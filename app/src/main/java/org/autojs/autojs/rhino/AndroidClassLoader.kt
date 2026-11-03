@@ -616,6 +616,12 @@ class AndroidClassLoader internal constructor(
         findLoadedClass(name)?.let { return it }
         for (dex in mDexClassLoaders.values) try {
             dex.loadClass(name)?.let { return it }
+        } catch (_: ClassNotFoundException) {
+            // Expected for each name a loaded file lacks: Rhino asks for every segment of a name (`android`, then
+            // `android.widget`) as a class first, and printing a trace for each cost more than the lookup itself.
+            // zh-CN: 已加载的文件没有该名字时属正常情况: Rhino 会把名字的每一段 (先 `android`, 再 `android.widget`) 先当作类查找,
+            // 逐次打印异常栈的开销比查找本身还大.
+            continue
         } catch (e: Exception) {
             e.printStackTrace()
             continue
