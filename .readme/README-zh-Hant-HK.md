@@ -312,6 +312,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` images.findImage/matchTemplate/matchFeatures 的匹配結果, 座標精度及排序異常, 以及 images.invert/clip 等方法的處理結果錯誤
 * `修復` colors.isSimilar/images.detectColor 的 hs 算法結果錯誤, 以及 colors.rgb/rgba 無法正確處理小數或百分比分量的問題
 * `修復` 通過外部 URI, 後台或 Tasker 運行腳本時丟失原始路徑, 擴展名或無法運行的問題 _[`issue #545`](http://issues.autojs6.com/545)_ _[`issue #501`](http://issues.autojs6.com/501)_
+* `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` 缺少 /sdcard 鏈接的設備 (如 Fire OS) 上通過意圖以 /sdcard 路徑啓動腳本時找不到文件的問題 (by [djbclark](https://github.com/djbclark)) _[`pr #558`](http://pr.autojs6.com/558)_
 * `修復` auto 文件通過文件管理器, 定時任務或外部意圖運行時被當作 JavaScript 腳本執行的問題
 * `修復` 腳本項目未按 project.json 指定入口運行, 以及帶 BOM 的腳本未按實際編碼讀取的問題

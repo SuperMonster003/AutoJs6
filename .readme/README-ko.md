@@ -312,6 +312,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` images.findImage/matchTemplate/matchFeatures의 일치 결과, 좌표 정밀도 및 정렬 오류와 images.invert/clip 등 메서드의 처리 결과 오류
 * `수정` colors.isSimilar/images.detectColor의 hs 알고리즘 결과가 잘못된 문제 및 colors.rgb/rgba가 소수나 백분율 성분을 올바르게 처리하지 못하는 문제
 * `수정` 외부 URI, 백그라운드 또는 Tasker에서 스크립트를 실행하면 원래 경로나 확장자가 사라지거나 실행되지 않는 문제 _[`issue #545`](http://issues.autojs6.com/545)_ _[`issue #501`](http://issues.autojs6.com/501)_
+* `수정` RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_
 * `수정` /sdcard 링크가 없는 기기 (Fire OS 등)에서 인텐트로 /sdcard 경로의 스크립트를 실행하면 파일을 찾지 못하는 문제 (by [djbclark](https://github.com/djbclark)) _[`pr #558`](http://pr.autojs6.com/558)_
 * `수정` 파일 관리자, 예약 작업 또는 외부 인텐트에서 실행한 auto 파일이 JavaScript 스크립트로 실행되는 문제
 * `수정` 스크립트 프로젝트가 project.json에 지정된 진입점으로 실행되지 않는 문제 및 BOM이 있는 스크립트를 실제 인코딩으로 읽지 않는 문제

@@ -160,7 +160,9 @@ object ScriptIntents {
         hasProjectRootExtra: Boolean,
     ) {
         val normalizedScheme = scheme?.lowercase()
-        if (normalizedScheme != "file" && normalizedScheme != "content") {
+        // Legacy callers pass local paths through Uri.parse(path), without a URI scheme.
+        // Keep this consistent with getPath while retaining the payload-conflict checks below.
+        if (!normalizedScheme.isNullOrBlank() && normalizedScheme != "file" && normalizedScheme != "content") {
             throw ScriptIntentBoundaryException(ScriptIntentBoundaryError.URI_SCHEME_UNSUPPORTED)
         }
         if (hasPathExtra || hasJsonExtra) {
@@ -318,7 +320,7 @@ internal enum class ScriptIntentBoundaryError(
 ) {
     URI_SCHEME_UNSUPPORTED(
         "SCRIPT_INTENT_URI_SCHEME_UNSUPPORTED",
-        "Only file and content script URIs are supported",
+        "Only local paths, file URIs and content URIs are supported",
     ),
     URI_PAYLOAD_CONFLICT(
         "SCRIPT_INTENT_URI_PAYLOAD_CONFLICT",

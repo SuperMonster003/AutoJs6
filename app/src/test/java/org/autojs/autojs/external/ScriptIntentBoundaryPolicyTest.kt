@@ -26,6 +26,38 @@ class ScriptIntentBoundaryPolicyTest {
     }
 
     @Test
+    fun localPathsWithoutAUriSchemeRemainSupported() {
+        for (scheme in listOf(null, "", "file", "FILE")) {
+            ScriptIntents.validateExternalUriRequestShape(
+                scheme = scheme,
+                hasPathExtra = false,
+                hasJsonExtra = false,
+                hasPreExecuteExtra = true,
+                hasSourceKindExtra = false,
+                hasProjectRootExtra = false,
+            )
+        }
+    }
+
+    @Test
+    fun localPathsStillRejectCompetingLaunchPayloads() {
+        for (scheme in listOf(null, "", "file")) {
+            for (useJson in listOf(false, true)) {
+                assertIntentError(ScriptIntentBoundaryError.URI_PAYLOAD_CONFLICT) {
+                    ScriptIntents.validateExternalUriRequestShape(
+                        scheme = scheme,
+                        hasPathExtra = !useJson,
+                        hasJsonExtra = useJson,
+                        hasPreExecuteExtra = false,
+                        hasSourceKindExtra = false,
+                        hasProjectRootExtra = false,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun nonLocalAndMixedUriRequestsFailWithStableErrors() {
         assertIntentError(ScriptIntentBoundaryError.URI_SCHEME_UNSUPPORTED) {
             ScriptIntents.validateExternalUriRequestShape(
