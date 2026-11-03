@@ -46,9 +46,14 @@ class Versions @JvmOverloads constructor(
     val sdkVersionTarget = sdkTargetOverride ?: bp.requireInt("TARGET_SDK_VERSION")
     val sdkVersionTargetInrt = sdkTargetOverride ?: bp.requireInt("TARGET_SDK_VERSION_INRT")
     val appVersionName = bp.requireString("VERSION_NAME")
-    private val appVersionBuild = bp.requireInt("VERSION_BUILD")
-    private val appVersionCodeOffset = bp.getIntOrNull("VERSION_CODE_OFFSET") ?: 0
-    val appVersionCode = appVersionBuild + appVersionCodeOffset
+    private val appVersionBuild = bp.requireInt("VERSION_BUILD").also {
+        // Released hosts read only VERSION_BUILD from the remote version.properties when checking for updates.
+        // zh-CN: 已发布的宿主检查更新时只读取远端 version.properties 的 VERSION_BUILD.
+        check(bp.getIntOrNull("VERSION_CODE_OFFSET") == null) {
+            "VERSION_CODE_OFFSET is not supported: VERSION_BUILD must hold the whole versionCode for update checks"
+        }
+    }
+    val appVersionCode = appVersionBuild
     val vscodeExtRequiredVersion = bp.requireString("VSCODE_EXT_REQUIRED_VERSION")
 
     val javaVersion: JavaVersion

@@ -44,7 +44,7 @@ def shell(serial, command, check=False, timeout=120):
 
 
 def device_info(serial):
-    """Model, API level and the host versionCode of the device (the build number is versionCode - 1652)."""
+    """Model, API level and the host versionCode of the device (VERSION_BUILD holds the whole versionCode, the former 1652 offset included)."""
     model = shell(serial, "getprop ro.product.model")
     sdk = shell(serial, "getprop ro.build.version.sdk")
     dump = shell(serial, f"dumpsys package {PACKAGE}")
@@ -55,7 +55,7 @@ def device_info(serial):
         "model": model,
         "sdk": int(sdk) if sdk.isdigit() else sdk,
         "versionCode": version_code,
-        "build": version_code - 1652 if version_code else None,
+        "build": version_code,
         "date": time.strftime("%Y-%m-%d %H:%M"),
     }
 

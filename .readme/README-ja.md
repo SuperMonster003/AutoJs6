@@ -849,7 +849,8 @@ AutoJs6 プロジェクト開発に参加したすべての貢献者に感謝し
     - $projectDir/version.properties
         - Remove the part like [ alpha / beta / ... ] of VERSION_NAME
         - Builds no longer update VERSION_BUILD or BUILD_TIME [ gradle.properties: autojs.gradle.build.*.enabled=false ], so set both by hand in the release commit:
-          VERSION_BUILD = commit count of the release commit [ git rev-list --count HEAD, plus 1 ], BUILD_TIME = build time in milliseconds
+          VERSION_BUILD = versionCode = commit count of the release commit plus 1652 [ git rev-list --count HEAD, plus 1, plus the commits removed by the 2026-10 history cleanup ],
+          BUILD_TIME = build time in milliseconds
     - $projectDir/.changelog/lang_zh-Hans.json
         - Update version name and released date [ the "Last Active" cell of the AutoJs6 row in the related projects table follows this date ]
         - Translate into other languages, then run .python/check_translations.py --record-sync after the review
@@ -876,7 +877,7 @@ AutoJs6 プロジェクト開発に参加したすべての貢献者に感謝し
         - Build signed APKs from a clean checkout of the release commit with app:assembleAppRelease and sign.properties
           [ arm64-v8a, armeabi-v7a, x86, x86_64, universal ]
         - Copy app/build/outputs/apk/app/release/*.apk to app/app/release, then run app:appendDigestToReleasedFiles [ output: app/app/releases ]
-        - Check versionName, versionCode [ VERSION_BUILD + VERSION_CODE_OFFSET ] and the signing certificate of the APKs against the previous release
+        - Check versionName, versionCode [ VERSION_BUILD ] and the signing certificate of the APKs against the previous release
     - Publish
         - Run prepush_check.py, push master, then check Android CI and Markdown integrity
         - Create the GitHub release with tag vX.Y.Z on the release commit: title "X.Y.Z @ YYYY/MM/DD", notes from the zh-Hans changelog of that version
