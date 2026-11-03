@@ -4,6 +4,12 @@
 
 ******
 
+# v6.8.1
+
+###### 2026/11/03
+
+* `Fix` RunIntentActivity failing to handle files when launching scripts from local paths without the file:// prefix _[`issue #587`](http://issues.autojs6.com/587)_
+
 # v6.8.0
 
 ###### 2026/11/03 - Some features moved to plugins; upgrade with care
@@ -128,7 +134,6 @@
 * `Fix` Incorrect match results, coordinate precision and sorting of images.findImage/matchTemplate/matchFeatures, and incorrect results of images.invert/clip and similar methods
 * `Fix` Issue where the hs algorithm of colors.isSimilar/images.detectColor returned wrong results, and colors.rgb/rgba could not handle decimal or percentage components
 * `Fix` Issue where running scripts through external URIs, in the background or from Tasker lost the original path or extension, or failed to run _[`issue #545`](http://issues.autojs6.com/545)_ _[`issue #501`](http://issues.autojs6.com/501)_
-* `Fix` RunIntentActivity failing to handle files when launching scripts from local paths without the file:// prefix _[`issue #587`](http://issues.autojs6.com/587)_
 * `Fix` Issue where scripts launched through intents with /sdcard paths could not be found on devices without the /sdcard link (such as Fire OS) (by [djbclark](https://github.com/djbclark)) _[`pr #558`](http://pr.autojs6.com/558)_
 * `Fix` Issue where auto files run from the file manager, scheduled tasks or external intents were executed as JavaScript scripts
 * `Fix` Issue where script projects did not run the entry specified in project.json, and scripts with a BOM were not read with their actual encoding

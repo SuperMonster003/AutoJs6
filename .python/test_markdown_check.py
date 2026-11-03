@@ -84,7 +84,8 @@ with patch('urllib.request.urlopen', side_effect=AssertionError('Documentation c
         path = self.root / ".changelog/lang_en.json"
         document = json.loads(path.read_text(encoding="utf-8"))
         version = next(iter(document["$data"].values()))
-        version["feature"].pop()
+        # Patch versions may carry only some categories.
+        next(items for items in version.values() if isinstance(items, list) and items).pop()
         path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Rendering remains available for an explicitly requested Chinese-only draft.
         result = subprocess.run([sys.executable, "-B", str(self.root / ".python/generate_markdown.py")],

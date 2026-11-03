@@ -4,6 +4,12 @@
 
 ******
 
+# v6.8.1
+
+###### 2026/11/03
+
+* `Corrección` RunIntentActivity no puede procesar archivos al iniciar scripts desde rutas locales sin el prefijo file:// _[`issue #587`](http://issues.autojs6.com/587)_
+
 # v6.8.0
 
 ###### 2026/11/03 - Algunas funciones pasan a complementos; actualiza con precaución
@@ -128,7 +134,6 @@
 * `Corrección` Resultados de coincidencia, precisión de coordenadas y ordenación incorrectos en images.findImage/matchTemplate/matchFeatures, y resultados erróneos de images.invert/clip y métodos similares
 * `Corrección` El algoritmo hs de colors.isSimilar/images.detectColor devolvía resultados erróneos, y colors.rgb/rgba no procesaban correctamente componentes decimales o porcentuales
 * `Corrección` Al ejecutar scripts mediante URI externos, en segundo plano o desde Tasker se perdía la ruta o la extensión original, o el script no se ejecutaba _[`issue #545`](http://issues.autojs6.com/545)_ _[`issue #501`](http://issues.autojs6.com/501)_
-* `Corrección` RunIntentActivity no puede procesar archivos al iniciar scripts desde rutas locales sin el prefijo file:// _[`issue #587`](http://issues.autojs6.com/587)_
 * `Corrección` Los scripts iniciados mediante intents con rutas /sdcard no se encontraban en dispositivos sin el enlace /sdcard (como Fire OS) (by [djbclark](https://github.com/djbclark)) _[`pr #558`](http://pr.autojs6.com/558)_
 * `Corrección` Los archivos auto ejecutados desde el gestor de archivos, tareas programadas o intents externos se ejecutaban como scripts de JavaScript
 * `Corrección` Los proyectos de script no se ejecutaban desde la entrada indicada en project.json, y los scripts con BOM no se leían con su codificación real
