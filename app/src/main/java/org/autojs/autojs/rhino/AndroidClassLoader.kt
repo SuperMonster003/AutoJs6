@@ -20,6 +20,8 @@ import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeAndroidTestInstrument
 import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeDecision
 import org.autojs.autojs.core.plugin.dex.DexCompilerRuntimeDiagnostics
 import org.autojs.autojs.core.plugin.dex.DexCompilerVerifiedArtifact
+import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageCatalog
+import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackages
 import org.autojs.autojs.core.plugin.r8.R8CompilerLoadableDexZip
 import org.autojs.autojs.pio.PFiles.deleteFilesOfDir
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
@@ -596,7 +598,8 @@ class AndroidClassLoader internal constructor(
     }
 
     /**
-     * Try to load a class. This will search all defined classes, all loaded jars and the parent class loader.
+     * Try to load a class. This will search all defined classes, all loaded jars and the parent class loader, then, for
+     * the Java packages of [PluginJavaPackageCatalog], the official plugin that exports them.
      *
      * @param name    the name of the class to load
      * @param resolve ignored
@@ -626,7 +629,16 @@ class AndroidClassLoader internal constructor(
             e.printStackTrace()
             continue
         }
-        return parent.loadClass(name)
+        return try {
+            parent.loadClass(name)
+        } catch (e: ClassNotFoundException) {
+            // Only names that neither the host nor a loaded file has get here: the Java packages that official plugins took
+            // over are loaded from those plugins (PluginJavaPackages); any other name costs one map lookup per dot, on this
+            // path only.
+            // zh-CN: 只有宿主与已加载文件都没有的名字才到这里: 官方插件接管的 Java 包从这些插件加载 (PluginJavaPackages);
+            // 其他名字只在这条路径上每有一个点多查一次表.
+            PluginJavaPackageCatalog.entryOf(name)?.let { entry -> PluginJavaPackages.loadClass(name, entry) } ?: throw e
+        }
     }
 
     /**

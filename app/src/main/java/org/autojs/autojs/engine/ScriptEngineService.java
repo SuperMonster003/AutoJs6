@@ -5,6 +5,7 @@ import android.os.Build;
 import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
 import org.autojs.autojs.core.plugin.jvm.JvmSourceUserFacingException;
 import org.autojs.autojs.core.plugin.lua.AndroidLuaRuntimeFailureMessages;
 import org.autojs.autojs.core.plugin.typescript.TypeScriptRuntimeStackTraceFormatter;
@@ -122,7 +123,7 @@ public class ScriptEngineService {
                         message = compilationException.getMessage();
                         mGlobalConsole.error(compilationException.getConsoleMessage());
                     } else if (engine instanceof JavaScriptEngine scriptEngine) {
-                        logJavaScriptRuntimeFailure(scriptEngine, e);
+                        message = withGuidance(message, logJavaScriptRuntimeFailure(scriptEngine, e));
                     } else if (e instanceof JvmSourceUserFacingException) {
                         // Provider/compiler details are streamed by RemoteJvmScriptEngine. Keep the
                         // stable terminal message in Console without exposing the Binder cause chain.
@@ -137,8 +138,7 @@ public class ScriptEngineService {
                 if (engine instanceof JavaScriptEngine scriptEngine) {
                     Throwable uncaughtException = engine.getUncaughtException();
                     if (uncaughtException != null) {
-                        message = uncaughtException.getMessage();
-                        logJavaScriptRuntimeFailure(scriptEngine, uncaughtException);
+                        message = withGuidance(uncaughtException.getMessage(), logJavaScriptRuntimeFailure(scriptEngine, uncaughtException));
                     }
                 }
                 if (message != null) {
@@ -162,12 +162,31 @@ public class ScriptEngineService {
         return mGlobalConsole;
     }
 
-    private static void logJavaScriptRuntimeFailure(
+    /**
+     * Prints {@code error} to the console of {@code engine}. When it names a class of a Java package an official plugin
+     * provides and that plugin cannot be used now, prints the install or enable guidance after it and returns the guidance
+     * (read once per failed script, see {@link PluginJavaPackageMessages}).
+     * zh-CN: 把 {@code error} 打印到 {@code engine} 的控制台. 错误提到由官方插件提供的 Java 包中的类, 且该插件当前不能使用时, 在其后打印安装
+     * 或启用指引并返回该指引 (每个失败的脚本只读一次, 见 {@link PluginJavaPackageMessages}).
+     */
+    @Nullable
+    private static String logJavaScriptRuntimeFailure(
             JavaScriptEngine engine,
             Throwable error
     ) {
         String mappedStackTrace = TypeScriptRuntimeStackTraceFormatter.format(engine, error);
         engine.getRuntime().console.error(mappedStackTrace == null ? error : mappedStackTrace);
+        String guidance = PluginJavaPackageMessages.forError(error);
+        if (guidance != null) {
+            engine.getRuntime().console.error(guidance);
+        }
+        return guidance;
+    }
+
+    @Nullable
+    private static String withGuidance(@Nullable String message, @Nullable String guidance) {
+        if (guidance == null) return message;
+        return message == null ? guidance : message + "\n" + guidance;
     }
 
     public Context getLanguageContext() {

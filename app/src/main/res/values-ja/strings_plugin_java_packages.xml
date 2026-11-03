@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_java_package_incompatible">Java クラス %1$s は公式プラグイン \"%2$s\" が提供していますが, インストールされているバージョンはこのクラスをエクスポートしていません. AutoJs6 > プラグインセンター でプラグインを %3$s 以降に更新してください.</string>
+    <string name="error_plugin_java_package_not_authorized">Java クラス %1$s はプラグイン \"%2$s\" が提供していますが, このプラグインは承認されていません. AutoJs6 > プラグインセンター でプラグインを承認してください.</string>
+    <string name="error_plugin_java_package_not_installed">Java クラス %1$s は公式プラグイン \"%2$s\" が提供していますが, インストールされていません. AutoJs6 > プラグインセンター でプラグインをインストールしてください.</string>
+    <string name="error_plugin_java_package_packaged">Java クラス %1$s は公式プラグイン \"%2$s\" が提供しています. このデバイスにプラグイン (%3$s 以降) をインストールして有効にしてください.</string>
+    <string name="error_plugin_java_package_plugin_disabled">Java クラス %1$s はプラグイン \"%2$s\" が提供していますが, このプラグインは無効になっています. AutoJs6 > プラグインセンター でプラグインを有効にしてください.</string>
+</resources>

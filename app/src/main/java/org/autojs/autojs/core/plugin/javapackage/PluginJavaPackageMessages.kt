@@ -1,0 +1,126 @@
+package org.autojs.autojs.core.plugin.javapackage
+
+import org.autojs.autojs.app.GlobalAppContext
+import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageState.Reason
+import org.autojs.autojs6.BuildConfig
+import org.autojs.autojs6.R
+
+/**
+ * The install and enable guidance for a class of [PluginJavaPackageCatalog] that cannot be loaded now, from the host's
+ * string resources (`strings_plugin_java_packages.xml`, 10 languages); without an Android context (JVM tests) the English
+ * text of the default resources, which `PluginJavaPackageMessagesTest` keeps equal to them.
+ *
+ * Rhino gives a script no error where it names such a class: the name becomes a Java package, and the script fails where
+ * it calls or constructs it, or passes it to `importClass`. Constructing and `importClass` name the package
+ * (`[JavaPackage <name>]`); calling a method of it (`<method> is not a function, it is object.`) and a name looked up in an
+ * imported package (`"<name>" is not defined.`) name only the last part, which [PluginJavaPackages.recentMisses] completes.
+ * [forError] reads the error a script ended with once; the lookups before it only keep the names they missed.
+ *
+ * zh-CN: [PluginJavaPackageCatalog] 中当前不能加载的类的安装与启用指引, 取自宿主字符串资源 (`strings_plugin_java_packages.xml`,
+ * 10 种语言); 没有 Android Context 时 (JVM 测试) 用默认资源的英文文本, 由 PluginJavaPackageMessagesTest 保证一致.
+ * 脚本引用这类名字时 Rhino 并不报错: 名字成为一个 Java 包, 脚本在调用, 构造它或把它传给 `importClass` 时才失败. 构造与 `importClass`
+ * 的消息带有包名 (`[JavaPackage <name>]`); 调用其方法 (`<method> is not a function, it is object.`) 与在导入的包中查找名字
+ * (`"<name>" is not defined.`) 的消息只有最后一段, 由 [PluginJavaPackages.recentMisses] 补全. [forError] 只在脚本因错误结束时读一次
+ * 错误消息, 之前的查找只记下未找到的名字.
+ */
+internal object PluginJavaPackageMessages {
+
+    private const val MARK = "[JavaPackage "
+
+    private const val MAX_CAUSES = 8
+
+    // After a method called on a package: the property name, or the whole reference when the name is compiled into it.
+    // zh-CN: 在包上调用的方法之后: 属性名, 或编译进名字的整个引用.
+    private const val CALLED = " is not a function, it is object."
+
+    // After a name an imported package does not have, in double quotes.
+    // zh-CN: 导入的包中没有的名字 (双引号内) 之后.
+    private const val UNDEFINED = "\" is not defined."
+
+    /**
+     * The guidance for [error], the error a script ended with, when its message or the message of a cause names a package
+     * of the catalog whose plugin cannot be used now; otherwise null.
+     * zh-CN: 脚本以 [error] 结束时的指引: 其消息 (或原因的消息) 提到登记表中的包且其插件当前不能使用; 否则为 null.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun forError(
+        error: Throwable,
+        unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = PluginJavaPackages::unavailable,
+        misses: () -> List<String> = PluginJavaPackages::recentMisses,
+    ): String? {
+        var current: Throwable? = error
+        repeat(MAX_CAUSES) {
+            val throwable = current ?: return null
+            throwable.message?.let { message -> forMessage(message, unavailable, misses)?.let { return it } }
+            current = throwable.cause?.takeIf { it !== throwable }
+        }
+        return null
+    }
+
+    /**
+     * The guidance for the first `[JavaPackage <name>]` of [message] that [unavailable] answers; without one, for the newest
+     * of [misses] the method or name of [message] completes: the class of a method called on a package, or the name looked
+     * up in an imported package.
+     * zh-CN: [message] 中第一个 [unavailable] 有结果的 `[JavaPackage <name>]` 的指引; 没有时, 取 [misses] 中能补全 [message] 里方法或名字的
+     * 最新一项: 在包上调用的方法所属的类, 或在导入的包中查找的名字.
+     */
+    internal fun forMessage(
+        message: String,
+        unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = PluginJavaPackages::unavailable,
+        misses: () -> List<String> = PluginJavaPackages::recentMisses,
+    ): String? {
+        var start = message.indexOf(MARK)
+        while (start >= 0) {
+            val end = message.indexOf(']', start + MARK.length)
+            if (end < 0) return null
+            val name = message.substring(start + MARK.length, end)
+            unavailable(name)?.let { (entry, reason) -> return unavailable(name, entry, reason) }
+            start = message.indexOf(MARK, end)
+        }
+        val called = nameBefore(message, message.indexOf(CALLED), dots = true)?.substringAfterLast('.')?.takeIf { it.isNotEmpty() }
+        val undefined = if (called != null) null else message.indexOf(UNDEFINED).let { end ->
+            nameBefore(message, end, dots = false)?.takeIf { end > it.length && message[end - it.length - 1] == '"' }
+        }
+        val last = called ?: undefined ?: return null
+        val missed = misses().lastOrNull { it.endsWith(".$last") } ?: return null
+        val name = if (called != null) missed.substringBeforeLast('.') else missed
+        return unavailable(name)?.let { (entry, reason) -> unavailable(name, entry, reason) }
+    }
+
+    /** The name (letters, digits, `_`, `$`, and `.` with [dots]) that ends at [end] of [message], or null when [end] < 1. */
+    private fun nameBefore(message: String, end: Int, dots: Boolean): String? {
+        if (end < 1) return null
+        var start = end
+        while (start > 0 && message[start - 1].let { it.isLetterOrDigit() || it == '_' || it == '$' || dots && it == '.' }) start--
+        return if (start < end) message.substring(start, end) else null
+    }
+
+    /**
+     * The message for the class [name] of [entry] that cannot be loaded for [reason]. A [packaged] app has no Plugin center,
+     * so it gets one message for its user.
+     * zh-CN: [entry] 中的类 [name] 因 [reason] 不能加载时的消息. 打包应用 ([packaged]) 没有插件中心, 改用一条面向使用者的消息.
+     */
+    fun unavailable(name: String, entry: PluginJavaPackageCatalog.Entry, reason: Reason, packaged: Boolean = BuildConfig.isInrt): String {
+        val (resource, fallback) = when {
+            packaged -> R.string.error_plugin_java_package_packaged to PACKAGED
+            reason == Reason.NOT_INSTALLED -> R.string.error_plugin_java_package_not_installed to NOT_INSTALLED
+            reason == Reason.UNAUTHORIZED -> R.string.error_plugin_java_package_not_authorized to UNAUTHORIZED
+            reason == Reason.PLUGIN_DISABLED -> R.string.error_plugin_java_package_plugin_disabled to PLUGIN_DISABLED
+            else -> R.string.error_plugin_java_package_incompatible to INCOMPATIBLE
+        }
+        val args = arrayOf(name, entry.title, entry.minVersionName)
+        return try {
+            GlobalAppContext.get().getString(resource, *args)
+        } catch (_: RuntimeException) {
+            String.format(java.util.Locale.ROOT, fallback, *args)
+        }
+    }
+
+    internal const val NOT_INSTALLED = "The Java class %1\$s is provided by the official plugin \"%2\$s\", which is not installed. Install the plugin in AutoJs6 > Plugin center."
+    internal const val UNAUTHORIZED = "The Java class %1\$s is provided by the plugin \"%2\$s\", which is not authorized. Authorize the plugin in AutoJs6 > Plugin center."
+    internal const val PLUGIN_DISABLED = "The Java class %1\$s is provided by the plugin \"%2\$s\", which is disabled. Enable the plugin in AutoJs6 > Plugin center."
+    internal const val INCOMPATIBLE = "The Java class %1\$s is provided by the official plugin \"%2\$s\", but the installed version does not export it. Update the plugin to %3\$s or later in AutoJs6 > Plugin center."
+    internal const val PACKAGED = "The Java class %1\$s is provided by the official plugin \"%2\$s\". Install and enable the plugin (%3\$s or later) on this device."
+
+}

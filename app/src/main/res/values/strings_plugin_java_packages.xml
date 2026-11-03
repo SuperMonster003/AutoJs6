@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_java_package_incompatible">The Java class %1$s is provided by the official plugin \"%2$s\", but the installed version does not export it. Update the plugin to %3$s or later in AutoJs6 > Plugin center.</string>
+    <string name="error_plugin_java_package_not_authorized">The Java class %1$s is provided by the plugin \"%2$s\", which is not authorized. Authorize the plugin in AutoJs6 > Plugin center.</string>
+    <string name="error_plugin_java_package_not_installed">The Java class %1$s is provided by the official plugin \"%2$s\", which is not installed. Install the plugin in AutoJs6 > Plugin center.</string>
+    <string name="error_plugin_java_package_packaged">The Java class %1$s is provided by the official plugin \"%2$s\". Install and enable the plugin (%3$s or later) on this device.</string>
+    <string name="error_plugin_java_package_plugin_disabled">The Java class %1$s is provided by the plugin \"%2$s\", which is disabled. Enable the plugin in AutoJs6 > Plugin center.</string>
+</resources>

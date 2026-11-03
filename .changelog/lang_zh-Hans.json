@@ -2,8 +2,15 @@
   "$data": {
     "v6.8.1": {
       "released_date": "2026/11/03",
+      "feature": [
+        "脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本导出的 net.sourceforge.pinyin4j 包, 如 net.sourceforge.pinyin4j.PinyinHelper)"
+      ],
       "fix": [
         "RunIntentActivity 使用不带 file:// 前缀的本地路径启动脚本时提示 \"无法处理文件\" 的问题 _[`issue #587`](http://issues.autojs6.com/587)_"
+      ],
+      "improvement": [
+        "脚本使用由官方插件提供的 Java 类而该插件未安装, 未授权, 已禁用或版本不支持导出时, 错误消息之后附带对应的安装或启用指引",
+        "runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低"
       ]
     },
     "v6.8.0": {

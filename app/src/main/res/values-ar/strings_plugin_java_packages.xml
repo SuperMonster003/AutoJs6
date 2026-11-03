@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_java_package_incompatible">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s, لكن الاصدار المثبت لا يصدرها. حدث الاضافة الى الاصدار %3$s او احدث من AutoJs6 > مركز الاضافات.</string>
+    <string name="error_plugin_java_package_not_authorized">توفر الاضافة \"%2$s\" فئة Java %1$s, وهي غير مصرح بها. امنح الاذن للاضافة من AutoJs6 > مركز الاضافات.</string>
+    <string name="error_plugin_java_package_not_installed">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s, وهي غير مثبتة. ثبت الاضافة من AutoJs6 > مركز الاضافات.</string>
+    <string name="error_plugin_java_package_packaged">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s. ثبت الاضافة (الاصدار %3$s او احدث) وفعلها على هذا الجهاز.</string>
+    <string name="error_plugin_java_package_plugin_disabled">توفر الاضافة \"%2$s\" فئة Java %1$s, وهي معطلة. فعل الاضافة من AutoJs6 > مركز الاضافات.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_java_package_incompatible">Java 클래스 %1$s 은(는) 공식 플러그인 \"%2$s\" 이(가) 제공하지만, 설치된 버전은 이 클래스를 내보내지 않습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 %3$s 이상으로 업데이트하세요.</string>
+    <string name="error_plugin_java_package_not_authorized">Java 클래스 %1$s 은(는) 플러그인 \"%2$s\" 이(가) 제공하지만, 이 플러그인이 승인되지 않았습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 승인하세요.</string>
+    <string name="error_plugin_java_package_not_installed">Java 클래스 %1$s 은(는) 공식 플러그인 \"%2$s\" 이(가) 제공하지만 설치되어 있지 않습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 설치하세요.</string>
+    <string name="error_plugin_java_package_packaged">Java 클래스 %1$s 은(는) 공식 플러그인 \"%2$s\" 이(가) 제공합니다. 이 기기에 플러그인 (%3$s 이상) 을(를) 설치하고 활성화하세요.</string>
+    <string name="error_plugin_java_package_plugin_disabled">Java 클래스 %1$s 은(는) 플러그인 \"%2$s\" 이(가) 제공하지만, 이 플러그인이 비활성화되어 있습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 활성화하세요.</string>
+</resources>

@@ -1,0 +1,168 @@
+package org.autojs.autojs.core.plugin.javapackage
+
+import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageState.Reason
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * The guidance for a class of [PluginJavaPackageCatalog] that cannot be loaded: the messages in 10 languages
+ * (`strings_plugin_java_packages.xml`) have the same names and placeholders and use ASCII punctuation, the English fallback
+ * of the JVM equals the default resources, and the package is read from the messages Rhino gives where such a name fails.
+ * zh-CN: [PluginJavaPackageCatalog] 中不能加载的类的指引: 10 种语言的消息名称与占位符一致, 只用 ASCII 标点, JVM 上的英文回退与默认资源
+ * 一致, 并能从 Rhino 在这类名字失败处给出的消息中读出包名.
+ */
+class PluginJavaPackageMessagesTest {
+
+    private val pinyin4j = PluginJavaPackageCatalog.ENTRIES.single { it.prefix == "net.sourceforge.pinyin4j" }
+
+    private fun read(directory: File): Map<String, String> {
+        val text = File(directory, FILE).readText()
+        return ENTRY.findAll(text).associate { it.groupValues[1] to unescape(it.groupValues[2]) }
+    }
+
+    private fun unescape(value: String) = value.replace("\\'", "'").replace("\\\"", "\"").replace("&lt;", "<").replace("&amp;", "&")
+
+    private fun unavailableAs(reason: Reason?): (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = { name ->
+        PluginJavaPackageCatalog.entryOf(name)?.let { entry -> reason?.let { entry to it } }
+    }
+
+    @Test
+    fun everyLanguageHasTheSameMessages() {
+        val directories = File(RES).listFiles { file -> file.isDirectory && File(file, FILE).isFile }!!.sortedBy { it.name }
+        assertEquals(
+            listOf("values", "values-ar", "values-en", "values-es", "values-fr", "values-ja", "values-ko", "values-ru", "values-zh", "values-zh-rHK", "values-zh-rTW"),
+            directories.map { it.name },
+        )
+        val default = read(File(RES, "values"))
+        assertEquals(default.keys.sorted(), default.keys.toList())
+        directories.forEach { directory ->
+            val messages = read(directory)
+            assertEquals(directory.name, default.keys, messages.keys)
+            messages.forEach { (name, text) ->
+                assertEquals("${directory.name} $name", PLACEHOLDER.findAll(default.getValue(name)).map { it.value }.toSet(), PLACEHOLDER.findAll(text).map { it.value }.toSet())
+                val bad = text.filter { it.code > 0x7F && (Character.getType(it).let { type -> type in PUNCTUATION_TYPES } || it.code in 0x3000..0x303F || it.code in 0xFF00..0xFFEF) }
+                assertTrue("${directory.name} $name: $bad", bad.isEmpty())
+            }
+        }
+        assertEquals(default, read(File(RES, "values-en")))
+    }
+
+    @Test
+    fun fallbackEqualsTheDefaultResources() {
+        val default = read(File(RES, "values"))
+        assertEquals(default["error_plugin_java_package_not_installed"], PluginJavaPackageMessages.NOT_INSTALLED)
+        assertEquals(default["error_plugin_java_package_not_authorized"], PluginJavaPackageMessages.UNAUTHORIZED)
+        assertEquals(default["error_plugin_java_package_plugin_disabled"], PluginJavaPackageMessages.PLUGIN_DISABLED)
+        assertEquals(default["error_plugin_java_package_incompatible"], PluginJavaPackageMessages.INCOMPATIBLE)
+        assertEquals(default["error_plugin_java_package_packaged"], PluginJavaPackageMessages.PACKAGED)
+        assertEquals(
+            "The Java class net.sourceforge.pinyin4j.PinyinHelper is provided by the official plugin \"Pinyin4j\", but the installed version does not export it. Update the plugin to 1.4.0 or later in AutoJs6 > Plugin center.",
+            PluginJavaPackageMessages.unavailable("net.sourceforge.pinyin4j.PinyinHelper", pinyin4j, Reason.INCOMPATIBLE, packaged = false),
+        )
+        Reason.entries.forEach { reason ->
+            assertEquals(
+                reason.code,
+                "The Java class net.sourceforge.pinyin4j.PinyinHelper is provided by the official plugin \"Pinyin4j\". Install and enable the plugin (1.4.0 or later) on this device.",
+                PluginJavaPackageMessages.unavailable("net.sourceforge.pinyin4j.PinyinHelper", pinyin4j, reason, packaged = true),
+            )
+        }
+    }
+
+    /**
+     * The shapes of the Rhino messages where a name of a missing class fails, as the interpreter of Rhino-For-AutoJs6 gives
+     * them on a device (tools/augment/device_java_packages_check.py states).
+     */
+    @Test
+    fun forMessageReadsThePackageOfRhinoMessages() {
+        val notInstalled = unavailableAs(Reason.NOT_INSTALLED)
+        val expected = { name: String -> PluginJavaPackageMessages.unavailable(name, pinyin4j, Reason.NOT_INSTALLED) }
+        mapOf(
+            // msg.not.class: importClass.
+            "Function importClass must be called with a class; had \"[JavaPackage net.sourceforge.pinyin4j.format.HanyuPinyinOutputFormat]\" instead." to
+                "net.sourceforge.pinyin4j.format.HanyuPinyinOutputFormat",
+            // msg.isnt.function: the class constructed with new.
+            "TypeError: [JavaPackage net.sourceforge.pinyin4j.format.HanyuPinyinOutputFormat] is not a function, it is object." to
+                "net.sourceforge.pinyin4j.format.HanyuPinyinOutputFormat",
+            // A package of another library first, then the catalog one.
+            "x [JavaPackage org.example.Foo] y [JavaPackage net.sourceforge.pinyin4j.PinyinHelper]" to "net.sourceforge.pinyin4j.PinyinHelper",
+        ).forEach { (message, name) -> assertEquals(message, expected(name), PluginJavaPackageMessages.forMessage(message, notInstalled) { emptyList() }) }
+    }
+
+    /** The messages without a package, completed by the names the lookups missed (in the order Rhino looks them up). */
+    @Test
+    fun forMessageCompletesTheNameFromTheMisses() {
+        val notInstalled = unavailableAs(Reason.NOT_INSTALLED)
+        val expected = { name: String -> PluginJavaPackageMessages.unavailable(name, pinyin4j, Reason.NOT_INSTALLED) }
+        val misses = listOf(
+            "net.sourceforge.pinyin4j",
+            "net.sourceforge.pinyin4j.PinyinHelper",
+            "net.sourceforge.pinyin4j.PinyinHelper.toHanyuPinyinStringArray",
+        )
+        mapOf(
+            // msg.isnt.function: a static method called on the class, directly or through a variable.
+            "TypeError: toHanyuPinyinStringArray is not a function, it is object. (/sdcard/a.js#1)" to "net.sourceforge.pinyin4j.PinyinHelper",
+            // The same with the reference compiled into the name.
+            "TypeError: PinyinHelper.toHanyuPinyinStringArray is not a function, it is object." to "net.sourceforge.pinyin4j.PinyinHelper",
+            // msg.is.not.defined: a class looked up after importPackage(net.sourceforge.pinyin4j).
+            "ReferenceError: \"PinyinHelper\" is not defined. (/sdcard/a.js#2)" to "net.sourceforge.pinyin4j.PinyinHelper",
+        ).forEach { (message, name) -> assertEquals(message, expected(name), PluginJavaPackageMessages.forMessage(message, notInstalled) { misses }) }
+        // The newest miss that completes the name wins.
+        assertEquals(
+            expected("net.sourceforge.pinyin4j.format.Other"),
+            PluginJavaPackageMessages.forMessage("TypeError: of is not a function, it is object.", notInstalled) {
+                listOf("net.sourceforge.pinyin4j.PinyinHelper.of", "net.sourceforge.pinyin4j.format.Other.of")
+            },
+        )
+    }
+
+    @Test
+    fun forMessageAddsNothingElsewhere() {
+        val notInstalled = unavailableAs(Reason.NOT_INSTALLED)
+        val misses = listOf("net.sourceforge.pinyin4j.PinyinHelper", "net.sourceforge.pinyin4j.PinyinHelper.toHanyuPinyinStringArray")
+        listOf(
+            "TypeError: Cannot read property \"x\" from undefined",
+            "TypeError: Cannot call property foo in object [JavaPackage org.example.Foo]. It is not a function, it is \"object\".",
+            "[JavaPackage net.sourceforge.pinyin4j.PinyinHelper",
+            // Names no lookup missed, or a value that is not a package.
+            "TypeError: f is not a function, it is object.",
+            "ReferenceError: \"Helper\" is not defined.",
+            "TypeError: toHanyuPinyinStringArray is not a function, it is undefined.",
+            "",
+        ).forEach { assertNull(it, PluginJavaPackageMessages.forMessage(it, notInstalled) { misses }) }
+        assertNull(PluginJavaPackageMessages.forMessage("TypeError: toHanyuPinyinStringArray is not a function, it is object.", notInstalled) { emptyList() })
+        // The plugin exports the package: a name that still fails is not a class of it, and gets no guidance.
+        assertNull(PluginJavaPackageMessages.forMessage("[JavaPackage net.sourceforge.pinyin4j.Typo] is not a function, it is object.", unavailableAs(null)) { misses })
+        assertNull(PluginJavaPackageMessages.forMessage("TypeError: toHanyuPinyinStringArray is not a function, it is object.", unavailableAs(null)) { misses })
+    }
+
+    @Test
+    fun forErrorReadsTheCauses() {
+        val disabled = unavailableAs(Reason.PLUGIN_DISABLED)
+        val cause = RuntimeException("TypeError: Cannot call property of in object [JavaPackage net.sourceforge.pinyin4j.PinyinHelper]. It is not a function, it is \"object\".")
+        assertEquals(
+            PluginJavaPackageMessages.unavailable("net.sourceforge.pinyin4j.PinyinHelper", pinyin4j, Reason.PLUGIN_DISABLED),
+            PluginJavaPackageMessages.forError(RuntimeException(null, RuntimeException("Wrapped", cause)), disabled) { emptyList() },
+        )
+        val selfCaused = object : RuntimeException("no package") {
+            override val cause: Throwable get() = this
+        }
+        assertNull(PluginJavaPackageMessages.forError(selfCaused, disabled) { emptyList() })
+        // Without an Android context (the default lookup) the plugin state is unknown: no guidance, and no failure.
+        assertNull(PluginJavaPackageMessages.forError(RuntimeException("Wrapped", cause)))
+    }
+
+    companion object {
+        const val RES = "src/main/res"
+        const val FILE = "strings_plugin_java_packages.xml"
+        val ENTRY = Regex("""<string name="([a-z0-9_]+)">(.*?)</string>""")
+        val PLACEHOLDER = Regex("""%\d[$]s""")
+        val PUNCTUATION_TYPES = setOf(
+            Character.CONNECTOR_PUNCTUATION, Character.DASH_PUNCTUATION, Character.START_PUNCTUATION, Character.END_PUNCTUATION,
+            Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION, Character.OTHER_PUNCTUATION,
+        ).map { it.toInt() }.toSet()
+    }
+
+}

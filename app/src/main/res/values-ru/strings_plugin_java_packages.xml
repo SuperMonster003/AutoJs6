@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_java_package_incompatible">Java-класс %1$s предоставляет официальный плагин \"%2$s\", но установленная версия его не экспортирует. Обновите плагин до версии %3$s или новее в AutoJs6 > Центр плагинов.</string>
+    <string name="error_plugin_java_package_not_authorized">Java-класс %1$s предоставляет плагин \"%2$s\", который не авторизован. Авторизуйте плагин в AutoJs6 > Центр плагинов.</string>
+    <string name="error_plugin_java_package_not_installed">Java-класс %1$s предоставляет официальный плагин \"%2$s\", который не установлен. Установите плагин в AutoJs6 > Центр плагинов.</string>
+    <string name="error_plugin_java_package_packaged">Java-класс %1$s предоставляет официальный плагин \"%2$s\". Установите и включите плагин (версии %3$s или новее) на этом устройстве.</string>
+    <string name="error_plugin_java_package_plugin_disabled">Java-класс %1$s предоставляет плагин \"%2$s\", который отключен. Включите плагин в AutoJs6 > Центр плагинов.</string>
+</resources>
