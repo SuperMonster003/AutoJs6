@@ -2,6 +2,7 @@
 the guidance where they cannot be loaded, and the timing of the paths the change touches.
 
     py -3.12 -I tools/augment/device_java_packages_check.py -s SERIAL states --plugin-apk NEW.apk --old-plugin-apk OLD.apk
+    py -3.12 -I tools/augment/device_java_packages_check.py -s SERIAL retired
     py -3.12 -I tools/augment/device_java_packages_check.py -s SERIAL bench --probe-apk ANY.apk [--runs 5] [--json OUT]
     py -3.12 -I tools/augment/device_java_packages_check.py compare BASE.json PILOT.json [MORE.json ...]
 
@@ -11,6 +12,9 @@ Plugin Center switch through PluginEnableStore, on again after) and uninstalled.
 call, import, new, variable and package must print the guidance of the state (enabled: run to the end), detached never gets
 it (its message names only the variable). In the enabled state bench/java_packages/functional.js must give the expected values. The
 plugin is left uninstalled.
+
+retired: the packages of libraries AutoJs6 no longer includes (PluginJavaPackageCatalog.RETIRED) in five forms; each must
+end with the notice of its library, with the replacing module and plugin where the catalog has them. No plugin is touched.
 
 bench: bench/java_packages/bench.js and bench_dex.js (failed lookups after runtime.loadDex of --probe-apk) run once to warm
 up, then --runs times each; prints min / median / max per case (microseconds per operation) and the scheduling group of
@@ -127,6 +131,37 @@ def check_forms(serial, state):
     return failures
 
 
+# The retired forms: code, library, and the replacing plugin (None: no replacement).
+# zh-CN: 已不再内置的库的写法: 代码, 库名, 替代插件 (None: 没有替代).
+RETIRED = {
+    "call": ("org.apache.commons.lang3.StringUtils.isBlank('');", "Apache Commons Lang3", None),
+    "import": ("importClass(javax.mail.Session);", "JavaMail", '"3-Stamp Mail"'),
+    "new": ("new com.huaban.analysis.jieba.JiebaSegmenter();", "Jieba Analysis", None),
+    "package": ("importPackage(com.zqc.opencc.android.lib); ChineseConverter.convert('a', null, context);", "OpenCC (android-opencc)", '"3-Hanzi CC"'),
+    "nested": ("importClass(com.google.mlkit.vision.common.InputImage);", "ML Kit", '"ML Kit OCR (Chinese)" / "ML Kit Barcode"'),
+}
+RETIRED_FRAGMENTS = ("no longer includes since 6.8.0", "起不再内置")
+NL = chr(10)
+
+
+def retired(args):
+    """Runs the retired forms; prints PASS / FAIL. zh-CN: 运行已不再内置的库的各写法, 输出 PASS / FAIL."""
+    failures = []
+    for form, (code, library, plugins) in RETIRED.items():
+        lines = run_text(args.serial, f"retired_{form}", f"{code}{NL}console.log('{DONE}');{NL}")
+        notices = [l for l in lines if library in l and any(f in l for f in RETIRED_FRAGMENTS)]
+        done = any(DONE in l for l in lines)
+        ok = not done and bool(notices) and (plugins is None or plugins in notices[0])
+        replaced = "" if plugins is None else (", replacement named" if notices and plugins in notices[0] else ", no replacement")
+        print(f"retired {form}: {'ok' if ok else 'FAIL'} ({'notice' if notices else 'no notice'}{replaced})")
+        if not ok:
+            failures.append(f"retired {form}")
+            for l in lines[-6:]:
+                print("    " + l[-200:])
+    print("FAIL: " + ", ".join(failures) if failures else "PASS")
+    return 1 if failures else 0
+
+
 def check_functional(serial):
     lines = db.run_script(serial, push(serial, LOCAL / "functional.js", "functional.js"), 60)
     items = {}
@@ -227,6 +262,7 @@ def main():
     p = sub.add_parser("states")
     p.add_argument("--plugin-apk", required=True, help="a Pinyin4j plugin that exports net.sourceforge.pinyin4j (1.4.0+)")
     p.add_argument("--old-plugin-apk", required=True, help="a Pinyin4j plugin without the export (1.3.x)")
+    sub.add_parser("retired")
     p = sub.add_parser("bench")
     p.add_argument("--probe-apk", required=True, help="any APK with a dex, loaded by bench_dex.js")
     p.add_argument("--runs", type=int, default=5)
@@ -245,7 +281,7 @@ def main():
     db.adb(args.serial, "shell", "rm", "-rf", REMOTE)
     db.adb(args.serial, "shell", "mkdir", "-p", REMOTE, check=True)
     try:
-        return states(args) if args.command == "states" else bench(args)
+        return {"states": states, "retired": retired, "bench": bench}[args.command](args)
     finally:
         db.adb(args.serial, "shell", "rm", "-rf", REMOTE)
 

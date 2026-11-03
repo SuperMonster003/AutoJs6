@@ -87,3 +87,25 @@ py -3.12 -I tools/augment/device_java_packages_check.py -s QV710AF65F states --p
 各态之间只靠包广播与插件中心开关使缓存失效, 同一宿主进程内没有重启: 安装 1.3.2 -> 1.4.0 之后立即可用, 关闭开关之后立即给出 "已禁用" 指引, 卸载之后立即给出 "未安装" 指引.
 
 首轮运行发现解释模式下静态方法调用与变量写法的消息不含包名 (单元测试原先假定的 `Cannot call property ... in object [JavaPackage ...]` 是错的), 最终代码由此加上 "记下未找到的名字" 一步, `PluginJavaPackageMessagesTest` 改用设备上的实际消息.
+
+## 4. 已不再内置的库 (2026-11-04)
+
+其他插件接管的库不满足导出条件 (依赖插件自己的 Context, assets, 数据库或 manifest 登记, 或原生库), 6.8.0 直接移除的库没有插件, 因此登记表另列 `RETIRED`: 这些包从不加载, 只在找不到时记下名字, 脚本因错误结束时说明该库已不再内置, 有替代模块时给出模块与插件 (打包应用只给第一句). 只登记当前宿主 APK 中已不存在的包 (按 dex 中的类型描述符核对); Rapid OCR (`com.benjaminwan.ocrlibrary`) 的类仍在宿主中, 未登记.
+
+| 包 | 库 | 替代 |
+| --- | --- | --- |
+| `com.zqc.opencc` | OpenCC (android-opencc) | `opencc` 模块, 插件 3-Hanzi CC |
+| `com.google.mlkit.vision.barcode` | ML Kit Barcode Scanning | `barcode` 模块, 插件 ML Kit Barcode |
+| `com.google.mlkit.vision.text` | ML Kit Text Recognition | `ocr` 模块, 插件 ML Kit OCR (Chinese) |
+| `com.google.mlkit` (其余, 如 `vision.common.InputImage`) | ML Kit | `ocr` / `barcode` 模块 |
+| `javax.mail`, `javax.activation`, `com.sun.mail` | JavaMail | `mail` 模块, 插件 3-Stamp Mail |
+| `com.huaban.analysis.jieba` | Jieba Analysis | 无 |
+| `org.apache.commons.lang3`, `org.apache.commons.io` | Apache Commons Lang3, Commons IO | 无 |
+| `com.fasterxml.jackson`, `com.ibm.icu`, `org.apache.log4j`, `de.mindpipe.android.logging.log4j` | Jackson, ICU4J, Log4j, Android Logging Log4j | 无 |
+| `com.vladsch.flexmark`, `org.kohsuke.github`, `com.jaredrummler.android.device`, `org.spongycastle` | Flexmark, GitHub API, Android Device Names, Spongy Castle | 无 |
+
+消息不提 `runtime.loadJar`: 它只把 jar 中的类转为 dex, 不保留 jar 内的资源, Jieba, ICU4J, JavaMail 等依赖自带资源的库用它加载后仍不能工作.
+
+设备 (同上, 宿主 debug 构建): `device_java_packages_check.py -s QV710AF65F retired` PASS, 五种写法都以对应库的说明结束: 静态方法调用 (`org.apache.commons.lang3.StringUtils.isBlank`), `importClass(javax.mail.Session)` (带 3-Stamp Mail), `new com.huaban.analysis.jieba.JiebaSegmenter()`, `importPackage(com.zqc.opencc.android.lib)` 后按类名调用 (带 3-Hanzi CC), `importClass(com.google.mlkit.vision.common.InputImage)` (取最长登记 `com.google.mlkit`, 带两个 ML Kit 插件). 同一构建重跑第 3 节的插件状态用例 PASS (38 项; 旧版插件改用 1.3.0, 同样没有导出).
+
+查找路径不变: 已不再内置的包与导出包共用一张表, 找不到的名字仍是每有一个点查一次表.
