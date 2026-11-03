@@ -153,6 +153,18 @@ py -3.12 -I tools/augment/device_plugin_modules_check.py -s SERIAL --local-first
 
 宿主须是去掉 `assets/modules` 中 14 个库模块文件的构建 (P5.2 起的构建都是; 此前见设计 `docs/augment/P4-3-bundled-libraries-design.md` (g), 附录 C Q102), `--plugin-apk` 是 AutoJs6-Plugin-Bundled-Libraries 的安装包; 它是 release 包时 (没有下面的调试接收器), 用 `--switch-apk` 给出同一签名, 同一 versionCode 的 debug 包, 插件页开关一态前覆盖安装. 在同一宿主进程中依次经过 未安装 (先卸载插件), 已安装并启用 (`adb install`), 插件中心关闭 (脚本经 `PluginEnableStore` 关闭再打开), 插件页关闭 axios 与 buffer (经插件 debug 构建的 `DebugLibrarySwitchReceiver` 切换对应的 activity-alias, 之后打开; Android 9 起 shell 不能 `pm disable` 非 test-only 应用的组件), 卸载后. 每一态运行一次 `bench/plugin_modules_smoke/main.js` (13 个库共 15 个 require 项, axios / cheerio / dayjs / i18n / pangu 的全局 getter, `require('axios') === axios`, 指引错误的消息与位置), 输出须符合该态的预期 (错误为 `code` = MODULE_NOT_FOUND, `library`, `reason`; 可用的库的 getter 为 "ok"; 位置只登记; P5.2 之前开关关与开各运行一次, 两次须一致). `--local-first` 用 P5.2 之前的构建 (资产还在), 未安装插件时全部模块照常加载. 结束时卸载插件, 删除 `/sdcard/Download/aj6-augment-bench/p43`. 插件状态的变化由宿主的包广播与插件中心监听器生效, 不点按屏幕.
 
+## device_java_packages_check.py: 官方插件导出的 Java 类 (Java 直接访问试点)
+
+```
+py -3.12 -I tools/augment/device_java_packages_check.py -s SERIAL states --plugin-apk NEW.apk --old-plugin-apk OLD.apk
+py -3.12 -I tools/augment/device_java_packages_check.py -s SERIAL bench --probe-apk ANY.apk [--runs 5] [--label NAME] [--json OUT]
+py -3.12 -I tools/augment/device_java_packages_check.py compare BASE.json PILOT.json [MORE.json ...]
+```
+
+对应宿主 `core/plugin/javapackage` (`PluginJavaPackageCatalog` 登记的包由导出它的官方插件提供, `AndroidClassLoader.loadClass` 只在宿主与已加载 dex 都找不到名字时查登记表; 不能加载时脚本结束处的错误后附带指引). `states` 在同一宿主进程中依次经过 未安装, 旧版 (`--old-plugin-apk`, 如 Pinyin4j 1.3.x, 没有导出), 已启用 (`--plugin-apk`, Pinyin4j 1.4.0 起), 插件中心关闭 (经 `PluginEnableStore`, 之后打开), 卸载后. 每一态运行六种写法各一次: 静态方法调用, `importClass`, `new`, 先赋给变量再调用, `importPackage` 后按类名调用, 这五种须输出该态的指引 (已启用时须运行到底); 取出方法再调用 (`detached`) 的错误消息只有变量名, 不会有指引. 已启用时另跑 `bench/java_packages/functional.js` (直接调用, `Packages` 路径, `importClass`, `importPackage` 与输出格式, 受检异常, 类加载器来自插件 APK, `pinyin4j` 模块). 结束时卸载插件.
+
+`bench` 先各跑一次暖机, 再把 `bench/java_packages/bench.js` 与 `bench_dex.js` 各跑 `--runs` 次, 输出每项的最小 / 中位 / 最大值 (每次操作的微秒数) 与前后的宿主调度组 (PCY): Rhino 参照项 (空循环, `undefined.x`), 已缓存的类字段与静态调用, 宿主类的首次查找, 找不到的新名字 (登记表检查所在的路径), 登记包下找不到的名字, 插件类的首次查找与直接调用, 同一转换经 `pinyin4j` 模块 (Binder) 的调用, 脚本结束时读取指引的开销, 以及 `runtime.loadDex` 之后找不到的新名字 (宿主不再为每个名字打印异常栈). 插件状态保持原样. 比较两个构建时交替安装并各跑一轮 (A B A B), 用 `compare` 并排给出中位数, 与第一列的比值和各自对 `ref-type-error` 的比值. 设备目录为 `/sdcard/Download/aj6-augment-bench/java-packages`, 结束时删除.
+
 ## device_packaged_libraries_check.py: 打包应用带上 Bundled Libraries 的库 (P7.1)
 
 ```
