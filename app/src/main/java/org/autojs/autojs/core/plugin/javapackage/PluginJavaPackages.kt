@@ -76,11 +76,13 @@ internal object PluginJavaPackages {
     }
 
     /**
-     * The class [name] of [entry] (`PluginJavaPackageCatalog.entryOf(name)`) from the plugin, or null when the plugin
-     * cannot be used now or has no such class.
-     * zh-CN: 从插件取得 [entry] (`PluginJavaPackageCatalog.entryOf(name)`) 中的类 [name]; 插件当前不能使用或没有该类时为 null.
+     * The class [name] of [item] (`PluginJavaPackageCatalog.itemOf(name)`) from the plugin, or null when the plugin cannot be
+     * used now or has no such class, and always for a retired package.
+     * zh-CN: 从插件取得 [item] (`PluginJavaPackageCatalog.itemOf(name)`) 中的类 [name]; 插件当前不能使用或没有该类时为 null,
+     * 已不再内置的包总是 null.
      */
-    fun loadClass(name: String, entry: PluginJavaPackageCatalog.Entry): Class<*>? {
+    fun loadClass(name: String, item: PluginJavaPackageCatalog.Item): Class<*>? {
+        val entry = item as? PluginJavaPackageCatalog.Entry ?: return null.also { missed(name) }
         val context = applicationContext() ?: return null
         val current = load(context, entry.packageName)
         val found = if (current.state.unavailableReason(entry) != null) null else try {

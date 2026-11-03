@@ -10,6 +10,7 @@
       ],
       "improvement": [
         "腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引",
+        "腳本使用 6.8.0 起不再內置的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J) 中的類時, 錯誤訊息之後說明該程式庫已不再內置, 有替代模組時一併列出模組與所需插件",
         "runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印異常堆疊, 首次存取 Java 套件與類的耗時明顯降低"
       ]
     },

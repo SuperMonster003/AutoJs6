@@ -11,6 +11,7 @@
 * `Nuevo` Los scripts pueden volver a usar directamente las clases Java exportadas por los plugins oficiales, con la misma escritura que antes de 6.8.0 (por ahora el paquete net.sourceforge.pinyin4j exportado por el plugin Pinyin4j 1.4.0 o posterior, como net.sourceforge.pinyin4j.PinyinHelper)
 * `Corrección` RunIntentActivity no puede procesar archivos al iniciar scripts desde rutas locales sin el prefijo file:// _[`issue #587`](http://issues.autojs6.com/587)_
 * `Mejora` Cuando un script usa una clase Java proporcionada por un plugin oficial que no está instalado, no está autorizado, está desactivado o es demasiado antiguo para exportarla, el mensaje de error va seguido de las instrucciones de instalación o activación correspondientes
+* `Mejora` Cuando un script usa una clase de una biblioteca Java que AutoJs6 ya no incluye desde 6.8.0 (como JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson o ICU4J), el mensaje de error va seguido de una nota que indica que la biblioteca ya no se incluye y, si existe, el módulo que la reemplaza y el plugin necesario
 * `Mejora` Tras runtime.loadDex / loadJar / loadAar, la búsqueda de nombres de paquetes Java ya no imprime una traza de pila por cada nombre no encontrado, lo que reduce notablemente el tiempo del primer acceso a paquetes y clases Java
 
 # v6.8.0

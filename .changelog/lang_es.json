@@ -10,6 +10,7 @@
       ],
       "improvement": [
         "Cuando un script usa una clase Java proporcionada por un plugin oficial que no está instalado, no está autorizado, está desactivado o es demasiado antiguo para exportarla, el mensaje de error va seguido de las instrucciones de instalación o activación correspondientes",
+        "Cuando un script usa una clase de una biblioteca Java que AutoJs6 ya no incluye desde 6.8.0 (como JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson o ICU4J), el mensaje de error va seguido de una nota que indica que la biblioteca ya no se incluye y, si existe, el módulo que la reemplaza y el plugin necesario",
         "Tras runtime.loadDex / loadJar / loadAar, la búsqueda de nombres de paquetes Java ya no imprime una traza de pila por cada nombre no encontrado, lo que reduce notablemente el tiempo del primer acceso a paquetes y clases Java"
       ]
     },

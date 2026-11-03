@@ -69,6 +69,30 @@ class PluginJavaPackageMessagesTest {
                 PluginJavaPackageMessages.unavailable("net.sourceforge.pinyin4j.PinyinHelper", pinyin4j, reason, packaged = true),
             )
         }
+        assertEquals(default["error_plugin_java_package_retired"], PluginJavaPackageMessages.RETIRED)
+        assertEquals(default["error_plugin_java_package_retired_replaced"], PluginJavaPackageMessages.RETIRED_REPLACED)
+    }
+
+    @Test
+    fun retiredNamesTheModulesThatReplaceTheLibrary() {
+        val retired = { prefix: String -> PluginJavaPackageCatalog.RETIRED.single { it.prefix == prefix } }
+        assertEquals(
+            "The Java class org.apache.commons.lang3.StringUtils belongs to Apache Commons Lang3, which AutoJs6 no longer includes since 6.8.0.",
+            PluginJavaPackageMessages.retired("org.apache.commons.lang3.StringUtils", retired("org.apache.commons.lang3"), packaged = false),
+        )
+        assertEquals(
+            "The Java class javax.mail.Session belongs to JavaMail, which AutoJs6 no longer includes since 6.8.0. Use the mail module instead, provided by the plugin \"3-Stamp Mail\" (AutoJs6 > Plugin center).",
+            PluginJavaPackageMessages.retired("javax.mail.Session", retired("javax.mail"), packaged = false),
+        )
+        assertEquals(
+            "The Java class com.google.mlkit.vision.common.InputImage belongs to ML Kit, which AutoJs6 no longer includes since 6.8.0. Use the ocr / barcode module instead, provided by the plugin \"ML Kit OCR (Chinese)\" / \"ML Kit Barcode\" (AutoJs6 > Plugin center).",
+            PluginJavaPackageMessages.retired("com.google.mlkit.vision.common.InputImage", retired("com.google.mlkit"), packaged = false),
+        )
+        // A packaged app has no Plugin center: only the first sentence.
+        assertEquals(
+            "The Java class javax.mail.Session belongs to JavaMail, which AutoJs6 no longer includes since 6.8.0.",
+            PluginJavaPackageMessages.retired("javax.mail.Session", retired("javax.mail"), packaged = true),
+        )
     }
 
     /**
@@ -91,7 +115,10 @@ class PluginJavaPackageMessagesTest {
         ).forEach { (message, name) -> assertEquals(message, expected(name), PluginJavaPackageMessages.forMessage(message, notInstalled) { emptyList() }) }
     }
 
-    /** The messages without a package, completed by the names the lookups missed (in the order Rhino looks them up). */
+    /**
+     * The messages without a package, completed by the names the lookups missed (in the order Rhino looks them up), for an
+     * exported package and for a retired one.
+     */
     @Test
     fun forMessageCompletesTheNameFromTheMisses() {
         val notInstalled = unavailableAs(Reason.NOT_INSTALLED)
@@ -109,6 +136,17 @@ class PluginJavaPackageMessagesTest {
             // msg.is.not.defined: a class looked up after importPackage(net.sourceforge.pinyin4j).
             "ReferenceError: \"PinyinHelper\" is not defined. (/sdcard/a.js#2)" to "net.sourceforge.pinyin4j.PinyinHelper",
         ).forEach { (message, name) -> assertEquals(message, expected(name), PluginJavaPackageMessages.forMessage(message, notInstalled) { misses }) }
+        // A retired package gets its notice in each of the shapes.
+        val none = unavailableAs(null)
+        val retired = { name: String -> PluginJavaPackageMessages.retired(name, PluginJavaPackageCatalog.retiredOf(name)!!) }
+        mapOf(
+            "Function importClass must be called with a class; had \"[JavaPackage javax.mail.Session]\" instead." to "javax.mail.Session",
+            "TypeError: isBlank is not a function, it is object." to "org.apache.commons.lang3.StringUtils",
+            "ReferenceError: \"ChineseConverter\" is not defined." to "com.zqc.opencc.android.lib.ChineseConverter",
+        ).forEach { (message, name) ->
+            val retiredMisses = listOf("org.apache.commons.lang3.StringUtils.isBlank", "com.zqc.opencc.android.lib.ChineseConverter")
+            assertEquals(message, retired(name), PluginJavaPackageMessages.forMessage(message, none) { retiredMisses })
+        }
         // The newest miss that completes the name wins.
         assertEquals(
             expected("net.sourceforge.pinyin4j.format.Other"),

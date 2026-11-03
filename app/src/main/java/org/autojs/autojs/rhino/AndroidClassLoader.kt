@@ -633,11 +633,11 @@ class AndroidClassLoader internal constructor(
             parent.loadClass(name)
         } catch (e: ClassNotFoundException) {
             // Only names that neither the host nor a loaded file has get here: the Java packages that official plugins took
-            // over are loaded from those plugins (PluginJavaPackages); any other name costs one map lookup per dot, on this
-            // path only.
-            // zh-CN: 只有宿主与已加载文件都没有的名字才到这里: 官方插件接管的 Java 包从这些插件加载 (PluginJavaPackages);
-            // 其他名字只在这条路径上每有一个点多查一次表.
-            PluginJavaPackageCatalog.entryOf(name)?.let { entry -> PluginJavaPackages.loadClass(name, entry) } ?: throw e
+            // over are loaded from those plugins, and the names of retired ones are kept for the guidance (PluginJavaPackages);
+            // any other name costs one map lookup per dot, on this path only.
+            // zh-CN: 只有宿主与已加载文件都没有的名字才到这里: 官方插件接管的 Java 包从这些插件加载, 已不再内置的包只记下名字供指引使用
+            // (PluginJavaPackages); 其他名字只在这条路径上每有一个点多查一次表.
+            PluginJavaPackageCatalog.itemOf(name)?.let { item -> PluginJavaPackages.loadClass(name, item) } ?: throw e
         }
     }
 

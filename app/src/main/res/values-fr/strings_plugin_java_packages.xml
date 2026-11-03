@@ -5,4 +5,6 @@
     <string name="error_plugin_java_package_not_installed">La classe Java %1$s est fournie par le plugin officiel \"%2$s\", qui n\'est pas installé. Installez le plugin dans AutoJs6 > Centre des plugins.</string>
     <string name="error_plugin_java_package_packaged">La classe Java %1$s est fournie par le plugin officiel \"%2$s\". Installez et activez le plugin (version %3$s ou ultérieure) sur cet appareil.</string>
     <string name="error_plugin_java_package_plugin_disabled">La classe Java %1$s est fournie par le plugin \"%2$s\", qui est désactivé. Activez le plugin dans AutoJs6 > Centre des plugins.</string>
+    <string name="error_plugin_java_package_retired">La classe Java %1$s appartient à %2$s, qu\'AutoJs6 n\'inclut plus depuis la version 6.8.0.</string>
+    <string name="error_plugin_java_package_retired_replaced">La classe Java %1$s appartient à %2$s, qu\'AutoJs6 n\'inclut plus depuis la version 6.8.0. Utilisez plutôt le module %3$s, fourni par le plugin %4$s (AutoJs6 > Centre des plugins).</string>
 </resources>

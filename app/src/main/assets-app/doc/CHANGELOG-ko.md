@@ -11,6 +11,7 @@
 * `추가` 공식 플러그인이 내보내는 Java 클래스를 6.8.0 이전과 같은 방식으로 스크립트에서 다시 직접 사용 가능 (현재는 Pinyin4j 플러그인 1.4.0 이상이 내보내는 net.sourceforge.pinyin4j 패키지, 예: net.sourceforge.pinyin4j.PinyinHelper)
 * `수정` RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_
 * `개선` 스크립트가 공식 플러그인이 제공하는 Java 클래스를 사용할 때 해당 플러그인이 설치되지 않았거나, 승인되지 않았거나, 비활성화되었거나, 내보내기를 지원하지 않는 이전 버전이면 오류 메시지 뒤에 해당 설치 또는 활성화 안내를 표시
+* `개선` AutoJs6 6.8.0 부터 포함되지 않는 Java 라이브러리 (JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J 등) 의 클래스를 스크립트가 사용하면 오류 메시지 뒤에 해당 라이브러리가 더 이상 포함되지 않는다는 안내와, 대체 모듈이 있으면 그 모듈과 필요한 플러그인을 표시
 * `개선` runtime.loadDex / loadJar / loadAar 로 파일을 불러온 뒤 Java 패키지 이름을 찾을 때 찾지 못한 이름마다 스택 트레이스를 출력하지 않아, Java 패키지와 클래스에 처음 접근하는 시간이 크게 단축
 
 # v6.8.0

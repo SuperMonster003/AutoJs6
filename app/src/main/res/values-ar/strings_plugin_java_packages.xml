@@ -5,4 +5,6 @@
     <string name="error_plugin_java_package_not_installed">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s, وهي غير مثبتة. ثبت الاضافة من AutoJs6 > مركز الاضافات.</string>
     <string name="error_plugin_java_package_packaged">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s. ثبت الاضافة (الاصدار %3$s او احدث) وفعلها على هذا الجهاز.</string>
     <string name="error_plugin_java_package_plugin_disabled">توفر الاضافة \"%2$s\" فئة Java %1$s, وهي معطلة. فعل الاضافة من AutoJs6 > مركز الاضافات.</string>
+    <string name="error_plugin_java_package_retired">فئة Java %1$s جزء من %2$s, ولم تعد هذه المكتبة مضمنة في AutoJs6 منذ الاصدار 6.8.0.</string>
+    <string name="error_plugin_java_package_retired_replaced">فئة Java %1$s جزء من %2$s, ولم تعد هذه المكتبة مضمنة في AutoJs6 منذ الاصدار 6.8.0. استخدم بدلا منها الوحدة %3$s التي توفرها الاضافة %4$s (AutoJs6 > مركز الاضافات).</string>
 </resources>
