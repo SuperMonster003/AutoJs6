@@ -6,10 +6,11 @@
 
 # v6.8.1
 
-###### 2026/11/03
+###### 2026/11/04
 
 * `新增` 指令碼可再次直接使用由官方外掛匯出的 Java 類別, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 外掛 1.4.0 或以上版本匯出的 net.sourceforge.pinyin4j 套件, 如 net.sourceforge.pinyin4j.PinyinHelper)
 * `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
+* `修復` events 模組的按鍵 / 觸控 / 手勢 / 通知 / Toast 事件監聽器在 UI 執行緒而非指令碼主執行緒執行, 導致其中呼叫 click 時應用程式無回應, 呼叫 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
 * `最佳化` 指令碼使用由官方外掛提供的 Java 類別而該外掛未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
 * `最佳化` 指令碼使用 6.8.0 起不再內建的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J) 中的類別時, 錯誤訊息之後說明該程式庫已不再內建, 有替代模組時一併列出模組與所需外掛
 * `最佳化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印例外堆疊, 首次存取 Java 套件與類別的耗時明顯降低

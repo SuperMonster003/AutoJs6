@@ -1,12 +1,13 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/03",
+      "released_date": "2026/11/04",
       "feature": [
         "Los scripts pueden volver a usar directamente las clases Java exportadas por los plugins oficiales, con la misma escritura que antes de 6.8.0 (por ahora el paquete net.sourceforge.pinyin4j exportado por el plugin Pinyin4j 1.4.0 o posterior, como net.sourceforge.pinyin4j.PinyinHelper)"
       ],
       "fix": [
-        "RunIntentActivity no puede procesar archivos al iniciar scripts desde rutas locales sin el prefijo file:// _[`issue #587`](http://issues.autojs6.com/587)_"
+        "RunIntentActivity no puede procesar archivos al iniciar scripts desde rutas locales sin el prefijo file:// _[`issue #587`](http://issues.autojs6.com/587)_",
+        "Los listeners de eventos de tecla / toque / gesto / notificación / Toast del módulo events se ejecutan en el hilo de UI en lugar del hilo principal del script, por lo que llamar a click en ellos deja la app sin responder y los métodos bloqueantes como findOne fallan con un error _[`issue #590`](http://issues.autojs6.com/590)_"
       ],
       "improvement": [
         "Cuando un script usa una clase Java proporcionada por un plugin oficial que no está instalado, no está autorizado, está desactivado o es demasiado antiguo para exportarla, el mensaje de error va seguido de las instrucciones de instalación o activación correspondientes",

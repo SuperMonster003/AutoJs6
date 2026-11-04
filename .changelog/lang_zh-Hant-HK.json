@@ -1,12 +1,13 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/03",
+      "released_date": "2026/11/04",
       "feature": [
         "腳本可再次直接使用由官方插件匯出的 Java 類, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 插件 1.4.0 或以上版本匯出的 net.sourceforge.pinyin4j 套件, 如 net.sourceforge.pinyin4j.PinyinHelper)"
       ],
       "fix": [
-        "RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_"
+        "RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_",
+        "events 模塊的按鍵 / 觸摸 / 手勢 / 通知 / Toast 事件監聽器在 UI 線程而非腳本主線程執行, 導致其中調用 click 時應用無響應, 調用 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_"
       ],
       "improvement": [
         "腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引",

@@ -1,12 +1,13 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/03",
+      "released_date": "2026/11/04",
       "feature": [
         "公式プラグインがエクスポートする Java クラスを 6.8.0 より前と同じ書き方でスクリプトから再び直接使用可能 (現在は Pinyin4j プラグイン 1.4.0 以降がエクスポートする net.sourceforge.pinyin4j パッケージ, 例: net.sourceforge.pinyin4j.PinyinHelper)"
       ],
       "fix": [
-        "RunIntentActivity で file:// 接頭辞のないローカルパスからスクリプトを起動するとファイルを処理できない問題 _[`issue #587`](http://issues.autojs6.com/587)_"
+        "RunIntentActivity で file:// 接頭辞のないローカルパスからスクリプトを起動するとファイルを処理できない問題 _[`issue #587`](http://issues.autojs6.com/587)_",
+        "events モジュールのキー / タッチ / ジェスチャー / 通知 / Toast イベントリスナーがスクリプトのメインスレッドではなく UI スレッドで実行され, リスナー内で click を呼び出すとアプリが応答しなくなり, findOne などのブロッキングメソッドがエラーになる問題 _[`issue #590`](http://issues.autojs6.com/590)_"
       ],
       "improvement": [
         "公式プラグインが提供する Java クラスをスクリプトが使用し, そのプラグインが未インストール, 未承認, 無効, またはエクスポートに対応しない古いバージョンの場合, エラーメッセージの後に対応するインストールまたは有効化の案内を表示",

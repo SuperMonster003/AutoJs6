@@ -1,12 +1,13 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/03",
+      "released_date": "2026/11/04",
       "feature": [
         "공식 플러그인이 내보내는 Java 클래스를 6.8.0 이전과 같은 방식으로 스크립트에서 다시 직접 사용 가능 (현재는 Pinyin4j 플러그인 1.4.0 이상이 내보내는 net.sourceforge.pinyin4j 패키지, 예: net.sourceforge.pinyin4j.PinyinHelper)"
       ],
       "fix": [
-        "RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_"
+        "RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_",
+        "events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](http://issues.autojs6.com/590)_"
       ],
       "improvement": [
         "스크립트가 공식 플러그인이 제공하는 Java 클래스를 사용할 때 해당 플러그인이 설치되지 않았거나, 승인되지 않았거나, 비활성화되었거나, 내보내기를 지원하지 않는 이전 버전이면 오류 메시지 뒤에 해당 설치 또는 활성화 안내를 표시",
