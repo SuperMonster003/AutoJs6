@@ -6,9 +6,20 @@ import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class PluginInstallWizardLoaderTest {
+
+    @Test
+    fun descriptionsAndDetailMetadataSurviveLoading() {
+        val entry = entry(unknownFeatured, title = "Previewer").copy(
+            description = "Preview **Markdown** documents", author = "Author", collaborators = listOf("Contributor"),
+        )
+        val item = PluginInstallWizardLoader.buildItems(listOf(entry), { false }, listOf("arm64-v8a"), 4096L).single()
+        assertEquals(entry.description, item.description)
+        assertSame(entry, item.indexEntry)
+    }
 
     private val opencv = "io.github.supermonster003.autojs6.plugin.opencv"
     private val aceEditor = "io.github.supermonster003.autojs6.plugin.ace.editor"

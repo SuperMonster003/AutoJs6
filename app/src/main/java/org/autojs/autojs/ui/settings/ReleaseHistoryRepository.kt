@@ -2,8 +2,10 @@ package org.autojs.autojs.ui.settings
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -14,8 +16,11 @@ import org.autojs.autojs.util.ProcessLogger
 import java.io.File
 import org.autojs.autojs6.R
 import java.util.EnumSet
+import java.util.Locale
 
-class ReleaseHistoryRepository {
+class ReleaseHistoryRepository(
+    private val fetchMarkdown: (suspend (String) -> String)? = null,
+) {
 
     private val mOkHttpClient by lazy { OkHttpClient() }
 
@@ -80,7 +85,7 @@ class ReleaseHistoryRepository {
                 ProcessLogger.i("URL: $contentUrl")
                 val markdown = fetchStreamString(contentUrl)
                 val items = parseMarkdownFlow(markdown).toList()
-                check(items.isNotEmpty()) { "No release history entries at $contentUrl" }
+                check(items.any { item -> item.lines.any(String::isNotBlank) }) { "No release history entries at $contentUrl" }
                 items.forEach { send(it) }
                 ProcessLogger.i(context.getString(R.string.logger_ver_history_raw_thread_success))
             }
@@ -88,6 +93,7 @@ class ReleaseHistoryRepository {
                 return@channelFlow
             }
             lastError = result.exceptionOrNull()
+            if (lastError is CancellationException) throw lastError
         }
         lastError?.let { error ->
             error.printStackTrace()
@@ -97,7 +103,32 @@ class ReleaseHistoryRepository {
         }
     }
 
+    /** Prefer the current language's full changelog, selecting only the version being offered. */
+    suspend fun loadPluginReleaseNotes(
+        url: String?,
+        languageTag: String,
+        version: String,
+        inlineText: String?,
+    ): String? {
+        if (!url.isNullOrBlank()) {
+            for (contentUrl in pluginChangelogContentUrls(url, languageTag)) {
+                try {
+                    val markdown = fetchStreamString(contentUrl)
+                    val releases = parseMarkdownFlow(markdown).toList()
+                    val notes = releases.firstOrNull { normalizeVersion(it.version) == normalizeVersion(version) }
+                        ?.lines?.joinToString("\n")?.trim()
+                    if (!notes.isNullOrBlank()) return notes
+                    if (releases.isEmpty() && markdown.isNotBlank()) return markdown.trim()
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                }
+            }
+        }
+        return inlineText?.takeIf { it.isNotBlank() }
+    }
+
     private suspend fun fetchStreamString(url: String): String {
+        fetchMarkdown?.let { return it(url) }
         return withContext(Dispatchers.IO) {
             mOkHttpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
                 ensureSuccessfulResponse(response, url).string()
@@ -109,11 +140,28 @@ class ReleaseHistoryRepository {
 
         const val DEFAULT_VERSION_NAME = "0.0.0"
 
-        private val regexValidMarkdownVersion = Regex("""^#\s+v[\d.]+\S*""")
+        private val regexValidMarkdownVersion = Regex(
+            """^#{1,6}\s+([vV]?\d+(?:\.\d+)+(?:[-+][\w.-]+)?)(?:\s+.*)?$""",
+        )
+        private val regexFence = Regex("""^\s*(`{3,}|~{3,}).*$""")
+        private val regexChangelogFile = Regex("""CHANGELOG(?:-[^/]+)?\.md$""", RegexOption.IGNORE_CASE)
+        private val regexReleaseDate = Regex("""\d{4}[-/]\d{1,2}[-/]\d{1,2}.*""")
         private val regexGitHubReleaseUrl = Regex(
             """^https://github\.com/([^/]+)/([^/]+)/releases(?:/.*)?$""",
             RegexOption.IGNORE_CASE,
         )
+
+        fun pluginLanguageTag(context: Context): String = languageTagForLocale(context.resources.configuration.locales[0])
+
+        internal fun languageTagForLocale(locale: Locale): String = when (locale.language) {
+            "zh" -> when {
+                locale.country in setOf("HK", "MO") -> "zh-Hant-HK"
+                locale.country == "TW" || locale.script == "Hant" -> "zh-Hant-TW"
+                else -> "zh-Hans"
+            }
+            "en", "fr", "es", "ja", "ko", "ru", "ar" -> locale.language
+            else -> FALLBACK_LANGUAGE_TAG
+        }
 
         internal fun pluginChangelogContentUrls(url: String, languageTag: String): List<String> {
             val cleanUrl = url.substringBefore('#').substringBefore('?')
@@ -122,17 +170,19 @@ class ReleaseHistoryRepository {
                 val base = "https://raw.githubusercontent.com/$owner/$repository/HEAD/app/src/main/assets/doc"
                 return listOf(
                     "$base/CHANGELOG-$languageTag.md",
+                    "$base/CHANGELOG-en.md",
                     "$base/CHANGELOG.md",
                 ).distinct()
             }
-            if (cleanUrl.startsWith("https://github.com/", ignoreCase = true) && cleanUrl.contains("/blob/")) {
-                return listOf(
-                    cleanUrl
-                        .replace("https://github.com/", "https://raw.githubusercontent.com/", ignoreCase = true)
-                        .replace("/blob/", "/"),
-                )
+            val contentUrl = if (cleanUrl.startsWith("https://github.com/", ignoreCase = true) && cleanUrl.contains("/blob/")) {
+                cleanUrl.replace("https://github.com/", "https://raw.githubusercontent.com/", ignoreCase = true)
+                    .replace("/blob/", "/")
+            } else url
+            if (regexChangelogFile.containsMatchIn(contentUrl)) {
+                val base = contentUrl.substringBeforeLast('/')
+                return listOf("$base/CHANGELOG-$languageTag.md", "$base/CHANGELOG-en.md", contentUrl, "$base/CHANGELOG.md").distinct()
             }
-            return listOf(url)
+            return listOf(contentUrl)
         }
 
         enum class Category(val labelRes: Int, val priority: Int) {
@@ -236,9 +286,9 @@ class ReleaseHistoryRepository {
 
         internal fun String?.parseFirstVersion(): String = this
             ?.lineSequence()
-            ?.firstOrNull { regexValidMarkdownVersion.matches(it.trim()) }
-            ?.removePrefix("#")?.trim()
-            ?.removePrefix("v")?.trim()
+            ?.mapNotNull { regexValidMarkdownVersion.matchEntire(it.trim())?.groupValues?.get(1) }
+            ?.firstOrNull()
+            ?.trimStart('v', 'V')
             ?: DEFAULT_VERSION_NAME
 
         private fun ensureSuccessfulResponse(response: Response, url: String): ResponseBody {
@@ -258,35 +308,58 @@ class ReleaseHistoryRepository {
             File(context.filesDir, languageTag.toChangelogMarkdownCacheFile()).writeText(markdown)
         }
 
-        internal fun parseMarkdownFlow(md: String): Flow<ReleaseHistoryItem> = channelFlow {
+        internal fun normalizeVersion(version: String): String = version.trim().substringBefore(' ').trimStart('v', 'V')
+
+        internal fun inlinePluginRelease(version: String, markdown: String): ReleaseHistoryItem = ReleaseHistoryItem(
+            version = "v${normalizeVersion(version).ifBlank { DEFAULT_VERSION_NAME }}",
+            date = "",
+            lines = markdown.trim().lines(),
+        )
+
+        internal fun parseMarkdownFlow(md: String): Flow<ReleaseHistoryItem> = flow {
             var curTitle = ""
             var curDate = ""
             val bodyLines = mutableListOf<String>()
+            var fence: String? = null
 
-            fun flush(isClose: Boolean = false) {
+            suspend fun flush() {
                 if (curTitle.isNotBlank()) {
-                    trySend(ReleaseHistoryItem(curTitle, curDate, bodyLines.toList()))
+                    emit(ReleaseHistoryItem(curTitle, curDate, bodyLines.dropWhile(String::isBlank).dropLastWhile(String::isBlank)))
                     bodyLines.clear()
                 }
-                if (isClose) close()
             }
 
-            @Suppress("AssignedValueIsNeverRead")
-            md.lineSequence().forEach { line ->
+            for (line in md.lineSequence()) {
+                val trimmed = line.trim()
+                val fenceMarker = regexFence.matchEntire(line)?.groupValues?.get(1)
+                if (fence != null) {
+                    if (curTitle.isNotBlank()) bodyLines += line
+                    if (fenceMarker != null && fenceMarker.first() == fence.first() &&
+                        fenceMarker.length >= fence.length && trimmed == fenceMarker
+                    ) fence = null
+                    continue
+                }
+                val heading = if (line.takeWhile(Char::isWhitespace).length < 4) regexValidMarkdownVersion.matchEntire(trimmed) else null
                 when {
-                    regexValidMarkdownVersion.matches(line.trim()) -> {
+                    fenceMarker != null -> {
+                        fence = fenceMarker
+                        if (curTitle.isNotBlank()) bodyLines += line
+                    }
+                    heading != null -> {
                         flush()
-                        curTitle = line.trim().removePrefix("#").trim()
+                        curTitle = "v${normalizeVersion(heading.groupValues[1])}"
+                        curDate = ""
                     }
-                    line.trim().startsWith("######") -> {
-                        curDate = line.trim().removePrefix("######").trim()
+                    trimmed.startsWith("###### ") && curTitle.isNotBlank() &&
+                        trimmed.removePrefix("###### ").matches(regexReleaseDate) -> {
+                        curDate = trimmed.removePrefix("###### ").trim()
                     }
-                    line.trim().startsWith("*") && !line.trim().matches(Regex("\\*+")) -> {
-                        bodyLines += line.trim()
+                    curTitle.isNotBlank() -> {
+                        bodyLines += line
                     }
                 }
             }
-            flush(true)
+            flush()
         }
 
         fun compareVersion(v1: String, v2: String): Int {

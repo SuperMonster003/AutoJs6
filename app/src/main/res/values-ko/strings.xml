@@ -2681,6 +2681,7 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">플러그인 인덱스를 불러오는 중...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">인덱스에 설치할 수 있는 플러그인이 없습니다</string>
     <string name="text_plugin_install_wizard_no_selection">선택한 플러그인이 없습니다</string>
+    <string name="text_plugin_install_wizard_show_descriptions">플러그인 설명 표시</string>
     <string name="text_plugin_install_wizard_show_installed">설치된 플러그인 표시</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">새로 설치할 플러그인의 아이콘 표시</string>
     <string name="text_plugin_install_wizard_summary_cancelled">취소됨: %1$d</string>

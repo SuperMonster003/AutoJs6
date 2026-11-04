@@ -56,7 +56,7 @@ AutoJs6 在 Auto.js 最终项目的基础上, 于 `2021/12/01` 进行二次开�
 
 | <span style="word-break:keep-all;white-space:nowrap">项目</span> | <span style="word-break:keep-all;white-space:nowrap">应用名称</span> | <span style="word-break:keep-all;white-space:nowrap">主要开发者</span> | <span style="word-break:keep-all;white-space:nowrap">创建日期</span> | <span style="word-break:keep-all;white-space:nowrap">最近活跃</span> | <span style="word-break:keep-all;white-space:nowrap">活跃维护期 (年)</span> |
 |:------:|:------:|:------:|:------:|:------:|:------:|
-| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](https://github.com/SuperMonster003/AutoJs6)</span> | <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](https://github.com/SuperMonster003/AutoJs6/blob/a8ce1b9acb541e9736c33134be3194c3148a15a3/common/src/main/res/values/strings.xml#L27)</span> | <span style="word-break:keep-all;white-space:nowrap">[SuperMonster003](https://github.com/SuperMonster003)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2021/12/01`](https://github.com/SuperMonster003/AutoJs6/commit/99a1d8490fac5b6d55f6f183db59ad833a2064ed)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2026/11/04`](https://github.com/SuperMonster003/AutoJs6/releases/tag/v6.8.1)</span> | <span style="word-break:keep-all;white-space:nowrap">4.93</span> |
+| <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](https://github.com/SuperMonster003/AutoJs6)</span> | <span style="word-break:keep-all;white-space:nowrap">[AutoJs6](https://github.com/SuperMonster003/AutoJs6/blob/a8ce1b9acb541e9736c33134be3194c3148a15a3/common/src/main/res/values/strings.xml#L27)</span> | <span style="word-break:keep-all;white-space:nowrap">[SuperMonster003](https://github.com/SuperMonster003)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2021/12/01`](https://github.com/SuperMonster003/AutoJs6/commit/99a1d8490fac5b6d55f6f183db59ad833a2064ed)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2026/11/05`](https://github.com/SuperMonster003/AutoJs6/releases/tag/v6.8.1)</span> | <span style="word-break:keep-all;white-space:nowrap">4.93</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[AutoX](https://github.com/aiselp/AutoX)</span> | <span style="white-space:pre">[Autox.js&#160;v7](https://github.com/aiselp/AutoX/blob/484491fd5fe12b8203d0b09c181eb0f471c0ea9f/app/build.gradle.kts#L124)</span> | <span style="word-break:keep-all;white-space:nowrap">[aiselp](https://github.com/aiselp)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2024/04/21`](https://github.com/aiselp/AutoX/commit/c76e80b0d049947b0f3ac49ada2d16d0b10c2800)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2026/10/09`](https://github.com/aiselp/AutoX/commit/54d2638fec07c0bd79663e286e8e426a6e28511e)</span> | <span style="word-break:keep-all;white-space:nowrap">2.47</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[Autoxjs_v6_ozobi](https://github.com/ozobiozobi/Autoxjs_v6_ozobi)</span> | <span style="white-space:pre">[Autox.js&#160;v6_ozobi](https://github.com/ozobiozobi/Autoxjs_v6_ozobi/blob/a651d02246e09cfbbfa87e6eaccf900fab/app/build.gradle.kts#L143)</span> | <span style="word-break:keep-all;white-space:nowrap">[ozobiozobi](https://github.com/ozobiozobi)</span> | <span style="word-break:keep-all;white-space:nowrap">`2024/10/01`</span> | <span style="word-break:keep-all;white-space:nowrap">[`2026/04/16`](https://github.com/ozobiozobi/Autoxjs_v6_ozobi/commit/e8563000af8068f07f821a4a8b23d4457167c1ab)</span> | <span style="word-break:keep-all;white-space:nowrap">1.54</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[AutoJs4](https://github.com/SuperMonster003/AutoJs4)</span> | <span style="word-break:keep-all;white-space:nowrap">[AutoJs4](https://github.com/SuperMonster003/AutoJs4/blob/a6b952704b8305aed1bb6265f40acb3598ac80df/app/src/main/res/values/strings.xml#L2)</span> | <span style="word-break:keep-all;white-space:nowrap">[SuperMonster003](https://github.com/SuperMonster003)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2023/04/11`](https://github.com/SuperMonster003/AutoJs4/commit/8de11699b608be1c1f49f0f10e2e2826f8c77978)</span> | <span style="word-break:keep-all;white-space:nowrap">[`2026/03/15`](https://github.com/SuperMonster003/AutoJs4/commit/3fb08269198ebd49a880ab3ca2621383eaa10443)</span> | <span style="word-break:keep-all;white-space:nowrap">2.93</span> |
@@ -190,14 +190,17 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 
 # v6.8.1
 
-###### 2026/11/04
+###### 2026/11/05
 
 * `新增` 脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本导出的 net.sourceforge.pinyin4j 包, 如 net.sourceforge.pinyin4j.PinyinHelper)
 * `修复` RunIntentActivity 使用不带 file:// 前缀的本地路径启动脚本时提示 "无法处理文件" 的问题 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修复` events 模块的按键 / 触摸 / 手势 / 通知 / Toast 事件监听器在 UI 线程而非脚本主线程执行, 导致其中调用 click 时应用无响应, 调用 findOne 等阻塞方法时报错的问题 _[`issue #590`](http://issues.autojs6.com/590)_
+* `修复` 插件中心及其子页面从插件图标开始滑动列表或切换主页标签页时误触发长按操作的问题
+* `修复` 插件更新详情未按应用语言加载及格式化 Markdown, 发行历史内容为空或遗漏版本的问题
 * `优化` 脚本使用由官方插件提供的 Java 类而该插件未安装, 未授权, 已禁用或版本不支持导出时, 错误消息之后附带对应的安装或启用指引
 * `优化` 脚本使用 6.8.0 起不再内置的 Java 库 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J) 中的类时, 错误消息之后说明该库已不再内置, 有替代模块时一并给出模块与所需插件
 * `优化` runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低
+* `优化` 插件安装向导支持默认开启并记忆选择的插件描述开关, 点击图标显示仅含关闭按钮的插件详情, 长按图标不执行操作
 
 # v6.8.0
 

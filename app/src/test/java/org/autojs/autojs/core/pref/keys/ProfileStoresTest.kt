@@ -80,6 +80,11 @@ class ProfileStoresTest : DomainKeysTestBase() {
         assertTrue(PluginInstallWizardProfileStore.showLauncherIcons(context))
         PluginInstallWizardProfileStore.setShowLauncherIcons(context, false)
         assertFalse(install.getBoolean("show_launcher_icons_for_new_plugins", true))
+        assertTrue(PluginInstallWizardProfileStore.showDescriptions())
+        PluginInstallWizardProfileStore.setShowDescriptions(false)
+        assertFalse(PluginInstallWizardProfileStore.showDescriptions())
+        assertFalse(install.getBoolean("show_plugin_descriptions", true))
+        assertEquals(SettingCategory.WIZARDS, WizardKeys.PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS.category)
         assertTrue(PluginInstallWizardProfileStore.store.isShowDone(context))
     }
 

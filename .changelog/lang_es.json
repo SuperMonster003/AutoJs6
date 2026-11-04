@@ -1,18 +1,21 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/04",
+      "released_date": "2026/11/05",
       "feature": [
         "Los scripts pueden volver a usar directamente las clases Java exportadas por los plugins oficiales, con la misma escritura que antes de 6.8.0 (por ahora el paquete net.sourceforge.pinyin4j exportado por el plugin Pinyin4j 1.4.0 o posterior, como net.sourceforge.pinyin4j.PinyinHelper)"
       ],
       "fix": [
         "RunIntentActivity no puede procesar archivos al iniciar scripts desde rutas locales sin el prefijo file:// _[`issue #587`](http://issues.autojs6.com/587)_",
-        "Los listeners de eventos de tecla / toque / gesto / notificación / Toast del módulo events se ejecutan en el hilo de UI en lugar del hilo principal del script, por lo que llamar a click en ellos deja la app sin responder y los métodos bloqueantes como findOne fallan con un error _[`issue #590`](http://issues.autojs6.com/590)_"
+        "Los listeners de eventos de tecla / toque / gesto / notificación / Toast del módulo events se ejecutan en el hilo de UI en lugar del hilo principal del script, por lo que llamar a click en ellos deja la app sin responder y los métodos bloqueantes como findOne fallan con un error _[`issue #590`](http://issues.autojs6.com/590)_",
+        "Acciones de pulsación prolongada activadas por error al desplazar listas o cambiar pestañas de inicio desde un icono del centro de plugins y sus subpáginas",
+        "Los detalles de actualización de plugins no se cargaban en el idioma de la aplicación ni mostraban Markdown con formato, y el historial mostraba contenido vacío u omitía versiones"
       ],
       "improvement": [
         "Cuando un script usa una clase Java proporcionada por un plugin oficial que no está instalado, no está autorizado, está desactivado o es demasiado antiguo para exportarla, el mensaje de error va seguido de las instrucciones de instalación o activación correspondientes",
         "Cuando un script usa una clase de una biblioteca Java que AutoJs6 ya no incluye desde 6.8.0 (como JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson o ICU4J), el mensaje de error va seguido de una nota que indica que la biblioteca ya no se incluye y, si existe, el módulo que la reemplaza y el plugin necesario",
-        "Tras runtime.loadDex / loadJar / loadAar, la búsqueda de nombres de paquetes Java ya no imprime una traza de pila por cada nombre no encontrado, lo que reduce notablemente el tiempo del primer acceso a paquetes y clases Java"
+        "Tras runtime.loadDex / loadJar / loadAar, la búsqueda de nombres de paquetes Java ya no imprime una traza de pila por cada nombre no encontrado, lo que reduce notablemente el tiempo del primer acceso a paquetes y clases Java",
+        "El asistente de instalación de plugins recuerda una opción de descripción activada por defecto; tocar un icono muestra los detalles con solo el botón Cerrar, y mantenerlo pulsado no realiza ninguna acción"
       ]
     },
     "v6.8.0": {

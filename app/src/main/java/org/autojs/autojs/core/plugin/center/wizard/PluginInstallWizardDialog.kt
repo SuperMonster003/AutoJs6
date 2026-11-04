@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.autojs.autojs.core.plugin.center.PluginInfoDialogManager
+import org.autojs.autojs.ui.dialog.InfoDialog
 import org.autojs.autojs.ui.wizard.WizardProfile
 import org.autojs.autojs.ui.wizard.WizardProfileController
 import org.autojs.autojs.ui.wizard.WizardSelectionPolicy
@@ -58,7 +60,10 @@ object PluginInstallWizardDialog {
 
         private var showInstalled = store.isShowDone(context)
         private var showLauncherIcons = PluginInstallWizardProfileStore.showLauncherIcons(context)
+        private var showDescriptions = PluginInstallWizardProfileStore.showDescriptions()
         private var loadJob: Job? = null
+        private var detailsJob: Job? = null
+        private var detailsDialog: InfoDialog? = null
         private var dialog: MaterialDialog? = null
 
         /** Set once the installer took over; it then reports the end of the wizard itself. */
@@ -76,6 +81,7 @@ object PluginInstallWizardDialog {
 
             profiles.setUp()
             adapter.setShowInstalled(showInstalled)
+            adapter.setShowDescriptions(showDescriptions)
             rebuildOptions()
 
             dialog = MaterialDialog.Builder(context)
@@ -92,6 +98,8 @@ object PluginInstallWizardDialog {
                 .autoDismiss(false)
                 .dismissListener {
                     loadJob?.cancel()
+                    detailsJob?.cancel()
+                    detailsDialog?.dialog?.dismiss()
                     if (!handedOver) onFinished()
                 }
                 .show()
@@ -167,6 +175,16 @@ object PluginInstallWizardDialog {
         private fun rebuildOptions() {
             options.clear()
             options += MaterialDialog.OptionMenuItemSpec(
+                context.getString(R.string.text_plugin_install_wizard_show_descriptions),
+                {
+                    showDescriptions = !showDescriptions
+                    PluginInstallWizardProfileStore.setShowDescriptions(showDescriptions)
+                    adapter.setShowDescriptions(showDescriptions)
+                    rebuildOptions()
+                },
+                showDescriptions,
+            )
+            options += MaterialDialog.OptionMenuItemSpec(
                 context.getString(R.string.text_plugin_install_wizard_show_installed),
                 { toggleShowInstalled() },
                 showInstalled,
@@ -196,6 +214,16 @@ object PluginInstallWizardDialog {
 
         override fun onSelectionChanged(selectedPackageNames: Set<String>) {
             updateInstallButton(selectedPackageNames.size)
+        }
+
+        override fun onDetails(item: PluginInstallWizardItem) {
+            detailsJob?.cancel()
+            detailsJob = scope.launch(Dispatchers.Main) {
+                val details = PluginInstallWizardLoader.loadDetails(context, item)
+                if (dialog?.isShowing != true) return@launch
+                detailsDialog?.dialog?.dismiss()
+                detailsDialog = PluginInfoDialogManager.showPluginInfoDialog(context, details, readOnly = true)
+            }
         }
 
         private fun updateInstallButton(selectedCount: Int) {

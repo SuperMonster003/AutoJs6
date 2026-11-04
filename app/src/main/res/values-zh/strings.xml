@@ -2676,6 +2676,7 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">正在加载插件索引...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">索引中没有可安装的插件</string>
     <string name="text_plugin_install_wizard_no_selection">未选择任何插件</string>
+    <string name="text_plugin_install_wizard_show_descriptions">显示插件描述</string>
     <string name="text_plugin_install_wizard_show_installed">显示已安装插件</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">显示本次安装插件的启动器图标</string>
     <string name="text_plugin_install_wizard_summary_cancelled">已取消: %1$d</string>

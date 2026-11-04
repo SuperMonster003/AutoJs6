@@ -2679,6 +2679,7 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">Chargement de l\'index des plugins...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">L\'index ne contient aucun plugin installable</string>
     <string name="text_plugin_install_wizard_no_selection">Aucun plugin sélectionné</string>
+    <string name="text_plugin_install_wizard_show_descriptions">Afficher les descriptions des plugins</string>
     <string name="text_plugin_install_wizard_show_installed">Afficher les plugins installés</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">Afficher les icônes des nouveaux plugins</string>
     <string name="text_plugin_install_wizard_summary_cancelled">Annulés : %1$d</string>

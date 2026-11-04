@@ -251,6 +251,7 @@ class PluginCenterItemViewHolder(
     }
 
     fun recycle() {
+        iconView.cancelPendingInputEvents()
         clearRemoteIconRequest()
         lastBoundPackageName = null
     }

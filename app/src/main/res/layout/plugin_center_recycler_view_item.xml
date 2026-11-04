@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <de.hdodenhof.circleimageview.CircleImageView
+        <org.autojs.autojs.core.plugin.center.PluginIconView
             android:id="@+id/icon"
             android:layout_width="@dimen/plugin_center_item_side_length"
             android:layout_height="@dimen/plugin_center_item_side_length"

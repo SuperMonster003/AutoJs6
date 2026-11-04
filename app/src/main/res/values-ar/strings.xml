@@ -2681,6 +2681,7 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">جارٍ تحميل فهرس الإضافات...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">لا يحتوي الفهرس على أي إضافة قابلة للتثبيت</string>
     <string name="text_plugin_install_wizard_no_selection">لم يتم تحديد أي إضافة</string>
+    <string name="text_plugin_install_wizard_show_descriptions">عرض أوصاف الإضافات</string>
     <string name="text_plugin_install_wizard_show_installed">عرض الإضافات المثبتة</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">إظهار أيقونات الإضافات الجديدة</string>
     <string name="text_plugin_install_wizard_summary_cancelled">تم الإلغاء: %1$d</string>

@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center.wizard
 
 import android.graphics.drawable.Drawable
+import org.autojs.autojs.core.plugin.center.PluginIndexEntry
 import org.autojs.autojs.ui.wizard.WizardSelectionPolicy
 
 /**
@@ -29,7 +30,10 @@ data class PluginInstallWizardItem(
     val installedIcon: Drawable? = null,
     val iconBackgroundColor: String? = null,
     val nightIconBackgroundColor: String? = null,
+    val indexEntry: PluginIndexEntry? = null,
 ) {
+
+    val description: String? get() = indexEntry?.description
 
     val hasInstallableApk: Boolean
         get() = !apkUrl.isNullOrBlank()

@@ -4,10 +4,17 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.util.Log
+import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.center.PluginAbiUtils
+import org.autojs.autojs.core.plugin.center.PluginAuthorizedState
+import org.autojs.autojs.core.plugin.center.PluginCenterItem
+import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
+import org.autojs.autojs.core.plugin.center.PluginEnabledState
+import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.core.plugin.center.PluginCenterProcessLogger
 import org.autojs.autojs.core.plugin.center.PluginIndexEntry
 import org.autojs.autojs.core.plugin.center.PluginIndexRepository
@@ -17,6 +24,7 @@ import org.autojs.autojs.core.plugin.center.PluginNativeAlignmentPolicy
 import org.autojs.autojs.core.plugin.nativealign.NativePageSize
 import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs6.R
+import java.io.File
 
 /**
  * Builds the wizard rows from the official plugin index. The cached index is
@@ -160,8 +168,58 @@ object PluginInstallWizardLoader {
             nightIconUrl = indexEntry.nightIconUrl?.toString(),
             iconBackgroundColor = indexEntry.iconBackgroundColor,
             nightIconBackgroundColor = indexEntry.nightIconBackgroundColor,
+            indexEntry = indexEntry,
             isAbiMismatch = PluginAbiUtils.hasMismatchWithDevice(indexEntry.supportedAbis, deviceAbis),
             isNativeAlignmentMismatch = PluginNativeAlignmentPolicy.needsWarning(alignment, pageSize),
+        )
+    }
+
+    /** Read package metadata without binding, waking or changing the state of a plugin. */
+    suspend fun loadDetails(context: Context, item: PluginInstallWizardItem): PluginCenterItem = withContext(Dispatchers.IO) {
+        val entry = item.indexEntry
+        val latest = entry?.releases?.maxByOrNull { it.versionCode }
+        val installed = runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(item.packageName, 0)
+        }.getOrNull()
+        val trust = installed?.let { runCatching { PluginTrustManager.resolveTrustInfo(context, item.packageName) }.getOrNull() }
+        val authorized = trust?.authorizedState ?: PluginAuthorizedState.REQUIRED
+        val enabled = installed != null && authorized != PluginAuthorizedState.REQUIRED &&
+            (PluginCenterKeys.PLUGIN_ENABLED.key(item.packageName).storedOrNull()
+                ?: PluginDefaultEnabledPolicy.isEnabledByDefault(entry?.engine, authorized))
+        val paths = installed?.applicationInfo?.let { listOfNotNull(it.sourceDir) + it.splitSourceDirs.orEmpty() }.orEmpty()
+        val versionCode = installed?.let(PackageInfoCompat::getLongVersionCode)
+        val installedRelease = entry?.releases?.firstOrNull { it.versionCode == versionCode }
+        PluginCenterItem(
+            title = item.title,
+            packageName = item.packageName,
+            versionName = if (installed != null) installed.versionName.orEmpty() else latest?.versionName.orEmpty(),
+            versionCode = versionCode ?: latest?.versionCode,
+            versionDate = if (installed != null) installedRelease?.versionDate else latest?.versionDate,
+            author = entry?.author ?: trust?.developer,
+            collaborators = entry?.collaborators.orEmpty(),
+            description = item.description,
+            instructionHardCoded = entry?.instructionHardCoded,
+            instructionMarkdownUrl = entry?.instructionMarkdownUrl,
+            packageSize = paths.sumOf { File(it).length() },
+            installableApkUrl = item.apkUrl,
+            installableApkSha256 = item.apkSha256,
+            installableApkSizeBytes = item.apkSizeBytes,
+            supportedAbis = entry?.supportedAbis,
+            installedAbis = if (installed != null) PluginAbiUtils.parseInstalledApkSupportedAbis(paths) else null,
+            icon = item.installedIcon,
+            remoteIconUrl = item.iconUrl,
+            remoteNightIconUrl = item.nightIconUrl,
+            iconBackgroundColor = item.iconBackgroundColor,
+            nightIconBackgroundColor = item.nightIconBackgroundColor,
+            isInstalled = installed != null,
+            isEnabled = installed == null || enabled,
+            authorizedState = authorized,
+            enabledState = if (enabled) PluginEnabledState.READY else PluginEnabledState.DISABLED,
+            isOfficialVerified = trust?.isOfficial == true,
+            firstInstallTime = installed?.firstInstallTime,
+            lastUpdateTime = installed?.lastUpdateTime,
+            source = entry?.source ?: PluginIndexSource.OFFICIAL,
         )
     }
 

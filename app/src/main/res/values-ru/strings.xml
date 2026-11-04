@@ -2679,6 +2679,7 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">Загрузка индекса плагинов...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">В индексе нет плагинов, доступных для установки</string>
     <string name="text_plugin_install_wizard_no_selection">Плагины не выбраны</string>
+    <string name="text_plugin_install_wizard_show_descriptions">Показывать описания плагинов</string>
     <string name="text_plugin_install_wizard_show_installed">Показывать установленные плагины</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">Показывать значки новых плагинов</string>
     <string name="text_plugin_install_wizard_summary_cancelled">Отменено: %1$d</string>

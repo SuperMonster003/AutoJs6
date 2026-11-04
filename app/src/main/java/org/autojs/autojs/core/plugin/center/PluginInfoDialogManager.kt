@@ -24,20 +24,19 @@ import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import java.lang.ref.WeakReference
-import java.net.HttpURLConnection
-import java.net.URL
-import java.nio.charset.StandardCharsets
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.noties.markwon.Markwon
 import org.autojs.autojs.network.UpdateIgnoreStore
 import org.autojs.autojs.runtime.api.modules.cvt.core.Bytes
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.dialog.InfoDialog
 import org.autojs.autojs.ui.dialog.InfoDialogItems
 import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity
+import org.autojs.autojs.ui.settings.ReleaseHistoryRepository
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.makeSettingsLaunchable
 import org.autojs.autojs.util.DialogUtils.makeTextCopyable
@@ -63,6 +62,7 @@ object PluginInfoDialogManager {
         val infoDialog: InfoDialog,
         var item: PluginCenterItem,
         val onUserAction: ((PluginCenterItem) -> Unit)?,
+        val readOnly: Boolean,
     ) {
         val dialog: MaterialDialog get() = infoDialog.dialog
     }
@@ -80,7 +80,10 @@ object PluginInfoDialogManager {
         val shown = current?.get() ?: return
         if (!shown.dialog.isShowing) return
         val target = allItems.firstOrNull { it.packageName == shown.item.packageName } ?: return
-        when (PluginInfoDialogRefreshPolicy.decide(shown.item, target)) {
+        val refresh = PluginInfoDialogRefreshPolicy.decide(shown.item, target).let {
+            if (shown.readOnly && it == PluginInfoDialogRefreshPolicy.Refresh.REBUILD) PluginInfoDialogRefreshPolicy.Refresh.IN_PLACE else it
+        }
+        when (refresh) {
             PluginInfoDialogRefreshPolicy.Refresh.NONE -> Unit
             PluginInfoDialogRefreshPolicy.Refresh.IN_PLACE -> {
                 val rebindIcon = PluginInfoDialogRefreshPolicy.iconChanged(shown.item, target)
@@ -88,7 +91,7 @@ object PluginInfoDialogManager {
                 bindInfo(context, shown.infoDialog, infoFor(context, target), rebindIcon)
             }
             PluginInfoDialogRefreshPolicy.Refresh.REBUILD -> {
-                showPluginInfoDialog(context, target, shown.onUserAction)
+                showPluginInfoDialog(context, target, shown.onUserAction, shown.readOnly)
                 shown.dialog.dismiss()
             }
         }
@@ -100,9 +103,10 @@ object PluginInfoDialogManager {
         context: Context,
         item: PluginCenterItem,
         onUserAction: ((PluginCenterItem) -> Unit)? = null,
+        readOnly: Boolean = false,
     ): InfoDialog {
         val infoDialog = InfoDialog(context)
-        val shown = ShownInfo(infoDialog, item, onUserAction)
+        val shown = ShownInfo(infoDialog, item, onUserAction, readOnly)
         val info = infoFor(context, item)
         addRows(infoDialog.items)
 
@@ -112,7 +116,7 @@ object PluginInfoDialogManager {
             .negativeText(R.string.dialog_button_dismiss)
             .onNegative { d, _ -> d.dismiss() }
             .autoDismiss(false)
-            .apply { applyNeutralAction(context, shown) }
+            .apply { if (!readOnly) applyNeutralAction(context, shown) }
             // The dismiss listener lives as long as the dialog and keeps [shown] reachable for the weak [current].
             // zh-CN: 关闭监听与对话框同生命周期, 使 [shown] 对弱引用 [current] 保持可达.
             .let { infoDialog.show(DialogInterface.OnDismissListener { if (current?.get() === shown) current = null }) }
@@ -120,7 +124,7 @@ object PluginInfoDialogManager {
         current = WeakReference(shown)
 
         bindInfo(context, infoDialog, info, rebindIcon = true)
-        if (item.isInstalled) {
+        if (item.isInstalled && !readOnly) {
             infoDialog.dialog.makeSettingsLaunchable({ it.iconView }, info.packageName)
         }
 
@@ -542,22 +546,18 @@ object PluginInfoDialogManager {
             .autoDismiss(false)
             .showAdaptive()
 
-        CoroutineScope(Dispatchers.Main).launch {
-            val releaseNotes = withContext(Dispatchers.IO) {
-                info.changelogText?.takeIf { it.isNotBlank() }?.let { return@withContext it }
-                val fallback = context.getString(R.string.text_no_release_notes)
-                val changelogUrl = info.changelogUrl
-                    ?.takeIf { it.isNotBlank() }
-                    ?.takeIf(::isPlainTextChangelogUrl)
-                    ?: return@withContext fallback
-                runCatching {
-                    fetchReleaseNotesText(changelogUrl)
-                }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
-            }
+        val notesJob = CoroutineScope(Dispatchers.Main).launch {
+            val releaseNotes = ReleaseHistoryRepository().loadPluginReleaseNotes(
+                url = info.changelogUrl,
+                languageTag = ReleaseHistoryRepository.pluginLanguageTag(context),
+                version = info.item.updatableVersionName.orEmpty(),
+                inlineText = info.changelogText,
+            ) ?: context.getString(R.string.text_no_release_notes)
             if (dialog.isShowing) {
-                dialog.setContent(releaseNotes)
+                dialog.contentView?.let { Markwon.create(context).setMarkdown(it, releaseNotes) }
             }
         }
+        dialog.setOnDismissListener { notesJob.cancel() }
     }
 
     private fun parseStates(context: Context, item: PluginCenterItem): List<String> {
@@ -676,33 +676,6 @@ object PluginInfoDialogManager {
         trimTrailingZero = false,
         signature = "pluginItemInfo.getPackageSize",
     )
-
-    private fun fetchReleaseNotesText(url: String): String {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 15_000
-            setRequestProperty("Accept", "text/markdown, text/plain, */*")
-        }
-        return try {
-            conn.connect()
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                throw IllegalStateException("HTTP $code for $url")
-            }
-            conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText().trim() }
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    private fun isPlainTextChangelogUrl(url: String): Boolean {
-        val lowerUrl = url.lowercase()
-        return "raw.githubusercontent.com" in lowerUrl ||
-                "raw=true" in lowerUrl ||
-                "plain=1" in lowerUrl ||
-                ("github.com/" !in lowerUrl && lowerUrl.substringBefore('#').endsWith(".md"))
-    }
 
     private sealed interface PluginInfoBase {
         val item: PluginCenterItem

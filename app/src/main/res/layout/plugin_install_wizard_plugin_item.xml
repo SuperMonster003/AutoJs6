@@ -13,7 +13,7 @@
     android:paddingEnd="16dp"
     android:paddingBottom="6dp">
 
-    <de.hdodenhof.circleimageview.CircleImageView
+    <org.autojs.autojs.core.plugin.center.PluginIconView
         android:id="@+id/plugin_install_wizard_item_icon"
         android:layout_width="40dp"
         android:layout_height="40dp"
@@ -48,6 +48,15 @@
             android:textColor="@color/text_color_secondary"
             android:textSize="12sp"
             tools:text="12.3 MB" />
+
+        <TextView
+            android:id="@+id/plugin_install_wizard_item_description"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/text_color_secondary"
+            android:textSize="13sp"
+            tools:text="Preview Markdown documents" />
 
     </LinearLayout>
 

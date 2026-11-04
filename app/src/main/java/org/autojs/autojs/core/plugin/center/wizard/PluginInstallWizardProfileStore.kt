@@ -13,6 +13,10 @@ import org.autojs.autojs.ui.wizard.WizardProfileStore
  */
 object PluginInstallWizardProfileStore {
 
+    fun showDescriptions(): Boolean = WizardKeys.PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS.get()
+
+    fun setShowDescriptions(show: Boolean) = WizardKeys.PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS.set(show)
+
     @Suppress("UNUSED_PARAMETER")
     fun showLauncherIcons(context: Context): Boolean = WizardKeys.PLUGIN_INSTALL_WIZARD_SHOW_LAUNCHER_ICONS.get()
 

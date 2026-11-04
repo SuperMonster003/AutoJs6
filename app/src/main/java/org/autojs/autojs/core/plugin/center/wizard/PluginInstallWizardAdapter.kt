@@ -41,6 +41,7 @@ class PluginInstallWizardAdapter(
 
     interface Listener {
         fun onSelectionChanged(selectedPackageNames: Set<String>)
+        fun onDetails(item: PluginInstallWizardItem)
     }
 
     private var rows: List<PluginInstallWizardRow> = emptyList()
@@ -48,6 +49,7 @@ class PluginInstallWizardAdapter(
     private val selected = LinkedHashSet<String>()
     private var profile: WizardProfile = WizardProfile.STANDARD
     private var showInstalled = true
+    private var showDescriptions = true
 
     val allItems: List<PluginInstallWizardItem>
         get() = itemsByPackage.values.toList()
@@ -76,6 +78,12 @@ class PluginInstallWizardAdapter(
         showInstalled = show
         rows = PluginInstallWizardRow.build(itemsByPackage.values.toList(), show)
         notifyDataSetChanged()
+    }
+
+    fun setShowDescriptions(show: Boolean) {
+        if (showDescriptions == show) return
+        showDescriptions = show
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount, PAYLOAD_DESCRIPTION)
     }
 
     /** Makes [profile] the reference of the installed rows and ticks [packageNames]. */
@@ -141,13 +149,16 @@ class PluginInstallWizardAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
-        if (payloads.isEmpty() || PAYLOAD_SELECTION !in payloads) {
+        if (payloads.isEmpty() || payloads.any { it !== PAYLOAD_SELECTION && it !== PAYLOAD_DESCRIPTION }) {
             onBindViewHolder(holder, position)
             return
         }
         when (val row = rows[position]) {
             is PluginInstallWizardRow.Header -> (holder as HeaderViewHolder).bindSelection(row)
-            is PluginInstallWizardRow.Plugin -> (holder as PluginViewHolder).bindSelection(row.item)
+            is PluginInstallWizardRow.Plugin -> (holder as PluginViewHolder).apply {
+                bindSelection(row.item)
+                if (PAYLOAD_DESCRIPTION in payloads) bindDescription(row.item)
+            }
         }
     }
 
@@ -203,14 +214,27 @@ class PluginInstallWizardAdapter(
 
         init {
             binding.root.setOnClickListener { item?.let(::toggle) }
+            binding.pluginInstallWizardItemIcon.apply {
+                ignoreLongPress = true
+                isLongClickable = false
+                setOnClickListener { item?.let(listener::onDetails) }
+            }
         }
 
         fun bind(item: PluginInstallWizardItem) {
             this.item = item
             binding.pluginInstallWizardItemTitle.text = item.title
             binding.pluginInstallWizardItemSubtitle.text = buildSubtitle(item)
+            bindDescription(item)
             loadIcon(binding.pluginInstallWizardItemIcon, item)
             bindSelection(item)
+        }
+
+        fun bindDescription(item: PluginInstallWizardItem) {
+            binding.pluginInstallWizardItemDescription.apply {
+                text = item.description
+                isVisible = showDescriptions && !item.description.isNullOrBlank()
+            }
         }
 
         fun bindSelection(item: PluginInstallWizardItem) {
@@ -235,6 +259,7 @@ class PluginInstallWizardAdapter(
         }
 
         fun clearIcon() {
+            binding.pluginInstallWizardItemIcon.cancelPendingInputEvents()
             if (!hasIconRequest) return
             runCatching { Glide.with(binding.pluginInstallWizardItemIcon).clear(binding.pluginInstallWizardItemIcon) }
             hasIconRequest = false
@@ -287,6 +312,7 @@ class PluginInstallWizardAdapter(
         private const val TYPE_PLUGIN = 1
 
         private val PAYLOAD_SELECTION = Any()
+        private val PAYLOAD_DESCRIPTION = Any()
 
         private fun buildFallbackIcon(context: Context): Drawable? {
             val tint = ColorUtils.adjustColorForContrast(

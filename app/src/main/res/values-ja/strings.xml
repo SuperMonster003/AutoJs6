@@ -2680,6 +2680,7 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">プラグインインデックスを読み込み中...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">インデックスにインストール可能なプラグインがありません</string>
     <string name="text_plugin_install_wizard_no_selection">プラグインが選択されていません</string>
+    <string name="text_plugin_install_wizard_show_descriptions">プラグインの説明を表示</string>
     <string name="text_plugin_install_wizard_show_installed">インストール済みプラグインを表示</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">今回インストールするプラグインのアイコンを表示</string>
     <string name="text_plugin_install_wizard_summary_cancelled">キャンセル: %1$d</string>

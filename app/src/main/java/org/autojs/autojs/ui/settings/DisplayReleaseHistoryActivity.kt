@@ -23,8 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.pref.Language
@@ -119,17 +117,17 @@ class DisplayReleaseHistoryActivity : BaseActivity() {
                 languageTag = languageTag,
                 urlRaw = urlRaw,
                 urlBlob = urlBlob
-            ).collectLatest { onlineItem ->
+            ).collect { onlineItem ->
                 hideLoadingTextContainerIfNeeded()
                 if (!shouldContinueCollect) {
-                    return@collectLatest
+                    return@collect
                 }
                 if (onlineItemLatestVersion == null) {
                     onlineItemLatestVersion = onlineItem.version
                     if (ReleaseHistoryRepository.compareVersion(localItemLatestVersion, onlineItemLatestVersion) > 0) {
                         shouldContinueCollect = false
                         ProcessLogger.i(getString(R.string.logger_ver_history_local_data_newer_stop_online))
-                        return@collectLatest
+                        return@collect
                     }
                 }
                 mAdapter.addOrUpdate(onlineItem)
@@ -153,30 +151,26 @@ class DisplayReleaseHistoryActivity : BaseActivity() {
         changelogText: String,
         changelogUrl: String,
     ) {
-        if (changelogText.isNotBlank()) {
-            val versionName = version
-                .trim()
-                .substringBefore(' ')
-                .trimStart('v', 'V')
-                .ifBlank { DEFAULT_VERSION_NAME }
-            val markdown = buildString {
-                append("# v")
-                append(versionName)
-                append("\n\n")
-                append(changelogText)
-            }
-            val localItems = ReleaseHistoryRepository.parseMarkdownFlow(markdown).toList()
-            if (localItems.isNotEmpty()) {
-                hideLoadingTextContainerIfNeeded()
-                mAdapter.submit(localItems.toMutableList())
-            }
-        }
+        var targetLoaded = false
         if (changelogUrl.isNotBlank()) {
-            val languageTag = (getPrefLanguageOrNull() ?: Language.EN).getLocalCompatibleLanguageTag()
-            repo.loadPluginReleaseHistoryFlow(this, changelogUrl, languageTag).collectLatest { item ->
+            val languageTag = ReleaseHistoryRepository.pluginLanguageTag(this)
+            // Each emission is a version, not a replaceable snapshot. collectLatest cancels earlier
+            // versions while hiding the loading view suspends, leaving only the last release.
+            // zh-CN: 每次发送的是一个版本, 并非整份快照. 隐藏加载视图发生挂起时,
+            // collectLatest 会取消之前版本的处理, 使列表只剩最后一个版本.
+            repo.loadPluginReleaseHistoryFlow(this, changelogUrl, languageTag).collect { item ->
+                if (ReleaseHistoryRepository.normalizeVersion(item.version) == ReleaseHistoryRepository.normalizeVersion(version) &&
+                    item.lines.any(String::isNotBlank)
+                ) {
+                    targetLoaded = true
+                }
                 hideLoadingTextContainerIfNeeded()
                 mAdapter.addOrUpdate(item)
             }
+        }
+        if (!targetLoaded && changelogText.isNotBlank()) {
+            hideLoadingTextContainerIfNeeded()
+            mAdapter.addOrUpdate(ReleaseHistoryRepository.inlinePluginRelease(version, changelogText))
         }
         if (mAdapter.itemCount == 0) {
             hideLoadingTextContainerIfNeeded()

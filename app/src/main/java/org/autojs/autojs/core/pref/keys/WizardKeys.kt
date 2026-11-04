@@ -75,7 +75,14 @@ object WizardKeys : SettingsDomain {
         name = "show_launcher_icons_for_new_plugins", category = WIZARDS, default = SettingDefault.of(true), store = NamedStores.PLUGIN_INSTALL_WIZARD,
     )
 
-    override val keys: List<PrefKey<*>> = PERMISSION_WIZARD.keys + PLUGIN_INSTALL_WIZARD.keys + PLUGIN_INSTALL_WIZARD_SHOW_LAUNCHER_ICONS
+    @JvmField
+    val PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS = SettingKey.Bool(
+        name = "show_plugin_descriptions", category = WIZARDS, default = SettingDefault.of(true), store = NamedStores.PLUGIN_INSTALL_WIZARD,
+    )
+
+    override val keys: List<PrefKey<*>> = PERMISSION_WIZARD.keys + PLUGIN_INSTALL_WIZARD.keys + listOf(
+        PLUGIN_INSTALL_WIZARD_SHOW_LAUNCHER_ICONS, PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS,
+    )
 
     // The first run hint of the plugin install wizard, no longer read or written since 2d7c72b33 but still present in
     // older installations; registered as excluded like the removed terminal keys (appendix C Q13 / Q20).
