@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_lan_discovery_failed">局域网发现启动失败, 服务端模式仍在监听: %1$s</string>
+    <string name="text_server_mode_needs_local_network_permission">服务端模式需要本地网络权限</string>
+    <string name="text_server_mode_needs_local_network_permission_content">从 Android 17 起, AutoJs6 需要 \"本地网络\" 权限才能接受 VS Code 等局域网设备的连接, 部分系统将其列在 \"附近的设备\" 下. 点 \"授权\" 后按系统提示允许; 系统不再弹出申请时会改为打开应用信息页, 在 \"权限\" 中允许后再打开服务端模式.</string>
+    <string name="text_server_mode_port_in_use">端口 %1$d 已被占用</string>
+    <string name="text_server_mode_port_in_use_content">常见原因: 另一个 AutoJs6 (其他版本或打包的应用) 开着服务端模式, 或上一次的 AutoJs6 进程尚未完全退出. 关闭占用方或稍等片刻后点 \"重试\".</string>
+    <string name="text_server_mode_previous_not_stopped">上一次的服务端仍在停止中, 请稍后重试</string>
+    <string name="text_server_mode_start_failed">服务端模式启动失败</string>
+    <string name="text_server_mode_stopped">服务端模式已停止</string>
+</resources>

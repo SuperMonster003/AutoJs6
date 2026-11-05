@@ -90,7 +90,7 @@ class ServerModeManagerDialog private constructor(
         ) { enabled ->
             // Take effect at once while listening. zh-CN: 监听期间立即生效.
             if (service.isServerSocketConnected) {
-                if (enabled) service.discovery.register(DevPluginService.Port.AJ_SERVER) else service.discovery.unregister()
+                if (enabled) service.registerDiscovery() else service.discovery.unregister()
             }
         }
     }
@@ -116,6 +116,12 @@ class ServerModeManagerDialog private constructor(
             entries += StatusRow(getString(R.string.text_uptime), formatElapsed(now - service.serverStartedAt), basic = false)
         }
         entries += StatusRow(getString(R.string.text_connected_clients), "${connections.size}")
+        // Why the last start failed (docs/feedback-680/ROADMAP.md F19); cleared by a successful start.
+        // zh-CN: 最近一次启动失败的原因 (docs/feedback-680/ROADMAP.md F19); 启动成功后清除.
+        service.lastServerStartFailure?.let { failure ->
+            val time = DateFormat.getTimeFormat(context).format(Date(failure.at))
+            entries += StatusRow(getString(R.string.text_last_error), "${ServerModeStartFailureDialog.message(context, failure)} ($time)")
+        }
         setStatus(entries, status)
 
         setClients(connections.map { conn ->

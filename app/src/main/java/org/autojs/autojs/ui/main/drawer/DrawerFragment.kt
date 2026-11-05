@@ -55,6 +55,7 @@ import org.autojs.autojs.permission.WriteSystemSettingsPermission
 import org.autojs.autojs.permission.XiaomiBackgroundPopupPermission
 import org.autojs.autojs.pluginclient.DevPluginClientReconnector
 import org.autojs.autojs.pluginclient.DevPluginService
+import org.autojs.autojs.pluginclient.ServerStartFailure
 import org.autojs.autojs.pluginclient.JsonSocketClient
 import org.autojs.autojs.pluginclient.JsonSocketServer
 import org.autojs.autojs.pio.PFiles
@@ -69,6 +70,7 @@ import org.autojs.autojs.theme.app.ColorSelectBaseActivity
 import org.autojs.autojs.ui.accessibility.A11yServiceManagerDialog
 import org.autojs.autojs.ui.devplugin.ClientModeManagerDialog
 import org.autojs.autojs.ui.devplugin.ServerModeManagerDialog
+import org.autojs.autojs.ui.devplugin.ServerModeStartFailureDialog
 import org.autojs.autojs.ui.floating.CircularMenu
 import org.autojs.autojs.ui.floating.FloatyWindowManger
 import org.autojs.autojs.ui.fragment.BindingDelegates.viewBinding
@@ -178,6 +180,7 @@ open class DrawerFragment : Fragment() {
         if (view != null && ::mTerminalItem.isInitialized) mTerminalItem.sync()
     }
     private var mServerModeManagerDialog: WeakReference<MaterialDialog>? = null
+    private var mServerModeStartFailureDialog: WeakReference<MaterialDialog>? = null
 
     private val screenColorPickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
@@ -422,9 +425,11 @@ open class DrawerFragment : Fragment() {
                 }
             setStateDisposable(disposable)
 
-            setOnConnectionException { e: Throwable ->
+            // Called on the main thread; the reason shows before the switch is back off (docs/feedback-680/ROADMAP.md F19).
+            // zh-CN: 在主线程调用; 开关回到关闭之前先给出原因 (docs/feedback-680/ROADMAP.md F19).
+            setOnStartFailure { failure ->
+                showServerModeStartFailure(this, failure)
                 drawerItem.setCheckedIfNeeded(false)
-                ViewUtils.showToast(context, getString(R.string.error_enable_server, e.message), true)
             }
             setOnConnectionDialogDismissed { drawerItem.setCheckedIfNeeded(false) }
             connectIfNotNormallyClosed()
@@ -1030,12 +1035,18 @@ open class DrawerFragment : Fragment() {
         mServerModeManagerDialog = WeakReference(ServerModeManagerDialog.show(mContext, tool))
     }
 
+    private fun showServerModeStartFailure(tool: JsonSocketServerTool, failure: ServerStartFailure) {
+        mServerModeStartFailureDialog?.get()?.let { dialog -> if (dialog.isShowing) runCatching { dialog.dismiss() } }
+        mServerModeStartFailureDialog = ServerModeStartFailureDialog.show(mActivity, failure) { tool.connect() }?.let { WeakReference(it) }
+    }
+
     private fun dismissConnectionManagers() {
-        listOf(mClientModeManagerDialog, mServerModeManagerDialog).forEach { ref ->
+        listOf(mClientModeManagerDialog, mServerModeManagerDialog, mServerModeStartFailureDialog).forEach { ref ->
             ref?.get()?.let { dialog -> if (dialog.isShowing) runCatching { dialog.dismiss() } }
         }
         mClientModeManagerDialog = null
         mServerModeManagerDialog = null
+        mServerModeStartFailureDialog = null
     }
 
     private fun initMenuItems() {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_lan_discovery_failed">LAN discovery failed to start; server mode keeps listening: %1$s</string>
+    <string name="text_server_mode_needs_local_network_permission">Server mode needs the local network permission</string>
+    <string name="text_server_mode_needs_local_network_permission_content">Since Android 17, AutoJs6 needs the \"Local network\" permission to accept connections from devices on the LAN such as VS Code. Some systems list it under \"Nearby devices\". Tap \"Authorize\" and allow it when the system asks. When the system no longer asks, the app info page opens instead: allow it under \"Permissions\", then turn on server mode again.</string>
+    <string name="text_server_mode_port_in_use">Port %1$d is in use</string>
+    <string name="text_server_mode_port_in_use_content">Common causes: another AutoJs6 (another version or a packaged app) has server mode on, or the previous AutoJs6 process has not fully exited yet. Close the other one or wait a moment, then tap \"Retry\".</string>
+    <string name="text_server_mode_previous_not_stopped">The previous server is still stopping. Retry in a moment.</string>
+    <string name="text_server_mode_start_failed">Server mode failed to start</string>
+    <string name="text_server_mode_stopped">Server mode stopped</string>
+</resources>

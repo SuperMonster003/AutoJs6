@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -32,7 +33,22 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
 
     override fun request(): Boolean = has().also { if (!it) request { } }
 
-    fun request(onResult: (Boolean) -> Unit) {
+    /**
+     * Requests the permission; [onResult] runs on the main thread. [explainsDenial]: the caller explains a denial
+     * itself, so neither the rationale dialog before the system request nor the settings hint after a final denial
+     * is shown.
+     * zh-CN: 申请权限; [onResult] 在主线程执行. [explainsDenial]: 调用方自行说明被拒的情况, 因此系统申请前的说明对话框
+     * 与最终被拒后的设置提示都不显示.
+     */
+    fun request(explainsDenial: Boolean = false, onResult: (Boolean) -> Unit) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            // Lifecycle observers and the result launcher need the main thread. A drawer switch toggled off it,
+            // so the request threw before anything showed (docs/feedback-680/ROADMAP.md F19).
+            // zh-CN: 生命周期观察者与结果启动器需要主线程. 抽屉开关曾在其他线程切换, 申请在显示任何内容之前就抛出异常
+            // (docs/feedback-680/ROADMAP.md F19).
+            Handler(Looper.getMainLooper()).post { request(explainsDenial, onResult) }
+            return
+        }
         if (has()) {
             onResult(true)
             return
@@ -44,18 +60,26 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
         }
         pending[activity]?.let {
             it.callbacks.add(onResult)
+            it.explainsDenial = it.explainsDenial && explainsDenial
             return
         }
-        val request = PendingRequest(onResult)
-        pending[activity] = request
+        val request = PendingRequest(onResult, explainsDenial)
+        // Observe first: a request registered without its observer would swallow every later request.
+        // zh-CN: 先注册观察者: 没有观察者的登记会吞掉之后的每一次申请.
         activity.lifecycle.addObserver(request)
+        pending[activity] = request
         val launch = {
             // Always let PermissionController decide whether another request is possible.
             // A persisted "already asked" bit would defeat Android 17's Nearby Devices
             // denial-counter reset when ACCESS_LOCAL_NETWORK is introduced on upgrade.
-            Permissions.getRequestMultiplePermissionsLauncher(activity).launch(arrayOf(PERMISSION))
+            try {
+                Permissions.getRequestMultiplePermissionsLauncher(activity).launch(arrayOf(PERMISSION))
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "the permission request could not be launched", e)
+                complete(activity, false)
+            }
         }
-        if (ActivityCompat.shouldShowRequestPermissionRationale(activity, PERMISSION)) {
+        if (!request.explainsDenial && ActivityCompat.shouldShowRequestPermissionRationale(activity, PERMISSION)) {
             request.dialog = MaterialDialog.Builder(activity)
                 .title(R.string.text_local_network_permission)
                 .content(R.string.description_local_network_permission)
@@ -95,6 +119,22 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
 
     fun config() = IntentUtils.launchAppDetailsSettings(context)
 
+    /**
+     * Asks again after the caller explained a denial: the system request when Android still allows one, otherwise the
+     * app details page (the permission is listed as "Nearby devices" or "Local network" there). [onResult] runs only
+     * for the system request.
+     * zh-CN: 调用方说明被拒原因后再次申请: 系统仍允许申请时弹出系统授权, 否则打开应用详情页 (权限在那里显示为
+     * "附近设备" 或 "本地网络"). 仅系统授权会调用 [onResult].
+     */
+    fun requestAgainOrOpenSettings(onResult: (Boolean) -> Unit) {
+        val activity = context.findActivity()
+        if (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, PERMISSION)) {
+            request(explainsDenial = true, onResult = onResult)
+        } else {
+            config()
+        }
+    }
+
     @SuppressLint("NewApi")
     private fun revokeAndExit(activity: Activity) {
         // isRequired() above implies API 37, where revokeSelfPermissionOnKill (API 33) exists.
@@ -113,6 +153,8 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
 
         const val PERMISSION = Manifest.permission.ACCESS_LOCAL_NETWORK
 
+        private const val TAG = "LocalNetworkPermission"
+
         private const val EXIT_DELAY_AFTER_REVOKE_MILLIS = 3000L
 
         @JvmStatic
@@ -125,10 +167,10 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
 
         internal fun onRequestResult(activity: FragmentActivity, result: Map<String, Boolean>) {
             if (PERMISSION !in result && result.isNotEmpty()) return
-            if (activity !in pending) return
+            val explainsDenial = pending[activity]?.explainsDenial ?: return
             val granted = isGranted(activity)
             complete(activity, granted)
-            if (!granted && PERMISSION in result && !activity.isFinishing && !activity.isDestroyed &&
+            if (!granted && !explainsDenial && PERMISSION in result && !activity.isFinishing && !activity.isDestroyed &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(activity, PERMISSION)
             ) {
                 // Offer a settings link only after a real denied result; never open it automatically.
@@ -150,7 +192,7 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
             request.callbacks.forEach { it(granted) }
         }
 
-        private class PendingRequest(callback: (Boolean) -> Unit) : DefaultLifecycleObserver {
+        private class PendingRequest(callback: (Boolean) -> Unit, var explainsDenial: Boolean) : DefaultLifecycleObserver {
             val callbacks = mutableListOf(callback)
             var dialog: MaterialDialog? = null
 

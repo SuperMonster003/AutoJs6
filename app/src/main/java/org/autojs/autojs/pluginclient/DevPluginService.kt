@@ -3,6 +3,7 @@ package org.autojs.autojs.pluginclient
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.util.Log
 import androidx.annotation.AnyThread
 import io.reactivex.Observable
 import io.reactivex.schedulers.Schedulers
@@ -115,6 +116,17 @@ class DevPluginService(val context: Context) {
     @Volatile
     var serverStartedAt = 0L
         private set
+
+    /**
+     * Why server mode last failed to start or stopped on its own while listening; null after a successful start
+     * (docs/feedback-680/ROADMAP.md F19).
+     * zh-CN: 服务端模式最近一次启动失败或监听期间自行停止的原因; 启动成功后为 null (docs/feedback-680/ROADMAP.md F19).
+     */
+    @Volatile
+    var lastServerStartFailure: ServerStartFailure? = null
+        internal set
+
+    private val mDiscoveryFailureShown = AtomicBoolean(false)
 
     // Prevent duplicate server startup.
     // zh-CN: 防止服务端重复启动.
@@ -326,18 +338,30 @@ class DevPluginService(val context: Context) {
             .create<JsonSocketServer> { emitter ->
 
                 if (!LocalNetworkPermission.isGranted(context)) {
-                    emitter.onError(SecurityException(context.getString(R.string.error_local_network_permission_required)))
+                    val error = SecurityException(context.getString(R.string.error_local_network_permission_required))
+                    recordServerFailure(error, whileRunning = false)
+                    emitter.onError(error)
                     return@create
                 }
 
                 // Ensure only one accept loop runs at the same time.
                 // zh-CN: 确保同一时间只有一个 accept 循环在运行.
-                if (!mEnableLocalServerStarted.compareAndSet(false, true)) {
-                    jsonSocketServer?.let { emitter.onNext(it) }
-                    emitter.onComplete()
+                if (!acquireServerLoop()) {
+                    val current = jsonSocketServer
+                    if (current != null && isServerSocketConnected) {
+                        emitter.onNext(current)
+                        emitter.onComplete()
+                    } else {
+                        // Reporting the stale server here left the switch off without a word (F19 H4).
+                        // zh-CN: 此前在这里发布已停止的旧服务端, 开关回到关闭且没有任何提示 (F19 H4).
+                        val error = IllegalStateException(context.getString(R.string.text_server_mode_previous_not_stopped))
+                        recordServerFailure(error, whileRunning = false)
+                        emitter.onError(error)
+                    }
                     return@create
                 }
 
+                var listening = false
                 try {
                     JsonSocketServer(this, Port.AJ_SERVER).also {
                         // Publish success only after the socket is open and visible to state readers.
@@ -346,7 +370,9 @@ class DevPluginService(val context: Context) {
                         mServerSocket = JsonSocketServer.serverSocket
                         it.setStateConnected()
                         serverStartedAt = System.currentTimeMillis()
-                        if (ConnectionKeys.SERVER_MODE_LAN_DISCOVERY.get()) discovery.register(Port.AJ_SERVER)
+                        lastServerStartFailure = null
+                        listening = true
+                        if (ConnectionKeys.SERVER_MODE_LAN_DISCOVERY.get()) registerDiscovery()
                         emitter.onNext(it)
                     }
                     while (true) {
@@ -382,12 +408,16 @@ class DevPluginService(val context: Context) {
                             if ((e.message ?: "").contains("Socket closed", true)) {
                                 break
                             }
+                            recordServerFailure(e, whileRunning = true)
                             emitter.onError(e)
                             return@create
                         }
                     }
 
                     emitter.onComplete()
+                } catch (e: Exception) {
+                    recordServerFailure(e, whileRunning = listening)
+                    throw e
                 } finally {
                     // Allow restarting after loop exits.
                     // zh-CN: 循环退出后允许再次启动.
@@ -399,6 +429,41 @@ class DevPluginService(val context: Context) {
             // Run blocking accept loop on IO scheduler to avoid ANR.
             // zh-CN: 在 IO 调度器运行阻塞 accept 循环, 避免 ANR.
             .subscribeOn(Schedulers.io())
+    }
+
+    /**
+     * Claims the accept loop. A stop closes the listening socket at once, while the previous loop may still be leaving;
+     * wait briefly for it. Returns false when another loop keeps running: already listening, or it did not leave in time.
+     * zh-CN: 占用 accept 循环. 停止时监听 socket 立即关闭, 但上一个循环可能尚未退出, 因此短暂等待.
+     * 另一个循环仍在运行 (已在监听, 或未能及时退出) 时返回 false.
+     */
+    private fun acquireServerLoop(): Boolean {
+        val deadline = System.currentTimeMillis() + SERVER_LOOP_EXIT_WAIT_MILLIS
+        while (!mEnableLocalServerStarted.compareAndSet(false, true)) {
+            if (isServerSocketConnected || System.currentTimeMillis() >= deadline) return false
+            Thread.sleep(SERVER_LOOP_EXIT_POLL_MILLIS)
+        }
+        return true
+    }
+
+    private fun recordServerFailure(error: Throwable, whileRunning: Boolean) {
+        lastServerStartFailure = ServerStartFailure.classify(error, Port.AJ_SERVER, LocalNetworkPermission.isGranted(context), whileRunning)
+    }
+
+    /**
+     * Advertises the server over mDNS. LAN discovery is optional: a failure is logged and shown once per process,
+     * and the listener keeps running (F19 H3).
+     * zh-CN: 通过 mDNS 广播服务端. 局域网发现是可选功能: 失败时记日志并在每个进程内提示一次, 监听继续 (F19 H3).
+     */
+    fun registerDiscovery(): Boolean = try {
+        discovery.register(Port.AJ_SERVER)
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "LAN discovery failed to register; server mode keeps listening", e)
+        if (mDiscoveryFailureShown.compareAndSet(false, true)) {
+            ViewUtils.showToast(context, context.getString(R.string.text_lan_discovery_failed, e.message ?: e.javaClass.simpleName), true)
+        }
+        false
     }
 
     internal fun onServerClientDisconnected(conn: JsonSocketServer) {
@@ -432,6 +497,11 @@ class DevPluginService(val context: Context) {
     }
 
     companion object {
+
+        private const val TAG = "DevPluginService"
+
+        private const val SERVER_LOOP_EXIT_WAIT_MILLIS = 2000L
+        private const val SERVER_LOOP_EXIT_POLL_MILLIS = 50L
 
         const val TYPE_HELLO = "hello"
         const val TYPE_COMMAND = "command"
