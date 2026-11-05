@@ -1,6 +1,6 @@
 """Device check for feedback-680 P9 (F21): paths that switch an enabled plugin off while scripts run.
 
-Usage: py -3.12 -I -u tools/feedback-680/p9_enable_state_repro.py -s SERIAL --case w1|w2|w5 --work DIR
+Usage: py -3.12 -I -u tools/feedback-680/p9_enable_state_repro.py -s SERIAL --case w1|w2|w5|w6 --work DIR
            [--package PKG] [--plugin-apk APK] [--runs 3] [--leave stay|home] [--kill-seconds 10] [--expect bug|fixed]
 
 The host must be a debuggable build (run-as) and the plugin (default: Pinyin) must be installed and reachable.
@@ -17,6 +17,11 @@ The host must be a debuggable build (run-as) and the plugin (default: Pinyin) mu
       polled for 15 s. Bug: a lasting off (enabled=false without suspended) appears.
   w5  A script switches the plugin on through PluginEnableStore and kills the host process right away (optionally
       after --delay-ms). Bug: the stored switch reads off after the host is gone (the asynchronous apply() was lost).
+  w6  P9.5 (Q34 B): the plugin is switched on (not suspended, no Plugin Center discovery before); after a warm call it
+      is force-stopped (a frozen plugin that is still bound only blocks the call until the thaw) and every process of it
+      is frozen (SIGSTOP, root adb shell) while a script calls it, so the call has to bind again and cannot. Bug (6.8.0 to P9.4): the call fails with "Missing
+      required plugin" although the plugin is installed and switched on. Fixed: the call fails with "No available
+      enabled ... plugin variants found (*): <package>/<service>: <connection error>"; after the thaw the call is OK.
 Every run starts from the plugin switched on (w5: off), the enable store is written back byte for byte at the end.
 Prints one line per run with the key values (no screen text) and a summary; returns 1 on FAIL (--expect fixed) or
 when nothing could be measured.
@@ -177,8 +182,12 @@ def run_private_script(serial, name):
         f"{files_dir}/{PRIVATE_DIR}/{name}", check=True)
 
 
+LAST_MESSAGE = ["-"]
+
+
 def probe(serial, work, timeout=90.0):
-    """Runs pinyin.simple() in a script; returns OK, NOT_ENABLED, SUSPENDED, or OTHER(<head of the message>)."""
+    """Runs pinyin.simple() in a script; returns OK, NOT_ENABLED, SUSPENDED, NO_VARIANT, MISSING, or OTHER(<head of
+    the message>). The head of the last error message is kept in LAST_MESSAGE[0]."""
     adb(serial, "shell", f"run-as {HOST} rm -f {RESULT}")
     push_private(serial, work, "probe.js", PROBE_SCRIPT)
     run_private_script(serial, "probe.js")
@@ -189,13 +198,41 @@ def probe(serial, work, timeout=90.0):
             text = data.decode("utf-8", "replace").strip()
             if text.startswith("OK "):
                 return "OK"
+            LAST_MESSAGE[0] = re.sub(r"\s+", " ", text[4:])[:200]
             if "not enabled in Plugin Center" in text or "未在插件中心启用" in text:
                 return "NOT_ENABLED"
             if "cannot be connected right now" in text or "当前无法连接" in text:
                 return "SUSPENDED"
-            return "OTHER(" + re.sub(r"\s+", " ", text[4:])[:90] + ")"
+            if "No available enabled" in text or "未找到可用且已启用的" in text:
+                return "NO_VARIANT"
+            if "Missing required plugin" in text or "所需的插件" in text:
+                return "MISSING"
+            return "OTHER(" + LAST_MESSAGE[0][:90] + ")"
         time.sleep(0.5)
     return "NO_RESULT"
+
+
+def freeze_plugin(serial, package):
+    """Keeps the plugin unreachable (at most 240 s) by freezing every process of it with SIGSTOP, like the background
+    freezers of vivo / ColorOS; a killed plugin would restart on the next binding and answer. No pause between the
+    checks: the system kills a frozen plugin after its service timeout (ANR) and restarts it, and the restarted one
+    answers within about 50 ms. Needs a root adb shell (AVD). Returns the process to pass to thaw_plugin()."""
+    stop_flag = f"{DEVICE_TMP}/p9-unreachable.stop"
+    shell(serial, f"mkdir -p {DEVICE_TMP}; rm -f {stop_flag}")
+    blocker = subprocess.Popen(["adb", "-s", serial, "shell",
+                                f"end=$(( $(date +%s) + 240 )); while [ ! -f {stop_flag} ] && [ $(date +%s) -lt $end ]; do "
+                                f"for p in $(pidof {package}); do kill -STOP $p; done; done; "
+                                f"for p in $(pidof {package}); do kill -CONT $p; done; am force-stop {package}"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.5)
+    return blocker
+
+
+def thaw_plugin(serial, blocker):
+    stop_flag = f"{DEVICE_TMP}/p9-unreachable.stop"
+    shell(serial, f"touch {stop_flag}")
+    blocker.wait(timeout=30)
+    shell(serial, f"rm -f {stop_flag}")
 
 
 def open_plugin_center(serial, work):
@@ -239,21 +276,8 @@ def case_w1(serial, args, package, original, work, index):
         time.sleep(1.0)
         after_discovery = record(read_store(serial), package)
     failures, first = discovery_failures(serial, package)
-    blocker = None
-    stop_flag = f"{DEVICE_TMP}/p9-unreachable.stop"
-    if args.unreachable:
-        # Keeps the plugin unreachable for the whole call (both bindings and the wake in between, at most 240 s) by
-        # freezing every process of it with SIGSTOP, like the background freezers of vivo / ColorOS; a killed plugin
-        # would restart on the next binding and answer. No pause between the checks: the system kills a frozen plugin
-        # after its service timeout (ANR) and restarts it, and the restarted one answers within about 50 ms. Needs a
-        # root adb shell (AVD).
-        shell(serial, f"mkdir -p {DEVICE_TMP}; rm -f {stop_flag}")
-        blocker = subprocess.Popen(["adb", "-s", serial, "shell",
-                                    f"end=$(( $(date +%s) + 240 )); while [ ! -f {stop_flag} ] && [ $(date +%s) -lt $end ]; do "
-                                    f"for p in $(pidof {package}); do kill -STOP $p; done; done; "
-                                    f"for p in $(pidof {package}); do kill -CONT $p; done; am force-stop {package}"],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(0.5)
+    # Keeps the plugin unreachable for the whole call (both bindings and the wake in between).
+    blocker = freeze_plugin(serial, package) if args.unreachable else None
     started = time.time()
     call = probe(serial, work, timeout=240.0 if args.unreachable else 90.0)
     call_seconds = time.time() - started
@@ -261,9 +285,7 @@ def case_w1(serial, args, package, original, work, index):
     selection = selection_log(serial, package)
     if blocker:
         # Reopening Plugin Center below must find the plugin reachable again.
-        shell(serial, f"touch {stop_flag}")
-        blocker.wait(timeout=30)
-        shell(serial, f"rm -f {stop_flag}")
+        thaw_plugin(serial, blocker)
     # Reopening means a new Plugin Center page (and a new list load): leave the open one first.
     adb(serial, "shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1.0)
@@ -288,6 +310,41 @@ def case_w1(serial, args, package, original, work, index):
           flush=True)
     if first != "-":
         print(f"    log: {first}", flush=True)
+    if selection != "-":
+        print(f"    select: {selection}", flush=True)
+    return verdict
+
+
+def case_w6(serial, args, package, original, work, index):
+    write_store(serial, prepared(original, package, enabled=True), work)
+    start_host(serial)
+    warm = probe(serial, work)
+    # A frozen plugin that is still bound only blocks the call until the thaw: drop the binding, so the call has to bind
+    # again (bind timeout, wake, second bind) and reaches the selection failure. Freeze first, then force-stop: the host
+    # rebinds a dead plugin right away, and a plugin restarted before the freeze would be bound again in time.
+    adb(serial, "logcat", "-c")
+    blocker = freeze_plugin(serial, package)
+    adb(serial, "shell", "am", "force-stop", package)
+    time.sleep(1.5)
+    started = time.time()
+    call = probe(serial, work, timeout=240.0)
+    call_seconds = time.time() - started
+    message = LAST_MESSAGE[0] if call != "OK" else "-"
+    after_call = record(read_store(serial), package)
+    selection = selection_log(serial, package)
+    thaw_plugin(serial, blocker)
+    call_after_thaw = probe(serial, work)
+    # The message must name the plugin service it could not reach (the connection error follows it).
+    names_service = package + "/" in message
+    if warm != "OK":
+        verdict = "SKIP (warm call failed)"
+    elif args.expect == "bug":
+        verdict = "REPRODUCED" if call == "MISSING" else "NOT REPRODUCED"
+    else:
+        verdict = "PASS" if call == "NO_VARIANT" and names_service and call_after_thaw == "OK" else "FAIL"
+    print(f"{verdict} w6 run {index}: warm call {warm}; frozen call {call} ({call_seconds:.1f} s), names the service "
+          f"{'yes' if names_service else 'no'}, store {short(after_call)}; after the thaw {call_after_thaw}", flush=True)
+    print(f"    message: {message}", flush=True)
     if selection != "-":
         print(f"    select: {selection}", flush=True)
     return verdict
@@ -366,7 +423,7 @@ def case_w5(serial, args, package, original, work, index):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("-s", "--serial", required=True)
-    parser.add_argument("--case", choices=("w1", "w2", "w5"), required=True)
+    parser.add_argument("--case", choices=("w1", "w2", "w5", "w6"), required=True)
     parser.add_argument("--package", default=PINYIN)
     parser.add_argument("--plugin-apk", type=pathlib.Path)
     parser.add_argument("--work", required=True, type=pathlib.Path)
@@ -395,7 +452,7 @@ def main():
     original_md5 = hashlib.md5(original).hexdigest()
     print(f"enable store backup: {len(original)} bytes, md5 {original_md5[:8]}, record before {short(record(original, args.package))}",
           flush=True)
-    case = {"w1": case_w1, "w2": case_w2, "w5": case_w5}[args.case]
+    case = {"w1": case_w1, "w2": case_w2, "w5": case_w5, "w6": case_w6}[args.case]
     verdicts = []
     try:
         for index in range(1, args.runs + 1):
