@@ -19,10 +19,12 @@ import java.util.zip.ZipInputStream
 /**
  * docs/settings/ROADMAP.md P13.1: the plugin directories of a settings archive (D3): the manifest's `plugins` and
  * `plugins/<packageName>/settings.json` written and read back, their checks, the empty [PluginSettingsProvider] registry
- * of the first phase, and the import plan of plugin directories without a provider (`TARGET_MISSING`).
+ * without an application Context (P16.1 discovers providers through the PackageManager), and the import plan of plugin
+ * directories without a provider (`TARGET_MISSING`).
  *
  * zh-CN: ROADMAP P13.1: 设置归档的插件目录 (D3): manifest 的 `plugins` 与 `plugins/<包名>/settings.json` 的写读往返与校验,
- * 第一期为空的提供方注册表, 以及没有提供方的插件目录的导入计划 (`TARGET_MISSING`).
+ * 没有应用 Context 时为空的提供方注册表 (P16.1 经 PackageManager 发现提供方), 以及没有提供方的插件目录的导入计划
+ * (`TARGET_MISSING`).
  */
 class SettingsArchivePluginsTest : DomainKeysTestBase() {
 
@@ -100,7 +102,8 @@ class SettingsArchivePluginsTest : DomainKeysTestBase() {
     }
 
     @Test
-    fun theFirstPhaseRegistersNoPluginSettingsProvider() {
+    fun noPluginSettingsProviderIsDiscoveredWithoutAnApplicationContext() {
+        // P16.1 discovers the providers through the PackageManager of the application Context, which JVM tests lack.
         assertEquals(emptyList<PluginSettingsProvider>(), SettingsRegistry.pluginSettingsProviders)
         assertNull(SettingsRegistry.pluginSettingsProvider(SAMPLE))
         // So every plugin directory is TARGET_MISSING, installed or not.

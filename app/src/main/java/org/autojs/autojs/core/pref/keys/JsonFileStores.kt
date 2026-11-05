@@ -89,12 +89,19 @@ object JsonFileStores {
     @JvmField
     val NODE_DOCTOR_REPORT = excluded("node-doctor/node-doctor-report.json")
 
+    /**
+     * The scripts bound to alarms of the 3-Chime Alarm plugin (`AlarmBindingStore`): the alarm ids belong to the plugin
+     * of this device and the scripts are absolute paths of this device.
+     */
+    @JvmField
+    val ALARM_BINDINGS = excluded("alarm/bindings.json")
+
     /** Every declared JSON file store, in declaration order. */
     @JvmField
     val ALL: List<StoreId> = listOf(
         FONT_CATALOG, FONT_CATALOG_SIGNATURE, INSTALLED_FONTS, CODEGEN_MODEL_REGISTRY, INSTALLED_PLUGIN_METADATA, PLUGIN_INDEX,
         RUNTIME_WEB_DOWNLOADS,
         NODE_LIFECYCLE_CHECKPOINTS, NODE_WORK_MANAGER_TASKS, PYTHON_EXECUTION_SNAPSHOTS, PRIVILEGED_EDIT_SESSIONS,
-        PRIVILEGED_FILE_OPERATIONS, PRIVILEGED_EDIT_BACKUP_RECORDS, NODE_DOCTOR_REPORT,
+        PRIVILEGED_FILE_OPERATIONS, PRIVILEGED_EDIT_BACKUP_RECORDS, NODE_DOCTOR_REPORT, ALARM_BINDINGS,
     )
 }

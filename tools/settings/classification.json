@@ -324,6 +324,7 @@
   "soft_input_height": {"kind": "Cache", "store": "FunctionsKeyboardHelper", "note": "本机测得的软键盘高度 (像素, FunctionsKeyboardHelper), 不导出 (附录 C Q19); P3.2 声明为 EditorKeyboardKeys 的 CacheKey"},
   "state_json": {"kind": "State", "category": "other", "store": "ace_action_history", "note": "Ace 动作使用历史, org.json 对象文本 (AceActionHistoryStore); P3.2 声明为 EditorKeyboardKeys 的 State; 属于命名存储, 随整份计数"},
   "show_launcher_icons_for_new_plugins": {"kind": "Setting", "category": "wizards", "store": "plugin_install_wizard", "note": "插件安装向导: 新安装的插件显示启动图标 (PluginInstallWizardProfileStore); P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数"},
+  "show_plugin_descriptions": {"kind": "Setting", "category": "wizards", "store": "plugin_install_wizard", "note": "插件安装向导: 列表显示插件描述 (PluginInstallWizardProfileStore), e195d5c7f8 新增, 声明为 WizardKeys.PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS; 属于命名存储, 随整份计数"},
   "exact_component": {"kind": "Setting", "category": "plugin_center", "store": "jvm_source_provider_selection", "note": "Java 的 JVM 源码提供方组件 (JvmSourceProviderSelection, 原键只用于 Java); P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数"},
   "exact_component_kotlin": {"kind": "Setting", "category": "plugin_center", "store": "jvm_source_provider_selection", "note": "Kotlin 的 JVM 源码提供方组件; P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数"},
   "known_first_install_times": {"kind": "State", "category": "other", "store": "plugin_center_attention", "note": "已见过的包的首次安装时间, JSON 对象文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数"},
@@ -443,6 +444,7 @@
  },
  "jsonFileStores": {
   "core/accessibility/codegen/store/ModelStore.kt": {"kind": "Cache", "stores": ["../no_backup/codegen_models*/registry.json"], "note": "布局代码生成模型的登记表 (及 .bak), 目录由 CodegenModelStoreFactory 传入, 启发式不命中 (MANUAL_JSON_FILE_SOURCES); 模型文件可重新下载 (附录 A.2)"},
+  "core/plugin/alarm/AlarmBindingStore.kt": {"kind": "Excluded", "stores": ["alarm/bindings.json"], "note": "3-Chime 闹钟与脚本的绑定表: 闹钟 id 属于本机插件, 脚本为本机绝对路径, 只在本机有效 (附录 A.2)"},
   "core/plugin/center/InstalledPluginMetadataStore.kt": {"kind": "Cache", "stores": ["plugin_center/autojs6_installed_plugin_metadata_v1.json"], "note": "已安装插件元数据缓存 (附录 A.2)"},
   "core/plugin/center/PluginIndexRepository.kt": {"kind": "Cache", "stores": ["plugin_center/autojs6_plugin_index_v11.json"], "otherJsonNames": ["compat-matrix.json", "plugins.generated.json", "plugins.official.generated.json"], "note": "插件索引缓存; 另外三个 .json 是索引仓库内的路径"},
   "core/plugin/python/PythonPrivateExecutionSnapshot.kt": {"kind": "Excluded", "stores": ["../no_backup/python-runtime-preview/host-capabilities-*.json"], "note": "运行时快照, 进程结束即失效 (附录 A.2)"},

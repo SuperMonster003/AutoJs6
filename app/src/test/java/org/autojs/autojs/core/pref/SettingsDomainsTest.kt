@@ -249,6 +249,9 @@ class SettingsDomainsTest {
             "plugin_install_wizard:key_\$_plugin_install_wizard_custom_profiles" to null,
             "plugin_install_wizard:key_\$_plugin_install_wizard_show_done" to "true",
             "plugin_install_wizard:show_launcher_icons_for_new_plugins" to "true",
+            // e195d5c7f8 added the description toggle of the plugin install wizard as a key with no older reader:
+            // WizardKeys.PLUGIN_INSTALL_WIZARD_SHOW_DESCRIPTIONS, SettingDefault.of(true).
+            "plugin_install_wizard:show_plugin_descriptions" to "true",
             "jvm_source_provider_selection:exact_component" to null,
             "jvm_source_provider_selection:exact_component_kotlin" to null,
             "key_\$_ignored_updates:key_\$_ignored_plugin_\$_" to "[]",
