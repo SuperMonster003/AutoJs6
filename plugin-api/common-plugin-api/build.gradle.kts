@@ -38,7 +38,7 @@ android {
 
 extra["mavenArtifactId"] = "autojs6-common-plugin-api"
 extra["mavenName"] = "AutoJs6 Common Plugin API"
-extra["mavenDescription"] = "Common Binder types of AutoJs6 plugins, such as PluginInfo."
+extra["mavenDescription"] = "Common Binder types and contracts of AutoJs6 plugins, such as PluginInfo and the plugin settings transfer provider."
 extra["mavenVersion"] = "1.0.0"
 apply(from = "../maven-central.gradle.kts")
 
@@ -61,4 +61,11 @@ kotlin {
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+
+dependencies {
+    // Test-only: JUnit and a real org.json (android.jar only has stubs that throw "Stub!"); the library itself keeps no
+    // dependency besides the Android framework and kotlin-stdlib.
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }
