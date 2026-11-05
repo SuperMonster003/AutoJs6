@@ -203,7 +203,7 @@ class SettingKeyTest {
         assertEquals(SettingDescriptorFixtures.KINDS, SettingKind.values().map { it.label })
         assertEquals(SettingKind.VALUE_CONSTANT, SettingKind.ofLabel("ValueConstant"))
         assertEquals(SettingDescriptorFixtures.EFFECTS, SettingEffect.values().map { it.name })
-        assertEquals(SettingDescriptorFixtures.DEPLOYMENTS, DeploymentKind.values().map { it.name })
+        assertEquals(SettingDescriptorFixtures.DEPLOYMENTS + SettingDescriptorFixtures.PLUGIN_DEPLOYMENTS, DeploymentKind.values().map { it.name })
     }
 
     private fun <T : Any> assertRoundTrip(type: SettingType<T>, value: T) {

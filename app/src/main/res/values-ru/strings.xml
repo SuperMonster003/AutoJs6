@@ -840,13 +840,17 @@
     <string name="settings_transfer_deploy_create_directory">Создать рабочий каталог</string>
     <string name="settings_transfer_deploy_done">Готово</string>
     <string name="settings_transfer_deploy_download_font">Загрузить шрифт редактора</string>
+    <string name="settings_transfer_deploy_enable_plugin">Включить плагин</string>
     <string name="settings_transfer_deploy_failed">Ошибка</string>
+    <string name="settings_transfer_deploy_failure_declined">Плагин не установлен или не включен; его настройки не импортированы</string>
     <string name="settings_transfer_deploy_failure_io">Не удается создать каталог; настройка сохраняет текущее значение</string>
     <string name="settings_transfer_deploy_failure_network">Загрузка не удалась; настройка сохраняет текущее значение</string>
     <string name="settings_transfer_deploy_failure_permission">У AutoJs6 нет \"Доступа ко всем файлам\"; настройка сохраняет текущее значение</string>
     <string name="settings_transfer_deploy_failure_unavailable">Эта версия не предлагает шрифт; настройка сохраняет текущее значение</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">Установить...</string>
+    <string name="settings_transfer_deploy_install_plugin">Установить плагин</string>
     <string name="settings_transfer_deploy_needs_all_files_access">Требуется \"Доступ ко всем файлам\"</string>
+    <string name="settings_transfer_deploy_plugin_hint">Откроется Центр плагинов; настройки импортируются после установки и включения плагина, возврат до этого отменяет этот пункт</string>
     <string name="settings_transfer_deploy_running">Выполняется</string>
     <string name="settings_transfer_deploy_waiting">Ожидание</string>
     <string name="settings_transfer_description">Настройки экспортируются по категориям в zip-файл, который можно импортировать на этом или другом устройстве.</string>

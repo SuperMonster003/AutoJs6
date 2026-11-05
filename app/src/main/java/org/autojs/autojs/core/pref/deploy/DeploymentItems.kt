@@ -17,7 +17,12 @@ import java.io.File
 object DeploymentItems {
 
     @JvmField
-    val KINDS: Set<DeploymentKind> = setOf(DeploymentKind.CREATE_DIRECTORY, DeploymentKind.DOWNLOAD_EDITOR_FONT)
+    val KINDS: Set<DeploymentKind> = setOf(
+        DeploymentKind.CREATE_DIRECTORY,
+        DeploymentKind.DOWNLOAD_EDITOR_FONT,
+        DeploymentKind.INSTALL_PLUGIN,
+        DeploymentKind.ENABLE_PLUGIN,
+    )
 
     /** What the items need from the device. zh-CN: 部署项需要的设备能力. */
     interface Device {
@@ -32,12 +37,17 @@ object DeploymentItems {
         fun hasAceEditorPlugin(): Boolean
 
         val fonts: EditorFontInstaller
+
+        /** The plugins of plugin directories (D29 / T27, P16.5). zh-CN: 插件目录对应的插件 (D29 / T27, P16.5). */
+        val plugins: PluginDeployer
     }
 
     @JvmStatic
     fun of(deployment: ImportPlan.Deployment, device: Device): DeploymentItem = when (deployment.kind) {
         DeploymentKind.CREATE_DIRECTORY -> CreateWorkingDirectoryItem(deployment, device.directory(deployment.value as String), device::hasStorageAccess)
         DeploymentKind.DOWNLOAD_EDITOR_FONT -> DownloadEditorFontItem(deployment, device.fonts, device::hasAceEditorPlugin)
+        DeploymentKind.INSTALL_PLUGIN -> InstallPluginItem(deployment, device.plugins)
+        DeploymentKind.ENABLE_PLUGIN -> EnablePluginItem(deployment, device.plugins)
     }
 }
 

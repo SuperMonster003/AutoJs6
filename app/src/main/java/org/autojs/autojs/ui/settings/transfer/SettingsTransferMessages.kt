@@ -78,6 +78,8 @@ object SettingsTransferMessages {
     fun deploymentRes(kind: DeploymentKind): Int = when (kind) {
         DeploymentKind.CREATE_DIRECTORY -> R.string.settings_transfer_deploy_create_directory
         DeploymentKind.DOWNLOAD_EDITOR_FONT -> R.string.settings_transfer_deploy_download_font
+        DeploymentKind.INSTALL_PLUGIN -> R.string.settings_transfer_deploy_install_plugin
+        DeploymentKind.ENABLE_PLUGIN -> R.string.settings_transfer_deploy_enable_plugin
     }
 
     /** Why a deployment item failed (T18). zh-CN: 部署项失败的原因 (T18). */
@@ -90,6 +92,7 @@ object SettingsTransferMessages {
         DeploymentException.Reason.UNAVAILABLE -> R.string.settings_transfer_deploy_failure_unavailable
         DeploymentException.Reason.PREREQUISITE -> R.string.text_ace_editor_plugin_required
         DeploymentException.Reason.CANCELLED -> R.string.settings_transfer_deploy_cancelled
+        DeploymentException.Reason.DECLINED -> R.string.settings_transfer_deploy_failure_declined
     }
 
     /**

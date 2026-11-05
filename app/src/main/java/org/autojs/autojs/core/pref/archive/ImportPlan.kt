@@ -48,7 +48,7 @@ data class ImportPlan @JvmOverloads constructor(
         /** A category, or a type tag, of a newer format than this version reads. */
         NEWER_FORMAT,
 
-        /** The user gave up the deployment item of the key (D20 / T18). */
+        /** The user gave up the deployment item of the key (D20 / T18), or of the plugin directory (D29 / T27). */
         DECLINED,
     }
 
@@ -73,8 +73,13 @@ data class ImportPlan @JvmOverloads constructor(
 
     /**
      * A value written only once the deployment item [kind] has run (T18): the user confirms or gives it up, a deployment
-     * that succeeds writes it ([toPut]); [prerequisites] are what the item needs first.
+     * that succeeds writes it ([toPut]); [prerequisites] are what the item needs first. A plugin deployment ([isPlugin],
+     * D29 / T27, P16.5) is a plugin directory instead: the category [PLUGINS], the package name as [store] and [value],
+     * `settings.json` as [name]; once it has succeeded the directory is imported (`DeploymentPlanner.completed`), no key
+     * is written.
      * zh-CN: 部署项 [kind] 运行之后才写入的值 (T18): 由用户确认或放弃, 部署成功后写入 ([toPut]); [prerequisites] 为部署项的前置条件.
+     * 插件部署 ([isPlugin], D29 / T27, P16.5) 对应一个插件目录: 分类为 [PLUGINS], [store] 与 [value] 为包名, [name] 为 `settings.json`;
+     * 成功后导入该目录 (`DeploymentPlanner.completed`), 不写入任何键.
      */
     data class Deployment(
         val kind: DeploymentKind,
@@ -85,7 +90,14 @@ data class ImportPlan @JvmOverloads constructor(
         val effect: SettingEffect,
         val prerequisites: Set<Prerequisite> = emptySet(),
     ) {
-        fun toPut(): Put = Put(category, store, name, value, effect)
+        /** True for the deployment of a plugin directory (D29). zh-CN: 插件目录的部署 (D29) 为 true. */
+        val isPlugin: Boolean
+            get() = category == PLUGINS
+
+        fun toPut(): Put {
+            check(!isPlugin) { "The plugin directory ${store.name} is imported by its plugin, not written as a key (D29)" }
+            return Put(category, store, name, value, effect)
+        }
     }
 
     /** The number of skips per reason, every reason included. zh-CN: 每种原因的跳过数, 含计数为 0 的原因. */
@@ -98,15 +110,16 @@ data class ImportPlan @JvmOverloads constructor(
 
     /**
      * This plan with [declined] given up (D20): they leave [deployments] and are skipped as [SkipReason.DECLINED], so
-     * that their keys keep the current values.
-     * zh-CN: 放弃 [declined] 之后的计划 (D20): 它们从 [deployments] 移出, 计为 [SkipReason.DECLINED], 其键保持当前值.
+     * that their keys keep the current values; a plugin directory (D29) is skipped as a whole, with no name.
+     * zh-CN: 放弃 [declined] 之后的计划 (D20): 它们从 [deployments] 移出, 计为 [SkipReason.DECLINED], 其键保持当前值; 插件目录 (D29)
+     * 整体跳过, 名称为空.
      */
     fun decline(declined: Collection<Deployment>): ImportPlan {
         val given = deployments.filter { it in declined }
         if (given.isEmpty()) return this
         return copy(
             deployments = deployments - given.toSet(),
-            skips = skips + given.map { Skip(it.category, it.store.name, it.name, SkipReason.DECLINED) },
+            skips = skips + given.map { Skip(it.category, it.store.name, if (it.isPlugin) null else it.name, SkipReason.DECLINED) },
         )
     }
 

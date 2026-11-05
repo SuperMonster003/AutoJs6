@@ -840,13 +840,17 @@
     <string name="settings_transfer_deploy_create_directory">Crear el directorio de trabajo</string>
     <string name="settings_transfer_deploy_done">Completado</string>
     <string name="settings_transfer_deploy_download_font">Descargar la fuente del editor</string>
+    <string name="settings_transfer_deploy_enable_plugin">Activar el complemento</string>
     <string name="settings_transfer_deploy_failed">Error</string>
+    <string name="settings_transfer_deploy_failure_declined">El complemento no se instaló ni se activó; su configuración no se importó</string>
     <string name="settings_transfer_deploy_failure_io">No se puede crear el directorio; la configuración conserva su valor actual</string>
     <string name="settings_transfer_deploy_failure_network">La descarga falló; la configuración conserva su valor actual</string>
     <string name="settings_transfer_deploy_failure_permission">AutoJs6 no tiene \"Acceso a todos los archivos\"; la configuración conserva su valor actual</string>
     <string name="settings_transfer_deploy_failure_unavailable">Esta versión no ofrece la fuente; la configuración conserva su valor actual</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">Instalar...</string>
+    <string name="settings_transfer_deploy_install_plugin">Instalar el complemento</string>
     <string name="settings_transfer_deploy_needs_all_files_access">Necesita \"Acceso a todos los archivos\"</string>
+    <string name="settings_transfer_deploy_plugin_hint">Abre el Centro de plugins; la configuración se importa cuando el complemento esté instalado y activado, volver antes omite este elemento</string>
     <string name="settings_transfer_deploy_running">En curso</string>
     <string name="settings_transfer_deploy_waiting">En espera</string>
     <string name="settings_transfer_description">La configuración se exporta por categorías a un archivo zip que se puede importar en este u otro dispositivo.</string>

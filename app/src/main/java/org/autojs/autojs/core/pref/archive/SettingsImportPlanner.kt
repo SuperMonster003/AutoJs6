@@ -195,7 +195,7 @@ object SettingsImportPlanner {
 
         private fun prerequisitesOf(kind: DeploymentKind): Set<Prerequisite> = when (kind) {
             DeploymentKind.DOWNLOAD_EDITOR_FONT -> if (environment.aceEditorPluginInstalled) emptySet() else setOf(Prerequisite.ACE_EDITOR_PLUGIN)
-            DeploymentKind.CREATE_DIRECTORY -> emptySet()
+            DeploymentKind.CREATE_DIRECTORY, DeploymentKind.INSTALL_PLUGIN, DeploymentKind.ENABLE_PLUGIN -> emptySet()
         }
     }
 

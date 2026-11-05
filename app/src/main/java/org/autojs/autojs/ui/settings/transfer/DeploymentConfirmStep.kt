@@ -30,12 +30,13 @@ import org.autojs.plugin.editor.api.EditorPluginContract
  * Step 3 of the import wizard (docs/settings/ROADMAP.md T10 / T18, D20, P7.6): the deployment items the selected
  * categories need on this device, each ticked to deploy or unticked to give it up (its key keeps the current value,
  * R8); what an item lacks is shown under it: the storage permission, or the Ace editor plugin, which "Install..." opens
- * in the plugin center and which is checked again on return. Without any item the step is skipped. The items run in
- * the apply step ([SettingsImporter.importArchive], [DeploymentProgressDialog]).
+ * in the plugin center and which is checked again on return. A plugin directory whose plugin is not installed or not
+ * enabled (D29 / T27) shows the plugin name and one hint shared by both kinds. Without any item the step is skipped. The
+ * items run in the apply step ([SettingsImporter.importArchive], [DeploymentProgressDialog]).
  *
  * zh-CN: 导入向导第 3 步 (ROADMAP T10 / T18, D20, P7.6): 所选分类在本机需要的部署项, 勾选即部署, 不勾选即放弃 (其键保持当前值, R8);
- * 部署项缺少的条件显示在其下方: 存储权限, 或 Ace 编辑器插件 ("安装..." 在插件中心打开, 返回后重新检查). 没有部署项时跳过本步骤.
- * 部署项在应用步骤中运行 ([SettingsImporter.importArchive], [DeploymentProgressDialog]).
+ * 部署项缺少的条件显示在其下方: 存储权限, 或 Ace 编辑器插件 ("安装..." 在插件中心打开, 返回后重新检查). 插件未安装或未启用的插件目录
+ * (D29 / T27) 显示插件名称与两种部署项共用的一条说明. 没有部署项时跳过本步骤. 部署项在应用步骤中运行 ([SettingsImporter.importArchive], [DeploymentProgressDialog]).
  */
 class DeploymentConfirmStep : SettingsWizardStep(Step.CONFIRM_DEPLOYMENTS) {
 
@@ -143,6 +144,7 @@ class DeploymentConfirmStep : SettingsWizardStep(Step.CONFIRM_DEPLOYMENTS) {
                         append("\n").append(context.getString(R.string.settings_transfer_deploy_needs_all_files_access))
                     }
                     if (row.pending.blocked) append("\n").append(context.getString(R.string.text_ace_editor_plugin_required))
+                    if (row.pending.deployment.isPlugin) append("\n").append(context.getString(R.string.settings_transfer_deploy_plugin_hint))
                 }
                 binding.settingsCategoryPickerItemRefine.isVisible = row.pending.blocked
                 binding.settingsCategoryPickerItemCheckbox.apply {

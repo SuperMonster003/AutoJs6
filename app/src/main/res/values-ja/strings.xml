@@ -841,13 +841,17 @@
     <string name="settings_transfer_deploy_create_directory">作業ディレクトリを作成</string>
     <string name="settings_transfer_deploy_done">完了</string>
     <string name="settings_transfer_deploy_download_font">エディターのフォントをダウンロード</string>
+    <string name="settings_transfer_deploy_enable_plugin">プラグインを有効化</string>
     <string name="settings_transfer_deploy_failed">失敗</string>
+    <string name="settings_transfer_deploy_failure_declined">プラグインがインストールまたは有効化されていないため, その設定はインポートされませんでした</string>
     <string name="settings_transfer_deploy_failure_io">ディレクトリを作成できないため, この設定は現在の値のままです</string>
     <string name="settings_transfer_deploy_failure_network">ダウンロードに失敗したため, この設定は現在の値のままです</string>
     <string name="settings_transfer_deploy_failure_permission">AutoJs6 に \"全ファイルアクセス\" がないため, この設定は現在の値のままです</string>
     <string name="settings_transfer_deploy_failure_unavailable">このバージョンではこのフォントを提供していないため, この設定は現在の値のままです</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">インストール...</string>
+    <string name="settings_transfer_deploy_install_plugin">プラグインをインストール</string>
     <string name="settings_transfer_deploy_needs_all_files_access">\"全ファイルアクセス\" が必要です</string>
+    <string name="settings_transfer_deploy_plugin_hint">プラグインセンターを開きます. プラグインのインストールと有効化が終わると設定をインポートし, その前に戻るとこの項目はスキップされます</string>
     <string name="settings_transfer_deploy_running">実行中</string>
     <string name="settings_transfer_deploy_waiting">待機中</string>
     <string name="settings_transfer_description">設定はカテゴリごとに zip ファイルへエクスポートされ, この端末または別の端末でインポートできます.</string>

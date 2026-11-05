@@ -37,6 +37,9 @@ object SettingDescriptorFixtures {
     val KINDS = listOf("Setting", "State", "Cache", "ValueConstant", "Excluded")
     val DEPLOYMENTS = listOf("CREATE_DIRECTORY", "DOWNLOAD_EDITOR_FONT")
 
+    /** The kinds of plugin directories (D29 / T27, P16.5), never carried by a key. zh-CN: 插件目录的部署种类, 键不会携带. */
+    val PLUGIN_DEPLOYMENTS = listOf("INSTALL_PLUGIN", "ENABLE_PLUGIN")
+
     const val DEFAULT_STORE = InMemorySettingsStore.DEFAULT_NAME
     const val OTHER_CATEGORY = "other"
 

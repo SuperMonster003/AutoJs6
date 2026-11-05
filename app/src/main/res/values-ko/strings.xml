@@ -842,13 +842,17 @@
     <string name="settings_transfer_deploy_create_directory">작업 디렉터리 만들기</string>
     <string name="settings_transfer_deploy_done">완료</string>
     <string name="settings_transfer_deploy_download_font">편집기 글꼴 다운로드</string>
+    <string name="settings_transfer_deploy_enable_plugin">플러그인 활성화</string>
     <string name="settings_transfer_deploy_failed">실패</string>
+    <string name="settings_transfer_deploy_failure_declined">플러그인이 설치 또는 활성화되지 않아 설정을 가져오지 않았습니다</string>
     <string name="settings_transfer_deploy_failure_io">디렉터리를 만들 수 없어 이 설정은 현재 값을 유지합니다</string>
     <string name="settings_transfer_deploy_failure_network">다운로드에 실패하여 이 설정은 현재 값을 유지합니다</string>
     <string name="settings_transfer_deploy_failure_permission">AutoJs6 에 \"모든 파일에 액세스\" 권한이 없어 이 설정은 현재 값을 유지합니다</string>
     <string name="settings_transfer_deploy_failure_unavailable">이 버전은 해당 글꼴을 제공하지 않아 이 설정은 현재 값을 유지합니다</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">설치...</string>
+    <string name="settings_transfer_deploy_install_plugin">플러그인 설치</string>
     <string name="settings_transfer_deploy_needs_all_files_access">\"모든 파일에 액세스\" 권한이 필요합니다</string>
+    <string name="settings_transfer_deploy_plugin_hint">플러그인 센터를 엽니다. 플러그인을 설치하고 활성화하면 설정을 가져오며, 그 전에 돌아오면 이 항목을 건너뜁니다</string>
     <string name="settings_transfer_deploy_running">진행 중</string>
     <string name="settings_transfer_deploy_waiting">대기 중</string>
     <string name="settings_transfer_description">설정은 카테고리별로 zip 파일로 내보내지며, 이 기기 또는 다른 기기에서 가져올 수 있습니다.</string>

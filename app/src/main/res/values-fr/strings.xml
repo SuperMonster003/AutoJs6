@@ -840,13 +840,17 @@
     <string name="settings_transfer_deploy_create_directory">Créer le répertoire de travail</string>
     <string name="settings_transfer_deploy_done">Terminé</string>
     <string name="settings_transfer_deploy_download_font">Télécharger la police de l\'éditeur</string>
+    <string name="settings_transfer_deploy_enable_plugin">Activer le plugin</string>
     <string name="settings_transfer_deploy_failed">Échec</string>
+    <string name="settings_transfer_deploy_failure_declined">Le plugin n\'a pas été installé ou activé; ses paramètres n\'ont pas été importés</string>
     <string name="settings_transfer_deploy_failure_io">Le répertoire ne peut pas être créé; le paramètre garde sa valeur actuelle</string>
     <string name="settings_transfer_deploy_failure_network">Le téléchargement a échoué; le paramètre garde sa valeur actuelle</string>
     <string name="settings_transfer_deploy_failure_permission">AutoJs6 n\'a pas \"Accès à tous les fichiers\"; le paramètre garde sa valeur actuelle</string>
     <string name="settings_transfer_deploy_failure_unavailable">Cette version ne propose pas la police; le paramètre garde sa valeur actuelle</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">Installer...</string>
+    <string name="settings_transfer_deploy_install_plugin">Installer le plugin</string>
     <string name="settings_transfer_deploy_needs_all_files_access">Nécessite \"Accès à tous les fichiers\"</string>
+    <string name="settings_transfer_deploy_plugin_hint">Ouvre le Centre des plugins; les paramètres sont importés une fois le plugin installé et activé, revenir avant abandonne cet élément</string>
     <string name="settings_transfer_deploy_running">En cours</string>
     <string name="settings_transfer_deploy_waiting">En attente</string>
     <string name="settings_transfer_description">Les paramètres sont exportés par catégorie dans un fichier zip, qui peut être importé sur cet appareil ou sur un autre.</string>

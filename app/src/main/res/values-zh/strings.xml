@@ -836,13 +836,17 @@
     <string name="settings_transfer_deploy_create_directory">创建工作目录</string>
     <string name="settings_transfer_deploy_done">已完成</string>
     <string name="settings_transfer_deploy_download_font">下载编辑器字体</string>
+    <string name="settings_transfer_deploy_enable_plugin">启用插件</string>
     <string name="settings_transfer_deploy_failed">失败</string>
+    <string name="settings_transfer_deploy_failure_declined">插件未安装或未启用, 其设置未导入</string>
     <string name="settings_transfer_deploy_failure_io">无法创建该目录, 该设置保持当前值</string>
     <string name="settings_transfer_deploy_failure_network">下载失败, 该设置保持当前值</string>
     <string name="settings_transfer_deploy_failure_permission">AutoJs6 缺少 \"所有文件管理权限\", 该设置保持当前值</string>
     <string name="settings_transfer_deploy_failure_unavailable">本版本不提供该字体, 该设置保持当前值</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">安装...</string>
+    <string name="settings_transfer_deploy_install_plugin">安装插件</string>
     <string name="settings_transfer_deploy_needs_all_files_access">需要 \"所有文件管理权限\"</string>
+    <string name="settings_transfer_deploy_plugin_hint">将打开插件中心, 插件安装并启用后导入其设置, 未完成就返回则视为放弃该项</string>
     <string name="settings_transfer_deploy_running">进行中</string>
     <string name="settings_transfer_deploy_waiting">等待中</string>
     <string name="settings_transfer_description">设置按分类导出为 zip 文件, 可在本机或其他设备上导入.</string>

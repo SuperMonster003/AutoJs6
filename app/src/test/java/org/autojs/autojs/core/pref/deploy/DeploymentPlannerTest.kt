@@ -136,9 +136,16 @@ class DeploymentPlannerTest {
                 override fun displayName(fontId: String) = fontId
                 override suspend fun install(fontId: String, progress: (Float?) -> Unit) = Unit
             }
+            override val plugins = object : PluginDeployer {
+                override fun stateOf(packageName: String) = PluginStates.State.NOT_INSTALLED
+                override fun label(packageName: String) = packageName
+                override suspend fun deploy(packageName: String, progress: (Float?) -> Unit) = Unit
+            }
         }
         assertTrue(DeploymentItems.of(directory, device) is CreateWorkingDirectoryItem)
         assertTrue(DeploymentItems.of(font, device) is DownloadEditorFontItem)
+        assertTrue(DeploymentItems.of(DeploymentPlanner.pluginDeployment(DeploymentKind.INSTALL_PLUGIN, "org.autojs.plugin.a"), device) is InstallPluginItem)
+        assertTrue(DeploymentItems.of(DeploymentPlanner.pluginDeployment(DeploymentKind.ENABLE_PLUGIN, "org.autojs.plugin.a"), device) is EnablePluginItem)
         assertEquals(File(folder.root, "Projects/Imported").path, DeploymentItems.of(directory, device).describe().target)
     }
 }

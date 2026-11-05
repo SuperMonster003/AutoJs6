@@ -842,13 +842,17 @@
     <string name="settings_transfer_deploy_create_directory">إنشاء مجلد العمل</string>
     <string name="settings_transfer_deploy_done">تم</string>
     <string name="settings_transfer_deploy_download_font">تنزيل خط المحرر</string>
+    <string name="settings_transfer_deploy_enable_plugin">تفعيل الملحق</string>
     <string name="settings_transfer_deploy_failed">فشل</string>
+    <string name="settings_transfer_deploy_failure_declined">لم يتم تثبيت الملحق أو تفعيله; لم يتم استيراد إعداداته</string>
     <string name="settings_transfer_deploy_failure_io">لا يمكن إنشاء المجلد; يحتفظ الإعداد بقيمته الحالية</string>
     <string name="settings_transfer_deploy_failure_network">فشل التنزيل; يحتفظ الإعداد بقيمته الحالية</string>
     <string name="settings_transfer_deploy_failure_permission">يفتقر AutoJs6 إلى إذن \"الوصول إلى جميع الملفات\"; يحتفظ الإعداد بقيمته الحالية</string>
     <string name="settings_transfer_deploy_failure_unavailable">لا يوفر هذا الإصدار الخط; يحتفظ الإعداد بقيمته الحالية</string>
     <string name="settings_transfer_deploy_install_ace" tools:ignore="TypographyEllipsis">تثبيت...</string>
+    <string name="settings_transfer_deploy_install_plugin">تثبيت الملحق</string>
     <string name="settings_transfer_deploy_needs_all_files_access">يتطلب إذن \"الوصول إلى جميع الملفات\"</string>
+    <string name="settings_transfer_deploy_plugin_hint">يفتح مركز الاضافات; تُستورد الإعدادات بعد تثبيت الملحق وتفعيله, والعودة قبل ذلك تتخطى هذا العنصر</string>
     <string name="settings_transfer_deploy_running">قيد التنفيذ</string>
     <string name="settings_transfer_deploy_waiting">في الانتظار</string>
     <string name="settings_transfer_description">تُصدَّر الإعدادات حسب الفئة إلى ملف zip يمكن استيراده على هذا الجهاز أو على جهاز آخر.</string>

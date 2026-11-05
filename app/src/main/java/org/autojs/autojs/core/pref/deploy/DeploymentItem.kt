@@ -78,6 +78,12 @@ class DeploymentException @JvmOverloads constructor(val reason: Reason, message:
 
         /** The user cancelled the item. */
         CANCELLED,
+
+        /**
+         * The user gave the item up: came back from the plugin center before the plugin was installed and enabled (D29 /
+         * T27); its plugin directory is skipped as `DECLINED`.
+         */
+        DECLINED,
     }
 }
 
