@@ -302,7 +302,7 @@ D1-D18 来自 2026-10-20 四轮选择题, D19-D22 来自同日附录 C 的拍板
 #### P19 验证, 文档与收口
 
 - [ ] P19.1 (真机) D33 三台: 冒烟清单二期-1 至二期-8 (6.5 节) 用 `tools/settings/device_*.py` 扩展后在 Redmi, OnePlus, Sony 各跑一遍, ColorOS 覆盖后台绑定被拒的失败列示与 PluginAutoWake, Sony 记录三个试点 `exportSettings` 耗时与 10 秒超时余量. 验收: 结果与数值回填附录 D (新增 "第二期" 小节), 失败项修复后复测.
-- [ ] P19.2 (文案) zh-Hans changelog: feature "设置导出 / 导入支持官方插件的设置 (首批 Three-Macaw-Speech, MCP Server, Three-Stove-Agent)", improvement "脚本 settings.categories / export 支持插件分类"; 其他 9 种语言由维护者同步; 文档站 settings 页与 "官方插件开发" 页加接入说明 (指向契约文档). 验收: 提交 hash, markdown 重新生成. 进行中 (2026-11-05, 子会话 settings-p19-2): zh-Hans changelog 两条与生成的 markdown 已提交 (d3494bd8ec), 附录 C Q57-Q67 已改为已决; 文档站与 Offline-Docs 待做.
+- [x] P19.2 (文案) zh-Hans changelog: feature "设置导出 / 导入支持官方插件的设置 (首批 Three-Macaw-Speech, MCP Server, Three-Stove-Agent)", improvement "脚本 settings.categories / export 支持插件分类"; 其他 9 种语言由维护者同步; 文档站 settings 页与 "官方插件开发" 页加接入说明 (指向契约文档). 验收: 提交 hash, markdown 重新生成. 完成 (2026-11-05, d3494bd8ec, 子会话 settings-p19-2): zh-Hans changelog feature / improvement 两条与生成的 markdown (d3494bd8ec), 附录 C Q57-Q67 已决 (fa336f4ac1); 文档站 settings 页 "插件设置迁移" 一节 (参与条件, 各操作的范围, 敏感设置, 首批三个插件, 接入示例指向契约文档) 与 plugins 页链接 675bee7, 再生成离线产物 3251d79; Offline-Docs 打包 9344bd0 (VERSION_BUILD 263, verify-offline 通过); 三个仓库均未推送.
 - [ ] P19.3 (门禁) 全量单测 0 失败; `StaticReferenceGuardTest` 通过; `tools/settings/inventory.py` 守卫与附录 G 复测行; 附录 F 文件地图回填 `core/pref/plugin/` 与 SDK 文件; 第 6 节全部 [x] 后在本节末写收口结论. 验收: 数字写进附录 G 与本节.
 
 ### 6.5 第二期冒烟清单 (P19.1 执行, 完成后并入附录 D)
