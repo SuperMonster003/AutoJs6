@@ -37,7 +37,7 @@ object ScriptModuleLayer {
         "recorder", "toast", "media", "sensors", "base64", "notice", "notice.channel", "shizuku", "opencc", "mime", "sysprops",
         "sqlite", "zip", "nanoid", "pinyin", "pinyin4j", "mediainfo", "mail", "installer", "epub", "gallery", "terminal",
         "speech", "speech.models", "speech.speaker", "compose", "memory", "imgui", "alarms", "alarms.ringtones", "alarms.system",
-        "camera",
+        "camera", "video", "video.subtitles", "audio",
     )
 
     /** The top-level entries of [ORDER], the names `ScriptRuntime.augment()` mounts in turn. */

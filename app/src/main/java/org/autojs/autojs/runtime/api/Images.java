@@ -70,6 +70,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 import static android.app.Activity.RESULT_OK;
 import static org.autojs.autojs.util.RhinoUtils.isMainThread;
@@ -134,6 +135,11 @@ public class Images {
     private volatile ScreenCapturer.OnScreenCaptureAvailableListener mOnScreenCaptureAvailableListener;
     private Image mPreCapture;
     private ImageWrapper mPreCaptureImage;
+    // Frames of the running `video.record` recording (3-Slate Studio roadmap D2): while a recording surface is set, the capturer
+    // refuses capture(), so captureScreen reads the recording instead.
+    // zh-CN: 正在进行的 `video.record` 录屏的画面 (3-Slate Studio 路线图 D2): 设置录制 Surface 期间截图器拒绝 capture(), 因此 captureScreen 改读录制画面.
+    @Nullable
+    private volatile Supplier<Bitmap> mRecordingFrames;
     private volatile ScreenCapturer mScreenCapturer;
     private ScreenCaptureRequester mScreenCaptureRequester;
     private final List<ScriptPromiseAdapter> mScreenCaptureRequestWaiters = new ArrayList<>();
@@ -400,6 +406,15 @@ public class Images {
         return waiter;
     }
 
+    /**
+     * Sets (or clears with null) the frame source of the running `video.record` recording; while set, captureScreen answers its
+     * current frame.
+     * zh-CN: 设置 (null 时清除) 正在进行的 `video.record` 录屏的画面来源; 设置期间 captureScreen 返回其当前画面.
+     */
+    public void setRecordingFrames(@Nullable Supplier<Bitmap> frames) {
+        mRecordingFrames = frames;
+    }
+
     public synchronized boolean hasActiveScreenCapturer() {
         return mScreenCapturer != null && !mScreenCapturer.isReleased();
     }
@@ -432,6 +447,13 @@ public class Images {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
+            }
+
+            Supplier<Bitmap> recordingFrames = mRecordingFrames;
+            if (recordingFrames != null) {
+                releasePreCaptureLocked();
+                mPreCaptureImage = ImageWrapper.ofBitmap(mScriptRuntime, recordingFrames.get());
+                return mPreCaptureImage;
             }
 
             // Retry in Java side to avoid leaking transient null frames to JS.

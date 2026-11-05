@@ -3,6 +3,7 @@
 $ai	EW-	function name='ai' length=1
 $alarms	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $app	EW-	object [object Object] proto=[object JavaObject] org.autojs.autojs.runtime.api.AppUtils > [object Object] ctor=Object Object.prototype
+$audio	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $auto	EW-	function name='auto' length=0
 $autojs	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $automator	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
@@ -65,6 +66,7 @@ $timers	EW-	object [object Object] proto=[object JavaObject] org.autojs.autojs.r
 $toast	EW-	function name='toast' length=0
 $tts	EW-	function name='tts' length=1
 $util	EW-	object [object Object] proto=[object JavaObject] org.autojs.autojs.runtime.api.Util > [object Object] ctor=Object Object.prototype
+$video	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $web	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $workManager	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $work_manager	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
@@ -73,6 +75,7 @@ $zip	EW-	function name='zip' length=1
 @alias.$ai	same
 @alias.$alarms	same
 @alias.$app	same
+@alias.$audio	same
 @alias.$auto	same
 @alias.$autojs	same
 @alias.$automator	same
@@ -135,6 +138,7 @@ $zip	EW-	function name='zip' length=1
 @alias.$toast	same
 @alias.$tts	same
 @alias.$util	same
+@alias.$video	same
 @alias.$web	same
 @alias.$workManager	same
 @alias.$work_manager	same
@@ -2284,6 +2288,88 @@ app.viewFile	EW-	function name='viewFile' length=1
 app.viewFile.arity	--C	number '1'
 app.viewFile.length	--C	number '1'
 app.viewFile.name	--C	string 'viewFile'
+audio	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+audio.MediaStudioError	EW-	function name='MediaStudioError' length=3
+audio.MediaStudioError.arity	--C	number '3'
+audio.MediaStudioError.length	--C	number '3'
+audio.MediaStudioError.name	--C	string 'MediaStudioError'
+audio.MediaStudioError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+audio.cancelAll	EW-	function name='cancelAll' length=0
+audio.cancelAll.arity	--C	number '0'
+audio.cancelAll.length	--C	number '0'
+audio.cancelAll.name	--C	string 'cancelAll'
+audio.concat	EW-	function name='concat' length=0
+audio.concat.arity	--C	number '0'
+audio.concat.length	--C	number '0'
+audio.concat.name	--C	string 'concat'
+audio.concatAsync	EW-	function name='concatAsync' length=0
+audio.concatAsync.arity	--C	number '0'
+audio.concatAsync.length	--C	number '0'
+audio.concatAsync.name	--C	string 'concatAsync'
+audio.convert	EW-	function name='convert' length=0
+audio.convert.arity	--C	number '0'
+audio.convert.length	--C	number '0'
+audio.convert.name	--C	string 'convert'
+audio.convertAsync	EW-	function name='convertAsync' length=0
+audio.convertAsync.arity	--C	number '0'
+audio.convertAsync.length	--C	number '0'
+audio.convertAsync.name	--C	string 'convertAsync'
+audio.isAvailable	EW-	function name='isAvailable' length=0
+audio.isAvailable.arity	--C	number '0'
+audio.isAvailable.length	--C	number '0'
+audio.isAvailable.name	--C	string 'isAvailable'
+audio.mix	EW-	function name='mix' length=0
+audio.mix.arity	--C	number '0'
+audio.mix.length	--C	number '0'
+audio.mix.name	--C	string 'mix'
+audio.mixAsync	EW-	function name='mixAsync' length=0
+audio.mixAsync.arity	--C	number '0'
+audio.mixAsync.length	--C	number '0'
+audio.mixAsync.name	--C	string 'mixAsync'
+audio.probe	EW-	function name='probe' length=0
+audio.probe.arity	--C	number '0'
+audio.probe.length	--C	number '0'
+audio.probe.name	--C	string 'probe'
+audio.probeAsync	EW-	function name='probeAsync' length=0
+audio.probeAsync.arity	--C	number '0'
+audio.probeAsync.length	--C	number '0'
+audio.probeAsync.name	--C	string 'probeAsync'
+audio.record	EW-	function name='record' length=0
+audio.record.arity	--C	number '0'
+audio.record.length	--C	number '0'
+audio.record.name	--C	string 'record'
+audio.speed	EW-	function name='speed' length=0
+audio.speed.arity	--C	number '0'
+audio.speed.length	--C	number '0'
+audio.speed.name	--C	string 'speed'
+audio.speedAsync	EW-	function name='speedAsync' length=0
+audio.speedAsync.arity	--C	number '0'
+audio.speedAsync.length	--C	number '0'
+audio.speedAsync.name	--C	string 'speedAsync'
+audio.tasks	EW-	function name='tasks' length=0
+audio.tasks.arity	--C	number '0'
+audio.tasks.length	--C	number '0'
+audio.tasks.name	--C	string 'tasks'
+audio.trim	EW-	function name='trim' length=0
+audio.trim.arity	--C	number '0'
+audio.trim.length	--C	number '0'
+audio.trim.name	--C	string 'trim'
+audio.trimAsync	EW-	function name='trimAsync' length=0
+audio.trimAsync.arity	--C	number '0'
+audio.trimAsync.length	--C	number '0'
+audio.trimAsync.name	--C	string 'trimAsync'
+audio.version	EW-	function name='version' length=0
+audio.version.arity	--C	number '0'
+audio.version.length	--C	number '0'
+audio.version.name	--C	string <build>
+audio.volume	EW-	function name='volume' length=0
+audio.volume.arity	--C	number '0'
+audio.volume.length	--C	number '0'
+audio.volume.name	--C	string 'volume'
+audio.volumeAsync	EW-	function name='volumeAsync' length=0
+audio.volumeAsync.arity	--C	number '0'
+audio.volumeAsync.length	--C	number '0'
+audio.volumeAsync.name	--C	string 'volumeAsync'
 auto	EW-	function name='auto' length=0
 auto.arity	--C	number '0'
 auto.clearCache	EW-	function name='clearCache' length=0
@@ -9985,6 +10071,157 @@ verbose	EW-	function name='verbose' length=0
 verbose.arity	--C	number '0'
 verbose.length	--C	number '0'
 verbose.name	--C	string 'verbose'
+video	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+video.MediaStudioError	EW-	function name='MediaStudioError' length=3
+video.MediaStudioError.arity	--C	number '3'
+video.MediaStudioError.length	--C	number '3'
+video.MediaStudioError.name	--C	string 'MediaStudioError'
+video.MediaStudioError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+video.burnSubtitles	EW-	function name='burnSubtitles' length=0
+video.burnSubtitles.arity	--C	number '0'
+video.burnSubtitles.length	--C	number '0'
+video.burnSubtitles.name	--C	string 'burnSubtitles'
+video.burnSubtitlesAsync	EW-	function name='burnSubtitlesAsync' length=0
+video.burnSubtitlesAsync.arity	--C	number '0'
+video.burnSubtitlesAsync.length	--C	number '0'
+video.burnSubtitlesAsync.name	--C	string 'burnSubtitlesAsync'
+video.cancelAll	EW-	function name='cancelAll' length=0
+video.cancelAll.arity	--C	number '0'
+video.cancelAll.length	--C	number '0'
+video.cancelAll.name	--C	string 'cancelAll'
+video.compose	EW-	function name='compose' length=0
+video.compose.arity	--C	number '0'
+video.compose.length	--C	number '0'
+video.compose.name	--C	string 'compose'
+video.composeAsync	EW-	function name='composeAsync' length=0
+video.composeAsync.arity	--C	number '0'
+video.composeAsync.length	--C	number '0'
+video.composeAsync.name	--C	string 'composeAsync'
+video.concat	EW-	function name='concat' length=0
+video.concat.arity	--C	number '0'
+video.concat.length	--C	number '0'
+video.concat.name	--C	string 'concat'
+video.concatAsync	EW-	function name='concatAsync' length=0
+video.concatAsync.arity	--C	number '0'
+video.concatAsync.length	--C	number '0'
+video.concatAsync.name	--C	string 'concatAsync'
+video.extractAudio	EW-	function name='extractAudio' length=0
+video.extractAudio.arity	--C	number '0'
+video.extractAudio.length	--C	number '0'
+video.extractAudio.name	--C	string 'extractAudio'
+video.extractAudioAsync	EW-	function name='extractAudioAsync' length=0
+video.extractAudioAsync.arity	--C	number '0'
+video.extractAudioAsync.length	--C	number '0'
+video.extractAudioAsync.name	--C	string 'extractAudioAsync'
+video.frame	EW-	function name='frame' length=0
+video.frame.arity	--C	number '0'
+video.frame.length	--C	number '0'
+video.frame.name	--C	string 'frame'
+video.frameAsync	EW-	function name='frameAsync' length=0
+video.frameAsync.arity	--C	number '0'
+video.frameAsync.length	--C	number '0'
+video.frameAsync.name	--C	string 'frameAsync'
+video.frames	EW-	function name='frames' length=0
+video.frames.arity	--C	number '0'
+video.frames.length	--C	number '0'
+video.frames.name	--C	string 'frames'
+video.framesAsync	EW-	function name='framesAsync' length=0
+video.framesAsync.arity	--C	number '0'
+video.framesAsync.length	--C	number '0'
+video.framesAsync.name	--C	string 'framesAsync'
+video.isAvailable	EW-	function name='isAvailable' length=0
+video.isAvailable.arity	--C	number '0'
+video.isAvailable.length	--C	number '0'
+video.isAvailable.name	--C	string 'isAvailable'
+video.overlay	EW-	function name='overlay' length=0
+video.overlay.arity	--C	number '0'
+video.overlay.length	--C	number '0'
+video.overlay.name	--C	string 'overlay'
+video.overlayAsync	EW-	function name='overlayAsync' length=0
+video.overlayAsync.arity	--C	number '0'
+video.overlayAsync.length	--C	number '0'
+video.overlayAsync.name	--C	string 'overlayAsync'
+video.probe	EW-	function name='probe' length=0
+video.probe.arity	--C	number '0'
+video.probe.length	--C	number '0'
+video.probe.name	--C	string 'probe'
+video.probeAsync	EW-	function name='probeAsync' length=0
+video.probeAsync.arity	--C	number '0'
+video.probeAsync.length	--C	number '0'
+video.probeAsync.name	--C	string 'probeAsync'
+video.record	EW-	function name='record' length=0
+video.record.arity	--C	number '0'
+video.record.length	--C	number '0'
+video.record.name	--C	string 'record'
+video.removeAudio	EW-	function name='removeAudio' length=0
+video.removeAudio.arity	--C	number '0'
+video.removeAudio.length	--C	number '0'
+video.removeAudio.name	--C	string 'removeAudio'
+video.removeAudioAsync	EW-	function name='removeAudioAsync' length=0
+video.removeAudioAsync.arity	--C	number '0'
+video.removeAudioAsync.length	--C	number '0'
+video.removeAudioAsync.name	--C	string 'removeAudioAsync'
+video.speed	EW-	function name='speed' length=0
+video.speed.arity	--C	number '0'
+video.speed.length	--C	number '0'
+video.speed.name	--C	string 'speed'
+video.speedAsync	EW-	function name='speedAsync' length=0
+video.speedAsync.arity	--C	number '0'
+video.speedAsync.length	--C	number '0'
+video.speedAsync.name	--C	string 'speedAsync'
+video.subtitles	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+video.subtitles.parse	EW-	function name='parse' length=0
+video.subtitles.parseAsync	EW-	function name='parseAsync' length=0
+video.subtitles.write	EW-	function name='write' length=0
+video.subtitles.writeAsync	EW-	function name='writeAsync' length=0
+video.tasks	EW-	function name='tasks' length=0
+video.tasks.arity	--C	number '0'
+video.tasks.length	--C	number '0'
+video.tasks.name	--C	string 'tasks'
+video.thumbnail	EW-	function name='thumbnail' length=0
+video.thumbnail.arity	--C	number '0'
+video.thumbnail.length	--C	number '0'
+video.thumbnail.name	--C	string 'thumbnail'
+video.thumbnailAsync	EW-	function name='thumbnailAsync' length=0
+video.thumbnailAsync.arity	--C	number '0'
+video.thumbnailAsync.length	--C	number '0'
+video.thumbnailAsync.name	--C	string 'thumbnailAsync'
+video.toGif	EW-	function name='toGif' length=0
+video.toGif.arity	--C	number '0'
+video.toGif.length	--C	number '0'
+video.toGif.name	--C	string 'toGif'
+video.toGifAsync	EW-	function name='toGifAsync' length=0
+video.toGifAsync.arity	--C	number '0'
+video.toGifAsync.length	--C	number '0'
+video.toGifAsync.name	--C	string 'toGifAsync'
+video.transcode	EW-	function name='transcode' length=0
+video.transcode.arity	--C	number '0'
+video.transcode.length	--C	number '0'
+video.transcode.name	--C	string 'transcode'
+video.transcodeAsync	EW-	function name='transcodeAsync' length=0
+video.transcodeAsync.arity	--C	number '0'
+video.transcodeAsync.length	--C	number '0'
+video.transcodeAsync.name	--C	string 'transcodeAsync'
+video.transform	EW-	function name='transform' length=0
+video.transform.arity	--C	number '0'
+video.transform.length	--C	number '0'
+video.transform.name	--C	string 'transform'
+video.transformAsync	EW-	function name='transformAsync' length=0
+video.transformAsync.arity	--C	number '0'
+video.transformAsync.length	--C	number '0'
+video.transformAsync.name	--C	string 'transformAsync'
+video.trim	EW-	function name='trim' length=0
+video.trim.arity	--C	number '0'
+video.trim.length	--C	number '0'
+video.trim.name	--C	string 'trim'
+video.trimAsync	EW-	function name='trimAsync' length=0
+video.trimAsync.arity	--C	number '0'
+video.trimAsync.length	--C	number '0'
+video.trimAsync.name	--C	string 'trimAsync'
+video.version	EW-	function name='version' length=0
+video.version.arity	--C	number '0'
+video.version.length	--C	number '0'
+video.version.name	--C	string <build>
 visibleToUser	EWC	function name='visibleToUser' length=0
 visibleToUser.arity	--C	number '0'
 visibleToUser.length	--C	number '0'
