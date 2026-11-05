@@ -189,7 +189,11 @@ class PluginCenterItemViewHolder(
         authorView.text = item.author.takeUnless { it.isNullOrBlank() }
             ?: "[ ${context.getString(R.string.text_unknown_author_for_plugin)} ]"
         descriptionView.text = item.description.takeUnless { it.isNullOrBlank() }
-            ?: "[ ${context.getString(R.string.text_unknown_description_for_plugin)} ]"
+            ?: if (item.isUnindexedLegacySdkPlugin()) {
+                context.getString(R.string.text_plugin_legacy_sdk_not_in_index)
+            } else {
+                "[ ${context.getString(R.string.text_unknown_description_for_plugin)} ]"
+            }
 
         if (item.isInstalled) {
             btnDeleteView.setButtonState(true) {
@@ -415,6 +419,17 @@ class PluginCenterItemViewHolder(
         packageName: String,
         isNightModeEnabled: Boolean = ViewUtils.isNightModeEnabled,
     ) = "package:${if (isNightModeEnabled) "night" else "day"}:$packageName"
+
+    /**
+     * An installed SDK plugin that no plugin index lists, such as an Auto.js Pro era plugin: it brings no description
+     * of its own, so the row says where it comes from instead of "unknown description" (feedback-680 F16, Q14).
+     * Without an index entry the item has neither an installable release nor a remote icon.
+     *
+     * zh-CN: 本机安装但没有任何插件索引收录的 SDK 插件, 例如 Auto.js Pro 时期的插件: 它自身不带描述, 条目改为说明其来源,
+     * 不再显示 "未知描述" (feedback-680 F16, Q14). 没有索引条目时, 条目既没有可安装的发行版, 也没有远程图标.
+     */
+    private fun PluginCenterItem.isUnindexedLegacySdkPlugin() =
+        isInstalled && mechanism == PluginMechanism.SDK && installableApkUrl == null && remoteIconUrl == null
 
     companion object {
         private const val REMOTE_ICON_CACHE_SIZE_KB = 32 * 1024

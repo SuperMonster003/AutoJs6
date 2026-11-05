@@ -1,0 +1,78 @@
+package org.autojs.autojs.core.plugin.center
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * feedback-680 P1.3: a downloaded package is checked in the order size, package name and versionCode, signature and
+ * installed version, then ABI, API level and storage, and the first problem found is reported.
+ *
+ * zh-CN: 下载的安装包按 大小, 包名与 versionCode, 签名与已安装版本, ABI, API 级别与存储空间 的顺序检查, 报告首个问题.
+ */
+class PluginPackageVerifierTest {
+
+    private val pkg = "org.autojs.plugin.ocr"
+    private val ours = setOf("a1b2")
+    private val theirs = setOf("ffee")
+    private val arm64 = listOf("arm64-v8a", "armeabi-v7a", "armeabi")
+
+    private fun archive(
+        size: Long = 1_000L,
+        packageName: String? = pkg,
+        versionCode: Long? = 20L,
+        signers: Set<String> = ours,
+        abis: Set<String> = emptySet(),
+        minSdk: Int? = 24,
+    ) = PluginArchiveFacts(size, packageName, versionCode, signers, abis, minSdk)
+
+    private fun check(
+        archive: PluginArchiveFacts,
+        expectation: PluginPackageExpectation? = PluginPackageExpectation(pkg, 20L, 1_000L),
+        installed: PluginInstalledFacts? = null,
+        dataUsable: Long? = null,
+    ) = PluginPackageVerifier.check(archive, expectation, installed, arm64, 33, dataUsable)
+
+    @Test fun aMatchingPackagePasses() {
+        assertNull(check(archive()))
+        assertNull(check(archive(), installed = PluginInstalledFacts(19L, ours)))
+        assertNull(check(archive(abis = setOf("arm64-v8a", "x86_64")), dataUsable = 10_000L))
+    }
+
+    @Test fun aTruncatedDownloadIsReportedBySizeBeforeAnythingElse() {
+        // A cut download is not a parsable APK either; the size is the more useful explanation.
+        // zh-CN: 不完整的下载也无法解析; 大小不符的说明更有用.
+        assertEquals(PluginPackageProblem.SizeMismatch(1_000L, 400L), check(archive(size = 400L, packageName = null, versionCode = null)))
+    }
+
+    @Test fun anUnparsableFileWithoutAnExpectedSizeIsNotAnApk() {
+        assertEquals(PluginPackageProblem.NotAnApk, check(archive(size = 400L, packageName = null), expectation = null))
+    }
+
+    @Test fun packageNameThenVersionCodeAreComparedWithTheIndex() {
+        assertEquals(PluginPackageProblem.PackageMismatch(pkg, "com.other"), check(archive(packageName = "com.other", versionCode = 3L)))
+        assertEquals(PluginPackageProblem.VersionMismatch(20L, 18L), check(archive(versionCode = 18L)))
+        // Unknown index values do not block. zh-CN: 索引缺少的字段不阻止安装.
+        assertNull(check(archive(versionCode = 18L), expectation = PluginPackageExpectation(pkg, versionCode = 0L, sizeBytes = null)))
+    }
+
+    @Test fun aDifferentSignatureFromTheInstalledPackageIsReportedBeforeADowngrade() {
+        val installed = PluginInstalledFacts(30L, theirs)
+        assertEquals(PluginPackageProblem.SignatureMismatch(pkg), check(archive(), installed = installed))
+        assertEquals(PluginPackageProblem.VersionDowngrade(30L, 20L), check(archive(), installed = installed.copy(signerSha256 = ours)))
+        // A rotated key keeps the old certificate in the history. zh-CN: 密钥轮换后历史中仍有旧证书.
+        assertNull(check(archive(signers = ours + "c3d4"), installed = PluginInstalledFacts(19L, setOf("c3d4"))))
+        // Unknown signers leave the decision to the installer. zh-CN: 签名未知时交给安装器判断.
+        assertNull(check(archive(signers = emptySet()), installed = PluginInstalledFacts(19L, theirs)))
+    }
+
+    @Test fun deviceLimitsComeLast() {
+        assertEquals(PluginPackageProblem.AbiMismatch(setOf("x86_64"), arm64), check(archive(abis = setOf("x86_64"))))
+        assertEquals(PluginPackageProblem.SdkTooLow(34, 33), check(archive(minSdk = 34)))
+        assertEquals(PluginPackageProblem.InsufficientStorage(2_000L, 1_500L), check(archive(), dataUsable = 1_500L))
+    }
+
+    @Test fun aUserTypedUrlHasNoExpectation() {
+        assertNull(check(archive(size = 1L, versionCode = 1L), expectation = null))
+    }
+}

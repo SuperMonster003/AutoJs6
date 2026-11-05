@@ -117,13 +117,15 @@ object PackageInstallRouter {
             }.getOrElse { failure ->
                 if (failure is CancellationException) throw failure
                 val error = InstallerErrorMapper.fromThrowable(failure, InstallerErrorMapper.Phase.OPEN)
-                if (error.code != InstallerErrorCodes.PLUGIN_UNAVAILABLE) return AwaitResult.Failure(error.message)
+                if (error.code != InstallerErrorCodes.PLUGIN_UNAVAILABLE) return AwaitResult.Failure(InstallFailureReasons.describe(context, error))
                 Log.w(TAG, "installer plugin unavailable while awaiting $packageName, using the system installer", failure)
                 null
             }
             when (outcome) {
-                is InstallerSessionOutcome.Completed -> return if (outcome.completion.allOk) AwaitResult.Success else AwaitResult.Failure(outcome.completion.results.firstNotNullOfOrNull { it.error?.message } ?: outcome.completion.json)
-                is InstallerSessionOutcome.Failed -> return AwaitResult.Failure(outcome.error.message)
+                is InstallerSessionOutcome.Completed -> return if (outcome.completion.allOk) AwaitResult.Success else AwaitResult.Failure(
+                    outcome.completion.results.firstNotNullOfOrNull { it.error }?.let { InstallFailureReasons.describe(context, it) } ?: outcome.completion.json,
+                )
+                is InstallerSessionOutcome.Failed -> return AwaitResult.Failure(InstallFailureReasons.describe(context, outcome.error))
                 null -> Unit
             }
         }
@@ -176,7 +178,7 @@ object PackageInstallRouter {
                 val error = InstallerErrorMapper.fromThrowable(failure, InstallerErrorMapper.Phase.OPEN)
                 Log.w(TAG, "installer plugin could not take $displayName: ${error.code}", failure)
                 if (error.code != InstallerErrorCodes.PLUGIN_UNAVAILABLE) {
-                    Toast.makeText(context, error.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, InstallFailureReasons.describe(context, error), Toast.LENGTH_LONG).show()
                     return
                 }
                 false

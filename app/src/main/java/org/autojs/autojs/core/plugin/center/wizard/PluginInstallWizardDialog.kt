@@ -130,7 +130,7 @@ object PluginInstallWizardDialog {
                         }
                     }
                     is PluginInstallWizardLoader.Result.Failure -> {
-                        showError(context.getString(R.string.text_plugin_install_wizard_index_unavailable, result.message))
+                        showError(result.message)
                     }
                 }
             }

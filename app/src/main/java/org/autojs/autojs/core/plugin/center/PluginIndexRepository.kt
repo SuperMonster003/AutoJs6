@@ -26,11 +26,14 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import kotlin.coroutines.cancellation.CancellationException
 
 @Suppress("SameParameterValue")
 data class PluginIndexFetchIssue(
     val source: PluginIndexSource,
     val message: String,
+    /** Every failed request of the source, host by host (empty for a failure outside the requests). zh-CN: 该源每个失败的请求, 按域名列出 (请求之外的失败为空). */
+    val attempts: List<PluginIndexFetchAttempt> = emptyList(),
 )
 
 class PluginIndexRepository {
@@ -388,15 +391,21 @@ class PluginIndexRepository {
 
         val freshBySource = linkedMapOf<PluginIndexSource, List<PluginIndexEntry>>()
         val fetchedFromNetworkBySource = linkedMapOf<PluginIndexSource, Boolean>()
+        val mirrors = PluginIndexMirrorSession { failed, nextUrl ->
+            val next = PluginIndexFetchAttempt.hostOf(nextUrl)
+            Log.w(TAG, "Plugin index host ${failed.host} failed (${failed.reason}), try $next.")
+            PluginCenterProcessLogger.i("Plugin index host ${failed.host} failed (${failed.reason}), try $next.")
+        }
 
         if (PluginIndexSource.OFFICIAL in enabledSources) {
             val fetchResult = runCatching {
-                fetchOfficialEntries(context, currentLanguageTag)
+                fetchOfficialEntries(context, currentLanguageTag, mirrors)
             }.onFailure { e ->
+                if (e is CancellationException) throw e
                 val message = e.toIssueMessage()
                 Log.w(TAG, "Failed to fetch official plugin index: $message")
                 PluginCenterProcessLogger.i("Failed to fetch official plugin index: $message")
-                onIssue?.invoke(PluginIndexFetchIssue(PluginIndexSource.OFFICIAL, message))
+                onIssue?.invoke(PluginIndexFetchIssue(PluginIndexSource.OFFICIAL, message, e.fetchAttempts()))
             }
             fetchedFromNetworkBySource[PluginIndexSource.OFFICIAL] = fetchResult.isSuccess
             fetchResult.onSuccess { entries -> freshBySource[PluginIndexSource.OFFICIAL] = entries }
@@ -404,12 +413,13 @@ class PluginIndexRepository {
 
         if (PluginIndexSource.THIRD_PARTY in enabledSources) {
             val fetchResult = runCatching {
-                fetchThirdPartyEntries(context, currentLanguageTag)
+                fetchThirdPartyEntries(context, currentLanguageTag, mirrors)
             }.onFailure { e ->
+                if (e is CancellationException) throw e
                 val message = e.toIssueMessage()
                 Log.w(TAG, "Failed to fetch third-party plugin index: $message")
                 PluginCenterProcessLogger.i("Failed to fetch third-party plugin index: $message")
-                onIssue?.invoke(PluginIndexFetchIssue(PluginIndexSource.THIRD_PARTY, message))
+                onIssue?.invoke(PluginIndexFetchIssue(PluginIndexSource.THIRD_PARTY, message, e.fetchAttempts()))
             }
             fetchedFromNetworkBySource[PluginIndexSource.THIRD_PARTY] = fetchResult.isSuccess
             fetchResult.onSuccess { entries -> freshBySource[PluginIndexSource.THIRD_PARTY] = entries }
@@ -465,55 +475,64 @@ class PluginIndexRepository {
         ?.takeIf { it.isNotBlank() }
         ?: javaClass.simpleName
 
+    private fun Throwable.fetchAttempts(): List<PluginIndexFetchAttempt> =
+        (this as? PluginIndexSourcesFailedException)?.attempts.orEmpty()
+
     private fun fetchOfficialEntries(
         context: Context,
         languageTag: String,
+        mirrors: PluginIndexMirrorSession,
     ): List<PluginIndexEntry> {
-        val indexUrl = rawGithubUrl(
+        val location = GitHubFileLocation(
             owner = OFFICIAL_OWNER,
             repo = OFFICIAL_INDEX_REPO,
             branch = OFFICIAL_INDEX_BRANCH,
             path = OFFICIAL_GENERATED_INDEX_PATH,
         )
-        PluginCenterProcessLogger.i("Fetch official generated plugin index: $indexUrl")
-        val entries = fetchGeneratedEntries(
-            context = context,
-            languageTag = languageTag,
-            indexUrl = indexUrl,
-            source = PluginIndexSource.OFFICIAL,
-            fallbackTag = "official",
-        )
-        return overlayApkBuilderCompatibilityMatrix(context, entries)
+        val entries = mirrors.fetch(location) { indexUrl ->
+            PluginCenterProcessLogger.i("Fetch official generated plugin index: $indexUrl")
+            fetchGeneratedEntries(
+                context = context,
+                languageTag = languageTag,
+                indexUrl = indexUrl,
+                source = PluginIndexSource.OFFICIAL,
+                fallbackTag = "official",
+            )
+        }.value
+        return overlayApkBuilderCompatibilityMatrix(context, entries, mirrors)
     }
 
     private fun overlayApkBuilderCompatibilityMatrix(
         context: Context,
         entries: List<PluginIndexEntry>,
+        mirrors: PluginIndexMirrorSession,
     ): List<PluginIndexEntry> {
         val targetIndex = entries.indexOfFirst {
             it.packageName == ApkBuilderTemplatePluginIds.PACKAGE_NAME
         }
         if (targetIndex < 0) return entries
 
-        val matrixUrl = rawGithubUrl(
+        val matrixLocation = GitHubFileLocation(
             owner = OFFICIAL_OWNER,
             repo = APK_BUILDER_REPO,
             branch = APK_BUILDER_MATRIX_BRANCH,
             path = APK_BUILDER_MATRIX_PATH,
         )
         val resolutionResult = runCatching {
-            val matrixJson = getText(
-                context = context,
-                url = matrixUrl,
-                accept = "application/json",
-                connectTimeoutMs = 6_000,
-                readTimeoutMs = 8_000,
-            )
-            ApkBuilderCompatibilityMatrixResolver.resolve(
-                json = matrixJson,
-                hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
-                deviceAbis = AndroidUtils.deviceFilteredAbiList,
-            )
+            mirrors.fetch(matrixLocation) { matrixUrl ->
+                val matrixJson = getText(
+                    context = context,
+                    url = matrixUrl,
+                    accept = "application/json",
+                    connectTimeoutMs = 6_000,
+                    readTimeoutMs = 8_000,
+                )
+                ApkBuilderCompatibilityMatrixResolver.resolve(
+                    json = matrixJson,
+                    hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
+                    deviceAbis = AndroidUtils.deviceFilteredAbiList,
+                )
+            }.value
         }.onFailure { error ->
             Log.w(TAG, "Failed to resolve APK Builder compatibility matrix; use release index.", error)
             PluginCenterProcessLogger.i(
@@ -555,21 +574,24 @@ class PluginIndexRepository {
     private fun fetchThirdPartyEntries(
         context: Context,
         languageTag: String,
+        mirrors: PluginIndexMirrorSession,
     ): List<PluginIndexEntry> {
-        val indexUrl = rawGithubUrl(
+        val location = GitHubFileLocation(
             owner = THIRD_PARTY_OWNER,
             repo = THIRD_PARTY_REPO,
             branch = THIRD_PARTY_BRANCH,
             path = THIRD_PARTY_GENERATED_INDEX_PATH,
         )
-        PluginCenterProcessLogger.i("Fetch third-party generated plugin index: $indexUrl")
-        return fetchGeneratedEntries(
-            context = context,
-            languageTag = languageTag,
-            indexUrl = indexUrl,
-            source = PluginIndexSource.THIRD_PARTY,
-            fallbackTag = "third-party",
-        )
+        return mirrors.fetch(location) { indexUrl ->
+            PluginCenterProcessLogger.i("Fetch third-party generated plugin index: $indexUrl")
+            fetchGeneratedEntries(
+                context = context,
+                languageTag = languageTag,
+                indexUrl = indexUrl,
+                source = PluginIndexSource.THIRD_PARTY,
+                fallbackTag = "third-party",
+            )
+        }.value
     }
 
     private fun fetchGeneratedEntries(
@@ -687,16 +709,6 @@ class PluginIndexRepository {
         return Regex("""^[vV]?\d+(?:\.\d+){1,4}(?:[-+._][A-Za-z0-9]+)*$""").matches(text)
     }
 
-    private fun rawGithubUrl(
-        owner: String,
-        repo: String,
-        branch: String,
-        path: String,
-    ): String {
-        val safePath = path.trimStart('/')
-        return "https://raw.githubusercontent.com/$owner/$repo/refs/heads/$branch/$safePath"
-    }
-
     private fun resolveCacheFile(context: Context): File {
         val persistentDir = File(context.filesDir, "plugin_center").apply { mkdirs() }
         val persistentFile = File(persistentDir, CACHE_FILE_NAME)
@@ -717,7 +729,9 @@ class PluginIndexRepository {
         context: Context,
         url: String,
         accept: String = "*/*",
-        connectTimeoutMs: Int = 12_000,
+        // 10 s per host, so a blocked primary leaves time for the fallback hosts (feedback-680 T1).
+        // zh-CN: 每个域名 10 s, 主源被屏蔽时给回退域名留出时间 (feedback-680 T1).
+        connectTimeoutMs: Int = 10_000,
         readTimeoutMs: Int = 15_000,
     ): String {
         val isGitHubApi = url.startsWith("https://api.github.com/")
@@ -760,7 +774,7 @@ class PluginIndexRepository {
             if (code !in 200..299) {
                 val err = conn.errorStream?.bufferedReader(StandardCharsets.UTF_8)?.use { it.readText() }?.trim().orEmpty()
                 val shortErr = err.take(220)
-                throw HttpStatusException(
+                throw PluginIndexHttpStatusException(
                     code = code,
                     url = url,
                     message = if (shortErr.isBlank()) "HTTP $code for $url" else "HTTP $code for $url: $shortErr",
@@ -1031,12 +1045,6 @@ class PluginIndexRepository {
         val size: Long,
         val sha256: String?,
     )
-
-    private class HttpStatusException(
-        val code: Int,
-        val url: String,
-        message: String,
-    ) : IllegalStateException(message)
 
     internal data class CacheSnapshot(
         val entries: List<PluginIndexEntry>,

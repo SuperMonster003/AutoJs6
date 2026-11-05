@@ -17,6 +17,8 @@ import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.core.plugin.center.PluginCenterProcessLogger
 import org.autojs.autojs.core.plugin.center.PluginIndexEntry
+import org.autojs.autojs.core.plugin.center.PluginIndexFetchIssue
+import org.autojs.autojs.core.plugin.center.PluginIndexFetchIssueText
 import org.autojs.autojs.core.plugin.center.PluginIndexRepository
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
@@ -43,6 +45,7 @@ object PluginInstallWizardLoader {
     sealed interface Result {
         /** [warning] carries the online fetch failure when cached entries had to be used instead. */
         data class Success(val items: List<PluginInstallWizardItem>, val warning: String? = null) : Result
+        /** [message] is the whole text to show, hosts tried included. zh-CN: [message] 是要显示的完整文字, 含已尝试的域名. */
         data class Failure(val message: String) : Result
     }
 
@@ -55,19 +58,37 @@ object PluginInstallWizardLoader {
             .getOrElse { emptyList() }
 
         var failureMessage: String? = null
+        val issues = mutableListOf<PluginIndexFetchIssue>()
         if (needsOnlineIndex(entries)) {
             PluginCenterProcessLogger.i("Plugin install wizard fetches the online index (cached entries: ${entries.size}).")
-            runCatching { indexRepo.fetchOnlineIndex(appContext, forceRefresh = false, enabledSources = sources) }
+            runCatching {
+                indexRepo.fetchOnlineIndex(appContext, forceRefresh = false, enabledSources = sources, onIssue = { issues += it })
+            }
                 .onSuccess { fetched -> if (fetched.isNotEmpty()) entries = fetched }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
                     failureMessage = error.message ?: error.toString()
                     Log.w(TAG, "fetchOnlineIndex failed: $failureMessage")
                 }
+            if (failureMessage == null && issues.isNotEmpty()) {
+                failureMessage = issues.joinToString("; ") { it.message }
+            }
         }
 
         if (entries.isEmpty()) {
-            return@withContext Result.Failure(failureMessage ?: appContext.getString(R.string.text_unavailable))
+            // Name every host tried with its exception type or HTTP status instead of a bare "unavailable" (feedback-680 P1.1).
+            // zh-CN: 列出每个已尝试的域名及其异常类型或 HTTP 状态, 不再只显示 "不可用" (feedback-680 P1.1).
+            val message = when {
+                issues.any { it.attempts.isNotEmpty() } -> appContext.getString(
+                    R.string.text_plugin_install_wizard_index_unavailable_hosts_tried,
+                    PluginIndexFetchIssueText.hostLines(appContext, issues),
+                )
+                else -> appContext.getString(
+                    R.string.text_plugin_install_wizard_index_unavailable,
+                    failureMessage ?: appContext.getString(R.string.text_unavailable),
+                )
+            }
+            return@withContext Result.Failure(message)
         }
 
         val packageManager = appContext.packageManager

@@ -21,11 +21,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.center.PluginCenterProcessLogger
 import org.autojs.autojs.core.plugin.center.PluginInstaller
 import org.autojs.autojs.core.plugin.center.PluginLauncherIconController
 import org.autojs.autojs.core.plugin.center.PluginLauncherIconPolicy
+import org.autojs.autojs.core.plugin.center.PluginPackageExpectation
+import org.autojs.autojs.core.plugin.center.PluginPackageVerifier
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
 import org.autojs.autojs.core.plugin.installer.PackageChangeObserver
 import org.autojs.autojs.ui.wizard.WizardUi
@@ -33,6 +36,7 @@ import org.autojs.autojs.ui.wizard.WizardUi.showAndAwait
 import org.autojs.autojs.util.ContextUtils.findActivity
 import org.autojs.autojs.util.DialogUtils.applyProgressThemeColorTintLists
 import org.autojs.autojs.util.DialogUtils.setProgressNumberFormatByBytes
+import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
@@ -63,7 +67,14 @@ object PluginInstallWizardInstaller {
 
     private enum class State { INSTALLED, FAILED, CANCELLED }
 
-    private class Outcome(val item: PluginInstallWizardItem, val state: State, val detail: String? = null, val launcherWarning: String? = null)
+    /** [downloadUrl] is set when the download itself failed, so the summary can offer other download methods. */
+    private class Outcome(
+        val item: PluginInstallWizardItem,
+        val state: State,
+        val detail: String? = null,
+        val launcherWarning: String? = null,
+        val downloadUrl: String? = null,
+    )
 
     private class Downloaded(val index: Int, val item: PluginInstallWizardItem, val uri: Uri, val file: File?)
 
@@ -188,15 +199,32 @@ object PluginInstallWizardInstaller {
                             outcomes += Outcome(item, State.FAILED, context.getString(R.string.text_unavailable))
                             continue
                         }
-                        val result = PluginInstaller.downloadToCache(context, url, item.apkSha256, cancelFlag) { bytes, size ->
+                        val expectation = item.expectation()
+                        val result = PluginInstaller.downloadToCache(
+                            context, url, item.apkSha256, cancelFlag, expectation.sizeBytes,
+                            onRetry = { retry, delayMillis, reason ->
+                                withContext(Dispatchers.Main) { progress.onDownloadRetry(PluginInstaller.retryText(context, retry, delayMillis, reason)) }
+                            },
+                        ) { bytes, size ->
                             withContext(Dispatchers.Main) { progress.onDownloadProgress(bytes, size) }
                         }
                         when (result) {
-                            is PluginInstaller.DownloadResult.Success -> downloads.send(Downloaded(index, item, result.uri, result.file))
+                            is PluginInstaller.DownloadResult.Success -> {
+                                // Checked before any installer sees it (feedback-680 T3).
+                                // zh-CN: 交给任何安装器之前先检查 (feedback-680 T3).
+                                val problem = result.file?.let { PluginPackageVerifier.verify(context, it, expectation) }
+                                if (problem == null) {
+                                    downloads.send(Downloaded(index, item, result.uri, result.file))
+                                } else {
+                                    result.file.delete()
+                                    PluginCenterProcessLogger.i("Plugin install wizard package check failed: ${item.packageName}: ${problem.javaClass.simpleName}")
+                                    outcomes += Outcome(item, State.FAILED, PluginPackageVerifier.describe(context, problem))
+                                }
+                            }
                             is PluginInstaller.DownloadResult.Cancelled -> break
                             is PluginInstaller.DownloadResult.Failure -> {
                                 PluginCenterProcessLogger.i("Plugin install wizard download failed: ${item.packageName}: ${result.message}")
-                                outcomes += Outcome(item, State.FAILED, result.message)
+                                outcomes += Outcome(item, State.FAILED, PluginInstaller.describeFailure(context, result, multiline = false), downloadUrl = url)
                             }
                         }
                     }
@@ -335,13 +363,79 @@ object PluginInstallWizardInstaller {
             }
         }.trimEnd()
 
-        MaterialDialog.Builder(context)
+        val failedDownloads = failed.filter { it.downloadUrl != null }
+        val action = MaterialDialog.Builder(context)
             .title(R.string.text_plugin_install_wizard_summary_title)
             .content(content)
+            .apply {
+                if (failedDownloads.isNotEmpty()) {
+                    neutralText(R.string.text_other_download_methods)
+                    neutralColorRes(R.color.dialog_button_hint)
+                }
+            }
             .positiveText(R.string.dialog_button_dismiss)
             .positiveColorRes(R.color.dialog_button_default)
             .showAndAwait()
+        if (action == DialogAction.NEUTRAL) offerAlternativeDownloads(context, failedDownloads)
     }
+
+    /**
+     * Other ways to get a plugin whose download failed (feedback-680 T2): copy the link, download it with the
+     * browser, or let the system download manager fetch it and continue with the installation afterwards.
+     *
+     * zh-CN: 为下载失败的插件提供其他下载方式 (feedback-680 T2): 复制链接, 用浏览器下载, 或由系统下载管理器下载后继续安装.
+     */
+    private suspend fun offerAlternativeDownloads(context: Context, failed: List<Outcome>) {
+        val target = failed.singleOrNull() ?: chooseIndex(
+            context,
+            context.getString(R.string.text_plugin_install_wizard_choose_failed_download),
+            failed.map { it.item.title },
+        )?.let { failed[it] } ?: return
+        val url = target.downloadUrl ?: return
+        val method = chooseIndex(context, target.item.title, PluginInstaller.alternativeDownloadLabels(context))
+            ?.let { PluginInstaller.AlternativeDownload.entries[it] } ?: return
+        PluginCenterProcessLogger.i("Plugin install wizard alternative download: ${target.item.packageName}: $method.")
+        when (method) {
+            PluginInstaller.AlternativeDownload.COPY_LINK -> PluginInstaller.copyDownloadLink(context, url)
+            PluginInstaller.AlternativeDownload.BROWSER -> IntentUtils.browse(context, url)
+            PluginInstaller.AlternativeDownload.SYSTEM_DOWNLOAD_MANAGER -> {
+                when (val result = PluginInstaller.downloadWithSystemManager(context, url, target.item.apkSha256, target.item.apkSizeBytes)) {
+                    is PluginInstaller.DownloadResult.Success -> PluginInstaller.installDownloaded(context, result, target.item.expectation(), prompt = true)
+                    is PluginInstaller.DownloadResult.Failure -> MaterialDialog.Builder(context)
+                        .title(result.titleRes)
+                        .content(PluginInstaller.describeFailure(context, result, multiline = true))
+                        .positiveText(R.string.dialog_button_dismiss)
+                        .positiveColorRes(R.color.dialog_button_default)
+                        .showAndAwait()
+                    is PluginInstaller.DownloadResult.Cancelled -> Unit
+                }
+            }
+        }
+    }
+
+    /** A list dialog; null when it is dismissed without a choice. zh-CN: 列表对话框; 未选择即关闭时为 null. */
+    private suspend fun chooseIndex(context: Context, title: String, labels: List<String>): Int? = suspendCancellableCoroutine { continuation ->
+        var chosen: Int? = null
+        val dialog = MaterialDialog.Builder(context)
+            .title(title)
+            .items(labels)
+            .itemsCallback { d, _, which, _ ->
+                chosen = which
+                d.dismiss()
+            }
+            .negativeText(R.string.dialog_button_cancel)
+            .negativeColorRes(R.color.dialog_button_default)
+            .dismissListener { if (continuation.isActive) continuation.resume(chosen) { _, _, _ -> } }
+            .show()
+        continuation.invokeOnCancellation { runCatching { dialog.dismiss() } }
+    }
+
+    /** What the index says this download is (feedback-680 T3). zh-CN: 索引对这个下载的预期 (feedback-680 T3). */
+    private fun PluginInstallWizardItem.expectation() = PluginPackageExpectation(
+        packageName = packageName,
+        versionCode = indexEntry?.releases?.firstOrNull { it.apkUrl == apkUrl }?.versionCode?.takeIf { it > 0 },
+        sizeBytes = apkSizeBytes?.takeIf { it > 0 },
+    )
 
     /**
      * The single progress dialog of a run: one line for the download, one for the installation and,
@@ -356,6 +450,7 @@ object PluginInstallWizardInstaller {
     ) {
 
         private var downloadLine = context.getString(R.string.text_plugin_install_wizard_waiting_for_download)
+        private var retryLine: String? = null
         private var installLine: String? = null
         private var downloadsFinished = false
         private var installing = false
@@ -377,13 +472,26 @@ object PluginInstallWizardInstaller {
 
         fun onDownloadStarted(index: Int, item: PluginInstallWizardItem) {
             downloadLine = "${context.getString(R.string.text_plugin_install_wizard_downloading_with_progress, index + 1, total)}: ${item.title}"
+            retryLine = null
             render()
             dialog.setProgressNumberFormat(context.getString(R.string.text_half_ellipsis))
             dialog.setProgress(0)
         }
 
+        /** Shown until the retried connection is established. zh-CN: 显示到重试的连接建立为止. */
+        fun onDownloadRetry(text: String) {
+            if (downloadsFinished) return
+            retryLine = text
+            render()
+            dialog.setProgress(0)
+        }
+
         fun onDownloadProgress(bytes: Long, size: Long) {
             if (downloadsFinished) return
+            if (bytes == 0L && retryLine != null) {
+                retryLine = null
+                render()
+            }
             when {
                 size > 0 -> {
                     dialog.setProgressNumberFormatByBytes(bytes, size, true)
@@ -396,6 +504,7 @@ object PluginInstallWizardInstaller {
 
         fun onDownloadsFinished() {
             downloadsFinished = true
+            retryLine = null
             downloadLine = context.getString(R.string.text_plugin_install_wizard_downloads_finished)
             render()
         }
@@ -419,6 +528,7 @@ object PluginInstallWizardInstaller {
         private fun render() {
             val lines = listOfNotNull(
                 downloadLine,
+                retryLine,
                 installLine,
                 context.getString(R.string.text_plugin_install_wizard_confirm_in_system_installer).takeIf { viaSystemInstaller && installing },
             )
