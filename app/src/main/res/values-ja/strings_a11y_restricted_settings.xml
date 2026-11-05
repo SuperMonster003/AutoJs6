@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_a11y_restricted_settings_alternatives">ADB / Shizuku で有効にする</string>
+    <string name="dialog_button_a11y_restricted_settings_app_info">アプリ情報を開く</string>
+    <string name="dialog_button_a11y_restricted_settings_docs">詳細を見る</string>
+    <string name="text_a11y_restricted_settings_alternatives_title">システムのスイッチを使わずに有効にする</string>
+    <string name="text_a11y_restricted_settings_app_info_hint">右上の \"その他\" &gt; \"制限付き設定を許可\" をタップし, ユーザー補助設定に戻って AutoJs6 をオンにしてください</string>
+    <string name="text_a11y_restricted_settings_guide_content">システムが AutoJs6 のユーザー補助スイッチを制限しています (アプリストア経由でインストールされていないアプリで発生します). スイッチがグレー表示になるか, タップすると \"制限付き設定\" と表示されます.\n\n許可するには: ユーザー補助設定で AutoJs6 を一度タップします (この時点ではブロックされます). 次に \"アプリ情報\" を開き, 右上の \"その他\" &gt; \"制限付き設定を許可\" をタップしてから, ユーザー補助設定に戻って AutoJs6 をオンにしてください. 一部のシステム (Android 13 / 14 など) では, ファイルから更新をインストールするたびに再度許可する必要があります.\n\nシステムのスイッチを使わずに有効にすることもできます. ADB で \"セキュリティ設定の書き込み\" 権限を付与するか, Shizuku を許可してください (Root 権限を取得済みの端末も同様です). その後, AutoJs6 のアクセシビリティサービスのスイッチを再度オンにしてください.\n\nこの案内はインストール元から推測したもので, インストールまたは更新のたびに最大 1 回だけ自動表示されます.</string>
+    <string name="text_a11y_restricted_settings_guide_title">ユーザー補助スイッチが制限されています</string>
+    <string name="text_a11y_restricted_settings_hint">ユーザー補助スイッチがグレー表示になるか \"制限付き設定\" と表示される場合は, まず \"アプリ情報\" の右上にある \"その他\" から制限付き設定を許可してください</string>
+    <string name="text_a11y_restricted_settings_item_adb">ADB で \"セキュリティ設定の書き込み\" 権限を付与</string>
+    <string name="text_a11y_restricted_settings_item_shizuku">Shizuku を許可</string>
+    <string name="text_restricted_settings">制限付き設定</string>
+    <string name="text_restricted_settings_value_file">可能性あり (ファイルからインストール)</string>
+    <string name="text_restricted_settings_value_store">なし (アプリストアからインストール)</string>
+    <string name="text_restricted_settings_value_unknown">可能性あり (インストール元が不明)</string>
+</resources>

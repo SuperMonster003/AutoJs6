@@ -1302,8 +1302,8 @@
     <string name="text_app_shortcut_disabled">Este acceso directo está desactivado</string>
     <string name="text_app_shortcut_docs_long_label">Documentación de AutoJs6</string>
     <string name="text_app_shortcut_docs_short_label">Documentación</string>
-    <string name="text_app_shortcut_log_long_label">AutoJs6 Registrar</string>
-    <string name="text_app_shortcut_log_short_label">Registrar</string>
+    <string name="text_app_shortcut_log_long_label">Registro de AutoJs6</string>
+    <string name="text_app_shortcut_log_short_label">Registro</string>
     <string name="text_app_shortcut_plugin_center_long_label">Complementos de AutoJs6</string>
     <string name="text_app_shortcut_plugin_center_short_label">Complementos</string>
     <string name="text_app_shortcut_settings_long_label">AutoJs6 Configuración</string>
@@ -2336,7 +2336,7 @@
     <string name="text_location_estimated">estimación</string>
     <string name="text_location_from_time_zone">Según la zona horaria (%1$s)</string>
     <string name="text_location_manual">Introducir coordenadas</string>
-    <string name="text_log">Registrar</string>
+    <string name="text_log">Registro</string>
     <string name="text_log_coloring">Coloreado de registros</string>
     <string name="text_logging_in">Iniciar sesión</string>
     <string name="text_login">Inicio de sesión</string>

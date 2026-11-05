@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_a11y_restricted_settings_alternatives">改用 ADB / Shizuku 啟用</string>
+    <string name="dialog_button_a11y_restricted_settings_app_info">開啟應用程式資訊</string>
+    <string name="dialog_button_a11y_restricted_settings_docs">查看說明</string>
+    <string name="text_a11y_restricted_settings_alternatives_title">不透過系統開關啟用</string>
+    <string name="text_a11y_restricted_settings_app_info_hint">點選右上角 \"更多\" &gt; \"解除受限制的設定\", 然後返回無障礙設定開啟 AutoJs6</string>
+    <string name="text_a11y_restricted_settings_guide_content">系統將 AutoJs6 的無障礙開關設為受限 (非透過應用程式商店安裝的應用程式會出現此情況): 開關顯示為灰色, 或點選後提示 \"受限制的設定\".\n\n解除方法: 先在無障礙設定中點選一次 AutoJs6 (會遭到阻擋), 再到 \"應用程式資訊\" 頁面點選右上角 \"更多\" &gt; \"解除受限制的設定\", 然後返回無障礙設定開啟 AutoJs6. 部分系統 (如 Android 13 / 14) 每次從檔案安裝更新後都需要重新允許.\n\n也可以不透過系統開關: 使用 ADB 授予 \"修改安全設定\" 權限, 或授權 Shizuku (已取得 Root 權限的裝置亦同), 然後再次開啟 AutoJs6 的無障礙服務開關即可.\n\n本提示根據安裝來源推測, 每次安裝或更新後最多自動顯示一次.</string>
+    <string name="text_a11y_restricted_settings_guide_title">無障礙開關受限</string>
+    <string name="text_a11y_restricted_settings_hint">如果無障礙開關為灰色或提示 \"受限制的設定\", 請先在 \"應用程式資訊\" 頁面右上角的 \"更多\" 中解除受限制的設定</string>
+    <string name="text_a11y_restricted_settings_item_adb">透過 ADB 授予 \"修改安全設定\" 權限</string>
+    <string name="text_a11y_restricted_settings_item_shizuku">授權 Shizuku</string>
+    <string name="text_restricted_settings">受限制的設定</string>
+    <string name="text_restricted_settings_value_file">可能 (從檔案安裝)</string>
+    <string name="text_restricted_settings_value_store">否 (從應用程式商店安裝)</string>
+    <string name="text_restricted_settings_value_unknown">可能 (安裝來源不明)</string>
+</resources>

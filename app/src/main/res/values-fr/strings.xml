@@ -230,7 +230,7 @@
     <string name="dialog_button_remove">Supprimer</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">Récupérer</string>
-    <string name="dialog_button_retry">Retourner</string>
+    <string name="dialog_button_retry">Réessayer</string>
     <string name="dialog_button_revoke_and_exit">Révoquer et quitter</string>
     <string name="dialog_button_save">Enregistrer</string>
     <string name="dialog_button_save_and_continue">Enregistrer et continuer</string>

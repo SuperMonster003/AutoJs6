@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_lan_discovery_failed">La découverte sur le réseau local n\'a pas pu démarrer. Le mode serveur continue d\'écouter: %1$s</string>
+    <string name="text_server_mode_needs_local_network_permission">Le mode serveur nécessite l\'autorisation d\'accès au réseau local</string>
+    <string name="text_server_mode_needs_local_network_permission_content">À partir d\'Android 17, AutoJs6 a besoin de l\'autorisation \"Réseau local\" pour accepter les connexions des appareils du réseau local, comme VS Code. Certains systèmes la placent dans \"Appareils à proximité\". Appuyez sur \"Autoriser\" et accordez l\'autorisation lorsque le système la demande. Si le système n\'affiche plus la demande, la page d\'informations de l\'application s\'ouvre à la place: accordez l\'autorisation dans \"Autorisations\", puis réactivez le mode serveur.</string>
+    <string name="text_server_mode_port_in_use">Le port %1$d est déjà utilisé</string>
+    <string name="text_server_mode_port_in_use_content">Causes courantes: une autre instance d\'AutoJs6 (une autre version ou une application empaquetée) utilise le mode serveur, ou le processus AutoJs6 précédent n\'est pas encore complètement arrêté. Fermez l\'autre instance ou attendez un instant, puis appuyez sur \"Réessayer\".</string>
+    <string name="text_server_mode_previous_not_stopped">Le serveur précédent est encore en cours d\'arrêt. Réessayez dans un instant.</string>
+    <string name="text_server_mode_start_failed">Impossible de démarrer le mode serveur</string>
+    <string name="text_server_mode_stopped">Le mode serveur s\'est arrêté</string>
+</resources>

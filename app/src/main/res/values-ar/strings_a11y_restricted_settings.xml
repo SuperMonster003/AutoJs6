@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_a11y_restricted_settings_alternatives">استخدام ADB / Shizuku بدلا من ذلك</string>
+    <string name="dialog_button_a11y_restricted_settings_app_info">فتح معلومات التطبيق</string>
+    <string name="dialog_button_a11y_restricted_settings_docs">معرفة المزيد</string>
+    <string name="text_a11y_restricted_settings_alternatives_title">التفعيل دون استخدام مفتاح النظام</string>
+    <string name="text_a11y_restricted_settings_app_info_hint">اضغط على \"المزيد\" في أعلى الصفحة &gt; \"السماح بالإعدادات المحظورة\", ثم ارجع إلى إعدادات تسهيل الاستخدام لتفعيل AutoJs6</string>
+    <string name="text_a11y_restricted_settings_guide_content">فرض النظام قيودا على مفتاح إمكانية الوصول الخاص بـ AutoJs6 (يحدث هذا للتطبيقات التي لم يتم تثبيتها من متجر تطبيقات): يظهر المفتاح باللون الرمادي, أو تظهر رسالة \"الإعدادات المحظورة\" عند الضغط عليه.\n\nللسماح به: اضغط على AutoJs6 مرة واحدة في إعدادات تسهيل الاستخدام (سيمنع النظام تفعيله), ثم افتح \"معلومات التطبيق\" واضغط على \"المزيد\" في أعلى الصفحة &gt; \"السماح بالإعدادات المحظورة\", وارجع إلى إعدادات تسهيل الاستخدام لتفعيل AutoJs6. في بعض الأنظمة (مثل Android 13 / 14), يجب تكرار ذلك بعد كل تحديث يتم تثبيته من ملف.\n\nيمكنك أيضا التفعيل دون استخدام مفتاح النظام: امنح إذن \"تعديل إعدادات الأمان\" عبر ADB, أو امنح التفويض لاستخدام Shizuku (ينطبق الأمر نفسه على الأجهزة التي تتوفر فيها صلاحيات Root), ثم شغل مفتاح خدمة إمكانية الوصول في AutoJs6 مجددا.\n\nيستند هذا التلميح إلى تقدير حسب مصدر التثبيت, ويظهر تلقائيا مرة واحدة على الأكثر بعد كل تثبيت أو تحديث.</string>
+    <string name="text_a11y_restricted_settings_guide_title">مفتاح إمكانية الوصول مقيد</string>
+    <string name="text_a11y_restricted_settings_hint">إذا كان مفتاح إمكانية الوصول باللون الرمادي أو ظهرت رسالة \"الإعدادات المحظورة\", فاسمح بالإعدادات المحظورة أولا من قائمة \"المزيد\" في أعلى صفحة \"معلومات التطبيق\"</string>
+    <string name="text_a11y_restricted_settings_item_adb">منح إذن \"تعديل إعدادات الأمان\" عبر ADB</string>
+    <string name="text_a11y_restricted_settings_item_shizuku">التفويض لاستخدام Shizuku</string>
+    <string name="text_restricted_settings">الإعدادات المحظورة</string>
+    <string name="text_restricted_settings_value_file">محتمل (تم التثبيت من ملف)</string>
+    <string name="text_restricted_settings_value_store">لا (تم التثبيت من متجر تطبيقات)</string>
+    <string name="text_restricted_settings_value_unknown">محتمل (مصدر التثبيت غير معروف)</string>
+</resources>

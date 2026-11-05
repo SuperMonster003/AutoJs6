@@ -232,7 +232,7 @@
     <string name="dialog_button_remove">제거하다</string>
     <string name="dialog_button_restore">@string/text_restore</string>
     <string name="dialog_button_retrieve">가져오기</string>
-    <string name="dialog_button_retry">다시 해 보다</string>
+    <string name="dialog_button_retry">다시 시도</string>
     <string name="dialog_button_revoke_and_exit">해제 후 종료</string>
     <string name="dialog_button_save">구하다</string>
     <string name="dialog_button_save_and_continue">저장 후 계속</string>
@@ -1304,8 +1304,8 @@
     <string name="text_app_shortcut_disabled">이 바로 가기가 비활성화되었습니다</string>
     <string name="text_app_shortcut_docs_long_label">AutoJs6 문서</string>
     <string name="text_app_shortcut_docs_short_label">문서</string>
-    <string name="text_app_shortcut_log_long_label">AutoJs6 통나무</string>
-    <string name="text_app_shortcut_log_short_label">통나무</string>
+    <string name="text_app_shortcut_log_long_label">AutoJs6 로그</string>
+    <string name="text_app_shortcut_log_short_label">로그</string>
     <string name="text_app_shortcut_plugin_center_long_label">AutoJs6 플러그인</string>
     <string name="text_app_shortcut_plugin_center_short_label">플러그인</string>
     <string name="text_app_shortcut_settings_long_label">AutoJs6 설정</string>
@@ -2338,7 +2338,7 @@
     <string name="text_location_estimated">추정</string>
     <string name="text_location_from_time_zone">시간대에서 추정 (%1$s)</string>
     <string name="text_location_manual">좌표 직접 입력</string>
-    <string name="text_log">통나무</string>
+    <string name="text_log">로그</string>
     <string name="text_log_coloring">로그 색상</string>
     <string name="text_logging_in">로그인</string>
     <string name="text_login">로그인</string>

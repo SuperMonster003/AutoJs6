@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_a11y_restricted_settings_alternatives">Включить через ADB / Shizuku</string>
+    <string name="dialog_button_a11y_restricted_settings_app_info">Открыть сведения о приложении</string>
+    <string name="dialog_button_a11y_restricted_settings_docs">Подробнее</string>
+    <string name="text_a11y_restricted_settings_alternatives_title">Включить без системного переключателя</string>
+    <string name="text_a11y_restricted_settings_app_info_hint">Нажмите \"Ещё\" справа вверху &gt; \"Разрешить доступ к настройкам\", затем вернитесь в настройки специальных возможностей и включите AutoJs6</string>
+    <string name="text_a11y_restricted_settings_guide_content">Система ограничила переключатель специальных возможностей для AutoJs6 (это происходит с приложениями, установленными не из магазина приложений): он неактивен или при нажатии появляется сообщение \"Доступ к настройке ограничен\".\n\nЧтобы снять ограничение: один раз нажмите на AutoJs6 в настройках специальных возможностей (система заблокирует включение), затем откройте \"Сведения о приложении\", нажмите \"Ещё\" справа вверху &gt; \"Разрешить доступ к настройкам\" и вернитесь в настройки специальных возможностей, чтобы включить AutoJs6. В некоторых системах (например, Android 13 / 14) это нужно повторять после каждого обновления, установленного из файла.\n\nМожно включить службу и без системного переключателя: предоставьте разрешение \"Изменение защищенных настроек\" через ADB или авторизуйте Shizuku (тот же принцип действует на устройствах с правами Root), затем снова включите переключатель службы доступности AutoJs6.\n\nЭта подсказка основана на предположении по источнику установки и автоматически появляется не более одного раза после каждой установки или обновления.</string>
+    <string name="text_a11y_restricted_settings_guide_title">Включение специальных возможностей ограничено</string>
+    <string name="text_a11y_restricted_settings_hint">Если переключатель специальных возможностей неактивен или появляется сообщение \"Доступ к настройке ограничен\", сначала разрешите доступ к настройкам через меню \"Ещё\" справа вверху страницы \"Сведения о приложении\"</string>
+    <string name="text_a11y_restricted_settings_item_adb">Предоставить \"Изменение защищенных настроек\" через ADB</string>
+    <string name="text_a11y_restricted_settings_item_shizuku">Авторизовать Shizuku</string>
+    <string name="text_restricted_settings">Ограничение доступа к настройкам</string>
+    <string name="text_restricted_settings_value_file">Возможно (установлено из файла)</string>
+    <string name="text_restricted_settings_value_store">Нет (установлено из магазина приложений)</string>
+    <string name="text_restricted_settings_value_unknown">Возможно (источник установки неизвестен)</string>
+</resources>
