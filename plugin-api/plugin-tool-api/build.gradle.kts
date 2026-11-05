@@ -38,7 +38,7 @@ android {
 extra["mavenArtifactId"] = "autojs6-plugin-tool-api"
 extra["mavenName"] = "AutoJs6 Plugin Tool API"
 extra["mavenDescription"] = "Contract of AutoJs6 plugins that describe their own tools for MCP, agents and scripts, with an optional provider base class."
-extra["mavenVersion"] = "1.0.0"
+extra["mavenVersion"] = "1.1.0"
 apply(from = "../maven-central.gradle.kts")
 
 // Published to third parties (MCP roadmap D58): Java 17 bytecode and the Kotlin 2.2 language, API and standard library, so

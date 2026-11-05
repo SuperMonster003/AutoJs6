@@ -5,7 +5,7 @@ of copying host modules.
 
 | Module | Coordinates | Content |
 |---|---|---|
-| `plugin-api/common-plugin-api` | `io.github.supermonster003:autojs6-common-plugin-api` | `PluginInfo` and other types shared by every plugin |
+| `plugin-api/common-plugin-api` | `io.github.supermonster003:autojs6-common-plugin-api` | `PluginInfo` and other types shared by every plugin; since 1.1.0 the plugin settings transfer contract ([plugin-settings-transfer-protocol-v1.md](plugin-settings-transfer-protocol-v1.md)) with the provider base class `PluginSettingsTransferProvider` and the helper `SharedPreferencesSettingsTransfer` |
 | `plugin-api/plugin-tool-api` | `io.github.supermonster003:autojs6-plugin-tool-api` | the plugin tool contract ([plugin-tool-protocol-v1.md](plugin-tool-protocol-v1.md)) and the optional provider base class `PluginToolProviderService` (D59) |
 
 The Java packages stay `org.autojs.plugin.common.api` and `org.autojs.plugin.tool.api`. `autojs6-plugin-tool-api`
@@ -75,3 +75,4 @@ gradlew :plugin-api:common-plugin-api:mavenCentralBundle :plugin-api:plugin-tool
 | Publishing configuration, staging repository and bundles | done, verified locally (1.0.0, unsigned) |
 | Central Portal account, namespace, GPG key | maintainer |
 | First release 1.0.0 | waits for the maintainer and for the host release with contract version 1 (roadmap P12) |
+| 1.1.0 (plugin settings transfer, settings roadmap P15.3) | both libraries staged locally, unsigned; the pilot plugins take the release AAR from the staging repository; Maven release by the maintainer |

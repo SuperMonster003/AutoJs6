@@ -39,7 +39,7 @@ android {
 extra["mavenArtifactId"] = "autojs6-common-plugin-api"
 extra["mavenName"] = "AutoJs6 Common Plugin API"
 extra["mavenDescription"] = "Common Binder types and contracts of AutoJs6 plugins, such as PluginInfo and the plugin settings transfer provider."
-extra["mavenVersion"] = "1.0.0"
+extra["mavenVersion"] = "1.1.0"
 apply(from = "../maven-central.gradle.kts")
 
 // Published to third parties (MCP roadmap D58): Java 17 bytecode and the Kotlin 2.2 language, API and standard library, so
