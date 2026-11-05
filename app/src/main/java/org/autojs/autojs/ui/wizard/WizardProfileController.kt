@@ -48,6 +48,7 @@ class WizardProfileController(
         private set
 
     private var suppressSpinnerCallback = false
+    private var selectionModified = false
 
     fun setUp() {
         reloadProfiles(store.getLastProfileId(context))
@@ -58,16 +59,27 @@ class WizardProfileController(
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     if (suppressSpinnerCallback) return
                     val profile = profiles.getOrNull(position) ?: return
-                    if (profile.id == current.id) return
-                    current = profile
-                    store.setLastProfileId(context, profile.id)
-                    callbacks.onProfileApplied(profile)
-                    callbacks.onProfilesChanged()
+                    if (profile.id == current.id && !selectionModified) return
+                    select(profile.id)
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             }
         }
+    }
+
+    /**
+     * Shows a transient "Custom" entry while the selection differs from [current]. The source
+     * profile stays available for save/update and can be selected again to restore its members.
+     * The transient entry is never persisted as the last profile or as a named custom profile.
+     *
+     * zh-CN: 选择偏离 [current] 时显示临时的 "自定义" 条目, 保留原配置供保存/更新,
+     * 并允许重新选择原配置以恢复其成员. 临时条目不会保存为上次配置或命名自定义配置.
+     */
+    fun setSelectionModified(modified: Boolean) {
+        if (selectionModified == modified) return
+        selectionModified = modified
+        refreshSpinnerSelection()
     }
 
     fun options(): List<MaterialDialog.OptionMenuItemSpec> = buildList {
@@ -92,7 +104,9 @@ class WizardProfileController(
     }
 
     private fun buildSpinnerAdapter(): ArrayAdapter<String> {
-        val labels = profiles.map { displayName(it) }
+        val labels = profiles.map { displayName(it) }.let {
+            if (selectionModified) it + context.getString(R.string.text_custom) else it
+        }
         return object : ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, labels) {
             init {
                 setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -112,9 +126,15 @@ class WizardProfileController(
 
     private fun refreshSpinner(selectedId: String) {
         reloadProfiles(selectedId)
+        selectionModified = false
+        refreshSpinnerSelection()
+    }
+
+    private fun refreshSpinnerSelection() {
         suppressSpinnerCallback = true
         spinner.adapter = buildSpinnerAdapter()
-        spinner.setSelection(profiles.indexOf(current).coerceAtLeast(0), false)
+        val position = if (selectionModified) profiles.size else profiles.indexOf(current).coerceAtLeast(0)
+        spinner.setSelection(position, false)
         spinner.post { suppressSpinnerCallback = false }
     }
 
@@ -147,7 +167,8 @@ class WizardProfileController(
         promptProfileName(R.string.text_wizard_profile_rename, prefill = profile.customName, excludingId = profile.id) { name ->
             val renamed = profile.copy(customName = name)
             store.updateCustomProfile(context, renamed)
-            refreshSpinner(renamed.id)
+            reloadProfiles(renamed.id)
+            refreshSpinnerSelection()
             callbacks.onProfilesChanged()
             ViewUtils.showToast(context, R.string.text_wizard_profile_saved)
         }

@@ -162,11 +162,11 @@ object PluginInstallWizardDialog {
         private fun candidates() = adapter.allItems.map { it.toCandidate() }
 
         private fun applyProfile(profile: WizardProfile) {
-            adapter.applyProfile(profile, WizardSelectionPolicy.resolveSelection(profile, candidates()))
+            adapter.setSelection(WizardSelectionPolicy.resolveSelection(profile, candidates()))
         }
 
         override fun membersToSave(profile: WizardProfile): Set<String> =
-            WizardSelectionPolicy.membersToSave(profile, candidates(), adapter.selectedPackageNames)
+            WizardSelectionPolicy.membersToSave(profile, candidates(), adapter.selectedPackageNames, includeAllDone = true)
 
         override fun onProfileApplied(profile: WizardProfile) = applyProfile(profile)
 
@@ -213,6 +213,7 @@ object PluginInstallWizardDialog {
         // ---- Selection / install ----
 
         override fun onSelectionChanged(selectedPackageNames: Set<String>) {
+            profiles.setSelectionModified(selectedPackageNames != WizardSelectionPolicy.resolveSelection(profiles.current, candidates()))
             updateInstallButton(selectedPackageNames.size)
         }
 

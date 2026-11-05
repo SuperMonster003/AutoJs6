@@ -17,6 +17,7 @@
 * `Amélioration` Lorsqu'un script utilise une classe d'une bibliothèque Java qu'AutoJs6 n'inclut plus depuis 6.8.0 (comme JavaMail, OpenCC, ML Kit, Jieba Analysis ou ICU4J), le message d'erreur est suivi d'une note indiquant que la bibliothèque n'est plus incluse et, le cas échéant, le module qui la remplace et le plugin requis
 * `Amélioration` Après runtime.loadDex / loadJar / loadAar, la recherche des noms de paquets Java n'affiche plus de trace de pile pour chaque nom introuvable, ce qui réduit nettement le temps du premier accès aux paquets et classes Java
 * `Amélioration` L'assistant d'installation des plugins mémorise une option de description activée par défaut; toucher une icône affiche les détails avec le seul bouton Fermer, et un appui prolongé ne déclenche aucune action
+* `Amélioration` L'assistant d'installation des plugins permet de sélectionner directement d'autres plugins disponibles depuis tout profil prédéfini; une sélection modifiée affiche "Personnalisé", et les plugins installés restent cochés et verrouillés
 
 # v6.8.0
 

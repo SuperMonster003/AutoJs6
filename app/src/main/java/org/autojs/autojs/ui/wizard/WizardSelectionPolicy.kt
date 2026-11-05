@@ -65,12 +65,18 @@ object WizardSelectionPolicy {
      * Members written when the selection is saved as a profile: the ticked entries, the done
      * members of [profile] that are shown ticked, and custom members unknown to [candidates]
      * (for example plugins missing from the current index), in candidate order.
+     * [includeAllDone] keeps every done entry for wizards that always show them ticked.
      */
-    fun membersToSave(profile: WizardProfile, candidates: List<Candidate>, selectedIds: Set<String>): Set<String> {
+    fun membersToSave(
+        profile: WizardProfile,
+        candidates: List<Candidate>,
+        selectedIds: Set<String>,
+        includeAllDone: Boolean = false,
+    ): Set<String> {
         val members = LinkedHashSet<String>()
         candidates.forEach { candidate ->
             val ticked = candidate.id in selectedIds && candidate.selectable
-            val doneMember = candidate.done && isMember(profile, candidate)
+            val doneMember = candidate.done && (includeAllDone || isMember(profile, candidate))
             if (ticked || doneMember) members += candidate.id
         }
         if (profile.isCustom) {

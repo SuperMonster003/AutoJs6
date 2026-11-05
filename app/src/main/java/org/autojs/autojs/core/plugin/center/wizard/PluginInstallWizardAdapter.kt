@@ -17,9 +17,6 @@ import de.hdodenhof.circleimageview.CircleImageView
 import org.autojs.autojs.core.plugin.center.PluginIconUrlResolver
 import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
 import org.autojs.autojs.theme.ThemeColorManager
-import org.autojs.autojs.ui.wizard.WizardProfile
-import org.autojs.autojs.ui.wizard.WizardSelectionPolicy
-import org.autojs.autojs.ui.wizard.WizardSelectionPolicy.CheckBoxState
 import org.autojs.autojs.ui.wizard.WizardUi
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
@@ -27,13 +24,12 @@ import org.autojs.autojs6.databinding.PluginInstallWizardHeaderItemBinding
 import org.autojs.autojs6.databinding.PluginInstallWizardPluginItemBinding
 
 /**
- * Category headers plus checkable plugin rows. Installed plugins show a disabled, ticked
- * check box while they belong to the current profile and none otherwise; they can be hidden
- * altogether. Icons load asynchronously through Glide so the list renders immediately with
- * placeholders.
+ * Category headers plus checkable plugin rows. Every plugin shows a check box independently
+ * of the selected profile. Installed plugins are always ticked and locked; they can be hidden
+ * altogether. Icons load asynchronously through Glide so the list renders immediately with placeholders.
  *
- * zh-CN: 分类标题与可勾选的插件行. 已安装插件属于当前配置时显示不可用且已勾选的复选框,
- * 否则不显示复选框; 已安装插件也可整体隐藏. 图标通过 Glide 异步加载, 列表先以占位图立即渲染.
+ * zh-CN: 分类标题与可勾选的插件行. 所有插件均显示复选框, 不受当前配置限制.
+ * 已安装插件始终勾选且锁定, 也可整体隐藏. 图标通过 Glide 异步加载, 列表先以占位图立即渲染.
  */
 class PluginInstallWizardAdapter(
     private val listener: Listener,
@@ -47,7 +43,6 @@ class PluginInstallWizardAdapter(
     private var rows: List<PluginInstallWizardRow> = emptyList()
     private val itemsByPackage = LinkedHashMap<String, PluginInstallWizardItem>()
     private val selected = LinkedHashSet<String>()
-    private var profile: WizardProfile = WizardProfile.STANDARD
     private var showInstalled = true
     private var showDescriptions = true
 
@@ -84,12 +79,6 @@ class PluginInstallWizardAdapter(
         if (showDescriptions == show) return
         showDescriptions = show
         if (itemCount > 0) notifyItemRangeChanged(0, itemCount, PAYLOAD_DESCRIPTION)
-    }
-
-    /** Makes [profile] the reference of the installed rows and ticks [packageNames]. */
-    fun applyProfile(profile: WizardProfile, packageNames: Collection<String>) {
-        this.profile = profile
-        setSelection(packageNames)
     }
 
     fun setSelection(packageNames: Collection<String>) {
@@ -238,24 +227,14 @@ class PluginInstallWizardAdapter(
         }
 
         fun bindSelection(item: PluginInstallWizardItem) {
-            val candidate = item.toCandidate()
-            val state = WizardSelectionPolicy.checkBoxState(
-                isDone = item.isInstalled,
-                isSelectable = item.isSelectable,
-                isMemberOfProfile = WizardSelectionPolicy.isMember(profile, candidate),
-            )
             binding.pluginInstallWizardItemCheckbox.apply {
-                isVisible = state != CheckBoxState.HIDDEN
-                isEnabled = state == CheckBoxState.SELECTABLE
-                alpha = if (state == CheckBoxState.DONE_IN_PROFILE) WizardUi.LOCKED_CHECK_BOX_ALPHA else 1f
-                isChecked = when (state) {
-                    CheckBoxState.DONE_IN_PROFILE -> true
-                    CheckBoxState.SELECTABLE -> item.packageName in selected
-                    else -> false
-                }
+                isVisible = true
+                isEnabled = item.isSelectable
+                alpha = if (item.isInstalled) WizardUi.LOCKED_CHECK_BOX_ALPHA else 1f
+                isChecked = item.isInstalled || item.packageName in selected
             }
-            binding.root.isEnabled = state == CheckBoxState.SELECTABLE
-            binding.root.alpha = if (state == CheckBoxState.UNAVAILABLE) 0.5f else 1f
+            binding.root.isEnabled = item.isSelectable
+            binding.root.alpha = if (!item.isInstalled && !item.isSelectable) 0.5f else 1f
         }
 
         fun clearIcon() {

@@ -210,6 +210,7 @@ Compared to the final open-source version `4.1.1 Alpha2` of Auto.js, the main up
 * `Improvement` When a script uses a class of a Java library AutoJs6 no longer includes since 6.8.0 (such as JavaMail, OpenCC, ML Kit, Jieba Analysis or ICU4J), the error message is followed by a note that the library is no longer included and, where one exists, the module that replaces it and the plugin it needs
 * `Improvement` After runtime.loadDex / loadJar / loadAar, Java package lookups no longer print a stack trace for every name not found, so the first access to Java packages and classes takes much less time
 * `Improvement` The plugin installation wizard remembers a description toggle enabled by default; tapping an icon shows plugin details with only a Close button, and holding it performs no action
+* `Improvement` The plugin installation wizard lets users select other available plugins directly from any preset; manual selection changes show "Custom", and installed plugins remain checked and locked
 
 # v6.8.0
 

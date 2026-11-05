@@ -70,6 +70,23 @@ class WizardSelectionPolicyTest {
     }
 
     @Test
+    fun pluginProfilesSaveAllLockedInstalledEntriesIncludingThoseOutsideThePreset() {
+        val saved = WizardSelectionPolicy.membersToSave(
+            WizardProfile.STANDARD, candidates, selectedIds = setOf("editor", "lua", "broken"), includeAllDone = true,
+        )
+        assertEquals(listOf("editor", "docs", "lua", "player"), saved.toList())
+        val restored = WizardProfile.custom("plugins", saved, id = "custom-plugins")
+        assertEquals(setOf("editor", "lua"), WizardSelectionPolicy.resolveSelection(restored, candidates))
+    }
+
+    @Test
+    fun pluginCustomProfilesKeepUnknownMembersAndInstalledEntriesAfterClearingSelection() {
+        val profile = WizardProfile.custom("plugins", setOf("lua", "gone.pkg"), id = "custom-plugins")
+        val saved = WizardSelectionPolicy.membersToSave(profile, candidates, selectedIds = emptySet(), includeAllDone = true)
+        assertEquals(listOf("docs", "player", "gone.pkg"), saved.toList())
+    }
+
+    @Test
     fun customNamesMustBeNonBlankAndUnique() {
         val existing = listOf(WizardProfile.STANDARD, WizardProfile.custom("Work", setOf("a"), id = "custom-1"))
         assertEquals(NameValidation.BLANK, WizardSelectionPolicy.validateCustomName("   ", existing))

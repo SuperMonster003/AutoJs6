@@ -222,6 +222,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 选项为运行时拼接的字符串 (如 "mqqwpa://im/chat?uin=" + uin) 时被忽略或报错, 导致目标应用只能打开而无法跳转到指定页面的问题 _[`issue #587`](http://issues.autojs6.com/587)_
 * `优化` runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低
 * `优化` 插件安装向导支持默认开启并记忆选择的插件描述开关, 点击图标显示仅含关闭按钮的插件详情, 长按图标不执行操作
+* `优化` 插件安装向导在任意预置配置下均可直接勾选其他可安装插件, 手动调整选择后显示 "自定义", 已安装插件始终保持勾选且不可更改
 * `优化` settings.categories 及 settings.export 支持官方插件的设置: categories 列出已安装并启用的官方插件的 `plugin:<包名>` 分类 (含条目数, 是否含密钥或令牌及当前是否可用), export 可指定 `plugin:<包名>` 导出该插件的设置, 未指定分类时不含插件, 含密钥或令牌及不可用的插件不写入并记入返回值的 skipped (参阅 项目文档 > [设置](https://docs.autojs6.com/#/settings))
 * `优化` 设置页面增加 "开发者" 分类, 显示原先隐藏的 "开发者选项" 入口 (关于页面长按应用图标仍可打开); 开发者选项页面按 "脚本调试", "内存诊断", "诊断报告", "JAR 编译", "更新" 与 "缓存与重置" 重新分类, 移除 "AI 服务设置" 与 "邮件设置" 入口 (改在 3-Stone AI 与 3-Stamp Mail 插件自身的界面中设置), "GitHub Token" 移至 插件中心设置 > 在线插件来源
 
