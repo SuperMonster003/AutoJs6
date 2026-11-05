@@ -4,6 +4,7 @@
     <string name="dialog_button_missing_plugin_guide_suppress">Not Again Until Restart</string>
     <string name="text_missing_plugin_guide_channel_description">Shown when a script needs a plugin that is not available</string>
     <string name="text_missing_plugin_guide_channel_name">Missing plugin</string>
+    <string name="text_missing_plugin_guide_console_line">The script needs plugins that are not available: %1$s. %2$s</string>
     <string name="text_missing_plugin_guide_content">The script needs the following plugins, but no usable version was found (not installed, or turned off in the Plugin center):\n\n%1$s\n\nSince AutoJs6 6.8.0, OpenCV, OCR, Node.js and other features are provided by plugins. Tap \"Install\" to open the plugin install wizard with these plugins selected.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s not available. Tap to open the plugin install wizard</string>
     <string name="text_missing_plugin_guide_title">Plugin Required</string>

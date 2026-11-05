@@ -35,6 +35,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.core.console.ConsoleImpl.LogEntry
+import org.autojs.autojs.core.plugin.guide.MissingPluginConsoleLink
 import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsEntry
@@ -672,17 +673,37 @@ open class ConsoleView @JvmOverloads constructor(
     private val mMemoryDiagnosticsPath by lazy { MemoryDiagnosticsEntry.path(context) }
 
     /**
+     * The missing plugin guide line and its "Install" label in the app language, as the guide prints them
+     * (docs/feedback-680/ROADMAP.md P5.4).
+     * zh-CN: 应用语言下的缺插件引导行及其 "去安装" 标签, 与引导打印时一致 (docs/feedback-680/ROADMAP.md P5.4).
+     */
+    private val mMissingPluginLine by lazy {
+        val languageContext = MissingPluginConsoleLink.languageContext(context)
+        MissingPluginConsoleLink.template(languageContext) to MissingPluginConsoleLink.label(languageContext)
+    }
+
+    /**
      * Parses [content] and wraps recognised stack frames into clickable spans.
-     * The Memory diagnostics entry path becomes a link to that page whether or not stack frame links are enabled.
-     * zh-CN: 解析 [content] 并把识别出的栈帧包装为可点击的 span. 内存诊断 入口路径无论是否启用栈帧链接都变为打开该页的链接.
+     * The Memory diagnostics entry path becomes a link to that page, and "Install" in the missing plugin guide line a link
+     * to the plugin install wizard with those plugins selected, whether or not stack frame links are enabled.
+     * zh-CN: 解析 [content] 并把识别出的栈帧包装为可点击的 span. 内存诊断 入口路径变为打开该页的链接, 缺插件引导行中的 "去安装"
+     * 变为打开预选这些插件的插件安装向导的链接, 两者都与是否启用栈帧链接无关.
      */
     @VisibleForTesting
     fun createClickableContent(content: CharSequence): CharSequence {
         val text = content.toString()
         val links = if (mEnableStackFrameLinks) StackFrameParser.parse(text) else emptyList()
         val diagnosticsPathStart = text.indexOf(mMemoryDiagnosticsPath)
-        if (links.isEmpty() && diagnosticsPathStart < 0) return content
+        val missingPlugins = MissingPluginConsoleLink.find(text, mMissingPluginLine.first, mMissingPluginLine.second)
+        if (links.isEmpty() && diagnosticsPathStart < 0 && missingPlugins == null) return content
         val spannable = SpannableString(text)
+        if (missingPlugins != null) {
+            val installSpan = object : ClickableSpan() {
+                override fun onClick(widget: View) = MissingPluginConsoleLink.open(widget.context, missingPlugins.packageNames)
+            }
+            spannable.setSpan(installSpan, missingPlugins.linkStart, missingPlugins.linkEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            spannable.setSpan(ForegroundColorSpan(LINK_COLOR), missingPlugins.linkStart, missingPlugins.linkEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         if (diagnosticsPathStart >= 0) {
             val diagnosticsPathEnd = diagnosticsPathStart + mMemoryDiagnosticsPath.length
             val diagnosticsSpan = object : ClickableSpan() {

@@ -4,6 +4,7 @@
     <string name="dialog_button_missing_plugin_guide_suppress">عدم التذكير حتى إعادة التشغيل</string>
     <string name="text_missing_plugin_guide_channel_description">يظهر عندما يحتاج السكربت إلى إضافة غير متاحة</string>
     <string name="text_missing_plugin_guide_channel_name">إضافة مفقودة</string>
+    <string name="text_missing_plugin_guide_console_line">يحتاج السكربت إلى إضافات غير متاحة: %1$s. %2$s</string>
     <string name="text_missing_plugin_guide_content">يحتاج السكربت إلى الإضافات التالية, لكن لم يتم العثور على نسخة قابلة للاستخدام (غير مثبتة, أو معطلة في مركز الإضافات):\n\n%1$s\n\nبدءا من AutoJs6 6.8.0, أصبحت ميزات مثل OpenCV و OCR و Node.js متاحة عبر إضافات. اضغط على \"تثبيت\" لفتح معالج تثبيت الإضافات مع تحديد هذه الإضافات مسبقا.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s غير متاح. اضغط لفتح معالج تثبيت الإضافات</string>
     <string name="text_missing_plugin_guide_title">إضافة مطلوبة</string>

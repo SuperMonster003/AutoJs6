@@ -4,6 +4,7 @@
     <string name="dialog_button_missing_plugin_guide_suppress">本次不再提示</string>
     <string name="text_missing_plugin_guide_channel_description">脚本需要的插件不可用时显示</string>
     <string name="text_missing_plugin_guide_channel_name">缺少插件</string>
+    <string name="text_missing_plugin_guide_console_line">脚本需要的插件不可用: %1$s. %2$s</string>
     <string name="text_missing_plugin_guide_content">脚本需要以下插件, 但没有找到可用的版本 (未安装, 或在插件中心里关闭了):\n\n%1$s\n\n自 AutoJs6 6.8.0 起, OpenCV, OCR, Node.js 等功能改由插件提供. 点 \"去安装\" 打开插件安装向导, 这些插件已预先选中.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s 不可用, 点按打开插件安装向导</string>
     <string name="text_missing_plugin_guide_title">需要安装插件</string>

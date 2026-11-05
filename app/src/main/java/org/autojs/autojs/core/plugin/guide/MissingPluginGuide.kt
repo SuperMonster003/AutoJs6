@@ -49,8 +49,9 @@ import java.util.WeakHashMap
  * bridges, non-Rhino engines). Each run is guided at most once (see [MissingPluginGuideLedger]).
  *
  * The guide is a dialog over the resumed activity of this app, with "Install" (the plugin install wizard, these plugins
- * selected), "Not again until restart" and "Dismiss". With no resumed activity it is a notification that opens the wizard.
- * The error itself and the script API behave as before.
+ * selected), "Not again until restart" and "Dismiss". With no resumed activity it is a notification that opens the wizard,
+ * and a line in the global console whose "Install" opens the wizard as well (P5.4, see [MissingPluginConsoleLink]), so the
+ * guide is not lost without notification permission. The error itself and the script API behave as before.
  *
  * zh-CN: 宿主统一的缺插件引导: 脚本需要的插件不可用时显示 (docs/feedback-680/ROADMAP.md P5.1, T7).
  *
@@ -59,7 +60,8 @@ import java.util.WeakHashMap
  * 非 Rhino 引擎) 上的失败. 每次运行最多引导一次 (见 [MissingPluginGuideLedger]).
  *
  * 引导是本应用前台页面上的对话框, 按钮为 "去安装" (插件安装向导, 预选这些插件), "本次不再提示" 与 "关闭". 没有前台页面时改为通知,
- * 点按打开向导. 错误本身与脚本 API 的行为不变.
+ * 点按打开向导, 同时在全局控制台打印一行, 其中的 "去安装" 同样打开向导 (P5.4, 见 [MissingPluginConsoleLink]), 这样没有通知权限时引导也不会丢失.
+ * 错误本身与脚本 API 的行为不变.
  */
 object MissingPluginGuide {
 
@@ -102,7 +104,7 @@ object MissingPluginGuide {
 
     // The catalog spells the "3-Xxx" plugins as "Three Xxx"; the plugins and their index entries are named "3-Xxx".
     // zh-CN: 目录把 "3-Xxx" 插件写作 "Three Xxx"; 插件及其索引条目名为 "3-Xxx".
-    private fun displayTitle(catalogTitle: String) =
+    internal fun displayTitle(catalogTitle: String) =
         if (catalogTitle.startsWith("Three ")) "3-" + catalogTitle.removePrefix("Three ") else catalogTitle
 
     /**
@@ -200,8 +202,19 @@ object MissingPluginGuide {
                 .isSuccess
             if (shown) return
         }
-        notify(GlobalAppContext.get(), plugins)
+        val context = GlobalAppContext.get()
+        printConsoleLine(context, plugins)
+        notify(context, plugins)
         ledger.finish(run)
+    }
+
+    // The global console is what the log page and the floating console show; the line survives in the persisted log (P4.4).
+    // zh-CN: 全局控制台即日志页与悬浮控制台显示的内容; 该行也随持久化的日志保留 (P4.4).
+    private fun printConsoleLine(context: Context, plugins: List<Plugin>) {
+        runCatching {
+            val line = MissingPluginConsoleLink.line(MissingPluginConsoleLink.languageContext(context), plugins)
+            AutoJs.instance.globalConsole.println(Log.WARN, line)
+        }.onFailure { Log.w(TAG, "Missing plugin console line failed", it) }
     }
 
     private fun refresh(run: Run) {

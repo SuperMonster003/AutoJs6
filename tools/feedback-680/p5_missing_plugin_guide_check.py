@@ -18,6 +18,9 @@ Steps, in order:
                     suppress    [maintainer] "Not Again Until Restart"; the same script once more shows no dialog
                     background  new process, the host in the background: an uncaught images.findColor posts the
                                 guide notification and shows no dialog
+                    consolelink right after background (P5.4, Q26 B): the log page shows the guide line naming
+                                OpenCV and ending with the "Install" link; [maintainer] tapping the link opens the
+                                install wizard with OpenCV selected
                     docs        [maintainer] the Plugin center menu item and the wizard option open the
                                 documentation page (DocumentationActivity) twice
                     legacy      while the Plugin center is shown: the most "[ Legacy SDK Plugin ]" labels seen (info)
@@ -44,6 +47,9 @@ DUMP = '/data/local/tmp/f680-p5-ui.xml'
 TITLES = ('Plugin Required', '需要安装插件')
 LEGACY = ('[ Legacy SDK Plugin ]', '[ 旧 SDK 插件 ]')
 NOTIFICATION_CHANNEL = 'missing_plugin_guide'
+LOG_ACTIVITY = f'{PKG}/org.autojs.autojs.ui.log.LogActivity'
+CONSOLE_LINES = ('The script needs plugins that are not available: ', '脚本需要的插件不可用: ')
+CONSOLE_LABELS = ('Install', '去安装')
 WAIT_MAINTAINER = 600
 
 # An 8x8 PNG made with Android APIs and decoded by images.fromBytes, which needs no OpenCV.
@@ -269,21 +275,25 @@ def wizard_items(root):
     return items
 
 
-def step_wizard(serial):
-    print('wizard: waiting for the maintainer to tap "Install" ...', flush=True)
+def wizard_opened_with_opencv(serial, name):
     found = wait_for(lambda: next((i for i in wizard_items(ui(serial)) if any('OpenCV' in t for t in i[0])), None),
                      WAIT_MAINTAINER, 2.0)
     if not found:
-        return report('wizard', False, 'no wizard list naming OpenCV within the wait')
+        return report(name, False, 'no wizard list naming OpenCV within the wait')
     time.sleep(1.5)
     items = wizard_items(ui(serial))
     opencv = next((i for i in items if any('OpenCV' in t for t in i[0])), found)
     selected = sum(1 for _, checked, enabled in items if checked and enabled)
-    result = report('wizard', opencv[1], f'opencv_selected={opencv[1]} selected_visible={selected} '
-                                         f'visible_items={len(items)} focus={focus(serial).rsplit(".", 1)[-1]}')
-    print('wizard: waiting for the maintainer to close the wizard ...', flush=True)
+    result = report(name, opencv[1], f'opencv_selected={opencv[1]} selected_visible={selected} '
+                                     f'visible_items={len(items)} focus={focus(serial).rsplit(".", 1)[-1]}')
+    print(f'{name}: waiting for the maintainer to close the wizard ...', flush=True)
     wait_for(lambda: not wizard_items(ui(serial)), WAIT_MAINTAINER, 2.0)
     return result
+
+
+def step_wizard(serial):
+    print('wizard: waiting for the maintainer to tap "Install" ...', flush=True)
+    return wizard_opened_with_opencv(serial, 'wizard')
 
 
 def step_multi(serial):
@@ -330,6 +340,25 @@ def step_background(serial):
                   f'notification={bool(posted)} dialogs={count} focus_package={focus(serial).split("/", 1)[0]}')
 
 
+def console_guide_line(root):
+    return next((t for t in texts(root) if any(line in t for line in CONSOLE_LINES) and 'OpenCV' in t
+                 and any(t.rstrip().endswith(label) for label in CONSOLE_LABELS)), None)
+
+
+def step_consolelink(serial):
+    """Needs the background step right before it, in the same host process."""
+    shell(serial, f'am start -W -n {LOG_ACTIVITY}')
+    line = wait_for(lambda: console_guide_line(ui(serial)), 20, 1.5)
+    if not line:
+        return report('consolelink.line', False, f'no guide line naming OpenCV on the log page, '
+                                                 f'focus={focus(serial).rsplit(".", 1)[-1]}')
+    failures = report('consolelink.line', True, f'chars={len(line)} names_opencv=True '
+                                                f'ends_with_label=True focus={focus(serial).rsplit(".", 1)[-1]}')
+    print('consolelink: waiting for the maintainer to tap the "Install" link at the end of the guide line '
+          'on the log page ...', flush=True)
+    return failures + wizard_opened_with_opencv(serial, 'consolelink.wizard')
+
+
 def step_docs(serial):
     """Both docs entries, in either order: an opening counts for the wizard when the wizard list was seen after the
     previous return from the docs, else for the Plugin center menu."""
@@ -364,7 +393,7 @@ def step_docs(serial):
 
 
 STEPS = {'fg': step_fg, 'wizard': step_wizard, 'multi': step_multi, 'suppress': step_suppress,
-         'background': step_background, 'docs': step_docs}
+         'background': step_background, 'consolelink': step_consolelink, 'docs': step_docs}
 
 
 def guided(serial, only=None):

@@ -4,6 +4,7 @@
     <string name="dialog_button_missing_plugin_guide_suppress">Ne plus avertir avant le redémarrage</string>
     <string name="text_missing_plugin_guide_channel_description">Affiché lorsqu\'un script a besoin d\'un plugin indisponible</string>
     <string name="text_missing_plugin_guide_channel_name">Plugin manquant</string>
+    <string name="text_missing_plugin_guide_console_line">Le script a besoin de plugins indisponibles: %1$s. %2$s</string>
     <string name="text_missing_plugin_guide_content">Le script a besoin des plugins suivants, mais aucune version utilisable n\'a été trouvée (ils ne sont pas installés ou sont désactivés dans le Centre des plugins):\n\n%1$s\n\nDepuis AutoJs6 6.8.0, OpenCV, OCR, Node.js et d\'autres fonctionnalités sont fournis par des plugins. Appuyez sur \"Installer\" pour ouvrir l\'assistant d\'installation des plugins avec ces plugins présélectionnés.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s n\'est pas disponible. Appuyez pour ouvrir l\'assistant d\'installation des plugins</string>
     <string name="text_missing_plugin_guide_title">Plugin requis</string>

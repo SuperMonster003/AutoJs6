@@ -4,6 +4,7 @@
     <string name="dialog_button_missing_plugin_guide_suppress">再起動まで表示しない</string>
     <string name="text_missing_plugin_guide_channel_description">スクリプトに必要なプラグインが利用できない場合に表示します</string>
     <string name="text_missing_plugin_guide_channel_name">必要なプラグインがありません</string>
+    <string name="text_missing_plugin_guide_console_line">スクリプトに必要なプラグインが利用できません: %1$s. %2$s</string>
     <string name="text_missing_plugin_guide_content">スクリプトには次のプラグインが必要ですが, 利用可能なバージョンが見つかりませんでした (未インストール, またはプラグインセンターで無効になっています):\n\n%1$s\n\nAutoJs6 6.8.0 以降, OpenCV, OCR, Node.js などの機能はプラグインで提供されます. \"インストール\" をタップすると, これらのプラグインが選択済みの状態でプラグインインストールウィザードが開きます.</string>
     <string name="text_missing_plugin_guide_notification_content">%1$s は利用できません. タップしてプラグインインストールウィザードを開いてください</string>
     <string name="text_missing_plugin_guide_title">プラグインが必要です</string>
