@@ -179,7 +179,10 @@ Camera Bundles of `listCameras`: `id`, `facing`, `hasFlash`, `sensorRotation`, `
 The state keys: `state` (`opening`, `ready`, `closed`), `id`, `facing`, `previewing`, `analyzing`, `width`, `height` and
 `actualFps` of the analysis (absent while not analyzing), `torch`, `flashMode`, `hasFlash`, `zoomRatio`, `zoomLinear`,
 `zoomMin`, `zoomMax`, `exposureIndex`, `exposureMin`, `exposureMax`, `exposureStep`, `frames`, `dropped` (frames the
-plugin dropped) and `holder` (the `holderLabel` of the session).
+plugin dropped) and `holder` (the `holderLabel` of the session). The plugin also sends the boolean `previewMirrored`
+(whether the bound preview shows a mirrored image, from `SurfaceRequest.TransformationInfo.isMirroring`; plugin roadmap
+appendix D Q11 = (a)). It is not a `CameraResultKeys` constant: the host reads it by name for the script `state()` and
+treats a missing key as `false`.
 
 ### Callbacks
 
@@ -257,12 +260,14 @@ script that draws on top of a front preview passes `mirror: true` so that its fr
 
 ## Capture
 
-- `capture` answers at once; the plugin takes the picture (`ImageCapture.takePicture` with an in-memory callback),
-  writes the JPEG to `cacheDir/captures/<id>.jpg`, opens it read-only, deletes the file and sends
-  `onCaptured(jpeg, {byteCount, width, height, rotationDegrees, mirrored, facing})` (roadmap D45).
-- The JPEG keeps its EXIF orientation. With `mirror: true` the plugin flips the EXIF orientation horizontally (1 <-> 2,
-  3 <-> 4, 5 <-> 6, 7 <-> 8 after rotation) instead of re-encoding, so the decoded image and the written file agree.
-  The host always honors EXIF; `rotationDegrees` and `mirrored` of the meta are informational.
+- `capture` answers at once; the plugin takes the picture with `ImageCapture.takePicture(OutputFileOptions)`, so that
+  CameraX writes the JPEG straight to `cacheDir/captures/<id>.jpg` (the JPEG never passes through the plugin heap), then
+  opens it read-only, deletes the file and sends `onCaptured(jpeg, {byteCount, width, height, rotationDegrees, mirrored,
+  facing})` (roadmap D45; plugin roadmap appendix D Q13 = (a)).
+- The JPEG keeps its EXIF orientation. With `mirror: true` the plugin sets `ImageCapture.Metadata.isReversedHorizontal`
+  and CameraX flips the EXIF orientation horizontally (1 <-> 2, 3 <-> 4, 5 <-> 6, 7 <-> 8 after rotation) instead of
+  re-encoding, so the decoded image and the written file agree. The host always honors EXIF; `rotationDegrees` and
+  `mirrored` of the meta are informational.
 - The host reads at most `MAX_CAPTURE_BYTES` (64 MiB): a `byteCount` above it, or more bytes than that behind the
   descriptor, fail with `LIMIT_EXCEEDED` (`limit` = 67108864) before any decoding.
 - With the script option `path` (never sent to the plugin, roadmap D13) the host writes the bytes as they are,
@@ -341,7 +346,11 @@ script layer exposes them as `details` (roadmap appendix A.4). Inside the host, 
 - Host client (roadmap P1.2): `CameraPluginHost`, `CameraSessionClient`, `CameraFrameTransport`,
   `CameraCaptureReceiver` and `CameraErrorMapper` under `core/plugin/camera`, with JVM tests for the frame checks, the
   queue, the pixel transforms and the EXIF orientations. The cross-process mapping of `SharedMemory[]` is verified
-  with the plugin's debug build in roadmap P2.2 (pending); the script API `camera` is roadmap P1.4.
+  with the plugin's debug build in roadmap P2.2 (pending).
+- Script API (roadmap P1.4): the module `camera` under `runtime/api/modules/camera` (sessions owned by the
+  `RuntimeResourceScope` stage `CAMERA`, `holderLabel` = script path, the stop action of `pluginUi`); Node / Bun
+  (roadmap P1.5, host side): `RuntimeCameraBridge` behind the `CAMERA` domain of `NodeBridgeProtocol` and the Bun grant
+  `camera.control`. The runtime facades and the device runs of plugin roadmap appendix A.5 are pending.
 - `CameraPluginIds.REQUIRED_HOST_VERSION_CODE` is the first host build with this contract (roadmap D39, P1.3 temporary
   value); roadmap P5.4 replaces it with the build the release depends on. The temporary value is 6641: host
   `VERSION_BUILD` was 6640 when the P1.1 - P1.3 commits landed, and 6640 is also the public 6.8.0 build without them,

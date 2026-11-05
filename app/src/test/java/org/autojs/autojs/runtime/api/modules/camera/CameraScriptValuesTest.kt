@@ -85,10 +85,12 @@ class CameraScriptValuesTest {
             CameraResultKeys.TORCH to true,
             CameraResultKeys.ZOOM_RATIO to 2f,
             CameraResultKeys.FRAMES to 120L,
+            CameraScriptValues.PREVIEW_MIRRORED to true,
         )
         val open = CameraScriptValues.state(raw, closed = false, dropped = 3, holder = "/sdcard/Scripts/a.js")
         assertEquals(true, open["open"])
         assertEquals(true, open["previewing"])
+        assertEquals(true, open["previewMirrored"])
         assertEquals(true, open["analyzing"])
         assertEquals("640x480", open["resolution"])
         assertEquals(29.5, open["fps"])
@@ -101,6 +103,7 @@ class CameraScriptValuesTest {
         val closed = CameraScriptValues.state(raw, closed = true, dropped = 3, holder = "/sdcard/Scripts/a.js")
         assertEquals(false, closed["open"])
         assertEquals(false, closed["previewing"])
+        assertEquals(false, closed["previewMirrored"])
         assertEquals(false, closed["analyzing"])
         assertNull(closed["resolution"])
         assertNull(closed["fps"])
@@ -109,6 +112,7 @@ class CameraScriptValuesTest {
         val idle = CameraScriptValues.state(mapOf(CameraResultKeys.STATE to CameraContract.STATE_CLOSED), closed = false, dropped = 0, holder = null)
         assertFalse(idle["open"] as Boolean)
         assertEquals(0.0, idle["frames"])
+        assertEquals(false, idle["previewMirrored"])
         assertTrue(CameraScriptValues.state(emptyMap(), closed = false, dropped = 0, holder = null)["open"] as Boolean)
     }
 

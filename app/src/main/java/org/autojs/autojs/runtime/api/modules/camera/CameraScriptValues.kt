@@ -14,6 +14,13 @@ import org.autojs.plugin.camera.api.CameraResultKeys
  */
 internal object CameraScriptValues {
 
+    /**
+     * The extra boolean state key with which the plugin reports a mirrored preview (roadmap appendix D Q11 = (a)); it is not
+     * part of `CameraResultKeys`, an older plugin simply omits it.
+     * zh-CN: 插件报告预览镜像所用的附加布尔状态键 (路线图附录 D Q11 = (a)); 不在 `CameraResultKeys` 中, 旧插件不带此键.
+     */
+    const val PREVIEW_MIRRORED = "previewMirrored"
+
     /** `camera.capabilities()`: exactly the six keys of appendix A.1. zh-CN: `camera.capabilities()`: 恰为附录 A.1 的六个键. */
     fun capabilities(capabilities: CameraCapabilities): Map<String, Any?> = linkedMapOf(
         "contractVersion" to capabilities.contractVersion.toDouble(),
@@ -71,11 +78,13 @@ internal object CameraScriptValues {
     )
 
     /**
-     * `session.state()` (appendix A.2) from the plugin's state keys, plus `id` and `flashMode`. `open` is false once the
-     * session ended; `resolution` is the analysis size (`"WIDTHxHEIGHT"`, null without analysis); `fps` the actual frame
-     * rate; `dropped` is counted by the host ([dropped]).
-     * zh-CN: 由插件的状态键得到 `session.state()` (附录 A.2), 另加 `id` 与 `flashMode`. 会话结束后 `open` 为 false; `resolution` 为分析尺寸 (`"WIDTHxHEIGHT"`,
-     * 未分析时为 null); `fps` 为实际帧率; `dropped` 由宿主计数 ([dropped]).
+     * `session.state()` (appendix A.2) from the plugin's state keys, plus `id`, `flashMode` and `previewMirrored`. `open` is
+     * false once the session ended; `resolution` is the analysis size (`"WIDTHxHEIGHT"`, null without analysis); `fps` the
+     * actual frame rate; `previewMirrored` whether the preview shows a mirrored image (true for a front preview, roadmap
+     * D19); `dropped` is counted by the host ([dropped]).
+     * zh-CN: 由插件的状态键得到 `session.state()` (附录 A.2), 另加 `id`, `flashMode` 与 `previewMirrored`. 会话结束后 `open` 为 false; `resolution` 为分析尺寸
+     * (`"WIDTHxHEIGHT"`, 未分析时为 null); `fps` 为实际帧率; `previewMirrored` 表示预览是否镜像显示 (前置预览为 true, 路线图 D19); `dropped` 由宿主计数
+     * ([dropped]).
      */
     fun state(raw: Map<String, Any?>, closed: Boolean, dropped: Long, holder: String?): Map<String, Any?> {
         val analyzing = !closed && raw[CameraResultKeys.ANALYZING] == true
@@ -87,6 +96,7 @@ internal object CameraScriptValues {
             "facing" to raw[CameraResultKeys.FACING] as? String,
             "resolution" to resolution(raw[CameraResultKeys.WIDTH], raw[CameraResultKeys.HEIGHT]).takeIf { analyzing },
             "fps" to number(raw[CameraResultKeys.ACTUAL_FPS]).takeIf { analyzing },
+            "previewMirrored" to (!closed && raw[PREVIEW_MIRRORED] == true),
             "torch" to (raw[CameraResultKeys.TORCH] == true),
             "flashMode" to raw[CameraResultKeys.FLASH_MODE] as? String,
             "zoom" to number(raw[CameraResultKeys.ZOOM_RATIO]),
