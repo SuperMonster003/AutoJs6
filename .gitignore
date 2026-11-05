@@ -122,6 +122,10 @@ CLAUDE.md
 !/tools/screen-capture/
 !/tools/screen-capture/**
 /tools/screen-capture/__pycache__/
+!/tools/alarms/
+!/tools/alarms/**
+/tools/alarms/__pycache__/
+/tools/alarms/*.generated.js
 
 /gradle/wrappers/backup/
 
