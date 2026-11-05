@@ -108,6 +108,7 @@ object PluginInstallWizardCatalog {
         entry(official("rapidocr.ppocrv3"), "Rapid OCR PP OCRv3", IMAGE),
         entry(official("rapidocr.ppocrv6"), "Rapid OCR PP OCRv6", IMAGE, standard = true),
         entry(official("yolo.ncnn"), "Yolo NCNN", IMAGE),
+        entry(official("three.prism.camera"), "Three Prism Camera", IMAGE),
 
         // Compilers.
         entry(official("dexcompiler"), "DEX Compiler", COMPILER),

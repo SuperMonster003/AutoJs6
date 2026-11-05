@@ -29,6 +29,8 @@ import org.autojs.autojs.core.plugin.speech.SpeechPluginHost
 import org.autojs.plugin.speech.api.SpeechPluginActions
 import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.plugin.alarm.api.AlarmPluginActions
+import org.autojs.autojs.core.plugin.camera.CameraPluginHost
+import org.autojs.plugin.camera.api.CameraPluginActions
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
@@ -282,6 +284,9 @@ class InstalledPluginRepository {
         AlarmPluginHost.ACTION_ALARM -> AlarmPluginHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = AlarmPluginHost.ACTION_ALARM)
         }
+        CameraPluginHost.ACTION_CAMERA -> CameraPluginHost.discover(context, packageName).map {
+            Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = CameraPluginHost.ACTION_CAMERA)
+        }
         PluginToolContract.SERVICE_ACTION -> PluginToolProviderHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = PluginToolContract.SERVICE_ACTION)
         }
@@ -344,6 +349,10 @@ class InstalledPluginRepository {
             ServiceQuery(
                 action = AlarmPluginHost.ACTION_ALARM,
                 category = AlarmPluginActions.SERVICE_CATEGORY,
+            ),
+            ServiceQuery(
+                action = CameraPluginHost.ACTION_CAMERA,
+                category = CameraPluginActions.SERVICE_CATEGORY,
             ),
         )
         val declared = specs.flatMap { spec -> queryDeclared(context, spec) }

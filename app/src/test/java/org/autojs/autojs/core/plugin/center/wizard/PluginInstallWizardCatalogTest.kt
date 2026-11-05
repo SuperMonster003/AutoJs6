@@ -79,7 +79,7 @@ class PluginInstallWizardCatalogTest {
             order,
         )
         assertFalse(PluginInstallWizardCatalog.entries.any { it.category == PluginInstallWizardCategory.OTHERS })
-        assertEquals(51, PluginInstallWizardCatalog.entries.size)
+        assertEquals(52, PluginInstallWizardCatalog.entries.size)
     }
 
     @Test

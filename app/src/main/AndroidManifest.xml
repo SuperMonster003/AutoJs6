@@ -71,6 +71,7 @@
         <package android:name="io.github.supermonster003.autojs6.plugin.three.shell.terminal" />
         <package android:name="io.github.supermonster003.autojs6.plugin.three.macaw.speech" />
         <package android:name="io.github.supermonster003.autojs6.plugin.three.chime.alarm" />
+        <package android:name="io.github.supermonster003.autojs6.plugin.three.prism.camera" />
         <intent>
             <action android:name="org.autojs.plugin.INFO" />
         </intent>
@@ -146,6 +147,10 @@
         <intent>
             <action android:name="org.autojs.plugin.ALARM" />
             <category android:name="alarm" />
+        </intent>
+        <intent>
+            <action android:name="org.autojs.plugin.CAMERA" />
+            <category android:name="camera" />
         </intent>
         <intent>
             <action android:name="org.autojs.plugin.typescript.COMPILER" />
