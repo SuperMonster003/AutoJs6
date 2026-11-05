@@ -1642,6 +1642,7 @@
     <string name="text_connection_failed">연결 실패</string>
     <string name="text_connection_status">연결 상태</string>
     <string name="text_console">콘솔</string>
+    <string name="text_console_entries_lost_after_restart">AutoJs6가 백그라운드에서 시스템에 의해 종료되기 전의 로그는 더 이상 볼 수 없습니다 (로그는 메모리에만 저장됩니다)</string>
     <string name="text_console_input_hint">입력 후 Enter를 누르세요</string>
     <string name="text_console_resize_mode_hint">드래그하여 크기 조정, 탭하여 완료</string>
     <string name="text_content">내용</string>

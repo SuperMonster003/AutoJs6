@@ -75,6 +75,10 @@ class LogActivity : BaseActivity() {
                 openStackFrameTarget(fileName, lineNumber, columnNumber)
             }
             mSettings = LogPageConsoleSettings(this, ConsoleKeys.LOG_ACTIVITY_INPUT_BAR_VISIBLE).also { it.apply() }
+            // Recreated in the same process (configuration change, "Don't keep activities"): keep the scroll
+            // position and the pinch-zoomed text size. The typed command is kept by the input field itself.
+            // zh-CN: 在同一进程内重建 (配置变更, "不保留活动") 时保留滚动位置与双指缩放后的文字大小. 已输入的命令由输入框自身保留.
+            savedInstanceState?.getBundle(STATE_CONSOLE_DISPLAY)?.let { restoreDisplayState(it) }
             setOnCommandSubmitListener { source ->
                 setCommandInputBusy(true)
                 mTypeScriptEvaluator.evaluate(source) {
@@ -92,6 +96,11 @@ class LogActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         refreshTypeScriptConsoleAvailability()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(STATE_CONSOLE_DISPLAY, Bundle().also { mBinding.console.saveDisplayState(it) })
     }
 
     private fun openStackFrameTarget(fileName: String, lineNumber: Int, columnNumber: Int) {
@@ -230,6 +239,7 @@ class LogActivity : BaseActivity() {
         private const val EXTRA_EDITOR_SCRIPT_NAME = "editor_script_name"
         private const val EXTRA_EDITOR_SCRIPT_PATH = "editor_script_path"
         private const val RESULT_CODE_EXPORT = 33128
+        private const val STATE_CONSOLE_DISPLAY = "log_activity_console_display"
 
         @JvmStatic
         fun launch(context: Context) {

@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
@@ -44,6 +45,7 @@ import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNav
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ConsoleViewBinding
 import java.lang.ref.WeakReference
+import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
@@ -105,6 +107,12 @@ open class ConsoleView @JvmOverloads constructor(
     private var mLastScaleFactor = 1f
     private var mLastTextSize = 0f
     private var mIsPinchToZoomEnabled = false
+
+    /**
+     * Scroll anchor restored from a saved state, applied by the first refresh that sees its entry (feedback-680 P4.2).
+     * zh-CN: 从保存状态恢复的滚动锚点, 由首次看到该条目的刷新应用 (feedback-680 P4.2).
+     */
+    private var mPendingScrollAnchor: ScrollAnchor? = null
 
     /** Invoked on a touch-down inside the input field, before it can take focus. zh-CN: 输入框内触摸按下时 (取得焦点之前) 调用. */
     var onInputTouchDown: (() -> Unit)? = null
@@ -404,6 +412,99 @@ open class ConsoleView @JvmOverloads constructor(
         mLogActivity = activity?.let { WeakReference(it) }
     }
 
+    // ========== Display state / 显示状态 ==========
+
+    /**
+     * Where the log list is scrolled: following the newest entry, or a visible entry (by id) and its top offset.
+     * zh-CN: 日志列表的滚动位置: 跟随最新条目, 或某个可见条目 (按 id) 及其顶部偏移.
+     */
+    data class ScrollAnchor(val followsNewest: Boolean, val entryId: Int, val offsetPx: Int)
+
+    /**
+     * Captures the current scroll anchor, or null while the list is empty.
+     * zh-CN: 获取当前滚动锚点, 列表为空时返回 null.
+     */
+    fun captureScrollAnchor(): ScrollAnchor? {
+        if (mLogEntries.isEmpty()) {
+            return null
+        }
+        if (!binding.logList.canScrollVertically(1)) {
+            return ScrollAnchor(followsNewest = true, entryId = -1, offsetPx = 0)
+        }
+        val layoutManager = binding.logList.layoutManager as? LinearLayoutManager ?: return null
+        val position = layoutManager.findFirstVisibleItemPosition()
+        if (position !in mLogEntries.indices) {
+            return null
+        }
+        val top = layoutManager.findViewByPosition(position)?.top ?: binding.logList.paddingTop
+        return ScrollAnchor(followsNewest = false, entryId = mLogEntries[position].id, offsetPx = top - binding.logList.paddingTop)
+    }
+
+    /**
+     * Saves the scroll anchor and the current text size (which pinch zoom may have changed without persisting it).
+     * The anchor is keyed to this process and console, since entry ids restart in a new process.
+     * zh-CN: 保存滚动锚点与当前文字大小 (双指缩放会改变它但不持久化). 锚点绑定到当前进程与控制台, 因为新进程中条目 id 从头计数.
+     */
+    fun saveDisplayState(outState: Bundle) {
+        val console = mConsole ?: return
+        outState.putString(STATE_CONSOLE_TOKEN, consoleToken(console))
+        if (mAdapter.textSize > 0) {
+            outState.putFloat(STATE_TEXT_SIZE, mAdapter.textSize)
+        }
+        captureScrollAnchor()?.let {
+            outState.putBoolean(STATE_FOLLOWS_NEWEST, it.followsNewest)
+            outState.putInt(STATE_ANCHOR_ENTRY_ID, it.entryId)
+            outState.putInt(STATE_ANCHOR_OFFSET, it.offsetPx)
+        }
+    }
+
+    /**
+     * Restores what [saveDisplayState] wrote. Call after [setConsole] and after persisted settings are applied.
+     * The scroll anchor is dropped when it belongs to another process or console. Entries live in memory only, so a
+     * state that an earlier process saved while showing entries means they are gone: a notice above the list says so
+     * (until it is tapped or the log is cleared), instead of an empty page.
+     * zh-CN: 恢复 [saveDisplayState] 写入的内容. 在 [setConsole] 与持久化设置应用之后调用. 锚点属于其他进程或控制台时丢弃.
+     * 条目只保存在内存中, 若状态由先前进程在显示条目时保存, 说明这些条目已经丢失: 列表上方显示一条说明 (点按或清空日志后隐藏),
+     * 而不是只留下空白页面.
+     */
+    fun restoreDisplayState(state: Bundle) {
+        val console = mConsole ?: return
+        val token = state.getString(STATE_CONSOLE_TOKEN)
+        if (token != consoleToken(console)) {
+            if (token != null && token.substringBefore(':') != PROCESS_TOKEN && state.containsKey(STATE_FOLLOWS_NEWEST)) {
+                binding.restartNotice.apply {
+                    isVisible = true
+                    setOnClickListener { isVisible = false }
+                }
+            }
+            return
+        }
+        state.getFloat(STATE_TEXT_SIZE, 0f).takeIf { it > 0 }?.let { textSize = it }
+        if (state.containsKey(STATE_FOLLOWS_NEWEST) && !state.getBoolean(STATE_FOLLOWS_NEWEST)) {
+            mPendingScrollAnchor = ScrollAnchor(
+                followsNewest = false,
+                entryId = state.getInt(STATE_ANCHOR_ENTRY_ID, -1),
+                offsetPx = state.getInt(STATE_ANCHOR_OFFSET, 0),
+            )
+        }
+    }
+
+    /**
+     * Scrolls to the pending anchor if its entry is loaded; returns whether the list was positioned.
+     * zh-CN: 待恢复锚点的条目已载入时滚动到该处, 返回是否已定位.
+     */
+    private fun applyPendingScrollAnchor(): Boolean {
+        val anchor = mPendingScrollAnchor ?: return false
+        mPendingScrollAnchor = null
+        val index = mLogEntries.binarySearch { it.id.compareTo(anchor.entryId) }
+        if (index < 0) {
+            return false
+        }
+        val layoutManager = binding.logList.layoutManager as? LinearLayoutManager ?: return false
+        layoutManager.scrollToPositionWithOffset(index, anchor.offsetPx)
+        return true
+    }
+
     fun export(fileName: String) {
         mLogActivity?.get()?.export(fileName)
     }
@@ -699,6 +800,7 @@ open class ConsoleView @JvmOverloads constructor(
         post {
             mLogEntries.clear()
             mAdapter.notifyDataSetChanged()
+            binding.restartNotice.isVisible = false
         }
     }
 
@@ -769,6 +871,9 @@ open class ConsoleView @JvmOverloads constructor(
             mLogEntries.subList(0, overflow).clear()
             mAdapter.notifyItemRangeRemoved(0, overflow)
         }
+        if (applyPendingScrollAnchor()) {
+            return
+        }
         binding.logList.scrollToPosition(mLogEntries.size - 1)
     }
 
@@ -837,6 +942,17 @@ open class ConsoleView @JvmOverloads constructor(
 
         /** Blue color for clickable links. zh-CN: 可点击链接的蓝色. */
         private const val LINK_COLOR = 0xFF2196F3.toInt()
+
+        private const val STATE_CONSOLE_TOKEN = "console_view_console_token"
+        private const val STATE_TEXT_SIZE = "console_view_text_size"
+        private const val STATE_FOLLOWS_NEWEST = "console_view_follows_newest"
+        private const val STATE_ANCHOR_ENTRY_ID = "console_view_anchor_entry_id"
+        private const val STATE_ANCHOR_OFFSET = "console_view_anchor_offset"
+
+        /** Distinguishes this process from a recreated one. zh-CN: 区分当前进程与重建后的进程. */
+        private val PROCESS_TOKEN: String = UUID.randomUUID().toString()
+
+        private fun consoleToken(console: ConsoleImpl) = "$PROCESS_TOKEN:${System.identityHashCode(console)}"
 
     }
 

@@ -139,9 +139,9 @@
 
 ### P4 后台切回变黑与崩溃 (F2; 设备 XQ-AT72)
 
-- [ ] P4.1 复现: XQ-AT72 装 6640 debug, 开 Macaw 常驻唤醒, 打开编辑器与日志页后压后台 30-60 分钟 (可用 `am send-trim-memory` 与内存压力加速), 切回观察并抓 logcat (LMK / `am_proc_died` / Activity 重建 / 崩溃栈), 截最近任务缩略图. 验收: evidence 报告写明是否复现, 进程是否被杀, 切回时走的恢复路径, 崩溃栈 (若有).
-- [ ] P4.2 不论复现与否: `LogActivity` 加 `onSaveInstanceState` 恢复 (筛选, 滚动位置); 编辑器进程重建恢复加 instrumentation 用例 (草稿 + 文件路径 + 选区). 验收: 用例在 XQ-AT72 与一个 AVD 上通过; 开发者选项 "不保留活动" 开着时切回编辑器与日志页内容完整.
-- [ ] P4.3 复现得到根因时修复; 修不了或需要设计决定时登记待决 (附录 B, 编号从 Q11 起). 验收: 修复有用例, 或待决已登记.
+- [x] P4.1 复现: XQ-AT72 装 6640 debug, 开 Macaw 常驻唤醒, 打开编辑器与日志页后压后台 30-60 分钟 (可用 `am send-trim-memory` 与内存压力加速), 切回观察并抓 logcat (LMK / `am_proc_died` / Activity 重建 / 崩溃栈), 截最近任务缩略图. 验收: evidence 报告写明是否复现, 进程是否被杀, 切回时走的恢复路径, 崩溃栈 (若有).
+- [x] P4.2 不论复现与否: `LogActivity` 加 `onSaveInstanceState` 恢复 (筛选, 滚动位置); 编辑器进程重建恢复加 instrumentation 用例 (草稿 + 文件路径 + 选区). 验收: 用例在 XQ-AT72 与一个 AVD 上通过; 开发者选项 "不保留活动" 开着时切回编辑器与日志页内容完整.
+- [x] P4.3 复现得到根因时修复; 修不了或需要设计决定时登记待决 (附录 B, 编号从 Q11 起). 验收: 修复有用例, 或待决已登记.
 
 ### P5 引导与迁移说明 (F7; P1 之后)
 
@@ -188,6 +188,7 @@
 - Q15 [已按推荐先行待确认] F19 新增的 8 条服务端模式字符串 (缺权限 / 端口占用 / 启动失败对话框, 局域网发现失败 toast 等) 放在哪: A 新建 `strings_server_mode.xml` (values / values-en / values-zh), 其他 8 种语言 (ar, es, fr, ja, ko, ru, zh-rHK, zh-rTW) 由维护者按同名文件同步 (推荐, 已先行, d9c5ece628; 各语言 strings.xml 当时都有其他会话未提交的改动) / B 等其他会话提交后并入各语言 strings.xml 并按 name 排序. 影响 P7.2. 改选返工: B 约 10 分钟 (3 个文件挪 8 条, 删 3 个新文件, 不改代码).
 - Q16 [已按推荐先行待确认] `tools/feedback-680/` 被 .gitignore 的 `/tools/*` 忽略 (目录里另有其他会话的未跟踪脚本), P7 的 `server_mode_switch_check.py` 怎么入库: A 只对本脚本 `git add -f`, .gitignore 不动 (推荐, 已先行, d9c5ece628) / B 按仓库惯例在 .gitignore 加 `!/tools/feedback-680/`, `!/tools/feedback-680/**`, `/tools/feedback-680/__pycache__/` (其他会话的脚本随之显示为未跟踪, 由各自会话或 P6 提交). 影响 P7.3 及其他子会话的复测脚本. 改选返工: B 约 2 分钟.
 - Q17 [已按推荐先行待确认] F5 项目主脚本在子目录 (main 为 `/src/main.js`) 时, 主脚本里的顶层相对 require (如 `require('./core/Core.js')`) 以项目根 (运行时 cwd) 为起点解析, 不以主脚本所在目录为起点; 模块放在 `src/core/` 下仍报 "Cannot find module './core/Core.js'" (宿主现有语义, 本次未改). 选项: A 保持现有语义, 在群回复与文档里说明 "相对 require 以项目根为起点, 或写成 `./src/core/Core.js`" (推荐, 已先行, 不改代码) / B 顶层 require 在项目根找不到时再按主脚本所在目录找一次 (只影响原本会报错的情况) / C 项目运行时把 cwd 改为主脚本所在目录 (会改变 files 等相对路径的含义, 不推荐). 影响 P2.1, P6.3. 改选返工: B 约 1-2 小时 (ScriptRequire 回退 + 单测 + AVD 复测), C 约 1 小时另需排查相对路径兼容.
+- Q18 [已按推荐先行待确认] F2 宿主在后台被系统结束后, 切回的日志页是空的 (控制台条目只在内存里, 深色主题下即 "一片黑"; XQ-AT72 用 `am kill` 复现): A 日志页列表上方显示一行说明 "AutoJs6 在后台被系统结束前的日志已无法查看 (日志仅保存在内存中)", 点按或清空日志后隐藏 (推荐, 已先行; 判定为保存状态来自先前进程且当时有条目) / B 把控制台条目持久化到文件, 进程重启后恢复 (需定条数 / 体积上限, 隐私与写盘开销) / C 保持空白页. 影响 P4.3. 改选返工: B 约半天 (可保留 A 的提示作降级), C 约 10 分钟.
 
 ## 附录 C. 证据
 
@@ -203,6 +204,9 @@
 - 2026-11-05, P7.1, AVD_API_37.1_16K (API 37), 5352 (6.8.0) + 6640 (修复前), FAIL: H1-H4 四个嫌疑都复现; H1 每次都回弹且无任何提示 (后台线程 `addObserver` 抛 IllegalStateException 被吞, 之后同一界面的权限申请都无声无息), 最可能对应反馈, `p7-reproduce.md`
 - 2026-11-05, P7.3, AVD_API_37.1_16K (API 37), 6640 (d9c5ece628), PASS: normal / h1 / h1-fixed / h2 / h3 / h4 / perm-item / flip 8 / 8, 0 次开关切换失败, 0 次未捕获异常; 单元测试 16 例 0 失败, `p7-verify.md`
 - 2026-11-05, P7.3, G8441 BH900ASK9E (Android 9), 6640 (d9c5ece628), PASS: normal / h2 / h3 / flip 4 / 4, 测完装回 5935 (md5 与备份一致), `p7-verify.md`
+- 2026-11-05, P4.1, XQ-AT72 QV710AF65F (API 31), 6640 (修复前), 复现: 编辑器未保存草稿 258032 字符时保存状态 527892 字节, 切后台即 TransactionTooLargeException 崩溃 (250032 字符 511752 字节正常); 宿主被 `am kill` 后切回日志页为空 (#212121, 均值 33.0 / 标准差 0.0), 编辑器草稿完整; 常驻开 / 关自然后台 30 分钟与 21 次内存压力都未被系统结束 (adj 700), 缩略图变黑未复现 (无 vivo 设备), `p4.1-XQ-AT72-6640-2026-11-05.md`
+- 2026-11-05, P4.2, AVD_API_33 (API 33) + XQ-AT72 QV710AF65F (API 31), 6640, PASS: EditorRecreationDeviceTest 6 / 6 (保存状态 11792-44460 字节, 草稿文件路径约 12 KB), LogActivityStateRestoreDeviceTest 4 / 4; 不保留活动往返日志页 300 行完整停在最新条目, `p4.2-XQ-AT72-AVD_API_33-6640-2026-11-05.md`
+- 2026-11-05, P4.3, XQ-AT72 QV710AF65F (API 31) + AVD_API_33 (API 33), 6640, PASS: 草稿阈值 256 K -> 16 K 字符, 258030 字符草稿保存状态 11936 字节无崩溃 (AVD 262143 字符 536296 -> 12260 字节); 进程结束后日志页显示 "先前日志已无法查看" 说明 (Q18 A 已先行), `p4.3-XQ-AT72-AVD_API_33-6640-2026-11-05.md`
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 

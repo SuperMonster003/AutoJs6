@@ -1640,6 +1640,7 @@
     <string name="text_connection_failed">Не удалось подключиться</string>
     <string name="text_connection_status">Состояние подключения</string>
     <string name="text_console">Консоль</string>
+    <string name="text_console_entries_lost_after_restart">Записи журнала, сделанные до того, как система остановила AutoJs6 в фоновом режиме, больше недоступны (журнал хранится только в памяти)</string>
     <string name="text_console_input_hint">Введите строку и нажмите Enter</string>
     <string name="text_console_resize_mode_hint">Перетащите для изменения размера, коснитесь для завершения</string>
     <string name="text_content">Содержимое</string>

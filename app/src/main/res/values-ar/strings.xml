@@ -1642,6 +1642,7 @@
     <string name="text_connection_failed">فشل الاتصال</string>
     <string name="text_connection_status">حالة الاتصال</string>
     <string name="text_console">وحدة التحكم</string>
+    <string name="text_console_entries_lost_after_restart">لم تعد إدخالات السجل السابقة لإيقاف النظام AutoJs6 في الخلفية متاحة (يُحفظ السجل في الذاكرة فقط)</string>
     <string name="text_console_input_hint">اكتب سطرا واضغط Enter</string>
     <string name="text_console_resize_mode_hint">اسحب لتغيير الحجم, وانقر للإنهاء</string>
     <string name="text_content">المحتوى</string>

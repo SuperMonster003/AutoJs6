@@ -1640,6 +1640,7 @@
     <string name="text_connection_failed">Échec de la connexion</string>
     <string name="text_connection_status">État de la connexion</string>
     <string name="text_console">Console</string>
+    <string name="text_console_entries_lost_after_restart">Les entrées de journal enregistrées avant que le système arrête AutoJs6 en arrière-plan ne sont plus disponibles (le journal est conservé uniquement en mémoire)</string>
     <string name="text_console_input_hint">Saisissez une ligne et appuyez sur Entrée</string>
     <string name="text_console_resize_mode_hint">Faites glisser pour redimensionner, touchez pour terminer</string>
     <string name="text_content">Contenu</string>

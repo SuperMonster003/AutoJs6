@@ -1637,6 +1637,7 @@
     <string name="text_connection_failed">连接失败</string>
     <string name="text_connection_status">连接状态</string>
     <string name="text_console">控制台</string>
+    <string name="text_console_entries_lost_after_restart">AutoJs6 在后台被系统结束前的日志已无法查看 (日志仅保存在内存中)</string>
     <string name="text_console_input_hint">输入内容并回车</string>
     <string name="text_console_resize_mode_hint">拖动调整尺寸, 轻触完成</string>
     <string name="text_content">内容</string>

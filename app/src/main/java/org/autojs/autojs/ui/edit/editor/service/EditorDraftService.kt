@@ -140,6 +140,21 @@ class EditorDraftService(
     private companion object {
         private const val KEY_TEXT = "text"
         private const val KEY_PATH = "path"
-        private const val SMALL_DRAFT_TEXT_THRESHOLD = 256 * 1024
+
+        /**
+         * Drafts shorter than this (in UTF-16 chars, 2 bytes each in a Parcel) travel inside the saved state; longer
+         * ones go to a draft file. The saved state is sent to the system server whenever the activity stops, by a
+         * one-way binder call that may use only about half of the 1 MB binder buffer shared with other transactions,
+         * so it has to stay small: with the former 256 K limit, drafts of about 254 K-262 K chars made a state of more
+         * than 520 KB and the app crashed with TransactionTooLargeException once sent to the background
+         * (feedback-680 P4).
+         *
+         * zh-CN:
+         * 短于此值 (UTF-16 字符数, 在 Parcel 中每字符 2 字节) 的草稿随保存状态传递, 更长的写入草稿文件. 活动每次停止时
+         * 保存状态都经单向 Binder 调用发往系统服务, 单向调用最多只能用与其他事务共用的 1 MB 缓冲区的约一半, 因此必须
+         * 保持很小: 原阈值 256 K 字符下, 约 254 K-262 K 字符的草稿使状态超过 520 KB, 切到后台即因
+         * TransactionTooLargeException 崩溃 (feedback-680 P4).
+         */
+        private const val SMALL_DRAFT_TEXT_THRESHOLD = 16 * 1024
     }
 }

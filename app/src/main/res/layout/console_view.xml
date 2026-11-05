@@ -55,6 +55,21 @@
                 android:layout_height="match_parent"
                 android:orientation="vertical">
 
+            <TextView
+                    android:id="@+id/restart_notice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/text_console_entries_lost_after_restart"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
             <androidx.recyclerview.widget.ThemeColorRecyclerView
                     android:id="@+id/log_list"
                     android:layout_width="match_parent"
