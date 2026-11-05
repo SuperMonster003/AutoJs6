@@ -8,6 +8,7 @@ import android.util.Log;
 import org.autojs.autojs.AbstractAutoJs;
 import org.autojs.autojs.core.looper.LooperHelper;
 import org.autojs.autojs.core.looper.TimerThread;
+import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
 import org.autojs.autojs.core.ui.UiContentHost;
 import org.autojs.autojs.runtime.ScriptRuntime;
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException;
@@ -81,7 +82,13 @@ public class LoopBasedJavaScriptEngine extends RhinoJavaScriptEngine {
                     mLooping = false;
                     if (AbstractAutoJs.isInrt() && !ScriptInterruptedException.causedByInterrupt(t)) {
                         if (t.getMessage() != null) {
-                            ScriptRuntime.popException(t.getMessage());
+                            // A packaged app reports the error here only (LoopBasedJavaScriptEngineWithDecryption keeps it
+                            // from ScriptEngineService.onException), so the guidance for a Java package of an official
+                            // plugin the app neither carries nor finds installed is added here (Java Libraries roadmap P2.3).
+                            // zh-CN: 打包应用只在这里报告错误 (LoopBasedJavaScriptEngineWithDecryption 不让它到达
+                            // ScriptEngineService.onException), 因此在这里附上指引: 应用既未带入也未找到已安装插件的官方插件 Java 包
+                            // (Java Libraries ROADMAP P2.3).
+                            ScriptRuntime.popException(t.getMessage(), PluginJavaPackageMessages.forError(t));
                         }
                     }
                     throw t;

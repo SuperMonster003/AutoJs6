@@ -1107,14 +1107,25 @@ class ScriptRuntime private constructor(builder: Builder) {
             }
 
         @JvmStatic
-        fun popException(message: String?) {
+        fun popException(message: String?) = popException(message, null)
+
+        /**
+         * Shows [message] in a toast and prints it with a stack trace to the global console; [guidance] (the install
+         * guidance for a class of a Java package an official plugin provides, PluginJavaPackageMessages) follows the message
+         * in the toast and is printed after the stack trace.
+         * zh-CN: 以 toast 显示 [message], 并连同异常栈打印到全局控制台; [guidance] (由官方插件提供的 Java 包中的类的安装指引,
+         * PluginJavaPackageMessages) 在 toast 中跟在消息之后, 并在异常栈之后打印.
+         */
+        @JvmStatic
+        fun popException(message: String?, guidance: String?) {
             try {
                 throw Exception(message)
             } catch (e: Exception) {
                 e.printStackTrace()
-                ViewUtils.showToast(applicationContext, message, true)
+                ViewUtils.showToast(applicationContext, if (guidance == null) message else listOfNotNull(message, guidance).joinToString("\n"), true)
                 try {
                     AutoJs.instance.globalConsole.printAllStackTrace(e)
+                    guidance?.let { AutoJs.instance.globalConsole.error(it) }
                 } catch (exception: UninitializedPropertyAccessException) {
                     /* Ignored. */
                 } catch (exception: Exception) {
