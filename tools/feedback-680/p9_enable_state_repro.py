@@ -336,14 +336,18 @@ def case_w6(serial, args, package, original, work, index):
     call_after_thaw = probe(serial, work)
     # The message must name the plugin service it could not reach (the connection error follows it).
     names_service = package + "/" in message
+    # Q52 B: "(*): <package>/..." without the period before the colon, and the label "Pinyin plugin" is not repeated
+    # as "Pinyin plugin plugin variants" (English) or "Pinyin plugin 插件变体" (Chinese).
+    reads_cleanly = "(*): " + package + "/" in message and "plugin plugin" not in message and "plugin 插件" not in message
     if warm != "OK":
         verdict = "SKIP (warm call failed)"
     elif args.expect == "bug":
         verdict = "REPRODUCED" if call == "MISSING" else "NOT REPRODUCED"
     else:
-        verdict = "PASS" if call == "NO_VARIANT" and names_service and call_after_thaw == "OK" else "FAIL"
+        verdict = "PASS" if call == "NO_VARIANT" and names_service and reads_cleanly and call_after_thaw == "OK" else "FAIL"
     print(f"{verdict} w6 run {index}: warm call {warm}; frozen call {call} ({call_seconds:.1f} s), names the service "
-          f"{'yes' if names_service else 'no'}, store {short(after_call)}; after the thaw {call_after_thaw}", flush=True)
+          f"{'yes' if names_service else 'no'}, reads cleanly {'yes' if reads_cleanly else 'no'}, "
+          f"store {short(after_call)}; after the thaw {call_after_thaw}", flush=True)
     print(f"    message: {message}", flush=True)
     if selection != "-":
         print(f"    select: {selection}", flush=True)

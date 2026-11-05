@@ -445,13 +445,13 @@ class AidlPluginHost<I : IInterface>(
             .distinct()
             .joinToString("/")
             .ifBlank { "*" }
-        val fallback = context.getString(R.string.error_no_available_enabled_plugin_variants_found, label, variantList)
+        val fallback = context.getString(R.string.error_no_available_enabled_plugin_variants_found, PluginVariantFailureText.variantsLabel(label), variantList)
 
         if (scopedInfoItems.isEmpty()) {
             val failure = discovered.firstNotNullOfOrNull { item -> item.error?.let { item to it } }
             if (failure != null) {
                 val (item, error) = failure
-                return IllegalStateException("${fallback}: ${item.serviceInfo.packageName}/${item.serviceInfo.name}: ${error.message ?: error}", error)
+                return IllegalStateException(PluginVariantFailureText.withConnectionError(fallback, item.serviceInfo.packageName, item.serviceInfo.name, error), error)
             }
             return IllegalStateException(fallback)
         }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.PluginBindRefusedException
+import org.autojs.autojs.core.plugin.PluginVariantFailureText
 import org.autojs.autojs.core.plugin.isPluginBindRefused
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
@@ -273,13 +274,13 @@ object BarcodePluginHost {
             .distinct()
             .joinToString("/")
             .ifBlank { "*" }
-        val fallback = context.getString(R.string.error_no_available_enabled_plugin_variants_found, moduleLabel, variantList)
+        val fallback = context.getString(R.string.error_no_available_enabled_plugin_variants_found, PluginVariantFailureText.variantsLabel(moduleLabel), variantList)
         val infoItems = scopedInfoItems
         if (infoItems.isEmpty()) {
             val failure = discovered.firstNotNullOfOrNull { item -> item.error?.let { item to it } }
             if (failure != null) {
                 val (item, error) = failure
-                return IllegalStateException("${fallback}: ${item.serviceInfo.packageName}/${item.serviceInfo.name}: ${error.message ?: error}", error)
+                return IllegalStateException(PluginVariantFailureText.withConnectionError(fallback, item.serviceInfo.packageName, item.serviceInfo.name, error), error)
             }
             return IllegalStateException(fallback)
         }

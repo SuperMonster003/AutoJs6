@@ -32,6 +32,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.PluginBindRefusedException
+import org.autojs.autojs.core.plugin.PluginVariantFailureText
 import org.autojs.autojs.core.plugin.isPluginBindRefused
 import org.autojs.autojs.core.plugin.center.InstalledPluginMetadataStore
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
@@ -436,7 +437,7 @@ object OcrPluginHost {
             .ifBlank { "*" }
         val fallback = context.getString(
             R.string.error_no_available_enabled_plugin_variants_found,
-            selectionLabel,
+            PluginVariantFailureText.variantsLabel(selectionLabel),
             variantList,
         )
 
@@ -447,7 +448,7 @@ object OcrPluginHost {
             }
             if (failure != null) {
                 val (item, error) = failure
-                val message = "${fallback}: ${item.serviceInfo.packageName}/${item.serviceInfo.name}: ${error.message ?: error}"
+                val message = PluginVariantFailureText.withConnectionError(fallback, item.serviceInfo.packageName, item.serviceInfo.name, error)
                 return IllegalStateException(message, error)
             }
             return IllegalStateException(fallback)
