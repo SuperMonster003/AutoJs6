@@ -860,6 +860,10 @@ dependencies /* Unclassified */ {
     // Plugin API: speech (3-Macaw Speech roadmap D21, docs/dev/speech-plugin-protocol-v1.md)
     // zh-CN: 语音插件契约 (3-Macaw Speech 路线图 D21)
     implementation(project(":plugin-api:speech-api"))
+
+    // Plugin API: alarms (3-Chime Alarm roadmap T24, T25, docs/dev/alarm-plugin-protocol-v1.md)
+    // zh-CN: 闹钟插件契约 (3-Chime Alarm 路线图 T24, T25)
+    implementation(project(":plugin-api:alarm-api"))
 }
 
 dependencies /* MIME */ {

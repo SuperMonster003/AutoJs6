@@ -283,7 +283,9 @@ could not run (`locked`, `unavailable`). Timers send `ring`, `snooze`, `dismiss`
 
 The host starts each bound script at most once per (`occurrence`, event type, script path), so a broadcast the plugin
 sends twice (for example after its process restarted) starts nothing new, while a ring after a snooze starts the bound
-scripts again. The host remembers the last 512 keys.
+scripts again. The host remembers the last 512 keys of this process; a key is remembered only when its script is
+started, so a script that was missing, or a broadcast that arrived before the first unlock, does not block a later
+start.
 
 ## Bindings and the trigger broadcast
 
@@ -292,9 +294,13 @@ scripts again. The host remembers the last 512 keys.
 The bindings (alarm id -> absolute script path, event set, `leadSeconds`) live in the host (D20, T12), at most 5 per
 alarm. The plugin only receives the hint table through `setBindingHints`: one row per alarm with at least one binding,
 with the union of the bound events and the smallest `beforeRing` lead (`BindingHint`). The call replaces the whole
-table. The host sends it after every successful bind or unbind, after a binding is dropped, and on the first call
-after the plugin was (re)bound. Rows whose alarm the plugin does not know come back in `unknownIds`; the host drops
-their bindings. The plugin stores the table, sends trigger broadcasts only for hinted alarms and events, and schedules
+table. Every change of the host's table raises its revision; the host sends the table after every bind and unbind,
+after a binding is dropped, and inside the first call (on the same binding, before the call itself) whose plugin Binder
+or table revision differs from the last successful send, so a failed send is retried by the next call and a restarted
+or newly bound plugin gets the table again. Rows whose alarm the plugin does not know come back in `unknownIds`; the
+host drops their bindings and sends the shorter table once more. A bind of such an alarm answers `NOT_FOUND` and keeps
+no binding; any other failure of the bind's send restores the previous row. `leadSeconds` is only accepted together
+with the `beforeRing` event (`INVALID_OPTIONS` otherwise, derived decision T32). The plugin stores the table, sends trigger broadcasts only for hinted alarms and events, and schedules
 `beforeRing` wake-ups with the hinted lead. Hints are not shown to plugin tools (T17).
 
 The plugin always sends a trigger broadcast for a `change` event with action `remove` of a hinted alarm, and the host
@@ -322,13 +328,14 @@ start asynchronously.
 Host behavior for request `event`:
 
 1. Parse `eventJson`; a malformed or oversized document is ignored (no result).
-2. A `change` event with action `remove` deletes the bindings of that alarm (`removed`), then dispatches like any
-   other event.
-3. If the user has not unlocked the device since boot (`UserManager.isUserUnlocked` false), no script starts; the
-   answer carries `scriptSkipped` `locked`. Scripts are not started later.
-4. Otherwise every binding of the alarm whose event set contains the event type is checked: a key already seen counts
+2. If the user has not unlocked the device since boot (`UserManager.isUserUnlocked` false), no script starts and no
+   binding changes; the answer carries `scriptSkipped` `locked`. Scripts are not started later; the bindings of an
+   alarm removed meanwhile are dropped through `unknownIds` at the next hint send.
+3. Otherwise every binding of the alarm whose event set contains the event type is checked: a key already seen counts
    as a duplicate, a script file that no longer exists is skipped and logged (`missing`), every other script starts with
    the event's value tree as `engines.myEngine().execArgv.alarm`.
+4. A `change` event with action `remove` then deletes the bindings of that alarm (`removed`), so the scripts bound to
+   `change` still see the removal; the host then sends the new hint table.
 
 Request `unbind` deletes every binding of `alarmId` and answers `removed`; the host then sends the new hint table.
 
@@ -347,7 +354,8 @@ When the first script of the host process calls `alarms.on`, the host registers 
 union of the listened events (T13); further listeners only change the event set (the plugin replaces it on a repeated
 registration). When the last listener leaves (the script stops listening or exits), the host unregisters the callback
 and releases its dedicated binding. If the plugin process dies while listeners remain, the host registers again after
-the next successful bind. The plugin holds at most 8 callbacks, drops dead ones through `linkToDeath`, and never
+1, 5 and 30 seconds and after the next successful call of any method. The first listener's registration completes
+before `alarms.on` returns, so the degraded codes reach the script. The plugin holds at most 8 callbacks, drops dead ones through `linkToDeath`, and never
 assumes a single host process.
 
 Live delivery and the trigger broadcast are independent: a running script sees the event through its listener, a
