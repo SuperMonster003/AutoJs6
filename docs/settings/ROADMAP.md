@@ -1,12 +1,12 @@
 # 设置层重构与分类导入导出路线图
 
-更新日期: 2026-10-20 (第 2 版: 回填附录 C 拍板结果, 新增向导, 部署项, 数据分类与三类自动备份)
+更新日期: 2026-11-05 (第 3 版: 新增第 6 节 第二期插件设置迁移契约 D24-D33 / T22-T31 / P15-P19 与附录 C Q42-Q52; 第 2 版 2026-10-20: 回填附录 C 拍板结果, 新增向导, 部署项, 数据分类与三类自动备份)
 
 本文是 AutoJs6 宿主 "设置 / 配置 / 记忆型状态" 源码层深度重构, 以及建立在新层之上的 "分类导入导出设置" (对标 IntelliJ IDEA 的 Export Settings 对话框: 逐分类勾选, 全选 / 全不选 / 反选, 导出为 zip; 交互做成向导) 的可执行状态表. 它以 2026-10-20 维护者经四轮选择题确认的 18 项决策 (D1-D18) 与同日对附录 C 的拍板结果 (D19-D22, 第 2 节) 为依据, 记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (分类清单, 归档格式, 待决事项与拍板结果, 冒烟清单, 文件地图, 基线数据).
 
 使用方式:
 
-1. 每次会话开始时, 从第 5 节选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备型号与 API / 计数数值). 证据等级见附录 E.
+1. 每次会话开始时, 从第 5 节 (第二期: 第 6 节) 选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备型号与 API / 计数数值). 证据等级见附录 E.
 2. 第 2 节固定决策不再重新讨论; 第 3 节派生决策可在标注的推翻点之前推翻, 之后视同固定; 附录 C 待决事项在进入对应阶段前由维护者拍板, 结果回填到第 2 节或第 3 节.
 3. 工程约定以仓库 `AGENTS.md` 与 `../COMMON_AGENTS.md` 为准 (ASCII 标点, 字符串资源 10 种语言, 构建号, 共享工作区). 本文只记录 "改什么" 与证据.
 4. 涉及 feature / improvement 的阶段 (P6 起) 须同步 `.changelog/lang_*.json` 并重新生成 markdown; 脚本 API (P12) 须同步文档仓库与 d.ts 仓库 (见 `AGENTS.md` > 关联项目).
@@ -230,6 +230,94 @@ D1-D18 来自 2026-10-20 四轮选择题, D19-D22 来自同日附录 C 的拍板
 
 ---
 
+## 6. 第二期: 插件设置迁移契约 (2026-11-05 立项)
+
+第二期把 D3 预留的扩展点做成官方插件可用的契约: 插件经自己的 ContentProvider 把设置交给宿主, 宿主以 `plugins/<包名>/settings.json` 存进归档并在导入时交还. 依据 2026-11-05 维护者三轮选择题 (附录 C Q42-Q52 与调度-4), 结论固化为 D24-D33, 派生决策 T22-T31, 条目 P15-P19 (共 16 条). 第一期的红线 (第 4 节) 与使用方式全部沿用; 本节条目的进度同样以勾选为准, 由调度会话 (看板 `.claude/boards/settings.md`) 分配; 新待决事项从 Q53 起登记到附录 C.
+
+### 6.1 目标与范围
+
+- 做: 契约 v1 定稿 (ContentProvider `call`, 仅官方签名), `common-plugin-api` 1.1.0 (常量, Provider 基类, SharedPreferences 辅助), 宿主的发现 / 调用 / 向导 / 内部备份与撤销 / 部署项 / 周期备份 / 脚本 API, 三个试点插件 (Three-Macaw-Speech, MCP Server, Three-Stove-Agent) 接入并发版, 三台真机验证.
+- 不做: 其余约 22 个有设置的官方插件 (由各插件 roadmap 按本节与契约文档自行接入), 第三方插件 (准入判定预留一处), 变更备份含插件, 超过 256 KiB 的文件型传输 (`openFile`, 留给协议 v2), 宿主主动重启插件.
+- 基线: 宿主 `master` 6.8.1 开发中 (6.8.0 已于 2026-11-03 公开), `common-plugin-api` mavenVersion 1.0.0 (60 个官方插件仓库中 50 个以锁定 AAR 依赖, Three-Macaw-Speech 尚未依赖), 试点当前版本 Macaw v1.4.0 / MCP Server v1.2.0 / Stove-Agent v1.3.0; 第一期的 `PluginSettingsProvider` 接口, manifest `plugins` 字段, `plugins/<包名>/settings.json` 读写与 `TARGET_MISSING` 规则 (P13.1) 为起点.
+
+### 6.2 固定决策 (D24-D33, 不再重新讨论)
+
+| 编号 | 决策 | 含义 |
+| --- | --- | --- |
+| D24 | 范围: 宿主 + SDK + 3 个试点 | 试点为 Three-Macaw-Speech (SharedPreferences 两个文件, 无密钥), MCP Server (`ServerConfigStore` JSON, 含配对密钥), Three-Stove-Agent (`SettingsStore` + `AppearancePreferences`, 含 API 密钥), 覆盖三种存储形态与密钥路径; Three-Stone-AI 因正在 3-stone 1.6.0 调度中不作试点 (Q42 / Q50) |
+| D25 | 插件密钥: `sensitive` 标记 + 宿主封信封 | `exportSettings` 结果 Bundle 增加 `sensitive: Boolean` (缺省 false); 为 true 时宿主把该插件文件按 D23 / T21 封为信封 (设备槽, P7.7 口令槽同样适用), manifest 条目同标 `sensitive`, 导出向导对它默认不勾选并在勾选时弹 D2 警告, 脚本 API 按 Q37 规则略去并记 `sensitive`; 插件也可选择略去密钥并返回 false (Q43, 取代 Q29 的 "v1 不导出") |
+| D26 | 准入: 仅官方签名且已启用的插件 | 草案 Discovery 三条件不变 (官方签名并启用, meta-data 声明协议版本, 受 `org.autojs.permission.PLUGIN` 保护的 provider 属于插件包); 第三方插件的放开只改 `PluginSettingsDiscovery` 一处准入判定 (Q44) |
+| D27 | 传输: ContentProvider `call` | 授权名 `<包名>.autojs6.settings`, 宿主工作线程同步调用, 每次 10 秒超时, 载荷 256 KiB; 与 `AutoJs6HostSettingsContract` (反向, 宿主暴露) 对称 (Q45) |
+| D28 | SDK: `common-plugin-api` 1.1.0 | 契约常量 `AutoJs6PluginSettingsTransferContract`, 抽象 `PluginSettingsTransferProvider` (校验调用方 / 协议版本 / 信封, 错误码映射, 子类只实现文档的导出 / 导入), `SharedPreferencesSettingsTransfer` 辅助 (键清单生成 `{ "t", "v" }` 文档并原子写回, 支持 sensitive 键清单) (Q46) |
+| D29 | 未安装 / 未启用插件: 部署项 | 导入向导按 D20 列出 "安装插件 X" / "启用插件 X" 部署项并链接插件中心, 完成后再导入该目录, 放弃计 `DECLINED`; 不再整目录 `TARGET_MISSING` (Q47) |
+| D30 | 入口: 向导, 周期备份, 导入前备份, 脚本 API 含插件; 变更备份不含 | 周期备份与导入前备份含全部发现的插件 (单个失败不阻断); `settings.categories()` 列出插件项, `settings.export` 接受 `plugin:<包名>`; 变更备份只由宿主设置变化触发, 不唤醒插件进程 (Q48) |
+| D31 | 发版: 插件随各自下个 minor 先发, 宿主只本地提交 | `common-plugin-api` 1.1.0 先进本地暂存库供试点更新锁定 AAR, 对外 Maven 发布由维护者; Macaw 1.5.0 / MCP Server 1.3.0 / Stove-Agent 1.4.0 在 debug 宿主上验通后按各仓库推送策略发版, 最低宿主版本不变 (provider 被动, 旧宿主不调用); 宿主改动进 6.8.1, 公开时间由维护者定 (Q49) |
+| D32 | `restartNeeded`: 结果页只提示, 插件自行重启 | 宿主结果页列 "插件 X 的部分设置重启后生效", 不提供按钮; Provider 基类提供 `restartProcessAfterImport` 选项 (T30) (Q51) |
+| D33 | 真机矩阵: 三台 | Redmi 22120RN86C (API 33) 完整向导与部署项, OnePlus OPD2413 (ColorOS 15) 后台绑定受限的失败列示与唤醒, Sony XQ-AT72 (API 24 系, debug 宿主慢路径) 超时余量与耗时; 两两之间做跨设备导入 (Q52, 非推荐项) |
+
+### 6.3 派生技术决策 (T22-T31)
+
+| 编号 | 决策 | 推翻点 |
+| --- | --- | --- |
+| T22 | 协议常量: meta-data `org.autojs.plugin.contract.SETTINGS_TRANSFER` (Int, 支持的最高协议版本), 授权名后缀 `.autojs6.settings`, 方法 `exportSettings` / `importSettings`, 请求键 `protocolVersion` / `hostPackageName` / `hostVersionCode` / `purpose` / `payload`, 结果键 `protocolVersion` / `payload` / `entries` / `sensitive` / `written` / `skipped` / `restartNeeded` / `error`, 错误码 `UNSUPPORTED_PROTOCOL` / `INVALID_PAYLOAD` / `NEWER_FORMAT` / `TOO_LARGE` / `BUSY` / `FAILED`, `PROTOCOL_VERSION` 1, 载荷 `format` = `autojs6-plugin-settings` 与 `formatVersion` 1, `MAX_PAYLOAD_BYTES` 262144, `CALL_TIMEOUT_MILLIS` 10000; 全部以 `const val` 放在 `AutoJs6PluginSettingsTransferContract` | P15.2 提交前 |
+| T23 | `purpose` 取值: `export` (向导手动导出与脚本 API), `backup` (导入前内部备份与周期备份); 插件不得按 `purpose` 改变文档内容, 只可用于日志或节流 | P15.1 |
+| T24 | sensitive 文件的归档形状: 文件名仍为 `plugins/<包名>/settings.json`, 内容为 D23 信封 JSON (与 `credentials` 分类文件同一编解码 `SettingsSealedFile`), manifest 条目 `{ "id", "entries", "sensitive": true }`; 归档 `formatVersion` 不变 (只新增可选字段); 6.8.0 宿主导入该归档时插件目录仍按第一期规则整目录 `TARGET_MISSING`, 不因信封内容出错 (P16.2 单测验证) | P16.2 |
+| T25 | 宿主侧类放 `core/pref/plugin/`: `PluginSettingsDiscovery` (PackageManager 查 meta-data 与 provider, 官方签名与启用状态复用插件中心的判定), `PluginSettingsTransferClient` (`ContentResolver.call` + 超时 + 错误映射为带错误码的 `IOException`), `ContentProviderPluginSettingsProvider` (实现 `PluginSettingsProvider`); `PluginSettingsProvider.Exported` 增加 `sensitive`, `Imported` 增加 `restartNeeded`; `SettingsRegistry.pluginSettingsProviders` 由常量列表改为按需发现的函数, 单测可注入 | P16.1 |
+| T26 | 向导展示: 插件项标题为应用 label, 副标题 "N 项", 分组标题 "官方插件"; 不可用原因文案分超时 / 拒绝 / 繁忙 / 失败四种; 导出向导记住的勾选 (Q28) 对插件同样生效, sensitive 插件不记 | P16.3 |
+| T27 | 部署项: `InstallPluginItem` (未安装) 与 `EnablePluginItem` (已安装未启用) 共用确认页, 安装经插件中心现有流程, 等待 `ACTION_PACKAGE_ADDED` 或轮询 `PackageManager`, 用户离开未完成视为放弃 (`DECLINED`); 在 `DeploymentItems` / `AndroidDeployments` 登记 | P16.5 |
+| T28 | 脚本 API: 插件分类 id 为 `plugin:<包名>`; `categories()` 的插件条目字段 `{ id, kind: "plugin", label, entries, sensitive, available }`; `export` 对 sensitive 插件记 `skipped` 原因 `sensitive`, 不可用插件记 `unavailable`; UI 线程仍抛错 (Q38); 文档与 d.ts 同步 | P17.2 |
+| T29 | 周期备份含插件: 单个插件失败只记入备份日志, 不阻断, 不走 T20 的不可写通知; 导入前备份中某插件 `backup` 调用失败则该插件不导入 (草案规则) | P17.1 |
+| T30 | 基类 `restartProcessAfterImport`: 为 true 时在返回结果后延迟约 500 ms 调用 `exitProcess`, 仅当插件没有前台 Activity; 默认 false, 由插件决定 | P15.2 |
+| T31 | 试点版本: Macaw 1.5.0, MCP Server 1.3.0, Stove-Agent 1.4.0; 每个试点在自己仓库的 ROADMAP 新增一节登记接入 (插件仓库惯例), changelog 条目各一条 | P18 开始前 |
+
+### 6.4 阶段任务 (P15-P19, 共 16 条)
+
+依赖: P15.2 -> P16.1 / P18.x (常量); P15.3 -> P18.x (锁定 AAR); P16.1 / P16.2 -> P16.3 / P16.4 / P17; P16.4 -> P16.5; P16-P18 -> P19. 可并行: P15 与 P16.2 / P16.5 (不依赖契约常量); P18 三个试点互相独立 (同一台机器上构建错开).
+
+#### P15 契约定稿与插件 SDK (`common-plugin-api` 1.1.0)
+
+- [ ] P15.1 (文档) `docs/dev/plugin-settings-transfer-protocol-v1.md` 由草案改为正式版: 状态改为 "normative since common-plugin-api 1.1.0", 写入 D25 (`sensitive` 与宿主封信封), D26, D27, D32 (宿主只提示, 插件自行重启), T22 / T23 / T24; "Open questions" 清空并指向附录 C Q43. 验收: 文档提交 (英文, ASCII 标点, 与 `docs/dev/` 其他契约文档一致), 与本节 D / T 行逐条对得上.
+- [ ] P15.2 (SDK) `plugin-api/common-plugin-api` 新增 `AutoJs6PluginSettingsTransferContract` (T22), 抽象 `PluginSettingsTransferProvider` (ContentProvider: 只实现 `call`, 其余方法返回 null 或抛 `UnsupportedOperationException`; 校验调用方包名非空且持有 `org.autojs.permission.PLUGIN`, 校验 `protocolVersion`, 构造信封与 `entries`, 捕获异常映射错误码, `restartProcessAfterImport` (T30)), `SharedPreferencesSettingsTransfer` (D28: 键清单 -> `{ "t", "v" }` 文档, 导入时未知键 / 类型不符计 skipped, 一次 `commit`, sensitive 键清单非空且有值时结果 `sensitive` 为 true). 验收: 库内单测 (信封校验, 错误码, 往返, 跳过计数, sensitive 判定) 0 失败; 库的 Java 17 / Kotlin 2.2 约束不变.
+- [ ] P15.3 (SDK 发布) `mavenVersion` 1.0.0 -> 1.1.0, 以 `gradlew :plugin-api:common-plugin-api:mavenCentralBundle` 发布到本地暂存库 `build/maven-central-staging`, 宿主 `app` 随之编译通过; 对外 Maven 发布登记为维护者待办. 验收: 暂存库有 1.1.0 的 AAR 与 sources, release AAR 的 sha256 写进看板, 供 P18 三个仓库复制到 `libs/` 并更新 `locks/host-api-aars.lock`.
+
+#### P16 宿主: 发现, 调用, 归档, 向导, 部署项
+
+- [ ] P16.1 (宿主) T25 的三个类与注册表改造; 发现条件 D26; 调用超时与错误映射 D27; 守卫白名单如有进程级字段按 `AGENTS.md` "脚本资源与静态引用" 处理. 验收: 单测 (假 `ContentResolver`: 成功, 超时, 各错误码, 非官方签名不列出, 未启用不列出), 全量单测 0 失败.
+- [ ] P16.2 (宿主) 归档 T24: `SettingsArchiveManifest.PluginEntry` 增加 `sensitive` (缺省 false, 旧 manifest 读为 false), `SettingsArchiveWriter.PluginFile` 为 sensitive 时经 `SettingsSealedFile` 封信封 (设备槽; 导出向导设了口令时同 P7.7 加口令槽), `SettingsArchiveReader.plugin` 解封 (LOCKED 的处理与 `credentials` 一致), `tools/settings/archive_inspect.py` 识别 `sensitive`, `archive-format-v1.md` 补 "plugins" 一节. 验收: 单测 (明文 / 信封往返, 跨设备 LOCKED, 第一期 planner 对含信封文件的归档仍整目录 `TARGET_MISSING`), `archive_inspect.py` 对含 sensitive 插件的样例归档输出正确.
+- [ ] P16.3 (宿主) 导出向导分类步骤 (T26): 宿主分类之后列出发现的插件, 默认勾选, sensitive 默认不勾选并在勾选时弹 D2 警告, 不可用插件灰显并注明原因; 选中的插件写入归档. 10 种语言文案. 验收: 选择模型与写入单测; 真机核对在 P18.1 的 debug 包就绪后由本条子会话或 P19.1 完成 (看板协调).
+- [ ] P16.4 (宿主) 导入向导与结果页: `SettingsImportPlanner` 把插件目录交给 provider (信封校验 `INVALID_VALUE` / `NEWER_FORMAT` 在调用前完成), 导入前以 `purpose = backup` 导出进内部备份 (T9) 使 "撤销上次导入" 能交还, 结果页按插件列 `written` / `skipped` / 失败码与 `restartNeeded` 提示 (D32); 设置导入向导 (D19) 同样列插件. 验收: planner 单测 (含撤销计划), Redmi 真机导入与撤销各一次 (试点就绪后).
+- [ ] P16.5 (宿主) 部署项 D29 / T27: `InstallPluginItem` 与 `EnablePluginItem`, 10 种语言文案, 与 P16.4 的导入流程衔接. 验收: `DeploymentPlanner` 单测; Redmi 真机: 卸载 (或禁用) 试点插件后导入含其目录的归档, 部署项出现, 完成安装 / 启用后该目录被导入, 放弃时计 `DECLINED`.
+
+#### P17 宿主: 自动备份与脚本 API
+
+- [ ] P17.1 (宿主) D30 / T29: `SettingsPeriodicBackupWorker` 与导入前备份含全部发现的插件, 变更备份 (`AndroidSettingsChangeBackup` / `SettingsChangeDebounce`) 不含; 备份日志记录每个插件的结果. 验收: 单测 (插件失败不阻断), Redmi 真机触发一次周期备份, 内部备份含 `plugins/` 目录.
+- [ ] P17.2 (宿主 + 关联仓库) T28: `settings.categories()` 与 `settings.export` 支持插件分类; 文档仓库 settings 页, d.ts, Ace 声明 (如有) 同步; api-coverage 矩阵登记新字段 (Q14 = A 惯例). 验收: 脚本模块单测, 真机脚本 `settings.export({ categories: ["appearance", "plugin:<包名>"] })` 产出含插件文件的归档, 文档 / d.ts 提交 hash.
+
+#### P18 试点插件 (三者互相独立, 依赖 P15.3; 同一台机器上构建错开)
+
+- [ ] P18.1 Three-Macaw-Speech 1.5.0: 加 `common-plugin-api` 1.1.0 锁定 AAR 依赖 (目前未依赖), 清单 meta-data 与 provider, `SharedPreferencesSettingsTransfer` 覆盖 `SpeechPreferences` 与 `TriggerPreferences` 的用户设置键 (排除模型文件, 缓存, 本机记录), `sensitive` 为 false; 插件 ROADMAP 登记 (T31), changelog 一条. 验收: 插件单测; Redmi 上用 debug 宿主导出含该插件的归档, 改两项设置后导入恢复; 发版与官方索引登记按 D31.
+- [ ] P18.2 MCP Server 1.3.0: `ServerConfigStore` 的 JSON 作为 `settings` (形状自定), 配对密钥与令牌使 `sensitive` 为 true, 导入后服务器配置需重启生效时返回 `restartNeeded` 并按 T30 自行重启 (无前台界面时). 验收: 插件单测; Redmi -> OnePlus 跨设备导入时信封 LOCKED 行为与口令槽解锁后配对可用; 发版按 D31.
+- [ ] P18.3 Three-Stove-Agent 1.4.0: `SettingsStore` 与 `AppearancePreferences` 两种存储合为一个文档, API 密钥使 `sensitive` 为 true. 验收: 同 P18.2 (跨设备可用 Redmi -> Sony); 发版按 D31.
+
+#### P19 验证, 文档与收口
+
+- [ ] P19.1 (真机) D33 三台: 冒烟清单二期-1 至二期-8 (6.5 节) 用 `tools/settings/device_*.py` 扩展后在 Redmi, OnePlus, Sony 各跑一遍, ColorOS 覆盖后台绑定被拒的失败列示与 PluginAutoWake, Sony 记录三个试点 `exportSettings` 耗时与 10 秒超时余量. 验收: 结果与数值回填附录 D (新增 "第二期" 小节), 失败项修复后复测.
+- [ ] P19.2 (文案) zh-Hans changelog: feature "设置导出 / 导入支持官方插件的设置 (首批 Three-Macaw-Speech, MCP Server, Three-Stove-Agent)", improvement "脚本 settings.categories / export 支持插件分类"; 其他 9 种语言由维护者同步; 文档站 settings 页与 "官方插件开发" 页加接入说明 (指向契约文档). 验收: 提交 hash, markdown 重新生成.
+- [ ] P19.3 (门禁) 全量单测 0 失败; `StaticReferenceGuardTest` 通过; `tools/settings/inventory.py` 守卫与附录 G 复测行; 附录 F 文件地图回填 `core/pref/plugin/` 与 SDK 文件; 第 6 节全部 [x] 后在本节末写收口结论. 验收: 数字写进附录 G 与本节.
+
+### 6.5 第二期冒烟清单 (P19.1 执行, 完成后并入附录 D)
+
+- 二期-1 三个试点都已安装并启用: 导出向导在宿主分类之后列出三项, Macaw 默认勾选, MCP Server 与 Stove-Agent 默认不勾选并在勾选时弹 D2 警告; 导出后 `archive_inspect.py` 显示 3 个插件文件, 其中 2 个 `sensitive`.
+- 二期-2 改 Macaw 两项设置与 MCP Server 端口后导入二期-1 的归档 (勾选全部插件): 结果页三项 `written` 正确, MCP Server 提示重启后生效且进程已自行重启; "撤销上次导入" 后三项回到导入前的值.
+- 二期-3 跨设备 (Redmi -> OnePlus): 不带口令的归档中两个 sensitive 文件为 LOCKED, 导入向导列为不可导入并说明原因; 带口令的归档输入口令后可导入.
+- 二期-4 卸载 Macaw 后导入二期-1 的归档: 部署项 "安装插件 Three-Macaw-Speech" 出现, 经插件中心安装并启用后该目录被导入; 再禁用 Macaw 后重复, 出现 "启用插件" 部署项; 放弃时结果页计 `DECLINED`.
+- 二期-5 OnePlus (ColorOS) 限制后台绑定后导出: 对应插件在向导中灰显并注明原因, 其余插件正常; 唤醒后重试成功.
+- 二期-6 周期备份 (把周期临时调为最短) 产生的内部备份含 `plugins/` 三个目录; 改一项宿主设置触发的变更备份不含 `plugins/`.
+- 二期-7 脚本: `settings.categories()` 列出三个 `plugin:` 项且 `sensitive` / `available` 正确; `settings.export({ categories: ["plugin:<Macaw 包名>", "plugin:<MCP 包名>"] })` 的结果 `skipped` 含 MCP 的 `sensitive`, 归档只含 Macaw 文件.
+- 二期-8 用 6.8.0 正式版宿主导入二期-1 的归档: 三个插件目录均计 `TARGET_MISSING`, 宿主分类正常导入, 不崩溃.
+
+---
+
 ## 附录 A 分类清单 (D6, 条目数为 P0.3 精确值, 来源 `docs/settings/inventory.md` 第 7 节, 基线 `master@665c35482`)
 
 ### A.1 可勾选分类 (按页面顺序; "默认" 指导出 / 导入向导的默认勾选)
@@ -415,6 +503,18 @@ Q0-Q14 均已于 2026-10-20 由维护者拍板 (Q10 / Q12 / Q13 / Q14 在 P0 完
 | Q39 | P14.2: 本机取不到设备密钥 (`Settings.Secure.ANDROID_ID` 为空) 时, 导入与恢复默认都会失败: 写入前的内部备份 (`SettingsBackupVault.backup`) 取全部分类, 含 `credentials`, `SettingsArchiveWriter` 要求设备密钥 (D23) 而抛 `IllegalArgumentException`; 失败发生在写入任何设置之前, 设置不变. 本路线图 E3 用过的真机与 AVD 都能取到 `ANDROID_ID` | 建议: 保持现状, 在 `archive-format-v1.md` 7.8 注明 (目前没有遇到取不到的设备; 改内部备份的内容范围会让这类设备上的撤销不回滚凭据). 备选: 没有设备密钥时内部备份略去 `credentials` (撤销不回滚凭据, 结果页提示), 约 10 行 + 1 个单测 + 文档, 约 30 分钟. 已按建议先行 | 已决 (2026-10-22 22:40, 维护者选: 没有设备密钥时内部备份略去 credentials; P14.2 子会话 settings-p14 登记). 实现 (settings-p14): `SettingsBackupVault.backup` 没有设备密钥时略去敏感分类 (`Backup.omitted`, 不以明文写凭据), 导入与恢复默认照常进行; 本次操作触及 `credentials` 时结果页提示内部备份未包含凭据, 撤销不会恢复凭据 (`SettingsTransferOutcome.backupWithoutCredentials`); `archive-format-v1.md` 7.8 已改写, 单测 `SettingsBackupVaultTest.withoutTheDeviceKeyTheCredentialsAreLeftOutAndNotUndone` |
 | Q40 | P14.3: 附录 G 的预期 "序列化方式只剩 `SettingsJson`" 未完全达成: `EditorKeys.ACE_LSP_FILE_TYPES` / `ACE_LSP_DECLARATION_GROUPS` (`Str` 设置) 存逗号拼接的列表, `MiscStateKeys.EXPLORER_VIEW_HISTORY` (状态键, 列表本身经 `SettingsJson`) 的每项是逗号拼接的页面状态 (`ExplorerViewStateStore`), `PluginCenterAttentionStore` 以 `JSONObject` 解析 `ATTENTION_KNOWN_FIRST_INSTALL_TIMES` (`Json` 状态键) 的文本. 读写都经 `SettingKey`, 存储格式与旧版本相同, 附录 D 第 8 项升级检查通过 | 建议: 保持现状, 附录 G 注明 (改格式要迁移已存的值, 并兼容旧版本导出的归档与降级后的读取, 收益只是格式统一). 备选: 4 处改用 `SettingsJson` (LSP 两键改为 `Json` 列表键并兼容读逗号文本, 页面状态改为 JSON 对象, 置顶记录改用 `SettingsJson.parse`), 约 1.5 小时 + 单测 + 归档迁移表 2 行. 已按建议先行 | 已决 (2026-10-22 22:40, 维护者选: 4 处改用 SettingsJson; 23:11 按 Q41 缩为 2 处, LSP 两键不改; P14.3 子会话 settings-p14 登记). 实现 (settings-p14, `53f091525`): 文件管理器历史 (`EXPLORER_VIEW_HISTORY`, 改为 `Json` 数组状态键) 的每页存为 JSON 对象 (`path`, `scrollPosition`, `directoriesCollapsed`, `filesCollapsed`), 读取仍接受旧的逗号文本; 置顶记录改经 `SettingsJson.parse` 读取, 存储文本不变; 两者在归档中的旧值都能直接读取, 不加迁移规则 (`archive-format-v1.md` 7.7); 单测 `ExplorerViewStateStoreTest`, `MiscStateKeysTest`, `PluginCenterStoresTest` 覆盖旧文本; 附录 D 第 8 项在 AVD API 24 (emulator-5652, 只读实例) 复测通过, 置顶记录以旧格式预置, 内容不变; 文件管理器历史不预置, 因为 `MainActivity` 在没有保存状态时创建 (含升级后首次启动) 都会清除它 |
 | Q41 | P14.3 / Q40: 2 个 LSP 设置键 `key_$_ace_lsp_file_types` 与 `key_$_ace_lsp_declaration_groups` 与已发布 Ace 插件的兼容. Ace 插件 (v2.0.2 与当前源码 `AceEditorLspPreferences` / `AceHostPreferences.defaultHostPreferences`) 在宿主进程内直接读写宿主默认偏好中的这两键并按逗号切分; 按 Q40 改存 JSON 文本后, 自定义过这两项 (或导入过含这两项的归档) 的用户在旧插件上 LSP 对任何文件都不启用, 声明组为空 | 建议: A 两键保持逗号文本, 视为宿主与 Ace 插件共用的存储接口, Q40 只改其余 2 处, 附录 G 注明. 备选: B 4 处都改, 同时改 Ace 插件兼容两种格式并发布新版 (旧版插件 <= 2.0.2 的用户升级插件前 LSP 失效); C 存储仍为逗号文本, 只把归档中的形式改为 JSON 列表 (新 `SettingType`, 迁移表 2 行, 约 1.5 小时). 未先行 (等答复期间 LSP 两键未改) | 已决 (2026-10-22 23:11, 维护者选: A 两键保持逗号文本, 推荐项; P14.3 子会话 settings-p14 登记). 实现: 不改代码, 附录 G 与 `archive-format-v1.md` 7.7 注明 |
+| Q42 | 第二期范围 (第 6 节, 2026-11-05 立项): 60 个官方插件仓库中约 25 个有设置存储或设置界面, 本期做到哪一步 | 选项: 宿主 + SDK + 3 个试点 (推荐) / 宿主 + SDK + 1 个试点 / 宿主 + SDK + 全部约 25 个插件 / 只做宿主 + SDK | 已决 (2026-11-05, 维护者选: 宿主 + SDK + 3 个试点, 推荐项; D24, 试点见 Q50) |
+| Q43 | 插件的密钥类设置 (Q29 留待第二期再定) | 选项: 加 `sensitive` 标记 + 宿主按 D23 / T21 封信封 (推荐) / 保持草案 v1 不导出 / 插件自行加密后放进 settings | 已决 (2026-11-05, 维护者选: `sensitive` + 封信封, 推荐项; D25, 取代 Q29 的结论) |
+| Q44 | 迁移契约是否对第三方插件开放 | 选项: 本期仅官方签名 (推荐) / 官方 + 已启用的第三方插件 | 已决 (2026-11-05, 维护者选: 仅官方签名, 推荐项; D26) |
+| Q45 | 插件侧传输通道 | 选项: ContentProvider `call` (推荐, 草案) / AIDL 插件服务 | 已决 (2026-11-05, 维护者选: ContentProvider `call`, 推荐项; D27) |
+| Q46 | 插件侧 SDK 的形式与位置 (`common-plugin-api` 1.0.0 已对外发布, 50 / 60 个插件以锁定 AAR 依赖) | 选项: 常量 + Provider 基类 + SharedPreferences 辅助 (推荐) / 只放常量, 插件各自实现 / 新建独立小库 | 已决 (2026-11-05, 维护者选: 常量 + 基类 + 辅助, 推荐项; D28) |
+| Q47 | 导入的归档含本机未安装 (或未启用) 的插件目录时的处理 | 选项: 新增部署项 "安装 / 启用该插件" (推荐) / 保持第一期整目录跳过并在结果页列出 | 已决 (2026-11-05, 维护者选: 部署项, 推荐项; D29) |
+| Q48 | 哪些入口包含插件设置 (三类自动备份与脚本 API; 向导一定包含) | 选项: 周期备份 + 导入前备份 + 脚本 API 含, 变更备份不含 (推荐) / 全部入口都含 / 只有向导含 | 已决 (2026-11-05, 维护者选: 周期 + 导入前 + 脚本 API 含, 变更备份不含, 推荐项; D30) |
+| Q49 | 第二期的发版与推送安排 | 选项: 插件随各自下个 minor 先发, 宿主本地提交 (推荐) / 全部等宿主 6.8.1 公开后一起发 / 插件只合并不发版 | 已决 (2026-11-05, 维护者选: 插件先发, 宿主本地提交, 推荐项; D31) |
+| Q50 | Q42 的第三个试点 Three-Stone-AI 正在 3-stone 1.6.0 调度中, 同一仓库两条线冲突, 换谁 | 选项: Three-Stove-Agent (推荐) / 仍用 Three-Stone-AI 由 3-stone 排期 / Three-Folio-EPUB | 已决 (2026-11-05, 维护者选: Three-Stove-Agent, 推荐项; D24) |
+| Q51 | 插件 `importSettings` 返回 `restartNeeded` 时宿主的处理 | 选项: 结果页只提示, 插件自行重启 (推荐) / 宿主结果页给 "重启" 按钮走插件中心禁用再启用 | 已决 (2026-11-05, 维护者选: 只提示, 插件自行重启, 推荐项; D32, T30) |
+| Q52 | 第二期真机验证 (E3) 的设备矩阵 | 选项: Redmi 22120RN86C + OnePlus OPD2413 两台 (推荐) / 只用 Redmi / 三台再加 Sony XQ-AT72 | 已决 (2026-11-05, 维护者选: 三台, 非推荐项; D33) |
+| 调度-4 | 第二期子会话的分配方式 | 选项: 每批提卡片由维护者启动 (现状) / 无待决事项时调度会话自动启动 | 已决 (2026-11-05, 维护者选: 每批提卡片; 记入看板, 不进第 6 节) |
 
 ---
 
