@@ -155,6 +155,29 @@ fn ai.catalog	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInO
 fn ai.chat	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn ai.session	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(o)
 fn ai.stream	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
+fn alarms.add	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn alarms.bind	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn alarms.bindings	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn alarms.cancelSkip	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn alarms.capabilities	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn alarms.currentEvent	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn alarms.dismiss	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn alarms.get	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn alarms.isAvailable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn alarms.list	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn alarms.off	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-2(v)
+fn alarms.on	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn alarms.once	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn alarms.openPlugin	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn alarms.preview	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn alarms.remove	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn alarms.ringing	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn alarms.setEnabled	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn alarms.skipNext	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn alarms.snooze	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-2(v)
+fn alarms.unbind	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn alarms.upcoming	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-2(v)
+fn alarms.update	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
 fn app.editFile	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn app.getApkInfo	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn app.getAppByAlias	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
@@ -764,6 +787,8 @@ fn opencc.twi2jp	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] built
 fn opencc.twi2s	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn opencc.twi2t	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn opencc.twi2tw	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.ringtones.getDefault	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.ringtones.list	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version.isAtLeast	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version.isEqual	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version.isHigherThan	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
@@ -1154,6 +1179,7 @@ fn zip.unzip	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOn
 fn zip.zipDir	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rro)
 fn zip.zipFile	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rro)
 fn zip.zipFiles	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rro)
+install alarms:AlarmError	kind="property" attributes=4 global="NONE" target=null arity=null
 install app:autojs	kind="property" attributes=0 global="NONE" target=null arity=null
 install compose:ComposeError	kind="property" attributes=4 global="ALSO" target=null arity=null
 install compose:attach	kind="function" attributes=4 global="NONE" target=null arity={"min":2,"max":3}
@@ -1855,6 +1881,7 @@ module Numberx	names=["Numberx"] aliases=[] attributes=4 dollarPrefix=false eage
 module RootAutomator	names=["RootAutomator"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=true installsComputed=false
 module WebSocket	names=["WebSocket"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype="constants" install=null invoke=true construct=true installsComputed=false
 module ai	names=["ai","$ai"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
+module alarms	names=["alarms","$alarms"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=false construct=false installsComputed=false
 module app	names=["app","$app"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype="prototype" install="install" invoke=false construct=false installsComputed=false
 module auto	names=["auto","$auto"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module autojs	names=["autojs","$autojs"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
@@ -1895,6 +1922,7 @@ module nanoid	names=["nanoid","$nanoid"] aliases=[] attributes=4 dollarPrefix=tr
 module notice	names=["notice","$notice"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module ocr	names=["ocr","$ocr"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module opencc	names=["opencc","$opencc"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
+module org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.ringtones	names=["ringtones"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version	names=["version"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.colors.ColorsModule.theme	names=["theme"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.cvt.CvtModule.bytes	names=["bytes"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false

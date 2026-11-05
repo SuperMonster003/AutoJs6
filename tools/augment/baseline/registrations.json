@@ -1101,6 +1101,29 @@
         "$imgui"
       ],
       "callable": false
+    },
+    {
+      "module": "alarms",
+      "class": "alarms.AlarmsModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/alarms/AlarmsModule.kt",
+      "operation": "module",
+      "target": "target",
+      "aliases": [
+        "alarms",
+        "$alarms"
+      ],
+      "callable": false
+    },
+    {
+      "module": "alarms.ringtones",
+      "class": "alarms.AlarmsRingtonesModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/alarms/AlarmsRingtonesModule.kt",
+      "operation": "module",
+      "target": "it",
+      "aliases": [
+        "ringtones"
+      ],
+      "callable": false
     }
   ],
   "records": [

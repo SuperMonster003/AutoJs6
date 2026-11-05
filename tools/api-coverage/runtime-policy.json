@@ -439,6 +439,15 @@
       "source": "appendix D D-23, maintainer 2026-11-01 (Q213 (b), Q214 (a), Q217 (a))"
     },
     {
+      "id": "alarms-rhino-only",
+      "match": ["alarms.*"],
+      "columns": ["node_main", "node_worker", "bun"],
+      "status": "not-portable", "reason": "rhino-only",
+      "equivalent": "engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts",
+      "note": "the alarms module of 3-Chime Alarm 1.0.0 is a Rhino module: snapshot objects carry methods, alarms.on keeps the script alive and alarms.bind starts Rhino scripts; new alarms names (alarms.ringtones, alarms.system) fall under this rule",
+      "source": "3-Chime Alarm roadmap Q7 (a), maintainer 2026-11-05"
+    },
+    {
       "id": "java-prototype",
       "match": ["unwrapJavaObject", "util.unwrapJavaObject", "isJavaObject", "isJavaClass", "isJavaPackage"],
       "columns": ["node_main", "node_worker", "bun"],

@@ -1,34 +1,37 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=3891 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=3918 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 3891 行 (显式导出 2026, 原型成员 205, 返回对象成员 1660).
+数据源: ksp, 3918 行 (显式导出 2052, 原型成员 206, 返回对象成员 1660).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1685 | 369 | 0 | 1837 | 0 | 0 |
-| Node Worker | 1685 | 366 | 0 | 1840 | 0 | 0 |
-| Bun | 0 | 377 | 1674 | 1840 | 0 | 0 |
+| Node main | 1685 | 369 | 0 | 1863 | 0 | 1 |
+| Node Worker | 1685 | 366 | 0 | 1866 | 0 | 1 |
+| Bun | 0 | 377 | 1674 | 1866 | 0 | 1 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 9 / mention 564 / heading 3318 / signature 0 / example 0 |
-| dts | none 10 / name 2634 / arity 314 / typed 933 |
-| ace | none 415 / semantic 1255 / static 2221 |
+| doc | none 36 / mention 564 / heading 3318 / signature 0 / example 0 |
+| dts | none 37 / name 2634 / arity 314 / typed 933 |
+| ace | none 442 / semantic 1255 / static 2221 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1016 / differs 0 / unmapped 252 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1016 / differs 0 / unmapped 252 / no-dts 25 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): alarms 26 行 (3-Chime Alarm P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Chime Alarm P6.1 / P6.2 补).
+
 ## 排除规则
 
 | 规则 | 状态 / 理由 | Node main | Node Worker | Bun | 等价写法 |
 |---|---|---:|---:|---:|---|
+| alarms-rhino-only | not-portable: rhino-only | 26 | 26 | 26 | engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts |
 | http-java-objects | not-portable: java-prototype | 2 | 2 | 2 | fetch / Node autojs6:fetch request options (method, headers, body) instead of the OkHttp client and request objects |
 | imgui-rhino-only | not-portable: rhino-only | 587 | 587 | 587 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
 | imgui-rhino-only-members | not-portable: rhino-only | 309 | 309 | 309 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
@@ -128,6 +131,8 @@
 | YoloDetector# | 2 | 2 | 2 | - | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
+| alarms | 24 | 0 | 0 | - | 0 | 0 / 24 / 0 | 0 / 24 / 0 | 0 / 24 / 0 |
+| alarms.ringtones | 2 | 0 | 0 | - | 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
 | app | 43 | 43 | 43 | 41 / 41 | 43 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
 | auto | 38 | 38 | 38 | 35 / 35 | 38 | 38 / 0 / 0 | 38 / 0 / 0 | 38 / 0 / 0 |
 | autojs | 21 | 21 | 21 | 21 / 21 | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
@@ -193,7 +198,7 @@
 | tasks | 20 | 20 | 20 | 17 / 17 | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | terminal | 20 | 20 | 20 | - | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | threads | 8 | 8 | 8 | 4 / 4 | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
-| timers | 18 | 18 | 18 | 10 / 10 | 18 | 12 / 6 / 0 | 12 / 6 / 0 | 12 / 6 / 0 |
+| timers | 19 | 18 | 18 | 10 / 10 | 18 | 12 / 6 / 1 | 12 / 6 / 1 | 12 / 6 / 1 |
 | toast | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | tts | 35 | 35 | 35 | 35 / 35 | 35 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 |
 | ui | 40 | 36 | 36 | 25 / 25 | 36 | 35 / 5 / 0 | 35 / 5 / 0 | 35 / 5 / 0 |
@@ -1623,6 +1628,42 @@
 | `WrappedBarcode#getWifi` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `WrappedBarcode#value` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 
+### alarms
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `alarms.AlarmError` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.add` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.bind` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.bindings` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.cancelSkip` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.capabilities` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.currentEvent` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.dismiss` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.get` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.isAvailable` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.list` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.off` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.on` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.once` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.openPlugin` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.preview` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.remove` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.ringing` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.setEnabled` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.skipNext` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.snooze` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.unbind` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.upcoming` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.update` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+
+### alarms.ringtones
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `alarms.ringtones.getDefault` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.ringtones.list` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+
 ### base64
 
 | 行 id | Node main | Node Worker | Bun |
@@ -2290,6 +2331,7 @@
 | `timers.setImmediate` | not-portable: runtime-native | not-portable: runtime-native | not-portable: runtime-native (native-timers) |
 | `timers.setInterval` | not-portable: runtime-native | not-portable: runtime-native | not-portable: runtime-native (native-timers) |
 | `timers.setTimeout` | not-portable: runtime-native | not-portable: runtime-native | not-portable: runtime-native (native-timers) |
+| `timers.timerOfThread` | pending | pending | pending |
 
 ### ui
 

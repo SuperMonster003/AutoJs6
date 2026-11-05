@@ -1,6 +1,7 @@
 # The global object with every top-level module of the layer mounted on the JVM (ScriptSurfaceGateTest.runtimeSurface)
 # run ScriptSurfaceGateTest, then `py -3.12 -I tools/augment/surface_gate.py --update`
 $ai	EW-	function name='ai' length=1
+$alarms	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $app	EW-	object [object Object] proto=[object JavaObject] org.autojs.autojs.runtime.api.AppUtils > [object Object] ctor=Object Object.prototype
 $auto	EW-	function name='auto' length=0
 $autojs	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
@@ -69,6 +70,7 @@ $work_manager	EW-	object [object Object] proto=[object Object] ctor=Object Objec
 $yolo	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $zip	EW-	function name='zip' length=1
 @alias.$ai	same
+@alias.$alarms	same
 @alias.$app	same
 @alias.$auto	same
 @alias.$autojs	same
@@ -1973,6 +1975,107 @@ ai.stream	EW-	function name='stream' length=1
 ai.stream.arity	--C	number '1'
 ai.stream.length	--C	number '1'
 ai.stream.name	--C	string 'stream'
+alarms	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+alarms.AlarmError	EW-	function name='AlarmError' length=3
+alarms.AlarmError.arity	--C	number '3'
+alarms.AlarmError.length	--C	number '3'
+alarms.AlarmError.name	--C	string 'AlarmError'
+alarms.AlarmError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+alarms.add	EW-	function name='add' length=0
+alarms.add.arity	--C	number '0'
+alarms.add.length	--C	number '0'
+alarms.add.name	--C	string 'add'
+alarms.bind	EW-	function name='bind' length=0
+alarms.bind.arity	--C	number '0'
+alarms.bind.length	--C	number '0'
+alarms.bind.name	--C	string 'bind'
+alarms.bindings	EW-	function name='bindings' length=0
+alarms.bindings.arity	--C	number '0'
+alarms.bindings.length	--C	number '0'
+alarms.bindings.name	--C	string 'bindings'
+alarms.cancelSkip	EW-	function name='cancelSkip' length=0
+alarms.cancelSkip.arity	--C	number '0'
+alarms.cancelSkip.length	--C	number '0'
+alarms.cancelSkip.name	--C	string 'cancelSkip'
+alarms.capabilities	EW-	function name='capabilities' length=0
+alarms.capabilities.arity	--C	number '0'
+alarms.capabilities.length	--C	number '0'
+alarms.capabilities.name	--C	string 'capabilities'
+alarms.currentEvent	EW-	function name='currentEvent' length=0
+alarms.currentEvent.arity	--C	number '0'
+alarms.currentEvent.length	--C	number '0'
+alarms.currentEvent.name	--C	string 'currentEvent'
+alarms.dismiss	EW-	function name='dismiss' length=0
+alarms.dismiss.arity	--C	number '0'
+alarms.dismiss.length	--C	number '0'
+alarms.dismiss.name	--C	string 'dismiss'
+alarms.get	EW-	function name='get' length=0
+alarms.get.arity	--C	number '0'
+alarms.get.length	--C	number '0'
+alarms.get.name	--C	string 'get'
+alarms.isAvailable	EW-	function name='isAvailable' length=0
+alarms.isAvailable.arity	--C	number '0'
+alarms.isAvailable.length	--C	number '0'
+alarms.isAvailable.name	--C	string 'isAvailable'
+alarms.list	EW-	function name='list' length=0
+alarms.list.arity	--C	number '0'
+alarms.list.length	--C	number '0'
+alarms.list.name	--C	string 'list'
+alarms.off	EW-	function name='off' length=0
+alarms.off.arity	--C	number '0'
+alarms.off.length	--C	number '0'
+alarms.off.name	--C	string 'off'
+alarms.on	EW-	function name='on' length=0
+alarms.on.arity	--C	number '0'
+alarms.on.length	--C	number '0'
+alarms.on.name	--C	string 'on'
+alarms.once	EW-	function name='once' length=0
+alarms.once.arity	--C	number '0'
+alarms.once.length	--C	number '0'
+alarms.once.name	--C	string 'once'
+alarms.openPlugin	EW-	function name='openPlugin' length=0
+alarms.openPlugin.arity	--C	number '0'
+alarms.openPlugin.length	--C	number '0'
+alarms.openPlugin.name	--C	string 'openPlugin'
+alarms.preview	EW-	function name='preview' length=0
+alarms.preview.arity	--C	number '0'
+alarms.preview.length	--C	number '0'
+alarms.preview.name	--C	string 'preview'
+alarms.remove	EW-	function name='remove' length=0
+alarms.remove.arity	--C	number '0'
+alarms.remove.length	--C	number '0'
+alarms.remove.name	--C	string 'remove'
+alarms.ringing	EW-	function name='ringing' length=0
+alarms.ringing.arity	--C	number '0'
+alarms.ringing.length	--C	number '0'
+alarms.ringing.name	--C	string 'ringing'
+alarms.ringtones	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+alarms.ringtones.getDefault	EW-	function name='getDefault' length=0
+alarms.ringtones.list	EW-	function name='list' length=0
+alarms.setEnabled	EW-	function name='setEnabled' length=0
+alarms.setEnabled.arity	--C	number '0'
+alarms.setEnabled.length	--C	number '0'
+alarms.setEnabled.name	--C	string 'setEnabled'
+alarms.skipNext	EW-	function name='skipNext' length=0
+alarms.skipNext.arity	--C	number '0'
+alarms.skipNext.length	--C	number '0'
+alarms.skipNext.name	--C	string 'skipNext'
+alarms.snooze	EW-	function name='snooze' length=0
+alarms.snooze.arity	--C	number '0'
+alarms.snooze.length	--C	number '0'
+alarms.snooze.name	--C	string 'snooze'
+alarms.unbind	EW-	function name='unbind' length=0
+alarms.unbind.arity	--C	number '0'
+alarms.unbind.length	--C	number '0'
+alarms.unbind.name	--C	string 'unbind'
+alarms.upcoming	EW-	function name='upcoming' length=0
+alarms.upcoming.arity	--C	number '0'
+alarms.upcoming.length	--C	number '0'
+alarms.upcoming.name	--C	string 'upcoming'
+alarms.update	EW-	function name='update' length=0
+alarms.update.arity	--C	number '0'
+alarms.update.length	--C	number '0'
+alarms.update.name	--C	string 'update'
 alert	EW-	function name='alert' length=1
 alert.arity	--C	number '1'
 alert.length	--C	number '1'
