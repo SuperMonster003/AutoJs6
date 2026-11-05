@@ -4,8 +4,11 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.pref.PluginSettingsProvider
 import org.autojs.autojs.core.pref.SettingCategory
+import org.autojs.autojs.core.pref.SettingsRegistry
 import org.autojs.autojs.core.pref.archive.AndroidSettingsAutoBackup
 import org.autojs.autojs.core.pref.archive.AndroidSettingsEffects
 import org.autojs.autojs.core.pref.archive.AndroidSettingsKeys
@@ -35,8 +38,11 @@ import org.autojs.autojs.core.pref.deploy.DeploymentItem
 import org.autojs.autojs.core.pref.deploy.DeploymentItems
 import org.autojs.autojs.core.pref.deploy.DeploymentPlanner
 import org.autojs.autojs.core.pref.deploy.DeploymentResult
+import org.autojs.autojs.core.pref.plugin.PluginSettingsCollector
+import org.autojs.autojs.core.pref.plugin.PluginSettingsImports
 import org.autojs.autojs.theme.app.ColorSelectBaseActivity
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
+import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Contract
 import java.io.File
 import java.io.IOException
 
@@ -70,9 +76,9 @@ object SettingsImporter {
     /**
      * What step 1 shows of a settings file: its manifest and [warnings], the sealed categories this device cannot open
      * now ([locked], D23), those of them a password opens ([password], P7.7) and the categories unknown to this version
-     * ([unknown]). Pure data (R3).
+     * ([unknown]); [lockedPlugins] and [passwordPlugins] are the same for the plugin files (P16.4). Pure data (R3).
      * zh-CN: 第 1 步显示的设置文件信息: manifest 与 [warnings], 本机当前无法打开的加密分类 ([locked], D23), 其中可用口令打开的分类
-     * ([password], P7.7), 本版本不认识的分类 ([unknown]).
+     * ([password], P7.7), 本版本不认识的分类 ([unknown]); [lockedPlugins] 与 [passwordPlugins] 为插件文件的同类信息 (P16.4).
      */
     data class Inspection @JvmOverloads constructor(
         val fileName: String,
@@ -81,15 +87,36 @@ object SettingsImporter {
         val locked: List<String>,
         val unknown: List<String>,
         val password: List<String> = emptyList(),
+        val lockedPlugins: List<String> = emptyList(),
+        val passwordPlugins: List<String> = emptyList(),
     ) {
         val choices: List<SettingsCategoryChoice>
             get() = SettingsCategoryChoices.import(manifest, locked, password = password)
+
+        /**
+         * The plugin rows (T26, P16.4): [labels] of the plugins with a settings provider on this device now, [names] for
+         * the others ([SettingsPluginChoices.import]).
+         * zh-CN: 插件行 (T26, P16.4): [labels] 为本机当前有设置提供方的插件的 label, 其他插件的名称由 [names] 给出.
+         */
+        @JvmOverloads
+        fun pluginChoices(labels: Map<String, String>, names: (String) -> String = { it }): List<SettingsPluginChoice> =
+            SettingsPluginChoices.import(manifest, labels, lockedPlugins, passwordPlugins, names)
+
+        /**
+         * The plugin directories of [selected] the import plans, in manifest order: the locked ones are left out like
+         * the locked categories (P16.4).
+         * zh-CN: 导入计划中 [selected] 的插件目录, 按 manifest 顺序: 与加密分类一样略去无法打开的插件 (P16.4).
+         */
+        fun pluginsOf(selected: Collection<String>): List<SettingsArchiveManifest.PluginEntry> =
+            manifest.plugins.distinctBy { it.id }.filter { it.id in selected && it.id !in lockedPlugins }
     }
 
     /**
      * Inspects the archive of [reader] (P7.5 step 1); throws [SettingsArchiveException] for a file that is no settings
-     * archive. Pure JVM (R3).
-     * zh-CN: 检查 [reader] 的归档 (P7.5 第 1 步); 不是设置归档时抛 [SettingsArchiveException]. 纯 JVM (R3).
+     * archive. A plugin file that cannot be inspected counts as open here: the plan skips it as `INVALID_VALUE` (P16.4).
+     * Pure JVM (R3).
+     * zh-CN: 检查 [reader] 的归档 (P7.5 第 1 步); 不是设置归档时抛 [SettingsArchiveException]. 无法检查的插件文件在此视为可打开, 由计划
+     * 计为 `INVALID_VALUE` 跳过 (P16.4). 纯 JVM (R3).
      */
     @JvmStatic
     fun inspect(reader: SettingsArchiveReader, fileName: String, hostPackageName: String): Inspection {
@@ -97,20 +124,44 @@ object SettingsImporter {
         val locked = manifest.categories.filter { it.sensitive && reader.isLocked(it.id) }.map { it.id }
         val password = locked.filter { reader.access(it) == SettingsSealedFile.Access.PASSWORD }
         val unknown = manifest.categories.map { it.id }.filter { SettingCategory.ofIdOrNull(it) == null }
-        return Inspection(fileName, manifest, manifest.warnings(hostPackageName), locked, unknown, password)
+        val pluginAccess = manifest.plugins.map { it.id }.distinct().associateWith { id ->
+            try {
+                reader.pluginAccess(id).takeIf { reader.isPluginLocked(id) }
+            } catch (_: SettingsArchiveException) {
+                null
+            }
+        }
+        val lockedPlugins = pluginAccess.filterValues { it != null }.keys.toList()
+        val passwordPlugins = pluginAccess.filterValues { it == SettingsSealedFile.Access.PASSWORD }.keys.toList()
+        return Inspection(fileName, manifest, manifest.warnings(hostPackageName), locked, unknown, password, lockedPlugins, passwordPlugins)
     }
 
     /**
      * The plan of importing [selected] from the archive of [reader] (T8): the selected settings categories that can be
-     * ticked and the categories unknown to this version (counted as `NEWER_FORMAT`), with the plugin directories of the
-     * manifest (P13.1); the data categories are imported apart ([dataFiles]). Pure JVM (R3).
-     * zh-CN: 从 [reader] 的归档导入 [selected] 的计划 (T8): 可勾选的已选设置分类加上本版本不认识的分类 (计为 `NEWER_FORMAT`), 以及
-     * manifest 中的插件目录 (P13.1); 数据分类另行导入 ([dataFiles]). 纯 JVM (R3).
+     * ticked and the categories unknown to this version (counted as `NEWER_FORMAT`), with the ticked plugin directories
+     * ([plugins], [Inspection.pluginsOf], P16.4), each document checked before the plan hands it over; [providers] are
+     * the plugin settings providers of this device (discovered when null and a plugin is ticked). The data categories
+     * are imported apart ([dataFiles]). Pure JVM (R3).
+     * zh-CN: 从 [reader] 的归档导入 [selected] 的计划 (T8): 可勾选的已选设置分类加上本版本不认识的分类 (计为 `NEWER_FORMAT`), 以及勾选的
+     * 插件目录 ([plugins], [Inspection.pluginsOf], P16.4), 计划交出每个文档之前先校验; [providers] 为本机的插件设置提供方 (为 null 且勾选了
+     * 插件时现场发现). 数据分类另行导入 ([dataFiles]). 纯 JVM (R3).
      */
     @JvmStatic
-    fun plan(reader: SettingsArchiveReader, inspection: Inspection, selected: List<String>, environment: ImportEnvironment): ImportPlan {
+    @JvmOverloads
+    fun plan(
+        reader: SettingsArchiveReader,
+        inspection: Inspection,
+        selected: List<String>,
+        environment: ImportEnvironment,
+        plugins: Collection<String> = emptyList(),
+        providers: List<PluginSettingsProvider>? = null,
+    ): ImportPlan {
         val ids = SettingsCategorySelection.normalize(selected, SettingsCategoryChoices.selectable(inspection.choices).filterNot { it.isData }) + inspection.unknown
-        return SettingsImportPlanner.plan(reader.categories(ids, inspection.manifest), ids, environment, plugins = inspection.manifest.plugins)
+        val entries = inspection.pluginsOf(plugins)
+        return SettingsImportPlanner.plan(
+            reader.categories(ids, inspection.manifest), ids, environment,
+            plugins = entries, providers = providers ?: if (entries.isEmpty()) emptyList() else discover(), documents = reader::plugin,
+        )
     }
 
     /**
@@ -206,16 +257,47 @@ object SettingsImporter {
         reader(context, archiveOf(state)).checkPassword(id, password)
 
     /**
-     * Imports [SettingsWizardState.selected] from the copy [state] holds (P7.5 step 4): plans on a background thread,
-     * backs up every category to the internal vault (T9; the data categories to import as well, P10.3), writes the plan
-     * (T8, one commit per store), imports the chosen data entries (P10.2; a data category that fails does not stop the
-     * others), records the operation with the entries it added (P10.3), then runs the
-     * effect table on the calling thread, the main thread (T12), and the deployment items the user confirmed
-     * ([SettingsWizardState.deploy], T18, P7.6); the others are given up.
-     * zh-CN: 从 [state] 中的副本导入所选分类 (P7.5 第 4 步): 在后台线程生成计划, 把全部分类备份到内部备份库 (T9; 要导入的数据分类也备份,
-     * P10.3), 写入计划 (T8, 每个存储提交一次), 导入选中的数据条目 (P10.2; 某个数据分类失败不影响其他分类), 连同新增的条目记录本次操作
-     * (P10.3), 然后在调用线程 (主线程) 执行生效表 (T12),
-     * 再运行用户确认的部署项 ([SettingsWizardState.deploy], T18, P7.6); 其余部署项放弃.
+     * True when [password] opens the sealed file of the plugin [packageName] of the copy [state] holds (P16.4, like
+     * [checkPassword]); runs on a background thread.
+     * zh-CN: [password] 能打开 [state] 中副本的插件 [packageName] 的加密文件时为 true (P16.4, 同 [checkPassword]); 在后台线程调用.
+     */
+    @JvmStatic
+    fun checkPluginPassword(context: Context, state: SettingsWizardState, packageName: String, password: SettingsPassword): Boolean =
+        reader(context, archiveOf(state)).checkPluginPassword(packageName, password)
+
+    /**
+     * The plugin rows of the copy [state] holds (T26, P16.4): a plugin with a settings provider on this device shows its
+     * label, any other its installed label or its title in the plugin index ([SettingsPluginChoice.missing]); none when
+     * the file holds no plugin (nothing is discovered then). Runs on a background thread.
+     * zh-CN: [state] 中副本的插件行 (T26, P16.4): 本机有设置提供方的插件显示其 label, 其他插件显示已安装应用的 label 或插件索引中的标题
+     * ([SettingsPluginChoice.missing]); 文件中没有插件时为空 (此时不做发现). 在后台线程调用.
+     */
+    @JvmStatic
+    fun pluginChoices(context: Context, state: SettingsWizardState): List<SettingsPluginChoice> {
+        val inspection = inspect(context, state)
+        if (inspection.manifest.plugins.isEmpty()) return emptyList()
+        val labels = discover().associate { it.packageName to PluginSettingsCollector.labelOf(it) }
+        val device = AndroidDeployments(context.applicationContext)
+        return inspection.pluginChoices(labels) { device.plugins.label(it) }
+    }
+
+    /**
+     * Imports [SettingsWizardState.selected] and [SettingsWizardState.selectedPlugins] from the copy [state] holds (P7.5
+     * step 4): plans on a background thread (the ticked plugins that are not installed or not enabled become deployment
+     * items, [DeploymentPlanner.withPlugins], P16.5), backs up every category to the internal vault (T9; the data
+     * categories to import as well, P10.3, and every discovered plugin with `purpose = backup`, D30 / P16.4), writes the
+     * plan (T8, one commit per store), imports the chosen data entries (P10.2; a data category that fails does not stop
+     * the others), hands each planned plugin its document ([PluginSettingsImports]; a plugin whose `backup` call failed
+     * is not imported, T29), records the operation with the entries it added (P10.3) and the plugins the undo hands
+     * back, then runs the effect table on the calling thread, the main thread (T12), and the deployment items the user
+     * confirmed ([SettingsWizardState.deploy], T18, P7.6; a plugin that one of them installs or enables is imported then,
+     * outside the backup, appendix C Q62); the others are given up.
+     * zh-CN: 从 [state] 中的副本导入所选分类与所选插件 (P7.5 第 4 步): 在后台线程生成计划 (勾选的插件未安装或未启用时成为部署项,
+     * [DeploymentPlanner.withPlugins], P16.5), 把全部分类备份到内部备份库 (T9; 要导入的数据分类也备份, P10.3; 全部发现的插件以 `purpose = backup`
+     * 导出进备份, D30 / P16.4), 写入计划 (T8, 每个存储提交一次), 导入选中的数据条目 (P10.2; 某个数据分类失败不影响其他分类), 把文档交给计划中的
+     * 每个插件 ([PluginSettingsImports]; `backup` 调用失败的插件不导入, T29), 连同新增的条目与撤销时交还的插件记录本次操作 (P10.3), 然后在调用
+     * 线程 (主线程) 执行生效表 (T12), 再运行用户确认的部署项 ([SettingsWizardState.deploy], T18, P7.6; 其中安装或启用的插件随后导入, 不在备份中,
+     * 附录 C Q62); 其余部署项放弃.
      */
     suspend fun importArchive(context: Context, state: SettingsWizardState): SettingsTransferOutcome {
         val app = context.applicationContext
@@ -224,28 +306,50 @@ object SettingsImporter {
             val reader = reader(app, state)
             val inspection = inspect(reader, state.fileName.orEmpty(), app.packageName)
             val environment = device.environment()
-            val plan = DeploymentPlanner.decide(plan(reader, inspection, state.selected, environment), state.deploy.orEmpty(), environment)
+            val providers = discover()
+            val planned = plan(reader, inspection, state.selected, environment, state.selectedPlugins, providers)
+            val plan = DeploymentPlanner.decide(DeploymentPlanner.withPlugins(planned, device.plugins), state.deploy.orEmpty(), environment)
             val files = dataFiles(reader, inspection, state.selected, state.refine)
             val vault = vault(app)
             val snapshot = SettingsDataCapture.capture(app, files.mapNotNull { SettingCategory.ofIdOrNull(it.id) }, System.currentTimeMillis())
-            val backup = vault.backup(SettingsBackupVault.Operation.IMPORT, SettingsSnapshot.capture(SettingCategory.ALL), SettingsExporter.host(app), SettingsExporter.device(), snapshot)
+            val collected = PluginSettingsCollector.collect(providers, Contract.PURPOSE_BACKUP)
+            val backup = vault.backup(
+                SettingsBackupVault.Operation.IMPORT, SettingsSnapshot.capture(SettingCategory.ALL), SettingsExporter.host(app), SettingsExporter.device(), snapshot,
+                plugins = PluginSettingsCollector.files(collected),
+            )
             val changes = SettingsImportApplier.write(plan)
             val data = files.map { SettingsDataImport.import(app, it, state.fileName) }
+            val plugins = PluginSettingsImports.run(
+                plan.plugins,
+                { packageName -> providers.firstOrNull { it.packageName == packageName } ?: SettingsRegistry.pluginSettingsProvider(packageName) },
+                reader::plugin,
+                PluginSettingsCollector.failures(collected).associateBy { it.packageName },
+            )
+            val backedUp = PluginSettingsCollector.files(collected).map { it.packageName } - backup.omittedPlugins.toSet()
             val categories = plan.categories.filter { SettingCategory.ofIdOrNull(it) != null }
             val touched = data.filter { it.failure == null || it.added.isNotEmpty() }
             val added = touched.associate { it.id to it.added }
-            vault.record(SettingsBackupVault.LastOperation(SettingsBackupVault.Operation.IMPORT, System.currentTimeMillis(), backup.name, categories, touched.map { it.id }, added))
-            Imported(plan, changes, inspection.locked.isNotEmpty(), data, backup.omitted.any { it in categories })
+            val handedBack = PluginSettingsImports.imported(plugins).map { it.packageName }.filter { it in backedUp }
+            vault.record(
+                SettingsBackupVault.LastOperation(
+                    SettingsBackupVault.Operation.IMPORT, System.currentTimeMillis(), backup.name, categories, touched.map { it.id }, added, handedBack,
+                ),
+            )
+            Imported(
+                plan, changes, inspection.locked.isNotEmpty(), data, backup.omitted.any { it in categories },
+                plugins.map { SettingsTransferOutcome.PluginOutcome.of(it, it.packageName in backedUp) },
+            )
         }
         val (plan, changes, locked) = imported
         val report = SettingsEffects.run(changes, actions(app))
-        val deployments = deploy(app, plan, device, state.operation)
+        val deployed = deploy(app, plan, device, state.operation) { reader(app, state).plugin(it) }
         val backupFailure = afterOperation(app)
         return SettingsTransferOutcome.of(
             plan, changes, report,
             credentialsLocked = locked, backupWithoutCredentials = imported.backupWithoutCredentials,
-            backupFailure = backupFailure, launcherIconPending = launcherIconPending(report), deployments = deployments,
+            backupFailure = backupFailure, launcherIconPending = launcherIconPending(report), deployments = deployed.results,
             data = imported.data.map { SettingsTransferOutcome.DataOutcome(it.id, it.entries, it.added.size, it.restorable, it.iconsMissing, it.failure) },
+            plugins = imported.plugins + deployed.plugins,
         )
     }
 
@@ -256,22 +360,36 @@ object SettingsImporter {
         val locked: Boolean,
         val data: List<SettingsDataImport.Result>,
         val backupWithoutCredentials: Boolean,
+        val plugins: List<SettingsTransferOutcome.PluginOutcome>,
     )
+
+    /** What [deploy] did: the result of each item and of each plugin it imported. */
+    private data class Deployed(val results: List<DeploymentResult>, val plugins: List<SettingsTransferOutcome.PluginOutcome>)
 
     /**
      * Runs the deployment items of [plan] one after another (T18) and writes the key of each one that succeeds; a
      * failure does not stop the others, and the items not started yet when the user cancels the rest are given up.
-     * The progress goes to [SettingsOperations.deploymentsOf] of [operation].
-     * zh-CN: 依次运行 [plan] 中的部署项 (T18), 每项成功后写入其键; 某项失败不影响其他项, 用户取消其余项时尚未开始的项被放弃. 进度写入
-     * [operation] 的 [SettingsOperations.deploymentsOf].
+     * A plugin item that succeeds discovers the provider of the plugin again and hands it its document from
+     * [documents] (P16.5); the undo does not hand those settings back (appendix C Q62). The progress goes to
+     * [SettingsOperations.deploymentsOf] of [operation].
+     * zh-CN: 依次运行 [plan] 中的部署项 (T18), 每项成功后写入其键; 某项失败不影响其他项, 用户取消其余项时尚未开始的项被放弃. 插件部署项成功后
+     * 重新发现该插件的提供方, 把 [documents] 中的文档交给它 (P16.5); 撤销不交还这些设置 (附录 C Q62). 进度写入 [operation] 的
+     * [SettingsOperations.deploymentsOf].
      */
-    private suspend fun deploy(context: Context, plan: ImportPlan, device: AndroidDeployments, operation: String?): List<DeploymentResult> {
-        if (plan.deployments.isEmpty()) return emptyList()
+    private suspend fun deploy(
+        context: Context,
+        plan: ImportPlan,
+        device: AndroidDeployments,
+        operation: String?,
+        documents: (String) -> String,
+    ): Deployed {
+        if (plan.deployments.isEmpty()) return Deployed(emptyList(), emptyList())
         val items = plan.deployments.map { DeploymentItems.of(it, device) }
         val descriptions = withContext(Dispatchers.IO) { items.map { it.describe() } }
         val run = DeploymentRun(descriptions.map { DeploymentRun.Row(it.kind, it.target) })
         operation?.let { SettingsOperations.deploymentsOf(it).value = run }
-        return items.mapIndexed { index, item ->
+        val plugins = ArrayList<SettingsTransferOutcome.PluginOutcome>()
+        val results = items.mapIndexed { index, item ->
             val deployment = item.deployment
             fun result(failure: DeploymentException.Reason? = null, detail: String? = null) =
                 DeploymentResult(deployment.kind, deployment.store.name, deployment.name, descriptions[index].target, failure, detail)
@@ -282,8 +400,13 @@ object SettingsImporter {
             run.update(index, DeploymentRun.Status.RUNNING)
             try {
                 item.run { fraction -> run.update(index, DeploymentRun.Status.RUNNING, fraction) }
-                val changes = withContext(Dispatchers.IO) { SettingsImportApplier.write(DeploymentPlanner.completed(plan, listOf(deployment))) }
+                val completed = DeploymentPlanner.completed(plan, listOf(deployment))
+                val changes = withContext(Dispatchers.IO) { SettingsImportApplier.write(completed) }
                 SettingsEffects.run(changes, actions(context))
+                if (completed.plugins.isNotEmpty()) {
+                    val imported = runInterruptible(Dispatchers.IO) { PluginSettingsImports.run(completed.plugins, SettingsRegistry::pluginSettingsProvider, documents) }
+                    imported.mapTo(plugins) { SettingsTransferOutcome.PluginOutcome.of(it, undone = false) }
+                }
                 run.update(index, DeploymentRun.Status.DONE)
                 result()
             } catch (e: CancellationException) {
@@ -296,24 +419,35 @@ object SettingsImporter {
                 result(DeploymentException.Reason.IO, e.message ?: e.javaClass.simpleName)
             }
         }
+        return Deployed(results, plugins)
     }
 
     /**
-     * Undoes the last import (T9): imports its touched categories again from the backup taken before it, deletes the
-     * entries it added to the data categories (P10.3, Q27), forgets it, then falls back from a deleted color library that
-     * held the current color and runs the effect table on the calling thread, the main thread.
-     * zh-CN: 撤销上次导入 (T9): 以导入前的备份再次导入触及的分类, 删除其在数据分类中新增的条目 (P10.3, Q27) 并忘记该操作, 然后在调用线程
-     * (主线程) 从持有当前颜色的已删除颜色库回退, 并执行生效表.
+     * Undoes the last import (T9): imports its touched categories again from the backup taken before it, hands the
+     * plugins of the record their backed up settings (P16.4), deletes the entries it added to the data categories
+     * (P10.3, Q27), forgets it, then falls back from a deleted color library that held the current color and runs the
+     * effect table on the calling thread, the main thread.
+     * zh-CN: 撤销上次导入 (T9): 以导入前的备份再次导入触及的分类, 把备份的设置交还给记录中的插件 (P16.4), 删除其在数据分类中新增的条目
+     * (P10.3, Q27) 并忘记该操作, 然后在调用线程 (主线程) 从持有当前颜色的已删除颜色库回退, 并执行生效表.
      */
     suspend fun undo(context: Context): SettingsTransferOutcome {
         val app = context.applicationContext
-        val (undo, changes, removals) = withContext(Dispatchers.IO) {
+        val (undo, changes, removals, plugins) = withContext(Dispatchers.IO) {
             val vault = vault(app)
-            val undo = vault.undoPlan(environment(app)) ?: throw IOException("There is no import to undo")
+            val providers = if (vault.lastOperation()?.plugins.isNullOrEmpty()) emptyList() else discover()
+            val undo = vault.undoPlan(environment(app), providers = providers) ?: throw IOException("There is no import to undo")
             val changes = SettingsImportApplier.write(undo.plan)
+            val plugins = PluginSettingsImports.run(
+                undo.plan.plugins,
+                { packageName -> providers.firstOrNull { it.packageName == packageName } },
+                { packageName ->
+                    undo.pluginDocuments[packageName]
+                        ?: throw SettingsArchiveException(SettingsArchiveException.Reason.MISSING_FILE, "No backed up settings of $packageName")
+                },
+            )
             val removals = undo.operation.added.orEmpty().map { (id, ids) -> SettingsDataImport.remove(app, id, ids) }
             vault.clearLastOperation()
-            Triple(undo, changes, removals)
+            Undone(undo, changes, removals, plugins.map { SettingsTransferOutcome.PluginOutcome.of(it, undone = true) })
         }
         // As the color library pages do after deleting a library.
         if (removals.any { it.intelligentRemoved }) IntelligentColorEngine.deactivate()
@@ -324,8 +458,17 @@ object SettingsImporter {
             undo.plan, changes, report,
             dataNotUndone = undo.dataNotUndone, backupFailure = backupFailure, launcherIconPending = launcherIconPending(report),
             data = removals.map { SettingsTransferOutcome.DataOutcome(it.id, it.ids.size, 0, failure = it.failure, removed = it.removed, kept = it.kept) },
+            plugins = plugins,
         )
     }
+
+    /** What the background part of [undo] did. */
+    private data class Undone(
+        val undo: SettingsBackupVault.Undo,
+        val changes: List<SettingsEffects.Change>,
+        val removals: List<SettingsDataImport.Removal>,
+        val plugins: List<SettingsTransferOutcome.PluginOutcome>,
+    )
 
     /**
      * Restores the categories of [SettingsWizardState.selected] to their defaults (D11, P8.1): backs up every category
@@ -397,17 +540,30 @@ object SettingsImporter {
     fun environment(context: Context): ImportEnvironment = AndroidDeployments(context).environment()
 
     /**
-     * The deployment items the selection of [state] needs on this device (P7.6, step 3), each with what it shows;
-     * runs on a background thread.
-     * zh-CN: [state] 所选分类在本机需要的部署项 (P7.6, 第 3 步) 及其显示内容; 在后台线程调用.
+     * The deployment items the selection of [state] needs on this device (P7.6, step 3), each with what it shows: the
+     * ticked plugins that are not installed or not enabled among them (P16.5, [DeploymentPlanner.withPlugins]); runs on
+     * a background thread.
+     * zh-CN: [state] 所选分类在本机需要的部署项 (P7.6, 第 3 步) 及其显示内容, 包括勾选的插件中未安装或未启用的 (P16.5,
+     * [DeploymentPlanner.withPlugins]); 在后台线程调用.
      */
     @JvmStatic
     fun pendingDeployments(context: Context, state: SettingsWizardState): List<PendingDeployment> {
         val reader = reader(context, state)
         val device = AndroidDeployments(context)
         val environment = device.environment()
-        val plan = plan(reader, inspect(reader, state.fileName.orEmpty(), context.packageName), state.selected, environment)
+        val planned = plan(reader, inspect(reader, state.fileName.orEmpty(), context.packageName), state.selected, environment, state.selectedPlugins)
+        val plan = DeploymentPlanner.withPlugins(planned, device.plugins)
         return DeploymentPlanner.pending(plan, environment).map { PendingDeployment(it, DeploymentItems.of(it.deployment, device).describe()) }
+    }
+
+    /** The plugin settings providers of this device, none when the discovery fails. zh-CN: 本机的插件设置提供方, 发现失败时为空. */
+    private fun discover(): List<PluginSettingsProvider> = try {
+        SettingsRegistry.pluginSettingsProviders
+    } catch (e: InterruptedException) {
+        Thread.currentThread().interrupt()
+        emptyList()
+    } catch (_: Exception) {
+        emptyList()
     }
 
     private fun deviceKey(context: Context): SettingsDeviceKey? = try {

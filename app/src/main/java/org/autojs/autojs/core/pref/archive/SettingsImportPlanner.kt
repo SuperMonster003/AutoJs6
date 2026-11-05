@@ -11,6 +11,7 @@ import org.autojs.autojs.core.pref.SettingsRegistry
 import org.autojs.autojs.core.pref.TypedValue
 import org.autojs.autojs.core.pref.archive.ImportPlan.Prerequisite
 import org.autojs.autojs.core.pref.archive.ImportPlan.SkipReason
+import org.autojs.autojs.core.pref.plugin.PluginSettingsEnvelope
 import org.autojs.autojs.core.pref.store.SettingsStore
 import org.autojs.autojs.core.pref.store.SettingsStores
 import org.autojs.autojs.core.pref.store.StoreId
@@ -56,9 +57,13 @@ object SettingsImportPlanner {
      * reader gives them already renamed, P7.1). A selected settings category without a file is an error: the wizard
      * lists only the categories of the archive. [plugins] are the plugin directories to import (the manifest's
      * `plugins`; the first phase has no choice per plugin), [providers] the plugin settings providers of this device.
+     * With [documents] (the reader's `plugin`, P16.4) each plugin document is checked before anything else: a file that
+     * cannot be read or unsealed, or that fails the outer check of the contract ([PluginSettingsEnvelope]), is skipped
+     * as `INVALID_VALUE`, a newer `formatVersion` as `NEWER_FORMAT`; without it the files are not opened.
      * zh-CN: 从 [files] (解码后的分类文件, 至少包含 [selected] 的; 读取方已做改名, P7.1) 导入 [selected] 的计划. 勾选的设置分类没有
      * 对应文件属于调用错误: 向导只列出归档中的分类. [plugins] 为要导入的插件目录 (manifest 的 `plugins`; 第一期不能逐个插件选择),
-     * [providers] 为本机的插件设置提供方.
+     * [providers] 为本机的插件设置提供方. 给出 [documents] (读取方的 `plugin`, P16.4) 时先校验每个插件文档: 无法读取或解封, 以及未通过
+     * 契约外层校验 ([PluginSettingsEnvelope]) 的计 `INVALID_VALUE`, `formatVersion` 更高的计 `NEWER_FORMAT`; 不给出时不打开插件文件.
      */
     @JvmStatic
     @JvmOverloads
@@ -73,6 +78,7 @@ object SettingsImportPlanner {
         open: (StoreId) -> SettingsStore = { SettingsStores[it] },
         plugins: List<SettingsArchiveManifest.PluginEntry> = emptyList(),
         providers: List<PluginSettingsProvider> = SettingsRegistry.pluginSettingsProviders,
+        documents: ((String) -> String)? = null,
     ): ImportPlan {
         val byId = files.associateBy { it.category.id }
         val owners = Owners(keys, families)
@@ -88,6 +94,11 @@ object SettingsImportPlanner {
         }
         val imported = ArrayList<String>()
         plugins.distinctBy { it.id }.forEach { plugin ->
+            val rejection = documents?.let { rejectionOf(plugin.id, it) }
+            if (rejection != null) {
+                builder.skips.add(ImportPlan.Skip(ImportPlan.PLUGINS, plugin.id, null, rejection.reason, rejection.detail))
+                return@forEach
+            }
             val installed = plugin.id in environment.installedPlugins
             if (installed && providers.any { it.packageName == plugin.id }) {
                 imported.add(plugin.id)
@@ -97,6 +108,20 @@ object SettingsImportPlanner {
             }
         }
         return ImportPlan(planned, builder.puts, builder.removes, builder.skips, builder.deployments, imported)
+    }
+
+    /**
+     * Why the document of the plugin [packageName] is not handed to it (P16.4): a file that cannot be read or unsealed
+     * ([SettingsArchiveException], the reason as detail) and a document that fails the outer check of the contract
+     * ([PluginSettingsEnvelope]) are `INVALID_VALUE`, a newer `formatVersion` is `NEWER_FORMAT`; null when it may be.
+     */
+    private fun rejectionOf(packageName: String, documents: (String) -> String): PluginSettingsEnvelope.Rejection? {
+        val text = try {
+            documents(packageName)
+        } catch (e: SettingsArchiveException) {
+            return PluginSettingsEnvelope.Rejection(SkipReason.INVALID_VALUE, e.reason.name)
+        }
+        return PluginSettingsEnvelope.check(packageName, text)
     }
 
     /** The declaration that owns a stored name: a declared key, else a member of the longest matching key family. */

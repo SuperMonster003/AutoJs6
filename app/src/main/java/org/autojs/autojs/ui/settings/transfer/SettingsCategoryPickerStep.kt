@@ -61,7 +61,11 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
  * (D25), which ask the D2 warning when ticked (once per plugin and wizard run, [SettingsWizardState.pluginsConfirmed]);
  * a plugin whose call failed is greyed out with the reason. "Next" waits for the plugin rows too and remembers the
  * unticked plugins that are not sensitive with the categories ([SettingsPluginSelection.toRemember], appendix C Q57).
- * "Select all" / "Deselect all" / "Invert selection" cover the plugin rows as well.
+ * "Select all" / "Deselect all" / "Invert selection" cover the plugin rows as well. The import lists the plugins of the
+ * file the same way (P16.4, D19) with the entries of the manifest ([SettingsImporter.pluginChoices]): sensitive ones
+ * start unticked like `credentials`, a plugin without a settings provider on this device now says so and can be ticked
+ * (the import offers to install or enable it, D29), and a sealed plugin with a password slot asks for the password of
+ * the file like the credentials.
  *
  * zh-CN: 导出, 导入与恢复默认向导的分类步骤 (ROADMAP T10, D2 / D6 / D11): 按页面顺序列出 [SettingsCategoryChoices] 的行, 每项显示条目数 (导出为当前
  * 设置, 导入为 manifest 的记录), 底部为 "全选" / "全不选" / "反选" (与 IDEA 一致). 导入只列出文件中的分类 (P7.5), 以其他设备密钥
@@ -75,7 +79,9 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
  * 导出在各分类之后的 "官方插件" 分组下列出官方插件 (T26, P16.3): [SettingsRegistry.pluginSettingsProviders] 发现的插件在本步骤加载时各导出
  * 一次 ([PluginSettingsCollector]), 每行显示应用 label 与文档的条目数. 默认勾选, sensitive 插件除外 (D25), 勾选时弹 D2 警告 (每个插件每次
  * 运行向导一次, [SettingsWizardState.pluginsConfirmed]); 调用失败的插件灰显并注明原因. "下一步" 同样等待插件行加载完成, 与分类一起
- * 记住取消勾选的非 sensitive 插件 ([SettingsPluginSelection.toRemember], 附录 C Q57). "全选" / "全不选" / "反选" 同样作用于插件行.
+ * 记住取消勾选的非 sensitive 插件 ([SettingsPluginSelection.toRemember], 附录 C Q57). "全选" / "全不选" / "反选" 同样作用于插件行. 导入
+ * 以同样方式列出文件中的插件 (P16.4, D19), 条目数取自 manifest ([SettingsImporter.pluginChoices]): sensitive 插件与 `credentials` 一样默认
+ * 不勾选, 本机当前没有设置提供方的插件注明这一点且仍可勾选 (导入时询问安装或启用, D29), 带口令槽的加密插件与凭据一样询问文件的口令.
  */
 class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.PICK_CATEGORIES) {
 
@@ -168,9 +174,35 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
             publish(current.selected, plugins)
         }
 
+        // Lists the plugins of the file off the main thread (P16.4), then ticks [tick] among them: rows already shown
+        // stay while they are listed again (a password opened some of them), and "Next" waits for the new rows.
+        suspend fun importPlugins(tick: String? = null) {
+            pluginChoices?.let {
+                pluginChoices = null
+                adapter.setPlugins(it, loading = true)
+                dialog?.getActionButton(DialogAction.POSITIVE)?.isEnabled = false
+            }
+            val snapshot = current
+            val choices = runInterruptible(Dispatchers.IO) {
+                try {
+                    SettingsImporter.pluginChoices(activity, snapshot)
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+            showPlugins(choices)
+            if (tick != null) publish(current.selected, SettingsPluginSelection.normalize(current.selectedPlugins + tick, choices))
+        }
+
         // Discovers the plugins and exports each of them once off the main thread (T26); the calls are interrupted when
-        // the step ends first.
+        // the step ends first. The import lists the plugins of the file ([importPlugins]).
         suspend fun loadPlugins() {
+            if (state.kind == Kind.IMPORT) {
+                importPlugins()
+                return
+            }
             if (state.kind != Kind.EXPORT) {
                 showPlugins(emptyList())
                 return
@@ -201,14 +233,40 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
             }
         }
 
-        // A password opens the sealed row (P7.7): the rows are loaded again with it, and the row is ticked.
+        // The file has one password for its sealed parts: once it opens one of them, the state keeps it.
+        fun remember(password: SettingsPassword) {
+            SettingsPasswords.forget(current.password)
+            current = current.copy(password = SettingsPasswords.remember(password))
+            wizard.host.wizardState = current
+        }
+
+        // A password opens the sealed row (P7.7): the rows are loaded again with it, and the row is ticked. The same
+        // password opens the sealed plugins of the file, so their rows are listed again too (P16.4).
         fun unlock(category: SettingCategory) {
             launch {
-                val password = askPassword(wizard, current, category) ?: return@launch
-                SettingsPasswords.forget(current.password)
-                current = current.copy(password = SettingsPasswords.remember(password))
-                wizard.host.wizardState = current
+                val snapshot = current
+                val password = askPassword(wizard, activity.getString(R.string.settings_transfer_password_wrong), R.string.settings_transfer_password_skip) {
+                    SettingsImporter.checkPassword(activity, snapshot, category.id, it)
+                } ?: return@launch
+                remember(password)
                 load(current.selected + category.id)
+                if (pluginChoices.orEmpty().any { it.state == SettingsPluginChoice.State.PASSWORD }) importPlugins()
+            }
+        }
+
+        // A password opens the sealed plugin row like a category (P16.4): the rows are loaded again with it, and the
+        // plugin is ticked.
+        fun unlockPlugin(row: SettingsPluginChoice) {
+            launch {
+                val snapshot = current
+                val password = askPassword(
+                    wizard,
+                    activity.getString(R.string.settings_transfer_password_wrong_plugin, row.label),
+                    R.string.settings_transfer_password_skip_plugin,
+                ) { SettingsImporter.checkPluginPassword(activity, snapshot, row.packageName, it) } ?: return@launch
+                remember(password)
+                load(current.selected)
+                importPlugins(tick = row.packageName)
             }
         }
 
@@ -263,7 +321,12 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
             onPluginToggle = { row ->
                 pluginChoices?.let { request(current.selected, SettingsPluginSelection.toggled(current.selectedPlugins, row.packageName, it)) }
             },
-            onPluginLocked = { ViewUtils.showToast(activity, R.string.settings_transfer_locked_no_password, true) },
+            onPluginLocked = { row ->
+                when (row.state) {
+                    SettingsPluginChoice.State.PASSWORD -> unlockPlugin(row)
+                    else -> ViewUtils.showToast(activity, R.string.settings_transfer_locked_no_password_plugin, true)
+                }
+            },
         )
         adapter.setSelection(current.selected, current.selectedPlugins)
         adapter.setRefine(current.refine)
@@ -328,13 +391,14 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
     }
 
     /**
-     * Asks for the password of the sealed [category] of the import (P7.7, D23 / T21) and checks it off the main thread
-     * behind a progress dialog; a wrong password offers to try again or to skip the credentials. Returns the password
-     * that opens the category, or null when the user cancels or skips (the row stays locked).
-     * zh-CN: 询问导入文件中加密分类 [category] 的口令 (P7.7, D23 / T21), 在主线程之外校验并显示进度; 口令错误时可重试或跳过凭据. 返回能
-     * 打开该分类的口令; 用户取消或跳过时为 null (该行保持锁定).
+     * Asks for the password of a sealed row of the import, a category (P7.7, D23 / T21) or a plugin (P16.4), and checks
+     * it with [check] off the main thread behind a progress dialog; a wrong password says [wrong] and offers to try
+     * again or to skip the row ([skipRes]). Returns the password that opens the row, or null when the user cancels or
+     * skips (the row stays locked).
+     * zh-CN: 询问导入文件中加密行的口令, 分类 (P7.7, D23 / T21) 或插件 (P16.4), 在主线程之外以 [check] 校验并显示进度; 口令错误时提示
+     * [wrong], 可重试或跳过该行 ([skipRes]). 返回能打开该行的口令; 用户取消或跳过时为 null (该行保持锁定).
      */
-    private suspend fun askPassword(wizard: SettingsWizard, state: SettingsWizardState, category: SettingCategory): SettingsPassword? {
+    private suspend fun askPassword(wizard: SettingsWizard, wrong: CharSequence, skipRes: Int, check: (SettingsPassword) -> Boolean): SettingsPassword? {
         val activity = wizard.host.hostActivity
         while (true) {
             val binding = DialogSettingsPasswordBinding.inflate(LayoutInflater.from(activity))
@@ -367,7 +431,7 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
                 .cancelable(false)
                 .show()
             val opens = try {
-                withContext(Dispatchers.IO) { SettingsImporter.checkPassword(activity, state, category.id, password) }
+                withContext(Dispatchers.IO) { check(password) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -379,10 +443,10 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
             if (opens) return password
             val again = MaterialDialog.Builder(activity)
                 .title(R.string.settings_transfer_password_wrong_title)
-                .content(R.string.settings_transfer_password_wrong)
+                .content(wrong)
                 .widgetThemeColor()
                 .canceledOnTouchOutside(false)
-                .negativeText(R.string.settings_transfer_password_skip)
+                .negativeText(skipRes)
                 .negativeColorRes(R.color.dialog_button_default)
                 .positiveText(R.string.dialog_button_retry)
                 .positiveColorRes(R.color.dialog_button_attraction)
@@ -616,7 +680,8 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
                     SettingsPluginChoice.State.PASSWORD -> context.getString(R.string.settings_transfer_category_password)
                     SettingsPluginChoice.State.SELECTABLE -> {
                         val entries = context.resources.getQuantityString(R.plurals.settings_transfer_category_entries, row.entries, row.entries)
-                        if (row.sensitive) context.getString(R.string.settings_transfer_plugin_sensitive, entries) else entries
+                        val text = if (row.sensitive) context.getString(R.string.settings_transfer_plugin_sensitive, entries) else entries
+                        if (row.missing) context.getString(R.string.settings_transfer_plugin_missing, text) else text
                     }
                 }
                 binding.settingsCategoryPickerItemCheckbox.apply {

@@ -889,6 +889,7 @@
     <string name="settings_transfer_import_summary">選擇設定檔案與要匯入的分類</string>
     <string name="settings_transfer_import_unknown_categories">本版本不認識的分類 (將略過): %1$d 個</string>
     <string name="settings_transfer_locked_no_password">這些憑證匯出時未設密碼, 只能在匯出它們的裝置上的 AutoJs6 中匯入</string>
+    <string name="settings_transfer_locked_no_password_plugin">這些外掛設定匯出時未設密碼, 只能在匯出它們的裝置上的 AutoJs6 中匯入</string>
     <string name="settings_transfer_password">密碼</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">正在驗證密碼...</string>
     <string name="settings_transfer_password_confirm">再次輸入密碼</string>
@@ -900,7 +901,9 @@
     <string name="settings_transfer_password_set_title">憑證密碼</string>
     <string name="settings_transfer_password_set_title_plugins">外掛金鑰密碼</string>
     <string name="settings_transfer_password_skip">略過憑證</string>
+    <string name="settings_transfer_password_skip_plugin">略過該外掛</string>
     <string name="settings_transfer_password_wrong">該密碼無法開啟檔案中的憑證. 可以重試, 也可以略過憑證, 只匯入其他分類.</string>
+    <string name="settings_transfer_password_wrong_plugin">該密碼無法開啟檔案中 %1$s 的設定. 可以重試, 也可以略過該外掛, 只匯入其他內容.</string>
     <string name="settings_transfer_password_wrong_title">密碼錯誤</string>
     <string name="settings_transfer_pick_deployments">以下匯入的設定需要先在本機部署: 勾選的項目將被部署, 未勾選的項目保持目前的值</string>
     <string name="settings_transfer_pick_export">選擇要匯出的分類</string>
@@ -910,6 +913,7 @@
     <string name="settings_transfer_plugin_failure_denied">拒絕存取</string>
     <string name="settings_transfer_plugin_failure_failed">處理失敗</string>
     <string name="settings_transfer_plugin_failure_timeout">回應逾時</string>
+    <string name="settings_transfer_plugin_missing">%1$s, 本機暫不可用</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, 含金鑰或權杖</string>
     <string name="settings_transfer_plugin_sensitive_warning">%1$s 的設定含金鑰或權杖, 將以本機金鑰加密寫入檔案. 不設密碼時只能在本機的 AutoJs6 中匯入, 其他裝置或恢復原廠設定後無法匯入; 下一頁可設定密碼, 以便在其他裝置上匯入. 這種加密可被離線破解, 請仍然妥善保管匯出的檔案.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">匯出外掛金鑰?</string>
@@ -938,6 +942,10 @@
     <string name="settings_transfer_result_effects_failed">未能立即生效 (重啟後生效): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">關閉本頁後切換啟動器圖示, AutoJs6 可能隨之退出介面, 請從新圖示重新開啟</string>
     <string name="settings_transfer_result_notification_permission">前臺服務需要傳送通知的權限</string>
+    <string name="settings_transfer_result_plugin_backup_failed">匯入前未能備份其設定: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: 寫入 %2$d 項, 略過 %3$d 項</string>
+    <string name="settings_transfer_result_plugin_not_undone">復原本次匯入不會還原 %1$s 的設定: 內部備份中沒有它們</string>
+    <string name="settings_transfer_result_plugin_restart">部分已匯入的設定在外掛重啟後生效: %1$s</string>
     <string name="settings_transfer_result_restart">部分設定在 AutoJs6 重啟後生效</string>
     <string name="settings_transfer_result_restore_shortcuts">還原快捷方式</string>
     <string name="settings_transfer_result_shortcuts_kept">保留了桌面上的快捷方式: %1$d 項</string>

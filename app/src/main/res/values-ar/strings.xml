@@ -894,6 +894,7 @@
     <string name="settings_transfer_import_summary">اختر ملف إعدادات والفئات المراد استيرادها</string>
     <string name="settings_transfer_import_unknown_categories">فئات لا يعرفها هذا الإصدار (سيتم تخطيها): %1$d</string>
     <string name="settings_transfer_locked_no_password">تم تصدير بيانات الاعتماد هذه دون كلمة مرور, لذا لا يمكن استيرادها إلا في AutoJs6 على الجهاز الذي صدّرها</string>
+    <string name="settings_transfer_locked_no_password_plugin">تم تصدير إعدادات الإضافة هذه دون كلمة مرور, لذا لا يمكن استيرادها إلا في AutoJs6 على الجهاز الذي صدّرها</string>
     <string name="settings_transfer_password">كلمة المرور</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">جارٍ التحقق من كلمة المرور...</string>
     <string name="settings_transfer_password_confirm">أعد إدخال كلمة المرور</string>
@@ -905,7 +906,9 @@
     <string name="settings_transfer_password_set_title">كلمة مرور بيانات الاعتماد</string>
     <string name="settings_transfer_password_set_title_plugins">كلمة مرور مفاتيح الإضافات</string>
     <string name="settings_transfer_password_skip">تخطي بيانات الاعتماد</string>
+    <string name="settings_transfer_password_skip_plugin">تخطي هذه الإضافة</string>
     <string name="settings_transfer_password_wrong">كلمة المرور هذه لا تفتح بيانات الاعتماد في الملف. أعد المحاولة, أو تخطَّ بيانات الاعتماد واستورد الفئات الأخرى.</string>
+    <string name="settings_transfer_password_wrong_plugin">كلمة المرور هذه لا تفتح إعدادات %1$s في الملف. أعد المحاولة, أو تخطَّ هذه الإضافة واستورد الباقي.</string>
     <string name="settings_transfer_password_wrong_title">كلمة مرور خاطئة</string>
     <string name="settings_transfer_pick_deployments">تحتاج هذه الإعدادات المستوردة أولا إلى نشر على هذا الجهاز. يتم نشر العناصر المحددة, وتحتفظ العناصر الأخرى بقيمها الحالية.</string>
     <string name="settings_transfer_pick_export">اختر الفئات المراد تصديرها</string>
@@ -915,6 +918,7 @@
     <string name="settings_transfer_plugin_failure_denied">تم رفض الوصول</string>
     <string name="settings_transfer_plugin_failure_failed">فشل</string>
     <string name="settings_transfer_plugin_failure_timeout">انتهت مهلة الاستجابة</string>
+    <string name="settings_transfer_plugin_missing">%1$s, غير متاح على هذا الجهاز بعد</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, يحتوي على مفاتيح أو رموز</string>
     <string name="settings_transfer_plugin_sensitive_warning">تحتوي إعدادات %1$s على مفاتيح أو رموز تُشفَّر بمفتاح هذا الجهاز قبل كتابتها في الملف. بدون كلمة مرور لا يمكن استيرادها إلا في AutoJs6 على هذا الجهاز, وليس على جهاز آخر أو بعد إعادة ضبط المصنع. تتيح الصفحة التالية تعيين كلمة مرور لاستيرادها على أجهزة أخرى. يمكن كسر هذا التشفير دون اتصال, لذا احتفظ بالملف في مكان آمن على أي حال.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">تصدير مفاتيح الإضافات?</string>
@@ -943,6 +947,10 @@
     <string name="settings_transfer_result_effects_failed">لم يتم التطبيق بعد (سيتم التطبيق بعد إعادة البدء): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">تتغير أيقونة التشغيل عند إغلاق هذه الصفحة. قد يغادر AutoJs6 الشاشة عندها; افتحه مرة أخرى من أيقونته الجديدة.</string>
     <string name="settings_transfer_result_notification_permission">تحتاج خدمة المقدمة إلى إذن نشر الإشعارات</string>
+    <string name="settings_transfer_result_plugin_backup_failed">تعذّر نسخ إعداداتها احتياطيًا أولًا: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: كُتب %2$d, وتم تخطي %3$d</string>
+    <string name="settings_transfer_result_plugin_not_undone">التراجع عن هذا الاستيراد لا يستعيد إعدادات %1$s: فهي ليست في النسخة الاحتياطية الداخلية</string>
+    <string name="settings_transfer_result_plugin_restart">تسري بعض الإعدادات المستوردة بعد إعادة تشغيل الإضافة: %1$s</string>
     <string name="settings_transfer_result_restart">تسري بعض الإعدادات بعد إعادة بدء AutoJs6</string>
     <string name="settings_transfer_result_restore_shortcuts">استعادة الاختصارات</string>
     <string name="settings_transfer_result_shortcuts_kept">تم الإبقاء على الاختصارات الموجودة على الشاشة الرئيسية: %1$d</string>

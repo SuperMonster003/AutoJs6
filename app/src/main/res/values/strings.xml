@@ -887,6 +887,7 @@
     <string name="settings_transfer_import_summary">Choose a settings file and the categories to import</string>
     <string name="settings_transfer_import_unknown_categories">Categories unknown to this version (skipped): %1$d</string>
     <string name="settings_transfer_locked_no_password">These credentials were exported without a password, so only AutoJs6 on the device that exported them can import them</string>
+    <string name="settings_transfer_locked_no_password_plugin">These plugin settings were exported without a password, so only AutoJs6 on the device that exported them can import them</string>
     <string name="settings_transfer_password">Password</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">Checking the password...</string>
     <string name="settings_transfer_password_confirm">Repeat the password</string>
@@ -898,7 +899,9 @@
     <string name="settings_transfer_password_set_title">Password for credentials</string>
     <string name="settings_transfer_password_set_title_plugins">Password for plugin keys</string>
     <string name="settings_transfer_password_skip">Skip credentials</string>
+    <string name="settings_transfer_password_skip_plugin">Skip this plugin</string>
     <string name="settings_transfer_password_wrong">This password does not open the credentials of the file. Try again, or skip the credentials and import the other categories.</string>
+    <string name="settings_transfer_password_wrong_plugin">This password does not open the settings of %1$s in the file. Try again, or skip this plugin and import the rest.</string>
     <string name="settings_transfer_password_wrong_title">Wrong password</string>
     <string name="settings_transfer_pick_deployments">These imported settings need something on this device first. Ticked items are deployed, unticked ones keep their current values.</string>
     <string name="settings_transfer_pick_export">Choose the categories to export</string>
@@ -908,6 +911,7 @@
     <string name="settings_transfer_plugin_failure_denied">access denied</string>
     <string name="settings_transfer_plugin_failure_failed">failed</string>
     <string name="settings_transfer_plugin_failure_timeout">timed out</string>
+    <string name="settings_transfer_plugin_missing">%1$s, not available on this device yet</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, contains keys or tokens</string>
     <string name="settings_transfer_plugin_sensitive_warning">The settings of %1$s contain keys or tokens, which are encrypted with a key of this device. Without a password, only AutoJs6 on this device can import them, not another device, and not after a factory reset; the next page lets you set a password for importing them elsewhere. The encryption can be broken offline, so keep the file safe all the same.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">Export plugin keys?</string>
@@ -936,6 +940,10 @@
     <string name="settings_transfer_result_effects_failed">Not applied yet (applied after a restart): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">The launcher icon changes when this page closes. AutoJs6 may leave the screen then; open it again from its new icon.</string>
     <string name="settings_transfer_result_notification_permission">The foreground service needs the permission to post notifications</string>
+    <string name="settings_transfer_result_plugin_backup_failed">could not back up its settings first: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: %2$d written, %3$d skipped</string>
+    <string name="settings_transfer_result_plugin_not_undone">Undoing this import does not restore the settings of %1$s: they are not in the internal backup</string>
+    <string name="settings_transfer_result_plugin_restart">Some imported settings take effect after the plugin restarts: %1$s</string>
     <string name="settings_transfer_result_restart">Some settings take effect after AutoJs6 restarts</string>
     <string name="settings_transfer_result_restore_shortcuts">Restore shortcuts</string>
     <string name="settings_transfer_result_shortcuts_kept">Shortcuts kept on the home screen: %1$d</string>

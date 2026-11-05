@@ -892,6 +892,7 @@
     <string name="settings_transfer_import_summary">Elija un archivo de configuración y las categorías que desea importar</string>
     <string name="settings_transfer_import_unknown_categories">Categorías que esta versión no conoce (se omiten): %1$d</string>
     <string name="settings_transfer_locked_no_password">Estas credenciales se exportaron sin contraseña, por lo que solo AutoJs6 en el dispositivo que las exportó puede importarlas</string>
+    <string name="settings_transfer_locked_no_password_plugin">Esta configuración del plugin se exportó sin contraseña, por lo que solo AutoJs6 en el dispositivo que la exportó puede importarla</string>
     <string name="settings_transfer_password">Contraseña</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">Comprobando la contraseña...</string>
     <string name="settings_transfer_password_confirm">Repita la contraseña</string>
@@ -903,7 +904,9 @@
     <string name="settings_transfer_password_set_title">Contraseña de las credenciales</string>
     <string name="settings_transfer_password_set_title_plugins">Contraseña de las claves de plugins</string>
     <string name="settings_transfer_password_skip">Omitir credenciales</string>
+    <string name="settings_transfer_password_skip_plugin">Omitir este plugin</string>
     <string name="settings_transfer_password_wrong">Esta contraseña no abre las credenciales del archivo. Vuelva a intentarlo u omita las credenciales e importe las demás categorías.</string>
+    <string name="settings_transfer_password_wrong_plugin">Esta contraseña no abre la configuración de %1$s del archivo. Vuelva a intentarlo u omita este plugin e importe el resto.</string>
     <string name="settings_transfer_password_wrong_title">Contraseña incorrecta</string>
     <string name="settings_transfer_pick_deployments">Estas configuraciones importadas necesitan primero un despliegue en este dispositivo. Los elementos marcados se despliegan; los demás conservan su valor actual.</string>
     <string name="settings_transfer_pick_export">Elija las categorías que desea exportar</string>
@@ -913,6 +916,7 @@
     <string name="settings_transfer_plugin_failure_denied">acceso denegado</string>
     <string name="settings_transfer_plugin_failure_failed">error</string>
     <string name="settings_transfer_plugin_failure_timeout">tiempo de espera agotado</string>
+    <string name="settings_transfer_plugin_missing">%1$s, aún no disponible en este dispositivo</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, contiene claves o tokens</string>
     <string name="settings_transfer_plugin_sensitive_warning">La configuración de %1$s contiene claves o tokens, que se cifran con una clave de este dispositivo. Sin contraseña, solo AutoJs6 en este dispositivo puede importarlos, no otro dispositivo ni tras un restablecimiento de fábrica; la página siguiente permite establecer una contraseña para importarlos en otros dispositivos. Este cifrado puede romperse sin conexión, así que guarde el archivo en un lugar seguro de todos modos.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">Exportar las claves de los plugins?</string>
@@ -941,6 +945,10 @@
     <string name="settings_transfer_result_effects_failed">Todavía no aplicado (se aplica tras reiniciar): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">El icono del lanzador cambia al cerrar esta página. AutoJs6 puede salir de la pantalla; vuelva a abrirlo desde su nuevo icono.</string>
     <string name="settings_transfer_result_notification_permission">El servicio de primer plano necesita el permiso para publicar notificaciones</string>
+    <string name="settings_transfer_result_plugin_backup_failed">no se pudo hacer antes una copia de seguridad de su configuración: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: %2$d escritos, %3$d omitidos</string>
+    <string name="settings_transfer_result_plugin_not_undone">Deshacer esta importación no restaura la configuración de %1$s: no está en la copia de seguridad interna</string>
+    <string name="settings_transfer_result_plugin_restart">Parte de la configuración importada surte efecto tras reiniciar el plugin: %1$s</string>
     <string name="settings_transfer_result_restart">Algunas configuraciones surten efecto después de reiniciar AutoJs6</string>
     <string name="settings_transfer_result_restore_shortcuts">Restaurar accesos directos</string>
     <string name="settings_transfer_result_shortcuts_kept">Accesos directos conservados en la pantalla de inicio: %1$d</string>

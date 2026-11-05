@@ -892,6 +892,7 @@
     <string name="settings_transfer_import_summary">Choisissez un fichier de paramètres et les catégories à importer</string>
     <string name="settings_transfer_import_unknown_categories">Catégories inconnues de cette version (ignorées): %1$d</string>
     <string name="settings_transfer_locked_no_password">Ces identifiants ont été exportés sans mot de passe, seul AutoJs6 sur l\'appareil qui les a exportés peut donc les importer</string>
+    <string name="settings_transfer_locked_no_password_plugin">Ces paramètres du plugin ont été exportés sans mot de passe, seul AutoJs6 sur l\'appareil qui les a exportés peut donc les importer</string>
     <string name="settings_transfer_password">Mot de passe</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">Vérification du mot de passe...</string>
     <string name="settings_transfer_password_confirm">Répétez le mot de passe</string>
@@ -903,7 +904,9 @@
     <string name="settings_transfer_password_set_title">Mot de passe des identifiants</string>
     <string name="settings_transfer_password_set_title_plugins">Mot de passe des clés de plugins</string>
     <string name="settings_transfer_password_skip">Ignorer les identifiants</string>
+    <string name="settings_transfer_password_skip_plugin">Ignorer ce plugin</string>
     <string name="settings_transfer_password_wrong">Ce mot de passe n\'ouvre pas les identifiants du fichier. Réessayez, ou ignorez les identifiants et importez les autres catégories.</string>
+    <string name="settings_transfer_password_wrong_plugin">Ce mot de passe n\'ouvre pas les paramètres de %1$s du fichier. Réessayez, ou ignorez ce plugin et importez le reste.</string>
     <string name="settings_transfer_password_wrong_title">Mot de passe incorrect</string>
     <string name="settings_transfer_pick_deployments">Ces paramètres importés nécessitent d\'abord un déploiement sur cet appareil. Les éléments cochés sont déployés, les autres gardent leur valeur actuelle.</string>
     <string name="settings_transfer_pick_export">Choisissez les catégories à exporter</string>
@@ -913,6 +916,7 @@
     <string name="settings_transfer_plugin_failure_denied">accès refusé</string>
     <string name="settings_transfer_plugin_failure_failed">échec</string>
     <string name="settings_transfer_plugin_failure_timeout">délai dépassé</string>
+    <string name="settings_transfer_plugin_missing">%1$s, pas encore disponible sur cet appareil</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, contient des clés ou des jetons</string>
     <string name="settings_transfer_plugin_sensitive_warning">Les paramètres de %1$s contiennent des clés ou des jetons, qui sont chiffrés avec une clé de cet appareil. Sans mot de passe, seul AutoJs6 sur cet appareil peut les importer, pas un autre appareil ni après une réinitialisation d\'usine. La page suivante permet de définir un mot de passe pour les importer ailleurs. Ce chiffrement peut être cassé hors ligne, conservez donc tout de même le fichier en lieu sûr.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">Exporter les clés des plugins?</string>
@@ -941,6 +945,10 @@
     <string name="settings_transfer_result_effects_failed">Non appliqué pour l\'instant (appliqué après un redémarrage): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">L\'icône du lanceur change à la fermeture de cette page. AutoJs6 peut alors quitter l\'écran; rouvrez-le depuis sa nouvelle icône.</string>
     <string name="settings_transfer_result_notification_permission">Le service d\'avant-plan a besoin de l\'autorisation de publier des notifications</string>
+    <string name="settings_transfer_result_plugin_backup_failed">impossible de sauvegarder d\'abord ses paramètres: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: %2$d écrits, %3$d ignorés</string>
+    <string name="settings_transfer_result_plugin_not_undone">Annuler cette importation ne restaure pas les paramètres de %1$s: ils ne sont pas dans la sauvegarde interne</string>
+    <string name="settings_transfer_result_plugin_restart">Certains paramètres importés prennent effet après le redémarrage du plugin: %1$s</string>
     <string name="settings_transfer_result_restart">Certains paramètres prennent effet après le redémarrage de AutoJs6</string>
     <string name="settings_transfer_result_restore_shortcuts">Restaurer les raccourcis</string>
     <string name="settings_transfer_result_shortcuts_kept">Raccourcis conservés sur l\'écran d\'accueil: %1$d</string>

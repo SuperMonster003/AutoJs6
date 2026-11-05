@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.pref.archive
 
 import org.autojs.autojs.core.pref.KeyFamily
+import org.autojs.autojs.core.pref.PluginSettingsProvider
 import org.autojs.autojs.core.pref.PrefKey
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingsJson
@@ -65,9 +66,9 @@ class SettingsBackupVault @JvmOverloads constructor(
     /**
      * One backup file: the operation, its time as named (`yyyyMMdd-HHmmss`) and a counter of the same second; [omitted]
      * are the sensitive categories [backup] left out for want of the device key (appendix C Q39; a listed backup does
-     * not know them).
+     * not know them); [omittedPlugins] are the sensitive plugins left out the same way (appendix C Q59, P16.4).
      * zh-CN: 一份备份文件: 操作, 文件名中的时间与同一秒内的序号; [omitted] 为 [backup] 因取不到设备密钥而略去的敏感分类 (附录 C Q39;
-     * 列出的备份不含这一项).
+     * 列出的备份不含这一项); [omittedPlugins] 为同样略去的 sensitive 插件 (附录 C Q59, P16.4).
      */
     data class Backup @JvmOverloads constructor(
         val file: File,
@@ -75,6 +76,7 @@ class SettingsBackupVault @JvmOverloads constructor(
         val time: String,
         val sequence: Int,
         val omitted: List<String> = emptyList(),
+        val omittedPlugins: List<String> = emptyList(),
     ) {
         val name: String
             get() = file.name
@@ -84,8 +86,11 @@ class SettingsBackupVault @JvmOverloads constructor(
      * The record of the last import or reset ([LAST_OPERATION]): when it ran, the backup taken before it, the settings
      * and data categories it touched, and the entries it added to those data categories ([added], per category id:
      * shortcut ids, or the row ids of the new color libraries, P10.3); a record written before P10.3 has no [added].
+     * [plugins] are the plugins the import handed settings to whose own settings the backup holds (P16.4): the undo hands
+     * those back.
      * zh-CN: 最近一次导入或恢复默认的记录: 运行时间, 之前生成的备份, 触及的设置分类与数据分类, 以及在这些数据分类中新增的条目 ([added],
-     * 按分类 id: 快捷方式 id 或新颜色库的行 id, P10.3); P10.3 之前写入的记录没有 [added].
+     * 按分类 id: 快捷方式 id 或新颜色库的行 id, P10.3); P10.3 之前写入的记录没有 [added]. [plugins] 为本次导入交给了设置且其原设置在
+     * 备份中的插件 (P16.4), 撤销时交还.
      */
     data class LastOperation @JvmOverloads constructor(
         val operation: Operation,
@@ -94,6 +99,7 @@ class SettingsBackupVault @JvmOverloads constructor(
         val categories: List<String>,
         val data: List<String> = emptyList(),
         val added: Map<String, List<String>>? = null,
+        val plugins: List<String> = emptyList(),
     ) {
 
         /**
@@ -109,7 +115,10 @@ class SettingsBackupVault @JvmOverloads constructor(
             "backup" to backup,
             "categories" to categories,
             "data" to data,
-        ).apply { if (added != null) put("added", added) }
+        ).apply {
+            if (added != null) put("added", added)
+            if (plugins.isNotEmpty()) put("plugins", plugins)
+        }
 
         companion object {
 
@@ -129,7 +138,10 @@ class SettingsBackupVault @JvmOverloads constructor(
                         category to ((ids as? List<*>)?.map { it as? String ?: return null } ?: return null)
                     }
                 }
-                return LastOperation(operation, time, backup, categories, data, added)
+                val plugins = root["plugins"]?.let { json ->
+                    (json as? List<*>)?.map { (it as? String)?.takeIf(SettingsArchive::isPackageName) ?: return null } ?: return null
+                } ?: emptyList()
+                return LastOperation(operation, time, backup, categories, data, added, plugins)
             }
 
             private fun strings(json: Any?): List<String>? =
@@ -141,11 +153,18 @@ class SettingsBackupVault @JvmOverloads constructor(
      * What undoing the last operation does: the plan of importing its touched categories from its backup (no
      * deployment items), and the touched data categories it leaves as they are ([LastOperation.dataNotUndone]: a record
      * before P10.3; the result page tells about them only when there are any). The entries added to the other data
-     * categories ([LastOperation.added]) are removed by the caller, which knows their pages.
+     * categories ([LastOperation.added]) are removed by the caller, which knows their pages. [pluginDocuments] are the
+     * backed up documents of the plugins the plan hands settings back to ([ImportPlan.plugins], P16.4).
      * zh-CN: 撤销上次操作的内容: 以其备份导入触及分类的计划 (没有部署项), 以及保持原样的触及数据分类 ([LastOperation.dataNotUndone]: P10.3
-     * 之前的记录; 结果页只在有这类分类时提示). 其他数据分类中新增的条目 ([LastOperation.added]) 由了解其页面的调用方删除.
+     * 之前的记录; 结果页只在有这类分类时提示). 其他数据分类中新增的条目 ([LastOperation.added]) 由了解其页面的调用方删除. [pluginDocuments]
+     * 为计划交还设置的插件 ([ImportPlan.plugins], P16.4) 在备份中的文档.
      */
-    data class Undo(val operation: LastOperation, val plan: ImportPlan, val dataNotUndone: List<String>)
+    data class Undo @JvmOverloads constructor(
+        val operation: LastOperation,
+        val plan: ImportPlan,
+        val dataNotUndone: List<String>,
+        val pluginDocuments: Map<String, String> = emptyMap(),
+    )
 
     /** The backups, newest first. zh-CN: 全部备份, 最新的在前. */
     fun backups(): List<Backup> = (directory.listFiles() ?: emptyArray()).mapNotNull(::backupOf)
@@ -155,9 +174,12 @@ class SettingsBackupVault @JvmOverloads constructor(
      * Writes [snapshot] (every settings category: `SettingsSnapshot.capture(SettingCategory.ALL)`) and [data] as the
      * backup of [operation], then keeps the newest [keep] backups ([prune]); returns the backup. Without the device key
      * the sensitive categories (credentials) are left out ([Backup.omitted], appendix C Q39), so an undo does not restore
-     * them. A failed write leaves no partial file behind.
+     * them. [plugins] are the documents the plugins exported for `backup` (D30, P16.4); without the device key the
+     * sensitive ones are left out as well ([Backup.omittedPlugins], appendix C Q59). A failed write leaves no partial
+     * file behind.
      * zh-CN: 把 [snapshot] (全部设置分类) 与 [data] 写为 [operation] 的备份, 然后只保留最新的 [keep] 份 ([prune]); 返回该备份.
-     * 取不到设备密钥时略去敏感分类 (凭据, [Backup.omitted], 附录 C Q39), 撤销不恢复它们. 写入失败不留下不完整的文件.
+     * 取不到设备密钥时略去敏感分类 (凭据, [Backup.omitted], 附录 C Q39), 撤销不恢复它们. [plugins] 为插件以 `backup` 用途导出的文档
+     * (D30, P16.4), 取不到设备密钥时同样略去 sensitive 的插件 ([Backup.omittedPlugins], 附录 C Q59). 写入失败不留下不完整的文件.
      */
     @JvmOverloads
     fun backup(
@@ -166,6 +188,7 @@ class SettingsBackupVault @JvmOverloads constructor(
         host: SettingsArchiveManifest.Host,
         device: SettingsArchiveManifest.Device,
         data: List<SettingsArchiveWriter.DataFile> = emptyList(),
+        plugins: List<SettingsArchiveWriter.PluginFile> = emptyList(),
     ): Backup {
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create $directory")
         val now = clock()
@@ -175,9 +198,13 @@ class SettingsBackupVault @JvmOverloads constructor(
         val file = File(directory, operation.prefix + time + (if (sequence == 0) "" else "-$sequence") + ".zip")
         val omitted = if (key != null) emptyList() else snapshot.categories.map { it.id }.filter { SettingCategory.ofIdOrNull(it)?.sensitive == true }
         val written = snapshot.copy(categories = snapshot.categories.filterNot { it.id in omitted })
-        writeAtomically(file) { out -> SettingsArchiveWriter.write(out, written, SettingsArchive.exportTime(now, zone), host, device, data, key = key) }
+        val omittedPlugins = if (key != null) emptyList() else plugins.filter { it.sensitive }.map { it.packageName }
+        val pluginFiles = plugins.filterNot { it.packageName in omittedPlugins }
+        writeAtomically(file) { out ->
+            SettingsArchiveWriter.write(out, written, SettingsArchive.exportTime(now, zone), host, device, data, key = key, plugins = pluginFiles)
+        }
         prune()
-        return backupOf(file)!!.copy(omitted = omitted)
+        return backupOf(file)!!.copy(omitted = omitted, omittedPlugins = omittedPlugins)
     }
 
     /**
@@ -222,9 +249,12 @@ class SettingsBackupVault @JvmOverloads constructor(
     /**
      * The undo of the last operation, or null when there is none: the touched settings categories imported again from
      * its backup ([SettingsImportPlanner], no deployment items). Categories the backup does not hold are left out;
-     * throws [SettingsArchiveException] when the backup is missing or unreadable.
+     * throws [SettingsArchiveException] when the backup is missing or unreadable. The plugins of the record whose
+     * documents the backup holds are handed back through [providers] (P16.4; discovered when null and there are
+     * such plugins), checked as an import checks them.
      * zh-CN: 撤销最近一次操作的内容, 没有时为 null: 以其备份再次导入触及的设置分类 ([SettingsImportPlanner], 没有部署项). 备份中没有的
-     * 分类不计入; 备份缺失或无法读取时抛 [SettingsArchiveException].
+     * 分类不计入; 备份缺失或无法读取时抛 [SettingsArchiveException]. 记录中的插件若其文档在备份中, 经 [providers] 交还 (P16.4; 为 null 且有这类插件时现场发现),
+     * 校验同导入.
      */
     @JvmOverloads
     fun undoPlan(
@@ -233,6 +263,7 @@ class SettingsBackupVault @JvmOverloads constructor(
         families: List<KeyFamily<*, *>> = SettingsRegistry.families,
         targets: List<ImportTarget> = SettingsImportTargets.ALL,
         open: (StoreId) -> SettingsStore = { SettingsStores[it] },
+        providers: List<PluginSettingsProvider>? = null,
     ): Undo? {
         val last = lastOperation() ?: return null
         val file = File(directory, last.backup)
@@ -241,10 +272,12 @@ class SettingsBackupVault @JvmOverloads constructor(
         val manifest = reader.manifest()
         val held = manifest.categories.map { it.id }.toSet()
         val ids = last.categories.filter { it in held }
+        val plugins = manifest.plugins.filter { it.id in last.plugins }
         val plan = SettingsImportPlanner.plan(
             reader.categories(ids, manifest), ids, environment, withDeployments = false, keys = keys, families = families, targets = targets, open = open,
+            plugins = plugins, providers = providers ?: if (plugins.isEmpty()) emptyList() else SettingsRegistry.pluginSettingsProviders, documents = reader::plugin,
         )
-        return Undo(last, plan, last.dataNotUndone)
+        return Undo(last, plan, last.dataNotUndone, plan.plugins.associateWith { reader.plugin(it) })
     }
 
     private fun backupOf(file: File): Backup? {

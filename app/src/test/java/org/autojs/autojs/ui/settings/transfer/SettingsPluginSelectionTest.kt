@@ -118,6 +118,10 @@ class SettingsPluginSelectionTest {
         val missing = SettingsPluginChoices.import(manifest, mapOf(beta to "Beta"), locked = listOf(gamma), password = listOf(gamma))
         assertEquals(listOf(true, false, true), missing.sortedBy { it.packageName }.map { it.missing })
         assertEquals(SettingsPluginChoice.State.PASSWORD, missing.single { it.packageName == gamma }.state)
+        // A plugin without a provider here takes the name the device knows it by, else its package name (P16.4).
+        val named = SettingsPluginChoices.import(manifest, mapOf(beta to "Beta"), names = { if (it == alpha) "Alpha" else it })
+        assertEquals(listOf("Alpha", "Beta", gamma), named.map { it.label })
+        assertEquals(listOf(true, false, true), named.map { it.missing })
     }
 
     @Test

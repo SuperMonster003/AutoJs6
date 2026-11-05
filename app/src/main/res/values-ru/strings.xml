@@ -892,6 +892,7 @@
     <string name="settings_transfer_import_summary">Выберите файл настроек и категории для импорта</string>
     <string name="settings_transfer_import_unknown_categories">Категории, неизвестные этой версии (пропускаются): %1$d</string>
     <string name="settings_transfer_locked_no_password">Эти учетные данные экспортированы без пароля, поэтому импортировать их может только AutoJs6 на устройстве, где они были экспортированы</string>
+    <string name="settings_transfer_locked_no_password_plugin">Эти настройки плагина экспортированы без пароля, поэтому импортировать их может только AutoJs6 на устройстве, где они были экспортированы</string>
     <string name="settings_transfer_password">Пароль</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">Проверка пароля...</string>
     <string name="settings_transfer_password_confirm">Повторите пароль</string>
@@ -903,7 +904,9 @@
     <string name="settings_transfer_password_set_title">Пароль для учетных данных</string>
     <string name="settings_transfer_password_set_title_plugins">Пароль для ключей плагинов</string>
     <string name="settings_transfer_password_skip">Пропустить учетные данные</string>
+    <string name="settings_transfer_password_skip_plugin">Пропустить этот плагин</string>
     <string name="settings_transfer_password_wrong">Этот пароль не открывает учетные данные файла. Попробуйте еще раз или пропустите учетные данные и импортируйте остальные категории.</string>
+    <string name="settings_transfer_password_wrong_plugin">Этот пароль не открывает настройки %1$s в файле. Попробуйте еще раз или пропустите этот плагин и импортируйте остальное.</string>
     <string name="settings_transfer_password_wrong_title">Неверный пароль</string>
     <string name="settings_transfer_pick_deployments">Эти импортируемые настройки сначала требуют развертывания на этом устройстве. Отмеченные элементы будут развернуты, остальные сохранят текущие значения.</string>
     <string name="settings_transfer_pick_export">Выберите категории для экспорта</string>
@@ -913,6 +916,7 @@
     <string name="settings_transfer_plugin_failure_denied">доступ запрещен</string>
     <string name="settings_transfer_plugin_failure_failed">сбой</string>
     <string name="settings_transfer_plugin_failure_timeout">истекло время ожидания</string>
+    <string name="settings_transfer_plugin_missing">%1$s, пока недоступен на этом устройстве</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, содержит ключи или токены</string>
     <string name="settings_transfer_plugin_sensitive_warning">Настройки %1$s содержат ключи или токены, которые шифруются ключом этого устройства. Без пароля импортировать их может только AutoJs6 на этом устройстве, но не другое устройство и не после сброса к заводским настройкам; на следующей странице можно задать пароль для импорта на других устройствах. Такое шифрование можно взломать офлайн, поэтому все равно храните файл в надежном месте.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">Экспортировать ключи плагинов?</string>
@@ -941,6 +945,10 @@
     <string name="settings_transfer_result_effects_failed">Пока не применено (применится после перезапуска): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">Значок запуска сменится после закрытия этой страницы. AutoJs6 может при этом закрыться; откройте его снова по новому значку.</string>
     <string name="settings_transfer_result_notification_permission">Службе переднего плана нужно разрешение на отправку уведомлений</string>
+    <string name="settings_transfer_result_plugin_backup_failed">не удалось сначала создать резервную копию его настроек: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: записано %2$d, пропущено %3$d</string>
+    <string name="settings_transfer_result_plugin_not_undone">Отмена этого импорта не восстановит настройки %1$s: их нет во внутренней резервной копии</string>
+    <string name="settings_transfer_result_plugin_restart">Часть импортированных настроек вступит в силу после перезапуска плагина: %1$s</string>
     <string name="settings_transfer_result_restart">Некоторые настройки вступят в силу после перезапуска AutoJs6</string>
     <string name="settings_transfer_result_restore_shortcuts">Восстановить ярлыки</string>
     <string name="settings_transfer_result_shortcuts_kept">Ярлыки на главном экране сохранены: %1$d</string>

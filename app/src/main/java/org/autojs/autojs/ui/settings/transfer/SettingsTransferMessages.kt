@@ -13,6 +13,7 @@ import org.autojs.autojs.core.pref.deploy.DeploymentException
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Failure
 import org.autojs.autojs6.R
+import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Contract
 import java.text.DateFormat
 import java.util.Date
 
@@ -158,9 +159,11 @@ object SettingsTransferMessages {
     }
 
     /**
-     * The result page of an import or an undo (T10): the counts, what became of the data categories (P10.2), the skips
-     * by reason, then what needs attention.
-     * zh-CN: 导入或撤销的结果页 (T10): 计数, 数据分类的处理结果 (P10.2), 按原因的跳过数, 然后是需要注意的事项.
+     * The result page of an import or an undo (T10): the counts, what became of the data categories (P10.2) and of the
+     * plugins under "Official plugins" (P16.4, D32: the plugins with settings that take effect after a restart in one
+     * line), the skips by reason, then what needs attention (the plugins the undo will not hand back last but one).
+     * zh-CN: 导入或撤销的结果页 (T10): 计数, 数据分类的处理结果 (P10.2) 与 "官方插件" 分组下各插件的结果 (P16.4, D32: 需要插件重启后生效的
+     * 插件合并为一行), 按原因的跳过数, 然后是需要注意的事项 (撤销不会交还的插件放在倒数第二项).
      */
     @JvmStatic
     fun outcomeText(context: Context, outcome: SettingsTransferOutcome): String = buildString {
@@ -178,6 +181,12 @@ object SettingsTransferMessages {
                 }
             )
             if (data.kept > 0) append("\n  ").append(context.getString(R.string.settings_transfer_result_shortcuts_kept, data.kept))
+        }
+        if (outcome.plugins.isNotEmpty()) {
+            append("\n\n").append(context.getString(R.string.settings_transfer_plugins_group))
+            outcome.plugins.forEach { append("\n  ").append(pluginOutcomeText(context, it)) }
+            val restart = outcome.plugins.filter { it.failure == null && it.restartNeeded }.map { it.label }
+            if (restart.isNotEmpty()) append("\n\n").append(context.getString(R.string.settings_transfer_result_plugin_restart, labels(restart)))
         }
         if (outcome.restorableShortcuts.isNotEmpty()) append("\n\n").append(context.getString(R.string.settings_transfer_result_shortcuts_restore))
         if (outcome.skips.isNotEmpty()) {
@@ -202,14 +211,33 @@ object SettingsTransferMessages {
         if (outcome.credentialsLocked) append("\n\n").append(context.getString(R.string.settings_transfer_result_credentials_locked))
         if (outcome.backupWithoutCredentials) append("\n\n").append(context.getString(R.string.settings_transfer_result_backup_without_credentials))
         if (outcome.dataNotUndone.isNotEmpty()) append("\n\n").append(context.getString(R.string.settings_transfer_result_data_not_undone))
+        val notUndone = outcome.plugins.filter { it.failure == null && it.notUndone }.map { it.label }
+        if (notUndone.isNotEmpty()) append("\n\n").append(context.getString(R.string.settings_transfer_result_plugin_not_undone, labels(notUndone)))
         outcome.backupFailure?.let { append("\n\n").append(context.getString(R.string.settings_transfer_result_backup_failed, it)) }
+    }
+
+    /**
+     * One plugin line of the result page (P16.4, D32): the entries written and skipped, or why it was not imported (the
+     * reason of its code, with the code itself for a failure of no known reason; a plugin whose `backup` call failed
+     * says so, T29).
+     * zh-CN: 结果页的一行插件结果 (P16.4, D32): 写入与跳过的条目数, 或未导入的原因 (错误码对应的原因, 原因未知的失败附上错误码本身; `backup`
+     * 调用失败的插件注明, T29).
+     */
+    @JvmStatic
+    fun pluginOutcomeText(context: Context, plugin: SettingsTransferOutcome.PluginOutcome): String {
+        val code = plugin.failure ?: return context.getString(R.string.settings_transfer_result_plugin_imported, plugin.label, plugin.written, plugin.skipped)
+        val reason = PluginSettingsTransferIOException.reasonOf(code)
+        var text = context.getString(pluginFailureRes(reason))
+        if (reason == PluginSettingsTransferIOException.Reason.FAILED && code != Contract.ERROR_FAILED) text += ": $code"
+        if (plugin.notBackedUp) text = context.getString(R.string.settings_transfer_result_plugin_backup_failed, text)
+        return context.getString(R.string.settings_transfer_result_data_failed, plugin.label, text)
     }
 
     /** The summary of "Undo last import": what it undoes, or that there is nothing. zh-CN: "撤销上次导入" 的摘要. */
     @JvmStatic
     fun undoSummary(context: Context, last: SettingsBackupVault.LastOperation?): String = when (last?.operation) {
         null -> context.getString(R.string.settings_transfer_undo_none)
-        SettingsBackupVault.Operation.IMPORT -> context.getString(R.string.settings_transfer_undo_summary, timeText(last.time), last.categories.size + last.data.size)
+        SettingsBackupVault.Operation.IMPORT -> context.getString(R.string.settings_transfer_undo_summary, timeText(last.time), last.categories.size + last.data.size + last.plugins.size)
         SettingsBackupVault.Operation.RESET -> context.getString(R.string.settings_transfer_undo_reset_summary, timeText(last.time), last.categories.size)
     }
 
@@ -222,7 +250,7 @@ object SettingsTransferMessages {
     @JvmStatic
     fun undoConfirmText(context: Context, last: SettingsBackupVault.LastOperation): String = buildString {
         val res = if (last.operation == SettingsBackupVault.Operation.RESET) R.string.settings_transfer_undo_reset_confirm else R.string.settings_transfer_undo_confirm
-        append(context.getString(res, last.categories.size + last.data.size - last.dataNotUndone.size, timeText(last.time)))
+        append(context.getString(res, last.categories.size + last.data.size - last.dataNotUndone.size + last.plugins.size, timeText(last.time)))
         if (last.dataNotUndone.isNotEmpty()) append("\n\n").append(context.getString(R.string.settings_transfer_result_data_not_undone))
     }
 

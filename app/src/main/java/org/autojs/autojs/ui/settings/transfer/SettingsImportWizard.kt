@@ -80,7 +80,7 @@ class SettingsImportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
                 val progress = progress(wizard)
                 current = try {
                     val (file, name) = withContext(Dispatchers.IO) { SettingsImporter.copyToCache(activity, uri) }
-                    current.copy(locationRequested = false, archive = file.path, fileName = name, selected = emptyList())
+                    current.copy(locationRequested = false, archive = file.path, fileName = name, selected = emptyList(), plugins = null, sealedPlugins = emptyList())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -181,6 +181,7 @@ class SettingsImportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
             return state.copy(
                 step = Step.CHOOSE_FILE, locationRequested = false, archive = null, fileName = null, selected = emptyList(), deploy = null,
                 operation = null, outcome = null, failure = null, failureDetail = null, password = null,
+                plugins = null, pluginsConfirmed = emptyList(), sealedPlugins = emptyList(),
             )
         }
     }

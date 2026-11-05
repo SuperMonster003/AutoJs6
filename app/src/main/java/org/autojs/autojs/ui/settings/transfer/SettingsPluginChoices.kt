@@ -65,10 +65,12 @@ object SettingsPluginChoices {
 
     /**
      * The rows of the import wizard for [manifest]: [labels] are the labels of the plugins with a settings provider on
-     * this device now (the others are [SettingsPluginChoice.missing] and show their package name), [locked] the sealed
-     * plugins this device cannot open now, [password] those of them a password opens (P7.7).
+     * this device now (the others are [SettingsPluginChoice.missing] and show the name [names] gives, the package name
+     * by default: P16.4 passes the installed label or the title of the plugin index), [locked] the sealed plugins this
+     * device cannot open now, [password] those of them a password opens (P7.7).
      * zh-CN: 导入向导对 [manifest] 的行: [labels] 为本机当前有设置提供方的插件的 label (其他插件为 [SettingsPluginChoice.missing], 显示
-     * 包名), [locked] 为本机当前无法打开的加密插件, [password] 为其中可以用口令打开的插件 (P7.7).
+     * [names] 给出的名称, 默认为包名: P16.4 传入已安装应用的 label 或插件索引中的标题), [locked] 为本机当前无法打开的加密插件, [password]
+     * 为其中可以用口令打开的插件 (P7.7).
      */
     @JvmStatic
     @JvmOverloads
@@ -77,13 +79,14 @@ object SettingsPluginChoices {
         labels: Map<String, String>,
         locked: Collection<String> = emptyList(),
         password: Collection<String> = emptyList(),
+        names: (String) -> String = { it },
     ): List<SettingsPluginChoice> = manifest.plugins.distinctBy { it.id }.map {
         val state = when {
             it.id in locked && it.id in password -> SettingsPluginChoice.State.PASSWORD
             it.id in locked -> SettingsPluginChoice.State.LOCKED
             else -> SettingsPluginChoice.State.SELECTABLE
         }
-        SettingsPluginChoice(it.id, labels[it.id] ?: it.id, it.entries, it.sensitive, state, missing = it.id !in labels)
+        SettingsPluginChoice(it.id, labels[it.id] ?: names(it.id), it.entries, it.sensitive, state, missing = it.id !in labels)
     }.sortedWith(ORDER)
 }
 

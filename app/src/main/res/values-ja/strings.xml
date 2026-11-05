@@ -893,6 +893,7 @@
     <string name="settings_transfer_import_summary">設定ファイルとインポートするカテゴリを選択します</string>
     <string name="settings_transfer_import_unknown_categories">このバージョンが認識しないカテゴリ (スキップ): %1$d</string>
     <string name="settings_transfer_locked_no_password">これらの認証情報はパスワードなしでエクスポートされたため, エクスポートしたデバイスの AutoJs6 でのみインポートできます</string>
+    <string name="settings_transfer_locked_no_password_plugin">このプラグインの設定はパスワードなしでエクスポートされたため, エクスポートしたデバイスの AutoJs6 でのみインポートできます</string>
     <string name="settings_transfer_password">パスワード</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">パスワードを確認しています...</string>
     <string name="settings_transfer_password_confirm">パスワードを再入力</string>
@@ -904,7 +905,9 @@
     <string name="settings_transfer_password_set_title">認証情報のパスワード</string>
     <string name="settings_transfer_password_set_title_plugins">プラグインの鍵のパスワード</string>
     <string name="settings_transfer_password_skip">認証情報をスキップ</string>
+    <string name="settings_transfer_password_skip_plugin">このプラグインをスキップ</string>
     <string name="settings_transfer_password_wrong">このパスワードではファイルの認証情報を開けません. もう一度試すか, 認証情報をスキップして他のカテゴリをインポートしてください.</string>
+    <string name="settings_transfer_password_wrong_plugin">このパスワードではファイルの %1$s の設定を開けません. もう一度試すか, このプラグインをスキップして残りをインポートしてください.</string>
     <string name="settings_transfer_password_wrong_title">パスワードが違います</string>
     <string name="settings_transfer_pick_deployments">インポートする次の設定は, 先にこのデバイスでのデプロイが必要です. チェックした項目はデプロイされ, チェックしない項目は現在の値のままです</string>
     <string name="settings_transfer_pick_export">エクスポートするカテゴリを選択してください</string>
@@ -914,6 +917,7 @@
     <string name="settings_transfer_plugin_failure_denied">アクセス拒否</string>
     <string name="settings_transfer_plugin_failure_failed">処理失敗</string>
     <string name="settings_transfer_plugin_failure_timeout">応答タイムアウト</string>
+    <string name="settings_transfer_plugin_missing">%1$s, このデバイスではまだ利用できません</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, 鍵またはトークンを含む</string>
     <string name="settings_transfer_plugin_sensitive_warning">%1$s の設定には鍵またはトークンが含まれ, このデバイスの鍵で暗号化してファイルに書き込まれます. パスワードを設定しない場合, インポートできるのはこのデバイスの AutoJs6 だけで, 別のデバイスや初期化後はインポートできません. 次のページで, 別のデバイスでインポートするためのパスワードを設定できます. この暗号化はオフラインで解読され得るため, ファイルは引き続き安全に保管してください.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">プラグインの鍵をエクスポートしますか?</string>
@@ -942,6 +946,10 @@
     <string name="settings_transfer_result_effects_failed">すぐには適用できませんでした (再起動後に適用されます): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">このページを閉じるとランチャーアイコンが切り替わります. その際 AutoJs6 の画面が閉じることがあるため, 新しいアイコンから開き直してください</string>
     <string name="settings_transfer_result_notification_permission">フォアグラウンドサービスには通知を送信する権限が必要です</string>
+    <string name="settings_transfer_result_plugin_backup_failed">インポート前に設定をバックアップできませんでした: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: %2$d 件書き込み, %3$d 件スキップ</string>
+    <string name="settings_transfer_result_plugin_not_undone">このインポートを元に戻しても %1$s の設定は復元されません: 内部バックアップに含まれていません</string>
+    <string name="settings_transfer_result_plugin_restart">インポートした設定の一部はプラグインの再起動後に有効になります: %1$s</string>
     <string name="settings_transfer_result_restart">一部の設定は AutoJs6 の再起動後に有効になります</string>
     <string name="settings_transfer_result_restore_shortcuts">ショートカットを復元</string>
     <string name="settings_transfer_result_shortcuts_kept">ホーム画面にあるショートカットは残しました: %1$d 項目</string>

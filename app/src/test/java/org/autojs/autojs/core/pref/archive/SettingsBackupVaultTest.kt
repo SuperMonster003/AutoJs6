@@ -1,7 +1,9 @@
 package org.autojs.autojs.core.pref.archive
 
+import org.autojs.autojs.core.pref.PluginSettingsProvider
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingsJson
+import org.autojs.autojs.core.pref.archive.SettingsArchiveManifest.PluginEntry
 import org.autojs.autojs.core.pref.archive.SettingsBackupVault.LastOperation
 import org.autojs.autojs.core.pref.archive.SettingsBackupVault.Operation
 import org.autojs.autojs.core.pref.data.ShortcutDataCodec
@@ -231,7 +233,91 @@ class SettingsBackupVaultTest : DomainKeysTestBase() {
         }
     }
 
+    @Test
+    fun anImportBacksUpThePluginsAndUndoHandsBackTheRecordedOnes() {
+        // P16.4 (D30, T9): the backup before an import holds the plugins, the sensitive one sealed like the credentials.
+        val vault = vault()
+        val plugins = listOf(
+            SettingsArchiveWriter.PluginFile(SAMPLE, 2, pluginDocument(SAMPLE)),
+            SettingsArchiveWriter.PluginFile(SECRET, 1, pluginDocument(SECRET), sensitive = true),
+            SettingsArchiveWriter.PluginFile(OTHER, 1, pluginDocument(OTHER)),
+        )
+        val backup = vault.backup(Operation.IMPORT, everything(), host, device, plugins = plugins)
+        assertEquals(emptyList<String>(), backup.omittedPlugins)
+        val manifest = SettingsArchiveReader({ backup.file.inputStream() }, key = KEY).manifest()
+        assertEquals(listOf(PluginEntry(SAMPLE, 2), PluginEntry(SECRET, 1, sensitive = true), PluginEntry(OTHER, 1)), manifest.plugins)
+        val stranger = SettingsArchiveReader({ backup.file.inputStream() })
+        assertFalse(stranger.isPluginLocked(SAMPLE))
+        assertTrue(stranger.isPluginLocked(SECRET))
+
+        // Only the plugins the import changed are recorded and handed back; a plugin without a provider is skipped.
+        val record = LastOperation(Operation.IMPORT, now, backup.name, listOf("appearance"), plugins = listOf(SAMPLE, SECRET, ABSENT))
+        vault.record(record)
+        assertEquals(record, vault.lastOperation())
+        val providers = listOf(SAMPLE, OTHER).map(::provider)
+        val undo = vault.undoPlan(ImportEnvironment(installedPlugins = setOf(SAMPLE, SECRET, OTHER)), providers = providers)!!
+        assertEquals(listOf(SAMPLE), undo.plan.plugins)
+        assertEquals(mapOf(SAMPLE to pluginDocument(SAMPLE)), undo.pluginDocuments)
+        assertEquals(
+            listOf(ImportPlan.Skip(ImportPlan.PLUGINS, SECRET, null, ImportPlan.SkipReason.TARGET_MISSING, "no settings provider")),
+            undo.plan.skips.filter { it.category == ImportPlan.PLUGINS },
+        )
+        // With its provider the sealed plugin is handed back too, opened with the device key.
+        val all = vault.undoPlan(ImportEnvironment(installedPlugins = setOf(SAMPLE, SECRET)), providers = listOf(SAMPLE, SECRET).map(::provider))!!
+        assertEquals(mapOf(SAMPLE to pluginDocument(SAMPLE), SECRET to pluginDocument(SECRET)), all.pluginDocuments)
+        // A record without plugins hands none back, whatever the backup holds.
+        vault.record(record.copy(plugins = emptyList()))
+        assertEquals(emptyMap<String, String>(), vault.undoPlan(ImportEnvironment(installedPlugins = setOf(SAMPLE)), providers = providers)!!.pluginDocuments)
+    }
+
+    @Test
+    fun theLastOperationListsItsPluginsOnlyWhenItHasAny() {
+        val vault = vault()
+        val backup = vault.backup(Operation.IMPORT, everything(), host, device)
+        val file = File(vault.directory, SettingsBackupVault.LAST_OPERATION)
+        vault.record(LastOperation(Operation.IMPORT, 1, backup.name, listOf("appearance")))
+        assertFalse((SettingsJson.parse(file.readText()) as Map<*, *>).containsKey("plugins"))
+        val record = LastOperation(Operation.IMPORT, 1, backup.name, listOf("appearance"), plugins = listOf(SAMPLE, OTHER))
+        vault.record(record)
+        assertEquals(listOf(SAMPLE, OTHER), (SettingsJson.parse(file.readText()) as Map<*, *>)["plugins"])
+        assertEquals(record, vault.lastOperation())
+        // A plugins field of the wrong shape, or with an entry that is no package name, makes the record unreadable.
+        val base = "{\"operation\": \"import\", \"time\": 1, \"backup\": \"${backup.name}\", \"categories\": [\"appearance\"]"
+        listOf("\"$SAMPLE\"", "[1]", "[\"$SAMPLE\", \"not a package\"]", "{}").forEach {
+            file.writeText("$base, \"plugins\": $it}")
+            assertNull(it, vault.lastOperation())
+        }
+        file.writeText("$base, \"plugins\": []}")
+        assertEquals(emptyList<String>(), vault.lastOperation()!!.plugins)
+    }
+
+    @Test
+    fun withoutTheDeviceKeyTheSensitivePluginsAreLeftOut() {
+        // Like the credentials (appendix C Q39 / Q63): the backup omits them and says so.
+        val vault = SettingsBackupVault(File(folder.root, "no-key"), { now }, ZONE)
+        val backup = vault.backup(
+            Operation.IMPORT, everything(), host, device,
+            plugins = listOf(SettingsArchiveWriter.PluginFile(SAMPLE, 1, pluginDocument(SAMPLE)), SettingsArchiveWriter.PluginFile(SECRET, 1, pluginDocument(SECRET), sensitive = true)),
+        )
+        assertEquals(listOf(SECRET), backup.omittedPlugins)
+        assertEquals(listOf(PluginEntry(SAMPLE, 1)), SettingsArchiveReader({ backup.file.inputStream() }).manifest().plugins)
+    }
+
+    private fun provider(packageName: String) = object : PluginSettingsProvider {
+        override val packageName = packageName
+        override fun exportSettings() = PluginSettingsProvider.Exported(pluginDocument(packageName), 1)
+        override fun importSettings(text: String) = PluginSettingsProvider.Imported(1, 0)
+    }
+
     private companion object {
+        const val SAMPLE = "org.autojs.plugin.sample"
+        const val SECRET = "org.autojs.plugin.secret"
+        const val OTHER = "org.autojs.plugin.other"
+        const val ABSENT = "org.autojs.plugin.absent"
+
+        fun pluginDocument(packageName: String) =
+            "{\"format\":\"autojs6-plugin-settings\",\"formatVersion\":1,\"packageName\":\"$packageName\",\"settings\":{}}"
+
         const val HOUR = 3_600_000L
         val ZONE: ZoneId = ZoneId.of("+08:00")
         val KEY = SettingsDeviceKey.ofBytes(ByteArray(32) { (it * 7).toByte() })

@@ -894,6 +894,7 @@
     <string name="settings_transfer_import_summary">설정 파일과 가져올 카테고리를 선택합니다</string>
     <string name="settings_transfer_import_unknown_categories">이 버전이 인식하지 못하는 카테고리 (건너뜀): %1$d</string>
     <string name="settings_transfer_locked_no_password">이 자격 증명은 비밀번호 없이 내보내졌으므로 내보낸 기기의 AutoJs6 에서만 가져올 수 있습니다</string>
+    <string name="settings_transfer_locked_no_password_plugin">이 플러그인 설정은 비밀번호 없이 내보내졌으므로 내보낸 기기의 AutoJs6 에서만 가져올 수 있습니다</string>
     <string name="settings_transfer_password">비밀번호</string>
     <string name="settings_transfer_password_checking" tools:ignore="TypographyEllipsis">비밀번호 확인 중...</string>
     <string name="settings_transfer_password_confirm">비밀번호 다시 입력</string>
@@ -905,7 +906,9 @@
     <string name="settings_transfer_password_set_title">자격 증명 비밀번호</string>
     <string name="settings_transfer_password_set_title_plugins">플러그인 키 비밀번호</string>
     <string name="settings_transfer_password_skip">자격 증명 건너뛰기</string>
+    <string name="settings_transfer_password_skip_plugin">이 플러그인 건너뛰기</string>
     <string name="settings_transfer_password_wrong">이 비밀번호로는 파일의 자격 증명을 열 수 없습니다. 다시 시도하거나 자격 증명을 건너뛰고 다른 카테고리를 가져오세요.</string>
+    <string name="settings_transfer_password_wrong_plugin">이 비밀번호로는 파일의 %1$s 설정을 열 수 없습니다. 다시 시도하거나 이 플러그인을 건너뛰고 나머지를 가져오세요.</string>
     <string name="settings_transfer_password_wrong_title">비밀번호가 틀렸습니다</string>
     <string name="settings_transfer_pick_deployments">가져오는 다음 설정은 먼저 이 기기에 배포해야 합니다. 선택한 항목은 배포되고, 선택하지 않은 항목은 현재 값을 유지합니다</string>
     <string name="settings_transfer_pick_export">내보낼 카테고리를 선택하세요</string>
@@ -915,6 +918,7 @@
     <string name="settings_transfer_plugin_failure_denied">접근 거부</string>
     <string name="settings_transfer_plugin_failure_failed">처리 실패</string>
     <string name="settings_transfer_plugin_failure_timeout">응답 시간 초과</string>
+    <string name="settings_transfer_plugin_missing">%1$s, 이 기기에서 아직 사용할 수 없음</string>
     <string name="settings_transfer_plugin_sensitive">%1$s, 키 또는 토큰 포함</string>
     <string name="settings_transfer_plugin_sensitive_warning">%1$s 의 설정에는 키 또는 토큰이 포함되어 있으며, 이 기기의 키로 암호화되어 파일에 기록됩니다. 비밀번호를 설정하지 않으면 이 기기의 AutoJs6 에서만 가져올 수 있으며, 다른 기기나 초기화 후에는 가져올 수 없습니다. 다음 페이지에서 다른 기기에서 가져오기 위한 비밀번호를 설정할 수 있습니다. 이 암호화는 오프라인에서 해독될 수 있으므로 파일을 계속 안전하게 보관하세요.</string>
     <string name="settings_transfer_plugin_sensitive_warning_title">플러그인 키를 내보내시겠습니까?</string>
@@ -943,6 +947,10 @@
     <string name="settings_transfer_result_effects_failed">바로 적용하지 못했습니다 (재시작 후 적용됩니다): %1$s</string>
     <string name="settings_transfer_result_launcher_icon">이 페이지를 닫으면 런처 아이콘이 바뀝니다. 이때 AutoJs6 화면이 닫힐 수 있으니 새 아이콘으로 다시 여세요</string>
     <string name="settings_transfer_result_notification_permission">전경 서비스에는 알림을 보낼 권한이 필요합니다</string>
+    <string name="settings_transfer_result_plugin_backup_failed">가져오기 전에 설정을 백업하지 못함: %1$s</string>
+    <string name="settings_transfer_result_plugin_imported">%1$s: %2$d 개 기록, %3$d 개 건너뜀</string>
+    <string name="settings_transfer_result_plugin_not_undone">이 가져오기를 실행 취소해도 %1$s 의 설정은 복원되지 않습니다: 내부 백업에 없습니다</string>
+    <string name="settings_transfer_result_plugin_restart">가져온 설정의 일부는 플러그인을 다시 시작한 후 적용됩니다: %1$s</string>
     <string name="settings_transfer_result_restart">일부 설정은 AutoJs6 를 재시작한 후 적용됩니다</string>
     <string name="settings_transfer_result_restore_shortcuts">바로 가기 복원</string>
     <string name="settings_transfer_result_shortcuts_kept">홈 화면에 있는 바로 가기는 유지됨: %1$d개</string>

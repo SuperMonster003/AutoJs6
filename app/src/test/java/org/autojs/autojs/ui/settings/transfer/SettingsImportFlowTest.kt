@@ -4,6 +4,7 @@ import org.autojs.autojs.core.pref.DeploymentKind
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.TypedValue
 import org.autojs.autojs.core.pref.archive.ImportEnvironment
+import org.autojs.autojs.core.pref.archive.ImportPlan
 import org.autojs.autojs.core.pref.archive.ImportPlan.SkipReason
 import org.autojs.autojs.core.pref.archive.SettingsArchiveManifest
 import org.autojs.autojs.core.pref.archive.SettingsArchiveManifest.CategoryEntry
@@ -22,6 +23,7 @@ import org.autojs.autojs.core.pref.keys.AppearanceKeys
 import org.autojs.autojs.core.pref.keys.ConsoleKeys
 import org.autojs.autojs.core.pref.keys.CredentialKeys
 import org.autojs.autojs.core.pref.keys.DomainKeysTestBase
+import org.autojs.autojs.core.pref.plugin.PluginSettingsImports
 import org.autojs.autojs.external.shortcut.ShortcutBackupEntry
 import org.autojs.autojs.external.shortcut.ShortcutBackupState
 import org.autojs.autojs.theme.library.ColorLibraryJson
@@ -222,6 +224,42 @@ class SettingsImportFlowTest : DomainKeysTestBase() {
         assertEquals(SettingsWizardState(Kind.UNDO, Step.CONFIRM), SettingsUndoWizard.initialState())
         val another = SettingsImportWizard.anotherFile(state.copy(step = Step.FAILED, failure = SettingsWizardState.Failure.INVALID_FILE))
         assertEquals(SettingsWizardState(Kind.IMPORT, Step.CHOOSE_FILE), another)
+    }
+
+    @Test
+    fun thePluginOutcomesSurviveAsJsonAndDeclinedDeploymentsCountAsSkips() {
+        // P16.4 (D32): one row per plugin, written / skipped / failure code / restart, and whether undo restores it.
+        val sample = "org.autojs.plugin.sample"
+        val busy = "org.autojs.plugin.busy"
+        val skipped = "org.autojs.plugin.skipped"
+        val imported = SettingsTransferOutcome.PluginOutcome.of(PluginSettingsImports.Imported(sample, "Sample", 3, 1, restartNeeded = true), undone = true)
+        assertEquals(SettingsTransferOutcome.PluginOutcome(sample, "Sample", 3, 1, restartNeeded = true), imported)
+        assertTrue(SettingsTransferOutcome.PluginOutcome.of(PluginSettingsImports.Imported(sample, "Sample", 3, 1), undone = false).notUndone)
+        assertEquals(
+            SettingsTransferOutcome.PluginOutcome(busy, "Busy", failure = "BUSY"),
+            SettingsTransferOutcome.PluginOutcome.of(PluginSettingsImports.Failed(busy, "Busy", "BUSY", "busy"), undone = false),
+        )
+        val notBackedUp = SettingsTransferOutcome.PluginOutcome.of(PluginSettingsImports.Failed(skipped, "Skipped", "TIMEOUT", notBackedUp = true), undone = false)
+        assertEquals(SettingsTransferOutcome.PluginOutcome(skipped, "Skipped", failure = "TIMEOUT", notBackedUp = true), notBackedUp)
+
+        // A runtime-declined deployment counts as a declined skip, not as a failed deployment.
+        val plan = ImportPlan(emptyList(), emptyList(), emptyList(), listOf(ImportPlan.Skip(ImportPlan.PLUGINS, "org.autojs.plugin.other", null, SkipReason.DECLINED)), emptyList())
+        val declined = DeploymentResult(DeploymentKind.ENABLE_PLUGIN, ImportPlan.PLUGINS, "settings.json", busy, DeploymentException.Reason.DECLINED)
+        val installed = DeploymentResult(DeploymentKind.INSTALL_PLUGIN, ImportPlan.PLUGINS, "settings.json", sample)
+        val outcome = SettingsTransferOutcome.of(
+            plan, emptyList(), SettingsEffects.run(emptyList(), { SettingsEffects.Action {} }),
+            deployments = listOf(installed, declined), plugins = listOf(imported, notBackedUp),
+        )
+        assertEquals(listOf(installed), outcome.deployments)
+        assertEquals(mapOf(SkipReason.DECLINED to 2), outcome.skips)
+        assertEquals(listOf(imported, notBackedUp), outcome.plugins)
+        assertEquals(outcome, SettingsTransferOutcome.fromJson(outcome.toJson()))
+
+        // A row without a valid package name is left out; one without a label shows the package name.
+        val rows = outcome.toJson() + mapOf("plugins" to listOf(mapOf("packageName" to "../x", "label" to "X"), mapOf("packageName" to sample, "written" to 2)))
+        assertEquals(listOf(SettingsTransferOutcome.PluginOutcome(sample, sample, written = 2)), SettingsTransferOutcome.fromJson(rows)!!.plugins)
+        // An outcome of a version before P16.4 has no plugins.
+        assertEquals(outcome.copy(plugins = emptyList()), SettingsTransferOutcome.fromJson(outcome.toJson() - "plugins"))
     }
 
     private companion object {
