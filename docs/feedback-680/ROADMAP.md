@@ -134,10 +134,10 @@
 
 ### P3 Stove Agent 连接诊断 (F4; 设备 OPD2413)
 
-- [ ] P3.1 复现: OPD2413 装宿主 6640 debug + Stove 1.3.0 (437) 正式包, 走 "打开 AutoJs6 / 连接" 流程; 记录 attach 请求广播是否到达宿主接收器, 宿主状态 (信任 / 启用), ColorOS 自启动与后台限制设置. 验收: evidence 报告写明复现与否, 每一步的日志摘录; 复现不了时写明排除了哪些原因.
-- [ ] P3.2 宿主: 接收器丢弃请求写日志; `ai.agent.status()` PLUGIN_UNAVAILABLE 加 reason (T6); Stove 1.2.0 与 1.3.0 都能读到不报错. 验收: 单测覆盖四种 reason; 真机 `ai.agent.status()` 输出含 reason.
-- [ ] P3.3 Stove: 超时文案给下一步 (检查插件中心的信任与启用, ColorOS 自启动, 升级到最新版), 显示宿主侧 reason; 条目登记进 Stove `ROADMAP.md` 1.4.0 (P20 之后新节), 版本号与 changelog 按仓库惯例, 只本地提交. 验收: OPD2413 上制造 "未信任" 与 "停用" 两种状态, 文案各对应.
-- [ ] P3.4 群回复要点: 写到共享笔记 `feedback-680-p3-reply.md` (排查步骤 3-5 行, 升级 1.3.0, 索引打不开时的手动下载方法), 由维护者复制回复 1845336630. 验收: 笔记存在, 看板结果行给出路径.
+- [x] P3.1 复现: OPD2413 装宿主 6640 debug + Stove 1.3.0 (437) 正式包, 走 "打开 AutoJs6 / 连接" 流程; 记录 attach 请求广播是否到达宿主接收器, 宿主状态 (信任 / 启用), ColorOS 自启动与后台限制设置. 验收: evidence 报告写明复现与否, 每一步的日志摘录; 复现不了时写明排除了哪些原因.
+- [x] P3.2 宿主: 接收器丢弃请求写日志; `ai.agent.status()` PLUGIN_UNAVAILABLE 加 reason (T6); Stove 1.2.0 与 1.3.0 都能读到不报错. 验收: 单测覆盖四种 reason; 真机 `ai.agent.status()` 输出含 reason.
+- [x] P3.3 Stove: 超时文案给下一步 (检查插件中心的信任与启用, ColorOS 自启动, 升级到最新版), 显示宿主侧 reason; 条目登记进 Stove `ROADMAP.md` 1.4.0 (P20 之后新节), 版本号与 changelog 按仓库惯例, 只本地提交. 验收: OPD2413 上制造 "未信任" 与 "停用" 两种状态, 文案各对应.
+- [x] P3.4 群回复要点: 写到共享笔记 `feedback-680-p3-reply.md` (排查步骤 3-5 行, 升级 1.3.0, 索引打不开时的手动下载方法), 由维护者复制回复 1845336630. 验收: 笔记存在, 看板结果行给出路径.
 
 ### P4 后台切回变黑与崩溃 (F2; 设备 XQ-AT72)
 
@@ -196,6 +196,7 @@
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
+- Q13 [已按推荐先行待确认] Stove 1.4.0 读宿主有序连接回复所用的常量 (ATTACH_RESULT_ANSWERED = 1, ATTACH_REPLY_ACCEPTED, META_ATTACH_REPLY 与 7 个 reason 码, 宿主 `8e3dfa3237`) 放在哪: A 只在宿主 three-stove-agent-api 模块定义, Stove 以字面量镜像并由 JVM 单测钉住, 下次宿主契约改动时再重放 AAR (推荐, 已先行, Stove `4a02b552`) / B 现在就把 three-stove-agent-api.aar 重放进 Stove (宿主本地暂存库重建, libs/README.md, locks/host-api-aars.lock, THIRD_PARTY_NOTICES.md 同步). 影响: P3.3. 改选返工: B 约 0.5 小时, 字面量改为引用 AAR 常量, 钉住测试删除.
 - Q15 [已按推荐先行待确认] F19 新增的 8 条服务端模式字符串 (缺权限 / 端口占用 / 启动失败对话框, 局域网发现失败 toast 等) 放在哪: A 新建 `strings_server_mode.xml` (values / values-en / values-zh), 其他 8 种语言 (ar, es, fr, ja, ko, ru, zh-rHK, zh-rTW) 由维护者按同名文件同步 (推荐, 已先行, d9c5ece628; 各语言 strings.xml 当时都有其他会话未提交的改动) / B 等其他会话提交后并入各语言 strings.xml 并按 name 排序. 影响 P7.2. 改选返工: B 约 10 分钟 (3 个文件挪 8 条, 删 3 个新文件, 不改代码).
 - Q16 [已按推荐先行待确认] `tools/feedback-680/` 被 .gitignore 的 `/tools/*` 忽略 (目录里另有其他会话的未跟踪脚本), P7 的 `server_mode_switch_check.py` 怎么入库: A 只对本脚本 `git add -f`, .gitignore 不动 (推荐, 已先行, d9c5ece628) / B 按仓库惯例在 .gitignore 加 `!/tools/feedback-680/`, `!/tools/feedback-680/**`, `/tools/feedback-680/__pycache__/` (其他会话的脚本随之显示为未跟踪, 由各自会话或 P6 提交). 影响 P7.3 及其他子会话的复测脚本. 改选返工: B 约 2 分钟.
 - Q17 [已按推荐先行待确认] F5 项目主脚本在子目录 (main 为 `/src/main.js`) 时, 主脚本里的顶层相对 require (如 `require('./core/Core.js')`) 以项目根 (运行时 cwd) 为起点解析, 不以主脚本所在目录为起点; 模块放在 `src/core/` 下仍报 "Cannot find module './core/Core.js'" (宿主现有语义, 本次未改). 选项: A 保持现有语义, 在群回复与文档里说明 "相对 require 以项目根为起点, 或写成 `./src/core/Core.js`" (推荐, 已先行, 不改代码) / B 顶层 require 在项目根找不到时再按主脚本所在目录找一次 (只影响原本会报错的情况) / C 项目运行时把 cwd 改为主脚本所在目录 (会改变 files 等相对路径的含义, 不推荐). 影响 P2.1, P6.3. 改选返工: B 约 1-2 小时 (ScriptRequire 回退 + 单测 + AVD 复测), C 约 1 小时另需排查相对路径兼容.
@@ -204,6 +205,7 @@
 - Q20 [已按推荐先行待确认] F20 安装来源未知 (packageSource 0 / 1 或读不到, 如 adb 安装 / 覆盖安装) 时也弹引导: A 也弹 (推荐, 已先行; 受限后 adb 覆盖安装保留限制而来源变成 0 / 1; 代价是从未受限的 adb 安装用户在系统页没开服务就返回时每个安装期看到一次) / B 只在来源为本地文件 / 下载文件 (3 / 4) 时弹. 影响 P8.2. 改选返工: B 约 10 分钟.
 - Q21 [已按推荐先行待确认] F20 引导的触发入口: A 凡经 `AccessibilityTool.launchSettings` 打开系统无障碍页都触发, 含脚本 `auto.launchSettings()` 与 `auto.start()` 的系统页回退 (推荐, 已先行) / B 只在宿主界面入口触发. 影响 P8.2. 改选返工: B 约 20 分钟.
 - Q22 [已按推荐先行待确认] F20 受限期按最后更新时间划分, Android 15+ 解锁后侧载更新并不重新受限, 但更新后若服务未开且从系统页返回会再提示一次: A 保持, 每次安装 / 更新后最多一次 (推荐, 已先行; HyperOS 4 / Android 17 更新后是否重新受限未核实) / B Android 15+ 改按首次安装时间划分. 影响 P8.2. 改选返工: B 约 15 分钟.
+- Q23 [已按推荐先行待确认] F4 连接请求没有送达 AutoJs6 (ColorOS 拦下宿主进程不在时的广播, 见 P3.1) 时, 3-Stove Agent 是否自动拉起 AutoJs6: A 不自动, 横幅说明原因并指向 "打开 AutoJs6" 按钮, 由用户点 (推荐, 已先行, Stove `ddba9307`; 前台启动 Activity 不受限, 点一下即连上) / B 用户明确点 "连接" 且判为没有送达时, Stove 直接以 Activity 启动 AutoJs6 并带上连接请求, 回到 Stove 即连上 (代价: 宿主不在时每次点连接都会跳到 AutoJs6 界面; 任务台启动时的自动连接仍不跳). 影响: P3.3 (Stove P21). 改选返工: B 约 1 小时 (Stove LauncherActivity, 11 语言文案, 真机复测).
 
 ## 附录 C. 证据
 
@@ -225,6 +227,9 @@
 - 2026-11-05, P8.1, AVD_API_33 (API 33) + AVD_API_36.1_16K (API 36), 5282 (6.8.0) + 6640 (修复前), 复现: 经 "文件" 应用侧载 packageSource 3; API 33 appop deny, 条目外观正常但点开被拦, shell 解锁后再侧载又变 deny; API 36 appop default, 条目变灰 "Controlled by Restricted Setting" (与 F20 截图一致), 菜单 "Allow restricted settings" 解锁后侧载更新仍为 allow; 受限时写安全设置两台都能启用服务; 宿主读 appop / ECM 状态都抛 SecurityException, 只能读 packageSource 与 lastUpdateTime, `p8-reproduce.md`
 - 2026-11-05, P8.3, AVD_API_33 (API 33), 6640 (c5f54df7f0), PASS: R1-R6 / R8 / R9 8 / 8 (侧载后 appop deny, 从系统页返回弹出引导, "去应用信息" 直达应用信息页, 同一受限期不重复, shell 解锁后开关可开, 新受限期再弹, appop deny 下 WRITE_SECURE_SETTINGS + `auto.start()` 启用并绑定); R7 解锁后侧载更新重新受限 (appop deny), `p8-verify.md`
 - 2026-11-05, P8.3, AVD_API_36.1_16K (API 36), 6640 (c5f54df7f0), PASS: R1-R6 / R8 / R9 8 / 8 (appop default + ECM, 经菜单 "Allow restricted settings" 解锁, appop default 下 WRITE_SECURE_SETTINGS 绕过); R7 解锁后侧载更新不重新受限 (appop allow), `p8-verify.md`
+- 2026-11-05, P3.1, OPD2413 63751f63 (Android 15, ColorOS 15), 6640 + Stove 1.3.0 (437), 复现: 宿主后台运行时连上; 宿主被杀 / 强行停止时连接广播被 ColorOS 拦下 (`OplusAppStartupManager` prevent start / `filterBlackList`), 宿主日志 0 行, 15 s 超时; 两个应用都开 "自动启动" + "关联启动" 仍被拦 (待机分组 10 -> 5); "打开 AutoJs6" 与宿主 -> 插件按需绑定 (插件强行停止, 宿主前台 / 后台) 均连上; 信任 / 启用 / 后台权限已排除, `p3.1-OPD2413-6640-2026-11-05.md`
+- 2026-11-05, P3.2, OPD2413 63751f63 (Android 15), 6640, PASS: 插件停用时宿主日志 `Plugin attach request not completed: DISABLED`, `ai.agent.status()` errorCode=PLUGIN_UNAVAILABLE reason=DISABLED, Stove 1.3.0 / 1.4.0 均不报错, `p3.3-OPD2413-6640-2026-11-05.md`
+- 2026-11-05, P3.3, OPD2413 63751f63 (Android 15), 6640 / 5935 + Stove 438 / 441, PASS: 停用横幅显示原因 (DISABLED) 与下一步; 请求没有送达时 4 s 内提示并指向 "打开 AutoJs6" (441); 旧宿主 5935 后台运行时连上, 被杀后 15 s 通用超时; 未信任对官方签名不可达 (单测覆盖), `p3.3-OPD2413-6640-2026-11-05.md`
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 
