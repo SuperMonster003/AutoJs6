@@ -27,6 +27,19 @@ internal sealed interface PluginJavaPackageState {
         val versionName: String = "",
     ) : PluginJavaPackageState
 
+    /**
+     * Carried into this packaged app (Java Libraries roadmap P2.2, D14): [exports] are those of its
+     * `assets/java-packages/<package>.json`, whose payload with this [sha256] was extracted and verified.
+     * zh-CN: 已带入本打包应用 (Java Libraries ROADMAP P2.2, D14): [exports] 来自其 `assets/java-packages/<包名>.json`,
+     * 该说明中 SHA-256 为 [sha256] 的载荷已解出并通过校验.
+     */
+    data class Packaged(
+        val versionCode: Long,
+        val versionName: String,
+        val exports: Set<String>,
+        val sha256: String,
+    ) : PluginJavaPackageState
+
     enum class Reason(val code: String) {
         NOT_INSTALLED("not-installed"),
         UNAUTHORIZED("unauthorized"),
@@ -45,6 +58,7 @@ internal sealed interface PluginJavaPackageState {
             !pluginEnabled -> Reason.PLUGIN_DISABLED
             else -> null
         }
+        is Packaged -> if (entry.prefix in exports) null else Reason.INCOMPATIBLE
     }
 
 }
