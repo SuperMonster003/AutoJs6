@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, 共 26 条, 0 / 26 完成)
+更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, 共 26 条, 8 / 26 完成)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -32,7 +32,7 @@
 
 并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P6 依赖全部 (含 P7).
 
-进度 (2026-11-05): 0 / 26. 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片.
+进度 (2026-11-05): 8 / 26 (P2 5 条, P7 3 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片.
 
 ---
 
@@ -60,7 +60,7 @@
 | F16 | 插件中心列出 "MLKit Auto.js Pro插件 1.1 (2) hyb1996 [未知描述]", 用户疑惑 AutoJs Pro 插件能否用 | 低 | 索引里的非官方 / 旧条目显示为未知描述 | P1.4 |
 | F17 | 体积与引擎的一般疑问 | 不立项 | 已有文档 | 无 |
 | F18 | so / dex 能否直接打包 | 不立项 | 已有打包能力 | 无 |
-| F19 | 升级 6.8 后抽屉 "服务端模式" 开关点一下又自动关闭, 重启手机无效, 没有任何提示 (QQ 群, 2026-11-05, 维护者转述; 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 6.8.0 起 targetSdk 37, 服务端模式先申请 ACCESS_LOCAL_NETWORK (`JsonSocketServerTool.kt:26-30`, `32bcd6c594`); 抽屉开关切换走 `DrawerMenuToggleableItem.toggle` 的后台线程分支 (`JsonSocketServerTool` 未声明 `isInMainThread`, 客户端模式的 `JsonSocketClientTool.kt:75` 声明了), 而 `LocalNetworkPermission.request` 要在主线程注册生命周期观察者 (`LocalNetworkPermission.kt:46-48`), 异常被 `SocketItemHelper.toggle` 的 runCatching 吞掉, 疑为 API 37 未授权时静默回弹的根因 (待 P7.1 复现); 其他嫌疑: 端口 7347 被占用 (只有 toast), mDNS 注册异常, 启动时恢复监听与手动切换竞争 | P7 |
+| F19 | 升级 6.8 后抽屉 "服务端模式" 开关点一下又自动关闭, 重启手机无效 (群里这句也可能指同一人的无障碍问题 F20, 归属不确定; 与 H1 的表现吻合), 没有任何提示 (QQ 群, 2026-11-05, 维护者转述; 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 6.8.0 起 targetSdk 37, 服务端模式先申请 ACCESS_LOCAL_NETWORK (`JsonSocketServerTool.kt:26-30`, `32bcd6c594`); 抽屉开关切换走 `DrawerMenuToggleableItem.toggle` 的后台线程分支 (`JsonSocketServerTool` 未声明 `isInMainThread`, 客户端模式的 `JsonSocketClientTool.kt:75` 声明了), 而 `LocalNetworkPermission.request` 要在主线程注册生命周期观察者 (`LocalNetworkPermission.kt:46-48`), 异常被 `SocketItemHelper.toggle` 的 runCatching 吞掉, 疑为 API 37 未授权时静默回弹的根因 (P7.1 已在 AVD API 37 上复现确认, 见附录 C); 其他嫌疑: 端口 7347 被占用 (只有 toast), mDNS 注册异常, 启动时恢复监听与手动切换竞争 | P7 |
 
 正面反馈 (供 changelog 与文档措辞参考): 唤醒词场景 "爽爆了", 新向导 "现在这么牛逼了吗". 群友自发的绕过方法 (浏览器下载 APK, 复制链接, 多刷几次) 是 P1.2 兜底入口的直接依据.
 
@@ -159,9 +159,9 @@
 
 四个嫌疑: H1 API 37 设备上本地网络权限未授予 / 被拒 (含抽屉开关在后台线程申请权限, HyperOS 可能的自动拒绝或权限页命名差异), 开关回弹且无说明; H2 端口 7347 被占用 (同机另一个 AutoJs6 变体 / 残留进程), 只有一闪而过的 toast; H3 mDNS 注册抛异常, 本来已成功的监听被整体判为失败; H4 启动时恢复监听与手动切换竞争, 或启动失败后状态未复位, 第二次点击静默无效.
 
-- [ ] P7.1 复现与定位: AVD_API_37.1_16K (预置, 勿删; 冷引导后约 1 分钟内 LMK 会杀前台进程, 等稳定再测) 用 debug 宿主逐一复现 H1-H4: H1 用 `adb shell pm revoke / grant` 切换 ACCESS_LOCAL_NETWORK (真机上的授权对话框由维护者手动点); H2 先起一个占用 7347 的监听再开开关; H3 临时让 `register` 抛异常或在无 NSD 的环境验证; H4 开 "启动时恢复监听" 后冷启动并立刻手动切换. 每个嫌疑记录是否复现, 开关表现, 有无可见提示, logcat 关键行 (10 行内). 验收: `docs/feedback-680/evidence/p7-reproduce.md` (不含完整日志), 写明哪些嫌疑成立, 以及最可能对应反馈者现象的那一个.
-- [ ] P7.2 修复: (a) 启动失败原因改为可见对话框: 权限被拒显示 "服务端模式需要本地网络权限" 并带 "去授权", 端口占用显示端口号与可能原因 (另一个 AutoJs6 变体 / 上次未退出的进程) 并带 "重试", 其他异常显示异常消息; 文案 zh-Hans + en 两套 strings (其余语言由维护者同步). (b) `DevPluginDiscovery.register` 的异常不得导致监听失败: 捕获, 记日志, 必要时 toast 一次, 监听继续. (c) H4 的状态复位与竞争: 失败后再次点击能重新走完整启动流程, 抽屉开关回弹前已给出原因. (d) 服务端连接管理器状态区显示最近一次启动失败的原因 (改动面大则登记待决). (e) changelog 6.8.1 zh-Hans 加一条通俗说明. 验收: 相关单元测试通过, `:app:compileDebugKotlin` 通过, 本地提交.
-- [ ] P7.3 验证与回复要点: 修复后的 debug 宿主在 AVD_API_37.1_16K 上四个嫌疑各验一次 (H1 看到对话框并在授权后成功启动; H2 对话框 + 重试; H3 监听不受影响; H4 不再静默), G8441 (Android 9, 不需要权限) 验正常路径与端口占用. 验收: `docs/feedback-680/evidence/p7-verify.md`; 群回复要点写到共享笔记 `p7-reply.md` (本地网络权限在 HyperOS 里的入口与名称, 怎样看提示, 6.8.1 的改动), 群回复由维护者自己发.
+- [x] P7.1 复现与定位: AVD_API_37.1_16K (预置, 勿删; 冷引导后约 1 分钟内 LMK 会杀前台进程, 等稳定再测) 用 debug 宿主逐一复现 H1-H4: H1 用 `adb shell pm revoke / grant` 切换 ACCESS_LOCAL_NETWORK (真机上的授权对话框由维护者手动点); H2 先起一个占用 7347 的监听再开开关; H3 临时让 `register` 抛异常或在无 NSD 的环境验证; H4 开 "启动时恢复监听" 后冷启动并立刻手动切换. 每个嫌疑记录是否复现, 开关表现, 有无可见提示, logcat 关键行 (10 行内). 验收: `docs/feedback-680/evidence/p7-reproduce.md` (不含完整日志), 写明哪些嫌疑成立, 以及最可能对应反馈者现象的那一个. 完成 (d9c5ece628): 四个嫌疑都成立, H1 最可能对应反馈 (开关在后台线程申请权限, `addObserver` 抛异常被吞, 残留的登记让之后的申请都无声无息, 抽屉 "本地网络权限" 条目也不弹), `p7-reproduce.md`.
+- [x] P7.2 修复: (a) 启动失败原因改为可见对话框: 权限被拒显示 "服务端模式需要本地网络权限" 并带 "去授权", 端口占用显示端口号与可能原因 (另一个 AutoJs6 变体 / 上次未退出的进程) 并带 "重试", 其他异常显示异常消息; 文案 zh-Hans + en 两套 strings (其余语言由维护者同步). (b) `DevPluginDiscovery.register` 的异常不得导致监听失败: 捕获, 记日志, 必要时 toast 一次, 监听继续. (c) H4 的状态复位与竞争: 失败后再次点击能重新走完整启动流程, 抽屉开关回弹前已给出原因. (d) 服务端连接管理器状态区显示最近一次启动失败的原因 (改动面大则登记待决). (e) changelog 6.8.1 zh-Hans 加一条通俗说明. 验收: 相关单元测试通过, `:app:compileDebugKotlin` 通过, 本地提交. 完成 (d9c5ece628): 开关改在主线程切换; `ServerModeStartFailureDialog` 分缺权限 ("授权" 再次申请, 永久拒绝时打开应用信息页) / 端口占用 / 其他 ("重试") 三种; `DevPluginService` 记最近一次失败, 管理器状态区显示; 局域网发现注册失败只 toast 一次, 监听继续; 字符串放新文件 `strings_server_mode.xml` (Q15); `ServerStartFailureTest` 6 例等 16 例 0 失败, 隔离克隆 `:app:assembleAppDebug` 通过.
+- [x] P7.3 验证与回复要点: 修复后的 debug 宿主在 AVD_API_37.1_16K 上四个嫌疑各验一次 (H1 看到对话框并在授权后成功启动; H2 对话框 + 重试; H3 监听不受影响; H4 不再静默), G8441 (Android 9, 不需要权限) 验正常路径与端口占用. 验收: `docs/feedback-680/evidence/p7-verify.md`; 群回复要点写到共享笔记 `p7-reply.md` (本地网络权限在 HyperOS 里的入口与名称, 怎样看提示, 6.8.1 的改动), 群回复由维护者自己发. 完成 (cfbd4a4c5f): AVD 8 / 8 PASS (含 "授权" 打开应用信息页, 权限条目不再被吞), G8441 4 / 4 PASS, 脚本 `tools/feedback-680/server_mode_switch_check.py` (Q16), `p7-verify.md`; 回复要点在共享笔记 `p7-reply.md` (含修复前的临时办法: 重开 AutoJs6 后先点抽屉 "本地网络权限"; HyperOS 上的名称未在真机核实).
 
 ---
 
@@ -185,6 +185,8 @@
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
+- Q15 [已按推荐先行待确认] F19 新增的 8 条服务端模式字符串 (缺权限 / 端口占用 / 启动失败对话框, 局域网发现失败 toast 等) 放在哪: A 新建 `strings_server_mode.xml` (values / values-en / values-zh), 其他 8 种语言 (ar, es, fr, ja, ko, ru, zh-rHK, zh-rTW) 由维护者按同名文件同步 (推荐, 已先行, d9c5ece628; 各语言 strings.xml 当时都有其他会话未提交的改动) / B 等其他会话提交后并入各语言 strings.xml 并按 name 排序. 影响 P7.2. 改选返工: B 约 10 分钟 (3 个文件挪 8 条, 删 3 个新文件, 不改代码).
+- Q16 [已按推荐先行待确认] `tools/feedback-680/` 被 .gitignore 的 `/tools/*` 忽略 (目录里另有其他会话的未跟踪脚本), P7 的 `server_mode_switch_check.py` 怎么入库: A 只对本脚本 `git add -f`, .gitignore 不动 (推荐, 已先行, d9c5ece628) / B 按仓库惯例在 .gitignore 加 `!/tools/feedback-680/`, `!/tools/feedback-680/**`, `/tools/feedback-680/__pycache__/` (其他会话的脚本随之显示为未跟踪, 由各自会话或 P6 提交). 影响 P7.3 及其他子会话的复测脚本. 改选返工: B 约 2 分钟.
 - Q17 [已按推荐先行待确认] F5 项目主脚本在子目录 (main 为 `/src/main.js`) 时, 主脚本里的顶层相对 require (如 `require('./core/Core.js')`) 以项目根 (运行时 cwd) 为起点解析, 不以主脚本所在目录为起点; 模块放在 `src/core/` 下仍报 "Cannot find module './core/Core.js'" (宿主现有语义, 本次未改). 选项: A 保持现有语义, 在群回复与文档里说明 "相对 require 以项目根为起点, 或写成 `./src/core/Core.js`" (推荐, 已先行, 不改代码) / B 顶层 require 在项目根找不到时再按主脚本所在目录找一次 (只影响原本会报错的情况) / C 项目运行时把 cwd 改为主脚本所在目录 (会改变 files 等相对路径的含义, 不推荐). 影响 P2.1, P6.3. 改选返工: B 约 1-2 小时 (ScriptRequire 回退 + 单测 + AVD 复测), C 约 1 小时另需排查相对路径兼容.
 
 ## 附录 C. 证据
@@ -198,6 +200,9 @@
 - 2026-11-05, P2.4, AVD_API_24 (API 24), 5835 (修复前), FAIL: 原生编辑器 2 / 2 轮点按不弹键盘 (含退出再进), Ace 2 / 2 PASS, `p2.4-AVD_API_24-29-35_16K-6640-2026-11-05.md`
 - 2026-11-05, P2.4, AVD_API_24 / AVD_API_29 / AVD_API_35_16K (API 24 / 29 / 35), 6640, PASS: 原生与 Ace 各 2 轮 (含退出再进) 点按均弹出键盘, `p2.4-AVD_API_24-29-35_16K-6640-2026-11-05.md`
 - 2026-11-05, P2.5, AVD_API_29 (API 29, en) + 968e9f18 (Android 15, zh), 6640, PASS: 留存脚本触发 "runtime 未被回收" 告警, 文本含 "设置 > 开发者 > 开发者选项 > 内存诊断", 链接用例 2 / 2, AVD_API_29 点击打开内存诊断页 (968e9f18 锁屏未点), `p2.5-AVD_API_29-968e9f18-6640-2026-11-05.md`
+- 2026-11-05, P7.1, AVD_API_37.1_16K (API 37), 5352 (6.8.0) + 6640 (修复前), FAIL: H1-H4 四个嫌疑都复现; H1 每次都回弹且无任何提示 (后台线程 `addObserver` 抛 IllegalStateException 被吞, 之后同一界面的权限申请都无声无息), 最可能对应反馈, `p7-reproduce.md`
+- 2026-11-05, P7.3, AVD_API_37.1_16K (API 37), 6640 (d9c5ece628), PASS: normal / h1 / h1-fixed / h2 / h3 / h4 / perm-item / flip 8 / 8, 0 次开关切换失败, 0 次未捕获异常; 单元测试 16 例 0 失败, `p7-verify.md`
+- 2026-11-05, P7.3, G8441 BH900ASK9E (Android 9), 6640 (d9c5ece628), PASS: normal / h2 / h3 / flip 4 / 4, 测完装回 5935 (md5 与备份一致), `p7-verify.md`
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 
