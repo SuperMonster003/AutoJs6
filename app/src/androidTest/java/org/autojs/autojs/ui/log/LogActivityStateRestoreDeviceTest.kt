@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
+import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -93,7 +94,14 @@ class LogActivityStateRestoreDeviceTest {
         state.putFloat(STATE_TEXT_SIZE, FOREIGN_TEXT_SIZE)
         support.onMain { console.restoreDisplayState(state) }
         assertFalse("A state saved by another process should not be applied", support.onMain { console.textSize } == FOREIGN_TEXT_SIZE)
-        assertTrue("Entries of another process are gone, so the restart notice should show", support.onMain { noticeOf(console).isShown })
+        // Once the kept entries of earlier processes are read (P4.4), the notice says whether they came back.
+        // zh-CN: 先前进程保留的条目读取完毕后 (P4.4), 说明行指出它们是否已恢复.
+        support.waitUntil("A state saved by another process should show the restart notice") {
+            support.onMain { noticeOf(console).isShown }
+        }
+        val restored = AutoJs.instance.globalConsole.restoredEntryCount ?: 0
+        val expected = if (restored > 0) R.string.text_console_entries_restored_after_restart else R.string.text_console_entries_lost_after_restart
+        assertEquals(context.getString(expected), support.onMain { (noticeOf(console) as TextView).text.toString() })
 
         AutoJs.instance.globalConsole.clear()
         support.waitUntil("Clearing the log should hide the restart notice") {

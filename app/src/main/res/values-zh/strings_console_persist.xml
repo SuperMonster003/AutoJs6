@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_console_entries_restored_after_restart">已恢复 AutoJs6 在后台被系统结束前的日志</string>
+</resources>

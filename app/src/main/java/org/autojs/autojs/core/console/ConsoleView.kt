@@ -114,6 +114,13 @@ open class ConsoleView @JvmOverloads constructor(
      */
     private var mPendingScrollAnchor: ScrollAnchor? = null
 
+    /**
+     * Whether the saved state came from an earlier process that showed entries, so the notice above the list applies
+     * (feedback-680 P4.3 / P4.4).
+     * zh-CN: 保存的状态是否来自显示过条目的先前进程, 即列表上方的说明是否适用 (feedback-680 P4.3 / P4.4).
+     */
+    private var mRestartNoticeWanted = false
+
     /** Invoked on a touch-down inside the input field, before it can take focus. zh-CN: 输入框内触摸按下时 (取得焦点之前) 调用. */
     var onInputTouchDown: (() -> Unit)? = null
 
@@ -406,6 +413,7 @@ open class ConsoleView @JvmOverloads constructor(
         console.setConsoleView(this)
         mPendingInputCount = console.pendingInputCount
         updateInputBar()
+        updateRestartNotice()
     }
 
     fun setLogActivity(activity: LogActivity?) {
@@ -460,22 +468,20 @@ open class ConsoleView @JvmOverloads constructor(
 
     /**
      * Restores what [saveDisplayState] wrote. Call after [setConsole] and after persisted settings are applied.
-     * The scroll anchor is dropped when it belongs to another process or console. Entries live in memory only, so a
-     * state that an earlier process saved while showing entries means they are gone: a notice above the list says so
-     * (until it is tapped or the log is cleared), instead of an empty page.
+     * The scroll anchor is dropped when it belongs to another process or console. A state that an earlier process saved
+     * while showing entries means the system ended that process in the background: a notice above the list (until it is
+     * tapped or the log is cleared) says whether the global console restored its entries (P4.4) or they are gone.
      * zh-CN: 恢复 [saveDisplayState] 写入的内容. 在 [setConsole] 与持久化设置应用之后调用. 锚点属于其他进程或控制台时丢弃.
-     * 条目只保存在内存中, 若状态由先前进程在显示条目时保存, 说明这些条目已经丢失: 列表上方显示一条说明 (点按或清空日志后隐藏),
-     * 而不是只留下空白页面.
+     * 若状态由先前进程在显示条目时保存, 说明该进程在后台被系统结束: 列表上方显示一条说明 (点按或清空日志后隐藏), 告知全局控制台已恢复其条目 (P4.4)
+     * 还是这些条目已经丢失.
      */
     fun restoreDisplayState(state: Bundle) {
         val console = mConsole ?: return
         val token = state.getString(STATE_CONSOLE_TOKEN)
         if (token != consoleToken(console)) {
             if (token != null && token.substringBefore(':') != PROCESS_TOKEN && state.containsKey(STATE_FOLLOWS_NEWEST)) {
-                binding.restartNotice.apply {
-                    isVisible = true
-                    setOnClickListener { isVisible = false }
-                }
+                mRestartNoticeWanted = true
+                updateRestartNotice()
             }
             return
         }
@@ -486,6 +492,26 @@ open class ConsoleView @JvmOverloads constructor(
                 entryId = state.getInt(STATE_ANCHOR_ENTRY_ID, -1),
                 offsetPx = state.getInt(STATE_ANCHOR_OFFSET, 0),
             )
+        }
+    }
+
+    /**
+     * Shows the notice above the list while it applies, once the console knows whether it restored entries.
+     * zh-CN: 说明适用时, 待控制台确定是否恢复了条目后, 在列表上方显示该说明.
+     */
+    private fun updateRestartNotice() {
+        val restored = mConsole?.restoredEntryCount
+        binding.restartNotice.apply {
+            if (!mRestartNoticeWanted || restored == null) {
+                isVisible = false
+                return
+            }
+            setText(if (restored > 0) R.string.text_console_entries_restored_after_restart else R.string.text_console_entries_lost_after_restart)
+            setOnClickListener {
+                mRestartNoticeWanted = false
+                isVisible = false
+            }
+            isVisible = true
         }
     }
 
@@ -800,7 +826,21 @@ open class ConsoleView @JvmOverloads constructor(
         post {
             mLogEntries.clear()
             mAdapter.notifyDataSetChanged()
+            mRestartNoticeWanted = false
             binding.restartNotice.isVisible = false
+        }
+    }
+
+    override fun onLogRestored(count: Int) {
+        post {
+            // Restored entries go before the shown ones: show the console's entries again from the start.
+            // zh-CN: 恢复的条目位于已显示条目之前: 从头重新显示控制台的条目.
+            if (count > 0) {
+                mLogEntries.clear()
+                mAdapter.notifyDataSetChanged()
+                refreshLog()
+            }
+            updateRestartNotice()
         }
     }
 
@@ -853,7 +893,8 @@ open class ConsoleView @JvmOverloads constructor(
             if (size == 0) {
                 return
             }
-            val lastSeenId = if (mLogEntries.isEmpty()) -1 else mLogEntries[mLogEntries.size - 1].id
+            // Entries restored from an earlier process have negative ids (feedback-680 P4.4). zh-CN: 从先前进程恢复的条目 id 为负数 (feedback-680 P4.4).
+            val lastSeenId = if (mLogEntries.isEmpty()) Int.MIN_VALUE else mLogEntries[mLogEntries.size - 1].id
             var start = size
             while (start > 0 && logEntries[start - 1].id > lastSeenId) {
                 start--

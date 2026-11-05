@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_console_entries_restored_after_restart">Restored the logs from before the system stopped AutoJs6 in the background</string>
+</resources>

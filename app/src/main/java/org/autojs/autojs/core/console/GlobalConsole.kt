@@ -20,12 +20,50 @@ import org.autojs.autojs.tool.UiHandler
  */
 open class GlobalConsole(uiHandler: UiHandler) : ConsoleImpl(uiHandler) {
 
+    @Volatile
+    private var mEntryStore: ConsoleEntryStore? = null
+
+    /** Set by [clear] so that entries still being restored are dropped. zh-CN: 由 [clear] 置位, 使仍在恢复中的条目被丢弃. */
+    private var mRestoreDiscarded = false
+
     override fun println(level: Int, charSequence: CharSequence): String {
         val logEntry = appendEntry(level, charSequence)
+        mEntryStore?.append(level, logEntry.timestamp, charSequence)
         val log = ConsoleLogFormat.formatLine(logEntry.timestamp, level, charSequence)
         LOGGER.log(toLogLevel(level), log)
         Log.d(TAG, log)
         return log
+    }
+
+    /**
+     * Keeps the entries in [store] from now on and puts the entries it kept for earlier processes before the current
+     * ones, with ids -n..-1 (feedback-680 P4.4). Only the process-wide instance of the main process calls this, once.
+     * zh-CN: 从此把条目保存到 [store], 并把它为先前进程保存的条目以 id -n..-1 放在当前条目之前 (feedback-680 P4.4). 只由主进程的进程级实例调用一次.
+     */
+    fun attachEntryStore(store: ConsoleEntryStore) {
+        if (mEntryStore != null) return
+        restoredEntryCount = null
+        mEntryStore = store
+        store.restore { records ->
+            val inserted = synchronized(logEntries) {
+                if (mRestoreDiscarded || records.isEmpty()) return@synchronized 0
+                val entries = records.mapIndexed { index, record ->
+                    LogEntry(index - records.size, record.level, record.text, record.timestamp)
+                }
+                logEntries.addAll(0, entries)
+                val overflow = logEntries.size - MAX_LOG_ENTRIES
+                if (overflow > 0) logEntries.subList(0, overflow).clear()
+                entries.size
+            }
+            restoredEntryCount = inserted
+            notifyLogRestored(inserted)
+        }
+    }
+
+    override fun clear() {
+        synchronized(logEntries) { mRestoreDiscarded = true }
+        super.clear()
+        mEntryStore?.clear()
     }
 
     protected fun toLogLevel(level: Int): Level = when (level) {

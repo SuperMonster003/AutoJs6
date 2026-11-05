@@ -12,6 +12,7 @@ import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.accessibility.AccessibilityTool
 import org.autojs.autojs.core.accessibility.LayoutInspector
 import org.autojs.autojs.core.activity.ActivityInfoProvider
+import org.autojs.autojs.core.console.ConsoleEntryStore
 import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.console.GlobalConsole
 import org.autojs.autojs.core.plugin.dex.AndroidDexCompilerRuntime
@@ -63,7 +64,15 @@ abstract class AbstractAutoJs protected constructor(val application: Application
 
     val applicationContext: Context = application.applicationContext
     val appUtils by lazy { createAppUtils(applicationContext) }
-    val globalConsole by lazy { createGlobalConsole() }
+    val globalConsole by lazy {
+        createGlobalConsole().also {
+            // Entries survive the process in the main process only (feedback-680 P4.4); other processes share no log page.
+            // zh-CN: 只有主进程的条目在进程结束后保留 (feedback-680 P4.4); 其他进程没有共享的日志页.
+            if (App.getProcessNameCompat() == applicationContext.applicationInfo.processName) {
+                it.attachEntryStore(ConsoleEntryStore(File(applicationContext.cacheDir, ConsoleEntryStore.DIRECTORY_NAME)))
+            }
+        }
+    }
 
     /** The shared accessibility tool for callers without a context of their own (bridges, selectors, the layout inspector). zh-CN: 供没有自身 context 的调用方 (bridge, 选择器, 布局分析器) 共享的无障碍工具. */
     val accessibilityTool = AccessibilityTool(applicationContext)

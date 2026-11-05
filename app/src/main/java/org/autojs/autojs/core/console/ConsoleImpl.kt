@@ -148,6 +148,22 @@ open class ConsoleImpl @JvmOverloads constructor(
     val latestLogId: Int
         get() = mIdCounter.get() - 1
 
+    /**
+     * How many entries of an earlier process were put before the entries of this one (feedback-680 P4.4): null while
+     * they are being read, 0 when there are none. Restored entries have negative ids, so id windows that start at
+     * [latestLogId] (MCP and bridge console tails) never include them.
+     * zh-CN: 有多少条先前进程的条目被放在本进程的条目之前 (feedback-680 P4.4): 读取期间为 null, 没有时为 0. 恢复的条目 id 为负数,
+     * 因此从 [latestLogId] 起算的 id 窗口 (MCP 与桥接的控制台尾随) 不会包含它们.
+     */
+    @Volatile
+    var restoredEntryCount: Int? = 0
+        protected set
+
+    /** Tells the listeners that [restoredEntryCount] is known now. zh-CN: 通知监听器 [restoredEntryCount] 已确定. */
+    protected fun notifyLogRestored(count: Int) {
+        mLogListeners.forEach { it.get()?.onLogRestored(count) }
+    }
+
     /** A copy of the retained entries in id order. zh-CN: 当前保留条目按 id 顺序的副本. */
     fun snapshotLogEntries(): List<LogEntry> = synchronized(logEntries) { ArrayList(logEntries) }
 
@@ -942,6 +958,14 @@ open class ConsoleImpl @JvmOverloads constructor(
 
         /** The number of scripts waiting for a line on this console changed. zh-CN: 在本控制台上等待输入的脚本数量发生变化. */
         fun onInputRequestsChanged(pendingCount: Int) {
+            /* Empty body. */
+        }
+
+        /**
+         * [count] entries of an earlier process were put before the current ones (0 when there were none).
+         * zh-CN: 先前进程的 [count] 条条目已放在当前条目之前 (没有时为 0).
+         */
+        fun onLogRestored(count: Int) {
             /* Empty body. */
         }
 
