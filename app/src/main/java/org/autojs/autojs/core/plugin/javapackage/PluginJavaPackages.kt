@@ -137,17 +137,22 @@ internal object PluginJavaPackages {
         }
     }
 
-    private fun build(context: Context, packageName: String): Loaded {
+    /**
+     * The state of the installed plugin [packageName] now, read from the PackageManager and the Plugin Center stores, not
+     * cached; the APK builder asks it for the plugins a packaged app takes along (Java Libraries roadmap P2.1).
+     * zh-CN: 已安装插件 [packageName] 当前的状态, 从 PackageManager 与插件中心的存储读取, 不缓存; APK 构建器以此判断打包应用带上的插件
+     * (Java Libraries ROADMAP P2.1).
+     */
+    fun installedState(context: Context, packageName: String): PluginJavaPackageState {
         val packageInfo = try {
             context.packageManager.getPackageInfo(packageName, PackageManager.GET_META_DATA)
         } catch (_: PackageManager.NameNotFoundException) {
-            return notInstalled(packageName)
+            return NotInstalled
         }
-        val applicationInfo = packageInfo.applicationInfo ?: return notInstalled(packageName)
-        if (!applicationInfo.enabled) return notInstalled(packageName)
-        val entries = PluginJavaPackageCatalog.ENTRIES.filter { it.packageName == packageName }
-        val engine = entries.firstOrNull()?.engine
-        val state = Installed(
+        val applicationInfo = packageInfo.applicationInfo ?: return NotInstalled
+        if (!applicationInfo.enabled) return NotInstalled
+        val engine = PluginJavaPackageCatalog.ENTRIES.firstOrNull { it.packageName == packageName }?.engine
+        return Installed(
             versionCode = PackageInfoCompat.getLongVersionCode(packageInfo),
             lastUpdateTime = packageInfo.lastUpdateTime,
             authorized = PluginTrustManager.isAuthorized(context, packageName),
@@ -157,7 +162,13 @@ internal object PluginJavaPackages {
                 applicationInfo.sourceDir?.takeIf(String::isNotBlank)?.let(::add)
                 applicationInfo.splitSourceDirs?.filter(String::isNotBlank)?.let(::addAll)
             }.distinct(),
+            versionName = packageInfo.versionName.orEmpty(),
         )
+    }
+
+    private fun build(context: Context, packageName: String): Loaded {
+        val state = installedState(context, packageName) as? Installed ?: return notInstalled(packageName)
+        val entries = PluginJavaPackageCatalog.ENTRIES.filter { it.packageName == packageName }
         val usable = entries.any { state.unavailableReason(it) == null }
         Log.i(TAG, "$packageName: v${state.versionCode}, authorized ${state.authorized}, enabled ${state.pluginEnabled}, exports ${state.exports}, usable $usable")
         return Loaded(state, if (usable) classLoaderOf(packageName, state) else null)

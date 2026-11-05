@@ -7,4 +7,9 @@
     <string name="error_plugin_java_package_plugin_disabled">La classe Java %1$s est fournie par le plugin \"%2$s\", qui est désactivé. Activez le plugin dans AutoJs6 > Centre des plugins.</string>
     <string name="error_plugin_java_package_retired">La classe Java %1$s appartient à %2$s, qu\'AutoJs6 n\'inclut plus depuis la version 6.8.0.</string>
     <string name="error_plugin_java_package_retired_replaced">La classe Java %1$s appartient à %2$s, qu\'AutoJs6 n\'inclut plus depuis la version 6.8.0. Utilisez plutôt le module %3$s, fourni par le plugin %4$s (AutoJs6 > Centre des plugins).</string>
+    <string name="text_apk_build_java_packages_packaged">Paquets Java empaquetés depuis le plugin \"%1$s\" : %2$s.</string>
+    <string name="warning_apk_build_java_packages_incompatible">Paquets Java non empaquetés : %2$s. La version installée du plugin \"%1$s\" ne les exporte pas. Mettez à jour le plugin vers la version %3$s ou ultérieure dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
+    <string name="warning_apk_build_java_packages_not_authorized">Paquets Java non empaquetés : %2$s. Le plugin \"%1$s\" n\'est pas autorisé. Autorisez-le dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
+    <string name="warning_apk_build_java_packages_not_installed">Paquets Java non empaquetés : %2$s. Le plugin \"%1$s\" n\'est pas installé. Installez-le (version %3$s ou ultérieure) dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
+    <string name="warning_apk_build_java_packages_plugin_disabled">Paquets Java non empaquetés : %2$s. Le plugin \"%1$s\" est désactivé. Activez-le dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
 </resources>

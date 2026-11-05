@@ -19,6 +19,7 @@ import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginWakeManager
 import org.autojs.autojs.core.plugin.imagequant.ImageQuantPluginHost
+import org.autojs.autojs.core.plugin.javapackage.PackagedJavaPackages
 import org.autojs.autojs.core.plugin.nativealign.ElfDynamicInfo
 import org.autojs.autojs.core.plugin.opencv.BundledOpenCvRuntime
 import org.autojs.autojs.core.plugin.opencv.OpenCvPluginHost
@@ -145,7 +146,10 @@ object RemoteApkBuildRequestPreparer {
         val nativeLibraryAlignments: Map<String, Long?> = emptyMap(),
         val warnings: List<String> = emptyList(),
         val nativeAlignmentMetadataFile: File? = null,
-        /** What the build success dialog reports about the Bundled Libraries modules (roadmap P7.1, Q186). */
+        /**
+         * What the build success dialog reports about the Bundled Libraries modules (roadmap P7.1, Q186) and the Java
+         * packages of official plugins (Java Libraries roadmap P2.1) packaged or missing.
+         */
         val notices: List<String> = emptyList(),
     ) : Closeable {
         override fun close() {
@@ -278,7 +282,9 @@ object RemoteApkBuildRequestPreparer {
             typeScriptPlan = null
             ensureNotCancelled(cancelSignal)
             val scriptModules = planScriptModules(appContext, projectConfig, source, cancelSignal, progressListener)
-            val scriptModuleNotices = PackagedScriptModules.notices(appContext, scriptModules)
+            ensureNotCancelled(cancelSignal)
+            val javaPackages = planJavaPackages(appContext, projectConfig, source, cancelSignal, progressListener)
+            val packagedNotices = PackagedScriptModules.notices(appContext, scriptModules) + PackagedJavaPackages.notices(appContext, javaPackages)
             ensureNotCancelled(cancelSignal)
             notifyProgress(progressListener, "Preparing remote build inputs", projectConfig.libs.joinToString(", "))
             nativeLibrariesArchiveFile = writeBuildInputsArchive(
@@ -286,6 +292,7 @@ object RemoteApkBuildRequestPreparer {
                 cacheDir = cacheDir,
                 projectConfig = projectConfig,
                 scriptModules = scriptModules,
+                javaPackages = javaPackages,
                 cancelSignal = cancelSignal,
                 progressListener = progressListener,
             )
@@ -400,7 +407,7 @@ object RemoteApkBuildRequestPreparer {
                 nativeLibraryAlignments = nativeLibraryAlignments.associate { it.path to it.minLoadAlign },
                 nativeAlignmentMetadataFile = nativeAlignmentMetadataFile,
                 warnings = nativeAlignmentWarnings,
-                notices = scriptModuleNotices,
+                notices = packagedNotices,
                 archiveFile = archiveFile,
                 nativeLibrariesArchiveFile = nativeLibrariesArchiveFile,
                 expectedSignerCertificateSha256 = expectedSignerCertificateSha256,
@@ -705,9 +712,7 @@ object RemoteApkBuildRequestPreparer {
         progressListener: ((ApkBuildProgress) -> Unit)?,
     ): PackagedScriptModules.Plan {
         val bundled = ApkBuildLibrary.BUNDLED_LIBRARIES
-        val includeAll = projectConfig.libs.any { selected ->
-            selected.trim().equals(bundled.label, ignoreCase = true) || bundled.aliases.any { selected.trim().equals(it, ignoreCase = true) }
-        }
+        val includeAll = isSelected(projectConfig, bundled)
         if (!includeAll && (requiresNodeRuntime(projectConfig, source, includeSelectedLibraries = false) || requiresBunRuntime(projectConfig, source))) {
             return PackagedScriptModules.Plan.EMPTY
         }
@@ -720,11 +725,42 @@ object RemoteApkBuildRequestPreparer {
         ) { ensureNotCancelled(cancelSignal) }
     }
 
+    /**
+     * The plugins the packaged app takes along for the Java packages of official plugins (Java Libraries roadmap P2.1):
+     * those whose packages the scripts of [source] name, and the whole Java Libraries plugin when "Java Libraries" is
+     * selected. Node and Bun entries are not scanned: their scripts reach no Java class.
+     */
+    private fun planJavaPackages(
+        context: Context,
+        projectConfig: ProjectConfig,
+        source: File,
+        cancelSignal: AtomicBoolean?,
+        progressListener: ((ApkBuildProgress) -> Unit)?,
+    ): PackagedJavaPackages.Plan {
+        val library = ApkBuildLibrary.JAVA_LIBRARIES
+        val selected = isSelected(projectConfig, library)
+        if (!selected && (requiresNodeRuntime(projectConfig, source, includeSelectedLibraries = false) || requiresBunRuntime(projectConfig, source))) {
+            return PackagedJavaPackages.Plan.EMPTY
+        }
+        notifyProgress(progressListener, "Resolving plugin artifacts", library.label)
+        return PackagedJavaPackages.plan(
+            context = context,
+            source = source,
+            excludedDirs = projectConfig.excludedDirs.mapNotNull { runCatching { it.canonicalFile }.getOrNull() },
+            javaLibrariesSelected = selected,
+        ) { ensureNotCancelled(cancelSignal) }
+    }
+
+    private fun isSelected(projectConfig: ProjectConfig, library: ApkBuildLibrary) = projectConfig.libs.any { selected ->
+        selected.trim().equals(library.label, ignoreCase = true) || library.aliases.any { selected.trim().equals(it, ignoreCase = true) }
+    }
+
     private fun writeBuildInputsArchive(
         context: Context,
         cacheDir: File,
         projectConfig: ProjectConfig,
         scriptModules: PackagedScriptModules.Plan,
+        javaPackages: PackagedJavaPackages.Plan,
         cancelSignal: AtomicBoolean?,
         progressListener: ((ApkBuildProgress) -> Unit)?,
     ): File? {
@@ -735,7 +771,7 @@ object RemoteApkBuildRequestPreparer {
         notifyProgress(progressListener, "Resolving plugin artifacts", projectConfig.libs.joinToString(", "))
         val pluginArtifacts = resolveSelectedPluginArtifacts(context, projectConfig, cancelSignal, progressListener)
         val writesNative = (requiredLibs.isNotEmpty() || pluginArtifacts.isNotEmpty()) && targetAbis.isNotEmpty()
-        if (!writesNative && scriptModules.files.isEmpty()) {
+        if (!writesNative && scriptModules.files.isEmpty() && javaPackages.payloads.isEmpty()) {
             return null
         }
 
@@ -798,6 +834,15 @@ object RemoteApkBuildRequestPreparer {
                     scriptModules.files.forEach { (path, bytes) ->
                         ensureNotCancelled(cancelSignal)
                         val entryName = "${PackagedScriptModules.ASSET_ROOT}/$path"
+                        notifyProgress(progressListener, "Copying plugin assets", entryName)
+                        addBytes(zip, bytes, entryName)
+                        wroteAny = true
+                    }
+                    // The packaged app loads these classes before those of the installed plugin (Java Libraries roadmap P2.2).
+                    // zh-CN: 打包应用先加载这里的类, 再使用已安装插件中的类 (Java Libraries ROADMAP P2.2).
+                    javaPackages.files.forEach { (name, bytes) ->
+                        ensureNotCancelled(cancelSignal)
+                        val entryName = "${PackagedJavaPackages.ASSET_ROOT}/$name"
                         notifyProgress(progressListener, "Copying plugin assets", entryName)
                         addBytes(zip, bytes, entryName)
                         wroteAny = true

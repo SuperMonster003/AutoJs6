@@ -311,6 +311,13 @@ enum class ApkBuildLibrary(
         label = "Bundled Libraries",
         aliases = listOf("bundled-libraries", "bundled_libraries", "bundledlibraries"),
     ),
+
+    // Takes the whole Java Libraries plugin along, for Java packages the scan cannot see (Java Libraries roadmap P2.1, D13).
+    // zh-CN: 带上整个 Java Libraries 插件, 用于扫描看不到的 Java 包 (Java Libraries ROADMAP P2.1, D13).
+    JAVA_LIBRARIES(
+        label = "Java Libraries",
+        aliases = listOf("java-libraries", "java_libraries", "javalibraries"),
+    ),
     ;
 
     val isPlugin: Boolean

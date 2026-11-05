@@ -7,4 +7,9 @@
     <string name="error_plugin_java_package_plugin_disabled">Java 类 %1$s 由插件 \"%2$s\" 提供, 该插件已被禁用. 请在 AutoJs6 > 插件中心 启用该插件.</string>
     <string name="error_plugin_java_package_retired">Java 类 %1$s 属于 %2$s, 该库自 AutoJs6 6.8.0 起不再内置.</string>
     <string name="error_plugin_java_package_retired_replaced">Java 类 %1$s 属于 %2$s, 该库自 AutoJs6 6.8.0 起不再内置. 请改用 %3$s 模块, 由插件 %4$s 提供 (AutoJs6 > 插件中心).</string>
+    <string name="text_apk_build_java_packages_packaged">已从插件 \"%1$s\" 打包的 Java 包: %2$s.</string>
+    <string name="warning_apk_build_java_packages_incompatible">未打包的 Java 包: %2$s. 已安装的插件 \"%1$s\" 没有导出这些包. 请在 AutoJs6 > 插件中心 将该插件更新到 %3$s 或更高版本后重新打包.</string>
+    <string name="warning_apk_build_java_packages_not_authorized">未打包的 Java 包: %2$s. 插件 \"%1$s\" 未获授权. 请在 AutoJs6 > 插件中心 授权后重新打包.</string>
+    <string name="warning_apk_build_java_packages_not_installed">未打包的 Java 包: %2$s. 插件 \"%1$s\" 尚未安装. 请在 AutoJs6 > 插件中心 安装 (%3$s 或更高版本) 后重新打包.</string>
+    <string name="warning_apk_build_java_packages_plugin_disabled">未打包的 Java 包: %2$s. 插件 \"%1$s\" 已被禁用. 请在 AutoJs6 > 插件中心 启用后重新打包.</string>
 </resources>

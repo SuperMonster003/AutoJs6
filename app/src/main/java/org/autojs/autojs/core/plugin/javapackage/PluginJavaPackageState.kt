@@ -24,6 +24,7 @@ internal sealed interface PluginJavaPackageState {
         val pluginEnabled: Boolean,
         val exports: Set<String>,
         val codePaths: List<String>,
+        val versionName: String = "",
     ) : PluginJavaPackageState
 
     enum class Reason(val code: String) {

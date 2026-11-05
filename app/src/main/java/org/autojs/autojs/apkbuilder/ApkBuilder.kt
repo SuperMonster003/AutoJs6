@@ -318,6 +318,7 @@ constructor(
         MEDIA_INFO(ApkBuildLibrary.MEDIA_INFO),
         IMAGE_QUANT(ApkBuildLibrary.IMAGE_QUANT),
         BUNDLED_LIBRARIES(ApkBuildLibrary.BUNDLED_LIBRARIES),
+        JAVA_LIBRARIES(ApkBuildLibrary.JAVA_LIBRARIES),
         ;
 
         @JvmField

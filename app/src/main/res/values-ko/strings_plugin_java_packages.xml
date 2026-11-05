@@ -7,4 +7,9 @@
     <string name="error_plugin_java_package_plugin_disabled">Java 클래스 %1$s 은(는) 플러그인 \"%2$s\" 이(가) 제공하지만, 이 플러그인이 비활성화되어 있습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 활성화하세요.</string>
     <string name="error_plugin_java_package_retired">Java 클래스 %1$s 은(는) %2$s 에 속하며, 이 라이브러리는 AutoJs6 6.8.0 부터 더 이상 포함되지 않습니다.</string>
     <string name="error_plugin_java_package_retired_replaced">Java 클래스 %1$s 은(는) %2$s 에 속하며, 이 라이브러리는 AutoJs6 6.8.0 부터 더 이상 포함되지 않습니다. 대신 %3$s 모듈을 사용하세요. 이 모듈은 플러그인 %4$s 이(가) 제공합니다 (AutoJs6 > 플러그인 센터).</string>
+    <string name="text_apk_build_java_packages_packaged">플러그인 \"%1$s\" 에서 패키징한 Java 패키지: %2$s.</string>
+    <string name="warning_apk_build_java_packages_incompatible">패키징되지 않은 Java 패키지: %2$s. 설치된 플러그인 \"%1$s\" 의 버전은 이 패키지들을 내보내지 않습니다. AutoJs6 > 플러그인 센터 에서 플러그인을 %3$s 이상으로 업데이트한 후 다시 빌드하세요.</string>
+    <string name="warning_apk_build_java_packages_not_authorized">패키징되지 않은 Java 패키지: %2$s. 플러그인 \"%1$s\" 이(가) 승인되지 않았습니다. AutoJs6 > 플러그인 센터 에서 승인한 후 다시 빌드하세요.</string>
+    <string name="warning_apk_build_java_packages_not_installed">패키징되지 않은 Java 패키지: %2$s. 플러그인 \"%1$s\" 이(가) 설치되어 있지 않습니다. AutoJs6 > 플러그인 센터 에서 설치 (%3$s 이상) 한 후 다시 빌드하세요.</string>
+    <string name="warning_apk_build_java_packages_plugin_disabled">패키징되지 않은 Java 패키지: %2$s. 플러그인 \"%1$s\" 이(가) 비활성화되어 있습니다. AutoJs6 > 플러그인 센터 에서 활성화한 후 다시 빌드하세요.</string>
 </resources>

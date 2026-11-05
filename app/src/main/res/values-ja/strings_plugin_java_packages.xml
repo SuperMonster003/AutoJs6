@@ -7,4 +7,9 @@
     <string name="error_plugin_java_package_plugin_disabled">Java クラス %1$s はプラグイン \"%2$s\" が提供していますが, このプラグインは無効になっています. AutoJs6 > プラグインセンター でプラグインを有効にしてください.</string>
     <string name="error_plugin_java_package_retired">Java クラス %1$s は %2$s に含まれますが, このライブラリは AutoJs6 6.8.0 以降同梱されていません.</string>
     <string name="error_plugin_java_package_retired_replaced">Java クラス %1$s は %2$s に含まれますが, このライブラリは AutoJs6 6.8.0 以降同梱されていません. 代わりに %3$s モジュールを使用してください. このモジュールはプラグイン %4$s が提供します (AutoJs6 > プラグインセンター).</string>
+    <string name="text_apk_build_java_packages_packaged">プラグイン \"%1$s\" からパッケージ化した Java パッケージ: %2$s.</string>
+    <string name="warning_apk_build_java_packages_incompatible">パッケージ化されていない Java パッケージ: %2$s. インストールされているプラグイン \"%1$s\" のバージョンはこれらをエクスポートしていません. AutoJs6 > プラグインセンター でプラグインを %3$s 以降に更新してから再度ビルドしてください.</string>
+    <string name="warning_apk_build_java_packages_not_authorized">パッケージ化されていない Java パッケージ: %2$s. プラグイン \"%1$s\" が承認されていません. AutoJs6 > プラグインセンター で承認してから再度ビルドしてください.</string>
+    <string name="warning_apk_build_java_packages_not_installed">パッケージ化されていない Java パッケージ: %2$s. プラグイン \"%1$s\" がインストールされていません. AutoJs6 > プラグインセンター でインストール (%3$s 以降) してから再度ビルドしてください.</string>
+    <string name="warning_apk_build_java_packages_plugin_disabled">パッケージ化されていない Java パッケージ: %2$s. プラグイン \"%1$s\" が無効になっています. AutoJs6 > プラグインセンター で有効にしてから再度ビルドしてください.</string>
 </resources>

@@ -44,15 +44,23 @@ internal object ScriptModuleUsageScanner {
      * The usage in the scripts of [source], a file or a directory whose [excludedDirs] (canonical) are skipped as in
      * the project archive: files with one of the [EXTENSIONS], at most [MAX_FILE_BYTES], not encrypted.
      */
-    fun scan(source: File, excludedDirs: List<File> = emptyList(), checkCancelled: () -> Unit = {}): Usage {
+    fun scan(source: File, excludedDirs: List<File> = emptyList(), checkCancelled: () -> Unit = {}): Usage =
+        scripts(source, excludedDirs, checkCancelled).fold(Usage.EMPTY) { usage, text -> usage + scan(text) }
+
+    /**
+     * The texts of the scripts of [source] that [scan] reads, also for the Java package scan (roadmap Java Libraries
+     * P2.1); [checkCancelled] runs before each file.
+     * zh-CN: [scan] 读取的 [source] 中各脚本的文本, Java 包扫描 (Java Libraries ROADMAP P2.1) 也用它; 每个文件之前调用 [checkCancelled].
+     */
+    fun scripts(source: File, excludedDirs: List<File> = emptyList(), checkCancelled: () -> Unit = {}): Sequence<String> {
         val files = if (source.isDirectory) {
             source.walkTopDown().onEnter { dir -> !isExcluded(dir, excludedDirs) }.filter { it.isFile }
         } else {
             sequenceOf(source)
         }
-        return files.fold(Usage.EMPTY) { usage, file ->
+        return files.mapNotNull { file ->
             checkCancelled()
-            readScript(file)?.let { usage + scan(it) } ?: usage
+            readScript(file)
         }
     }
 

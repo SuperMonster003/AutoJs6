@@ -7,4 +7,9 @@
     <string name="error_plugin_java_package_plugin_disabled">Java-класс %1$s предоставляет плагин \"%2$s\", который отключен. Включите плагин в AutoJs6 > Центр плагинов.</string>
     <string name="error_plugin_java_package_retired">Java-класс %1$s относится к библиотеке %2$s, которая не входит в AutoJs6 начиная с версии 6.8.0.</string>
     <string name="error_plugin_java_package_retired_replaced">Java-класс %1$s относится к библиотеке %2$s, которая не входит в AutoJs6 начиная с версии 6.8.0. Используйте вместо нее модуль %3$s из плагина %4$s (AutoJs6 > Центр плагинов).</string>
+    <string name="text_apk_build_java_packages_packaged">Java-пакеты, упакованные из плагина \"%1$s\": %2$s.</string>
+    <string name="warning_apk_build_java_packages_incompatible">Java-пакеты не упакованы: %2$s. Установленная версия плагина \"%1$s\" их не экспортирует. Обновите плагин до версии %3$s или новее в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
+    <string name="warning_apk_build_java_packages_not_authorized">Java-пакеты не упакованы: %2$s. Плагин \"%1$s\" не авторизован. Авторизуйте его в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
+    <string name="warning_apk_build_java_packages_not_installed">Java-пакеты не упакованы: %2$s. Плагин \"%1$s\" не установлен. Установите его (версии %3$s или новее) в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
+    <string name="warning_apk_build_java_packages_plugin_disabled">Java-пакеты не упакованы: %2$s. Плагин \"%1$s\" отключен. Включите его в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
 </resources>
