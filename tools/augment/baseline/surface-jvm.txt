@@ -2064,6 +2064,16 @@ alarms.snooze	EW-	function name='snooze' length=0
 alarms.snooze.arity	--C	number '0'
 alarms.snooze.length	--C	number '0'
 alarms.snooze.name	--C	string 'snooze'
+alarms.system	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+alarms.system.dismissAlarm	EW-	function name='dismissAlarm' length=0
+alarms.system.dismissTimer	EW-	function name='dismissTimer' length=0
+alarms.system.handlers	EW-	function name='handlers' length=0
+alarms.system.next	EW-	function name='next' length=0
+alarms.system.setAlarm	EW-	function name='setAlarm' length=0
+alarms.system.setTimer	EW-	function name='setTimer' length=0
+alarms.system.showAlarms	EW-	function name='showAlarms' length=0
+alarms.system.showTimers	EW-	function name='showTimers' length=0
+alarms.system.snoozeAlarm	EW-	function name='snoozeAlarm' length=0
 alarms.unbind	EW-	function name='unbind' length=0
 alarms.unbind.arity	--C	number '0'
 alarms.unbind.length	--C	number '0'

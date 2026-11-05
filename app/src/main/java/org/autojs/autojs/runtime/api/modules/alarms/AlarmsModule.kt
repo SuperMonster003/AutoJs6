@@ -9,11 +9,12 @@ import org.autojs.autojs.runtime.api.modules.ScriptModule
 import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
 
 /**
- * `alarms` / `$alarms` (functions; AlarmError as a data property; sub-module `ringtones`, [AlarmsRingtonesModule]) of
- * 3-Chime Alarm (roadmap P1.4; Rhino only, Q7). Every member hands its arguments to [Alarms].
+ * `alarms` / `$alarms` (functions; AlarmError as a data property; sub-modules `ringtones`, [AlarmsRingtonesModule], and
+ * `system`, [AlarmsSystemModule], P1.5) of 3-Chime Alarm (roadmap P1.4; Rhino only, Q7). Every member hands its arguments
+ * to [Alarms].
  *
- * zh-CN: 3-Chime Alarm 的 `alarms` / `$alarms` (函数; AlarmError 为数据属性; 子模块 `ringtones`, 见 [AlarmsRingtonesModule]) (路线图 P1.4;
- * 仅 Rhino, Q7). 每个成员把参数交给 [Alarms].
+ * zh-CN: 3-Chime Alarm 的 `alarms` / `$alarms` (函数; AlarmError 为数据属性; 子模块 `ringtones`, 见 [AlarmsRingtonesModule], 与 `system`, 见
+ * [AlarmsSystemModule], P1.5) (路线图 P1.4; 仅 Rhino, Q7). 每个成员把参数交给 [Alarms].
  */
 @ScriptModule(name = "alarms")
 class AlarmsModule(private val runtime: ScriptRuntime) {

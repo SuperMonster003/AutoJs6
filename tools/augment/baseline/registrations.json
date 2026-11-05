@@ -1124,6 +1124,17 @@
         "ringtones"
       ],
       "callable": false
+    },
+    {
+      "module": "alarms.system",
+      "class": "alarms.AlarmsSystemModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/alarms/AlarmsSystemModule.kt",
+      "operation": "module",
+      "target": "it",
+      "aliases": [
+        "system"
+      ],
+      "callable": false
     }
   ],
   "records": [
