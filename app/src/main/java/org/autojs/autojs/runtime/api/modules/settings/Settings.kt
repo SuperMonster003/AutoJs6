@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.settings
 
+import android.util.Log
 import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingType
@@ -22,6 +23,7 @@ import org.mozilla.javascript.NativeArray
 import org.mozilla.javascript.NativeObject
 import org.mozilla.javascript.Undefined
 import java.io.File
+import java.util.Locale
 
 @Suppress("unused", "UNUSED_PARAMETER")
 class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
@@ -67,10 +69,12 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
         /**
          * `settings.export(path?, categories?)` (docs/settings/ROADMAP.md T15, P12.1): writes the archive of the export
-         * wizard ([SettingsScriptExport]) and returns `{ path, categories, entries, unexportable, skipped }`. Blocks, so it
-         * is refused on the UI thread as `sleep` is (after the arguments are checked).
+         * wizard ([SettingsScriptExport]) and returns `{ path, categories, entries, unexportable, skipped }`; a category
+         * `plugin:<package name>` exports the settings of that official plugin (T28, P17.2). Blocks, so it is refused on
+         * the UI thread as `sleep` is (after the arguments are checked, before any plugin is called; Q38).
          * zh-CN: `settings.export(path?, categories?)` (ROADMAP T15, P12.1): 写出与导出向导相同的归档 ([SettingsScriptExport]),
-         * 返回 `{ path, categories, entries, unexportable, skipped }`. 会阻塞, 因此与 `sleep` 一样拒绝在 UI 线程调用 (在检查参数之后).
+         * 返回 `{ path, categories, entries, unexportable, skipped }`; 分类 `plugin:<包名>` 导出该官方插件的设置 (T28, P17.2). 会阻塞, 因此与
+         * `sleep` 一样拒绝在 UI 线程调用 (在检查参数之后, 调用任何插件之前; Q38).
          */
         @JvmStatic
         @RhinoRuntimeFunctionInterface
@@ -92,6 +96,8 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
             val selection = SettingsScriptExport.select(ids)
             val context = ScriptRuntime.applicationContext
             val now = System.currentTimeMillis()
+            val plugins = SettingsScriptExport.exportPlugins(selection.plugins, SettingsRegistry::pluginSettingsProvider)
+            logPluginErrors("settings.export", plugins.errors)
             val result = SettingsScriptExport.write(
                 SettingsScriptExport.target(target, File(WorkingDirectoryUtils.path), now),
                 selection,
@@ -100,6 +106,7 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                 now,
                 SettingsExporter.host(context),
                 SettingsExporter.device(),
+                plugins,
             )
             return linkedMapOf(
                 "path" to result.file.path,
@@ -112,10 +119,15 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
         /**
          * `settings.categories()` (P12.1): every category in page order as `{ id, title, kind, entries, defaultSelected,
-         * sensitive }`, `kind` being "settings" or "data" and `entries` counted as the export wizard counts them. Reads the
-         * data categories, so it is refused on the UI thread as well.
+         * sensitive }`, `kind` being "settings" or "data" and `entries` counted as the export wizard counts them, then one
+         * item per discovered official plugin (T28, P17.2) as `{ id: "plugin:<package name>", title, kind: "plugin", label,
+         * entries, defaultSelected: false, sensitive, available }`, with `reason` ("timeout", "denied", "busy" or "failed")
+         * when it is not available. Reads the data categories and calls each plugin, so it is refused on the UI thread as
+         * well (Q38).
          * zh-CN: `settings.categories()` (P12.1): 按页面顺序列出每个分类 `{ id, title, kind, entries, defaultSelected, sensitive }`,
-         * `kind` 为 "settings" 或 "data", `entries` 与导出向导的计数相同. 需要读取数据分类, 因此同样拒绝在 UI 线程调用.
+         * `kind` 为 "settings" 或 "data", `entries` 与导出向导的计数相同; 然后为每个已发现的官方插件列出一项 (T28, P17.2):
+         * `{ id: "plugin:<包名>", title, kind: "plugin", label, entries, defaultSelected: false, sensitive, available }`, 不可用时附
+         * `reason` ("timeout", "denied", "busy" 或 "failed"). 需要读取数据分类并调用每个插件, 因此同样拒绝在 UI 线程调用 (Q38).
          */
         @JvmStatic
         @RhinoRuntimeFunctionInterface
@@ -133,7 +145,7 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                 SettingsSnapshot.capture(all),
                 SettingsDataCapture.capture(context, all.filter { it.isData }, System.currentTimeMillis()),
             )
-            return entries.map { (category, count) ->
+            val hostItems: List<Map<String, Any?>> = entries.map { (category, count) ->
                 linkedMapOf(
                     "id" to category.id,
                     "title" to (category.titleRes.takeIf { res -> res != SettingCategory.NO_TITLE }?.let(context::getString) ?: category.id),
@@ -143,11 +155,49 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                     "sensitive" to category.sensitive,
                 )
             }
+            val plugins = SettingsScriptExport.pluginCategories(SettingsRegistry.pluginSettingsProviders)
+            logPluginErrors("settings.categories", plugins.mapNotNull { plugin -> plugin.error?.let { plugin.packageName to it } }.toMap())
+            return hostItems + plugins.map(::pluginItem)
         }
 
+        /** A plugin item of `settings.categories()` (T28). zh-CN: `settings.categories()` 的插件项 (T28). */
+        internal fun pluginItem(plugin: SettingsScriptExport.PluginCategory): Map<String, Any?> = linkedMapOf<String, Any?>(
+            "id" to plugin.id,
+            "title" to plugin.label,
+            "kind" to "plugin",
+            "label" to plugin.label,
+            "entries" to plugin.entries,
+            "defaultSelected" to false,
+            "sensitive" to plugin.sensitive,
+            "available" to plugin.available,
+        ).apply { plugin.reason?.let { put("reason", it.name.lowercase(Locale.ROOT)) } }
+
+        /**
+         * Whether the caller runs on the UI thread; replaced by tests, which have no main looper (Q38).
+         * zh-CN: 调用方是否在 UI 线程; 测试中替换 (单测没有主线程 Looper, Q38).
+         */
+        @JvmStatic
+        internal var isUiThread: () -> Boolean = { RhinoUtils.isUiThread() }
+
+        /**
+         * The message of a call on the UI thread; replaced by tests, which cannot load string resources.
+         * zh-CN: UI 线程调用的错误消息; 测试中替换 (单测无法读取字符串资源).
+         */
+        @JvmStatic
+        internal var uiThreadMessage: (function: String) -> String = { str(R.string.error_function_called_in_ui_thread, it) }
+
         private fun ensureNonUiThread(function: String) {
-            require(!RhinoUtils.isUiThread()) { str(R.string.error_function_called_in_ui_thread, function) }
+            require(!isUiThread()) { uiThreadMessage(function) }
         }
+
+        /** Logs the error code of each failed plugin, never its settings (R6). zh-CN: 记录每个失败插件的错误码, 不记录设置内容 (R6). */
+        private fun logPluginErrors(function: String, errors: Map<String, String>) {
+            errors.forEach { (packageName, code) ->
+                runCatching { Log.w(TAG, "$function: plugin $packageName is unavailable ($code)") }
+            }
+        }
+
+        private const val TAG = "SettingsModule"
 
         /**
          * The stored switch of [preferenceKey], else the default of its Boolean declaration, as the settings page shows

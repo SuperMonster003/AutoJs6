@@ -19,12 +19,14 @@ import org.mozilla.javascript.Wrapper
  *
  * `export(path?, categories?)` and `categories()` (docs/settings/ROADMAP.md P12.1) are those of the current module; here a
  * path that is not a string, or categories that are not a string or an array of strings, are a TypeError, a blank path or
- * an unknown category a RangeError (the current module throws IllegalArgumentException for all of them).
+ * an unknown category (neither a category id nor `plugin:<package name>`, T28) a RangeError (the current module throws
+ * IllegalArgumentException for all of them).
  *
  * zh-CN: 新脚本模块层上的 settings 模块 (P3.4): isEnabled(key) 与 setEnabled(key, enabled), 由现有实现完成 (augment/settings/Settings: 兼容别名, 设置层的
  * 存储与声明默认值; P5.2 前迁出). 键为字符串 (其他值与以前一样按字符串形式), null / undefined 为 TypeError; enabled 按文档为布尔值 (T4; 现有模块取真值, 并以
  * IllegalArgumentException 拒绝 null). export(path?, categories?) 与 categories() (P12.1) 与现有模块相同; 这里 path 不是字符串, 或 categories 不是字符串
- * 或字符串数组时为 TypeError, path 为空白或分类未知时为 RangeError (现有模块一律抛 IllegalArgumentException).
+ * 或字符串数组时为 TypeError, path 为空白或分类未知 (既不是分类 id 也不是 `plugin:<包名>`, T28) 时为 RangeError (现有模块一律抛
+ * IllegalArgumentException).
  */
 @ScriptModule(name = "settings")
 class SettingsModule(private val runtime: ScriptRuntime) {
@@ -48,8 +50,9 @@ class SettingsModule(private val runtime: ScriptRuntime) {
         } catch (_: IllegalArgumentException) {
             throw GlobalValues.typeError(EXPORT, "categories", "string | string[]", categories)
         }
-        ids?.firstOrNull { SettingCategory.ofIdOrNull(it) == null }?.let {
-            throw GlobalValues.rangeError(EXPORT, "categories", SettingCategory.ALL.joinToString(" | ") { category -> category.id }, it)
+        ids?.firstOrNull { !SettingsScriptExport.isKnownId(it) }?.let {
+            val expected = SettingCategory.ALL.joinToString(" | ") { category -> category.id } + " | ${SettingsScriptExport.PLUGIN_PREFIX}<package name>"
+            throw GlobalValues.rangeError(EXPORT, "categories", expected, it)
         }
         return Settings.export(runtime, arrayOf(path, categories))
     }

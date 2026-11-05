@@ -44,6 +44,9 @@ class SettingsModuleTest {
             "settings.export(null, ['appearance', 1])" to "throws TypeError",
             "settings.export(null, 'nope')" to "throws RangeError",
             "settings.export(undefined, ['appearance', 'nope'])" to "throws RangeError",
+            "settings.export(null, 'plugin:')" to "throws RangeError",
+            "settings.export(null, 'plugin:nodots')" to "throws RangeError",
+            "settings.export(null, ['appearance', 'plugin:org.autojs plugin'])" to "throws RangeError",
             "settings.export(null, null, 1)" to "throws TypeError",
             "settings.categories(1)" to "throws TypeError",
         )

@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.settings
 
+import org.autojs.autojs.core.pref.PluginSettingsProvider
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.TypedValue
 import org.autojs.autojs.core.pref.archive.SettingsArchiveManifest
@@ -7,6 +8,8 @@ import org.autojs.autojs.core.pref.archive.SettingsArchiveReader
 import org.autojs.autojs.core.pref.archive.SettingsArchiveWriter
 import org.autojs.autojs.core.pref.archive.SettingsAutoBackup
 import org.autojs.autojs.core.pref.archive.SettingsSnapshot
+import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException
+import org.autojs.autojs.runtime.api.modules.settings.SettingsScriptExport.PluginExports
 import org.autojs.autojs.runtime.api.modules.settings.SettingsScriptExport.Skip
 import org.autojs.autojs.runtime.api.modules.settings.SettingsScriptExport.SkipReason
 import org.junit.Assert.assertArrayEquals
@@ -26,8 +29,10 @@ import java.time.ZoneOffset
 
 /**
  * docs/settings/ROADMAP.md P12.1: the arguments of `settings.export(path?, categories?)`, the file it writes and the
- * archive, which is the archive of the export wizard without credentials (T15 / R6).
- * zh-CN: ROADMAP P12.1: `settings.export(path?, categories?)` 的参数, 写入的文件与归档; 归档与导出向导相同, 但不含凭据 (T15 / R6).
+ * archive, which is the archive of the export wizard without credentials (T15 / R6); P17.2: the plugin categories
+ * `plugin:<package name>` (T28), sensitive and unavailable plugins left out.
+ * zh-CN: ROADMAP P12.1: `settings.export(path?, categories?)` 的参数, 写入的文件与归档; 归档与导出向导相同, 但不含凭据 (T15 / R6);
+ * P17.2: 插件分类 `plugin:<包名>` (T28), 敏感与不可用的插件略去.
  */
 class SettingsScriptExportTest {
 
@@ -158,5 +163,165 @@ class SettingsScriptExportTest {
         assertEquals(4, counts["data_color_library"])
         assertEquals(0, counts["data_shortcuts"])
         assertEquals(0, counts["appearance"])
+    }
+
+    @Test
+    fun pluginIdsAreKnownWhenTheyNameAPackage() {
+        assertEquals("plugin:org.autojs.plugin.a", SettingsScriptExport.pluginId("org.autojs.plugin.a"))
+        assertEquals("org.autojs.plugin.a", SettingsScriptExport.pluginPackageOf("plugin:org.autojs.plugin.a"))
+        listOf("plugin:", "plugin:nodots", "plugin:org.autojs plugin", "plugin:1org.a", "Plugin:org.a.b", "org.a.b", "appearance").forEach {
+            assertNull(it, SettingsScriptExport.pluginPackageOf(it))
+        }
+        assertTrue(SettingsScriptExport.isKnownId("appearance"))
+        assertTrue(SettingsScriptExport.isKnownId("plugin:org.autojs.plugin.a"))
+        assertFalse(SettingsScriptExport.isKnownId("plugin:nodots"))
+        assertFalse(SettingsScriptExport.isKnownId("nope"))
+    }
+
+    @Test
+    fun selectionTakesPluginsOnceEachSortedAndNeverByDefault() {
+        assertTrue(SettingsScriptExport.select(null).plugins.isEmpty())
+        val selection = SettingsScriptExport.select(listOf("plugin:$B", "appearance", "plugin:$A", "plugin:$B"))
+        assertEquals(listOf(SettingCategory.APPEARANCE), selection.categories)
+        assertEquals(listOf(A, B), selection.plugins)
+        assertTrue(selection.skipped.isEmpty())
+        // Plugins alone, or with credentials, are something to export (whether the plugin exists is decided by the export).
+        assertEquals(listOf(A), SettingsScriptExport.select(listOf("plugin:$A")).plugins)
+        val withCredentials = SettingsScriptExport.select(listOf("credentials", "plugin:$A"))
+        assertTrue(withCredentials.categories.isEmpty())
+        assertEquals(listOf(Skip("credentials", SkipReason.SENSITIVE)), withCredentials.skipped)
+        val unknown = assertThrows(IllegalArgumentException::class.java) { SettingsScriptExport.select(listOf("plugin:nodots")) }
+        assertTrue(unknown.message!!, unknown.message!!.contains("\"plugin:nodots\"") && unknown.message!!.contains("plugin:<package name>"))
+    }
+
+    @Test
+    fun pluginExportsLeaveOutSensitiveAndUnavailablePlugins() {
+        val good = FakeProvider(A, "Alpha", PluginSettingsProvider.Exported("""{"a":1}""", 2))
+        val sensitive = FakeProvider(B, "Beta", PluginSettingsProvider.Exported("""{"token":"x"}""", 1, sensitive = true))
+        val timeout = FakeProvider(C, "Gamma", error = PluginSettingsTransferIOException(C, PluginSettingsTransferIOException.TIMEOUT))
+        val broken = FakeProvider(D, "Delta", error = IllegalStateException("boom"))
+        val providers = listOf(good, sensitive, timeout, broken).associateBy { it.packageName }
+        val exports = SettingsScriptExport.exportPlugins(listOf(A, B, C, D, MISSING), providers::get)
+
+        assertEquals(listOf(A), exports.files.map { it.packageName })
+        assertEquals("""{"a":1}""", exports.files.single().text)
+        assertEquals(2, exports.files.single().entries)
+        assertFalse(exports.files.single().sensitive)
+        assertEquals(
+            listOf(
+                Skip("plugin:$B", SkipReason.SENSITIVE),
+                Skip("plugin:$C", SkipReason.UNAVAILABLE),
+                Skip("plugin:$D", SkipReason.UNAVAILABLE),
+                Skip("plugin:$MISSING", SkipReason.UNAVAILABLE),
+            ),
+            exports.skipped,
+        )
+        assertEquals(mapOf(C to "TIMEOUT", D to "FAILED", MISSING to "UNAVAILABLE"), exports.errors)
+        // Every provider is asked once, for the purpose of a script export (T23).
+        listOf(good, sensitive, timeout, broken).forEach { assertEquals(it.packageName, listOf("export"), it.purposes) }
+        assertEquals(PluginExports.NONE, SettingsScriptExport.exportPlugins(emptyList()) { error("not asked") })
+    }
+
+    @Test
+    fun writesTheRequestedPluginFilesAfterTheCategories() {
+        val selection = SettingsScriptExport.select(listOf("plugin:$B", "plugin:$A", "appearance"))
+        val snapshot = SettingsSnapshot(listOf(SettingsSnapshot.Category("appearance", linkedMapOf("default" to linkedMapOf("a" to TypedValue("int", 1))))))
+        val plugins = SettingsScriptExport.exportPlugins(selection.plugins) {
+            if (it == A) FakeProvider(A, "Alpha", PluginSettingsProvider.Exported("""{"a":1}""", 3)) else null
+        }
+        val file = File(temp.newFolder("out"), "settings.zip")
+
+        val result = SettingsScriptExport.write(file, selection, snapshot, emptyList(), 1_761_080_400_000L, host, device, plugins)
+
+        assertEquals(listOf("appearance", "plugin:$A"), result.categories)
+        assertEquals(4, result.entries)
+        assertEquals(listOf(Skip("plugin:$B", SkipReason.UNAVAILABLE)), result.skipped)
+        val reader = SettingsArchiveReader({ file.inputStream() })
+        val manifest = reader.manifest()
+        assertEquals(listOf("appearance"), manifest.categories.map { it.id })
+        assertEquals(listOf(A), manifest.plugins.map { it.id })
+        assertEquals(3, manifest.plugins.single().entries)
+        assertFalse(manifest.plugins.single().sensitive)
+        assertEquals("""{"a":1}""", reader.plugin(A))
+    }
+
+    @Test
+    fun anArchiveIsWrittenWhenEveryRequestedPluginIsLeftOut() {
+        val selection = SettingsScriptExport.select(listOf("plugin:$A"))
+        val plugins = SettingsScriptExport.exportPlugins(selection.plugins) {
+            FakeProvider(A, "Alpha", PluginSettingsProvider.Exported("{}", 1, sensitive = true))
+        }
+        val file = File(temp.newFolder("out"), "settings.zip")
+
+        val result = SettingsScriptExport.write(file, selection, SettingsSnapshot(emptyList()), emptyList(), 0L, host, device, plugins)
+
+        assertTrue(file.isFile)
+        assertTrue(result.categories.isEmpty())
+        assertEquals(0, result.entries)
+        assertEquals(listOf(Skip("plugin:$A", SkipReason.SENSITIVE)), result.skipped)
+        val manifest = SettingsArchiveReader({ file.inputStream() }).manifest()
+        assertTrue(manifest.categories.isEmpty() && manifest.data.isEmpty() && manifest.plugins.isEmpty())
+    }
+
+    @Test
+    fun pluginCategoriesAreSortedAndUnavailableOnesCarryTheReason() {
+        val providers = listOf(
+            FakeProvider(C, "Gamma", error = IllegalStateException("boom")),
+            FakeProvider(A, "Alpha", PluginSettingsProvider.Exported("{}", 5)),
+            FakeProvider(B, "Beta", error = PluginSettingsTransferIOException(B, PluginSettingsTransferIOException.DENIED)),
+            FakeProvider(D, "Delta", PluginSettingsProvider.Exported("{}", 2, sensitive = true)),
+        )
+        val categories = SettingsScriptExport.pluginCategories(providers)
+
+        assertEquals(listOf("plugin:$A", "plugin:$B", "plugin:$D", "plugin:$C"), categories.map { it.id })
+        assertEquals(listOf(true, false, true, false), categories.map { it.available })
+        assertEquals(listOf(null, PluginSettingsTransferIOException.Reason.DENIED, null, PluginSettingsTransferIOException.Reason.FAILED), categories.map { it.reason })
+        assertEquals(listOf(5, 0, 2, 0), categories.map { it.entries })
+        assertEquals(listOf(false, false, true, false), categories.map { it.sensitive })
+        providers.forEach { assertEquals(it.packageName, listOf("export"), it.purposes) }
+
+        val available = Settings.pluginItem(categories[0])
+        assertEquals(
+            listOf("id", "title", "kind", "label", "entries", "defaultSelected", "sensitive", "available"),
+            available.keys.toList(),
+        )
+        assertEquals("plugin", available["kind"])
+        assertEquals("Alpha", available["label"])
+        assertEquals("Alpha", available["title"])
+        assertEquals(false, available["defaultSelected"])
+        assertEquals(true, available["available"])
+        val denied = Settings.pluginItem(categories[1])
+        assertEquals(false, denied["available"])
+        assertEquals("denied", denied["reason"])
+        assertEquals(true, Settings.pluginItem(categories[2])["sensitive"])
+        assertEquals("failed", Settings.pluginItem(categories[3])["reason"])
+    }
+
+    private class FakeProvider(
+        override val packageName: String,
+        override val label: String,
+        private val exported: PluginSettingsProvider.Exported? = null,
+        private val error: Exception? = null,
+    ) : PluginSettingsProvider {
+
+        val purposes = mutableListOf<String>()
+
+        override fun exportSettings(): PluginSettingsProvider.Exported = exportSettings("export")
+
+        override fun exportSettings(purpose: String): PluginSettingsProvider.Exported {
+            purposes += purpose
+            error?.let { throw it }
+            return exported!!
+        }
+
+        override fun importSettings(text: String) = PluginSettingsProvider.Imported(0, 0)
+    }
+
+    private companion object {
+        const val A = "org.autojs.plugin.alpha"
+        const val B = "org.autojs.plugin.beta"
+        const val C = "org.autojs.plugin.gamma"
+        const val D = "org.autojs.plugin.delta"
+        const val MISSING = "org.autojs.plugin.missing"
     }
 }
