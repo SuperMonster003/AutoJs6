@@ -72,6 +72,7 @@
     <string name="confirm_overwrite_directory">フォルダーは既に存在します. 上書きしますか?</string>
     <string name="confirm_overwrite_file">ファイルは既に存在します. 上書きしますか?</string>
     <string name="content_about_app_tips">1. ホーム画面でアプリケーション名 (AutoJs6) を長押しして, 設定画面にジャンプする\n2. 設定ページで特定の設定オプションを長押しすると, 詳細情報が表示されます</string>
+    <string name="content_clear_plugin_center_cache">次のキャッシュを削除します. 必要なときに再取得されます:\n\n%1$s\n\n画像キャッシュはスクリプト UI の画像でも使われます. プラグインセンターは次に開いたときにインデックスとアイコンを再取得します.</string>
     <string name="content_current_theme_color_configured_by_palette">現在のテーマカラー %1$s はカラーパレットで設定されています</string>
     <string name="content_description_fab_for_display_manifest">マニフェストを表示するためのフローティング操作ボタン部品</string>
     <string name="content_failed_to_determine_index_of_theme_color_item">テーマカラーアイテムのインデックスを特定できません</string>
@@ -113,7 +114,6 @@
     <string name="description_ace_touch_magnifier_enabled_preference">カーソルや選択ハンドルをドラッグしている間, 指の上に周囲のテキストを拡大表示して, 正確に位置を合わせられるようにします.</string>
     <string name="description_ace_whitespaces_in_selection_enabled_preference">選択したテキスト内のスペースを点, タブを線で表示して区別しやすくします. 変更されるのはコードの表示だけです.</string>
     <string name="description_ace_word_wrap_enabled_preference">長い行に対するエディターの折り返しモードを有効にします. ファイルの内容は変更されません.</string>
-    <string name="description_ai_settings_preference">3-Stone AI を開き, グローバル ai モジュールで使用するローカルモデル, オンラインサービス, デフォルトターゲットを管理します.</string>
     <string name="description_all_files_access" tools:ignore="TypographyEllipsis">\"すべてのファイルを管理\" (または \"すべてのファイルへのアクセス\") 権限により, AutoJs6 は共有ストレージ上で通常のファイルパスを使って直接 [ 作成 / 読み取り / 変更 / 削除 ] を行えます. これによりスクリプトは \"Internal Storage\" にアクセスでき, ファイルマネージャーもファイルを正常に表示および管理できます.\n\nAndroid 11+ では, フルストレージの読み書きを実現する主要な方法です.</string>
     <string name="description_app_language_preference">この環境設定は, 実行中のスクリプトからの例外メッセージを含む, AutoJs6 の表示言語を変更するためのものです.\n\n注: 言語を期待通りに適用するには, アプリの再起動が必要な場合があります</string>
     <string name="description_auto_night_mode">自動ナイトモードを有効にすると, AutoJs6 はシステム設定に従って自動的にナイトモードへ切り替えます.\n\n注: 自動ナイトモードのスイッチとナイトモードのスイッチは相互に関連しており, 互いに影響します.</string>
@@ -154,7 +154,6 @@
     <string name="description_launcher_icon_preference">ランチャーアイコンはアダプティブアイコンと従来の透過背景アイコンの表示モードに対応しています. 実際の表示効果はAndroidシステムによって異なる場合があります. 表示モードを切り替えた後, 反映されるまで数秒かかることがあります.</string>
     <string name="description_launcher_shortcuts">ショートカットは, AutoJs6 で特定のアクションを実行することができます. ユーザーは, サポートされているランチャーにこれらのショートカットを表示し, AutoJs6 アプリケーションのドキュメントを読んだり, AutoJs6 の設定ページを起動したりするなど, いくつかのタスクを素早く開始したり, アクティビティを起動したりすることができます</string>
     <string name="description_local_network_permission">VS Code を含むローカルネットワーク上のデバイスやサービスへの接続を許可します. スクリプトから明示的に権限を要求できます.</string>
-    <string name="description_mail_settings_preference">3-Stamp Mail を開き, mail.connect(\'alias\') で使うアカウントの保存, 接続テスト, デフォルトの選択を行います.</string>
     <string name="description_manage_ignored_updates_preference">クリックすると, リストアイテムを表示または管理できます.\nリストアイテムを削除するには, 長押しします</string>
     <string name="description_mcp_server">MCP Server プラグインを使い, ペアリング済み AI クライアントから端末を操作します. 設定でポート, ネットワーク, トークン, ツールグループを選択できます.</string>
     <string name="description_night_mode">AutoJs6 のナイトモード方針を制御し, その状態を反映します.\n\n注: ナイトモードのスイッチと自動ナイトモードのスイッチは相互に関連しており, 互いに影響します.</string>
@@ -739,15 +738,7 @@
     <string name="prompt_ace_editor_plugin_required">Ace エディタープラグインをプラグインセンターでインストールまたは有効化してから, Ace エンジンを使用してください.</string>
     <string name="prompt_add_ignored_app_version">現在のアップデートバージョンを無視して大丈夫ですか?\n無視したバージョンは, アプリの設定で管理することができます</string>
     <string name="prompt_add_ignored_plugin_version">現在のアップデートバージョンを無視して大丈夫ですか?\n無視したバージョンは, プラグインの設定で管理することができます</string>
-    <string name="prompt_ai_plugin_application_enable_required">3-Stone AI は Android によって無効化されています. AI サービス設定を開く前に, システムのアプリ設定で有効にしてください.</string>
-    <string name="prompt_ai_plugin_enable_required">3-Stone AI はプラグインセンターで無効化されています. AI サービス設定を開く前に有効にしてください.</string>
-    <string name="prompt_ai_plugin_install_required">AI サービス設定を開く前に, プラグインセンターから 3-Stone AI をインストールしてください.</string>
-    <string name="prompt_ai_plugin_settings_unavailable">インストール済みの 3-Stone AI に信頼できる設定入口がありません. プラグインセンターから更新または再インストールしてください.</string>
     <string name="prompt_file_may_not_be_a_valid_plugin_package_with_uri">このファイルは有効なプラグインパッケージではない可能性があります. インストールを続行しますか?\n\nURI: \"%1$s\"</string>
-    <string name="prompt_mail_plugin_application_enable_required">3-Stamp Mail は Android によって無効化されています. メールアカウント設定を開く前に, システムのアプリ設定で有効にしてください.</string>
-    <string name="prompt_mail_plugin_enable_required">3-Stamp Mail はプラグインセンターで無効化されています. メールアカウント設定を開く前に有効にしてください.</string>
-    <string name="prompt_mail_plugin_install_required">メールアカウント設定を開く前に, プラグインセンターから 3-Stamp Mail をインストールしてください.</string>
-    <string name="prompt_mail_plugin_settings_unavailable">インストール済みの 3-Stamp Mail に信頼できる設定入口がありません. プラグインセンターから更新または再インストールしてください.</string>
     <string name="prompt_mcp_server_activate">MCP Server はインストール済みですが未アクティブです. 有効化して AutoJs6 の接続を許可します.</string>
     <string name="prompt_mcp_server_application_disabled">Android で MCP Server が無効です. システム設定で有効にして再試行してください.</string>
     <string name="prompt_mcp_server_authorize">この端末への MCP アクセスを提供するには, プラグインセンターで承認が必要です.</string>
@@ -1035,9 +1026,11 @@
     <string name="summary_bun_ui_compose_grant">スクリプトによる Compose 画面, ダイアログ, フローティング画面の表示を許可</string>
     <string name="summary_bun_ui_layout_grant">スクリプトによるネイティブレイアウト画面の表示と更新を許可</string>
     <string name="summary_clear_media_playback_history">ホストが保存したすべての再生位置を削除します</string>
+    <string name="summary_clear_plugin_center_cache">オンラインインデックス, インストール済みプラグインの情報, ダウンロードしたパッケージとアイコン. 必要なときに再取得されます</string>
     <string name="summary_code_editor_settings">コードエディターの全設定ページを開く</string>
     <string name="summary_codegen_models">コード生成モデルのインポート, ダウンロードと管理</string>
     <string name="summary_delete_permanently_also_clear_history">完全に削除したファイルやディレクトリのバージョン履歴も削除します</string>
+    <string name="summary_developer_options">スクリプトのデバッグ, メモリ診断, 診断レポート, キャッシュの削除など</string>
     <string name="summary_dex_compiler_experimental_disabled">組み込み D8/dx のみ; AAR は常に組み込み経路</string>
     <string name="summary_dex_compiler_experimental_disabled_with_selection">組み込み D8/dx のみ; 保持中の provider: %1$s</string>
     <string name="summary_dex_compiler_experimental_selected">runtime.loadJar の raw JAR は %1$s を優先; 失敗時は組み込み D8/dx にフォールバック</string>
@@ -1259,8 +1252,6 @@
     <string name="text_add_color_library">カラーライブラリを追加</string>
     <string name="text_add_files_or_folders">ファイルまたはフォルダーを追加</string>
     <string name="text_add_symbol_hint">記号を追加</string>
-    <string name="text_ai">AI</string>
-    <string name="text_ai_settings">AI サービス設定</string>
     <string name="text_alias">別名</string>
     <string name="text_alias_cannot_be_empty">エイリアスは空にできません</string>
     <string name="text_alias_password">エイリアスのパスワード</string>
@@ -1363,6 +1354,7 @@
     <string name="text_building_apk">APK をビルド中</string>
     <string name="text_building_resources">資源をビルド中</string>
     <string name="text_built_apk_file_path">生成された APK のパス</string>
+    <string name="text_cache_and_reset">キャッシュとリセット</string>
     <string name="text_cancel">取消</string>
     <string name="text_cancel_simplified">取消</string>
     <string name="text_cancelling_archive_extraction">アーカイブの展開をキャンセル中</string>
@@ -1418,6 +1410,7 @@
     <string name="text_clear_file_selection">ファイル選択の解除</string>
     <string name="text_clear_media_playback_history">メディア再生履歴を消去</string>
     <string name="text_clear_node_cache">ノードキャッシュをクリア</string>
+    <string name="text_clear_plugin_center_cache">プラグインセンターのキャッシュを削除</string>
     <string name="text_clear_pre_execute_script">実行前スクリプトのクリア</string>
     <string name="text_clear_trash">ゴミ箱を空にする</string>
     <string name="text_clear_trash_confirm">ゴミ箱内の項目をすべて削除しますか?</string>
@@ -1759,9 +1752,9 @@
     <string name="text_details">詳細</string>
     <string name="text_detected_ocr_plugins">検出された OCR プラグイン: %1$s.</string>
     <string name="text_deuteranopia">2 型色覚 (D 型)</string>
+    <string name="text_developer">開発者</string>
     <string name="text_developer_details_under_development">デベロッパーの詳細については, 現在開発中です</string>
     <string name="text_developer_options">デベロッパーオプション</string>
-    <string name="text_dex_compiler">DEX コンパイラ</string>
     <string name="text_dex_compiler_hint_busy">プラグインがビジーでした. AutoJs6 は組み込みコンパイラを使用しました. 必要なら少し待って再試行してください.</string>
     <string name="text_dex_compiler_hint_fallback">プラグイン経路を安全に完了できませんでした. AutoJs6 は同じ要求に対して組み込みコンパイラを 1 回使用しました.</string>
     <string name="text_dex_compiler_hint_timeout">プラグインがタイムアウトしました. AutoJs6 は組み込みコンパイラを使用し, このプロセスの残りの期間はその provider を迂回します.</string>
@@ -1777,6 +1770,7 @@
     <string name="text_device_name">デバイス名</string>
     <string name="text_device_product_name">デバイスの製品名</string>
     <string name="text_device_screen_resolution">デバイスの画面解像度</string>
+    <string name="text_diagnostic_reports">診断レポート</string>
     <string name="text_diff_stats">追加 %1$d 行, 削除 %2$d 行</string>
     <string name="text_diff_too_large">内容が大きすぎるため行単位の比較はできません. 統計のみ表示します</string>
     <string name="text_directly_download">今すぐダウンロード</string>
@@ -2047,7 +2041,6 @@
     <string name="text_generate_code">生成されるコード</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">シードカラーから生成...</string>
     <string name="text_generated_code">生成されたコード</string>
-    <string name="text_github">GitHub</string>
     <string name="text_github_backup_url_used">バックアップ URL を使用しました</string>
     <string name="text_github_token">GitHub トークン</string>
     <string name="text_global_settings">グローバル設定</string>
@@ -2264,6 +2257,7 @@
     <string name="text_is_latest_version">新しいバージョンが見つかりません</string>
     <string name="text_issue_report">フィードバック</string>
     <string name="text_items_count_colon_value">項目: %1$d</string>
+    <string name="text_jar_compilation">JAR のコンパイル</string>
     <string name="text_js_file">*.js ファイル</string>
     <string name="text_jump">ジャンプ</string>
     <string name="text_jump_to_end">末尾へジャンプ</string>
@@ -2335,8 +2329,6 @@
     <string name="text_loop_interval">ループ間隔 (秒)</string>
     <string name="text_loop_times">ループ回数</string>
     <string name="text_lower_than">より低い</string>
-    <string name="text_mail">メール</string>
-    <string name="text_mail_settings">メールアカウント設定</string>
     <string name="text_mail_trigger_filter_from">送信者に含む (任意, 複数はカンマ区切り)</string>
     <string name="text_mail_trigger_filter_subject">件名に含む (任意, 複数はカンマ区切り)</string>
     <string name="text_mail_trigger_hint">メールプラグインがバックグラウンドで監視接続を維持し, 新着メールごとにこのスクリプトを起動します. スクリプトは engines.myEngine().execArgv.mail からメールを読み取ります</string>
@@ -2475,7 +2467,6 @@
     <string name="text_node_audio_recording">スクリプトが録音中</string>
     <string name="text_node_audio_recording_channel">スクリプトの録音</string>
     <string name="text_node_cache_cleared">ノードキャッシュをクリアしました</string>
-    <string name="text_nodejs">Node.js</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON レポート</string>
     <string name="text_nodejs_doctor_export_text">テキストレポート</string>
@@ -2672,6 +2663,13 @@
     <string name="text_plugin_auto_mount">自動マウント</string>
     <string name="text_plugin_auto_mount_manage">自動マウントを管理</string>
     <string name="text_plugin_center">プラグインセンター</string>
+    <string name="text_plugin_center_cache_cleared">プラグインセンターのキャッシュを削除しました (%1$s 解放)</string>
+    <string name="text_plugin_center_cache_downloads">ダウンロードしたパッケージ</string>
+    <string name="text_plugin_center_cache_downloads_kept">5 分以内にダウンロードまたは変更されたパッケージは使用中の可能性があるため残します: %1$s</string>
+    <string name="text_plugin_center_cache_empty">プラグインセンターに削除できるキャッシュはありません</string>
+    <string name="text_plugin_center_cache_images">アイコンと画像のキャッシュ</string>
+    <string name="text_plugin_center_cache_installed_metadata">インストール済みプラグインの情報</string>
+    <string name="text_plugin_center_cache_online_index">オンラインインデックス</string>
     <string name="text_plugin_center_settings">プラグインセンター設定</string>
     <string name="text_plugin_details">プラグイン詳細</string>
     <string name="text_plugin_hidden_manage">非表示プラグインを管理</string>
@@ -2828,7 +2826,6 @@
     <string name="text_pruning_native_libraries">ネイティブライブラリを除外しています</string>
     <string name="text_querying_plugin_info">プラグイン情報を照会しています</string>
     <string name="text_quit">終了</string>
-    <string name="text_r8_compiler">R8 コンパイラ</string>
     <string name="text_r8_compiler_no_eligible_providers">ホストと同じ署名を持つ利用可能な R8 コンパイラ provider がインストールされていません. キャンセルすると現在の選択を維持し, 確認すると明示的 R8 入口を無効にします.</string>
     <string name="text_r8_compiler_provider">明示的 full-release R8 provider</string>
     <string name="text_r8_compiler_provider_discovery_failed">R8 provider の検出に失敗しました. キャンセルすると現在の選択を維持し, 確認すると明示的 R8 入口を無効にします.</string>
@@ -3003,9 +3000,9 @@
     <string name="text_screen_capture_request_delay">画面キャプチャ権限リクエスト遅延</string>
     <string name="text_screen_color_picker">画面カラーピッカー</string>
     <string name="text_script_change_undone">スクリプトによる変更前のテーマカラーに戻しました</string>
+    <string name="text_script_debugging">スクリプトのデバッグ</string>
     <string name="text_script_module_debug_print">デバッグ出力</string>
     <string name="text_script_module_debug_print_modules">出力するモジュール</string>
-    <string name="text_script_modules">スクリプトモジュール</string>
     <string name="text_script_music">スクリプトの音楽</string>
     <string name="text_script_record">スクリプトの記録</string>
     <string name="text_script_running">スクリプトの実行</string>

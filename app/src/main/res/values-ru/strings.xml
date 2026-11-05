@@ -71,6 +71,7 @@
     <string name="confirm_overwrite_directory">Папка уже существует. Перезаписать?</string>
     <string name="confirm_overwrite_file">Файл уже существует. Перезаписать?</string>
     <string name="content_about_app_tips">1. Нажмите и удерживайте название приложения (AutoJs6) на главной странице, чтобы перейти на страницу настроек.\n2. Нажмите и удерживайте определенную опцию настроек на странице настроек, чтобы просмотреть подробную информацию.</string>
+    <string name="content_clear_plugin_center_cache">Будут очищены следующие кэши, при необходимости они загрузятся заново:\n\n%1$s\n\nКэш изображений также используется изображениями в интерфейсе скриптов. Центр плагинов заново загрузит индекс и значки при следующем открытии.</string>
     <string name="content_current_theme_color_configured_by_palette">Текущий цвет темы %1$s настроен через цветовую палитру</string>
     <string name="content_description_fab_for_display_manifest">Плавающая кнопка действий для отображения манифеста</string>
     <string name="content_failed_to_determine_index_of_theme_color_item">Не удалось определить индекс элемента цвета темы</string>
@@ -112,7 +113,6 @@
     <string name="description_ace_touch_magnifier_enabled_preference">Во время перетаскивания курсора или маркера выделения показывает над пальцем увеличенный текст вокруг него, чтобы точно выбрать позицию.</string>
     <string name="description_ace_whitespaces_in_selection_enabled_preference">Показывает пробелы точками, а табуляции линиями в выделенном тексте, чтобы их можно было различить. Изменяется только отображение кода.</string>
     <string name="description_ace_word_wrap_enabled_preference">Включает перенос длинных строк в редакторе. Содержимое файла не изменяется.</string>
-    <string name="description_ai_settings_preference">Откройте 3-Stone AI для управления локальными моделями, онлайн-сервисами и целью по умолчанию глобального модуля ai.</string>
     <string name="description_all_files_access" tools:ignore="TypographyEllipsis">Разрешение \"управление всеми файлами\" (или \"доступ ко всем файлам\") позволяет AutoJs6 напрямую [ создавать / читать / изменять / удалять ] файлы в общем хранилище через обычные пути файлов, чтобы скрипты могли получать доступ к \"Internal Storage\", а файловый менеджер мог корректно отображать и управлять файлами.\n\nНа устройствах Android 11+ это основной способ обеспечить полный доступ к чтению/записи файлов.</string>
     <string name="description_app_language_preference">Это предпочтение для изменения языка отображения AutoJs6, включая сообщения исключений от запущенных скриптов.\n\nПримечание: может потребоваться перезапуск приложения, чтобы язык был применен так, как ожидается.</string>
     <string name="description_auto_night_mode">После включения автоматического ночного режима AutoJs6 будет автоматически переключать ночной режим в соответствии с настройками системы.\n\nПримечание: переключатель автоматического ночного режима и переключатель ночного режима связаны и взаимно влияют друг на друга.</string>
@@ -153,7 +153,6 @@
     <string name="description_launcher_icon_preference">Значок запуска поддерживает режимы отображения адаптивного значка или наследуемого значка с прозрачным фоном. Фактический вид может различаться на разных версиях Android. После переключения режима отображения может пройти несколько секунд, прежде чем изменения вступят в силу.</string>
     <string name="description_launcher_shortcuts">Ярлыки позволяют выполнять определенные действия в AutoJs6. Пользователи могут отображать эти ярлыки в поддерживаемой программе запуска и быстро запускать некоторые задачи или действия, например, читать документацию по приложению AutoJs6, запускать страницу настроек AutoJs6 и т.д.</string>
     <string name="description_local_network_permission">Разрешить соединения с устройствами и службами локальной сети, включая VS Code. Скрипты могут явно запрашивать это разрешение.</string>
-    <string name="description_mail_settings_preference">Откройте 3-Stamp Mail, чтобы сохранить учётные записи для mail.connect(\'alias\'), проверить их подключение и выбрать основную.</string>
     <string name="description_manage_ignored_updates_preference">Нажмите для просмотра или управления элементами списка.\nДлинное нажатие для удаления элемента списка.</string>
     <string name="description_mcp_server">Разрешите сопряженным ИИ-клиентам управлять устройством через плагин MCP Server. В настройках можно выбрать порт, сеть, токен и группы инструментов.</string>
     <string name="description_night_mode">Позволяет управлять и отражать стратегию ночного режима AutoJs6.\n\nПримечание: переключатель ночного режима и переключатель автоматического ночного режима связаны и взаимно влияют друг на друга.</string>
@@ -738,15 +737,7 @@
     <string name="prompt_ace_editor_plugin_required">Установите или включите плагин редактора Ace в Центре плагинов, чтобы использовать движок Ace.</string>
     <string name="prompt_add_ignored_app_version">Вы уверены, что игнорируете текущую версию обновления?\nВы можете управлять всеми игнорируемыми версиями в настройках приложения.</string>
     <string name="prompt_add_ignored_plugin_version">Вы уверены, что игнорируете текущую версию обновления?\nВы можете управлять всеми игнорируемыми версиями в настройках плагина.</string>
-    <string name="prompt_ai_plugin_application_enable_required">Приложение 3-Stone AI отключено в Android. Включите его в системных настройках приложения, прежде чем открывать настройки службы ИИ.</string>
-    <string name="prompt_ai_plugin_enable_required">Плагин 3-Stone AI отключен в Центре плагинов. Включите его, прежде чем открывать настройки службы ИИ.</string>
-    <string name="prompt_ai_plugin_install_required">Установите 3-Stone AI из Центра плагинов, прежде чем открывать настройки службы ИИ.</string>
-    <string name="prompt_ai_plugin_settings_unavailable">Установленный 3-Stone AI не предоставляет доверенной точки входа в настройки. Обновите или переустановите его из Центра плагинов.</string>
     <string name="prompt_file_may_not_be_a_valid_plugin_package_with_uri">Текущий файл может быть недействительным пакетом плагина. Продолжить установку?\n\nURI: \"%1$s\"</string>
-    <string name="prompt_mail_plugin_application_enable_required">Приложение 3-Stamp Mail отключено в Android. Включите его в системных настройках приложения, прежде чем открывать настройки почтовых учётных записей.</string>
-    <string name="prompt_mail_plugin_enable_required">Плагин 3-Stamp Mail отключен в Центре плагинов. Включите его, прежде чем открывать настройки почтовых учётных записей.</string>
-    <string name="prompt_mail_plugin_install_required">Установите 3-Stamp Mail из Центра плагинов, прежде чем открывать настройки почтовых учётных записей.</string>
-    <string name="prompt_mail_plugin_settings_unavailable">Установленный 3-Stamp Mail не предоставляет доверенной точки входа в настройки. Обновите или переустановите его из Центра плагинов.</string>
     <string name="prompt_mcp_server_activate">MCP Server установлен, но еще не активирован Android. Активируйте его для подключения AutoJs6.</string>
     <string name="prompt_mcp_server_application_disabled">Android отключил MCP Server. Включите приложение в системных настройках и повторите попытку.</string>
     <string name="prompt_mcp_server_authorize">Для доступа MCP к устройству плагину сначала требуется разрешение в Центре плагинов.</string>
@@ -1034,9 +1025,11 @@
     <string name="summary_bun_ui_compose_grant">Разрешить окна, диалоги и наложения Compose</string>
     <string name="summary_bun_ui_layout_grant">Разрешить скриптам открывать и обновлять нативные окна</string>
     <string name="summary_clear_media_playback_history">Удалить все позиции воспроизведения, сохранённые хостом</string>
+    <string name="summary_clear_plugin_center_cache">Онлайн-индекс, сведения об установленных плагинах, загруженные пакеты и значки; загружаются заново при необходимости</string>
     <string name="summary_code_editor_settings">Открыть полную страницу настроек редактора кода</string>
     <string name="summary_codegen_models">Импорт, загрузка и управление моделями генерации кода</string>
     <string name="summary_delete_permanently_also_clear_history">Удаляет историю версий файла или каталога при его окончательном удалении</string>
+    <string name="summary_developer_options">Отладка скриптов, диагностика памяти, диагностические отчеты, очистка кэша и другое</string>
     <string name="summary_dex_compiler_experimental_disabled">Только встроенный D8/dx; AAR всегда остается на встроенном пути</string>
     <string name="summary_dex_compiler_experimental_disabled_with_selection">Только встроенный D8/dx; сохраненный provider: %1$s</string>
     <string name="summary_dex_compiler_experimental_selected">Для необработанных JAR runtime.loadJar предпочитает %1$s; при сбое используется встроенный D8/dx</string>
@@ -1258,8 +1251,6 @@
     <string name="text_add_color_library">Добавить цветовую библиотеку</string>
     <string name="text_add_files_or_folders">Добавить файлы или папки</string>
     <string name="text_add_symbol_hint">Добавить символ</string>
-    <string name="text_ai">ИИ</string>
-    <string name="text_ai_settings">Настройки службы ИИ</string>
     <string name="text_alias">псевдоним</string>
     <string name="text_alias_cannot_be_empty">Псевдоним не может быть пустым</string>
     <string name="text_alias_password">Пароль псевдонима</string>
@@ -1362,6 +1353,7 @@
     <string name="text_building_apk">Сборка APK</string>
     <string name="text_building_resources">Сборка ресурсов</string>
     <string name="text_built_apk_file_path">Путь к собранному APK</string>
+    <string name="text_cache_and_reset">Кэш и сброс</string>
     <string name="text_cancel">Отменить</string>
     <string name="text_cancel_simplified">Отмен</string>
     <string name="text_cancelling_archive_extraction">Отмена извлечения архива</string>
@@ -1417,6 +1409,7 @@
     <string name="text_clear_file_selection">Очистить выбор файла</string>
     <string name="text_clear_media_playback_history">Очистить историю воспроизведения медиа</string>
     <string name="text_clear_node_cache">Очистить кэш узлов</string>
+    <string name="text_clear_plugin_center_cache">Очистить кэш центра плагинов</string>
     <string name="text_clear_pre_execute_script">Очистить сценарий предварительного выполнения</string>
     <string name="text_clear_trash">Очистить корзину</string>
     <string name="text_clear_trash_confirm">Очистить все элементы в корзине?</string>
@@ -1758,9 +1751,9 @@
     <string name="text_details">Детали</string>
     <string name="text_detected_ocr_plugins">Обнаруженные плагины OCR: %1$s.</string>
     <string name="text_deuteranopia">Дейтеранопия (зелёный)</string>
+    <string name="text_developer">Для разработчиков</string>
     <string name="text_developer_details_under_development">Детали разработчика находятся в стадии разработки</string>
     <string name="text_developer_options">Параметры разработчика</string>
-    <string name="text_dex_compiler">Компилятор DEX</string>
     <string name="text_dex_compiler_hint_busy">Плагин был занят. AutoJs6 использовал встроенный компилятор; при необходимости повторите попытку немного позже.</string>
     <string name="text_dex_compiler_hint_fallback">Путь плагина не удалось безопасно завершить. AutoJs6 один раз использовал встроенный компилятор для того же запроса.</string>
     <string name="text_dex_compiler_hint_timeout">Время ожидания плагина истекло. AutoJs6 использовал встроенный компилятор и будет обходить этот provider до завершения процесса.</string>
@@ -1776,6 +1769,7 @@
     <string name="text_device_name">Название устройства</string>
     <string name="text_device_product_name">Название продукта устройства</string>
     <string name="text_device_screen_resolution">Разрешение экрана устройства</string>
+    <string name="text_diagnostic_reports">Диагностические отчеты</string>
     <string name="text_diff_stats">Добавлено: %1$d, удалено: %2$d</string>
     <string name="text_diff_too_large">Содержимое слишком велико для построчного сравнения, показана только статистика</string>
     <string name="text_directly_download">Загрузить сейчас</string>
@@ -2046,7 +2040,6 @@
     <string name="text_generate_code">Сгенерировать код</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">Создать из исходного цвета...</string>
     <string name="text_generated_code">Сгенерированный код</string>
-    <string name="text_github">GitHub</string>
     <string name="text_github_backup_url_used">Использован URL-адрес резервной копии</string>
     <string name="text_github_token">Токен GitHub</string>
     <string name="text_global_settings">Глобальные настройки</string>
@@ -2263,6 +2256,7 @@
     <string name="text_is_latest_version">Более новая версия не найдена</string>
     <string name="text_issue_report">Обратная связь</string>
     <string name="text_items_count_colon_value">Элементы: %1$d</string>
+    <string name="text_jar_compilation">Компиляция JAR</string>
     <string name="text_js_file">*.js файл</string>
     <string name="text_jump">Перейти</string>
     <string name="text_jump_to_end">Перейти к концу</string>
@@ -2334,8 +2328,6 @@
     <string name="text_loop_interval">Интервал между циклами (сек)</string>
     <string name="text_loop_times">Время выполнения цикла</string>
     <string name="text_lower_than">Меньше, чем</string>
-    <string name="text_mail">Почта</string>
-    <string name="text_mail_settings">Настройки почтовых учётных записей</string>
     <string name="text_mail_trigger_filter_from">Отправитель содержит (необязательно, несколько значений через запятую)</string>
     <string name="text_mail_trigger_filter_subject">Тема содержит (необязательно, несколько значений через запятую)</string>
     <string name="text_mail_trigger_hint">Почтовый плагин держит наблюдение подключённым в фоне и запускает этот скрипт для каждого нового письма; скрипт читает письмо из engines.myEngine().execArgv.mail</string>
@@ -2474,7 +2466,6 @@
     <string name="text_node_audio_recording">Скрипт записывает звук</string>
     <string name="text_node_audio_recording_channel">Запись звука скрипта</string>
     <string name="text_node_cache_cleared">Кэш узлов очищен</string>
-    <string name="text_nodejs">Node.js</string>
     <string name="text_nodejs_doctor">Диагностика Node.js</string>
     <string name="text_nodejs_doctor_export_json">Отчёт JSON</string>
     <string name="text_nodejs_doctor_export_text">Текстовый отчёт</string>
@@ -2671,6 +2662,13 @@
     <string name="text_plugin_auto_mount">Автомонтирование</string>
     <string name="text_plugin_auto_mount_manage">Управление автомонтированием</string>
     <string name="text_plugin_center">Центр плагинов</string>
+    <string name="text_plugin_center_cache_cleared">Кэш центра плагинов очищен, освобождено %1$s</string>
+    <string name="text_plugin_center_cache_downloads">Загруженные пакеты</string>
+    <string name="text_plugin_center_cache_downloads_kept">Пакеты, загруженные или измененные за последние 5 минут, могут использоваться и будут сохранены: %1$s</string>
+    <string name="text_plugin_center_cache_empty">В центре плагинов нет кэша для очистки</string>
+    <string name="text_plugin_center_cache_images">Кэш значков и изображений</string>
+    <string name="text_plugin_center_cache_installed_metadata">Сведения об установленных плагинах</string>
+    <string name="text_plugin_center_cache_online_index">Онлайн-индекс</string>
     <string name="text_plugin_center_settings">Настройки центра плагинов</string>
     <string name="text_plugin_details">Сведения о плагине</string>
     <string name="text_plugin_hidden_manage">Управление скрытыми плагинами</string>
@@ -2827,7 +2825,6 @@
     <string name="text_pruning_native_libraries">Удаление ненужных нативных библиотек</string>
     <string name="text_querying_plugin_info">Запрос сведений о плагине</string>
     <string name="text_quit">Выйти</string>
-    <string name="text_r8_compiler">Компилятор R8</string>
     <string name="text_r8_compiler_no_eligible_providers">Не установлен подходящий provider компилятора R8 с подписью хоста. Отмените действие, чтобы сохранить текущий выбор, или подтвердите отключение явной точки входа R8.</string>
     <string name="text_r8_compiler_provider">Явный full-release provider R8</string>
     <string name="text_r8_compiler_provider_discovery_failed">Не удалось обнаружить provider R8. Отмените действие, чтобы сохранить текущий выбор, или подтвердите отключение явной точки входа R8.</string>
@@ -3002,9 +2999,9 @@
     <string name="text_screen_capture_request_delay">Задержка запроса разрешения на захват экрана</string>
     <string name="text_screen_color_picker">Пипетка цвета экрана</string>
     <string name="text_script_change_undone">Цвет темы до изменения скриптом восстановлен</string>
+    <string name="text_script_debugging">Отладка скриптов</string>
     <string name="text_script_module_debug_print">Отладочный вывод</string>
     <string name="text_script_module_debug_print_modules">Модули для вывода</string>
-    <string name="text_script_modules">Модули скриптов</string>
     <string name="text_script_music">Музыка скрипта</string>
     <string name="text_script_record">Запись сценария</string>
     <string name="text_script_running">Выполнение сценария</string>

@@ -81,8 +81,11 @@ object DeveloperKeys : SettingsDomain {
         DEX_COMPILER_EXPERIMENTAL_ENABLED, DEX_COMPILER_EXPERIMENTAL_COMPONENT, R8_COMPILER_EXPLICIT_ENABLED, R8_COMPILER_EXPLICIT_COMPONENT,
     )
 
-    // The doctor report entry of the developer options holds no value.
-    override val names: List<RegisteredName> = excludedNames(R.string.key_nodejs_doctor_report)
+    // Action entries hold no value: the doctor report and the plugin center cache cleanup of the developer options, and
+    // the entry of the settings page that opens them.
+    override val names: List<RegisteredName> = excludedNames(
+        R.string.key_nodejs_doctor_report, R.string.key_clear_plugin_center_cache, R.string.key_developer_options,
+    )
 
     /** The modules left out of the debug printing (the former `Pref.scriptModuleDebugPrintDisabledModules`). */
     @JvmStatic

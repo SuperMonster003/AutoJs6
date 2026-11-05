@@ -57,6 +57,12 @@ object PluginInfoDialogManager {
     private var current: WeakReference<ShownInfo>? = null
     private val remoteDialogIconCache = object : LruCache<String, Bitmap>(40) {}
 
+    /**
+     * Drops the remote icons of the information dialog; developer options > clear plugin center cache calls it.
+     * zh-CN: 丢弃信息对话框的远程图标; 开发者选项 > 清理插件中心缓存 会调用它.
+     */
+    internal fun clearRemoteIconCache() = remoteDialogIconCache.evictAll()
+
     /** One shown information dialog; [item] follows in-place refreshes. zh-CN: 一个已显示的信息对话框; [item] 随原地刷新更新. */
     private class ShownInfo(
         val infoDialog: InfoDialog,

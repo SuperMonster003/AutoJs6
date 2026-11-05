@@ -374,6 +374,18 @@
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory
         app:layout="@layout/preference_category_custom"
+        app:title="@string/text_developer">
+
+        <org.autojs.autojs.ui.settings.DeveloperOptionsPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_developer_options"
+            app:title="@string/text_developer_options"
+            app:summary="@string/summary_developer_options" />
+
+    </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
+
+    <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory
+        app:layout="@layout/preference_category_custom"
         app:title="@string/text_about">
 
         <org.autojs.autojs.theme.preference.MaterialDialogPreference

@@ -219,7 +219,7 @@ object PluginInstaller {
         onProgress: suspend (downloaded: Long, total: Long) -> Unit,
     ): DownloadResult {
         try {
-            val cache = File(context.cacheDir, "plugin_dl").apply { if (!exists()) mkdirs() }
+            val cache = downloadCacheDir(context).apply { if (!exists()) mkdirs() }
             val name = guessFileName(url)
             val out = File(cache, name)
 
@@ -292,6 +292,12 @@ object PluginInstaller {
             return DownloadResult.Failure(R.string.text_failed_to_retrieve, e.message ?: e.toString())
         }
     }
+
+    /**
+     * The plugin download cache of [downloadToCache]; developer options > clear plugin center cache empties it.
+     * zh-CN: [downloadToCache] 的插件下载缓存; 开发者选项 > 清理插件中心缓存 会清空它.
+     */
+    internal fun downloadCacheDir(context: Context): File = File(context.cacheDir, "plugin_dl")
 
     private fun guessFileName(url: String): String {
         val last = url.substringAfterLast('/').substringBefore('?')

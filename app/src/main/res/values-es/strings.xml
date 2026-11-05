@@ -71,6 +71,7 @@
     <string name="confirm_overwrite_directory">La carpeta ya existe. ¿Sobrescribir?</string>
     <string name="confirm_overwrite_file">El archivo ya existe. ¿Sobrescribir?</string>
     <string name="content_about_app_tips">1. Mantén pulsado el nombre de la aplicación (AutoJs6) en la página de inicio para saltar a la página de configuración\n2. 2. Mantén pulsada una opción de configuración determinada en la página de configuración para ver información detallada</string>
+    <string name="content_clear_plugin_center_cache">Se borrarán las siguientes cachés y se obtendrán de nuevo cuando haga falta:\n\n%1$s\n\nLa caché de imágenes también la usan las imágenes de las interfaces de script. El centro de plugins vuelve a obtener el índice y los iconos la próxima vez que se abre.</string>
     <string name="content_current_theme_color_configured_by_palette">El color del tema actual %1$s está configurado por la paleta de colores</string>
     <string name="content_description_fab_for_display_manifest">Un botón de acción flotante para mostrar el manifiesto</string>
     <string name="content_failed_to_determine_index_of_theme_color_item">No se pudo determinar el índice del elemento de color del tema</string>
@@ -112,7 +113,6 @@
     <string name="description_ace_touch_magnifier_enabled_preference">Mientras arrastra el cursor o un tirador de selección, muestra sobre el dedo una vista ampliada del texto cercano para colocarlo con precisión.</string>
     <string name="description_ace_whitespaces_in_selection_enabled_preference">Muestra los espacios como puntos y las tabulaciones como líneas en el texto seleccionado, para distinguirlos. Esto solo cambia la presentación del código.</string>
     <string name="description_ace_word_wrap_enabled_preference">Activa el ajuste de línea del editor para líneas largas. Esto no modifica el contenido del archivo.</string>
-    <string name="description_ai_settings_preference">Abre 3-Stone AI para gestionar los modelos locales, los servicios en línea y el objetivo predeterminado del módulo global ai.</string>
     <string name="description_all_files_access" tools:ignore="TypographyEllipsis">El permiso \"administrar todos los archivos\" (o \"acceso a todos los archivos\") permite que AutoJs6 [ cree / lea / modifique / elimine ] archivos directamente mediante rutas de archivo normales en el almacenamiento compartido, de modo que los scripts puedan acceder al \"Internal Storage\" y el explorador de archivos pueda mostrar y administrar archivos correctamente.\n\nEn dispositivos con Android 11+, esta es la forma principal de lograr acceso de lectura y escritura a todo el almacenamiento.</string>
     <string name="description_app_language_preference">Esta preferencia para cambiar el idioma de visualización de AutoJs6, incluyendo los mensajes de excepción de los scripts en ejecución.\n\nNota: puede ser necesario reiniciar la aplicación para que el idioma se aplique como se espera.</string>
     <string name="description_auto_night_mode">Cuando el modo nocturno automático está activado, AutoJs6 cambiará automáticamente al modo nocturno según la configuración del sistema.\n\nNota: el interruptor de modo nocturno automático y el interruptor de modo nocturno están vinculados y se afectan mutuamente.</string>
@@ -153,7 +153,6 @@
     <string name="description_launcher_icon_preference">El ícono del iniciador admite modos de visualización de ícono adaptable o heredado con fondo transparente. El efecto de visualización real puede variar en diferentes sistemas Android. Puede tardar unos segundos en surtir efecto después de cambiar el modo de visualización.</string>
     <string name="description_launcher_shortcuts">Los accesos directos pueden realizar acciones específicas en AutoJs6. Los usuarios pueden mostrar estos accesos directos en un lanzador compatible e iniciar rápidamente algunas tareas o iniciar una actividad, como leer la documentación de la aplicación AutoJs6, iniciar la página de configuración de AutoJs6, etc.</string>
     <string name="description_local_network_permission">Permitir conexiones a dispositivos y servicios de la red local, incluido VS Code. Los scripts pueden solicitar este permiso de forma explícita.</string>
-    <string name="description_mail_settings_preference">Abre 3-Stamp Mail para guardar las cuentas de mail.connect(\'alias\'), probar su conexión y elegir la predeterminada.</string>
     <string name="description_manage_ignored_updates_preference">Pulse para ver o gestionar los elementos de la lista.\nHaga una pulsación larga para eliminar el elemento de la lista.</string>
     <string name="description_mcp_server">Permite a clientes de IA vinculados automatizar este dispositivo mediante el complemento MCP Server. Abre Ajustes para elegir puerto, red, token y grupos de herramientas.</string>
     <string name="description_night_mode">Se usa para controlar y reflejar la estrategia de modo nocturno de AutoJs6.\n\nNota: el interruptor de modo nocturno y el interruptor de modo nocturno automático están vinculados y se afectan mutuamente.</string>
@@ -738,15 +737,7 @@
     <string name="prompt_ace_editor_plugin_required">Instala o activa el plugin del editor Ace en el Centro de plugins para usar el motor Ace.</string>
     <string name="prompt_add_ignored_app_version">¿Está seguro de ignorar la versión actual de la actualización?\nPuedes gestionar todas las versiones ignoradas en los ajustes de la aplicación.</string>
     <string name="prompt_add_ignored_plugin_version">¿Está seguro de ignorar la versión actual de la actualización?\nPuedes gestionar todas las versiones ignoradas en los ajustes del plugin.</string>
-    <string name="prompt_ai_plugin_application_enable_required">Android ha deshabilitado 3-Stone AI. Habilítalo en los ajustes de aplicaciones del sistema antes de abrir los ajustes del servicio de IA.</string>
-    <string name="prompt_ai_plugin_enable_required">3-Stone AI está deshabilitado en el Centro de plugins. Habilítalo antes de abrir los ajustes del servicio de IA.</string>
-    <string name="prompt_ai_plugin_install_required">Instala 3-Stone AI desde el Centro de plugins antes de abrir los ajustes del servicio de IA.</string>
-    <string name="prompt_ai_plugin_settings_unavailable">La instalación de 3-Stone AI no ofrece una entrada de ajustes de confianza. Actualízala o vuelve a instalarla desde el Centro de plugins.</string>
     <string name="prompt_file_may_not_be_a_valid_plugin_package_with_uri">El archivo actual puede no ser un paquete de complemento válido. ¿Deseas continuar con la instalación?\n\nURI: \"%1$s\"</string>
-    <string name="prompt_mail_plugin_application_enable_required">Android ha deshabilitado 3-Stamp Mail. Habilítalo en los ajustes de aplicaciones del sistema antes de abrir los ajustes de cuentas de correo.</string>
-    <string name="prompt_mail_plugin_enable_required">3-Stamp Mail está deshabilitado en el Centro de plugins. Habilítalo antes de abrir los ajustes de cuentas de correo.</string>
-    <string name="prompt_mail_plugin_install_required">Instala 3-Stamp Mail desde el Centro de plugins antes de abrir los ajustes de cuentas de correo.</string>
-    <string name="prompt_mail_plugin_settings_unavailable">La instalación de 3-Stamp Mail no ofrece una entrada de ajustes de confianza. Actualízala o vuelve a instalarla desde el Centro de plugins.</string>
     <string name="prompt_mcp_server_activate">MCP Server está instalado, pero Android aún no lo ha activado. Actívalo para permitir la conexión de AutoJs6.</string>
     <string name="prompt_mcp_server_application_disabled">Android ha desactivado MCP Server. Habilita la aplicación en los ajustes del sistema e inténtalo de nuevo.</string>
     <string name="prompt_mcp_server_authorize">Este complemento necesita autorización en el Centro de complementos antes de permitir acceso MCP al dispositivo.</string>
@@ -1034,9 +1025,11 @@
     <string name="summary_bun_ui_compose_grant">Permitir ventanas, diálogos y superposiciones de Compose</string>
     <string name="summary_bun_ui_layout_grant">Permitir que los scripts abran y actualicen ventanas nativas</string>
     <string name="summary_clear_media_playback_history">Eliminar todas las posiciones de reproducción guardadas por el host</string>
+    <string name="summary_clear_plugin_center_cache">Índice en línea, información de los plugins instalados, paquetes descargados e iconos; se obtienen de nuevo cuando hace falta</string>
     <string name="summary_code_editor_settings">Abrir la página completa de ajustes del editor de código</string>
     <string name="summary_codegen_models">Importar, descargar y gestionar modelos de generación de código</string>
     <string name="summary_delete_permanently_also_clear_history">Elimina el historial de versiones del archivo o directorio que se elimina permanentemente</string>
+    <string name="summary_developer_options">Depuración de scripts, diagnóstico de memoria, informes de diagnóstico, limpieza de caché y más</string>
     <string name="summary_dex_compiler_experimental_disabled">Solo D8/dx integrado; AAR siempre usa la ruta integrada</string>
     <string name="summary_dex_compiler_experimental_disabled_with_selection">Solo D8/dx integrado; provider conservado: %1$s</string>
     <string name="summary_dex_compiler_experimental_selected">Los JAR sin procesar de runtime.loadJar prefieren %1$s; los fallos recurren al D8/dx integrado</string>
@@ -1258,8 +1251,6 @@
     <string name="text_add_color_library">Agregar biblioteca de colores</string>
     <string name="text_add_files_or_folders">Añadir archivos o carpetas</string>
     <string name="text_add_symbol_hint">Anadir un simbolo</string>
-    <string name="text_ai">IA</string>
-    <string name="text_ai_settings">Ajustes del servicio de IA</string>
     <string name="text_alias">alias</string>
     <string name="text_alias_cannot_be_empty">El alias no puede estar vacío</string>
     <string name="text_alias_password">Contraseña del alias</string>
@@ -1362,6 +1353,7 @@
     <string name="text_building_apk">Compilando APK</string>
     <string name="text_building_resources">Compilando recursos</string>
     <string name="text_built_apk_file_path">Ruta del APK generado</string>
+    <string name="text_cache_and_reset">Caché y restablecimiento</string>
     <string name="text_cancel">Cancelar</string>
     <string name="text_cancel_simplified">Cancelar</string>
     <string name="text_cancelling_archive_extraction">Cancelando la extracción del archivo</string>
@@ -1417,6 +1409,7 @@
     <string name="text_clear_file_selection">Borrar selección de archivos</string>
     <string name="text_clear_media_playback_history">Borrar historial de reproducción multimedia</string>
     <string name="text_clear_node_cache">Borrar caché de nodos</string>
+    <string name="text_clear_plugin_center_cache">Borrar la caché del centro de plugins</string>
     <string name="text_clear_pre_execute_script">Borrar script de pre-ejecución</string>
     <string name="text_clear_trash">Vaciar papelera</string>
     <string name="text_clear_trash_confirm">¿Vaciar todos los elementos de la papelera?</string>
@@ -1758,9 +1751,9 @@
     <string name="text_details">Detalles</string>
     <string name="text_detected_ocr_plugins">Plugins OCR detectados: %1$s.</string>
     <string name="text_deuteranopia">Deuteranopía (verde)</string>
+    <string name="text_developer">Desarrollador</string>
     <string name="text_developer_details_under_development">Los detalles del desarrollador están en desarrollo</string>
     <string name="text_developer_options">Opciones del desarrollador</string>
-    <string name="text_dex_compiler">Compilador DEX</string>
     <string name="text_dex_compiler_hint_busy">El complemento estaba ocupado. AutoJs6 usó el compilador integrado; vuelve a intentarlo en un momento si es necesario.</string>
     <string name="text_dex_compiler_hint_fallback">La ruta del complemento no pudo finalizar de forma segura. AutoJs6 usó una vez el compilador integrado para la misma solicitud.</string>
     <string name="text_dex_compiler_hint_timeout">El complemento agotó el tiempo. AutoJs6 usó el compilador integrado y omitirá ese provider durante el resto de este proceso.</string>
@@ -1776,6 +1769,7 @@
     <string name="text_device_name">Nombre del dispositivo</string>
     <string name="text_device_product_name">Nombre del producto del dispositivo</string>
     <string name="text_device_screen_resolution">Resolución de pantalla del dispositivo</string>
+    <string name="text_diagnostic_reports">Informes de diagnóstico</string>
     <string name="text_diff_stats">%1$d añadidas, %2$d eliminadas</string>
     <string name="text_diff_too_large">El contenido es demasiado grande para una comparación línea por línea, por lo que solo se muestran estadísticas</string>
     <string name="text_directly_download">Descargar ahora</string>
@@ -2046,7 +2040,6 @@
     <string name="text_generate_code">Generar código</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">Generar a partir de un color base...</string>
     <string name="text_generated_code">Código generado</string>
-    <string name="text_github">GitHub</string>
     <string name="text_github_backup_url_used">Se ha utilizado la URL de copia de seguridad</string>
     <string name="text_github_token">Token de GitHub</string>
     <string name="text_global_settings">Ajustes globales</string>
@@ -2263,6 +2256,7 @@
     <string name="text_is_latest_version">No se ha encontrado una versión más reciente</string>
     <string name="text_issue_report">Comentarios</string>
     <string name="text_items_count_colon_value">Elementos: %1$d</string>
+    <string name="text_jar_compilation">Compilación de JAR</string>
     <string name="text_js_file">Archivo *.js</string>
     <string name="text_jump">Salta a</string>
     <string name="text_jump_to_end">Saltar al final</string>
@@ -2334,8 +2328,6 @@
     <string name="text_loop_interval">Intervalo de bucle (segundos)</string>
     <string name="text_loop_times">Tiempos de bucle</string>
     <string name="text_lower_than">Inferior a</string>
-    <string name="text_mail">Correo</string>
-    <string name="text_mail_settings">Ajustes de cuentas de correo</string>
     <string name="text_mail_trigger_filter_from">El remitente contiene (opcional, separe las entradas con comas)</string>
     <string name="text_mail_trigger_filter_subject">El asunto contiene (opcional, separe las entradas con comas)</string>
     <string name="text_mail_trigger_hint">El plugin de correo mantiene la vigilancia conectada en segundo plano y despierta este script con cada correo nuevo; el script lee el correo desde engines.myEngine().execArgv.mail</string>
@@ -2474,7 +2466,6 @@
     <string name="text_node_audio_recording">Un script está grabando audio</string>
     <string name="text_node_audio_recording_channel">Grabación de audio del script</string>
     <string name="text_node_cache_cleared">Caché de nodos borrada</string>
-    <string name="text_nodejs">Node.js</string>
     <string name="text_nodejs_doctor">Diagnóstico de Node.js</string>
     <string name="text_nodejs_doctor_export_json">Informe JSON</string>
     <string name="text_nodejs_doctor_export_text">Informe de texto</string>
@@ -2671,6 +2662,13 @@
     <string name="text_plugin_auto_mount">Montaje automatico</string>
     <string name="text_plugin_auto_mount_manage">Administrar montaje automatico</string>
     <string name="text_plugin_center">Centro de plugins</string>
+    <string name="text_plugin_center_cache_cleared">Caché del centro de plugins borrada, %1$s liberados</string>
+    <string name="text_plugin_center_cache_downloads">Paquetes descargados</string>
+    <string name="text_plugin_center_cache_downloads_kept">Los paquetes descargados o modificados en los últimos 5 minutos pueden estar en uso y se conservan: %1$s</string>
+    <string name="text_plugin_center_cache_empty">El centro de plugins no tiene caché que borrar</string>
+    <string name="text_plugin_center_cache_images">Caché de iconos e imágenes</string>
+    <string name="text_plugin_center_cache_installed_metadata">Información de los plugins instalados</string>
+    <string name="text_plugin_center_cache_online_index">Índice en línea</string>
     <string name="text_plugin_center_settings">Configuracion del centro de plugins</string>
     <string name="text_plugin_details">Detalles del complemento</string>
     <string name="text_plugin_hidden_manage">Gestionar plugins ocultos</string>
@@ -2827,7 +2825,6 @@
     <string name="text_pruning_native_libraries">Eliminando bibliotecas nativas innecesarias</string>
     <string name="text_querying_plugin_info">Consultando información del complemento</string>
     <string name="text_quit">Salga de</string>
-    <string name="text_r8_compiler">Compilador R8</string>
     <string name="text_r8_compiler_no_eligible_providers">No hay instalado ningún provider de compilador R8 elegible con la misma firma que el host. Cancela para conservar la selección actual o confirma para desactivar la entrada R8 explícita.</string>
     <string name="text_r8_compiler_provider">Provider R8 full-release explícito</string>
     <string name="text_r8_compiler_provider_discovery_failed">Falló el descubrimiento del provider R8. Cancela para conservar la selección actual o confirma para desactivar la entrada R8 explícita.</string>
@@ -3002,9 +2999,9 @@
     <string name="text_screen_capture_request_delay">Retraso de solicitud del permiso de captura de pantalla</string>
     <string name="text_screen_color_picker">Selector de color de pantalla</string>
     <string name="text_script_change_undone">Se ha restaurado el color del tema anterior al cambio del script</string>
+    <string name="text_script_debugging">Depuración de scripts</string>
     <string name="text_script_module_debug_print">Impresión de depuración</string>
     <string name="text_script_module_debug_print_modules">Módulos que imprimen</string>
-    <string name="text_script_modules">Módulos de script</string>
     <string name="text_script_music">Música del script</string>
     <string name="text_script_record">Grabación del script</string>
     <string name="text_script_running">Script en ejecución</string>

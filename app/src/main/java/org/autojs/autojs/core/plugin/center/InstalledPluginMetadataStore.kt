@@ -86,6 +86,23 @@ object InstalledPluginMetadataStore {
     }
 
     /**
+     * Drops the memory copy and deletes the cache file (developer options > clear plugin center cache); the next
+     * complete discovery writes it again. Returns the freed bytes.
+     * zh-CN: 丢弃内存副本并删除缓存文件 (开发者选项 > 清理插件中心缓存); 下一次完整发现会重新写入. 返回释放的字节数.
+     */
+    internal fun clear(context: Context): Long {
+        synchronized(lock) {
+            memoryEntries = null
+            val file = cacheFile(context)
+            val length = file.length()
+            return if (file.isFile && file.delete()) length else 0L
+        }
+    }
+
+    /** The cache file, without creating its directory. zh-CN: 缓存文件, 不创建其所在目录. */
+    internal fun cacheFile(context: Context): File = File(File(context.filesDir, CACHE_DIR_NAME), CACHE_FILE_NAME)
+
+    /**
      * Retained packages keep their previous entry when the current discovery could not
      * resolve fresh metadata for them; entries of removed packages are pruned.
      *
@@ -211,9 +228,6 @@ object InstalledPluginMetadataStore {
         return requireNotNull((value as? Number)?.let(SettingsJson::toLong)) { "Invalid $key" }
     }
 
-    private fun resolveCacheFile(context: Context): File {
-        val dir = File(context.filesDir, CACHE_DIR_NAME).apply { mkdirs() }
-        return File(dir, CACHE_FILE_NAME)
-    }
+    private fun resolveCacheFile(context: Context): File = cacheFile(context).also { it.parentFile?.mkdirs() }
 
 }

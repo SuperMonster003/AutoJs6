@@ -1,8 +1,7 @@
 package org.autojs.autojs.ui.settings
 
-import org.autojs.plugin.ai.provider.api.AiProviderSettingsContract
-import org.autojs.plugin.mail.api.MailActions
-import org.autojs.plugin.mail.api.MailIds
+import org.autojs.autojs.core.plugin.terminal.ThreeShellTerminalOfficialPlugin
+import org.autojs.plugin.terminal.api.TerminalActions
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,16 +25,14 @@ class PluginSettingsPolicyTest {
 
     @Test
     fun officialTargetsFollowTheirPluginContracts() {
-        val ai = AiPluginSettingsLauncher.target
-        assertEquals(AiProviderSettingsContract.ACTION_OPEN_SETTINGS, ai.action)
-        assertEquals(AiProviderSettingsContract.PLUGIN_PERMISSION, ai.permission)
-
-        val mail = MailPluginSettingsLauncher.target
-        assertEquals(MailIds.DEFAULT_PACKAGE_NAME, mail.packageName)
-        assertEquals("org.autojs.plugin.MAIL_SETTINGS", MailActions.OPEN_SETTINGS)
-        assertEquals(MailActions.OPEN_SETTINGS, mail.action)
-        assertEquals(MailActions.PLUGIN_PERMISSION, mail.permission)
-        assertEquals("3-Stamp Mail", mail.displayName)
+        // The AI provider and mail entries left the developer options (2026-11-05); the Plugin Center "settings"
+        // button of the terminal plugin is the remaining user of the launcher.
+        // zh-CN: AI 服务与邮件入口已从开发者选项移除 (2026-11-05); 终端插件在插件中心的 "设置" 按钮是启动器余下的使用方.
+        val terminal = TerminalPluginSettingsLauncher.target
+        assertEquals(ThreeShellTerminalOfficialPlugin.PACKAGE_NAME, terminal.packageName)
+        assertEquals("org.autojs.plugin.TERMINAL_SETTINGS", TerminalActions.OPEN_SETTINGS)
+        assertEquals(TerminalActions.OPEN_SETTINGS, terminal.action)
+        assertEquals(TerminalActions.PLUGIN_PERMISSION, terminal.permission)
     }
 
     private fun assertState(

@@ -73,6 +73,7 @@
     <string name="confirm_overwrite_directory">폴더가 이미 존재합니다. 덮어쓰시겠습니까?</string>
     <string name="confirm_overwrite_file">파일이 이미 존재합니다. 덮어쓰시겠습니까?</string>
     <string name="content_about_app_tips">1. 홈 페이지에서 애플리케이션 이름 (AutoJs6) 을 길게 눌러 설정 페이지로 이동합니다.\n2. 설정 페이지에서 특정 설정 옵션을 길게 누르면 자세한 정보를 볼 수 있습니다.</string>
+    <string name="content_clear_plugin_center_cache">다음 캐시를 정리합니다. 필요할 때 다시 가져옵니다:\n\n%1$s\n\n이미지 캐시는 스크립트 UI의 이미지에도 사용됩니다. 플러그인 센터는 다음에 열 때 색인과 아이콘을 다시 가져옵니다.</string>
     <string name="content_current_theme_color_configured_by_palette">현재 테마 색상 %1$s 는 색상 팔레트로 설정되어 있습니다</string>
     <string name="content_description_fab_for_display_manifest">매니페스트를 표시하기 위한 플로팅 액션 버튼 위젯</string>
     <string name="content_failed_to_determine_index_of_theme_color_item">테마 색상 아이템의 인덱스를 확인할 수 없습니다</string>
@@ -114,7 +115,6 @@
     <string name="description_ace_touch_magnifier_enabled_preference">커서나 선택 핸들을 끄는 동안 손가락 위에 주변 텍스트를 확대해 보여 주어 정확하게 위치를 맞출 수 있게 합니다.</string>
     <string name="description_ace_whitespaces_in_selection_enabled_preference">선택한 텍스트에서 공백은 점으로, 탭은 선으로 표시하여 구별할 수 있게 합니다. 코드 표시 방식만 변경됩니다.</string>
     <string name="description_ace_word_wrap_enabled_preference">긴 줄에 대한 편집기 줄 바꿈 모드를 사용합니다. 파일 내용은 변경되지 않습니다.</string>
-    <string name="description_ai_settings_preference">3-Stone AI를 열어 전역 ai 모듈에서 사용하는 로컬 모델, 온라인 서비스 및 기본 대상을 관리합니다.</string>
     <string name="description_all_files_access" tools:ignore="TypographyEllipsis">\"모든 파일 관리\" (또는 \"모든 파일 접근\") 권한은 AutoJs6 가 공유 저장소에서 일반적인 파일 경로를 통해 직접 [ 생성 / 읽기 / 수정 / 삭제 ] 를 수행할 수 있게 하여, 스크립트가 \"Internal Storage\"에 접근할 수 있도록 하고 파일 관리자가 파일을 정상적으로 표시 및 관리할 수 있도록 합니다.\n\nAndroid 11+ 기기에서는 전체 저장소 파일 읽기/쓰기 기능을 구현하는 주요 방식입니다.</string>
     <string name="description_app_language_preference">실행 스크립트의 예외 메시지를 포함하여 AutoJs6 의 디스플레이 언어를 변경하는이 선호도.\n\n참고: 예상대로 언어를 적용하려면 앱 재시작이 필요할 수 있습니다.</string>
     <string name="description_auto_night_mode">자동 야간 모드를 켜면 AutoJs6 가 시스템 설정에 따라 자동으로 야간 모드를 전환합니다.\n\n참고: 자동 야간 모드 스위치와 야간 모드 스위치는 서로 연동되며 상호 영향을 줍니다.</string>
@@ -155,7 +155,6 @@
     <string name="description_launcher_icon_preference">런처 아이콘은 어댑티브 아이콘과 기존 투명 배경 아이콘 두 가지 표시 모드를 지원합니다. 실제 표시 효과는 안드로이드 시스템별로 다를 수 있습니다. 표시 모드를 전환한 후 적용되기까지 몇 초가 걸릴 수 있습니다.</string>
     <string name="description_launcher_shortcuts">바로가기는 AutoJs6 에서 특정 작업을 수행할 수 있습니다. 사용자는 지원되는 런처에 이러한 바로가기를 표시하고 AutoJs6 애플리케이션 문서 읽기, AutoJs6 설정 페이지 실행 등과 같은 일부 작업을 빠르게 시작하거나 활동을 실행할 수 있습니다.</string>
     <string name="description_local_network_permission">VS Code 를 포함한 로컬 네트워크의 기기 및 서비스 연결을 허용합니다. 스크립트에서 이 권한을 명시적으로 요청할 수 있습니다.</string>
-    <string name="description_mail_settings_preference">3-Stamp Mail을 열어 mail.connect(\'alias\')에 사용할 계정을 저장하고 연결을 테스트하며 기본 계정을 선택합니다.</string>
     <string name="description_manage_ignored_updates_preference">목록 항목을 보거나 관리하려면 클릭하세요.\n목록 항목을 제거하려면 길게 누릅니다.</string>
     <string name="description_mcp_server">MCP Server 플러그인으로 페어링된 AI 클라이언트의 기기 자동화를 허용합니다. 설정에서 포트, 네트워크, 토큰, 도구 그룹을 선택하세요.</string>
     <string name="description_night_mode">AutoJs6 의 야간 모드 전략을 제어하고 그 상태를 반영합니다.\n\n참고: 야간 모드 스위치와 자동 야간 모드 스위치는 서로 연동되며 상호 영향을 줍니다.</string>
@@ -740,15 +739,7 @@
     <string name="prompt_ace_editor_plugin_required">Ace 편집기 엔진을 사용하려면 플러그인 센터에서 Ace 편집기 플러그인을 설치하거나 활성화하세요.</string>
     <string name="prompt_add_ignored_app_version">현재 업데이트 버전을 무시해야합니까?\n앱 설정으로 무시 된 버전을 모두 관리 할 수 있습니다.</string>
     <string name="prompt_add_ignored_plugin_version">현재 업데이트 버전을 무시해야합니까?\n플러그인 설정으로 무시 된 버전을 모두 관리 할 수 있습니다.</string>
-    <string name="prompt_ai_plugin_application_enable_required">Android에서 3-Stone AI가 사용 중지되었습니다. AI 서비스 설정을 열기 전에 시스템 앱 설정에서 사용 설정하세요.</string>
-    <string name="prompt_ai_plugin_enable_required">플러그인 센터에서 3-Stone AI가 사용 중지되었습니다. AI 서비스 설정을 열기 전에 사용 설정하세요.</string>
-    <string name="prompt_ai_plugin_install_required">AI 서비스 설정을 열기 전에 플러그인 센터에서 3-Stone AI를 설치하세요.</string>
-    <string name="prompt_ai_plugin_settings_unavailable">설치된 3-Stone AI에 신뢰할 수 있는 설정 진입점이 없습니다. 플러그인 센터에서 업데이트하거나 다시 설치하세요.</string>
     <string name="prompt_file_may_not_be_a_valid_plugin_package_with_uri">현재 파일이 유효한 플러그인 패키지가 아닐 수 있습니다. 설치를 계속하시겠습니까?\n\nURI: \"%1$s\"</string>
-    <string name="prompt_mail_plugin_application_enable_required">Android에서 3-Stamp Mail이 사용 중지되었습니다. 메일 계정 설정을 열기 전에 시스템 앱 설정에서 사용 설정하세요.</string>
-    <string name="prompt_mail_plugin_enable_required">플러그인 센터에서 3-Stamp Mail이 사용 중지되었습니다. 메일 계정 설정을 열기 전에 사용 설정하세요.</string>
-    <string name="prompt_mail_plugin_install_required">메일 계정 설정을 열기 전에 플러그인 센터에서 3-Stamp Mail을 설치하세요.</string>
-    <string name="prompt_mail_plugin_settings_unavailable">설치된 3-Stamp Mail에 신뢰할 수 있는 설정 진입점이 없습니다. 플러그인 센터에서 업데이트하거나 다시 설치하세요.</string>
     <string name="prompt_mcp_server_activate">MCP Server가 설치되었지만 아직 활성화되지 않았습니다. AutoJs6 연결을 허용하려면 활성화하세요.</string>
     <string name="prompt_mcp_server_application_disabled">Android에서 MCP Server가 비활성화되었습니다. 시스템 설정에서 앱을 활성화한 뒤 다시 시도하세요.</string>
     <string name="prompt_mcp_server_authorize">이 기기에 MCP 접근을 제공하려면 먼저 플러그인 센터에서 승인해야 합니다.</string>
@@ -1036,9 +1027,11 @@
     <string name="summary_bun_ui_compose_grant">스크립트의 Compose 창, 대화상자 및 오버레이 표시 허용</string>
     <string name="summary_bun_ui_layout_grant">스크립트의 기본 레이아웃 창 열기 및 업데이트 허용</string>
     <string name="summary_clear_media_playback_history">호스트가 저장한 모든 미디어 재생 위치 삭제</string>
+    <string name="summary_clear_plugin_center_cache">온라인 색인, 설치된 플러그인 정보, 다운로드한 패키지와 아이콘. 필요할 때 다시 가져옵니다</string>
     <string name="summary_code_editor_settings">전체 코드 편집기 설정 페이지 열기</string>
     <string name="summary_codegen_models">코드 생성 모델 가져오기, 다운로드 및 관리</string>
     <string name="summary_delete_permanently_also_clear_history">영구 삭제한 파일이나 디렉터리의 버전 기록도 함께 제거합니다</string>
+    <string name="summary_developer_options">스크립트 디버깅, 메모리 진단, 진단 보고서, 캐시 정리 등</string>
     <string name="summary_dex_compiler_experimental_disabled">내장 D8/dx만 사용; AAR는 항상 내장 경로 사용</string>
     <string name="summary_dex_compiler_experimental_disabled_with_selection">내장 D8/dx만 사용; 유지된 provider: %1$s</string>
     <string name="summary_dex_compiler_experimental_selected">runtime.loadJar의 raw JAR는 %1$s 우선; 실패 시 내장 D8/dx로 폴백</string>
@@ -1260,8 +1253,6 @@
     <string name="text_add_color_library">색상 라이브러리 추가</string>
     <string name="text_add_files_or_folders">파일 또는 폴더 추가</string>
     <string name="text_add_symbol_hint">기호 추가</string>
-    <string name="text_ai">AI</string>
-    <string name="text_ai_settings">AI 서비스 설정</string>
     <string name="text_alias">별칭</string>
     <string name="text_alias_cannot_be_empty">별칭은 비워둘 수 없습니다</string>
     <string name="text_alias_password">별칭 비밀번호</string>
@@ -1364,6 +1355,7 @@
     <string name="text_building_apk">APK 빌드 중</string>
     <string name="text_building_resources">리소스 빌드 중</string>
     <string name="text_built_apk_file_path">생성된 APK 경로</string>
+    <string name="text_cache_and_reset">캐시와 초기화</string>
     <string name="text_cancel">취소</string>
     <string name="text_cancel_simplified">취소</string>
     <string name="text_cancelling_archive_extraction">압축 풀기를 취소하는 중</string>
@@ -1419,6 +1411,7 @@
     <string name="text_clear_file_selection">파일 선택을 지우십시오</string>
     <string name="text_clear_media_playback_history">미디어 재생 기록 지우기</string>
     <string name="text_clear_node_cache">노드 캐시 지우기</string>
+    <string name="text_clear_plugin_center_cache">플러그인 센터 캐시 정리</string>
     <string name="text_clear_pre_execute_script">사전 에코 슈트 스크립트를 지우십시오</string>
     <string name="text_clear_trash">휴지통 비우기</string>
     <string name="text_clear_trash_confirm">휴지통의 모든 항목을 비울까요?</string>
@@ -1760,9 +1753,9 @@
     <string name="text_details">세부</string>
     <string name="text_detected_ocr_plugins">감지된 OCR 플러그인: %1$s.</string>
     <string name="text_deuteranopia">녹색맹</string>
+    <string name="text_developer">개발자</string>
     <string name="text_developer_details_under_development">개발자 세부 사항이 개발 중입니다</string>
     <string name="text_developer_options">개발자 옵션</string>
-    <string name="text_dex_compiler">DEX 컴파일러</string>
     <string name="text_dex_compiler_hint_busy">플러그인이 사용 중이었습니다. AutoJs6는 내장 컴파일러를 사용했습니다. 필요한 경우 잠시 후 다시 시도하세요.</string>
     <string name="text_dex_compiler_hint_fallback">플러그인 경로를 안전하게 완료할 수 없었습니다. AutoJs6는 같은 요청에 내장 컴파일러를 한 번 사용했습니다.</string>
     <string name="text_dex_compiler_hint_timeout">플러그인 시간이 초과되었습니다. AutoJs6는 내장 컴파일러를 사용했으며 이 프로세스가 끝날 때까지 해당 provider를 우회합니다.</string>
@@ -1778,6 +1771,7 @@
     <string name="text_device_name">장치 이름</string>
     <string name="text_device_product_name">장치 제품 이름</string>
     <string name="text_device_screen_resolution">기기 화면 해상도</string>
+    <string name="text_diagnostic_reports">진단 보고서</string>
     <string name="text_diff_stats">추가 %1$d줄, 삭제 %2$d줄</string>
     <string name="text_diff_too_large">내용이 너무 커서 줄 단위로 비교할 수 없으므로 통계만 표시합니다</string>
     <string name="text_directly_download">지금 다운로드하십시오</string>
@@ -2048,7 +2042,6 @@
     <string name="text_generate_code">코드를 생성합니다</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">시드 색상으로 생성...</string>
     <string name="text_generated_code">생성 된 코드</string>
-    <string name="text_github">GitHub</string>
     <string name="text_github_backup_url_used">백업 URL 이 사용되었습니다</string>
     <string name="text_github_token">GitHub 토큰</string>
     <string name="text_global_settings">전역 설정</string>
@@ -2265,6 +2258,7 @@
     <string name="text_is_latest_version">새로운 버전이 발견되지 않았습니다</string>
     <string name="text_issue_report">피드백</string>
     <string name="text_items_count_colon_value">항목: %1$d</string>
+    <string name="text_jar_compilation">JAR 컴파일</string>
     <string name="text_js_file">*.js 파일</string>
     <string name="text_jump">도약</string>
     <string name="text_jump_to_end">끝까지 점프하십시오</string>
@@ -2336,8 +2330,6 @@
     <string name="text_loop_interval">루프 간격 (초)</string>
     <string name="text_loop_times">루프 시간</string>
     <string name="text_lower_than">보다 낮은</string>
-    <string name="text_mail">메일</string>
-    <string name="text_mail_settings">메일 계정 설정</string>
     <string name="text_mail_trigger_filter_from">보낸 사람 포함 (선택, 여러 항목은 쉼표로 구분)</string>
     <string name="text_mail_trigger_filter_subject">제목 포함 (선택, 여러 항목은 쉼표로 구분)</string>
     <string name="text_mail_trigger_hint">메일 플러그인이 백그라운드에서 감시 연결을 유지하고 새 메일마다 이 스크립트를 깨웁니다. 스크립트는 engines.myEngine().execArgv.mail 에서 메일을 읽습니다</string>
@@ -2476,7 +2468,6 @@
     <string name="text_node_audio_recording">스크립트가 오디오를 녹음 중</string>
     <string name="text_node_audio_recording_channel">스크립트 오디오 녹음</string>
     <string name="text_node_cache_cleared">노드 캐시를 지웠습니다</string>
-    <string name="text_nodejs">Node.js</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON 보고서</string>
     <string name="text_nodejs_doctor_export_text">텍스트 보고서</string>
@@ -2673,6 +2664,13 @@
     <string name="text_plugin_auto_mount">자동 마운트</string>
     <string name="text_plugin_auto_mount_manage">자동 마운트 관리</string>
     <string name="text_plugin_center">플러그인 센터</string>
+    <string name="text_plugin_center_cache_cleared">플러그인 센터 캐시를 정리했습니다 (%1$s 확보)</string>
+    <string name="text_plugin_center_cache_downloads">다운로드한 패키지</string>
+    <string name="text_plugin_center_cache_downloads_kept">5분 이내에 다운로드되었거나 변경된 패키지는 사용 중일 수 있어 유지합니다: %1$s</string>
+    <string name="text_plugin_center_cache_empty">플러그인 센터에 정리할 캐시가 없습니다</string>
+    <string name="text_plugin_center_cache_images">아이콘 및 이미지 캐시</string>
+    <string name="text_plugin_center_cache_installed_metadata">설치된 플러그인 정보</string>
+    <string name="text_plugin_center_cache_online_index">온라인 색인</string>
     <string name="text_plugin_center_settings">플러그인 센터 설정</string>
     <string name="text_plugin_details">플러그인 상세</string>
     <string name="text_plugin_hidden_manage">숨겨진 플러그인 관리</string>
@@ -2829,7 +2827,6 @@
     <string name="text_pruning_native_libraries">네이티브 라이브러리 정리 중</string>
     <string name="text_querying_plugin_info">플러그인 정보 조회 중</string>
     <string name="text_quit">그만두다</string>
-    <string name="text_r8_compiler">R8 컴파일러</string>
     <string name="text_r8_compiler_no_eligible_providers">호스트와 동일한 서명의 적격 R8 컴파일러 provider 가 설치되어 있지 않습니다. 취소하면 현재 선택을 유지하고 확인하면 명시적 R8 진입점을 비활성화합니다.</string>
     <string name="text_r8_compiler_provider">명시적 full-release R8 provider</string>
     <string name="text_r8_compiler_provider_discovery_failed">R8 provider 검색에 실패했습니다. 취소하면 현재 선택을 유지하고 확인하면 명시적 R8 진입점을 비활성화합니다.</string>
@@ -3004,9 +3001,9 @@
     <string name="text_screen_capture_request_delay">화면 캡처 권한 요청 지연</string>
     <string name="text_screen_color_picker">화면 색상 선택기</string>
     <string name="text_script_change_undone">스크립트 변경 전의 테마 색상으로 되돌렸습니다</string>
+    <string name="text_script_debugging">스크립트 디버깅</string>
     <string name="text_script_module_debug_print">디버그 출력</string>
     <string name="text_script_module_debug_print_modules">출력할 모듈</string>
-    <string name="text_script_modules">스크립트 모듈</string>
     <string name="text_script_music">스크립트 음악</string>
     <string name="text_script_record">스크립트 녹음</string>
     <string name="text_script_running">스크립트 실행</string>

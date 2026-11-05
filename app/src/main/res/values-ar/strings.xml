@@ -73,6 +73,7 @@
     <string name="confirm_overwrite_directory">المجلد موجود بالفعل. هل تريد الاستبدال?</string>
     <string name="confirm_overwrite_file">الملف موجود بالفعل. هل تريد الاستبدال?</string>
     <string name="content_about_app_tips">1. اضغط مع الاستمرار على اسم التطبيق (AutoJs6) في الصفحة الرئيسية للانتقال إلى صفحة الإعدادات\n2. اضغط مع الاستمرار على خيار إعدادات معين في صفحة الإعدادات لعرض معلومات مفصلة</string>
+    <string name="content_clear_plugin_center_cache">سيتم مسح ذاكرات التخزين المؤقت التالية وإعادة جلبها عند الحاجة:\n\n%1$s\n\nتستخدم ذاكرة الصور المؤقتة أيضا لصور واجهات البرامج النصية. يعيد مركز الاضافات جلب الفهرس والأيقونات عند فتحه في المرة القادمة.</string>
     <string name="content_current_theme_color_configured_by_palette">اللون الحالي للثيم %1$s مُعد بواسطة لوحة الألوان</string>
     <string name="content_description_fab_for_display_manifest">زر عائم لعرض المحتوي الفعلي</string>
     <string name="content_failed_to_determine_index_of_theme_color_item">فشل في تحديد مؤشر عنصر لون الثيم</string>
@@ -114,7 +115,6 @@
     <string name="description_ace_touch_magnifier_enabled_preference">أثناء سحب المؤشر أو أحد مقابض التحديد, يعرض فوق الإصبع صورة مكبرة للنص القريب لتحديد الموضع بدقة.</string>
     <string name="description_ace_whitespaces_in_selection_enabled_preference">يظهر المسافات كنقاط وعلامات الجدولة كخطوط في النص المحدد لتمييزها. يغير هذا طريقة عرض الشفرة فقط.</string>
     <string name="description_ace_word_wrap_enabled_preference">فعّل التفاف الأسطر الطويلة في المحرر. لا يؤدي هذا إلى تعديل محتويات الملف.</string>
-    <string name="description_ai_settings_preference">افتح ⁨3-Stone AI⁩ لإدارة النماذج المحلية والخدمات عبر الإنترنت والهدف الافتراضي الذي تستخدمه وحدة ai العامة.</string>
     <string name="description_all_files_access" tools:ignore="TypographyEllipsis">يسمح إذن \"إدارة جميع الملفات\" (أو \"الوصول إلى جميع الملفات\") لـ AutoJs6 بـ [ إنشاء / قراءة / تعديل / حذف ] الملفات مباشرةً عبر مسارات الملفات العادية ضمن مساحة التخزين المشتركة، مما يتيح للسكربتات الوصول إلى \"Internal Storage\" ويُمكّن مدير الملفات من عرض الملفات وإدارتها بشكل صحيح.\n\nعلى أجهزة Android 11+، تُعد هذه الطريقة الأساسية لتحقيق قدرة القراءة والكتابة على كامل التخزين.</string>
     <string name="description_app_language_preference">هذا التفضيل لتغيير لغة العرض لـ AutoJs6 ، بما في ذلك رسائل الاستثناء من تشغيل البرامج النصية.\n\nملاحظة: قد تكون هناك حاجة إلى إعادة تشغيل التطبيق لجعل اللغة تطبيقها كما هو متوقع.</string>
     <string name="description_auto_night_mode">عند تفعيل الوضع الليلي التلقائي، سيقوم AutoJs6 بالتبديل تلقائيًا إلى الوضع الليلي وفقًا لإعدادات النظام.\n\nملاحظة: مفتاح الوضع الليلي التلقائي ومفتاح الوضع الليلي مرتبطان ويؤثر كل منهما في الآخر.</string>
@@ -155,7 +155,6 @@
     <string name="description_launcher_icon_preference">يدعم رمز المشغّل وضعي عرض: الرمز المتكيّف أو الرمز التقليدي بخلفية شفافة. قد يختلف تأثير العرض الفعلي عبر أنظمة أندرويد المختلفة. قد يستغرق الأمر بضع ثوانٍ ليصبح التغيير ساريًا بعد تبديل وضع العرض.</string>
     <string name="description_launcher_shortcuts">يمكن للاختصارات تنفيذ إجراءات محددة في AutoJs6. يمكن للمستخدمين عرض هذه الاختصارات في مشغل مدعوم وبدء بعض المهام أو تشغيل نشاط بسرعة، مثل قراءة وثائق تطبيق AutoJs6، وتشغيل صفحة إعدادات AutoJs6، وما إلى ذلك.</string>
     <string name="description_local_network_permission">السماح بالاتصال بالأجهزة والخدمات على الشبكة المحلية, بما فيها VS Code. يمكن للبرامج النصية طلب هذا الإذن صراحة.</string>
-    <string name="description_mail_settings_preference">افتح ⁨3-Stamp Mail⁩ لحفظ الحسابات المستخدمة مع mail.connect(\'alias\') واختبار اتصالها واختيار الحساب الافتراضي.</string>
     <string name="description_manage_ignored_updates_preference">انقر لعرض أو إدارة عناصر القائمة.\nاضغط لفترة طويلة لإزالة عنصر القائمة.</string>
     <string name="description_mcp_server">اسمح لعملاء الذكاء الاصطناعي المقترنين بأتمتة هذا الجهاز عبر إضافة MCP Server. افتح الإعدادات لاختيار المنفذ والشبكة والرمز ومجموعات الأدوات.</string>
     <string name="description_night_mode">يُستخدم للتحكم في استراتيجية الوضع الليلي في AutoJs6 وعكسها.\n\nملاحظة: مفتاح الوضع الليلي ومفتاح الوضع الليلي التلقائي مرتبطان ويؤثر كل منهما في الآخر.</string>
@@ -740,15 +739,7 @@
     <string name="prompt_ace_editor_plugin_required">ثبّت اضافة محرر Ace أو فعّلها في مركز الاضافات لاستخدام محرك Ace.</string>
     <string name="prompt_add_ignored_app_version">هل أنت متأكد من تجاهل إصدار التحديث الحالي؟\nيمكنك إدارة جميع الإصدارات التي تم تجاهلها بواسطة إعدادات التطبيق.</string>
     <string name="prompt_add_ignored_plugin_version">هل أنت متأكد من تجاهل إصدار التحديث الحالي؟\nيمكنك إدارة جميع الإصدارات التي تم تجاهلها بواسطة إعدادات الإضافة.</string>
-    <string name="prompt_ai_plugin_application_enable_required">تم تعطيل ⁨3-Stone AI⁩ بواسطة Android. فعّله من إعدادات التطبيق في النظام قبل فتح إعدادات خدمة AI.</string>
-    <string name="prompt_ai_plugin_enable_required">تم تعطيل ⁨3-Stone AI⁩ في مركز الإضافات. فعّله قبل فتح إعدادات خدمة AI.</string>
-    <string name="prompt_ai_plugin_install_required">ثبّت ⁨3-Stone AI⁩ من مركز الإضافات قبل فتح إعدادات خدمة AI.</string>
-    <string name="prompt_ai_plugin_settings_unavailable">لا يوفر ⁨3-Stone AI⁩ المثبت مدخل إعدادات موثوقًا. حدّثه أو أعد تثبيته من مركز الإضافات.</string>
     <string name="prompt_file_may_not_be_a_valid_plugin_package_with_uri">قد لا يكون الملف الحالي حزمة ملحق صالحة. هل تريد المتابعة بالتثبيت؟\n\nURI: \"%1$s\"</string>
-    <string name="prompt_mail_plugin_application_enable_required">تم تعطيل ⁨3-Stamp Mail⁩ بواسطة Android. فعّله من إعدادات التطبيق في النظام قبل فتح إعدادات حسابات البريد.</string>
-    <string name="prompt_mail_plugin_enable_required">تم تعطيل ⁨3-Stamp Mail⁩ في مركز الإضافات. فعّله قبل فتح إعدادات حسابات البريد.</string>
-    <string name="prompt_mail_plugin_install_required">ثبّت ⁨3-Stamp Mail⁩ من مركز الإضافات قبل فتح إعدادات حسابات البريد.</string>
-    <string name="prompt_mail_plugin_settings_unavailable">لا يوفر ⁨3-Stamp Mail⁩ المثبت مدخل إعدادات موثوقًا. حدّثه أو أعد تثبيته من مركز الإضافات.</string>
     <string name="prompt_mcp_server_activate">MCP Server مثبت لكن Android لم ينشطه بعد. نشطه الآن للسماح باتصال AutoJs6.</string>
     <string name="prompt_mcp_server_application_disabled">عطل Android تطبيق MCP Server. فعله في إعدادات النظام ثم حاول مجددا.</string>
     <string name="prompt_mcp_server_authorize">تحتاج هذه الإضافة إلى تفويض في مركز الإضافات قبل السماح بوصول MCP إلى الجهاز.</string>
@@ -1036,9 +1027,11 @@
     <string name="summary_bun_ui_compose_grant">السماح بعرض نوافذ Compose ومربعات الحوار والنوافذ العائمة</string>
     <string name="summary_bun_ui_layout_grant">السماح للبرامج النصية بفتح نوافذ التخطيط الأصلية وتحديثها</string>
     <string name="summary_clear_media_playback_history">حذف جميع مواضع تشغيل الوسائط التي حفظها المضيف</string>
+    <string name="summary_clear_plugin_center_cache">الفهرس عبر الانترنت, معلومات الاضافات المثبتة, الحزم التي تم تنزيلها والأيقونات; يعاد جلبها عند الحاجة</string>
     <string name="summary_code_editor_settings">فتح صفحة إعدادات محرر الشفرة الكاملة</string>
     <string name="summary_codegen_models">استيراد نماذج توليد الكود وتنزيلها وإدارتها</string>
     <string name="summary_delete_permanently_also_clear_history">يزيل سجل الاصدارات للملف او المجلد الذي يتم حذفه نهائيا</string>
+    <string name="summary_developer_options">تصحيح البرامج النصية, تشخيص الذاكرة, تقارير التشخيص, مسح ذاكرة التخزين المؤقت والمزيد</string>
     <string name="summary_dex_compiler_experimental_disabled">D8/dx المدمج فقط; يظل AAR على المسار المدمج دائما</string>
     <string name="summary_dex_compiler_experimental_disabled_with_selection">D8/dx المدمج فقط; provider المحتفظ به: %1$s</string>
     <string name="summary_dex_compiler_experimental_selected">runtime.loadJar لملفات JAR الخام يفضل %1$s; وعند الفشل يجري الرجوع إلى D8/dx المدمج</string>
@@ -1260,8 +1253,6 @@
     <string name="text_add_color_library">إضافة مكتبة ألوان</string>
     <string name="text_add_files_or_folders">إضافة ملفات أو مجلدات</string>
     <string name="text_add_symbol_hint">اضافة رمز</string>
-    <string name="text_ai">AI</string>
-    <string name="text_ai_settings">إعدادات خدمة AI</string>
     <string name="text_alias">اسم مستعار</string>
     <string name="text_alias_cannot_be_empty">الاسم المستعار لا يمكن أن يكون فارغًا</string>
     <string name="text_alias_password">كلمة مرور الاسم المستعار</string>
@@ -1364,6 +1355,7 @@
     <string name="text_building_apk">جارٍ بناء APK</string>
     <string name="text_building_resources">جارٍ بناء الموارد</string>
     <string name="text_built_apk_file_path">مسار APK المبني</string>
+    <string name="text_cache_and_reset">ذاكرة التخزين المؤقت وإعادة الضبط</string>
     <string name="text_cancel">يلغي</string>
     <string name="text_cancel_simplified">إلغاء</string>
     <string name="text_cancelling_archive_extraction">جار إلغاء استخراج الأرشيف</string>
@@ -1419,6 +1411,7 @@
     <string name="text_clear_file_selection">مسح اختيار الملف</string>
     <string name="text_clear_media_playback_history">مسح سجل تشغيل الوسائط</string>
     <string name="text_clear_node_cache">مسح ذاكرة التخزين المؤقت للعقد</string>
+    <string name="text_clear_plugin_center_cache">مسح ذاكرة التخزين المؤقت لمركز الاضافات</string>
     <string name="text_clear_pre_execute_script">مسح السيناريو قبل التنفيذ</string>
     <string name="text_clear_trash">تفريغ سلة المحذوفات</string>
     <string name="text_clear_trash_confirm">هل تريد تفريغ جميع العناصر في سلة المحذوفات?</string>
@@ -1760,9 +1753,9 @@
     <string name="text_details">تفاصيل</string>
     <string name="text_detected_ocr_plugins">اضافات OCR المكتشفة: %1$s.</string>
     <string name="text_deuteranopia">عمى الأخضر</string>
+    <string name="text_developer">المطور</string>
     <string name="text_developer_details_under_development">تفاصيل المطور قيد التطوير</string>
     <string name="text_developer_options">خيارات للمطور</string>
-    <string name="text_dex_compiler">مترجم DEX</string>
     <string name="text_dex_compiler_hint_busy">كانت الإضافة مشغولة. استخدم AutoJs6 المترجم المدمج; أعد المحاولة بعد قليل عند الحاجة.</string>
     <string name="text_dex_compiler_hint_fallback">لم يتمكن مسار الإضافة من الاكتمال بأمان. استخدم AutoJs6 المترجم المدمج مرة واحدة للطلب نفسه.</string>
     <string name="text_dex_compiler_hint_timeout">انتهت مهلة الإضافة. استخدم AutoJs6 المترجم المدمج وسيتجاوز هذا provider حتى نهاية العملية الحالية.</string>
@@ -1778,6 +1771,7 @@
     <string name="text_device_name">اسم الجهاز</string>
     <string name="text_device_product_name">اسم منتج الجهاز</string>
     <string name="text_device_screen_resolution">دقّة شاشة الجهاز</string>
+    <string name="text_diagnostic_reports">تقارير التشخيص</string>
     <string name="text_diff_stats">اضيف %1$d, حذف %2$d</string>
     <string name="text_diff_too_large">المحتوى كبير جدا للمقارنة سطرا بسطر, لذلك تعرض الاحصائيات فقط</string>
     <string name="text_directly_download">التحميل الان</string>
@@ -2048,7 +2042,6 @@
     <string name="text_generate_code">إنشاء التعليمات البرمجية</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">إنشاء من لون أساسي...</string>
     <string name="text_generated_code">رمز تم إنشاؤه</string>
-    <string name="text_github">GitHub</string>
     <string name="text_github_backup_url_used">تم استخدام عنوان URL للنسخ الاحتياطي</string>
     <string name="text_github_token">رمز GitHub</string>
     <string name="text_global_settings">إعدادات عامة</string>
@@ -2265,6 +2258,7 @@
     <string name="text_is_latest_version">لم يتم العثور على نسخة أحدث</string>
     <string name="text_issue_report">استجابة</string>
     <string name="text_items_count_colon_value">العناصر: %1$d</string>
+    <string name="text_jar_compilation">ترجمة JAR</string>
     <string name="text_js_file">*</string>
     <string name="text_jump">القفز</string>
     <string name="text_jump_to_end">القفز إلى النهاية</string>
@@ -2336,8 +2330,6 @@
     <string name="text_loop_interval">فاصل الحلقة (ثانية)</string>
     <string name="text_loop_times">أوقات حلقة</string>
     <string name="text_lower_than">أقل من</string>
-    <string name="text_mail">البريد</string>
-    <string name="text_mail_settings">إعدادات حسابات البريد</string>
     <string name="text_mail_trigger_filter_from">المرسل يحتوي على (اختياري، افصل بين الإدخالات بفواصل)</string>
     <string name="text_mail_trigger_filter_subject">الموضوع يحتوي على (اختياري، افصل بين الإدخالات بفواصل)</string>
     <string name="text_mail_trigger_hint">تبقي إضافة البريد المراقبة متصلة في الخلفية وتوقظ هذا السكربت عند كل بريد جديد؛ يقرأ السكربت البريد من engines.myEngine().execArgv.mail</string>
@@ -2476,7 +2468,6 @@
     <string name="text_node_audio_recording">يسجل البرنامج النصي الصوت</string>
     <string name="text_node_audio_recording_channel">تسجيل صوت البرنامج النصي</string>
     <string name="text_node_cache_cleared">تم مسح ذاكرة التخزين المؤقت للعقد</string>
-    <string name="text_nodejs">Node.js</string>
     <string name="text_nodejs_doctor">تشخيص Node.js</string>
     <string name="text_nodejs_doctor_export_json">تقرير JSON</string>
     <string name="text_nodejs_doctor_export_text">تقرير نصي</string>
@@ -2673,6 +2664,13 @@
     <string name="text_plugin_auto_mount">ربط تلقائي</string>
     <string name="text_plugin_auto_mount_manage">ادارة الربط التلقائي</string>
     <string name="text_plugin_center">مركز الاضافات</string>
+    <string name="text_plugin_center_cache_cleared">تم مسح ذاكرة التخزين المؤقت لمركز الاضافات, تم تحرير %1$s</string>
+    <string name="text_plugin_center_cache_downloads">الحزم التي تم تنزيلها</string>
+    <string name="text_plugin_center_cache_downloads_kept">يتم الاحتفاظ بالحزم التي تم تنزيلها أو تعديلها خلال آخر 5 دقائق لأنها قد تكون قيد الاستخدام: %1$s</string>
+    <string name="text_plugin_center_cache_empty">لا توجد ذاكرة تخزين مؤقت لمسحها في مركز الاضافات</string>
+    <string name="text_plugin_center_cache_images">ذاكرة الأيقونات والصور المؤقتة</string>
+    <string name="text_plugin_center_cache_installed_metadata">معلومات الاضافات المثبتة</string>
+    <string name="text_plugin_center_cache_online_index">الفهرس عبر الانترنت</string>
     <string name="text_plugin_center_settings">اعدادات مركز الاضافات</string>
     <string name="text_plugin_details">تفاصيل الملحق</string>
     <string name="text_plugin_hidden_manage">إدارة المكونات الإضافية المخفية</string>
@@ -2829,7 +2827,6 @@
     <string name="text_pruning_native_libraries">جار استبعاد المكتبات الأصلية</string>
     <string name="text_querying_plugin_info">جار الاستعلام عن معلومات المكون الإضافي</string>
     <string name="text_quit">يترك</string>
-    <string name="text_r8_compiler">مترجم R8</string>
     <string name="text_r8_compiler_no_eligible_providers">لا يوجد provider مترجم R8 مؤهل وموقع كتوقيع المضيف مثبت. اختر إلغاء للاحتفاظ بالاختيار الحالي أو أكد تعطيل مدخل R8 الصريح.</string>
     <string name="text_r8_compiler_provider">provider R8 صريح بنمط full-release</string>
     <string name="text_r8_compiler_provider_discovery_failed">فشل اكتشاف provider R8. اختر إلغاء للاحتفاظ بالاختيار الحالي أو أكد تعطيل مدخل R8 الصريح.</string>
@@ -3004,9 +3001,9 @@
     <string name="text_screen_capture_request_delay">تأخير طلب إذن التقاط الشاشة</string>
     <string name="text_screen_color_picker">منتقي ألوان الشاشة</string>
     <string name="text_script_change_undone">تمت استعادة لون الموضوع قبل تغيير البرنامج النصي</string>
+    <string name="text_script_debugging">تصحيح البرامج النصية</string>
     <string name="text_script_module_debug_print">طباعة التصحيح</string>
     <string name="text_script_module_debug_print_modules">الوحدات المراد طباعتها</string>
-    <string name="text_script_modules">وحدات البرامج النصية</string>
     <string name="text_script_music">موسيقى البرنامج النصي</string>
     <string name="text_script_record">تسجيل السيناريو</string>
     <string name="text_script_running">البرنامج النصي</string>

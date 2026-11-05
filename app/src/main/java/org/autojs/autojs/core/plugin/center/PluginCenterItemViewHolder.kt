@@ -423,6 +423,12 @@ class PluginCenterItemViewHolder(
             override fun sizeOf(key: String, value: Bitmap): Int =
                 if (value.isRecycled) 1 else (value.byteCount / 1024).coerceAtLeast(1)
         }
+
+        /**
+         * Drops the remote icons of the list items; developer options > clear plugin center cache calls it.
+         * zh-CN: 丢弃列表条目的远程图标; 开发者选项 > 清理插件中心缓存 会调用它.
+         */
+        internal fun clearRemoteIconCache() = remoteItemIconCache.evictAll()
     }
 
 }

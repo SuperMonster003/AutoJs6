@@ -67,6 +67,7 @@
     <string name="confirm_overwrite_directory">文件夹已存在, 是否覆盖.</string>
     <string name="confirm_overwrite_file">文件已存在, 是否覆盖.</string>
     <string name="content_about_app_tips">1. 长按主页应用名称 (AutoJs6) 可跳转至设置页面\n2. 设置页面长按设置选项可查看详细信息</string>
+    <string name="content_clear_plugin_center_cache">将清理以下缓存, 需要时会重新获取:\n\n%1$s\n\n图片缓存也用于脚本界面中的图片. 插件中心下次打开时会重新获取索引与图标.</string>
     <string name="content_current_theme_color_configured_by_palette">当前主题色 %1$s 由调色盘配置</string>
     <string name="content_description_fab_for_display_manifest">用于显示清单内容的浮动操作按钮控件</string>
     <string name="content_failed_to_determine_index_of_theme_color_item">无法确定主题色条目的索引值</string>
@@ -108,7 +109,6 @@
     <string name="description_ace_touch_magnifier_enabled_preference">拖动光标或选区手柄时, 在手指上方显示附近文字的放大视图, 便于精确定位.</string>
     <string name="description_ace_whitespaces_in_selection_enabled_preference">在选中的文字中以圆点显示空格, 以横线显示制表符, 便于区分. 此设置只改变代码的显示方式.</string>
     <string name="description_ace_word_wrap_enabled_preference">为长行启用编辑器自动换行模式. 此设置不会修改文件内容.</string>
-    <string name="description_ai_settings_preference">打开 3-Stone AI, 管理全局 ai 模块使用的本地模型, 在线服务及默认目标.</string>
     <string name="description_all_files_access" tools:ignore="TypographyEllipsis">\"管理所有文件\" (或 \"所有文件访问\") 权限允许 AutoJs6 在共享存储空间中通过常规文件路径直接 [ 创建 / 读取 / 修改 / 删除 ] 文件, 使脚本可以访问 \"内部存储 (Internal Storage)\", 使文件管理器可以正常显示及管理文件.\n\n在 Android 11+ 设备上, 这是实现全盘文件读写能力的主要方式.</string>
     <string name="description_app_language_preference">设置选项用于修改 AutoJs6 应用的文本内容显示语言, 同时包括脚本运行产生的错误消息等.\n\n注: 部分内容可能需要重启应用才能完成语言切换.</string>
     <string name="description_auto_night_mode">自动夜间模式开启后, AutoJs6 将根据系统设置自动切换夜间模式.\n\n注: 自动夜间模式开关与夜间模式开关互相关联且互相影响.</string>
@@ -149,7 +149,6 @@
     <string name="description_launcher_icon_preference">启动器图标支持自适应图标显示方式与传统透明背景图标显示方式. 不同安卓系统的图标实际显示效果可能有所不同. 切换显示方式后, 可能需要几秒钟的时间生效.</string>
     <string name="description_launcher_shortcuts">快捷方式可以在 AutoJs6 中执行特定操作, 用户可以在启动器中显示这些快捷方式, 并快速开始某些任务或启动某个活动, 如阅读 AutoJs6 应用文档, 启动 AutoJs6 设置页面等.</string>
     <string name="description_local_network_permission">允许连接局域网中的设备和服务, 包括 VS Code. 脚本可显式申请此权限.</string>
-    <string name="description_mail_settings_preference">打开 3-Stamp Mail, 保存供 mail.connect(\'alias\') 使用的账户, 测试连接并选择默认账户.</string>
     <string name="description_manage_ignored_updates_preference">点击可查看或管理列表项.\n长按可移除列表项.</string>
     <string name="description_mcp_server">通过 MCP Server 插件允许已配对 AI 客户端操作此设备. 打开设置可配置端口, 网络访问, 令牌和工具分组.</string>
     <string name="description_night_mode">用于控制并反映 AutoJs6 夜间模式策略.\n\n注: 夜间模式开关与自动夜间模式开关互相关联且互相影响.</string>
@@ -734,15 +733,7 @@
     <string name="prompt_ace_editor_plugin_required">请在插件中心安装或启用 Ace 编辑器插件, 然后再使用 Ace 引擎.</string>
     <string name="prompt_add_ignored_app_version">确定忽略当前更新版本吗?\n在应用设置中可管理已忽略的所有版本.</string>
     <string name="prompt_add_ignored_plugin_version">确定忽略当前更新版本吗?\n在插件设置中可管理已忽略的所有版本.</string>
-    <string name="prompt_ai_plugin_application_enable_required">Android 已停用 3-Stone AI. 请先在系统应用设置中启用, 再打开 AI 服务设置.</string>
-    <string name="prompt_ai_plugin_enable_required">3-Stone AI 已在插件中心停用. 请先启用, 再打开 AI 服务设置.</string>
-    <string name="prompt_ai_plugin_install_required">请先从插件中心安装 3-Stone AI, 再打开 AI 服务设置.</string>
-    <string name="prompt_ai_plugin_settings_unavailable">已安装的 3-Stone AI 没有可信的设置入口. 请从插件中心更新或重新安装.</string>
     <string name="prompt_file_may_not_be_a_valid_plugin_package_with_uri">当前文件可能不是有效的插件包, 是否继续安装?\n\nURI: \"%1$s\"</string>
-    <string name="prompt_mail_plugin_application_enable_required">Android 已停用 3-Stamp Mail. 请先在系统应用设置中启用, 再打开邮件账户设置.</string>
-    <string name="prompt_mail_plugin_enable_required">3-Stamp Mail 已在插件中心停用. 请先启用, 再打开邮件账户设置.</string>
-    <string name="prompt_mail_plugin_install_required">请先从插件中心安装 3-Stamp Mail, 再打开邮件账户设置.</string>
-    <string name="prompt_mail_plugin_settings_unavailable">已安装的 3-Stamp Mail 没有可信的设置入口. 请从插件中心更新或重新安装.</string>
     <string name="prompt_mcp_server_activate">MCP Server 已安装, 但尚未被 Android 激活. 立即激活以允许 AutoJs6 连接.</string>
     <string name="prompt_mcp_server_application_disabled">Android 已停用 MCP Server. 请在系统应用设置中启用后重试.</string>
     <string name="prompt_mcp_server_authorize">此插件需要先在插件中心获得授权, 才能通过 MCP 访问此设备.</string>
@@ -1030,9 +1021,11 @@
     <string name="summary_bun_ui_compose_grant">允许脚本渲染 Compose 窗口, 对话框及悬浮窗</string>
     <string name="summary_bun_ui_layout_grant">允许脚本打开和更新原生布局窗口</string>
     <string name="summary_clear_media_playback_history">清除宿主保存的全部媒体播放位置</string>
+    <string name="summary_clear_plugin_center_cache">在线索引, 已安装插件信息, 下载的安装包与图标, 需要时重新获取</string>
     <string name="summary_code_editor_settings">打开完整的代码编辑器设置页面</string>
     <string name="summary_codegen_models">导入, 下载及管理代码生成模型</string>
     <string name="summary_delete_permanently_also_clear_history">彻底删除文件或目录时一并移除其版本历史</string>
+    <string name="summary_developer_options">脚本调试, 内存诊断, 诊断报告与缓存清理等</string>
     <string name="summary_dex_compiler_experimental_disabled">仅使用内置 D8/dx; AAR 始终使用内置路径</string>
     <string name="summary_dex_compiler_experimental_disabled_with_selection">仅使用内置 D8/dx; 保留的 provider: %1$s</string>
     <string name="summary_dex_compiler_experimental_selected">runtime.loadJar 的 raw JAR 优先使用 %1$s; 失败时回退到内置 D8/dx</string>
@@ -1254,8 +1247,6 @@
     <string name="text_add_color_library">添加颜色库</string>
     <string name="text_add_files_or_folders">添加文件或文件夹</string>
     <string name="text_add_symbol_hint">添加一个符号</string>
-    <string name="text_ai">AI</string>
-    <string name="text_ai_settings">AI 服务设置</string>
     <string name="text_alias">别名</string>
     <string name="text_alias_cannot_be_empty">别名不能为空</string>
     <string name="text_alias_password">别名密码</string>
@@ -1358,6 +1349,7 @@
     <string name="text_building_apk">正在打包应用</string>
     <string name="text_building_resources">正在构建资源</string>
     <string name="text_built_apk_file_path">打包应用文件路径</string>
+    <string name="text_cache_and_reset">缓存与重置</string>
     <string name="text_cancel">取消</string>
     <string name="text_cancel_simplified">取消</string>
     <string name="text_cancelling_archive_extraction">正在取消档案解压</string>
@@ -1413,6 +1405,7 @@
     <string name="text_clear_file_selection">清空文件选择</string>
     <string name="text_clear_media_playback_history">清除媒体播放历史</string>
     <string name="text_clear_node_cache">清除节点缓存</string>
+    <string name="text_clear_plugin_center_cache">清理插件中心缓存</string>
     <string name="text_clear_pre_execute_script">清空预执行脚本</string>
     <string name="text_clear_trash">清空回收站</string>
     <string name="text_clear_trash_confirm">是否清空回收站全部条目</string>
@@ -1755,9 +1748,9 @@
     <string name="text_details">详情</string>
     <string name="text_detected_ocr_plugins">已检测到的 OCR 插件: %1$s.</string>
     <string name="text_deuteranopia">绿色盲</string>
+    <string name="text_developer">开发者</string>
     <string name="text_developer_details_under_development">\"开发者详情\" 正在开发中</string>
     <string name="text_developer_options">开发者选项</string>
-    <string name="text_dex_compiler">DEX 编译器</string>
     <string name="text_dex_compiler_hint_busy">插件正忙. AutoJs6 已改用内置编译器; 如有需要, 请稍后重试.</string>
     <string name="text_dex_compiler_hint_fallback">插件路径未能安全完成. AutoJs6 已对同一请求使用内置编译器一次.</string>
     <string name="text_dex_compiler_hint_timeout">插件已超时. AutoJs6 已改用内置编译器, 并会在本进程剩余期间绕过该 provider.</string>
@@ -1773,6 +1766,7 @@
     <string name="text_device_name">设备名称</string>
     <string name="text_device_product_name">设备产品名称</string>
     <string name="text_device_screen_resolution">设备屏幕分辨率</string>
+    <string name="text_diagnostic_reports">诊断报告</string>
     <string name="text_diff_stats">新增 %1$d 行, 删除 %2$d 行</string>
     <string name="text_diff_too_large">内容过大, 无法逐行比较, 仅显示统计信息</string>
     <string name="text_directly_download">直接下载</string>
@@ -2043,7 +2037,6 @@
     <string name="text_generate_code">生成代码</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">从种子色生成...</string>
     <string name="text_generated_code">已生成代码</string>
-    <string name="text_github">GitHub</string>
     <string name="text_github_backup_url_used">备用 URL 已使用</string>
     <string name="text_github_token">GitHub Token</string>
     <string name="text_global_settings">全局设置</string>
@@ -2260,6 +2253,7 @@
     <string name="text_is_latest_version">已是最新版本</string>
     <string name="text_issue_report">问题反馈</string>
     <string name="text_items_count_colon_value">项目: %1$d</string>
+    <string name="text_jar_compilation">JAR 编译</string>
     <string name="text_js_file">*.js 文件</string>
     <string name="text_jump">跳转</string>
     <string name="text_jump_to_end">跳转到文件末尾</string>
@@ -2331,8 +2325,6 @@
     <string name="text_loop_interval">循环间隔 (秒)</string>
     <string name="text_loop_times">循环次数</string>
     <string name="text_lower_than">低于</string>
-    <string name="text_mail">邮件</string>
-    <string name="text_mail_settings">邮件账户设置</string>
     <string name="text_mail_trigger_filter_from">发件人包含 (可选, 多项以逗号分隔)</string>
     <string name="text_mail_trigger_filter_subject">主题包含 (可选, 多项以逗号分隔)</string>
     <string name="text_mail_trigger_hint">邮件插件在后台保持守望连接, 每封新邮件到达时唤醒此脚本; 脚本通过 engines.myEngine().execArgv.mail 读取该邮件</string>
@@ -2471,7 +2463,6 @@
     <string name="text_node_audio_recording">脚本正在录音</string>
     <string name="text_node_audio_recording_channel">脚本录音</string>
     <string name="text_node_cache_cleared">节点缓存已清除</string>
-    <string name="text_nodejs">Node.js</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON 报告</string>
     <string name="text_nodejs_doctor_export_text">文本报告</string>
@@ -2668,6 +2659,13 @@
     <string name="text_plugin_auto_mount">自动挂载</string>
     <string name="text_plugin_auto_mount_manage">管理自动挂载</string>
     <string name="text_plugin_center">插件中心</string>
+    <string name="text_plugin_center_cache_cleared">已清理插件中心缓存, 释放 %1$s</string>
+    <string name="text_plugin_center_cache_downloads">下载的安装包</string>
+    <string name="text_plugin_center_cache_downloads_kept">5 分钟内下载或修改过的安装包可能仍在使用, 将保留: %1$s</string>
+    <string name="text_plugin_center_cache_empty">插件中心没有可清理的缓存</string>
+    <string name="text_plugin_center_cache_images">图标与图片缓存</string>
+    <string name="text_plugin_center_cache_installed_metadata">已安装插件信息</string>
+    <string name="text_plugin_center_cache_online_index">在线索引</string>
     <string name="text_plugin_center_settings">插件中心设置</string>
     <string name="text_plugin_details">插件详情</string>
     <string name="text_plugin_hidden_manage">管理隐藏插件</string>
@@ -2824,7 +2822,6 @@
     <string name="text_pruning_native_libraries">正在修剪原生库</string>
     <string name="text_querying_plugin_info">正在查询插件信息</string>
     <string name="text_quit">放弃</string>
-    <string name="text_r8_compiler">R8 编译器</string>
     <string name="text_r8_compiler_no_eligible_providers">未安装符合条件且与宿主同签名的 R8 编译器 provider. 取消以保留当前选择, 或确认关闭显式 R8 入口.</string>
     <string name="text_r8_compiler_provider">显式 full-release R8 provider</string>
     <string name="text_r8_compiler_provider_discovery_failed">R8 provider 发现失败. 取消以保留当前选择, 或确认关闭显式 R8 入口.</string>
@@ -2999,9 +2996,9 @@
     <string name="text_screen_capture_request_delay">屏幕捕获权限申请延迟</string>
     <string name="text_screen_color_picker">屏幕取色</string>
     <string name="text_script_change_undone">已恢复脚本修改前的主题色</string>
+    <string name="text_script_debugging">脚本调试</string>
     <string name="text_script_module_debug_print">调试打印</string>
     <string name="text_script_module_debug_print_modules">打印的模块</string>
-    <string name="text_script_modules">脚本模块</string>
     <string name="text_script_music">脚本音乐</string>
     <string name="text_script_record">录制脚本</string>
     <string name="text_script_running">脚本运行</string>

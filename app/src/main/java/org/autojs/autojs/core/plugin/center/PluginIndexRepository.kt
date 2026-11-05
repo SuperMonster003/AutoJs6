@@ -72,6 +72,42 @@ class PluginIndexRepository {
         @Volatile
         private var validatedGitHubApiAuthKey: String? = null
 
+        // Bumped by [clearCache]: memory snapshots of an older generation are not used, and an online refresh that
+        // started before the cleanup does not write its result back.
+        // zh-CN: 由 [clearCache] 递增: 不再使用旧代的内存快照, 清理前开始的在线刷新也不把结果写回.
+        @Volatile
+        private var cacheGeneration: Long = 0L
+
+        /**
+         * The cache files: the persistent file in filesDir with the siblings of its `AtomicFile` (`.new` / `.bak`) and
+         * the legacy copy in cacheDir, which [resolveCacheFile] would migrate back.
+         * zh-CN: 缓存文件: filesDir 中的持久文件及其 `AtomicFile` 的同名文件 (`.new` / `.bak`), 以及 cacheDir 中的旧版副本
+         * ([resolveCacheFile] 会把它迁移回来).
+         */
+        internal fun cacheFiles(context: Context): List<File> {
+            val persistentFile = File(File(context.filesDir, "plugin_center"), CACHE_FILE_NAME)
+            return listOf(
+                persistentFile,
+                File("${persistentFile.path}.new"),
+                File("${persistentFile.path}.bak"),
+                File(context.cacheDir, CACHE_FILE_NAME),
+            )
+        }
+
+        /**
+         * Clears the index cache of every instance (developer options > clear plugin center cache): the memory
+         * snapshots are dropped and [cacheFiles] deleted. Returns the freed bytes.
+         * zh-CN: 清理所有实例的索引缓存 (开发者选项 > 清理插件中心缓存): 丢弃内存快照并删除 [cacheFiles]. 返回释放的字节数.
+         */
+        @Synchronized
+        internal fun clearCache(context: Context): Long {
+            cacheGeneration++
+            return cacheFiles(context).sumOf { file ->
+                val length = file.length()
+                if (file.isFile && file.delete()) length else 0L
+            }
+        }
+
         private fun githubAuthKeyOf(token: String?): String = token?.let { "${it.length}:${it.hashCode()}" } ?: "anonymous"
 
         private fun normalizeLanguageTag(tag: String?): String? {
@@ -249,9 +285,16 @@ class PluginIndexRepository {
             array.orEmpty().map { it as? String ?: SettingsJson.stringify(it) }.filter { it.isNotBlank() }
     }
 
-    // Entries, source membership, locale and freshness always travel together.
+    // Entries, source membership, locale and freshness always travel together; [MemorySnapshot.generation] is the
+    // [cacheGeneration] it was read or written in.
     @Volatile
-    private var memorySnapshot: CacheSnapshot? = null
+    private var memorySnapshot: MemorySnapshot? = null
+
+    private class MemorySnapshot(val generation: Long, val snapshot: CacheSnapshot)
+
+    private fun cachedSnapshot(cacheFile: File, generation: Long): CacheSnapshot? =
+        memorySnapshot?.takeIf { it.generation == generation }?.snapshot
+            ?: readCacheSafely(cacheFile)?.also { memorySnapshot = MemorySnapshot(generation, it) }
 
     suspend fun getCachedIndex(
         context: Context,
@@ -261,9 +304,9 @@ class PluginIndexRepository {
             return@withContext emptyList()
         }
         val currentLanguageTag = normalizeLanguageTag(Language.getPrefLanguage().getLocalCompatibleLanguageTag()) ?: "en"
+        val generation = cacheGeneration
         val cacheFile = resolveCacheFile(context)
-        val cacheSnapshot = memorySnapshot ?: readCacheSafely(cacheFile)?.also { memorySnapshot = it }
-            ?: return@withContext emptyList()
+        val cacheSnapshot = cachedSnapshot(cacheFile, generation) ?: return@withContext emptyList()
         if (!isSameLanguageTag(cacheSnapshot.languageTag, currentLanguageTag)) {
             Log.i(TAG, "Plugin index cache language changed: ${cacheSnapshot.languageTag} -> $currentLanguageTag, skip cached index.")
             return@withContext emptyList()
@@ -278,8 +321,9 @@ class PluginIndexRepository {
         onIssue: ((PluginIndexFetchIssue) -> Unit)? = null,
     ): List<PluginIndexEntry> = withContext(Dispatchers.IO) {
         val currentLanguageTag = normalizeLanguageTag(Language.getPrefLanguage().getLocalCompatibleLanguageTag()) ?: "en"
+        val generation = cacheGeneration
         val cacheFile = resolveCacheFile(context)
-        val cacheSnapshot = memorySnapshot ?: readCacheSafely(cacheFile)?.also { memorySnapshot = it }
+        val cacheSnapshot = cachedSnapshot(cacheFile, generation)
         val cachedAll = cacheSnapshot?.entries
         val cachedFetchedSources = cacheSnapshot?.fetchedSources.orEmpty()
         val cachedLanguageTag = cacheSnapshot?.languageTag
@@ -388,8 +432,12 @@ class PluginIndexRepository {
             else -> cachedLanguageTag
         }
 
-        memorySnapshot = CacheSnapshot(finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs)
-        writeCache(cacheFile, finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs)
+        if (generation == cacheGeneration) {
+            memorySnapshot = MemorySnapshot(generation, CacheSnapshot(finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs))
+            writeCache(cacheFile, finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs)
+        } else {
+            Log.i(TAG, "Plugin index cache was cleared during the refresh, skip writing it back.")
+        }
         PluginCenterProcessLogger.i("Online plugin index refresh finished: entries=${filterBySource(finalAll, enabledSources).size}.")
 
         return@withContext filterBySource(finalAll, enabledSources)

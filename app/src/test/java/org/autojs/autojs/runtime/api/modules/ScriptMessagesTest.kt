@@ -102,7 +102,7 @@ class ScriptMessagesTest {
         "summary_script_module_debug_print_modules",
         "text_script_module_debug_print",
         "text_script_module_debug_print_modules",
-        "text_script_modules",
+        "text_script_debugging",
     )
 
     /**

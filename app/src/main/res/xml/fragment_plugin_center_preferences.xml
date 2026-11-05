@@ -20,6 +20,13 @@
             app:title="@string/text_plugin_show_third_party_plugins"
             app:summary="@string/summary_plugin_show_third_party_plugins" />
 
+        <org.autojs.autojs.ui.settings.GitHubTokenPreference
+            app:key="@string/key_github_token"
+            app:layout="@layout/preference_custom"
+            app:summary="@string/summary_github_token_not_set"
+            app:title="@string/text_github_token"
+            app:longClickPrompt="@string/description_github_token_preference" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory

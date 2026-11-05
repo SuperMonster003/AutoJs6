@@ -311,10 +311,10 @@ Plugin builds from 24 on advertise the features `append`, `clientSearchFallback`
 `mailSettingsVersion` 1 means the plugin exports the parameterless settings entry
 `org.autojs.plugin.MAIL_SETTINGS` (`MailActions.OPEN_SETTINGS`, category DEFAULT, an activity
 behind `org.autojs.permission.PLUGIN` that opens the plugin's saved-accounts page and finishes;
-an intent carrying data, a clip or extras is ignored). The host reaches it from the developer
-options (`MailSettingsPreference` through `OfficialPluginSettingsLauncher`, the same inspection
-and recovery guides as the AI provider entry: install, enable in Plugin Center, enable the
-application, or update when no trusted entry resolves). Accounts saved there open with
+an intent carrying data, a clip or extras is ignored). The host linked it from the developer
+options until 2026-11-05 (`MailSettingsPreference` through `OfficialPluginSettingsLauncher`,
+removed together with the AI provider entry when the developer options were reorganized); the
+contract itself is unchanged. Accounts saved there open with
 `mail.connect('alias')` and list with `mail.accounts.list()`.
 
 Ceilings the plugin enforces per operation: `MAX_RECIPIENTS` (to + cc + bcc),
