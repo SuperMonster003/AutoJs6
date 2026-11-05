@@ -860,8 +860,12 @@
     <string name="settings_transfer_export">Export settings</string>
     <string name="settings_transfer_export_canceled">Export canceled, no file was written</string>
     <string name="settings_transfer_export_done">File: %1$s\nCategories: %2$d\nEntries: %3$d</string>
+    <string name="settings_transfer_export_done_plugins">Plugins: %1$d</string>
     <string name="settings_transfer_export_done_title">Settings exported</string>
     <string name="settings_transfer_export_failed_title">Export failed</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: not exported (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">The settings of %1$s contain keys or tokens and are encrypted with a key of this device; only AutoJs6 on this device can import them</string>
+    <string name="settings_transfer_export_plugins_sealed_password">The settings of %1$s contain keys or tokens and are encrypted with a key of this device and with the password you set. On another device, enter the password to import them</string>
     <string name="settings_transfer_export_sealed">Credentials are encrypted with a key of this device and can only be imported by AutoJs6 on this device</string>
     <string name="settings_transfer_export_sealed_password">Credentials are encrypted with a key of this device and with the password you set. On another device, enter the password to import them</string>
     <string name="settings_transfer_export_summary">Choose categories and save them to a zip file</string>
@@ -888,9 +892,11 @@
     <string name="settings_transfer_password_confirm">Repeat the password</string>
     <string name="settings_transfer_password_enter_title">Enter the password</string>
     <string name="settings_transfer_password_export_hint">Set a password to import the credentials on another device as well: it asks for this password. Leave both fields empty to import them only on this device. The password cannot be recovered, and a simple one can be cracked offline.</string>
+    <string name="settings_transfer_password_export_hint_plugins">Set a password to import the plugin keys and tokens on another device as well: it asks for this password. Leave both fields empty to import them only on this device. The password cannot be recovered, and a simple one can be cracked offline.</string>
     <string name="settings_transfer_password_import_hint">Enter the password set when the file was exported</string>
     <string name="settings_transfer_password_mismatch">The passwords do not match</string>
     <string name="settings_transfer_password_set_title">Password for credentials</string>
+    <string name="settings_transfer_password_set_title_plugins">Password for plugin keys</string>
     <string name="settings_transfer_password_skip">Skip credentials</string>
     <string name="settings_transfer_password_wrong">This password does not open the credentials of the file. Try again, or skip the credentials and import the other categories.</string>
     <string name="settings_transfer_password_wrong_title">Wrong password</string>
@@ -898,6 +904,16 @@
     <string name="settings_transfer_pick_export">Choose the categories to export</string>
     <string name="settings_transfer_pick_import">Choose the categories to import</string>
     <string name="settings_transfer_pick_reset">Choose the categories to restore to their defaults</string>
+    <string name="settings_transfer_plugin_failure_busy">busy</string>
+    <string name="settings_transfer_plugin_failure_denied">access denied</string>
+    <string name="settings_transfer_plugin_failure_failed">failed</string>
+    <string name="settings_transfer_plugin_failure_timeout">timed out</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, contains keys or tokens</string>
+    <string name="settings_transfer_plugin_sensitive_warning">The settings of %1$s contain keys or tokens, which are encrypted with a key of this device. Without a password, only AutoJs6 on this device can import them, not another device, and not after a factory reset; the next page lets you set a password for importing them elsewhere. The encryption can be broken offline, so keep the file safe all the same.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">Export plugin keys?</string>
+    <string name="settings_transfer_plugin_unavailable">Unavailable: %1$s</string>
+    <string name="settings_transfer_plugins_group">Official plugins</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">Reading plugin settings...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">Refine...</string>
     <string name="settings_transfer_refine_empty">This category has no entries to choose</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">Restore default settings...</string>

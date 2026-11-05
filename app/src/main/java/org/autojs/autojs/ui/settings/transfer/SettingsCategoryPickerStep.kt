@@ -15,13 +15,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.pref.SettingCategory
+import org.autojs.autojs.core.pref.SettingsRegistry
 import org.autojs.autojs.core.pref.archive.SettingsPassword
 import org.autojs.autojs.core.pref.archive.SettingsSnapshot
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.core.pref.data.SettingsDataEntries
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
+import org.autojs.autojs.core.pref.plugin.PluginSettingsCollector
+import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Failure
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Kind
@@ -33,7 +37,9 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogSettingsCategoryPickerBinding
 import org.autojs.autojs6.databinding.DialogSettingsPasswordBinding
+import org.autojs.autojs6.databinding.SettingsCategoryPickerHeaderBinding
 import org.autojs.autojs6.databinding.SettingsCategoryPickerItemBinding
+import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Contract
 
 /**
  * The category step of the export, the import and the reset wizard (docs/settings/ROADMAP.md T10, D2 / D6 / D11): the rows of
@@ -49,6 +55,14 @@ import org.autojs.autojs6.databinding.SettingsCategoryPickerItemBinding
  * "Next" of the export remembers it without `credentials` ([MiscStateKeys.SETTINGS_EXPORT_CATEGORIES], appendix C Q28).
  * The rows are loaded off the main thread; a file that cannot be read any more ends the step at the failure page.
  *
+ * The export lists the official plugins after the categories under "Official plugins" (T26, P16.3): the plugins
+ * [SettingsRegistry.pluginSettingsProviders] discovers export once while the step loads ([PluginSettingsCollector]), each
+ * row with the application label and the number of entries of its document. They start ticked except sensitive ones
+ * (D25), which ask the D2 warning when ticked (once per plugin and wizard run, [SettingsWizardState.pluginsConfirmed]);
+ * a plugin whose call failed is greyed out with the reason. "Next" waits for the plugin rows too and remembers the
+ * unticked plugins that are not sensitive with the categories ([SettingsPluginSelection.toRemember], appendix C Q57).
+ * "Select all" / "Deselect all" / "Invert selection" cover the plugin rows as well.
+ *
  * zh-CN: 导出, 导入与恢复默认向导的分类步骤 (ROADMAP T10, D2 / D6 / D11): 按页面顺序列出 [SettingsCategoryChoices] 的行, 每项显示条目数 (导出为当前
  * 设置, 导入为 manifest 的记录), 底部为 "全选" / "全不选" / "反选" (与 IDEA 一致). 导入只列出文件中的分类 (P7.5), 以其他设备密钥
  * 加密的凭据不可勾选 (D23); 带口令槽时点击该行询问口令, 口令正确后勾选 (P7.7, 口令保存在 [SettingsPasswords]). 导出时勾选 `credentials` 每次运行向导询问一次 (D2).
@@ -57,6 +71,11 @@ import org.autojs.autojs6.databinding.SettingsCategoryPickerItemBinding
  * 因此页面重建后仍保留; 导出的
  * "下一步" 记住不含 `credentials` 的勾选 ([MiscStateKeys.SETTINGS_EXPORT_CATEGORIES], 附录 C Q28). 行在主线程之外加载; 文件已无法
  * 读取时本步骤转到失败页.
+ *
+ * 导出在各分类之后的 "官方插件" 分组下列出官方插件 (T26, P16.3): [SettingsRegistry.pluginSettingsProviders] 发现的插件在本步骤加载时各导出
+ * 一次 ([PluginSettingsCollector]), 每行显示应用 label 与文档的条目数. 默认勾选, sensitive 插件除外 (D25), 勾选时弹 D2 警告 (每个插件每次
+ * 运行向导一次, [SettingsWizardState.pluginsConfirmed]); 调用失败的插件灰显并注明原因. "下一步" 同样等待插件行加载完成, 与分类一起
+ * 记住取消勾选的非 sensitive 插件 ([SettingsPluginSelection.toRemember], 附录 C Q57). "全选" / "全不选" / "反选" 同样作用于插件行.
  */
 class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.PICK_CATEGORIES) {
 
@@ -71,39 +90,99 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
         // The entries of the data categories: captured with the rows for an export, read on demand for an import.
         val dataEntries = mutableMapOf<String, List<SettingsDataEntries.Entry>>()
         var refining = false
+        // The plugin rows (T26); null until they are loaded. The reset lists none.
+        var pluginChoices: List<SettingsPluginChoice>? = null
         wizard.host.wizardState = current
 
         lateinit var adapter: CategoryAdapter
 
-        fun publish(selected: List<String>) {
-            current = current.copy(selected = selected)
+        fun canGo(): Boolean =
+            selectable != null && pluginChoices != null && (current.selected.isNotEmpty() || current.selectedPlugins.isNotEmpty())
+
+        // [plugins] stays null until the plugin rows are loaded (their initial selection is not known before).
+        fun publish(selected: List<String>, plugins: List<String>? = current.plugins) {
+            val choices = pluginChoices
+            current = current.copy(
+                selected = selected,
+                plugins = plugins,
+                sealedPlugins = if (choices != null && plugins != null) SettingsPluginSelection.sensitive(plugins, choices) else current.sealedPlugins,
+            )
             wizard.host.wizardState = current
-            adapter.setSelection(selected)
-            dialog?.getActionButton(DialogAction.POSITIVE)?.isEnabled = selectable != null && selected.isNotEmpty()
+            adapter.setSelection(selected, plugins.orEmpty())
+            dialog?.getActionButton(DialogAction.POSITIVE)?.isEnabled = canGo()
         }
 
-        fun request(selected: List<String>) {
-            if (state.kind != Kind.EXPORT || current.credentialsConfirmed || !SettingsCategorySelection.addsCredentials(current.selected, selected)) {
-                publish(selected)
+        suspend fun warn(titleRes: Int, content: CharSequence): Boolean = MaterialDialog.Builder(activity)
+            .title(titleRes)
+            .content(content)
+            .canceledOnTouchOutside(false)
+            .negativeText(R.string.dialog_button_cancel)
+            .negativeColorRes(R.color.dialog_button_default)
+            .positiveText(R.string.dialog_button_continue)
+            .positiveColorRes(R.color.dialog_button_caution)
+            .showAndAwait() == DialogAction.POSITIVE
+
+        // Ticking `credentials` or a sensitive plugin for an export asks first (D2), once per wizard run.
+        fun request(selected: List<String>, plugins: List<String>? = current.plugins) {
+            val export = state.kind == Kind.EXPORT
+            val credentials = export && !current.credentialsConfirmed && SettingsCategorySelection.addsCredentials(current.selected, selected)
+            val choices = pluginChoices
+            val sensitive = if (export && choices != null && plugins != null) {
+                SettingsPluginSelection.addsSensitive(current.selectedPlugins, plugins, choices).filter { it !in current.pluginsConfirmed }
+            } else emptyList()
+            if (!credentials && sensitive.isEmpty()) {
+                publish(selected, plugins)
                 return
             }
             launch {
-                val action = MaterialDialog.Builder(activity)
-                    .title(R.string.settings_transfer_credentials_warning_title)
-                    .content(R.string.settings_transfer_credentials_warning)
-                    .canceledOnTouchOutside(false)
-                    .negativeText(R.string.dialog_button_cancel)
-                    .negativeColorRes(R.color.dialog_button_default)
-                    .positiveText(R.string.dialog_button_continue)
-                    .positiveColorRes(R.color.dialog_button_caution)
-                    .showAndAwait()
-                if (action == DialogAction.POSITIVE) {
-                    current = current.copy(credentialsConfirmed = true)
-                    publish(selected)
-                } else {
-                    publish(selected - SettingCategory.CREDENTIALS.id)
+                var nextSelected = selected
+                var nextPlugins = plugins
+                if (credentials) {
+                    if (warn(R.string.settings_transfer_credentials_warning_title, activity.getString(R.string.settings_transfer_credentials_warning))) {
+                        current = current.copy(credentialsConfirmed = true)
+                    } else {
+                        nextSelected = selected - SettingCategory.CREDENTIALS.id
+                    }
                 }
+                if (sensitive.isNotEmpty()) {
+                    val labels = SettingsTransferMessages.labels(choices.orEmpty().filter { it.packageName in sensitive }.map { it.label })
+                    if (warn(R.string.settings_transfer_plugin_sensitive_warning_title, activity.getString(R.string.settings_transfer_plugin_sensitive_warning, labels))) {
+                        current = current.copy(pluginsConfirmed = (current.pluginsConfirmed + sensitive).distinct())
+                    } else {
+                        nextPlugins = nextPlugins?.minus(sensitive.toSet())
+                    }
+                }
+                publish(nextSelected, nextPlugins)
             }
+        }
+
+        // The plugin rows are loaded: the selection kept by the host (a recreated page), or the initial one (T26).
+        fun showPlugins(choices: List<SettingsPluginChoice>) {
+            pluginChoices = choices
+            adapter.setPlugins(choices, loading = false)
+            val plugins = current.plugins?.let { SettingsPluginSelection.normalize(it, choices) } ?: when (state.kind) {
+                Kind.EXPORT -> SettingsPluginSelection.initial(choices, MiscStateKeys.SETTINGS_EXPORT_CATEGORIES.storedOrNull())
+                Kind.IMPORT -> SettingsPluginSelection.importSelection(choices)
+                else -> emptyList()
+            }
+            publish(current.selected, plugins)
+        }
+
+        // Discovers the plugins and exports each of them once off the main thread (T26); the calls are interrupted when
+        // the step ends first.
+        suspend fun loadPlugins() {
+            if (state.kind != Kind.EXPORT) {
+                showPlugins(emptyList())
+                return
+            }
+            val providers = withContext(Dispatchers.IO) { runCatching { SettingsRegistry.pluginSettingsProviders }.getOrDefault(emptyList()) }
+            if (providers.isEmpty()) {
+                showPlugins(emptyList())
+                return
+            }
+            adapter.setPlugins(emptyList(), loading = true)
+            val results = runInterruptible(Dispatchers.IO) { PluginSettingsCollector.collect(providers, Contract.PURPOSE_EXPORT) }
+            showPlugins(SettingsPluginChoices.export(results))
         }
 
         // Loads the rows of the current state off the main thread and ticks [select] among them.
@@ -181,8 +260,12 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
                     else -> ViewUtils.showToast(activity, R.string.settings_transfer_locked_no_password, true)
                 }
             },
+            onPluginToggle = { row ->
+                pluginChoices?.let { request(current.selected, SettingsPluginSelection.toggled(current.selectedPlugins, row.packageName, it)) }
+            },
+            onPluginLocked = { ViewUtils.showToast(activity, R.string.settings_transfer_locked_no_password, true) },
         )
-        adapter.setSelection(current.selected)
+        adapter.setSelection(current.selected, current.selectedPlugins)
         adapter.setRefine(current.refine)
         binding.settingsCategoryPickerHint.setText(
             when (state.kind) {
@@ -200,28 +283,42 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
         val actionColor = actionColor(activity)
         binding.settingsCategoryPickerSelectAll.apply {
             setTextColor(actionColor)
-            setOnClickListener { selectable?.let { request(SettingsCategorySelection.all(it)) } }
+            // The plugin rows follow once they are loaded; until then only the categories change.
+            setOnClickListener {
+                val categories = selectable ?: return@setOnClickListener
+                request(SettingsCategorySelection.all(categories), pluginChoices?.let { SettingsPluginSelection.all(it) } ?: current.plugins)
+            }
         }
         binding.settingsCategoryPickerDeselectAll.apply {
             setTextColor(actionColor)
-            setOnClickListener { if (selectable != null) publish(emptyList()) }
+            setOnClickListener { if (selectable != null) publish(emptyList(), if (pluginChoices != null) emptyList() else current.plugins) }
         }
         binding.settingsCategoryPickerInvert.apply {
             setTextColor(actionColor)
-            setOnClickListener { selectable?.let { request(SettingsCategorySelection.inverted(current.selected, it)) } }
+            setOnClickListener {
+                val categories = selectable ?: return@setOnClickListener
+                request(
+                    SettingsCategorySelection.inverted(current.selected, categories),
+                    pluginChoices?.let { SettingsPluginSelection.inverted(current.selectedPlugins, it) } ?: current.plugins,
+                )
+            }
         }
 
         launch { load(current.selected) }
+        launch { loadPlugins() }
 
         val builder = dialog(wizard, state)
             .customView(binding.root, false)
             .showListener {
                 dialog = it as MaterialDialog
-                it.getActionButton(DialogAction.POSITIVE).isEnabled = selectable != null && current.selected.isNotEmpty()
+                it.getActionButton(DialogAction.POSITIVE).isEnabled = canGo()
                 if (loadFailure != null) it.dismiss()
             }
         val next = navigate(wizard, state, builder) {
-            if (state.kind == Kind.EXPORT) MiscStateKeys.SETTINGS_EXPORT_CATEGORIES.set(SettingsCategorySelection.toRemember(current.selected))
+            if (state.kind == Kind.EXPORT) {
+                val key = MiscStateKeys.SETTINGS_EXPORT_CATEGORIES
+                key.set(SettingsPluginSelection.toRemember(current.selected, current.selectedPlugins, pluginChoices, key.storedOrNull()))
+            }
             wizard.next(current)
         }
         coroutineContext.cancelChildren()
@@ -358,21 +455,35 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
     private fun actionColor(context: Context): Int =
         ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
 
+    /**
+     * The rows of the step: the categories, then, when there are plugin rows or they are loading, the "Official plugins"
+     * header and the plugin rows (T26).
+     * zh-CN: 本步骤的行: 各分类, 有插件行或插件行正在加载时其后为 "官方插件" 分组标题与各插件行 (T26).
+     */
     private class CategoryAdapter(
         private val context: Context,
         private val onToggle: (SettingCategory) -> Unit,
         private val onRefine: (SettingCategory) -> Unit,
         private val onLocked: (SettingsCategoryChoice) -> Unit,
-    ) : RecyclerView.Adapter<CategoryAdapter.ViewHolder>() {
+        private val onPluginToggle: (SettingsPluginChoice) -> Unit,
+        private val onPluginLocked: (SettingsPluginChoice) -> Unit,
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         private val refineColor = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), ThemeColorManager.colorPrimary, 2.3)
         private var rows: List<SettingsCategoryChoice> = emptyList()
+        private var plugins: List<SettingsPluginChoice> = emptyList()
+        private var pluginsLoading = false
         private var selected: Set<String> = emptySet()
+        private var selectedPlugins: Set<String> = emptySet()
         private var refine: Map<String, List<String>> = emptyMap()
 
+        private val hasHeader: Boolean
+            get() = pluginsLoading || plugins.isNotEmpty()
+
         @SuppressLint("NotifyDataSetChanged")
-        fun setSelection(ids: Collection<String>) {
+        fun setSelection(ids: Collection<String>, packages: Collection<String>) {
             selected = ids.toSet()
+            selectedPlugins = packages.toSet()
             notifyDataSetChanged()
         }
 
@@ -388,14 +499,39 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
             notifyDataSetChanged()
         }
 
-        override fun getItemCount(): Int = rows.size
+        @SuppressLint("NotifyDataSetChanged")
+        fun setPlugins(plugins: List<SettingsPluginChoice>, loading: Boolean) {
+            this.plugins = plugins
+            pluginsLoading = loading
+            notifyDataSetChanged()
+        }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            ViewHolder(SettingsCategoryPickerItemBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        override fun getItemCount(): Int = rows.size + if (hasHeader) 1 + plugins.size else 0
 
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) = holder.bind(rows[position])
+        override fun getItemViewType(position: Int): Int = when {
+            position < rows.size -> TYPE_CATEGORY
+            position == rows.size -> TYPE_HEADER
+            else -> TYPE_PLUGIN
+        }
 
-        inner class ViewHolder(private val binding: SettingsCategoryPickerItemBinding) : RecyclerView.ViewHolder(binding.root) {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return when (viewType) {
+                TYPE_HEADER -> HeaderViewHolder(SettingsCategoryPickerHeaderBinding.inflate(inflater, parent, false))
+                TYPE_PLUGIN -> PluginViewHolder(SettingsCategoryPickerItemBinding.inflate(inflater, parent, false))
+                else -> CategoryViewHolder(SettingsCategoryPickerItemBinding.inflate(inflater, parent, false))
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (holder) {
+                is CategoryViewHolder -> holder.bind(rows[position])
+                is HeaderViewHolder -> holder.bind()
+                is PluginViewHolder -> holder.bind(plugins[position - rows.size - 1])
+            }
+        }
+
+        inner class CategoryViewHolder(private val binding: SettingsCategoryPickerItemBinding) : RecyclerView.ViewHolder(binding.root) {
 
             private var row: SettingsCategoryChoice? = null
 
@@ -436,6 +572,67 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
                 binding.root.isClickable = row.isSelectable || asks || row.state == SettingsCategoryChoice.State.LOCKED
                 binding.root.alpha = if (row.isSelectable || asks) 1f else 0.5f
             }
+        }
+
+        inner class HeaderViewHolder(private val binding: SettingsCategoryPickerHeaderBinding) : RecyclerView.ViewHolder(binding.root) {
+
+            init {
+                binding.settingsCategoryPickerHeaderTitle.setText(R.string.settings_transfer_plugins_group)
+                binding.settingsCategoryPickerHeaderTitle.setTextColor(refineColor)
+                binding.settingsCategoryPickerHeaderSubtitle.setText(R.string.settings_transfer_plugins_loading)
+            }
+
+            fun bind() {
+                binding.settingsCategoryPickerHeaderSubtitle.isVisible = pluginsLoading
+            }
+        }
+
+        inner class PluginViewHolder(private val binding: SettingsCategoryPickerItemBinding) : RecyclerView.ViewHolder(binding.root) {
+
+            private var row: SettingsPluginChoice? = null
+
+            init {
+                binding.root.setOnClickListener {
+                    val row = row ?: return@setOnClickListener
+                    when (row.state) {
+                        SettingsPluginChoice.State.SELECTABLE -> onPluginToggle(row)
+                        SettingsPluginChoice.State.LOCKED, SettingsPluginChoice.State.PASSWORD -> onPluginLocked(row)
+                        SettingsPluginChoice.State.UNAVAILABLE -> Unit
+                    }
+                }
+                binding.settingsCategoryPickerItemRefine.isVisible = false
+                binding.settingsCategoryPickerItemSubtitle.maxLines = 2
+            }
+
+            fun bind(row: SettingsPluginChoice) {
+                this.row = row
+                binding.settingsCategoryPickerItemTitle.text = row.label
+                binding.settingsCategoryPickerItemSubtitle.text = when (row.state) {
+                    SettingsPluginChoice.State.UNAVAILABLE -> context.getString(
+                        R.string.settings_transfer_plugin_unavailable,
+                        context.getString(SettingsTransferMessages.pluginFailureRes(row.failure ?: PluginSettingsTransferIOException.Reason.FAILED)),
+                    )
+                    SettingsPluginChoice.State.LOCKED -> context.getString(R.string.settings_transfer_category_locked)
+                    SettingsPluginChoice.State.PASSWORD -> context.getString(R.string.settings_transfer_category_password)
+                    SettingsPluginChoice.State.SELECTABLE -> {
+                        val entries = context.resources.getQuantityString(R.plurals.settings_transfer_category_entries, row.entries, row.entries)
+                        if (row.sensitive) context.getString(R.string.settings_transfer_plugin_sensitive, entries) else entries
+                    }
+                }
+                binding.settingsCategoryPickerItemCheckbox.apply {
+                    isEnabled = row.isSelectable
+                    isChecked = row.packageName in selectedPlugins
+                }
+                val asks = row.state == SettingsPluginChoice.State.PASSWORD
+                binding.root.isClickable = row.isSelectable || asks || row.state == SettingsPluginChoice.State.LOCKED
+                binding.root.alpha = if (row.isSelectable || asks) 1f else 0.5f
+            }
+        }
+
+        companion object {
+            private const val TYPE_CATEGORY = 0
+            private const val TYPE_HEADER = 1
+            private const val TYPE_PLUGIN = 2
         }
     }
 }

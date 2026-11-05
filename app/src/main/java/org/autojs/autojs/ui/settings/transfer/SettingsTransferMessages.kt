@@ -10,6 +10,7 @@ import org.autojs.autojs.core.pref.archive.SettingsArchiveManifest
 import org.autojs.autojs.core.pref.archive.SettingsBackupVault
 import org.autojs.autojs.core.pref.archive.SettingsEffects
 import org.autojs.autojs.core.pref.deploy.DeploymentException
+import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException
 import org.autojs.autojs.ui.settings.transfer.SettingsWizardState.Failure
 import org.autojs.autojs6.R
 import java.text.DateFormat
@@ -94,6 +95,24 @@ object SettingsTransferMessages {
         DeploymentException.Reason.CANCELLED -> R.string.settings_transfer_deploy_cancelled
         DeploymentException.Reason.DECLINED -> R.string.settings_transfer_deploy_failure_declined
     }
+
+    /** One of the four kinds of plugin failure the wizards show (T26). zh-CN: 向导显示的四种插件失败原因之一 (T26). */
+    @StringRes
+    @JvmStatic
+    fun pluginFailureRes(reason: PluginSettingsTransferIOException.Reason): Int = when (reason) {
+        PluginSettingsTransferIOException.Reason.TIMEOUT -> R.string.settings_transfer_plugin_failure_timeout
+        PluginSettingsTransferIOException.Reason.DENIED -> R.string.settings_transfer_plugin_failure_denied
+        PluginSettingsTransferIOException.Reason.BUSY -> R.string.settings_transfer_plugin_failure_busy
+        PluginSettingsTransferIOException.Reason.FAILED -> R.string.settings_transfer_plugin_failure_failed
+    }
+
+    /** [pluginFailureRes] of the failure [code] (`PluginSettingsTransferIOException.code`). zh-CN: 失败码 [code] 对应的原因文字. */
+    @JvmStatic
+    fun pluginFailureText(context: Context, code: String): String = context.getString(pluginFailureRes(PluginSettingsTransferIOException.reasonOf(code)))
+
+    /** Plugin labels in one line. zh-CN: 一行显示的插件 label. */
+    @JvmStatic
+    fun labels(labels: List<String>): String = labels.joinToString(", ")
 
     /**
      * The summary of a settings file (import step 1, T10): file, export time, host, device and counts, then the

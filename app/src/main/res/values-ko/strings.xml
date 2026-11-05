@@ -867,8 +867,12 @@
     <string name="settings_transfer_export">설정 내보내기</string>
     <string name="settings_transfer_export_canceled">내보내기를 취소했습니다. 파일을 쓰지 않았습니다</string>
     <string name="settings_transfer_export_done">파일: %1$s\n카테고리: %2$d\n항목: %3$d</string>
+    <string name="settings_transfer_export_done_plugins">플러그인: %1$d</string>
     <string name="settings_transfer_export_done_title">설정을 내보냈습니다</string>
     <string name="settings_transfer_export_failed_title">내보내기 실패</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: 내보내지 않음 (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">%1$s 의 설정에는 키 또는 토큰이 포함되어 이 기기의 키로 암호화되었으며, 이 기기의 AutoJs6 에서만 가져올 수 있습니다</string>
+    <string name="settings_transfer_export_plugins_sealed_password">%1$s 의 설정에는 키 또는 토큰이 포함되어 이 기기의 키와 설정한 비밀번호로 암호화되었습니다. 다른 기기에서는 비밀번호를 입력하면 가져올 수 있습니다</string>
     <string name="settings_transfer_export_sealed">자격 증명은 이 기기의 키로 암호화되어 이 기기의 AutoJs6 에서만 가져올 수 있습니다</string>
     <string name="settings_transfer_export_sealed_password">자격 증명은 이 기기의 키와 설정한 비밀번호로 암호화되었습니다. 다른 기기에서는 비밀번호를 입력하면 가져올 수 있습니다</string>
     <string name="settings_transfer_export_summary">카테고리를 선택하여 zip 파일로 저장합니다</string>
@@ -895,9 +899,11 @@
     <string name="settings_transfer_password_confirm">비밀번호 다시 입력</string>
     <string name="settings_transfer_password_enter_title">비밀번호 입력</string>
     <string name="settings_transfer_password_export_hint">비밀번호를 설정하면 다른 기기에서도 자격 증명을 가져올 수 있으며, 가져올 때 이 비밀번호를 입력해야 합니다. 두 칸을 모두 비워 두면 이 기기에서만 가져올 수 있습니다. 비밀번호는 복구할 수 없으며, 단순한 비밀번호는 오프라인에서 해독될 수 있습니다.</string>
+    <string name="settings_transfer_password_export_hint_plugins">비밀번호를 설정하면 다른 기기에서도 플러그인의 키와 토큰을 가져올 수 있으며, 가져올 때 이 비밀번호를 입력해야 합니다. 두 칸을 모두 비워 두면 이 기기에서만 가져올 수 있습니다. 비밀번호는 복구할 수 없으며, 단순한 비밀번호는 오프라인에서 해독될 수 있습니다.</string>
     <string name="settings_transfer_password_import_hint">파일을 내보낼 때 설정한 비밀번호를 입력하세요</string>
     <string name="settings_transfer_password_mismatch">비밀번호가 일치하지 않습니다</string>
     <string name="settings_transfer_password_set_title">자격 증명 비밀번호</string>
+    <string name="settings_transfer_password_set_title_plugins">플러그인 키 비밀번호</string>
     <string name="settings_transfer_password_skip">자격 증명 건너뛰기</string>
     <string name="settings_transfer_password_wrong">이 비밀번호로는 파일의 자격 증명을 열 수 없습니다. 다시 시도하거나 자격 증명을 건너뛰고 다른 카테고리를 가져오세요.</string>
     <string name="settings_transfer_password_wrong_title">비밀번호가 틀렸습니다</string>
@@ -905,6 +911,16 @@
     <string name="settings_transfer_pick_export">내보낼 카테고리를 선택하세요</string>
     <string name="settings_transfer_pick_import">가져올 카테고리를 선택하세요</string>
     <string name="settings_transfer_pick_reset">기본값으로 복원할 카테고리를 선택하세요</string>
+    <string name="settings_transfer_plugin_failure_busy">사용 중</string>
+    <string name="settings_transfer_plugin_failure_denied">접근 거부</string>
+    <string name="settings_transfer_plugin_failure_failed">처리 실패</string>
+    <string name="settings_transfer_plugin_failure_timeout">응답 시간 초과</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, 키 또는 토큰 포함</string>
+    <string name="settings_transfer_plugin_sensitive_warning">%1$s 의 설정에는 키 또는 토큰이 포함되어 있으며, 이 기기의 키로 암호화되어 파일에 기록됩니다. 비밀번호를 설정하지 않으면 이 기기의 AutoJs6 에서만 가져올 수 있으며, 다른 기기나 초기화 후에는 가져올 수 없습니다. 다음 페이지에서 다른 기기에서 가져오기 위한 비밀번호를 설정할 수 있습니다. 이 암호화는 오프라인에서 해독될 수 있으므로 파일을 계속 안전하게 보관하세요.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">플러그인 키를 내보내시겠습니까?</string>
+    <string name="settings_transfer_plugin_unavailable">사용할 수 없음: %1$s</string>
+    <string name="settings_transfer_plugins_group">공식 플러그인</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">플러그인 설정을 읽는 중...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">세부 선택...</string>
     <string name="settings_transfer_refine_empty">이 카테고리에는 선택할 항목이 없습니다</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">기본 설정으로 복원...</string>

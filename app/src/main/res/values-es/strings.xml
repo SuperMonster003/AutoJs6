@@ -865,8 +865,12 @@
     <string name="settings_transfer_export">Exportar configuración</string>
     <string name="settings_transfer_export_canceled">Exportación cancelada, no se escribió ningún archivo</string>
     <string name="settings_transfer_export_done">Archivo: %1$s\nCategorías: %2$d\nElementos: %3$d</string>
+    <string name="settings_transfer_export_done_plugins">Plugins: %1$d</string>
     <string name="settings_transfer_export_done_title">Configuración exportada</string>
     <string name="settings_transfer_export_failed_title">Error al exportar</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: no exportado (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">La configuración de %1$s contiene claves o tokens y se cifra con una clave de este dispositivo; solo AutoJs6 en este dispositivo puede importarla</string>
+    <string name="settings_transfer_export_plugins_sealed_password">La configuración de %1$s contiene claves o tokens y se cifra con una clave de este dispositivo y con la contraseña establecida. En otro dispositivo, introduzca la contraseña para importarla</string>
     <string name="settings_transfer_export_sealed">Las credenciales se cifran con una clave de este dispositivo y solo se pueden importar en AutoJs6 en este dispositivo</string>
     <string name="settings_transfer_export_sealed_password">Las credenciales se cifran con una clave de este dispositivo y con la contraseña establecida. En otro dispositivo, introduzca la contraseña para importarlas</string>
     <string name="settings_transfer_export_summary">Elegir categorías y guardarlas en un archivo zip</string>
@@ -893,9 +897,11 @@
     <string name="settings_transfer_password_confirm">Repita la contraseña</string>
     <string name="settings_transfer_password_enter_title">Introduzca la contraseña</string>
     <string name="settings_transfer_password_export_hint">Establezca una contraseña para poder importar las credenciales también en otro dispositivo: se pedirá esta contraseña. Deje ambos campos vacíos para importarlas solo en este dispositivo. La contraseña no se puede recuperar, y una contraseña sencilla puede descifrarse sin conexión.</string>
+    <string name="settings_transfer_password_export_hint_plugins">Establezca una contraseña para importar también las claves y tokens de los plugins en otro dispositivo: se le pedirá esta contraseña. Deje ambos campos vacíos para importarlos solo en este dispositivo. La contraseña no se puede recuperar y una contraseña simple puede descifrarse sin conexión.</string>
     <string name="settings_transfer_password_import_hint">Introduzca la contraseña establecida al exportar el archivo</string>
     <string name="settings_transfer_password_mismatch">Las contraseñas no coinciden</string>
     <string name="settings_transfer_password_set_title">Contraseña de las credenciales</string>
+    <string name="settings_transfer_password_set_title_plugins">Contraseña de las claves de plugins</string>
     <string name="settings_transfer_password_skip">Omitir credenciales</string>
     <string name="settings_transfer_password_wrong">Esta contraseña no abre las credenciales del archivo. Vuelva a intentarlo u omita las credenciales e importe las demás categorías.</string>
     <string name="settings_transfer_password_wrong_title">Contraseña incorrecta</string>
@@ -903,6 +909,16 @@
     <string name="settings_transfer_pick_export">Elija las categorías que desea exportar</string>
     <string name="settings_transfer_pick_import">Elija las categorías que desea importar</string>
     <string name="settings_transfer_pick_reset">Elija las categorías que desea restaurar</string>
+    <string name="settings_transfer_plugin_failure_busy">ocupado</string>
+    <string name="settings_transfer_plugin_failure_denied">acceso denegado</string>
+    <string name="settings_transfer_plugin_failure_failed">error</string>
+    <string name="settings_transfer_plugin_failure_timeout">tiempo de espera agotado</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, contiene claves o tokens</string>
+    <string name="settings_transfer_plugin_sensitive_warning">La configuración de %1$s contiene claves o tokens, que se cifran con una clave de este dispositivo. Sin contraseña, solo AutoJs6 en este dispositivo puede importarlos, no otro dispositivo ni tras un restablecimiento de fábrica; la página siguiente permite establecer una contraseña para importarlos en otros dispositivos. Este cifrado puede romperse sin conexión, así que guarde el archivo en un lugar seguro de todos modos.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">Exportar las claves de los plugins?</string>
+    <string name="settings_transfer_plugin_unavailable">No disponible: %1$s</string>
+    <string name="settings_transfer_plugins_group">Plugins oficiales</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">Leyendo la configuración de los plugins...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">Detallar...</string>
     <string name="settings_transfer_refine_empty">Esta categoría no tiene elementos para elegir</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">Restaurar la configuración predeterminada...</string>

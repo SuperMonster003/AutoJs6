@@ -865,8 +865,12 @@
     <string name="settings_transfer_export">Экспорт настроек</string>
     <string name="settings_transfer_export_canceled">Экспорт отменен, файл не записан</string>
     <string name="settings_transfer_export_done">Файл: %1$s\nКатегории: %2$d\nЭлементы: %3$d</string>
+    <string name="settings_transfer_export_done_plugins">Плагины: %1$d</string>
     <string name="settings_transfer_export_done_title">Настройки экспортированы</string>
     <string name="settings_transfer_export_failed_title">Не удалось экспортировать</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: не экспортировано (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">Настройки %1$s содержат ключи или токены и зашифрованы ключом этого устройства; импортировать их может только AutoJs6 на этом устройстве</string>
+    <string name="settings_transfer_export_plugins_sealed_password">Настройки %1$s содержат ключи или токены и зашифрованы ключом этого устройства и заданным паролем. На другом устройстве введите пароль, чтобы импортировать их</string>
     <string name="settings_transfer_export_sealed">Учетные данные зашифрованы ключом этого устройства и могут быть импортированы только в AutoJs6 на этом устройстве</string>
     <string name="settings_transfer_export_sealed_password">Учетные данные зашифрованы ключом этого устройства и заданным паролем. На другом устройстве введите пароль, чтобы импортировать их</string>
     <string name="settings_transfer_export_summary">Выбрать категории и сохранить их в zip-файл</string>
@@ -893,9 +897,11 @@
     <string name="settings_transfer_password_confirm">Повторите пароль</string>
     <string name="settings_transfer_password_enter_title">Введите пароль</string>
     <string name="settings_transfer_password_export_hint">Задайте пароль, чтобы учетные данные можно было импортировать и на другом устройстве: при импорте будет запрошен этот пароль. Оставьте оба поля пустыми, чтобы импортировать их только на этом устройстве. Пароль невозможно восстановить, а простой пароль можно подобрать офлайн.</string>
+    <string name="settings_transfer_password_export_hint_plugins">Задайте пароль, чтобы ключи и токены плагинов можно было импортировать и на другом устройстве: при импорте будет запрошен этот пароль. Оставьте оба поля пустыми, чтобы импортировать их только на этом устройстве. Пароль невозможно восстановить, а простой пароль можно взломать офлайн.</string>
     <string name="settings_transfer_password_import_hint">Введите пароль, заданный при экспорте файла</string>
     <string name="settings_transfer_password_mismatch">Пароли не совпадают</string>
     <string name="settings_transfer_password_set_title">Пароль для учетных данных</string>
+    <string name="settings_transfer_password_set_title_plugins">Пароль для ключей плагинов</string>
     <string name="settings_transfer_password_skip">Пропустить учетные данные</string>
     <string name="settings_transfer_password_wrong">Этот пароль не открывает учетные данные файла. Попробуйте еще раз или пропустите учетные данные и импортируйте остальные категории.</string>
     <string name="settings_transfer_password_wrong_title">Неверный пароль</string>
@@ -903,6 +909,16 @@
     <string name="settings_transfer_pick_export">Выберите категории для экспорта</string>
     <string name="settings_transfer_pick_import">Выберите категории для импорта</string>
     <string name="settings_transfer_pick_reset">Выберите категории для восстановления значений по умолчанию</string>
+    <string name="settings_transfer_plugin_failure_busy">занят</string>
+    <string name="settings_transfer_plugin_failure_denied">доступ запрещен</string>
+    <string name="settings_transfer_plugin_failure_failed">сбой</string>
+    <string name="settings_transfer_plugin_failure_timeout">истекло время ожидания</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, содержит ключи или токены</string>
+    <string name="settings_transfer_plugin_sensitive_warning">Настройки %1$s содержат ключи или токены, которые шифруются ключом этого устройства. Без пароля импортировать их может только AutoJs6 на этом устройстве, но не другое устройство и не после сброса к заводским настройкам; на следующей странице можно задать пароль для импорта на других устройствах. Такое шифрование можно взломать офлайн, поэтому все равно храните файл в надежном месте.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">Экспортировать ключи плагинов?</string>
+    <string name="settings_transfer_plugin_unavailable">Недоступен: %1$s</string>
+    <string name="settings_transfer_plugins_group">Официальные плагины</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">Чтение настроек плагинов...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">Уточнить...</string>
     <string name="settings_transfer_refine_empty">В этой категории нет элементов для выбора</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">Восстановить настройки по умолчанию...</string>

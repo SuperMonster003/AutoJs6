@@ -865,8 +865,12 @@
     <string name="settings_transfer_export">Exporter les paramètres</string>
     <string name="settings_transfer_export_canceled">Exportation annulée, aucun fichier n\'a été écrit</string>
     <string name="settings_transfer_export_done">Fichier: %1$s\nCatégories: %2$d\nÉléments: %3$d</string>
+    <string name="settings_transfer_export_done_plugins">Plugins: %1$d</string>
     <string name="settings_transfer_export_done_title">Paramètres exportés</string>
     <string name="settings_transfer_export_failed_title">Échec de l\'exportation</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: non exporté (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">Les paramètres de %1$s contiennent des clés ou des jetons et sont chiffrés avec une clé de cet appareil; seul AutoJs6 sur cet appareil peut les importer</string>
+    <string name="settings_transfer_export_plugins_sealed_password">Les paramètres de %1$s contiennent des clés ou des jetons et sont chiffrés avec une clé de cet appareil et avec le mot de passe défini. Sur un autre appareil, saisissez le mot de passe pour les importer</string>
     <string name="settings_transfer_export_sealed">Les identifiants sont chiffrés avec une clé de cet appareil et ne peuvent être importés que par AutoJs6 sur cet appareil</string>
     <string name="settings_transfer_export_sealed_password">Les identifiants sont chiffrés avec une clé de cet appareil et avec le mot de passe défini. Sur un autre appareil, saisissez le mot de passe pour les importer</string>
     <string name="settings_transfer_export_summary">Choisir des catégories et les enregistrer dans un fichier zip</string>
@@ -893,9 +897,11 @@
     <string name="settings_transfer_password_confirm">Répétez le mot de passe</string>
     <string name="settings_transfer_password_enter_title">Saisissez le mot de passe</string>
     <string name="settings_transfer_password_export_hint">Définissez un mot de passe pour importer aussi les identifiants sur un autre appareil, qui demandera ce mot de passe. Laissez les deux champs vides pour ne les importer que sur cet appareil. Le mot de passe ne peut pas être récupéré, et un mot de passe simple peut être cassé hors ligne.</string>
+    <string name="settings_transfer_password_export_hint_plugins">Définissez un mot de passe pour importer aussi les clés et jetons des plugins sur un autre appareil: ce mot de passe sera demandé. Laissez les deux champs vides pour ne les importer que sur cet appareil. Le mot de passe ne peut pas être récupéré, et un mot de passe simple peut être cassé hors ligne.</string>
     <string name="settings_transfer_password_import_hint">Saisissez le mot de passe défini lors de l\'exportation du fichier</string>
     <string name="settings_transfer_password_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="settings_transfer_password_set_title">Mot de passe des identifiants</string>
+    <string name="settings_transfer_password_set_title_plugins">Mot de passe des clés de plugins</string>
     <string name="settings_transfer_password_skip">Ignorer les identifiants</string>
     <string name="settings_transfer_password_wrong">Ce mot de passe n\'ouvre pas les identifiants du fichier. Réessayez, ou ignorez les identifiants et importez les autres catégories.</string>
     <string name="settings_transfer_password_wrong_title">Mot de passe incorrect</string>
@@ -903,6 +909,16 @@
     <string name="settings_transfer_pick_export">Choisissez les catégories à exporter</string>
     <string name="settings_transfer_pick_import">Choisissez les catégories à importer</string>
     <string name="settings_transfer_pick_reset">Choisissez les catégories à restaurer par défaut</string>
+    <string name="settings_transfer_plugin_failure_busy">occupé</string>
+    <string name="settings_transfer_plugin_failure_denied">accès refusé</string>
+    <string name="settings_transfer_plugin_failure_failed">échec</string>
+    <string name="settings_transfer_plugin_failure_timeout">délai dépassé</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, contient des clés ou des jetons</string>
+    <string name="settings_transfer_plugin_sensitive_warning">Les paramètres de %1$s contiennent des clés ou des jetons, qui sont chiffrés avec une clé de cet appareil. Sans mot de passe, seul AutoJs6 sur cet appareil peut les importer, pas un autre appareil ni après une réinitialisation d\'usine. La page suivante permet de définir un mot de passe pour les importer ailleurs. Ce chiffrement peut être cassé hors ligne, conservez donc tout de même le fichier en lieu sûr.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">Exporter les clés des plugins?</string>
+    <string name="settings_transfer_plugin_unavailable">Indisponible: %1$s</string>
+    <string name="settings_transfer_plugins_group">Plugins officiels</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">Lecture des paramètres des plugins...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">Affiner...</string>
     <string name="settings_transfer_refine_empty">Cette catégorie n\'a aucun élément à choisir</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">Restaurer les paramètres par défaut...</string>

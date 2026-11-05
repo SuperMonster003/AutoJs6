@@ -867,8 +867,12 @@
     <string name="settings_transfer_export">تصدير الإعدادات</string>
     <string name="settings_transfer_export_canceled">تم إلغاء التصدير, ولم تتم كتابة أي ملف</string>
     <string name="settings_transfer_export_done">الملف: %1$s\nالفئات: %2$d\nالعناصر: %3$d</string>
+    <string name="settings_transfer_export_done_plugins">الإضافات: %1$d</string>
     <string name="settings_transfer_export_done_title">تم تصدير الإعدادات</string>
     <string name="settings_transfer_export_failed_title">فشل التصدير</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: لم يتم التصدير (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">تحتوي إعدادات %1$s على مفاتيح أو رموز وتُشفَّر بمفتاح هذا الجهاز, ولا يمكن استيرادها إلا في AutoJs6 على هذا الجهاز</string>
+    <string name="settings_transfer_export_plugins_sealed_password">تحتوي إعدادات %1$s على مفاتيح أو رموز وتُشفَّر بمفتاح هذا الجهاز وبكلمة المرور التي عيّنتها. على جهاز آخر, أدخل كلمة المرور لاستيرادها</string>
     <string name="settings_transfer_export_sealed">تم تشفير بيانات الاعتماد بمفتاح هذا الجهاز, ولا يمكن استيرادها إلا في AutoJs6 على هذا الجهاز</string>
     <string name="settings_transfer_export_sealed_password">تم تشفير بيانات الاعتماد بمفتاح هذا الجهاز وبكلمة المرور التي عيّنتها. على جهاز آخر, أدخل كلمة المرور لاستيرادها</string>
     <string name="settings_transfer_export_summary">اختر الفئات واحفظها في ملف zip</string>
@@ -895,9 +899,11 @@
     <string name="settings_transfer_password_confirm">أعد إدخال كلمة المرور</string>
     <string name="settings_transfer_password_enter_title">أدخل كلمة المرور</string>
     <string name="settings_transfer_password_export_hint">عيّن كلمة مرور لتتمكن من استيراد بيانات الاعتماد على جهاز آخر أيضا, إذ ستُطلب كلمة المرور هذه عند الاستيراد. اترك الحقلين فارغين لاستيرادها على هذا الجهاز فقط. لا يمكن استعادة كلمة المرور, ويمكن كسر كلمة المرور البسيطة دون اتصال.</string>
+    <string name="settings_transfer_password_export_hint_plugins">عيّن كلمة مرور لاستيراد مفاتيح الإضافات ورموزها على جهاز آخر أيضًا: ستُطلب كلمة المرور هذه. اترك الحقلين فارغين لاستيرادها على هذا الجهاز فقط. لا يمكن استعادة كلمة المرور, ويمكن كسر كلمة المرور البسيطة دون اتصال.</string>
     <string name="settings_transfer_password_import_hint">أدخل كلمة المرور التي عُيّنت عند تصدير الملف</string>
     <string name="settings_transfer_password_mismatch">كلمتا المرور غير متطابقتين</string>
     <string name="settings_transfer_password_set_title">كلمة مرور بيانات الاعتماد</string>
+    <string name="settings_transfer_password_set_title_plugins">كلمة مرور مفاتيح الإضافات</string>
     <string name="settings_transfer_password_skip">تخطي بيانات الاعتماد</string>
     <string name="settings_transfer_password_wrong">كلمة المرور هذه لا تفتح بيانات الاعتماد في الملف. أعد المحاولة, أو تخطَّ بيانات الاعتماد واستورد الفئات الأخرى.</string>
     <string name="settings_transfer_password_wrong_title">كلمة مرور خاطئة</string>
@@ -905,6 +911,16 @@
     <string name="settings_transfer_pick_export">اختر الفئات المراد تصديرها</string>
     <string name="settings_transfer_pick_import">اختر الفئات المراد استيرادها</string>
     <string name="settings_transfer_pick_reset">اختر الفئات المراد استعادة قيمها الافتراضية</string>
+    <string name="settings_transfer_plugin_failure_busy">مشغولة</string>
+    <string name="settings_transfer_plugin_failure_denied">تم رفض الوصول</string>
+    <string name="settings_transfer_plugin_failure_failed">فشل</string>
+    <string name="settings_transfer_plugin_failure_timeout">انتهت مهلة الاستجابة</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, يحتوي على مفاتيح أو رموز</string>
+    <string name="settings_transfer_plugin_sensitive_warning">تحتوي إعدادات %1$s على مفاتيح أو رموز تُشفَّر بمفتاح هذا الجهاز قبل كتابتها في الملف. بدون كلمة مرور لا يمكن استيرادها إلا في AutoJs6 على هذا الجهاز, وليس على جهاز آخر أو بعد إعادة ضبط المصنع. تتيح الصفحة التالية تعيين كلمة مرور لاستيرادها على أجهزة أخرى. يمكن كسر هذا التشفير دون اتصال, لذا احتفظ بالملف في مكان آمن على أي حال.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">تصدير مفاتيح الإضافات?</string>
+    <string name="settings_transfer_plugin_unavailable">غير متاح: %1$s</string>
+    <string name="settings_transfer_plugins_group">الإضافات الرسمية</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">جارٍ قراءة إعدادات الإضافات...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">تحديد العناصر...</string>
     <string name="settings_transfer_refine_empty">لا تحتوي هذه الفئة على عناصر للاختيار</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">استعادة الإعدادات الافتراضية...</string>

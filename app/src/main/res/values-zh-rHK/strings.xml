@@ -862,8 +862,12 @@
     <string name="settings_transfer_export">匯出設定</string>
     <string name="settings_transfer_export_canceled">已取消匯出, 未寫入檔案</string>
     <string name="settings_transfer_export_done">檔案: %1$s\n分類: %2$d 個\n條目: %3$d 項</string>
+    <string name="settings_transfer_export_done_plugins">插件: %1$d 個</string>
     <string name="settings_transfer_export_done_title">設定已匯出</string>
     <string name="settings_transfer_export_failed_title">匯出失敗</string>
+    <string name="settings_transfer_export_plugin_failed">%1$s: 未匯出 (%2$s)</string>
+    <string name="settings_transfer_export_plugins_sealed">%1$s 的設定含密鑰或令牌, 已用本機密鑰加密, 只能在本機的 AutoJs6 中匯入</string>
+    <string name="settings_transfer_export_plugins_sealed_password">%1$s 的設定含密鑰或令牌, 已用本機密鑰與所設密碼加密, 在其他裝置上輸入該密碼即可匯入</string>
     <string name="settings_transfer_export_sealed">憑據已用本機密鑰加密, 只能在本機的 AutoJs6 中匯入</string>
     <string name="settings_transfer_export_sealed_password">憑據已用本機密鑰與所設密碼加密, 在其他裝置上輸入該密碼即可匯入</string>
     <string name="settings_transfer_export_summary">選擇分類並儲存為 zip 檔案</string>
@@ -890,9 +894,11 @@
     <string name="settings_transfer_password_confirm">再次輸入密碼</string>
     <string name="settings_transfer_password_enter_title">輸入密碼</string>
     <string name="settings_transfer_password_export_hint">設定密碼後, 憑據也可以在其他裝置上匯入, 匯入時需輸入該密碼. 兩欄都留空則憑據只能在本機匯入. 密碼無法找回, 過於簡單的密碼可被離線破解.</string>
+    <string name="settings_transfer_password_export_hint_plugins">設定密碼後, 插件的密鑰與令牌也可以在其他裝置上匯入, 匯入時需輸入該密碼. 兩欄都留空則只能在本機匯入. 密碼無法找回, 過於簡單的密碼可被離線破解.</string>
     <string name="settings_transfer_password_import_hint">請輸入匯出該檔案時設定的密碼</string>
     <string name="settings_transfer_password_mismatch">兩次輸入的密碼不一致</string>
     <string name="settings_transfer_password_set_title">憑據密碼</string>
+    <string name="settings_transfer_password_set_title_plugins">插件密鑰密碼</string>
     <string name="settings_transfer_password_skip">跳過憑據</string>
     <string name="settings_transfer_password_wrong">該密碼無法打開檔案中的憑據. 可以重試, 也可以跳過憑據, 只匯入其他分類.</string>
     <string name="settings_transfer_password_wrong_title">密碼錯誤</string>
@@ -900,6 +906,16 @@
     <string name="settings_transfer_pick_export">選擇要匯出的分類</string>
     <string name="settings_transfer_pick_import">選擇要匯入的分類</string>
     <string name="settings_transfer_pick_reset">選擇要恢復預設的分類</string>
+    <string name="settings_transfer_plugin_failure_busy">正忙</string>
+    <string name="settings_transfer_plugin_failure_denied">拒絕存取</string>
+    <string name="settings_transfer_plugin_failure_failed">處理失敗</string>
+    <string name="settings_transfer_plugin_failure_timeout">回應逾時</string>
+    <string name="settings_transfer_plugin_sensitive">%1$s, 含密鑰或令牌</string>
+    <string name="settings_transfer_plugin_sensitive_warning">%1$s 的設定含密鑰或令牌, 將以本機密鑰加密寫入檔案. 不設密碼時只能在本機的 AutoJs6 中匯入, 其他裝置或恢復原廠設定後無法匯入; 下一頁可設定密碼, 以便在其他裝置上匯入. 這種加密可被離線破解, 請仍然妥善保管匯出的檔案.</string>
+    <string name="settings_transfer_plugin_sensitive_warning_title">匯出插件密鑰?</string>
+    <string name="settings_transfer_plugin_unavailable">無法使用: %1$s</string>
+    <string name="settings_transfer_plugins_group">官方插件</string>
+    <string name="settings_transfer_plugins_loading" tools:ignore="TypographyEllipsis">正在讀取插件設定...</string>
     <string name="settings_transfer_refine" tools:ignore="TypographyEllipsis">細化...</string>
     <string name="settings_transfer_refine_empty">該分類沒有可選擇的條目</string>
     <string name="settings_transfer_reset" tools:ignore="TypographyEllipsis">恢復預設設定...</string>

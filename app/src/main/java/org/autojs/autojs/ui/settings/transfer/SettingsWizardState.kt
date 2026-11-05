@@ -20,6 +20,11 @@ import org.autojs.autojs.core.pref.archive.SettingsArchiveException
  * [refine] holds the entries chosen on the detail page of a data category (P10.2, entry ids of `SettingsDataEntries`
  * per category id); a category without one keeps every entry.
  *
+ * The plugin rows (T26, P16.3 / P16.4) keep their own fields: [plugins] are the ticked package names (null until the
+ * rows set the selection they start with), [pluginsConfirmed] the sensitive plugins whose D2 warning the export accepted
+ * in this run, [sealedPlugins] the ticked plugins whose files are sealed (D25: the password step is shown for them as
+ * for `credentials`), and [pluginExports] what the export wrote per plugin, for the done page.
+ *
  * zh-CN: 设置向导的状态 (ROADMAP T10): 运行的是哪个向导, 当前步骤, 以及到目前为止的全部选择. 纯数据 (R3): 页面把它作为 JSON
  * 文本 ([toText] / [fromText]) 保存在实例状态中, 因此 Activity 重建 (旋转屏幕, 进程被回收) 后向导停留在同一步骤, 选择不变.
  * 步骤在选择每次变化时都更新页面持有的状态, 而不只是在离开时. [selected] 为按页面顺序 (附录 A.1) 排列的分类 id. 其后的字段
@@ -29,6 +34,10 @@ import org.autojs.autojs.core.pref.archive.SettingsArchiveException
  * 为 null); 导入, 撤销与恢复默认 (P8.1) 把运行中的应用操作的 id 记在 [operation] ([SettingsOperations]), 其结果记在 [outcome].
  * [password] 为导出加密凭据或导入打开凭据所用口令的令牌 (P7.7, [SettingsPasswords]); 口令本身从不写入状态. [refine] 为数据分类细化页
  * 选中的条目 (P10.2, 每个分类 id 对应 `SettingsDataEntries` 的条目 id); 没有记录的分类保留全部条目.
+ *
+ * 插件行 (T26, P16.3 / P16.4) 使用独立字段: [plugins] 为勾选的包名 (行设定初始勾选之前为 null), [pluginsConfirmed] 为本次运行中导出
+ * 已确认 D2 警告的 sensitive 插件, [sealedPlugins] 为勾选的插件中文件需加密的插件 (D25: 与 `credentials` 一样显示口令步骤),
+ * [pluginExports] 为导出对每个插件的写入结果, 供完成页显示.
  */
 data class SettingsWizardState(
     val kind: Kind,
@@ -49,7 +58,48 @@ data class SettingsWizardState(
     val outcome: SettingsTransferOutcome? = null,
     val password: String? = null,
     val refine: Map<String, List<String>> = emptyMap(),
+    val plugins: List<String>? = null,
+    val pluginsConfirmed: List<String> = emptyList(),
+    val sealedPlugins: List<String> = emptyList(),
+    val pluginExports: List<PluginExport> = emptyList(),
 ) {
+
+    /** The ticked plugins, none before the rows set them. zh-CN: 勾选的插件, 行设定之前为空. */
+    val selectedPlugins: List<String>
+        get() = plugins.orEmpty()
+
+    /**
+     * What the export did with one plugin ([pluginExports]): written with its [entries] ([sensitive] when sealed), or
+     * not written with the [code] of its failure (`PluginSettingsTransferIOException.code`).
+     * zh-CN: 导出对一个插件的处理: 已写入, 条目数为 [entries] (加密时 [sensitive] 为 true); 或未写入, [code] 为失败码.
+     */
+    data class PluginExport @JvmOverloads constructor(
+        val packageName: String,
+        val label: String,
+        val entries: Int = 0,
+        val sensitive: Boolean = false,
+        val code: String? = null,
+    ) {
+        fun toJson(): Map<String, Any?> = linkedMapOf(
+            "packageName" to packageName, "label" to label, "entries" to entries, "sensitive" to sensitive, "code" to code,
+        )
+
+        companion object {
+
+            @JvmStatic
+            fun fromJson(json: Any?): PluginExport? {
+                val root = json as? Map<*, *> ?: return null
+                val packageName = root["packageName"] as? String ?: return null
+                return PluginExport(
+                    packageName,
+                    root["label"] as? String ?: packageName,
+                    SettingsJson.toInt(root["entries"]) ?: 0,
+                    root["sensitive"] == true,
+                    root["code"] as? String,
+                )
+            }
+        }
+    }
 
     enum class Kind(val id: String) {
         EXPORT("export"),
@@ -119,6 +169,10 @@ data class SettingsWizardState(
         "outcome" to outcome?.toJson(),
         "password" to password,
         "refine" to refine,
+        "plugins" to plugins,
+        "pluginsConfirmed" to pluginsConfirmed,
+        "sealedPlugins" to sealedPlugins,
+        "pluginExports" to pluginExports.map { it.toJson() },
     )
 
     fun toText(): String = SettingsJson.stringify(toJson())
@@ -157,6 +211,10 @@ data class SettingsWizardState(
                 refine = (root["refine"] as? Map<*, *>).orEmpty().mapNotNull { (id, ids) ->
                     (id as? String ?: return@mapNotNull null) to ((ids as? List<*>)?.filterIsInstance<String>() ?: return@mapNotNull null)
                 }.toMap(),
+                plugins = (root["plugins"] as? List<*>)?.filterIsInstance<String>(),
+                pluginsConfirmed = (root["pluginsConfirmed"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+                sealedPlugins = (root["sealedPlugins"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+                pluginExports = (root["pluginExports"] as? List<*>).orEmpty().mapNotNull(PluginExport::fromJson),
             )
         }
 

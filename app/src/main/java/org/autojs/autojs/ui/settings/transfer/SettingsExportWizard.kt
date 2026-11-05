@@ -48,20 +48,22 @@ class SettingsExportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
      * Step 2 when `credentials` is ticked (P7.7, D23 / T21): an optional password, typed twice, that adds a password slot
      * to the sealed credentials, so that another device imports them once it is entered there; both fields left empty
      * write the device slot only. "Next" stays disabled while the fields differ. The password stays in this process
-     * ([SettingsPasswords]); without `credentials` the step forgets it and goes on.
+     * ([SettingsPasswords]); without `credentials` the step forgets it and goes on. Ticked sensitive plugins
+     * ([SettingsWizardState.sealedPlugins], D25, P16.3) show the step as well, with the same password.
      * zh-CN: 勾选 `credentials` 时的第 2 步 (P7.7, D23 / T21): 可选口令, 输入两次, 为加密的凭据另加口令槽, 在其他设备上输入该口令即可
      * 导入; 两栏都留空则只写设备槽. 两栏不一致时 "下一步" 不可用. 口令只保存在本进程中 ([SettingsPasswords]); 未勾选 `credentials` 时
-     * 本步骤忘记口令并直接继续.
+     * 本步骤忘记口令并直接继续. 勾选了 sensitive 插件时 ([SettingsWizardState.sealedPlugins], D25, P16.3) 同样显示本步骤, 使用同一口令.
      */
     private class PasswordStep : SettingsWizardStep(Step.SET_PASSWORD) {
         override suspend fun run(wizard: SettingsWizard, state: SettingsWizardState): SettingsWizardState? {
-            if (SettingCategory.CREDENTIALS.id !in state.selected) {
+            val credentials = SettingCategory.CREDENTIALS.id in state.selected
+            if (!credentials && state.sealedPlugins.isEmpty()) {
                 SettingsPasswords.forget(state.password)
                 return wizard.next(state.copy(password = null))
             }
             val activity = wizard.host.hostActivity
             val binding = DialogSettingsPasswordBinding.inflate(LayoutInflater.from(activity))
-            binding.settingsPasswordHint.setText(R.string.settings_transfer_password_export_hint)
+            binding.settingsPasswordHint.setText(if (credentials) R.string.settings_transfer_password_export_hint else R.string.settings_transfer_password_export_hint_plugins)
             var dialog: MaterialDialog? = null
             fun update() {
                 val password = binding.settingsPassword.text?.toString().orEmpty()
@@ -73,7 +75,7 @@ class SettingsExportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
             binding.settingsPassword.doAfterTextChanged { update() }
             binding.settingsPasswordConfirm.doAfterTextChanged { update() }
             val builder = dialog(wizard, state)
-                .title(R.string.settings_transfer_password_set_title)
+                .title(if (credentials) R.string.settings_transfer_password_set_title else R.string.settings_transfer_password_set_title_plugins)
                 .customView(binding.root, true)
                 .showListener {
                     dialog = it as MaterialDialog
@@ -135,13 +137,16 @@ class SettingsExportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
                 .cancelable(false)
                 .show()
             return try {
-                val result = withContext(Dispatchers.IO) { SettingsExporter.export(activity, Uri.parse(document), state.selected, password = password, refine = state.refine) }
+                val result = withContext(Dispatchers.IO) {
+                    SettingsExporter.export(activity, Uri.parse(document), state.selected, password = password, refine = state.refine, plugins = state.selectedPlugins)
+                }
                 state.copy(
                     step = Step.DONE,
                     fileName = result.fileName,
                     categories = result.categories,
                     entries = result.entries,
                     unexportable = result.unexportable,
+                    pluginExports = result.plugins,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -153,15 +158,31 @@ class SettingsExportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
         }
     }
 
-    /** Step 5: the file name and the counts. zh-CN: 第 5 步: 文件名与计数. */
+    /**
+     * Step 5: the file name and the counts, then the plugins written and those left out with their reason (P16.3).
+     * zh-CN: 第 5 步: 文件名与计数, 然后是写入的插件数与未写入的插件及原因 (P16.3).
+     */
     private class DoneStep : SettingsWizardStep(Step.DONE) {
         override suspend fun run(wizard: SettingsWizard, state: SettingsWizardState): SettingsWizardState? {
             val activity = wizard.host.hostActivity
+            val written = state.pluginExports.filter { it.code == null }
             val text = buildString {
                 append(activity.getString(R.string.settings_transfer_export_done, state.fileName.orEmpty(), state.categories, state.entries))
+                if (state.pluginExports.isNotEmpty()) append('\n').append(activity.getString(R.string.settings_transfer_export_done_plugins, written.size))
                 if (SettingCategory.CREDENTIALS.id in state.selected) {
                     val sealed = if (state.password != null) R.string.settings_transfer_export_sealed_password else R.string.settings_transfer_export_sealed
                     append("\n\n").append(activity.getString(sealed))
+                }
+                val sealedPlugins = written.filter { it.sensitive }
+                if (sealedPlugins.isNotEmpty()) {
+                    val sealed = if (state.password != null) R.string.settings_transfer_export_plugins_sealed_password else R.string.settings_transfer_export_plugins_sealed
+                    append("\n\n").append(activity.getString(sealed, SettingsTransferMessages.labels(sealedPlugins.map { it.label })))
+                }
+                state.pluginExports.filter { it.code != null }.takeIf { it.isNotEmpty() }?.let { failed ->
+                    append("\n")
+                    failed.forEach {
+                        append('\n').append(activity.getString(R.string.settings_transfer_export_plugin_failed, it.label, SettingsTransferMessages.pluginFailureText(activity, it.code!!)))
+                    }
                 }
                 if (state.unexportable > 0) append("\n\n").append(activity.getString(R.string.settings_transfer_export_unexportable, state.unexportable))
             }
