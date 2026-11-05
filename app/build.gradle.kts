@@ -864,6 +864,10 @@ dependencies /* Unclassified */ {
     // Plugin API: alarms (3-Chime Alarm roadmap T24, T25, docs/dev/alarm-plugin-protocol-v1.md)
     // zh-CN: 闹钟插件契约 (3-Chime Alarm 路线图 T24, T25)
     implementation(project(":plugin-api:alarm-api"))
+
+    // Plugin API: media studio for the video and audio modules (3-Slate Studio roadmap D20, D28)
+    // zh-CN: 媒体工作室插件契约, 承载 video 与 audio 模块 (3-Slate Studio 路线图 D20, D28)
+    implementation(project(":plugin-api:media-studio-api"))
 }
 
 dependencies /* MIME */ {

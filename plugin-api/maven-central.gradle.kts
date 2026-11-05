@@ -1,9 +1,10 @@
-// Publishing of the plugin contract libraries to Maven Central (MCP roadmap D58), applied by common-plugin-api and
-// plugin-tool-api after they set mavenArtifactId, mavenName, mavenDescription and mavenVersion in extra. Publications go
-// to the staging repository build/maven-central-staging of the root project; mavenCentralBundle zips one of them for the
-// upload to the Central Portal. Signing is configured only when a key is given (docs/dev/plugin-api-maven-central.md).
+// Publishing of the plugin contract libraries to Maven Central (MCP roadmap D58), applied by common-plugin-api,
+// plugin-tool-api and media-studio-api after they set mavenArtifactId, mavenName, mavenDescription and mavenVersion in
+// extra. Publications go to the staging repository build/maven-central-staging of the root project; mavenCentralBundle
+// zips one of them for the upload to the Central Portal. Signing is configured only when a key is given
+// (docs/dev/plugin-api-maven-central.md).
 //
-// zh-CN: 插件契约库发布到 Maven Central 的配置, 由 common-plugin-api 与 plugin-tool-api 在 extra 中设置坐标与说明后应用.
+// zh-CN: 插件契约库发布到 Maven Central 的配置, 由 common-plugin-api, plugin-tool-api 与 media-studio-api 在 extra 中设置坐标与说明后应用.
 // 发布先进入根项目的 build/maven-central-staging 暂存库, mavenCentralBundle 将其中一个库打包以上传到 Central Portal; 只有提供了密钥时才签名.
 
 import org.gradle.api.publish.PublishingExtension

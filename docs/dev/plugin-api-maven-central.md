@@ -7,6 +7,7 @@ of copying host modules.
 |---|---|---|
 | `plugin-api/common-plugin-api` | `io.github.supermonster003:autojs6-common-plugin-api` | `PluginInfo` and other types shared by every plugin; since 1.1.0 the plugin settings transfer contract ([plugin-settings-transfer-protocol-v1.md](plugin-settings-transfer-protocol-v1.md)) with the provider base class `PluginSettingsTransferProvider` and the helper `SharedPreferencesSettingsTransfer` |
 | `plugin-api/plugin-tool-api` | `io.github.supermonster003:autojs6-plugin-tool-api` | the plugin tool contract ([plugin-tool-protocol-v1.md](plugin-tool-protocol-v1.md)) and the optional provider base class `PluginToolProviderService` (D59) |
+| `plugin-api/media-studio-api` | `io.github.supermonster003:autojs6-media-studio-api` | the media studio contract of the `video` and `audio` modules (3-Slate Studio roadmap D20, D28): `IMediaStudioPlugin`, `IMediaStudioCallback` and the constant tables; versioned on its own (1.0.0), released when the maintainer publishes 3-Slate Studio |
 
 The Java packages stay `org.autojs.plugin.common.api` and `org.autojs.plugin.tool.api`. `autojs6-plugin-tool-api`
 depends on `autojs6-common-plugin-api` (API scope) and `kotlin-stdlib`. Consumers need `minSdk` 24 or higher and
@@ -77,3 +78,4 @@ gradlew :plugin-api:common-plugin-api:mavenCentralBundle :plugin-api:plugin-tool
 | First release 1.0.0 | waits for the maintainer and for the host release with contract version 1 (roadmap P12) |
 | 1.1.0 (plugin settings transfer, settings roadmap P15.3) | both libraries staged locally, unsigned; the pilot plugins take the release AAR from the staging repository; Maven release by the maintainer |
 | common-plugin-api 1.1.1 (`purpose` of `importSettings`: `import` / `undo`, settings roadmap appendix C Q70 / Q73) | staged locally, unsigned, next to 1.1.0; only Three-Stove-Agent takes it, the other pilots keep 1.1.0 (the base class ignores keys it does not know); plugin-tool-api stays 1.1.0; Maven release of 1.1.0 / 1.1.1 by the maintainer |
+| media-studio-api 1.0.0 (3-Slate Studio roadmap P1.1) | built locally (release AAR handed to the plugin repository); not staged for Maven Central yet, the release waits for the maintainer |
