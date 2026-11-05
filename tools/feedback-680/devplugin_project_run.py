@@ -12,8 +12,9 @@ Steps:
   3. run_project: send the project archive (bytes frame) and its bytes_command, then wait up to 30 s for the log line
      the main script prints after requiring ./core/Core.js (core/Core.js at the project root: the main script's
      require resolves from the project directory, `require.root`);
-  4. INFO only: the same project with Core.js beside the main script (src/core/Core.js), which is "Cannot find
-     module" because of that resolution rule (feedback-680 Q15);
+  4. INFO only: the same project with Core.js beside the main script (src/core/Core.js), which was "Cannot find
+     module" before P2.6 (Q15) and loads through the main script directory fallback since then (Q17 = B, checked
+     by p2_6_require_fallback_check.py);
   5. unpack failure: send a truncated archive under another id and wait for the "failed to unpack" log line;
   6. bye, remove the forward, stop server mode again if this run started it (unless --keep-server), remove the
      unpacked projects and the helper script (run-as; needs a debuggable host).
@@ -265,9 +266,9 @@ def main():
             print('    the host showed ErrorDialogActivity (the project was rejected); closing it')
             shell(serial, 'input keyevent KEYCODE_BACK')
 
-        # The same main script with Core.js next to it (src/core/Core.js): the require resolves from the project
-        # directory, so this is "Cannot find module" by design (Q15). Reported, not counted.
-        # zh-CN: 同一主脚本, Core.js 放在它旁边 (src/core/Core.js): require 从项目目录解析, 按设计为 "Cannot find module" (Q15). 只报告, 不计失败.
+        # The same main script with Core.js next to it (src/core/Core.js): "Cannot find module" before P2.6 (Q15),
+        # loaded through the main script directory fallback since then (Q17 = B). Reported, not counted.
+        # zh-CN: 同一主脚本, Core.js 放在它旁边 (src/core/Core.js): P2.6 之前为 "Cannot find module" (Q15), 之后经主脚本目录回退加载 (Q17 = B). 只报告, 不计失败.
         peer.logs.clear()
         send_project(peer, SUBDIR_ID, 'f5-subdir', project_archive('src/'))
         line = peer.wait_log(re.compile(r"AJ6F5 main core-ok|Cannot find module '\./core/Core\.js'"), 30)
