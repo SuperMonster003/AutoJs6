@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; 人工补充的来源写在 `tools/settings/classification.json` 的 `extraDefaults`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.4, 红线 R2).
 
-- 生成日期: 2026-10-21, 扫描基线: `master@82a05c0c4`
+- 生成日期: 2026-11-05, 扫描基线: `master@d413d43fa`
 - 来源形式: `R.bool` / `R.integer` / `R.string` (含 `default_key_*` 别名) / 伴生常量 / 调用处字面量 / XML 字面量 (设置页 `app:defaultValue`); "表达式" 表示运行时计算, 取值列写明依据.
 - 自动提取规则: `getBoolean` / `getInt` / `getLong` / `getFloat` / `getString` / `getStringSet` 等调用的第一个参数解析为键 (`R.string.key_*`, 常量或局部变量), 第二个参数经资源, 常量与局部变量求值; 设置页的 `app:defaultValue` 与 `app:itemDefaultKey` 单独成行. 人工补充行标 "(人工)".
 - 范围: kind 为 Setting 的 `key_*` 键与默认偏好中的字面量键; 命名存储整份作为条目, 其内部默认值不在本表.
@@ -160,8 +160,8 @@
 | `key_layout_inspector_filter_profiles` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/LayoutInspectorKeys.kt:27 |  |
 | `key_layout_inspector_node_copy_mode` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/LayoutInspectorKeys.kt:35 |  |
 | `key_layout_inspector_query_mode` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/LayoutInspectorKeys.kt:39 |  |
-| `key_leakcanary_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/DeveloperKeys.kt:46 |  |
-| `key_leakcanary_enabled` | Boolean | XML 字面量 | `app:defaultValue="true"` | `true` | res/xml/fragment_developer_options.xml:167 |  |
+| `key_leakcanary_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/DeveloperKeys.kt:43 |  |
+| `key_leakcanary_enabled` | Boolean | XML 字面量 | `app:defaultValue="true"` | `true` | res/xml/fragment_developer_options.xml:55 |  |
 | `key_log_activity_input_bar_visible` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/ConsoleKeys.kt:30 |  |
 | `key_log_activity_input_bar_visible` | Boolean | 伴生常量 (人工) | `DEFAULT_INPUT_BAR_VISIBLE` | `false` | ui/log/LogPageConsoleSettings.kt:61 |  |
 | `key_log_activity_log_coloring` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ConsoleKeys.kt:33 |  |
@@ -171,19 +171,19 @@
 | `key_log_activity_time_visible` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ConsoleKeys.kt:24 |  |
 | `key_log_activity_time_visible` | Boolean | 伴生常量 (人工) | `LOG_ACTIVITY(..., true)` | `true` | core/console/ConsoleTimeSettings.kt:14 |  |
 | `key_log_activity_typescript_console_visible` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/ConsoleKeys.kt:40 |  |
-| `key_memory_script_heap_dump` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:63 |  |
-| `key_memory_script_heap_dump` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:160 |  |
-| `key_memory_unreclaimed_warning` | Boolean | 调用处字面量 | `true` | `true` | runtime/memory/MemoryDiagnostics.kt:112 |  |
-| `key_memory_unreclaimed_warning` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/DeveloperKeys.kt:54 |  |
-| `key_memory_unreclaimed_warning` | Boolean | XML 字面量 | `app:defaultValue="true"` | `true` | res/xml/fragment_developer_options.xml:153 |  |
+| `key_memory_script_heap_dump` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:60 |  |
+| `key_memory_script_heap_dump` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:48 |  |
+| `key_memory_unreclaimed_warning` | Boolean | 调用处字面量 | `true` | `true` | runtime/memory/MemoryDiagnostics.kt:119 |  |
+| `key_memory_unreclaimed_warning` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/DeveloperKeys.kt:51 |  |
+| `key_memory_unreclaimed_warning` | Boolean | XML 字面量 | `app:defaultValue="true"` | `true` | res/xml/fragment_developer_options.xml:41 |  |
 | `key_night_mode` | String (Enum) | R.string | `keyResource(R.string.default_key_night_mode, "default_key_night_mode")` | `key_night_mode_follow_system = key_$_night_mode_follow_system` | core/pref/keys/AppearanceKeys.kt:63 |  |
 | `key_night_mode` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_night_mode"` | `key_night_mode_follow_system = key_$_night_mode_follow_system` | res/xml/fragment_preferences.xml:20 |  |
 | `key_night_mode_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/AppearanceKeys.kt:70 |  |
 | `key_night_mode_enabled` | Boolean | 表达式 (人工) | `ViewUtils.isNightModeEnabled = isNightModeYes(app)` | `运行时: 缺键时 Pref 初始化写入系统当前是否夜间` | core/pref/Pref.kt:59 |  |
-| `key_nodejs_inspector_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:38 |  |
-| `key_nodejs_inspector_enabled` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:117 |  |
+| `key_nodejs_inspector_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:35 |  |
+| `key_nodejs_inspector_enabled` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:23 |  |
 | `key_plugin_center_auto_check_updates` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_auto_check_updates, "pref_plugin_center_auto_check_updates")` | `true` | core/pref/keys/PluginCenterKeys.kt:56 |  |
-| `key_plugin_center_auto_check_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_auto_check_updates"` | `true` | res/xml/fragment_plugin_center_preferences.xml:29 |  |
+| `key_plugin_center_auto_check_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_auto_check_updates"` | `true` | res/xml/fragment_plugin_center_preferences.xml:36 |  |
 | `key_plugin_center_show_official_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_official_plugins, "pref_plugin_center_show_official_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:44 |  |
 | `key_plugin_center_show_official_plugins` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_show_official_plugins"` | `true` | res/xml/fragment_plugin_center_preferences.xml:9 |  |
 | `key_plugin_center_show_third_party_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_third_party_plugins, "pref_plugin_center_show_third_party_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:50 |  |
@@ -202,9 +202,9 @@
 | `key_scheduled_restart_backend` | String (Enum) | R.string | `keyResource(R.string.default_key_scheduled_restart_backend, "default_key_scheduled_restart_backend")` | `key_scheduled_restart_backend_work_manager = key_$_scheduled_restart_backend_work_manager` | core/pref/keys/GeneralKeys.kt:66 |  |
 | `key_scheduled_restart_delay` | Int | R.integer | `intResource(R.integer.scheduled_restart_start_delay_default_value, "scheduled_restart_start_delay_default_value")` | `300` | core/pref/keys/GeneralKeys.kt:73 |  |
 | `key_screen_capture_request_delay` | Int | R.integer | `intResource(R.integer.screen_capture_request_delay_default_value, "screen_capture_request_delay_default_value")` | `350` | core/pref/keys/RunningKeys.kt:48 |  |
-| `key_script_module_debug_print` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:30 |  |
-| `key_script_module_debug_print` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:16 |  |
-| `key_script_module_debug_print_disabled_modules` | StringSet | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:34 |  |
+| `key_script_module_debug_print` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:27 |  |
+| `key_script_module_debug_print` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:9 |  |
+| `key_script_module_debug_print_disabled_modules` | StringSet | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:31 |  |
 | `key_server_address` | String | 表达式 (人工) | `if (!isInrt) NetworkUtils.getGatewayAddress() else NetworkUtils.DEFAULT_IP_ADDRESS` | `运行时: 网关地址 (inrt 为 NetworkUtils.DEFAULT_IP_ADDRESS)` | core/pref/keys/ConnectionKeys.kt:24 |  |
 | `key_server_mode_lan_discovery` | Boolean | R.bool | `boolResource(R.bool.pref_server_mode_lan_discovery, "pref_server_mode_lan_discovery")` | `true` | core/pref/keys/ConnectionKeys.kt:68 |  |
 | `key_server_mode_notify_connection_changes` | Boolean | R.bool | `boolResource(R.bool.pref_server_mode_notify_connection_changes, "pref_server_mode_notify_connection_changes")` | `true` | core/pref/keys/ConnectionKeys.kt:61 |  |
@@ -232,8 +232,8 @@
 | `COLOR_FAVORITE_SORT` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/AppearanceKeys.kt:122 |  |
 | `COLOR_HISTORY_MERGE_SIMILAR` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/AppearanceKeys.kt:118 |  |
 | `THEME_COLOR_DERIVED_ACCENT_AND_DARK` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/AppearanceKeys.kt:114 |  |
-| `dex_compiler_experimental_component` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:71 |  |
-| `dex_compiler_experimental_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:67 |  |
+| `dex_compiler_experimental_component` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:68 |  |
+| `dex_compiler_experimental_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:64 |  |
 | `key_$_ace_semantic_java_enabled` | Boolean | 表达式 | `DEFAULT_SEMANTIC_LANGUAGES[java]` | `运行时: DEFAULT_SEMANTIC_LANGUAGES[java]` | core/pref/keys/EditorKeys.kt:241 |  |
 | `key_$_ace_semantic_java_enabled` | Boolean | 伴生常量 (人工) | `DEFAULT_SEMANTIC_LANGUAGES[java]` | `true` | ui/edit/editor/ace/AceEditorLspPreferences.kt:123 |  |
 | `key_$_ace_semantic_kotlin_enabled` | Boolean | 表达式 | `DEFAULT_SEMANTIC_LANGUAGES[kotlin]` | `运行时: DEFAULT_SEMANTIC_LANGUAGES[kotlin]` | core/pref/keys/EditorKeys.kt:247 |  |
@@ -265,8 +265,8 @@
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_sort_type` | Int | 表达式 | `SettingDefault.of(0x10)` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:83 |  |
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ExplorerKeys.kt:86 |  |
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | Int | 表达式 | `SettingDefault.of(0x10)` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:80 |  |
-| `r8_compiler_explicit_component` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:79 |  |
-| `r8_compiler_explicit_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:75 |  |
+| `r8_compiler_explicit_component` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:76 |  |
+| `r8_compiler_explicit_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:72 |  |
 | `three_stove_agent_script_root_configuration` | Json | 调用处字面量 | `SettingDefault.of(emptyMap())` | `{}` | core/pref/keys/ExtensibilityKeys.kt:41 |  |
 
 ## 2. 同一键多处默认值不一致
