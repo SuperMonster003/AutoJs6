@@ -312,7 +312,7 @@ D1-D18 来自 2026-10-20 四轮选择题, D19-D22 来自同日附录 C 的拍板
 - 二期-3 跨设备 (Redmi -> OnePlus): 不带口令的归档中两个 sensitive 文件为 LOCKED, 导入向导列为不可导入并说明原因; 带口令的归档输入口令后可导入.
 - 二期-4 卸载 Macaw 后导入二期-1 的归档: 部署项 "安装插件 Three-Macaw-Speech" 出现, 经插件中心安装并启用后该目录被导入; 再禁用 Macaw 后重复, 出现 "启用插件" 部署项; 放弃时结果页计 `DECLINED`.
 - 二期-5 OnePlus (ColorOS) 限制后台绑定后导出: 对应插件在向导中灰显并注明原因, 其余插件正常; 唤醒后重试成功.
-- 二期-6 周期备份 (把周期临时调为最短) 产生的内部备份含 `plugins/` 三个目录; 改一项宿主设置触发的变更备份不含 `plugins/`.
+- 二期-6 周期备份 (把周期临时调为最短) 产生的内部备份含 `plugins/` 中全部非 sensitive 插件的目录, sensitive 插件记为略去 (R6 / P17.1, 口径见附录 C Q68); 改一项宿主设置触发的变更备份不含 `plugins/`.
 - 二期-7 脚本: `settings.categories()` 列出三个 `plugin:` 项且 `sensitive` / `available` 正确; `settings.export({ categories: ["plugin:<Macaw 包名>", "plugin:<MCP 包名>"] })` 的结果 `skipped` 含 MCP 的 `sensitive`, 归档只含 Macaw 文件.
 - 二期-8 用 6.8.0 正式版宿主导入二期-1 的归档: 三个插件目录均计 `TARGET_MISSING`, 宿主分类正常导入, 不崩溃.
 
@@ -530,6 +530,8 @@ Q0-Q14 均已于 2026-10-20 由维护者拍板 (Q10 / Q12 / Q13 / Q14 在 P0 完
 | Q65 | P16.4: 取不到设备密钥时, 导入前的内部备份如何处理 sensitive 插件 | 选项: 同凭据 (附录 C Q39): 不写进内部备份 (清单也不列出), 照常导入, 结果页注明撤销不会恢复其设置 (推荐, 已先行于 3940c06aa1) / 该插件本次不导入 (同 T29 的备份失败处理) | 已决 (2026-11-05, 维护者选推荐项, 已实施): 无设备密钥时导入前备份略去 sensitive 插件并在结果页注明, 导入照常; 原登记: 影响 P16.4; 改选返工约 20 行 + 单测 |
 | Q66 | P18.3: Stove 的设置文档是否包含 MCP 服务器配置 (D24 写的是 `SettingsStore` 与 `AppearancePreferences` 两种存储, 且 "API 密钥使 `sensitive` 为 true"; 但插件不持有模型凭据, 唯一的密钥是 MCP 服务器的 Bearer 令牌) | 选项: 三个 store, MCP 配置含令牌, 任一配置带令牌时 `sensitive` 为 true (推荐, 已先行于 Stove dad229a / D95: 符合 D24 的 "API 密钥" 与第 6 节验收 二期-3 的两个 sensitive 文件; P19.1 要先配置一个带令牌的 MCP 服务器) / 只导出两种存储, `sensitive` 恒为 false / 导出 MCP 配置但去掉令牌 (`sensitive` 恒为 false, 新手机要重新填令牌) | 已决 (2026-11-05, 维护者选推荐项, 已实施): Stove 导出三个 store, MCP 配置含令牌, 任一带令牌时 `sensitive` 为 true; 原登记: 影响 P18.3 与第 6 节验收; 改选只导两种存储返工: 删 `mcp` store 约 40 行与 2 项测试 + 10 语言 changelog 与 README, 二期-3 的 sensitive 文件数由 2 改为 1; 去掉令牌约 10 行与 1 项测试 |
 | Q67 | P18.3: 导入能否开启 Stove 的完全访问 (`accessMode` 为 `full`) | 选项: 不能, `full` 计 skipped, 本机原有的完全访问不变, 导入 `standard` / `cautious` 则关闭它 (推荐, 已先行于 Stove dad229a / D94: 插件 D43 与 AGENTS 第 9 节规定完全访问只能来自本机设置, 归档可能来自另一台手机或另一个人) / 能, `full` 照写 | 已决 (2026-11-05, 维护者选推荐项, 已实施): Stove 导入不开启完全访问, `full` 计 skipped; 原登记: 影响 P18.3; 改选返工约 5 行与 1 项测试 + 10 语言 changelog 与 README |
+| Q68 | P19.1 二期-6: 6.5 节原文 "周期备份产生的内部备份含 `plugins/` 三个目录" 与 P17.1 的实现 (R6: 自动备份不加密, sensitive 插件略去) 不符; Redmi 真机上周期备份的 `plugins/` 只有 Macaw, MCP Server 与 Stove (带令牌) 记为 sensitive 略去 | 选项: 二期-6 的口径改为 "含全部非 sensitive 插件目录, sensitive 插件记为略去", 附录 D 按此记通过 (推荐, 已先行: 只改 6.5 节一句, 无代码改动) / 自动备份也收 sensitive 插件 (须改 R6, 自动备份要加密而没有口令可用, 只能用设备槽, 换机后读不到) | 待决; 影响 P19.1 二期-6, P17.1; 改选返工: `SettingsAutoBackup.pluginsFor` 与 `write` 的过滤约 10 行, 自动备份加设备槽加密, `SettingsAutoBackupPluginsTest` 1 例, 重跑二期-6 |
+| Q69 | P19.1: 每个加密文件的口令槽各用随机盐 (`SettingsSealedFile` 写入时生成), 第二期带口令导出时宿主凭据与每个 sensitive 插件文件各派生一次 PBKDF2 (600000 次), 跨设备导入时同样每个文件一次; Redmi debug 宿主在前台 2 个加密文件导出 12.8 s, 约 6.4 s / 个 (勾凭据时 3 个约 19 s), OnePlus 约 1.25 s / 个. Q34 的 "导出与导入各派生一次" 只对单个加密文件成立 | 选项: 保持现状 (推荐, 已先行, 未改代码: 只在设口令导出与跨设备导入时等待, 有进度对话框, 加密文件最多 3 个) / 同一次导出的所有口令槽共用一个盐 (读取方本就按槽读盐, 格式与旧文件不变, 导出与导入都只派生一次; 同一口令同一盐只在同一归档内复用, 各槽 nonce 与附加数据不同) | 待决; 影响 P19.1 (耗时记录), Q34 的说明; 改选返工: `SettingsSealedFile` / `SettingsArchiveWriter` 约 10 行 + 1 项单测, 重测二期-1 / 二期-3 的口令归档 |
 | 调度-4 | 第二期子会话的分配方式 | 选项: 每批提卡片由维护者启动 (现状) / 无待决事项时调度会话自动启动 | 已决 (2026-11-05, 维护者选: 每批提卡片; 记入看板, 不进第 6 节) |
 
 ---
@@ -576,6 +578,19 @@ P14.3 复测记录 (2026-10-22 至 23, 子会话 settings-p14, 除第 8 项外�
 | 第 6 项 | XQ-AT72, Redmi 22120RN86C | P8.1 在 debug 5835 上通过, 本次未重做 |
 | 第 10-12 项 | XQ-AT72, Redmi 22120RN86C, AVD API 24 | P7.6 在 debug 5835 上通过, 本次未重做 |
 | 第 13, 14 项, 第 5 项的数据分类撤销 | OnePlus OPD2413 | P10.2 / P11.1 / P10.3 在 debug 5835 上通过, 本次未重做 |
+
+### 第二期 (P19.1, 6.5 节二期-1 至二期-8, 子会话 settings-p19-1)
+
+脚本: `device_plugin_transfer_check.py` 与 `device/plugin_transfer_check.js` (阶段 status / export / scan / push / choices / import / pending / enable / undo / seed / values / timing / backups / mcp / crash, 测试前 `keep` 保存三个试点的数据文件, 结束时 `restore` 放回), 二期-7 用 `device_script_plugin_export_check.py`. 宿主 debug 6640 (`fa336f4ac1`); 试点 debug 包 Three-Macaw-Speech 1.5.0, MCP Server 1.3.0, Three-Stove-Agent 1.4.0; `seed` 给 Stove 预置一个带占位 Bearer 令牌的 MCP 配置使其 `sensitive`, 测试值 A / B 为 Macaw 语速 1.5 / 0.75 与端点静音 2000 / 600 ms, MCP 端口 9637 / 9638. 向导与插件中心由维护者操作, 脚本做前后核对; 文件经 adb 写入后先 `scan` (媒体库扫描), 否则 SAF 选择器看不到.
+
+| 项 | 设备 | 结果 | 数值 | 日期 |
+| --- | --- | --- | --- | --- |
+| 二期-1 | Redmi 22120RN86C (API 33, 试点 177 / 256 / 438) | 通过 | 向导在宿主分类之后列 Macaw (2 项), Stove (sensitive, 13 项), MCP (sensitive, 7 项), 初始只勾 Macaw, 勾选 Stove / MCP 弹 D2 警告; a.zip 导出 344 ms, 宿主 27 个分类 64 项, 11366 B, `archive_inspect` 3 个插件文件, 2 个加密 (设备槽), 0 问题; a-pw.zip 11636 B, 2 个加密文件各带设备与口令两个槽 | 2026-11-05 |
+| 二期-2 | Redmi 22120RN86C | 通过 | 值 B 时向导导入 a.zip (勾全部插件): 结果页 MCP 7 / Macaw 2 / Stove 13 写入, 0 跳过, 提示 "部分已导入的设置在插件重启后生效: MCP Server"; `:mcp_server` 进程 21629 -> 32563 (旧进程消失后 2 s 起新进程, 3 s 后监听 9637); 导出与文件两路核对为 A; `SettingsImporter.undo` 691 ms 后回到 B (0.75 / 600 / 9638); 无崩溃 / ANR. 首轮结果页没有重启提示: MIUI 默认电池策略在导入前以 "app idle" 停了 MCP 前台服务, 维护者把 MCP Server 的电池策略改为无限制后重做通过 | 2026-11-05 |
+| 二期-4 | Redmi 22120RN86C | 通过 | `pm uninstall -k` Macaw 后待部署 INSTALL_PLUGIN 1 项; 确认后插件中心打开, 期间以 adb 装回同一 debug 构建 177 (官方索引里只有不含契约的正式版), 部署无失败, Macaw 写入 2, 用时 107.8 s (含等待安装); 禁用后待部署 ENABLE_PLUGIN 1 项, 维护者在插件中心启用, Macaw 写入 2, 33.5 s; 不确认部署项: 跳过 `DECLINED` 1, 1.4 s; 确认后从插件中心直接返回: 跳过 `DECLINED` 1, 部署结果无失败项, 46.3 s; 部署后导入的 Macaw 标 `notUndone` (附录 C Q64); 无崩溃 / ANR | 2026-11-05 |
+| 二期-6 | Redmi 22120RN86C | 通过 (按附录 C Q68 的口径) | 周期备份 (`AndroidSettingsAutoBackup.write`, PERIODIC) 519 ms, `plugins/` 只有 Macaw (2 项), MCP 与 Stove 记为 sensitive 而略去 (R6); 改一项宿主设置的变更备份 103 ms, 不含 `plugins/`; `archive_inspect` 0 问题; 测试产生的备份已删除 (测试前 0 份) | 2026-11-05 |
+| 二期-7 | Redmi 22120RN86C | 通过 | `device_script_plugin_export_check.py` 全部通过: `settings.categories()` 列三个 `plugin:` 项 (Macaw 2 项, MCP / Stove `sensitive`), 排序与形状正确; 请求宿主分类 + 三个试点 + 未安装包的 `settings.export` 只导出 `appearance` 与 Macaw (2 项), `skipped` 为 MCP / Stove `sensitive` 与未安装包 `unavailable`; 非法插件 id 与 UI 线程调用被拒 | 2026-11-05 |
+| 补充: 带口令导出耗时 (附录 C Q69) | Redmi 22120RN86C | 记录 | 宿主在前台时 a-pw2.zip (2 个加密文件) 导出 12836 ms, 约 6.4 s / 个 (每个加密文件各派生一次 PBKDF2); 二期-1 的 38481 ms 是宿主在后台被 MIUI 限速时测得 | 2026-11-05 |
 
 ---
 
