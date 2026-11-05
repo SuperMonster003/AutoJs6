@@ -14,7 +14,10 @@ Until P5.2 --new-modules set the switch of the new script module layer for the r
 of the P0 differential tests (app/build/augment-differential).
 --debug-print sets the master switch of the new layer's debug printing (appendix C Q4) the same way, and --console
 prints the console (GlobalConsole) and ScriptModules logcat lines written while the cases ran. logcat is cleared
-before each script starts and polled through its last lines, as in device_bench.py.
+before each script starts and polled through its last lines, as in device_bench.py. The script also appends every
+result line to a file next to it (aj6_device_eval_<run>.out), polled as well: logd silently drops lines a process
+writes in a burst on some devices (OPD2413 / ColorOS 15, 2026-11-05: 122 of 139 result lines and the end mark never
+reached an 8 MiB buffer, no chatty line), so the console lines alone are not a reliable channel.
 """
 import argparse
 import json
@@ -53,10 +56,21 @@ function aj6Render(source) {
         return 'throws ' + name + '\u0000' + String(e && e.message !== undefined ? e.message : e);
     }
 }
-for (var i = 0; i < AJ6_CASES.length; i++) {
-    console.log('AJ6EVAL ' + AJ6_RUN + ' ' + i + ' ' + encodeURIComponent(aj6Render(AJ6_CASES[i])));
+var aj6FileFailed = false;
+function aj6Emit(line) {
+    console.log(line);
+    if (aj6FileFailed) return;
+    try {
+        files.append(AJ6_OUT, line + String.fromCharCode(10));
+    } catch (e) {
+        aj6FileFailed = true;
+        console.log('AJ6EVAL ' + AJ6_RUN + ' nofile ' + encodeURIComponent(String(e)));
+    }
 }
-console.log('AJ6EVAL ' + AJ6_RUN + ' done');
+for (var i = 0; i < AJ6_CASES.length; i++) {
+    aj6Emit('AJ6EVAL ' + AJ6_RUN + ' ' + i + ' ' + encodeURIComponent(aj6Render(AJ6_CASES[i])));
+}
+aj6Emit('AJ6EVAL ' + AJ6_RUN + ' done');
 """
 
 
@@ -65,12 +79,16 @@ def adb(serial, *args, check=False):
                           errors="replace", check=check)
 
 
-def run_script(serial, remote, count, wait, run):
-    """Clears logcat, starts the script and collects the AJ6EVAL lines of [run] until the end mark, the host's line
-    for the end of the script (an error no script can catch ends it before the end mark) or the timeout.
+def run_script(serial, remote, out, count, wait, run):
+    """Clears logcat, starts the script and collects the AJ6EVAL lines of [run] from the result file [out] the script
+    appends to and from the console lines in logcat, until the end mark, the host's line for the end of the script
+    (an error no script can catch ends it before the end mark) or the timeout.
 
-    Each run has its own id and file name: a script of an earlier run still blocked on a case (one the timeout gave
-    up on) can print its remaining results later, and before 2026-10-24 they were taken for results of this run."""
+    The file is the reliable channel: on OPD2413 (ColorOS 15) logd dropped most of the console lines of a run without
+    a trace (2026-11-05), so results and the end mark can be missing from logcat; the console lines still carry the
+    results when the host cannot write next to the script. Each run has its own id and file names: a script of an
+    earlier run still blocked on a case (one the timeout gave up on) can print its remaining results later, and
+    before 2026-10-24 they were taken for results of this run."""
     clear_log(serial)
     before = set(console_lines(serial))
     adb(serial, "shell", "am", "start", "-n", f"{PACKAGE}/{RUN_ACTIVITY}", "-e", "path", remote, check=True)
@@ -78,12 +96,13 @@ def run_script(serial, remote, count, wait, run):
     deadline = time.time() + wait
     # Every translation of text_execution_finished starts with "[<path>] ", the path ending with the file name.
     finished = "/" + remote.rsplit("/", 1)[-1] + "] "
-    done = False
+    done = no_file = False
     while time.time() < deadline and not done:
         time.sleep(0.5)
-        for line in console_lines(serial):
-            if line in before:
-                continue
+        lines = [line for line in console_lines(serial) if line not in before]
+        # The file is read whole every time: its last line may still be half written, the next read completes it.
+        lines += adb(serial, "shell", "cat", out).stdout.splitlines()
+        for line in lines:
             if "/V: [" in line and finished in line:
                 done = True
                 continue
@@ -98,10 +117,16 @@ def run_script(serial, remote, count, wait, run):
                 done = True
                 continue
             index, _, encoded = rest.partition(" ")
-            if index.isdigit():
+            if index == "nofile":
+                if not no_file:
+                    print(f"warning: the host could not write {out} ({urllib.parse.unquote(encoded)}); reading the "
+                          "console lines only, which some devices drop in bursts", file=sys.stderr)
+                no_file = True
+            elif index.isdigit():
                 results[int(index)] = urllib.parse.unquote(encoded)
     if len(results) < count:
-        print(f"warning: got {len(results)} of {count} results before the timeout", file=sys.stderr)
+        print(f"warning: got {len(results)} of {count} results before "
+              + ("the script ended" if done else f"the timeout of {wait} s"), file=sys.stderr)
     return results
 
 
@@ -186,17 +211,18 @@ def main():
     run = uuid.uuid4().hex[:8]
     script = (f"var AJ6_RUN = '{run}';\nvar AJ6_CASES = " + json.dumps([entry["expression"] for _, entry in cases], ensure_ascii=True)
               + ";\n" + RENDER_JS)
+    remote = f"{DEVICE_DIR}/aj6_device_eval_{run}.js"
+    out = f"{DEVICE_DIR}/aj6_device_eval_{run}.out"
     local = HERE / "__pycache__" / "aj6_device_eval.js"
     local.parent.mkdir(exist_ok=True)
-    local.write_text(script, encoding="utf-8")
-    remote = f"{DEVICE_DIR}/aj6_device_eval_{run}.js"
+    local.write_text(f"var AJ6_OUT = '{out}';" + chr(10) + script, encoding="utf-8")
     adb(args.serial, "shell", "mkdir", "-p", DEVICE_DIR, check=True)
     adb(args.serial, "push", str(local), remote, check=True)
     wanted_debug = args.debug_print == "on"
     previous_debug = set_pref(args.serial, DEBUG_PRINT_KEY, wanted_debug, "debug printing") if args.debug_print else None
     started = device_epoch(args.serial)
     try:
-        results = run_script(args.serial, remote, len(cases), args.wait, run)
+        results = run_script(args.serial, remote, out, len(cases), args.wait, run)
         if args.console:
             print("--- console ---")
             for line in console_since(args.serial, started):
