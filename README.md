@@ -193,6 +193,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 ###### 2026/11/05
 
 * `新增` 脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 及以上版本中的 Apache Commons Lang3, Commons IO 与 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
+* `新增` 打包应用支持带入脚本用到的官方插件 Java 包 (目前为 Pinyin4j 与 Java Libraries 插件导出的包), 运行打包应用的设备无需再安装这些插件 (打包时按类名扫描脚本, 拼接类名等扫描不到的写法可勾选 Java Libraries 库; 打包设备须已安装并启用对应插件, 未能带入时打包成功对话框列出原因与做法)
 * `新增` alarms 模块, 用于新建, 修改, 删除及查询闹钟 (包括用户在插件界面创建的闹钟), 控制正在响铃的闹钟, 以及使用计时器, 秒表与节假日查询 (需要 3-Chime Alarm 插件, 各项功能是否可用取决于插件版本)
 * `新增` alarms 模块支持与脚本联动: alarms.bind 为闹钟绑定脚本, 在响铃, 贪睡, 关闭等事件发生时自动运行 (事件内容见 engines.myEngine().execArgv.alarm, 设备首次解锁前不运行), alarms.on 在运行中的脚本内监听闹钟与计时器事件 (需要 3-Chime Alarm 插件)
 * `新增` alarms.system, 用于经系统时钟应用设置闹钟与计时器, 打开闹钟或计时器列表, 关闭或贪睡正在响铃的闹钟, 以及查询系统中的下一个闹钟 (不需要插件, 实际效果取决于系统时钟应用)
