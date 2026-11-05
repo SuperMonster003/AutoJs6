@@ -140,6 +140,7 @@ private val pluginApi = listOf(
     "gallery-api",
     "plugin-tool-api",
     "speech-api",
+    "alarm-api",
 )
 
 private val plugins = listOf(

@@ -1,0 +1,2 @@
+-keep class org.autojs.plugin.alarm.api.** { *; }
+-dontwarn org.autojs.plugin.alarm.api.**
