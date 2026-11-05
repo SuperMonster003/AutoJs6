@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.autojs.autojs.core.plugin.center.PluginInfoDialogManager
+import org.autojs.autojs.core.plugin.guide.UpgradeGuideDocs
 import org.autojs.autojs.ui.dialog.InfoDialog
 import org.autojs.autojs.ui.wizard.WizardProfile
 import org.autojs.autojs.ui.wizard.WizardProfileController
@@ -34,21 +35,26 @@ object PluginInstallWizardDialog {
     /**
      * Shows the wizard. [onFinished] runs once, after the wizard closed without installing or after
      * the installation it started has finished. [isFollowedByAnotherWizard] labels the dismiss
-     * button "Skip".
+     * button "Skip". A non-empty [preselect] (package names, e.g. the plugins a script was missing)
+     * replaces the profile's selection once the list is loaded and scrolls to the first of them.
+     *
+     * zh-CN: 非空的 [preselect] (包名, 例如脚本缺少的插件) 在列表加载后代替配置的选择, 并滚动到其中第一个.
      */
     fun show(
         context: Context,
         scope: CoroutineScope,
         isFollowedByAnotherWizard: Boolean = false,
+        preselect: Set<String> = emptySet(),
         onFinished: () -> Unit = {},
     ) {
-        Session(context, scope, isFollowedByAnotherWizard, onFinished).show()
+        Session(context, scope, isFollowedByAnotherWizard, preselect, onFinished).show()
     }
 
     private class Session(
         private val context: Context,
         private val scope: CoroutineScope,
         private val isFollowedByAnotherWizard: Boolean,
+        private var preselect: Set<String>,
         private val onFinished: () -> Unit,
     ) : PluginInstallWizardAdapter.Listener, WizardProfileController.Callbacks {
 
@@ -120,7 +126,7 @@ object PluginInstallWizardDialog {
                             showError(context.getString(R.string.text_plugin_install_wizard_no_plugins_available))
                         } else {
                             adapter.submit(result.items)
-                            applyProfile(profiles.current)
+                            if (!applyPreselection()) applyProfile(profiles.current)
                             showList()
                             result.warning?.let { reason ->
                                 // Cached entries are shown; tell the user the index may be outdated.
@@ -165,6 +171,26 @@ object PluginInstallWizardDialog {
             adapter.setSelection(WizardSelectionPolicy.resolveSelection(profile, candidates()))
         }
 
+        /**
+         * Selects the requested plugins instead of the profile's members, once (a retry keeps the user's
+         * changes). Plugins already installed or not in the index are left out; returns false when none
+         * of them can be selected.
+         * zh-CN: 用请求的插件代替配置成员作为选择, 只做一次 (重试时保留用户的修改). 已安装或不在索引中的插件不选; 一个都选不了时返回 false.
+         */
+        private fun applyPreselection(): Boolean {
+            val requested = preselect.takeIf { it.isNotEmpty() } ?: return false
+            preselect = emptySet()
+            val selectable = requested.filter { packageName -> adapter.allItems.any { it.packageName == packageName && it.isSelectable } }
+            if (selectable.isEmpty()) {
+                ViewUtils.showToast(context, R.string.text_plugin_install_wizard_preselection_unavailable, true)
+                return false
+            }
+            adapter.setSelection(selectable)
+            val position = adapter.positionOf(selectable.first())
+            if (position >= 0) binding.wizardList.post { binding.wizardList.scrollToPosition(position) }
+            return true
+        }
+
         override fun membersToSave(profile: WizardProfile): Set<String> =
             WizardSelectionPolicy.membersToSave(profile, candidates(), adapter.selectedPackageNames, includeAllDone = true)
 
@@ -201,6 +227,9 @@ object PluginInstallWizardDialog {
             )
             options += MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_deselect_all)) { adapter.clearSelection() }
             options += profiles.options()
+            options += MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_upgrade_guide_6_7_to_6_8)) {
+                UpgradeGuideDocs.open(context)
+            }
         }
 
         private fun toggleShowInstalled() {

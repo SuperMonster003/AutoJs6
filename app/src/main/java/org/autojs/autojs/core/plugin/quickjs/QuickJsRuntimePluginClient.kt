@@ -11,6 +11,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.quickjs.runtime.api.IQuickJsRuntimeCallback
 import org.autojs.plugin.quickjs.runtime.api.IQuickJsRuntimePlugin
 import org.autojs.plugin.quickjs.runtime.api.QuickJsPluginActions
@@ -24,6 +25,7 @@ internal object QuickJsRuntimePluginClient {
         category = QuickJsPluginActions.CATEGORY,
         tag = "QuickJsRuntimePluginClient",
         moduleLabel = "QuickJS Runtime",
+        guidePackageName = MissingPluginGuide.official("quickjs.runtime"),
         proxyFactory = IQuickJsRuntimePlugin.Stub::asInterface,
         infoReader = { runtime ->
             val descriptor = runtime.asBinder().interfaceDescriptor

@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.javapackage
 
 import org.autojs.autojs.app.GlobalAppContext
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageState.Reason
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
@@ -58,6 +59,26 @@ internal object PluginJavaPackageMessages {
             current = throwable.cause?.takeIf { it !== throwable }
         }
         return null
+    }
+
+    /**
+     * [forError] for the run [runKey]; when the guidance is about a plugin that is not installed, also reports that plugin
+     * to [MissingPluginGuide] (docs/feedback-680/ROADMAP.md P5.1).
+     * zh-CN: 为运行 [runKey] 求 [forError]; 指引针对的是未安装的插件时, 同时把该插件上报给 [MissingPluginGuide] (docs/feedback-680/ROADMAP.md P5.1).
+     */
+    @JvmStatic
+    fun forErrorOfRun(error: Throwable, runKey: Any?): String? {
+        var missing: PluginJavaPackageCatalog.Entry? = null
+        val guidance = forError(error, unavailable = { name ->
+            PluginJavaPackages.unavailable(name)?.also { (entry, reason) ->
+                if (reason == Reason.NOT_INSTALLED && missing == null) missing = entry
+            }
+        })
+        val entry = missing
+        if (guidance != null && entry != null && runKey != null) {
+            MissingPluginGuide.report(runKey, listOf(MissingPluginGuide.plugin(entry.packageName, entry.title)))
+        }
+        return guidance
     }
 
     /**

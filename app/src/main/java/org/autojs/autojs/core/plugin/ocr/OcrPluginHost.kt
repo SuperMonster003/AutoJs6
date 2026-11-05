@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.autojs.autojs.core.plugin.PluginAutoWake
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.PluginBindRefusedException
 import org.autojs.autojs.core.plugin.isPluginBindRefused
 import org.autojs.autojs.core.plugin.center.InstalledPluginMetadataStore
@@ -404,7 +405,17 @@ object OcrPluginHost {
             OcrPluginSelection.installedProfiles(discovered.mapNotNull { item -> item.pluginInfo }, engineId, engine, variant)
         }
         if (discovered.isEmpty()) {
-            return buildUnmatchedSelectionFailure(context, discovered, selectionLabel, engine, installedProfiles)
+            // No OCR plugin at all: guides to the official plugin of the requested engine (docs/feedback-680/ROADMAP.md P5.1).
+            // zh-CN: 没有任何 OCR 插件: 引导安装所请求引擎的官方插件 (docs/feedback-680/ROADMAP.md P5.1).
+            val guided = when (engine) {
+                "paddle-ocr" -> MissingPluginGuide.official("paddleocr.v6.small")
+                "rapid-ocr" -> MissingPluginGuide.official("rapidocr.ppocrv6")
+                else -> MissingPluginGuide.official("mlkitocr")
+            }
+            return MissingPluginGuide.missing(
+                buildUnmatchedSelectionFailure(context, discovered, selectionLabel, engine, installedProfiles),
+                MissingPluginGuide.plugin(guided),
+            )
         }
         val scopedInfoItems = discovered.filter { item ->
             item.pluginInfo?.let { matchesSelectionCriteria(it, engineId, engine, variant, profile) } == true

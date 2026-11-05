@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.lua
 
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.lua.runtime.api.ILuaExecutionSession
 import org.autojs.plugin.lua.runtime.api.ILuaRuntimeProvider
 import org.autojs.plugin.lua.runtime.api.LuaRuntimeCodec
@@ -232,7 +233,11 @@ internal class LuaRuntimePluginHost(
                 code = LuaRuntimeHostFailureCode.LUA_RUNTIME_UNAVAILABLE,
                 message = "No eligible Lua runtime provider is available",
                 evaluations = evaluations + selected.evaluations,
-            )
+            ).let { error ->
+                // No provider was evaluated: none is installed, guides to install it (docs/feedback-680/ROADMAP.md P5.1).
+                // zh-CN: 没有评估到任何提供者: 一个都没安装, 引导安装 (docs/feedback-680/ROADMAP.md P5.1).
+                if (error.evaluations.isEmpty()) MissingPluginGuide.missing(error, MissingPluginGuide.plugin(MissingPluginGuide.official("lua.runtime"))) else error
+            }
             is LuaRuntimeProviderSelectionResult.Ambiguous -> throw LuaRuntimeHostException(
                 code = LuaRuntimeHostFailureCode.LUA_RUNTIME_AMBIGUOUS,
                 message = "Multiple eligible Lua runtime providers are available",

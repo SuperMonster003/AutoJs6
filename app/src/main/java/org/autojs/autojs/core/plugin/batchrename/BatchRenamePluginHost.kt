@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.batchrename.api.BatchRenameCapabilityKeys
 import org.autojs.plugin.batchrename.api.BatchRenameContract
 import org.autojs.plugin.batchrename.api.BatchRenameLimits
@@ -44,6 +45,7 @@ object BatchRenamePluginHost {
         category = BatchRenamePluginActions.SERVICE_CATEGORY,
         tag = "BatchRenamePluginHost",
         moduleLabel = "Batch Rename plugin",
+        guidePackageName = MissingPluginGuide.official("batch.rename"),
         proxyFactory = { binder -> IBatchRenamePlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> proxy.getInfo() },
     )
@@ -90,7 +92,7 @@ object BatchRenamePluginHost {
      * zh-CN: `files.batchRename` 当前能否找到已安装, 已启用, 已授权且兼容的插件; 从不抛出.
      */
     suspend fun isAvailable(context: Context): Boolean = try {
-        selectForScript(context)
+        MissingPluginGuide.quietly { selectForScript(context) }
         true
     } catch (e: CancellationException) {
         throw e

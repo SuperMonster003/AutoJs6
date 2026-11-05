@@ -12,6 +12,7 @@ import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginStateChangeRegistry
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs6.BuildConfig
 import org.autojs.plugin.compose.api.ComposeUiContract
 import org.autojs.plugin.compose.api.ComposeUiIds
@@ -43,12 +44,20 @@ class ComposeUiPluginHost(context: Context) : AutoCloseable {
         PluginStateChangeRegistry.addListener(changed)
     }
 
-    @Synchronized fun load(): ComposeUiPluginLoader.Loaded {
+    fun load(): ComposeUiPluginLoader.Loaded = load(guide = true)
+
+    @Synchronized private fun load(guide: Boolean): ComposeUiPluginLoader.Loaded {
         check(!closed)
         val inventory = AndroidInventory(context)
         ComposeUiPluginSelection.beforeLoad(inventory, BuildConfig.VERSION_CODE.toLong())?.let {
             cached = null
-            throw ComposeUiError.selection(context, it)
+            val error = ComposeUiError.selection(context, it)
+            // Guides the script to install the plugin; a probe only reads availability (docs/feedback-680/ROADMAP.md P5.1).
+            // zh-CN: 引导脚本安装插件; 探测只读取可用性 (docs/feedback-680/ROADMAP.md P5.1).
+            if (guide && it == SelectionFailure.MISSING) {
+                throw MissingPluginGuide.missing(error, MissingPluginGuide.plugin(ComposeUiIds.PLUGIN_PACKAGE_NAME, "3-Block Compose"))
+            }
+            throw error
         }
         val identity = inventory.identity()
         cached?.takeIf { it.identity == identity }?.let { return it }
@@ -56,7 +65,7 @@ class ComposeUiPluginHost(context: Context) : AutoCloseable {
         return loader.load(context, identity, BuildConfig.COMPOSE_UI_SHARED_FINGERPRINT).also { cached = it }
     }
 
-    fun isAvailable(): Boolean = try { load(); true } catch (_: ComposeUiError) { false }
+    fun isAvailable(): Boolean = try { load(guide = false); true } catch (_: ComposeUiError) { false }
 
     internal fun watch(identity: ComposeUiPluginLoader.Package, invalidated: (Throwable) -> Unit): Closeable {
         val watch = synchronized(this) { check(!closed); subscriptions.add(identity, invalidated) }

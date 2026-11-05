@@ -20,6 +20,7 @@ import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs6.R
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.speech.api.ISpeechPlugin
@@ -85,6 +86,7 @@ object SpeechPluginHost {
         category = SpeechPluginActions.SERVICE_CATEGORY,
         tag = "SpeechPluginHost",
         moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.macaw.speech"),
         proxyFactory = { binder -> ISpeechPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = defaultEnabled,

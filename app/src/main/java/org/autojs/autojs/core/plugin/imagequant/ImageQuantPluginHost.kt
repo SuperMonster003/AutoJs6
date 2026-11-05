@@ -10,6 +10,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
 import org.autojs.autojs.AbstractAutoJs
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.nativealign.NativeLibraryAlignment
 import org.autojs.autojs.core.plugin.nativealign.NativePageAlignmentException
 import org.autojs.autojs.core.plugin.nativealign.NativePageSize
@@ -609,7 +610,9 @@ object ImageQuantPluginHost {
                 "Image Quantization plugin changed while its native runtime was loaded; restart AutoJs6 before using it again"
             else -> "Image Quantization plugin is incompatible or its native runtime is unavailable ($code)"
         }
-        return ImageQuantPluginLoadException(code, message)
+        val error = ImageQuantPluginLoadException(code, message)
+        // Guides the script to install the plugin (docs/feedback-680/ROADMAP.md P5.1). zh-CN: 引导脚本安装该插件 (docs/feedback-680/ROADMAP.md P5.1).
+        return if (code == ImageQuantPluginLoadError.PLUGIN_NOT_FOUND) MissingPluginGuide.missing(error, MissingPluginGuide.plugin(packageName, PLUGIN_LABEL)) else error
     }
 
     private fun queryServices(packageManager: PackageManager, packageName: String): List<ServiceInfo> {

@@ -70,4 +70,9 @@
         android:title="@string/text_global_settings"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/action_upgrade_guide"
+        android:title="@string/text_upgrade_guide_6_7_to_6_8"
+        app:showAsAction="never" />
+
 </menu>

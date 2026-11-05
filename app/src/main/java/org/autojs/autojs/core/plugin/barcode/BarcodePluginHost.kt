@@ -30,6 +30,7 @@ import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.center.PluginVariantPriorityStore
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.center.PluginWakeManager
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
@@ -251,7 +252,9 @@ object BarcodePluginHost {
         moduleLabel: String,
     ): IllegalStateException {
         if (discovered.isEmpty()) {
-            return IllegalStateException(context.getString(R.string.error_missing_required_plugin_for_module_label, moduleLabel))
+            // Guides the script to install the official plugin (docs/feedback-680/ROADMAP.md P5.1). zh-CN: 引导脚本安装官方插件 (docs/feedback-680/ROADMAP.md P5.1).
+            val error = IllegalStateException(context.getString(R.string.error_missing_required_plugin_for_module_label, moduleLabel))
+            return MissingPluginGuide.missing(error, MissingPluginGuide.plugin(MissingPluginGuide.official("mlkit.barcode"), moduleLabel))
         }
         val scopedInfoItems = discovered.filter { item ->
             item.pluginInfo?.let { matchesSelectionCriteria(it, engineId, engine, variant) } == true

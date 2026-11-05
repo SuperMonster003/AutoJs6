@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.mediainfo.api.IMediainfoPlugin
 import org.autojs.plugin.mediainfo.api.MediainfoOptionKeys
@@ -32,6 +33,7 @@ object MediainfoPluginHost {
         action = ACTION_MEDIAINFO,
         tag = "MediainfoPluginHost",
         moduleLabel = "MediaInfo plugin",
+        guidePackageName = MissingPluginGuide.official("mediainfo"),
         proxyFactory = { binder -> IMediainfoPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> proxy.getInfo() },
     )

@@ -19,6 +19,7 @@ import kotlinx.coroutines.withTimeout
 import org.autojs.autojs.App
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.ServiceBindingLease
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.typescript.api.ITypeScriptCompilationCallback
 import org.autojs.plugin.typescript.api.ITypeScriptCompilerPlugin
@@ -46,6 +47,7 @@ internal class TypeScriptCompilerPluginClient(
         action = TypeScriptPluginActions.COMPILER,
         tag = LOG_TAG,
         moduleLabel = MODULE_LABEL,
+        guidePackageName = MissingPluginGuide.official("typescript"),
         proxyFactory = ITypeScriptCompilerPlugin.Stub::asInterface,
         infoReader = { compiler -> compiler.compilerInfo.toPluginInfo() },
         // Selection only needs the compiler's static authority fingerprints; reusing them for an

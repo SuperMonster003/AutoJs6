@@ -25,6 +25,7 @@ import kotlinx.coroutines.withTimeout
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.center.PluginVariantPriorityStore
 import org.autojs.autojs.core.plugin.center.PluginWakeManager
 import org.autojs.autojs6.BuildConfig
@@ -70,6 +71,12 @@ class AidlPluginHost<I : IInterface>(
      * zh-CN: 以 `BIND_IMPORTANT` 绑定, 绑定期间把插件进程提升到宿主的前台重要性.
      */
     private val important: Boolean = false,
+    /**
+     * The package of the official plugin to guide for when no plugin of [action] is installed (docs/feedback-680/ROADMAP.md
+     * P5.1); null for hosts without one, which then fail without the guide.
+     * zh-CN: 没有安装任何 [action] 插件时要引导安装的官方插件包名 (docs/feedback-680/ROADMAP.md P5.1); 没有对应官方插件的宿主为 null, 失败时不引导.
+     */
+    private val guidePackageName: String? = null,
 ) {
 
     private fun isDefaultEnabled(context: Context, packageName: String): Boolean =
@@ -355,7 +362,8 @@ class AidlPluginHost<I : IInterface>(
         label: String,
     ): IllegalStateException {
         if (discovered.isEmpty()) {
-            return IllegalStateException(context.getString(R.string.error_missing_required_plugin_for_module_label, label))
+            val error = IllegalStateException(context.getString(R.string.error_missing_required_plugin_for_module_label, label))
+            return guidePackageName?.let { MissingPluginGuide.missing(error, MissingPluginGuide.plugin(it, label)) } ?: error
         }
         val scopedInfoItems = discovered.filter { item ->
             item.pluginInfo?.let { matchesSelectionCriteria(it, engineId, engine, variant) } == true

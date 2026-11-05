@@ -3,6 +3,7 @@ package org.autojs.autojs.core.plugin.text
 import android.content.Context
 import android.os.Bundle
 import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.pinyin.api.IPinyinPlugin
 import org.autojs.plugin.pinyin.api.PinyinPluginActions
@@ -18,6 +19,7 @@ object PinyinPluginHost {
         action = ACTION_PINYIN,
         tag = "PinyinPluginHost",
         moduleLabel = "Pinyin plugin",
+        guidePackageName = MissingPluginGuide.official("pinyin"),
         proxyFactory = { binder -> IPinyinPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> proxy.getInfo() },
     )

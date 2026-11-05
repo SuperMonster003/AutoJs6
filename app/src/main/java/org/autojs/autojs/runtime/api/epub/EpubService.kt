@@ -2,6 +2,7 @@ package org.autojs.autojs.runtime.api.epub
 
 import android.content.Context
 import org.autojs.autojs6.R
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.epub.EpubBookClient
 import org.autojs.autojs.core.plugin.epub.EpubError
 import org.autojs.autojs.core.plugin.epub.EpubErrorMapper
@@ -70,7 +71,7 @@ class EpubService(context: Context, private val scriptRuntime: ScriptRuntime) : 
 
     /** Whether a compatible, enabled EPUB plugin answers right now; never throws. zh-CN: 当前是否有兼容且启用的 EPUB 插件应答; 从不抛出. */
     suspend fun isAvailable(): Boolean = try {
-        EpubPluginHost.getCapabilities(appContext)
+        MissingPluginGuide.quietly { EpubPluginHost.getCapabilities(appContext) }
         true
     } catch (_: EpubPluginException) {
         false

@@ -16,6 +16,7 @@ import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.terminal.api.ITerminalCallback
 import org.autojs.plugin.terminal.api.ITerminalPlugin
@@ -49,6 +50,7 @@ object TerminalPluginHost {
         category = TerminalActions.SERVICE_CATEGORY,
         tag = "TerminalPluginHost",
         moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.shell.terminal"),
         proxyFactory = { binder -> ITerminalPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = defaultEnabled,

@@ -5,6 +5,7 @@ import android.os.Build;
 import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide;
 import org.autojs.autojs.core.plugin.javapackage.PluginJavaPackageMessages;
 import org.autojs.autojs.core.plugin.jvm.JvmSourceUserFacingException;
 import org.autojs.autojs.core.plugin.lua.AndroidLuaRuntimeFailureMessages;
@@ -141,6 +142,15 @@ public class ScriptEngineService {
                         message = withGuidance(uncaughtException.getMessage(), logJavaScriptRuntimeFailure(scriptEngine, uncaughtException));
                     }
                 }
+                if (!ScriptInterruptedException.causedByInterrupt(e)) {
+                    // Guides to install a missing plugin the failure was tagged with (docs/feedback-680/ROADMAP.md P5.1).
+                    // zh-CN: 失败被标记了缺失的插件时, 引导安装 (docs/feedback-680/ROADMAP.md P5.1).
+                    Object runKey = engine instanceof JavaScriptEngine jsEngine ? jsEngine.getRuntime() : engine != null ? engine : execution;
+                    MissingPluginGuide.onScriptFailure(runKey, e);
+                    if (engine != null) {
+                        MissingPluginGuide.onScriptFailure(runKey, engine.getUncaughtException());
+                    }
+                }
                 if (message != null) {
                     Log.e(TAG, message);
                     // ViewUtils.showToast(mApplicationContext, getLanguageContext().getString(R.string.text_error) + ": " + message, true);
@@ -176,7 +186,7 @@ public class ScriptEngineService {
     ) {
         String mappedStackTrace = TypeScriptRuntimeStackTraceFormatter.format(engine, error);
         engine.getRuntime().console.error(mappedStackTrace == null ? error : mappedStackTrace);
-        String guidance = PluginJavaPackageMessages.forError(error);
+        String guidance = PluginJavaPackageMessages.forErrorOfRun(error, engine.getRuntime());
         if (guidance != null) {
             engine.getRuntime().console.error(guidance);
         }

@@ -47,6 +47,9 @@ import kotlin.coroutines.resumeWithException
 object NodeJsRuntimePluginHost {
 
     private const val TAG = "NodeJsRuntimePluginHost"
+
+    /** The message of the failure for "no usable Node.js runtime plugin" (read by [NodePluginJavaScriptEngine]). zh-CN: "没有可用的 Node.js 运行时插件" 失败的消息 (由 [NodePluginJavaScriptEngine] 读取). */
+    const val NO_RUNTIME_PLUGIN_MESSAGE = "No enabled trusted Node.js runtime plugin service found."
     private const val PLUGIN_PERMISSION = "org.autojs.permission.PLUGIN"
     private const val DEFAULT_BIND_TIMEOUT_MS = 10_000L
 
@@ -198,7 +201,7 @@ object NodeJsRuntimePluginHost {
     suspend fun probe(context: Context): Bundle {
         val discovery = discoverDetailed(context)
         val candidate = discovery.candidates.firstOrNull()
-            ?: throw NodeRuntimePluginUnavailableException("No enabled trusted Node.js runtime plugin service found.")
+            ?: throw NodeRuntimePluginUnavailableException(NO_RUNTIME_PLUGIN_MESSAGE)
         val (acquired, runtimeInfo) = acquireRuntimeInfo(context, candidate, refresh = true)
         return Bundle(runtimeInfo).apply {
             putLong("hostDiscoveryElapsedMs", discovery.elapsedMs)
@@ -212,7 +215,7 @@ object NodeJsRuntimePluginHost {
     suspend fun prewarm(context: Context, request: Bundle = Bundle.EMPTY): Bundle {
         val discovery = discoverDetailed(context)
         val candidate = discovery.candidates.firstOrNull()
-            ?: throw NodeRuntimePluginUnavailableException("No enabled trusted Node.js runtime plugin service found.")
+            ?: throw NodeRuntimePluginUnavailableException(NO_RUNTIME_PLUGIN_MESSAGE)
         val (acquired, _) = acquireRuntimeInfo(context, candidate)
         val negotiatedRequest = Bundle(request).apply {
             putInt(NodeJsRuntimeContract.KEY_CONTRACT_VERSION, NodeJsRuntimeContract.CONTRACT_VERSION)
@@ -269,7 +272,7 @@ object NodeJsRuntimePluginHost {
     ): ScriptRunResult {
         val discovery = discoverDetailed(context)
         val candidate = discovery.candidates.firstOrNull()
-            ?: throw NodeRuntimePluginUnavailableException("No enabled trusted Node.js runtime plugin service found.")
+            ?: throw NodeRuntimePluginUnavailableException(NO_RUNTIME_PLUGIN_MESSAGE)
         val acquired: AcquiredRuntime
         val runtimeInfo: Bundle
         try {

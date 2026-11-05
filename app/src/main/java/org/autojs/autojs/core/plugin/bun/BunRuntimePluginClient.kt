@@ -11,6 +11,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.bun.runtime.api.BunPluginActions
 import org.autojs.plugin.bun.runtime.api.BunPluginCapabilityKeys
 import org.autojs.plugin.bun.runtime.api.BunPluginIds
@@ -24,6 +25,7 @@ internal object BunRuntimePluginClient {
         category = BunPluginActions.CATEGORY,
         tag = "BunRuntimePluginClient",
         moduleLabel = "Bun Runtime",
+        guidePackageName = MissingPluginGuide.official("bun.runtime"),
         proxyFactory = IBunRuntimePlugin.Stub::asInterface,
         infoReader = { runtime ->
             val descriptor = runtime.asBinder().interfaceDescriptor

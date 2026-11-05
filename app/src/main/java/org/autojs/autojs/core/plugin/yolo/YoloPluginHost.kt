@@ -17,6 +17,7 @@ import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginSignatureUtils
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs6.BuildConfig
 import org.autojs.plugin.common.api.PluginCapabilityKeys
 import org.autojs.plugin.common.api.PluginInfo
@@ -54,6 +55,7 @@ object YoloPluginHost {
         action = YoloContract.SERVICE_ACTION,
         tag = "YoloPluginHost",
         moduleLabel = "YOLO",
+        guidePackageName = MissingPluginGuide.official("yolo.ncnn"),
         proxyFactory = { binder ->
             requireNotNull(IYoloProvider.Stub.asInterface(binder)) {
                 "YOLO provider Binder has no AIDL interface"

@@ -10,6 +10,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
 import org.autojs.autojs.AbstractAutoJs
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.nativealign.NativeLibraryAlignment
 import org.autojs.autojs.core.plugin.nativealign.NativePageAlignmentException
 import org.autojs.autojs.core.plugin.nativealign.NativePageSize
@@ -493,7 +494,9 @@ object OpenCvPluginHost {
                 "OpenCV plugin supports host version ${maxHostVersion ?: "unknown"} or lower; current version is ${BuildConfig.VERSION_CODE}"
             else -> "OpenCV plugin is incompatible or its native runtime is unavailable ($code)"
         }
-        return OpenCvPluginLoadException(code, message)
+        val error = OpenCvPluginLoadException(code, message)
+        // Guides the script to install the plugin (docs/feedback-680/ROADMAP.md P5.1). zh-CN: 引导脚本安装该插件 (docs/feedback-680/ROADMAP.md P5.1).
+        return if (code == OpenCvPluginLoadError.PLUGIN_NOT_FOUND) MissingPluginGuide.missing(error, MissingPluginGuide.plugin(packageName, PLUGIN_LABEL)) else error
     }
 
     private fun queryServices(packageManager: PackageManager, packageName: String): List<ServiceInfo> {

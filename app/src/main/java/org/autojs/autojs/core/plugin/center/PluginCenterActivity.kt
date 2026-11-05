@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -16,6 +17,7 @@ import org.autojs.autojs.ui.widget.SearchViewItem
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils.onceGlobalLayout
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardDialog
+import org.autojs.autojs.core.plugin.guide.UpgradeGuideDocs
 import org.autojs.autojs.util.ViewUtils.setMenuIconsColorByThemeColorLuminance
 import org.autojs.autojs.util.ViewUtils.setNavigationIconColorByThemeColorLuminance
 import org.autojs.autojs.util.ViewUtils.setTitlesTextColorByThemeColorLuminance
@@ -75,6 +77,12 @@ class PluginCenterActivity : BaseActivity() {
         }
 
         setToolbarAsBack(titleRes)
+
+        if (savedInstanceState == null) {
+            intent.getStringArrayExtra(EXTRA_WIZARD_PRESELECT)?.toSet()?.takeIf { it.isNotEmpty() }?.let { preselect ->
+                PluginInstallWizardDialog.show(this, lifecycleScope, preselect = preselect)
+            }
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -140,6 +148,10 @@ class PluginCenterActivity : BaseActivity() {
                 PluginCenterSettingsActivity.launch(this)
                 true
             }
+            R.id.action_upgrade_guide -> {
+                UpgradeGuideDocs.open(this)
+                true
+            }
             else -> super.onOptionsItemSelected(item)
         }
     }
@@ -182,6 +194,7 @@ class PluginCenterActivity : BaseActivity() {
         private const val EXTRA_SOURCE_SCOPE = "extra_source_scope"
         private const val EXTRA_VARIANT_DISPLAY_MODE = "extra_variant_display_mode"
         private const val EXTRA_INITIAL_QUERY = "extra_initial_query"
+        private const val EXTRA_WIZARD_PRESELECT = "extra_wizard_preselect"
 
         @JvmOverloads
         fun launch(
@@ -198,6 +211,24 @@ class PluginCenterActivity : BaseActivity() {
                 }
             }.startSafely(context)
         }
+
+        /**
+         * Opens the Plugin center with the plugin install wizard on top, [packageNames] selected
+         * (docs/feedback-680/ROADMAP.md T7). Adds FLAG_ACTIVITY_NEW_TASK for a non-activity [context].
+         * zh-CN: 打开插件中心并在其上打开插件安装向导, 预选 [packageNames] (docs/feedback-680/ROADMAP.md T7). [context] 不是 Activity 时加 FLAG_ACTIVITY_NEW_TASK.
+         */
+        @JvmStatic
+        fun launchInstallWizard(context: Context, packageNames: Collection<String>) {
+            installWizardIntent(context, packageNames)
+                .apply { if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                .startSafely(context)
+        }
+
+        /** The intent of [launchInstallWizard], also used by notifications. zh-CN: [launchInstallWizard] 的 Intent, 通知也用它. */
+        @JvmStatic
+        fun installWizardIntent(context: Context, packageNames: Collection<String>): Intent =
+            Intent(context, PluginCenterActivity::class.java)
+                .putExtra(EXTRA_WIZARD_PRESELECT, packageNames.distinct().toTypedArray())
 
         fun launchAdditionalVariants(context: Context) {
             Intent(context, PluginCenterActivity::class.java)

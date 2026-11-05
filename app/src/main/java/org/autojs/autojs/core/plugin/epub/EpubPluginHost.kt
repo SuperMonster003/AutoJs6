@@ -14,6 +14,7 @@ import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.epub.api.EpubActions
 import org.autojs.plugin.epub.api.EpubCapabilityKeys
@@ -59,6 +60,7 @@ object EpubPluginHost {
         category = EpubActions.SERVICE_CATEGORY,
         tag = "EpubPluginHost",
         moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.folio.epub"),
         proxyFactory = { binder -> IEpubPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = defaultEnabled,

@@ -1,5 +1,6 @@
 package org.autojs.autojs.engine.module
 
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePluginAccess
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePluginMessages
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePluginState
@@ -123,7 +124,10 @@ internal class ScriptModuleUnavailableException private constructor(
             val error = errorObject(cx, scope, text, libraryId, reason)
             val line = IntArray(1)
             val sourceName = Context.getSourcePositionFromStack(line)
-            return ScriptModuleUnavailableException(error, sourceName, line[0], moduleId, libraryId, reason, text)
+            val exception = ScriptModuleUnavailableException(error, sourceName, line[0], moduleId, libraryId, reason, text)
+            // Guides to install the plugin when it is missing (docs/feedback-680/ROADMAP.md P5.1). zh-CN: 插件未安装时引导安装 (docs/feedback-680/ROADMAP.md P5.1).
+            if (reason != ScriptModulePluginState.Reason.NOT_INSTALLED) return exception
+            return MissingPluginGuide.missing(exception, MissingPluginGuide.plugin(ScriptModulePlugins.PACKAGE_NAME, ScriptModulePlugins.PLUGIN_TITLE))
         }
 
         /** The `Error` for [text] with the properties of this exception. */

@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs6.BuildConfig
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.mail.api.IMailPlugin
@@ -52,6 +53,7 @@ object MailPluginHost {
         category = MailActions.SERVICE_CATEGORY,
         tag = "MailPluginHost",
         moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.stamp.mail"),
         proxyFactory = { binder -> IMailPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(MailIds.ENGINE),

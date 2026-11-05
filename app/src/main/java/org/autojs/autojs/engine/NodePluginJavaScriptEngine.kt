@@ -3,6 +3,7 @@ package org.autojs.autojs.engine
 import android.content.Context
 import android.util.Log
 import org.autojs.autojs.core.console.ConsoleImpl
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.plugin.center.PluginStorageAccess
 import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
@@ -321,9 +322,17 @@ class NodePluginJavaScriptEngine(
             "Node plugin execution failed sourceName=${request.sourceName} " +
                     "exitCode=${result.exitCode ?: 1}$errorCode message=$message",
         )
-        throw NodePluginScriptExecutionException(
+        val error = NodePluginScriptExecutionException(
             "Node.js runtime plugin execution failed with exitCode=${result.exitCode ?: 1}$errorCode: $message",
         )
+        // No usable Node.js runtime plugin: guides to install it (docs/feedback-680/ROADMAP.md P5.1).
+        // zh-CN: 没有可用的 Node.js 运行时插件: 引导安装 (docs/feedback-680/ROADMAP.md P5.1).
+        if (result.errorName == NodeRuntimePluginUnavailableException::class.java.simpleName &&
+            result.errorMessage == NodeJsRuntimePluginHost.NO_RUNTIME_PLUGIN_MESSAGE
+        ) {
+            throw MissingPluginGuide.missing(error, MissingPluginGuide.plugin(PluginStorageAccess.NODE_PACKAGE))
+        }
+        throw error
     }
 
     private fun printScriptOutput(level: Int, text: String) {

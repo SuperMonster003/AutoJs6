@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeout
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs6.BuildConfig
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.installer.api.IInstallerCallback
@@ -54,6 +55,7 @@ object InstallerPluginHost {
         category = InstallerActions.SERVICE_CATEGORY,
         tag = "InstallerPluginHost",
         moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.setup.installer"),
         proxyFactory = { binder -> IInstallerPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(InstallerIds.ENGINE),

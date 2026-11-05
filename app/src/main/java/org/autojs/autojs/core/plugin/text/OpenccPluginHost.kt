@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.text
 
 import android.content.Context
 import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.opencc.api.IOpenccPlugin
 import org.autojs.plugin.opencc.api.OpenccConversionTypes
@@ -18,6 +19,7 @@ object OpenccPluginHost {
         action = ACTION_OPENCC,
         tag = "OpenccPluginHost",
         moduleLabel = "OpenCC plugin",
+        guidePackageName = MissingPluginGuide.official("three.hanzi.cc"),
         proxyFactory = { binder -> IOpenccPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> proxy.getInfo() },
     )

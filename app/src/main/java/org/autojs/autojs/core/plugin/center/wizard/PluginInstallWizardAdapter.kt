@@ -91,6 +91,12 @@ class PluginInstallWizardAdapter(
 
     fun selectAll() = setSelection(selectableItems.map { it.packageName })
 
+    /**
+     * Adapter position of the row of [packageName], or -1 when it is not shown.
+     * zh-CN: [packageName] 所在行的适配器位置, 未显示时为 -1.
+     */
+    fun positionOf(packageName: String): Int = rows.indexOfFirst { it is PluginInstallWizardRow.Plugin && it.item.packageName == packageName }
+
     fun clearSelection() = setSelection(emptyList())
 
     private fun toggle(item: PluginInstallWizardItem) {

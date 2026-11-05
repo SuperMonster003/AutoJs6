@@ -10,6 +10,7 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.plugin.common.api.PluginCapabilityKeys
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.screencolorpicker.api.IScreenColorPickerPlugin
@@ -25,6 +26,7 @@ object ScreenColorPickerPluginHost {
         action = ACTION_SCREEN_COLOR_PICKER,
         tag = "ScreenColorPickerHost",
         moduleLabel = "3-Color Picker",
+        guidePackageName = MissingPluginGuide.official("three.color.picker"),
         proxyFactory = { binder -> IScreenColorPickerPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         preBindValidator = ::validateService,

@@ -24,6 +24,7 @@ import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs6.R
 import org.autojs.plugin.alarm.api.AlarmBundles
 import org.autojs.plugin.alarm.api.AlarmCapabilityKeys
@@ -94,6 +95,7 @@ object AlarmPluginHost {
         category = AlarmPluginActions.SERVICE_CATEGORY,
         tag = LOG_TAG,
         moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.chime.alarm"),
         proxyFactory = { binder -> IAlarmPlugin.Stub.asInterface(binder) },
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = defaultEnabled,

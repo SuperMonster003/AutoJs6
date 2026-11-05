@@ -1,5 +1,6 @@
 package org.autojs.autojs.runtime.api.modules.mail
 
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.mail.MailError
 import org.autojs.autojs.core.plugin.mail.MailErrorMapper
 import org.autojs.autojs.core.plugin.mail.MailPluginException
@@ -103,8 +104,16 @@ internal object MailJsErrors {
         else -> newMailError(cx, scope, MailErrorMapper.fromThrowable(error, MailErrorMapper.Phase.CALL), error)
     }
 
-    fun toJs(scriptRuntime: ScriptRuntime, error: Throwable): Any? =
-        RhinoUtils.withRhinoContext(scriptRuntime) { cx -> toJs(cx, scriptRuntime.topLevelScope, error) }
+    fun toJs(scriptRuntime: ScriptRuntime, error: Throwable): Any? {
+        guide(scriptRuntime, error)
+        return RhinoUtils.withRhinoContext(scriptRuntime) { cx -> toJs(cx, scriptRuntime.topLevelScope, error) }
+    }
+
+    // A missing plugin is tagged on a background thread, so the guide learns of it here, also when the script catches it.
+    // zh-CN: 缺失的插件在后台线程上标记, 因此在这里通知引导, 脚本捕获该失败时也一样.
+    private fun guide(scriptRuntime: ScriptRuntime, error: Throwable) {
+        if (error !is JavaScriptException) MissingPluginGuide.reportTagged(scriptRuntime, error)
+    }
 
     /** The exception that throws [toJs] of [error] into the calling script. zh-CN: 把 [error] 的 [toJs] 抛给调用脚本的异常. */
     fun jsException(cx: Context, scope: VarScope, error: Throwable): JavaScriptException {
@@ -117,6 +126,7 @@ internal object MailJsErrors {
     /** Throws [error] into the calling script. zh-CN: 把 [error] 抛给调用脚本. */
     fun throwInto(scriptRuntime: ScriptRuntime, error: Throwable): Nothing {
         if (error is JavaScriptException) throw error
+        guide(scriptRuntime, error)
         throw RhinoUtils.withRhinoContext(scriptRuntime) { cx -> jsException(cx, scriptRuntime.topLevelScope, error) }
     }
 
