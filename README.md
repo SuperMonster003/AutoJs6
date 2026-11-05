@@ -131,6 +131,15 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 - Android 操作系统
 - [API](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels) [24](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N) ([7.0](https://zh.wikipedia.org/wiki/Android_Nougat)) [[N](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N)] 及以上
 
+每个版本的 [发行页面](https://github.com/SuperMonster003/AutoJs6/releases) 提供 5 个 APK, 功能相同, 区别只在于文件名中的 ABI (内置原生库适用的 CPU 架构):
+
+- `arm64-v8a`: 64 位 ARM 设备, 即近年的绝大多数手机与平板
+- `armeabi-v7a`: 32 位 ARM 设备, 多为较旧的手机, 或只运行 32 位应用的系统
+- `x86_64` / `x86`: x86 架构的设备, 主要是电脑上的 Android 模拟器 (x86_64 为 64 位, x86 为 32 位)
+- `universal`: 包含以上全部 ABI, 可安装在任何设备上, 体积只略大于单一 ABI 版本 (以 6.8.0 为例约多 1.2 MB)
+
+不确定下载哪个时, 选择文件名含 `universal` 的 APK; 各 APK 签名与版本号相同, 之后可以互相覆盖安装.
+
 ******
 
 ### 指南
@@ -784,9 +793,9 @@ AutoJs6 项目拥有不同的构建变体, 其中 "inrt" 变体用于实现 Auto
 
 ```text
 前:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 后:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > 参阅: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)

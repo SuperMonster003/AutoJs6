@@ -131,6 +131,15 @@ Le Centre de plugins lit l'alignement dans l'index officiel et le manifest insta
 - Système d'exploitation Android
 - [API](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels) [24](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N) ([7.0](https://zh.wikipedia.org/wiki/Android_Nougat)) [[N](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N)] et au-dessus
 
+Chaque version de la [page des versions](https://github.com/SuperMonster003/AutoJs6/releases) propose 5 APK aux fonctionnalités identiques, qui ne diffèrent que par l'ABI indiquée dans le nom du fichier (l'architecture CPU des bibliothèques natives incluses):
+
+- `arm64-v8a`: appareils ARM 64 bits, c'est-à-dire presque tous les téléphones et tablettes récents
+- `armeabi-v7a`: appareils ARM 32 bits, surtout d'anciens téléphones, ou systèmes qui n'exécutent que des applications 32 bits
+- `x86_64` / `x86`: appareils x86, principalement les émulateurs Android sur ordinateur (x86_64 en 64 bits, x86 en 32 bits)
+- `universal`: contient toutes les ABI ci-dessus et s'installe sur n'importe quel appareil, pour une taille à peine supérieure à celle d'un APK à ABI unique (environ 1,2 Mo de plus pour la 6.8.0)
+
+En cas de doute, téléchargez l'APK dont le nom contient `universal`; tous les APK partagent la même signature et le même code de version, ils peuvent donc ensuite être installés les uns par-dessus les autres.
+
 ******
 
 ### Manuel
@@ -771,9 +780,9 @@ Voici une comparaison des noms de fichiers avant et après l'ajout des informati
 
 ```text
 Avant:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 Après:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > Voir aussi: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)

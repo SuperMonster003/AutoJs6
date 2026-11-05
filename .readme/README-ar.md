@@ -131,6 +131,15 @@
 - نظام تشغيل Android
 - [API](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels) [24](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N) ([7.0](https://zh.wikipedia.org/wiki/Android_Nougat)) [[N](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N)] وما بعده
 
+يوفر كل إصدار في [صفحة الإصدارات](https://github.com/SuperMonster003/AutoJs6/releases) 5 ملفات APK بالميزات نفسها, ولا تختلف إلا في ABI الموجودة في اسم الملف (معمارية المعالج للمكتبات الأصلية المضمنة):
+
+- `arm64-v8a`: أجهزة ARM بنظام 64 بت, أي معظم الهواتف والأجهزة اللوحية الحديثة
+- `armeabi-v7a`: أجهزة ARM بنظام 32 بت, غالبًا الهواتف الأقدم, أو الأنظمة التي لا تشغل إلا تطبيقات 32 بت
+- `x86_64` / `x86`: أجهزة x86, وأغلبها محاكيات Android على الحاسوب (x86_64 بنظام 64 بت, و x86 بنظام 32 بت)
+- `universal`: يحتوي على جميع ABI السابقة ويُثبَّت على أي جهاز, وحجمه أكبر قليلًا فقط من إصدار ABI واحد (نحو 1.2 MB إضافية في 6.8.0)
+
+إذا لم تكن متأكدًا, فنزّل ملف APK الذي يحتوي اسمه على `universal`; جميع ملفات APK لها التوقيع ورمز الإصدار نفسيهما, لذا يمكن لاحقًا تثبيت أحدها فوق الآخر.
+
 ******
 
 ### الدليل
@@ -771,9 +780,9 @@ File (ملف) | Settings (إعدادات) | Build, Execution, Deployment (الب
 
 ```text
 قبل:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 بعد:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > مرجع: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)

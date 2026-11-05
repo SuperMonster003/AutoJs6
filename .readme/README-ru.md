@@ -131,6 +131,15 @@ AutoJs4 также служит эталоном поведения для AutoJ
 - Операционная система Android
 - [API](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels) [24](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N) ([7.0](https://zh.wikipedia.org/wiki/Android_Nougat)) [[N](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N)] и выше
 
+Для каждой версии на [странице релизов](https://github.com/SuperMonster003/AutoJs6/releases) доступны 5 APK с одинаковыми функциями, которые различаются только ABI в имени файла (архитектурой процессора для встроенных нативных библиотек):
+
+- `arm64-v8a`: 64-битные устройства ARM, то есть почти все современные телефоны и планшеты
+- `armeabi-v7a`: 32-битные устройства ARM, в основном старые телефоны, или системы, которые запускают только 32-битные приложения
+- `x86_64` / `x86`: устройства x86, в основном эмуляторы Android на компьютере (x86_64 - 64-битная, x86 - 32-битная)
+- `universal`: содержит все перечисленные ABI и устанавливается на любое устройство, при этом лишь немного больше APK с одной ABI (в 6.8.0 примерно на 1,2 МБ)
+
+Если не уверены, скачайте APK, в имени которого есть `universal`; у всех APK одинаковые подпись и код версии, поэтому позже их можно устанавливать поверх друг друга.
+
 ******
 
 ### Руководство
@@ -771,9 +780,9 @@ File (Файл) | Settings (Настройки) | Build, Execution, Deployment (
 
 ```text
 До:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 После:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > смотрите: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)

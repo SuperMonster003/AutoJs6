@@ -131,6 +131,15 @@ AutoJs4 は AutoJs6 の動作基準でもあります. 一部の特定の場合�
 - Androidオペレーティングシステム
 - [API](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels) [24](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N) ([7.0](https://ja.wikipedia.org/wiki/Android_Nougat)) [[N](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N)] 以上
 
+各バージョンの [リリースページ](https://github.com/SuperMonster003/AutoJs6/releases) には機能が同じ 5 つの APK があり, 違いはファイル名の ABI (同梱されるネイティブライブラリの CPU アーキテクチャ) だけです:
+
+- `arm64-v8a`: 64 ビット ARM デバイス. 近年のほぼすべてのスマートフォンとタブレットが該当します
+- `armeabi-v7a`: 32 ビット ARM デバイス. 主に古いスマートフォン, または 32 ビットアプリのみを実行するシステム
+- `x86_64` / `x86`: x86 デバイス. 主にパソコン上の Android エミュレータ (x86_64 は 64 ビット, x86 は 32 ビット)
+- `universal`: 上記すべての ABI を含み, どのデバイスにもインストールできます. サイズは単一 ABI 版よりわずかに大きいだけです (6.8.0 では約 1.2 MB 増)
+
+迷ったときはファイル名に `universal` を含む APK をダウンロードしてください. すべての APK は署名とバージョンコードが同じなので, 後から相互に上書きインストールできます.
+
 ******
 
 ### マニュアル
@@ -771,9 +780,9 @@ AutoJs6 プロジェクトにはさまざまなビルドバリアントがあり
 
 ```text
 前:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 後:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > 参照: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)

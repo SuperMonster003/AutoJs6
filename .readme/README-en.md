@@ -131,6 +131,15 @@ Plugin Center reads native page alignment from the official index and installed 
 - Android Operating System
 - [API](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels) [24](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N) ([7.0](https://zh.wikipedia.org/wiki/Android_Nougat)) [[N](https://developer.android.com/reference/android/os/Build.VERSION_CODES#N)] and above
 
+Each version on the [releases page](https://github.com/SuperMonster003/AutoJs6/releases) comes with 5 APKs that have the same features and differ only in the ABI in the file name (the CPU architecture of the bundled native libraries):
+
+- `arm64-v8a`: 64-bit ARM devices, which covers almost all recent phones and tablets
+- `armeabi-v7a`: 32-bit ARM devices, mostly older phones, or systems that run only 32-bit apps
+- `x86_64` / `x86`: x86 devices, mainly Android emulators on computers (x86_64 is 64-bit, x86 is 32-bit)
+- `universal`: contains all of the ABIs above and installs on any device, while being only slightly larger than a single-ABI APK (about 1.2 MB more in 6.8.0)
+
+If unsure, download the APK whose file name contains `universal`; all APKs share the same signature and version code, so they can later be installed over each other.
+
 ******
 
 ### Manual
@@ -771,9 +780,9 @@ Below is the comparison of filenames before and after appending the digest infor
 
 ```text
 Before:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 After:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > Reference: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)

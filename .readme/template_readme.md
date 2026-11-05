@@ -109,6 +109,15 @@
 - {{ li_environment_android_os }}
 - {{ li_environment_api_requirement }}
 
+{{ p_environment_apk_choice }}:
+
+- `arm64-v8a`: {{ li_environment_apk_arm64_v8a }}
+- `armeabi-v7a`: {{ li_environment_apk_armeabi_v7a }}
+- `x86_64` / `x86`: {{ li_environment_apk_x86 }}
+- `universal`: {{ li_environment_apk_universal }}
+
+{{ p_environment_apk_unsure }}.
+
 ******
 
 ### {{ h3_manual }}
@@ -347,9 +356,9 @@
 
 ```text
 {{ label_before }}:
-autojs6-v6.6.2-arm64-v8a.apk
+autojs6-v6.8.0-arm64-v8a.apk
 {{ label_after }}:
-autojs6-v6.6.2-arm64-v8a-0f2a9d74.apk
+autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 ```
 
 > {{ text_reference }}: [Android Docs](https://developer.android.com/studio/run?hl=zh-cn)
