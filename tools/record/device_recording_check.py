@@ -1,7 +1,7 @@
 """Reruns the Node bridge recording suite and the core/record kernel stereo check on a device (3-Slate Studio P1.2).
 
 Usage: py -3.12 -I tools/record/device_recording_check.py -s SERIAL [--suite all|node|kernel] [--app APK] [--test APK]
-       [--auto-consent] [--timeout 900]
+       [--auto-consent] [--reset-projection-appop] [--timeout 900]
 
 Runs the instrumentation classes of docs/dev/runtime-node-recording-2026-10-17.md (NodeScreenRecordingDeviceTest with
 RECORD_AUDIO granted, NodeScreenRecordingPermissionDeviceTest with it revoked) and RecordingKernelDeviceTest (stereo
@@ -11,6 +11,9 @@ prints one line per test (PASS / FAIL / SKIP and seconds) and the key numbers of
 - Consent: by default the instrumentation gets manualConsent=true, so the person at the device taps "Start now" in
   every screen capture dialog (7 dialogs for --suite all, each within about 25 s of it appearing); the harness only
   waits for the dialog to close. --auto-consent lets the harness click the dialog itself: for emulators only.
+- The tests wait for each dialog, so they fail when the host's PROJECT_MEDIA app op is "allow" (Android then grants
+  screen capture without a dialog). The precheck stops in that case; --reset-projection-appop sets the app op to
+  "default" for the run and restores "allow" afterwards.
 - --app / --test install the host and androidTest APKs first (install -r -d -t). The Node runtime plugin must already
   be installed. Restoring the previous host build is left to the caller.
 - The RECORD_AUDIO grant of the host is restored afterwards. Evidence files that the tests write into the host's
@@ -22,6 +25,8 @@ zh-CN: 在设备上重跑 Node 桥接录制套件与 core/record 内核立体声
 并打印内核检查的关键数值.
 - 授权: 默认给插桩传 manualConsent=true, 每个录屏授权框都由设备旁的人点 "立即开始" (--suite all 共 7 次, 每次在弹出后约 25 s 内), 测试框架只等待它关闭.
   --auto-consent 让测试框架自己点击, 只用于模拟器.
+- 测试会等待每个授权框, 宿主的 PROJECT_MEDIA app op 为 "allow" 时 (Android 不弹框直接授权) 会失败. 此时预检查直接停止;
+  --reset-projection-appop 在运行期间把该 app op 设为 "default", 结束后恢复为 "allow".
 - --app / --test 先安装宿主与 androidTest APK (install -r -d -t). Node 运行时插件须已安装. 恢复原先的宿主构建由调用方负责.
 - 结束后恢复宿主的 RECORD_AUDIO 授予状态. 本次运行期间测试写进宿主外部文件目录的证据文件在读出关键数值后删除.
 """
@@ -35,6 +40,7 @@ PACKAGE = "org.autojs.autojs6"
 RUNNER = PACKAGE + ".test/androidx.test.runner.AndroidJUnitRunner"
 NODE_PACKAGE = "io.github.supermonster003.autojs6.plugin.nodejs"
 PERMISSION = "android.permission.RECORD_AUDIO"
+PROJECTION_APPOP = "PROJECT_MEDIA"
 FILES_DIR = "/sdcard/Android/data/" + PACKAGE + "/files"
 KERNEL_EVIDENCE = "record-kernel-stereo.json"
 NODE_CLASS = "org.autojs.autojs.engine.NodeScreenRecordingDeviceTest"
@@ -68,6 +74,20 @@ def set_permission(serial, grant):
     shell(serial, "pm %s %s %s" % ("grant" if grant else "revoke", PACKAGE, PERMISSION))
     if granted(serial) != grant:
         raise RuntimeError("RECORD_AUDIO could not be %s" % ("granted" if grant else "revoked"))
+
+
+def projection_appop(serial):
+    """Mode of the host's PROJECT_MEDIA app op ("default" when the op has no entry)."""
+    out = shell(serial, "appops get %s %s" % (PACKAGE, PROJECTION_APPOP)).strip()
+    if out.startswith(PROJECTION_APPOP + ":"):
+        return out.split(":", 1)[1].split(";", 1)[0].strip()
+    return "default"
+
+
+def set_projection_appop(serial, mode):
+    shell(serial, "appops set %s %s %s" % (PACKAGE, PROJECTION_APPOP, mode))
+    if projection_appop(serial) != mode:
+        raise RuntimeError("%s could not be set to %s" % (PROJECTION_APPOP, mode))
 
 
 def list_files(serial):
@@ -158,6 +178,8 @@ def main():
     parser.add_argument("--app")
     parser.add_argument("--test")
     parser.add_argument("--auto-consent", action="store_true", help="the harness clicks consent (emulators only)")
+    parser.add_argument("--reset-projection-appop", action="store_true",
+                        help="set PROJECT_MEDIA from allow to default for the run, restore it afterwards")
     parser.add_argument("--timeout", type=int, default=900)
     args = parser.parse_args()
     serial = args.serial
@@ -174,6 +196,11 @@ def main():
             return 1
     version = [l.strip() for l in shell(serial, "dumpsys package " + PACKAGE).splitlines() if "versionCode=" in l][:1]
     print("INFO host %s" % (version[0].split()[0] if version else "?"))
+    appop = projection_appop(serial)
+    if appop == "allow" and not args.reset_projection_appop:
+        print("FAIL precheck | %s is allow, so Android skips the consent dialogs the tests wait for; rerun with "
+              "--reset-projection-appop (restored afterwards)" % PROJECTION_APPOP)
+        return 1
     first = [c for c in (NODE_CLASS, KERNEL_CLASS) if args.suite in ("all", "node" if c == NODE_CLASS else "kernel")]
     manual = not args.auto_consent
     if manual:
@@ -183,6 +210,9 @@ def main():
     before = list_files(serial)
     results = []
     try:
+        if appop == "allow":
+            set_projection_appop(serial, "default")
+            print("INFO %s allow -> default for this run" % PROJECTION_APPOP)
         set_permission(serial, True)
         results += instrument(serial, first, manual, args.timeout)
         if args.suite in ("all", "node"):
@@ -194,6 +224,12 @@ def main():
             print("PASS restore RECORD_AUDIO granted=%s" % str(previous).lower())
         except Exception as error:
             print("FAIL restore RECORD_AUDIO | %s" % error)
+        if appop == "allow":
+            try:
+                set_projection_appop(serial, "allow")
+                print("PASS restore %s=allow" % PROJECTION_APPOP)
+            except Exception as error:
+                print("FAIL restore %s | %s" % (PROJECTION_APPOP, error))
         kernel_ok = kernel_numbers(serial) if KERNEL_CLASS in first else True
         created = sorted(list_files(serial) - before)
         for name in created:
