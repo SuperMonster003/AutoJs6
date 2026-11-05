@@ -45,6 +45,7 @@ import org.autojs.autojs.script.LuaScriptSource
 import org.autojs.autojs.script.PythonRuntimeChannelPolicy
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs.tool.UiHandler
+import org.autojs.autojs.ui.accessibility.A11yRestrictedSettingsGuide
 import org.autojs.autojs.util.StringUtils
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.BuildConfig
@@ -180,6 +181,7 @@ abstract class AbstractAutoJs protected constructor(val application: Application
             override fun onActivityResumed(activity: Activity) {
                 configKeepScreenOnWhenInForeground(activity)
                 appUtils.setCurrentActivity(activity)
+                A11yRestrictedSettingsGuide.onActivityResumed(activity)
             }
 
             private fun configKeepScreenOnWhenInForeground(activity: Activity) {

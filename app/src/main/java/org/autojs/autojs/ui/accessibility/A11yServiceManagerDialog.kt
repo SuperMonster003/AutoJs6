@@ -89,7 +89,7 @@ class A11yServiceManagerDialog private constructor(
      */
     private enum class StatusLevel(val fields: Set<Field>) {
         NONE(emptySet()),
-        BASIC(setOf(Field.SERVICE_STATUS, Field.SYSTEM_SETTINGS, Field.IN_PROCESS_INSTANCE, Field.EVENTS, Field.SELF_CHECK)),
+        BASIC(setOf(Field.SERVICE_STATUS, Field.SYSTEM_SETTINGS, Field.RESTRICTED_SETTINGS, Field.IN_PROCESS_INSTANCE, Field.EVENTS, Field.SELF_CHECK)),
         IMPORTANT(
             BASIC.fields + setOf(
                 Field.UPTIME, Field.LAST_EVENT, Field.WINDOWS, Field.ACTIVE_WINDOW_ROOT, Field.LATEST_PACKAGE, Field.LATEST_ACTIVITY,
@@ -353,6 +353,11 @@ class A11yServiceManagerDialog private constructor(
                         return@setOnClickListener
                     }
                     Field.STABLE_MODE -> { showStableModeAdvice(); return@setOnClickListener }
+                    Field.RESTRICTED_SETTINGS -> {
+                        permissionDialog?.dismiss()
+                        permissionDialog = A11yRestrictedSettingsGuide.show(context)
+                        return@setOnClickListener
+                    }
                     else -> Unit
                 }
                 val entry = latestReport?.entries?.firstOrNull { it.field == field } ?: return@setOnClickListener
@@ -371,7 +376,7 @@ class A11yServiceManagerDialog private constructor(
         val (min, max) = when (field) {
             Field.SERVICE_STATUS, Field.SYSTEM_SETTINGS, Field.UPTIME, Field.EVENTS, Field.WINDOWS -> 1 to 1
             Field.IN_PROCESS_INSTANCE, Field.LAST_EVENT, Field.ACTIVE_WINDOW_ROOT, Field.LATEST_PACKAGE, Field.LATEST_ACTIVITY, Field.LISTENERS -> 1 to 2
-            Field.ROOT_ACCESS, Field.WRITE_SECURE_SETTINGS, Field.SHIZUKU, Field.STABLE_MODE -> 1 to 2
+            Field.RESTRICTED_SETTINGS, Field.ROOT_ACCESS, Field.WRITE_SECURE_SETTINGS, Field.SHIZUKU, Field.STABLE_MODE -> 1 to 2
             Field.CONFIG, Field.SELF_CHECK -> return
         }
         row.value.minLines = min

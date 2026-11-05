@@ -15,6 +15,8 @@ import org.autojs.autojs.core.accessibility.node.NodeLifecycle
 import org.autojs.autojs.core.accessibility.node.default
 import org.autojs.autojs.core.accessibility.node.release
 import org.autojs.autojs.core.accessibility.AccessibilityTool
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings.Verdict
 import org.autojs.autojs.core.accessibility.registry.A11yServiceRegistry.State
 import org.autojs.autojs.core.pref.keys.A11yKeys
 import org.autojs.autojs.runtime.api.WrappedShizuku
@@ -59,6 +61,7 @@ class A11yServiceDiagnostics(private val context: Context, private val tool: Acc
     enum class Field(@StringRes val labelRes: Int) {
         SERVICE_STATUS(R.string.text_service_status),
         SYSTEM_SETTINGS(R.string.text_system_settings),
+        RESTRICTED_SETTINGS(R.string.text_restricted_settings),
         IN_PROCESS_INSTANCE(R.string.text_in_process_instance),
         UPTIME(R.string.text_uptime),
         EVENTS(R.string.text_events),
@@ -125,7 +128,11 @@ class A11yServiceDiagnostics(private val context: Context, private val tool: Acc
         }
 
         add(Field.SERVICE_STATUS, string(status.textRes))
-        add(Field.SYSTEM_SETTINGS, enabledText(tool.hasService()))
+        val serviceEnabled = tool.hasService()
+        add(Field.SYSTEM_SETTINGS, enabledText(serviceEnabled))
+        // Only while the service is not enabled: a restriction no longer matters once it is (feedback-680 P8.2).
+        // zh-CN: 仅在服务未启用时列出: 服务启用后受限与否已无影响 (feedback-680 P8.2).
+        restrictedSettingsText(serviceEnabled)?.let { add(Field.RESTRICTED_SETTINGS, it) }
         val instanceState = when (snapshot.state) {
             State.UNBOUND -> string(R.string.text_unbound)
             State.CONNECTED -> string(R.string.text_connected)
@@ -235,6 +242,16 @@ class A11yServiceDiagnostics(private val context: Context, private val tool: Acc
 
     private fun identityOf(service: AccessibilityService): String {
         return "${service.javaClass.simpleName}@${Integer.toHexString(System.identityHashCode(service))}"
+    }
+
+    private fun restrictedSettingsText(serviceEnabled: Boolean): String? {
+        if (serviceEnabled) return null
+        return when (RestrictedSettings.assess(context)) {
+            Verdict.NOT_APPLICABLE -> null
+            Verdict.UNLIKELY -> string(R.string.text_restricted_settings_value_store)
+            Verdict.POSSIBLE -> string(R.string.text_restricted_settings_value_unknown)
+            Verdict.LIKELY -> string(R.string.text_restricted_settings_value_file)
+        }
     }
 
     private fun enabledText(enabled: Boolean) = string(if (enabled) R.string.text_enabled else R.string.text_disabled)

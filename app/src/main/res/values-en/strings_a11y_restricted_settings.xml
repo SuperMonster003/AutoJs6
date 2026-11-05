@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_a11y_restricted_settings_alternatives">Use ADB / Shizuku instead</string>
+    <string name="dialog_button_a11y_restricted_settings_app_info">Open app info</string>
+    <string name="dialog_button_a11y_restricted_settings_docs">Learn more</string>
+    <string name="text_a11y_restricted_settings_alternatives_title">Enable without the system switch</string>
+    <string name="text_a11y_restricted_settings_app_info_hint">Tap \"More\" at the top right > \"Allow restricted settings\", then turn on AutoJs6 in accessibility settings</string>
+    <string name="text_a11y_restricted_settings_guide_content">The system has restricted the accessibility switch of AutoJs6 (this happens to apps not installed by an app store): the switch is greyed out, or tapping it shows \"Restricted setting\".\n\nTo allow it: tap AutoJs6 once in accessibility settings (it will be blocked), then open \"App info\", tap \"More\" at the top right > \"Allow restricted settings\", and go back to accessibility settings to turn AutoJs6 on. On some systems (such as Android 13 / 14) this has to be repeated after every update installed from a file.\n\nYou can also skip the system switch: grant \"Write secure settings\" via ADB, or authorize Shizuku (rooted devices work the same way), then turn on the accessibility service switch of AutoJs6 again.\n\nThis hint is inferred from the install source and shows up by itself at most once after each install or update.</string>
+    <string name="text_a11y_restricted_settings_guide_title">Accessibility switch restricted</string>
+    <string name="text_a11y_restricted_settings_hint">If the accessibility switch is greyed out or says \"Restricted setting\", allow restricted settings first under \"More\" at the top right of \"App info\"</string>
+    <string name="text_a11y_restricted_settings_item_adb">Grant \"Write secure settings\" via ADB</string>
+    <string name="text_a11y_restricted_settings_item_shizuku">Authorize Shizuku</string>
+    <string name="text_restricted_settings">Restricted settings</string>
+    <string name="text_restricted_settings_value_file">Possible (installed from a file)</string>
+    <string name="text_restricted_settings_value_store">No (installed by an app store)</string>
+    <string name="text_restricted_settings_value_unknown">Possible (unknown install source)</string>
+</resources>

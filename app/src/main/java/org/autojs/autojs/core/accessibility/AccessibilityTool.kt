@@ -16,6 +16,7 @@ import org.autojs.autojs.core.accessibility.control.A11yServiceController
 import org.autojs.autojs.core.accessibility.control.A11yServiceController.EnsureResult
 import org.autojs.autojs.core.accessibility.control.A11yServiceController.FailureReason
 import org.autojs.autojs.core.accessibility.control.EnabledA11yServices
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings
 import org.autojs.autojs.core.accessibility.control.RootEnabledServicesStore
 import org.autojs.autojs.core.accessibility.control.SecureEnabledServicesStore
 import org.autojs.autojs.core.accessibility.control.SettingsStoreStartStrategy
@@ -26,6 +27,7 @@ import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.runtime.exception.ScriptException
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.service.AccessibilityInteractionClient
+import org.autojs.autojs.ui.accessibility.A11yRestrictedSettingsGuide
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.RootUtils
 import org.autojs.autojs.util.SettingsUtils
@@ -65,6 +67,9 @@ class AccessibilityTool(private val context: Context? = null) {
     @ScriptInterface
     @JvmOverloads
     fun launchSettings(showGuideMessage: Boolean = true, showExceptionHint: Boolean = true) {
+        // Coming back with the service still not enabled may show the restricted settings guide (feedback-680 P8.2).
+        // zh-CN: 返回时服务仍未启用, 可能显示受限设置引导 (feedback-680 P8.2).
+        A11yRestrictedSettingsGuide.arm(hasService())
         if (showGuideMessage) {
             val msg = "${mContext.getString(R.string.text_please_choose)} ${mContext.getString(R.string.app_name)}"
             ViewUtils.showToast(mContext, msg, true)
@@ -186,13 +191,21 @@ class AccessibilityTool(private val context: Context? = null) {
 
     /**
      * Explains a failed [ensureServiceAsync] to the user: a service that is not enabled at all gets
-     * the settings page (with the guide toast), any other reason a toast naming it.
-     * zh-CN: 向用户说明 [ensureServiceAsync] 的失败: 完全未启用时打开设置页 (带引导 toast), 其它原因则 toast 说明.
+     * the settings page (with the guide toast, plus how to allow restricted settings when the switch
+     * may be restricted), any other reason a toast naming it.
+     * zh-CN: 向用户说明 [ensureServiceAsync] 的失败: 完全未启用时打开设置页 (带引导 toast, 开关可能受限时附上允许受限设置的方法),
+     * 其它原因则 toast 说明.
      */
     fun explainFailure(reason: FailureReason) {
         when (reason) {
             FailureReason.NOT_ENABLED -> {
-                ViewUtils.showToast(mContext, R.string.error_no_accessibility_permission_to_capture)
+                val message = mContext.getString(R.string.error_no_accessibility_permission_to_capture)
+                when {
+                    RestrictedSettings.assess(mContext).mayBeRestricted -> {
+                        ViewUtils.showToast(mContext, "$message\n${mContext.getString(R.string.text_a11y_restricted_settings_hint)}", true)
+                    }
+                    else -> ViewUtils.showToast(mContext, message)
+                }
                 launchSettings()
             }
             else -> ViewUtils.showToast(mContext, messageResOf(reason))

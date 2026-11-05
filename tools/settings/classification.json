@@ -329,6 +329,7 @@
   "exact_component_kotlin": {"kind": "Setting", "category": "plugin_center", "store": "jvm_source_provider_selection", "note": "Kotlin 的 JVM 源码提供方组件; P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数"},
   "known_first_install_times": {"kind": "State", "category": "other", "store": "plugin_center_attention", "note": "已见过的包的首次安装时间, JSON 对象文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数"},
   "initialized_sources": {"kind": "State", "category": "other", "store": "plugin_center_attention", "note": "已比对过一次的索引来源 (PluginCenterAttentionStore); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数"},
+  "key_$_a11y_restricted_settings_guide_period": {"kind": "State", "category": "other", "store": "default", "note": "无障碍开关 \"受限设置\" 引导上次显示时的受限期 (A11yRestrictedSettingsGuide); feedback-680 P8.2 声明为 MiscStateKeys"},
   "key_$_ace_editor_font_name_sort_type_locked": {"kind": "Setting", "category": "editor_keyboard", "store": "ace_editor_font_ui_preferences", "note": "属于命名存储, 随整份计数"},
   "key_$_ace_editor_font_preview_excluded_features": {"kind": "Setting", "category": "editor_keyboard", "store": "ace_editor_font_ui_preferences", "note": "属于命名存储, 随整份计数"},
   "key_$_ace_editor_font_preview_excluded_types": {"kind": "Setting", "category": "editor_keyboard", "store": "ace_editor_font_ui_preferences", "note": "属于命名存储, 随整份计数"},

@@ -294,6 +294,13 @@ object MiscStateKeys : SettingsDomain {
     @JvmField
     val ENABLE_OBSERVE_KEY = StateKey.bool(R.string.key_enable_observe_key, default = SettingDefault.of(false))
 
+    /**
+     * The restriction period (the last update time of the package) the "restricted settings" guide of the accessibility
+     * switch was last shown for (`A11yRestrictedSettingsGuide`, docs/feedback-680/ROADMAP.md P8.2); -1 when never shown.
+     */
+    @JvmField
+    val A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD = StateKey.long(name = "key_\$_a11y_restricted_settings_guide_period", default = SettingDefault.of(-1L))
+
     override val keys: List<PrefKey<*>> = listOf(
         FIND_OR_REPLACE_KEYWORDS, FIND_OR_REPLACE_USING_REGEX, CODE_EVALUATE_CODE, ROOT_AUTOMATOR_TOUCH_DEVICE,
         EDITOR_PINCH_TO_ZOOM_STRATEGY, ACE_LSP_FILE_TYPES_REVISION,
@@ -313,7 +320,7 @@ object MiscStateKeys : SettingsDomain {
         CIRCULAR_MENU_LAST_ORIENTATION,
         EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY,
         LAYOUT_INSPECTOR_FIELD_MODE_INTRODUCED, LAYOUT_INSPECTOR_SELECTOR_MODE_INTRODUCED, LAYOUT_INSPECTOR_QUERY_HISTORY,
-        ENABLE_OBSERVE_KEY,
+        ENABLE_OBSERVE_KEY, A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD,
     )
 
     /**
