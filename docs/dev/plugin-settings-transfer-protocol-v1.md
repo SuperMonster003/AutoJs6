@@ -1,53 +1,93 @@
-# Plugin Settings Transfer Protocol V1 (Draft)
+# Plugin Settings Transfer Protocol V1
 
-Status: draft, not implemented (docs/settings/ROADMAP.md D3, appendix C Q7, P13.2). It describes the second phase of
-"Manage AutoJs6 settings": how AutoJs6 asks an official plugin for its own settings when exporting, and hands them
-back when importing. Until it is implemented the host registers no `PluginSettingsProvider`, exports no plugin
-directory, and counts every plugin directory of an imported archive as `TARGET_MISSING` (P13.1). Names below are
-proposals; they become normative once the constants land in `plugin-api:common-plugin-api` as
-`AutoJs6PluginSettingsTransferContract`.
+Status: normative since common-plugin-api 1.1.0 (docs/settings/ROADMAP.md section 6: D24-D33, T22-T24; P15.1). The
+constants live in `plugin-api:common-plugin-api` as `AutoJs6PluginSettingsTransferContract`; the same library ships
+the plugin side as `PluginSettingsTransferProvider` and `SharedPreferencesSettingsTransfer` (P15.2). A plugin that
+takes part needs no newer host than its current minimum: the provider is passive and hosts before 6.8.1 never call it
+(D31).
 
 ## Purpose
 
 The settings archive (`autojs6-settings-<yyyymmdd-hhmmss>.zip`, appendix B of the roadmap) holds the host settings by
 category. An official plugin keeps its own settings in its own process (its SharedPreferences, files or database),
 which the host cannot and must not read. This protocol lets the plugin give its settings to the host as one JSON
-document (`exportSettings`) and take such a document back (`importSettings`). The host stores the document verbatim
-as `plugins/<packageName>/settings.json` and never interprets the plugin's own fields.
+document (`exportSettings`) and take such a document back (`importSettings`). The host stores the document as
+`plugins/<packageName>/settings.json`, verbatim or sealed when the plugin marks it sensitive (see Secrets), and never
+interprets the plugin's own fields.
 
-The direction is the reverse of `official-plugin-settings-contract-v1.md` (the host's read-only appearance snapshot
-for plugins): here the plugin exposes the ContentProvider and AutoJs6 is the caller.
+The direction is the reverse of `official-plugin-settings-contract-v1.md` (`AutoJs6HostSettingsContract`, the host's
+read-only appearance snapshot for plugins): here the plugin exposes the ContentProvider and AutoJs6 is the caller.
 
-## Host side already in place (P13.1)
+## Pieces
 
-| Piece | Where | State |
+| Piece | Where | Roadmap |
 | --- | --- | --- |
-| Manifest field `plugins`: `{ "id": "<packageName>", "entries": N }` per plugin | `SettingsArchiveManifest.PluginEntry` | read and written; ids must be package names, listed once |
-| Plugin file `plugins/<packageName>/settings.json` | `SettingsArchive.pluginFile`, `SettingsArchiveWriter.PluginFile`, `SettingsArchiveReader.plugin` | read and written |
-| Extension point | `core/pref/PluginSettingsProvider` (`exportSettings`, `importSettings`) | interface only |
-| Registry | `SettingsRegistry.pluginSettingsProviders` | empty |
-| Import plan | `SettingsImportPlanner` (`plugins`, `providers`), `ImportPlan.plugins` | a directory without an installed plugin and provider is skipped whole as `TARGET_MISSING` |
-| Archive check | `tools/settings/archive_inspect.py` | entry shape, file present, JSON object |
+| Constants | `AutoJs6PluginSettingsTransferContract` (`common-plugin-api`) | T22, P15.2 |
+| Plugin provider base class | `PluginSettingsTransferProvider` (`common-plugin-api`) | D28, T30, P15.2 |
+| SharedPreferences helper | `SharedPreferencesSettingsTransfer` (`common-plugin-api`) | D28, P15.2 |
+| Discovery, calls, host provider | `core/pref/plugin/`: `PluginSettingsDiscovery`, `PluginSettingsTransferClient`, `ContentProviderPluginSettingsProvider` | D26, D27, T25, P16.1 |
+| Extension point and registry | `core/pref/PluginSettingsProvider` (`Exported.sensitive`, `Imported.restartNeeded`), `SettingsRegistry.pluginSettingsProviders` (discovered on demand) | T25, P16.1 |
+| Archive | Manifest field `plugins` (`SettingsArchiveManifest.PluginEntry`), plugin file `plugins/<packageName>/settings.json`, sealed files (`SettingsSealedFile`) | T24, P16.2 |
+| Wizards, deployment items | Export and import wizards, `InstallPluginItem` / `EnablePluginItem` | T26, T27, P16.3-P16.5 |
+| Backups, script API | Periodic and pre-import backups, `settings.categories()` / `settings.export` | D30, T28, T29, P17 |
+
+## Constants
+
+All names are `const val` members of `AutoJs6PluginSettingsTransferContract` (T22):
+
+| Constant | Value |
+| --- | --- |
+| `META_DATA_SETTINGS_TRANSFER` | `org.autojs.plugin.contract.SETTINGS_TRANSFER` (application meta-data, `Int`: the highest protocol version the plugin serves) |
+| `AUTHORITY_SUFFIX` | `.autojs6.settings` (authority `<packageName>.autojs6.settings`; `authorityOf` / `contentUriOf`) |
+| `PLUGIN_PERMISSION` | `org.autojs.permission.PLUGIN` |
+| `PROTOCOL_VERSION` | `1` |
+| `METHOD_EXPORT_SETTINGS`, `METHOD_IMPORT_SETTINGS` | `exportSettings`, `importSettings` |
+| Request keys | `protocolVersion`, `hostPackageName`, `hostVersionCode`, `purpose`, `payload` |
+| Result keys | `protocolVersion`, `payload`, `entries`, `sensitive`, `written`, `skipped`, `restartNeeded`, `error` |
+| `PURPOSE_EXPORT`, `PURPOSE_BACKUP` | `export`, `backup` |
+| Error codes | `UNSUPPORTED_PROTOCOL`, `INVALID_PAYLOAD`, `NEWER_FORMAT`, `TOO_LARGE`, `BUSY`, `FAILED` |
+| `PAYLOAD_FORMAT`, `PAYLOAD_FORMAT_VERSION` | `autojs6-plugin-settings`, `1` |
+| Payload keys | `format`, `formatVersion`, `packageName`, `versionCode`, `versionName`, `exportedAt`, `entries`, `settings` |
+| Typed value keys and tags | `t`, `v`; `bool`, `int`, `long`, `float`, `string`, `stringSet`, `json` |
+| `MAX_PAYLOAD_BYTES` | `262144` (256 KiB in UTF-8) |
+| `CALL_TIMEOUT_MILLIS` | `10000` |
 
 ## Discovery
 
-A plugin takes part when all of these hold:
+A plugin takes part when all of these hold (D26):
 
-1. It is an enabled official plugin (signer classified as official, the same admission as its plugin services).
+1. It is an official plugin (signer classified as official) and enabled in the plugin center. The host uses the plugin
+   center's own checks (`PluginTrustManager`, `PluginEnableStore` with `PluginDefaultEnabledPolicy`) and skips a
+   disabled application.
 2. Its application declares the meta-data `org.autojs.plugin.contract.SETTINGS_TRANSFER` with the highest protocol
    version it supports (`Int`, `1` for this document).
 3. It exports a ContentProvider with the authority `<packageName>.autojs6.settings`, protected by
    `org.autojs.permission.PLUGIN` (the permission that already protects its `org.autojs.plugin.INFO` service), and the
    provider belongs to the plugin package.
 
-The host checks 2 and 3 with `PackageManager` before any call. A plugin that declares a higher version than the host
-knows is called with version 1 (see Versioning).
+The host checks all three with `PackageManager` before any call. Third-party plugins are not admitted in v1 (appendix C
+Q44); admitting them later changes only the one admission check in `PluginSettingsDiscovery`.
+
+A plugin declares the provider and the meta-data like this:
+
+```xml
+<application>
+    <provider
+        android:name=".SettingsTransferProvider"
+        android:authorities="${applicationId}.autojs6.settings"
+        android:exported="true"
+        android:permission="org.autojs.permission.PLUGIN" />
+    <meta-data
+        android:name="org.autojs.plugin.contract.SETTINGS_TRANSFER"
+        android:value="1" />
+</application>
+```
 
 ## Calls
 
 Both methods go through `ContentResolver.call(Uri.parse("content://<packageName>.autojs6.settings"), method, null,
-extras)` from a worker thread of the host, with a timeout of 10 seconds per call. Every request and every result
-carries `protocolVersion`.
+extras)`, made synchronously from a worker thread of the host with a timeout of 10 seconds per call (D27). Every
+request and every result carries `protocolVersion`.
 
 ### `exportSettings`
 
@@ -58,7 +98,7 @@ Request extras:
 | `protocolVersion` | `Int` | `1` |
 | `hostPackageName` | `String` | Application id of the calling AutoJs6 |
 | `hostVersionCode` | `Long` | Version code of the calling AutoJs6 |
-| `purpose` | `String` | `export` (an archive the user saves) or `backup` (the internal backup before an import, see Host behavior) |
+| `purpose` | `String` | `export` or `backup`, see below |
 
 Result Bundle:
 
@@ -67,7 +107,17 @@ Result Bundle:
 | `protocolVersion` | `Int` | `1` |
 | `payload` | `String` | The JSON document below, at most 256 KiB in UTF-8 |
 | `entries` | `Int` | Number of entries the document holds, shown by the wizards as "N items" |
+| `sensitive` | `Boolean` | Optional, `false` when absent; `true` when the document holds secrets (see Secrets) |
 | `error` | `String` | Present only on failure, see Errors |
+
+`purpose` (T23):
+
+| Value | Used for |
+| --- | --- |
+| `export` | A manual export from the export wizard, and `settings.export` of the script API |
+| `backup` | The internal backup before an import (T9), and the periodic backup |
+
+The plugin must return the same document for both values: `purpose` may only be used for logging or throttling.
 
 ### `importSettings`
 
@@ -84,7 +134,7 @@ Result Bundle:
 | `protocolVersion` | `Int` | `1` |
 | `written` | `Int` | Entries taken |
 | `skipped` | `Int` | Entries left as they were: unknown, invalid, or of a newer schema of the plugin |
-| `restartNeeded` | `Boolean` | Optional; the plugin applies some entries only after it restarts |
+| `restartNeeded` | `Boolean` | Optional, `false` when absent; the plugin applies some entries only after it restarts (see Restart) |
 | `error` | `String` | Present only on failure, see Errors |
 
 ## Payload
@@ -110,46 +160,119 @@ Result Bundle:
 - `format`, `formatVersion`, `packageName` and `entries` are the envelope the host checks: the format name, a
   `formatVersion` it reads (1), the package name of the directory and the number listed in the manifest.
 - `versionCode`, `versionName` and `exportedAt` let the plugin migrate documents of its older versions; the host only
-  copies them.
+  copies them. `exportedAt` uses `yyyy-MM-dd'T'HH:mm:ssXXX`.
 - `settings` belongs to the plugin. Plugins whose settings are SharedPreferences should use the typed form of the host's
   category files (store name -> key -> `{ "t", "v" }` with the tags `bool`, `int`, `long`, `float`, `string`,
-  `stringSet`, `json`), so that one tool can read both; other shapes are allowed.
+  `stringSet`, `json`), so that one tool can read both; `SharedPreferencesSettingsTransfer` writes and reads this form.
+  Other shapes are allowed.
+
+## Secrets
+
+Secrets of a plugin (tokens, passwords, API keys, pairing keys) follow D25 (appendix C Q43, replacing the Q29 draft
+rule "left out in v1"). The plugin chooses one of two ways:
+
+- Include them and answer `sensitive = true`. The host then seals the plugin file like the `credentials` category (D23 /
+  T21: device slot, and the passphrase slot of P7.7 when the export sets a passphrase), marks the manifest entry
+  `sensitive`, leaves the plugin unselected by default in the export wizard and shows the D2 warning when the user
+  selects it. `settings.export` of the script API leaves a sensitive plugin out and records it as skipped with the
+  reason `sensitive`, as Q37 does for `credentials`.
+- Leave them out and answer `sensitive = false`; the document is stored as plain JSON.
+
+`SharedPreferencesSettingsTransfer` answers `sensitive = true` when a key of a store's sensitive key list holds a value
+and is written.
+
+### Archive shape of a sensitive plugin (T24)
+
+- The file name stays `plugins/<packageName>/settings.json`; its content is the D23 envelope JSON, produced and read by
+  the same codec as the `credentials` category file (`SettingsSealedFile`). A sealed file the device cannot open is
+  `LOCKED`, handled like `credentials`.
+- The manifest entry is `{ "id": "<packageName>", "entries": N, "sensitive": true }`; `sensitive` is optional and
+  `false` when absent, so the archive's `formatVersion` does not change.
+- A 6.8.0 host importing such an archive skips the plugin directory as a whole (`TARGET_MISSING`, the first phase
+  rule) and never fails on the envelope content.
 
 ## Host behavior
 
 Export:
 
-- The category step of the export wizard lists every plugin found by Discovery after the host categories, titled with
-  the plugin label and "N items" from `exportSettings`; plugin settings are selected by default like the host
-  categories. A plugin whose call fails or times out is listed as unavailable and cannot be selected.
-- For a selected plugin the host writes `payload` verbatim to `plugins/<packageName>/settings.json` and lists
-  `{ "id": "<packageName>", "entries": N }` in the manifest. The host never changes the document.
+- The category step of the export wizard lists every plugin found by Discovery after the host categories, under the
+  group "Official plugins", titled with the plugin label and "N items" from `exportSettings` (T26). Plugin settings are
+  selected by default like the host categories, except sensitive ones. A plugin whose call fails is listed as
+  unavailable with the reason (timeout, denied, busy or failed) and cannot be selected.
+- For a selected plugin the host writes `payload` to `plugins/<packageName>/settings.json` (verbatim, or sealed when
+  `sensitive`) and lists the plugin in the manifest. The host never changes the document.
+- The periodic backup and the internal backup before an import include every discovered plugin; a plugin that fails is
+  recorded in the backup log and does not stop the backup (T29). Backups triggered by a change of a host setting never
+  include plugins and never wake a plugin process (D30).
 
 Import:
 
-- `SettingsImportPlanner` hands a plugin directory to its provider only when the plugin is installed and passes
-  Discovery; any other directory is skipped as a whole (`TARGET_MISSING`), as in the first phase. The wizard lists
-  importable plugins with the host categories.
-- The host checks the envelope before calling: a document of another format, of another package name, or not a JSON
-  object is skipped as `INVALID_VALUE`; a `formatVersion` above 1 is skipped as `NEWER_FORMAT`.
+- `SettingsImportPlanner` hands a plugin directory to its provider when the plugin passes Discovery. A plugin that is
+  not installed, or installed but not enabled, becomes the deployment item "Install plugin X" or "Enable plugin X"
+  linking to the plugin center (D29 / T27); the directory is imported after the item completes, and giving up counts
+  it as `DECLINED`. The wizard lists importable plugins with the host categories.
+- The host unseals a sensitive file first, then checks the envelope before calling: a document of another format, of
+  another package name, or not a JSON object is skipped as `INVALID_VALUE`; a `formatVersion` above 1 is skipped as
+  `NEWER_FORMAT`.
 - Before calling `importSettings` the host calls `exportSettings` with `purpose = backup` and keeps that document in
   the internal backup (T9), so that "Undo last import" hands it back with `importSettings`. A plugin whose backup call
-  fails is not imported.
-- The result page adds `written` / `skipped` per plugin, reports failures by error code, and offers a restart of the
-  plugin when `restartNeeded` is true.
+  fails is not imported (T29).
+- The result page lists `written` / `skipped` per plugin and reports failures by error code. When `restartNeeded` is
+  true it says that some settings of plugin X apply after a restart; it offers no button and the host never restarts
+  a plugin (D32).
 
 ## Plugin behavior
 
-- `call` checks the caller before anything else: the calling package must be an AutoJs6 host that may bind the
-  plugin's `org.autojs.plugin.INFO` service; otherwise it throws `SecurityException`. The provider exposes no other
-  method, `query`, `insert`, `update`, `delete` or `openFile`.
+- `call` checks the caller before anything else: the calling package must be known (`getCallingPackage()` not empty)
+  and must hold `org.autojs.permission.PLUGIN`, a signature permission defined by AutoJs6; otherwise it throws
+  `SecurityException`. `android:permission` on the provider does not cover `call`, so the check is the provider's own.
+  The provider serves no other method: `query`, `getType` and `insert` return null, `update`, `delete` and `openFile`
+  are not served.
+- A request whose `protocolVersion` is missing or not served is answered with `UNSUPPORTED_PROTOCOL`; a method the
+  contract does not define is answered with a null Bundle.
 - `exportSettings` returns settings the user chose, not caches, records of this device, downloaded files, models or
-  history. Secrets (tokens, passwords, API keys, pairing keys) are left out in v1 (appendix C Q29).
-- `importSettings` is lenient like the host (D9): it takes the entries it knows and that are valid, counts the others as
-  `skipped`, and keeps the current value of every key the document does not mention unless the plugin documents that
-  a missing key restores its default. It writes all entries at once (for example one `SharedPreferences.Editor.commit`)
-  and is safe to repeat with the same document.
-- Both calls return within the timeout and do not show any UI.
+  history. Secrets follow the Secrets section.
+- `importSettings` checks the envelope (format, `formatVersion`, `packageName`, `settings` is an object) and is lenient
+  like the host (D9): it takes the entries it knows and that are valid, counts the others as `skipped`, and keeps the
+  current value of every key the document does not mention unless the plugin documents that a missing key restores
+  its default. It writes all entries at once (for example one `SharedPreferences.Editor.commit`) and is safe to repeat
+  with the same document.
+- Both calls run on a Binder thread of the plugin, return within the timeout and do not show any UI.
+
+`PluginSettingsTransferProvider` does all of the above except the plugin's own settings: a subclass implements
+`exportSettings(Request): Exported` and `importSettings(JSONObject, Source, Request): Imported`, where `Source` is the
+checked envelope (package name, version code and name, `exportedAt`) for migrations. Exceptions map to error codes:
+`PluginSettingsTransferException` to its code, a `JSONException` of `importSettings` to `INVALID_PAYLOAD`, anything
+else (logged) to `FAILED`; a `SecurityException` goes on to the caller.
+
+```kotlin
+class SettingsTransferProvider : PluginSettingsTransferProvider() {
+
+    private val transfer by lazy {
+        val preferences = requireNotNull(context).getSharedPreferences("settings", Context.MODE_PRIVATE)
+        SharedPreferencesSettingsTransfer(
+            SharedPreferencesSettingsTransfer.Store(
+                name = "settings",
+                preferences = preferences,
+                keys = listOf(Key.string("key_sample_mode"), Key.int("key_sample_limit"), Key.string("key_sample_token")),
+                sensitiveKeys = setOf("key_sample_token"),
+            ),
+        )
+    }
+
+    override fun exportSettings(request: Request) = transfer.exportSettings()
+
+    override fun importSettings(settings: JSONObject, source: Source, request: Request) = transfer.importSettings(settings)
+}
+```
+
+### Restart
+
+When imported entries apply only after the plugin restarts, `importSettings` answers `restartNeeded = true` and the
+plugin restarts itself; AutoJs6 only tells the user (D32). `PluginSettingsTransferProvider.restartProcessAfterImport`
+(T30, `false` by default) does this for the plugin: when it is true and the result has `restartNeeded`, the process
+exits about 500 ms after the result is returned, unless an activity of the plugin is in the foreground; the next call
+or binding starts it again.
 
 ## Errors
 
@@ -158,15 +281,15 @@ Import:
 | Code | Meaning |
 | --- | --- |
 | `UNSUPPORTED_PROTOCOL` | The request's `protocolVersion` is not one the plugin serves |
-| `INVALID_PAYLOAD` | `importSettings` got a document it cannot read as a whole |
+| `INVALID_PAYLOAD` | `importSettings` got a document it cannot read as a whole (not JSON, another format or package, no `settings` object) |
 | `NEWER_FORMAT` | The document's `formatVersion`, or the plugin schema in it, is newer than the plugin reads, and nothing could be taken |
-| `TOO_LARGE` | The settings exceed the 256 KiB limit of v1 |
-| `BUSY` | The plugin cannot export or import now (for example during its own migration); the host may retry once |
+| `TOO_LARGE` | The document exceeds the 256 KiB limit of v1 |
+| `BUSY` | The plugin cannot export or import now (for example during its own migration); the host lists it as busy and the user may try again |
 | `FAILED` | Any other failure; the plugin logs the cause, the host shows a generic message |
 
-Denied callers get `SecurityException`. The host maps every error, a `SecurityException`, a missing result Bundle and a
-timeout to `IOException` in `PluginSettingsProvider` and reports the plugin as failed; it never retries in the
-background.
+Denied callers get `SecurityException`. `PluginSettingsTransferClient` maps every error code, a `SecurityException`, a
+missing result Bundle and a timeout to an `IOException` that carries the code, and the host reports the plugin as
+failed; it never retries in the background.
 
 ## Versioning
 
@@ -176,16 +299,17 @@ background.
   `UNSUPPORTED_PROTOCOL`.
 - `formatVersion` versions the payload envelope. The host skips a document of a higher version (`NEWER_FORMAT`); the
   plugin's own schema inside `settings` is the plugin's business, migrated with `versionCode`.
-- The manifest of the archive keeps its own `formatVersion` (appendix B); adding plugin directories does not change it.
+- The manifest of the archive keeps its own `formatVersion` (appendix B); plugin directories and the optional
+  `sensitive` field do not change it.
+- `common-plugin-api` adds members compatibly within its major version; the constants above never change.
 
 ## Limits
 
 - 256 KiB per payload in UTF-8, well below the Binder transaction limit; larger settings need a file-based transfer
-  (`openFile`) in a later version.
+  (`openFile`) in protocol version 2.
 - The archive's limit of 16 MB (T7) applies to all plugin files together with the host categories and data files.
 
 ## Open questions
 
-- Appendix C Q29: secrets of plugins. This draft leaves them out of v1. The alternative is a `sensitive` flag in the
-  result Bundle that makes the host seal the plugin file like the credentials category (D23 / T21, device slot only,
-  later the passphrase slot of P7.7).
+None. Plugin secrets were settled by appendix C Q43 (D25). New questions are registered in appendix C of
+docs/settings/ROADMAP.md from Q53.
