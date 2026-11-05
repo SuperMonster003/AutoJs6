@@ -387,11 +387,11 @@
 - `SettingsArchiveReader.plugin(packageName)` 返回插件文件的文本; 文件是信封 (解析为 JSON 对象且有非 null 的 `sealed`) 时返回解密所得的文档, 打开顺序同 4.3: 设备槽, 再口令槽 (`withPassword`). 是否加密由文件决定, 不看 manifest 的 `sensitive`; 不是 JSON 的文本也原样返回, 由导入流程按契约校验.
 - 错误: 文件缺少为 `MISSING_FILE`; 解压后超过 16 MiB 为 `TOO_LARGE`; 信封没有可用的槽 (其他设备, 其他签名, 无设备密钥, 无口令或口令错误) 为 `LOCKED`; 信封格式错误, `sealed.version` 不是 1, 被改动, `id` 不是该包名为 `INVALID_FILE`. 与 `credentials` 分类文件完全一致.
 - 事先判断: `pluginAccess(packageName)` 给出 `PLAIN` / `DEVICE` / `PASSWORD` / `LOCKED` (不是信封的文件, 无论是否为 JSON, 都是 `PLAIN`); `isPluginLocked` 在缺少密钥或口令时为 true; `checkPluginPassword` 区分口令错误. 导入向导 (P16.4) 据此像 `credentials` 一样禁用打不开的插件, 或在输入口令后放开.
-- 导入计划 (P16.4 起): 插件目录在交给插件之前, 解不开的信封 (`INVALID_FILE`) 与契约文档的外层校验失败计 `INVALID_VALUE`, 文档 `formatVersion` 高于宿主所读计 `NEWER_FORMAT`, 均以 `plugins/` 为分类, 包名为存储, 名称为 null (7.4).
+- 导入计划 (P16.4 起): 导入向导让 `SettingsImportPlanner.plan` 先读出每个勾选的插件目录 (`documents`, 即读取方的 `plugin`), 校验通过才决定其去向. 读不出或解不开 (`MISSING_FILE`, `TOO_LARGE`, `LOCKED`, `INVALID_FILE`, 附注为错误码) 与契约文档的外层校验失败 (`PluginSettingsEnvelope`: 不是一个 JSON 对象, `format` 不是 `autojs6-plugin-settings`, `packageName` 不是该包名, `formatVersion` 不是正整数) 计 `INVALID_VALUE`, `formatVersion` 高于宿主所读计 `NEWER_FORMAT`, 均以 `plugins/` 为分类, 包名为存储, 名称为 null (7.4); 被拒绝的目录不交给插件, 也不出部署项. `settings` 中的内容由插件校验. 部署项之后与撤销时读出的文档在交给插件前再校验一次 (`PluginSettingsImports`), 失败时结果页计 `INVALID_PAYLOAD` / `NEWER_FORMAT`.
 
 ### 6.4 没有提供方时与 6.8.0 宿主
 
-- `SettingsImportPlanner` 只依据 manifest 的 `plugins` 条目与本机提供方决定插件目录的去向, 不打开插件文件. 本机没有该插件的提供方 (第一期, 6.8.0 宿主, 以及插件未安装或未启用时) 时整个目录计 `TARGET_MISSING` (7.4), 不论文件是否加密, 能否打开; 不抛错 (`SettingsArchiveSensitivePluginTest`).
+- `SettingsImportPlanner` 依据 manifest 的 `plugins` 条目与本机提供方决定插件目录的去向; 不给出 `documents` 时不打开插件文件 (给出时先按 6.3 校验). 本机没有该插件的提供方 (第一期, 6.8.0 宿主, 以及插件未安装或未启用时) 时整个目录计 `TARGET_MISSING` (7.4), 不论文件是否加密, 能否打开; 不抛错 (`SettingsArchiveSensitivePluginTest`).
 - 6.8.0 宿主读取含 sensitive 插件的归档: 其 manifest 读取方只取 `plugins[].id` 与 `entries`, 按 2.2 忽略 `sensitive`; 导入时插件目录整体计 `TARGET_MISSING`, 宿主分类照常导入, 不出错.
 - 第一期: `SettingsRegistry.pluginSettingsProviders` 为空, 没有写入方会写出插件目录.
 
@@ -407,9 +407,10 @@
 ### 7.1 流程
 
 1. 复制所选文档到缓存 (1.3), 读 `manifest.json`, 求出警告 (2.2), 已锁定的加密分类 (4.3) 与本版本不认识的分类.
-2. 用户勾选. 计划包含: 勾选的可选设置分类 (去重, 按页面顺序) 与全部不认识的分类; 数据分类另行导入 (第 5 节); 再加 `manifest.plugins` 中的插件目录.
-3. 读取所需分类文件并做键迁移 (7.7), 生成计划 (`SettingsImportPlanner.plan`); 有部署项时请用户确认 (7.5).
-4. 把全部设置分类 (含 `credentials` 与 `other`) 与要导入的数据分类备份到内部备份库 (7.8); 写入计划: 每个存储一次 `commit()`, 先删除后写入; 导入数据分类; 记录本次操作; 执行生效表 (`SettingsEffects`); 运行用户确认的部署项; 写操作后自动备份.
+2. 用户勾选. 计划包含: 勾选的可选设置分类 (去重, 按页面顺序) 与全部不认识的分类; 数据分类另行导入 (第 5 节); 再加勾选的插件目录 (P16.4 起逐个勾选, 列在 "官方插件" 分组下: sensitive 插件默认不勾选; 本机打不开的加密插件不可勾选, 带口令槽时输入文件的口令后可勾选; 本机没有设置提供方的插件注明 "本机暂不可用", 仍可勾选, 计划为其出部署项).
+3. 读取所需分类文件并做键迁移 (7.7), 校验勾选的插件目录 (6.3), 生成计划 (`SettingsImportPlanner.plan`, 插件目录的部署项由 `DeploymentPlanner.withPlugins` 补入); 有部署项时请用户确认 (7.5).
+4. 把全部设置分类 (含 `credentials` 与 `other`), 要导入的数据分类与本机发现的全部插件备份到内部备份库 (7.8); 写入计划: 每个存储一次 `commit()`, 先删除后写入; 导入数据分类; 把计划中的插件目录依次交给插件导入 (`PluginSettingsImports`; 导入前备份中 `backup` 调用失败的插件不导入, T29); 记录本次操作; 执行生效表 (`SettingsEffects`); 运行用户确认的部署项; 写操作后自动备份.
+5. 结果页在 "官方插件" 分组下逐个列出插件: 写入与跳过的条目数, 或失败原因 (超时, 拒绝访问, 忙碌, 失败; 因导入前备份失败而未导入时注明); 有插件报告 `restartNeeded` 时提示插件重启后生效 (D32), 撤销不会交还其设置的插件另行注明.
 
 ### 7.2 逐条规则
 
@@ -460,7 +461,7 @@
 
 插件目录的部署项 (D29 / T27) 以 `plugins/` 为分类, 包名为存储与值, `settings.json` 为名称; 本机已装同包名但签名不是官方签名, 或官方插件已启用而旧版本没有设置提供方时, 不出部署项, 仍整目录计 `TARGET_MISSING`. 运行时打开插件中心并搜索该包名, 用户按现有流程安装或启用插件; 插件已启用即成功, 用户在此之前离开插件中心计 `DECLINED`.
 
-用户在第 3 步确认的部署项依次运行, 成功后写入其键 (插件目录: 交给插件导入); 某项失败不影响其他项; 用户放弃的项计 `DECLINED`, 保持当前值; 用户取消时尚未开始的项放弃. "撤销上次导入" 生成的计划不含部署项, 直接写入.
+用户在第 3 步确认的部署项依次运行, 成功后写入其键 (插件目录: 重新发现该插件的设置提供方, 把目录交给插件导入, P16.5; 这些插件在部署之前没有提供方, 不在导入前的内部备份中, 撤销不交还其设置, 结果页注明, 附录 C Q64); 某项失败不影响其他项; 用户放弃的项计 `DECLINED`, 保持当前值; 用户取消时尚未开始的项放弃. "撤销上次导入" 生成的计划不含部署项, 直接写入.
 
 ### 7.6 不导入的内容
 
@@ -477,8 +478,9 @@ ROADMAP 附录 C Q40 改了两个 `other` 状态键的值形式, 不加迁移规
 
 - 每次导入或重置之前, 把全部设置分类 (含 `credentials`, 以设备密钥加密, 与 `other`) 及要导入的数据分类写入 `<filesDir>/settings-backups/auto-import-*.zip` 或 `auto-reset-*.zip` (1.1), 两种合计保留最新 5 个.
 - 本机取不到设备密钥 (`ANDROID_ID` 为空) 时, 内部备份略去敏感分类 (`credentials`, 清单中也不列出), 其余照常写入, 导入与恢复默认照常进行; 从不以明文写凭据. 本次操作触及 `credentials` 时, 结果页提示内部备份未包含凭据, 撤销不会恢复凭据 (撤销只导入备份中有的分类, 见下). 附录 C Q39 已决 (2026-10-22).
-- 本次操作记录在同目录的 `last-operation.json` (缩进 2): `operation` (`import` 或 `reset`), `time` (毫秒), `backup` (备份文件名), `categories` (触及的分类), `data` (触及的数据分类, 可省略), `added` (对象: 数据分类 id 到该次新增条目 id 的字符串数组, 只能是 `data` 中的分类; P10.3 起才有). 任一字段不合规时整份记录视为不存在, "撤销上次导入" 不可用.
-- "撤销上次导入" 用该备份再次导入触及的分类 (备份中没有的分类不计入; 不含部署项, 本身不再写内部备份), 删除 `added` 记录的数据条目, 然后清除记录. 备份已不在为 `MISSING_FILE`; P10.3 之前的记录没有 `added`, 数据分类无法撤销, 结果页提示.
+- 插件 (P16.4 起, D30 / T9): 导入前的内部备份还包含本机发现的全部插件, 不论是否勾选: 各以 `purpose = backup` 导出一次 (`PluginSettingsCollector`, 最多 4 个并行), 写成备份归档的插件目录 (第 6 节, sensitive 插件以设备密钥加密). 某插件的 `backup` 调用失败时, 该插件本次不导入 (T29), 结果页注明原因. 取不到设备密钥时 sensitive 插件不进内部备份 (清单中也不列出), 仍照常导入, 结果页注明撤销不会恢复其设置 (附录 C Q65). 恢复默认不涉及插件.
+- 本次操作记录在同目录的 `last-operation.json` (缩进 2): `operation` (`import` 或 `reset`), `time` (毫秒), `backup` (备份文件名), `categories` (触及的分类), `data` (触及的数据分类, 可省略), `added` (对象: 数据分类 id 到该次新增条目 id 的字符串数组, 只能是 `data` 中的分类; P10.3 起才有), `plugins` (字符串数组: 撤销时交还设置的插件包名, 即本次导入成功且内部备份中有其目录的插件; 可省略; P16.4 起才有). 任一字段不合规 (含 `plugins` 中不是合法包名的项) 时整份记录视为不存在, "撤销上次导入" 不可用.
+- "撤销上次导入" 用该备份再次导入触及的分类 (备份中没有的分类不计入; 不含部署项, 本身不再写内部备份), 把 `plugins` 中各插件在备份中的目录依次交给插件导入 (先按 6.3 校验; 本机已没有其设置提供方的插件计 `TARGET_MISSING`; 单个插件失败不影响其他内容, 结果页逐个列出), 删除 `added` 记录的数据条目, 然后清除记录. 备份已不在为 `MISSING_FILE`; P10.3 之前的记录没有 `added`, 数据分类无法撤销, 结果页提示.
 
 ## 8. 读取方错误码
 
