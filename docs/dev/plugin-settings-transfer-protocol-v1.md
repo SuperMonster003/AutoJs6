@@ -201,9 +201,18 @@ Export:
   unavailable with the reason (timeout, denied, busy or failed) and cannot be selected.
 - For a selected plugin the host writes `payload` to `plugins/<packageName>/settings.json` (verbatim, or sealed when
   `sensitive`) and lists the plugin in the manifest. The host never changes the document.
+- `settings.categories()` of the script API lists one item per discovered plugin after the host categories, sorted by
+  package name: `{ id: "plugin:<packageName>", kind: "plugin", label, entries, defaultSelected: false, sensitive,
+  available }`, with `reason` when the call failed. `settings.export` writes a plugin only when its id is requested
+  (Q58); a sensitive plugin is skipped with the reason `sensitive`, a plugin that is not discovered or whose call fails
+  with the reason `unavailable` (the error code goes to the log only), and the archive is written even when every
+  requested plugin is skipped (Q59) (T28).
 - The periodic backup and the internal backup before an import include every discovered plugin; a plugin that fails is
-  recorded in the backup log and does not stop the backup (T29). Backups triggered by a change of a host setting never
-  include plugins and never wake a plugin process (D30).
+  recorded in the backup log and does not stop the backup (T29). The periodic backup asks with `purpose = backup`,
+  leaves out a sensitive plugin (nothing in an automatic backup is sealed, R6) and logs one line per plugin: written
+  with N entries, left out as sensitive, or failed with the error code, never a value (Q61). Backups triggered by a
+  change of a host setting never include plugins and never wake a plugin process (D30); neither does the backup after
+  an import, a reset or an undo (Q60).
 
 Import:
 
