@@ -5,6 +5,7 @@ import org.autojs.autojs.core.pref.keys.NamedStores
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.core.pref.store.SettingsStores
 import org.autojs.autojs.core.pref.store.set
+import org.autojs.autojs6.R
 
 /**
  * Enable and suspension state per plugin in the named store `plugin_center_enable_state`, the key families
@@ -86,8 +87,27 @@ object PluginEnableStore {
         return true
     }
 
-    /** One write of both keys, as the single SharedPreferences edit before. */
-    private fun write(packageName: String, state: PluginEnableSuspension.State) = SettingsStores[NamedStores.PLUGIN_CENTER_ENABLE_STATE].edit {
+    /**
+     * The message of a script call that found [packageName] switched off: a suspension (Plugin Center could not reach
+     * the plugin) says so and how to get it back, the user's own off keeps the plain "not enabled" message
+     * (docs/feedback-680/ROADMAP.md P9.2).
+     * zh-CN: 脚本调用发现 [packageName] 已关闭时的消息: 挂起 (插件中心当时连不上插件) 时说明原因与恢复办法, 用户自己的关闭仍用原来的 "未启用" 消息
+     * (docs/feedback-680/ROADMAP.md P9.2).
+     */
+    fun notEnabledMessage(context: Context, packageName: String): String = context.getString(notEnabledMessageId(context, packageName), packageName)
+
+    /** The string resource of [notEnabledMessage]. zh-CN: [notEnabledMessage] 使用的字符串资源. */
+    internal fun notEnabledMessageId(context: Context, packageName: String): Int =
+        if (isSuspended(context, packageName)) R.string.error_plugin_is_suspended_in_plugin_center else R.string.error_plugin_is_not_enabled_in_plugin_center
+
+    /**
+     * One write of both keys, as the single SharedPreferences edit before. Written at once (commit): an asynchronous
+     * apply() is lost when the host process ends within about 100 ms (a vendor system stopping the host in the background),
+     * which left a plugin switched on in Plugin Center off, or suspended, after the restart (docs/feedback-680/ROADMAP.md P9.1 W5).
+     * zh-CN: 一次写入两个键, 与之前的单次 SharedPreferences 编辑相同. 立即写入 (commit): 异步的 apply() 在宿主进程约 100 ms 内结束时会丢失
+     * (厂商系统在后台结束宿主), 使在插件中心打开的插件在重启后仍为关闭或挂起 (docs/feedback-680/ROADMAP.md P9.1 W5).
+     */
+    private fun write(packageName: String, state: PluginEnableSuspension.State) = SettingsStores[NamedStores.PLUGIN_CENTER_ENABLE_STATE].edit(commit = true) {
         this[key(packageName)] = state.enabled
         if (state.suspended) this[suspendedKey(packageName)] = true else remove(suspendedKey(packageName).name)
     }

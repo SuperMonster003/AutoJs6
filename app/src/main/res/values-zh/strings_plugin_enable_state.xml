@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_is_suspended_in_plugin_center">插件 \"%1$s\" 当前无法连接, 已被插件中心暂时关闭. 请打开插件中心重新连接; vivo / ColorOS 等系统上还需为该插件应用放开后台运行与关联启动.</string>
+</resources>

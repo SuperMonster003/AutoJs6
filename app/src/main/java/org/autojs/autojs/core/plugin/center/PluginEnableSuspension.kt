@@ -61,4 +61,46 @@ internal object PluginEnableSuspension {
      * 无记录, 已启用, 挂起, 或与安装时相同的开关可以打开; 安装之后出现的非挂起关闭来自用户开关或策略拒绝, 予以保留.
      */
     fun mayAutoEnable(atInstall: State?, now: State?): Boolean = now == null || now.enabled || now.suspended || now == atInstall
+
+    /**
+     * Whether a script call that finds the plugin switched off may connect to it and, when that works, switch it back on
+     * ([onReachable]) before it fails: only a suspension may, never the user's own off or a policy refusal. A suspension
+     * used to be lifted only by a later Plugin Center discovery, so a plugin that was unreachable once while Plugin Center
+     * listed it (a vendor system that stops plugin processes started in the background) stayed off for every script until
+     * Plugin Center was opened again (docs/feedback-680/ROADMAP.md F21 / P9.2).
+     * zh-CN: 脚本调用发现插件已关闭时, 能否先连接插件并在连上后恢复启用 ([onReachable]), 不行再报错: 只有挂起可以, 用户自己的关闭与策略拒绝不行.
+     * 过去只有之后插件中心的发现才会解除挂起, 因此插件中心列出插件时一次连不上 (厂商系统结束后台启动的插件进程), 插件就会对所有脚本保持关闭,
+     * 直到再次打开插件中心 (docs/feedback-680/ROADMAP.md F21 / P9.2).
+     */
+    fun mayReconnectOnUse(state: State?): Boolean = state != null && !state.enabled && state.suspended
+
+    /**
+     * Whether a script call connects to a suspended plugin ([mayReconnectOnUse]) once more: only when the selection's
+     * discovery read its info ([infoRead]). A plugin that the discovery could not reach, the wake after the failed
+     * discovery included, is not tried a third time (each try may wait out the binding timeout); the call reports it as
+     * suspended instead ([reportsSuspendedOnUse]) (docs/feedback-680/ROADMAP.md P9.2).
+     * zh-CN: 脚本调用是否再连接一次挂起的插件 ([mayReconnectOnUse]): 只有本次选择的发现读到了插件信息 ([infoRead]) 时才连接.
+     * 发现 (含失败后的唤醒重试) 仍连不上的插件不再试第三次 (每次都可能等满绑定超时), 改为报告它已被挂起 ([reportsSuspendedOnUse])
+     * (docs/feedback-680/ROADMAP.md P9.2).
+     */
+    fun reconnectsOnUse(state: State?, infoRead: Boolean): Boolean = mayReconnectOnUse(state) && infoRead
+
+    /**
+     * Whether a failed selection names the plugin as switched off by Plugin Center because it cannot be connected right
+     * now, rather than as missing: a suspended plugin whose info the discovery could not read. Hosts that select by
+     * engine or variant otherwise reported such a plugin as missing, since no info was read to match.
+     * zh-CN: 选择失败时是否报告插件当前无法连接, 已被插件中心暂时关闭, 而不是缺少插件: 发现读不到信息的挂起插件.
+     * 否则按 engine 或 variant 选择的宿主会因为没有可匹配的信息而报缺少插件.
+     */
+    fun reportsSuspendedOnUse(state: State?, infoRead: Boolean): Boolean = mayReconnectOnUse(state) && !infoRead
+
+    /**
+     * Whether an installed plugin that resolved as not authorized is switched off for good ([onDecision] false):
+     * only when its signer was read ([signerRead]), so the signer itself is not authorized or the user's grant was
+     * withdrawn. Signatures that cannot be read right now (the package is being replaced, PackageManager failed) leave
+     * the stored switch as it is; the plugin is not usable until a later read succeeds (docs/feedback-680/ROADMAP.md P9.2).
+     * zh-CN: 解析为未授权的已安装插件是否永久关闭 ([onDecision] false): 只有读到了签名者 ([signerRead]), 即签名者本身未获授权或用户收回了授权时才关闭.
+     * 签名一时读不到 (包正在被替换, PackageManager 出错) 时保持存储的开关不变; 在之后读取成功前插件不可用 (docs/feedback-680/ROADMAP.md P9.2).
+     */
+    fun revokesWhenAuthorizationRequired(signerRead: Boolean): Boolean = signerRead
 }

@@ -89,4 +89,43 @@ class PluginEnableSuspensionTest {
         assertEquals(disabledByUser, PluginEnableSuspension.onReachable(disabledByUser, usable = true))
         assertEquals(disabledByUser, PluginEnableSuspension.onUnreachable(disabledByUser))
     }
+
+    @Test
+    fun aScriptCallReconnectsOnlyASuspendedPlugin() {
+        // docs/feedback-680/ROADMAP.md F21 / P9.2: Plugin Center could not reach the plugin once, so it was suspended;
+        // the next script call may connect to it and switch it back on.
+        assertTrue(PluginEnableSuspension.mayReconnectOnUse(suspended))
+        assertEquals(enabled, PluginEnableSuspension.onReachable(suspended, usable = true))
+        // The user's own off, an enabled plugin and a plugin without a record are left to the plain selection.
+        assertFalse(PluginEnableSuspension.mayReconnectOnUse(disabledByUser))
+        assertFalse(PluginEnableSuspension.mayReconnectOnUse(enabled))
+        assertFalse(PluginEnableSuspension.mayReconnectOnUse(null))
+        // Switching a suspended plugin off by hand ends the reconnecting for good.
+        assertFalse(PluginEnableSuspension.mayReconnectOnUse(PluginEnableSuspension.onDecision(false)))
+    }
+
+    @Test
+    fun aSuspendedPluginThatDiscoveryCannotReachIsReportedRatherThanTriedAgain() {
+        // The selection's discovery read the info: connect once more and switch the plugin back on.
+        assertTrue(PluginEnableSuspension.reconnectsOnUse(suspended, infoRead = true))
+        assertFalse(PluginEnableSuspension.reportsSuspendedOnUse(suspended, infoRead = true))
+        // The discovery, its wake included, could not reach it: report it as suspended at once.
+        assertFalse(PluginEnableSuspension.reconnectsOnUse(suspended, infoRead = false))
+        assertTrue(PluginEnableSuspension.reportsSuspendedOnUse(suspended, infoRead = false))
+        // The user's own off, an enabled plugin and a plugin without a record take neither path.
+        for (state in listOf(disabledByUser, enabled, null)) {
+            for (infoRead in listOf(true, false)) {
+                assertFalse("$state $infoRead", PluginEnableSuspension.reconnectsOnUse(state, infoRead))
+                assertFalse("$state $infoRead", PluginEnableSuspension.reportsSuspendedOnUse(state, infoRead))
+            }
+        }
+    }
+
+    @Test
+    fun onlyASignerThatWasReadRevokesTheSwitch() {
+        // An unauthorized signer or a withdrawn grant: the plugin is switched off for good.
+        assertTrue(PluginEnableSuspension.revokesWhenAuthorizationRequired(signerRead = true))
+        // Signatures that cannot be read right now (the package is being replaced): the stored switch is kept.
+        assertFalse(PluginEnableSuspension.revokesWhenAuthorizationRequired(signerRead = false))
+    }
 }

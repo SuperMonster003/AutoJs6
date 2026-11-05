@@ -10,6 +10,9 @@ The host must be a debuggable build (run-as) and the plugin (default: Pinyin) mu
       the script call fails with "is not enabled in Plugin Center" although the plugin is reachable again; reopening
       Plugin Center restores it. Fixed: the script call reconnects and restores the plugin.
       --leave home presses HOME 1.5 s after Plugin Center opened (the list keeps loading after the page is left).
+      --unreachable freezes every process of the plugin (SIGSTOP, root adb shell) while the script calls it. Fixed:
+      the call fails with the message of a suspension ("cannot be connected right now"), not "is not enabled", and
+      the plugin stays suspended.
   w2  The plugin is reinstalled (`adb install -r --plugin-apk`) while Plugin Center is shown; the stored switch is
       polled for 15 s. Bug: a lasting off (enabled=false without suspended) appears.
   w5  A script switches the plugin on through PluginEnableStore and kills the host process right away (optionally
@@ -175,7 +178,7 @@ def run_private_script(serial, name):
 
 
 def probe(serial, work, timeout=90.0):
-    """Runs pinyin.simple() in a script; returns OK, NOT_ENABLED, or OTHER(<head of the message>)."""
+    """Runs pinyin.simple() in a script; returns OK, NOT_ENABLED, SUSPENDED, or OTHER(<head of the message>)."""
     adb(serial, "shell", f"run-as {HOST} rm -f {RESULT}")
     push_private(serial, work, "probe.js", PROBE_SCRIPT)
     run_private_script(serial, "probe.js")
@@ -188,6 +191,8 @@ def probe(serial, work, timeout=90.0):
                 return "OK"
             if "not enabled in Plugin Center" in text or "未在插件中心启用" in text:
                 return "NOT_ENABLED"
+            if "cannot be connected right now" in text or "当前无法连接" in text:
+                return "SUSPENDED"
             return "OTHER(" + re.sub(r"\s+", " ", text[4:])[:90] + ")"
         time.sleep(0.5)
     return "NO_RESULT"
@@ -204,6 +209,13 @@ def discovery_failures(serial, package):
              or (package in l and ("onBindingDied" in l or "binderDied" in l or "Bind timeout" in l))]
     first = re.sub(r"\s+", " ", lines[0])[:170] if lines else "-"
     return len(lines), first
+
+
+def selection_log(serial, package):
+    """The first line the script call's selection logged about the plugin (AidlPluginHost "select: ..."), or "-"."""
+    out = adb(serial, "logcat", "-d", "-t", "30000").stdout.decode("utf-8", "replace")
+    lines = [l for l in out.splitlines() if "select: " in l and package in l]
+    return re.sub(r"\s+", " ", lines[0])[:200] if lines else "-"
 
 
 def case_w1(serial, args, package, original, work, index):
@@ -227,8 +239,31 @@ def case_w1(serial, args, package, original, work, index):
         time.sleep(1.0)
         after_discovery = record(read_store(serial), package)
     failures, first = discovery_failures(serial, package)
-    call = probe(serial, work)
+    blocker = None
+    stop_flag = f"{DEVICE_TMP}/p9-unreachable.stop"
+    if args.unreachable:
+        # Keeps the plugin unreachable for the whole call (both bindings and the wake in between, at most 240 s) by
+        # freezing every process of it with SIGSTOP, like the background freezers of vivo / ColorOS; a killed plugin
+        # would restart on the next binding and answer. No pause between the checks: the system kills a frozen plugin
+        # after its service timeout (ANR) and restarts it, and the restarted one answers within about 50 ms. Needs a
+        # root adb shell (AVD).
+        shell(serial, f"mkdir -p {DEVICE_TMP}; rm -f {stop_flag}")
+        blocker = subprocess.Popen(["adb", "-s", serial, "shell",
+                                    f"end=$(( $(date +%s) + 240 )); while [ ! -f {stop_flag} ] && [ $(date +%s) -lt $end ]; do "
+                                    f"for p in $(pidof {package}); do kill -STOP $p; done; done; "
+                                    f"for p in $(pidof {package}); do kill -CONT $p; done; am force-stop {package}"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.5)
+    started = time.time()
+    call = probe(serial, work, timeout=240.0 if args.unreachable else 90.0)
+    call_seconds = time.time() - started
     after_call = record(read_store(serial), package)
+    selection = selection_log(serial, package)
+    if blocker:
+        # Reopening Plugin Center below must find the plugin reachable again.
+        shell(serial, f"touch {stop_flag}")
+        blocker.wait(timeout=30)
+        shell(serial, f"rm -f {stop_flag}")
     # Reopening means a new Plugin Center page (and a new list load): leave the open one first.
     adb(serial, "shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1.0)
@@ -242,14 +277,19 @@ def case_w1(serial, args, package, original, work, index):
         verdict = "REPRODUCED" if reproduced else "NOT REPRODUCED"
     elif not triggered:
         verdict = "SKIP (not suspended)"
+    elif args.unreachable:
+        verdict = "PASS" if call == "SUSPENDED" and after_call == ("false", "true") else "FAIL"
     else:
         verdict = "PASS" if call == "OK" and after_call[0] == "true" and after_call[1] != "true" else "FAIL"
-    print(f"{verdict} w1 run {index} [leave {args.leave}]: warm call {warm}; force-stops {kills}; "
-          f"store after discovery {short(after_discovery)}; script call {call}, store {short(after_call)}; "
+    mode = f"leave {args.leave}" + (", unreachable during the call" if args.unreachable else "")
+    print(f"{verdict} w1 run {index} [{mode}]: warm call {warm}; force-stops {kills}; "
+          f"store after discovery {short(after_discovery)}; script call {call} ({call_seconds:.1f} s), store {short(after_call)}; "
           f"after reopening Plugin Center {short(after_reopen)}, call {call_after_reopen}; discovery failures {failures}",
           flush=True)
     if first != "-":
         print(f"    log: {first}", flush=True)
+    if selection != "-":
+        print(f"    select: {selection}", flush=True)
     return verdict
 
 
@@ -339,6 +379,7 @@ def main():
     parser.add_argument("--watch", type=float, default=15.0)
     parser.add_argument("--delay-ms", type=int, default=0)
     parser.add_argument("--no-kill", action="store_true", help="w5 control: switch on without killing the host")
+    parser.add_argument("--unreachable", action="store_true", help="w1: keep the plugin frozen during the script call (root)")
     parser.add_argument("--expect", choices=("bug", "fixed"), default="bug")
     args = parser.parse_args()
     serial = args.serial

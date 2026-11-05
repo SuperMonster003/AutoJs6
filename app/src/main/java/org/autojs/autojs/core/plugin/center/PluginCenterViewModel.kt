@@ -803,7 +803,12 @@ class PluginCenterViewModel : ViewModel() {
         // 供其下次安装使用 (下方的策略写入曾把已卸载插件的打开改写为永久关闭, java-libraries ROADMAP Q8).
         var enabled = isInstalled && enableStore.isEnabled(context, packageName, defaultEnabled = defaultEnabled)
         if (trustInfo.authorizedState == PluginAuthorizedState.REQUIRED && enabled) {
-            enableStore.setEnabled(context, packageName, false)
+            // Signatures that cannot be read right now (the package is being replaced, PackageManager failed) also
+            // resolve as REQUIRED; only a signer that was read switches the plugin off for good (docs/feedback-680/ROADMAP.md P9.2).
+            // zh-CN: 签名一时读不到 (包正在被替换, PackageManager 出错) 时同样解析为 REQUIRED; 只有读到的签名者才会永久关闭插件 (docs/feedback-680/ROADMAP.md P9.2).
+            if (PluginEnableSuspension.revokesWhenAuthorizationRequired(signerRead = trustInfo.fingerprintsSha256.isNotEmpty())) {
+                enableStore.setEnabled(context, packageName, false)
+            }
             enabled = false
         }
         if (!isHostVersionCompatible(hostVersionCode, requiresHostVersion) && enabled) {
@@ -976,7 +981,11 @@ class PluginCenterViewModel : ViewModel() {
             defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(index?.engine, trustInfo.authorizedState),
         )
         if (trustInfo.authorizedState == PluginAuthorizedState.REQUIRED && enabled) {
-            enableStore.setEnabled(context, packageName, false)
+            // As for AIDL plugins above: unreadable signatures do not switch the plugin off for good.
+            // zh-CN: 与上方 AIDL 插件相同: 读不到签名时不永久关闭插件.
+            if (PluginEnableSuspension.revokesWhenAuthorizationRequired(signerRead = trustInfo.fingerprintsSha256.isNotEmpty())) {
+                enableStore.setEnabled(context, packageName, false)
+            }
             enabled = false
         }
         if (!isHostVersionCompatible(hostVersionCode, requiresHostVersion) && enabled) {

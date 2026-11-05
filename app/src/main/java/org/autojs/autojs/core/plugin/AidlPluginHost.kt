@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
+import org.autojs.autojs.core.plugin.center.PluginEnableSuspension
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.center.PluginVariantPriorityStore
@@ -263,7 +264,66 @@ class AidlPluginHost<I : IInterface>(
             discovered = discover(context)
             selectFrom(discovered, context, engineId, engine, variant)?.let { return SelectionResult(it, discovered) }
         }
+        if (reconnectSuspended(context, discovered)) {
+            discovered = discover(context)
+            selectFrom(discovered, context, engineId, engine, variant)?.let { return SelectionResult(it, discovered) }
+        }
         return SelectionResult(null, discovered)
+    }
+
+    /**
+     * Connects to the plugins of [discovered] that Plugin Center only suspended because it could not reach them then
+     * ([PluginEnableSuspension.mayReconnectOnUse]), and switches those that answer, are authorized and fit this host back
+     * on; true when one was switched on. The user's own off is never touched (docs/feedback-680/ROADMAP.md F21 / P9.2).
+     * zh-CN: 连接 [discovered] 中只因插件中心当时连不上而被挂起的插件 ([PluginEnableSuspension.mayReconnectOnUse]), 对能应答, 已授权且适配本宿主的插件恢复启用;
+     * 有插件恢复时返回 true. 用户自己的关闭不受影响 (docs/feedback-680/ROADMAP.md F21 / P9.2).
+     */
+    private suspend fun reconnectSuspended(context: Context, discovered: List<Discovered>): Boolean {
+        var restored = false
+        discovered.groupBy { it.serviceInfo.packageName }.forEach { (packageName, items) ->
+            // A package the discovery could not reach (its wake included) is not tried again; buildSelectionFailure reports it as suspended.
+            // zh-CN: 发现 (含唤醒) 仍连不上的包不再重试, 由 buildSelectionFailure 报告已被挂起.
+            val read = items.firstOrNull { it.pluginInfo != null }
+            if (!PluginEnableSuspension.reconnectsOnUse(PluginEnableStore.state(context, packageName), infoRead = read != null)) return@forEach
+            if (read == null || !PluginTrustManager.isAuthorized(context, packageName)) return@forEach
+            val info = reachSuspended(context, read.serviceInfo) ?: return@forEach
+            if (!isHostVersionCompatible(info)) return@forEach
+            if (PluginEnableStore.restoreIfSuspended(context, packageName)) {
+                Log.i(tag, "select: $packageName was suspended by Plugin Center and answers again, switched back on")
+                restored = true
+            }
+        }
+        return restored
+    }
+
+    /**
+     * The info of a suspended plugin read over a live binding (not the discovery cache), or null when it cannot be
+     * reached. A refused binding is woken inside [withService] ([PluginAutoWake] also wakes suspended plugins); a plugin
+     * process that died or a binding that failed otherwise is woken once here and tried again.
+     * zh-CN: 通过实际绑定 (而非发现缓存) 读到的挂起插件信息, 连不上时为 null. 被拒的绑定在 [withService] 内部唤醒 ([PluginAutoWake] 同样唤醒挂起的插件);
+     * 插件进程已退出或其他原因的绑定失败在此唤醒一次后重试.
+     */
+    private suspend fun reachSuspended(context: Context, serviceInfo: ServiceInfo): PluginInfo? {
+        val error = try {
+            return withService(context, serviceInfo, defaultBindTimeoutMs) { infoReader(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            e
+        }
+        Log.w(tag, "select: suspended ${serviceInfo.packageName} cannot be reached: ${error.message ?: error}")
+        invalidateService(serviceInfo, error)
+        if (error.isPluginBindRefused() || !PluginWakeManager.tryAutoWakeIfNeeded(context, serviceInfo.packageName)) return null
+        delay(retryWakeDelayMs)
+        return try {
+            withService(context, serviceInfo, defaultBindTimeoutMs) { infoReader(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w(tag, "select: suspended ${serviceInfo.packageName} cannot be reached after a wake: ${e.message ?: e}")
+            invalidateService(serviceInfo, e)
+            null
+        }
     }
 
     private fun selectFrom(
@@ -368,6 +428,9 @@ class AidlPluginHost<I : IInterface>(
         val scopedInfoItems = discovered.filter { item ->
             item.pluginInfo?.let { matchesSelectionCriteria(it, engineId, engine, variant) } == true
         }
+        if (scopedInfoItems.isEmpty()) {
+            unreachableSuspendedFailure(context, discovered)?.let { return it }
+        }
         if (scopedInfoItems.isEmpty() && hasExplicitSelectionCriteria(engineId, engine, variant)) {
             return IllegalStateException(context.getString(R.string.error_missing_required_plugin_for_module_label, label))
         }
@@ -402,7 +465,7 @@ class AidlPluginHost<I : IInterface>(
             PluginEnableStore.isEnabled(context, it.serviceInfo.packageName, isDefaultEnabled(context, it.serviceInfo.packageName))
         }
         if (enabledItems.isEmpty()) {
-            return IllegalStateException(context.getString(R.string.error_plugin_is_not_enabled_in_plugin_center, authorizedItems.first().serviceInfo.packageName))
+            return IllegalStateException(PluginEnableStore.notEnabledMessage(context, authorizedItems.first().serviceInfo.packageName))
         }
 
         val compatibleItems = enabledItems.filter { isHostVersionCompatible(it.pluginInfo) }
@@ -433,6 +496,21 @@ class AidlPluginHost<I : IInterface>(
         if (engine != null && pluginInfo.engine != engine) return false
         if (variant != null && pluginInfo.variant != variant) return false
         return true
+    }
+
+    /**
+     * The failure of a selection that read no matching info while an authorized, suspended plugin could not be reached
+     * (the discovery and its wake included): the plugin "cannot be connected right now" and was switched off by Plugin
+     * Center for the time being, instead of a missing plugin (docs/feedback-680/ROADMAP.md P9.2).
+     * zh-CN: 没有读到可匹配的插件信息, 且有已授权的挂起插件连不上 (含发现与唤醒) 时的选择失败: 报告插件当前无法连接, 已被插件中心暂时关闭,
+     * 而不是缺少插件 (docs/feedback-680/ROADMAP.md P9.2).
+     */
+    private fun unreachableSuspendedFailure(context: Context, discovered: List<Discovered>): IllegalStateException? {
+        val (packageName, items) = discovered.groupBy { it.serviceInfo.packageName }.entries.firstOrNull { (packageName, items) ->
+            PluginEnableSuspension.reportsSuspendedOnUse(PluginEnableStore.state(context, packageName), infoRead = items.any { it.pluginInfo != null }) &&
+                    PluginTrustManager.isAuthorized(context, packageName)
+        } ?: return null
+        return IllegalStateException(PluginEnableStore.notEnabledMessage(context, packageName), items.firstNotNullOfOrNull { it.error })
     }
 
     private fun hasExplicitSelectionCriteria(engineId: String?, engine: String?, variant: String?): Boolean {
