@@ -1,7 +1,6 @@
 package org.autojs.autojs.core.plugin.camera
 
 import android.os.Bundle
-import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.plugin.camera.api.CameraContract
 import org.autojs.plugin.camera.api.CameraErrorCodes
 import org.autojs.plugin.camera.api.CameraResultKeys
@@ -62,9 +61,27 @@ internal object CameraBundles {
         return result
     }
 
-    fun intOf(bundle: Bundle, key: String): Int? = PluginCapabilityResolver.coerceLong(@Suppress("DEPRECATION") bundle.get(key))?.toInt()
+    fun intOf(bundle: Bundle, key: String): Int? = wholeNumber(@Suppress("DEPRECATION") bundle.get(key))?.toInt()
 
-    fun longOf(bundle: Bundle, key: String): Long? = PluginCapabilityResolver.coerceLong(@Suppress("DEPRECATION") bundle.get(key))
+    fun longOf(bundle: Bundle, key: String): Long? = wholeNumber(@Suppress("DEPRECATION") bundle.get(key))
+
+    /**
+     * A whole number of a plugin Bundle, zero and negative values included (frame block 0, exposure index -2);
+     * `PluginCapabilityResolver.coerceLong` keeps only positive values, as it reads host versions, and dropped every
+     * frame of block 0.
+     * zh-CN: 插件 Bundle 中的整数, 包括零与负数 (第 0 块的帧, 曝光索引 -2); `PluginCapabilityResolver.coerceLong` 读取宿主版本号, 只保留正数,
+     * 曾使第 0 块的每一帧都被丢弃.
+     */
+    fun wholeNumber(value: Any?): Long? = when (value) {
+        is Long -> value
+        is Int -> value.toLong()
+        is Short -> value.toLong()
+        is Byte -> value.toLong()
+        is Double -> value.toLong()
+        is Float -> value.toLong()
+        is String -> value.toLongOrNull()
+        else -> null
+    }
 
     private fun plainValue(value: Any?): Any? = when (value) {
         null -> null
