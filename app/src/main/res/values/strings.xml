@@ -2744,7 +2744,7 @@
     <string name="text_plugin_instruction_title_with_plugin">%1$s instruction</string>
     <string name="text_plugin_instruction_view">View instruction</string>
     <string name="text_plugin_jump_to_launch_page">Jump to launch page</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">Legacy SDK plugin installed on this device, not listed in any plugin index</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">Legacy SDK Plugin</string>
     <string name="text_plugin_library_official">Official plugin library</string>
     <string name="text_plugin_library_third_party">Third-party plugin library</string>
     <string name="text_plugin_mount_object_name">Mount object name</string>

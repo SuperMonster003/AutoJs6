@@ -2748,7 +2748,7 @@
     <string name="text_plugin_instruction_title_with_plugin">Инструкция для %1$s</string>
     <string name="text_plugin_instruction_view">Посмотреть инструкцию</string>
     <string name="text_plugin_jump_to_launch_page">Перейти на страницу запуска</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">Плагин устаревшего SDK, установленный на этом устройстве, отсутствует в индексах плагинов</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">Плагин Устаревшего SDK</string>
     <string name="text_plugin_library_official">Официальная библиотека плагинов</string>
     <string name="text_plugin_library_third_party">Сторонняя библиотека плагинов</string>
     <string name="text_plugin_mount_object_name">Имя объекта монтирования</string>

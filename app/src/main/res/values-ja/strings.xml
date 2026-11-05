@@ -2749,7 +2749,7 @@
     <string name="text_plugin_instruction_title_with_plugin">%1$s 使用説明</string>
     <string name="text_plugin_instruction_view">使用説明を表示</string>
     <string name="text_plugin_jump_to_launch_page">起動ページへ移動</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">この端末にインストールされた旧 SDK プラグイン. プラグインインデックスには掲載されていません</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">旧 SDK プラグイン</string>
     <string name="text_plugin_library_official">公式プラグインライブラリ</string>
     <string name="text_plugin_library_third_party">サードパーティープラグインライブラリ</string>
     <string name="text_plugin_mount_object_name">マウントオブジェクト名</string>

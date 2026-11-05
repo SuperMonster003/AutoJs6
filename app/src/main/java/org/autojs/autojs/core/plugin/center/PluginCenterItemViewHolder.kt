@@ -190,7 +190,7 @@ class PluginCenterItemViewHolder(
             ?: "[ ${context.getString(R.string.text_unknown_author_for_plugin)} ]"
         descriptionView.text = item.description.takeUnless { it.isNullOrBlank() }
             ?: if (item.isUnindexedLegacySdkPlugin()) {
-                context.getString(R.string.text_plugin_legacy_sdk_not_in_index)
+                "[ ${context.getString(R.string.text_plugin_legacy_sdk_not_in_index)} ]"
             } else {
                 "[ ${context.getString(R.string.text_unknown_description_for_plugin)} ]"
             }

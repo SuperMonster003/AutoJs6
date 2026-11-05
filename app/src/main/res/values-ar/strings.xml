@@ -2750,7 +2750,7 @@
     <string name="text_plugin_instruction_title_with_plugin">تعليمات %1$s</string>
     <string name="text_plugin_instruction_view">عرض التعليمات</string>
     <string name="text_plugin_jump_to_launch_page">الانتقال الى صفحة التشغيل</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">إضافة SDK قديمة مثبتة على هذا الجهاز, غير مدرجة في أي فهرس للإضافات</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">إضافة SDK قديمة</string>
     <string name="text_plugin_library_official">مكتبة الاضافات الرسمية</string>
     <string name="text_plugin_library_third_party">مكتبة اضافات الطرف الثالث</string>
     <string name="text_plugin_mount_object_name">اسم كائن الربط</string>

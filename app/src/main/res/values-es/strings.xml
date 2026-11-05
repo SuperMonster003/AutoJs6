@@ -2748,7 +2748,7 @@
     <string name="text_plugin_instruction_title_with_plugin">Instrucciones de %1$s</string>
     <string name="text_plugin_instruction_view">Ver instrucciones</string>
     <string name="text_plugin_jump_to_launch_page">Ir a la página de inicio</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">Plugin de SDK heredado instalado en este dispositivo, no incluido en ningún índice de plugins</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">Plugin de SDK Heredado</string>
     <string name="text_plugin_library_official">Biblioteca oficial de plugins</string>
     <string name="text_plugin_library_third_party">Biblioteca de plugins de terceros</string>
     <string name="text_plugin_mount_object_name">Nombre del objeto montado</string>

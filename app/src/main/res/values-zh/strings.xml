@@ -2745,7 +2745,7 @@
     <string name="text_plugin_instruction_title_with_plugin">%1$s 使用说明</string>
     <string name="text_plugin_instruction_view">查看使用说明</string>
     <string name="text_plugin_jump_to_launch_page">跳转到启动页</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">本机安装的旧版 SDK 插件, 未收录于插件索引</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">旧 SDK 插件</string>
     <string name="text_plugin_library_official">官方插件库</string>
     <string name="text_plugin_library_third_party">第三方插件库</string>
     <string name="text_plugin_mount_object_name">挂载对象名称</string>
