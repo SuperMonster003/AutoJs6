@@ -38,7 +38,7 @@
 | `categories/<id>.json` | `manifest.categories` 的每一项 | 分类文件或加密信封 | 3, 4 |
 | `data/shortcuts.zip` | 勾选 `data_shortcuts` 且有条目 | 快捷方式备份 | 5 |
 | `data/color-library.json` | 勾选 `data_color_library` 且有条目 | 颜色库文档 | 5 |
-| `plugins/<packageName>/settings.json` | `manifest.plugins` 的每一项 (第一期不出现) | 插件导出的 JSON 文档 | 6 |
+| `plugins/<packageName>/settings.json` | `manifest.plugins` 的每一项 (第一期不出现) | 插件导出的 JSON 文档; `sensitive` 插件为加密信封 | 4, 6 |
 
 - 名称模式: 分类 id 为 `[a-z][a-z0-9_]*`; 数据文件名 (`data/` 之后的部分) 为 `[a-z0-9][a-z0-9._-]*`; 包名为 `[A-Za-z][A-Za-z0-9_]*([.][A-Za-z][A-Za-z0-9_]*)+`. 因此条目名全是 ASCII.
 - 写入顺序: `manifest.json` 最先, 然后是 `manifest.categories` 顺序 (即 `SettingCategory.ALL` 的页面顺序) 的分类文件, `manifest.data` 顺序的数据文件, `manifest.plugins` 顺序的插件文件.
@@ -143,16 +143,17 @@
 | `data[].file` | 字符串 | 是 | `data/<文件名>` | 以 `data/` 开头, 其余部分符合数据文件名模式 |
 | `plugins` | 数组 | 否 | 写入方总是写出; 第一期总是空数组 | 同 `data`; `id` 不重复 |
 | `plugins[].id` | 字符串 | 是 | 插件包名 | 符合包名模式 |
-| `plugins[].entries` | 整数 | 是 | 插件报告的条目数 | 整数且 >= 0 |
+| `plugins[].entries` | 整数 | 是 | 插件报告的条目数; 加密插件为加密前的个数 | 整数且 >= 0 |
+| `plugins[].sensitive` | 布尔 | 否 | P16.2 起写入方总是写出: 插件报告文档含密钥或令牌时为 true (D25 / T24), 否则 false | 缺少或为 null 视为 false (P16.2 之前的写入方与 6.8.0 宿主不写); 存在但不是布尔则拒绝; 不与文件核对 (第 6 节) |
 
 ### 2.2 未知字段与更高版本
 
-- 任何层级的未知字段都忽略. v1 的写入方不写额外字段, 读取方也不依赖它们.
+- 任何层级的未知字段都忽略. v1 的写入方不写额外字段, 读取方也不依赖它们. 例外是 P16.2 新增的可选字段 `plugins[].sensitive`: 只新增可选字段, 因此 `formatVersion` 仍为 1; 不认识它的读取方 (6.8.0 宿主) 按本条忽略.
 - `formatVersion` 大于 1: 读取方照常按 v1 规则读取, 由 `SettingsArchiveManifest.warnings` 给出 `NEWER_FORMAT`, 导入向导第 1 步显示警告 (附录 C Q26). 本版本不认识的分类与类型标签在导入时计 `NEWER_FORMAT` (第 7 节).
 - `formatVersion` 小于 1, 不是整数或缺少: `INVALID_MANIFEST`.
 - `categories` 中本版本不认识的分类 id 只要符合模式就接受; 导入向导把它们列为 "不认识的分类", 导入时整体计 `NEWER_FORMAT`.
 - `data` 中本版本不认识的数据分类 id 同样接受, 但导入向导不列出 (`SettingsCategoryChoices.import` 只列已知分类), 不导入, 也不计入跳过计数.
-- 一个分类文件是否加密由文件本身决定 (有非 null 的 `sealed` 字段, 第 4 节), 不看 `sensitive`. `sensitive` 只用于导入向导第 1 步: `sensitive` 为 true 且本机打不开的分类列为 "已锁定".
+- 一个分类文件 (或插件文件) 是否加密由文件本身决定 (有非 null 的 `sealed` 字段, 第 4 节), 不看 `sensitive`. `sensitive` 只用于导入向导第 1 步: `sensitive` 为 true 且本机打不开的分类列为 "已锁定"; 插件同理 (第 6 节).
 
 ## 3. 分类文件 categories/<id>.json
 
@@ -241,6 +242,8 @@
 
 `SettingCategory.sensitive` 为 true 的分类 (目前只有 `credentials`) 的文件是加密信封, 没有明文形式 (D23 / T21). 写入方缺少设备密钥时在写出任何内容之前拒绝 (`IllegalArgumentException`). 解密所得的文本就是第 3 节的分类文件.
 
+`sensitive` 插件的 `plugins/<packageName>/settings.json` (D25 / T24, P16.2) 是同一种信封, 由同一编解码 (`SettingsSealedFile`) 写出与打开, 槽的种类与规则相同; 下文的 `<id>` 对插件文件即插件包名, 解密所得的文本是插件导出的文档 (第 6 节). 分类 id 不含 `.`, 包名至少含一个 `.`, 因此两者的附加数据不会相同, 分类信封放到插件目录 (或反过来), 一个插件的信封放到另一个插件目录, 都打不开 (`id` 不符或解包失败, 均为 `INVALID_FILE`).
+
 示例 (设了口令时; 写入方的实际排版, 二进制字段为占位符):
 
 ```json
@@ -278,7 +281,7 @@
 
 | 字段 | 类型 | 必填 | 取值 | 读取方校验 |
 | --- | --- | --- | --- | --- |
-| `id` | 字符串 | 是 | 分类 id | 等于所请求的 id |
+| `id` | 字符串 | 是 | 分类 id; 插件文件为插件包名 | 等于所请求的 id (包名) |
 | `sealed` | 对象 | 是 | | 非 null 即视为信封; 不是对象则拒绝 |
 | `sealed.version` | 整数 | 是 | 1 | 恰好为 1; 其他版本一律拒绝 |
 | `sealed.cipher` | 字符串 | 是 | `AES-256-GCM` | 完全相等 |
@@ -312,7 +315,7 @@
 5. 内容密钥不是 32 字节, 或 `data` 解密失败, 为 `INVALID_FILE`.
 6. 明文按第 3 节解析, `id` 不符为 `INVALID_FILE`.
 
-导入向导先用 `SettingsArchiveReader.access` 判断每个加密分类: `PLAIN` (未加密), `DEVICE` (设备槽可用), `PASSWORD` (只有口令槽可用), `LOCKED`. 打不开的分类不可勾选; 有口令槽的分类在用户输入口令并经 `checkPassword` 验证后可勾选.
+导入向导先用 `SettingsArchiveReader.access` 判断每个加密分类: `PLAIN` (未加密), `DEVICE` (设备槽可用), `PASSWORD` (只有口令槽可用), `LOCKED`. 打不开的分类不可勾选; 有口令槽的分类在用户输入口令并经 `checkPassword` 验证后可勾选. 插件文件对应 `pluginAccess`, `isPluginLocked` 与 `checkPluginPassword` (第 6 节).
 
 ## 5. 数据分类
 
@@ -345,14 +348,56 @@
 
 数据分类不走第 7 节的键级规则: 快捷方式经 `ShortcutBackupRepository.import` 合并, 有冲突时该分类失败, 原有备份不变; 颜色库作为新的用户颜色库加入 (`ColorLibraryExchange.importLibrary`, 智能分组获得新 id). 某个数据分类失败不影响其他分类. "撤销上次导入" 删除导入新增的条目 (7.8).
 
-## 6. 插件目录
+## 6. 插件目录 (plugins)
 
-源码: `core/pref/PluginSettingsProvider.kt`, `core/pref/archive/SettingsArchive.kt`, `core/pref/archive/SettingsArchiveWriter.kt`, `core/pref/archive/SettingsImportPlanner.kt`.
+源码: `core/pref/PluginSettingsProvider.kt`, `core/pref/archive/SettingsArchive.kt`, `core/pref/archive/SettingsArchiveManifest.kt`, `core/pref/archive/SettingsArchiveWriter.kt`, `core/pref/archive/SettingsArchiveReader.kt`, `core/pref/archive/SettingsSealedFile.kt`, `core/pref/archive/SettingsImportPlanner.kt`.
 
-- 每个官方插件一个文件 `plugins/<packageName>/settings.json`, 内容是插件 `PluginSettingsProvider.exportSettings` 给出的 JSON 文档 (第二期契约草案 `docs/dev/plugin-settings-transfer-protocol-v1.md`, P13.2), 宿主原样保存, 不解析. `manifest.plugins` 每项为 `{ "id": "<包名>", "entries": N }` (2.1).
+### 6.1 文件形状
+
+- 每个官方插件一个文件 `plugins/<packageName>/settings.json`, 内容是插件 `PluginSettingsProvider.exportSettings` 给出的 JSON 文档 (契约 `docs/dev/plugin-settings-transfer-protocol-v1.md`), 宿主原样保存, 不解析. 写入方不写目录条目.
+- `manifest.plugins` 每项为 `{ "id": "<包名>", "entries": N, "sensitive": false }` (2.1); 顺序即插件文件的写入顺序.
+- 插件导出的文档本身是 JSON 对象 (`format` 为 `autojs6-plugin-settings`, 见契约文档); 根上没有 `sealed` 字段, 因此不会被当作信封.
+
+### 6.2 sensitive 信封 (D25 / T24, P16.2)
+
+- 插件在 `exportSettings` 结果中报告 `sensitive` 为 true (文档含密钥, 令牌, 配对密钥等) 时, 写入方 (`SettingsArchiveWriter.PluginFile.sensitive`) 把该文件写成第 4 节的信封, `id` 为插件包名, 文件名不变; manifest 条目的 `sensitive` 为 true, `entries` 为加密前的条目数.
+- 槽与 `credentials` 相同: 总有设备槽; 导出时设了口令 (P7.7) 另加口令槽, 同一次导出中凭据与全部 sensitive 插件用同一口令. 写入方缺少设备密钥时在写出任何内容之前拒绝 (`IllegalArgumentException`), 不再有明文路径; 只有非 sensitive 插件时不需要设备密钥.
+- 示例 (MCP Server 插件, 设了口令; 二进制字段为占位符):
+
+```json
+{
+  "id": "org.autojs.autojs6.plugin.mcp.server",
+  "sealed": {
+    "version": 1,
+    "cipher": "AES-256-GCM",
+    "nonce": "<Base64, 12 字节>",
+    "data": "<Base64, 插件文档密文与 16 字节标签>",
+    "slots": [
+      { "kind": "device", "kdf": "HKDF-SHA256", "fingerprint": "<16 位小写十六进制>", "nonce": "<Base64>", "key": "<Base64, 48 字节>" },
+      { "kind": "password", "kdf": "PBKDF2-HMAC-SHA256", "iterations": 600000, "salt": "<Base64>", "nonce": "<Base64>", "key": "<Base64, 48 字节>" }
+    ]
+  }
+}
+```
+
+(写入方的实际排版与第 4 节示例相同, 每个字段一行; 此处为节省篇幅把槽写在一行.)
+
+### 6.3 读取方规则
+
+- `SettingsArchiveReader.plugin(packageName)` 返回插件文件的文本; 文件是信封 (解析为 JSON 对象且有非 null 的 `sealed`) 时返回解密所得的文档, 打开顺序同 4.3: 设备槽, 再口令槽 (`withPassword`). 是否加密由文件决定, 不看 manifest 的 `sensitive`; 不是 JSON 的文本也原样返回, 由导入流程按契约校验.
+- 错误: 文件缺少为 `MISSING_FILE`; 解压后超过 16 MiB 为 `TOO_LARGE`; 信封没有可用的槽 (其他设备, 其他签名, 无设备密钥, 无口令或口令错误) 为 `LOCKED`; 信封格式错误, `sealed.version` 不是 1, 被改动, `id` 不是该包名为 `INVALID_FILE`. 与 `credentials` 分类文件完全一致.
+- 事先判断: `pluginAccess(packageName)` 给出 `PLAIN` / `DEVICE` / `PASSWORD` / `LOCKED` (不是信封的文件, 无论是否为 JSON, 都是 `PLAIN`); `isPluginLocked` 在缺少密钥或口令时为 true; `checkPluginPassword` 区分口令错误. 导入向导 (P16.4) 据此像 `credentials` 一样禁用打不开的插件, 或在输入口令后放开.
+- 导入计划 (P16.4 起): 插件目录在交给插件之前, 解不开的信封 (`INVALID_FILE`) 与契约文档的外层校验失败计 `INVALID_VALUE`, 文档 `formatVersion` 高于宿主所读计 `NEWER_FORMAT`, 均以 `plugins/` 为分类, 包名为存储, 名称为 null (7.4).
+
+### 6.4 没有提供方时与 6.8.0 宿主
+
+- `SettingsImportPlanner` 只依据 manifest 的 `plugins` 条目与本机提供方决定插件目录的去向, 不打开插件文件. 本机没有该插件的提供方 (第一期, 6.8.0 宿主, 以及插件未安装或未启用时) 时整个目录计 `TARGET_MISSING` (7.4), 不论文件是否加密, 能否打开; 不抛错 (`SettingsArchiveSensitivePluginTest`).
+- 6.8.0 宿主读取含 sensitive 插件的归档: 其 manifest 读取方只取 `plugins[].id` 与 `entries`, 按 2.2 忽略 `sensitive`; 导入时插件目录整体计 `TARGET_MISSING`, 宿主分类照常导入, 不出错.
+- 第一期: `SettingsRegistry.pluginSettingsProviders` 为空, 没有写入方会写出插件目录.
+
+### 6.5 其他
+
 - 写入方: 同一插件给出两次, 包名不符合模式或条目数为负时拒绝 (`IllegalArgumentException`).
-- 读取方: `SettingsArchiveReader.plugin(packageName)` 返回该文件的文本; 缺少为 `MISSING_FILE`. 校验工具另要求它是 JSON 对象.
-- 第一期: `SettingsRegistry.pluginSettingsProviders` 为空, 没有写入方会写出插件目录; 导入时每个插件目录都计 `TARGET_MISSING` (7.4).
 - 插件目录与宿主自己关于插件的设置 (`plugin_enable_state`, `plugin_center` 等分类) 无关; 后者是普通分类文件.
 
 ## 7. 导入规则
@@ -441,8 +486,8 @@ ROADMAP 附录 C Q40 改了两个 `other` 状态键的值形式, 不加迁移规
 | `NOT_AN_ARCHIVE` | 不是归档 | 不是 zip, 没有任何条目, 截断, `ZipException` |
 | `INVALID_MANIFEST` | 清单无效 | `manifest.json` 语法错误, 或 2.1 的任一校验失败 |
 | `MISSING_FILE` | 缺少文件 | 没有 `manifest.json`; 缺少清单所列的分类, 数据或插件文件; 撤销时内部备份已不在 |
-| `INVALID_FILE` | 文件无效 | 分类文件语法错误, 根或 `stores` 格式错误, `id` 与请求的分类不符; 信封格式错误, 版本不是 1, 被改动 (设备槽或数据解密失败), 口令槽参数超出范围; 数据文件解码失败 |
-| `LOCKED` | 打不开 | 加密分类没有本机设备密钥可用的槽, 也没有给出的口令能打开的口令槽 |
+| `INVALID_FILE` | 文件无效 | 分类文件语法错误, 根或 `stores` 格式错误, `id` 与请求的分类不符; 信封 (分类或插件文件) 格式错误, 版本不是 1, `id` 不符, 被改动 (设备槽或数据解密失败), 口令槽参数超出范围; 数据文件解码失败 |
+| `LOCKED` | 打不开 | 加密分类或加密插件文件没有本机设备密钥可用的槽, 也没有给出的口令能打开的口令槽 |
 
 不属于错误码, 但读取时会给出:
 
@@ -461,7 +506,7 @@ py -3.12 -I tools/settings/archive_inspect.py ARCHIVE [--expect-categories N] [-
 py -3.12 -I tools/settings/archive_inspect.py ARCHIVE --set-format-version N --out OUT
 ```
 
-- 输出: 归档字节数, manifest 摘要 (格式, 版本, 导出时间, 宿主, 设备), 每个分类一行 (清单所列条目数, 文件中的条目数与存储数; 加密分类只显示清单所列的数), 每个问题一行 `FAIL ...`, 最后一行 `structure: PASS` 或 `structure: FAIL (n problems)`. 从不打印值 (归档可能含凭据, R6).
+- 输出: 归档字节数, manifest 摘要 (格式, 版本, 导出时间, 宿主, 设备), 汇总行 (分类数与条目数, 数据数, 插件数及其中 sensitive 的个数), 每个分类一行 (清单所列条目数, 文件中的条目数与存储数; 加密分类只显示清单所列的数), 每个插件一行 `plugin <包名>` (清单所列条目数; `plain`, 或 `sensitive, sealed: device + password slots` 等槽种类), 每个问题一行 `FAIL ...`, 最后一行 `structure: PASS` 或 `structure: FAIL (n problems)`. 从不打印值 (归档可能含凭据, R6).
 - 退出码: 有任何问题为 1, 否则为 0.
 - `--expect-categories N` / `--expect-ids ID,ID,...`: 要求清单的 `categories` 恰好 N 项 / 恰好是这些 id 且顺序相同.
 - `--set-format-version N --out OUT`: 把归档复制到 OUT, 只把 `manifest.json` 的 `formatVersion` 换成 N (用 `json.dumps` 以 `ensure_ascii=False`, 缩进 2 重写), 其余条目原样, 用于附录 D 第 3 项 (更高版本的警告). 必须同时给出 `--out`.
@@ -472,7 +517,7 @@ py -3.12 -I tools/settings/archive_inspect.py ARCHIVE --set-format-version N --o
 - manifest: `format`; `formatVersion` 为整数 (不接受布尔) 且 >= 1; `exportedAt` 为字符串; `host.packageName` / `host.versionName` 为字符串, `host.versionCode` 为整数; `device.model` 为字符串, `device.sdk` 为整数; `categories` 为数组, 每项为对象, `id` 为字符串且不重复; `sensitive` 为布尔, 且只有 `credentials` 为 true.
 - 分类文件: 存在; 未加密的文件 `id` 相符, `stores` 为对象, 每个存储为对象, 每个条目恰好有 `t` 与 `v`, 标签已知, 值与标签相符 (`int` 在 32 位范围, `long` 在 64 位范围, `float` 接受整数与小数, `json` 接受任何值), 清单所列条目数等于文件中的条目数; 加密文件恰好有 `id` 与 `sealed`, 符合 4.1 (版本 1, `AES-256-GCM`, 12 字节 nonce, `data` 至少 16 字节, `slots` 非空且至少有一个设备槽: `HKDF-SHA256`, 16 位小写十六进制指纹, 12 字节 nonce, 48 字节 `key`; 口令槽: `PBKDF2-HMAC-SHA256`, 迭代 1000 到 10000000, 盐 16 到 64 字节, 12 字节 nonce, 48 字节 `key`). 敏感分类未加密, 或非敏感分类被加密, 都是问题. 不解密, 因此不核对加密分类的条目数.
 - 数据: 每项有以 `data/` 开头的 `file` 且文件存在; 已知 id 必须用固定文件名 (`data/shortcuts.zip`, `data/color-library.json`), 并按页面的读法检查内容: 快捷方式 (`autojs6-shortcuts` v1 / v2, 只含 `manifest.json` 与 `icons/<n>.png`, 5.1 的上限, `target` 与 `status` 在已知集合内, 每个声明的图标恰好出现一次且是 PNG), 颜色库 (5.2 的上限, 普通颜色为 `#RRGGBB` 或 `#AARRGGBB`); 清单所列条目数等于文件中的条目数. 其他 id 只检查文件存在.
-- 插件: `plugins` 为数组, `id` 为包名且不重复, `entries` 为非负整数 (不接受布尔), `plugins/<id>/settings.json` 存在且是 JSON 对象.
+- 插件: `plugins` 为数组, `id` 为包名且不重复, `entries` 为非负整数 (不接受布尔), `sensitive` 缺少或为 null 视为 false, 否则须为布尔; `plugins/<id>/settings.json` 存在且是 JSON 对象; 加密的插件文件按分类信封的规则检查 (`id` 为包名), sensitive 插件未加密, 或非 sensitive 插件被加密, 都是问题.
 - 多余文件: 除 `plugins/` 下的目录条目外, 清单未列出的文件都是问题.
 
 与读取方的差别 (校验工具更严或更松之处):
@@ -486,6 +531,7 @@ py -3.12 -I tools/settings/archive_inspect.py ARCHIVE --set-format-version N --o
 | `host.packageName` 模式, 分类 id 模式 | 检查 | 不检查 |
 | `data` 的 `id` / `file` 重复 | 拒绝 | 不检查 |
 | `sensitive` 与分类的对应 | 不核对 | 只有 `credentials` 为 true, 且与是否加密一致 |
+| 插件的 `sensitive` | 不核对 | 与插件文件是否加密一致 |
 | 清单条目数与文件 | 不核对 | 必须相等 (加密分类除外) |
 | 条目对象的额外字段 | 忽略 | 问题 |
 | 数据文件名 | 只要求 `data/` 前缀与模式 | 已知 id 必须用固定文件名 |

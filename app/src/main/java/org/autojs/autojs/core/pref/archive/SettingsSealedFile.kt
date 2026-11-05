@@ -15,11 +15,17 @@ import kotlin.io.encoding.Base64
  * text encrypted with a random content key (AES-256-GCM, the category id as associated data), and the content key
  * wrapped once per key slot: a device slot ([SettingsDeviceKey]) and, when the export is given a password, a password
  * slot ([SettingsPassword], P7.7) that another device opens with the password. Both slot kinds share the envelope;
- * readers try the device slot first and skip slot kinds they do not know. Pure JVM (R3).
+ * readers try the device slot first and skip slot kinds they do not know.
+ *
+ * The settings file of a sensitive plugin (D25 / T24, P16.2) is sealed the same way, with the plugin's package name in
+ * place of the category id (`plugins/<packageName>/settings.json`): a category id has no dot and a package name has at
+ * least one, so the associated data of the two never match and one file cannot pass for the other. Pure JVM (R3).
  *
  * zh-CN: 敏感分类文件的加密形式 (ROADMAP D23 / T21, 附录 B): 分类文件文本以随机内容密钥加密 (AES-256-GCM, 分类 id 作附加数据), 内容密钥
  * 按每个密钥槽各包裹一次: 设备槽 ([SettingsDeviceKey]), 以及导出时设了口令才有的口令槽 ([SettingsPassword], P7.7), 其他设备输入口令即可
- * 打开. 两种槽共用同一信封; 读取方先试设备槽, 忽略不认识的槽种类. 纯 JVM (R3).
+ * 打开. 两种槽共用同一信封; 读取方先试设备槽, 忽略不认识的槽种类. 敏感插件的设置文件 (D25 / T24, P16.2) 以同样方式加密, 以插件包名
+ * 代替分类 id (`plugins/<包名>/settings.json`): 分类 id 不含点, 包名至少含一个点, 两者的附加数据不会相同, 一个文件无法冒充另一个.
+ * 纯 JVM (R3).
  */
 object SettingsSealedFile {
 
@@ -240,7 +246,8 @@ object SettingsSealedFile {
         }
     }
 
-    private fun file(id: String) = SettingsArchive.categoryFile(id)
+    /** The file an envelope of [id] is read from: a category file, or the settings file of a plugin (P16.2). */
+    private fun file(id: String) = if (SettingsArchive.isPackageName(id)) SettingsArchive.pluginFile(id) else SettingsArchive.categoryFile(id)
 
     private fun invalid(id: String, message: String, cause: Throwable? = null) =
         SettingsArchiveException(Reason.INVALID_FILE, "${file(id)}: $message", cause)

@@ -1,4 +1,4 @@
-"""Inspect a settings archive of AutoJs6 (docs/settings/ROADMAP.md P6.4 / P6.5, appendix B "format v1", T7 / T21).
+"""Inspect a settings archive of AutoJs6 (docs/settings/ROADMAP.md P6.4 / P6.5 / P16.2, appendix B "format v1", T7 / T21 / T24).
 
 Usage: py -3.12 -I tools/settings/archive_inspect.py ARCHIVE [--expect-categories N] [--expect-ids ID,ID,...]
        [--set-format-version N --out OUT]
@@ -20,9 +20,12 @@ number of entries the manifest lists and the number the category file holds, the
     icons/<n>.png, each declared icon present once and a PNG), data_color_library is data/color-library.json, a color
     library document ("autojs6.color-library" schemaVersion 1 with plain or intelligent libraries); data of other ids
     is only checked to exist;
-  - every plugin entry (D3, P13.1) has a package name as id, listed once, a number of entries, and its file
-    plugins/<id>/settings.json, a JSON object (the payload of the plugin, P13.2); nothing else is in the zip but
-    directory entries under plugins/;
+  - every plugin entry (D3, P13.1) has a package name as id, listed once, a number of entries, an optional boolean
+    sensitive (missing in manifests before P16.2, read as false), and its file plugins/<id>/settings.json, a JSON
+    object: the payload of the plugin (P13.2), or for a sensitive plugin (D25 / T24, P16.2) a sealed envelope checked
+    like that of "credentials" with the package name as its id; a sealed file of a plugin that is not sensitive, and a
+    plain file of one that is, are problems; one line per plugin shows its entries and whether it is sealed, with the
+    kinds of its slots; nothing else is in the zip but directory entries under plugins/;
   - with --expect-categories / --expect-ids, the manifest lists that many categories / exactly those ids in that order.
 Values are never printed (the archive may hold credentials, R6). The exit status is 1 when a check fails.
 
@@ -75,6 +78,8 @@ def value_matches(tag, value):
 class Inspector:
     def __init__(self):
         self.problems = []
+        # (package name, entries listed, sensitive, slot kinds of the envelope or None for a plain file), P16.2.
+        self.plugins = []
 
     def fail(self, message):
         self.problems.append(message)
@@ -205,6 +210,13 @@ class Inspector:
             if pid in seen:
                 self.fail(f"plugin {pid} is listed twice")
             seen.add(pid)
+            # P16.2 (T24): sensitive is optional, false when missing or null (a manifest of P13.1 to P16.1, or of 6.8.0).
+            sensitive = entry.get("sensitive")
+            if sensitive is None:
+                sensitive = False
+            elif not isinstance(sensitive, bool):
+                self.fail(f"plugin {pid}: sensitive is {sensitive!r}, not a boolean")
+                sensitive = False
             file = f"plugins/{pid}/settings.json"
             expected_files.add(file)
             if file not in names:
@@ -213,6 +225,17 @@ class Inspector:
             doc = self.read_json(archive, file)
             if doc is not None and not isinstance(doc, dict):
                 self.fail(f"{file}: not a JSON object")
+            slots = None
+            if isinstance(doc, dict) and doc.get("sealed") is not None:
+                self.check_sealed(file, pid, doc)
+                sealed = doc.get("sealed")
+                kinds = [slot.get("kind") for slot in sealed.get("slots") or [] if isinstance(slot, dict)] if isinstance(sealed, dict) else []
+                slots = [str(kind) for kind in kinds]
+                if not sensitive:
+                    self.fail(f"plugin {pid}: the file is sealed but the plugin is not sensitive")
+            elif sensitive and doc is not None:
+                self.fail(f"plugin {pid}: a sensitive plugin is written in plain text, not sealed (D25)")
+            self.plugins.append((pid, listed, sensitive, slots))
 
     def check_data(self, archive, did, file, listed):
         """Checks the file of a data category of T19 and returns the number of entries it holds (None if unreadable)."""
@@ -428,7 +451,9 @@ def main():
         settings = [row for row in rows if not isinstance(row[3], str)]
         data = [row for row in rows if isinstance(row[3], str)]
         total = sum(row[1] or 0 for row in settings)
-        print(f"categories: {len(settings)}, entries: {total}; data: {len(data)}; plugins: {len(manifest.get('plugins') or [])}")
+        sensitive_plugins = sum(1 for plugin in inspector.plugins if plugin[2])
+        print(f"categories: {len(settings)}, entries: {total}; data: {len(data)}; "
+              f"plugins: {len(manifest.get('plugins') or [])} ({sensitive_plugins} sensitive)")
         for cid, listed, held, stores, sensitive in rows:
             if isinstance(stores, str):
                 print(f"  {cid:<22} {listed!s:>5} entries  {stores}")
@@ -437,6 +462,12 @@ def main():
             else:
                 note = ", sensitive" if sensitive else ""
                 print(f"  {cid:<22} {listed!s:>5} entries  ({held} in the file, {stores} store{'s' if stores != 1 else ''}{note})")
+        for pid, listed, sensitive, slots in inspector.plugins:
+            if slots is None:
+                state = "plain" + (", sensitive" if sensitive else "")
+            else:
+                state = ("sensitive, " if sensitive else "") + "sealed: " + (" + ".join(slots) or "no") + " slot" + ("s" if len(slots) != 1 else "")
+            print(f"  plugin {pid}  {listed!s:>5} entries  ({state})")
     for problem in inspector.problems:
         print(f"FAIL {problem}")
     print(f"structure: {'FAIL' if inspector.problems else 'PASS'} ({len(inspector.problems)} problems)")

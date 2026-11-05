@@ -59,7 +59,7 @@ class SettingsArchivePluginsTest : DomainKeysTestBase() {
         assertEquals(sample, reader.plugin(SAMPLE))
         assertEquals("{}", reader.plugin(OTHER))
         val root = SettingsJson.parse(manifest.toText()) as Map<*, *>
-        assertEquals(listOf(mapOf("id" to SAMPLE, "entries" to 3), mapOf("id" to OTHER, "entries" to 0)), root["plugins"])
+        assertEquals(listOf(mapOf("id" to SAMPLE, "entries" to 3, "sensitive" to false), mapOf("id" to OTHER, "entries" to 0, "sensitive" to false)), root["plugins"])
         assertEquals(manifest, SettingsArchiveManifest.fromText(manifest.toText()))
 
         // The first phase: an empty array and no plugins/ directory (appendix B).
