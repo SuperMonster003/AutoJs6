@@ -93,17 +93,26 @@ class PluginSettingsTransferClient @JvmOverloads constructor(
     }
 
     /**
-     * `importSettings` with [payload], a document an export gave on this or another device; a payload over the size
-     * limit is refused with `TOO_LARGE` before any call.
-     * zh-CN: 以 [payload] (本机或其他设备上导出的文档) 调用 `importSettings`; 超过大小上限的 payload 在调用前即以 `TOO_LARGE` 拒绝.
+     * `importSettings` with [payload], a document an export gave on this or another device, for [purpose] (`import`, or
+     * `undo` for "Undo last import", appendix C Q70; a plugin of common-plugin-api 1.1.0 ignores it); a payload over the
+     * size limit is refused with `TOO_LARGE` before any call.
+     * zh-CN: 以 [payload] (本机或其他设备上导出的文档) 与 [purpose] (`import`, "撤销上次导入" 时为 `undo`, 附录 C Q70; common-plugin-api
+     * 1.1.0 的插件忽略它) 调用 `importSettings`; 超过大小上限的 payload 在调用前即以 `TOO_LARGE` 拒绝.
      */
     @JvmOverloads
     @Throws(PluginSettingsTransferIOException::class)
-    fun importSettings(packageName: String, payload: String, protocolVersion: Int = Contract.PROTOCOL_VERSION): Imported {
+    fun importSettings(
+        packageName: String,
+        payload: String,
+        protocolVersion: Int = Contract.PROTOCOL_VERSION,
+        purpose: String = Contract.PURPOSE_IMPORT,
+    ): Imported {
+        require(purpose == Contract.PURPOSE_IMPORT || purpose == Contract.PURPOSE_UNDO) { "Unknown purpose: $purpose" }
         if (utf8Length(payload) > Contract.MAX_PAYLOAD_BYTES) {
             throw PluginSettingsTransferIOException(packageName, Contract.ERROR_TOO_LARGE, "the payload exceeds ${Contract.MAX_PAYLOAD_BYTES} bytes")
         }
-        val result = call(packageName, Contract.METHOD_IMPORT_SETTINGS, extras(protocolVersion) + (Contract.KEY_PAYLOAD to payload))
+        val extras = extras(protocolVersion) + (Contract.KEY_PURPOSE to purpose) + (Contract.KEY_PAYLOAD to payload)
+        val result = call(packageName, Contract.METHOD_IMPORT_SETTINGS, extras)
         val written = result[Contract.KEY_WRITTEN] as? Int ?: throw invalid(packageName, "no written count")
         val skipped = result[Contract.KEY_SKIPPED] as? Int ?: throw invalid(packageName, "no skipped count")
         if (written < 0 || skipped < 0) throw invalid(packageName, "negative count")

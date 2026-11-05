@@ -61,7 +61,7 @@ internal class PluginSettingsTransferEngine(
         val request = PluginSettingsTransferProvider.Request(
             hostPackageName = extras.hostPackageName ?: callingPackage!!,
             hostVersionCode = extras.hostVersionCode ?: 0L,
-            purpose = if (method == Contract.METHOD_EXPORT_SETTINGS) extras.purpose else null,
+            purpose = if (method == Contract.METHOD_EXPORT_SETTINGS) extras.purpose else importPurposeOf(extras.purpose),
         )
         return try {
             if (method == Contract.METHOD_EXPORT_SETTINGS) export(request) else import(request, extras.payload)
@@ -75,6 +75,10 @@ internal class PluginSettingsTransferEngine(
             failure(Contract.ERROR_FAILED)
         }
     }
+
+    /** [Contract.PURPOSE_UNDO] when the host asks for it, else [Contract.PURPOSE_IMPORT] (absent: a host before 6.8.1). */
+    private fun importPurposeOf(purpose: String?): String =
+        if (purpose == Contract.PURPOSE_UNDO) Contract.PURPOSE_UNDO else Contract.PURPOSE_IMPORT
 
     /** Whether the plugin process restarts after answering [result] of an import ([PluginSettingsTransferProvider.restartProcessAfterImport]). */
     fun shouldRestart(result: CallResult, restartProcessAfterImport: Boolean): Boolean =

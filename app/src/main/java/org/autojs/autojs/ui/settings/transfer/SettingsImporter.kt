@@ -444,6 +444,8 @@ object SettingsImporter {
                     undo.pluginDocuments[packageName]
                         ?: throw SettingsArchiveException(SettingsArchiveException.Reason.MISSING_FILE, "No backed up settings of $packageName")
                 },
+                // The plugin may take back what it refuses from an archive, such as a permission granted here (appendix C Q70).
+                purpose = Contract.PURPOSE_UNDO,
             )
             val removals = undo.operation.added.orEmpty().map { (id, ids) -> SettingsDataImport.remove(app, id, ids) }
             vault.clearLastOperation()

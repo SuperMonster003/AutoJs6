@@ -76,3 +76,4 @@ gradlew :plugin-api:common-plugin-api:mavenCentralBundle :plugin-api:plugin-tool
 | Central Portal account, namespace, GPG key | maintainer |
 | First release 1.0.0 | waits for the maintainer and for the host release with contract version 1 (roadmap P12) |
 | 1.1.0 (plugin settings transfer, settings roadmap P15.3) | both libraries staged locally, unsigned; the pilot plugins take the release AAR from the staging repository; Maven release by the maintainer |
+| common-plugin-api 1.1.1 (`purpose` of `importSettings`: `import` / `undo`, settings roadmap appendix C Q70 / Q73) | staged locally, unsigned, next to 1.1.0; only Three-Stove-Agent takes it, the other pilots keep 1.1.0 (the base class ignores keys it does not know); plugin-tool-api stays 1.1.0; Maven release of 1.1.0 / 1.1.1 by the maintainer |

@@ -63,6 +63,9 @@ class ContentProviderPluginSettingsProviderTest {
 
         val other = envelope(entries = 3)
         assertEquals(PluginSettingsProvider.Imported(1, 2, true), provider.importSettings(other))
+        assertEquals(Contract.PURPOSE_IMPORT, calls.last().second[Contract.KEY_PURPOSE])
+        provider.importSettings(other, Contract.PURPOSE_UNDO)
+        assertEquals(Contract.PURPOSE_UNDO, calls.last().second[Contract.KEY_PURPOSE])
         assertEquals(other, provider.exportSettings().text)
     }
 
@@ -86,6 +89,7 @@ class ContentProviderPluginSettingsProviderTest {
         assertEquals(PLUGIN, legacy.label)
         assertEquals(PluginSettingsProvider.Exported("{}", 0, sensitive = false), legacy.exportSettings(Contract.PURPOSE_BACKUP))
         assertEquals(false, legacy.importSettings("{}").restartNeeded)
+        assertEquals(PluginSettingsProvider.Imported(0, 0), legacy.importSettings("{}", Contract.PURPOSE_UNDO))
     }
 
     @Test

@@ -47,12 +47,24 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
  */
 abstract class PluginSettingsTransferProvider : ContentProvider() {
 
-    /** What AutoJs6 asked: who called and why ([purpose] for exports only, [Contract.PURPOSE_EXPORT] or [Contract.PURPOSE_BACKUP]). */
+    /**
+     * What AutoJs6 asked: who called and why. [purpose] is [Contract.PURPOSE_EXPORT] or [Contract.PURPOSE_BACKUP] for
+     * [exportSettings] (as the host sent it), and since common-plugin-api 1.1.1 [Contract.PURPOSE_IMPORT] or
+     * [Contract.PURPOSE_UNDO] for [importSettings] (an older host sends none, read as an import); it was null for
+     * imports in 1.1.0. A plugin that ignores it behaves as before.
+     */
     class Request(
         val hostPackageName: String,
         val hostVersionCode: Long,
         val purpose: String?,
-    )
+    ) {
+        /**
+         * True when [importSettings] is called by "Undo last import": the document is the internal backup AutoJs6 took
+         * on this device just before that import, not an archive from elsewhere.
+         */
+        val isUndo: Boolean
+            get() = purpose == Contract.PURPOSE_UNDO
+    }
 
     /**
      * The plugin's settings for [exportSettings]: [settings] becomes the `settings` member of the payload, [entries]
@@ -112,7 +124,9 @@ abstract class PluginSettingsTransferProvider : ContentProvider() {
      * Takes [settings] (the `settings` member of a document [exportSettings] returned, on this or another device, by
      * this or another version of the plugin; the envelope has already been checked): leniently, counting unknown or
      * invalid entries as skipped, keeping keys the document does not mention, writing all entries at once, safe to
-     * repeat with the same document. Throw [PluginSettingsTransferException] for a contract error code.
+     * repeat with the same document. [Request.isUndo] tells "Undo last import" (the document came from this device just
+     * before that import) from an import of an archive; a plugin that refuses some entries of an archive may take them
+     * back on an undo. Throw [PluginSettingsTransferException] for a contract error code.
      */
     @Throws(Exception::class)
     protected abstract fun importSettings(settings: JSONObject, source: Source, request: Request): Imported

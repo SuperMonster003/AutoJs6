@@ -38,7 +38,11 @@ object AutoJs6PluginSettingsTransferContract {
     const val KEY_HOST_PACKAGE_NAME = "hostPackageName"
     /** `Long`: version code of the calling AutoJs6. */
     const val KEY_HOST_VERSION_CODE = "hostVersionCode"
-    /** `String`, [METHOD_EXPORT_SETTINGS] only: [PURPOSE_EXPORT] or [PURPOSE_BACKUP]. */
+    /**
+     * `String`, why AutoJs6 calls: for [METHOD_EXPORT_SETTINGS] [PURPOSE_EXPORT] or [PURPOSE_BACKUP]; for
+     * [METHOD_IMPORT_SETTINGS] (optional, since common-plugin-api 1.1.1) [PURPOSE_IMPORT] or [PURPOSE_UNDO], absent or
+     * any other value read as [PURPOSE_IMPORT].
+     */
     const val KEY_PURPOSE = "purpose"
     /** `String`: the payload document, in the result of an export and in the request of an import. */
     const val KEY_PAYLOAD = "payload"
@@ -61,6 +65,14 @@ object AutoJs6PluginSettingsTransferContract {
     const val PURPOSE_EXPORT = "export"
     /** Purpose of an internal backup (before an import, periodic backups). */
     const val PURPOSE_BACKUP = "backup"
+    /** Import purpose (since common-plugin-api 1.1.1): a document of an archive the user imports, the default. */
+    const val PURPOSE_IMPORT = "import"
+    /**
+     * Import purpose (since common-plugin-api 1.1.1): "Undo last import" hands back the document of the internal
+     * backup AutoJs6 took on this device just before that import ([PURPOSE_BACKUP]), so a plugin may take settings it
+     * refuses from an archive, such as a permission the user granted on this device.
+     */
+    const val PURPOSE_UNDO = "undo"
 
     /** The request's protocol version is not one the plugin serves. */
     const val ERROR_UNSUPPORTED_PROTOCOL = "UNSUPPORTED_PROTOCOL"

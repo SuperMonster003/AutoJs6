@@ -6,11 +6,13 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
 
 /**
  * [PluginSettingsProvider] over the plugin's own ContentProvider (docs/settings/ROADMAP.md T25): the discovered
- * [plugin] called through [client]. [exportSettings] without a purpose is a user export (`export`, T23); failures are
- * [PluginSettingsTransferIOException]s with their code.
+ * [plugin] called through [client]. [exportSettings] without a purpose is a user export (`export`, T23), [importSettings]
+ * without one an import of an archive (`import`, appendix C Q70); failures are [PluginSettingsTransferIOException]s with
+ * their code.
  *
  * zh-CN: 基于插件自身 ContentProvider 的 [PluginSettingsProvider] (ROADMAP T25): 经 [client] 调用已发现的 [plugin]. 不带用途的
- * [exportSettings] 视为用户导出 (`export`, T23); 失败时抛带错误码的 [PluginSettingsTransferIOException].
+ * [exportSettings] 视为用户导出 (`export`, T23), 不带用途的 [importSettings] 视为导入归档 (`import`, 附录 C Q70); 失败时抛带错误码的
+ * [PluginSettingsTransferIOException].
  */
 class ContentProviderPluginSettingsProvider(
     val plugin: PluginSettingsDiscovery.Plugin,
@@ -30,8 +32,10 @@ class ContentProviderPluginSettingsProvider(
             PluginSettingsProvider.Exported(it.payload, it.entries, it.sensitive)
         }
 
-    override fun importSettings(text: String): PluginSettingsProvider.Imported =
-        client.importSettings(packageName, text, plugin.protocolVersion).let {
+    override fun importSettings(text: String): PluginSettingsProvider.Imported = importSettings(text, Contract.PURPOSE_IMPORT)
+
+    override fun importSettings(text: String, purpose: String): PluginSettingsProvider.Imported =
+        client.importSettings(packageName, text, plugin.protocolVersion, purpose).let {
             PluginSettingsProvider.Imported(it.written, it.skipped, it.restartNeeded)
         }
 

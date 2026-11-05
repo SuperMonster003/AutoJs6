@@ -1,6 +1,6 @@
 # Plugin Settings Transfer Protocol V1
 
-Status: normative since common-plugin-api 1.1.0 (docs/settings/ROADMAP.md section 6: D24-D33, T22-T24; P15.1). The
+Status: normative since common-plugin-api 1.1.0, `purpose` of `importSettings` since 1.1.1 (docs/settings/ROADMAP.md section 6: D24-D33, T22-T24; P15.1; appendix C Q70 / Q73). The
 constants live in `plugin-api:common-plugin-api` as `AutoJs6PluginSettingsTransferContract`; the same library ships
 the plugin side as `PluginSettingsTransferProvider` and `SharedPreferencesSettingsTransfer` (P15.2). A plugin that
 takes part needs no newer host than its current minimum: the provider is passive and hosts before 6.8.1 never call it
@@ -125,7 +125,21 @@ Request extras: `protocolVersion`, `hostPackageName`, `hostVersionCode` as above
 
 | Key | Type | Meaning |
 | --- | --- | --- |
+| `purpose` | `String` | Optional, since common-plugin-api 1.1.1: `import` or `undo`, see below |
 | `payload` | `String` | A document `exportSettings` returned, on this or another device, by this or another version of the plugin |
+
+`purpose` of an import (since common-plugin-api 1.1.1, appendix C Q70 / Q73):
+
+| Value | Used for |
+| --- | --- |
+| `import` | A document of an archive the user imports with the import wizard |
+| `undo` | "Undo last import": the document of the internal backup the host took on this device just before that import (`exportSettings` with `purpose = backup`) |
+
+A missing `purpose` and any other value are read as `import`: hosts before 6.8.1 send none. The value does not change
+the document; it lets a plugin take back on `undo` entries it refuses from an archive because only this device may set
+them, such as a permission the user granted here (Three-Stove-Agent takes back full access, D97 of its roadmap). A
+plugin built with common-plugin-api 1.1.0 ignores the key and imports both alike. In the SDK the value is
+`PluginSettingsTransferProvider.Request.purpose`, with `Request.isUndo`.
 
 Result Bundle:
 
@@ -224,8 +238,8 @@ Import:
   another package name, or not a JSON object is skipped as `INVALID_VALUE`; a `formatVersion` above 1 is skipped as
   `NEWER_FORMAT`.
 - Before calling `importSettings` the host calls `exportSettings` with `purpose = backup` and keeps that document in
-  the internal backup (T9), so that "Undo last import" hands it back with `importSettings`. A plugin whose backup call
-  fails is not imported (T29).
+  the internal backup (T9), so that "Undo last import" hands it back with `importSettings` and `purpose = undo`. A
+  plugin whose backup call fails is not imported (T29).
 - The result page lists `written` / `skipped` per plugin and reports failures by error code. When `restartNeeded` is
   true it says that some settings of plugin X apply after a restart; it offers no button and the host never restarts
   a plugin (D32).

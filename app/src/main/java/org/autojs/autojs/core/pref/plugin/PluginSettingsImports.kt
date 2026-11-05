@@ -61,12 +61,13 @@ object PluginSettingsImports {
     /**
      * Imports the documents of [packages] (each once, in order): [provider] gives the settings provider of a package
      * (null: no provider on this device now, `UNAVAILABLE`), [documents] its document (the archive reader's `plugin`);
-     * a package of [notBackedUp] (its failed `backup` call, T29) is not imported and keeps the code of that call. When
-     * the calling thread is interrupted, the plugins not done yet fail with `INTERRUPTED` and the interrupt flag stays
-     * set.
+     * a package of [notBackedUp] (its failed `backup` call, T29) is not imported and keeps the code of that call;
+     * [purpose] is `import`, or `undo` for "Undo last import" (appendix C Q70). When the calling thread is interrupted,
+     * the plugins not done yet fail with `INTERRUPTED` and the interrupt flag stays set.
      * zh-CN: 逐个导入 [packages] 的文档 (每个包名一次, 顺序不变): [provider] 给出包名的设置提供方 (null 表示本机当前没有提供方, 计
      * `UNAVAILABLE`), [documents] 给出其文档 (归档读取方的 `plugin`); [notBackedUp] 中的包名 (`backup` 调用失败, T29) 不导入, 沿用该调用的
-     * 错误码. 调用线程被中断时, 尚未完成的插件以 `INTERRUPTED` 失败, 中断标记保持.
+     * 错误码; [purpose] 为 `import`, "撤销上次导入" 时为 `undo` (附录 C Q70). 调用线程被中断时, 尚未完成的插件以 `INTERRUPTED` 失败,
+     * 中断标记保持.
      */
     @JvmStatic
     @JvmOverloads
@@ -75,15 +76,16 @@ object PluginSettingsImports {
         provider: (String) -> PluginSettingsProvider?,
         documents: (String) -> String,
         notBackedUp: Map<String, PluginSettingsCollector.Failed> = emptyMap(),
+        purpose: String = Contract.PURPOSE_IMPORT,
     ): List<Result> = packages.distinct().map { packageName ->
         notBackedUp[packageName]?.let { return@map Failed(packageName, it.label, it.code, it.detail, notBackedUp = true) }
         if (Thread.currentThread().isInterrupted) return@map Failed(packageName, packageName, PluginSettingsTransferIOException.INTERRUPTED)
         val target = provider(packageName) ?: return@map Failed(packageName, packageName, PluginSettingsTransferIOException.UNAVAILABLE, "no settings provider")
-        import(target, documents)
+        import(target, documents, purpose)
     }
 
     /** The result of [provider] importing its document of [documents]. zh-CN: [provider] 导入 [documents] 中其文档的结果. */
-    private fun import(provider: PluginSettingsProvider, documents: (String) -> String): Result {
+    private fun import(provider: PluginSettingsProvider, documents: (String) -> String, purpose: String): Result {
         val packageName = provider.packageName
         val label = PluginSettingsCollector.labelOf(provider)
         val text = try {
@@ -96,7 +98,7 @@ object PluginSettingsImports {
             return Failed(packageName, label, code, rejection.detail)
         }
         return try {
-            val imported = provider.importSettings(text)
+            val imported = provider.importSettings(text, purpose)
             Imported(packageName, label, imported.written, imported.skipped, imported.restartNeeded)
         } catch (e: PluginSettingsTransferIOException) {
             if (e.code == PluginSettingsTransferIOException.INTERRUPTED) Thread.currentThread().interrupt()

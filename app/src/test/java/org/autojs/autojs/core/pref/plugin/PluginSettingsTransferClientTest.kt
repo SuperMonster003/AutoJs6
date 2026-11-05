@@ -76,7 +76,8 @@ class PluginSettingsTransferClientTest {
         val (_, method, extras) = resolver.calls.single()
         assertEquals(Contract.METHOD_IMPORT_SETTINGS, method)
         assertEquals(payload, extras[Contract.KEY_PAYLOAD])
-        assertFalse(Contract.KEY_PURPOSE in extras)
+        // Since common-plugin-api 1.1.1 an import says why (appendix C Q70); a plugin of 1.1.0 ignores it.
+        assertEquals(Contract.PURPOSE_IMPORT, extras[Contract.KEY_PURPOSE])
 
         val (_, quiet) = client { _, _, _ -> mapOf(Contract.KEY_WRITTEN to 0, Contract.KEY_SKIPPED to 0) }
         assertEquals(PluginSettingsTransferClient.Imported(0, 0, false), quiet.importSettings(PLUGIN, payload))
@@ -297,6 +298,17 @@ class PluginSettingsTransferClientTest {
         val (resolver, client) = client { _, _, _ -> mapOf(Contract.KEY_PAYLOAD to envelope(), Contract.KEY_ENTRIES to 0) }
         assertThrows(IllegalArgumentException::class.java) { client.exportSettings(PLUGIN, "sync") }
         assertTrue(resolver.calls.isEmpty())
+    }
+
+    @Test
+    fun theImportPurposeIsImportOrUndo() {
+        val (resolver, client) = client { _, _, _ -> mapOf(Contract.KEY_WRITTEN to 1, Contract.KEY_SKIPPED to 0) }
+        client.importSettings(PLUGIN, envelope(), purpose = Contract.PURPOSE_UNDO)
+        assertEquals(Contract.PURPOSE_UNDO, resolver.calls.single().third[Contract.KEY_PURPOSE])
+        listOf(Contract.PURPOSE_EXPORT, Contract.PURPOSE_BACKUP, "sync").forEach { purpose ->
+            assertThrows(IllegalArgumentException::class.java) { client.importSettings(PLUGIN, envelope(), purpose = purpose) }
+        }
+        assertEquals(1, resolver.calls.size)
     }
 
     @Test

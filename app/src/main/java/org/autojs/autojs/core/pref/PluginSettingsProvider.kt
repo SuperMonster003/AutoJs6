@@ -54,6 +54,16 @@ interface PluginSettingsProvider {
     fun importSettings(text: String): Imported
 
     /**
+     * [importSettings] for [purpose], `import` (a document of an archive) or `undo` ("Undo last import" hands back the
+     * backup taken on this device just before that import, so the plugin may take entries it refuses from an archive;
+     * appendix C Q70).
+     * zh-CN: 以 [purpose] 导入: `import` (归档中的文档) 或 `undo` ("撤销上次导入" 交还本机在那次导入前的备份, 插件可以接受从归档导入时
+     * 拒绝的条目; 附录 C Q70).
+     */
+    @Throws(IOException::class)
+    fun importSettings(text: String, purpose: String): Imported = importSettings(text)
+
+    /**
      * An exported document and its number of entries; [sensitive] when it holds secrets, which the archive seals (D25,
      * T24).
      * zh-CN: 导出的文档及其条目数; 含密钥时 [sensitive] 为 true, 归档对其封信封 (D25, T24).

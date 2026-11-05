@@ -42,8 +42,8 @@ class PluginSettingsTransferEngineTest {
     private fun export(extras: CallExtras = CallExtras(protocolVersion = 1, hostPackageName = HOST, hostVersionCode = 5935L, purpose = Contract.PURPOSE_EXPORT)) =
         engine.call(Contract.METHOD_EXPORT_SETTINGS, HOST, true, extras)!!
 
-    private fun import(payload: String?) =
-        engine.call(Contract.METHOD_IMPORT_SETTINGS, HOST, true, CallExtras(protocolVersion = 1, hostPackageName = HOST, hostVersionCode = 5935L, payload = payload))!!
+    private fun import(payload: String?, purpose: String? = null) =
+        engine.call(Contract.METHOD_IMPORT_SETTINGS, HOST, true, CallExtras(protocolVersion = 1, hostPackageName = HOST, hostVersionCode = 5935L, purpose = purpose, payload = payload))!!
 
     private fun document(
         format: Any? = Contract.PAYLOAD_FORMAT,
@@ -181,7 +181,22 @@ class PluginSettingsTransferEngineTest {
         assertEquals("1.2.0", source.versionName)
         assertEquals("2026-10-20T15:30:00+08:00", source.exportedAt)
         assertEquals(HOST, request.hostPackageName)
-        assertNull(request.purpose)
+        // No purpose (a host before 6.8.1) is an import (common-plugin-api 1.1.1).
+        assertEquals(Contract.PURPOSE_IMPORT, request.purpose)
+        assertFalse(request.isUndo)
+    }
+
+    @Test
+    fun theImportPurposeIsImportOrUndo() {
+        // Appendix C Q70 of the host settings roadmap: "Undo last import" says so; any other value reads as an import.
+        listOf(Contract.PURPOSE_UNDO to true, Contract.PURPOSE_IMPORT to false, Contract.PURPOSE_EXPORT to false, Contract.PURPOSE_BACKUP to false, "sync" to false)
+            .forEach { (purpose, undo) ->
+                imports.clear()
+                assertEquals(CallResult(written = 2, skipped = 1, restartNeeded = true), import(document(), purpose))
+                val request = imports.single().third
+                assertEquals(purpose, undo, request.isUndo)
+                assertEquals(purpose, if (undo) Contract.PURPOSE_UNDO else Contract.PURPOSE_IMPORT, request.purpose)
+            }
     }
 
     @Test

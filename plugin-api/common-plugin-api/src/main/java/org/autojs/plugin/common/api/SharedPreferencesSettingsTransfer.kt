@@ -21,6 +21,8 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
  *   one), keeps the keys the document does not mention, and writes each store with one `commit()`; a failed commit is
  *   an [IOException] (answered with [Contract.ERROR_FAILED]).
  * - The export is sensitive when a key of a store's [Store.sensitiveKeys] is written.
+ * - Import and undo ([PluginSettingsTransferProvider.Request.isUndo], since common-plugin-api 1.1.1) are taken alike;
+ *   a provider that treats some keys differently on an undo filters the settings before it passes them on.
  */
 class SharedPreferencesSettingsTransfer(stores: List<Store>) {
 

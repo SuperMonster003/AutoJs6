@@ -39,7 +39,14 @@ class PluginSettingsImportsTest : DomainKeysTestBase() {
 
         val texts: MutableList<String> = mutableListOf()
 
+        val purposes: MutableList<String> = mutableListOf()
+
         override fun exportSettings() = PluginSettingsProvider.Exported(document(packageName), 1)
+
+        override fun importSettings(text: String, purpose: String): PluginSettingsProvider.Imported {
+            purposes += purpose
+            return importSettings(text)
+        }
 
         override fun importSettings(text: String): PluginSettingsProvider.Imported {
             texts += text
@@ -150,6 +157,7 @@ class PluginSettingsImportsTest : DomainKeysTestBase() {
         )
         // Each plugin is called once with its own document; the rejected ones and the one not backed up are not called (T29).
         assertEquals(listOf(document(SAMPLE)), ok.texts)
+        assertEquals(listOf(Contract.PURPOSE_IMPORT), ok.purposes)
         assertEquals(1, timeout.texts.size)
         assertEquals(emptyList<String>(), newer.texts)
         assertEquals(emptyList<String>(), missing.texts)
@@ -159,6 +167,15 @@ class PluginSettingsImportsTest : DomainKeysTestBase() {
         assertEquals(PluginSettingsTransferIOException.Reason.BUSY, (results[2] as PluginSettingsImports.Failed).reason)
         assertEquals(PluginSettingsTransferIOException.Reason.FAILED, (results[3] as PluginSettingsImports.Failed).reason)
         assertFalse(Thread.currentThread().isInterrupted)
+    }
+
+    @Test
+    fun anUndoHandsTheBackupWithTheUndoPurpose() {
+        // "Undo last import" says so, so that a plugin may take back what it refuses from an archive (appendix C Q70).
+        val provider = FakeProvider(SAMPLE)
+        val results = PluginSettingsImports.run(listOf(SAMPLE), { provider }, { document(it) }, purpose = Contract.PURPOSE_UNDO)
+        assertEquals(listOf(PluginSettingsImports.Imported(SAMPLE, SAMPLE, 2, 1, restartNeeded = false)), results)
+        assertEquals(listOf(Contract.PURPOSE_UNDO), provider.purposes)
     }
 
     @Test
