@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -105,6 +106,17 @@ object AlarmPluginHost {
     private val hintSync = AlarmHintSyncState()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val removals = AlarmRemovalGrace { delayMs, task ->
+        scope.launch {
+            delay(delayMs)
+            try {
+                task()
+            } catch (t: Throwable) {
+                Log.w(LOG_TAG, "alarm bindings not dropped after the remove grace: ${t.message}")
+            }
+        }
+    }
 
     // ------------------------------------------------------------------ discovery
 
@@ -205,16 +217,31 @@ object AlarmPluginHost {
     }
 
     /**
-     * Removes an alarm; its bindings leave with it (the plugin also sends the `change` trigger for a hinted alarm).
+     * Removes an alarm. Its bindings stay until [AlarmTriggerReceiver] handles the plugin's `change` / `remove` trigger,
+     * so the scripts bound to `change` start for this removal too, and leave at the latest [AlarmRemovalGrace.GRACE_MS]
+     * later (Q14 (b)); [bindings] no longer lists them meanwhile.
      *
-     * zh-CN: 删除闹钟; 其绑定随之删除 (插件对有提示的闹钟也会发送 `change` 触发广播).
+     * zh-CN: 删除闹钟. 其绑定保留到 [AlarmTriggerReceiver] 处理插件的 `change` / `remove` 触发广播, 使绑定在 `change` 上的脚本也为这次删除启动,
+     * 最迟在 [AlarmRemovalGrace.GRACE_MS] 之后删除 (Q14 (b)); 在此期间 [bindings] 不再列出它们.
      */
     suspend fun removeAlarm(context: Context, id: String): Boolean {
         val answer = request(context, "removeAlarm", values = mapOf(AlarmOptionKeys.ID to id)) { proxy, bundle -> proxy.removeAlarm(bundle) }
         val removed = truthy(answer, AlarmResultKeys.REMOVED)
-        if (removed && withContext(Dispatchers.IO) { AlarmBindingStore.of(context).unbind(id) } > 0) syncHintsLater(context)
+        if (removed) withContext(Dispatchers.IO) { awaitRemoveEvent(context.applicationContext, id) }
         return removed
     }
+
+    /** Keeps the bindings of [id] for its remove event, with the fallback (Q14 (b)). zh-CN: 为 [id] 的删除事件保留其绑定, 并安排兜底. */
+    private fun awaitRemoveEvent(appContext: Context, id: String) {
+        val store = AlarmBindingStore.of(appContext)
+        removals.removedByHost(id, store.bindingsOf(id).size, drop = { store.unbind(it) }) { dropped ->
+            Log.d(LOG_TAG, "alarm $id: no remove event within ${AlarmRemovalGrace.GRACE_MS} ms, $dropped binding(s) dropped")
+            syncHintsLater(appContext)
+        }
+    }
+
+    /** [AlarmTriggerReceiver] deleted the bindings of [alarmId] for its remove event. zh-CN: [AlarmTriggerReceiver] 已为删除事件删除 [alarmId] 的绑定. */
+    internal fun removeEventHandled(alarmId: String) = removals.removeEventHandled(alarmId)
 
     suspend fun setAlarmEnabled(context: Context, id: String, enabled: Boolean): Map<String, Any?> {
         val values = mapOf(AlarmOptionKeys.ID to id, AlarmOptionKeys.ENABLED to enabled)
@@ -400,6 +427,9 @@ object AlarmPluginHost {
             }
             AlarmEventHub.onPluginReachable(context)
             if (binding.alarmId in unknown) {
+                // An alarm waiting for its remove event keeps its rows through the hint send, so this row goes here.
+                // zh-CN: 等待删除事件的闹钟在提示表发送中保留其行, 所以本行在这里撤回.
+                if (removals.isWaiting(binding.alarmId)) store.restore(binding, previous)
                 throw AlarmErrorMapper.failure(AlarmErrorCodes.NOT_FOUND, "no alarm has the id \"${binding.alarmId}\"")
             }
             binding
@@ -417,9 +447,11 @@ object AlarmPluginHost {
         removed
     }
 
+    /** The bindings of [alarmId] (null: all), without those of alarms waiting for their remove event. zh-CN: [alarmId] 的绑定 (null: 全部), 不含等待删除事件的闹钟的绑定. */
     suspend fun bindings(context: Context, alarmId: String? = null): List<AlarmBinding> = withContext(Dispatchers.IO) {
         val store = AlarmBindingStore.of(context)
-        if (alarmId == null) store.all() else store.bindingsOf(alarmId.trim())
+        val rows = if (alarmId == null) store.all() else store.bindingsOf(alarmId.trim())
+        rows.filterNot { removals.isWaiting(it.alarmId) }
     }
 
     /**
@@ -445,14 +477,16 @@ object AlarmPluginHost {
 
     /**
      * Sends the whole hint table; rows the plugin does not know come back in `unknownIds`, their bindings are dropped and
-     * the shorter table is sent once more. Returns the unknown ids.
+     * the shorter table is sent once more. An alarm this host removed keeps its bindings until its remove event or the
+     * fallback ([AlarmRemovalGrace]). Returns the unknown ids.
      *
-     * zh-CN: 发送完整提示表; 插件不认识的行经 `unknownIds` 返回, 其绑定被删除, 再发送一次缩短后的表. 返回未知 id.
+     * zh-CN: 发送完整提示表; 插件不认识的行经 `unknownIds` 返回, 其绑定被删除, 再发送一次缩短后的表. 本宿主删除的闹钟保留其绑定, 直到其删除事件
+     * 或兜底 ([AlarmRemovalGrace]). 返回未知 id.
      */
     private fun pushHints(proxy: IAlarmPlugin, store: AlarmBindingStore): List<String> {
         var (hints, revision) = store.hintsWithRevision()
         val unknown = AlarmValues.stringList(sendHints(proxy, hints), AlarmResultKeys.UNKNOWN_IDS).orEmpty()
-        if (unknown.isNotEmpty() && store.removeAlarms(unknown) > 0) {
+        if (unknown.isNotEmpty() && store.removeAlarms(removals.droppable(unknown)) > 0) {
             store.hintsWithRevision().let { (shorter, latest) ->
                 hints = shorter
                 revision = latest

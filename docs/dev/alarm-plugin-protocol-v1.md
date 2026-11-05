@@ -19,7 +19,7 @@ Division of work (plugin roadmap D20, T11 - T13, T15, T24, T25):
 The contract lives in the host module `plugin-api/alarm-api` (package `org.autojs.plugin.alarm.api`); its literals are
 frozen by `AlarmContractTest`, its transaction order by `AlarmAidlOrderTest`, and its codecs are checked by
 `AlarmCodecTest`. The host client is `core/plugin/alarm` (`AlarmPluginHost`, `AlarmBindingStore`,
-`AlarmTriggerReceiver`, `AlarmTriggerDispatcher`).
+`AlarmTriggerReceiver`, `AlarmTriggerDispatcher`, `AlarmRemovalGrace`).
 
 ## Discovery and binding
 
@@ -333,13 +333,16 @@ T71). Every change of the host's table raises its revision; the host sends the t
 after a binding is dropped, and inside the first call (on the same binding, before the call itself) whose plugin Binder
 or table revision differs from the last successful send, so a failed send is retried by the next call and a restarted
 or newly bound plugin gets the table again. Rows whose alarm the plugin does not know come back in `unknownIds`; the
-host drops their bindings and sends the shorter table once more. A bind of such an alarm answers `NOT_FOUND` and keeps
-no binding; any other failure of the bind's send restores the previous row. `leadSeconds` is only accepted together
+host drops their bindings and sends the shorter table once more, except for an alarm that this host removed and whose
+bindings still wait for the `remove` event (see "`ALARM_TRIGGER`", step 4). A bind of such an alarm answers `NOT_FOUND`
+and keeps no binding; any other failure of the bind's send restores the previous row. `leadSeconds` is only accepted together
 with the `beforeRing` event (`INVALID_OPTIONS` otherwise, derived decision T32). The plugin stores the table, sends trigger broadcasts only for hinted alarms and events, and schedules
 `beforeRing` wake-ups with the hinted lead. Hints are not shown to plugin tools (T17).
 
-The plugin always sends a trigger broadcast for a `change` event with action `remove` of a hinted alarm, and the host
-then deletes its bindings, so bindings never outlive their alarm.
+The plugin always sends a trigger broadcast for a `change` event with action `remove` of a hinted alarm (before
+`removeAlarm` answers when a host removes it) and then forgets the alarm's rows. The host deletes the bindings when it
+handles that broadcast, and 10 seconds after its own `removeAlarm` at the latest, so bindings never outlive their
+alarm.
 
 ### `ALARM_TRIGGER`
 
@@ -370,10 +373,13 @@ Host behavior for request `event`:
    as a duplicate, a script file that no longer exists is skipped and logged (`missing`), every other script starts with
    the event's value tree as `engines.myEngine().execArgv.alarm`.
 4. A `change` event with action `remove` then deletes the bindings of that alarm (`removed`), so the scripts bound to
-   `change` still see the removal; the host then sends the new hint table. A removal through this host's own
-   `removeAlarm` deletes the alarm's bindings as soon as the plugin answers, so the scripts this host bound to `change`
-   usually do not start for that removal (pending decision Q14 of the plugin roadmap). Removals by the plugin's
-   screens, plugin tools, clock intents or another host start them as above.
+   `change` still see the removal; the host then sends the new hint table. This holds for every source, a removal
+   through this host's own `removeAlarm` included (decision Q14 (b) of the plugin roadmap): after `removed` true the
+   host keeps the alarm's bindings for this broadcast instead of deleting them on the answer. Meanwhile a hint send
+   that reports the alarm in `unknownIds` does not drop them, and `alarms.bindings` no longer lists them. If the
+   broadcast has not been handled 10 seconds after the removal (the plugin process was killed, the broadcast was not
+   delivered), the host deletes the bindings itself and sends the new hint table; whichever of the two comes second
+   finds no binding, so a late broadcast starts nothing and removes nothing.
 
 Request `unbind` deletes every binding of `alarmId` and answers `removed`; the host then sends the new hint table.
 

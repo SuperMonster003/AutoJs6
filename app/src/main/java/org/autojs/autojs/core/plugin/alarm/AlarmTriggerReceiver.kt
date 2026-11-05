@@ -74,7 +74,7 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
                     unlocked = true,
                     exists = { File(it).isFile },
                     launch = { binding -> mainHandler.post { launch(context, argument, binding, event) } },
-                    removeBindings = { alarmId -> store.unbind(alarmId) },
+                    removeBindings = { alarmId -> store.unbind(alarmId).also { AlarmPluginHost.removeEventHandled(alarmId) } },
                     onMissing = { binding -> Log.w(LOG_TAG, "alarm trigger: bound script is gone: ${binding.script}") },
                 )
                 Log.d(LOG_TAG, "alarm trigger: $outcome")

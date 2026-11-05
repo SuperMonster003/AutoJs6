@@ -184,13 +184,15 @@ class AlarmBindingTable(rows: Collection<AlarmBinding> = emptyList()) {
 
 /**
  * The persisted binding table (roadmap T12, D20): `files/alarm/bindings.json` of the host, written whole after every
- * change (temporary file, then rename). Bindings of an alarm are deleted when the alarm is removed through the host, when
- * the plugin reports the alarm unknown (`unknownIds`), when its `change` / `remove` event arrives and when the user
- * unbinds on the plugin's screen. Every change raises [revision], which the hint sync of [AlarmPluginHost] compares.
+ * change (temporary file, then rename). Bindings of an alarm are deleted when its `change` / `remove` event arrives (for
+ * a removal through this host at the latest [AlarmRemovalGrace.GRACE_MS] later), when the plugin reports the alarm
+ * unknown (`unknownIds`) and when the user unbinds on the plugin's screen. Every change raises [revision], which the hint
+ * sync of [AlarmPluginHost] compares.
  * Thread-safe; file I/O runs on the caller's thread, so callers stay off the main thread.
  *
- * zh-CN: 持久化的绑定表 (路线图 T12, D20): 宿主的 `files/alarm/bindings.json`, 每次变更后整体写入 (先写临时文件, 再改名). 闹钟经宿主删除,
- * 插件报告该闹钟未知 (`unknownIds`), 其 `change` / `remove` 事件到达, 以及用户在插件界面解除绑定时, 删除该闹钟的绑定. 每次变更递增
+ * zh-CN: 持久化的绑定表 (路线图 T12, D20): 宿主的 `files/alarm/bindings.json`, 每次变更后整体写入 (先写临时文件, 再改名). 闹钟的 `change` /
+ * `remove` 事件到达 (经本宿主删除时最迟在 [AlarmRemovalGrace.GRACE_MS] 之后), 插件报告该闹钟未知 (`unknownIds`), 以及用户在插件界面解除绑定时,
+ * 删除该闹钟的绑定. 每次变更递增
  * [revision], 供 [AlarmPluginHost] 的提示表同步比较. 线程安全; 文件 I/O 在调用方线程执行, 调用方须离开主线程.
  */
 class AlarmBindingStore(private val file: File) {
