@@ -1,0 +1,195 @@
+# 6.8.0 社区反馈处理路线图 (feedback-680)
+
+更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条, 0 / 23 完成)
+
+本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
+
+核心目标一句话: 群里的 4 个高优先级问题 (编辑器丢改动, 后台切回变黑或崩溃, 插件中心索引与下载失败, Stove Agent 连不上宿主) 在 6.8.1 里有可验证的修复或能说清原因的提示; VS Code 项目运行失败, Android 7 软键盘, 内存诊断入口, 缺插件引导与 6.7 -> 6.8 迁移说明一并解决; 不属于本主题的 (Pinyin4j 包导出, Macaw 预热与唤醒词 API) 转到对应主题并留链接.
+
+使用方式:
+
+1. 每次会话开始时, 从第 5 节选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备或 AVD 与 API / 报告文件名 / 关键数值).
+2. 第 2 节固定决策不再重新讨论; 第 3 节派生决策可在标注的推翻点之前推翻; 附录 B 待决事项由调度会话用选择题请维护者拍板, 结果回填第 2 节或第 3 节.
+3. 工程约定以仓库 `AGENTS.md` 与 `../COMMON_AGENTS.md` 为准 (ASCII 标点, 构建号, 共享工作区, 宿主只本地提交不推送, 宿主 Gradle 构建前查 `D:/idea-projects/locks.md` 排队). 真机规则见 `../.claude/rules/device-testing.md`: 系统对话框与授权由维护者操作; 多步验证写成仓库内可复用脚本, 输出只保留通过 / 失败与关键数值.
+4. 报告存 `docs/feedback-680/evidence/`, 命名 `<条目>-<设备或AVD>-<构建号>-<日期>.md`; 每条结论同时写进附录 C.
+5. 看板 `D:/idea-projects/.claude/boards/feedback-680.md` 记当前批次, 子会话 id, 待决与调度日志; 子会话完成时把结论追加到看板 "子会话结果" 区.
+
+---
+
+## 0. 阶段总览
+
+| 阶段 | 目标 | 完成条件 | 设备 | 预计会话数 |
+| --- | --- | --- | --- | --- |
+| P1 插件中心可靠性 (F3, F12, F13, F16) | 索引有回退源, 下载会重试并显示真实错误, 有复制链接 / 浏览器 / 系统下载器兜底, 下载后校验并说明安装失败原因; 向导有插件简介; README 说明 5 个 APK 怎么选 | P1.1-P1.5 勾选, Redmi 22120RN86C 上断网 / 屏蔽主源 / 截断 APK 三个场景的表现有证据 | Redmi 22120RN86C (Android 13) | 1 |
+| P2 编辑器与项目 (F1, F5, F8, F11) | Ace 引擎超时不再丢新文本, Node 工作区写回不再覆盖运行期间的修改也不回滚 mtime, VS Code 项目缺 packageName 也能运行, Android 7 编辑器能弹软键盘, 内存诊断日志行可点进入口 | P2.1-P2.5 勾选, 每条有可重跑的用例 | Xiaomi 23046RP50C (Android 15) + Ace 与 Node.js Runtime 插件; AVD_API_24 / AVD_API_29 / AVD_API_35_16K | 1 |
+| P3 Stove Agent 连接诊断 (F4) | ColorOS 上复现或排除 "15 秒内未建立连接"; 宿主丢弃 attach 请求时有日志, `ai.agent.status()` 的 PLUGIN_UNAVAILABLE 带原因; Stove 超时文案给出下一步; 给群友的排查回复写好 | P3.1-P3.4 勾选 | OPD2413 (ColorOS 15, Android 15) | 1 |
+| P4 后台切回变黑与崩溃 (F2) | 真机复现并拿到日志, 或排除; LogActivity 有状态恢复; 编辑器进程重建恢复有用例 | P4.1-P4.3 勾选 | XQ-AT72 (Android 12, 已装 Macaw 1.4.0 并可开常驻唤醒) | 1 |
+| P5 引导与迁移说明 (F7) | 缺插件时弹引导对话框直达向导; 文档站有 "从 6.7 升级到 6.8" 页 (zh-Hans) | P5.1-P5.3 勾选 | 任一真机 | 1 (P1 之后) |
+| P6 收口 | changelog zh-Hans 6.8.1 条目; 本文与看板回填; 给维护者的群回复要点 | P6.1-P6.3 勾选 | 无 | 0.5 (P1-P5 之后) |
+
+共 23 条: P1 5 条, P2 5 条, P3 4 条, P4 3 条, P5 3 条, P6 3 条.
+
+并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P6 依赖全部.
+
+进度 (2026-11-05): 0 / 23. 第一批卡片 P1-P4 立项当日发出.
+
+---
+
+## 1. 反馈清单与现状 (基线 HEAD `88bee14242`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`; 现状在 v6.8.0 tag 上核对, 2026-11-05)
+
+编号 F1-F18 按影响面与数据风险排序. "来源" 是群昵称与日期; "处理" 指向第 5 节条目或转出主题.
+
+| 编号 | 反馈 | 优先级 | 现状核对 | 处理 |
+| --- | --- | --- | --- | --- |
+| F1 | 编辑器运行的是旧代码, 文件修改时间回滚, 不是每次, 重启宿主恢复 (啊哦呃, 11-03 18:54-19:05) | 高 (丢改动) | 嫌疑 a: Ace 引擎取文本 750 ms 超时后用缓存, 插件晚到的新文本被丢 (`AceScriptEditorEngine.kt:389-430, 654-691, 726`), JsDroid 引擎同步取文本没有此问题; 嫌疑 b: Node 脚本结束后把工作区快照写回项目, 只比较内容不同就覆盖并 `setLastModified(entry.time)` (`NodeJsPluginWorkspaceArchiveTransport.kt:484-518, 530`), 是唯一会回滚修改时间的路径 | P2.2, P2.3 |
+| F2 | 宿主后台久了切回来编辑器 / 日志页纯黑, 最近任务缩略图纯黑, 有时返回恢复有时崩溃重启; vivo, Macaw 常驻唤醒开着 (啊哦呃 11-05 07:20 / 15:10, while 的评论: 像是进程被杀后页面没恢复) | 高 | 代码里没找到纯黑来源 (夜间窗口背景 `md_gray_900`, `styles.xml:21-28, 67-79`); 编辑器有草稿恢复 (`EditActivity.kt:738-751`, `EditorDraftService.kt`), `LogActivity` 没有 `onSaveInstanceState` | P4 |
+| F3 | 插件中心 "插件索引加载失败: 不可用", APK 下载失败 (美先购物店: 22 次下 7 成; 鄭: 自 6.7 列表为空; 1845336630: 无代理多刷几次; 量贩: Redmi Android 13 下载好安装不上, 浏览器下载可装) | 高 (影响面最大) | 索引只从 raw.githubusercontent.com 取, 无镜像 / 回退 / 重试, `fetchOnlineIndex` 吞掉异常只交给 `onIssue` 而向导没传 -> 空列表 + "不可用" (`PluginIndexRepository.kt:43-46, 348-359, 642-649`); 下载 `HttpURLConnection` 到 `cacheDir/plugin_dl`, 只有索引给了 sha256 才校验, 不校验大小 (`PluginInstaller.kt:144-294`); 失败框只有复制错误与重试, 进度框才有 "用浏览器下载"; 向导批量安装失败无浏览器入口 (`PluginInstallWizardInstaller.kt:191-200`) | P1.1-P1.3 |
+| F4 | 3-Stove Agent 1.2.0 (155) 在 6.8.0 build 6640 + Android 16 ColorOS 16: `ai.agent.status()` PLUGIN_UNAVAILABLE, `providers` 无条目, App 报 "15 秒内未建立连接" (1845336630, 11-04 13:11) | 高 | `providers()` 没有它是正常的: 清单只注册 THREE_STOVE_AGENT 契约 2, 宿主 `PluginToolRegistry.kt:185-211` 只扫 TOOL_PROVIDER, Stove 是 CONSUMER_AGENT; 真正失败点是宿主 15 s 内没回调 attach (`LauncherActivity.kt:214-243`): 宿主 `ThreeStoveAgentAttachRequestReceiver.kt:87-106` 身份 / 授权不符时静默丢弃, 或状态非 AVAILABLE, 或 ColorOS 拦截发往后台宿主的广播; 最新 1.3.0 (437) 已发布但索引打不开时用户看不到 | P3 |
+| F5 | VS Code 运行项目: main 为 "/src/main.js" 时偶尔 "项目主脚本文件 .../remote_project/<hash>/main.js 不存在" 或 "Cannot find module './core/Core.js'" (叶根) | 中高 | `ProjectLauncher.java:45` 用严格版 `ProjectConfig.fromProjectDir` (要 packageName / versionName / versionCode 齐全), 缺一项返回 null -> 主脚本回退根目录 main.js -> `:73` 抛错, `DevPluginResponseHandler.java:169` 以 "无效项目" 弹窗; `c722d6dc32` 只改了 `ScriptLaunchSourceFactory`, 漏改此处. 前导斜杠无害. 远端目录 `cache/remote_project/MD5(本地路径)`, 非 override 时叠加写入; 宿主解压失败不回执 (`JsonSocket.java:794-797`) | P2.1 |
+| F6 | `importClass(net.sourceforge.pinyin4j.PinyinHelper)` 报 "importClass 需传入 '类' 参数, 而非 '[JavaPackage ...]'" | 中 | 包导出登记表与提示 (`PluginJavaPackageCatalog.kt`, `PluginJavaPackageMessages.kt:29-136`) 是 6.8.0 之后 (`392746d017`, 11-04) 加的, 6.8.0 没有提示; Pinyin4j 1.4.0 随 6.8.1 | 转 java-libraries 主题 (D10), 本主题不做 |
+| F7 | 老脚本报 OpenCV 需装插件, "以前写脚本有不少的衰退" | 中 | 缺插件时只把 "缺少依赖插件: ..., 可在插件中心搜索并在线安装" 作为脚本异常抛出 (`OpenCvPluginHost.kt:345-353, 467-478`, `ScriptModulePluginMessages.kt:23-31`), 没有引导对话框; 文档站无迁移页, 说明散在 `api/bundledLibraries.md`, `api/plugins.md:51-75`, `api/image.md:49` | P5 |
+| F8 | Android 7 模拟器编辑器不弹软键盘, 弹过一次后退出再进不弹; Android 10 正常; 用户说是旧问题 | 中 | 主动弹键盘只有 `FunctionsKeyboardHelper.java:97-98, 173-175` 用 SHOW_FORCED (API 33 起废弃), 不按 API 分支; `EditActivity` 为 stateHidden adjustResize (`AndroidManifest.xml:556-562`) | P2.4 |
+| F9 | Macaw: 宿主后台久了 `speech.listen` 启动要 7-8 s 以上 | 中 | 引擎按需加载, 空闲 5 分钟释放 (Macaw ROADMAP D30 / D39, 可选 1-30 分钟), 无预热 / 保活接口 | 转 3-macaw (D2) |
+| F10 | Macaw: 常驻唤醒词能否由脚本 / 广播在运行时设置, 命中后能否运行脚本; 与 `speech.listen` 的仲裁 (用户场景: 开灯 / 关灯互斥唤醒词) | 中 | 唤醒词只能在设置页 (`SettingsActivity.kt:880-891`) 或设置导入里改, 最多 5 个; 命中动作只有弹层 / 通知 / 忽略 (`ResidentWakeService.kt:266-294`); 脚本 `speech.wake` 持有会话时 `speech.listen` 得 SESSION_BUSY (`SessionTable.kt:63-113`, `ThreeMacawSpeechService.kt:80, 179, 196-198`); 现有绕法 `speech.wake(keywords, { thenListen })` | 转 3-macaw (D2) |
+| F11 | "runtime 未被回收, 见 开发者选项 > 内存诊断" 日志, 入口难找 (`$remote/test-async.js`) | 低中 | 入口在 设置 > 开发者 > 开发者选项 > 内存诊断 (`fragment_developer_options.xml:137-150`); 日志行不可点击 (`ConsoleView.kt:545-562` 只给栈帧加链接); 触发条件见 `MemoryDiagnosticsCore.kt:338-360` | P2.5 |
+| F12 | 插件安装向导缺插件介绍 | 低 | 向导列表只有名称 | P1.4 |
+| F13 | 发布页 "两个 APK 下哪个" | 低 | 发布 5 个 APK (`build.gradle.kts:1261-1268`), README 无选择说明, `README.md:892` 过时 | P1.5 |
+| F14 | "自定义插件 打包提示需要授权的问题改了没" | 待澄清 | 原意不明 (打包应用时的权限提示? 第三方插件安装授权?) | 附录 B Q9, 维护者在群里追问 |
+| F15 | "剪贴板调不出来" (Android 7) | 待澄清 | 未说明是脚本 `getClip` 还是编辑器粘贴 | 附录 B Q10, 维护者在群里追问 |
+| F16 | 插件中心列出 "MLKit Auto.js Pro插件 1.1 (2) hyb1996 [未知描述]", 用户疑惑 AutoJs Pro 插件能否用 | 低 | 索引里的非官方 / 旧条目显示为未知描述 | P1.4 |
+| F17 | 体积与引擎的一般疑问 | 不立项 | 已有文档 | 无 |
+| F18 | so / dex 能否直接打包 | 不立项 | 已有打包能力 | 无 |
+
+正面反馈 (供 changelog 与文档措辞参考): 唤醒词场景 "爽爆了", 新向导 "现在这么牛逼了吗". 群友自发的绕过方法 (浏览器下载 APK, 复制链接, 多刷几次) 是 P1.2 兜底入口的直接依据.
+
+---
+
+## 2. 固定决策 (2026-11-05 两轮 8 题, 不再重新讨论)
+
+| 编号 | 决策 | 说明 |
+| --- | --- | --- |
+| D1 | 主题名 feedback-680 | 看板 `.claude/boards/feedback-680.md`, roadmap 本文, 调度会话标题以 "(feedback-680)" 结尾. 未采用 community-680 / qq-feedback-680. |
+| D2 | Macaw 的 F9 / F10 转 3-macaw 看板, 作为后续版本候选 | 本主题只留链接: 预热 / 保活接口与空闲释放默认值 (F9), 常驻唤醒词脚本 API 与 "运行脚本 / 发广播" 命中动作, 与 `speech.listen` 的仲裁说明 (F10). 已登记到 3-macaw 看板待决区, 版本由 Macaw 调度会话定 (1.5.0 目前只做设置迁移 P10.1). 未采用并入本主题 / 暂缓. |
+| D3 | Stove F4 派诊断子会话 (P3) | 改宿主与 Stove 两个仓库; 未采用只回复用户 / 另开 Stove 主题. |
+| D4 | 下载可靠性做三项: 回退源 + 重试 + 真实错误; 手动兜底入口 (复制链接 / 浏览器 / 系统下载器); 下载校验 + 安装失败原因 | 不自建镜像站. |
+| D5 | F1 两个嫌疑都修并各配可重跑用例 | Ace 超时策略见 T5, Node 写回策略见 T4. 未采用只修 Node / 先复现再定. |
+| D6 | F2 派复现子会话 (P4), 不论是否复现都补 LogActivity 状态恢复与编辑器重建用例 | 未采用只做确定部分 / 暂缓. |
+| D7 | F7 做宿主引导对话框 + 文档站迁移页 + README APK 说明 + 向导插件简介 | 迁移页先写 zh-Hans, 其他 9 种语言由维护者同步 (同 changelog 惯例). 未采用只做对话框 / 只做文档. |
+| D8 | F8 修并在 AVD API 24 复现, API 29 / 35 回归 | 与 P2 同一子会话. 未采用暂缓. |
+| D9 | 宿主改动进 6.8.1 (`version.properties` 已是 6.8.1 / 6640), 只本地提交不推送, changelog 只写 zh-Hans, 提交信息不加 attribution 行 | 立项假设, 维护者未反对即生效. |
+| D10 | F6 不在本主题 | java-libraries 主题已覆盖 Pinyin4j 1.4.0 与包导出提示, 随 6.8.1. |
+| D11 | F17 / F18 不立项; F14 / F15 待维护者在群里澄清后再定 | 见附录 B Q9 / Q10. |
+| D12 | 子会话一律 claude-opus-5-5, 共用宿主工作区: 只提交自己的文件, 不推送, 不切分支, 不碰其他会话在改的文件 | 立项时宿主工作区有 settings P19 的未提交改动, 恰好覆盖 `PluginIndexRepository.kt` / `PluginInstaller.kt` 等 6 个插件中心文件, P1 开工前要核对 (见 P1 说明). |
+
+---
+
+## 3. 派生技术决策 (可在推翻点之前推翻)
+
+| 编号 | 决策 | 推翻点 |
+| --- | --- | --- |
+| T1 | 索引回退源用公共 CDN 的 GitHub 文件镜像 (如 jsDelivr 的 `gh` 路径), 按索引仓库的实际 owner / repo / 分支 / 路径拼; 主源与回退源各一次, 单源连接超时 10 s; 全部失败时保留上次缓存并显示每个源的真实错误 (异常类型, HTTP 状态, 域名) | P1.1 实测回退域在无代理网络下也不可达, 或体积 / 缓存时效不满足时, 改为 GitHub API 的 contents 接口或维护者指定的域 |
+| T2 | APK 不走回退域 (release 资产体积大, 公共 CDN 不接), 只做自动重试 (2 次, 退避 2 s / 5 s) + 手动兜底入口; 失败框显示 HTTP 状态 / 异常类型 / 已下载字节数 | P1.2 发现 release 资产的 CDN 域可直连而 github.com 不可时, 可加该域为回退 |
+| T3 | 下载后校验顺序: 大小 (索引 size, 有则比) -> 包名与 versionCode 与索引条目一致 -> 签名与已装版本一致 (覆盖安装时); 不一致时不发起安装, 直接说明; 安装阶段把 PackageInstaller / 系统返回的状态码翻译成原因 (签名不符, ABI 不匹配, 空间不足, 版本回退, 用户取消) | P1.3 发现索引 size 普遍缺失时, 大小校验改为 "Content-Length 与实际字节数" |
+| T4 | Node 工作区写回只覆盖脚本运行期间在工作区内被脚本自己改过的文件 (与启动时快照比较); 目标文件在运行开始后被外部修改 (mtime 晚于启动) 则跳过并写日志; 不再 `setLastModified` 回滚 | P2.3 发现 Node 运行时拿不到可靠的启动快照时, 退为 "只跳过 mtime 晚于启动的文件" |
+| T5 | Ace 引擎取文本: 保存 / 运行前同步等待插件回应, 750 ms 超时后再等一次 (累计不超过 2 s); 仍超时则提示 "编辑器引擎未响应" 并取消本次保存 / 运行, 不再静默用旧缓存; 晚到的回应仍更新缓存 | P2.2 实测正常设备上 2 s 仍频繁超时时, 改为后台重试并在状态栏提示 |
+| T6 | `ai.agent.status()` 的 PLUGIN_UNAVAILABLE 加 `reason` 字段 (NOT_TRUSTED / DISABLED / NO_RESPONSE / REQUEST_DROPPED 等), 契约版本不升 (新增字段向后兼容); 宿主接收器丢弃请求时写一条带原因的全局日志 | P3.2 发现 Stove 1.3.0 对未知字段不兼容时, 改为只写日志 |
+| T7 | 缺插件引导对话框由宿主统一实现, 所有插件化模块 (OpenCV, OCR, Node, Pinyin4j 等) 的 "缺少依赖插件" 路径都走它; 对话框带 "去安装" (直达向导并预选该插件) 与 "本次不再提示"; 同一脚本运行内只弹一次 | P5.1 发现部分模块的失败发生在非主线程且无 Activity 上下文时, 改为通知 + 控制台可点击链接 |
+| T8 | 内存诊断日志行加可点击链接直达 内存诊断 页, 文案附入口路径 | 无 |
+
+---
+
+## 4. 红线
+
+- 不自建镜像站或任何需要维护者长期运维的服务.
+- 不改脚本 API 的既有行为, 只新增字段或修 bug; 契约版本不升.
+- 不碰其他会话正在改的文件; 宿主只本地提交, 不推送; 不加 attribution 行.
+- 日志与证据里不出现令牌, 账号或群友的个人信息 (群昵称只出现在本文第 1 节).
+- 真机上需人工确认的对话框由维护者操作, 不用 `input tap` 代点.
+
+---
+
+## 5. 阶段任务
+
+### P1 插件中心可靠性 (F3, F12, F13, F16; 设备 Redmi 22120RN86C)
+
+开工前先 `git status`: 立项时 `PluginIndexRepository.kt`, `PluginInstaller.kt`, `InstalledPluginMetadataStore.kt`, `PluginCenterItemViewHolder.kt`, `PluginInfoDialogManager.kt`, `DeveloperKeys.kt` 有他人 (settings P19) 未提交改动. 这些文件仍脏时, 先做不冲突的部分 (新类: 回退源加载器, 下载重试器, 校验器, 失败原因翻译), 等对方提交后再接到调用点; 超过半天仍脏就用 AskUserQuestion 问维护者.
+
+- [ ] P1.1 索引回退源与真实错误 (T1): 向导与插件中心都传 `onIssue`; 全部失败时显示每个源的错误而不是 "不可用". 验收: Redmi 上 (a) 断网, (b) hosts 屏蔽 raw.githubusercontent.com 只留回退域, (c) 正常网络, 三个场景的表现与文案有截图或日志; JVM 单测覆盖 "主源失败回退成功" 与 "全部失败保留缓存".
+- [ ] P1.2 APK 下载重试与兜底入口 (T2): 自动重试; 失败框与向导批量安装失败处都有 "复制下载链接" / "用浏览器下载" / "用系统下载管理器下载"; 系统下载管理器下载完成后能回到安装流程. 验收: Redmi 上模拟下载失败 (中途断网) 看到重试与三个入口, 每个入口走通一次.
+- [ ] P1.3 下载校验与安装失败原因 (T3). 验收: Redmi 上用截断的 APK 与签名不同的同包名 APK 各试一次, 显示对应原因且不进入系统安装器; 正常包安装成功.
+- [ ] P1.4 向导插件简介 (F12) 与索引非官方 / 旧条目的显示 (F16): 查明 "MLKit Auto.js Pro插件 [未知描述]" 条目来源, 决定隐藏或标注来源, 登记为待决 (附录 B) 若需维护者定. 验收: 向导每个插件有一句简介; F16 条目有明确显示规则.
+- [ ] P1.5 README 的 5 个 APK 选择说明 (F13): 改源文件 (`README.md` 与 `.readme/README-zh-Hans.md`, 其他语言派生文件按仓库惯例由维护者生成), 修正 `README.md:892` 过时内容. 验收: 说明包含 ABI 与 universal 的取舍与一行 "不确定就下哪个".
+
+### P2 编辑器与项目 (F1, F5, F8, F11; 设备 Xiaomi 23046RP50C + Ace / Node.js Runtime 插件; AVD_API_24, AVD_API_29, AVD_API_35_16K)
+
+- [ ] P2.1 F5: `ProjectLauncher.java:45` 改用 `fromProjectDirForExecution`; 宿主解压失败时回执扩展 (`JsonSocket.java:794-797`) 可一并做. 验收: 单测 "缺 packageName 的 project.json + main 为 /src/main.js 能解析到主脚本"; 用 VS Code 扩展或模拟 DevPlugin 消息实际运行一个含 `./core/Core.js` 相对 require 的项目通过.
+- [ ] P2.2 F1a Ace 超时策略 (T5). 验收: 用例模拟插件延迟 1 s 与 3 s 两种情况, 1 s 保存到的是新文本, 3 s 取消并提示; JsDroid 引擎行为不变.
+- [ ] P2.3 F1b Node 工作区写回 (T4). 验收: 用例 "Node 项目运行中保存源文件", 运行结束后文件内容是新的, mtime 不回滚; 脚本自己写的输出文件仍写回.
+- [ ] P2.4 F8 软键盘: AVD_API_24 复现 (含 "弹过一次后退出再进不弹" 的序列), 改为按焦点时序 `showSoftInput` / `WindowInsetsController` 分支; AVD_API_29 与 AVD_API_35_16K 回归. 验收: 三个 AVD 上打开编辑器点击文本区均弹出键盘, 退出再进仍弹; 报告存 evidence.
+- [ ] P2.5 F11 内存诊断日志行可点击 (T8). 验收: 触发一次 "runtime 未被回收" 日志 (用 `$remote/test-async.js` 一类保留引用的脚本), 点击日志行进入 内存诊断 页.
+
+### P3 Stove Agent 连接诊断 (F4; 设备 OPD2413)
+
+- [ ] P3.1 复现: OPD2413 装宿主 6640 debug + Stove 1.3.0 (437) 正式包, 走 "打开 AutoJs6 / 连接" 流程; 记录 attach 请求广播是否到达宿主接收器, 宿主状态 (信任 / 启用), ColorOS 自启动与后台限制设置. 验收: evidence 报告写明复现与否, 每一步的日志摘录; 复现不了时写明排除了哪些原因.
+- [ ] P3.2 宿主: 接收器丢弃请求写日志; `ai.agent.status()` PLUGIN_UNAVAILABLE 加 reason (T6); Stove 1.2.0 与 1.3.0 都能读到不报错. 验收: 单测覆盖四种 reason; 真机 `ai.agent.status()` 输出含 reason.
+- [ ] P3.3 Stove: 超时文案给下一步 (检查插件中心的信任与启用, ColorOS 自启动, 升级到最新版), 显示宿主侧 reason; 条目登记进 Stove `ROADMAP.md` 1.4.0 (P20 之后新节), 版本号与 changelog 按仓库惯例, 只本地提交. 验收: OPD2413 上制造 "未信任" 与 "停用" 两种状态, 文案各对应.
+- [ ] P3.4 群回复要点: 写到共享笔记 `feedback-680-p3-reply.md` (排查步骤 3-5 行, 升级 1.3.0, 索引打不开时的手动下载方法), 由维护者复制回复 1845336630. 验收: 笔记存在, 看板结果行给出路径.
+
+### P4 后台切回变黑与崩溃 (F2; 设备 XQ-AT72)
+
+- [ ] P4.1 复现: XQ-AT72 装 6640 debug, 开 Macaw 常驻唤醒, 打开编辑器与日志页后压后台 30-60 分钟 (可用 `am send-trim-memory` 与内存压力加速), 切回观察并抓 logcat (LMK / `am_proc_died` / Activity 重建 / 崩溃栈), 截最近任务缩略图. 验收: evidence 报告写明是否复现, 进程是否被杀, 切回时走的恢复路径, 崩溃栈 (若有).
+- [ ] P4.2 不论复现与否: `LogActivity` 加 `onSaveInstanceState` 恢复 (筛选, 滚动位置); 编辑器进程重建恢复加 instrumentation 用例 (草稿 + 文件路径 + 选区). 验收: 用例在 XQ-AT72 与一个 AVD 上通过; 开发者选项 "不保留活动" 开着时切回编辑器与日志页内容完整.
+- [ ] P4.3 复现得到根因时修复; 修不了或需要设计决定时登记待决 (附录 B, 编号从 Q11 起). 验收: 修复有用例, 或待决已登记.
+
+### P5 引导与迁移说明 (F7; P1 之后)
+
+- [ ] P5.1 缺插件引导对话框 (T7). 验收: 未装 OpenCV 插件时运行 `images.read` 一类脚本弹对话框, "去安装" 到向导且该插件预选; 同一脚本内多次缺失只弹一次; 至少两个模块 (OpenCV + 另一个) 验证.
+- [ ] P5.2 文档站 "从 6.7 升级到 6.8" 页 (zh-Hans, `AutoJs6-Documentation`): 能力到插件的对照表 (OpenCV, OCR, Pinyin4j, Node.js, Bundled Libraries 等), 常见报错与对应插件, 插件安装失败 FAQ (手动下载, 浏览器安装, 校验失败怎么办), 两类 APK 怎么选; 从 `api/plugins.md` 与 `api/bundledLibraries.md` 加链接. 验收: 页面可本地生成预览; 10 语言 JSON 按文档站惯例只填 zh-Hans, 其他留维护者同步.
+- [ ] P5.3 宿主内链接: 向导与插件中心的帮助入口指向迁移页 (文档站上线前用占位 URL 并登记维护者待办). 验收: 点击可打开.
+
+### P6 收口 (P1-P5 之后)
+
+- [ ] P6.1 changelog zh-Hans 6.8.1 条目: 每个处理过的反馈一条, 用户能看懂的措辞 (规范见 COMMON_AGENTS.md); 不写内部编号.
+- [ ] P6.2 本文回填: 第 0 节进度, 附录 C 证据索引, 附录 B 收口; 看板已完成批次摘要.
+- [ ] P6.3 给维护者的群回复要点汇总 (共享笔记 `feedback-680-replies.md`): 对 F1-F5, F7, F8 各一两句, 指向 6.8.1.
+
+---
+
+## 附录 A. 决策记录 (2026-11-05 两轮选择题)
+
+| 题 | 问题 | 选项 | 维护者选 |
+| --- | --- | --- | --- |
+| Q1 | 主题名 | feedback-680 (推荐) / community-680 / qq-feedback-680 | feedback-680 -> D1 |
+| Q2 | Macaw F9 / F10 归属 | 转 3-macaw 看板 (推荐) / 并入本主题 P4 / 暂缓 | 转 3-macaw -> D2 |
+| Q3 | Stove F4 处理 | 派诊断子会话 (推荐) / 只回复用户 / 转 Stove 自己的路线图 | 派诊断子会话 -> D3 |
+| Q4 | 下载可靠性 (多选) | 回退源 + 重试 + 真实错误 (推荐) / 手动兜底入口 (推荐) / 下载校验 + 安装失败原因 (推荐) / 自建镜像站 (不推荐) | 前三项 -> D4 |
+| Q5 | F1 修哪些 | 两个都修并复现 (推荐) / 只修 Node 写回 / 先复现再定 | 两个都修 -> D5 |
+| Q6 | F2 处理 | 派复现子会话 (推荐) / 只做确定的部分 / 暂缓 | 派复现子会话 -> D6 |
+| Q7 | F7 做哪些 | 引导对话框 + 迁移页 (推荐) / 只做宿主对话框 / 只做文档 | 对话框 + 迁移页 -> D7 |
+| Q8 | F8 这轮修吗 | 修并在 AVD 验证 (推荐) / 暂缓 | 修 -> D8 |
+
+## 附录 B. 待决事项
+
+格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q11 起.
+
+- Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
+- Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
+
+## 附录 C. 证据
+
+报告存 `docs/feedback-680/evidence/`; 每条结论一行: 日期, 条目, 设备或 AVD 与 API, 构建号, 结果与关键数值, 文件名.
+
+- (空)
+
+## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
+
+- 插件中心: `J/core/plugin/center/PluginIndexRepository.kt`, `PluginInstaller.kt`, `PluginInstallWizardLoader.kt`, `PluginInstallWizardDialog.kt`, `PluginInstallWizardInstaller.kt`; `J/core/plugin/installer/PackageInstallRouter.kt`; 文案 `text_unavailable`.
+- VS Code 项目: `J/pluginclient/DevPluginService.kt`, `DevPluginResponseHandler.java`, `JsonSocket.java`; `J/project/ProjectLauncher.java`, `ProjectConfig.java`; 扩展仓库 `AutoJs6-VSCode-Extension` (`src/device.ts:941-942`, `src/extension.ts:1225`).
+- 编辑器: `J/ui/edit/EditorView.kt`, `EditActivity.kt`, `editor/service/EditorFileService.kt`, `EditorDraftService.kt`, `editor/engine/AceScriptEditorEngine.kt`, `NativeCodeEditorEngine.kt`, `RunScriptTextProvider.kt`, `J/ui/edit/keyboard/FunctionsKeyboardHelper.java`; Node 写回 `J/engine/NodeJsPluginWorkspaceArchiveTransport.kt`.
+- 内存诊断: `J/runtime/memory/MemoryDiagnostics.kt`, `MemoryDiagnosticsCore.kt`, `ConsoleView.kt`, `res/xml/fragment_developer_options.xml`.
+- 日志页与主题: `LogActivity`, `res/values/styles.xml`.
+- 缺插件提示: `J/core/opencv/OpenCVHelper.java`, `J/core/plugin/opencv/OpenCvPluginHost.kt`, `J/engine/module/PluginModuleScriptProvider.kt`, `J/core/plugin/scriptmodule/ScriptModulePluginMessages.kt`.
+- Stove: 宿主 `ThreeStoveAgentAttachRequestReceiver.kt`, `ThreeStoveAgentPluginHost.kt`, `PluginToolRegistry.kt`, `NodeBridgePluginToolsBridge.kt`; 插件仓库 `AutoJs6-Plugin-Three-Stove-Agent` (`LauncherActivity.kt:214-243`, `ThreeStoveAgentPluginInfo.kt:56`, `values-zh/strings.xml:128, 142-143`, `ROADMAP.md`).
+- Macaw (只读, 转出): `AutoJs6-Plugin-Three-Macaw-Speech` (`ResidentWake.kt`, `ResidentWakeService.kt`, `SessionTable.kt`, `ThreeMacawSpeechService.kt`, `ROADMAP.md` D30 / D39 / P10).
+- 文档站: `AutoJs6-Documentation/api/plugins.md`, `api/bundledLibraries.md`, `api/image.md`, `api/pinyin4j.md`.
+- 共享笔记目录: `C:/Users/wu2du/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_e8c63a4e-01dd-4698-9a9f-b6a08612c1c5/`.
