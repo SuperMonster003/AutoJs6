@@ -143,3 +143,53 @@ py -3.12 -I tools/augment/device_java_packages_check.py -s QV710AF65F states --p
 与 Pinyin4j 相同, 脚本在各态之间不重启宿主: 安装之后立即可用, 关闭插件中心开关之后立即给出 "已禁用" 指引, 卸载之后立即给出 "未安装" 指引.
 
 `retired` 的静态方法调用一项改用 `com.ibm.icu.text.Transliterator.getInstance('Any-Latin')` (ICU4J), 以该库的说明结束; 其余四项不变.
+
+## 6. 打包应用带入 (Java Libraries P2, 2026-11-05)
+
+打包时按类名扫描脚本 (或勾选 "Java Libraries" 库), 从已安装的插件 APK 生成载荷写进 `assets/java-packages/` (宿主 acc80bf6bb); 打包应用运行时先用带入的副本 (解出到 `noBackupFilesDir/java-packages/`, 只读, `DexClassLoader`), 没有带入时退回已安装插件 (105dde572a). 本节为真机端到端检查.
+
+设备 XQ-AT72 (QV710AF65F, Android 12). 构建均在隔离克隆中完成:
+
+- 宿主: debug 构建 (versionCode 6640, 官方证书), 含 P2.1 / P2.2 的改动, 由 androidTest 在其中打包.
+- Runtime Kit: 同一克隆 `:app:generateRuntimeKit` (`autojs6-runtime-kit-v6.8.1+6640-arm64-v8a`), 含下文的打包应用错误报告修复.
+- 模板: APK Builder Template 仓库 4265520 以 `-Pautojs.apkBuilder.templatePlugin.runtimeKitDir=<该 Kit>` 构建的 debug 包.
+- 插件: Java Libraries 1.0.0 debug 包 (versionCode 5), Pinyin4j 仓库 `releases/` 下的 1.4.0 发布包.
+
+```
+py -3.12 -I tools/augment/device_packaged_java_packages_check.py -s QV710AF65F --host-apk <宿主 debug APK> --test-apk <androidTest APK> --template-apk <模板 debug APK> --plugin-apk <Java Libraries APK> --pinyin4j-apk <Pinyin4j 1.4.0 APK> --work <目录>
+```
+
+`PackagedJavaPackagesProducerDeviceTest` 用真实的打包流程生成四个应用, 再由脚本逐个安装运行. 结果: PASS (0 failures).
+
+| 应用 | 脚本写法 | 打包时 | 应用字节数 | 载荷 | 扫描 / 生成载荷 |
+| --- | --- | --- | --- | --- | --- |
+| a | 按类名引用 Java Libraries 的三个包 | 两个插件均已安装 | 39294798 | Java Libraries: 2861745 字节, 15 个条目, 5 个 dex | 1 ms / 379 ms |
+| b | 经 `Packages[...]` 拼接名字引用, 勾选 "Java Libraries" | 同上 | 39294799 | 同 a | 0 ms / 352 ms |
+| c | 同 a | Java Libraries 未安装 | 36447827 | 无 | 2 ms / 1 ms |
+| d | 按类名引用 Pinyin4j | 两个插件均已安装 | 36734788 | Pinyin4j: 287487 字节, 13 个条目, 1 个 dex, 4 个 `pinyindb/` 资源 | 0 ms / 69 ms |
+
+- 每个载荷只含 `classes*.dex` 与 Java 资源, SHA-256 与大小同说明 json 一致.
+- 打包成功对话框的提示: a / b / d 列出带入的包与来源插件. c 列出未带入的三个包, 说明 Java Libraries 未安装, 并给出最低版本 1.0.0, 在插件中心安装后重新打包.
+
+运行: 每个应用在两个插件都未安装与都已安装时各运行一次. 探针 (`StringUtils.abbreviate`, `IOUtils.toString`, `ObjectMapper` 序列化与反序列化; Pinyin4j 为 `toHanyuPinyinStringArray` 与输出格式) 捕获各自的错误, 脚本最后在探针之外调用一次:
+
+| 应用 | 插件未安装 | 插件已安装 |
+| --- | --- | --- |
+| a | 5 项通过, 类来自带入副本的 `DexClassLoader`, 副本存在且只读, 运行到底 | 同左 (有带入副本时不用已安装插件) |
+| b | 同 a | 同 a |
+| c | 4 项失败, 最后的调用以错误结束, 其后打印打包应用指引 | 5 项通过, 类来自已安装插件的 `PathClassLoader`, 没有副本 |
+| d | 4 项通过, 拼音数据经副本的类加载器读取, 运行到底 | 同左 |
+
+c 在插件未安装时的指引 (控制台, 设备语言为英文):
+
+```
+The Java class org.apache.commons.lang3.StringUtils is provided by the official plugin "Java Libraries". Install and enable the plugin (1.0.0 or later) on this device.
+```
+
+c 的失败探针消息与第 3 节一致: 调用方法时 Rhino 只给出方法名 (`abbreviate is not a function, it is object.`), 构造类时给出包名 (`[JavaPackage com.fasterxml.jackson.databind.ObjectMapper]`).
+
+首轮发现的问题: 打包应用的未捕获错误不经过 `ScriptEngineService.onException`, `LoopBasedJavaScriptEngineWithDecryption` 只打印堆栈. 错误只由 `LoopBasedJavaScriptEngine` 的打包应用分支经 `ScriptRuntime.popException` 报告 (toast 与控制台堆栈), 不调用 `PluginJavaPackageMessages.forError`. 因此打包应用此前既没有缺失插件的指引, 也没有第 4 节 "已不再内置" 的说明 (单元测试只覆盖了消息本身). 修复: `popException` 增加 `guidance` 参数, 指引接在 toast 消息之后, 并在堆栈之后打印到控制台; 打包应用分支传入 `forError(t)`. 宿主自身运行脚本的路径不变. 第 4 节的说明在打包应用中走同一路径, 未另做设备检查.
+
+模板插件在本机插件中心处于关闭状态, 关闭时宿主不会向打包提供它. 脚本经 `run-as` 临时打开 debug 宿主的 `shared_prefs/plugin_center_enable_state.xml`, 结束时按原字节还原 (日志 "enable state: restored").
+
+还原: 原宿主 (6.8.0, versionCode 5935) 装回, md5 一致. 测试包, 模板, 两个插件与四个应用均已卸载 (检查前设备上都没有), 设备上的输出已删除.

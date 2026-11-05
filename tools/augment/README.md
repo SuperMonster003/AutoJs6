@@ -180,6 +180,21 @@ py -3.12 -I -u tools/augment/device_packaged_libraries_check.py -s SERIAL --host
 
 每项一行通过 / 失败与关键数字 (库数, 文件数, 字节数, 扫描与计划耗时, 第一条缺库错误). ColorOS 上每次 `adb install` 都会弹出安装确认, 由维护者在手机上确认; 脚本不点按屏幕.
 
+## device_packaged_java_packages_check.py: 打包应用带入官方插件的 Java 包 (Java Libraries P2.3)
+
+```
+py -3.12 -I -u tools/augment/device_packaged_java_packages_check.py -s SERIAL --host-apk HOST.apk --test-apk TEST_APK --template-apk TEMPLATE.apk --plugin-apk JAVA_LIBRARIES.apk --pinyin4j-apk PINYIN4J.apk --work DIR
+```
+
+对应宿主 `core/plugin/javapackage` 的 `JavaPackageUsageScanner` / `PackagedJavaPackages` (打包时扫描与载荷) 与 `PackagedJavaPackageAssets` (打包应用运行时解出与校验), 设计见 Java Libraries 插件仓库 ROADMAP.md D13 - D16. `--template-apk` 同上一节, `--pinyin4j-apk` 为 Pinyin4j 1.4.0 起的包. 步骤:
+
+1. 把设备上的宿主, 测试包, 模板插件与两个插件拉到 DIR 并记录 md5, 装上给出的五个包. 模板插件在插件中心处于关闭状态时不会提供给打包, 脚本经 `run-as` 在 debug 宿主的 `shared_prefs/plugin_center_enable_state.xml` 中临时打开它, 结束时按原字节还原.
+2. 两个插件已安装时由插桩用例 `PackagedJavaPackagesProducerDeviceTest` 打包应用 a (按名字使用 Java Libraries 的三个包, 扫描), b (拼接名字, 勾选 "Java Libraries") 与 d (按名字使用 Pinyin4j), 卸载 Java Libraries 后打包 c (同 a). 核对每个应用 `assets/java-packages/` 中的文件, 载荷只含 dex 与 Java 资源 (无 `res/`, `assets/`, `lib/`, 清单, `resources.arsc` 与签名文件), 条目有序, 大小与 SHA-256 与说明一致, Pinyin4j 载荷含 `pinyindb/` 拼音数据, 以及成功对话框的提示 (c 为 "未安装").
+3. 安装四个应用, 依次在两个插件都未安装与都已安装时运行, 脚本输出的 `JP2_RESULT` 与预期对照: a / b / d 两种情况下都由带入的副本提供类 (`noBackupFilesDir/java-packages/<插件包名>.zip` 上的 `DexClassLoader`, 文件存在且只读), 冒烟为 StringUtils, IOUtils 与 ObjectMapper 写读 JSON (d 为拼音与输出格式); c 未安装时各探针抛出错误, 脚本末尾一次不捕获的调用之后打印打包应用的指引 (含 "Java Libraries", 包名与最低版本, 不指向插件中心; 指引只在未捕获的错误之后打印), 已安装时由插件的 `PathClassLoader` 提供 (未带入时回退到已安装插件). 能加载时脚本运行到末尾的 `JP2_END`.
+4. 卸载应用, 装回原包 (原先不在的包卸载) 并核对 md5, 删除设备上的产物.
+
+每项一行通过 / 失败与关键数字 (载荷字节数, 条目数, dex 数, 拼音数据条目数, 扫描与计划耗时, 第一条指引).
+
 ## device_matrix.py: 附录 B 一台设备的真机矩阵 (P5.1 / P5.2)
 
 ```
