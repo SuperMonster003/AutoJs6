@@ -220,8 +220,8 @@ def main():
             matrix_summary = runtime_matrix.gate(matrix, host / runtime_matrix.MARKDOWN, host / runtime_matrix.PENDING_BASELINE)
             failures.extend(matrix_summary.pop("failures"))
         if args.docs_support:
-            # Since P2.5 every module root and returned object has a table on its page.
-            docs_summary, docs_failures = docs_support.check(docs, output / "runtime-matrix.json", output, require_all=True)
+            # Since P2.5 every module root and returned object has a table on its page; a deferredNameGate root once its page lands.
+            docs_summary, docs_failures = docs_support.check(docs, output / "runtime-matrix.json", output, require_all=True, deferred=deferred)
             failures.extend(docs_failures)
     summary = {
         "registrationRoutes": len(baseline["modules"]), "explicitExports": len(baseline["records"]),

@@ -54,6 +54,15 @@ class StripBlocksTest(unittest.TestCase):
         self.assertEqual(docs_support.page_object_counts(matrix, 'demo', ['demo', 'Mat#']), 0, 'shown by its own root')
         self.assertEqual(docs_support.page_object_counts(matrix, 'thingType', ['Thing#']), 0, 'a type page has no table')
 
+    def test_deferred_roots_leave_the_uncovered_problem(self):
+        problems = ['api/notes.md: line 3: malformed runtime-support marker', docs_support.UNCOVERED_ROOTS + 'alarms, global', 'returned objects ...: Thing#']
+        kept, waiting = docs_support.deferred_problems(problems, ['alarms', 'global'], {'alarms': 'note'})
+        self.assertEqual(kept, [problems[0], problems[2], docs_support.UNCOVERED_ROOTS + 'global'])
+        self.assertEqual(waiting, ['alarms'])
+        kept, waiting = docs_support.deferred_problems(problems, ['alarms', 'global'], ['alarms', 'global'])
+        self.assertEqual((kept, waiting), ([problems[0], problems[2]], ['alarms', 'global']))
+        self.assertEqual(docs_support.deferred_problems(problems, ['alarms', 'global'], ['demo']), (problems, []), 'a deferred root with a block')
+
     def test_documentation_gate_ignores_the_tables(self):
         from check import documentation_rows
         with tempfile.TemporaryDirectory() as directory:
@@ -128,6 +137,12 @@ class CheckTest(unittest.TestCase):
                                     'Documentation runtime support: returned objects shown by no runtime-support block '
                                     '(a root of their own, or the module block of their page): Thing#'])
         self.assertEqual((summary['uncoveredObjects'], summary['byStatus'], summary['rows']), (1, {'current': 1}, 4))
+        self.assertEqual(summary['deferredRoots'], [])
+        # A deferredNameGate root without a block is counted, not failed.
+        summary, failures = docs_support.check(self.root, self.matrix, require_all=True, deferred={'global': 'note'})
+        self.assertEqual(failures, ['Documentation runtime support: returned objects shown by no runtime-support block '
+                                    '(a root of their own, or the module block of their page): Thing#'])
+        self.assertEqual((summary['deferredRoots'], summary['uncoveredRoots']), (['global'], 1))
         text = page.read_text(encoding='utf-8')
         self.assertIn('`demo.sub`', text)
         stripped = docs_support.strip_blocks(text).splitlines()

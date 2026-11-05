@@ -10,7 +10,8 @@ Prototype members (Q18) count as exports of their module. Returned object member
 belong to the object's first documentation page: a root `<Object>#` shows them on a type page,
 otherwise the module page's block lists the object in its "返回对象" table (`objectRows`).
 With `require_all` (check.py since P2.5) a module root without a block, or an object no block
-shows, fails too (the generator's `--require-all`).
+shows, fails too (the generator's `--require-all`), except the module roots `deferred` lists
+(policy.json deferredNameGate, Q115 (a): their pages come with the deferred documentation).
 """
 from collections import Counter
 import json
@@ -21,6 +22,8 @@ import subprocess
 GENERATOR = Path("generator/runtime-support.js")
 BEGIN = re.compile(r"^<!-- runtime-support:begin((?: [\w$.]+#?)*) -->$")
 END = "<!-- runtime-support:end -->"
+# The generator's --require-all problem for the module roots without a block, followed by the roots.
+UNCOVERED_ROOTS = "module roots without a runtime-support block: "
 
 
 def strip_blocks(text):
@@ -55,8 +58,21 @@ def page_object_counts(matrix, page, roots):
                if row["kind"] == "returned-member" and row.get("page") == page and row["object"] + "#" not in roots)
 
 
-def check(docs, matrix_path, output=None, require_all=False, node="node"):
-    """Returns (summary, failures); writes the generator's report to output/docs-support.json."""
+def deferred_problems(problems, uncovered, deferred):
+    """The generator's problems without the deferred module roots, and those roots that have no block."""
+    waiting = sorted(set(uncovered) & set(deferred))
+    if not waiting:
+        return problems, []
+    kept = [problem for problem in problems if not problem.startswith(UNCOVERED_ROOTS)]
+    rest = [root for root in uncovered if root not in deferred]
+    if rest:
+        kept.append(UNCOVERED_ROOTS + ", ".join(rest))
+    return kept, waiting
+
+
+def check(docs, matrix_path, output=None, require_all=False, node="node", deferred=()):
+    """Returns (summary, failures); writes the generator's report to output/docs-support.json.
+    With require_all, the module roots in `deferred` without a block are counted (summary deferredRoots), not failed."""
     script = Path(docs) / GENERATOR
     if not script.is_file():
         return {"generator": None}, [f"Documentation runtime support generator not found: {script}"]
@@ -75,7 +91,8 @@ def check(docs, matrix_path, output=None, require_all=False, node="node"):
         # The matrix lacks the rows of a plugin contract (policy.json pluginExports): the tables are not compared.
         return {"generator": str(script), "dataSource": report["dataSource"], "pages": len(report["pages"]),
                 "skippedPluginExports": skipped, "requireAll": require_all}, []
-    failures = ["Documentation runtime support: " + problem for problem in report["problems"]]
+    problems, waiting = deferred_problems(report["problems"], report["uncovered"], deferred) if require_all else (report["problems"], [])
+    failures = ["Documentation runtime support: " + problem for problem in problems]
     counts = root_counts(matrix)
     for page in report["pages"]:
         if page["status"] in ("current", "stale", "skipped"):
@@ -95,6 +112,7 @@ def check(docs, matrix_path, output=None, require_all=False, node="node"):
         "coveredRoots": len([root for root in counts if not root.endswith("#")]) - len(report["uncovered"]),
         "uncoveredRoots": len(report["uncovered"]),
         "uncoveredObjects": len(report.get("uncoveredObjects", [])),
+        "deferredRoots": waiting,
         "requireAll": require_all,
     }
     return summary, failures

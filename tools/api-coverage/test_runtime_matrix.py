@@ -940,8 +940,8 @@ class RepositoryTest(unittest.TestCase):
         for column in ['node_main', 'node_worker', 'bun']:
             self.assertEqual({(row[column]['status'], row[column].get('reason'), row[column].get('rule')) for row in public},
                              {('not-portable', 'rhino-only', 'imgui-rhino-only')}, column)
-        # P5.2f-2: documentation, d.ts and Ace cover the module, so no name gate is deferred any more.
-        self.assertEqual(self.matrix['summary']['deferredNameGate'], {})
+        # P5.2f-2: documentation, d.ts and Ace cover the module, so its name gate is not deferred any more (other roots may be).
+        self.assertNotIn('imgui', self.matrix['summary']['deferredNameGate'])
 
     def test_p5_2f2_members(self):
         # Q217 (a), card D: the objects imgui returns are read from the plugin's d.ts, and one rule covers their members.

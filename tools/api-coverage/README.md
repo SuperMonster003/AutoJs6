@@ -25,8 +25,8 @@ documentation pages, resolves their real TypeScript symbols, and queries the
 plugin's actual semantic and static completion providers.
 
 A module root listed in `policy.json` `deferredNameGate` (a decided deferral;
-none at present, `imgui` left it in P5.2f-2, roadmap Q115 (a)) keeps its documentation, d.ts and Ace
-gaps out of the failures. `summary.json` `deferredNameGate` counts them,
+at present `alarms` until 3-Chime Alarm P6.1 / P6.2, its Q11 (a); `imgui` left it in P5.2f-2, roadmap Q115 (a)) keeps its documentation, d.ts and Ace
+gaps, and with `--docs-support` the missing runtime support block of its page, out of the failures. `summary.json` `deferredNameGate` counts them,
 `surfaces.json` lists the paths as `deferred` (with the module aliases, `$imgui`),
 `MATRIX.md` names the root, and the matrix columns still record the gaps. The
 entry fails as stale once its root has no gap left, or no exports.
@@ -484,7 +484,9 @@ else `AUTOJS6_DOCUMENTATION_ROOT`, else the sibling `AutoJs6-Documentation`.
   or an object whose first documentation page has neither its `<Object>#` root nor
   a module block, fails (`uncoveredRoots` / `uncoveredObjects`). A new module or
   returned object gets one with `node generator/runtime-support.js --insert
-  <page>:<root>` in the documentation repository.
+  <page>:<root>` in the documentation repository. A `deferredNameGate` module root
+  without a block is counted in `deferredRoots` instead of failing; once the entry
+  is removed, its page needs the block.
 - After a matrix change that touches a page with a block, run
   `node generator/runtime-support.js` in the documentation repository (then its
   usual generation) and commit both repositories.
