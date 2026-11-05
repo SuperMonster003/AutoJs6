@@ -68,8 +68,8 @@
     <string name="config_abi_options_contains_unavailable">La configuration \"abi\" contient des options non disponibles</string>
     <string name="config_lib_options_contains_invalid">La configuration \"lib\" contient des options invalides</string>
     <string name="config_lib_options_contains_unavailable">La configuration \"lib\" contient des options non disponibles</string>
-    <string name="confirm_overwrite_directory">Le dossier existe deja. Ecraser?</string>
-    <string name="confirm_overwrite_file">Le fichier existe deja. Ecraser?</string>
+    <string name="confirm_overwrite_directory">Le dossier existe déjà. Écraser?</string>
+    <string name="confirm_overwrite_file">Le fichier existe déjà. Écraser?</string>
     <string name="content_about_app_tips">1. Appuyez et maintenez le nom de l\'application (AutoJs6) sur la page d\'accueil pour accéder à la page des paramètres.\n2. Appuyez et maintenez une certaine option de paramètres sur la page de paramètres pour afficher des informations détaillées.</string>
     <string name="content_clear_plugin_center_cache">Les caches suivants seront vidés et récupérés à nouveau au besoin:\n\n%1$s\n\nLe cache d\'images sert aussi aux images des interfaces de script. Le centre des plugins récupère à nouveau l\'index et les icônes à sa prochaine ouverture.</string>
     <string name="content_current_theme_color_configured_by_palette">La couleur du thème actuel %1$s est configurée par la palette de couleurs</string>
@@ -125,7 +125,7 @@
     <string name="description_documentation_source_preference">Documentation hors ligne: Elle est fournie par le plugin officiel Offline Docs installé séparément. Aucune connexion réseau n\'est requise et elle peut être mise à jour indépendamment d\'AutoJs6.\nDocumentation en ligne: Elle utilise le site de documentation en ligne et nécessite une connexion réseau. Son contenu reste à jour.\n\nRemarque: Pour optimiser l\'expérience de lecture des documents en ligne, il est recommandé d\'utiliser un dispositif d\'affichage grand écran tel qu\'un moniteur de bureau.\nRemarque: A partir de la version 6.2.0, la documentation est encore dans les phases préliminaires de développement, et la plupart du contenu n\'a pas encore été écrit ou mis à jour.</string>
     <string name="description_documentation_source_preference_more">Les conditions suivantes doivent être remplies pour la prise en charge du thème sombre sur les pages de la documentation :\n1. Le mode nuit d\'AutoJs6 est activé\n2. WebView du système Android (ou des navigateurs comme Google Chrome) :\n- Android API Level 29 (Android 10) [Q] et supérieur : version >= 76\n- Android API Niveau 28 (Android 9) [P] et inférieur : version >= 105</string>
     <string name="description_editor_breakpoint_markers_enabled_preference">Affichez ou masquez les repères de points d\'arrêt dans la gouttière de l\'éditeur. Les données des points d\'arrêt et les actions du menu de débogage restent disponibles.</string>
-    <string name="description_editor_code_highlight_threshold">Determine si la coloration syntaxique est activee selon la taille du fichier.\nPour les gros fichiers, la desactivation de la coloration syntaxique peut ameliorer dans une certaine mesure l\'efficacite du chargement.</string>
+    <string name="description_editor_code_highlight_threshold">Détermine si la coloration syntaxique est activée selon la taille du fichier.\nPour les gros fichiers, la désactivation de la coloration syntaxique peut améliorer dans une certaine mesure l\'efficacité du chargement.</string>
     <string name="description_editor_encoding_convert_persists_replacement_characters">L\'enregistrement après la conversion écrasera les octets non valides d\'origine et conservera définitivement les caractères de remplacement actuellement affichés dans l\'éditeur.</string>
     <string name="description_editor_encoding_convert_unavailable">La conversion n\'est pas disponible car le texte actuel ne peut pas être encodé en %1$s.</string>
     <string name="description_editor_encoding_convert_unavailable_read_only">La conversion n\'est pas disponible car le fichier est en lecture seule.</string>
@@ -136,8 +136,8 @@
     <string name="description_editor_engine_preference">Ace est sélectionné automatiquement lorsque le plugin de l\'éditeur Ace est installé et activé. La sélection explicite de JsDroidEditor désactive la sélection automatique d\'Ace jusqu\'à ce qu\'Ace soit sélectionné à nouveau.</string>
     <string name="description_editor_fold_markers_enabled_preference">Affichez ou masquez les repères de pliage du code dans la gouttière de l\'éditeur. JsDroidEditor ne dispose pas de surface pour ces repères.</string>
     <string name="description_editor_gutter_width_mode_preference">La largeur dynamique suit le nombre de chiffres des numéros de ligne visibles. La largeur fixe réserve un minimum stable et augmente uniquement lorsque des numéros de ligne visibles plus grands l\'exigent.</string>
-    <string name="description_editor_large_file_mode_threshold">Determine si le mode gros fichier est utilise pour charger les fichiers selon leur taille.\nLe mode gros fichier peut ameliorer dans une certaine mesure l\'efficacite et la stabilite du chargement, mais les fonctions \"Annuler\" et \"Retablir\" seront desactivees dans ce mode.</string>
-    <string name="description_editor_log_button_behavior_preference">Controle la maniere dont le bouton \"Logs\" du menu de l\'editeur de code ouvre les logs.\n\nPanneau de logs inferieur: Ouvre le panneau de logs inferieur. Vous pouvez acceder a la page de logs en plein ecran en appuyant sur le bouton \"Agrandir\" ou en faisant glisser la poignee vers le haut, pres du bord superieur.\nPage de logs en plein ecran: Ouvre directement la page de logs en plein ecran.</string>
+    <string name="description_editor_large_file_mode_threshold">Détermine si le mode gros fichier est utilisé pour charger les fichiers selon leur taille.\nLe mode gros fichier peut améliorer dans une certaine mesure l\'efficacité et la stabilité du chargement, mais les fonctions \"Annuler\" et \"Rétablir\" seront désactivées dans ce mode.</string>
+    <string name="description_editor_log_button_behavior_preference">Contrôle la manière dont le bouton \"Logs\" du menu de l\'éditeur de code ouvre les logs.\n\nPanneau de logs inférieur: Ouvre le panneau de logs inférieur. Vous pouvez accéder à la page de logs en plein écran en appuyant sur le bouton \"Agrandir\" ou en faisant glisser la poignée vers le haut, près du bord supérieur.\nPage de logs en plein écran: Ouvre directement la page de logs en plein écran.</string>
     <string name="description_editor_theme_dialog">Les thèmes de l\'éditeur contrôlent les couleurs de syntaxe et l\'apparence de la zone d\'édition. Dans l\'aperçu, utilisez Liste pour choisir un thème, Tous/Sombre/Clair pour alterner le filtre, Précédent et Suivant pour les parcourir, Quitter pour restaurer le thème initial et Utiliser pour conserver le thème actuel.</string>
     <string name="description_editor_theme_mode_preference">Choisissez si l\'éditeur mémorise des thèmes distincts pour les modes clair et sombre d\'AutoJs6 ou utilise un thème commun dans les deux modes.</string>
     <string name="description_editor_word_wrap_indent_style_preference">L\'indentation de continuation aligne les lignes visuelles renvoyées avec l\'indentation d\'origine. La continuation sans indentation commence les lignes visuelles renvoyées au bord de la zone visible.</string>
@@ -206,7 +206,7 @@
     <string name="dialog_button_copy_path">Copier</string>
     <string name="dialog_button_default_prefix">Préfixe def</string>
     <string name="dialog_button_details">Détails</string>
-    <string name="dialog_button_disable">Desactiver</string>
+    <string name="dialog_button_disable">Désactiver</string>
     <string name="dialog_button_discard_changes">Ignorer</string>
     <string name="dialog_button_dismiss">Fermer</string>
     <string name="dialog_button_download_with_browser">Navigateur</string>
@@ -279,8 +279,8 @@
     <string name="entry_editor_engine_native">JsDroidEditor</string>
     <string name="entry_editor_gutter_width_mode_dynamic">Dynamique</string>
     <string name="entry_editor_gutter_width_mode_fixed">Fixe</string>
-    <string name="entry_editor_log_button_behavior_bottom_sheet">Panneau de logs inferieur</string>
-    <string name="entry_editor_log_button_behavior_fullscreen_page">Page de logs en plein ecran</string>
+    <string name="entry_editor_log_button_behavior_bottom_sheet">Panneau de logs inférieur</string>
+    <string name="entry_editor_log_button_behavior_fullscreen_page">Page de logs en plein écran</string>
     <string name="entry_editor_pinch_to_zoom_change_text_size">Taille du texte</string>
     <string name="entry_editor_pinch_to_zoom_disable">Désactiver</string>
     <string name="entry_editor_pinch_to_zoom_scale_view">Vue à l\'échelle</string>
@@ -377,7 +377,7 @@
     <string name="error_compose_ui_mode_required">Le montage de 3-Block Compose nécessite le mode UI. Ajoutez \"ui\"; au début du script.</string>
     <string name="error_compose_unknown_component">Composant Compose inconnu.</string>
     <string name="error_compose_unknown_prop">Propriété Compose inconnue.</string>
-    <string name="error_conditions_not_met_for_record">L\'enregistrement de scripts necessite au moins l\'une des conditions suivantes:\n- Acces root\n- Acces Shizuku</string>
+    <string name="error_conditions_not_met_for_record">L\'enregistrement de scripts nécessite au moins l\'une des conditions suivantes:\n- Accès root\n- Accès Shizuku</string>
     <string name="error_connect_to_remote">Impossible de se connecter au serveur distant : %s</string>
     <string name="error_connection_failed_with_host">Échec de la connexion à \"%1$s\".</string>
     <string name="error_connection_timed_out">Délai de connexion dépassé (%d ms)</string>
@@ -407,7 +407,7 @@
     <string name="error_failed_to_convert_into_drawable">Échec de la conversion de la valeur %s en un objet à dessiner</string>
     <string name="error_failed_to_copy">Échec de la copie</string>
     <string name="error_failed_to_create">Fail to create</string>
-    <string name="error_failed_to_enable_the_plugin">Echec de l\'activation du plugin</string>
+    <string name="error_failed_to_enable_the_plugin">Échec de l\'activation du plugin</string>
     <string name="error_failed_to_go_to_access_settings">Échec d\'ouverture de la page des paramètres</string>
     <string name="error_failed_to_grant_shizuku_access">Échec de l\'octroi de la permission de Shizuku</string>
     <string name="error_failed_to_instantiate">Échec de l\'instanciation de \"%s\"</string>
@@ -415,17 +415,17 @@
     <string name="error_failed_to_launch_manager">Échec du lancement du gestionnaire</string>
     <string name="error_failed_to_launch_system_settings">Échec du lancement des paramètres système</string>
     <string name="error_failed_to_load_plugins_with_reason">Échec du chargement des plugins.\nRaison : %1$s.</string>
-    <string name="error_failed_to_move">Echec du deplacement</string>
+    <string name="error_failed_to_move">Échec du déplacement</string>
     <string name="error_failed_to_query_ocr_plugins_for_selection">Impossible de rechercher les plugins OCR pour %1$s: %2$s.</string>
     <string name="error_failed_to_rename">Échec du renommage</string>
     <string name="error_failed_to_render_content">Impossible d\'afficher le contenu</string>
     <string name="error_failed_to_retrieve_changelog">Échec de la récupération du journal des modifications</string>
-    <string name="error_failed_to_retrieve_release_history">Echec de recuperation de l\'historique des versions</string>
+    <string name="error_failed_to_retrieve_release_history">Échec de récupération de l\'historique des versions</string>
     <string name="error_failed_to_retrieve_release_notes">Échec de la récupération des notes de version</string>
     <string name="error_failed_to_retrieve_version_properties_file_to_parse_version_information">Impossible de récupérer version.properties pour analyser les informations de version</string>
     <string name="error_failed_to_revoke_shizuku_access">La révocation des droits de Shizuku a échoué</string>
     <string name="error_failed_to_run_script">Échec de l\'exécution du script</string>
-    <string name="error_failed_to_save">Echec de l\'enregistrement</string>
+    <string name="error_failed_to_save">Échec de l\'enregistrement</string>
     <string name="error_failed_to_save_project_config">Échec de l\'enregistrement de la configuration du projet</string>
     <string name="error_failed_to_unpack_project_from_vscode">Échec de la décompression du projet envoyé par VSCode: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">L\'enregistrement est bloqué car des octets source non valides ont été remplacés. Ouvrez l\'encodage du fichier et utilisez explicitement Recharger ou Convertir.</string>
@@ -453,7 +453,7 @@
     <string name="error_images_must_have_the_same_size">Les images doivent avoir la même taille</string>
     <string name="error_images_must_have_the_same_size_and_type">Les images doivent avoir la même taille et le même type</string>
     <string name="error_input_fields_check_failed">Échec de la vérification du champ de saisie</string>
-    <string name="error_installer_plugin_required_for_package_format">Les paquets au format %1$s ne peuvent etre installes qu\'avec le plugin %2$s. Installez-le ou activez-le dans le Centre des plugins.</string>
+    <string name="error_installer_plugin_required_for_package_format">Les paquets au format %1$s ne peuvent être installés qu\'avec le plugin %2$s. Installez-le ou activez-le dans le Centre des plugins.</string>
     <string name="error_invalid_color">Couleur invalide</string>
     <string name="error_invalid_compass">Compas non valide : %s</string>
     <string name="error_invalid_github_repo">Invalide le dépôt GitHub : %s</string>
@@ -522,12 +522,12 @@
     <string name="error_plugin_apk_does_not_contain_required_native_libraries">L\'APK du plugin ne contient pas les bibliothèques natives requises : %1$s.</string>
     <string name="error_plugin_index_fetch_failed_with_reason">Échec de la récupération de l\'index des plugins: %1$s</string>
     <string name="error_plugin_index_source_fetch_failed_with_reason">Échec de la récupération de l\'index des plugins de %1$s: %2$s</string>
-    <string name="error_plugin_is_not_authorized_in_plugin_center">Le plugin \"%1$s\" n\'est pas autorise dans le Centre des plugins</string>
-    <string name="error_plugin_is_not_enabled_in_plugin_center">Le plugin \"%1$s\" n\'est pas active dans le Centre des plugins</string>
+    <string name="error_plugin_is_not_authorized_in_plugin_center">Le plugin \"%1$s\" n\'est pas autorisé dans le Centre des plugins</string>
+    <string name="error_plugin_is_not_enabled_in_plugin_center">Le plugin \"%1$s\" n\'est pas activé dans le Centre des plugins</string>
     <string name="error_plugin_launcher_icon_not_applied">Impossible d\'appliquer le réglage de l\'icône</string>
     <string name="error_plugin_launcher_icon_permission">La modification de cette icône nécessite Root ou Shizuku autorisé et lancé en mode Root</string>
     <string name="error_plugin_native_page_alignment_unsupported">Le plugin %1$s contient une bibliothèque native alignée sur %2$d octets, incompatible avec les pages de %3$d octets. Veuillez mettre à jour le plugin.</string>
-    <string name="error_plugin_not_found_in_installed_apps">Plugin \"%1$s\" introuvable parmi les applis installees</string>
+    <string name="error_plugin_not_found_in_installed_apps">Plugin \"%1$s\" introuvable parmi les applis installées</string>
     <string name="error_plugin_returned_empty_info">Le plugin %1$s a renvoyé des informations vides.</string>
     <string name="error_plugin_returned_invalid_variant">Le plugin %1$s a renvoyé une variante invalide : %2$s.</string>
     <string name="error_port_num_over_65535">Numéro de port supérieur à 65535</string>
@@ -535,13 +535,13 @@
     <string name="error_promise_uncaught_rejection">Rejet de Promise non intercepté: %s</string>
     <string name="error_promise_wait_blocks_ui_thread">Promise.prototype.wait() ne peut pas bloquer le thread d\'interface utilisateur tant que la Promise est en attente. Utilisez then(), await() dans une coroutine ou appelez wait() dans un thread secondaire</string>
     <string name="error_put_value_into_json">Impossible d\'insérer la valeur %s dans JSON</string>
-    <string name="error_refresh_failed">Echec de l\'actualisation</string>
+    <string name="error_refresh_failed">Échec de l\'actualisation</string>
     <string name="error_regex_find_prev">Impossible de rechercher le précédent avec une expression régulière</string>
     <string name="error_repeated_colon_symbol">Symbole deux-points répété</string>
     <string name="error_repeated_dot_symbol">Symbole point répété</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">La propriété requise \"%1$s\" est nulle ou n\'existe pas</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">Le chemin résolu pour \"%1$s\" ne peut pas être nul</string>
-    <string name="error_save_failed">Echec de l\'enregistrement</string>
+    <string name="error_save_failed">Échec de l\'enregistrement</string>
     <string name="error_script_argument_cannot_be">L\'argument \"%1$s\" ne peut pas être %2$s</string>
     <string name="error_script_argument_has_no_valid_number">L\'argument \"%1$s\" ne contient aucun nombre valide</string>
     <string name="error_script_argument_must_be_integer">L\'argument \"%1$s\" doit être un entier de %2$d bits, reçu %3$s</string>
@@ -604,7 +604,7 @@
     <string name="error_typescript_tsx_tree_too_deep">L\'arbre TypeScript TSX est imbriqué trop profondément.</string>
     <string name="error_unable_to_change_file_encoding_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu; impossible de modifier l\'encodage du fichier</string>
     <string name="error_unable_to_create_snapshot_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu, impossible de créer l\'instantané</string>
-    <string name="error_unable_to_display_file_details_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu; impossible d\'afficher les details du fichier</string>
+    <string name="error_unable_to_display_file_details_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu; impossible d\'afficher les détails du fichier</string>
     <string name="error_unable_to_display_version_history_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu; impossible d\'afficher l\'historique des versions</string>
     <string name="error_unable_to_open_with_other_apps_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu; impossible d\'ouvrir avec d\'autres applis</string>
     <string name="error_unable_to_package_application_as_current_file_path_is_unknown">Le chemin du fichier actuel est inconnu; impossible d\'empaqueter l\'application</string>
@@ -650,7 +650,7 @@
     <string name="hint_plugin_process_failed_to_start">Le processus du plugin n\'a pas pu démarrer de manière fiable. Mettez à jour ou réinstallez le plugin; si le problème persiste, contactez le développeur du plugin.</string>
     <string name="hint_plugin_requires_higher_host_version_with_required_and_current">Le plugin actuel nécessite une version plus élevée de l\'environnement hôte AutoJs6 (versionCode requis: %1$d, versionCode actuel: %2$d). Une mise à niveau d\'AutoJs6 est nécessaire.</string>
     <string name="hint_plugin_upgrade_required_due_to_protocol_mismatch">Le protocole du plugin n\'est pas compatible avec la version actuelle d\'AutoJs6. Une mise à niveau du plugin est requise.</string>
-    <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">Essayez d\'appuyer sur le bouton \"Activer\" pour activer le plugin une fois.\nSi l\'activation reussit, le bouton s\'activera automatiquement dans un certain delai.</string>
+    <string name="hint_try_clicking_the_activate_button_to_activate_the_plugin">Essayez d\'appuyer sur le bouton \"Activer\" pour activer le plugin une fois.\nSi l\'activation réussit, le bouton s\'activera automatiquement dans un certain délai.</string>
     <string name="image_editor_brightness">Luminosité</string>
     <string name="image_editor_brush">Pinceau</string>
     <string name="image_editor_brush_width">Épaisseur du pinceau</string>
@@ -670,8 +670,8 @@
     <string name="image_info_modified_label">Modifié</string>
     <string name="image_info_orientation_label">Orientation</string>
     <string name="instruction_install_plugin_from_url">Saisissez une URL pointant vers l\'adresse d\'un plugin distant.\nPar exemple \"https://example.com/plugin.apk\".</string>
-    <string name="item_delete_permanently">Supprimer definitivement</string>
-    <string name="item_move_to_trash">Deplacer vers la corbeille</string>
+    <string name="item_delete_permanently">Supprimer définitivement</string>
+    <string name="item_move_to_trash">Déplacer vers la corbeille</string>
     <string name="label_latest_used_time">Dernière utilisation : %1$s</string>
     <string name="logger_ver_history_blob_thread_failure">Échec du thread \"blob\"</string>
     <string name="logger_ver_history_blob_thread_success">Thread \"blob\" réussi, écriture du cache hors ligne</string>
@@ -728,7 +728,7 @@
     <string name="plugin_item_info_last_uninstall_time">Dern. désinst.</string>
     <string name="plugin_item_info_last_update_time">Dern. maj</string>
     <string name="plugin_item_info_matched_version">Version compatible</string>
-    <string name="plugin_item_info_mechanism">Mecanisme</string>
+    <string name="plugin_item_info_mechanism">Mécanisme</string>
     <string name="plugin_item_info_package_size">Taille du paquet</string>
     <string name="plugin_item_info_supported_abis">ABI prises en charge</string>
     <string name="plugin_item_info_updatable_version">Ver. maj disp.</string>
@@ -753,9 +753,9 @@
     <string name="prompt_plugin_abi_mismatch_before_enable">La liste ABI du plugin n\'a aucune intersection avec la liste ABI de l\'appareil actuel.\n\nABI du plugin: %1$s\nABI de l\'appareil: %2$s\n\nContinuer l\'activation quand même?</string>
     <string name="prompt_plugin_hide_from_center">Après masquage, ce plugin n\'apparaîtra plus dans la liste du Centre des plugins. Vous pouvez gérer tous les plugins masqués dans les \"Paramètres globaux\" du Centre des plugins.</string>
     <string name="prompt_plugin_matched_version_requires_reinstall">La version du plugin compatible avec cette version d\'AutoJs6 est antérieure à la version installée. Android ne peut pas installer une version antérieure par-dessus une application existante.\n\nInstallée: %1$s\nCompatible: %2$s\n\nDésinstallez d\'abord le plugin. Après la désinstallation, revenez au Centre des plugins et installez la version compatible. Les données de l\'application du plugin seront supprimées.</string>
-    <string name="prompt_plugin_mount_conflict_override">La cible \"%1$s\" existe deja (type: %2$s). Si vous continuez, cet objet sera ecrase. Continuer?</string>
-    <string name="prompt_plugin_mount_occupied_by_plugin">La cible \"%1$s\" est deja occupee par le plugin \"%2$s\" (%3$s). Desactivez d\'abord le montage automatique de ce plugin ou modifiez cette cible de montage.</string>
-    <string name="prompt_plugin_native_page_alignment">Les bibliotheques natives du plugin %1$s ne sont pas alignees pour des pages de 16 KB. Ce plugin peut echouer sur cet appareil. Mettez-le a jour avant utilisation. Continuer quand meme?</string>
+    <string name="prompt_plugin_mount_conflict_override">La cible \"%1$s\" existe déjà (type: %2$s). Si vous continuez, cet objet sera écrasé. Continuer?</string>
+    <string name="prompt_plugin_mount_occupied_by_plugin">La cible \"%1$s\" est déjà occupée par le plugin \"%2$s\" (%3$s). Désactivez d\'abord le montage automatique de ce plugin ou modifiez cette cible de montage.</string>
+    <string name="prompt_plugin_native_page_alignment">Les bibliothèques natives du plugin %1$s ne sont pas alignées pour des pages de 16 KB. Ce plugin peut échouer sur cet appareil. Mettez-le à jour avant utilisation. Continuer quand même?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">Un redémarrage de l\'application est nécessaire pour appliquer les nouveaux paramètres.</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">Un redémarrage de l\'appli peut être nécessaire pour que la langue soit appliquée comme prévu.</string>
     <string name="prompt_terminal_plugin_application_disabled">Android a désactivé 3-Shell Terminal. Activez l\'application dans ses paramètres système, puis réessayez.</string>
@@ -1041,7 +1041,7 @@
     <string name="summary_dex_compiler_last_path_plugin">Dernier chargement JAR: compilation par le plug-in sélectionné</string>
     <string name="summary_display_over_other_apps">Permet à AutoJs6 d\'afficher du contenu au-dessus d\'autres applications</string>
     <string name="summary_display_over_other_apps_inrt">Autoriser l\'application à afficher du contenu par-dessus d\'autres applications</string>
-    <string name="summary_editor_auto_show_log_bottom_sheet_on_run">Ouvrir automatiquement le panneau de logs inferieur apres que le bouton Executer de l\'editeur lance un script</string>
+    <string name="summary_editor_auto_show_log_bottom_sheet_on_run">Ouvrir automatiquement le panneau de logs inférieur après que le bouton Exécuter de l\'éditeur lance un script</string>
     <string name="summary_editor_breakpoint_markers_enabled">Afficher les repères de points d\'arrêt dans la gouttière de l\'éditeur</string>
     <string name="summary_editor_fold_markers_enabled">Afficher les repères de pliage du code dans la gouttière de l\'éditeur</string>
     <string name="summary_editor_fullscreen_mode">Masquer la barre d\'actions, la barre d\'informations et les barres système afin de maximiser la zone d\'édition du code</string>
@@ -1070,13 +1070,13 @@
     <string name="summary_not_showing_main_activity">Exécutez directement le script sans afficher l\'activité principale.</string>
     <string name="summary_notify_client_connection_changes">Afficher un toast lorsque VSCode se connecte ou se déconnecte</string>
     <string name="summary_open_memory_diagnostics">Tas Java, tas natif, moteurs actifs, environnements d\'exécution terminés mais non libérés, images et threads, avec ramasse-miettes forcé et export du vidage du tas</string>
-    <string name="summary_plugin_auto_check_updates">Verifier automatiquement les mises a jour des plugins toutes les 1 heure (tirer pour actualiser verifie immediatement)</string>
-    <string name="summary_plugin_auto_check_updates_disabled_by_global">L\'option globale \"Verifier automatiquement les mises a jour des plugins\" est desactivee. Cette option n\'est pas disponible</string>
-    <string name="summary_plugin_auto_check_updates_per_plugin">Verifier automatiquement les mises a jour et afficher des indications de mise a jour dans les entrees de plugins</string>
-    <string name="summary_plugin_auto_mount">Monter automatiquement cet objet de plugin dans l\'environnement d\'execution du script</string>
-    <string name="summary_plugin_auto_mount_manage">Afficher et gerer rapidement les plugins avec montage automatique active</string>
+    <string name="summary_plugin_auto_check_updates">Vérifier automatiquement les mises à jour des plugins toutes les 1 heure (tirer pour actualiser vérifie immédiatement)</string>
+    <string name="summary_plugin_auto_check_updates_disabled_by_global">L\'option globale \"Vérifier automatiquement les mises à jour des plugins\" est désactivée. Cette option n\'est pas disponible</string>
+    <string name="summary_plugin_auto_check_updates_per_plugin">Vérifier automatiquement les mises à jour et afficher des indications de mise à jour dans les entrées de plugins</string>
+    <string name="summary_plugin_auto_mount">Monter automatiquement cet objet de plugin dans l\'environnement d\'exécution du script</string>
+    <string name="summary_plugin_auto_mount_manage">Afficher et gérer rapidement les plugins avec montage automatique activé</string>
     <string name="summary_plugin_hidden_manage">Afficher et restaurer les plugins masqués dans le Centre des plugins</string>
-    <string name="summary_plugin_ignored_versions_count">%1$d versions ignorees</string>
+    <string name="summary_plugin_ignored_versions_count">%1$d versions ignorées</string>
     <string name="summary_plugin_instruction_view">Afficher des exemples d\'utilisation et des notes pour ce plugin</string>
     <string name="summary_plugin_jump_to_launch_page">Ouvrir l\'Activity de lancement de ce plugin</string>
     <string name="summary_plugin_launcher_icon_hidden">Masquer ce plugin dans le lanceur</string>
@@ -1144,9 +1144,9 @@
     <string name="summary_bun_ui_toast_grant">Autoriser les scripts Bun à afficher de brefs messages toast via le pont de capacités (ui.toast); s\'applique à partir de la prochaine exécution</string>
     <string name="text_bun_device_info_grant">Informations sur l\'appareil</string>
     <string name="summary_bun_device_info_grant">Autoriser les scripts Bun à lire la marque, le modèle et la version d\'Android de l\'appareil via le pont de capacités (device.info, sans identifiants); s\'applique à partir de la prochaine exécution</string>
-    <string name="summary_plugin_show_official_plugins">Afficher les plugins installables en ligne depuis les depots officiels</string>
+    <string name="summary_plugin_show_official_plugins">Afficher les plugins installables en ligne depuis les dépôts officiels</string>
     <string name="summary_plugin_show_third_party_plugins">Afficher les plugins installables en ligne repertories dans Auto.js-SDK-Plugins-Garage</string>
-    <string name="summary_plugin_variant_priority_manage">Lorsque plusieurs variantes existent pour le meme moteur de plugin, les plugins disponibles peuvent etre utilises dans l\'ordre en ajustant la priorite des variantes</string>
+    <string name="summary_plugin_variant_priority_manage">Lorsque plusieurs variantes existent pour le même moteur de plugin, les plugins disponibles peuvent être utilisés dans l\'ordre en ajustant la priorité des variantes</string>
     <string name="summary_plugin_visibility_hidden">Ce plugin est masqué dans la liste du Centre des plugins</string>
     <string name="summary_plugin_visibility_shown">Ce plugin est affiché dans la liste du Centre des plugins</string>
     <string name="summary_post_notifications_permission">Permet à AutoJs6 de créer et d\'envoyer des notifications</string>
@@ -1322,7 +1322,7 @@
     <string name="text_at_least_one_certificate_issuer_field_is_not_empty">Au moins un champ parmi [Nom complet, Nom de l\'organisation, Unité organisationnelle, Code du pays, État ou province, Ville ou localité, Rue] doit être renseigné</string>
     <string name="text_attribute">Attribut</string>
     <string name="text_authorize_plugin">Autoriser le plugin</string>
-    <string name="text_authorize_plugin_content">Il s\'agit d\'un plugin tiers. Faites attention a la source du plugin et a la securite d\'utilisation.\n\nAppuyez sur le bouton \"Autoriser\" pour activer le plugin.</string>
+    <string name="text_authorize_plugin_content">Il s\'agit d\'un plugin tiers. Faites attention à la source du plugin et à la sécurité d\'utilisation.\n\nAppuyez sur le bouton \"Autoriser\" pour activer le plugin.</string>
     <string name="text_auto_check_for_updates">Vérification automatique des mises à jour</string>
     <string name="text_auto_check_for_updates_and_show_snackbar">Vérification automatique des mises à jour et affichage d\'un snackbar sur la page d\'accueil</string>
     <string name="text_auto_night_mode">Mode nuit automatique</string>
@@ -1336,30 +1336,30 @@
     <string name="text_broadcast_task">Tâche de diffusion</string>
     <string name="text_build">Compiler</string>
     <string name="text_build_apk">Construire un APK</string>
-    <string name="text_build_completed">Build termine</string>
+    <string name="text_build_completed">Build terminé</string>
     <string name="text_build_profile">Profil de build</string>
-    <string name="text_build_profile_cannot_delete_default">Le profil par defaut ne peut pas etre supprime</string>
-    <string name="text_build_profile_cannot_delete_project_json">Le profil project.json ne peut pas etre supprime</string>
+    <string name="text_build_profile_cannot_delete_default">Le profil par défaut ne peut pas être supprimé</string>
+    <string name="text_build_profile_cannot_delete_project_json">Le profil project.json ne peut pas être supprimé</string>
     <string name="text_build_profile_delete">Supprimer le profil</string>
     <string name="text_build_profile_fields">Champs du profil</string>
     <string name="text_build_profile_fields_configure">Configurer les champs du profil</string>
-    <string name="text_build_profile_fields_hint">Les champs coches sont enregistres comme valeurs fixes dans ce profil.</string>
+    <string name="text_build_profile_fields_hint">Les champs cochés sont enregistrés comme valeurs fixes dans ce profil.</string>
     <string name="text_build_profile_more">Plus d\'actions du profil</string>
     <string name="text_build_profile_name_cannot_be_reserved">Impossible d\'utiliser des noms de profil reserves (Default, project.json)</string>
     <string name="text_build_profile_name_hint">Nom du profil de build</string>
     <string name="text_build_profile_new">Nouveau profil</string>
-    <string name="text_build_profile_unsaved_changes">La configuration de build actuelle contient des modifications non enregistrees.</string>
-    <string name="text_build_profile_unsaved_changes_project_json">La configuration de build actuelle contient des modifications non enregistrees et sera ecrite dans project.json.</string>
+    <string name="text_build_profile_unsaved_changes">La configuration de build actuelle contient des modifications non enregistrées.</string>
+    <string name="text_build_profile_unsaved_changes_project_json">La configuration de build actuelle contient des modifications non enregistrées et sera écrite dans project.json.</string>
     <string name="text_build_profile_unsaved_switch_confirm">Enregistrer les modifications avant de continuer?</string>
     <string name="text_build_succeeded">Construction réussie</string>
     <string name="text_building_apk">Compilation de l\'APK</string>
     <string name="text_building_resources">Compilation des ressources</string>
-    <string name="text_built_apk_file_path">Chemin de l\'APK genere</string>
+    <string name="text_built_apk_file_path">Chemin de l\'APK généré</string>
     <string name="text_cache_and_reset">Cache et réinitialisation</string>
     <string name="text_cancel">Annuler</string>
     <string name="text_cancel_simplified">Annuler</string>
     <string name="text_cancelling_archive_extraction">Annulation de l\'extraction de l\'archive</string>
-    <string name="text_cannot_delete_default">Le profil par defaut ne peut pas etre supprime</string>
+    <string name="text_cannot_delete_default">Le profil par défaut ne peut pas être supprimé</string>
     <string name="text_cannot_read_file">Impossible de lire le fichier</string>
     <string name="text_captured_window_info_order">Ordre</string>
     <string name="text_captured_window_info_package_name">Paquet</string>
@@ -1392,7 +1392,7 @@
     <string name="text_choose_color_library">Choisir une bibliothèque de couleurs</string>
     <string name="text_choose_color_library_to_clone">Choisir la bibliothèque de couleurs à cloner</string>
     <string name="text_choose_colors_to_add">Choisir les couleurs à ajouter</string>
-    <string name="text_choose_delete_strategy">Choisir la methode de suppression</string>
+    <string name="text_choose_delete_strategy">Choisir la méthode de suppression</string>
     <string name="text_choose_holiday">Choisir une fête</string>
     <string name="text_choose_restore_path">Choisir le chemin de restauration</string>
     <string name="text_choose_scheme">Choisir un schéma</string>
@@ -1401,7 +1401,7 @@
     <string name="text_city_or_locality">Ville ou localité</string>
     <string name="text_class_or_package_name">Nom de la classe ou du paquet</string>
     <string name="text_clean">Nettoyer</string>
-    <string name="text_clean_completed">Nettoyage termine</string>
+    <string name="text_clean_completed">Nettoyage terminé</string>
     <string name="text_clean_up_failed">Échec du nettoyage</string>
     <string name="text_clean_up_now">Nettoyer maintenant</string>
     <string name="text_cleaning_archive_extraction">Nettoyage de la sortie incomplète</string>
@@ -1414,15 +1414,15 @@
     <string name="text_clear_plugin_center_cache">Vider le cache du centre des plugins</string>
     <string name="text_clear_pre_execute_script">Effacer le script de pré-exécution</string>
     <string name="text_clear_trash">Vider la corbeille</string>
-    <string name="text_clear_trash_confirm">Vider tous les elements de la corbeille?</string>
+    <string name="text_clear_trash_confirm">Vider tous les éléments de la corbeille?</string>
     <string name="text_clear_updates_checked_states">Effacer les états vérifiés des mises à jour</string>
     <string name="text_clear_version_history">Effacer l\'historique des versions</string>
-    <string name="text_clear_version_history_confirm">Effacer tous les elements de l\'historique des versions?</string>
-    <string name="text_click_icon_to_add_launcher_shortcut">Appuyez sur l\'icone pour ajouter un raccourci au lanceur</string>
+    <string name="text_clear_version_history_confirm">Effacer tous les éléments de l\'historique des versions?</string>
+    <string name="text_click_icon_to_add_launcher_shortcut">Appuyez sur l\'icône pour ajouter un raccourci au lanceur</string>
     <string name="text_click_item_to_remove">Cliquez sur l\'élément à supprimer</string>
     <string name="text_click_item_to_show_details">Touchez un élément pour afficher les détails</string>
     <string name="text_click_ok_to_go_to_settings">Cliquez sur \"OK\" pour accéder aux paramètres.</string>
-    <string name="text_click_other_areas_to_exit_selection">Appuyez ailleurs pour quitter la selection</string>
+    <string name="text_click_other_areas_to_exit_selection">Appuyez ailleurs pour quitter la sélection</string>
     <string name="text_click_too_frequently">Une opération fréquente</string>
     <string name="text_client_mode">Mode client</string>
     <string name="text_client_mode_manager">Gestionnaire du mode client</string>
@@ -1435,7 +1435,7 @@
     <string name="text_close_session">Fermer la session</string>
     <string name="text_code">Code</string>
     <string name="text_code_beautify">Formater le code</string>
-    <string name="text_code_editor">Editeur de code</string>
+    <string name="text_code_editor">Éditeur de code</string>
     <string name="text_code_editor_settings">Paramètres de l\'éditeur de code</string>
     <string name="text_code_folding">Pliage</string>
     <string name="text_codegen_action_none">Aucune action</string>
@@ -1623,10 +1623,10 @@
     <string name="text_confirm_overwrite_selected_items">Certains éléments de destination existent déjà. Les remplacer?</string>
     <string name="text_confirm_to_clear_all_items">Voulez-vous vraiment effacer tous les éléments ?</string>
     <string name="text_confirm_to_clear_the_history">Confirmer l\'effacement de l\'historique?</string>
-    <string name="text_confirm_to_clear_the_history_of">L\'historique ci-dessous sera efface\n\n[ %1$s ]\n\nConfirmer l\'effacement?</string>
-    <string name="text_confirm_to_clear_the_history_of_all_color_libraries">Toutes les entrees ci-dessous seront effacees\n\n[ Toutes les bibliotheques de couleurs ]\n\nConfirmer tout effacer?</string>
+    <string name="text_confirm_to_clear_the_history_of">L\'historique ci-dessous sera effacé\n\n[ %1$s ]\n\nConfirmer l\'effacement?</string>
+    <string name="text_confirm_to_clear_the_history_of_all_color_libraries">Toutes les entrées ci-dessous seront effacées\n\n[ Toutes les bibliothèques de couleurs ]\n\nConfirmer tout effacer?</string>
     <string name="text_confirm_to_delete">Vous êtes sûr de vouloir supprimer ?</string>
-    <string name="text_confirm_to_remove">Etes-vous sûr de supprimer ?</string>
+    <string name="text_confirm_to_remove">Êtes-vous sûr de supprimer ?</string>
     <string name="text_confirm_to_uninstall">Voulez-vous vraiment désinstaller ?</string>
     <string name="text_connect">Connecter</string>
     <string name="text_connected">Connecté</string>
@@ -1674,12 +1674,12 @@
     <string name="text_copying" tools:ignore="TypographyEllipsis">Copie...</string>
     <string name="text_copying_asset">Copie d\'asset</string>
     <string name="text_copying_assets_to">Copie des assets vers</string>
-    <string name="text_copying_directory">Copie du repertoire</string>
+    <string name="text_copying_directory">Copie du répertoire</string>
     <string name="text_copying_file">Copie du fichier</string>
-    <string name="text_copying_libraries_for_abi">Copie des bibliotheques pour ABI</string>
-    <string name="text_copying_library">Copie de bibliotheque</string>
-    <string name="text_copying_native_libraries">Copie des bibliotheques natives</string>
-    <string name="text_copying_project_directory">Copie du repertoire du projet</string>
+    <string name="text_copying_libraries_for_abi">Copie des bibliothèques pour ABI</string>
+    <string name="text_copying_library">Copie de bibliothèque</string>
+    <string name="text_copying_native_libraries">Copie des bibliothèques natives</string>
+    <string name="text_copying_project_directory">Copie du répertoire du projet</string>
     <string name="text_copying_remote_build_inputs">Copie des entrées de compilation distante</string>
     <string name="text_copying_script_file">Copie du fichier de script</string>
     <string name="text_countdown_duration_must_be_positive">La durée du compte à rebours doit être supérieure à 0</string>
@@ -1694,7 +1694,7 @@
     <string name="text_create_intelligent_library_from_favorites" tools:ignore="TypographyEllipsis">Créer une bibliothèque intelligente à partir des favoris...</string>
     <string name="text_create_intelligent_library_from_recommendations" tools:ignore="TypographyEllipsis">Créer une bibliothèque intelligente à partir de ces couleurs...</string>
     <string name="text_create_snapshot">Créer un instantané</string>
-    <string name="text_creating_unsigned_apk">Creation de l\'APK non signe</string>
+    <string name="text_creating_unsigned_apk">Création de l\'APK non signé</string>
     <string name="text_current">Actuel</string>
     <string name="text_current_file">Fichier actuel</string>
     <string name="text_current_group">Groupe actuel : %1$s</string>
@@ -1722,10 +1722,10 @@
     <string name="text_debug_step_out">Sortir de la fonction</string>
     <string name="text_debug_step_over">Pas à pas principal</string>
     <string name="text_default">Par défaut</string>
-    <string name="text_default_configuration">Config par defaut</string>
+    <string name="text_default_configuration">Config par défaut</string>
     <string name="text_default_key_store">Magasin de clés par défaut</string>
     <string name="text_default_prefix">Préfixe par défaut</string>
-    <string name="text_default_profile_overwrite_hint">Le profil par defaut ne peut pas etre ecrase; vous pouvez creer un profil alias</string>
+    <string name="text_default_profile_overwrite_hint">Le profil par défaut ne peut pas être écrasé; vous pouvez créer un profil alias</string>
     <string name="text_delay_time">Délai</string>
     <string name="text_delete">Supprimer</string>
     <string name="text_delete_all">Tout supprimer</string>
@@ -1740,7 +1740,7 @@
     <string name="text_delete_items">Supprimer les éléments</string>
     <string name="text_delete_line">Supprimer la ligne</string>
     <string name="text_delete_permanently_also_clear_history">Effacer aussi l\'historique des versions lors d\'une suppression définitive</string>
-    <string name="text_delete_revision_confirm">Supprimer definitivement cette revision?</string>
+    <string name="text_delete_revision_confirm">Supprimer définitivement cette révision?</string>
     <string name="text_delete_selected_revisions_confirm">Supprimer définitivement les %d révisions sélectionnées ?</string>
     <string name="text_deleting">Suppression</string>
     <string name="text_derived_colors">Couleurs dérivées</string>
@@ -1811,21 +1811,21 @@
     <string name="text_drag_to_sort">Glisser pour trier</string>
     <string name="text_drawer_close">Fermer le tiroir</string>
     <string name="text_drawer_open">Ouvrir le tiroir</string>
-    <string name="text_edit">Editer</string>
+    <string name="text_edit">Éditer</string>
     <string name="text_edit_by_other_apps">Modifier avec d\'autres applications</string>
     <string name="text_edit_group">Modifier le groupe</string>
     <string name="text_edit_intelligent_color_library">Modifier la bibliothèque de couleurs intelligente</string>
     <string name="text_edit_label">Modifier le libellé</string>
     <string name="text_edit_override">Modifier le remplacement</string>
-    <string name="text_edit_prepare_script">Editer le script de pré-exécution</string>
-    <string name="text_edit_script">Editer le script</string>
+    <string name="text_edit_prepare_script">Éditer le script de pré-exécution</string>
+    <string name="text_edit_script">Éditer le script</string>
     <string name="text_editor_assistance">Assistance</string>
-    <string name="text_editor_auto_show_log_bottom_sheet_on_run">Afficher automatiquement le panneau de logs inferieur apres l\'execution</string>
+    <string name="text_editor_auto_show_log_bottom_sheet_on_run">Afficher automatiquement le panneau de logs inférieur après l\'exécution</string>
     <string name="text_editor_breakpoint_markers_enabled">Repères de points d\'arrêt</string>
-    <string name="text_editor_code_highlight_always_disabled">Toujours desactiver le surlignage du code</string>
+    <string name="text_editor_code_highlight_always_disabled">Toujours désactiver le surlignage du code</string>
     <string name="text_editor_code_highlight_always_enabled">Toujours activer le surlignage du code</string>
     <string name="text_editor_code_highlight_threshold">Seuil de surlignage du code</string>
-    <string name="text_editor_code_highlight_threshold_enabled_for_smaller_files">Activer le surlignage du code uniquement pour les fichiers ne depassant pas %1$s</string>
+    <string name="text_editor_code_highlight_threshold_enabled_for_smaller_files">Activer le surlignage du code uniquement pour les fichiers ne dépassant pas %1$s</string>
     <string name="text_editor_engine">Moteur d\'éditeur</string>
     <string name="text_editor_engine_switched" formatted="true">Moteur d\'éditeur remplacé par %s</string>
     <string name="text_editor_engine_switched_with_undo_notice" formatted="true">Moteur d\'éditeur remplacé par %s. L\'historique d\'annulation et de rétablissement n\'est pas conservé entre les moteurs d\'éditeur</string>
@@ -1836,11 +1836,11 @@
     <string name="text_editor_gutter_markers">Repères de gouttière</string>
     <string name="text_editor_gutter_width_mode">Largeur de la gouttière</string>
     <string name="text_editor_is_no_longer_available">L\'éditeur n\'est plus disponible</string>
-    <string name="text_editor_large_file_mode_always_disabled">Toujours desactiver le mode gros fichier</string>
+    <string name="text_editor_large_file_mode_always_disabled">Toujours désactiver le mode gros fichier</string>
     <string name="text_editor_large_file_mode_always_enabled">Toujours activer le mode gros fichier</string>
     <string name="text_editor_large_file_mode_threshold">Seuil du mode gros fichier</string>
     <string name="text_editor_large_file_mode_threshold_enabled_for_larger_files">Activer le mode gros fichier uniquement pour les fichiers de plus de %1$s</string>
-    <string name="text_editor_log_button_behavior">Comportement du bouton de logs de l\'editeur</string>
+    <string name="text_editor_log_button_behavior">Comportement du bouton de logs de l\'éditeur</string>
     <string name="text_editor_performance">Performances</string>
     <string name="text_editor_pinch_to_zoom_change_text_size_enabled">Le pincement modifie la taille du texte</string>
     <string name="text_editor_shortcut_input_bar">Paramètres des symboles de saisie rapide</string>
@@ -1951,7 +1951,7 @@
     <string name="text_export">Export</string>
     <string name="text_export_all">Tout exporter</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">Exporter des bibliothèques de couleurs...</string>
-    <string name="text_export_selected">Exporter la selection</string>
+    <string name="text_export_selected">Exporter la sélection</string>
     <string name="text_exported">Exporté</string>
     <string name="text_extending_js_build_in_objects">Extension des objets intégrés de JavaScript</string>
     <string name="text_extensibility">Extensibilité</string>
@@ -1960,11 +1960,11 @@
     <string name="text_extract">Extraire</string>
     <string name="text_extract_archive_current_folder">Extraire le dossier actuel</string>
     <string name="text_extracted_plugin_assets">Assets du plugin extraits</string>
-    <string name="text_extracted_plugin_libraries">Bibliotheques du plugin extraites</string>
+    <string name="text_extracted_plugin_libraries">Bibliothèques du plugin extraites</string>
     <string name="text_extracting_archive">Extraction de l\'archive</string>
     <string name="text_extracting_plugin_asset">Extraction d\'asset du plugin</string>
     <string name="text_extracting_plugin_so">Extraction du fichier so du plugin</string>
-    <string name="text_extracting_template_apk">Extraction de l\'APK modele</string>
+    <string name="text_extracting_template_apk">Extraction de l\'APK modèle</string>
     <string name="text_failed">Échec</string>
     <string name="text_failed_to_build">Échec de la compilation</string>
     <string name="text_failed_to_clear_node_cache">Impossible de vider le cache des nœuds</string>
@@ -1991,7 +1991,7 @@
     <string name="text_failed_to_restart_a11y_service">Impossible de redémarrer le service d\'accessibilité</string>
     <string name="text_failed_to_retrieve">Échec de la récupération</string>
     <string name="text_failed_to_save_layout">Échec de l\'enregistrement de la mise en page</string>
-    <string name="text_failed_to_save_project_json">Echec de l\'enregistrement de project.json</string>
+    <string name="text_failed_to_save_project_json">Échec de l\'enregistrement de project.json</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">Échec de l\'enregistrement du projet distant dans le stockage local</string>
     <string name="text_failed_to_send_log_entries">Échec de l\'envoi des entrées de journal</string>
     <string name="text_failed_to_update">Échec de la mise à jour</string>
@@ -2090,7 +2090,7 @@
     <string name="text_hint_short_interval">Les intervalles de moins d\'une minute changent souvent les couleurs et consomment plus d\'énergie</string>
     <string name="text_hint_unsupported_items">Contient des éléments non pris en charge par cette version; ils sont sans effet</string>
     <string name="text_history">Historique</string>
-    <string name="text_history_has_been_cleared">L\'historique a ete efface</string>
+    <string name="text_history_has_been_cleared">L\'historique a été effacé</string>
     <string name="text_history_max_days">Jours de conservation de l\'historique des versions</string>
     <string name="text_history_max_file_size_to_track">Taille maximale des fichiers suivis</string>
     <string name="text_history_max_total_bytes">Taille totale maximale de l\'historique</string>
@@ -2114,7 +2114,7 @@
     <string name="text_icon">Icône</string>
     <string name="text_ignore_battery_optimizations">Ignorer les optimisations de la batterie.</string>
     <string name="text_ignored_updates">Mises à jour ignorées</string>
-    <string name="text_ignored_versions">Versions ignorees</string>
+    <string name="text_ignored_versions">Versions ignorées</string>
     <string name="text_image_conversion_background_black">Noir</string>
     <string name="text_image_conversion_background_white">Blanc</string>
     <string name="text_image_conversion_custom_size">Personnalisé</string>
@@ -2135,11 +2135,11 @@
     <string name="text_image_conversion_width">Largeur</string>
     <string name="text_import">Importer</string>
     <string name="text_import_color_library">Importer une bibliothèque de couleurs</string>
-    <string name="text_import_name_conflict">Un profil nomme \"%1$s\" existe deja, choisissez une methode d\'import:</string>
+    <string name="text_import_name_conflict">Un profil nommé \"%1$s\" existe déjà, choisissez une méthode d\'import:</string>
     <string name="text_import_script">Importer un ou des scripts</string>
     <string name="text_import_strategy_auto_rename">Renommage auto</string>
     <string name="text_import_strategy_manual_rename">Renommage manuel</string>
-    <string name="text_import_strategy_overwrite">Ecraser le profil existant</string>
+    <string name="text_import_strategy_overwrite">Écraser le profil existant</string>
     <string name="text_import_succeed">Importation réussie</string>
     <string name="text_import_to_my_scripts">Importation vers \"mes scripts\"</string>
     <string name="text_in_process_instance">Instance dans le processus</string>
@@ -2242,8 +2242,8 @@
     <string name="text_install_failure_user_cancelled">L\'installation a été annulée.</string>
     <string name="text_install_failure_version_downgrade">La version du paquet est inférieure à la version installée.</string>
     <string name="text_install_from_local_file">Installer depuis \"Fichier local\"</string>
-    <string name="text_install_from_official_plugin_library">Installer depuis la \"Bibliotheque officielle de plugins\"</string>
-    <string name="text_install_from_third_party_plugin_library">Installer depuis la \"Bibliotheque de plugins tierce\"</string>
+    <string name="text_install_from_official_plugin_library">Installer depuis la \"Bibliothèque officielle de plugins\"</string>
+    <string name="text_install_from_third_party_plugin_library">Installer depuis la \"Bibliothèque de plugins tierce\"</string>
     <string name="text_install_from_url">Installer depuis \"URL\"</string>
     <string name="text_install_plugin_from_url">Installer le plugin depuis \"URL\"</string>
     <string name="text_installable">Installable</string>
@@ -2274,7 +2274,7 @@
     <string name="text_ip_address_may_be_invalid_for_server_connection" tools:ignore="TypographyEllipsis">L\'adresse IP \"%1$s\" a un usage particulier (loopback/broadcast/multicast/reserved/...), il est donc possible qu\'elle ne puisse pas être utilisée pour se connecter au serveur cible.</string>
     <string name="text_is_latest_version">Pas de version plus récente trouvée</string>
     <string name="text_issue_report">Commentaires</string>
-    <string name="text_items_count_colon_value">Elements: %1$d</string>
+    <string name="text_items_count_colon_value">Éléments: %1$d</string>
     <string name="text_jar_compilation">Compilation JAR</string>
     <string name="text_js_file">Fichier *.js</string>
     <string name="text_jump">Sauter</string>
@@ -2304,15 +2304,15 @@
     <string name="text_launch">Lancer</string>
     <string name="text_launch_config">Configuration de lancement</string>
     <string name="text_launch_debugger">Lancer le débogueur</string>
-    <string name="text_launch_launcher_visible">Afficher l\'icone de l\'appli dans le lanceur</string>
+    <string name="text_launch_launcher_visible">Afficher l\'icône de l\'appli dans le lanceur</string>
     <string name="text_launch_log_shortcut_visible">Afficher Journal dans les raccourcis du lanceur</string>
     <string name="text_launch_logs_visible">Afficher les logs au lancement</string>
     <string name="text_launch_requires_shared_storage">Le démarrage nécessite un accès au stockage partagé</string>
     <string name="text_launch_requires_shared_storage_summary">Activez cette option pour les scripts accédant directement à des chemins partagés tels que /sdcard/Download. Désactivez-la pour les ressources intégrées, les fichiers propres à cette application ou les accès via le sélecteur de fichiers du système ou MediaStore.</string>
-    <string name="text_launch_run_on_boot">Executer le script au demarrage</string>
+    <string name="text_launch_run_on_boot">Exécuter le script au démarrage</string>
     <string name="text_launch_settings_shortcut_visible">Afficher Paramètres dans les raccourcis du lanceur</string>
-    <string name="text_launch_slug">Texte du slogan de l\'ecran de demarrage</string>
-    <string name="text_launch_splash_visible">Afficher l\'ecran de demarrage au lancement</string>
+    <string name="text_launch_slug">Texte du slogan de l\'écran de démarrage</string>
+    <string name="text_launch_splash_visible">Afficher l\'écran de démarrage au lancement</string>
     <string name="text_launcher_icon_title">Icône du lanceur</string>
     <string name="text_launcher_shortcuts">Raccourcis du lanceur</string>
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">Le changement de l\'icône du lanceur sur certains appareils peut entraîner la perte de tous les raccourcis AutoJs6 existants, veuillez procéder avec prudence</string>
@@ -2324,7 +2324,7 @@
     <string name="text_listening">En écoute</string>
     <string name="text_listening_address">Adresse d\'écoute</string>
     <string name="text_loading_a_fallback_solution_with_dots" tools:ignore="TypographyEllipsis">Tentative d\'une solution de secours...</string>
-    <string name="text_loading_completed">Chargement termine</string>
+    <string name="text_loading_completed">Chargement terminé</string>
     <string name="text_loading_with_dots" tools:ignore="TypographyEllipsis">Chargement...</string>
     <string name="text_local_network_permission">Autorisation du réseau local</string>
     <string name="text_local_network_permission_revoke">Android ne permet pas à une application de désactiver immédiatement une autorisation accordée. AutoJs6 peut renoncer à l\'accès au réseau local en quittant, ce qui arrête les scripts en cours. Vous pouvez aussi désactiver les appareils à proximité dans les autorisations de l\'application, dans les paramètres du système.</string>
@@ -2408,19 +2408,19 @@
     <string name="text_more_information">Plus d’informations</string>
     <string name="text_mount">Monter</string>
     <string name="text_mount_path">Chemin de montage</string>
-    <string name="text_move">Deplacer</string>
-    <string name="text_move_aborted_same_path">Le chemin source est identique au chemin de destination; deplacement annule.</string>
+    <string name="text_move">Déplacer</string>
+    <string name="text_move_aborted_same_path">Le chemin source est identique au chemin de destination; déplacement annulé.</string>
     <string name="text_move_all_files_to_new_directory">Déplacer tous les fichiers dans un nouveau répertoire.</string>
-    <string name="text_move_file">Deplacer le fichier</string>
-    <string name="text_move_file_to_trash">Deplacer le fichier vers la corbeille</string>
-    <string name="text_move_folder">Deplacer le dossier</string>
-    <string name="text_move_folder_to_trash">Deplacer le dossier vers la corbeille</string>
+    <string name="text_move_file">Déplacer le fichier</string>
+    <string name="text_move_file_to_trash">Déplacer le fichier vers la corbeille</string>
+    <string name="text_move_folder">Déplacer le dossier</string>
+    <string name="text_move_folder_to_trash">Déplacer le dossier vers la corbeille</string>
     <string name="text_move_items_to_trash">Déplacer les éléments vers la corbeille</string>
-    <string name="text_move_to">Deplacer vers</string>
-    <string name="text_move_to_trash_failed">Echec du deplacement vers la corbeille</string>
-    <string name="text_moved_to_trash">Deplace vers la corbeille</string>
-    <string name="text_moving" tools:ignore="TypographyEllipsis">Deplacement...</string>
-    <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">Deplacement vers la corbeille...</string>
+    <string name="text_move_to">Déplacer vers</string>
+    <string name="text_move_to_trash_failed">Échec du déplacement vers la corbeille</string>
+    <string name="text_moved_to_trash">Déplacé vers la corbeille</string>
+    <string name="text_moving" tools:ignore="TypographyEllipsis">Déplacement...</string>
+    <string name="text_moving_to_trash" tools:ignore="TypographyEllipsis">Déplacement vers la corbeille...</string>
     <string name="text_multiple_options">Options multiples</string>
     <string name="text_n_days">%d jours</string>
     <string name="text_n_days_n_hours_left">%1$d jours %2$d heures restants</string>
@@ -2455,14 +2455,14 @@
     <string name="text_night_mode">Mode nuit</string>
     <string name="text_no_auto_mount_plugins">Aucun plugin avec montage automatique</string>
     <string name="text_no_available_groups">Aucun groupe disponible</string>
-    <string name="text_no_available_plugins_found_hint">Aucun plugin disponible trouve</string>
+    <string name="text_no_available_plugins_found_hint">Aucun plugin disponible trouvé</string>
     <string name="text_no_broken_items">Aucun élément défectueux</string>
     <string name="text_no_browser">Aucun navigateur n\'est installé</string>
     <string name="text_no_clients_connected">Aucun client VSCode connecté</string>
     <string name="text_no_colors_available">Aucune couleur disponible</string>
     <string name="text_no_content">Pas de contenu</string>
     <string name="text_no_content_description">Aucune description de contenu</string>
-    <string name="text_no_data">Aucune donnee</string>
+    <string name="text_no_data">Aucune donnée</string>
     <string name="text_no_differences">Aucune différence</string>
     <string name="text_no_exif_information">Aucune information EXIF</string>
     <string name="text_no_favorites">Aucun favori pour l\'instant. Appuyez longuement sur une couleur ou cochez \"Favori\" dans ses détails</string>
@@ -2472,7 +2472,7 @@
     <string name="text_no_ignored_updates">Aucune mise à jour ignorée</string>
     <string name="text_no_instruction_available">Aucune instruction disponible</string>
     <string name="text_no_intelligent_libraries">Aucune bibliothèque de couleurs intelligente pour le moment\n\nCréez-en une avec \"Nouvelle bibliothèque de couleurs intelligente\" dans le menu, ou clonez un préréglage</string>
-    <string name="text_no_js_code_to_copy">Aucun code JavaScript a copier</string>
+    <string name="text_no_js_code_to_copy">Aucun code JavaScript à copier</string>
     <string name="text_no_log_entries_to_copy">Aucune entrée de journal à copier</string>
     <string name="text_no_log_entries_to_export">Aucune entrée de journal à exporter</string>
     <string name="text_no_log_entries_to_send">Aucune entrée de journal à envoyer</string>
@@ -2483,8 +2483,8 @@
     <string name="text_no_root_access">Aucun accès root</string>
     <string name="text_no_script_waiting_for_console_input">Aucun script n\'attend de saisie</string>
     <string name="text_no_scripts_to_stop_running">Pas de scripts à arrêter de fonctionner</string>
-    <string name="text_no_search_results_for_keyword">Aucun resultat pour:\n\n%1$s</string>
-    <string name="text_no_symbols_hint">La config actuelle est vide.\nAppuyez ici pour creer un symbole.</string>
+    <string name="text_no_search_results_for_keyword">Aucun résultat pour:\n\n%1$s</string>
+    <string name="text_no_symbols_hint">La config actuelle est vide.\nAppuyez ici pour créer un symbole.</string>
     <string name="text_no_user_color_libraries">Aucune bibliothèque de couleurs personnelle pour le moment</string>
     <string name="text_no_version_history">Aucun historique des versions</string>
     <string name="text_node_audio_recording">Un script enregistre du son</string>
@@ -2528,7 +2528,7 @@
     <string name="text_open_with">Ouvrir avec</string>
     <string name="text_operation">Opération</string>
     <string name="text_operation_aborted">Interrompu</string>
-    <string name="text_operation_completed">Termine</string>
+    <string name="text_operation_completed">Terminé</string>
     <string name="text_operation_is_completed">L\'opération est terminée</string>
     <string name="text_operational">Opérationnel</string>
     <string name="text_options">Options</string>
@@ -2552,7 +2552,7 @@
     <string name="text_override_target_group">Groupe à afficher</string>
     <string name="text_override_to">Fin (MM-JJ)</string>
     <string name="text_override_year_optional">Seulement l\'année de début (facultatif)</string>
-    <string name="text_overwrite">Ecraser</string>
+    <string name="text_overwrite">Écraser</string>
     <string name="text_package_name">Nom du paquet</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">Nom du paquet (en cours de calcul...)</string>
     <string name="text_parent_folder">Dossier parent</string>
@@ -2676,17 +2676,17 @@
     <string name="text_please_input_name">Saisissez un nom</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Veuillez patienter...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">Veuillez réessayer cette opération plus tard...</string>
-    <string name="text_plugin_activated">Active</string>
-    <string name="text_plugin_activation_recommended">Activation recommandee</string>
+    <string name="text_plugin_activated">Activé</string>
+    <string name="text_plugin_activation_recommended">Activation recommandée</string>
     <string name="text_plugin_additional_variants">Autres variantes de plugins</string>
     <string name="text_plugin_attention_enable_failed">Activation échouée</string>
     <string name="text_plugin_attention_new_install">Nouvellement installé</string>
-    <string name="text_plugin_authorization_denied">Autorisation refusee</string>
+    <string name="text_plugin_authorization_denied">Autorisation refusée</string>
     <string name="text_plugin_authorization_required">Autorisation requise</string>
-    <string name="text_plugin_authorized">Autorise</string>
-    <string name="text_plugin_auto_check_updates">Verifier automatiquement les mises a jour des plugins</string>
+    <string name="text_plugin_authorized">Autorisé</string>
+    <string name="text_plugin_auto_check_updates">Vérifier automatiquement les mises à jour des plugins</string>
     <string name="text_plugin_auto_mount">Montage automatique</string>
-    <string name="text_plugin_auto_mount_manage">Gerer le montage automatique</string>
+    <string name="text_plugin_auto_mount_manage">Gérer le montage automatique</string>
     <string name="text_plugin_center">Centre des plugins</string>
     <string name="text_plugin_center_cache_cleared">Cache du centre des plugins vidé, %1$s libérés</string>
     <string name="text_plugin_center_cache_downloads">Paquets téléchargés</string>
@@ -2743,13 +2743,13 @@
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">En attente du téléchargement...</string>
     <string name="text_plugin_instruction">Instructions d\'utilisation</string>
     <string name="text_plugin_instruction_auto_mounted_hint">Astuce:\n\nLe montage automatique est actuellement activé pour ce plugin. Le chemin de montage est `%1$s`.\n\nVous pouvez donc utiliser directement `%2$s` sans appeler explicitement `plugins.load`.</string>
-    <string name="text_plugin_instruction_example_title">Exemple d\'utilisation du plugin (en supposant que le plugin possede une methode `exec`): </string>
+    <string name="text_plugin_instruction_example_title">Exemple d\'utilisation du plugin (en supposant que le plugin possède une méthode `exec`): </string>
     <string name="text_plugin_instruction_title_with_plugin">Instructions de %1$s</string>
     <string name="text_plugin_instruction_view">Voir les instructions</string>
-    <string name="text_plugin_jump_to_launch_page">Aller a la page de lancement</string>
+    <string name="text_plugin_jump_to_launch_page">Aller à la page de lancement</string>
     <string name="text_plugin_legacy_sdk_not_in_index">Plugin utilisant l\'ancien SDK</string>
-    <string name="text_plugin_library_official">Bibliotheque officielle de plugins</string>
-    <string name="text_plugin_library_third_party">Bibliotheque de plugins tierce</string>
+    <string name="text_plugin_library_official">Bibliothèque officielle de plugins</string>
+    <string name="text_plugin_library_third_party">Bibliothèque de plugins tierce</string>
     <string name="text_plugin_mount_object_name">Nom de l\'objet monte</string>
     <string name="text_plugin_mount_point">Point de montage</string>
     <string name="text_plugin_mount_point_global_display">global</string>
@@ -2772,9 +2772,9 @@
     <string name="text_plugin_show_third_party_plugins">Afficher les plugins tiers installables en ligne</string>
     <string name="text_plugin_third_party">Tiers</string>
     <string name="text_plugin_trusted">De confiance</string>
-    <string name="text_plugin_variant_priority">Priorite de variante</string>
-    <string name="text_plugin_variant_priority_manage">Gerer l\'ordre de priorite des variantes</string>
-    <string name="text_plugin_variant_priority_title_with_plugin">Priorite de %1$s</string>
+    <string name="text_plugin_variant_priority">Priorité de variante</string>
+    <string name="text_plugin_variant_priority_manage">Gérer l\'ordre de priorité des variantes</string>
+    <string name="text_plugin_variant_priority_title_with_plugin">Priorité de %1$s</string>
     <string name="text_plugins">Plugins</string>
     <string name="text_pointer_location">L\'emplacement du pointeur</string>
     <string name="text_pointer_location_toggle_failed_with_hint">Impossible de modifier l\'affichage de \"Position du pointeur\".\nUn accès Root est nécessaire.</string>
@@ -2782,14 +2782,14 @@
     <string name="text_post_notifications_permission_rationale">Afin de garantir que les services au premier plan d\'AutoJs6, etc. fonctionnent correctement et que les scripts puissent publier des notifications, AutoJs6 doit se voir accorder l\'autorisation de \"publier des notifications\".</string>
     <string name="text_pre_execute_script">Pré-exécution du script</string>
     <string name="text_prepare">Preparer</string>
-    <string name="text_prepare_completed">Preparation terminee</string>
+    <string name="text_prepare_completed">Préparation terminée</string>
     <string name="text_preparing" tools:ignore="TypographyEllipsis">Préparation...</string>
     <string name="text_preparing_archive_extraction">Préparation de l\'extraction de l\'archive</string>
-    <string name="text_preparing_assets_dir">Preparation du dir des assets</string>
-    <string name="text_preparing_build_config">Preparation de la config de build</string>
-    <string name="text_preparing_keystore">Preparation du keystore</string>
+    <string name="text_preparing_assets_dir">Préparation du dir des assets</string>
+    <string name="text_preparing_build_config">Préparation de la config de build</string>
+    <string name="text_preparing_keystore">Préparation du keystore</string>
     <string name="text_preparing_remote_build_inputs">Préparation des entrées de compilation distante</string>
-    <string name="text_preparing_workspace">Preparation de l\'espace de travail</string>
+    <string name="text_preparing_workspace">Préparation de l\'espace de travail</string>
     <string name="text_preset_dialog_content">Contenu de la boîte de dialogue prédéfinie</string>
     <string name="text_preset_dialog_title">Titre de la boîte de dialogue prédéfini</string>
     <string name="text_press_again_to_dismiss_dialog">Appuyez à nouveau sur la touche pour rejeter la boîte de dialogue.</string>
@@ -2870,7 +2870,7 @@
     <string name="text_r8_compiler_provider_discovery_failed">La découverte du provider R8 a échoué. Annulez pour conserver la sélection actuelle ou confirmez pour désactiver l\'entrée R8 explicite.</string>
     <string name="text_r8_compiler_use_disabled">Désactivé (runtime.loadJarWithR8 échoue sans repli)</string>
     <string name="text_re_signing_apk">Re-signature de l\'APK</string>
-    <string name="text_reading_splash_resources">Lecture des ressources d\'ecran de demarrage</string>
+    <string name="text_reading_splash_resources">Lecture des ressources d\'écran de démarrage</string>
     <string name="text_recommended">Recommandé</string>
     <string name="text_reconnect">Reconnecter</string>
     <string name="text_reconnect_attempts">Tentatives de reconnexion</string>
@@ -2906,7 +2906,7 @@
     <string name="text_remove_broken_items_confirm">Supprimer %1$d élément(s) défectueux dont les données sont manquantes ? Ils ne peuvent pas être restaurés.</string>
     <string name="text_remove_from_favorites">Retirer des favoris</string>
     <string name="text_remove_from_trash">Retirer de la corbeille</string>
-    <string name="text_remove_from_trash_confirm">Supprimer definitivement cet element de la corbeille?</string>
+    <string name="text_remove_from_trash_confirm">Supprimer définitivement cet élément de la corbeille?</string>
     <string name="text_remove_selected_from_trash_confirm">Supprimer définitivement de la corbeille les %d éléments sélectionnés ?</string>
     <string name="text_removed_from_favorites">Retirée des favoris</string>
     <string name="text_rename">Renommer</string>
@@ -2954,14 +2954,14 @@
     <string name="text_repo_url_of_vscode_vsc_ext">URL du dépôt de l\'extension VSCode</string>
     <string name="text_report_succeed">Submission réussie</string>
     <string name="text_requires_android_os_version" formatted="false">Requiert Android OS version %s (API %s) mais la version actuelle est %s (API %s)</string>
-    <string name="text_reset">Reinitialiser</string>
+    <string name="text_reset">Réinitialiser</string>
     <string name="text_reset_password">Réinitialiser le mot de passe</string>
     <string name="text_reset_succeed">Réinitialisation réussie</string>
     <string name="text_reset_to_initial_content">Réinitialisation initiale</string>
     <string name="text_reset_to_initial_content_only_for_assets">Reset n\'est que pour les échantillons</string>
     <string name="text_resize">Redimensionner</string>
     <string name="text_resolving_plugin_artifacts">Résolution des artefacts du plugin</string>
-    <string name="text_resolving_plugin_native_libraries">Resolution des bibliotheques natives du plugin</string>
+    <string name="text_resolving_plugin_native_libraries">Résolution des bibliothèques natives du plugin</string>
     <string name="text_restart">Redémarrer</string>
     <string name="text_restart_strategy">Stratégie de redémarrage</string>
     <string name="text_restore">Restaurer</string>
@@ -2970,7 +2970,7 @@
     <string name="text_restore_selected">Restaurer la sélection</string>
     <string name="text_restore_server_on_launch">Démarrer le serveur au lancement</string>
     <string name="text_restore_to_original_path">Restaurer vers le chemin d\'origine</string>
-    <string name="text_restore_to_specified_path">Restaurer vers un chemin specifique</string>
+    <string name="text_restore_to_specified_path">Restaurer vers un chemin spécifique</string>
     <string name="text_restoring" tools:ignore="TypographyEllipsis">Restauration...</string>
     <string name="text_result">Résultat</string>
     <string name="text_resume">Reprendre</string>
@@ -3017,8 +3017,8 @@
     <string name="text_run_simplified">Exéc</string>
     <string name="text_run_with_autojs4">Exécuter avec AutoJs4</string>
     <string name="text_running_task">Tâche en cours</string>
-    <string name="text_runtime_web_media_capturing">Une page Web capture des medias</string>
-    <string name="text_runtime_web_media_channel">Capture multimedia Web</string>
+    <string name="text_runtime_web_media_capturing">Une page Web capture des médias</string>
+    <string name="text_runtime_web_media_channel">Capture multimédia Web</string>
     <string name="text_same_as_current_file">Identique au fichier actuel</string>
     <string name="text_same_as_state">Identique à %1$s</string>
     <string name="text_sample">Exemples</string>
@@ -3061,8 +3061,8 @@
     <string name="text_seed_state_night_mode">Mode nuit (couleurs de nuit remplies)</string>
     <string name="text_seed_wallpaper_color">Couleur du fond d\'écran %1$s</string>
     <string name="text_select">Sélectionner</string>
-    <string name="text_select_a_configuration_template">Choisir un modele de config</string>
-    <string name="text_select_all">Tout selectionner</string>
+    <string name="text_select_a_configuration_template">Choisir un modèle de config</string>
+    <string name="text_select_all">Tout sélectionner</string>
     <string name="text_select_by_exists">Vérifier si l\'élément d\'interface existe (exists)</string>
     <string name="text_select_by_find_one">Jusqu\'à en trouver un (findOne)</string>
     <string name="text_select_by_until_find">Jusqu\'à tout trouver (untilFind)</string>
@@ -3076,7 +3076,7 @@
     <string name="text_select_image">Sélectionner une image</string>
     <string name="text_select_parent_node">Sélectionner le nœud parent</string>
     <string name="text_selected_items" formatted="true">%1$d sélectionnés</string>
-    <string name="text_selected_plugin">Plugin selectionne</string>
+    <string name="text_selected_plugin">Plugin sélectionné</string>
     <string name="text_self_check">Autovérification</string>
     <string name="text_send">Envoyer</string>
     <string name="text_send_shortcut">Créer un raccourci</string>
@@ -3107,8 +3107,8 @@
     <string name="text_show_more">Afficher plus</string>
     <string name="text_show_widget_information">Afficher les informations du widget</string>
     <string name="text_sign">Signer</string>
-    <string name="text_sign_completed">Signature terminee</string>
-    <string name="text_sign_stage_completed">Etape de signature terminee</string>
+    <string name="text_sign_completed">Signature terminée</string>
+    <string name="text_sign_stage_completed">Étape de signature terminée</string>
     <string name="text_signature_algorithm">Algorithme de signature</string>
     <string name="text_signature_configuration">Configuration de la signature</string>
     <string name="text_signature_scheme">Schéma de signature</string>
@@ -3129,7 +3129,7 @@
     <string name="text_sort_by_size_asc">Taille (plus petit d\'abord)</string>
     <string name="text_sort_by_size_desc">Taille (plus grand d\'abord)</string>
     <string name="text_sort_by_time_asc">Heure (plus ancien d\'abord)</string>
-    <string name="text_sort_by_time_desc">Heure (plus recent d\'abord)</string>
+    <string name="text_sort_by_time_desc">Heure (plus récent d\'abord)</string>
     <string name="text_sort_descending">Décroissant</string>
     <string name="text_sort_favorited_time">Date d\'ajout</string>
     <string name="text_sort_favorites" tools:ignore="TypographyEllipsis">Trier par...</string>
@@ -3159,7 +3159,7 @@
     <string name="text_sort_strategy_version_release_time">Date de publication de la version</string>
     <string name="text_source">Source</string>
     <string name="text_source_file_path">Chemin du code source</string>
-    <string name="text_source_processing_completed">Traitement du code source termine</string>
+    <string name="text_source_processing_completed">Traitement du code source terminé</string>
     <string name="text_special_permissions">Autorisations spéciales</string>
     <string name="text_stable_mode">Mode stable</string>
     <string name="text_stable_mode_advice">Si l\'analyse de la disposition est instable, essayez le mode stable. Désactivez-le si des éléments attendus sont absents.\nRedémarrez le service d\'accessibilité après modification. Accordez les droits root, de modification des paramètres sécurisés ou Shizuku pour le redémarrer depuis ce gestionnaire, ou utilisez les paramètres système.</string>
@@ -3207,15 +3207,15 @@
     <string name="text_switch_to_online_documentation_confirmation">Passer à la documentation en ligne comme source? Une connexion réseau sera nécessaire.</string>
     <string name="text_switch_window">Changer de fenêtre</string>
     <string name="text_symbol_invalid_no_whitespace">Les symboles ne peuvent pas contenir d\'espaces</string>
-    <string name="text_symbol_name_conflict_with_value">Le symbole \"%1$s\" existe deja</string>
+    <string name="text_symbol_name_conflict_with_value">Le symbole \"%1$s\" existe déjà</string>
     <string name="text_symbols_delete_profile_confirm">Supprimer le profil \"%1$s\"?</string>
     <string name="text_symbols_new_profile">Nouveau profil</string>
     <string name="text_symbols_profile">Profil de symboles</string>
     <string name="text_symbols_profile_default_name">@string/text_default</string>
-    <string name="text_symbols_profile_name_cannot_be_default">Impossible d\'utiliser \"Par defaut\" comme nom de profil</string>
-    <string name="text_symbols_profile_name_conflict">Le nom du profil existe deja</string>
+    <string name="text_symbols_profile_name_cannot_be_default">Impossible d\'utiliser \"Par défaut\" comme nom de profil</string>
+    <string name="text_symbols_profile_name_conflict">Le nom du profil existe déjà</string>
     <string name="text_symbols_profile_name_hint">Nom du profil</string>
-    <string name="text_symbols_profile_name_invalid">Le nom du profil ne peut pas etre vide</string>
+    <string name="text_symbols_profile_name_invalid">Le nom du profil ne peut pas être vide</string>
     <string name="text_symbols_settings">Paramètres des symboles rapides</string>
     <string name="text_system_download_manager_downloading">Le gestionnaire de téléchargements du système télécharge le fichier. L\'installation reprendra une fois le téléchargement terminé.</string>
     <string name="text_system_download_manager_failed">Échec du téléchargement par le gestionnaire de téléchargements du système : %1$s</string>
@@ -3303,7 +3303,7 @@
     <string name="text_undo_script_change">Annuler la modification du script</string>
     <string name="text_undo_simplified">Annuler</string>
     <string name="text_unfold_all">Tout déplier</string>
-    <string name="text_uninstall">Desinstaller</string>
+    <string name="text_uninstall">Désinstaller</string>
     <string name="text_unit_days">Jours</string>
     <string name="text_unit_versions">Versions</string>
     <string name="text_unknown">Inconnu</string>
@@ -3316,16 +3316,16 @@
     <string name="text_unpin">Désépingler</string>
     <string name="text_unpin_favorite">Désépingler</string>
     <string name="text_unsaved_changes">Modifications non enregistrées</string>
-    <string name="text_unsigned_apk_created">APK non signe cree</string>
+    <string name="text_unsigned_apk_created">APK non signé créé</string>
     <string name="text_unsupported">Non pris en charge</string>
     <string name="text_unverified">Non vérifié</string>
-    <string name="text_updatable">Mise a jour dispo</string>
-    <string name="text_update">Mettre a jour</string>
+    <string name="text_updatable">Mise à jour dispo</string>
+    <string name="text_update">Mettre à jour</string>
     <string name="text_updates">Mises à jour</string>
     <string name="text_updates_checked_states_cleared">Mise à jour des états vérifiés et effacés</string>
     <string name="text_updates_snack_bar_act_later">Plus tard</string>
     <string name="text_updates_snack_bar_act_view">Voir</string>
-    <string name="text_updating_project_config">Mise a jour de la config du projet</string>
+    <string name="text_updating_project_config">Mise à jour de la config du projet</string>
     <string name="text_uptime">Durée de fonctionnement</string>
     <string name="text_usage_instructions">Utilisation</string>
     <string name="text_usage_stats_permission">Accès aux statistiques d\'utilisation</string>
@@ -3357,8 +3357,8 @@
     <string name="text_version_code_with_computing" tools:ignore="TypographyEllipsis">Code de version (en cours de calcul...)</string>
     <string name="text_version_count_colon_value">Versions: %1$s</string>
     <string name="text_version_history">Historique des versions</string>
-    <string name="text_version_history_restore_does_not_auto_save_to_disk">La restauration ne modifie que le contenu de l\'editeur. Elle n\'enregistre pas automatiquement dans le fichier. Veuillez appuyer manuellement sur le bouton Enregistrer.</string>
-    <string name="text_version_history_restore_will_overwrite_file">La restauration ecrasera le contenu du fichier.\nChemin : %1$s</string>
+    <string name="text_version_history_restore_does_not_auto_save_to_disk">La restauration ne modifie que le contenu de l\'éditeur. Elle n\'enregistre pas automatiquement dans le fichier. Veuillez appuyer manuellement sur le bouton Enregistrer.</string>
+    <string name="text_version_history_restore_will_overwrite_file">La restauration écrasera le contenu du fichier.\nChemin : %1$s</string>
     <string name="text_version_info">Informations de la version</string>
     <string name="text_version_name">Nom de la version</string>
     <string name="text_version_name_with_computing" tools:ignore="TypographyEllipsis">Nom de la version (en cours de calcul...)</string>
@@ -3403,19 +3403,19 @@
     <string name="text_working_directory">Répertoire de travail</string>
     <string name="text_write_secure_settings">Écriture des paramètres sécurisés</string>
     <string name="text_write_system_settings">Écrire les paramètres système</string>
-    <string name="text_writing_app_icon">Ecriture de l\'icone de l\'appli</string>
-    <string name="text_writing_manifest">Ecriture du manifest</string>
-    <string name="text_writing_project_config">Ecriture de la config du projet</string>
-    <string name="text_writing_resources_arsc">Ecriture de resources.arsc</string>
-    <string name="text_writing_signed_apk">Ecriture de l\'APK signe</string>
+    <string name="text_writing_app_icon">Écriture de l\'icône de l\'appli</string>
+    <string name="text_writing_manifest">Écriture du manifest</string>
+    <string name="text_writing_project_config">Écriture de la config du projet</string>
+    <string name="text_writing_resources_arsc">Écriture de resources.arsc</string>
+    <string name="text_writing_signed_apk">Écriture de l\'APK signé</string>
     <string name="text_xiaomi_background_popup_permission">Fenêtres contextuelles en arrière-plan</string>
     <string name="text_yearly_task">Tâche annuelle</string>
     <string name="text_zero_means_unlimited">0 signifie illimité</string>
     <string name="ui_android_attribute_unknown">%1$s n\'est pas un attribut de %2$s et a été ignoré</string>
     <string name="ui_android_attribute_unsupported">%1$s de %2$s ne peut pas être appliqué sur cet appareil et a été ignoré</string>
     <string name="warn_async_functions_pending_at_script_end">Le script s\'est terminé avec %1$d fonction(s) async en attente d\'une Promise, la première à %2$s:%3$d. Une Promise en attente ne maintient pas le script en cours d\'exécution</string>
-    <string name="warn_continue_operation_without_saving_settings">Les parametres ne sont pas enregistres. Continuer?</string>
-    <string name="warn_exit_without_saving_settings">Les parametres ne sont pas enregistres. Quitter?</string>
+    <string name="warn_continue_operation_without_saving_settings">Les paramètres ne sont pas enregistrés. Continuer?</string>
+    <string name="warn_exit_without_saving_settings">Les paramètres ne sont pas enregistrés. Quitter?</string>
     <string name="warning_apk_native_page_alignment_unsupported">La bibliothèque native %1$s est alignée sur %2$d octets. Le fichier APK généré peut être incompatible avec les pages de 16 KB. Mettez à jour la bibliothèque ou le plugin.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s est sans effet dans l\'aperçu 3-Block Compose, qui n\'a pas de fenêtre Activity</string>
     <string name="ui_preview_default_label">Aperçu 3-Block Compose</string>
