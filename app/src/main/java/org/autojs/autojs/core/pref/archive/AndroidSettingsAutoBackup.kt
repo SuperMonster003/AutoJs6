@@ -9,8 +9,11 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import org.autojs.autojs.core.pref.SettingsRegistry
 import org.autojs.autojs.core.pref.archive.SettingsAutoBackup.Mechanism
 import org.autojs.autojs.core.pref.archive.SettingsAutoBackup.Outcome
+import org.autojs.autojs.core.pref.archive.SettingsAutoBackup.PluginOutcome
+import org.autojs.autojs.core.pref.archive.SettingsAutoBackup.Plugins
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.core.pref.keys.GeneralKeys
 import org.autojs.autojs.core.pref.store.SettingsStores
@@ -33,13 +36,16 @@ import java.io.IOException
  * periodic backup ([SettingsPeriodicBackupWorker]) and the change backup ([AndroidSettingsChangeBackup]) accordingly. A
  * periodic or change backup that fails, for example in a working directory that is not writable, posts a notification
  * and is not retried: the next period or change tries again ("pause" of T20). The operation backup tells it on the
- * result page.
+ * result page. The periodic backup also holds the settings of the discovered plugins ([SettingsAutoBackup.pluginsFor],
+ * D30 / T29): the result of each plugin goes to the log of the app, and a failed plugin neither stops the backup nor
+ * posts the notification.
  *
  * zh-CN: 应用的自动备份 (ROADMAP D13 / D22 / T20, P9): 以 [SettingsAutoBackup] 写入 `<工作目录>/backups/settings/`, 内容为
  * [SettingsAutoBackup.CATEGORIES] 当前的存储值及其中数据分类的数据文件 ([SettingsDataCapture]). 每种机制各有一个开关, 是 `general` 分类的
  * 设置 ([GeneralKeys.SETTINGS_AUTO_BACKUP_KEYS]); 关闭的机制由 [write] 返回 [Outcome.Off]. [start] 跟随开关与周期来自任何来源 (页面,
  * 导入, 恢复默认, 脚本) 的变化, 据此安排周期备份 ([SettingsPeriodicBackupWorker]) 与变更后备份 ([AndroidSettingsChangeBackup]). 周期备份
  * 或变更后备份失败 (例如工作目录不可写) 时发出通知且不重试: 下一个周期或下一次变更再试 (T20 的 "暂停"). 操作后备份的失败在结果页提示.
+ * 周期备份还含已发现插件的设置 ([SettingsAutoBackup.pluginsFor], D30 / T29): 每个插件的结果记入应用日志, 单个插件失败既不阻断备份, 也不发通知.
  */
 object AndroidSettingsAutoBackup {
 
@@ -98,16 +104,36 @@ object AndroidSettingsAutoBackup {
     @JvmStatic
     fun write(context: Context, mechanism: Mechanism): Outcome {
         if (!isOn(mechanism)) return Outcome.Off
+        var plugins = Plugins.NONE
         val outcome = try {
             val now = System.currentTimeMillis()
             val snapshot = SettingsSnapshot.capture(SettingsAutoBackup.CATEGORIES)
             val data = SettingsDataCapture.capture(context, SettingsAutoBackup.CATEGORIES, now)
-            SettingsAutoBackup(directory(), clock = { now }).tryWrite(mechanism, snapshot, host(context), device(), data)
+            // Only the periodic backup asks the plugins (D30 / T29); the others never wake a plugin process.
+            plugins = SettingsAutoBackup.pluginsFor(mechanism) { SettingsRegistry.pluginSettingsProviders }
+            SettingsAutoBackup(directory(), clock = { now }).tryWrite(mechanism, snapshot, host(context), device(), data, plugins.files)
         } catch (e: SecurityException) {
             Outcome.Failed(IOException(e.message, e))
         }
+        logPlugins(mechanism, plugins, outcome)
         if (outcome is Outcome.Failed && mechanism != Mechanism.OPERATION) notifyFailure(context.applicationContext, outcome)
         return outcome
+    }
+
+    /**
+     * The backup log of the plugins (T29): one line per plugin in the log of the app, a warning for a failed one. A
+     * failed plugin posts no notification: only a backup that cannot be written does (T20).
+     * zh-CN: 插件的备份日志 (T29): 每个插件在应用日志中记一行, 失败的记为警告. 插件失败不发通知: 只有备份无法写入时才通知 (T20).
+     */
+    private fun logPlugins(mechanism: Mechanism, plugins: Plugins, outcome: Outcome) {
+        if (plugins === Plugins.NONE) return
+        val backup = (outcome as? Outcome.Written)?.backup?.name ?: "not written"
+        plugins.outcomes.forEach {
+            val line = "Automatic backup ${mechanism.label} ($backup), ${it.logText}"
+            if (it is PluginOutcome.Failed) Log.w(TAG, line) else Log.i(TAG, line)
+        }
+        plugins.discoveryError?.let { Log.w(TAG, "Automatic backup ${mechanism.label} ($backup), plugins: discovery failed, $it") }
+        if (plugins.outcomes.isEmpty() && plugins.discoveryError == null) Log.i(TAG, "Automatic backup ${mechanism.label} ($backup), no plugin found")
     }
 
     /** Whether the switch of [mechanism] is on. zh-CN: [mechanism] 的开关是否打开. */

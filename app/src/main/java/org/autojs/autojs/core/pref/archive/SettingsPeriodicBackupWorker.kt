@@ -15,11 +15,13 @@ import java.util.concurrent.TimeUnit
  * writes a backup through [AndroidSettingsAutoBackup] every 1, 7 or 30 days ([GeneralKeys.settingsAutoBackupPeriodDays]).
  * [schedule] enqueues it while the switch (off by default, a `general` setting) is on and cancels it otherwise; the app
  * calls it at its start and whenever the switch or the period changes ([AndroidSettingsAutoBackup.start]). A failed
- * backup is not retried: [AndroidSettingsAutoBackup] posts a notification and the next period tries again.
+ * backup is not retried: [AndroidSettingsAutoBackup] posts a notification and the next period tries again. The backup
+ * holds the settings of the discovered plugins as well (D30 / T29); a plugin that fails is only logged.
  *
  * zh-CN: 应用的周期备份 (ROADMAP D22 / T20, P9.2): 唯一的 WorkManager 周期任务, 每 1, 7 或 30 天 ([GeneralKeys.settingsAutoBackupPeriodDays])
  * 经 [AndroidSettingsAutoBackup] 写一份备份. [schedule] 在开关 (默认关, `general` 分类的设置) 打开时排入任务, 关闭时取消; 应用启动时以及开关或
- * 周期变化时调用 ([AndroidSettingsAutoBackup.start]). 备份失败不重试: [AndroidSettingsAutoBackup] 发出通知, 下一个周期再试.
+ * 周期变化时调用 ([AndroidSettingsAutoBackup.start]). 备份失败不重试: [AndroidSettingsAutoBackup] 发出通知, 下一个周期再试. 备份还含已发现
+ * 插件的设置 (D30 / T29); 单个插件失败只记日志.
  */
 class SettingsPeriodicBackupWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
