@@ -168,15 +168,16 @@ function documentOf(packageName) {
     return JSON.parse(String(provider(packageName).exportSettings('export').getText()));
 }
 
-// Hands a plugin a document with only [settings] in the envelope of its own export (keys left out keep their values).
-// zh-CN: 以插件自身导出的信封交给插件只含 [settings] 的文档 (未列出的键保持原值).
-function importDocument(packageName, settingsObject, entries) {
+// Hands a plugin a document with only [settings] in the envelope of its own export (keys left out keep their values),
+// for [purpose] `import` (the default) or `undo` (appendix C Q70).
+// zh-CN: 以插件自身导出的信封交给插件只含 [settings] 的文档 (未列出的键保持原值), purpose 为 `import` (缺省) 或 `undo` (附录 C Q70).
+function importDocument(packageName, settingsObject, entries, purpose) {
     var own = documentOf(packageName);
     var document = {
         format: own.format, formatVersion: own.formatVersion, packageName: own.packageName, versionCode: own.versionCode,
         versionName: own.versionName, exportedAt: own.exportedAt, entries: entries, settings: settingsObject,
     };
-    var result = provider(packageName).importSettings(JSON.stringify(document));
+    var result = provider(packageName).importSettings(JSON.stringify(document), purpose || 'import');
     return { written: Number(result.getWritten()), skipped: Number(result.getSkipped()), restart: String(result.getRestartNeeded()) === 'true' };
 }
 
@@ -351,6 +352,26 @@ phases.seed = function () {
         var stove = importDocument(STOVE, { mcp: profiles }, 1);
         check('seed-stove-profile', stove.written === 1 && stove.skipped === 0, 'written ' + stove.written + ', skipped ' + stove.skipped);
     }
+    if (AJ6_STOVE_ACCESS) {
+        // A stand-in for the backup of a device whose user turned that access mode on in 3-Stove Agent: only purpose
+        // `undo` brings `full` in (D94 / D97, appendix C Q70), so that no one has to tap the settings page of the plugin.
+        // zh-CN: 代替 "用户在 3-Stove Agent 中开启了该访问模式的本机备份": 只有 purpose `undo` 能写入 `full` (D94 / D97, 附录 C Q70), 不必在插件设置页点按.
+        var access = importDocument(STOVE, { settings: { accessMode: { t: 'string', v: AJ6_STOVE_ACCESS } } }, 1, 'undo');
+        check('seed-stove-access', access.written === 1 && access.skipped === 0, AJ6_STOVE_ACCESS + ', written ' + access.written + ', skipped ' + access.skipped);
+    }
+    if (AJ6_MCP_TOKEN) {
+        // A random test token in the format of BearerTokens (43 characters of [A-Za-z0-9_-]), for a device whose server
+        // never issued one (a fresh AVD), so that the MCP document is sealed too; it replaces the current token (keep /
+        // restore put the old one back) and is never printed.
+        // zh-CN: 符合 BearerTokens 格式的随机测试令牌 (43 个 [A-Za-z0-9_-] 字符), 用于服务从未签发令牌的设备 (新建的 AVD), 使 MCP 文档也被加密;
+        // 它替换当前令牌 (keep / restore 会放回旧令牌), 从不输出.
+        var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+        var random = new java.security.SecureRandom();
+        var generated = '';
+        for (var i = 0; i < 43; i++) generated += alphabet.charAt(random.nextInt(alphabet.length));
+        var bearer = importDocument(MCP, { token: { bearer: { t: 'string', v: generated } } }, 1);
+        check('seed-mcp-token', bearer.written === 1 && bearer.skipped === 0, 'written ' + bearer.written + ', skipped ' + bearer.skipped);
+    }
 };
 
 // The values the plugins export now: the test settings of 3-Macaw Speech, the MCP port, the test profile of 3-Stove
@@ -362,6 +383,8 @@ phases.values = function () {
     info('macaw-endpoint', speech.endpointMillis ? speech.endpointMillis.v : '-');
     var server = documentOf(MCP).settings.server || {};
     info('mcp-port', server.port ? server.port.v : '-');
+    var mcpToken = documentOf(MCP).settings.token;
+    info('mcp-token', mcpToken && mcpToken.bearer ? 'present' : 'absent');
     var stove = documentOf(STOVE).settings;
     var profile = stove.mcp && stove.mcp[STOVE_PROFILE];
     info('stove-profile', profile ? 'present' + (profile.v && profile.v.bearerToken ? ', bearer' : '') : 'absent');

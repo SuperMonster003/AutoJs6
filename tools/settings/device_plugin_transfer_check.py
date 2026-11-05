@@ -13,8 +13,12 @@ PHASE is one of
             __pycache__/plugin-transfer-keep-SERIAL.json); run once before the first seed.
   restore   force-stops the pilots and puts the kept files back (removes the ones that were absent).
   seed      --values A|B: writes the test values through the contract (3-Macaw Speech speed and endpoint, MCP port);
-            --stove-profile adds an MCP server profile with a placeholder bearer token to 3-Stove Agent.
-  values    the values the pilots export now, and the same values read from their files with run-as.
+            --stove-profile adds an MCP server profile with a placeholder bearer token to 3-Stove Agent;
+            --stove-access MODE sets its access mode through purpose `undo` (the only way `full` comes in, Q70), in
+            place of the maintainer turning it on in the settings page of the plugin; --mcp-token writes a random
+            test token (never printed) to MCP Server, for a device whose server never issued one (a fresh AVD).
+  values    the values the pilots export now, and the same values read from their files with run-as
+            (--expect A|B, --stove-profile, --stove-access MODE, --mcp-token check them; only presence of a token).
   status    the plugin items of settings.categories and the rows of the export wizard (default ticks, D2 warning).
   export    --file NAME [--password TEXT]: the default host categories and the three pilots into
             /sdcard/Download/aj6-plugin-transfer-check/NAME, pulled to --out and inspected (--expect-sealed N).
@@ -44,6 +48,7 @@ import pathlib
 import re
 import sys
 import time
+import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -99,7 +104,7 @@ class Run:
         self.to_front()
         values = {"AJ6_PHASE": phase, "AJ6_WAIT": wait, "AJ6_FILE": None, "AJ6_PASSWORD": None, "AJ6_PLUGINS": PILOTS,
                   "AJ6_DEPLOY": False, "AJ6_VALUES": None, "AJ6_STOVE_PROFILE": False, "AJ6_PENDING_ONLY": False,
-                  "AJ6_ENABLED": None}
+                  "AJ6_ENABLED": None, "AJ6_STOVE_ACCESS": None, "AJ6_MCP_TOKEN": False}
         values.update(variables)
         prelude = "".join(f"var {name} = {json.dumps(value)};" for name, value in values.items())
         text = (HERE / "device" / "plugin_transfer_check.js").read_text(encoding="utf-8")
@@ -191,6 +196,12 @@ def values(run, args):
         if args.stove_profile is not None:
             profile = (info.get("stove-profile") or ["-"])[0]
             run.check(f"values {args.expect} stove-profile", profile.startswith("present") == args.stove_profile, profile)
+    if args.stove_access:
+        access = (info.get("stove-access") or ["-"])[0]
+        run.check(f"values stove-access {args.stove_access}", access == args.stove_access, access)
+    if args.mcp_token:
+        token = (info.get("mcp-token") or ["-"])[0]
+        run.check("values mcp-token present", token == "present", token)
 
 
 def inspect(run, local, expect_sealed, password_slot):
@@ -210,6 +221,28 @@ def inspect(run, local, expect_sealed, password_slot):
     if password_slot is not None:
         with_password = [name for name, _, _, slots in found if slots is not None and any("password" in str(s).lower() for s in slots)]
         run.check(f"{local.name} password slots", (len(with_password) == len(sealed)) == password_slot, f"{len(with_password)} of {len(sealed)}")
+    if password_slot:
+        salts = password_salts(local)
+        run.check(f"{local.name} password salt", len(salts) > 0 and len(set(salts)) == 1,
+                  f"{len(set(salts))} distinct in {len(salts)} password slots (one per export, appendix C Q69)")
+
+
+def password_salts(local):
+    """The salts of the password slots of every sealed file in the archive; since Q69 one export shares one salt. They are
+    only compared, never printed."""
+    salts = []
+    with zipfile.ZipFile(local) as archive:
+        for name in archive.namelist():
+            if not name.endswith(".json"):
+                continue
+            try:
+                doc = json.loads(archive.read(name).decode("utf-8"))
+            except ValueError:
+                continue
+            sealed = doc.get("sealed") if isinstance(doc, dict) else None
+            if isinstance(sealed, dict) and isinstance(sealed.get("slots"), list):
+                salts += [str(slot.get("salt")) for slot in sealed["slots"] if isinstance(slot, dict) and slot.get("kind") == "password"]
+    return salts
 
 
 def export(run, args):
@@ -274,7 +307,8 @@ def undo(run, args):
 
 def seed(run, args):
     plugins = chosen(args, [MACAW, MCP])
-    run.script("seed", args.wait, AJ6_VALUES=args.values, AJ6_PLUGINS=plugins, AJ6_STOVE_PROFILE=bool(args.stove_profile))
+    run.script("seed", args.wait, AJ6_VALUES=args.values, AJ6_PLUGINS=plugins, AJ6_STOVE_PROFILE=bool(args.stove_profile),
+               AJ6_STOVE_ACCESS=args.stove_access, AJ6_MCP_TOKEN=bool(args.mcp_token))
 
 
 def timing(run, args):
@@ -389,6 +423,8 @@ def main():
     parser.add_argument("--values", choices=["A", "B"])
     parser.add_argument("--expect", choices=["A", "B"])
     parser.add_argument("--stove-profile", type=lambda v: v.lower() in ("1", "true", "yes"), nargs="?", const=True)
+    parser.add_argument("--stove-access", choices=["standard", "cautious", "full"])
+    parser.add_argument("--mcp-token", action="store_true")
     parser.add_argument("--expect-sealed", type=int, default=2)
     parser.add_argument("--enabled", type=lambda v: v.lower() in ("1", "true", "yes", "on"), help="enable: on / off")
     parser.add_argument("--to")

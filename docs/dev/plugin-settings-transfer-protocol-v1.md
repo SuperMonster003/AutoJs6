@@ -260,6 +260,10 @@ Import:
   current value of every key the document does not mention unless the plugin documents that a missing key restores
   its default. It writes all entries at once (for example one `SharedPreferences.Editor.commit`) and is safe to repeat
   with the same document.
+- `purpose = undo` follows the same rule: the backup document holds only what the plugin had before the import, so an
+  entry the import added (an MCP Server token on a device whose server never issued one, a 3-Stove-Agent MCP profile
+  of a new id, a paired client) stays after "Undo last import"; entries the backup holds return to their values
+  (appendix C Q75 of `docs/settings/ROADMAP.md`).
 - Both calls run on a Binder thread of the plugin, return within the timeout and do not show any UI.
 
 `PluginSettingsTransferProvider` does all of the above except the plugin's own settings: a subclass implements
