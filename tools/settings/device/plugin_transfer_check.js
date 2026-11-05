@@ -253,13 +253,18 @@ phases.choices = function () {
     if (!AJ6_PASSWORD) return;
     var right = password(AJ6_PASSWORD);
     var wrong = password(AJ6_PASSWORD + '-wrong');
+    var rejected = 0;
     rows.filter(function (row) { return String(row.getState()) === 'PASSWORD'; }).forEach(function (row) {
         var packageName = row.getPackageName();
         var started = Date.now();
         var opens = call(transfer.SettingsImporter, 'checkPluginPassword', app, state, packageName, right);
+        if (!opens) rejected++;
         info('password-' + short(String(packageName)), 'right ' + opens + ', wrong '
             + call(transfer.SettingsImporter, 'checkPluginPassword', app, state, packageName, wrong) + ', ' + (Date.now() - started) + ' ms');
     });
+    // The wizard keeps a password only after it opened the file, so the unlocked rows are listed for an accepted one only.
+    // zh-CN: 向导只在口令能打开文件后才保留它, 因此只为被接受的口令列出解锁后的行.
+    if (rejected) return info('unlocked', 'not listed, password rejected by ' + rejected);
     var token = call(transfer.SettingsPasswords, 'remember', right);
     try {
         var unlocked = wizardState({ archive: copy.archive, fileName: copy.fileName, password: String(token) });
