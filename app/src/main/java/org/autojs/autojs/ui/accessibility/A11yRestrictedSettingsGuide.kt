@@ -5,10 +5,18 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import com.afollestad.materialdialogs.MaterialDialog
+import io.reactivex.Single
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.Disposable
+import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.accessibility.AccessibilityTool
 import org.autojs.autojs.core.accessibility.control.RestrictedSettings
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings.Probe
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings.UnlockResult
+import org.autojs.autojs.core.accessibility.control.RestrictedSettingsChannels
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.permission.WriteSecureSettingsPermission
@@ -22,19 +30,25 @@ import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
+import java.util.concurrent.TimeUnit
 
 /**
  * Guide for an accessibility switch held behind "restricted settings" (docs/feedback-680/ROADMAP.md P8.2). Opening the
  * accessibility settings while the service is not enabled arms the guide ([arm]); when an activity of this app resumes
  * afterwards and the service is still not enabled, the guide dialog is shown if a restriction is possible
  * ([RestrictedSettings.assess]), at most once per restriction period ([MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD]).
- * A normal app cannot read the restriction itself, so this is a weak judgment by design (p8-reproduce.md).
+ * A normal app cannot read the restriction itself, so this is a weak judgment by design (p8-reproduce.md); when Shizuku
+ * or Root can read it ([RestrictedSettingsChannels.probe], P8.4), that answer replaces the judgment, and the dialog then
+ * offers to lift the restriction through the same channel and enable the service right away.
  *
  * zh-CN: 无障碍开关被 "受限设置" 拦住时的引导 (docs/feedback-680/ROADMAP.md P8.2). 在服务未启用时打开无障碍设置会布置引导 ([arm]);
  * 之后本应用的某个页面恢复到前台且服务仍未启用时, 若可能受限 ([RestrictedSettings.assess]) 则显示引导对话框,
- * 每个受限期最多一次 ([MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD]). 普通应用读不到受限状态本身, 因此这是有意的弱判断 (p8-reproduce.md).
+ * 每个受限期最多一次 ([MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD]). 普通应用读不到受限状态本身, 因此这是有意的弱判断 (p8-reproduce.md);
+ * Shizuku 或 Root 能读到时 ([RestrictedSettingsChannels.probe], P8.4) 以其结果代替推测, 对话框随之提供经同一通道解除限制并立即启用服务的按钮.
  */
 object A11yRestrictedSettingsGuide {
+
+    private val TAG = A11yRestrictedSettingsGuide::class.java.simpleName
 
     // A resume sooner than this after arming did not come back from the settings page.
     // zh-CN: 布置后这么短时间内的恢复不是从设置页返回的.
@@ -47,6 +61,11 @@ object A11yRestrictedSettingsGuide {
     private const val SHOW_DELAY_MILLIS = 600L
 
     private const val DOCS_URL_SUFFIX = "automator.html#automator_restricted_settings"
+
+    // A precise read slower than this (binding the Shizuku user service, waiting for a root prompt) falls back to the
+    // install source judgment.
+    // zh-CN: 精确读取慢于此时长 (绑定 Shizuku 用户服务, 等待 Root 弹窗) 时回退到按安装来源推测.
+    private const val PROBE_TIMEOUT_MILLIS = 5_000L
 
     @Volatile
     private var armedAt = 0L
@@ -74,23 +93,58 @@ object A11yRestrictedSettingsGuide {
     }
 
     private fun showIfNeeded(activity: Activity) {
-        if (activity.isFinishing || activity.isDestroyed) return
+        if (!isUsable(activity)) return
         val period = RestrictedSettings.periodOf(activity) ?: return
         val key = MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD
-        val shouldGuide = RestrictedSettings.shouldGuide(
-            verdict = RestrictedSettings.assess(activity),
-            serviceEnabled = AccessibilityTool(activity).hasService(),
-            period = period,
-            shownForPeriod = key.get(),
-        )
-        if (!shouldGuide) return
-        key.set(period)
-        show(activity)
+        if (AccessibilityTool(activity).hasService() || key.get() == period) return
+        probeAsync(activity) { probe ->
+            if (!isUsable(activity)) return@probeAsync
+            val shouldGuide = RestrictedSettings.shouldGuide(
+                restricted = probe?.restricted ?: RestrictedSettings.assess(activity).mayBeRestricted,
+                serviceEnabled = AccessibilityTool(activity).hasService(),
+                period = period,
+                shownForPeriod = key.get(),
+            )
+            if (!shouldGuide) return@probeAsync
+            key.set(period)
+            show(activity, probe)
+        }
     }
 
-    /** Shows the guide dialog unconditionally (also the target of the service manager row). zh-CN: 无条件显示引导对话框 (也供服务管理器的状态行使用). */
+    /**
+     * Reads the restriction through Shizuku / Root off the main thread and hands the result (null: no channel decided in
+     * time) to [onResult] on the main thread.
+     * zh-CN: 在主线程之外经 Shizuku / Root 读取受限状态, 并在主线程把结果交给 [onResult] (null: 没有通道及时给出判定).
+     */
     @JvmStatic
-    fun show(context: Context): MaterialDialog = MaterialDialog.Builder(context)
+    fun probeAsync(context: Context, onResult: (Probe?) -> Unit): Disposable {
+        return Single.fromCallable { Probed(RestrictedSettingsChannels.probe(context)) }
+            .subscribeOn(Schedulers.io())
+            .timeout(PROBE_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS, Schedulers.computation(), Single.just(Probed(null)))
+            .onErrorReturn { Log.w(TAG, "Unable to read restricted settings", it); Probed(null) }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe { probed -> onResult(probed.probe) }
+    }
+
+    // RxJava 2 does not carry nulls. zh-CN: RxJava 2 不能传递 null.
+    private class Probed(val probe: Probe?)
+
+    /**
+     * Shows the guide dialog unconditionally (also the target of the service manager row): with a [probe] that found the
+     * switch restricted, the dialog offers to lift it through the same channel ([onUnlocked] runs once that is done);
+     * with a [probe] that found it free, a short note; without one, the guide judged from the install source.
+     * zh-CN: 无条件显示引导对话框 (也供服务管理器的状态行使用): [probe] 判定开关受限时, 对话框提供经同一通道解除的按钮 (解除后调用
+     * [onUnlocked]); [probe] 判定未受限时显示简短说明; 没有 [probe] 时显示按安装来源推测的引导.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun show(context: Context, probe: Probe? = null, onUnlocked: () -> Unit = {}): MaterialDialog = when {
+        probe == null -> showJudged(context)
+        probe.restricted -> showVerified(context, probe, onUnlocked)
+        else -> showCleared(context, probe)
+    }
+
+    private fun showJudged(context: Context): MaterialDialog = MaterialDialog.Builder(context)
         .title(R.string.text_a11y_restricted_settings_guide_title)
         .content(R.string.text_a11y_restricted_settings_guide_content)
         .neutralText(R.string.dialog_button_a11y_restricted_settings_docs)
@@ -104,6 +158,82 @@ object A11yRestrictedSettingsGuide {
         .onPositive { _, _ -> openAppInfo(context) }
         .widgetThemeColor()
         .showAdaptive()
+
+    private fun showVerified(context: Context, probe: Probe, onUnlocked: () -> Unit): MaterialDialog = MaterialDialog.Builder(context)
+        .title(R.string.text_a11y_restricted_settings_guide_title)
+        .content(R.string.text_a11y_restricted_settings_guide_content_verified, probe.channel.kind.label)
+        .neutralText(R.string.dialog_button_a11y_restricted_settings_docs)
+        .neutralColorRes(R.color.dialog_button_hint)
+        .onNeutral { _, _ -> openDocs(context) }
+        .negativeText(R.string.dialog_button_a11y_restricted_settings_app_info)
+        .negativeColorRes(R.color.dialog_button_default)
+        .onNegative { _, _ -> openAppInfo(context) }
+        .positiveText(context.getString(R.string.dialog_button_a11y_restricted_settings_unlock, probe.channel.kind.label))
+        .positiveColorRes(R.color.dialog_button_attraction)
+        .onPositive { _, _ -> unlock(context, probe, onUnlocked) }
+        .widgetThemeColor()
+        .showAdaptive()
+
+    private fun showCleared(context: Context, probe: Probe): MaterialDialog = MaterialDialog.Builder(context)
+        .title(R.string.text_restricted_settings)
+        .content(R.string.text_a11y_restricted_settings_guide_content_cleared, probe.channel.kind.label)
+        .neutralText(R.string.dialog_button_a11y_restricted_settings_docs)
+        .neutralColorRes(R.color.dialog_button_hint)
+        .onNeutral { _, _ -> openDocs(context) }
+        .positiveText(R.string.dialog_button_dismiss)
+        .positiveColorRes(R.color.dialog_button_default)
+        .widgetThemeColor()
+        .showAdaptive()
+
+    private sealed class UnlockOutcome {
+        class Done(val serviceStarted: Boolean) : UnlockOutcome()
+        class Failed(val reason: String) : UnlockOutcome()
+    }
+
+    // Lifts the restriction through the channel that read it, then continues the enable flow right here: the service is
+    // enabled through the same channel, so the user need not go back to the system page; if it does not start, the
+    // system page (whose switch now works) is opened. On failure the reason is shown and the judged guide comes back.
+    // zh-CN: 经读取时的通道解除限制, 然后就地继续启用流程: 经同一通道启用服务, 用户不必再回系统页; 服务未能启动时打开系统页
+    // (其开关此时已可用). 失败时给出原因并回到推测引导.
+    private fun unlock(context: Context, probe: Probe, onUnlocked: () -> Unit) {
+        val label = probe.channel.kind.label
+        val progress = MaterialDialog.Builder(context)
+            .content(R.string.text_a11y_restricted_settings_unlocking, label)
+            .progress(true, 0)
+            .cancelable(false)
+            .widgetThemeColor()
+            .showAdaptive()
+        Single.fromCallable<UnlockOutcome> {
+            when (val result = RestrictedSettingsChannels.unlock(context, probe.channel)) {
+                is UnlockResult.Unlocked -> UnlockOutcome.Done(RestrictedSettingsChannels.enableService(context, probe.channel))
+                is UnlockResult.Failed -> UnlockOutcome.Failed(result.reason)
+            }
+        }
+            .subscribeOn(Schedulers.io())
+            .onErrorReturn { UnlockOutcome.Failed(it.message ?: it.toString()) }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe { outcome ->
+                progress.dismiss()
+                when (outcome) {
+                    is UnlockOutcome.Done -> {
+                        if (outcome.serviceStarted) {
+                            ViewUtils.showToast(context, R.string.text_a11y_restricted_settings_unlocked, true)
+                        } else {
+                            ViewUtils.showToast(context, R.string.text_a11y_restricted_settings_unlocked_not_started, true)
+                            AccessibilityTool(context).launchSettings()
+                        }
+                        onUnlocked()
+                    }
+                    is UnlockOutcome.Failed -> {
+                        Log.w(TAG, "Unable to lift restricted settings with $label: ${outcome.reason}")
+                        ViewUtils.showToast(context, context.getString(R.string.text_a11y_restricted_settings_unlock_failed, label, outcome.reason), true)
+                        if (isUsable(context)) showJudged(context)
+                    }
+                }
+            }
+    }
+
+    private fun isUsable(context: Context) = (context as? Activity)?.let { !it.isFinishing && !it.isDestroyed } ?: true
 
     private fun openAppInfo(context: Context) {
         if (IntentUtils.launchAppDetailsSettings(context)) {

@@ -2,6 +2,7 @@ package org.autojs.autojs.ui.accessibility
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -17,6 +18,7 @@ import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.accessibility.AccessibilityTool
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings
 import org.autojs.autojs.core.accessibility.diagnostics.A11yServiceDiagnostics
 import org.autojs.autojs.core.accessibility.diagnostics.A11yServiceDiagnostics.Field
 import org.autojs.autojs.core.accessibility.diagnostics.A11yServiceDiagnostics.Probes
@@ -138,6 +140,11 @@ class A11yServiceManagerDialog private constructor(
     @Volatile
     private var selfCheckResult: String? = null
 
+    // Read through Shizuku / Root on a worker thread when the dialog opens and after an unlock (P8.4); null: not decided.
+    // zh-CN: 对话框打开时与解除后在 worker 线程经 Shizuku / Root 读取 (P8.4); null: 未判定.
+    @Volatile
+    private var restrictedSettings: RestrictedSettings.Probe? = null
+
     private val settingsSection: ManagerSettingsSection
     private var permissionDialog: MaterialDialog? = null
     private val dialog: MaterialDialog
@@ -236,6 +243,17 @@ class A11yServiceManagerDialog private constructor(
                     rootAvailable = false
                 }),
         )
+        probeRestrictedSettings()
+    }
+
+    private fun probeRestrictedSettings() {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK || tool.hasService()) return
+        disposables.add(
+            A11yRestrictedSettingsGuide.probeAsync(context) { probe ->
+                restrictedSettings = probe
+                if (dialog.isShowing) refresh()
+            },
+        )
     }
 
     private fun onDismissed() {
@@ -250,7 +268,7 @@ class A11yServiceManagerDialog private constructor(
     // zh-CN: 收集过程通过 binder 读取窗口 / 根节点 / 服务信息; 放在主线程之外并避免重叠.
     private fun refresh() {
         if (!isCollecting.compareAndSet(false, true)) return
-        val probes = Probes(rootAvailable, selfCheckResult)
+        val probes = Probes(rootAvailable, selfCheckResult, restrictedSettings)
         disposables.add(
             Single.fromCallable { diagnostics.collect(probes) }
                 .subscribeOn(Schedulers.io())
@@ -355,7 +373,7 @@ class A11yServiceManagerDialog private constructor(
                     Field.STABLE_MODE -> { showStableModeAdvice(); return@setOnClickListener }
                     Field.RESTRICTED_SETTINGS -> {
                         permissionDialog?.dismiss()
-                        permissionDialog = A11yRestrictedSettingsGuide.show(context)
+                        permissionDialog = A11yRestrictedSettingsGuide.show(context, restrictedSettings) { probeRestrictedSettings() }
                         return@setOnClickListener
                     }
                     else -> Unit

@@ -9,14 +9,16 @@ import android.os.Build
  * installer get the app op `ACCESS_RESTRICTED_SETTINGS` denied (Android 13 / 14) or are guarded by
  * EnhancedConfirmationManager (Android 15+), and the system page keeps their switch disabled until the user allows
  * restricted settings on the app info page. A normal app can read neither state (both need privileged permissions,
- * docs/feedback-680/evidence/p8-reproduce.md), so this only judges from the install source; enabling the service by
+ * docs/feedback-680/evidence/p8-reproduce.md), so [assess] only judges from the install source; with a shell identity
+ * (Shizuku / Root) the app op itself is read ([probe]) and can be set to allow ([unlock], P8.4). Enabling the service by
  * writing the secure setting (ADB / Shizuku / Root) is not affected.
  *
  * zh-CN: 系统是否可能用 "受限设置" 拦住本应用的无障碍开关 (Android 13 起, docs/feedback-680/ROADMAP.md F20).
  * 经软件包安装程序从本地文件或下载文件安装 / 更新的应用, 其 appop `ACCESS_RESTRICTED_SETTINGS` 被设为拒绝 (Android 13 / 14),
  * 或受 EnhancedConfirmationManager 管控 (Android 15 起), 系统页会一直禁用其开关, 直到用户在应用信息页允许受限设置.
- * 普通应用读不到这两种状态 (都需要特权权限, docs/feedback-680/evidence/p8-reproduce.md), 因此这里只按安装来源判断;
- * 通过写安全设置 (ADB / Shizuku / Root) 启用服务不受影响.
+ * 普通应用读不到这两种状态 (都需要特权权限, docs/feedback-680/evidence/p8-reproduce.md), 因此 [assess] 只按安装来源判断;
+ * 有 shell 身份 (Shizuku / Root) 时直接读取该 appop ([probe]), 并可将其设为允许 ([unlock], P8.4). 通过写安全设置 (ADB / Shizuku / Root)
+ * 启用服务不受影响.
  */
 object RestrictedSettings {
 
@@ -87,6 +89,140 @@ object RestrictedSettings {
      * (本应用的最后更新时间: 每次安装或更新都可能重新受限), [shownForPeriod] 为上次显示时的受限期.
      */
     fun shouldGuide(verdict: Verdict, serviceEnabled: Boolean, period: Long, shownForPeriod: Long): Boolean =
-        verdict.mayBeRestricted && !serviceEnabled && period != shownForPeriod
+        shouldGuide(verdict.mayBeRestricted, serviceEnabled, period, shownForPeriod)
+
+    /** [shouldGuide] for a judgment that is already a yes / no (a [Probe]). zh-CN: 判断结果已是是 / 否 (例如 [Probe]) 时的 [shouldGuide]. */
+    fun shouldGuide(restricted: Boolean, serviceEnabled: Boolean, period: Long, shownForPeriod: Long): Boolean =
+        restricted && !serviceEnabled && period != shownForPeriod
+
+    // Precise state through a shell identity (docs/feedback-680/ROADMAP.md P8.4). The shell user (Shizuku started by
+    // adb) and root can read and set the app op, while the app itself cannot.
+    // zh-CN: 经 shell 身份获取的精确状态 (docs/feedback-680/ROADMAP.md P8.4). shell 用户 (经 adb 启动的 Shizuku) 与 root
+    // 可以读取并设置该 appop, 应用自身不能.
+
+    /** The app op behind the switch. zh-CN: 拦住开关的 appop. */
+    const val OP_NAME = "ACCESS_RESTRICTED_SETTINGS"
+
+    /** Android 15, from which EnhancedConfirmationManager decides when the mode is default. zh-CN: Android 15 起, 模式为 default 时由 EnhancedConfirmationManager 决定. */
+    const val ECM_SDK = 35
+
+    fun readCommand(packageName: String) = "cmd appops get $packageName $OP_NAME"
+
+    fun allowCommand(packageName: String) = "cmd appops set $packageName $OP_NAME allow"
+
+    /** A mode as `cmd appops` prints it. zh-CN: `cmd appops` 输出的模式名. */
+    enum class OpMode(val text: String) {
+        ALLOW("allow"), IGNORE("ignore"), DENY("deny"), DEFAULT("default"), FOREGROUND("foreground");
+
+        companion object {
+            fun of(text: String): OpMode? = entries.firstOrNull { it.text == text }
+        }
+    }
+
+    /**
+     * The state read by [readCommand]: [mode] is the mode in effect, [explicit] whether the package has an entry of its
+     * own (otherwise the default mode of the op applies, printed as "No operations." and "Default mode: ...").
+     * zh-CN: 经 [readCommand] 读到的状态: [mode] 为生效的模式, [explicit] 为本应用是否有自己的条目
+     * (否则沿用该 appop 的默认模式, 输出为 "No operations." 与 "Default mode: ...").
+     */
+    data class OpState(val mode: OpMode, val explicit: Boolean)
+
+    private val OP_LINE = Regex("""^\s*(Uid mode:\s*)?$OP_NAME:\s*(\w+)""", RegexOption.MULTILINE)
+    private val DEFAULT_MODE_LINE = Regex("""^\s*Default mode:\s*(\w+)""", RegexOption.MULTILINE)
+    private val NO_OPERATIONS_LINE = Regex("""^\s*No operations\.""", RegexOption.MULTILINE)
+
+    /**
+     * Parses the output of [readCommand]; null when it is not an app op listing (an error message, nothing, a mode name
+     * not known here). A restricting uid mode wins over the package mode.
+     * zh-CN: 解析 [readCommand] 的输出; 不是 appop 列表时 (错误信息, 空输出, 未知的模式名) 返回 null. 起限制作用的 uid 模式优先于包模式.
+     */
+    fun parseOpState(output: String?): OpState? {
+        if (output.isNullOrBlank()) return null
+        val lines = OP_LINE.findAll(output).toList()
+        if (lines.isNotEmpty()) {
+            val modes = lines.map { (it.groupValues[1].isNotEmpty()) to (OpMode.of(it.groupValues[2]) ?: return null) }
+            val uid = modes.firstOrNull { it.first }?.second
+            if (uid == OpMode.DENY || uid == OpMode.IGNORE) return OpState(uid, explicit = true)
+            return OpState(modes.firstOrNull { !it.first }?.second ?: uid ?: return null, explicit = true)
+        }
+        if (!NO_OPERATIONS_LINE.containsMatchIn(output)) return null
+        val defaultMode = DEFAULT_MODE_LINE.find(output)?.let { OpMode.of(it.groupValues[1]) ?: return null }
+        return OpState(defaultMode ?: OpMode.DEFAULT, explicit = false)
+    }
+
+    /**
+     * Whether [state] holds the switch; null when it does not decide (foreground mode, or the default mode on Android 15+
+     * with an unknown install source). Observed on AVD API 33 and 36 (docs/feedback-680/evidence/p8.4-*.md): allow is
+     * free, deny / ignore are restricted; an explicit default is restricted on Android 13 / 14, while the default mode of
+     * the op there is allow; on Android 15+ the default mode leaves it to the install source (local or downloaded file:
+     * restricted).
+     * zh-CN: [state] 是否拦住开关; 无法判定时 (foreground 模式, 或 Android 15+ 上模式为 default 且安装来源未知) 返回 null.
+     * AVD API 33 与 36 上的实测 (docs/feedback-680/evidence/p8.4-*.md): allow 不受限, deny / ignore 受限; Android 13 / 14 上
+     * 显式的 default 受限, 而该 appop 的默认模式为 allow; Android 15+ 上模式为 default 时按安装来源判断 (本地文件或下载文件: 受限).
+     */
+    fun isRestricted(sdkInt: Int, state: OpState, packageSource: Int?): Boolean? = when (state.mode) {
+        OpMode.ALLOW -> false
+        OpMode.DENY, OpMode.IGNORE -> true
+        OpMode.FOREGROUND -> null
+        OpMode.DEFAULT -> when {
+            sdkInt < ECM_SDK -> state.explicit
+            packageSource == null -> null
+            else -> packageSource == PACKAGE_SOURCE_LOCAL_FILE || packageSource == PACKAGE_SOURCE_DOWNLOADED_FILE
+        }
+    }
+
+    /** A shell that runs one command; [Output.stdout] is null when the command could not run. zh-CN: 执行单条命令的 shell; 命令无法执行时 [Output.stdout] 为 null. */
+    fun interface Shell {
+        fun run(command: String): Output
+    }
+
+    data class Output(val stdout: String?, val stderr: String?)
+
+    /** [label] is shown to the user. zh-CN: [label] 展示给用户. */
+    enum class ChannelKind(val label: String) { SHIZUKU("Shizuku"), ROOT("Root") }
+
+    /** A way to run commands as shell or root. zh-CN: 以 shell 或 root 身份执行命令的通道. */
+    class Channel(val kind: ChannelKind, val shell: Shell)
+
+    /** The result of a precise read. zh-CN: 一次精确读取的结果. */
+    data class Probe(val channel: Channel, val state: OpState, val restricted: Boolean)
+
+    /**
+     * Reads the state through the first of [channels] that answers with a listing; null below Android 13, when none
+     * answers, or when the answer does not decide ([isRestricted]).
+     * zh-CN: 依次经 [channels] 读取状态, 取第一个给出列表的通道; 低于 Android 13, 都没有给出列表, 或结果无法判定 ([isRestricted]) 时返回 null.
+     */
+    fun probe(sdkInt: Int, packageName: String, packageSource: Int?, channels: List<Channel>): Probe? {
+        if (sdkInt < MIN_SDK) return null
+        for (channel in channels) {
+            val state = parseOpState(runCatching { channel.shell.run(readCommand(packageName)).stdout }.getOrNull()) ?: continue
+            val restricted = isRestricted(sdkInt, state, packageSource) ?: return null
+            return Probe(channel, state, restricted)
+        }
+        return null
+    }
+
+    sealed class UnlockResult {
+        data class Unlocked(val state: OpState) : UnlockResult()
+
+        /** [reason] is the error output of the command, or the state read back. zh-CN: [reason] 为命令的错误输出或读回的状态. */
+        data class Failed(val reason: String) : UnlockResult()
+    }
+
+    /**
+     * Sets the app op to allow through [channel] and reads it back; only a state read back as not restricted counts as
+     * success (the output of the set command alone is not trusted: through Shizuku any stderr makes the exit code 1).
+     * zh-CN: 经 [channel] 把该 appop 设为 allow 并读回; 只有读回为不受限才算成功 (不单看设置命令的输出: 经 Shizuku 时只要有 stderr 退出码就是 1).
+     */
+    fun unlock(sdkInt: Int, packageName: String, packageSource: Int?, channel: Channel): UnlockResult {
+        val set = runCatching { channel.shell.run(allowCommand(packageName)) }.getOrElse { return UnlockResult.Failed(it.message ?: it.toString()) }
+        val read = runCatching { channel.shell.run(readCommand(packageName)) }.getOrElse { return UnlockResult.Failed(it.message ?: it.toString()) }
+        val state = parseOpState(read.stdout)
+            ?: return UnlockResult.Failed(listOf(set.stderr, read.stderr, read.stdout).firstNotNullOfOrNull { it?.trim()?.takeIf(String::isNotEmpty) } ?: "no output")
+        return when (isRestricted(sdkInt, state, packageSource)) {
+            false -> UnlockResult.Unlocked(state)
+            else -> UnlockResult.Failed(set.stderr?.trim()?.takeIf(String::isNotEmpty) ?: "$OP_NAME: ${state.mode.text}")
+        }
+    }
 
 }
