@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_camera_busy">カメラは %1$s が使用中です. そちらでカメラを閉じてから, もう一度お試しください.</string>
+    <string name="error_camera_busy_no_holder">カメラは他のアプリまたはスクリプトが使用中です. そちらでカメラを閉じてから, もう一度お試しください.</string>
+    <string name="error_camera_disabled">現在カメラを使用できません (バックグラウンドでの使用権限がない, デバイスポリシーによる制限, またはカメラのプライバシースイッチがオフ).</string>
+    <string name="error_camera_host_version_too_low">カメラプラグイン \"3-Prism Camera\" には新しいバージョンの AutoJs6 が必要です. AutoJs6 を更新してから, もう一度お試しください.</string>
+    <string name="error_camera_internal">カメラプラグインで内部エラーが発生しました.</string>
+    <string name="error_camera_invalid_argument">カメラの引数が無効です.</string>
+    <string name="error_camera_limit_exceeded">カメラのリクエストが上限を超えています.</string>
+    <string name="error_camera_permission_denied">カメラプラグイン \"3-Prism Camera\" にカメラの権限がありません. camera.requestPermission() を呼び出すか, システム設定で権限を付与してください.</string>
+    <string name="error_camera_plugin_disabled">カメラプラグイン \"3-Prism Camera\" は無効になっています. AutoJs6 > プラグインセンター でプラグインを有効にしてください.</string>
+    <string name="error_camera_plugin_not_installed">カメラプラグイン \"3-Prism Camera\" がインストールされていません. プラグインをインストールしてから, もう一度お試しください.</string>
+    <string name="error_camera_session_closed">カメラセッションは閉じられています.</string>
+    <string name="error_camera_timeout">カメラプラグインが時間内に応答しませんでした.</string>
+    <string name="error_camera_ui_requires_foreground">カメラプラグインのファインダー画面または権限画面を開くには, AutoJs6 がフォアグラウンドにある必要があります.</string>
+    <string name="error_camera_unavailable">カメラを使用できません (該当するカメラがないか, カメラの接続が切れました).</string>
+    <string name="error_camera_unsupported">カメラプラグインまたはこのカメラはこの機能に対応していません.</string>
+    <string name="summary_bun_camera_control_grant">カメラプラグインを通じて, カメラセッション, フレーム, 撮影とファインダー画面の使用を許可します.</string>
+    <string name="text_bun_camera_control_grant">Bun カメラ</string>
+    <string name="text_camera_holder_plugin_ui">カメラプラグインのファインダー画面</string>
+</resources>

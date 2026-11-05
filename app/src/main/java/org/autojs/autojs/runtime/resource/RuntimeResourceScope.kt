@@ -87,6 +87,9 @@ class RuntimeResourceScope @JvmOverloads constructor(
         AI,
         TTS,
 
+        /** The camera sessions of the script (`camera` module, 3-Prism Camera roadmap P1.4), before [THREADS] ends the frame callbacks' threads. */
+        CAMERA,
+
         /** `threads.shutDownAllAndAwait`; leaves the threads still alive in [survivingThreads] (H20 / H15). */
         THREADS,
 

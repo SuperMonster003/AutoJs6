@@ -9,16 +9,44 @@
   "Q122 (a): imgui listClipper / ListClipper (plugin 1.13.0, host 772cff4c6) and the 58 R3 names of plugin 1.14.0 (host 3ef7d668c), 60 rows in each runtime column (180 cells), written by P3.3 (api-cov-p3-3) step 0",
   "Q106 (a): the Compose objects ComposeSession (7 members), ComposeFloatyWindow (18, the session members it forwards included), ComposeState (1), ComposeRef (1) and the own members of ComposeNode (20) in returned-objects.json, written by P3.3 (api-cov-p3-3); Node main / Worker cover them, the 33 Bun cells stay pending for P4.3",
   "Q122",
-  "Q213 (b): imgui is rhino-only in Node main, Worker and Bun (rule imgui-rhino-only, appendix D D-23, Q214 (a)), 583 rows in each runtime column leave the baseline; new imgui names fall under the rule, so Q122 no longer adds cells"
+  "Q213 (b): imgui is rhino-only in Node main, Worker and Bun (rule imgui-rhino-only, appendix D D-23, Q214 (a)), 583 rows in each runtime column leave the baseline; new imgui names fall under the rule, so Q122 no longer adds cells",
+  "3-Prism Camera Q21 (a): the 8 camera exports (host module of 3-Prism Camera P1.4) in each runtime column (24 cells), written by P1.4 / P1.5 (prism-p1-script); the host bridge RuntimeCameraBridge is in place, the Node / Bun facades land in a later 3-Prism Camera card and cover these cells"
  ],
  "counts": {
-  "node_main": 0,
-  "node_worker": 0,
-  "bun": 0
+  "node_main": 8,
+  "node_worker": 8,
+  "bun": 8
  },
  "pending": {
-  "node_main": [],
-  "node_worker": [],
-  "bun": []
+  "node_main": [
+   "camera.CameraError",
+   "camera.capabilities",
+   "camera.capture",
+   "camera.captureAsync",
+   "camera.isAvailable",
+   "camera.list",
+   "camera.open",
+   "camera.requestPermission"
+  ],
+  "node_worker": [
+   "camera.CameraError",
+   "camera.capabilities",
+   "camera.capture",
+   "camera.captureAsync",
+   "camera.isAvailable",
+   "camera.list",
+   "camera.open",
+   "camera.requestPermission"
+  ],
+  "bun": [
+   "camera.CameraError",
+   "camera.capabilities",
+   "camera.capture",
+   "camera.captureAsync",
+   "camera.isAvailable",
+   "camera.list",
+   "camera.open",
+   "camera.requestPermission"
+  ]
  }
 }

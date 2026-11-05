@@ -8,6 +8,7 @@ $autojs	EW-	object [object Object] proto=[object Object] ctor=Object Object.prot
 $automator	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $barcode	EW-	function name='barcode' length=0
 $base64	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+$camera	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $colors	EW-	object [object Object] proto=[object JavaObject] org.autojs.autojs.core.image.ColorTable$Android > [object JavaObject] org.autojs.autojs.core.image.ColorTable$Css > [object JavaObject] org.autojs.autojs.core.image.ColorTable$Web > [object JavaObject] org.autojs.autojs.core.image.ColorTable$Material > [object JavaObject] org.autojs.autojs.core.image.Colors > [object Object] ctor=Object Object.prototype
 $compose	error
 $console	EWC	object [object Object] proto=[object Object] ctor=Object Object.prototype
@@ -77,6 +78,7 @@ $zip	EW-	function name='zip' length=1
 @alias.$automator	same
 @alias.$barcode	same
 @alias.$base64	same
+@alias.$camera	same
 @alias.$colors	same
 @alias.$compose	error
 @alias.$console	same
@@ -2867,6 +2869,40 @@ cYx	EW-	function name='cYx' length=1
 cYx.arity	--C	number '1'
 cYx.length	--C	number '1'
 cYx.name	--C	string 'cYx'
+camera	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+camera.CameraError	EW-	function name='CameraError' length=3
+camera.CameraError.arity	--C	number '3'
+camera.CameraError.length	--C	number '3'
+camera.CameraError.name	--C	string 'CameraError'
+camera.CameraError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+camera.capabilities	EW-	function name='capabilities' length=0
+camera.capabilities.arity	--C	number '0'
+camera.capabilities.length	--C	number '0'
+camera.capabilities.name	--C	string 'capabilities'
+camera.capture	EW-	function name='capture' length=0
+camera.capture.arity	--C	number '0'
+camera.capture.length	--C	number '0'
+camera.capture.name	--C	string 'capture'
+camera.captureAsync	EW-	function name='captureAsync' length=0
+camera.captureAsync.arity	--C	number '0'
+camera.captureAsync.length	--C	number '0'
+camera.captureAsync.name	--C	string 'captureAsync'
+camera.isAvailable	EW-	function name='isAvailable' length=0
+camera.isAvailable.arity	--C	number '0'
+camera.isAvailable.length	--C	number '0'
+camera.isAvailable.name	--C	string 'isAvailable'
+camera.list	EW-	function name='list' length=0
+camera.list.arity	--C	number '0'
+camera.list.length	--C	number '0'
+camera.list.name	--C	string 'list'
+camera.open	EW-	function name='open' length=0
+camera.open.arity	--C	number '0'
+camera.open.length	--C	number '0'
+camera.open.name	--C	string 'open'
+camera.requestPermission	EW-	function name='requestPermission' length=0
+camera.requestPermission.arity	--C	number '0'
+camera.requestPermission.length	--C	number '0'
+camera.requestPermission.name	--C	string 'requestPermission'
 captureScreen	EW-	function name='captureScreen' length=0
 captureScreen.arity	--C	number '0'
 captureScreen.length	--C	number '0'

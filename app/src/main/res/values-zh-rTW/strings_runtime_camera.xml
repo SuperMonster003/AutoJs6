@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_camera_busy">相機正被 %1$s 占用. 請先在該處關閉相機, 然後重試.</string>
+    <string name="error_camera_busy_no_holder">相機正被其他應用程式或腳本占用. 請先在該處關閉相機, 然後重試.</string>
+    <string name="error_camera_disabled">目前無法使用相機 (沒有背景使用能力, 受裝置政策限制或相機隱私開關已關閉).</string>
+    <string name="error_camera_host_version_too_low">相機外掛 \"3-Prism Camera\" 需要較新版本的 AutoJs6. 請更新 AutoJs6 後重試.</string>
+    <string name="error_camera_internal">相機外掛發生內部錯誤.</string>
+    <string name="error_camera_invalid_argument">相機參數無效.</string>
+    <string name="error_camera_limit_exceeded">相機請求超出限制.</string>
+    <string name="error_camera_permission_denied">相機外掛 \"3-Prism Camera\" 沒有相機權限. 請呼叫 camera.requestPermission() 或在系統設定中授予權限.</string>
+    <string name="error_camera_plugin_disabled">相機外掛 \"3-Prism Camera\" 已停用. 請在 AutoJs6 > 外掛中心 啟用該外掛.</string>
+    <string name="error_camera_plugin_not_installed">未安裝相機外掛 \"3-Prism Camera\". 請安裝該外掛後重試.</string>
+    <string name="error_camera_session_closed">相機工作階段已關閉.</string>
+    <string name="error_camera_timeout">相機外掛未能及時回應.</string>
+    <string name="error_camera_ui_requires_foreground">開啟相機外掛的取景頁或授權頁時, AutoJs6 需要位於前景.</string>
+    <string name="error_camera_unavailable">相機無法使用 (沒有相符的鏡頭, 或相機已中斷連線).</string>
+    <string name="error_camera_unsupported">相機外掛或目前的相機不支援此功能.</string>
+    <string name="summary_bun_camera_control_grant">允許透過相機外掛使用相機工作階段, 影格, 拍照與取景頁.</string>
+    <string name="text_bun_camera_control_grant">Bun 相機</string>
+    <string name="text_camera_holder_plugin_ui">相機外掛的取景頁</string>
+</resources>

@@ -313,6 +313,13 @@ fn barcode.recognizeText	attributes=4 global="NONE" length=0 aliases=[] builtIn=
 fn barcode.recognizeTexts	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(oo)
 fn base64.decode	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn base64.encode	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
+fn camera.capabilities	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn camera.capture	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn camera.captureAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn camera.isAvailable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn camera.list	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn camera.open	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn camera.requestPermission	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn colors.alpha	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn colors.alphaDouble	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn colors.argb	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r);-(rrrr)
@@ -1190,6 +1197,7 @@ fn zip.zipFile	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtIn
 fn zip.zipFiles	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rro)
 install alarms:AlarmError	kind="property" attributes=4 global="NONE" target=null arity=null
 install app:autojs	kind="property" attributes=0 global="NONE" target=null arity=null
+install camera:CameraError	kind="property" attributes=4 global="NONE" target=null arity=null
 install compose:ComposeError	kind="property" attributes=4 global="ALSO" target=null arity=null
 install compose:attach	kind="function" attributes=4 global="NONE" target=null arity={"min":2,"max":3}
 install compose:batch	kind="function" attributes=4 global="NONE" target=null arity={"min":1,"max":1}
@@ -1897,6 +1905,7 @@ module autojs	names=["autojs","$autojs"] aliases=[] attributes=4 dollarPrefix=tr
 module automator	names=["automator","$automator"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module barcode	names=["barcode","$barcode"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module base64	names=["base64","$base64"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
+module camera	names=["camera","$camera"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=false construct=false installsComputed=false
 module colors	names=["colors","$colors"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype="prototypes" install=null invoke=false construct=false installsComputed=false
 module compose	names=["compose","$compose"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=true construct=false installsComputed=true
 module console	names=["console","$console"] aliases=[] attributes=0 dollarPrefix=true eager=false emitter=false assign=false proxy=true builtIn=null prototype="prototype" install=null invoke=false construct=false installsComputed=false

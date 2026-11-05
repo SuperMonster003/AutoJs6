@@ -66,7 +66,7 @@ class ScriptModuleInstallsTest {
             DifferentialRhino().use { rhino -> compare(rhino, case, module) }
         }
         assertTrue("Install hooks differ from their declarations:\n" + failures.joinToString("\n"), failures.isEmpty())
-        assertEquals("declared install names", 102 + 588, names)
+        assertEquals("declared install names", 103 + 588, names)
     }
 
     @Test
@@ -203,6 +203,7 @@ class ScriptModuleInstallsTest {
         val CASES = listOf(
             Case("alarms"),
             Case("app", fields = listOf("app"), prepare = { RuntimeModulesFixture.installAppContext() }),
+            Case("camera"),
             Case("compose", prepare = { side -> ScriptRuntimeFields.setCompose(side.ktRuntime, Compose(side.ktRuntime, NoPluginPlatform())) },
                 computed = { ComposeUiV2.interopCatalog.components.filter { it.invocation == ComponentInvocation.NODE }.map { it.name }.toSet() }),
             Case("epub", prepare = service(EpubService::class.java to "epub")),

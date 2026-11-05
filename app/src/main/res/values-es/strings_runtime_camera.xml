@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_camera_busy">La cámara está en uso por %1$s. Ciérrela allí y vuelva a intentarlo.</string>
+    <string name="error_camera_busy_no_holder">La cámara está en uso por otra aplicación o script. Ciérrela allí y vuelva a intentarlo.</string>
+    <string name="error_camera_disabled">No se puede usar la cámara en este momento (sin acceso en segundo plano, una política del dispositivo o el interruptor de privacidad de la cámara).</string>
+    <string name="error_camera_host_version_too_low">El plugin de cámara \"3-Prism Camera\" necesita una versión más reciente de AutoJs6. Actualice AutoJs6 y vuelva a intentarlo.</string>
+    <string name="error_camera_internal">El plugin de cámara encontró un error interno.</string>
+    <string name="error_camera_invalid_argument">Argumento de cámara no válido.</string>
+    <string name="error_camera_limit_exceeded">La solicitud de cámara supera un límite.</string>
+    <string name="error_camera_permission_denied">El plugin de cámara \"3-Prism Camera\" no tiene permiso de cámara. Llame a camera.requestPermission() o conceda el permiso en los ajustes del sistema.</string>
+    <string name="error_camera_plugin_disabled">El plugin de cámara \"3-Prism Camera\" está desactivado. Active el plugin en AutoJs6 > Centro de plugins.</string>
+    <string name="error_camera_plugin_not_installed">El plugin de cámara \"3-Prism Camera\" no está instalado. Instale el plugin y vuelva a intentarlo.</string>
+    <string name="error_camera_session_closed">La sesión de cámara está cerrada.</string>
+    <string name="error_camera_timeout">El plugin de cámara no respondió a tiempo.</string>
+    <string name="error_camera_ui_requires_foreground">AutoJs6 debe estar en primer plano para abrir el visor o la página de permisos del plugin de cámara.</string>
+    <string name="error_camera_unavailable">La cámara no está disponible (no hay una cámara que coincida, o la cámara se desconectó).</string>
+    <string name="error_camera_unsupported">El plugin de cámara o esta cámara no admite esta función.</string>
+    <string name="summary_bun_camera_control_grant">Permitir sesiones de cámara, fotogramas, fotos y el visor a través del plugin de cámara.</string>
+    <string name="text_bun_camera_control_grant">Cámara de Bun</string>
+    <string name="text_camera_holder_plugin_ui">el visor del plugin de cámara</string>
+</resources>

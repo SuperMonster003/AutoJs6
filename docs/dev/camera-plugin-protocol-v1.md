@@ -250,7 +250,10 @@ a size outside the limits, a format other than `RGBA_8888`) as `INTERNAL` and st
 
 `rotationDegrees` is the clockwise rotation that makes the frame upright for the current display rotation
 (`ImageInfo.getRotationDegrees`). Rotation comes before mirroring, so a mirrored frame is mirrored as the user sees it.
-The front camera is not mirrored by default (roadmap D19).
+Frames and captures of the front camera are not mirrored by default; `mirror: true` mirrors both. The preview of the
+front camera is mirrored, the way the system camera shows it (the plugin's `Preview` uses `MIRROR_MODE_ON_FRONT_ONLY`),
+and `mirror` does not change it; back and external cameras are never mirrored (roadmap D19, appendix D Q6 = (b)). A
+script that draws on top of a front preview passes `mirror: true` so that its frames match what the user sees.
 
 ## Capture
 

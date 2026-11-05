@@ -85,7 +85,8 @@
     "imgui.__pluginId": "Plugin package id that lets plugins.load return the host imgui module (Q123)."
   },
   "deferredNameGate": {
-    "alarms": "3-Chime Alarm P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Chime Alarm P6.1 / P6.2 补"
+    "alarms": "3-Chime Alarm P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Chime Alarm P6.1 / P6.2 补",
+    "camera": "3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补"
   },
   "standardExports": {
     "toString": "Object.toString is implicit; not a TypeScript lexical global or standalone completion target."
