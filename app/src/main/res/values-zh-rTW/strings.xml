@@ -3199,6 +3199,14 @@
     <string name="text_theme_preview_unavailable_for_filter">不在目前篩選範圍內</string>
     <string name="text_theme_preview_use">使用</string>
     <string name="text_theme_previewer">主題預覽器</string>
+    <string name="text_three_stove_agent_link_unavailable">3-Stove Agent 無法連線至 AutoJs6 (%1$s). %2$s</string>
+    <string name="text_three_stove_agent_unavailable_disabled">請在外掛中心啟用 3-Stove Agent, 並確認系統設定中沒有停用該應用程式.</string>
+    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent 與目前版本的 AutoJs6 不相容. 請將兩者都更新至最新版本.</string>
+    <string name="text_three_stove_agent_unavailable_no_response">3-Stove Agent 的服務沒有回應. 請在系統設定中允許 3-Stove Agent 自動啟動及在背景執行, 然後重試.</string>
+    <string name="text_three_stove_agent_unavailable_not_activated">請先開啟一次 3-Stove Agent 應用程式, 然後重試.</string>
+    <string name="text_three_stove_agent_unavailable_not_installed">請在外掛中心安裝 3-Stove Agent.</string>
+    <string name="text_three_stove_agent_unavailable_not_trusted">請在外掛中心授權 3-Stove Agent. 如果其簽章未被識別, 請在 3-Stove Agent 中開啟 AutoJs6 以確認簽章.</string>
+    <string name="text_three_stove_agent_unavailable_request_dropped">連線請求未通過驗證, 或指令碼目錄設定無效. 請將 3-Stove Agent 更新至最新版本後重試.</string>
     <string name="text_time">時間</string>
     <string name="text_time_count_limit">最多 %1$d 個時刻</string>
     <string name="text_time_format">時間格式</string>

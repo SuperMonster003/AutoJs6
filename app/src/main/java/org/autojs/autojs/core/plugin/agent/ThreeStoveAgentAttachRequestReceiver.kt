@@ -17,15 +17,35 @@ import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
  * of caller identity, and Binder.getCallingUid() in onReceive identifies the delivery process.
  * The plugin supplies an immutable PendingIntent created in its own UID as an identity token.
  * It is never sent or retained. This also works on Android versions without sentFromUid.
+ *
+ * A request that ends here is recorded as the `reason` of `ai.agent.status()` and named in one global
+ * log line. When the plugin sends the request ordered (3-Stove Agent 1.4.0+), the result carries
+ * [ThreeStoveAgentActions.ATTACH_REPLY_ACCEPTED] or that reason (feedback-680 P3.2).
  */
 class ThreeStoveAgentAttachRequestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (!isAuthorizedRequest(context, intent)) {
+        val proven = hasPluginIdentity(context, intent)
+        val authorized = proven && isAuthorized(context)
+        val configuration = if (authorized) requestedConfiguration(intent).getOrNull() else null
+        val owner = ThreeStoveAgentConnectionOwner.get(context)
+        ThreeStoveAgentUnavailableReason.ofRequest(proven, authorized, configuration != null)?.let { reason ->
             // Neither extras nor parser exceptions belong in the host log.
-            Log.i(TAG, "Attach request rejected: identity not authorized")
+            Log.i(TAG, "Attach request dropped: ${reason.code}")
+            reply(reason.code)
+            owner.requestDropped(reason)
             return
         }
-        deliver(context, intent)
+        if (isOrderedBroadcast) {
+            // Package metadata only; the connection itself runs off the main thread.
+            reply(ThreeStoveAgentUnavailableReason.replyFor(runCatching { ThreeStoveAgentPluginInspector.inspect(context) }
+                .getOrDefault(ThreeStoveAgentInspection(ThreeStoveAgentUiState.FAILED)).state))
+        }
+        owner.requestFromPlugin(requireNotNull(configuration).value)
+    }
+
+    /** Plain broadcasts (3-Stove Agent before 1.4.0) take no result. */
+    private fun reply(data: String) {
+        if (isOrderedBroadcast) setResult(ThreeStoveAgentActions.ATTACH_RESULT_ANSWERED, data, null)
     }
 
     /** What the plugin's "Open AutoJs6" request asks of the main activity. */
@@ -68,11 +88,6 @@ class ThreeStoveAgentAttachRequestReceiver : BroadcastReceiver() {
             val extras = Bundle(from.extras ?: return to)
             extras.keySet().toList().filter { it !in FOREGROUND_EXTRAS }.forEach(extras::remove)
             return to.putExtras(extras)
-        }
-
-        private fun deliver(context: Context, intent: Intent) {
-            val configuration = requestedConfiguration(intent).getOrNull() ?: return
-            ThreeStoveAgentConnectionOwner.get(context).requestFromPlugin(configuration.value)
         }
 
         private class Requested(val value: String?)

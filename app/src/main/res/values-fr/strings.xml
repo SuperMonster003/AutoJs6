@@ -3202,6 +3202,14 @@
     <string name="text_theme_preview_unavailable_for_filter">Indisponible pour le filtre actuel</string>
     <string name="text_theme_preview_use">Utiliser</string>
     <string name="text_theme_previewer">Aperçu des thèmes</string>
+    <string name="text_three_stove_agent_link_unavailable">3-Stove Agent n\'a pas pu se connecter à AutoJs6 (%1$s). %2$s</string>
+    <string name="text_three_stove_agent_unavailable_disabled">Activez 3-Stove Agent dans le centre de plugins et vérifiez que l\'application n\'est pas désactivée dans les paramètres système.</string>
+    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent et cette version d\'AutoJs6 sont incompatibles. Mettez-les tous les deux à jour vers la dernière version.</string>
+    <string name="text_three_stove_agent_unavailable_no_response">Le service 3-Stove Agent n\'a pas répondu. Autorisez 3-Stove Agent à démarrer automatiquement et à s\'exécuter en arrière-plan dans les paramètres système, puis réessayez.</string>
+    <string name="text_three_stove_agent_unavailable_not_activated">Ouvrez une fois l\'application 3-Stove Agent, puis réessayez.</string>
+    <string name="text_three_stove_agent_unavailable_not_installed">Installez 3-Stove Agent depuis le centre de plugins.</string>
+    <string name="text_three_stove_agent_unavailable_not_trusted">Autorisez 3-Stove Agent dans le centre de plugins. Si sa signature n\'est pas reconnue, ouvrez AutoJs6 depuis 3-Stove Agent pour la confirmer.</string>
+    <string name="text_three_stove_agent_unavailable_request_dropped">La demande de connexion a échoué à la vérification ou contenait des paramètres de répertoires de scripts non valides. Mettez à jour 3-Stove Agent vers la dernière version, puis réessayez.</string>
     <string name="text_time">Heure</string>
     <string name="text_time_count_limit">Au plus %1$d heures</string>
     <string name="text_time_format">Format de l\'heure</string>

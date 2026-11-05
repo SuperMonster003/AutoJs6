@@ -3202,6 +3202,14 @@
     <string name="text_theme_preview_unavailable_for_filter">Недоступно для текущего фильтра</string>
     <string name="text_theme_preview_use">Использовать</string>
     <string name="text_theme_previewer">Предпросмотр тем</string>
+    <string name="text_three_stove_agent_link_unavailable">Не удалось подключить 3-Stove Agent к AutoJs6 (%1$s). %2$s</string>
+    <string name="text_three_stove_agent_unavailable_disabled">Включите 3-Stove Agent в центре плагинов и убедитесь, что приложение не отключено в настройках системы.</string>
+    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent несовместим с этой версией AutoJs6. Обновите оба приложения до последней версии.</string>
+    <string name="text_three_stove_agent_unavailable_no_response">Служба 3-Stove Agent не ответила. Разрешите 3-Stove Agent автозапуск и работу в фоне в настройках системы, затем повторите попытку.</string>
+    <string name="text_three_stove_agent_unavailable_not_activated">Откройте приложение 3-Stove Agent один раз, затем повторите попытку.</string>
+    <string name="text_three_stove_agent_unavailable_not_installed">Установите 3-Stove Agent из центра плагинов.</string>
+    <string name="text_three_stove_agent_unavailable_not_trusted">Авторизуйте 3-Stove Agent в центре плагинов. Если его подпись не распознана, откройте AutoJs6 из 3-Stove Agent, чтобы подтвердить её.</string>
+    <string name="text_three_stove_agent_unavailable_request_dropped">Запрос на подключение не прошёл проверку или содержал недопустимые настройки каталогов скриптов. Обновите 3-Stove Agent до последней версии и повторите попытку.</string>
     <string name="text_time">Время</string>
     <string name="text_time_count_limit">Не более %1$d значений времени</string>
     <string name="text_time_format">Формат времени</string>

@@ -145,6 +145,27 @@ object ThreeStoveAgentContract {
         MODEL_EVENT_COMPLETED, MODEL_EVENT_FAILED, MODEL_EVENT_CANCELLED,
     )
 
+    /**
+     * Why the plugin cannot be linked now. Hosts since 6.8.1 report one as `reason` next to
+     * ERROR_PLUGIN_UNAVAILABLE in the script link status and as the reply of an ordered attach
+     * broadcast (ThreeStoveAgentActions.ATTACH_RESULT_ANSWERED). The contract version is unchanged:
+     * older hosts send neither, and a peer must treat an unknown value like a missing one.
+     */
+    const val UNAVAILABLE_REASON_NOT_INSTALLED = "NOT_INSTALLED"
+    const val UNAVAILABLE_REASON_NOT_TRUSTED = "NOT_TRUSTED"
+    const val UNAVAILABLE_REASON_DISABLED = "DISABLED"
+    const val UNAVAILABLE_REASON_NOT_ACTIVATED = "NOT_ACTIVATED"
+    const val UNAVAILABLE_REASON_INCOMPATIBLE = "INCOMPATIBLE"
+    const val UNAVAILABLE_REASON_NO_RESPONSE = "NO_RESPONSE"
+    const val UNAVAILABLE_REASON_REQUEST_DROPPED = "REQUEST_DROPPED"
+
+    @JvmField
+    val UNAVAILABLE_REASONS: Set<String> = linkedSetOf(
+        UNAVAILABLE_REASON_NOT_INSTALLED, UNAVAILABLE_REASON_NOT_TRUSTED, UNAVAILABLE_REASON_DISABLED,
+        UNAVAILABLE_REASON_NOT_ACTIVATED, UNAVAILABLE_REASON_INCOMPATIBLE, UNAVAILABLE_REASON_NO_RESPONSE,
+        UNAVAILABLE_REASON_REQUEST_DROPPED,
+    )
+
     const val ERROR_PLUGIN_UNAVAILABLE = "PLUGIN_UNAVAILABLE"
     const val ERROR_LINK_DETACHED = "LINK_DETACHED"
     const val ERROR_HOST_UNAVAILABLE = "HOST_UNAVAILABLE"

@@ -55,6 +55,7 @@ object ThreeStoveAgentUiPolicy {
         ThreeStoveAgentUiState.AUTHORIZATION_REQUIRED -> "3-Stove Agent is not authorized; authorize it in AutoJs6 Plugin Center"
         ThreeStoveAgentUiState.TRUST_CONFIRMATION_REQUIRED -> "3-Stove Agent has an unrecognized signature; tap \"Open AutoJs6\" in 3-Stove Agent to confirm it"
         ThreeStoveAgentUiState.INCOMPATIBLE -> "3-Stove Agent and this AutoJs6 build are incompatible; install compatible versions"
+        ThreeStoveAgentUiState.FAILED -> "3-Stove Agent did not respond; allow it to start automatically and run in the background, then try again"
         else -> "Check 3-Stove Agent in AutoJs6 Plugin Center"
     }
 }

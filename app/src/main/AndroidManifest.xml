@@ -1077,6 +1077,10 @@
             <intent-filter>
                 <action android:name="org.autojs.autojs6.action.THREE_STOVE_AGENT_ATTACH" />
             </intent-filter>
+            <!-- Answers ordered attach requests (ThreeStoveAgentActions.META_ATTACH_REPLY, feedback-680 P3.2). -->
+            <meta-data
+                android:name="org.autojs.autojs6.meta.THREE_STOVE_AGENT_ATTACH_REPLY"
+                android:value="1" />
         </receiver>
 
         <receiver

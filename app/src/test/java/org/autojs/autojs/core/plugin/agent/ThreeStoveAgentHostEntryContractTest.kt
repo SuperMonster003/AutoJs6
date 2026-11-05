@@ -43,8 +43,12 @@ class ThreeStoveAgentHostEntryContractTest {
                 .associate { it.getAttribute("name") to it.textContent }
         }
         val english = translated.getValue("values")
-        // Only the task page and signer prompts remain: unavailable states open Plugin Center instead.
-        assertEquals(setOf("prompt_three_stove_agent_launcher_unavailable", "prompt_three_stove_agent_trust"), english.keys)
+        // The task page and signer prompts, plus the global log line of a plugin request that ended
+        // unhandled (feedback-680 P3.2); unavailable states still open Plugin Center instead of a guide.
+        assertEquals(setOf("prompt_three_stove_agent_launcher_unavailable", "prompt_three_stove_agent_trust",
+            "text_three_stove_agent_link_unavailable") + ThreeStoveAgentUnavailableReason.entries.map {
+            "text_three_stove_agent_unavailable_" + it.name.lowercase()
+        }, english.keys)
         assertEquals(english, translated.getValue("values-en"))
         translated.forEach { (locale, values) ->
             assertEquals(locale, english.keys, values.keys)

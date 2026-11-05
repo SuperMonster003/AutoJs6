@@ -4,15 +4,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.autojs.autojs.AutoJs
 import org.autojs.autojs.core.plugin.center.PluginStateChangeRegistry
 import org.autojs.autojs.core.plugin.center.PluginWakeManager
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
 import org.autojs.autojs.core.pref.keys.ExtensibilityKeys
+import org.autojs.autojs6.R
 
 data class ThreeStoveAgentConnectionState(val state: ThreeStoveAgentUiState, val status: ThreeStoveAgentLinkStatus = ThreeStoveAgentLinkStatus())
 
@@ -25,6 +28,7 @@ class ThreeStoveAgentConnectionOwner internal constructor(
     observePluginChanges: Boolean = true,
     private val readRootConfiguration: () -> String = ExtensibilityKeys::threeStoveAgentScriptRootConfigurationText,
     private val saveRootConfiguration: (String) -> Unit = ExtensibilityKeys::setThreeStoveAgentScriptRootConfigurationText,
+    private val reportUnhandledRequest: (ThreeStoveAgentUnavailableReason) -> Unit = { reason -> writeGlobalLog(context.applicationContext, reason) },
 ) {
     private val context = context.applicationContext
     private val operation = Mutex()
@@ -60,10 +64,34 @@ class ThreeStoveAgentConnectionOwner internal constructor(
 
     /**
      * A background request from the plugin only connects. When the plugin is unavailable, its own
-     * workbench explains why; the host keeps no guide to show later on an unrelated screen.
+     * workbench explains why; the host keeps no guide to show later on an unrelated screen, but one
+     * global log line names the reason (feedback-680 P3.2).
      */
     fun requestFromPlugin(configuration: String? = null) {
-        connect(configuration = configuration)
+        val job = connect(configuration = configuration)
+        scope.launch {
+            val result = try {
+                job.await()
+            } catch (_: CancellationException) {
+                // A newer request replaced this one and reports for itself.
+                return@launch
+            }
+            if (result.state != ThreeStoveAgentUiState.ATTACHED) {
+                ThreeStoveAgentUnavailableReason.of(result.state)?.let(::reportUnhandled)
+            }
+        }
+    }
+
+    /** The receiver ended a plugin request before connecting: record and log why. */
+    fun requestDropped(reason: ThreeStoveAgentUnavailableReason) {
+        scope.launch {
+            operation.withLock { withContext(Dispatchers.IO) { controller.markUnavailable(reason) } }
+            reportUnhandled(reason)
+        }
+    }
+
+    private fun reportUnhandled(reason: ThreeStoveAgentUnavailableReason) {
+        runCatching { reportUnhandledRequest(reason) }
     }
 
     /** Called on the main thread, including script requests marshalled here by ensureConnected. */
@@ -84,7 +112,12 @@ class ThreeStoveAgentConnectionOwner internal constructor(
                     inspection = inspect()
                 }
                 availability.value = inspection.state
-                if (inspection.state != ThreeStoveAgentUiState.AVAILABLE) return@withLock inspection
+                if (inspection.state != ThreeStoveAgentUiState.AVAILABLE) {
+                    ThreeStoveAgentUnavailableReason.of(inspection.state)?.let { reason ->
+                        withContext(Dispatchers.IO) { controller.markUnavailable(reason) }
+                    }
+                    return@withLock inspection
+                }
                 try {
                     withContext(Dispatchers.IO) {
                         if (controller.status.value.state == "attached") {
@@ -99,7 +132,10 @@ class ThreeStoveAgentConnectionOwner internal constructor(
                     // Disablement can race a slow bind. Recheck before exposing the completed link.
                     val current = inspect()
                     if (current.state != ThreeStoveAgentUiState.AVAILABLE) {
-                        withContext(Dispatchers.IO) { controller.detach("plugin-unavailable") }
+                        withContext(Dispatchers.IO) {
+                            controller.detach("plugin-unavailable")
+                            ThreeStoveAgentUnavailableReason.of(current.state)?.let { controller.markUnavailable(it) }
+                        }
                         availability.value = current.state
                         current
                     } else inspection.copy(state = ThreeStoveAgentUiState.ATTACHED)
@@ -137,6 +173,8 @@ class ThreeStoveAgentConnectionOwner internal constructor(
                     if (inspection.state != ThreeStoveAgentUiState.AVAILABLE && controller.status.value.state in setOf("attaching", "attached", "failed")) {
                         withContext(Dispatchers.IO) { controller.detach("plugin-unavailable") }
                     }
+                    // A reason recorded by an earlier attempt no longer applies once the plugin is usable.
+                    if (inspection.state == ThreeStoveAgentUiState.AVAILABLE) withContext(Dispatchers.IO) { controller.clearUnavailable() }
                     availability.value = inspection.state
                 }
             }
@@ -152,6 +190,15 @@ class ThreeStoveAgentConnectionOwner internal constructor(
         internal val ROOT_CONFIGURATION_KEY: String
             get() = ExtensibilityKeys.THREE_STOVE_AGENT_SCRIPT_ROOT_CONFIGURATION.name
         @Volatile private var instance: ThreeStoveAgentConnectionOwner? = null
+
+        /** The global console may not exist yet in this process; a missing log never fails the request. */
+        private fun writeGlobalLog(context: Context, reason: ThreeStoveAgentUnavailableReason) {
+            val message = context.getString(R.string.text_three_stove_agent_link_unavailable, reason.code, context.getString(reason.nextStep))
+            Log.w(TAG, "Plugin attach request not completed: ${reason.code}")
+            runCatching { AutoJs.instance.globalConsole.warn(message) }
+        }
+
+        private const val TAG = "ThreeStoveAgentLink"
         fun get(context: Context): ThreeStoveAgentConnectionOwner = instance ?: synchronized(this) {
             instance ?: ThreeStoveAgentConnectionOwner(context).also { instance = it }
         }

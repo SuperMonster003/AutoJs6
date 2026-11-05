@@ -97,6 +97,8 @@ internal class ThreeStoveAgentRunRegistry(private val controller: ThreeStoveAgen
         addProperty("state", status.state); addProperty("queuedCount", status.queuedCount)
         status.runningRunId?.let { addProperty("runningRunId", it) }
         status.errorCode?.let { addProperty("errorCode", it) }
+        // Why the last connection could not be made (feedback-680 P3.2); only next to errorCode.
+        status.reason?.takeIf { status.errorCode != null }?.let { addProperty("reason", it) }
     }
     /** Delegated applications see only their own active IDs and queue count; this never connects. */
     fun status(visible: (String) -> Boolean): JsonObject = status().apply {

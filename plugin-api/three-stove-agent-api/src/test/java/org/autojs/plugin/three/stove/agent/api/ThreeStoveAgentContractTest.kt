@@ -17,6 +17,9 @@ class ThreeStoveAgentContractTest {
         assertEquals("org.autojs.permission.PLUGIN", ThreeStoveAgentActions.PLUGIN_PERMISSION)
         assertEquals("org.autojs.autojs6.action.THREE_STOVE_AGENT_ATTACH", ThreeStoveAgentActions.ACTION_ATTACH_REQUEST)
         assertEquals("org.autojs.autojs6.extra.THREE_STOVE_AGENT_ATTACH_IDENTITY", ThreeStoveAgentActions.EXTRA_ATTACH_IDENTITY)
+        assertEquals(1, ThreeStoveAgentActions.ATTACH_RESULT_ANSWERED)
+        assertEquals("ACCEPTED", ThreeStoveAgentActions.ATTACH_REPLY_ACCEPTED)
+        assertEquals("org.autojs.autojs6.meta.THREE_STOVE_AGENT_ATTACH_REPLY", ThreeStoveAgentActions.META_ATTACH_REPLY)
         assertEquals("three-stove-agent", ThreeStoveAgentIds.PLUGIN_ID)
         assertEquals("three-stove-agent", ThreeStoveAgentIds.ENGINE)
         assertEquals("default", ThreeStoveAgentIds.VARIANT_DEFAULT)
@@ -88,6 +91,18 @@ class ThreeStoveAgentContractTest {
             "NODE_NOT_FOUND", "SCREEN_LOCKED", "SCRIPT_NOT_REGISTERED", "SCRIPT_TIMEOUT",
             "SCRIPT_FAILED", "OCR_PLUGIN_REQUIRED", "USER_DENIED", "USER_TIMEOUT", "BUDGET_EXCEEDED", "CANCELLED",
         )))
+    }
+
+    @Test
+    fun unavailableReasonsAreStableAndDistinctFromTheAttachReply() {
+        val fields = ThreeStoveAgentContract::class.java.fields.filter { it.name.startsWith("UNAVAILABLE_REASON_") }
+        assertEquals(fields.map { it.get(null) as String }.toSet(), ThreeStoveAgentContract.UNAVAILABLE_REASONS)
+        assertEquals(
+            setOf("NOT_INSTALLED", "NOT_TRUSTED", "DISABLED", "NOT_ACTIVATED", "INCOMPATIBLE", "NO_RESPONSE", "REQUEST_DROPPED"),
+            ThreeStoveAgentContract.UNAVAILABLE_REASONS,
+        )
+        assertFalse(ThreeStoveAgentActions.ATTACH_REPLY_ACCEPTED in ThreeStoveAgentContract.UNAVAILABLE_REASONS)
+        assertEquals(2, ThreeStoveAgentContract.CONTRACT_VERSION)
     }
 
     @Test

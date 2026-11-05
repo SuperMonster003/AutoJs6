@@ -36,6 +36,7 @@ class ThreeStoveAgentUiStateTest {
             ThreeStoveAgentUiPolicy.unavailableHint(ThreeStoveAgentUiState.PLUGIN_DISABLED))
         val hints = ThreeStoveAgentUiState.entries.filter(ThreeStoveAgentUiPolicy::needsGuide).map(ThreeStoveAgentUiPolicy::unavailableHint)
         assertTrue(hints.all { it.contains("3-Stove Agent") && !it.contains("Three Stove Agent") })
-        assertEquals("Each specific state has its own hint", 8, hints.toSet().size)
+        assertEquals("Each specific state has its own hint", 9, hints.toSet().size)
+        assertTrue(ThreeStoveAgentUiPolicy.unavailableHint(ThreeStoveAgentUiState.FAILED).contains("background"))
     }
 }

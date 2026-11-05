@@ -3204,6 +3204,14 @@
     <string name="text_theme_preview_unavailable_for_filter">현재 필터에서 사용할 수 없음</string>
     <string name="text_theme_preview_use">사용</string>
     <string name="text_theme_previewer">테마 미리 보기</string>
+    <string name="text_three_stove_agent_link_unavailable">AutoJs6와 3-Stove Agent를 연결하지 못했습니다 (%1$s). %2$s</string>
+    <string name="text_three_stove_agent_unavailable_disabled">플러그인 센터에서 3-Stove Agent를 활성화하고, 시스템 설정에서 앱이 비활성화되지 않았는지 확인하세요.</string>
+    <string name="text_three_stove_agent_unavailable_incompatible">3-Stove Agent와 현재 버전의 AutoJs6가 호환되지 않습니다. 둘 다 최신 버전으로 업데이트하세요.</string>
+    <string name="text_three_stove_agent_unavailable_no_response">3-Stove Agent 서비스가 응답하지 않았습니다. 시스템 설정에서 3-Stove Agent의 자동 시작과 백그라운드 실행을 허용한 후 다시 시도하세요.</string>
+    <string name="text_three_stove_agent_unavailable_not_activated">3-Stove Agent 앱을 한 번 연 후 다시 시도하세요.</string>
+    <string name="text_three_stove_agent_unavailable_not_installed">플러그인 센터에서 3-Stove Agent를 설치하세요.</string>
+    <string name="text_three_stove_agent_unavailable_not_trusted">플러그인 센터에서 3-Stove Agent를 승인하세요. 서명이 인식되지 않으면 3-Stove Agent에서 AutoJs6를 열어 서명을 확인하세요.</string>
+    <string name="text_three_stove_agent_unavailable_request_dropped">연결 요청이 검증에 실패했거나 스크립트 디렉터리 설정이 잘못되었습니다. 3-Stove Agent를 최신 버전으로 업데이트한 후 다시 시도하세요.</string>
     <string name="text_time">시간</string>
     <string name="text_time_count_limit">시각은 최대 %1$d개입니다</string>
     <string name="text_time_format">시간 형식</string>

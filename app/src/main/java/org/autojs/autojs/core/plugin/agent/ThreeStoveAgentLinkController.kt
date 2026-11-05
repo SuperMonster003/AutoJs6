@@ -29,6 +29,8 @@ data class ThreeStoveAgentLinkStatus(
     val runningRunId: String? = null,
     val queuedCount: Int = 0,
     val errorCode: String? = null,
+    /** A [ThreeStoveAgentUnavailableReason.code] next to PLUGIN_UNAVAILABLE: why the last connection could not be made. */
+    val reason: String? = null,
 )
 
 /** Owns leases and both brokers. Reattachment restores a link only; it never replays a run. */
@@ -120,6 +122,22 @@ class ThreeStoveAgentLinkController(
         notifyLoss(C.ERROR_LINK_DETACHED)
     }
 
+    /**
+     * Records why a connection was not attempted or was refused, without touching a live link. The
+     * state stays detached (or failed after a failed attach); only errorCode and reason are added.
+     */
+    internal suspend fun markUnavailable(reason: ThreeStoveAgentUnavailableReason): Unit = mutex.withLock {
+        if (active != null) return@withLock
+        val state = status.value.state.takeIf { it == C.LINK_STATE_FAILED } ?: C.LINK_STATE_DETACHED
+        publish(ThreeStoveAgentLinkStatus(state, errorCode = C.ERROR_PLUGIN_UNAVAILABLE, reason = reason.code))
+    }
+
+    /** Forgets a recorded reason once the plugin is usable again; a failed attach stays failed. */
+    internal suspend fun clearUnavailable(): Unit = mutex.withLock {
+        val current = status.value
+        if (active == null && current.state == C.LINK_STATE_DETACHED && current.reason != null) publish(ThreeStoveAgentLinkStatus())
+    }
+
     suspend fun updateConfig(configJson: String): Unit = mutex.withLock {
         updateConfigLocked(configJson)
     }
@@ -165,7 +183,7 @@ class ThreeStoveAgentLinkController(
             brokers?.destroy(reason("attach-failed"))
             runCatching { leased?.bindingLease?.close() }
             policy.failed(generation)
-            publish(ThreeStoveAgentLinkStatus("failed", errorCode = C.ERROR_PLUGIN_UNAVAILABLE))
+            publish(ThreeStoveAgentLinkStatus("failed", errorCode = C.ERROR_PLUGIN_UNAVAILABLE, reason = ThreeStoveAgentUnavailableReason.NO_RESPONSE.code))
             // Deliberately no retry: the plugin may have accepted attach before the transport failed.
             throw error
         }
@@ -177,7 +195,7 @@ class ThreeStoveAgentLinkController(
         release(current, "plugin-died")
         notifyLoss(C.ERROR_PLUGIN_UNAVAILABLE)
         val delayMs = policy.died(generation, runCatching { available() }.getOrDefault(false))
-        publish(ThreeStoveAgentLinkStatus("failed", errorCode = C.ERROR_PLUGIN_UNAVAILABLE))
+        publish(ThreeStoveAgentLinkStatus("failed", errorCode = C.ERROR_PLUGIN_UNAVAILABLE, reason = ThreeStoveAgentUnavailableReason.NO_RESPONSE.code))
         if (delayMs != null) {
             val nextGeneration = policy.generation
             rebindJob = scope.launch {
