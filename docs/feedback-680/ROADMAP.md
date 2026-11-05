@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条, 0 / 23 完成)
+更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, 共 26 条, 0 / 26 完成)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -26,12 +26,13 @@
 | P4 后台切回变黑与崩溃 (F2) | 真机复现并拿到日志, 或排除; LogActivity 有状态恢复; 编辑器进程重建恢复有用例 | P4.1-P4.3 勾选 | XQ-AT72 (Android 12, 已装 Macaw 1.4.0 并可开常驻唤醒) | 1 |
 | P5 引导与迁移说明 (F7) | 缺插件时弹引导对话框直达向导; 文档站有 "从 6.7 升级到 6.8" 页 (zh-Hans) | P5.1-P5.3 勾选 | 任一真机 | 1 (P1 之后) |
 | P6 收口 | changelog zh-Hans 6.8.1 条目; 本文与看板回填; 给维护者的群回复要点 | P6.1-P6.3 勾选 | 无 | 0.5 (P1-P5 之后) |
+| P7 服务端模式诊断 (F19, 2026-11-05 Q11 新增) | 抽屉 "服务端模式" 开关 "一点就自动关闭" 的四个嫌疑逐一复现或排除; 启动失败的原因用对话框说明 (权限 / 端口占用 / 其他), mDNS 注册失败不影响监听, 失败后再点能重新走完整流程; 给群友的回复要点写好 | P7.1-P7.3 勾选, AVD_API_37.1_16K 上四个嫌疑修复前后各有证据, G8441 正常路径与端口占用有证据 | AVD_API_37.1_16K (API 37) + G8441 BH900ASK9E (Android 9) | 1 |
 
-共 23 条: P1 5 条, P2 5 条, P3 4 条, P4 3 条, P5 3 条, P6 3 条.
+共 26 条: P1 5 条, P2 5 条, P3 4 条, P4 3 条, P5 3 条, P6 3 条, P7 3 条.
 
-并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P6 依赖全部.
+并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P6 依赖全部 (含 P7).
 
-进度 (2026-11-05): 0 / 23. 第一批卡片 P1-P4 立项当日发出.
+进度 (2026-11-05): 0 / 26. 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片.
 
 ---
 
@@ -59,6 +60,7 @@
 | F16 | 插件中心列出 "MLKit Auto.js Pro插件 1.1 (2) hyb1996 [未知描述]", 用户疑惑 AutoJs Pro 插件能否用 | 低 | 索引里的非官方 / 旧条目显示为未知描述 | P1.4 |
 | F17 | 体积与引擎的一般疑问 | 不立项 | 已有文档 | 无 |
 | F18 | so / dex 能否直接打包 | 不立项 | 已有打包能力 | 无 |
+| F19 | 升级 6.8 后抽屉 "服务端模式" 开关点一下又自动关闭, 重启手机无效, 没有任何提示 (QQ 群, 2026-11-05, 维护者转述; 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 6.8.0 起 targetSdk 37, 服务端模式先申请 ACCESS_LOCAL_NETWORK (`JsonSocketServerTool.kt:26-30`, `32bcd6c594`); 抽屉开关切换走 `DrawerMenuToggleableItem.toggle` 的后台线程分支 (`JsonSocketServerTool` 未声明 `isInMainThread`, 客户端模式的 `JsonSocketClientTool.kt:75` 声明了), 而 `LocalNetworkPermission.request` 要在主线程注册生命周期观察者 (`LocalNetworkPermission.kt:46-48`), 异常被 `SocketItemHelper.toggle` 的 runCatching 吞掉, 疑为 API 37 未授权时静默回弹的根因 (待 P7.1 复现); 其他嫌疑: 端口 7347 被占用 (只有 toast), mDNS 注册异常, 启动时恢复监听与手动切换竞争 | P7 |
 
 正面反馈 (供 changelog 与文档措辞参考): 唤醒词场景 "爽爆了", 新向导 "现在这么牛逼了吗". 群友自发的绕过方法 (浏览器下载 APK, 复制链接, 多刷几次) 是 P1.2 兜底入口的直接依据.
 
@@ -153,6 +155,14 @@
 - [ ] P6.2 本文回填: 第 0 节进度, 附录 C 证据索引, 附录 B 收口; 看板已完成批次摘要.
 - [ ] P6.3 给维护者的群回复要点汇总 (共享笔记 `feedback-680-replies.md`): 对 F1-F5, F7, F8 各一两句, 指向 6.8.1.
 
+### P7 服务端模式诊断 (F19; AVD_API_37.1_16K + G8441 BH900ASK9E; 2026-11-05 Q11 新增)
+
+四个嫌疑: H1 API 37 设备上本地网络权限未授予 / 被拒 (含抽屉开关在后台线程申请权限, HyperOS 可能的自动拒绝或权限页命名差异), 开关回弹且无说明; H2 端口 7347 被占用 (同机另一个 AutoJs6 变体 / 残留进程), 只有一闪而过的 toast; H3 mDNS 注册抛异常, 本来已成功的监听被整体判为失败; H4 启动时恢复监听与手动切换竞争, 或启动失败后状态未复位, 第二次点击静默无效.
+
+- [ ] P7.1 复现与定位: AVD_API_37.1_16K (预置, 勿删; 冷引导后约 1 分钟内 LMK 会杀前台进程, 等稳定再测) 用 debug 宿主逐一复现 H1-H4: H1 用 `adb shell pm revoke / grant` 切换 ACCESS_LOCAL_NETWORK (真机上的授权对话框由维护者手动点); H2 先起一个占用 7347 的监听再开开关; H3 临时让 `register` 抛异常或在无 NSD 的环境验证; H4 开 "启动时恢复监听" 后冷启动并立刻手动切换. 每个嫌疑记录是否复现, 开关表现, 有无可见提示, logcat 关键行 (10 行内). 验收: `docs/feedback-680/evidence/p7-reproduce.md` (不含完整日志), 写明哪些嫌疑成立, 以及最可能对应反馈者现象的那一个.
+- [ ] P7.2 修复: (a) 启动失败原因改为可见对话框: 权限被拒显示 "服务端模式需要本地网络权限" 并带 "去授权", 端口占用显示端口号与可能原因 (另一个 AutoJs6 变体 / 上次未退出的进程) 并带 "重试", 其他异常显示异常消息; 文案 zh-Hans + en 两套 strings (其余语言由维护者同步). (b) `DevPluginDiscovery.register` 的异常不得导致监听失败: 捕获, 记日志, 必要时 toast 一次, 监听继续. (c) H4 的状态复位与竞争: 失败后再次点击能重新走完整启动流程, 抽屉开关回弹前已给出原因. (d) 服务端连接管理器状态区显示最近一次启动失败的原因 (改动面大则登记待决). (e) changelog 6.8.1 zh-Hans 加一条通俗说明. 验收: 相关单元测试通过, `:app:compileDebugKotlin` 通过, 本地提交.
+- [ ] P7.3 验证与回复要点: 修复后的 debug 宿主在 AVD_API_37.1_16K 上四个嫌疑各验一次 (H1 看到对话框并在授权后成功启动; H2 对话框 + 重试; H3 监听不受影响; H4 不再静默), G8441 (Android 9, 不需要权限) 验正常路径与端口占用. 验收: `docs/feedback-680/evidence/p7-verify.md`; 群回复要点写到共享笔记 `p7-reply.md` (本地网络权限在 HyperOS 里的入口与名称, 怎样看提示, 6.8.1 的改动), 群回复由维护者自己发.
+
 ---
 
 ## 附录 A. 决策记录 (2026-11-05 两轮选择题)
@@ -167,10 +177,11 @@
 | Q6 | F2 处理 | 派复现子会话 (推荐) / 只做确定的部分 / 暂缓 | 派复现子会话 -> D6 |
 | Q7 | F7 做哪些 | 引导对话框 + 迁移页 (推荐) / 只做宿主对话框 / 只做文档 | 对话框 + 迁移页 -> D7 |
 | Q8 | F8 这轮修吗 | 修并在 AVD 验证 (推荐) / 暂缓 | 修 -> D8 |
+| Q11 | F19 服务端模式开关自动关闭 (2026-11-05 追加反馈) 怎么处理 | 新增阶段 P7 (服务端模式诊断) 并立即发卡片 / 其他选项见调度会话 | 已决 2026-11-05, 维护者选: 新增 P7 并立即发卡片 -> P7 |
 
 ## 附录 B. 待决事项
 
-格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q11 起.
+格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q12 起 (Q11 已用于 P7).
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
@@ -189,6 +200,7 @@
 - 内存诊断: `J/runtime/memory/MemoryDiagnostics.kt`, `MemoryDiagnosticsCore.kt`, `ConsoleView.kt`, `res/xml/fragment_developer_options.xml`.
 - 日志页与主题: `LogActivity`, `res/values/styles.xml`.
 - 缺插件提示: `J/core/opencv/OpenCVHelper.java`, `J/core/plugin/opencv/OpenCvPluginHost.kt`, `J/engine/module/PluginModuleScriptProvider.kt`, `J/core/plugin/scriptmodule/ScriptModulePluginMessages.kt`.
+- 服务端模式 (P7): `J/app/tool/JsonSocketServerTool.kt`, `AbstractJsonSocketTool.kt`; `J/ui/main/drawer/DrawerFragment.kt` (服务端模式条目), `DrawerMenuToggleableItem.kt`, `SocketItemHelper.kt`; `J/pluginclient/DevPluginService.kt` (`enableLocalServer`, `Port.AJ_SERVER` = 7347), `JsonSocketServer.kt`, `DevPluginDiscovery.kt`, `RemoteServerStarter.kt`; `J/permission/LocalNetworkPermission.kt`; `J/ui/devplugin/ServerModeManagerDialog.kt`; 证据 `docs/feedback-680/evidence/p7-reproduce.md`, `p7-verify.md`.
 - Stove: 宿主 `ThreeStoveAgentAttachRequestReceiver.kt`, `ThreeStoveAgentPluginHost.kt`, `PluginToolRegistry.kt`, `NodeBridgePluginToolsBridge.kt`; 插件仓库 `AutoJs6-Plugin-Three-Stove-Agent` (`LauncherActivity.kt:214-243`, `ThreeStoveAgentPluginInfo.kt:56`, `values-zh/strings.xml:128, 142-143`, `ROADMAP.md`).
 - Macaw (只读, 转出): `AutoJs6-Plugin-Three-Macaw-Speech` (`ResidentWake.kt`, `ResidentWakeService.kt`, `SessionTable.kt`, `ThreeMacawSpeechService.kt`, `ROADMAP.md` D30 / D39 / P10).
 - 文档站: `AutoJs6-Documentation/api/plugins.md`, `api/bundledLibraries.md`, `api/image.md`, `api/pinyin4j.md`.
