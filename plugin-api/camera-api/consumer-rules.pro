@@ -1,0 +1,2 @@
+-keep class org.autojs.plugin.camera.api.** { *; }
+-dontwarn org.autojs.plugin.camera.api.**

@@ -141,6 +141,7 @@ private val pluginApi = listOf(
     "plugin-tool-api",
     "speech-api",
     "alarm-api",
+    "camera-api",
     "media-studio-api",
 )
 
