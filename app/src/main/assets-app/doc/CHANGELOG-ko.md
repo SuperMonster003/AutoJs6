@@ -8,13 +8,13 @@
 
 ###### 2026/11/05
 
-* `추가` 공식 플러그인이 내보내는 Java 클래스를 6.8.0 이전과 같은 방식으로 스크립트에서 다시 직접 사용 가능 (현재는 Pinyin4j 플러그인 1.4.0 이상이 내보내는 net.sourceforge.pinyin4j 패키지, 예: net.sourceforge.pinyin4j.PinyinHelper)
+* `추가` 공식 플러그인이 내보내는 Java 클래스를 6.8.0 이전과 같은 방식으로 스크립트에서 다시 직접 사용 가능 (현재는 Pinyin4j 플러그인 1.4.0 이상의 Pinyin4j, 예: net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 플러그인 1.0.0 이상의 Apache Commons Lang3, Commons IO, Jackson, 예: org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `수정` RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_
 * `수정` events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](http://issues.autojs6.com/590)_
 * `수정` 플러그인 센터와 하위 페이지에서 아이콘을 시작점으로 목록을 스크롤하거나 홈 탭을 전환할 때 길게 누르기 동작이 잘못 실행되는 문제
 * `수정` 플러그인 업데이트 상세 내용이 앱 언어로 로드되지 않거나 Markdown 형식으로 표시되지 않고, 릴리스 기록 내용이 비어 있거나 버전이 누락되는 문제
 * `개선` 스크립트가 공식 플러그인이 제공하는 Java 클래스를 사용할 때 해당 플러그인이 설치되지 않았거나, 승인되지 않았거나, 비활성화되었거나, 내보내기를 지원하지 않는 이전 버전이면 오류 메시지 뒤에 해당 설치 또는 활성화 안내를 표시
-* `개선` AutoJs6 6.8.0 부터 포함되지 않는 Java 라이브러리 (JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J 등) 의 클래스를 스크립트가 사용하면 오류 메시지 뒤에 해당 라이브러리가 더 이상 포함되지 않는다는 안내와, 대체 모듈이 있으면 그 모듈과 필요한 플러그인을 표시
+* `개선` AutoJs6 6.8.0 부터 포함되지 않는 Java 라이브러리 (JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J 등) 의 클래스를 스크립트가 사용하면 오류 메시지 뒤에 해당 라이브러리가 더 이상 포함되지 않는다는 안내와, 대체 모듈이 있으면 그 모듈과 필요한 플러그인을 표시
 * `개선` runtime.loadDex / loadJar / loadAar 로 파일을 불러온 뒤 Java 패키지 이름을 찾을 때 찾지 못한 이름마다 스택 트레이스를 출력하지 않아, Java 패키지와 클래스에 처음 접근하는 시간이 크게 단축
 * `개선` 플러그인 설치 마법사에 기본적으로 켜진 설명 표시 옵션을 추가하고 선택을 저장, 아이콘을 누르면 닫기 버튼만 있는 상세 정보를 표시하고 길게 누르면 아무 동작도 실행하지 않음
 

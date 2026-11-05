@@ -77,8 +77,8 @@ class PluginJavaPackageMessagesTest {
     fun retiredNamesTheModulesThatReplaceTheLibrary() {
         val retired = { prefix: String -> PluginJavaPackageCatalog.RETIRED.single { it.prefix == prefix } }
         assertEquals(
-            "The Java class org.apache.commons.lang3.StringUtils belongs to Apache Commons Lang3, which AutoJs6 no longer includes since 6.8.0.",
-            PluginJavaPackageMessages.retired("org.apache.commons.lang3.StringUtils", retired("org.apache.commons.lang3"), packaged = false),
+            "The Java class com.ibm.icu.text.Transliterator belongs to ICU4J, which AutoJs6 no longer includes since 6.8.0.",
+            PluginJavaPackageMessages.retired("com.ibm.icu.text.Transliterator", retired("com.ibm.icu"), packaged = false),
         )
         assertEquals(
             "The Java class javax.mail.Session belongs to JavaMail, which AutoJs6 no longer includes since 6.8.0. Use the mail module instead, provided by the plugin \"3-Stamp Mail\" (AutoJs6 > Plugin center).",
@@ -141,10 +141,10 @@ class PluginJavaPackageMessagesTest {
         val retired = { name: String -> PluginJavaPackageMessages.retired(name, PluginJavaPackageCatalog.retiredOf(name)!!) }
         mapOf(
             "Function importClass must be called with a class; had \"[JavaPackage javax.mail.Session]\" instead." to "javax.mail.Session",
-            "TypeError: isBlank is not a function, it is object." to "org.apache.commons.lang3.StringUtils",
+            "TypeError: getInstance is not a function, it is object." to "com.ibm.icu.text.Transliterator",
             "ReferenceError: \"ChineseConverter\" is not defined." to "com.zqc.opencc.android.lib.ChineseConverter",
         ).forEach { (message, name) ->
-            val retiredMisses = listOf("org.apache.commons.lang3.StringUtils.isBlank", "com.zqc.opencc.android.lib.ChineseConverter")
+            val retiredMisses = listOf("com.ibm.icu.text.Transliterator.getInstance", "com.zqc.opencc.android.lib.ChineseConverter")
             assertEquals(message, retired(name), PluginJavaPackageMessages.forMessage(message, none) { retiredMisses })
         }
         // The newest miss that completes the name wins.
@@ -154,6 +154,50 @@ class PluginJavaPackageMessagesTest {
                 listOf("net.sourceforge.pinyin4j.PinyinHelper.of", "net.sourceforge.pinyin4j.format.Other.of")
             },
         )
+    }
+
+    /**
+     * Commons Lang3, Commons IO and Jackson get the guidance of Java Libraries instead of the retired notice, and each of its
+     * packages is answered by its own export: a version that exports only Commons Lang3 leaves Lang3 names alone and asks to
+     * update for the others.
+     */
+    @Test
+    fun javaLibrariesGetsTheGuidanceOfEachPackage() {
+        val lang3 = PluginJavaPackageCatalog.entryOf("org.apache.commons.lang3.StringUtils")!!
+        assertEquals(
+            "The Java class org.apache.commons.lang3.StringUtils is provided by the official plugin \"Java Libraries\", which is not installed. Install the plugin in AutoJs6 > Plugin center.",
+            PluginJavaPackageMessages.unavailable("org.apache.commons.lang3.StringUtils", lang3, Reason.NOT_INSTALLED, packaged = false),
+        )
+        assertEquals(
+            "The Java class org.apache.commons.lang3.StringUtils is provided by the official plugin \"Java Libraries\". Install and enable the plugin (1.0.0 or later) on this device.",
+            PluginJavaPackageMessages.unavailable("org.apache.commons.lang3.StringUtils", lang3, Reason.NOT_INSTALLED, packaged = true),
+        )
+        val lang3Only = PluginJavaPackageState.Installed(
+            versionCode = 1, lastUpdateTime = 2, authorized = true, pluginEnabled = true,
+            exports = setOf("org.apache.commons.lang3"), codePaths = listOf("/data/app/base.apk"),
+        )
+        val unavailable: (String) -> Pair<PluginJavaPackageCatalog.Entry, Reason>? = { name ->
+            PluginJavaPackageCatalog.entryOf(name)?.let { entry -> lang3Only.unavailableReason(entry)?.let { entry to it } }
+        }
+        val incompatible = { name: String ->
+            "The Java class $name is provided by the official plugin \"Java Libraries\", but the installed version does not export it. Update the plugin to 1.0.0 or later in AutoJs6 > Plugin center."
+        }
+        val misses = listOf(
+            "org.apache.commons.lang3.StringUtils.isBlank",
+            "org.apache.commons.io.IOUtils",
+            "org.apache.commons.io.IOUtils.toString",
+            "com.fasterxml.jackson.databind.ObjectMapper",
+        )
+        mapOf(
+            "TypeError: toString is not a function, it is object." to incompatible("org.apache.commons.io.IOUtils"),
+            "TypeError: [JavaPackage com.fasterxml.jackson.databind.ObjectMapper] is not a function, it is object." to incompatible("com.fasterxml.jackson.databind.ObjectMapper"),
+            "ReferenceError: \"ObjectMapper\" is not defined." to incompatible("com.fasterxml.jackson.databind.ObjectMapper"),
+            // The plugin exports Commons Lang3: a Lang3 name that still fails is not a class of it.
+            "TypeError: isBlank is not a function, it is object." to null,
+            "Function importClass must be called with a class; had \"[JavaPackage org.apache.commons.lang3.Typo]\" instead." to null,
+        ).forEach { (message, guidance) ->
+            assertEquals(message, guidance, PluginJavaPackageMessages.forMessage(message, unavailable) { misses })
+        }
     }
 
     @Test

@@ -18,6 +18,8 @@ class PluginJavaPackageCatalogTest {
 
     private val pinyin4j = PluginJavaPackageCatalog.ENTRIES.single { it.prefix == "net.sourceforge.pinyin4j" }
 
+    private val javaLibraries = JAVA_LIBRARIES_PREFIXES.map { prefix -> PluginJavaPackageCatalog.ENTRIES.single { it.prefix == prefix } }
+
     private fun installed(
         authorized: Boolean = true,
         pluginEnabled: Boolean = true,
@@ -70,16 +72,93 @@ class PluginJavaPackageCatalogTest {
             "com.google.mlkit.vision.barcode.BarcodeScanning" to "com.google.mlkit.vision.barcode",
             "com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions" to "com.google.mlkit.vision.text",
             "com.google.mlkit.vision.common.InputImage" to "com.google.mlkit",
-            "org.apache.commons.lang3.StringUtils" to "org.apache.commons.lang3",
+            "com.ibm.icu.text.Transliterator" to "com.ibm.icu",
             "javax.mail.internet.MimeMessage" to "javax.mail",
             "com.zqc.opencc.android.lib.ChineseConverter" to "com.zqc.opencc",
         ).forEach { (name, prefix) -> assertSame(name, retired(prefix), PluginJavaPackageCatalog.itemOf(name)) }
         listOf("com.google.mlkitx.Foo", "org.apache.commons.text.StringEscapeUtils", "javax.crypto.Cipher", "javax.mailx.Session").forEach {
             assertNull(it, PluginJavaPackageCatalog.itemOf(it))
         }
-        assertNull(PluginJavaPackageCatalog.entryOf("org.apache.commons.lang3.StringUtils"))
+        assertNull(PluginJavaPackageCatalog.entryOf("com.ibm.icu.text.Transliterator"))
         assertNull(PluginJavaPackageCatalog.retiredOf("net.sourceforge.pinyin4j.PinyinHelper"))
         assertSame(pinyin4j, PluginJavaPackageCatalog.itemOf("net.sourceforge.pinyin4j.PinyinHelper"))
+    }
+
+    /** Java Libraries 1.0.0 took over Commons Lang3, Commons IO and Jackson: exported entries now, no longer retired. */
+    @Test
+    fun javaLibrariesExportsCommonsLang3CommonsIoAndJackson() {
+        javaLibraries.forEach { entry ->
+            assertEquals(entry.prefix, JAVA_LIBRARIES, entry.packageName)
+            assertEquals(entry.prefix, "java-libraries", entry.engine)
+            assertEquals(entry.prefix, "Java Libraries", entry.title)
+            assertEquals(entry.prefix, "1.0.0", entry.minVersionName)
+            assertNull(entry.prefix, PluginJavaPackageCatalog.RETIRED.firstOrNull { it.prefix == entry.prefix })
+        }
+        // The representative classes of the plugin (its ROADMAP, appendix C), by package.
+        mapOf(
+            "org.apache.commons.lang3.StringUtils" to 0,
+            "org.apache.commons.lang3.time.DateFormatUtils" to 0,
+            "org.apache.commons.lang3.builder.ToStringBuilder" to 0,
+            "org.apache.commons.lang3.tuple.Pair\$Inner" to 0,
+            "org.apache.commons.io.IOUtils" to 1,
+            "org.apache.commons.io.FileUtils" to 1,
+            "org.apache.commons.io.FilenameUtils" to 1,
+            "com.fasterxml.jackson.databind.ObjectMapper" to 2,
+            "com.fasterxml.jackson.databind.JsonNode" to 2,
+            "com.fasterxml.jackson.core.JsonFactory" to 2,
+            "com.fasterxml.jackson.annotation.JsonProperty" to 2,
+            "com.fasterxml.jackson" to 2,
+        ).forEach { (name, index) ->
+            assertSame(name, javaLibraries[index], PluginJavaPackageCatalog.entryOf(name))
+            assertNull(name, PluginJavaPackageCatalog.retiredOf(name))
+        }
+        listOf(
+            "org.apache", "org.apache.commons", "org.apache.commons.lang.StringUtils", "org.apache.commons.lang3x.StringUtils",
+            "org.apache.commons.iox.IOUtils", "org.apache.commons.text.StringEscapeUtils", "org.apache.commons.collections4.ListUtils",
+            "com.fasterxml", "com.fasterxml.jacksonx.Foo", "com.fasterxml.uuid.Generators",
+        ).forEach { assertNull(it, PluginJavaPackageCatalog.itemOf(it)) }
+        // One plugin, one package monitor entry.
+        assertEquals(1, PluginJavaPackageCatalog.PACKAGE_NAMES.count { it == JAVA_LIBRARIES })
+        assertTrue(PluginJavaPackageCatalog.PACKAGE_NAMES.contains(pinyin4j.packageName))
+    }
+
+    /**
+     * The entries of one plugin agree on its engine, title and minimum version: PluginJavaPackages reads the engine of the
+     * first one for the Plugin Center default switch, and the guidance names the title and version of each.
+     */
+    @Test
+    fun entriesOfOnePluginAgree() {
+        PluginJavaPackageCatalog.ENTRIES.groupBy { it.packageName }.forEach { (packageName, entries) ->
+            assertEquals(packageName, 1, entries.map { Triple(it.engine, it.title, it.minVersionName) }.distinct().size)
+        }
+    }
+
+    /** One plugin with several packages: each entry is answered by its own export, the switches apply to all of them. */
+    @Test
+    fun unavailableReasonOfEachPackageOfOnePlugin() {
+        val (lang3, io, jackson) = javaLibraries
+        val all = installed(exports = JAVA_LIBRARIES_PREFIXES.toSet())
+        javaLibraries.forEach { assertNull(it.prefix, all.unavailableReason(it)) }
+        // A version that exports only one of them.
+        val lang3Only = installed(exports = setOf("org.apache.commons.lang3"))
+        assertNull(lang3Only.unavailableReason(lang3))
+        assertEquals(Reason.INCOMPATIBLE, lang3Only.unavailableReason(io))
+        assertEquals(Reason.INCOMPATIBLE, lang3Only.unavailableReason(jackson))
+        // A subpackage or a parent package in the declaration is not the registered package.
+        val nearMisses = installed(exports = setOf("org.apache.commons", "com.fasterxml.jackson.databind", "org.apache.commons.io"))
+        assertEquals(Reason.INCOMPATIBLE, nearMisses.unavailableReason(lang3))
+        assertNull(nearMisses.unavailableReason(io))
+        assertEquals(Reason.INCOMPATIBLE, nearMisses.unavailableReason(jackson))
+        // The switches answer only the packages the version exports; an unexported one is reported as such first.
+        val disabled = installed(pluginEnabled = false, exports = setOf("org.apache.commons.lang3", "com.fasterxml.jackson"))
+        assertEquals(Reason.PLUGIN_DISABLED, disabled.unavailableReason(lang3))
+        assertEquals(Reason.INCOMPATIBLE, disabled.unavailableReason(io))
+        assertEquals(Reason.PLUGIN_DISABLED, disabled.unavailableReason(jackson))
+        assertEquals(Reason.UNAUTHORIZED, installed(authorized = false, exports = setOf("org.apache.commons.io")).unavailableReason(io))
+        javaLibraries.forEach { assertEquals(it.prefix, Reason.NOT_INSTALLED, NotInstalled.unavailableReason(it)) }
+        // The exports of another plugin answer nothing here.
+        assertEquals(Reason.INCOMPATIBLE, installed().unavailableReason(lang3))
+        assertEquals(Reason.INCOMPATIBLE, all.unavailableReason(pinyin4j))
     }
 
     @Test
@@ -120,6 +199,11 @@ class PluginJavaPackageCatalogTest {
 
         // The script modules of the host, one directory each.
         const val MODULES = "src/main/java/org/autojs/autojs/runtime/api/modules"
+
+        const val JAVA_LIBRARIES = "io.github.supermonster003.autojs6.plugin.java.libraries"
+
+        // The packages Java Libraries exports (its meta-data, in this order).
+        val JAVA_LIBRARIES_PREFIXES = listOf("org.apache.commons.lang3", "org.apache.commons.io", "com.fasterxml.jackson")
     }
 
 }

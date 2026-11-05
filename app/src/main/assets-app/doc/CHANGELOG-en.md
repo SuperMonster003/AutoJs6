@@ -8,13 +8,13 @@
 
 ###### 2026/11/05
 
-* `Feature` Scripts can use the Java classes exported by official plugins directly again, written as before 6.8.0 (currently the package net.sourceforge.pinyin4j exported by the Pinyin4j plugin 1.4.0 or later, such as net.sourceforge.pinyin4j.PinyinHelper)
+* `Feature` Scripts can use the Java classes exported by official plugins directly again, written as before 6.8.0 (currently Pinyin4j from the Pinyin4j plugin 1.4.0 or later, such as net.sourceforge.pinyin4j.PinyinHelper; Apache Commons Lang3, Commons IO and Jackson from the Java Libraries plugin 1.0.0 or later, such as org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils and com.fasterxml.jackson.databind.ObjectMapper)
 * `Fix` RunIntentActivity failing to handle files when launching scripts from local paths without the file:// prefix _[`issue #587`](http://issues.autojs6.com/587)_
 * `Fix` Key / touch / gesture / notification / toast event listeners of the events module running on the UI thread instead of the main thread of the script, so that calling click in them made the app unresponsive and blocking methods such as findOne threw errors _[`issue #590`](http://issues.autojs6.com/590)_
 * `Fix` Unintended long-press actions when scrolling lists or switching home tabs starting on a plugin icon in Plugin Center and its subpages
 * `Fix` Plugin update details did not load in the app language or render Markdown, and release history showed empty content or missed versions
 * `Improvement` When a script uses a Java class provided by an official plugin that is not installed, not authorized, disabled or too old to export it, the error message is followed by the matching install or enable guidance
-* `Improvement` When a script uses a class of a Java library AutoJs6 no longer includes since 6.8.0 (such as JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson or ICU4J), the error message is followed by a note that the library is no longer included and, where one exists, the module that replaces it and the plugin it needs
+* `Improvement` When a script uses a class of a Java library AutoJs6 no longer includes since 6.8.0 (such as JavaMail, OpenCC, ML Kit, Jieba Analysis or ICU4J), the error message is followed by a note that the library is no longer included and, where one exists, the module that replaces it and the plugin it needs
 * `Improvement` After runtime.loadDex / loadJar / loadAar, Java package lookups no longer print a stack trace for every name not found, so the first access to Java packages and classes takes much less time
 * `Improvement` The plugin installation wizard remembers a description toggle enabled by default; tapping an icon shows plugin details with only a Close button, and holding it performs no action
 

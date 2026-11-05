@@ -8,13 +8,13 @@
 
 ###### 2026/11/05
 
-* `新增` 腳本可再次直接使用由官方插件匯出的 Java 類, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 插件 1.4.0 或以上版本匯出的 net.sourceforge.pinyin4j 套件, 如 net.sourceforge.pinyin4j.PinyinHelper)
+* `新增` 腳本可再次直接使用由官方插件匯出的 Java 類, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 插件 1.4.0 或以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 或以上版本中的 Apache Commons Lang3, Commons IO 與 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` events 模塊的按鍵 / 觸摸 / 手勢 / 通知 / Toast 事件監聽器在 UI 線程而非腳本主線程執行, 導致其中調用 click 時應用無響應, 調用 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修復` 插件中心及其子頁面從插件圖標開始滑動列表或切換主頁分頁時誤觸發長按操作的問題
 * `修復` 插件更新詳情未按應用程式語言載入及格式化 Markdown, 發行歷史內容為空或遺漏版本的問題
 * `優化` 腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
-* `優化` 腳本使用 6.8.0 起不再內置的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J) 中的類時, 錯誤訊息之後說明該程式庫已不再內置, 有替代模組時一併列出模組與所需插件
+* `優化` 腳本使用 6.8.0 起不再內置的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類時, 錯誤訊息之後說明該程式庫已不再內置, 有替代模組時一併列出模組與所需插件
 * `優化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印異常堆疊, 首次存取 Java 套件與類的耗時明顯降低
 * `優化` 插件安裝精靈支援預設開啟並記憶選擇的插件描述開關, 點擊圖標顯示僅含關閉按鈕的插件詳情, 長按圖標不執行操作
 

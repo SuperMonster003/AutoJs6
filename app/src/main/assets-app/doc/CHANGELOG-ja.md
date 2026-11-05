@@ -8,13 +8,13 @@
 
 ###### 2026/11/05
 
-* `新機能` 公式プラグインがエクスポートする Java クラスを 6.8.0 より前と同じ書き方でスクリプトから再び直接使用可能 (現在は Pinyin4j プラグイン 1.4.0 以降がエクスポートする net.sourceforge.pinyin4j パッケージ, 例: net.sourceforge.pinyin4j.PinyinHelper)
+* `新機能` 公式プラグインがエクスポートする Java クラスを 6.8.0 より前と同じ書き方でスクリプトから再び直接使用可能 (現在は Pinyin4j プラグイン 1.4.0 以降の Pinyin4j, 例: net.sourceforge.pinyin4j.PinyinHelper; Java Libraries プラグイン 1.0.0 以降の Apache Commons Lang3, Commons IO, Jackson, 例: org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `修正` RunIntentActivity で file:// 接頭辞のないローカルパスからスクリプトを起動するとファイルを処理できない問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修正` events モジュールのキー / タッチ / ジェスチャー / 通知 / Toast イベントリスナーがスクリプトのメインスレッドではなく UI スレッドで実行され, リスナー内で click を呼び出すとアプリが応答しなくなり, findOne などのブロッキングメソッドがエラーになる問題 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修正` プラグインセンターとそのサブページでアイコンからリストのスクロールやホームタブの切り替えを開始すると, 長押し操作が誤って発動する問題
 * `修正` プラグイン更新の詳細がアプリの言語で読み込まれず Markdown が整形されない問題, およびリリース履歴の内容が空になるか一部のバージョンが表示されない問題
 * `改善` 公式プラグインが提供する Java クラスをスクリプトが使用し, そのプラグインが未インストール, 未承認, 無効, またはエクスポートに対応しない古いバージョンの場合, エラーメッセージの後に対応するインストールまたは有効化の案内を表示
-* `改善` AutoJs6 6.8.0 以降同梱されなくなった Java ライブラリ (JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson, ICU4J など) のクラスをスクリプトが使用した場合, エラーメッセージの後にそのライブラリが同梱されなくなったことと, 代替モジュールがあればそのモジュールと必要なプラグインを表示
+* `改善` AutoJs6 6.8.0 以降同梱されなくなった Java ライブラリ (JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J など) のクラスをスクリプトが使用した場合, エラーメッセージの後にそのライブラリが同梱されなくなったことと, 代替モジュールがあればそのモジュールと必要なプラグインを表示
 * `改善` runtime.loadDex / loadJar / loadAar でファイルを読み込んだ後, Java パッケージ名の検索で見つからない名前ごとにスタックトレースを出力しなくなり, Java パッケージとクラスへの初回アクセスにかかる時間が大幅に短縮
 * `改善` プラグインインストールウィザードに初期状態で有効な説明表示オプションを追加し選択を記憶, アイコンのタップで閉じるボタンのみの詳細を表示, 長押しでは操作を実行しない
 

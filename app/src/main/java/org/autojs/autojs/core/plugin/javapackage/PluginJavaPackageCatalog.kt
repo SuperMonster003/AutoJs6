@@ -50,6 +50,9 @@ internal object PluginJavaPackageCatalog {
 
     val ENTRIES: List<Entry> = listOf(
         Entry("net.sourceforge.pinyin4j", "io.github.supermonster003.autojs6.plugin.pinyin4j", "pinyin4j", "Pinyin4j", "1.4.0"),
+        Entry("org.apache.commons.lang3", "io.github.supermonster003.autojs6.plugin.java.libraries", "java-libraries", "Java Libraries", "1.0.0"),
+        Entry("org.apache.commons.io", "io.github.supermonster003.autojs6.plugin.java.libraries", "java-libraries", "Java Libraries", "1.0.0"),
+        Entry("com.fasterxml.jackson", "io.github.supermonster003.autojs6.plugin.java.libraries", "java-libraries", "Java Libraries", "1.0.0"),
     )
 
     // The libraries removed in 6.8.0 whose packages the host no longer has (a package it still has never gets here).
@@ -63,9 +66,6 @@ internal object PluginJavaPackageCatalog {
         Retired("javax.activation", "JavaMail", listOf("mail"), listOf("3-Stamp Mail")),
         Retired("com.sun.mail", "JavaMail", listOf("mail"), listOf("3-Stamp Mail")),
         Retired("com.huaban.analysis.jieba", "Jieba Analysis"),
-        Retired("org.apache.commons.lang3", "Apache Commons Lang3"),
-        Retired("org.apache.commons.io", "Commons IO"),
-        Retired("com.fasterxml.jackson", "Jackson"),
         Retired("com.ibm.icu", "ICU4J"),
         Retired("org.apache.log4j", "Log4j"),
         Retired("de.mindpipe.android.logging.log4j", "Android Logging Log4j"),

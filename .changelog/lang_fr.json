@@ -3,7 +3,7 @@
     "v6.8.1": {
       "released_date": "2026/11/05",
       "feature": [
-        "Les scripts peuvent de nouveau utiliser directement les classes Java exportées par les plugins officiels, avec la même écriture qu'avant 6.8.0 (actuellement le paquet net.sourceforge.pinyin4j exporté par le plugin Pinyin4j 1.4.0 ou ultérieur, comme net.sourceforge.pinyin4j.PinyinHelper)"
+        "Les scripts peuvent de nouveau utiliser directement les classes Java exportées par les plugins officiels, avec la même écriture qu'avant 6.8.0 (actuellement Pinyin4j du plugin Pinyin4j 1.4.0 ou ultérieur, comme net.sourceforge.pinyin4j.PinyinHelper; Apache Commons Lang3, Commons IO et Jackson du plugin Java Libraries 1.0.0 ou ultérieur, comme org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils et com.fasterxml.jackson.databind.ObjectMapper)"
       ],
       "fix": [
         "RunIntentActivity ne parvenant pas à traiter les fichiers lors du lancement de scripts depuis des chemins locaux sans le préfixe file:// _[`issue #587`](http://issues.autojs6.com/587)_",
@@ -13,7 +13,7 @@
       ],
       "improvement": [
         "Lorsqu'un script utilise une classe Java fournie par un plugin officiel non installé, non autorisé, désactivé ou trop ancien pour l'exporter, le message d'erreur est suivi des instructions d'installation ou d'activation correspondantes",
-        "Lorsqu'un script utilise une classe d'une bibliothèque Java qu'AutoJs6 n'inclut plus depuis 6.8.0 (comme JavaMail, OpenCC, ML Kit, Jieba Analysis, Apache Commons Lang3, Jackson ou ICU4J), le message d'erreur est suivi d'une note indiquant que la bibliothèque n'est plus incluse et, le cas échéant, le module qui la remplace et le plugin requis",
+        "Lorsqu'un script utilise une classe d'une bibliothèque Java qu'AutoJs6 n'inclut plus depuis 6.8.0 (comme JavaMail, OpenCC, ML Kit, Jieba Analysis ou ICU4J), le message d'erreur est suivi d'une note indiquant que la bibliothèque n'est plus incluse et, le cas échéant, le module qui la remplace et le plugin requis",
         "Après runtime.loadDex / loadJar / loadAar, la recherche des noms de paquets Java n'affiche plus de trace de pile pour chaque nom introuvable, ce qui réduit nettement le temps du premier accès aux paquets et classes Java",
         "L'assistant d'installation des plugins mémorise une option de description activée par défaut; toucher une icône affiche les détails avec le seul bouton Fermer, et un appui prolongé ne déclenche aucune action"
       ]
