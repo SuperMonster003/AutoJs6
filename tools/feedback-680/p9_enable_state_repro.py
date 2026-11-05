@@ -19,7 +19,8 @@ The host must be a debuggable build (run-as) and the plugin (default: Pinyin) mu
       after --delay-ms). Bug: the stored switch reads off after the host is gone (the asynchronous apply() was lost).
   w6  P9.5 (Q34 B): the plugin is switched on (not suspended, no Plugin Center discovery before); after a warm call it
       is force-stopped (a frozen plugin that is still bound only blocks the call until the thaw) and every process of it
-      is frozen (SIGSTOP, root adb shell) while a script calls it, so the call has to bind again and cannot. Bug (6.8.0 to P9.4): the call fails with "Missing
+      is frozen (SIGSTOP, root adb shell; a restarted process waits for a debugger, `am set-debug-app -w`) while a
+      script calls it, so the call has to bind again and cannot. Bug (6.8.0 to P9.4): the call fails with "Missing
       required plugin" although the plugin is installed and switched on. Fixed: the call fails with "No available
       enabled ... plugin variants found (*): <package>/<service>: <connection error>"; after the thaw the call is OK.
 Every run starts from the plugin switched on (w5: off), the enable store is written back byte for byte at the end.
@@ -187,7 +188,8 @@ LAST_MESSAGE = ["-"]
 
 def probe(serial, work, timeout=90.0):
     """Runs pinyin.simple() in a script; returns OK, NOT_ENABLED, SUSPENDED, NO_VARIANT, MISSING, or OTHER(<head of
-    the message>). The head of the last error message is kept in LAST_MESSAGE[0]."""
+    the message>). The head of this call's error message is kept in LAST_MESSAGE[0] ("-" without one)."""
+    LAST_MESSAGE[0] = "-"
     adb(serial, "shell", f"run-as {HOST} rm -f {RESULT}")
     push_private(serial, work, "probe.js", PROBE_SCRIPT)
     run_private_script(serial, "probe.js")
@@ -322,16 +324,24 @@ def case_w6(serial, args, package, original, work, index):
     # A frozen plugin that is still bound only blocks the call until the thaw: drop the binding, so the call has to bind
     # again (bind timeout, wake, second bind) and reaches the selection failure. Freeze first, then force-stop: the host
     # rebinds a dead plugin right away, and a plugin restarted before the freeze would be bound again in time.
+    # A restarted plugin can still answer the bind within about 50 ms, before the freezer stops it, and the call then
+    # blocks on the frozen process (2026-11-06: 3 of 6 runs). So the restarted process also waits for a debugger
+    # (`am set-debug-app -w`, debuggable AVD image): it never creates the service and cannot answer the bind.
     adb(serial, "logcat", "-c")
-    blocker = freeze_plugin(serial, package)
-    adb(serial, "shell", "am", "force-stop", package)
-    time.sleep(1.5)
-    started = time.time()
-    call = probe(serial, work, timeout=240.0)
-    call_seconds = time.time() - started
-    message = LAST_MESSAGE[0] if call != "OK" else "-"
-    after_call = record(read_store(serial), package)
-    selection = selection_log(serial, package)
+    shell(serial, f"am set-debug-app -w --persistent {package}")
+    try:
+        blocker = freeze_plugin(serial, package)
+        adb(serial, "shell", "am", "force-stop", package)
+        time.sleep(1.5)
+        started = time.time()
+        call = probe(serial, work, timeout=240.0)
+        call_seconds = time.time() - started
+        message = LAST_MESSAGE[0]
+        after_call = record(read_store(serial), package)
+        selection = selection_log(serial, package)
+    finally:
+        # Cleared before the thaw, whose force-stop lets the next binding start the plugin normally.
+        shell(serial, "am clear-debug-app")
     thaw_plugin(serial, blocker)
     call_after_thaw = probe(serial, work)
     # The message must name the plugin service it could not reach (the connection error follows it).
