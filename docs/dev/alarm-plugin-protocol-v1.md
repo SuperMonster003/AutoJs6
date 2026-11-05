@@ -27,7 +27,7 @@ frozen by `AlarmContractTest`, its transaction order by `AlarmAidlOrderTest`, an
 | --- | --- |
 | Capability service | action `org.autojs.plugin.ALARM`, category `alarm` |
 | Info service | action `org.autojs.plugin.INFO`, category `three-chime-alarm` |
-| Permission | `org.autojs.permission.PLUGIN` (signature) on every exported entry except the `OPEN` activity |
+| Permission | `org.autojs.permission.PLUGIN` (signature) on every exported entry except the `OPEN` activity, the launcher entries and the clock intent activity (protected by `com.android.alarm.permission.SET_ALARM`, as the AOSP clock) |
 | Identity | id `three-chime-alarm`, engine `alarm`, variant `default` |
 | Package | `io.github.supermonster003.autojs6.plugin.three.chime.alarm` |
 | Host trigger | broadcast action `org.autojs.autojs6.action.ALARM_TRIGGER`, receiver `AlarmTriggerReceiver` |
@@ -64,9 +64,9 @@ plugin like the host does (derived decision T26).
 | `challenges` | 1.3.0 | the `dismiss` alarm option |
 
 The host refuses a call whose feature the plugin does not advertise with `PLUGIN_INCOMPATIBLE` before any transaction
-(`AlarmPluginHost.requireFeature`), and refuses an alarm option of a missing feature (`holidays`, `dismiss`) the same
-way. `getInfo` and `getCapabilities` need no feature. A plugin that receives a call of a feature it does not implement
-answers `UNSUPPORTED`.
+(`AlarmPluginHost.requireFeature`), and refuses a non-null alarm option of a missing feature (`holidays`, `dismiss`) the
+same way; a null that clears it in a patch needs no feature. `getInfo` and `getCapabilities` need no feature. A plugin
+that receives a call or a non-null option of a feature it does not implement answers `UNSUPPORTED`.
 
 The host reports three degraded states before any call, with the same meaning as the other capability plugins:
 
@@ -135,11 +135,15 @@ oneway interface IAlarmProgressCallback {
 ### Common rules
 
 - Transaction codes follow the declaration order; later versions may only append methods (`AlarmAidlOrderTest`).
-- Every request and answer carries `contractVersion` (Int, 1). `AlarmBundles.of` stamps it.
+- Every request and answer carries `contractVersion` (Int, 1). `AlarmBundles.of` stamps it. The plugin accepts a request
+  without the stamp and answers `UNSUPPORTED` for another version; the host reports an answer without the stamp or with
+  another version as `PLUGIN_INCOMPATIBLE`.
 - A Bundle answer reports failure with `errorCode` (one of the error codes below) and `errorMessage` (at most 1024 UTF-8
-  bytes, `AlarmBundles.error`); a successful answer has no `errorCode`. `refreshHolidays` throws
-  `IllegalArgumentException` or `IllegalStateException` whose message is `AlarmErrorCodes.encode(code, detail)`
-  (`CODE: detail`). An unknown code, a null answer or any other exception is reported to scripts as `INTERNAL`.
+  bytes, `AlarmBundles.error`); a successful answer has no `errorCode`. `refreshHolidays` answers an operation id; it
+  throws `IllegalArgumentException` or `IllegalStateException` whose message is `AlarmErrorCodes.encode(code, detail)`
+  (`CODE: detail`) only for a request it cannot start. A plugin without the feature answers an id and reports
+  `UNSUPPORTED` through `onFailed` at once; `cancelOperation` ignores an unknown id (derived decision T78). An unknown
+  code, a null answer or any other exception is reported to scripts as `INTERNAL`.
 - The plugin rejects unknown keys at the top level of a request and inside the groups with `INVALID_OPTIONS`, so a
   typo never passes silently; answers may carry keys the reader does not know, and readers ignore them.
 - Host timeouts: 15 s for plain calls, 60 s for `importRingtone`, 120 s for a holiday refresh (`AlarmContract`). A call
@@ -164,21 +168,21 @@ authority on limits. `AlarmSpec` is the typed view.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `hour`, `minute`, `second` | Int | wall-clock time; exclusive with `at` |
-| `date` | String `YYYY-MM-DD` | date of a one-shot alarm, or the first date of a recurrence |
-| `at` | Long | absolute epoch milliseconds of a one-shot alarm |
-| `repeat` | String | normalized RRULE without the `RRULE:` prefix; absent means one-shot |
+| `hour`, `minute`, `second` | Int | wall-clock time; `hour` and `minute` together, `second` 0 - 59 (default 0); exactly one of the time and `at` is required |
+| `date` | String `YYYY-MM-DD` | date of a one-shot alarm, or the first date of a recurrence. When absent the plugin fills it (derived decision T48): a recurrence starts today, a one-shot alarm takes the next day its time is reached, in the alarm's zone (else the device zone). A filled date follows later time, `repeat` and `timeZone` patches until `date` is given; enabling a one-shot alarm whose time has passed moves it to the next such day. The snapshot shows the filled date |
+| `at` | Long | absolute epoch milliseconds (>= 0) of a one-shot alarm; not combined with `date` or `repeat` |
+| `repeat` | String | normalized RRULE without the `RRULE:` prefix; absent means one-shot, a blank rule is `INVALID_RULE` |
 | `exclude` | String array | excluded dates `YYYY-MM-DD` (at most 366) |
-| `timeZone` | String | IANA zone id; absent follows the device |
+| `timeZone` | String | IANA zone id (at most 128 characters); absent follows the device |
 | `holidays` | Bundle | `region` (optional, ISO 3166-1 code with optional subdivision) and `mode` (`skip`, `only`, `workdays`); feature `holidays` |
 | `label` | String | at most 100 characters |
 | `enabled` | Boolean | default true |
 | `tag` | String | free grouping text, at most 100 characters |
-| `sound` | Bundle | `source` (`default`, `silent` or a ringtone uri), `volume` (Double 0 - 1), `rampSeconds` (Int 0 - 300) |
+| `sound` | Bundle | `source` (`default`, `silent` or a ringtone uri with a scheme, at most 2048 characters), `volume` (Double 0 - 1), `rampSeconds` (Int 0 - 300) |
 | `vibrate` | Boolean | vibrate with the default pattern |
-| `vibratePattern` | long[] | custom pattern (wait, vibrate, ...), at most 64 entries; implies `vibrate` |
-| `speak` | Bundle | `text` (at most 500 characters), `engine`, `language`, `rate`, `pitch`, `mode` (`before`, `after`, `interleave`, `only`), `repeatInterval` (seconds) |
-| `snooze` | Bundle | `enabled` (false is the script's `snooze: false`), `minutes` (1 - 60, default 10), `max` (default 3) |
+| `vibratePattern` | long[] | custom pattern (wait, vibrate, ...), 1 - 64 entries, each >= 0, not all zero; implies `vibrate`, so `vibrate` false with a pattern is `INVALID_OPTIONS` |
+| `speak` | Bundle | `text` (1 - 500 characters, not blank), `engine` and `language` (at most 128 characters), `rate` and `pitch` (> 0), `mode` (`before`, `after`, `interleave`, `only`), `repeatInterval` (0 - 3600 seconds) |
+| `snooze` | Bundle | `enabled` (false is the script's `snooze: false`), `minutes` (1 - 60, default 10), `max` (1 - 10, default 3) |
 | `autoSilenceMinutes` | Int | 1 - 60, default 10 (30 with a challenge) |
 | `dismiss` | Bundle | `challenge` (`none`, `math`, `shake`, `type`, `script`), `mathDifficulty` (1 - 3), `mathCount`, `shakeCount`, `typeText`, `scriptFallback`, `allowSnooze`; feature `challenges` |
 
@@ -196,10 +200,10 @@ authority on limits. `AlarmSpec` is the typed view.
 | `upcoming` | optional `count` (1 - 100, default 1), `filter` | `occurrences` |
 | `preview` | `options`, optional `count` (1 - 366, default 10) | `times` (long[]) |
 | `ringing` | none | `ringing` |
-| `dismiss` / `snooze` | optional `id` (absent: every ringing one); `snooze` optional `minutes` | `handled` |
+| `dismiss` / `snooze` | optional `id` (absent: every sounding or waiting alarm; `dismiss` also ends running snoozes); `snooze` optional `minutes` (1 - 60, default the alarm's `snooze.minutes`) | `handled` (false when nothing matched or every match refused: snooze disabled, `max` reached, already snoozed; derived decision T65) |
 | `listRingtones` | none | `ringtones` |
 | `importRingtone` | descriptor, `displayName`, optional `mimeType` | `ringtone` |
-| `registerEventCallback` | callback, optional `events` | empty answer |
+| `registerEventCallback` | callback, optional `events` (absent: every event; empty: none; an unknown name is `INVALID_OPTIONS`) | empty answer; registering the same callback again replaces its events, a 9th callback is `LIMIT_EXCEEDED` (derived decision T77) |
 | `setBindingHints` | `hints` | `unknownIds` |
 | `decideBeforeRing` | `occurrence`, `alarmId`, `decision`, `reason` or `overrides` | empty answer |
 | `startTimer` | `durationMillis` (1 s - 100 h), timer options | `timer` |
@@ -213,9 +217,22 @@ authority on limits. `AlarmSpec` is the typed view.
 | `holidayInfo` | none | `info` |
 | `refreshHolidays` | optional `region` | operation id; completion carries `info` |
 
-The filter Bundle has `sources` (String array), `tag`, `enabled` and `label` (exact match). A RegExp label filter of
-the script is applied by the host on the answer. The timer options are `label`, `sound`, `vibrate`, `vibratePattern`,
-`speak` and `autoSilenceMinutes`.
+The filter Bundle has `sources` (String array of `user`, `script`, `tool`, `intent`; matches the creating `source`, not
+`updatedBy`), `tag`, `enabled` and `label` (exact match). A RegExp label filter of the script is applied by the host on
+the answer. The timer options are `label`, `sound`, `vibrate`, `vibratePattern`, `speak` and `autoSilenceMinutes`.
+
+An unknown alarm id is `NOT_FOUND` for `updateAlarm`, `setAlarmEnabled`, `skipNext` and `cancelSkip`; `getAlarm`
+answers no `alarm`, `removeAlarm` answers `removed` false, and `dismiss` / `snooze` answer `handled` false (derived
+decision T75).
+
+- `setAlarmEnabled` with the current state answers the snapshot unchanged and sends no `change`; disabling also clears
+  a pending skip and a running snooze (derived decisions T55, T58).
+- `skipNext` on a one-shot alarm disables it; on a disabled, already skipping or finished alarm it answers the snapshot
+  unchanged. The `skip` event (`reason` `skipNext`) is sent when the skipped time comes; changing the time or rule
+  clears the skip without an event. `cancelSkip` without a pending skip answers the snapshot unchanged.
+- `upcoming` lists the next instances of enabled alarms matching `filter` in time order (ties in creation order); a
+  running snooze is listed at its end, a skipped instance is left out. `preview` lists the next future times of
+  `options` without storing them; an absent `date` is filled as for `addAlarm` (derived decision T54).
 
 ### Patch semantics (`updateAlarm`)
 
@@ -224,23 +241,32 @@ the script is applied by the host on the answer. The timer options are `label`, 
   `timeZone`, `holidays`, `sound`, `vibratePattern`, `speak`, `snooze`, `autoSilenceMinutes`, `dismiss`).
 - A group (`sound`, `speak`, `snooze`, `dismiss`, `holidays`) replaces the stored group as a whole; the host merges a
   partial script group with the snapshot before sending it.
-- `at` and `hour` / `minute` replace each other: a patch with `at` drops the stored time, a patch with `hour` and
-  `minute` drops the stored `at`.
+- `hour` and `minute` come together (`second` defaults to 0). A patch with a time drops the stored `at` and keeps
+  `date`. A patch with `at` drops the stored time and `date`; on a repeating alarm the same patch must set `repeat` to
+  null, otherwise `INVALID_OPTIONS` (derived decision T50).
+- A null `hour`, `minute`, `second`, `date`, `at`, `enabled` or `vibrate`, or an empty patch, is `INVALID_OPTIONS`.
+- `vibrate` false without `vibratePattern` drops the stored pattern; the host sends `vibratePattern` null with every
+  Boolean `vibrate` of a script patch.
 - The answer is the snapshot after the change (derived decision T29).
 
 ### Ringtones
 
 A script ringtone file never crosses Binder as a path (T15). The host opens the file read-only and calls
-`importRingtone`; the plugin copies it into its own storage (at most 20 MiB, decodable audio, otherwise `IO_FAILED`) and
-answers a ringtone whose `uri` is then used as `sound.source`. The alarm keeps ringing after the original file is
-deleted. `listRingtones` lists the system alarm ringtones (`source` `system`, one of them `default`) and the imported
+`importRingtone`; the plugin copies it into its own storage and answers a ringtone whose `uri` is then used as
+`sound.source`. A file above 20 MiB is `LIMIT_EXCEEDED` (the host checks the size before the call too, derived decision
+T72); a file that is missing, empty, cannot be read or has no decodable audio track is `IO_FAILED`; a 501st imported
+file is `LIMIT_EXCEEDED`. The title is the last segment of `displayName` without its extension, at most 100 characters
+(`ringtone` when empty). Importing identical content again answers the stored ringtone with its first title.
+`mimeType` is only a hint. The alarm keeps ringing after the original file is deleted. `listRingtones` lists the system alarm ringtones (`source` `system`, one of them `default`) and the imported
 ones (`source` `imported`).
 
 ## Results
 
 An alarm snapshot carries `id` plus the alarm option keys and the read-only keys `source` and `updatedBy` (`user`,
-`script`, `tool`, `intent`, T18), `createdAt`, `updatedAt`, `repeatText` (readable recurrence), `nextTrigger` (absent
-when the alarm will not ring again; holidays, skips and exclusions applied), `skipping` and `hasBindings`.
+`script`, `tool`, `intent`, T18), `createdAt`, `updatedAt`, `repeatText` (readable recurrence), `nextTrigger` (the next
+time the alarm sounds: the end of a running snooze, otherwise the next instance with holidays, skips and exclusions
+applied; absent when disabled or when it will not ring again), `skipping` (the next instance is skipped; false while
+disabled) and `hasBindings` (the host sets it from its own bindings).
 
 | Snapshot | Keys |
 | --- | --- |
@@ -262,15 +288,16 @@ Alarm ids start with `a_` and timer ids with `t_` (D24); they survive backup and
 | `beforeRing` | `leadSeconds` before the alarm rings (feature `beforeRing`) | `deadline` |
 | `ring` | ringing starts, including after a snooze | `snoozeCount` |
 | `snooze` | snoozed | `by`, `minutes`, `snoozeCount` |
-| `dismiss` | dismissed | `by` (`user`, `script`, `tool`, `challenge`), `challenge` |
+| `dismiss` | dismissed, or the alarm was removed or disabled while ringing, waiting or snoozed (`by` follows the source of that change; a clock intent counts as `user`, derived decision T66) | `by` (`user`, `script`, `tool`, `challenge`), `challenge` |
 | `silence` | nobody reacted for `autoSilenceMinutes` | `ringMillis` |
 | `miss` | the trigger time passed beyond the 5 minute catch-up window | `reason` (`off`, `late`) |
 | `skip` | this instance does not ring | `reason` (`skipNext`, `holiday`, `script`), `detail` for `script` |
-| `change` | an alarm was added, updated or removed, by any source | `action` (`add`, `update`, `remove`), `source` |
+| `change` | an alarm was added, updated or removed by a call, a plugin screen, a tool or a clock intent; a call that changes nothing and the plugin retiring a one-shot alarm after its round send none (derived decisions T57, T73) | `action` (`add`, `update`, `remove`), `source`; a `remove` carries the label the alarm had |
 
 Common fields: `type`, `kind`, `alarmId` (the timer id for timer events), `label`, `scheduledAt` (when the instance
-was due, the end time for a timer; absent on `change`), `firedAt`, `occurrence`, and `scriptSkipped` when bound scripts
-could not run (`locked`, `unavailable`). Timers send `ring`, `snooze`, `dismiss` and `silence` with `kind` `timer`.
+was due, the end time for a timer; absent on `change`), `firedAt` and `occurrence`. Timers send `ring`, `snooze`,
+`dismiss` and `silence` with `kind` `timer`. The event key `scriptSkipped` is reserved: events do not carry it (derived
+decision T76, see "When the host cannot answer").
 
 ### Occurrence and dedup
 
@@ -280,6 +307,10 @@ could not run (`locked`, `unavailable`). Timers send `ring`, `snooze`, `dismiss`
 - A `ring` after a snooze starts a new round with a new value; `snooze`, `dismiss` and `silence` carry the value of the
   round they end.
 - A `change` event carries a value of its own.
+- A `ring` after a snooze has `scheduledAt` set to the snooze end. After a plugin process restart a sounding round
+  sends `ring` again with the same `occurrence`.
+- `miss` is sent at most once per alarm per catch-up pass, `reason` `off` after a reboot and `late` otherwise; a snooze
+  whose end passed beyond the catch-up window ends without an event (derived decisions T57, T59, T67).
 
 The host starts each bound script at most once per (`occurrence`, event type, script path), so a broadcast the plugin
 sends twice (for example after its process restarted) starts nothing new, while a ring after a snooze starts the bound
@@ -293,8 +324,12 @@ start.
 
 The bindings (alarm id -> absolute script path, event set, `leadSeconds`) live in the host (D20, T12), at most 5 per
 alarm. The plugin only receives the hint table through `setBindingHints`: one row per alarm with at least one binding,
-with the union of the bound events and the smallest `beforeRing` lead (`BindingHint`). The call replaces the whole
-table. Every change of the host's table raises its revision; the host sends the table after every bind and unbind,
+with the union of the bound events and the smallest `beforeRing` lead (`BindingHint`). The plugin keeps one table per
+host package (the first sorted package name of the calling uid) and the call replaces that table whole; an empty table
+deletes it. A malformed row (unknown key or event, duplicate alarm, `leadSeconds` without `beforeRing` or outside
+15 - 300) fails the whole call with `INVALID_OPTIONS` and keeps the old table; more than 1000 rows is `LIMIT_EXCEEDED`.
+`unknownIds` lists every row id that is not a known alarm, timer ids and malformed ids included (derived decision
+T71). Every change of the host's table raises its revision; the host sends the table after every bind and unbind,
 after a binding is dropped, and inside the first call (on the same binding, before the call itself) whose plugin Binder
 or table revision differs from the last successful send, so a failed send is retried by the next call and a restarted
 or newly bound plugin gets the table again. Rows whose alarm the plugin does not know come back in `unknownIds`; the
@@ -335,18 +370,22 @@ Host behavior for request `event`:
    as a duplicate, a script file that no longer exists is skipped and logged (`missing`), every other script starts with
    the event's value tree as `engines.myEngine().execArgv.alarm`.
 4. A `change` event with action `remove` then deletes the bindings of that alarm (`removed`), so the scripts bound to
-   `change` still see the removal; the host then sends the new hint table.
+   `change` still see the removal; the host then sends the new hint table. A removal through this host's own
+   `removeAlarm` deletes the alarm's bindings as soon as the plugin answers, so the scripts this host bound to `change`
+   usually do not start for that removal (pending decision Q14 of the plugin roadmap). Removals by the plugin's
+   screens, plugin tools, clock intents or another host start them as above.
 
 Request `unbind` deletes every binding of `alarmId` and answers `removed`; the host then sends the new hint table.
 
 ### When the host cannot answer
 
 - The host receiver is not direct-boot aware, so before the first unlock the broadcast is not delivered. The plugin
-  sees no result (result code unchanged) and records `scriptSkipped` itself: `locked` while its own `UserManager`
-  reports the user locked, `unavailable` otherwise (host not installed, force-stopped, disabled or too old).
+  sees no result (result code unchanged) and logs the reason under `ChimeTrigger`: `locked` while its own
+  `UserManager` reports the user locked, `unavailable` otherwise (host not installed, force-stopped, disabled or too
+  old). Events are not delayed for the answer and do not carry the reason (derived decision T76).
 - In every case the alarm rings normally; a `beforeRing` without a decision by its `deadline` rings as configured.
-- The plugin does not retry an unanswered broadcast; the event still reaches live listeners once the host binds again
-  only if it happens later.
+- The plugin neither retries nor queues a broadcast. An event whose JSON exceeds 16 KiB is not broadcast (logged under
+  `ChimeTrigger`). Live listeners get every event independently of the broadcast.
 
 ## Live listeners
 
@@ -396,7 +435,8 @@ through `decideBeforeRing`:
 | Math challenge | difficulty 1 - 3 (default 2), 1 - 20 problems (default 3) |
 | Shake challenge / type challenge | 1 - 300 shakes (default 30) / 200 characters |
 | `occurrence` / event JSON / error message | 128 characters / 16 KiB / 1024 bytes |
-| Ringtones listed / event callbacks | 500 / 8 |
+| Imported ringtones (and ringtones listed) / event callbacks | 500 / 8 |
+| Binding hint rows per host | 1000 |
 
 All values are in `AlarmLimits`; both sides check them and the plugin's answer is authoritative.
 
@@ -405,20 +445,24 @@ All values are in `AlarmLimits`; both sides check them and the plugin's answer i
 | Code | Raised by | Meaning |
 | --- | --- | --- |
 | `PLUGIN_UNAVAILABLE` / `PLUGIN_DISABLED` / `PLUGIN_INCOMPATIBLE` | host | degraded states, see "Discovery and binding" |
-| `PERMISSION_REQUIRED` | plugin | the plugin lacks the exact alarm, notification or full-screen permission; the script hint opens `alarms.openPlugin('permissions')` |
-| `INVALID_OPTIONS` | host, plugin | an option is unknown, mistyped or out of range; the message names the key |
+| `PERMISSION_REQUIRED` | plugin | `addAlarm`, `updateAlarm` or `setAlarmEnabled` would leave an alarm enabled while the exact alarm permission is missing (Android 12 - 12L, derived decisions T60, T69). Missing notification or full-screen permission fails no call and the alarm still rings; `getCapabilities` reports all three under `alarmPermissions`. The script hint opens `alarms.openPlugin('permissions')` |
+| `INVALID_OPTIONS` | host, plugin | an option is unknown, mistyped, missing, outside its value range or below a minimum count; the message names the key |
 | `INVALID_RULE` | host, plugin | the recurrence rule is malformed or uses an unsupported part |
-| `NOT_FOUND` | plugin | no alarm, timer, ringtone or operation has the id |
-| `LIMIT_EXCEEDED` | host, plugin | a ceiling above would be exceeded |
+| `NOT_FOUND` | plugin, host | no alarm, timer, ringtone or operation has the id; the host also for a bind to an alarm the plugin does not know |
+| `LIMIT_EXCEEDED` | host, plugin | a length, size or count ceiling of the limits table would be exceeded (text lengths, list entries, `count` above its maximum, ringtone size, stored or enabled alarms, imported ringtones, bindings, hint rows, event callbacks), or a request or answer is too large for Binder |
 | `NO_HANDLER` | host | no application handles a system clock intent (`alarms.system` only) |
-| `UNSUPPORTED` | host, plugin | the plugin build does not implement the feature, or the API level is too low (`alarms.system`) |
-| `IO_FAILED` | plugin | a ringtone file cannot be read or decoded |
+| `UNSUPPORTED` | host, plugin | the plugin build does not implement the feature, the plugin has no screens (`openPlugin`), the request carries another `contractVersion`, or the API level is too low (`alarms.system`) |
+| `IO_FAILED` | host, plugin | a ringtone file cannot be found, opened, read or decoded, or the plugin cannot save its data |
 | `HOLIDAY_DATA_MISSING` | plugin | the region has no holiday data |
-| `TIMEOUT` / `SESSION_CLOSED` / `INTERNAL` | host | call timeout, binder death or cancelled operation, anything else |
+| `TIMEOUT` / `SESSION_CLOSED` | host | call timeout, binder death or cancelled operation |
+| `INTERNAL` | host, plugin | anything else |
 
 ## Status
 
 - Contract version 1, plugin 3-Chime Alarm 1.0.0 - 1.3.0 (roadmap P1.1).
+- Checked against both implementations in roadmap P2.7. The plugin's list screen (roadmap P3) brings the `unbind`
+  request and the `OPEN` activity; until then `alarms.openPlugin` and the `PERMISSION_REQUIRED` hint answer
+  `UNSUPPORTED`.
 - `AlarmPluginIds.REQUIRED_HOST_VERSION_CODE` is the first host build with the contract, the host client and the
   trigger receiver (roadmap P1.3 temporary value); roadmap P6.4 replaces it with the build that carries every host
   change of the plugin. The temporary value is 6641: host `VERSION_BUILD` was 6640 when the P1.1 - P1.3 commits
