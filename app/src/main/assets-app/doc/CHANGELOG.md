@@ -9,6 +9,9 @@
 ###### 2026/11/05
 
 * `新增` 脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 及以上版本中的 Apache Commons Lang3, Commons IO 与 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
+* `新增` alarms 模块, 用于新建, 修改, 删除及查询闹钟 (包括用户在插件界面创建的闹钟), 控制正在响铃的闹钟, 以及使用计时器, 秒表与节假日查询 (需要 3-Chime Alarm 插件, 各项功能是否可用取决于插件版本)
+* `新增` alarms 模块支持与脚本联动: alarms.bind 为闹钟绑定脚本, 在响铃, 贪睡, 关闭等事件发生时自动运行 (事件内容见 engines.myEngine().execArgv.alarm, 设备首次解锁前不运行), alarms.on 在运行中的脚本内监听闹钟与计时器事件 (需要 3-Chime Alarm 插件)
+* `新增` alarms.system, 用于经系统时钟应用设置闹钟与计时器, 打开闹钟或计时器列表, 关闭或贪睡正在响铃的闹钟, 以及查询系统中的下一个闹钟 (不需要插件, 实际效果取决于系统时钟应用)
 * `修复` RunIntentActivity 使用不带 file:// 前缀的本地路径启动脚本时提示 "无法处理文件" 的问题 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修复` events 模块的按键 / 触摸 / 手势 / 通知 / Toast 事件监听器在 UI 线程而非脚本主线程执行, 导致其中调用 click 时应用无响应, 调用 findOne 等阻塞方法时报错的问题 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修复` 插件中心及其子页面从插件图标开始滑动列表或切换主页标签页时误触发长按操作的问题

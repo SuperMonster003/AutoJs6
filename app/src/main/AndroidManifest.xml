@@ -70,6 +70,7 @@
         <package android:name="io.github.supermonster003.autojs6.plugin.mcp.server" />
         <package android:name="io.github.supermonster003.autojs6.plugin.three.shell.terminal" />
         <package android:name="io.github.supermonster003.autojs6.plugin.three.macaw.speech" />
+        <package android:name="io.github.supermonster003.autojs6.plugin.three.chime.alarm" />
         <intent>
             <action android:name="org.autojs.plugin.INFO" />
         </intent>
@@ -143,6 +144,10 @@
             <category android:name="speech" />
         </intent>
         <intent>
+            <action android:name="org.autojs.plugin.ALARM" />
+            <category android:name="alarm" />
+        </intent>
+        <intent>
             <action android:name="org.autojs.plugin.typescript.COMPILER" />
         </intent>
         <intent>
@@ -193,6 +198,29 @@
         </intent>
         <intent>
             <action android:name="android.speech.tts.engine.INSTALL_TTS_DATA" />
+        </intent>
+        <!-- The system clock app intents of alarms.system (3-Chime Alarm roadmap D8). -->
+        <!-- zh-CN: alarms.system 使用的系统时钟应用 Intent (3-Chime Alarm 路线图 D8). -->
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SHOW_TIMERS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DISMISS_ALARM" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SNOOZE_ALARM" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DISMISS_TIMER" />
         </intent>
     </queries>
 
@@ -998,6 +1026,21 @@
 
             <intent-filter>
                 <action android:name="org.autojs.autojs6.action.MAIL_TRIGGER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The alarm plugin starts the scripts bound to an alarm through this receiver (3-Chime Alarm roadmap T11). -->
+        <!-- Exported behind the host's signature permission: only a package signed like the host can send it. -->
+        <!-- Never registered dynamically; not direct boot aware, so the plugin records "locked" when no answer arrives. -->
+        <!-- zh-CN: 闹钟插件经此接收器启动绑定到闹钟的脚本 (3-Chime Alarm 路线图 T11). 以宿主签名权限导出: 只有与宿主同签名的包能发送. -->
+        <!-- zh-CN: 不做动态注册; 不支持直接启动模式, 收不到应答时由插件记为 "locked". -->
+        <receiver
+            android:name="org.autojs.autojs.core.plugin.alarm.AlarmTriggerReceiver"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.ALARM_TRIGGER" />
             </intent-filter>
         </receiver>
 

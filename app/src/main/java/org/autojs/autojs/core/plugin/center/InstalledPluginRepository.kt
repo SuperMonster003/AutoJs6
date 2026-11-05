@@ -27,6 +27,8 @@ import org.autojs.autojs.core.plugin.epub.EpubPluginHost
 import org.autojs.autojs.core.plugin.gallery.GalleryPluginHost
 import org.autojs.autojs.core.plugin.speech.SpeechPluginHost
 import org.autojs.plugin.speech.api.SpeechPluginActions
+import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
+import org.autojs.plugin.alarm.api.AlarmPluginActions
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
@@ -277,6 +279,9 @@ class InstalledPluginRepository {
         SpeechPluginHost.ACTION_SPEECH -> SpeechPluginHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = SpeechPluginHost.ACTION_SPEECH)
         }
+        AlarmPluginHost.ACTION_ALARM -> AlarmPluginHost.discover(context, packageName).map {
+            Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = AlarmPluginHost.ACTION_ALARM)
+        }
         PluginToolContract.SERVICE_ACTION -> PluginToolProviderHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = PluginToolContract.SERVICE_ACTION)
         }
@@ -335,6 +340,10 @@ class InstalledPluginRepository {
             ServiceQuery(
                 action = SpeechPluginHost.ACTION_SPEECH,
                 category = SpeechPluginActions.SERVICE_CATEGORY,
+            ),
+            ServiceQuery(
+                action = AlarmPluginHost.ACTION_ALARM,
+                category = AlarmPluginActions.SERVICE_CATEGORY,
             ),
         )
         val declared = specs.flatMap { spec -> queryDeclared(context, spec) }

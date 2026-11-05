@@ -421,6 +421,10 @@ All values are in `AlarmLimits`; both sides check them and the plugin's answer i
 - Contract version 1, plugin 3-Chime Alarm 1.0.0 - 1.3.0 (roadmap P1.1).
 - `AlarmPluginIds.REQUIRED_HOST_VERSION_CODE` is the first host build with the contract, the host client and the
   trigger receiver (roadmap P1.3 temporary value); roadmap P6.4 replaces it with the build that carries every host
-  change of the plugin.
+  change of the plugin. The temporary value is 6641: host `VERSION_BUILD` was 6640 when the P1.1 - P1.3 commits
+  landed, and 6640 is also the baseline build without them, so the first build that can carry them is 6641.
+- Host registration (roadmap P1.3): both discovery tables of `InstalledPluginRepository`, the engine map of the Plugin
+  Center, the install wizard (tools), the manifest queries of the package, the ALARM service and the system clock
+  intents of `alarms.system`, and the `AlarmTriggerReceiver` entry behind `org.autojs.permission.PLUGIN`.
 - The release AAR (`plugin-api/alarm-api/build/outputs/aar/alarm-api-release.aar`) is copied to the plugin's
   `libs/alarm-api.aar` and locked in `locks/host-api-aars.lock` (roadmap P2).
