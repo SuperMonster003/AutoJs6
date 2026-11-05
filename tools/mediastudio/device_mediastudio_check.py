@@ -1,0 +1,539 @@
+"""Checks the host side of 3-Slate Studio (3-Slate Studio roadmap P1.3 - P1.5) on a device.
+
+Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--host-apk APK [--install-host]]
+       [--src MP4] [--screenshot DIR] [--skip-api] [--skip-center] [--skip-create-script] [--measure-binder] [--keep]
+
+1. host / plugin: the installed AutoJs6 versionCode (with --host-apk: whether base.apk is that file, SHA-256;
+   --install-host installs it first) and the installed 3-Slate Studio versionCode. The shell resolves the INFO and the
+   MEDIA_STUDIO service of the plugin.
+2. api (a script run through RunIntentActivity after bringing the host launcher activity to the front):
+   $video === video and $audio === audio, isAvailable, version; a synchronous call on the UI thread (ui.run) fails with
+   INVALID_OPTIONS; trim without a range fails with INVALID_OPTIONS before any plugin call. Without the plugin: probe,
+   trim, version, tasks and probeAsync fail with PLUGIN_UNAVAILABLE as MediaStudioError instances (the task table lives in
+   the plugin), while cancelAll returns 0. With the plugin: the source
+   (--src, pushed into the plugin's own external files directory, so no all files access is needed) is probed, trimmed
+   to 1 s - 4 s with onProgress, the result is probed again, trimAsync cuts 2 s, then tasks() and cancelAll() are read.
+3. center: the Plugin Center opens filtered by "Slate"; a screenshot goes to --screenshot (looked at by the person
+   running the check, not parsed).
+4. create-script: the shell sends CREATE_SCRIPT (refused: it lacks org.autojs.permission.PLUGIN). The host then sends
+   itself requests (one script run each): multi-byte code over 512 KiB in UTF-8 (180000 chars, refused), ASCII code over
+   200000 chars (refused), ASCII code just below 200000 chars and a small code with a suggested name (both opened by the
+   editor as unsaved new documents, each in a new editor instance; no file appears in the working directory). Each
+   attempt is judged from logcat (ActivityTaskManager START lines for CREATE_SCRIPT and EditActivity, and
+   TransactionTooLargeException with the parcel size), the sender's exception and the EditActivity records in dumpsys
+   activity activities (a START line also appears when an open editor task is only brought to the front). A screenshot of the editor goes to --screenshot. --measure-binder then sends
+   multi-byte code of 260000 / 350000 chars, whose launch transaction does not fit the Binder buffer: the system kills the
+   host process (and every running script) before the host can refuse, so it is off by default.
+
+Nothing here answers a dialog or taps the screen. Output: PASS / FAIL / INFO per check with the key values. The pushed
+files are removed afterwards unless --keep is given. Restoring the previous host build is left to the caller.
+
+zh-CN: 在设备上检查 3-Slate Studio 的宿主一侧 (3-Slate Studio 路线图 P1.3 - P1.5). 1. 宿主 / 插件: 已装 AutoJs6 的 versionCode (给出
+--host-apk 时比对 base.apk 的 SHA-256, --install-host 先安装) 与已装 3-Slate Studio 的 versionCode; shell 解析插件的 INFO 与 MEDIA_STUDIO 服务.
+2. api (先把宿主启动器活动切到前台, 再经 RunIntentActivity 运行脚本): $video === video, $audio === audio, isAvailable, version; 在 UI 线程上
+(ui.run) 的同步调用报 INVALID_OPTIONS; 不带范围的 trim 在调用插件之前报 INVALID_OPTIONS. 未装插件时 probe, trim, version, tasks 与 probeAsync
+报 PLUGIN_UNAVAILABLE, 错误是 MediaStudioError 实例 (任务表在插件里), cancelAll 返回 0. 装有插件时: 素材 (--src, 推到插件自己的外部文件目录, 不需要全部文件访问) 先 probe, 再用
+onProgress 剪成 1 s - 4 s, 结果再 probe 一次, trimAsync 剪 2 s, 然后读取 tasks() 与 cancelAll(). 3. center: 打开按 "Slate" 过滤的插件中心,
+截图存到 --screenshot (由运行检查的人查看, 不解析). 4. create-script: shell 发送 CREATE_SCRIPT (被拒: 没有 org.autojs.permission.PLUGIN).
+然后宿主给自己发送请求 (每次单独运行一个脚本): UTF-8 超过 512 KiB 的多字节代码 (180000 个字符, 拒绝), 超过 200000 个字符的 ASCII 代码 (拒绝),
+略低于 200000 个字符的 ASCII 代码与带建议文件名的小段代码 (编辑器都打开为未保存的新文档, 每次一个新的编辑器实例, 工作目录里不出现文件). 每次尝试按
+logcat (CREATE_SCRIPT 与 EditActivity 的 ActivityTaskManager START 行, 带 parcel 大小的 TransactionTooLargeException), 发送方异常与 dumpsys
+activity activities 中的 EditActivity 记录判断 (系统只把已打开的编辑器任务切到前台时也有 START 行). 编辑器截图存到 --screenshot.
+--measure-binder 随后发送 260000 / 350000 个字符的多字节代码, 其启动事务放不进 Binder 缓冲区: 系统在宿主拒绝之前杀掉宿主进程 (连同所有运行中的
+脚本), 所以默认不做. 不应答任何对话框, 不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 推送的文件默认在结束后删除 (--keep 保留).
+恢复原先的宿主构建由调用方负责.
+"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HOST = "org.autojs.autojs6"
+PLUGIN = "io.github.supermonster003.autojs6.plugin.three.slate.studio"
+REMOTE = "/sdcard/Download/autojs6-mediastudio-check"
+PLUGIN_WORK = f"/sdcard/Android/data/{PLUGIN}/files/mediastudio-check"
+CENTER_CLASS = "org.autojs.autojs.core.plugin.center.PluginCenterActivity"
+RUN_INTENT = f"{HOST}/org.autojs.autojs.external.open.RunIntentActivity"
+SERVICES = (("org.autojs.plugin.INFO", "three-slate-studio"), ("org.autojs.plugin.MEDIA_STUDIO", "media-studio"))
+ACTION_CREATE_SCRIPT = "org.autojs.autojs.action.CREATE_SCRIPT"
+MAX_CODE_BYTES = 512 * 1024
+CJK = 0x4E2D  # a three-byte UTF-8 character (U+4E2D); zh-CN: UTF-8 占三个字节的字符 (U+4E2D)
+
+API_SCRIPT = """
+var OUT = "@@OUT@@", SRC = "@@SRC@@", WORK = "@@WORK@@", TS = "@@TS@@", WITH_PLUGIN = @@PLUGIN@@;
+var r = { steps: {} };
+var written = false;
+function brief(e) {
+    if (e === null || e === undefined) return { thrown: String(e) };
+    return {
+        code: e.code !== undefined && e.code !== null ? String(e.code) : null,
+        name: e.name ? String(e.name) : null,
+        isMediaStudioError: e instanceof video.MediaStudioError,
+        taskId: e.taskId !== undefined && e.taskId !== null ? Number(e.taskId) : null,
+        message: String(e.message || e).slice(0, 200),
+    };
+}
+function attempt(name, fn) {
+    try { r.steps[name] = { ok: true, value: fn() }; } catch (e) { r.steps[name] = { ok: false, error: brief(e) }; }
+}
+function pick(o, keys) {
+    var x = {};
+    keys.forEach(function (k) { if (o && o[k] !== undefined) x[k] = o[k]; });
+    return x;
+}
+var MEDIA_KEYS = ["path", "durationMillis", "width", "height", "hasVideo", "hasAudio", "videoCodec", "audioCodec", "sampleRate", "channels", "taskId"];
+function finish() {
+    if (written) return;
+    written = true;
+    files.write(OUT, JSON.stringify(r));
+}
+attempt("same", function () { return { video: $video === video, audio: $audio === audio }; });
+attempt("available", function () { return { video: video.isAvailable(), audio: audio.isAvailable() }; });
+attempt("version", function () { return JSON.stringify(video.version()).slice(0, 300); });
+attempt("uiProbe", function () {
+    return ui.run(function () { try { video.probe(SRC); return { thrown: "none" }; } catch (e) { return brief(e); } });
+});
+attempt("uiTrim", function () {
+    return ui.run(function () { try { video.trim(SRC, WORK + "/ui-" + TS + ".mp4", { start: 0, end: 1000 }); return { thrown: "none" }; } catch (e) { return brief(e); } });
+});
+attempt("invalidTrim", function () { video.trim(SRC, WORK + "/invalid-" + TS + ".mp4", {}); return "no error"; });
+attempt("probe", function () { return pick(video.probe(SRC), MEDIA_KEYS); });
+var ticks = [];
+attempt("trim", function () {
+    var started = Date.now();
+    var x = video.trim(SRC, WORK + "/trim-" + TS + ".mp4", {
+        start: 1000, end: 4000,
+        onProgress: function (p) { ticks.push({ percent: p.percent, stage: String(p.stage), eta: p.etaMillis, taskId: p.taskId }); },
+    });
+    var v = pick(x, MEDIA_KEYS);
+    v.warnings = x.warnings ? x.warnings.length : 0;
+    v.millis = Date.now() - started;
+    v.ticks = ticks.length;
+    v.lastPercent = ticks.length ? ticks[ticks.length - 1].percent : null;
+    v.stages = ticks.map(function (t) { return t.stage; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
+    v.tickTaskIds = ticks.map(function (t) { return t.taskId; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
+    return v;
+});
+attempt("probeTrimmed", function () { return pick(video.probe(WORK + "/trim-" + TS + ".mp4"), MEDIA_KEYS); });
+attempt("tasks", function () {
+    var t = video.tasks();
+    return { count: t.length, states: t.map(function (x) { return String(x.state); }), ops: t.map(function (x) { return String(x.op); }) };
+});
+attempt("cancelAll", function () { return video.cancelAll(); });
+var keep = setInterval(function () {}, 500);
+setTimeout(function () { r.timedOut = true; finish(); clearInterval(keep); }, 120000);
+video.probeAsync(SRC).then(function (v) {
+    r.steps.probeAsync = { ok: true, value: pick(v, MEDIA_KEYS) };
+}, function (e) {
+    r.steps.probeAsync = { ok: false, error: brief(e) };
+}).then(function () {
+    if (!WITH_PLUGIN) return null;
+    return video.trimAsync(SRC, WORK + "/trim-async-" + TS + ".mp4", { start: 0, duration: 2000 }).then(function (v) {
+        r.steps.trimAsync = { ok: true, value: pick(v, MEDIA_KEYS) };
+    }, function (e) {
+        r.steps.trimAsync = { ok: false, error: brief(e) };
+    });
+}).then(function () {
+    finish();
+    clearInterval(keep);
+}, function (e) {
+    r.chainError = String(e);
+    finish();
+    clearInterval(keep);
+});
+"""
+
+CREATE_SCRIPT_JS = """
+var OUT = "@@OUT@@";
+var Intent = android.content.Intent;
+var r = {};
+try {
+    var code;
+    if (@@KIND@@ === 1) {
+        code = new Array(@@COUNT@@ + 1).join(String.fromCharCode(@@CJK@@));
+    } else if (@@KIND@@ === 2) {
+        var line = "// " + new Array(97).join("a") + String.fromCharCode(10);
+        code = new Array(Math.floor(@@COUNT@@ / line.length) + 1).join(line);
+    } else {
+        code = "// mediastudio-check @@TS@@" + String.fromCharCode(10) + "console.log(1);" + String.fromCharCode(10);
+    }
+    r.chars = code.length;
+    var intent = new Intent("@@ACTION@@").setPackage(context.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    intent.putExtra("code", code);
+    if ("@@NAME@@") intent.putExtra("suggestedName", "@@NAME@@");
+    intent.putExtra("source", "mediastudio-check");
+    r.sentAt = Date.now();
+    context.startActivity(intent);
+    r.started = true;
+} catch (e) {
+    r.started = false;
+    var j = e.javaException;
+    r.exception = j ? String(j.getClass().getName()) : String(e.name);
+    r.message = String(e.message || e).slice(0, 200);
+}
+try {
+    var dir = String(Packages.org.autojs.autojs.core.pref.Pref.INSTANCE.getScriptDirPath());
+    r.dir = dir;
+    r.fileExists = "@@NAME@@" ? files.exists(files.join(dir, "@@NAME@@")) : null;
+} catch (e) {
+    r.dirError = String(e.message || e);
+}
+files.write(OUT, JSON.stringify(r));
+"""
+
+CENTER_JS = """
+var Intent = android.content.Intent;
+var intent = new Intent().setClassName(context.getPackageName(), "@@CENTER@@").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+intent.putExtra("extra_initial_query", "Slate");
+context.startActivity(intent);
+files.write("@@OUT@@", JSON.stringify({ started: true }));
+"""
+
+results = []
+
+
+def report(status, name, detail=""):
+    results.append(status)
+    print(f"{status} {name}" + (f": {detail}" if detail else ""), flush=True)
+
+
+def adb(serial, *args, check=True, timeout=120):
+    return subprocess.run(["adb", "-s", serial, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          check=check, timeout=timeout).stdout.strip()
+
+
+def adb_all(serial, *args, timeout=120):
+    out = subprocess.run(["adb", "-s", serial, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                         timeout=timeout)
+    return (out.stdout + out.stderr).strip()
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def installed_version(serial, package):
+    match = re.search(r"versionCode=(\d+)", adb(serial, "shell", "dumpsys", "package", package, check=False))
+    return int(match.group(1)) if match else None
+
+
+def installed_sha256(serial, package):
+    path = next((line[len("package:"):] for line in adb(serial, "shell", "pm", "path", package, check=False).splitlines()
+                 if line.startswith("package:") and line.endswith("/base.apk")), None)
+    if not path:
+        return None
+    return adb(serial, "shell", "sha256sum", path, check=False).split(" ")[0] or None
+
+
+def launcher(serial):
+    listed = adb(serial, "shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN",
+                 "-c", "android.intent.category.LAUNCHER", HOST)
+    own = [line.strip() for line in listed.splitlines() if line.strip().startswith(HOST + "/") and "leakcanary" not in line]
+    return own[0] if own else f"{HOST}/org.autojs.autojs.ui.splash.SplashActivity"
+
+
+def query_services(serial, action, category):
+    listed = adb(serial, "shell", "cmd", "package", "query-services", "--brief", "-a", action, "-c", category, check=False)
+    return sorted({line.strip() for line in listed.splitlines() if line.strip().startswith(PLUGIN + "/")})
+
+
+def device_epoch(serial):
+    return float(adb(serial, "shell", "date", "+%s.%N", check=False) or time.time())
+
+
+def run_script(serial, name, source, timeout=90, front=True):
+    local = Path(tempfile.gettempdir()) / f"mediastudio-check-{serial.replace(':', '_')}-{name}.js"
+    local.write_text(source, encoding="utf-8")
+    adb(serial, "shell", "mkdir", "-p", REMOTE)
+    adb(serial, "shell", "rm", "-f", f"{REMOTE}/{name}.json", check=False)
+    adb(serial, "push", str(local), f"{REMOTE}/{name}.js")
+    local.unlink(missing_ok=True)
+    adb(serial, "shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    if front:
+        adb(serial, "shell", "am", "start", "-n", launcher(serial))
+        time.sleep(2)
+    adb(serial, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-t", "application/x-javascript",
+        "-d", f"file://{REMOTE}/{name}.js", "-n", RUN_INTENT)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        raw = adb(serial, "shell", "cat", f"{REMOTE}/{name}.json", check=False)
+        if raw.startswith("{"):
+            return json.loads(raw)
+        time.sleep(1)
+    return None
+
+
+def fill(template, **values):
+    for key, value in values.items():
+        template = template.replace(f"@@{key}@@", str(value))
+    return template
+
+
+def screenshot(serial, directory, name):
+    if not directory:
+        return None
+    target = Path(directory) / f"{serial.replace(':', '_')}-{name}.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with open(target, "wb") as stream:
+        subprocess.run(["adb", "-s", serial, "exec-out", "screencap", "-p"], stdout=stream, check=False, timeout=60)
+    return target
+
+
+def step(result, key):
+    return (result or {}).get("steps", {}).get(key) or {}
+
+
+def error_code(entry):
+    return (entry.get("error") or {}).get("code") if not entry.get("ok") else None
+
+
+def check_api(serial, src, with_plugin, keep):
+    ts = time.strftime("%Y%m%d%H%M%S")
+    if with_plugin:
+        adb(serial, "shell", "mkdir", "-p", PLUGIN_WORK, check=False)
+        adb(serial, "push", str(src), f"{PLUGIN_WORK}/src.mp4")
+        remote_src = f"{PLUGIN_WORK}/src.mp4"
+    else:
+        remote_src = f"{REMOTE}/missing-src.mp4"
+    work = PLUGIN_WORK if with_plugin else REMOTE
+    result = run_script(serial, "api", fill(API_SCRIPT, OUT=f"{REMOTE}/api.json", SRC=remote_src, WORK=work, TS=ts,
+                                            PLUGIN="true" if with_plugin else "false"), timeout=180)
+    if result is None:
+        report("FAIL", "api", "no result within 180 s")
+        return
+    if result.get("timedOut"):
+        report("FAIL", "api", "the async chain did not settle within 120 s")
+    same = step(result, "same").get("value") or {}
+    report("PASS" if same.get("video") is True and same.get("audio") is True else "FAIL", "api.same",
+           f"$video === video {same.get('video')}, $audio === audio {same.get('audio')}")
+    available = step(result, "available").get("value") or {}
+    report("PASS" if available.get("video") is with_plugin and available.get("audio") is with_plugin else "FAIL",
+           "api.isAvailable", f"video {available.get('video')}, audio {available.get('audio')}")
+    version = step(result, "version")
+    if with_plugin:
+        report("PASS" if version.get("ok") else "FAIL", "api.version", version.get("value") or error_code(version))
+    else:
+        report("PASS" if error_code(version) == "PLUGIN_UNAVAILABLE" else "FAIL", "api.version", f"code {error_code(version)}")
+    for key in ("uiProbe", "uiTrim"):
+        value = step(result, key).get("value") or {}
+        report("PASS" if value.get("code") == "INVALID_OPTIONS" and value.get("isMediaStudioError") else "FAIL",
+               f"api.{key}", f"code {value.get('code')}, message {value.get('message', '')[:90]}")
+    invalid = step(result, "invalidTrim")
+    report("PASS" if error_code(invalid) == "INVALID_OPTIONS" else "FAIL", "api.trimWithoutRange", f"code {error_code(invalid)}")
+    probe = step(result, "probe")
+    probe_async = step(result, "probeAsync")
+    trim = step(result, "trim")
+    if not with_plugin:
+        for key, entry in (("probe", probe), ("trim", trim), ("probeAsync", probe_async)):
+            error = entry.get("error") or {}
+            ok = error.get("code") == "PLUGIN_UNAVAILABLE" and error.get("isMediaStudioError") and error.get("name") == "MediaStudioError"
+            report("PASS" if ok else "FAIL", f"api.{key}.missingPlugin",
+                   f"code {error.get('code')}, name {error.get('name')}, instanceof {error.get('isMediaStudioError')}, taskId {error.get('taskId')}")
+    else:
+        value = probe.get("value") or {}
+        ok = probe.get("ok") and abs((value.get("durationMillis") or 0) - 8000) <= 300 and value.get("hasAudio") is True
+        report("PASS" if ok else "FAIL", "api.probe",
+               f"{value.get('durationMillis')} ms, {value.get('width')}x{value.get('height')}, audio {value.get('hasAudio')}, "
+               f"{value.get('videoCodec')} / {value.get('audioCodec')}" if probe.get("ok") else f"code {error_code(probe)}")
+        value = trim.get("value") or {}
+        ok = trim.get("ok") and value.get("ticks", 0) >= 1 and isinstance(value.get("taskId"), (int, float))
+        report("PASS" if ok else "FAIL", "api.trim",
+               f"{value.get('durationMillis')} ms in {value.get('millis')} ms, warnings {value.get('warnings')}, "
+               f"progress {value.get('ticks')} (last {value.get('lastPercent')}, stages {value.get('stages')}, "
+               f"task {value.get('tickTaskIds')} / result {value.get('taskId')})" if trim.get("ok") else
+               f"code {error_code(trim)}, message {(trim.get('error') or {}).get('message', '')[:120]}")
+        trimmed = step(result, "probeTrimmed")
+        value = trimmed.get("value") or {}
+        ok = trimmed.get("ok") and abs((value.get("durationMillis") or 0) - 3000) <= 400
+        report("PASS" if ok else "FAIL", "api.probeTrimmed",
+               f"{value.get('durationMillis')} ms, {value.get('width')}x{value.get('height')}, audio {value.get('hasAudio')}"
+               if trimmed.get("ok") else f"code {error_code(trimmed)}")
+        value = probe_async.get("value") or {}
+        report("PASS" if probe_async.get("ok") and value.get("durationMillis") else "FAIL", "api.probeAsync",
+               f"{value.get('durationMillis')} ms" if probe_async.get("ok") else f"code {error_code(probe_async)}")
+        trim_async = step(result, "trimAsync")
+        value = trim_async.get("value") or {}
+        ok = trim_async.get("ok") and abs((value.get("durationMillis") or 0) - 2000) <= 400
+        report("PASS" if ok else "FAIL", "api.trimAsync",
+               f"{value.get('durationMillis')} ms, task {value.get('taskId')}" if trim_async.get("ok") else
+               f"code {error_code(trim_async)}, message {(trim_async.get('error') or {}).get('message', '')[:120]}")
+    tasks = step(result, "tasks")
+    if with_plugin:
+        report("PASS" if tasks.get("ok") else "FAIL", "api.tasks",
+               json.dumps(tasks.get("value")) if tasks.get("ok") else f"code {error_code(tasks)}")
+    else:
+        report("PASS" if error_code(tasks) == "PLUGIN_UNAVAILABLE" else "FAIL", "api.tasks.missingPlugin",
+               f"code {error_code(tasks)}")
+    cancel = step(result, "cancelAll")
+    report("PASS" if cancel.get("ok") and (with_plugin or cancel.get("value") == 0) else "FAIL", "api.cancelAll",
+           json.dumps(cancel.get("value")) if cancel.get("ok") else f"code {error_code(cancel)}")
+    if result.get("chainError"):
+        report("FAIL", "api.asyncChain", result["chainError"][:160])
+    if with_plugin and not keep:
+        adb(serial, "shell", "rm", "-rf", PLUGIN_WORK, check=False)
+
+
+def starts_since(serial, since):
+    """ActivityTaskManager events since [since] (device epoch seconds), as (seconds, kind, parcel size or None)."""
+    raw = adb(serial, "logcat", "-d", "-v", "epoch", "-T", f"{since:.3f}", "-s", "ActivityTaskManager:I", check=False, timeout=60)
+    found = []
+    for line in raw.splitlines():
+        match = re.match(r"\s*(\d+\.\d+)", line)
+        if not match:
+            continue
+        at = float(match.group(1))
+        failed = re.search(r"TransactionTooLargeException: data parcel size (\d+) bytes", line)
+        if failed:
+            found.append((at, "failed", int(failed.group(1))))
+        elif "START u" not in line:
+            continue
+        elif f"act={ACTION_CREATE_SCRIPT}" in line:
+            found.append((at, "create", None))
+        elif "org.autojs.autojs.ui.edit.EditActivity" in line:
+            found.append((at, "editor", None))
+    return found
+
+
+def editor_instances(serial):
+    """The EditActivity records of all tasks (dumpsys activity activities), as a set of record ids."""
+    raw = adb(serial, "shell", "dumpsys", "activity", "activities", check=False, timeout=60)
+    return set(re.findall(r"ActivityRecord\{(\w+) u\d+ \S+?ui\.edit\.EditActivity\b", raw))
+
+
+def create_attempt(serial, label, kind, count, suggested, ts, timeout=60):
+    """
+    Sends one request from a script in the host; returns (detail, sent, creates, editor STARTs, opened, failed parcel
+    sizes, result), where opened counts the new editor instances (an EditActivity START alone also appears when the system only brings
+    an existing editor task to the front).
+    """
+    before = editor_instances(serial)
+    since = device_epoch(serial)
+    result = run_script(serial, f"create-{label}", fill(CREATE_SCRIPT_JS, OUT=f"{REMOTE}/create-{label}.json", KIND=kind,
+                                                        COUNT=count, CJK=CJK, TS=ts, ACTION=ACTION_CREATE_SCRIPT, NAME=suggested), timeout=timeout)
+    time.sleep(4)
+    alive = bool(adb(serial, "shell", "pidof", HOST, check=False))
+    events = starts_since(serial, since)
+    creates = [t for t, k, _ in events if k == "create"]
+    editors = [t for t, k, _ in events if k == "editor" and creates and t >= creates[0]]
+    opened = len(editor_instances(serial) - before) if alive else 0
+    failed = sorted({size for _, k, size in events if k == "failed"})
+    chars = count if kind == 1 else (result or {}).get("chars", 0)
+    utf8 = chars * 3 if kind == 1 else chars
+    sent = (result or {}).get("started")
+    if failed:
+        outcome = f"launch transaction failed (parcel {'/'.join(map(str, failed))} B), host process killed"
+    elif result is None:
+        outcome = "no script result (host process gone?)"
+    elif not sent:
+        outcome = f"sender threw {result.get('exception')}"
+    elif not creates:
+        outcome = "no CREATE_SCRIPT START in logcat"
+    elif editors and opened:
+        outcome = f"editor opened (+{opened} editor instance)"
+    elif editors:
+        outcome = "editor START without a new editor instance (an existing editor task was brought to the front)"
+    else:
+        outcome = "refused by the host (no editor START)"
+    detail = (f"{chars} chars, {utf8} B UTF-8: {outcome}; host process alive {alive}"
+              + (f", file exists {result.get('fileExists')}" if result and suggested else ""))
+    return detail, sent, creates, editors, opened, failed, result
+
+
+def check_create_script(serial, screenshot_dir, measure_binder):
+    denied = adb_all(serial, "shell", "am", "start", "-a", ACTION_CREATE_SCRIPT, "-p", HOST, "--es", "code", "1")
+    ok = "Permission Denial" in denied or "SecurityException" in denied
+    report("PASS" if ok else "FAIL", "createScript.shellCaller",
+           "refused (Permission Denial)" if ok else denied.splitlines()[-1][:160] if denied else "no output")
+    ts = time.strftime("%Y%m%d%H%M%S")
+    name = f"mediastudio-check-{ts}.js"
+    attempts = [
+        ("utf8-over-512k", 1, 180000, "", "refuse"),
+        ("ascii-over-200k", 2, 210000, "", "refuse"),
+        ("ascii-199k", 2, 199000, "", "accept"),
+        ("small", 3, 0, name, "accept"),
+    ]
+    for label, kind, count, suggested, expected in attempts:
+        detail, sent, creates, editors, opened, failed, result = create_attempt(serial, label, kind, count, suggested, ts)
+        if expected == "refuse":
+            ok = sent and creates and not editors and opened == 0 and not failed
+        else:
+            ok = sent and creates and opened == 1 and not failed and (not suggested or result.get("fileExists") is False)
+        report("PASS" if ok else "FAIL", f"createScript.{label}", detail)
+    shot = screenshot(serial, screenshot_dir, "editor")
+    if shot:
+        report("INFO", "createScript.screenshot", str(shot))
+    if measure_binder:
+        smallest = None
+        for label, count in (("binder-520k", 260000), ("binder-700k", 350000)):
+            detail, _, _, _, _, failed, _ = create_attempt(serial, label, 1, count, "", ts, timeout=90)
+            report("INFO", f"createScript.{label}", detail)
+            if failed:
+                smallest = min([smallest or failed[0]] + failed)
+        report("INFO", "createScript.binderBound",
+               f"smallest failed launch parcel {smallest} B" if smallest else "no launch transaction failed")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("-s", "--serial", required=True)
+    parser.add_argument("--host-apk", type=Path)
+    parser.add_argument("--install-host", action="store_true")
+    parser.add_argument("--src", type=Path, help="an MP4 of about 8 s with an audio track, for the plugin chain")
+    parser.add_argument("--screenshot", type=Path, help="a directory for the Plugin Center and editor screenshots")
+    parser.add_argument("--skip-api", action="store_true")
+    parser.add_argument("--skip-center", action="store_true")
+    parser.add_argument("--skip-create-script", action="store_true")
+    parser.add_argument("--measure-binder", action="store_true", help="also send requests over the Binder bound (kills the host process)")
+    parser.add_argument("--keep", action="store_true")
+    args = parser.parse_args()
+    serial = args.serial
+
+    if args.install_host and args.host_apk:
+        out = subprocess.run(["adb", "-s", serial, "install", "-r", "-d", str(args.host_apk)], capture_output=True, text=True, timeout=600)
+        report("PASS" if out.returncode == 0 and "Success" in out.stdout else "FAIL", "host.install",
+               ((out.stdout + out.stderr).strip().splitlines() or ["no output"])[-1])
+    version = installed_version(serial, HOST)
+    sdk = adb(serial, "shell", "getprop", "ro.build.version.sdk", check=False)
+    report("INFO", "host", f"versionCode {version}, API {sdk}")
+    if args.host_apk:
+        same = installed_sha256(serial, HOST) == sha256(args.host_apk)
+        report("PASS" if same else "FAIL", "host.apk", "installed base.apk matches --host-apk" if same else "base.apk differs from --host-apk")
+    plugin_version = installed_version(serial, PLUGIN)
+    with_plugin = plugin_version is not None
+    report("INFO", "plugin", f"versionCode {plugin_version}" if with_plugin else "not installed")
+    if with_plugin:
+        for action, category in SERVICES:
+            found = query_services(serial, action, category)
+            report("PASS" if found else "FAIL", f"plugin.service {action.rsplit('.', 1)[-1]}", ", ".join(found) or "not resolved")
+
+    if not args.skip_api:
+        if with_plugin and not (args.src and args.src.is_file()):
+            report("FAIL", "api", "--src is required when the plugin is installed")
+        else:
+            check_api(serial, args.src, with_plugin, args.keep)
+    if not args.skip_center:
+        result = run_script(serial, "center", fill(CENTER_JS, CENTER=CENTER_CLASS, OUT=f"{REMOTE}/center.json"), timeout=60)
+        time.sleep(5)
+        shot = screenshot(serial, args.screenshot, "plugin-center")
+        report("PASS" if result and result.get("started") else "FAIL", "center.open", str(shot) if shot else "no screenshot directory")
+    if not args.skip_create_script:
+        check_create_script(serial, args.screenshot, args.measure_binder)
+    if not args.keep:
+        adb(serial, "shell", "rm", "-rf", REMOTE, check=False)
+
+    failed = results.count("FAIL")
+    print(f"SUMMARY: {results.count('PASS')} passed, {failed} failed, {results.count('INFO')} info")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

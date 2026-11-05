@@ -31,6 +31,8 @@ import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.plugin.alarm.api.AlarmPluginActions
 import org.autojs.autojs.core.plugin.camera.CameraPluginHost
 import org.autojs.plugin.camera.api.CameraPluginActions
+import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
+import org.autojs.plugin.mediastudio.api.MediaStudioPluginActions
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
@@ -287,6 +289,9 @@ class InstalledPluginRepository {
         CameraPluginHost.ACTION_CAMERA -> CameraPluginHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = CameraPluginHost.ACTION_CAMERA)
         }
+        MediaStudioPluginHost.ACTION_MEDIA_STUDIO -> MediaStudioPluginHost.discover(context, packageName).map {
+            Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = MediaStudioPluginHost.ACTION_MEDIA_STUDIO)
+        }
         PluginToolContract.SERVICE_ACTION -> PluginToolProviderHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = PluginToolContract.SERVICE_ACTION)
         }
@@ -353,6 +358,10 @@ class InstalledPluginRepository {
             ServiceQuery(
                 action = CameraPluginHost.ACTION_CAMERA,
                 category = CameraPluginActions.SERVICE_CATEGORY,
+            ),
+            ServiceQuery(
+                action = MediaStudioPluginHost.ACTION_MEDIA_STUDIO,
+                category = MediaStudioPluginActions.SERVICE_CATEGORY,
             ),
         )
         val declared = specs.flatMap { spec -> queryDeclared(context, spec) }
