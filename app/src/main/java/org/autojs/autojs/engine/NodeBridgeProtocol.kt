@@ -731,6 +731,8 @@ object NodeBridgeModules {
     const val THEME = NodeBridgePermissionManifest.THEME
     const val GALLERY = NodeBridgePermissionManifest.GALLERY
     const val BATCH_RENAME = NodeBridgePermissionManifest.BATCH_RENAME
+    /** The 3-Prism Camera module (3-Prism Camera roadmap P1.5). zh-CN: 3-Prism Camera 模块 (3-Prism Camera 路线图 P1.5). */
+    const val CAMERA = NodeBridgePermissionManifest.CAMERA
 
     /** `dismissAll` cancels the execution's toasts (api-coverage P3.3). zh-CN: `dismissAll` 取消本执行的 toast (api-coverage P3.3). */
     val toastMethods = setOf("showToast", "toast", "dismissAll")
@@ -929,6 +931,7 @@ object NodeBridgeModules {
         THEME to RuntimeThemeBridge.METHODS,
         GALLERY to RuntimeOperationClients.METHODS,
         BATCH_RENAME to RuntimeOperationClients.METHODS,
+        CAMERA to RuntimeCameraBridge.methods,
         PLUGIN_TOOLS to pluginToolsMethods,
     ) + RuntimeSystemBridge.methodsByModule + RuntimeAutomationBridge.methodsByModule
 
@@ -1042,6 +1045,12 @@ class AndroidNodeBridgeCapabilityProvider(
     private var batchRenameScopeClosed = false
     private val batchRenameBridge = lazy { RuntimeBatchRenameBridge(appContext, ::resolveAndroidFile) }
     internal fun closeBatchRenameClient(id: String) { if (batchRenameBridge.isInitialized()) batchRenameBridge.value.closeClient(id) }
+    private val cameraScopeLock = Any()
+    private var cameraScopeClosed = false
+    private val cameraBridge = lazy {
+        RuntimeCameraBridge(appContext, ::resolveAndroidFile, { engineInfo.sourceName.ifBlank { null } }) { bitmap, source -> registerImage(bitmap, source).toJson() }
+    }
+    internal fun closeCameraClient(id: String) { if (cameraBridge.isInitialized()) cameraBridge.value.closeClient(id) }
     private val terminalScopeLock = Any()
     private var terminalScopeClosed = false
     private val terminalBridge = lazy { RuntimeTerminalBridge(appContext, engineInfo.cwd) }
@@ -1351,6 +1360,11 @@ class AndroidNodeBridgeCapabilityProvider(
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Batch rename execution has ended")))
                 else bridge.dispatch(request, auditedCallback)
             }
+            request.module == NodeBridgeModules.CAMERA && request.method in RuntimeCameraBridge.methods -> {
+                val bridge = synchronized(cameraScopeLock) { if (cameraScopeClosed) null else cameraBridge.value }
+                if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Camera execution has ended")))
+                else bridge.route(request, auditedCallback)
+            }
             request.module == NodeBridgeModules.SPEECH && request.method in RuntimeSpeechBridge.methods -> {
                 val bridge = synchronized(speechScopeLock) { if (speechScopeClosed) null else speechBridge.value }
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Speech execution has ended")))
@@ -1453,6 +1467,7 @@ class AndroidNodeBridgeCapabilityProvider(
         synchronized(epubScopeLock) { epubScopeClosed = true; if (epubBridge.isInitialized()) epubBridge.value.close() }
         synchronized(galleryScopeLock) { galleryScopeClosed = true; if (galleryBridge.isInitialized()) galleryBridge.value.close() }
         synchronized(batchRenameScopeLock) { batchRenameScopeClosed = true; if (batchRenameBridge.isInitialized()) batchRenameBridge.value.close() }
+        synchronized(cameraScopeLock) { cameraScopeClosed = true; if (cameraBridge.isInitialized()) cameraBridge.value.close() }
         synchronized(speechScopeLock) { speechScopeClosed = true; if (speechBridge.isInitialized()) speechBridge.value.close() }
         synchronized(ttsScopeLock) { ttsScopeClosed = true; if (ttsBridge.isInitialized()) ttsBridge.value.close() }
         if (composeBridge.isInitialized()) composeBridge.value.close()

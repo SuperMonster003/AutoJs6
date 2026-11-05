@@ -79,6 +79,8 @@ object NodeBridgePermissionManifest {
     const val GALLERY = "gallery"
     const val BATCH_RENAME = "batch_rename"
     const val SPEECH = "speech"
+    /** The 3-Prism Camera module (3-Prism Camera roadmap P1.5). zh-CN: 3-Prism Camera 模块 (3-Prism Camera 路线图 P1.5). */
+    const val CAMERA = "camera"
     const val TTS = "tts"
     const val JAVA_INTEROP = "java_interop"
     const val RHINO = "rhino"
@@ -200,6 +202,7 @@ object NodeBridgePermissionManifest {
         GALLERY,
         BATCH_RENAME,
         SPEECH,
+        CAMERA,
         TTS,
         JAVA_INTEROP,
         RHINO,
@@ -629,6 +632,7 @@ object NodeBridgePermissionManifest {
             NodeBridgeModules.GALLERY -> listOf(GALLERY)
             NodeBridgeModules.BATCH_RENAME -> listOf(BATCH_RENAME)
             NodeBridgeModules.SPEECH -> listOf(SPEECH)
+            NodeBridgeModules.CAMERA -> listOf(CAMERA)
             NodeBridgeModules.TTS -> listOf(TTS)
             NodeBridgeModules.JAVA -> listOf(JAVA_INTEROP)
             NodeBridgeModules.RHINO -> listOf(RHINO)

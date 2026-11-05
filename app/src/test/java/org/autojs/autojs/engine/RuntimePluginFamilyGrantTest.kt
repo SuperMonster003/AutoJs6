@@ -10,6 +10,7 @@ class RuntimePluginFamilyGrantTest {
             Triple(Grants.THEME_CONTROL, NodeBridgePermissionManifest.THEME, RuntimeThemeBridge.METHODS),
             Triple(Grants.GALLERY_CONTROL, NodeBridgePermissionManifest.GALLERY, RuntimeOperationClients.METHODS),
             Triple(Grants.BATCHRENAME_CONTROL, NodeBridgePermissionManifest.BATCH_RENAME, RuntimeOperationClients.METHODS),
+            Triple(Grants.CAMERA_CONTROL, NodeBridgePermissionManifest.CAMERA, RuntimeCameraBridge.methods),
         )
         for ((grant, module, methods) in routes) {
             assertEquals(listOf(module), BunAutomationBridge.nodeCapabilities(listOf(grant)))
@@ -20,8 +21,8 @@ class RuntimePluginFamilyGrantTest {
                 assertEquals(listOf(module), NodeBridgePermissionManifest.requiredCapabilitiesFor(module, method))
             }
         }
-        assertEquals(setOf("theme", "gallery", "batch_rename"), routes.map { it.second }.toSet())
-        assertEquals(listOf(Grants.THEME_CONTROL, Grants.GALLERY_CONTROL, Grants.BATCHRENAME_CONTROL), Grants.PLUGIN_FAMILY)
+        assertEquals(setOf("theme", "gallery", "batch_rename", "camera"), routes.map { it.second }.toSet())
+        assertEquals(listOf(Grants.THEME_CONTROL, Grants.GALLERY_CONTROL, Grants.BATCHRENAME_CONTROL, Grants.CAMERA_CONTROL), Grants.PLUGIN_FAMILY)
     }
 
     @Test fun themeBridgeNamesRhinoMembers() {
@@ -29,7 +30,7 @@ class RuntimePluginFamilyGrantTest {
     }
 
     @Test fun theFamilyNeedsNoAndroidPermission() {
-        val manifest = NodeBridgePermissionManifest.fromDeclaredCapabilities(listOf("theme", "gallery", "batch_rename"))
+        val manifest = NodeBridgePermissionManifest.fromDeclaredCapabilities(listOf("theme", "gallery", "batch_rename", "camera"))
         assertTrue(manifest.androidPermissions.toString(), manifest.androidPermissions.isEmpty())
     }
 }
