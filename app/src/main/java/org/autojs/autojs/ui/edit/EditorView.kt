@@ -378,6 +378,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         if (PrivilegedEditSessions.isSessionUri(context, sourceUri)) {
             mRunEnabledByIntent = true
         }
+        mUnsavedNewDocument = false
         uri = destinationUri
         name = getNameWithoutExtension(destination.path)
         syncEditorDocumentPath()
@@ -428,6 +429,12 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     @Volatile
     private var mDraftRestoredInThisSession: Boolean = false
     private var mPrivilegedDraftNeedsSave: Boolean = false
+
+    // A new document opened with EXTRA_UNSAVED (CREATE_SCRIPT, 3-Slate Studio D19): its file does not exist until the
+    // first save creates it, and the text stays unsaved until then.
+    // zh-CN: 以 EXTRA_UNSAVED 打开的新文档 (CREATE_SCRIPT, 3-Slate Studio D19): 文件在首次保存时才创建, 在此之前文本一直是未保存状态.
+    @Volatile
+    private var mUnsavedNewDocument: Boolean = false
     private var mPrivilegedDraftNoticeShown: Boolean = false
     @Volatile
     private var mDraftEncodingValidationPending: Boolean = false
@@ -1074,6 +1081,8 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         if (readOnly) {
             mInputMethodEnhanceBar.visibility = GONE
         }
+        mUnsavedNewDocument = !readOnly && intent.getBooleanExtra(EXTRA_UNSAVED, false) &&
+            intent.getStringExtra(EXTRA_PATH) != null && intent.getStringExtra(EXTRA_CONTENT) != null
         return handleText(intent)
             .observeOn(AndroidSchedulers.mainThread())
             .doOnNext {
@@ -2796,10 +2805,33 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             endEditorLoadingUi()
         }
         preservePendingPrivilegedDraft()
+        preserveUnsavedNewDocument()
         syncPrimaryMenuState()
         tryFinalizeCompletedSaveAsAdoption()
         scheduleCursorStatusAfterInitialLoad(preserveCurrentCursor)
         mUiPreviewController.onTextLoaded()
+    }
+
+    private fun preserveUnsavedNewDocument() {
+        if (mUnsavedNewDocument) {
+            saveStickyDirty = true
+            mHadDirectEditSinceSave = true
+        }
+    }
+
+    /**
+     * Creates the file of an unsaved new document before its first write. An existing file is never overwritten: the
+     * save fails with "File already exists" and Save As stays available.
+     *
+     * zh-CN: 在首次写入前创建未保存新文档的文件. 不覆盖已存在的文件: 保存以 "文件已存在" 失败, 仍可使用另存为.
+     */
+    private fun createUnsavedNewDocumentFile(currentUri: Uri) {
+        val file = currentUri.takeIf { it.scheme.equals("file", ignoreCase = true) }?.path?.let(::File) ?: return
+        file.parentFile?.mkdirs()
+        if (!file.createNewFile()) {
+            throw IllegalStateException("${context.getString(R.string.text_file_exists)}: ${file.name}")
+        }
+        mUnsavedNewDocument = false
     }
 
     private fun preservePendingPrivilegedDraft() {
@@ -5527,6 +5559,9 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                 )
             }
 
+            // Whether this save creates the file of an unsaved new document (CREATE_SCRIPT), read on the main thread.
+            // zh-CN: 本次保存是否为未保存新文档 (CREATE_SCRIPT) 创建文件, 在主线程读取.
+            val createsNewDocument = mUnsavedNewDocument
             mFileSaveInProgress = true
             syncPrimaryMenuState()
 
@@ -5553,6 +5588,9 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                     )
                     val displayName = name
                     Observable.fromCallable {
+                        if (createsNewDocument) {
+                            createUnsavedNewDocumentFile(currentUri)
+                        }
                         // Use a transactional save flow for both file:// and content://.
                         // zh-CN: 对 file:// 与 content:// 统一使用事务式保存流程.
                         fileService.saveTextTransactional(
@@ -5580,6 +5618,11 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                     if (mDestroyed) return@doOnNext
                     mPrivilegedDraftNeedsSave = false
                     mCurrentFileSizeBytes = null
+                    if (createsNewDocument) {
+                        // The document now has its file; the activity drops EXTRA_CONTENT / EXTRA_UNSAVED from its Intent.
+                        // zh-CN: 文档已有文件; Activity 从 Intent 中去掉 EXTRA_CONTENT / EXTRA_UNSAVED.
+                        mDocumentLocationChangedListener?.invoke(result.currentUri, name)
+                    }
                     // The write has completed even if the editor changed while IO was in flight.
                     // Keep the external disk baseline independent from undo/redo history state.
                     mPersistedFileEncoding = result.encoding
@@ -8226,6 +8269,9 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         const val EXTRA_INITIAL_LINE = "initialLine"
         const val EXTRA_INITIAL_COLUMN = "initialColumn"
         const val EXTRA_EDITOR_SESSION_ID = "editorSessionId"
+
+        /** With [EXTRA_PATH] and [EXTRA_CONTENT]: a new document whose file is created on the first save. zh-CN: 与 [EXTRA_PATH] 和 [EXTRA_CONTENT] 一起使用: 首次保存时才创建文件的新文档. */
+        const val EXTRA_UNSAVED = "unsaved"
 
         private const val ACTION_RUN = "editor:run"
         private const val ACTION_FORCE_STOP = "editor:force_stop"

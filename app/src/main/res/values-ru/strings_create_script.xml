@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_create_script_code_too_large">Скрипт слишком большой, открыть его невозможно (%1$d KB, предел %2$d KB)</string>
+    <string name="text_create_script_code_too_long">Скрипт слишком длинный, открыть его невозможно (символов: %1$d, предел %2$d)</string>
+    <string name="text_create_script_editor_unavailable">Не удалось открыть редактор</string>
+    <string name="text_create_script_unsaved">Открыт новый скрипт, он ещё не сохранён</string>
+    <string name="text_create_script_unsaved_from">Новый скрипт из %1$s, он ещё не сохранён</string>
+</resources>

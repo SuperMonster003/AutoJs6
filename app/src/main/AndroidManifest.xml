@@ -993,6 +993,23 @@
             android:label="@string/text_import_script"
             android:theme="@style/AppTheme.Transparent" />
 
+        <!-- "New script" entry for official plugins (3-Slate Studio D19, AutoJs6CreateScriptContract). -->
+        <!-- zh-CN: 官方插件的 "新建脚本" 入口 (3-Slate Studio D19, AutoJs6CreateScriptContract). -->
+        <activity
+            android:name="org.autojs.autojs.external.open.CreateScriptActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs.action.CREATE_SCRIPT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name="org.autojs.autojs.core.notification.NotificationListenerService"
             android:exported="false"

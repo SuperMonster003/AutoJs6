@@ -179,6 +179,7 @@ open class EditActivity :
             intent = Intent(intent).apply {
                 data = documentUri
                 removeExtra(EditorView.EXTRA_CONTENT)
+                removeExtra(EditorView.EXTRA_UNSAVED)
                 if (documentUri.scheme.equals("file", ignoreCase = true)) {
                     putExtra(EditorView.EXTRA_PATH, documentUri.path)
                 } else {
@@ -875,6 +876,27 @@ open class EditActivity :
                 }.startSafely(context) -> true
                 else -> false
             }
+
+        /**
+         * Opens [content] as a new, unsaved document at [path] (CREATE_SCRIPT, 3-Slate Studio D19). The file is created by
+         * the first save and never overwritten. Every request starts the editor in a new task of its own, so it does not
+         * stay in the calling plugin's task. FLAG_ACTIVITY_MULTIPLE_TASK is needed: with FLAG_ACTIVITY_NEW_TASK alone, an
+         * open editor task of the same affinity whose root Intent is equal (no data) is only brought to the front and the
+         * new code is dropped, and stacking editors in one task does not work either (leaving an editor removes its task).
+         *
+         * zh-CN: 把 [content] 作为位于 [path] 的未保存新文档打开 (CREATE_SCRIPT, 3-Slate Studio D19). 文件在首次保存时创建, 不会覆盖已有文件.
+         * 每次请求都在新的独立任务中启动编辑器, 不留在调用方插件的任务里. 需要 FLAG_ACTIVITY_MULTIPLE_TASK: 只用 FLAG_ACTIVITY_NEW_TASK 时,
+         * 已打开的同亲和性编辑器任务若根 Intent 相同 (都没有 data), 系统只把它切到前台, 新代码被丢弃; 也不能把编辑器叠在同一任务里 (退出编辑器会移除整个任务).
+         */
+        @JvmStatic
+        fun editUnsavedScript(context: Context, path: String, content: String): Boolean =
+            newIntent(context).apply {
+                putExtra(EditorView.EXTRA_PATH, path)
+                putExtra(EditorView.EXTRA_NAME, File(path).nameWithoutExtension)
+                putExtra(EditorView.EXTRA_CONTENT, content)
+                putExtra(EditorView.EXTRA_UNSAVED, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            }.startSafely(context, printStackTrace = true)
 
         @JvmStatic
         fun viewPath(context: Context, name: String?, path: String?, newTask: Boolean) =

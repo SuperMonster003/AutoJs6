@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_create_script_code_too_large">脚本过大, 无法打开 (%1$d KB, 上限 %2$d KB)</string>
+    <string name="text_create_script_code_too_long">脚本过长, 无法打开 (%1$d 个字符, 上限 %2$d)</string>
+    <string name="text_create_script_editor_unavailable">无法打开编辑器</string>
+    <string name="text_create_script_unsaved">已打开新脚本, 尚未保存</string>
+    <string name="text_create_script_unsaved_from">新脚本来自 %1$s, 尚未保存</string>
+</resources>
