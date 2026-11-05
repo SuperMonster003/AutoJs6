@@ -126,6 +126,9 @@ CLAUDE.md
 !/tools/alarms/**
 /tools/alarms/__pycache__/
 /tools/alarms/*.generated.js
+!/tools/issue590/
+!/tools/issue590/**
+/tools/issue590/__pycache__/
 
 /gradle/wrappers/backup/
 
