@@ -30,6 +30,8 @@ PHASE is one of
   backups   writes a periodic and a change backup now, inspects their plugin files and removes them again (any older
             backup the retention of 7 pruned is put back).
   mcp       the :mcp_server process and whether the MCP port listens.
+  bearer    [--port N]: one MCP request without and one with the bearer token of the MCP settings document now (a
+            ping, no tool call, so no pairing is asked for): 401 without, any other answer with it (P18.2).
   crash     FATAL / ANR lines of the host and the pilots in logcat since --since (device epoch seconds).
   screen    a screenshot to --out/NAME.
 
@@ -347,6 +349,14 @@ def mcp(run, args):
     run.info(f"mcp-listen-{port}", "yes" if listening else "no")
 
 
+def bearer(run, args):
+    info, _ = run.script("bearer", args.wait, AJ6_PORT=args.port)
+    without = (info.get("without-token") or ["-"])[0]
+    with_token = (info.get("with-token") or ["-"])[0]
+    run.check("request without the token refused", without == "401", without)
+    run.check("request with the token accepted", with_token.isdigit() and with_token not in ("401", "403"), with_token)
+
+
 def crash(run, args):
     since = args.since or base.device_epoch(run.serial)
     text = base.adb(run.serial, "logcat", "-d", "-v", "epoch", "-T", f"{since}.000", "-b", "crash,main,system").stdout
@@ -364,7 +374,7 @@ def screen(run, args):
 
 PHASES = {"keep": keep, "restore": restore, "seed": seed, "values": values, "status": None, "export": export, "push": push,
           "choices": choices, "import": do_import, "pending": pending, "enable": enable, "undo": undo, "timing": timing, "backups": backups, "mcp": mcp,
-          "crash": crash, "screen": screen, "scan": scan}
+          "bearer": bearer, "crash": crash, "screen": screen, "scan": scan}
 
 
 def main():

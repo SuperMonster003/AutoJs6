@@ -391,6 +391,31 @@ phases.timing = function () {
     });
 };
 
+// Whether the MCP Server accepts the bearer token its settings document holds now (P18.2: a token imported from another
+// device is wrapped again with the key of this one and must still open the server). One ping without and one with the
+// token; a ping is no gated method, so no pairing is asked for. Only the status codes are listed, never the token.
+// zh-CN: MCP Server 是否接受其设置文档当前所含的 Bearer 令牌 (P18.2: 从其他设备导入的令牌以本机密钥重新封装后仍须能打开服务器).
+// 不带与带令牌各发一次 ping; ping 不是受配对限制的方法, 因此不会请求配对. 只输出状态码, 从不输出令牌.
+phases.bearer = function () {
+    var stores = documentOf(MCP).settings || {};
+    var token = stores.token && stores.token.bearer && stores.token.bearer.v;
+    if (!check('bearer present', typeof token === 'string' && token.length > 0)) return;
+    // The first 8 hex digits of its SHA-256, to tell an imported token from the one before (not the token).
+    // zh-CN: 其 SHA-256 的前 8 位十六进制, 用于区分导入的令牌与之前的令牌 (不是令牌本身).
+    info('token-id', String(crypto.digest(token, 'SHA-256')).toLowerCase().slice(0, 8));
+    var url = 'http://127.0.0.1:' + AJ6_PORT + '/mcp';
+    function status(headers) {
+        try {
+            return String(http.postJson(url, { jsonrpc: '2.0', id: 1, method: 'ping' }, { headers: headers }).statusCode);
+        } catch (e) {
+            return 'error ' + String(e).replace(token, '***').slice(0, 80);
+        }
+    }
+    var accept = 'application/json, text/event-stream';
+    info('without-token', status({ Accept: accept }));
+    info('with-token', status({ Accept: accept, Authorization: 'Bearer ' + token }));
+};
+
 // A periodic and a change backup now (the code their workers run), each switch on for the call and put back:
 // the plugins of each backup (D30 / T29) and the name of the file, which the Python side inspects and deletes.
 // zh-CN: 立即写一份周期备份与一份变更后备份 (与其任务运行的代码相同), 调用期间打开开关并在之后还原: 列出每份备份的插件结果

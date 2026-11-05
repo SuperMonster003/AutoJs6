@@ -298,7 +298,11 @@ or binding starts it again.
 
 Denied callers get `SecurityException`. `PluginSettingsTransferClient` maps every error code, a `SecurityException`, a
 missing result Bundle and a timeout to an `IOException` that carries the code, and the host reports the plugin as
-failed; it never retries in the background.
+failed; it never retries in the background. The one exception is a call the system refused because it would not start
+the plugin process (ColorOS and similar systems with default settings, where `ContentResolver.call` throws
+`IllegalArgumentException("Unknown authority ...")`): on a worker thread the host wakes the plugin once through
+`PluginAutoWake` (enabled plugins only, with its backoff) and calls again within the same timeout (settings ROADMAP
+appendix C Q72).
 
 ## Versioning
 
