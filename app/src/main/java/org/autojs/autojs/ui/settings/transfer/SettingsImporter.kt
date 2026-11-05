@@ -291,13 +291,13 @@ object SettingsImporter {
      * is not imported, T29), records the operation with the entries it added (P10.3) and the plugins the undo hands
      * back, then runs the effect table on the calling thread, the main thread (T12), and the deployment items the user
      * confirmed ([SettingsWizardState.deploy], T18, P7.6; a plugin that one of them installs or enables is imported then,
-     * outside the backup, appendix C Q62); the others are given up.
+     * outside the backup, appendix C Q64); the others are given up.
      * zh-CN: 从 [state] 中的副本导入所选分类与所选插件 (P7.5 第 4 步): 在后台线程生成计划 (勾选的插件未安装或未启用时成为部署项,
      * [DeploymentPlanner.withPlugins], P16.5), 把全部分类备份到内部备份库 (T9; 要导入的数据分类也备份, P10.3; 全部发现的插件以 `purpose = backup`
      * 导出进备份, D30 / P16.4), 写入计划 (T8, 每个存储提交一次), 导入选中的数据条目 (P10.2; 某个数据分类失败不影响其他分类), 把文档交给计划中的
      * 每个插件 ([PluginSettingsImports]; `backup` 调用失败的插件不导入, T29), 连同新增的条目与撤销时交还的插件记录本次操作 (P10.3), 然后在调用
      * 线程 (主线程) 执行生效表 (T12), 再运行用户确认的部署项 ([SettingsWizardState.deploy], T18, P7.6; 其中安装或启用的插件随后导入, 不在备份中,
-     * 附录 C Q62); 其余部署项放弃.
+     * 附录 C Q64); 其余部署项放弃.
      */
     suspend fun importArchive(context: Context, state: SettingsWizardState): SettingsTransferOutcome {
         val app = context.applicationContext
@@ -370,10 +370,10 @@ object SettingsImporter {
      * Runs the deployment items of [plan] one after another (T18) and writes the key of each one that succeeds; a
      * failure does not stop the others, and the items not started yet when the user cancels the rest are given up.
      * A plugin item that succeeds discovers the provider of the plugin again and hands it its document from
-     * [documents] (P16.5); the undo does not hand those settings back (appendix C Q62). The progress goes to
+     * [documents] (P16.5); the undo does not hand those settings back (appendix C Q64). The progress goes to
      * [SettingsOperations.deploymentsOf] of [operation].
      * zh-CN: 依次运行 [plan] 中的部署项 (T18), 每项成功后写入其键; 某项失败不影响其他项, 用户取消其余项时尚未开始的项被放弃. 插件部署项成功后
-     * 重新发现该插件的提供方, 把 [documents] 中的文档交给它 (P16.5); 撤销不交还这些设置 (附录 C Q62). 进度写入 [operation] 的
+     * 重新发现该插件的提供方, 把 [documents] 中的文档交给它 (P16.5); 撤销不交还这些设置 (附录 C Q64). 进度写入 [operation] 的
      * [SettingsOperations.deploymentsOf].
      */
     private suspend fun deploy(

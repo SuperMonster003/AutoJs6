@@ -293,7 +293,7 @@ class SettingsBackupVaultTest : DomainKeysTestBase() {
 
     @Test
     fun withoutTheDeviceKeyTheSensitivePluginsAreLeftOut() {
-        // Like the credentials (appendix C Q39 / Q63): the backup omits them and says so.
+        // Like the credentials (appendix C Q39 / Q65): the backup omits them and says so.
         val vault = SettingsBackupVault(File(folder.root, "no-key"), { now }, ZONE)
         val backup = vault.backup(
             Operation.IMPORT, everything(), host, device,
