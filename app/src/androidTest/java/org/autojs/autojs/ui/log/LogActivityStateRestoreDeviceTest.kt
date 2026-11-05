@@ -100,7 +100,7 @@ class LogActivityStateRestoreDeviceTest {
             support.onMain { noticeOf(console).isShown }
         }
         val restored = AutoJs.instance.globalConsole.restoredEntryCount ?: 0
-        val expected = if (restored > 0) R.string.text_console_entries_restored_after_restart else R.string.text_console_entries_lost_after_restart
+        val expected = if (restored > 0) R.string.text_console_entries_restored_after_restart else R.string.text_console_entries_unavailable_after_restart
         assertEquals(context.getString(expected), support.onMain { (noticeOf(console) as TextView).text.toString() })
 
         AutoJs.instance.globalConsole.clear()

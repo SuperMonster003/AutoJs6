@@ -64,7 +64,7 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="8dp"
-                    android:text="@string/text_console_entries_lost_after_restart"
+                    android:text="@string/text_console_entries_unavailable_after_restart"
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="14sp"
                     android:visibility="gone"

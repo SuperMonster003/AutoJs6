@@ -506,7 +506,7 @@ open class ConsoleView @JvmOverloads constructor(
                 isVisible = false
                 return
             }
-            setText(if (restored > 0) R.string.text_console_entries_restored_after_restart else R.string.text_console_entries_lost_after_restart)
+            setText(if (restored > 0) R.string.text_console_entries_restored_after_restart else R.string.text_console_entries_unavailable_after_restart)
             setOnClickListener {
                 mRestartNoticeWanted = false
                 isVisible = false

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_console_entries_restored_after_restart">Восстановлены журналы, записанные до того, как система завершила AutoJs6 в фоновом режиме</string>
+    <string name="text_console_entries_unavailable_after_restart">Записи журнала, сделанные до того, как система остановила AutoJs6 в фоновом режиме, больше недоступны</string>
 </resources>

@@ -1641,7 +1641,6 @@
     <string name="text_connection_failed">接続に失敗しました</string>
     <string name="text_connection_status">接続状態</string>
     <string name="text_console">コンソール</string>
-    <string name="text_console_entries_lost_after_restart">AutoJs6 がバックグラウンドでシステムに終了される前のログは表示できません (ログはメモリ内にのみ保存されます)</string>
     <string name="text_console_input_hint">入力して Enter を押す</string>
     <string name="text_console_resize_mode_hint">ドラッグでサイズ変更, タップで完了</string>
     <string name="text_content">内容</string>

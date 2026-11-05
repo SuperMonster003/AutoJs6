@@ -1636,7 +1636,6 @@
     <string name="text_connection_failed">Connection failed</string>
     <string name="text_connection_status">Connection status</string>
     <string name="text_console">Console</string>
-    <string name="text_console_entries_lost_after_restart">Logs from before the system stopped AutoJs6 in the background are no longer available (logs are kept in memory only)</string>
     <string name="text_console_input_hint">Type a line and press Enter</string>
     <string name="text_console_resize_mode_hint">Drag to resize, tap to finish</string>
     <string name="text_content">Content</string>

@@ -1640,7 +1640,6 @@
     <string name="text_connection_failed">Conexión fallida</string>
     <string name="text_connection_status">Estado de la conexión</string>
     <string name="text_console">Consola</string>
-    <string name="text_console_entries_lost_after_restart">Las entradas de registro anteriores a que el sistema detuviera AutoJs6 en segundo plano ya no están disponibles (el registro solo se guarda en memoria)</string>
     <string name="text_console_input_hint">Escriba una línea y pulse Intro</string>
     <string name="text_console_resize_mode_hint">Arrastre para redimensionar, toque para terminar</string>
     <string name="text_content">Contenido</string>

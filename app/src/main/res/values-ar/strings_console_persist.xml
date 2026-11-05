@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="text_console_entries_restored_after_restart">تمت استعادة السجلات التي سبقت إيقاف النظام لتطبيق AutoJs6 في الخلفية</string>
+    <string name="text_console_entries_unavailable_after_restart">لم تعد إدخالات السجل السابقة لإيقاف النظام AutoJs6 في الخلفية متاحة</string>
 </resources>
