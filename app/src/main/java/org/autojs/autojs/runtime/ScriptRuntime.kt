@@ -458,6 +458,10 @@ class ScriptRuntime private constructor(builder: Builder) {
                 override fun cwd() = files.cwd()
                 override fun exists(path: String) = files.exists(path)
                 override fun readBytes(path: String) = files.readBytes(path)
+
+                // The directory of the script file's original path (a project's main script, a run file or a remote project's main script).
+                // zh-CN: 脚本文件的原始路径 (项目主脚本, 运行的文件或远程项目的主脚本) 所在目录.
+                override fun mainDirectory() = (engines.myEngine() as? RhinoJavaScriptEngine)?.sourcePath?.let { File(it).parent }
             },
             sources = ScriptModuleSources(listOf(AssetModuleSource(::canRequireNamedModule, ::requireNamedModule))),
             nativeRequire = ::rhinoRequire,

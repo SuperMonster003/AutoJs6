@@ -58,6 +58,9 @@ import org.mozilla.javascript.ScriptRuntime as RhinoScriptRuntime
  * - a missing module is `Error: Cannot find module '<id>' (from <dir>)` with code `MODULE_NOT_FOUND`, where jvm-npm gave
  *   the native `require`'s error.
  *
+ * A relative id that a top-level `require` (no parent module) cannot find from `require.root` is also looked up from the
+ * main script's directory when it is another one, and the error then names both (feedback-680 P2.6).
+ *
  * zh-CN: 启用新脚本模块层的运行时的全局 `require` 与 `Module` (ROADMAP P3.7, 设计文档 `docs/augment/P3-7-require-design.md`), 原为
  * `assets/modules/jvm-npm.js` (未启用新层的运行时仍用它). 名称, length, 特性与行为同 jvm-npm: [ScriptModuleResolver] 的解析, 以规范路径为键,
  * 在模块执行前写入的 `require.cache`, 模块作为 `function (exports, require, module, __filename, __dirname)` 的函数体执行并以
@@ -68,6 +71,8 @@ import org.mozilla.javascript.ScriptRuntime as RhinoScriptRuntime
  * 行号不变; id 不是非空字符串时为 TypeError (D10); `Module.runMain` 找不到文件时为 "找不到模块" 错误 (jvm-npm 读取文件 `false`); IO_ERROR 与
  * PARSE_ERROR 为真正的 Error, 带 message (含原因的消息), code 与 cause; 找不到模块为 `Error: Cannot find module '<id>' (from <目录>)`,
  * code 为 `MODULE_NOT_FOUND` (jvm-npm 为原生 require 的错误).
+ * 顶层 `require` (没有父模块) 的相对 id 在 `require.root` 下找不到, 且主脚本所在目录与之不同时, 还从主脚本所在目录找一次, 此时错误消息列出两个目录
+ * (feedback-680 P2.6).
  *
  * @param scope the top-level scope, where modules are compiled and the objects are created
  * @param host the files of the runtime (`runtime.files` of jvm-npm)
@@ -92,6 +97,14 @@ internal class ScriptRequire(
         fun exists(path: String): Boolean
 
         fun readBytes(path: String): ByteArray
+
+        /**
+         * The directory of the main script, or null when there is none (a script given as a string or a URI). A relative
+         * id that a top-level `require` cannot find from `require.root` is looked up from it too (feedback-680 P2.6).
+         * zh-CN: 主脚本所在目录, 没有时 (字符串或 URI 形式的脚本) 为 null. 顶层 `require` 的相对 id 在 `require.root` 下找不到时, 还从这里找一次
+         * (feedback-680 P2.6).
+         */
+        fun mainDirectory(): String? = null
     }
 
     private val resolver = ScriptModuleResolver(packageMain = ::packageMain)
@@ -231,13 +244,14 @@ internal class ScriptRequire(
         }
         if (id.startsWith("http://") || id.startsWith("https://")) return nativeRequire(id)
         val base = baseOf(cx, parent)
-        val (file, core) = when (val resolved = resolveLocal(cx, id, base)) {
+        val fallback = mainFallbackOf(cx, id, parent, base)
+        val (file, core) = when (val resolved = resolveLocal(cx, id, base) ?: fallback?.let { resolveLocal(cx, id, it, emptyList()) }) {
             is Resolved.FileModule -> resolved.path to false
             is Resolved.ResourceModule -> resolved.name to true
             null -> {
                 val exports = namedModule(cx, id)
                 if (exports !== ScriptModuleSource.ABSENT && RhinoScriptRuntime.toBoolean(exports)) return exports
-                throw notFound(cx, request, base)
+                throw notFound(cx, request, base, fallback)
             }
         }
         val cached = cached(cx, file)
@@ -308,17 +322,40 @@ internal class ScriptRequire(
     }
 
     /** `require.resolve(id, parent)`: the canonical path, `{ path, core: true }` for a class loader resource, or false. */
-    private fun resolve(cx: Context, id: String, parent: Any?): Any? = when (val resolved = resolveLocal(cx, id, baseOf(cx, parent))) {
-        is Resolved.FileModule -> resolved.path
-        is Resolved.ResourceModule -> literal(scope, "path" to resolved.name, "core" to true)
-        null -> false
+    private fun resolve(cx: Context, id: String, parent: Any?): Any? {
+        val base = baseOf(cx, parent)
+        val resolved = resolveLocal(cx, id, base) ?: mainFallbackOf(cx, id, parent, base)?.let { resolveLocal(cx, id, it, emptyList()) }
+        return when (resolved) {
+            is Resolved.FileModule -> resolved.path
+            is Resolved.ResourceModule -> literal(scope, "path" to resolved.name, "core" to true)
+            null -> false
+        }
     }
 
-    private fun resolveLocal(cx: Context, id: String, base: String?): Resolved? = try {
-        resolver.resolve(id, base, paths())
+    private fun resolveLocal(cx: Context, id: String, base: String?, paths: List<String> = paths()): Resolved? = try {
+        resolver.resolve(id, base, paths)
     } catch (e: ScriptModuleResolver.PackageError) {
         throw moduleError(cx, "Cannot load JSON file", PARSE_ERROR, scriptValueOf(cx, e.cause ?: e))
     }
+
+    /**
+     * The directory of the main script, when [id] is relative, [parent] is no module (so [base] is `require.root`) and
+     * the directory is another one (feedback-680 P2.6): a project whose main script is `/src/main.js` can require
+     * `./core/Core.js` for `src/core/Core.js`. It is looked up only after [base] (without the `require.paths()`, already
+     * tried), so a module found from the root, the named modules and the plugin modules are as before.
+     * zh-CN: [id] 为相对 id, [parent] 不是模块 (即 [base] 为 `require.root`), 且主脚本所在目录与之不同时, 返回该目录 (feedback-680 P2.6): main 为
+     * `/src/main.js` 的项目可以用 `./core/Core.js` 引用 `src/core/Core.js`. 它只在 [base] 之后查找 (不再查已试过的 `require.paths()`), 因此根目录下能找到的
+     * 模块, 命名模块与插件模块都不变.
+     */
+    private fun mainFallbackOf(cx: Context, id: String, parent: Any?, base: String?): String? {
+        if (!isRelative(id) || isModule(cx, parent)) return null
+        val directory = runCatching { host.mainDirectory() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
+        return directory.takeUnless { base != null && canonical(it) == canonical(base) }
+    }
+
+    private fun isModule(cx: Context, parent: Any?) = RhinoScriptRuntime.toBoolean(parent) && RhinoScriptRuntime.toBoolean(prop(cx, scope, parent, "id"))
+
+    private fun canonical(path: String) = runCatching { File(path).canonicalPath }.getOrDefault(File(path).absolutePath)
 
     /** The directory of the module [parent], or `require.root` without one (jvm-npm's findRoot, Q81 fix 1). */
     private fun baseOf(cx: Context, parent: Any?): String? {
@@ -408,10 +445,10 @@ internal class ScriptRequire(
         throw JavaScriptException(error, sourceName, line[0])
     }
 
-    /** The Q83 error for [id] seen from [base]. */
-    private fun notFound(cx: Context, id: String, base: String?): JavaScriptException {
-        val from = if (base.isNullOrEmpty()) "" else " (from $base)"
-        return moduleError(cx, "Cannot find module '$id'$from", MODULE_NOT_FOUND, NO_CAUSE)
+    /** The Q83 error for [id] seen from [base], and from [fallback] when it was looked up there too (P2.6). */
+    private fun notFound(cx: Context, id: String, base: String?, fallback: String? = null): JavaScriptException {
+        val from = listOfNotNull(base?.takeIf { it.isNotEmpty() }, fallback).joinToString(" or ")
+        return moduleError(cx, "Cannot find module '$id'${if (from.isEmpty()) "" else " (from $from)"}", MODULE_NOT_FOUND, NO_CAUSE)
     }
 
     /** An `Error` with [code] and [cause] at the position of the calling script. */
@@ -532,6 +569,9 @@ internal class ScriptRequire(
         private val NO_CAUSE = Any()
 
         private fun isScriptFile(file: String) = file.endsWith(ScriptModuleResolver.JS, ignoreCase = true) || file.endsWith(ScriptModuleResolver.MJS, ignoreCase = true)
+
+        /** Whether [id] is relative as in Node: `.`, `..`, or starting with `./` or `../`. zh-CN: [id] 是否为 Node 意义上的相对 id. */
+        internal fun isRelative(id: String) = id == "." || id == ".." || id.startsWith("./") || id.startsWith("../")
 
         /**
          * Defines the global `Module` and `require` on [global] where jvm-npm's were (PERMANENT, after the modules), as lazy

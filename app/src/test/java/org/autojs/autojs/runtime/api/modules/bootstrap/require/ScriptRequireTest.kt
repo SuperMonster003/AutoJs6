@@ -42,6 +42,7 @@ class ScriptRequireTest {
     private lateinit var root: File
     private val namedLookups = mutableListOf<String>()
     private var created = 0
+    private var mainDirectory: String? = null
 
     @Before
     fun setUp() {
@@ -112,6 +113,11 @@ class ScriptRequireTest {
         write("main564.js", "module.exports = [require('./lib/a.js').tag, require('./lib/b.js').tag, require('./lib/t.js').t].join();")
         write(WEIRD_DIR + "/m.js", "module.exports = require('./n');")
         write(WEIRD_DIR + "/n.js", "module.exports = 'n';")
+        write("src/core/Core.js", "module.exports = 'core ' + require('./Util').tag + ' ' + rel(__dirname);")
+        write("src/core/Util.js", "exports.tag = 'util';")
+        write("src/same.js", "module.exports = 'src same';")
+        write("same.js", "module.exports = 'root same';")
+        write("deep/req.js", "module.exports = [require.resolve('./core/Core.js'), attempt(function () { return require('./core/Core.js'); })[0]];")
         ScriptableObject.putProperty(sides.ktGlobal, "ROOT", root.path)
         sides.kt(
             """
@@ -157,6 +163,8 @@ class ScriptRequireTest {
             if (path.endsWith("unreadable.js")) throw IOException("denied")
             return File(path).readBytes()
         }
+
+        override fun mainDirectory() = mainDirectory
     }
 
     private fun assertKt(vararg cases: Pair<String, Any?>) = sides.assertRenders(Side.KT, cases.map { (expression, expected) -> expression to json(expected) })
@@ -278,6 +286,38 @@ class ScriptRequireTest {
         "require('./$WEIRD_DIR/m')" to "n",
         "Array.isArray(require.paths()) && require.paths().length" to 2,
     )
+
+    /**
+     * feedback-680 P2.6: a top-level relative id missed from `require.root` is looked up from the main script's directory
+     * (a project whose main is `/src/main.js`), after the root, and the error names both directories.
+     * zh-CN: feedback-680 P2.6: 顶层相对 id 在 `require.root` 下找不到时再按主脚本目录找 (main 为 `/src/main.js` 的项目), 根目录优先, 错误列出两个目录.
+     */
+    @Test
+    fun topLevelRelativeIdsFallBackToTheMainScriptDirectory() {
+        mainDirectory = File(root, "src").path
+        assertKt(
+            // The fallback hit; the module's own requires are from its directory. zh-CN: 回退命中; 模块内部的 require 仍按其所在目录.
+            "require('./core/Core.js')" to "core util src/core",
+            "require('./core/Core') === require.cache[require.resolve('./core/Core.js')].exports" to true,
+            "rel(require.resolve('./core/Core.js'))" to "src/core/Core.js",
+            // The root comes first, also for the same name. zh-CN: 根目录优先, 同名时也取根目录.
+            "[require('./a').name, require('./same'), rel(require.resolve('./same'))]" to listOf("a", "root same", "same.js"),
+            // Missed in both. zh-CN: 两处都没有.
+            "attempt(function () { return require('./nope2'); })" to listOf("throws", "Error", "Cannot find module './nope2' (from <root> or <root>/src)", "MODULE_NOT_FOUND", true),
+            "require.resolve('./nope2')" to false,
+            // Bare ids and the requires of modules are not looked up from the main script's directory.
+            // zh-CN: 裸 id 与模块内部的 require 不按主脚本目录查找.
+            "attempt(function () { return require('core/Core.js'); })" to listOf("throws", "Error", "Cannot find module 'core/Core.js' (from <root>)", "MODULE_NOT_FOUND", true),
+            "require.resolve('core/Core.js')" to false,
+            "require('./deep/req')" to listOf(false, "throws"),
+        )
+        // The main script in the root itself: no second lookup. zh-CN: 主脚本就在根目录: 不再查第二次.
+        mainDirectory = root.path + File.separator + "."
+        assertKt(
+            "attempt(function () { return require('./nope3'); })" to listOf("throws", "Error", "Cannot find module './nope3' (from <root>)", "MODULE_NOT_FOUND", true),
+            "require.resolve('./core/Core.js')" to false,
+        )
+    }
 
     @Test
     fun loadHooksSeeEveryLoad() = assertKt(
