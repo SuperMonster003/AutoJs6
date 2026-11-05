@@ -26,6 +26,7 @@ import org.autojs.autojs.core.pref.keys.RunningKeys
 import org.autojs.autojs.core.pref.keys.TimedTaskKeys
 import org.autojs.autojs.core.pref.keys.UpdatesKeys
 import org.autojs.autojs.core.pref.keys.WizardKeys
+import org.autojs.autojs.core.pref.plugin.ContentProviderPluginSettingsProvider
 import org.autojs.autojs.core.pref.store.StoreId
 
 /**
@@ -117,19 +118,40 @@ object SettingsRegistry {
     @JvmField
     val DEPLOYMENT_IMPLEMENTATIONS: Set<DeploymentKind> = DeploymentItems.KINDS
 
+    @Volatile
+    private var pluginSettingsProviderSource: PluginSettingsProvider.Source = ContentProviderPluginSettingsProvider.AndroidSource
+
     /**
-     * The providers of the settings of official plugins (D3, P13.1): none in the first phase; the second phase gives one
-     * per installed plugin that supports docs/dev/plugin-settings-transfer-protocol-v1.md (P13.2).
-     * zh-CN: 官方插件设置的提供方 (D3, P13.1): 第一期没有; 第二期为每个支持 docs/dev/plugin-settings-transfer-protocol-v1.md 的已安装
-     * 插件给出一个 (P13.2).
+     * The providers of the settings of official plugins (D3, T25): discovered on each read, one per plugin that takes
+     * part in docs/dev/plugin-settings-transfer-protocol-v1.md right now (D26); the discovery reads PackageManager and
+     * the plugin center, so callers read it off the main thread. None without an application context (JVM tests) unless
+     * a test installs a source ([installPluginSettingsProviders]).
+     * zh-CN: 官方插件设置的提供方 (D3, T25): 每次读取时发现, 为当前参与 docs/dev/plugin-settings-transfer-protocol-v1.md 的每个插件
+     * 给出一个 (D26); 发现会读取 PackageManager 与插件中心, 调用方在主线程之外读取. 没有应用 Context 时 (JVM 测试) 为空, 除非测试
+     * 登记了来源 ([installPluginSettingsProviders]).
      */
     @JvmStatic
     val pluginSettingsProviders: List<PluginSettingsProvider>
-        get() = emptyList()
+        get() = pluginSettingsProviderSource.providers()
 
     /** The provider of the plugin [packageName], or null. zh-CN: 插件 [packageName] 的提供方, 没有时为 null. */
     @JvmStatic
-    fun pluginSettingsProvider(packageName: String): PluginSettingsProvider? = pluginSettingsProviders.firstOrNull { it.packageName == packageName }
+    fun pluginSettingsProvider(packageName: String): PluginSettingsProvider? = pluginSettingsProviderSource.provider(packageName)
+
+    /**
+     * Replaces where [pluginSettingsProviders] come from (JVM tests); [resetPluginSettingsProviders] restores the
+     * discovery.
+     * zh-CN: 替换 [pluginSettingsProviders] 的来源 (JVM 测试); [resetPluginSettingsProviders] 恢复为发现.
+     */
+    @JvmStatic
+    fun installPluginSettingsProviders(source: PluginSettingsProvider.Source) {
+        pluginSettingsProviderSource = source
+    }
+
+    @JvmStatic
+    fun resetPluginSettingsProviders() {
+        pluginSettingsProviderSource = ContentProviderPluginSettingsProvider.AndroidSource
+    }
 
     @JvmStatic
     val categories: List<SettingCategory>
