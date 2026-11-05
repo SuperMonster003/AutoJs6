@@ -1,23 +1,23 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=3927 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=3926 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 3927 行 (显式导出 2061, 原型成员 206, 返回对象成员 1660).
+数据源: ksp, 3926 行 (显式导出 2061, 原型成员 205, 返回对象成员 1660).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1685 | 369 | 0 | 1872 | 0 | 1 |
-| Node Worker | 1685 | 366 | 0 | 1875 | 0 | 1 |
-| Bun | 0 | 377 | 1674 | 1875 | 0 | 1 |
+| Node main | 1685 | 369 | 0 | 1872 | 0 | 0 |
+| Node Worker | 1685 | 366 | 0 | 1875 | 0 | 0 |
+| Bun | 0 | 377 | 1674 | 1875 | 0 | 0 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 45 / mention 564 / heading 3318 / signature 0 / example 0 |
-| dts | none 46 / name 2634 / arity 314 / typed 933 |
-| ace | none 451 / semantic 1255 / static 2221 |
+| doc | none 44 / mention 564 / heading 3318 / signature 0 / example 0 |
+| dts | none 45 / name 2634 / arity 314 / typed 933 |
+| ace | none 450 / semantic 1255 / static 2221 |
 
 类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1016 / differs 0 / unmapped 252 / no-dts 34 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
@@ -199,7 +199,7 @@
 | tasks | 20 | 20 | 20 | 17 / 17 | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | terminal | 20 | 20 | 20 | - | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | threads | 8 | 8 | 8 | 4 / 4 | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
-| timers | 19 | 18 | 18 | 10 / 10 | 18 | 12 / 6 / 1 | 12 / 6 / 1 | 12 / 6 / 1 |
+| timers | 18 | 18 | 18 | 10 / 10 | 18 | 12 / 6 / 0 | 12 / 6 / 0 | 12 / 6 / 0 |
 | toast | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | tts | 35 | 35 | 35 | 35 / 35 | 35 | 35 / 0 / 0 | 35 / 0 / 0 | 35 / 0 / 0 |
 | ui | 40 | 36 | 36 | 25 / 25 | 36 | 35 / 5 / 0 | 35 / 5 / 0 | 35 / 5 / 0 |
@@ -2346,7 +2346,6 @@
 | `timers.setImmediate` | not-portable: runtime-native | not-portable: runtime-native | not-portable: runtime-native (native-timers) |
 | `timers.setInterval` | not-portable: runtime-native | not-portable: runtime-native | not-portable: runtime-native (native-timers) |
 | `timers.setTimeout` | not-portable: runtime-native | not-portable: runtime-native | not-portable: runtime-native (native-timers) |
-| `timers.timerOfThread` | pending | pending | pending |
 
 ### ui
 
