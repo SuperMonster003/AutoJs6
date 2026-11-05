@@ -109,3 +109,37 @@ py -3.12 -I tools/augment/device_java_packages_check.py -s QV710AF65F states --p
 设备 (同上, 宿主 debug 构建): `device_java_packages_check.py -s QV710AF65F retired` PASS, 五种写法都以对应库的说明结束: 静态方法调用 (`org.apache.commons.lang3.StringUtils.isBlank`), `importClass(javax.mail.Session)` (带 3-Stamp Mail), `new com.huaban.analysis.jieba.JiebaSegmenter()`, `importPackage(com.zqc.opencc.android.lib)` 后按类名调用 (带 3-Hanzi CC), `importClass(com.google.mlkit.vision.common.InputImage)` (取最长登记 `com.google.mlkit`, 带两个 ML Kit 插件). 同一构建重跑第 3 节的插件状态用例 PASS (38 项; 旧版插件改用 1.3.0, 同样没有导出).
 
 查找路径不变: 已不再内置的包与导出包共用一张表, 找不到的名字仍是每有一个点查一次表.
+
+## 5. Java Libraries 插件 (2026-11-05)
+
+宿主 4af7048853 把 `org.apache.commons.lang3`, `org.apache.commons.io`, `com.fasterxml.jackson` 从 `RETIRED` 移到导出登记, 由官方插件 Java Libraries 1.0.0 (`io.github.supermonster003.autojs6.plugin.java.libraries`, engine `java-libraries`) 提供 Commons Lang3 3.18.0, Commons IO 2.8.0 与 Jackson 2.13.4.2. 第 4 节表中这三个包所在的两行不再适用; ICU4J (`com.ibm.icu`) 等其余条目仍在 `RETIRED`.
+
+设备 XQ-AT72 (QV710AF65F, Android 12). 宿主为 4af7048853 的 debug 构建 (versionCode 6640, 官方证书, 在隔离克隆中构建). 插件为 jl-p0 于 2026-11-05 12:17 构建的 debug 包 (1.0.0, versionCode 4, 3184756 字节, 官方证书), 安装后即已授权并默认启用, 不需要手动授权. 命令:
+
+```
+py -3.12 -I tools/augment/device_java_packages_check.py -s QV710AF65F java-libraries --plugin-apk <Java Libraries 1.0.0 APK>
+py -3.12 -I tools/augment/device_java_packages_check.py -s QV710AF65F retired
+py -3.12 -I tools/augment/device_java_packages_check.py -s QV710AF65F states --plugin-apk <Pinyin4j 1.4.0 APK> --old-plugin-apk <Pinyin4j 1.3.2 APK>
+```
+
+结果: java-libraries PASS (38 项), retired PASS (5 项), states PASS (38 项; 脚本按插件参数化之后的回归, 插件为 Pinyin4j 仓库 `releases/` 下的 1.4.0 与 1.3.2 发布包). 1.0.0 是 Java Libraries 的首个版本, 因此没有 "版本没有导出" 一态. 六种写法覆盖三个包, "指引" 指错误之后打印了该态的 Java Libraries 指引, 且脚本没有运行到底:
+
+| 写法 | 未安装 | 1.0.0 已启用 | 插件中心关闭 | 卸载后 |
+| --- | --- | --- | --- | --- |
+| 静态方法调用 `org.apache.commons.lang3.StringUtils.isBlank('')` | 指引 | 运行到底 | 指引 | 指引 |
+| `importClass(org.apache.commons.io.IOUtils)` | 指引 | 运行到底 | 指引 | 指引 |
+| `new com.fasterxml.jackson.databind.ObjectMapper()` | 指引 | 运行到底 | 指引 | 指引 |
+| 先赋给变量再调用 (`var U = org.apache.commons.io.FilenameUtils; U.getExtension(...)`) | 指引 | 运行到底 | 指引 | 指引 |
+| `importPackage(com.fasterxml.jackson.databind)` 后 `new ObjectMapper()` | 指引 | 运行到底 | 指引 | 指引 |
+| 取出方法再调用 (`var f = ...StringUtils.isBlank; f('')`) | 无指引 | 运行到底 | 无指引 | 无指引 |
+
+已启用时 `bench/java_packages/functional_java_libraries.js` 各项 (值转为字符串后比较):
+
+- Commons Lang3: `typeof` 对 `StringUtils`, `IOUtils`, `ObjectMapper` 都是 function; `StringUtils.isBlank` 对 `'  '`, `'a'`, `null` 得 true, false, true; `importClass` 之后 `StringUtils.abbreviate('abcdefgh', 6)` 得 `abc...`.
+- Commons IO: `IOUtils.toString(ByteArrayInputStream, 'UTF-8')` 得 `hello io`; 经 `Packages` 调用 `FilenameUtils.getExtension('a/b.tar.gz')` 得 gz; `FileUtils.writeStringToFile` 与 `readFileToString` 在应用缓存目录往返得 x1.
+- Jackson: `importPackage` 之后 `ObjectMapper.writeValueAsString(LinkedHashMap)` 得 `{"name":"aj6","ok":true}`; `readTree` 得数组长度 3, `path('b').path('c').asText()` 得 d; `readValue(json, java.util.Map)` 得 v 与 2; `new JsonFactory().getFormatName()` 得 JSON; `typeof com.fasterxml.jackson.annotation.JsonProperty` 为 function.
+- 加载器: Lang3 (`MutableInt`), IO (`StringBuilderWriter`), Jackson (`ObjectMapper`) 的类都由 `PathClassLoader` 加载, 加载器的路径含插件当前的 `ApplicationInfo.sourceDir` (各为 `[true, true]`); jackson-core 的 `JsonFactory` 与 jackson-databind 是同一加载器 (每个插件一个加载器).
+
+与 Pinyin4j 相同, 脚本在各态之间不重启宿主: 安装之后立即可用, 关闭插件中心开关之后立即给出 "已禁用" 指引, 卸载之后立即给出 "未安装" 指引.
+
+`retired` 的静态方法调用一项改用 `com.ibm.icu.text.Transliterator.getInstance('Any-Latin')` (ICU4J), 以该库的说明结束; 其余四项不变.
