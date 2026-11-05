@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9, 共 37 条, 23 / 37 完成)
+更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9, 共 37 条, 25 / 37 完成)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -34,7 +34,7 @@
 
 并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P9 与第二批其他卡片并行 (OPD2413 与 P3.5 / P3.6 共用, 按 locks.md 先占先用); P6 依赖全部 (含 P7 / P8 / P9).
 
-进度 (2026-11-05): 23 / 37 (P1 5 条, P2 5 条, P3 4 条, P4 3 条, P7 3 条, P8 3 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成; 第二批卡片 (含 P9, 由 Q24 新增) 同日晚发出.
+进度 (2026-11-05): 25 / 37 (P1 5 条, P2 5 条, P3 6 条, P4 3 条, P7 3 条, P8 3 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成; 第二批卡片 (含 P9, 由 Q24 新增) 同日晚发出.
 
 ---
 
@@ -141,8 +141,8 @@
 - [x] P3.2 宿主: 接收器丢弃请求写日志; `ai.agent.status()` PLUGIN_UNAVAILABLE 加 reason (T6); Stove 1.2.0 与 1.3.0 都能读到不报错. 验收: 单测覆盖四种 reason; 真机 `ai.agent.status()` 输出含 reason.
 - [x] P3.3 Stove: 超时文案给下一步 (检查插件中心的信任与启用, ColorOS 自启动, 升级到最新版), 显示宿主侧 reason; 条目登记进 Stove `ROADMAP.md` 1.4.0 (P20 之后新节), 版本号与 changelog 按仓库惯例, 只本地提交. 验收: OPD2413 上制造 "未信任" 与 "停用" 两种状态, 文案各对应.
 - [x] P3.4 群回复要点: 写到共享笔记 `feedback-680-p3-reply.md` (排查步骤 3-5 行, 升级 1.3.0, 索引打不开时的手动下载方法), 由维护者复制回复 1845336630. 验收: 笔记存在, 看板结果行给出路径.
-- [ ] P3.5 (2026-11-05 Q13 = B 追加, 子会话 feedback-680-stove) Stove 重放 `three-stove-agent-api.aar`: 用宿主当前代码 (含 `8e3dfa3237` 的回复常量) 重建 release AAR, 同步 Stove `libs/README.md`, `locks/host-api-aars.lock`, `THIRD_PARTY_NOTICES.md`; Stove `AttachReply` 以字面量镜像的常量改为引用 AAR 常量 (`ThreeStoveAgentActions.ATTACH_RESULT_ANSWERED` / `ATTACH_REPLY_ACCEPTED` / `META_ATTACH_REPLY`, `ThreeStoveAgentContract.UNAVAILABLE_REASONS`), 删除钉住字面量的 JVM 单测 (其他用例保留). 验收: Stove `assembleDebug` 与 JVM 单测通过; 宿主与 Stove 对同一常量的取值对照表写进证据 `p3.5-*.md`.
-- [ ] P3.6 (2026-11-05 Q23 = B 追加, 子会话 feedback-680-stove) Stove 点 "连接" 时拉起 AutoJs6: 用户在 Stove 明确点 "连接" 且判为请求没有送达 (P3.3 的 `NotReached`) 时, Stove 以 Activity 启动 AutoJs6 (与 "打开 AutoJs6" 同一入口, 带连接请求与身份证明), AutoJs6 起来后自动完成连接; 任务台启动时的自动连接不跳转 (保持横幅 + 按钮); 11 语言文案, 文档站一句. 验收: OPD2413 上 AutoJs6 进程不在时点 "连接" 跳到 AutoJs6 并连上, 进程在时不跳; 复测脚本 `tools/feedback-680/device_stove_attach_check.py` 扩展; 证据 `p3.6-OPD2413-<宿主 versionCode>-2026-11-05.md`.
+- [x] P3.5 (2026-11-05 Q13 = B 追加, 子会话 feedback-680-stove) Stove 重放 `three-stove-agent-api.aar`: 用宿主当前代码 (含 `8e3dfa3237` 的回复常量) 重建 release AAR, 同步 Stove `libs/README.md`, `locks/host-api-aars.lock`, `THIRD_PARTY_NOTICES.md`; Stove `AttachReply` 以字面量镜像的常量改为引用 AAR 常量 (`ThreeStoveAgentActions.ATTACH_RESULT_ANSWERED` / `ATTACH_REPLY_ACCEPTED` / `META_ATTACH_REPLY`, `ThreeStoveAgentContract.UNAVAILABLE_REASONS`), 删除钉住字面量的 JVM 单测 (其他用例保留). 验收: Stove `assembleDebug` 与 JVM 单测通过; 宿主与 Stove 对同一常量的取值对照表写进证据 `p3.5-*.md`. 完成 (Stove `356860ab`, 1.4.1 / Q45): AAR 取自宿主 `c8f814c5de` (sha256 `15ef32b4...`, javap 只多出回复常量与 reason), 11 项常量取值一致, `assembleDebug` 与 JVM 单测 726 例 0 失败 (AttachReplyTest 7 / 7), `p3.5-three-stove-agent-api-c8f814c5de-2026-11-05.md`.
+- [x] P3.6 (2026-11-05 Q23 = B 追加, 子会话 feedback-680-stove) Stove 点 "连接" 时拉起 AutoJs6: 用户在 Stove 明确点 "连接" 且判为请求没有送达 (P3.3 的 `NotReached`) 时, Stove 以 Activity 启动 AutoJs6 (与 "打开 AutoJs6" 同一入口, 带连接请求与身份证明), AutoJs6 起来后自动完成连接; 任务台启动时的自动连接不跳转 (保持横幅 + 按钮); 11 语言文案, 文档站一句. 验收: OPD2413 上 AutoJs6 进程不在时点 "连接" 跳到 AutoJs6 并连上, 进程在时不跳; 复测脚本 `tools/feedback-680/device_stove_attach_check.py` 扩展; 证据 `p3.6-OPD2413-<宿主 versionCode>-2026-11-05.md`. 完成 (Stove `356860ab`, 1.4.1 / Q45): OPD2413 宿主 6640 + Stove 443 两轮 PASS (进程不在时点 "连接" 0.1-0.3 s 切到 AutoJs6 并连上, 进程在时不跳转, 自动连接不跳转), 两个应用 "自动启动" / "关联启动" 均为关闭 (bucket=10, 未改动), `p3.6-OPD2413-6640-2026-11-05.md`.
 
 ### P4 后台切回变黑与崩溃 (F2; 设备 XQ-AT72)
 
@@ -253,6 +253,8 @@
 - 2026-11-05, P3.1, OPD2413 63751f63 (Android 15, ColorOS 15), 6640 + Stove 1.3.0 (437), 复现: 宿主后台运行时连上; 宿主被杀 / 强行停止时连接广播被 ColorOS 拦下 (`OplusAppStartupManager` prevent start / `filterBlackList`), 宿主日志 0 行, 15 s 超时; 两个应用都开 "自动启动" + "关联启动" 仍被拦 (待机分组 10 -> 5); "打开 AutoJs6" 与宿主 -> 插件按需绑定 (插件强行停止, 宿主前台 / 后台) 均连上; 信任 / 启用 / 后台权限已排除, `p3.1-OPD2413-6640-2026-11-05.md`
 - 2026-11-05, P3.2, OPD2413 63751f63 (Android 15), 6640, PASS: 插件停用时宿主日志 `Plugin attach request not completed: DISABLED`, `ai.agent.status()` errorCode=PLUGIN_UNAVAILABLE reason=DISABLED, Stove 1.3.0 / 1.4.0 均不报错, `p3.3-OPD2413-6640-2026-11-05.md`
 - 2026-11-05, P3.3, OPD2413 63751f63 (Android 15), 6640 / 5935 + Stove 438 / 441, PASS: 停用横幅显示原因 (DISABLED) 与下一步; 请求没有送达时 4 s 内提示并指向 "打开 AutoJs6" (441); 旧宿主 5935 后台运行时连上, 被杀后 15 s 通用超时; 未信任对官方签名不可达 (单测覆盖), `p3.3-OPD2413-6640-2026-11-05.md`
+- 2026-11-05, P3.5, JVM, 宿主 `c8f814c5de` + Stove 1.4.1 (443, `356860ab`), PASS: three-stove-agent-api.aar 37228 -> 37602 B (javap 只多出 ATTACH_RESULT_ANSWERED / ATTACH_REPLY_ACCEPTED / META_ATTACH_REPLY 与 7 个 UNAVAILABLE_REASON_* / UNAVAILABLE_REASONS), 宿主与 Stove 11 项常量取值一致, Stove `AttachReply` 改引用 AAR 常量, JVM 单测 726 例 0 失败 (AttachReplyTest 7 / 7), `p3.5-three-stove-agent-api-c8f814c5de-2026-11-05.md`
+- 2026-11-05, P3.6, OPD2413 63751f63 (Android 15, ColorOS 15), 6640 + Stove 1.4.1 (443), PASS: 宿主进程不在时点 "连接" 0.3 s (首轮 0.1 s) 切到 AutoJs6 MainActivity 并连上; 宿主在后台时点 "连接" 观察 11 s 不跳转并连上; 自动连接两种情况都不跳转 (进程不在时仍被 `OplusAppStartupManager` 拦下, 显示 not_reached 横幅); 两个应用 bucket=10 / idleWhitelist=False (自启动 / 关联启动关闭, 未改动), 测后装回 5935 / Stove 438 (md5 一致), `p3.6-OPD2413-6640-2026-11-05.md`
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 

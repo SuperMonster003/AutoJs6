@@ -6,17 +6,28 @@ the request reached the host, which system lines mention a blocked start, the wo
 --status the host then runs ai.agent.status() through RunIntentActivity and reports state / errorCode / reason.
 The plugin-* scenarios check the other direction: the host keeps running, the plugin is killed (plugin-killed) or
 force-stopped (plugin-stopped), and a host script connects on demand through ai.agent.presets(), in the foreground or
-after the host was sent to the background (plugin-stopped-bg). Nothing is tapped: dialogs and plugin center switches are
-left to the person at the device.
+after the host was sent to the background (plugin-stopped-bg). Every workbench scenario also reports whether AutoJs6
+came to the foreground (jump) while the workbench connected on its own, which it never should.
+The tap-* scenarios check P3.6 (Stove 1.4.1): the workbench opens with the host killed, so its own request does not reach
+the host, then the check taps the workbench's own "Connect to AutoJs6" button (only while the workbench is the top
+activity and the button is enabled). tap-killed expects AutoJs6 to come to the foreground and finish connecting;
+tap-running first starts the host process behind the workbench (the transparent RunIntentActivity without a script) and
+expects the tap to connect without a jump. No other control is tapped: dialogs and plugin center switches are left to
+the person at the device, and the tap-* scenarios stop with a NOTE when AutoJs6 shows anything but its main activity.
 
 zh-CN: feedback-680 P3 的设备检查 (3-Stove Agent "15 秒内未建立连接", F4). 每个场景先把宿主进程置于一种状态 (后台运行, 已被杀,
 已强行停止), 再打开 3-Stove Agent 的任务台 (启动时发出连接请求), --wait 秒后报告请求是否到达宿主, 系统日志中与启动被拦截有关的行,
 任务台横幅与连接结果. 加 --status 时宿主随后经 RunIntentActivity 运行 ai.agent.status(), 报告 state / errorCode / reason.
 plugin-* 场景检查反方向: 宿主保持运行, 插件被杀 (plugin-killed) 或被强行停止 (plugin-stopped), 宿主脚本经 ai.agent.presets()
-按需连接, 宿主在前台或先进入后台 (plugin-stopped-bg). 不代为点击: 对话框与插件中心开关由设备旁的人操作.
+按需连接, 宿主在前台或先进入后台 (plugin-stopped-bg). 任务台场景还报告自动连接期间 AutoJs6 是否被切到前台 (jump), 应当从不发生.
+tap-* 场景检查 P3.6 (Stove 1.4.1): 宿主被杀后打开任务台, 自动连接的请求到不了宿主, 随后点任务台自己的 "连接 AutoJs6" 按钮
+(只在任务台是最上层 Activity 且按钮可用时). tap-killed 期望 AutoJs6 被切到前台并完成连接; tap-running 先在任务台后面启动宿主进程
+(不带脚本的透明 RunIntentActivity), 期望点按后连上且不跳转. 不点其他控件: 对话框与插件中心开关由设备旁的人操作,
+AutoJs6 显示的不是主界面时 tap-* 场景以 NOTE 停下.
 
 Usage: py -3 tools/feedback-680/device_stove_attach_check.py -s <serial>
-           [--scenario running killed stopped asis plugin-killed plugin-stopped plugin-stopped-bg] [--status]
+           [--scenario running killed stopped asis plugin-killed plugin-stopped plugin-stopped-bg tap-killed tap-running]
+           [--status]
 """
 import argparse
 import html
@@ -31,6 +42,8 @@ STOVE = "io.github.supermonster003.autojs6.plugin.three.stove.agent"
 STOVE_LAUNCHER = STOVE + "/.ui.LauncherActivity"
 RUN_ACTIVITY = "org.autojs.autojs.external.open.RunIntentActivity"
 BANNER_ID = STOVE + ":id/launcher_host_status"
+CONNECT_ID = STOVE + ":id/launcher_connect"
+HOST_MAIN = "org.autojs.autojs.ui.main.MainActivity"
 DEVICE_DIR = "/sdcard/Download/aj6-f680-p3"
 UI_DUMP = "/data/local/tmp/aj6-f680-p3-ui.xml"
 MARK = "F680P3"
@@ -140,18 +153,116 @@ def prepare(serial, scenario):
         time.sleep(1)
 
 
-def banner_text(serial):
-    """The text of the workbench banner, or None when it is hidden (attached). zh-CN: 任务台横幅文字, 隐藏 (已连接) 时为 None."""
+def ui_node(serial, resource_id):
+    """The dumped node of [resource_id] on screen, or None. zh-CN: 屏幕上 [resource_id] 的节点, 没有时为 None."""
     adb(serial, "shell", "uiautomator", "dump", UI_DUMP)
     xml = adb(serial, "exec-out", "cat", UI_DUMP).stdout
     adb(serial, "shell", "rm", "-f", UI_DUMP)
-    for node in re.finditer(r"<node [^>]*>", xml):
-        tag = node.group(0)
-        if 'resource-id="%s"' % BANNER_ID in tag:
-            # A text holding double quotes is dumped in single quotes. zh-CN: 含双引号的文字以单引号包裹.
-            text = re.search(r""" text=(?:"([^"]*)"|'([^']*)')""", tag)
-            return html.unescape(text.group(1) if text.group(1) is not None else text.group(2)) if text else ""
+    return next((m.group(0) for m in re.finditer(r"<node [^>]*>", xml) if 'resource-id="%s"' % resource_id in m.group(0)), None)
+
+
+def banner_text(serial):
+    """The text of the workbench banner, or None when it is hidden (attached). zh-CN: 任务台横幅文字, 隐藏 (已连接) 时为 None."""
+    tag = ui_node(serial, BANNER_ID)
+    if tag is None:
+        return None
+    # A text holding double quotes is dumped in single quotes. zh-CN: 含双引号的文字以单引号包裹.
+    text = re.search(r""" text=(?:"([^"]*)"|'([^']*)')""", tag)
+    return html.unescape(text.group(1) if text.group(1) is not None else text.group(2)) if text else ""
+
+
+def foreground(serial):
+    """Package and activity of the top resumed activity. zh-CN: 最上层 (top resumed) Activity 的包名与类名."""
+    out = shell(serial, "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity:' | head -n 2")
+    m = re.search(r"ActivityRecord\{\S+ u\d+ ([^/\s]+)/(\S+)", out)
+    if not m:
+        return None, None
+    activity = m.group(2)
+    return m.group(1), m.group(1) + activity if activity.startswith(".") else activity
+
+
+def watch_foreground(serial, seconds, until_host=False):
+    """Polls the top activity for [seconds]; returns the seconds until the host first came to the front (or None) and the
+    host activity seen. zh-CN: 在 [seconds] 秒内轮询最上层 Activity, 返回宿主首次到前台的秒数 (没有为 None) 与看到的宿主 Activity."""
+    start = time.time()
+    while time.time() - start < seconds:
+        package, activity = foreground(serial)
+        if package == HOST:
+            seen = round(time.time() - start, 1)
+            if until_host:
+                return seen, activity
+            time.sleep(max(0.0, seconds - (time.time() - start)))
+            return seen, activity
+        time.sleep(0.4)
+    return None, None
+
+
+def tap_connect(serial):
+    """Taps the workbench's own Connect button when the workbench is on top and the button is enabled.
+    zh-CN: 任务台在最上层且按钮可用时, 点任务台自己的 "连接" 按钮."""
+    package, activity = foreground(serial)
+    if package != STOVE or not (activity or "").endswith(".ui.LauncherActivity"):
+        return "SKIP foreground=%s" % (activity or "-")
+    tag = ui_node(serial, CONNECT_ID)
+    bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag or "")
+    if not tag or 'enabled="true"' not in tag or not bounds:
+        return "SKIP connectButton=%s" % ("hidden" if not tag else "disabled")
+    x1, y1, x2, y2 = map(int, bounds.groups())
+    adb(serial, "shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     return None
+
+
+def tap_scenario(serial, scenario, wait):
+    """tap-killed / tap-running, see the module doc. zh-CN: 见模块说明."""
+    prepare(serial, "killed")
+    print("SCENARIO %s before: %s" % (scenario, background_line(serial, HOST)))
+    adb(serial, "logcat", "-c")
+    adb(serial, "shell", "am", "start", "-n", STOVE_LAUNCHER)
+    jump, _ = watch_foreground(serial, wait)
+    text = banner_text(serial)
+    _, _, blocked = log_summary(serial)
+    print("AUTO %s jump=%s banner=%s" % (scenario, jump is not None, "-" if text is None else text))
+    for line in blocked[:2]:
+        print("  system: " + line[:200])
+    if jump is not None or text is None:
+        print("INFO %s the workbench did not stay with an unconnected banner, no tap" % scenario)
+        return
+    if scenario == "tap-running":
+        adb(serial, "shell", "am", "start", "-n", HOST + "/" + RUN_ACTIVITY)
+        time.sleep(3)
+        print("HOST %s started behind the workbench pid=%s top=%s" % (scenario, shell(serial, "pidof", HOST) or "-",
+                                                                     foreground(serial)[1] or "-"))
+    skipped = tap_connect(serial)
+    if skipped:
+        print("INFO %s %s" % (scenario, skipped))
+        return
+    tapped = time.time()
+    jump, activity = watch_foreground(serial, 10, until_host=scenario == "tap-killed")
+    if scenario == "tap-killed":
+        if jump is None:
+            print("FAIL %s AutoJs6 did not come to the foreground within 10 s" % scenario)
+            return
+        if activity != HOST_MAIN:
+            print("NOTE %s AutoJs6 shows %s, left to the person at the device" % (scenario, activity))
+            return
+        time.sleep(4)
+        host_lines, started, _ = log_summary(serial)
+        print("TAP %s jump=True after=%.1fs activity=%s hostPid=%s procStart=%d hostLogLines=%d" % (
+            scenario, jump, activity.rsplit(".", 1)[-1], shell(serial, "pidof", HOST) or "-", len(started), len(host_lines)))
+        for line in started:
+            print("  start: " + line[:200])
+        adb(serial, "shell", "am", "start", "-n", STOVE_LAUNCHER)
+        time.sleep(5)
+    else:
+        print("TAP %s jump=%s watched=%.0fs" % (scenario, jump is not None, time.time() - tapped))
+    top = foreground(serial)[0]
+    if top != STOVE:
+        print("FAIL %s the workbench is not on top (top=%s)" % (scenario, top or "-"))
+        return
+    text = banner_text(serial)
+    attached = text is None
+    ok = attached and (scenario == "tap-killed" or jump is None)
+    print("%s %s attached=%s banner=%s" % ("PASS" if ok else "FAIL", scenario, attached, "-" if text is None else text))
 
 
 def log_summary(serial, target=HOST):
@@ -213,7 +324,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-s", "--serial", required=True)
     parser.add_argument("--scenario", nargs="+", default=["running", "killed", "stopped"],
-                        choices=["running", "killed", "stopped", "asis", "plugin-killed", "plugin-stopped", "plugin-stopped-bg"])
+                        choices=["running", "killed", "stopped", "asis", "plugin-killed", "plugin-stopped", "plugin-stopped-bg",
+                                 "tap-killed", "tap-running"])
     parser.add_argument("--wait", type=float, default=18)
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--status-timeout", type=float, default=30)
@@ -224,7 +336,12 @@ def main():
                                                 shell(s, "getprop", "ro.build.version.oplusrom") or "-"))
     print("PACKAGE " + package_line(s, HOST))
     print("PACKAGE " + package_line(s, STOVE))
+    print("BACKGROUND " + background_line(s, HOST))
+    print("BACKGROUND " + background_line(s, STOVE))
     for scenario in args.scenario:
+        if scenario.startswith("tap-"):
+            tap_scenario(s, scenario, args.wait)
+            continue
         if scenario.startswith("plugin-"):
             prepare_plugin(s, scenario)
             print("SCENARIO %s before: %s" % (scenario, background_line(s, STOVE)))
@@ -244,13 +361,13 @@ def main():
         if scenario == "asis":
             adb(s, "shell", "am", "force-stop", STOVE)
         adb(s, "shell", "am", "start", "-n", STOVE_LAUNCHER)
-        time.sleep(args.wait)
+        jump, _ = watch_foreground(s, args.wait)
         host_lines, started, blocked = log_summary(s)
         pid_after = shell(s, "pidof", HOST)
         text = banner_text(s)
         attached = text is None
-        print("SCENARIO %s hostPid %s -> %s, procStart=%d, hostLogLines=%d" % (
-            scenario, pid_before or "-", pid_after or "-", len(started), len(host_lines)))
+        print("SCENARIO %s hostPid %s -> %s, procStart=%d, hostLogLines=%d, jump=%s" % (
+            scenario, pid_before or "-", pid_after or "-", len(started), len(host_lines), jump is not None))
         for line in host_lines:
             print("  host: " + line[:200])
         for line in blocked:
