@@ -50,7 +50,7 @@ class Plugins(
         mPlugins[packageName]?.let { return it }
 
         if (!PluginEnableStore.isEnabled(context, packageName, defaultEnabled = true)) {
-            throw PluginLoadException(context.getString(R.string.error_plugin_is_not_enabled_in_plugin_center, packageName))
+            throw PluginLoadException(PluginEnableStore.notEnabledMessage(context, packageName))
         }
         if (!PluginTrustManager.isAuthorized(context, packageName)) {
             throw PluginLoadException(context.getString(R.string.error_plugin_is_not_authorized_in_plugin_center, packageName))

@@ -477,10 +477,7 @@ object OpenCvPluginHost {
                 R.string.error_official_plugin_missing,
                 "\"$PLUGIN_LABEL\"",
             )
-            OpenCvPluginLoadError.PLUGIN_DISABLED -> context.getString(
-                R.string.error_plugin_is_not_enabled_in_plugin_center,
-                packageName,
-            )
+            OpenCvPluginLoadError.PLUGIN_DISABLED -> PluginEnableStore.notEnabledMessage(context, packageName)
             OpenCvPluginLoadError.IN_PROCESS_TRUST_REQUIRED -> context.getString(
                 R.string.error_plugin_is_not_authorized_in_plugin_center,
                 packageName,

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_plugin_is_suspended_in_plugin_center">현재 플러그인 \"%1$s\"에 연결할 수 없어 플러그인 센터에서 일시적으로 비활성화했습니다. 플러그인 센터를 열어 다시 연결하세요. vivo, ColorOS 등의 시스템에서는 플러그인 앱의 백그라운드 실행과 다른 앱에 의한 실행도 허용해야 합니다.</string>
+    <string name="error_plugin_is_switched_off_in_plugin_center">플러그인 \"%1$s\"이(가) 플러그인 센터에서 비활성화되어 있습니다</string>
 </resources>

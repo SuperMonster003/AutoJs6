@@ -89,16 +89,16 @@ object PluginEnableStore {
 
     /**
      * The message of a script call that found [packageName] switched off: a suspension (Plugin Center could not reach
-     * the plugin) says so and how to get it back, the user's own off keeps the plain "not enabled" message
-     * (docs/feedback-680/ROADMAP.md P9.2).
-     * zh-CN: 脚本调用发现 [packageName] 已关闭时的消息: 挂起 (插件中心当时连不上插件) 时说明原因与恢复办法, 用户自己的关闭仍用原来的 "未启用" 消息
-     * (docs/feedback-680/ROADMAP.md P9.2).
+     * the plugin) says so and how to get it back, the user's own off says the plugin "is switched off in Plugin Center"
+     * (docs/feedback-680/ROADMAP.md P9.2, P9.4).
+     * zh-CN: 脚本调用发现 [packageName] 已关闭时的消息: 挂起 (插件中心当时连不上插件) 时说明原因与恢复办法, 用户自己的关闭报 "已在插件中心关闭"
+     * (docs/feedback-680/ROADMAP.md P9.2, P9.4).
      */
     fun notEnabledMessage(context: Context, packageName: String): String = context.getString(notEnabledMessageId(context, packageName), packageName)
 
     /** The string resource of [notEnabledMessage]. zh-CN: [notEnabledMessage] 使用的字符串资源. */
     internal fun notEnabledMessageId(context: Context, packageName: String): Int =
-        if (isSuspended(context, packageName)) R.string.error_plugin_is_suspended_in_plugin_center else R.string.error_plugin_is_not_enabled_in_plugin_center
+        if (isSuspended(context, packageName)) R.string.error_plugin_is_suspended_in_plugin_center else R.string.error_plugin_is_switched_off_in_plugin_center
 
     /**
      * One write of both keys, as the single SharedPreferences edit before. Written at once (commit): an asynchronous

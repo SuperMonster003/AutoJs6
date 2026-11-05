@@ -431,7 +431,7 @@ class AidlPluginHost<I : IInterface>(
         if (scopedInfoItems.isEmpty()) {
             unreachableSuspendedFailure(context, discovered)?.let { return it }
         }
-        if (scopedInfoItems.isEmpty() && hasExplicitSelectionCriteria(engineId, engine, variant)) {
+        if (scopedInfoItems.isEmpty() && reportsMissingForCriteria(hasExplicitSelectionCriteria(engineId, engine, variant), discovered.map { it.pluginInfo != null })) {
             return IllegalStateException(context.getString(R.string.error_missing_required_plugin_for_module_label, label))
         }
         val variantList = scopedInfoItems
@@ -584,6 +584,18 @@ class AidlPluginHost<I : IInterface>(
     }
 
     companion object {
+
+        /**
+         * Whether a selection whose criteria (engine id, engine or variant) matched none of the plugin info read reports a
+         * missing plugin: only with explicit criteria and when every discovered plugin answered with its info ([infoRead]).
+         * A plugin that could not be reached may be the one asked for, so the selection then reports that no available
+         * enabled plugin was found, with the connection error, instead of a missing plugin (docs/feedback-680/ROADMAP.md P9.5, Q34 B).
+         * zh-CN: 选择条件 (engine id, engine 或 variant) 与读到的插件信息都不匹配时, 是否报告缺少插件: 只在有明确条件且每个发现的插件都
+         * 应答了信息 ([infoRead]) 时报告. 连不上的插件可能正是所需的插件, 此时改报没有可用的已启用插件并附连接错误, 而不是缺少插件
+         * (docs/feedback-680/ROADMAP.md P9.5, Q34 B).
+         */
+        internal fun reportsMissingForCriteria(explicitCriteria: Boolean, infoRead: List<Boolean>): Boolean =
+            explicitCriteria && infoRead.all { it }
 
         /**
          * The `bindService` flags of a plugin binding, pure for the JVM tests: `BIND_AUTO_CREATE`, plus

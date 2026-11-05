@@ -578,10 +578,7 @@ object ImageQuantPluginHost {
                 R.string.error_official_plugin_missing,
                 "\"$PLUGIN_LABEL\"",
             )
-            ImageQuantPluginLoadError.PLUGIN_DISABLED -> context.getString(
-                R.string.error_plugin_is_not_enabled_in_plugin_center,
-                packageName,
-            )
+            ImageQuantPluginLoadError.PLUGIN_DISABLED -> PluginEnableStore.notEnabledMessage(context, packageName)
             ImageQuantPluginLoadError.IN_PROCESS_TRUST_REQUIRED -> context.getString(
                 R.string.error_plugin_is_not_authorized_in_plugin_center,
                 packageName,

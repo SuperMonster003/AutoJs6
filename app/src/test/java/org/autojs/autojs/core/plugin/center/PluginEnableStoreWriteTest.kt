@@ -72,10 +72,12 @@ class PluginEnableStoreWriteTest {
         PluginEnableStore.setEnabled(context, packageName, true)
         PluginEnableStore.suspend(context, packageName, defaultEnabled = true)
         assertEquals(R.string.error_plugin_is_suspended_in_plugin_center, PluginEnableStore.notEnabledMessageId(context, packageName))
-        // The user's own off keeps the earlier message.
+        // The user's own off says the plugin is switched off in Plugin Center (P9.4, Q30 B).
         PluginEnableStore.setEnabled(context, packageName, false)
-        assertEquals(R.string.error_plugin_is_not_enabled_in_plugin_center, PluginEnableStore.notEnabledMessageId(context, packageName))
+        assertEquals(R.string.error_plugin_is_switched_off_in_plugin_center, PluginEnableStore.notEnabledMessageId(context, packageName))
         val text = SettingsTestResources.value("string", "error_plugin_is_suspended_in_plugin_center")
         assertTrue(text, text.contains("%1\$s") && text.contains("Plugin Center"))
+        val off = SettingsTestResources.value("string", "error_plugin_is_switched_off_in_plugin_center")
+        assertTrue(off, off.contains("%1\$s") && off.contains("switched off in Plugin Center"))
     }
 }

@@ -289,7 +289,7 @@ object BarcodePluginHost {
         }
         val enabledItems = authorizedItems.filter { PluginEnableStore.isEnabled(context, it.serviceInfo.packageName, true) }
         if (enabledItems.isEmpty()) {
-            return IllegalStateException(context.getString(R.string.error_plugin_is_not_enabled_in_plugin_center, authorizedItems.first().serviceInfo.packageName))
+            return IllegalStateException(PluginEnableStore.notEnabledMessage(context, authorizedItems.first().serviceInfo.packageName))
         }
         val compatibleItems = enabledItems.filter { isHostVersionCompatible(it.pluginInfo) }
         if (compatibleItems.isEmpty()) {
