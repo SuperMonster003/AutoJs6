@@ -117,20 +117,20 @@
     <string name="md_light_blue_a700">الأزرق الفاتح (A700)</string>
 
     <!-- cyan -->
-    <string name="md_cyan_50">ازرق سماوي (50)</string>
-    <string name="md_cyan_100">ازرق سماوي (100)</string>
-    <string name="md_cyan_200">ازرق سماوي (200)</string>
-    <string name="md_cyan_300">ازرق سماوي (300)</string>
-    <string name="md_cyan_400">ازرق سماوي (400)</string>
-    <string name="md_cyan_500">ازرق سماوي (500)</string>
-    <string name="md_cyan_600">ازرق سماوي (600)</string>
-    <string name="md_cyan_700">ازرق سماوي (700)</string>
-    <string name="md_cyan_800">ازرق سماوي (800)</string>
-    <string name="md_cyan_900">ازرق سماوي (900)</string>
-    <string name="md_cyan_a100">ازرق سماوي (A100)</string>
-    <string name="md_cyan_a200">ازرق سماوي (A200)</string>
-    <string name="md_cyan_a400">ازرق سماوي (A400)</string>
-    <string name="md_cyan_a700">ازرق سماوي (A700)</string>
+    <string name="md_cyan_50">أزرق سماوي (50)</string>
+    <string name="md_cyan_100">أزرق سماوي (100)</string>
+    <string name="md_cyan_200">أزرق سماوي (200)</string>
+    <string name="md_cyan_300">أزرق سماوي (300)</string>
+    <string name="md_cyan_400">أزرق سماوي (400)</string>
+    <string name="md_cyan_500">أزرق سماوي (500)</string>
+    <string name="md_cyan_600">أزرق سماوي (600)</string>
+    <string name="md_cyan_700">أزرق سماوي (700)</string>
+    <string name="md_cyan_800">أزرق سماوي (800)</string>
+    <string name="md_cyan_900">أزرق سماوي (900)</string>
+    <string name="md_cyan_a100">أزرق سماوي (A100)</string>
+    <string name="md_cyan_a200">أزرق سماوي (A200)</string>
+    <string name="md_cyan_a400">أزرق سماوي (A400)</string>
+    <string name="md_cyan_a700">أزرق سماوي (A700)</string>
 
     <!-- teal -->
     <string name="md_teal_50">تيل (50)</string>
@@ -287,15 +287,15 @@
     <string name="md_white_1000">وايت (1000)</string>
 
     <!--blue gray-->
-    <string name="md_blue_gray_50">ازرق رمادي (50)</string>
-    <string name="md_blue_gray_100">ازرق رمادي (100)</string>
-    <string name="md_blue_gray_200">ازرق رمادي (200)</string>
-    <string name="md_blue_gray_300">ازرق رمادي (300)</string>
-    <string name="md_blue_gray_400">ازرق رمادي (400)</string>
-    <string name="md_blue_gray_500">ازرق رمادي (500)</string>
-    <string name="md_blue_gray_600">ازرق رمادي (600)</string>
-    <string name="md_blue_gray_700">ازرق رمادي (700)</string>
-    <string name="md_blue_gray_800">ازرق رمادي (800)</string>
-    <string name="md_blue_gray_900">ازرق رمادي (900)</string>
+    <string name="md_blue_gray_50">أزرق رمادي (50)</string>
+    <string name="md_blue_gray_100">أزرق رمادي (100)</string>
+    <string name="md_blue_gray_200">أزرق رمادي (200)</string>
+    <string name="md_blue_gray_300">أزرق رمادي (300)</string>
+    <string name="md_blue_gray_400">أزرق رمادي (400)</string>
+    <string name="md_blue_gray_500">أزرق رمادي (500)</string>
+    <string name="md_blue_gray_600">أزرق رمادي (600)</string>
+    <string name="md_blue_gray_700">أزرق رمادي (700)</string>
+    <string name="md_blue_gray_800">أزرق رمادي (800)</string>
+    <string name="md_blue_gray_900">أزرق رمادي (900)</string>
 
 </resources>

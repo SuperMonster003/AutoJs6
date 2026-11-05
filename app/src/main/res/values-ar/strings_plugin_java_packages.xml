@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="error_plugin_java_package_incompatible">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s, لكن الاصدار المثبت لا يصدرها. حدث الاضافة الى الاصدار %3$s او احدث من AutoJs6 > مركز الاضافات.</string>
-    <string name="error_plugin_java_package_not_authorized">توفر الاضافة \"%2$s\" فئة Java %1$s, وهي غير مصرح بها. امنح الاذن للاضافة من AutoJs6 > مركز الاضافات.</string>
-    <string name="error_plugin_java_package_not_installed">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s, وهي غير مثبتة. ثبت الاضافة من AutoJs6 > مركز الاضافات.</string>
-    <string name="error_plugin_java_package_packaged">توفر الاضافة الرسمية \"%2$s\" فئة Java %1$s. ثبت الاضافة (الاصدار %3$s او احدث) وفعلها على هذا الجهاز.</string>
-    <string name="error_plugin_java_package_plugin_disabled">توفر الاضافة \"%2$s\" فئة Java %1$s, وهي معطلة. فعل الاضافة من AutoJs6 > مركز الاضافات.</string>
-    <string name="error_plugin_java_package_retired">فئة Java %1$s جزء من %2$s, ولم تعد هذه المكتبة مضمنة في AutoJs6 منذ الاصدار 6.8.0.</string>
-    <string name="error_plugin_java_package_retired_replaced">فئة Java %1$s جزء من %2$s, ولم تعد هذه المكتبة مضمنة في AutoJs6 منذ الاصدار 6.8.0. استخدم بدلا منها الوحدة %3$s التي توفرها الاضافة %4$s (AutoJs6 > مركز الاضافات).</string>
-    <string name="text_apk_build_java_packages_packaged">حزم Java المحزومة من الاضافة \"%1$s\": %2$s.</string>
-    <string name="warning_apk_build_java_packages_incompatible">حزم Java لم تحزم: %2$s. الاصدار المثبت من الاضافة \"%1$s\" لا يصدرها. حدث الاضافة الى الاصدار %3$s او احدث من AutoJs6 > مركز الاضافات ثم اعد البناء.</string>
-    <string name="warning_apk_build_java_packages_not_authorized">حزم Java لم تحزم: %2$s. الاضافة \"%1$s\" غير مصرح بها. امنحها الاذن من AutoJs6 > مركز الاضافات ثم اعد البناء.</string>
-    <string name="warning_apk_build_java_packages_not_installed">حزم Java لم تحزم: %2$s. الاضافة \"%1$s\" غير مثبتة. ثبتها (الاصدار %3$s او احدث) من AutoJs6 > مركز الاضافات ثم اعد البناء.</string>
-    <string name="warning_apk_build_java_packages_plugin_disabled">حزم Java لم تحزم: %2$s. الاضافة \"%1$s\" معطلة. فعلها من AutoJs6 > مركز الاضافات ثم اعد البناء.</string>
+    <string name="error_plugin_java_package_incompatible">توفر الإضافة الرسمية \"%2$s\" فئة Java %1$s, لكن الإصدار المثبت لا يصدرها. حدث الإضافة إلى الإصدار %3$s أو أحدث من AutoJs6 > مركز الإضافات.</string>
+    <string name="error_plugin_java_package_not_authorized">توفر الإضافة \"%2$s\" فئة Java %1$s, وهي غير مصرح بها. امنح الإذن للإضافة من AutoJs6 > مركز الإضافات.</string>
+    <string name="error_plugin_java_package_not_installed">توفر الإضافة الرسمية \"%2$s\" فئة Java %1$s, وهي غير مثبتة. ثبت الإضافة من AutoJs6 > مركز الإضافات.</string>
+    <string name="error_plugin_java_package_packaged">توفر الإضافة الرسمية \"%2$s\" فئة Java %1$s. ثبت الإضافة (الإصدار %3$s أو أحدث) وفعلها على هذا الجهاز.</string>
+    <string name="error_plugin_java_package_plugin_disabled">توفر الإضافة \"%2$s\" فئة Java %1$s, وهي معطلة. فعل الإضافة من AutoJs6 > مركز الإضافات.</string>
+    <string name="error_plugin_java_package_retired">فئة Java %1$s جزء من %2$s, ولم تعد هذه المكتبة مضمنة في AutoJs6 منذ الإصدار 6.8.0.</string>
+    <string name="error_plugin_java_package_retired_replaced">فئة Java %1$s جزء من %2$s, ولم تعد هذه المكتبة مضمنة في AutoJs6 منذ الإصدار 6.8.0. استخدم بدلا منها الوحدة %3$s التي توفرها الإضافة %4$s (AutoJs6 > مركز الإضافات).</string>
+    <string name="text_apk_build_java_packages_packaged">حزم Java المحزومة من الإضافة \"%1$s\": %2$s.</string>
+    <string name="warning_apk_build_java_packages_incompatible">حزم Java لم تحزم: %2$s. الإصدار المثبت من الإضافة \"%1$s\" لا يصدرها. حدث الإضافة إلى الإصدار %3$s أو أحدث من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
+    <string name="warning_apk_build_java_packages_not_authorized">حزم Java لم تحزم: %2$s. الإضافة \"%1$s\" غير مصرح بها. امنحها الإذن من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
+    <string name="warning_apk_build_java_packages_not_installed">حزم Java لم تحزم: %2$s. الإضافة \"%1$s\" غير مثبتة. ثبتها (الإصدار %3$s أو أحدث) من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
+    <string name="warning_apk_build_java_packages_plugin_disabled">حزم Java لم تحزم: %2$s. الإضافة \"%1$s\" معطلة. فعلها من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
 </resources>
