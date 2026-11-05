@@ -225,6 +225,10 @@ class AppModulesTest {
             "typeof app.getAppName('org.autojs.autojs6')" to "\"string\"",
             "String(app.intent({ action: 'VIEW', data: 'https://example.com' }).getAction())" to "\"android.intent.action.VIEW\"",
             "app.intentToShell({ action: 'VIEW', data: 'x' })" to "\"-a 'android.intent.action.VIEW' -d x\"",
+            // Strings built at run time are ConsStrings; 6.8.0 dropped them from data, action, flags and extras (issue #587).
+            "(function () { var uin = 123; return String(app.intent({ action: 'VIEW', data: 'mqqwpa://im/chat?chat_type=group&uin=' + uin + '&version=1&src_type=web', packageName: 'com.tencent.mobileqq' }).getDataString()); })()" to "\"mqqwpa://im/chat?chat_type=group&uin=123&version=1&src_type=web\"",
+            "(function () { var head = 'VI', mode = 'new'; var i = app.intent({ action: head + 'EW', data: 'x', flags: mode + '_task', extras: { k: 'v' + 1 } }); return String(i.getAction()) + ' ' + ((i.getFlags() & 0x10000000) !== 0) + ' ' + String(i.getStringExtra('k')); })()" to "\"android.intent.action.VIEW true v1\"",
+            "(function () { var p = 'ht'; return app.intentToShell({ action: 'VIEW', data: p + 'tps://e.com', extras: { k: 'v' + 1 } }); })()" to "\"--es 'k' 'v1' -a 'android.intent.action.VIEW' -d https://e.com\"",
             "String(app.parseUri('https://example.com/a'))" to "\"https://example.com/a\"",
             "app.parseUri(1)" to "null",
             "app.getAppByAlias('no-such-alias-aj6p34')" to "null",

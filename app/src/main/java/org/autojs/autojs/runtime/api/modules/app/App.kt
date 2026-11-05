@@ -55,6 +55,7 @@ import org.autojs.autojs.util.RhinoUtils.newNativeObject
 import org.autojs.autojs.util.RhinoUtils.undefined
 import org.autojs.autojs.util.RootUtils
 import org.autojs.autojs6.BuildConfig
+import org.mozilla.javascript.ConsString
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.NativeArray
 import org.mozilla.javascript.NativeObject
@@ -302,17 +303,19 @@ class App(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                         val (key, value) = pair
                         key as? String ?: throw ShouldNeverHappenException()
                         when (value) {
-                            is String -> mCommand.append(
+                            // Strings built at run time are ConsStrings (issue #587).
+                            // zh-CN: 运行时拼接的字符串是 ConsString (issue #587).
+                            is CharSequence -> mCommand.append(
                                 "-es", arrayOf(
                                     CommandBody(key, isQuote = true),
-                                    CommandBody(value, isQuote = true),
+                                    CommandBody(value.toString(), isQuote = true),
                                 )
                             )
                             is Iterable<*> -> when (val first = value.firstOrNull() ?: throw Error("Empty array: $key")) {
-                                is String -> mCommand.append(
+                                is CharSequence -> mCommand.append(
                                     "-esa", arrayOf(
                                         CommandBody(key, isQuote = true),
-                                        CommandBody(value.joinToString(",") { mCommand.quote(it as String) }),
+                                        CommandBody(value.joinToString(",") { mCommand.quote(Context.toString(it)) }),
                                     )
                                 )
                                 else -> mCommand.append(
@@ -494,6 +497,10 @@ class App(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                 uri.startsWith(PROTOCOL_FILE) -> getUriForFileRhinoWithRuntime(scriptRuntime, uri)
                 else -> uri.toUri()
             }
+            // A text built at run time ("mqqwpa://..." + uin) arrives as a ConsString, not a String; 6.8.0 dropped it here
+            // and the Intent lost its data (issue #587).
+            // zh-CN: 运行时拼接的文本 ("mqqwpa://..." + uin) 到这里是 ConsString 而非 String; 6.8.0 在此将其丢弃, Intent 失去 data (issue #587).
+            is ConsString -> parseUriRhinoWithRuntime(scriptRuntime, uri.toString())
             is Uri -> uri
             is URI -> parseUriRhinoWithRuntime(scriptRuntime, uri.toString())
             else -> null
@@ -875,6 +882,7 @@ class App(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
 
             fun parse(o: Any?): Int =
                 when (o) {
+                    is ConsString -> parse(o.toString())
                     is String -> {
                         if (o.contains("|")) {
                             o.split(Regex("\\s*\\|\\s*")).map(::parse).fold(0) { a, b -> a or b }
@@ -898,6 +906,7 @@ class App(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
         }
 
         private fun parseIntentAction(action: Any?): String = when {
+            action is ConsString -> parseIntentAction(action.toString())
             action is String && "." !in action -> {
                 "android.intent.action.$action"
             }

@@ -695,6 +695,9 @@ object RhinoUtils {
     fun putExtraForIntent(intent: Intent, key: Any, value: Any?) {
         val k = Context.toString(key)
         when (value) {
+            // A ConsString is Serializable, but the receiving app cannot deserialize a Rhino class: hand it over as text.
+            // zh-CN: ConsString 虽可序列化, 但接收方应用无法反序列化 Rhino 的类: 按文本传递.
+            is ConsString -> intent.putExtra(k, value.toString())
             is Parcelable -> intent.putExtra(k, value)
             is Serializable -> intent.putExtra(k, value)
             is CharSequence -> intent.putExtra(k, value)

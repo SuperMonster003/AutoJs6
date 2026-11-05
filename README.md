@@ -209,6 +209,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` 调用插件的操作恰在插件完成连接时被取消 (如停止脚本), 宿主与该插件的连接此后不会在空闲时断开的问题
 * `优化` 脚本使用由官方插件提供的 Java 类而该插件未安装, 未授权, 已禁用或版本不支持导出时, 错误消息之后附带对应的安装或启用指引
 * `优化` 脚本使用 6.8.0 起不再内置的 Java 库 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的类时, 错误消息之后说明该库已不再内置, 有替代模块时一并给出模块与所需插件
+* `修复` app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 选项为运行时拼接的字符串 (如 "mqqwpa://im/chat?uin=" + uin) 时被忽略或报错, 导致目标应用只能打开而无法跳转到指定页面的问题 _[`issue #587`](http://issues.autojs6.com/587)_
 * `优化` runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低
 * `优化` 插件安装向导支持默认开启并记忆选择的插件描述开关, 点击图标显示仅含关闭按钮的插件详情, 长按图标不执行操作
 * `优化` settings.categories 及 settings.export 支持官方插件的设置: categories 列出已安装并启用的官方插件的 `plugin:<包名>` 分类 (含条目数, 是否含密钥或令牌及当前是否可用), export 可指定 `plugin:<包名>` 导出该插件的设置, 未指定分类时不含插件, 含密钥或令牌及不可用的插件不写入并记入返回值的 skipped (参阅 项目文档 > [设置](https://docs.autojs6.com/#/settings))

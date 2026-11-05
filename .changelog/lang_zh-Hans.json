@@ -13,6 +13,7 @@
       ],
       "fix": [
         "RunIntentActivity 使用不带 file:// 前缀的本地路径启动脚本时提示 \"无法处理文件\" 的问题 _[`issue #587`](http://issues.autojs6.com/587)_",
+        "app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 选项为运行时拼接的字符串 (如 \"mqqwpa://im/chat?uin=\" + uin) 时被忽略或报错, 导致目标应用只能打开而无法跳转到指定页面的问题 _[`issue #587`](http://issues.autojs6.com/587)_",
         "events 模块的按键 / 触摸 / 手势 / 通知 / Toast 事件监听器在 UI 线程而非脚本主线程执行, 导致其中调用 click 时应用无响应, 调用 findOne 等阻塞方法时报错的问题 _[`issue #590`](http://issues.autojs6.com/590)_",
         "插件中心及其子页面从插件图标开始滑动列表或切换主页标签页时误触发长按操作的问题",
         "插件中心新安装的插件在自动启用完成前开关显示为关闭, 若 AutoJs6 此时被结束 (如强行停止或被系统回收), 该插件之后一直保持关闭的问题",
