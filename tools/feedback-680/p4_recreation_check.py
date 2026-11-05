@@ -6,7 +6,7 @@ Usage:
       [--backup DIR] [--restore DIR] [--skip-tests]
       [--round-trip] [--background-minutes N] [--kill none|am|signal|pressure] [--dont-keep-activities CODE]
       [--recents-code CODE]
-      [--type-edit] [--seed-log N] [--file-chars N] [--watch-package PKG ...] [--out DIR]
+      [--type-edit] [--seed-log N] [--expect-restored] [--file-chars N] [--watch-package PKG ...] [--out DIR]
 
 Steps, in order:
   --backup DIR    pull the installed host APK(s) into DIR and record their md5 before anything is installed.
@@ -26,8 +26,11 @@ Steps, in order:
                   `service call activity_task CODE i32 TASK i32 0` (startActivityFromRecents: 12 on API 31, 14 on API 33;
                   --recents-code for other levels). Screen pinning is not used: leaving it locks a device that asks for
                   its credential before unpinning. A locked device stops the run (the maintainer unlocks it).
-                  --seed-log N runs a script that prints N console entries before the log page opens (the console
-                  lives in memory, so this shows what the page keeps after the process dies).
+                  --seed-log N runs a script that prints N console entries before the log page opens (before P4.4 the
+                  console lived in memory only, so this shows what the page keeps after the process dies).
+                  --expect-restored (P4.4, with --seed-log): back on the log page, read its visible texts (uiautomator
+                  dump, read only) and require seed lines and the "restored" notice; also prints the size of the
+                  kept file (cache/console/entries.bin) before the death.
                   --file-chars N makes the opened script at least N chars long (default 200 lines).
   --restore DIR   install the APK(s) backed up in DIR again and check that the installed md5 matches.
 
@@ -36,6 +39,7 @@ not meant to be committed. Prints PASS / FAIL and key values only.
 """
 import argparse
 import hashlib
+import html
 import json
 import re
 import statistics
@@ -61,6 +65,10 @@ SEED_LOG_FILE = 'files/p4-seed-log.js'
 RUN_INTENT = f'{PKG}/org.autojs.autojs.external.open.RunIntentActivity'
 # IActivityTaskManager.startActivityFromRecents per API level (read from framework.jar). zh-CN: 各 API 级别的事务码 (取自 framework.jar).
 RECENTS_TRANSACTION = {31: 12, 33: 14}
+SEED_LINE = re.compile(r'p4 seed log line (\d+)')
+RESTORED_NOTICE = re.compile(r'已恢复 AutoJs6 在后台被系统结束前的日志|Restored the logs from before the system stopped AutoJs6 in the background')
+LOST_NOTICE = re.compile(r'AutoJs6 在后台被系统结束前的日志已无法查看|Logs from before the system stopped AutoJs6 in the background are no longer available')
+DUMP_FILE = '/data/local/tmp/f680-p4-log-page.xml'
 LOGCAT_KEYS = re.compile(
     r'am_proc_died|am_kill|am_low_memory|am_proc_start|am_crash|am_anr|am_create_activity|am_restart_activity|'
     r'wm_create_activity|wm_restart_activity|lowmemorykiller|lmkd|FATAL EXCEPTION|TransactionTooLarge|'
@@ -248,6 +256,40 @@ def wait_for(predicate, timeout, interval=0.25):
     return None
 
 
+def visible_texts(serial):
+    """The texts on the screen (uiautomator dump, read only; no element is clicked). zh-CN: 屏幕上的文本 (只读, 不点击任何元素)."""
+    for _ in range(3):
+        shell(serial, f'uiautomator dump {DUMP_FILE}')
+        xml = shell(serial, f'cat {DUMP_FILE}')
+        shell(serial, f'rm -f {DUMP_FILE}')
+        if '<hierarchy' in xml:
+            return [html.unescape(text) for text in re.findall(r' text="([^"]*)"', xml)]
+        time.sleep(2)
+    return None
+
+
+def kept_file_bytes(serial):
+    match = re.search(r'\s(\d+)\s+\d{4}-\d\d-\d\d', shell(serial, f'run-as {PKG} ls -l cache/console/entries.bin'))
+    return int(match.group(1)) if match else None
+
+
+def check_restored_log_page(serial):
+    """P4.4: the log page shows entries printed before the process died, under the "restored" notice.
+    zh-CN: P4.4: 日志页显示进程死亡前打印的条目, 上方为 "已恢复" 说明."""
+    texts = visible_texts(serial)
+    if texts is None:
+        print('log page shows the entries from before the death: FAIL, no uiautomator dump')
+        return 1
+    seeds = sorted(int(match.group(1)) for text in texts for match in [SEED_LINE.search(text)] if match)
+    restored = any(RESTORED_NOTICE.search(text) for text in texts)
+    lost = any(LOST_NOTICE.search(text) for text in texts)
+    ok = bool(seeds) and restored and not lost
+    shown = f'{seeds[0]}..{seeds[-1]} ({len(seeds)} visible)' if seeds else 'none'
+    print(f"log page shows the entries from before the death: {'PASS' if ok else 'FAIL'} seed lines {shown}, "
+          f"notice {'restored' if restored else 'lost' if lost else 'none'}")
+    return 0 if ok else 1
+
+
 def apply_pressure(serial, pid, timeout=180):
     """Fill memory from the shell until the host process is gone, then free it. zh-CN: 从 shell 占用内存直到宿主进程消失, 然后释放."""
     hogs = []
@@ -327,6 +369,8 @@ def round_trip(serial, args, out):
         shell(serial, 'input keyevent KEYCODE_HOME')
 
         pid = pid_of(serial)
+        if args.expect_restored:
+            print(f'kept file before the death: {kept_file_bytes(serial)} bytes')
         started = time.monotonic()
         next_trim = started
         while time.monotonic() - started < args.background_minutes * 60 and pid_of(serial) == pid:
@@ -392,6 +436,8 @@ def round_trip(serial, args, out):
             failures += 0 if back and not black else 1
             print(f"return to {short}: {'PASS' if back and not black else 'FAIL'} resumed after {elapsed} s, "
                   f"screen at once {early}, after 3 s {late}{' (looks black)' if black else ''}")
+            if args.expect_restored and name == LOG_ACTIVITY_NAME and back:
+                failures += check_restored_log_page(serial)
             shell(serial, 'input keyevent KEYCODE_HOME')
             time.sleep(1)
         print(f'host pid {pid} -> {pid_of(serial)}')
@@ -427,6 +473,7 @@ def main():
     parser.add_argument('--recents-code', type=int, metavar='CODE')
     parser.add_argument('--type-edit', action='store_true')
     parser.add_argument('--seed-log', type=int, default=0, metavar='N')
+    parser.add_argument('--expect-restored', action='store_true')
     parser.add_argument('--file-chars', type=int, default=0, metavar='N')
     parser.add_argument('--watch-package', action='append', default=[])
     parser.add_argument('--out', type=Path, default=REPO / 'build/feedback-680/p4')

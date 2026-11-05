@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9, 共 37 条, 26 / 37 完成)
+更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9, 共 37 条, 28 / 37 完成)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -34,7 +34,7 @@
 
 并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P9 与第二批其他卡片并行 (OPD2413 与 P3.5 / P3.6 共用, 按 locks.md 先占先用); P6 依赖全部 (含 P7 / P8 / P9).
 
-进度 (2026-11-05): 26 / 37 (P1 5 条, P2 5 条, P3 6 条, P4 3 条, P7 3 条, P8 3 条, P9 1 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成; 第二批卡片 (含 P9, 由 Q24 新增) 同日晚发出.
+进度 (2026-11-05): 28 / 37 (P1 5 条, P2 6 条, P3 6 条, P4 4 条, P7 3 条, P8 3 条, P9 1 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成; 第二批卡片 (含 P9, 由 Q24 新增) 同日晚发出.
 
 ---
 
@@ -133,7 +133,7 @@
 - [x] P2.3 F1b Node 工作区写回 (T4). 验收: 用例 "Node 项目运行中保存源文件", 运行结束后文件内容是新的, mtime 不回滚; 脚本自己写的输出文件仍写回.
 - [x] P2.4 F8 软键盘: AVD_API_24 复现 (含 "弹过一次后退出再进不弹" 的序列), 改为按焦点时序 `showSoftInput` / `WindowInsetsController` 分支; AVD_API_29 与 AVD_API_35_16K 回归. 验收: 三个 AVD 上打开编辑器点击文本区均弹出键盘, 退出再进仍弹; 报告存 evidence.
 - [x] P2.5 F11 内存诊断日志行可点击 (T8). 验收: 触发一次 "runtime 未被回收" 日志 (用 `$remote/test-async.js` 一类保留引用的脚本), 点击日志行进入 内存诊断 页.
-- [ ] P2.6 (2026-11-05 Q17 = B 追加, 子会话 feedback-680-rw1) F5 顶层相对 require 回退主脚本目录: 顶层 (无 parent) 的相对 id (`./`, `../`) 在 `require.root` (项目根, 即运行时 cwd) 下找不到, 且主脚本所在目录与之不同时, 再按主脚本所在目录找一次; `require.resolve` 同样回退; 两处都找不到时错误消息列出两个目录; 根目录与主脚本目录下同名时仍取根目录 (只影响原本会报错的情况); 裸 id 与模块内部的 require 不变. 验收: JVM 单测覆盖根目录命中, 回退命中, 两处都无, 同名取根, `require.resolve`; AVD 上 project.json 只有 name 与 main (`/src/main.js`), 模块在 `src/core/Core.js` 的项目经 run_project 与模拟 DevPlugin 的远程项目两种方式运行通过; 证据 `p2.6-<AVD>-<宿主 versionCode>-2026-11-05.md`.
+- [x] P2.6 (2026-11-05 Q17 = B 追加, 子会话 feedback-680-rw1) F5 顶层相对 require 回退主脚本目录: 顶层 (无 parent) 的相对 id (`./`, `../`) 在 `require.root` (项目根, 即运行时 cwd) 下找不到, 且主脚本所在目录与之不同时, 再按主脚本所在目录找一次; `require.resolve` 同样回退; 两处都找不到时错误消息列出两个目录; 根目录与主脚本目录下同名时仍取根目录 (只影响原本会报错的情况); 裸 id 与模块内部的 require 不变. 验收: JVM 单测覆盖根目录命中, 回退命中, 两处都无, 同名取根, `require.resolve`; AVD 上 project.json 只有 name 与 main (`/src/main.js`), 模块在 `src/core/Core.js` 的项目经 run_project 与模拟 DevPlugin 的远程项目两种方式运行通过; 证据 `p2.6-<AVD>-<宿主 versionCode>-2026-11-05.md`. 完成 (宿主 `0e4e9ff3a4`, 复测脚本与证据 `cb2fa67d32`, 文档站 `ff31a63`): `Host.mainDirectory()` 取 Rhino 引擎 `sourcePath` 的父目录, require 相关 4 个测试类 30 / 30; AVD_API_29 宿主 6640 本地项目运行与 VS Code run_project 各 3 例 PASS (只在主脚本目录 -> 回退命中, 两处都有 -> 取根, 两处都无 -> `Cannot find module './core/Core.js' (from <proj> or <proj>/src)`), P2.1 回归 PASS, `p2.6-AVD_API_29-6640-2026-11-05.md`; 裸 id 不回退 (Q40).
 
 ### P3 Stove Agent 连接诊断 (F4; 设备 OPD2413)
 
@@ -149,7 +149,7 @@
 - [x] P4.1 复现: XQ-AT72 装 6640 debug, 开 Macaw 常驻唤醒, 打开编辑器与日志页后压后台 30-60 分钟 (可用 `am send-trim-memory` 与内存压力加速), 切回观察并抓 logcat (LMK / `am_proc_died` / Activity 重建 / 崩溃栈), 截最近任务缩略图. 验收: evidence 报告写明是否复现, 进程是否被杀, 切回时走的恢复路径, 崩溃栈 (若有).
 - [x] P4.2 不论复现与否: `LogActivity` 加 `onSaveInstanceState` 恢复 (筛选, 滚动位置); 编辑器进程重建恢复加 instrumentation 用例 (草稿 + 文件路径 + 选区). 验收: 用例在 XQ-AT72 与一个 AVD 上通过; 开发者选项 "不保留活动" 开着时切回编辑器与日志页内容完整.
 - [x] P4.3 复现得到根因时修复; 修不了或需要设计决定时登记待决 (附录 B, 编号从 Q11 起). 验收: 修复有用例, 或待决已登记.
-- [ ] P4.4 (2026-11-05 Q18 = B 追加, 子会话 feedback-680-rw1) F2 控制台条目持久化: 全局控制台 (日志页) 的条目批量异步写到应用私有目录 (`cache/console/`), 上限 2000 条 / 1 MB, 超出丢最旧, 不在脚本输出线程上同步写盘; 进程重启后日志页恢复这些条目, P4.3 的说明行保留作降级 (有恢复内容时改为 "以下是 AutoJs6 在后台被系统结束前恢复的日志", 没有时沿用原文案); 清空日志同时清文件; 不写共享存储, 不进设置导出. 验收: 用例覆盖上限裁剪, 恢复顺序, 清空; XQ-AT72 上 `am kill` 后切回日志页能看到被杀前的条目; 连续输出 1 万行的耗时与改动前相比无明显下降 (记录前后数字); 证据 `p4.4-XQ-AT72-<宿主 versionCode>-2026-11-05.md`.
+- [x] P4.4 (2026-11-05 Q18 = B 追加, 子会话 feedback-680-rw1) F2 控制台条目持久化: 全局控制台 (日志页) 的条目批量异步写到应用私有目录 (`cache/console/`), 上限 2000 条 / 1 MB, 超出丢最旧, 不在脚本输出线程上同步写盘; 进程重启后日志页恢复这些条目, P4.3 的说明行保留作降级 (有恢复内容时改为 "以下是 AutoJs6 在后台被系统结束前恢复的日志", 没有时沿用原文案); 清空日志同时清文件; 不写共享存储, 不进设置导出. 验收: 用例覆盖上限裁剪, 恢复顺序, 清空; XQ-AT72 上 `am kill` 后切回日志页能看到被杀前的条目; 连续输出 1 万行的耗时与改动前相比无明显下降 (记录前后数字); 证据 `p4.4-XQ-AT72-<宿主 versionCode>-2026-11-05.md`. 完成 (宿主 `1498ce3d43`): 主进程全局控制台的条目入队, 低优先级守护线程最多每 300 ms 批量追加到 `cache/console/entries.bin`, 新进程以负数 id 恢复在本进程条目之前 (Q42 / Q43 / Q44); 说明行有恢复内容时为 "已恢复 AutoJs6 在后台被系统结束前的日志" (措辞与上文拟稿略有不同), 没有时沿用原文 (Q41); ConsoleEntryStoreTest 13 / 13, StaticReferenceGuardTest 9 / 9; XQ-AT72 宿主 6640 吞吐中位数 4220 -> 4265 ms (+1%), `am kill` 往返可见被杀前条目, 全局清空删除文件; AVD_API_29 LogActivityStateRestoreDeviceTest 4 / 4 (改为等恢复完成再核对说明行文字) + EditorRecreationDeviceTest 6 / 6, `p4.4-XQ-AT72-6640-2026-11-05.md`.
 
 ### P5 引导与迁移说明 (F7; P1 之后)
 
@@ -224,6 +224,11 @@
 - Q22 [已决 (2026-11-05, 维护者选: 保持现状)] F20 受限期按最后更新时间划分, Android 15+ 解锁后侧载更新并不重新受限, 但更新后若服务未开且从系统页返回会再提示一次: A 保持, 每次安装 / 更新后最多一次 (推荐, 已先行; HyperOS 4 / Android 17 更新后是否重新受限未核实) / B Android 15+ 改按首次安装时间划分. 影响 P8.2. 改选返工: B 约 15 分钟.
 - Q23 [已决 (2026-11-05, 维护者选: B) -> P3.6] F4 连接请求没有送达 AutoJs6 (ColorOS 拦下宿主进程不在时的广播, 见 P3.1) 时, 3-Stove Agent 是否自动拉起 AutoJs6: A 不自动, 横幅说明原因并指向 "打开 AutoJs6" 按钮, 由用户点 (推荐, 已先行, Stove `ddba9307`; 前台启动 Activity 不受限, 点一下即连上) / B 用户明确点 "连接" 且判为没有送达时, Stove 直接以 Activity 启动 AutoJs6 并带上连接请求, 回到 Stove 即连上 (代价: 宿主不在时每次点连接都会跳到 AutoJs6 界面; 任务台启动时的自动连接仍不跳). 影响: P3.3 (Stove P21). 改选返工: B 约 1 小时 (Stove LauncherActivity, 11 语言文案, 真机复测).
 - Q24 已决 (2026-11-05, 维护者选: 新增 P9 并立即发卡片): F21 已启用的 Pinyin 插件在脚本运行中报 "未在插件中心启用" 的归属. 选项: A 新增 P9 并立即发卡片 (推荐) / B 先在群里追问 / C 并入 P5. 影响: 新增 P9.1-P9.3. 本卡 (feedback-680-p9) 的新待决用 Q30-Q34.
+- Q40 [已按推荐先行待确认] (feedback-680-rw1) P2.6 的回退范围: 只回退顶层脚本的相对 id (`./`, `../`), 裸名 (`require('lodash')`, `require('core/Core')`) 与模块内部的 require 按原有规则解析. 选项: A 只回退顶层相对 id (推荐, 已先行, `0e4e9ff3a4`; 裸名另有内置模块 / node_modules 的查找顺序, 再到主脚本目录找会让同名本地文件意外遮蔽它们) / B 裸名按原有规则找不到时也到主脚本目录下找. 影响 P2.6, 文档站 `api/modules.md`. 改选返工: B 约 1 小时 (ScriptRequire 裸名分支 + 单测 + 文档).
+- Q41 [需拍板] (feedback-680-rw1) P4.4 之后, 保存状态来自先前进程但没有可恢复的条目时 (保存的日志被系统清理, 从不含 P4.4 的版本升级后首次切回等), 说明行仍是 P4.3 原文 "AutoJs6 在后台被系统结束前的日志已无法查看 (日志仅保存在内存中)", 括注已不准确. 选项: A 换成去掉括注的新字符串 ("AutoJs6 在后台被系统结束前的日志已无法查看"), values / values-en / values-zh 三份, 其他 8 种语言为维护者待办 (推荐, 未先行) / B 保留原文 (P4.4 条目写的 "没有时沿用原文案", 已实施). 影响 P4.4, `strings_console_persist.xml`, changelog 拟稿备注. 改选返工: A 约 15 分钟 (新字符串 3 个文件, ConsoleView 与 LogActivityStateRestoreDeviceTest 改引用; 旧字符串 11 语言保留或删除).
+- Q42 [已按推荐先行待确认] (feedback-680-rw1) P4.4 恢复的条目用负数 id (-n..-1), MCP 与 Node / Bun 桥接的控制台尾随 (从 `latestLogId` 起取 `id > sinceId`) 读不到它们, 只有日志页能看. 选项: A 保持 (推荐, 已先行; 尾随的含义是 "本进程此后的输出", 旧条目混入会被当成新输出) / B 另给读取方式 (如 MCP 读控制台工具加 includeRestored 参数). 影响 P4.4, MCP Server 插件. 改选返工: B 约 2 小时 (宿主接口 + MCP 插件 + 文档).
+- Q43 [已按推荐先行待确认] (feedback-680-rw1) P4.4 每次进程启动都恢复保留的条目 (含用户手动结束应用, 设备重启之后), 说明行只在保存状态来自先前进程 (被系统结束后切回) 时显示. 选项: A 保持, 日志页的内容跨启动连续, 清空日志才删除 (推荐, 已先行) / B 只在上次是被系统结束时恢复, 其他情况启动时删除文件 (按 ApplicationExitInfo 判断上次结束原因, API 30 以下判断不了). 影响 P4.4. 改选返工: B 约 1 小时 (启动判断 + 用例 + 真机复测).
+- Q44 [已按推荐先行待确认] (feedback-680-rw1) P4.4 只持久化主进程的全局控制台; `:background` 等其他进程的全局控制台, 以及另行创建的全局控制台 (如 JsGridView 的) 不写文件. 选项: A 保持 (推荐, 已先行; 日志页只显示主进程的全局控制台, 多个进程写同一文件还要加锁) / B 每个进程各写一个文件. 影响 P4.4. 改选返工: B 约 1 小时, 但日志页看不到其他进程的条目, 写了也读不出来.
 - Q45 [已按推荐先行待确认] (feedback-680-stove) P3.5 / P3.6 进 Stove 哪个版本: 卡片写的是 1.4.0, 但 Stove 1.4.0 已于 2026-11-05 20:18 由 settings-release 发布 (tag `v1.4.0` = `ddba9307`, versionCode 441, 已推送并登记官方索引 `16619ab`). 选项: A 1.4.1 (修订版: 依赖换 AAR 与连接体验改进, 无新脚本 API, 最低宿主不变; changelog 新建 v1.4.1 条目, versionCode 接着提交数) (推荐, 已先行) / B 1.5.0. 影响 P3.5, P3.6, Stove ROADMAP P22, 群回复要点. 改选返工: B 约 10 分钟 (`version.properties`, 10 个 changelog JSON 的版本键, 重新生成文档).
 
 ## 附录 C. 证据
@@ -237,12 +242,14 @@
 - 2026-11-05, P2.4, AVD_API_24 (API 24), 5835 (修复前), FAIL: 原生编辑器 2 / 2 轮点按不弹键盘 (含退出再进), Ace 2 / 2 PASS, `p2.4-AVD_API_24-29-35_16K-6640-2026-11-05.md`
 - 2026-11-05, P2.4, AVD_API_24 / AVD_API_29 / AVD_API_35_16K (API 24 / 29 / 35), 6640, PASS: 原生与 Ace 各 2 轮 (含退出再进) 点按均弹出键盘, `p2.4-AVD_API_24-29-35_16K-6640-2026-11-05.md`
 - 2026-11-05, P2.5, AVD_API_29 (API 29, en) + 968e9f18 (Android 15, zh), 6640, PASS: 留存脚本触发 "runtime 未被回收" 告警, 文本含 "设置 > 开发者 > 开发者选项 > 内存诊断", 链接用例 2 / 2, AVD_API_29 点击打开内存诊断页 (968e9f18 锁屏未点), `p2.5-AVD_API_29-968e9f18-6640-2026-11-05.md`
+- 2026-11-05, P2.6, AVD_API_29 (API 29), 6640, PASS: 本地项目运行与 VS Code run_project 各 3 例 (模块只在 `src/core/` -> 回退到主脚本目录, 两处都有 -> 取项目根, 两处都无 -> 错误列出两个目录), require 4 个测试类 30 / 30, P2.1 回归 PASS, `p2.6-AVD_API_29-6640-2026-11-05.md`
 - 2026-11-05, P7.1, AVD_API_37.1_16K (API 37), 5352 (6.8.0) + 6640 (修复前), FAIL: H1-H4 四个嫌疑都复现; H1 每次都回弹且无任何提示 (后台线程 `addObserver` 抛 IllegalStateException 被吞, 之后同一界面的权限申请都无声无息), 最可能对应反馈, `p7-reproduce.md`
 - 2026-11-05, P7.3, AVD_API_37.1_16K (API 37), 6640 (d9c5ece628), PASS: normal / h1 / h1-fixed / h2 / h3 / h4 / perm-item / flip 8 / 8, 0 次开关切换失败, 0 次未捕获异常; 单元测试 16 例 0 失败, `p7-verify.md`
 - 2026-11-05, P7.3, G8441 BH900ASK9E (Android 9), 6640 (d9c5ece628), PASS: normal / h2 / h3 / flip 4 / 4, 测完装回 5935 (md5 与备份一致), `p7-verify.md`
 - 2026-11-05, P4.1, XQ-AT72 QV710AF65F (API 31), 6640 (修复前), 复现: 编辑器未保存草稿 258032 字符时保存状态 527892 字节, 切后台即 TransactionTooLargeException 崩溃 (250032 字符 511752 字节正常); 宿主被 `am kill` 后切回日志页为空 (#212121, 均值 33.0 / 标准差 0.0), 编辑器草稿完整; 常驻开 / 关自然后台 30 分钟与 21 次内存压力都未被系统结束 (adj 700), 缩略图变黑未复现 (无 vivo 设备), `p4.1-XQ-AT72-6640-2026-11-05.md`
 - 2026-11-05, P4.2, AVD_API_33 (API 33) + XQ-AT72 QV710AF65F (API 31), 6640, PASS: EditorRecreationDeviceTest 6 / 6 (保存状态 11792-44460 字节, 草稿文件路径约 12 KB), LogActivityStateRestoreDeviceTest 4 / 4; 不保留活动往返日志页 300 行完整停在最新条目, `p4.2-XQ-AT72-AVD_API_33-6640-2026-11-05.md`
 - 2026-11-05, P4.3, XQ-AT72 QV710AF65F (API 31) + AVD_API_33 (API 33), 6640, PASS: 草稿阈值 256 K -> 16 K 字符, 258030 字符草稿保存状态 11936 字节无崩溃 (AVD 262143 字符 536296 -> 12260 字节); 进程结束后日志页显示 "先前日志已无法查看" 说明 (Q18 A 已先行), `p4.3-XQ-AT72-AVD_API_33-6640-2026-11-05.md`
+- 2026-11-05, P4.4, XQ-AT72 QV710AF65F (API 31) + AVD_API_29 (API 29), 6640, PASS: ConsoleEntryStoreTest 13 / 13; 10000 行 console.log 8 轮中位数 4220 -> 4265 ms (+1%, 在逐轮波动内), 之后保存文件 74106 字节 (2000 条); 日志页 300 行后 `am kill`, 被杀前文件 84130 字节, 切回 0.31 s, 可见被杀前的条目 (原时间戳) 与 "已恢复" 说明, 0 崩溃 / ANR; 全局清空后文件删除; LogActivityStateRestoreDeviceTest 4 / 4 + EditorRecreationDeviceTest 6 / 6 (AVD_API_29), `p4.4-XQ-AT72-6640-2026-11-05.md`
 - 2026-11-05, P8.1, AVD_API_33 (API 33) + AVD_API_36.1_16K (API 36), 5282 (6.8.0) + 6640 (修复前), 复现: 经 "文件" 应用侧载 packageSource 3; API 33 appop deny, 条目外观正常但点开被拦, shell 解锁后再侧载又变 deny; API 36 appop default, 条目变灰 "Controlled by Restricted Setting" (与 F20 截图一致), 菜单 "Allow restricted settings" 解锁后侧载更新仍为 allow; 受限时写安全设置两台都能启用服务; 宿主读 appop / ECM 状态都抛 SecurityException, 只能读 packageSource 与 lastUpdateTime, `p8-reproduce.md`
 - 2026-11-05, P8.3, AVD_API_33 (API 33), 6640 (c5f54df7f0), PASS: R1-R6 / R8 / R9 8 / 8 (侧载后 appop deny, 从系统页返回弹出引导, "去应用信息" 直达应用信息页, 同一受限期不重复, shell 解锁后开关可开, 新受限期再弹, appop deny 下 WRITE_SECURE_SETTINGS + `auto.start()` 启用并绑定); R7 解锁后侧载更新重新受限 (appop deny), `p8-verify.md`
 - 2026-11-05, P8.3, AVD_API_36.1_16K (API 36), 6640 (c5f54df7f0), PASS: R1-R6 / R8 / R9 8 / 8 (appop default + ECM, 经菜单 "Allow restricted settings" 解锁, appop default 下 WRITE_SECURE_SETTINGS 绕过); R7 解锁后侧载更新不重新受限 (appop allow), `p8-verify.md`
@@ -264,6 +271,8 @@
 - 编辑器: `J/ui/edit/EditorView.kt`, `EditActivity.kt`, `editor/service/EditorFileService.kt`, `EditorDraftService.kt`, `editor/engine/AceScriptEditorEngine.kt`, `NativeCodeEditorEngine.kt`, `RunScriptTextProvider.kt`, `J/ui/edit/keyboard/FunctionsKeyboardHelper.java`; Node 写回 `J/engine/NodeJsPluginWorkspaceArchiveTransport.kt`.
 - 内存诊断: `J/runtime/memory/MemoryDiagnostics.kt`, `MemoryDiagnosticsCore.kt`, `ConsoleView.kt`, `res/xml/fragment_developer_options.xml`.
 - 日志页与主题: `LogActivity`, `res/values/styles.xml`.
+- 顶层相对 require 回退 (P2.6): `J/runtime/api/modules/bootstrap/require/ScriptRequire.kt` (`Host.mainDirectory`, 回退与错误消息), `J/runtime/ScriptRuntime.kt` (主脚本目录); 复测脚本 `tools/feedback-680/p2_6_require_fallback_check.py` (复用 `devplugin_project_run.py`); 文档站 `api/modules.md`.
+- 控制台条目持久化 (P4.4): `J/core/console/ConsoleEntryStore.kt` (文件格式, 上限, 批量写), `GlobalConsole.kt` (`attachEntryStore`, 恢复与清空), `ConsoleImpl.kt` (`restoredEntryCount`, `onLogRestored`), `ConsoleView.kt` (说明行文字), `J/AbstractAutoJs.kt` (主进程挂接); 文案 `res/values*/strings_console_persist.xml`; 复测脚本 `tools/feedback-680/p4_recreation_check.py` (`--expect-restored`), `p4_4_console_throughput.py`.
 - 缺插件提示: `J/core/opencv/OpenCVHelper.java`, `J/core/plugin/opencv/OpenCvPluginHost.kt`, `J/engine/module/PluginModuleScriptProvider.kt`, `J/core/plugin/scriptmodule/ScriptModulePluginMessages.kt`.
 - 服务端模式 (P7): `J/app/tool/JsonSocketServerTool.kt`, `AbstractJsonSocketTool.kt`; `J/ui/main/drawer/DrawerFragment.kt` (服务端模式条目), `DrawerMenuToggleableItem.kt`, `SocketItemHelper.kt`; `J/pluginclient/DevPluginService.kt` (`enableLocalServer`, `Port.AJ_SERVER` = 7347), `JsonSocketServer.kt`, `DevPluginDiscovery.kt`, `RemoteServerStarter.kt`; `J/permission/LocalNetworkPermission.kt`; `J/ui/devplugin/ServerModeManagerDialog.kt`; 证据 `docs/feedback-680/evidence/p7-reproduce.md`, `p7-verify.md`.
 - 无障碍受限设置 (P8): `J/core/accessibility/control/RestrictedSettings.kt` (判断), `J/ui/accessibility/A11yRestrictedSettingsGuide.kt` (对话框与触发), `A11yServiceManagerDialog.kt` (状态行); `J/core/accessibility/AccessibilityTool.kt` (`launchSettings` 布防, `explainFailure`), `diagnostics/A11yServiceDiagnostics.kt`; `J/AbstractAutoJs.kt` (`onActivityResumed`); `MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD`; 文案 `res/values*/strings_a11y_restricted_settings.xml`; 复测脚本 `tools/feedback-680/p8_restricted_settings_check.py`; 文档站 `api/automator.md` (受限设置); 证据 `docs/feedback-680/evidence/p8-reproduce.md`, `p8-verify.md`.
