@@ -18,6 +18,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.util.LinkedHashMap
 import java.util.LinkedHashSet
@@ -43,9 +44,12 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
     private val workingDirectory: File,
     private val sandboxIdentity: DirectoryIdentity,
     private val transportDirectory: File,
+    private val inputArchive: File,
     private val outputArchive: File,
     private val deleteEligibleInputFiles: Set<String>,
     private val ephemeralModuleSourceFiles: Set<String>,
+    private val inputHostFileStates: Map<String, HostFileState>,
+    private val startedAtMs: Long,
     private var inputDescriptor: ParcelFileDescriptor?,
     private var outputDescriptor: ParcelFileDescriptor?,
     private val relativeWorkingDirectory: String,
@@ -81,26 +85,36 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
         request.putLong(NodeJsRuntimeContract.KEY_WORKSPACE_ARCHIVE_MAX_BYTES, MAX_BYTES)
     }
 
-    /** Idempotent so normal completion and Binder-death cleanup can share it. */
-    fun synchronizeBack() {
-        if (!synchronized.compareAndSet(false, true)) return
+    /**
+     * Idempotent so normal completion and Binder-death cleanup can share it.
+     * Returns the files the script changed but which were modified outside the run meanwhile, and were therefore kept
+     * (docs/feedback-680/ROADMAP.md T4).
+     * zh-CN: 幂等, 以便正常结束与 Binder 死亡清理共用.
+     * 返回脚本改过, 但运行期间又被外部修改而保留未写回的文件 (docs/feedback-680/ROADMAP.md T4).
+     */
+    fun synchronizeBack(): List<String> {
+        if (!synchronized.compareAndSet(false, true)) return emptyList()
         closeDescriptors()
-        if (!outputArchive.isFile || outputArchive.length() == 0L) return
+        if (!outputArchive.isFile || outputArchive.length() == 0L) return emptyList()
         if (outputArchive.length() > MAX_ARCHIVE_BYTES) {
             throw IOException("Node.js plugin workspace output archive exceeds the compressed-size limit.")
         }
         if (!sandboxIdentity.matches(sandboxRoot)) {
             throw IOException("Node.js plugin workspace sandbox identity changed during execution.")
         }
-        extractArchive(
-            outputArchive,
-            sandboxRoot,
-            deleteEligibleInputFiles,
-            ephemeralModuleSourceFiles,
+        val skipped = extractArchive(
+            archive = outputArchive,
+            root = sandboxRoot,
+            deleteEligibleInputFiles = deleteEligibleInputFiles,
+            ephemeralModuleSourceFiles = ephemeralModuleSourceFiles,
+            inputArchive = inputArchive,
+            inputHostFileStates = inputHostFileStates,
+            startedAtMs = startedAtMs,
         )
         if (!sandboxIdentity.matches(sandboxRoot)) {
             throw IOException("Node.js plugin workspace sandbox identity changed during synchronization.")
         }
+        return skipped
     }
 
     override fun close() {
@@ -155,6 +169,9 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
             request: NodePluginScriptRequest,
         ): NodeJsPluginWorkspaceArchiveTransport {
             val appContext = context.applicationContext
+            // Taken before the snapshot: a file whose modification time is later was changed outside this run.
+            // zh-CN: 在快照之前取得: 修改时间晚于它的文件是在本次运行之外被改动的.
+            val startedAtMs = System.currentTimeMillis()
             val fallbackRoot = File(
                 appContext.cacheDir,
                 "node-plugin-default-workspaces/${safeName(request.executionId.orEmpty())}",
@@ -216,9 +233,12 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
                     workingDirectory = workingDirectory,
                     sandboxIdentity = sandboxIdentity,
                     transportDirectory = transportDirectory,
+                    inputArchive = inputArchive,
                     outputArchive = outputArchive,
                     deleteEligibleInputFiles = inputArchivePlan.deleteEligibleInputFiles,
                     ephemeralModuleSourceFiles = inputArchivePlan.ephemeralModuleSourceFiles,
+                    inputHostFileStates = inputArchivePlan.hostFileStates,
+                    startedAtMs = startedAtMs,
                     inputDescriptor = inputDescriptor,
                     outputDescriptor = outputDescriptor,
                     relativeWorkingDirectory = relativeWorkingDirectory,
@@ -256,6 +276,7 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
             var totalBytes = 0L
             val entries = LinkedHashMap<String, ExplicitInput>()
             val ephemeralModuleSourceFiles = LinkedHashSet<String>()
+            val hostFileStates = LinkedHashMap<String, HostFileState>()
 
             fun relativeCandidate(value: String): Pair<String, File>? {
                 if (value.isBlank() || value.startsWith("<") || '\u0000' in value) return null
@@ -341,6 +362,7 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
                             output.closeEntry()
                         }
                         is ExplicitInput.Bytes -> {
+                            HostFileState.of(File(root, relative))?.let { hostFileStates[relative] = it }
                             totalBytes += explicit.value.size
                             if (totalBytes > MAX_BYTES) {
                                 throw IOException("Node.js plugin explicit workspace inputs exceed the byte limit.")
@@ -355,6 +377,9 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
                             if (!OsConstants.S_ISREG(stat.st_mode) || OsConstants.S_ISLNK(stat.st_mode)) {
                                 throw IOException("Node.js plugin explicit workspace input changed before open.")
                             }
+                            // Recorded before reading, so a save racing with the snapshot counts as an outside change.
+                            // zh-CN: 在读取之前记录, 与快照并发的保存也算作外部修改.
+                            HostFileState.of(explicit.file)?.let { hostFileStates[relative] = it }
                             output.putNextEntry(ZipEntry(relative).apply { time = explicit.file.lastModified() })
                             val descriptor = Os.open(
                                 explicit.file.path,
@@ -399,6 +424,7 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
             return InputArchivePlan(
                 deleteEligibleInputFiles = deleteEligibleInputFiles,
                 ephemeralModuleSourceFiles = ephemeralModuleSourceFiles.toSortedSet(),
+                hostFileStates = hostFileStates,
             )
         }
 
@@ -454,101 +480,158 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
             )
             .toString()
 
+        /**
+         * Writes back only what the script changed during the run (docs/feedback-680/ROADMAP.md T4): an output entry equal
+         * to its input entry is left alone even when the host file differs (it was saved meanwhile), and a changed entry
+         * whose target was modified outside the run is skipped and reported. Written files keep their new modification time.
+         * zh-CN: 只写回脚本在运行期间改动的内容 (docs/feedback-680/ROADMAP.md T4): 与输入条目相同的输出条目即使与宿主文件不同
+         * (期间被保存过) 也不动, 目标在运行之外被修改过的改动条目跳过并报告. 写回的文件保留新的修改时间.
+         */
         private fun extractArchive(
             archive: File,
             root: File,
             deleteEligibleInputFiles: Set<String>,
             ephemeralModuleSourceFiles: Set<String>,
-        ) {
+            inputArchive: File,
+            inputHostFileStates: Map<String, HostFileState>,
+            startedAtMs: Long,
+        ): List<String> {
             val plan = inspectOutputArchive(archive, deleteEligibleInputFiles)
+            val skipped = ArrayList<String>()
             var fileCount = 0
             var totalBytes = 0L
-            ZipFile(archive).use { snapshot ->
-                ZipInputStream(BufferedInputStream(FileInputStream(archive))).use { input ->
-                    while (true) {
-                        val entry = input.nextEntry ?: break
-                        if (entry.name == OUTPUT_TOMBSTONE_PATH) {
-                            drainManifestEntry(input)
-                            input.closeEntry()
-                            continue
-                        }
-                        fileCount = checkedFileCount(fileCount)
-                        val relative = validatedArchivePath(entry.name)
-                        if (isEphemeralModuleSourceOutput(relative, ephemeralModuleSourceFiles)) {
-                            if (!entry.isDirectory) {
-                                totalBytes = drainArchiveEntry(input, totalBytes)
-                            }
-                            input.closeEntry()
-                            continue
-                        }
-                        val target = File(root, relative)
-                        ensureContainedTarget(root, target)
-                        if (entry.isDirectory) {
-                            ensureSafeDirectories(root, target)
-                        } else {
-                            val parent = target.parentFile
-                                ?: throw IOException("Node.js plugin workspace output has no parent.")
-                            ensureSafeDirectories(root, parent)
-                            rejectSymbolicLink(target)
-                            // A returned snapshot also contains every unchanged dependency. Replacing
-                            // those files triggers thousands of shared-storage writes and MediaProvider
-                            // updates even for a script that only reads its project.
-                            if (archiveEntryMatchesFile(snapshot, entry.name, target)) {
-                                totalBytes = drainArchiveEntry(input, totalBytes)
+            (inputArchive.takeIf(File::isFile)?.let(::ZipFile)).use { inputSnapshot ->
+                ZipFile(archive).use { snapshot ->
+                    ZipInputStream(BufferedInputStream(FileInputStream(archive))).use { input ->
+                        while (true) {
+                            val entry = input.nextEntry ?: break
+                            if (entry.name == OUTPUT_TOMBSTONE_PATH) {
+                                drainManifestEntry(input)
                                 input.closeEntry()
                                 continue
                             }
-                            val temporary = File.createTempFile(".node-plugin-", ".tmp", parent)
-                            try {
-                                FileOutputStream(temporary).use { output ->
-                                    val buffer = ByteArray(COPY_BUFFER_BYTES)
-                                    while (true) {
-                                        val count = input.read(buffer)
-                                        if (count < 0) break
-                                        if (count == 0) continue
-                                        totalBytes += count
-                                        if (totalBytes > MAX_BYTES) {
-                                            throw IOException("Node.js plugin workspace output exceeds the byte limit.")
-                                        }
-                                        output.write(buffer, 0, count)
-                                    }
+                            fileCount = checkedFileCount(fileCount)
+                            val relative = validatedArchivePath(entry.name)
+                            if (isEphemeralModuleSourceOutput(relative, ephemeralModuleSourceFiles)) {
+                                if (!entry.isDirectory) {
+                                    totalBytes = drainArchiveEntry(input, totalBytes)
                                 }
-                                rejectSymbolicLink(target)
-                                Os.rename(temporary.path, target.path)
-                                if (entry.time > 0L) target.setLastModified(entry.time)
-                            } finally {
-                                runCatching { temporary.delete() }
+                                input.closeEntry()
+                                continue
                             }
+                            val target = File(root, relative)
+                            ensureContainedTarget(root, target)
+                            if (entry.isDirectory) {
+                                ensureSafeDirectories(root, target)
+                            } else {
+                                val parent = target.parentFile
+                                    ?: throw IOException("Node.js plugin workspace output has no parent.")
+                                ensureSafeDirectories(root, parent)
+                                rejectSymbolicLink(target)
+                                // A returned snapshot also contains every unchanged dependency. Replacing
+                                // those files triggers thousands of shared-storage writes and MediaProvider
+                                // updates even for a script that only reads its project.
+                                if (
+                                    archiveEntriesMatch(snapshot, inputSnapshot, entry.name, relative) ||
+                                    archiveEntryMatchesFile(snapshot, entry.name, target)
+                                ) {
+                                    totalBytes = drainArchiveEntry(input, totalBytes)
+                                    input.closeEntry()
+                                    continue
+                                }
+                                if (isModifiedOutsideRun(inputHostFileStates[relative], HostFileState.of(target), startedAtMs)) {
+                                    skipped += relative
+                                    totalBytes = drainArchiveEntry(input, totalBytes)
+                                    input.closeEntry()
+                                    continue
+                                }
+                                val temporary = File.createTempFile(".node-plugin-", ".tmp", parent)
+                                try {
+                                    FileOutputStream(temporary).use { output ->
+                                        val buffer = ByteArray(COPY_BUFFER_BYTES)
+                                        while (true) {
+                                            val count = input.read(buffer)
+                                            if (count < 0) break
+                                            if (count == 0) continue
+                                            totalBytes += count
+                                            if (totalBytes > MAX_BYTES) {
+                                                throw IOException("Node.js plugin workspace output exceeds the byte limit.")
+                                            }
+                                            output.write(buffer, 0, count)
+                                        }
+                                    }
+                                    rejectSymbolicLink(target)
+                                    Os.rename(temporary.path, target.path)
+                                } finally {
+                                    runCatching { temporary.delete() }
+                                }
+                            }
+                            input.closeEntry()
                         }
-                        input.closeEntry()
                     }
                 }
             }
-            plan.deletedFiles.forEach { relative -> deleteExplicitInputFile(root, relative) }
+            plan.deletedFiles.forEach { relative ->
+                val current = HostFileState.of(File(root, relative))
+                if (current != null && isModifiedOutsideRun(inputHostFileStates[relative], current, startedAtMs)) {
+                    skipped += relative
+                } else {
+                    deleteExplicitInputFile(root, relative)
+                }
+            }
+            return skipped
+        }
+
+        /**
+         * Whether the host file was changed outside the run: it differs from the state recorded in the input snapshot,
+         * or, having no recorded state, it was modified after the run started.
+         * zh-CN: 宿主文件是否在运行之外被改动: 与输入快照记录的状态不同, 或没有记录时其修改时间晚于运行开始.
+         */
+        internal fun isModifiedOutsideRun(recorded: HostFileState?, current: HostFileState?, startedAtMs: Long): Boolean {
+            if (recorded != null) return current != recorded
+            return current != null && current.lastModified > startedAtMs
+        }
+
+        /**
+         * Whether the script left an entry as the input archive handed it over.
+         * zh-CN: 脚本是否保持输入归档交出的条目不变.
+         */
+        internal fun archiveEntriesMatch(output: ZipFile, input: ZipFile?, outputName: String, inputName: String): Boolean {
+            input ?: return false
+            val outputEntry = output.getEntry(outputName) ?: return false
+            val inputEntry = input.getEntry(inputName) ?: return false
+            if (outputEntry.isDirectory || inputEntry.isDirectory) return false
+            if (outputEntry.size >= 0 && inputEntry.size >= 0 && outputEntry.size != inputEntry.size) return false
+            if (outputEntry.crc >= 0 && inputEntry.crc >= 0 && outputEntry.crc != inputEntry.crc) return false
+            return output.getInputStream(outputEntry).use { expected ->
+                input.getInputStream(inputEntry).use { actual -> streamsMatch(expected, actual) }
+            }
+        }
+
+        private fun streamsMatch(expected: InputStream, actual: InputStream): Boolean {
+            val expectedBytes = ByteArray(COPY_BUFFER_BYTES)
+            val actualBytes = ByteArray(COPY_BUFFER_BYTES)
+            while (true) {
+                val count = expected.read(expectedBytes)
+                if (count < 0) return actual.read() == -1
+                if (count == 0) continue
+                var actualCount = 0
+                while (actualCount < count) {
+                    val read = actual.read(actualBytes, actualCount, count - actualCount)
+                    if (read < 0) return false
+                    actualCount += read
+                }
+                for (index in 0 until count) {
+                    if (expectedBytes[index] != actualBytes[index]) return false
+                }
+            }
         }
 
         internal fun archiveEntryMatchesFile(archive: ZipFile, name: String, target: File): Boolean {
             val entry = archive.getEntry(name) ?: return false
             if (!target.isFile || target.length() != entry.size) return false
-            archive.getInputStream(entry).use { expected ->
-                FileInputStream(target).use { actual ->
-                    val expectedBytes = ByteArray(COPY_BUFFER_BYTES)
-                    val actualBytes = ByteArray(COPY_BUFFER_BYTES)
-                    while (true) {
-                        val count = expected.read(expectedBytes)
-                        if (count < 0) return actual.read() == -1
-                        if (count == 0) continue
-                        var actualCount = 0
-                        while (actualCount < count) {
-                            val read = actual.read(actualBytes, actualCount, count - actualCount)
-                            if (read < 0) return false
-                            actualCount += read
-                        }
-                        for (index in 0 until count) {
-                            if (expectedBytes[index] != actualBytes[index]) return false
-                        }
-                    }
-                }
+            return archive.getInputStream(entry).use { expected ->
+                FileInputStream(target).use { actual -> streamsMatch(expected, actual) }
             }
         }
 
@@ -876,9 +959,20 @@ internal class NodeJsPluginWorkspaceArchiveTransport private constructor(
         private data class InputArchivePlan(
             val deleteEligibleInputFiles: Set<String>,
             val ephemeralModuleSourceFiles: Set<String>,
+            // Size and time of every packed host file when it was packed (docs/feedback-680/ROADMAP.md T4).
+            // zh-CN: 每个打包的宿主文件在打包时的大小与时间 (docs/feedback-680/ROADMAP.md T4).
+            val hostFileStates: Map<String, HostFileState>,
         )
 
         private data class OutputArchivePlan(val deletedFiles: Set<String>)
+    }
+
+    /** Size and modification time of a host file at one moment. zh-CN: 宿主文件某一时刻的大小与修改时间. */
+    internal data class HostFileState(val length: Long, val lastModified: Long) {
+        companion object {
+            fun of(file: File): HostFileState? =
+                if (file.isFile) HostFileState(file.length(), file.lastModified()) else null
+        }
     }
 
     private data class DirectoryIdentity(val device: Long, val inode: Long) {

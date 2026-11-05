@@ -389,6 +389,7 @@
     <string name="error_dot_decimal_notation_num_over_255">Точечно-десятичное число больше 255</string>
     <string name="error_download_interrupted">Загрузка прервана</string>
     <string name="error_editor_encoding_validation_incomplete">Проверка кодировки файла не завершена. Перед сохранением откройте кодировку файла и выполните перезагрузку или преобразование.</string>
+    <string name="error_editor_engine_not_responding">Движок редактора не отвечает. Сохранение или запуск отменены, повторите попытку</string>
     <string name="error_email_taken">Электронная почта занята</string>
     <string name="error_embedded_paddle_ocr_onnx_runtime_libraries_missing">Во встроенном Paddle OCR (ONNX Runtime) отсутствуют нативные библиотеки: %1$s. Повторите упаковку, включив Paddle OCR.</string>
     <string name="error_empty_broadcast_selection">Должна быть выбрана хотя бы одна трансляция</string>
@@ -426,6 +427,7 @@
     <string name="error_failed_to_run_script">Ошибка выполнения скрипта</string>
     <string name="error_failed_to_save">Не удалось сохранить</string>
     <string name="error_failed_to_save_project_config">Не удалось сохранить конфигурацию проекта</string>
+    <string name="error_failed_to_unpack_project_from_vscode">Не удалось распаковать проект, отправленный из VSCode: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">Сохранение заблокировано, поскольку недопустимые исходные байты были заменены. Откройте кодировку файла и явно выполните перезагрузку или преобразование.</string>
     <string name="error_file_in_path_does_not_exist">Файл в пути \"%1$s\" не существует</string>
     <string name="error_file_state_unknown_reload_required">Состояние исходного файла неизвестно. Перезагрузите файл перед продолжением.</string>
@@ -2370,7 +2372,7 @@
     <string name="text_memory_retained_runtimes">Завершенные, но не освобожденные среды выполнения</string>
     <string name="text_memory_retained_summary">%1$s, %2$s, завершен %3$s назад, id %4$s\n%5$s</string>
     <string name="text_memory_rhino_contexts">Активные контексты Rhino</string>
-    <string name="text_memory_runtime_not_reclaimed">Среда выполнения скрипта %1$s не освобождена после его завершения, см. Параметры разработчика > Диагностика памяти</string>
+    <string name="text_memory_runtime_not_reclaimed">Среда выполнения скрипта %1$s не освобождена после его завершения, см. %2$s</string>
     <string name="text_memory_script_heap_dump">Разрешить скриптам экспорт hprof</string>
     <string name="text_memory_snapshot">Снимок</string>
     <string name="text_memory_threads">Потоки скриптов</string>
@@ -2466,6 +2468,7 @@
     <string name="text_node_audio_recording">Скрипт записывает звук</string>
     <string name="text_node_audio_recording_channel">Запись звука скрипта</string>
     <string name="text_node_cache_cleared">Кэш узлов очищен</string>
+    <string name="text_node_workspace_write_back_skipped">Эти файлы были изменены вне скрипта во время его выполнения и не были перезаписаны: %1$s</string>
     <string name="text_nodejs_doctor">Диагностика Node.js</string>
     <string name="text_nodejs_doctor_export_json">Отчёт JSON</string>
     <string name="text_nodejs_doctor_export_text">Текстовый отчёт</string>

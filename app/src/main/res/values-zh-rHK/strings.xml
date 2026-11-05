@@ -386,6 +386,7 @@
     <string name="error_dot_decimal_notation_num_over_255">點分十進制數超過 255</string>
     <string name="error_download_interrupted">下載中斷</string>
     <string name="error_editor_encoding_validation_incomplete">文件編碼驗證尚未完成. 保存前請打開文件編碼並使用重新加載或轉換.</string>
+    <string name="error_editor_engine_not_responding">編輯器引擎未響應, 已取消本次保存或運行, 請重試</string>
     <string name="error_email_taken">郵箱已被佔用</string>
     <string name="error_embedded_paddle_ocr_onnx_runtime_libraries_missing">內置 Paddle OCR (ONNX Runtime) 缺少原生庫: %1$s, 請在打包時勾選並注入 Paddle OCR 後重試.</string>
     <string name="error_empty_broadcast_selection">需至少選擇一個廣播事件</string>
@@ -423,6 +424,7 @@
     <string name="error_failed_to_run_script">腳本運行失敗</string>
     <string name="error_failed_to_save">保存失敗</string>
     <string name="error_failed_to_save_project_config">保存項目配置失敗</string>
+    <string name="error_failed_to_unpack_project_from_vscode">解壓 VSCode 發來的項目失敗: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">由於無效源字節已被替換, 保存已被阻止. 請打開文件編碼並明確使用重新加載或轉換.</string>
     <string name="error_file_in_path_does_not_exist">路徑 \"%1$s\" 對應文件不存在</string>
     <string name="error_file_state_unknown_reload_required">原始文件狀態未知. 請先重新加載文件再繼續.</string>
@@ -2367,7 +2369,7 @@
     <string name="text_memory_retained_runtimes">已結束未回收的 runtime</string>
     <string name="text_memory_retained_summary">%1$s, %2$s, 已結束 %3$s, id %4$s\n%5$s</string>
     <string name="text_memory_rhino_contexts">活動的 Rhino Context</string>
-    <string name="text_memory_runtime_not_reclaimed">腳本 %1$s 結束後 runtime 未被回收, 見 開發者選項 > 記憶體診斷</string>
+    <string name="text_memory_runtime_not_reclaimed">腳本 %1$s 結束後 runtime 未被回收, 見 %2$s</string>
     <string name="text_memory_script_heap_dump">允許腳本匯出 hprof</string>
     <string name="text_memory_snapshot">快照</string>
     <string name="text_memory_threads">腳本線程</string>
@@ -2463,6 +2465,7 @@
     <string name="text_node_audio_recording">腳本正在錄音</string>
     <string name="text_node_audio_recording_channel">腳本錄音</string>
     <string name="text_node_cache_cleared">節點緩存已清除</string>
+    <string name="text_node_workspace_write_back_skipped">以下文件在運行期間被外部修改, 未寫回: %1$s</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON 報告</string>
     <string name="text_nodejs_doctor_export_text">文字報告</string>

@@ -391,6 +391,7 @@
     <string name="error_dot_decimal_notation_num_over_255">رقم عشري أكثر من 255</string>
     <string name="error_download_interrupted">تنزيل المقاطعة</string>
     <string name="error_editor_encoding_validation_incomplete">لم يكتمل التحقق من ترميز الملف. افتح ترميز الملف واستخدم إعادة التحميل أو التحويل قبل الحفظ.</string>
+    <string name="error_editor_engine_not_responding">محرك المحرر لا يستجيب. تم إلغاء الحفظ أو التشغيل, يرجى المحاولة مرة أخرى</string>
     <string name="error_email_taken">يتم أخذ البريد الإلكتروني</string>
     <string name="error_embedded_paddle_ocr_onnx_runtime_libraries_missing">مكتبات أصلية مفقودة في Paddle OCR (ONNX Runtime) المضمن: %1$s. أعد إنشاء الحزمة مع تفعيل Paddle OCR.</string>
     <string name="error_empty_broadcast_selection">يجب اختيار بث واحد على الأقل</string>
@@ -428,6 +429,7 @@
     <string name="error_failed_to_run_script">فشل في تشغيل البرنامج النصي</string>
     <string name="error_failed_to_save">فشل الحفظ</string>
     <string name="error_failed_to_save_project_config">تعذّر حفظ إعدادات المشروع</string>
+    <string name="error_failed_to_unpack_project_from_vscode">فشل فك ضغط المشروع المرسل من VSCode: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">تم منع الحفظ لأن وحدات بايت المصدر غير الصالحة قد استبدلت. افتح ترميز الملف واستخدم إعادة التحميل أو التحويل بشكل صريح.</string>
     <string name="error_file_in_path_does_not_exist">الملف في المسار \"%1$s\" غير موجود</string>
     <string name="error_file_state_unknown_reload_required">حالة الملف الأصلي غير معروفة. أعد تحميل الملف قبل المتابعة.</string>
@@ -2372,7 +2374,7 @@
     <string name="text_memory_retained_runtimes">بيئات التشغيل المنتهية غير المحررة</string>
     <string name="text_memory_retained_summary">%1$s, %2$s, انتهى منذ %3$s, id %4$s\n%5$s</string>
     <string name="text_memory_rhino_contexts">سياقات Rhino النشطة</string>
-    <string name="text_memory_runtime_not_reclaimed">لم يتم تحرير بيئة تشغيل البرنامج النصي %1$s بعد انتهائه, راجع خيارات للمطور > تشخيص الذاكرة</string>
+    <string name="text_memory_runtime_not_reclaimed">لم يتم تحرير بيئة تشغيل البرنامج النصي %1$s بعد انتهائه, راجع %2$s</string>
     <string name="text_memory_script_heap_dump">السماح للبرامج النصية بتصدير hprof</string>
     <string name="text_memory_snapshot">لقطة</string>
     <string name="text_memory_threads">خيوط البرامج النصية</string>
@@ -2468,6 +2470,7 @@
     <string name="text_node_audio_recording">يسجل البرنامج النصي الصوت</string>
     <string name="text_node_audio_recording_channel">تسجيل صوت البرنامج النصي</string>
     <string name="text_node_cache_cleared">تم مسح ذاكرة التخزين المؤقت للعقد</string>
+    <string name="text_node_workspace_write_back_skipped">عُدلت هذه الملفات خارج البرنامج النصي أثناء تشغيله ولم تتم إعادة كتابتها: %1$s</string>
     <string name="text_nodejs_doctor">تشخيص Node.js</string>
     <string name="text_nodejs_doctor_export_json">تقرير JSON</string>
     <string name="text_nodejs_doctor_export_text">تقرير نصي</string>

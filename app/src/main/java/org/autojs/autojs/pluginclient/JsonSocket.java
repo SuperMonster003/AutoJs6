@@ -794,6 +794,11 @@ abstract public class JsonSocket extends Socket {
                 }, e -> {
                     e.printStackTrace();
                     Log.e(TAG, "failed to handle bytes command: " + e.getMessage());
+                    // The extension sends no request id with project bytes, so report the failure as a log line
+                    // instead of leaving it waiting silently.
+                    // zh-CN: 扩展发来的项目字节不带请求 id, 因此用一行日志回报失败, 而不是让扩展一直无回应.
+                    String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    writeLog(mContext.getString(R.string.error_failed_to_unpack_project_from_vscode, reason));
                 });
 
     }

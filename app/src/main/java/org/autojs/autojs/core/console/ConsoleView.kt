@@ -36,6 +36,7 @@ import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.core.console.ConsoleImpl.LogEntry
 import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.ui.log.LogActivity
+import org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsEntry
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DisplayUtils
 import org.autojs.autojs.util.ViewUtils
@@ -538,18 +539,31 @@ open class ConsoleView @JvmOverloads constructor(
     }
 
     /**
+     * Entry path of the Memory diagnostics page as the unreclaimed-runtime warning cites it (docs/feedback-680/ROADMAP.md T8).
+     * zh-CN: "runtime 未被回收" 警告中引用的 内存诊断 页入口路径 (docs/feedback-680/ROADMAP.md T8).
+     */
+    private val mMemoryDiagnosticsPath by lazy { MemoryDiagnosticsEntry.path(context) }
+
+    /**
      * Parses [content] and wraps recognised stack frames into clickable spans.
-     * zh-CN: 解析 [content] 并把识别出的栈帧包装为可点击的 span.
+     * The Memory diagnostics entry path becomes a link to that page whether or not stack frame links are enabled.
+     * zh-CN: 解析 [content] 并把识别出的栈帧包装为可点击的 span. 内存诊断 入口路径无论是否启用栈帧链接都变为打开该页的链接.
      */
     @VisibleForTesting
     fun createClickableContent(content: CharSequence): CharSequence {
-        if (!mEnableStackFrameLinks) {
-            return content
-        }
         val text = content.toString()
+        val links = if (mEnableStackFrameLinks) StackFrameParser.parse(text) else emptyList()
+        val diagnosticsPathStart = text.indexOf(mMemoryDiagnosticsPath)
+        if (links.isEmpty() && diagnosticsPathStart < 0) return content
         val spannable = SpannableString(text)
-        val links = StackFrameParser.parse(text)
-        if (links.isEmpty()) return content
+        if (diagnosticsPathStart >= 0) {
+            val diagnosticsPathEnd = diagnosticsPathStart + mMemoryDiagnosticsPath.length
+            val diagnosticsSpan = object : ClickableSpan() {
+                override fun onClick(widget: View) = MemoryDiagnosticsEntry.open(widget.context)
+            }
+            spannable.setSpan(diagnosticsSpan, diagnosticsPathStart, diagnosticsPathEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            spannable.setSpan(ForegroundColorSpan(LINK_COLOR), diagnosticsPathStart, diagnosticsPathEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         links.forEach { link ->
             val clickableSpan = object : ClickableSpan() {
                 override fun onClick(widget: View) {

@@ -390,6 +390,7 @@
     <string name="error_dot_decimal_notation_num_over_255">255 を超えるドット 10 進数</string>
     <string name="error_download_interrupted">ダウンロードが中断される</string>
     <string name="error_editor_encoding_validation_incomplete">ファイルのエンコーディング検証が完了していません. 保存する前にファイルエンコーディングを開き, 再読み込みまたは変換を実行してください.</string>
+    <string name="error_editor_engine_not_responding">エディターエンジンが応答しません. 今回の保存または実行をキャンセルしました. もう一度お試しください</string>
     <string name="error_email_taken">メールが取られている</string>
     <string name="error_embedded_paddle_ocr_onnx_runtime_libraries_missing">組み込みの Paddle OCR (ONNX Runtime) にネイティブライブラリがありません: %1$s. Paddle OCR を有効にして再度パッケージ化してください.</string>
     <string name="error_empty_broadcast_selection">少なくとも一つのブロードキャストが選択されていなければならない</string>
@@ -427,6 +428,7 @@
     <string name="error_failed_to_run_script">スクリプトの実行に失敗しました</string>
     <string name="error_failed_to_save">保存に失敗しました</string>
     <string name="error_failed_to_save_project_config">プロジェクト設定の保存に失敗しました</string>
+    <string name="error_failed_to_unpack_project_from_vscode">VSCode から送信されたプロジェクトの展開に失敗しました: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">無効なソースバイトが置換されたため, 保存はブロックされました. ファイルエンコーディングを開き, 再読み込みまたは変換を明示的に実行してください.</string>
     <string name="error_file_in_path_does_not_exist">パス \"%1$s\" にファイルが存在しません</string>
     <string name="error_file_state_unknown_reload_required">元のファイルの状態が不明です. 続行する前にファイルを再読み込みしてください.</string>
@@ -2371,7 +2373,7 @@
     <string name="text_memory_retained_runtimes">終了したが未回収のランタイム</string>
     <string name="text_memory_retained_summary">%1$s, %2$s, 終了から %3$s, id %4$s\n%5$s</string>
     <string name="text_memory_rhino_contexts">アクティブな Rhino Context</string>
-    <string name="text_memory_runtime_not_reclaimed">スクリプト %1$s の終了後もランタイムが回収されていません. デベロッパーオプション > メモリ診断 を参照してください</string>
+    <string name="text_memory_runtime_not_reclaimed">スクリプト %1$s の終了後もランタイムが回収されていません. %2$s を参照してください</string>
     <string name="text_memory_script_heap_dump">スクリプトによる hprof のエクスポートを許可</string>
     <string name="text_memory_snapshot">スナップショット</string>
     <string name="text_memory_threads">スクリプトスレッド</string>
@@ -2467,6 +2469,7 @@
     <string name="text_node_audio_recording">スクリプトが録音中</string>
     <string name="text_node_audio_recording_channel">スクリプトの録音</string>
     <string name="text_node_cache_cleared">ノードキャッシュをクリアしました</string>
+    <string name="text_node_workspace_write_back_skipped">次のファイルは実行中に外部で変更されたため, 書き戻していません: %1$s</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON レポート</string>
     <string name="text_nodejs_doctor_export_text">テキストレポート</string>

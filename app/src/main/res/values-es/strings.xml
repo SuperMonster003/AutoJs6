@@ -389,6 +389,7 @@
     <string name="error_dot_decimal_notation_num_over_255">Número punto-decimal superior a 255</string>
     <string name="error_download_interrupted">Descarga interrumpida</string>
     <string name="error_editor_encoding_validation_incomplete">La validación de la codificación del archivo está incompleta. Abra Codificación del archivo y use Recargar o Convertir antes de guardar.</string>
+    <string name="error_editor_engine_not_responding">El motor del editor no responde. Se canceló el guardado o la ejecución, inténtalo de nuevo</string>
     <string name="error_email_taken">El correo electrónico está ocupado</string>
     <string name="error_embedded_paddle_ocr_onnx_runtime_libraries_missing">Faltan bibliotecas nativas en Paddle OCR (ONNX Runtime) integrado: %1$s. Vuelva a empaquetar con Paddle OCR activado.</string>
     <string name="error_empty_broadcast_selection">Debe seleccionarse al menos una emisión</string>
@@ -426,6 +427,7 @@
     <string name="error_failed_to_run_script">Error al ejecutar el script</string>
     <string name="error_failed_to_save">Error al guardar</string>
     <string name="error_failed_to_save_project_config">No se pudo guardar la configuración del proyecto</string>
+    <string name="error_failed_to_unpack_project_from_vscode">No se pudo descomprimir el proyecto enviado desde VSCode: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">El guardado está bloqueado porque se reemplazaron bytes de origen no válidos. Abra Codificación del archivo y use Recargar o Convertir explícitamente.</string>
     <string name="error_file_in_path_does_not_exist">El archivo en la ruta \"%1$s\" no existe</string>
     <string name="error_file_state_unknown_reload_required">Se desconoce el estado del archivo original. Recargue el archivo antes de continuar.</string>
@@ -2370,7 +2372,7 @@
     <string name="text_memory_retained_runtimes">Entornos de ejecución finalizados pero no liberados</string>
     <string name="text_memory_retained_summary">%1$s, %2$s, finalizado hace %3$s, id %4$s\n%5$s</string>
     <string name="text_memory_rhino_contexts">Contextos de Rhino activos</string>
-    <string name="text_memory_runtime_not_reclaimed">El entorno de ejecución del script %1$s no se liberó después de finalizar, consulta Opciones del desarrollador > Diagnóstico de memoria</string>
+    <string name="text_memory_runtime_not_reclaimed">El entorno de ejecución del script %1$s no se liberó después de finalizar, consulta %2$s</string>
     <string name="text_memory_script_heap_dump">Permitir que los scripts exporten hprof</string>
     <string name="text_memory_snapshot">Instantánea</string>
     <string name="text_memory_threads">Hilos de script</string>
@@ -2466,6 +2468,7 @@
     <string name="text_node_audio_recording">Un script está grabando audio</string>
     <string name="text_node_audio_recording_channel">Grabación de audio del script</string>
     <string name="text_node_cache_cleared">Caché de nodos borrada</string>
+    <string name="text_node_workspace_write_back_skipped">Estos archivos se modificaron fuera del script durante su ejecución y no se sobrescribieron: %1$s</string>
     <string name="text_nodejs_doctor">Diagnóstico de Node.js</string>
     <string name="text_nodejs_doctor_export_json">Informe JSON</string>
     <string name="text_nodejs_doctor_export_text">Informe de texto</string>

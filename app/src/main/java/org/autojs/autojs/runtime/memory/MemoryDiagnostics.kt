@@ -19,6 +19,7 @@ import org.autojs.autojs.rhino.AndroidContextFactory
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.script.ScriptSource
+import org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsEntry
 import org.autojs.autojs6.R
 import org.mozilla.javascript.ContextFactory
 import java.io.File
@@ -172,7 +173,7 @@ object MemoryDiagnostics : MemoryDiagnosticsCore(AndroidMemoryProbes, AndroidMem
         val service = ScriptEngineService.getInstance() ?: return
         val context = service.languageContext
         val message = buildString {
-            append(context.getString(R.string.text_memory_runtime_not_reclaimed, runtime.source))
+            append(context.getString(R.string.text_memory_runtime_not_reclaimed, runtime.source, MemoryDiagnosticsEntry.path(context)))
             describeLeakCanary(context)?.let { append(" (").append(it).append(")") }
         }
         Log.w(TAG, "$message [id=${runtime.id}, exit=${runtime.exitKind.id}, elapsed=${runtime.elapsedMs} ms]")

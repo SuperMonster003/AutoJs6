@@ -111,6 +111,7 @@ import org.autojs.autojs.ui.edit.editor.ace.health.AceHealthState
 import org.autojs.autojs.ui.edit.editor.command.EditorCommandDispatcher
 import org.autojs.autojs.ui.edit.editor.engine.AceScriptEditorEngine
 import org.autojs.autojs.ui.edit.editor.engine.EditorEngineFactory
+import org.autojs.autojs.ui.edit.editor.engine.EditorEngineNotRespondingException
 import org.autojs.autojs.ui.edit.editor.engine.EditorEnginePreferences
 import org.autojs.autojs.ui.edit.editor.engine.EditorHistoryDirection
 import org.autojs.autojs.ui.edit.editor.engine.EditorCursorChangeListener
@@ -4055,7 +4056,13 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             }
         }
         runCatching {
-            oldEditor.getTextForSaving(::deliverLatestText)
+            // An engine switch cannot be cancelled like a save (the old engine may be going away),
+            // so an unresponsive engine hands over its last known text.
+            // zh-CN: 引擎切换无法像保存那样取消 (旧引擎可能正在离开), 引擎无响应时交出它最后已知的文本.
+            oldEditor.getTextForSaving(
+                callback = ::deliverLatestText,
+                onError = { deliverLatestText(runCatching { oldEditor.textSnapshot }.getOrDefault("")) },
+            )
         }.onFailure { error ->
             error.printStackTrace()
             deliverLatestText(runCatching { oldEditor.textSnapshot }.getOrDefault(""))
@@ -5659,6 +5666,9 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
 
     @SuppressLint("CheckResult")
     fun showPrivilegedSaveError(error: Throwable): Boolean {
+        // The privileged failure dialog asks the editor for its text again; an unresponsive engine gets the plain message.
+        // zh-CN: 特权保存失败对话框会再次向编辑器取文本; 编辑器引擎无响应时只显示普通提示.
+        if (error is EditorEngineNotRespondingException) return false
         val currentUri = uri?.takeIf { PrivilegedEditSessions.isSessionUri(context, it) } ?: return false
         if (mDestroyed) return true
         editorTextProvider.getTextForSaving()

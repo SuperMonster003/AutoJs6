@@ -111,7 +111,7 @@ class NativeCodeEditorEngine(
         codeEditor.setInitialText(text)
     }
 
-    override fun getTextForSaving(callback: (String) -> Unit) {
+    override fun getTextForSaving(callback: (String) -> Unit, onError: (Throwable) -> Unit) {
         callback(codeEditor.text)
     }
 

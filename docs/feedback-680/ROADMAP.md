@@ -124,11 +124,11 @@
 
 ### P2 编辑器与项目 (F1, F5, F8, F11; 设备 Xiaomi 23046RP50C + Ace / Node.js Runtime 插件; AVD_API_24, AVD_API_29, AVD_API_35_16K)
 
-- [ ] P2.1 F5: `ProjectLauncher.java:45` 改用 `fromProjectDirForExecution`; 宿主解压失败时回执扩展 (`JsonSocket.java:794-797`) 可一并做. 验收: 单测 "缺 packageName 的 project.json + main 为 /src/main.js 能解析到主脚本"; 用 VS Code 扩展或模拟 DevPlugin 消息实际运行一个含 `./core/Core.js` 相对 require 的项目通过.
-- [ ] P2.2 F1a Ace 超时策略 (T5). 验收: 用例模拟插件延迟 1 s 与 3 s 两种情况, 1 s 保存到的是新文本, 3 s 取消并提示; JsDroid 引擎行为不变.
-- [ ] P2.3 F1b Node 工作区写回 (T4). 验收: 用例 "Node 项目运行中保存源文件", 运行结束后文件内容是新的, mtime 不回滚; 脚本自己写的输出文件仍写回.
-- [ ] P2.4 F8 软键盘: AVD_API_24 复现 (含 "弹过一次后退出再进不弹" 的序列), 改为按焦点时序 `showSoftInput` / `WindowInsetsController` 分支; AVD_API_29 与 AVD_API_35_16K 回归. 验收: 三个 AVD 上打开编辑器点击文本区均弹出键盘, 退出再进仍弹; 报告存 evidence.
-- [ ] P2.5 F11 内存诊断日志行可点击 (T8). 验收: 触发一次 "runtime 未被回收" 日志 (用 `$remote/test-async.js` 一类保留引用的脚本), 点击日志行进入 内存诊断 页.
+- [x] P2.1 F5: `ProjectLauncher.java:45` 改用 `fromProjectDirForExecution`; 宿主解压失败时回执扩展 (`JsonSocket.java:794-797`) 可一并做. 验收: 单测 "缺 packageName 的 project.json + main 为 /src/main.js 能解析到主脚本"; 用 VS Code 扩展或模拟 DevPlugin 消息实际运行一个含 `./core/Core.js` 相对 require 的项目通过.
+- [x] P2.2 F1a Ace 超时策略 (T5). 验收: 用例模拟插件延迟 1 s 与 3 s 两种情况, 1 s 保存到的是新文本, 3 s 取消并提示; JsDroid 引擎行为不变.
+- [x] P2.3 F1b Node 工作区写回 (T4). 验收: 用例 "Node 项目运行中保存源文件", 运行结束后文件内容是新的, mtime 不回滚; 脚本自己写的输出文件仍写回.
+- [x] P2.4 F8 软键盘: AVD_API_24 复现 (含 "弹过一次后退出再进不弹" 的序列), 改为按焦点时序 `showSoftInput` / `WindowInsetsController` 分支; AVD_API_29 与 AVD_API_35_16K 回归. 验收: 三个 AVD 上打开编辑器点击文本区均弹出键盘, 退出再进仍弹; 报告存 evidence.
+- [x] P2.5 F11 内存诊断日志行可点击 (T8). 验收: 触发一次 "runtime 未被回收" 日志 (用 `$remote/test-async.js` 一类保留引用的脚本), 点击日志行进入 内存诊断 页.
 
 ### P3 Stove Agent 连接诊断 (F4; 设备 OPD2413)
 
@@ -185,12 +185,19 @@
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
+- Q17 [已按推荐先行待确认] F5 项目主脚本在子目录 (main 为 `/src/main.js`) 时, 主脚本里的顶层相对 require (如 `require('./core/Core.js')`) 以项目根 (运行时 cwd) 为起点解析, 不以主脚本所在目录为起点; 模块放在 `src/core/` 下仍报 "Cannot find module './core/Core.js'" (宿主现有语义, 本次未改). 选项: A 保持现有语义, 在群回复与文档里说明 "相对 require 以项目根为起点, 或写成 `./src/core/Core.js`" (推荐, 已先行, 不改代码) / B 顶层 require 在项目根找不到时再按主脚本所在目录找一次 (只影响原本会报错的情况) / C 项目运行时把 cwd 改为主脚本所在目录 (会改变 files 等相对路径的含义, 不推荐). 影响 P2.1, P6.3. 改选返工: B 约 1-2 小时 (ScriptRequire 回退 + 单测 + AVD 复测), C 约 1 小时另需排查相对路径兼容.
 
 ## 附录 C. 证据
 
 报告存 `docs/feedback-680/evidence/`; 每条结论一行: 日期, 条目, 设备或 AVD 与 API, 构建号, 结果与关键数值, 文件名.
 
-- (空)
+- 2026-11-05, P2.1, AVD_API_24 (API 24), 5835 (修复前), FAIL: 缺 packageName 的项目 run_project 弹 "无效的项目", 截断 zip 解压失败扩展无回执, `p2.1-AVD_API_24-968e9f18-6640-2026-11-05.md`
+- 2026-11-05, P2.1, AVD_API_24 (API 24) + 968e9f18 (Android 15), 6640, PASS: 缺 packageName + main `/src/main.js` 的项目运行并 require `./core/Core.js`, 解压失败回执到扩展; ProjectLauncherInstrumentationTest 4 / 4 (AVD_API_29, 968e9f18), `p2.1-AVD_API_24-968e9f18-6640-2026-11-05.md`
+- 2026-11-05, P2.2, JVM, 6640, PASS: EditorTextSnapshotRequestTest 7 / 7 (插件延迟 1 s 保存到新文本, 3 s 在 2 s 时取消并提示, 迟到回复更新缓存; 原生引擎同步路径不变), `p2.2-JVM-6640-2026-11-05.md`
+- 2026-11-05, P2.3, AVD_API_29 (API 29) + 968e9f18 (Android 15), 6640, PASS: 运行中保存的源文件内容与 mtime 保留, 脚本输出写回, 外部改动文件跳过并报告 (instrumentation 1 / 1, PolicyTest 5 / 5); 968e9f18 Node.js 实跑 PASS, `p2.3-968e9f18-AVD_API_29-6640-2026-11-05.md`
+- 2026-11-05, P2.4, AVD_API_24 (API 24), 5835 (修复前), FAIL: 原生编辑器 2 / 2 轮点按不弹键盘 (含退出再进), Ace 2 / 2 PASS, `p2.4-AVD_API_24-29-35_16K-6640-2026-11-05.md`
+- 2026-11-05, P2.4, AVD_API_24 / AVD_API_29 / AVD_API_35_16K (API 24 / 29 / 35), 6640, PASS: 原生与 Ace 各 2 轮 (含退出再进) 点按均弹出键盘, `p2.4-AVD_API_24-29-35_16K-6640-2026-11-05.md`
+- 2026-11-05, P2.5, AVD_API_29 (API 29, en) + 968e9f18 (Android 15, zh), 6640, PASS: 留存脚本触发 "runtime 未被回收" 告警, 文本含 "设置 > 开发者 > 开发者选项 > 内存诊断", 链接用例 2 / 2, AVD_API_29 点击打开内存诊断页 (968e9f18 锁屏未点), `p2.5-AVD_API_29-968e9f18-6640-2026-11-05.md`
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 

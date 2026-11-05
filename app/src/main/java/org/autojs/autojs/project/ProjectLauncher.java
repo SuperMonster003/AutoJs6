@@ -42,7 +42,7 @@ public class ProjectLauncher {
 
     public ProjectLauncher(@NonNull String projectDir) {
         mProjectDir = projectDir;
-        mProjectConfig = ProjectConfig.fromProjectDir(projectDir);
+        mProjectConfig = readProjectConfig(projectDir);
         mProjectRoot = new File(mProjectDir);
         File legacyMain = new File(
                 mProjectDir,
@@ -58,6 +58,28 @@ public class ProjectLauncher {
         mMainScriptFile = mPythonProjectAdmission != null
                 ? mPythonProjectAdmission.getEntryFile()
                 : nodeProjectEntry == null ? legacyMain : nodeProjectEntry;
+    }
+
+    /**
+     * Projects sent by the VS Code extension may omit APK packaging metadata (packageName / versionName / versionCode),
+     * so the strict reader (which also repairs malformed JSON) is tried first and the execution reader fills in minimal descriptors.
+     * zh-CN: VS Code 扩展发来的项目可以不写 APK 打包字段 (packageName / versionName / versionCode),
+     * 因此先用严格读取 (它还能修复格式有误的 JSON), 读不到时再用只要求 name 与 main 的运行用读取.
+     */
+    @Nullable
+    private static ProjectConfig readProjectConfig(@NonNull String projectDir) {
+        ProjectConfig config = ProjectConfig.fromProjectDir(projectDir);
+        return config != null ? config : ProjectConfig.fromProjectDirForExecution(projectDir);
+    }
+
+    @NonNull
+    public File getMainScriptFile() {
+        return mMainScriptFile;
+    }
+
+    @Nullable
+    public ProjectConfig getProjectConfig() {
+        return mProjectConfig;
     }
 
     public void launch(ScriptEngineService service) {

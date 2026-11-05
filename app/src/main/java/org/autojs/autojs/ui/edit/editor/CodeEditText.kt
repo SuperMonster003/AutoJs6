@@ -923,8 +923,41 @@ class CodeEditText : AppCompatEditText {
     private var mTouchedLine = -1
     private var mTouchValid = true
 
+    // Whether the current gesture stopped being a tap (a long press, or a parent took the gesture over).
+    // zh-CN: 当前手势是否已不再是点按 (发生了长按, 或父布局接管了手势).
+    private var mTapCancelled = false
+
+    override fun performLongClick(): Boolean {
+        mTapCancelled = true
+        return super.performLongClick()
+    }
+
+    override fun cancelLongPress() {
+        super.cancelLongPress()
+        mTapCancelled = true
+    }
+
+    /**
+     * Android 7.x (API 24 / 25) shows the soft keyboard after a tap only for text that is not selectable
+     * (`TextView.onTouchEvent`), and this editor keeps its text selectable, so a tap there placed the cursor without
+     * a keyboard (docs/feedback-680/ROADMAP.md F8). Android 8.0+ shows it for any editable text; this does the same
+     * on the older versions, under the conditions the framework uses.
+     * zh-CN: Android 7.x (API 24 / 25) 的 `TextView.onTouchEvent` 只对不可选择的文本在点按后弹出软键盘, 而本编辑器的文本保持可选择,
+     * 因此在那里点按只放下光标而不弹键盘 (docs/feedback-680/ROADMAP.md F8). Android 8.0+ 对任何可编辑文本都会弹出; 这里在旧版本上按框架
+     * 相同的条件补上.
+     */
+    private fun showSoftInputAfterTapBeforeOreo() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) return
+        if (mTapCancelled || mReadOnly || !isFocused || !isEnabled || !showSoftInputOnFocus || !onCheckIsTextEditor()) return
+        context.getSystemService(InputMethodManager::class.java)?.showSoftInput(this, 0)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            mTapCancelled = false
+        }
+
         // Notify outer layer early when user touches inside text area (not gutter).
         // zh-CN: 当用户触摸文本区域 (非行号区域) 时尽早通知外层.
         if (event.action == MotionEvent.ACTION_DOWN && event.x >= paddingLeft) {
@@ -959,7 +992,11 @@ class CodeEditText : AppCompatEditText {
             }
             return true
         }
-        return super.onTouchEvent(event)
+        val handled = super.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            showSoftInputAfterTapBeforeOreo()
+        }
+        return handled
     }
 
     fun removeBreakpoint(line: Int): Boolean {

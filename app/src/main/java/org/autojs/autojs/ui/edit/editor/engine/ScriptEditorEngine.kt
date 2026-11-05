@@ -30,7 +30,12 @@ interface ScriptEditorEngine {
     var onUserTouchInTextArea: (() -> Unit)?
 
     fun setInitialText(text: String?)
-    fun getTextForSaving(callback: (String) -> Unit)
+    /**
+     * Delivers the current text for a save or run. An engine that cannot answer in time reports
+     * [EditorEngineNotRespondingException] through [onError], and the caller cancels that save or run.
+     * zh-CN: 交回用于保存或运行的当前文本. 引擎无法及时作答时经 [onError] 报告 [EditorEngineNotRespondingException], 调用方随之取消本次保存或运行.
+     */
+    fun getTextForSaving(callback: (String) -> Unit, onError: (Throwable) -> Unit)
     fun markTextAsSaved()
     fun markTextAsChanged()
 

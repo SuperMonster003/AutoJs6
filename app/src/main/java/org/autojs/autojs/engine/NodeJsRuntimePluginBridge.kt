@@ -24,6 +24,7 @@ object NodeJsRuntimePluginBridge {
     )
 
     private const val TAG = "NodeJsRuntimePlugin"
+    private const val MAX_REPORTED_SKIPPED_WRITE_BACKS = 5
     const val ERROR_PLUGIN_UNAVAILABLE = NodeRuntimeErrorCodes.NODE_PLUGIN_UNAVAILABLE
     const val ERROR_PLUGIN_CONTRACT_MISMATCH = NodeRuntimeErrorCodes.NODE_PLUGIN_CONTRACT_MISMATCH
     const val ERROR_PLUGIN_EXECUTION_LOST = NodeRuntimeErrorCodes.NODE_PLUGIN_EXECUTION_LOST
@@ -202,7 +203,7 @@ object NodeJsRuntimePluginBridge {
                     // A lost response is deliberately not replayed.
                     try {
                         if (validateWorkspaceCommit(runResult.result)) {
-                            workspaceTransport.synchronizeBack()
+                            reportSkippedWriteBacks(context, console, workspaceTransport.synchronizeBack())
                         }
                     } catch (error: Throwable) {
                         Log.e(TAG, "Node.js runtime plugin workspace commit failed.", error)
@@ -561,6 +562,24 @@ object NodeJsRuntimePluginBridge {
             }
             ?.toMap()
             .orEmpty()
+    }
+
+    /**
+     * Files the script changed but which were saved or replaced outside the run keep their outside version
+     * (docs/feedback-680/ROADMAP.md T4); tell the script's console which ones were not written back.
+     * zh-CN: 脚本改过, 但在运行之外被保存或替换的文件保留外部版本 (docs/feedback-680/ROADMAP.md T4); 在脚本控制台说明哪些未写回.
+     */
+    private fun reportSkippedWriteBacks(
+        context: Context,
+        console: org.autojs.autojs.core.console.ConsoleImpl?,
+        skipped: List<String>,
+    ) {
+        if (skipped.isEmpty()) return
+        val shown = skipped.take(MAX_REPORTED_SKIPPED_WRITE_BACKS).joinToString(", ") +
+                if (skipped.size > MAX_REPORTED_SKIPPED_WRITE_BACKS) ", ..." else ""
+        Log.w(TAG, "Node.js workspace write-back skipped ${skipped.size} file(s) modified outside the run: $shown")
+        val languageContext = ScriptEngineService.getInstance()?.languageContext ?: context
+        runCatching { console?.warn(languageContext.getString(R.string.text_node_workspace_write_back_skipped, shown)) }
     }
 
     private fun validateWorkspaceCommit(result: Bundle): Boolean {

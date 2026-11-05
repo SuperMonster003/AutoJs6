@@ -7,9 +7,12 @@ import android.graphics.Rect;
 import android.util.DisplayMetrics;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import org.autojs.autojs.core.pref.keys.EditorKeyboardKeys;
 import org.autojs.autojs.event.BackPressedHandler;
 
@@ -170,9 +173,44 @@ public class FunctionsKeyboardHelper implements BackPressedHandler {
         }, 200L);
     }
 
+    /**
+     * Shows the soft keyboard for the editor once it can be served (docs/feedback-680/ROADMAP.md F8): the editor must be
+     * focused and its window must have window focus, otherwise the system drops the request. The request goes through the
+     * window insets controller (WindowInsetsController on Android 11+, a plain showSoftInput before that) instead of
+     * SHOW_FORCED, which is deprecated since Android 13 and kept the keyboard open after the editor was left.
+     * zh-CN: 在编辑器可被服务时为其弹出软键盘 (docs/feedback-680/ROADMAP.md F8): 编辑器须已获得焦点, 且其窗口须已获得窗口焦点, 否则系统会丢弃请求.
+     * 请求经窗口 insets 控制器发出 (Android 11+ 为 WindowInsetsController, 之前为普通的 showSoftInput), 不再使用 SHOW_FORCED
+     * (Android 13 起废弃, 且会在离开编辑器后让键盘保持打开).
+     */
     private void showSoftInput() {
-        mEditView.requestFocus();
-        mEditView.post(() -> mInputManager.showSoftInput(mEditView, InputMethodManager.SHOW_FORCED));
+        View editView = mEditView;
+        editView.requestFocus();
+        if (editView.hasWindowFocus()) {
+            editView.post(() -> showSoftInputNow(editView));
+            return;
+        }
+        ViewTreeObserver observer = editView.getViewTreeObserver();
+        observer.addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener() {
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+                if (!hasFocus) {
+                    return;
+                }
+                editView.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
+                editView.post(() -> showSoftInputNow(editView));
+            }
+        });
+    }
+
+    private void showSoftInputNow(View editView) {
+        Activity activity = mActivityRef.get();
+        if (activity == null || !editView.isAttachedToWindow()) {
+            return;
+        }
+        if (!editView.isFocused()) {
+            editView.requestFocus();
+        }
+        new WindowInsetsControllerCompat(activity.getWindow(), editView).show(WindowInsetsCompat.Type.ime());
     }
 
     private void hideSoftInput() {

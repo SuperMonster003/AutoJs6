@@ -44,7 +44,6 @@ import org.autojs.plugin.editor.api.EditorPluginTheme
 import java.io.File
 import java.util.ArrayDeque
 import java.util.concurrent.CopyOnWriteArraySet
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
@@ -72,7 +71,7 @@ class AceScriptEditorEngine private constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val textCacheLock = Any()
     private val cachedTextRevision = AtomicLong(0L)
-    private val pendingTextSnapshotTimeouts = CopyOnWriteArraySet<Runnable>()
+    private val pendingTextSnapshotRequests = CopyOnWriteArraySet<EditorTextSnapshotRequest>()
 
     @Volatile
     private var cachedTextSnapshot = ""
@@ -386,48 +385,42 @@ class AceScriptEditorEngine private constructor(
         session.setInitialText(text)
     }
 
-    override fun getTextForSaving(callback: (String) -> Unit) {
+    override fun getTextForSaving(callback: (String) -> Unit, onError: (Throwable) -> Unit) {
         if (destroyed) {
             callback(cachedTextSnapshot)
             return
         }
-        val delivered = AtomicBoolean(false)
         val requestedRevision = cachedTextRevision.get()
-        lateinit var timeout: Runnable
-        timeout = Runnable {
-            if (destroyed) {
-                delivered.set(true)
-                pendingTextSnapshotTimeouts -= timeout
-                return@Runnable
-            }
-            if (delivered.compareAndSet(false, true)) {
-                pendingTextSnapshotTimeouts -= timeout
-                callback(cachedTextSnapshot)
-            }
-        }
-        pendingTextSnapshotTimeouts += timeout
-        mainHandler.postDelayed(timeout, TEXT_SNAPSHOT_TIMEOUT_MS)
-        runCatching {
-            session.getTextForSaving(EditorPluginTextCallback { text ->
-                if (destroyed) {
-                    delivered.set(true)
-                    pendingTextSnapshotTimeouts -= timeout
-                    mainHandler.removeCallbacks(timeout)
-                    return@EditorPluginTextCallback
+        // The plugin answers asynchronously from its WebView and may be busy (docs/feedback-680/ROADMAP.md T5):
+        // wait, ask once more, and cancel the save or run when nothing arrives instead of using a stale cache.
+        // zh-CN: 插件从 WebView 异步作答, 可能正忙 (docs/feedback-680/ROADMAP.md T5):
+        // 先等待, 再补问一次, 仍无回复则取消本次保存或运行, 不使用可能过期的缓存.
+        val request = EditorTextSnapshotRequest(
+            scheduler = { delayMs, action ->
+                val runnable = Runnable { action() }
+                mainHandler.postDelayed(runnable, delayMs)
+                val cancel: () -> Unit = { mainHandler.removeCallbacks(runnable) }
+                cancel
+            },
+            request = { reply -> session.getTextForSaving(EditorPluginTextCallback { text -> reply(text) }) },
+            onDelivered = { text -> callback(updateCachedTextIfRevisionUnchanged(requestedRevision, text)) },
+            onLateReply = { text ->
+                if (!destroyed) {
+                    updateCachedTextIfRevisionUnchanged(requestedRevision, text)
                 }
-                if (delivered.compareAndSet(false, true)) {
-                    pendingTextSnapshotTimeouts -= timeout
-                    mainHandler.removeCallbacks(timeout)
-                    callback(updateCachedTextIfRevisionUnchanged(requestedRevision, text))
+            },
+            onTimedOut = {
+                if (!destroyed) {
+                    onError(EditorEngineNotRespondingException())
                 }
-            })
-        }.onFailure {
-            pendingTextSnapshotTimeouts -= timeout
-            mainHandler.removeCallbacks(timeout)
-            if (delivered.compareAndSet(false, true)) {
-                callback(cachedTextSnapshot)
-            }
-        }
+            },
+            // A session that fails synchronously has no newer text to offer than the cache kept from its change events.
+            // zh-CN: 同步抛错的会话给不出比变更事件缓存更新的文本.
+            onRequestFailed = { callback(cachedTextSnapshot) },
+            onFinished = { pendingTextSnapshotRequests -= it },
+        )
+        pendingTextSnapshotRequests += request
+        request.start()
     }
 
     override fun markTextAsSaved() {
@@ -626,8 +619,8 @@ class AceScriptEditorEngine private constructor(
             return
         }
         destroyed = true
-        pendingTextSnapshotTimeouts.forEach(mainHandler::removeCallbacks)
-        pendingTextSnapshotTimeouts.clear()
+        pendingTextSnapshotRequests.forEach(EditorTextSnapshotRequest::cancel)
+        pendingTextSnapshotRequests.clear()
         callbackRelay.detach()
         cursorCallbacks.clear()
         textChangeCallbacks.clear()
@@ -723,7 +716,6 @@ class AceScriptEditorEngine private constructor(
     }
 
     companion object {
-        private const val TEXT_SNAPSHOT_TIMEOUT_MS = 750L
         private const val SMART_HINT_CONTRACT_VERSION = 6
         private const val CODE_FOLDING_CONTRACT_VERSION = 7
 

@@ -386,6 +386,7 @@
     <string name="error_dot_decimal_notation_num_over_255">Dot-decimal number over 255</string>
     <string name="error_download_interrupted">Download interrupted</string>
     <string name="error_editor_encoding_validation_incomplete">File encoding validation is incomplete. Choose File encoding and use Reload or Convert before saving.</string>
+    <string name="error_editor_engine_not_responding">The editor engine is not responding. The save or run has been cancelled, please try again</string>
     <string name="error_email_taken">The e-mail is taken</string>
     <string name="error_embedded_paddle_ocr_onnx_runtime_libraries_missing">Embedded Paddle OCR (ONNX Runtime) is missing native libraries: %1$s. Please re-package with Paddle OCR enabled.</string>
     <string name="error_empty_broadcast_selection">At least one broadcast must be selected</string>
@@ -423,6 +424,7 @@
     <string name="error_failed_to_run_script">Failed to run script</string>
     <string name="error_failed_to_save">Failed to save</string>
     <string name="error_failed_to_save_project_config">Failed to save project config</string>
+    <string name="error_failed_to_unpack_project_from_vscode">Failed to unpack the project sent from VSCode: %1$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">Saving is blocked because invalid source bytes were replaced. Use File encoding to Reload or Convert explicitly.</string>
     <string name="error_file_in_path_does_not_exist">File in path \"%1$s\" does not exist</string>
     <string name="error_file_state_unknown_reload_required">The original file state is unknown. Reload the file before continuing.</string>
@@ -2367,7 +2369,7 @@
     <string name="text_memory_retained_runtimes">Finished but unreclaimed runtimes</string>
     <string name="text_memory_retained_summary">%1$s, %2$s, ended %3$s ago, id %4$s\n%5$s</string>
     <string name="text_memory_rhino_contexts">Active Rhino contexts</string>
-    <string name="text_memory_runtime_not_reclaimed">The runtime of script %1$s was not reclaimed after it ended, see Developer options > Memory diagnostics</string>
+    <string name="text_memory_runtime_not_reclaimed">The runtime of script %1$s was not reclaimed after it ended, see %2$s</string>
     <string name="text_memory_script_heap_dump">Allow scripts to export hprof</string>
     <string name="text_memory_snapshot">Snapshot</string>
     <string name="text_memory_threads">Script threads</string>
@@ -2463,6 +2465,7 @@
     <string name="text_node_audio_recording">Script is recording audio</string>
     <string name="text_node_audio_recording_channel">Script audio recording</string>
     <string name="text_node_cache_cleared">Node cache cleared</string>
+    <string name="text_node_workspace_write_back_skipped">These files were modified outside the script during its run and were not written back: %1$s</string>
     <string name="text_nodejs_doctor">Node.js Doctor</string>
     <string name="text_nodejs_doctor_export_json">JSON report</string>
     <string name="text_nodejs_doctor_export_text">Text report</string>
