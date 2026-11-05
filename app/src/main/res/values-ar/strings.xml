@@ -2697,7 +2697,7 @@
     <string name="text_plugin_center_cache_images">ذاكرة الأيقونات والصور المؤقتة</string>
     <string name="text_plugin_center_cache_installed_metadata">معلومات الاضافات المثبتة</string>
     <string name="text_plugin_center_cache_online_index">الفهرس عبر الانترنت</string>
-    <string name="text_plugin_center_settings">اعدادات مركز الاضافات</string>
+    <string name="text_plugin_center_settings">إعدادات مركز الإضافات</string>
     <string name="text_plugin_details">تفاصيل الملحق</string>
     <string name="text_plugin_hidden_manage">إدارة المكونات الإضافية المخفية</string>
     <string name="text_plugin_install_wizard">معالج تثبيت الإضافات</string>
@@ -2757,7 +2757,7 @@
     <string name="text_plugin_mount_point_global_display">global</string>
     <string name="text_plugin_native_page_alignment_incompatible">غير متوافق مع 16 KB</string>
     <string name="text_plugin_official">رسمي</string>
-    <string name="text_plugin_online_source">مصدر الاضافات عبر الانترنت</string>
+    <string name="text_plugin_online_source">مصدر الإضافات عبر الإنترنت</string>
     <string name="text_plugin_package_check_failed">فشل فحص الحزمة</string>
     <string name="text_plugin_package_check_install_not_started">لم يبدأ التثبيت.</string>
     <string name="text_plugin_package_problem_abi_mismatch">الحزمة تدعم %1$s فقط, بينما يدعم هذا الجهاز %2$s.</string>

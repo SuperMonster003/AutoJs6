@@ -2695,7 +2695,7 @@
     <string name="text_plugin_center_cache_images">Caché de iconos e imágenes</string>
     <string name="text_plugin_center_cache_installed_metadata">Información de los plugins instalados</string>
     <string name="text_plugin_center_cache_online_index">Índice en línea</string>
-    <string name="text_plugin_center_settings">Configuracion del centro de plugins</string>
+    <string name="text_plugin_center_settings">Configuración del centro de plugins</string>
     <string name="text_plugin_details">Detalles del complemento</string>
     <string name="text_plugin_hidden_manage">Gestionar plugins ocultos</string>
     <string name="text_plugin_install_wizard">Asistente de instalación de plugins</string>
