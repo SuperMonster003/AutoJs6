@@ -22,14 +22,14 @@
 | --- | --- | --- | --- | --- |
 | P1 插件中心可靠性 (F3, F12, F13, F16) | 索引有回退源, 下载会重试并显示真实错误, 有复制链接 / 浏览器 / 系统下载器兜底, 下载后校验并说明安装失败原因; 向导有插件简介; README 说明 5 个 APK 怎么选 | P1.1-P1.5 勾选, Redmi 22120RN86C 上断网 / 屏蔽主源 / 截断 APK 三个场景的表现有证据 | Redmi 22120RN86C (Android 13) | 1 |
 | P2 编辑器与项目 (F1, F5, F8, F11) | Ace 引擎超时不再丢新文本, Node 工作区写回不再覆盖运行期间的修改也不回滚 mtime, VS Code 项目缺 packageName 也能运行, Android 7 编辑器能弹软键盘, 内存诊断日志行可点进入口 | P2.1-P2.5 勾选, 每条有可重跑的用例 | Xiaomi 23046RP50C (Android 15) + Ace 与 Node.js Runtime 插件; AVD_API_24 / AVD_API_29 / AVD_API_35_16K | 1 |
-| P3 Stove Agent 连接诊断 (F4) | ColorOS 上复现或排除 "15 秒内未建立连接"; 宿主丢弃 attach 请求时有日志, `ai.agent.status()` 的 PLUGIN_UNAVAILABLE 带原因; Stove 超时文案给出下一步; 给群友的排查回复写好 | P3.1-P3.4 勾选 | OPD2413 (ColorOS 15, Android 15) | 1 |
+| P3 Stove Agent 连接诊断 (F4) | ColorOS 上复现或排除 "15 秒内未建立连接"; 宿主丢弃 attach 请求时有日志, `ai.agent.status()` 的 PLUGIN_UNAVAILABLE 带原因; Stove 超时文案给出下一步; 给群友的排查回复写好; (2026-11-05 Q13 / Q23 = B 追加) Stove 重放宿主 API AAR, 用户点 "连接" 而请求没有送达时由 Stove 拉起 AutoJs6 | P3.1-P3.6 勾选 | OPD2413 (ColorOS 15, Android 15) | 1 |
 | P4 后台切回变黑与崩溃 (F2) | 真机复现并拿到日志, 或排除; LogActivity 有状态恢复; 编辑器进程重建恢复有用例 | P4.1-P4.3 勾选 | XQ-AT72 (Android 12, 已装 Macaw 1.4.0 并可开常驻唤醒) | 1 |
 | P5 引导与迁移说明 (F7) | 缺插件时弹引导对话框直达向导; 文档站有 "从 6.7 升级到 6.8" 页 (zh-Hans) | P5.1-P5.3 勾选 | 任一真机 | 1 (P1 之后) |
 | P6 收口 | changelog zh-Hans 6.8.1 条目; 本文与看板回填; 给维护者的群回复要点 | P6.1-P6.3 勾选 | 无 | 0.5 (P1-P5 之后) |
 | P7 服务端模式诊断 (F19, 2026-11-05 Q11 新增) | 抽屉 "服务端模式" 开关 "一点就自动关闭" 的四个嫌疑逐一复现或排除; 启动失败的原因用对话框说明 (权限 / 端口占用 / 其他), mDNS 注册失败不影响监听, 失败后再点能重新走完整流程; 给群友的回复要点写好 | P7.1-P7.3 勾选, AVD_API_37.1_16K 上四个嫌疑修复前后各有证据, G8441 正常路径与端口占用有证据 | AVD_API_37.1_16K (API 37) + G8441 BH900ASK9E (Android 9) | 1 |
 | P8 无障碍受限设置引导 (F20, 2026-11-05 Q12 新增) | 核实 Android 13 与 15+ 两种 "受限设置" 机制和解锁 / 绕过路径; 从系统无障碍页返回后服务仍未启用且安装来源可能受限时弹一次说明对话框 (去应用信息 / 改用 ADB 或 Shizuku / 查看说明), 无障碍服务管理器加 "受限设置" 一行, 启用失败说明加提示; 文档站 "受限设置" 一节与群回复要点 | P8.1-P8.3 勾选, AVD_API_33 与 AVD_API_36.1_16K 上修复前后各有证据 | AVD_API_36.1_16K (API 36) + AVD_API_33; HyperOS 真机可选 (维护者点按) | 1 |
 
-共 29 条: P1 5 条, P2 5 条, P3 4 条, P4 3 条, P5 3 条, P6 3 条, P7 3 条, P8 3 条.
+共 31 条: P1 5 条, P2 5 条, P3 6 条 (P3.5 / P3.6 由 Q13 / Q23 = B 追加), P4 3 条, P5 3 条, P6 3 条, P7 3 条, P8 3 条.
 
 并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P6 依赖全部 (含 P7).
 
@@ -138,6 +138,8 @@
 - [x] P3.2 宿主: 接收器丢弃请求写日志; `ai.agent.status()` PLUGIN_UNAVAILABLE 加 reason (T6); Stove 1.2.0 与 1.3.0 都能读到不报错. 验收: 单测覆盖四种 reason; 真机 `ai.agent.status()` 输出含 reason.
 - [x] P3.3 Stove: 超时文案给下一步 (检查插件中心的信任与启用, ColorOS 自启动, 升级到最新版), 显示宿主侧 reason; 条目登记进 Stove `ROADMAP.md` 1.4.0 (P20 之后新节), 版本号与 changelog 按仓库惯例, 只本地提交. 验收: OPD2413 上制造 "未信任" 与 "停用" 两种状态, 文案各对应.
 - [x] P3.4 群回复要点: 写到共享笔记 `feedback-680-p3-reply.md` (排查步骤 3-5 行, 升级 1.3.0, 索引打不开时的手动下载方法), 由维护者复制回复 1845336630. 验收: 笔记存在, 看板结果行给出路径.
+- [ ] P3.5 (2026-11-05 Q13 = B 追加, 子会话 feedback-680-stove) Stove 重放 `three-stove-agent-api.aar`: 用宿主当前代码 (含 `8e3dfa3237` 的回复常量) 重建 release AAR, 同步 Stove `libs/README.md`, `locks/host-api-aars.lock`, `THIRD_PARTY_NOTICES.md`; Stove `AttachReply` 以字面量镜像的常量改为引用 AAR 常量 (`ThreeStoveAgentActions.ATTACH_RESULT_ANSWERED` / `ATTACH_REPLY_ACCEPTED` / `META_ATTACH_REPLY`, `ThreeStoveAgentContract.UNAVAILABLE_REASONS`), 删除钉住字面量的 JVM 单测 (其他用例保留). 验收: Stove `assembleDebug` 与 JVM 单测通过; 宿主与 Stove 对同一常量的取值对照表写进证据 `p3.5-*.md`.
+- [ ] P3.6 (2026-11-05 Q23 = B 追加, 子会话 feedback-680-stove) Stove 点 "连接" 时拉起 AutoJs6: 用户在 Stove 明确点 "连接" 且判为请求没有送达 (P3.3 的 `NotReached`) 时, Stove 以 Activity 启动 AutoJs6 (与 "打开 AutoJs6" 同一入口, 带连接请求与身份证明), AutoJs6 起来后自动完成连接; 任务台启动时的自动连接不跳转 (保持横幅 + 按钮); 11 语言文案, 文档站一句. 验收: OPD2413 上 AutoJs6 进程不在时点 "连接" 跳到 AutoJs6 并连上, 进程在时不跳; 复测脚本 `tools/feedback-680/device_stove_attach_check.py` 扩展; 证据 `p3.6-OPD2413-<宿主 versionCode>-2026-11-05.md`.
 
 ### P4 后台切回变黑与崩溃 (F2; 设备 XQ-AT72)
 
@@ -192,11 +194,11 @@
 
 ## 附录 B. 待决事项
 
-格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q23 起 (Q11 已用于 P7, Q12 已用于 P8; Q13-Q22 已由子会话在看板登记).
+格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q23 起 (Q11 已用于 P7, Q12 已用于 P8; Q13-Q22 已由子会话在看板登记; 批次 2 各卡编号区间见看板, feedback-680-stove 用 Q45-Q49).
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
-- Q13 [已按推荐先行待确认] Stove 1.4.0 读宿主有序连接回复所用的常量 (ATTACH_RESULT_ANSWERED = 1, ATTACH_REPLY_ACCEPTED, META_ATTACH_REPLY 与 7 个 reason 码, 宿主 `8e3dfa3237`) 放在哪: A 只在宿主 three-stove-agent-api 模块定义, Stove 以字面量镜像并由 JVM 单测钉住, 下次宿主契约改动时再重放 AAR (推荐, 已先行, Stove `4a02b552`) / B 现在就把 three-stove-agent-api.aar 重放进 Stove (宿主本地暂存库重建, libs/README.md, locks/host-api-aars.lock, THIRD_PARTY_NOTICES.md 同步). 影响: P3.3. 改选返工: B 约 0.5 小时, 字面量改为引用 AAR 常量, 钉住测试删除.
+- Q13 [已决 (2026-11-05, 维护者选: B) -> P3.5] Stove 1.4.0 读宿主有序连接回复所用的常量 (ATTACH_RESULT_ANSWERED = 1, ATTACH_REPLY_ACCEPTED, META_ATTACH_REPLY 与 7 个 reason 码, 宿主 `8e3dfa3237`) 放在哪: A 只在宿主 three-stove-agent-api 模块定义, Stove 以字面量镜像并由 JVM 单测钉住, 下次宿主契约改动时再重放 AAR (推荐, 已先行, Stove `4a02b552`) / B 现在就把 three-stove-agent-api.aar 重放进 Stove (宿主本地暂存库重建, libs/README.md, locks/host-api-aars.lock, THIRD_PARTY_NOTICES.md 同步). 影响: P3.3. 改选返工: B 约 0.5 小时, 字面量改为引用 AAR 常量, 钉住测试删除.
 - Q14 [已按推荐先行待确认] F16 本机安装但不在任何插件索引里的旧版 SDK 插件 (如 "MLKit Auto.js Pro插件 1.1 (2) hyb1996", 自身不带描述) 的显示: A 描述位置显示 "本机安装的旧版 SDK 插件, 未收录于插件索引" 代替 "[ 未知描述 ]" (推荐, 已先行; 判定为已安装 + SDK 机制 + 无索引发行版 + 无远程图标) / B 默认隐藏, 列表筛选加 "显示未收录的旧版插件" / C 保持现状. 影响 P1.4. 改选返工: B 约半天, C 约 10 分钟. (Q12 / Q13 已由看板用于 P8 与 P3.)
 - Q15 [已按推荐先行待确认] F19 新增的 8 条服务端模式字符串 (缺权限 / 端口占用 / 启动失败对话框, 局域网发现失败 toast 等) 放在哪: A 新建 `strings_server_mode.xml` (values / values-en / values-zh), 其他 8 种语言 (ar, es, fr, ja, ko, ru, zh-rHK, zh-rTW) 由维护者按同名文件同步 (推荐, 已先行, d9c5ece628; 各语言 strings.xml 当时都有其他会话未提交的改动) / B 等其他会话提交后并入各语言 strings.xml 并按 name 排序. 影响 P7.2. 改选返工: B 约 10 分钟 (3 个文件挪 8 条, 删 3 个新文件, 不改代码).
 - Q16 [已按推荐先行待确认] `tools/feedback-680/` 被 .gitignore 的 `/tools/*` 忽略 (目录里另有其他会话的未跟踪脚本), P7 的 `server_mode_switch_check.py` 怎么入库: A 只对本脚本 `git add -f`, .gitignore 不动 (推荐, 已先行, d9c5ece628) / B 按仓库惯例在 .gitignore 加 `!/tools/feedback-680/`, `!/tools/feedback-680/**`, `/tools/feedback-680/__pycache__/` (其他会话的脚本随之显示为未跟踪, 由各自会话或 P6 提交). 影响 P7.3 及其他子会话的复测脚本. 改选返工: B 约 2 分钟.
@@ -206,7 +208,8 @@
 - Q20 [已按推荐先行待确认] F20 安装来源未知 (packageSource 0 / 1 或读不到, 如 adb 安装 / 覆盖安装) 时也弹引导: A 也弹 (推荐, 已先行; 受限后 adb 覆盖安装保留限制而来源变成 0 / 1; 代价是从未受限的 adb 安装用户在系统页没开服务就返回时每个安装期看到一次) / B 只在来源为本地文件 / 下载文件 (3 / 4) 时弹. 影响 P8.2. 改选返工: B 约 10 分钟.
 - Q21 [已按推荐先行待确认] F20 引导的触发入口: A 凡经 `AccessibilityTool.launchSettings` 打开系统无障碍页都触发, 含脚本 `auto.launchSettings()` 与 `auto.start()` 的系统页回退 (推荐, 已先行) / B 只在宿主界面入口触发. 影响 P8.2. 改选返工: B 约 20 分钟.
 - Q22 [已按推荐先行待确认] F20 受限期按最后更新时间划分, Android 15+ 解锁后侧载更新并不重新受限, 但更新后若服务未开且从系统页返回会再提示一次: A 保持, 每次安装 / 更新后最多一次 (推荐, 已先行; HyperOS 4 / Android 17 更新后是否重新受限未核实) / B Android 15+ 改按首次安装时间划分. 影响 P8.2. 改选返工: B 约 15 分钟.
-- Q23 [已按推荐先行待确认] F4 连接请求没有送达 AutoJs6 (ColorOS 拦下宿主进程不在时的广播, 见 P3.1) 时, 3-Stove Agent 是否自动拉起 AutoJs6: A 不自动, 横幅说明原因并指向 "打开 AutoJs6" 按钮, 由用户点 (推荐, 已先行, Stove `ddba9307`; 前台启动 Activity 不受限, 点一下即连上) / B 用户明确点 "连接" 且判为没有送达时, Stove 直接以 Activity 启动 AutoJs6 并带上连接请求, 回到 Stove 即连上 (代价: 宿主不在时每次点连接都会跳到 AutoJs6 界面; 任务台启动时的自动连接仍不跳). 影响: P3.3 (Stove P21). 改选返工: B 约 1 小时 (Stove LauncherActivity, 11 语言文案, 真机复测).
+- Q23 [已决 (2026-11-05, 维护者选: B) -> P3.6] F4 连接请求没有送达 AutoJs6 (ColorOS 拦下宿主进程不在时的广播, 见 P3.1) 时, 3-Stove Agent 是否自动拉起 AutoJs6: A 不自动, 横幅说明原因并指向 "打开 AutoJs6" 按钮, 由用户点 (推荐, 已先行, Stove `ddba9307`; 前台启动 Activity 不受限, 点一下即连上) / B 用户明确点 "连接" 且判为没有送达时, Stove 直接以 Activity 启动 AutoJs6 并带上连接请求, 回到 Stove 即连上 (代价: 宿主不在时每次点连接都会跳到 AutoJs6 界面; 任务台启动时的自动连接仍不跳). 影响: P3.3 (Stove P21). 改选返工: B 约 1 小时 (Stove LauncherActivity, 11 语言文案, 真机复测).
+- Q45 [已按推荐先行待确认] (feedback-680-stove) P3.5 / P3.6 进 Stove 哪个版本: 卡片写的是 1.4.0, 但 Stove 1.4.0 已于 2026-11-05 20:18 由 settings-release 发布 (tag `v1.4.0` = `ddba9307`, versionCode 441, 已推送并登记官方索引 `16619ab`). 选项: A 1.4.1 (修订版: 依赖换 AAR 与连接体验改进, 无新脚本 API, 最低宿主不变; changelog 新建 v1.4.1 条目, versionCode 接着提交数) (推荐, 已先行) / B 1.5.0. 影响 P3.5, P3.6, Stove ROADMAP P22, 群回复要点. 改选返工: B 约 10 分钟 (`version.properties`, 10 个 changelog JSON 的版本键, 重新生成文档).
 
 ## 附录 C. 证据
 
