@@ -4,6 +4,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import org.autojs.autojs.core.plugin.PluginAutoWake
+import org.autojs.autojs.core.plugin.PluginBindRefusedException
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException.Companion.DENIED
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException.Companion.INTERRUPTED
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException.Companion.INVALID_RESULT
@@ -26,12 +28,14 @@ import java.util.concurrent.TimeoutException
  * [timeoutMillis] limit, so the caller runs it off the main thread. Every failure is a [PluginSettingsTransferIOException]
  * that carries its code: the error codes of the contract, a `SecurityException` ([DENIED]), no result or no provider
  * ([UNAVAILABLE]), a result that does not follow the contract ([INVALID_RESULT]), the timeout ([TIMEOUT]). The client
- * never retries.
+ * itself never retries; the transport of [of] is a [WakingTransport], which wakes a plugin whose process the system
+ * refused to start for the call (ColorOS) and calls it again within the same timeout (docs/settings/ROADMAP.md Q72).
  *
  * zh-CN: 插件设置迁移协议 v1 的宿主侧 (ROADMAP D27, T25): 经 [Transport] 调用 `exportSettings` / `importSettings` (Android 上为
  * 对 `content://<包名>.autojs6.settings` 的 `ContentResolver.call`), 在独立线程上同步执行并以 [timeoutMillis] 为限, 调用方须在
  * 主线程之外调用. 每种失败都是带错误码的 [PluginSettingsTransferIOException]: 契约的错误码, `SecurityException` ([DENIED]),
- * 没有结果或没有 provider ([UNAVAILABLE]), 结果不符合契约 ([INVALID_RESULT]), 超时 ([TIMEOUT]). 客户端从不重试.
+ * 没有结果或没有 provider ([UNAVAILABLE]), 结果不符合契约 ([INVALID_RESULT]), 超时 ([TIMEOUT]). 客户端本身从不重试; [of] 的传输是
+ * [WakingTransport], 系统拒绝为调用启动插件进程 (ColorOS) 时唤醒插件, 在同一超时内再次调用 (ROADMAP Q72).
  */
 class PluginSettingsTransferClient @JvmOverloads constructor(
     private val transport: Transport,
@@ -187,14 +191,60 @@ class PluginSettingsTransferClient @JvmOverloads constructor(
         }
     }
 
+    /**
+     * A [Transport] for systems that refuse to start a plugin process for a provider call (ColorOS, while the process is
+     * not running): `ContentResolver.call` then finds no provider and throws IllegalArgumentException "Unknown authority"
+     * (API 29+) or "Unknown URI" (before), although discovery saw the provider in the package. Such a call becomes a
+     * [PluginBindRefusedException] (cause kept) inside [retry], which on Android is [PluginAutoWake.retryRefusedBindBlocking]:
+     * it wakes the plugin, enabled and authorized, and calls again; a refusal it does not resolve reaches the client as
+     * before ([UNAVAILABLE]). Every other failure passes unchanged.
+     * zh-CN: 用于拒绝为 provider 调用启动插件进程的系统 (ColorOS, 进程未运行时) 的 [Transport]: 此时 `ContentResolver.call` 找不到
+     * provider, 抛出 IllegalArgumentException "Unknown authority" (API 29+) 或 "Unknown URI" (更早), 尽管发现阶段已在包内看到该
+     * provider. 这样的调用在 [retry] 内变为 [PluginBindRefusedException] (保留原因); Android 上 [retry] 为
+     * [PluginAutoWake.retryRefusedBindBlocking]: 唤醒已启用并已授权的插件后再次调用; 未能解决的拒绝照旧到达客户端 ([UNAVAILABLE]).
+     * 其他失败原样传出.
+     */
+    class WakingTransport(private val transport: Transport, private val retry: Retry) : Transport {
+
+        /** Runs [call] for [packageName], again after a wake when it threw a [PluginBindRefusedException]. zh-CN: 执行 [call], 抛出被拒异常时唤醒后再执行. */
+        fun interface Retry {
+            fun run(packageName: String, call: () -> Map<String, Any?>?): Map<String, Any?>?
+        }
+
+        override fun call(packageName: String, method: String, extras: Map<String, Any>): Map<String, Any?>? = retry.run(packageName) {
+            try {
+                transport.call(packageName, method, extras)
+            } catch (e: IllegalArgumentException) {
+                if (!isNoProvider(e)) throw e
+                throw PluginBindRefusedException(packageName, "provider refused: ${e.message}").apply { initCause(e) }
+            }
+        }
+
+        companion object {
+
+            /** Whether `ContentResolver.call` threw [e] for a provider it could not acquire. zh-CN: [e] 是否为 `ContentResolver.call` 无法取得 provider 时抛出的. */
+            @JvmStatic
+            fun isNoProvider(e: IllegalArgumentException): Boolean =
+                e.message?.let { it.startsWith("Unknown authority ") || it.startsWith("Unknown URI ") } == true
+        }
+    }
+
     companion object {
 
-        /** The client of the app [context]. zh-CN: 应用 [context] 的客户端. */
+        /**
+         * The client of the app [context]; a plugin whose process the system refused to start is woken (Q72).
+         * zh-CN: 应用 [context] 的客户端; 系统拒绝启动其进程的插件会被唤醒 (Q72).
+         */
         @JvmStatic
-        fun of(context: Context) = PluginSettingsTransferClient(
-            ContentResolverTransport(context.contentResolver),
-            Host(context.packageName, BuildConfig.VERSION_CODE.toLong()),
-        )
+        fun of(context: Context): PluginSettingsTransferClient {
+            val app = context.applicationContext
+            return PluginSettingsTransferClient(
+                WakingTransport(ContentResolverTransport(context.contentResolver)) { packageName, call ->
+                    PluginAutoWake.retryRefusedBindBlocking(app, packageName) { call() }
+                },
+                Host(context.packageName, BuildConfig.VERSION_CODE.toLong()),
+            )
+        }
 
         private fun utf8Length(text: String): Int = text.toByteArray(Charsets.UTF_8).size
     }

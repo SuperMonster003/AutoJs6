@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.pref.plugin
 
+import org.autojs.autojs.core.plugin.PluginBindRefusedException
+import org.autojs.autojs.core.plugin.isPluginBindRefused
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException.Reason
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -161,6 +163,70 @@ class PluginSettingsTransferClientTest {
             assertEquals(PluginSettingsTransferIOException.UNAVAILABLE, it.code)
             assertEquals(Reason.FAILED, it.reason)
         }
+    }
+
+    /** A [PluginSettingsTransferClient.WakingTransport.Retry] like PluginAutoWake's: on a refusal it wakes once (when it may) and calls again. */
+    private class FakeWake(private val mayWake: Boolean) : PluginSettingsTransferClient.WakingTransport.Retry {
+
+        val wakes = mutableListOf<String>()
+
+        override fun run(packageName: String, call: () -> Map<String, Any?>?): Map<String, Any?>? = try {
+            call()
+        } catch (refused: Throwable) {
+            if (!refused.isPluginBindRefused() || !mayWake) throw refused
+            synchronized(wakes) { wakes.add(packageName) }
+            call()
+        }
+    }
+
+    private fun wakingClient(wake: FakeWake, answer: (String, String, Map<String, Any>) -> Map<String, Any?>?) =
+        FakeResolver(answer).let { it to PluginSettingsTransferClient(PluginSettingsTransferClient.WakingTransport(it, wake), HOST) }
+
+    @Test
+    fun aProviderTheSystemRefusedToStartIsCalledAgainAfterAWake() {
+        // ColorOS: no provider while the process is not running; "Unknown authority" since API 29, "Unknown URI" before.
+        listOf("Unknown authority $PLUGIN.autojs6.settings", "Unknown URI content://$PLUGIN.autojs6.settings").forEach { message ->
+            val wake = FakeWake(mayWake = true)
+            val (resolver, client) = wakingClient(wake) { packageName, _, _ ->
+                if (wake.wakes.isEmpty()) throw IllegalArgumentException(message)
+                mapOf(Contract.KEY_PAYLOAD to envelope(entries = 2, packageName = packageName), Contract.KEY_ENTRIES to 2)
+            }
+            assertEquals(2, client.exportSettings(PLUGIN, Contract.PURPOSE_EXPORT).entries)
+            assertEquals(listOf(PLUGIN), wake.wakes)
+            assertEquals(2, resolver.calls.size)
+        }
+    }
+
+    @Test
+    fun aRefusalTheWakeDoesNotResolveIsUNAVAILABLE() {
+        val refuse: (String, String, Map<String, Any>) -> Map<String, Any?>? = { _, _, _ -> throw IllegalArgumentException("Unknown authority $PLUGIN.autojs6.settings") }
+        val notWoken = FakeWake(mayWake = false)
+        val stillRefused = FakeWake(mayWake = true)
+        listOf(
+            failure { wakingClient(notWoken, refuse).second.importSettings(PLUGIN, envelope()) },
+            failure { wakingClient(stillRefused, refuse).second.importSettings(PLUGIN, envelope()) },
+        ).forEach {
+            assertEquals(PluginSettingsTransferIOException.UNAVAILABLE, it.code)
+            assertEquals(Reason.FAILED, it.reason)
+            assertTrue(it.cause is PluginBindRefusedException)
+            assertTrue(it.cause!!.cause is IllegalArgumentException)
+        }
+        assertTrue(notWoken.wakes.isEmpty())
+        assertEquals(listOf(PLUGIN), stillRefused.wakes)
+    }
+
+    @Test
+    fun otherFailuresAreNoRefusalAndWakeNothing() {
+        val wake = FakeWake(mayWake = true)
+        val (_, unsupported) = wakingClient(wake) { _, _, _ -> throw IllegalArgumentException("Unsupported extra purpose: java.lang.Object") }
+        val (_, denied) = wakingClient(wake) { _, _, _ -> throw SecurityException("org.autojs.permission.PLUGIN required") }
+        val (_, empty) = wakingClient(wake) { _, _, _ -> null }
+        assertEquals(PluginSettingsTransferIOException.UNAVAILABLE, failure { unsupported.exportSettings(PLUGIN, Contract.PURPOSE_EXPORT) }.code)
+        assertEquals(PluginSettingsTransferIOException.DENIED, failure { denied.exportSettings(PLUGIN, Contract.PURPOSE_EXPORT) }.code)
+        assertEquals(PluginSettingsTransferIOException.UNAVAILABLE, failure { empty.exportSettings(PLUGIN, Contract.PURPOSE_EXPORT) }.code)
+        assertTrue(wake.wakes.isEmpty())
+        assertFalse(PluginSettingsTransferClient.WakingTransport.isNoProvider(IllegalArgumentException("Unsupported extra x")))
+        assertFalse(PluginSettingsTransferClient.WakingTransport.isNoProvider(IllegalArgumentException()))
     }
 
     @Test
