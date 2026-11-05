@@ -132,6 +132,9 @@ CLAUDE.md
 !/tools/issue587/
 !/tools/issue587/**
 /tools/issue587/__pycache__/
+!/tools/record/
+!/tools/record/**
+/tools/record/__pycache__/
 
 /gradle/wrappers/backup/
 

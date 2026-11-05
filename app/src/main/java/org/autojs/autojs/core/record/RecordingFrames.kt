@@ -1,4 +1,4 @@
-package org.autojs.autojs.engine
+package org.autojs.autojs.core.record
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -24,8 +24,13 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
-/** One projection input, rendered to the video encoder and read back on demand for screenshots. */
-internal class ScreenRecordingFrames(
+/**
+ * One projection input, rendered to the video encoder and read back on demand for screenshots (the current frame of
+ * [ScreenRecorder.capture]).
+ *
+ * zh-CN: 一路投影输入, 渲染给视频编码器, 截图时按需读回 ([ScreenRecorder.capture] 的当前帧).
+ */
+internal class RecordingFrames(
     context: Context,
     private val capturer: ScreenCapturer,
     private val encoderSurface: Surface,

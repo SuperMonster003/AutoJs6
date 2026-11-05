@@ -10,15 +10,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import org.autojs.autojs.core.plugin.concurrentSnapshot
+import org.autojs.autojs.core.record.AudioOutputFormat
+import org.autojs.autojs.core.record.AudioRecorder
+import org.autojs.autojs.core.record.AudioRecordingOptions
+import org.autojs.autojs.core.record.AudioTrackOptions
+import org.autojs.autojs.core.record.RecordingAudioSource
+import org.autojs.autojs.core.record.RecordingForegroundLease
+import org.autojs.autojs.core.record.RecordingStopReasons
 import org.autojs.autojs6.R
 import org.json.JSONObject
 import java.io.File
@@ -28,7 +33,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 
-/** MediaRecorder and its output descriptor are accessed only on the audio executor. */
+/**
+ * Node audio-only recording on the core/record kernel (AAC mono M4A); the recording state is accessed only on the audio
+ * executor. The foreground lease is held from start, so "starting" covers the service startup.
+ *
+ * zh-CN: 基于 core/record 内核的 Node 纯录音 (AAC 单声道 M4A); 录音状态只在音频执行器上访问. 前台租约从 start 起持有,
+ * 因此 "starting" 覆盖服务启动阶段.
+ */
 internal class NodeAudioRecorder(private val context: Context, private val resolveFile: (String) -> File?) {
     private val executor = Executors.newSingleThreadExecutor()
     @Volatile private var closed = false
@@ -39,8 +50,8 @@ internal class NodeAudioRecorder(private val context: Context, private val resol
 
     private data class Pending(val id: String, val path: String, val file: File, val options: JSONObject,
         val callback: (Result<JSONObject?>) -> Unit)
-    private data class Recording(val id: String, val path: String, val file: File, val recorder: MediaRecorder,
-        val descriptor: ParcelFileDescriptor, val startedAt: Long, val maxDurationMs: Int)
+    private data class Recording(val id: String, val path: String, val file: File, val recorder: AudioRecorder,
+        val startedAt: Long, val maxDurationMs: Int)
 
     fun dispatch(method: String, options: JSONObject, callback: (Result<JSONObject?>) -> Unit) {
         if (closed) { callback(Result.failure(IllegalStateException("The script has ended."))); return }
@@ -74,38 +85,31 @@ internal class NodeAudioRecorder(private val context: Context, private val resol
             onStop = { reason -> enqueue { if (pending?.id == request.id || active?.id == request.id) stop(reason) } })
     }
 
-    @Suppress("DEPRECATION")
     private fun begin(request: Pending) {
         if (closed) { failPending(request, IllegalStateException("The script has ended.")); return }
-        var recorder: MediaRecorder? = null
-        var descriptor: ParcelFileDescriptor? = null
+        var recorder: AudioRecorder? = null
         try {
             request.file.parentFile?.mkdirs()
-            descriptor = ParcelFileDescriptor.open(request.file,
-                ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE or ParcelFileDescriptor.MODE_READ_WRITE)
-            recorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
             val maxDurationMs = request.options.optInt("maxDurationMs", 60_000)
-            recorder.apply {
-                setAudioSource(MediaRecorder.AudioSource.MIC)
-                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                setAudioChannels(1)
-                setAudioSamplingRate(request.options.optInt("sampleRate", 44_100))
-                setAudioEncodingBitRate(request.options.optInt("bitRate", 128_000))
-                setMaxDuration(maxDurationMs)
-                setOutputFile(descriptor.fileDescriptor)
-                setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) enqueue {
-                    if (active?.id == request.id) stop("max-duration")
-                } }
-                setOnErrorListener { _, what, extra -> enqueue { if (active?.id == request.id) stop("recorder-error-$what-$extra") } }
-                prepare()
-                start()
-            }
-            active = Recording(request.id, request.path, request.file, recorder, descriptor, SystemClock.elapsedRealtime(), maxDurationMs)
+            val track = AudioTrackOptions(RecordingAudioSource.MICROPHONE, request.options.optInt("sampleRate", 44_100), 1,
+                request.options.optInt("bitRate", 128_000))
+            // The service lease is already held for request.id, so the kernel takes none of its own.
+            // zh-CN: request.id 已持有服务租约, 内核不再另取.
+            recorder = AudioRecorder(context, request.file,
+                AudioRecordingOptions(track, AudioOutputFormat.M4A, maxDurationMs.toLong(), overwrite = true),
+                onStop = { reason, _, error ->
+                    val automatic = when {
+                        error != null -> "recorder-error"
+                        reason == RecordingStopReasons.MAX_DURATION -> "max-duration"
+                        else -> null
+                    }
+                    if (automatic != null) enqueue { if (active?.id == request.id) stop(automatic) }
+                })
+            recorder.start()
+            active = Recording(request.id, request.path, request.file, recorder, SystemClock.elapsedRealtime(), maxDurationMs)
             pending = null
         } catch (error: Throwable) {
-            runCatching { recorder?.release() }
-            runCatching { descriptor?.close() }
+            runCatching { recorder?.cancel() }
             failPending(request, error)
             return
         }
@@ -124,12 +128,8 @@ internal class NodeAudioRecorder(private val context: Context, private val resol
         val current = active ?: return lastError?.let { Result.failure(it) } ?: Result.success(lastResult)
         active = null
         var failure: Throwable? = null
-        try { current.recorder.stop() } catch (error: RuntimeException) { failure = error }
-        finally {
-            runCatching { current.recorder.release() }
-            runCatching { current.descriptor.close() }
-            NodeAudioRecordingService.release(current.id)
-        }
+        try { current.recorder.stop() } catch (error: Exception) { failure = error }
+        finally { NodeAudioRecordingService.release(current.id) }
         lastResult = recordingInfo(current).put("recording", false).put("reason", reason)
             .put("durationMs", SystemClock.elapsedRealtime() - current.startedAt).put("byteCount", current.file.length())
         lastError = failure
@@ -156,7 +156,7 @@ internal class NodeAudioRecorder(private val context: Context, private val resol
         val finished = executor.submit { stop("script-ended") }
         executor.shutdown()
         try { finished.get(5, TimeUnit.SECONDS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
-        catch (_: Exception) { /* MediaRecorder cleanup continues on its executor. */ }
+        catch (_: Exception) { /* Recorder cleanup continues on its executor. */ }
     }
 }
 
@@ -224,5 +224,13 @@ class NodeAudioRecordingService : Service() {
             } catch (error: RuntimeException) { entries.remove(id); onReady(Result.failure(error)) }
         }
         internal fun release(id: String) { entries.remove(id); main.post { instance?.stopIfIdle() } }
+    }
+
+    /** The service as the kernel's microphone foreground lease. zh-CN: 作为内核麦克风前台租约的本服务. */
+    internal object Lease : RecordingForegroundLease {
+        override fun acquire(context: Context, id: String, onReady: (Result<Unit>) -> Unit, onStop: (String) -> Unit) =
+            NodeAudioRecordingService.acquire(context, id, onReady, onStop)
+
+        override fun release(id: String) = NodeAudioRecordingService.release(id)
     }
 }

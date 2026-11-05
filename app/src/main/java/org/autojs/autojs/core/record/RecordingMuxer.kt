@@ -1,4 +1,4 @@
-package org.autojs.autojs.engine
+package org.autojs.autojs.core.record
 
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -6,9 +6,16 @@ import android.media.MediaMuxer
 import java.io.File
 import java.nio.ByteBuffer
 
-/** Serializes the video/audio codec drains into one MP4, without a final file-sized remux. */
-internal class ScreenRecordingMuxer(file: File, private val trackCount: Int) : AutoCloseable {
-    private val muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+/**
+ * Serializes the video / audio codec drains into one MPEG-4 file (MP4 or M4A) without a final file-sized remux. The
+ * muxer starts once every expected track has published its format; samples drained before that are buffered (2 MiB).
+ *
+ * zh-CN: 把视频 / 音频编码器的输出串行写入同一个 MPEG-4 文件 (MP4 或 M4A), 不做整文件重封装. 所有预期的音视频轨都给出格式后
+ * 才启动复用器, 之前取出的采样先缓存 (2 MiB).
+ */
+internal class RecordingMuxer(file: File, private val hasVideo: Boolean, private val hasAudio: Boolean) : AutoCloseable {
+    private val trackCount = (if (hasVideo) 1 else 0) + (if (hasAudio) 1 else 0)
+    private val muxer: MediaMuxer
     private var tracks = 0
     private var started = false
     private var closed = false
@@ -19,6 +26,11 @@ internal class ScreenRecordingMuxer(file: File, private val trackCount: Int) : A
         private set
     var audioSamples = 0
         private set
+
+    init {
+        require(trackCount > 0) { "A recording needs a video or an audio track." }
+        muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+    }
 
     @Synchronized fun addTrack(format: MediaFormat): Int {
         check(!closed && !started) { "Recording track changed after muxer startup." }
@@ -53,7 +65,7 @@ internal class ScreenRecordingMuxer(file: File, private val trackCount: Int) : A
     }
 
     @Synchronized fun finish() {
-        check(started && videoSamples > 0 && (trackCount == 1 || audioSamples > 0)) { "Recording has no complete audio/video tracks." }
+        check(started && (!hasVideo || videoSamples > 0) && (!hasAudio || audioSamples > 0)) { "Recording has no complete audio/video tracks." }
         try { muxer.stop() } finally { closed = true; muxer.release(); pending.clear() }
     }
 

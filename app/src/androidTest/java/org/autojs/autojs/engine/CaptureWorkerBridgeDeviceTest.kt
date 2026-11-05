@@ -45,6 +45,12 @@ import java.util.concurrent.atomic.AtomicReference
 internal val bunRuntimeAvailable get()=Build.VERSION.SDK_INT>=Build.VERSION_CODES.TIRAMISU
 /** The given execution modes without "bun" where it cannot run, so that the suites also run on the minimum API. */
 internal fun runtimeModes(vararg modes:String)=modes.filter{it!="bun"||bunRuntimeAvailable}
+/**
+ * Instrumentation argument manualConsent=true: the person at the device taps the system consent dialogs and the
+ * harness only waits for them to close (device rule: consent dialogs are not clicked on the maintainer's behalf).
+ * zh-CN: 插桩参数 manualConsent=true: 系统授权框由设备旁的人点按, 测试框架只等待它关闭 (设备规则: 不代维护者点击授权框).
+ */
+internal val manualConsent get()=InstrumentationRegistry.getArguments().getString("manualConsent")=="true"
 
 /** Captures only an owned solid-color fixture; uses the real Android consent dialog. */
 class CaptureWorkerBridgeDeviceTest {
@@ -455,7 +461,15 @@ class CaptureWorkerBridgeDeviceTest {
         }
         return null
     }
-    internal fun clickConsent(positive:Boolean) {assertTrue("System consent button",checkNotNull(consentButton(positive)).performAction(AccessibilityNodeInfo.ACTION_CLICK))}
+    internal fun clickConsent(positive:Boolean) {
+        if(manualConsent) {
+            val label=if(positive)"Start now" else "Cancel"
+            android.util.Log.i(MANUAL_CONSENT_TAG,"Waiting for a manual tap on $label")
+            await("manual tap on $label",MANUAL_CONSENT_TIMEOUT_MS){consentButton(positive)==null}
+            return
+        }
+        assertTrue("System consent button",checkNotNull(consentButton(positive)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+    }
     internal fun await(label:String,timeoutMs:Long=20_000,test:()->Boolean) {val deadline=SystemClock.elapsedRealtime()+timeoutMs;while(SystemClock.elapsedRealtime()<deadline){if(test())return;SystemClock.sleep(80)};fail("Timed out: $label")}
     private fun shell(command:String)=ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).bufferedReader().use{it.readText()}
     internal fun awaitNoProjection(){await("MediaProjection released"){!shell("dumpsys media_projection").contains(context.packageName)}}
@@ -463,5 +477,9 @@ class CaptureWorkerBridgeDeviceTest {
     private fun display()=(context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY)
     private fun displayRotation()=display().rotation
     private fun writeEvidence(name:String){File(context.getExternalFilesDir(null),"capture-worker-$name.json").writeText(JSONObject().put("cases",evidence).toString(2))}
-    companion object {private val COLOR=Color.rgb(51,102,153)}
+    companion object {
+        private val COLOR=Color.rgb(51,102,153)
+        private const val MANUAL_CONSENT_TAG="ManualConsent"
+        private const val MANUAL_CONSENT_TIMEOUT_MS=120_000L
+    }
 }

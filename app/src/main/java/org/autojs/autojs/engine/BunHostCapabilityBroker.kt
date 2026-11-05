@@ -413,7 +413,7 @@ internal class BunHostCapabilityBroker(
         val (method, args) = parseMethodCall(request)
         require(method in SCREEN_RECORD_METHODS) { "Unsupported screen recording method: $method" }
         if (method == "start") {
-            val audio = NodeScreenRecording.audioSource(args.optJSONObject(1) ?: JSONObject())
+            val audio = NodeRecordingJson.audioSource(args.optJSONObject(1) ?: JSONObject())
             if ((audio == "microphone" || audio == "mixed") && BunHostCapabilityGrants.SCREEN_RECORD_MICROPHONE !in capabilities)
                 throw SecurityException("Screen microphone recording requires the screen.record.microphone grant.")
             if ((audio == "playback" || audio == "mixed") && BunHostCapabilityGrants.SCREEN_RECORD_PLAYBACK !in capabilities)

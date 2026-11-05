@@ -11,6 +11,7 @@ import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester
 import org.autojs.autojs.core.image.capture.ScreenCapturer
 import org.autojs.autojs.core.pref.keys.RunningKeys
+import org.autojs.autojs.core.record.ScreenRecorder
 import org.autojs.autojs.runtime.api.ScreenMetrics
 import org.json.JSONObject
 import java.util.UUID
@@ -32,7 +33,7 @@ internal class NodeScreenCaptureSession(
     private var readyAt = 0L
     private var pending: ((Result<JSONObject>) -> Unit)? = null
     private var timeout: Runnable? = null
-    private var recording: NodeScreenRecording? = null
+    private var recording: ScreenRecorder? = null
 
     fun request(options: JSONObject, timeoutMs: Long, callback: (Result<JSONObject>) -> Unit) {
         main.post {
@@ -168,23 +169,25 @@ internal class NodeScreenCaptureSession(
             ?: throw SecurityException("Request Android screen capture consent before recording.")
         check(recording == null) { "Screen recording is already active." }
         val size = info()
-        lateinit var next: NodeScreenRecording
-        next = NodeScreenRecording(context, capture, output, options, size.getInt("width"), size.getInt("height")) {
+        val recordingOptions = NodeRecordingJson.screenOptions(options, size.getInt("width"), size.getInt("height"))
+        lateinit var next: ScreenRecorder
+        next = ScreenRecorder(context, capture, output, recordingOptions, NodeAudioRecordingService.Lease, onNotificationStop = {
             // The service stop action must not wait for a session lock on the Android main thread.
             Thread({ synchronized(lock) { if (recording === next) cancelRecording() } }, "ScreenRecording-notification-stop").start()
-        }
-        next.start().also { recording = next }
+        })
+        NodeRecordingJson.screenStatus(next.start()).also { recording = next }
     }
 
     fun stopRecording(expectedId: String? = null): JSONObject? = synchronized(lock) {
-        val active = recording?.takeIf { expectedId == null || it.status().optString("id") == expectedId } ?: return@synchronized null
-        try { active.finish() } finally { recording = null }
+        val active = recording?.takeIf { expectedId == null || it.id == expectedId } ?: return@synchronized null
+        try { NodeRecordingJson.screenResult(active.stop()) } finally { recording = null }
     }
 
     fun cancelRecording(expectedId: String? = null): Boolean = synchronized(lock) {
-        val active = recording?.takeIf { expectedId == null || it.status().optString("id") == expectedId } ?: return@synchronized false
+        val active = recording?.takeIf { expectedId == null || it.id == expectedId } ?: return@synchronized false
         recording = null
-        active.close()
+        // True for an active ID even when the recording already ended as failed, as before the kernel move.
+        active.cancel()
         true
     }
 
@@ -197,7 +200,7 @@ internal class NodeScreenCaptureSession(
     }
 
     fun recordingStatus(): JSONObject = synchronized(lock) {
-        recording?.status() ?: JSONObject().put("state", "idle")
+        recording?.let { NodeRecordingJson.screenStatus(it.status()) } ?: JSONObject().put("state", "idle")
     }
 
     override fun close() = synchronized(lock) {
