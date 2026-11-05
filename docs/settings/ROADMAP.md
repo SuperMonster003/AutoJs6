@@ -450,7 +450,7 @@ autojs6-settings-20261020-153000.zip
 }
 ```
 
-`data` 的附加数据为 `autojs6-settings:<id>`, 槽的附加数据为 `autojs6-settings-slot:<kind>:<id>`; 读取方按槽种类与指纹找可用的槽, 没有则为 `LOCKED`; 不认识的槽种类忽略. 口令槽 (P7.7) 为 `{ "kind": "password", "kdf": "PBKDF2-HMAC-SHA256", "iterations": N, "salt": ..., "nonce": ..., "key": ... }`: 槽密钥由口令 (NFC 形式的 UTF-8) 经 PBKDF2-HMAC-SHA256 派生 32 字节, 写入时 N = 600000, 盐 16 字节, 读取方接受 N 在 1000 到 10000000, 盐 16 到 64 字节; 有口令时设备槽在前, 口令槽在后, 读取方先试设备槽; kdf 不认识的口令槽同样忽略.
+`data` 的附加数据为 `autojs6-settings:<id>`, 槽的附加数据为 `autojs6-settings-slot:<kind>:<id>`; 读取方按槽种类与指纹找可用的槽, 没有则为 `LOCKED`; 不认识的槽种类忽略. 口令槽 (P7.7) 为 `{ "kind": "password", "kdf": "PBKDF2-HMAC-SHA256", "iterations": N, "salt": ..., "nonce": ..., "key": ... }`: 槽密钥由口令 (NFC 形式的 UTF-8) 经 PBKDF2-HMAC-SHA256 派生 32 字节, 写入时 N = 600000, 盐 16 字节 (同一次导出的口令槽共用一个盐, 附录 C Q69), 读取方接受 N 在 1000 到 10000000, 盐 16 到 64 字节; 有口令时设备槽在前, 口令槽在后, 读取方先试设备槽; kdf 不认识的口令槽同样忽略.
 
 导入规则 (D8 / D9 / D20): 对每个勾选分类, 注册表中属于该分类的键若在文件中存在且类型匹配则写入, 不存在则移除 (恢复默认); 文件中有而注册表没有的键计 `UNKNOWN_KEY`; 类型标签与注册表不符计 `TYPE_MISMATCH`; `Enum` 键的值不在候选项计 `INVALID_VALUE`; 带 `deployment` 的键在本机环境不满足时进入部署项确认, 用户放弃计 `DECLINED` 并保持当前值; `other` 分类只写入注册表登记过的 `StateKey`; 数据分类按各自编解码逐条恢复, 不走键级规则.
 

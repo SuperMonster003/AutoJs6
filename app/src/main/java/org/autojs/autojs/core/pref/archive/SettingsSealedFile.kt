@@ -71,14 +71,29 @@ object SettingsSealedFile {
     fun isSealed(json: Any?): Boolean = (json as? Map<*, *>)?.get("sealed") != null
 
     /**
+     * A random salt for the password slots of one export (appendix C Q69): [SettingsArchiveWriter.write] draws one and
+     * every sealed file of that archive uses it, so the export and the import derive the slot key once instead of once
+     * per file. The content key, the nonces and the associated data still differ per file; readers take the salt of
+     * each slot as before, so archives with a salt per file still open.
+     * zh-CN: 一次导出的口令槽所用的随机盐 (附录 C Q69): [SettingsArchiveWriter.write] 生成一个, 该归档的所有加密文件共用, 因此导出与导入
+     * 只派生一次槽密钥, 而不是每个文件一次. 内容密钥, nonce 与附加数据仍按文件不同; 读取方照旧按每个槽读盐, 每个文件各自盐的归档照常
+     * 打开.
+     */
+    @JvmStatic
+    fun newSalt(): ByteArray = bytes(SettingsPassword.SALT_BYTES)
+
+    /**
      * The envelope of [text], the category file of [id], with a device slot for [key] and a password slot for
-     * [password]; at least one of them is given.
-     * zh-CN: [id] 的分类文件 [text] 的信封, 带 [key] 的设备槽与 [password] 的口令槽; 两者至少给出一个.
+     * [password]; at least one of them is given. The password slot uses [salt] when given (the salt of the export,
+     * [newSalt]), else a salt of its own.
+     * zh-CN: [id] 的分类文件 [text] 的信封, 带 [key] 的设备槽与 [password] 的口令槽; 两者至少给出一个. 给出 [salt] (该次导出的盐,
+     * [newSalt]) 时口令槽使用它, 否则使用自己的随机盐.
      */
     @JvmStatic
     @JvmOverloads
-    fun seal(id: String, text: String, key: SettingsDeviceKey?, password: SettingsPassword? = null): String {
+    fun seal(id: String, text: String, key: SettingsDeviceKey?, password: SettingsPassword? = null, salt: ByteArray? = null): String {
         require(key != null || password != null) { "A sealed file needs a device key or a password" }
+        require(salt == null || salt.size in SettingsPassword.SALT_BYTES..SettingsPassword.MAX_SALT_BYTES) { "A salt of ${salt?.size} bytes" }
         val content = bytes(KEY_BYTES)
         try {
             val nonce = bytes(NONCE_BYTES)
@@ -96,14 +111,14 @@ object SettingsSealedFile {
                 )
             }
             if (password != null) {
-                val salt = bytes(SettingsPassword.SALT_BYTES)
+                val slotSalt = salt ?: newSalt()
                 val slotNonce = bytes(NONCE_BYTES)
-                val wrapped = gcm(Cipher.ENCRYPT_MODE, password.secret(salt, password.iterations), slotNonce, slotAad(SLOT_PASSWORD, id), content)
+                val wrapped = gcm(Cipher.ENCRYPT_MODE, password.secret(slotSalt, password.iterations), slotNonce, slotAad(SLOT_PASSWORD, id), content)
                 slots += linkedMapOf(
                     "kind" to SLOT_PASSWORD,
                     "kdf" to SettingsPassword.KDF,
                     "iterations" to password.iterations,
-                    "salt" to Base64.encode(salt),
+                    "salt" to Base64.encode(slotSalt),
                     "nonce" to Base64.encode(slotNonce),
                     "key" to Base64.encode(wrapped),
                 )

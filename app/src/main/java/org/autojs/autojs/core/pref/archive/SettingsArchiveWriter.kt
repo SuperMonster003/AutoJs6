@@ -87,16 +87,18 @@ object SettingsArchiveWriter {
             data = data.map { SettingsArchiveManifest.DataEntry(it.id, it.entries, SettingsArchive.dataFile(it.name)) },
             plugins = plugins.map { SettingsArchiveManifest.PluginEntry(it.packageName, it.entries, it.sensitive) },
         )
+        // One salt for every password slot of this export, so that the slot key is derived once (appendix C Q69).
+        val salt = password?.let { SettingsSealedFile.newSalt() }
         val zip = ZipOutputStream(LimitedOutputStream(out, maxBytes))
         zip.put(SettingsArchive.MANIFEST, manifest.toText().toByteArray(Charsets.UTF_8))
         snapshot.categories.forEach { category ->
             val text = SettingsSnapshotCodec.categoryText(category)
-            val file = if (category.id in sensitive) SettingsSealedFile.seal(category.id, text, key!!, password) else text
+            val file = if (category.id in sensitive) SettingsSealedFile.seal(category.id, text, key!!, password, salt) else text
             zip.put(SettingsArchive.categoryFile(category.id), file.toByteArray(Charsets.UTF_8))
         }
         data.forEach { zip.put(SettingsArchive.dataFile(it.name), it.bytes) }
         plugins.forEach { plugin ->
-            val file = if (plugin.sensitive) SettingsSealedFile.seal(plugin.packageName, plugin.text, key!!, password) else plugin.text
+            val file = if (plugin.sensitive) SettingsSealedFile.seal(plugin.packageName, plugin.text, key!!, password, salt) else plugin.text
             zip.put(SettingsArchive.pluginFile(plugin.packageName), file.toByteArray(Charsets.UTF_8))
         }
         zip.finish()

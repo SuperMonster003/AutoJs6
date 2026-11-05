@@ -193,6 +193,51 @@ class SettingsArchiveSensitivePluginTest : DomainKeysTestBase() {
     }
 
     @Test
+    fun thePasswordSlotsOfOneExportShareOneSaltAndOlderArchivesStillOpen() {
+        // Appendix C Q69: the credentials and the sensitive plugin of one export share the salt, so the export derives
+        // the slot key once; the content keys, nonces and associated data still differ per file.
+        val writing = SettingsPassword.of("correct horse", SettingsPassword.MIN_ITERATIONS)!!
+        val zip = archive(writing)
+        assertEquals(1, writing.derivedKeys)
+        val files = entries(zip)
+        fun passwordSlot(name: String) = ((SettingsJson.parse(files.getValue(name)) as Map<*, *>)["sealed"] as Map<*, *>)
+            .let { sealed -> sealed to ((sealed["slots"] as List<*>).single { (it as Map<*, *>)["kind"] == "password" } as Map<*, *>) }
+        val (credentials, credentialsSlot) = passwordSlot("categories/credentials.json")
+        val (plugin, pluginSlot) = passwordSlot("plugins/$SECRET/settings.json")
+        assertEquals(credentialsSlot["salt"], pluginSlot["salt"])
+        assertFalse(credentialsSlot["nonce"] == pluginSlot["nonce"] || credentialsSlot["key"] == pluginSlot["key"] || credentials["nonce"] == plugin["nonce"])
+        // Another export draws another salt.
+        val (_, again) = entries(archive(writing)).let { other ->
+            ((SettingsJson.parse(other.getValue("categories/credentials.json")) as Map<*, *>)["sealed"] as Map<*, *>).let { it to (it["slots"] as List<*>)[1] as Map<*, *> }
+        }
+        assertFalse(again["salt"] == credentialsSlot["salt"])
+
+        // Another device checks and reads both files with one derivation.
+        val reading = SettingsPassword.of("correct horse", SettingsPassword.MIN_ITERATIONS)!!
+        val there = reader(zip, otherKey)
+        assertTrue(there.checkPassword("credentials", reading))
+        assertTrue(there.checkPluginPassword(SECRET, reading))
+        val unlocked = there.withPassword(reading)
+        assertEquals(secret, unlocked.plugin(SECRET))
+        assertEquals(snapshot.categories[1], unlocked.category("credentials").category)
+        assertEquals(1, reading.derivedKeys)
+
+        // An archive written before Q69 (a salt per file) opens as before, deriving once per file.
+        val older = rezip(
+            files + mapOf(
+                "categories/credentials.json" to SettingsSealedFile.seal("credentials", SettingsSnapshotCodec.categoryText(snapshot.categories[1]), key, writing),
+                "plugins/$SECRET/settings.json" to SettingsSealedFile.seal(SECRET, secret, key, writing),
+            ),
+        )
+        val late = SettingsPassword.of("correct horse", SettingsPassword.MIN_ITERATIONS)!!
+        val olderThere = reader(older, otherKey).withPassword(late)
+        assertEquals(secret, olderThere.plugin(SECRET))
+        assertEquals(snapshot.categories[1], olderThere.category("credentials").category)
+        assertEquals(2, late.derivedKeys)
+        assertThrows(IllegalArgumentException::class.java) { SettingsSealedFile.seal(SECRET, secret, key, writing, ByteArray(8)) }
+    }
+
+    @Test
     fun anAlteredSealedPluginFileIsInvalid() {
         val files = entries(archive())
         val name = "plugins/$SECRET/settings.json"

@@ -295,7 +295,7 @@
 | 口令槽 `kind` | 字符串 | 是 | `password` | |
 | 口令槽 `kdf` | 字符串 | 是 | `PBKDF2-HMAC-SHA256` | 不是该值的口令槽忽略 |
 | 口令槽 `iterations` | 整数 | 是 | 写入 600000 | 1000 到 10000000, 超出即拒绝 (不是跳过) |
-| 口令槽 `salt` | Base64 | 是 | 写入 16 字节随机数 | 16 到 64 字节, 超出即拒绝 |
+| 口令槽 `salt` | Base64 | 是 | 写入 16 字节随机数, 同一次导出的口令槽相同 (附录 C Q69) | 16 到 64 字节, 超出即拒绝; 不要求各文件相同 |
 | 口令槽 `nonce` / `key` | Base64 | 是 | 12 字节 / 48 字节 | 解包失败尝试下一个口令槽 |
 
 ### 4.2 密钥与加密
@@ -304,7 +304,7 @@
 - 槽: `key` = AES-256-GCM 以槽密钥, 槽的 `nonce` 与附加数据 `autojs6-settings-slot:<kind>:<id>` 加密内容密钥, 共 48 字节.
 - 设备密钥 (`SettingsDeviceKey`): 从不存储, 每次由 `Settings.Secure.ANDROID_ID` 派生. HKDF-SHA256 (RFC 5869), 输入密钥材料为 `ANDROID_ID` 去首尾空白并按 `Locale.ROOT` 转小写后的 UTF-8, 盐为 `org.autojs.autojs6/settings-archive/device-key/v1`, info 为 `credentials`, 输出 32 字节. `ANDROID_ID` 为空时取设备密钥失败 (`IOException`). Android 8 起 `ANDROID_ID` 随签名密钥与用户而不同, 因此 debug 包与 release 包, 不同用户之间互相打不开设备槽.
 - 指纹: HMAC-SHA256 (设备密钥, `fingerprint`) 的前 8 字节, 写作 16 位小写十六进制.
-- 口令 (`SettingsPassword`, P7.7): 文本按 NFC 规范化后取 UTF-8; 空口令视为没有口令, 不写口令槽. 槽密钥 = PBKDF2-HMAC-SHA256 (RFC 8018), 写入时迭代 600000 次 (OWASP 2023, 附录 C Q30), 盐 16 字节, 输出 32 字节.
+- 口令 (`SettingsPassword`, P7.7): 文本按 NFC 规范化后取 UTF-8; 空口令视为没有口令, 不写口令槽. 槽密钥 = PBKDF2-HMAC-SHA256 (RFC 8018), 写入时迭代 600000 次 (OWASP 2023, 附录 C Q30), 盐 16 字节, 输出 32 字节. 同一次导出的全部口令槽 (凭据与 sensitive 插件的文件) 共用一个随机盐, 因此导出与导入都只派生一次槽密钥 (附录 C Q69, 自宿主 6.8.1 起); 每个文件的内容密钥与 nonce 仍各自随机. 读取方按每个槽自己的盐与迭代次数派生并缓存, 各文件盐不同的旧归档照常打开.
 
 ### 4.3 读取方打开信封的顺序
 

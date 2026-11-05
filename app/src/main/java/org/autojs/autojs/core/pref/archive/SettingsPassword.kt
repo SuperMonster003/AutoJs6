@@ -28,6 +28,13 @@ class SettingsPassword private constructor(private val bytes: ByteArray, val ite
         SecretKeySpec(derived.getOrPut(cacheKey) { pbkdf2(bytes, salt, iterations, KEY_BYTES) }, "AES")
     }
 
+    /**
+     * How many slot keys this password has derived, one per salt and iteration count (appendix C Q69: one per export).
+     * zh-CN: 此口令已派生的槽密钥个数, 每种盐与迭代次数一个 (附录 C Q69: 每次导出一个).
+     */
+    internal val derivedKeys: Int
+        get() = synchronized(derived) { derived.size }
+
     /** Never the password itself. zh-CN: 不输出口令本身. */
     override fun toString() = "SettingsPassword"
 
