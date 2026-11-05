@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_missing_plugin_guide_install">설치</string>
+    <string name="dialog_button_missing_plugin_guide_suppress">다시 시작할 때까지 표시 안 함</string>
+    <string name="text_missing_plugin_guide_channel_description">스크립트에 필요한 플러그인을 사용할 수 없을 때 표시됩니다</string>
+    <string name="text_missing_plugin_guide_channel_name">사용할 수 없는 플러그인</string>
+    <string name="text_missing_plugin_guide_content">스크립트에 다음 플러그인이 필요하지만 사용할 수 있는 버전을 찾지 못했습니다 (설치되지 않았거나 플러그인 센터에서 꺼져 있습니다):\n\n%1$s\n\nAutoJs6 6.8.0부터 OpenCV, OCR, Node.js 등의 기능은 플러그인으로 제공됩니다. \"설치\"를 누르면 해당 플러그인이 미리 선택된 상태로 플러그인 설치 마법사가 열립니다.</string>
+    <string name="text_missing_plugin_guide_notification_content">%1$s을(를) 사용할 수 없습니다. 눌러서 플러그인 설치 마법사를 여세요</string>
+    <string name="text_missing_plugin_guide_title">플러그인 필요</string>
+    <string name="text_plugin_install_wizard_preselection_unavailable">필요한 플러그인이 이미 설치되어 있거나 (꺼져 있을 수 있습니다) 플러그인 인덱스에 없어, 현재 프로필에 따라 선택했습니다</string>
+    <string name="text_upgrade_guide_6_7_to_6_8">6.7에서 6.8로 업그레이드</string>
+</resources>

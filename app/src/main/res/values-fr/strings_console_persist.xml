@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_console_entries_restored_after_restart">Les journaux précédant l\'arrêt d\'AutoJs6 en arrière-plan par le système ont été restaurés</string>
+</resources>

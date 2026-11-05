@@ -169,7 +169,7 @@
     <string name="description_restart_strategy">再起動戦略はホームページのドロワーにある再起動ボタンにのみ適用されます.\n\nクイック再起動: アプリをすばやく再起動します. 再起動に失敗したり予期しない状況が発生した場合は, \"スケジュール再起動\" に切り替えてください.\nスケジュール再起動: あらかじめ短時間のタイマーを設定します. アプリが停止した後, スケジュールに従って再度起動し, アプリの再起動を実現します.</string>
     <string name="description_rhino_java_primitive_wrap">スイッチ有効 (デフォルト): Java メソッドが返す Number/Boolean/Character は Java オブジェクトとしてラップされ, スクリプトに公開されます (String は除外). typeof は \"object\", species は \"JavaObject\". Java のメソッドを呼び出せるため, Java の厳密な型特性やオーバーロード解決を保持しやすくなります.\n\nスイッチ無効: 上記の型はラップされず, JavaScript のプリミティブ値 (number/boolean/1 文字の文字列) として直接公開されます. typeof は対応する JavaScript 型となり, JavaScript のセマンティクス/エコシステムにより沿います. 必要なら new によって明示的に Java ラッパーを生成できます (例: new java.lang.Boolean(true)).\n\n参照: http://issues.autojs6.com/435</string>
     <string name="description_root_manager_apps">root 権限を管理する可能性のあるインストール済みアプリです. アプリを開いて権限設定を確認するか, 候補を手動で追加できます.</string>
-    <string name="description_root_mode_preference">異国の root や root アクセスに異常がある場合, root を強制的に root または non-root に設定することができます</string>
+    <string name="description_root_mode_preference">端末で通常と異なる Root 化の方法を使用している場合や, Root 権限の検出結果が正しくない場合は, \"Root モードを強制\" または \"非 Root モードを強制\" を選択できます.</string>
     <string name="description_root_record_out_file_type_preference">バイナリタイプ: 編集不可, ファイル拡張子は \"auto\"\nJavaScript タイプ: 直接編集またはコピー可能, ファイル拡張子は \"js\"</string>
     <string name="description_screen_capture_request_delay">画面キャプチャ権限を要求する際, 表示される権限リクエスト画面が閉じるときにフェード等のアニメーションが発生する場合があります. この直後に `images.captureScreen` を呼び出すと, 取得したスクリーンショットに権限リクエスト画面の内容が写り込み, 遮蔽が発生することがあります. \n\nこの設定値は, 権限取得直後に最初のスクリーンショットを取得する前に遅延時間 (ミリ秒) を追加し, 上記の遮蔽問題を回避するために使用します. \n\nこの設定は権限取得後の最初のスクリーンショットにのみ適用され, 以降のスクリーンショットには影響しません.</string>
     <string name="description_screen_color_picker">インストール済みの画面カラーピッカープラグインを使用して画面上の色を採取しコピーします</string>
@@ -205,11 +205,11 @@
     <string name="dialog_button_convert">変換</string>
     <string name="dialog_button_copy">@string/text_copy</string>
     <string name="dialog_button_copy_path">コピー</string>
-    <string name="dialog_button_default_prefix">デフォ前置</string>
+    <string name="dialog_button_default_prefix">デフォルトの接頭辞</string>
     <string name="dialog_button_details">詳細</string>
     <string name="dialog_button_disable">無効化</string>
     <string name="dialog_button_discard_changes">破棄</string>
-    <string name="dialog_button_dismiss">削除</string>
+    <string name="dialog_button_dismiss">閉じる</string>
     <string name="dialog_button_download_with_browser">ブラウザ</string>
     <string name="dialog_button_enable">有効化</string>
     <string name="dialog_button_exception_details">詳細</string>
@@ -304,9 +304,9 @@
     <string name="entry_night_mode_follow_system">システムに従う</string>
     <string name="entry_restart_strategy_quick">クイック再起動</string>
     <string name="entry_restart_strategy_scheduled">スケジュール再起動</string>
-    <string name="entry_root_mode_auto_detect">ルートアクセスを自動検出</string>
-    <string name="entry_root_mode_force_non_root">非ルートモードを強制的に設定する</string>
-    <string name="entry_root_mode_force_root">強制的にルートモードにする</string>
+    <string name="entry_root_mode_auto_detect">Root 権限を自動検出</string>
+    <string name="entry_root_mode_force_non_root">非 Root モードを強制</string>
+    <string name="entry_root_mode_force_root">Root モードを強制</string>
     <string name="entry_root_record_out_file_type_binary">バイナリ形式 (編集不可)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript タイプ (編集可能)</string>
     <string name="error_a11y_service_not_operational">アクセシビリティサービスは接続済みですがまだ動作可能ではありません (イベントを受信していません)</string>
@@ -315,7 +315,7 @@
     <string name="error_ace_editor_unavailable">Ace エディターを利用できないため, JsDroidEditor が引き続き有効です</string>
     <string name="error_action_cannot_be_completed_with_negative_coordinate">\"%1$s\" 操作はパラメータに負の座標値 (%2$d, %3$d) が含まれているため, 完了できません</string>
     <string name="error_active_window_root_unavailable">アクティブウィンドウのルートノードはまだ利用できません. しばらくしてから再試行してください</string>
-    <string name="error_activity_is_required_for_ui_exec_mode">UI 実行モードに必要なアクティビティが不足しています</string>
+    <string name="error_activity_is_required_for_ui_exec_mode">必要な Activity オブジェクトがありません. \"ui\" 実行モードでスクリプトを実行すると提供されます</string>
     <string name="error_an_error_occurred">エラーが発生しました</string>
     <string name="error_an_operation_is_not_implemented">操作が実装されていません</string>
     <string name="error_android_package_archive_invalid">無効な Android パッケージ: %1$s</string>
@@ -1263,7 +1263,7 @@
     <string name="text_all_items_cleared">すべての項目を削除しました</string>
     <string name="text_all_settings">すべての設定</string>
     <string name="text_allow_setting_alarms_and_reminders_is_recommended">画面消灯中や待機時でもできるだけ正確に実行できるよう, [アラームとリマインダーの設定を許可] 権限の付与を推奨します</string>
-    <string name="text_already_copied_to_clip">クリップボードにコピーされる</string>
+    <string name="text_already_copied_to_clip">クリップボードにコピーしました</string>
     <string name="text_already_copied_to_clip_but_only_latest_few_items">既にクリップボードにコピーされました (最新の %d アイテムのみ)</string>
     <string name="text_already_created">作成</string>
     <string name="text_already_deleted">削除</string>
@@ -1334,7 +1334,7 @@
     <string name="text_back">戻る</string>
     <string name="text_background_color">背景色</string>
     <string name="text_broadcast_action">動作</string>
-    <string name="text_broadcast_task">タスクの実行</string>
+    <string name="text_broadcast_task">ブロードキャスト受信タスク</string>
     <string name="text_build">ビルド</string>
     <string name="text_build_apk">APK のビルド</string>
     <string name="text_build_completed">ビルド完了</string>
@@ -1435,7 +1435,7 @@
     <string name="text_close_floating_button">フローティングボタンを閉じる</string>
     <string name="text_close_session">セッションを閉じる</string>
     <string name="text_code">コード</string>
-    <string name="text_code_beautify">コードの美化</string>
+    <string name="text_code_beautify">コードを整形</string>
     <string name="text_code_editor">コードエディタ</string>
     <string name="text_code_editor_settings">コードエディター設定</string>
     <string name="text_code_folding">折りたたみ</string>
@@ -1719,7 +1719,7 @@
     <string name="text_day6">土</string>
     <string name="text_day7">日</string>
     <string name="text_debug">デバッグ</string>
-    <string name="text_debug_resume_script">レジュメ</string>
+    <string name="text_debug_resume_script">再開</string>
     <string name="text_debug_step_into">ステップイン</string>
     <string name="text_debug_step_out">ステップアウト</string>
     <string name="text_debug_step_over">ステップオーバー</string>
@@ -1784,7 +1784,7 @@
     <string name="text_disconnect_all_clients">すべてのクライアントを切断</string>
     <string name="text_disconnected">切断済み</string>
     <string name="text_display_over_other_app">他のアプリの上に表示する</string>
-    <string name="text_disposable_task">使い捨てタスク</string>
+    <string name="text_disposable_task">1 回限りのタスク</string>
     <string name="text_disposable_task_time_before_now">時間は今より遅くなるはずです</string>
     <string name="text_do_not_ask_again_for_this_version">このバージョンでは再表示を要求しない</string>
     <string name="text_do_not_show_again">再表示禁止</string>
@@ -1950,7 +1950,7 @@
     <string name="text_explorer_stream_read_only">このリンクは読み取り専用です</string>
     <string name="text_explorer_stream_unsupported">この端末ではシーク可能なオンデマンド読み取りを利用できません. 代わりに一時コピーで開けます</string>
     <string name="text_explorer_up">上へ</string>
-    <string name="text_export">輸出</string>
+    <string name="text_export">エクスポート</string>
     <string name="text_export_all">全てエクスポート</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">カラーライブラリをエクスポート...</string>
     <string name="text_export_selected">選択をエクスポート</string>
@@ -2049,7 +2049,7 @@
     <string name="text_fx_keyboard">Fx キーボード</string>
     <string name="text_general">一般</string>
     <string name="text_generate">生成</string>
-    <string name="text_generate_code">生成されるコード</string>
+    <string name="text_generate_code">コードを生成</string>
     <string name="text_generate_from_seed_color" tools:ignore="TypographyEllipsis">シードカラーから生成...</string>
     <string name="text_generated_code">生成されたコード</string>
     <string name="text_github_backup_url_used">バックアップ URL を使用しました</string>
@@ -2057,7 +2057,7 @@
     <string name="text_global_settings">グローバル設定</string>
     <string name="text_go_to_settings">\"設定\" に進む</string>
     <string name="text_grant_autojs6_access_in_shizuku_app">Shizuku アプリケーションで AutoJs6 権限を付与する</string>
-    <string name="text_granted">許可する</string>
+    <string name="text_granted">許可済み</string>
     <string name="text_group_disabled">無効</string>
     <string name="text_group_enabled">有効</string>
     <string name="text_group_name_optional">グループ名 (任意)</string>
@@ -2115,7 +2115,7 @@
     <string name="text_holiday_valentines_day">バレンタインデー</string>
     <string name="text_icon">アイコン</string>
     <string name="text_ignore_battery_optimizations">バッテリーの最適化を無視する</string>
-    <string name="text_ignored_updates">アップデートを無視する</string>
+    <string name="text_ignored_updates">無視した更新</string>
     <string name="text_ignored_versions">無視したバージョン</string>
     <string name="text_image_conversion_background_black">黒</string>
     <string name="text_image_conversion_background_white">白</string>
@@ -2281,7 +2281,7 @@
     <string name="text_js_file">*.js ファイル</string>
     <string name="text_jump">ジャンプ</string>
     <string name="text_jump_to_end">末尾へジャンプ</string>
-    <string name="text_jump_to_line">行頭へジャンプ</string>
+    <string name="text_jump_to_line">指定行へ移動</string>
     <string name="text_jump_to_line_end">行末へジャンプ</string>
     <string name="text_jump_to_line_start">行頭へジャンプ</string>
     <string name="text_jump_to_previous_cursor">前のカーソル位置へ移動</string>
@@ -2304,7 +2304,7 @@
     <string name="text_latest_package">最新のパッケージ</string>
     <string name="text_latitude_range">緯度 (-90 ~ 90, 北緯が正)</string>
     <string name="text_launch">起動</string>
-    <string name="text_launch_config">コンフィグを起動する</string>
+    <string name="text_launch_config">実行設定</string>
     <string name="text_launch_debugger">デバッガを起動する</string>
     <string name="text_launch_launcher_visible">ランチャーにアプリアイコンを表示</string>
     <string name="text_launch_log_shortcut_visible">ランチャーショートカットにログを表示</string>
@@ -2440,7 +2440,7 @@
     <string name="text_network_failure_kind_dns">ドメイン名を解決できません</string>
     <string name="text_network_failure_kind_timeout">接続がタイムアウトしました</string>
     <string name="text_network_failure_kind_tls">安全な接続 (TLS) に失敗しました</string>
-    <string name="text_new_color_library">新しいカラーパレット</string>
+    <string name="text_new_color_library">新しいカラーライブラリ</string>
     <string name="text_new_file">新規ファイル</string>
     <string name="text_new_folder">新規フォルダ</string>
     <string name="text_new_group">新しいグループ</string>
@@ -2450,7 +2450,7 @@
     <string name="text_new_path_is_same_as_old_path">新しいパスが古いパスと同じ</string>
     <string name="text_new_project">新しいプロジェクト</string>
     <string name="text_new_version_found">新しいバージョンが見つかりました</string>
-    <string name="text_new_watching_variables">新しいウォッチング変数</string>
+    <string name="text_new_watching_variables">監視する変数や式を追加</string>
     <string name="text_next_retry">次回の再試行</string>
     <string name="text_next_rotation_at">次の切り替え: %1$s</string>
     <string name="text_next_run_time">次回の実行</string>
@@ -2481,7 +2481,7 @@
     <string name="text_no_plugins_installed_hint">現在インストールされているプラグインはありません.\n\"+\" ボタンをタップしてプラグインをインストールしてください.</string>
     <string name="text_no_recommendations">おすすめはまだありません. 使った色とお気に入りがここに表示されます</string>
     <string name="text_no_release_notes">リリースノートなし</string>
-    <string name="text_no_root">非ルート</string>
+    <string name="text_no_root">Root 権限不要</string>
     <string name="text_no_root_access">ルートアクセス不可</string>
     <string name="text_no_script_waiting_for_console_input">入力を待っているスクリプトはありません</string>
     <string name="text_no_scripts_to_stop_running">実行を停止するスクリプトなし</string>
@@ -2502,7 +2502,7 @@
     <string name="text_nodejs_runtime_required_for_packaged_app">AutoJs6 Node.js Runtime をインストールまたは更新してから, このアプリを再実行してください.</string>
     <string name="text_none">なし</string>
     <string name="text_not_enough_color_libraries_to_reorder">並べ替えには 2 個以上のユーザーカラーライブラリが必要です</string>
-    <string name="text_not_granted">許可されない</string>
+    <string name="text_not_granted">未許可</string>
     <string name="text_not_installed">未インストール</string>
     <string name="text_not_intelligent_confirm">状態が 1 つでグループも 1 つだけの場合, 色は変わりません\n\nこのまま保存しますか?</string>
     <string name="text_not_running">実行されていません</string>
@@ -2513,7 +2513,7 @@
     <string name="text_notify_client_connection_changes">クライアントの変化を通知</string>
     <string name="text_null">無効</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">ログエントリ数 %d が送信制限を超えました</string>
-    <string name="text_number_format_error">無効な番号形式</string>
+    <string name="text_number_format_error">数値形式が無効です</string>
     <string name="text_offline_docs_unavailable">オフラインドキュメントを利用できません</string>
     <string name="text_offline_docs_unavailable_prompt">公式 Offline Docs プラグインをインストールまたは有効化するか, オンラインドキュメントに切り替えてください.</string>
     <string name="text_ok">OK</string>
@@ -2527,7 +2527,7 @@
     <string name="text_open_in_terminal">ターミナルで開く</string>
     <string name="text_open_main_activity">メインのアクティビティを開く</string>
     <string name="text_open_memory_diagnostics">メモリ診断を開く</string>
-    <string name="text_open_with">で開く</string>
+    <string name="text_open_with">他のアプリで開く</string>
     <string name="text_operation">操作</string>
     <string name="text_operation_aborted">中止</string>
     <string name="text_operation_completed">完了</string>
@@ -2675,7 +2675,7 @@
     <string name="text_play">再生</string>
     <string name="text_please_choose">選択してください</string>
     <string name="text_please_choose_a_script">スクリプトを選択してください</string>
-    <string name="text_please_input_name">入力名</string>
+    <string name="text_please_input_name">名前を入力してください</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">しばらくお待ちください...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">しばらくしてからもう一度お試しください...</string>
     <string name="text_plugin_activated">有効</string>
@@ -2780,7 +2780,7 @@
     <string name="text_plugins">プラグイン</string>
     <string name="text_pointer_location">ポインターの位置</string>
     <string name="text_pointer_location_toggle_failed_with_hint">トグル [ポインターの位置] に失敗しました.\nroot 権限が必要です</string>
-    <string name="text_post_notifications_permission">ゆうびんけいほう</string>
+    <string name="text_post_notifications_permission">通知の送信</string>
     <string name="text_post_notifications_permission_rationale">AutoJs6 のフォアグラウンドサービス等が正常に動作し, スクリプトが通知を投稿できるようにするため, AutoJs6 には \"通知の送信\" 権限を付与する必要があります.</string>
     <string name="text_pre_execute_script">スクリプトの事前実行</string>
     <string name="text_prepare">準備</string>
@@ -2889,7 +2889,7 @@
     <string name="text_reference_state">基準となる状態</string>
     <string name="text_refresh">リフレッシュ</string>
     <string name="text_refresh_explorer_may_needed">エクスプローラーページのスワイプによる更新が必要な場合があります</string>
-    <string name="text_regex">レジェックス</string>
+    <string name="text_regex">正規表現</string>
     <string name="text_register">登録</string>
     <string name="text_register_succeed">登録に成功した</string>
     <string name="text_registering">登録中</string>
@@ -3018,13 +3018,13 @@
     <string name="text_run_script">スクリプトの実行</string>
     <string name="text_run_simplified">実行</string>
     <string name="text_run_with_autojs4">AutoJs4 で実行</string>
-    <string name="text_running_task">タスクの実行</string>
+    <string name="text_running_task">実行中のタスク</string>
     <string name="text_runtime_web_media_capturing">ウェブページがメディアをキャプチャしています</string>
     <string name="text_runtime_web_media_channel">ウェブメディアキャプチャ</string>
     <string name="text_same_as_current_file">現在のファイルと同一</string>
     <string name="text_same_as_state">%1$s と同じ</string>
     <string name="text_sample">サンプル</string>
-    <string name="text_sample_name">サービスの実行</string>
+    <string name="text_sample_name">実行中のサービス</string>
     <string name="text_save">保存する</string>
     <string name="text_save_and_exit">保存して終了</string>
     <string name="text_save_as_my_intelligent_library">マイ インテリジェントカラーパレットとして保存</string>
@@ -3065,7 +3065,7 @@
     <string name="text_select">選択</string>
     <string name="text_select_a_configuration_template">設定テンプレートを選択</string>
     <string name="text_select_all">全て選択</string>
-    <string name="text_select_by_exists">クリップが存在する場合 (exists)</string>
+    <string name="text_select_by_exists">ウィジェットの存在を確認 (exists)</string>
     <string name="text_select_by_find_one">1 つ見つけるまで (findOne)</string>
     <string name="text_select_by_until_find">すべて見つけるまで (untilFind)</string>
     <string name="text_select_by_wait_for">表示されるのを待つ (waitFor)</string>
@@ -3303,7 +3303,7 @@
     <string name="text_undo">元に戻す</string>
     <string name="text_undo_auto_fill">自動入力を元に戻す</string>
     <string name="text_undo_script_change">スクリプトによる変更を元に戻す</string>
-    <string name="text_undo_simplified">戻る</string>
+    <string name="text_undo_simplified">元に戻す</string>
     <string name="text_unfold_all">すべて展開</string>
     <string name="text_uninstall">アンインストール</string>
     <string name="text_unit_days">日</string>
@@ -3338,7 +3338,7 @@
     <string name="text_use_volume_key_to_control_script_running">\"Volume Up\" キーでスクリプトの実行を制御します</string>
     <string name="text_username">ユーザー名</string>
     <string name="text_username_cannot_be_empty">ユーザー名を空にすることはできません</string>
-    <string name="text_using_desc_selector">降順セレクタを使用する</string>
+    <string name="text_using_desc_selector">説明セレクタを使用 (desc)</string>
     <string name="text_using_id_selector">ID セレクタを使用する</string>
     <string name="text_using_keystore">keystore を使用中</string>
     <string name="text_using_text_selector">テキストセレクタを使用する</string>

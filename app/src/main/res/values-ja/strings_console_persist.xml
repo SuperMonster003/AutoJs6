@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_console_entries_restored_after_restart">システムがバックグラウンドで AutoJs6 を終了する前のログを復元しました</string>
+</resources>

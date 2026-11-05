@@ -1952,7 +1952,7 @@
     <string name="text_export_selected">匯出選中項</string>
     <string name="text_exported">已匯出</string>
     <string name="text_extending_js_build_in_objects">JavaScript 內建物件擴充套件</string>
-    <string name="text_extensibility">擴充套件性</string>
+    <string name="text_extensibility">擴充性</string>
     <string name="text_extension_version">擴充功能版本</string>
     <string name="text_external_storage">外部儲存</string>
     <string name="text_extract">解壓縮</string>
@@ -2050,7 +2050,7 @@
     <string name="text_generated_code">已生成程式碼</string>
     <string name="text_github_backup_url_used">備用 URL 已使用</string>
     <string name="text_github_token">GitHub Token</string>
-    <string name="text_global_settings">全域性設定</string>
+    <string name="text_global_settings">全域設定</string>
     <string name="text_go_to_settings">開啟 \"設定\"</string>
     <string name="text_grant_autojs6_access_in_shizuku_app">在 Shizuku 應用中授予 AutoJs6 許可權</string>
     <string name="text_granted">已授予</string>
@@ -2745,7 +2745,7 @@
     <string name="text_plugin_instruction_title_with_plugin">%1$s 使用說明</string>
     <string name="text_plugin_instruction_view">檢視使用說明</string>
     <string name="text_plugin_jump_to_launch_page">跳轉到啟動頁</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">舊 SDK 外掛</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">舊版 SDK 插件</string>
     <string name="text_plugin_library_official">官方外掛庫</string>
     <string name="text_plugin_library_third_party">第三方外掛庫</string>
     <string name="text_plugin_mount_object_name">掛載物件名稱</string>
@@ -2776,7 +2776,7 @@
     <string name="text_plugins">外掛</string>
     <string name="text_pointer_location">指標位置</string>
     <string name="text_pointer_location_toggle_failed_with_hint">切換 \"指標位置\" 顯示狀態失敗\n可能缺少 root 許可權</string>
-    <string name="text_post_notifications_permission">釋出通知許可權</string>
+    <string name="text_post_notifications_permission">發布通知權限</string>
     <string name="text_post_notifications_permission_rationale">為確保 AutoJs6 前臺服務等能夠正常執行, 指令碼能夠釋出通知, AutoJs6 需要被授予 \"釋出通知許可權\".</string>
     <string name="text_pre_execute_script">預執行指令碼</string>
     <string name="text_prepare">準備</string>

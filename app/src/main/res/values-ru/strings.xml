@@ -168,7 +168,7 @@
     <string name="description_restart_strategy">Стратегия перезагрузки влияет только на кнопку перезапуска в выдвижном меню главной страницы.\n\nБыстрая перезагрузка: быстро перезапускает приложение. Если перезапуск не удался или возникли непредвиденные ситуации, попробуйте переключиться на \"Запланированную перезагрузку\".\nЗапланированная перезагрузка: заранее настраивает краткосрочную задачу. После остановки приложение будет запущено по расписанию для выполнения перезапуска.</string>
     <string name="description_rhino_java_primitive_wrap">Переключатель включён (по умолчанию): значения, возвращаемые методами Java типов Number/Boolean/Character, оборачиваются в объекты Java и доступны в скрипте (String исключается). typeof = \"object\", species = \"JavaObject\"; доступны методы Java, что помогает сохранять точные типовые характеристики Java и корректную резолюцию перегрузок.\n\nПереключатель выключен: перечисленные типы больше не оборачиваются и передаются напрямую как примитивы JavaScript (number/boolean/строка из одного символа). typeof соответствует соответствующему типу JavaScript, что ближе к семантике/экосистеме JavaScript. При необходимости можно явно создать Java-обёртку через new, например new java.lang.Boolean(true).\n\nСм.: http://issues.autojs6.com/435</string>
     <string name="description_root_manager_apps">Установленные приложения, которые могут управлять правами root. Откройте приложение для проверки разрешений или добавьте его вручную.</string>
-    <string name="description_root_mode_preference">Если у вас есть экзотический root или аномальное состояние для root-доступа, вы можете принудительно установить root на root или non-root.</string>
+    <string name="description_root_mode_preference">Если устройство использует нестандартный способ получения прав Root или определение этих прав дает неверный результат, можно выбрать \"Принудительный режим Root\" или \"Принудительный режим без Root\".</string>
     <string name="description_root_record_out_file_type_preference">Бинарный тип: не редактируемый, с расширением файла \"auto\"\nТип JavaScript: может быть отредактирован или скопирован напрямую, с расширением файла \"js\".</string>
     <string name="description_screen_capture_request_delay">При запросе разрешения на захват экрана отображаемое окно запроса может иметь анимацию затухания при исчезновении. Если сразу вызвать `images.captureScreen`, полученный снимок может содержать содержимое этого окна и быть частично перекрыт.\n\nЗначение этой опции добавляет задержку (в миллисекундах) перед выполнением снимка экрана сразу после получения разрешения, что позволяет избежать описанной выше проблемы перекрытия.\n\nЭта опция применяется только к первому снимку после получения разрешения; последующие снимки не будут зависеть от этого значения.</string>
     <string name="description_screen_color_picker">Используйте установленный плагин пипетки, чтобы выбирать и копировать цвета в любой точке экрана</string>
@@ -208,7 +208,7 @@
     <string name="dialog_button_details">Подробности</string>
     <string name="dialog_button_disable">Отключить</string>
     <string name="dialog_button_discard_changes">Отменить</string>
-    <string name="dialog_button_dismiss">Удалить</string>
+    <string name="dialog_button_dismiss">Закрыть</string>
     <string name="dialog_button_download_with_browser">Браузер</string>
     <string name="dialog_button_enable">Включить</string>
     <string name="dialog_button_exception_details">Детали</string>
@@ -216,7 +216,7 @@
     <string name="dialog_button_history">История</string>
     <string name="dialog_button_homepage">Главная</string>
     <string name="dialog_button_ignore_current_update">Игнорировать</string>
-    <string name="dialog_button_join_group">Вступить группу</string>
+    <string name="dialog_button_join_group">Вступить в группу</string>
     <string name="dialog_button_manager">Менеджер</string>
     <string name="dialog_button_minimize">Свернуть</string>
     <string name="dialog_button_more">Еще</string>
@@ -304,8 +304,8 @@
     <string name="entry_restart_strategy_quick">Быстрая перезагрузка</string>
     <string name="entry_restart_strategy_scheduled">Запланированная перезагрузка</string>
     <string name="entry_root_mode_auto_detect">Автоматическое определение root-доступа</string>
-    <string name="entry_root_mode_force_non_root">Принудительно установить не root режим</string>
-    <string name="entry_root_mode_force_root">Принудительно установить режим root</string>
+    <string name="entry_root_mode_force_non_root">Принудительный режим без Root</string>
+    <string name="entry_root_mode_force_root">Принудительный режим Root</string>
     <string name="entry_root_record_out_file_type_binary">Бинарный тип (нередактируемый)</string>
     <string name="entry_root_record_out_file_type_js">Тип JavaScript (редактируемый)</string>
     <string name="error_a11y_service_not_operational">Служба специальных возможностей подключена, но ещё не готова к работе (события не получены)</string>
@@ -314,7 +314,7 @@
     <string name="error_ace_editor_unavailable">Редактор Ace недоступен; JsDroidEditor остаётся активным</string>
     <string name="error_action_cannot_be_completed_with_negative_coordinate">Операция \"%1$s\" не может быть завершена, так как параметр содержит отрицательные значения координат (%2$d, %3$d)</string>
     <string name="error_active_window_root_unavailable">Корневой узел активного окна пока недоступен, повторите попытку чуть позже</string>
-    <string name="error_activity_is_required_for_ui_exec_mode">Требуется активность, которую можно предоставить, выполняя в режиме выполнения \"ui\"</string>
+    <string name="error_activity_is_required_for_ui_exec_mode">Требуется объект Activity, который можно получить, запустив скрипт в режиме \"ui\"</string>
     <string name="error_an_error_occurred">Произошла ошибка</string>
     <string name="error_an_operation_is_not_implemented">Операция не выполняется</string>
     <string name="error_android_package_archive_invalid">Недопустимый пакет Android: %1$s</string>
@@ -1177,7 +1177,7 @@
     <string name="text_a11y_service_started">Служба специальных возможностей запущена</string>
     <string name="text_a11y_service_stopped">Служба специальных возможностей остановлена</string>
     <string name="text_aborting" tools:ignore="TypographyEllipsis">Прерывание...</string>
-    <string name="text_about">Об</string>
+    <string name="text_about">О приложении</string>
     <string name="text_about_all_files_access">О доступе ко всем файлам</string>
     <string name="text_about_app_and_developer">О приложении и разработчике</string>
     <string name="text_about_app_tips">Советы</string>
@@ -1276,7 +1276,7 @@
     <string name="text_apk_template_unavailable">Шаблон APK Builder недоступен</string>
     <string name="text_apk_template_unavailable_prompt">Подходящий шаблон APK Builder не найден. Эта сборка AutoJs6 не содержит встроенный template.apk, и доступный для чтения плагин шаблона APK Builder отсутствует. Установите и включите совместимый плагин шаблона, затем повторите попытку.</string>
     <string name="text_app_and_device_info">Информация о приложении и устройстве</string>
-    <string name="text_app_crashed">AutoJs6 поврежден</string>
+    <string name="text_app_crashed">AutoJs6 аварийно завершил работу</string>
     <string name="text_app_language">Язык</string>
     <string name="text_app_name">Название приложения</string>
     <string name="text_app_name_alipay">Alipay</string>
@@ -1333,7 +1333,7 @@
     <string name="text_back">Назад</string>
     <string name="text_background_color">Цвет фона</string>
     <string name="text_broadcast_action">Действие</string>
-    <string name="text_broadcast_task">Трансляция задачи</string>
+    <string name="text_broadcast_task">Задача по широковещательному событию</string>
     <string name="text_build">Собрать</string>
     <string name="text_build_apk">Сборка APK</string>
     <string name="text_build_completed">Сборка завершена</string>
@@ -1434,7 +1434,7 @@
     <string name="text_close_floating_button">Закрыть плавающую кнопку</string>
     <string name="text_close_session">Закрыть сеанс</string>
     <string name="text_code">Код</string>
-    <string name="text_code_beautify">Улучшить код</string>
+    <string name="text_code_beautify">Форматировать код</string>
     <string name="text_code_editor">Редактор кода</string>
     <string name="text_code_editor_settings">Настройки редактора кода</string>
     <string name="text_code_folding">Сворачивание</string>
@@ -1616,7 +1616,7 @@
     <string name="text_compare_with_autojs4">Запустить в AutoJs4 и сравнить</string>
     <string name="text_compare_with_current_file">Сравнить с текущим файлом</string>
     <string name="text_compatibility">Совместимость</string>
-    <string name="text_confidence_level">Доверие</string>
+    <string name="text_confidence_level">Уверенность</string>
     <string name="text_config">Конфигурация</string>
     <string name="text_configuring_manifest">Настройка manifest</string>
     <string name="text_configuring_package_name">Настройка имени пакета</string>
@@ -1719,9 +1719,9 @@
     <string name="text_day7">Вс</string>
     <string name="text_debug">Отладка</string>
     <string name="text_debug_resume_script">Возобновить</string>
-    <string name="text_debug_step_into">Шаг в</string>
-    <string name="text_debug_step_out">Шаг наружу</string>
-    <string name="text_debug_step_over">Шаг за</string>
+    <string name="text_debug_step_into">Шаг с заходом</string>
+    <string name="text_debug_step_out">Выйти из функции</string>
+    <string name="text_debug_step_over">Шаг с обходом</string>
     <string name="text_default">По умолчанию</string>
     <string name="text_default_configuration">Конфигурация по умолчанию</string>
     <string name="text_default_key_store">По умолчанию хранилище ключей</string>
@@ -1755,7 +1755,7 @@
     <string name="text_details">Детали</string>
     <string name="text_detected_ocr_plugins">Обнаруженные плагины OCR: %1$s.</string>
     <string name="text_deuteranopia">Дейтеранопия (зелёный)</string>
-    <string name="text_developer">Для разработчиков</string>
+    <string name="text_developer">Разработчик</string>
     <string name="text_developer_details_under_development">Детали разработчика находятся в стадии разработки</string>
     <string name="text_developer_options">Параметры разработчика</string>
     <string name="text_dex_compiler_hint_busy">Плагин был занят. AutoJs6 использовал встроенный компилятор; при необходимости повторите попытку немного позже.</string>
@@ -1810,8 +1810,8 @@
     <string name="text_drafts_max_days">Срок хранения аварийных черновиков (дней)</string>
     <string name="text_drafts_max_total_bytes">Максимальный размер аварийных черновиков</string>
     <string name="text_drag_to_sort">Перетащите для сортировки</string>
-    <string name="text_drawer_close">Закрыть ящик</string>
-    <string name="text_drawer_open">Открыть ящик</string>
+    <string name="text_drawer_close">Закрыть боковую панель</string>
+    <string name="text_drawer_open">Открыть боковую панель</string>
     <string name="text_edit">Редактировать</string>
     <string name="text_edit_by_other_apps">Редактировать в других приложениях</string>
     <string name="text_edit_group">Изменить группу</string>
@@ -1892,7 +1892,7 @@
     <string name="text_events_dropped_while_paused">Отброшено событий во время паузы: %d</string>
     <string name="text_exception_info">Сведения об исключении</string>
     <string name="text_execute">Выполнить</string>
-    <string name="text_execute_code">Код выполнения</string>
+    <string name="text_execute_code">Выполнить код</string>
     <string name="text_execution_finished" formatted="false">[%s] завершилось через %s секунд.\n</string>
     <string name="text_exit">Выход</string>
     <string name="text_exit_directly">Выйти</string>
@@ -2114,7 +2114,7 @@
     <string name="text_holiday_valentines_day">День святого Валентина</string>
     <string name="text_icon">Значок</string>
     <string name="text_ignore_battery_optimizations">Игнорировать оптимизацию батареи</string>
-    <string name="text_ignored_updates">Игнорировать обновления</string>
+    <string name="text_ignored_updates">Игнорируемые обновления</string>
     <string name="text_ignored_versions">Игнорируемые версии</string>
     <string name="text_image_conversion_background_black">Черный</string>
     <string name="text_image_conversion_background_white">Белый</string>
@@ -2303,7 +2303,7 @@
     <string name="text_latest_package">Последний пакет</string>
     <string name="text_latitude_range">Широта (от -90 до 90, север положительный)</string>
     <string name="text_launch">Запустить</string>
-    <string name="text_launch_config">Запуск конфигурации</string>
+    <string name="text_launch_config">Конфигурация запуска</string>
     <string name="text_launch_debugger">Запуск отладчика</string>
     <string name="text_launch_launcher_visible">Показывать значок приложения в лаунчере</string>
     <string name="text_launch_log_shortcut_visible">Показывать Журнал в ярлыках запуска</string>
@@ -2319,7 +2319,7 @@
     <string name="text_launcher_shortcuts_may_be_lost_after_launcher_icon_changed">Смена значков запуска на некоторых устройствах может привести к потере всех существующих ярлыков AutoJs6, действуйте с осторожностью</string>
     <string name="text_layout_inspector_is_dumping" tools:ignore="TypographyEllipsis">Проверка макета...</string>
     <string name="text_layout_saved_to">Компоновка сохранена в %1$s</string>
-    <string name="text_licenses">Лицензии на открытые источники</string>
+    <string name="text_licenses">Лицензии открытого ПО</string>
     <string name="text_lines_and_size">Строк: %1$d, %2$s</string>
     <string name="text_listeners">Слушатели</string>
     <string name="text_listening">Прослушивание</string>
@@ -2346,7 +2346,7 @@
     <string name="text_longitude_range">Долгота (от -180 до 180, восток положительный)</string>
     <string name="text_loop_delay">Задержка цикла (сек)</string>
     <string name="text_loop_interval">Интервал между циклами (сек)</string>
-    <string name="text_loop_times">Время выполнения цикла</string>
+    <string name="text_loop_times">Количество повторений</string>
     <string name="text_lower_than">Меньше, чем</string>
     <string name="text_mail_trigger_filter_from">Отправитель содержит (необязательно, несколько значений через запятую)</string>
     <string name="text_mail_trigger_filter_subject">Тема содержит (необязательно, несколько значений через запятую)</string>
@@ -2404,7 +2404,7 @@
     <string name="text_minimize">Свернуть</string>
     <string name="text_mobile_qq_not_installed">\"Мобильный QQ\" не установлен</string>
     <string name="text_monthly_task">Ежемесячная задача</string>
-    <string name="text_more">Больше</string>
+    <string name="text_more">Ещё</string>
     <string name="text_more_details">Подробнее</string>
     <string name="text_more_information">Дополнительная информация</string>
     <string name="text_mount">Монтировать</string>
@@ -2449,7 +2449,7 @@
     <string name="text_new_path_is_same_as_old_path">Новый путь совпадает со старым путем</string>
     <string name="text_new_project">Новый проект</string>
     <string name="text_new_version_found">Найдена новая версия</string>
-    <string name="text_new_watching_variables">Новые наблюдающие переменные</string>
+    <string name="text_new_watching_variables">Добавить переменные или выражения для наблюдения</string>
     <string name="text_next_retry">Следующая попытка</string>
     <string name="text_next_rotation_at">Следующая смена: %1$s</string>
     <string name="text_next_run_time">Следующий запуск</string>
@@ -2501,7 +2501,7 @@
     <string name="text_nodejs_runtime_required_for_packaged_app">Установите или обновите AutoJs6 Node.js Runtime, затем запустите приложение снова.</string>
     <string name="text_none">Нет</string>
     <string name="text_not_enough_color_libraries_to_reorder">Для изменения порядка нужно не менее 2 собственных цветовых библиотек</string>
-    <string name="text_not_granted">Не предоставляется</string>
+    <string name="text_not_granted">Не предоставлено</string>
     <string name="text_not_installed">Не установлено</string>
     <string name="text_not_intelligent_confirm">При одном состоянии и одной группе цвет никогда не меняется\n\nВсё равно сохранить?</string>
     <string name="text_not_running">Не запущено</string>
@@ -2512,7 +2512,7 @@
     <string name="text_notify_client_connection_changes">Уведомлять об изменениях клиентов</string>
     <string name="text_null">Null</string>
     <string name="text_num_of_log_entries_exceeds_limit_for_sending">Количество записей журнала %d превышает лимит для отправки</string>
-    <string name="text_number_format_error">Неверный формат номера</string>
+    <string name="text_number_format_error">Неверный числовой формат</string>
     <string name="text_offline_docs_unavailable">Офлайн-документация недоступна</string>
     <string name="text_offline_docs_unavailable_prompt">Установите или включите официальный плагин Offline Docs либо переключитесь на онлайн-документацию.</string>
     <string name="text_ok">OK</string>
@@ -2524,9 +2524,9 @@
     <string name="text_designer_changed_file_title">Файл изменен дизайнером</string>
     <string name="description_designer_changed_file_reload_or_keep">3-Block Compose сохранил этот файл. Перезагрузка заменит текст редактора сохраненным файлом и отбросит несохраненные здесь изменения; отмена сохранит текст редактора.</string>
     <string name="text_open_in_terminal">Открыть в терминале</string>
-    <string name="text_open_main_activity">Открыть основную деятельность</string>
+    <string name="text_open_main_activity">Открыть главный экран</string>
     <string name="text_open_memory_diagnostics">Открыть диагностику памяти</string>
-    <string name="text_open_with">Открыть с</string>
+    <string name="text_open_with">Открыть с помощью</string>
     <string name="text_operation">Операция</string>
     <string name="text_operation_aborted">Прервано</string>
     <string name="text_operation_completed">Завершено</string>
@@ -2667,14 +2667,14 @@
     <string name="text_pin">Закрепить</string>
     <string name="text_pin_shortcut_not_unsupported">Закрепление ярлыков в пусковой установке не поддерживается</string>
     <string name="text_pin_to_top">Закрепить вверху</string>
-    <string name="text_pinch_to_zoom">Уменьшение масштаба</string>
+    <string name="text_pinch_to_zoom">Масштабирование двумя пальцами</string>
     <string name="text_pinned">Закреплено</string>
     <string name="text_pinned_exempt_from_per_file_cleanup">Закреплено, не подлежит очистке на уровне файла</string>
     <string name="text_platform">Платформа</string>
     <string name="text_play">Воспроизвести</string>
     <string name="text_please_choose">Пожалуйста, выберите</string>
     <string name="text_please_choose_a_script">Выберите сценарий</string>
-    <string name="text_please_input_name">Имя ввода</string>
+    <string name="text_please_input_name">Введите имя</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Пожалуйста, подождите...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">Пожалуйста, повторите попытку позже...</string>
     <string name="text_plugin_activated">Активирован</string>
@@ -2748,7 +2748,7 @@
     <string name="text_plugin_instruction_title_with_plugin">Инструкция для %1$s</string>
     <string name="text_plugin_instruction_view">Посмотреть инструкцию</string>
     <string name="text_plugin_jump_to_launch_page">Перейти на страницу запуска</string>
-    <string name="text_plugin_legacy_sdk_not_in_index">Плагин Устаревшего SDK</string>
+    <string name="text_plugin_legacy_sdk_not_in_index">Плагин со старым SDK</string>
     <string name="text_plugin_library_official">Официальная библиотека плагинов</string>
     <string name="text_plugin_library_third_party">Сторонняя библиотека плагинов</string>
     <string name="text_plugin_mount_object_name">Имя объекта монтирования</string>
@@ -2779,7 +2779,7 @@
     <string name="text_plugins">Плагины</string>
     <string name="text_pointer_location">Расположение указателя</string>
     <string name="text_pointer_location_toggle_failed_with_hint">Переключение \"Расположение указателя\" не удалось.\nТребуется корневой доступ.</string>
-    <string name="text_post_notifications_permission">почтовые уведомления</string>
+    <string name="text_post_notifications_permission">Отправка уведомлений</string>
     <string name="text_post_notifications_permission_rationale">Чтобы обеспечить корректную работу фоновых служб переднего плана AutoJs6 и возможность публикации уведомлений скриптами, AutoJs6 необходимо предоставить разрешение \"публикации уведомлений\".</string>
     <string name="text_pre_execute_script">Предварительное выполнение сценария</string>
     <string name="text_prepare">Подготовить</string>
@@ -3022,8 +3022,8 @@
     <string name="text_runtime_web_media_channel">Захват медиа веб-страницы</string>
     <string name="text_same_as_current_file">Совпадает с текущим файлом</string>
     <string name="text_same_as_state">Как %1$s</string>
-    <string name="text_sample">Образцы</string>
-    <string name="text_sample_name">Запуск сервиса</string>
+    <string name="text_sample">Примеры</string>
+    <string name="text_sample_name">Работающая служба</string>
     <string name="text_save">Сохранить</string>
     <string name="text_save_and_exit">Сохранить и выйти</string>
     <string name="text_save_as_my_intelligent_library">Сохранить как мою интеллектуальную библиотеку</string>
@@ -3064,7 +3064,7 @@
     <string name="text_select">Выберите</string>
     <string name="text_select_a_configuration_template">Выберите шаблон конфигурации</string>
     <string name="text_select_all">Выбрать все</string>
-    <string name="text_select_by_exists">Если клип существует (существует)</string>
+    <string name="text_select_by_exists">Проверить наличие элемента интерфейса (exists)</string>
     <string name="text_select_by_find_one">Пока не найдется один (findOne)</string>
     <string name="text_select_by_until_find">Пока не найдем все (untilFind)</string>
     <string name="text_select_by_wait_for">Дождаться появления (waitFor)</string>
@@ -3260,7 +3260,7 @@
     <string name="text_time_format_pattern_hint">Например, HH:mm:ss.SSS</string>
     <string name="text_time_list_hint">Нажмите на время, чтобы изменить его, удерживайте, чтобы удалить</string>
     <string name="text_time_visible">Показывать время</string>
-    <string name="text_timed_task">Задание по времени</string>
+    <string name="text_timed_task">Задача по расписанию</string>
     <string name="text_timed_task_backend_title">Движок планирования таймерных задач</string>
     <string name="text_timed_task_timing">Время</string>
     <string name="text_title">Заголовок</string>
@@ -3299,10 +3299,10 @@
     <string name="text_under_development">В стадии разработки</string>
     <string name="text_under_development_content">Функция будет готова к использованию в ближайших обновлениях</string>
     <string name="text_under_development_title">@string/text_under_development</string>
-    <string name="text_undo">Отозвать</string>
+    <string name="text_undo">Отменить</string>
     <string name="text_undo_auto_fill">Отменить заполнение</string>
     <string name="text_undo_script_change">Отменить изменение скрипта</string>
-    <string name="text_undo_simplified">Верни</string>
+    <string name="text_undo_simplified">Отмена</string>
     <string name="text_unfold_all">Развернуть всё</string>
     <string name="text_uninstall">Удалить</string>
     <string name="text_unit_days">Дней</string>
@@ -3402,7 +3402,7 @@
     <string name="text_working_dir_path">Путь к рабочему каталогу</string>
     <string name="text_working_dir_path_with_value">Рабочий каталог: %1$s</string>
     <string name="text_working_directory">Рабочий каталог</string>
-    <string name="text_write_secure_settings">Параметры безопасности записи</string>
+    <string name="text_write_secure_settings">Изменение защищенных настроек</string>
     <string name="text_write_system_settings">Запись системных настроек</string>
     <string name="text_writing_app_icon">Запись значка приложения</string>
     <string name="text_writing_manifest">Запись manifest</string>

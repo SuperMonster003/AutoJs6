@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_missing_plugin_guide_install">Установить</string>
+    <string name="dialog_button_missing_plugin_guide_suppress">Не напоминать до перезапуска</string>
+    <string name="text_missing_plugin_guide_channel_description">Показывается, когда скрипту нужен недоступный плагин</string>
+    <string name="text_missing_plugin_guide_channel_name">Недоступный плагин</string>
+    <string name="text_missing_plugin_guide_content">Скрипту нужны следующие плагины, но пригодная для использования версия не найдена (они не установлены или отключены в Центре плагинов):\n\n%1$s\n\nНачиная с AutoJs6 6.8.0, OpenCV, OCR, Node.js и другие возможности предоставляются плагинами. Нажмите \"Установить\", чтобы открыть мастер установки плагинов, в котором эти плагины уже выбраны.</string>
+    <string name="text_missing_plugin_guide_notification_content">%1$s недоступен. Нажмите, чтобы открыть мастер установки плагинов</string>
+    <string name="text_missing_plugin_guide_title">Требуется плагин</string>
+    <string name="text_plugin_install_wizard_preselection_unavailable">Нужные плагины уже установлены (возможно, отключены) или отсутствуют в индексе плагинов, поэтому выбор сделан по текущему профилю</string>
+    <string name="text_upgrade_guide_6_7_to_6_8">Обновление с 6.7 до 6.8</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_is_suspended_in_plugin_center">插件 \"%1$s\" 目前無法連線, 已被插件中心暫時關閉. 請開啟插件中心重新連線; vivo / ColorOS 等系統上亦需允許該插件應用程式在背景執行, 以及由其他應用程式啟動.</string>
+</resources>

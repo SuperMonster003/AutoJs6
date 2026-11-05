@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialog_button_missing_plugin_guide_install">安裝</string>
+    <string name="dialog_button_missing_plugin_guide_suppress">重新啟動前不再提示</string>
+    <string name="text_missing_plugin_guide_channel_description">指令碼需要的外掛無法使用時顯示</string>
+    <string name="text_missing_plugin_guide_channel_name">缺少外掛</string>
+    <string name="text_missing_plugin_guide_content">指令碼需要以下外掛, 但沒有找到可用的版本 (未安裝, 或在外掛中心關閉了):\n\n%1$s\n\n自 AutoJs6 6.8.0 起, OpenCV, OCR, Node.js 等功能改由外掛提供. 點選 \"安裝\" 開啟外掛安裝精靈, 這些外掛已預先選取.</string>
+    <string name="text_missing_plugin_guide_notification_content">%1$s 無法使用, 點選以開啟外掛安裝精靈</string>
+    <string name="text_missing_plugin_guide_title">需要外掛</string>
+    <string name="text_plugin_install_wizard_preselection_unavailable">所需外掛已安裝 (可能已關閉) 或未列於外掛索引, 已按目前設定檔選取</string>
+    <string name="text_upgrade_guide_6_7_to_6_8">從 6.7 升級至 6.8</string>
+</resources>

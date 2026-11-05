@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_plugin_is_suspended_in_plugin_center">プラグイン \"%1$s\" に現在接続できないため, プラグインセンターが一時的に無効にしました. プラグインセンターを開いて再接続してください. vivo, ColorOS などのシステムでは, プラグインアプリのバックグラウンド実行と, 他のアプリによる起動も許可してください.</string>
+</resources>
