@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import androidx.core.net.toUri
@@ -373,7 +374,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         // zh-CN: 插件中心关闭期间, 或被全屏系统安装界面停止期间 (ColorOS) 装入的插件同样执行全新安装后的自动启用 (维护者 2026-10-16 的决定).
         viewLifecycleOwner.lifecycleScope.launch {
             vm.freshInstalls.collect { packageNames ->
-                packageNames.forEach(::scheduleAutoEnableAfterInstall)
+                packageNames.forEach { packageName ->
+                    forgetEarlierOffAfterFreshInstall(contextRef, packageName)
+                    scheduleAutoEnableAfterInstall(packageName)
+                }
                 renderList()
             }
         }
@@ -756,7 +760,12 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         adapter.notifyDataSetChanged()
     }
 
-    private fun enableAidlPlugin(item: PluginCenterItem) {
+    /**
+     * Enables an AIDL plugin once a live probe succeeds. [afterInstall] marks the automatic enable after a fresh
+     * installation, which writes no lasting off before the probe and keeps a switch decided during it.
+     * zh-CN: 实时探测成功后启用 AIDL 插件. [afterInstall] 表示全新安装后的自动启用, 它在探测前不写入永久关闭, 并保留探测期间作出的开关决定.
+     */
+    private fun enableAidlPlugin(item: PluginCenterItem, afterInstall: AutoEnableAfterInstall? = null) {
         if (!PluginLocalNetworkPermission.isGranted(contextRef, item.packageName)) return
         val hostVersionError = buildHostVersionErrorIfNeeded(item)
         if (hostVersionError != null) {
@@ -766,8 +775,11 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
         // Keep the logical state disabled until the live probe succeeds. This prevents other
         // plugin consumers from selecting a known-bad package during the enable attempt.
+        // The automatic enable after an installation finds the plugin off already (suspended, or no record), and a
+        // lasting off written here would survive a host stopped during the probe (java-libraries ROADMAP Q8).
         // zh-CN: 实时探测成功前保持逻辑禁用, 避免其他插件调用方在启用过程中选中异常包.
-        vm.setEnabled(contextRef, item.packageName, false)
+        // 安装后的自动启用遇到的插件已处于关闭 (挂起或无记录), 在此写入的永久关闭会在探测期间宿主被结束时保留下来 (java-libraries ROADMAP Q8).
+        if (afterInstall == null) vm.setEnabled(contextRef, item.packageName, false)
         item.isEnabled = false
         item.enabledState = PluginEnabledState.DISABLED
         item.lastError = null
@@ -804,11 +816,46 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             }
 
             if (!PluginLocalNetworkPermission.isGranted(contextRef, item.packageName)) return@launch
+            // The user may switch the plugin off while the automatic enable probes it: that choice stays.
+            // zh-CN: 自动启用探测期间用户可能关闭了插件: 保留该选择.
+            if (afterInstall != null &&
+                !PluginEnableSuspension.mayAutoEnable(afterInstall.atInstall, PluginEnableStore.state(contextRef, item.packageName))
+            ) return@launch
             vm.setEnabled(contextRef, item.packageName, true)
             item.isEnabled = true
             item.enabledState = PluginEnabledState.READY
             item.lastError = null
             adapter.notifyDataSetChanged()
+        }
+    }
+
+    /**
+     * The automatic enable after a fresh installation, with the stored switch when the installation was observed.
+     * zh-CN: 全新安装后的自动启用, 附带观察到安装时存储的开关.
+     */
+    private class AutoEnableAfterInstall(val atInstall: PluginEnableSuspension.State?)
+
+    /**
+     * A fresh installation observed by Plugin Center starts from the default switch instead of an off an earlier
+     * installation of the package left behind (java-libraries ROADMAP appendix D Q8, see [PluginEnableSuspension.onFreshInstall]).
+     * zh-CN: 插件中心观察到的全新安装从默认开关开始, 不再沿用该包早先安装留下的关闭 (java-libraries ROADMAP 附录 D Q8, 参见 [PluginEnableSuspension.onFreshInstall]).
+     */
+    private fun forgetEarlierOffAfterFreshInstall(context: Context, packageName: String) {
+        val authorizedState = runCatching { PluginTrustManager.resolveTrustInfo(context, packageName).authorizedState }.getOrNull()
+        @Suppress("DEPRECATION")
+        val declaredAlignment = runCatching {
+            PluginNativeAlignmentPolicy.parse(
+                context.packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
+                    .metaData?.get(org.autojs.plugin.common.api.PluginCapabilityKeys.NATIVE_PAGE_ALIGNMENT),
+            )
+        }.getOrNull()
+        val alignment = declaredAlignment ?: vm.items.value.firstOrNull { it.packageName == packageName }?.nativePageAlignment
+        val needsAlignmentWarning = PluginNativeAlignmentPolicy.needsWarning(
+            alignment, org.autojs.autojs.core.plugin.nativealign.NativePageSize.current(),
+        )
+        val eligible = PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall(packageName, authorizedState, needsAlignmentWarning)
+        if (PluginEnableStore.onFreshInstall(context, packageName, eligible)) {
+            PluginCenterProcessLogger.i("Fresh installation of $packageName starts from the default switch: the off of an earlier installation was forgotten.")
         }
     }
 
@@ -1036,6 +1083,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     }
 
     private fun scheduleAutoEnableAfterInstall(packageName: String) {
+        val atInstall = PluginEnableStore.state(contextRef, packageName)
         viewLifecycleOwner.lifecycleScope.launch {
             repeat(8) { index ->
                 delay(if (index == 0) 500L else 700L)
@@ -1077,9 +1125,12 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     return@launch
                 }
 
+                // An off the user switched, or a policy wrote, after the installation is a decision and stays.
+                // zh-CN: 安装之后用户关闭或策略写入的关闭属于决定, 予以保留.
+                if (!PluginEnableSuspension.mayAutoEnable(atInstall, PluginEnableStore.state(contextRef, packageName))) return@launch
                 when (item.mechanism) {
                     PluginMechanism.SDK -> enableLegacyPlugin(item)
-                    PluginMechanism.AIDL -> enableAidlPlugin(item)
+                    PluginMechanism.AIDL -> enableAidlPlugin(item, AutoEnableAfterInstall(atInstall))
                 }
                 return@launch
             }
@@ -1125,6 +1176,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                             if (!replacing) {
                                 PluginRecentStore.setLastInstalled(packageName)
                                 PluginCenterAttentionStore.recordFreshInstall(context, packageName)
+                                forgetEarlierOffAfterFreshInstall(context, packageName)
                                 vm.load(context, forceRefreshIndex = false, sourceScope = sourceScope)
                                 scheduleAutoEnableAfterInstall(packageName)
                                 return

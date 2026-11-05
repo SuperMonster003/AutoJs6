@@ -794,7 +794,12 @@ class PluginCenterViewModel : ViewModel() {
         }
 
         val defaultEnabled = isInstalled && PluginDefaultEnabledPolicy.isEnabledByDefault(engine, trustInfo.authorizedState)
-        var enabled = enableStore.isEnabled(context, packageName, defaultEnabled = defaultEnabled)
+        // A row of a plugin that is not installed has no signer to read, so it always resolves as REQUIRED: it neither
+        // reads nor rewrites the stored switch, which stays as the package left it for its next installation (the
+        // policy writes below once switched an uninstalled plugin's on to a lasting off, java-libraries ROADMAP Q8).
+        // zh-CN: 未安装插件的条目读不到签名, 总会解析为 REQUIRED: 它既不读取也不改写存储的开关, 开关保持该包留下的状态,
+        // 供其下次安装使用 (下方的策略写入曾把已卸载插件的打开改写为永久关闭, java-libraries ROADMAP Q8).
+        var enabled = isInstalled && enableStore.isEnabled(context, packageName, defaultEnabled = defaultEnabled)
         if (trustInfo.authorizedState == PluginAuthorizedState.REQUIRED && enabled) {
             enableStore.setEnabled(context, packageName, false)
             enabled = false

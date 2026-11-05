@@ -38,4 +38,27 @@ internal object PluginEnableSuspension {
 
     /** The user's switch or a policy decision: the stored flag follows it and no suspension remains. zh-CN: 用户开关或策略决定: 存储的标志随之改变, 不再保留挂起. */
     fun onDecision(enabled: Boolean): State = State(enabled = enabled, suspended = false)
+
+    /**
+     * A fresh installation (not an update) that [eligible] allows ([PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall]).
+     * Android keeps the host's record across an uninstall, so the package may still carry an off from an earlier
+     * installation (the user's choice back then, a failed enable, a suspension). The automatic enable after an
+     * installation switches such a plugin on only once its probe succeeds, seconds later, and a host stopped in between
+     * kept the off for good (java-libraries ROADMAP appendix D Q8). The earlier off is forgotten instead (null: no record),
+     * so the default applies at once; an earlier on, and every state of an installation that is not eligible, are kept.
+     * zh-CN: [eligible] 允许的全新安装 (非更新). 宿主的记录在卸载后仍会保留, 因此该包可能还带着早先安装留下的关闭 (用户当时的选择,
+     * 启用失败, 挂起). 安装后的自动启用要等数秒后探测成功才会打开这种插件, 宿主在此期间被结束时关闭就会永久保留 (java-libraries
+     * ROADMAP 附录 D Q8). 现改为忘掉早先的关闭 (null: 无记录), 让默认值立即生效; 早先的打开以及不符合条件的安装的任何状态均保持不变.
+     */
+    fun onFreshInstall(state: State?, eligible: Boolean): State? = if (eligible && state?.enabled == false) null else state
+
+    /**
+     * Whether the automatic enable after a fresh installation may still switch the plugin on, given the stored switch
+     * when the installation was observed ([atInstall], after [onFreshInstall]) and [now]. No record, an enabled plugin,
+     * a suspension, or the unchanged switch of the installation may be switched on; an off without a suspension that
+     * appeared after the installation was decided by the user's switch or a policy refusal, and is kept.
+     * zh-CN: 全新安装后的自动启用是否仍可打开插件: [atInstall] 为观察到安装时 (经 [onFreshInstall] 后) 存储的开关, [now] 为当前开关.
+     * 无记录, 已启用, 挂起, 或与安装时相同的开关可以打开; 安装之后出现的非挂起关闭来自用户开关或策略拒绝, 予以保留.
+     */
+    fun mayAutoEnable(atInstall: State?, now: State?): Boolean = now == null || now.enabled || now.suspended || now == atInstall
 }

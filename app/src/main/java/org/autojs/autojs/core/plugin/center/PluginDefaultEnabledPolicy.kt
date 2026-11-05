@@ -53,4 +53,20 @@ object PluginDefaultEnabledPolicy {
             -> isEnabledByDefault(engine)
         PluginAuthorizedState.REQUIRED -> false
     }
+
+    /**
+     * Whether a fresh (non-replacing) installation of [packageName] forgets an off switch that an earlier installation
+     * of the package left behind ([PluginEnableSuspension.onFreshInstall]), decided when the installation is observed,
+     * before the engine is known. It holds where the default ([isEnabledByDefault]) and the automatic enable after an
+     * installation ([shouldAutoEnableAfterInstall]) agree: any authorized signer, since an official-signer engine with
+     * another signer stays off by default just as that automatic enable leaves it off. The Agent keeps a saved opt-out
+     * across installations, and a plugin that needs a native page alignment warning stays off.
+     * zh-CN: 全新 (非替换) 安装 [packageName] 时是否忘掉同一包早先安装留下的关闭开关 ([PluginEnableSuspension.onFreshInstall]),
+     * 在观察到安装时判断, 此时引擎尚未可知. 适用于默认值 ([isEnabledByDefault]) 与安装后自动启用 ([shouldAutoEnableAfterInstall])
+     * 结论一致的情形: 任一已授权签名, 因为仅官方签名默认启用的引擎在其他签名下默认关闭, 安装后的自动启用同样不会打开它.
+     * Agent 跨安装保留已保存的关闭, 需要原生页对齐警告的插件保持关闭.
+     */
+    fun forgetsEarlierOffOnFreshInstall(packageName: String, authorizedState: PluginAuthorizedState?, needsAlignmentWarning: Boolean): Boolean =
+        authorizedState != null && authorizedState != PluginAuthorizedState.REQUIRED &&
+                packageName != ThreeStoveAgentIds.DEFAULT_PACKAGE_NAME && !needsAlignmentWarning
 }

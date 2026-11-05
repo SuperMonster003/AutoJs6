@@ -63,6 +63,29 @@ object PluginEnableStore {
     @Suppress("UNUSED_PARAMETER")
     fun isSuspended(context: Context, packageName: String): Boolean = suspendedKey(packageName).get()
 
+    /** The stored switch of [packageName], null without a record. zh-CN: [packageName] 存储的开关, 无记录时为 null. */
+    @Suppress("UNUSED_PARAMETER")
+    internal fun state(context: Context, packageName: String): PluginEnableSuspension.State? =
+        key(packageName).storedOrNull()?.let { PluginEnableSuspension.State(enabled = it, suspended = suspendedKey(packageName).get()) }
+
+    /**
+     * Forgets the off an earlier installation left behind when Plugin Center observes a fresh installation that
+     * [eligible] allows (see [PluginEnableSuspension.onFreshInstall]); true when a record was removed.
+     * zh-CN: 插件中心观察到 [eligible] 允许的全新安装时, 忘掉早先安装留下的关闭 (参见 [PluginEnableSuspension.onFreshInstall]); 删除了记录时返回 true.
+     */
+    fun onFreshInstall(context: Context, packageName: String, eligible: Boolean): Boolean {
+        val current = state(context, packageName) ?: return false
+        if (PluginEnableSuspension.onFreshInstall(current, eligible) != null) return false
+        // Written at once: the point is that a host stopped right after the installation already has the default.
+        // zh-CN: 立即写入: 目的正是让安装后随即被结束的宿主已经得到默认值.
+        SettingsStores[NamedStores.PLUGIN_CENTER_ENABLE_STATE].edit(commit = true) {
+            remove(key(packageName).name)
+            remove(suspendedKey(packageName).name)
+        }
+        PluginStateChangeRegistry.notifyChanged(packageName)
+        return true
+    }
+
     /** One write of both keys, as the single SharedPreferences edit before. */
     private fun write(packageName: String, state: PluginEnableSuspension.State) = SettingsStores[NamedStores.PLUGIN_CENTER_ENABLE_STATE].edit {
         this[key(packageName)] = state.enabled

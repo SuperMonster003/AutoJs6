@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center
 
 import org.autojs.plugin.mcp.server.api.McpServerIds
+import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,5 +59,32 @@ class PluginDefaultEnabledPolicyTest {
         }
         assertFalse(PluginDefaultEnabledPolicy.shouldAutoEnableAfterInstall("paddle-ocr", PluginAuthorizedState.REQUIRED))
         assertFalse(PluginDefaultEnabledPolicy.shouldAutoEnableAfterInstall(null, PluginAuthorizedState.REQUIRED))
+    }
+
+    @Test
+    fun aFreshInstallationByAnAuthorizedSignerForgetsAnEarlierOff() {
+        val packageName = "io.github.supermonster003.autojs6.plugin.java.libraries"
+        for (state in listOf(PluginAuthorizedState.OFFICIAL, PluginAuthorizedState.TRUSTED, PluginAuthorizedState.USER_GRANTED)) {
+            assertTrue(state.name, PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall(packageName, state, needsAlignmentWarning = false))
+            // Wherever the default is on after that, the automatic enable after an installation switches the plugin on too.
+            for (engine in officialSignerEngines + listOf("java-libraries", null)) {
+                if (PluginDefaultEnabledPolicy.isEnabledByDefault(engine, state)) {
+                    assertTrue("$engine $state", PluginDefaultEnabledPolicy.shouldAutoEnableAfterInstall(engine, state))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun anUnknownSignerTheAgentAndAnAlignmentWarningKeepTheEarlierSwitch() {
+        val packageName = "io.github.supermonster003.autojs6.plugin.java.libraries"
+        assertFalse(PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall(packageName, PluginAuthorizedState.REQUIRED, needsAlignmentWarning = false))
+        assertFalse(PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall(packageName, null, needsAlignmentWarning = false))
+        assertFalse(PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall(packageName, PluginAuthorizedState.OFFICIAL, needsAlignmentWarning = true))
+        assertFalse(
+            PluginDefaultEnabledPolicy.forgetsEarlierOffOnFreshInstall(
+                ThreeStoveAgentIds.DEFAULT_PACKAGE_NAME, PluginAuthorizedState.OFFICIAL, needsAlignmentWarning = false,
+            ),
+        )
     }
 }
