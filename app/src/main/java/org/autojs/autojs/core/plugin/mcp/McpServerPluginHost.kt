@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Bundle
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.AidlPluginHost
@@ -77,7 +78,7 @@ object McpServerPluginHost {
         config: McpServerConfig,
         broker: IMcpHostCapabilityBroker,
         callback: IMcpServerCallback,
-    ): AidlPluginHost.LeasedCall<IMcpServerSession> = withContext(Dispatchers.IO) {
+    ): AidlPluginHost.LeasedCall<IMcpServerSession> = openingMcpServer {
         config.validate()?.let { error -> throw IllegalArgumentException("${error.code}: ${error.message}") }
         val target = selectOrThrow(context)
         if (config.useSavedSettings) {
@@ -169,5 +170,33 @@ object McpServerPluginHost {
         return resolved.mapNotNull { item ->
             item.serviceInfo?.let { service -> ComponentName(service.packageName, service.name) }
         }.toSet()
+    }
+}
+
+// The boundary lives outside McpServerPluginHost so that it does not initialize the object (its pooled host needs the main
+// Looper) and JVM tests reach the same code.
+// zh-CN: 边界放在 McpServerPluginHost 之外, 不触发对象初始化 (其池化宿主需要主线程 Looper), JVM 测试走同一段代码.
+
+/**
+ * The boundary of [McpServerPluginHost.openServer] (docs/memory/ROADMAP.md appendix C Q59): when the MCP switch is turned off while the server
+ * opens, the opening job is cancelled, and a session the plugin still opens would be dropped with its listener running and
+ * its dedicated binding bound. Such a session goes to [abandonMcpServer] instead.
+ * zh-CN: [McpServerPluginHost.openServer] 的边界 (docs/memory/ROADMAP.md 附录 C Q59): 服务打开期间关掉 MCP 开关会取消打开任务, 插件仍然打开的会话会被丢弃,
+ * 监听继续运行, 专用绑定保持绑定. 这样的会话改交 [abandonMcpServer].
+ */
+internal suspend fun openingMcpServer(
+    open: suspend CoroutineScope.() -> AidlPluginHost.LeasedCall<IMcpServerSession>,
+): AidlPluginHost.LeasedCall<IMcpServerSession> = AidlPluginHost.withContextAbandoningLate(Dispatchers.IO, ::abandonMcpServer, open)
+
+/**
+ * Ends a session opened after its caller was cancelled: `close()` also stops the listener on the plugin side (the host is
+ * going away on purpose), then the dedicated binding lease is closed even if the plugin did not answer.
+ * zh-CN: 结束调用方被取消之后才打开的会话: 插件侧的 `close()` 同时停止监听 (宿主有意离开), 之后即使插件未应答也关闭专用绑定租约.
+ */
+internal fun abandonMcpServer(late: AidlPluginHost.LeasedCall<IMcpServerSession>) {
+    try {
+        runCatching { late.value.close() }
+    } finally {
+        late.bindingLease.close()
     }
 }

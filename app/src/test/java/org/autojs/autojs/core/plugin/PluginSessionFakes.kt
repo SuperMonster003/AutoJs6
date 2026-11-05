@@ -80,14 +80,25 @@ private val unsafe: Unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").ru
  * zh-CN: 像插件宿主那样经 [AidlPluginHost.withContextAbandoningLate] 在 `Dispatchers.IO` 上运行 [open], 让它在调用方被取消之后
  * (会话打开期间脚本已停止) 才应答, 并等待 [abandon] 处理完毕.
  */
-internal fun <T> openAfterTheCallerWasCancelled(abandon: (T) -> Unit, open: suspend CoroutineScope.() -> T) {
+internal fun <T> openAfterTheCallerWasCancelled(abandon: (T) -> Unit, open: suspend CoroutineScope.() -> T) =
+    openThroughAfterTheCallerWasCancelled({ block -> AidlPluginHost.withContextAbandoningLate(Dispatchers.IO, abandon, block) }, open)
+
+/**
+ * Runs [open] through [boundary], the opening boundary of a plugin host (such as `McpServerPluginHost.openingServer`), lets it
+ * answer only after the caller was cancelled and waits until the boundary has abandoned what it returned.
+ * zh-CN: 经插件宿主的打开边界 [boundary] (例如 `McpServerPluginHost.openingServer`) 运行 [open], 让它在调用方被取消之后才应答, 并等待边界放弃其返回值.
+ */
+internal fun <T> openThroughAfterTheCallerWasCancelled(
+    boundary: suspend (suspend CoroutineScope.() -> T) -> T,
+    open: suspend CoroutineScope.() -> T,
+) {
     val calling = CountDownLatch(1)
     val answer = CountDownLatch(1)
     val failure = AtomicReference<Throwable?>()
     runBlocking {
         val job = launch(Dispatchers.Default) {
             try {
-                AidlPluginHost.withContextAbandoningLate(Dispatchers.IO, abandon) {
+                boundary {
                     calling.countDown()
                     answer.await()
                     open()

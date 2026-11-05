@@ -293,7 +293,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         item: ExplorerItem,
         action: ResolvedExplorerAction,
         options: ExplorerArchiveOpenRequestOptions,
-    ): ExplorerArchiveSessionConnection = withContext(Dispatchers.IO) {
+    ): ExplorerArchiveSessionConnection = openingExplorerArchiveSession {
         require(action.descriptor.presentation == ExplorerActionValues.PRESENTATION_HOST_EXPLORER) {
             "Explorer Action does not provide a host archive session"
         }

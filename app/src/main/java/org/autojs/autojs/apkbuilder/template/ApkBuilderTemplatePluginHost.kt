@@ -1,6 +1,8 @@
 package org.autojs.autojs.apkbuilder.template
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.center.PluginAbiUtils
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
@@ -116,7 +118,7 @@ object ApkBuilderTemplatePluginHost {
         request: ApkBuildRequest,
         callback: IApkBuildCallback?,
         preferredPackageName: String? = null,
-    ): OpenedBuildSession? {
+    ): OpenedBuildSession? = openingApkBuildSession {
         val appContext = context.applicationContext
         val requiredProtocolVersion = request.requiredProtocolVersion.takeIf { it > 0 }
             ?: ApkBuilderTemplateProtocol.REMOTE_BUILD_VERSION
@@ -125,7 +127,7 @@ object ApkBuilderTemplatePluginHost {
             .filter { preferredPackageName == null || it.serviceInfo.packageName == preferredPackageName }
             .toList()
 
-        val target = candidates.firstOrNull() ?: return null
+        val target = candidates.firstOrNull() ?: return@openingApkBuildSession null
         val warnings = hostCompatibilityWarnings(appContext, target.pluginInfo)
         ensureStrictTarget(appContext, target)
         val leasedSession = host.callWithDedicatedBindingLease(
@@ -140,9 +142,9 @@ object ApkBuilderTemplatePluginHost {
         val session = leasedSession.value
         if (session == null) {
             leasedSession.bindingLease.close()
-            return null
+            return@openingApkBuildSession null
         }
-        return OpenedBuildSession(target, session, warnings, leasedSession.bindingLease)
+        OpenedBuildSession(target, session, warnings, leasedSession.bindingLease)
     }
 
     suspend fun manageKeyStore(
@@ -456,5 +458,34 @@ object ApkBuilderTemplatePluginHost {
             warnings += "Plugin was not built for this AutoJs6 host version: plugin=${pluginInfo?.versionName}/${pluginInfo?.versionCode}, host=${BuildConfig.VERSION_NAME}/${BuildConfig.VERSION_CODE}"
         }
         return warnings
+    }
+}
+
+// The boundary lives outside ApkBuilderTemplatePluginHost so that it does not initialize the object (its pooled host needs
+// the main Looper) and JVM tests reach the same code.
+// zh-CN: 边界放在 ApkBuilderTemplatePluginHost 之外, 不触发对象初始化 (其池化宿主需要主线程 Looper), JVM 测试走同一段代码.
+
+/**
+ * The boundary of [ApkBuilderTemplatePluginHost.openBuildSession] (docs/memory/ROADMAP.md appendix C Q59): aborting a build interrupts the build thread
+ * that waits in `runBlocking` (RemoteApkBuildClient), which cancels the opening coroutine, and a build session the plugin
+ * still opens would be dropped with its dedicated binding bound. Such a session goes to [abandonApkBuildSession] instead.
+ * zh-CN: [ApkBuilderTemplatePluginHost.openBuildSession] 的边界 (docs/memory/ROADMAP.md 附录 C Q59): 中止构建会中断在 `runBlocking` 中等待的构建线程 (RemoteApkBuildClient),
+ * 打开协程随之取消, 插件仍然打开的构建会话会被丢弃, 专用绑定保持绑定. 这样的会话改交 [abandonApkBuildSession].
+ */
+internal suspend fun openingApkBuildSession(
+    open: suspend CoroutineScope.() -> ApkBuilderTemplatePluginHost.OpenedBuildSession?,
+): ApkBuilderTemplatePluginHost.OpenedBuildSession? =
+    AidlPluginHost.withContextAbandoningLate(Dispatchers.IO, { late -> late?.let(::abandonApkBuildSession) }, open)
+
+/**
+ * Closes a build session opened after its caller was cancelled (it was never started), then its dedicated binding lease
+ * even if the plugin did not answer.
+ * zh-CN: 关闭调用方被取消之后才打开的构建会话 (从未启动), 之后即使插件未应答也关闭其专用绑定租约.
+ */
+internal fun abandonApkBuildSession(late: ApkBuilderTemplatePluginHost.OpenedBuildSession) {
+    try {
+        runCatching { late.session.close() }
+    } finally {
+        late.bindingLease.close()
     }
 }

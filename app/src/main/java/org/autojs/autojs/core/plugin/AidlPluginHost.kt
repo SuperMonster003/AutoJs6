@@ -624,7 +624,15 @@ class AidlPluginHost<I : IInterface>(
         if (enforcePreBindValidator) preBindValidator?.invoke(context, serviceInfo)
         val appContext = context.applicationContext
         val entry = getOrCreateEntry(appContext, serviceInfo)
-        val proxy = PluginAutoWake.retryRefusedBind(appContext, serviceInfo.packageName, isDefaultEnabled(appContext, serviceInfo.packageName)) { awaitProxy(entry, bindTimeoutMs) }
+        val proxy = try {
+            PluginAutoWake.retryRefusedBind(appContext, serviceInfo.packageName, isDefaultEnabled(appContext, serviceInfo.packageName)) { awaitProxy(entry, bindTimeoutMs) }
+        } catch (e: CancellationException) {
+            // A caller cancelled while waiting for the connection (docs/memory/ROADMAP.md appendix C Q60) still schedules the idle
+            // unbind: awaitProxy cancelled the pending one, and without it the pooled binding stayed until the next call.
+            // zh-CN: 等待连接期间被取消的调用方同样安排空闲解绑 (docs/memory/ROADMAP.md 附录 C Q60): awaitProxy 已取消待执行的那一次, 否则池化绑定会一直保持到下一次调用.
+            touch(entry)
+            throw e
+        }
         return try {
             block(proxy)
         } catch (e: RemoteException) {
@@ -1062,10 +1070,18 @@ class AidlPluginHost<I : IInterface>(
                     waiters.clear()
                     list
                 }
+                var handedOver = false
                 pending.forEach { waiter ->
                     if (!waiter.isCompleted) {
                         waiter.resume(nextProxy)
+                        handedOver = true
                     }
+                }
+                // Every waiter gave up before the connection arrived (Q60): the idle unbind they scheduled ran while it was still
+                // connecting, or runs before it has been idle long enough, and is not repeated, so schedule it from now on.
+                // zh-CN: 连接到达之前所有等待者都已放弃 (Q60): 它们安排的空闲解绑执行时连接仍在进行, 或执行时空闲时长还不够, 且不会重复, 因此从现在起重新安排.
+                if (!handedOver) {
+                    scheduleIdleUnbind(this@PooledConnection)
                 }
             }
 
