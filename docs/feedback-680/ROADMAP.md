@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, 共 26 条, 8 / 26 完成)
+更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, 共 29 条, 14 / 29 完成)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -27,12 +27,13 @@
 | P5 引导与迁移说明 (F7) | 缺插件时弹引导对话框直达向导; 文档站有 "从 6.7 升级到 6.8" 页 (zh-Hans) | P5.1-P5.3 勾选 | 任一真机 | 1 (P1 之后) |
 | P6 收口 | changelog zh-Hans 6.8.1 条目; 本文与看板回填; 给维护者的群回复要点 | P6.1-P6.3 勾选 | 无 | 0.5 (P1-P5 之后) |
 | P7 服务端模式诊断 (F19, 2026-11-05 Q11 新增) | 抽屉 "服务端模式" 开关 "一点就自动关闭" 的四个嫌疑逐一复现或排除; 启动失败的原因用对话框说明 (权限 / 端口占用 / 其他), mDNS 注册失败不影响监听, 失败后再点能重新走完整流程; 给群友的回复要点写好 | P7.1-P7.3 勾选, AVD_API_37.1_16K 上四个嫌疑修复前后各有证据, G8441 正常路径与端口占用有证据 | AVD_API_37.1_16K (API 37) + G8441 BH900ASK9E (Android 9) | 1 |
+| P8 无障碍受限设置引导 (F20, 2026-11-05 Q12 新增) | 核实 Android 13 与 15+ 两种 "受限设置" 机制和解锁 / 绕过路径; 从系统无障碍页返回后服务仍未启用且安装来源可能受限时弹一次说明对话框 (去应用信息 / 改用 ADB 或 Shizuku / 查看说明), 无障碍服务管理器加 "受限设置" 一行, 启用失败说明加提示; 文档站 "受限设置" 一节与群回复要点 | P8.1-P8.3 勾选, AVD_API_33 与 AVD_API_36.1_16K 上修复前后各有证据 | AVD_API_36.1_16K (API 36) + AVD_API_33; HyperOS 真机可选 (维护者点按) | 1 |
 
-共 26 条: P1 5 条, P2 5 条, P3 4 条, P4 3 条, P5 3 条, P6 3 条, P7 3 条.
+共 29 条: P1 5 条, P2 5 条, P3 4 条, P4 3 条, P5 3 条, P6 3 条, P7 3 条, P8 3 条.
 
-并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P6 依赖全部 (含 P7).
+并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P6 依赖全部 (含 P7).
 
-进度 (2026-11-05): 8 / 26 (P2 5 条, P7 3 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片.
+进度 (2026-11-05): 14 / 29 (P2 5 条, P4 3 条, P7 3 条, P8 3 条). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成.
 
 ---
 
@@ -61,6 +62,7 @@
 | F17 | 体积与引擎的一般疑问 | 不立项 | 已有文档 | 无 |
 | F18 | so / dex 能否直接打包 | 不立项 | 已有打包能力 | 无 |
 | F19 | 升级 6.8 后抽屉 "服务端模式" 开关点一下又自动关闭, 重启手机无效 (群里这句也可能指同一人的无障碍问题 F20, 归属不确定; 与 H1 的表现吻合), 没有任何提示 (QQ 群, 2026-11-05, 维护者转述; 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 6.8.0 起 targetSdk 37, 服务端模式先申请 ACCESS_LOCAL_NETWORK (`JsonSocketServerTool.kt:26-30`, `32bcd6c594`); 抽屉开关切换走 `DrawerMenuToggleableItem.toggle` 的后台线程分支 (`JsonSocketServerTool` 未声明 `isInMainThread`, 客户端模式的 `JsonSocketClientTool.kt:75` 声明了), 而 `LocalNetworkPermission.request` 要在主线程注册生命周期观察者 (`LocalNetworkPermission.kt:46-48`), 异常被 `SocketItemHelper.toggle` 的 runCatching 吞掉, 疑为 API 37 未授权时静默回弹的根因 (P7.1 已在 AVD API 37 上复现确认, 见附录 C); 其他嫌疑: 端口 7347 被占用 (只有 toast), mDNS 注册异常, 启动时恢复监听与手动切换竞争 | P7 |
+| F20 | 无障碍服务在系统 "无障碍 > 已下载的应用" 里显示 "AutoJs6: 由受限设置控制", 灰色点不动; "上午还能用 ... 以前有时重新授权一下就行, 今天是点不动" (QQ 群, 2026-11-05, 维护者转述截图; 与 F19 同一反馈者, 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 系统 "受限设置" (Android 13 起: 经文件管理器 / 浏览器等软件包安装程序侧载的应用, 无障碍开关被锁, 需在应用信息页右上角菜单 "允许受限设置"); 宿主打开系统页后没有任何说明; 普通应用读不到 appop / ECM 状态 (需特权权限), 只能按安装来源 (packageSource) 与 "返回后服务仍未启用" 旁证判断 | P8 |
 
 正面反馈 (供 changelog 与文档措辞参考): 唤醒词场景 "爽爆了", 新向导 "现在这么牛逼了吗". 群友自发的绕过方法 (浏览器下载 APK, 复制链接, 多刷几次) 是 P1.2 兜底入口的直接依据.
 
@@ -163,6 +165,14 @@
 - [x] P7.2 修复: (a) 启动失败原因改为可见对话框: 权限被拒显示 "服务端模式需要本地网络权限" 并带 "去授权", 端口占用显示端口号与可能原因 (另一个 AutoJs6 变体 / 上次未退出的进程) 并带 "重试", 其他异常显示异常消息; 文案 zh-Hans + en 两套 strings (其余语言由维护者同步). (b) `DevPluginDiscovery.register` 的异常不得导致监听失败: 捕获, 记日志, 必要时 toast 一次, 监听继续. (c) H4 的状态复位与竞争: 失败后再次点击能重新走完整启动流程, 抽屉开关回弹前已给出原因. (d) 服务端连接管理器状态区显示最近一次启动失败的原因 (改动面大则登记待决). (e) changelog 6.8.1 zh-Hans 加一条通俗说明. 验收: 相关单元测试通过, `:app:compileDebugKotlin` 通过, 本地提交. 完成 (d9c5ece628): 开关改在主线程切换; `ServerModeStartFailureDialog` 分缺权限 ("授权" 再次申请, 永久拒绝时打开应用信息页) / 端口占用 / 其他 ("重试") 三种; `DevPluginService` 记最近一次失败, 管理器状态区显示; 局域网发现注册失败只 toast 一次, 监听继续; 字符串放新文件 `strings_server_mode.xml` (Q15); `ServerStartFailureTest` 6 例等 16 例 0 失败, 隔离克隆 `:app:assembleAppDebug` 通过.
 - [x] P7.3 验证与回复要点: 修复后的 debug 宿主在 AVD_API_37.1_16K 上四个嫌疑各验一次 (H1 看到对话框并在授权后成功启动; H2 对话框 + 重试; H3 监听不受影响; H4 不再静默), G8441 (Android 9, 不需要权限) 验正常路径与端口占用. 验收: `docs/feedback-680/evidence/p7-verify.md`; 群回复要点写到共享笔记 `p7-reply.md` (本地网络权限在 HyperOS 里的入口与名称, 怎样看提示, 6.8.1 的改动), 群回复由维护者自己发. 完成 (cfbd4a4c5f): AVD 8 / 8 PASS (含 "授权" 打开应用信息页, 权限条目不再被吞), G8441 4 / 4 PASS, 脚本 `tools/feedback-680/server_mode_switch_check.py` (Q16), `p7-verify.md`; 回复要点在共享笔记 `p7-reply.md` (含修复前的临时办法: 重开 AutoJs6 后先点抽屉 "本地网络权限"; HyperOS 上的名称未在真机核实).
 
+### P8 无障碍受限设置引导 (F20; AVD_API_36.1_16K + AVD_API_33; 2026-11-05 Q12 新增)
+
+机制 (P8.1 核实): Android 13 / 14 在经软件包安装程序从文件安装或更新时把 appop ACCESS_RESTRICTED_SETTINGS 设为 deny, 系统无障碍页条目外观正常但点开被拦, 每次侧载更新都重新受限; Android 15+ 由 EnhancedConfirmationManager 按安装来源判定, 条目变灰并显示 "由受限设置控制", 在应用信息页允许后侧载更新不再受限, 卸载重装会再受限. 写安全设置 (ADB 授权 WRITE_SECURE_SETTINGS / Shizuku / Root) 两种机制下都能绕过; shell 身份可 `cmd appops get / set` 精确读取与解除.
+
+- [x] P8.1 复现: AVD_API_33 与 AVD_API_36.1_16K 上经 "文件" 应用侧载, 记录 packageSource, appop, 系统页表现, 解锁路径与绕过方式; 核实宿主自身能读到什么. 验收: `docs/feedback-680/evidence/p8-reproduce.md`.
+- [x] P8.2 宿主引导: (a) 经 `AccessibilityTool.launchSettings` 打开系统无障碍页 (抽屉开关, 服务管理器, 启用失败说明, 脚本 `auto.launchSettings()` / `auto.start()` 的系统页回退) 后返回宿主时, 若服务仍未启用且安装来源可能受限 (`RestrictedSettings.assess`: API 33+, 来源非应用商店), 弹一次说明对话框 ("去应用信息" / "改用 ADB 或 Shizuku" / "查看说明"), 同一受限期 (按最后更新时间) 只弹一次; (b) 无障碍服务管理器加 "受限设置" 一行, 点按打开同一对话框; (c) 启用失败说明 (`explainFailure`) 加受限设置提示; (d) 文案 `strings_a11y_restricted_settings.xml` (values / values-en / values-zh, 其他 8 种语言由维护者同步); (e) changelog 6.8.1 zh-Hans 一条. 验收: RestrictedSettingsTest 等单元测试通过, `:app:compileAppDebugKotlin` 通过, 本地提交 `c5f54df7f0`.
+- [x] P8.3 验证与说明: 修复后的 debug 宿主在两台 AVD 上用 `tools/feedback-680/p8_restricted_settings_check.py` 跑侧载, 引导, 去应用信息, 同期不重复, 解锁, 开启, 更新后行为, 新受限期, 写安全设置绕过; 文档站 "自动化 > 受限设置" 一节; 群回复要点 (共享笔记 `p8-reply.md`, 群回复由维护者自己发). 验收: `docs/feedback-680/evidence/p8-verify.md`. 结果: AVD_API_33 与 AVD_API_36.1_16K 各 8 / 8 PASS (`d53632d7cb`); 解锁后侧载更新 API 33 重新受限, API 36 不再受限; HyperOS 真机未验证 (需维护者侧载并点按).
+
 ---
 
 ## 附录 A. 决策记录 (2026-11-05 两轮选择题)
@@ -178,10 +188,11 @@
 | Q7 | F7 做哪些 | 引导对话框 + 迁移页 (推荐) / 只做宿主对话框 / 只做文档 | 对话框 + 迁移页 -> D7 |
 | Q8 | F8 这轮修吗 | 修并在 AVD 验证 (推荐) / 暂缓 | 修 -> D8 |
 | Q11 | F19 服务端模式开关自动关闭 (2026-11-05 追加反馈) 怎么处理 | 新增阶段 P7 (服务端模式诊断) 并立即发卡片 / 其他选项见调度会话 | 已决 2026-11-05, 维护者选: 新增 P7 并立即发卡片 -> P7 |
+| Q12 | F20 无障碍 "由受限设置控制" 点不动 (2026-11-05 追加反馈, 与 F19 同一反馈者) 怎么处理 | 新增阶段 P8 (受限设置引导) 并立即发卡片 / 其他选项见调度会话 | 已决 2026-11-05, 维护者选: 新增 P8 并立即发卡片 -> P8 |
 
 ## 附录 B. 待决事项
 
-格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q12 起 (Q11 已用于 P7).
+格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q23 起 (Q11 已用于 P7, Q12 已用于 P8; Q13-Q22 已由子会话在看板登记).
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
@@ -189,6 +200,10 @@
 - Q16 [已按推荐先行待确认] `tools/feedback-680/` 被 .gitignore 的 `/tools/*` 忽略 (目录里另有其他会话的未跟踪脚本), P7 的 `server_mode_switch_check.py` 怎么入库: A 只对本脚本 `git add -f`, .gitignore 不动 (推荐, 已先行, d9c5ece628) / B 按仓库惯例在 .gitignore 加 `!/tools/feedback-680/`, `!/tools/feedback-680/**`, `/tools/feedback-680/__pycache__/` (其他会话的脚本随之显示为未跟踪, 由各自会话或 P6 提交). 影响 P7.3 及其他子会话的复测脚本. 改选返工: B 约 2 分钟.
 - Q17 [已按推荐先行待确认] F5 项目主脚本在子目录 (main 为 `/src/main.js`) 时, 主脚本里的顶层相对 require (如 `require('./core/Core.js')`) 以项目根 (运行时 cwd) 为起点解析, 不以主脚本所在目录为起点; 模块放在 `src/core/` 下仍报 "Cannot find module './core/Core.js'" (宿主现有语义, 本次未改). 选项: A 保持现有语义, 在群回复与文档里说明 "相对 require 以项目根为起点, 或写成 `./src/core/Core.js`" (推荐, 已先行, 不改代码) / B 顶层 require 在项目根找不到时再按主脚本所在目录找一次 (只影响原本会报错的情况) / C 项目运行时把 cwd 改为主脚本所在目录 (会改变 files 等相对路径的含义, 不推荐). 影响 P2.1, P6.3. 改选返工: B 约 1-2 小时 (ScriptRequire 回退 + 单测 + AVD 复测), C 约 1 小时另需排查相对路径兼容.
 - Q18 [已按推荐先行待确认] F2 宿主在后台被系统结束后, 切回的日志页是空的 (控制台条目只在内存里, 深色主题下即 "一片黑"; XQ-AT72 用 `am kill` 复现): A 日志页列表上方显示一行说明 "AutoJs6 在后台被系统结束前的日志已无法查看 (日志仅保存在内存中)", 点按或清空日志后隐藏 (推荐, 已先行; 判定为保存状态来自先前进程且当时有条目) / B 把控制台条目持久化到文件, 进程重启后恢复 (需定条数 / 体积上限, 隐私与写盘开销) / C 保持空白页. 影响 P4.3. 改选返工: B 约半天 (可保留 A 的提示作降级), C 约 10 分钟.
+- Q19 [已按推荐先行待确认] F20 宿主是否借 Shizuku / Root 精确判断并一键解除受限设置 (shell 身份 `cmd appops get / set org.autojs.autojs6 ACCESS_RESTRICTED_SETTINGS` 能读能解, API 33 与 36.1 都有效): A 本阶段不做, 引导按安装来源旁证判断, 替代入口只说明 ADB 授权 / Shizuku / Root 启用服务 (推荐, 已先行) / B 有 Shizuku 或 Root 时先精确判断, 受限时对话框加 "用 Shizuku / Root 解除". 影响 P8.2. 改选返工: B 约 2-3 小时.
+- Q20 [已按推荐先行待确认] F20 安装来源未知 (packageSource 0 / 1 或读不到, 如 adb 安装 / 覆盖安装) 时也弹引导: A 也弹 (推荐, 已先行; 受限后 adb 覆盖安装保留限制而来源变成 0 / 1; 代价是从未受限的 adb 安装用户在系统页没开服务就返回时每个安装期看到一次) / B 只在来源为本地文件 / 下载文件 (3 / 4) 时弹. 影响 P8.2. 改选返工: B 约 10 分钟.
+- Q21 [已按推荐先行待确认] F20 引导的触发入口: A 凡经 `AccessibilityTool.launchSettings` 打开系统无障碍页都触发, 含脚本 `auto.launchSettings()` 与 `auto.start()` 的系统页回退 (推荐, 已先行) / B 只在宿主界面入口触发. 影响 P8.2. 改选返工: B 约 20 分钟.
+- Q22 [已按推荐先行待确认] F20 受限期按最后更新时间划分, Android 15+ 解锁后侧载更新并不重新受限, 但更新后若服务未开且从系统页返回会再提示一次: A 保持, 每次安装 / 更新后最多一次 (推荐, 已先行; HyperOS 4 / Android 17 更新后是否重新受限未核实) / B Android 15+ 改按首次安装时间划分. 影响 P8.2. 改选返工: B 约 15 分钟.
 
 ## 附录 C. 证据
 
@@ -207,6 +222,9 @@
 - 2026-11-05, P4.1, XQ-AT72 QV710AF65F (API 31), 6640 (修复前), 复现: 编辑器未保存草稿 258032 字符时保存状态 527892 字节, 切后台即 TransactionTooLargeException 崩溃 (250032 字符 511752 字节正常); 宿主被 `am kill` 后切回日志页为空 (#212121, 均值 33.0 / 标准差 0.0), 编辑器草稿完整; 常驻开 / 关自然后台 30 分钟与 21 次内存压力都未被系统结束 (adj 700), 缩略图变黑未复现 (无 vivo 设备), `p4.1-XQ-AT72-6640-2026-11-05.md`
 - 2026-11-05, P4.2, AVD_API_33 (API 33) + XQ-AT72 QV710AF65F (API 31), 6640, PASS: EditorRecreationDeviceTest 6 / 6 (保存状态 11792-44460 字节, 草稿文件路径约 12 KB), LogActivityStateRestoreDeviceTest 4 / 4; 不保留活动往返日志页 300 行完整停在最新条目, `p4.2-XQ-AT72-AVD_API_33-6640-2026-11-05.md`
 - 2026-11-05, P4.3, XQ-AT72 QV710AF65F (API 31) + AVD_API_33 (API 33), 6640, PASS: 草稿阈值 256 K -> 16 K 字符, 258030 字符草稿保存状态 11936 字节无崩溃 (AVD 262143 字符 536296 -> 12260 字节); 进程结束后日志页显示 "先前日志已无法查看" 说明 (Q18 A 已先行), `p4.3-XQ-AT72-AVD_API_33-6640-2026-11-05.md`
+- 2026-11-05, P8.1, AVD_API_33 (API 33) + AVD_API_36.1_16K (API 36), 5282 (6.8.0) + 6640 (修复前), 复现: 经 "文件" 应用侧载 packageSource 3; API 33 appop deny, 条目外观正常但点开被拦, shell 解锁后再侧载又变 deny; API 36 appop default, 条目变灰 "Controlled by Restricted Setting" (与 F20 截图一致), 菜单 "Allow restricted settings" 解锁后侧载更新仍为 allow; 受限时写安全设置两台都能启用服务; 宿主读 appop / ECM 状态都抛 SecurityException, 只能读 packageSource 与 lastUpdateTime, `p8-reproduce.md`
+- 2026-11-05, P8.3, AVD_API_33 (API 33), 6640 (c5f54df7f0), PASS: R1-R6 / R8 / R9 8 / 8 (侧载后 appop deny, 从系统页返回弹出引导, "去应用信息" 直达应用信息页, 同一受限期不重复, shell 解锁后开关可开, 新受限期再弹, appop deny 下 WRITE_SECURE_SETTINGS + `auto.start()` 启用并绑定); R7 解锁后侧载更新重新受限 (appop deny), `p8-verify.md`
+- 2026-11-05, P8.3, AVD_API_36.1_16K (API 36), 6640 (c5f54df7f0), PASS: R1-R6 / R8 / R9 8 / 8 (appop default + ECM, 经菜单 "Allow restricted settings" 解锁, appop default 下 WRITE_SECURE_SETTINGS 绕过); R7 解锁后侧载更新不重新受限 (appop allow), `p8-verify.md`
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 
@@ -217,6 +235,7 @@
 - 日志页与主题: `LogActivity`, `res/values/styles.xml`.
 - 缺插件提示: `J/core/opencv/OpenCVHelper.java`, `J/core/plugin/opencv/OpenCvPluginHost.kt`, `J/engine/module/PluginModuleScriptProvider.kt`, `J/core/plugin/scriptmodule/ScriptModulePluginMessages.kt`.
 - 服务端模式 (P7): `J/app/tool/JsonSocketServerTool.kt`, `AbstractJsonSocketTool.kt`; `J/ui/main/drawer/DrawerFragment.kt` (服务端模式条目), `DrawerMenuToggleableItem.kt`, `SocketItemHelper.kt`; `J/pluginclient/DevPluginService.kt` (`enableLocalServer`, `Port.AJ_SERVER` = 7347), `JsonSocketServer.kt`, `DevPluginDiscovery.kt`, `RemoteServerStarter.kt`; `J/permission/LocalNetworkPermission.kt`; `J/ui/devplugin/ServerModeManagerDialog.kt`; 证据 `docs/feedback-680/evidence/p7-reproduce.md`, `p7-verify.md`.
+- 无障碍受限设置 (P8): `J/core/accessibility/control/RestrictedSettings.kt` (判断), `J/ui/accessibility/A11yRestrictedSettingsGuide.kt` (对话框与触发), `A11yServiceManagerDialog.kt` (状态行); `J/core/accessibility/AccessibilityTool.kt` (`launchSettings` 布防, `explainFailure`), `diagnostics/A11yServiceDiagnostics.kt`; `J/AbstractAutoJs.kt` (`onActivityResumed`); `MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD`; 文案 `res/values*/strings_a11y_restricted_settings.xml`; 复测脚本 `tools/feedback-680/p8_restricted_settings_check.py`; 文档站 `api/automator.md` (受限设置); 证据 `docs/feedback-680/evidence/p8-reproduce.md`, `p8-verify.md`.
 - Stove: 宿主 `ThreeStoveAgentAttachRequestReceiver.kt`, `ThreeStoveAgentPluginHost.kt`, `PluginToolRegistry.kt`, `NodeBridgePluginToolsBridge.kt`; 插件仓库 `AutoJs6-Plugin-Three-Stove-Agent` (`LauncherActivity.kt:214-243`, `ThreeStoveAgentPluginInfo.kt:56`, `values-zh/strings.xml:128, 142-143`, `ROADMAP.md`).
 - Macaw (只读, 转出): `AutoJs6-Plugin-Three-Macaw-Speech` (`ResidentWake.kt`, `ResidentWakeService.kt`, `SessionTable.kt`, `ThreeMacawSpeechService.kt`, `ROADMAP.md` D30 / D39 / P10).
 - 文档站: `AutoJs6-Documentation/api/plugins.md`, `api/bundledLibraries.md`, `api/image.md`, `api/pinyin4j.md`.
