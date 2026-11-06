@@ -2668,6 +2668,90 @@
         }
       ]
     },
+    "camera": {
+      "doc": "AutoJs6 Camera API",
+      "members": [
+        {
+          "name": "CameraError",
+          "kind": "variable",
+          "doc": "CameraError: Camera.ErrorConstructor;",
+          "signature": "CameraError: Camera.ErrorConstructor;"
+        },
+        {
+          "name": "isAvailable",
+          "kind": "function",
+          "doc": "isAvailable(): boolean;",
+          "signature": "isAvailable(): boolean;",
+          "signatures": [
+            "isAvailable(): boolean;",
+            "isAvailable<R extends Promise<boolean>>(): R;",
+            "isAvailable(callback: Camera.DiscoveryCallback<boolean>): void;"
+          ]
+        },
+        {
+          "name": "capabilities",
+          "kind": "function",
+          "doc": "capabilities(): Camera.Capabilities;",
+          "signature": "capabilities(): Camera.Capabilities;",
+          "signatures": [
+            "capabilities(): Camera.Capabilities;",
+            "capabilities<R extends Promise<Camera.Capabilities>>(): R;",
+            "capabilities(callback: Camera.DiscoveryCallback<Camera.Capabilities>): void;"
+          ]
+        },
+        {
+          "name": "requestPermission",
+          "kind": "function",
+          "doc": "requestPermission(): boolean;",
+          "signature": "requestPermission(): boolean;",
+          "signatures": [
+            "requestPermission(): boolean;",
+            "requestPermission<R extends Promise<boolean>>(): R;",
+            "requestPermission(callback: Camera.DiscoveryCallback<boolean>): void;"
+          ]
+        },
+        {
+          "name": "list",
+          "kind": "function",
+          "doc": "list(): Camera.CameraInfo[];",
+          "signature": "list(): Camera.CameraInfo[];",
+          "signatures": [
+            "list(): Camera.CameraInfo[];",
+            "list<R extends Promise<Camera.CameraInfo[]>>(): R;",
+            "list(callback: Camera.DiscoveryCallback<Camera.CameraInfo[]>): void;"
+          ]
+        },
+        {
+          "name": "open",
+          "kind": "function",
+          "doc": "open(options?: Camera.OpenOptions): Camera.Session;",
+          "signature": "open(options?: Camera.OpenOptions): Camera.Session;"
+        },
+        {
+          "name": "capture",
+          "kind": "function",
+          "doc": "capture(options?: Camera.ModuleCaptureOptions): ImageWrapper | null;",
+          "signature": "capture(options?: Camera.ModuleCaptureOptions): ImageWrapper | null;"
+        },
+        {
+          "name": "captureAsync",
+          "kind": "function",
+          "doc": "captureAsync(options?: Camera.ModuleCaptureOptions): Promise<ImageWrapper | null>;",
+          "signature": "captureAsync(options?: Camera.ModuleCaptureOptions): Promise<ImageWrapper | null>;"
+        }
+      ]
+    },
+    "camera.CameraError": {
+      "doc": "AutoJs6 camera.CameraError API",
+      "members": [
+        {
+          "name": "prototype",
+          "kind": "variable",
+          "doc": "prototype: CameraError;",
+          "signature": "prototype: CameraError;"
+        }
+      ]
+    },
     "cheerio": {
       "doc": "AutoJs6 cheerio API",
       "members": [
@@ -34605,8 +34689,8 @@
         {
           "name": "export",
           "kind": "function",
-          "doc": "export(path?: string | null, categories?: Settings.CategoryId | string | (Settings.CategoryId | string)[] | null): Settings.ExportResult;",
-          "signature": "export(path?: string | null, categories?: Settings.CategoryId | string | (Settings.CategoryId | string)[] | null): Settings.ExportResult;"
+          "doc": "export(path?: string | null, categories?: Settings.CategoryId | Settings.PluginCategoryId | string | (Settings.CategoryId | Settings.PluginCategoryId | string)[] | null): Settings.ExportResult;",
+          "signature": "export(path?: string | null, categories?: Settings.CategoryId | Settings.PluginCategoryId | string | (Settings.CategoryId | Settings.PluginCategoryId | string)[] | null): Settings.ExportResult;"
         },
         {
           "name": "categories",
@@ -35156,10 +35240,38 @@
           "signature": "tagAsync(file: string, options?: Speech.TagOptions | null): Promise<Speech.Tagging>;"
         },
         {
+          "name": "prepare",
+          "kind": "function",
+          "doc": "prepare(options?: Speech.PrepareOptions | null): Speech.Lease;",
+          "signature": "prepare(options?: Speech.PrepareOptions | null): Speech.Lease;"
+        },
+        {
+          "name": "prepareAsync",
+          "kind": "function",
+          "doc": "prepareAsync(options?: Speech.PrepareOptions | null): Promise<Speech.Lease>;",
+          "signature": "prepareAsync(options?: Speech.PrepareOptions | null): Promise<Speech.Lease>;"
+        },
+        {
+          "name": "release",
+          "kind": "function",
+          "doc": "release(leaseId: string): boolean;",
+          "signature": "release(leaseId: string): boolean;",
+          "signatures": [
+            "release(leaseId: string): boolean;",
+            "release(): number;"
+          ]
+        },
+        {
           "name": "models",
           "kind": "variable",
           "doc": "models: Speech.Models;",
           "signature": "models: Speech.Models;"
+        },
+        {
+          "name": "resident",
+          "kind": "variable",
+          "doc": "resident: Speech.Resident;",
+          "signature": "resident: Speech.Resident;"
         },
         {
           "name": "speaker",
@@ -35225,6 +35337,53 @@
           "kind": "function",
           "doc": "refreshCatalog(): { version: number; updated: boolean; };",
           "signature": "refreshCatalog(): { version: number; updated: boolean; };"
+        }
+      ]
+    },
+    "speech.resident": {
+      "doc": "AutoJs6 speech.resident API",
+      "members": [
+        {
+          "name": "get",
+          "kind": "function",
+          "doc": "get(): ResidentConfig;",
+          "signature": "get(): ResidentConfig;"
+        },
+        {
+          "name": "set",
+          "kind": "function",
+          "doc": "set(config: { rules: readonly (string | ResidentRule)[]; } | readonly (string | ResidentRule)[]): ResidentConfig;",
+          "signature": "set(config: { rules: readonly (string | ResidentRule)[]; } | readonly (string | ResidentRule)[]): ResidentConfig;"
+        },
+        {
+          "name": "enable",
+          "kind": "function",
+          "doc": "enable(): ResidentSwitch;",
+          "signature": "enable(): ResidentSwitch;"
+        },
+        {
+          "name": "disable",
+          "kind": "function",
+          "doc": "disable(): ResidentSwitch;",
+          "signature": "disable(): ResidentSwitch;"
+        },
+        {
+          "name": "enabled",
+          "kind": "variable",
+          "doc": "enabled: boolean;",
+          "signature": "enabled: boolean;"
+        },
+        {
+          "name": "on",
+          "kind": "function",
+          "doc": "on(event: \"hit\", listener: (hit: ResidentHit) => void): void;",
+          "signature": "on(event: \"hit\", listener: (hit: ResidentHit) => void): void;"
+        },
+        {
+          "name": "off",
+          "kind": "function",
+          "doc": "off(event: \"hit\", listener?: (hit: ResidentHit) => void): void;",
+          "signature": "off(event: \"hit\", listener?: (hit: ResidentHit) => void): void;"
         }
       ]
     },
@@ -38176,6 +38335,7 @@
     "$mail": "mail",
     "$epub": "epub",
     "$gallery": "gallery",
+    "$camera": "camera",
     "$speech": "speech",
     "$terminal": "terminal",
     "$media": "media",

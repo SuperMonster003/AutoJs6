@@ -207,6 +207,8 @@ internal class SpeechWakeRunner(
                     }
                 }
                 SpeechContract.EVENT_WARNING -> controller.warning(event.payload)
+                SpeechContract.EVENT_PAUSED -> controller.paused(event.payload)
+                SpeechContract.EVENT_RESUMED -> controller.resumed(event.payload)
                 SpeechContract.EVENT_ERROR -> controller.error(event.error ?: SpeechErrorMapper.normalize(SpeechErrorCodes.INTERNAL, null), convertError)
                 SpeechContract.EVENT_END -> end(event.payload[SpeechResultKeys.REASON] as? String ?: SpeechContract.REASON_ERROR)
             }

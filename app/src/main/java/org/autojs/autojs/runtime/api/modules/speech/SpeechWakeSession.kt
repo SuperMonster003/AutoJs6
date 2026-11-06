@@ -18,11 +18,12 @@ import java.util.concurrent.atomic.AtomicReference
  * `error(SpeechError)` and `end({ reason })`, the properties `keywords`, `id`, `modelId`, `startedAt`, `state`, `reason`
  * and `isEnded`, and the methods `stop()` and `isActive()`. With `thenListen` every `wake` event carries `listen`, the
  * [SpeechSession] of the dictation round that follows the hit; the rounds share this session's dispatcher, so this
- * session's `end` is the single terminal event.
+ * session's `end` is the single terminal event. A session opened with `background` also has `paused({ reason })` and
+ * `resumed({ reason })` (contract version 3, roadmap D190).
  * zh-CN: 脚本可见的 `SpeechWakeSession` (3-Macaw Speech 路线图 D18, 附录 B.3): 带事件 `ready`, `wake({ keyword, score, timestampMillis, listen? })`,
  * `warning`, `error(SpeechError)` 与 `end({ reason })` 的 `EventEmitter`, 属性 `keywords`, `id`, `modelId`, `startedAt`, `state`, `reason` 与
  * `isEnded`, 方法 `stop()` 与 `isActive()`. 有 `thenListen` 时每个 `wake` 事件带 `listen`, 即命中后听写轮次的 [SpeechSession]; 各轮次共用本会话的
- * 分发器, 因此本会话的 `end` 是唯一的终结事件.
+ * 分发器, 因此本会话的 `end` 是唯一的终结事件. 以 `background` 打开的会话另有 `paused({ reason })` 与 `resumed({ reason })` (契约版本 3, 路线图 D190).
  */
 class SpeechWakeSession internal constructor(
     internal val dispatcher: SpeechAsyncDispatcher,
@@ -155,6 +156,17 @@ class SpeechWakeSession internal constructor(
     private fun warning(payload: Map<String, Any?>): Boolean =
         dispatcher.dispatchValues(arrayOf(payload)) { mapped -> emit(SpeechContract.EVENT_WARNING, mapped[0]) }
 
+    /**
+     * `paused({ reason })` or `resumed({ reason })` of a session opened with `background` (contract version 3, 3-Macaw Speech
+     * roadmap D190, D230): the session stays active; [reason] names the kind of session that paused it or just ended.
+     * zh-CN: 以 `background` 打开的会话的 `paused({ reason })` 或 `resumed({ reason })` (契约版本 3, 3-Macaw Speech 路线图 D190, D230): 会话保持
+     * active; reason 为让它暂停或刚结束的会话类别.
+     */
+    private fun pause(event: String, payload: Map<String, Any?>): Boolean {
+        val values = linkedMapOf<String, Any?>(SpeechResultKeys.REASON to payload[SpeechResultKeys.REASON])
+        return dispatcher.dispatchValues(arrayOf(values)) { mapped -> emit(event, mapped[0]) }
+    }
+
     private fun error(error: SpeechError, convert: (SpeechError) -> Any?): Boolean =
         dispatcher.dispatchValues(emptyArray()) { emit(SpeechContract.EVENT_ERROR, convert(error)) }
 
@@ -248,6 +260,10 @@ class SpeechWakeSession internal constructor(
         fun wake(payload: Map<String, Any?>, listen: SpeechSession?): Boolean = session.wake(payload, listen)
 
         fun warning(payload: Map<String, Any?>): Boolean = session.warning(payload)
+
+        fun paused(payload: Map<String, Any?>): Boolean = session.pause(SpeechContract.EVENT_PAUSED, payload)
+
+        fun resumed(payload: Map<String, Any?>): Boolean = session.pause(SpeechContract.EVENT_RESUMED, payload)
 
         fun error(error: SpeechError, convert: (SpeechError) -> Any? = { it }): Boolean = session.error(error, convert)
 

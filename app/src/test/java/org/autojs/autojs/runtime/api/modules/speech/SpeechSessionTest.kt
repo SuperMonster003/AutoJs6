@@ -284,6 +284,24 @@ class SpeechSessionTest {
         assertEquals(listOf("wake"), events.map { it.first })
     }
 
+    @Test
+    fun backgroundWakeSessionsReportPausedAndResumedWithTheirReasonWhileStayingActive() {
+        val d = Dispatching()
+        val wakeController = SpeechWakeSession.Controller(d.dispatcher, ScriptBridges(), listOf("hey macaw"))
+        val runner = SpeechWakeRunner(wakeController, thenListen = false, newRound = { fail("no rounds"); throw AssertionError() })
+        val events = ArrayList<Pair<String, Any?>>()
+        record(wakeController.session, events, "ready", "paused", "resumed", "wake", "end")
+        runner.wakeSink.onEvent(SpeechEvent(SpeechContract.EVENT_READY, mapOf(SpeechResultKeys.SESSION_ID to "w1")))
+        runner.wakeSink.onEvent(SpeechEvent(SpeechContract.EVENT_PAUSED, mapOf(SpeechResultKeys.REASON to "listen", "version" to 3)))
+        assertEquals("a paused session stays active", "active", wakeController.session.state)
+        runner.wakeSink.onEvent(SpeechEvent(SpeechContract.EVENT_RESUMED, mapOf(SpeechResultKeys.REASON to "listen")))
+        runner.wakeSink.onEvent(SpeechEvent(SpeechContract.EVENT_WAKE, mapOf(SpeechResultKeys.KEYWORD to "hey macaw")))
+        runner.wakeSink.onEvent(SpeechEvent(SpeechContract.EVENT_END, mapOf(SpeechResultKeys.REASON to SpeechContract.REASON_STOPPED)))
+        assertEquals(listOf("ready", "paused", "resumed", "wake", "end"), events.map { it.first })
+        assertEquals("only the reason reaches the script", mapOf(SpeechResultKeys.REASON to "listen"), events[1].second)
+        assertEquals(mapOf(SpeechResultKeys.REASON to "listen"), events[2].second)
+    }
+
     private inline fun codeOf(block: () -> Any?): String {
         try {
             block()
