@@ -36,6 +36,7 @@ class ThreeStoveAgentGuide(private val context: Context) : DefaultLifecycleObser
             null -> Unit
             ThreeStoveAgentAttachRequestReceiver.ForegroundRequest.Unauthorized -> openPluginCenter(context)
             is ThreeStoveAgentAttachRequestReceiver.ForegroundRequest.Attach -> connect(request.configuration)
+            is ThreeStoveAgentAttachRequestReceiver.ForegroundRequest.Dropped -> owner.requestDropped(request.reason)
         }
     }
 

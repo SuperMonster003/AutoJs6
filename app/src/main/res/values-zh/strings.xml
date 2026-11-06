@@ -3254,6 +3254,7 @@
     <string name="text_three_stove_agent_unavailable_not_installed">请在插件中心安装 3-Stove Agent.</string>
     <string name="text_three_stove_agent_unavailable_not_trusted">请在插件中心授权 3-Stove Agent. 如果其签名未被识别, 请在 3-Stove Agent 中打开 AutoJs6 以确认签名.</string>
     <string name="text_three_stove_agent_unavailable_request_dropped">连接请求未通过校验, 或脚本目录设置无效. 请将 3-Stove Agent 更新到最新版本后重试.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">3-Stove Agent 设置的脚本目录未被接受: 每个目录必须已存在且位于共享存储中 (不在隐藏目录或 Android/data, Android/obb 下), 并且不是 AutoJs6 工作目录的上级目录. 请在 3-Stove Agent 的设置中修改脚本目录后重试.</string>
     <string name="text_time">时间</string>
     <string name="text_time_count_limit">最多 %1$d 个时刻</string>
     <string name="text_time_format">时间格式</string>

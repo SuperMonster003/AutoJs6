@@ -3254,6 +3254,7 @@
     <string name="text_three_stove_agent_unavailable_not_installed">Install 3-Stove Agent from the Plugin Center.</string>
     <string name="text_three_stove_agent_unavailable_not_trusted">Authorize 3-Stove Agent in the Plugin Center. If its signature is not recognized, open AutoJs6 from 3-Stove Agent to confirm it.</string>
     <string name="text_three_stove_agent_unavailable_request_dropped">The connection request failed verification or had invalid script directory settings. Update 3-Stove Agent to the latest version and try again.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">The script directories set in 3-Stove Agent were not accepted: each directory must exist in shared storage (not in a hidden directory or under Android/data or Android/obb) and must not be a parent of the AutoJs6 working directory. Change the script directories in the 3-Stove Agent settings and try again.</string>
     <string name="text_time">Time</string>
     <string name="text_time_count_limit">At most %1$d times</string>
     <string name="text_time_format">Time format</string>

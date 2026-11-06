@@ -3258,6 +3258,7 @@
     <string name="text_three_stove_agent_unavailable_not_installed">プラグインセンターから 3-Stove Agent をインストールしてください.</string>
     <string name="text_three_stove_agent_unavailable_not_trusted">プラグインセンターで 3-Stove Agent を承認してください. 署名が認識されない場合は, 3-Stove Agent から AutoJs6 を開いて署名を確認してください.</string>
     <string name="text_three_stove_agent_unavailable_request_dropped">接続リクエストが検証に失敗したか, スクリプトディレクトリの設定が無効です. 3-Stove Agent を最新バージョンに更新してから, もう一度お試しください.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">3-Stove Agent で設定されたスクリプトディレクトリは受け付けられませんでした: 各ディレクトリは共有ストレージ内に存在し (隠しディレクトリや Android/data, Android/obb の下は不可), AutoJs6 の作業ディレクトリの親ディレクトリでないことが必要です. 3-Stove Agent の設定でスクリプトディレクトリを変更してから, もう一度お試しください.</string>
     <string name="text_time">時間</string>
     <string name="text_time_count_limit">時刻は最大 %1$d 個です</string>
     <string name="text_time_format">時刻の形式</string>

@@ -3257,6 +3257,7 @@
     <string name="text_three_stove_agent_unavailable_not_installed">Установите 3-Stove Agent из центра плагинов.</string>
     <string name="text_three_stove_agent_unavailable_not_trusted">Авторизуйте 3-Stove Agent в центре плагинов. Если его подпись не распознана, откройте AutoJs6 из 3-Stove Agent, чтобы подтвердить её.</string>
     <string name="text_three_stove_agent_unavailable_request_dropped">Запрос на подключение не прошёл проверку или содержал недопустимые настройки каталогов скриптов. Обновите 3-Stove Agent до последней версии и повторите попытку.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">Каталоги скриптов, заданные в 3-Stove Agent, не были приняты: каждый каталог должен существовать в общем хранилище (не в скрытом каталоге и не внутри Android/data или Android/obb) и не должен быть родительским для рабочего каталога AutoJs6. Измените каталоги скриптов в настройках 3-Stove Agent и повторите попытку.</string>
     <string name="text_time">Время</string>
     <string name="text_time_count_limit">Не более %1$d значений времени</string>
     <string name="text_time_format">Формат времени</string>

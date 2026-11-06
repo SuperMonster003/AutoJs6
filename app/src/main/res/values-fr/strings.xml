@@ -3257,6 +3257,7 @@
     <string name="text_three_stove_agent_unavailable_not_installed">Installez 3-Stove Agent depuis le centre de plugins.</string>
     <string name="text_three_stove_agent_unavailable_not_trusted">Autorisez 3-Stove Agent dans le centre de plugins. Si sa signature n\'est pas reconnue, ouvrez AutoJs6 depuis 3-Stove Agent pour la confirmer.</string>
     <string name="text_three_stove_agent_unavailable_request_dropped">La demande de connexion a échoué à la vérification ou contenait des paramètres de répertoires de scripts non valides. Mettez à jour 3-Stove Agent vers la dernière version, puis réessayez.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">Les répertoires de scripts définis dans 3-Stove Agent n\'ont pas été acceptés : chaque répertoire doit exister dans le stockage partagé (ni dans un répertoire masqué, ni sous Android/data ou Android/obb) et ne doit pas être un répertoire parent du répertoire de travail d\'AutoJs6. Modifiez les répertoires de scripts dans les paramètres de 3-Stove Agent, puis réessayez.</string>
     <string name="text_time">Heure</string>
     <string name="text_time_count_limit">Au maximum %1$d horaires</string>
     <string name="text_time_format">Format de l\'heure</string>

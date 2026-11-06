@@ -3259,6 +3259,7 @@
     <string name="text_three_stove_agent_unavailable_not_installed">ثبّت ⁨3-Stove Agent⁩ من مركز الإضافات.</string>
     <string name="text_three_stove_agent_unavailable_not_trusted">امنح ⁨3-Stove Agent⁩ الإذن في مركز الإضافات. إذا لم يتم التعرف على توقيعه, افتح AutoJs6 من ⁨3-Stove Agent⁩ لتأكيده.</string>
     <string name="text_three_stove_agent_unavailable_request_dropped">فشل طلب الاتصال في التحقق أو احتوى على إعدادات غير صالحة لمجلدات السكربتات. حدّث ⁨3-Stove Agent⁩ إلى أحدث إصدار ثم حاول مرة أخرى.</string>
+    <string name="text_three_stove_agent_unavailable_roots_rejected">لم يتم قبول مجلدات السكربتات المحددة في ⁨3-Stove Agent⁩: يجب أن يكون كل مجلد موجودا في التخزين المشترك (ليس في مجلد مخفي ولا ضمن Android/data أو Android/obb) وألا يكون مجلدا أعلى يحتوي على مجلد عمل AutoJs6. غيّر مجلدات السكربتات في إعدادات ⁨3-Stove Agent⁩ ثم حاول مرة أخرى.</string>
     <string name="text_time">زمن</string>
     <string name="text_time_count_limit">%1$d أوقات كحد أقصى</string>
     <string name="text_time_format">تنسيق الوقت</string>

@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.hostbroker.HostCapabilityBrokerCore
+import org.autojs.autojs.project.AgentManifestException
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentContract as C
 import org.autojs.plugin.three.stove.agent.api.IThreeStoveAgentLink
 import org.autojs.plugin.three.stove.agent.api.IThreeStoveAgentLinkCallback
@@ -169,11 +170,18 @@ class ThreeStoveAgentLinkController(
         publish(ThreeStoveAgentLinkStatus("attaching"))
         var brokers: ThreeStoveAgentLinkBrokers? = null
         var leased: AidlPluginHost.LeasedCall<IThreeStoveAgentLink>? = null
+        var failure = ThreeStoveAgentUnavailableReason.NO_RESPONSE
         try {
             check(available()) { C.ERROR_PLUGIN_UNAVAILABLE }
             val pluginUid = uid()
             brokers = brokerFactory("agent-${UUID.randomUUID()}", pluginUid)
-            brokers.prepareConfig(desiredConfig)()
+            try {
+                brokers.prepareConfig(desiredConfig)()
+            } catch (rejected: AgentManifestException) {
+                // The configured script roots are not accepted (issue #589); the plugin was never reached.
+                failure = ThreeStoveAgentUnavailableReason.ROOTS_REJECTED
+                throw rejected
+            }
             leased = attachLink(config(desiredConfig), brokers, LinkCallback(generation, pluginUid))
             val death = IBinder.DeathRecipient { scope.launch { died(generation) } }
             leased.value.asBinder().linkToDeath(death, 0)
@@ -183,7 +191,7 @@ class ThreeStoveAgentLinkController(
             brokers?.destroy(reason("attach-failed"))
             runCatching { leased?.bindingLease?.close() }
             policy.failed(generation)
-            publish(ThreeStoveAgentLinkStatus("failed", errorCode = C.ERROR_PLUGIN_UNAVAILABLE, reason = ThreeStoveAgentUnavailableReason.NO_RESPONSE.code))
+            publish(ThreeStoveAgentLinkStatus("failed", errorCode = C.ERROR_PLUGIN_UNAVAILABLE, reason = failure.code))
             // Deliberately no retry: the plugin may have accepted attach before the transport failed.
             throw error
         }

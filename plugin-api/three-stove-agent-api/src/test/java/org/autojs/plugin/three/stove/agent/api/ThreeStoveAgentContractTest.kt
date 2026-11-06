@@ -98,7 +98,7 @@ class ThreeStoveAgentContractTest {
         val fields = ThreeStoveAgentContract::class.java.fields.filter { it.name.startsWith("UNAVAILABLE_REASON_") }
         assertEquals(fields.map { it.get(null) as String }.toSet(), ThreeStoveAgentContract.UNAVAILABLE_REASONS)
         assertEquals(
-            setOf("NOT_INSTALLED", "NOT_TRUSTED", "DISABLED", "NOT_ACTIVATED", "INCOMPATIBLE", "NO_RESPONSE", "REQUEST_DROPPED"),
+            setOf("NOT_INSTALLED", "NOT_TRUSTED", "DISABLED", "NOT_ACTIVATED", "INCOMPATIBLE", "NO_RESPONSE", "REQUEST_DROPPED", "ROOTS_REJECTED"),
             ThreeStoveAgentContract.UNAVAILABLE_REASONS,
         )
         assertFalse(ThreeStoveAgentActions.ATTACH_REPLY_ACCEPTED in ThreeStoveAgentContract.UNAVAILABLE_REASONS)

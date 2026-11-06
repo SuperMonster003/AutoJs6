@@ -41,6 +41,17 @@ class ThreeStoveAgentUnavailableReasonTest {
         assertEquals(ThreeStoveAgentUnavailableReason.NOT_TRUSTED, ThreeStoveAgentUnavailableReason.ofRequest(true, false, false))
         assertEquals(ThreeStoveAgentUnavailableReason.REQUEST_DROPPED, ThreeStoveAgentUnavailableReason.ofRequest(true, true, false))
         assertNull(ThreeStoveAgentUnavailableReason.ofRequest(true, true, true))
+        // Script roots the host would not accept are answered before any connection work (issue #589).
+        assertEquals(ThreeStoveAgentUnavailableReason.ROOTS_REJECTED, ThreeStoveAgentUnavailableReason.ofRequest(true, true, true, rootsAccepted = false))
+        assertEquals(ThreeStoveAgentUnavailableReason.REQUEST_DROPPED, ThreeStoveAgentUnavailableReason.ofRequest(true, true, false, rootsAccepted = false))
+        assertNull(ThreeStoveAgentUnavailableReason.ofRequest(true, true, true, rootsAccepted = true))
+    }
+
+    @Test
+    fun aPublishedReasonCodeMapsBackToItsReason() {
+        ThreeStoveAgentUnavailableReason.entries.forEach { assertEquals(it, ThreeStoveAgentUnavailableReason.ofCode(it.code)) }
+        assertNull(ThreeStoveAgentUnavailableReason.ofCode(null))
+        assertNull(ThreeStoveAgentUnavailableReason.ofCode("SOMETHING_NEW"))
     }
 
     @Test

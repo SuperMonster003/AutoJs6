@@ -158,12 +158,18 @@ object ThreeStoveAgentContract {
     const val UNAVAILABLE_REASON_INCOMPATIBLE = "INCOMPATIBLE"
     const val UNAVAILABLE_REASON_NO_RESPONSE = "NO_RESPONSE"
     const val UNAVAILABLE_REASON_REQUEST_DROPPED = "REQUEST_DROPPED"
+    /**
+     * The script roots of the request are not accepted: a root is missing, outside the shared storage the
+     * host shows to the user, or a parent of the host's working directory. Answered without connecting, so
+     * the plugin can point at its script directory settings at once (issue #589).
+     */
+    const val UNAVAILABLE_REASON_ROOTS_REJECTED = "ROOTS_REJECTED"
 
     @JvmField
     val UNAVAILABLE_REASONS: Set<String> = linkedSetOf(
         UNAVAILABLE_REASON_NOT_INSTALLED, UNAVAILABLE_REASON_NOT_TRUSTED, UNAVAILABLE_REASON_DISABLED,
         UNAVAILABLE_REASON_NOT_ACTIVATED, UNAVAILABLE_REASON_INCOMPATIBLE, UNAVAILABLE_REASON_NO_RESPONSE,
-        UNAVAILABLE_REASON_REQUEST_DROPPED,
+        UNAVAILABLE_REASON_REQUEST_DROPPED, UNAVAILABLE_REASON_ROOTS_REJECTED,
     )
 
     const val ERROR_PLUGIN_UNAVAILABLE = "PLUGIN_UNAVAILABLE"

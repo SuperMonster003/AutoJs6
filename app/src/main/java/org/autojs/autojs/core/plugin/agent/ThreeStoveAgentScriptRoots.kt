@@ -2,9 +2,12 @@ package org.autojs.autojs.core.plugin.agent
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import org.autojs.autojs.project.AgentScriptCatalog
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentContract
+import java.io.File
 import java.io.StringReader
 
 /** The authenticated plugin may propose roots, never grants or other host configuration. */
@@ -36,4 +39,16 @@ internal object ThreeStoveAgentScriptRoots {
         }
         return JsonObject().apply { add("scriptRoots", JsonArray().apply { roots.sorted().forEach(::add) }) }.toString()
     }
+
+    /**
+     * Whether the host accepts the roots of a normalized [configuration] now, by the rule the link applies
+     * when it prepares them ([AgentScriptCatalog]): each root is an existing directory under one of the
+     * [visibleRoots] (outside hidden directories and Android/data or Android/obb) and not a parent of
+     * [workingDirectory]; the working directory itself is accepted. Checked before a connection is attempted,
+     * so a rejected directory is answered at once instead of surfacing as a failed attach (issue #589).
+     */
+    fun accepted(configuration: String, workingDirectory: File, visibleRoots: List<File>): Boolean = runCatching {
+        val roots = JsonParser.parseString(configuration).asJsonObject.getAsJsonArray("scriptRoots").map { File(it.asString) }
+        AgentScriptCatalog(workingDirectory, visibleRoots, roots)
+    }.isSuccess
 }

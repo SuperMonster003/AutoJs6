@@ -153,6 +153,27 @@ class AgentScriptCatalogTest {
         assertEquals(setOf("shallow", "deep"), catalog.listScripts(roots = listOf(extra.path)).map { it.id }.toSet())
     }
 
+    @Test fun configuredRootsMustBeVisibleDirectoriesThatAreNotParentsOfTheWorkingDirectory() {
+        val visible = temporary.newFolder("storage")
+        val work = File(visible, "scripts/daily").apply { mkdirs() }
+        val sibling = File(visible, "other").apply { mkdirs() }
+        script(sibling, "sibling.js", "sibling")
+        // The working directory itself and a directory inside it add nothing, but are accepted (issue #589).
+        val accepted = AgentScriptCatalog(work, listOf(visible), listOf(work, File(work, "sub").apply { mkdirs() }, sibling))
+        assertEquals(setOf("sibling"), accepted.listScripts().map { it.id }.toSet())
+        val rejected = listOf(
+            work.parentFile, visible, File(visible, ".hidden"), File(visible, "Android/data/pkg"),
+            File(visible, "missing"), temporary.newFolder("outside"),
+        )
+        rejected.forEach { it.mkdirs() }
+        File(visible, "missing").delete()
+        for (root in rejected) {
+            assertEquals(root.path, "CAPABILITY_DENIED", assertThrows(AgentManifestException::class.java) {
+                AgentScriptCatalog(work, listOf(visible), listOf(root))
+            }.code)
+        }
+    }
+
     @Test fun symbolicLinksOutsideTheApprovedRootCannotRegisterOrLaunch() {
         val work = temporary.newFolder("work")
         val outside = temporary.newFolder("outside")

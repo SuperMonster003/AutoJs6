@@ -22,7 +22,9 @@ enum class ThreeStoveAgentUnavailableReason(val code: String, @StringRes val nex
     /** The plugin's service could not be bound, or its process ended while linked. */
     NO_RESPONSE(C.UNAVAILABLE_REASON_NO_RESPONSE, R.string.text_three_stove_agent_unavailable_no_response),
     /** The attach request failed its identity proof or carried an invalid configuration. */
-    REQUEST_DROPPED(C.UNAVAILABLE_REASON_REQUEST_DROPPED, R.string.text_three_stove_agent_unavailable_request_dropped);
+    REQUEST_DROPPED(C.UNAVAILABLE_REASON_REQUEST_DROPPED, R.string.text_three_stove_agent_unavailable_request_dropped),
+    /** A requested script root is missing, outside shared storage, or a parent of the working directory (issue #589). */
+    ROOTS_REJECTED(C.UNAVAILABLE_REASON_ROOTS_REJECTED, R.string.text_three_stove_agent_unavailable_roots_rejected);
 
     companion object {
         /** Null for states in which a connection can proceed (or is already up). */
@@ -39,14 +41,21 @@ enum class ThreeStoveAgentUnavailableReason(val code: String, @StringRes val nex
 
         /**
          * What the receiver decides before any connection work. An unproven sender, an unauthorized
-         * plugin and an invalid configuration end the request; everything else goes on to connect.
+         * plugin, an invalid configuration and rejected script roots end the request; everything else
+         * goes on to connect.
          */
-        fun ofRequest(identityProven: Boolean, authorized: Boolean, configurationValid: Boolean): ThreeStoveAgentUnavailableReason? = when {
+        fun ofRequest(
+            identityProven: Boolean, authorized: Boolean, configurationValid: Boolean, rootsAccepted: Boolean = true,
+        ): ThreeStoveAgentUnavailableReason? = when {
             !identityProven -> REQUEST_DROPPED
             !authorized -> NOT_TRUSTED
             !configurationValid -> REQUEST_DROPPED
+            !rootsAccepted -> ROOTS_REJECTED
             else -> null
         }
+
+        /** The reason a published link status names, or null for a missing or unknown code. */
+        fun ofCode(code: String?): ThreeStoveAgentUnavailableReason? = entries.firstOrNull { it.code == code }
 
         /**
          * Result data of an ordered attach request that went on to connect. A stopped plugin is woken

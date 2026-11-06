@@ -196,9 +196,14 @@ class AgentScriptCatalog(
         }.distinctBy { it.root.path }
     }
 
+    /**
+     * A configured root must be an existing directory under a user-visible root (outside hidden
+     * directories and Android/data or Android/obb) and must not be a parent of the working directory.
+     * The working directory itself is scanned anyway, so configuring it is accepted and adds nothing (issue #589).
+     */
     private fun validateConfiguredRoots(roots: List<File>): List<File> = roots.map { raw ->
         val root = canonical(raw)
-        if (!root.isDirectory || contains(root, workingRoot) ||
+        if (!root.isDirectory || (root != workingRoot && contains(root, workingRoot)) ||
             visibleRoots.none { visible -> contains(visible, root) && visibleDirectory(visible, root) }) denied()
         root
     }.distinctBy(File::getPath)

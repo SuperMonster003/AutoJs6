@@ -77,7 +77,11 @@ class ThreeStoveAgentConnectionOwner internal constructor(
                 return@launch
             }
             if (result.state != ThreeStoveAgentUiState.ATTACHED) {
-                ThreeStoveAgentUnavailableReason.of(result.state)?.let(::reportUnhandled)
+                // A failed attach names its own reason (such as rejected script roots); other states map directly.
+                val reason = ThreeStoveAgentUnavailableReason.ofCode(controller.status.value.reason)
+                    ?.takeIf { result.state == ThreeStoveAgentUiState.FAILED }
+                    ?: ThreeStoveAgentUnavailableReason.of(result.state)
+                reason?.let(::reportUnhandled)
             }
         }
     }

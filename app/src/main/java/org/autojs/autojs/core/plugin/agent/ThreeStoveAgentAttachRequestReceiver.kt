@@ -6,11 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.util.Log
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentActions
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentContract
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
+import java.io.File
 
 /**
  * Protected by the PLUGIN permission. Intent package extras are not proof
@@ -20,15 +23,18 @@ import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
  *
  * A request that ends here is recorded as the `reason` of `ai.agent.status()` and named in one global
  * log line. When the plugin sends the request ordered (3-Stove Agent 1.4.0+), the result carries
- * [ThreeStoveAgentActions.ATTACH_REPLY_ACCEPTED] or that reason (feedback-680 P3.2).
+ * [ThreeStoveAgentActions.ATTACH_REPLY_ACCEPTED] or that reason (feedback-680 P3.2). Script roots the
+ * host would not accept end the request here as well, so the plugin learns of them from the reply
+ * instead of a connection that never completes (issue #589).
  */
 class ThreeStoveAgentAttachRequestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val proven = hasPluginIdentity(context, intent)
         val authorized = proven && isAuthorized(context)
         val configuration = if (authorized) requestedConfiguration(intent).getOrNull() else null
+        val rootsAccepted = configuration?.value?.let { rootsAccepted(it) } != false
         val owner = ThreeStoveAgentConnectionOwner.get(context)
-        ThreeStoveAgentUnavailableReason.ofRequest(proven, authorized, configuration != null)?.let { reason ->
+        ThreeStoveAgentUnavailableReason.ofRequest(proven, authorized, configuration != null, rootsAccepted)?.let { reason ->
             // Neither extras nor parser exceptions belong in the host log.
             Log.i(TAG, "Attach request dropped: ${reason.code}")
             reply(reason.code)
@@ -53,6 +59,8 @@ class ThreeStoveAgentAttachRequestReceiver : BroadcastReceiver() {
         /** A proven plugin that is not authorized yet: show it in Plugin Center. */
         object Unauthorized : ForegroundRequest
         data class Attach(val configuration: String?) : ForegroundRequest
+        /** A request the host does not act on, such as one with rejected script roots: record and log the reason. */
+        data class Dropped(val reason: ThreeStoveAgentUnavailableReason) : ForegroundRequest
     }
 
     companion object {
@@ -70,7 +78,9 @@ class ThreeStoveAgentAttachRequestReceiver : BroadcastReceiver() {
             intent.removeExtra(ThreeStoveAgentContract.KEY_LINK_CONFIG_JSON)
             if (!hasPluginIdentity(context, request)) return null
             if (!isAuthorized(context)) return ForegroundRequest.Unauthorized
-            return requestedConfiguration(request).getOrNull()?.let { ForegroundRequest.Attach(it.value) }
+            val configuration = requestedConfiguration(request).getOrNull() ?: return null
+            if (configuration.value?.let { rootsAccepted(it) } == false) return ForegroundRequest.Dropped(ThreeStoveAgentUnavailableReason.ROOTS_REJECTED)
+            return ForegroundRequest.Attach(configuration.value)
         }
 
         private val FOREGROUND_EXTRAS = setOf(
@@ -98,6 +108,16 @@ class ThreeStoveAgentAttachRequestReceiver : BroadcastReceiver() {
                 ThreeStoveAgentScriptRoots.configuration(requireNotNull(intent.getStringExtra(ThreeStoveAgentContract.KEY_LINK_CONFIG_JSON)))
             } else null)
         }
+
+        /**
+         * The rule the link applies when it prepares the roots, run before any connection work so that
+         * a rejected directory is answered at once (issue #589). At most 32 directory checks on the caller's thread.
+         */
+        private fun rootsAccepted(configuration: String): Boolean = ThreeStoveAgentScriptRoots.accepted(
+            configuration,
+            File(runCatching { WorkingDirectoryUtils.path }.getOrDefault("")),
+            listOf(Environment.getExternalStorageDirectory()),
+        )
 
         internal fun isAuthorizedRequest(context: Context, intent: Intent): Boolean =
             hasPluginIdentity(context, intent) && isAuthorized(context)
