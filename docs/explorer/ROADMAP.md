@@ -1,6 +1,6 @@
 # 文件管理器精进路线图 (explorer)
 
-更新日期: 2026-11-06 (立项; 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条)
+更新日期: 2026-11-06 (立项; 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条; 同日 P1.1-P1.6 完成 (explorer-p1, aef7d5b35d), 新登记待决 Q7-Q9)
 
 本文是 AutoJs6 宿主文件管理器 (主界面 "文件" 页与其复用处) 的可执行状态表, 覆盖四件事: 全新安装时默认脚本工作目录的自动创建与权限提示; "目录访问" 对话框与错误面板的重做; 路径行下拉面板的精简, "特权编辑备份" 的命名与解释, 以及宽屏适配; 新增收藏夹与最近访问. 依据是 2026-11-06 维护者经三轮选择题确认的 12 项决策 (第 2 节), 记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (面板结构对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
 
@@ -127,12 +127,12 @@
 
 文件: `util/WorkingDirectoryUtils.kt` (+ 新纯对象), `ui/main/MainActivity.kt` (调用点), `ui/wizard/permission/PermissionWizardRunner.kt`, `ui/explorer/ExplorerDirectoryAccessUi.kt`, `ui/explorer/ExplorerView.kt` (只改刷新失败分支与访问状态), `res/layout/explorer_view.xml` (错误面板), 新 drawable 4 个, `strings.xml` x 11, `.changelog` x 10, `app/src/test/.../explorer/`, `tools/explorer/device_fresh_install_check.py`. 不碰 `ExplorerPathMenu.kt`, `ExplorerKeys.kt`, 菜单 xml, 设置页 xml.
 
-- [ ] P1.1 `WorkingDirectoryAutoCreatePolicy` + `WorkingDirectoryUtils.ensureExists()` (T1), 首次启动调用 (D1 a) | 验收: 单测覆盖 在共享存储内 / 外, 已存在, 无权限, 创建失败 五种输入; AVD 全新安装授权后启动即有 Scripts | 证据 E2
-- [ ] P1.2 错误面板三态 (T2) 与 "授予权限" 回流 (T3, D1 b / c, D2) | 验收: 单测覆盖三态与工作目录 / 非工作目录; AVD 无权限时显示 "需要全部文件访问权限..." + "授予权限"; 授权返回后目录自动创建, 列表显示, 不再弹对话框; 删除 Scripts 后回到文件页有权限时静默重建 | 证据 E2
-- [ ] P1.3 目录访问对话框重做 (D3, T4): 四项图标卡片, 状态标签, 当前项高亮, 不可用项灰显可点, 路径行可复制, 原回调不变 | 验收: `DirectoryAccessOptionState` 单测 (有 / 无全部文件权限, Shizuku 未安装 / 未运行 / 未授权 / 已授权, Root 有 / 无); AVD 上截图存证据目录 | 证据 E2
-- [ ] P1.4 权限向导授权后补建 (D1 b, T3) 与 Android 10 及以下的旧存储权限路径 | 验收: AVD API 30 (旧权限) 与 API 35 (全部文件访问) 各走一遍向导, 目录都建出 | 证据 E2
-- [ ] P1.5 `tools/explorer/device_fresh_install_check.py` (T14) | 验收: 对 AVD API 30 与 35 各跑一次, 输出逐项 PASS; 脚本 `--help` 说明前置条件 | 证据 E2
-- [ ] P1.6 字符串 11 语言, changelog 10 语言 (improvement: 工作目录自动创建与权限面板; 目录访问对话框), 生成 Markdown, `check_translations.py` 与 `ApplicationTextPunctuationTest` 通过, `assembleAppDebug` 与 `ui/explorer` 单测通过 | 证据 E1
+- [x] P1.1 `WorkingDirectoryAutoCreatePolicy` + `WorkingDirectoryUtils.ensureExists()` (T1), 首次启动调用 (D1 a) | 验收: 单测覆盖 在共享存储内 / 外, 已存在, 无权限, 创建失败 五种输入; AVD 全新安装授权后启动即有 Scripts | 证据 E2: aef7d5b35d; `WorkingDirectoryAutoCreatePolicyTest` 6 项 (另含 `..` 越界, 存储根本身, 并发创建); `MainActivity` 在 `determineIfNeeded()` 后调用; 临时 AVD API 29 / 30 / 35 删除 Scripts 后冷启动即重建 (检查脚本第 5 步)
+- [x] P1.2 错误面板三态 (T2) 与 "授予权限" 回流 (T3, D1 b / c, D2) | 验收: 单测覆盖三态与工作目录 / 非工作目录; AVD 无权限时显示 "需要全部文件访问权限..." + "授予权限"; 授权返回后目录自动创建, 列表显示, 不再弹对话框; 删除 Scripts 后回到文件页有权限时静默重建 | 证据 E2: aef7d5b35d; `ExplorerAccessErrorPolicyTest` 7 项; 临时 AVD API 30 / 35 面板文案 "All files access is required to create and browse /storage/emulated/0/Scripts" + "Grant permission", 授权后回到前台 Scripts 建出且列表显示, 面板消失; 重启后静默重建全程未出现面板; 截图 `docs/explorer/evidence/p1-api35-permission-panel.png`. 实现补充: 行内路径在斜杠后加 WORD JOINER, 不在 "/" 后折行; 静默创建每个页面只试一次, 失败回落到 MISSING 面板; 面板为 PERMISSION_REQUIRED 时从别处授权 (抽屉, 向导) 回到前台同样补建并刷新
+- [x] P1.3 目录访问对话框重做 (D3, T4): 四项图标卡片, 状态标签, 当前项高亮, 不可用项灰显可点, 路径行可复制, 原回调不变 | 验收: `DirectoryAccessOptionState` 单测 (有 / 无全部文件权限, Shizuku 未安装 / 未运行 / 未授权 / 已授权, Root 有 / 无); AVD 上截图存证据目录 | 证据 E2: aef7d5b35d; `DirectoryAccessOptionStateTest` 6 项; Root 可用性用仓库已有的 `RootUtils.isRootAvailable()` (su 路径 + RootShell 探测, 设置中的强制 Root / 非 Root 模式也生效), 3 s 未应答视为可用; 四项状态在 IO 线程读取后再弹出对话框; 点不可用项先 toast 说明 (Shizuku 未安装由原流程提示) 再执行原回调 (Q7 先行); 旧的长段说明 `text_explorer_access_hint` 已删除; 截图 `docs/explorer/evidence/p1-api35-access-dialog.png` (API 35, 无全部文件权限, 无 Shizuku, 无 Root)
+- [x] P1.4 权限向导授权后补建 (D1 b, T3) 与 Android 10 及以下的旧存储权限路径 | 验收: AVD API 30 (旧权限) 与 API 35 (全部文件访问) 各走一遍向导, 目录都建出 | 证据 E2: aef7d5b35d; 向导 (欢迎条 "Start wizard" > 权限向导, 只勾 "All files access") 在临时 AVD API 35 / API 30 (全部文件访问, 系统页开关未代点, 用 `appops set ... allow` 后按返回) 与 API 29 (旧存储权限, 系统对话框未代点, 用 `pm grant` 后对话框自行关闭) 都建出 Scripts 并显示列表 (logcat 一次 CREATED, 一次 ALREADY_EXISTS: 向导与文件页回流各调用一次); 截图 `p1-api35-after-wizard.png`. 注: Android 11 (API 30) 起 `AllFilesAccessPermission` 只认全部文件访问, 旧存储权限路径只在 API 29 及以下, 所以另建 API 29 AVD 验证 (附录 D 已注明); Q5 (a) 先行: 面板文案 "Storage permission is required to create and browse ..." (`text_explorer_access_permission_required_legacy`), 截图 `p1-api29-legacy-panel.png` (第一版构建, 路径折行修正之前)
+- [x] P1.5 `tools/explorer/device_fresh_install_check.py` (T14) | 验收: 对 AVD API 30 与 35 各跑一次, 输出逐项 PASS; 脚本 `--help` 说明前置条件 | 证据 E2: aef7d5b35d (`.gitignore` 加 `tools/explorer` 白名单); 最终构建 (x86_64 md5 5b24887a2335...) 上 API 35 9 / 9, API 30 10 / 10 (含 --apk 安装), API 29 9 / 9 PASS; 只读核对: 面板文案用 `uiautomator dump`, 列表与面板可见性用 `dumpsys activity top` (欢迎 Snackbar 动画时 uiautomator 等不到空闲); 用 launcher 组件启动 (调试包另有 LeakCanary 入口); API 33+ 预先 `pm grant` 通知权限, 避免系统通知对话框挡住文件页
+- [x] P1.6 字符串 11 语言, changelog 10 语言 (improvement: 工作目录自动创建与权限面板; 目录访问对话框), 生成 Markdown, `check_translations.py` 与 `ApplicationTextPunctuationTest` 通过, `assembleAppDebug` 与 `ui/explorer` 单测通过 | 证据 E1: aef7d5b35d; 新字符串 16 条 (附录 F P1 行的候选名, `state_shizuku_not_granted` 合并为通用的 `state_not_granted`, 另加 `state_available`, `permission_required_legacy`, `unavailable_root`, `unavailable_shizuku_not_running`), 删除 1 条; changelog v6.8.1 improvement 末尾 2 条 x 10 语言, `check_translations.py --record-sync` 后 `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py` 生成 22 个文件各 +2 行, `--check` 为 `MARKDOWN_OK` (需不加 `-I` 运行, 否则找不到同目录模块); 宿主仓库没有 `ApplicationTextPunctuationTest` (只在插件仓库), 改用 `check_translations.py` 同款规则核对 16 x 10 条新字符串无非 ASCII 标点; `:app:assembleAppDebug` 成功, `ui/explorer` + `WorkingDirectory*` + `StaticReferenceGuardTest` 共 22 个测试类 113 项 0 失败
 
 ### P2 收藏与最近访问的数据层 (子会话 explorer-p2; 不需要设备)
 
@@ -201,8 +201,11 @@
 - Q2 文件选择对话框里的收藏区是否显示文件条目: (a) 只显示目录 (推荐, T7 先行) / (b) 显示文件, 点开等同选中该文件 | 影响: P3.2 | 改选返工: (b) `FileChooseListView` 加一个回调, 约 20 行 | 拍板时点: P3 前
 - Q3 悬浮窗脚本列表是否记录最近访问: (a) 不记录 (推荐, T7 先行) / (b) 记录 (与主界面共用同一列表) | 影响: P3.4 | 改选返工: (b) 去掉 surface 过滤, 5 行 | 拍板时点: P3 前
 - Q4 收藏的路径失效后: (a) 保留, 灰显并提示 "路径不存在", 长按可删除 (推荐, T5 先行) / (b) 显示时自动剔除 (与最近访问相同) | 影响: P2.2, P3.2 | 改选返工: (b) prune 一处, 10 行 | 拍板时点: P3 前
-- Q5 Android 10 及以下 (旧存储权限) 的面板文案: (a) 与 Android 11+ 同一面板, 文案为 "需要存储权限才能创建并浏览 <路径>" (推荐, 先行) / (b) 直接申请旧权限, 不显示面板 | 影响: P1.2, P1.4 | 改选返工: (b) 10 行 | 拍板时点: P1 前 (子会话按推荐先行并登记)
+- Q5 Android 10 及以下 (旧存储权限) 的面板文案: (a) 与 Android 11+ 同一面板, 文案为 "需要存储权限才能创建并浏览 <路径>" (推荐, 先行) / (b) 直接申请旧权限, 不显示面板 | 影响: P1.2, P1.4 | 改选返工: (b) 10 行 | 拍板时点: P1 前 (子会话按推荐先行并登记) | 状态: 已按推荐先行待确认 (explorer-p1 已实施, aef7d5b35d, 字符串 `text_explorer_access_permission_required_legacy`)
 - Q6 收藏达到 50 条上限: (a) 拒绝加入并提示 (推荐, T5 先行) / (b) 挤掉最旧的一条 | 影响: P2.2, P3.5 | 改选返工: (b) 5 行 | 拍板时点: P3 前
+- Q7 目录访问对话框里点按不可用项 (Shizuku 未运行, 未检测到 Root) 之后: (a) 先 toast 说明原因, 再照常执行原回调 (Root 仍尝试以 Root 读取, 检测有误时也能用; Shizuku 未运行时原流程打开 Shizuku 应用; 未安装 Shizuku 由原流程提示 "Shizuku 未安装") (推荐, 已先行) / (b) 只说明原因, 不执行回调 / (c) 弹确认对话框 "仍然尝试" | 影响: P1.3 | 改选返工: (b) `ExplorerDirectoryAccessUi.choose` 约 5 行; (c) 约 20 行 + 1 条字符串 x 11 | 拍板时点: P3 前 (来源 explorer-p1)
+- Q8 简体中文 / 繁体的术语并存: 面板与 changelog 按 D2 原文用 "全部文件访问权限" (繁体 "全部文件存取權限" / "全部檔案存取權限"), 而对话框选项标题沿用既有的 `text_all_files_access` "所有文件管理权限" (繁体 "所有文件管理權限" / "所有檔案管理許可權"), 受限目录提示用 "所有文件访问权限"; 同一屏幕出现两种叫法: (a) 保持现状 (推荐, 已先行; D2 原文不改) / (b) 统一为系统设置里的叫法 "所有文件访问权限" (改面板文案 3 条, 选项标题 3 条, changelog 简繁 3 条) / (c) 统一为 "全部文件访问权限" (改选项标题与受限提示 6 条) | 影响: P1.2, P1.3, P1.6 | 改选返工: (b) 9 处文案 + 重新生成 Markdown; (c) 6 处文案 | 拍板时点: P3 前 (来源 explorer-p1)
+- Q9 D2 里的次按钮 "目录访问方式": 现沿用既有字符串 `text_explorer_access_options` (简体 "目录访问权限", 英文 "Directory access"), 与对话框标题和路径菜单入口同名: (a) 保持现状 (推荐, 已先行; 三处一致) / (b) 简体改为 "目录访问方式" (按钮, 对话框标题, 受限提示中的引用一起改, 11 语言按 "访问方式" 调整措辞) | 影响: P1.2, P1.3 | 改选返工: (b) 11 个 strings 各 1 - 2 条 + changelog 10 语言各 2 处 | 拍板时点: P3 前 (来源 explorer-p1)
 
 拍板结果回填在此, 格式: `- 已决 (YYYY-MM-DD HH:MM, 维护者选: ...) Qn ...`.
 
@@ -219,8 +222,9 @@
 
 | 设备 | 系统 | 用途 | 原包 versionCode / md5 | 结果 |
 | --- | --- | --- | --- | --- |
-| 临时 AVD API 30 (x86_64, google_apis) | Android 11 | 全新安装, 旧权限路径 (`requestLegacyExternalStorage`) | - | |
-| 临时 AVD API 35 (x86_64, google_apis) | Android 15 | 全新安装, 全部文件访问 | - | |
+| 临时 AVD API 29 (x86_64, google_apis) | Android 10 | 全新安装, 旧存储权限路径 (P1 补加: Android 11 起 `AllFilesAccessPermission` 只认全部文件访问) | - | P1: 检查脚本 9 / 9, 向导建出 (explorer-p1, 已删除) |
+| 临时 AVD API 30 (x86_64, google_apis_playstore, 本机无 google_apis 镜像) | Android 11 | 全新安装, 全部文件访问 (原写 "旧权限路径" 有误) | - | P1: 检查脚本 10 / 10, 向导建出 (explorer-p1, 已删除) |
+| 临时 AVD API 35 (x86_64, google_apis) | Android 15 | 全新安装, 全部文件访问 | - | P1: 检查脚本 9 / 9, 向导建出, 截图 3 张 (explorer-p1, 已删除) |
 | 小米平板 968e9f18 (23046RP50C) | Android 15 | 宽屏 (横 / 竖) | 原包 6551 (2026-11-03 记录, 以当时核对为准) | |
 | Sony XQ-AT72 (QV710AF65F) | Android 12 | 窄屏回归, Shizuku | 原包 5935 (md5 b958b465..., 以当时核对为准) | |
 | OnePlus 63751f63 | Android 15 (ColorOS) | 权限授予与自动建目录 (只删 Scripts 目录) | 待记录 | |
@@ -231,7 +235,7 @@
 
 | 阶段 | 新增 | 修改 |
 | --- | --- | --- |
-| P1 | `util/WorkingDirectoryAutoCreatePolicy.kt`, `ui/explorer/ExplorerAccessErrorPolicy.kt`, `ui/explorer/DirectoryAccessOptionState.kt`, `res/drawable/ic_explorer_access_{standard,all_files,shizuku,root}.xml`, `tools/explorer/device_fresh_install_check.py`, 对应测试 | `util/WorkingDirectoryUtils.kt`, `ui/main/MainActivity.kt`, `ui/wizard/permission/PermissionWizardRunner.kt`, `ui/explorer/ExplorerDirectoryAccessUi.kt`, `ui/explorer/ExplorerView.kt` (失败分支), `res/layout/explorer_view.xml`, `strings.xml` x 11, `.changelog` x 10 |
+| P1 (实际, aef7d5b35d) | `util/WorkingDirectoryAutoCreatePolicy.kt`, `ui/explorer/ExplorerAccessErrorPolicy.kt`, `ui/explorer/DirectoryAccessOptionState.kt`, `res/drawable/ic_explorer_access_{standard,all_files,shizuku,root}.xml`, `tools/explorer/device_fresh_install_check.py`, `docs/explorer/evidence/p1-*.png` (4 张), 测试 `util/WorkingDirectoryAutoCreatePolicyTest.kt`, `ui/explorer/ExplorerAccessErrorPolicyTest.kt`, `ui/explorer/DirectoryAccessOptionStateTest.kt` | `util/WorkingDirectoryUtils.kt`, `ui/main/MainActivity.kt`, `ui/wizard/permission/PermissionWizardRunner.kt`, `ui/explorer/ExplorerDirectoryAccessUi.kt` (对话框重写), `ui/explorer/ExplorerView.kt` (失败 / 成功分支, 页面切换时的状态复位, 面板按钮), `res/layout/explorer_view.xml`, `strings.xml` x 11, `.changelog` x 10 + `translation_baseline.json` + 生成的 Markdown 22 个, `.gitignore` (`tools/explorer` 白名单) |
 | P2 | `model/explorer/ExplorerFavoriteList.kt`, `model/explorer/ExplorerRecentList.kt`, `ui/settings/ClearExplorerRecentHistoryPreference.kt`, 对应测试 | `core/pref/keys/ExplorerKeys.kt`, `core/pref/keys/MiscStateKeys.kt`, `res/xml/fragment_preferences.xml`, `docs/settings/inventory.md` / `defaults.md` / baseline, `strings.xml` x 11 |
 | P3 | `ui/explorer/ExplorerPathMenuSections.kt`, 图标 3 个, 对应测试 | `ui/explorer/ExplorerPathMenu.kt`, `ui/explorer/ExplorerView.kt`, `ExplorerItemViewHolder.kt`, `ExplorerPageViewHolder.kt`, `res/menu/menu_script_options.xml`, `menu_dir_options.xml`, `ui/explorer/PrivilegedBackupUi.kt`, `ui/edit/editor/service/EditorFileService.kt`, `ui/settings/PreferencesActivity.kt`, `strings.xml` x 11, `.changelog` x 10 |
 | P4 | `ui/explorer/ExplorerColumnPolicy.kt`, `ui/explorer/ExplorerDialogWidth.kt`, 对应测试, `docs/explorer/evidence/` | `ui/explorer/ExplorerView.kt`, `ExplorerPathMenu.kt`, `ExplorerDirectoryAccessUi.kt`, `PrivilegedBackupUi.kt`, `.changelog` x 10 |
