@@ -5,13 +5,17 @@ import android.os.Looper
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.autojs.autojs.core.eventloop.EventEmitter
+import org.autojs.autojs.core.plugin.camera.CameraAnalysisRequest
 import org.autojs.autojs.core.plugin.camera.CameraCaptureRequest
 import org.autojs.autojs.core.plugin.camera.CameraClose
 import org.autojs.autojs.core.plugin.camera.CameraError
@@ -22,6 +26,7 @@ import org.autojs.autojs.core.plugin.camera.CameraSessionListener
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
+import org.autojs.autojs.util.RhinoUtils
 import org.autojs.plugin.camera.api.CameraContract
 import org.autojs.plugin.camera.api.CameraErrorCodes
 import org.mozilla.javascript.Callable
@@ -45,6 +50,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * stops after its `close` listeners ran (roadmap appendix D Q7 = (a)); a script thread that does not get to them stops a
  * moment later anyway.
  *
+ * Opened on the UI thread (a ui script, roadmap appendix D Q44 (b)), the session connects in the background: `camera.open()`
+ * returns at once; `preview`, `analyze`, `stopPreview`, `stopAnalysis` and the controls called on the UI thread meanwhile
+ * wait in order and run once the plugin session is there (a failure then arrives as an `error` event, printed to the console
+ * when no listener heard it); `state().open` stays false until then; a failed open ends the session with `error` and
+ * `close("error")`. Calls from other threads wait for the connection; `capture` and `focusAt` stay refused on the UI thread,
+ * and `zoomState` / `exposureState` are refused there while the session connects.
+ *
  * zh-CN: `camera.open()` 返回的脚本可见 `CameraSession` (3-Prism Camera 路线图 D28, 附录 A.2): 一个 `EventEmitter`, 事件为 `frame(img, meta)`,
  * `dropped(count, lastSeq)`, `error(err)` 与 `close(reason)`, 属性为 `dropped` 与 `holder`, 方法见附录 A.2. 事件在打开会话的线程上到达监听器; 进行中的
  * 分析让脚本存活, 直到 `stopAnalysis()`, `close()` 或会话结束.
@@ -54,6 +66,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * 会话只结束一次: `close()` (原因 `script`), 脚本结束, 或插件 (取景页接管相机时为 `pluginUi`, 以及 `cameraDisconnected`, `policy`, `error`). 收到 `pluginUi`
  * 时, 持有会话的脚本在其 `close` 监听器执行之后停止 (路线图附录 D Q7 = (a)); 脚本线程没能执行到监听器时, 稍后也会停止.
+ *
+ * 在 UI 线程上打开时 (ui 脚本, 路线图附录 D Q44 (b)), 会话在后台连接: `camera.open()` 立即返回; 期间在 UI 线程上调用的 `preview`, `analyze`, `stopPreview`,
+ * `stopAnalysis` 与各控制方法按顺序等待, 插件会话到达后依次执行 (此时的失败以 `error` 事件到达, 没有监听器收到时打印到控制台); 在此之前 `state().open` 为 false;
+ * 打开失败时会话以 `error` 与 `close("error")` 结束. 其他线程上的调用等待连接完成; `capture` 与 `focusAt` 在 UI 线程上仍被拒绝, `zoomState` / `exposureState`
+ * 在会话连接期间也在 UI 线程上被拒绝.
  */
 class CameraSession internal constructor(
     private val calls: CameraScriptCalls,
@@ -73,6 +90,23 @@ class CameraSession internal constructor(
     @Volatile
     private var client: CameraSessionClient? = null
 
+    /**
+     * Set by [connectInBackground]: completes once the open from the UI thread connected and its waiting calls ran, or once
+     * it failed. zh-CN: 由 [connectInBackground] 设置: UI 线程上的打开连接完成且等待中的调用运行完毕, 或打开失败时完成.
+     */
+    @Volatile
+    private var ready: CompletableDeferred<Unit>? = null
+
+    /** The calls of the UI thread waiting for the connection. zh-CN: 等待连接的 UI 线程调用. */
+    @Volatile
+    private var pending: CameraPendingCalls<CameraSessionClient>? = null
+
+    @Volatile
+    private var connectJob: Job? = null
+
+    /** [close] came before the plugin session (guarded by [lock]). zh-CN: [close] 先于插件会话到来 (受 [lock] 保护). */
+    private var closedEarly = false
+
     @Volatile
     private var closeInfo: CameraClose? = null
 
@@ -91,9 +125,51 @@ class CameraSession internal constructor(
         override fun onClosed(close: CameraClose) = ended(close)
     }
 
-    internal fun attach(client: CameraSessionClient) {
-        this.client = client
-        if (client.isClosed) client.closeInfo?.let { ended(it) }
+    /**
+     * Attaches the plugin session; false when the session ended meanwhile (the late plugin session is closed then).
+     * zh-CN: 接上插件会话; 会话已在此期间结束时为 false (此时关闭迟到的插件会话).
+     */
+    internal fun attach(client: CameraSessionClient): Boolean {
+        val closedBefore = synchronized(lock) {
+            this.client = client
+            closedEarly
+        }
+        if (closedBefore) {
+            client.close()
+            return false
+        }
+        if (client.isClosed) {
+            client.closeInfo?.let { ended(it) }
+            return false
+        }
+        return true
+    }
+
+    /**
+     * Opens the plugin session with [open] on the IO dispatcher instead of the calling UI thread (roadmap appendix D Q44 (b)):
+     * the binding of the plugin answers on the main thread, which therefore must not wait for it. Calls of the UI thread wait
+     * in [pending] meanwhile.
+     * zh-CN: 在 IO 调度器而非调用它的 UI 线程上用 [open] 打开插件会话 (路线图附录 D Q44 (b)): 插件绑定在主线程上应答, 因此主线程不能等待它. 期间 UI
+     * 线程的调用在 [pending] 中等待.
+     */
+    internal fun connectInBackground(open: suspend () -> CameraSessionClient) {
+        val waiting = CameraPendingCalls<CameraSessionClient>()
+        pending = waiting
+        ready = CompletableDeferred()
+        val job = scriptRuntime.coroutineScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val opened = try {
+                open()
+            } catch (t: Throwable) {
+                failConnect(t)
+                return@launch
+            }
+            if (attach(opened)) {
+                waiting.drain(opened) { call, t -> if (!isClosed()) post { report(call.label, t) } }
+            }
+        }
+        connectJob = job
+        job.invokeOnCompletion { runCatching { finishConnect(waiting) } }
+        job.start()
     }
 
     /** Frames dropped in the current analysis, or in the last one after it stopped. zh-CN: 当前分析的丢帧数, 停止后为最近一次分析的丢帧数. */
@@ -122,7 +198,7 @@ class CameraSession internal constructor(
         return this
     }
 
-    fun isClosed(): Boolean = ended.get() || client?.isClosed != false
+    fun isClosed(): Boolean = ended.get() || client?.isClosed ?: !isConnecting()
 
     // ------------------------------------------------------------------ preview
 
@@ -139,9 +215,21 @@ class CameraSession internal constructor(
         val surfaceView = view as? SurfaceView
             ?: throw CameraScriptOptions.invalid("preview needs a SurfaceView, got ${CameraScriptOptions.describe(CameraScriptCalls.optionArg(args[0]))}")
         calls.options.preview(CameraScriptCalls.optionArg(args.getOrNull(1)))
-        val session = requireOpen("preview")
+        if (!enqueue("preview") { showPreview(it, surfaceView) }) showPreview(awaitOpen("preview"), surfaceView)
+        this
+    }
+
+    fun stopPreview(): CameraSession = calls.guarded {
+        if (!enqueue("stopPreview") { stopPreviewWith(it) }) {
+            waitWhileConnecting()
+            calls.call { stopPreviewWith(client) }
+        }
+        this
+    }
+
+    private fun showPreview(session: CameraSessionClient, view: SurfaceView) {
         requireFeature(session, CameraContract.FEATURE_PREVIEW)
-        val binding = PreviewBinding(surfaceView)
+        val binding = PreviewBinding(view)
         val previous = synchronized(lock) {
             preview.also { preview = binding }
         }
@@ -149,14 +237,12 @@ class CameraSession internal constructor(
             previous?.detach()
             binding.attach()
         }
-        this
     }
 
-    fun stopPreview(): CameraSession = calls.guarded {
+    private suspend fun stopPreviewWith(session: CameraSessionClient?) {
         val binding = synchronized(lock) { preview.also { preview = null } }
         binding?.let { onMain { it.detach() } }
-        client?.takeUnless { it.isClosed }?.let { session -> calls.call { previewCalls.withLock { session.stopPreview() } } }
-        this
+        session?.takeUnless { it.isClosed }?.let { open -> previewCalls.withLock { open.stopPreview() } }
     }
 
     // ------------------------------------------------------------------ analysis
@@ -175,30 +261,48 @@ class CameraSession internal constructor(
             throw CameraScriptOptions.invalid("analyze: callback must be a function, got ${CameraScriptOptions.describe(CameraScriptCalls.optionArg(first))}")
         }
         val request = calls.options.analyze(CameraScriptCalls.optionArg(options), defaults)
-        val session = requireOpen("analyze")
+        // Created on the calling thread, where the frames are delivered. zh-CN: 在调用线程上创建, 帧在该线程上交付.
         val run = Analysis(callback, ScriptAsyncDispatcher(scriptRuntime, keepAlive = true))
+        try {
+            if (!enqueue("analyze", onDropped = run::end) { startAnalysis(it, request, run) }) {
+                val session = awaitOpen("analyze")
+                calls.call { startAnalysis(session, request, run) }
+            }
+        } catch (t: Throwable) {
+            run.end()
+            throw t
+        }
+        this
+    }
+
+    fun stopAnalysis(): CameraSession = calls.guarded {
+        if (!enqueue("stopAnalysis") { stopAnalysisWith(it) }) {
+            waitWhileConnecting()
+            calls.call { stopAnalysisWith(client) }
+        }
+        this
+    }
+
+    private suspend fun startAnalysis(session: CameraSessionClient, request: CameraAnalysisRequest, run: Analysis) {
         val previous = synchronized(lock) {
             analysis.also { analysis = run }
         }
         previous?.end()
         try {
-            calls.call { session.startAnalysis(request, run.listener) }
+            session.startAnalysis(request, run.listener)
         } catch (t: Throwable) {
             synchronized(lock) { if (analysis === run) analysis = null }
             run.end()
             throw t
         }
         if (session.isClosed) run.end()
-        this
     }
 
-    fun stopAnalysis(): CameraSession = calls.guarded {
+    private suspend fun stopAnalysisWith(session: CameraSessionClient?) {
         val run = synchronized(lock) { analysis.also { analysis = null } }
-        val session = client
         if (run != null && session != null) lastDropped = session.dropped
         run?.end()
-        session?.takeUnless { it.isClosed }?.let { calls.call { it.stopAnalysis() } }
-        this
+        session?.takeUnless { it.isClosed }?.stopAnalysis()
     }
 
     // ------------------------------------------------------------------ capture
@@ -221,40 +325,44 @@ class CameraSession internal constructor(
     }
 
     /** A picture of this session, decoded upright (also `camera.capture` while the script holds this session). zh-CN: 本会话拍的照片, 已解码旋正 (脚本持有本会话时 `camera.capture` 也用它). */
-    internal suspend fun captureWith(request: CameraCaptureRequest, label: String = "camera.capture"): Any? =
-        requireOpen(label).capture(request, decode = true).toImage(scriptRuntime)
+    internal suspend fun captureWith(request: CameraCaptureRequest, label: String = "camera.capture"): Any? {
+        // Never on the UI thread (refused there): waits while an open from the UI thread connects.
+        // zh-CN: 从不在 UI 线程上 (在那里被拒绝): 等待 UI 线程上的打开完成连接.
+        if (!RhinoUtils.isUiThread()) ready?.await()
+        return requireOpen(label).capture(request, decode = true).toImage(scriptRuntime)
+    }
 
     // ------------------------------------------------------------------ controls
 
-    fun torch(vararg args: Any?): CameraSession = control("torch", args) { session, value ->
-        session.setTorch(calls.options.booleanValue(value, "torch"))
+    fun torch(vararg args: Any?): CameraSession = control("torch", args, { calls.options.booleanValue(it, "torch") }) { session, enabled ->
+        session.setTorch(enabled)
     }
 
-    fun flashMode(vararg args: Any?): CameraSession = control("flashMode", args) { session, value ->
-        session.setFlashMode(calls.options.flashModeValue(value, "flashMode"))
+    fun flashMode(vararg args: Any?): CameraSession = control("flashMode", args, { calls.options.flashModeValue(it, "flashMode") }) { session, mode ->
+        session.setFlashMode(mode)
     }
 
-    fun zoom(vararg args: Any?): CameraSession = control("zoom", args) { session, value ->
-        session.setZoom(ratio = calls.options.numberValue(value, "zoom").toFloat())
+    fun zoom(vararg args: Any?): CameraSession = control("zoom", args, { calls.options.numberValue(it, "zoom").toFloat() }) { session, ratio ->
+        session.setZoom(ratio = ratio)
     }
 
-    fun zoomLinear(vararg args: Any?): CameraSession = control("zoomLinear", args) { session, value ->
-        session.setZoom(linear = calls.options.numberValue(value, "zoomLinear").toFloat())
+    fun zoomLinear(vararg args: Any?): CameraSession = control("zoomLinear", args, { calls.options.numberValue(it, "zoomLinear").toFloat() }) { session, linear ->
+        session.setZoom(linear = linear)
     }
 
-    fun exposure(vararg args: Any?): CameraSession = control("exposure", args) { session, value ->
-        session.setExposure(calls.options.intValue(value, "exposure"))
+    fun exposure(vararg args: Any?): CameraSession = control("exposure", args, { calls.options.intValue(it, "exposure") }) { session, index ->
+        session.setExposure(index)
     }
 
     /** `{ratio, min, max, linear}`. zh-CN: `{ratio, min, max, linear}`. */
     fun zoomState(): Any? = calls.guarded {
-        val session = requireOpen("zoomState")
+        val session = awaitOpen("zoomState", refuseWhileConnecting = true)
         calls.js(CameraScriptValues.zoomState(calls.call { session.getState() }))
     }
 
     /** `{index, min, max, step}`. zh-CN: `{index, min, max, step}`. */
     fun exposureState(): Any? = calls.guarded {
-        val session = requireOpen("exposureState")
+        val session = awaitOpen("exposureState", refuseWhileConnecting = true)
         calls.js(CameraScriptValues.exposureState(calls.call { session.getState() }))
     }
 
@@ -267,11 +375,15 @@ class CameraSession internal constructor(
         if (args.size !in 2..3) throw CameraScriptOptions.invalid("focusAt takes (x, y, options?), got ${args.size} arguments")
         calls.refuseUiThread("focusAt")
         val request = calls.options.focus(CameraScriptCalls.optionArg(args[0]), CameraScriptCalls.optionArg(args[1]), CameraScriptCalls.optionArg(args.getOrNull(2)))
-        val session = requireOpen("focusAt")
+        val session = awaitOpen("focusAt")
         calls.call { session.focusAt(request) }
     }
 
-    /** `state()` (appendix A.2); after the end of the session the last known state with `open` false. zh-CN: `state()` (附录 A.2); 会话结束后为最近已知状态, `open` 为 false. */
+    /**
+     * `state()` (appendix A.2); after the end of the session the last known state with `open` false; `open` is false as
+     * well while an open from the UI thread connects.
+     * zh-CN: `state()` (附录 A.2); 会话结束后为最近已知状态, `open` 为 false; UI 线程上的打开仍在连接时 `open` 同样为 false.
+     */
     fun state(): Any? = calls.guarded {
         val session = client
         val raw = when {
@@ -284,25 +396,18 @@ class CameraSession internal constructor(
                 session.lastState
             }
         }
-        calls.js(CameraScriptValues.state(raw, isClosed(), currentDropped(), holder))
+        calls.js(CameraScriptValues.state(raw, isClosed() || session == null, currentDropped(), holder))
     }
 
     /** Ends the session (reason `script`); idempotent. zh-CN: 结束会话 (原因 `script`); 幂等. */
     fun close() {
-        calls.guarded {
-            val session = client
-            if (session == null) {
-                ended(CameraClose(CameraContract.CLOSE_REASON_SCRIPT, holder))
-            } else {
-                session.close()
-            }
-        }
+        calls.guarded { closeNow() }
     }
 
     /** The close of the script exit ([CameraService.closeAll]): no event reaches the script any more. zh-CN: 脚本退出时的关闭 ([CameraService.closeAll]): 不再有事件到达脚本. */
     internal fun closeForExit() {
         runCatching { events.cancelSilently() }
-        client?.close() ?: ended(CameraClose(CameraContract.CLOSE_REASON_SCRIPT, holder))
+        closeNow()
     }
 
     override fun toString(): String = buildString {
@@ -319,12 +424,50 @@ class CameraSession internal constructor(
         return CameraScriptCalls.optionArg(args.getOrNull(0))
     }
 
-    private fun control(label: String, args: Array<out Any?>, block: suspend (CameraSessionClient, Any?) -> Unit): CameraSession = calls.guarded {
+    /** A control: [parse] checks the argument at once, [apply] sends it now or once the session connected. zh-CN: 控制方法: [parse] 立即检查参数, [apply] 立即或在会话连接后发送它. */
+    private fun <T> control(label: String, args: Array<out Any?>, parse: (Any?) -> T, apply: suspend (CameraSessionClient, T) -> Unit): CameraSession = calls.guarded {
         if (args.size != 1) throw CameraScriptOptions.invalid("$label takes one argument, got ${args.size}")
-        val value = CameraScriptCalls.optionArg(args[0])
-        val session = requireOpen(label)
-        calls.call { block(session, value) }
+        val value = parse(CameraScriptCalls.optionArg(args[0]))
+        if (!enqueue(label) { apply(it, value) }) {
+            val session = awaitOpen(label)
+            calls.call { apply(session, value) }
+        }
         this
+    }
+
+    /**
+     * Queues [work] when called on the UI thread while an open from the UI thread connects; false otherwise (the caller runs
+     * it now). zh-CN: 在 UI 线程上且 UI 线程上的打开仍在连接时把 [work] 排入队列; 否则为 false (由调用方立即执行).
+     */
+    private fun enqueue(label: String, onDropped: (() -> Unit)? = null, work: suspend (CameraSessionClient) -> Unit): Boolean {
+        val waiting = pending ?: return false
+        return RhinoUtils.isUiThread() && waiting.offer(CameraPendingCalls.Call(label, onDropped, work))
+    }
+
+    /** An open from the UI thread is still connecting. zh-CN: UI 线程上的打开仍在连接中. */
+    private fun isConnecting(): Boolean = client == null && ready?.isCompleted == false
+
+    /** Off the UI thread, waits while an open from the UI thread connects. zh-CN: 不在 UI 线程上时, 等待 UI 线程上的打开完成连接. */
+    private fun waitWhileConnecting() {
+        val signal = ready ?: return
+        if (!signal.isCompleted && !RhinoUtils.isUiThread()) calls.call { signal.await() }
+    }
+
+    /**
+     * The plugin session of a call that runs now ([waitWhileConnecting] first). A call that cannot wait in [pending] is
+     * refused on the UI thread while the session connects when [refuseWhileConnecting] is true.
+     * zh-CN: 立即执行的调用所用的插件会话 (先 [waitWhileConnecting]). [refuseWhileConnecting] 为 true 时, 不能在 [pending] 中等待的调用在会话连接期间于
+     * UI 线程上被拒绝.
+     */
+    private fun awaitOpen(label: String, refuseWhileConnecting: Boolean = false): CameraSessionClient {
+        if (refuseWhileConnecting && isConnecting() && RhinoUtils.isUiThread()) {
+            throw CameraErrorMapper.failure(
+                CameraErrorCodes.INVALID_ARGUMENT,
+                "$label: the camera session opened on the UI thread is still connecting; call it there once state().open is true",
+            )
+        }
+        waitWhileConnecting()
+        return requireOpen(label)
     }
 
     private fun requireOpen(label: String): CameraSessionClient {
@@ -350,12 +493,58 @@ class CameraSession internal constructor(
         runCatching { events.dispatchValues(emptyArray()) { block() } }
     }
 
+    /**
+     * Emits `error` for a failure no call could throw (a waiting call, the open from the UI thread), on the thread of the
+     * session's events; printed to the console when no listener heard it.
+     * zh-CN: 为没有调用可以抛出的失败 (等待中的调用, UI 线程上的打开) 发出 `error`, 运行在会话事件所在线程上; 没有监听器收到时打印到控制台.
+     */
+    private fun report(label: String, t: Throwable) {
+        if (!emit(EVENT_ERROR, CameraJsErrors.toJs(scriptRuntime, t))) {
+            runCatching { scriptRuntime.console.error("$label: ${CameraJsErrors.message(CameraJsErrors.errorOf(t), CameraJsErrors.Android)}") }
+        }
+    }
+
+    /** The open from the UI thread failed: `error`, then `close("error")`. zh-CN: UI 线程上的打开失败: 先 `error`, 再 `close("error")`. */
+    private fun failConnect(t: Throwable) {
+        if (t is kotlinx.coroutines.CancellationException || ScriptInterruptedException.causedByInterrupt(t)) {
+            ended(CameraClose(CameraContract.CLOSE_REASON_SCRIPT, holder))
+        } else {
+            ended(CameraClose(CameraContract.CLOSE_REASON_ERROR, holder, CameraJsErrors.errorOf(t)), failure = t)
+        }
+    }
+
+    /** The end of the connection, whatever its outcome. zh-CN: 连接的结束, 无论结果如何. */
+    private fun finishConnect(waiting: CameraPendingCalls<CameraSessionClient>) {
+        waiting.drop()
+        // Cancelled before it could connect or fail (closed meanwhile, or the script exits).
+        // zh-CN: 在连接成功或失败之前即被取消 (期间被关闭, 或脚本退出).
+        if (client == null) ended(CameraClose(CameraContract.CLOSE_REASON_SCRIPT, holder))
+        ready?.complete(Unit)
+    }
+
+    /** Closes the plugin session, or ends a session still connecting and cancels its open. zh-CN: 关闭插件会话, 或结束仍在连接的会话并取消其打开. */
+    private fun closeNow() {
+        val session = synchronized(lock) {
+            client.also { if (it == null) closedEarly = true }
+        }
+        if (session != null) {
+            session.close()
+            return
+        }
+        connectJob?.cancel()
+        ended(CameraClose(CameraContract.CLOSE_REASON_SCRIPT, holder))
+    }
+
     private fun onMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
 
-    /** The first end of the session, from any thread. zh-CN: 会话的首次结束, 可在任意线程上发生. */
-    private fun ended(close: CameraClose) {
+    /**
+     * The first end of the session, from any thread; [failure] (the failed open from the UI thread) is reported right before
+     * `close`, as queued events are dropped by the end.
+     * zh-CN: 会话的首次结束, 可在任意线程上发生; [failure] (UI 线程上失败的打开) 紧接在 `close` 之前报告, 因为结束会丢弃已排队的事件.
+     */
+    private fun ended(close: CameraClose, failure: Throwable? = null) {
         if (!ended.compareAndSet(false, true)) return
         closeInfo = close
         val run = synchronized(lock) { analysis.also { analysis = null } }
@@ -368,6 +557,7 @@ class CameraSession internal constructor(
         val accepted = runCatching {
             events.replaceQueuedWithTerminalValues(emptyArray()) {
                 try {
+                    failure?.let { report("camera.open", it) }
                     emit(EVENT_CLOSE, close.reason)
                 } finally {
                     if (stopScript) stopScript()

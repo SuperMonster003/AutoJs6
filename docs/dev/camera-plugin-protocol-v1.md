@@ -200,6 +200,28 @@ actual value" (plugin roadmap appendix D Q41 = (b)). The host sends only what th
   `height` of the `startAnalysis` answer return the values in effect: a script reads them from `session.state()` or
   from the frames instead of assuming a default.
 
+#### Open: on the UI thread
+
+The binding of the plugin answers on the host's main thread, so the main thread never waits for `openSession` (plugin
+roadmap appendix D Q44 (b)). The protocol stays as it is: the host still calls `openSession` from its IO dispatcher.
+What changes is the script layer of Rhino:
+
+- `camera.open()` called on the UI thread (a ui script) checks its options at once, returns the session and binds the
+  plugin and opens the session in the background. Called on any other thread it returns once the session is open, as
+  before.
+- While that session connects, `session.state().open` is false. `preview`, `stopPreview`, `analyze`, `stopAnalysis`,
+  `torch`, `flashMode`, `zoom`, `zoomLinear` and `exposure` called on the UI thread check their arguments at once, wait
+  in call order and run once the session is open;
+  called on another thread they wait for the open. A queued call that fails, and an open that fails, are reported as the
+  session's `error` event (or printed to the console when the script listens to none); a failed open then closes the
+  session with reason `error`.
+- `zoomState()` and `exposureState()` on the UI thread before the session is open fail with `INVALID_ARGUMENT` (they
+  need the camera's answer); `capture()` and `focusAt()` stay refused on the UI thread, connected or not.
+- `close()` while the session connects closes it with reason `script` and gives up the waiting calls; a session the
+  plugin answers afterwards is closed at once.
+- `camera.list()`, `camera.capabilities()`, `camera.isAvailable()` and `camera.requestPermission()` still wait for the
+  binding when it is not connected yet; call them from a thread in a ui script.
+
 ### Callbacks
 
 - `ICameraSessionCallback`: `onStateChanged` after every change of the state keys (`ready` once the camera is open, then

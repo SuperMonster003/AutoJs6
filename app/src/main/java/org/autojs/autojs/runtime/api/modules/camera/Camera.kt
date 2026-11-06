@@ -10,6 +10,7 @@ import org.autojs.autojs.core.plugin.camera.CameraSessionListener
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.rhino.ArgumentGuards
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.util.RhinoUtils
 import org.autojs.plugin.camera.api.CameraErrorCodes
 
 /**
@@ -74,7 +75,12 @@ class Camera internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
 
     // ------------------------------------------------------------------ sessions
 
-    /** `camera.open(options?)` (appendix A.2). zh-CN: `camera.open(options?)` (附录 A.2). */
+    /**
+     * `camera.open(options?)` (appendix A.2). On the UI thread (a ui script) it returns at once and the session connects in
+     * the background (roadmap appendix D Q44 (b), see [CameraSession]); elsewhere it returns once the session is open.
+     * zh-CN: `camera.open(options?)` (附录 A.2). 在 UI 线程上 (ui 脚本) 立即返回, 会话在后台连接 (路线图附录 D Q44 (b), 见 [CameraSession]); 在其他线程上
+     * 会话打开后才返回.
+     */
     @RhinoRuntimeFunctionInterface
     fun open(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsAtMost(args, 1) { a ->
@@ -133,9 +139,16 @@ class Camera internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
 
     private fun openSession(request: CameraOpenRequest, defaults: CameraSessionDefaults): CameraSession {
         val label = holderLabel()
+        val checked = request.copy(holderLabel = label).validated()
         val session = CameraSession(calls, defaults, label) { service.unregister(it) }
-        val client = calls.call { CameraPluginHost.openSession(calls.context, request.copy(holderLabel = label), session.listener) }
-        session.attach(client)
+        if (RhinoUtils.isUiThread()) {
+            // The binding of the plugin answers on the main thread, so the main thread must not wait for the open (Q44 (b)).
+            // zh-CN: 插件绑定在主线程上应答, 因此主线程不能等待打开 (Q44 (b)).
+            session.connectInBackground { CameraPluginHost.openSession(calls.context, checked, session.listener) }
+            service.register(session)
+            return session
+        }
+        session.attach(calls.call { CameraPluginHost.openSession(calls.context, checked, session.listener) })
         service.register(session)
         return session
     }
