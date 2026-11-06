@@ -320,16 +320,20 @@ kernel copy (roadmap D41) copies the file unchanged.
 - Encoders (`VideoEncoderCatalog`): every encoder of the type in `MediaCodecList(REGULAR_CODECS)`, in list order, whose
   `VideoCapabilities.bitrateRange` contains the bit rate and whose `supportedFrameRates` contains the frame rate. Each
   gives `widthAlignment` / `heightAlignment`, `supportedWidths` / `supportedHeights` and
-  `areSizeAndRateSupported(w, h, frameRate)` for the macroblock and level limits. The kernel records H.264
-  (`video/avc`); the rule takes the type, so an H.265 (`video/hevc`) recorder uses it as is.
+  `areSizeAndRateSupported(w, h, frameRate)`. That answer is the authority: Android also accepts a size whose rotation
+  fits the ranges (on the Redmi 22120RN86C `c2.mtk.avc.encoder` reports widths 128 - 2560 and heights 128 - 1440, yet
+  accepts 720 x 1648 and 1648 x 720). The kernel records H.264 (`video/avc`); the rule takes the type, so an H.265
+  (`video/hevc`) recorder uses it as is.
 - One encoder, screen W x H, alignments a_w / a_h raised to multiples of 2 (1 -> 2, 3 -> 6), upper bounds maxW / maxH:
-  1. s = min(1, maxW / W, maxH / H): shrink only when a bound is exceeded, keeping the aspect ratio.
-  2. First candidate: floor(W * s) and floor(H * s), each rounded down to its alignment.
+  1. The aligned screen size (W and H each rounded down to its alignment) when the encoder supports it.
+  2. Otherwise s = min(1, max(min(maxW / W, maxH / H), min(maxH / W, maxW / H))): the bounds in either orientation,
+     shrinking only when both are exceeded and keeping the aspect ratio; first candidate floor(W * s) x floor(H * s),
+     each rounded down to its alignment.
   3. While the encoder rejects the candidate, the width drops by a_w and the height becomes floor(H * w / W) rounded
-     down to a_h; at most 512 steps (`MAX_SHRINK_STEPS`), and none once a lower bound is passed.
+     down to a_h; at most 512 steps (`MAX_SHRINK_STEPS`), and none once a side drops below the smaller lower bound.
 - Several encoders: the largest area wins, the first in list order on a tie (on the Redmi 22120RN86C the 16 x 16
-  `c2.mtk.avc.encoder` gives 720 x 1648; the software `c2.android.avc.encoder` alone would shrink to its 1620
-  macroblocks).
+  `c2.mtk.avc.encoder` gives 720 x 1648; the software `c2.android.avc.encoder` (1620 macroblocks, 2 Mbit/s) is left
+  out at the default 8 Mbit/s).
 - No encoder accepts the frame rate and bit rate (or no list, as in the JVM tests): the default falls back to the capture
   size rounded down to even numbers, and starting the recorder reports the failure below.
 - Explicit `width` / `height` are used as given (even, 2 - 8192). When `MediaCodecList.findEncoderForFormat` finds no

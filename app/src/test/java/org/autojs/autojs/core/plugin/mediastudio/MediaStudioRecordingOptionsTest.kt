@@ -31,7 +31,7 @@ class MediaStudioRecordingOptionsTest {
 
         /** One encoder aligned to 16 x 16, up to 1920 x 1920. zh-CN: 一个 16 x 16 对齐, 最大 1920 x 1920 的编码器. */
         val ALIGNED_16 = VideoEncoderSource { _, _, _ ->
-            listOf(VideoEncoderLimits("c2.test.avc.encoder", 16, 16, 128..1920, 128..1920) { _, _ -> true })
+            listOf(VideoEncoderLimits("c2.test.avc.encoder", 16, 16, 128..1920, 128..1920) { w, h -> w % 16 == 0 && h % 16 == 0 && w <= 1920 && h <= 1920 })
         }
     }
 

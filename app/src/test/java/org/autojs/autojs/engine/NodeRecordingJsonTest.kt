@@ -18,7 +18,7 @@ class NodeRecordingJsonTest {
     private companion object {
         val NO_ENCODERS = VideoEncoderSource { _, _, _ -> emptyList() }
         val ALIGNED_16 = VideoEncoderSource { _, _, _ ->
-            listOf(VideoEncoderLimits("c2.test.avc.encoder", 16, 16, 128..4096, 128..4096) { _, _ -> true })
+            listOf(VideoEncoderLimits("c2.test.avc.encoder", 16, 16, 128..4096, 128..4096) { w, h -> w % 16 == 0 && h % 16 == 0 })
         }
     }
 

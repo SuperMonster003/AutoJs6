@@ -3,6 +3,7 @@ package org.autojs.autojs.core.record
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -14,12 +15,15 @@ data class VideoSize(val width: Int, val height: Int) {
 }
 
 /**
- * What one video encoder accepts: the alignment and ranges of the width and height, and [supports] for the combinations
- * (macroblock and level limits at the requested frame rate). [VideoEncoderCatalog] reads these from MediaCodecList; the JVM
- * tests build them directly.
+ * What one video encoder accepts: the alignment and ranges of the width and height, and [supports], the encoder's own
+ * answer for a size at the requested frame rate (alignment, ranges, macroblock and level limits). [supports] is the
+ * authority: Android accepts a size whose rotation fits the ranges (on the Redmi 22120RN86C c2.mtk.avc.encoder reports
+ * heights up to 1440 and still accepts 720x1648). [VideoEncoderCatalog] reads these from MediaCodecList; the JVM tests
+ * build them directly.
  *
- * zh-CN: 一个视频编码器接受的范围: 宽高的对齐与范围, 以及判断组合是否可用的 [supports] (所请求帧率下的宏块与 level 限制).
- * [VideoEncoderCatalog] 从 MediaCodecList 读取; JVM 测试直接构造.
+ * zh-CN: 一个视频编码器接受的范围: 宽高的对齐与范围, 以及 [supports], 即编码器自己对某尺寸在所请求帧率下是否可用的回答 (对齐, 范围,
+ * 宏块与 level 限制). 以 [supports] 为准: Android 接受旋转后落在范围内的尺寸 (Redmi 22120RN86C 上 c2.mtk.avc.encoder 报告高度上限
+ * 1440, 仍接受 720x1648). [VideoEncoderCatalog] 从 MediaCodecList 读取; JVM 测试直接构造.
  */
 class VideoEncoderLimits(
     val name: String,
@@ -46,10 +50,13 @@ fun interface VideoEncoderSource {
  *
  * [fit] for one encoder, with screen size W x H, alignments a_w / a_h (each raised to a multiple of 2) and upper bounds
  * maxW / maxH:
- * 1. s = min(1, maxW / W, maxH / H) (shrink only when a bound is exceeded, keeping the aspect ratio).
- * 2. First candidate: floor(W * s) and floor(H * s), each rounded down to its alignment.
+ * 1. The aligned screen size (W and H each rounded down to its alignment) when the encoder supports it.
+ * 2. Otherwise s = min(1, max(min(maxW / W, maxH / H), min(maxH / W, maxW / H))): the bounds in either orientation,
+ *    shrinking only when both are exceeded and keeping the aspect ratio; first candidate floor(W * s) x floor(H * s),
+ *    each rounded down to its alignment.
  * 3. While the encoder rejects the candidate (macroblock or level limits), the width drops by a_w and the height becomes
- *    floor(H * w / W) rounded down to a_h, at most [MAX_SHRINK_STEPS] times or until a bound's lower end is passed.
+ *    floor(H * w / W) rounded down to a_h, at most [MAX_SHRINK_STEPS] times or until a side drops below the smaller lower
+ *    bound.
  *
  * Over several encoders the largest area wins (the first one on a tie). Without any encoder (JVM, or no encoder of the
  * type accepts the frame rate and bit rate) the default falls back to even numbers and the encoder lookup in
@@ -59,10 +66,11 @@ fun interface VideoEncoderSource {
  * 纯 Kotlin; 插件的内核副本 (3-Slate Studio 路线图 D41) 原样照抄.
  *
  * 单个编码器的 [fit], 屏幕尺寸 W x H, 对齐 a_w / a_h (各自提升为 2 的倍数), 上限 maxW / maxH:
- * 1. s = min(1, maxW / W, maxH / H) (只在超出上限时缩小, 保持宽高比).
- * 2. 首个候选: floor(W * s) 与 floor(H * s), 各自向下取到对齐倍数.
+ * 1. 编码器接受对齐后的屏幕尺寸 (宽高各自向下取到对齐倍数) 时直接用它.
+ * 2. 否则 s = min(1, max(min(maxW / W, maxH / H), min(maxH / W, maxW / H))): 取两个方向的上限中较宽松者, 两个方向都超出时才缩小,
+ *    保持宽高比; 首个候选 floor(W * s) x floor(H * s), 各自向下取到对齐倍数.
  * 3. 编码器不接受候选 (宏块或 level 限制) 时, 宽度减 a_w, 高度取 floor(H * w / W) 并向下取到 a_h, 最多 [MAX_SHRINK_STEPS] 次,
- *    或低于范围下限为止.
+ *    或某边低于较小的下限为止.
  *
  * 多个编码器时取面积最大的结果 (相同时取靠前的). 没有编码器 (JVM, 或没有该类型的编码器接受该帧率与码率) 时默认值退回偶数,
  * 由 [ScreenRecorder.start] 的编码器查找报告失败.
@@ -87,12 +95,18 @@ object RecordingVideoSizes {
         if (width <= 0 || height <= 0) return null
         val alignW = evenAlignment(encoder.widthAlignment)
         val alignH = evenAlignment(encoder.heightAlignment)
-        val scale = min(1.0, min(encoder.widths.last.toDouble() / width, encoder.heights.last.toDouble() / height))
+        val lower = min(encoder.widths.first, encoder.heights.first).coerceAtLeast(1)
+        val fullW = alignDown(width, alignW)
+        val fullH = alignDown(height, alignH)
+        if (fullW >= lower && fullH >= lower && encoder.supports(fullW, fullH)) return VideoSize(fullW, fullH)
+        val maxW = encoder.widths.last.toDouble()
+        val maxH = encoder.heights.last.toDouble()
+        val scale = min(1.0, max(min(maxW / width, maxH / height), min(maxH / width, maxW / height)))
         var w = alignDown(floor(width * scale + 1e-9).toInt(), alignW)
         var h = alignDown(floor(height * scale + 1e-9).toInt(), alignH)
         repeat(MAX_SHRINK_STEPS) {
-            if (w < encoder.widths.first || h < encoder.heights.first || w <= 0 || h <= 0) return null
-            if (w in encoder.widths && h in encoder.heights && encoder.supports(w, h)) return VideoSize(w, h)
+            if (w < lower || h < lower) return null
+            if (encoder.supports(w, h)) return VideoSize(w, h)
             w -= alignW
             h = alignDown((height.toLong() * w / width).toInt(), alignH)
         }
@@ -114,10 +128,7 @@ object RecordingVideoSizes {
         fit(width, height, encoders) ?: VideoSize(even(width), even(height))
 
     /** Whether one of [encoders] accepts [width] x [height]. zh-CN: [encoders] 中是否有编码器接受 [width] x [height]. */
-    fun isSupported(width: Int, height: Int, encoders: List<VideoEncoderLimits>): Boolean = encoders.any {
-        width in it.widths && height in it.heights && width % it.widthAlignment.coerceAtLeast(1) == 0 &&
-            height % it.heightAlignment.coerceAtLeast(1) == 0 && it.supports(width, height)
-    }
+    fun isSupported(width: Int, height: Int, encoders: List<VideoEncoderLimits>): Boolean = encoders.any { it.supports(width, height) }
 
     /**
      * The message of a size no encoder accepts, for example

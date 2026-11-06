@@ -20,8 +20,13 @@ class RecordingVideoSizesTest {
         widths: IntRange = 128..4096,
         heights: IntRange = 128..4096,
         maxBlocks: Long = Long.MAX_VALUE,
+        rotates: Boolean = true,
     ) = VideoEncoderLimits(name, alignment, alignment, widths, heights) { w, h ->
-        ((w + 15) / 16).toLong() * ((h + 15) / 16) <= maxBlocks
+        // Like VideoCapabilities.areSizeAndRateSupported: alignment, the ranges (or their rotation) and the macroblocks.
+        // zh-CN: 同 VideoCapabilities.areSizeAndRateSupported: 对齐, 范围 (或其旋转) 与宏块数.
+        w % alignment == 0 && h % alignment == 0 &&
+            ((w in widths && h in heights) || (rotates && h in widths && w in heights)) &&
+            ((w + 15) / 16).toLong() * ((h + 15) / 16) <= maxBlocks
     }
 
     @Test
@@ -34,8 +39,10 @@ class RecordingVideoSizesTest {
     fun redmi22120RN86CPicksTheHardwareEncoder() {
         // c2.mtk.avc.encoder (16 x 16) and c2.android.avc.encoder (2 x 2, at most 1620 macroblocks) as on the Redmi 22120RN86C.
         // zh-CN: 同 Redmi 22120RN86C 上的 c2.mtk.avc.encoder (16 x 16) 与 c2.android.avc.encoder (2 x 2, 最多 1620 个宏块).
-        val software = encoder("c2.android.avc.encoder", alignment = 2, widths = 2..2048, heights = 2..2048, maxBlocks = 1620)
-        val hardware = encoder("c2.mtk.avc.encoder", widths = 128..2048, heights = 128..2048)
+        // Values read on the device (Android 13): the hardware encoder reports heights up to 1440 and accepts 720x1648 rotated.
+        // zh-CN: 设备上读出的值 (Android 13): 硬件编码器报告高度上限 1440, 按旋转接受 720x1648.
+        val software = encoder("c2.android.avc.encoder", alignment = 2, widths = 16..1808, heights = 16..1808, maxBlocks = 1620)
+        val hardware = encoder("c2.mtk.avc.encoder", widths = 128..2560, heights = 128..1440)
         assertEquals(VideoSize(720, 1648), RecordingVideoSizes.defaultSize(720, 1650, listOf(software, hardware)))
         // Alone, the software encoder shrinks to its macroblock limit. zh-CN: 只有软件编码器时缩小到其宏块上限.
         val small = checkNotNull(RecordingVideoSizes.fit(720, 1650, software))
@@ -56,10 +63,10 @@ class RecordingVideoSizesTest {
         assertEquals(VideoSize(1072, 1920), RecordingVideoSizes.fit(2160, 3840, encoder(widths = 128..1920, heights = 128..1920)))
         assertEquals(VideoSize(1080, 1920), RecordingVideoSizes.fit(2160, 3840, encoder(alignment = 8, widths = 128..1920, heights = 128..1920)))
         assertEquals(VideoSize(864, 1920), RecordingVideoSizes.fit(1440, 3200, encoder(widths = 128..1920, heights = 128..1920)))
-        // Landscape bounds on a portrait screen. zh-CN: 竖屏遇到横向上限.
-        val landscape = checkNotNull(RecordingVideoSizes.fit(1440, 3200, encoder(widths = 128..1920, heights = 128..1088)))
-        assertEquals(1088, landscape.height)
-        assertEquals(480, landscape.width)
+        // Landscape bounds on a portrait screen: rotated they fit at 0.6, without rotation the width steps down to 496.
+        // zh-CN: 竖屏遇到横向上限: 旋转后按 0.6 放得下, 不旋转时宽度逐步降到 496.
+        assertEquals(VideoSize(864, 1920), RecordingVideoSizes.fit(1440, 3200, encoder(widths = 128..1920, heights = 128..1088)))
+        assertEquals(VideoSize(496, 1088), RecordingVideoSizes.fit(1440, 3200, encoder(widths = 128..1920, heights = 128..1088, rotates = false)))
     }
 
     @Test
