@@ -14,13 +14,6 @@ import org.autojs.plugin.camera.api.CameraResultKeys
  */
 internal object CameraScriptValues {
 
-    /**
-     * The extra boolean state key with which the plugin reports a mirrored preview (roadmap appendix D Q11 = (a)); it is not
-     * part of `CameraResultKeys`, an older plugin simply omits it.
-     * zh-CN: 插件报告预览镜像所用的附加布尔状态键 (路线图附录 D Q11 = (a)); 不在 `CameraResultKeys` 中, 旧插件不带此键.
-     */
-    const val PREVIEW_MIRRORED = "previewMirrored"
-
     /** `camera.capabilities()`: exactly the six keys of appendix A.1. zh-CN: `camera.capabilities()`: 恰为附录 A.1 的六个键. */
     fun capabilities(capabilities: CameraCapabilities): Map<String, Any?> = linkedMapOf(
         "contractVersion" to capabilities.contractVersion.toDouble(),
@@ -96,7 +89,7 @@ internal object CameraScriptValues {
             "facing" to raw[CameraResultKeys.FACING] as? String,
             "resolution" to resolution(raw[CameraResultKeys.WIDTH], raw[CameraResultKeys.HEIGHT]).takeIf { analyzing },
             "fps" to number(raw[CameraResultKeys.ACTUAL_FPS]).takeIf { analyzing },
-            "previewMirrored" to (!closed && raw[PREVIEW_MIRRORED] == true),
+            "previewMirrored" to (!closed && raw[CameraResultKeys.STATE_PREVIEW_MIRRORED] == true),
             "torch" to (raw[CameraResultKeys.TORCH] == true),
             "flashMode" to raw[CameraResultKeys.FLASH_MODE] as? String,
             "zoom" to number(raw[CameraResultKeys.ZOOM_RATIO]),

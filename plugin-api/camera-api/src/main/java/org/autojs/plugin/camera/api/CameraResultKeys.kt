@@ -97,6 +97,9 @@ object CameraResultKeys {
     /** String; CAMERA_BUSY details and state: the holderLabel of the holding session or CameraContract.HOLDER_PLUGIN_UI. */
     const val HOLDER = "holder"
 
+    /** Boolean; whether the bound preview shows a mirrored image (true for a front preview); absent or false without a preview. */
+    const val STATE_PREVIEW_MIRRORED = "previewMirrored"
+
     // focusAt.
     /** Boolean; whether focus locked within CameraLimits.FOCUS_TIMEOUT_MILLIS. */
     const val FOCUSED = "focused"

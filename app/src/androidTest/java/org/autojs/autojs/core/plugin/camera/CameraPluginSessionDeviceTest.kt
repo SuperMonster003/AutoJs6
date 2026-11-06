@@ -379,7 +379,7 @@ class CameraPluginSessionDeviceTest {
             assertEquals(true, previewState[CameraResultKeys.PREVIEWING])
             val available = Semaphore(0)
             client.startAnalysis(CameraAnalysisRequest(width = 640, height = 480), Frames(available))
-            log("PREVIEW_READY rotation=$rotation size=${window.width}x${window.height} mirrored=${previewState["previewMirrored"]}")
+            log("PREVIEW_READY rotation=$rotation size=${window.width}x${window.height} mirrored=${previewState[CameraResultKeys.STATE_PREVIEW_MIRRORED]}")
             var frames = 0
             var captures = 0
             val startedAt = System.nanoTime()
@@ -432,13 +432,43 @@ class CameraPluginSessionDeviceTest {
         try {
             val surface = window.show()
             client.startPreview(surface, window.width, window.height, window.displayRotation())
-            val state = waitForState(client) { it["previewMirrored"] == true } ?: client.getState()
-            log("FRONT facing=${state[CameraResultKeys.FACING]} previewMirrored=${state["previewMirrored"]}")
-            assertEquals(true, state["previewMirrored"])
+            val state = waitForState(client) { it[CameraResultKeys.STATE_PREVIEW_MIRRORED] == true } ?: client.getState()
+            log("FRONT facing=${state[CameraResultKeys.FACING]} previewMirrored=${state[CameraResultKeys.STATE_PREVIEW_MIRRORED]}")
+            assertEquals(true, state[CameraResultKeys.STATE_PREVIEW_MIRRORED])
             client.stopPreview()
             surface.release()
         } finally {
             window.remove()
+            client.close()
+        }
+    }
+
+    /**
+     * A front capture with `mirror` flips the EXIF orientation of the upright picture horizontally (protocol "Capture":
+     * 1 <-> 2, 3 <-> 4, 5 <-> 6, 7 <-> 8) and reports `mirrored`; the decoded picture keeps its size.
+     * zh-CN: 带 `mirror` 的前置拍照把旋正后照片的 EXIF 方向水平翻转 (协议 "Capture" 一节: 1 <-> 2, 3 <-> 4, 5 <-> 6, 7 <-> 8) 并报告 `mirrored`;
+     * 解码后的尺寸不变.
+     */
+    @Test
+    fun frontCaptureIsMirrored() = runBlocking<Unit> {
+        assumeReady()
+        val cameras = CameraPluginHost.listCameras(context)
+        assumeTrue("No front camera", cameras.any { it[CameraResultKeys.FACING] == "front" })
+        val client = CameraPluginHost.openSession(context, CameraOpenRequest(facing = "front", holderLabel = "prism-front-capture"), Listener())
+        try {
+            Thread.sleep(1500)
+            val plain = client.capture(CameraCaptureRequest(quality = 90), decode = true)
+            val mirrored = client.capture(CameraCaptureRequest(quality = 90, mirror = true), decode = true)
+            val plainBitmap = assertNotNullOf(plain.bitmap, "decoded picture")
+            val mirroredBitmap = assertNotNullOf(mirrored.bitmap, "decoded mirrored picture")
+            log("FRONT_CAPTURE exif=${plain.exifOrientation} mirroredExif=${mirrored.exifOrientation} decoded=${plainBitmap.width}x${plainBitmap.height} " +
+                "mirroredDecoded=${mirroredBitmap.width}x${mirroredBitmap.height} meta=${mirrored.meta.filterKeys { it != "jpeg" }}")
+            assertEquals(mirroredOrientation(plain.exifOrientation), mirrored.exifOrientation)
+            assertEquals(true, mirrored.meta[CameraResultKeys.MIRRORED])
+            assertEquals(plainBitmap.width to plainBitmap.height, mirroredBitmap.width to mirroredBitmap.height)
+            plainBitmap.recycle()
+            mirroredBitmap.recycle()
+        } finally {
             client.close()
         }
     }
@@ -590,6 +620,19 @@ class CameraPluginSessionDeviceTest {
         }
 
         fun <T : Any> assertNotNullOf(value: T?, what: String): T = value ?: throw AssertionError("missing $what")
+
+        /** EXIF orientation of the horizontally mirrored upright picture; 0 (undefined) reads as 1. zh-CN: 旋正后水平镜像的 EXIF 方向; 0 (未定义) 按 1 处理. */
+        fun mirroredOrientation(orientation: Int): Int = when (orientation) {
+            0, 1 -> 2
+            2 -> 1
+            3 -> 4
+            4 -> 3
+            5 -> 6
+            6 -> 5
+            7 -> 8
+            8 -> 7
+            else -> throw AssertionError("EXIF orientation $orientation")
+        }
 
         fun meanOf(bitmap: Bitmap): Double {
             val stepX = (bitmap.width / 32).coerceAtLeast(1)

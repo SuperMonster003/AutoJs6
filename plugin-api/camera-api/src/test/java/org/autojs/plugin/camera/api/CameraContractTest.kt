@@ -140,6 +140,7 @@ class CameraContractTest {
                 "FRAMES" to "frames",
                 "DROPPED" to "dropped",
                 "HOLDER" to "holder",
+                "STATE_PREVIEW_MIRRORED" to "previewMirrored",
                 "FOCUSED" to "focused",
                 "LAUNCHED" to "launched",
                 "REASON" to "reason",

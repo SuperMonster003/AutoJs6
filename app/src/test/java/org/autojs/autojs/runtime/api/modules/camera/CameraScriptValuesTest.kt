@@ -85,7 +85,7 @@ class CameraScriptValuesTest {
             CameraResultKeys.TORCH to true,
             CameraResultKeys.ZOOM_RATIO to 2f,
             CameraResultKeys.FRAMES to 120L,
-            CameraScriptValues.PREVIEW_MIRRORED to true,
+            CameraResultKeys.STATE_PREVIEW_MIRRORED to true,
         )
         val open = CameraScriptValues.state(raw, closed = false, dropped = 3, holder = "/sdcard/Scripts/a.js")
         assertEquals(true, open["open"])

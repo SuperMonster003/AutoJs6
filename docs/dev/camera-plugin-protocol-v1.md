@@ -179,10 +179,10 @@ Camera Bundles of `listCameras`: `id`, `facing`, `hasFlash`, `sensorRotation`, `
 The state keys: `state` (`opening`, `ready`, `closed`), `id`, `facing`, `previewing`, `analyzing`, `width`, `height` and
 `actualFps` of the analysis (absent while not analyzing), `torch`, `flashMode`, `hasFlash`, `zoomRatio`, `zoomLinear`,
 `zoomMin`, `zoomMax`, `exposureIndex`, `exposureMin`, `exposureMax`, `exposureStep`, `frames`, `dropped` (frames the
-plugin dropped) and `holder` (the `holderLabel` of the session). The plugin also sends the boolean `previewMirrored`
-(whether the bound preview shows a mirrored image, from `SurfaceRequest.TransformationInfo.isMirroring`; plugin roadmap
-appendix D Q11 = (a)). It is not a `CameraResultKeys` constant: the host reads it by name for the script `state()` and
-treats a missing key as `false`.
+plugin dropped), `holder` (the `holderLabel` of the session) and `previewMirrored`
+(`CameraResultKeys.STATE_PREVIEW_MIRRORED`: whether the bound preview shows a mirrored image, from
+`SurfaceRequest.TransformationInfo.isMirroring`; plugin roadmap D19, appendix D Q11 = (b)). The host treats a missing
+`previewMirrored` as `false`.
 
 ### Callbacks
 
@@ -260,14 +260,16 @@ script that draws on top of a front preview passes `mirror: true` so that its fr
 
 ## Capture
 
-- `capture` answers at once; the plugin takes the picture with `ImageCapture.takePicture(OutputFileOptions)`, so that
-  CameraX writes the JPEG straight to `cacheDir/captures/<id>.jpg` (the JPEG never passes through the plugin heap), then
-  opens it read-only, deletes the file and sends `onCaptured(jpeg, {byteCount, width, height, rotationDegrees, mirrored,
-  facing})` (roadmap D45; plugin roadmap appendix D Q13 = (a)).
-- The JPEG keeps its EXIF orientation. With `mirror: true` the plugin sets `ImageCapture.Metadata.isReversedHorizontal`
-  and CameraX flips the EXIF orientation horizontally (1 <-> 2, 3 <-> 4, 5 <-> 6, 7 <-> 8 after rotation) instead of
-  re-encoding, so the decoded image and the written file agree. The host always honors EXIF; `rotationDegrees` and
-  `mirrored` of the meta are informational.
+- `capture` answers at once; the plugin takes the picture (`ImageCapture.takePicture` with an in-memory callback),
+  writes the JPEG to `cacheDir/captures/<id>.jpg`, opens it read-only, deletes the file and sends
+  `onCaptured(jpeg, {byteCount, width, height, rotationDegrees, mirrored, facing})` (roadmap D45).
+- The JPEG keeps its EXIF orientation. With `mirror: true` the plugin flips the EXIF orientation horizontally (1 <-> 2,
+  3 <-> 4, 5 <-> 6, 7 <-> 8 after rotation) instead of re-encoding, so the decoded image and the written file agree.
+  The host always honors EXIF; `rotationDegrees` and `mirrored` of the meta are informational. Where the camera ignores
+  `JPEG_ORIENTATION` (seen on the API 24 emulator) the JPEG arrives unrotated with orientation 1: when the capture
+  needs a 90 or 270 degree turn and the pixels still have the sensor's shape, the plugin writes that orientation
+  before mirroring. A missing 180 degree turn does not change the shape and cannot be told apart (plugin roadmap
+  appendix D Q14 = (b)).
 - The host reads at most `MAX_CAPTURE_BYTES` (64 MiB): a `byteCount` above it, or more bytes than that behind the
   descriptor, fail with `LIMIT_EXCEEDED` (`limit` = 67108864) before any decoding.
 - With the script option `path` (never sent to the plugin, roadmap D13) the host writes the bytes as they are,
@@ -341,12 +343,14 @@ script layer exposes them as `details` (roadmap appendix A.4). Inside the host, 
 
 ## Status
 
-- Contract version 1, plugin 3-Prism Camera 1.0.0 (roadmap P1.1, 2026-11-05). `CameraContractTest` (8 tests) and
-  `CameraAidlOrderTest` (2 tests) freeze the literals and the transaction order.
+- Contract version 1, plugin 3-Prism Camera 1.0.0 (roadmap P1.1, 2026-11-05; `STATE_PREVIEW_MIRRORED` added on
+  2026-11-06, plugin roadmap appendix D Q11 = (b)). `CameraContractTest` (8 tests) and `CameraAidlOrderTest` (2 tests)
+  freeze the literals and the transaction order.
 - Host client (roadmap P1.2): `CameraPluginHost`, `CameraSessionClient`, `CameraFrameTransport`,
   `CameraCaptureReceiver` and `CameraErrorMapper` under `core/plugin/camera`, with JVM tests for the frame checks, the
-  queue, the pixel transforms and the EXIF orientations. The cross-process mapping of `SharedMemory[]` is verified
-  with the plugin's debug build in roadmap P2.2 (pending).
+  queue, the pixel transforms and the EXIF orientations. The cross-process mapping of `SharedMemory[]` and the
+  temporary-file transport are verified with the plugin's debug build in roadmap P2.2 (`CameraPluginSessionDeviceTest`
+  on API 24, 26 and 35 emulators).
 - Script API (roadmap P1.4): the module `camera` under `runtime/api/modules/camera` (sessions owned by the
   `RuntimeResourceScope` stage `CAMERA`, `holderLabel` = script path, the stop action of `pluginUi`); Node / Bun
   (roadmap P1.5, host side): `RuntimeCameraBridge` behind the `CAMERA` domain of `NodeBridgeProtocol` and the Bun grant
