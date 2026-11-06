@@ -134,6 +134,7 @@ position	inaccessible	-	EW-
 send	function	0	EW-
 colorful	inaccessible	-	EW-
 getLatestLogId	function	0	EW-
+getRestoredEntryCount	function	0	EW-
 formatEntry	function	0	EW-
 resetContentBackgroundAlpha	function	0	EW-
 contentTextSize	inaccessible	-	EW-
@@ -142,6 +143,7 @@ title	inaccessible	-	EW-
 printf	function	0	EW-
 println	function	0	EW-
 latestLogId	inaccessible	-	EW-
+restoredEntryCount	object	-	EW-
 inputVisible	inaccessible	-	EW-
 getTitleIconsTint	function	0	EW-
 hashCode	function	0	EW-
