@@ -21,6 +21,9 @@ import java.util.UUID
  * Execution-owned speech clients. Long plugin operations run in cancellable coroutines; every
  * transport request is short. Audio and result fragments fit both the Node and Bun JSON transports.
  * Recognition, model validation and license decisions remain in the existing speech plugin path.
+ * Contract version 3 (3-Macaw Speech Q153 (c)): `prepare` leases and the lease ids of `keepLoaded` sessions belong
+ * to the client, `release` returns them (D197), and `resident.watch` is an event record of the resident hits; a
+ * client that closes returns every lease and ends its watches off the transport thread (D185).
  */
 internal class RuntimeSpeechBridge(private val context: Context, private val cwd: String) : Closeable {
     private val clients = LinkedHashMap<String, Client>()
@@ -83,6 +86,9 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
         private val sessions = LinkedHashMap<String, Session>()
         private val uploads = LinkedHashMap<String, Upload>()
         private val events = ArrayDeque<Event>()
+        private val residents = LinkedHashMap<String, Resident>()
+        private val preparedLeases = LinkedHashMap<String, SpeechLease>()
+        private val sessionLeases = LinkedHashSet<String>()
         private var queuedBytes = 0
         private var ended = false
         private val ttsClient by lazy { RuntimeTtsBridge.Client() }
@@ -98,14 +104,28 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
             val listen = if (method == "listen") SpeechScriptArguments.listen(args.json(0)) else null
             val wake = if (method == "wake") SpeechScriptArguments.wake(args.json(0), args.json(1)) else null
             val session = if (listen != null || wake != null) Session(id) else null
+            val resident = if (method == "resident.watch") Resident(id) else null
             val startedAt = System.currentTimeMillis()
             synchronized(lock) {
                 ensureOpen()
                 if (session != null) sessions[id] = session
+                if (resident != null) residents[id] = resident
                 val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+                val fail = { error: Throwable ->
+                    when {
+                        session != null -> session.fail(error)
+                        resident != null -> resident.fail(error)
+                        else -> emit(id, "reject", errorValue(error), terminal = true)
+                    }
+                }
                 val job = scope.launch(start = CoroutineStart.LAZY) {
                     try {
-                        if (session != null) {
+                        if (resident != null) {
+                            // The watch owns a dedicated binding; a late registration is closed, never stranded.
+                            val watch = withContext(NonCancellable) { SpeechPluginHost.watchResident(context, resident::hit) }
+                            resident.attach(watch)
+                            completed.set(true)
+                        } else if (session != null) {
                             // Opening owns a dedicated Binder lease. Always receive and attach it, even
                             // after cancellation, so a late answer cannot strand the plugin microphone.
                             val proxy = withContext(NonCancellable) {
@@ -121,23 +141,19 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
                             emit(id, "resolve", result, terminal = true)
                         }
                     } catch (error: Throwable) {
-                        if (completed.compareAndSet(false, true)) {
-                            if (session != null) session.fail(error) else emit(id, "reject", errorValue(error), terminal = true)
-                        }
+                        if (completed.compareAndSet(false, true)) fail(error)
                     } finally {
                         synchronized(lock) { jobs.remove(id) }
                     }
                 }
                 jobs[id] = job
                 job.invokeOnCompletion { error ->
-                    if (error != null && completed.compareAndSet(false, true)) {
-                        if (session != null) session.fail(error) else emit(id, "reject", errorValue(error), terminal = true)
-                    }
+                    if (error != null && completed.compareAndSet(false, true)) fail(error)
                     synchronized(lock) { jobs.remove(id) }
                 }
                 job.start()
             }
-            return mapOf("id" to id, "kind" to if (wake != null) "wake" else if (listen != null) "listen" else "operation",
+            return mapOf("id" to id, "kind" to if (wake != null) "wake" else if (listen != null) "listen" else if (resident != null) "resident" else "operation",
                 "source" to (listen?.source ?: "mic"), "keywords" to wake?.keywords?.map { it.keyword }, "startedAt" to startedAt)
         }
 
@@ -177,6 +193,36 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
                 "synthesize", "synthesizeAsync" -> SpeechPluginHost.synthesizeToFile(context,
                     SpeechScriptArguments.synthesize(args.json(0), args.json(2)), path(args.json(1)))
                 "speak" -> speak(args)
+                "prepare", "prepareAsync" -> {
+                    val request = SpeechScriptArguments.prepare(args.json(0))
+                    synchronized(lock) { ensureOpen() }
+                    // The lease holds a binding of its own: receive it even after cancellation and return it when nobody takes it.
+                    val lease = withContext(NonCancellable) { SpeechPluginHost.prepare(context, request) }
+                    if (!currentCoroutineContext().isActive) {
+                        releaseInBackground(listOf(lease), emptyList())
+                        currentCoroutineContext().ensureActive()
+                    }
+                    adoptLease(lease)
+                    lease.result()
+                }
+                "release" -> {
+                    val given = args.json(0)
+                    if (given == null || given.isJsonNull) releaseAllLeases() else releaseLease(SpeechScriptArguments.leaseId(given))
+                }
+                "resident.get" -> SpeechPluginHost.getResident(context)
+                "resident.set" -> SpeechPluginHost.setResident(context, SpeechScriptArguments.residentRules(args.json(0)).map { rule ->
+                    rule.script?.let { rule.copy(script = resolve(it).path) } ?: rule
+                })
+                "resident.enable" -> SpeechPluginHost.setResidentEnabled(context, true)
+                "resident.disable" -> SpeechPluginHost.setResidentEnabled(context, false)
+                "resident.enabled" -> try {
+                    SpeechPluginHost.getResident(context)[SpeechResultKeys.ENABLED] == true
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Throwable) {
+                    // Reading whether the resident wake words are on never fails (D198).
+                    false
+                }
                 "session.stop", "session.cancel", "session.feed" -> {
                     val session = synchronized(lock) { sessions[args.getString(0)] }
                     if (session == null) {
@@ -240,9 +286,40 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
             } finally { if (!task.isDone) task.stop() }
         }
 
-        private fun path(value: JsonElement?): File {
-            val path = File(SpeechScriptArguments.path(value, "path"))
+        private fun path(value: JsonElement?): File = resolve(SpeechScriptArguments.path(value, "path"))
+
+        private fun resolve(value: String): File {
+            val path = File(value)
             return if (path.isAbsolute) path else File(cwd.ifBlank { context.filesDir.path }, path.path)
+        }
+
+        /** Takes the lease of `prepare`; a client that closed meanwhile returns it at once. */
+        private fun adoptLease(lease: SpeechLease) = synchronized(lock) {
+            if (ended) {
+                releaseInBackground(listOf(lease), emptyList())
+                ensureOpen()
+            }
+            preparedLeases[lease.leaseId] = lease
+        }
+
+        /** Takes the lease id the ready event of a `keepLoaded` session named; a closed client returns it at once. */
+        private fun adoptSessionLease(leaseId: String) = synchronized(lock) {
+            if (ended) releaseInBackground(emptyList(), listOf(leaseId)) else sessionLeases.add(leaseId)
+        }
+
+        /** Returns a lease of this client; false when the client does not hold it or the plugin no longer did (D197). */
+        private suspend fun releaseLease(leaseId: String): Boolean {
+            synchronized(lock) { preparedLeases.remove(leaseId) }?.let { return it.release() }
+            if (synchronized(lock) { sessionLeases.remove(leaseId) }) return SpeechPluginHost.release(context, leaseId)
+            return false
+        }
+
+        /** Returns every lease of this client and answers how many the plugin still held; none held asks nothing of the plugin. */
+        private suspend fun releaseAllLeases(): Int {
+            val (prepared, ids) = synchronized(lock) { preparedLeases.keys.toList() to sessionLeases.toList() }
+            var released = 0
+            for (id in prepared + ids) if (releaseLease(id)) released++
+            return released
         }
 
         private suspend fun <T> withAudio(args: JSONArray, rate: Int, block: suspend (File) -> T): T {
@@ -291,8 +368,9 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
         }
 
         fun cancel(id: String): Boolean = synchronized(lock) {
+            val watching = residents[id]?.let { it.close(); true } ?: false
             sessions[id]?.close()
-            jobs[id]?.let { it.cancel(); true } ?: false
+            jobs[id]?.let { it.cancel(); true } ?: watching
         }
 
         private fun emit(id: String, type: String, value: Any?, terminal: Boolean = false, progress: Boolean = false, round: Int? = null) {
@@ -346,6 +424,10 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
             }
 
             fun sink(roundChannel: Boolean) = SpeechEventSink { event ->
+                // The lease of a `keepLoaded` session becomes the client's before anything else, even when the session has ended.
+                if (!roundChannel && event.type == SpeechContract.EVENT_READY && event.round == null) {
+                    (event.payload[SpeechResultKeys.LEASE_ID] as? String)?.takeIf { it.isNotBlank() }?.let(::adoptSessionLease)
+                }
                 synchronized(lock) {
                     if (ended || finished) return@SpeechEventSink
                     try {
@@ -387,10 +469,65 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
             }
         }
 
+        /**
+         * The resident hit watch of `resident.watch`: `ready` once the observer is registered, a `hit` for each hit, and a
+         * terminal `error` / `end` when it fails; cancelling ends it with `end` `{ reason: "cancelled" }`.
+         */
+        private inner class Resident(private val id: String) {
+            private var watch: SpeechResidentWatch? = null
+            private var finished = false
+
+            fun hit(value: Map<String, Any?>) = synchronized(lock) {
+                if (ended || finished) return@synchronized
+                try { emit(id, "hit", value) } catch (error: Throwable) { fail(error) }
+            }
+
+            fun attach(value: SpeechResidentWatch) = synchronized(lock) {
+                if (ended || finished) {
+                    releaseInBackground(emptyList(), emptyList(), listOf(value))
+                    return@synchronized
+                }
+                watch = value
+                emit(id, "ready", null)
+            }
+
+            fun fail(error: Throwable) = synchronized(lock) {
+                if (ended || finished) return@synchronized
+                val failure = errorValue(error)
+                emit(id, "error", failure, terminal = true)
+                emit(id, "end", mapOf("reason" to if (failure["code"] == SpeechErrorCodes.LIMIT_EXCEEDED) "overflow" else "error"), terminal = true)
+                finish()
+            }
+
+            fun close() = synchronized(lock) {
+                if (finished) return@synchronized
+                emit(id, "end", mapOf("reason" to "cancelled"), terminal = true)
+                finish()
+            }
+
+            private fun finish() {
+                finished = true; residents.remove(id)
+                watch?.let { releaseInBackground(emptyList(), emptyList(), listOf(it)) }
+                watch = null
+            }
+        }
+
+        /** Binder calls of returned leases and ended watches leave the transport and the closing thread (D185). */
+        private fun releaseInBackground(prepared: List<SpeechLease>, ids: List<String>, watches: List<SpeechResidentWatch> = emptyList()) {
+            if (prepared.isEmpty() && ids.isEmpty() && watches.isEmpty()) return
+            kotlin.concurrent.thread(name = "speech-lease-release", isDaemon = true) {
+                watches.forEach { runCatching { it.close() } }
+                prepared.forEach { runCatching { it.release() } }
+                ids.forEach { id -> runCatching { runBlocking { SpeechPluginHost.release(context, id) } } }
+            }
+        }
+
         override fun close() {
             synchronized(lock) {
                 if (ended) return
                 ended = true
+                residents.values.toList().forEach { it.close() }; residents.clear()
+                releaseInBackground(preparedLeases.values.toList(), sessionLeases.toList()); preparedLeases.clear(); sessionLeases.clear()
                 sessions.values.toList().forEach { it.close() }; sessions.clear()
                 scope.cancel(); jobs.clear()
                 uploads.values.forEach { it.file.delete() }; uploads.clear()
@@ -406,7 +543,9 @@ internal class RuntimeSpeechBridge(private val context: Context, private val cwd
             "synthesize", "synthesizeAsync", "speak", "models.list", "models.install", "models.installAsync", "models.importFile",
             "models.remove", "models.setDefault", "models.getDefault", "models.refreshCatalog", "session.stop", "session.cancel", "session.feed",
             "diarize", "diarizeAsync", "detectLanguage", "detectLanguageAsync", "tag", "tagAsync", "speaker.enroll", "speaker.enrollAsync",
-            "speaker.verify", "speaker.verifyAsync", "speaker.identify", "speaker.identifyAsync", "speaker.list", "speaker.remove")
+            "speaker.verify", "speaker.verifyAsync", "speaker.identify", "speaker.identifyAsync", "speaker.list", "speaker.remove",
+            "prepare", "prepareAsync", "release", "resident.get", "resident.set", "resident.enable", "resident.disable", "resident.enabled",
+            "resident.watch")
 
         private fun JSONArray.json(index: Int): JsonElement? =
             if (isNull(index)) null else JsonParser.parseString(NodeBridgeJson.valueToJson(get(index)))

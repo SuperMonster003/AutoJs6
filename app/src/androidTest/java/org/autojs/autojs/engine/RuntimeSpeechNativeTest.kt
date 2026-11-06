@@ -59,4 +59,37 @@ class RuntimeSpeechNativeTest {
             assertEquals("INVALID_OPTIONS", event.getJSONObject("value").getString("code"))
         }
     }
+    private fun outcome(bridge: RuntimeSpeechBridge, client: String, method: String, vararg args: Any?): JSONObject {
+        val op = (value(bridge, "start", client, method, JSONArray(args.toList())) as JSONObject).getString("id")
+        val result = ByteArrayOutputStream()
+        val end = System.currentTimeMillis() + 10000
+        while (System.currentTimeMillis() < end) {
+            val batch = value(bridge, "poll", client, JSONArray().put(op)) as JSONArray
+            for (i in 0 until batch.length()) {
+                val part = batch.getJSONObject(i)
+                result.write(Base64.decode(part.getString("data"), Base64.DEFAULT))
+                if (part.getBoolean("last")) return JSONObject(result.toString("UTF-8"))
+            }
+            Thread.sleep(10)
+        }
+        throw AssertionError("$method did not settle")
+    }
+    @Test fun contractVersion3OperationsAnswerWithoutLeasesOrValidOptions() {
+        RuntimeSpeechBridge(context, context.cacheDir.path).use { bridge ->
+            val client = (value(bridge, "open") as JSONObject).getString("id")
+            // A client without leases answers release() without asking the plugin (3-Macaw Speech D197).
+            outcome(bridge, client, "release", null).let { assertEquals("resolve", it.getString("type")); assertEquals(0, it.getInt("value")) }
+            outcome(bridge, client, "release", "lease-of-another-script").let { assertEquals("resolve", it.getString("type")); assertEquals(false, it.getBoolean("value")) }
+            outcome(bridge, client, "prepare", JSONObject().put("kind", "not-a-kind")).let {
+                assertEquals("reject", it.getString("type")); assertEquals("INVALID_OPTIONS", it.getJSONObject("value").getString("code"))
+            }
+            outcome(bridge, client, "resident.set", JSONArray(listOf("same", " same "))).let {
+                assertEquals("reject", it.getString("type")); assertEquals("INVALID_OPTIONS", it.getJSONObject("value").getString("code"))
+            }
+            // Reading whether the resident wake words are on never fails (D198).
+            outcome(bridge, client, "resident.enabled").let { assertEquals("resolve", it.getString("type")); assertTrue(it.get("value") is Boolean) }
+            assertEquals("resident", (value(bridge, "start", client, "resident.watch", JSONArray()) as JSONObject).getString("kind"))
+            assertFalse(call(bridge, "start", client, "resident.unknown", JSONArray()).ok)
+        }
+    }
 }

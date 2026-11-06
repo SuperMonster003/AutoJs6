@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1753 | 369 | 0 | 1872 | 0 | 11 |
-| Node Worker | 1753 | 366 | 0 | 1875 | 0 | 11 |
-| Bun | 0 | 377 | 1742 | 1875 | 0 | 11 |
+| Node main | 1763 | 369 | 0 | 1872 | 0 | 1 |
+| Node Worker | 1763 | 366 | 0 | 1875 | 0 | 1 |
+| Bun | 0 | 377 | 1752 | 1875 | 0 | 1 |
 
 | 列 | 取值 |
 |---|---|
@@ -54,7 +54,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2119 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2129 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -192,9 +192,9 @@
 | shell | 11 | 11 | 11 | 11 / 11 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
 | shizuku | 13 | 8 | 13 | 8 / 8 | 13 | 13 / 0 / 0 | 13 / 0 / 0 | 13 / 0 / 0 |
 | species | 37 | 37 | 37 | 37 / 37 | 37 | 37 / 0 / 0 | 37 / 0 / 0 | 37 / 0 / 0 |
-| speech | 20 | 17 | 17 | - | 17 | 17 / 0 / 3 | 17 / 0 / 3 | 17 / 0 / 3 |
+| speech | 20 | 17 | 17 | - | 17 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | speech.models | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
-| speech.resident | 7 | 0 | 0 | - | 0 | 0 / 0 / 7 | 0 / 0 / 7 | 0 / 0 / 7 |
+| speech.resident | 7 | 0 | 0 | - | 0 | 7 / 0 / 0 | 7 / 0 / 0 | 7 / 0 / 0 |
 | speech.speaker | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
 | sqlite | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | storages | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
@@ -2346,26 +2346,6 @@
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
 | `plugins.load` | local-shim | not-portable: rhino-only (rhino-engine) | not-portable: rhino-only (rhino-engine) |
-
-### speech
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `speech.prepare` | pending | pending | pending |
-| `speech.prepareAsync` | pending | pending | pending |
-| `speech.release` | pending | pending | pending |
-
-### speech.resident
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `speech.resident.disable` | pending | pending | pending |
-| `speech.resident.enable` | pending | pending | pending |
-| `speech.resident.enabled` | pending | pending | pending |
-| `speech.resident.get` | pending | pending | pending |
-| `speech.resident.off` | pending | pending | pending |
-| `speech.resident.on` | pending | pending | pending |
-| `speech.resident.set` | pending | pending | pending |
 
 ### timers
 

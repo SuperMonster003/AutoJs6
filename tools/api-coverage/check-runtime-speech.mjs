@@ -18,21 +18,27 @@ const docs = read(resolve(workspace, 'AutoJs6-Documentation/api/runtimeApis.md')
 assert(docs, 'Speech runtime documentation');
 const exported = hostExports();
 let count = 0;
-// Contract version 3 of 3-Macaw Speech P11.1.3: pending in the Node / Bun columns until the shared facade gains them in P11.4.2 (Q153 (a)).
-const pendingV3 = new Set(['speech.prepare', 'speech.prepareAsync', 'speech.release']);
-for (const [name, api] of [['speech', speech], ['speech.models', speech.models], ['speech.speaker', speech.speaker]]) {
-  for (const method of exported.functions(name)) {
-    if (pendingV3.has(name + '.' + method)) continue;
+// Contract version 3 (3-Macaw Speech P11.1.3) is covered by the shared facade since Q153 (c): prepare / release and speech.resident.
+for (const [name, api] of [['speech', speech], ['speech.models', speech.models], ['speech.speaker', speech.speaker], ['speech.resident', speech.resident]]) {
+  const functions = exported.functions(name), prefix = name === 'speech.resident' ? 'resident.' : '';
+  for (const method of functions) {
     assert.equal(typeof api[method], 'function', `Missing ${name}.${method}`);
     assert(types.includes(method + '('), `Missing speech declaration ${method}`);
-    assert(docs.includes(method), `Missing speech documentation ${method}`); count++;
+    assert(docs.includes(prefix + method), `Missing speech documentation ${prefix + method}`); count++;
+  }
+  // Classes and nested modules (SpeechError, models, ...) are values; the other names are getters (speech.resident.enabled).
+  for (const getter of exported.names(name).filter(member => !functions.includes(member) && !('value' in (Object.getOwnPropertyDescriptor(api, member) ?? {})))) {
+    assert.equal(typeof Object.getOwnPropertyDescriptor(api, getter)?.get, 'function', `Missing getter ${name}.${getter}`);
+    assert(types.includes('readonly ' + getter + ': Promise<'), `Missing speech declaration ${getter}`);
+    assert(docs.includes(prefix + getter), `Missing speech documentation ${prefix + getter}`); count++;
   }
 }
 assert(speech.SpeechError('test', 'MODEL_MISSING') instanceof speech.SpeechError);
 assert(source.includes('for(const id of speechClients)closeSpeech(id)'));
 const host = read(resolve(root, 'app/src/main/java/org/autojs/autojs/engine/RuntimeSpeechBridge.kt'));
 for (const route of ['recognizeFile', 'detectVoiceFile', 'openSession', 'openWakeSession', 'installModel', 'importModel', 'refreshCatalog', 'synthesizeToFile',
-  'diarizeFile', 'detectLanguage', 'tagAudio', 'enrollSpeaker', 'verifySpeaker', 'identifySpeaker', 'listSpeakers', 'removeSpeaker'])
+  'diarizeFile', 'detectLanguage', 'tagAudio', 'enrollSpeaker', 'verifySpeaker', 'identifySpeaker', 'listSpeakers', 'removeSpeaker',
+  'prepare', 'release', 'getResident', 'setResident', 'setResidentEnabled', 'watchResident'])
   assert(host.includes('SpeechPluginHost.' + route), `Native speech provider ${route}`);
 assert(host.includes('scope.cancel()') && host.includes('SpeechAudio.writeWavHeader'));
 const contract=read(resolve(root,'plugin-api/speech-api/src/main/java/org/autojs/plugin/speech/api/SpeechPluginActions.kt'));
