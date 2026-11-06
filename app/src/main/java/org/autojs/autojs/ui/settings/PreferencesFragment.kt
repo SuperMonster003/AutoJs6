@@ -1,6 +1,7 @@
 package org.autojs.autojs.ui.settings
 
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.EdgeEffect
@@ -21,6 +22,8 @@ class PreferencesFragment : PreferenceFragmentCompat(), SharedPreferences.OnShar
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         EditorEnginePreferences.initialize(requireContext())
         setPreferencesFromResource(R.xml.fragment_preferences, rootKey)
+        findPreference<Preference>(getString(R.string.key_screen_capture_scope))?.isVisible =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         findPreference<Preference>(getString(R.string.key_setup_wizards))?.setOnPreferenceClickListener {
             SetupWizards.showChooser(requireActivity())
             true

@@ -166,6 +166,7 @@
     <string name="description_root_mode_preference">If the device uses a nonstandard rooting method or Root permission detection gives an incorrect result, choose \"Force set root mode\" or \"Force set non-root mode\".</string>
     <string name="description_root_record_out_file_type_preference">Binary type: non-editable, with the file extension \"auto\"\nJavaScript type: can be edited or copied directly, with the file extension \"js\"</string>
     <string name="description_screen_capture_request_delay">When requesting screen capture permission, the permission request window may include a fade-out animation when it disappears. If `images.captureScreen` is called immediately, the captured screenshot may contain the permission request window content and be obstructed.\n\nThe current option value adds a delay (in milliseconds) before capturing the screen immediately after permission is granted, which can be used to avoid the obstruction issue described above.\n\nThis option only applies to the first screenshot after screen capture permission is granted; subsequent screenshots are not affected by this value.</string>
+    <string name="description_screen_capture_scope">On Android 14 and later, capture the entire screen by default, or let the system permission dialog offer a choice of a single app or the entire screen.\n\nSingle-app capture can exclude floating windows from other apps. Its image coordinates may differ from screen coordinates, and frames may stop updating when the shared app is hidden.\n\nChanges take effect on the next permission request; an active capture session is not changed.</string>
     <string name="description_screen_color_picker">Use the installed Screen Color Picker plugin to sample and copy colors anywhere on the screen</string>
     <string name="description_server_mode">Server mode allows AutoJs6 to start a service on the current device and wait for external client connections for [ script transfer / log printing / remote control ].\n\nAutoJs6 server mode supports two connection methods:\n1. LAN\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku makes it possible to uses system API with ADB privileges</string>
@@ -303,6 +304,8 @@
     <string name="entry_root_mode_force_root">Force set root mode</string>
     <string name="entry_root_record_out_file_type_binary">Binary type (non-editable)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript type (editable)</string>
+    <string name="entry_screen_capture_scope_entire_screen">Entire screen</string>
+    <string name="entry_screen_capture_scope_user_choice">Choose when requesting (single app or entire screen)</string>
     <string name="error_a11y_service_not_operational">Accessibility service is connected but not operational yet (no event has been received)</string>
     <string name="error_a_runtime_has_been_set">A runtime has been set</string>
     <string name="error_abandoned_method">Method %s has been abandoned and should not be used</string>
@@ -3033,6 +3036,7 @@
     <string name="text_scheduled_restart_backend">Backend</string>
     <string name="text_scheduled_restart_start_delay">Start delay</string>
     <string name="text_screen_capture_request_delay">Screen capture permission request delay</string>
+    <string name="text_screen_capture_scope">Screen capture scope</string>
     <string name="text_screen_color_picker">Screen color picker</string>
     <string name="text_script_change_undone">The theme color before the script change is restored</string>
     <string name="text_script_debugging">Script debugging</string>

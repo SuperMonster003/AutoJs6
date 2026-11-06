@@ -171,6 +171,7 @@
     <string name="description_root_mode_preference">Si l\'appareil utilise une méthode d\'accès Root non standard ou si la détection des droits Root donne un résultat incorrect, vous pouvez choisir \"Forcer le mode Root\" ou \"Forcer le mode sans Root\".</string>
     <string name="description_root_record_out_file_type_preference">Type binaire : non modifiable, avec l\'extension de fichier \"auto\".\nType JavaScript : peut être édité ou copié directement, avec l\'extension de fichier \"js\".</string>
     <string name="description_screen_capture_request_delay">Lors de la demande d\'autorisation de capture d\'écran, la fenêtre de demande affichée peut comporter une animation de fondu lors de sa disparition. Si `images.captureScreen` est appelé immédiatement, la capture obtenue peut contenir le contenu de cette fenêtre et être partiellement masquée.\n\nLa valeur de cette option ajoute un délai (en millisecondes) avant d\'effectuer la capture juste après l\'obtention de l\'autorisation, afin d\'éviter le problème de masquage ci-dessus.\n\nCette option ne s\'applique qu\'à la première capture après l\'obtention de l\'autorisation ; les captures suivantes ne seront plus affectées par cette valeur.</string>
+    <string name="description_screen_capture_scope">Disponible à partir d\'Android 14. Par défaut, la capture porte sur l\'écran entier. Vous pouvez aussi permettre de choisir une seule application ou l\'écran entier dans la fenêtre d\'autorisation du système.\n\nLa capture d\'une seule application peut exclure les fenêtres flottantes des autres applications. Les coordonnées de l\'image peuvent différer de celles de l\'écran, et l\'image peut cesser de se mettre à jour lorsque l\'application partagée est masquée.\n\nLes modifications s\'appliquent à la prochaine demande d\'autorisation, sans modifier la session de capture en cours.</string>
     <string name="description_screen_color_picker">Utilise le plugin Sélecteur de couleur d\'écran installé pour échantillonner et copier des couleurs partout sur l\'écran</string>
     <string name="description_server_mode">Le mode serveur permet à AutoJs6 de démarrer un service sur l\'appareil actuel et d\'attendre des connexions de clients externes afin d\'effectuer [ transfert de scripts / impression des journaux / contrôle à distance ].\n\nLe mode serveur d\'AutoJs6 prend en charge deux modes de connexion :\n1. Réseau local (LAN)\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku vous permet d\'obtenir des privilèges ADB et d\'accéder aux API du système</string>
@@ -308,6 +309,8 @@
     <string name="entry_root_mode_force_root">Forcer le mode Root</string>
     <string name="entry_root_record_out_file_type_binary">Type binaire (non éditable)</string>
     <string name="entry_root_record_out_file_type_js">Type JavaScript (modifiable)</string>
+    <string name="entry_screen_capture_scope_entire_screen">Écran entier</string>
+    <string name="entry_screen_capture_scope_user_choice">Choisir à la demande (une application ou l\'écran entier)</string>
     <string name="error_a11y_service_not_operational">Le service d\'accessibilité est connecté mais pas encore opérationnel (aucun événement reçu)</string>
     <string name="error_a_runtime_has_been_set">Un runtime a été défini</string>
     <string name="error_abandoned_method">La méthode %s a été abandonnée et ne doit pas être utilisée</string>
@@ -3037,6 +3040,7 @@
     <string name="text_scheduled_restart_backend">Moteur</string>
     <string name="text_scheduled_restart_start_delay">Délai de démarrage</string>
     <string name="text_screen_capture_request_delay">Délai de demande d\'autorisation de capture d\'écran</string>
+    <string name="text_screen_capture_scope">Zone de capture d\'écran</string>
     <string name="text_screen_color_picker">Sélecteur de couleur d\'écran</string>
     <string name="text_script_change_undone">La couleur du thème d\'avant la modification du script est rétablie</string>
     <string name="text_script_debugging">Débogage des scripts</string>

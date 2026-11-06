@@ -287,6 +287,15 @@
             app:title="@string/text_screen_capture_request_delay"
             app:longClickPrompt="@string/description_screen_capture_request_delay" />
 
+        <org.autojs.autojs.theme.preference.MaterialListPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_screen_capture_scope"
+            app:title="@string/text_screen_capture_scope"
+            app:itemKeys="@array/keys_screen_capture_scope"
+            app:itemValues="@array/values_screen_capture_scope"
+            app:itemDefaultKey="@string/default_key_screen_capture_scope"
+            app:longClickPrompt="@string/description_screen_capture_scope" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory

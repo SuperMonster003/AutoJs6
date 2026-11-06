@@ -11,10 +11,10 @@
 
 | 指标 | 数值 |
 | --- | --- |
-| `key_*` 字符串资源 | 276 (`strings_donottranslate.xml` 274, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
-| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 100 (preferences 40, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
+| `key_*` 字符串资源 | 279 (`strings_donottranslate.xml` 277, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
+| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 101 (preferences 41, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
 | 设置页中不经字符串资源的字面量键 | 4 (developer_options 1, plugin_center_preferences 3) |
-| 不在设置页的 `key_*` 键 | 176 |
+| 不在设置页的 `key_*` 键 | 178 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 3 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
 | 源码字面量键 (不对应 `key_*` 资源) | 131 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
@@ -23,7 +23,7 @@
 | filesDir / noBackupFilesDir 旁出现 JSON 文件名的源文件 | 15 |
 | `JsonFileStores` 声明的 JSON 文件存储 (P5.1) | 15 |
 
-kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, Excluded 29
+kind 统计 (`key_*` 资源): Setting 130, State 40, Cache 1, ValueConstant 79, Excluded 29
 
 ## 2. `key_*` 字符串资源
 
@@ -129,7 +129,7 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_documentation_source_online` | 候选值 `keys_documentation_source` (`key_documentation_source`) | core/pref/keys/GeneralKeys.kt:28, ui/doc/DocumentationPageController.kt:273 | ValueConstant |  | 候选值 |
 | `key_drafts_max_days` | 回收站与版本历史设置 > 紧急草稿 | core/pref/keys/HistoryKeys.kt:60 | Setting | `history` | 保留策略 |
 | `key_drafts_max_total_bytes` | 回收站与版本历史设置 > 紧急草稿 | core/pref/keys/HistoryKeys.kt:63 | Setting | `history` | 保留策略 |
-| `key_editor_auto_show_log_bottom_sheet_on_run` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:177, ui/settings/EditorSettingActionRegistry.kt:36, ui/settings/PreferencesFragment.kt:65, ui/settings/PreferencesFragment.kt:73 | Setting | `editor_log` | 开关, 设置页与代码编辑器设置两处 |
+| `key_editor_auto_show_log_bottom_sheet_on_run` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:177, ui/settings/EditorSettingActionRegistry.kt:36, ui/settings/PreferencesFragment.kt:68, ui/settings/PreferencesFragment.kt:76 | Setting | `editor_log` | 开关, 设置页与代码编辑器设置两处 |
 | `key_editor_breakpoint_markers_enabled` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:305, ui/settings/EditorSettingActionRegistry.kt:53, ui/edit/editor/EditorDisplayPreferences.kt:12 | Setting | `editor_gutter` | 开关 |
 | `key_editor_code_highlight_threshold_bytes` | 代码编辑器设置 > 性能 | core/pref/keys/EditorKeys.kt:321, ui/settings/CodeEditorSettingsFragment.kt:269, ui/settings/EditorSettingActionRegistry.kt:57 | Setting | `editor_performance` | 阈值 |
 | `key_editor_engine` | 设置 > 代码编辑器; 代码编辑器设置 > 常规 | core/pref/keys/EditorKeys.kt:97, ui/edit/EditorView.kt:932, ui/settings/CodeEditorSettingsFragment.kt:92, ui/settings/CodeEditorSettingsFragment.kt:99, ui/settings/EditorSettingActionRegistry.kt:19, ui/settings/PreferencesFragment.kt:63 等 8 处 | Setting | `editor_general` | 列表项, 与字面量键 `key_$_editor_engine_selection_mode` 一起写入 |
@@ -141,7 +141,7 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_editor_gutter_width_mode_dynamic` | 候选值 `keys_editor_gutter_width_mode` (`key_editor_gutter_width_mode`); 默认值 `default_key_editor_gutter_width_mode` | core/pref/keys/EditorKeys.kt:49 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_gutter_width_mode_fixed` | 候选值 `keys_editor_gutter_width_mode` (`key_editor_gutter_width_mode`) | core/pref/keys/EditorKeys.kt:49 | ValueConstant |  | 候选值 |
 | `key_editor_large_file_mode_threshold_bytes` | 代码编辑器设置 > 性能 | core/pref/keys/EditorKeys.kt:328, ui/settings/CodeEditorSettingsFragment.kt:270, ui/settings/EditorSettingActionRegistry.kt:58 | Setting | `editor_performance` | 阈值 |
-| `key_editor_log_button_behavior` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:181, ui/settings/EditorSettingActionRegistry.kt:35, ui/settings/PreferencesFragment.kt:64, ui/settings/PreferencesFragment.kt:74 | Setting | `editor_log` | 列表项, 设置页与代码编辑器设置两处 |
+| `key_editor_log_button_behavior` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:181, ui/settings/EditorSettingActionRegistry.kt:35, ui/settings/PreferencesFragment.kt:67, ui/settings/PreferencesFragment.kt:77 | Setting | `editor_log` | 列表项, 设置页与代码编辑器设置两处 |
 | `key_editor_log_button_behavior_bottom_sheet` | 候选值 `keys_editor_log_button_behavior` (`key_editor_log_button_behavior`); 默认值 `default_key_editor_log_button_behavior` | core/pref/keys/EditorKeys.kt:48 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_log_button_behavior_fullscreen_page` | 候选值 `keys_editor_log_button_behavior` (`key_editor_log_button_behavior`) | core/pref/keys/EditorKeys.kt:48, ui/edit/EditorView.kt:276 | ValueConstant |  | 候选值 |
 | `key_editor_log_panel_input_bar_visible` |  | core/pref/keys/EditorKeys.kt:187 | Setting | `editor_log` | 日志面板输入栏 (LogPageConsoleSettings) |
@@ -183,7 +183,7 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_github_token` | 插件中心设置 > 在线插件来源 |  | Excluded |  | 动作条目, 令牌存于命名存储 `github_auth` (credentials) |
 | `key_global_console_element_time_format` |  | core/pref/keys/ConsoleKeys.kt:46 | Setting | `console` | ConsoleTimeSettings.GLOBAL_CONSOLE_ELEMENT |
 | `key_global_console_element_time_visible` |  | core/pref/keys/ConsoleKeys.kt:43 | Setting | `console` | ConsoleTimeSettings.GLOBAL_CONSOLE_ELEMENT |
-| `key_guard_mode` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:37 | Setting | `running` | 开关 |
+| `key_guard_mode` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:42 | Setting | `running` | 开关 |
 | `key_hidden_files` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:51 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
 | `key_hidden_files_not_show` | 候选值 `keys_hidden_files` (`key_hidden_files`); 默认值 `default_key_hidden_files` | core/pref/keys/ExplorerKeys.kt:25, ui/explorer/ExplorerPathMenu.kt:174 | ValueConstant |  | 候选值, 默认值 |
 | `key_hidden_files_show` | 候选值 `keys_hidden_files` (`key_hidden_files`) | core/pref/keys/ExplorerKeys.kt:26, core/pref/keys/ExplorerKeys.kt:103, ui/explorer/ExplorerPathMenu.kt:174 | ValueConstant |  | 候选值 |
@@ -250,9 +250,9 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_restart_strategy_quick` | 候选值 `keys_restart_strategy` (`key_restart_strategy`); 默认值 `default_key_restart_strategy` | core/pref/keys/GeneralKeys.kt:32, core/pref/keys/GeneralKeys.kt:147 | ValueConstant |  | 候选值, 默认值 |
 | `key_restart_strategy_scheduled` | 候选值 `keys_restart_strategy` (`key_restart_strategy`) | core/pref/keys/GeneralKeys.kt:33 | ValueConstant |  | 候选值 |
 | `key_rhino_java_primitive_wrap` | 设置 > 扩展性 | core/pref/keys/ExtensibilityKeys.kt:30 | Setting | `extensibility` | 开关 |
-| `key_root_manager_apps_cache` |  | core/pref/keys/RunningKeys.kt:59 | Cache |  | Root 管理器应用列表缓存 (附录 A.2) |
-| `key_root_manager_apps_custom` |  | core/pref/keys/RunningKeys.kt:55 | Setting | `running` | 用户追加的 Root 管理器包名 (StringSet) |
-| `key_root_mode` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:42 | Setting | `running` | 列表项 (RootUtils.RootMode) |
+| `key_root_manager_apps_cache` |  | core/pref/keys/RunningKeys.kt:71 | Cache |  | Root 管理器应用列表缓存 (附录 A.2) |
+| `key_root_manager_apps_custom` |  | core/pref/keys/RunningKeys.kt:67 | Setting | `running` | 用户追加的 Root 管理器包名 (StringSet) |
+| `key_root_mode` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:47 | Setting | `running` | 列表项 (RootUtils.RootMode) |
 | `key_root_mode_auto_detect` | 候选值 `keys_root_mode` (`key_root_mode`); 默认值 `default_key_root_mode` | core/pref/keys/RunningKeys.kt:25, util/RootUtils.java:135 | ValueConstant |  | 候选值, 默认值 |
 | `key_root_mode_force_non_root` | 候选值 `keys_root_mode` (`key_root_mode`) | core/pref/keys/RunningKeys.kt:27, util/RootUtils.java:134 | ValueConstant |  | 候选值 |
 | `key_root_mode_force_root` | 候选值 `keys_root_mode` (`key_root_mode`) | core/pref/keys/RunningKeys.kt:26, util/RootUtils.java:133 | ValueConstant |  | 候选值 |
@@ -264,7 +264,10 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_scheduled_restart_backend_alarm_manager` |  | core/pref/keys/GeneralKeys.kt:37, ui/settings/ScheduledRestartSettingsDialogBuilder.kt:41, ui/settings/ScheduledRestartSettingsDialogBuilder.kt:72, ui/settings/ScheduledRestartSettingsDialogBuilder.kt:91 | ValueConstant |  | 候选值 |
 | `key_scheduled_restart_backend_work_manager` | 默认值 `default_key_scheduled_restart_backend` | core/pref/keys/GeneralKeys.kt:38, core/pref/keys/GeneralKeys.kt:152, ui/settings/ScheduledRestartSettingsDialogBuilder.kt:90 | ValueConstant |  | 候选值, 默认值 |
 | `key_scheduled_restart_delay` |  | core/pref/keys/GeneralKeys.kt:74 | Setting | `general` | 计划重启延迟 |
-| `key_screen_capture_request_delay` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:49 | Setting | `running` | 截图授权延迟 |
+| `key_screen_capture_request_delay` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:54 | Setting | `running` | 截图授权延迟 |
+| `key_screen_capture_scope` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:61, ui/settings/PreferencesFragment.kt:25 | Setting | `running` | 屏幕捕获范围 (Android 14+) |
+| `key_screen_capture_scope_entire_screen` | 候选值 `keys_screen_capture_scope` (`key_screen_capture_scope`); 默认值 `default_key_screen_capture_scope` | core/pref/keys/RunningKeys.kt:31 | ValueConstant |  | 候选值, 默认值 |
+| `key_screen_capture_scope_user_choice` | 候选值 `keys_screen_capture_scope` (`key_screen_capture_scope`) | core/pref/keys/RunningKeys.kt:32, core/pref/keys/RunningKeys.kt:82 | ValueConstant |  | 候选值 |
 | `key_script_module_debug_print` | 开发者选项 > 脚本调试 | core/pref/keys/DeveloperKeys.kt:27 | Setting | `developer` | 开关 |
 | `key_script_module_debug_print_disabled_modules` | 开发者选项 > 脚本调试 | core/pref/keys/DeveloperKeys.kt:31 | Setting | `developer` | StringSet |
 | `key_scripts_after_app_restart` |  | core/pref/keys/GeneralKeys.kt:137, util/IntentUtils.kt:440, util/IntentUtils.kt:478 | Excluded |  | 重启前写入, 重启后由 runAfterRestartIfNeeded 消费的一次性交接值 (附录 A.2, Q13 已拍板) |
@@ -285,7 +288,7 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_settings_auto_backup_period_weekly` | 候选值 `keys_settings_auto_backup_period`; 默认值 `default_key_settings_auto_backup_period` | core/pref/keys/GeneralKeys.kt:48, core/pref/keys/GeneralKeys.kt:165 | ValueConstant |  | 候选值, 默认值 |
 | `key_settings_auto_backup_periodic` | 其他资源 res/xml/fragment_settings_auto_backup.xml:18, res/xml/fragment_settings_auto_backup.xml:26 | core/pref/keys/GeneralKeys.kt:92 | Setting | `general` | "周期备份" 开关, 默认关 (T20); P9.2 声明为 GeneralKeys, 不触发变更后备份 (ownKeys) |
 | `key_setup_wizard_welcome_done` |  | core/pref/keys/MiscStateKeys.kt:172 | State | `other` | 欢迎向导已完成; P4.2 声明为 MiscStateKeys |
-| `key_setup_wizards` | 设置 > 配置 | core/pref/keys/GeneralKeys.kt:136, ui/settings/PreferencesFragment.kt:24 | Excluded |  | 动作条目 (打开设置向导) |
+| `key_setup_wizards` | 设置 > 配置 | core/pref/keys/GeneralKeys.kt:136, ui/settings/PreferencesFragment.kt:27 | Excluded |  | 动作条目 (打开设置向导) |
 | `key_stable_mode` | 设置 > 无障碍服务; 其他资源 res/xml/fragment_preferences_inrt.xml:92 | core/pref/keys/A11yKeys.kt:38, runtime/api/modules/settings/Settings.kt:34 | Setting | `a11y` | 开关, 也出现在无障碍服务管理器与脚本 API settings |
 | `key_theme_color` | 设置 > 外观 | core/pref/keys/AppearanceKeys.kt:133 | Excluded |  | 动作条目 (打开主题色选择), 值存于 `key_theme_color_primary` / `_primary_dark` / `_accent` |
 | `key_theme_color_accent` |  | core/pref/keys/AppearanceKeys.kt:93 | Setting | `appearance` | 主题色三项之一 |
@@ -300,7 +303,7 @@ kind 统计 (`key_*` 资源): Setting 129, State 40, Cache 1, ValueConstant 77, 
 | `key_trash_max_total_bytes` | 回收站与版本历史设置 > 回收站 | core/pref/keys/HistoryKeys.kt:57 | Setting | `history` | 保留策略 |
 | `key_updates_checked_states_cleared` | 开发者选项 > 更新 | core/pref/keys/UpdatesKeys.kt:56 | Excluded |  | 动作条目 (开发者选项, 清除检查更新状态) |
 | `key_use_volume_control_record` | 设置 > 录制脚本 | core/pref/keys/RecordKeys.kt:25 | Setting | `record` | 开关 |
-| `key_use_volume_control_running` | 设置 > 脚本运行; 其他资源 res/xml/fragment_preferences_inrt.xml:60 | core/pref/keys/RunningKeys.kt:32, inrt/Pref.kt:48, runtime/api/modules/settings/Settings.kt:36 | Setting | `running` | 开关, 也是脚本 API settings 的 STOP_ALL_ON_VOLUME_UP |
+| `key_use_volume_control_running` | 设置 > 脚本运行; 其他资源 res/xml/fragment_preferences_inrt.xml:60 | core/pref/keys/RunningKeys.kt:37, inrt/Pref.kt:48, runtime/api/modules/settings/Settings.kt:36 | Setting | `running` | 开关, 也是脚本 API settings 的 STOP_ALL_ON_VOLUME_UP |
 | `key_version_history_restore_does_not_auto_save_to_disk` |  | core/pref/keys/DialogStateKeys.kt:53 | State | `other` | VersionHistoryController 中 NotAskAgainDialog 的不再提示键, 不是设置 (Q13 (a) 已拍板, P4.1); P4.1 声明为 DialogStateKeys |
 | `key_working_directory` |  | core/pref/keys/ExplorerKeys.kt:44 | Setting | `explorer`, deployment `CREATE_DIRECTORY` | 工作目录; 目标不存在时作为部署项创建 (D20 / Q1) |
 | `key_working_directory_history` |  | core/pref/keys/MiscStateKeys.kt:181 | State | `other` | 工作目录历史 (Gson LinkedHashSet); P4.2 声明为 MiscStateKeys |
@@ -530,7 +533,7 @@ Setting 与 State 计入条目数; 默认偏好中的字面量键 (含前缀键,
 | `editor_keyboard` | 0 | 0 | 2 | 2 |  |
 | `timed_task` | 1 | 0 | 0 | 1 |  |
 | `a11y` | 5 | 0 | 0 | 5 |  |
-| `running` | 5 | 0 | 0 | 5 |  |
+| `running` | 6 | 0 | 0 | 6 |  |
 | `record` | 3 | 0 | 0 | 3 |  |
 | `extensibility` | 2 | 1 | 0 | 3 |  |
 | `updates` | 2 | 0 | 1 | 3 |  |

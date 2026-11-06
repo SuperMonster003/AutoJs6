@@ -57,7 +57,7 @@
 | `key_app_language` | String (Enum) | R.string | `keyResource(R.string.default_key_app_language, "default_key_app_language")` | `key_app_language_auto = key_$_app_language_auto` | core/pref/keys/AppearanceKeys.kt:56 |  |
 | `key_app_language` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_app_language"` | `key_app_language_auto = key_$_app_language_auto` | res/xml/fragment_preferences.xml:9 |  |
 | `key_auto_check_for_updates` | Boolean | R.bool | `boolResource(R.bool.pref_auto_check_for_updates, "pref_auto_check_for_updates")` | `true` | core/pref/keys/UpdatesKeys.kt:25 |  |
-| `key_auto_check_for_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_auto_check_for_updates"` | `true` | res/xml/fragment_preferences.xml:353 |  |
+| `key_auto_check_for_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_auto_check_for_updates"` | `true` | res/xml/fragment_preferences.xml:362 |  |
 | `key_auto_night_mode_enabled` | Boolean | 表达式 (人工) | `AutoNightMode.isFunctional()` | `运行时: AutoNightMode.isFunctional()` | core/pref/keys/AppearanceKeys.kt:74 |  |
 | `key_auto_night_mode_enabled` | Boolean | 表达式 (人工) | `ViewUtils.isAutoNightModeEnabled = isFunctional()` | `运行时: 缺键时 Pref 初始化写入 isFunctional()` | core/pref/Pref.kt:49 |  |
 | `key_batch_rename_history_retention` | Int | 伴生常量 | `SettingDefault.of(BatchRenameJournalStore.MAX_BATCHES) (经 常量 MAX_BATCHES (core/plugin/batchrename/BatchRenameJournalStore.kt:231))` | `20` | core/pref/keys/ExplorerKeys.kt:73 |  |
@@ -127,7 +127,7 @@
 | `key_explorer_playback_history` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_playback_history, "pref_explorer_playback_history")` | `false` | core/pref/keys/ExplorerKeys.kt:62 |  |
 | `key_explorer_playback_history` | Boolean | R.bool | `app:defaultValue="@bool/pref_explorer_playback_history"` | `false` | res/xml/fragment_preferences.xml:132 |  |
 | `key_extending_js_build_in_objects` | Boolean | R.bool | `boolResource(R.bool.pref_extending_js_build_in_objects, "pref_extending_js_build_in_objects")` | `false` | core/pref/keys/ExtensibilityKeys.kt:23 |  |
-| `key_extending_js_build_in_objects` | Boolean | R.bool | `app:defaultValue="@bool/pref_extending_js_build_in_objects"` | `false` | res/xml/fragment_preferences.xml:325 |  |
+| `key_extending_js_build_in_objects` | Boolean | R.bool | `app:defaultValue="@bool/pref_extending_js_build_in_objects"` | `false` | res/xml/fragment_preferences.xml:334 |  |
 | `key_file_extensions` | String (Enum) | R.string | `keyResource(R.string.default_key_file_extensions, "default_key_file_extensions")` | `key_file_extensions_show_all = key_$_file_extensions_show_all` | core/pref/keys/ExplorerKeys.kt:56 |  |
 | `key_file_extensions` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_file_extensions"` | `key_file_extensions_show_all = key_$_file_extensions_show_all` | res/xml/fragment_preferences.xml:123 |  |
 | `key_floating_console_time_format` | String | 伴生常量 | `SettingDefault.of(ConsoleLogFormat.DEFAULT_TIME_PATTERN) (经 常量 DEFAULT_TIME_PATTERN (core/console/ConsoleLogFormat.kt:23))` | `HH:mm:ss.SSS` | core/pref/keys/ConsoleKeys.kt:58 |  |
@@ -141,7 +141,7 @@
 | `key_global_console_element_time_format` | String | 伴生常量 (人工) | `ConsoleLogFormat.DEFAULT_TIME_PATTERN` | `HH:mm:ss.SSS` | core/console/ConsoleTimeSettings.kt:24 |  |
 | `key_global_console_element_time_visible` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/ConsoleKeys.kt:43 |  |
 | `key_global_console_element_time_visible` | Boolean | 伴生常量 (人工) | `GLOBAL_CONSOLE_ELEMENT(..., false)` | `false` | core/console/ConsoleTimeSettings.kt:15 |  |
-| `key_guard_mode` | Boolean | R.bool | `boolResource(R.bool.pref_guard_mode, "pref_guard_mode")` | `false` | core/pref/keys/RunningKeys.kt:37 |  |
+| `key_guard_mode` | Boolean | R.bool | `boolResource(R.bool.pref_guard_mode, "pref_guard_mode")` | `false` | core/pref/keys/RunningKeys.kt:42 |  |
 | `key_guard_mode` | Boolean | R.bool | `app:defaultValue="@bool/pref_guard_mode"` | `false` | res/xml/fragment_preferences.xml:268 |  |
 | `key_hidden_files` | String (Enum) | R.string | `keyResource(R.string.default_key_hidden_files, "default_key_hidden_files")` | `key_hidden_files_not_show = key_$_hidden_files_not_show` | core/pref/keys/ExplorerKeys.kt:50 |  |
 | `key_hidden_files` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_hidden_files"` | `key_hidden_files_not_show = key_$_hidden_files_not_show` | res/xml/fragment_preferences.xml:114 |  |
@@ -189,19 +189,21 @@
 | `key_plugin_center_show_third_party_plugins` | Boolean | R.bool | `boolResource(R.bool.pref_plugin_center_show_third_party_plugins, "pref_plugin_center_show_third_party_plugins")` | `true` | core/pref/keys/PluginCenterKeys.kt:50 |  |
 | `key_plugin_center_show_third_party_plugins` | Boolean | R.bool | `app:defaultValue="@bool/pref_plugin_center_show_third_party_plugins"` | `true` | res/xml/fragment_plugin_center_preferences.xml:16 |  |
 | `key_record_toast` | Boolean | R.bool | `boolResource(R.bool.pref_record_toast, "pref_record_toast")` | `true` | core/pref/keys/RecordKeys.kt:30 |  |
-| `key_record_toast` | Boolean | R.bool | `app:defaultValue="@bool/pref_record_toast"` | `true` | res/xml/fragment_preferences.xml:303 |  |
+| `key_record_toast` | Boolean | R.bool | `app:defaultValue="@bool/pref_record_toast"` | `true` | res/xml/fragment_preferences.xml:312 |  |
 | `key_restart_strategy` | String (Enum) | R.string | `keyResource(R.string.default_key_restart_strategy, "default_key_restart_strategy")` | `key_restart_strategy_quick = key_$_restart_strategy_quick` | core/pref/keys/GeneralKeys.kt:60 |  |
 | `key_restart_strategy` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_restart_strategy"` | `key_restart_strategy_quick = key_$_restart_strategy_quick` | res/xml/fragment_preferences.xml:61 |  |
 | `key_rhino_java_primitive_wrap` | Boolean | R.bool | `boolResource(R.bool.pref_rhino_java_primitive_wrap, "pref_rhino_java_primitive_wrap")` | `true` | core/pref/keys/ExtensibilityKeys.kt:29 |  |
-| `key_rhino_java_primitive_wrap` | Boolean | R.bool | `app:defaultValue="@bool/pref_rhino_java_primitive_wrap"` | `true` | res/xml/fragment_preferences.xml:333 |  |
-| `key_root_manager_apps_custom` | StringSet | 调用处字面量 | `SettingDefault.of(emptySet())` | `[]` | core/pref/keys/RunningKeys.kt:55 |  |
-| `key_root_mode` | String (Enum) | R.string | `keyResource(R.string.default_key_root_mode, "default_key_root_mode")` | `key_root_mode_auto_detect = key_$_root_mode_auto_detect` | core/pref/keys/RunningKeys.kt:41 |  |
+| `key_rhino_java_primitive_wrap` | Boolean | R.bool | `app:defaultValue="@bool/pref_rhino_java_primitive_wrap"` | `true` | res/xml/fragment_preferences.xml:342 |  |
+| `key_root_manager_apps_custom` | StringSet | 调用处字面量 | `SettingDefault.of(emptySet())` | `[]` | core/pref/keys/RunningKeys.kt:67 |  |
+| `key_root_mode` | String (Enum) | R.string | `keyResource(R.string.default_key_root_mode, "default_key_root_mode")` | `key_root_mode_auto_detect = key_$_root_mode_auto_detect` | core/pref/keys/RunningKeys.kt:46 |  |
 | `key_root_mode` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_root_mode"` | `key_root_mode_auto_detect = key_$_root_mode_auto_detect` | res/xml/fragment_preferences.xml:275 |  |
 | `key_root_record_out_file_type` | String (Enum) | R.string | `keyResource(R.string.default_key_root_record_out_file_type, "default_key_root_record_out_file_type")` | `key_root_record_out_file_type_binary = key_$_root_record_out_file_type_binary` | core/pref/keys/RecordKeys.kt:33 |  |
-| `key_root_record_out_file_type` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_root_record_out_file_type"` | `key_root_record_out_file_type_binary = key_$_root_record_out_file_type_binary` | res/xml/fragment_preferences.xml:310 |  |
+| `key_root_record_out_file_type` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_root_record_out_file_type"` | `key_root_record_out_file_type_binary = key_$_root_record_out_file_type_binary` | res/xml/fragment_preferences.xml:319 |  |
 | `key_scheduled_restart_backend` | String (Enum) | R.string | `keyResource(R.string.default_key_scheduled_restart_backend, "default_key_scheduled_restart_backend")` | `key_scheduled_restart_backend_work_manager = key_$_scheduled_restart_backend_work_manager` | core/pref/keys/GeneralKeys.kt:66 |  |
 | `key_scheduled_restart_delay` | Int | R.integer | `intResource(R.integer.scheduled_restart_start_delay_default_value, "scheduled_restart_start_delay_default_value")` | `300` | core/pref/keys/GeneralKeys.kt:73 |  |
-| `key_screen_capture_request_delay` | Int | R.integer | `intResource(R.integer.screen_capture_request_delay_default_value, "screen_capture_request_delay_default_value")` | `350` | core/pref/keys/RunningKeys.kt:48 |  |
+| `key_screen_capture_request_delay` | Int | R.integer | `intResource(R.integer.screen_capture_request_delay_default_value, "screen_capture_request_delay_default_value")` | `350` | core/pref/keys/RunningKeys.kt:53 |  |
+| `key_screen_capture_scope` | String (Enum) | R.string | `keyResource(R.string.default_key_screen_capture_scope, "default_key_screen_capture_scope")` | `key_screen_capture_scope_entire_screen = key_$_screen_capture_scope_entire_screen` | core/pref/keys/RunningKeys.kt:60 |  |
+| `key_screen_capture_scope` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_screen_capture_scope"` | `key_screen_capture_scope_entire_screen = key_$_screen_capture_scope_entire_screen` | res/xml/fragment_preferences.xml:290 |  |
 | `key_script_module_debug_print` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:27 |  |
 | `key_script_module_debug_print` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:9 |  |
 | `key_script_module_debug_print_disabled_modules` | StringSet | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:31 |  |
@@ -223,9 +225,9 @@
 | `key_trash_max_days` | Int | 伴生常量 | `SettingDefault.of(DEFAULT_TRASH_MAX_DAYS) (经 常量 DEFAULT_TRASH_MAX_DAYS (core/pref/keys/HistoryKeys.kt:31))` | `30` | core/pref/keys/HistoryKeys.kt:54 |  |
 | `key_trash_max_total_bytes` | Long | 伴生常量 | `SettingDefault.of(DEFAULT_TRASH_MAX_TOTAL_BYTES) (经 常量 DEFAULT_TRASH_MAX_TOTAL_BYTES (core/pref/keys/HistoryKeys.kt:32))` | `524288000` | core/pref/keys/HistoryKeys.kt:57 |  |
 | `key_use_volume_control_record` | Boolean | R.bool | `boolResource(R.bool.pref_use_volume_control_record, "pref_use_volume_control_record")` | `true` | core/pref/keys/RecordKeys.kt:24 |  |
-| `key_use_volume_control_record` | Boolean | R.bool | `app:defaultValue="@bool/pref_use_volume_control_record"` | `true` | res/xml/fragment_preferences.xml:296 |  |
+| `key_use_volume_control_record` | Boolean | R.bool | `app:defaultValue="@bool/pref_use_volume_control_record"` | `true` | res/xml/fragment_preferences.xml:305 |  |
 | `key_use_volume_control_running` | Boolean | 调用处字面量 | `true` | `true` | inrt/Pref.kt:48 |  |
-| `key_use_volume_control_running` | Boolean | R.bool | `boolResource(R.bool.pref_use_volume_control_running, "pref_use_volume_control_running")` | `true` | core/pref/keys/RunningKeys.kt:31 |  |
+| `key_use_volume_control_running` | Boolean | R.bool | `boolResource(R.bool.pref_use_volume_control_running, "pref_use_volume_control_running")` | `true` | core/pref/keys/RunningKeys.kt:36 |  |
 | `key_use_volume_control_running` | Boolean | R.bool | `app:defaultValue="@bool/pref_use_volume_control_running"` | `true` | res/xml/fragment_preferences.xml:261 |  |
 | `key_working_directory` | String | R.string | `stringResource(R.string.default_value_working_directory, "default_value_working_directory")` | `/Scripts` | core/pref/keys/ExplorerKeys.kt:43 |  |
 | `key_working_directory` | String | 表达式 (人工) | `WorkingDirectoryUtils.determineIfNeeded()` | `运行时: 首次启动在各语言的默认目录中选最近修改且非空者` | util/WorkingDirectoryUtils.kt:57 | `default_value_working_directory` 按语言不同 (/Scripts, /脚本 等 10 种) |

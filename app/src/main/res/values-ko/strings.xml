@@ -173,6 +173,7 @@
     <string name="description_root_mode_preference">기기가 일반적이지 않은 Root 방식을 사용하거나 Root 권한 감지 결과가 올바르지 않으면 \"Root 모드 강제 적용\" 또는 \"비 Root 모드 강제 적용\"을 선택할 수 있습니다.</string>
     <string name="description_root_record_out_file_type_preference">바이너리 유형: 편집 불가능, 파일 확장자는 \"auto\"\nJavaScript 유형: 파일 확장자가 \"js\"인 경우 직접 편집하거나 복사할 수 있습니다.</string>
     <string name="description_screen_capture_request_delay">화면 캡처 권한을 요청할 때 표시되는 권한 요청 창은 사라질 때 페이드 등의 전환 애니메이션이 있을 수 있습니다. 이때 `images.captureScreen` 메서드를 즉시 호출하면, 얻은 스크린샷에 권한 요청 창의 내용이 포함되어 화면이 가려질 수 있습니다.\n\n이 설정 값은 권한을 획득한 직후 첫 스크린샷을 캡처하기 전에 지연 시간(밀리초)을 추가하여, 위와 같은 가림 문제를 방지하는 데 사용할 수 있습니다.\n\n이 설정은 권한 획득 후 첫 번째 캡처에만 적용되며, 이후 캡처에는 더 이상 영향을 주지 않습니다.</string>
+    <string name="description_screen_capture_scope">Android 14 이상에서만 사용할 수 있습니다. 기본적으로 전체 화면을 캡처하며, 시스템 권한 대화상자에서 단일 앱 또는 전체 화면을 선택하도록 설정할 수도 있습니다.\n\n단일 앱 캡처는 다른 앱의 플로팅 창을 캡처 이미지에서 제외할 수 있습니다. 다만 이미지 좌표가 화면 좌표와 다를 수 있으며, 공유 중인 앱이 보이지 않으면 화면 갱신이 중지될 수 있습니다.\n\n변경 사항은 다음 화면 캡처 권한 요청부터 적용되며, 진행 중인 캡처 세션에는 영향을 주지 않습니다.</string>
     <string name="description_screen_color_picker">설치된 화면 색상 선택기 플러그인으로 화면 어디서나 색상을 추출하고 복사합니다</string>
     <string name="description_server_mode">서버 모드는 AutoJs6 가 현재 기기에서 서비스를 실행하고 외부 클라이언트 연결을 대기하여 [ 스크립트 전송 / 로그 출력 / 원격 제어 ] 등을 수행할 수 있도록 합니다.\n\nAutoJs6 서버 모드는 두 가지 연결 방식을 지원합니다:\n1. LAN\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku 를 사용하면 ADB 권한과 시스템 API 에 대한 액세스 권한을 얻을 수 있습니다</string>
@@ -310,6 +311,8 @@
     <string name="entry_root_mode_force_root">Root 모드 강제 적용</string>
     <string name="entry_root_record_out_file_type_binary">이진 유형 (편집 할 수없는)</string>
     <string name="entry_root_record_out_file_type_js">자바 스크립트 유형 (편집 가능)</string>
+    <string name="entry_screen_capture_scope_entire_screen">전체 화면</string>
+    <string name="entry_screen_capture_scope_user_choice">권한 요청 시 선택 (단일 앱 또는 전체 화면)</string>
     <string name="error_a11y_service_not_operational">접근성 서비스가 연결되었지만 아직 동작 가능 상태가 아닙니다 (이벤트를 받지 못했습니다)</string>
     <string name="error_a_runtime_has_been_set">런타임이 설정되었습니다</string>
     <string name="error_abandoned_method">%s 메서드는 중단되었으며 사용해서는 안 됩니다</string>
@@ -3039,6 +3042,7 @@
     <string name="text_scheduled_restart_backend">엔진</string>
     <string name="text_scheduled_restart_start_delay">시작 지연</string>
     <string name="text_screen_capture_request_delay">화면 캡처 권한 요청 지연</string>
+    <string name="text_screen_capture_scope">화면 캡처 범위</string>
     <string name="text_screen_color_picker">화면 색상 선택기</string>
     <string name="text_script_change_undone">스크립트 변경 전의 테마 색상으로 되돌렸습니다</string>
     <string name="text_script_debugging">스크립트 디버깅</string>

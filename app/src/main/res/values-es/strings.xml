@@ -171,6 +171,7 @@
     <string name="description_root_mode_preference">Si el dispositivo utiliza un método de acceso Root no convencional o la detección de permisos Root da un resultado incorrecto, puedes elegir \"Forzar el modo Root\" o \"Forzar el modo sin Root\".</string>
     <string name="description_root_record_out_file_type_preference">Tipo binario: no editable, con la extensión de archivo \"auto\"\nTipo JavaScript: se puede editar o copiar directamente, con la extensión de archivo \"js\"</string>
     <string name="description_screen_capture_request_delay">Al solicitar el permiso de captura de pantalla, la ventana de solicitud de permiso mostrada puede tener una animación de desvanecimiento al desaparecer. Si se llama a `images.captureScreen` inmediatamente, la captura obtenida puede incluir el contenido de dicha ventana y quedar obstruida.\n\nEl valor de esta opción añade un tiempo de espera (en milisegundos) antes de capturar la pantalla inmediatamente después de obtener el permiso, para evitar el problema de obstrucción descrito.\n\nEsta opción solo se aplica a la primera captura tras obtener el permiso; las capturas posteriores no se verán afectadas por este valor.</string>
+    <string name="description_screen_capture_scope">Disponible a partir de Android 14. Por defecto, se captura toda la pantalla. También se puede permitir elegir una sola aplicación o toda la pantalla en el diálogo de permiso del sistema.\n\nLa captura de una sola aplicación puede excluir las ventanas flotantes de otras aplicaciones. Las coordenadas de la imagen pueden diferir de las de la pantalla, y los fotogramas pueden dejar de actualizarse cuando la aplicación compartida está oculta.\n\nLos cambios se aplican en la siguiente solicitud de permiso y no modifican una sesión de captura en curso.</string>
     <string name="description_screen_color_picker">Usa el complemento Selector de color de pantalla instalado para tomar muestras y copiar colores de cualquier punto de la pantalla</string>
     <string name="description_server_mode">El modo servidor permite que AutoJs6 inicie un servicio en el dispositivo actual y espere conexiones de clientes externos para realizar [ transferencia de scripts / impresión de registros / control remoto ].\n\nEl modo servidor de AutoJs6 admite dos métodos de conexión:\n1. Red de área local (LAN)\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku te permite obtener privilegios ADB y acceso a las APIs del sistema</string>
@@ -308,6 +309,8 @@
     <string name="entry_root_mode_force_root">Forzar el modo Root</string>
     <string name="entry_root_record_out_file_type_binary">Tipo binario (no editable)</string>
     <string name="entry_root_record_out_file_type_js">Tipo JavaScript (editable)</string>
+    <string name="entry_screen_capture_scope_entire_screen">Pantalla completa</string>
+    <string name="entry_screen_capture_scope_user_choice">Elegir al solicitar (una aplicación o toda la pantalla)</string>
     <string name="error_a11y_service_not_operational">El servicio de accesibilidad está conectado pero aún no está operativo (no se ha recibido ningún evento)</string>
     <string name="error_a_runtime_has_been_set">Se ha establecido un tiempo de ejecución</string>
     <string name="error_abandoned_method">El método %s ha sido abandonado y no debe utilizarse</string>
@@ -3037,6 +3040,7 @@
     <string name="text_scheduled_restart_backend">Motor</string>
     <string name="text_scheduled_restart_start_delay">Retraso de inicio</string>
     <string name="text_screen_capture_request_delay">Retraso de solicitud del permiso de captura de pantalla</string>
+    <string name="text_screen_capture_scope">Área de captura de pantalla</string>
     <string name="text_screen_color_picker">Selector de color de pantalla</string>
     <string name="text_script_change_undone">Se ha restaurado el color del tema anterior al cambio del script</string>
     <string name="text_script_debugging">Depuración de scripts</string>

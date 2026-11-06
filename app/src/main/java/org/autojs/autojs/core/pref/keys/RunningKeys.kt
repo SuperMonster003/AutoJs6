@@ -13,10 +13,10 @@ import org.autojs.autojs6.R
 
 /**
  * Settings > Running scripts (docs/settings/ROADMAP.md P2.4, appendix A.1 `running`): stopping scripts with the volume
- * key, guard mode, root mode, the delay before a screen capture request and the custom root manager apps (picked in
+ * key, guard mode, root mode, the screen capture scope and request delay, and the custom root manager apps (picked in
  * the root manager apps dialog). The list of root manager apps found on the device is a cache (appendix A.2).
  *
- * zh-CN: 设置 > 脚本运行 (ROADMAP P2.4, 附录 A.1 `running`): 音量键停止脚本, 守护模式, Root 模式, 截图请求前的延迟, 自定义 Root
+ * zh-CN: 设置 > 脚本运行 (ROADMAP P2.4, 附录 A.1 `running`): 音量键停止脚本, 守护模式, Root 模式, 屏幕捕获范围与请求延迟, 自定义 Root
  * 管理器应用 (在 Root 管理器应用对话框中选择). 本机找到的 Root 管理器应用列表是缓存 (附录 A.2).
  */
 object RunningKeys : SettingsDomain {
@@ -25,6 +25,11 @@ object RunningKeys : SettingsDomain {
         R.string.key_root_mode_auto_detect,
         R.string.key_root_mode_force_root,
         R.string.key_root_mode_force_non_root,
+    )
+
+    private val SCREEN_CAPTURE_SCOPE_VALUES = intArrayOf(
+        R.string.key_screen_capture_scope_entire_screen,
+        R.string.key_screen_capture_scope_user_choice,
     )
 
     @JvmField
@@ -50,6 +55,13 @@ object RunningKeys : SettingsDomain {
         intResource(R.integer.screen_capture_request_delay_default_value, "screen_capture_request_delay_default_value"),
     )
 
+    /** Capture scope offered by the next permission request on Android 14+. */
+    @JvmField
+    val SCREEN_CAPTURE_SCOPE = SettingKey.Enum(
+        R.string.key_screen_capture_scope, RUNNING, keyChoices(*SCREEN_CAPTURE_SCOPE_VALUES),
+        keyResource(R.string.default_key_screen_capture_scope, "default_key_screen_capture_scope"),
+    )
+
     /** Package names added in the root manager apps dialog. */
     @JvmField
     val ROOT_MANAGER_APPS_CUSTOM = SettingKey.StrSet(R.string.key_root_manager_apps_custom, RUNNING, SettingDefault.of(emptySet()))
@@ -59,10 +71,15 @@ object RunningKeys : SettingsDomain {
     val ROOT_MANAGER_APPS_CACHE = CacheKey.str(R.string.key_root_manager_apps_cache, SettingDefault.None)
 
     override val keys: List<PrefKey<*>> = listOf(
-        USE_VOLUME_CONTROL_RUNNING, GUARD_MODE, ROOT_MODE, SCREEN_CAPTURE_REQUEST_DELAY, ROOT_MANAGER_APPS_CUSTOM, ROOT_MANAGER_APPS_CACHE,
+        USE_VOLUME_CONTROL_RUNNING, GUARD_MODE, ROOT_MODE, SCREEN_CAPTURE_REQUEST_DELAY, SCREEN_CAPTURE_SCOPE,
+        ROOT_MANAGER_APPS_CUSTOM, ROOT_MANAGER_APPS_CACHE,
     )
 
-    override val names: List<RegisteredName> = valueConstants(*ROOT_MODE_VALUES)
+    override val names: List<RegisteredName> = valueConstants(*ROOT_MODE_VALUES, *SCREEN_CAPTURE_SCOPE_VALUES)
+
+    /** Missing or unrecognized values keep the full-screen default. Read anew for each permission request. */
+    @JvmStatic
+    fun isScreenCaptureUserChoiceEnabled(): Boolean = SCREEN_CAPTURE_SCOPE.get() == keyOf(R.string.key_screen_capture_scope_user_choice)
 
     /**
      * The root mode of the settings (the former `Pref.rootMode`; `RootUtils` may override it for the current run). The stored

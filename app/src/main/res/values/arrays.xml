@@ -116,6 +116,16 @@
         <item>@string/entry_root_mode_force_non_root</item>
     </string-array>
 
+    <string-array name="keys_screen_capture_scope">
+        <item>@string/key_screen_capture_scope_entire_screen</item>
+        <item>@string/key_screen_capture_scope_user_choice</item>
+    </string-array>
+
+    <string-array name="values_screen_capture_scope">
+        <item>@string/entry_screen_capture_scope_entire_screen</item>
+        <item>@string/entry_screen_capture_scope_user_choice</item>
+    </string-array>
+
     <string-array name="keys_hidden_files">
         <item>@string/key_hidden_files_not_show</item>
         <item>@string/key_hidden_files_show</item>

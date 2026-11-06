@@ -168,6 +168,7 @@
     <string name="description_root_mode_preference">如果裝置使用非常規 Root 方式或 Root 許可權檢測結果異常, 可設定 \"強制 Root 模式\" 或 \"強制非 Root 模式\".</string>
     <string name="description_root_record_out_file_type_preference">二進位制檔案: 不可編輯, 副檔名為 \"auto\"\nJavaScript 檔案: 可編輯或直接複製, 副檔名為 \"js\"</string>
     <string name="description_screen_capture_request_delay">申請螢幕捕獲許可權時, 彈出的許可權申請視窗消失時可能存在漸變動畫, 此時如果立即呼叫 `images.captureScreen` 方法, 獲取的螢幕截圖中會出現許可權申請的視窗內容而造成遮擋.\n\n當前設定選項值用於在截圖許可權申請後立即獲取螢幕截圖前增加一個延遲時間 (單位為毫秒), 可用於避免上述遮擋問題.\n\n當前設定選項僅適用於獲取截圖許可權後的首次截圖操作, 後續截圖操作不再受此設定值影響.</string>
+    <string name="description_screen_capture_scope">僅適用於 Android 14 及以上版本. 預設申請捕獲整個螢幕, 也可允許在系統授權視窗中選擇單一應用程式或整個螢幕.\n\n僅捕獲單一應用程式可避免其他應用程式的懸浮視窗進入截圖, 但截圖座標可能與螢幕座標不同, 且所選應用程式不可見時畫面可能停止更新.\n\n變更在下次申請螢幕捕獲許可權時生效, 不影響正在進行的捕獲工作階段.</string>
     <string name="description_screen_color_picker">使用已安裝的螢幕取色外掛程式在螢幕任意位置取樣並複製顏色</string>
     <string name="description_server_mode">服務端模式用於讓 AutoJs6 在當前裝置開啟服務並等待外部客戶端連線, 以便進行 [ 指令碼傳輸 / 列印日誌 / 遠端控制 ] 等.\n\nAutoJs6 服務端模式支援兩種連線方式:\n1. 區域網 (LAN)\n2. 安卓除錯橋 (ADB)</string>
     <string name="description_shizuku_access">透過 Shizuku 可以獲得 ADB 特權並使用系統 API</string>
@@ -305,6 +306,8 @@
     <string name="entry_root_mode_force_root">強制 Root 模式</string>
     <string name="entry_root_record_out_file_type_binary">二進位制檔案 (不可編輯)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript 檔案 (可編輯)</string>
+    <string name="entry_screen_capture_scope_entire_screen">整個螢幕</string>
+    <string name="entry_screen_capture_scope_user_choice">申請時選擇 (單一應用程式或整個螢幕)</string>
     <string name="error_a11y_service_not_operational">無障礙服務已連線但尚未可操作 (未收到任何事件)</string>
     <string name="error_a_runtime_has_been_set">執行時已存在</string>
     <string name="error_abandoned_method">方法 %s 已被廢棄, 應避免使用</string>
@@ -3034,6 +3037,7 @@
     <string name="text_scheduled_restart_backend">排程引擎</string>
     <string name="text_scheduled_restart_start_delay">啟動延遲</string>
     <string name="text_screen_capture_request_delay">螢幕捕獲許可權申請延遲</string>
+    <string name="text_screen_capture_scope">螢幕捕獲範圍</string>
     <string name="text_screen_color_picker">螢幕取色</string>
     <string name="text_script_change_undone">已還原指令碼修改前的主題色</string>
     <string name="text_script_debugging">指令碼除錯</string>

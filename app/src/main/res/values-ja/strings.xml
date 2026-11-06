@@ -172,6 +172,7 @@
     <string name="description_root_mode_preference">端末で通常と異なる Root 化の方法を使用している場合や, Root 権限の検出結果が正しくない場合は, \"Root モードを強制\" または \"非 Root モードを強制\" を選択できます.</string>
     <string name="description_root_record_out_file_type_preference">バイナリタイプ: 編集不可, ファイル拡張子は \"auto\"\nJavaScript タイプ: 直接編集またはコピー可能, ファイル拡張子は \"js\"</string>
     <string name="description_screen_capture_request_delay">画面キャプチャ権限を要求する際, 表示される権限リクエスト画面が閉じるときにフェード等のアニメーションが発生する場合があります. この直後に `images.captureScreen` を呼び出すと, 取得したスクリーンショットに権限リクエスト画面の内容が写り込み, 遮蔽が発生することがあります. \n\nこの設定値は, 権限取得直後に最初のスクリーンショットを取得する前に遅延時間 (ミリ秒) を追加し, 上記の遮蔽問題を回避するために使用します. \n\nこの設定は権限取得後の最初のスクリーンショットにのみ適用され, 以降のスクリーンショットには影響しません.</string>
+    <string name="description_screen_capture_scope">Android 14 以降でのみ利用できます. デフォルトでは画面全体をキャプチャしますが, システムの権限ダイアログで単一アプリまたは画面全体を選択できるようにも設定できます.\n\n単一アプリのキャプチャでは, 他のアプリのフローティングウィンドウを画像から除外できます. ただし, 画像の座標が画面の座標と異なる場合があり, 共有中のアプリが非表示になると画像の更新が停止する場合があります.\n\n変更は次回の画面キャプチャ権限要求時に適用され, 現在のキャプチャセッションには影響しません.</string>
     <string name="description_screen_color_picker">インストール済みの画面カラーピッカープラグインを使用して画面上の色を採取しコピーします</string>
     <string name="description_server_mode">サーバーモードは, AutoJs6 が端末上でサービスを起動して外部クライアントからの接続を待ち, [ スクリプト転送 / ログ出力 / リモート制御 ] などを行うための機能です.\n\nAutoJs6 のサーバーモードは 2 つの接続方式に対応しています:\n1. LAN\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku を使用すると, ADB 権限を取得し, システム API にアクセスできるようになります</string>
@@ -309,6 +310,8 @@
     <string name="entry_root_mode_force_root">Root モードを強制</string>
     <string name="entry_root_record_out_file_type_binary">バイナリ形式 (編集不可)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript タイプ (編集可能)</string>
+    <string name="entry_screen_capture_scope_entire_screen">画面全体</string>
+    <string name="entry_screen_capture_scope_user_choice">権限要求時に選択 (単一アプリまたは画面全体)</string>
     <string name="error_a11y_service_not_operational">アクセシビリティサービスは接続済みですがまだ動作可能ではありません (イベントを受信していません)</string>
     <string name="error_a_runtime_has_been_set">ランタイムが設定されている</string>
     <string name="error_abandoned_method">メソッド %s は放棄されたので, 使用しないでください</string>
@@ -3038,6 +3041,7 @@
     <string name="text_scheduled_restart_backend">エンジン</string>
     <string name="text_scheduled_restart_start_delay">開始遅延</string>
     <string name="text_screen_capture_request_delay">画面キャプチャ権限リクエスト遅延</string>
+    <string name="text_screen_capture_scope">画面キャプチャの範囲</string>
     <string name="text_screen_color_picker">画面カラーピッカー</string>
     <string name="text_script_change_undone">スクリプトによる変更前のテーマカラーに戻しました</string>
     <string name="text_script_debugging">スクリプトのデバッグ</string>

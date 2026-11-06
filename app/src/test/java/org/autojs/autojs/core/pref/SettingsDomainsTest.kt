@@ -197,6 +197,9 @@ class SettingsDomainsTest {
             "key_settings_auto_backup_period" to "R.string.default_key_settings_auto_backup_period",
             "key_settings_auto_backup_change" to "R.bool.pref_settings_auto_backup_change",
             "key_settings_auto_backup_operation" to "R.bool.pref_settings_auto_backup_operation",
+            // Settings > Script running > Screen capture scope (issue #591): the entire screen unless the user opts in
+            // to the system chooser of Android 14+.
+            "key_screen_capture_scope" to "R.string.default_key_screen_capture_scope",
         )
 
         /**

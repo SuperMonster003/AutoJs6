@@ -167,6 +167,7 @@
     <string name="description_root_mode_preference">如果设备使用非常规 Root 方式或 Root 权限检测结果异常, 可设置 \"强制 Root 模式\" 或 \"强制非 Root 模式\".</string>
     <string name="description_root_record_out_file_type_preference">二进制文件: 不可编辑, 文件扩展名为 \"auto\"\nJavaScript 文件: 可编辑或直接复制, 文件扩展名为 \"js\"</string>
     <string name="description_screen_capture_request_delay">申请屏幕捕获权限时, 弹出的权限申请窗口消失时可能存在渐变动画, 此时如果立即调用 `images.captureScreen` 方法, 获取的屏幕截图中会出现权限申请的窗口内容而造成遮挡.\n\n当前设置选项值用于在截图权限申请后立即获取屏幕截图前增加一个延迟时间 (单位为毫秒), 可用于避免上述遮挡问题.\n\n当前设置选项仅适用于获取截图权限后的首次截图操作, 后续截图操作不再受此设置值影响.</string>
+    <string name="description_screen_capture_scope">仅适用于 Android 14 及以上版本. 默认申请捕获整个屏幕, 也可允许在系统授权窗口中选择单个应用或整个屏幕.\n\n仅捕获单个应用可避免其他应用的悬浮窗进入截图, 但截图坐标可能与屏幕坐标不同, 且所选应用不可见时画面可能停止更新.\n\n更改在下次申请屏幕捕获权限时生效, 不影响正在进行的捕获会话.</string>
     <string name="description_screen_color_picker">使用已安装的屏幕取色插件在屏幕任意位置取样并复制颜色</string>
     <string name="description_server_mode">服务端模式用于让 AutoJs6 在当前设备开启服务并等待外部客户端连接, 以便进行 [ 脚本传输 / 打印日志 / 远程控制 ] 等.\n\nAutoJs6 服务端模式支持两种连接方式:\n1. 局域网 (LAN)\n2. 安卓调试桥 (ADB)</string>
     <string name="description_shizuku_access">通过 Shizuku 可以获得 ADB 特权并使用系统 API</string>
@@ -304,6 +305,8 @@
     <string name="entry_root_mode_force_root">强制 Root 模式</string>
     <string name="entry_root_record_out_file_type_binary">二进制文件 (不可编辑)</string>
     <string name="entry_root_record_out_file_type_js">JavaScript 文件 (可编辑)</string>
+    <string name="entry_screen_capture_scope_entire_screen">整个屏幕</string>
+    <string name="entry_screen_capture_scope_user_choice">申请时选择 (单个应用或整个屏幕)</string>
     <string name="error_a11y_service_not_operational">无障碍服务已连接但尚未可操作 (未收到任何事件)</string>
     <string name="error_a_runtime_has_been_set">运行时已存在</string>
     <string name="error_abandoned_method">方法 %s 已被废弃, 应避免使用</string>
@@ -3034,6 +3037,7 @@
     <string name="text_scheduled_restart_backend">调度引擎</string>
     <string name="text_scheduled_restart_start_delay">启动延迟</string>
     <string name="text_screen_capture_request_delay">屏幕捕获权限申请延迟</string>
+    <string name="text_screen_capture_scope">屏幕捕获范围</string>
     <string name="text_screen_color_picker">屏幕取色</string>
     <string name="text_script_change_undone">已恢复脚本修改前的主题色</string>
     <string name="text_script_debugging">脚本调试</string>

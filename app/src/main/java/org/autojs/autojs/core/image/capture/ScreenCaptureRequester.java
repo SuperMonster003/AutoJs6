@@ -18,6 +18,7 @@ import org.autojs.autojs.AutoJs;
 import org.autojs.autojs.app.OnActivityResultDelegate;
 import org.autojs.autojs.app.SimpleActivityLifecycleCallbacks;
 import org.autojs.autojs.core.activity.StartForResultActivity;
+import org.autojs.autojs.core.pref.keys.RunningKeys;
 import org.autojs.autojs.util.ForegroundServiceUtils;
 
 import java.lang.ref.WeakReference;
@@ -178,10 +179,12 @@ public class ScreenCaptureRequester extends SimpleActivityLifecycleCallbacks imp
         mActivityRef = new WeakReference<>(activity);
         try {
             MediaProjectionManager manager = (MediaProjectionManager) activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-            // Ask for the entire default display: on Android 14+ the dialog may otherwise offer sharing a single app,
-            // whose frames do not map to screen coordinates and stop while that app is hidden.
-            // zh-CN: 申请整个默认显示: 否则 Android 14+ 的对话框可能提供仅共享单个应用, 其画面与屏幕坐标不对应, 且该应用不可见时停止更新.
+            // Default to the entire display; opt in to the system's single-app/full-screen chooser in settings.
+            // Single-app frames may not map to screen coordinates and may stop updating while the app is hidden.
+            // zh-CN: 默认申请整个屏幕; 可在设置中启用系统的单个应用/整个屏幕选择器.
+            // 单个应用的画面可能与屏幕坐标不对应, 且该应用不可见时可能停止更新.
             Intent intent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    && !RunningKeys.isScreenCaptureUserChoiceEnabled()
                     ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
                     : manager.createScreenCaptureIntent();
             activity.startActivityForResult(intent, REQUEST_CODE_MEDIA_PROJECTION);

@@ -173,6 +173,7 @@
     <string name="description_root_mode_preference">إذا كان الجهاز يستخدم طريقة غير معتادة للحصول على صلاحيات Root أو كانت نتيجة اكتشاف هذه الصلاحيات غير صحيحة, يمكنك اختيار \"فرض وضع Root\" أو \"فرض الوضع بدون Root\".</string>
     <string name="description_root_record_out_file_type_preference">النوع الثنائي: غير قابل للتحرير, وامتداد الملف هو \"auto\"\nنوع JavaScript: يمكن تحريره أو نسخه مباشرة, وامتداد الملف هو \"js\"</string>
     <string name="description_screen_capture_request_delay">عند طلب إذن التقاط الشاشة، قد تحتوي نافذة طلب الإذن المنبثقة على حركة تلاشي عند اختفائها. إذا تم استدعاء `images.captureScreen` مباشرةً، فقد تتضمن لقطة الشاشة الناتجة محتوى نافذة طلب الإذن مما يسبب حجبًا.\n\nتضيف قيمة هذا الخيار مدة تأخير (بالمللي ثانية) قبل التقاط الشاشة مباشرةً بعد الحصول على الإذن، وذلك لتجنب مشكلة الحجب المذكورة أعلاه.\n\nينطبق هذا الخيار فقط على أول عملية التقاط بعد الحصول على الإذن؛ أما عمليات الالتقاط اللاحقة فلن تتأثر بهذه القيمة.</string>
+    <string name="description_screen_capture_scope">متاح بدءًا من Android 14. يتم التقاط الشاشة بأكملها افتراضيًا, ويمكن أيضًا السماح باختيار تطبيق واحد أو الشاشة بأكملها في نافذة إذن النظام.\n\nيمكن لالتقاط تطبيق واحد استبعاد النوافذ العائمة للتطبيقات الأخرى. قد تختلف إحداثيات الصورة عن إحداثيات الشاشة, وقد تتوقف الإطارات عن التحديث عندما يكون التطبيق المشترك مخفيًا.\n\nتسري التغييرات عند طلب إذن التقاط الشاشة التالي, ولا تؤثر على جلسة الالتقاط الحالية.</string>
     <string name="description_screen_color_picker">استخدم إضافة منتقي ألوان الشاشة المثبتة لأخذ عينات من الألوان ونسخها من أي مكان على الشاشة</string>
     <string name="description_server_mode">يُستخدم وضع الخادم لتمكين AutoJs6 من تشغيل خدمة على الجهاز الحالي والانتظار لاتصالات عملاء خارجيين لتنفيذ [ نقل السكربتات / طباعة السجلات / التحكم عن بُعد ].\n\nيدعم وضع الخادم في AutoJs6 طريقتين للاتصال:\n1. الشبكة المحلية (LAN)\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">يتيح Shizuku استخدام واجهة برمجة تطبيقات النظام مع امتيازات ADB</string>
@@ -310,6 +311,8 @@
     <string name="entry_root_mode_force_root">فرض وضع Root</string>
     <string name="entry_root_record_out_file_type_binary">النوع الثنائي (غير قابل للتطبيق)</string>
     <string name="entry_root_record_out_file_type_js">نوع JavaScript (قابل للتحرير)</string>
+    <string name="entry_screen_capture_scope_entire_screen">الشاشة بأكملها</string>
+    <string name="entry_screen_capture_scope_user_choice">الاختيار عند طلب الإذن (تطبيق واحد أو الشاشة بأكملها)</string>
     <string name="error_a11y_service_not_operational">خدمة إمكانية الوصول متصلة لكنها ليست جاهزة للعمل بعد (لم يتم استلام أي حدث)</string>
     <string name="error_a_runtime_has_been_set">تم تعيين وقت التشغيل</string>
     <string name="error_abandoned_method">تم التخلي عن الأسلوب %s ويجب عدم استخدامه</string>
@@ -3039,6 +3042,7 @@
     <string name="text_scheduled_restart_backend">المحرّك</string>
     <string name="text_scheduled_restart_start_delay">تأخير البدء</string>
     <string name="text_screen_capture_request_delay">تأخير طلب إذن التقاط الشاشة</string>
+    <string name="text_screen_capture_scope">نطاق التقاط الشاشة</string>
     <string name="text_screen_color_picker">منتقي ألوان الشاشة</string>
     <string name="text_script_change_undone">تمت استعادة لون الموضوع قبل تغيير البرنامج النصي</string>
     <string name="text_script_debugging">تصحيح البرامج النصية</string>

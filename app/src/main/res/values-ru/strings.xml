@@ -171,6 +171,7 @@
     <string name="description_root_mode_preference">Если устройство использует нестандартный способ получения прав Root или определение этих прав дает неверный результат, можно выбрать \"Принудительный режим Root\" или \"Принудительный режим без Root\".</string>
     <string name="description_root_record_out_file_type_preference">Бинарный тип: не редактируемый, с расширением файла \"auto\"\nТип JavaScript: может быть отредактирован или скопирован напрямую, с расширением файла \"js\".</string>
     <string name="description_screen_capture_request_delay">При запросе разрешения на захват экрана отображаемое окно запроса может иметь анимацию затухания при исчезновении. Если сразу вызвать `images.captureScreen`, полученный снимок может содержать содержимое этого окна и быть частично перекрыт.\n\nЗначение этой опции добавляет задержку (в миллисекундах) перед выполнением снимка экрана сразу после получения разрешения, что позволяет избежать описанной выше проблемы перекрытия.\n\nЭта опция применяется только к первому снимку после получения разрешения; последующие снимки не будут зависеть от этого значения.</string>
+    <string name="description_screen_capture_scope">Доступно начиная с Android 14. По умолчанию захватывается весь экран. Также можно разрешить выбор одного приложения или всего экрана в системном диалоге разрешения.\n\nЗахват одного приложения позволяет исключить плавающие окна других приложений. Координаты изображения могут отличаться от координат экрана, а кадры могут перестать обновляться, когда выбранное приложение скрыто.\n\nИзменения применяются при следующем запросе разрешения и не влияют на текущий сеанс захвата.</string>
     <string name="description_screen_color_picker">Используйте установленный плагин пипетки, чтобы выбирать и копировать цвета в любой точке экрана</string>
     <string name="description_server_mode">Серверный режим позволяет AutoJs6 запускать службу на текущем устройстве и ожидать подключения внешних клиентов для выполнения [ передачи скриптов / вывода логов / удалённого управления ].\n\nСерверный режим AutoJs6 поддерживает два способа подключения:\n1. Локальная сеть (LAN)\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku позволяет получить привилегии ADB и доступ к системным API.</string>
@@ -308,6 +309,8 @@
     <string name="entry_root_mode_force_root">Принудительный режим Root</string>
     <string name="entry_root_record_out_file_type_binary">Бинарный тип (нередактируемый)</string>
     <string name="entry_root_record_out_file_type_js">Тип JavaScript (редактируемый)</string>
+    <string name="entry_screen_capture_scope_entire_screen">Весь экран</string>
+    <string name="entry_screen_capture_scope_user_choice">Выбирать при запросе (одно приложение или весь экран)</string>
     <string name="error_a11y_service_not_operational">Служба специальных возможностей подключена, но ещё не готова к работе (события не получены)</string>
     <string name="error_a_runtime_has_been_set">Установлено время выполнения</string>
     <string name="error_abandoned_method">Метод %s был отменен и не должен использоваться</string>
@@ -3037,6 +3040,7 @@
     <string name="text_scheduled_restart_backend">Движок</string>
     <string name="text_scheduled_restart_start_delay">Задержка старта</string>
     <string name="text_screen_capture_request_delay">Задержка запроса разрешения на захват экрана</string>
+    <string name="text_screen_capture_scope">Область захвата экрана</string>
     <string name="text_screen_color_picker">Пипетка цвета экрана</string>
     <string name="text_script_change_undone">Цвет темы до изменения скриптом восстановлен</string>
     <string name="text_script_debugging">Отладка скриптов</string>

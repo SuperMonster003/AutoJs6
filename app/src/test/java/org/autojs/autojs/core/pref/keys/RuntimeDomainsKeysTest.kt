@@ -59,6 +59,26 @@ class RuntimeDomainsKeysTest : DomainKeysTestBase() {
     }
 
     @Test
+    fun screenCaptureScopeDefaultsToEntireScreenAndOnlyEnablesUserChoiceWhenSelected() {
+        assertEquals(key("key_screen_capture_scope_entire_screen"), RunningKeys.SCREEN_CAPTURE_SCOPE.get())
+        assertFalse(RunningKeys.isScreenCaptureUserChoiceEnabled())
+
+        RunningKeys.SCREEN_CAPTURE_SCOPE.set(key("key_screen_capture_scope_user_choice"))
+        assertTrue(RunningKeys.isScreenCaptureUserChoiceEnabled())
+        assertEquals(key("key_screen_capture_scope_user_choice"), store.getString(key("key_screen_capture_scope"), null))
+
+        RunningKeys.SCREEN_CAPTURE_SCOPE.set(key("key_screen_capture_scope_entire_screen"))
+        assertFalse(RunningKeys.isScreenCaptureUserChoiceEnabled())
+
+        store.put(RunningKeys.SCREEN_CAPTURE_SCOPE.name, "key_\$_screen_capture_scope_unknown")
+        assertFalse(RunningKeys.isScreenCaptureUserChoiceEnabled())
+
+        RunningKeys.SCREEN_CAPTURE_SCOPE.set(key("key_screen_capture_scope_user_choice"))
+        RunningKeys.SCREEN_CAPTURE_SCOPE.remove()
+        assertFalse(RunningKeys.isScreenCaptureUserChoiceEnabled())
+    }
+
+    @Test
     fun recordKeys() {
         assertTrue(RecordKeys.USE_VOLUME_CONTROL_RECORD.get())
         assertTrue(RecordKeys.RECORD_TOAST.get())

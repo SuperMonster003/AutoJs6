@@ -40,6 +40,7 @@
     <string name="default_key_root_mode" translatable="false">@string/key_root_mode_auto_detect</string>
     <string name="default_key_root_record_out_file_type" translatable="false">@string/key_root_record_out_file_type_binary</string>
     <string name="default_key_scheduled_restart_backend" translatable="false">@string/key_scheduled_restart_backend_work_manager</string>
+    <string name="default_key_screen_capture_scope" translatable="false">@string/key_screen_capture_scope_entire_screen</string>
     <string name="default_key_settings_auto_backup_period" translatable="false">@string/key_settings_auto_backup_period_weekly</string>
     <string name="default_key_timed_task_backend" translatable="false">@string/key_timed_task_backend_alarm</string>
     <string name="default_main_file_name" translatable="false">main.js</string>
@@ -313,6 +314,9 @@
     <string name="key_scheduled_restart_backend_work_manager" translatable="false">key_$_scheduled_restart_backend_work_manager</string>
     <string name="key_scheduled_restart_delay" translatable="false">key_$_scheduled_restart_delay</string>
     <string name="key_screen_capture_request_delay" translatable="false">key_$_screen_capture_request_delay_ms</string>
+    <string name="key_screen_capture_scope" translatable="false">key_$_screen_capture_scope</string>
+    <string name="key_screen_capture_scope_entire_screen" translatable="false">key_$_screen_capture_scope_entire_screen</string>
+    <string name="key_screen_capture_scope_user_choice" translatable="false">key_$_screen_capture_scope_user_choice</string>
     <string name="key_script_module_debug_print" translatable="false">key_$_script_module_debug_print</string>
     <string name="key_script_module_debug_print_disabled_modules" translatable="false">key_$_script_module_debug_print_disabled_modules</string>
     <string name="key_scripts_after_app_restart" translatable="false">key_$_scripts_after_app_restart</string>
