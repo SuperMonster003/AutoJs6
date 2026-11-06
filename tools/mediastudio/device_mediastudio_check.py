@@ -1,8 +1,8 @@
-"""Checks the host side of 3-Slate Studio (3-Slate Studio roadmap P1.3 - P1.5, P1.7) on a device.
+"""Checks the host side of 3-Slate Studio (3-Slate Studio roadmap P1.3 - P1.7) on a device.
 
 Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--host-apk APK [--install-host]]
        [--src MP4] [--screenshot DIR] [--skip-api] [--skip-center] [--skip-create-script] [--skip-create-uri]
-       [--measure-binder] [--keep]
+       [--measure-binder] [--runtimes node,bun [--record [--record-size WxH]]] [--keep]
 
 1. host / plugin: the installed AutoJs6 versionCode (with --host-apk: whether base.apk is that file, SHA-256;
    --install-host installs it first) and the installed 3-Slate Studio versionCode. The shell resolves the INFO and the
@@ -35,11 +35,24 @@ Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--ho
    log line "CREATE_SCRIPT accepted" / "CREATE_SCRIPT refused: <error>" and the new EditActivity records; a refused
    request leaves no copy. A screenshot of the small document goes to --screenshot. The sender is the host itself, so
    the read grant of a real sender (ClipData + FLAG_GRANT_READ_URI_PERMISSION) is not exercised here.
+6. runtimes (--runtimes node,bun, 3-Slate Studio roadmap P1.6): the same calls through the Node.js runtime (autojs6:video
+   / autojs6:audio in a project whose project.json declares media, screen_capture and image) and the Bun runtime
+   (host.video / host.audio with the grant mediastudio.control, plus screen.capture and screen.record for --record; the
+   grants are set for the run and restored afterwards). Each run prints its steps to the console, read from the
+   GlobalConsole logcat (so not on OPD2413, whose logd drops bursts of lines): isAvailable, version, trim without a range
+   (INVALID_OPTIONS), probe, trim 1 s - 4 s with onProgress (the call answers a Promise), the trimmed file probed again,
+   trimAsync 2 s, probeAsync, audio.probe, tasks and cancelAll. Without the plugin the plugin calls reject with
+   PLUGIN_UNAVAILABLE as MediaStudioError instances and cancelAll answers 0. Bun also runs once with mediastudio.control
+   off (isAvailable rejects with NOT_GRANTED). --record then records the screen for 5 s with video.record after
+   images.requestScreenCapture (onStop runs once, the size of the file on the device matches the result): Android shows
+   its screen capture dialog once per run, which the person running the check confirms on the device right away (a Node.js bridge call gives up after 30 s).
+   --record-size WxH passes width and height to video.record instead of its default (the capture size), for devices
+   whose encoder rejects that size (for example 720x1650 on a MediaTek encoder that needs multiples of 16).
 
 Nothing here answers a dialog or taps the screen. Output: PASS / FAIL / INFO per check with the key values. The pushed
 files are removed afterwards unless --keep is given. Restoring the previous host build is left to the caller.
 
-zh-CN: 在设备上检查 3-Slate Studio 的宿主一侧 (3-Slate Studio 路线图 P1.3 - P1.5, P1.7). 1. 宿主 / 插件: 已装 AutoJs6 的 versionCode (给出
+zh-CN: 在设备上检查 3-Slate Studio 的宿主一侧 (3-Slate Studio 路线图 P1.3 - P1.7). 1. 宿主 / 插件: 已装 AutoJs6 的 versionCode (给出
 --host-apk 时比对 base.apk 的 SHA-256, --install-host 先安装) 与已装 3-Slate Studio 的 versionCode; shell 解析插件的 INFO 与 MEDIA_STUDIO 服务.
 2. api (先把宿主启动器活动切到前台, 再经 RunIntentActivity 运行脚本): $video === video, $audio === audio, isAvailable, version; 在 UI 线程上
 (ui.run) 的同步调用报 INVALID_OPTIONS; 不带范围的 trim 在调用插件之前报 INVALID_OPTIONS. 未装插件时 probe, trim, version, tasks 与 probeAsync
@@ -57,7 +70,17 @@ activity activities 中的 EditActivity 记录判断 (系统只把已打开的�
 没有授权的 DocumentsProvider URI 与宿主自己的 FileProvider, 以及带 "0@" 用户前缀的写法 (CODE_URI_DENIED), 不存在的 MediaStore id (CODE_URI_UNREADABLE),
 file:// URI 与同时带 code 和 codeUri 的请求 (INVALID_REQUEST). 每次尝试按 CreateScriptActivity 的日志行 "CREATE_SCRIPT accepted" /
 "CREATE_SCRIPT refused: <错误码>" 与新增的 EditActivity 记录判断; 被拒的请求不留副本. 小文件文档的截图存到 --screenshot. 发送方是宿主自己,
-所以真实发送方的读取授权 (ClipData + FLAG_GRANT_READ_URI_PERMISSION) 不在这里验证. 不应答任何对话框, 不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 推送的文件默认在结束后删除 (--keep 保留).
+所以真实发送方的读取授权 (ClipData + FLAG_GRANT_READ_URI_PERMISSION) 不在这里验证. 6. runtimes (--runtimes node,bun, 3-Slate Studio 路线图 P1.6):
+经 Node.js 运行时 (project.json 声明 media, screen_capture 与 image 的项目里的 autojs6:video / autojs6:audio) 与 Bun 运行时 (host.video /
+host.audio, 授权 mediastudio.control, --record 另加 screen.capture 与 screen.record; 授权只在本次运行期间设置, 结束后还原) 做同样的调用.
+每次运行把各步结果打印到控制台, 从 GlobalConsole logcat 读取 (所以不能用 OPD2413, 它的 logd 会丢弃连发的行): isAvailable, version, 不带范围的
+trim (INVALID_OPTIONS), probe, 用 onProgress 剪成 1 s - 4 s (调用返回 Promise), 剪出的文件再 probe 一次, trimAsync 剪 2 s, probeAsync,
+audio.probe, tasks 与 cancelAll. 未装插件时调用插件的方法以 PLUGIN_UNAVAILABLE 拒绝, 错误是 MediaStudioError 实例, cancelAll 返回 0. Bun 另在
+mediastudio.control 关闭时运行一次 (isAvailable 以 NOT_GRANTED 拒绝). --record 随后在 images.requestScreenCapture 之后用 video.record 录屏 5 s
+(onStop 执行一次, 设备上文件的大小与结果一致): Android 每次运行弹出一次屏幕录制对话框, 由运行检查的人立即在设备上确认 (Node.js 的桥接调用 30 s 后放弃).
+--record-size WxH 把宽高传给 video.record, 代替默认值 (截图尺寸), 用于编码器不接受该尺寸的设备 (例如要求 16 的倍数的 MediaTek 编码器
+不接受 720x1650).
+不应答任何对话框, 不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 推送的文件默认在结束后删除 (--keep 保留).
 恢复原先的宿主构建由调用方负责.
 """
 import argparse
@@ -67,7 +90,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import uuid
 from pathlib import Path
 
 HOST = "org.autojs.autojs6"
@@ -80,6 +105,12 @@ SERVICES = (("org.autojs.plugin.INFO", "three-slate-studio"), ("org.autojs.plugi
 ACTION_CREATE_SCRIPT = "org.autojs.autojs.action.CREATE_SCRIPT"
 MAX_CODE_BYTES = 512 * 1024
 CJK = 0x4E2D  # a three-byte UTF-8 character (U+4E2D); zh-CN: UTF-8 占三个字节的字符 (U+4E2D)
+RUNTIMES = {"node": "io.github.supermonster003.autojs6.plugin.nodejs", "bun": "io.github.supermonster003.autojs6.plugin.bun.runtime"}
+NODE_PERMISSIONS = ["media", "screen_capture", "image"]
+BUN_GRANTS = ["mediastudio.control"]
+BUN_RECORD_GRANTS = ["screen.capture", "screen.record"]
+CONSOLE_PREFIX = re.compile(r"^\d\d:\d\d:\d\d\.\d{3}/[A-Z]: ")
+RECORD_MILLIS = 5000
 
 API_SCRIPT = """
 var OUT = "@@OUT@@", SRC = "@@SRC@@", WORK = "@@WORK@@", TS = "@@TS@@", WITH_PLUGIN = @@PLUGIN@@;
@@ -273,6 +304,141 @@ try {
 files.write(OUT, JSON.stringify(r));
 """
 
+# The video / audio facades of the Node.js and Bun runtimes (3-Slate Studio roadmap P1.6): one body, a prelude per runtime.
+# Each step prints one console line "MSCHECK <token> <step> <JSON>"; the run ends with "done" (or "fatal").
+# zh-CN: Node.js 与 Bun 运行时的 video / audio 门面 (3-Slate Studio 路线图 P1.6): 共用一个主体, 每个运行时一段前导.
+# 每步打印一行控制台输出 "MSCHECK <令牌> <步骤> <JSON>"; 运行以 "done" (或 "fatal") 结束.
+RUNTIME_JS = """
+const TOKEN = "@@TOKEN@@", SRC = "@@SRC@@", WORK = "@@WORK@@", TS = "@@TS@@", RECORD_PATH = "@@RECORD_PATH@@";
+const WITH_PLUGIN = @@PLUGIN@@, RECORD = @@RECORD@@, GRANT_CHECK = @@GRANT_CHECK@@, RECORD_MILLIS = @@RECORD_MILLIS@@;
+const RECORD_OPTIONS = @@RECORD_OPTIONS@@;
+const MEDIA_KEYS = ["durationMillis", "width", "height", "hasVideo", "hasAudio", "videoCodec", "audioCodec", "taskId"];
+let video = null, audio = null, images = null;
+function out(name, value) { console.log("MSCHECK " + TOKEN + " " + name + " " + JSON.stringify(value)); }
+function brief(e) {
+    if (e === null || e === undefined) return { thrown: String(e) };
+    return {
+        code: e.code !== undefined && e.code !== null ? String(e.code) : null,
+        name: e.name ? String(e.name) : null,
+        isMediaStudioError: Boolean(video && video.MediaStudioError && e instanceof video.MediaStudioError),
+        taskId: typeof e.taskId === "number" ? e.taskId : null,
+        message: String(e.message || e).slice(0, 200),
+    };
+}
+function pick(o, keys) {
+    const x = {};
+    keys.forEach(k => { if (o && o[k] !== undefined) x[k] = o[k]; });
+    return x;
+}
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function attempt(name, fn) {
+    try { out(name, { ok: true, value: await fn() }); } catch (e) { out(name, { ok: false, error: brief(e) }); }
+}
+async function main() {
+@@PRELUDE@@
+    await attempt("available", async () => ({ video: await video.isAvailable(), audio: await audio.isAvailable() }));
+    if (GRANT_CHECK) return;
+    await attempt("version", async () => JSON.stringify(await video.version()).slice(0, 200));
+    await attempt("invalidTrim", async () => { await video.trim(SRC, WORK + "/invalid-" + TS + ".mp4", {}); return "no error"; });
+    await attempt("probe", async () => pick(await video.probe(SRC), MEDIA_KEYS));
+    await attempt("trim", async () => {
+        const ticks = [], started = Date.now();
+        const pending = video.trim(SRC, WORK + "/trim-" + TS + ".mp4", {
+            start: 1000, end: 4000,
+            onProgress: p => { ticks.push({ percent: p.percent, stage: String(p.stage), taskId: p.taskId }); },
+        });
+        const promise = pending instanceof Promise;
+        const v = pick(await pending, MEDIA_KEYS);
+        v.promise = promise;
+        v.millis = Date.now() - started;
+        v.ticks = ticks.length;
+        v.lastPercent = ticks.length ? ticks[ticks.length - 1].percent : null;
+        v.stages = [...new Set(ticks.map(t => t.stage))];
+        v.tickTaskIds = [...new Set(ticks.map(t => t.taskId))];
+        return v;
+    });
+    if (WITH_PLUGIN) {
+        await attempt("probeTrimmed", async () => pick(await video.probe(WORK + "/trim-" + TS + ".mp4"), MEDIA_KEYS));
+        await attempt("trimAsync", async () => {
+            const pending = video.trimAsync(SRC, WORK + "/trim-async-" + TS + ".mp4", { start: 0, duration: 2000 });
+            const promise = pending instanceof Promise;
+            const v = pick(await pending, MEDIA_KEYS);
+            v.promise = promise;
+            return v;
+        });
+    }
+    await attempt("probeAsync", async () => pick(await video.probeAsync(SRC), MEDIA_KEYS));
+    await attempt("audioProbe", async () => pick(await audio.probe(SRC), MEDIA_KEYS.concat(["sampleRate", "channels"])));
+    await attempt("tasks", async () => {
+        const t = await video.tasks();
+        return { count: t.length, states: t.map(x => String(x.state)) };
+    });
+    await attempt("cancelAll", async () => await video.cancelAll());
+    if (!RECORD) return;
+    out("waiting", "screen capture dialog");
+    await attempt("requestScreenCapture", async () => await images.requestScreenCapture());
+    await attempt("record", async () => {
+        const stops = [];
+        const recording = await video.record(RECORD_PATH, Object.assign({}, RECORD_OPTIONS, {
+            onStop: info => { stops.push({ reason: String(info.reason), durationMillis: info.durationMillis }); },
+        }));
+        await pause(RECORD_MILLIS);
+        const status = await recording.status();
+        const result = await recording.stop();
+        for (let i = 0; i < 50 && !stops.length; i++) await pause(100);
+        return {
+            state: String(status.state), elapsedMillis: status.elapsedMillis, width: status.width, height: status.height,
+            reason: String(result.reason),
+            durationMillis: result.durationMillis, sizeBytes: result.sizeBytes, mime: String(result.mime),
+            samePath: result.path === recording.path && result.path === RECORD_PATH, stops,
+        };
+    });
+}
+"""
+
+NODE_PRELUDE = """
+    video = require("autojs6:video");
+    audio = require("autojs6:audio");
+    images = require("autojs6:images");
+    out("same", { video: require("video") === video, audio: require("audio") === audio });
+"""
+NODE_TAIL = """
+main().catch(e => out("fatal", String((e && e.stack) || e).slice(0, 300))).then(() => out("done", true));
+"""
+BUN_PRELUDE = """
+    const sdk = process.env.AUTOJS6_HOST_CLIENT_MODULE;
+    if (!sdk) throw new Error("AUTOJS6_HOST_CLIENT_MODULE is not set (Bun host capability bridge off)");
+    const { createHostClient } = await import(sdk);
+    const host = await createHostClient();
+    video = host.video;
+    audio = host.audio;
+    images = host.images;
+"""
+BUN_TAIL = """
+await main().catch(e => out("fatal", String((e && e.stack) || e).slice(0, 300)));
+out("done", true);
+"""
+
+# Sets Bun grants (name to "true" / "false" / "absent") in a host script and answers the values before and after.
+# zh-CN: 在宿主脚本中设置 Bun 授权 (名称到 "true" / "false" / "absent"), 返回设置前后的值.
+GRANT_JS = """
+var OUT = "@@OUT@@", GRANTS = @@GRANTS@@;
+var r = { before: {}, after: {} };
+try {
+    Object.keys(GRANTS).forEach(function (name) {
+        var key = org.autojs.autojs.core.pref.keys.CredentialKeys.BUN_HOST_CAPABILITY_GRANT.key(name);
+        var before = key.storedOrNull();
+        r.before[name] = before === null ? "absent" : String(before);
+        if (GRANTS[name] === "absent") key.set(null, true); else key.set(java.lang.Boolean.valueOf(GRANTS[name] === "true"), true);
+        var after = key.storedOrNull();
+        r.after[name] = after === null ? "absent" : String(after);
+    });
+} catch (e) {
+    r.error = String(e.message || e).slice(0, 200);
+}
+files.write(OUT, JSON.stringify(r));
+"""
+
 CREATE_SCRIPT_TAG = "CreateScriptActivity"
 CONTENT_DIRECTORY = "cache/create-script"
 URI_SMALL_MARKER = "mediastudio-check uri"
@@ -381,14 +547,21 @@ def error_code(entry):
     return (entry.get("error") or {}).get("code") if not entry.get("ok") else None
 
 
-def check_api(serial, src, with_plugin, keep):
+def push_source(serial, src, with_plugin):
+    """The device path of the source: pushed into the plugin's own external files directory, or a missing file."""
+    if not with_plugin:
+        return f"{REMOTE}/missing-src.mp4"
+    adb(serial, "shell", "mkdir", "-p", PLUGIN_WORK, check=False)
+    # A directory the shell creates there belongs to shell with mode 2770 on some devices (Redmi 22120RN86C, Android 13),
+    # so the plugin could not enter it (IO_ERROR "input not found"). zh-CN: 有些设备上 shell 在此创建的目录属于 shell, 权限
+    # 2770 (Redmi 22120RN86C, Android 13), 插件进不去 (IO_ERROR "input not found").
+    adb(serial, "shell", "chmod", "777", PLUGIN_WORK, check=False)
+    adb(serial, "push", str(src), f"{PLUGIN_WORK}/src.mp4")
+    return f"{PLUGIN_WORK}/src.mp4"
+
+
+def check_api(serial, remote_src, with_plugin):
     ts = time.strftime("%Y%m%d%H%M%S")
-    if with_plugin:
-        adb(serial, "shell", "mkdir", "-p", PLUGIN_WORK, check=False)
-        adb(serial, "push", str(src), f"{PLUGIN_WORK}/src.mp4")
-        remote_src = f"{PLUGIN_WORK}/src.mp4"
-    else:
-        remote_src = f"{REMOTE}/missing-src.mp4"
     work = PLUGIN_WORK if with_plugin else REMOTE
     result = run_script(serial, "api", fill(API_SCRIPT, OUT=f"{REMOTE}/api.json", SRC=remote_src, WORK=work, TS=ts,
                                             PLUGIN="true" if with_plugin else "false"), timeout=180)
@@ -463,8 +636,213 @@ def check_api(serial, src, with_plugin, keep):
            json.dumps(cancel.get("value")) if cancel.get("ok") else f"code {error_code(cancel)}")
     if result.get("chainError"):
         report("FAIL", "api.asyncChain", result["chainError"][:160])
-    if with_plugin and not keep:
-        adb(serial, "shell", "rm", "-rf", PLUGIN_WORK, check=False)
+
+
+class ConsoleLines:
+    """The GlobalConsole lines of one run (time prefix removed), collected until [done] matches a line."""
+
+    def __init__(self, serial, done):
+        self.lines = []
+        self.done = done
+        self.finished = threading.Event()
+        adb(serial, "logcat", "-c", check=False)
+        self.process = subprocess.Popen(["adb", "-s", serial, "logcat", "-v", "raw", "-s", "GlobalConsole:*"],
+                                        stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        for line in self.process.stdout:
+            line = CONSOLE_PREFIX.sub("", line.rstrip(chr(13) + chr(10)))
+            self.lines.append(line)
+            if self.done(line):
+                self.finished.set()
+
+    def close(self):
+        self.process.kill()
+
+
+def run_runtime(serial, runtime, files, main, token, wait):
+    """Pushes [files] (name to text) into a fresh device directory, runs [main] through RunIntentActivity with the host
+    launcher activity in the foreground and answers the steps the run printed (name to value)."""
+    directory = f"{REMOTE}/{runtime}"
+    adb(serial, "shell", f"rm -rf '{directory}'; mkdir -p '{directory}'", check=False)
+    for name, text in files.items():
+        local = Path(tempfile.gettempdir()) / f"mediastudio-check-{serial.replace(':', '_')}-{runtime}-{name}"
+        local.write_text(text, encoding="utf-8", newline=chr(10))
+        try:
+            adb(serial, "push", str(local), f"{directory}/{name}")
+        finally:
+            local.unlink(missing_ok=True)
+    adb(serial, "shell", "input", "keyevent", "KEYCODE_WAKEUP", check=False)
+    adb(serial, "shell", "am", "force-stop", HOST, check=False)
+    adb(serial, "shell", "am", "start", "-n", launcher(serial), check=False)
+    time.sleep(4)
+    marker = f"MSCHECK {token} "
+    console = ConsoleLines(serial, lambda line: line.startswith(marker + "done ") or line.startswith(marker + "fatal "))
+    announced = False
+    try:
+        time.sleep(0.5)
+        adb(serial, "shell", "am", "start", "-n", RUN_INTENT, "-e", "path", f"{directory}/{main}")
+        deadline = time.time() + wait
+        while time.time() < deadline and not console.finished.wait(1):
+            if not announced and any(line.startswith(marker + "waiting ") for line in list(console.lines)):
+                announced = True
+                print(f"WAIT {runtime}.record: confirm the screen capture dialog on the device now (Node.js gives up after 30 s)", flush=True)
+        time.sleep(1)
+    finally:
+        console.close()
+    steps = {}
+    for line in console.lines:
+        if line.startswith(marker):
+            name, _, raw = line[len(marker):].partition(" ")
+            try:
+                steps[name] = json.loads(raw)
+            except ValueError:
+                steps[name] = {"unparsed": raw[:200]}
+    return steps
+
+
+def runtime_files(runtime, **values):
+    """The files of one run and the name of the one to start."""
+    body = fill(RUNTIME_JS, **values)
+    if runtime == "node":
+        project = {"name": "mediastudio-check", "type": "node", "main": "main.cjs",
+                   "node": {"timeoutMs": 300000, "permissions": NODE_PERMISSIONS}}
+        return {"project.json": json.dumps(project, indent=2), "main.cjs": body.replace("@@PRELUDE@@", NODE_PRELUDE) + NODE_TAIL}, "main.cjs"
+    return {"mediastudio-check.js": '"bun";' + body.replace("@@PRELUDE@@", BUN_PRELUDE) + BUN_TAIL}, "mediastudio-check.js"
+
+
+def set_bun_grants(serial, values):
+    """Sets the Bun grants [values] (name to "true" / "false" / "absent") and answers their previous values."""
+    result = run_script(serial, "grants", fill(GRANT_JS, OUT=f"{REMOTE}/grants.json", GRANTS=json.dumps(values)), timeout=60)
+    if not result or result.get("error"):
+        report("FAIL", "bun.grants", (result or {}).get("error") or "no answer from the host script")
+        return None
+    report("INFO", "bun.grants", ", ".join(f"{name} {result['before'].get(name)} -> {result['after'].get(name)}" for name in values))
+    return result["before"]
+
+
+def judge_missing(prefix, key, entry):
+    error = entry.get("error") or {}
+    ok = error.get("code") == "PLUGIN_UNAVAILABLE" and error.get("isMediaStudioError") and error.get("name") == "MediaStudioError"
+    report("PASS" if ok else "FAIL", f"{prefix}.{key}.missingPlugin",
+           f"code {error.get('code')}, name {error.get('name')}, instanceof {error.get('isMediaStudioError')}, taskId {error.get('taskId')}")
+
+
+def check_runtime(serial, runtime, remote_src, with_plugin, record, record_size=None):
+    version = installed_version(serial, RUNTIMES[runtime])
+    if version is None:
+        report("FAIL", f"{runtime}.runtime", "not installed")
+        return
+    report("INFO", f"{runtime}.runtime", f"versionCode {version}")
+    ts = time.strftime("%Y%m%d%H%M%S")
+    work = PLUGIN_WORK if with_plugin else REMOTE
+    record_path = f"{REMOTE}/record-{runtime}-{ts}.mp4"
+    adb(serial, "shell", "mkdir", "-p", REMOTE, check=False)
+
+    def run(grant_check):
+        token = uuid.uuid4().hex[:8]
+        files, main = runtime_files(runtime, TOKEN=token, SRC=remote_src, WORK=work, TS=ts, RECORD_PATH=record_path,
+                                    PLUGIN=str(with_plugin).lower(), RECORD=str(record and not grant_check).lower(),
+                                    GRANT_CHECK=str(grant_check).lower(), RECORD_MILLIS=RECORD_MILLIS,
+                                    RECORD_OPTIONS=json.dumps(dict(zip(("width", "height"), record_size)) if record_size else {}))
+        wait = 60 if grant_check else 180 + (150 if record else 0)
+        return run_runtime(serial, runtime, files, main, token, wait), wait
+
+    saved = None
+    try:
+        if runtime == "bun":
+            names = BUN_GRANTS + (BUN_RECORD_GRANTS if record else [])
+            saved = set_bun_grants(serial, {name: "false" if name in BUN_GRANTS else "true" for name in names})
+            if saved is None:
+                return
+            steps, wait = run(grant_check=True)
+            error = (steps.get("available") or {}).get("error") or {}
+            report("PASS" if error.get("code") == "NOT_GRANTED" and error.get("isMediaStudioError") else "FAIL", "bun.notGranted",
+                   f"code {error.get('code')}, instanceof {error.get('isMediaStudioError')}" if steps else f"no output within {wait} s")
+            if set_bun_grants(serial, {name: "true" for name in BUN_GRANTS}) is None:
+                return
+        steps, wait = run(grant_check=False)
+    finally:
+        if saved:
+            set_bun_grants(serial, saved)
+    p = runtime
+    if "fatal" in steps:
+        report("FAIL", f"{p}.fatal", str(steps["fatal"])[:200])
+    if "done" not in steps:
+        report("FAIL", f"{p}.finished", f"no done line within {wait} s ({len(steps)} steps seen)")
+    if runtime == "node":
+        same = (steps.get("same") or {})
+        report("PASS" if same.get("video") is True and same.get("audio") is True else "FAIL", f"{p}.modules",
+               f"require('video') === require('autojs6:video') {same.get('video')}, audio {same.get('audio')}")
+    available = (steps.get("available") or {}).get("value") or {}
+    report("PASS" if available.get("video") is with_plugin and available.get("audio") is with_plugin else "FAIL",
+           f"{p}.isAvailable", f"video {available.get('video')}, audio {available.get('audio')}")
+    version = steps.get("version") or {}
+    if with_plugin:
+        report("PASS" if version.get("ok") else "FAIL", f"{p}.version", version.get("value") or error_code(version))
+    else:
+        report("PASS" if error_code(version) == "PLUGIN_UNAVAILABLE" else "FAIL", f"{p}.version", f"code {error_code(version)}")
+    invalid = steps.get("invalidTrim") or {}
+    report("PASS" if error_code(invalid) == "INVALID_OPTIONS" else "FAIL", f"{p}.trimWithoutRange", f"code {error_code(invalid)}")
+    probe, trim = steps.get("probe") or {}, steps.get("trim") or {}
+    probe_async, audio_probe = steps.get("probeAsync") or {}, steps.get("audioProbe") or {}
+    tasks, cancel = steps.get("tasks") or {}, steps.get("cancelAll") or {}
+    if not with_plugin:
+        for key, entry in (("probe", probe), ("trim", trim), ("probeAsync", probe_async), ("audioProbe", audio_probe), ("tasks", tasks)):
+            judge_missing(p, key, entry)
+    else:
+        value = probe.get("value") or {}
+        ok = probe.get("ok") and abs((value.get("durationMillis") or 0) - 8000) <= 300 and value.get("hasAudio") is True
+        report("PASS" if ok else "FAIL", f"{p}.probe",
+               f"{value.get('durationMillis')} ms, {value.get('width')}x{value.get('height')}, audio {value.get('hasAudio')}, "
+               f"{value.get('videoCodec')} / {value.get('audioCodec')}" if probe.get("ok") else f"code {error_code(probe)}")
+        value = trim.get("value") or {}
+        ok = trim.get("ok") and value.get("promise") is True and value.get("ticks", 0) >= 1 and isinstance(value.get("taskId"), (int, float))
+        report("PASS" if ok else "FAIL", f"{p}.trim",
+               f"Promise {value.get('promise')}, {value.get('durationMillis')} ms in {value.get('millis')} ms, progress "
+               f"{value.get('ticks')} (last {value.get('lastPercent')}, stages {value.get('stages')}, task {value.get('tickTaskIds')} / "
+               f"result {value.get('taskId')})" if trim.get("ok") else
+               f"code {error_code(trim)}, message {(trim.get('error') or {}).get('message', '')[:120]}")
+        trimmed = steps.get("probeTrimmed") or {}
+        value = trimmed.get("value") or {}
+        report("PASS" if trimmed.get("ok") and abs((value.get("durationMillis") or 0) - 3000) <= 400 else "FAIL", f"{p}.probeTrimmed",
+               f"{value.get('durationMillis')} ms, audio {value.get('hasAudio')}" if trimmed.get("ok") else f"code {error_code(trimmed)}")
+        trim_async = steps.get("trimAsync") or {}
+        value = trim_async.get("value") or {}
+        ok = trim_async.get("ok") and value.get("promise") is True and abs((value.get("durationMillis") or 0) - 2000) <= 400
+        report("PASS" if ok else "FAIL", f"{p}.trimAsync",
+               f"Promise {value.get('promise')}, {value.get('durationMillis')} ms, task {value.get('taskId')}" if trim_async.get("ok") else
+               f"code {error_code(trim_async)}, message {(trim_async.get('error') or {}).get('message', '')[:120]}")
+        value = probe_async.get("value") or {}
+        report("PASS" if probe_async.get("ok") and value.get("durationMillis") else "FAIL", f"{p}.probeAsync",
+               f"{value.get('durationMillis')} ms" if probe_async.get("ok") else f"code {error_code(probe_async)}")
+        value = audio_probe.get("value") or {}
+        report("PASS" if audio_probe.get("ok") and abs((value.get("durationMillis") or 0) - 8000) <= 300 else "FAIL", f"{p}.audioProbe",
+               f"{value.get('durationMillis')} ms, {value.get('audioCodec')}, {value.get('sampleRate')} Hz, {value.get('channels')} ch"
+               if audio_probe.get("ok") else f"code {error_code(audio_probe)}")
+        report("PASS" if tasks.get("ok") else "FAIL", f"{p}.tasks",
+               json.dumps(tasks.get("value")) if tasks.get("ok") else f"code {error_code(tasks)}")
+    report("PASS" if cancel.get("ok") and (with_plugin or cancel.get("value") == 0) else "FAIL", f"{p}.cancelAll",
+           json.dumps(cancel.get("value")) if cancel.get("ok") else f"code {error_code(cancel)}")
+    if not record:
+        return
+    request = steps.get("requestScreenCapture") or {}
+    report("PASS" if request.get("ok") and request.get("value") is True else "FAIL", f"{p}.requestScreenCapture",
+           str(request.get("value")) if request.get("ok") else f"code {error_code(request)}, message {(request.get('error') or {}).get('message', '')[:120]}")
+    entry = steps.get("record") or {}
+    value = entry.get("value") or {}
+    if not entry.get("ok"):
+        report("FAIL", f"{p}.record", f"code {error_code(entry)}, message {(entry.get('error') or {}).get('message', '')[:160]}")
+        return
+    size = adb(serial, "shell", "stat", "-c", "%s", record_path, check=False)
+    stops = value.get("stops") or []
+    ok = (abs((value.get("durationMillis") or 0) - RECORD_MILLIS) <= 1500 and (value.get("sizeBytes") or 0) > 0
+          and size == str(value.get("sizeBytes")) and len(stops) == 1 and "mp4" in value.get("mime", "") and value.get("samePath"))
+    report("PASS" if ok else "FAIL", f"{p}.record",
+           f"state {value.get('state')} at {value.get('elapsedMillis')} ms, {value.get('width')}x{value.get('height')}, "
+           f"reason {value.get('reason')}, {value.get('durationMillis')} ms, "
+           f"{value.get('sizeBytes')} B (device {size}), {value.get('mime')}, same path {value.get('samePath')}, onStop {stops}")
 
 
 def starts_since(serial, since):
@@ -689,9 +1067,23 @@ def main():
     parser.add_argument("--skip-create-script", action="store_true")
     parser.add_argument("--skip-create-uri", action="store_true")
     parser.add_argument("--measure-binder", action="store_true", help="also send requests over the Binder bound (kills the host process)")
+    parser.add_argument("--runtimes", default="", help="node, bun or node,bun: the facades of the Node.js / Bun runtimes")
+    parser.add_argument("--record", action="store_true",
+                        help="with --runtimes: also record the screen for 5 s (someone confirms the screen capture dialog on the device)")
+    parser.add_argument("--record-size", default="", help="with --record: WxH passed to video.record instead of the default size")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
     serial = args.serial
+    runtimes = [name.strip() for name in args.runtimes.split(",") if name.strip()]
+    unknown = [name for name in runtimes if name not in RUNTIMES]
+    if unknown:
+        parser.error(f"unknown runtime {', '.join(unknown)} (node, bun)")
+    record_size = None
+    if args.record_size:
+        match = re.fullmatch(r"(\d+)x(\d+)", args.record_size)
+        if not match:
+            parser.error("--record-size must look like 720x1648")
+        record_size = (int(match.group(1)), int(match.group(2)))
 
     if args.install_host and args.host_apk:
         out = subprocess.run(["adb", "-s", serial, "install", "-r", "-d", str(args.host_apk)], capture_output=True, text=True, timeout=600)
@@ -711,11 +1103,19 @@ def main():
             found = query_services(serial, action, category)
             report("PASS" if found else "FAIL", f"plugin.service {action.rsplit('.', 1)[-1]}", ", ".join(found) or "not resolved")
 
-    if not args.skip_api:
+    remote_src = None
+    if not args.skip_api or runtimes:
         if with_plugin and not (args.src and args.src.is_file()):
             report("FAIL", "api", "--src is required when the plugin is installed")
         else:
-            check_api(serial, args.src, with_plugin, args.keep)
+            remote_src = push_source(serial, args.src, with_plugin)
+    if remote_src and not args.skip_api:
+        check_api(serial, remote_src, with_plugin)
+    if remote_src:
+        for runtime in runtimes:
+            check_runtime(serial, runtime, remote_src, with_plugin, args.record, record_size)
+    if with_plugin and not args.keep:
+        adb(serial, "shell", "rm", "-rf", PLUGIN_WORK, check=False)
     if not args.skip_center:
         result = run_script(serial, "center", fill(CENTER_JS, CENTER=CENTER_CLASS, OUT=f"{REMOTE}/center.json"), timeout=60)
         time.sleep(5)
