@@ -3,17 +3,21 @@ package org.autojs.autojs.core.plugin.mediastudio
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.autojs.plugin.mediastudio.api.MediaStudioLimits
 import org.autojs.plugin.mediastudio.api.MediaStudioOps
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
- * The option rules of the operations whose schema the plugin has frozen (3-Slate Studio roadmap P2.1 / P2.2, appendix
- * B.1), applied by the host before it submits; the plugin checks again (roadmap 5.2). Copied from the plugin's
- * `core/OperationOptions.kt` (AutoJs6-Plugin-Three-Slate-Studio, 2026-11-05) with the same messages: unknown keys and
- * values out of range are INVALID_OPTIONS, a null value counts as absent, numbers may arrive as Double, integer options
- * need an integral value. Operations outside [CHECKED_OPS] are checked by the plugin alone until their card adds them
- * here (board Q24).
- * zh-CN: 插件已冻结选项模式的操作的选项规则 (3-Slate Studio 路线图 P2.1 / P2.2, 附录 B.1), 宿主提交前校验, 插件再校验一次 (路线图 5.2).
- * 照插件 `core/OperationOptions.kt` (AutoJs6-Plugin-Three-Slate-Studio, 2026-11-05) 复制, 消息相同: 未知键与越界值为 INVALID_OPTIONS,
- * 值为 null 视为未提供, 数字可能是 Double, 整数选项要求整数值. [CHECKED_OPS] 以外的操作在其卡片把规则加到这里之前只由插件校验 (看板 Q24).
+ * The option rules of the operations whose schema the plugin has frozen (3-Slate Studio roadmap P2.1 - P2.5, appendix
+ * B.1 - B.3), applied by the host before it submits; the plugin checks again (roadmap 5.2). Copied from the plugin's
+ * `core/OperationOptions.kt`, `core/OverlayOptions.kt` and `core/FrameTimes.kt` (AutoJs6-Plugin-Three-Slate-Studio,
+ * 2026-11-06) with the same messages and the same order of checks: unknown keys and values out of range are
+ * INVALID_OPTIONS, a null value counts as absent, numbers may arrive as Double, integer options need an integral value.
+ * Operations outside [CHECKED_OPS] (`compose` and the subtitle operations) are checked by the plugin alone until their
+ * card adds them here (board Q24).
+ * zh-CN: 插件已冻结选项模式的操作的选项规则 (3-Slate Studio 路线图 P2.1 - P2.5, 附录 B.1 - B.3), 宿主提交前校验, 插件再校验一次 (路线图 5.2).
+ * 照插件 `core/OperationOptions.kt`, `core/OverlayOptions.kt` 与 `core/FrameTimes.kt` (AutoJs6-Plugin-Three-Slate-Studio, 2026-11-06) 复制,
+ * 消息与检查顺序相同: 未知键与越界值为 INVALID_OPTIONS, 值为 null 视为未提供, 数字可能是 Double, 整数选项要求整数值. [CHECKED_OPS] 以外的操作
+ * (`compose` 与字幕操作) 在其卡片把规则加到这里之前只由插件校验 (看板 Q24).
  */
 object MediaStudioOptionRules {
 
@@ -30,17 +34,59 @@ object MediaStudioOptionRules {
     /** 2^53: larger JSON numbers are not exact. zh-CN: 2^53: 更大的 JSON 数字不精确. */
     const val MAX_TIME_MILLIS = 9_007_199_254_740_992L
 
+    /** Frames of one `frames` call (`times` or `count`). zh-CN: 一次 `frames` 调用的帧数上限 (`times` 或 `count`). */
+    const val MAX_FRAMES = 1000
+    const val MAX_GIF_FPS = 50
+
+    /** The GIF NETSCAPE loop count is 16 bits. zh-CN: GIF NETSCAPE 循环次数为 16 位. */
+    const val MAX_GIF_LOOP = 65_535
+    const val MIN_IMAGE_QUALITY = 1
+    const val MAX_IMAGE_QUALITY = 100
+
+    /** Linear gain of `audioVolume` and the track volumes of `audioMix` (appendix D Q19 (a)). zh-CN: 线性增益上限 (附录 D Q19 (a)). */
+    const val MAX_GAIN = 16.0
+    const val MIN_NORMALIZE_DBFS = -60.0
+
+    /** Decoders `audioMix` runs at once (appendix D Q18 (a)). zh-CN: `audioMix` 同时运行的解码器数 (附录 D Q18 (a)). */
+    const val MAX_MIX_INPUTS = 16
+
+    const val MAX_OVERLAYS = 64
+    const val MAX_OVERLAY_TEXT_CHARS = 1000
+    const val MAX_FONT_SIZE = 1000.0
+    const val MAX_EFFECT_PIXELS = 100.0
+
+    /** Overlay coordinates beyond twice the largest frame are mistakes. zh-CN: 超过最大帧两倍的叠加坐标视为错误. */
+    const val MAX_OVERLAY_PIXELS = 16384.0
+    const val MAX_OVERLAY_PERCENT = 1000.0
+
     const val CODEC_H264 = "h264"
     const val CODEC_H265 = "h265"
     val CODECS: List<String> = listOf(CODEC_H264, CODEC_H265)
     val FITS: List<String> = listOf("contain", "cover", "stretch")
     val FLIPS: List<String> = listOf("none", "horizontal", "vertical", "both")
 
-    /** Containers of `extractAudio` and `audio.convert`. zh-CN: `extractAudio` 与 `audio.convert` 的容器. */
+    /** Containers of the audio operations (`extractAudio`, `audio.*`), M4A by default. zh-CN: 音频操作的容器, 默认 M4A. */
     val AUDIO_FORMATS: List<String> = listOf("m4a", "wav", "flac", "ogg")
+    const val DEFAULT_AUDIO_FORMAT = "m4a"
+
+    /** `format` values and extensions of still images; `jpeg` is `jpg`. zh-CN: 静态图片的 `format` 值与扩展名; `jpeg` 即 `jpg`. */
+    val IMAGE_FORMATS: List<String> = listOf("png", "jpg", "jpeg")
+    const val IMAGE_PNG = "png"
+    const val IMAGE_JPG = "jpg"
 
     val SAMPLE_RATES: List<Int> = listOf(8_000, 11_025, 12_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000)
     val OPUS_SAMPLE_RATES: List<Int> = listOf(8_000, 12_000, 16_000, 24_000, 48_000)
+
+    val OVERLAY_TYPES: List<String> = listOf("text", "image")
+    val FONT_FAMILIES: List<String> = listOf("sans-serif", "serif", "monospace")
+    val TEXT_ALIGNS: List<String> = listOf("left", "center", "right")
+    val ANCHORS: List<String> = listOf("center", "top-left", "top", "top-right", "left", "right", "bottom-left", "bottom", "bottom-right")
+
+    /** Color names of the overlay options (those of `android.graphics.Color`). zh-CN: 叠加选项的颜色名 (同 `android.graphics.Color`). */
+    val COLOR_NAMES: Set<String> = setOf(
+        "black", "darkgray", "gray", "lightgray", "white", "red", "green", "blue", "yellow", "cyan", "magenta", "aqua",
+        "fuchsia", "darkgrey", "grey", "lightgrey", "lime", "maroon", "navy", "olive", "purple", "silver", "teal", "transparent",
+    )
 
     val SINGLE_INPUT_OPS: Set<String> = setOf(
         MediaStudioOps.TRIM,
@@ -49,9 +95,18 @@ object MediaStudioOptionRules {
         MediaStudioOps.TRANSCODE,
         MediaStudioOps.REMOVE_AUDIO,
         MediaStudioOps.EXTRACT_AUDIO,
+        MediaStudioOps.OVERLAY,
+        MediaStudioOps.FRAMES,
+        MediaStudioOps.FRAME,
+        MediaStudioOps.THUMBNAIL,
+        MediaStudioOps.TO_GIF,
+        MediaStudioOps.AUDIO_TRIM,
+        MediaStudioOps.AUDIO_VOLUME,
+        MediaStudioOps.AUDIO_CONVERT,
+        MediaStudioOps.AUDIO_SPEED,
     )
 
-    /** Operations whose options the host checks (the submit operations of plugin P2.1). zh-CN: 宿主校验选项的操作 (插件 P2.1 的 submit 操作). */
+    /** Operations whose options the host checks (the submit operations of plugin P2.1 - P2.5). zh-CN: 宿主校验选项的操作 (插件 P2.1 - P2.5 的 submit 操作). */
     val CHECKED_OPS: List<String> = listOf(
         MediaStudioOps.TRIM,
         MediaStudioOps.CONCAT,
@@ -60,37 +115,60 @@ object MediaStudioOptionRules {
         MediaStudioOps.TRANSCODE,
         MediaStudioOps.REMOVE_AUDIO,
         MediaStudioOps.EXTRACT_AUDIO,
+        MediaStudioOps.OVERLAY,
+        MediaStudioOps.FRAMES,
+        MediaStudioOps.FRAME,
+        MediaStudioOps.THUMBNAIL,
+        MediaStudioOps.TO_GIF,
+        MediaStudioOps.AUDIO_TRIM,
+        MediaStudioOps.AUDIO_CONCAT,
+        MediaStudioOps.AUDIO_MIX,
+        MediaStudioOps.AUDIO_VOLUME,
+        MediaStudioOps.AUDIO_CONVERT,
+        MediaStudioOps.AUDIO_SPEED,
     )
 
     /**
-     * Checks [options] of [op] (one of [CHECKED_OPS]) for [inputCount] inputs; returns the container extension of
-     * `extractAudio` (m4a by default) and null for video operations.
-     * zh-CN: 校验 [op] (属于 [CHECKED_OPS]) 在 [inputCount] 个输入下的 [options]; `extractAudio` 返回容器扩展名 (默认 m4a), 视频操作返回 null.
+     * Checks [options] of [op] (one of [CHECKED_OPS]) for [inputCount] inputs; returns the format of the output: the
+     * container extension of the audio operations (m4a by default, appendix D Q16 (a)), `png` or `jpg` for `frame`,
+     * `thumbnail` and `frames`, null for the video operations and `toGif`.
+     * zh-CN: 校验 [op] (属于 [CHECKED_OPS]) 在 [inputCount] 个输入下的 [options]; 返回输出格式: 音频操作为容器扩展名 (默认 m4a, 附录 D Q16 (a)),
+     * `frame`, `thumbnail` 与 `frames` 为 `png` 或 `jpg`, 视频操作与 `toGif` 为 null.
      */
     fun check(op: String, inputCount: Int, options: Map<String, Any?>): String? {
         if (op in SINGLE_INPUT_OPS && inputCount != 1) {
             throw invalid("$op takes exactly 1 input, got $inputCount")
         }
-        if (op == MediaStudioOps.CONCAT && inputCount < 2) {
-            throw invalid("concat takes at least 2 inputs, got $inputCount")
+        if ((op == MediaStudioOps.CONCAT || op == MediaStudioOps.AUDIO_CONCAT || op == MediaStudioOps.AUDIO_MIX) && inputCount < 2) {
+            throw invalid("$op takes at least 2 inputs, got $inputCount")
+        }
+        if (op == MediaStudioOps.AUDIO_MIX && inputCount > MAX_MIX_INPUTS) {
+            throw limit("audioMix takes at most $MAX_MIX_INPUTS inputs, got $inputCount")
         }
         val reader = OptionReader(options, "options.")
-        var audioFormat: String? = null
-        when (op) {
-            MediaStudioOps.TRIM -> trim(reader)
+        val format: String? = when (op) {
+            MediaStudioOps.TRIM -> {
+                trim(reader)
+                null
+            }
             MediaStudioOps.CONCAT -> {
                 reader.dimension("width")
                 reader.dimension("height")
                 reader.choice("fit", FITS)
                 reader.videoEncoding()
+                null
             }
             MediaStudioOps.SPEED -> {
                 reader.double("factor", MediaStudioLimits.MIN_SPEED_FACTOR, MediaStudioLimits.MAX_SPEED_FACTOR)
                     ?: throw invalid("options.factor is required")
                 reader.bool("keepPitch")
                 reader.videoEncoding()
+                null
             }
-            MediaStudioOps.TRANSFORM -> transform(reader)
+            MediaStudioOps.TRANSFORM -> {
+                transform(reader)
+                null
+            }
             MediaStudioOps.TRANSCODE -> {
                 reader.dimension("width")
                 reader.dimension("height")
@@ -100,21 +178,82 @@ object MediaStudioOptionRules {
                     audio.audioEncoding(SAMPLE_RATES)
                     audio.finish()
                 }
+                null
             }
-            MediaStudioOps.REMOVE_AUDIO -> Unit
-            MediaStudioOps.EXTRACT_AUDIO -> audioFormat = extractAudio(reader)
+            MediaStudioOps.REMOVE_AUDIO -> null
+            MediaStudioOps.EXTRACT_AUDIO -> reader.audioOutput(op)
+            MediaStudioOps.OVERLAY -> {
+                overlays(reader, "overlays")
+                reader.videoEncoding()
+                null
+            }
+            MediaStudioOps.FRAMES -> frames(reader)
+            MediaStudioOps.FRAME -> {
+                reader.time("at") ?: throw invalid("options.at is required")
+                reader.imageEncoding(IMAGE_PNG)
+            }
+            MediaStudioOps.THUMBNAIL -> {
+                reader.time("at")
+                reader.imageEncoding(IMAGE_JPG)
+            }
+            MediaStudioOps.TO_GIF -> {
+                toGif(reader)
+                null
+            }
+            MediaStudioOps.AUDIO_TRIM -> {
+                trim(reader, op)
+                reader.audioOutput(op)
+            }
+            MediaStudioOps.AUDIO_CONCAT -> reader.audioOutput(op)
+            MediaStudioOps.AUDIO_MIX -> mix(reader, inputCount)
+            MediaStudioOps.AUDIO_VOLUME -> volume(reader)
+            MediaStudioOps.AUDIO_CONVERT -> reader.audioOutput(op, formatRequired = true)
+            MediaStudioOps.AUDIO_SPEED -> {
+                reader.double("factor", MediaStudioLimits.MIN_SPEED_FACTOR, MediaStudioLimits.MAX_SPEED_FACTOR)
+                    ?: throw invalid("options.factor is required")
+                reader.bool("keepPitch")
+                reader.audioOutput(op)
+            }
             else -> throw IllegalArgumentException("not a checked operation: $op")
         }
         reader.finish()
-        return audioFormat
+        return format
     }
 
-    private fun trim(reader: OptionReader) {
+    /** The image format id of a `format` value or extension (`jpeg` is `jpg`). zh-CN: `format` 值或扩展名对应的图片格式 id (`jpeg` 即 `jpg`). */
+    fun imageFormatOf(name: String): String? = when (name.lowercase()) {
+        "png" -> IMAGE_PNG
+        "jpg", "jpeg" -> IMAGE_JPG
+        else -> null
+    }
+
+    /** Whether [text] is `#RGB`, `#RRGGBB`, `#AARRGGBB` or a color name, case-insensitive. zh-CN: [text] 是否为合法颜色串, 不区分大小写. */
+    fun isColor(text: String): Boolean {
+        val value = text.trim().lowercase()
+        if (!value.startsWith("#")) return value in COLOR_NAMES
+        val hex = value.substring(1)
+        return hex.all { it in '0'..'9' || it in 'a'..'f' } && hex.length in setOf(3, 6, 8)
+    }
+
+    /** Frames of a GIF over [startMillis] - [endMillis] at [fps]. zh-CN: [fps] 下 [startMillis] - [endMillis] 内 GIF 的帧数. */
+    fun gifFrameCount(startMillis: Double, endMillis: Double, fps: Int): Int {
+        val frames = ceil((endMillis - startMillis) * fps / 1000.0 - GIF_EPSILON).toLong().coerceAtLeast(1)
+        if (frames > MediaStudioLimits.MAX_GIF_FRAMES) {
+            throw limit(
+                "toGif would write $frames frames, at most ${MediaStudioLimits.MAX_GIF_FRAMES}; shorten options.start - options.end or lower options.fps",
+            )
+        }
+        return frames.toInt()
+    }
+
+    private const val GIF_EPSILON = 1e-9
+
+    private fun trim(reader: OptionReader, op: String = MediaStudioOps.TRIM) {
         val start = reader.long("start", 0, MAX_TIME_MILLIS)
         val end = reader.long("end", 1, MAX_TIME_MILLIS)
         val duration = reader.long("duration", 1, MAX_TIME_MILLIS)
         if (start == null && end == null && duration == null) {
-            throw invalid("trim needs options.start, options.end or options.duration")
+            throw invalid("$op needs options.start, options.end or options.duration")
         }
         if (end != null && duration != null) {
             throw invalid("options.end and options.duration are exclusive")
@@ -154,15 +293,234 @@ object MediaStudioOptionRules {
         reader.videoEncoding()
     }
 
-    private fun extractAudio(reader: OptionReader): String {
-        val format = reader.choice("format", AUDIO_FORMATS) ?: "m4a"
+    // region Overlays (plugin `core/OverlayOptions.kt`, appendix B.1)
+
+    private fun overlays(reader: OptionReader, key: String) {
+        val items = reader.objects(key) ?: throw invalid("${reader.name(key)} is required")
+        if (items.isEmpty() || items.size > MAX_OVERLAYS) {
+            throw invalid("${reader.name(key)} must hold 1 to $MAX_OVERLAYS overlays, got ${items.size}")
+        }
+        items.forEach { item ->
+            val type = item.choice("type", OVERLAY_TYPES) ?: throw invalid("${item.name("type")} is required")
+            if (type == OVERLAY_TYPES[0]) textOverlay(item) else imageOverlay(item)
+            item.finish()
+        }
+    }
+
+    private fun textOverlay(reader: OptionReader) {
+        val text = reader.string("text") ?: throw invalid("${reader.name("text")} is required")
+        if (text.isEmpty() || text.length > MAX_OVERLAY_TEXT_CHARS) {
+            throw invalid("${reader.name("text")} must have 1 to $MAX_OVERLAY_TEXT_CHARS characters, got ${text.length}")
+        }
+        reader.string("font")?.let { font ->
+            if (font !in FONT_FAMILIES && !font.startsWith("/")) {
+                throw invalid("${reader.name("font")} must be one of ${FONT_FAMILIES.joinToString()} or an absolute font file path, got $font")
+            }
+        }
+        reader.double("fontSize", 0.0, MAX_FONT_SIZE, minExclusive = true)
+        reader.color("stroke")
+        reader.double("strokeWidth", 0.0, MAX_EFFECT_PIXELS)
+        reader.color("shadow")
+        reader.double("shadowRadius", 0.0, MAX_EFFECT_PIXELS)
+        reader.double("shadowDx", -MAX_EFFECT_PIXELS, MAX_EFFECT_PIXELS)
+        reader.double("shadowDy", -MAX_EFFECT_PIXELS, MAX_EFFECT_PIXELS)
+        reader.bool("bold")
+        reader.bool("italic")
+        reader.color("color")
+        reader.choice("align", TEXT_ALIGNS)
+        placement(reader)
+    }
+
+    private fun imageOverlay(reader: OptionReader) {
+        val src = reader.string("src") ?: throw invalid("${reader.name("src")} is required")
+        if (!src.startsWith("/")) throw invalid("${reader.name("src")} must be an absolute path, got $src")
+        val scale = reader.double("scale", 0.0, MAX_SCALE, minExclusive = true)
+        val width = reader.length("width", positive = true)
+        val height = reader.length("height", positive = true)
+        if (scale != null && (width != null || height != null)) {
+            throw invalid("${reader.name("scale")} and ${reader.name("width")} / ${reader.name("height")} are exclusive")
+        }
+        placement(reader)
+    }
+
+    private fun placement(reader: OptionReader) {
+        val from = reader.long("from", 0, MAX_TIME_MILLIS) ?: 0L
+        val to = reader.long("to", 1, MAX_TIME_MILLIS)
+        if (to != null && to <= from) {
+            throw invalid("${reader.name("to")} ($to) must be greater than ${reader.name("from")} ($from)")
+        }
+        reader.length("x", positive = false)
+        reader.length("y", positive = false)
+        reader.choice("anchor", ANCHORS)
+        reader.double("alpha", 0.0, 1.0)
+    }
+
+    /** Pixels as a number, percent as `"NN%"`. zh-CN: 像素为数字, 百分比为 `"NN%"`. */
+    private fun OptionReader.length(key: String, positive: Boolean): Double? {
+        val raw = numberOrString(key) ?: return null
+        val (value, percent) = when (raw) {
+            is Double -> raw to false
+            is String -> {
+                val text = raw.trim()
+                val number = text.removeSuffix("%").trim().toDoubleOrNull()
+                if (!text.endsWith("%") || number == null || number.isNaN() || number.isInfinite()) {
+                    throw invalid("${name(key)} must be a number of pixels or a percentage like \"50%\", got $raw")
+                }
+                number to true
+            }
+            else -> error("unreachable")
+        }
+        val limit = if (percent) MAX_OVERLAY_PERCENT else MAX_OVERLAY_PIXELS
+        val below = if (positive) value <= 0.0 else value < -limit
+        if (below || value > limit) {
+            val unit = if (percent) "%" else " px"
+            val lower = if (positive) "greater than 0" else "at least -${limit.roundToInt()}$unit"
+            throw invalid("${name(key)} must be $lower and at most ${limit.roundToInt()}$unit, got ${if (raw is Double) format(raw) else raw}")
+        }
+        return value
+    }
+
+    private fun OptionReader.color(key: String) {
+        when (val raw = numberOrString(key)) {
+            null -> Unit
+            is String -> if (!isColor(raw)) {
+                throw invalid("${name(key)} must be #RGB, #RRGGBB, #AARRGGBB, a color name or an ARGB integer, got $raw")
+            }
+            is Double -> if (raw != Math.floor(raw) || raw < Int.MIN_VALUE.toDouble() || raw > 0xFFFF_FFFFL.toDouble()) {
+                throw invalid("${name(key)} as a number must be an ARGB integer, got ${format(raw)}")
+            }
+        }
+    }
+
+    // endregion
+
+    // region Frames and GIF (plugin `core/OperationOptions.kt` / `core/FrameTimes.kt`, appendix B.2)
+
+    private fun frames(reader: OptionReader): String {
+        val at = reader.time("at")
+        val times = reader.numbers("times")
+        val every = reader.double("every", 1.0, MAX_TIME_MILLIS.toDouble())
+        val count = reader.int("count", 1, Int.MAX_VALUE)
+        val start = reader.time("start")
+        val end = reader.double("end", 0.0, MAX_TIME_MILLIS.toDouble(), minExclusive = true)
+        val points = if (at != null) "at" else if (times != null) "times" else null
+        if (at != null && times != null) throw invalid("options.at and options.times are exclusive")
+        if (points != null && (every != null || count != null)) {
+            throw invalid("options.$points and options.every / options.count are exclusive")
+        }
+        if (points != null && (start != null || end != null)) {
+            throw invalid("options.start and options.end apply to options.every and options.count only")
+        }
+        if (points == null && every == null && count == null) {
+            throw invalid("frames needs options.at, times, every or count")
+        }
+        val startMillis = start ?: 0.0
+        if (end != null && end <= startMillis) {
+            throw invalid("options.end (${reader.format(end)}) must be greater than options.start (${reader.format(startMillis)})")
+        }
+        if (count != null && count > MAX_FRAMES) throw limit("options.count is $count, at most $MAX_FRAMES frames")
+        if (times != null) {
+            if (times.isEmpty()) throw invalid("options.times must hold at least 1 time")
+            if (times.size > MAX_FRAMES) throw limit("options.times holds ${times.size} times, at most $MAX_FRAMES")
+            times.forEachIndexed { index, time ->
+                if (time < 0 || time > MAX_TIME_MILLIS) {
+                    throw invalid("options.times[$index] must be at least 0 and at most $MAX_TIME_MILLIS, got ${reader.format(time)}")
+                }
+            }
+        }
+        return reader.imageEncoding(IMAGE_PNG)
+    }
+
+    private fun toGif(reader: OptionReader) {
+        val start = reader.time("start") ?: 0.0
+        val end = reader.double("end", 0.0, MAX_TIME_MILLIS.toDouble(), minExclusive = true)
+        if (end != null && end <= start) {
+            throw invalid("options.end (${reader.format(end)}) must be greater than options.start (${reader.format(start)})")
+        }
+        val fps = reader.int("fps", 1, MAX_GIF_FPS) ?: MediaStudioLimits.DEFAULT_GIF_FPS
+        reader.int("width", MIN_DIMENSION, MAX_DIMENSION)
+        reader.boolOrInt("loop", 0, MAX_GIF_LOOP)
+        reader.bool("dither")
+        // A known range is checked before any decoding. zh-CN: 已知范围时在解码前检查.
+        if (end != null) gifFrameCount(start, end, fps)
+    }
+
+    /** `format`, `quality` (jpg only) and `width` of still images; returns the image format id. zh-CN: 静态图片的 `format`, `quality` (仅 jpg) 与 `width`; 返回图片格式 id. */
+    private fun OptionReader.imageEncoding(defaultFormat: String): String {
+        val format = choice("format", IMAGE_FORMATS)?.let { imageFormatOf(it) } ?: defaultFormat
+        val quality = int("quality", MIN_IMAGE_QUALITY, MAX_IMAGE_QUALITY)
+        if (quality != null && format != IMAGE_JPG) throw invalid("options.quality applies to jpg only")
+        int("width", MIN_DIMENSION, MAX_DIMENSION)
+        return format
+    }
+
+    /** A time in milliseconds, fractions allowed, 0 to 2^53. zh-CN: 毫秒时间, 可带小数, 0 至 2^53. */
+    private fun OptionReader.time(key: String): Double? = double(key, 0.0, MAX_TIME_MILLIS.toDouble())
+
+    // endregion
+
+    // region Audio (plugin `core/OperationOptions.kt`, appendix B.3)
+
+    /**
+     * `tracks` (one object per input, `volume` and `at`), left out when no input has settings.
+     * zh-CN: `tracks` (每个输入一个对象, 含 `volume` 与 `at`), 所有输入都没有设置时省略.
+     */
+    private fun mix(reader: OptionReader, inputCount: Int): String {
+        reader.objects("tracks")?.let { entries ->
+            if (entries.size != inputCount) {
+                throw invalid("options.tracks has ${entries.size} entries for $inputCount inputs")
+            }
+            entries.forEach { track ->
+                track.double("volume", 0.0, MAX_GAIN)
+                track.long("at", 0, MAX_TIME_MILLIS)
+                track.finish()
+            }
+        }
+        return reader.audioOutput(MediaStudioOps.AUDIO_MIX)
+    }
+
+    /**
+     * `gain` (linear) or `normalize` (`true` or a target peak in dBFS), `fadeIn` / `fadeOut` in milliseconds (0 means
+     * none); at least one of them.
+     * zh-CN: `gain` (线性倍数) 或 `normalize` (`true` 或目标峰值 dBFS), `fadeIn` / `fadeOut` 以毫秒计 (0 表示不淡); 至少给出一项.
+     */
+    private fun volume(reader: OptionReader): String {
+        val gain = reader.double("gain", 0.0, MAX_GAIN)
+        val normalize = when (val value = reader.boolOrDouble("normalize", MIN_NORMALIZE_DBFS, 0.0)) {
+            true, is Double -> value
+            else -> null
+        }
+        if (gain != null && normalize != null) throw invalid("options.gain and options.normalize are exclusive")
+        val fadeIn = reader.long("fadeIn", 0, MAX_TIME_MILLIS)?.takeIf { it > 0 }
+        val fadeOut = reader.long("fadeOut", 0, MAX_TIME_MILLIS)?.takeIf { it > 0 }
+        if (gain == null && normalize == null && fadeIn == null && fadeOut == null) {
+            throw invalid("audioVolume needs options.gain, normalize, fadeIn or fadeOut")
+        }
+        return reader.audioOutput(MediaStudioOps.AUDIO_VOLUME)
+    }
+
+    /**
+     * The output keys every audio operation shares: `format` (filled from the output extension by [MediaStudioRequests],
+     * M4A by default), `bitRate` (not for the lossless WAV and FLAC), `sampleRate` (the Opus rates for OGG) and
+     * `channels`; returns the container.
+     * zh-CN: 各音频操作共用的输出键: `format` (由 [MediaStudioRequests] 按输出扩展名补上, 默认 M4A), `bitRate` (无损的 WAV 与 FLAC 不适用),
+     * `sampleRate` (OGG 只接受 Opus 采样率) 与 `channels`; 返回容器.
+     */
+    private fun OptionReader.audioOutput(op: String, formatRequired: Boolean = false): String {
+        val chosen = choice("format", AUDIO_FORMATS)
+        if (chosen == null && formatRequired) {
+            throw invalid("$op needs options.format or an output ending with ${AUDIO_FORMATS.joinToString { ".$it" }}")
+        }
+        val format = chosen ?: DEFAULT_AUDIO_FORMAT
         val rates = if (format == "ogg") OPUS_SAMPLE_RATES else SAMPLE_RATES
-        val bitRate = reader.audioEncoding(rates)
+        val bitRate = audioEncoding(rates)
         if (bitRate != null && (format == "wav" || format == "flac")) {
             throw invalid("options.bitRate does not apply to lossless $format")
         }
         return format
     }
+
+    // endregion
 
     /** Returns the audio bit rate. zh-CN: 返回音频码率. */
     private fun OptionReader.audioEncoding(sampleRates: List<Int>): Int? {
@@ -183,6 +541,8 @@ object MediaStudioOptionRules {
     private fun OptionReader.dimension(key: String): Int? = int(key, MIN_DIMENSION, MAX_DIMENSION)?.let { it and 1.inv() }
 
     internal fun invalid(detail: String) = MediaStudioErrorMapper.failure(MediaStudioErrorCodes.INVALID_OPTIONS, detail)
+
+    internal fun limit(detail: String) = MediaStudioErrorMapper.failure(MediaStudioErrorCodes.LIMIT_EXCEEDED, detail)
 
     /**
      * Reads one options object and remembers which keys it read, so [finish] rejects the unknown ones; a null value is
@@ -233,10 +593,66 @@ object MediaStudioOptionRules {
 
         fun int(key: String, min: Int, max: Int): Int? = long(key, min.toLong(), max.toLong())?.toInt()
 
+        /** A boolean, or an integer in [min, max]. zh-CN: 布尔值, 或 [min, max] 内的整数. */
+        fun boolOrInt(key: String, min: Int, max: Int): Any? = when (values[key]) {
+            null, is Boolean -> bool(key)
+            is Number -> int(key, min, max)
+            else -> {
+                read += key
+                throw invalid("${name(key)} must be a boolean or an integer")
+            }
+        }
+
+        /** A boolean, or a number in [min, max]. zh-CN: 布尔值, 或 [min, max] 内的数字. */
+        fun boolOrDouble(key: String, min: Double, max: Double): Any? = when (values[key]) {
+            null, is Boolean -> bool(key)
+            is Number -> double(key, min, max)
+            else -> {
+                read += key
+                throw invalid("${name(key)} must be a boolean or a number")
+            }
+        }
+
         fun child(key: String): OptionReader? = when (val value = raw(key)) {
             null -> null
             is Map<*, *> -> OptionReader(value.entries.associate { (k, v) -> k.toString() to v }, "${name(key)}.")
             else -> throw invalid("${name(key)} must be an object")
+        }
+
+        fun string(key: String): String? = when (val value = raw(key)) {
+            null -> null
+            is String -> value
+            else -> throw invalid("${name(key)} must be a string")
+        }
+
+        /** A finite number as Double or a string, for options that take both. zh-CN: 有限数字 (Double) 或字符串, 用于两者皆可的选项. */
+        fun numberOrString(key: String): Any? = when (val value = values[key]) {
+            is String -> value.also { read += key }
+            else -> number(key)
+        }
+
+        /**
+         * An array of objects, one reader per element (`<key>[i].`); the caller finishes each.
+         * zh-CN: 对象数组, 每个元素一个读取器 (`<key>[i].`); 由调用方逐个 finish.
+         */
+        fun objects(key: String): List<OptionReader>? = when (val value = raw(key)) {
+            null -> null
+            is List<*> -> value.mapIndexed { index, element ->
+                val map = element as? Map<*, *> ?: throw invalid("${name(key)}[$index] must be an object")
+                OptionReader(map.entries.associate { (k, v) -> k.toString() to v }, "${name(key)}[$index].")
+            }
+            else -> throw invalid("${name(key)} must be an array of objects")
+        }
+
+        /** An array of finite numbers. zh-CN: 有限数字数组. */
+        fun numbers(key: String): List<Double>? = when (val value = raw(key)) {
+            null -> null
+            is List<*> -> value.mapIndexed { index, element ->
+                val number = (element as? Number)?.toDouble()
+                if (number == null || number.isNaN() || number.isInfinite()) throw invalid("${name(key)}[$index] must be a finite number")
+                number
+            }
+            else -> throw invalid("${name(key)} must be an array of numbers")
         }
 
         fun finish() {
@@ -246,7 +662,7 @@ object MediaStudioOptionRules {
             }
         }
 
-        private fun number(key: String): Double? = when (val value = raw(key)) {
+        fun number(key: String): Double? = when (val value = raw(key)) {
             null -> null
             is Number -> value.toDouble().also {
                 if (it.isNaN() || it.isInfinite()) throw invalid("${name(key)} must be a finite number")
@@ -254,7 +670,13 @@ object MediaStudioOptionRules {
             else -> throw invalid("${name(key)} must be a number")
         }
 
-        private fun format(value: Double): String =
-            if (value == Math.floor(value) && Math.abs(value) < 1e15) value.toLong().toString() else value.toString()
+        /** Integral values up to 2^53 without a fraction, for messages. zh-CN: 不超过 2^53 的整数值不带小数部分, 用于消息. */
+        fun format(value: Double): String =
+            if (value == Math.floor(value) && Math.abs(value) <= MAX_EXACT_INTEGER) value.toLong().toString() else value.toString()
+
+        private companion object {
+            /** 2^53, the largest integer a double holds exactly. zh-CN: 2^53, double 能精确表示的最大整数. */
+            const val MAX_EXACT_INTEGER = 9_007_199_254_740_992.0
+        }
     }
 }

@@ -75,9 +75,11 @@ leaves the advertised keys.
 
 What the host does with them in version 1:
 
-- Encoders: before submit, an operation that encodes (`concat`, `speed`, `transform`, `transcode`: `codec` h264 by default,
-  h265 optional, appendix D Q7; `extractAudio` to m4a / flac / ogg) is refused with `UNSUPPORTED_FORMAT` when the
-  advertised encoder lists lack the encoder. When the plugin advertises neither list, the plugin alone judges.
+- Encoders: before submit, an operation that encodes (`concat`, `speed`, `transform`, `transcode`, `overlay`: `codec`
+  h264 by default, h265 optional, appendix D Q7; `extractAudio` and the `audio` operations to m4a / flac / ogg, wav needs
+  none) is refused with `UNSUPPORTED_FORMAT` when the advertised encoder lists lack the encoder. When the plugin
+  advertises neither list, the plugin alone judges. An ogg output needs Android 10 (API 29) or later for the Ogg muxer;
+  the host refuses it on older devices whatever the lists say.
 - `mediaStudioOps`: shown by `video.version()` / `audio.version()` (`{packageName, versionName, versionCode,
   contractVersion, ops}`). The host does not gate on it; the plugin refuses an operation it does not implement yet with
   `INVALID_OPTIONS` (`NOT_IMPLEMENTED: <op>`).
@@ -158,20 +160,25 @@ Checks, in the plugin's order and with the plugin's messages (`MediaStudioReques
 2. At most 256 inputs (`LIMIT_EXCEEDED`), none blank, `hostToken` at most 128 characters.
 3. The plugin: an operation not implemented yet, or a probe operation sent to `submit`; an unknown `origin`.
 4. Inputs are absolute paths.
-5. An explicit output is an absolute file path (a folder for `frames`); video outputs end with `.mp4`, `extractAudio`
-   outputs with `.m4a` / `.wav` / `.flac` / `.ogg` (`UNSUPPORTED_FORMAT`), and an explicit `options.format` of
-   `extractAudio` must match the extension.
+5. An explicit output is an absolute file path, or for `frames` an absolute folder path (a trailing `/` is dropped,
+   `/` stays). Video outputs end with `.mp4`; `extractAudio` and the `audio` operations with `.m4a` / `.wav` / `.flac` /
+   `.ogg`; `frame` and `thumbnail` with `.png` / `.jpg` / `.jpeg`; `toGif` with `.gif` (`UNSUPPORTED_FORMAT`, any case).
+   An audio or image extension fills `options.format` when it is absent, and an explicit `options.format` must match
+   the extension (`jpeg` and `jpg` match).
 6. The options of the operation: unknown keys, types, ranges, input counts.
 7. The default output when none is given (D14).
 8. The plugin: storage access (`STORAGE_PERMISSION_DENIED`, the plugin opens its storage screen at most once a minute),
    readable inputs and a free output (`IO_ERROR`).
-9. Encoders (`UNSUPPORTED_FORMAT`, see "Capabilities"; `trim` and `removeAudio` copy samples and need none).
+9. Encoders (`UNSUPPORTED_FORMAT`, see "Capabilities"; an ogg output on Android 9 or earlier first; `trim` and
+   `removeAudio` copy samples and need none, the image and GIF operations use the platform image encoders).
 10. The plugin: the queue (`TASK_LIMIT` when the token already has 4 unfinished tasks).
 
-The host runs 1, 2, 4 - 7 and 9 before any Binder call for the operations whose options the plugin has frozen
-(`trim`, `concat`, `speed`, `transform`, `transcode`, `removeAudio`, `extractAudio`, plugin P2.1 / P2.2); the other
-operations go to the plugin with only the envelope checked (1, 2, 4 and the output path form of 5), and the plugin
-fills their default output (board Q24). Each new operation card copies its rules into `MediaStudioOptionRules`.
+The host runs 1, 2, 4 - 7 and 9 before any Binder call for the 18 operations whose options the plugin has frozen
+(`trim`, `concat`, `speed`, `transform`, `transcode`, `removeAudio`, `extractAudio`, plugin P2.1 / P2.2; `overlay`,
+`frames`, `frame`, `thumbnail`, `toGif`, P2.3 / P2.4; `audioTrim`, `audioConcat`, `audioMix`, `audioVolume`,
+`audioConvert`, `audioSpeed`, P2.5); `compose` and the subtitle operations (`burnSubtitles`, `subtitlesParse`,
+`subtitlesWrite`) go to the plugin with only the envelope checked (1, 2, 4 and the output path form of 5), and the
+plugin fills their default output (board Q24). Each new operation card copies its rules into `MediaStudioOptionRules`.
 
 Task lifetime:
 
@@ -250,9 +257,13 @@ Roadmap D14, the same on both sides (`MediaStudioOutputPaths`, copied from the p
 both together):
 
 - Processing: videos to `<external storage>/Movies/3-Slate Studio/`, audio (`extractAudio`, the `audio` operations) to
-  `<external storage>/Music/3-Slate Studio/`, named `<source>-<op>-<yyyyMMdd-HHmmss>.<ext>`; without a single source
-  (`concat`, `compose`, `audioMix`) the source part is `slate`. A taken name (an existing file, or the output of an
-  unfinished task of this script) gets `-1`, `-2`, ... up to `-9999`.
+  `<external storage>/Music/3-Slate Studio/`, images (`frame`, `thumbnail`), GIF (`toGif`) and frame folders (`frames`)
+  to `<external storage>/Pictures/3-Slate Studio/` (appendix D Q14), named `<source>-<op>-<yyyyMMdd-HHmmss>.<ext>`
+  (folders without an extension); without a single source (`concat`, `compose`, `audioMix`) the source part is `slate`.
+  The extension is `options.format` when given, else `.png` for `frame`, `.jpg` for `thumbnail`, `.m4a` for the `audio`
+  operations (appendix D Q16) and `extractAudio`, `.gif` for `toGif` and `.mp4` for videos. A taken name (an
+  existing file or folder, or the output of an unfinished task of this script) gets `-1`, `-2`, ... up to `-9999`,
+  after the whole folder name for folders.
 - Recording: `Movies/AutoJs6/screen-<yyyyMMdd-HHmmss>.mp4` and `Music/AutoJs6/audio-<yyyyMMdd-HHmmss>.<ext>`.
 - Default outputs need the plugin's "all files access"; without it `submit` fails with `STORAGE_PERMISSION_DENIED`, and
   an explicit output in a folder the plugin owns (`Android/data/<plugin package>/`) works without it (not registered in
@@ -371,7 +382,12 @@ Code over the inline limits goes through a content URI (roadmap P1.7, board Q28 
 | Unfinished tasks per host token | 4, the next is `TASK_LIMIT` |
 | Inputs per request | 256 |
 | Size and duration warnings | 2 GiB, 60 minutes (`warnings`, not errors) |
-| GIF | 600 frames, default 10 fps and 480 px wide |
+| GIF | 600 frames, 1 - 50 fps (default 10), default 480 px wide, `loop` 0 - 65535 |
+| `frames` | 1000 images per call (`count` and `times` checked before submit, `every` by the plugin once the input duration is known) |
+| Overlays | 64 per `overlay` call, 1000 characters of text each |
+| `audioMix` | 2 - 16 inputs, one decoder each (appendix D Q18) |
+| Gain | `audioVolume` `gain` and `audioMix` `tracks[].volume` 0 - 16 (linear, appendix D Q19), `normalize` -60 - 0 dBFS |
+| Image quality | `quality` 1 - 100, jpg only |
 | Speed factor | 0.25 - 8.0 |
 | Transition | 100 - 3000 ms, default 500 |
 | Width and height | 16 - 8192, rounded down to even numbers |
@@ -392,7 +408,7 @@ plugin's answer is authoritative.
 | --- | --- | --- |
 | `PLUGIN_UNAVAILABLE` / `PLUGIN_DISABLED` / `PLUGIN_INCOMPATIBLE` | host | degraded states, see "Discovery and binding" |
 | `INVALID_OPTIONS` | host, plugin | an option is unknown, mistyped or out of range, an argument is missing, the operation is not implemented yet, or a blocking method was called on the UI thread; the message names the key |
-| `LIMIT_EXCEEDED` | host, plugin | a ceiling of "Limits" (inputs, GIF frames), a second screen recording of one script, or a request too large for one Binder transaction |
+| `LIMIT_EXCEEDED` | host, plugin | a ceiling of "Limits" (inputs, GIF frames, `frames` images, `audioMix` inputs), a second screen recording of one script, or a request too large for one Binder transaction |
 | `TASK_LIMIT` | plugin | the host token already has 4 unfinished tasks |
 | `UNSUPPORTED_FORMAT` | host, plugin | the container, codec or subtitle format of an input or the output is not supported, or the device lacks the encoder |
 | `CODEC_ERROR` | plugin | a MediaCodec, MediaExtractor or MediaMuxer call failed |
@@ -421,8 +437,9 @@ are `PLUGIN_UNAVAILABLE` while discovering and `INTERNAL_ERROR` afterwards. Insi
 - Host client, script modules `video` / `audio` / `video.subtitles`, `CREATE_SCRIPT` and the Plugin Center registration
   (roadmap P1.3 - P1.5): JVM tests `MediaStudioRequestsTest`, `MediaStudioErrorMapperTest`,
   `MediaStudioRecordingOptionsTest`, `MediaStudioScriptPolicyTest`, `CreateScriptRequestTest`,
-  `PluginCenterMediaStudioRegistrationTest`. The host checks the options of the 7 operations of plugin P2.1 / P2.2; the
-  other operations are checked by the plugin alone until their cards (P2.3 - P3.3) copy the rules (board Q24).
+  `PluginCenterMediaStudioRegistrationTest`. The host checks the options of the 18 operations of plugin P2.1 - P2.5
+  (`MediaStudioOptionRulesTest`); `compose` and the subtitle operations are checked by the plugin alone until their
+  cards (P3.x) copy the rules (board Q24).
 - `MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE` and the plugin's `REQUIRES_HOST_VERSION` are the temporary value
   6641: host `VERSION_BUILD` was 6640 when the P1 commits landed, and 6640 is also the public 6.8.0 build without them,
   so the first build that can carry them is 6641 (the precedent of the camera and alarm modules). A local debug host

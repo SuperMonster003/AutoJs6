@@ -12,12 +12,14 @@ import java.util.TimeZone
 
 /**
  * The submit checks the host runs before it calls the plugin (3-Slate Studio roadmap P1.3; plugin hand-over note
- * `3-slate-p2-notes.md`, section 2): the envelope, absolute paths, the output extension, the option rules of the seven
- * P2.1 operations, the default output of roadmap D14 and the advertised encoders; other operations pass their options
- * through unchecked (board Q24).
+ * `3-slate-p2-notes.md`, section 2): the envelope, absolute paths, the output extension by output kind, the option rules
+ * of the P2.1 operations, the default output of roadmap D14 (appendix D Q14 for images) and the advertised encoders;
+ * compose and the subtitle operations pass their options through unchecked (board Q24). The rules of the P2.3 - P2.5
+ * operations are in [MediaStudioOptionRulesTest].
  *
- * zh-CN: 宿主调用插件前的 submit 检查 (3-Slate Studio 路线图 P1.3; 插件交接笔记 `3-slate-p2-notes.md` 第 2 节): 外层字段, 绝对路径, 输出扩展名,
- * P2.1 七个操作的选项规则, 路线图 D14 的默认输出与声明的编码器; 其他操作的选项原样透传 (看板 Q24).
+ * zh-CN: 宿主调用插件前的 submit 检查 (3-Slate Studio 路线图 P1.3; 插件交接笔记 `3-slate-p2-notes.md` 第 2 节): 外层字段, 绝对路径, 按输出类别的扩展名,
+ * P2.1 操作的选项规则, 路线图 D14 的默认输出 (图片按附录 D Q14) 与声明的编码器; compose 与字幕操作的选项原样透传 (看板 Q24).
+ * P2.3 - P2.5 操作的规则见 [MediaStudioOptionRulesTest].
  */
 class MediaStudioRequestsTest {
 
@@ -104,18 +106,98 @@ class MediaStudioRequestsTest {
     }
 
     @Test
+    fun imageGifAndFolderOutputsFollowTheirKind() {
+        assertEquals(
+            "image output must end with .png, .jpg or .jpeg, got shot.webp",
+            messageOf { plan(MediaStudioOps.FRAME, output = "/sdcard/shot.webp", options = mapOf("at" to 0.0)) },
+        )
+        assertEquals(MediaStudioErrorCodes.UNSUPPORTED_FORMAT, codeOf { plan(MediaStudioOps.THUMBNAIL, output = "/sdcard/shot") })
+        assertEquals("GIF output must end with .gif, got out.mp4", messageOf { plan(MediaStudioOps.TO_GIF, output = "/sdcard/out.mp4") })
+        assertEquals("video output must end with .mp4, got out.gif", messageOf { plan(MediaStudioOps.OVERLAY, output = "/sdcard/out.gif") })
+        assertEquals(
+            "audio output must end with .m4a, .wav, .flac, .ogg, got out.mp3",
+            messageOf { plan(MediaStudioOps.AUDIO_CONVERT, inputs = listOf("/sdcard/in.wav"), output = "/sdcard/out.mp3") },
+        )
+        assertEquals("output must be an absolute file path, got /sdcard/gif/", messageOf { plan(MediaStudioOps.TO_GIF, output = "/sdcard/gif/") })
+        // The extension is checked before the options. zh-CN: 扩展名先于选项检查.
+        assertEquals(MediaStudioErrorCodes.UNSUPPORTED_FORMAT, codeOf { plan(MediaStudioOps.FRAME, output = "/sdcard/a.bmp") })
+
+        // An image extension fills options.format as it is written; jpg and jpeg are the same format.
+        // zh-CN: 图片扩展名按原样补上 options.format; jpg 与 jpeg 是同一格式.
+        val frame = plan(MediaStudioOps.FRAME, output = "/sdcard/shot.JPEG", options = mapOf("at" to 1500.0, "quality" to 80.0))
+        assertEquals("/sdcard/shot.JPEG", frame.output)
+        assertEquals(mapOf("at" to 1500.0, "quality" to 80.0, "format" to "jpeg"), frame.options)
+        assertNull(frame.audioFormat)
+        plan(MediaStudioOps.THUMBNAIL, output = "/sdcard/t.jpg", options = mapOf("format" to "jpeg"))
+        assertEquals(
+            "options.format jpg does not match the output extension .png",
+            messageOf { plan(MediaStudioOps.THUMBNAIL, output = "/sdcard/t.png", options = mapOf("format" to "jpg")) },
+        )
+        assertEquals(
+            "options.quality applies to jpg only",
+            messageOf { plan(MediaStudioOps.FRAME, output = "/sdcard/shot.png", options = mapOf("at" to 0.0, "quality" to 80.0)) },
+        )
+
+        // A frames output is a folder: a trailing slash is dropped, relative paths are refused.
+        // zh-CN: frames 的输出为文件夹: 去掉末尾的斜杠, 拒绝相对路径.
+        assertEquals("/sdcard/frames", plan(MediaStudioOps.FRAMES, output = "/sdcard/frames//", options = mapOf("count" to 3.0)).output)
+        assertEquals("/sdcard/frames.v2", plan(MediaStudioOps.FRAMES, output = "/sdcard/frames.v2", options = mapOf("count" to 3.0)).output)
+        assertEquals("/", plan(MediaStudioOps.FRAMES, output = "/", options = mapOf("count" to 3.0)).output)
+        assertEquals("output must be an absolute folder path, got frames/", messageOf { plan(MediaStudioOps.FRAMES, output = "frames/") })
+
+        // An audio extension fills the container of every audio operation. zh-CN: 音频扩展名为每个音频操作补上容器.
+        val convert = plan(MediaStudioOps.AUDIO_CONVERT, inputs = listOf("/sdcard/in.wav"), output = "/sdcard/out.OGG")
+        assertEquals("ogg", convert.audioFormat)
+        assertEquals("ogg", convert.options["format"])
+        assertEquals(
+            "options.format m4a does not match the output extension .wav",
+            messageOf { plan(MediaStudioOps.AUDIO_MIX, inputs = listOf("/a.wav", "/b.wav"), output = "/sdcard/mix.wav", options = mapOf("format" to "m4a")) },
+        )
+    }
+
+    @Test
+    fun picturesHoldTheDefaultImagesGifsAndFrameFolders() {
+        val root = "/storage/emulated/0"
+        assertEquals("$root/Pictures/3-Slate Studio/in-frames-20261106-010203", plan(MediaStudioOps.FRAMES, options = mapOf("count" to 3.0)).output)
+        assertEquals("$root/Pictures/3-Slate Studio/in-thumbnail-20261106-010203.jpg", plan(MediaStudioOps.THUMBNAIL).output)
+        assertEquals("$root/Pictures/3-Slate Studio/in-frame-20261106-010203.png", plan(MediaStudioOps.FRAME, options = mapOf("at" to 0.0)).output)
+        assertEquals(
+            "$root/Pictures/3-Slate Studio/in-frame-20261106-010203.jpg",
+            plan(MediaStudioOps.FRAME, options = mapOf("at" to 0.0, "format" to "jpeg")).output,
+        )
+        assertEquals("$root/Pictures/3-Slate Studio/in-toGif-20261106-010203.gif", plan(MediaStudioOps.TO_GIF).output)
+        val overlay = plan(MediaStudioOps.OVERLAY, options = mapOf("overlays" to listOf(mapOf("type" to "text", "text" to "hi"))))
+        assertEquals("$root/Movies/3-Slate Studio/in-overlay-20261106-010203.mp4", overlay.output)
+        // audioMix has no single source; the audio operations default to m4a (appendix D Q16 (a)).
+        // zh-CN: audioMix 没有单一来源; 音频操作默认 m4a (附录 D Q16 (a)).
+        val mix = plan(MediaStudioOps.AUDIO_MIX, inputs = listOf("/a.wav", "/b.flac"))
+        assertEquals("$root/Music/3-Slate Studio/slate-audioMix-20261106-010203.m4a", mix.output)
+        assertEquals("m4a", mix.audioFormat)
+        assertEquals(
+            "$root/Music/3-Slate Studio/in-audioConvert-20261106-010203.flac",
+            plan(MediaStudioOps.AUDIO_CONVERT, inputs = listOf("/sdcard/in.wav"), options = mapOf("format" to "flac")).output,
+        )
+        // A taken frame folder gets the suffix after its whole name, dots included.
+        // zh-CN: 被占用的帧文件夹在完整名称之后加后缀, 名称里的点也算在内.
+        val folder = "$root/Pictures/3-Slate Studio/clip.v2-frames-20261106-010203"
+        assertEquals(
+            "$folder-1",
+            plan(MediaStudioOps.FRAMES, inputs = listOf("/sdcard/clip.v2.mp4"), options = mapOf("every" to 1000.0), taken = { it == folder }).output,
+        )
+    }
+
+    @Test
     fun uncheckedOperationsPassTheirOptionsThrough() {
-        // Board Q24: the plugin judges the options of operations P2.1 has not frozen and fills their default output.
-        // zh-CN: 看板 Q24: P2.1 尚未冻结的操作由插件判断选项并填写默认输出.
-        val overlay = plan(MediaStudioOps.OVERLAY, options = mapOf("overlays" to listOf(mapOf("text" to "hi")), "anything" to true, "absent" to null))
-        assertNull(overlay.output)
-        assertEquals(mapOf("overlays" to listOf(mapOf("text" to "hi")), "anything" to true), overlay.options)
-        // A frames output may name a directory; other unchecked outputs still must be absolute files.
-        // zh-CN: frames 的输出可以是目录; 其他未校验操作的输出仍须为绝对文件路径.
-        assertEquals("/sdcard/frames/", plan(MediaStudioOps.FRAMES, output = "/sdcard/frames/").output)
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { plan(MediaStudioOps.TO_GIF, output = "/sdcard/gif/") })
-        // Unchecked outputs keep any extension. zh-CN: 未校验操作的输出保留任意扩展名.
-        assertEquals("/sdcard/out.gif", plan(MediaStudioOps.TO_GIF, output = "/sdcard/out.gif").output)
+        // Board Q24: the plugin judges the options of operations it has not frozen yet (compose and the subtitle
+        // operations) and fills their default output.
+        // zh-CN: 看板 Q24: 插件尚未冻结的操作 (compose 与字幕操作) 由插件判断选项并填写默认输出.
+        val burn = plan(MediaStudioOps.BURN_SUBTITLES, options = mapOf("subtitles" to "/sdcard/a.srt", "anything" to true, "absent" to null))
+        assertNull(burn.output)
+        assertEquals(mapOf("subtitles" to "/sdcard/a.srt", "anything" to true), burn.options)
+        // Unchecked outputs keep any extension but still must be absolute files.
+        // zh-CN: 未校验操作的输出保留任意扩展名, 但仍须为绝对文件路径.
+        assertEquals("/sdcard/out.mkv", plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/out.mkv").output)
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/dir/") })
         val compose = MediaStudioRequests.plan(
             MediaStudioOps.COMPOSE, emptyList(), null, emptyMap(), "token", "/s", { false },
             timeline = mapOf("clips" to listOf(mapOf("src" to "/a.mp4"))), registerMedia = false,
@@ -163,5 +245,36 @@ class MediaStudioRequestsTest {
         assertTrue(MediaStudioRequests.isAudioOutput(MediaStudioOps.AUDIO_MIX))
         assertTrue(MediaStudioRequests.isAudioOutput(MediaStudioOps.EXTRACT_AUDIO))
         assertFalse(MediaStudioRequests.isAudioOutput(MediaStudioOps.REMOVE_AUDIO))
+        assertFalse(MediaStudioRequests.isAudioOutput(MediaStudioOps.TO_GIF))
+    }
+
+    @Test
+    fun overlayAndTheAudioOperationsNeedTheirEncoders() {
+        val overlays = mapOf("overlays" to listOf(mapOf("type" to "text", "text" to "hi")))
+        assertEquals(
+            "this device has no H.265 encoder; use codec h264",
+            messageOf { plan(MediaStudioOps.OVERLAY, options = overlays + ("codec" to "h265"), encoders = setOf("h264", "aac")) },
+        )
+        assertEquals("this device has no H.264 encoder", messageOf { plan(MediaStudioOps.OVERLAY, options = overlays, encoders = setOf("aac")) })
+        val twoInputs = listOf("/a.wav", "/b.wav")
+        assertEquals("this device has no AAC encoder", messageOf { plan(MediaStudioOps.AUDIO_MIX, inputs = twoInputs, encoders = setOf("h264")) })
+        assertEquals(
+            "this device has no FLAC encoder",
+            messageOf { plan(MediaStudioOps.AUDIO_CONCAT, inputs = twoInputs, output = "/sdcard/x.flac", encoders = setOf("aac")) },
+        )
+        // WAV, frames, frame, thumbnail and toGif need no encoder. zh-CN: WAV, frames, frame, thumbnail 与 toGif 不需要编码器.
+        plan(MediaStudioOps.AUDIO_VOLUME, inputs = listOf("/a.wav"), output = "/sdcard/x.wav", options = mapOf("gain" to 2.0), encoders = emptySet())
+        plan(MediaStudioOps.FRAMES, options = mapOf("count" to 3.0), encoders = emptySet())
+        plan(MediaStudioOps.THUMBNAIL, encoders = emptySet())
+        plan(MediaStudioOps.TO_GIF, encoders = emptySet())
+
+        // OGG needs the MediaMuxer of Android 10, checked first and even without an encoder list.
+        // zh-CN: OGG 需要 Android 10 的 MediaMuxer, 最先检查, 没有编码器列表时也检查.
+        val ogg = plan(MediaStudioOps.AUDIO_CONVERT, inputs = listOf("/a.wav"), options = mapOf("format" to "ogg"))
+        assertEquals("ogg output needs Android 10 (API 29) or later", messageOf { MediaStudioRequests.checkEncoders(ogg, null, oggMuxer = false) })
+        assertEquals("ogg output needs Android 10 (API 29) or later", messageOf { MediaStudioRequests.checkEncoders(ogg, setOf("aac"), oggMuxer = false) })
+        assertEquals("this device has no Opus encoder", messageOf { MediaStudioRequests.checkEncoders(ogg, setOf("aac"), oggMuxer = true) })
+        MediaStudioRequests.checkEncoders(ogg, setOf("opus"), oggMuxer = true)
+        MediaStudioRequests.checkEncoders(plan(MediaStudioOps.AUDIO_SPEED, inputs = listOf("/a.wav"), options = mapOf("factor" to 2.0)), null, oggMuxer = false)
     }
 }

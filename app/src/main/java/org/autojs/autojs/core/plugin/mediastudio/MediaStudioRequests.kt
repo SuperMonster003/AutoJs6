@@ -8,10 +8,10 @@ import java.util.TimeZone
 
 /**
  * One checked submit request (`docs/dev/media-studio-plugin-protocol.md`, "submit"): [options] and [timeline] hold the
- * normalized values of [MediaStudioValues]; [output] is the explicit or default path (null only for operations the host
- * does not check yet, whose default the plugin fills, board Q24).
- * zh-CN: 一个经校验的 submit 请求 (协议文档 "submit" 一节): [options] 与 [timeline] 为 [MediaStudioValues] 规整后的值; [output] 为显式或默认路径
- * (只有宿主尚未校验的操作为 null, 由插件填默认值, 看板 Q24).
+ * normalized values of [MediaStudioValues]; [output] is the explicit or default path, a folder for `frames` (null only
+ * for operations the host does not check yet, whose default the plugin fills, board Q24).
+ * zh-CN: 一个经校验的 submit 请求 (协议文档 "submit" 一节): [options] 与 [timeline] 为 [MediaStudioValues] 规整后的值; [output] 为显式或默认路径,
+ * `frames` 为文件夹 (只有宿主尚未校验的操作为 null, 由插件填默认值, 看板 Q24).
  */
 data class MediaStudioRequest(
     val op: String,
@@ -22,7 +22,11 @@ data class MediaStudioRequest(
     val timeline: Map<String, Any>? = null,
     val registerMedia: Boolean = true,
     val origin: String = MediaStudioContract.ORIGIN_SCRIPT,
-    /** The audio format of `extractAudio` (`m4a`, `wav`, `flac` or `ogg`), null for other operations. zh-CN: `extractAudio` 的音频格式, 其他操作为 null. */
+    /**
+     * The audio container of the audio operations (`extractAudio`, `audio*`: `m4a`, `wav`, `flac` or `ogg`), null for
+     * other operations.
+     * zh-CN: 音频操作 (`extractAudio`, `audio*`) 的音频容器 (`m4a`, `wav`, `flac` 或 `ogg`), 其他操作为 null.
+     */
     val audioFormat: String? = null,
 )
 
@@ -30,14 +34,16 @@ data class MediaStudioRequest(
  * The submit checks the host runs before any Binder call, in the plugin's order (hand-over note `3-slate-p2-notes.md`,
  * section 2, checks 1 - 10 and 14) and with its messages: the envelope (op, inputs, host token), absolute input paths,
  * the explicit output and its extension, the options ([MediaStudioOptionRules]), the default output of roadmap D14, and
- * the encoders the plugin advertises. Files, storage access and the task queue are the plugin's to judge. Pure Kotlin.
+ * the encoders the plugin advertises. Files, storage access and the task queue are the plugin's to judge. Copied from
+ * the plugin's `core/RequestPlanner.kt` (2026-11-06, P2.1 - P2.5). Pure Kotlin.
  * zh-CN: 宿主在任何 Binder 调用之前进行的 submit 检查, 顺序与消息同插件 (交接笔记 `3-slate-p2-notes.md` 第 2 节第 1 - 10 与 14 项): 外层字段
  * (op, 输入, 宿主 token), 输入为绝对路径, 显式输出及其扩展名, 选项 ([MediaStudioOptionRules]), 路线图 D14 的默认输出, 插件声明的编码器. 文件,
- * 存储权限与任务队列由插件判断. 纯 Kotlin.
+ * 存储权限与任务队列由插件判断. 照插件 `core/RequestPlanner.kt` 复制 (2026-11-06, P2.1 - P2.5). 纯 Kotlin.
  */
 object MediaStudioRequests {
 
     const val VIDEO_EXTENSION = "mp4"
+    const val GIF_EXTENSION = "gif"
 
     /** Encoder ids of `mediaStudioVideoEncoders` / `mediaStudioAudioEncoders`. zh-CN: 能力键中的编码器 id. */
     const val ENCODER_H264 = "h264"
@@ -46,10 +52,17 @@ object MediaStudioRequests {
     const val ENCODER_FLAC = "flac"
     const val ENCODER_OPUS = "opus"
 
+    /** Video operations whose `codec` option needs an encoder. zh-CN: `codec` 选项需要编码器的视频操作. */
+    private val VIDEO_ENCODING_OPS = setOf(
+        MediaStudioOps.CONCAT, MediaStudioOps.SPEED, MediaStudioOps.TRANSFORM, MediaStudioOps.TRANSCODE, MediaStudioOps.OVERLAY,
+    )
+
     /**
-     * Checks one request; [taken] says whether a default candidate is in use (an existing file, or the output of an
-     * unfinished task of this script), [encoders] are the advertised encoder ids or null when the plugin did not say.
-     * zh-CN: 校验一个请求; [taken] 判断默认候选路径是否已被占用 (文件已存在, 或本脚本未完成任务的输出), [encoders] 为插件声明的编码器 id, 未说明时为 null.
+     * Checks one request; [taken] says whether a default candidate is in use (an existing file or folder, or the output
+     * of an unfinished task of this script), [encoders] are the advertised encoder ids or null when the plugin did not
+     * say.
+     * zh-CN: 校验一个请求; [taken] 判断默认候选路径是否已被占用 (文件或文件夹已存在, 或本脚本未完成任务的输出), [encoders] 为插件声明的编码器 id,
+     * 未说明时为 null.
      */
     fun plan(
         op: String?,
@@ -78,97 +91,128 @@ object MediaStudioRequests {
         paths.firstOrNull { !it.startsWith("/") }?.let { throw invalid("inputs must be absolute paths, got $it") }
 
         val checked = op in MediaStudioOptionRules.CHECKED_OPS
+        val kind = MediaStudioOutputKind.of(op)
         var values = options
-        val explicitOutput = output?.takeIf { it.isNotBlank() }
-        if (explicitOutput != null) {
-            if (!explicitOutput.startsWith("/") || (op != MediaStudioOps.FRAMES && explicitOutput.endsWith("/"))) {
+        var explicitOutput = output?.takeIf { it.isNotBlank() }
+        if (explicitOutput != null && kind == MediaStudioOutputKind.DIRECTORY) {
+            if (!explicitOutput.startsWith("/")) throw invalid("output must be an absolute folder path, got $explicitOutput")
+            explicitOutput = explicitOutput.trimEnd('/').ifEmpty { "/" }
+        } else if (explicitOutput != null) {
+            if (!explicitOutput.startsWith("/") || explicitOutput.endsWith("/")) {
                 throw invalid("output must be an absolute file path, got $explicitOutput")
             }
-            if (checked) values = checkOutputExtension(op, explicitOutput, values)
+            if (checked) values = checkOutputExtension(kind, explicitOutput.substringAfterLast('/'), values)
         }
         val normalized = values.filterValues { it != null }.mapValues { it.value!! }
         if (!checked) {
             return MediaStudioRequest(op, paths, explicitOutput, normalized, hostToken, timeline, registerMedia)
         }
-        val audioFormat = MediaStudioOptionRules.check(op, paths.size, values)
-        val resolved = explicitOutput ?: defaultOutput(op, paths, audioFormat, storageRoot, taken, clock(), zone())
+        val format = MediaStudioOptionRules.check(op, paths.size, values)
+        val audioFormat = format.takeIf { kind == MediaStudioOutputKind.AUDIO }
+        val resolved = explicitOutput ?: defaultOutput(op, paths, kind, format, storageRoot, taken, clock(), zone())
         return MediaStudioRequest(op, paths, resolved, normalized, hostToken, timeline, registerMedia, audioFormat = audioFormat)
             .also { checkEncoders(it, encoders) }
     }
 
     /**
      * Check 14 of the plugin: the encoder [request] needs is among [encoders] (the advertised
-     * `mediaStudioVideoEncoders` + `mediaStudioAudioEncoders`); skipped when [encoders] is null (the plugin did not say).
-     * zh-CN: 插件的第 14 项检查: [request] 所需的编码器在 [encoders] (声明的视频与音频编码器) 之中; [encoders] 为 null (插件未说明) 时跳过.
+     * `mediaStudioVideoEncoders` + `mediaStudioAudioEncoders`), skipped when [encoders] is null (the plugin did not say);
+     * an OGG output also needs the MediaMuxer of Android 10 (API 29) ([oggMuxer], checked even without [encoders]).
+     * zh-CN: 插件的第 14 项检查: [request] 所需的编码器在 [encoders] (声明的视频与音频编码器) 之中, [encoders] 为 null (插件未说明) 时跳过;
+     * OGG 输出另需 Android 10 (API 29) 的 MediaMuxer ([oggMuxer], 没有 [encoders] 时也检查).
      */
-    fun checkEncoders(request: MediaStudioRequest, encoders: Set<String>?) {
-        if (request.op in MediaStudioOptionRules.CHECKED_OPS) checkEncoders(request.op, request.options, request.audioFormat, encoders)
+    fun checkEncoders(request: MediaStudioRequest, encoders: Set<String>?, oggMuxer: Boolean = true) {
+        if (request.op in MediaStudioOptionRules.CHECKED_OPS) checkEncoders(request.op, request.options, request.audioFormat, encoders, oggMuxer)
     }
 
     /** Whether [op] writes audio, so its default goes to `Music/`. zh-CN: [op] 是否输出音频, 决定默认目录是否为 `Music/`. */
-    fun isAudioOutput(op: String): Boolean = op == MediaStudioOps.EXTRACT_AUDIO || op in MediaStudioOps.AUDIO
+    fun isAudioOutput(op: String): Boolean = MediaStudioOutputKind.of(op) == MediaStudioOutputKind.AUDIO
 
-    private fun checkOutputExtension(op: String, output: String, options: Map<String, Any?>): Map<String, Any?> {
-        val name = output.substringAfterLast('/')
+    /**
+     * The options with `format` filled from the output [name], after checking its extension against [kind]; a given
+     * `format` must match the extension.
+     * zh-CN: 按 [kind] 检查输出 [name] 的扩展名后, 返回由扩展名补上 `format` 的选项; 已给出的 `format` 必须与扩展名一致.
+     */
+    private fun checkOutputExtension(kind: MediaStudioOutputKind, name: String, options: Map<String, Any?>): Map<String, Any?> {
         val extension = if (name.lastIndexOf('.') > 0) name.substringAfterLast('.').lowercase() else ""
-        if (op == MediaStudioOps.EXTRACT_AUDIO) {
-            if (extension !in MediaStudioOptionRules.AUDIO_FORMATS) {
-                throw MediaStudioErrorMapper.failure(
-                    MediaStudioErrorCodes.UNSUPPORTED_FORMAT,
-                    "audio output must end with ${MediaStudioOptionRules.AUDIO_FORMATS.joinToString { ".$it" }}, got $name",
-                )
-            }
-            val format = options["format"]
-            if (format == null) return options + ("format" to extension)
-            if (format is String && format != extension && format in MediaStudioOptionRules.AUDIO_FORMATS) {
+        val format = options["format"]
+        fun filled(id: String, known: Collection<String>, same: (String) -> Boolean): Map<String, Any?> = when {
+            format == null -> options + ("format" to id)
+            format is String && format in known && !same(format) ->
                 throw invalid("options.format $format does not match the output extension .$extension")
+            else -> options
+        }
+        return when (kind) {
+            MediaStudioOutputKind.AUDIO -> {
+                if (extension !in MediaStudioOptionRules.AUDIO_FORMATS) {
+                    throw unsupported("audio output must end with ${MediaStudioOptionRules.AUDIO_FORMATS.joinToString { ".$it" }}, got $name")
+                }
+                filled(extension, MediaStudioOptionRules.AUDIO_FORMATS) { it == extension }
             }
-            return options
+            MediaStudioOutputKind.IMAGE -> {
+                val image = MediaStudioOptionRules.imageFormatOf(extension)
+                    ?: throw unsupported("image output must end with .png, .jpg or .jpeg, got $name")
+                filled(extension, MediaStudioOptionRules.IMAGE_FORMATS) { MediaStudioOptionRules.imageFormatOf(it) == image }
+            }
+            MediaStudioOutputKind.GIF -> options.also {
+                if (extension != GIF_EXTENSION) throw unsupported("GIF output must end with .$GIF_EXTENSION, got $name")
+            }
+            MediaStudioOutputKind.VIDEO -> options.also {
+                if (extension != VIDEO_EXTENSION) throw unsupported("video output must end with .$VIDEO_EXTENSION, got $name")
+            }
+            MediaStudioOutputKind.DIRECTORY -> options
         }
-        if (extension != VIDEO_EXTENSION) {
-            throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.UNSUPPORTED_FORMAT, "video output must end with .$VIDEO_EXTENSION, got $name")
-        }
-        return options
     }
 
     private fun defaultOutput(
         op: String,
         inputs: List<String>,
-        audioFormat: String?,
+        kind: MediaStudioOutputKind,
+        format: String?,
         storageRoot: String,
         taken: (String) -> Boolean,
         now: Long,
         zone: TimeZone,
     ): String {
-        val candidate = MediaStudioOutputPaths.defaultOutput(
-            storageRoot = storageRoot,
-            sourcePath = inputs.singleOrNull(),
-            op = op,
-            extension = audioFormat ?: VIDEO_EXTENSION,
-            audio = audioFormat != null,
-            timestampMillis = now,
-            zone = zone,
-        )
-        return MediaStudioOutputPaths.uniquePath(candidate, taken)
+        // Concat and audioMix have no single source, so their default name uses the fallback (roadmap D14).
+        // zh-CN: 拼接与混音没有单一来源, 默认文件名用后备名 (路线图 D14).
+        val source = inputs.singleOrNull()
+        val candidate = when (kind) {
+            MediaStudioOutputKind.DIRECTORY ->
+                MediaStudioOutputPaths.defaultDirectory(storageRoot, kind) + "/" + MediaStudioOutputPaths.defaultBaseName(source, op, now, zone)
+            else -> MediaStudioOutputPaths.defaultOutput(
+                storageRoot = storageRoot,
+                sourcePath = source,
+                op = op,
+                extension = when (kind) {
+                    MediaStudioOutputKind.AUDIO, MediaStudioOutputKind.IMAGE -> format ?: error("no format for $op")
+                    MediaStudioOutputKind.GIF -> GIF_EXTENSION
+                    else -> VIDEO_EXTENSION
+                },
+                kind = kind,
+                timestampMillis = now,
+                zone = zone,
+            )
+        }
+        return MediaStudioOutputPaths.uniquePath(candidate, folder = kind == MediaStudioOutputKind.DIRECTORY, taken)
     }
 
-    private fun checkEncoders(op: String, options: Map<String, Any?>, audioFormat: String?, encoders: Set<String>?) {
+    private fun checkEncoders(op: String, options: Map<String, Any?>, audioFormat: String?, encoders: Set<String>?, oggMuxer: Boolean) {
+        if (audioFormat == "ogg" && !oggMuxer) throw unsupported("ogg output needs Android 10 (API 29) or later")
         if (encoders == null) return
-        when (op) {
-            MediaStudioOps.CONCAT, MediaStudioOps.SPEED, MediaStudioOps.TRANSFORM, MediaStudioOps.TRANSCODE -> {
-                val codec = options["codec"] as? String ?: MediaStudioOptionRules.CODEC_H264
-                if (codec == MediaStudioOptionRules.CODEC_H265 && ENCODER_H265 !in encoders) {
-                    throw unsupported("this device has no H.265 encoder; use codec h264")
-                }
-                if (codec == MediaStudioOptionRules.CODEC_H264 && ENCODER_H264 !in encoders) {
-                    throw unsupported("this device has no H.264 encoder")
-                }
+        if (op in VIDEO_ENCODING_OPS) {
+            val codec = options["codec"] as? String ?: MediaStudioOptionRules.CODEC_H264
+            if (codec == MediaStudioOptionRules.CODEC_H265 && ENCODER_H265 !in encoders) {
+                throw unsupported("this device has no H.265 encoder; use codec h264")
             }
-            MediaStudioOps.EXTRACT_AUDIO -> when (audioFormat) {
-                "m4a" -> if (ENCODER_AAC !in encoders) throw unsupported("this device has no AAC encoder")
-                "flac" -> if (ENCODER_FLAC !in encoders) throw unsupported("this device has no FLAC encoder")
-                "ogg" -> if (ENCODER_OPUS !in encoders) throw unsupported("this device has no Opus encoder")
+            if (codec == MediaStudioOptionRules.CODEC_H264 && ENCODER_H264 !in encoders) {
+                throw unsupported("this device has no H.264 encoder")
             }
+        }
+        when (audioFormat) {
+            "m4a" -> if (ENCODER_AAC !in encoders) throw unsupported("this device has no AAC encoder")
+            "flac" -> if (ENCODER_FLAC !in encoders) throw unsupported("this device has no FLAC encoder")
+            "ogg" -> if (ENCODER_OPUS !in encoders) throw unsupported("this device has no Opus encoder")
         }
     }
 

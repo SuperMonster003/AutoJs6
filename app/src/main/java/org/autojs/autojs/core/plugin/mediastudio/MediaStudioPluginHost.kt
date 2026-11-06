@@ -231,7 +231,7 @@ object MediaStudioPluginHost {
         try {
             return withContext(Dispatchers.IO) {
                 val target = selectForCall(context)
-                MediaStudioRequests.checkEncoders(request, advertisedEncoders(target))
+                MediaStudioRequests.checkEncoders(request, advertisedEncoders(target), oggMuxer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 val bundle = MediaStudioBundles.submit(request)
                 val call = lease(context, target, MediaStudioContract.CALL_TIMEOUT_MS, "submit", { late: Submitted -> runCatching { late.proxy.cancel(late.taskId) } }) { proxy ->
                     Submitted(proxy, proxy.submit(bundle, relay))
