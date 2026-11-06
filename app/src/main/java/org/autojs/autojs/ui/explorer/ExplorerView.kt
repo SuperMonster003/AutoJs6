@@ -3,6 +3,7 @@ package org.autojs.autojs.ui.explorer
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Build
 import android.util.AttributeSet
 import android.util.Log
@@ -11,7 +12,9 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import androidx.core.view.ViewCompat
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -47,8 +50,10 @@ import org.autojs.autojs.model.explorer.PrivilegedExplorerAccess
 import org.autojs.autojs.model.explorer.PrivilegedExplorerItem
 import org.autojs.autojs.model.script.ScriptFile
 import org.autojs.autojs.model.script.Scripts
+import org.autojs.autojs.permission.AllFilesAccessPermission
 import org.autojs.autojs.project.ProjectConfig
 import org.autojs.autojs.theme.ThemeColor
+import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.theme.widget.ThemeColorSwipeRefreshLayout
 import org.autojs.autojs.ui.common.ScriptOperations
 import org.autojs.autojs.ui.explorer.ExplorerProjectToolbar.OnOperateListener
@@ -58,6 +63,7 @@ import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.EnvironmentUtils.externalStoragePath
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.ViewUtils.showSnack
+import org.autojs.autojs.util.WorkingDirectoryAutoCreatePolicy
 import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.autojs.util.WorkingDirectoryUtils.path
 import org.autojs.autojs6.R
@@ -130,6 +136,13 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     private var mDirectoryAccessMode: PrivilegedAccessMode? = null
     private var mDirectoryAccessFailed = false
     private var mDirectoryNavigationPending = false
+    private var mAccessErrorPanel: ExplorerAccessErrorPolicy.Panel? = null
+    private var mAutoCreateAttemptedPath: String? = null
+    private var mAutoCreateRequest: Disposable? = null
+
+    /** The error panel asks for storage access (D2); regaining focus with the access granted reloads the page. */
+    internal val isAwaitingStoragePermission: Boolean
+        get() = mAccessErrorPanel?.state == ExplorerAccessErrorPolicy.State.PERMISSION_REQUIRED
 
     val privilegedAccessMode: PrivilegedAccessMode?
         get() = mDirectoryAccessMode
@@ -575,8 +588,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             mPathMenu = ExplorerPathMenu(this, binding.explorerPathRow, binding.explorerPathMore)
             binding.explorerPathMore.setOnClickListener { mPathMenu?.toggle() }
             binding.explorerAccessNotice.setOnClickListener { showDirectoryAccessOptions() }
-            binding.explorerAccessRetry.setOnClickListener { refreshFromPathMenu() }
-            binding.explorerAccessSettings.setOnClickListener { showDirectoryAccessOptions() }
+            binding.explorerAccessPrimary.setOnClickListener { mAccessErrorPanel?.let { runAccessErrorAction(it.primary) } }
+            binding.explorerAccessSecondary.setOnClickListener { mAccessErrorPanel?.let { runAccessErrorAction(it.secondary) } }
             binding.archiveFilenameEncoding.setOnClickListener {
                 showArchiveFilenameEncodingDialog()
             }
@@ -684,6 +697,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         super.onDetachedFromWindow()
         mPathMenu?.dismiss()
         mDirectoryAccessUi.detach()
+        mAutoCreateRequest?.dispose()
+        mAutoCreateRequest = null
         mPrivilegedOperations.detach()
         mDirectoryAccessMode = null
         mArchiveCoordinator.release()
@@ -1469,6 +1484,10 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         mPathMenu?.dismiss()
         mDirectoryAccessFailed = false
         mDirectoryNavigationPending = true
+        mAccessErrorPanel = null
+        mAutoCreateAttemptedPath = null
+        mAutoCreateRequest?.dispose()
+        mAutoCreateRequest = null
         binding?.explorerAccessError?.isVisible = false
         binding?.explorerItemList?.isVisible = false
         mProjectToolbar.clearProject()
@@ -1499,6 +1518,43 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     }
 
     internal fun showDirectoryAccessOptions() = mDirectoryAccessUi.showOptions()
+
+    private fun runAccessErrorAction(action: ExplorerAccessErrorPolicy.Action) = when (action) {
+        ExplorerAccessErrorPolicy.Action.GRANT_PERMISSION -> mDirectoryAccessUi.requestAllFilesAccess()
+        ExplorerAccessErrorPolicy.Action.REFRESH -> refreshFromPathMenu()
+        ExplorerAccessErrorPolicy.Action.ACCESS_OPTIONS -> showDirectoryAccessOptions()
+    }
+
+    /** The page is the stored working directory inside shared storage, read with standard access (D1 / D2). */
+    private fun isAutoCreatableWorkingDirectory(page: ExplorerPage): Boolean {
+        if (mDirectoryAccessMode != null || page is ArchiveExplorerPage || mArchiveNavigationState != null) return false
+        val target = WorkingDirectoryAutoCreatePolicy.creatableTarget(WorkingDirectoryUtils.path, externalStoragePath) ?: return false
+        return WorkingDirectoryAutoCreatePolicy.normalize(page.path) == target
+    }
+
+    private fun showAccessError(page: ExplorerPage, error: Throwable) {
+        val failure = ExplorerDirectoryAccessUi.failureOf(error)
+        val panel = ExplorerAccessErrorPolicy.resolve(
+            ExplorerAccessErrorPolicy.Input(
+                failure = failure,
+                isWorkingDirectory = isAutoCreatableWorkingDirectory(page),
+                hasStoragePermission = AllFilesAccessPermission(context).has(),
+                isRestrictedPath = ExplorerStorageCatalog.isAndroidRestrictedPath(page.path),
+                apiLevel = Build.VERSION.SDK_INT,
+            ),
+        )
+        mAccessErrorPanel = panel
+        val binding = binding ?: return
+        binding.explorerAccessErrorMessage.text = ExplorerDirectoryAccessUi.errorMessage(context, page.path, panel, error)
+        binding.explorerAccessPrimary.apply {
+            setText(ExplorerDirectoryAccessUi.actionText(panel.primary))
+            val color = ThemeColorManager.colorPrimary
+            ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(color))
+            setTextColor(if (ColorUtils.calculateLuminance(color) > 0.5) Color.BLACK else Color.WHITE)
+        }
+        binding.explorerAccessSecondary.setText(ExplorerDirectoryAccessUi.actionText(panel.secondary))
+        binding.explorerAccessError.isVisible = true
+    }
 
     internal fun setDirectoryAccessMode(mode: PrivilegedAccessMode?) {
         mPathMenu?.dismiss()
@@ -1873,6 +1929,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 if (currentPageState !== pageState || mExplorer !== explorer) return@subscribe
                 mDirectoryAccessFailed = false
                 mDirectoryNavigationPending = false
+                mAccessErrorPanel = null
+                mAutoCreateAttemptedPath = null
                 binding?.explorerAccessError?.isVisible = false
                 binding?.explorerItemList?.isVisible = true
                 updateDirectoryAccessState()
@@ -1896,6 +1954,24 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             }, { e ->
                 if (currentPageState !== pageState || mExplorer !== explorer) return@subscribe
                 Log.e(LOG_TAG, "refreshCurrentPage() failed", e)
+                // D1 c: a missing working directory is created silently when the access is there, without showing a
+                // panel first; a second failure for the same page falls through to the panel.
+                // zh-CN: D1 c: 已有权限而工作目录缺失时静默创建, 不先显示面板; 同一页面再次失败时才显示面板.
+                if (ExplorerAccessErrorPolicy.shouldCreateSilently(
+                        failure = ExplorerDirectoryAccessUi.failureOf(e),
+                        isWorkingDirectory = isAutoCreatableWorkingDirectory(page),
+                        hasStoragePermission = AllFilesAccessPermission(context).has(),
+                        alreadyAttempted = mAutoCreateAttemptedPath == page.path,
+                    )
+                ) {
+                    mAutoCreateAttemptedPath = page.path
+                    mAutoCreateRequest?.dispose()
+                    mAutoCreateRequest = WorkingDirectoryUtils.ensureExists(context) {
+                        mAutoCreateRequest = null
+                        if (currentPageState === pageState && mExplorer === explorer && isAttachedToWindow) refreshCurrentPage()
+                    }
+                    return@subscribe
+                }
                 clearSelection()
                 explorerItemManager = explorerItemManager.cloneConfig()
                 mRefreshMetaByPath = emptyMap()
@@ -1903,8 +1979,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 mDirectoryAccessFailed = true
                 mDirectoryNavigationPending = false
                 binding?.explorerItemList?.isVisible = false
-                binding?.explorerAccessError?.isVisible = true
-                binding?.explorerAccessErrorMessage?.text = ExplorerDirectoryAccessUi.errorMessage(this, e)
+                showAccessError(page, e)
                 updateDirectoryAccessState()
                 updateProjectToolbarVisibility()
             })

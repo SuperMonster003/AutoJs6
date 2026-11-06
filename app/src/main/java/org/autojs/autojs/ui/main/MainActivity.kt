@@ -189,6 +189,9 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity {
         Permissions.registerRequestMultiplePermissionsLauncher(this)
 
         WorkingDirectoryUtils.determineIfNeeded()
+        // D1 a: create the working directory (IO thread) when storage access is already there.
+        // zh-CN: D1 a: 已有存储权限时创建工作目录 (IO 线程).
+        WorkingDirectoryUtils.ensureExists(this)
         if (ExplorerViewStateLifecyclePolicy.shouldClearOnCreate(savedInstanceState != null)) {
             ExplorerView.clearViewStates()
         }

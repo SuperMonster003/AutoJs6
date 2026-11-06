@@ -28,6 +28,7 @@ import org.autojs.autojs.ui.wizard.WizardUi.ReturnResult
 import org.autojs.autojs.ui.wizard.WizardUi.showAndAwait
 import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.ViewUtils
+import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.autojs6.R
 import rikka.shizuku.Shizuku
 
@@ -129,14 +130,25 @@ object PermissionWizardRunner {
         return requestRuntime(activity, arrayOf(permission), PermissionWizardEntry.POST_NOTIFICATIONS) { helper.config() }
     }
 
+    /**
+     * Asks for all files access (Android 10 and below: the legacy storage permissions) and, once granted, creates the
+     * working directory (docs/explorer/ROADMAP.md D1 b / T3).
+     *
+     * zh-CN: 申请全部文件访问权限 (Android 10 及以下为旧存储权限), 授权后创建工作目录 (docs/explorer/ROADMAP.md D1 b / T3).
+     */
     private suspend fun requestAllFilesAccess(activity: FragmentActivity): ReturnResult {
         val helper = AllFilesAccessPermission(activity)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return openPage(activity) { helper.config() }
-        return requestRuntime(
-            activity,
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
-            PermissionWizardEntry.ALL_FILES_ACCESS,
-        ) { helper.config() }
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            openPage(activity) { helper.config() }
+        } else {
+            requestRuntime(
+                activity,
+                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                PermissionWizardEntry.ALL_FILES_ACCESS,
+            ) { helper.config() }
+        }
+        if (helper.has()) withContext(Dispatchers.IO) { WorkingDirectoryUtils.ensureExistsBlocking(activity) }
+        return result
     }
 
     /** Root and Shizuku commands need no page; without both the ADB guide blocks until it is closed. */

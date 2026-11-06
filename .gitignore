@@ -135,6 +135,9 @@ CLAUDE.md
 !/tools/record/
 !/tools/record/**
 /tools/record/__pycache__/
+!/tools/explorer/
+!/tools/explorer/**
+/tools/explorer/__pycache__/
 
 /gradle/wrappers/backup/
 

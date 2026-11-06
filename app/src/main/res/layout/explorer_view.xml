@@ -148,18 +148,21 @@
                     android:textSize="14sp" />
 
                 <Button
-                    android:id="@+id/explorer_access_retry"
-                    style="?android:attr/borderlessButtonStyle"
+                    android:id="@+id/explorer_access_primary"
+                    style="@style/Widget.AppCompat.Button.Colored"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="16dp"
+                    android:minWidth="160dp"
+                    android:paddingHorizontal="24dp"
                     android:text="@string/text_refresh" />
 
                 <Button
-                    android:id="@+id/explorer_access_settings"
+                    android:id="@+id/explorer_access_secondary"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="@string/text_explorer_access_options" />
 
             </LinearLayout>
