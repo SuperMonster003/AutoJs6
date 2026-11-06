@@ -2,7 +2,11 @@
 <resources>
     <string name="text_create_script_code_too_large">スクリプトが大きすぎるため開けません (%1$d KB, 上限 %2$d KB)</string>
     <string name="text_create_script_code_too_long">スクリプトが長すぎるため開けません (%1$d 文字, 上限 %2$d 文字)</string>
+    <string name="text_create_script_code_uri_denied">スクリプトを読み込めません: プラグインが読み取りを許可していません</string>
+    <string name="text_create_script_code_uri_too_large">スクリプトが大きすぎるため開けません (%1$d KB 超)</string>
+    <string name="text_create_script_code_uri_unreadable">プラグインからスクリプトを読み込めません</string>
     <string name="text_create_script_editor_unavailable">エディターを開けません</string>
+    <string name="text_create_script_invalid_request">新規スクリプトのリクエストが無効です</string>
     <string name="text_create_script_unsaved">新しいスクリプトを開きました (未保存)</string>
     <string name="text_create_script_unsaved_from">%1$s からの新しいスクリプトです (未保存)</string>
 </resources>

@@ -2,7 +2,11 @@
 <resources>
     <string name="text_create_script_code_too_large">Script trop volumineux pour être ouvert (%1$d KB, limite %2$d KB)</string>
     <string name="text_create_script_code_too_long">Script trop long pour être ouvert (%1$d caractères, limite %2$d)</string>
+    <string name="text_create_script_code_uri_denied">Impossible de lire le script: le plugin n\'a pas accordé l\'accès en lecture</string>
+    <string name="text_create_script_code_uri_too_large">Script trop volumineux pour être ouvert (plus de %1$d KB)</string>
+    <string name="text_create_script_code_uri_unreadable">Impossible de lire le script depuis le plugin</string>
     <string name="text_create_script_editor_unavailable">Impossible d\'ouvrir l\'éditeur</string>
+    <string name="text_create_script_invalid_request">Demande de nouveau script non valide</string>
     <string name="text_create_script_unsaved">Nouveau script ouvert, pas encore enregistré</string>
     <string name="text_create_script_unsaved_from">Nouveau script provenant de %1$s, pas encore enregistré</string>
 </resources>

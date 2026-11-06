@@ -34,6 +34,7 @@ import org.autojs.autojs.core.permission.PermissionRequestProxyActivity
 import org.autojs.autojs.core.permission.RequestPermissionCallbacks
 import org.autojs.autojs.core.plugin.typescript.TypeScriptCompilerStartupPrewarm
 import org.autojs.autojs.core.plugin.typescript.TypeScriptProjectSessionPolicy
+import org.autojs.autojs.external.open.CreateScriptRequest
 import org.autojs.autojs.model.explorer.PrivilegedEditSessions
 import org.autojs.autojs.theme.widget.ThemeColorToolbar
 import org.autojs.autojs.ui.BaseActivity
@@ -176,6 +177,7 @@ open class EditActivity :
             trackPrivilegedDocument(documentUri)
             val newDraftKey = documentUri.editorDocumentIdentity()
             draftService.rebindDraftKeyPath(newDraftKey)
+            deleteUnsavedContentFile()
             intent = Intent(intent).apply {
                 data = documentUri
                 removeExtra(EditorView.EXTRA_CONTENT)
@@ -225,8 +227,27 @@ open class EditActivity :
         }
     }
 
+    /**
+     * Deletes the private copy of a CREATE_SCRIPT URI request ([EditorView.EXTRA_CONTENT_FILE]) and drops the extra. Only
+     * files directly in the CREATE_SCRIPT cache directory are deleted, whatever the Intent says.
+     *
+     * zh-CN: 删除 CREATE_SCRIPT URI 请求的私有副本 ([EditorView.EXTRA_CONTENT_FILE]) 并去掉该 extra. 无论 Intent 写了什么, 只删除直接位于
+     * CREATE_SCRIPT 缓存目录中的文件.
+     */
+    private fun deleteUnsavedContentFile() {
+        val path = intent.getStringExtra(EditorView.EXTRA_CONTENT_FILE) ?: return
+        intent = Intent(intent).apply { removeExtra(EditorView.EXTRA_CONTENT_FILE) }
+        val directory = File(cacheDir, CreateScriptRequest.CONTENT_DIRECTORY)
+        Schedulers.io().scheduleDirect {
+            val file = File(path)
+            val inCache = runCatching { file.canonicalFile.parentFile == directory.canonicalFile }.getOrDefault(false)
+            if (inCache && !file.delete() && file.exists()) Log.w(LOG_TAG, "Cannot delete the CREATE_SCRIPT copy ${file.name}")
+        }
+    }
+
     private fun applyPendingSaveAsRecordToIntent(record: EditorPendingSaveAsRecord) {
         val destinationUri = Uri.fromFile(record.destination)
+        deleteUnsavedContentFile()
         intent = Intent(intent).apply {
             data = destinationUri
             removeExtra(EditorView.EXTRA_CONTENT)
@@ -713,6 +734,9 @@ open class EditActivity :
         }
         mPendingSaveAsRegistration?.close()
         mPendingSaveAsRegistration = null
+        if (isFinishing && !isChangingConfigurations) {
+            deleteUnsavedContentFile()
+        }
         draftService.destroy()
         mEditorView.destroy()
         super.onDestroy()
@@ -894,6 +918,23 @@ open class EditActivity :
                 putExtra(EditorView.EXTRA_PATH, path)
                 putExtra(EditorView.EXTRA_NAME, File(path).nameWithoutExtension)
                 putExtra(EditorView.EXTRA_CONTENT, content)
+                putExtra(EditorView.EXTRA_UNSAVED, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            }.startSafely(context, printStackTrace = true)
+
+        /**
+         * Like [editUnsavedScript], with the text in [contentFile], a private copy made by the URI mode of CREATE_SCRIPT
+         * (3-Slate Studio P1.7). The editor deletes the copy when the document gets its file or the editor closes.
+         *
+         * zh-CN: 同 [editUnsavedScript], 文本位于 [contentFile], 即 CREATE_SCRIPT URI 模式生成的私有副本 (3-Slate Studio P1.7). 文档获得文件或编辑器关闭时,
+         * 编辑器删除副本.
+         */
+        @JvmStatic
+        fun editUnsavedScriptFile(context: Context, path: String, contentFile: File): Boolean =
+            newIntent(context).apply {
+                putExtra(EditorView.EXTRA_PATH, path)
+                putExtra(EditorView.EXTRA_NAME, File(path).nameWithoutExtension)
+                putExtra(EditorView.EXTRA_CONTENT_FILE, contentFile.path)
                 putExtra(EditorView.EXTRA_UNSAVED, true)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             }.startSafely(context, printStackTrace = true)

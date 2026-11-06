@@ -2,7 +2,11 @@
 <resources>
     <string name="text_create_script_code_too_large">السيناريو كبير جدا ولا يمكن فتحه (%1$d KB, الحد %2$d KB)</string>
     <string name="text_create_script_code_too_long">السيناريو طويل جدا ولا يمكن فتحه (عدد الأحرف %1$d, الحد %2$d)</string>
+    <string name="text_create_script_code_uri_denied">تعذر قراءة السيناريو: لم تمنح الإضافة إذن القراءة</string>
+    <string name="text_create_script_code_uri_too_large">السيناريو كبير جدا ولا يمكن فتحه (أكثر من %1$d KB)</string>
+    <string name="text_create_script_code_uri_unreadable">تعذر قراءة السيناريو من الإضافة</string>
     <string name="text_create_script_editor_unavailable">تعذر فتح المحرر</string>
+    <string name="text_create_script_invalid_request">طلب السيناريو الجديد غير صالح</string>
     <string name="text_create_script_unsaved">تم فتح سيناريو جديد, لم يتم حفظه بعد</string>
     <string name="text_create_script_unsaved_from">سيناريو جديد من %1$s, لم يتم حفظه بعد</string>
 </resources>

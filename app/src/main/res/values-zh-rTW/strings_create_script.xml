@@ -2,7 +2,11 @@
 <resources>
     <string name="text_create_script_code_too_large">指令碼過大, 無法開啟 (%1$d KB, 上限 %2$d KB)</string>
     <string name="text_create_script_code_too_long">指令碼過長, 無法開啟 (%1$d 個字元, 上限 %2$d)</string>
+    <string name="text_create_script_code_uri_denied">無法讀取指令碼: 外掛未授予讀取權限</string>
+    <string name="text_create_script_code_uri_too_large">指令碼過大, 無法開啟 (超過 %1$d KB)</string>
+    <string name="text_create_script_code_uri_unreadable">無法從外掛讀取指令碼</string>
     <string name="text_create_script_editor_unavailable">無法開啟編輯器</string>
+    <string name="text_create_script_invalid_request">新增指令碼的請求無效</string>
     <string name="text_create_script_unsaved">已開啟新指令碼, 尚未儲存</string>
     <string name="text_create_script_unsaved_from">新指令碼來自 %1$s, 尚未儲存</string>
 </resources>

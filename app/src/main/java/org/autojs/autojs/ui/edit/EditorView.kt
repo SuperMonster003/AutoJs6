@@ -1082,7 +1082,8 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             mInputMethodEnhanceBar.visibility = GONE
         }
         mUnsavedNewDocument = !readOnly && intent.getBooleanExtra(EXTRA_UNSAVED, false) &&
-            intent.getStringExtra(EXTRA_PATH) != null && intent.getStringExtra(EXTRA_CONTENT) != null
+            intent.getStringExtra(EXTRA_PATH) != null &&
+            (intent.getStringExtra(EXTRA_CONTENT) != null || intent.getStringExtra(EXTRA_CONTENT_FILE) != null)
         return handleText(intent)
             .observeOn(AndroidSchedulers.mainThread())
             .doOnNext {
@@ -1617,8 +1618,13 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         }
         syncEditorDocumentPath()
 
+        // The text of an unsaved new document can come from a private copy instead of EXTRA_CONTENT (CREATE_SCRIPT URI mode,
+        // 3-Slate Studio P1.7); the document stays at its own path.
+        // zh-CN: 未保存新文档的文本可以来自私有副本而不是 EXTRA_CONTENT (CREATE_SCRIPT URI 模式, 3-Slate Studio P1.7); 文档仍位于自己的路径.
+        val contentFile = intent.getStringExtra(EXTRA_CONTENT_FILE)?.takeIf { content == null && mUnsavedNewDocument }
         return when {
             content != null -> Observable.just(content)
+            contentFile != null -> loadUri(Uri.fromFile(File(contentFile)))
             uri != null -> loadUri(uri, mPendingCompletedSaveAs?.encoding?.charset)
             else -> Observable.error(IllegalArgumentException("path and content is empty"))
         }
@@ -2611,6 +2617,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
 
                     mEditorLoading = false
                     preservePendingPrivilegedDraft()
+                    preserveUnsavedNewDocument()
                     syncPrimaryMenuState()
 
                     // IMPORTANT: end loading UI on success.
@@ -8272,6 +8279,13 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
 
         /** With [EXTRA_PATH] and [EXTRA_CONTENT]: a new document whose file is created on the first save. zh-CN: 与 [EXTRA_PATH] 和 [EXTRA_CONTENT] 一起使用: 首次保存时才创建文件的新文档. */
         const val EXTRA_UNSAVED = "unsaved"
+
+        /**
+         * With [EXTRA_UNSAVED] in place of [EXTRA_CONTENT]: path of a private file holding the text (CREATE_SCRIPT URI mode,
+         * text over the Intent limit). The editor deletes it when the document gets its file or the editor closes.
+         * zh-CN: 与 [EXTRA_UNSAVED] 一起代替 [EXTRA_CONTENT]: 存放文本的私有文件路径 (CREATE_SCRIPT URI 模式, 文本超过 Intent 上限). 文档获得文件或编辑器关闭时, 编辑器删除它.
+         */
+        const val EXTRA_CONTENT_FILE = "contentFile"
 
         private const val ACTION_RUN = "editor:run"
         private const val ACTION_FORCE_STOP = "editor:force_stop"

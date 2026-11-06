@@ -995,8 +995,11 @@
 
         <!-- "New script" entry for official plugins (3-Slate Studio D19, AutoJs6CreateScriptContract). -->
         <!-- zh-CN: 官方插件的 "新建脚本" 入口 (3-Slate Studio D19, AutoJs6CreateScriptContract). -->
+        <!-- configChanges: the URI mode (P1.7) reads in the background, a recreation would drop the request. -->
+        <!-- zh-CN: configChanges: URI 模式 (P1.7) 在后台读取, 重建会丢失请求. -->
         <activity
             android:name="org.autojs.autojs.external.open.CreateScriptActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|locale|layoutDirection|uiMode|density"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"

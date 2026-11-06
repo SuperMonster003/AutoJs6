@@ -2,7 +2,11 @@
 <resources>
     <string name="text_create_script_code_too_large">腳本過大, 無法打開 (%1$d KB, 上限 %2$d KB)</string>
     <string name="text_create_script_code_too_long">腳本過長, 無法打開 (%1$d 個字元, 上限 %2$d)</string>
+    <string name="text_create_script_code_uri_denied">無法讀取腳本: 插件未授予讀取權限</string>
+    <string name="text_create_script_code_uri_too_large">腳本過大, 無法打開 (超過 %1$d KB)</string>
+    <string name="text_create_script_code_uri_unreadable">無法從插件讀取腳本</string>
     <string name="text_create_script_editor_unavailable">無法打開編輯器</string>
+    <string name="text_create_script_invalid_request">新建腳本的請求無效</string>
     <string name="text_create_script_unsaved">已打開新腳本, 尚未保存</string>
     <string name="text_create_script_unsaved_from">新腳本來自 %1$s, 尚未保存</string>
 </resources>

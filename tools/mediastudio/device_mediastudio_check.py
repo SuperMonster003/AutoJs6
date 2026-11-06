@@ -1,7 +1,8 @@
-"""Checks the host side of 3-Slate Studio (3-Slate Studio roadmap P1.3 - P1.5) on a device.
+"""Checks the host side of 3-Slate Studio (3-Slate Studio roadmap P1.3 - P1.5, P1.7) on a device.
 
 Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--host-apk APK [--install-host]]
-       [--src MP4] [--screenshot DIR] [--skip-api] [--skip-center] [--skip-create-script] [--measure-binder] [--keep]
+       [--src MP4] [--screenshot DIR] [--skip-api] [--skip-center] [--skip-create-script] [--skip-create-uri]
+       [--measure-binder] [--keep]
 
 1. host / plugin: the installed AutoJs6 versionCode (with --host-apk: whether base.apk is that file, SHA-256;
    --install-host installs it first) and the installed 3-Slate Studio versionCode. The shell resolves the INFO and the
@@ -24,11 +25,21 @@ Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--ho
    activity activities (a START line also appears when an open editor task is only brought to the front). A screenshot of the editor goes to --screenshot. --measure-binder then sends
    multi-byte code of 260000 / 350000 chars, whose launch transaction does not fit the Binder buffer: the system kills the
    host process (and every running script) before the host can refuse, so it is off by default.
+5. create-uri (URI mode, 3-Slate Studio roadmap P1.7): three files are pushed and looked up in MediaStore by a host
+   script (content://media/external/file/<id>, a provider of another package); the host then sends itself codeUri
+   requests: a small file with a suggested name and a 600 KiB file (both opened as unsaved new documents, the second in
+   large file mode; the private copy under cache/create-script has the MD5 of the pushed file, read with run-as on a
+   debuggable host), a 5 MiB file (CODE_TOO_LARGE), a DocumentsProvider URI without a grant and the host's own
+   FileProvider, also with a "0@" user prefix (CODE_URI_DENIED), a missing MediaStore id (CODE_URI_UNREADABLE), a file://
+   URI and a request with both code and codeUri (INVALID_REQUEST). Each attempt is judged from the CreateScriptActivity
+   log line "CREATE_SCRIPT accepted" / "CREATE_SCRIPT refused: <error>" and the new EditActivity records; a refused
+   request leaves no copy. A screenshot of the small document goes to --screenshot. The sender is the host itself, so
+   the read grant of a real sender (ClipData + FLAG_GRANT_READ_URI_PERMISSION) is not exercised here.
 
 Nothing here answers a dialog or taps the screen. Output: PASS / FAIL / INFO per check with the key values. The pushed
 files are removed afterwards unless --keep is given. Restoring the previous host build is left to the caller.
 
-zh-CN: 在设备上检查 3-Slate Studio 的宿主一侧 (3-Slate Studio 路线图 P1.3 - P1.5). 1. 宿主 / 插件: 已装 AutoJs6 的 versionCode (给出
+zh-CN: 在设备上检查 3-Slate Studio 的宿主一侧 (3-Slate Studio 路线图 P1.3 - P1.5, P1.7). 1. 宿主 / 插件: 已装 AutoJs6 的 versionCode (给出
 --host-apk 时比对 base.apk 的 SHA-256, --install-host 先安装) 与已装 3-Slate Studio 的 versionCode; shell 解析插件的 INFO 与 MEDIA_STUDIO 服务.
 2. api (先把宿主启动器活动切到前台, 再经 RunIntentActivity 运行脚本): $video === video, $audio === audio, isAvailable, version; 在 UI 线程上
 (ui.run) 的同步调用报 INVALID_OPTIONS; 不带范围的 trim 在调用插件之前报 INVALID_OPTIONS. 未装插件时 probe, trim, version, tasks 与 probeAsync
@@ -40,7 +51,13 @@ onProgress 剪成 1 s - 4 s, 结果再 probe 一次, trimAsync 剪 2 s, 然后�
 logcat (CREATE_SCRIPT 与 EditActivity 的 ActivityTaskManager START 行, 带 parcel 大小的 TransactionTooLargeException), 发送方异常与 dumpsys
 activity activities 中的 EditActivity 记录判断 (系统只把已打开的编辑器任务切到前台时也有 START 行). 编辑器截图存到 --screenshot.
 --measure-binder 随后发送 260000 / 350000 个字符的多字节代码, 其启动事务放不进 Binder 缓冲区: 系统在宿主拒绝之前杀掉宿主进程 (连同所有运行中的
-脚本), 所以默认不做. 不应答任何对话框, 不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 推送的文件默认在结束后删除 (--keep 保留).
+脚本), 所以默认不做. 5. create-uri (URI 模式, 3-Slate Studio 路线图 P1.7): 推送三个文件, 由宿主脚本在 MediaStore 中查到其 URI
+(content://media/external/file/<id>, 属于其他包的 provider); 然后宿主给自己发送 codeUri 请求: 带建议文件名的小文件与 600 KiB 的文件 (都打开为未保存的
+新文档, 后者进入大文件模式; cache/create-script 下私有副本的 MD5 与推送的文件一致, 在可调试的宿主上用 run-as 读取), 5 MiB 的文件 (CODE_TOO_LARGE),
+没有授权的 DocumentsProvider URI 与宿主自己的 FileProvider, 以及带 "0@" 用户前缀的写法 (CODE_URI_DENIED), 不存在的 MediaStore id (CODE_URI_UNREADABLE),
+file:// URI 与同时带 code 和 codeUri 的请求 (INVALID_REQUEST). 每次尝试按 CreateScriptActivity 的日志行 "CREATE_SCRIPT accepted" /
+"CREATE_SCRIPT refused: <错误码>" 与新增的 EditActivity 记录判断; 被拒的请求不留副本. 小文件文档的截图存到 --screenshot. 发送方是宿主自己,
+所以真实发送方的读取授权 (ClipData + FLAG_GRANT_READ_URI_PERMISSION) 不在这里验证. 不应答任何对话框, 不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 推送的文件默认在结束后删除 (--keep 保留).
 恢复原先的宿主构建由调用方负责.
 """
 import argparse
@@ -193,6 +210,74 @@ intent.putExtra("extra_initial_query", "Slate");
 context.startActivity(intent);
 files.write("@@OUT@@", JSON.stringify({ started: true }));
 """
+
+# The MediaStore content URIs of pushed files (scanned first; FUSE usually indexes them on close already).
+# zh-CN: 推送文件的 MediaStore content URI (先扫描; FUSE 通常在关闭文件时已建立索引).
+MEDIA_LOOKUP_JS = """
+var OUT = "@@OUT@@", PATHS = @@PATHS@@;
+var r = { uris: {} };
+function strings(list) {
+    var a = java.lang.reflect.Array.newInstance(java.lang.String, list.length);
+    for (var i = 0; i < list.length; i++) a[i] = list[i];
+    return a;
+}
+try {
+    var base = android.provider.MediaStore.Files.getContentUri("external");
+    android.media.MediaScannerConnection.scanFile(context, strings(PATHS), null, null);
+    var deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+        var missing = 0;
+        PATHS.forEach(function (p) {
+            if (r.uris[p]) return;
+            var c = context.getContentResolver().query(base, strings(["_id"]), "_data=?", strings([p]), null);
+            try {
+                if (c !== null && c.moveToFirst()) r.uris[p] = String(android.content.ContentUris.withAppendedId(base, c.getLong(0)));
+                else missing++;
+            } finally {
+                if (c !== null) c.close();
+            }
+        });
+        if (!missing) break;
+        sleep(500);
+    }
+} catch (e) {
+    r.error = String(e.message || e).slice(0, 200);
+}
+files.write(OUT, JSON.stringify(r));
+"""
+
+CREATE_URI_JS = """
+var OUT = "@@OUT@@";
+var Intent = android.content.Intent;
+var r = {};
+try {
+    var intent = new Intent("@@ACTION@@").setPackage(context.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    intent.putExtra("codeUri", android.net.Uri.parse("@@URI@@"));
+    if (@@BOTH@@) intent.putExtra("code", "console.log(1);");
+    if ("@@NAME@@") intent.putExtra("suggestedName", "@@NAME@@");
+    intent.putExtra("source", "mediastudio-check");
+    context.startActivity(intent);
+    r.started = true;
+} catch (e) {
+    r.started = false;
+    var j = e.javaException;
+    r.exception = j ? String(j.getClass().getName()) : String(e.name);
+    r.message = String(e.message || e).slice(0, 200);
+}
+try {
+    var dir = String(Packages.org.autojs.autojs.core.pref.Pref.INSTANCE.getScriptDirPath());
+    r.fileExists = "@@NAME@@" ? files.exists(files.join(dir, "@@NAME@@")) : null;
+} catch (e) {
+    r.dirError = String(e.message || e);
+}
+files.write(OUT, JSON.stringify(r));
+"""
+
+CREATE_SCRIPT_TAG = "CreateScriptActivity"
+CONTENT_DIRECTORY = "cache/create-script"
+URI_SMALL_MARKER = "mediastudio-check uri"
+URI_LARGE_BYTES = 600 * 1024
+URI_OVER_BYTES = 5 * 1024 * 1024
 
 results = []
 
@@ -482,6 +567,116 @@ def check_create_script(serial, screenshot_dir, measure_binder):
                f"smallest failed launch parcel {smallest} B" if smallest else "no launch transaction failed")
 
 
+def verdicts_since(serial, since):
+    """The CREATE_SCRIPT verdicts logged since [since] (device epoch seconds): "accepted" or the error code of a refusal."""
+    raw = adb(serial, "logcat", "-d", "-v", "epoch", "-T", f"{since:.3f}", "-s", f"{CREATE_SCRIPT_TAG}:I", check=False, timeout=60)
+    return [match.group(2) or "accepted" for match in re.finditer(r"CREATE_SCRIPT (accepted|refused: (\w+))", raw)]
+
+
+def content_copies(serial):
+    """The URI mode copies of the host as {file name: MD5}, or None when run-as is refused (a host that is not debuggable)."""
+    raw = adb_all(serial, "shell", f"run-as {HOST} sh -c 'cd {CONTENT_DIRECTORY} 2>/dev/null && md5sum * 2>/dev/null; echo run-as-ok'")
+    if "run-as-ok" not in raw:
+        return None
+    return {parts[1]: parts[0] for parts in (line.split() for line in raw.splitlines()) if len(parts) == 2 and len(parts[0]) == 32}
+
+
+def md5(path):
+    digest = hashlib.md5()
+    digest.update(Path(path).read_bytes())
+    return digest.hexdigest()
+
+
+def create_uri_attempt(serial, label, uri, name="", both=False):
+    """Sends one codeUri request from a script in the host; returns (script result, verdicts, new editor instances, new copies or None)."""
+    editors = editor_instances(serial)
+    copies = content_copies(serial)
+    since = device_epoch(serial)
+    result = run_script(serial, f"uri-{label}", fill(CREATE_URI_JS, OUT=f"{REMOTE}/uri-{label}.json", ACTION=ACTION_CREATE_SCRIPT, URI=uri,
+                                                     BOTH="true" if both else "false", NAME=name), timeout=60)
+    verdicts = []
+    deadline = time.time() + 15
+    while time.time() < deadline and not verdicts:
+        time.sleep(1)
+        verdicts = verdicts_since(serial, since)
+    time.sleep(3)
+    opened = len(editor_instances(serial) - editors)
+    after = content_copies(serial)
+    added = None if copies is None or after is None else {k: v for k, v in after.items() if k not in copies}
+    return result, verdicts, opened, added
+
+
+def check_create_uri(serial, screenshot_dir):
+    ts = time.strftime("%Y%m%d%H%M%S")
+    storage = REMOTE.replace("/sdcard/", "/storage/emulated/0/", 1)
+    line = "// " + "a" * 96 + "\n"
+    contents = {
+        "small": f"// {URI_SMALL_MARKER} {ts}\n// 中文 UTF-8\nconsole.log(\"{URI_SMALL_MARKER}\");\n".encode("utf-8"),
+        "large": (line * (URI_LARGE_BYTES // len(line))).encode("ascii"),
+        "over": (line * (URI_OVER_BYTES // len(line))).encode("ascii"),
+    }
+    names = {key: f"uri-{key}-{ts}.js" for key in contents}
+    digests = {}
+    adb(serial, "shell", "mkdir", "-p", REMOTE)
+    for key, data in contents.items():
+        local = Path(tempfile.gettempdir()) / f"mediastudio-check-{serial.replace(':', '_')}-{names[key]}"
+        local.write_bytes(data)
+        digests[key] = md5(local)
+        adb(serial, "push", str(local), f"{REMOTE}/{names[key]}")
+        local.unlink(missing_ok=True)
+    paths = {key: f"{storage}/{names[key]}" for key in contents}
+    found = run_script(serial, "uri-lookup", fill(MEDIA_LOOKUP_JS, OUT=f"{REMOTE}/uri-lookup.json", PATHS=json.dumps(list(paths.values()))), timeout=60)
+    uris = {key: ((found or {}).get("uris") or {}).get(path) for key, path in paths.items()}
+    ok = all(uris.values())
+    report("PASS" if ok else "FAIL", "createUri.mediaStore",
+           ", ".join(f"{key} {uri}" for key, uri in uris.items()) if ok else f"not indexed: {(found or {}).get('error') or uris}")
+    if not ok:
+        return
+    debuggable = content_copies(serial) is not None
+    report("INFO", "createUri.copies", "read with run-as" if debuggable else "run-as refused (host not debuggable): copy MD5 not checked")
+    suggested = f"mediastudio-check-uri-{ts}.js"
+    documents = "content://com.android.externalstorage.documents/document/primary%3ADownload%2F" + \
+                REMOTE.rsplit("/", 1)[-1] + "%2F" + names["small"]
+    attempts = [
+        ("small", uris["small"], suggested, False, "accepted", "small"),
+        ("large", uris["large"], "", False, "accepted", "large"),
+        ("over-4m", uris["over"], "", False, "CODE_TOO_LARGE", None),
+        ("documents-without-grant", documents, "", False, "CODE_URI_DENIED", None),
+        ("own-provider", f"content://{HOST}.fileprovider/cache/{names['small']}", "", False, "CODE_URI_DENIED", None),
+        ("own-provider-user-prefix", f"content://0@{HOST}.fileprovider/cache/{names['small']}", "", False, "CODE_URI_DENIED", None),
+        ("missing-id", "content://media/external/file/2147480000", "", False, "CODE_URI_UNREADABLE", None),
+        ("file-scheme", f"file://{paths['small']}", "", False, "INVALID_REQUEST", None),
+        ("code-and-uri", uris["small"], "", True, "INVALID_REQUEST", None),
+    ]
+    for label, uri, name, both, expected, content in attempts:
+        result, verdicts, opened, added = create_uri_attempt(serial, label, uri, name, both)
+        sent = (result or {}).get("started")
+        detail = f"verdict {'/'.join(verdicts) or 'none'}, +{opened} editor instance"
+        if not sent:
+            detail += f", sender threw {(result or {}).get('exception')}"
+        if expected == "accepted":
+            copy_ok = True
+            if added is not None:
+                copy_ok = list(added.values()) == [digests[content]]
+                detail += f", copy MD5 {'matches' if copy_ok else 'differs from'} the pushed file ({len(added)} new)"
+            if name:
+                detail += f", file exists {(result or {}).get('fileExists')}"
+            ok = sent and verdicts == ["accepted"] and opened == 1 and copy_ok and (not name or (result or {}).get("fileExists") is False)
+        else:
+            left = bool(added)
+            if added is not None:
+                detail += f", copy left {left}"
+            ok = sent and verdicts == [expected] and opened == 0 and not left
+        report("PASS" if ok else "FAIL", f"createUri.{label}", detail)
+        if content:
+            shot = screenshot(serial, screenshot_dir, f"editor-uri-{content}")
+            if shot:
+                report("INFO", f"createUri.{label}.screenshot", str(shot))
+    left = content_copies(serial)
+    if left is not None:
+        report("INFO", "createUri.copiesHeld", f"{len(left)} copies under {CONTENT_DIRECTORY} (kept while their editors are open)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("-s", "--serial", required=True)
@@ -492,6 +687,7 @@ def main():
     parser.add_argument("--skip-api", action="store_true")
     parser.add_argument("--skip-center", action="store_true")
     parser.add_argument("--skip-create-script", action="store_true")
+    parser.add_argument("--skip-create-uri", action="store_true")
     parser.add_argument("--measure-binder", action="store_true", help="also send requests over the Binder bound (kills the host process)")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
@@ -527,6 +723,8 @@ def main():
         report("PASS" if result and result.get("started") else "FAIL", "center.open", str(shot) if shot else "no screenshot directory")
     if not args.skip_create_script:
         check_create_script(serial, args.screenshot, args.measure_binder)
+    if not args.skip_create_uri:
+        check_create_uri(serial, args.screenshot)
     if not args.keep:
         adb(serial, "shell", "rm", "-rf", REMOTE, check=False)
 

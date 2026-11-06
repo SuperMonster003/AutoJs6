@@ -2,7 +2,11 @@
 <resources>
     <string name="text_create_script_code_too_large">스크립트가 너무 커서 열 수 없습니다 (%1$d KB, 최대 %2$d KB)</string>
     <string name="text_create_script_code_too_long">스크립트가 너무 길어서 열 수 없습니다 (%1$d자, 최대 %2$d자)</string>
+    <string name="text_create_script_code_uri_denied">스크립트를 읽을 수 없습니다: 플러그인이 읽기 권한을 부여하지 않았습니다</string>
+    <string name="text_create_script_code_uri_too_large">스크립트가 너무 커서 열 수 없습니다 (%1$d KB 초과)</string>
+    <string name="text_create_script_code_uri_unreadable">플러그인에서 스크립트를 읽을 수 없습니다</string>
     <string name="text_create_script_editor_unavailable">편집기를 열 수 없습니다</string>
+    <string name="text_create_script_invalid_request">새 스크립트 요청이 올바르지 않습니다</string>
     <string name="text_create_script_unsaved">새 스크립트를 열었습니다. 아직 저장되지 않았습니다</string>
     <string name="text_create_script_unsaved_from">%1$s에서 보낸 새 스크립트입니다. 아직 저장되지 않았습니다</string>
 </resources>
