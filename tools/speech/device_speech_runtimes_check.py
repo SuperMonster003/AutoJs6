@@ -1,7 +1,7 @@
 """Checks speech contract version 3 in the Node.js and Bun facades on a device (3-Macaw Speech Q153 (c)).
 
 Usage: py -3.12 -I tools/speech/device_speech_runtimes_check.py -s SERIAL [--runtimes node,bun]
-       [--expect-code CODE[,CODE...]] [--keep]
+       [--expect-code CODE[,CODE...]] [--old-host] [--keep]
 
 The same script runs in the Node.js runtime (autojs6:speech in a project whose project.json declares speech) and in the
 Bun runtime (host.speech with the grant speech.control, set for the run and restored afterwards). It reads:
@@ -295,7 +295,7 @@ def code_of(entry):
     return ((entry or {}).get("error") or {}).get("code")
 
 
-def judge(runtime, steps, expected):
+def judge(runtime, steps, expected, old_host=False):
     p = runtime
     if not steps:
         report("FAIL", f"{p}.run", "no console output")
@@ -333,6 +333,10 @@ def judge(runtime, steps, expected):
         if name == "releaseAll" and prepared:
             report("INFO", f"{p}.{name}", f"{json.dumps(entry)} (a prepare answered, so leases were held)")
             continue
+        if old_host and name != "residentOff":
+            # A host before speech contract version 3 has no release operation: the facade answers FEATURE_UNAVAILABLE.
+            report("PASS" if code_of(entry) == "FEATURE_UNAVAILABLE" else "FAIL", f"{p}.{name}", json.dumps(entry)[:200])
+            continue
         report("PASS" if entry.get("ok") and entry.get("value") == want else "FAIL", f"{p}.{name}", json.dumps(entry)[:200])
     limit = steps.get("residentLimit") or {}
     report("PASS" if code_of(limit) in {"LIMIT_EXCEEDED", "INVALID_OPTIONS"} | set(expected) else "FAIL", f"{p}.residentLimit",
@@ -342,7 +346,7 @@ def judge(runtime, steps, expected):
     if runtime == "node":
         worker = (steps.get("worker") or {}).get("value") or {}
         allowed = set(expected) | {"ok"}
-        good = worker.get("release") == 0 and isinstance(worker.get("enabled"), bool) and worker.get("prepare") in allowed and worker.get("get") in allowed
+        good = worker.get("release") == ("E:FEATURE_UNAVAILABLE" if old_host else 0) and isinstance(worker.get("enabled"), bool) and worker.get("prepare") in allowed and worker.get("get") in allowed
         report("PASS" if good else "FAIL", f"{p}.worker", json.dumps(steps.get("worker"))[:240])
 
 
@@ -351,6 +355,7 @@ def main():
     parser.add_argument("-s", "--serial", required=True)
     parser.add_argument("--runtimes", default="node,bun")
     parser.add_argument("--expect-code", default="FEATURE_UNAVAILABLE")
+    parser.add_argument("--old-host", action="store_true", help="the host predates speech contract version 3 (6.8.0 or a 6.8.1 build without it)")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
     serial, expected = args.serial, set(args.expect_code.split(","))
@@ -367,7 +372,7 @@ def main():
             if runtime == "bun" and saved is None:
                 continue
             try:
-                judge(runtime, run_runtime(serial, runtime, uuid.uuid4().hex[:8]), expected)
+                judge(runtime, run_runtime(serial, runtime, uuid.uuid4().hex[:8]), expected, args.old_host)
             finally:
                 if saved is not None:
                     set_bun_grant(serial, saved)
