@@ -37,16 +37,24 @@ class CameraScriptOptionsTest {
         throw AssertionError()
     }
 
+    /**
+     * 3-Prism Camera roadmap Q41 (b): what the script leaves out is not sent, so the plugin opens the camera, size and
+     * frame rate of its own settings, and later analyses take them too.
+     * zh-CN: 3-Prism Camera 路线图 Q41 (b): 脚本未给出的选项不发送, 由插件按自身设置选择相机, 尺寸与帧率, 之后的分析也沿用.
+     */
     @Test
-    fun openDefaultsToTheBackCameraAndTheDefaultAnalysisSize() {
+    fun openLeavesOutWhatTheScriptLeftOut() {
         val parsed = options.open(null)
-        assertEquals(CameraContract.FACING_BACK, parsed.request.facing)
+        assertNull(parsed.request.facing)
         assertNull(parsed.request.cameraId)
         assertNull(parsed.request.width)
+        assertNull(parsed.request.height)
         assertNull(parsed.request.fps)
+        assertNull(parsed.request.flashMode)
         assertEquals(CameraSessionDefaults(), parsed.defaults)
-        assertEquals(CameraLimits.DEFAULT_ANALYSIS_WIDTH, parsed.defaults.width)
-        assertEquals(CameraLimits.DEFAULT_ANALYSIS_HEIGHT, parsed.defaults.height)
+        assertNull(parsed.defaults.width)
+        assertNull(parsed.defaults.height)
+        assertNull(parsed.defaults.fps)
         assertTrue(parsed.defaults.upright)
         assertFalse(parsed.defaults.mirror)
         assertEquals(parsed, options.open(emptyMap<String, Any?>()))
@@ -125,6 +133,11 @@ class CameraScriptOptionsTest {
         assertFalse(overridden.upright)
         assertFalse(overridden.mirror)
         assertEquals(480, options.analyze(mapOf("resolution" to "640x480"), defaults).height)
+        val unset = options.analyze(null, options.open(null).defaults)
+        assertNull(unset.width)
+        assertNull(unset.height)
+        assertNull(unset.fps)
+        assertEquals(640 to 480, options.analyze(mapOf("resolution" to "640x480"), options.open(null).defaults).let { it.width to it.height })
         invalid { options.analyze(mapOf("facing" to "front"), defaults) }
         invalid { options.analyze(mapOf("fps" to 120.0), defaults) }
     }
@@ -166,7 +179,11 @@ class CameraScriptOptionsTest {
         val plain = options.moduleCapture(null)
         assertFalse(plain.ui)
         assertFalse(plain.lensGiven)
-        assertEquals(CameraContract.FACING_BACK, plain.open.facing)
+        assertNull(plain.open.facing)
+        assertNull(plain.open.cameraId)
+        val plainViewfinder = options.moduleCapture(mapOf("ui" to true))
+        assertNull(plainViewfinder.capture.facing)
+        assertNull(plainViewfinder.capture.cameraId)
         invalid { options.moduleCapture(mapOf("ui" to "true")) }
         invalid { options.moduleCapture(mapOf("fps" to 30.0)) }
         invalid { options.moduleCapture(mapOf("facing" to "front", "id" to "1")) }

@@ -18,12 +18,14 @@ internal class CameraScriptOpaque(val description: String) {
 
 /**
  * The analysis settings a session starts [CameraSession.analyze] with, from the options of `camera.open` (roadmap
- * appendix A.2): `analyze` options override them one by one.
- * zh-CN: 会话执行 [CameraSession.analyze] 时的分析设置, 来自 `camera.open` 的选项 (路线图附录 A.2): `analyze` 的选项逐项覆盖它们.
+ * appendix A.2): `analyze` options override them one by one. A size or frame rate the script left out stays null and is
+ * not sent, so the plugin fills it in from the session and its own settings (3-Prism Camera roadmap Q41 (b)).
+ * zh-CN: 会话执行 [CameraSession.analyze] 时的分析设置, 来自 `camera.open` 的选项 (路线图附录 A.2): `analyze` 的选项逐项覆盖它们. 脚本未给出的尺寸或帧率
+ * 保持为 null 且不发送, 由插件按会话与自身设置补齐 (3-Prism Camera 路线图 Q41 (b)).
  */
 internal data class CameraSessionDefaults(
-    val width: Int = CameraLimits.DEFAULT_ANALYSIS_WIDTH,
-    val height: Int = CameraLimits.DEFAULT_ANALYSIS_HEIGHT,
+    val width: Int? = null,
+    val height: Int? = null,
     val fps: Int? = null,
     val upright: Boolean = true,
     val mirror: Boolean = false,
@@ -66,8 +68,8 @@ internal class CameraScriptOptions(private val resolvePath: (String) -> String =
         )
         request.validated()
         val defaults = CameraSessionDefaults(
-            width = size?.first ?: CameraLimits.DEFAULT_ANALYSIS_WIDTH,
-            height = size?.second ?: CameraLimits.DEFAULT_ANALYSIS_HEIGHT,
+            width = size?.first,
+            height = size?.second,
             fps = fps,
             upright = bool(options, KEY_UPRIGHT, "camera.open") ?: true,
             mirror = bool(options, KEY_MIRROR, "camera.open") ?: false,
@@ -181,7 +183,9 @@ internal class CameraScriptOptions(private val resolvePath: (String) -> String =
             text
         }
         if (facing != null && id != null) throw invalid("$label: facing and id exclude each other")
-        return (facing ?: if (id == null) CameraContract.FACING_BACK else null) to id
+        // Neither given: no key is sent and the plugin opens the camera of its settings (3-Prism Camera roadmap Q41 (b)).
+        // zh-CN: 两者都未给出时不发送键, 由插件打开其设置中的相机 (3-Prism Camera 路线图 Q41 (b)).
+        return facing to id
     }
 
     private fun resolution(options: Map<String, Any?>, label: String): Pair<Int, Int>? {

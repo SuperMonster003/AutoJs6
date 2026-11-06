@@ -157,11 +157,11 @@ oneway interface ICameraSessionCallback {
 | `getCapabilities` | immediate | 10 s | - | the live capability keys | - |
 | `listCameras` | immediate (reads CameraX camera infos) | 10 s | - | `cameras`: at most 16 camera Bundles (below) | `PERMISSION_DENIED` (CameraX needs the permission to enumerate on some devices) |
 | `requestPermission` | returns at once | 10 s | - | `launched` (false when the permission is held already) | `UI_REQUIRES_FOREGROUND` |
-| `openSession` | registers the session and returns; the camera opens on the plugin's own thread | 15 s | `facing` or `cameraId`, optional `width`, `height`, `fps` (defaults of a later `startAnalysis`), `flashMode`, `exposureIndex`, `holderLabel` | `session` (IBinder of `ICameraSession`) and the state keys with `state` `opening` or `ready` | `CAMERA_BUSY` (with `holder`), `PERMISSION_DENIED`, `CAMERA_UNAVAILABLE` (no such camera, or another application holds it), `CAMERA_DISABLED`, `INVALID_ARGUMENT`, `UNSUPPORTED` |
-| `openCaptureUi` | starts the viewfinder and returns | 10 s for the answer, no limit for the result | `facing` or `cameraId`, `flashMode`, `quality`, `width`, `height`, `mirror` | acknowledgement; the result arrives through the callback | `UI_REQUIRES_FOREGROUND`, `CAMERA_BUSY`, `PERMISSION_DENIED`, `CAMERA_UNAVAILABLE` |
+| `openSession` | registers the session and returns; the camera opens on the plugin's own thread | 15 s | optional `facing` or `cameraId`, `width`, `height`, `fps` (defaults of a later `startAnalysis`), `flashMode`, `exposureIndex`, `holderLabel` | `session` (IBinder of `ICameraSession`) and the state keys with `state` `opening` or `ready` | `CAMERA_BUSY` (with `holder`), `PERMISSION_DENIED`, `CAMERA_UNAVAILABLE` (no such camera, or another application holds it), `CAMERA_DISABLED`, `INVALID_ARGUMENT`, `UNSUPPORTED` |
+| `openCaptureUi` | starts the viewfinder and returns | 10 s for the answer, no limit for the result | optional `facing` or `cameraId`, `flashMode`, `quality`, `width`, `height`, `mirror` | acknowledgement; the result arrives through the callback | `UI_REQUIRES_FOREGROUND`, `CAMERA_BUSY`, `PERMISSION_DENIED`, `CAMERA_UNAVAILABLE` |
 | `startPreview` | binds the `Preview` use case, up to 2 s | 10 s | non-null `Surface`; `surfaceWidth`, `surfaceHeight`, `surfaceRotation` | the state keys | `INVALID_ARGUMENT`, `SESSION_CLOSED`, `UNSUPPORTED` |
 | `stopPreview` | immediate | 10 s | - | the state keys | `SESSION_CLOSED` |
-| `startAnalysis` | binds `ImageAnalysis` and allocates the buffers, up to 2 s | 10 s | `width`, `height` (160x120 - 1920x1080), `fps` (1 - 60), `upright`, `mirror` (both informational) | `buffers` (API 27+), `width`, `height`, `rowStride`, `format`, `actualFps` | `INVALID_ARGUMENT`, `SESSION_CLOSED`, `UNSUPPORTED` |
+| `startAnalysis` | binds `ImageAnalysis` and allocates the buffers, up to 2 s | 10 s | optional `width`, `height` (160x120 - 1920x1080), `fps` (1 - 60); `upright`, `mirror` (both informational) | `buffers` (API 27+), `width`, `height`, `rowStride`, `format`, `actualFps` | `INVALID_ARGUMENT`, `SESSION_CLOSED`, `UNSUPPORTED` |
 | `stopAnalysis` | immediate; `onDropped` follows | 10 s | - | the state keys | `SESSION_CLOSED` |
 | `releaseFrame` | oneway | - | `bufferIndex`, `seq` | - | ignored when (`bufferIndex`, `seq`) is not the frame in that block |
 | `capture` | returns at once; the result arrives through the callback | 10 s for the answer, 15 s for the result | `quality` (1 - 100, default 95), `flashMode`, `width`, `height` (capture resolution, default the largest), `mirror` | acknowledgement | `SESSION_CLOSED`, `INVALID_ARGUMENT`, `UNSUPPORTED` |
@@ -183,6 +183,22 @@ plugin dropped), `holder` (the `holderLabel` of the session) and `previewMirrore
 (`CameraResultKeys.STATE_PREVIEW_MIRRORED`: whether the bound preview shows a mirrored image, from
 `SurfaceRequest.TransformationInfo.isMirroring`; plugin roadmap D19, appendix D Q11 = (b)). The host treats a missing
 `previewMirrored` as `false`.
+
+#### Open: keys left out
+
+A key left out means "the plugin fills it in from its own settings, and the `STATE_*` keys of the answer return the
+actual value" (plugin roadmap appendix D Q41 = (b)). The host sends only what the script gave, for `camera.open()` and
+`camera.capture()` of Rhino and of Node.js / Bun alike:
+
+- `openSession` and `openCaptureUi` without `facing` and `cameraId` open the camera chosen on the settings page of the
+  plugin (the back camera unless the user changed it).
+- `openSession` without `width` / `height` or `fps` takes the analysis size and frame rate of the settings page
+  (640x480 and the camera's own rate unless the user changed them).
+- `startAnalysis` without `width` / `height` or `fps` takes those of `openSession`, which fall back to the settings page
+  in turn.
+- `facing`, `id`, `width`, `height` and `actualFps` of the state keys (`CameraResultKeys.STATE_*`) and the `width` /
+  `height` of the `startAnalysis` answer return the values in effect: a script reads them from `session.state()` or
+  from the frames instead of assuming a default.
 
 ### Callbacks
 
@@ -304,8 +320,8 @@ Plugin roadmap D17, D31, appendix D Q7 (a), decided 2026-11-05.
 | Item | Limit |
 | --- | --- |
 | Sessions | 1 in the whole plugin (a script session or the viewfinder) |
-| Analysis size | 160x120 - 1920x1080 (default 640x480) |
-| Analysis frame rate | 1 - 60 (default: the device's) |
+| Analysis size | 160x120 - 1920x1080 (left out: the settings page of the plugin, 640x480 unless changed) |
+| Analysis frame rate | 1 - 60 (left out: the settings page of the plugin, the camera's own rate unless changed) |
 | Frame blocks | 3, `width * 4 * height` bytes each, at most 8 294 400 |
 | Capture JPEG | 64 MiB |
 | `quality` | 1 - 100 (default 95) |

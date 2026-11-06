@@ -10,19 +10,25 @@ package org.autojs.plugin.camera.api
  */
 object CameraOptionKeys {
 
-    /** String, CameraContract.FACINGS; openSession; exclusive with [CAMERA_ID]; default back. */
+    /**
+     * String, CameraContract.FACINGS; openSession, openCaptureUi; exclusive with [CAMERA_ID]. Left out together with
+     * [CAMERA_ID]: the camera of the plugin's settings page (back unless changed), returned in the state keys.
+     */
     const val FACING = "facing"
 
     /** String, an id from listCameras; openSession. */
     const val CAMERA_ID = "cameraId"
 
-    /** Int; target analysis width (startAnalysis, openSession) or capture width (capture). */
+    /**
+     * Int; target analysis width (startAnalysis, openSession) or capture width (capture). Left out: openSession takes the
+     * plugin's settings page, startAnalysis that of openSession; the answer and the state keys return the size in effect.
+     */
     const val WIDTH = "width"
 
     /** Int; target analysis height or capture height. */
     const val HEIGHT = "height"
 
-    /** Int, CameraLimits.MIN_FPS..MAX_FPS; target frame rate of startAnalysis. */
+    /** Int, CameraLimits.MIN_FPS..MAX_FPS; target frame rate of startAnalysis and openSession; left out like [WIDTH]. */
     const val FPS = "fps"
 
     /** Boolean; informational for the plugin: the host rotates analysis frames upright itself (roadmap D19). */

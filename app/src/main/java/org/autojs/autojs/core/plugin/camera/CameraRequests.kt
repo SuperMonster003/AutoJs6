@@ -48,12 +48,14 @@ data class CameraOpenRequest(
 
 /**
  * `startAnalysis`: the target size and frame rate, plus how the host hands frames to the script ([upright], [mirror];
- * both also sent to the plugin as information).
- * zh-CN: `startAnalysis`: 目标尺寸与帧率, 以及宿主交给脚本的帧形态 ([upright], [mirror]; 两者也作为信息发送给插件).
+ * both also sent to the plugin as information). A null size or frame rate is not sent: the plugin takes that of the
+ * session, then its own settings, and the answer carries the size it chose (3-Prism Camera roadmap Q41 (b)).
+ * zh-CN: `startAnalysis`: 目标尺寸与帧率, 以及宿主交给脚本的帧形态 ([upright], [mirror]; 两者也作为信息发送给插件). 尺寸或帧率为 null 时不发送:
+ * 插件先取会话的值, 再取自身设置, 应答携带它选定的尺寸 (3-Prism Camera 路线图 Q41 (b)).
  */
 data class CameraAnalysisRequest(
-    val width: Int = CameraLimits.DEFAULT_ANALYSIS_WIDTH,
-    val height: Int = CameraLimits.DEFAULT_ANALYSIS_HEIGHT,
+    val width: Int? = null,
+    val height: Int? = null,
     val fps: Int? = null,
     val upright: Boolean = true,
     val mirror: Boolean = false,
@@ -65,8 +67,8 @@ data class CameraAnalysisRequest(
     }
 
     internal fun toBundle(contractVersion: Int): Bundle = CameraBundles.request(contractVersion) {
-        putInt(CameraOptionKeys.WIDTH, width)
-        putInt(CameraOptionKeys.HEIGHT, height)
+        width?.let { putInt(CameraOptionKeys.WIDTH, it) }
+        height?.let { putInt(CameraOptionKeys.HEIGHT, it) }
         fps?.let { putInt(CameraOptionKeys.FPS, it) }
         putBoolean(CameraOptionKeys.UPRIGHT, upright)
         putBoolean(CameraOptionKeys.MIRROR, mirror)

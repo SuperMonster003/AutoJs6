@@ -1,7 +1,10 @@
 package org.autojs.autojs.engine
 
 import android.content.ContextWrapper
+import org.autojs.autojs.core.plugin.camera.CameraAnalysisRequest
+import org.autojs.autojs.core.plugin.camera.CameraOpenRequest
 import org.autojs.autojs.core.plugin.camera.CameraPluginException
+import org.autojs.autojs.runtime.api.modules.camera.CameraScriptOptions
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -95,6 +98,25 @@ class RuntimeCameraBridgeTest {
         } catch (e: CameraPluginException) {
             assertEquals("INVALID_ARGUMENT", e.code)
         }
+    }
+
+    /**
+     * 3-Prism Camera roadmap Q41 (b): `camera.open()` of Node.js / Bun goes through the same options as Rhino, so a lens,
+     * size or frame rate it was not given is not sent and the plugin fills it in from its settings.
+     * zh-CN: 3-Prism Camera 路线图 Q41 (b): Node.js / Bun 的 `camera.open()` 与 Rhino 经同一套选项处理, 未给出的镜头, 尺寸或帧率不发送, 由插件按设置补齐.
+     */
+    @Test
+    fun openOfNodeLeavesOutTheKeysItWasNotGiven() {
+        val options = CameraScriptOptions()
+        for (args in listOf("[]", "[null]", "[{}]", "[{\"facing\":null}]")) {
+            val parsed = options.open(RuntimeCameraBridge.tree(JSONArray(args), 0))
+            assertEquals(args, CameraOpenRequest(), parsed.request)
+            assertEquals(args, CameraAnalysisRequest(), options.analyze(null, parsed.defaults))
+        }
+        val given = options.open(RuntimeCameraBridge.tree(JSONArray("""[{"facing":"front","resolution":"1280x720","fps":15}]"""), 0))
+        assertEquals(CameraOpenRequest(facing = "front", width = 1280, height = 720, fps = 15), given.request)
+        assertEquals(CameraAnalysisRequest(width = 1280, height = 720, fps = 15), options.analyze(RuntimeCameraBridge.tree(JSONArray("[{}]"), 0), given.defaults))
+        assertEquals("1", options.open(RuntimeCameraBridge.tree(JSONArray("""[{"id":"1"}]"""), 0)).request.cameraId)
     }
 
     @Test
