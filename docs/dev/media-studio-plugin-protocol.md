@@ -235,8 +235,14 @@ Script capability declarations (`MediaStudioScriptCapabilities`, the same names 
 | `audio.record` | `media`, `media.recording` (playback and mixed capture also need the screen capture consent, as `video.record` does) |
 | processing methods, `tasks`, `cancelAll` | `media` |
 
-Rhino does not enforce the declarations; the packager and this document read the table. The `video` / `audio` modules
-are Rhino globals in version 1; Node / Bun scripts keep their own `screen_recorder` / `recorder` bridges (board Q22).
+Rhino does not enforce the declarations; the packager and this document read the table. Node / Bun scripts reach the
+same methods through the host bridge module `media_studio` (`RuntimeMediaStudioBridge`, roadmap P1.6, board Q22 (B)),
+whose arguments are mapped by the rules of the Rhino modules (`MediaStudioScriptArgs`); the Node bridge manifest asks
+the capabilities of this table per call, and a Bun script needs the grant `mediastudio.control` (off by default,
+setting "Bun video and audio"), for `video.record` also `screen.capture` + `screen.record`, with the microphone
+`screen.record.microphone`, with playback `screen.capture` + `screen.record.playback` (board Q32 (a)). The `video` /
+`audio` facades of the Node Runtime and Bun Runtime plugins follow in a later card (board Q30); their
+`screen_recorder` / `recorder` bridges stay as they are.
 
 ## Default outputs
 
@@ -295,8 +301,8 @@ P4.4). The constants are in `org.autojs.plugin.common.api.AutoJs6CreateScriptCon
 | Activity | `org.autojs.autojs.external.open.CreateScriptActivity` (exported, no history, transparent) |
 | Action | `org.autojs.autojs.action.CREATE_SCRIPT`, category `android.intent.category.DEFAULT` |
 | Permission | `org.autojs.permission.PLUGIN` (signature): callers without it are refused by the system (`SecurityException`) |
-| Extras | `code` (String, the source), `suggestedName` (String, optional), `source` (String, optional label shown to the user, e.g. "3-Slate Studio") |
-| Result | `RESULT_OK`, or `RESULT_CANCELED` with extra `error`: `CODE_TOO_LARGE` or `EDITOR_UNAVAILABLE` |
+| Extras | `code` (String, the source) or `codeUri` (`android.net.Uri`, see "URI mode"), `suggestedName` (String, optional), `source` (String, optional label shown to the user, e.g. "3-Slate Studio") |
+| Result | `RESULT_OK`, or `RESULT_CANCELED` with extra `error`: `CODE_TOO_LARGE`, `CODE_URI_DENIED`, `CODE_URI_UNREADABLE`, `INVALID_REQUEST` or `EDITOR_UNAVAILABLE` |
 
 - The editor opens the code as a new, unsaved file in the scripts folder; nothing is written until the user saves. The
   file name is the last path segment of `suggestedName` with unsafe characters replaced by `_`, `.js` added when it has
@@ -314,6 +320,48 @@ P4.4). The constants are in `org.autojs.plugin.common.api.AutoJs6CreateScriptCon
   for the measured bound). The host passes accepted code on to the editor in a second launch transaction of about the
   same size, which the char limit also keeps inside the buffer.
 - A toast tells the user the script is new and not saved yet, with the `source` label when given.
+
+### URI mode
+
+Code over the inline limits goes through a content URI (roadmap P1.7, board Q28 (C)); the inline `code` keeps its limits.
+
+| Item | Value |
+| --- | --- |
+| Extra | `codeUri` (`EXTRA_CODE_URI`), an `android.net.Uri` Parcelable; not together with `code` |
+| URI | `content://` of the caller's own provider, usually its `androidx.core.content.FileProvider`; the host refuses `file://`, other schemes and providers of the host itself (also when addressed as `<userId>@<authority>`) |
+| Grant | the same URI in the Intent's ClipData (`ClipData.newRawUri(null, uri)`) and `Intent.FLAG_GRANT_READ_URI_PERMISSION`: the system grants the data and ClipData URIs of an Intent, not its extras |
+| Content | text of at most 4 MiB (`MAX_CODE_URI_BYTES` = 4194304 bytes, board Q31), UTF-8 recommended; the host copies the bytes as they are and the editor detects the charset as for any file |
+| Deadline | 10 s for the whole read (`CODE_URI_TIMEOUT_MILLIS`) |
+
+- The host reads the URI off the main thread before the editor opens: it asks the provider for `OpenableColumns.SIZE`
+  and refuses a size over the limit without opening the stream, then copies at most limit + 1 bytes into
+  `<cache>/create-script/<uuid>.js`, so a missing or wrong size cannot let more through. The editor opens that copy as the
+  same unsaved new file as inline code (file name, clash numbering, own task, toast); files over 512 KiB open in the
+  editor's large file mode. The copy is deleted when the document gets its file (first save or Save As) or the editor
+  closes; copies older than 7 days left by a killed process are deleted by the next request.
+- The grant only has to last until the result arrives: the host holds no reference to the URI after the copy.
+- Refusals: `INVALID_REQUEST` for `codeUri` that is not a Uri, together with `code`, not `content://` or without an
+  authority; `CODE_URI_DENIED` for a provider of the host or a `SecurityException` (no grant); `CODE_TOO_LARGE` when
+  the reported size or the copy goes over the limit; `CODE_URI_UNREADABLE` when the provider returns no stream, the
+  read fails or misses the deadline; `EDITOR_UNAVAILABLE` when the editor does not start. Each shows a toast and leaves
+  no copy behind.
+- Sender sketch (Kotlin, plugin side):
+
+  ```kotlin
+  val file = File(cacheDir, "create-script/clip.js").apply { parentFile?.mkdirs(); writeText(code) }
+  val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+  val intent = Intent(AutoJs6CreateScriptContract.ACTION_CREATE_SCRIPT)
+      .setPackage(AutoJs6CreateScriptContract.HOST_PACKAGE_NAME)
+      .putExtra(AutoJs6CreateScriptContract.EXTRA_CODE_URI, uri)
+      .putExtra(AutoJs6CreateScriptContract.EXTRA_SUGGESTED_NAME, "clip.js")
+      .putExtra(AutoJs6CreateScriptContract.EXTRA_SOURCE, "3-Slate Studio")
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+  intent.clipData = ClipData.newRawUri(null, uri)
+  startActivityForResult(intent, REQUEST_CREATE_SCRIPT) // or startActivity
+  ```
+
+  The provider's `<paths>` should expose only the directory of these files (`<cache-path name="create-script"
+  path="create-script/" />`), and the sender deletes the file after the result.
 
 ## Limits
 
@@ -333,7 +381,7 @@ P4.4). The constants are in `org.autojs.plugin.common.api.AutoJs6CreateScriptCon
 | Event Bundle | 256 KiB |
 | Progress interval | 200 ms |
 | Timeouts | `probe` 30 s, other calls 10 s |
-| `CREATE_SCRIPT` code | 512 KiB of UTF-8 and 200000 chars |
+| `CREATE_SCRIPT` code | 512 KiB of UTF-8 and 200000 chars inline, 4 MiB through `codeUri` |
 
 All values are in `MediaStudioLimits` / `MediaStudioOptionRules` / `MediaStudioContract`; both sides check them and the
 plugin's answer is authoritative.
@@ -392,3 +440,15 @@ are `PLUGIN_UNAVAILABLE` while discovering and `INTERNAL_ERROR` afterwards. Insi
   968e9f18: a 503988 B parcel (250000 ASCII chars) arrived, 523988 / 703988 / 903988 B (260000 / 350000 / 450000 chars)
   failed with `TransactionTooLargeException` and the system killed the host process twice per attempt, hence
   `MAX_CODE_CHARS` = 200000 (about 404 KB). `--measure-binder` repeats the measurement.
+- Node / Bun bridge (roadmap P1.6): JVM tests `MediaStudioScriptArgsTest`, `RuntimeMediaStudioBridgeTest`,
+  `RuntimePluginFamilyGrantTest`, `BunAutomationPolicyTest`. The api-coverage runtime policy no longer limits `video` /
+  `audio` to Rhino: their 60 exports are pending in the Node main, Node Worker and Bun columns of the matrix until the
+  facades land (board Q30). No device check yet: Node and Bun scripts cannot call the bridge before the facades exist.
+- `CREATE_SCRIPT` URI mode (roadmap P1.7): JVM test `CreateScriptUriRequestTest`; device check step 5 (create-uri) on
+  968e9f18 (host 6641 debug, 2026-11-06), the host sending itself the requests from a script: a small MediaStore file
+  with a suggested name and a 600 KiB one each open a new editor instance (the second in large file mode, both shown
+  as unsaved new documents), and the private copy has the MD5 of the pushed file; 5 MiB answers `CODE_TOO_LARGE`, a
+  DocumentsProvider URI without a grant and the host's own FileProvider (also as `0@<authority>`) `CODE_URI_DENIED`, a
+  missing MediaStore id `CODE_URI_UNREADABLE`, `file://` and `code` with `codeUri` `INVALID_REQUEST`, and no refusal
+  leaves a copy. The inline cases of step 4 still pass on the same build. The read grant of a real sender (ClipData +
+  `FLAG_GRANT_READ_URI_PERMISSION`) is left to the plugin's sender (plugin roadmap P4.4).
