@@ -40,6 +40,10 @@ internal class ExplorerBuiltInActionHandler(
 
     fun handle(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_favorite -> {
+                val selected = host.selectedItem ?: return false
+                host.explorerView.toggleFavorite(selected)
+            }
             R.id.action_move_to -> {
                 ScriptOperations(host.context, host.explorerView, host.currentPage)
                     .move(host.selectedItem!!.toScriptFile())

@@ -53,6 +53,7 @@ class PrivilegedBackupUi private constructor(
     private var closed = false
     private var policy = RetentionPolicy()
     private val rows = BackupAdapter()
+    private lateinit var intro: TextView
     private lateinit var status: TextView
     private lateinit var refresh: TextView
     private lateinit var list: RecyclerView
@@ -67,6 +68,13 @@ class PrivilegedBackupUi private constructor(
         if (!host.isAttachedToWindow) return
         host.addOnAttachStateChangeListener(attachment)
         val body = column().apply { setPadding(dp(12), 0, dp(12), dp(2)) }
+        // D8: what these backups are, and the retention policy in effect (filled in once it was read).
+        // zh-CN: D8: 说明这些备份是什么, 以及当前的保留策略 (读取后填入).
+        intro = label(context.getString(R.string.text_privileged_backups_summary), 12f).apply {
+            setTextColor(secondary)
+            setPadding(0, 0, 0, dp(4))
+        }
+        body.addView(intro)
         body.addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -130,6 +138,7 @@ class PrivilegedBackupUi private constructor(
             setBusy(false)
             val entries = result.entries
             policy = result.policy
+            intro.text = introText(policy)
             rows.replace(entries)
             list.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
             list.layoutParams = (list.layoutParams as LinearLayout.LayoutParams).apply {
@@ -426,6 +435,9 @@ class PrivilegedBackupUi private constructor(
             " / " + Formatter.formatFileSize(context, entry.size)
 
     private fun byteLimitLabel(bytes: Long) = "${bytes / (1024 * 1024)} MiB"
+
+    private fun introText(policy: RetentionPolicy) = context.getString(R.string.text_privileged_backups_summary) + "\n" +
+        context.getString(R.string.text_privileged_backups_policy_summary, policy.maxVersions, byteLimitLabel(policy.maxBytes))
 
     private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 

@@ -88,6 +88,10 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
         super.onViewCreated(view, savedInstanceState)
         mExplorerView = binding.itemList.also { explorerView ->
             explorerView.setPluginActionProvider(ExplorerSurface.MAIN_FILES, ExplorerActionRegistry)
+            // The main file page records recent items and lists file shortcuts in the path menu (ROADMAP T7).
+            // zh-CN: 主界面文件页记录最近访问, 路径菜单列出文件条目 (ROADMAP T7).
+            explorerView.recordsRecentItems = true
+            explorerView.pathMenuListsFiles = true
             explorerView.setOnItemClickListener(object : ExplorerView.OnItemClickListener {
                 override fun onItemClick(view: View?, item: ExplorerItem) {
                     when {

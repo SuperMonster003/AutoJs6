@@ -105,6 +105,74 @@ internal interface ExplorerItemViewHost {
     ): Result<Unit>
 }
 
+/**
+ * The default click of a file row, also used by the favorite and recent files of the path menu (D4: a file favorite
+ * opens like a click on its row). Opening records the file as a recent item where the view records them (T8).
+ * zh-CN: 文件行的默认单击, 路径菜单的收藏与最近访问中的文件也用它打开 (D4: 文件收藏点开等同单击文件行). 打开时在记录最近访问的
+ * 视图中记为最近打开的文件 (T8).
+ */
+internal fun ExplorerItemViewHost.openByDefaultClick(itemView: View, item: ExplorerItem) {
+    if (item is PrivilegedExplorerItem) {
+        explorerView.openPrivilegedFile(item)
+        return
+    }
+    explorerView.recordRecentFile(item)
+    // A saved layout opens in the layout inspector rather than in the text editor.
+    // zh-CN: 已保存的布局在布局分析中打开, 而非文本编辑器.
+    if (item !is ArchiveExplorerItem && LayoutSnapshotFiles.isLayoutFile(item.name)) {
+        LayoutSnapshotViewer.open(context, item.path)
+        notifyItemOperated(item)
+        return
+    }
+    if (item is ArchiveExplorerFileItem) {
+        openArchiveEntry(
+            item,
+            ExplorerPrimaryActionResolver.resolve(item.type),
+        )
+        notifyItemOperated(item)
+        return
+    }
+    if (
+        launchOfficialMediaOrShowGuidance(
+            ExplorerActionEntryPoint.DEFAULT_CLICK,
+            item,
+        )
+    ) {
+        notifyItemOperated(item)
+        return
+    }
+    if (
+        launchDocumentPreviewerOrShowGuidance(
+            ExplorerActionEntryPoint.DEFAULT_CLICK,
+            item,
+        )
+    ) {
+        notifyItemOperated(item)
+        return
+    }
+    val pluginAction = resolvePluginAction(
+        ExplorerActionEntryPoint.DEFAULT_CLICK,
+        item,
+    )
+    if (pluginAction == null) {
+        dispatchHostItemClick(itemView, item)
+        return
+    }
+    if (ExplorerActionExecution.withFallback(
+            attempt = {
+                launchPluginAction(
+                    ExplorerActionEntryPoint.DEFAULT_CLICK,
+                    pluginAction,
+                    item,
+                )
+            },
+            fallback = { dispatchHostItemClick(itemView, item) },
+        )
+    ) {
+        notifyItemOperated(item)
+    }
+}
+
 internal class ExplorerItemViewHolder(
     itemView: View,
     private val host: ExplorerItemViewHost,
@@ -326,68 +394,7 @@ internal class ExplorerItemViewHolder(
             host.toggleItemSelection(mExplorerItem)
             return
         }
-        if (mExplorerItem is PrivilegedExplorerItem) {
-            host.explorerView.openPrivilegedFile(mExplorerItem)
-            return
-        }
-        // A saved layout opens in the layout inspector rather than in the text editor.
-        // zh-CN: 已保存的布局在布局分析中打开, 而非文本编辑器.
-        if (mExplorerItem !is ArchiveExplorerItem && LayoutSnapshotFiles.isLayoutFile(mExplorerItem.name)) {
-            LayoutSnapshotViewer.open(host.context, mExplorerItem.path)
-            host.notifyItemOperated(mExplorerItem)
-            return
-        }
-        if (mExplorerItem is ArchiveExplorerFileItem) {
-            host.openArchiveEntry(
-                mExplorerItem as ArchiveExplorerFileItem,
-                ExplorerPrimaryActionResolver.resolve(mExplorerItem.type),
-            )
-            host.notifyItemOperated(mExplorerItem)
-            return
-        }
-        if (
-            host.launchOfficialMediaOrShowGuidance(
-                ExplorerActionEntryPoint.DEFAULT_CLICK,
-                mExplorerItem,
-            )
-        ) {
-            host.notifyItemOperated(mExplorerItem)
-            return
-        }
-        if (
-            host.launchDocumentPreviewerOrShowGuidance(
-                ExplorerActionEntryPoint.DEFAULT_CLICK,
-                mExplorerItem,
-            )
-        ) {
-            host.notifyItemOperated(mExplorerItem)
-            return
-        }
-        val pluginAction = host.resolvePluginAction(
-            ExplorerActionEntryPoint.DEFAULT_CLICK,
-            mExplorerItem,
-        )
-        if (pluginAction == null) {
-            dispatchHostItemClick()
-            return
-        }
-        if (ExplorerActionExecution.withFallback(
-                attempt = {
-                    host.launchPluginAction(
-                        ExplorerActionEntryPoint.DEFAULT_CLICK,
-                        pluginAction,
-                        mExplorerItem,
-                    )
-                },
-                fallback = ::dispatchHostItemClick,
-            )
-        ) {
-            host.notifyItemOperated(mExplorerItem)
-        }
-    }
-
-    private fun dispatchHostItemClick() {
-        host.dispatchHostItemClick(itemView, mExplorerItem)
+        host.openByDefaultClick(itemView, mExplorerItem)
     }
 
     private fun bindSelectionState(item: ExplorerItem) {
@@ -453,6 +460,7 @@ internal class ExplorerItemViewHolder(
         val pluginAction = mPrimaryPluginAction
         if (action == null && pluginAction == null) return
         host.hideHostDialog()
+        host.explorerView.recordRecentFile(mExplorerItem)
         if (mExplorerItem is ArchiveExplorerFileItem) {
             host.openArchiveEntry(mExplorerItem as ArchiveExplorerFileItem, action)
             host.notifyItemOperated(mExplorerItem)
@@ -518,6 +526,7 @@ internal class ExplorerItemViewHolder(
 
     private fun run() {
         host.hideHostDialog()
+        host.explorerView.recordRecentFile(mExplorerItem)
         when {
             mExplorerItem.isExecutable -> {
                 Scripts.runInteractive(host.context, ScriptFile(mExplorerItem.path))
@@ -538,6 +547,7 @@ internal class ExplorerItemViewHolder(
 
     private fun edit() {
         host.hideHostDialog()
+        host.explorerView.recordRecentFile(mExplorerItem)
 
         when {
             mExplorerItem.isTextEditable -> {
@@ -684,6 +694,7 @@ internal class ExplorerItemViewHolder(
         if (!mExplorerItem.canSetAsWorkingDir()) {
             menu.removeItem(R.id.action_set_as_working_dir)
         }
+        host.explorerView.prepareFavoriteMenuItem(menu, mExplorerItem)
         val samplePath = PFile(host.context.filesDir, WorkspaceFileProvider.SAMPLE_PATH).path
         if (!mExplorerItem.path.startsWith(samplePath)) {
             menu.removeItem(R.id.action_reset)

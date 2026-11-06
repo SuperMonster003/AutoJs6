@@ -167,6 +167,10 @@ public class CircularMenu implements LayoutInspector.CaptureAvailableListener {
             if (mScriptListDialog == null) {
 
                 mScriptListDialogExplorerView = new ExplorerView(mContext);
+                // Shares the recent items of the main file page (docs/explorer/ROADMAP.md T7, appendix B Q3 (b)).
+                // zh-CN: 与主界面文件页共用最近访问 (ROADMAP T7, 附录 B Q3 (b)).
+                mScriptListDialogExplorerView.setRecordsRecentItems(true);
+                mScriptListDialogExplorerView.setPathMenuListsFiles(true);
                 mScriptListDialogExplorerView.setExplorer(Explorers.workspace(), ExplorerDirPage.createRoot(WorkingDirectoryUtils.getPath()));
                 mScriptListDialogExplorerView.setDirectorySpanSize(2);
 

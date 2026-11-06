@@ -171,6 +171,7 @@ internal class ExplorerPageViewHolder(
         if (!explorerPage.canSetAsWorkingDir()) {
             menu.removeItem(R.id.action_set_as_working_dir)
         }
+        host.explorerView.prepareFavoriteMenuItem(menu, explorerPage)
         if (!explorerPage.canBuildApk()) {
             menu.removeItem(R.id.action_build_apk)
         }
@@ -221,6 +222,7 @@ internal class ExplorerPageViewHolder(
             }
             val explorerView = host.explorerView
             when (item.itemId) {
+                R.id.action_favorite -> explorerView.toggleFavorite(selectedItem)
                 R.id.action_copy_to ->
                     ScriptOperations(host.context, explorerView, host.currentPage)
                         .copy(selectedItem.toScriptFile())

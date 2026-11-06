@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.AttributeSet
 import android.util.Log
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -41,6 +42,7 @@ import org.autojs.autojs.model.explorer.Explorer
 import org.autojs.autojs.model.explorer.ExplorerChangeEvent
 import org.autojs.autojs.model.explorer.ExplorerDirPage
 import org.autojs.autojs.model.explorer.ExplorerDirectoryAccessException
+import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
@@ -139,6 +141,26 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     private var mAccessErrorPanel: ExplorerAccessErrorPolicy.Panel? = null
     private var mAutoCreateAttemptedPath: String? = null
     private var mAutoCreateRequest: Disposable? = null
+
+    /**
+     * Whether this view records recent items (docs/explorer/ROADMAP.md T7 / T8, appendix B Q3 (b)): the main file page
+     * and the floating script list turn it on and share one list; file choosers and the Tasker and widget script
+     * pickers leave it off (the default). The switch "Record recent items" still applies.
+     * zh-CN: 此视图是否记录最近访问 (ROADMAP T7 / T8, 附录 B Q3 (b)): 主界面文件页与悬浮窗脚本列表打开, 两者共用同一份列表;
+     * 文件选择对话框与 Tasker / 桌面小部件的脚本选择保持关闭 (默认). 开关 "记录最近访问" 仍然生效.
+     */
+    var recordsRecentItems = false
+
+    /**
+     * Whether the path menu lists file favorites and recent files, which open like a click on their row (appendix B
+     * Q2 (a)); hosts that pick a file leave it off (the default) and list directories only.
+     * zh-CN: 路径菜单是否列出收藏与最近访问中的文件 (点开等同单击文件行, 附录 B Q2 (a)); 选择文件的宿主保持关闭 (默认), 只列出目录.
+     */
+    var pathMenuListsFiles = false
+
+    // The directory recorded last, so that refreshing the same page writes nothing (T8).
+    // zh-CN: 上一次记录的目录, 原地刷新同一页面时不再写入 (T8).
+    private var mLastRecordedDirectory: String? = null
 
     /** The error panel asks for storage access (D2); regaining focus with the access granted reloads the page. */
     internal val isAwaitingStoragePermission: Boolean
@@ -1519,6 +1541,74 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     internal fun showDirectoryAccessOptions() = mDirectoryAccessUi.showOptions()
 
+    private fun recordRecentDirectory(page: ExplorerPage?) {
+        val path = ExplorerRecentRecordPolicy.directoryToRecord(
+            recordsRecentItems, ExplorerRecentRecordPolicy.kindOf(page), page?.path, WorkingDirectoryUtils.path, mLastRecordedDirectory,
+        ) ?: return
+        mLastRecordedDirectory = path
+        ExplorerKeys.recordRecentItem(path, directory = true)
+    }
+
+    /**
+     * Records [item] as a recently opened file when this view records recent items (T8).
+     * zh-CN: 此视图记录最近访问时, 把 [item] 记为最近打开的文件 (T8).
+     */
+    internal fun recordRecentFile(item: ExplorerItem) {
+        val path = ExplorerRecentRecordPolicy.fileToRecord(recordsRecentItems, ExplorerRecentRecordPolicy.kindOf(item), item.path) ?: return
+        ExplorerKeys.recordRecentItem(path, directory = false)
+    }
+
+    /**
+     * Opens the file at [path] from the path menu (a favorite or a recent file) like a click on its row (D4).
+     * zh-CN: 从路径菜单 (收藏或最近访问) 打开 [path] 处的文件, 等同单击文件行 (D4).
+     */
+    internal fun openFileShortcut(path: String) {
+        val file = File(path)
+        val item = ExplorerFileItem(file, ExplorerDirPage.createRoot(file.parent ?: "/"))
+        mExplorerItemViewHost.openByDefaultClick(this, item)
+    }
+
+    /**
+     * Adds [path] to the favorites and tells the user; a full list replaces the entry added first (appendix B Q6 (b)).
+     * zh-CN: 把 [path] 加入收藏并提示; 已满时替换最早加入的一条 (附录 B Q6 (b)).
+     */
+    internal fun addFavorite(path: String, directory: Boolean) {
+        val message = when (ExplorerKeys.editFavorites { it.add(path, directory, WorkingDirectoryUtils.path) }) {
+            ExplorerFavoriteList.AddResult.ADDED, ExplorerFavoriteList.AddResult.ALREADY_ADDED -> context.getString(R.string.text_explorer_favorite_added)
+            ExplorerFavoriteList.AddResult.REPLACED_OLDEST -> context.getString(R.string.text_explorer_favorites_limit_replaced, ExplorerFavoriteList.LIMIT)
+            ExplorerFavoriteList.AddResult.WORKING_DIRECTORY, ExplorerFavoriteList.AddResult.INVALID_PATH -> null
+        }
+        message?.let { ViewUtils.showToast(context, it) }
+    }
+
+    internal fun removeFavorite(path: String) {
+        if (ExplorerKeys.editFavorites { it.remove(path) }) ViewUtils.showToast(context, R.string.text_explorer_favorite_removed)
+    }
+
+    /**
+     * The menu item "Add to favorites" / "Remove from favorites" of a file or directory row (P3.5): titled by the
+     * current state, removed for the working directory, archive entries and privileged items.
+     * zh-CN: 文件行与目录行菜单的 "收藏" / "取消收藏" (P3.5): 标题随当前状态切换, 工作目录, 压缩包条目与特权项不显示.
+     */
+    internal fun prepareFavoriteMenuItem(menu: Menu, item: ExplorerItem) {
+        val menuItem = menu.findItem(R.id.action_favorite) ?: return
+        val kind = ExplorerRecentRecordPolicy.kindOf(item)
+        val path = ExplorerFavoriteList.normalizePath(item.path)
+        if (kind != ExplorerRecentRecordPolicy.Kind.DIRECTORY && kind != ExplorerRecentRecordPolicy.Kind.FILE ||
+            path == null || path == ExplorerFavoriteList.normalizePath(WorkingDirectoryUtils.path)
+        ) {
+            menu.removeItem(R.id.action_favorite)
+            return
+        }
+        menuItem.setTitle(if (path in ExplorerKeys.favorites()) R.string.text_remove_from_favorites else R.string.text_add_to_favorites)
+    }
+
+    internal fun toggleFavorite(item: ExplorerItem) {
+        val kind = ExplorerRecentRecordPolicy.kindOf(item)
+        if (kind != ExplorerRecentRecordPolicy.Kind.DIRECTORY && kind != ExplorerRecentRecordPolicy.Kind.FILE) return
+        if (item.path in ExplorerKeys.favorites()) removeFavorite(item.path) else addFavorite(item.path, kind == ExplorerRecentRecordPolicy.Kind.DIRECTORY)
+    }
+
     private fun runAccessErrorAction(action: ExplorerAccessErrorPolicy.Action) = when (action) {
         ExplorerAccessErrorPolicy.Action.GRANT_PERMISSION -> mDirectoryAccessUi.requestAllFilesAccess()
         ExplorerAccessErrorPolicy.Action.REFRESH -> refreshFromPathMenu()
@@ -1935,6 +2025,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 binding?.explorerItemList?.isVisible = true
                 updateDirectoryAccessState()
                 updateProjectToolbarVisibility()
+                recordRecentDirectory(pageState.page)
                 val oldManager = explorerItemManager
                 val oldMeta = mRefreshMetaByPath
                 val applyPageStateScroll = mApplyPageStateScrollOnRefresh
