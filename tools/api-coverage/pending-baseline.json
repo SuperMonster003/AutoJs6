@@ -10,43 +10,16 @@
   "Q106 (a): the Compose objects ComposeSession (7 members), ComposeFloatyWindow (18, the session members it forwards included), ComposeState (1), ComposeRef (1) and the own members of ComposeNode (20) in returned-objects.json, written by P3.3 (api-cov-p3-3); Node main / Worker cover them, the 33 Bun cells stay pending for P4.3",
   "Q122",
   "Q213 (b): imgui is rhino-only in Node main, Worker and Bun (rule imgui-rhino-only, appendix D D-23, Q214 (a)), 583 rows in each runtime column leave the baseline; new imgui names fall under the rule, so Q122 no longer adds cells",
-  "3-Prism Camera Q21 (a): the 8 camera exports (host module of 3-Prism Camera P1.4) in each runtime column (24 cells), written by P1.4 / P1.5 (prism-p1-script); the host bridge RuntimeCameraBridge is in place, the Node / Bun facades land in a later 3-Prism Camera card and cover these cells"
+  "3-Prism Camera Q21 (a): the 8 camera exports (host module of 3-Prism Camera P1.4) in each runtime column (24 cells), written by P1.4 / P1.5 (prism-p1-script); the host bridge RuntimeCameraBridge is in place, the Node / Bun facades land in a later 3-Prism Camera card and cover these cells; covered by the Node 2.2.0 camera module (Node 2a8f2ac2) and Bun 0.23.0 host.camera (Bun cbbaa7c), written by prism-facade, the 24 cells leave the baseline"
  ],
  "counts": {
-  "node_main": 8,
-  "node_worker": 8,
-  "bun": 8
+  "node_main": 0,
+  "node_worker": 0,
+  "bun": 0
  },
  "pending": {
-  "node_main": [
-   "camera.CameraError",
-   "camera.capabilities",
-   "camera.capture",
-   "camera.captureAsync",
-   "camera.isAvailable",
-   "camera.list",
-   "camera.open",
-   "camera.requestPermission"
-  ],
-  "node_worker": [
-   "camera.CameraError",
-   "camera.capabilities",
-   "camera.capture",
-   "camera.captureAsync",
-   "camera.isAvailable",
-   "camera.list",
-   "camera.open",
-   "camera.requestPermission"
-  ],
-  "bun": [
-   "camera.CameraError",
-   "camera.capabilities",
-   "camera.capture",
-   "camera.captureAsync",
-   "camera.isAvailable",
-   "camera.list",
-   "camera.open",
-   "camera.requestPermission"
-  ]
+  "node_main": [],
+  "node_worker": [],
+  "bun": []
  }
 }

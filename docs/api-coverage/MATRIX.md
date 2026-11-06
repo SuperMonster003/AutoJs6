@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1685 | 369 | 0 | 1932 | 0 | 9 |
-| Node Worker | 1685 | 366 | 0 | 1935 | 0 | 9 |
-| Bun | 0 | 377 | 1674 | 1935 | 0 | 9 |
+| Node main | 1693 | 369 | 0 | 1932 | 0 | 1 |
+| Node Worker | 1693 | 366 | 0 | 1935 | 0 | 1 |
+| Bun | 0 | 377 | 1682 | 1935 | 0 | 1 |
 
 | 列 | 取值 |
 |---|---|
@@ -55,7 +55,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2051 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2059 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -143,7 +143,7 @@
 | automator | 54 | 54 | 54 | 34 / 34 | 54 | 54 / 0 / 0 | 54 / 0 / 0 | 54 / 0 / 0 |
 | barcode | 4 | 4 | 4 | 2 / 2 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | base64 | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
-| camera | 8 | 0 | 0 | - | 0 | 0 / 0 / 8 | 0 / 0 / 8 | 0 / 0 / 8 |
+| camera | 8 | 0 | 0 | - | 0 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
 | colors | 82 | 82 | 82 | 81 / 81 | 82 | 82 / 0 / 0 | 82 / 0 / 0 | 82 / 0 / 0 |
 | colors.theme | 9 | 9 | 9 | 9 / 9 | 9 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 |
 | compose | 71 | 71 | 71 | - | 71 | 71 / 0 / 0 | 71 / 0 / 0 | 71 / 0 / 0 |
@@ -1715,19 +1715,6 @@
 |---|---|---|---|
 | `base64.decode` | local-shim | not-portable: runtime-native (native-base64) | not-portable: runtime-native (native-base64) |
 | `base64.encode` | local-shim | not-portable: runtime-native (native-base64) | not-portable: runtime-native (native-base64) |
-
-### camera
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `camera.CameraError` | pending | pending | pending |
-| `camera.capabilities` | pending | pending | pending |
-| `camera.capture` | pending | pending | pending |
-| `camera.captureAsync` | pending | pending | pending |
-| `camera.isAvailable` | pending | pending | pending |
-| `camera.list` | pending | pending | pending |
-| `camera.open` | pending | pending | pending |
-| `camera.requestPermission` | pending | pending | pending |
 
 ### console
 
