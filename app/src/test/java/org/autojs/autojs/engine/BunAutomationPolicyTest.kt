@@ -30,8 +30,8 @@ class BunAutomationPolicyTest {
         // RuntimeDeviceBridge routes, P3.1c / P4.1c), the automation event sources 6, ocr 3, barcode 4, yolo 3, the accessibility
         // screenshot of automator.captureScreen and auto.dump / explain (P4.4, Q185 (a); automator / auto are second modules of
         // accessibility.control), the terminal 17 (P4.3, Q227 (a)), the theme color 9, gallery 5 and batch rename 5 (P4.5, Q195 (a)),
-        // the camera 6 (3-Prism Camera P1.5) and the media studio clients 5 (3-Slate Studio P1.6).
-        assertEquals(361,BunAutomationBridge.methods.values.sumOf{it.size})
+        // the camera 7 (3-Prism Camera P1.5, recycle by appendix D Q31 (b)) and the media studio clients 5 (3-Slate Studio P1.6).
+        assertEquals(362,BunAutomationBridge.methods.values.sumOf{it.size})
     }
     @Test fun devicePowerAudioAndDialogGrantsRemainIndependent() {
         assertEquals(listOf("device"),BunAutomationBridge.nodeCapabilities(listOf(Grants.DEVICE_CONTROL)))

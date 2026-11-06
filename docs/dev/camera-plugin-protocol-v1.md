@@ -354,7 +354,9 @@ script layer exposes them as `details` (roadmap appendix A.4). Inside the host, 
 - Script API (roadmap P1.4): the module `camera` under `runtime/api/modules/camera` (sessions owned by the
   `RuntimeResourceScope` stage `CAMERA`, `holderLabel` = script path, the stop action of `pluginUi`); Node / Bun
   (roadmap P1.5, host side): `RuntimeCameraBridge` behind the `CAMERA` domain of `NodeBridgeProtocol` and the Bun grant
-  `camera.control`. The runtime facades and the device runs of plugin roadmap appendix A.5 are pending.
+  `camera.control`. Besides the operation clients the domain answers `frame(sessionId)` and `recycle(image)`, which frees
+  a frame or picture this bridge handed out under the camera grant alone (plugin roadmap appendix D Q31 (b),
+  `CameraImageHandles`). The runtime facades and the device runs of plugin roadmap appendix A.5 are pending.
 - `CameraPluginIds.REQUIRED_HOST_VERSION_CODE` is the first host build with this contract (roadmap D39, P1.3 temporary
   value); roadmap P5.4 replaces it with the build the release depends on. The temporary value is 6641: host
   `VERSION_BUILD` was 6640 when the P1.1 - P1.3 commits landed, and 6640 is also the public 6.8.0 build without them,

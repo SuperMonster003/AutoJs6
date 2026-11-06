@@ -39,6 +39,8 @@ internal class NodeAdvancedImages(
     private val resources = ConcurrentHashMap<String, NodeBridgeResourceHandle>()
     private val quantizations = ConcurrentHashMap.newKeySet<PngQuantBridge.CancellationToken>()
     val handleCount get() = resources.size
+    /** Whether [id] is an active Mat or feature handle. zh-CN: [id] 是否为有效的 Mat 或特征句柄. */
+    fun isActive(id: String) = resources.containsKey(id)
     private val pixels = NodeImageOperations(context)
 
     fun init() { OpenCVHelper.initIfNeeded(context) { } }

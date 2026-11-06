@@ -1051,7 +1051,12 @@ class AndroidNodeBridgeCapabilityProvider(
     private val cameraScopeLock = Any()
     private var cameraScopeClosed = false
     private val cameraBridge = lazy {
-        RuntimeCameraBridge(appContext, ::resolveAndroidFile, { engineInfo.sourceName.ifBlank { null } }) { bitmap, source -> registerImage(bitmap, source).toJson() }
+        RuntimeCameraBridge(appContext, ::resolveAndroidFile, { engineInfo.sourceName.ifBlank { null } }, object : RuntimeCameraBridge.Images {
+            override fun register(bitmap: Bitmap, source: String) = registerImage(bitmap, source).toJson()
+            override fun isActive(id: String) = imageHandles[id]?.bitmap?.isRecycled == false ||
+                (advancedImages.isInitialized() && advancedImages.value.isActive(id))
+            override fun recycle(id: String) { imageHandles.remove(id)?.resource?.close("recycle") }
+        })
     }
     internal fun closeCameraClient(id: String) { if (cameraBridge.isInitialized()) cameraBridge.value.closeClient(id) }
     private val mediaStudioScopeLock = Any()

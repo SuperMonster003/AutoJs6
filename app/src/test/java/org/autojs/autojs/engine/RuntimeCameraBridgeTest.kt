@@ -15,11 +15,12 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The host side of `camera` for Node and Bun (3-Prism Camera roadmap P1.5, Q21 (a)): bridge arguments become the value tree
- * of the Rhino options, a frame pull and the session operations name a session of this execution only, and the methods
- * are those of the operation clients plus `frame`. The plugin is not involved; device runs cover the sessions themselves.
+ * of the Rhino options, a frame pull and the session operations name a session of this execution only, `recycle` frees the
+ * camera images of this bridge only (appendix D Q31 (b)), and the methods are those of the operation clients plus `frame`
+ * and `recycle`. The plugin is not involved; device runs cover the sessions themselves.
  *
- * zh-CN: Node 与 Bun 的 `camera` 宿主侧 (3-Prism Camera 路线图 P1.5, Q21 (a)): 桥接参数转为 Rhino 选项的值树, 拉取帧与会话操作只能指代本次执行的会话, 方法为
- * 操作客户端的方法加 `frame`. 不涉及插件; 会话本身由真机运行覆盖.
+ * zh-CN: Node 与 Bun 的 `camera` 宿主侧 (3-Prism Camera 路线图 P1.5, Q21 (a)): 桥接参数转为 Rhino 选项的值树, 拉取帧与会话操作只能指代本次执行的会话, `recycle`
+ * 只回收本桥的相机图像 (附录 D Q31 (b)), 方法为操作客户端的方法加 `frame` 与 `recycle`. 不涉及插件; 会话本身由真机运行覆盖.
  */
 class RuntimeCameraBridgeTest {
 
@@ -27,7 +28,30 @@ class RuntimeCameraBridgeTest {
         override fun getApplicationContext() = this
     }
 
-    private fun bridge() = RuntimeCameraBridge(context, { null }, { "/sdcard/Scripts/camera.js" }) { _, _ -> JSONObject() }
+    /** The image handles of the execution, by id. zh-CN: 本次执行的图像句柄, 按 id. */
+    private class FakeImages(val active: MutableSet<String> = mutableSetOf()) : RuntimeCameraBridge.Images {
+        val recycled = mutableListOf<String>()
+        override fun register(bitmap: android.graphics.Bitmap, source: String) = JSONObject()
+        override fun isActive(id: String) = id in active
+        override fun recycle(id: String) {
+            recycled += id
+            active -= id
+        }
+    }
+
+    private fun bridge(images: RuntimeCameraBridge.Images = FakeImages()) =
+        RuntimeCameraBridge(context, { null }, { "/sdcard/Scripts/camera.js" }, images)
+
+    private fun handle(id: String, key: String = "__autojs6ImageHandle") = JSONObject().put(key, id)
+
+    private fun assertInvalid(block: () -> Unit) {
+        try {
+            block()
+            fail("expected INVALID_ARGUMENT")
+        } catch (e: CameraPluginException) {
+            assertEquals("INVALID_ARGUMENT", e.code)
+        }
+    }
 
     private fun RuntimeCameraBridge.call(method: String, vararg args: Any?): NodeBridgeResponse {
         var answer: NodeBridgeResponse? = null
@@ -100,8 +124,66 @@ class RuntimeCameraBridgeTest {
     }
 
     @Test
-    fun theMethodsAreThoseOfTheClientsAndTheFramePull() {
-        assertEquals(RuntimeOperationClients.METHODS + "frame", RuntimeCameraBridge.methods)
+    fun recycleFreesTheCameraHandlesOfThisBridgeOnly() {
+        val images = FakeImages(mutableSetOf("image-frame", "image-picture", "image-screenshot"))
+        val handles = CameraImageHandles(images)
+        handles.issue(handle("image-frame"))
+        handles.issue(handle("image-picture", "id"))
+
+        assertTrue(handles.recycle(handle("image-frame")))
+        assertTrue(handles.recycle(handle("image-picture", "id")))
+        assertEquals(listOf("image-frame", "image-picture"), images.recycled)
+        // Recycled before, or never issued and gone: nothing to do, as images.recycle. zh-CN: 已回收或从未发出且已失效: 无事可做, 同 images.recycle.
+        assertTrue(handles.recycle(handle("image-frame")))
+        assertTrue(handles.recycle(handle("image-unknown")))
+        assertEquals(2, images.recycled.size)
+        // An active image of another domain stays: the camera grant frees camera images only. zh-CN: 其他域的有效图像保留: 相机授权只回收相机图像.
+        assertInvalid { handles.recycle(handle("image-screenshot")) }
+        assertTrue("image-screenshot" in images.active)
+        for (value in listOf(null, JSONObject.NULL, "image-frame", 1, JSONObject(), handle(""), JSONObject().put("id", 7), JSONArray())) {
+            assertInvalid { handles.recycle(value) }
+        }
+        assertEquals(0, handles.size)
+    }
+
+    @Test
+    fun handlesRecycledElsewhereArePruned() {
+        val images = FakeImages()
+        val handles = CameraImageHandles(images)
+        val total = CameraImageHandles.PRUNE_FLOOR + 1
+        // Node recycles frames through images.recycle: only the last five are still active. zh-CN: Node 经 images.recycle 回收帧: 只有最后五个仍有效.
+        for (i in 0 until total) {
+            if (i >= total - 5) images.active += "image-$i"
+            handles.issue(handle("image-$i"))
+        }
+        assertEquals(5, handles.size)
+        assertTrue(handles.recycle(handle("image-0")))
+        assertTrue(handles.recycle(handle("image-${total - 1}")))
+        assertEquals(listOf("image-${total - 1}"), images.recycled)
+    }
+
+    @Test
+    fun theRecycleCallAnswersTrueOrInvalidArgument() {
+        val bridge = bridge(FakeImages(mutableSetOf("image-screenshot")))
+        val gone = bridge.call("recycle", handle("image-unknown"))
+        assertTrue(gone.ok)
+        assertEquals("true", gone.resultJson)
+        for (response in listOf(
+            bridge.call("recycle", handle("image-screenshot")),
+            bridge.call("recycle", "image-screenshot"),
+            bridge.call("recycle"),
+            bridge.call("recycle", handle("image-unknown"), 1),
+        )) {
+            assertFalse(response.ok)
+            assertEquals("ERR_AUTOJS6_CAMERA_INVALID_ARGUMENT", response.error!!.code)
+            assertEquals("camera", response.error!!.module)
+            assertEquals("recycle", response.error!!.method)
+        }
+    }
+
+    @Test
+    fun theMethodsAreThoseOfTheClientsTheFramePullAndRecycle() {
+        assertEquals(RuntimeOperationClients.METHODS + "frame" + "recycle", RuntimeCameraBridge.methods)
         assertTrue("session.analyze" in RuntimeCameraBridge.OPERATIONS)
         assertFalse("preview" in RuntimeCameraBridge.OPERATIONS)
         assertEquals(19, RuntimeCameraBridge.OPERATIONS.size)

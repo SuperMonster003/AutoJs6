@@ -39,6 +39,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   (`meta.dropped` counts them). The facade recycles the handle when the frame callback returns (D11). OCR, barcode and
  *   YOLO take the handle as it is, so no pixels cross the transport.
  * - Pictures (`capture`, `session.capture`) answer an image handle too, null when the user leaves the viewfinder.
+ * - `recycle(image)` frees a frame or picture handle of this bridge with the camera grant alone (appendix D Q31 (b)): Bun's
+ *   facade recycles every frame with it, so the frame loop needs no image grant ([CameraImageHandles]).
  * - There is no `preview` here: a JS runtime has no `SurfaceView` (the facade answers `UNSUPPORTED`).
  * - `close("pluginUi")` (the viewfinder of the plugin took the camera) is the facade's cue to end the script (Q7 = (a)).
  *
@@ -52,6 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - 帧由脚本拉取而非推送: `frame(sessionId)` 立即应答, 返回进行中分析的最新一帧 (本次执行的图像句柄加附录 A.3 的元数据), 没有等待中的帧时为 null. 宿主在应答前拷贝该帧并把缓冲
  *   还给插件; 两次拉取之间到达的帧相互替换 (`meta.dropped` 计入). 门面在帧回调返回时回收句柄 (D11). OCR, 条码与 YOLO 直接接受该句柄, 像素不经过传输.
  * - 拍照 (`capture`, `session.capture`) 同样返回图像句柄, 用户离开取景页时为 null.
+ * - `recycle(image)` 只凭相机授权回收本桥发出的帧或照片句柄 (附录 D Q31 (b)): Bun 门面用它回收每一帧, 帧循环因此不需要图像授权 ([CameraImageHandles]).
  * - 这里没有 `preview`: JS 运行时没有 `SurfaceView` (门面应答 `UNSUPPORTED`).
  * - `close("pluginUi")` (插件取景页接管了相机) 时由门面结束脚本 (Q7 = (a)).
  *
@@ -61,10 +64,27 @@ internal class RuntimeCameraBridge(
     private val context: Context,
     resolve: (String) -> File?,
     private val holder: () -> String?,
-    private val registerImage: (Bitmap, String) -> JSONObject,
+    images: Images,
 ) : RuntimeOperationClients<RuntimeCameraBridge.Owned>(MODULE, ERROR_PREFIX) {
 
+    /**
+     * The image handles of the execution (those of the `images` bridge domain), as this bridge uses them.
+     * zh-CN: 本次执行的图像句柄 (即 `images` 桥接域的句柄), 本桥按下列方式使用.
+     */
+    interface Images {
+        /** Registers [bitmap] as a handle of the execution and answers it (`{id, __autojs6ImageHandle, ...}`). zh-CN: 把 [bitmap] 登记为本次执行的句柄并返回该句柄 (`{id, __autojs6ImageHandle, ...}`). */
+        fun register(bitmap: Bitmap, source: String): JSONObject
+
+        /** Whether [id] names an active handle of the execution. zh-CN: [id] 是否为本次执行的有效句柄. */
+        fun isActive(id: String): Boolean
+
+        /** Recycles the handle [id]; nothing happens when it is no longer active. zh-CN: 回收句柄 [id]; 已失效时不做任何事. */
+        fun recycle(id: String)
+    }
+
     private val options = CameraScriptOptions { path -> resolve(path)?.path ?: path }
+
+    private val images = CameraImageHandles(images)
 
     /** The open sessions of this execution by id (the id of their `openSession` operation). zh-CN: 本次执行打开的会话, 以 id (其 `openSession` 操作的 id) 为键. */
     private val sessions = ConcurrentHashMap<String, Session>()
@@ -81,13 +101,22 @@ internal class RuntimeCameraBridge(
         sessions[id]?.close()
     }
 
-    /** The bridge methods: those of the clients and the pull of a frame. zh-CN: 桥接方法: 客户端的方法与拉取一帧. */
+    /**
+     * The bridge methods: those of the clients, the pull of a frame and the recycling of a frame or picture.
+     * zh-CN: 桥接方法: 客户端的方法, 拉取一帧, 回收帧或照片.
+     */
     fun route(request: NodeBridgeRequest, reply: (NodeBridgeResponse) -> Unit) {
-        if (request.method != FRAME) return dispatch(request, reply)
+        if (request.method != FRAME && request.method != RECYCLE) return dispatch(request, reply)
         try {
             val args = JSONArray(request.argsJson)
-            require(args.length() == 1) { "camera.frame takes (sessionId)" }
-            reply(NodeBridgeResponse.success(request.id, NodeBridgeJson.valueToJson(JSONObject.wrap(session(args.getString(0), FRAME).frame()))))
+            val value: Any? = if (request.method == FRAME) {
+                require(args.length() == 1) { "camera.frame takes (sessionId)" }
+                session(args.getString(0), FRAME).frame()
+            } else {
+                if (args.length() != 1) throw CameraScriptOptions.invalid("camera.recycle takes (image), got ${args.length()} arguments")
+                images.recycle(args.opt(0))
+            }
+            reply(NodeBridgeResponse.success(request.id, NodeBridgeJson.valueToJson(JSONObject.wrap(value))))
         } catch (error: Throwable) {
             val (code, message) = errorOf(error)
             reply(NodeBridgeResponse.failure(request.id, NodeBridgeError(code = "ERR_AUTOJS6_${ERROR_PREFIX}_$code", message = message, module = MODULE, method = request.method)))
@@ -189,7 +218,7 @@ internal class RuntimeCameraBridge(
         ?: throw CameraErrorMapper.failure(CameraErrorCodes.SESSION_CLOSED, "$label: the camera session is closed or belongs to another execution")
 
     /** A picture as an image handle of the execution, null when there is none. zh-CN: 以本次执行的图像句柄返回照片, 没有照片时为 null. */
-    private fun image(capture: CameraCapture?, source: String): JSONObject? = capture?.bitmap?.let { registerImage(it, source) }
+    private fun image(capture: CameraCapture?, source: String): JSONObject? = capture?.bitmap?.let { images.register(it, source) }
 
     /**
      * One camera session of a client. Its events (`error`, `close`) go to the event stream of the `openSession` operation; a
@@ -261,7 +290,7 @@ internal class RuntimeCameraBridge(
         fun frame(): Map<String, Any?>? {
             val frame = open(FRAME).takeFrame() ?: return null
             frame.use {
-                val image = registerImage(it.bitmap, "camera.frame")
+                val image = images.register(it.bitmap, "camera.frame")
                 return mapOf(
                     "image" to image,
                     "meta" to CameraScriptValues.frameMeta(
@@ -326,6 +355,7 @@ internal class RuntimeCameraBridge(
         const val MODULE = "camera"
         private const val ERROR_PREFIX = "CAMERA"
         private const val FRAME = "frame"
+        private const val RECYCLE = "recycle"
         private const val EVENT_ERROR = "error"
         private const val EVENT_CLOSE = "close"
         private const val MAX_DEPTH = 16
@@ -337,8 +367,8 @@ internal class RuntimeCameraBridge(
             "session.close",
         )
 
-        /** The bridge methods (transport level). zh-CN: 桥接方法 (传输层). */
-        val methods = METHODS + FRAME
+        /** The bridge methods (transport level), all under the camera grant. zh-CN: 桥接方法 (传输层), 均属相机授权. */
+        val methods = METHODS + FRAME + RECYCLE
 
         /** Frames are pulled with `frame`, so the listener only has to exist. zh-CN: 帧经 `frame` 拉取, 监听器只需存在. */
         private val PULLED_FRAMES = object : CameraFrameListener {
