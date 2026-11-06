@@ -238,6 +238,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` 服務端模式在區域網發現啟動失敗時隨之無法開啟的問題 (現在僅提示一次, 服務端照常監聽)
 * `修復` 透過 VSCode 外掛執行專案時, project.json 未填寫 packageName, versionName 或 versionCode 的專案被判定為無效專案而無法執行的問題
 * `修復` 多語言介面部分按鈕, 權限, 日誌及除錯文案誤譯, 以及日誌還原, 服務端模式, 無障礙受限制的設定與外掛指引等提示缺少翻譯的問題
+* `修復` 呼叫 AI 外掛 (如 3-Stone AI) 的指令碼與 3-Stove Agent 任務, 在外掛程序沒有連上 AutoJs6 時 (如被系統的背景限制攔下) 要等滿整個請求逾時才以 TIMED_OUT 失敗的問題 (3-Stove Agent 任務為 5 分鐘, 並顯示為模型逾時); 現在連線與列出模型目錄兩步各自最多等 20 秒, 超過即失敗, 3-Stove Agent 任務顯示為模型來源無法使用 (原因 PROVIDER_UNREACHABLE) 而不是模型逾時 _[`issue #589`](http://issues.autojs6.com/589)_
 * `最佳化` 指令碼使用由官方外掛提供的 Java 類別而該外掛未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
 * `最佳化` 指令碼使用 6.8.0 起不再內建的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類別時, 錯誤訊息之後說明該程式庫已不再內建, 有替代模組時一併列出模組與所需外掛
 * `最佳化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印例外堆疊, 首次存取 Java 套件與類別的耗時明顯降低

@@ -289,7 +289,11 @@ internal class ThreeStoveAgentModelBroker(
                     install(catalogRunner.listCatalog(AiPluginCatalogRequest(component, providerId, remainingTimeout(timeout))) { outcome ->
                         enqueue(this) {
                             when (outcome) {
-                                is AiPluginCatalogOutcome.Failed -> fail(outcome.failure.agentModelError(), outcome.failure.name)
+                                is AiPluginCatalogOutcome.Failed ->
+                                    // Before any target is known a timeout means the provider never connected (the ask
+                                    // runner's connect bound expired), so the plugin gets "unavailable", not a model timeout.
+                                    if (outcome.failure == org.autojs.autojs.core.plugin.ai.AiPluginAskFailure.TIMED_OUT) fail(ThreeStoveAgentContract.ERROR_TARGET_UNAVAILABLE, providerUnreachable)
+                                    else fail(outcome.failure.agentModelError(), outcome.failure.name)
                                 is AiPluginCatalogOutcome.Completed -> {
                                     if (catalogOnly) completeCatalog(outcome.catalog.targets)
                                     else generateWithTarget(outcome.catalog.targets)
@@ -362,14 +366,19 @@ internal class ThreeStoveAgentModelBroker(
                 if (finished) return
                 try {
                     if (decoded.stream || decoded.tools.isNotEmpty()) {
+                        // Until the provider has opened the session or sent anything, a timeout is the ask runner's
+                        // connect bound (the provider did not come up), not the model taking too long.
+                        var accepted = false
                         val listener: (AiPluginStreamEvent) -> Unit = { providerEvent -> enqueue(this) {
                             when (providerEvent) {
-                                is AiPluginStreamEvent.Opened -> Unit
-                                is AiPluginStreamEvent.Chunk -> chunk(providerEvent.text)
-                                is AiPluginStreamEvent.Usage -> updateUsage(providerEvent.usage)
-                                is AiPluginStreamEvent.ToolCalls -> toolCalls(providerEvent.calls)
+                                is AiPluginStreamEvent.Opened -> accepted = true
+                                is AiPluginStreamEvent.Chunk -> { accepted = true; chunk(providerEvent.text) }
+                                is AiPluginStreamEvent.Usage -> { accepted = true; updateUsage(providerEvent.usage) }
+                                is AiPluginStreamEvent.ToolCalls -> { accepted = true; toolCalls(providerEvent.calls) }
                                 is AiPluginStreamEvent.Completed -> complete(providerEvent.text, providerEvent.usage, providerEvent.finishReason)
-                                is AiPluginStreamEvent.Failed -> fail(providerEvent.failure.agentModelError(), providerEvent.failure.agentModelReason(providerEvent.providerReason))
+                                is AiPluginStreamEvent.Failed ->
+                                    if (!accepted && providerEvent.failure == org.autojs.autojs.core.plugin.ai.AiPluginAskFailure.TIMED_OUT) fail(ThreeStoveAgentContract.ERROR_TARGET_UNAVAILABLE, providerUnreachable)
+                                    else fail(providerEvent.failure.agentModelError(), providerEvent.failure.agentModelReason(providerEvent.providerReason))
                             }
                         } }
                         install(if (decoded.tools.isNotEmpty()) toolRunner.startTools(actualRequest, decoded.stream, listener)
@@ -528,6 +537,9 @@ internal class ThreeStoveAgentModelBroker(
                 addProperty("targetId", request?.targetId)
             })
         }
+
+        /** Reason sent with ERROR_TARGET_UNAVAILABLE when the provider did not connect within the ask runner's connect bound. */
+        private val providerUnreachable = "PROVIDER_UNREACHABLE"
 
         fun fail(code: String, providerReason: String? = null): Unit = finish(
             if (code == ThreeStoveAgentContract.ERROR_CANCELLED) ThreeStoveAgentContract.MODEL_EVENT_CANCELLED else ThreeStoveAgentContract.MODEL_EVENT_FAILED,

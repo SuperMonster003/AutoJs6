@@ -479,7 +479,7 @@ private class ProcessAiPluginAskRunner(
                         requirement = requirement,
                         options = AiProviderHandshakeOptions(
                             enabled = true,
-                            timeoutMillis = remaining,
+                            timeoutMillis = minOf(remaining, CONNECT_TIMEOUT_MILLIS),
                         ),
                     ),
                 ) { outcome -> enqueue { acceptHandshake(snapshot, outcome) } }
@@ -547,7 +547,7 @@ private class ProcessAiPluginAskRunner(
                         requirement = requirement,
                         options = AiProviderTargetListingRunOptions(
                             enabled = true,
-                            timeoutMillis = remaining,
+                            timeoutMillis = minOf(remaining, CONNECT_TIMEOUT_MILLIS),
                         ),
                     ),
                 ) { outcome -> enqueue { acceptTargetListing(snapshot, pinned, outcome) } }
@@ -1849,6 +1849,12 @@ private class ProcessAiPluginAskRunner(
 
     private companion object {
         const val MAXIMUM_BLOCKING_OPERATIONS = 3
+
+        /** Upper bound for the connect phases (bind and metadata handshake, target listing) whatever the request
+         *  timeout is: a provider that does not come up answers nothing, so waiting out a generation timeout
+         *  (3-Stove Agent tasks: 5 minutes) only hides the cause as TIMED_OUT. A wake through PluginAutoWake and a
+         *  cold provider process both complete well inside this bound (host issue #589, 3-Stove Agent roadmap P24). */
+        const val CONNECT_TIMEOUT_MILLIS = 20_000L
 
         /** Satisfies request validation for catalog-only attempts; never sent to a provider. */
         const val CATALOG_PLACEHOLDER_PROMPT = "-"
