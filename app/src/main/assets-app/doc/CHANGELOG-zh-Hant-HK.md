@@ -25,6 +25,7 @@
 * `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 選項為運行時拼接的字符串 (如 "mqqwpa://im/chat?uin=" + uin) 時被忽略或報錯, 導致目標應用只能打開而無法跳轉到指定頁面的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` events 模塊的按鍵 / 觸摸 / 手勢 / 通知 / Toast 事件監聽器在 UI 線程而非腳本主線程執行, 導致其中調用 click 時應用無響應, 調用 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
+* `修復` 監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 進程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回調), setTimeout / setInterval 定時器一直不執行的問題
 * `修復` Node.js 項目運行期間在編輯器中保存的源文件, 運行結束後被還原為運行開始時內容的問題 (現在運行結束時只寫回腳本自己改動的文件, 運行期間在外部修改過的文件不寫回並在日誌中列出)
 * `修復` 插件中心及其子頁面從插件圖標開始滑動列表或切換主頁分頁時誤觸發長按操作的問題
 * `修復` 插件中心新安裝的插件在自動啟用完成前開關顯示為關閉, 若 AutoJs6 此時被結束 (如強行停止或被系統回收), 該插件之後一直保持關閉的問題

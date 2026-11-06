@@ -150,6 +150,40 @@ class RhinoAsyncDeviceTest {
         assertEquals("1|2|3", run.result)
     }
 
+    /**
+     * 3-Prism Camera roadmap Q43: a delivery that queues the next one, like frames that keep coming while an analyze callback
+     * sleeps, does not starve a due timer. A drain runs the deliveries queued when it starts and posts the rest behind the timer.
+     * Before the fix the timer ran after the 200th delivery (about 10 s).
+     * zh-CN: 3-Prism Camera 路线图 Q43: 排入下一次投递的投递 (如分析回调睡眠期间不断到来的帧) 不会饿死已到期的定时器. 排空运行开始时已排队的投递,
+     * 其余排在定时器之后投递. 修复前定时器在第 200 次投递之后 (约 10 秒) 才运行.
+     */
+    @Test
+    fun aDueTimerRunsBetweenDeliveriesThatKeepComing() {
+        val script = """
+            var dispatcher = new org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher(runtime, true);
+            var none = java.lang.reflect.Array.newInstance(java.lang.Object, 0);
+            var start = Date.now(), deliveries = 0, timerAt = -1;
+            function deliver() {
+                deliveries++;
+                sleep(50);
+                if (timerAt < 0 && deliveries < 200) {
+                    dispatcher.dispatchValues(none, deliver);
+                } else {
+                    dispatcher.terminalValues(none, function () {
+                        runtime.putProperty('rhino.result', timerAt + '|' + deliveries);
+                    });
+                }
+            }
+            setTimeout(function () { timerAt = Date.now() - start; }, 300);
+            dispatcher.dispatchValues(none, deliver);
+        """.trimIndent()
+        val run = start(StringScriptSource("rhino-async-dispatcher-rounds", script), ExecutionConfig())
+        run.finish()
+        val (timerAt, deliveries) = run.result.toString().split('|').map { it.toLong() }
+        assertTrue("the timer of 300 ms ran at $timerAt ms after $deliveries deliveries", timerAt in 300L until 1_500L)
+        assertTrue("deliveries: $deliveries", deliveries < 30)
+    }
+
     /** A coroutine cannot suspend inside an async function: the error can be read and caught, and nothing hangs. */
     @Test
     fun aCoroutineInsideAnAsyncFunctionIsAReadableError() {

@@ -1,6 +1,7 @@
 package org.autojs.autojs.runtime.api.modules
 
 import org.autojs.autojs.core.looper.Timer
+import org.autojs.autojs.core.looper.TimerCallbackRejectedException
 import org.autojs.autojs.rhino.AutoJsContext
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
@@ -117,10 +118,16 @@ internal class ScriptAsyncDispatcher private constructor(
     val isTerminal: Boolean
         get() = terminal.get()
 
-    /** A synchronous Agent join may pump its own events, never another thread's Rhino queue. */
+    /**
+     * A synchronous Agent join may pump its own events, never another thread's Rhino queue. Such a blocking wait does
+     * not return to the looper, so it drains until the queue is empty, including actions queued meanwhile.
+     *
+     * zh-CN: 同步的 Agent join 可以泵送自己的事件, 但不能泵送其他线程的 Rhino 队列. 这类阻塞等待不回到 Looper, 因此一直排空到队列为空,
+     * 包括期间新入队的动作.
+     */
     internal fun drainOnOriginatingThread() {
         check(Thread.currentThread() === originThread) { "Script callbacks belong to their originating thread" }
-        drain()
+        drain(wholeQueue = true)
     }
 
     /**
@@ -338,27 +345,65 @@ internal class ScriptAsyncDispatcher private constructor(
 
     /**
      * Continues draining after a listener throws so that an already queued terminal action can
-     * still release the looper wait id. The first failure is rethrown after the queue is empty.
+     * still release the looper wait id. The first failure is rethrown after the round.
+     *
+     * A drain scheduled on the looper runs one round: only the actions that were queued when it started. Actions queued
+     * meanwhile (a camera frame accepted while the analyze callback runs, an event of a listener that outlasts the
+     * interval of its source) go to a new drain posted behind the round, so the looper runs the timers that fell due in
+     * the meantime first. Draining them in the same round never returned to the looper while the source kept up, and a
+     * setTimeout of the script did not run (3-Prism Camera roadmap Q43). [drainOnOriginatingThread] still drains the
+     * whole queue.
+     *
+     * zh-CN: 监听器抛出后继续排空, 使已排队的终结动作仍能释放 Looper 等待 id. 第一个失败在本轮结束后重新抛出.
+     *
+     * 投递到 Looper 上的排空每次只运行一轮: 仅运行开始时已在队列中的动作. 期间新入队的动作 (分析回调执行时被接受的相机帧, 执行时间超过事件源间隔的监听器的事件)
+     * 交给排在本轮之后新投递的一次排空, 使 Looper 先运行期间到期的定时器. 在同一轮中排空它们时, 只要事件源持续产生就永远不回到 Looper,
+     * 脚本的 setTimeout 无法运行 (3-Prism Camera 路线图 Q43). [drainOnOriginatingThread] 仍排空整个队列.
      */
-    private fun drain() {
+    private fun drain(wholeQueue: Boolean = false) {
         var firstFailure: Throwable? = null
+        var remaining = if (wholeQueue) Int.MAX_VALUE else synchronized(queueLock) { queue.size }
         while (true) {
             val queuedAction = synchronized(queueLock) {
-                if (queue.isEmpty()) {
-                    drainScheduled = false
-                    null
-                } else {
-                    queue.removeFirst().also {
+                when {
+                    queue.isEmpty() -> {
+                        drainScheduled = false
+                        null
+                    }
+                    remaining <= 0 -> null
+                    else -> queue.removeFirst().also {
                         queuedBytes -= it.estimatedBytes
                         if (it.terminalAction) terminalActionClaimed = true
                     }
                 }
             } ?: break
+            if (!wholeQueue) remaining--
 
             try {
                 queuedAction.action()
             } catch (t: Throwable) {
                 if (firstFailure == null) firstFailure = t
+            }
+        }
+        // Still marked as scheduled when actions remain after the round: no enqueue scheduled a drain meanwhile.
+        // zh-CN: 本轮结束后仍有动作时标记仍为已安排: 期间的入队没有安排排空.
+        val rescheduleNeeded = synchronized(queueLock) { drainScheduled && queue.isNotEmpty() }
+        if (rescheduleNeeded) {
+            try {
+                scheduleDrain()
+            } catch (t: Throwable) {
+                synchronized(queueLock) {
+                    drainScheduled = false
+                    queue.clear()
+                    queuedBytes = 0L
+                }
+                if (terminal.get()) {
+                    releaseWaitOnce()
+                }
+                // The looper is quitting: the script is being stopped and nothing more can run on it, which is not a
+                // failure of a listener (docs/memory/ROADMAP.md Q32).
+                // zh-CN: Looper 正在退出: 脚本正在被停止, 其上不能再运行任何东西, 这不是监听器的失败 (docs/memory/ROADMAP.md Q32).
+                if (t !is TimerCallbackRejectedException && firstFailure == null) firstFailure = t
             }
         }
         firstFailure?.let { throw it }
