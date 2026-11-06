@@ -1,0 +1,256 @@
+# 文件管理器精进路线图 (explorer)
+
+更新日期: 2026-11-06 (立项; 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条)
+
+本文是 AutoJs6 宿主文件管理器 (主界面 "文件" 页与其复用处) 的可执行状态表, 覆盖四件事: 全新安装时默认脚本工作目录的自动创建与权限提示; "目录访问" 对话框与错误面板的重做; 路径行下拉面板的精简, "特权编辑备份" 的命名与解释, 以及宽屏适配; 新增收藏夹与最近访问. 依据是 2026-11-06 维护者经三轮选择题确认的 12 项决策 (第 2 节), 记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (面板结构对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
+
+使用方式:
+
+1. 每次会话开始时, 从第 5 节选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备型号与 API). 证据等级见附录 C.
+2. 第 2 节固定决策不再重新讨论; 第 3 节派生决策可在标注的推翻点之前推翻, 之后视同固定; 附录 B 待决事项在进入对应阶段前由维护者拍板 (调度会话用选择题提问), 结果回填到第 2 节或第 3 节.
+3. 涉及字符串资源的条目同时写全 11 个 values 目录; 涉及 feature / improvement 的提交同时写全 `.changelog/lang_*.json` 10 种语言并重新生成 Markdown (`.claude/rules/all-languages.md`); 全部语言只用 ASCII 标点.
+4. 宿主仓库只本地提交, 不推送 (推送策略见记忆); 共享工作区里只提交本条目的文件, 语言文件有他人未提交改动时只暂存自己的 hunk.
+5. 调度看板: `D:/idea-projects/.claude/boards/explorer.md`. 子会话完成时把结论追加到看板 "子会话结果" 区.
+
+---
+
+## 1. 现状与证据 (基线 `master@7312ff6691`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`)
+
+### 1.1 默认工作目录
+
+- 目录名由各语言的 `default_value_working_directory` 决定, 共 11 个 values 目录: Scripts (values, en, es, fr), 脚本 (zh), 腳本 (zh-rHK), 指令碼 (zh-rTW), スクリプト (ja), 스크립트 (ko), Сценарии (ru), نصوص (ar).
+- `WorkingDirectoryUtils.determineIfNeeded` (`MainActivity` 启动时调用, 主线程) 只在首次启动 "选定" 目录: 在各语言默认目录中取最近修改的非空目录, 都不存在则取当前语言的目录名写入 `ExplorerKeys.WORKING_DIRECTORY`; 从不创建目录. 设置层唯一的创建点是导入向导的部署项 `CreateWorkingDirectoryItem` (`core/pref/deploy/DeploymentItems.kt`, 只在导入设置时运行).
+- 全新安装的实际表现: 文件页读 `/storage/emulated/0/Scripts` 失败 (`ExplorerDirectoryAccessException.Reason.NOT_FOUND`), `ExplorerView.refreshCurrentPage` 的失败分支隐藏列表, 显示 `explorer_access_error` 面板 (文案 `text_explorer_access_missing` + "刷新" + "目录访问" 两个无边框按钮), 点 "目录访问" 弹四选对话框. Android 11+ 未授予 "全部文件访问" (`AllFilesAccessPermission.has()`) 时无法在共享存储根创建目录, 所以对话框反复出现.
+
+### 1.2 目录访问对话框与错误面板
+
+- `ExplorerDirectoryAccessUi.showOptions`: `MaterialDialog.Builder.items(...)` 四个纯文本项 (标准访问 / 全部文件访问 / Shizuku / Root), `content` 为路径 + `text_explorer_access_hint` 一段 50 余字的说明; 没有当前项高亮, 没有可用性状态, 没有宽度上限 (`DialogUtils.showAdaptive` 只处理悬浮窗类型).
+- 授权回调: `onWindowFocusGained` 在等待的 "全部文件访问" 或 Shizuku 授权到位后切换访问模式并刷新; 权限向导 `PermissionWizardRunner.requestAllFilesAccess` 另有一套流程, 授权后只提示, 不创建目录.
+- 可用性接口: `AllFilesAccessPermission.has() / request()` (Android 10 及以下回落到旧存储权限 `requestLegacyStoragePermissions`), `ShizukuPermission.has()`, `WrappedShizuku.isRunning()`, Root 走 `PrivilegedAccessMode.ROOT` (不预检查).
+
+### 1.3 路径行下拉面板 (`ui/explorer/ExplorerPathMenu.kt`, 454 行)
+
+- 由 `ExplorerView` 创建, 锚在 `explorer_path_row` 下方; 宽度 = 路径行宽 - 16dp (上限为窗口宽 - 16dp), 所以横屏与平板上整行撑满; 高度按内容, 超出可滚动.
+- 现有顺序: 导航行 (后退 / 前进 / 上级 / 刷新) / 路径行 (主目录 / 复制路径 / 设为工作目录) / "Storage" 标题 / 存储条目 (根目录, 内部存储, 可移动卡, 带用量条, IO 线程加载) / Android/data 与 Android/obb 两个带锁图标的按钮 / "访问方式" 行 / "Display options" 标题 + "All settings" 按钮 (打开整个设置页) / 隐藏文件开关 / 扩展名行 / "Edit backups" 行.
+- 面板在所有 `ExplorerView` 宿主里出现: 主界面文件页 (`ui/main/scripts/ExplorerFragment.kt`, surface `MAIN_FILES`), 文件选择对话框 (`ui/filechooser/FileChooseListView.java`), 悬浮窗脚本列表 (`ui/floating/CircularMenu.java`), Tasker / 桌面小部件的脚本选择 (`external/tasker/TaskPrefEditActivity.kt`, `external/widget/ScriptWidgetSettingsActivity.java`).
+
+### 1.4 "Edit backups"
+
+- `PrivilegedBackupUi` 显示 `PrivilegedBackupManager` 的记录: 用 Shizuku / Root 编辑文件前自动保存的副本 (事务级, 含失败与中断的保存), 保留策略默认 5 版 / 64 MB (`RetentionPolicy`), 对话框有 "保留策略" / "清理" 两个按钮. 入口三处: 下拉面板行 (`text_privileged_backups`, 无副标题), 文件行菜单 (`R.id.explorer_privileged_backups`, 序号 7), 编辑器保存详情 (`EditorFileService`). 字符串 `text_privileged_backups` 的值 "Edit backups" 没有解释含义.
+
+### 1.5 宽屏
+
+- 资源目录只有 `layout-land` / `layout-sw400dp-land` (都只含 `activity_about.xml`), 没有 sw600dp 资源; `ResourceQualifiers.kt` 只服务布局推断器.
+- 文件列表 `GridLayoutManager(context, 2)`: 文件与分类行占 2 格, 目录占 `mDirectorySpanSize` (默认 2, `CircularMenu` 也设 2), 实际为单列满宽; 平板横屏上每行 1000dp 以上, 名称在最左, 操作按钮在最右.
+- 对话框 (`MaterialDialog`) 没有宽度上限, 平板上 "目录访问" 对话框接近整屏宽.
+
+### 1.6 可复用先例
+
+- 工作目录历史: `MiscStateKeys.WORKING_DIRECTORY_HISTORY` (`StateKey.json`, `SettingsJson.STRING_LIST`), 读写在 `WorkingDirectoryUtils.history`.
+- 编辑器动作收藏: `ui/edit/keyboard/AceActionFavoritesDialog.kt` (自定义列表对话框).
+- JSON 设置键: `SettingKey.Json` (先例 `ApkBuildKeys.PROFILES`, `EditorKeyboardKeys.SYMBOLS_PROFILES`), 分类 `SettingCategory.EXPLORER` 对应导出向导的 "文件管理器" 分类 (`docs/settings/ROADMAP.md` 附录 A.1); 新键必须进 `docs/settings/inventory.md` (`py -3.12 -I tools/settings/inventory.py`, `--check` 会重写 inventory.md / defaults.md / baseline json, 只验证时把输出指向 scratchpad).
+- 设置页 "文件管理器" 分类: `res/xml/fragment_preferences.xml` 第 132-143 行 (回放历史开关 + 清除动作 `ClearExplorerPlaybackHistoryPreference`).
+- 自定义列表对话框: `PrivilegedBackupUi` (`MaterialDialog.customView` + `RecyclerView`), `ui/dialog/InfoDialog.kt`.
+- 纯逻辑单测: `app/src/test/java/org/autojs/autojs/ui/explorer/` 下 17 个测试类 (JUnit4, 无 Robolectric), 例如 `ExplorerListLayoutTest`, `ExplorerStorageCatalogTest`, `ExplorerNavigationHistoryTest`.
+- 文件行菜单: `res/menu/menu_script_options.xml` (18 项) 与 `menu_dir_options.xml` (12 项, 含 "设为工作目录"), 处理在 `ExplorerView.onMenuItemClick` 与 `ExplorerBuiltInActionHandler`.
+
+### 1.7 关联会话
+
+- 宿主工作区有其他会话在改 `.changelog/lang_*.json`, `.readme/README-*.md`, `README.md`, `app/src/main/assets-app/doc/CHANGELOG-*.md` (6.8.1 的已有条目), 本路线图的子会话按第 4 节红线只暂存自己的 hunk.
+
+---
+
+## 2. 固定决策 (2026-11-06 三轮选择题, 不再重新讨论)
+
+| 编号 | 决策 | 含义与边界 |
+| --- | --- | --- |
+| D1 | 默认工作目录有权限就创建 | 三个时机都创建: (a) 首次启动 `determineIfNeeded` 选定目录后; (b) 权限向导或目录访问流程授予 "全部文件访问" (Android 10 及以下为旧存储权限) 后补建; (c) 文件页读到工作目录缺失且已有权限时静默创建并刷新. 有权限时不再出现 "目录不存在" 面板. 只创建存储在 `ExplorerKeys.WORKING_DIRECTORY` 的目录 (默认目录或用户设定的目录), 且仅当它位于共享存储内 (`WorkingDirectoryUtils.isInternalStoragePath`). |
+| D2 | 无权限时重做错误面板 | 工作目录缺失且无权限时, 面板文案改为 "需要全部文件访问权限才能创建并浏览 <路径>", 主按钮 "授予权限" 直接发起系统授权 (`AllFilesAccessPermission.request()`), 返回后自动创建并刷新; 次按钮 "目录访问方式" 保留 Shizuku / Root 路径. 不再默认弹四选对话框. |
+| D3 | 目录访问对话框改为图标卡片列表 | 每项: 图标 + 标题 + 一行说明 + 状态标签 (当前 / 已授权 / 未安装或未运行 Shizuku / 未检测到 Root), 当前项高亮, 不可用项灰显但可点 (点了说明原因); 路径单独一行可复制; 原长段落拆到各项说明里; 宽屏上对话框宽度上限 560dp. |
+| D4 | 收藏夹收目录与文件 | 手动加入 (文件行 / 目录行长按菜单 "收藏", 路径行 "收藏当前目录"); 记录绝对路径 + 显示名 (可改); 上限 50 条; 存为 `ExplorerKeys` 的 JSON 设置键, 归入设置导出的 "文件管理器" 分类; 文件收藏点开等同单击文件行. |
+| D5 | 收藏夹放在下拉面板 | 面板新增 "收藏" 区, 在存储条目上方; 首行固定为工作目录 (home 图标, 不可删); 其余每行 图标 + 名称 + 缩短路径, 长按可重命名 / 删除 / 上移; 空时显示一行提示 "长按文件或目录可加入收藏". 不增加常驻控件. |
+| D6 | 面板去标题, "更多" 折叠, 保留设置入口 | 顺序: 导航行 / 路径行 / 收藏区 / 最近区 / 存储条目 (不要 "Storage" 标题) / 访问方式 / 隐藏文件开关 / 扩展名 / 展开行 "更多" (默认收起, 记住展开状态): Android/data, Android/obb, 特权编辑备份, 末尾一行 "文件管理器设置" (直达设置页 "文件管理器" 分类). 去掉 "Display options" 标题与 "All settings" 按钮. |
+| D7 | 宽屏: 限宽面板 + 多列列表 | 面板固定 360dp 宽, 右对齐锚在 "更多" 按钮下方 (窄屏不变); 文件列表在可用宽度 >= 600dp 时按宽度自适应 2-3 列 (每列最小 300dp, 分类标题仍整行); 对话框宽度上限 560dp. 不做常驻侧栏. |
+| D8 | "Edit backups" 改名 + 副标题 | 行标题改为 "特权编辑备份", 副标题 "用 Shizuku / Root 编辑前自动保存的副本"; 对话框顶部加同样说明与当前保留策略 (5 版 / 64 MB); 没有 Shizuku / Root 授权时该行灰显并注明原因. 不加设置页入口. |
+| D9 | 最近访问: 目录 + 文件, 随设置导出 | 记录导航到过的目录与打开过的文件 (编辑 / 运行 / 预览), 各保留最近 10 条, 按时间倒序; 面板 "最近" 区在收藏区下方, 默认显示 5 条, 可展开 / 清空; 条目长按可 "加入收藏" / 移除; 路径已不存在的条目显示时自动剔除; 设置页 "文件管理器" 加开关 (默认开); 存为 `ExplorerKeys` 的 JSON 设置键, 与收藏一起归入 "文件管理器" 导出分类. |
+| D10 | 全部进 6.8.1 | 所有条目的 changelog 记在 `v6.8.1` (feature 2 条: 收藏夹, 最近访问; improvement 约 5 条: 工作目录自动创建与权限面板, 目录访问对话框, 面板精简, 宽屏, 特权编辑备份命名). |
+| D11 | roadmap + 看板 + 调度会话 | 本文件 + `.claude/boards/explorer.md`; 立项会话 (local_fa7dc4dd-bb61-4214-bb34-15959f6517fc) 作为调度会话分批发卡片, 子会话用 claude-opus-5-5; 批次见第 5 节. |
+| D12 | 验收设备 | 宽屏: 小米平板 968e9f18 (Android 15); 窄屏: XQ-AT72 (QV710AF65F, Android 12); 全新安装 (无权限 -> 授权 -> 自动建目录): 临时 AVD API 30 与 API 35 各一台, 用完删除; ColorOS: OnePlus 63751f63 (Android 15) 只删 Scripts 目录复现缺失, 不清数据. 真机测完装回原包并核对 md5. |
+
+---
+
+## 3. 派生技术决策 (可在推翻点之前推翻)
+
+| 编号 | 决策 | 推翻点 |
+| --- | --- | --- |
+| T1 | 自动创建的判定抽成纯对象 `WorkingDirectoryAutoCreatePolicy` (输入: 存储值解码后的绝对路径, 是否在共享存储内, 目录是否存在, 是否有权限; 输出: 创建 / 跳过及原因), 执行函数 `WorkingDirectoryUtils.ensureExists()` 在 IO 线程 `mkdirs`, 三个时机 (D1) 都调用它; 创建失败只记日志, 不弹窗 (由文件页的面板承担提示). | P1.1 前 |
+| T2 | 错误面板状态抽成纯对象 `ExplorerAccessErrorPolicy`: 输入 (异常原因, 页面路径是否为工作目录, 是否有存储权限, 是否为受限的 Android/data 或 obb 路径, API 级别), 输出三态之一: `PERMISSION_REQUIRED` (D2 的文案与 "授予权限" 主按钮), `MISSING` (现有文案 + "刷新" + "目录访问方式"), `FAILED` (现有文案, 受限目录附加提示 + "目录访问方式"). 面板布局改为 消息 + 主按钮 (填充式) + 次按钮 (无边框). | P1.2 前 |
+| T3 | "授予权限" 后的回流复用 `ExplorerDirectoryAccessUi.awaitingAllFilesAt` 机制: `onWindowFocusGained` 发现权限到位就调用 `ensureExists()` 再刷新; 权限向导的 `requestAllFilesAccess` 授权成功分支也调用 `ensureExists()`. 不在任何地方静默申请权限 (保持 "Permission requests stay explicit"). | P1.2 前 |
+| T4 | 对话框用 `MaterialDialog.customView` + 纵向 `LinearLayout` 四行 (不用 RecyclerView), 每行 48dp 图标区 + 标题 14sp + 说明 12sp + 状态标签 11sp; 可用性由纯对象 `DirectoryAccessOptionState` 计算 (输入: 当前模式, 是否有全部文件权限, Shizuku 是否运行与是否授权, Root 是否可用), 单测覆盖. 新图标 4 个矢量 drawable (`ic_explorer_access_standard / _all_files / _shizuku / _root`), 与 `ic_explorer_*` 同风格 (24dp, 单色, tint 由代码设置). | P1.3 前 |
+| T5 | 收藏模型 `ExplorerFavoriteList` (`model/explorer/`): 条目 {path, name, directory, addedAt}; 按规范化路径去重; 上限 50, 到达上限拒绝加入并提示 (附录 B Q6 默认); 工作目录不存入列表, 显示时由面板固定在首行; 存储键 `ExplorerKeys.EXPLORER_FAVORITES` (`SettingKey.Json`, 资源名 `key_explorer_favorites`, 分类 EXPLORER). 收藏不因路径失效自动剔除 (附录 B Q4 默认), 显示时灰显并提示. | P2.1 前 |
+| T6 | 最近访问模型 `ExplorerRecentList`: 条目 {path, directory, at}; 目录与文件各自上限 10; 显示前用注入的 `exists` 函数剔除失效条目并写回; 存储键 `ExplorerKeys.EXPLORER_RECENT_ITEMS` (`SettingKey.Json`, `key_explorer_recent_items`); 开关 `ExplorerKeys.EXPLORER_RECENT_HISTORY` (`SettingKey.Bool`, `key_explorer_recent_history`, 默认 true); 关闭开关时停止记录但保留已有记录, 设置页另加 "清除最近访问" 动作项. | P2.1 前 |
+| T7 | 记录与展示的宿主范围: 只有 surface 为 `MAIN_FILES` 的 `ExplorerView` (主界面文件页) 记录最近访问; 面板的收藏区与最近区在所有宿主显示, 但在文件选择对话框 (`FileChooseListView`) 与脚本选择类宿主里只显示目录条目 (文件条目点开等同选中该文件的语义不明确). 悬浮窗脚本列表不记录. | P2.1 前 (Q2 / Q3) |
+| T8 | 目录的记录点: 页面刷新成功后 (`refreshCurrentPage` 成功分支), 只记 `ExplorerDirPage` 且非压缩包页 (`ArchiveExplorerPage`) 非特权项 (`PrivilegedExplorerItem`); 文件的记录点: 宿主单击 (`dispatchHostItemClick`) 与文件行主动作 (`ExplorerPrimaryAction` 的编辑 / 运行), 不记菜单里的复制 / 移动等操作. | P3.4 前 |
+| T9 | "更多" 展开状态用记忆型键 `MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED` (`StateKey.bool`, 默认 false, 不导出). | P3.1 前 |
+| T10 | 列数策略抽成纯对象 `ExplorerColumnPolicy`: 输入列表可用宽度 (dp), 输出列数 = 宽度 >= 600 时 `clamp(floor(宽度 / 300), 1, 3)`, 否则 1; `GridLayoutManager` 的 spanCount = 2 x 列数, 文件行占 2 格, 目录行占 `mDirectorySpanSize` 格, 分类行占满; 列数在 `onSizeChanged` 时重算 (横竖屏切换, 分屏); `ExplorerListLayout` 的纯模型不变. | P4.1 前 |
+| T11 | 面板宽度: `min(360dp, 路径行宽 - 16dp)`; 宽屏时 x 坐标 = 路径行右边缘 - 面板宽 - 8dp (RTL 镜像), 窄屏保持现在的左对齐; 高度与动画不变. | P4.3 前 |
+| T12 | 对话框宽度上限 560dp 只加在本路线图涉及的对话框 (目录访问, 特权编辑备份, 收藏重命名, 文件信息), 用 `ExplorerDialogWidth.apply(dialog)` 一个小工具在 `show` 后设置窗口宽度; 不改 `DialogUtils` 的全局行为. | P4.4 前 |
+| T13 | 面板的区段用纯对象 `ExplorerPathMenuSections` 描述 (输入: 收藏列表, 最近列表, 是否展开更多, 宿主类型, 开关状态; 输出: 区段与行的有序列表), `ExplorerPathMenu` 只负责渲染; 单测覆盖 D6 的顺序与条件. | P3.1 前 |
+| T14 | 设备验证脚本放 `tools/explorer/`: `device_fresh_install_check.py <serial>` (清数据 -> 启动 -> 读面板文案 (只读 `uiautomator dump`, 不代点) -> 用 `appops set ... MANAGE_EXTERNAL_STORAGE allow` 授权 (AVD / 调试包) -> 核对 Scripts 已创建且列表可见) 与 `device_explorer_check.py <serial>` (收藏 / 最近 / 面板结构的只读核对); 输出只保留每项通过 / 失败与关键数值. 真机上需要人工点按的授权停下来等维护者. | P1.5 前 |
+| T15 | 字符串资源: 新增条目按 `name` 升序插入 11 个 `strings.xml`; `text_privileged_backups` 的值改为 "特权编辑备份" 对应译文 (键名不变, 三处入口同步改名); 省略号用 `...` 并加 `tools:ignore="TypographyEllipsis"`. | 不设 |
+| T16 | changelog: 每个子会话为自己完成的条目写 10 种语言 (`.changelog/lang_*.json` v6.8.1, 放到与简体中文对应的位置), 运行 `.python/generate_markdown.py` 再生成; P5.3 统一校对与合并同一功能的连续记录. | 不设 |
+
+---
+
+## 4. 红线 (所有阶段必须遵守)
+
+1. 不改 `FileChooseListView` 的选择语义, 不改 explorer 插件动作协议 (`docs/dev/explorer-action-protocol-v*.md`) 与 `ExplorerActionRegistry` 的接口.
+2. 新设置键与状态键一律经 `SettingKey` / `StateKey` 声明并登记到 `docs/settings/inventory.md` (运行 `tools/settings/inventory.py` 重新生成并提交生成文件), 守卫测试通过; 不新建 SharedPreferences 文件.
+3. 不静默申请权限; 不在主线程做目录创建, 存在性检查与失效剔除 (IO 线程, 与存储条目加载同一套 `Single` 模式); 面板与对话框的创建不读磁盘.
+4. 字符串 11 个 values 目录一次写全, changelog 10 种语言一次写全, 全部语言 ASCII 标点; 不把翻译列为维护者待办.
+5. 宿主只本地提交, 不推送, 不切分支, 不 amend (共享签出); 语言文件与 changelog 生成文件里有他人未提交改动时只暂存自己的 hunk (`git hash-object -w` + `git update-index --cacheinfo`); 未编译的新文件先放 scratchpad.
+6. 同一批次的两个子会话不同时编辑同一个 Kotlin / 布局文件 (批次划分见第 5 节); `strings.xml` 与 changelog JSON 允许并行但各自只暂存自己的 hunk.
+7. 真机测完装回原包并核对 md5; 临时 AVD 用完删除; 不碰维护者预置的 AVD (`AVD_API_*`); 设备占用登记到 `D:/idea-projects/locks.md`.
+8. 注释里不写 `/*` 开头的序列 (记忆 shared-host-worktree-wip); KDoc 用英文 + zh-CN 两段 (沿用 `ExplorerKeys` 写法).
+
+---
+
+## 5. 阶段任务
+
+每条格式: `- [ ] 编号 内容 | 验收 | 证据`. 批次与依赖: 批次 1 = P1 与 P2 并行 (不同文件); 批次 2 = P3 (依赖 P1 + P2, 单会话); 批次 3 = P4 (依赖 P3, 与 P3 同文件, 单会话); 批次 4 = P5 (依赖 P4). 设备需求写在各阶段标题.
+
+### P0 立项 (调度会话, 2026-11-06)
+
+- [x] P0.1 三轮选择题确定 D1-D12, 写本文件与看板 `.claude/boards/explorer.md` | 证据: 本文件首次提交.
+
+### P1 工作目录自动创建, 错误面板与目录访问对话框 (子会话 explorer-p1; 设备: 临时 AVD API 30 + API 35)
+
+文件: `util/WorkingDirectoryUtils.kt` (+ 新纯对象), `ui/main/MainActivity.kt` (调用点), `ui/wizard/permission/PermissionWizardRunner.kt`, `ui/explorer/ExplorerDirectoryAccessUi.kt`, `ui/explorer/ExplorerView.kt` (只改刷新失败分支与访问状态), `res/layout/explorer_view.xml` (错误面板), 新 drawable 4 个, `strings.xml` x 11, `.changelog` x 10, `app/src/test/.../explorer/`, `tools/explorer/device_fresh_install_check.py`. 不碰 `ExplorerPathMenu.kt`, `ExplorerKeys.kt`, 菜单 xml, 设置页 xml.
+
+- [ ] P1.1 `WorkingDirectoryAutoCreatePolicy` + `WorkingDirectoryUtils.ensureExists()` (T1), 首次启动调用 (D1 a) | 验收: 单测覆盖 在共享存储内 / 外, 已存在, 无权限, 创建失败 五种输入; AVD 全新安装授权后启动即有 Scripts | 证据 E2
+- [ ] P1.2 错误面板三态 (T2) 与 "授予权限" 回流 (T3, D1 b / c, D2) | 验收: 单测覆盖三态与工作目录 / 非工作目录; AVD 无权限时显示 "需要全部文件访问权限..." + "授予权限"; 授权返回后目录自动创建, 列表显示, 不再弹对话框; 删除 Scripts 后回到文件页有权限时静默重建 | 证据 E2
+- [ ] P1.3 目录访问对话框重做 (D3, T4): 四项图标卡片, 状态标签, 当前项高亮, 不可用项灰显可点, 路径行可复制, 原回调不变 | 验收: `DirectoryAccessOptionState` 单测 (有 / 无全部文件权限, Shizuku 未安装 / 未运行 / 未授权 / 已授权, Root 有 / 无); AVD 上截图存证据目录 | 证据 E2
+- [ ] P1.4 权限向导授权后补建 (D1 b, T3) 与 Android 10 及以下的旧存储权限路径 | 验收: AVD API 30 (旧权限) 与 API 35 (全部文件访问) 各走一遍向导, 目录都建出 | 证据 E2
+- [ ] P1.5 `tools/explorer/device_fresh_install_check.py` (T14) | 验收: 对 AVD API 30 与 35 各跑一次, 输出逐项 PASS; 脚本 `--help` 说明前置条件 | 证据 E2
+- [ ] P1.6 字符串 11 语言, changelog 10 语言 (improvement: 工作目录自动创建与权限面板; 目录访问对话框), 生成 Markdown, `check_translations.py` 与 `ApplicationTextPunctuationTest` 通过, `assembleAppDebug` 与 `ui/explorer` 单测通过 | 证据 E1
+
+### P2 收藏与最近访问的数据层 (子会话 explorer-p2; 不需要设备)
+
+文件: `core/pref/keys/ExplorerKeys.kt`, `core/pref/keys/MiscStateKeys.kt` (T9 的键), `model/explorer/ExplorerFavoriteList.kt` / `ExplorerRecentList.kt` (新), `res/xml/fragment_preferences.xml` (文件管理器分类), `ui/settings/` 新的 "清除最近访问" 动作项, `docs/settings/inventory.md` 等生成文件, `tools/settings/classification.json` (如需分类), `strings.xml` x 11 (数据层与设置页用到的条目), `app/src/test/`. 不碰 `ui/explorer/` 下任何文件, 不碰 `.changelog` (功能在 P3 可见后再写).
+
+- [ ] P2.1 `ExplorerKeys.EXPLORER_FAVORITES` / `EXPLORER_RECENT_ITEMS` / `EXPLORER_RECENT_HISTORY` 与 `MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED` 声明 (T5 / T6 / T9), 清单重新生成, 导出分类 "文件管理器" 包含前三者 | 验收: `inventory.py --check` 通过; 设置层守卫测试通过; 导出计划单测 (或现有 `SettingsImportPlanner` 测试) 证明 JSON 键随分类导出 | 证据 E1
+- [ ] P2.2 `ExplorerFavoriteList` (T5): add / remove / rename / moveUp, 路径规范化去重, 上限 50, JSON 往返 | 验收: 单测覆盖 去重 (尾部斜杠, `..`), 上限拒绝, 重命名空名回退文件名, 旧 JSON 缺字段容错 | 证据 E1
+- [ ] P2.3 `ExplorerRecentList` (T6): record / clear / prune(exists), 目录与文件各 10 条, 倒序, JSON 往返 | 验收: 单测覆盖 重复访问上浮, 超限淘汰最旧, 失效剔除后写回, 开关关闭时 record 不写 | 证据 E1
+- [ ] P2.4 设置页 "文件管理器" 分类: 开关 "记录最近访问" (默认开) 与动作 "清除最近访问" (仿 `ClearExplorerPlaybackHistoryPreference`) | 验收: `assembleAppDebug` 通过; 设置页截图 (AVD 可借 P1 的, 或本地构建后只核对 xml 引用) | 证据 E1
+- [ ] P2.5 字符串 11 语言 (设置页条目, 数据层提示), `check_translations.py` 与 `ApplicationTextPunctuationTest` 通过 | 证据 E1
+
+### P3 面板重排, 收藏区, 最近区, 特权编辑备份 (子会话 explorer-p3; 依赖 P1 + P2; 设备: 临时 AVD API 35 冒烟)
+
+文件: `ui/explorer/ExplorerPathMenu.kt`, 新 `ExplorerPathMenuSections.kt` (T13), `ui/explorer/ExplorerView.kt` (记录点 T8, 菜单处理), `ExplorerItemViewHolder.kt` / `ExplorerPageViewHolder.kt` (菜单项可见性), `res/menu/menu_script_options.xml` / `menu_dir_options.xml`, `ui/explorer/PrivilegedBackupUi.kt`, `ui/edit/editor/service/EditorFileService.kt` (改名同步), 新图标 (收藏, 最近, 更多展开), `strings.xml` x 11, `.changelog` x 10.
+
+- [ ] P3.1 面板重排 (D6, T13): 去两个标题与 "All settings", 新增 "更多" 展开行 (记住状态 T9) 收纳 Android/data, Android/obb, 特权编辑备份, "文件管理器设置" (打开设置页并定位到 "文件管理器" 分类; `PreferencesActivity.launch` 目前无定位参数, 加一个可选分类参数) | 验收: `ExplorerPathMenuSections` 单测覆盖顺序, 展开 / 收起, 宿主类型; AVD 截图对照附录 A | 证据 E2
+- [ ] P3.2 收藏区 (D4 / D5): 首行工作目录固定, 行样式, 点击导航 / 打开, 长按菜单 重命名 / 删除 / 上移, 空提示; 文件选择类宿主只显示目录 (T7) | 验收: AVD 上加入 / 重命名 / 删除 / 上移各一次并截图; 收藏的文件点开进入编辑器 | 证据 E2
+- [ ] P3.3 最近区 (D9): 默认 5 条可展开, 清空, 长按 加入收藏 / 移除, 失效条目 IO 线程剔除 | 验收: AVD 上访问 12 个目录后只剩 10 条且顺序正确; 删除一个目录后再开面板该条消失 | 证据 E2
+- [ ] P3.4 记录点 (T8) 与开关生效: 目录在刷新成功后记录, 文件在宿主单击与主动作记录, 只在 `MAIN_FILES` surface; 开关关闭不记录 | 验收: 单测覆盖记录点的过滤条件 (压缩包页, 特权项, surface); AVD 从文件选择对话框浏览后最近区不增加 | 证据 E2
+- [ ] P3.5 菜单入口: 文件行与目录行菜单 "收藏" / "取消收藏" (按当前状态切换), 路径行 "收藏当前目录" / "取消收藏" 第四个动作 | 验收: AVD 三处入口各试一次; 已收藏项菜单显示 "取消收藏" | 证据 E2
+- [ ] P3.6 特权编辑备份 (D8): 三处入口改名, 面板行副标题, 对话框顶部说明 + 当前保留策略, 无 Shizuku / Root 授权时面板行灰显并注明 | 验收: AVD 无授权时灰显文案正确; 有 Shizuku 的真机留到 P5 | 证据 E2
+- [ ] P3.7 字符串 11 语言, changelog 10 语言 (feature: 收藏夹; 最近访问. improvement: 面板精简; 特权编辑备份命名), 生成 Markdown, 翻译检查与标点测试通过, `assembleAppDebug` 与 `ui/explorer` 单测通过 | 证据 E1
+
+### P4 宽屏适配 (子会话 explorer-p4; 依赖 P3; 设备: 小米平板 968e9f18, XQ-AT72)
+
+文件: `ui/explorer/ExplorerView.kt` (列数), 新 `ExplorerColumnPolicy.kt`, `ExplorerPathMenu.kt` (宽度与定位), 新 `ExplorerDialogWidth.kt`, `ExplorerDirectoryAccessUi.kt` / `PrivilegedBackupUi.kt` (套用宽度), `.changelog` x 10.
+
+- [ ] P4.1 `ExplorerColumnPolicy` (T10) | 验收: 单测覆盖 599 / 600 / 900 / 1200 dp 与 RTL 无关性 | 证据 E1
+- [ ] P4.2 文件列表多列 (D7): spanCount 重算, 分类行占满, 横竖屏切换重算, 选择工具条与拖放不受影响 | 验收: 平板横屏 3 列 / 竖屏 2 列截图, XQ-AT72 仍单列; 悬浮窗脚本列表与文件选择对话框不回归 | 证据 E3
+- [ ] P4.3 面板限宽右对齐 (T11) | 验收: 平板横屏面板 360dp 贴右; XQ-AT72 与现状一致; RTL (阿拉伯语) 镜像 | 证据 E3
+- [ ] P4.4 对话框宽度上限 560dp (T12) 套用到目录访问, 特权编辑备份, 收藏重命名, 文件信息 | 验收: 平板截图; 手机不变 | 证据 E3
+- [ ] P4.5 changelog 10 语言 (improvement: 宽屏), 生成 Markdown, `assembleAppDebug` 与单测通过; 平板截图存 `docs/explorer/evidence/` | 证据 E1
+
+### P5 验收与收口 (子会话 explorer-p5; 依赖 P4; 设备: 临时 AVD API 30 + 35, 小米平板, XQ-AT72, OnePlus 63751f63)
+
+- [ ] P5.1 全新安装流程: AVD API 30 与 35 各跑 `device_fresh_install_check.py`, 另人工走一遍 无权限面板 -> 授予权限 -> 自动建目录 -> 面板消失 | 证据 E2
+- [ ] P5.2 真机: 平板 (宽屏全部条目), XQ-AT72 (窄屏回归 + Shizuku 下特权编辑备份行与对话框), OnePlus ColorOS (删 Scripts 目录复现缺失 -> 回到文件页自动重建; 收藏 / 最近 各一次); `tools/explorer/device_explorer_check.py` 输出逐项 PASS; 测完装回原包核对 md5 | 证据 E3
+- [ ] P5.3 changelog 10 语言校对: 合并同一功能的连续记录, `generate_markdown.py --check` 通过 (失败只因此前积压时写明), `check_translations.py` 通过, 11 个 `strings.xml` 排序检查 | 证据 E1
+- [ ] P5.4 收口: 本文件全部条目勾选并附证据, 附录 D 回填设备矩阵, 附录 E 回填实际文件路径, 看板 "子会话结果" 追加结论 | 证据 E0
+
+---
+
+## 附录 A 面板结构对照
+
+| 现状 (从上到下) | 目标 (D5 / D6 / D9) |
+| --- | --- |
+| 导航行: 后退 / 前进 / 上级 / 刷新 | 不变 |
+| 路径行: 主目录 / 复制路径 / 设为工作目录 | 加第四项 收藏当前目录 / 取消收藏 |
+| 标题 "Storage" | 删除 |
+| (无) | 收藏区: 首行工作目录 (固定), 其余收藏条目, 空时一行提示 |
+| (无) | 最近区: 5 条, 展开 / 清空 |
+| 存储条目 (根目录, 内部存储, 可移动卡) | 不变, 紧接最近区 |
+| Android/data 与 Android/obb 按钮行 | 移入 "更多" |
+| 访问方式 行 | 不变 |
+| 标题 "Display options" + "All settings" | 删除 |
+| 隐藏文件开关 | 不变 |
+| 扩展名 行 | 不变 |
+| Edit backups 行 | 改名 "特权编辑备份" + 副标题, 移入 "更多", 无授权灰显 |
+| (无) | 展开行 "更多" (默认收起): Android/data, Android/obb, 特权编辑备份, 文件管理器设置 |
+
+## 附录 B 待决事项与拍板结果
+
+格式: 编号, 问题, 选项 (推荐项在前, 标出是否已先行), 影响的条目, 改选返工量, 拍板时点. 调度会话用选择题提问, 子会话不自行拍板; 不阻塞的按推荐项先行并登记.
+
+- Q1 "文件管理器设置" 行的落点: (a) `PreferencesActivity.launch` 加可选分类参数, 打开后滚动到 "文件管理器" 分类并高亮 (推荐) / (b) 只打开设置页顶部 / (c) 新建只含该分类的设置子页 | 影响: P3.1 | 改选返工: (b) 删 10 行; (c) 新 Fragment 约 60 行 | 拍板时点: P3 前 (批次 2 前问)
+- Q2 文件选择对话框里的收藏区是否显示文件条目: (a) 只显示目录 (推荐, T7 先行) / (b) 显示文件, 点开等同选中该文件 | 影响: P3.2 | 改选返工: (b) `FileChooseListView` 加一个回调, 约 20 行 | 拍板时点: P3 前
+- Q3 悬浮窗脚本列表是否记录最近访问: (a) 不记录 (推荐, T7 先行) / (b) 记录 (与主界面共用同一列表) | 影响: P3.4 | 改选返工: (b) 去掉 surface 过滤, 5 行 | 拍板时点: P3 前
+- Q4 收藏的路径失效后: (a) 保留, 灰显并提示 "路径不存在", 长按可删除 (推荐, T5 先行) / (b) 显示时自动剔除 (与最近访问相同) | 影响: P2.2, P3.2 | 改选返工: (b) prune 一处, 10 行 | 拍板时点: P3 前
+- Q5 Android 10 及以下 (旧存储权限) 的面板文案: (a) 与 Android 11+ 同一面板, 文案为 "需要存储权限才能创建并浏览 <路径>" (推荐, 先行) / (b) 直接申请旧权限, 不显示面板 | 影响: P1.2, P1.4 | 改选返工: (b) 10 行 | 拍板时点: P1 前 (子会话按推荐先行并登记)
+- Q6 收藏达到 50 条上限: (a) 拒绝加入并提示 (推荐, T5 先行) / (b) 挤掉最旧的一条 | 影响: P2.2, P3.5 | 改选返工: (b) 5 行 | 拍板时点: P3 前
+
+拍板结果回填在此, 格式: `- 已决 (YYYY-MM-DD HH:MM, 维护者选: ...) Qn ...`.
+
+## 附录 C 证据等级
+
+| 等级 | 含义 |
+| --- | --- |
+| E0 | 代码已提交, 编译通过 |
+| E1 | E0 + JVM 单测通过 |
+| E2 | E1 + AVD 冒烟通过 (记录 API level) |
+| E3 | E2 + 真机冒烟通过 (记录机型) |
+
+## 附录 D 设备矩阵与基线 (P5 回填)
+
+| 设备 | 系统 | 用途 | 原包 versionCode / md5 | 结果 |
+| --- | --- | --- | --- | --- |
+| 临时 AVD API 30 (x86_64, google_apis) | Android 11 | 全新安装, 旧权限路径 (`requestLegacyExternalStorage`) | - | |
+| 临时 AVD API 35 (x86_64, google_apis) | Android 15 | 全新安装, 全部文件访问 | - | |
+| 小米平板 968e9f18 (23046RP50C) | Android 15 | 宽屏 (横 / 竖) | 原包 6551 (2026-11-03 记录, 以当时核对为准) | |
+| Sony XQ-AT72 (QV710AF65F) | Android 12 | 窄屏回归, Shizuku | 原包 5935 (md5 b958b465..., 以当时核对为准) | |
+| OnePlus 63751f63 | Android 15 (ColorOS) | 权限授予与自动建目录 (只删 Scripts 目录) | 待记录 | |
+
+设备占用登记: `D:/idea-projects/locks.md` (与 `local_8ab23cdc` 笔记目录的 `locks.md` 两处都查).
+
+## 附录 E 文件地图 (计划, 阶段完成后回填实际路径)
+
+| 阶段 | 新增 | 修改 |
+| --- | --- | --- |
+| P1 | `util/WorkingDirectoryAutoCreatePolicy.kt`, `ui/explorer/ExplorerAccessErrorPolicy.kt`, `ui/explorer/DirectoryAccessOptionState.kt`, `res/drawable/ic_explorer_access_{standard,all_files,shizuku,root}.xml`, `tools/explorer/device_fresh_install_check.py`, 对应测试 | `util/WorkingDirectoryUtils.kt`, `ui/main/MainActivity.kt`, `ui/wizard/permission/PermissionWizardRunner.kt`, `ui/explorer/ExplorerDirectoryAccessUi.kt`, `ui/explorer/ExplorerView.kt` (失败分支), `res/layout/explorer_view.xml`, `strings.xml` x 11, `.changelog` x 10 |
+| P2 | `model/explorer/ExplorerFavoriteList.kt`, `model/explorer/ExplorerRecentList.kt`, `ui/settings/ClearExplorerRecentHistoryPreference.kt`, 对应测试 | `core/pref/keys/ExplorerKeys.kt`, `core/pref/keys/MiscStateKeys.kt`, `res/xml/fragment_preferences.xml`, `docs/settings/inventory.md` / `defaults.md` / baseline, `strings.xml` x 11 |
+| P3 | `ui/explorer/ExplorerPathMenuSections.kt`, 图标 3 个, 对应测试 | `ui/explorer/ExplorerPathMenu.kt`, `ui/explorer/ExplorerView.kt`, `ExplorerItemViewHolder.kt`, `ExplorerPageViewHolder.kt`, `res/menu/menu_script_options.xml`, `menu_dir_options.xml`, `ui/explorer/PrivilegedBackupUi.kt`, `ui/edit/editor/service/EditorFileService.kt`, `ui/settings/PreferencesActivity.kt`, `strings.xml` x 11, `.changelog` x 10 |
+| P4 | `ui/explorer/ExplorerColumnPolicy.kt`, `ui/explorer/ExplorerDialogWidth.kt`, 对应测试, `docs/explorer/evidence/` | `ui/explorer/ExplorerView.kt`, `ExplorerPathMenu.kt`, `ExplorerDirectoryAccessUi.kt`, `PrivilegedBackupUi.kt`, `.changelog` x 10 |
+| P5 | `tools/explorer/device_explorer_check.py` | 本文件, `.changelog` x 10 (校对) |
+
+## 附录 F 文案与 changelog 清单 (计划)
+
+字符串 (资源名按 `name` 升序插入; 值以简体中文为源翻译到其余 10 种语言):
+
+- P1: `text_explorer_access_permission_required` (带 `%1$s` 路径), `text_explorer_access_grant`, `text_explorer_access_option_normal_summary` / `_all_files_summary` / `_shizuku_summary` / `_root_summary`, `text_explorer_access_state_current` / `_granted` / `_shizuku_missing` / `_shizuku_not_running` / `_shizuku_not_granted` / `_root_unavailable`.
+- P2: `key_explorer_favorites`, `key_explorer_recent_items`, `key_explorer_recent_history`, `key_clear_explorer_recent_history` (键名放 `strings_donottranslate.xml` 如仓库惯例), `text_record_explorer_recent_history` + `summary_...`, `text_clear_explorer_recent_history` + `summary_...`, `text_explorer_favorites_limit_reached`.
+- P3: `text_explorer_favorites`, `text_explorer_recent`, `text_explorer_add_to_favorites`, `text_explorer_remove_from_favorites`, `text_explorer_favorites_empty_hint`, `text_explorer_favorite_rename`, `text_explorer_favorite_move_up`, `text_explorer_favorite_path_missing`, `text_explorer_recent_clear`, `text_explorer_show_more` / `text_explorer_show_less`, `text_explorer_more`, `text_explorer_file_manager_settings`, `text_privileged_backups` (改值), `text_privileged_backups_summary`, `text_privileged_backups_unavailable`.
+
+changelog v6.8.1 (简体中文草稿, 子会话按实际行为定稿):
+
+- feature: 文件管理器收藏夹, 可在路径菜单的 "收藏" 区固定常用目录与文件 (入口: 文件 / 目录菜单 > 收藏, 路径菜单 > 收藏当前目录), 收藏随设置导出
+- feature: 文件管理器最近访问, 路径菜单 "最近" 区列出最近访问的目录与文件 (设置 > 文件管理器 > 记录最近访问)
+- improvement: 默认脚本工作目录在获得存储权限后自动创建, 目录缺失且无权限时文件页直接提供 "授予权限" 按钮
+- improvement: "目录访问" 对话框改为带图标与状态说明的选项列表
+- improvement: 文件管理器路径菜单精简, Android/data, Android/obb 与特权编辑备份收入 "更多"
+- improvement: 文件管理器在宽屏设备上限制菜单与对话框宽度, 文件列表按宽度显示多列
+- improvement: "编辑备份" 更名为 "特权编辑备份" 并说明用途
