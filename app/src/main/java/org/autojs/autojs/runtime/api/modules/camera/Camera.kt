@@ -12,6 +12,7 @@ import org.autojs.autojs.rhino.ArgumentGuards
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.util.RhinoUtils
 import org.autojs.plugin.camera.api.CameraErrorCodes
+import org.mozilla.javascript.Undefined
 
 /**
  * The `camera` global of 3-Prism Camera (roadmap P1.4, appendix A.1): synchronous wrappers of [CameraPluginHost] whose
@@ -37,16 +38,24 @@ class Camera internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     // ------------------------------------------------------------------ discovery
+    //
+    // The four discovery calls bind the plugin, whose binding answers on the main thread, so the UI thread cannot wait for
+    // them (roadmap appendix D Q51 (b) / Q53 A, the convention of `dialogs` in ui scripts): with a callback as the only
+    // argument they return at once and call it on the calling script thread, `callback(value, null)` or
+    // `callback(null, error)` like `http`; on the UI thread without a callback they answer a Promise; elsewhere they return
+    // the value. zh-CN: 四个发现类调用都要绑定插件, 而插件绑定在主线程上应答, 因此 UI 线程不能等待它们 (路线图附录 D Q51 (b) / Q53 A, 沿用 ui 脚本中
+    // `dialogs` 的惯例): 唯一参数为回调时立即返回, 并在调用它的脚本线程上调用回调, 与 `http` 一样为 `callback(value, null)` 或 `callback(null, error)`;
+    // 在 UI 线程上不传回调时返回 Promise; 其他情况返回值本身.
 
     /** Never shows the missing-plugin guide: a probe, not a use. zh-CN: 从不显示缺失插件引导: 这是探测, 不是使用. */
     @RhinoRuntimeFunctionInterface
-    fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
-        ensureArgumentsIsEmpty(args) { calls.call { MissingPluginGuide.quietly { CameraPluginHost.isAvailable(calls.context) } } }
+    fun isAvailable(runtime: ScriptRuntime, args: Array<out Any?>): Any? = discovery("camera.isAvailable", args) {
+        MissingPluginGuide.quietly { CameraPluginHost.isAvailable(calls.context) }
     }
 
     @RhinoRuntimeFunctionInterface
-    fun capabilities(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
-        ensureArgumentsIsEmpty(args) { calls.js(CameraScriptValues.capabilities(calls.call { CameraPluginHost.capabilities(calls.context) })) }
+    fun capabilities(runtime: ScriptRuntime, args: Array<out Any?>): Any? = discovery("camera.capabilities", args) {
+        CameraScriptValues.capabilities(CameraPluginHost.capabilities(calls.context))
     }
 
     /**
@@ -57,20 +66,29 @@ class Camera internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
      * 用户返回, 最多两分钟; 返回此时插件是否持有权限.
      */
     @RhinoRuntimeFunctionInterface
-    fun requestPermission(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
-        ensureArgumentsIsEmpty(args) {
-            if (permissionGranted()) return@ensureArgumentsIsEmpty true
-            calls.refuseUiThread("camera.requestPermission")
-            calls.requireForeground("camera.requestPermission")
-            val launched = calls.call { CameraPluginHost.requestPermission(calls.context) }
-            if (!launched) return@ensureArgumentsIsEmpty true
-            calls.call { CameraPermissionWaiter(visible = CameraScriptCalls::isHostVisible, granted = { grantedNow() }).await() }.granted
-        }
+    fun requestPermission(runtime: ScriptRuntime, args: Array<out Any?>): Any? = discovery("camera.requestPermission", args) {
+        if (grantedNow()) return@discovery true
+        calls.requireForeground("camera.requestPermission")
+        if (!CameraPluginHost.requestPermission(calls.context)) return@discovery true
+        CameraPermissionWaiter(visible = CameraScriptCalls::isHostVisible, granted = { grantedNow() }).await().granted
     }
 
     @RhinoRuntimeFunctionInterface
-    fun list(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
-        ensureArgumentsIsEmpty(args) { calls.js(calls.call { CameraPluginHost.listCameras(calls.context) }.map(CameraScriptValues::cameraInfo)) }
+    fun list(runtime: ScriptRuntime, args: Array<out Any?>): Any? = discovery("camera.list", args) {
+        CameraPluginHost.listCameras(calls.context).map(CameraScriptValues::cameraInfo)
+    }
+
+    /**
+     * Runs a discovery call [work] (a plain value, converted on the script thread) in the form its arguments and thread ask
+     * for, see above. zh-CN: 按参数与线程选择的形式运行发现类调用 [work] (普通值, 在脚本线程上转换), 见上文.
+     */
+    private fun discovery(function: String, args: Array<out Any?>, work: suspend () -> Any?): Any? = calls.guarded {
+        val callback = CameraScriptCalls.callbackArg(function, args)
+        when {
+            callback != null -> calls.callback(callback, work).let { Undefined.instance }
+            RhinoUtils.isUiThread() -> calls.async(work)
+            else -> calls.js(calls.call(work))
+        }
     }
 
     // ------------------------------------------------------------------ sessions
@@ -156,7 +174,6 @@ class Camera internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     /** The script path, the `holderLabel` of the sessions of this script (roadmap appendix D Q7). zh-CN: 脚本路径, 即本脚本会话的 `holderLabel` (路线图附录 D Q7). */
     private fun holderLabel(): String? = runCatching { scriptRuntime.engines.myEngine().sourcePath }.getOrNull()?.takeIf { it.isNotBlank() }
 
-    private fun permissionGranted(): Boolean = calls.call { grantedNow() }
 
     private suspend fun grantedNow(): Boolean = CameraPluginHost.capabilities(calls.context).permissionGranted == true
 

@@ -207,7 +207,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `新增` alarms 模块, 用于新建, 修改, 删除及查询闹钟 (包括用户在插件界面创建的闹钟), 控制正在响铃的闹钟, 以及使用计时器, 秒表与节假日查询 (需要 3-Chime Alarm 插件, 各项功能是否可用取决于插件版本)
 * `新增` alarms 模块支持与脚本联动: alarms.bind 为闹钟绑定脚本, 在响铃, 贪睡, 关闭等事件发生时自动运行 (事件内容见 engines.myEngine().execArgv.alarm, 设备首次解锁前不运行), alarms.on 在运行中的脚本内监听闹钟与计时器事件 (需要 3-Chime Alarm 插件)
 * `新增` alarms.system, 用于经系统时钟应用设置闹钟与计时器, 打开闹钟或计时器列表, 关闭或贪睡正在响铃的闹钟, 以及查询系统中的下一个闹钟 (不需要插件, 实际效果取决于系统时钟应用)
-* `新增` camera 模块, 用于列出镜头, 在 ui 布局或悬浮窗中预览, 逐帧分析 (帧为图像对象, 可直接交给 ocr, barcode 等模块识别, 只在回调执行期间有效, 需要保留时用 clone 复制), 拍照 (也可打开插件的取景页由用户拍摄), 以及控制闪光灯, 变焦, 曝光与对焦 (未指定的镜头, 分析尺寸与帧率使用插件设置页中的默认值) (需要 3-Prism Camera 插件) (参阅 示例代码 > 3-Prism Camera)
+* `新增` camera 模块, 用于列出镜头, 在 ui 布局或悬浮窗中预览, 逐帧分析 (帧为图像对象, 可直接交给 ocr, barcode 等模块识别, 只在回调执行期间有效, 需要保留时用 clone 复制), 拍照 (也可打开插件的取景页由用户拍摄), 以及控制闪光灯, 变焦, 曝光与对焦 (未指定的镜头, 分析尺寸与帧率使用插件设置页中的默认值) (ui 脚本中 camera.open 立即返回并在后台连接, camera.list / capabilities / isAvailable / requestPermission 在 UI 线程上返回 Promise, 也可传入回调) (需要 3-Prism Camera 插件) (参阅 示例代码 > 3-Prism Camera)
 * `新增` video 与 audio 模块 (也可写作 $video / $audio), 用于视频与音频的剪辑, 拼接, 变速, 转码, 画面变换, 提取或移除音轨, 截取帧, 生成 GIF, 时间线合成, 字幕, 混音及音量调整等加工, 支持进度回调与取消, 各方法均有返回 Promise 的 Async 版本 (需要 3-Slate Studio 插件, 各项加工是否可用取决于插件版本) (参阅 示例代码 > 3-Slate Studio)
 * `新增` video.record 与 audio.record, 用于录制屏幕 (可同时录入麦克风或设备播放的声音) 及录音 (不需要插件; 录制屏幕及设备播放的声音前需调用 images.requestScreenCapture; 停止录制后才把文件保存到目标位置, 取消或出错时不留下文件)
 * `新增` Node.js 及 Bun 脚本支持 video 与 audio 模块, 用法与 AutoJs6 脚本相同 (Bun 脚本需在 Bun Runtime 插件设置中开启 "Bun 视频与音频", 录制还需相应的屏幕截图与录屏授权)

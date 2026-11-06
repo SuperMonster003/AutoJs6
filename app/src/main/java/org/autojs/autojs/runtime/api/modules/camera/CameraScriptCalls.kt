@@ -79,6 +79,32 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
         return adapter.toJsPromise(scriptRuntime) as Scriptable
     }
 
+    /**
+     * Runs [work] on the IO dispatcher and calls [callback] on the calling script thread the way `http` does:
+     * `callback(value, null)`, or `callback(null, error)` with a `CameraError` (roadmap appendix D Q53 A). Must be called on a
+     * script thread; returns at once.
+     * zh-CN: 在 IO 调度器上运行 [work], 并像 `http` 一样在调用它的脚本线程上调用 [callback]: `callback(value, null)`, 或以 `CameraError` 调用
+     * `callback(null, error)` (路线图附录 D Q53 A). 必须在脚本线程上调用; 立即返回.
+     */
+    fun callback(callback: Function, work: suspend () -> Any?) {
+        val dispatcher = ScriptAsyncDispatcher(scriptRuntime)
+        scriptRuntime.coroutineScope.launch {
+            val outcome = runCatching { withContext(Dispatchers.IO) { work() } }
+            try {
+                val error = outcome.exceptionOrNull()
+                if (error == null) {
+                    dispatcher.terminalValues(arrayOf(outcome.getOrNull())) { mapped -> scriptRuntime.bridges.call(callback, null, arrayOf(mapped[0], null)) }
+                } else {
+                    dispatcher.terminalValues(emptyArray()) { scriptRuntime.bridges.call(callback, null, arrayOf(null, CameraJsErrors.toJs(scriptRuntime, error))) }
+                }
+            } catch (_: Throwable) {
+                // The script is gone (its looper no longer accepts work): nobody is left to call.
+                // zh-CN: 脚本已不在 (其 looper 不再接受工作): 没有可调用的对象了.
+                runCatching { dispatcher.cancelSilently() }
+            }
+        }
+    }
+
     /** The Promise rejected with [error] (an argument failure of an `*Async` method). zh-CN: 以 [error] 拒绝的 Promise (`*Async` 方法的参数失败). */
     fun rejected(error: Throwable): Scriptable {
         if (ScriptInterruptedException.causedByInterrupt(error)) throw error
@@ -131,6 +157,21 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
          * 从来不是字符串.
          */
         fun optionArg(value: Any?): Any? = if (value == UNDEFINED_STRING) null else tree(value)
+
+        /**
+         * The callback of a discovery call of `camera` whose arguments are [args] (roadmap appendix D Q53 A): null without
+         * arguments or for `undefined` / null; anything else than one function fails with `INVALID_ARGUMENT`.
+         * zh-CN: 参数为 [args] 的 `camera` 发现类调用的回调 (路线图附录 D Q53 A): 无参数或为 `undefined` / null 时为 null; 除单个函数外的其他参数以
+         * `INVALID_ARGUMENT` 失败.
+         */
+        fun callbackArg(function: String, args: Array<out Any?>): Function? {
+            val given = args.singleOrNull()
+            val callback = functionArg(given)
+            if (args.size > 1 || callback == null && optionArg(given) != null) {
+                throw CameraScriptOptions.invalid("$function: the only argument is an optional callback")
+            }
+            return callback
+        }
 
         /** The function among [value], unwrapped; null for `undefined` / null. zh-CN: [value] 中的函数; `undefined` / null 时为 null. */
         fun functionArg(value: Any?): Function? = when (value) {

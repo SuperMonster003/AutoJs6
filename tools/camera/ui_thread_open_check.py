@@ -1,5 +1,5 @@
-"""Checks `camera.open()` on the UI thread of a ui script and the frame rounds of the script dispatcher on a device
-(3-Prism Camera roadmap appendix D Q44 (b) and Q43 (a)).
+"""Checks `camera.open()` and the discovery calls on the UI thread of a ui script and the frame rounds of the script
+dispatcher on a device (3-Prism Camera roadmap appendix D Q44 (b), Q51 (b) / Q53 A and Q43 (a)).
 
 Usage: py -3.12 -I tools/camera/ui_thread_open_check.py -s SERIAL [--host-apk APK] [--phases LIST] [--seconds 30]
        [--min-fps N] [--keep]
@@ -10,6 +10,13 @@ script, brings the host launcher activity to the front, runs the script through 
 file. One line per check: PASS / FAIL / INFO with the key values. At the end the events and crash buffers of logcat are
 searched for an ANR or a crash of the host since the start (any one fails the run).
 
+- discovery (Q51 (b) / Q53 A): in a fresh host process (force-stopped first, so the plugin is not bound yet) a ui script
+  calls `camera.list()`, `capabilities()`, `isAvailable()` and `requestPermission()` on the UI thread: each must return
+  a Promise within 1 s, and they must resolve (a non-empty list, an object, true, true); then `camera.list(callback)`
+  on the UI thread and `camera.capabilities(callback)` on a worker thread return undefined and call back once on the
+  calling thread with `(value, null)`, the synchronous `list()` / `isAvailable()` on that worker thread still return
+  the values, any other argument than one callback fails with INVALID_ARGUMENT, and a 50 ms UI timer never stalls for
+  1 s or more.
 - starve (Q43): a script analyzes 640x480 frames with a callback that sleeps 300 ms (--work) and sets a 3 s timer; the
   timer must run within 4 s of being set.
 - fps (Q43): 640x480 frames with an empty callback for --seconds; INFO with the frame rate and the dropped frames, a
@@ -32,7 +39,11 @@ searched for an ANR or a crash of the host since the start (any one fails the ru
 Nothing here answers a dialog. The pushed files and the result file of the repro are removed afterwards unless --keep
 is given.
 
-zh-CN: 在设备上检查 ui 脚本在 UI 线程上调用 `camera.open()` 以及脚本分发器的逐轮排空 (3-Prism Camera 路线图附录 D Q44 (b) 与 Q43 (a)). 宿主须为带
+zh-CN: 在设备上检查 ui 脚本在 UI 线程上调用 `camera.open()` 与发现类调用, 以及脚本分发器的逐轮排空 (3-Prism Camera 路线图附录 D Q44 (b), Q51 (b) /
+Q53 A 与 Q43 (a)). discovery (Q51 (b) / Q53 A): 在新的宿主进程中 (先 force-stop, 插件尚未绑定), ui 脚本在 UI 线程上调用 `camera.list()`,
+`capabilities()`, `isAvailable()` 与 `requestPermission()`, 各自须在 1 秒内返回 Promise 并落定 (非空列表, 对象, true, true); 随后 UI 线程上的
+`camera.list(callback)` 与工作线程上的 `camera.capabilities(callback)` 返回 undefined, 并在调用线程上以 `(value, null)` 回调一次, 该工作线程上同步的
+`list()` / `isAvailable()` 仍返回值本身, 单个回调以外的参数以 INVALID_ARGUMENT 失败, 50 ms 的 UI 定时器从不停顿 1 秒或更久. 宿主须为带
 `camera` 模块的构建, 3-Prism Camera 须已安装并获得相机权限. --host-apk 先安装该宿主构建 (adb install -r) 并打印 MD5. 每个阶段推送一个生成的脚本,
 把宿主启动器活动切到前台, 经 RunIntentActivity 运行并读取其结果文件; 每项检查一行 PASS / FAIL / INFO 与关键值. 最后在 logcat 的 events 与 crash
 缓冲区中查找开始以来宿主的 ANR 或崩溃 (任一出现即失败). starve (Q43): 回调睡眠 300 ms (--work) 分析 640x480 帧, 同时设 3 秒定时器, 定时器须在设定后
@@ -56,7 +67,7 @@ HOST = "org.autojs.autojs6"
 RUN_ACTIVITY = "org.autojs.autojs.external.open.RunIntentActivity"
 DEVICE_DIR = "/sdcard/Download/aj6-prism-check"
 REPRO_RESULT = "/sdcard/Download/q44-result.txt"
-ALL_PHASES = "starve,fps,repro,a5,uiopen,uifail,uiclose,thread"
+ALL_PHASES = "discovery,starve,fps,repro,a5,uiopen,uifail,uiclose,thread"
 
 COMMON = r"""
 var DIR = '%(dir)s';
@@ -249,6 +260,73 @@ setTimeout(function () {
 }, 3000);
 """
 
+DISCOVERY = r""""ui";
+%(common)s
+ui.layout(<frame><text id="t" text="camera discovery"/></frame>);
+var gapMax = 0, last = Date.now();
+var beat = setInterval(function () { var now = Date.now(); gapMax = Math.max(gapMax, now - last); last = now; }, 50);
+function isPromise(v) { return v != null && typeof v.then === 'function'; }
+function tid() { return String(java.lang.Thread.currentThread().getId()); }
+function size(v) { return Array.isArray(v) ? v.length : typeof v; }
+var t0 = Date.now();
+var given = [camera.list(), camera.capabilities(), camera.isAvailable(), camera.requestPermission()];
+var returned = Date.now() - t0;
+var forms = given.map(isPromise);
+Promise.all(given).then(function (v) {
+    var ok = returned < 1000 && forms.every(Boolean) && size(v[0]) > 0 && v[1] != null && typeof v[1] === 'object'
+        && v[2] === true && v[3] === true;
+    report('uiPromise', ok, 'returned=' + returned + 'ms promises=' + forms.join('/') + ' list=' + size(v[0])
+        + ' capabilities=' + (v[1] ? Object.keys(v[1]).length + ' keys' : v[1]) + ' available=' + v[2]
+        + ' permission=' + v[3] + ' settled=' + (Date.now() - t0) + 'ms');
+    uiCallback();
+}, function (e) {
+    report('uiPromise', false, 'returned=' + returned + 'ms rejected ' + describe(e));
+    uiCallback();
+});
+function uiCallback() {
+    var calls = 0, me = tid();
+    var r = camera.list(function (value, error) {
+        calls += 1;
+        var same = tid() === me;
+        setTimeout(function () {
+            var ok = r === undefined && error === null && size(value) > 0 && same && ui.isUiThread() && calls === 1;
+            report('uiCallback', ok, 'returned=' + r + ' list=' + size(value) + ' error=' + error + ' sameThread=' + same
+                + ' calls=' + calls);
+            threadForms();
+        }, 300);
+    });
+}
+function threadForms() {
+    threads.start(function () {
+        var me = tid(), sync, syncError = 'none', available;
+        try { sync = camera.list(); available = camera.isAvailable(); } catch (e) { syncError = describe(e); }
+        var r = camera.capabilities(function (value, error) {
+            var ok = size(sync) > 0 && available === true && r === undefined && error === null && value != null
+                && typeof value === 'object' && !isPromise(value) && tid() === me && !ui.isUiThread();
+            report('threadForms', ok, 'syncList=' + size(sync) + ' syncAvailable=' + available + ' syncError=' + syncError
+                + ' callbackError=' + error + ' sameThread=' + (tid() === me));
+            ui.post(badArguments);
+        });
+    });
+}
+function badArguments() {
+    var codes = [
+        function () { return camera.list(5); },
+        function () { return camera.capabilities(function () {}, 1); },
+        function () { return camera.isAvailable({}); },
+        function () { return camera.requestPermission('back'); },
+    ].map(function (f) {
+        try { f(); return 'none'; } catch (e) { return e.code || String(e); }
+    });
+    report('badArgument', codes.every(function (c) { return c === 'INVALID_ARGUMENT'; }), 'codes=' + codes.join('/'));
+    clearInterval(beat);
+    report('uiHeartbeat', gapMax < 1000, 'maxGap=' + gapMax + 'ms');
+    out('done');
+    ui.finish();
+}
+setTimeout(function () { report('discovery', false, 'timed out'); out('done'); ui.finish(); }, 40000);
+"""
+
 THREAD = r"""
 var t0 = Date.now();
 var s = camera.open({ resolution: '640x480' });
@@ -360,6 +438,10 @@ def phase(device, name, args):
         return run_script(device, name, fill(template, common=common), timeout, result)
     if name == "thread":
         return run_script(device, name, common + THREAD, 40, result)
+    if name == "discovery":
+        # A fresh host process: the first calls must find the plugin unbound. zh-CN: 新的宿主进程: 首批调用须遇到插件尚未绑定.
+        device.shell("am force-stop " + HOST)
+        return run_script(device, name, fill(DISCOVERY, common=common), 60, result)
     return ["%s FAIL unknown phase" % name]
 
 

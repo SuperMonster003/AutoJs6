@@ -216,11 +216,25 @@ What changes is the script layer of Rhino:
   session's `error` event (or printed to the console when the script listens to none); a failed open then closes the
   session with reason `error`.
 - `zoomState()` and `exposureState()` on the UI thread before the session is open fail with `INVALID_ARGUMENT` (they
-  need the camera's answer); `capture()` and `focusAt()` stay refused on the UI thread, connected or not.
+  need the camera's answer; plugin roadmap appendix D Q52 (a)): read them once `state().open` is true. `capture()` and
+  `focusAt()` stay refused on the UI thread, connected or not.
 - `close()` while the session connects closes it with reason `script` and gives up the waiting calls; a session the
   plugin answers afterwards is closed at once.
-- `camera.list()`, `camera.capabilities()`, `camera.isAvailable()` and `camera.requestPermission()` still wait for the
-  binding when it is not connected yet; call them from a thread in a ui script.
+
+#### Discovery calls: on the UI thread and with a callback
+
+`camera.list()`, `camera.capabilities()`, `camera.isAvailable()` and `camera.requestPermission()` bind the plugin too, so
+the UI thread cannot wait for them either (plugin roadmap appendix D Q51 (b) / Q53 A). They follow the convention of
+`dialogs` in ui scripts, and the protocol stays as it is:
+
+- On the UI thread without a callback each of them returns a Promise, whether the binding is connected or not: it
+  resolves with the value the call returns elsewhere and rejects with a `CameraError` (`isAvailable` only resolves).
+- With a function as the only argument, on any thread, the call returns `undefined` at once and calls it on the calling
+  script thread like `http` does: `callback(value, null)`, or `callback(null, error)` with a `CameraError`.
+- On any other thread without a callback the call returns the value once the plugin answers, as before. `undefined` or
+  null as the argument means no callback; any other argument fails with `INVALID_ARGUMENT`.
+- `camera.requestPermission()` in the Promise or callback form also works on the UI thread: when the permission is
+  missing it opens the permission screen of the plugin (the host has to be visible) and settles once the user comes back.
 
 ### Callbacks
 
