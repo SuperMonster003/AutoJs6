@@ -4,7 +4,8 @@ import org.autojs.autojs.core.pref.SettingsJson
 
 /**
  * The favorites of the file manager (docs/explorer/ROADMAP.md D4 / T5): directories and files added by hand, at most
- * [LIMIT], in the order the user keeps them (new ones at the end, "move up" to reorder). Paths are absolute and
+ * [LIMIT], in the order the user keeps them (new ones at the end, "move up" to reorder); adding to a full list
+ * pushes out the entry added first (appendix B Q6 (b)). Paths are absolute and
  * normalized ([normalizePath]: no trailing slash, no `.` or `..` segments), and one path is in the list once. The
  * working directory is never stored: the path menu shows it as the fixed first row ([visibleEntries]). Entries whose
  * path no longer exists are kept (appendix B Q4 (a)), the menu greys them out.
@@ -16,7 +17,7 @@ import org.autojs.autojs.core.pref.SettingsJson
  * read-modify-write of the stored list).
  *
  * zh-CN: 文件管理器的收藏 (ROADMAP D4 / T5): 手动加入的目录与文件, 最多 [LIMIT] 条, 按用户整理的顺序排列 (新条目在末尾, "上移"
- * 调整顺序). 路径为规范化后的绝对路径 ([normalizePath]: 无尾部斜杠, 无 `.` 与 `..` 段), 同一路径只出现一次. 工作目录不存入列表,
+ * 调整顺序); 已满时再加入会挤掉最早加入的一条 (附录 B Q6 (b)). 路径为规范化后的绝对路径 ([normalizePath]: 无尾部斜杠, 无 `.` 与 `..` 段), 同一路径只出现一次. 工作目录不存入列表,
  * 由路径菜单固定显示在首行 ([visibleEntries]). 路径失效的条目保留 (附录 B Q4 (a)), 由菜单灰显. 列表经 [CODEC] 存为 JSON 设置
  * `ExplorerKeys.EXPLORER_FAVORITES` (分类 "文件管理器", 随设置导出). 解码是宽松的: 没有可用路径的条目丢弃, 缺少名称时取文件名,
  * 缺少 `directory` 时为 true, 缺少 `addedAt` 时为 0; 重复与超出上限的条目丢弃. 纯 Kotlin, 不依赖 Android 类型; 非线程安全
@@ -32,17 +33,21 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
     data class Entry(val path: String, val name: String, val directory: Boolean, val addedAt: Long)
 
     /**
-     * What [add] did; only [ADDED] changes the list.
-     * zh-CN: [add] 的结果; 只有 [ADDED] 会改变列表.
+     * What [add] did; only [ADDED] and [REPLACED_OLDEST] change the list.
+     * zh-CN: [add] 的结果; 只有 [ADDED] 与 [REPLACED_OLDEST] 会改变列表.
      */
     enum class AddResult {
         ADDED,
 
+        /**
+         * The list held [LIMIT] entries: the one added first (smallest `addedAt`) made room for the new one, which the
+         * caller tells the user (appendix B Q6 (b)).
+         * zh-CN: 列表已有 [LIMIT] 条: 最早加入的一条 (`addedAt` 最小) 被移除, 新条目加到末尾, 由调用方提示 (附录 B Q6 (b)).
+         */
+        REPLACED_OLDEST,
+
         /** The path is in the list already. zh-CN: 路径已在列表中. */
         ALREADY_ADDED,
-
-        /** The list holds [LIMIT] entries (appendix B Q6 (a): refuse, the caller shows the reason). zh-CN: 已达上限 (Q6 (a): 拒绝, 由调用方提示). */
-        LIMIT_REACHED,
 
         /** The path is the working directory, which the menu shows anyway. zh-CN: 路径为工作目录, 菜单本就固定显示. */
         WORKING_DIRECTORY,
@@ -88,19 +93,23 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
     }
 
     /**
-     * Adds [path] at the end with [name] (blank or null: the file name), unless it is invalid, the [workingDirectory],
-     * in the list already or the list is full; the reason comes back as the result (appendix B Q6 (a)).
-     * zh-CN: 把 [path] 以 [name] (为空或 null 时取文件名) 加到末尾; 路径无效, 是 [workingDirectory], 已在列表中或列表已满时不加入,
-     * 原因由返回值给出 (附录 B Q6 (a)).
+     * Adds [path] at the end with [name] (blank or null: the file name), unless it is invalid, the [workingDirectory]
+     * or in the list already; the reason comes back as the result. A full list first drops the entry added first
+     * (smallest `addedAt`, the first in the list among equal ones) and reports [AddResult.REPLACED_OLDEST]
+     * (appendix B Q6 (b)).
+     * zh-CN: 把 [path] 以 [name] (为空或 null 时取文件名) 加到末尾; 路径无效, 是 [workingDirectory] 或已在列表中时不加入, 原因由
+     * 返回值给出. 列表已满时先移除最早加入的一条 (`addedAt` 最小, 相同时取列表中靠前的), 返回 [AddResult.REPLACED_OLDEST]
+     * (附录 B Q6 (b)).
      */
     @JvmOverloads
     fun add(path: String, directory: Boolean, workingDirectory: String?, name: String? = null, at: Long = System.currentTimeMillis()): AddResult {
         val normalized = normalizePath(path) ?: return AddResult.INVALID_PATH
         if (workingDirectory != null && normalizePath(workingDirectory) == normalized) return AddResult.WORKING_DIRECTORY
         if (items.any { it.path == normalized }) return AddResult.ALREADY_ADDED
-        if (isFull) return AddResult.LIMIT_REACHED
+        val replaced = isFull
+        if (replaced) items.remove(items.minBy { it.addedAt })
         items.add(Entry(normalized, displayNameOf(normalized, name), directory, at))
-        return AddResult.ADDED
+        return if (replaced) AddResult.REPLACED_OLDEST else AddResult.ADDED
     }
 
     /** Removes the entry of [path]; false when there is none. zh-CN: 删除 [path] 的条目; 没有时返回 false. */

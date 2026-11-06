@@ -12,11 +12,11 @@ import org.junit.Test
 
 /**
  * [ExplorerFavoriteList] (docs/explorer/ROADMAP.md P2.2, T5): normalized paths without duplicates, the limit of 50 that
- * refuses (appendix B Q6 (a)), the working directory that is never stored, renaming back to the file name, moving up,
- * and the JSON form with its tolerance for documents that miss fields.
+ * pushes out the entry added first (appendix B Q6 (b)), the working directory that is never stored, renaming back to the
+ * file name, moving up, and the JSON form with its tolerance for documents that miss fields.
  *
- * zh-CN: [ExplorerFavoriteList] (ROADMAP P2.2, T5): 规范化路径与去重, 50 条上限拒绝加入 (附录 B Q6 (a)), 工作目录不存入, 重命名为空
- * 回退文件名, 上移, 以及 JSON 形式与对缺字段文档的容错.
+ * zh-CN: [ExplorerFavoriteList] (ROADMAP P2.2, T5): 规范化路径与去重, 50 条上限时挤掉最早加入的一条 (附录 B Q6 (b)), 工作目录不存入,
+ * 重命名为空回退文件名, 上移, 以及 JSON 形式与对缺字段文档的容错.
  */
 class ExplorerFavoriteListTest {
 
@@ -66,20 +66,34 @@ class ExplorerFavoriteListTest {
     }
 
     @Test
-    fun theFiftyFirstFavoriteIsRefused() {
+    fun theFiftyFirstFavoritePushesOutTheOneAddedFirst() {
         val list = ExplorerFavoriteList()
-        repeat(ExplorerFavoriteList.LIMIT) { assertEquals(AddResult.ADDED, list.add("/data/f$it", false, null, at = it.toLong())) }
+        // Added in a shuffled order of time: f7 is the one added first although it is not first in the list.
+        repeat(ExplorerFavoriteList.LIMIT) { index ->
+            val at = if (index == 7) 1L else 100L + index
+            assertEquals(AddResult.ADDED, list.add("/data/f$index", false, null, at = at))
+        }
         assertEquals(50, ExplorerFavoriteList.LIMIT)
         assertTrue(list.isFull)
-        assertEquals(AddResult.LIMIT_REACHED, list.add("/data/f50", false, null))
-        assertEquals(50, list.size)
-        assertFalse("/data/f50" in list)
-        // A path in the list is reported as such even when the list is full; the oldest entry is never pushed out (Q6 (a)).
+        // A path in the list is reported as such even when the list is full, and nothing is pushed out.
         assertEquals(AddResult.ALREADY_ADDED, list.add("/data/f0/", false, null))
-        assertEquals("/data/f0", list.entries.first().path)
-        assertTrue(list.remove("/data/f3"))
-        assertEquals(AddResult.ADDED, list.add("/data/f50", false, null))
+        assertEquals(50, list.size)
+        assertTrue("/data/f7" in list)
+        // Q6 (b): the new entry goes to the end, the one with the smallest addedAt goes.
+        assertEquals(AddResult.REPLACED_OLDEST, list.add("/data/f50", false, null, at = 500L))
+        assertEquals(50, list.size)
+        assertFalse("/data/f7" in list)
         assertEquals("/data/f50", list.entries.last().path)
+        assertEquals("/data/f0", list.entries.first().path)
+        // Equal addedAt: the first of them in the list goes.
+        val tied = ExplorerFavoriteList((0 until ExplorerFavoriteList.LIMIT).map { ExplorerFavoriteList.Entry("/t/$it", "", true, 0L) })
+        assertEquals(AddResult.REPLACED_OLDEST, tied.add("/t/new", true, null, at = 1L))
+        assertEquals("/t/1", tied.entries.first().path)
+        assertEquals("/t/new", tied.entries.last().path)
+        // Below the limit adding is plain again.
+        assertTrue(list.remove("/data/f3"))
+        assertEquals(AddResult.ADDED, list.add("/data/f51", false, null, at = 501L))
+        assertEquals("/data/f51", list.entries.last().path)
     }
 
     @Test
