@@ -47,8 +47,8 @@ class MediaStudioOptionRulesTest {
 
     @Test
     fun theOperationSets() {
-        assertEquals(19, MediaStudioOptionRules.CHECKED_OPS.size)
-        listOf(MediaStudioOps.BURN_SUBTITLES, MediaStudioOps.SUBTITLES_PARSE, MediaStudioOps.SUBTITLES_WRITE, MediaStudioOps.AUDIO_PROBE)
+        assertEquals(20, MediaStudioOptionRules.CHECKED_OPS.size)
+        listOf(MediaStudioOps.SUBTITLES_PARSE, MediaStudioOps.SUBTITLES_WRITE, MediaStudioOps.AUDIO_PROBE)
             .forEach { assertFalse(it, it in MediaStudioOptionRules.CHECKED_OPS) }
         assertTrue(MediaStudioOptionRules.SINGLE_INPUT_OPS.all { it in MediaStudioOptionRules.CHECKED_OPS })
         invalid("overlay takes exactly 1 input, got 2") { check(MediaStudioOps.OVERLAY, inputs = 2) }
@@ -326,7 +326,15 @@ class MediaStudioOptionRulesTest {
             compose(mapOf("video" to listOf(track(clip(a))), "audio" to listOf(track(clip(music, "start" to 1000.0, "end" to 1000.0)))))
         }
         invalid("timeline.overlays[0].type is required") { compose(mapOf("video" to listOf(track(clip(a))), "overlays" to listOf(mapOf("text" to "hi")))) }
-        invalid("NOT_IMPLEMENTED: timeline.subtitles (roadmap P3.3)") { compose(mapOf("video" to listOf(track(clip(a))), "subtitles" to "/sdcard/a.srt")) }
+        // timeline.subtitles (plugin P3.3): src or cues, and a style without encoding keys. zh-CN: src 或 cues, 以及不含编码键的样式.
+        compose(mapOf("video" to listOf(track(clip(a))), "subtitles" to mapOf("src" to "/sdcard/a.srt", "style" to mapOf("fontSize" to 40.0, "align" to "top"))))
+        invalid("timeline.subtitles must be an object") { compose(mapOf("video" to listOf(track(clip(a))), "subtitles" to "/sdcard/a.srt")) }
+        invalid("timeline.subtitles needs timeline.subtitles.src or timeline.subtitles.cues") {
+            compose(mapOf("video" to listOf(track(clip(a))), "subtitles" to mapOf("style" to mapOf("fontSize" to 40.0))))
+        }
+        invalid("unknown option timeline.subtitles.style.codec") {
+            compose(mapOf("video" to listOf(track(clip(a))), "subtitles" to mapOf("src" to "/sdcard/a.srt", "style" to mapOf("codec" to "h264"))))
+        }
         invalid("unknown option timeline.video[0].clips[0].fadeIn") { compose(mapOf("video" to listOf(track(clip(a, "fadeIn" to 100.0))))) }
         invalid("unknown option timeline.tracks") { compose(mapOf("video" to listOf(track(clip(a))), "tracks" to 1.0)) }
         invalid("timeline.frameRate must be between 1 and 120, got 240") { compose(mapOf("video" to listOf(track(clip(a))), "frameRate" to 240.0)) }
@@ -336,9 +344,10 @@ class MediaStudioOptionRulesTest {
         // The timeline comes first, then the two options. zh-CN: 先时间线, 后两个选项.
         invalid("options.codec must be one of h264, h265, got vp9") { compose(mapOf("video" to listOf(track(clip(a)))), mapOf("codec" to "vp9")) }
         invalid("unknown option options.width") { compose(mapOf("video" to listOf(track(clip(a)))), mapOf("width" to 640.0)) }
-        limitExceeded("timeline.video holds 5 tracks, at most 4") { compose(mapOf("video" to List(5) { track(clip(a)) })) }
-        limitExceeded("timeline.audio holds 9 tracks, at most 8") {
-            compose(mapOf("video" to listOf(track(clip(a))), "audio" to List(9) { track(clip(music)) }))
+        compose(mapOf("video" to List(8) { track(clip(a)) }, "audio" to List(16) { track(clip(music)) }))
+        limitExceeded("timeline.video holds 9 tracks, at most 8") { compose(mapOf("video" to List(9) { track(clip(a)) })) }
+        limitExceeded("timeline.audio holds 17 tracks, at most 16") {
+            compose(mapOf("video" to listOf(track(clip(a))), "audio" to List(17) { track(clip(music)) }))
         }
         limitExceeded("the timeline holds 257 clips, at most 256") {
             compose(mapOf("video" to listOf(track(*Array(200) { clip(a) })), "audio" to listOf(track(*Array(57) { clip(music) }))))
@@ -355,4 +364,31 @@ class MediaStudioOptionRulesTest {
         assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, failure { check(MediaStudioOps.FRAME, mapOf("at" to Double.POSITIVE_INFINITY)) }.code)
         assertEquals("options.at must be a finite number", messageOf { check(MediaStudioOps.FRAME, mapOf("at" to Double.POSITIVE_INFINITY)) })
     }
+
+    private fun cue(start: Double = 0.0, end: Double = 1000.0, text: String = "x"): Map<String, Any?> = mapOf("start" to start, "end" to end, "text" to text)
+
+    @Test
+    fun burnSubtitles() {
+        // Plugin P3.3 (core/SubtitleOptions.kt). zh-CN: 插件 P3.3 (core/SubtitleOptions.kt).
+        val op = MediaStudioOps.BURN_SUBTITLES
+        assertEquals(null, check(op, mapOf("subtitles" to "/sdcard/a.srt", "style" to mapOf("fontSize" to 40.0, "codec" to "h265", "marginV" to "3%", "background" to "#80000000"))))
+        assertEquals(null, check(op, mapOf("cues" to listOf(cue(), cue(500.0, 1500.0, "<i>y</i>")))))
+        invalid("burnSubtitles takes exactly 1 input, got 2") { check(op, mapOf("subtitles" to "/sdcard/a.srt"), inputs = 2) }
+        invalid("burnSubtitles needs options.subtitles or options.cues") { check(op) }
+        invalid("options.subtitles and options.cues are exclusive") { check(op, mapOf("subtitles" to "/sdcard/a.srt", "cues" to listOf(cue()))) }
+        invalid("options.subtitles must be an absolute path, got a.srt") { check(op, mapOf("subtitles" to "a.srt")) }
+        invalid("options.cues must hold at least 1 cue") { check(op, mapOf("cues" to emptyList<Any>())) }
+        invalid("options.cues[0].end (1000) must be greater than options.cues[0].start (1000)") { check(op, mapOf("cues" to listOf(cue(1000.0, 1000.0)))) }
+        invalid("options.cues[1].text must have 1 to 1000 characters and not be blank, got 1") { check(op, mapOf("cues" to listOf(cue(), cue(text = " ")))) }
+        invalid("unknown option options.cues[0].style") { check(op, mapOf("cues" to listOf(cue() + ("style" to "x")))) }
+        limitExceeded("options.cues holds 10001 cues, at most 10000") { check(op, mapOf("cues" to List(10_001) { cue() })) }
+        invalid("options.style.align must be one of center, top-left, top, top-right, left, right, bottom-left, bottom, bottom-right, got middle") {
+            check(op, mapOf("subtitles" to "/sdcard/a.srt", "style" to mapOf("align" to "middle")))
+        }
+        invalid("options.style.marginV must be at least 0% and at most 50%, got 60%") { check(op, mapOf("subtitles" to "/sdcard/a.srt", "style" to mapOf("marginV" to "60%"))) }
+        invalid("options.style.marginH must be at least 0 px and at most 4096 px, got 5000") { check(op, mapOf("subtitles" to "/sdcard/a.srt", "style" to mapOf("marginH" to 5000.0))) }
+        invalid("unknown option options.style.text") { check(op, mapOf("subtitles" to "/sdcard/a.srt", "style" to mapOf("text" to "x"))) }
+        invalid("unknown option options.format") { check(op, mapOf("subtitles" to "/sdcard/a.srt", "format" to "srt")) }
+    }
+
 }

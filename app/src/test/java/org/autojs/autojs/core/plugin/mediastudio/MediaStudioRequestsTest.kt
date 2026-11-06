@@ -188,16 +188,19 @@ class MediaStudioRequestsTest {
 
     @Test
     fun uncheckedOperationsPassTheirOptionsThrough() {
-        // Board Q24: the plugin judges the options of operations it has not frozen yet (the subtitle operations)
-        // and fills their default output.
-        // zh-CN: 看板 Q24: 插件尚未冻结的操作 (字幕操作) 由插件判断选项并填写默认输出.
-        val burn = plan(MediaStudioOps.BURN_SUBTITLES, options = mapOf("subtitles" to "/sdcard/a.srt", "anything" to true, "absent" to null))
-        assertNull(burn.output)
-        assertEquals(mapOf("subtitles" to "/sdcard/a.srt", "anything" to true), burn.options)
+        // Board Q24 / Q35: the plugin alone judges subtitlesParse and subtitlesWrite (no default output, a subtitle
+        // extension); burnSubtitles is checked by the host since plugin P3.3.
+        // zh-CN: 看板 Q24 / Q35: subtitlesParse 与 subtitlesWrite (无默认输出, 字幕扩展名) 只由插件判断; burnSubtitles 自插件 P3.3 起由宿主校验.
+        val parse = plan(MediaStudioOps.SUBTITLES_PARSE, options = mapOf("anything" to true, "absent" to null))
+        assertNull(parse.output)
+        assertEquals(mapOf("anything" to true), parse.options)
         // Unchecked outputs keep any extension but still must be absolute files.
         // zh-CN: 未校验操作的输出保留任意扩展名, 但仍须为绝对文件路径.
-        assertEquals("/sdcard/out.mkv", plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/out.mkv").output)
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/dir/") })
+        assertEquals("/sdcard/out.srt", plan(MediaStudioOps.SUBTITLES_WRITE, output = "/sdcard/out.srt").output)
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { plan(MediaStudioOps.SUBTITLES_WRITE, output = "/sdcard/dir/") })
+        val burn = plan(MediaStudioOps.BURN_SUBTITLES, options = mapOf("subtitles" to "/sdcard/a.srt"))
+        assertTrue(burn.output!!.endsWith("-burnSubtitles-20261106-010203.mp4"))
+        assertEquals(MediaStudioErrorCodes.UNSUPPORTED_FORMAT, codeOf { plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/out.mkv", options = mapOf("subtitles" to "/sdcard/a.srt")) })
     }
 
     @Test

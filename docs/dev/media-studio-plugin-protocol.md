@@ -173,13 +173,25 @@ Checks, in the plugin's order and with the plugin's messages (`MediaStudioReques
    `removeAudio` copy samples and need none, the image and GIF operations use the platform image encoders).
 10. The plugin: the queue (`TASK_LIMIT` when the token already has 4 unfinished tasks).
 
-The host runs 1, 2, 4 - 7 and 9 before any Binder call for the 19 operations whose options the plugin has frozen
+The host runs 1, 2, 4 - 7 and 9 before any Binder call for the 20 operations whose options the plugin has frozen
 (`trim`, `concat`, `speed`, `transform`, `transcode`, `removeAudio`, `extractAudio`, plugin P2.1 / P2.2; `overlay`,
 `frames`, `frame`, `thumbnail`, `toGif`, P2.3 / P2.4; `audioTrim`, `audioConcat`, `audioMix`, `audioVolume`,
-`audioConvert`, `audioSpeed`, P2.5; `compose`, P3.1 / P3.2); the subtitle operations (`burnSubtitles`,
-`subtitlesParse`, `subtitlesWrite`) go to the plugin with only the envelope checked (1, 2, 4 and the output path form
-of 5), and the plugin fills their default output (board Q24). Each new operation card copies its rules into
-`MediaStudioOptionRules`.
+`audioConvert`, `audioSpeed`, P2.5; `compose`, P3.1 / P3.2; `burnSubtitles`, P3.3); `subtitlesParse` and
+`subtitlesWrite` go to the plugin with only the envelope checked (1, 2, 4 and the output path form of 5), since they
+have no default output and their extension is a subtitle one (board Q24, plugin appendix D Q35). Each new operation
+card copies its rules into `MediaStudioOptionRules`.
+
+Subtitles (plugin P3.3, `core/SubtitleOptions.kt`): `burnSubtitles` takes `options.subtitles` (an absolute SRT / ASS
+path) or `options.cues`, exactly one (`burnSubtitles needs options.subtitles or options.cues`, `... are exclusive`),
+and `options.style`, which also carries the output `codec` / `bitRate` (the script passes one object after the
+subtitles). `timeline.subtitles` takes `src` or `cues` and `style` without encoding keys. A cue is `{start, end, text}`
+(integral milliseconds, `end` greater than `start`, text 1 - 1000 characters, not blank, SRT markup allowed), 1 - 10000
+cues per array (more is `LIMIT_EXCEEDED`). The style keys are those of a text overlay (`font`, `fontSize`, `bold`,
+`italic`, `color`, `stroke`, `strokeWidth`, `shadow`, `shadowRadius`, `shadowDx`, `shadowDy`) plus `background` (a box
+behind each line), `align` (an overlay anchor, `bottom` by default) and `marginV` / `marginH` (pixels 0 - 4096 or
+0 - 50 %). `subtitlesWrite` needs an output ending with `.srt` or `.ass` (the extension fills `options.format`) and no
+inputs; `subtitlesParse` takes one input, no options and no output, and answers `cues` with the plain text of each
+cue, within the 256 KiB event limit (a larger result is `LIMIT_EXCEEDED`, plugin appendix D Q36).
 
 For `compose`, check 6 covers the timeline before the two options (`codec`, `bitRate`): every message names the field
 path from `timeline.` (for example `timeline.video[0].clips[1].transition.duration`); unknown keys, types and ranges
@@ -427,8 +439,9 @@ Code over the inline limits goes through a content URI (roadmap P1.7, board Q28 
 | GIF | 600 frames, 1 - 50 fps (default 10), default 480 px wide, `loop` 0 - 65535 |
 | `frames` | 1000 images per call (`count` and `times` checked before submit, `every` by the plugin once the input duration is known) |
 | Overlays | 64 per `overlay` call, 1000 characters of text each |
+| Subtitles | 10000 cues per array, 1000 characters per cue, subtitle files up to 16 MiB; `subtitlesParse` answers at most 256 KiB |
 | `audioMix` | 2 - 16 inputs, one decoder each (appendix D Q18); a mix whose peak would clip is scaled as a whole to -1 dBFS in a second pass (appendix D Q17 (c), reported in `warnings`), the same for the audio of `compose` |
-| `compose` timeline | 4 video tracks, 8 audio tracks (appendix D Q34), 256 clips, at least one video clip; `frameRate` 1 - 120 (default 30) |
+| `compose` timeline | 8 video tracks, 16 audio tracks (appendix D Q34 (c); up to 32 sources decode together, low-end devices may fail at random), 256 clips, at least one video clip; `frameRate` 1 - 120 (default 30) |
 | Gain | `audioVolume` `gain` and `audioMix` `tracks[].volume` 0 - 16 (linear, appendix D Q19), `normalize` -60 - 0 dBFS |
 | Image quality | `quality` 1 - 100, jpg only |
 | Speed factor | 0.25 - 8.0 |
@@ -480,9 +493,9 @@ are `PLUGIN_UNAVAILABLE` while discovering and `INTERNAL_ERROR` afterwards. Insi
 - Host client, script modules `video` / `audio` / `video.subtitles`, `CREATE_SCRIPT` and the Plugin Center registration
   (roadmap P1.3 - P1.5): JVM tests `MediaStudioRequestsTest`, `MediaStudioErrorMapperTest`,
   `MediaStudioRecordingOptionsTest`, `MediaStudioScriptPolicyTest`, `CreateScriptRequestTest`,
-  `PluginCenterMediaStudioRegistrationTest`. The host checks the options of the 19 operations of plugin P2.1 - P2.5
-  and P3.1 / P3.2 (`MediaStudioOptionRulesTest`, `compose` with its timeline); the subtitle operations are checked by
-  the plugin alone until their card (P3.3) copies the rules (board Q24).
+  `PluginCenterMediaStudioRegistrationTest`. The host checks the options of the 20 operations of plugin P2.1 - P2.5
+  and P3.1 - P3.3 (`MediaStudioOptionRulesTest`, `compose` with its timeline and subtitles, `burnSubtitles`);
+  `subtitlesParse` and `subtitlesWrite` are checked by the plugin alone (board Q24, plugin appendix D Q35).
 - `MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE` and the plugin's `REQUIRES_HOST_VERSION` are the temporary value
   6641: host `VERSION_BUILD` was 6640 when the P1 commits landed, and 6640 is also the public 6.8.0 build without them,
   so the first build that can carry them is 6641 (the precedent of the camera and alarm modules). A local debug host

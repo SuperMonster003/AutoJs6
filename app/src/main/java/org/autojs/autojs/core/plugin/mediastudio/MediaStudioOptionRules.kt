@@ -12,12 +12,14 @@ import kotlin.math.roundToInt
  * `core/OperationOptions.kt`, `core/OverlayOptions.kt` and `core/FrameTimes.kt` (AutoJs6-Plugin-Three-Slate-Studio,
  * 2026-11-06) with the same messages and the same order of checks: unknown keys and values out of range are
  * INVALID_OPTIONS, a null value counts as absent, numbers may arrive as Double, integer options need an integral value.
- * The `compose` timeline follows the plugin's `core/Timeline.kt` (P3.1 / P3.2, appendix B.4); the subtitle operations
- * outside [CHECKED_OPS] are checked by the plugin alone until their card adds them here (board Q24).
+ * The `compose` timeline follows the plugin's `core/Timeline.kt` (P3.1 / P3.2, appendix B.4), `burnSubtitles` and
+ * `timeline.subtitles` its `core/SubtitleOptions.kt` (P3.3); `subtitlesParse` and `subtitlesWrite` (no default output,
+ * a subtitle extension) stay outside [CHECKED_OPS] and are checked by the plugin alone (board Q24, appendix D Q35).
  * zh-CN: 插件已冻结选项模式的操作的选项规则 (3-Slate Studio 路线图 P2.1 - P2.5, 附录 B.1 - B.3), 宿主提交前校验, 插件再校验一次 (路线图 5.2).
  * 照插件 `core/OperationOptions.kt`, `core/OverlayOptions.kt` 与 `core/FrameTimes.kt` (AutoJs6-Plugin-Three-Slate-Studio, 2026-11-06) 复制,
  * 消息与检查顺序相同: 未知键与越界值为 INVALID_OPTIONS, 值为 null 视为未提供, 数字可能是 Double, 整数选项要求整数值. `compose` 的时间线照插件
- * `core/Timeline.kt` (P3.1 / P3.2, 附录 B.4); [CHECKED_OPS] 以外的字幕操作在其卡片把规则加到这里之前只由插件校验 (看板 Q24).
+ * `core/Timeline.kt` (P3.1 / P3.2, 附录 B.4), `burnSubtitles` 与 `timeline.subtitles` 照插件 `core/SubtitleOptions.kt` (P3.3); `subtitlesParse`
+ * 与 `subtitlesWrite` (无默认输出, 字幕扩展名) 不在 [CHECKED_OPS] 中, 只由插件校验 (看板 Q24, 附录 D Q35).
  */
 object MediaStudioOptionRules {
 
@@ -71,9 +73,13 @@ object MediaStudioOptionRules {
     val TRANSITION_DIRECTIONS: List<String> = listOf("left", "right", "up", "down")
     const val MAX_TIMELINE_FRAME_RATE = 120
 
-    /** Track limits of the `compose` timeline (appendix D Q34 (a)). zh-CN: `compose` 时间线的轨道上限 (附录 D Q34 (a)). */
-    const val MAX_VIDEO_TRACKS = 4
-    const val MAX_AUDIO_TRACKS = 8
+    /**
+     * Track limits of the `compose` timeline (appendix D Q34 (c), 2026-11-06): up to 8 x 2 + 16 = 32 sources may decode
+     * together, so low-end devices may fail at random.
+     * zh-CN: `compose` 时间线的轨道上限 (附录 D Q34 (c), 2026-11-06): 至多 8 x 2 + 16 = 32 个来源同时解码, 低端设备可能随机失败.
+     */
+    const val MAX_VIDEO_TRACKS = 8
+    const val MAX_AUDIO_TRACKS = 16
 
     /** Containers of the audio operations (`extractAudio`, `audio.*`), M4A by default. zh-CN: 音频操作的容器, 默认 M4A. */
     val AUDIO_FORMATS: List<String> = listOf("m4a", "wav", "flac", "ogg")
@@ -91,6 +97,14 @@ object MediaStudioOptionRules {
     val FONT_FAMILIES: List<String> = listOf("sans-serif", "serif", "monospace")
     val TEXT_ALIGNS: List<String> = listOf("left", "center", "right")
     val ANCHORS: List<String> = listOf("center", "top-left", "top", "top-right", "left", "right", "bottom-left", "bottom", "bottom-right")
+
+    /** Cues of one array and characters of one cue text (plugin P3.3). zh-CN: 一个数组的 cue 上限与一条 cue 文本的字符上限 (插件 P3.3). */
+    const val MAX_SUBTITLE_CUES = 10_000
+    const val MAX_SUBTITLE_TEXT_CHARS = 1000
+
+    /** Subtitle margins: pixels 0 - 4096 or 0 - 50 %. zh-CN: 字幕边距: 像素 0 - 4096 或 0 - 50 %. */
+    const val MAX_SUBTITLE_MARGIN_PIXELS = 4096.0
+    const val MAX_SUBTITLE_MARGIN_PERCENT = 50.0
 
     /** Color names of the overlay options (those of `android.graphics.Color`). zh-CN: 叠加选项的颜色名 (同 `android.graphics.Color`). */
     val COLOR_NAMES: Set<String> = setOf(
@@ -114,6 +128,7 @@ object MediaStudioOptionRules {
         MediaStudioOps.AUDIO_VOLUME,
         MediaStudioOps.AUDIO_CONVERT,
         MediaStudioOps.AUDIO_SPEED,
+        MediaStudioOps.BURN_SUBTITLES,
     )
 
     /** Operations whose options the host checks (the submit operations of plugin P2.1 - P2.5). zh-CN: 宿主校验选项的操作 (插件 P2.1 - P2.5 的 submit 操作). */
@@ -137,6 +152,7 @@ object MediaStudioOptionRules {
         MediaStudioOps.AUDIO_CONVERT,
         MediaStudioOps.AUDIO_SPEED,
         MediaStudioOps.COMPOSE,
+        MediaStudioOps.BURN_SUBTITLES,
     )
 
     /**
@@ -229,6 +245,11 @@ object MediaStudioOptionRules {
                 // The timeline first: its field paths are more specific than the two options. zh-CN: 先校验时间线: 其字段路径比两个选项更具体.
                 timeline(timeline)
                 reader.videoEncoding()
+                null
+            }
+            MediaStudioOps.BURN_SUBTITLES -> {
+                // The script passes one object after the subtitles; codec and bitRate travel in it. zh-CN: 脚本在字幕之后只传一个对象, codec 与 bitRate 也在其中.
+                subtitles(reader, op, "subtitles", encoding = true)
                 null
             }
             else -> throw IllegalArgumentException("not a checked operation: $op")
@@ -411,6 +432,93 @@ object MediaStudioOptionRules {
 
     // endregion
 
+    // region Subtitles (plugin `core/SubtitleOptions.kt`, P3.3)
+
+    /**
+     * `subtitles` (an absolute subtitle file path, [fileKey]) or `cues`, exactly one, then `style`; [encoding] also reads
+     * `codec` / `bitRate` from the style (`burnSubtitles`).
+     * zh-CN: `subtitles` (字幕文件绝对路径, [fileKey]) 或 `cues`, 二者恰好一个, 然后是 `style`; [encoding] 时另从样式读取 `codec` / `bitRate`
+     * (`burnSubtitles`).
+     */
+    private fun subtitles(reader: OptionReader, owner: String, fileKey: String, encoding: Boolean) {
+        val hasFile = reader.has(fileKey)
+        val hasCues = reader.has("cues")
+        if (hasFile && hasCues) throw invalid("${reader.name(fileKey)} and ${reader.name("cues")} are exclusive")
+        when {
+            hasFile -> {
+                val path = reader.string(fileKey)!!
+                if (!path.startsWith("/")) throw invalid("${reader.name(fileKey)} must be an absolute path, got $path")
+            }
+            hasCues -> cues(reader, "cues")
+            else -> throw invalid("$owner needs ${reader.name(fileKey)} or ${reader.name("cues")}")
+        }
+        reader.child("style")?.let { style ->
+            subtitleStyle(style)
+            if (encoding) style.videoEncoding()
+            style.finish()
+        }
+    }
+
+    private fun cues(reader: OptionReader, key: String) {
+        val items = reader.objects(key) ?: throw invalid("${reader.name(key)} is required")
+        if (items.isEmpty()) throw invalid("${reader.name(key)} must hold at least 1 cue")
+        if (items.size > MAX_SUBTITLE_CUES) throw limit("${reader.name(key)} holds ${items.size} cues, at most $MAX_SUBTITLE_CUES")
+        items.forEach { item ->
+            val start = item.long("start", 0, MAX_TIME_MILLIS) ?: throw invalid("${item.name("start")} is required")
+            val end = item.long("end", 1, MAX_TIME_MILLIS) ?: throw invalid("${item.name("end")} is required")
+            if (end <= start) throw invalid("${item.name("end")} ($end) must be greater than ${item.name("start")} ($start)")
+            val text = item.string("text") ?: throw invalid("${item.name("text")} is required")
+            if (text.isBlank() || text.length > MAX_SUBTITLE_TEXT_CHARS) {
+                throw invalid("${item.name("text")} must have 1 to $MAX_SUBTITLE_TEXT_CHARS characters and not be blank, got ${text.length}")
+            }
+            item.finish()
+        }
+    }
+
+    private fun subtitleStyle(reader: OptionReader) {
+        reader.string("font")?.let { font ->
+            if (font !in FONT_FAMILIES && !font.startsWith("/")) {
+                throw invalid("${reader.name("font")} must be one of ${FONT_FAMILIES.joinToString()} or an absolute font file path, got $font")
+            }
+        }
+        reader.double("fontSize", 0.0, MAX_FONT_SIZE, minExclusive = true)
+        reader.bool("bold")
+        reader.bool("italic")
+        reader.color("color")
+        reader.color("stroke")
+        reader.double("strokeWidth", 0.0, MAX_EFFECT_PIXELS)
+        reader.color("shadow")
+        reader.double("shadowRadius", 0.0, MAX_EFFECT_PIXELS)
+        reader.double("shadowDx", -MAX_EFFECT_PIXELS, MAX_EFFECT_PIXELS)
+        reader.double("shadowDy", -MAX_EFFECT_PIXELS, MAX_EFFECT_PIXELS)
+        reader.color("background")
+        reader.choice("align", ANCHORS)
+        reader.margin("marginV")
+        reader.margin("marginH")
+    }
+
+    /** A margin: pixels 0 - 4096 or a percentage 0 - 50 %. zh-CN: 边距: 像素 0 - 4096 或百分比 0 - 50 %. */
+    private fun OptionReader.margin(key: String) {
+        when (val raw = numberOrString(key)) {
+            null -> Unit
+            is Double -> if (raw < 0.0 || raw > MAX_SUBTITLE_MARGIN_PIXELS) {
+                throw invalid("${name(key)} must be at least 0 px and at most ${MAX_SUBTITLE_MARGIN_PIXELS.roundToInt()} px, got ${format(raw)}")
+            }
+            is String -> {
+                val text = raw.trim()
+                val number = text.removeSuffix("%").trim().toDoubleOrNull()
+                if (!text.endsWith("%") || number == null || number.isNaN() || number.isInfinite()) {
+                    throw invalid("${name(key)} must be a number of pixels or a percentage like \"5%\", got $raw")
+                }
+                if (number < 0.0 || number > MAX_SUBTITLE_MARGIN_PERCENT) {
+                    throw invalid("${name(key)} must be at least 0% and at most ${MAX_SUBTITLE_MARGIN_PERCENT.roundToInt()}%, got $raw")
+                }
+            }
+        }
+    }
+
+    // endregion
+
     // region Compose timeline (plugin `core/Timeline.kt`, appendix B.4)
 
     /**
@@ -432,7 +540,10 @@ object MediaStudioOptionRules {
         reader.dimension("height")
         reader.int("frameRate", 1, MAX_TIMELINE_FRAME_RATE)
         reader.color("background")
-        if (timeline["subtitles"] != null) throw invalid("NOT_IMPLEMENTED: ${reader.name("subtitles")} (roadmap P3.3)")
+        reader.child("subtitles")?.let { subtitles ->
+            subtitles(subtitles, subtitles.name("").removeSuffix("."), "src", encoding = false)
+            subtitles.finish()
+        }
         val videoClips = reader.objects("video")?.let { tracks ->
             if (tracks.size > MAX_VIDEO_TRACKS) throw limit("${reader.name("video")} holds ${tracks.size} tracks, at most $MAX_VIDEO_TRACKS")
             tracks.map { track -> track.clips { clip -> videoClip(clip) }.also { track.finish() } }
@@ -684,6 +795,9 @@ object MediaStudioOptionRules {
         private val read = mutableSetOf<String>()
 
         fun name(key: String) = prefix + key
+
+        /** True when [key] holds a value (null counts as absent); does not mark it read. zh-CN: [key] 有值时为 true (null 视为未提供); 不标记为已读. */
+        fun has(key: String): Boolean = values[key] != null
 
         private fun raw(key: String): Any? {
             read += key
