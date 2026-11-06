@@ -178,6 +178,17 @@ internal class SpeechWakeCallbackBinder(private val gate: SpeechEventGate) : ISp
     override fun onEnd(end: Bundle?) {
         gate.accept(SpeechEvent(SpeechContract.EVENT_END, SpeechBundles.plain(end)))
     }
+
+    // Contract version 3 (3-Macaw Speech roadmap D190): only a session opened with `background` reports these.
+    // zh-CN: 契约版本 3 (3-Macaw Speech 路线图 D190): 只有以 `background` 打开的会话会报告这两个事件.
+
+    override fun onPaused(info: Bundle?) {
+        gate.accept(SpeechEvent(SpeechContract.EVENT_PAUSED, SpeechBundles.plain(info)))
+    }
+
+    override fun onResumed(info: Bundle?) {
+        gate.accept(SpeechEvent(SpeechContract.EVENT_RESUMED, SpeechBundles.plain(info)))
+    }
 }
 
 /**

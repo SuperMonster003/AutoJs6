@@ -1,40 +1,49 @@
 package org.autojs.plugin.speech.api
 
 /**
- * Frozen vocabulary of the speech contract (versions 1 and 2, 3-Macaw Speech roadmap D21, D132, D136): the version, the Bundle keys every
+ * Frozen vocabulary of the speech contract (versions 1 - 3, 3-Macaw Speech roadmap D21, D132, D136, D193): the version, the Bundle keys every
  * request and answer share, the closed value sets (events, end reasons, session states, audio sources, model kinds and
  * sources, features, formats) and the host-side call timeouts. The request, result and model keys live in
  * [SpeechOptionKeys], [SpeechResultKeys] and [SpeechModelKeys], the ceilings in [SpeechLimits] and the error codes in
  * [SpeechErrorCodes]. The operations are described in `docs/dev/speech-plugin-protocol-v1.md`.
  *
  * Every request carries the version of the call it belongs to ([CALL_VERSION_1] for the 14 methods of version 1,
- * [CALL_VERSION_2] for the methods appended by version 2), never more than the version agreed with the plugin
+ * [CALL_VERSION_2] for the methods appended by version 2, [CALL_VERSION_3] for those of version 3 and for a version 1
+ * request that carries a key of version 3), never more than the version agreed with the plugin
  * ([negotiate]); a plugin answers requests whose version it supports, stamps its answer with the request's version, and
  * reports [SpeechErrorCodes.PLUGIN_INCOMPATIBLE] otherwise. A plugin keeps advertising `speechContractVersion` 1, which
  * every host since build 5456 accepts, and advertises the highest version it implements as
  * [SpeechCapabilityKeys.MAX_CONTRACT_VERSION] (roadmap D136). Later versions may only append keys, values and AIDL
  * transactions (`SpeechAidlOrderTest`).
  *
- * zh-CN: 语音契约 (版本 1 与 2, 3-Macaw Speech 路线图 D21, D132, D136) 的冻结词汇: 版本号, 每个请求与应答共用的 Bundle 键, 闭合取值集合
+ * zh-CN: 语音契约 (版本 1 - 3, 3-Macaw Speech 路线图 D21, D132, D136, D193) 的冻结词汇: 版本号, 每个请求与应答共用的 Bundle 键, 闭合取值集合
  * (事件, 结束原因, 会话状态, 音频来源, 模型种类与来源, 功能, 格式) 与宿主侧调用超时. 请求, 结果与模型键见 [SpeechOptionKeys],
  * [SpeechResultKeys] 与 [SpeechModelKeys], 上限见 [SpeechLimits], 错误码见 [SpeechErrorCodes]. 操作说明见
  * `docs/dev/speech-plugin-protocol-v1.md`. 每个请求写入其所属调用的版本 (版本 1 的 14 个方法写 [CALL_VERSION_1], 版本 2 追加的方法写
- * [CALL_VERSION_2]), 且不超过与插件商定的版本 ([negotiate]); 插件应答其支持的版本并以请求的版本标记应答, 否则报告
+ * [CALL_VERSION_2], 版本 3 追加的方法与带版本 3 键的版本 1 请求写 [CALL_VERSION_3]), 且不超过与插件商定的版本 ([negotiate]); 插件应答其支持的版本并以请求的版本标记应答, 否则报告
  * [SpeechErrorCodes.PLUGIN_INCOMPATIBLE]. 插件继续声明 `speechContractVersion` 1 (5456 起的宿主都接受), 并以
  * [SpeechCapabilityKeys.MAX_CONTRACT_VERSION] 声明其实现的最高版本 (路线图 D136). 后续版本只能追加键, 取值与 AIDL 事务.
  */
 object SpeechContract {
 
     /** Highest version this build of the contract defines. */
-    const val CONTRACT_VERSION = 2
+    const val CONTRACT_VERSION = 3
     const val MIN_CONTRACT_VERSION = 1
-    const val MAX_CONTRACT_VERSION = 2
+    const val MAX_CONTRACT_VERSION = 3
 
     /** Version stamped on the requests of the 14 methods of version 1 (and their answers). */
     const val CALL_VERSION_1 = 1
 
     /** Version stamped on the requests of the methods version 2 appends (speakers, roadmap P8.4 analyses). */
     const val CALL_VERSION_2 = 2
+
+    /**
+     * Version stamped on the requests of the methods version 3 appends (prewarming leases, the resident wake words) and
+     * on an `openSession` / `openWakeSession` request that carries [SpeechOptionKeys.KEEP_LOADED] or
+     * [SpeechOptionKeys.BACKGROUND] (3-Macaw Speech roadmap D184 - D190); a plugin reads those keys only from requests
+     * of this version or later.
+     */
+    const val CALL_VERSION_3 = 3
 
     fun supportsContractVersion(version: Int): Boolean = version in MIN_CONTRACT_VERSION..MAX_CONTRACT_VERSION
 
@@ -70,7 +79,13 @@ object SpeechContract {
     const val EVENT_WARNING = "warning"
     const val EVENT_ERROR = "error"
     const val EVENT_END = "end"
-    val EVENTS: Set<String> = setOf(EVENT_READY, EVENT_PARTIAL, EVENT_FINAL, EVENT_ENDPOINT, EVENT_VAD, EVENT_WAKE, EVENT_WARNING, EVENT_ERROR, EVENT_END)
+
+    /** Version 3: a background wake session yielded the microphone to another session (roadmap D190). */
+    const val EVENT_PAUSED = "paused"
+
+    /** Version 3: a background wake session resumed keyword spotting after the session it yielded to ended. */
+    const val EVENT_RESUMED = "resumed"
+    val EVENTS: Set<String> = setOf(EVENT_READY, EVENT_PARTIAL, EVENT_FINAL, EVENT_ENDPOINT, EVENT_VAD, EVENT_WAKE, EVENT_WARNING, EVENT_ERROR, EVENT_END, EVENT_PAUSED, EVENT_RESUMED)
 
     // End reasons ([SpeechResultKeys.REASON] of the end event).
 
@@ -181,9 +196,50 @@ object SpeechContract {
     /** Version 2: `tagAudio` (roadmap D126). */
     const val FEATURE_AUDIO_TAGGING = "audioTagging"
 
+    /** Version 3: `prepare`, `release` and the [SpeechOptionKeys.KEEP_LOADED] option of listen and wake sessions (roadmap D184, D185). */
+    const val FEATURE_PREPARE = "speechPrepare"
+
+    /** Version 3: `getResident`, `setResident`, `setResidentEnabled` and the resident observers (roadmap D186 - D189, D194). */
+    const val FEATURE_RESIDENT = "speechResident"
+
+    /** Version 3: the [SpeechOptionKeys.BACKGROUND] option of wake sessions and their paused / resumed events (roadmap D190). */
+    const val FEATURE_BACKGROUND_WAKE = "speechBackgroundWake"
+
     /** Features of version 1; a plugin that agreed on version 1 offers only these. */
     val FEATURES_V1: Set<String> = setOf(FEATURE_ASR, FEATURE_ASR_STREAMING, FEATURE_VAD, FEATURE_KWS, FEATURE_TTS, FEATURE_TTS_SYSTEM_ENGINE, FEATURE_MODELS, FEATURE_AUDIO_DECODE)
-    val FEATURES: Set<String> = FEATURES_V1 + setOf(FEATURE_SPEAKER, FEATURE_DIARIZATION, FEATURE_LANGUAGE_ID, FEATURE_AUDIO_TAGGING)
+
+    /** Features version 2 appends; they count only when the agreed version is at least 2. */
+    val FEATURES_V2: Set<String> = setOf(FEATURE_SPEAKER, FEATURE_DIARIZATION, FEATURE_LANGUAGE_ID, FEATURE_AUDIO_TAGGING)
+
+    /** Features version 3 appends; they count only when the agreed version is at least 3. */
+    val FEATURES_V3: Set<String> = setOf(FEATURE_PREPARE, FEATURE_RESIDENT, FEATURE_BACKGROUND_WAKE)
+    val FEATURES: Set<String> = FEATURES_V1 + FEATURES_V2 + FEATURES_V3
+
+    /** The contract version that defines [feature] (1 - 3), or 0 for an unknown feature. */
+    fun featureVersion(feature: String): Int = when (feature) {
+        in FEATURES_V1 -> CALL_VERSION_1
+        in FEATURES_V2 -> CALL_VERSION_2
+        in FEATURES_V3 -> CALL_VERSION_3
+        else -> 0
+    }
+
+    /** Whether a plugin that agreed on [agreedVersion] and lists [feature] offers it. */
+    fun offers(feature: String, agreedVersion: Int): Boolean = featureVersion(feature).let { it > 0 && agreedVersion >= it }
+
+    // Actions of a resident wake word (version 3, [SpeechResultKeys.ACTION], roadmap D186).
+
+    /** Open the plugin's sheet (the action of every word kept from 1.5.0 and earlier). */
+    const val RESIDENT_ACTION_OPEN = "open"
+
+    /** Run an AutoJs6 script: [SpeechOptionKeys.SCRIPT] with the optional [SpeechOptionKeys.ARGUMENTS] (roadmap D187). */
+    const val RESIDENT_ACTION_SCRIPT = "script"
+
+    /** Send the broadcast of roadmap D194 to the host. */
+    const val RESIDENT_ACTION_BROADCAST = "broadcast"
+
+    /** Post a notification only. */
+    const val RESIDENT_ACTION_NOTIFY = "notify"
+    val RESIDENT_ACTIONS: Set<String> = setOf(RESIDENT_ACTION_OPEN, RESIDENT_ACTION_SCRIPT, RESIDENT_ACTION_BROADCAST, RESIDENT_ACTION_NOTIFY)
 
     // Output formats ([SpeechOptionKeys.FORMAT]).
 
@@ -209,4 +265,7 @@ object SpeechContract {
      * the last one to the completion; the whole analysis has no limit (roadmap D150).
      */
     const val ANALYSIS_TIMEOUT_MS = 600_000L
+
+    /** From `prepare` to its completion callback (the engines of the largest catalog model on a slow device, roadmap D184). */
+    const val PREPARE_TIMEOUT_MS = 120_000L
 }

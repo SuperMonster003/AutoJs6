@@ -114,4 +114,24 @@ object SpeechLimits {
     /** `topK` default and ceiling of `tagAudio`. */
     const val DEFAULT_TAG_TOP_K = 5
     const val MAX_TAG_TOP_K = 20
+
+    // Leases and the resident wake words (contract version 3, roadmap D184 - D188).
+
+    /** [SpeechOptionKeys.KEEP_LOADED] value of `keepLoaded: true`: the lease lasts until it is released or its holder dies. */
+    const val KEEP_LOADED_UNTIL_RELEASED = -1
+
+    /** Longest [SpeechOptionKeys.KEEP_LOADED] in minutes (one day). */
+    const val MAX_KEEP_LOADED_MINUTES = 1440
+
+    /** Leases one host Binder token may hold at once. */
+    const val MAX_LEASES_PER_TOKEN = 16
+
+    /** Resident rules (roadmap D188). */
+    const val MAX_RESIDENT_RULES = 10
+
+    /** Characters of one resident keyword (roadmap D70). */
+    const val MAX_RESIDENT_KEYWORD_CHARS = 32
+
+    /** Characters of the argument string of a resident script action. */
+    const val MAX_RESIDENT_ARGUMENTS_CHARS = 1024
 }

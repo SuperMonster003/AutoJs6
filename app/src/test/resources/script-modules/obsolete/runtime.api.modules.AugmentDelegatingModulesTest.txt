@@ -296,9 +296,13 @@ detectLanguage	function	0	EW-
 detectLanguageAsync	function	0	EW-
 tag	function	0	EW-
 tagAsync	function	0	EW-
+prepare	function	0	EW-
+prepareAsync	function	0	EW-
+release	function	0	EW-
 speak	function	0	EW-
 models	object	-	EW-
 speaker	object	-	EW-
+resident	object	-	EW-
 === surfacesMatchTheCurrentModules surface: compose
 isAvailable	function	0	EW-
 createElement	function	0	EW-

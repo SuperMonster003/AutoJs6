@@ -135,6 +135,9 @@ class SpeechWakeSession internal constructor(
         model = payload[SpeechResultKeys.MODEL_ID] as? String
         ready = true
         val values = linkedMapOf<String, Any?>(SpeechResultKeys.SESSION_ID to sessionId, SpeechResultKeys.MODEL_ID to model)
+        // Contract version 3 (roadmap D185, D196): a session opened with `keepLoaded` names its lease.
+        // zh-CN: 契约版本 3 (路线图 D185, D196): 以 `keepLoaded` 打开的会话给出其租约.
+        (payload[SpeechResultKeys.LEASE_ID] as? String)?.let { values[SpeechResultKeys.LEASE_ID] = it }
         return dispatcher.dispatchValues(arrayOf(values)) { mapped -> emit(SpeechContract.EVENT_READY, mapped[0]) }
     }
 

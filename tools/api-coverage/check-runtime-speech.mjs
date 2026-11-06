@@ -18,8 +18,11 @@ const docs = read(resolve(workspace, 'AutoJs6-Documentation/api/runtimeApis.md')
 assert(docs, 'Speech runtime documentation');
 const exported = hostExports();
 let count = 0;
+// Contract version 3 of 3-Macaw Speech P11.1.3: pending in the Node / Bun columns until the shared facade gains them in P11.4.2 (Q153 (a)).
+const pendingV3 = new Set(['speech.prepare', 'speech.prepareAsync', 'speech.release']);
 for (const [name, api] of [['speech', speech], ['speech.models', speech.models], ['speech.speaker', speech.speaker]]) {
   for (const method of exported.functions(name)) {
+    if (pendingV3.has(name + '.' + method)) continue;
     assert.equal(typeof api[method], 'function', `Missing ${name}.${method}`);
     assert(types.includes(method + '('), `Missing speech declaration ${method}`);
     assert(docs.includes(method), `Missing speech documentation ${method}`); count++;

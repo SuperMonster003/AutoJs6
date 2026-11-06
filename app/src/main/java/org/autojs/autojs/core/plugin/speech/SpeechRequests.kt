@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.speech
 
 import org.autojs.plugin.speech.api.SpeechContract
+import org.autojs.plugin.speech.api.SpeechErrorCodes
 import org.autojs.plugin.speech.api.SpeechLimits
 
 /**
@@ -26,6 +27,14 @@ data class SpeechListenRequest(
     val timeoutMillis: Long = SpeechLimits.DEFAULT_TIMEOUT_MILLIS,
     val hotwords: List<String> = emptyList(),
     val punctuation: Boolean = true,
+    /**
+     * `keepLoaded` (contract version 3, roadmap D184, D185): minutes the session's engines stay loaded after it ends,
+     * [SpeechLimits.KEEP_LOADED_UNTIL_RELEASED] until the script releases them or exits, null for none. Only the top
+     * session carries it, never a `thenListen` round.
+     * zh-CN: `keepLoaded` (契约版本 3, 路线图 D184, D185): 会话结束后其引擎保持加载的分钟数, [SpeechLimits.KEEP_LOADED_UNTIL_RELEASED] 表示直到脚本
+     * 归还或退出, null 表示不保留. 只有顶层会话携带, `thenListen` 轮次从不携带.
+     */
+    val keepLoaded: Int? = null,
 ) {
     val isExternal: Boolean
         get() = source == SpeechContract.SOURCE_EXTERNAL
@@ -37,6 +46,36 @@ data class SpeechWakeRequest(
     val model: String? = null,
     val minIntervalMillis: Long = SpeechLimits.DEFAULT_MIN_INTERVAL_MILLIS,
     val thenListen: SpeechListenRequest? = null,
+    /** `keepLoaded` as in [SpeechListenRequest.keepLoaded] (contract version 3). zh-CN: 同 [SpeechListenRequest.keepLoaded] (契约版本 3). */
+    val keepLoaded: Int? = null,
+    /** `background: true` (contract version 3, roadmap D190): the wake session yields the microphone and resumes. zh-CN: 唤醒会话让出麦克风并在之后恢复. */
+    val background: Boolean = false,
+)
+
+/**
+ * `speech.prepare(options)` (contract version 3, roadmap D184, D185): loads the engines of [model] (the default model of
+ * [kind] when null, `asr` or `kws`) ahead of the first session.
+ * zh-CN: `speech.prepare(options)` (契约版本 3, 路线图 D184, D185): 在首个会话之前加载 [model] 的引擎 (为 null 时用 [kind] 的默认模型, `asr` 或
+ * `kws`).
+ */
+data class SpeechPrepareRequest(
+    val model: String? = null,
+    val language: String? = null,
+    val kind: String = SpeechContract.KIND_ASR,
+)
+
+/**
+ * One resident wake word of `speech.resident.set` (contract version 3, roadmap D186, D188): its [keyword], its
+ * [action] (one of [SpeechContract.RESIDENT_ACTIONS]), with the script [script] and its [arguments] for
+ * [SpeechContract.RESIDENT_ACTION_SCRIPT].
+ * zh-CN: `speech.resident.set` 的一个常驻唤醒词 (契约版本 3, 路线图 D186, D188): [keyword], [action] ([SpeechContract.RESIDENT_ACTIONS] 之一),
+ * 动作为 [SpeechContract.RESIDENT_ACTION_SCRIPT] 时另有脚本 [script] 与参数 [arguments].
+ */
+data class SpeechResidentRule(
+    val keyword: String,
+    val action: String = SpeechContract.RESIDENT_ACTION_OPEN,
+    val script: String? = null,
+    val arguments: String? = null,
 )
 
 /** Options of a file or PCM recognition (`speech.recognize`). zh-CN: 文件或 PCM 识别 (`speech.recognize`) 的选项. */
@@ -145,16 +184,41 @@ data class SpeechCapabilities(
 /**
  * The contract version and features the host agreed with one plugin: [contractVersion] is [SpeechContract.negotiate] of
  * the plugin's `speechContractVersion` and `speechMaxContractVersion` (roadmap D136), [features] its `speechFeatures`
- * array. A feature of contract version 2 counts only when the agreed version is 2, so the host never calls a method the
- * plugin's contract does not have.
+ * array. A feature counts only when the agreed version has it ([SpeechContract.offers]: version 2 features from version 2,
+ * version 3 features from version 3), so the host never calls a method the plugin's contract does not have.
  * zh-CN: 宿主与一个插件商定的契约版本与功能: [contractVersion] 为插件 `speechContractVersion` 与 `speechMaxContractVersion` 的
- * [SpeechContract.negotiate] 结果 (路线图 D136), [features] 为其 `speechFeatures` 数组. 契约版本 2 的功能只在商定版本为 2 时才算数,
- * 因此宿主从不调用插件契约中没有的方法.
+ * [SpeechContract.negotiate] 结果 (路线图 D136), [features] 为其 `speechFeatures` 数组. 功能只在商定版本含有它时才算数
+ * ([SpeechContract.offers]: 版本 2 的功能从版本 2 起, 版本 3 的功能从版本 3 起), 因此宿主从不调用插件契约中没有的方法.
  */
 data class SpeechPeer(val contractVersion: Int, val features: Set<String>) {
 
-    fun supports(feature: String): Boolean = feature in features &&
-        (contractVersion >= SpeechContract.CALL_VERSION_2 || feature in SpeechContract.FEATURES_V1)
+    fun supports(feature: String): Boolean = feature in features && SpeechContract.offers(feature, contractVersion)
+
+    /**
+     * The features of [request] the plugin must offer beyond streaming dictation: [SpeechContract.FEATURE_PREPARE] for
+     * `keepLoaded`, [SpeechContract.FEATURE_BACKGROUND_WAKE] for `background` (roadmap D193).
+     * zh-CN: [request] 在流式听写之外要求插件提供的功能: `keepLoaded` 需 [SpeechContract.FEATURE_PREPARE], `background` 需
+     * [SpeechContract.FEATURE_BACKGROUND_WAKE] (路线图 D193).
+     */
+    fun missingFeatures(keepLoaded: Int?, background: Boolean = false): List<String> = listOfNotNull(
+        SpeechContract.FEATURE_PREPARE.takeIf { keepLoaded != null && !supports(it) },
+        SpeechContract.FEATURE_BACKGROUND_WAKE.takeIf { background && !supports(it) },
+    )
+
+    /**
+     * The `FEATURE_UNAVAILABLE` failure of [api] when the plugin does not offer [feature] (roadmap D193): the agreed
+     * contract version is older than the feature, or the plugin does not declare it.
+     * zh-CN: 插件不提供 [feature] 时 [api] 的 `FEATURE_UNAVAILABLE` 失败 (路线图 D193): 商定的契约版本早于该功能, 或插件未声明它.
+     */
+    fun unavailable(feature: String, api: String): SpeechPluginException {
+        val needed = SpeechContract.featureVersion(feature)
+        val reason = if (contractVersion < needed) {
+            "it speaks speech contract version $contractVersion, \"$feature\" needs version $needed"
+        } else {
+            "it does not declare \"$feature\""
+        }
+        return SpeechErrorMapper.failure(SpeechErrorCodes.FEATURE_UNAVAILABLE, "$api is not available with the installed speech plugin: $reason")
+    }
 
     companion object {
         val LEGACY = SpeechPeer(SpeechContract.MIN_CONTRACT_VERSION, emptySet())

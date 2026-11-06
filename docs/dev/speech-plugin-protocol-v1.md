@@ -620,6 +620,96 @@ The synchronous forms refuse the UI thread like `speech.recognize`; the `Async` 
 without the feature of a call (`speaker`, `diarization`, `languageId`, `audioTagging`; 3-Macaw Speech 1.2.0 and earlier,
 or a host that agreed on version 1) fails it with `PLUGIN_INCOMPATIBLE`.
 
+## Contract version 3
+
+Plugin roadmap P11.1 (D183 - D195). Version 3 only appends: the methods, keys and events of versions 1 and 2 stay as they
+are.
+
+### Negotiation
+
+A plugin that implements version 3 still advertises `speechContractVersion` 1 and raises `speechMaxContractVersion` to
+3; the agreed version is negotiated as for version 2. Unlike the features of version 2, a version 3 feature that the
+agreed version or the plugin's `speechFeatures` lacks makes the host fail the call with `FEATURE_UNAVAILABLE` at once,
+before any transaction (D193): a script never waits for a plugin that cannot answer. The plugin answers the version 3
+methods and options it does not implement with the same code, and reads `keepLoaded` and `background` only from
+requests stamped with `SpeechContract.CALL_VERSION_3` or later. The host stamps `openSession` / `openWakeSession` with
+version 3 only when the request carries one of them, so every other request keeps its earlier version.
+
+| Host | Plugin | Result |
+| --- | --- | --- |
+| version 2 (6.8.0) | 1.6.0 | agreed version 2: the host never calls a version 3 method or sends a version 3 key |
+| version 3 (6.8.1) | 1.5.0 and earlier | agreed version 2: `speech.prepare`, `speech.release`, `speech.resident.*`, `keepLoaded` and `background` fail with `FEATURE_UNAVAILABLE` |
+| version 3 | 1.6.0 builds of P11.1 | agreed version 3 without any version 3 feature: the same `FEATURE_UNAVAILABLE` |
+| version 3 | 1.6.0 with the features | agreed version 3: each call works when the plugin lists its feature |
+
+The three features are `speechPrepare` (`prepare`, `release` and the `keepLoaded` option), `speechResident` (the
+resident wake words and their observers) and `speechBackgroundWake` (the `background` option of wake sessions and their
+`paused` / `resumed` events). They are not part of the features version 1 or 2 hosts read (D193), and version 3 adds
+three error codes: `FEATURE_UNAVAILABLE`, `RESIDENT_UNAVAILABLE` (the resident wake words cannot start: no microphone
+permission, no wake model, or the system refused the plugin's foreground service) and `LEASE_NOT_FOUND` (a lease the
+caller does not hold). A version 2 host reports them as `INTERNAL`; the plugin sends them only in answers to calls of
+version 3.
+
+### Prewarming leases
+
+Loading the engines dominates the start of a dictation or wake session that follows a long idle period or a killed
+plugin process (plugin roadmap appendix F, "F9 startup baseline"). A lease keeps the engines of one model loaded past
+the idle release of the plugin's settings, until it is released, it expires or the process of its holder dies (D184,
+D185); leases of the same engines are counted, and the engines unload when the last one ends and the idle time has
+passed.
+
+- `prepare(request, callback)`: `model` (a model id), or the default model of `kind` (`asr` by default, or `kws`) and
+  `language`. The plugin loads the engines on its loader thread and answers an operation id at once; the completion of
+  `ISpeechProgressCallback` carries `leaseId`, `modelId` and `loadMillis` (0 when the engines were loaded already).
+  `cancelOperation` stops the load. The host waits `SpeechContract.PREPARE_TIMEOUT_MS` (2 minutes) for the completion.
+  A host Binder token holds at most `SpeechLimits.MAX_LEASES_PER_TOKEN` (16) leases (`LIMIT_EXCEEDED` otherwise).
+- `release(request)`: `leaseId`; `LEASE_NOT_FOUND` when the caller does not hold it.
+- `keepLoaded` (Int) on `openSession` / `openWakeSession`: minutes from 1 to `SpeechLimits.MAX_KEEP_LOADED_MINUTES`
+  (1440), or `SpeechLimits.KEEP_LOADED_UNTIL_RELEASED` (-1); absent or 0 keeps nothing. The session's engines become a
+  lease of the caller when it starts, and its `ready` event carries the `leaseId`.
+
+### Resident wake words
+
+The resident wake words are the plugin's own foreground service that listens for a few keywords while no script runs
+(plugin roadmap D70, D186 - D189). Version 3 lets the host read and change them:
+
+- `getResident(query)`: `enabled` (Boolean) and `rules` (ArrayList of Bundle in their order, each with `keyword`,
+  `action` (`open`, `script`, `broadcast` or `notify`), and for `script` the absolute `script` path and the optional
+  `arguments` string).
+- `setResident(config)`: `rules` replaces every rule (at most `SpeechLimits.MAX_RESIDENT_RULES` (10); keywords of 1 to
+  32 characters, unique after trimming; arguments of at most 1024 characters) and answers like `getResident`. A rule the
+  plugin's settings page would refuse fails with `INVALID_OPTIONS`.
+- `setResidentEnabled(request)`: `enabled`. Switching on runs the checks of the settings page first
+  (`RESIDENT_UNAVAILABLE` or `PERMISSION_DENIED`) and answers `enabled`, `started` and `restartNeeded` (the system
+  refused to start the foreground service from the background; the switch is kept and takes effect when the plugin is
+  next opened). Switching off stops at once.
+- `registerResidentObserver(request, observer)` / `unregisterResidentObserver(observer)`: the plugin calls the oneway
+  `ISpeechResidentObserver.onHit(hit)` once per hit, whatever the hit's action (D194), with `keyword`, `matchedText`
+  (when more than the keyword was heard), `action` and `timeMillis` (epoch milliseconds), until the observer is
+  unregistered or the host process dies. Unregistering an unknown observer is not an error.
+
+A wake session opened with `background: true` (Boolean) yields the microphone to every other microphone session and
+resumes after it (D190), reporting `paused` and `resumed` events with a `reason`.
+
+### Script API
+
+- `speech.prepare(options?)` / `prepareAsync`: `options` `{ model, language, kind }`; answers `{ leaseId, modelId,
+  loadMillis }`. The synchronous form refuses the UI thread like `speech.recognize`.
+- `speech.release(leaseId?)`: returns one lease of this script and answers whether the plugin still held it; without an
+  id it returns every lease of this script and answers how many the plugin still held (D197).
+- `speech.listen` / `speech.wake` take `keepLoaded`: `true` (until released), minutes from 1 to 1440, or `false` / 0 /
+  absent (none), at the top level of the options only (a `thenListen` round refuses it, D196); the `ready` event then
+  carries `leaseId`. `speech.wake` also takes `background` (Boolean).
+- `speech.resident`: `get()` answers `{ enabled, rules }`; `set(config)` takes `{ rules }` or the array of rules (a
+  keyword, or `{ keyword, action?, script?, arguments? }`; script paths resolve against the working directory) and
+  answers the stored configuration; `enable()` / `disable()` answer `{ started, restartNeeded }`; the `enabled` property
+  answers whether the wake words are on and is false, never an error, when the plugin cannot tell; `on('hit', listener)`
+  / `off('hit', listener?)` watch the hits `{ keyword, matchedText?, action, timeMillis }` and answer `undefined`, and
+  the script stays alive while a listener exists (D198).
+
+When a script ends, the host returns every lease it holds and unregisters its observers (D185). Every call above fails
+with `FEATURE_UNAVAILABLE` and a message naming the missing feature or version when the plugin does not offer it.
+
 ## Status
 
 Contract version 1, the host client with `BIND_INCLUDE_CAPABILITIES` (and `BIND_ALLOW_ACTIVITY_STARTS` since plugin
@@ -640,3 +730,8 @@ host for AutoJs6 6.8.0; `SpeechContractTest`, `SpeechAidlOrderTest`, `SpeechScri
 Plugin roadmap P8.4 defines the keys of `diarizeFile`, `detectLanguage` and `tagAudio` and adds `speech.diarize`,
 `speech.detectLanguage` and `speech.tag` (with their `Async` forms); `SpeechContractTest`, `SpeechScriptArgumentsTest`
 and `SpeechAnalysisHostTest` cover them, and 3-Macaw Speech 1.3.0 implements the three features.
+Contract version 3 (plugin roadmap P11.1) adds the seven methods, `ISpeechResidentObserver`, the options `keepLoaded`
+and `background`, the three error codes, `speech.prepare`, `speech.release` and `speech.resident` to the host for AutoJs6
+6.8.1; `SpeechContractTest`, `SpeechAidlOrderTest`, `SpeechContractV3HostTest` and `SpeechScriptArgumentsV3Test` cover
+them. 3-Macaw Speech 1.6.0 speaks version 3 from P11.1 on and declares the features as P11.2 and P11.3 implement them;
+until then it answers the new methods and options with `FEATURE_UNAVAILABLE`.

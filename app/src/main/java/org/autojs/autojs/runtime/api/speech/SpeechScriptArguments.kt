@@ -13,7 +13,9 @@ import org.autojs.autojs.core.plugin.speech.SpeechLanguageRequest
 import org.autojs.autojs.core.plugin.speech.SpeechListenRequest
 import org.autojs.autojs.core.plugin.speech.SpeechModelQuery
 import org.autojs.autojs.core.plugin.speech.SpeechPluginException
+import org.autojs.autojs.core.plugin.speech.SpeechPrepareRequest
 import org.autojs.autojs.core.plugin.speech.SpeechRecognizeRequest
+import org.autojs.autojs.core.plugin.speech.SpeechResidentRule
 import org.autojs.autojs.core.plugin.speech.SpeechSynthesisRequest
 import org.autojs.autojs.core.plugin.speech.SpeechTagRequest
 import org.autojs.autojs.core.plugin.speech.SpeechVadRequest
@@ -108,6 +110,12 @@ internal object SpeechScriptArguments {
     const val IDENTIFY = "identify"
     const val WINDOWS = "windows"
     const val TIMELINE = "timeline"
+    const val KEEP_LOADED = "keepLoaded"
+    const val BACKGROUND = "background"
+    const val RULES = "rules"
+    const val ACTION = "action"
+    const val SCRIPT = "script"
+    const val ARGUMENTS = "arguments"
 
     /** The largest PCM sample rate accepted for `recognize` / `detectVoice` (the plugin resamples). zh-CN: `recognize` / `detectVoice` 接受的最大 PCM 采样率 (插件负责重采样). */
     const val MAX_PCM_SAMPLE_RATE = 192_000
@@ -120,7 +128,12 @@ internal object SpeechScriptArguments {
     const val MAX_MIN_INTERVAL_MILLIS = 600_000L
 
     private val LISTEN_KEYS = setOf(MODEL, LANGUAGE, SOURCE, SAMPLE_RATE, VAD, SILENCE_END_MILLIS, MAX_DURATION_MILLIS, TIMEOUT_MILLIS, HOTWORDS, PUNCTUATION)
-    private val WAKE_KEYS = setOf(MODEL, THEN_LISTEN, MIN_INTERVAL_MILLIS)
+    private val TOP_LISTEN_KEYS = LISTEN_KEYS + KEEP_LOADED
+    private val WAKE_KEYS = setOf(MODEL, THEN_LISTEN, MIN_INTERVAL_MILLIS, KEEP_LOADED, BACKGROUND)
+    private val PREPARE_KEYS = setOf(MODEL, LANGUAGE, KIND)
+    private val PREPARE_KINDS = setOf(SpeechContract.KIND_ASR, SpeechContract.KIND_KWS)
+    private val RESIDENT_KEYS = setOf(RULES)
+    private val RULE_KEYS = setOf(KEYWORD, ACTION, SCRIPT, ARGUMENTS)
     private val KEYWORD_KEYS = setOf(KEYWORD, BOOST, THRESHOLD)
     private val RECOGNIZE_KEYS = setOf(MODEL, LANGUAGE, HOTWORDS, PUNCTUATION, VAD, SAMPLE_RATE)
     private val DETECT_KEYS = setOf(MODEL, THRESHOLD, MIN_SPEECH_MILLIS, MIN_SILENCE_MILLIS, SAMPLE_RATE)
@@ -149,11 +162,12 @@ internal object SpeechScriptArguments {
     // ------------------------------------------------------------------ sessions
 
     /** `speech.listen(options?)`. zh-CN: `speech.listen(options?)`. */
-    fun listen(options: JsonElement?): SpeechListenRequest = listenFrom(optionalObject(options, "options"), "options")
+    fun listen(options: JsonElement?): SpeechListenRequest = listenFrom(optionalObject(options, "options"), "options", top = true)
 
-    private fun listenFrom(given: JsonObject?, label: String): SpeechListenRequest {
+    /** [top] admits `keepLoaded`, which a `thenListen` round never carries. zh-CN: [top] 允许 `keepLoaded`, `thenListen` 轮次从不携带. */
+    private fun listenFrom(given: JsonObject?, label: String, top: Boolean = false): SpeechListenRequest {
         if (given == null) return SpeechListenRequest()
-        given.rejectUnknown(label, LISTEN_KEYS)
+        given.rejectUnknown(label, if (top) TOP_LISTEN_KEYS else LISTEN_KEYS)
         val source = given.stringOrNull(label, SOURCE)?.trim()?.lowercase(Locale.ROOT) ?: SpeechContract.SOURCE_MIC
         if (source !in SpeechContract.SOURCES) throw invalid("'$label.source' must be one of ${SpeechContract.SOURCES.joinToString()}, got $source")
         val sampleRate = given.intOrNull(label, SAMPLE_RATE) ?: SpeechLimits.EXTERNAL_SAMPLE_RATE
@@ -180,7 +194,30 @@ internal object SpeechScriptArguments {
             timeoutMillis = timeout,
             hotwords = hotwords(given.get(HOTWORDS), "$label.hotwords"),
             punctuation = given.booleanOrNull(label, PUNCTUATION) ?: true,
+            keepLoaded = if (top) keepLoaded(given.get(KEEP_LOADED), "$label.keepLoaded") else null,
         )
+    }
+
+    /**
+     * `keepLoaded` of `listen` / `wake` (contract version 3, roadmap D184, D196): `true` keeps the engines until the
+     * script releases the lease or exits ([SpeechLimits.KEEP_LOADED_UNTIL_RELEASED]), an integer keeps them that many
+     * minutes after the session ends (1 to [SpeechLimits.MAX_KEEP_LOADED_MINUTES]); `false`, `0` and absence keep nothing.
+     * zh-CN: `listen` / `wake` 的 `keepLoaded` (契约版本 3, 路线图 D184, D196): `true` 保留引擎直到脚本归还租约或退出
+     * ([SpeechLimits.KEEP_LOADED_UNTIL_RELEASED]), 整数表示会话结束后再保留该分钟数 (1 到 [SpeechLimits.MAX_KEEP_LOADED_MINUTES]); `false`, `0` 与缺省不保留.
+     */
+    fun keepLoaded(value: JsonElement?, label: String): Int? {
+        if (value == null || value.isJsonNull) return null
+        if (value.isJsonPrimitive && value.asJsonPrimitive.isBoolean) {
+            return if (value.asBoolean) SpeechLimits.KEEP_LOADED_UNTIL_RELEASED else null
+        }
+        if (!value.isJsonPrimitive || !value.asJsonPrimitive.isNumber) {
+            throw invalid("'$label' must be a boolean or a number of minutes, got ${brief(value)}")
+        }
+        val minutes = integral(value, label, 0.0, MAX_SAFE_INTEGER).toLong()
+        if (minutes > SpeechLimits.MAX_KEEP_LOADED_MINUTES) {
+            throw limit("'$label' is at most ${SpeechLimits.MAX_KEEP_LOADED_MINUTES} minutes (one day), got $minutes")
+        }
+        return minutes.toInt().takeIf { it > 0 }
     }
 
     /**
@@ -199,6 +236,8 @@ internal object SpeechScriptArguments {
         if (list.size > SpeechLimits.MAX_KEYWORDS) throw limit("a wake session takes at most ${SpeechLimits.MAX_KEYWORDS} keywords, not ${list.size}")
         if (list.map { it.keyword }.toSet().size != list.size) throw invalid("'keywords' must not repeat a keyword")
         val given = optionalObject(options, "options") ?: return SpeechWakeRequest(list)
+        // WAKE_KEYS admits keepLoaded and background (contract version 3, roadmap D184, D190).
+        // zh-CN: WAKE_KEYS 允许 keepLoaded 与 background (契约版本 3, 路线图 D184, D190).
         given.rejectUnknown("options", WAKE_KEYS)
         val interval = given.longOrNull("options", MIN_INTERVAL_MILLIS) ?: SpeechLimits.DEFAULT_MIN_INTERVAL_MILLIS
         if (interval !in 0..MAX_MIN_INTERVAL_MILLIS) throw invalid("'options.minIntervalMillis' must be between 0 and $MAX_MIN_INTERVAL_MILLIS, got $interval")
@@ -210,8 +249,111 @@ internal object SpeechScriptArguments {
             }
         }
         if (thenListen != null && thenListen.isExternal) throw invalid("'options.thenListen.source' must be \"mic\": the wake session listens to the microphone")
-        return SpeechWakeRequest(list, token(given.get(MODEL), "options.model"), interval, thenListen)
+        return SpeechWakeRequest(
+            keywords = list,
+            model = token(given.get(MODEL), "options.model"),
+            minIntervalMillis = interval,
+            thenListen = thenListen,
+            keepLoaded = keepLoaded(given.get(KEEP_LOADED), "options.keepLoaded"),
+            background = given.booleanOrNull("options", BACKGROUND) ?: false,
+        )
     }
+
+    // ------------------------------------------------------------------ leases and resident wake words (contract version 3)
+
+    /**
+     * `speech.prepare(options?)` (roadmap D184): `model`, `language` and `kind` (`asr`, the default, or `kws`); without
+     * a model the plugin loads the default model of the kind, as `listen` / `wake` would.
+     * zh-CN: `speech.prepare(options?)` (路线图 D184): `model`, `language` 与 `kind` (`asr` 为默认, 或 `kws`); 不给模型时插件加载该类型的默认模型,
+     * 与 `listen` / `wake` 相同.
+     */
+    fun prepare(options: JsonElement?): SpeechPrepareRequest {
+        val given = optionalObject(options, "options") ?: return SpeechPrepareRequest()
+        given.rejectUnknown("options", PREPARE_KEYS)
+        val kind = given.get(KIND)?.takeUnless { it.isJsonNull }?.let { kind(it, "options.kind") } ?: SpeechContract.KIND_ASR
+        if (kind !in PREPARE_KINDS) throw invalid("'options.kind' must be one of ${PREPARE_KINDS.joinToString()}, got $kind")
+        return SpeechPrepareRequest(
+            model = token(given.get(MODEL), "options.model"),
+            language = language(given.get(LANGUAGE), "options.language"),
+            kind = kind,
+        )
+    }
+
+    /** A lease id of `speech.release(leaseId)`. zh-CN: `speech.release(leaseId)` 的租约 id. */
+    fun leaseId(value: JsonElement?): String = token(value, "leaseId") ?: throw invalid("'leaseId' is required")
+
+    /**
+     * `speech.resident.set(config)` (roadmap D186, D188, D198): `{ rules }` or the rules themselves; a rule is a keyword
+     * (action `open`) or `{ keyword, action?, script?, arguments? }`. At most [SpeechLimits.MAX_RESIDENT_RULES] rules,
+     * keywords of 1 to [SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS] characters without repeats, `script` exactly for the
+     * `script` action (unresolved here), `arguments` only with it and at most [SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS].
+     * zh-CN: `speech.resident.set(config)` (路线图 D186, D188, D198): `{ rules }` 或规则数组本身; 一条规则为关键词 (动作 `open`) 或
+     * `{ keyword, action?, script?, arguments? }`. 至多 [SpeechLimits.MAX_RESIDENT_RULES] 条, 关键词 1 到 [SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS]
+     * 个字符且不重复, `script` 恰在 `script` 动作时给出 (这里不解析), `arguments` 只随它给出且至多 [SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS] 个字符.
+     */
+    fun residentRules(config: JsonElement?): List<SpeechResidentRule> {
+        val rules = when {
+            config == null || config.isJsonNull -> throw invalid("'config' is required: { rules } or an array of rules")
+            config.isJsonArray -> config.asJsonArray
+            config.isJsonObject -> {
+                val given = config.asJsonObject
+                given.rejectUnknown("config", RESIDENT_KEYS)
+                val value = given.get(RULES)
+                if (value == null || value.isJsonNull) throw invalid("'config.rules' is required")
+                if (!value.isJsonArray) throw invalid("'config.rules' must be an array, got ${brief(value)}")
+                value.asJsonArray
+            }
+            else -> throw invalid("'config' must be { rules } or an array of rules, got ${brief(config)}")
+        }
+        if (rules.size() > SpeechLimits.MAX_RESIDENT_RULES) {
+            throw limit("the resident wake words take at most ${SpeechLimits.MAX_RESIDENT_RULES} rules, not ${rules.size()}")
+        }
+        val list = rules.mapIndexed { i, element -> residentRule(element, "rules[$i]") }
+        if (list.map { it.keyword }.toSet().size != list.size) throw invalid("'rules' must not repeat a keyword")
+        return list
+    }
+
+    private fun residentRule(value: JsonElement, label: String): SpeechResidentRule {
+        if (value.isJsonPrimitive) return SpeechResidentRule(residentKeyword(value, label))
+        if (!value.isJsonObject) throw invalid("'$label' must be a keyword or { keyword, action?, script?, arguments? }, got ${brief(value)}")
+        val given = value.asJsonObject
+        given.rejectUnknown(label, RULE_KEYS)
+        val keyword = residentKeyword(given.get(KEYWORD), "$label.keyword")
+        val action = given.stringOrNull(label, ACTION)?.trim()?.lowercase(Locale.ROOT) ?: SpeechContract.RESIDENT_ACTION_OPEN
+        if (action !in SpeechContract.RESIDENT_ACTIONS) {
+            throw invalid("'$label.action' must be one of ${SpeechContract.RESIDENT_ACTIONS.joinToString()}, got $action")
+        }
+        val script = given.get(SCRIPT)?.takeUnless { it.isJsonNull }?.let { path(it, "$label.script") }
+        val arguments = given.stringOrNull(label, ARGUMENTS)
+        if (action == SpeechContract.RESIDENT_ACTION_SCRIPT) {
+            if (script == null) throw invalid("'$label.script' is required for the \"script\" action")
+        } else {
+            if (script != null) throw invalid("'$label.script' belongs to the \"script\" action, not \"$action\"")
+            if (arguments != null) throw invalid("'$label.arguments' belongs to the \"script\" action, not \"$action\"")
+        }
+        if (arguments != null && arguments.length > SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS) {
+            throw limit("'$label.arguments' exceeds ${SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS} characters")
+        }
+        return SpeechResidentRule(keyword, action, script, arguments)
+    }
+
+    private fun residentKeyword(value: JsonElement?, label: String): String {
+        val text = string(value, label).trim()
+        if (text.isEmpty()) throw invalid("'$label' must not be blank")
+        if (text.length > SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS) {
+            throw limit("'$label' exceeds ${SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS} characters")
+        }
+        return text
+    }
+
+    /** The event name of `speech.resident.on` / `off`: only `hit`. zh-CN: `speech.resident.on` / `off` 的事件名: 只有 `hit`. */
+    fun residentEvent(value: JsonElement?): String {
+        val name = string(value, "event")
+        if (name != RESIDENT_EVENT_HIT) throw invalid("speech.resident has only the \"$RESIDENT_EVENT_HIT\" event, not \"${name.take(40)}\"")
+        return name
+    }
+
+    const val RESIDENT_EVENT_HIT = "hit"
 
     private fun keyword(value: JsonElement, label: String): SpeechKeyword = when {
         value.isJsonPrimitive -> SpeechKeyword(keywordText(value, label))

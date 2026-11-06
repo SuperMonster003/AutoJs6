@@ -132,9 +132,9 @@ object SpeechPluginHost {
         }
         fun string(key: String): String? = (live.getString(key) ?: advertised.getString(key))?.takeIf { it.isNotBlank() }
         val agreed = agreedContractVersion(advertised)
-        // A version 2 feature is listed only when the version agreed with the plugin has it (roadmap D136, SpeechPeer.supports).
+        // A feature is listed only when the version agreed with the plugin has it (roadmap D136, D193, SpeechPeer.supports).
         val features = (live.getStringArray(SpeechCapabilityKeys.FEATURES) ?: advertised.getStringArray(SpeechCapabilityKeys.FEATURES))
-            ?.filterNotNull()?.filter { it in SpeechContract.FEATURES && (agreed >= SpeechContract.CALL_VERSION_2 || it in SpeechContract.FEATURES_V1) }.orEmpty()
+            ?.filterNotNull()?.filter { SpeechContract.offers(it, agreed) }.orEmpty()
         SpeechCapabilities(
             contractVersion = agreed,
             features = features,
@@ -365,7 +365,9 @@ object SpeechPluginHost {
         return SpeechSessionOpening.open(listOf(gate)) { opened ->
             withContext(Dispatchers.IO) {
                 val target = selectForCall(context)
-                requireFeature(peerOf(target), if (request.isExternal) SpeechContract.FEATURE_ASR else SpeechContract.FEATURE_ASR_STREAMING)
+                val peer = peerOf(target)
+                requireFeature(peer, if (request.isExternal) SpeechContract.FEATURE_ASR else SpeechContract.FEATURE_ASR_STREAMING)
+                peer.missingFeatures(request.keepLoaded).firstOrNull()?.let { throw featureUnavailable(peer, it, "keepLoaded") }
                 val callback = SpeechSessionCallbackBinder(gate)
                 val leased = lease(context, target, ISpeechSession::cancel) { proxy ->
                     SpeechSessionOpening.requireOpened(proxy.openSession(SpeechBundles.listen(request), callback), "session")
@@ -394,6 +396,9 @@ object SpeechPluginHost {
                 val target = selectForCall(context)
                 val peer = peerOf(target)
                 requireFeature(peer, SpeechContract.FEATURE_KWS)
+                peer.missingFeatures(request.keepLoaded, request.background).firstOrNull()?.let { feature ->
+                    throw featureUnavailable(peer, feature, if (feature == SpeechContract.FEATURE_PREPARE) "keepLoaded" else "background")
+                }
                 if (request.thenListen != null) {
                     requireFeature(peer, SpeechContract.FEATURE_ASR_STREAMING)
                     requireNotNull(listenGate) { "thenListen needs a listen sink" }
@@ -406,6 +411,94 @@ object SpeechPluginHost {
                 SpeechWakeSessionProxy(leased, gate, listenGate).also(opened)
             }
         }
+    }
+
+    // ------------------------------------------------------------------ leases and resident wake words (contract version 3)
+
+    /**
+     * Loads the engines of [request] and holds them with a lease ([SpeechLease], roadmap D184, D185); the plugin reports
+     * the load as progress, and the host waits [SpeechContract.PREPARE_TIMEOUT_MS] for each progress and for the
+     * completion. A plugin that does not offer [SpeechContract.FEATURE_PREPARE] is refused with `FEATURE_UNAVAILABLE`
+     * before any call (D193).
+     * zh-CN: 加载 [request] 的引擎并以租约持有 ([SpeechLease], 路线图 D184, D185); 插件把加载作为进度报告, 宿主为每次进度与完成各等待
+     * [SpeechContract.PREPARE_TIMEOUT_MS]. 不提供 [SpeechContract.FEATURE_PREPARE] 的插件在任何调用之前以 `FEATURE_UNAVAILABLE` 拒绝 (D193).
+     */
+    suspend fun prepare(context: Context, request: SpeechPrepareRequest): SpeechLease = withContext(Dispatchers.IO) {
+        val target = selectForCall(context)
+        requireAvailable(peerOf(target), SpeechContract.FEATURE_PREPARE, "speech.prepare")
+        val (answer, held) = heldOperation(context, target, "prepare", SpeechContract.PREPARE_TIMEOUT_MS, null, renewOnProgress = true) { proxy, callback ->
+            proxy.prepare(SpeechBundles.prepare(request), callback)
+        }
+        val leaseId = answer.getString(SpeechResultKeys.LEASE_ID)
+        if (leaseId.isNullOrBlank()) {
+            runCatching { held.bindingLease.close() }
+            throw SpeechErrorMapper.failure(SpeechErrorCodes.INTERNAL, "prepare answered no lease")
+        }
+        SpeechLease(
+            leaseId = leaseId,
+            modelId = answer.getString(SpeechResultKeys.MODEL_ID),
+            loadMillis = answer.getLong(SpeechResultKeys.LOAD_MILLIS, 0L),
+            plugin = held.value.proxy,
+            binding = held.bindingLease,
+        )
+    }
+
+    /**
+     * Returns the lease [leaseId] of a session opened with `keepLoaded` (its ready event carried the id); answers false
+     * when the plugin no longer held it (`LEASE_NOT_FOUND`).
+     * zh-CN: 归还以 `keepLoaded` 打开的会话的租约 [leaseId] (其 ready 事件带有该 id); 插件已不再持有时 (`LEASE_NOT_FOUND`) 返回 false.
+     */
+    suspend fun release(context: Context, leaseId: String): Boolean = withContext(Dispatchers.IO) {
+        val target = selectForCall(context)
+        try {
+            SpeechBundles.answer(call(context, target, SpeechContract.CALL_TIMEOUT_MS, "release") { proxy -> proxy.release(SpeechBundles.release(leaseId)) }, "release")
+            true
+        } catch (e: SpeechPluginException) {
+            if (e.code == SpeechErrorCodes.LEASE_NOT_FOUND) false else throw e
+        }
+    }
+
+    /** `{ enabled, rules }` of the resident wake words (roadmap D186). zh-CN: 常驻唤醒词的 `{ enabled, rules }` (路线图 D186). */
+    suspend fun getResident(context: Context): Map<String, Any?> = residentCall(context, "getResident") { proxy -> proxy.getResident(SpeechBundles.residentQuery()) }
+        .let { SpeechBundles.residentConfig(SpeechBundles.plain(it)) }
+
+    /** Replaces every resident rule; answers the stored `{ enabled, rules }`. zh-CN: 替换全部常驻规则; 应答存储后的 `{ enabled, rules }`. */
+    suspend fun setResident(context: Context, rules: List<SpeechResidentRule>): Map<String, Any?> =
+        residentCall(context, "setResident") { proxy -> proxy.setResident(SpeechBundles.resident(rules)) }
+            .let { SpeechBundles.residentConfig(SpeechBundles.plain(it)) }
+
+    /** Switches the resident wake words; answers `{ started, restartNeeded }` (roadmap D189). zh-CN: 开关常驻唤醒词; 应答 `{ started, restartNeeded }` (路线图 D189). */
+    suspend fun setResidentEnabled(context: Context, enabled: Boolean): Map<String, Any?> =
+        residentCall(context, "setResidentEnabled") { proxy -> proxy.setResidentEnabled(SpeechBundles.residentEnabled(enabled)) }
+            .let { SpeechBundles.residentSwitch(SpeechBundles.plain(it)) }
+
+    /**
+     * Registers [onHit] for the resident hits on a dedicated binding the returned watch holds until it is closed (roadmap
+     * D194); [onHit] runs on a Binder thread.
+     * zh-CN: 在专用绑定上为常驻命中注册 [onHit], 返回的观察句柄在关闭前持有该绑定 (路线图 D194); [onHit] 在 Binder 线程上运行.
+     */
+    suspend fun watchResident(context: Context, onHit: (Map<String, Any?>) -> Unit): SpeechResidentWatch = withContext(Dispatchers.IO) {
+        val target = selectForCall(context)
+        requireAvailable(peerOf(target), SpeechContract.FEATURE_RESIDENT, "speech.resident")
+        val observer = SpeechResidentObserverBinder(onHit)
+        val leased = lease(context, target, { registered: Pair<ISpeechPlugin, Bundle?> -> runCatching { registered.first.unregisterResidentObserver(observer) } }) { proxy ->
+            proxy to proxy.registerResidentObserver(SpeechBundles.residentQuery(), observer)
+        }
+        try {
+            SpeechBundles.answer(leased.value.second, "registerResidentObserver")
+        } catch (t: Throwable) {
+            observer.detach()
+            runCatching { leased.value.first.unregisterResidentObserver(observer) }
+            runCatching { leased.bindingLease.close() }
+            throw t
+        }
+        SpeechResidentWatch(leased.value.first, observer, leased.bindingLease)
+    }
+
+    private suspend fun residentCall(context: Context, label: String, block: (ISpeechPlugin) -> Bundle?): Bundle = withContext(Dispatchers.IO) {
+        val target = selectForCall(context)
+        requireAvailable(peerOf(target), SpeechContract.FEATURE_RESIDENT, "speech.resident")
+        SpeechBundles.answer(call(context, target, SpeechContract.CALL_TIMEOUT_MS, label, block), label)
     }
 
     // ------------------------------------------------------------------ synthesis
@@ -558,6 +651,17 @@ object SpeechPluginHost {
         }
     }
 
+    /**
+     * Refuses an API of contract version 3 whose feature the plugin does not offer with `FEATURE_UNAVAILABLE` (roadmap
+     * D193): a plugin of version 1 or 2 (3-Macaw Speech 1.5.0 and earlier), or one that does not implement it yet.
+     * zh-CN: 以 `FEATURE_UNAVAILABLE` 拒绝插件未提供其功能的契约版本 3 API (路线图 D193): 版本 1 或 2 的插件 (3-Macaw Speech 1.5.0 及更早), 或尚未实现该功能的插件.
+     */
+    private fun requireAvailable(peer: SpeechPeer, feature: String, api: String) {
+        if (!peer.supports(feature)) throw featureUnavailable(peer, feature, api)
+    }
+
+    internal fun featureUnavailable(peer: SpeechPeer, feature: String, api: String): SpeechPluginException = peer.unavailable(feature, api)
+
     private fun baseContractVersion(capabilities: Bundle): Int = intOf(capabilities, SpeechCapabilityKeys.CONTRACT_VERSION) ?: 0
 
     private fun intOf(bundle: Bundle, key: String): Int? = PluginCapabilityResolver.coerceLong(
@@ -651,6 +755,25 @@ object SpeechPluginHost {
         renewOnProgress: Boolean = false,
         start: (ISpeechPlugin, ISpeechProgressCallback) -> Int,
     ): Bundle {
+        val (answer, held) = heldOperation(context, target, label, timeoutMs, onProgress, renewOnProgress, start)
+        runCatching { held.bindingLease.close() }
+        return answer
+    }
+
+    /**
+     * [operation] that keeps the dedicated binding once the operation completed: the caller owns the returned lease
+     * (`prepare`, whose engine lease lives on the binding); a failed or cancelled operation ends it here.
+     * zh-CN: 操作完成后保留专用绑定的 [operation]: 调用方拥有返回的租约 (`prepare`, 其引擎租约依附于该绑定); 失败或取消的操作在此结束绑定.
+     */
+    private suspend fun heldOperation(
+        context: Context,
+        target: AidlPluginHost.Discovered,
+        label: String,
+        timeoutMs: Long?,
+        onProgress: ((Long, Long) -> Unit)?,
+        renewOnProgress: Boolean,
+        start: (ISpeechPlugin, ISpeechProgressCallback) -> Int,
+    ): Pair<Bundle, AidlPluginHost.LeasedCall<Started>> {
         val callback = SpeechProgressBinder(onProgress)
         val leased = lease(context, target, { started -> started.proxy.cancelOperation(started.opId) }) { proxy -> Started(proxy, start(proxy, callback)) }
         val binder = leased.value.proxy.asBinder()
@@ -660,13 +783,16 @@ object SpeechPluginHost {
         } catch (_: Exception) {
             callback.fail(SpeechErrorMapper.normalize(SpeechErrorCodes.SESSION_CLOSED, "speech plugin process died"))
         }
+        var kept = false
         try {
             val result = when {
                 timeoutMs == null -> callback.await()
                 renewOnProgress -> callback.awaitRenewing(timeoutMs)
                 else -> withTimeout(timeoutMs) { callback.await() }
             }
-            return SpeechBundles.answer(result, label)
+            val answer = SpeechBundles.answer(result, label)
+            kept = true
+            return answer to leased
         } catch (e: CancellationException) {
             runCatching { leased.value.proxy.cancelOperation(leased.value.opId) }
             if (e is TimeoutCancellationException) {
@@ -676,7 +802,7 @@ object SpeechPluginHost {
             throw e
         } finally {
             runCatching { binder.unlinkToDeath(death, 0) }
-            runCatching { leased.bindingLease.close() }
+            if (!kept) runCatching { leased.bindingLease.close() }
         }
     }
 

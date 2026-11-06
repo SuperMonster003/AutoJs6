@@ -22,4 +22,14 @@ oneway interface ISpeechWakeCallback {
 
     /** SpeechResultKeys.REASON (one of SpeechContract.REASONS). */
     void onEnd(in Bundle end);
+
+    /**
+     * Contract version 3 (feature SpeechContract.FEATURE_BACKGROUND_WAKE, roadmap D190): a session opened with
+     * SpeechOptionKeys.BACKGROUND stopped spotting keywords and released the microphone to another session;
+     * SpeechResultKeys.REASON.
+     */
+    void onPaused(in Bundle info);
+
+    /** Contract version 3: the background session spots keywords again after the session it yielded to ended; SpeechResultKeys.REASON. */
+    void onResumed(in Bundle info);
 }

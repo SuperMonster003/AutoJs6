@@ -9240,6 +9240,14 @@ speech.models.list	EW-	function name='list' length=0
 speech.models.refreshCatalog	EW-	function name='refreshCatalog' length=0
 speech.models.remove	EW-	function name='remove' length=0
 speech.models.setDefault	EW-	function name='setDefault' length=0
+speech.prepare	EW-	function name='prepare' length=0
+speech.prepare.arity	--C	number '0'
+speech.prepare.length	--C	number '0'
+speech.prepare.name	--C	string 'prepare'
+speech.prepareAsync	EW-	function name='prepareAsync' length=0
+speech.prepareAsync.arity	--C	number '0'
+speech.prepareAsync.length	--C	number '0'
+speech.prepareAsync.name	--C	string 'prepareAsync'
 speech.recognize	EW-	function name='recognize' length=0
 speech.recognize.arity	--C	number '0'
 speech.recognize.length	--C	number '0'
@@ -9248,6 +9256,18 @@ speech.recognizeAsync	EW-	function name='recognizeAsync' length=0
 speech.recognizeAsync.arity	--C	number '0'
 speech.recognizeAsync.length	--C	number '0'
 speech.recognizeAsync.name	--C	string 'recognizeAsync'
+speech.release	EW-	function name='release' length=0
+speech.release.arity	--C	number '0'
+speech.release.length	--C	number '0'
+speech.release.name	--C	string 'release'
+speech.resident	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+speech.resident.disable	EW-	function name='disable' length=0
+speech.resident.enable	EW-	function name='enable' length=0
+speech.resident.enabled	EW-	boolean 'false'
+speech.resident.get	EW-	function name='get' length=0
+speech.resident.off	EW-	function name='off' length=0
+speech.resident.on	EW-	function name='on' length=0
+speech.resident.set	EW-	function name='set' length=0
 speech.speak	EW-	function name='speak' length=0
 speech.speak.arity	--C	number '0'
 speech.speak.length	--C	number '0'

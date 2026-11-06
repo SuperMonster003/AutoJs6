@@ -181,4 +181,44 @@ object SpeechResultKeys {
 
     /** String[]: `tagAudio` with `timeline`, the AudioSet ids of [LABEL_NAMES]. */
     const val LABEL_MIDS = "labelMids"
+
+    // Contract version 3 (3-Macaw Speech roadmap D184 - D190, D194): leases, the resident wake words and their hits.
+    // A resident rule is keyed by [KEYWORD], [ACTION], [SCRIPT] and [ARGUMENTS]; a hit by [KEYWORD], [MATCHED_TEXT],
+    // [ACTION] and [TIME_MILLIS]; paused and resumed events by [REASON].
+
+    /** String: the lease of a `prepare` completion, and of the ready event of a session opened with `keepLoaded`. */
+    const val LEASE_ID = "leaseId"
+
+    /** Long: milliseconds the engines of a `prepare` took to load (0 when they were loaded already). */
+    const val LOAD_MILLIS = "loadMillis"
+
+    /** Boolean: `getResident` / `setResidentEnabled`, whether the resident wake words are switched on. */
+    const val ENABLED = "enabled"
+
+    /** Boolean: `setResidentEnabled(true)`, whether the resident wake words listen now. */
+    const val STARTED = "started"
+
+    /**
+     * Boolean: `setResidentEnabled(true)` was kept but the system refused to start the plugin's foreground service from
+     * the background; it takes effect when the plugin is next opened (roadmap D189).
+     */
+    const val RESTART_NEEDED = "restartNeeded"
+
+    /** ArrayList of Bundle: `getResident` / `setResident`, the resident rules in their order. */
+    const val RULES = "rules"
+
+    /** String: one of [SpeechContract.RESIDENT_ACTIONS]. */
+    const val ACTION = "action"
+
+    /** String: absolute path of the script of [SpeechContract.RESIDENT_ACTION_SCRIPT]. */
+    const val SCRIPT = "script"
+
+    /** String: the argument string passed to that script. */
+    const val ARGUMENTS = "arguments"
+
+    /** String: what was heard when a resident hit matched more than its keyword (absent otherwise). */
+    const val MATCHED_TEXT = "matchedText"
+
+    /** Long: epoch milliseconds of a resident hit (roadmap D194). */
+    const val TIME_MILLIS = "timeMillis"
 }

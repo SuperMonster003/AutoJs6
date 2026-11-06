@@ -76,4 +76,13 @@ class SpeechModule(private val runtime: ScriptRuntime) {
     @ScriptFunction(arity = [1, 2])
     fun speak(vararg args: Any?): Any? = impl.speak(runtime, args)
 
+    @ScriptFunction(arity = [0, 1])
+    fun prepare(vararg args: Any?): Any? = impl.prepare(runtime, args)
+
+    @ScriptFunction(arity = [0, 1])
+    fun prepareAsync(vararg args: Any?): Any? = impl.prepareAsync(runtime, args)
+
+    @ScriptFunction(arity = [0, 1])
+    fun release(vararg args: Any?): Any? = impl.release(runtime, args)
+
 }

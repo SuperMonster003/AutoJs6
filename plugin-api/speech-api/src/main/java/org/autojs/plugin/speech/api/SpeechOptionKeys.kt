@@ -143,4 +143,42 @@ object SpeechOptionKeys {
 
     /** Boolean: `tagAudio` also answers the labels of every window (default false, roadmap D149). */
     const val TIMELINE = "timeline"
+
+    // Contract version 3 (3-Macaw Speech roadmap D184 - D190, D194). A plugin reads these keys only from requests stamped
+    // with [SpeechContract.CALL_VERSION_3] or later and ignores them in earlier ones. `prepare` takes [MODEL], [LANGUAGE]
+    // and [KIND] (`asr` by default, or `kws`); a resident rule is keyed by [KEYWORD] (1 to
+    // [SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS] characters), [ACTION], [SCRIPT] and [ARGUMENTS].
+
+    /**
+     * Int: `openSession` / `openWakeSession` keep the session's engines loaded after it ends, as a lease of the caller
+     * (feature [SpeechContract.FEATURE_PREPARE], roadmap D184, D185): minutes from 1 to
+     * [SpeechLimits.MAX_KEEP_LOADED_MINUTES], or [SpeechLimits.KEEP_LOADED_UNTIL_RELEASED]; absent or 0 keeps nothing.
+     * The ready event then carries [SpeechResultKeys.LEASE_ID].
+     */
+    const val KEEP_LOADED = "keepLoaded"
+
+    /**
+     * Boolean: `openWakeSession` runs in the background: it yields the microphone to every other microphone session and
+     * resumes after it, reporting paused and resumed events (feature [SpeechContract.FEATURE_BACKGROUND_WAKE], roadmap
+     * D190).
+     */
+    const val BACKGROUND = "background"
+
+    /** String: the lease `release` returns ([SpeechResultKeys.LEASE_ID] of a `prepare` completion or a ready event). */
+    const val LEASE_ID = "leaseId"
+
+    /** Boolean: `setResidentEnabled` switches the resident wake words on or off. */
+    const val ENABLED = "enabled"
+
+    /** ArrayList of Bundle: the resident rules `setResident` stores, replacing all of them (at most [SpeechLimits.MAX_RESIDENT_RULES]). */
+    const val RULES = "rules"
+
+    /** String: the action of a resident rule, one of [SpeechContract.RESIDENT_ACTIONS] (default [SpeechContract.RESIDENT_ACTION_OPEN]). */
+    const val ACTION = "action"
+
+    /** String: absolute path of the script of [SpeechContract.RESIDENT_ACTION_SCRIPT]. */
+    const val SCRIPT = "script"
+
+    /** String: the argument string passed to that script (at most [SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS]). */
+    const val ARGUMENTS = "arguments"
 }

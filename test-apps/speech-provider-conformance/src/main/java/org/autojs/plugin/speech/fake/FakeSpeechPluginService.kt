@@ -18,6 +18,7 @@ import org.autojs.plugin.common.api.PluginCapabilityKeys
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.speech.api.ISpeechPlugin
 import org.autojs.plugin.speech.api.ISpeechProgressCallback
+import org.autojs.plugin.speech.api.ISpeechResidentObserver
 import org.autojs.plugin.speech.api.ISpeechSession
 import org.autojs.plugin.speech.api.ISpeechSessionCallback
 import org.autojs.plugin.speech.api.ISpeechWakeCallback
@@ -246,6 +247,26 @@ class FakeSpeechPluginService : Service() {
             throw IllegalStateException(SpeechErrorCodes.encode(SpeechErrorCodes.PLUGIN_INCOMPATIBLE, "tagAudio"))
 
         private fun unsupported(method: String): Bundle = failure(SpeechErrorCodes.PLUGIN_INCOMPATIBLE, "$method needs speech contract version 2")
+
+        // Contract version 3 (3-Macaw Speech roadmap D183 - D195): never offered here either; a direct call is answered
+        // like a plugin that does not implement the feature.
+        override fun prepare(request: Bundle?, callback: ISpeechProgressCallback?): Int =
+            throw IllegalStateException(SpeechErrorCodes.encode(SpeechErrorCodes.FEATURE_UNAVAILABLE, "prepare"))
+
+        override fun release(request: Bundle?): Bundle = unavailable("release")
+
+        override fun getResident(query: Bundle?): Bundle = unavailable("getResident")
+
+        override fun setResident(config: Bundle?): Bundle = unavailable("setResident")
+
+        override fun setResidentEnabled(request: Bundle?): Bundle = unavailable("setResidentEnabled")
+
+        override fun registerResidentObserver(request: Bundle?, observer: ISpeechResidentObserver?): Bundle =
+            unavailable("registerResidentObserver")
+
+        override fun unregisterResidentObserver(observer: ISpeechResidentObserver?) = Unit
+
+        private fun unavailable(method: String): Bundle = failure(SpeechErrorCodes.FEATURE_UNAVAILABLE, "$method is not offered by this provider")
     }
 
     override fun onBind(intent: Intent?): IBinder = binder

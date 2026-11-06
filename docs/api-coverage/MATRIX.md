@@ -1,31 +1,31 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=3995 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4005 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 3995 行 (显式导出 2129, 原型成员 206, 返回对象成员 1660).
+数据源: ksp, 4005 行 (显式导出 2139, 原型成员 206, 返回对象成员 1660).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1693 | 369 | 0 | 1872 | 0 | 61 |
-| Node Worker | 1693 | 366 | 0 | 1875 | 0 | 61 |
-| Bun | 0 | 377 | 1682 | 1875 | 0 | 61 |
+| Node main | 1693 | 369 | 0 | 1872 | 0 | 71 |
+| Node Worker | 1693 | 366 | 0 | 1875 | 0 | 71 |
+| Bun | 0 | 377 | 1682 | 1875 | 0 | 71 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 113 / mention 564 / heading 3318 / signature 0 / example 0 |
-| dts | none 114 / name 2634 / arity 314 / typed 933 |
-| ace | none 519 / semantic 1255 / static 2221 |
+| doc | none 122 / mention 565 / heading 3318 / signature 0 / example 0 |
+| dts | none 124 / name 2634 / arity 314 / typed 933 |
+| ace | none 529 / semantic 1255 / static 2221 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1016 / differs 0 / unmapped 252 / no-dts 99 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1016 / differs 0 / unmapped 252 / no-dts 109 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): alarms 35 行 (3-Chime Alarm P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Chime Alarm P6.1 / P6.2 补); audio 20 行 (3-Slate Studio P1.3: 文档 / d.ts / Ace 由 3-Slate Studio P5.1 / P5.2 补); camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); video 40 行 (3-Slate Studio P1.3: 文档 / d.ts / Ace 由 3-Slate Studio P5.1 / P5.2 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): alarms 35 行 (3-Chime Alarm P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Chime Alarm P6.1 / P6.2 补); audio 20 行 (3-Slate Studio P1.3: 文档 / d.ts / Ace 由 3-Slate Studio P5.1 / P5.2 补); camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); speech 43 行 (3-Macaw Speech P11.1.3: speech.prepare / prepareAsync / release 与 speech.resident 的文档 / d.ts / Ace 由 3-Macaw Speech P11.4.2 补); video 40 行 (3-Slate Studio P1.3: 文档 / d.ts / Ace 由 3-Slate Studio P5.1 / P5.2 补).
 
 ## 排除规则
 
@@ -192,8 +192,9 @@
 | shell | 11 | 11 | 11 | 11 / 11 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
 | shizuku | 13 | 8 | 13 | 8 / 8 | 13 | 13 / 0 / 0 | 13 / 0 / 0 | 13 / 0 / 0 |
 | species | 37 | 37 | 37 | 37 / 37 | 37 | 37 / 0 / 0 | 37 / 0 / 0 | 37 / 0 / 0 |
-| speech | 17 | 17 | 17 | - | 17 | 17 / 0 / 0 | 17 / 0 / 0 | 17 / 0 / 0 |
+| speech | 20 | 17 | 17 | - | 17 | 17 / 0 / 3 | 17 / 0 / 3 | 17 / 0 / 3 |
 | speech.models | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
+| speech.resident | 7 | 0 | 0 | - | 0 | 0 / 0 / 7 | 0 / 0 / 7 | 0 / 0 / 7 |
 | speech.speaker | 8 | 8 | 8 | - | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
 | sqlite | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | storages | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
@@ -2370,6 +2371,26 @@
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
 | `plugins.load` | local-shim | not-portable: rhino-only (rhino-engine) | not-portable: rhino-only (rhino-engine) |
+
+### speech
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `speech.prepare` | pending | pending | pending |
+| `speech.prepareAsync` | pending | pending | pending |
+| `speech.release` | pending | pending | pending |
+
+### speech.resident
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `speech.resident.disable` | pending | pending | pending |
+| `speech.resident.enable` | pending | pending | pending |
+| `speech.resident.enabled` | pending | pending | pending |
+| `speech.resident.get` | pending | pending | pending |
+| `speech.resident.off` | pending | pending | pending |
+| `speech.resident.on` | pending | pending | pending |
+| `speech.resident.set` | pending | pending | pending |
 
 ### timers
 

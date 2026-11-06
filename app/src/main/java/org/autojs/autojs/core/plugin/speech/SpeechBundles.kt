@@ -29,9 +29,20 @@ object SpeechBundles {
         build()
     }
 
-    fun listen(request: SpeechListenRequest): Bundle = request { putListen(request) }
+    /**
+     * `openSession`: stamped [SpeechContract.CALL_VERSION_3] only when it carries `keepLoaded`, so a plugin of version 1
+     * or 2 reads every other dictation as before.
+     * zh-CN: `openSession`: 只有携带 `keepLoaded` 时才标为 [SpeechContract.CALL_VERSION_3], 因此版本 1 或 2 的插件照旧读取其他听写请求.
+     */
+    fun listen(request: SpeechListenRequest): Bundle = request(callVersion(request.keepLoaded, false)) {
+        putListen(request)
+        putKeepLoaded(request.keepLoaded)
+    }
 
-    fun wake(request: SpeechWakeRequest): Bundle = request {
+    /** `openWakeSession`: stamped like [listen], with `background` as well. zh-CN: `openWakeSession`: 标记方式同 [listen], 另含 `background`. */
+    fun wake(request: SpeechWakeRequest): Bundle = request(callVersion(request.keepLoaded, request.background)) {
+        putKeepLoaded(request.keepLoaded)
+        if (request.background) putBoolean(SpeechOptionKeys.BACKGROUND, true)
         request.model?.let { putString(SpeechOptionKeys.MODEL, it) }
         putLong(SpeechOptionKeys.MIN_INTERVAL_MILLIS, request.minIntervalMillis)
         putParcelableArrayList(SpeechOptionKeys.KEYWORDS, ArrayList(request.keywords.map { keyword ->
@@ -93,6 +104,70 @@ object SpeechBundles {
     fun modelRequest(id: String, kind: String? = null): Bundle = request {
         putString(SpeechOptionKeys.MODEL, id)
         kind?.let { putString(SpeechOptionKeys.KIND, it) }
+    }
+
+    // Leases and the resident wake words (contract version 3, roadmap D184 - D189, D194).
+
+    fun prepare(request: SpeechPrepareRequest): Bundle = request(SpeechContract.CALL_VERSION_3) {
+        request.model?.let { putString(SpeechOptionKeys.MODEL, it) }
+        request.language?.let { putString(SpeechOptionKeys.LANGUAGE, it) }
+        putString(SpeechOptionKeys.KIND, request.kind)
+    }
+
+    fun release(leaseId: String): Bundle = request(SpeechContract.CALL_VERSION_3) { putString(SpeechOptionKeys.LEASE_ID, leaseId) }
+
+    fun residentQuery(): Bundle = request(SpeechContract.CALL_VERSION_3)
+
+    fun resident(rules: List<SpeechResidentRule>): Bundle = request(SpeechContract.CALL_VERSION_3) {
+        putParcelableArrayList(SpeechOptionKeys.RULES, ArrayList(rules.map { rule ->
+            Bundle().apply {
+                putString(SpeechOptionKeys.KEYWORD, rule.keyword)
+                putString(SpeechOptionKeys.ACTION, rule.action)
+                rule.script?.let { putString(SpeechOptionKeys.SCRIPT, it) }
+                rule.arguments?.let { putString(SpeechOptionKeys.ARGUMENTS, it) }
+            }
+        }))
+    }
+
+    fun residentEnabled(enabled: Boolean): Bundle = request(SpeechContract.CALL_VERSION_3) { putBoolean(SpeechOptionKeys.ENABLED, enabled) }
+
+    /**
+     * The script's `{ enabled, rules: [{ keyword, action, script?, arguments? }] }` from the [plain] answer of
+     * `getResident` / `setResident` (roadmap D186); a rule without an action reads as [SpeechContract.RESIDENT_ACTION_OPEN].
+     * zh-CN: 由 `getResident` / `setResident` 的 [plain] 应答构造脚本的 `{ enabled, rules }` (路线图 D186); 未带动作的规则视为
+     * [SpeechContract.RESIDENT_ACTION_OPEN].
+     */
+    fun residentConfig(plain: Map<String, Any?>): Map<String, Any?> = linkedMapOf(
+        SpeechResultKeys.ENABLED to (plain[SpeechResultKeys.ENABLED] == true),
+        SpeechResultKeys.RULES to entries(plain[SpeechResultKeys.RULES]).map { entry ->
+            linkedMapOf<String, Any?>(
+                SpeechResultKeys.KEYWORD to entry[SpeechResultKeys.KEYWORD],
+                SpeechResultKeys.ACTION to (entry[SpeechResultKeys.ACTION] ?: SpeechContract.RESIDENT_ACTION_OPEN),
+            ).apply {
+                entry[SpeechResultKeys.SCRIPT]?.let { put(SpeechResultKeys.SCRIPT, it) }
+                entry[SpeechResultKeys.ARGUMENTS]?.let { put(SpeechResultKeys.ARGUMENTS, it) }
+            }
+        },
+    )
+
+    /** The script's `{ started, restartNeeded }` of `setResidentEnabled` (roadmap D189). zh-CN: `setResidentEnabled` 的脚本结果 (路线图 D189). */
+    fun residentSwitch(plain: Map<String, Any?>): Map<String, Any?> = linkedMapOf(
+        SpeechResultKeys.STARTED to (plain[SpeechResultKeys.STARTED] == true),
+        SpeechResultKeys.RESTART_NEEDED to (plain[SpeechResultKeys.RESTART_NEEDED] == true),
+    )
+
+    /** The script's `{ keyword, matchedText?, action, timeMillis }` of one resident hit (roadmap D194). zh-CN: 一次常驻命中的脚本值 (路线图 D194). */
+    fun residentHit(plain: Map<String, Any?>): Map<String, Any?> = linkedMapOf<String, Any?>(SpeechResultKeys.KEYWORD to plain[SpeechResultKeys.KEYWORD]).apply {
+        plain[SpeechResultKeys.MATCHED_TEXT]?.let { put(SpeechResultKeys.MATCHED_TEXT, it) }
+        put(SpeechResultKeys.ACTION, plain[SpeechResultKeys.ACTION] ?: SpeechContract.RESIDENT_ACTION_OPEN)
+        put(SpeechResultKeys.TIME_MILLIS, plain[SpeechResultKeys.TIME_MILLIS])
+    }
+
+    private fun callVersion(keepLoaded: Int?, background: Boolean): Int =
+        if (keepLoaded != null || background) SpeechContract.CALL_VERSION_3 else SpeechContract.CALL_VERSION_1
+
+    private fun Bundle.putKeepLoaded(keepLoaded: Int?) {
+        keepLoaded?.let { putInt(SpeechOptionKeys.KEEP_LOADED, it) }
     }
 
     // Speakers (contract version 2, roadmap D132 - D134).

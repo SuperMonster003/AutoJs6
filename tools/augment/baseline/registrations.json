@@ -1067,6 +1067,17 @@
       "callable": false
     },
     {
+      "module": "speech.resident",
+      "class": "speech.SpeechResident",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/speech/SpeechResident.kt",
+      "operation": "augment",
+      "target": "it",
+      "aliases": [
+        "resident"
+      ],
+      "callable": false
+    },
+    {
       "module": "compose",
       "class": "compose.Compose",
       "source": "app/src/main/java/org/autojs/autojs/runtime/api/augment/compose/Compose.kt",

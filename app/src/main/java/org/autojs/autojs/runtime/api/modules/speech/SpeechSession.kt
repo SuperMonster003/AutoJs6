@@ -185,7 +185,11 @@ class SpeechSession internal constructor(
         sessionId = payload[SpeechResultKeys.SESSION_ID] as? String
         model = payload[SpeechResultKeys.MODEL_ID] as? String
         ready = true
-        return emitValue(SpeechContract.EVENT_READY, linkedMapOf(SpeechResultKeys.SESSION_ID to sessionId, SpeechResultKeys.MODEL_ID to model))
+        val values = linkedMapOf<String, Any?>(SpeechResultKeys.SESSION_ID to sessionId, SpeechResultKeys.MODEL_ID to model)
+        // Contract version 3 (roadmap D185, D196): a session opened with `keepLoaded` names its lease.
+        // zh-CN: 契约版本 3 (路线图 D185, D196): 以 `keepLoaded` 打开的会话给出其租约.
+        (payload[SpeechResultKeys.LEASE_ID] as? String)?.let { values[SpeechResultKeys.LEASE_ID] = it }
+        return emitValue(SpeechContract.EVENT_READY, values)
     }
 
     private fun partial(payload: Map<String, Any?>): Boolean = emitValue(SpeechContract.EVENT_PARTIAL, payload)

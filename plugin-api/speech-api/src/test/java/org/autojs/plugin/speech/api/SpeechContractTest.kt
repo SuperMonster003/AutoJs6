@@ -10,11 +10,11 @@ import org.junit.Test
 import java.lang.reflect.Modifier
 
 /**
- * Snapshot of every literal of contract versions 1 and 2 (3-Macaw Speech roadmap D21, D27, D28, D132, D136, appendix C.1). The plugin, the
+ * Snapshot of every literal of contract versions 1 - 3 (3-Macaw Speech roadmap D21, D27, D28, D132, D136, D193, appendix C.1). The plugin, the
  * host client and the script API repeat these values, so a change here is a protocol change: append new values, never
  * edit or remove frozen ones.
  *
- * zh-CN: 契约版本 1 与 2 全部字面值的快照 (3-Macaw Speech 路线图 D21, D27, D28, D132, D136, 附录 C.1). 插件, 宿主客户端与脚本 API 都重复使用这些值,
+ * zh-CN: 契约版本 1 - 3 全部字面值的快照 (3-Macaw Speech 路线图 D21, D27, D28, D132, D136, D193, 附录 C.1). 插件, 宿主客户端与脚本 API 都重复使用这些值,
  * 因此此处的变化即协议变化: 只能追加, 不能修改或删除已冻结的值.
  */
 class SpeechContractTest {
@@ -41,29 +41,36 @@ class SpeechContractTest {
         assertEquals("org.autojs.plugin.speech.api.ISpeechSessionCallback", ISpeechSessionCallback.DESCRIPTOR)
         assertEquals("org.autojs.plugin.speech.api.ISpeechWakeCallback", ISpeechWakeCallback.DESCRIPTOR)
         assertEquals("org.autojs.plugin.speech.api.ISpeechProgressCallback", ISpeechProgressCallback.DESCRIPTOR)
+        assertEquals("org.autojs.plugin.speech.api.ISpeechResidentObserver", ISpeechResidentObserver.DESCRIPTOR)
     }
 
     @Test
     fun contractVersionAndCapabilityKeysAreFrozen() {
-        assertEquals(2, SpeechContract.CONTRACT_VERSION)
+        assertEquals(3, SpeechContract.CONTRACT_VERSION)
         assertEquals(1, SpeechContract.MIN_CONTRACT_VERSION)
-        assertEquals(2, SpeechContract.MAX_CONTRACT_VERSION)
+        assertEquals(3, SpeechContract.MAX_CONTRACT_VERSION)
+        assertEquals(1, SpeechContract.CALL_VERSION_1)
+        assertEquals(2, SpeechContract.CALL_VERSION_2)
+        assertEquals(3, SpeechContract.CALL_VERSION_3)
         assertEquals(1, SpeechContract.CALL_VERSION_1)
         assertEquals(2, SpeechContract.CALL_VERSION_2)
         assertTrue(SpeechContract.supportsContractVersion(1))
         assertTrue(SpeechContract.supportsContractVersion(2))
+        assertTrue(SpeechContract.supportsContractVersion(3))
         assertFalse(SpeechContract.supportsContractVersion(0))
-        assertFalse(SpeechContract.supportsContractVersion(3))
+        assertFalse(SpeechContract.supportsContractVersion(4))
 
         // Roadmap D136: plugins advertise the base version 1 and their highest version separately.
         assertEquals(1, SpeechContract.negotiate(1, null))
         assertEquals(1, SpeechContract.negotiate(1, 1))
         assertEquals(2, SpeechContract.negotiate(1, 2))
-        assertEquals(2, SpeechContract.negotiate(1, 3))
+        assertEquals(3, SpeechContract.negotiate(1, 3))
+        assertEquals(3, SpeechContract.negotiate(1, 4))
         assertEquals(2, SpeechContract.negotiate(2, null))
         assertEquals(1, SpeechContract.negotiate(1, 0))
         assertEquals(0, SpeechContract.negotiate(0, 2))
-        assertEquals(0, SpeechContract.negotiate(3, 3))
+        assertEquals(3, SpeechContract.negotiate(3, 3))
+        assertEquals(0, SpeechContract.negotiate(4, 4))
 
         assertEquals(PluginCapabilityKeys.REQUIRES_HOST_VERSION, SpeechCapabilityKeys.REQUIRES_HOST_VERSION)
         assertEquals(
@@ -91,9 +98,10 @@ class SpeechContractTest {
         assertEquals(options.size, options.values.toSet().size)
         assertEquals(
             listOf(
-                "acceptLicense", "boost", "displayName", "displayNames", "format", "hotwords", "identify", "installed", "keyword", "keywords",
-                "kind", "language", "languages", "maxDurationMillis", "minIntervalMillis", "minSilenceMillis", "minSpeechMillis", "model",
-                "modelType", "name", "punctuation", "replace", "sampleRate", "silenceEndMillis", "source", "speaker", "speakerModel",
+                "acceptLicense", "action", "arguments", "background", "boost", "displayName", "displayNames", "enabled", "format",
+                "hotwords", "identify", "installed", "keepLoaded", "keyword", "keywords", "kind", "language", "languages", "leaseId",
+                "maxDurationMillis", "minIntervalMillis", "minSilenceMillis", "minSpeechMillis", "model", "modelType", "name",
+                "punctuation", "replace", "rules", "sampleRate", "script", "silenceEndMillis", "source", "speaker", "speakerModel",
                 "speakers", "speed", "text", "thenListen", "threshold", "timeline", "timeoutMillis", "topK", "vad", "vadThreshold",
                 "windows",
             ),
@@ -104,12 +112,13 @@ class SpeechContractTest {
         assertEquals(results.size, results.values.toSet().size)
         assertEquals(
             listOf(
-                "active", "candidates", "catalogVersion", "durationMillis", "emotion", "endMillis", "event", "keyword", "label", "labelMids",
-                "labelNames", "labels", "language", "matched", "mid", "model", "modelId", "models", "name", "names", "reason", "removed",
-                "round", "sampleRate", "samples", "score", "segmentEnds", "segmentIndex", "segmentSpeakers", "segmentStarts", "segments",
-                "sessionId", "sizeBytes", "speaker", "speakerCount", "speakerId", "speakers", "startMillis", "state", "tags", "text",
-                "threshold", "timelineEnds", "timelineLabels", "timelineScores", "timelineStarts", "timelineTopK", "timestampMillis",
-                "updated", "updatedAt", "warnings",
+                "action", "active", "arguments", "candidates", "catalogVersion", "durationMillis", "emotion", "enabled", "endMillis",
+                "event", "keyword", "label", "labelMids", "labelNames", "labels", "language", "leaseId", "loadMillis", "matched",
+                "matchedText", "mid", "model", "modelId", "models", "name", "names", "reason", "removed", "restartNeeded", "round",
+                "rules", "sampleRate", "samples", "score", "script", "segmentEnds", "segmentIndex", "segmentSpeakers", "segmentStarts",
+                "segments", "sessionId", "sizeBytes", "speaker", "speakerCount", "speakerId", "speakers", "startMillis", "started",
+                "state", "tags", "text", "threshold", "timeMillis", "timelineEnds", "timelineLabels", "timelineScores", "timelineStarts",
+                "timelineTopK", "timestampMillis", "updated", "updatedAt", "warnings",
             ),
             results.values.sorted(),
         )
@@ -127,7 +136,10 @@ class SpeechContractTest {
 
     @Test
     fun closedValueSetsAreFrozen() {
-        assertEquals(setOf("ready", "partial", "final", "endpoint", "vad", "wake", "warning", "error", "end"), SpeechContract.EVENTS)
+        assertEquals(
+            setOf("ready", "partial", "final", "endpoint", "vad", "wake", "warning", "error", "end", "paused", "resumed"),
+            SpeechContract.EVENTS,
+        )
         assertEquals(setOf("stopped", "timeout", "maxDuration", "cancelled", "error"), SpeechContract.REASONS)
         assertEquals(setOf("pending", "active", "ended"), SpeechContract.STATES)
         assertEquals(setOf("mic", "external"), SpeechContract.SOURCES)
@@ -135,10 +147,12 @@ class SpeechContractTest {
         assertEquals(setOf("catalog", "imported"), SpeechContract.MODEL_SOURCES)
         assertEquals(setOf("asr", "asrStreaming", "vad", "kws", "tts", "ttsSystemEngine", "models", "audioDecode"), SpeechContract.FEATURES_V1)
         assertEquals(
-            SpeechContract.FEATURES_V1 + setOf("speaker", "diarization", "languageId", "audioTagging"),
+            SpeechContract.FEATURES_V1 + setOf("speaker", "diarization", "languageId", "audioTagging") +
+                setOf("speechPrepare", "speechResident", "speechBackgroundWake"),
             SpeechContract.FEATURES,
         )
         assertEquals(setOf("wav"), SpeechContract.FORMATS)
+        assertEquals(setOf("open", "script", "broadcast", "notify"), SpeechContract.RESIDENT_ACTIONS)
         assertEquals(constants("EVENT_").values.toSet(), SpeechContract.EVENTS)
         assertEquals(constants("REASON_").values.toSet(), SpeechContract.REASONS)
         assertEquals(constants("STATE_").values.toSet(), SpeechContract.STATES)
@@ -147,6 +161,23 @@ class SpeechContractTest {
         assertEquals(constants("MODEL_SOURCE_").values.toSet(), SpeechContract.MODEL_SOURCES)
         assertEquals(constants("FEATURE_").values.toSet(), SpeechContract.FEATURES)
         assertEquals(constants("FORMAT_").values.toSet(), SpeechContract.FORMATS)
+        assertEquals(constants("RESIDENT_ACTION_").values.toSet(), SpeechContract.RESIDENT_ACTIONS)
+    }
+
+    @Test
+    fun featuresOfEachVersionCountFromThatVersionOn() {
+        assertEquals(setOf("speaker", "diarization", "languageId", "audioTagging"), SpeechContract.FEATURES_V2)
+        assertEquals(setOf("speechPrepare", "speechResident", "speechBackgroundWake"), SpeechContract.FEATURES_V3)
+        SpeechContract.FEATURES_V1.forEach { assertEquals(it, 1, SpeechContract.featureVersion(it)) }
+        SpeechContract.FEATURES_V2.forEach { assertEquals(it, 2, SpeechContract.featureVersion(it)) }
+        SpeechContract.FEATURES_V3.forEach { assertEquals(it, 3, SpeechContract.featureVersion(it)) }
+        assertEquals(0, SpeechContract.featureVersion("unknown"))
+        assertTrue(SpeechContract.offers(SpeechContract.FEATURE_ASR, 1))
+        assertFalse(SpeechContract.offers(SpeechContract.FEATURE_SPEAKER, 1))
+        assertTrue(SpeechContract.offers(SpeechContract.FEATURE_SPEAKER, 2))
+        assertFalse(SpeechContract.offers(SpeechContract.FEATURE_PREPARE, 2))
+        assertTrue(SpeechContract.offers(SpeechContract.FEATURE_PREPARE, 3))
+        assertFalse(SpeechContract.offers("unknown", 3))
     }
 
     @Test
@@ -192,6 +223,13 @@ class SpeechContractTest {
         assertEquals(600_000L, SpeechContract.SYNTHESIS_TIMEOUT_MS)
         assertEquals(120_000L, SpeechContract.CATALOG_TIMEOUT_MS)
         assertEquals(600_000L, SpeechContract.ANALYSIS_TIMEOUT_MS)
+        assertEquals(120_000L, SpeechContract.PREPARE_TIMEOUT_MS)
+        assertEquals(-1, SpeechLimits.KEEP_LOADED_UNTIL_RELEASED)
+        assertEquals(1440, SpeechLimits.MAX_KEEP_LOADED_MINUTES)
+        assertEquals(16, SpeechLimits.MAX_LEASES_PER_TOKEN)
+        assertEquals(10, SpeechLimits.MAX_RESIDENT_RULES)
+        assertEquals(32, SpeechLimits.MAX_RESIDENT_KEYWORD_CHARS)
+        assertEquals(1024, SpeechLimits.MAX_RESIDENT_ARGUMENTS_CHARS)
 
         // One feed call and one event stay well inside the 1 MiB Binder buffer shared by the process.
         assertTrue(SpeechLimits.MAX_FEED_BYTES <= 1024 * 1024)
@@ -222,7 +260,8 @@ class SpeechContractTest {
                 "PLUGIN_UNAVAILABLE", "PLUGIN_DISABLED", "PLUGIN_INCOMPATIBLE", "PERMISSION_DENIED", "MODEL_MISSING",
                 "MODEL_DOWNLOAD_FAILED", "MODEL_CHECKSUM_MISMATCH", "MODEL_LICENSE_NOT_ACCEPTED", "INVALID_OPTIONS",
                 "UNSUPPORTED_FORMAT", "LIMIT_EXCEEDED", "SESSION_BUSY", "SESSION_CLOSED", "SESSION_CANCELLED", "ENGINE_FAILED",
-                "IO_FAILED", "TIMEOUT", "INTERNAL", "SPEAKER_NOT_FOUND", "AUDIO_TOO_SHORT",
+                "IO_FAILED", "TIMEOUT", "INTERNAL", "SPEAKER_NOT_FOUND", "AUDIO_TOO_SHORT", "FEATURE_UNAVAILABLE",
+                "RESIDENT_UNAVAILABLE", "LEASE_NOT_FOUND",
             ),
             SpeechErrorCodes.ALL,
         )

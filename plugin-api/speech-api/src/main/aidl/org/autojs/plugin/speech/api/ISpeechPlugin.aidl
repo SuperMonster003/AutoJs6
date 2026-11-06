@@ -4,15 +4,17 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import org.autojs.plugin.common.api.PluginInfo;
 import org.autojs.plugin.speech.api.ISpeechProgressCallback;
+import org.autojs.plugin.speech.api.ISpeechResidentObserver;
 import org.autojs.plugin.speech.api.ISpeechSession;
 import org.autojs.plugin.speech.api.ISpeechSessionCallback;
 import org.autojs.plugin.speech.api.ISpeechWakeCallback;
 
 /**
- * Entry point of the speech plugin (contract versions 1 and 2, docs/dev/speech-plugin-protocol-v1.md). Transaction codes
+ * Entry point of the speech plugin (contract versions 1 - 3, docs/dev/speech-plugin-protocol-v1.md). Transaction codes
  * follow the declaration order, so methods may only ever be appended (SpeechAidlOrderTest). The first 14 methods are
- * contract version 1; the host calls the methods of version 2 only when the plugin's SpeechCapabilityKeys
- * MAX_CONTRACT_VERSION is at least 2 and its features list the method's feature (3-Macaw Speech roadmap D132, D136).
+ * contract version 1; the host calls the methods of a later version only when the plugin's SpeechCapabilityKeys
+ * MAX_CONTRACT_VERSION is at least that version and its features list the method's feature (3-Macaw Speech roadmap
+ * D132, D136, D193).
  *
  * Audio never crosses Binder as a stream: the plugin records the microphone itself (roadmap D6) and files travel as
  * read-only descriptors the host opened for the script's own paths. Methods that answer with a Bundle report failures
@@ -169,4 +171,48 @@ interface ISpeechPlugin {
      * and LABEL_MIDS.
      */
     int tagAudio(in ParcelFileDescriptor audio, in Bundle options, ISpeechProgressCallback callback);
+
+    // Contract version 3 (3-Macaw Speech roadmap D184 - D190, D193, D194): engine prewarming leases (feature
+    // SpeechContract.FEATURE_PREPARE) and the resident wake words (feature SpeechContract.FEATURE_RESIDENT). Every
+    // request is stamped SpeechContract.CALL_VERSION_3; a plugin that does not implement the feature answers
+    // SpeechErrorCodes.FEATURE_UNAVAILABLE. A lease keeps engines loaded past the idle release of the plugin's settings
+    // until it is released, it expires (SpeechOptionKeys.KEEP_LOADED minutes) or the host process dies; leases of the
+    // same engines are counted.
+
+    /**
+     * Loads the engines of SpeechOptionKeys.MODEL, or of the default model of KIND (asr by default, or kws) and
+     * LANGUAGE, on the plugin's loader thread and holds them as a lease (roadmap D184, D185). Returns the operation id;
+     * cancelOperation stops the load. The completion carries SpeechResultKeys.LEASE_ID, MODEL_ID and LOAD_MILLIS. At
+     * most SpeechLimits.MAX_LEASES_PER_TOKEN leases per host Binder token (LIMIT_EXCEEDED otherwise).
+     */
+    int prepare(in Bundle request, ISpeechProgressCallback callback);
+
+    /** Releases the lease SpeechOptionKeys.LEASE_ID; SpeechErrorCodes.LEASE_NOT_FOUND when the caller does not hold it. */
+    Bundle release(in Bundle request);
+
+    /** The resident wake words: SpeechResultKeys.ENABLED and RULES (KEYWORD, ACTION, SCRIPT and ARGUMENTS each). */
+    Bundle getResident(in Bundle query);
+
+    /**
+     * Replaces the resident rules with SpeechOptionKeys.RULES (INVALID_OPTIONS when one breaks the rules of the
+     * plugin's settings page, LIMIT_EXCEEDED above SpeechLimits.MAX_RESIDENT_RULES) and answers like getResident.
+     */
+    Bundle setResident(in Bundle config);
+
+    /**
+     * Switches the resident wake words on or off (SpeechOptionKeys.ENABLED, roadmap D189). On: the checks of the
+     * settings page first (RESIDENT_UNAVAILABLE or PERMISSION_DENIED); the answer carries SpeechResultKeys.ENABLED,
+     * STARTED and RESTART_NEEDED (the system refused the start from the background, the switch is kept). Off stops at
+     * once.
+     */
+    Bundle setResidentEnabled(in Bundle request);
+
+    /**
+     * Delivers every resident hit to the observer until it is unregistered or the host process dies, whatever the
+     * hit's action (roadmap D194). The answer is empty on success.
+     */
+    Bundle registerResidentObserver(in Bundle request, ISpeechResidentObserver observer);
+
+    /** Stops delivering hits to the observer; an unknown observer is ignored. */
+    void unregisterResidentObserver(ISpeechResidentObserver observer);
 }

@@ -76,6 +76,7 @@ accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.AUTO	kind="pr
 accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.IEC_DIV	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.SI_DIV	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.fmt.FmtModule.bytes.UNITS	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
+accessor org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.enabled	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.util.UtilModule.inspect.colors	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.util.UtilModule.inspect.styles	kind="getter" writable=false attributes=4 global="NONE" builtIn=[]
 accessor org.autojs.autojs.runtime.api.modules.util.UtilModule.version.sdkInt	kind="property" writable=false attributes=4 global="NONE" builtIn=[]
@@ -885,6 +886,12 @@ fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.models.list	attribu
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.models.refreshCatalog	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.models.remove	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.models.setDefault	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.disable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.enable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.get	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.off	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.on	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident.set	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.speaker.enroll	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.speaker.enrollAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
 fn org.autojs.autojs.runtime.api.modules.speech.SpeechModule.speaker.identify	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
@@ -1016,8 +1023,11 @@ fn speech.diarize	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] buil
 fn speech.diarizeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn speech.isAvailable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn speech.listen	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn speech.prepare	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn speech.prepareAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
 fn speech.recognize	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn speech.recognizeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn speech.release	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
 fn speech.speak	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn speech.synthesize	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
 fn speech.synthesizeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
@@ -2015,6 +2025,7 @@ module org.autojs.autojs.runtime.api.modules.ocr.OcrModule.paddle	names=["paddle
 module org.autojs.autojs.runtime.api.modules.ocr.OcrModule.rapid	names=["rapid"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.plugins.PluginsModule.tools	names=["tools"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.speech.SpeechModule.models	names=["models"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
+module org.autojs.autojs.runtime.api.modules.speech.SpeechModule.resident	names=["resident"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.speech.SpeechModule.speaker	names=["speaker"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.util.UtilModule.inspect	names=["inspect"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.util.UtilModule.java	names=["java"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false

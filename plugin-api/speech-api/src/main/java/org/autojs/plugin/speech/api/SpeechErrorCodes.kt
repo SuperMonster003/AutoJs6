@@ -3,10 +3,12 @@ package org.autojs.plugin.speech.api
 /**
  * Error codes of Bundle answers ([SpeechContract.KEY_ERROR_CODE]), of the exceptions thrown by calls that do not answer
  * with a Bundle, of error events and progress failures, and of the host-side `SpeechError` (roadmap D27). Contract
- * version 2 appends [SPEAKER_NOT_FOUND] and [AUDIO_TOO_SHORT]; a code the host does not know is reported as [INTERNAL].
+ * version 2 appends [SPEAKER_NOT_FOUND] and [AUDIO_TOO_SHORT], version 3 [FEATURE_UNAVAILABLE], [RESIDENT_UNAVAILABLE] and
+ * [LEASE_NOT_FOUND]; a code the host does not know is reported as [INTERNAL].
  *
  * zh-CN: Bundle 应答 ([SpeechContract.KEY_ERROR_CODE]), 不以 Bundle 应答的调用抛出的异常, 错误事件与进度失败, 以及宿主侧 `SpeechError`
- * 的错误码 (路线图 D27). 契约版本 2 追加 [SPEAKER_NOT_FOUND] 与 [AUDIO_TOO_SHORT]; 宿主不认识的码报告为 [INTERNAL].
+ * 的错误码 (路线图 D27). 契约版本 2 追加 [SPEAKER_NOT_FOUND] 与 [AUDIO_TOO_SHORT], 版本 3 追加 [FEATURE_UNAVAILABLE], [RESIDENT_UNAVAILABLE] 与
+ * [LEASE_NOT_FOUND]; 宿主不认识的码报告为 [INTERNAL].
  */
 object SpeechErrorCodes {
 
@@ -50,8 +52,25 @@ object SpeechErrorCodes {
     const val AUDIO_TOO_SHORT = "AUDIO_TOO_SHORT"
 
     /**
-     * Every code, in the order of roadmap D27 followed by the host additions and the codes of contract version 2. A host
-     * of version 1 reports the version 2 codes as [INTERNAL]; a plugin sends them only in answers to version 2 calls.
+     * Version 3: the plugin does not offer the feature of the call or option (its [SpeechCapabilityKeys.FEATURES] lacks
+     * it, or the agreed contract version predates it); the host reports it before calling, the plugin for a feature it
+     * does not implement yet (roadmap D193).
+     */
+    const val FEATURE_UNAVAILABLE = "FEATURE_UNAVAILABLE"
+
+    /**
+     * Version 3: the resident wake words cannot start: no microphone permission, no wake model, or the system refused
+     * the plugin's foreground service (roadmap D189).
+     */
+    const val RESIDENT_UNAVAILABLE = "RESIDENT_UNAVAILABLE"
+
+    /** Version 3: the prewarming lease is not held (never issued to the caller, or already released, roadmap D185). */
+    const val LEASE_NOT_FOUND = "LEASE_NOT_FOUND"
+
+    /**
+     * Every code, in the order of roadmap D27 followed by the host additions and the codes of contract versions 2 and
+     * 3. A host reports the codes of a later version as [INTERNAL]; a plugin sends them only in answers to calls of that
+     * version or later.
      */
     val ALL: List<String> = listOf(
         PLUGIN_UNAVAILABLE,
@@ -74,6 +93,9 @@ object SpeechErrorCodes {
         INTERNAL,
         SPEAKER_NOT_FOUND,
         AUDIO_TOO_SHORT,
+        FEATURE_UNAVAILABLE,
+        RESIDENT_UNAVAILABLE,
+        LEASE_NOT_FOUND,
     )
 
     /** Codes the host produces itself before any Binder call reaches the plugin. */
