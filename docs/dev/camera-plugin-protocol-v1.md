@@ -239,11 +239,17 @@ the UI thread cannot wait for them either (plugin roadmap appendix D Q51 (b) / Q
 ### Callbacks
 
 - `ICameraSessionCallback`: `onStateChanged` after every change of the state keys (`ready` once the camera is open, then
-  preview, analysis, torch, zoom, exposure); `onError` for a failure that does not end the session; `onClosed` exactly
-  once and last, with `reason` (`CameraContract.CLOSE_REASONS`), `holder` and, for `error`, `errorCode` and
-  `errorMessage`. After `ICameraSession.close` the plugin answers `onClosed` with reason `script`; the reasons it raises
-  by itself are `pluginUi`, `cameraDisconnected`, `policy` and `error`. `host` is never sent by the plugin: the host uses
-  it when it ends a session itself (plugin disabled, host shutting down).
+  preview, analysis, torch, zoom, exposure); `onError` for a failure that does not end the session, and for the
+  failure that explains a close with reason `policy` (see below); `onClosed` exactly once and last, with `reason`
+  (`CameraContract.CLOSE_REASONS`), `holder` and, for `error`, `errorCode` and `errorMessage`. After
+  `ICameraSession.close` the plugin answers `onClosed` with reason `script`; the reasons it raises by itself are
+  `pluginUi`, `cameraDisconnected`, `policy` and `error`. `host` is never sent by the plugin: the host uses it when it
+  ends a session itself (plugin disabled, host shutting down).
+- When CameraX reports the camera disabled (`CameraState.ERROR_CAMERA_DISABLED`, also
+  `ERROR_DO_NOT_DISTURB_MODE_ENABLED`), the plugin sends `onError` with `CAMERA_DISABLED` first and then `onClosed`
+  with reason `policy`. On API 30+ this is what a session opened while the host is in the background or the phone is at
+  the lock screen gets: `openSession` answers normally, the foreground service started then has no camera access, and
+  no frame arrives. A session opened while the host is visible keeps delivering after the host leaves the screen.
 - `ICameraFrameCallback`: `onFrame` per frame and `onDropped` (see "Frame transport"). The plugin stops calling it when
   `stopAnalysis` or `close` returns.
 - `ICameraCaptureCallback`: exactly one of `onCaptured` or `onError`, once. A session that closes while a capture is
@@ -379,7 +385,7 @@ All values are in `CameraLimits`; both sides check them and the plugin's answer 
 | `PERMISSION_DENIED` | plugin | the plugin lacks `android.permission.CAMERA`; `camera.requestPermission()` opens its permission screen |
 | `CAMERA_BUSY` | plugin | another session or the viewfinder holds the camera; `holder` names it |
 | `CAMERA_UNAVAILABLE` | plugin | no camera matches `facing` / `cameraId`, or another application holds the camera (`cameraId` names it) |
-| `CAMERA_DISABLED` | plugin | the camera may not be used now: no background capability, a device policy or the privacy toggle |
+| `CAMERA_DISABLED` | plugin | the camera may not be used now: no background capability (a session opened while the host is in the background or at the lock screen gets `onError`, then `onClosed` with `policy`), a device policy or the privacy toggle |
 | `UI_REQUIRES_FOREGROUND` | plugin, host | `openCaptureUi` or `requestPermission` while the host is not visible |
 | `UNSUPPORTED` | host, plugin | the plugin or the camera lacks the feature, the plugin does not speak this contract (see "Discovery and binding"), or the answer carries another `contractVersion` |
 | `INVALID_ARGUMENT` | host, plugin | an option is missing, mistyped or outside its range; `limit` carries the bound where one applies |
