@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -35,6 +36,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
@@ -49,7 +51,8 @@ import kotlin.math.roundToInt
  * them, kills the host for the notification check and samples the CPU of the plugin around the `PERF_START` and
  * `PERF_END` lines.
  *
- * Instrumentation arguments: `prismSeconds` (analysis and preview runs, default 30), `prismOrientation` (`portrait` or
+ * Instrumentation arguments: `prismSeconds` (analysis and preview runs, default 30), `prismWidth` / `prismHeight` (the
+ * analysis size of [analysisRunsThirtySeconds], default 640 x 480), `prismOrientation` (`portrait` or
  * `landscape`, the expected shape of the decoded picture), `prismExpectFocus` (`true` where the lens focuses),
  * `prismHold` (`true` runs [holdsASessionUntilKilled]), `prismRequestPermission` (`true` runs
  * [requestPermissionOpensTheSystemDialog], whose wait `prismPermissionWaitSeconds` defaults to 120).
@@ -60,7 +63,8 @@ import kotlin.math.roundToInt
  *
  * zh-CN: 3-Prism Camera 相机核心的设备检查 (路线图 P2.1 - P2.5), 经相机契约的宿主客户端 ([CameraPluginHost], [CameraSessionClient]) 驱动. 每个用例以
  * 标签 `CameraPluginDeviceIT` 记录关键数值, 设备不处于所需状态时自行跳过. 插件仓库的 `.python/device_camera_core.py` 运行这些用例, 为通知检查结束宿主,
- * 并在 `PERF_START` 与 `PERF_END` 两行之间采样插件 CPU. 参数: `prismSeconds` (分析与预览时长, 默认 30), `prismOrientation` (`portrait` 或 `landscape`,
+ * 并在 `PERF_START` 与 `PERF_END` 两行之间采样插件 CPU. 参数: `prismSeconds` (分析与预览时长, 默认 30), `prismWidth` / `prismHeight`
+ * ([analysisRunsThirtySeconds] 的分析尺寸, 默认 640 x 480), `prismOrientation` (`portrait` 或 `landscape`,
  * 解码后照片应有的形状), `prismExpectFocus` (镜头可对焦时为 `true`), `prismHold` (`true` 时运行 [holdsASessionUntilKilled]), `prismRequestPermission`
  * (`true` 时运行 [requestPermissionOpensTheSystemDialog], 等待时长 `prismPermissionWaitSeconds` 默认 120).
  */
@@ -176,28 +180,58 @@ class CameraPluginSessionDeviceTest {
 
     // ------------------------------------------------------------------ P2.2
 
+    /**
+     * Analysis at `prismWidth` x `prismHeight` for `prismSeconds` (roadmap P2.2, P4.4). Besides fps and drops it logs the
+     * segments of each frame on the host as P50 / P95 milliseconds (`PERF_SEGMENTS`): `sensorToHost` from the sensor
+     * timestamp to the host's frame callback (exposure readout, plugin copy, Binder), `hostToFrame` from that callback to
+     * the frame handed over (the wake-up of the taking thread plus the copy), `copy` the copy alone ([CameraSessionClient.takeFrame]),
+     * `hostToRelease` from the callback to the frame closed and its block released. A frame replaced while it was taken
+     * has no arrival time of its own and only counts for `copy`.
+     * zh-CN: 以 `prismWidth` x `prismHeight` 分析 `prismSeconds` 秒 (路线图 P2.2, P4.4). 除帧率与丢帧外, 以 P50 / P95 毫秒记录每帧在宿主的分段
+     * (`PERF_SEGMENTS`): `sensorToHost` 为传感器时间戳到宿主帧回调 (曝光读出, 插件拷贝, Binder), `hostToFrame` 为该回调到帧交出 (取帧线程被唤醒加拷贝),
+     * `copy` 只计拷贝 ([CameraSessionClient.takeFrame]), `hostToRelease` 为回调到帧关闭且块已归还. 取帧期间被替换的帧没有自己的到达时间, 只计入 `copy`.
+     */
     @Test
     fun analysisRunsThirtySeconds() = runBlocking<Unit> {
         assumeReady()
+        val width = arguments.getString("prismWidth")?.toIntOrNull()?.coerceIn(64, 4096) ?: 640
+        val height = arguments.getString("prismHeight")?.toIntOrNull()?.coerceIn(64, 4096) ?: 480
         val client = CameraPluginHost.openSession(context, CameraOpenRequest(holderLabel = "prism-perf"), Listener())
         try {
             val available = Semaphore(0)
-            val values = client.startAnalysis(CameraAnalysisRequest(width = 640, height = 480), Frames(available))
+            val listener = Frames(available)
+            val values = client.startAnalysis(CameraAnalysisRequest(width = width, height = height), listener)
             var frames = 0
             var firstSeq = -1L
             var lastSeq = 0L
+            val sensorToHost = ArrayList<Long>()
+            val hostToFrame = ArrayList<Long>()
+            val copy = ArrayList<Long>()
+            val hostToRelease = ArrayList<Long>()
             val runNanos = TimeUnit.SECONDS.toNanos(seconds.toLong())
             log("PERF_START")
             val startedAt = System.nanoTime()
             while (System.nanoTime() - startedAt < runNanos) {
                 if (!available.tryAcquire(200, TimeUnit.MILLISECONDS)) continue
+                val arrival = listener.lastArrival
+                val takeStartedAt = System.nanoTime()
                 val frame = client.takeFrame() ?: continue
+                val takenAt = System.nanoTime()
+                val timestampNanos = frame.timestampNanos
+                val matched = arrival != null && listener.lastArrival === arrival
                 frame.use {
                     assertTrue(it.seq > lastSeq)
                     if (firstSeq < 0) firstSeq = it.seq
                     lastSeq = it.seq
                     frames++
                     it.bitmap.recycle()
+                }
+                val releasedAt = System.nanoTime()
+                copy += takenAt - takeStartedAt
+                if (matched && arrival != null) {
+                    arrival.sensorDelay(timestampNanos)?.let { sensorToHost += it }
+                    hostToFrame += takenAt - arrival.monotonic
+                    hostToRelease += releasedAt - arrival.monotonic
                 }
             }
             val elapsed = (System.nanoTime() - startedAt) / 1e9
@@ -208,6 +242,10 @@ class CameraPluginSessionDeviceTest {
                 "PERF size=${values[CameraResultKeys.WIDTH]}x${values[CameraResultKeys.HEIGHT]} sharedMemory=${values["cameraSharedMemory"]} " +
                     "actualFps=${values[CameraResultKeys.ACTUAL_FPS]} seconds=${"%.1f".format(elapsed)} frames=$frames fps=${"%.1f".format(fps)} " +
                     "published=${lastSeq - firstSeq + 1} dropped=${client.dropped} pluginFrames=${state[CameraResultKeys.FRAMES]} pluginDropped=${state[CameraResultKeys.DROPPED]}",
+            )
+            log(
+                "PERF_SEGMENTS size=${values[CameraResultKeys.WIDTH]}x${values[CameraResultKeys.HEIGHT]} samples=${hostToFrame.size}/$frames " +
+                    "sensorToHost=${percentiles(sensorToHost)} hostToFrame=${percentiles(hostToFrame)} copy=${percentiles(copy)} hostToRelease=${percentiles(hostToRelease)}",
             )
             assertTrue("fewer than 5 fps: $fps", fps >= 5.0)
             client.stopAnalysis()
@@ -554,7 +592,35 @@ class CameraPluginSessionDeviceTest {
     }
 
     private class Frames(private val available: Semaphore) : CameraFrameListener {
-        override fun onFrameAvailable() = available.release()
+
+        /** When the host last accepted a frame (on the Binder thread). zh-CN: 宿主最近一次接收帧的时刻 (在 Binder 线程). */
+        @Volatile
+        var lastArrival: Arrival? = null
+
+        override fun onFrameAvailable() {
+            lastArrival = Arrival(SystemClock.elapsedRealtimeNanos(), System.nanoTime())
+            available.release()
+        }
+    }
+
+    /** One frame arrival on both clocks a camera may stamp its frames with. zh-CN: 一次帧到达, 记录相机可能使用的两种时钟. */
+    private class Arrival(val realtime: Long, val monotonic: Long) {
+
+        /**
+         * Nanoseconds from the sensor timestamp to this arrival; the timestamp is on the realtime or the monotonic clock
+         * depending on the camera, the clock giving a delay below 2 s is taken. Null when neither does.
+         * zh-CN: 传感器时间戳到本次到达的纳秒数; 时间戳取自 realtime 或 monotonic 时钟, 视镜头而定, 取延迟小于 2 秒的那个. 两者都不符合时为 null.
+         */
+        fun sensorDelay(timestampNanos: Long): Long? {
+            val limit = TimeUnit.SECONDS.toNanos(2)
+            val onRealtime = realtime - timestampNanos
+            val onMonotonic = monotonic - timestampNanos
+            return when {
+                onRealtime in 0 until limit -> onRealtime
+                onMonotonic in 0 until limit -> onMonotonic
+                else -> null
+            }
+        }
     }
 
     /** A SurfaceView in an overlay window (the floating window case of roadmap P2.5). zh-CN: 悬浮窗中的 SurfaceView (路线图 P2.5 的悬浮窗场景). */
@@ -620,6 +686,14 @@ class CameraPluginSessionDeviceTest {
         }
 
         fun <T : Any> assertNotNullOf(value: T?, what: String): T = value ?: throw AssertionError("missing $what")
+
+        /** P50 / P95 of [nanos] in milliseconds, `-` without samples. zh-CN: [nanos] 的 P50 / P95 (毫秒), 没有样本时为 `-`. */
+        fun percentiles(nanos: List<Long>): String {
+            if (nanos.isEmpty()) return "-"
+            val sorted = nanos.sorted()
+            fun at(p: Double) = sorted[(p * sorted.size).toInt().coerceAtMost(sorted.size - 1)] / 1e6
+            return String.format(Locale.ROOT, "%.2f/%.2f", at(0.5), at(0.95))
+        }
 
         /** EXIF orientation of the horizontally mirrored upright picture; 0 (undefined) reads as 1. zh-CN: 旋正后水平镜像的 EXIF 方向; 0 (未定义) 按 1 处理. */
         fun mirroredOrientation(orientation: Int): Int = when (orientation) {
