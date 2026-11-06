@@ -137,7 +137,10 @@ class ScreenRecorder(
             if (Build.VERSION.SDK_INT >= 29) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
         }
         val codecName = MediaCodecList(MediaCodecList.REGULAR_CODECS).findEncoderForFormat(format)
-        require(codecName != null) { "No H.264 encoder supports ${width}x$height at ${options.frameRate} fps and ${options.bitRate} bit/s." }
+        require(codecName != null) {
+            RecordingVideoSizes.unsupportedMessage(MediaFormat.MIMETYPE_VIDEO_AVC, width, height, options.frameRate, options.bitRate,
+                VideoEncoderCatalog.encoders(MediaFormat.MIMETYPE_VIDEO_AVC, options.frameRate, options.bitRate))
+        }
         val parent = requireNotNull(output.absoluteFile.parentFile) { "Recording output requires a parent directory." }
         require(parent.isDirectory || parent.mkdirs()) { "Cannot create recording output directory." }
         try {

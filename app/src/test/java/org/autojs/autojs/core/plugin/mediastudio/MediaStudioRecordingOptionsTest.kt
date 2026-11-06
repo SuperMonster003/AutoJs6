@@ -3,6 +3,8 @@ package org.autojs.autojs.core.plugin.mediastudio
 import org.autojs.autojs.core.record.AudioOutputFormat
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingOptions
+import org.autojs.autojs.core.record.VideoEncoderLimits
+import org.autojs.autojs.core.record.VideoEncoderSource
 import org.autojs.autojs.engine.NodeBridgePermissionManifest
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.junit.Assert.assertEquals
@@ -23,20 +25,42 @@ import java.util.TimeZone
  */
 class MediaStudioRecordingOptionsTest {
 
+    private companion object {
+        /** No encoder: the default falls back to even numbers. zh-CN: 没有编码器: 默认值退回偶数. */
+        val NO_ENCODERS = VideoEncoderSource { _, _, _ -> emptyList() }
+
+        /** One encoder aligned to 16 x 16, up to 1920 x 1920. zh-CN: 一个 16 x 16 对齐, 最大 1920 x 1920 的编码器. */
+        val ALIGNED_16 = VideoEncoderSource { _, _, _ ->
+            listOf(VideoEncoderLimits("c2.test.avc.encoder", 16, 16, 128..1920, 128..1920) { _, _ -> true })
+        }
+    }
+
+    @Test
+    fun screenDefaultsFollowTheEncoders() {
+        val options = MediaStudioRecordingOptions.screen(emptyMap(), 720, 1650, ALIGNED_16)
+        assertEquals(720, options.width)
+        assertEquals(1648, options.height)
+        val scaled = MediaStudioRecordingOptions.screen(emptyMap(), 1440, 3200, ALIGNED_16)
+        assertEquals(864, scaled.width)
+        assertEquals(1920, scaled.height)
+        val explicit = MediaStudioRecordingOptions.screen(mapOf("width" to 720.0, "height" to 1650.0), 720, 1650, ALIGNED_16)
+        assertEquals(1650, explicit.height)
+    }
+
     private fun codeOf(block: () -> Unit): String = assertThrows(MediaStudioPluginException::class.java) { block() }.code
 
     private fun messageOf(block: () -> Unit): String = assertThrows(MediaStudioPluginException::class.java) { block() }.error.message
 
     @Test
     fun screenDefaultsComeFromTheCaptureSize() {
-        val options = MediaStudioRecordingOptions.screen(emptyMap(), 1081, 2401)
+        val options = MediaStudioRecordingOptions.screen(emptyMap(), 1081, 2401, NO_ENCODERS)
         assertEquals(1080, options.width)
         assertEquals(2400, options.height)
         assertEquals(RecordingOptions.DEFAULT_FRAME_RATE, options.frameRate)
         assertEquals(RecordingOptions.DEFAULT_VIDEO_BIT_RATE, options.bitRate)
         assertNull(options.audio)
         assertEquals(0L, options.maxDurationMillis)
-        val explicit = MediaStudioRecordingOptions.screen(mapOf("width" to 720.0, "height" to 1280.0, "frameRate" to 60.0, "maxDuration" to 10_000.0), 1080, 2400)
+        val explicit = MediaStudioRecordingOptions.screen(mapOf("width" to 720.0, "height" to 1280.0, "frameRate" to 60.0, "maxDuration" to 10_000.0), 1080, 2400, NO_ENCODERS)
         assertEquals(720, explicit.width)
         assertEquals(60, explicit.frameRate)
         assertEquals(10_000L, explicit.maxDurationMillis)
@@ -44,13 +68,13 @@ class MediaStudioRecordingOptionsTest {
 
     @Test
     fun screenOptionsAreValidated() {
-        assertEquals("options.width and options.height must be given together", messageOf { MediaStudioRecordingOptions.screen(mapOf("width" to 720.0), 1080, 2400) })
-        assertTrue(messageOf { MediaStudioRecordingOptions.screen(mapOf("fps" to 30.0), 1080, 2400) }.startsWith("unknown option fps"))
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("width" to 721.0, "height" to 1280.0), 1080, 2400) })
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("frameRate" to 30.5), 1080, 2400) })
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("maxDuration" to -1.0), 1080, 2400) })
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("maxDuration" to 24.0 * 60 * 60 * 1000 + 1), 1080, 2400) })
-        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("audio" to "speaker"), 1080, 2400) })
+        assertEquals("options.width and options.height must be given together", messageOf { MediaStudioRecordingOptions.screen(mapOf("width" to 720.0), 1080, 2400, NO_ENCODERS) })
+        assertTrue(messageOf { MediaStudioRecordingOptions.screen(mapOf("fps" to 30.0), 1080, 2400, NO_ENCODERS) }.startsWith("unknown option fps"))
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("width" to 721.0, "height" to 1280.0), 1080, 2400, NO_ENCODERS) })
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("frameRate" to 30.5), 1080, 2400, NO_ENCODERS) })
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("maxDuration" to -1.0), 1080, 2400, NO_ENCODERS) })
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("maxDuration" to 24.0 * 60 * 60 * 1000 + 1), 1080, 2400, NO_ENCODERS) })
+        assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { MediaStudioRecordingOptions.screen(mapOf("audio" to "speaker"), 1080, 2400, NO_ENCODERS) })
     }
 
     @Test

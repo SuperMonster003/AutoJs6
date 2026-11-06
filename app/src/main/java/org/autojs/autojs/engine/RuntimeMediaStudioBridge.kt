@@ -30,6 +30,7 @@ import org.autojs.autojs.core.record.AudioRecordingResult
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingStates
 import org.autojs.autojs.core.record.RecordingStopListener
+import org.autojs.autojs.core.record.VideoEncoderCatalog
 import org.autojs.autojs.runtime.api.modules.mediastudio.MediaRecordings
 import org.autojs.autojs.runtime.api.modules.mediastudio.MediaStudioCalls
 import org.autojs.plugin.mediastudio.api.MediaStudioContract
@@ -267,7 +268,7 @@ internal class RuntimeMediaStudioBridge(
         }
         val size = screen.activeCapturer()?.captureDimensions
             ?: throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.PERMISSION_DENIED, "video.record needs a screen capture session: call images.requestScreenCapture first")
-        val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y)
+        val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y, VideoEncoderCatalog)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(storageRoot, null, System.currentTimeMillis(), TimeZone.getDefault(), ::isTaken)
         MediaStudioRecordingOptions.checkScreenOutput(output) { isTaken(it) }
         val recorder = screen.startStudioRecording(File(output), options) { id, reason, result, error ->

@@ -7,9 +7,12 @@ import org.autojs.autojs.core.record.AudioRecordingStatus
 import org.autojs.autojs.core.record.AudioTrackOptions
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingOptions
+import org.autojs.autojs.core.record.RecordingVideoSizes
 import org.autojs.autojs.core.record.ScreenRecordingOptions
 import org.autojs.autojs.core.record.ScreenRecordingResult
 import org.autojs.autojs.core.record.ScreenRecordingStatus
+import org.autojs.autojs.core.record.VideoEncoderSource
+import org.autojs.autojs.core.record.VideoSize
 import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import java.io.File
 import java.io.IOException
@@ -24,7 +27,8 @@ import java.util.TimeZone
  * - `audio` of `video.record`: `"none"` / false / null (default), `"mic"` / `"microphone"`, `"playback"`, `"mixed"`, or an
  *   object `{source, sampleRate?, channels?, bitRate?}`; playback and mixed tracks default to stereo 48 kHz at 192 kbit/s,
  *   the microphone to mono 48 kHz at 128 kbit/s ([RecordingOptions.defaultTrack]).
- * - Width and height go together; the default is the capture size rounded down to even numbers (H.264).
+ * - Width and height go together; the default is the capture size fitted to the H.264 encoders ([RecordingVideoSizes], 3-Slate
+ *   Studio Q33 (A)).
  * - `maxDuration` is in milliseconds, 0 (default) for no limit up to the kernel's 24 hours.
  * - Explicit outputs end with `.mp4` (screen) or `.m4a` / `.wav` (audio, `format` follows the extension when omitted); the
  *   default goes to `Movies/AutoJs6/screen-<yyyyMMdd-HHmmss>.mp4` or `Music/AutoJs6/audio-<yyyyMMdd-HHmmss>.<ext>`.
@@ -36,7 +40,7 @@ import java.util.TimeZone
  * - `video.record` 的 `audio`: `"none"` / false / null (默认), `"mic"` / `"microphone"`, `"playback"`, `"mixed"`, 或对象
  *   `{source, sampleRate?, channels?, bitRate?}`; 内录与混合默认立体声 48 kHz 192 kbit/s, 麦克风默认单声道 48 kHz 128 kbit/s
  *   ([RecordingOptions.defaultTrack]).
- * - 宽高须同时给出; 默认为截图尺寸向下取偶数 (H.264).
+ * - 宽高须同时给出; 默认为按 H.264 编码器能力对齐的截图尺寸 ([RecordingVideoSizes], 3-Slate Studio Q33 (A)).
  * - `maxDuration` 以毫秒计, 0 (默认) 表示不限, 上限为内核的 24 小时.
  * - 显式输出以 `.mp4` (录屏) 或 `.m4a` / `.wav` (录音, 省略 `format` 时随扩展名) 结尾; 默认输出到 `Movies/AutoJs6/screen-<yyyyMMdd-HHmmss>.mp4`
  *   或 `Music/AutoJs6/audio-<yyyyMMdd-HHmmss>.<ext>`.
@@ -69,14 +73,23 @@ object MediaStudioRecordingOptions {
         else -> source(value, "options.audio").takeUnless { it == RecordingAudioSource.NONE }?.let { RecordingOptions.defaultTrack(it) }
     }
 
-    /** The kernel options of `video.record`; [captureWidth] and [captureHeight] are the capture size. zh-CN: `video.record` 的内核选项; [captureWidth] 与 [captureHeight] 为截图尺寸. */
-    fun screen(options: Map<String, Any?>, captureWidth: Int, captureHeight: Int): ScreenRecordingOptions {
+    /**
+     * The kernel options of `video.record`; [captureWidth] and [captureHeight] are the capture size, [encoders] gives the
+     * H.264 encoders the default size is fitted to (VideoEncoderCatalog on a device).
+     * zh-CN: `video.record` 的内核选项; [captureWidth] 与 [captureHeight] 为截图尺寸, 默认尺寸按 [encoders] 给出的 H.264 编码器对齐
+     * (设备上为 VideoEncoderCatalog).
+     */
+    fun screen(options: Map<String, Any?>, captureWidth: Int, captureHeight: Int, encoders: VideoEncoderSource): ScreenRecordingOptions {
         unknownKey(options, SCREEN_KEYS)?.let { throw invalid("unknown option $it (expected ${SCREEN_KEYS.joinToString()} and onStop)") }
         if (options.containsKey("width") != options.containsKey("height")) throw invalid("options.width and options.height must be given together")
-        val width = integer(options, "width", even(captureWidth), RecordingOptions.DIMENSIONS)
-        val height = integer(options, "height", even(captureHeight), RecordingOptions.DIMENSIONS)
+        val explicitWidth = options["width"]?.let { integer(options, "width", 0, RecordingOptions.DIMENSIONS) }
+        val explicitHeight = options["height"]?.let { integer(options, "height", 0, RecordingOptions.DIMENSIONS) }
         val frameRate = integer(options, "frameRate", RecordingOptions.DEFAULT_FRAME_RATE, RecordingOptions.FRAME_RATES)
         val bitRate = integer(options, "bitRate", RecordingOptions.DEFAULT_VIDEO_BIT_RATE, RecordingOptions.VIDEO_BIT_RATES)
+        val size = if (explicitWidth != null && explicitHeight != null) VideoSize(explicitWidth, explicitHeight)
+        else RecordingVideoSizes.defaultSize(captureWidth, captureHeight, encoders.encoders(RecordingVideoSizes.MIME_AVC, frameRate, bitRate))
+        val width = explicitWidth ?: size.width
+        val height = explicitHeight ?: size.height
         val track = screenTrack(options["audio"])
         val maxDuration = maxDuration(options)
         // The data class validates itself on construction, so construction maps to INVALID_OPTIONS as well.
@@ -262,8 +275,6 @@ object MediaStudioRecordingOptions {
         }
         return number.toInt()
     }
-
-    private fun even(value: Int): Int = (value - value % 2).coerceAtLeast(RecordingOptions.DIMENSIONS.first)
 
     private fun unknownKey(options: Map<*, *>, keys: Set<String>): String? = options.keys.map { it.toString() }.firstOrNull { it !in keys }
 

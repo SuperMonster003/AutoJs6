@@ -4,9 +4,11 @@ import org.autojs.autojs.core.record.AudioTrackOptions
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingOptions
 import org.autojs.autojs.core.record.RecordingStates
+import org.autojs.autojs.core.record.RecordingVideoSizes
 import org.autojs.autojs.core.record.ScreenRecordingOptions
 import org.autojs.autojs.core.record.ScreenRecordingResult
 import org.autojs.autojs.core.record.ScreenRecordingStatus
+import org.autojs.autojs.core.record.VideoEncoderSource
 import org.json.JSONObject
 
 /**
@@ -28,16 +30,24 @@ internal object NodeRecordingJson {
         else -> throw IllegalArgumentException("audio must be none, microphone, playback, mixed or false.")
     }
 
-    fun screenOptions(options: JSONObject, defaultWidth: Int, defaultHeight: Int): ScreenRecordingOptions {
-        val width = integer(options, "width", defaultWidth, RecordingOptions.DIMENSIONS)
-        val height = integer(options, "height", defaultHeight, RecordingOptions.DIMENSIONS)
+    /**
+     * Options of `screen.record`; without width and height the capture size [captureWidth] x [captureHeight] is fitted to
+     * the H.264 encoders of [encoders] ([RecordingVideoSizes], 3-Slate Studio Q33 (A)).
+     * zh-CN: `screen.record` 的选项; 不给宽高时, 截图尺寸 [captureWidth] x [captureHeight] 按 [encoders] 的 H.264 编码器对齐
+     * ([RecordingVideoSizes], 3-Slate Studio Q33 (A)).
+     */
+    fun screenOptions(options: JSONObject, captureWidth: Int, captureHeight: Int, encoders: VideoEncoderSource): ScreenRecordingOptions {
+        val explicitWidth = if (options.has("width")) integer(options, "width", 0, RecordingOptions.DIMENSIONS) else null
+        val explicitHeight = if (options.has("height")) integer(options, "height", 0, RecordingOptions.DIMENSIONS) else null
         val frameRate = integer(options, "frameRate", RecordingOptions.DEFAULT_FRAME_RATE, RecordingOptions.FRAME_RATES)
         val bitRate = integer(options, "bitRate", RecordingOptions.DEFAULT_VIDEO_BIT_RATE, RecordingOptions.VIDEO_BIT_RATES)
         val source = checkNotNull(RecordingAudioSource.of(audioSource(options)))
         require(options.keys().asSequence().all(::isScreenOption)) { "Recording options are width, height, frameRate, bitRate and audio." }
         require(options.has("width") == options.has("height")) { "Recording width and height must be specified together." }
         val audio = if (source == RecordingAudioSource.NONE) null else AudioTrackOptions(source, SAMPLE_RATE, CHANNELS, BIT_RATE)
-        return ScreenRecordingOptions(width, height, frameRate, bitRate, audio)
+        val size = if (explicitWidth != null && explicitHeight != null) null
+        else RecordingVideoSizes.defaultSize(captureWidth, captureHeight, encoders.encoders(RecordingVideoSizes.MIME_AVC, frameRate, bitRate))
+        return ScreenRecordingOptions(explicitWidth ?: checkNotNull(size).width, explicitHeight ?: checkNotNull(size).height, frameRate, bitRate, audio)
     }
 
     fun screenStatus(status: ScreenRecordingStatus): JSONObject {

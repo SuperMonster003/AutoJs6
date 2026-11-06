@@ -2,7 +2,7 @@
 
 Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--host-apk APK [--install-host]]
        [--src MP4] [--screenshot DIR] [--skip-api] [--skip-center] [--skip-create-script] [--skip-create-uri]
-       [--measure-binder] [--runtimes node,bun [--record [--record-size WxH]]] [--keep]
+       [--measure-binder] [--runtimes node,bun] [--record [--record-size WxH]] [--keep]
 
 1. host / plugin: the installed AutoJs6 versionCode (with --host-apk: whether base.apk is that file, SHA-256;
    --install-host installs it first) and the installed 3-Slate Studio versionCode. The shell resolves the INFO and the
@@ -46,8 +46,11 @@ Usage: py -3.12 -I tools/mediastudio/device_mediastudio_check.py -s SERIAL [--ho
    off (isAvailable rejects with NOT_GRANTED). --record then records the screen for 5 s with video.record after
    images.requestScreenCapture (onStop runs once, the size of the file on the device matches the result): Android shows
    its screen capture dialog once per run, which the person running the check confirms on the device right away (a Node.js bridge call gives up after 30 s).
-   --record-size WxH passes width and height to video.record instead of its default (the capture size), for devices
-   whose encoder rejects that size (for example 720x1650 on a MediaTek encoder that needs multiples of 16).
+   --record-size WxH passes width and height to video.record instead of its default (the capture size fitted to the
+   device's H.264 encoders, 3-Slate Studio Q33 (A)), to compare a size by hand.
+   --record also runs Rhino video.record first (one more screen capture dialog): 5 s at the default size (or
+   --record-size), then an explicit size 2 px narrower, which an encoder aligned to 16 rejects with INVALID_OPTIONS
+   naming the nearest supported size (rhino.narrow; INFO when an encoder accepts it) and leaves no file.
 
 Nothing here answers a dialog or taps the screen. Output: PASS / FAIL / INFO per check with the key values. The pushed
 files are removed afterwards unless --keep is given. Restoring the previous host build is left to the caller.
@@ -78,8 +81,9 @@ trim (INVALID_OPTIONS), probe, 用 onProgress 剪成 1 s - 4 s (调用返回 Pro
 audio.probe, tasks 与 cancelAll. 未装插件时调用插件的方法以 PLUGIN_UNAVAILABLE 拒绝, 错误是 MediaStudioError 实例, cancelAll 返回 0. Bun 另在
 mediastudio.control 关闭时运行一次 (isAvailable 以 NOT_GRANTED 拒绝). --record 随后在 images.requestScreenCapture 之后用 video.record 录屏 5 s
 (onStop 执行一次, 设备上文件的大小与结果一致): Android 每次运行弹出一次屏幕录制对话框, 由运行检查的人立即在设备上确认 (Node.js 的桥接调用 30 s 后放弃).
---record-size WxH 把宽高传给 video.record, 代替默认值 (截图尺寸), 用于编码器不接受该尺寸的设备 (例如要求 16 的倍数的 MediaTek 编码器
-不接受 720x1650).
+--record-size WxH 把宽高传给 video.record, 代替默认值 (按设备 H.264 编码器能力对齐的截图尺寸, 3-Slate Studio Q33 (A)), 用于手动对比某个尺寸.
+--record 另先跑 Rhino video.record (多一次屏幕录制对话框): 默认尺寸 (或 --record-size) 录 5 s, 再用窄 2 px 的显式尺寸, 对齐 16 的编码器以
+INVALID_OPTIONS 拒绝并在消息里给出最近的可用尺寸 (rhino.narrow; 有编码器接受时为 INFO), 且不留文件.
 不应答任何对话框, 不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 推送的文件默认在结束后删除 (--keep 保留).
 恢复原先的宿主构建由调用方负责.
 """
@@ -437,6 +441,46 @@ try {
     r.error = String(e.message || e).slice(0, 200);
 }
 files.write(OUT, JSON.stringify(r));
+"""
+
+# Rhino video.record (3-Slate Studio Q33 (A)): the default size, then an explicit size 2 px narrower than it, which an
+# encoder aligned to 16 rejects with INVALID_OPTIONS naming the nearest supported size.
+# zh-CN: Rhino video.record (3-Slate Studio Q33 (A)): 默认尺寸, 然后比它窄 2 px 的显式尺寸; 对齐 16 的编码器以 INVALID_OPTIONS
+# 拒绝并在消息里给出最近的可用尺寸.
+RHINO_RECORD_JS = """
+var OUT = "@@OUT@@", RECORD_PATH = "@@RECORD_PATH@@", NARROW_PATH = "@@NARROW_PATH@@", RECORD_MILLIS = @@RECORD_MILLIS@@;
+var RECORD_OPTIONS = @@RECORD_OPTIONS@@;
+var r = { steps: {}, screen: { width: device.width, height: device.height } };
+function brief(e) {
+    return { code: e && e.code !== undefined && e.code !== null ? String(e.code) : null,
+        isMediaStudioError: Boolean(e && e instanceof video.MediaStudioError), message: String((e && e.message) || e).slice(0, 400) };
+}
+function attempt(name, fn) {
+    try { r.steps[name] = { ok: true, value: fn() }; } catch (e) { r.steps[name] = { ok: false, error: brief(e) }; }
+}
+try {
+    attempt("requestScreenCapture", function () { return Boolean(images.requestScreenCapture()); });
+    attempt("record", function () {
+        var recording = video.record(RECORD_PATH, RECORD_OPTIONS);
+        sleep(RECORD_MILLIS);
+        var status = recording.status();
+        var result = recording.stop();
+        return { state: String(status.state), width: Number(status.width), height: Number(status.height),
+            resultWidth: Number(result.width), resultHeight: Number(result.height), reason: String(result.reason),
+            durationMillis: Number(result.durationMillis), sizeBytes: Number(result.sizeBytes), mime: String(result.mime),
+            samePath: String(result.path) === RECORD_PATH };
+    });
+    var size = r.steps.record.ok ? r.steps.record.value : null;
+    if (size && size.width > 2) {
+        attempt("narrow", function () {
+            var recording = video.record(NARROW_PATH, { width: size.width - 2, height: size.height });
+            recording.cancel();
+            return { accepted: true, width: size.width - 2, height: size.height };
+        });
+    }
+} finally {
+    files.write(OUT, JSON.stringify(r));
+}
 """
 
 CREATE_SCRIPT_TAG = "CreateScriptActivity"
@@ -845,6 +889,51 @@ def check_runtime(serial, runtime, remote_src, with_plugin, record, record_size=
            f"{value.get('sizeBytes')} B (device {size}), {value.get('mime')}, same path {value.get('samePath')}, onStop {stops}")
 
 
+def check_rhino_record(serial, record_size):
+    """Rhino video.record with the default size (or --record-size), and an explicit size the encoder may reject."""
+    ts = time.strftime("%Y%m%d%H%M%S")
+    record_path, narrow_path = f"{REMOTE}/record-rhino-{ts}.mp4", f"{REMOTE}/record-rhino-narrow-{ts}.mp4"
+    options = json.dumps(dict(zip(("width", "height"), record_size)) if record_size else {})
+    report("INFO", "rhino.record", "waiting for the screen capture dialog on the device")
+    result = run_script(serial, "rhino-record", fill(RHINO_RECORD_JS, OUT=f"{REMOTE}/rhino-record.json", RECORD_PATH=record_path,
+                                                     NARROW_PATH=narrow_path, RECORD_MILLIS=RECORD_MILLIS, RECORD_OPTIONS=options),
+                        timeout=240)
+    if result is None:
+        report("FAIL", "rhino.record", "no result within 240 s")
+        return
+    request = step(result, "requestScreenCapture")
+    report("PASS" if request.get("ok") and request.get("value") is True else "FAIL", "rhino.requestScreenCapture",
+           str(request.get("value")) if request.get("ok") else f"code {error_code(request)}")
+    entry = step(result, "record")
+    screen = result.get("screen") or {}
+    if not entry.get("ok"):
+        report("FAIL", "rhino.record", f"screen {screen.get('width')}x{screen.get('height')}, code {error_code(entry)}, "
+                                       f"message {(entry.get('error') or {}).get('message', '')[:200]}")
+        return
+    value = entry.get("value") or {}
+    size = adb(serial, "shell", "stat", "-c", "%s", record_path, check=False)
+    ok = (abs((value.get("durationMillis") or 0) - RECORD_MILLIS) <= 1500 and (value.get("sizeBytes") or 0) > 0
+          and size == str(int(value.get("sizeBytes") or 0)) and "mp4" in value.get("mime", "") and value.get("samePath")
+          and value.get("width") == value.get("resultWidth") and value.get("height") == value.get("resultHeight"))
+    report("PASS" if ok else "FAIL", "rhino.record",
+           f"screen {screen.get('width')}x{screen.get('height')} -> {value.get('width')}x{value.get('height')} "
+           f"({'--record-size' if record_size else 'default'}), state {value.get('state')}, reason {value.get('reason')}, "
+           f"{value.get('durationMillis')} ms, {value.get('sizeBytes')} B (device {size}), {value.get('mime')}")
+    narrow = step(result, "narrow")
+    if not narrow:
+        return
+    if narrow.get("ok"):
+        report("INFO", "rhino.narrow", f"{(narrow.get('value') or {}).get('width')}x{value.get('height')} accepted by an encoder")
+        return
+    error = narrow.get("error") or {}
+    message = error.get("message", "")
+    ok = error.get("code") == "INVALID_OPTIONS" and error.get("isMediaStudioError") and (
+        "nearest supported size:" in message or "; supported:" in message)
+    report("PASS" if ok else "FAIL", "rhino.narrow", f"code {error.get('code')}, message {message[:300]}")
+    exists = adb(serial, "shell", "ls", narrow_path, check=False)
+    report("PASS" if "No such file" in exists or not exists.strip() else "FAIL", "rhino.narrowNoFile", exists.strip()[:120] or "absent")
+
+
 def starts_since(serial, since):
     """ActivityTaskManager events since [since] (device epoch seconds), as (seconds, kind, parcel size or None)."""
     raw = adb(serial, "logcat", "-d", "-v", "epoch", "-T", f"{since:.3f}", "-s", "ActivityTaskManager:I", check=False, timeout=60)
@@ -1069,7 +1158,7 @@ def main():
     parser.add_argument("--measure-binder", action="store_true", help="also send requests over the Binder bound (kills the host process)")
     parser.add_argument("--runtimes", default="", help="node, bun or node,bun: the facades of the Node.js / Bun runtimes")
     parser.add_argument("--record", action="store_true",
-                        help="with --runtimes: also record the screen for 5 s (someone confirms the screen capture dialog on the device)")
+                        help="also record the screen for 5 s with Rhino and each of --runtimes (someone confirms the screen capture dialog on the device)")
     parser.add_argument("--record-size", default="", help="with --record: WxH passed to video.record instead of the default size")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
@@ -1111,6 +1200,8 @@ def main():
             remote_src = push_source(serial, args.src, with_plugin)
     if remote_src and not args.skip_api:
         check_api(serial, remote_src, with_plugin)
+    if args.record:
+        check_rhino_record(serial, record_size)
     if remote_src:
         for runtime in runtimes:
             check_runtime(serial, runtime, remote_src, with_plugin, args.record, record_size)

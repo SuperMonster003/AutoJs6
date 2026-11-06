@@ -4,6 +4,8 @@ import org.autojs.autojs.core.record.AudioTrackOptions
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.ScreenRecordingResult
 import org.autojs.autojs.core.record.ScreenRecordingStatus
+import org.autojs.autojs.core.record.VideoEncoderLimits
+import org.autojs.autojs.core.record.VideoEncoderSource
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,9 +15,16 @@ import org.junit.Test
 
 class NodeRecordingJsonTest {
 
+    private companion object {
+        val NO_ENCODERS = VideoEncoderSource { _, _, _ -> emptyList() }
+        val ALIGNED_16 = VideoEncoderSource { _, _, _ ->
+            listOf(VideoEncoderLimits("c2.test.avc.encoder", 16, 16, 128..4096, 128..4096) { _, _ -> true })
+        }
+    }
+
     private fun rejects(message: String, options: String) {
         try {
-            NodeRecordingJson.screenOptions(JSONObject(options), 1080, 2400)
+            NodeRecordingJson.screenOptions(JSONObject(options), 1080, 2400, NO_ENCODERS)
             fail("Expected rejection of $options")
         } catch (error: IllegalArgumentException) {
             assertEquals(message, error.message)
@@ -39,7 +48,7 @@ class NodeRecordingJsonTest {
     }
 
     @Test fun defaultsFollowTheCaptureSizeWithoutAudio() {
-        val options = NodeRecordingJson.screenOptions(JSONObject(), 1080, 2400)
+        val options = NodeRecordingJson.screenOptions(JSONObject(), 1080, 2400, NO_ENCODERS)
         assertEquals(1080, options.width)
         assertEquals(2400, options.height)
         assertEquals(30, options.frameRate)
@@ -50,7 +59,7 @@ class NodeRecordingJsonTest {
 
     @Test fun everyAudioSourceKeepsMonoAacAt48Khz() {
         for (source in listOf("microphone", "playback", "mixed")) {
-            val options = NodeRecordingJson.screenOptions(JSONObject().put("audio", source).put("width", 720).put("height", 1280).put("frameRate", 24.0), 1080, 2400)
+            val options = NodeRecordingJson.screenOptions(JSONObject().put("audio", source).put("width", 720).put("height", 1280).put("frameRate", 24.0), 1080, 2400, NO_ENCODERS)
             assertEquals(AudioTrackOptions(checkNotNull(RecordingAudioSource.of(source)), 48_000, 1, 128_000), options.audio)
             assertEquals(720, options.width)
             assertEquals(24, options.frameRate)
@@ -66,12 +75,14 @@ class NodeRecordingJsonTest {
         rejects("audio must be none, microphone, playback, mixed or false.", """{"audio":"stereo","fps":1}""")
         rejects("Recording width and height must be specified together.", """{"width":720}""")
         rejects("H.264 recording dimensions must be even.", """{"width":721,"height":1280}""")
-        try {
-            NodeRecordingJson.screenOptions(JSONObject(), 1081, 2400)
-            fail("odd default size")
-        } catch (error: IllegalArgumentException) {
-            assertEquals("H.264 recording dimensions must be even.", error.message)
-        }
+        // 3-Slate Studio Q33 (A): an odd capture size no longer fails, the default follows the encoders (even without any).
+        // zh-CN: 3-Slate Studio Q33 (A): 奇数截图尺寸不再失败, 默认值按编码器取 (没有编码器时取偶数).
+        val odd = NodeRecordingJson.screenOptions(JSONObject(), 1081, 2400, NO_ENCODERS)
+        assertEquals(1080, odd.width)
+        assertEquals(2400, odd.height)
+        val aligned = NodeRecordingJson.screenOptions(JSONObject(), 720, 1650, ALIGNED_16)
+        assertEquals(720, aligned.width)
+        assertEquals(1648, aligned.height)
     }
 
     @Test fun resultJsonKeepsTheBridgeFields() {

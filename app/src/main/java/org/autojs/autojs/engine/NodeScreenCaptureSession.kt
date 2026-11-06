@@ -15,6 +15,7 @@ import org.autojs.autojs.core.record.RecordingStopListener
 import org.autojs.autojs.core.record.ScreenRecorder
 import org.autojs.autojs.core.record.ScreenRecordingOptions
 import org.autojs.autojs.core.record.ScreenRecordingResult
+import org.autojs.autojs.core.record.VideoEncoderCatalog
 import org.autojs.autojs.runtime.api.ScreenMetrics
 import org.json.JSONObject
 import java.util.UUID
@@ -172,7 +173,7 @@ internal class NodeScreenCaptureSession(
             ?: throw SecurityException("Request Android screen capture consent before recording.")
         check(recording == null) { "Screen recording is already active." }
         val size = info()
-        val recordingOptions = NodeRecordingJson.screenOptions(options, size.getInt("width"), size.getInt("height"))
+        val recordingOptions = NodeRecordingJson.screenOptions(options, size.getInt("width"), size.getInt("height"), VideoEncoderCatalog)
         lateinit var next: ScreenRecorder
         next = ScreenRecorder(context, capture, output, recordingOptions, NodeAudioRecordingService.Lease, onNotificationStop = {
             // The service stop action must not wait for a session lock on the Android main thread.

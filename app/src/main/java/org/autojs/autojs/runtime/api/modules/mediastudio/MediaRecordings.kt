@@ -12,6 +12,7 @@ import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingStopListener
 import org.autojs.autojs.core.record.ScreenRecorder
 import org.autojs.autojs.core.record.ScreenRecordingResult
+import org.autojs.autojs.core.record.VideoEncoderCatalog
 import org.autojs.autojs.engine.NodeAudioRecordingService
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
 import org.autojs.autojs.runtime.api.modules.bootstrap.BootstrapCalls
@@ -68,7 +69,7 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
         val capturer = images.screenCapturer?.takeUnless { it.isReleased || !images.hasActiveScreenCapturer() }
             ?: throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.PERMISSION_DENIED, "video.record needs a screen capture session: call images.requestScreenCapture first")
         val size = capturer.captureDimensions
-        val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y)
+        val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y, VideoEncoderCatalog)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(calls.storageRoot, null, System.currentTimeMillis(), TimeZone.getDefault(), calls::isTaken)
         MediaStudioRecordingOptions.checkScreenOutput(output) { File(it).exists() || calls.isTaken(it) }
         val events = onStop?.let { ScriptAsyncDispatcher(scriptRuntime, keepAlive = true) }

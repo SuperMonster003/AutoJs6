@@ -278,7 +278,8 @@ same kernel with their options, messages and results unchanged (evidence `docs/d
 
 - `video.record([output], [options])` needs a screen capture session: call `images.requestScreenCapture()` first
   (board Q23), otherwise `PERMISSION_DENIED`. One screen recording per script at a time (`LIMIT_EXCEEDED`). Options:
-  `width` / `height` (together; default the capture size rounded down to even numbers), `frameRate` (default 30),
+  `width` / `height` (together; default the capture size fitted to the H.264 encoders, see "Recording size"),
+  `frameRate` (default 30),
   `bitRate` (default 8 Mbit/s), `audio`, `maxDuration`, `onStop`. Output `.mp4`, H.264 + AAC.
 - `audio.record([output], [options])`: `source` (`mic` / `microphone`, `playback`, `mixed`), `format` (`m4a` or `wav`;
   follows the extension when omitted), `sampleRate`, `channels`, `bitRate`, `maxDuration`, `overwrite`, `onStop`.
@@ -301,6 +302,36 @@ same kernel with their options, messages and results unchanged (evidence `docs/d
 - Kernel failures are `MediaStudioError`s: `INVALID_OPTIONS` (options), `IO_ERROR` (an existing output, a folder),
   `PERMISSION_DENIED` (no capture session, a refused microphone), `INTERNAL_ERROR` (`recording failed: ...`).
 - The end of the script stops and saves every recording it started.
+
+### Recording size
+
+Board Q33 (A): the default size follows what the device's encoders accept, so a 720 x 1650 screen records at 720 x 1648
+on an encoder aligned to 16 x 16 instead of failing. The rule lives once in `core/record/RecordingVideoSizes.kt` and
+serves Rhino `video.record`, the Node / Bun `video.record` bridge and the older Node / Bun `screen.record`; the plugin's
+kernel copy (roadmap D41) copies the file unchanged.
+
+- Encoders (`VideoEncoderCatalog`): every encoder of the type in `MediaCodecList(REGULAR_CODECS)`, in list order, whose
+  `VideoCapabilities.bitrateRange` contains the bit rate and whose `supportedFrameRates` contains the frame rate. Each
+  gives `widthAlignment` / `heightAlignment`, `supportedWidths` / `supportedHeights` and
+  `areSizeAndRateSupported(w, h, frameRate)` for the macroblock and level limits. The kernel records H.264
+  (`video/avc`); the rule takes the type, so an H.265 (`video/hevc`) recorder uses it as is.
+- One encoder, screen W x H, alignments a_w / a_h raised to multiples of 2 (1 -> 2, 3 -> 6), upper bounds maxW / maxH:
+  1. s = min(1, maxW / W, maxH / H): shrink only when a bound is exceeded, keeping the aspect ratio.
+  2. First candidate: floor(W * s) and floor(H * s), each rounded down to its alignment.
+  3. While the encoder rejects the candidate, the width drops by a_w and the height becomes floor(H * w / W) rounded
+     down to a_h; at most 512 steps (`MAX_SHRINK_STEPS`), and none once a lower bound is passed.
+- Several encoders: the largest area wins, the first in list order on a tie (on the Redmi 22120RN86C the 16 x 16
+  `c2.mtk.avc.encoder` gives 720 x 1648; the software `c2.android.avc.encoder` alone would shrink to its 1620
+  macroblocks).
+- No encoder accepts the frame rate and bit rate (or no list, as in the JVM tests): the default falls back to the capture
+  size rounded down to even numbers, and starting the recorder reports the failure below.
+- Explicit `width` / `height` are used as given (even, 2 - 8192). When `MediaCodecList.findEncoderForFormat` finds no
+  encoder for them, the recording fails with `INVALID_OPTIONS` (the Node / Bun `screen.record` bridge keeps its own
+  error mapping) and the message names the size the same rule gives for the requested size:
+  `No H.264 encoder supports 721x1280 at 30 fps and 8000000 bit/s; nearest supported size: 720x1280 (c2.mtk.avc.encoder: widths 128 - 2048 in steps of 16, heights 128 - 2048 in steps of 16).`
+  When no encoder fits it at all, the message lists every encoder (`; supported: <encoder>; <encoder>.`); when none
+  accepts the frame rate and bit rate, it ends with `; no H.264 encoder accepts this frame rate and bit rate.`
+- `status()` and the result report the size actually recorded.
 
 ## CREATE_SCRIPT entry
 
