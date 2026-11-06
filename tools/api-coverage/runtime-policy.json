@@ -106,7 +106,9 @@
       "_noteP44": "P4.4 (Q181 (a) / Q183 (a)): automator and auto are second modules of accessibility.control (gestures also accessibility.gesture, the service management accessibility.service), qrcode shares barcode.control, the selector functions probe with flow's wait, which reads the nodes over accessibility.control (device run, Bun 296)",
       "automator": ["accessibility.control"], "auto": ["accessibility.control"], "qrcode": ["barcode.control"], "selector": ["accessibility.control"],
       "_noteP43": "P4.3 (Q3 (a) / Q173 (a)): terminal sessions through terminal.control; floaty windows through floaty.control, raw windows also floaty.raw and getClip clipboard.control (memberCapabilities); web has no grant of its own (memberCapabilities)",
-      "terminal": ["terminal.control"], "floaty": ["floaty.control", "floaty.raw", "clipboard.control"]
+      "terminal": ["terminal.control"], "floaty": ["floaty.control", "floaty.raw", "clipboard.control"],
+      "_noteMediaStudio": "3-Slate Studio P1.6 (Q30 (A), Q32 (a)): video / audio through mediastudio.control (Node over the media_studio bridge module); a recording also needs screen.capture / screen.record (microphone screen.record.microphone, playback screen.record.playback), checked by the host",
+      "video": ["mediastudio.control"], "audio": ["mediastudio.control"]
     },
     "memberCapabilities": {
       "_note": "Q12 (a): namespace members missing from HOST_API_METHODS whose namespace has several related grants; the grant of the host-client.mjs call they wrap (2026-10-25, api-coverage P1.1). P4.2a: members of a local namespace (no related grant) that call the host through another grant, capability-gated by it",

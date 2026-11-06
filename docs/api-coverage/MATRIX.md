@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1693 | 369 | 0 | 1872 | 0 | 71 |
-| Node Worker | 1693 | 366 | 0 | 1875 | 0 | 71 |
-| Bun | 0 | 377 | 1682 | 1875 | 0 | 71 |
+| Node main | 1753 | 369 | 0 | 1872 | 0 | 11 |
+| Node Worker | 1753 | 366 | 0 | 1875 | 0 | 11 |
+| Bun | 0 | 377 | 1742 | 1875 | 0 | 11 |
 
 | 列 | 取值 |
 |---|---|
@@ -54,7 +54,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2059 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2119 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -135,7 +135,7 @@
 | alarms.ringtones | 2 | 0 | 0 | - | 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
 | alarms.system | 9 | 0 | 0 | - | 0 | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
 | app | 43 | 43 | 43 | 41 / 41 | 43 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
-| audio | 20 | 0 | 0 | - | 0 | 0 / 0 / 20 | 0 / 0 / 20 | 0 / 0 / 20 |
+| audio | 20 | 0 | 0 | - | 0 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | auto | 38 | 38 | 38 | 35 / 35 | 38 | 38 / 0 / 0 | 38 / 0 / 0 | 38 / 0 / 0 |
 | autojs | 21 | 21 | 21 | 21 / 21 | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | autojs.version | 7 | 7 | 7 | 7 / 7 | 7 | 7 / 0 / 0 | 7 / 0 / 0 | 7 / 0 / 0 |
@@ -212,8 +212,8 @@
 | util.morseCode | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | util.version | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | util.versionCodes | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
-| video | 36 | 0 | 0 | - | 0 | 0 / 0 / 36 | 0 / 0 / 36 | 0 / 0 / 36 |
-| video.subtitles | 4 | 0 | 0 | - | 0 | 0 / 0 / 4 | 0 / 0 / 4 | 0 / 0 / 4 |
+| video | 36 | 0 | 0 | - | 0 | 36 / 0 / 0 | 36 / 0 / 0 | 36 / 0 / 0 |
+| video.subtitles | 4 | 0 | 0 | - | 0 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
@@ -1684,31 +1684,6 @@
 | `alarms.system.showTimers` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 | `alarms.system.snoozeAlarm` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 
-### audio
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `audio.MediaStudioError` | pending | pending | pending |
-| `audio.cancelAll` | pending | pending | pending |
-| `audio.concat` | pending | pending | pending |
-| `audio.concatAsync` | pending | pending | pending |
-| `audio.convert` | pending | pending | pending |
-| `audio.convertAsync` | pending | pending | pending |
-| `audio.isAvailable` | pending | pending | pending |
-| `audio.mix` | pending | pending | pending |
-| `audio.mixAsync` | pending | pending | pending |
-| `audio.probe` | pending | pending | pending |
-| `audio.probeAsync` | pending | pending | pending |
-| `audio.record` | pending | pending | pending |
-| `audio.speed` | pending | pending | pending |
-| `audio.speedAsync` | pending | pending | pending |
-| `audio.tasks` | pending | pending | pending |
-| `audio.trim` | pending | pending | pending |
-| `audio.trimAsync` | pending | pending | pending |
-| `audio.version` | pending | pending | pending |
-| `audio.volume` | pending | pending | pending |
-| `audio.volumeAsync` | pending | pending | pending |
-
 ### base64
 
 | 行 id | Node main | Node Worker | Bun |
@@ -2423,53 +2398,3 @@
 | `util.toRegularAndApply` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.toRegularAndCall` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.unwrapJavaObject` | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) |
-
-### video
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `video.MediaStudioError` | pending | pending | pending |
-| `video.burnSubtitles` | pending | pending | pending |
-| `video.burnSubtitlesAsync` | pending | pending | pending |
-| `video.cancelAll` | pending | pending | pending |
-| `video.compose` | pending | pending | pending |
-| `video.composeAsync` | pending | pending | pending |
-| `video.concat` | pending | pending | pending |
-| `video.concatAsync` | pending | pending | pending |
-| `video.extractAudio` | pending | pending | pending |
-| `video.extractAudioAsync` | pending | pending | pending |
-| `video.frame` | pending | pending | pending |
-| `video.frameAsync` | pending | pending | pending |
-| `video.frames` | pending | pending | pending |
-| `video.framesAsync` | pending | pending | pending |
-| `video.isAvailable` | pending | pending | pending |
-| `video.overlay` | pending | pending | pending |
-| `video.overlayAsync` | pending | pending | pending |
-| `video.probe` | pending | pending | pending |
-| `video.probeAsync` | pending | pending | pending |
-| `video.record` | pending | pending | pending |
-| `video.removeAudio` | pending | pending | pending |
-| `video.removeAudioAsync` | pending | pending | pending |
-| `video.speed` | pending | pending | pending |
-| `video.speedAsync` | pending | pending | pending |
-| `video.tasks` | pending | pending | pending |
-| `video.thumbnail` | pending | pending | pending |
-| `video.thumbnailAsync` | pending | pending | pending |
-| `video.toGif` | pending | pending | pending |
-| `video.toGifAsync` | pending | pending | pending |
-| `video.transcode` | pending | pending | pending |
-| `video.transcodeAsync` | pending | pending | pending |
-| `video.transform` | pending | pending | pending |
-| `video.transformAsync` | pending | pending | pending |
-| `video.trim` | pending | pending | pending |
-| `video.trimAsync` | pending | pending | pending |
-| `video.version` | pending | pending | pending |
-
-### video.subtitles
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `video.subtitles.parse` | pending | pending | pending |
-| `video.subtitles.parseAsync` | pending | pending | pending |
-| `video.subtitles.write` | pending | pending | pending |
-| `video.subtitles.writeAsync` | pending | pending | pending |
