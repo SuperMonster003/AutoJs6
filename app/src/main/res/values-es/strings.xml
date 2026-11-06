@@ -1029,6 +1029,7 @@
     <string name="summary_auto_reconnect">Reconectar automáticamente tras una desconexión inesperada. Una desconexión explícita de cualquiera de las partes se respeta</string>
     <string name="summary_bun_ui_compose_grant">Permitir ventanas, diálogos y superposiciones de Compose</string>
     <string name="summary_bun_ui_layout_grant">Permitir que los scripts abran y actualicen ventanas nativas</string>
+    <string name="summary_clear_explorer_recent_history">Eliminar los directorios y archivos recientes del menú de ruta</string>
     <string name="summary_clear_media_playback_history">Eliminar todas las posiciones de reproducción guardadas por el host</string>
     <string name="summary_clear_plugin_center_cache">Índice en línea, información de los plugins instalados, paquetes descargados e iconos; se obtienen de nuevo cuando hace falta</string>
     <string name="summary_code_editor_settings">Abrir la página completa de ajustes del editor de código</string>
@@ -1087,6 +1088,7 @@
     <string name="summary_plugin_no_launch_page">El plugin actual no tiene página de inicio</string>
     <string name="summary_reconnect_client">\"Reconectar\" cierra esta conexión y deja que VSCode la restablezca automáticamente (extensión 1.1.0+); \"Desconectar\" la cierra sin reconexión automática</string>
     <string name="summary_reconnect_on_network_change">Durante la reconexión, reintentar de inmediato cuando haya una red disponible</string>
+    <string name="summary_record_explorer_recent_history">Muestra en el menú de ruta los directorios y archivos visitados recientemente, 10 de cada tipo. No se registra nada mientras esté desactivado</string>
     <string name="summary_restore_connection_on_launch">Al iniciar la aplicación, reconectar con el último servidor, salvo que la conexión se haya cerrado explícitamente</string>
     <string name="summary_restore_server_on_launch">Al iniciar la aplicación, volver a escuchar, salvo que el servidor se haya detenido explícitamente</string>
     <string name="summary_retention_policies">Días de retención y límites de tamaño del historial de versiones, la papelera y los borradores de emergencia</string>
@@ -1411,6 +1413,7 @@
     <string name="text_cleaning_in_progress">Limpiando, espere</string>
     <string name="text_cleaning_workspace">Limpiando el espacio de trabajo</string>
     <string name="text_clear">Borrar</string>
+    <string name="text_clear_explorer_recent_history">Borrar elementos recientes</string>
     <string name="text_clear_file_selection">Borrar selección de archivos</string>
     <string name="text_clear_media_playback_history">Borrar historial de reproducción multimedia</string>
     <string name="text_clear_node_cache">Borrar caché de nodos</string>
@@ -1916,6 +1919,7 @@
     <string name="text_explorer_extensions_except_scripts">Excepto scripts</string>
     <string name="text_explorer_extensions_hidden">Ocultar todas</string>
     <string name="text_explorer_extensions_visible">Mostrar todas</string>
+    <string name="text_explorer_favorites_limit_reached">Los favoritos están limitados a %1$d elementos. Elimina algunos antes de añadir más</string>
     <string name="text_explorer_forward">Adelante</string>
     <string name="text_explorer_home">Inicio</string>
     <string name="text_explorer_path_menu">Explorar y navegar</string>
@@ -2880,6 +2884,7 @@
     <string name="text_reconnect_now">Reconectar ahora</string>
     <string name="text_reconnect_on_network_change">Reintentar al cambiar de red</string>
     <string name="text_reconnecting_with_attempts">Reconectando (%d intentos)</string>
+    <string name="text_record_explorer_recent_history">Registrar elementos recientes</string>
     <string name="text_record_finished">Grabación terminada</string>
     <string name="text_record_media_playback_progress">Registrar el progreso de reproducción multimedia</string>
     <string name="text_record_prompt">Aviso de grabación</string>

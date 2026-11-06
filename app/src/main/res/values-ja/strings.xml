@@ -1030,6 +1030,7 @@
     <string name="summary_auto_reconnect">予期しない切断の後に自動的に再接続します. どちらかが明示的に切断した場合は再接続しません</string>
     <string name="summary_bun_ui_compose_grant">スクリプトによる Compose 画面, ダイアログ, フローティング画面の表示を許可</string>
     <string name="summary_bun_ui_layout_grant">スクリプトによるネイティブレイアウト画面の表示と更新を許可</string>
+    <string name="summary_clear_explorer_recent_history">パスメニューの最近使用したディレクトリとファイルの記録を削除します</string>
     <string name="summary_clear_media_playback_history">ホストが保存したすべての再生位置を削除します</string>
     <string name="summary_clear_plugin_center_cache">オンラインインデックス, インストール済みプラグインの情報, ダウンロードしたパッケージとアイコン. 必要なときに再取得されます</string>
     <string name="summary_code_editor_settings">コードエディターの全設定ページを開く</string>
@@ -1088,6 +1089,7 @@
     <string name="summary_plugin_no_launch_page">現在のプラグインには起動ページがありません</string>
     <string name="summary_reconnect_client">\"再接続\" はこの接続を切断し, VSCode に自動的に再確立させます (拡張機能 1.1.0+); \"切断\" は自動再接続なしで接続を閉じます</string>
     <string name="summary_reconnect_on_network_change">再接続中にネットワークが利用可能になったら直ちに再試行します</string>
+    <string name="summary_record_explorer_recent_history">パスメニューに最近使用したディレクトリとファイルを各 10 件まで表示します. オフの間は記録しません</string>
     <string name="summary_restore_connection_on_launch">アプリ起動時に前回のサーバーへ再接続します (明示的に切断した場合を除く)</string>
     <string name="summary_restore_server_on_launch">アプリ起動時に再び待機します (明示的に停止した場合を除く)</string>
     <string name="summary_retention_policies">バージョン履歴, ゴミ箱, 緊急下書きの保持日数とサイズ上限</string>
@@ -1412,6 +1414,7 @@
     <string name="text_cleaning_in_progress">クリーンアップ中です, お待ちください</string>
     <string name="text_cleaning_workspace">ワークスペースをクリーン中</string>
     <string name="text_clear">クリア</string>
+    <string name="text_clear_explorer_recent_history">最近使用した項目を消去</string>
     <string name="text_clear_file_selection">ファイル選択の解除</string>
     <string name="text_clear_media_playback_history">メディア再生履歴を消去</string>
     <string name="text_clear_node_cache">ノードキャッシュをクリア</string>
@@ -1917,6 +1920,7 @@
     <string name="text_explorer_extensions_except_scripts">スクリプトを除く</string>
     <string name="text_explorer_extensions_hidden">すべて非表示</string>
     <string name="text_explorer_extensions_visible">すべて表示</string>
+    <string name="text_explorer_favorites_limit_reached">お気に入りは %1$d 件までです. 不要なお気に入りを削除してから追加してください</string>
     <string name="text_explorer_forward">進む</string>
     <string name="text_explorer_home">ホーム</string>
     <string name="text_explorer_path_menu">参照と移動</string>
@@ -2881,6 +2885,7 @@
     <string name="text_reconnect_now">今すぐ再接続</string>
     <string name="text_reconnect_on_network_change">ネットワーク変更時に再試行</string>
     <string name="text_reconnecting_with_attempts">再接続中 (%d 回試行)</string>
+    <string name="text_record_explorer_recent_history">最近使用した項目を記録</string>
     <string name="text_record_finished">記録終了</string>
     <string name="text_record_media_playback_progress">メディアの再生進行状況を記録</string>
     <string name="text_record_prompt">録画のプロンプト</string>

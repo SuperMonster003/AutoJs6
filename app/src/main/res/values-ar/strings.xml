@@ -1031,6 +1031,7 @@
     <string name="summary_auto_reconnect">إعادة الاتصال تلقائيا بعد انقطاع غير متوقع. يتم احترام قطع الاتصال الصريح من أي طرف</string>
     <string name="summary_bun_ui_compose_grant">السماح بعرض نوافذ Compose ومربعات الحوار والنوافذ العائمة</string>
     <string name="summary_bun_ui_layout_grant">السماح للبرامج النصية بفتح نوافذ التخطيط الأصلية وتحديثها</string>
+    <string name="summary_clear_explorer_recent_history">حذف سجل الأدلة والملفات الأخيرة في قائمة المسار</string>
     <string name="summary_clear_media_playback_history">حذف جميع مواضع تشغيل الوسائط التي حفظها المضيف</string>
     <string name="summary_clear_plugin_center_cache">الفهرس عبر الإنترنت, معلومات الإضافات المثبتة, الحزم التي تم تنزيلها والأيقونات; يعاد جلبها عند الحاجة</string>
     <string name="summary_code_editor_settings">فتح صفحة إعدادات محرر الشفرة الكاملة</string>
@@ -1089,6 +1090,7 @@
     <string name="summary_plugin_no_launch_page">لا توجد صفحة تشغيل للإضافة الحالية</string>
     <string name="summary_reconnect_client">\"إعادة الاتصال\" تقطع هذا الاتصال وتترك VSCode يعيد إنشاءه تلقائيًا (الإضافة 1.1.0+); \"قطع الاتصال\" يغلقه دون إعادة اتصال تلقائية</string>
     <string name="summary_reconnect_on_network_change">أثناء إعادة الاتصال, إعادة المحاولة فورا عند توفر شبكة</string>
+    <string name="summary_record_explorer_recent_history">عرض الأدلة والملفات التي تمت زيارتها مؤخرًا في قائمة المسار, 10 من كل نوع. لا يُسجَّل شيء ما دام هذا الخيار متوقفًا</string>
     <string name="summary_restore_connection_on_launch">عند بدء التطبيق, إعادة الاتصال بآخر خادم ما لم يتم قطع الاتصال صراحة</string>
     <string name="summary_restore_server_on_launch">عند بدء التطبيق, الاستماع مجددا ما لم يتم إيقاف الخادم صراحة</string>
     <string name="summary_retention_policies">أيام الاحتفاظ وحدود الحجم لسجل الإصدارات وسلة المحذوفات والمسودات الطارئة</string>
@@ -1413,6 +1415,7 @@
     <string name="text_cleaning_in_progress">جار التنظيف, يرجى الانتظار</string>
     <string name="text_cleaning_workspace">جارٍ تنظيف مساحة العمل</string>
     <string name="text_clear">مسح</string>
+    <string name="text_clear_explorer_recent_history">مسح العناصر الأخيرة</string>
     <string name="text_clear_file_selection">مسح اختيار الملف</string>
     <string name="text_clear_media_playback_history">مسح سجل تشغيل الوسائط</string>
     <string name="text_clear_node_cache">مسح ذاكرة التخزين المؤقت للعقد</string>
@@ -1918,6 +1921,7 @@
     <string name="text_explorer_extensions_except_scripts">باستثناء البرامج النصية</string>
     <string name="text_explorer_extensions_hidden">إخفاء الكل</string>
     <string name="text_explorer_extensions_visible">إظهار الكل</string>
+    <string name="text_explorer_favorites_limit_reached">الحد الأقصى للمفضلة هو %1$d عنصرًا. أزل بعض العناصر قبل إضافة المزيد</string>
     <string name="text_explorer_forward">إلى الأمام</string>
     <string name="text_explorer_home">الصفحة الرئيسية</string>
     <string name="text_explorer_path_menu">التصفح والتنقل</string>
@@ -2882,6 +2886,7 @@
     <string name="text_reconnect_now">إعادة الاتصال الآن</string>
     <string name="text_reconnect_on_network_change">إعادة المحاولة عند تغير الشبكة</string>
     <string name="text_reconnecting_with_attempts">إعادة الاتصال (%d محاولات)</string>
+    <string name="text_record_explorer_recent_history">تسجيل العناصر الأخيرة</string>
     <string name="text_record_finished">انتهى التسجيل</string>
     <string name="text_record_media_playback_progress">تسجيل تقدم تشغيل الوسائط</string>
     <string name="text_record_prompt">موجه التسجيل</string>

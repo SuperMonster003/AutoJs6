@@ -142,6 +142,19 @@
             app:title="@string/text_clear_media_playback_history"
             app:summary="@string/summary_clear_media_playback_history" />
 
+        <org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_recent_history"
+            app:defaultValue="@bool/pref_explorer_recent_history"
+            app:title="@string/text_record_explorer_recent_history"
+            app:summary="@string/summary_record_explorer_recent_history" />
+
+        <org.autojs.autojs.ui.settings.ClearExplorerRecentHistoryPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_clear_explorer_recent_history"
+            app:title="@string/text_clear_explorer_recent_history"
+            app:summary="@string/summary_clear_explorer_recent_history" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory

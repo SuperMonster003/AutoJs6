@@ -1029,6 +1029,7 @@
     <string name="summary_auto_reconnect">Se reconnecter automatiquement après une déconnexion inattendue. Une déconnexion explicite de l\'un ou l\'autre côté est respectée</string>
     <string name="summary_bun_ui_compose_grant">Autoriser les fenêtres, dialogues et superpositions Compose</string>
     <string name="summary_bun_ui_layout_grant">Autoriser les scripts à ouvrir et modifier les interfaces natives</string>
+    <string name="summary_clear_explorer_recent_history">Supprimer les répertoires et fichiers récents du menu du chemin</string>
     <string name="summary_clear_media_playback_history">Supprimer toutes les positions de lecture enregistrées par l\'hôte</string>
     <string name="summary_clear_plugin_center_cache">Index en ligne, informations des plugins installés, paquets téléchargés et icônes; récupérés à nouveau au besoin</string>
     <string name="summary_code_editor_settings">Ouvrir la page complète des paramètres de l\'éditeur de code</string>
@@ -1087,6 +1088,7 @@
     <string name="summary_plugin_no_launch_page">Le plugin actuel n\'a pas de page de lancement</string>
     <string name="summary_reconnect_client">\"Reconnecter\" coupe cette connexion et laisse VSCode la rétablir automatiquement (extension 1.1.0+); \"Déconnecter\" la ferme sans reconnexion automatique</string>
     <string name="summary_reconnect_on_network_change">Pendant la reconnexion, réessayer immédiatement dès qu\'un réseau devient disponible</string>
+    <string name="summary_record_explorer_recent_history">Affiche dans le menu du chemin les répertoires et fichiers consultés récemment, 10 de chaque. Aucun enregistrement tant que cette option est désactivée</string>
     <string name="summary_restore_connection_on_launch">Au démarrage de l\'application, se reconnecter au dernier serveur, sauf si la connexion a été fermée explicitement</string>
     <string name="summary_restore_server_on_launch">Au démarrage de l\'application, se remettre en écoute, sauf si le serveur a été arrêté explicitement</string>
     <string name="summary_retention_policies">Jours de conservation et limites de taille de l\'historique des versions, de la corbeille et des brouillons d\'urgence</string>
@@ -1411,6 +1413,7 @@
     <string name="text_cleaning_in_progress">Nettoyage en cours, veuillez patienter</string>
     <string name="text_cleaning_workspace">Nettoyage de l\'espace de travail</string>
     <string name="text_clear">Effacer</string>
+    <string name="text_clear_explorer_recent_history">Effacer les éléments récents</string>
     <string name="text_clear_file_selection">Effacer la sélection de fichiers</string>
     <string name="text_clear_media_playback_history">Effacer l\'historique de lecture multimédia</string>
     <string name="text_clear_node_cache">Vider le cache des nœuds</string>
@@ -1916,6 +1919,7 @@
     <string name="text_explorer_extensions_except_scripts">Sauf les scripts</string>
     <string name="text_explorer_extensions_hidden">Tout masquer</string>
     <string name="text_explorer_extensions_visible">Tout afficher</string>
+    <string name="text_explorer_favorites_limit_reached">Les favoris sont limités à %1$d éléments. Supprimez des favoris pour en ajouter de nouveaux</string>
     <string name="text_explorer_forward">Avancer</string>
     <string name="text_explorer_home">Accueil</string>
     <string name="text_explorer_path_menu">Parcourir et naviguer</string>
@@ -2880,6 +2884,7 @@
     <string name="text_reconnect_now">Reconnecter maintenant</string>
     <string name="text_reconnect_on_network_change">Réessayer lors d\'un changement de réseau</string>
     <string name="text_reconnecting_with_attempts">Reconnexion (%d tentatives)</string>
+    <string name="text_record_explorer_recent_history">Enregistrer les éléments récents</string>
     <string name="text_record_finished">Enregistrement terminé</string>
     <string name="text_record_media_playback_progress">Enregistrer la progression de lecture multimédia</string>
     <string name="text_record_prompt">Demande d\'enregistrement</string>

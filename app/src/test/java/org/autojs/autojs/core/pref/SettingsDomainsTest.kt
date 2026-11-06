@@ -200,6 +200,11 @@ class SettingsDomainsTest {
             // Settings > Script running > Screen capture scope (issue #591): the entire screen unless the user opts in
             // to the system chooser of Android 14+.
             "key_screen_capture_scope" to "R.string.default_key_screen_capture_scope",
+            // Settings > File manager: the favorites and recent items of the path menu, and the switch that records the
+            // recent items (docs/explorer/ROADMAP.md P2.1, D4 / D9).
+            "key_explorer_favorites" to "[]",
+            "key_explorer_recent_items" to "[]",
+            "key_explorer_recent_history" to "R.bool.pref_explorer_recent_history",
         )
 
         /**

@@ -1031,6 +1031,7 @@
     <string name="summary_auto_reconnect">예기치 않은 연결 끊김 후 자동으로 재연결합니다. 어느 한쪽이 명시적으로 연결을 해제한 경우에는 재연결하지 않습니다</string>
     <string name="summary_bun_ui_compose_grant">스크립트의 Compose 창, 대화상자 및 오버레이 표시 허용</string>
     <string name="summary_bun_ui_layout_grant">스크립트의 기본 레이아웃 창 열기 및 업데이트 허용</string>
+    <string name="summary_clear_explorer_recent_history">경로 메뉴의 최근 디렉터리 및 파일 기록 삭제</string>
     <string name="summary_clear_media_playback_history">호스트가 저장한 모든 미디어 재생 위치 삭제</string>
     <string name="summary_clear_plugin_center_cache">온라인 색인, 설치된 플러그인 정보, 다운로드한 패키지와 아이콘. 필요할 때 다시 가져옵니다</string>
     <string name="summary_code_editor_settings">전체 코드 편집기 설정 페이지 열기</string>
@@ -1089,6 +1090,7 @@
     <string name="summary_plugin_no_launch_page">현재 플러그인에는 시작 페이지가 없습니다</string>
     <string name="summary_reconnect_client">\"다시 연결\"은 이 연결을 끊고 VSCode가 자동으로 다시 연결하도록 합니다 (확장 1.1.0+); \"연결 끊기\"는 자동 재연결 없이 연결을 닫습니다</string>
     <string name="summary_reconnect_on_network_change">재연결 중 네트워크를 사용할 수 있게 되면 즉시 재시도합니다</string>
+    <string name="summary_record_explorer_recent_history">경로 메뉴에 최근 사용한 디렉터리와 파일을 각각 최대 10개까지 표시합니다. 꺼져 있는 동안에는 기록하지 않습니다</string>
     <string name="summary_restore_connection_on_launch">앱 시작 시 마지막 서버에 다시 연결합니다 (명시적으로 연결을 해제한 경우 제외)</string>
     <string name="summary_restore_server_on_launch">앱 시작 시 다시 수신 대기합니다 (명시적으로 중지한 경우 제외)</string>
     <string name="summary_retention_policies">버전 기록, 휴지통, 긴급 초안의 보관 일수 및 용량 상한</string>
@@ -1413,6 +1415,7 @@
     <string name="text_cleaning_in_progress">정리 중입니다, 잠시 기다려 주세요</string>
     <string name="text_cleaning_workspace">작업 공간 정리 중</string>
     <string name="text_clear">지우기</string>
+    <string name="text_clear_explorer_recent_history">최근 항목 지우기</string>
     <string name="text_clear_file_selection">파일 선택을 지우십시오</string>
     <string name="text_clear_media_playback_history">미디어 재생 기록 지우기</string>
     <string name="text_clear_node_cache">노드 캐시 지우기</string>
@@ -1918,6 +1921,7 @@
     <string name="text_explorer_extensions_except_scripts">스크립트 제외</string>
     <string name="text_explorer_extensions_hidden">모두 숨기기</string>
     <string name="text_explorer_extensions_visible">모두 표시</string>
+    <string name="text_explorer_favorites_limit_reached">즐겨찾기는 최대 %1$d개까지 추가할 수 있습니다. 필요 없는 즐겨찾기를 먼저 삭제하세요</string>
     <string name="text_explorer_forward">앞으로</string>
     <string name="text_explorer_home">홈</string>
     <string name="text_explorer_path_menu">탐색 및 이동</string>
@@ -2882,6 +2886,7 @@
     <string name="text_reconnect_now">지금 재연결</string>
     <string name="text_reconnect_on_network_change">네트워크 변경 시 재시도</string>
     <string name="text_reconnecting_with_attempts">재연결 중 (%d회 시도)</string>
+    <string name="text_record_explorer_recent_history">최근 항목 기록</string>
     <string name="text_record_finished">기록 완료</string>
     <string name="text_record_media_playback_progress">미디어 재생 진행률 기록</string>
     <string name="text_record_prompt">기록 안내</string>

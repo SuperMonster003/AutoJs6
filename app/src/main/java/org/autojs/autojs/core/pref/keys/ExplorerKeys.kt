@@ -7,17 +7,23 @@ import org.autojs.autojs.core.pref.RegisteredName
 import org.autojs.autojs.core.pref.SettingCategory.Companion.EXPLORER
 import org.autojs.autojs.core.pref.SettingDefault
 import org.autojs.autojs.core.pref.SettingKey
+import org.autojs.autojs.core.pref.SettingType
 import org.autojs.autojs.core.pref.SettingsDomain
+import org.autojs.autojs.model.explorer.ExplorerFavoriteList
+import org.autojs.autojs.model.explorer.ExplorerRecentList
 import org.autojs.autojs6.R
 
 /**
  * Settings > File manager (docs/settings/ROADMAP.md P2.2, appendix A.1 `explorer`): the working directory (an import
  * whose directory does not exist offers the "create working directory" deployment item, D20 / appendix C Q1), hidden
  * files, file extensions, the playback history switch, the default prefix of new files and the retention of batch
- * rename history (the readers of the former `BatchRenameHistoryPrefs`, T17).
+ * rename history (the readers of the former `BatchRenameHistoryPrefs`, T17). The favorites, the recent items and the
+ * switch "Record recent items" of the path menu (docs/explorer/ROADMAP.md D4 / D9, T5 / T6) are settings of this
+ * category as well, so they are exported with it.
  *
  * zh-CN: 设置 > 文件管理器 (ROADMAP P2.2, 附录 A.1 `explorer`): 工作目录 (导入时目录不存在则提出部署项 "创建工作目录", D20 / 附录 C
  * Q1), 隐藏文件, 文件扩展名, 回放历史开关, 新文件默认前缀, 批量重命名历史保留批数 (原 `BatchRenameHistoryPrefs` 的读取函数, T17).
+ * 路径菜单的收藏, 最近访问与开关 "记录最近访问" (docs/explorer/ROADMAP.md D4 / D9, T5 / T6) 也属于本分类, 随分类导出.
  */
 object ExplorerKeys : SettingsDomain {
 
@@ -88,14 +94,53 @@ object ExplorerKeys : SettingsDomain {
     @JvmField
     val EXPLORER_DIR_ASCENDING = SettingKey.Bool(name = "org.autojs.autojs.ui.viewmodel.ExplorerItemManager\$SortConfig.dir_ascending", category = EXPLORER, default = SettingDefault.of(true))
 
+    // The favorites and the recent items of the path menu (docs/explorer/ROADMAP.md P2.1, T5 / T6). The lists are read
+    // and changed through favorites() / editFavorites() and recentItems() / editRecentItems() below.
+    // zh-CN: 路径菜单的收藏与最近访问 (docs/explorer/ROADMAP.md P2.1, T5 / T6). 列表经下方的 favorites() / editFavorites() 与
+    // recentItems() / editRecentItems() 读取与修改.
+
+    /**
+     * The favorites, a JSON array that [ExplorerFavoriteList.CODEC] reads and writes (at most 50, D4).
+     * zh-CN: 收藏, 由 [ExplorerFavoriteList.CODEC] 读写的 JSON 数组 (最多 50 条, D4).
+     */
+    @JvmField
+    val EXPLORER_FAVORITES = SettingKey.Json(
+        R.string.key_explorer_favorites, EXPLORER, SettingType.Json(ExplorerFavoriteList.CODEC), SettingDefault.of(emptyList()),
+    )
+
+    /**
+     * The recent directories and files, newest first, a JSON array that [ExplorerRecentList.CODEC] reads and writes
+     * (at most 10 of each, D9).
+     * zh-CN: 最近访问的目录与文件, 最新的在前, 由 [ExplorerRecentList.CODEC] 读写的 JSON 数组 (各最多 10 条, D9).
+     */
+    @JvmField
+    val EXPLORER_RECENT_ITEMS = SettingKey.Json(
+        R.string.key_explorer_recent_items, EXPLORER, SettingType.Json(ExplorerRecentList.CODEC), SettingDefault.of(emptyList()),
+    )
+
+    /**
+     * The switch "Record recent items" (on by default, D9); off stops recording and keeps the entries (T6).
+     * zh-CN: 开关 "记录最近访问" (默认开, D9); 关闭后停止记录并保留已有条目 (T6).
+     */
+    @JvmField
+    val EXPLORER_RECENT_HISTORY = SettingKey.Bool(
+        R.string.key_explorer_recent_history, EXPLORER,
+        boolResource(R.bool.pref_explorer_recent_history, "pref_explorer_recent_history"),
+    )
+
     override val keys: List<PrefKey<*>> = listOf(
         WORKING_DIRECTORY, HIDDEN_FILES, FILE_EXTENSIONS, EXPLORER_PLAYBACK_HISTORY, EXPLORER_FILE_DEFAULT_PREFIX, BATCH_RENAME_HISTORY_RETENTION,
         EXPLORER_FILE_SORT_TYPE, EXPLORER_DIR_SORT_TYPE, EXPLORER_FILE_ASCENDING, EXPLORER_DIR_ASCENDING,
+        EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
     )
 
     override val names: List<RegisteredName> = valueConstants(*HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES) +
             // Entries of the page that hold no value.
-            excludedNames(R.string.key_change_working_dir, R.string.key_clear_explorer_playback_history)
+            excludedNames(R.string.key_change_working_dir, R.string.key_clear_explorer_playback_history, R.string.key_clear_explorer_recent_history)
+
+    // One read-modify-write of the favorites or the recent items at a time.
+    // zh-CN: 收藏或最近访问的读改写每次只进行一个.
+    private val listLock = Any()
 
     /** The former `Pref.isHiddenFilesShown`: only the "show" key shows hidden files (R2). */
     @JvmStatic
@@ -127,5 +172,78 @@ object ExplorerKeys : SettingsDomain {
     fun setBatchRenameHistoryRetention(value: Int) {
         require(value in BatchRenameJournalStore.RETENTION_CHOICES) { "Unsupported retention $value" }
         BATCH_RENAME_HISTORY_RETENTION.set(value)
+    }
+
+    /**
+     * The stored favorites; empty when there are none or the stored value cannot be read.
+     * zh-CN: 存储的收藏; 没有或存储值无法读取时为空.
+     */
+    @JvmStatic
+    fun favorites(): ExplorerFavoriteList = ExplorerFavoriteList(readList(EXPLORER_FAVORITES))
+
+    /**
+     * Runs [block] on the stored favorites and stores them when it changed them (for example
+     * `editFavorites { it.add(path, directory, workingDirectory) }`); the result of [block] comes back.
+     * zh-CN: 对存储的收藏执行 [block], 有变化时写回 (例如 `editFavorites { it.add(path, directory, workingDirectory) }`); 返回 [block]
+     * 的结果.
+     */
+    @JvmStatic
+    fun <T> editFavorites(block: (ExplorerFavoriteList) -> T): T = synchronized(listLock) {
+        val list = favorites()
+        val before = list.entries
+        block(list).also { if (list.entries != before) EXPLORER_FAVORITES.set(list.entries) }
+    }
+
+    /**
+     * The stored recent items; empty when there are none or the stored value cannot be read.
+     * zh-CN: 存储的最近访问; 没有或存储值无法读取时为空.
+     */
+    @JvmStatic
+    fun recentItems(): ExplorerRecentList = ExplorerRecentList(readList(EXPLORER_RECENT_ITEMS))
+
+    /**
+     * Runs [block] on the stored recent items and stores them when it changed them (for example
+     * `editRecentItems { it.prune(exists) }` on an IO thread); the result of [block] comes back.
+     * zh-CN: 对存储的最近访问执行 [block], 有变化时写回 (例如在 IO 线程执行 `editRecentItems { it.prune(exists) }`); 返回 [block]
+     * 的结果.
+     */
+    @JvmStatic
+    fun <T> editRecentItems(block: (ExplorerRecentList) -> T): T = synchronized(listLock) {
+        val list = recentItems()
+        val before = list.entries
+        block(list).also { if (list.entries != before) EXPLORER_RECENT_ITEMS.set(list.entries) }
+    }
+
+    /**
+     * Records a visit of [path] when the switch "Record recent items" is on ([ExplorerRecentList.record]); false when
+     * nothing was written (switched off, an invalid path or the same visit again).
+     * zh-CN: 开关 "记录最近访问" 打开时记录 [path] 的一次访问; 没有写入时 (开关关闭, 路径无效或重复同一次访问) 返回 false.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun recordRecentItem(path: String, directory: Boolean, at: Long = System.currentTimeMillis()): Boolean {
+        val enabled = EXPLORER_RECENT_HISTORY.get()
+        if (!enabled) return false
+        return editRecentItems { it.record(path, directory, enabled, at) }
+    }
+
+    /**
+     * Removes the stored recent items (Settings > File manager > "Clear recent items"); the number of entries there
+     * were. The switch stays as it is.
+     * zh-CN: 删除存储的最近访问 (设置 > 文件管理器 > "清除最近访问"), 返回原有条目数. 开关保持不变.
+     */
+    @JvmStatic
+    fun clearRecentItems(): Int = synchronized(listLock) {
+        val count = recentItems().size
+        if (EXPLORER_RECENT_ITEMS.isStored()) EXPLORER_RECENT_ITEMS.remove()
+        count
+    }
+
+    // A value of another type (written by hand or by a broken import) reads as no list instead of throwing.
+    // zh-CN: 其他类型的值 (手工写入或损坏的导入) 读作没有列表, 而不是抛出异常.
+    private fun <E : Any> readList(key: SettingKey.Json<List<E>>): List<E> = try {
+        key.get()
+    } catch (_: ClassCastException) {
+        emptyList()
     }
 }

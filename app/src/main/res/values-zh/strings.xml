@@ -1025,6 +1025,7 @@
     <string name="summary_auto_reconnect">意外断开后自动重连. 任一方显式断开连接后不再重连</string>
     <string name="summary_bun_ui_compose_grant">允许脚本渲染 Compose 窗口, 对话框及悬浮窗</string>
     <string name="summary_bun_ui_layout_grant">允许脚本打开和更新原生布局窗口</string>
+    <string name="summary_clear_explorer_recent_history">清除路径菜单中最近访问的目录与文件记录</string>
     <string name="summary_clear_media_playback_history">清除宿主保存的全部媒体播放位置</string>
     <string name="summary_clear_plugin_center_cache">在线索引, 已安装插件信息, 下载的安装包与图标, 需要时重新获取</string>
     <string name="summary_code_editor_settings">打开完整的代码编辑器设置页面</string>
@@ -1083,6 +1084,7 @@
     <string name="summary_plugin_no_launch_page">当前插件没有启动页</string>
     <string name="summary_reconnect_client">\"重新连接\" 断开此连接并由 VSCode 自动重新建立 (需插件 1.1.0+); \"断开连接\" 关闭连接且不再自动重连</string>
     <string name="summary_reconnect_on_network_change">重连期间, 网络恢复可用时立即重试</string>
+    <string name="summary_record_explorer_recent_history">在路径菜单中列出最近访问的目录与文件, 各保留 10 条. 关闭后不再记录</string>
     <string name="summary_restore_connection_on_launch">应用启动时重新连接上次的服务端 (显式断开连接后除外)</string>
     <string name="summary_restore_server_on_launch">应用启动时重新开始监听 (显式停止后除外)</string>
     <string name="summary_retention_policies">版本历史, 回收站与紧急草稿的保留天数与容量上限</string>
@@ -1407,6 +1409,7 @@
     <string name="text_cleaning_in_progress">正在清理, 请稍候</string>
     <string name="text_cleaning_workspace">正在清理工作区</string>
     <string name="text_clear">清空</string>
+    <string name="text_clear_explorer_recent_history">清除最近访问</string>
     <string name="text_clear_file_selection">清空文件选择</string>
     <string name="text_clear_media_playback_history">清除媒体播放历史</string>
     <string name="text_clear_node_cache">清除节点缓存</string>
@@ -1913,6 +1916,7 @@
     <string name="text_explorer_extensions_except_scripts">脚本除外</string>
     <string name="text_explorer_extensions_hidden">全部隐藏</string>
     <string name="text_explorer_extensions_visible">全部显示</string>
+    <string name="text_explorer_favorites_limit_reached">收藏已达上限 %1$d 条, 请先移除不需要的收藏</string>
     <string name="text_explorer_forward">前进</string>
     <string name="text_explorer_home">回到首页</string>
     <string name="text_explorer_path_menu">浏览与导航</string>
@@ -2877,6 +2881,7 @@
     <string name="text_reconnect_now">立即重连</string>
     <string name="text_reconnect_on_network_change">网络变化时重试</string>
     <string name="text_reconnecting_with_attempts">重连中 (已尝试 %d 次)</string>
+    <string name="text_record_explorer_recent_history">记录最近访问</string>
     <string name="text_record_finished">录制完成</string>
     <string name="text_record_media_playback_progress">记录媒体播放进度</string>
     <string name="text_record_prompt">录制提示</string>

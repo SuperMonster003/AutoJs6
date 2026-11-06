@@ -275,6 +275,15 @@ object MiscStateKeys : SettingsDomain {
         name = "ExplorerView.explorer_history", type = SettingType.Json(SettingsJson.ARRAY), default = SettingDefault.of(emptyList()),
     )
 
+    /**
+     * The section "More" of the path menu of the file manager is expanded (docs/explorer/ROADMAP.md D6 / T9); collapsed
+     * until the user expands it, remembered on this device and not exported with the "File manager" category.
+     * zh-CN: 文件管理器路径菜单的 "更多" 区段已展开 (docs/explorer/ROADMAP.md D6 / T9); 用户展开前为收起, 只在本机记住, 不随
+     * "文件管理器" 分类导出.
+     */
+    @JvmField
+    val EXPLORER_PATH_MENU_MORE_EXPANDED = StateKey.bool(R.string.key_explorer_path_menu_more_expanded, default = SettingDefault.of(false))
+
     // ---------------------------------------------------------------------- layout inspector and accessibility (P4.2)
 
     /** One-time introductions of the field and selector query modes (`QueryModeStore`). */
@@ -318,7 +327,7 @@ object MiscStateKeys : SettingsDomain {
         COLOR_SELECT_LIBRARY_NAME, COLOR_SELECT_ITEM_NAME,
         THEME_COLOR_SCRIPT_UNDO, INTELLIGENT_COLOR_ACTIVE_SNAPSHOT, INTELLIGENT_COLOR_RUNTIME_STATE, INTELLIGENT_COLOR_SCRIPT_STATE,
         CIRCULAR_MENU_LAST_ORIENTATION,
-        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY,
+        EXPLORER_VIEW_PAGE_STATE, EXPLORER_VIEW_CURRENT, EXPLORER_VIEW_ROOT, EXPLORER_VIEW_HISTORY, EXPLORER_PATH_MENU_MORE_EXPANDED,
         LAYOUT_INSPECTOR_FIELD_MODE_INTRODUCED, LAYOUT_INSPECTOR_SELECTOR_MODE_INTRODUCED, LAYOUT_INSPECTOR_QUERY_HISTORY,
         ENABLE_OBSERVE_KEY, A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD,
     )

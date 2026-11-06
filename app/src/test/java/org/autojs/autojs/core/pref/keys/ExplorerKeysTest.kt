@@ -1,6 +1,9 @@
 package org.autojs.autojs.core.pref.keys
 
 import org.autojs.autojs.core.pref.DeploymentKind
+import org.autojs.autojs.core.pref.SettingCategory
+import org.autojs.autojs.core.pref.SettingKind
+import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -19,8 +22,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
 
     @Test
     fun workingDirectoryDefaultsToTheResourceAndDeploysADirectory() {
-        // 10 since P4.2 declared the four sort keys of ExplorerItemManager.SortConfig (appendix C Q18).
-        assertEquals(10, ExplorerKeys.keys.size)
+        // 10 since P4.2 declared the four sort keys of ExplorerItemManager.SortConfig (appendix C Q18), 13 since the
+        // favorites, the recent items and their switch (docs/explorer/ROADMAP.md P2.1).
+        assertEquals(13, ExplorerKeys.keys.size)
         assertEquals("/Scripts", ExplorerKeys.WORKING_DIRECTORY.get())
         assertEquals(DeploymentKind.CREATE_DIRECTORY, ExplorerKeys.WORKING_DIRECTORY.deployment)
         assertFalse(ExplorerKeys.WORKING_DIRECTORY.isStored())
@@ -71,6 +75,80 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         store.put(ExplorerKeys.BATCH_RENAME_HISTORY_RETENTION.name, 33)
         assertEquals(20, ExplorerKeys.batchRenameHistoryRetention())
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setBatchRenameHistoryRetention(33) }
+    }
+
+    @Test
+    fun favoritesAndRecentItemsAreJsonSettingsOfTheFileManager() {
+        listOf(ExplorerKeys.EXPLORER_FAVORITES, ExplorerKeys.EXPLORER_RECENT_ITEMS, ExplorerKeys.EXPLORER_RECENT_HISTORY).forEach {
+            assertEquals(it.name, SettingCategory.EXPLORER, it.category)
+            assertFalse(it.name, it.isStored())
+        }
+        assertEquals(key("key_explorer_favorites"), ExplorerKeys.EXPLORER_FAVORITES.name)
+        assertEquals(key("key_explorer_recent_items"), ExplorerKeys.EXPLORER_RECENT_ITEMS.name)
+        assertEquals(key("key_explorer_recent_history"), ExplorerKeys.EXPLORER_RECENT_HISTORY.name)
+        assertEquals("json", ExplorerKeys.EXPLORER_FAVORITES.type.tag)
+        assertEquals("[]", ExplorerKeys.EXPLORER_FAVORITES.defaultText)
+        assertEquals("[]", ExplorerKeys.EXPLORER_RECENT_ITEMS.defaultText)
+        // On by default (D9, res/values/bools.xml).
+        assertTrue(ExplorerKeys.EXPLORER_RECENT_HISTORY.get())
+        assertEquals(0, ExplorerKeys.favorites().size)
+        assertTrue(ExplorerKeys.recentItems().isEmpty)
+        // The expanded state of the path menu is a remembered state (T9): `other`, collapsed by default.
+        assertEquals(key("key_explorer_path_menu_more_expanded"), MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.name)
+        assertEquals(SettingKind.STATE, MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.kind)
+        assertEquals(SettingCategory.OTHER, MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.category)
+        assertFalse(MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.get())
+    }
+
+    @Test
+    fun editingTheFavoritesWritesOnlyAChange() {
+        val name = ExplorerKeys.EXPLORER_FAVORITES.name
+        assertEquals(ExplorerFavoriteList.AddResult.ADDED, ExplorerKeys.editFavorites { it.add("/sdcard/Scripts/demo/", true, "/sdcard/Scripts", at = 5L) })
+        assertEquals("[{\"path\":\"/sdcard/Scripts/demo\",\"name\":\"demo\",\"directory\":true,\"addedAt\":5}]", store.getString(name, null))
+        // No change, no write: a text written in another layout stays as it is.
+        val handWritten = "[{\"path\": \"/sdcard/Scripts/demo\", \"name\": \"demo\", \"directory\": true, \"addedAt\": 5}]"
+        store.edit { put(name, handWritten) }
+        assertEquals(ExplorerFavoriteList.AddResult.ALREADY_ADDED, ExplorerKeys.editFavorites { it.add("/sdcard/Scripts/demo", true, null) })
+        assertEquals(ExplorerFavoriteList.AddResult.WORKING_DIRECTORY, ExplorerKeys.editFavorites { it.add("/sdcard/Scripts", true, "/sdcard/Scripts/") })
+        assertTrue(ExplorerKeys.editFavorites { "/sdcard/Scripts/demo" in it })
+        assertEquals(handWritten, store.getString(name, null))
+        assertTrue(ExplorerKeys.editFavorites { it.rename("/sdcard/Scripts/demo", "Demo") })
+        assertEquals("Demo", ExplorerKeys.favorites().find("/sdcard/Scripts/demo")?.name)
+        // A value that is no list of favorites reads as none.
+        store.edit { put(name, "{\"path\": \"/a\"}") }
+        assertEquals(0, ExplorerKeys.favorites().size)
+        store.edit { put(name, 3) }
+        assertEquals(0, ExplorerKeys.favorites().size)
+    }
+
+    @Test
+    fun recentItemsAreRecordedOnlyWhileTheSwitchIsOn() {
+        val name = ExplorerKeys.EXPLORER_RECENT_ITEMS.name
+        assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Scripts", true, at = 1L))
+        assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Scripts/main.js", false, at = 2L))
+        assertFalse(ExplorerKeys.recordRecentItem("/sdcard/Scripts/main.js", false, at = 2L))
+        val written = store.getString(name, null)
+        assertEquals(
+            "[{\"path\":\"/sdcard/Scripts/main.js\",\"directory\":false,\"at\":2},{\"path\":\"/sdcard/Scripts\",\"directory\":true,\"at\":1}]",
+            written,
+        )
+        // Off: nothing is recorded and the entries stay (T6).
+        ExplorerKeys.EXPLORER_RECENT_HISTORY.set(false)
+        assertFalse(ExplorerKeys.recordRecentItem("/sdcard/Download", true, at = 3L))
+        assertEquals(written, store.getString(name, null))
+        assertEquals(2, ExplorerKeys.recentItems().size)
+        // Pruning writes back only when an entry went.
+        assertFalse(ExplorerKeys.editRecentItems { it.prune { true } })
+        assertTrue(ExplorerKeys.editRecentItems { it.prune { entry -> entry.directory } })
+        assertEquals(listOf("/sdcard/Scripts"), ExplorerKeys.recentItems().entries.map { it.path })
+        // Clearing removes the stored list and keeps the switch.
+        assertEquals(1, ExplorerKeys.clearRecentItems())
+        assertFalse(ExplorerKeys.EXPLORER_RECENT_ITEMS.isStored())
+        assertEquals(0, ExplorerKeys.clearRecentItems())
+        assertFalse(ExplorerKeys.EXPLORER_RECENT_HISTORY.get())
+        ExplorerKeys.EXPLORER_RECENT_HISTORY.set(true)
+        assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Download/", true, at = 4L))
+        assertEquals(listOf("/sdcard/Download"), ExplorerKeys.recentItems().entries.map { it.path })
     }
 
     private fun extensions() = listOf(

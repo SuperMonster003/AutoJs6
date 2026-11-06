@@ -1029,6 +1029,7 @@
     <string name="summary_auto_reconnect">Автоматически переподключаться после неожиданного разрыва. Явное отключение с любой стороны соблюдается</string>
     <string name="summary_bun_ui_compose_grant">Разрешить окна, диалоги и наложения Compose</string>
     <string name="summary_bun_ui_layout_grant">Разрешить скриптам открывать и обновлять нативные окна</string>
+    <string name="summary_clear_explorer_recent_history">Удалить недавние каталоги и файлы из меню пути</string>
     <string name="summary_clear_media_playback_history">Удалить все позиции воспроизведения, сохранённые хостом</string>
     <string name="summary_clear_plugin_center_cache">Онлайн-индекс, сведения об установленных плагинах, загруженные пакеты и значки; загружаются заново при необходимости</string>
     <string name="summary_code_editor_settings">Открыть полную страницу настроек редактора кода</string>
@@ -1087,6 +1088,7 @@
     <string name="summary_plugin_no_launch_page">У текущего плагина нет страницы запуска</string>
     <string name="summary_reconnect_client">\"Переподключить\" разрывает это соединение и позволяет VSCode восстановить его автоматически (расширение 1.1.0+); \"Отключить\" закрывает его без автоматического переподключения</string>
     <string name="summary_reconnect_on_network_change">Во время переподключения повторять попытку сразу, как только сеть станет доступна</string>
+    <string name="summary_record_explorer_recent_history">Показывать в меню пути недавно открытые каталоги и файлы, по 10 каждого вида. Пока параметр выключен, ничего не записывается</string>
     <string name="summary_restore_connection_on_launch">При запуске приложения подключаться к последнему серверу, если подключение не было разорвано явно</string>
     <string name="summary_restore_server_on_launch">При запуске приложения снова начинать прослушивание, если сервер не был остановлен явно</string>
     <string name="summary_retention_policies">Сроки хранения и ограничения размера для истории версий, корзины и аварийных черновиков</string>
@@ -1411,6 +1413,7 @@
     <string name="text_cleaning_in_progress">Идет очистка, подождите</string>
     <string name="text_cleaning_workspace">Очистка рабочей области</string>
     <string name="text_clear">Очистить</string>
+    <string name="text_clear_explorer_recent_history">Очистить недавние элементы</string>
     <string name="text_clear_file_selection">Очистить выбор файла</string>
     <string name="text_clear_media_playback_history">Очистить историю воспроизведения медиа</string>
     <string name="text_clear_node_cache">Очистить кэш узлов</string>
@@ -1916,6 +1919,7 @@
     <string name="text_explorer_extensions_except_scripts">Кроме скриптов</string>
     <string name="text_explorer_extensions_hidden">Скрывать все</string>
     <string name="text_explorer_extensions_visible">Показывать все</string>
+    <string name="text_explorer_favorites_limit_reached">В избранном может быть не больше %1$d элементов. Удалите ненужные, прежде чем добавлять новые</string>
     <string name="text_explorer_forward">Вперёд</string>
     <string name="text_explorer_home">Домой</string>
     <string name="text_explorer_path_menu">Просмотр и навигация</string>
@@ -2880,6 +2884,7 @@
     <string name="text_reconnect_now">Переподключить сейчас</string>
     <string name="text_reconnect_on_network_change">Повторять при смене сети</string>
     <string name="text_reconnecting_with_attempts">Переподключение (попыток: %d)</string>
+    <string name="text_record_explorer_recent_history">Запоминать недавние элементы</string>
     <string name="text_record_finished">Запись завершена</string>
     <string name="text_record_media_playback_progress">Записывать прогресс воспроизведения медиа</string>
     <string name="text_record_prompt">Запрос записи</string>

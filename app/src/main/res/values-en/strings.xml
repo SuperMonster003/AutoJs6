@@ -1026,6 +1026,7 @@
     <string name="summary_auto_reconnect">Reconnect automatically after an unexpected disconnect. An explicit disconnect on either side is respected</string>
     <string name="summary_bun_ui_compose_grant">Allow scripts to render Compose windows, dialogs and overlays</string>
     <string name="summary_bun_ui_layout_grant">Allow scripts to open and update native layout windows</string>
+    <string name="summary_clear_explorer_recent_history">Delete the recent directories and files of the path menu</string>
     <string name="summary_clear_media_playback_history">Delete every playback position saved by the host</string>
     <string name="summary_clear_plugin_center_cache">Online index, installed plugin info, downloaded packages and icons; fetched again when needed</string>
     <string name="summary_code_editor_settings">Open the full code editor settings page</string>
@@ -1084,6 +1085,7 @@
     <string name="summary_plugin_no_launch_page">No launch page for current plugin</string>
     <string name="summary_reconnect_client">Reconnect drops this connection and lets VSCode re-establish it automatically (extension 1.1.0+); Disconnect closes it without automatic reconnection</string>
     <string name="summary_reconnect_on_network_change">While reconnecting, retry immediately when a network becomes available</string>
+    <string name="summary_record_explorer_recent_history">List the directories and files you visited recently in the path menu, 10 of each. Nothing is recorded while this is off</string>
     <string name="summary_restore_connection_on_launch">Reconnect to the last server when the app starts, unless the connection was disconnected explicitly</string>
     <string name="summary_restore_server_on_launch">Listen again when the app starts, unless the server was stopped explicitly</string>
     <string name="summary_retention_policies">Retention days and size limits for version history, trash and emergency drafts</string>
@@ -1408,6 +1410,7 @@
     <string name="text_cleaning_in_progress">Cleaning up, please wait</string>
     <string name="text_cleaning_workspace">Cleaning workspace</string>
     <string name="text_clear">Clear</string>
+    <string name="text_clear_explorer_recent_history">Clear recent items</string>
     <string name="text_clear_file_selection">Clear file selection</string>
     <string name="text_clear_media_playback_history">Clear media playback history</string>
     <string name="text_clear_node_cache">Clear node cache</string>
@@ -1913,6 +1916,7 @@
     <string name="text_explorer_extensions_except_scripts">Except scripts</string>
     <string name="text_explorer_extensions_hidden">Hide all</string>
     <string name="text_explorer_extensions_visible">Show all</string>
+    <string name="text_explorer_favorites_limit_reached">Favorites are limited to %1$d items. Remove some before adding more</string>
     <string name="text_explorer_forward">Forward</string>
     <string name="text_explorer_home">Home</string>
     <string name="text_explorer_path_menu">Browse and navigate</string>
@@ -2877,6 +2881,7 @@
     <string name="text_reconnect_now">Reconnect now</string>
     <string name="text_reconnect_on_network_change">Retry on network change</string>
     <string name="text_reconnecting_with_attempts">Reconnecting (%d attempts)</string>
+    <string name="text_record_explorer_recent_history">Record recent items</string>
     <string name="text_record_finished">Recording finished</string>
     <string name="text_record_media_playback_progress">Record media playback progress</string>
     <string name="text_record_prompt">Recording prompt</string>
