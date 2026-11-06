@@ -2,8 +2,10 @@
 <resources>
     <string name="summary_bun_batchrename_control_grant">Allow renaming files in batches through the Batch Rename plugin, undoing batches and managing their history and presets.</string>
     <string name="summary_bun_gallery_control_grant">Allow picking, viewing, editing and converting images through the 3-Maple Image plugin.</string>
+    <string name="summary_bun_mediastudio_control_grant">Allow processing video and audio and managing tasks through the 3-Slate Studio plugin. Recording also needs the matching screen capture and screen recording grants.</string>
     <string name="summary_bun_theme_control_grant">Allow reading and changing the AutoJs6 theme color, including activating color libraries.</string>
     <string name="text_bun_batchrename_control_grant">Bun batch rename</string>
     <string name="text_bun_gallery_control_grant">Bun gallery</string>
+    <string name="text_bun_mediastudio_control_grant">Bun video and audio</string>
     <string name="text_bun_theme_control_grant">Bun theme color</string>
 </resources>

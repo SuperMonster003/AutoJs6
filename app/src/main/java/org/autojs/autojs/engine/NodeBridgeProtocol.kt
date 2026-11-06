@@ -733,6 +733,8 @@ object NodeBridgeModules {
     const val BATCH_RENAME = NodeBridgePermissionManifest.BATCH_RENAME
     /** The 3-Prism Camera module (3-Prism Camera roadmap P1.5). zh-CN: 3-Prism Camera 模块 (3-Prism Camera 路线图 P1.5). */
     const val CAMERA = NodeBridgePermissionManifest.CAMERA
+    /** Rhino's video / audio of 3-Slate Studio (3-Slate Studio roadmap P1.6, Q22 (B)). zh-CN: 3-Slate Studio 的 Rhino video / audio (3-Slate Studio 路线图 P1.6, Q22 (B)). */
+    const val MEDIA_STUDIO = RuntimeMediaStudioBridge.MODULE
 
     /** `dismissAll` cancels the execution's toasts (api-coverage P3.3). zh-CN: `dismissAll` 取消本执行的 toast (api-coverage P3.3). */
     val toastMethods = setOf("showToast", "toast", "dismissAll")
@@ -932,6 +934,7 @@ object NodeBridgeModules {
         GALLERY to RuntimeOperationClients.METHODS,
         BATCH_RENAME to RuntimeOperationClients.METHODS,
         CAMERA to RuntimeCameraBridge.methods,
+        MEDIA_STUDIO to RuntimeOperationClients.METHODS,
         PLUGIN_TOOLS to pluginToolsMethods,
     ) + RuntimeSystemBridge.methodsByModule + RuntimeAutomationBridge.methodsByModule
 
@@ -1051,6 +1054,12 @@ class AndroidNodeBridgeCapabilityProvider(
         RuntimeCameraBridge(appContext, ::resolveAndroidFile, { engineInfo.sourceName.ifBlank { null } }) { bitmap, source -> registerImage(bitmap, source).toJson() }
     }
     internal fun closeCameraClient(id: String) { if (cameraBridge.isInitialized()) cameraBridge.value.closeClient(id) }
+    private val mediaStudioScopeLock = Any()
+    private var mediaStudioScopeClosed = false
+    private val mediaStudioBridge = lazy {
+        RuntimeMediaStudioBridge(appContext, ::resolveAndroidFile, engineInfo.engineName, screenCapture) { bitmap, source -> registerImage(bitmap, source).toJson() }
+    }
+    internal fun closeMediaStudioClient(id: String) { if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.closeClient(id) }
     private val terminalScopeLock = Any()
     private var terminalScopeClosed = false
     private val terminalBridge = lazy { RuntimeTerminalBridge(appContext, engineInfo.cwd) }
@@ -1365,6 +1374,11 @@ class AndroidNodeBridgeCapabilityProvider(
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Camera execution has ended")))
                 else bridge.route(request, auditedCallback)
             }
+            request.module == NodeBridgeModules.MEDIA_STUDIO && request.method in RuntimeOperationClients.METHODS -> {
+                val bridge = synchronized(mediaStudioScopeLock) { if (mediaStudioScopeClosed) null else mediaStudioBridge.value }
+                if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Media studio execution has ended")))
+                else bridge.dispatch(request, auditedCallback)
+            }
             request.module == NodeBridgeModules.SPEECH && request.method in RuntimeSpeechBridge.methods -> {
                 val bridge = synchronized(speechScopeLock) { if (speechScopeClosed) null else speechBridge.value }
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Speech execution has ended")))
@@ -1468,6 +1482,9 @@ class AndroidNodeBridgeCapabilityProvider(
         synchronized(galleryScopeLock) { galleryScopeClosed = true; if (galleryBridge.isInitialized()) galleryBridge.value.close() }
         synchronized(batchRenameScopeLock) { batchRenameScopeClosed = true; if (batchRenameBridge.isInitialized()) batchRenameBridge.value.close() }
         synchronized(cameraScopeLock) { cameraScopeClosed = true; if (cameraBridge.isInitialized()) cameraBridge.value.close() }
+        // Before screenCapture.close(): running recordings are saved, not cancelled (as at Rhino's script exit).
+        // zh-CN: 在 screenCapture.close() 之前: 进行中的录制被保存而不是取消 (同 Rhino 的脚本退出).
+        synchronized(mediaStudioScopeLock) { mediaStudioScopeClosed = true; if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.close() }
         synchronized(speechScopeLock) { speechScopeClosed = true; if (speechBridge.isInitialized()) speechBridge.value.close() }
         synchronized(ttsScopeLock) { ttsScopeClosed = true; if (ttsBridge.isInitialized()) ttsBridge.value.close() }
         if (composeBridge.isInitialized()) composeBridge.value.close()

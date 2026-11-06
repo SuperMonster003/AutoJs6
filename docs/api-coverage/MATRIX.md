@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1693 | 369 | 0 | 1932 | 0 | 1 |
-| Node Worker | 1693 | 366 | 0 | 1935 | 0 | 1 |
-| Bun | 0 | 377 | 1682 | 1935 | 0 | 1 |
+| Node main | 1693 | 369 | 0 | 1872 | 0 | 61 |
+| Node Worker | 1693 | 366 | 0 | 1875 | 0 | 61 |
+| Bun | 0 | 377 | 1682 | 1875 | 0 | 61 |
 
 | 列 | 取值 |
 |---|---|
@@ -40,7 +40,6 @@
 | java-prototype | not-portable: java-prototype | 5 | 5 | 5 | java module handles (java.create / java.callInstance / java.callStatic) |
 | java-prototype-layout-inflater | not-portable: java-prototype | 1 | 1 | 1 | ui.inflate / ui.createView |
 | java-prototype-objects | not-portable: java-prototype | 879 | 879 | 879 |  |
-| media-studio-rhino-only | not-portable: rhino-only | 60 | 60 | 60 | engines.execScript of a Rhino script that calls video / audio, events.broadcast between the scripts; Node keeps its own screen_recorder / recorder bridge |
 | native-base64 | not-portable: runtime-native | 0 | 2 | 2 | Buffer.from(text).toString("base64") / Buffer.from(data, "base64"), atob / btoa |
 | native-crypto | not-portable: runtime-native | 8 | 8 | 8 | node:crypto KeyObject / generateKeyPair, WebCrypto (globalThis.crypto.subtle) |
 | native-http | not-portable: runtime-native | 16 | 16 | 18 | global fetch (Node / Bun), node:http; autojs6:fetch for host proxy / certificate policy |
@@ -136,7 +135,7 @@
 | alarms.ringtones | 2 | 0 | 0 | - | 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
 | alarms.system | 9 | 0 | 0 | - | 0 | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
 | app | 43 | 43 | 43 | 41 / 41 | 43 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
-| audio | 20 | 0 | 0 | - | 0 | 0 / 20 / 0 | 0 / 20 / 0 | 0 / 20 / 0 |
+| audio | 20 | 0 | 0 | - | 0 | 0 / 0 / 20 | 0 / 0 / 20 | 0 / 0 / 20 |
 | auto | 38 | 38 | 38 | 35 / 35 | 38 | 38 / 0 / 0 | 38 / 0 / 0 | 38 / 0 / 0 |
 | autojs | 21 | 21 | 21 | 21 / 21 | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | autojs.version | 7 | 7 | 7 | 7 / 7 | 7 | 7 / 0 / 0 | 7 / 0 / 0 | 7 / 0 / 0 |
@@ -212,8 +211,8 @@
 | util.morseCode | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | util.version | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | util.versionCodes | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
-| video | 36 | 0 | 0 | - | 0 | 0 / 36 / 0 | 0 / 36 / 0 | 0 / 36 / 0 |
-| video.subtitles | 4 | 0 | 0 | - | 0 | 0 / 4 / 0 | 0 / 4 / 0 | 0 / 4 / 0 |
+| video | 36 | 0 | 0 | - | 0 | 0 / 0 / 36 | 0 / 0 / 36 | 0 / 0 / 36 |
+| video.subtitles | 4 | 0 | 0 | - | 0 | 0 / 0 / 4 | 0 / 0 / 4 | 0 / 0 / 4 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
@@ -1688,26 +1687,26 @@
 
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
-| `audio.MediaStudioError` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.cancelAll` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.concat` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.concatAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.convert` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.convertAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.isAvailable` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.mix` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.mixAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.probe` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.probeAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.record` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.speed` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.speedAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.tasks` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.trim` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.trimAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.version` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.volume` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `audio.volumeAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
+| `audio.MediaStudioError` | pending | pending | pending |
+| `audio.cancelAll` | pending | pending | pending |
+| `audio.concat` | pending | pending | pending |
+| `audio.concatAsync` | pending | pending | pending |
+| `audio.convert` | pending | pending | pending |
+| `audio.convertAsync` | pending | pending | pending |
+| `audio.isAvailable` | pending | pending | pending |
+| `audio.mix` | pending | pending | pending |
+| `audio.mixAsync` | pending | pending | pending |
+| `audio.probe` | pending | pending | pending |
+| `audio.probeAsync` | pending | pending | pending |
+| `audio.record` | pending | pending | pending |
+| `audio.speed` | pending | pending | pending |
+| `audio.speedAsync` | pending | pending | pending |
+| `audio.tasks` | pending | pending | pending |
+| `audio.trim` | pending | pending | pending |
+| `audio.trimAsync` | pending | pending | pending |
+| `audio.version` | pending | pending | pending |
+| `audio.volume` | pending | pending | pending |
+| `audio.volumeAsync` | pending | pending | pending |
 
 ### base64
 
@@ -2408,48 +2407,48 @@
 
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
-| `video.MediaStudioError` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.burnSubtitles` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.burnSubtitlesAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.cancelAll` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.compose` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.composeAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.concat` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.concatAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.extractAudio` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.extractAudioAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.frame` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.frameAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.frames` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.framesAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.isAvailable` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.overlay` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.overlayAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.probe` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.probeAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.record` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.removeAudio` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.removeAudioAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.speed` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.speedAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.tasks` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.thumbnail` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.thumbnailAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.toGif` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.toGifAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.transcode` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.transcodeAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.transform` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.transformAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.trim` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.trimAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.version` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
+| `video.MediaStudioError` | pending | pending | pending |
+| `video.burnSubtitles` | pending | pending | pending |
+| `video.burnSubtitlesAsync` | pending | pending | pending |
+| `video.cancelAll` | pending | pending | pending |
+| `video.compose` | pending | pending | pending |
+| `video.composeAsync` | pending | pending | pending |
+| `video.concat` | pending | pending | pending |
+| `video.concatAsync` | pending | pending | pending |
+| `video.extractAudio` | pending | pending | pending |
+| `video.extractAudioAsync` | pending | pending | pending |
+| `video.frame` | pending | pending | pending |
+| `video.frameAsync` | pending | pending | pending |
+| `video.frames` | pending | pending | pending |
+| `video.framesAsync` | pending | pending | pending |
+| `video.isAvailable` | pending | pending | pending |
+| `video.overlay` | pending | pending | pending |
+| `video.overlayAsync` | pending | pending | pending |
+| `video.probe` | pending | pending | pending |
+| `video.probeAsync` | pending | pending | pending |
+| `video.record` | pending | pending | pending |
+| `video.removeAudio` | pending | pending | pending |
+| `video.removeAudioAsync` | pending | pending | pending |
+| `video.speed` | pending | pending | pending |
+| `video.speedAsync` | pending | pending | pending |
+| `video.tasks` | pending | pending | pending |
+| `video.thumbnail` | pending | pending | pending |
+| `video.thumbnailAsync` | pending | pending | pending |
+| `video.toGif` | pending | pending | pending |
+| `video.toGifAsync` | pending | pending | pending |
+| `video.transcode` | pending | pending | pending |
+| `video.transcodeAsync` | pending | pending | pending |
+| `video.transform` | pending | pending | pending |
+| `video.transformAsync` | pending | pending | pending |
+| `video.trim` | pending | pending | pending |
+| `video.trimAsync` | pending | pending | pending |
+| `video.version` | pending | pending | pending |
 
 ### video.subtitles
 
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
-| `video.subtitles.parse` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.subtitles.parseAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.subtitles.write` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
-| `video.subtitles.writeAsync` | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) | not-portable: rhino-only (media-studio-rhino-only) |
+| `video.subtitles.parse` | pending | pending | pending |
+| `video.subtitles.parseAsync` | pending | pending | pending |
+| `video.subtitles.write` | pending | pending | pending |
+| `video.subtitles.writeAsync` | pending | pending | pending |

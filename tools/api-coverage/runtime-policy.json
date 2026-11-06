@@ -448,15 +448,6 @@
       "source": "3-Chime Alarm roadmap Q7 (a), maintainer 2026-11-05"
     },
     {
-      "id": "media-studio-rhino-only",
-      "match": ["video.*", "audio.*"],
-      "columns": ["node_main", "node_worker", "bun"],
-      "status": "not-portable", "reason": "rhino-only",
-      "equivalent": "engines.execScript of a Rhino script that calls video / audio, events.broadcast between the scripts; Node keeps its own screen_recorder / recorder bridge",
-      "note": "the video / audio modules of 3-Slate Studio 1.0.0 are Rhino modules: synchronous methods block the script thread, Async forms answer Rhino Promises and recordings answer handle objects with methods; new video / audio names (video.subtitles) fall under this rule",
-      "source": "3-Slate Studio roadmap P1.3, board Q22 (recommended option, applied ahead)"
-    },
-    {
       "id": "java-prototype",
       "match": ["unwrapJavaObject", "util.unwrapJavaObject", "isJavaObject", "isJavaClass", "isJavaPackage"],
       "columns": ["node_main", "node_worker", "bun"],

@@ -11,7 +11,10 @@ import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester
 import org.autojs.autojs.core.image.capture.ScreenCapturer
 import org.autojs.autojs.core.pref.keys.RunningKeys
+import org.autojs.autojs.core.record.RecordingStopListener
 import org.autojs.autojs.core.record.ScreenRecorder
+import org.autojs.autojs.core.record.ScreenRecordingOptions
+import org.autojs.autojs.core.record.ScreenRecordingResult
 import org.autojs.autojs.runtime.api.ScreenMetrics
 import org.json.JSONObject
 import java.util.UUID
@@ -176,6 +179,46 @@ internal class NodeScreenCaptureSession(
             Thread({ synchronized(lock) { if (recording === next) cancelRecording() } }, "ScreenRecording-notification-stop").start()
         })
         NodeRecordingJson.screenStatus(next.start()).also { recording = next }
+    }
+
+    /**
+     * The capturer of `video.record` / `audio.record` (3-Slate Studio roadmap P1.6), null without an active capture session.
+     * zh-CN: `video.record` / `audio.record` 使用的截图器 (3-Slate Studio 路线图 P1.6), 没有活动的截图会话时为 null.
+     */
+    fun activeCapturer(): ScreenCapturer? = synchronized(lock) { capturer?.takeUnless { closed || it.isReleased } }
+
+    /**
+     * Starts the screen recording of `video.record` (3-Slate Studio roadmap P1.6) in the one recording slot of `screen.record`,
+     * so the two never feed the encoder of the same capture session at once and [capture] answers the recorded frame. Null
+     * when the slot is taken; a SecurityException without a capture session. [onStop] gets the recording id and the stop of
+     * the kernel; the slot is free before it runs. The notification's stop button stops and saves, as in Rhino.
+     * zh-CN: 在 `screen.record` 的唯一录制槽位中启动 `video.record` 的录屏 (3-Slate Studio 路线图 P1.6), 使二者不会同时向同一截图会话的编码器供图,
+     * [capture] 返回录制中的画面. 槽位已占用时为 null; 没有截图会话时抛出 SecurityException. [onStop] 收到录制 id 与内核的停止信息; 它运行前槽位已释放.
+     * 通知栏的停止按钮停止并保存, 同 Rhino.
+     */
+    fun startStudioRecording(
+        output: File,
+        options: ScreenRecordingOptions,
+        onStop: (String, String, ScreenRecordingResult?, Throwable?) -> Unit,
+    ): ScreenRecorder? = synchronized(lock) {
+        val capture = capturer?.takeUnless { closed || it.isReleased }
+            ?: throw SecurityException("video.record needs a screen capture session: call images.requestScreenCapture first")
+        if (recording != null) return@synchronized null
+        lateinit var next: ScreenRecorder
+        next = ScreenRecorder(context, capture, output, options, NodeAudioRecordingService.Lease, onNotificationStop = null, onStop = RecordingStopListener { reason, result, error ->
+            // The kernel calls this after releasing its own lock: taking the session lock here cannot deadlock.
+            // zh-CN: 内核在释放自身锁之后调用这里: 在此获取会话锁不会死锁.
+            synchronized(lock) { if (recording === next) recording = null }
+            onStop(next.id, reason, result, error)
+        })
+        recording = next
+        try {
+            next.start()
+        } catch (error: Throwable) {
+            if (recording === next) recording = null
+            throw error
+        }
+        next
     }
 
     fun stopRecording(expectedId: String? = null): JSONObject? = synchronized(lock) {

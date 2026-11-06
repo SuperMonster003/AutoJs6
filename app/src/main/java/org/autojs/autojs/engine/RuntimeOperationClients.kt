@@ -42,6 +42,13 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
 
     protected abstract suspend fun invoke(client: Client, id: String, method: String, args: JSONArray): Any?
 
+    /**
+     * The value of the `reject` event of a failed operation; [errorOf] by default, a family may add fields (the task id of
+     * `video` / `audio`, 3-Slate Studio roadmap P1.6).
+     * zh-CN: 失败操作的 `reject` 事件值; 默认为 [errorOf], 插件族可以添加字段 (`video` / `audio` 的任务号, 3-Slate Studio 路线图 P1.6).
+     */
+    protected open fun rejectionOf(error: Throwable): Map<String, Any?> = errorOf(error).let { (code, message) -> mapOf("code" to code, "message" to message) }
+
     /** An operation was cancelled: release what it created. zh-CN: 操作被取消: 释放它创建的对象. */
     protected open fun onCancel(client: Client, id: String) = Unit
 
@@ -109,8 +116,7 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
                     } catch (error: Throwable) {
                         // A cancelled operation was settled by its caller; a plugin timeout is a failure of a live job.
                         if (currentCoroutineContext().isActive) {
-                            val (code, message) = errorOf(error)
-                            emit(id, "reject", mapOf("code" to code, "message" to message))
+                            emit(id, "reject", rejectionOf(error))
                         }
                     } finally {
                         synchronized(lock) { jobs.remove(id) }
