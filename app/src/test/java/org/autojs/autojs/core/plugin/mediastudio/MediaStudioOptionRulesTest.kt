@@ -47,8 +47,8 @@ class MediaStudioOptionRulesTest {
 
     @Test
     fun theOperationSets() {
-        assertEquals(18, MediaStudioOptionRules.CHECKED_OPS.size)
-        listOf(MediaStudioOps.COMPOSE, MediaStudioOps.BURN_SUBTITLES, MediaStudioOps.SUBTITLES_PARSE, MediaStudioOps.SUBTITLES_WRITE, MediaStudioOps.AUDIO_PROBE)
+        assertEquals(19, MediaStudioOptionRules.CHECKED_OPS.size)
+        listOf(MediaStudioOps.BURN_SUBTITLES, MediaStudioOps.SUBTITLES_PARSE, MediaStudioOps.SUBTITLES_WRITE, MediaStudioOps.AUDIO_PROBE)
             .forEach { assertFalse(it, it in MediaStudioOptionRules.CHECKED_OPS) }
         assertTrue(MediaStudioOptionRules.SINGLE_INPUT_OPS.all { it in MediaStudioOptionRules.CHECKED_OPS })
         invalid("overlay takes exactly 1 input, got 2") { check(MediaStudioOps.OVERLAY, inputs = 2) }
@@ -262,6 +262,87 @@ class MediaStudioOptionRulesTest {
         assertEquals("m4a", check(MediaStudioOps.AUDIO_VOLUME, mapOf("normalize" to true)))
         assertEquals("flac", check(MediaStudioOps.AUDIO_VOLUME, mapOf("normalize" to -1.0, "fadeIn" to 500.0, "format" to "flac")))
         assertEquals("m4a", check(MediaStudioOps.AUDIO_VOLUME, mapOf("gain" to 0.0)))
+    }
+
+    private fun compose(timeline: Map<String, Any?>?, options: Map<String, Any?> = emptyMap()): String? =
+        MediaStudioOptionRules.check(MediaStudioOps.COMPOSE, 0, options, timeline)
+
+    private fun clip(src: String, vararg entries: Pair<String, Any?>): Map<String, Any?> = mapOf("src" to src) + entries
+
+    private fun track(vararg clips: Map<String, Any?>): Map<String, Any?> = mapOf("clips" to clips.toList())
+
+    @Test
+    fun composeTimelines() {
+        // Plugin `core/Timeline.kt` (P3.1 / P3.2, appendix B.4): messages name the field path from `timeline.`.
+        // zh-CN: 插件 `core/Timeline.kt` (P3.1 / P3.2, 附录 B.4): 消息给出自 `timeline.` 起的字段路径.
+        val a = "/sdcard/Movies/a.mp4"
+        val b = "/sdcard/Movies/b.mp4"
+        val music = "/sdcard/Music/bgm.m4a"
+        val full = mapOf(
+            "width" to 1280.0, "height" to 720.0, "frameRate" to 30.0, "background" to "#202020",
+            "video" to listOf(
+                track(
+                    clip(a, "start" to 1000.0, "end" to 5000.0, "speed" to 2.0, "volume" to 0.5),
+                    clip(
+                        b,
+                        "transition" to mapOf("type" to "wipe", "duration" to 800.0, "direction" to "up"),
+                        "transform" to mapOf(
+                            "scale" to 1.5, "rotate" to -90.0, "flip" to "horizontal", "fit" to "cover",
+                            "crop" to mapOf("x" to 0.0, "y" to 10.0, "width" to 640.0, "height" to 360.0),
+                        ),
+                    ),
+                ),
+                track(clip(a, "at" to 2000.0)),
+            ),
+            "audio" to listOf(track(clip(music, "volume" to 0.8, "fadeIn" to 500.0, "fadeOut" to 500.0))),
+            "overlays" to listOf(text("from" to 0.0, "to" to 2000.0)),
+        )
+        assertNull(compose(full, mapOf("codec" to "h265", "bitRate" to 4_000_000.0)))
+        assertEquals(listOf(a, b, music), MediaStudioOptionRules.timelineSources(full))
+        assertNull(compose(mapOf("video" to listOf(track(clip(a))))))
+        // An empty overlay array is no overlays (the Studio editor may save one). zh-CN: 空叠加数组表示没有叠加.
+        assertNull(compose(mapOf("video" to listOf(track(clip(a))), "overlays" to emptyList<Any>())))
+
+        invalid("timeline is required") { compose(null) }
+        invalid("timeline.video must hold at least one clip") { compose(mapOf("audio" to listOf(track(clip(music))))) }
+        invalid("timeline.video[0].clips is required") { compose(mapOf("video" to listOf(emptyMap<String, Any?>()))) }
+        invalid("timeline.video[0].clips[1].src must be an absolute path, got b.mp4") { compose(mapOf("video" to listOf(track(clip(a), clip("b.mp4"))))) }
+        invalid("timeline.video[0].clips[1].transition.duration must be between 100 and 3000, got 50") {
+            compose(mapOf("video" to listOf(track(clip(a), clip(b, "transition" to mapOf("type" to "fade", "duration" to 50.0))))))
+        }
+        invalid("timeline.video[0].clips[1].transition.type must be one of cut, fade, dissolve, slide, wipe, zoom, blur, got spin") {
+            compose(mapOf("video" to listOf(track(clip(a), clip(b, "transition" to mapOf("type" to "spin"))))))
+        }
+        invalid("timeline.video[0].clips[1].transition.direction applies to slide and wipe only") {
+            compose(mapOf("video" to listOf(track(clip(a), clip(b, "transition" to mapOf("type" to "zoom", "direction" to "up"))))))
+        }
+        invalid("timeline.video[0].clips[0].transform.rotate must be a multiple of 90, got 45") {
+            compose(mapOf("video" to listOf(track(clip(a, "transform" to mapOf("rotate" to 45.0))))))
+        }
+        invalid("timeline.video[0].clips[0].transform.crop.width is required") {
+            compose(mapOf("video" to listOf(track(clip(a, "transform" to mapOf("crop" to mapOf("x" to 1.0)))))))
+        }
+        invalid("timeline.audio[0].clips[0].end (1000) must be greater than timeline.audio[0].clips[0].start (1000)") {
+            compose(mapOf("video" to listOf(track(clip(a))), "audio" to listOf(track(clip(music, "start" to 1000.0, "end" to 1000.0)))))
+        }
+        invalid("timeline.overlays[0].type is required") { compose(mapOf("video" to listOf(track(clip(a))), "overlays" to listOf(mapOf("text" to "hi")))) }
+        invalid("NOT_IMPLEMENTED: timeline.subtitles (roadmap P3.3)") { compose(mapOf("video" to listOf(track(clip(a))), "subtitles" to "/sdcard/a.srt")) }
+        invalid("unknown option timeline.video[0].clips[0].fadeIn") { compose(mapOf("video" to listOf(track(clip(a, "fadeIn" to 100.0))))) }
+        invalid("unknown option timeline.tracks") { compose(mapOf("video" to listOf(track(clip(a))), "tracks" to 1.0)) }
+        invalid("timeline.frameRate must be between 1 and 120, got 240") { compose(mapOf("video" to listOf(track(clip(a))), "frameRate" to 240.0)) }
+        invalid("timeline.background must be #RGB, #RRGGBB, #AARRGGBB, a color name or an ARGB integer, got dusk") {
+            compose(mapOf("video" to listOf(track(clip(a))), "background" to "dusk"))
+        }
+        // The timeline comes first, then the two options. zh-CN: 先时间线, 后两个选项.
+        invalid("options.codec must be one of h264, h265, got vp9") { compose(mapOf("video" to listOf(track(clip(a)))), mapOf("codec" to "vp9")) }
+        invalid("unknown option options.width") { compose(mapOf("video" to listOf(track(clip(a)))), mapOf("width" to 640.0)) }
+        limitExceeded("timeline.video holds 5 tracks, at most 4") { compose(mapOf("video" to List(5) { track(clip(a)) })) }
+        limitExceeded("timeline.audio holds 9 tracks, at most 8") {
+            compose(mapOf("video" to listOf(track(clip(a))), "audio" to List(9) { track(clip(music)) }))
+        }
+        limitExceeded("the timeline holds 257 clips, at most 256") {
+            compose(mapOf("video" to listOf(track(*Array(200) { clip(a) })), "audio" to listOf(track(*Array(57) { clip(music) }))))
+        }
     }
 
     @Test

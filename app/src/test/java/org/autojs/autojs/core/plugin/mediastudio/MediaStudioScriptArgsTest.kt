@@ -91,6 +91,22 @@ class MediaStudioScriptArgsTest {
     }
 
     @Test
+    fun composeResolvesTheClipSourcesOfItsTimeline() {
+        val clip = { src: String -> JSONObject().put("src", src) }
+        val timeline = JSONObject()
+            .put("video", JSONArray().put(JSONObject().put("clips", JSONArray().put(clip("clips/a.mp4")).put(clip("/sdcard/b.mp4")))))
+            .put("audio", JSONArray().put(JSONObject().put("clips", JSONArray().put(clip("bgm.m4a")))))
+        val call = map("video.composeAsync", timeline, "/sdcard/out.mp4", JSONObject().put("codec", "h264")) as Call.Task
+        assertEquals(MediaStudioOps.COMPOSE, call.request.op)
+        val sources = listOf("/storage/emulated/0/Scripts/clips/a.mp4", "/sdcard/b.mp4", "/storage/emulated/0/Scripts/bgm.m4a")
+        assertEquals(sources, call.request.inputs)
+        assertEquals(sources, MediaStudioOptionRules.timelineSources(call.request.timeline!!))
+        assertEquals("/sdcard/out.mp4", call.request.output)
+        assertEquals("timeline.video must hold at least one clip", failure("video.compose", JSONObject()).error.message)
+        assertEquals("timeline must be an object, got 1", failure("video.compose", 1).error.message)
+    }
+
+    @Test
     fun aSecondOutputASecondOptionsObjectOrAStrayFunctionIsInvalid() {
         val options = JSONObject().put("start", 0)
         assertEquals("video.trim takes at most one output path", failure("video.trim", "/a.mp4", "/b.mp4", "/c.mp4").error.message)

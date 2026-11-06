@@ -14,11 +14,11 @@ import java.util.TimeZone
  * The submit checks the host runs before it calls the plugin (3-Slate Studio roadmap P1.3; plugin hand-over note
  * `3-slate-p2-notes.md`, section 2): the envelope, absolute paths, the output extension by output kind, the option rules
  * of the P2.1 operations, the default output of roadmap D14 (appendix D Q14 for images) and the advertised encoders;
- * compose and the subtitle operations pass their options through unchecked (board Q24). The rules of the P2.3 - P2.5
- * operations are in [MediaStudioOptionRulesTest].
+ * compose (its timeline, roadmap P3.1) is checked too, the subtitle operations pass their options through unchecked (board
+ * Q24). The rules of the P2.3 - P2.5 operations are in [MediaStudioOptionRulesTest].
  *
  * zh-CN: 宿主调用插件前的 submit 检查 (3-Slate Studio 路线图 P1.3; 插件交接笔记 `3-slate-p2-notes.md` 第 2 节): 外层字段, 绝对路径, 按输出类别的扩展名,
- * P2.1 操作的选项规则, 路线图 D14 的默认输出 (图片按附录 D Q14) 与声明的编码器; compose 与字幕操作的选项原样透传 (看板 Q24).
+ * P2.1 操作的选项规则, 路线图 D14 的默认输出 (图片按附录 D Q14) 与声明的编码器; compose (时间线, 路线图 P3.1) 同样校验, 字幕操作的选项原样透传 (看板 Q24).
  * P2.3 - P2.5 操作的规则见 [MediaStudioOptionRulesTest].
  */
 class MediaStudioRequestsTest {
@@ -188,9 +188,9 @@ class MediaStudioRequestsTest {
 
     @Test
     fun uncheckedOperationsPassTheirOptionsThrough() {
-        // Board Q24: the plugin judges the options of operations it has not frozen yet (compose and the subtitle
-        // operations) and fills their default output.
-        // zh-CN: 看板 Q24: 插件尚未冻结的操作 (compose 与字幕操作) 由插件判断选项并填写默认输出.
+        // Board Q24: the plugin judges the options of operations it has not frozen yet (the subtitle operations)
+        // and fills their default output.
+        // zh-CN: 看板 Q24: 插件尚未冻结的操作 (字幕操作) 由插件判断选项并填写默认输出.
         val burn = plan(MediaStudioOps.BURN_SUBTITLES, options = mapOf("subtitles" to "/sdcard/a.srt", "anything" to true, "absent" to null))
         assertNull(burn.output)
         assertEquals(mapOf("subtitles" to "/sdcard/a.srt", "anything" to true), burn.options)
@@ -198,13 +198,36 @@ class MediaStudioRequestsTest {
         // zh-CN: 未校验操作的输出保留任意扩展名, 但仍须为绝对文件路径.
         assertEquals("/sdcard/out.mkv", plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/out.mkv").output)
         assertEquals(MediaStudioErrorCodes.INVALID_OPTIONS, codeOf { plan(MediaStudioOps.BURN_SUBTITLES, output = "/sdcard/dir/") })
-        val compose = MediaStudioRequests.plan(
-            MediaStudioOps.COMPOSE, emptyList(), null, emptyMap(), "token", "/s", { false },
-            timeline = mapOf("clips" to listOf(mapOf("src" to "/a.mp4"))), registerMedia = false,
+    }
+
+    @Test
+    fun composeReadsTheClipsOfItsTimeline() {
+        // Roadmap P3.1: the host checks the timeline (board Q24), lists its clips as the inputs and fills the default output.
+        // zh-CN: 路线图 P3.1: 宿主校验时间线 (看板 Q24), 以其片段为输入并填写默认输出.
+        val timeline = mapOf(
+            "video" to listOf(mapOf("clips" to listOf(mapOf("src" to "/sdcard/a.mp4"), mapOf("src" to "/sdcard/b.mp4")))),
+            "audio" to listOf(mapOf("clips" to listOf(mapOf("src" to "/sdcard/a.mp4")))),
         )
-        assertEquals(emptyList<String>(), compose.inputs)
-        assertFalse(compose.registerMedia)
-        assertEquals(mapOf("clips" to listOf(mapOf("src" to "/a.mp4"))), compose.timeline)
+        fun compose(timeline: Map<String, Any>, output: String? = null, encoders: Set<String>? = null, options: Map<String, Any?> = emptyMap()) =
+            MediaStudioRequests.plan(
+                MediaStudioOps.COMPOSE, emptyList(), output, options, "token", "/storage/emulated/0", { false },
+                encoders = encoders, timeline = timeline, registerMedia = false,
+            )
+        val request = compose(timeline)
+        assertEquals(listOf("/sdcard/a.mp4", "/sdcard/b.mp4"), request.inputs)
+        assertFalse(request.registerMedia)
+        assertEquals(timeline, request.timeline)
+        val output = request.output!!
+        assertTrue(output, output.startsWith("/storage/emulated/0/Movies/") && output.endsWith(".mp4"))
+        assertEquals(MediaStudioErrorCodes.UNSUPPORTED_FORMAT, codeOf { compose(timeline, output = "/sdcard/out.mkv") })
+        assertEquals(
+            "this device has no H.265 encoder; use codec h264",
+            messageOf { compose(timeline, encoders = setOf("h264", "aac"), options = mapOf("codec" to "h265")) },
+        )
+        assertEquals(
+            "timeline.video must hold at least one clip",
+            messageOf { compose(mapOf("audio" to listOf(mapOf("clips" to listOf(mapOf("src" to "/sdcard/a.mp4")))))) },
+        )
     }
 
     @Test

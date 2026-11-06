@@ -9,9 +9,10 @@ import java.util.TimeZone
 /**
  * One checked submit request (`docs/dev/media-studio-plugin-protocol.md`, "submit"): [options] and [timeline] hold the
  * normalized values of [MediaStudioValues]; [output] is the explicit or default path, a folder for `frames` (null only
- * for operations the host does not check yet, whose default the plugin fills, board Q24).
+ * for operations the host does not check yet, whose default the plugin fills, board Q24); the [inputs] of
+ * `compose` are the files its timeline clips read.
  * zh-CN: 一个经校验的 submit 请求 (协议文档 "submit" 一节): [options] 与 [timeline] 为 [MediaStudioValues] 规整后的值; [output] 为显式或默认路径,
- * `frames` 为文件夹 (只有宿主尚未校验的操作为 null, 由插件填默认值, 看板 Q24).
+ * `frames` 为文件夹 (只有宿主尚未校验的操作为 null, 由插件填默认值, 看板 Q24); `compose` 的 [inputs] 为其时间线片段读取的文件.
  */
 data class MediaStudioRequest(
     val op: String,
@@ -55,6 +56,7 @@ object MediaStudioRequests {
     /** Video operations whose `codec` option needs an encoder. zh-CN: `codec` 选项需要编码器的视频操作. */
     private val VIDEO_ENCODING_OPS = setOf(
         MediaStudioOps.CONCAT, MediaStudioOps.SPEED, MediaStudioOps.TRANSFORM, MediaStudioOps.TRANSCODE, MediaStudioOps.OVERLAY,
+        MediaStudioOps.COMPOSE,
     )
 
     /**
@@ -107,10 +109,12 @@ object MediaStudioRequests {
         if (!checked) {
             return MediaStudioRequest(op, paths, explicitOutput, normalized, hostToken, timeline, registerMedia)
         }
-        val format = MediaStudioOptionRules.check(op, paths.size, values)
+        val format = MediaStudioOptionRules.check(op, paths.size, values, timeline)
+        // compose reads the clips of its timeline, so they are its inputs (the plugin does the same). zh-CN: compose 读取时间线中的片段, 它们即输入 (插件亦然).
+        val sources = if (op == MediaStudioOps.COMPOSE) MediaStudioOptionRules.timelineSources(timeline!!) else paths
         val audioFormat = format.takeIf { kind == MediaStudioOutputKind.AUDIO }
-        val resolved = explicitOutput ?: defaultOutput(op, paths, kind, format, storageRoot, taken, clock(), zone())
-        return MediaStudioRequest(op, paths, resolved, normalized, hostToken, timeline, registerMedia, audioFormat = audioFormat)
+        val resolved = explicitOutput ?: defaultOutput(op, sources, kind, format, storageRoot, taken, clock(), zone())
+        return MediaStudioRequest(op, sources, resolved, normalized, hostToken, timeline, registerMedia, audioFormat = audioFormat)
             .also { checkEncoders(it, encoders) }
     }
 

@@ -12,12 +12,12 @@ import kotlin.math.roundToInt
  * `core/OperationOptions.kt`, `core/OverlayOptions.kt` and `core/FrameTimes.kt` (AutoJs6-Plugin-Three-Slate-Studio,
  * 2026-11-06) with the same messages and the same order of checks: unknown keys and values out of range are
  * INVALID_OPTIONS, a null value counts as absent, numbers may arrive as Double, integer options need an integral value.
- * Operations outside [CHECKED_OPS] (`compose` and the subtitle operations) are checked by the plugin alone until their
- * card adds them here (board Q24).
+ * The `compose` timeline follows the plugin's `core/Timeline.kt` (P3.1 / P3.2, appendix B.4); the subtitle operations
+ * outside [CHECKED_OPS] are checked by the plugin alone until their card adds them here (board Q24).
  * zh-CN: 插件已冻结选项模式的操作的选项规则 (3-Slate Studio 路线图 P2.1 - P2.5, 附录 B.1 - B.3), 宿主提交前校验, 插件再校验一次 (路线图 5.2).
  * 照插件 `core/OperationOptions.kt`, `core/OverlayOptions.kt` 与 `core/FrameTimes.kt` (AutoJs6-Plugin-Three-Slate-Studio, 2026-11-06) 复制,
- * 消息与检查顺序相同: 未知键与越界值为 INVALID_OPTIONS, 值为 null 视为未提供, 数字可能是 Double, 整数选项要求整数值. [CHECKED_OPS] 以外的操作
- * (`compose` 与字幕操作) 在其卡片把规则加到这里之前只由插件校验 (看板 Q24).
+ * 消息与检查顺序相同: 未知键与越界值为 INVALID_OPTIONS, 值为 null 视为未提供, 数字可能是 Double, 整数选项要求整数值. `compose` 的时间线照插件
+ * `core/Timeline.kt` (P3.1 / P3.2, 附录 B.4); [CHECKED_OPS] 以外的字幕操作在其卡片把规则加到这里之前只由插件校验 (看板 Q24).
  */
 object MediaStudioOptionRules {
 
@@ -64,6 +64,16 @@ object MediaStudioOptionRules {
     val CODECS: List<String> = listOf(CODEC_H264, CODEC_H265)
     val FITS: List<String> = listOf("contain", "cover", "stretch")
     val FLIPS: List<String> = listOf("none", "horizontal", "vertical", "both")
+
+    /** Transitions of `compose` (roadmap D30); `slide` and `wipe` take a direction. zh-CN: `compose` 的转场 (路线图 D30); `slide` 与 `wipe` 带方向. */
+    val TRANSITIONS: List<String> = listOf("cut", "fade", "dissolve", "slide", "wipe", "zoom", "blur")
+    val DIRECTIONAL_TRANSITIONS: Set<String> = setOf("slide", "wipe")
+    val TRANSITION_DIRECTIONS: List<String> = listOf("left", "right", "up", "down")
+    const val MAX_TIMELINE_FRAME_RATE = 120
+
+    /** Track limits of the `compose` timeline (appendix D Q34 (a)). zh-CN: `compose` 时间线的轨道上限 (附录 D Q34 (a)). */
+    const val MAX_VIDEO_TRACKS = 4
+    const val MAX_AUDIO_TRACKS = 8
 
     /** Containers of the audio operations (`extractAudio`, `audio.*`), M4A by default. zh-CN: 音频操作的容器, 默认 M4A. */
     val AUDIO_FORMATS: List<String> = listOf("m4a", "wav", "flac", "ogg")
@@ -126,16 +136,17 @@ object MediaStudioOptionRules {
         MediaStudioOps.AUDIO_VOLUME,
         MediaStudioOps.AUDIO_CONVERT,
         MediaStudioOps.AUDIO_SPEED,
+        MediaStudioOps.COMPOSE,
     )
 
     /**
-     * Checks [options] of [op] (one of [CHECKED_OPS]) for [inputCount] inputs; returns the format of the output: the
+     * Checks [options] of [op] (one of [CHECKED_OPS]) for [inputCount] inputs, and the [timeline] of `compose`; returns the format of the output: the
      * container extension of the audio operations (m4a by default, appendix D Q16 (a)), `png` or `jpg` for `frame`,
      * `thumbnail` and `frames`, null for the video operations and `toGif`.
-     * zh-CN: 校验 [op] (属于 [CHECKED_OPS]) 在 [inputCount] 个输入下的 [options]; 返回输出格式: 音频操作为容器扩展名 (默认 m4a, 附录 D Q16 (a)),
+     * zh-CN: 校验 [op] (属于 [CHECKED_OPS]) 在 [inputCount] 个输入下的 [options], 以及 `compose` 的 [timeline]; 返回输出格式: 音频操作为容器扩展名 (默认 m4a, 附录 D Q16 (a)),
      * `frame`, `thumbnail` 与 `frames` 为 `png` 或 `jpg`, 视频操作与 `toGif` 为 null.
      */
-    fun check(op: String, inputCount: Int, options: Map<String, Any?>): String? {
+    fun check(op: String, inputCount: Int, options: Map<String, Any?>, timeline: Map<String, Any?>? = null): String? {
         if (op in SINGLE_INPUT_OPS && inputCount != 1) {
             throw invalid("$op takes exactly 1 input, got $inputCount")
         }
@@ -213,6 +224,12 @@ object MediaStudioOptionRules {
                     ?: throw invalid("options.factor is required")
                 reader.bool("keepPitch")
                 reader.audioOutput(op)
+            }
+            MediaStudioOps.COMPOSE -> {
+                // The timeline first: its field paths are more specific than the two options. zh-CN: 先校验时间线: 其字段路径比两个选项更具体.
+                timeline(timeline)
+                reader.videoEncoding()
+                null
             }
             else -> throw IllegalArgumentException("not a checked operation: $op")
         }
@@ -389,6 +406,119 @@ object MediaStudioOptionRules {
             is Double -> if (raw != Math.floor(raw) || raw < Int.MIN_VALUE.toDouble() || raw > 0xFFFF_FFFFL.toDouble()) {
                 throw invalid("${name(key)} as a number must be an ARGB integer, got ${format(raw)}")
             }
+        }
+    }
+
+    // endregion
+
+    // region Compose timeline (plugin `core/Timeline.kt`, appendix B.4)
+
+    /**
+     * The media files the clips of a checked [timeline] read, in first use order (the plugin's `TimelineSpec.sources`):
+     * the inputs of `compose`.
+     * zh-CN: 经校验的 [timeline] 中片段读取的媒体文件, 按首次使用的顺序 (插件的 `TimelineSpec.sources`): 即 `compose` 的输入.
+     */
+    fun timelineSources(timeline: Map<String, Any?>): List<String> =
+        listOf("video", "audio").flatMap { kind ->
+            (timeline[kind] as? List<*>).orEmpty().flatMap { track ->
+                ((track as? Map<*, *>)?.get("clips") as? List<*>).orEmpty().mapNotNull { clip -> (clip as? Map<*, *>)?.get("src") as? String }
+            }
+        }.distinct()
+
+    private fun timeline(timeline: Map<String, Any?>?) {
+        if (timeline == null) throw invalid("timeline is required")
+        val reader = OptionReader(timeline, "timeline.")
+        reader.dimension("width")
+        reader.dimension("height")
+        reader.int("frameRate", 1, MAX_TIMELINE_FRAME_RATE)
+        reader.color("background")
+        if (timeline["subtitles"] != null) throw invalid("NOT_IMPLEMENTED: ${reader.name("subtitles")} (roadmap P3.3)")
+        val videoClips = reader.objects("video")?.let { tracks ->
+            if (tracks.size > MAX_VIDEO_TRACKS) throw limit("${reader.name("video")} holds ${tracks.size} tracks, at most $MAX_VIDEO_TRACKS")
+            tracks.map { track -> track.clips { clip -> videoClip(clip) }.also { track.finish() } }
+        }.orEmpty()
+        val audioClips = reader.objects("audio")?.let { tracks ->
+            if (tracks.size > MAX_AUDIO_TRACKS) throw limit("${reader.name("audio")} holds ${tracks.size} tracks, at most $MAX_AUDIO_TRACKS")
+            tracks.map { track -> track.clips { clip -> audioClip(clip) }.also { track.finish() } }
+        }.orEmpty()
+        // An empty array is no overlays (the Studio editor may save one). zh-CN: 空数组表示没有叠加 (Studio 编辑器可能保存空数组).
+        if ((timeline["overlays"] as? List<*>)?.isEmpty() != false) reader.objects("overlays") else overlays(reader, "overlays")
+        reader.finish()
+        if (videoClips.all { it == 0 }) throw invalid("${reader.name("video")} must hold at least one clip")
+        val clips = videoClips.sum() + audioClips.sum()
+        if (clips > MediaStudioLimits.MAX_INPUTS) throw limit("the timeline holds $clips clips, at most ${MediaStudioLimits.MAX_INPUTS}")
+    }
+
+    /** Checks the `clips` of one track; returns their count. zh-CN: 校验一条轨道的 `clips`, 返回片段数. */
+    private fun OptionReader.clips(check: (OptionReader) -> Unit): Int {
+        val clips = objects("clips") ?: throw invalid("${name("clips")} is required")
+        clips.forEach { clip ->
+            check(clip)
+            clip.finish()
+        }
+        return clips.size
+    }
+
+    private fun videoClip(reader: OptionReader) {
+        clipSource(reader)
+        clipRange(reader)
+        reader.child("transform")?.let { transform ->
+            clipTransform(transform)
+            transform.finish()
+        }
+        reader.child("transition")?.let { transition ->
+            transition(transition)
+            transition.finish()
+        }
+        reader.long("at", 0, MAX_TIME_MILLIS)
+        reader.double("speed", MediaStudioLimits.MIN_SPEED_FACTOR, MediaStudioLimits.MAX_SPEED_FACTOR)
+        reader.double("volume", 0.0, MAX_GAIN)
+    }
+
+    private fun audioClip(reader: OptionReader) {
+        clipSource(reader)
+        clipRange(reader)
+        reader.long("at", 0, MAX_TIME_MILLIS)
+        reader.double("volume", 0.0, MAX_GAIN)
+        reader.long("fadeIn", 0, MAX_TIME_MILLIS)
+        reader.long("fadeOut", 0, MAX_TIME_MILLIS)
+    }
+
+    private fun clipSource(reader: OptionReader) {
+        val src = reader.string("src") ?: throw invalid("${reader.name("src")} is required")
+        if (!src.startsWith("/")) throw invalid("${reader.name("src")} must be an absolute path, got $src")
+    }
+
+    private fun clipRange(reader: OptionReader) {
+        val start = reader.long("start", 0, MAX_TIME_MILLIS) ?: 0L
+        val end = reader.long("end", 1, MAX_TIME_MILLIS)
+        if (end != null && end <= start) {
+            throw invalid("${reader.name("end")} ($end) must be greater than ${reader.name("start")} ($start)")
+        }
+    }
+
+    private fun clipTransform(reader: OptionReader) {
+        reader.double("scale", 0.0, MAX_SCALE, minExclusive = true)
+        reader.long("rotate", -MAX_TIME_MILLIS, MAX_TIME_MILLIS)?.let { degrees ->
+            if (degrees % 90L != 0L) throw invalid("${reader.name("rotate")} must be a multiple of 90, got $degrees")
+        }
+        reader.child("crop")?.let { crop ->
+            crop.int("x", 0, Int.MAX_VALUE)
+            crop.int("y", 0, Int.MAX_VALUE)
+            crop.int("width", MIN_DIMENSION, Int.MAX_VALUE) ?: throw invalid("${crop.name("width")} is required")
+            crop.int("height", MIN_DIMENSION, Int.MAX_VALUE) ?: throw invalid("${crop.name("height")} is required")
+            crop.finish()
+        }
+        reader.choice("flip", FLIPS)
+        reader.choice("fit", FITS)
+    }
+
+    private fun transition(reader: OptionReader) {
+        val type = reader.choice("type", TRANSITIONS) ?: throw invalid("${reader.name("type")} is required")
+        reader.long("duration", MediaStudioLimits.MIN_TRANSITION_MILLIS, MediaStudioLimits.MAX_TRANSITION_MILLIS)
+        val direction = reader.choice("direction", TRANSITION_DIRECTIONS)
+        if (direction != null && type !in DIRECTIONAL_TRANSITIONS) {
+            throw invalid("${reader.name("direction")} applies to slide and wipe only")
         }
     }
 

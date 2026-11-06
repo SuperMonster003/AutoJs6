@@ -146,7 +146,7 @@ Request keys (`MediaStudioRequestKeys`):
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `op` | String | a `MediaStudioOps` name (case-sensitive); `probe` / `audioProbe` go to `probe`, not `submit` |
-| `inputs` | String[] | absolute input paths in order, at most 256 (empty for `compose` and `subtitlesWrite`) |
+| `inputs` | String[] | absolute input paths in order, at most 256 (for `compose` the files its timeline clips read, in first use order; empty for `subtitlesWrite`) |
 | `output` | String | absolute output path; the host always sends one for the operations it checks (default per D14, see "Default outputs"); `frames` takes a folder |
 | `options` | Bundle | operation options (appendix B); nested objects as Bundles, arrays of objects as Bundle lists, string arrays as String[] |
 | `timeline` | Bundle | `compose` only: the timeline object of appendix B.4 |
@@ -173,12 +173,19 @@ Checks, in the plugin's order and with the plugin's messages (`MediaStudioReques
    `removeAudio` copy samples and need none, the image and GIF operations use the platform image encoders).
 10. The plugin: the queue (`TASK_LIMIT` when the token already has 4 unfinished tasks).
 
-The host runs 1, 2, 4 - 7 and 9 before any Binder call for the 18 operations whose options the plugin has frozen
+The host runs 1, 2, 4 - 7 and 9 before any Binder call for the 19 operations whose options the plugin has frozen
 (`trim`, `concat`, `speed`, `transform`, `transcode`, `removeAudio`, `extractAudio`, plugin P2.1 / P2.2; `overlay`,
 `frames`, `frame`, `thumbnail`, `toGif`, P2.3 / P2.4; `audioTrim`, `audioConcat`, `audioMix`, `audioVolume`,
-`audioConvert`, `audioSpeed`, P2.5); `compose` and the subtitle operations (`burnSubtitles`, `subtitlesParse`,
-`subtitlesWrite`) go to the plugin with only the envelope checked (1, 2, 4 and the output path form of 5), and the
-plugin fills their default output (board Q24). Each new operation card copies its rules into `MediaStudioOptionRules`.
+`audioConvert`, `audioSpeed`, P2.5; `compose`, P3.1 / P3.2); the subtitle operations (`burnSubtitles`,
+`subtitlesParse`, `subtitlesWrite`) go to the plugin with only the envelope checked (1, 2, 4 and the output path form
+of 5), and the plugin fills their default output (board Q24). Each new operation card copies its rules into
+`MediaStudioOptionRules`.
+
+For `compose`, check 6 covers the timeline before the two options (`codec`, `bitRate`): every message names the field
+path from `timeline.` (for example `timeline.video[0].clips[1].transition.duration`); unknown keys, types and ranges
+of the timeline, its clips, transforms, transitions (a `direction` only for `slide` and `wipe`) and overlays, at least
+one video clip, and the limits below. Rules that need the media (source durations, clips of one track overlapping
+outside a transition, a transition longer than the previous clip) are the plugin's, after it probes the sources.
 
 Task lifetime:
 
@@ -215,7 +222,7 @@ these operations must use the same keys:
 | `video.frames(src, [options], [outputDir])` | `inputs` [src], `output` = the folder; answers `paths` |
 | `video.frame(src, at, [options])` | `inputs` [src], `options.at` (milliseconds), `output` = a hidden temporary image `.frame-<uuid>.<format>` in `Movies/3-Slate Studio/`, `registerMedia` false; the host decodes it into an `Image` and deletes the file (board Q25) |
 | `video.burnSubtitles(src, subtitles, [style], [output])` | `inputs` [src]; a subtitle file path goes to `options.subtitles`, an array of cues to `options.cues`; the style object to `options.style` |
-| `video.compose(timeline, [output], [options])` | `inputs` empty, `timeline` = the timeline object |
+| `video.compose(timeline, [output], [options])` | `timeline` = the timeline object with each clip `src` resolved like other input paths; `inputs` = the files the clips read |
 | `video.subtitles.parse(path)` | `op` `subtitlesParse`, `inputs` [path], `registerMedia` false; answers `cues` |
 | `video.subtitles.write(path, cues, [format])` | `op` `subtitlesWrite`, `inputs` empty, `output` = path, `options.cues`, `options.format` (a string, or an options object `{format, onProgress}`) |
 | `audio.mix(inputs, [output], [options])` | each input is a path or `{src, volume?, at?}`: the paths become `inputs`, the per-input settings `options.tracks` (one object per input, in order, without `src`; left out when every input is a plain path) |
@@ -416,7 +423,8 @@ Code over the inline limits goes through a content URI (roadmap P1.7, board Q28 
 | GIF | 600 frames, 1 - 50 fps (default 10), default 480 px wide, `loop` 0 - 65535 |
 | `frames` | 1000 images per call (`count` and `times` checked before submit, `every` by the plugin once the input duration is known) |
 | Overlays | 64 per `overlay` call, 1000 characters of text each |
-| `audioMix` | 2 - 16 inputs, one decoder each (appendix D Q18) |
+| `audioMix` | 2 - 16 inputs, one decoder each (appendix D Q18); a mix whose peak would clip is scaled as a whole to -1 dBFS in a second pass (appendix D Q17 (c), reported in `warnings`), the same for the audio of `compose` |
+| `compose` timeline | 4 video tracks, 8 audio tracks (appendix D Q34), 256 clips, at least one video clip; `frameRate` 1 - 120 (default 30) |
 | Gain | `audioVolume` `gain` and `audioMix` `tracks[].volume` 0 - 16 (linear, appendix D Q19), `normalize` -60 - 0 dBFS |
 | Image quality | `quality` 1 - 100, jpg only |
 | Speed factor | 0.25 - 8.0 |
@@ -468,9 +476,9 @@ are `PLUGIN_UNAVAILABLE` while discovering and `INTERNAL_ERROR` afterwards. Insi
 - Host client, script modules `video` / `audio` / `video.subtitles`, `CREATE_SCRIPT` and the Plugin Center registration
   (roadmap P1.3 - P1.5): JVM tests `MediaStudioRequestsTest`, `MediaStudioErrorMapperTest`,
   `MediaStudioRecordingOptionsTest`, `MediaStudioScriptPolicyTest`, `CreateScriptRequestTest`,
-  `PluginCenterMediaStudioRegistrationTest`. The host checks the options of the 18 operations of plugin P2.1 - P2.5
-  (`MediaStudioOptionRulesTest`); `compose` and the subtitle operations are checked by the plugin alone until their
-  cards (P3.x) copy the rules (board Q24).
+  `PluginCenterMediaStudioRegistrationTest`. The host checks the options of the 19 operations of plugin P2.1 - P2.5
+  and P3.1 / P3.2 (`MediaStudioOptionRulesTest`, `compose` with its timeline); the subtitle operations are checked by
+  the plugin alone until their card (P3.3) copies the rules (board Q24).
 - `MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE` and the plugin's `REQUIRES_HOST_VERSION` are the temporary value
   6641: host `VERSION_BUILD` was 6640 when the P1 commits landed, and 6640 is also the public 6.8.0 build without them,
   so the first build that can carry them is 6641 (the precedent of the camera and alarm modules). A local debug host

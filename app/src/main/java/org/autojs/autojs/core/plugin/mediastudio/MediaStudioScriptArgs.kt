@@ -214,7 +214,7 @@ object MediaStudioScriptArgs {
                 arity(method, values, 1..3)
                 val timeline = values[0] as? Map<*, *> ?: throw invalid("timeline must be an object, got ${briefOf(values[0])}")
                 val tail = tail(values, 1, method, env)
-                val normalized = MediaStudioValues.normalizeMap(timeline, "timeline")
+                val normalized = clipSourcesResolved(MediaStudioValues.normalizeMap(timeline, "timeline"), env)
                 task(module, op, emptyList(), tail.output, tail.options, tail.onProgress, env, timeline = normalized)
             }
             MediaStudioOps.BURN_SUBTITLES -> {
@@ -422,6 +422,29 @@ object MediaStudioScriptArgs {
         return env.resolve(text)
     }
 
+    /**
+     * The `src` of every clip in the `video` and `audio` tracks of a `compose` [timeline] resolved like the inputs of the
+     * other operations (relative to the script's working folder); anything else is left to the option rules.
+     * zh-CN: 把 `compose` 的 [timeline] 中 `video` 与 `audio` 轨道里每个片段的 `src` 按其他操作的输入方式解析 (相对脚本工作目录);
+     * 其余内容交给选项规则校验.
+     */
+    private fun clipSourcesResolved(timeline: Map<String, Any>, env: Env): Map<String, Any> {
+        fun map(value: Any, edit: (String, Any) -> Any): Any =
+            if (value is Map<*, *>) value.entries.associate { (key, item) -> key.toString() to edit(key.toString(), item!!) } else value
+
+        fun list(value: Any, edit: (Any) -> Any): Any = if (value is List<*>) value.map { edit(it!!) } else value
+        return timeline.mapValues { (kind, tracks) ->
+            if (kind != TIMELINE_VIDEO && kind != TIMELINE_AUDIO) return@mapValues tracks
+            list(tracks) { track ->
+                map(track) { key, clips ->
+                    if (key != TIMELINE_CLIPS) clips else list(clips) { clip ->
+                        map(clip) { field, value -> if (field == KEY_SRC && value is String && value.isNotBlank()) env.resolve(value) else value }
+                    }
+                }
+            }
+        }
+    }
+
     private fun paths(value: Any?, label: String, env: Env): List<String> {
         val array = value as? List<*> ?: throw invalid("$label must be an array of paths, got ${briefOf(value)}")
         return array.mapIndexed { index, item -> path(item, "$label[$index]", env) }
@@ -435,4 +458,7 @@ object MediaStudioScriptArgs {
     private const val OPTION_STYLE = "style"
     private const val OPTION_SUBTITLES = "subtitles"
     private const val OPTION_TRACKS = "tracks"
+    private const val TIMELINE_AUDIO = "audio"
+    private const val TIMELINE_CLIPS = "clips"
+    private const val TIMELINE_VIDEO = "video"
 }
