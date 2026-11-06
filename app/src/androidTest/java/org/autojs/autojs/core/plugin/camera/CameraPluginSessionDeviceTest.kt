@@ -185,11 +185,13 @@ class CameraPluginSessionDeviceTest {
      * segments of each frame on the host as P50 / P95 milliseconds (`PERF_SEGMENTS`): `sensorToHost` from the sensor
      * timestamp to the host's frame callback (exposure readout, plugin copy, Binder), `hostToFrame` from that callback to
      * the frame handed over (the wake-up of the taking thread plus the copy), `copy` the copy alone ([CameraSessionClient.takeFrame]),
-     * `hostToRelease` from the callback to the frame closed and its block released. A frame replaced while it was taken
-     * has no arrival time of its own and only counts for `copy`.
+     * `hostToRelease` from the callback to the frame closed and its block released. The arrival read just before the
+     * take is that of the taken frame (the slot keeps the newest one); a frame arriving in the microseconds between that
+     * read and the take can only make a sample longer.
      * zh-CN: 以 `prismWidth` x `prismHeight` 分析 `prismSeconds` 秒 (路线图 P2.2, P4.4). 除帧率与丢帧外, 以 P50 / P95 毫秒记录每帧在宿主的分段
      * (`PERF_SEGMENTS`): `sensorToHost` 为传感器时间戳到宿主帧回调 (曝光读出, 插件拷贝, Binder), `hostToFrame` 为该回调到帧交出 (取帧线程被唤醒加拷贝),
-     * `copy` 只计拷贝 ([CameraSessionClient.takeFrame]), `hostToRelease` 为回调到帧关闭且块已归还. 取帧期间被替换的帧没有自己的到达时间, 只计入 `copy`.
+     * `copy` 只计拷贝 ([CameraSessionClient.takeFrame]), `hostToRelease` 为回调到帧关闭且块已归还. 取帧前读到的到达时刻就是被取帧的到达时刻 (槽位保留最新帧);
+     * 在读取与取帧之间的几微秒内到达的新帧只会使样本偏长.
      */
     @Test
     fun analysisRunsThirtySeconds() = runBlocking<Unit> {
@@ -218,7 +220,6 @@ class CameraPluginSessionDeviceTest {
                 val frame = client.takeFrame() ?: continue
                 val takenAt = System.nanoTime()
                 val timestampNanos = frame.timestampNanos
-                val matched = arrival != null && listener.lastArrival === arrival
                 frame.use {
                     assertTrue(it.seq > lastSeq)
                     if (firstSeq < 0) firstSeq = it.seq
@@ -228,7 +229,7 @@ class CameraPluginSessionDeviceTest {
                 }
                 val releasedAt = System.nanoTime()
                 copy += takenAt - takeStartedAt
-                if (matched && arrival != null) {
+                if (arrival != null) {
                     arrival.sensorDelay(timestampNanos)?.let { sensorToHost += it }
                     hostToFrame += takenAt - arrival.monotonic
                     hostToRelease += releasedAt - arrival.monotonic
