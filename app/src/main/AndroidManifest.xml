@@ -1074,6 +1074,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- 3-Macaw Speech runs the script of a resident wake word through this receiver (its roadmap P11.3.2, D220). -->
+        <!-- Exported behind the host's signature permission: only a package signed like the host can send it. -->
+        <!-- zh-CN: 3-Macaw Speech 经此接收器运行常驻唤醒词的脚本 (其路线图 P11.3.2, D220). 以宿主签名权限导出: 只有与宿主同签名的包能发送. -->
+        <receiver
+            android:name="org.autojs.autojs.core.plugin.speech.SpeechResidentRunReceiver"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.SPEECH_RESIDENT_RUN" />
+            </intent-filter>
+        </receiver>
+
         <!--<receiver-->
         <!--        android:name="org.autojs.autojs.ui.main.drawer.DrawerFragment.BatteryChangedReceiver"-->
         <!--        android:exported="true">-->
