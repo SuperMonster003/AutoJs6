@@ -167,7 +167,7 @@ abstract class AbstractAutoJs protected constructor(val application: Application
     fun createAccessibilityBridge() = AccessibilityBridgeImpl(this)
 
     private fun addAccessibilityServiceDelegates() {
-        AccessibilityService.addDelegate(100, infoProvider)
+        AccessibilityService.addDelegate(AccessibilityService.PRIORITY_FOREGROUND_TRACKER, infoProvider)
         AccessibilityService.addDelegate(200, notificationObserver)
         AccessibilityService.addDelegate(300, accessibilityActionRecorder)
     }

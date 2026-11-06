@@ -222,6 +222,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 選項為運行時拼接的字符串 (如 "mqqwpa://im/chat?uin=" + uin) 時被忽略或報錯, 導致目標應用只能打開而無法跳轉到指定頁面的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` events 模塊的按鍵 / 觸摸 / 手勢 / 通知 / Toast 事件監聽器在 UI 線程而非腳本主線程執行, 導致其中調用 click 時應用無響應, 調用 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
+* `修復` currentPackage / currentActivity / currentComponent 在返回桌面或從最近任務返回應用後, 一段時間內仍返回之前的應用或桌面的問題 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修復` 監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 進程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回調), setTimeout / setInterval 定時器一直不執行的問題
 * `修復` Node.js 項目運行期間在編輯器中保存的源文件, 運行結束後被還原為運行開始時內容的問題 (現在運行結束時只寫回腳本自己改動的文件, 運行期間在外部修改過的文件不寫回並在日誌中列出)
 * `修復` 插件中心及其子頁面從插件圖標開始滑動列表或切換主頁分頁時誤觸發長按操作的問題
@@ -249,6 +250,8 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `優化` Node.js 及 Bun 腳本的 recorder 模塊在停止錄音後才把文件保存到目標位置, 取消或出錯時不再留下不完整的文件; 出錯時的停止原因統一為 recorder-error
 * `優化` ai.agent.status 方法的返回值增加 reason 屬性, 用於說明 3-Stove Agent 未能連接的原因 (如未安裝, 未信任, 已停用, 版本不兼容); 插件發來的連接請求未能完成時, 全局日誌寫出原因與處理方法
 * `優化` 項目主腳本不在項目根目錄時 (如 project.json 的 main 為 /src/main.js), 主腳本中以相對路徑 require 的模塊先在項目根目錄下查找, 找不到時再到主腳本所在目錄下查找, 都找不到時錯誤信息列出這兩個目錄
+* `優化` currentPackage / currentActivity 的無障礙模式跟隨系統窗口列表的焦點變化: 焦點切回此前記錄過的窗口 (如返回桌面, 從最近任務返回應用, 關閉對話框回到頁面) 時隨即恢復該窗口的包名與 Activity, 不再等待其補發窗口事件; 首次出現的窗口先給出包名, Activity 待其窗口事件到達後補全 (參閲 項目文檔 > [前台應用的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
+* `優化` auto.registerEvent 的監聽器中調用 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的窗口事件 (此前為上一條事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
 * `優化` 插件中心與插件安裝精靈獲取插件列表時, 若無法連接 raw.githubusercontent.com 則改從 jsDelivr 鏡像獲取; 所有來源都失敗時保留上次獲取的插件列表, 並列出每個來源的錯誤
 * `優化` 插件下載中斷時自動重試, 仍失敗時顯示 HTTP 狀態碼等失敗詳情, 並提供 "複製下載連結", "用瀏覽器下載" 與 "用系統下載管理器下載" (下載完成後自動繼續安裝); 插件安裝精靈的結果匯總中同樣提供這些選項
 * `優化` 插件安裝前核對安裝包的大小, 包名, 版本號與簽名, 不相符時不再開啟系統安裝界面而直接說明原因 (如下載不完整, 與已安裝插件的簽名不同); 安裝失敗時顯示系統所給失敗原因的通俗說明

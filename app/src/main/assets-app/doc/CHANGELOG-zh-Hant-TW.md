@@ -29,6 +29,7 @@
 * `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 選項為執行時拼接的字串 (如 "mqqwpa://im/chat?uin=" + uin) 時被忽略或報錯, 導致目標應用程式只能開啟而無法跳轉到指定頁面的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` events 模組的按鍵 / 觸控 / 手勢 / 通知 / Toast 事件監聽器在 UI 執行緒而非指令碼主執行緒執行, 導致其中呼叫 click 時應用程式無回應, 呼叫 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
+* `修復` currentPackage / currentActivity / currentComponent 在返回桌面或從最近任務返回應用程式後, 一段時間內仍回傳之前的應用程式或桌面的問題 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修復` 監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 行程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回呼), setTimeout / setInterval 定時器一直不執行的問題
 * `修復` Node.js 專案執行期間在編輯器中儲存的原始檔, 執行結束後被還原為執行開始時內容的問題 (現在執行結束時只寫回指令碼自己改動的檔案, 執行期間在外部修改過的檔案不寫回並在日誌中列出)
 * `修復` 外掛中心及其子頁面從外掛圖示開始滑動清單或切換首頁分頁時誤觸發長按操作的問題
@@ -56,6 +57,8 @@
 * `最佳化` Node.js 及 Bun 指令碼的 recorder 模組在停止錄音後才把檔案儲存到目標位置, 取消或出錯時不再留下不完整的檔案; 出錯時的停止原因統一為 recorder-error
 * `最佳化` ai.agent.status 方法的回傳值增加 reason 屬性, 用於說明 3-Stove Agent 未能連線的原因 (如未安裝, 未信任, 已停用, 版本不相容); 外掛發來的連線請求未能完成時, 全域日誌寫出原因與處理方法
 * `最佳化` 專案主指令碼不在專案根目錄時 (如 project.json 的 main 為 /src/main.js), 主指令碼中以相對路徑 require 的模組先在專案根目錄下尋找, 找不到時再到主指令碼所在目錄下尋找, 都找不到時錯誤訊息列出這兩個目錄
+* `最佳化` currentPackage / currentActivity 的無障礙模式跟隨系統視窗清單的焦點變化: 焦點切回先前記錄過的視窗 (如返回桌面, 從最近任務返回應用程式, 關閉對話方塊回到頁面) 時隨即恢復該視窗的套件名稱與 Activity, 不再等待其補發視窗事件; 首次出現的視窗先給出套件名稱, Activity 待其視窗事件到達後補齊 (參閱 專案文件 > [前景應用程式的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
+* `最佳化` auto.registerEvent 的監聽器中呼叫 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的視窗事件 (先前為上一筆事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
 * `最佳化` 外掛中心與外掛安裝精靈取得外掛清單時, 若無法連線 raw.githubusercontent.com 則改從 jsDelivr 鏡像取得; 所有來源都失敗時保留上次取得的外掛清單, 並列出每個來源的錯誤
 * `最佳化` 外掛下載中斷時自動重試, 仍失敗時顯示 HTTP 狀態碼等失敗詳情, 並提供 "複製下載連結", "用瀏覽器下載" 與 "用系統下載管理器下載" (下載完成後自動繼續安裝); 外掛安裝精靈的結果摘要中同樣提供這些選項
 * `最佳化` 外掛安裝前核對安裝包的大小, 套件名稱, 版本號與簽章, 不相符時不再開啟系統安裝介面而直接說明原因 (如下載不完整, 與已安裝外掛的簽章不同); 安裝失敗時顯示系統所給失敗原因的白話說明

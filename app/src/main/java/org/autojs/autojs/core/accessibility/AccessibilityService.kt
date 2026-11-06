@@ -226,6 +226,15 @@ open class AccessibilityService : android.accessibilityservice.AccessibilityServ
         /** Lightweight observers (event monitor). zh-CN: 轻量观察者 (事件监视器). */
         const val PRIORITY_OBSERVER = -100
 
+        /**
+         * The foreground component tracker (`currentPackage` / `currentActivity`), ahead of script
+         * callbacks so that a callback reading them already sees the event it was called for; it
+         * never consumes (SuperMonster003/AutoJs6#585).
+         * zh-CN: 前台组件跟踪器 (`currentPackage` / `currentActivity`), 位于脚本回调之前, 使回调中读取到的结果已包含
+         * 触发它的这条事件; 它从不消费事件 (SuperMonster003/AutoJs6#585).
+         */
+        const val PRIORITY_FOREGROUND_TRACKER = -50
+
         /** Script callbacks of `auto.registerEvent`, before the framework delegates as before. zh-CN: `auto.registerEvent` 的脚本回调, 一如既往先于框架内部 delegate. */
         const val PRIORITY_SCRIPT = 0
 
