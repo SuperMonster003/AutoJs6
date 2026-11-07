@@ -1,0 +1,231 @@
+# 屏幕捕获会话共享路线图 (screen-capture)
+
+更新日期: 2026-11-07 (立项: 评估文档 EVALUATION.md 的决策 D1-D4 迁入第 2 节, 派生决策 T1-T15, 阶段 P0-P5 共 27 条; P0.1 评估 9e0d869ba6)
+
+本文是 AutoJs6 宿主屏幕捕获链路 (MediaProjection 授权, ScreenCapturer, 各引擎与桥接的截屏入口) 改为 "进程级共享会话" 的可执行状态表: 第一个申请者弹系统授权框并建立会话, 之后同一进程内兼容的申请者直接加入, 不再弹框; 租约计数, 最后一个参与者退出即释放. 依据是 2026-11-07 的评估 (同目录 EVALUATION.md, 9e0d869ba6) 与维护者同日拍板的 4 项决策 (第 2 节). 本文记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (消费者接入点对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
+
+使用方式:
+
+1. 每次会话开始时, 从第 5 节选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备型号与 API). 证据等级见附录 C.
+2. 第 2 节固定决策不再重新讨论; 第 3 节派生决策可在标注的推翻点之前推翻, 之后视同固定; 附录 B 待决事项在进入对应阶段前由维护者拍板 (调度会话用选择题提问), 不阻塞的按推荐项先行并登记, 结果回填到第 2 节或第 3 节.
+3. 字符串 11 个 values 目录一次写全; 涉及 feature / fix / improvement 的提交同时写全 `.changelog/lang_*.json` 10 种语言并重新生成 Markdown (`.claude/rules/all-languages.md`); 文档站与 d.ts 按 AGENTS.md "关联项目" 的流程同步; 全部语言只用 ASCII 标点.
+4. 宿主仓库只本地提交, 不推送 (推送策略见记忆); 共享工作区里只提交本条目的文件, 语言文件有他人未提交改动时只暂存自己的 hunk; 不 amend.
+5. 调度看板: `D:/idea-projects/.claude/boards/screen-capture.md`. 子会话完成时把结论追加到看板 "子会话结果" 区.
+6. 真机上的系统授权框由维护者点按 (`.claude/rules/device-testing.md`): 子会话停下来说明要点什么, 不用 `input tap` 或解析 `uiautomator dump` 代点; 临时 AVD 用检查脚本的 `--grant` (appops PROJECT_MEDIA) 跳过授权框.
+
+---
+
+## 1. 现状与证据 (基线 `master@bbacbe17c7`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`)
+
+详细分析见同目录 EVALUATION.md 第 2 - 5 节; 本节只留实施要用的事实.
+
+### 1.1 链路 (一个消费者一次授权一个投影)
+
+| 环节 | 位置 | 现状 |
+| --- | --- | --- |
+| 授权 | `core/image/capture/ScreenCaptureRequester.java` | 每次 `request()` 经 StartForResultActivity 弹系统授权框, 授权后先起 mediaProjection 前台服务 (`ScreenCapturerForegroundService.kt`) 再回调; 前台服务按 `sServiceUsers` 计数, 全部使用者释放后停止 (已是进程级共享). Android 14+ 默认整屏, 设置 "屏幕捕获范围" (`RunningKeys.SCREEN_CAPTURE_SCOPE`) 可改为用户选择 (issue #591) |
+| 采集器 | `core/image/capture/ScreenCapturer.java` | 一个 MediaProjection + 一个 VirtualDisplay + 一个 ImageReader (同步 3 缓冲 / 异步 1 缓冲) + `ScreenCapturer-ImageReader` HandlerThread; MediaProjection 回调跑在传入的 handler (同步模式下是脚本的 servant Looper); 方向变化与无帧自愈复用同一个 VirtualDisplay (`resize` + `setSurface`, 250 ms 早期自愈, `CAPTURE_TOTAL_TIMEOUT_MS = 1200`); 录屏时 `setRecordingSurface` 把 display 的 Surface 切给编码器, 期间 `capture()` 读 `RecordingFrames` 的录制画面, `restoreCaptureSurface` 切回 |
+| Rhino 脚本 | `runtime/api/Images.java` (`requestScreenCapture` 约 310 - 407 行, `captureScreen` 约 429 - 516 行, 退出 `ownExitSteps` 约 165 行), `runtime/api/modules/images/Images.kt` (参数解析 `requestScreenCaptureInternal` 约 1751 行起: orientation 默认 auto, 可选 none / portrait / landscape 或布尔, 显式 width / height, isAsync) | 每个 ScriptRuntime 一个 Images, 一个 ScreenCapturer; 同脚本内 require / threads 的重复申请经 waiters / epoch 合并 (6.8.0 修 issue #551 的同脚本部分); `mPreCaptureImage` 零拷贝复用 ImageReader 的 Image; 退出按 `RuntimeResourceScope` 阶段 `SCREEN_CAPTURER` 与 `SCREEN_CAPTURE_SERVICE` 释放; 系统释放截图器后下一次 `captureScreen` 重新申请 (6.8.0) |
+| 子脚本 | `runtime/api/Engines.kt` | `execScript` 建新 ScriptRuntime, 与父脚本不共享任何截屏状态 |
+| Node / Bun 执行 | `engine/NodeScreenCaptureSession.kt`, `engine/NodeBridgeProviderRegistry.kt` (provider `media_projection`) | 每个 NodeBridgeProtocol (即每次执行) 一个会话, 自己 request 授权, 自己建 ScreenCapturer; provider 自述 "consent for each execution session" |
+| Web getDisplayMedia | `engine/RuntimeWebDisplayCapture.kt` | 每个页面请求一个 NodeScreenCaptureSession |
+| MCP Server / 3-Stove Agent | `engine/NodeBridgeScreenCapture.kt`, `core/accessibility/A11yScreenshotter.kt` | API 30+ 且无障碍可用时走无障碍截图 (无需授权, 系统限频); 否则回退到该执行的 NodeScreenCaptureSession 投影 |
+| 录屏 | `core/record/ScreenRecorder.kt`, `core/record/RecordingFrames.kt`, `runtime/api/modules/mediastudio/MediaRecordings.kt`, `engine/RuntimeMediaStudioBridge.kt` (3-Slate Studio) | 复用脚本 Images 的采集器切 Surface; 没有会话时报 "call images.requestScreenCapture first" |
+| Python Runtime | `core/plugin/python/PythonHostImages.kt` | 只走无障碍截图, 不建投影, 本路线图不涉及 |
+
+### 1.2 Android 约束
+
+| 约束 | 来源 | 对设计的含义 |
+| --- | --- | --- |
+| 系统同时只有一个活动投影, 新投影启动即停掉旧的 | AOSP `MediaProjectionManagerService.startProjectionLocked` 调用 `mProjectionGrant.stop(STOP_NEW_PROJECTION)` | 多消费者必须共用一个 MediaProjection; 两个并发消费者各自申请时后来者停掉先到者, 先到者下次截图又重新申请 (反复弹框) |
+| 每份授权结果只能 `getMediaProjection` 一次, 一个投影只能 `createVirtualDisplay` 一次 | Android 14 行为变更 (ee4e390b5 / 3a3559cce 已按此修, 见 `tools/screen-capture/device_capture_check.py --second-display`) | 共享的是 MediaProjection + VirtualDisplay 这一组, 不是授权 Intent; 尺寸变化只能 `resize` + `setSurface` |
+| 每次捕获会话都要用户同意, 没有 "记住选择" | 同上 | 复用窗口只在投影存活期间; 投影一停, 下一个消费者必然再弹框 (D3 不保活) |
+| 投影前要先起 mediaProjection 类型前台服务 | Android 14 前台服务类型要求 | 已满足, 不改时序 |
+| 一个 VirtualDisplay 只有一个 Surface | 平台 API | 同一时刻只能喂 ImageReader 或编码器之一; 录屏与截图并存只能靠切 Surface + 录制画面回读 (D4) |
+
+### 1.3 痛点与修前基线 (P1 回填数字)
+
+- issue #551 (2026-06, 开放): 多线程 / 跨文件 OCR 反复弹授权框. 同脚本内的部分 6.8.0 已修; 跨脚本 (主脚本 + `execScript` 子脚本, 两个独立脚本), 跨引擎 (脚本 + Node / Bun 执行, 脚本 + MCP 回退路径) 的部分没有改变.
+- 修前基线 (P1 回填): 场景 A 两脚本交替截图 / B 脚本 + 子脚本 / C 脚本 + Node 执行 的授权框次数, onStop 次数, 截图失败数; 场景 D 单参与者 `captureScreen` 100 次的 p50 / p95 与调度组 (PCY). 预期 A / B / C 每个消费者各弹 1 次且后来者停掉先到者 (onStop >= 1), 先到者下次截图再弹.
+- 定时任务与 Agent: Android 14+ 每次运行都要人工授权, 本路线图只把 "同一轮并发消费者" 的弹框减到一次, 不改变单消费者场景.
+
+### 1.4 可复用先例
+
+- `Images.java` 的 waiters / epoch 合并 (同脚本重复申请), `mPreCaptureImage` 零拷贝复用, `onScreenCapturerStopped` 的失效处理 (约 1118 行), `ownExitSteps` 的阶段登记.
+- `ScreenCaptureRequester.sServiceUsers` 前台服务计数.
+- `ScreenCapturer`: 方向自愈, 像素格式回退, `setRecordingSurface` / `restoreCaptureSurface` + `RecordingFrames`.
+- 资源登记: Rhino 经 `RuntimeResourceScope.own(Stage, name)`; Node 执行由 `NodeJsRuntimePluginBridge.runScript` 以 `own(PLUGINS, "node.execution:<id>")` 登记, 桥接资源在 `NodeBridgeResourceRegistry.register` 时传入 `resource`; Bun / QuickJS / Lua / Python 用 `core/plugin/scope/BridgeExecutionScope` (AGENTS.md "脚本资源与静态引用").
+- 静态引用守卫: `app/src/test/java/org/autojs/autojs/memory/StaticReferenceGuardTest.kt` + 白名单 `app/src/test/resources/memory/static-reference-whitelist.txt` (新增行写理由) + `py -3.12 -I tools/memory/static_audit.py --guard`; 内存门禁场景矩阵 `docs/memory/ROADMAP.md` T2 (S4 截屏系列) / T6 / T7, 工具 `tools/memory/run_gate.py`, `gate_packages.py`.
+- 设备脚本 `tools/screen-capture/device_capture_check.py` + `capture_probe.js`: 经 RunIntentActivity 启动探针, 结果走 GlobalConsole 标签的 `AJ6CAP` 行, `--grant` 在模拟器上用 appops 跳过授权框, 真机授权框由维护者点按; `--rotate` / `--second-display` 用例.
+- 设置项先例: `RunningKeys.SCREEN_CAPTURE_SCOPE` (`SettingKey.Enum`, 分类 RUNNING, `isScreenCaptureUserChoiceEnabled()`), `res/xml/fragment_preferences.xml` 第 305 - 316 行 (请求延迟 + 捕获范围, `longClickPrompt` 说明), `PreferencesFragment.kt` 第 31 行按 API 级别控制可见性; 新键须登记 `docs/settings/inventory.md` (`py -3.12 -I tools/settings/inventory.py`, `--check` 会重写 inventory.md / defaults.md / baseline json, 只验证时把输出指向 scratchpad).
+- 参考实现 jdkshen/ai.js-pro 的 `SharedCaptureRegistry` (租约计数, 会话锁内取帧 + 复制, 最后租约释放, 独立 HandlerThread): 只借思路; 代码与资源不搬 (许可证 MPL 2.0 + 非商业条款, 且含反编译材料).
+
+### 1.5 关联会话
+
+- 宿主工作区被多个会话共用 (explorer, 3-slate 等主题的子会话在改 `.changelog/lang_*.json`, `README.md`, `.readme/README-*.md`, `app/src/main/assets-app/doc/CHANGELOG-*.md`); 本路线图的子会话按第 4 节红线只暂存自己的 hunk, 未编译的新文件先放 scratchpad.
+- `docs/memory/ROADMAP.md` 场景矩阵由本路线图 P2.6 追加一个场景 (T12), 不改其他条目.
+
+---
+
+## 2. 固定决策 (2026-11-07 维护者拍板, 四项均取推荐项, 不再重新讨论)
+
+| 编号 | 决策 | 含义与边界 |
+| --- | --- | --- |
+| D1 | 进程内全部消费者默认共享, 设置项可关 | 共享范围: Rhino 脚本, `execScript` 子脚本, Node / Bun 执行, Web getDisplayMedia, MCP / 3-Stove Agent 回退路径, 3-Slate 录屏. 第一个申请者弹授权框建会话, 后续兼容申请者直接加入 (不弹框, 不等首帧延迟). 设置 "屏幕捕获会话共享" (运行分类, 默认开) 关闭后退回现状 (每个申请者各建会话). 未选: 只有同一脚本树默认共享; 全部显式选择 (ai.js-pro 的凭据 API) |
+| D2 | 参数不兼容时新申请者另建会话并弹框 | 系统随之停掉旧会话, 旧参与者下次截图重新申请 (沿用 6.8.0 行为); 控制台与 logcat 写明原因 (哪一项不同). 不做缩放副本, 不按最新申请者 resize 会话. 兼容条件见 T3 |
+| D3 | 最后一个参与者退出后立即释放 | 投影, VirtualDisplay, ImageReader, 线程与前台服务随最后一个租约关闭而释放, 与现状一致; 不做空闲保活 (状态栏录屏指示不会在无脚本运行时继续亮着). 未选: 可配置保活; 一直保活到用户停止 |
+| D4 | v1 覆盖范围 | 同步截图全部参与者共享; 录屏占用会话 Surface, 同时只允许一个录制者, 其间其他参与者读录制画面; `isAsync: true` 的申请者独占会话, 不与他人共享; 无障碍截图回退路径 (MCP / Agent 的 API 30+ 优先无障碍) 不变. 未选: 异步帧流也纳入会话复制分发; 只做同步截图 |
+
+---
+
+## 3. 派生技术决策 (可在推翻点之前推翻)
+
+| 编号 | 决策 | 推翻点 |
+| --- | --- | --- |
+| T1 | 会话对象 `ScreenCaptureSession` (新文件, `core/image/capture/`; 从 `ScreenCapturer` 抽出): 持有 MediaProjection + VirtualDisplay + ImageReader + 自己的 HandlerThread (`ScreenCaptureSession-<序号>`), MediaProjection 回调与 ImageReader 回调都在该线程, 不再使用任何脚本的 servant Looper; 方向自愈 (250 ms 早期自愈, 1200 ms 总超时), 像素格式回退, 录屏 Surface 切换 (`setRecordingSurface` / `restoreCaptureSurface` / `RecordingFrames`) 整体搬入; 对外暴露 options 快照 (方向模式, 显式尺寸, 捕获范围设置值, isAsync), 参与者数, `acquireFrame(lease)`, `beginRecording` / `endRecording`, `release`. `ScreenCapturer` 类名保留为会话的内部实现或薄包装; `device_capture_check.py` 的全部用例 (static / `--rotate` / `--second-display`) 行为不变. | P2.1 前 |
+| T2 | 注册表 `ScreenCaptureSessions` (进程级, 同目录): 维护活动会话 (正常只有一个; D2 另建会话后旧会话在系统 onStop 时移除) 与租约; 租约 `ScreenCaptureLease` 实现 Closeable, 由参与者 own 到自己的资源作用域 (Rhino: `RuntimeResourceScope` 阶段 `SCREEN_CAPTURER`; Node / Bun: `NodeBridgeResourceRegistry.register` 的 `resource`; Web 页面: 页面销毁时关闭); 注册表只持租约, 租约对 owner 只保留弱引用 (日志用), 不持 ScriptRuntime; 白名单登记 1 行写明理由, 运行 `static_audit.py --guard` 更新生成列. | P2.2 前 |
+| T3 | 申请流程 `acquire(request, requester)`: (1) 有活动会话且兼容且非独占 -> 立即返回租约 (不弹框, 不走 350 ms 首帧延迟门闩); (2) 有正在等待授权的会话且兼容 -> 等同一次授权 (现有 Images 的 waiters / epoch 合并提升到注册表); (3) 没有会话或不兼容 -> 经 `ScreenCaptureRequester` 弹框建新会话 (D2). 兼容 = 申请者未显式指定的项一律兼容, 显式指定的项必须与会话相同: 方向模式 (默认 auto 视为未指定; 显式 none / portrait / landscape 须相同), 显式宽高 (须等于会话当前帧尺寸), 捕获范围设置值 (`SCREEN_CAPTURE_SCOPE` 在建会话时的取值须相同; "用户选择" 下用户实际选了单应用还是整屏宿主不可知, 加入者接受建会话者的画面), isAsync (异步申请者永不加入, T8). 兼容判定抽成纯对象 `ScreenCaptureCompatibility` (输入两组 options, 输出兼容 / 不兼容及原因枚举), JVM 单测覆盖. 附录 B Q1 拍板前按此先行. | P2.2 前 |
+| T4 | 取帧与复制: 租约的 `capture()` 在会话线程取最新帧. 会话当时只有一个参与者 -> 把 Image 直接交给该参与者包装 (与现状相同的零拷贝路径, `mPreCaptureImage` 复用逻辑保留); 两个及以上 -> 会话把最新帧复制一份 (RGBA Bitmap 包装的 ImageWrapper, 约 10 MB; 附录 B Q3) 给申请的参与者并立即关闭 Image, 参与者得到归自己 runtime 的 ImageWrapper (登记到该 runtime 的 ImageWrapper 注册表, 随脚本退出回收). 复制耗时在 P1 / P5 实测 (估算 3 - 8 ms). 单参与者的 `captureScreen` 耗时 p50 不得比 P1 基线劣化超过 10%. | P2.3 前 |
+| T5 | 释放: `stopScreenCapture()` 与脚本 / 执行 / 页面退出只关自己的租约; 参与者数归零时同步 `release` 会话 (停 VirtualDisplay, ImageReader, MediaProjection, 线程) 并按 `sServiceUsers` 递减前台服务 (D3); 系统停掉投影 (通知栏停止, 其他应用抢投影, D2 另建会话) 时会话标记失效并通知全部租约, 租约下一次 `capture()` 重新 `acquire` (沿用 6.8.0 行为), 不自动重试. | P2.3 前 |
+| T6 | 不兼容 (D2) 的可见行为: 新申请者的控制台 (`console.warn`) 与 logcat 标签 `ScreenCaptureSessions` 写明具体原因 (例如 "另建屏幕捕获会话: 方向模式 landscape 与现有会话 auto 不同"); 旧参与者在 onStop 时写一行 "屏幕捕获会话被新申请者替换, 下次截图将重新申请"; 不弹 toast; 不限制重新申请次数 (附录 B Q2, 不阻塞, 按推荐先行). | P2.5 前 |
+| T7 | 录屏 (D4): `ScreenRecorder` 经租约调用 `session.beginRecording(surface)` 取得录制独占; 已有录制者时抛出带说明的异常 (3-Slate 的 `RuntimeMediaStudioBridge` 与宿主 `MediaRecordings` 共用同一错误文案), 不排队; 录制期间其他参与者的 `capture()` 读 `RecordingFrames` 的录制画面 (现有机制从 ScreenCapturer 层搬到会话层); 录制结束 `restoreCaptureSurface` 后回到 ImageReader. 3-Slate "没有会话时报 call images.requestScreenCapture first" 不变. | P3.4 前 |
+| T8 | 异步帧流 (D4): `isAsync: true` 的申请者 `acquire` 时带独占标记: 有活动会话 -> 按 D2 另建会话 (弹框, 系统停掉旧会话); 之后其他申请者遇到独占会话也按 D2 另建. 异步会话内部行为 (1 缓冲, 事件 `screen_capture_available` / `capture_available` / `screen_capture`) 与现状一致. | P3.5 前 |
+| T9 | 设置项: `RunningKeys.SCREEN_CAPTURE_SHARING` (`SettingKey.Bool`, 资源名 `key_screen_capture_sharing`, 分类 RUNNING, 默认 true), `fragment_preferences.xml` 放在 "屏幕捕获范围" 之后, 标题 "屏幕捕获会话共享", 摘要一句, `longClickPrompt` 说明 (共享范围, 不兼容时的行为, 关闭后的行为); 关闭时每个申请者各建会话 (现状行为, 含互相打断); 变更对下一次申请生效, 已有会话不变. 新键登记 `docs/settings/inventory.md`, 随 "运行" 分类导出. 键与读取在 P2.7, 设置页条目与文案在 P4.1 / P4.2. | P2.7 前 |
+| T10 | 对外可见的 API 变化: `images.getScreenCaptureOptions()` 返回对象增加 `shared` (布尔, 本脚本是否与他人共用会话) 与 `participants` (当前会话参与者数), 其他签名不变. Node / Bun 的 `media_projection.requestScreenCapture` 在有兼容会话时立即兑现, `NodeBridgeProviderRegistry` 的 provider 自述由 "consent for each execution session" 改为说明共享; MCP / 3-Stove Agent 的 `screen_capture` 回退路径不再二次弹框 (无障碍优先逻辑不变, D4). 文档站 `AutoJs6-Documentation/api/image.md` 的 requestScreenCapture / getScreenCaptureOptions 段与 d.ts `AutoJs6-TypeScript-Declarations/declarations/autojs6/aj6-int-images.d.ts` 同步; 两组关联仓库按 AGENTS.md "关联项目" 的流程更新版本号与生成文件, 只本地提交, 推送等维护者指示. | P4.4 前 |
+| T11 | 设备检查脚本 `tools/screen-capture/device_shared_capture_check.py` (+ 探针 `shared_capture_probe_*.js`, 沿用 `device_capture_check.py` 的 RunIntentActivity + GlobalConsole `AJ6CAP` 做法): 场景 A 两脚本交替截图 (脚本 1 每 500 ms 截一张共 40 张, 3 s 后启动脚本 2 截 10 张); 场景 B 脚本 + `execScript` 子脚本并发截图; 场景 C 脚本 + Node 执行并发 (需要设备装有 AutoJs6-Plugin-NodeJs-Runtime, 没有时跳过并写明); 场景 D 单参与者 `captureScreen` 100 次计时 (先暖机, p50 / p95, 记录调度组 PCY, 见记忆 device-timing-cpuset). 度量: 系统授权框出现次数 (logcat 里 MediaProjectionPermissionActivity / StartForResultActivity 的启动次数), MediaProjection onStop 次数, `captureScreen` 失败次数, 每次耗时; 输出只保留每场景一行 PASS / FAIL 与关键数值. 真机上授权框由维护者点按 (脚本提示后等待), AVD 用 `--grant`. 同一脚本修前 (P1) 与修后 (P5) 各跑一遍, 预期见第 5 节. | P1.1 前 |
+| T12 | 内存门禁: `docs/memory/ROADMAP.md` 场景矩阵新增 S4c "两个 runtime 共享截屏会话" (runtime A 申请并截 10 张, B 加入并截 10 张, 先结束 A 再结束 B; 强制停止模式: 1 s 后 forceStop A), 判定: A 结束后会话仍活着且 B 可继续截图; B 结束后 ScreenCaptureSession / HandlerThread / VirtualDisplay 不残留, 注册表无租约. 进入 `tools/memory` 的场景清单 (沿用 `gate_packages.py` / `run_gate.py` 的写法), 在临时 AVD API 35 (`--grant`) 上跑; `StaticReferenceGuardTest` 通过. | P2.6 前 |
+| T13 | 纯逻辑单测 (JUnit4, 无 Robolectric) 放 `app/src/test/java/org/autojs/autojs/core/image/capture/`: `ScreenCaptureCompatibilityTest` (兼容矩阵), `ScreenCaptureLeaseTableTest` (加入 / 退出 / 归零释放 / 失效通知 / 独占), 并沿用 `RuntimeResourceScopeTest` 的写法验证租约随阶段释放. 真机与 AVD 行为由 T11 / T12 覆盖. | P2.2 前 |
+| T14 | 版本与文案: 全部进 6.8.1 (`.changelog/lang_*.json` v6.8.1): fix 1 条 (多个脚本 / 引擎并发截屏互相打断并反复弹授权框, issue #551), improvement 2 条 (共享会话与设置项; getScreenCaptureOptions 新字段); 字符串新增条目按 `name` 升序插入 11 个 `strings.xml`; 全部 ASCII 标点; 草稿见附录 F, 子会话按实际行为定稿. | 不设 |
+| T15 | 设备与批次: Android 14+ 主力设备 小米平板 968e9f18 (API 35); Android 14 以下对照 XQ-DQ72 (QV770340J7, API 33), 备选 XQ-AT72 (QV710AF65F, API 31); ColorOS 覆盖 OnePlus 63751f63 (API 35) 只在 P5; 自动化冒烟与内存门禁用临时 AVD API 35 (x86_64, google_apis, `--grant`), 用完删除; 真机测完装回原包并核对 md5, 占用登记到 `D:/idea-projects/locks.md`. 批次见第 5 节; P1 的修前基线从 HEAD 克隆 (`E:/.cache/<名称>`) 构建 debug 包, 不受 P2 在共享工作区的改动影响. | 不设 |
+
+---
+
+## 4. 红线 (所有阶段必须遵守)
+
+1. 现有脚本 API 签名不变: `requestScreenCapture` / `captureScreen` / `stopScreenCapture` / `getScreenCaptureOptions` 的参数与返回形态不变 (只增字段), 异步帧流事件名不变; 单参与者时的行为 (零拷贝, 350 ms 首帧延迟, 方向自愈, 1200 ms 超时) 与现状一致, `device_capture_check.py` 的全部用例在每个阶段末都要通过.
+2. 进程级对象遵守 AGENTS.md "脚本资源与静态引用": 租约 own 到所属 runtime / 执行的资源作用域, 注册表只持弱引用或按 owner 清理, 白名单新增行写明理由并运行 `static_audit.py --guard`; 不新增静态持有 ScriptRuntime 的字段.
+3. 不代点系统授权框 (真机由维护者点按, AVD 用 `--grant`); 不改 `ScreenCaptureRequester` 的授权流程与前台服务时序 (Android 14 要求先起 mediaProjection 前台服务再 `getMediaProjection`).
+4. 字符串 11 个 values 目录一次写全, changelog 10 种语言一次写全, 全部语言 ASCII 标点; 不把翻译列为维护者待办.
+5. 宿主只本地提交, 不推送, 不切分支, 不 amend (共享签出); 语言文件与 changelog 生成文件里有他人未提交改动时只暂存自己的 hunk (`git hash-object -w` + `git update-index --cacheinfo`); 未编译的新文件先放 scratchpad, 放回共享工作区后立即编译.
+6. 同一批次的两个子会话不同时编辑同一个 Kotlin / Java 文件 (批次划分见第 5 节); `strings.xml` 与 changelog JSON 允许并行但各自只暂存自己的 hunk; 本文件每批次只有一个写者 (第 5 节标注), 其他子会话的结论写看板, 由写者回填.
+7. 真机测完装回原包并核对 md5; 临时 AVD 用完删除; 不碰维护者预置的 AVD (`AVD_API_*`); 设备占用登记到 `D:/idea-projects/locks.md` (与 `local_8ab23cdc` 笔记目录的 `locks.md` 两处都查); 真机计时前记录调度组 (记忆 device-timing-cpuset).
+8. 注释里不写 `/*` 开头的序列 (记忆 shared-host-worktree-wip); KDoc 用英文 + zh-CN 两段 (沿用 `RunningKeys` 写法).
+9. 关联仓库 (文档站, Offline Docs, d.ts, Ace) 只本地提交, 推送等维护者指示; 不从 ai.js-pro 搬任何代码或资源文件.
+
+---
+
+## 5. 阶段任务
+
+### P0 立项 (已完成)
+
+- [x] P0.1 评估文档 `docs/screen-capture/EVALUATION.md` 与决策 D1 - D4 (9e0d869ba6).
+- [x] P0.2 本路线图与看板 `.claude/boards/screen-capture.md` (本次提交; 调度会话 local_151f3944-76b8-4b37-8c25-84457d85b0d1).
+
+### P1 修前基线 (批次 1, 与 P2 并行; 设备: 968e9f18 + XQ-DQ72, 授权框由维护者点按; debug 包从 HEAD 克隆构建; 批次 1 里本文件的唯一写者)
+
+- [ ] P1.1 检查脚本与探针 (T11): `tools/screen-capture/device_shared_capture_check.py` + 探针, 场景 A - D, 在临时 AVD API 35 (`--grant`) 上跑通. 验收: 每场景一行 PASS / FAIL 与关键数值 (授权框次数, onStop 次数, 失败数, p50 / p95), 不打印完整日志. 证据 E2.
+- [ ] P1.2 Android 15 基线: 968e9f18 跑场景 A - D, 结果写入 1.3 节与附录 D (预期 A / B / C 授权框 >= 2 且 onStop >= 1; D 记 p50 / p95 与 PCY). 证据 E3.
+- [ ] P1.3 Android 13 对照: XQ-DQ72 跑场景 A, B, D (C 视 Node 插件是否已装), 确认 "系统只允许一个投影" 在 Android 14 以下是否同样成立, 写入附录 D. 证据 E3.
+- [ ] P1.4 回填与清理: 1.3 节数字, 附录 D 的原包 versionCode / md5 与结果; 两台装回原包并核对 md5; 删除克隆与临时 AVD; 释放 locks.
+
+### P2 会话抽取与 Rhino 接入 (批次 1, 与 P1 并行; 不碰 `tools/screen-capture/` 下 P1 新建的文件, 不改本文件 (结论写看板, 勾选由 P3 回填); 设备: 临时 AVD API 35 `--grant`; 真机回归在 P1 释放 968e9f18 之后, 用前查 locks)
+
+- [ ] P2.1 `ScreenCaptureSession` 抽取 (T1): 行为等价重构; `device_capture_check.py` 在 AVD API 35 (`--grant`, static / `--rotate` / `--second-display`) 全部通过, 真机 968e9f18 static + `--rotate` 通过. 证据 E3.
+- [ ] P2.2 注册表 + 租约 + 兼容判定 (T2 / T3 / T13): `ScreenCaptureSessions`, `ScreenCaptureLease`, `ScreenCaptureCompatibility` + 两个测试类; 白名单登记 + `static_audit.py --guard`; `StaticReferenceGuardTest` 通过. 证据 E1.
+- [ ] P2.3 `Images.java` 接入租约 (T4 / T5): requestScreenCapture / captureScreen / stopScreenCapture / 退出阶段改走租约, waiters 合并上移, 单参与者零拷贝保留, 多参与者复制; 系统 onStop 后下一次 captureScreen 重新申请. 验收: AVD 上场景 A 授权框 1 次 (grant 下以会话数与注册表日志为准), onStop 0 次, 两脚本截图全部成功; 场景 D 单参与者 p50 不比 P1.2 同机基线劣化超过 10% (AVD 上先与修前 AVD 数值比, 真机留 P5). 证据 E2.
+- [ ] P2.4 `execScript` 子脚本 (场景 B): 子 runtime 的 Images 经注册表加入父脚本会话, 子脚本先退出不影响父脚本, 父脚本先退出不影响子脚本; AVD 验证. 证据 E2.
+- [ ] P2.5 不兼容路径 (T6, D2): 显式 orientation 不同 / 显式尺寸不同 / isAsync 的申请者另建会话, 控制台与 logcat 写明原因, 旧参与者 onStop 后下次截图重新申请; AVD 用例. 证据 E2.
+- [ ] P2.6 内存门禁 (T12): S4c 场景进 `docs/memory/ROADMAP.md` 场景矩阵与 `tools/memory` 清单, AVD API 35 门禁通过 (正常结束 + 强制停止两种模式), 门禁报告无 ScreenCaptureSession / HandlerThread 残留. 证据 E2.
+- [ ] P2.7 共享开关的键与读取 (T9): `RunningKeys.SCREEN_CAPTURE_SHARING` + `key_screen_capture_sharing` (`strings_donottranslate.xml`) + 注册表读取 (关闭即每个申请者各建会话) + `inventory.py` 登记; 设置页条目与 11 语言文案留 P4.1 / P4.2. 证据 E1.
+
+### P3 其他消费者接入 (批次 2, 依赖 P2; 设备: 临时 AVD API 35 + 968e9f18; 需要把 AutoJs6-Plugin-NodeJs-Runtime 的 debug 包装到设备 (测前未装则测后卸载); 本文件唯一写者, 回填 P2 勾选)
+
+- [ ] P3.1 `NodeScreenCaptureSession` 改持租约 (T2 / T10): Node / Bun 执行加入现有会话, 执行结束关租约 (经 `NodeBridgeResourceRegistry` 登记释放); provider 自述更新; 场景 C 在 AVD 与 968e9f18 上授权框 1 次, onStop 0 次. 证据 E3.
+- [ ] P3.2 `RuntimeWebDisplayCapture`: 页面 getDisplayMedia 加入会话, 页面销毁关租约; AVD 验证 (脚本 + Web 页面并发). 证据 E2.
+- [ ] P3.3 MCP / 3-Stove Agent 回退路径 (`NodeBridgeScreenCapture`): 无障碍不可用时回退到会话, 已有会话不再弹第二次框; 无障碍优先逻辑不变; AVD (关无障碍) 验证. 证据 E2.
+- [ ] P3.4 录屏规则 (T7, D4): `ScreenRecorder` / `MediaRecordings` / `RuntimeMediaStudioBridge` 经会话取录制独占, 第二个录制者报错, 录制期间其他参与者读录制画面; `RuntimeMediaStudioBridgeTest` 更新; AVD 验证 (脚本 A 录屏 + 脚本 B 截图). 证据 E2.
+- [ ] P3.5 异步帧流独占 (T8, D4): isAsync 申请者另建独占会话, 其他申请者遇独占会话按 D2; 现有异步事件行为不变; AVD 验证. 证据 E2.
+- [ ] P3.6 回填 P2.1 - P2.7 的勾选与证据 (从看板 "子会话结果" 抄), 附录 E 的实际文件, 附录 B 已决项.
+
+### P4 设置项, 文案与关联仓库 (批次 3, 依赖 P3; 不需要真机; 文档生成需要 Offline Docs 构建; 本文件唯一写者)
+
+- [ ] P4.1 设置页条目 (T9): `fragment_preferences.xml` 在 "屏幕捕获范围" 之后加开关, `longClickPrompt` 说明; `inventory.md` / `defaults.md` 重新生成; 设置层守卫测试通过. 证据 E1.
+- [ ] P4.2 字符串 11 语言 (附录 F): 标题 / 摘要 / 说明 / 控制台与错误文案; 升序插入; 标点与占位符检查. 证据 E0.
+- [ ] P4.3 changelog 10 语言 (T14, 附录 F): v6.8.1 fix 1 + improvement 2, 放到与简体中文对应的位置, `.python/generate_markdown.py` 重新生成, `check_translations.py` 与 `--check` 通过. 证据 E0.
+- [ ] P4.4 文档站与 d.ts (T10): `api/image.md` 的 requestScreenCapture / getScreenCaptureOptions 段 (共享语义, 不兼容行为, 设置项, 对 Node / MCP 的影响一句), d.ts 增加 `shared` / `participants`; 按 AGENTS.md "关联项目" 运行生成脚本, 更新两组关联仓库版本号, 各仓库本地提交 (不推送). 证据 E0.
+
+### P5 验收收口 (批次 4, 依赖 P4; 设备: 968e9f18 + XQ-DQ72 + 63751f63, 授权框由维护者点按; 本文件唯一写者)
+
+- [ ] P5.1 修后复测 (T11): 三台跑场景 A - D (C 需 Node 插件): 预期 A / B / C 授权框各 1 次, onStop 0 次, 全部截图成功; D 单参与者 p50 不比 P1 同机基线劣化超过 10%; 双参与者复制耗时记录到附录 D. 证据 E3.
+- [ ] P5.2 不兼容与录屏的真机用例: 968e9f18 上显式 landscape 申请者另建会话 (授权框第 2 次, 日志原因正确), 录屏 + 截图并发 (读录制画面), isAsync 独占; 通知栏 "停止" 后两脚本下次截图各重新申请. 证据 E3.
+- [ ] P5.3 ColorOS 覆盖: 63751f63 场景 A + D, ColorOS 对投影 / 前台服务的额外限制记录到附录 D. 证据 E3.
+- [ ] P5.4 收口: 检查脚本输出与截图入库 `docs/screen-capture/evidence/`, 本文件全部勾选与附录 D / E 回填, changelog 校对 (合并同一功能的连续记录), EVALUATION.md 顶部加一行指向本文件; 装回原包核对 md5, 清理 AVD / 克隆 / 守护进程 / locks.
+
+---
+
+## 附录 A 消费者与接入点对照
+
+| 消费者 | 现状 | 目标 | 阶段 |
+| --- | --- | --- | --- |
+| Rhino 脚本 (`Images.java`) | 每个 ScriptRuntime 一个 ScreenCapturer, 同脚本内合并申请 | 持租约; 第一个申请者建会话, 其余加入; 单参与者零拷贝, 多参与者复制 | P2.3 |
+| `execScript` 子脚本 (`Engines.kt`) | 独立 ScreenCapturer, 与父脚本互相打断 | 子 runtime 的 Images 自然经注册表加入 (无需改 Engines) | P2.4 |
+| Node / Bun 执行 (`NodeScreenCaptureSession.kt`) | 每次执行一个会话, 自己授权 | 持租约, 执行结束关租约; provider 自述更新 | P3.1 |
+| Web getDisplayMedia (`RuntimeWebDisplayCapture.kt`) | 每个页面一个 NodeScreenCaptureSession | 页面持租约, 销毁时关闭 | P3.2 |
+| MCP / 3-Stove Agent 回退 (`NodeBridgeScreenCapture.kt`) | 无障碍优先, 回退时该执行自己授权 | 回退时加入现有会话, 不弹第二次框; 无障碍优先不变 | P3.3 |
+| 录屏 (`ScreenRecorder.kt`, `MediaRecordings.kt`, `RuntimeMediaStudioBridge.kt`) | 切脚本采集器的 Surface | 经会话取录制独占, 其他参与者读录制画面 | P3.4 |
+| 异步帧流 (`isAsync: true`) | 单监听者 ScreenCapturer | 独占会话, 不与他人共享 | P3.5 |
+| 设置 (`RunningKeys`, `fragment_preferences.xml`) | 请求延迟 + 捕获范围 | 加 "屏幕捕获会话共享" 开关 | P2.7 / P4.1 |
+
+## 附录 B 待决事项与拍板结果
+
+格式: 编号, 问题, 选项 (推荐项在前, 标出是否已先行), 影响的条目, 改选返工量, 拍板时点. 调度会话用选择题提问, 子会话不自行拍板; 不阻塞的按推荐项先行并登记.
+
+- Q1 默认参数的兼容判定 (T3): (a) 申请者未显式指定的项一律兼容 (`requestScreenCapture()` 无参 = 加入任何非独占会话; 显式 orientation / 宽高须与会话相同) (推荐, 批次 1 先行) / (b) 严格相等 (默认 auto 也要与会话相同: 两个无参申请者仍兼容, 但 "显式 landscape 建会话 + 无参加入" 会另建会话) / (c) 加入者一律接受会话参数 (显式参数也忽略, 只记日志) | 影响: P2.2, P2.5 | 改选返工: (b) 判定对象约 10 行 + 单测; (c) 约 20 行 + 文档一句 | 拍板时点: P3 前
+- Q2 旧参与者被抢占后是否限制重新申请 (T6): (a) 不限制, 每次 captureScreen 都重新申请 (与现状一致, D2 字面) (推荐, 批次 1 先行) / (b) 同一脚本被抢占 3 次后 captureScreen 抛出带说明的异常, 提示改参数或关闭共享 | 影响: P2.5 | 改选返工: (b) 约 15 行 + 1 条字符串 x 11 + 文档一句 | 拍板时点: P3 前, 不阻塞
+- Q3 多参与者时的复制产物形态 (T4): (a) 复制到 Bitmap 包装的 ImageWrapper (与 `images.read` 同形态, 约 10 MB, 可直接给 findImage / OCR) (推荐, 批次 1 先行) / (b) 复制到新的 Image 缓冲 (与零拷贝路径相同的 ImageWrapper 类型, 需要 ImageWriter 或自管缓冲) | 影响: P2.3 | 改选返工: (b) 约 60 行 + 复测 | 拍板时点: P3 前, 不阻塞
+
+拍板结果回填在此, 格式: `- 已决 (YYYY-MM-DD HH:MM, 维护者选: ...) Qn ...`.
+
+## 附录 C 证据等级
+
+| 等级 | 含义 |
+| --- | --- |
+| E0 | 代码已提交, 编译通过 |
+| E1 | E0 + JVM 单测通过 |
+| E2 | E1 + AVD 冒烟通过 (记录 API level) |
+| E3 | E2 + 真机冒烟通过 (记录机型) |
+
+## 附录 D 设备矩阵与基线 (P1 / P5 回填)
+
+| 设备 | 系统 | 用途 | 原包 versionCode / md5 | 修前基线 (P1) | 修后 (P5) |
+| --- | --- | --- | --- | --- | --- |
+| 小米平板 968e9f18 (23046RP50C, 2880 x 1800) | Android 15 (API 35, MIUI; adb install 不弹确认) | Android 14+ 主力: 场景 A - D, 不兼容 / 录屏 / 异步用例 | 待记录 (2026-11-07 13:45 explorer-p4b 装回 6551, md5 eb5cfead) | | |
+| Sony XQ-DQ72 (QV770340J7, 1096 x 2560) | Android 13 (API 33) | Android 14 以下对照: 场景 A, B, D | 待记录 | | |
+| Sony XQ-AT72 (QV710AF65F) | Android 12 (API 31) | 备选 (XQ-DQ72 被占时) | 待记录 (2026-11-07 13:48 装回 6641, md5 fe59a68e) | | |
+| OnePlus 63751f63 (OPD2413) | Android 15 (API 35, ColorOS) | P5 ColorOS 覆盖: 场景 A + D | 待记录 (md5 2603aa37, chime-p5 2026-11-07) | | |
+| 临时 AVD API 35 (x86_64, google_apis, `--grant`) | Android 15 | P1.1 脚本自检, P2 / P3 自动化冒烟, P2.6 内存门禁; 每个子会话自建自删 | - | | |
+
+设备占用登记: `D:/idea-projects/locks.md` (与 `local_8ab23cdc` 笔记目录的 `locks.md` 两处都查). 真机授权框由维护者点按.
+
+## 附录 E 文件地图 (计划, 阶段完成后回填实际路径)
+
+| 阶段 | 新增 | 修改 |
+| --- | --- | --- |
+| P1 | `tools/screen-capture/device_shared_capture_check.py`, `tools/screen-capture/shared_capture_probe_*.js` | 本文件 (1.3 节, 附录 D) |
+| P2 | `core/image/capture/ScreenCaptureSession.kt`, `core/image/capture/ScreenCaptureSessions.kt`, `core/image/capture/ScreenCaptureLease.kt`, `core/image/capture/ScreenCaptureCompatibility.kt`, 测试 `core/image/capture/ScreenCaptureCompatibilityTest.kt` / `ScreenCaptureLeaseTableTest.kt`, 门禁场景脚本 (tools/memory 现有写法) | `core/image/capture/ScreenCapturer.java`, `runtime/api/Images.java`, `runtime/api/modules/images/Images.kt` (getScreenCaptureOptions 字段), `core/pref/keys/RunningKeys.kt`, `res/values/strings_donottranslate.xml`, `app/src/test/resources/memory/static-reference-whitelist.txt`, `docs/memory/ROADMAP.md` (S4c), `docs/settings/inventory.md` / `defaults.md` / baseline |
+| P3 | - | `engine/NodeScreenCaptureSession.kt`, `engine/NodeBridgeProviderRegistry.kt`, `engine/RuntimeWebDisplayCapture.kt`, `engine/NodeBridgeScreenCapture.kt`, `core/record/ScreenRecorder.kt`, `core/record/RecordingFrames.kt`, `runtime/api/modules/mediastudio/MediaRecordings.kt`, `engine/RuntimeMediaStudioBridge.kt`, 测试 `engine/RuntimeMediaStudioBridgeTest.kt`, 本文件 |
+| P4 | - | `res/xml/fragment_preferences.xml`, `strings.xml` x 11, `.changelog/lang_*.json` x 10 + `translation_baseline.json` + 生成的 Markdown, `AutoJs6-Documentation/api/image.md` (+ 生成物, Offline Docs), `AutoJs6-TypeScript-Declarations/declarations/autojs6/aj6-int-images.d.ts` (+ Ace 同名文件与 LSP 聚合), 本文件 |
+| P5 | `docs/screen-capture/evidence/*` | 本文件, `EVALUATION.md` (顶部指向), `.changelog` x 10 (校对) |
+
+## 附录 F 文案与 changelog 清单 (计划)
+
+字符串 (资源名按 `name` 升序插入; 值以简体中文为源翻译到其余 10 种语言):
+
+- P2.7: `key_screen_capture_sharing` (`strings_donottranslate.xml`).
+- P4.2: `text_screen_capture_sharing` (标题 "屏幕捕获会话共享"), `summary_screen_capture_sharing` (摘要), `description_screen_capture_sharing` (`longClickPrompt` 说明: 共享范围, 不兼容时另建会话, 关闭后各自申请), `text_screen_capture_session_recording_busy` (录屏独占时的错误文案), 控制台日志文案 (另建会话原因, 会话被替换) 若走资源则同样 11 语言.
+
+changelog v6.8.1 (简体中文草稿, 子会话按实际行为定稿):
+
+- fix: 多个脚本或引擎 (子脚本, Node / Bun 执行, Web 页面, MCP 回退路径) 并发截屏时相互打断并反复弹出屏幕捕获授权框的问题 _[`issue #551`](http://issues.autojs6.com/551)_
+- improvement: 屏幕捕获会话在同一进程内共享, 已有授权时后续申请直接复用, 最后一个使用者退出后释放; 参数不兼容的申请者另建会话并在控制台说明原因 (设置 > 运行 > 屏幕捕获会话共享, 默认开启)
+- improvement: images.getScreenCaptureOptions 返回值增加 shared 与 participants 字段
