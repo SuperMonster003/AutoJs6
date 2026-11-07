@@ -21,6 +21,7 @@ import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionEntryPoint
+import org.autojs.autojs.core.plugin.explorer.ExplorerHostEngineActionPolicy
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionExecution
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
@@ -795,10 +796,15 @@ internal class ExplorerItemViewHolder(
             menu.removeItem(R.id.action_reset)
         }
         // "Run with AutoJs4" is offered only for the files AutoJs4 can execute (.js and .auto), and only while the AutoJs4
-        // Runtime plugin is installed (D20: no install item, the Plugin Center offers the plugin).
+        // Runtime plugin is installed (D20: no install item, the Plugin Center offers the plugin); the items come from the
+        // host (AutoJs4 Runtime 1.0.1, views without plugin actions) or from the plugin's catalog (1.1.0 and later, P8.2),
+        // never from both.
         // zh-CN: "使用 AutoJs4 运行" 只用于 AutoJs4 能执行的文件 (.js 与 .auto), 且仅在安装了 AutoJs4 Runtime 插件时提供
-        // (D20: 不再有安装项, 插件中心提供该插件).
-        if (!AutoJs4ScriptSource.isAutoJs4FileType(mExplorerItem.type) || !AutoJs4RuntimePluginUi.isInstalled(host.context)) {
+        // (D20: 不再有安装项, 插件中心提供该插件); 这些项来自宿主 (AutoJs4 Runtime 1.0.1, 以及没有插件动作的视图) 或插件的 catalog
+        // (1.1.0 及以后, P8.2), 不会同时来自两者.
+        val autoJs4File = AutoJs4ScriptSource.isAutoJs4FileType(mExplorerItem.type)
+        val allPluginActions = host.pluginActionProvider?.fileMenuActions().orEmpty()
+        if (!autoJs4File || !ExplorerOptionsMenu.isAutoJs4Shown(AutoJs4RuntimePluginUi.isInstalled(host.context), allPluginActions)) {
             menu.removeItem(R.id.action_run_with_autojs4)
             menu.removeItem(R.id.action_compare_with_autojs4)
         }
@@ -807,7 +813,7 @@ internal class ExplorerItemViewHolder(
                 host.pluginActionSurface,
                 ExplorerActionEntryPoint.OVERFLOW_MENU,
                 actionItem,
-            ).orEmpty()
+            ).orEmpty().filter { ExplorerHostEngineActionPolicy.appliesTo(it.descriptor, directory = false, autoJs4File = autoJs4File, project = false) }
         }.getOrElse { error ->
             Log.w(LOG_TAG, "Failed to resolve Explorer plugin actions", error)
             emptyList()
@@ -819,7 +825,7 @@ internal class ExplorerItemViewHolder(
             menu = menu,
             leading = collapsedMenuItems.keys,
             pluginActions = pluginActions,
-            allPluginActions = host.pluginActionProvider?.fileMenuActions().orEmpty(),
+            allPluginActions = allPluginActions,
         ).pluginActions
         popupMenu.setOnMenuItemClickListener { menuItem ->
             // A submenu opens by itself. zh-CN: 子菜单自行打开.

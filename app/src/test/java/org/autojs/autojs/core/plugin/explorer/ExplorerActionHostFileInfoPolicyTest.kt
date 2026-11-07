@@ -9,7 +9,7 @@ class ExplorerActionHostFileInfoPolicyTest {
 
     @Test
     fun hostFileInfoCapabilityDoesNotRenumberTheBaseProtocol() {
-        assertEquals(27, ExplorerActionProtocol.VERSION)
+        assertEquals(28, ExplorerActionProtocol.VERSION)
         assertEquals(1, ExplorerActionProtocol.HOST_FILE_INFO_VERSION)
     }
 

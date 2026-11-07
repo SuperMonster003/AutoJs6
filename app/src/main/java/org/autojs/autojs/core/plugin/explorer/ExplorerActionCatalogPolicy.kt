@@ -65,7 +65,6 @@ internal object ExplorerActionCatalogPolicy {
             ?.takeIf { resourceNamePattern.matches(it) }
         val normalizedLabelFallback = sanitizeDisplayText(labelFallback, ExplorerActionProtocol.MAX_LABEL_LENGTH)
         if (normalizedLabelResourceName == null && normalizedLabelFallback == null) return null
-        val normalizedActivityClassName = normalizeActivityClassName(packageName, activityClassName) ?: return null
         val normalizedCardinality = when {
             protocolVersion < MULTI_TARGET_PROTOCOL_VERSION -> {
                 if (cardinality != null && cardinality != ExplorerActionValues.CARDINALITY_SINGLE) return null
@@ -119,7 +118,19 @@ internal object ExplorerActionCatalogPolicy {
                 ExplorerActionValues.PRESENTATION_ACTIVITY
             presentation == ExplorerActionValues.PRESENTATION_HOST_EXPLORER ->
                 ExplorerActionValues.PRESENTATION_HOST_EXPLORER
+            // v28: the host runs a known command with its own engine (P8.2, Q52 (b)).
+            // zh-CN: v28: 宿主用自己的引擎运行已知命令 (P8.2, Q52 (b)).
+            presentation == ExplorerActionValues.PRESENTATION_HOST_ENGINE &&
+                protocolVersion >= ExplorerHostEngineActionPolicy.PROTOCOL_VERSION ->
+                ExplorerActionValues.PRESENTATION_HOST_ENGINE
             else -> return null
+        }
+        // A host engine action starts no plugin Activity, so it names none (an Activity it names is ignored).
+        // zh-CN: 宿主引擎动作不启动插件 Activity, 因此不需要 Activity (声明了也忽略).
+        val normalizedActivityClassName = if (normalizedPresentation == ExplorerActionValues.PRESENTATION_HOST_ENGINE) {
+            ""
+        } else {
+            normalizeActivityClassName(packageName, activityClassName) ?: return null
         }
 
         val normalizedMimeTypes = normalizeMatchers(mimeTypes, ::normalizeMimeType)
@@ -222,6 +233,20 @@ internal object ExplorerActionCatalogPolicy {
         if (
             normalizedProbeForActionId != null &&
             normalizedPresentation != ExplorerActionValues.PRESENTATION_HOST_EXPLORER
+        ) {
+            return null
+        }
+        if (
+            normalizedPresentation == ExplorerActionValues.PRESENTATION_HOST_ENGINE &&
+            !ExplorerHostEngineActionPolicy.allows(
+                protocolVersion = protocolVersion,
+                id = normalizedId,
+                targetKind = targetKind,
+                cardinality = normalizedCardinality,
+                accessMode = accessMode,
+                placement = placement,
+                outputMode = normalizedOutput.mode,
+            )
         ) {
             return null
         }
@@ -507,6 +532,12 @@ internal object ExplorerActionCatalogPolicy {
             descriptor.extensions.isEmpty() &&
             descriptor.fileNameSuffixes.isEmpty()
         ) {
+            return true
+        }
+        // v28: the matchers of a host engine action describe its files; the host decides on directories itself
+        // (ExplorerHostEngineActionPolicy.appliesTo: project directories for AutoJs4).
+        // zh-CN: v28: 宿主引擎动作的匹配条件描述其文件; 目录由宿主自行判断 (ExplorerHostEngineActionPolicy.appliesTo: AutoJs4 只用于项目目录).
+        if (target.kind == ExplorerActionValues.TARGET_DIRECTORY && ExplorerHostEngineActionPolicy.isHostEngine(descriptor)) {
             return true
         }
         val normalizedTargetMimeType = normalizeMimeType(target.mimeType)

@@ -37,8 +37,10 @@ class ExplorerActionMenuGroupPolicyTest {
 
     @Test
     fun theProtocolDefinesTheKeys() {
-        assertEquals(27, ExplorerActionProtocol.VERSION)
-        assertEquals(ExplorerActionProtocol.VERSION, ExplorerActionMenuGroupPolicy.PROTOCOL_VERSION)
+        // v27 defines the keys; later versions keep them (v28 adds the host engine presentation, P8.2).
+        // zh-CN: v27 定义这两个键; 之后的版本保留它们 (v28 增加宿主引擎呈现方式, P8.2).
+        assertEquals(27, ExplorerActionMenuGroupPolicy.PROTOCOL_VERSION)
+        assertTrue(ExplorerActionProtocol.VERSION >= ExplorerActionMenuGroupPolicy.PROTOCOL_VERSION)
         assertEquals("menuGroupLabelResourceName", ExplorerActionCatalogKeys.MENU_GROUP_LABEL_RESOURCE_NAME)
         assertEquals("menuGroupLabelFallback", ExplorerActionCatalogKeys.MENU_GROUP_LABEL_FALLBACK)
     }

@@ -5,6 +5,8 @@ import android.content.res.Resources
 import android.util.Log
 import android.view.Menu
 import android.view.View
+import org.autojs.autojs.core.plugin.explorer.ExplorerActionRegistry
+import org.autojs.autojs.core.plugin.explorer.ExplorerHostEngineActionPolicy
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
@@ -54,7 +56,7 @@ internal object ExplorerOptionsMenu {
         }
         hostItems.values.forEach { (id, _) -> menu.removeItem(id) }
 
-        val autoJs4 = autoJs4Group(context)
+        val autoJs4 = autoJs4Group(context, allPluginActions)
         val actionsById = LinkedHashMap<String, ResolvedExplorerAction>()
         pluginActions.forEach { actionsById.putIfAbsent(idOf(it), it) }
         val template = ExplorerMenuLayout.template(listOfNotNull(autoJs4) + pluginGroups(allPluginActions + pluginActions))
@@ -96,24 +98,49 @@ internal object ExplorerOptionsMenu {
 
     /**
      * The plugin groups of the default template from [actions] (in their order: by priority, then package and id),
-     * one per package in the order of its first action.
-     * zh-CN: 由 [actions] (其顺序: 按优先级, 再按包名与 id) 得到默认模板的插件分组, 每个包一个, 按其第一个动作的顺序.
+     * one per package in the order of its first action; a package with host engine actions (AutoJs4 Runtime 1.1.0 and
+     * later, P8.2) comes first, where the host put its own AutoJs4 group before.
+     * zh-CN: 由 [actions] (其顺序: 按优先级, 再按包名与 id) 得到默认模板的插件分组, 每个包一个, 按其第一个动作的顺序; 含宿主引擎动作的包
+     * (AutoJs4 Runtime 1.1.0 及以后, P8.2) 排在最前, 即宿主自己的 AutoJs4 分组原来的位置.
      */
     fun pluginGroups(actions: List<ResolvedExplorerAction>): List<ExplorerMenuLayout.PluginGroup> =
-        actions.groupBy { it.packageName }.map { (packageName, list) ->
-            ExplorerMenuLayout.PluginGroup(packageName, list.map(::idOf).distinct())
-        }
+        actions.groupBy { it.packageName }.entries
+            .sortedByDescending { (_, list) -> list.any { ExplorerHostEngineActionPolicy.isHostEngine(it.descriptor) } }
+            .map { (packageName, list) -> ExplorerMenuLayout.PluginGroup(packageName, list.map(::idOf).distinct()) }
 
     /** The stable id of [action] (D20). zh-CN: [action] 的稳定 id (D20). */
     fun idOf(action: ResolvedExplorerAction) = ExplorerMenuIds.pluginItem(action.packageName, action.descriptor.id)
 
     /**
-     * The group of AutoJs4 Runtime (T24): its two items, held by the host, under the first-level menu "AutoJs4"; null
-     * while the plugin is not installed (D20).
-     * zh-CN: AutoJs4 Runtime 的分组 (T24): 宿主持有的两项, 位于一级菜单 "AutoJs4" 中; 插件未安装时为 null (D20).
+     * The group of AutoJs4 Runtime held by the host (the shim of T24): its two items under the first-level menu
+     * "AutoJs4"; null while the plugin is not installed (D20), and null when [fileMenuActions] (the file menu actions of
+     * the view, by default those of the main file manager) include the plugin's own declarations of the two items
+     * (AutoJs4 Runtime 1.1.0 and later, P8.2), which then form its group like any plugin's ([isAutoJs4Shown]).
+     * zh-CN: 宿主持有的 AutoJs4 Runtime 分组 (T24 的 shim): 两项位于一级菜单 "AutoJs4" 中; 插件未安装时为 null (D20); [fileMenuActions]
+     * (视图的文件菜单动作, 默认为主文件管理器的) 含有插件自己声明的这两项时 (AutoJs4 Runtime 1.1.0 及以后, P8.2) 也为 null, 此时它们与其他插件一样组成分组.
      */
-    fun autoJs4Group(context: Context): ExplorerMenuLayout.PluginGroup? =
-        AutoJs4RuntimePluginUi.installedPackage(context)?.let { ExplorerMenuLayout.PluginGroup(it, ExplorerMenuLayout.AUTOJS4_ITEMS) }
+    fun autoJs4Group(
+        context: Context,
+        fileMenuActions: List<ResolvedExplorerAction> = ExplorerActionRegistry.fileMenuActions(),
+    ): ExplorerMenuLayout.PluginGroup? {
+        val packageName = AutoJs4RuntimePluginUi.installedPackage(context) ?: return null
+        val source = ExplorerHostEngineActionPolicy.autoJs4Source(installed = true, fileMenuActions.map { it.descriptor })
+        return if (source == ExplorerHostEngineActionPolicy.AutoJs4Source.SHIM) {
+            ExplorerMenuLayout.PluginGroup(packageName, ExplorerMenuLayout.AUTOJS4_ITEMS)
+        } else {
+            null
+        }
+    }
+
+    /**
+     * Whether the host's own AutoJs4 items show in a menu whose view has [fileMenuActions]: AutoJs4 Runtime installed
+     * ([installed]) and not declaring the items itself (P8.2), so the items show once, from one source.
+     * zh-CN: 视图的文件菜单动作为 [fileMenuActions] 时, 菜单是否显示宿主自己的 AutoJs4 项: 已安装 AutoJs4 Runtime ([installed]) 且它没有
+     * 自己声明这两项 (P8.2), 因此这些项只显示一份, 来自一个来源.
+     */
+    fun isAutoJs4Shown(installed: Boolean, fileMenuActions: List<ResolvedExplorerAction>): Boolean =
+        ExplorerHostEngineActionPolicy.autoJs4Source(installed, fileMenuActions.map { it.descriptor }) ==
+            ExplorerHostEngineActionPolicy.AutoJs4Source.SHIM
 
     private fun entryName(resources: Resources, id: Int): String? = try {
         resources.getResourceEntryName(id)

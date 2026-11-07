@@ -80,8 +80,12 @@ class ExplorerActionAidlOrderTest {
 
     @Test
     fun protocolVersionMatchesTheLastAppendedTransactions() {
-        // v27 adds the catalog keys of the first-level menu name and no transaction.
-        assertEquals(27, ExplorerActionProtocol.VERSION)
+        // v28 adds the host engine presentation and its command ids, v27 the catalog keys of the first-level menu
+        // name; neither adds a transaction.
+        assertEquals(28, ExplorerActionProtocol.VERSION)
+        assertEquals(3, ExplorerActionValues.PRESENTATION_HOST_ENGINE)
+        assertEquals("autojs4-run", ExplorerActionHostEngineIds.AUTOJS4_RUN)
+        assertEquals("autojs4-compare", ExplorerActionHostEngineIds.AUTOJS4_COMPARE)
         assertEquals("menuGroupLabelResourceName", ExplorerActionCatalogKeys.MENU_GROUP_LABEL_RESOURCE_NAME)
         assertEquals("menuGroupLabelFallback", ExplorerActionCatalogKeys.MENU_GROUP_LABEL_FALLBACK)
         assertEquals(ExplorerActionProtocol.VERSION, ExplorerActionProtocol.MAX_SUPPORTED_VERSION)

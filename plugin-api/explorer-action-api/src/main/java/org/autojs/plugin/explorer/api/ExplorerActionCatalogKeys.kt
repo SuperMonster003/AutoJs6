@@ -20,6 +20,7 @@ object ExplorerActionCatalogKeys {
     const val ID = "id"
     const val LABEL_RESOURCE_NAME = "labelResourceName"
     const val LABEL_FALLBACK = "labelFallback"
+    /** Required except for v28 [ExplorerActionValues.PRESENTATION_HOST_ENGINE] actions, which ignore it. */
     const val ACTIVITY_CLASS_NAME = "activityClassName"
     /** v5. Omitted descriptors are launched as activities. */
     const val PRESENTATION = "presentation"

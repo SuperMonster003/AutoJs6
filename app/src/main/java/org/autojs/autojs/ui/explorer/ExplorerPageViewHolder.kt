@@ -17,6 +17,7 @@ import androidx.core.widget.ImageViewCompat
 import io.reactivex.android.schedulers.AndroidSchedulers
 import org.autojs.autojs.core.plugin.autojs4.AutoJs4Comparison
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionEntryPoint
+import org.autojs.autojs.core.plugin.explorer.ExplorerHostEngineActionPolicy
 import org.autojs.autojs.core.plugin.explorer.ExplorerSurface
 import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerPage
@@ -225,12 +226,17 @@ internal class ExplorerPageViewHolder(
         if (!explorerPage.canDelete()) {
             menu.removeItem(R.id.action_delete)
         }
-        // AutoJs4 runs projects only, and only while the AutoJs4 Runtime plugin is installed (D20: no install item).
-        // zh-CN: AutoJs4 只运行项目, 且仅在安装了 AutoJs4 Runtime 插件时提供 (D20: 不再有安装项).
-        if (!host.isProjectRecognitionEnabled || !ProjectConfig.isProject(explorerPage)) {
+        // AutoJs4 runs projects only, and only while the AutoJs4 Runtime plugin is installed (D20: no install item); its
+        // items come from the host (AutoJs4 Runtime 1.0.1, views without plugin actions) or from the plugin's catalog
+        // (1.1.0 and later, P8.2), never from both.
+        // zh-CN: AutoJs4 只运行项目, 且仅在安装了 AutoJs4 Runtime 插件时提供 (D20: 不再有安装项); 这些项来自宿主 (AutoJs4 Runtime 1.0.1,
+        // 以及没有插件动作的视图) 或插件的 catalog (1.1.0 及以后, P8.2), 不会同时来自两者.
+        val project = host.isProjectRecognitionEnabled && ProjectConfig.isProject(explorerPage)
+        if (!project) {
             menu.removeItem(R.id.action_timed_task)
         }
-        if (!host.isProjectRecognitionEnabled || !ProjectConfig.isProject(explorerPage) || !AutoJs4RuntimePluginUi.isInstalled(host.context)) {
+        val allPluginActions = host.pluginActionProvider?.fileMenuActions().orEmpty()
+        if (!project || !ExplorerOptionsMenu.isAutoJs4Shown(AutoJs4RuntimePluginUi.isInstalled(host.context), allPluginActions)) {
             menu.removeItem(R.id.action_run_with_autojs4)
             menu.removeItem(R.id.action_compare_with_autojs4)
         }
@@ -250,7 +256,7 @@ internal class ExplorerPageViewHolder(
                 host.pluginActionSurface,
                 ExplorerActionEntryPoint.OVERFLOW_MENU,
                 explorerPage,
-            ).orEmpty()
+            ).orEmpty().filter { ExplorerHostEngineActionPolicy.appliesTo(it.descriptor, directory = true, autoJs4File = false, project = project) }
         }.getOrElse { error ->
             Log.w(LOG_TAG, "Failed to resolve Explorer directory plugin actions", error)
             emptyList()
@@ -261,7 +267,7 @@ internal class ExplorerPageViewHolder(
             menu = menu,
             leading = emptySet(),
             pluginActions = pluginActions,
-            allPluginActions = host.pluginActionProvider?.fileMenuActions().orEmpty(),
+            allPluginActions = allPluginActions,
         ).pluginActions
         popupMenu.setOnMenuItemClickListener { item: MenuItem ->
             // A submenu opens by itself. zh-CN: 子菜单自行打开.

@@ -24,11 +24,15 @@ import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRequest
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRemoteFailure
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveVolumeSource
 import org.autojs.autojs.core.plugin.explorer.archive.archiveOpenInteractionForServiceError
+import org.autojs.autojs.core.plugin.autojs4.AutoJs4Comparison
+import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.runtime.api.Mime
+import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
 import org.autojs.autojs.ui.explorer.ExplorerPluginActionProvider
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.explorer.api.ExplorerActionCapabilityKeys
 import org.autojs.plugin.explorer.api.ExplorerActionCatalogKeys
+import org.autojs.plugin.explorer.api.ExplorerActionHostEngineIds
 import org.autojs.plugin.explorer.api.ExplorerActionPluginIds
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.autojs.plugin.explorer.api.ExplorerActionValues
@@ -81,6 +85,9 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         }
         var discoveryClean = true
         val resolved = LinkedHashMap<String, ResolvedExplorerAction>()
+        // The package that may declare host engine actions (P8.2, Q52 (b)): the one providing the AutoJs4 engine.
+        // zh-CN: 可以声明宿主引擎动作的包 (P8.2, Q52 (b)): 提供 AutoJs4 引擎的包.
+        val engineProviderPackage = runCatching { AutoJs4RuntimePluginUi.installedPackage(appContext) }.getOrNull()
         ExplorerActionPluginHost.discover(appContext)
             .sortedWith(compareBy({ it.serviceInfo.packageName }, { it.serviceInfo.name }))
             .forEach candidateLoop@{ candidate ->
@@ -116,11 +123,21 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                         packageName,
                     )
                     descriptors.forEach actionLoop@{ descriptor ->
-                        val component = ExplorerActionLauncher.resolveAndValidateActivity(
-                            context = appContext,
-                            packageName = packageName,
-                            activityClassName = descriptor.activityClassName,
-                        ) ?: return@actionLoop
+                        val component = if (ExplorerHostEngineActionPolicy.isHostEngine(descriptor)) {
+                            // A host engine action has no Activity; it is accepted only from the engine's package.
+                            // zh-CN: 宿主引擎动作没有 Activity; 只接受引擎所在包的声明.
+                            if (!ExplorerHostEngineActionPolicy.acceptsPackage(packageName, engineProviderPackage)) {
+                                Log.w(TAG, "Explorer Action ${descriptor.id} of $packageName: host engine actions are not accepted from this package")
+                                return@actionLoop
+                            }
+                            ComponentName(packageName, candidate.serviceInfo.name)
+                        } else {
+                            ExplorerActionLauncher.resolveAndValidateActivity(
+                                context = appContext,
+                                packageName = packageName,
+                                activityClassName = descriptor.activityClassName,
+                            ) ?: return@actionLoop
+                        }
                         val label = resolveActionLabel(appContext, packageName, descriptor) ?: return@actionLoop
                         val menuTitle = ExplorerActionCatalogPolicy.sanitizeDisplayText(
                             label,
@@ -300,7 +317,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         items: List<ExplorerItem>,
         action: ResolvedExplorerAction,
     ): Result<Unit> {
-        if (action.descriptor.presentation != ExplorerActionValues.PRESENTATION_ACTIVITY) {
+        if (action.descriptor.presentation == ExplorerActionValues.PRESENTATION_HOST_EXPLORER) {
             return Result.failure(IllegalArgumentException("Explorer Action requires host presentation: ${action.descriptor.id}"))
         }
         if (!ExplorerActionPolicy.allows(surface, entryPoint, action.descriptor)) {
@@ -315,7 +332,27 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         if (!PluginTrustManager.isAuthorized(context, action.packageName)) {
             return Result.failure(IllegalStateException("Explorer Action plugin is not authorized: ${action.packageName}"))
         }
+        if (ExplorerHostEngineActionPolicy.isHostEngine(action.descriptor)) {
+            return runHostEngineAction(context, items, action)
+        }
         return ExplorerActionLauncher.launch(context, surface, items, action)
+    }
+
+    /**
+     * Runs a host engine action (P8.2, Q52 (b)): the action id names the host command, the same code the host's own
+     * AutoJs4 items run; no plugin Activity starts.
+     * zh-CN: 运行宿主引擎动作 (P8.2, Q52 (b)): 动作 id 即宿主命令, 与宿主自己的 AutoJs4 项运行同一段代码; 不启动插件 Activity.
+     */
+    private fun runHostEngineAction(context: Context, items: List<ExplorerItem>, action: ResolvedExplorerAction): Result<Unit> = runCatching {
+        val file = File(items.single().path)
+        when (action.descriptor.id) {
+            ExplorerActionHostEngineIds.AUTOJS4_RUN -> {
+                Scripts.runWithAutoJs4(context, file)
+            }
+            ExplorerActionHostEngineIds.AUTOJS4_COMPARE -> AutoJs4Comparison.start(context, file)
+            else -> throw IllegalArgumentException("Unknown host engine action: ${action.descriptor.id}")
+        }
+        Unit
     }
 
     override suspend fun openArchive(
@@ -446,14 +483,18 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         ?.get(ExplorerActionCapabilityKeys.PROTOCOL_VERSION)
         ?.let(PluginCapabilityResolver::coerceLong)
 
+    /**
+     * The display name of a plugin: its `plugin_name` string where it declares one (AutoJs4 Runtime, whose `app_name`
+     * the bundled AutoJs4 libraries set to "Auto.js"), else `app_name`, else the name in its [PluginInfo].
+     * zh-CN: 插件的显示名: 声明了 `plugin_name` 字符串时用它 (AutoJs4 Runtime, 其 `app_name` 被内置的 AutoJs4 库设为 "Auto.js"),
+     * 否则用 `app_name`, 再否则用其 [PluginInfo] 中的名称.
+     */
     private fun resolvePluginTitle(context: Context, packageName: String, pluginInfo: PluginInfo): String {
-        return PluginResourceResolver.resolve(
-            context = context,
-            packageName = packageName,
-            identifier = "app_name" to PluginResourceResolver.ResType.STRING,
-            fallback = PluginResourceResolver.resolveStringValue(context, packageName, pluginInfo.name),
-        )?.let { ExplorerActionCatalogPolicy.sanitizeDisplayText(it) }
-            ?: packageName
+        val fallback = PluginResourceResolver.resolveStringValue(context, packageName, pluginInfo.name)
+        return sequenceOf("plugin_name", "app_name").firstNotNullOfOrNull { name ->
+            PluginResourceResolver.resolve(context, packageName, name to PluginResourceResolver.ResType.STRING)
+                ?.let { ExplorerActionCatalogPolicy.sanitizeDisplayText(it) }
+        } ?: fallback?.let { ExplorerActionCatalogPolicy.sanitizeDisplayText(it) } ?: packageName
     }
 
     private fun resolveMenuGroupLabel(

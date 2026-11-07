@@ -27,6 +27,13 @@ object ExplorerActionValues {
     const val PRESENTATION_ACTIVITY = 1
     /** v5. The host renders a read-only archive session in its own Explorer UI. */
     const val PRESENTATION_HOST_EXPLORER = 2
+    /**
+     * v28. The host runs the action with its own script engine; the plugin only declares the menu entry and
+     * no plugin Activity is started. Valid only for the commands of [ExplorerActionHostEngineIds], declared by the
+     * package that provides the matching engine (AutoJs4 Runtime), as a single-target, read-only overflow action
+     * without output or session capabilities. Hosts before v28 skip the whole v28 catalog.
+     */
+    const val PRESENTATION_HOST_ENGINE = 3
 
     const val OUTPUT_NONE = 0
     const val OUTPUT_CREATE_SIBLING = 1

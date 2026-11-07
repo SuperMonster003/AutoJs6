@@ -56,6 +56,10 @@ The host puts them under a first-level menu "AutoJs4" that behaves like the plug
 script (file menu) or a project (directory menu). With the plugin absent, no AutoJs4 entry shows; the former
 "Install AutoJs4 Runtime" item is gone, installation stays in the Plugin Center.
 
+From [protocol v28](explorer-action-protocol-v28.md) on, AutoJs4 Runtime 1.1.0 declares the two items in its own catalog
+(`presentation = hostEngine`) and the host's items remain only for AutoJs4 Runtime 1.0.1 and for views without plugin
+actions.
+
 ## Example: 3-Stack Archive
 
 A catalog that names its menu "Compress" and lists two actions in it:
