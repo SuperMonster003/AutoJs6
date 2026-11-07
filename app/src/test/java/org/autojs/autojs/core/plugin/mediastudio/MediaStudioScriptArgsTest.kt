@@ -130,6 +130,13 @@ class MediaStudioScriptArgsTest {
         assertFalse(frame.request.registerMedia)
         assertEquals("video.frame answers an Image and takes no output path", failure("video.frame", "/sdcard/in.mp4", 0, "/sdcard/f.png").error.message)
         assertEquals("at must be a finite number of milliseconds, got a string", failure("video.frame", "/sdcard/in.mp4", "0").error.message)
+        // An unsupported format names the option, not the hidden temporary image (3-Slate Studio card Q36 - Q38, item 4).
+        // zh-CN: 不支持的格式按选项报告, 不露出隐藏的临时图片.
+        val webp = failure("video.frame", "/sdcard/in.mp4", 0, JSONObject().put("format", "webp")).error
+        assertEquals(MediaStudioErrorCodes.UNSUPPORTED_FORMAT, webp.code)
+        assertEquals("video.frame writes png, jpg or jpeg images, got options.format webp", webp.message)
+        val jpg = map("video.frame", "/sdcard/in.mp4", 0, JSONObject().put("format", "jpeg")) as Call.Task
+        assertTrue(jpg.frame!!, jpg.frame!!.endsWith(".jpeg"))
         val frames = map("video.frames", "/sdcard/in.mp4", JSONObject().put("count", 3)) as Call.Task
         assertEquals(Answer.PATHS, frames.answer)
         val cues = map("video.subtitles.parse", "/sdcard/a.srt") as Call.Task

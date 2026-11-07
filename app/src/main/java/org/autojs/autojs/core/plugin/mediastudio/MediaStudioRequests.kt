@@ -129,6 +129,21 @@ object MediaStudioRequests {
         if (request.op in MediaStudioOptionRules.CHECKED_OPS) checkEncoders(request.op, request.options, request.audioFormat, encoders, oggMuxer)
     }
 
+    /**
+     * The image extension of `video.frame` for its `options.format` [format] (blank or absent: [default]). The frame goes
+     * to a hidden temporary image the script never sees (board Q25), so an unsupported format is reported by the option
+     * value rather than by that file name.
+     * zh-CN: `video.frame` 按 `options.format` ([format], 空白或缺省时为 [default]) 得到的图片扩展名. 帧写入脚本看不到的隐藏临时图片 (看板 Q25),
+     * 因此不支持的格式按选项值报告, 不提该文件名.
+     */
+    fun frameExtension(format: String?, default: String): String {
+        val extension = format?.lowercase()?.removePrefix(".")?.ifBlank { null } ?: default
+        if (MediaStudioOptionRules.imageFormatOf(extension) == null) {
+            throw unsupported("video.frame writes png, jpg or jpeg images, got options.format $format")
+        }
+        return extension
+    }
+
     /** Whether [op] writes audio, so its default goes to `Music/`. zh-CN: [op] 是否输出音频, 决定默认目录是否为 `Music/`. */
     fun isAudioOutput(op: String): Boolean = MediaStudioOutputKind.of(op) == MediaStudioOutputKind.AUDIO
 

@@ -5,6 +5,7 @@ import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
 import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioOutputPaths
+import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRequests
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioValues
 import org.autojs.autojs.rhino.ArgumentGuards
 import org.autojs.autojs.rhino.extension.AnyExtensions.isJsNullish
@@ -254,7 +255,9 @@ class Video internal constructor(private val scriptRuntime: ScriptRuntime) : Arg
         if (tail.output != null) throw MediaStudioCalls.invalid("$method answers an Image and takes no output path")
         val extension = when (val format = tail.options[OPTION_FORMAT]) {
             null -> FRAME_FORMAT
-            is String -> format.lowercase().removePrefix(".").ifBlank { FRAME_FORMAT }
+            // Checked here: the request carries the hidden temporary name, which an error must not show.
+            // zh-CN: 在此检查: 请求里是隐藏的临时文件名, 错误消息不应露出它.
+            is String -> MediaStudioRequests.frameExtension(format, FRAME_FORMAT)
             else -> throw MediaStudioCalls.invalid("options.format must be a string, got ${format.jsBrief()}")
         }
         val temp = File(MediaStudioOutputPaths.defaultDirectory(calls.storageRoot, false), ".frame-${UUID.randomUUID()}.$extension")

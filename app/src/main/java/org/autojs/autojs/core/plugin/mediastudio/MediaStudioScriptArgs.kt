@@ -325,7 +325,7 @@ object MediaStudioScriptArgs {
         if (tail.output != null) throw invalid("$method answers an Image and takes no output path")
         val extension = when (val format = tail.options[OPTION_FORMAT]) {
             null -> FRAME_FORMAT
-            is String -> format.lowercase().removePrefix(".").ifBlank { FRAME_FORMAT }
+            is String -> MediaStudioRequests.frameExtension(format, FRAME_FORMAT)
             else -> throw invalid("options.format must be a string, got ${briefOf(format)}")
         }
         // Joined as text, not with File, so the mapping stays the same on every JVM. zh-CN: 以文本拼接而不用 File, 使映射在任何 JVM 上都一致.
