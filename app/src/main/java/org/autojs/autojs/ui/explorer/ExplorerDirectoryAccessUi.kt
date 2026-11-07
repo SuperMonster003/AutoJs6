@@ -122,6 +122,7 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
             .customView(body, true)
             .negativeText(R.string.dialog_button_cancel)
             .showAdaptive()
+            .also(ExplorerDialogWidth::apply)
         dialog = created
     }
 
@@ -425,6 +426,7 @@ internal class ExplorerDirectoryAccessUi(private val explorer: ExplorerView) {
                 }
                 .positiveText(R.string.dialog_button_dismiss)
                 .showAdaptive()
+                .also(ExplorerDialogWidth::apply)
         }
     }
 }

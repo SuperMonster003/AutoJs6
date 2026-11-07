@@ -533,6 +533,11 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     private val mNavigationHistory = ExplorerNavigationHistory<ExplorerPageState>()
     private var mDirectorySpanSize = 2
 
+    // Columns of the file list, recomputed from the list width (ROADMAP D7 / T10, ExplorerColumnPolicy).
+    // zh-CN: 文件列表的列数, 按列表宽度重新计算 (ROADMAP D7 / T10, ExplorerColumnPolicy).
+    private var mColumns = 1
+    private var mGridLayoutManager: GridLayoutManager? = null
+
     // Keep only one refresh chain running to avoid concurrent updates.
     // zh-CN: 只允许一个刷新链路运行, 避免并发更新导致竞态问题.
     private var mRefreshDisposable: Disposable? = null
@@ -591,16 +596,17 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 this.explorerItemListView = it
                 it.adapter = mExplorerAdapter
                 it.setHasFixedSize(true)
-                it.layoutManager = GridLayoutManager(this.context, 2).also { manager ->
+                it.layoutManager = GridLayoutManager(this.context, ExplorerColumnPolicy.spanCount(mColumns)).also { manager ->
                     manager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                        override fun getSpanSize(position: Int) = when {
-                            position > mExplorerAdapter.positionOfDirectoryCategory &&
-                                position < positionOfCategoryFile() -> {
-                                mDirectorySpanSize // For directories
-                            }
-                            else -> 2 // For files and category
-                        }
+                        // Files take one column, directories the host's span size, categories the whole row.
+                        // zh-CN: 文件占一列, 目录占宿主设定的格数, 分类占满整行.
+                        override fun getSpanSize(position: Int) = ExplorerColumnPolicy.spanSize(
+                            row = mExplorerAdapter.rowAtOrNull(position),
+                            columns = mColumns,
+                            directorySpanSize = mDirectorySpanSize,
+                        )
                     }
+                    mGridLayoutManager = manager
                 }
             }
             binding.projectToolbar.also {
@@ -747,7 +753,32 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != oldw || h != oldh) mPathMenu?.dismiss()
+        if (w != oldw) updateColumns(w)
     }
+
+    // Rotation, split screen and window resizing change the width, and with it the column count. The grid picks
+    // up the new span count in the layout pass that follows.
+    // zh-CN: 旋转, 分屏与窗口尺寸变化会改变宽度及列数. 网格在随后的布局中采用新的总格数.
+    private fun updateColumns(width: Int) {
+        val list = explorerItemListView ?: return
+        val columns = ExplorerColumnPolicy.columns(
+            widthPx = width - paddingLeft - paddingRight,
+            paddingLeftPx = list.paddingLeft,
+            paddingRightPx = list.paddingRight,
+            density = resources.displayMetrics.density,
+        )
+        if (columns == mColumns) return
+        mColumns = columns
+        mGridLayoutManager?.spanCount = ExplorerColumnPolicy.spanCount(columns)
+    }
+
+    /**
+     * Whether the Explorer is wide enough for the wide-screen layout (several columns, a 360dp path menu).
+     *
+     * zh-CN: Explorer 是否宽到采用宽屏布局 (多列, 360dp 的路径菜单).
+     */
+    internal val isWideLayout: Boolean
+        get() = width > 0 && ExplorerColumnPolicy.isWide((width - paddingLeft - paddingRight) / resources.displayMetrics.density)
 
     override fun onRefresh() {
         currentPageState.scrollY = 0

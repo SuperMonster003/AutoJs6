@@ -126,9 +126,20 @@ internal class ExplorerPathMenu(
         val frame = Rect().also { anchor.getWindowVisibleDisplayFrame(it) }
         val screen = IntArray(2).also(anchor::getLocationOnScreen)
         val window = IntArray(2).also(anchor::getLocationInWindow)
-        val width = (anchor.width - dp(16)).coerceAtMost(frame.width() - dp(16))
+        // Narrow hosts keep the full-width panel; wide hosts get a 360dp panel below the "More" button, mirrored in
+        // RTL (ROADMAP D7 / T11). Height and animation are the same in both.
+        // zh-CN: 窄屏宿主保持满宽面板; 宽屏宿主为挂在 "更多" 按钮下方的 360dp 面板, RTL 下镜像 (ROADMAP D7 / T11). 高度与动画两者相同.
+        val placement = ExplorerPathMenuPlacement.place(
+            anchorX = window[0],
+            anchorWidth = anchor.width,
+            frameWidth = frame.width(),
+            density = context.resources.displayMetrics.density,
+            wide = explorer.isWideLayout,
+            rtl = anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+        ) ?: return
+        val width = placement.width
         val availableHeight = frame.bottom - screen[1] - anchor.height - dp(12)
-        if (width <= 0 || availableHeight <= 0) return
+        if (availableHeight <= 0) return
         panelWidth = width
         panelMaxHeight = availableHeight
         storageEntries = null
@@ -169,7 +180,7 @@ internal class ExplorerPathMenu(
         popup = panel
         trigger.isSelected = true
         ViewCompat.setAccessibilityPaneTitle(scrollView, context.getString(R.string.text_explorer_path_menu))
-        panel.showAtLocation(anchor, Gravity.TOP or Gravity.LEFT, window[0] + dp(8), window[1] + anchor.height + dp(2))
+        panel.showAtLocation(anchor, Gravity.TOP or Gravity.LEFT, placement.x, window[1] + anchor.height + dp(2))
         scrollView.pivotY = 0f
         scrollView.alpha = 0f
         scrollView.translationY = -dp(8).toFloat()
@@ -368,6 +379,7 @@ internal class ExplorerPathMenu(
             .negativeText(R.string.dialog_button_cancel)
             .positiveText(R.string.dialog_button_confirm)
             .showAdaptive()
+            .also(ExplorerDialogWidth::apply)
     }
 
     private fun recentSection(layout: Layout, total: Int) = column().apply {

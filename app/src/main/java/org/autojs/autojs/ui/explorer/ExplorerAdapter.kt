@@ -68,6 +68,11 @@ internal class ExplorerAdapter(
         }
     }
 
+    /** The row at [position], or null for a position outside the current layout (a stale grid lookup). */
+    fun rowAtOrNull(position: Int): ExplorerListRow? = layout().let { layout ->
+        if (position in 0 until layout.itemCount) layout.rowAt(position) else null
+    }
+
     fun getItemPosition(item: ExplorerItem?, index: Int): Int {
         return layout().positionOf(directories = item is ExplorerPage, index = index)
     }

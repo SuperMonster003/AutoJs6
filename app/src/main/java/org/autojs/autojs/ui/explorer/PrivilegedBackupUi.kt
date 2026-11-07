@@ -113,6 +113,7 @@ class PrivilegedBackupUi private constructor(
             .autoDismiss(false)
             .dismissListener { close() }
             .showAdaptive()
+            .also(ExplorerDialogWidth::apply)
         reload()
     }
 
