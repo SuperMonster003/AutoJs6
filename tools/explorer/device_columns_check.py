@@ -1,0 +1,524 @@
+"""Device check of the column settings of the file manager (docs/explorer/ROADMAP.md P4.6 - P4.7, D13, T17).
+
+    py -3.12 -I tools/explorer/device_columns_check.py SERIAL [--apk PATH] [--package org.autojs.autojs6]
+        [--values values-zh] [--orientations portrait,landscape] [--portrait 3] [--landscape 4] [--settings 2]
+        [--floating] [--no-chooser] [--shots DIR] [--prefix p4b-tablet]
+
+Preconditions: as tools/explorer/device_wide_layout_check.py: a debug build with the P4.6 - P4.7 changes (installed, or
+passed with --apk; install -r -d keeps the data and also replaces a build with a higher versionCode), all files access
+granted, no system dialog pending, and --values naming the res/values directory of the language the app shows (values-zh
+for a Simplified Chinese device).
+
+Steps (each prints PASS / FAIL with the key values only):
+  1. setup: read the rotation settings and the stored column settings (run-as); create <working directory>/p4check
+     (d01 - d06, f01.js - f12.js), launch, go home through the path menu and open p4check; put both settings to "Auto"
+     through the dialog when they are not;
+  2. auto, for each orientation: the list shows the automatic count (one column per 300dp from 600dp, at most 4), the
+     path menu shows the row "Columns" below the extensions row, and its summary is the "auto" template with the list's
+     count for the current orientation and the estimate for the other one (screenshots <prefix>-<orientation>-auto.png,
+     <prefix>-<orientation>-panel.png);
+  3. the dialog (path menu > Columns): no wider than 560dp, both groups present with the stored choice checked;
+     choosing --portrait N and --landscape M checks them (screenshot <prefix>-dialog.png), "Close" closes it;
+  4. manual, for each orientation: the list shows N / M columns at once (no resume in between) and the summary reads
+     the "fixed" template (screenshot <prefix>-<orientation>-manual.png);
+     after each list check of steps 2, 4 and 7, narrow rows (appendix B Q17): every name stays (30dp or more), the parts
+     hide in their order (buttons, icon, date, size: a shown part implies every part of higher priority is shown), all
+     script rows look alike, and with the buttons collapsed the more menu of a row lists "Run" and "Edit" first
+     (screenshot <prefix>-<orientation>-manual-menu.png);
+  5. the file chooser of "Move to" (f01.js; skipped with --no-chooser) keeps the automatic count of its own width and
+     its path menu has no "Columns" row; then, in portrait with N != M, the toolbar search with "0" typed: the keyboard
+     leaves a list area wider than high, and the list keeps the portrait count N;
+  6. --floating: the script list of the floating button keeps the automatic count; run only when the app may draw over
+     other apps (appops SYSTEM_ALERT_WINDOW allow), the floating button switch is put back afterwards;
+  7. --settings K (portrait): panel > More > File manager settings shows both items with "<choice>" and the narrow-row
+     note as summary (screenshot <prefix>-settings.png); choosing "K columns" for portrait there and going back lays
+     the portrait list out in K columns (screenshots <prefix>-settings-portrait-K.png and, with the buttons collapsed,
+     <prefix>-settings-portrait-K-menu.png).
+
+Only the app's own views are tapped (located with read-only uiautomator dumps); no system dialog is answered. Restored
+at the end: the column settings (the values stored before, or none when there were none), the rotation settings,
+p4check, and the dump and screenshot files on the device. Exit code 0 when every step passes.
+"""
+
+import argparse
+import pathlib
+import re
+import sys
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import device_path_menu_check as base  # noqa: E402
+import device_wide_layout_check as wide  # noqa: E402
+
+ORIENTATIONS = ("portrait", "landscape")
+STORED = re.compile(r'<string name="key_\$_explorer_columns_(portrait|landscape)">key_\$_explorer_columns_(\w+)</string>')
+
+
+def fill(template, *args):
+    for index, arg in enumerate(args, 1):
+        template = re.sub(r"%" + str(index) + r"\$[sd]", lambda _: str(arg), template)
+    return template
+
+
+def stored_columns(serial, package):
+    """The stored settings by orientation: "auto", "1" - "4", or missing when never set."""
+    xml = base.shell(serial, f"run-as {package} sh -c 'cat shared_prefs/*.xml'")
+    return dict(STORED.findall(xml))
+
+
+def remove_stored_columns(serial, package):
+    """Removes both settings from the preferences file (the app is stopped first; debug builds only)."""
+    base.shell(serial, f"am force-stop {package}")
+    files = base.shell(serial, f"run-as {package} sh -c 'grep -l explorer_columns_ shared_prefs/*.xml'").split()
+    for name in files:
+        base.shell(serial, f"run-as {package} sed -i /explorer_columns_/d {name}")
+    return not stored_columns(serial, package)
+
+
+def list_box(nodes):
+    return base.find(nodes, rid="explorer_item_list")
+
+
+def width_dp(node, density):
+    return (node.bounds[2] - node.bounds[0]) / density
+
+
+def other_auto_count(list_width_dp, display_width_dp, display_height_dp):
+    """ExplorerColumnPolicy.otherOrientationWidthDp + the automatic count, for the summary estimate."""
+    other = max(0.0, display_height_dp - max(0.0, display_width_dp - list_width_dp))
+    return wide.columns_for(other)
+
+
+def columns_row(serial):
+    """Opens the path menu and returns (columns row, extensions row) of one dump, scrolling the panel to them."""
+    if not wide.open_panel(serial):
+        return None, None
+    row = base.reveal(serial, rid="explorer_menu_columns")
+    nodes = base.dump(serial)
+    return base.find(nodes, rid="explorer_menu_columns") or row, base.find(nodes, rid="explorer_menu_extensions")
+
+
+def check_summary(serial, values, label, expected, shots, shot):
+    row, extensions = columns_row(serial)
+    title = wide.text(values, "text_explorer_columns")
+    if row is None:
+        base.close_panel(serial)
+        return base.report(f"{label}: panel row", False, "row \"Columns\" not found")
+    below = extensions is not None and row.bounds[1] >= extensions.bounds[1]
+    if shot:
+        base.screenshot(serial, shots, shot)
+    passed = row.desc == f"{title}, {expected}" and below
+    result = base.report(f"{label}: panel row", passed, f"{row.desc!r}, expected summary {expected!r}, below extensions={below}")
+    base.close_panel(serial)
+    return result
+
+
+def radios(nodes, group):
+    box = base.find(nodes, rid=group)
+    if box is None:
+        return []
+    left, top, right, bottom = box.bounds
+    return [n for n in nodes if n.cls.endswith("RadioButton") and left <= n.center[0] <= right and top <= n.center[1] <= bottom]
+
+
+def open_dialog(serial):
+    row, _ = columns_row(serial)
+    if row is None:
+        return None
+    base.tap(serial, row)
+    return wide.dialog_root(serial)
+
+
+def choose(serial, values, density, label, settings, shots=None, shot=None, check_width=False):
+    """Opens the dialog and checks [settings] ({orientation: "auto" / "1" - "4"}), then closes it."""
+    root = open_dialog(serial)
+    if root is None:
+        base.close_panel(serial)
+        return base.report(f"{label}: dialog", False, "dialog not shown")
+    auto = wide.text(values, "entry_explorer_columns_auto")
+    nodes = base.dump(serial)
+    for orientation, value in settings.items():
+        label_text = auto if value == "auto" else value
+        button = next((n for n in radios(nodes, f"explorer_columns_{orientation}") if n.text == label_text), None)
+        if button is not None and not button.checked:
+            base.tap(serial, button)
+            nodes = base.dump(serial)
+    checked = {o: [n.text for n in radios(nodes, f"explorer_columns_{o}") if n.checked] for o in ORIENTATIONS}
+    wanted = {o: [auto if v == "auto" else v] for o, v in settings.items()}
+    passed = all(checked[o] == wanted[o] for o in settings) and all(len(radios(nodes, f"explorer_columns_{o}")) == 5 for o in ORIENTATIONS)
+    detail = f"checked {checked}"
+    if check_width:
+        width = root.bounds[2] - root.bounds[0]
+        passed = passed and width <= round(560 * density) + wide.TOLERANCE
+        hint = wide.text(values, "text_explorer_columns_compact_hint")
+        passed = passed and base.find(nodes, text=hint) is not None
+        detail += f", {width / density:.0f}dp, hint shown={base.find(nodes, text=hint) is not None}"
+    if shot:
+        base.screenshot(serial, shots, shot)
+    result = base.report(f"{label}: dialog", passed, detail)
+    close = base.find(base.dump(serial), rid="md_buttonDefaultPositive")
+    if close is not None:
+        base.tap(serial, close)
+    if wide.dialog_root(serial, timeout=2):
+        base.key(serial, "KEYCODE_BACK")
+    return result
+
+
+def summary_for(values, settings, counts):
+    if all(settings[o] == "auto" for o in ORIENTATIONS):
+        return fill(wide.text(values, "text_explorer_columns_summary_auto"), counts["portrait"], counts["landscape"])
+    auto_value = wide.text(values, "text_explorer_columns_summary_auto_value")
+    shown = [fill(auto_value, counts[o]) if settings[o] == "auto" else settings[o] for o in ORIENTATIONS]
+    return fill(wide.text(values, "text_explorer_columns_summary"), *shown)
+
+
+def check_orientation(serial, values, orientation, settings, label, shots, shot_list, shot_panel, shot_menu=None):
+    """List columns and the panel summary for the current [orientation] under [settings]."""
+    wide.rotate(serial, 1 if orientation == "landscape" else 0)
+    width_px, height_px, density = wide.screen(serial)
+    if (width_px > height_px) != (orientation == "landscape"):
+        width_px, height_px = height_px, width_px
+    nodes = base.dump(serial)
+    box = list_box(nodes)
+    if box is None:
+        return base.report(f"{label}: list", False, "list not found")
+    current = settings[orientation]
+    expected = wide.columns_for(width_dp(box, density)) if current == "auto" else int(current)
+    wide.check_list(serial, nodes, density, label, expected=expected)
+    if shot_list:
+        base.screenshot(serial, shots, shot_list)
+    check_compact(serial, values, density, label, shots, shot_menu)
+    other = "portrait" if orientation == "landscape" else "landscape"
+    estimate = other_auto_count(width_dp(box, density), width_px / density, height_px / density)
+    counts = {orientation: expected, other: estimate if settings[other] == "auto" else int(settings[other])}
+    return check_summary(serial, values, label, summary_for(values, settings, counts), shots, shot_panel)
+
+
+FILE_PARTS = ("first_char", "script_file_date", "script_file_size", "run", "edit", "more")
+
+
+def file_cells(nodes):
+    """The file rows inside the list, each as {part id: node} with the parts shown (gone views are not in a dump)."""
+    box = list_box(nodes)
+    if box is None:
+        return []
+    left, top, right, bottom = box.bounds
+    cells = []
+    for item in (n for n in nodes if n.id == "item" and top <= n.center[1] <= bottom and left <= n.center[0] <= right):
+        parts = {n.id: n for n in nodes if n.id in FILE_PARTS + ("name",)
+                 and item.bounds[0] <= n.center[0] <= item.bounds[2] and item.bounds[1] <= n.center[1] <= item.bounds[3]}
+        # Directory cards have no date-and-size line of this kind: keep the file rows only.
+        if "name" in parts and parts["name"].text.endswith(".js"):
+            cells.append(parts)
+    return cells
+
+
+def check_compact(serial, values, density, label, shots=None, menu_shot=None):
+    """Narrow rows (appendix B Q17): every name stays, and the parts hide in their order: the buttons first, then the
+    icon, the date and the size (a shown part implies every part of higher priority is shown). All script rows of one
+    width look the same. When the buttons are collapsed, the more menu lists "Run" and "Edit" first."""
+    nodes = base.dump(serial)
+    cells = file_cells(nodes)
+    if not cells:
+        return base.report(f"{label}: narrow rows", False, "no file rows found")
+    patterns = []
+    for parts in cells:
+        patterns.append((
+            "run" in parts and "edit" in parts, "first_char" in parts, "script_file_date" in parts, "script_file_size" in parts,
+        ))
+    buttons, icon, date, size = patterns[0]
+    names = [round((p["name"].bounds[2] - p["name"].bounds[0]) / density) for p in cells]
+    ordered = all((not b or i) and (not i or d) and (not d or s) for b, i, d, s in patterns)
+    alike = all(p == patterns[0] for p in patterns)
+    kept = all(width >= 30 for width in names)
+    detail = f"{len(cells)} rows, buttons={buttons} icon={icon} date={date} size={size}, name {min(names)} - {max(names)}dp"
+    result = base.report(f"{label}: narrow rows", ordered and alike and kept, detail)
+    if not buttons:
+        first = cells[0]
+        if "more" not in first:
+            return base.report(f"{label}: collapsed buttons in the more menu", False, "more button not found")
+        base.tap(serial, first["more"])
+        time.sleep(1)
+        menu = base.dump(serial)
+        # The popup menu is a ListView; the category rows of the list behind it have "title" nodes too.
+        lists = [n for n in menu if n.cls.endswith("ListView")]
+        titles = sorted((n for n in menu if n.id == "title" and n.text and any(
+            m.bounds[0] <= n.center[0] <= m.bounds[2] and m.bounds[1] <= n.center[1] <= m.bounds[3] for m in lists)),
+            key=lambda n: n.bounds[1])
+        if menu_shot:
+            base.screenshot(serial, shots, menu_shot)
+        expected = [wide.text(values, "text_run"), wide.text(values, "text_edit")]
+        shown = [n.text for n in titles[:2]]
+        base.report(f"{label}: collapsed buttons in the more menu", shown == expected, f"first items {shown} of {len(titles)} ({first['name'].text})")
+        base.key(serial, "KEYCODE_BACK")
+        time.sleep(0.5)
+    return result
+
+
+def check_chooser(serial, values, density, label):
+    if not base.row_menu(serial, "f01.js", wide.text(values, "text_move_to")):
+        return base.report(f"{label}: file chooser", False, "could not open")
+    time.sleep(1.5)
+    nodes = base.dump(serial)
+    box = list_box(nodes)
+    listed = wide.check_list(serial, nodes, density, f"{label}: file chooser keeps auto") if box else base.report(f"{label}: file chooser", False, "list not found")
+    if wide.open_panel(serial):
+        more = base.reveal(serial, rid="explorer_menu_more")
+        panel = base.dump(serial)
+        extensions = base.find(panel, rid="explorer_menu_extensions")
+        columns = base.find(panel, rid="explorer_menu_columns")
+        base.report(f"{label}: file chooser panel has no \"Columns\" row", more is not None and columns is None,
+                    f"extensions row shown={extensions is not None}, columns row shown={columns is not None}")
+        base.close_panel(serial)
+    for _ in range(3):
+        cancel = base.find(base.dump(serial), rid="md_buttonDefaultNegative")
+        if cancel is None:
+            break
+        base.tap(serial, cancel)
+    return listed
+
+
+def check_keyboard(serial, density, expected, label):
+    """Searching in portrait: the keyboard leaves a list area wider than high, which must keep the portrait count."""
+    wide.rotate(serial, 0)
+    search = base.wait_node(serial, timeout=8, rid="action_search")
+    if search is None:
+        return base.report(f"{label}: keyboard", False, "search action not found")
+    base.tap(serial, search)
+    # Digits only: some IMEs (XQ-AT72) turn typed letters into full-width ones, so "f0" would search a full-width f.
+    base.shell(serial, "input text 0")
+    time.sleep(2.5)
+    shown = "mInputShown=true" in base.shell(serial, "dumpsys input_method | grep -m1 mInputShown")
+    nodes = base.dump(serial)
+    box = list_box(nodes)
+    shape = f"list {width_dp(box, density):.0f} x {(box.bounds[3] - box.bounds[1]) / density:.0f}dp" if box else "list not found"
+    listed = wide.check_list(serial, nodes, density, f"{label}: keyboard shown={shown}, {shape}", expected=expected) if box else False
+    for _ in range(3):
+        if base.find(base.dump(serial), rid="search_src_text") is None:
+            break
+        base.key(serial, "KEYCODE_BACK")
+    return shown and listed
+
+
+def to_main(serial, package):
+    for _ in range(3):
+        if "MainActivity" in base.shell(serial, "dumpsys activity activities | grep -m1 topResumedActivity"):
+            return True
+        base.key(serial, "KEYCODE_BACK")
+    base.launch(serial, package)
+    time.sleep(3)
+    return "MainActivity" in base.shell(serial, "dumpsys activity activities | grep -m1 topResumedActivity")
+
+
+def floating_switch(serial, values):
+    """Opens the drawer and returns the switch of the floating button (None when not found)."""
+    descs = (wide.text(values, "text_drawer_open"), wide.text(values, "text_drawer_close"))
+    drawer = base.wait_for(serial, lambda n: n.desc in descs, timeout=15)
+    if drawer is None:
+        return None
+    base.tap(serial, drawer)
+    row = base.reveal(serial, text=wide.text(values, "text_floating_button"))
+    if row is None:
+        return None
+    return base.wait_for(serial, lambda n: n.id == "sw" and abs(n.center[1] - row.center[1]) < 60, timeout=10)
+
+
+def check_floating(serial, package, values, density, label):
+    ops = base.shell(serial, f"appops get {package} SYSTEM_ALERT_WINDOW")
+    if "allow" not in ops:
+        print(f"SKIP {label}: floating script list (SYSTEM_ALERT_WINDOW: {ops.strip()!r}; not granted here, no system dialog is answered)")
+        return None
+    to_main(serial, package)
+    switch = floating_switch(serial, values)
+    if switch is None:
+        return base.report(f"{label}: floating script list", False, "floating button switch not found")
+    was_on = switch.checked
+    if not was_on:
+        base.tap(serial, switch)
+    base.key(serial, "KEYCODE_BACK")
+    base.key(serial, "KEYCODE_HOME")
+    time.sleep(2)
+    ball = base.floating_ball(serial, package)
+    result = None
+    if ball:
+        width = int(re.search(r"(\d+)x", base.shell(serial, "wm size")).group(1))
+        dx, dy = round(31 * density), round(-80 * density)
+        if ball[0] > width // 2:
+            dx = -dx
+        base.shell(serial, f"input tap {ball[0]} {ball[1]}")
+        time.sleep(1.5)
+        base.shell(serial, f"input tap {ball[0] + dx} {ball[1] + dy}")
+        time.sleep(2.5)
+        nodes = base.dump(serial)
+        if list_box(nodes) is not None:
+            result = wide.check_list(serial, nodes, density, f"{label}: floating script list keeps auto")
+    if result is None:
+        result = base.report(f"{label}: floating script list", False, f"button={ball}, list not shown")
+    # BACK only walks up the list of the overlay dialog: stop the app to close it and the button, put the stored switch
+    # back (debug builds: run-as) and launch again.
+    base.shell(serial, f"am force-stop {package}")
+    if not was_on:
+        base.shell(serial, f"run-as {package} sed -i '/floating_menu_shown/s/value=\"true\"/value=\"false\"/' shared_prefs/{package}_preferences.xml")
+    print(f"     floating button switch put back to {'on' if was_on else 'off'}: {floating_shown(serial, package) == was_on}")
+    base.launch(serial, package)
+    time.sleep(4)
+    return result
+
+
+def floating_shown(serial, package):
+    xml = base.shell(serial, f"run-as {package} sh -c 'cat shared_prefs/{package}_preferences.xml'")
+    return '<boolean name="key_$_floating_menu_shown" value="true" />' in xml
+
+
+def ensure_p4check(serial):
+    if base.current_name(base.dump(serial)) != "p4check":
+        base.enter(serial, "p4check")
+    return base.current_name(base.dump(serial)) == "p4check"
+
+
+def check_settings(serial, package, values, density, current, columns, label, shots, shot):
+    """Settings > File manager: both items and their summaries for the [current] settings; portrait set to [columns]
+    there applies on return."""
+    wide.rotate(serial, 0)
+    if not wide.open_panel(serial):
+        return base.report(f"{label}: settings page", False, "panel not shown")
+    if base.reveal(serial, rid="explorer_menu_file_manager_settings") is None:
+        more = base.reveal(serial, rid="explorer_menu_more")
+        if more is not None:
+            base.tap(serial, more)
+    entry = base.reveal(serial, rid="explorer_menu_file_manager_settings")
+    if entry is None:
+        base.close_panel(serial)
+        return base.report(f"{label}: settings page", False, "row \"File manager settings\" not found")
+    base.tap(serial, entry)
+    hint = wide.text(values, "text_explorer_columns_compact_hint")
+    entries = [wide.text(values, f"entry_explorer_columns_{current[o]}") for o in ORIENTATIONS]
+    titles = [wide.text(values, f"text_explorer_columns_{o}") for o in ORIENTATIONS]
+    base.wait_node(serial, timeout=15, text=titles[0])
+    base.reveal(serial, text=titles[1])
+
+    def summaries():
+        nodes = base.dump(serial)
+        found = []
+        for title in titles:
+            node = base.find(nodes, text=title)
+            below = [n for n in nodes if n.id == "summary" and node is not None and n.bounds[1] >= node.bounds[1] and n.bounds[1] - node.bounds[3] < 60 * density]
+            found.append(min(below, key=lambda n: n.bounds[1]).text if below else None)
+        return found
+
+    before = summaries()
+    base.screenshot(serial, shots, shot)
+    base.report(f"{label}: settings page items", before == [f"{entry}{chr(10)}{hint}" for entry in entries], f"summaries {before}")
+    applied = False
+    if base.tap_text(serial, titles[0], timeout=8):
+        choice = wide.text(values, f"entry_explorer_columns_{columns}")
+        if base.tap_text(serial, choice, timeout=8):
+            confirm = base.find(base.dump(serial), rid="md_buttonDefaultPositive")
+            if confirm is not None:
+                base.tap(serial, confirm)
+            applied = summaries()[0] == f"{choice}{chr(10)}{hint}"
+    base.report(f"{label}: settings page choice", applied, f"portrait set to {columns} in the settings page")
+    base.key(serial, "KEYCODE_BACK")
+    time.sleep(2)
+    to_main(serial, package)
+    nodes = base.dump(serial)
+    result = wide.check_list(serial, nodes, density, f"{label}: after the settings page", expected=int(columns))
+    base.screenshot(serial, shots, shot.replace(".png", f"-portrait-{columns}.png"))
+    check_compact(serial, values, density, f"{label}: after the settings page", shots, shot.replace(".png", f"-portrait-{columns}-menu.png"))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("serial")
+    parser.add_argument("--apk")
+    parser.add_argument("--package", default="org.autojs.autojs6")
+    parser.add_argument("--values", default="values")
+    parser.add_argument("--orientations", default="portrait,landscape")
+    parser.add_argument("--portrait", default="3", choices=["auto", "1", "2", "3", "4"])
+    parser.add_argument("--landscape", default="4", choices=["auto", "1", "2", "3", "4"])
+    parser.add_argument("--settings", choices=["1", "2", "3", "4"])
+    parser.add_argument("--floating", action="store_true")
+    parser.add_argument("--no-chooser", dest="chooser", action="store_false")
+    parser.add_argument("--shots")
+    parser.add_argument("--prefix", default="p4b")
+    args = parser.parse_args()
+    serial, package, values = args.serial, args.package, args.values
+    orientations = [o for o in args.orientations.split(",") if o in ORIENTATIONS]
+    if args.shots:
+        pathlib.Path(args.shots).mkdir(parents=True, exist_ok=True)
+    if args.apk:
+        out = base.adb(serial, "install", "-r", "-d", args.apk, timeout=300).stdout.decode("utf-8", "replace")
+        base.report("install -r -d", "Success" in out, out.strip().splitlines()[-1] if out.strip() else "")
+
+    accelerometer, user_rotation = wide.setting(serial, "accelerometer_rotation"), wide.setting(serial, "user_rotation")
+    if not (accelerometer.isdigit() and user_rotation.isdigit()):
+        raise SystemExit(f"cannot read the rotation settings of {serial} (offline?): {accelerometer!r} / {user_rotation!r}")
+    before = stored_columns(serial, package)
+    root = wide.working_directory(serial, package)
+    check_dir = f"{root}/p4check"
+    print(f"     rotation {accelerometer} / {user_rotation}, stored columns {before or 'none'}, working directory {root}")
+    base.shell(serial, f"mkdir -p '{check_dir}' && cd '{check_dir}' && for i in 01 02 03 04 05 06; do mkdir -p d$i; done"
+                       f" && for i in 01 02 03 04 05 06 07 08 09 10 11 12; do touch f$i.js; done")
+    _, _, density = wide.screen(serial)
+    try:
+        wide.rotate(serial, 0)
+        base.shell(serial, f"am force-stop {package}")
+        base.launch(serial, package)
+        time.sleep(4)
+        nodes = wide.open_panel(serial)
+        home = base.find(nodes, rid="explorer_menu_home")
+        if home:
+            base.tap(serial, home)
+        else:
+            base.close_panel(serial)
+        base.report("setup: open p4check", base.enter(serial, "p4check"), check_dir)
+        automatic = {o: "auto" for o in ORIENTATIONS}
+        if any(before.get(o, "auto") != "auto" for o in ORIENTATIONS):
+            choose(serial, values, density, "setup: back to auto", automatic)
+
+        for orientation in orientations:
+            check_orientation(serial, values, orientation, automatic, f"{orientation} auto", args.shots,
+                              f"{args.prefix}-{orientation}-auto.png", f"{args.prefix}-{orientation}-panel.png")
+
+        manual = {"portrait": args.portrait, "landscape": args.landscape}
+        wide.rotate(serial, 1 if orientations[-1] == "landscape" else 0)
+        choose(serial, values, density, f"{orientations[-1]}: choose {manual}", manual, args.shots, f"{args.prefix}-dialog.png", check_width=True)
+        for orientation in reversed(orientations):
+            check_orientation(serial, values, orientation, manual, f"{orientation} manual", args.shots,
+                              f"{args.prefix}-{orientation}-manual.png", None, f"{args.prefix}-{orientation}-manual-menu.png")
+            if args.chooser:
+                check_chooser(serial, values, density, f"{orientation} manual")
+        if "portrait" in orientations and args.portrait != args.landscape:
+            check_keyboard(serial, density, None if args.portrait == "auto" else int(args.portrait), "portrait manual")
+        if args.floating:
+            check_floating(serial, package, values, density, "manual")
+            to_main(serial, package)
+            base.report("floating: back in p4check", ensure_p4check(serial))
+        if args.settings:
+            check_settings(serial, package, values, density, manual, args.settings, "settings", args.shots, f"{args.prefix}-settings.png")
+    finally:
+        if base.adb(serial, "get-state").stdout.decode("utf-8", "replace").strip() != "device":
+            base.report("restore", False, f"device offline: restore accelerometer_rotation {accelerometer}, user_rotation "
+                                          f"{user_rotation}, the column settings {before or 'none'} and remove {check_dir} by hand")
+            return 1
+        base.shell(serial, f"settings put system user_rotation {user_rotation}")
+        base.shell(serial, f"settings put system accelerometer_rotation {accelerometer}")
+        if before:
+            # Put the stored values back through the dialog (the app is still running in the foreground).
+            to_main(serial, package)
+            choose(serial, values, density, "restore", {o: before.get(o, "auto") for o in ORIENTATIONS})
+        else:
+            base.report("restore: column settings removed", remove_stored_columns(serial, package))
+        base.shell(serial, f"am force-stop {package}")
+        base.shell(serial, f"rm -rf '{check_dir}'")
+        restored = (wide.setting(serial, "accelerometer_rotation"), wide.setting(serial, "user_rotation"))
+        print(f"     restored rotation {restored[0]} / {restored[1]}, stored columns {stored_columns(serial, package) or 'none'}, p4check removed")
+    failed = wide.results_failed()
+    print(f"{len(base.results) - failed} / {len(base.results)} PASS")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -17,7 +17,7 @@ Steps (each prints PASS / FAIL with the key values only):
      with the directories d01 - d06 and the files f01.js - f12.js; launch, go to the working directory with the path
      menu's home action and open p4check;
   2. for each orientation (accelerometer_rotation 0, user_rotation 0 / 1): the list shows the columns of
-     ExplorerColumnPolicy for its width (one column per 300dp from 600dp, at most 3; distinct left edges of the row
+     ExplorerColumnPolicy for its width (one column per 300dp from 600dp, at most 3, at most 4 since P4.6; distinct left edges of the row
      names), and both category rows span the list (screenshot <prefix>-<orientation>.png);
   3. the path menu panel: on a wide list it is 360dp wide with its end edge 8dp inside the path row's end edge
      (right in LTR, left in RTL); on a narrow list it is the row width minus 16dp, starting 8dp from the left edge
@@ -91,9 +91,10 @@ def working_directory(serial, package):
 
 
 def columns_for(width_dp):
+    # The automatic count of ExplorerColumnPolicy: at most 4 columns since P4.6 (appendix B Q14 (a)).
     if width_dp < 600:
         return 1
-    return max(1, min(3, math.floor(width_dp / 300)))
+    return max(1, min(4, math.floor(width_dp / 300)))
 
 
 def library_dialog_width(width_px, height_px, density):
@@ -120,18 +121,23 @@ def open_panel(serial):
     return nodes
 
 
-def check_list(serial, nodes, density, label, rtl=False):
+def check_list(serial, nodes, density, label, rtl=False, expected=None):
+    """The list shows [expected] columns (by default the automatic count for its width) and its category rows span it."""
     box = base.find(nodes, rid="explorer_item_list")
     if box is None:
         return base.report(f"{label}: list", False, "list not found")
     left, top, right, bottom = box.bounds
     width_dp = (right - left) / density
-    expected = columns_for(width_dp)
-    names = [n for n in nodes if n.id == "name" and top <= n.center[1] <= bottom and left <= n.center[0] <= right]
-    # Names start at the start edge of their cell (the right edge in RTL, where their left edge follows the text width).
-    # Directory and file rows place their names a few pixels apart: a new column starts 40dp or more further on.
+    if expected is None:
+        expected = columns_for(width_dp)
+    inside = [n for n in nodes if top <= n.center[1] <= bottom and left <= n.center[0] <= right]
+    # Each entry row ("item": the file row, the directory card) starts at the start edge of its cell (the right edge in
+    # RTL); the card keeps a 3dp margin, so a new column starts 40dp or more further on. Names would do too, but a narrow
+    # row may hide its icon (appendix B Q17), which moves the names of one column apart. Older builds without "item"
+    # nodes in the dump fall back to the names.
+    starts = [n for n in inside if n.id == "item"] or [n for n in inside if n.id == "name"]
     columns = []
-    for x in sorted({(n.bounds[2] if rtl else n.bounds[0]) for n in names}):
+    for x in sorted({(n.bounds[2] if rtl else n.bounds[0]) for n in starts}):
         if not columns or x - columns[-1] >= 40 * density:
             columns.append(x)
     # A category row spans the list: its title starts at the list's start and its last button ends at the list's end.
