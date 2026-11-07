@@ -95,7 +95,7 @@
 | T11 | 设备检查脚本 `tools/screen-capture/device_shared_capture_check.py` (+ 探针 `shared_capture_probe_*.js`, 沿用 `device_capture_check.py` 的 RunIntentActivity + GlobalConsole `AJ6CAP` 做法): 场景 A 两脚本交替截图 (脚本 1 每 500 ms 截一张共 40 张, 3 s 后启动脚本 2 截 10 张); 场景 B 脚本 + `execScript` 子脚本并发截图; 场景 C 脚本 + Node 执行并发 (需要设备装有 AutoJs6-Plugin-NodeJs-Runtime, 没有时跳过并写明); 场景 D 单参与者 `captureScreen` 100 次计时 (先暖机, p50 / p95, 记录调度组 PCY, 见记忆 device-timing-cpuset). 度量: 系统授权框出现次数 (logcat 里 MediaProjectionPermissionActivity / StartForResultActivity 的启动次数), MediaProjection onStop 次数, `captureScreen` 失败次数, 每次耗时; 输出只保留每场景一行 PASS / FAIL 与关键数值. 真机上授权框由维护者点按 (脚本提示后等待), AVD 用 `--grant`. 同一脚本修前 (P1) 与修后 (P5) 各跑一遍, 预期见第 5 节. | P1.1 前 |
 | T12 | 内存门禁: `docs/memory/ROADMAP.md` 场景矩阵新增 S4c "两个 runtime 共享截屏会话" (runtime A 申请并截 10 张, B 加入并截 10 张, 先结束 A 再结束 B; 强制停止模式: 1 s 后 forceStop A), 判定: A 结束后会话仍活着且 B 可继续截图; B 结束后 ScreenCaptureSession / HandlerThread / VirtualDisplay 不残留, 注册表无租约. 进入 `tools/memory` 的场景清单 (沿用 `gate_packages.py` / `run_gate.py` 的写法), 在临时 AVD API 35 (`--grant`) 上跑; `StaticReferenceGuardTest` 通过. | P2.6 前 |
 | T13 | 纯逻辑单测 (JUnit4, 无 Robolectric) 放 `app/src/test/java/org/autojs/autojs/core/image/capture/`: `ScreenCaptureCompatibilityTest` (兼容矩阵), `ScreenCaptureLeaseTableTest` (加入 / 退出 / 归零释放 / 失效通知 / 独占), 并沿用 `RuntimeResourceScopeTest` 的写法验证租约随阶段释放. 真机与 AVD 行为由 T11 / T12 覆盖. | P2.2 前 |
-| T14 | 版本与文案: 全部进 6.8.1 (`.changelog/lang_*.json` v6.8.1): fix 1 条 (多个脚本 / 引擎并发截屏互相打断并反复弹授权框, issue #551), improvement 2 条 (共享会话与设置项; getScreenCaptureOptions 新字段); 字符串新增条目按 `name` 升序插入 11 个 `strings.xml`; 全部 ASCII 标点; 草稿见附录 F, 子会话按实际行为定稿. | 不设 |
+| T14 | 版本与文案: 全部进 6.8.1 (`.changelog/lang_*.json` v6.8.1): fix 1 条 (多个脚本 / 引擎并发截屏互相打断并反复弹授权框, issue #551), improvement 2 条 (共享会话与设置项; getScreenCaptureOptions 新字段); 每个子会话为自己完成的条目写 10 种语言 (P2 写 fix 条目, P3 把 fix 的范围补到 Node / Web / MCP 并写录屏规则的 improvement, P4 写设置项与 getScreenCaptureOptions 条目), P4.3 统一校对并合并同一功能的连续记录; 字符串新增条目按 `name` 升序插入 11 个 `strings.xml`; 全部 ASCII 标点; 草稿见附录 F, 子会话按实际行为定稿. | 不设 |
 | T15 | 设备与批次: Android 14+ 主力设备 小米平板 968e9f18 (API 35); Android 14 以下对照 XQ-DQ72 (QV770340J7, API 33), 备选 XQ-AT72 (QV710AF65F, API 31); ColorOS 覆盖 OnePlus 63751f63 (API 35) 只在 P5; 自动化冒烟与内存门禁用临时 AVD API 35 (x86_64, google_apis, `--grant`), 用完删除; 真机测完装回原包并核对 md5, 占用登记到 `D:/idea-projects/locks.md`. 批次见第 5 节; P1 的修前基线从 HEAD 克隆 (`E:/.cache/<名称>`) 构建 debug 包, 不受 P2 在共享工作区的改动影响. | 不设 |
 
 ---
@@ -128,7 +128,7 @@
 - [ ] P1.3 Android 13 对照: XQ-DQ72 跑场景 A, B, D (C 视 Node 插件是否已装), 确认 "系统只允许一个投影" 在 Android 14 以下是否同样成立, 写入附录 D. 证据 E3.
 - [ ] P1.4 回填与清理: 1.3 节数字, 附录 D 的原包 versionCode / md5 与结果; 两台装回原包并核对 md5; 删除克隆与临时 AVD; 释放 locks.
 
-### P2 会话抽取与 Rhino 接入 (批次 1, 与 P1 并行; 不碰 `tools/screen-capture/` 下 P1 新建的文件, 不改本文件 (结论写看板, 勾选由 P3 回填); 设备: 临时 AVD API 35 `--grant`; 真机回归在 P1 释放 968e9f18 之后, 用前查 locks)
+### P2 会话抽取与 Rhino 接入 (批次 1, 与 P1 并行; 不碰 `tools/screen-capture/` 下 P1 新建的文件, 不改本文件 (结论写看板, 勾选由 P3 回填); 设备: 临时 AVD API 35 `--grant`; 真机回归在 P1 释放 968e9f18 之后, 用前查 locks; changelog v6.8.1 fix 条目 10 种语言随 P2.3 一起写 (T14, 附录 F 第 1 条))
 
 - [ ] P2.1 `ScreenCaptureSession` 抽取 (T1): 行为等价重构; `device_capture_check.py` 在 AVD API 35 (`--grant`, static / `--rotate` / `--second-display`) 全部通过, 真机 968e9f18 static + `--rotate` 通过. 证据 E3.
 - [ ] P2.2 注册表 + 租约 + 兼容判定 (T2 / T3 / T13): `ScreenCaptureSessions`, `ScreenCaptureLease`, `ScreenCaptureCompatibility` + 两个测试类; 白名单登记 + `static_audit.py --guard`; `StaticReferenceGuardTest` 通过. 证据 E1.
@@ -151,7 +151,7 @@
 
 - [ ] P4.1 设置页条目 (T9): `fragment_preferences.xml` 在 "屏幕捕获范围" 之后加开关, `longClickPrompt` 说明; `inventory.md` / `defaults.md` 重新生成; 设置层守卫测试通过. 证据 E1.
 - [ ] P4.2 字符串 11 语言 (附录 F): 标题 / 摘要 / 说明 / 控制台与错误文案; 升序插入; 标点与占位符检查. 证据 E0.
-- [ ] P4.3 changelog 10 语言 (T14, 附录 F): v6.8.1 fix 1 + improvement 2, 放到与简体中文对应的位置, `.python/generate_markdown.py` 重新生成, `check_translations.py` 与 `--check` 通过. 证据 E0.
+- [ ] P4.3 changelog 校对 (T14, 附录 F): 核对 P2 / P3 已写的 v6.8.1 fix 与 improvement 条目 (10 种语言), 补设置项与 getScreenCaptureOptions 条目, 合并同一功能的连续记录, 新条目放到与简体中文对应的位置, `.python/generate_markdown.py` 重新生成, `check_translations.py` 与 `--check` 通过. 证据 E0.
 - [ ] P4.4 文档站与 d.ts (T10): `api/image.md` 的 requestScreenCapture / getScreenCaptureOptions 段 (共享语义, 不兼容行为, 设置项, 对 Node / MCP 的影响一句), d.ts 增加 `shared` / `participants`; 按 AGENTS.md "关联项目" 运行生成脚本, 更新两组关联仓库版本号, 各仓库本地提交 (不推送). 证据 E0.
 
 ### P5 验收收口 (批次 4, 依赖 P4; 设备: 968e9f18 + XQ-DQ72 + 63751f63, 授权框由维护者点按; 本文件唯一写者)
