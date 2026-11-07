@@ -54,6 +54,37 @@ internal class ExplorerSelectionAction(
             "Primary selection action \"$key\" needs an icon"
         }
     }
+
+    companion object {
+
+        /**
+         * A plugin action of the selection toolbar (docs/explorer/ROADMAP.md appendix B Q44): every one goes under
+         * "More", flat and by its menu title, so the toolbar keeps its fixed buttons (exit, copy to, move to, delete,
+         * more) whatever plugins match the selection.
+         * zh-CN: 多选工具栏中的插件动作 (ROADMAP 附录 B Q44): 全部以菜单标题平铺在 "更多" 中, 无论有哪些插件匹配所选项,
+         * 工具栏都保持固定的按钮 (退出, 复制到, 移动到, 删除, 更多).
+         */
+        /**
+         * The labels of plugin actions listed flat under "More", for pairs of (menu title, menu name of the plugin):
+         * the menu title, followed by the plugin's menu name in parentheses when another listed action has the same
+         * title (two archive plugins both offering "Compress...", appendix B Q35).
+         * zh-CN: 平铺在 "更多" 中的插件动作的文字, 输入为 (菜单标题, 插件的菜单名) 对: 菜单标题; 与其他动作同名时在括号中附上插件的
+         * 菜单名 (两个压缩插件都提供 "压缩...", 附录 B Q35).
+         */
+        fun pluginLabels(titles: List<Pair<String, String>>): List<String> {
+            val counts = titles.groupingBy { it.first }.eachCount()
+            return titles.map { (title, plugin) -> if ((counts[title] ?: 0) > 1 && plugin.isNotBlank()) "$title ($plugin)" else title }
+        }
+
+        fun plugin(key: String, menuTitle: CharSequence, onClick: () -> Unit) = ExplorerSelectionAction(
+            key = key,
+            label = menuTitle,
+            iconRes = null,
+            level = ExplorerSelectionActionLevel.SECONDARY,
+            group = ExplorerSelectionActionGroup.PLUGIN,
+            onClick = onClick,
+        )
+    }
 }
 
 /**

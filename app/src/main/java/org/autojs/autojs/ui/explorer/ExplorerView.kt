@@ -1012,9 +1012,9 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         val archiveDeletion = archiveSelection &&
             selectedItems.all { (it as ArchiveExplorerItem).canDeleteEntry } &&
             mArchiveNavigationState?.provider?.canDeleteEntries == true
-        // The plugin button runs the highest-priority action and "More" offers the others, so a second
-        // plugin for the same files (an image converter next to an image viewer) stays reachable.
-        // zh-CN: 插件按钮执行优先级最高的动作, "更多" 列出其余动作, 同类文件的第二个插件 (如图片查看器旁的图片转换) 也能用到.
+        // Plugin actions all go under "More", flat (ROADMAP appendix B Q44), so the toolbar keeps its fixed buttons:
+        // exit, copy to, move to, delete and more.
+        // zh-CN: 插件动作全部平铺在 "更多" 中 (ROADMAP 附录 B Q44), 工具栏保持固定按钮: 退出, 复制到, 移动到, 删除, 更多.
         val pluginActions = if (selectedItems.isEmpty() || archiveSelection || selectedItems.any { it is PrivilegedExplorerItem }) {
             emptyList()
         } else {
@@ -1071,19 +1071,12 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                     ),
                 )
             }
+            val pluginLabels = ExplorerSelectionAction.pluginLabels(pluginActions.map { it.menuTitle to it.menuGroupTitle })
             pluginActions.forEachIndexed { index, action ->
                 add(
-                    ExplorerSelectionAction(
+                    ExplorerSelectionAction.plugin(
                         key = "$SELECTION_ACTION_PLUGIN_PREFIX${action.packageName}/${action.descriptor.id}",
-                        label = if (index == 0) action.actionLabel else action.menuTitle,
-                        iconRes = R.drawable.ic_archive_black_48dp,
-                        iconPaddingDp = 1F,
-                        level = if (index == 0) {
-                            ExplorerSelectionActionLevel.PRIMARY
-                        } else {
-                            ExplorerSelectionActionLevel.SECONDARY
-                        },
-                        group = ExplorerSelectionActionGroup.PLUGIN,
+                        menuTitle = pluginLabels[index],
                         onClick = { launchPluginActionOnSelection(action) },
                     ),
                 )

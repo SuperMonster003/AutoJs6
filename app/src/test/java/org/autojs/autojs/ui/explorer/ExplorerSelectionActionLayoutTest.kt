@@ -59,6 +59,36 @@ class ExplorerSelectionActionLayoutTest {
         assertEquals(listOf("copy-path", "rename", "plugin:b", "plugin:c"), layout.overflow.keys())
     }
 
+    // Q44 (ROADMAP appendix B): plugin actions never take a button, so the toolbar keeps exit, copy to, move to,
+    // delete and more whatever plugins match the selection; they follow the host actions in "More", flat.
+    @Test
+    fun pluginActionsGoUnderMoreAndTheToolbarKeepsItsFixedButtons() {
+        val plugins = listOf("plugin:a", "plugin:b").map { key -> ExplorerSelectionAction.plugin(key, "Title of $key") {} }
+        val layout = ExplorerSelectionActionLayout.of(
+            listOf(action("copy", PRIMARY), action("move", PRIMARY)) + plugins + listOf(action("delete", PRIMARY), action("copy-path", SECONDARY)),
+            maxButtons = 4,
+        )
+
+        assertEquals(listOf("copy", "move", "delete"), layout.buttons.keys())
+        assertEquals(listOf("copy-path", "plugin:a", "plugin:b"), layout.overflow.keys())
+        plugins.forEach { plugin ->
+            assertEquals(SECONDARY, plugin.level)
+            assertEquals(PLUGIN, plugin.group)
+            assertEquals("Title of ${plugin.key}", plugin.label)
+        }
+    }
+
+    // Q35: two plugins offering the same title are told apart by the plugin's menu name; unique titles stay as they are.
+    @Test
+    fun pluginActionsWithTheSameTitleShowThePluginName() {
+        val labels = ExplorerSelectionAction.pluginLabels(
+            listOf("Compress..." to "Archive Manager", "Compress..." to "3-Stack Archive", "Batch rename" to "Batch Rename"),
+        )
+        assertEquals(listOf("Compress... (Archive Manager)", "Compress... (3-Stack Archive)", "Batch rename"), labels)
+        assertEquals(listOf("Compress..."), ExplorerSelectionAction.pluginLabels(listOf("Compress..." to "Archive Manager")))
+        assertEquals(listOf("A", "A"), ExplorerSelectionAction.pluginLabels(listOf("A" to "", "A" to " ")))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun primaryActionsNeedAnIcon() {
         ExplorerSelectionAction(key = "copy", label = "Copy to", iconRes = null, level = PRIMARY) {}
