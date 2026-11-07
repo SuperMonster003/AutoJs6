@@ -26,8 +26,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         // 10 since P4.2 declared the four sort keys of ExplorerItemManager.SortConfig (appendix C Q18), 13 since the
         // favorites, the recent items and their switch (docs/explorer/ROADMAP.md P2.1), 15 since the column settings for
         // portrait and landscape (docs/explorer/ROADMAP.md P4.6), 17 since the tap action of the favorites and the recent
-        // items and the switch "Record folders" (docs/explorer/ROADMAP.md P6.4).
-        assertEquals(17, ExplorerKeys.keys.size)
+        // items and the switch "Record folders" (docs/explorer/ROADMAP.md P6.4), 18 since the menu layout
+        // (docs/explorer/ROADMAP.md P7.4).
+        assertEquals(18, ExplorerKeys.keys.size)
         assertEquals("/Scripts", ExplorerKeys.WORKING_DIRECTORY.get())
         assertEquals(DeploymentKind.CREATE_DIRECTORY, ExplorerKeys.WORKING_DIRECTORY.deployment)
         assertFalse(ExplorerKeys.WORKING_DIRECTORY.isStored())

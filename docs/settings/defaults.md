@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; 人工补充的来源写在 `tools/settings/classification.json` 的 `extraDefaults`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.4, 红线 R2).
 
-- 生成日期: 2026-11-07, 扫描基线: `master@ec242e720`
+- 生成日期: 2026-11-07, 扫描基线: `master@dea5110d7`
 - 来源形式: `R.bool` / `R.integer` / `R.string` (含 `default_key_*` 别名) / 伴生常量 / 调用处字面量 / XML 字面量 (设置页 `app:defaultValue`); "表达式" 表示运行时计算, 取值列写明依据.
 - 自动提取规则: `getBoolean` / `getInt` / `getLong` / `getFloat` / `getString` / `getStringSet` 等调用的第一个参数解析为键 (`R.string.key_*`, 常量或局部变量), 第二个参数经资源, 常量与局部变量求值; 设置页的 `app:defaultValue` 与 `app:itemDefaultKey` 单独成行. 人工补充行标 "(人工)".
 - 范围: kind 为 Setting 的 `key_*` 键与默认偏好中的字面量键; 命名存储整份作为条目, 其内部默认值不在本表.
@@ -60,7 +60,7 @@
 | `key_auto_check_for_updates` | Boolean | R.bool | `app:defaultValue="@bool/pref_auto_check_for_updates"` | `true` | res/xml/fragment_preferences.xml:398 |  |
 | `key_auto_night_mode_enabled` | Boolean | 表达式 (人工) | `AutoNightMode.isFunctional()` | `运行时: AutoNightMode.isFunctional()` | core/pref/keys/AppearanceKeys.kt:74 |  |
 | `key_auto_night_mode_enabled` | Boolean | 表达式 (人工) | `ViewUtils.isAutoNightModeEnabled = isFunctional()` | `运行时: 缺键时 Pref 初始化写入 isFunctional()` | core/pref/Pref.kt:49 |  |
-| `key_batch_rename_history_retention` | Int | 伴生常量 | `SettingDefault.of(BatchRenameJournalStore.MAX_BATCHES) (经 常量 MAX_BATCHES (core/plugin/batchrename/BatchRenameJournalStore.kt:231))` | `20` | core/pref/keys/ExplorerKeys.kt:101 |  |
+| `key_batch_rename_history_retention` | Int | 伴生常量 | `SettingDefault.of(BatchRenameJournalStore.MAX_BATCHES) (经 常量 MAX_BATCHES (core/plugin/batchrename/BatchRenameJournalStore.kt:231))` | `20` | core/pref/keys/ExplorerKeys.kt:102 |  |
 | `key_client_mode_auto_reconnect` | Boolean | R.bool | `boolResource(R.bool.pref_client_mode_auto_reconnect, "pref_client_mode_auto_reconnect")` | `true` | core/pref/keys/ConnectionKeys.kt:33 |  |
 | `key_client_mode_reconnect_on_network_change` | Boolean | R.bool | `boolResource(R.bool.pref_client_mode_reconnect_on_network_change, "pref_client_mode_reconnect_on_network_change")` | `true` | core/pref/keys/ConnectionKeys.kt:40 |  |
 | `key_client_mode_restore_on_launch` | Boolean | R.bool | `boolResource(R.bool.pref_client_mode_restore_on_launch, "pref_client_mode_restore_on_launch")` | `true` | core/pref/keys/ConnectionKeys.kt:47 |  |
@@ -123,22 +123,23 @@
 | `key_enable_a11y_service_with_secure_settings` | Boolean | R.bool | `app:defaultValue="@bool/pref_enable_a11y_service_with_secure_settings"` | `true` | res/xml/fragment_preferences.xml:265 |  |
 | `key_enable_a11y_service_with_shizuku` | Boolean | R.bool | `boolResource(R.bool.pref_enable_a11y_service_with_shizuku, "pref_enable_a11y_service_with_shizuku")` | `true` | core/pref/keys/A11yKeys.kt:32 |  |
 | `key_enable_a11y_service_with_shizuku` | Boolean | R.bool | `app:defaultValue="@bool/pref_enable_a11y_service_with_shizuku"` | `true` | res/xml/fragment_preferences.xml:272 |  |
-| `key_explorer_columns_landscape` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/ExplorerKeys.kt:173 |  |
-| `key_explorer_columns_portrait` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/ExplorerKeys.kt:163 |  |
-| `key_explorer_favorites` | Json | 调用处字面量 | `SettingDefault.of(emptyList())` | `[]` | core/pref/keys/ExplorerKeys.kt:129 |  |
-| `key_explorer_file_default_prefix` | Int | 调用处字面量 | `SettingDefault.of(0)` | `0` | core/pref/keys/ExplorerKeys.kt:97 |  |
-| `key_explorer_playback_history` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_playback_history, "pref_explorer_playback_history")` | `false` | core/pref/keys/ExplorerKeys.kt:90 |  |
+| `key_explorer_columns_landscape` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/ExplorerKeys.kt:174 |  |
+| `key_explorer_columns_portrait` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns")` | `key_explorer_columns_auto = key_$_explorer_columns_auto` | core/pref/keys/ExplorerKeys.kt:164 |  |
+| `key_explorer_favorites` | Json | 调用处字面量 | `SettingDefault.of(emptyList())` | `[]` | core/pref/keys/ExplorerKeys.kt:130 |  |
+| `key_explorer_file_default_prefix` | Int | 调用处字面量 | `SettingDefault.of(0)` | `0` | core/pref/keys/ExplorerKeys.kt:98 |  |
+| `key_explorer_menu_customization` | Json | 表达式 | `SettingDefault.of(ExplorerMenuCustomization.DEFAULT) (经 常量 DEFAULT (ui/explorer/ExplorerMenuCustomization.kt:73))` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:215 |  |
+| `key_explorer_playback_history` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_playback_history, "pref_explorer_playback_history")` | `false` | core/pref/keys/ExplorerKeys.kt:91 |  |
 | `key_explorer_playback_history` | Boolean | R.bool | `app:defaultValue="@bool/pref_explorer_playback_history"` | `false` | res/xml/fragment_preferences.xml:138 |  |
-| `key_explorer_recent_history` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_recent_history, "pref_explorer_recent_history")` | `true` | core/pref/keys/ExplorerKeys.kt:148 |  |
+| `key_explorer_recent_history` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_recent_history, "pref_explorer_recent_history")` | `true` | core/pref/keys/ExplorerKeys.kt:149 |  |
 | `key_explorer_recent_history` | Boolean | R.bool | `app:defaultValue="@bool/pref_explorer_recent_history"` | `true` | res/xml/fragment_preferences.xml:151 |  |
-| `key_explorer_recent_items` | Json | 调用处字面量 | `SettingDefault.of(emptyList())` | `[]` | core/pref/keys/ExplorerKeys.kt:139 |  |
-| `key_explorer_recent_records_directories` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_recent_records_directories, "pref_explorer_recent_records_directories")` | `false` | core/pref/keys/ExplorerKeys.kt:201 |  |
+| `key_explorer_recent_items` | Json | 调用处字面量 | `SettingDefault.of(emptyList())` | `[]` | core/pref/keys/ExplorerKeys.kt:140 |  |
+| `key_explorer_recent_records_directories` | Boolean | R.bool | `boolResource(R.bool.pref_explorer_recent_records_directories, "pref_explorer_recent_records_directories")` | `false` | core/pref/keys/ExplorerKeys.kt:202 |  |
 | `key_explorer_recent_records_directories` | Boolean | R.bool | `app:defaultValue="@bool/pref_explorer_recent_records_directories"` | `false` | res/xml/fragment_preferences.xml:158 |  |
-| `key_explorer_shortcut_click_action` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_shortcut_click_action, "default_key_explorer_shortcut_click_action")` | `key_explorer_shortcut_click_action_ask = key_$_explorer_shortcut_click_action_ask` | core/pref/keys/ExplorerKeys.kt:189 |  |
+| `key_explorer_shortcut_click_action` | String (Enum) | R.string | `keyResource(R.string.default_key_explorer_shortcut_click_action, "default_key_explorer_shortcut_click_action")` | `key_explorer_shortcut_click_action_ask = key_$_explorer_shortcut_click_action_ask` | core/pref/keys/ExplorerKeys.kt:190 |  |
 | `key_explorer_shortcut_click_action` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_explorer_shortcut_click_action"` | `key_explorer_shortcut_click_action_ask = key_$_explorer_shortcut_click_action_ask` | res/xml/fragment_preferences.xml:172 |  |
 | `key_extending_js_build_in_objects` | Boolean | R.bool | `boolResource(R.bool.pref_extending_js_build_in_objects, "pref_extending_js_build_in_objects")` | `false` | core/pref/keys/ExtensibilityKeys.kt:23 |  |
 | `key_extending_js_build_in_objects` | Boolean | R.bool | `app:defaultValue="@bool/pref_extending_js_build_in_objects"` | `false` | res/xml/fragment_preferences.xml:370 |  |
-| `key_file_extensions` | String (Enum) | R.string | `keyResource(R.string.default_key_file_extensions, "default_key_file_extensions")` | `key_file_extensions_show_all = key_$_file_extensions_show_all` | core/pref/keys/ExplorerKeys.kt:84 |  |
+| `key_file_extensions` | String (Enum) | R.string | `keyResource(R.string.default_key_file_extensions, "default_key_file_extensions")` | `key_file_extensions_show_all = key_$_file_extensions_show_all` | core/pref/keys/ExplorerKeys.kt:85 |  |
 | `key_file_extensions` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_file_extensions"` | `key_file_extensions_show_all = key_$_file_extensions_show_all` | res/xml/fragment_preferences.xml:123 |  |
 | `key_floating_console_time_format` | String | 伴生常量 | `SettingDefault.of(ConsoleLogFormat.DEFAULT_TIME_PATTERN) (经 常量 DEFAULT_TIME_PATTERN (core/console/ConsoleLogFormat.kt:23))` | `HH:mm:ss.SSS` | core/pref/keys/ConsoleKeys.kt:58 |  |
 | `key_floating_console_time_format` | String | 伴生常量 (人工) | `ConsoleLogFormat.DEFAULT_TIME_PATTERN` | `HH:mm:ss.SSS` | core/console/ConsoleTimeSettings.kt:24 |  |
@@ -153,7 +154,7 @@
 | `key_global_console_element_time_visible` | Boolean | 伴生常量 (人工) | `GLOBAL_CONSOLE_ELEMENT(..., false)` | `false` | core/console/ConsoleTimeSettings.kt:15 |  |
 | `key_guard_mode` | Boolean | R.bool | `boolResource(R.bool.pref_guard_mode, "pref_guard_mode")` | `false` | core/pref/keys/RunningKeys.kt:42 |  |
 | `key_guard_mode` | Boolean | R.bool | `app:defaultValue="@bool/pref_guard_mode"` | `false` | res/xml/fragment_preferences.xml:304 |  |
-| `key_hidden_files` | String (Enum) | R.string | `keyResource(R.string.default_key_hidden_files, "default_key_hidden_files")` | `key_hidden_files_not_show = key_$_hidden_files_not_show` | core/pref/keys/ExplorerKeys.kt:78 |  |
+| `key_hidden_files` | String (Enum) | R.string | `keyResource(R.string.default_key_hidden_files, "default_key_hidden_files")` | `key_hidden_files_not_show = key_$_hidden_files_not_show` | core/pref/keys/ExplorerKeys.kt:79 |  |
 | `key_hidden_files` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_hidden_files"` | `key_hidden_files_not_show = key_$_hidden_files_not_show` | res/xml/fragment_preferences.xml:114 |  |
 | `key_history_max_days` | Int | 伴生常量 | `SettingDefault.of(DEFAULT_HISTORY_MAX_DAYS) (经 常量 DEFAULT_HISTORY_MAX_DAYS (core/pref/keys/HistoryKeys.kt:26))` | `30` | core/pref/keys/HistoryKeys.kt:42 |  |
 | `key_history_max_file_size_to_track_bytes` | Long | 伴生常量 | `SettingDefault.of(DEFAULT_MAX_FILE_SIZE_TO_TRACK_BYTES) (经 常量 DEFAULT_MAX_FILE_SIZE_TO_TRACK_BYTES (core/pref/keys/HistoryKeys.kt:24))` | `20971520` | core/pref/keys/HistoryKeys.kt:39 |  |
@@ -239,7 +240,7 @@
 | `key_use_volume_control_running` | Boolean | 调用处字面量 | `true` | `true` | inrt/Pref.kt:48 |  |
 | `key_use_volume_control_running` | Boolean | R.bool | `boolResource(R.bool.pref_use_volume_control_running, "pref_use_volume_control_running")` | `true` | core/pref/keys/RunningKeys.kt:36 |  |
 | `key_use_volume_control_running` | Boolean | R.bool | `app:defaultValue="@bool/pref_use_volume_control_running"` | `true` | res/xml/fragment_preferences.xml:297 |  |
-| `key_working_directory` | String | R.string | `stringResource(R.string.default_value_working_directory, "default_value_working_directory")` | `/Scripts` | core/pref/keys/ExplorerKeys.kt:71 |  |
+| `key_working_directory` | String | R.string | `stringResource(R.string.default_value_working_directory, "default_value_working_directory")` | `/Scripts` | core/pref/keys/ExplorerKeys.kt:72 |  |
 | `key_working_directory` | String | 表达式 (人工) | `WorkingDirectoryUtils.determineIfNeeded()` | `运行时: 首次启动在各语言的默认目录中选最近修改且非空者` | util/WorkingDirectoryUtils.kt:57 | `default_value_working_directory` 按语言不同 (/Scripts, /脚本 等 10 种) |
 | `COLOR_FAVORITE_SORT` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/AppearanceKeys.kt:122 |  |
 | `COLOR_HISTORY_MERGE_SIMILAR` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/AppearanceKeys.kt:118 |  |
@@ -273,10 +274,10 @@
 | `org.autojs.autojs.ui.floating.CircularMenuWindow.position.y_percent` | Float | 表达式 | `SettingDefault.of(1 - 0.618f)` | `(需人工核对)` | core/pref/keys/FloatingKeys.kt:29 |  |
 | `org.autojs.autojs.ui.floating.controller.FloatingControllerWindow.position.x_percent` | Float | 调用处字面量 | `SettingDefault.of(-1f)` | `-1` | core/pref/keys/FloatingKeys.kt:35 |  |
 | `org.autojs.autojs.ui.floating.controller.FloatingControllerWindow.position.y_percent` | Float | 调用处字面量 | `SettingDefault.of(-1f)` | `-1` | core/pref/keys/FloatingKeys.kt:40 |  |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_ascending` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ExplorerKeys.kt:117 |  |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_sort_type` | Int | 表达式 | `SettingDefault.of(0x10)` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:111 |  |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ExplorerKeys.kt:114 |  |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | Int | 表达式 | `SettingDefault.of(0x10)` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:108 |  |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_ascending` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ExplorerKeys.kt:118 |  |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_sort_type` | Int | 表达式 | `SettingDefault.of(0x10)` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:112 |  |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/ExplorerKeys.kt:115 |  |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | Int | 表达式 | `SettingDefault.of(0x10)` | `(需人工核对)` | core/pref/keys/ExplorerKeys.kt:109 |  |
 | `r8_compiler_explicit_component` | String | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:76 |  |
 | `r8_compiler_explicit_enabled` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:72 |  |
 | `three_stove_agent_script_root_configuration` | Json | 调用处字面量 | `SettingDefault.of(emptyMap())` | `{}` | core/pref/keys/ExtensibilityKeys.kt:41 |  |

@@ -213,6 +213,9 @@ class SettingsDomainsTest {
             // (off by default) (docs/explorer/ROADMAP.md P6.4, D17 / T21).
             "key_explorer_shortcut_click_action" to "R.string.default_key_explorer_shortcut_click_action",
             "key_explorer_recent_records_directories" to "R.bool.pref_explorer_recent_records_directories",
+            // Settings > File manager > Customize menu items: the default layout is the empty tree (docs/explorer/ROADMAP.md
+            // P7.4, D20 / T23).
+            "key_explorer_menu_customization" to "{\"version\":1,\"nodes\":[]}",
         )
 
         /**

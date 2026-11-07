@@ -12,6 +12,7 @@ import org.autojs.autojs.core.pref.SettingsDomain
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
 import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
+import org.autojs.autojs.ui.explorer.ExplorerMenuCustomization
 import org.autojs.autojs6.R
 
 /**
@@ -203,12 +204,26 @@ object ExplorerKeys : SettingsDomain {
         boolResource(R.bool.pref_explorer_recent_records_directories, "pref_explorer_recent_records_directories"),
     )
 
+    /**
+     * The user's layout of the file and directory menus (docs/explorer/ROADMAP.md D20 / T23, P7.4): a JSON object that
+     * [ExplorerMenuCustomization.CODEC] reads and writes, read through [menuCustomization]; the empty tree is the default
+     * layout ("Restore default" removes the stored value).
+     * zh-CN: 文件菜单与目录菜单的用户布局 (docs/explorer/ROADMAP.md D20 / T23, P7.4): 由 [ExplorerMenuCustomization.CODEC] 读写的 JSON
+     * 对象, 经 [menuCustomization] 读取; 空树即默认布局 ("恢复默认" 删除存储值).
+     */
+    @JvmField
+    val EXPLORER_MENU_CUSTOMIZATION = SettingKey.Json(
+        R.string.key_explorer_menu_customization, EXPLORER, SettingType.Json(ExplorerMenuCustomization.CODEC),
+        SettingDefault.of(ExplorerMenuCustomization.DEFAULT),
+    )
+
     override val keys: List<PrefKey<*>> = listOf(
         WORKING_DIRECTORY, HIDDEN_FILES, FILE_EXTENSIONS, EXPLORER_PLAYBACK_HISTORY, EXPLORER_FILE_DEFAULT_PREFIX, BATCH_RENAME_HISTORY_RETENTION,
         EXPLORER_FILE_SORT_TYPE, EXPLORER_DIR_SORT_TYPE, EXPLORER_FILE_ASCENDING, EXPLORER_DIR_ASCENDING,
         EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
         EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
         EXPLORER_SHORTCUT_CLICK_ACTION, EXPLORER_RECENT_RECORDS_DIRECTORIES,
+        EXPLORER_MENU_CUSTOMIZATION,
     )
 
     override val names: List<RegisteredName> = valueConstants(
@@ -304,6 +319,27 @@ object ExplorerKeys : SettingsDomain {
     @JvmStatic
     fun setShortcutClickAction(action: ExplorerShortcutClickAction) {
         EXPLORER_SHORTCUT_CLICK_ACTION.set(keyOf(EXPLORER_SHORTCUT_CLICK_ACTION_VALUES[action.ordinal]))
+    }
+
+    /**
+     * The stored layout of the file and directory menus; the default layout when there is none or the stored value
+     * cannot be read.
+     * zh-CN: 存储的文件菜单与目录菜单布局; 没有或存储值无法读取时为默认布局.
+     */
+    @JvmStatic
+    fun menuCustomization(): ExplorerMenuCustomization = try {
+        EXPLORER_MENU_CUSTOMIZATION.get()
+    } catch (_: ClassCastException) {
+        ExplorerMenuCustomization.DEFAULT
+    }
+
+    /**
+     * Stores [customization]; the default layout removes the stored value.
+     * zh-CN: 写入 [customization]; 默认布局即删除存储值.
+     */
+    @JvmStatic
+    fun setMenuCustomization(customization: ExplorerMenuCustomization) {
+        if (customization.isDefault) EXPLORER_MENU_CUSTOMIZATION.remove() else EXPLORER_MENU_CUSTOMIZATION.set(customization)
     }
 
     /**

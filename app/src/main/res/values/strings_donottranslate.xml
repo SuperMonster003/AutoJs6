@@ -230,6 +230,7 @@
     <string name="key_explorer_columns_portrait" translatable="false">key_$_explorer_columns_portrait</string>
     <string name="key_explorer_favorites" translatable="false">key_$_explorer_favorites</string>
     <string name="key_explorer_file_default_prefix" translatable="false">key_$_explorer_file_default_prefix</string>
+    <string name="key_explorer_menu_customization" translatable="false">key_$_explorer_menu_customization</string>
     <string name="key_explorer_path_menu_more_expanded" translatable="false">key_$_explorer_path_menu_more_expanded</string>
     <string name="key_explorer_playback_history" translatable="false">key_$_explorer_playback_history</string>
     <string name="key_explorer_recent_history" translatable="false">key_$_explorer_recent_history</string>
