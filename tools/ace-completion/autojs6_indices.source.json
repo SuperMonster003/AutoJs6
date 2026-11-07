@@ -292,6 +292,260 @@
         }
       ]
     },
+    "alarms": {
+      "doc": "AutoJs6 Alarms API",
+      "members": [
+        {
+          "name": "AlarmError",
+          "kind": "variable",
+          "doc": "AlarmError: Alarms.ErrorConstructor;",
+          "signature": "AlarmError: Alarms.ErrorConstructor;"
+        },
+        {
+          "name": "ringtones",
+          "kind": "variable",
+          "doc": "ringtones: Alarms.Ringtones;",
+          "signature": "ringtones: Alarms.Ringtones;"
+        },
+        {
+          "name": "system",
+          "kind": "variable",
+          "doc": "system: Alarms.System;",
+          "signature": "system: Alarms.System;"
+        },
+        {
+          "name": "isAvailable",
+          "kind": "function",
+          "doc": "isAvailable(): boolean;",
+          "signature": "isAvailable(): boolean;"
+        },
+        {
+          "name": "capabilities",
+          "kind": "function",
+          "doc": "capabilities(): Alarms.Capabilities;",
+          "signature": "capabilities(): Alarms.Capabilities;"
+        },
+        {
+          "name": "openPlugin",
+          "kind": "function",
+          "doc": "openPlugin(page?: Alarms.PluginPage): void;",
+          "signature": "openPlugin(page?: Alarms.PluginPage): void;"
+        },
+        {
+          "name": "add",
+          "kind": "function",
+          "doc": "add(options: Alarms.AlarmOptions): Alarms.Alarm;",
+          "signature": "add(options: Alarms.AlarmOptions): Alarms.Alarm;"
+        },
+        {
+          "name": "get",
+          "kind": "function",
+          "doc": "get(id: string): Alarms.Alarm | null;",
+          "signature": "get(id: string): Alarms.Alarm | null;"
+        },
+        {
+          "name": "list",
+          "kind": "function",
+          "doc": "list(filter?: Alarms.AlarmFilter): Alarms.Alarm[];",
+          "signature": "list(filter?: Alarms.AlarmFilter): Alarms.Alarm[];"
+        },
+        {
+          "name": "update",
+          "kind": "function",
+          "doc": "update(id: string, patch: Alarms.AlarmPatch): Alarms.Alarm;",
+          "signature": "update(id: string, patch: Alarms.AlarmPatch): Alarms.Alarm;"
+        },
+        {
+          "name": "remove",
+          "kind": "function",
+          "doc": "remove(id: string): boolean;",
+          "signature": "remove(id: string): boolean;"
+        },
+        {
+          "name": "setEnabled",
+          "kind": "function",
+          "doc": "setEnabled(id: string, enabled: boolean): Alarms.Alarm;",
+          "signature": "setEnabled(id: string, enabled: boolean): Alarms.Alarm;"
+        },
+        {
+          "name": "skipNext",
+          "kind": "function",
+          "doc": "skipNext(id: string): Alarms.Alarm;",
+          "signature": "skipNext(id: string): Alarms.Alarm;"
+        },
+        {
+          "name": "cancelSkip",
+          "kind": "function",
+          "doc": "cancelSkip(id: string): Alarms.Alarm;",
+          "signature": "cancelSkip(id: string): Alarms.Alarm;"
+        },
+        {
+          "name": "upcoming",
+          "kind": "function",
+          "doc": "upcoming(count?: number, filter?: Alarms.AlarmFilter): Alarms.Occurrence[];",
+          "signature": "upcoming(count?: number, filter?: Alarms.AlarmFilter): Alarms.Occurrence[];"
+        },
+        {
+          "name": "preview",
+          "kind": "function",
+          "doc": "preview(options: Alarms.AlarmOptions, count?: number): number[];",
+          "signature": "preview(options: Alarms.AlarmOptions, count?: number): number[];"
+        },
+        {
+          "name": "ringing",
+          "kind": "function",
+          "doc": "ringing(): Alarms.Ringing[];",
+          "signature": "ringing(): Alarms.Ringing[];"
+        },
+        {
+          "name": "dismiss",
+          "kind": "function",
+          "doc": "dismiss(id?: string | null): boolean;",
+          "signature": "dismiss(id?: string | null): boolean;"
+        },
+        {
+          "name": "snooze",
+          "kind": "function",
+          "doc": "snooze(id?: string | null, minutes?: number): boolean;",
+          "signature": "snooze(id?: string | null, minutes?: number): boolean;"
+        },
+        {
+          "name": "on",
+          "kind": "function",
+          "doc": "on<E extends Alarms.EventName>(event: E, listener: (event: Alarms.EventOf<E>) => void): Alarms.Subscription;",
+          "signature": "on<E extends Alarms.EventName>(event: E, listener: (event: Alarms.EventOf<E>) => void): Alarms.Subscription;"
+        },
+        {
+          "name": "once",
+          "kind": "function",
+          "doc": "once<E extends Alarms.EventName>(event: E, listener: (event: Alarms.EventOf<E>) => void): Alarms.Subscription;",
+          "signature": "once<E extends Alarms.EventName>(event: E, listener: (event: Alarms.EventOf<E>) => void): Alarms.Subscription;"
+        },
+        {
+          "name": "off",
+          "kind": "function",
+          "doc": "off(): void;",
+          "signature": "off(): void;",
+          "signatures": [
+            "off(): void;",
+            "off(event: Alarms.EventName): void;",
+            "off(listener: (event: any) => void): void;",
+            "off(event: Alarms.EventName, listener: (event: any) => void): void;"
+          ]
+        },
+        {
+          "name": "currentEvent",
+          "kind": "function",
+          "doc": "currentEvent(): Alarms.AlarmEvent | null;",
+          "signature": "currentEvent(): Alarms.AlarmEvent | null;"
+        },
+        {
+          "name": "bind",
+          "kind": "function",
+          "doc": "bind(id: string, script: string, options?: Alarms.BindOptions): Alarms.Binding;",
+          "signature": "bind(id: string, script: string, options?: Alarms.BindOptions): Alarms.Binding;"
+        },
+        {
+          "name": "unbind",
+          "kind": "function",
+          "doc": "unbind(id: string, script?: string): number;",
+          "signature": "unbind(id: string, script?: string): number;"
+        },
+        {
+          "name": "bindings",
+          "kind": "function",
+          "doc": "bindings(id?: string): Alarms.Binding[];",
+          "signature": "bindings(id?: string): Alarms.Binding[];"
+        }
+      ]
+    },
+    "alarms.AlarmError": {
+      "doc": "AutoJs6 alarms.AlarmError API",
+      "members": [
+        {
+          "name": "prototype",
+          "kind": "variable",
+          "doc": "prototype: AlarmError;",
+          "signature": "prototype: AlarmError;"
+        }
+      ]
+    },
+    "alarms.ringtones": {
+      "doc": "AutoJs6 alarms.ringtones API",
+      "members": [
+        {
+          "name": "list",
+          "kind": "function",
+          "doc": "list(): Ringtone[];",
+          "signature": "list(): Ringtone[];"
+        },
+        {
+          "name": "getDefault",
+          "kind": "function",
+          "doc": "getDefault(): Ringtone | null;",
+          "signature": "getDefault(): Ringtone | null;"
+        }
+      ]
+    },
+    "alarms.system": {
+      "doc": "AutoJs6 alarms.system API",
+      "members": [
+        {
+          "name": "setAlarm",
+          "kind": "function",
+          "doc": "setAlarm(options: System.SetAlarmOptions): boolean;",
+          "signature": "setAlarm(options: System.SetAlarmOptions): boolean;"
+        },
+        {
+          "name": "setTimer",
+          "kind": "function",
+          "doc": "setTimer(options: System.SetTimerOptions): boolean;",
+          "signature": "setTimer(options: System.SetTimerOptions): boolean;"
+        },
+        {
+          "name": "showAlarms",
+          "kind": "function",
+          "doc": "showAlarms(options?: System.PackageOptions): boolean;",
+          "signature": "showAlarms(options?: System.PackageOptions): boolean;"
+        },
+        {
+          "name": "showTimers",
+          "kind": "function",
+          "doc": "showTimers(options?: System.PackageOptions): boolean;",
+          "signature": "showTimers(options?: System.PackageOptions): boolean;"
+        },
+        {
+          "name": "dismissAlarm",
+          "kind": "function",
+          "doc": "dismissAlarm(options?: System.DismissAlarmOptions): boolean;",
+          "signature": "dismissAlarm(options?: System.DismissAlarmOptions): boolean;"
+        },
+        {
+          "name": "snoozeAlarm",
+          "kind": "function",
+          "doc": "snoozeAlarm(options?: System.SnoozeAlarmOptions): boolean;",
+          "signature": "snoozeAlarm(options?: System.SnoozeAlarmOptions): boolean;"
+        },
+        {
+          "name": "dismissTimer",
+          "kind": "function",
+          "doc": "dismissTimer(options?: System.PackageOptions): boolean;",
+          "signature": "dismissTimer(options?: System.PackageOptions): boolean;"
+        },
+        {
+          "name": "next",
+          "kind": "function",
+          "doc": "next(): System.NextAlarm | null;",
+          "signature": "next(): System.NextAlarm | null;"
+        },
+        {
+          "name": "handlers",
+          "kind": "function",
+          "doc": "handlers(action?: System.Action): string[];",
+          "signature": "handlers(action?: System.Action): string[];"
+        }
+      ]
+    },
     "app": {
       "doc": "Application and intent helpers",
       "members": [
@@ -38336,6 +38590,7 @@
     "$epub": "epub",
     "$gallery": "gallery",
     "$camera": "camera",
+    "$alarms": "alarms",
     "$speech": "speech",
     "$terminal": "terminal",
     "$media": "media",
