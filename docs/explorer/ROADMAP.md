@@ -1,6 +1,6 @@
 # 文件管理器精进路线图 (explorer)
 
-更新日期: 2026-11-06 (立项; 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条; 同日 P1.1-P1.6 完成 (explorer-p1, aef7d5b35d), 新登记待决 Q8-Q10; explorer-p2 登记的 Q7 同步到附录 B)
+更新日期: 2026-11-07 (P4.1-P4.5 完成 (explorer-p4, 8cbea453d5), Q12 已决; 2026-11-06 立项: 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条; 同日 P1.1-P1.6 完成 (explorer-p1, aef7d5b35d), 新登记待决 Q8-Q10; explorer-p2 登记的 Q7 同步到附录 B; P2 / P3 完成 (explorer-p2 / p3 / p3b))
 
 本文是 AutoJs6 宿主文件管理器 (主界面 "文件" 页与其复用处) 的可执行状态表, 覆盖四件事: 全新安装时默认脚本工作目录的自动创建与权限提示; "目录访问" 对话框与错误面板的重做; 路径行下拉面板的精简, "特权编辑备份" 的命名与解释, 以及宽屏适配; 新增收藏夹与最近访问. 依据是 2026-11-06 维护者经三轮选择题确认的 12 项决策 (第 2 节), 记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (面板结构对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
 
@@ -42,7 +42,7 @@
 
 - 资源目录只有 `layout-land` / `layout-sw400dp-land` (都只含 `activity_about.xml`), 没有 sw600dp 资源; `ResourceQualifiers.kt` 只服务布局推断器.
 - 文件列表 `GridLayoutManager(context, 2)`: 文件与分类行占 2 格, 目录占 `mDirectorySpanSize` (默认 2, `CircularMenu` 也设 2), 实际为单列满宽; 平板横屏上每行 1000dp 以上, 名称在最左, 操作按钮在最右.
-- 对话框 (`MaterialDialog`) 没有宽度上限, 平板上 "目录访问" 对话框接近整屏宽.
+- 对话框 (`MaterialDialog`) 没有宽度上限, 平板上 "目录访问" 对话框接近整屏宽. (P4 更正: material-dialogs 本来就按 `md_dialog_max_width` 限宽, 小米平板竖屏 496dp / 横屏 564dp, 见附录 B Q12.)
 
 ### 1.6 可复用先例
 
@@ -161,11 +161,11 @@
 
 文件: `ui/explorer/ExplorerView.kt` (列数), 新 `ExplorerColumnPolicy.kt`, `ExplorerPathMenu.kt` (宽度与定位), 新 `ExplorerDialogWidth.kt`, `ExplorerDirectoryAccessUi.kt` / `PrivilegedBackupUi.kt` (套用宽度), `.changelog` x 10.
 
-- [ ] P4.1 `ExplorerColumnPolicy` (T10) | 验收: 单测覆盖 599 / 600 / 900 / 1200 dp 与 RTL 无关性 | 证据 E1
-- [ ] P4.2 文件列表多列 (D7): spanCount 重算, 分类行占满, 横竖屏切换重算, 选择工具条与拖放不受影响 | 验收: 平板横屏 3 列 / 竖屏 2 列截图, XQ-AT72 仍单列; 悬浮窗脚本列表与文件选择对话框不回归 | 证据 E3
-- [ ] P4.3 面板限宽右对齐 (T11) | 验收: 平板横屏面板 360dp 贴右; XQ-AT72 与现状一致; RTL (阿拉伯语) 镜像 | 证据 E3
-- [ ] P4.4 对话框宽度上限 560dp (T12) 套用到目录访问, 特权编辑备份, 收藏重命名, 文件信息 | 验收: 平板截图; 手机不变 | 证据 E3
-- [ ] P4.5 changelog 10 语言 (improvement: 宽屏), 生成 Markdown, `assembleAppDebug` 与单测通过; 平板截图存 `docs/explorer/evidence/` | 证据 E1
+- [x] P4.1 `ExplorerColumnPolicy` (T10) | 验收: 单测覆盖 599 / 600 / 900 / 1200 dp 与 RTL 无关性 | 证据 E1: 8cbea453d5; `ExplorerColumnPolicyTest` 5 项 (599 / 599.9 dp 单列, 600 / 720 / 899 dp 两列, 900 / 1152 / 1200 / 2400 dp 三列, 测量宽度减两侧内边距再按密度换算 (平板 1800 / 2880 px @ 2.5 = 2 / 3 列), 两侧内边距互换 (RTL 镜像) 列数不变, 行格数: 分类 / 越界位置占满整行, 文件 2 格, 目录按宿主设定 (夹在 1 到总格数)); 策略另含 `spanCount` 与 `spanSize`, 由 `ExplorerAdapter.rowAtOrNull` 取行; `:app:assembleAppDebug` 通过, ui/explorer 单测 24 类 114 例 0 失败 (共享工作区, --no-daemon)
+- [x] P4.2 文件列表多列 (D7): spanCount 重算, 分类行占满, 横竖屏切换重算, 选择工具条与拖放不受影响 | 验收: 平板横屏 3 列 / 竖屏 2 列截图, XQ-AT72 仍单列; 悬浮窗脚本列表与文件选择对话框不回归 | 证据 E3: 8cbea453d5; `tools/explorer/device_wide_layout_check.py` (工作目录下临时建 p4check: 目录 6 + 文件 12, 测后删除; 用 user_rotation 切横竖屏后还原) 在小米平板 968e9f18 (Android 15, 1800 x 2880 @ 2.5, sw720dp) 中文界面 15 / 15: 竖屏列表 720dp 2 列, 横屏 1152dp 3 列 (同一次运行内竖 -> 横, 列数随 `onSizeChanged` 重算), 分类行占满整行; "移动到" 文件选择对话框 (竖 496dp / 横 564dp) 仍单列且面板为窄屏样式; 阿拉伯语 (应用语言) 11 / 11, 各列从右向左镜像; XQ-AT72 (Android 12, 1096 x 2560 @ 2.625) 竖屏 418dp 单列 (横屏 975dp 按 D7 宽度规则为 3 列). 截图 `p4-tablet-portrait.png`, `p4-tablet-landscape.png`, `p4-xqat72-portrait.png`. 选择工具条只按 ViewHolder 处理, 不依赖位置换算; 文件管理器没有拖放 (无 ItemTouchHelper / DragEvent), 两者未单独操作验证. 悬浮窗脚本列表的 ExplorerView 位于宽度不超过 564dp 的对话框内, 与文件选择对话框同理保持单列, 设备上未打开悬浮窗 (留 P5.2)
+- [x] P4.3 面板限宽右对齐 (T11) | 验收: 平板横屏面板 360dp 贴右; XQ-AT72 与现状一致; RTL (阿拉伯语) 镜像 | 证据 E3: 8cbea453d5; 纯对象 `ExplorerPathMenuPlacement` (计划外新增, 宽屏判定为 `ExplorerView.isWideLayout`, 即列表宽度 >= 600dp), `ExplorerPathMenuPlacementTest` 5 项 (窄屏两个方向都保持满宽左对齐, 宽屏 360dp 贴末端 8dp, RTL 贴左 8dp 且与 LTR 互为镜像, 行或可见区域更窄时不超出, 放不下时不显示); 平板面板竖屏 [880, 1780] / 横屏 [1960, 2860] px, 宽 360dp, 右距 8dp; 阿拉伯语竖横都在 [20, 920], 左距 8dp; XQ-AT72 竖屏 402dp (行宽 - 16dp), 左距 8dp, 与改动前同一公式; 文件选择对话框里的面板为窄屏样式 (行宽 - 16dp). 截图 `p4-tablet-landscape-panel.png`, `p4-tablet-rtl-landscape-panel.png`, `p4-xqat72-portrait-panel.png`
+- [x] P4.4 对话框宽度上限 560dp (T12) 套用到目录访问, 特权编辑备份, 收藏重命名, 文件信息 | 验收: 平板截图; 手机不变 | 证据 E3: 8cbea453d5; 按 Q12 (a) 只收窄 (`ExplorerDialogWidth.apply` 在 show 之后调用), `ExplorerDialogWidthTest` 3 项; 平板 目录访问 / 特权编辑备份 / 收藏重命名 竖屏 496dp (不变), 横屏 560dp (原 564dp), 阿拉伯语下目录访问同值; XQ-AT72 竖横都是 356dp (不变). "文件信息" 按 P4 文件清单理解为特权项的 `ExplorerDirectoryAccessUi.showFileInfo` (需 Shizuku / Root 才出现, 设备未覆盖, 与另三处同一调用); 普通文件行的图片 / APK / 媒体信息对话框是全应用共用的, 未改. 截图 `p4-tablet-landscape-access.png`
+- [x] P4.5 changelog 10 语言 (improvement: 宽屏), 生成 Markdown, `assembleAppDebug` 与单测通过; 平板截图存 `docs/explorer/evidence/` | 证据 E1: 8cbea453d5; changelog v6.8.1 improvement 1 条 x 10 语言 (放在路径菜单精简之后, 特权编辑备份之前; 按 Q12 (a) 不提对话框), 改前 HEAD 的 `check_translations.py` 为 OK, `--record-sync` 后 CHANGELOG_TRANSLATIONS_OK, `generate_markdown.py` 22 个生成文件各 +1 行, `--check` MARKDOWN_OK; 未新增字符串; `:app:assembleAppDebug` 通过, ui/explorer 单测 24 类 114 例 0 失败 (共享工作区, --no-daemon, 2m 9s); 证据截图 7 张 `docs/explorer/evidence/p4-*.png` (185 - 275 KB)
 
 ### P5 验收与收口 (子会话 explorer-p5; 依赖 P4; 设备: 临时 AVD API 30 + 35, 小米平板, XQ-AT72, OnePlus 63751f63)
 
@@ -210,6 +210,8 @@
 - Q10 D2 里的次按钮 "目录访问方式": 现沿用既有字符串 `text_explorer_access_options` (简体 "目录访问权限", 英文 "Directory access"), 与对话框标题和路径菜单入口同名: (a) 保持现状 (推荐, 已先行; 三处一致) / (b) 简体改为 "目录访问方式" (按钮, 对话框标题, 受限提示中的引用一起改, 11 语言按 "访问方式" 调整措辞) | 影响: P1.2, P1.3 | 改选返工: (b) 11 个 strings 各 1 - 2 条 + changelog 10 语言各 2 处 | 拍板时点: P3 前 (来源 explorer-p1)
 - Q11 收藏区的空提示: D5 原文 "长按文件或目录可加入收藏" 与文件列表现有行为冲突 (长按文件 / 目录行进入多选, 不弹菜单), 实施时改为写实际入口 `text_explorer_favorites_empty_hint` "在文件或目录的菜单中点 "收藏", 或在上方收藏当前目录": (a) 保持现状 (推荐, 已先行; 列表长按行为不变) / (b) 多选工具栏增加 "收藏" 动作 (批量加入), 提示改为 "长按选择文件或目录后可加入收藏" | 影响: P3.2, P3.5 | 改选返工: (b) `ExplorerSelectionToolbarController` 一个动作约 30 行 + 提示文案 x 11 | 拍板时点: P4 前, 不阻塞 (来源 explorer-p3) | 状态: 已决 (2026-11-06 19:50, 维护者选: a, 已实施)
 
+- Q12 对话框宽度上限 560dp 的语义: 1.5 节 "对话框没有宽度上限, 平板上接近整屏宽" 与实际不符, material-dialogs (`modules/material-dialogs` 的 `DialogInit`) 本来就把对话框宽度设为 `md_dialog_max_width` 与 "屏幕宽 - 2 x 28dp" 的较小值 (356dp; sw600dp 起 446dp; sw720dp 起 496dp; sw720dp 横屏 564dp), 小米平板实测竖屏 496dp, 横屏 564dp: (a) 按 T12 字面做上限, `ExplorerDialogWidth.apply` 只收窄 (四个对话框在 sw720dp 横屏 564 -> 560dp, 其余尺寸与手机不变; changelog 不提对话框) (推荐, 已先行) / (b) 宽屏 (最小宽度 >= 600dp) 上四个对话框统一放宽到 min(560dp, 屏幕宽 - 56dp) (平板竖屏 496 -> 560dp, sw600dp 平板 446 -> 560dp; 手机不变), 目录访问卡片与备份列表更宽 | 影响: P4.4, P4.5 (changelog) | 改选返工: (b) `ExplorerDialogWidth` 约 10 行 + 单测 1 项 + changelog 10 语言各补半句 + 重新生成 Markdown + 平板复拍 | 拍板时点: P5 前, 不阻塞 (来源 explorer-p4) | 状态: 已决 (2026-11-07 09:12, 维护者选: a, 已实施)
+
 拍板结果回填在此, 格式: `- 已决 (YYYY-MM-DD HH:MM, 维护者选: ...) Qn ...`.
 
 - 已决 (2026-11-06 17:55, 维护者选: a) Q1 "文件管理器设置" 行打开设置页后滚动到 "文件管理器" 分类并短暂高亮 (`PreferencesActivity.launch` 加可选分类参数), explorer-p3 实施 (902b6a132a).
@@ -223,6 +225,7 @@
 - 已决 (2026-11-06 17:55, 维护者选: b, 非推荐项) Q9 简体与繁体统一为系统设置页的叫法: 简体 "所有文件访问权限", 香港与台湾 "所有檔案存取權"; 改 P1 面板文案, `text_all_files_access` 选项标题, 受限目录提示及引用该名称的同组文案, changelog v6.8.1 简繁三种语言的相关条目, 并重新生成 Markdown; 其他 8 种语言不动. explorer-p3 实施 (902b6a132a).
 - 已决 (2026-11-06 17:55, 维护者选: a, 已实施) Q10 次按钮沿用 `text_explorer_access_options` (简体 "目录访问权限"), 与对话框标题和路径菜单入口同名 (explorer-p1, aef7d5b35d).
 - 已决 (2026-11-06 19:50, 维护者选: a, 已实施) Q11 收藏区空提示保持写实际入口的文案, 列表长按行为不变 (explorer-p3).
+- 已决 (2026-11-07 09:12, 维护者选: a, 已实施) Q12 对话框宽度 560dp 按 T12 字面做上限: `ExplorerDialogWidth.apply` 只收窄, 实际只影响 sw720dp 横屏 (564 -> 560dp), 手机与平板竖屏保持 material-dialogs 给出的宽度; changelog 不提对话框 (explorer-p4, 8cbea453d5).
 
 ## 附录 C 证据等级
 
@@ -241,8 +244,8 @@
 | 临时 AVD API 30 (x86_64, google_apis_playstore, 本机无 google_apis 镜像) | Android 11 | 全新安装, 全部文件访问 (原写 "旧权限路径" 有误) | - | P1: 检查脚本 10 / 10, 向导建出 (explorer-p1, 已删除) |
 | 临时 AVD API 35 (x86_64, google_apis) | Android 15 | 全新安装, 全部文件访问 | - | P1: 检查脚本 9 / 9, 向导建出, 截图 3 张 (explorer-p1, 已删除) |
 | 临时 AVD explorer_p3_api35 (API 35, x86_64, google_apis, 英文) | Android 15 | P3 路径菜单冒烟: 收藏 / 最近 / 更多 / 特权编辑备份 / 设置页定位 / 文件选择框与悬浮窗脚本列表的记录范围 | - (每次 `pm clear`, 装隔离克隆的 debug 构建) | P3: `device_path_menu_check.py` 16 / 16 (含悬浮窗), 截图 5 张 (explorer-p3 建, explorer-p3b 收口后已删除) |
-| 小米平板 968e9f18 (23046RP50C) | Android 15 | 宽屏 (横 / 竖) | 原包 6551 (2026-11-03 记录, 以当时核对为准) | |
-| Sony XQ-AT72 (QV710AF65F) | Android 12 | 窄屏回归, Shizuku | 原包 5935 (md5 b958b465..., 以当时核对为准) | |
+| 小米平板 968e9f18 (23046RP50C, Xiaomi Pad 6 Pro, 1800 x 2880 @ 400 dpi, sw720dp) | Android 15 | 宽屏 (横 / 竖) | 原包 6551, base.apk md5 eb5cfeadef06... (2026-11-07 explorer-p4 核对, 单 APK, debuggable) | P4: 装 debug 6640 (md5 f52cd189), `device_wide_layout_check.py` 中文 15 / 15, 阿拉伯语 (应用语言) 11 / 11; 测后 install -r -d 装回 6551, md5 一致, 旋转 1 / 0 与应用语言 [] 还原 (explorer-p4) |
+| Sony XQ-AT72 (QV710AF65F, 1096 x 2560 @ 420 dpi) | Android 12 | 窄屏回归, Shizuku | 原包 6641, base.apk md5 fe59a68e600e... (2026-11-07 explorer-p4 核对; 2026-11-03 记录的 5935 已被其他会话的克隆宿主取代) | P4: 装 debug 6640, `device_wide_layout_check.py` 英文 11 / 11 (竖屏单列, 面板满宽左对齐, 对话框 356dp 不变; 横屏 975dp 3 列); 测后 install -r -d 装回 6641, md5 一致 (explorer-p4) |
 | OnePlus 63751f63 | Android 15 (ColorOS) | 权限授予与自动建目录 (只删 Scripts 目录) | 待记录 | |
 
 设备占用登记: `D:/idea-projects/locks.md` (与 `local_8ab23cdc` 笔记目录的 `locks.md` 两处都查).
@@ -254,7 +257,7 @@
 | P1 (实际, aef7d5b35d) | `util/WorkingDirectoryAutoCreatePolicy.kt`, `ui/explorer/ExplorerAccessErrorPolicy.kt`, `ui/explorer/DirectoryAccessOptionState.kt`, `res/drawable/ic_explorer_access_{standard,all_files,shizuku,root}.xml`, `tools/explorer/device_fresh_install_check.py`, `docs/explorer/evidence/p1-*.png` (4 张), 测试 `util/WorkingDirectoryAutoCreatePolicyTest.kt`, `ui/explorer/ExplorerAccessErrorPolicyTest.kt`, `ui/explorer/DirectoryAccessOptionStateTest.kt` | `util/WorkingDirectoryUtils.kt`, `ui/main/MainActivity.kt`, `ui/wizard/permission/PermissionWizardRunner.kt`, `ui/explorer/ExplorerDirectoryAccessUi.kt` (对话框重写), `ui/explorer/ExplorerView.kt` (失败 / 成功分支, 页面切换时的状态复位, 面板按钮), `res/layout/explorer_view.xml`, `strings.xml` x 11, `.changelog` x 10 + `translation_baseline.json` + 生成的 Markdown 22 个, `.gitignore` (`tools/explorer` 白名单) |
 | P2 | `model/explorer/ExplorerFavoriteList.kt`, `model/explorer/ExplorerRecentList.kt`, `ui/settings/ClearExplorerRecentHistoryPreference.kt`, 对应测试 | `core/pref/keys/ExplorerKeys.kt`, `core/pref/keys/MiscStateKeys.kt`, `res/xml/fragment_preferences.xml`, `docs/settings/inventory.md` / `defaults.md` / baseline, `strings.xml` x 11 |
 | P3 (实际, explorer-p3 / p3b; 40b929da0e, 902b6a132a) | `ui/explorer/ExplorerPathMenuSections.kt`, `ui/explorer/ExplorerRecentRecordPolicy.kt`, `res/drawable/ic_explorer_{folder,file,favorite,favorite_border,recent}.xml`, `tools/explorer/device_path_menu_check.py`, `docs/explorer/evidence/p3-api35-*.png` (5 张), 测试 `ui/explorer/ExplorerPathMenuSectionsTest.kt`, `ui/explorer/ExplorerRecentRecordPolicyTest.kt` | `ui/explorer/ExplorerPathMenu.kt` (重写), `ui/explorer/ExplorerView.kt` (`recordsRecentItems` / `pathMenuListsFiles`, 记录点, 收藏动作), `ExplorerItemViewHolder.kt` (`openByDefaultClick` 抽出), `ExplorerPageViewHolder.kt`, `ExplorerBuiltInActionHandler.kt`, `ui/main/scripts/ExplorerFragment.kt`, `ui/floating/CircularMenu.java`, `res/menu/menu_script_options.xml`, `menu_dir_options.xml`, `res/values/ids_explorer_path_menu.xml`, `ui/explorer/PrivilegedBackupUi.kt`, `ui/settings/PreferencesActivity.kt` (`Category`), `ui/settings/PreferencesFragment.kt` (定位与高亮), `model/explorer/ExplorerFavoriteList.kt` + 测试 (Q6), `strings.xml` x 11, `.changelog` x 10 + `translation_baseline.json` + 生成的 Markdown 22 个 (计划中的 `EditorFileService.kt` 无需改动: 备份文案只经 `text_privileged_backup*` 引用) |
-| P4 | `ui/explorer/ExplorerColumnPolicy.kt`, `ui/explorer/ExplorerDialogWidth.kt`, 对应测试, `docs/explorer/evidence/` | `ui/explorer/ExplorerView.kt`, `ExplorerPathMenu.kt`, `ExplorerDirectoryAccessUi.kt`, `PrivilegedBackupUi.kt`, `.changelog` x 10 |
+| P4 (实际, explorer-p4; 8cbea453d5 + 第 2 笔证据提交) | `ui/explorer/ExplorerColumnPolicy.kt`, `ui/explorer/ExplorerPathMenuPlacement.kt` (计划外: 面板宽度与 x 的纯对象, 便于单测 RTL), `ui/explorer/ExplorerDialogWidth.kt`, 测试 `ui/explorer/ExplorerColumnPolicyTest.kt` / `ExplorerPathMenuPlacementTest.kt` / `ExplorerDialogWidthTest.kt`, `tools/explorer/device_wide_layout_check.py`, `docs/explorer/evidence/p4-*.png` | `ui/explorer/ExplorerView.kt` (`mColumns`, `onSizeChanged` -> `updateColumns`, 跨格查询改用策略, `isWideLayout`), `ExplorerAdapter.kt` (`rowAtOrNull`), `ExplorerPathMenu.kt` (面板定位, 收藏重命名对话框限宽), `ExplorerDirectoryAccessUi.kt` (目录访问对话框, 特权项文件信息限宽), `PrivilegedBackupUi.kt` (备份主对话框限宽), `.changelog` x 10 + `translation_baseline.json` + 生成的 Markdown 22 个 |
 | P5 | `tools/explorer/device_explorer_check.py` | 本文件, `.changelog` x 10 (校对) |
 
 ## 附录 F 文案与 changelog 清单 (计划)
