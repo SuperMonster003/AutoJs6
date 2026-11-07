@@ -143,6 +143,7 @@
     <string name="description_editor_theme_mode_preference">エディターが AutoJs6 のライトモードとダークモードで別々のテーマを記憶するか, 両方のモードで1つの共通テーマを使用するかを選択します.</string>
     <string name="description_editor_word_wrap_indent_style_preference">継続インデントでは, 折り返された表示行が元のインデントに揃います. 行頭からの継続では, 折り返された表示行がビューポートの端から始まります.</string>
     <string name="description_explorer_columns_preference">AutoJs6 ファイルエクスプローラーのメイン画面のファイルページの列数を, 縦向きと横向きで個別に設定します.\n\n自動: 一覧の幅が 600dp 以上で 300dp ごとに 1 列, 最大 4 列, それ以外は 1 列です.\n一覧の幅が高さより大きい場合は横向きとして扱い, 分割画面でも同様です.\nファイル選択ダイアログとフローティングウィンドウのスクリプト一覧はこの設定の影響を受けず, 自動の列数のままです.\n\n列が狭いと, 行のボタンは詳細メニューに移り, アイコン, 更新日時, サイズの順に非表示になります. ファイル名は常に表示されます.</string>
+    <string name="description_explorer_shortcut_click_action_preference">お気に入りや最近使用の項目をタップしたときの動作です. 既定の動作: フォルダーはそのディレクトリを開き, ファイルはファイル一覧でタップしたときと同じ動作をします. ファイルの場所へ移動: 項目のあるディレクトリを開いて強調表示します. 毎回確認する: タップのたびに選択します. \"今後確認しない\" をオンにすると選択を記憶します.</string>
     <string name="description_extending_js_build_in_objects">JavaScript の組み込みオブジェクトを拡張すると, コードの柔軟性が増し, より豊かな機能を実現できますが, 衝突や破損を引き起こす可能性もあります.\nこのオプションをオンにすると, すべてのスクリプトはデフォルトで組み込みの拡張機能を有効にします.\n組み込みの拡張機能は安全でないことが多いので, 組み込みの拡張機能の原理とリスクが明確に理解されていない限り, 推奨されません.\nこのオプションをオフにした場合でも, プロジェクトのドキュメントで説明されているように, plugins グローバルオブジェクトを使用して組み込み拡張機能を有効にすることができます</string>
     <string name="description_file_extensions_preference">AutoJs6のファイルエクスプローラーでファイル拡張子を表示するかどうかの設定に使用されます.</string>
     <string name="description_floating_button">フローティングボタンは, 画面端にドラッグ可能なクイック入口を表示し, [ スクリプトの開始/停止 / レイアウト解析 / 最近のパッケージ名やアクティビティ名の表示 / ポインター位置の表示 ] などに利用できます.\n\n注: この機能は通常, \"他のアプリの上に表示\" 権限が必要です.</string>
@@ -296,6 +297,9 @@
     <string name="entry_explorer_columns_3">3 列</string>
     <string name="entry_explorer_columns_4">4 列</string>
     <string name="entry_explorer_columns_auto">自動</string>
+    <string name="entry_explorer_shortcut_click_action_ask">毎回確認する</string>
+    <string name="entry_explorer_shortcut_click_action_default">既定の動作</string>
+    <string name="entry_explorer_shortcut_click_action_locate">ファイルの場所へ移動</string>
     <string name="entry_file_extensions_not_show">すべてのファイル拡張子を隠す</string>
     <string name="entry_file_extensions_show_all">すべてのファイル拡張子を表示する</string>
     <string name="entry_file_extensions_show_all_but_executable">実行可能ファイル (*.js / *.auto を除く) の拡張子を表示する</string>
@@ -1064,6 +1068,7 @@
     <string name="summary_enable_a11y_service_with_root_access">必要なときに自動的に root 権限でアクセシビリティサービスを有効にする</string>
     <string name="summary_enable_a11y_service_with_secure_settings">必要なときに自動的にセキュアな設定のアクセシビリティサービスを有効にする</string>
     <string name="summary_enable_a11y_service_with_shizuku">必要なときに自動的に Shizuku でアクセシビリティサービスを有効にする</string>
+    <string name="summary_explorer_recent_records_directories">最近使用に開いたフォルダーも記録します. オフの間はファイルのみ記録し, 既存のフォルダーの記録は非表示になります</string>
     <string name="summary_extending_js_build_in_objects">JavaScript の組み込みオブジェクトを拡張することで, コードの柔軟性を高め, より豊かな機能を実現します</string>
     <string name="summary_foreground_service_inrt">フォアグラウンドサービスは, バックグラウンドでアプリとスクリプトの実行をより安定して維持します</string>
     <string name="summary_github_token_not_set">未設定です. GitHub API リクエストは匿名で行われます.</string>
@@ -1977,9 +1982,11 @@
     <string name="text_explorer_privileged_source_changed">操作中に元のファイルが変更されました. ディレクトリを更新してから再試行してください.</string>
     <string name="text_explorer_privileged_unsupported">この種類の項目は開いたりコピーしたりできません.</string>
     <string name="text_explorer_recent">最近使用</string>
+    <string name="text_explorer_recent_records_directories">フォルダーを記録</string>
     <string name="text_explorer_recent_remove">最近使用から削除</string>
     <string name="text_explorer_recent_show_all">すべて表示 (%1$d)</string>
     <string name="text_explorer_recent_show_less">折りたたむ</string>
+    <string name="text_explorer_shortcut_click_action">お気に入りと最近使用のタップ動作</string>
     <string name="text_explorer_storage_root">ルートディレクトリ</string>
     <string name="text_explorer_storage_unavailable">ストレージ情報を取得できません</string>
     <string name="text_explorer_storage_usage">%1$s 使用済み, %2$s 使用可能</string>

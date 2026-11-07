@@ -32,6 +32,8 @@ class ExplorerSettingsTransferTest : DomainKeysTestBase() {
         val home = "/storage/emulated/0/Scripts"
         assertEquals(ExplorerFavoriteList.AddResult.ADDED, ExplorerKeys.editFavorites { it.add("$home/demo/", true, home, at = 1L) })
         assertEquals(ExplorerFavoriteList.AddResult.ADDED, ExplorerKeys.editFavorites { it.add("/storage/emulated/0/Download/a.js", false, home, name = "A", at = 2L) })
+        // Directories are recorded while "Record folders" is on (off by default, docs/explorer/ROADMAP.md P6.4).
+        ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.set(true)
         assertTrue(ExplorerKeys.recordRecentItem("$home/demo", true, at = 3L))
         assertTrue(ExplorerKeys.recordRecentItem("$home/demo/main.js", false, at = 4L))
         ExplorerKeys.EXPLORER_RECENT_HISTORY.set(false)
@@ -45,6 +47,7 @@ class ExplorerSettingsTransferTest : DomainKeysTestBase() {
         assertEquals(TypedValue("json", store.getString(ExplorerKeys.EXPLORER_FAVORITES.name, null)!!), exported[ExplorerKeys.EXPLORER_FAVORITES.name])
         assertEquals(TypedValue("json", store.getString(ExplorerKeys.EXPLORER_RECENT_ITEMS.name, null)!!), exported[ExplorerKeys.EXPLORER_RECENT_ITEMS.name])
         assertEquals(TypedValue("bool", false), exported[ExplorerKeys.EXPLORER_RECENT_HISTORY.name])
+        assertEquals(TypedValue("bool", true), exported[ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.name])
         assertFalse(MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.name in exported)
         val other = SettingsSnapshot.capture(listOf(SettingCategory.OTHER)).category("other")!!.stores.getValue(StoreId.DEFAULT.name)
         assertEquals(TypedValue("bool", true), other[MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.name])
@@ -52,20 +55,24 @@ class ExplorerSettingsTransferTest : DomainKeysTestBase() {
         // The category file as the archive holds it.
         val file = SettingsSnapshotCodec.decodeCategoryText(SettingsSnapshotCodec.categoryText(category))
 
-        // Import into cleared settings: the three keys come back.
+        // Import into cleared settings: the four keys come back.
         store.clear(commit = true)
         assertEquals(0, ExplorerKeys.favorites().size)
         assertTrue(ExplorerKeys.EXPLORER_RECENT_HISTORY.get())
         val plan = SettingsImportPlanner.plan(listOf(file), listOf("explorer"), ImportEnvironment())
         assertEquals(emptyList<ImportPlan.Skip>(), plan.skips)
         assertEquals(
-            setOf(ExplorerKeys.EXPLORER_FAVORITES.name, ExplorerKeys.EXPLORER_RECENT_ITEMS.name, ExplorerKeys.EXPLORER_RECENT_HISTORY.name),
+            setOf(
+                ExplorerKeys.EXPLORER_FAVORITES.name, ExplorerKeys.EXPLORER_RECENT_ITEMS.name, ExplorerKeys.EXPLORER_RECENT_HISTORY.name,
+                ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.name,
+            ),
             plan.puts.map { it.name }.toSet(),
         )
         SettingsImportApplier.apply(plan, noAction)
         assertEquals(favorites, ExplorerKeys.favorites())
         assertEquals(recent, ExplorerKeys.recentItems())
         assertFalse(ExplorerKeys.EXPLORER_RECENT_HISTORY.get())
+        assertTrue(ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.get())
         assertFalse(MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.isStored())
     }
 

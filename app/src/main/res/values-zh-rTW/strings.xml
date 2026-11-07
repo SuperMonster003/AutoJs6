@@ -139,6 +139,7 @@
     <string name="description_editor_theme_mode_preference">選擇程式碼編輯器是否在 AutoJs6 淺色模式和深色模式下分別記錄主題, 或在兩種模式下使用同一主題.</string>
     <string name="description_editor_word_wrap_indent_style_preference">接續縮排會讓自動換行後的視覺接續行與原行縮排對齊. 頂格接續會讓視覺接續行從檢視區邊緣開始.</string>
     <string name="description_explorer_columns_preference">用於分別設定直向與橫向時 AutoJs6 檔案管理器主畫面檔案頁的欄數.\n\n自動: 清單寬度達到 600dp 時每 300dp 一欄, 最多 4 欄, 否則為單欄.\n清單寬度大於高度時視為橫向, 分割畫面時同樣適用.\n檔案選擇對話方塊與懸浮窗指令碼清單不受此設定影響, 仍自動分欄.\n\n欄位較窄時, 項目上的按鈕會收進更多選單, 再依序隱藏圖示, 修改日期與檔案大小, 檔名始終顯示.</string>
+    <string name="description_explorer_shortcut_click_action_preference">在收藏夾或最近存取中點選項目時的處理方式. 預設行為: 資料夾會進入該目錄, 檔案則與在檔案清單中點選相同. 跳到檔案位置: 開啟所在目錄並醒目標示該項目. 每次詢問: 每次點選時選擇, 勾選 \"不再詢問\" 後會記住所選.</string>
     <string name="description_extending_js_build_in_objects">擴充套件 JavaScript 內建物件可以增加程式碼靈活性並實現更豐富的功能, 但可能造成衝突甚至破壞.\n選項開啟後所有指令碼均預設啟用內建擴充套件.\n內建擴充套件往往是不安全的, 除非明確瞭解內建擴充套件的原理及風險, 否則不建議啟用.\n選項關閉後, 仍然可以透過 plugins 全域性物件啟用內建擴充套件, 詳見專案文件.</string>
     <string name="description_file_extensions_preference">設定是否在 AutoJs6 檔案管理器中顯示副檔名.</string>
     <string name="description_floating_button">浮動按鈕用於在螢幕邊緣顯示一個可拖動的快捷功能入口, 可用於 [ 啟動或停止指令碼 / 佈局分析 / 檢視最近包名或活動名稱 / 顯示指標位置 ] 等.\n\n注: 該功能通常需要授予 \"顯示在其他應用上層\" 許可權.</string>
@@ -292,6 +293,9 @@
     <string name="entry_explorer_columns_3">3 欄</string>
     <string name="entry_explorer_columns_4">4 欄</string>
     <string name="entry_explorer_columns_auto">自動</string>
+    <string name="entry_explorer_shortcut_click_action_ask">每次詢問</string>
+    <string name="entry_explorer_shortcut_click_action_default">預設行為</string>
+    <string name="entry_explorer_shortcut_click_action_locate">跳到檔案位置</string>
     <string name="entry_file_extensions_not_show">隱藏所有副檔名</string>
     <string name="entry_file_extensions_show_all">顯示所有副檔名</string>
     <string name="entry_file_extensions_show_all_but_executable">顯示副檔名 (*.js / *.auto 除外)</string>
@@ -1060,6 +1064,7 @@
     <string name="summary_enable_a11y_service_with_root_access">自動嘗試使用 root 許可權啟用無障礙服務</string>
     <string name="summary_enable_a11y_service_with_secure_settings">自動嘗試使用修改安全設定許可權啟用無障礙服務</string>
     <string name="summary_enable_a11y_service_with_shizuku">自動嘗試使用 Shizuku 啟用無障礙服務</string>
+    <string name="summary_explorer_recent_records_directories">最近存取同時記錄進入過的資料夾. 關閉時只記錄檔案, 並隱藏已有的資料夾記錄</string>
     <string name="summary_extending_js_build_in_objects">擴充套件 JavaScript 內建物件以增加程式碼靈活性</string>
     <string name="summary_foreground_service_inrt">前臺服務用於在後臺更穩定地保持應用及指令碼執行</string>
     <string name="summary_github_token_not_set">尚未設定. GitHub API 請求將匿名發出.</string>
@@ -1973,9 +1978,11 @@
     <string name="text_explorer_privileged_source_changed">來源檔案在操作過程中發生變化. 請重新整理目錄後重試.</string>
     <string name="text_explorer_privileged_unsupported">此類型的項目無法開啟或複製.</string>
     <string name="text_explorer_recent">最近</string>
+    <string name="text_explorer_recent_records_directories">記錄資料夾</string>
     <string name="text_explorer_recent_remove">從最近移除</string>
     <string name="text_explorer_recent_show_all">顯示全部 (%1$d)</string>
     <string name="text_explorer_recent_show_less">收起</string>
+    <string name="text_explorer_shortcut_click_action">收藏夾與最近存取的點選行為</string>
     <string name="text_explorer_storage_root">根目錄</string>
     <string name="text_explorer_storage_unavailable">無法取得儲存資訊</string>
     <string name="text_explorer_storage_usage">已用 %1$s, 可用 %2$s</string>

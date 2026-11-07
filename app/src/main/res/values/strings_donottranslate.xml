@@ -32,6 +32,7 @@
     <string name="default_key_editor_theme_mode" translatable="false">@string/key_editor_theme_mode_separate</string>
     <string name="default_key_editor_word_wrap_indent_style" translatable="false">@string/key_editor_word_wrap_indent_style_continuation</string>
     <string name="default_key_explorer_columns" translatable="false">@string/key_explorer_columns_auto</string>
+    <string name="default_key_explorer_shortcut_click_action" translatable="false">@string/key_explorer_shortcut_click_action_ask</string>
     <string name="default_key_file_extensions" translatable="false">@string/key_file_extensions_show_all</string>
     <string name="default_key_hidden_files" translatable="false">@string/key_hidden_files_not_show</string>
     <string name="default_key_keep_screen_on_when_in_foreground" translatable="false">@string/key_keep_screen_on_when_in_foreground_disabled</string>
@@ -233,6 +234,11 @@
     <string name="key_explorer_playback_history" translatable="false">key_$_explorer_playback_history</string>
     <string name="key_explorer_recent_history" translatable="false">key_$_explorer_recent_history</string>
     <string name="key_explorer_recent_items" translatable="false">key_$_explorer_recent_items</string>
+    <string name="key_explorer_recent_records_directories" translatable="false">key_$_explorer_recent_records_directories</string>
+    <string name="key_explorer_shortcut_click_action" translatable="false">key_$_explorer_shortcut_click_action</string>
+    <string name="key_explorer_shortcut_click_action_ask" translatable="false">key_$_explorer_shortcut_click_action_ask</string>
+    <string name="key_explorer_shortcut_click_action_default" translatable="false">key_$_explorer_shortcut_click_action_default</string>
+    <string name="key_explorer_shortcut_click_action_locate" translatable="false">key_$_explorer_shortcut_click_action_locate</string>
     <string name="key_extending_js_build_in_objects" translatable="false">key_$_extending_js_build_in_objects</string>
     <string name="key_file_extensions" translatable="false">key_$_file_extensions</string>
     <string name="key_file_extensions_not_show" translatable="false">key_$_file_extensions_not_show</string>

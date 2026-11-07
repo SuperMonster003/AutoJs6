@@ -4,6 +4,7 @@ import org.autojs.autojs.core.pref.DeploymentKind
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingKind
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
+import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -24,8 +25,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
     fun workingDirectoryDefaultsToTheResourceAndDeploysADirectory() {
         // 10 since P4.2 declared the four sort keys of ExplorerItemManager.SortConfig (appendix C Q18), 13 since the
         // favorites, the recent items and their switch (docs/explorer/ROADMAP.md P2.1), 15 since the column settings for
-        // portrait and landscape (docs/explorer/ROADMAP.md P4.6).
-        assertEquals(15, ExplorerKeys.keys.size)
+        // portrait and landscape (docs/explorer/ROADMAP.md P4.6), 17 since the tap action of the favorites and the recent
+        // items and the switch "Record folders" (docs/explorer/ROADMAP.md P6.4).
+        assertEquals(17, ExplorerKeys.keys.size)
         assertEquals("/Scripts", ExplorerKeys.WORKING_DIRECTORY.get())
         assertEquals(DeploymentKind.CREATE_DIRECTORY, ExplorerKeys.WORKING_DIRECTORY.deployment)
         assertFalse(ExplorerKeys.WORKING_DIRECTORY.isStored())
@@ -134,9 +136,51 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = 5) }
         assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = -1) }
-        // The five choices are registered value constants.
+        // The five choices are registered value constants (10 with the hidden files and the extensions, 13 with the
+        // three tap actions of P6.4).
         val constants = ExplorerKeys.names.filter { it.kind == SettingKind.VALUE_CONSTANT }.size
-        assertEquals(10, constants)
+        assertEquals(13, constants)
+    }
+
+    @Test
+    fun shortcutClickActionAsksByDefaultAndReadsUnknownValuesAsAsk() {
+        // docs/explorer/ROADMAP.md P6.4 (D17 / T21): an Enum setting of the file manager category, "ask" by default.
+        val setting = ExplorerKeys.EXPLORER_SHORTCUT_CLICK_ACTION
+        assertEquals(key("key_explorer_shortcut_click_action"), setting.name)
+        assertEquals(SettingCategory.EXPLORER, setting.category)
+        assertFalse(setting.isStored())
+        assertEquals(listOf("ask", "default", "locate").map { key("key_explorer_shortcut_click_action_$it") }, setting.candidates)
+        assertEquals(ExplorerShortcutClickAction.ASK, ExplorerKeys.shortcutClickAction())
+        ExplorerShortcutClickAction.entries.forEach { action ->
+            ExplorerKeys.setShortcutClickAction(action)
+            assertEquals(action, ExplorerKeys.shortcutClickAction())
+        }
+        assertEquals(key("key_explorer_shortcut_click_action_locate"), store.getString(setting.name, null))
+        // A key out of the candidates or a value of another type reads as "ask".
+        store.put(setting.name, "key_\$_explorer_shortcut_click_action_removed")
+        assertEquals(ExplorerShortcutClickAction.ASK, ExplorerKeys.shortcutClickAction())
+        store.put(setting.name, 1)
+        assertEquals(ExplorerShortcutClickAction.ASK, ExplorerKeys.shortcutClickAction())
+    }
+
+    @Test
+    fun directoriesAreRecordedOnlyWhileRecordFoldersIsOn() {
+        // docs/explorer/ROADMAP.md P6.4 (D17): "Record folders" is off by default, files are recorded anyway.
+        val folders = ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES
+        assertEquals(key("key_explorer_recent_records_directories"), folders.name)
+        assertEquals(SettingCategory.EXPLORER, folders.category)
+        assertFalse(folders.get())
+        assertFalse(ExplorerKeys.recordRecentItem("/sdcard/Scripts", true, at = 1L))
+        assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Scripts/main.js", false, at = 2L))
+        assertEquals(listOf("/sdcard/Scripts/main.js"), ExplorerKeys.recentItems().entries.map { it.path })
+        folders.set(true)
+        assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Scripts", true, at = 3L))
+        assertEquals(listOf("/sdcard/Scripts", "/sdcard/Scripts/main.js"), ExplorerKeys.recentItems().entries.map { it.path })
+        // "Record recent items" off records neither kind.
+        ExplorerKeys.EXPLORER_RECENT_HISTORY.set(false)
+        assertFalse(ExplorerKeys.recordRecentItem("/sdcard/Download", true, at = 4L))
+        assertFalse(ExplorerKeys.recordRecentItem("/sdcard/Download/a.js", false, at = 5L))
+        assertEquals(2, ExplorerKeys.recentItems().size)
     }
 
     @Test
@@ -163,6 +207,8 @@ class ExplorerKeysTest : DomainKeysTestBase() {
     @Test
     fun recentItemsAreRecordedOnlyWhileTheSwitchIsOn() {
         val name = ExplorerKeys.EXPLORER_RECENT_ITEMS.name
+        // Directories are recorded while "Record folders" is on (off by default since P6.4).
+        ExplorerKeys.EXPLORER_RECENT_RECORDS_DIRECTORIES.set(true)
         assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Scripts", true, at = 1L))
         assertTrue(ExplorerKeys.recordRecentItem("/sdcard/Scripts/main.js", false, at = 2L))
         assertFalse(ExplorerKeys.recordRecentItem("/sdcard/Scripts/main.js", false, at = 2L))

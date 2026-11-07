@@ -155,11 +155,28 @@
             app:title="@string/text_record_explorer_recent_history"
             app:summary="@string/summary_record_explorer_recent_history" />
 
+        <org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_recent_records_directories"
+            app:defaultValue="@bool/pref_explorer_recent_records_directories"
+            app:dependency="@string/key_explorer_recent_history"
+            app:title="@string/text_explorer_recent_records_directories"
+            app:summary="@string/summary_explorer_recent_records_directories" />
+
         <org.autojs.autojs.ui.settings.ClearExplorerRecentHistoryPreference
             app:layout="@layout/preference_custom"
             app:key="@string/key_clear_explorer_recent_history"
             app:title="@string/text_clear_explorer_recent_history"
             app:summary="@string/summary_clear_explorer_recent_history" />
+
+        <org.autojs.autojs.theme.preference.MaterialListPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_shortcut_click_action"
+            app:title="@string/text_explorer_shortcut_click_action"
+            app:itemKeys="@array/keys_explorer_shortcut_click_action"
+            app:itemValues="@array/values_explorer_shortcut_click_action"
+            app:itemDefaultKey="@string/default_key_explorer_shortcut_click_action"
+            app:longClickPrompt="@string/description_explorer_shortcut_click_action_preference" />
 
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 

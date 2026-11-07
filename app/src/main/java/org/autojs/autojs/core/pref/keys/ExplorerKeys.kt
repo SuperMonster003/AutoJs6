@@ -11,6 +11,7 @@ import org.autojs.autojs.core.pref.SettingType
 import org.autojs.autojs.core.pref.SettingsDomain
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
+import org.autojs.autojs.model.explorer.ExplorerShortcutClickAction
 import org.autojs.autojs6.R
 
 /**
@@ -48,6 +49,15 @@ object ExplorerKeys : SettingsDomain {
         R.string.key_explorer_columns_2,
         R.string.key_explorer_columns_3,
         R.string.key_explorer_columns_4,
+    )
+
+    // The choices of the tap action of the favorites and the recent items in the order of ExplorerShortcutClickAction
+    // (docs/explorer/ROADMAP.md D17 / T21).
+    // zh-CN: 收藏夹与最近访问点按行为的候选项, 顺序与 ExplorerShortcutClickAction 一致 (docs/explorer/ROADMAP.md D17 / T21).
+    private val EXPLORER_SHORTCUT_CLICK_ACTION_VALUES = intArrayOf(
+        R.string.key_explorer_shortcut_click_action_ask,
+        R.string.key_explorer_shortcut_click_action_default,
+        R.string.key_explorer_shortcut_click_action_locate,
     )
 
     /**
@@ -165,14 +175,45 @@ object ExplorerKeys : SettingsDomain {
         keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
     )
 
+    // The second-level pages of the favorites and the recent items (docs/explorer/ROADMAP.md D17 / T21, P6.4), read
+    // through shortcutClickAction() / setShortcutClickAction() and recordRecentItem() below.
+    // zh-CN: 收藏夹与最近访问二级页的设置 (docs/explorer/ROADMAP.md D17 / T21, P6.4), 经下方的 shortcutClickAction() /
+    // setShortcutClickAction() 与 recordRecentItem() 读取.
+
+    /**
+     * What tapping an entry of the favorites or the recent items does: ask (the default), the default action or go to
+     * the file location ([ExplorerShortcutClickAction]).
+     * zh-CN: 点按收藏夹或最近访问条目时的行为: 每次询问 (默认), 默认行为或跳转到文件位置 ([ExplorerShortcutClickAction]).
+     */
+    @JvmField
+    val EXPLORER_SHORTCUT_CLICK_ACTION = SettingKey.Enum(
+        R.string.key_explorer_shortcut_click_action, EXPLORER, keyChoices(*EXPLORER_SHORTCUT_CLICK_ACTION_VALUES),
+        keyResource(R.string.default_key_explorer_shortcut_click_action, "default_key_explorer_shortcut_click_action"),
+    )
+
+    /**
+     * The switch "Record folders" of the recent items (off by default, D17): off records files only and hides the
+     * directory entries recorded before (as the switch "Record recent items" hides the whole list, appendix B Q7).
+     * zh-CN: 最近访问的开关 "记录文件夹" (默认关, D17): 关闭时只记录文件, 并隐藏此前记录的目录条目 (与开关 "记录最近访问" 隐藏整个
+     * 列表相同, 附录 B Q7).
+     */
+    @JvmField
+    val EXPLORER_RECENT_RECORDS_DIRECTORIES = SettingKey.Bool(
+        R.string.key_explorer_recent_records_directories, EXPLORER,
+        boolResource(R.bool.pref_explorer_recent_records_directories, "pref_explorer_recent_records_directories"),
+    )
+
     override val keys: List<PrefKey<*>> = listOf(
         WORKING_DIRECTORY, HIDDEN_FILES, FILE_EXTENSIONS, EXPLORER_PLAYBACK_HISTORY, EXPLORER_FILE_DEFAULT_PREFIX, BATCH_RENAME_HISTORY_RETENTION,
         EXPLORER_FILE_SORT_TYPE, EXPLORER_DIR_SORT_TYPE, EXPLORER_FILE_ASCENDING, EXPLORER_DIR_ASCENDING,
         EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
         EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
+        EXPLORER_SHORTCUT_CLICK_ACTION, EXPLORER_RECENT_RECORDS_DIRECTORIES,
     )
 
-    override val names: List<RegisteredName> = valueConstants(*HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES) +
+    override val names: List<RegisteredName> = valueConstants(
+        *HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES, *EXPLORER_SHORTCUT_CLICK_ACTION_VALUES,
+    ) +
             // Entries of the page that hold no value.
             excludedNames(R.string.key_change_working_dir, R.string.key_clear_explorer_playback_history, R.string.key_clear_explorer_recent_history)
 
@@ -244,6 +285,28 @@ object ExplorerKeys : SettingsDomain {
     private fun columnsKey(landscape: Boolean) = if (landscape) EXPLORER_COLUMNS_LANDSCAPE else EXPLORER_COLUMNS_PORTRAIT
 
     /**
+     * The tap action of the favorites and the recent items; a stored key that is no choice reads as
+     * [ExplorerShortcutClickAction.ASK] (the default).
+     * zh-CN: 收藏夹与最近访问的点按行为; 存储的键不在候选项中时读作 [ExplorerShortcutClickAction.ASK] (默认值).
+     */
+    @JvmStatic
+    fun shortcutClickAction(): ExplorerShortcutClickAction {
+        val stored = try {
+            EXPLORER_SHORTCUT_CLICK_ACTION.storedKeyOrDefault()
+        } catch (_: ClassCastException) {
+            return ExplorerShortcutClickAction.ASK
+        }
+        val index = EXPLORER_SHORTCUT_CLICK_ACTION_VALUES.indexOfFirst { keyOf(it) == stored }
+        return ExplorerShortcutClickAction.entries.getOrNull(index) ?: ExplorerShortcutClickAction.ASK
+    }
+
+    /** Stores the tap action [action] (for example after "Don't ask again"). zh-CN: 写入点按行为 [action] (例如勾选 "不再询问" 后). */
+    @JvmStatic
+    fun setShortcutClickAction(action: ExplorerShortcutClickAction) {
+        EXPLORER_SHORTCUT_CLICK_ACTION.set(keyOf(EXPLORER_SHORTCUT_CLICK_ACTION_VALUES[action.ordinal]))
+    }
+
+    /**
      * The stored favorites; empty when there are none or the stored value cannot be read.
      * zh-CN: 存储的收藏; 没有或存储值无法读取时为空.
      */
@@ -284,14 +347,16 @@ object ExplorerKeys : SettingsDomain {
     }
 
     /**
-     * Records a visit of [path] when the switch "Record recent items" is on ([ExplorerRecentList.record]); false when
-     * nothing was written (switched off, an invalid path or the same visit again).
-     * zh-CN: 开关 "记录最近访问" 打开时记录 [path] 的一次访问; 没有写入时 (开关关闭, 路径无效或重复同一次访问) 返回 false.
+     * Records a visit of [path] when the switch "Record recent items" is on ([ExplorerRecentList.record]), a directory
+     * only while "Record folders" is on as well (D17); false when nothing was written (switched off, an invalid path or
+     * the same visit again).
+     * zh-CN: 开关 "记录最近访问" 打开时记录 [path] 的一次访问, 目录还要求 "记录文件夹" 打开 (D17); 没有写入时 (开关关闭, 路径无效或
+     * 重复同一次访问) 返回 false.
      */
     @JvmStatic
     @JvmOverloads
     fun recordRecentItem(path: String, directory: Boolean, at: Long = System.currentTimeMillis()): Boolean {
-        val enabled = EXPLORER_RECENT_HISTORY.get()
+        val enabled = EXPLORER_RECENT_HISTORY.get() && (!directory || EXPLORER_RECENT_RECORDS_DIRECTORIES.get())
         if (!enabled) return false
         return editRecentItems { it.record(path, directory, enabled, at) }
     }

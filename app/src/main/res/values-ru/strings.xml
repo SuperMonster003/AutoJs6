@@ -142,6 +142,7 @@
     <string name="description_editor_theme_mode_preference">Выберите, будет ли редактор запоминать отдельные темы для светлого и тёмного режимов AutoJs6 или использовать одну тему в обоих режимах.</string>
     <string name="description_editor_word_wrap_indent_style_preference">Продолжающий отступ выравнивает перенесённые визуальные строки по исходному отступу. Перенос без отступа начинает визуальные строки у края области просмотра.</string>
     <string name="description_explorer_columns_preference">Задаёт число столбцов главной страницы файлов проводника AutoJs6 отдельно для книжной и альбомной ориентации.\n\nАвто: по одному столбцу на каждые 300dp, когда ширина списка достигает 600dp, не более 4 столбцов; иначе один столбец.\nСписок, ширина которого больше высоты, считается альбомным, в том числе в режиме разделённого экрана.\nДиалоги выбора файла и список скриптов плавающего окна не зависят от этой настройки и делятся на столбцы автоматически.\n\nВ узких столбцах кнопки строки переходят в меню Ещё, затем по очереди скрываются значок, дата и размер. Имя файла видно всегда.</string>
+    <string name="description_explorer_shortcut_click_action_preference">Что происходит при нажатии на элемент в избранном или недавних. Действие по умолчанию: папка открывается, файл ведёт себя так же, как при нажатии в списке файлов. Перейти к расположению файла: открывает папку с элементом и выделяет его. Всегда спрашивать: выбор при каждом нажатии, отметьте \"Больше не спрашивать\", чтобы запомнить выбор.</string>
     <string name="description_extending_js_build_in_objects">Расширение встроенных объектов JavaScript может повысить гибкость кода и обеспечить более богатую функциональность, но может привести к конфликтам и даже поломкам.\nВсе сценарии имеют встроенные расширения, включенные по умолчанию, когда опция включена.\nВстроенные расширения часто небезопасны, и их не рекомендуется использовать, пока принципы и риски встроенных расширений не будут четко поняты.\nКогда опция выключена, встроенные расширения все еще можно включить через глобальный объект plugins, как описано в документации проекта.</string>
     <string name="description_file_extensions_preference">Используется для настройки отображения расширений файлов в файловом менеджере AutoJs6.</string>
     <string name="description_floating_button">Плавающая кнопка показывает перетаскиваемую точку быстрого доступа у края экрана и может использоваться для [ запуска или остановки скриптов / анализа макета / просмотра последнего имени пакета или имени Activity / отображения положения указателя ].\n\nПримечание: для этой функции обычно требуется разрешение \"показ поверх других приложений\".</string>
@@ -295,6 +296,9 @@
     <string name="entry_explorer_columns_3">3 столбца</string>
     <string name="entry_explorer_columns_4">4 столбца</string>
     <string name="entry_explorer_columns_auto">Авто</string>
+    <string name="entry_explorer_shortcut_click_action_ask">Всегда спрашивать</string>
+    <string name="entry_explorer_shortcut_click_action_default">Действие по умолчанию</string>
+    <string name="entry_explorer_shortcut_click_action_locate">Перейти к расположению файла</string>
     <string name="entry_file_extensions_not_show">Скрыть все расширения файлов</string>
     <string name="entry_file_extensions_show_all">Показать все расширения файлов</string>
     <string name="entry_file_extensions_show_all_but_executable">Показать расширения файлов (исключая *.js / *.auto)</string>
@@ -1063,6 +1067,7 @@
     <string name="summary_enable_a11y_service_with_root_access">Автоматическое включение службы доступности с корневым доступом при необходимости</string>
     <string name="summary_enable_a11y_service_with_secure_settings">Автоматическое включение службы доступности с безопасными настройками при необходимости</string>
     <string name="summary_enable_a11y_service_with_shizuku">Автоматическое включение службы доступности через Shizuku при необходимости</string>
+    <string name="summary_explorer_recent_records_directories">Недавние элементы включают и открытые папки. Когда выключено, записываются только файлы, а записи папок скрыты</string>
     <string name="summary_extending_js_build_in_objects">Повысить гибкость кода и обеспечить более богатую функциональность за счет расширения встроенных объектов JavaScript</string>
     <string name="summary_foreground_service_inrt">Служба на переднем плане позволяет более стабильно поддерживать работу приложения и скриптов в фоновом режиме</string>
     <string name="summary_github_token_not_set">Не задан. Запросы к GitHub API выполняются анонимно.</string>
@@ -1976,9 +1981,11 @@
     <string name="text_explorer_privileged_source_changed">Исходный объект изменился во время операции. Обновите каталог и повторите попытку.</string>
     <string name="text_explorer_privileged_unsupported">Объекты этого типа нельзя открыть или скопировать.</string>
     <string name="text_explorer_recent">Недавние</string>
+    <string name="text_explorer_recent_records_directories">Запоминать папки</string>
     <string name="text_explorer_recent_remove">Убрать из недавних</string>
     <string name="text_explorer_recent_show_all">Показать все (%1$d)</string>
     <string name="text_explorer_recent_show_less">Свернуть</string>
+    <string name="text_explorer_shortcut_click_action">Действие при нажатии в избранном и недавних</string>
     <string name="text_explorer_storage_root">Корневой каталог</string>
     <string name="text_explorer_storage_unavailable">Информация о хранилище недоступна</string>
     <string name="text_explorer_storage_usage">Занято %1$s, доступно %2$s</string>

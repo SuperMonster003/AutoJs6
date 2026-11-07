@@ -144,6 +144,7 @@
     <string name="description_editor_theme_mode_preference">اختر ما إذا كان المحرر يتذكر سمتين منفصلتين لوضعي AutoJs6 الفاتح والداكن أو يستخدم سمة مشتركة في كلا الوضعين.</string>
     <string name="description_editor_word_wrap_indent_style_preference">تحافظ المسافة البادئة للاستمرار على محاذاة الأسطر المرئية الملتفة مع المسافة البادئة الأصلية. تبدأ المتابعة بمحاذاة الحافة من حافة إطار العرض.</string>
     <string name="description_explorer_columns_preference">يضبط عدد أعمدة صفحة الملفات الرئيسية في مستكشف ملفات AutoJs6 للوضع العمودي والوضع الأفقي كل على حدة.\n\nتلقائي: عمود لكل 300dp عندما يبلغ عرض القائمة 600dp, بحد أقصى 4 أعمدة, وإلا فعمود واحد.\nتعامل القائمة الأعرض من ارتفاعها كوضع أفقي, وكذلك في وضع تقسيم الشاشة.\nلا تتأثر نوافذ اختيار الملفات وقائمة النصوص البرمجية في النافذة العائمة بهذا الإعداد وتبقى على الأعمدة التلقائية.\n\nفي الأعمدة الضيقة تنتقل أزرار الصف إلى قائمة المزيد, ثم تُخفى الأيقونة والتاريخ والحجم بالترتيب. ويبقى اسم الملف ظاهرا دائما.</string>
+    <string name="description_explorer_shortcut_click_action_preference">ما يحدث عند النقر على عنصر في المفضلة أو العناصر الأخيرة. الإجراء الافتراضي: يُفتح المجلد, ويتصرف الملف كما عند النقر عليه في قائمة الملفات. الانتقال إلى موقع الملف: يفتح المجلد الذي يحتوي العنصر ويبرزه. السؤال في كل مرة: تختار عند كل نقرة, وحدد \"عدم السؤال مرة أخرى\" لتذكر اختيارك.</string>
     <string name="description_extending_js_build_in_objects">يمكن أن يؤدي توسيع كائنات JavaScript المضمنة إلى زيادة مرونة التعليمات البرمجية وتمكين وظائف أكثر ثراءً ، ولكن يمكن أن يتسبب في حدوث تعارضات وحتى حدوث تعطل.\nتحتوي جميع البرامج النصية على امتدادات مضمنة يتم تمكينها افتراضيًا عند تشغيل الخيار.\nغالبًا ما تكون الامتدادات المضمنة غير آمنة ، ولا يوصى بها ما لم يتم فهم مبادئ ومخاطر الإضافات المضمنة بوضوح.\nعند إيقاف تشغيل الخيار ، لا يزال من الممكن تمكين الامتدادات المضمنة من خلال الكائن العام للمكونات الإضافية ، كما هو موضح في وثائق المشروع.</string>
     <string name="description_file_extensions_preference">يُستخدم لتحديد ما إذا كان يجب عرض امتدادات الملف في مستكشف ملفات AutoJs6.</string>
     <string name="description_floating_button">يُستخدم الزر العائم لعرض مدخل سريع قابل للسحب على حافة الشاشة، ويمكن استخدامه لـ [ بدء أو إيقاف السكربتات / تحليل التخطيط / عرض اسم الحزمة أو اسم النشاط الأخير / إظهار موقع المؤشر ].\n\nملاحظة: تتطلب هذه الميزة عادةً إذن \"العرض فوق التطبيقات الأخرى\".</string>
@@ -297,6 +298,9 @@
     <string name="entry_explorer_columns_3">3 أعمدة</string>
     <string name="entry_explorer_columns_4">4 أعمدة</string>
     <string name="entry_explorer_columns_auto">تلقائي</string>
+    <string name="entry_explorer_shortcut_click_action_ask">السؤال في كل مرة</string>
+    <string name="entry_explorer_shortcut_click_action_default">الإجراء الافتراضي</string>
+    <string name="entry_explorer_shortcut_click_action_locate">الانتقال إلى موقع الملف</string>
     <string name="entry_file_extensions_not_show">إخفاء جميع امتدادات الملف</string>
     <string name="entry_file_extensions_show_all">عرض جميع امتدادات الملف</string>
     <string name="entry_file_extensions_show_all_but_executable">عرض امتدادات الملف (باستثناء *.js / *.auto)</string>
@@ -1065,6 +1069,7 @@
     <string name="summary_enable_a11y_service_with_root_access">تمكين خدمة إمكانية الوصول مع الوصول إلى الجذر تلقائيًا عند الحاجة</string>
     <string name="summary_enable_a11y_service_with_secure_settings">تمكين خدمة إمكانية الوصول مع إعدادات آمنة تلقائيًا عند الحاجة</string>
     <string name="summary_enable_a11y_service_with_shizuku">تمكين خدمة إمكانية الوصول عبر Shizuku تلقائيًا عند الحاجة</string>
+    <string name="summary_explorer_recent_records_directories">تتضمن العناصر الأخيرة أيضًا المجلدات المفتوحة. عند الإيقاف تُسجَّل الملفات فقط وتُخفى سجلات المجلدات</string>
     <string name="summary_extending_js_build_in_objects">قم بزيادة مرونة التعليمات البرمجية وتمكين وظائف أكثر ثراءً من خلال توسيع كائنات JavaScript المضمنة</string>
     <string name="summary_foreground_service_inrt">تتيح خدمة المقدمة الحفاظ على تشغيل التطبيق والبرامج النصية بشكل أكثر استقرارًا في الخلفية</string>
     <string name="summary_github_token_not_set">غير معين. طلبات GitHub API مجهولة.</string>
@@ -1978,9 +1983,11 @@
     <string name="text_explorer_privileged_source_changed">تغير المصدر أثناء العملية. حدث الدليل وأعد المحاولة.</string>
     <string name="text_explorer_privileged_unsupported">لا يمكن فتح هذا النوع من العناصر أو نسخه.</string>
     <string name="text_explorer_recent">الأخيرة</string>
+    <string name="text_explorer_recent_records_directories">تسجيل المجلدات</string>
     <string name="text_explorer_recent_remove">إزالة من الأخيرة</string>
     <string name="text_explorer_recent_show_all">عرض الكل (%1$d)</string>
     <string name="text_explorer_recent_show_less">عرض أقل</string>
+    <string name="text_explorer_shortcut_click_action">إجراء النقر في المفضلة والعناصر الأخيرة</string>
     <string name="text_explorer_storage_root">الدليل الجذر</string>
     <string name="text_explorer_storage_unavailable">معلومات التخزين غير متاحة</string>
     <string name="text_explorer_storage_usage">%1$s مستخدمة, %2$s متاحة</string>

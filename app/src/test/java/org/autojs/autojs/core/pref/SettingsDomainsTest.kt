@@ -209,6 +209,10 @@ class SettingsDomainsTest {
             // P4.6, D13).
             "key_explorer_columns_portrait" to "R.string.default_key_explorer_columns",
             "key_explorer_columns_landscape" to "R.string.default_key_explorer_columns",
+            // Settings > File manager > Tap action of favorites and recent items ("ask" by default) and Record folders
+            // (off by default) (docs/explorer/ROADMAP.md P6.4, D17 / T21).
+            "key_explorer_shortcut_click_action" to "R.string.default_key_explorer_shortcut_click_action",
+            "key_explorer_recent_records_directories" to "R.bool.pref_explorer_recent_records_directories",
         )
 
         /**

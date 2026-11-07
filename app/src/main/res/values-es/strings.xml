@@ -142,6 +142,7 @@
     <string name="description_editor_theme_mode_preference">Elige si el editor recuerda temas separados para los modos claro y oscuro de AutoJs6 o usa un único tema compartido en ambos modos.</string>
     <string name="description_editor_word_wrap_indent_style_preference">La sangría de continuación alinea las líneas visuales ajustadas con la sangría original. La continuación sin sangría inicia las líneas visuales ajustadas en el borde del área visible.</string>
     <string name="description_explorer_columns_preference">Ajusta el número de columnas de la página principal de archivos del explorador de archivos de AutoJs6, por separado en vertical y en horizontal.\n\nAutomático: una columna por cada 300dp cuando la lista alcanza 600dp, hasta 4 columnas; una sola columna en otro caso.\nUna lista más ancha que alta cuenta como horizontal, también en pantalla dividida.\nLos selectores de archivos y la lista de scripts de la ventana flotante no se ven afectados y siguen con columnas automáticas.\n\nEn columnas estrechas, los botones de la fila pasan al menú Más y después se ocultan el icono, la fecha y el tamaño, en ese orden. El nombre de archivo siempre se muestra.</string>
+    <string name="description_explorer_shortcut_click_action_preference">Qué ocurre al tocar un elemento de Favoritos o Recientes. Acción predeterminada: una carpeta se abre y un archivo hace lo mismo que al tocarlo en la lista de archivos. Ir a la ubicación del archivo: abre la carpeta que contiene el elemento y lo resalta. Preguntar siempre: eliges en cada toque, marca \"No volver a preguntar\" para recordar la elección.</string>
     <string name="description_extending_js_build_in_objects">La ampliación de los objetos incorporados de JavaScript puede aumentar la flexibilidad del código y permitir una funcionalidad más rica, pero puede causar conflictos e incluso roturas.\nTodos los scripts tienen las extensiones incorporadas habilitadas por defecto cuando la opción está activada.\nLas extensiones incorporadas suelen ser inseguras y no se recomiendan a menos que se comprendan claramente los principios y riesgos de las extensiones incorporadas.\nCuando la opción está desactivada, las extensiones incorporadas aún pueden ser habilitadas a través del objeto global plugins, como se describe en la documentación del proyecto.</string>
     <string name="description_file_extensions_preference">Se utiliza para definir si se deben mostrar las extensiones de archivo en el explorador de archivos de AutoJs6.</string>
     <string name="description_floating_button">El botón flotante muestra un acceso rápido arrastrable en el borde de la pantalla, que puede usarse para [ iniciar o detener scripts / análisis de diseño / ver el nombre de paquete o el nombre de actividad recientes / mostrar la ubicación del puntero ].\n\nNota: esta función normalmente requiere el permiso \"mostrar sobre otras aplicaciones\".</string>
@@ -295,6 +296,9 @@
     <string name="entry_explorer_columns_3">3 columnas</string>
     <string name="entry_explorer_columns_4">4 columnas</string>
     <string name="entry_explorer_columns_auto">Automático</string>
+    <string name="entry_explorer_shortcut_click_action_ask">Preguntar siempre</string>
+    <string name="entry_explorer_shortcut_click_action_default">Acción predeterminada</string>
+    <string name="entry_explorer_shortcut_click_action_locate">Ir a la ubicación del archivo</string>
     <string name="entry_file_extensions_not_show">Ocultar todas las extensiones de archivo</string>
     <string name="entry_file_extensions_show_all">Mostrar todas las extensiones de archivo</string>
     <string name="entry_file_extensions_show_all_but_executable">Mostrar las extensiones de archivo (excluyendo *.js / *.auto)</string>
@@ -1063,6 +1067,7 @@
     <string name="summary_enable_a11y_service_with_root_access">Habilitar el servicio de accesibilidad con acceso root automáticamente cuando sea necesario</string>
     <string name="summary_enable_a11y_service_with_secure_settings">Habilitar el servicio de accesibilidad con configuración segura automáticamente cuando sea necesario</string>
     <string name="summary_enable_a11y_service_with_shizuku">Habilitar el servicio de accesibilidad con Shizuku automáticamente cuando sea necesario</string>
+    <string name="summary_explorer_recent_records_directories">Los elementos recientes también incluyen las carpetas abiertas. Si está desactivado, solo se registran archivos y se ocultan los registros de carpetas</string>
     <string name="summary_extending_js_build_in_objects">Aumentar la flexibilidad del código y permitir una funcionalidad más rica mediante la ampliación de los objetos incorporados de JavaScript</string>
     <string name="summary_foreground_service_inrt">El servicio en primer plano permite mantener la app y los scripts en ejecución de forma más estable en segundo plano</string>
     <string name="summary_github_token_not_set">Sin configurar. Las solicitudes a la API de GitHub son anónimas.</string>
@@ -1976,9 +1981,11 @@
     <string name="text_explorer_privileged_source_changed">El origen cambió durante la operación. Actualiza el directorio y vuelve a intentarlo.</string>
     <string name="text_explorer_privileged_unsupported">Este tipo de elemento no se puede abrir ni copiar.</string>
     <string name="text_explorer_recent">Recientes</string>
+    <string name="text_explorer_recent_records_directories">Registrar carpetas</string>
     <string name="text_explorer_recent_remove">Quitar de recientes</string>
     <string name="text_explorer_recent_show_all">Mostrar todo (%1$d)</string>
     <string name="text_explorer_recent_show_less">Mostrar menos</string>
+    <string name="text_explorer_shortcut_click_action">Acción al tocar favoritos y elementos recientes</string>
     <string name="text_explorer_storage_root">Directorio raíz</string>
     <string name="text_explorer_storage_unavailable">Información de almacenamiento no disponible</string>
     <string name="text_explorer_storage_usage">%1$s usados, %2$s disponibles</string>

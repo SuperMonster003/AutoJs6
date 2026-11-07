@@ -144,6 +144,7 @@
     <string name="description_editor_theme_mode_preference">편집기가 AutoJs6 밝은 모드와 어두운 모드의 테마를 따로 기억할지, 두 모드에서 하나의 공통 테마를 사용할지 선택합니다.</string>
     <string name="description_editor_word_wrap_indent_style_preference">연속 줄 들여쓰기는 줄 바꿈된 표시 줄을 원래 들여쓰기에 맞춥니다. 가장자리에서 시작을 선택하면 줄 바꿈된 표시 줄이 뷰포트 가장자리에서 시작됩니다.</string>
     <string name="description_explorer_columns_preference">AutoJs6 파일 탐색기 메인 화면 파일 페이지의 열 수를 세로 모드와 가로 모드별로 설정합니다.\n\n자동: 목록 너비가 600dp 이상이면 300dp마다 1열, 최대 4열이며, 그 외에는 1열입니다.\n목록 너비가 높이보다 크면 가로 모드로 처리하며, 화면 분할에서도 동일합니다.\n파일 선택 대화상자와 플로팅 창의 스크립트 목록은 이 설정의 영향을 받지 않고 자동 열 수를 유지합니다.\n\n열이 좁으면 항목의 버튼이 더보기 메뉴로 이동하고, 아이콘, 수정 날짜, 크기 순으로 숨겨집니다. 파일 이름은 항상 표시됩니다.</string>
+    <string name="description_explorer_shortcut_click_action_preference">즐겨찾기나 최근 항목에서 항목을 탭할 때의 동작입니다. 기본 동작: 폴더는 해당 디렉터리를 열고, 파일은 파일 목록에서 탭할 때와 같이 동작합니다. 파일 위치로 이동: 항목이 있는 디렉터리를 열고 항목을 강조 표시합니다. 매번 묻기: 탭할 때마다 선택하며, \"다시 묻지 않기\"를 선택하면 선택을 기억합니다.</string>
     <string name="description_extending_js_build_in_objects">JavaScript 내장 개체를 확장하면 코드 유연성이 향상되고 더 풍부한 기능을 사용할 수 있지만 충돌이 발생하고 파손될 수도 있습니다.\n옵션이 켜져 있을 때 모든 스크립트에는 기본적으로 활성화된 내장 확장이 있습니다.\n기본 제공 확장은 종종 안전하지 않으며 기본 제공 확장의 원칙과 위험을 명확하게 이해하지 않는 한 권장되지 않습니다.\n옵션이 꺼져 있어도 프로젝트 문서에 설명된 대로 플러그인 전역 개체를 통해 내장 확장을 계속 활성화할 수 있습니다.</string>
     <string name="description_file_extensions_preference">AutoJs6 파일 탐색기에서 파일 확장자 표시 여부를 설정하는 데 사용됩니다.</string>
     <string name="description_floating_button">플로팅 버튼은 화면 가장자리에 드래그 가능한 빠른 기능 진입점을 표시하며, [ 스크립트 시작/중지 / 레이아웃 분석 / 최근 패키지명 또는 액티비티명 보기 / 포인터 위치 표시 ] 등에 사용할 수 있습니다.\n\n참고: 이 기능은 일반적으로 \"다른 앱 위에 표시\" 권한이 필요합니다.</string>
@@ -297,6 +298,9 @@
     <string name="entry_explorer_columns_3">3열</string>
     <string name="entry_explorer_columns_4">4열</string>
     <string name="entry_explorer_columns_auto">자동</string>
+    <string name="entry_explorer_shortcut_click_action_ask">매번 묻기</string>
+    <string name="entry_explorer_shortcut_click_action_default">기본 동작</string>
+    <string name="entry_explorer_shortcut_click_action_locate">파일 위치로 이동</string>
     <string name="entry_file_extensions_not_show">모든 파일 확장자 숨기기</string>
     <string name="entry_file_extensions_show_all">모든 파일 확장자 표시</string>
     <string name="entry_file_extensions_show_all_but_executable">실행 파일 (*.js / *.auto 제외) 파일 확장자 표시</string>
@@ -1065,6 +1069,7 @@
     <string name="summary_enable_a11y_service_with_root_access">필요할 때 루트 액세스로 접근성 서비스를 자동으로 활성화하십시오</string>
     <string name="summary_enable_a11y_service_with_secure_settings">필요할 때 안전한 설정으로 접근성 서비스를 활성화하십시오</string>
     <string name="summary_enable_a11y_service_with_shizuku">필요할 때 Shizuku로 접근성 서비스를 자동으로 활성화하십시오</string>
+    <string name="summary_explorer_recent_records_directories">최근 항목에 연 폴더도 기록합니다. 꺼져 있으면 파일만 기록하고 기존 폴더 기록은 숨깁니다</string>
     <string name="summary_extending_js_build_in_objects">JavaScript 내장 개체를 확장하여 코드 유연성을 높이고 더 풍부한 기능을 활성화합니다.</string>
     <string name="summary_foreground_service_inrt">포그라운드 서비스는 백그라운드에서 앱과 스크립트 실행을 더 안정적으로 유지합니다</string>
     <string name="summary_github_token_not_set">설정되지 않았습니다. GitHub API 요청은 익명으로 전송됩니다.</string>
@@ -1978,9 +1983,11 @@
     <string name="text_explorer_privileged_source_changed">작업 중 원본이 변경되었습니다. 디렉터리를 새로고침한 후 다시 시도하세요.</string>
     <string name="text_explorer_privileged_unsupported">이 유형의 항목은 열거나 복사할 수 없습니다.</string>
     <string name="text_explorer_recent">최근</string>
+    <string name="text_explorer_recent_records_directories">폴더 기록</string>
     <string name="text_explorer_recent_remove">최근 항목에서 제거</string>
     <string name="text_explorer_recent_show_all">모두 표시 (%1$d)</string>
     <string name="text_explorer_recent_show_less">접기</string>
+    <string name="text_explorer_shortcut_click_action">즐겨찾기 및 최근 항목 탭 동작</string>
     <string name="text_explorer_storage_root">루트 디렉터리</string>
     <string name="text_explorer_storage_unavailable">저장 공간 정보를 사용할 수 없음</string>
     <string name="text_explorer_storage_usage">%1$s 사용 중, %2$s 사용 가능</string>
