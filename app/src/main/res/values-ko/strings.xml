@@ -143,6 +143,7 @@
     <string name="description_editor_theme_dialog">편집기 테마는 구문 색상과 편집 영역의 모양을 제어합니다. 미리보기에서는 목록으로 테마를 선택하고 전체/어두운/밝은 모드로 필터를 순환하며 이전과 다음으로 이동합니다. 종료는 원래 테마를 복원하고 확인은 현재 테마를 유지합니다.</string>
     <string name="description_editor_theme_mode_preference">편집기가 AutoJs6 밝은 모드와 어두운 모드의 테마를 따로 기억할지, 두 모드에서 하나의 공통 테마를 사용할지 선택합니다.</string>
     <string name="description_editor_word_wrap_indent_style_preference">연속 줄 들여쓰기는 줄 바꿈된 표시 줄을 원래 들여쓰기에 맞춥니다. 가장자리에서 시작을 선택하면 줄 바꿈된 표시 줄이 뷰포트 가장자리에서 시작됩니다.</string>
+    <string name="description_explorer_columns_preference">AutoJs6 파일 탐색기 메인 화면 파일 페이지의 열 수를 세로 모드와 가로 모드별로 설정합니다.\n\n자동: 목록 너비가 600dp 이상이면 300dp마다 1열, 최대 4열이며, 그 외에는 1열입니다.\n목록 너비가 높이보다 크면 가로 모드로 처리하며, 화면 분할에서도 동일합니다.\n파일 선택 대화상자와 플로팅 창의 스크립트 목록은 이 설정의 영향을 받지 않고 자동 열 수를 유지합니다.\n\n열이 좁으면 항목의 버튼이 더보기 메뉴로 이동하고, 아이콘, 수정 날짜, 크기 순으로 숨겨집니다. 파일 이름은 항상 표시됩니다.</string>
     <string name="description_extending_js_build_in_objects">JavaScript 내장 개체를 확장하면 코드 유연성이 향상되고 더 풍부한 기능을 사용할 수 있지만 충돌이 발생하고 파손될 수도 있습니다.\n옵션이 켜져 있을 때 모든 스크립트에는 기본적으로 활성화된 내장 확장이 있습니다.\n기본 제공 확장은 종종 안전하지 않으며 기본 제공 확장의 원칙과 위험을 명확하게 이해하지 않는 한 권장되지 않습니다.\n옵션이 꺼져 있어도 프로젝트 문서에 설명된 대로 플러그인 전역 개체를 통해 내장 확장을 계속 활성화할 수 있습니다.</string>
     <string name="description_file_extensions_preference">AutoJs6 파일 탐색기에서 파일 확장자 표시 여부를 설정하는 데 사용됩니다.</string>
     <string name="description_floating_button">플로팅 버튼은 화면 가장자리에 드래그 가능한 빠른 기능 진입점을 표시하며, [ 스크립트 시작/중지 / 레이아웃 분석 / 최근 패키지명 또는 액티비티명 보기 / 포인터 위치 표시 ] 등에 사용할 수 있습니다.\n\n참고: 이 기능은 일반적으로 \"다른 앱 위에 표시\" 권한이 필요합니다.</string>
@@ -1938,7 +1939,6 @@
     <string name="text_explorer_access_unavailable_root">Root 가 감지되지 않았지만 Root 로 이 디렉터리 읽기를 시도합니다</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku 가 실행되고 있지 않습니다. Shizuku 앱에서 서비스를 시작하세요</string>
     <string name="text_explorer_columns">열 수</string>
-    <string name="text_explorer_columns_compact_hint">열이 좁으면 항목의 버튼이 더보기 메뉴로 이동하고, 아이콘, 수정 날짜, 크기 순으로 숨겨집니다</string>
     <string name="text_explorer_columns_landscape">가로 모드 열 수</string>
     <string name="text_explorer_columns_portrait">세로 모드 열 수</string>
     <string name="text_explorer_columns_summary">세로 %1$s, 가로 %2$s</string>

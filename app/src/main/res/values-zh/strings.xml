@@ -137,6 +137,7 @@
     <string name="description_editor_theme_dialog">编辑器主题用于控制语法配色和编辑区域的外观. 预览时可使用 \"列表\" 选择主题, 使用 \"全部/暗色/亮色\" 循环切换筛选条件, 使用 \"上一个\" 和 \"下一个\" 浏览, 使用 \"退出\" 恢复原主题, 使用 \"确定\" 保留当前主题.</string>
     <string name="description_editor_theme_mode_preference">选择代码编辑器是否在 AutoJs6 亮色模式和暗色模式下分别记忆主题, 或在两种模式下始终使用同一个主题.</string>
     <string name="description_editor_word_wrap_indent_style_preference">延续缩进会让自动换行后的视觉续行与原行缩进对齐. 顶格续行会让视觉续行从可视区域边缘开始.</string>
+    <string name="description_explorer_columns_preference">用于分别设置竖屏与横屏时 AutoJs6 文件管理器主界面文件页的列数.\n\n自动: 列表宽度达到 600dp 时每 300dp 一列, 最多 4 列, 否则为单列.\n列表宽度大于高度时按横屏处理, 分屏时同样适用.\n文件选择对话框与悬浮窗脚本列表不受此设置影响, 仍自动分列.\n\n列较窄时, 行内按钮收进更多菜单, 再依次隐藏图标, 修改日期与文件大小, 文件名始终显示.</string>
     <string name="description_extending_js_build_in_objects">扩展 JavaScript 内置对象可以增加代码灵活性并实现更丰富的功能, 但可能造成冲突甚至破坏.\n选项开启后所有脚本均默认启用内置扩展.\n内置扩展往往是不安全的, 除非明确了解内置扩展的原理及风险, 否则不建议启用.\n选项关闭后, 仍然可以通过 plugins 全局对象启用内置扩展, 详见项目文档.</string>
     <string name="description_file_extensions_preference">用于设置是否在 AutoJs6 文件管理器中显示文件扩展名.</string>
     <string name="description_floating_button">浮动按钮用于在屏幕边缘显示一个可拖动的快捷功能入口, 可用于 [ 启动或停止脚本 / 布局分析 / 查看最近包名或活动名称 / 显示指针位置 ] 等.\n\n注: 该功能通常需要授予 \"显示在其他应用上层\" 权限.</string>
@@ -1933,7 +1934,6 @@
     <string name="text_explorer_access_unavailable_root">未检测到 Root, 仍将尝试以 Root 读取此目录</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku 未运行, 请在 Shizuku 应用中启动服务</string>
     <string name="text_explorer_columns">列数</string>
-    <string name="text_explorer_columns_compact_hint">列较窄时, 行内按钮收进更多菜单, 再依次隐藏图标, 修改日期与文件大小</string>
     <string name="text_explorer_columns_landscape">横屏列数</string>
     <string name="text_explorer_columns_portrait">竖屏列数</string>
     <string name="text_explorer_columns_summary">竖 %1$s, 横 %2$s</string>

@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-07, 扫描基线: `master@bd9c610c1` (扫描范围内未提交文件 23 个)
+- 生成日期: 2026-11-07, 扫描基线: `master@81d161ad4` (扫描范围内未提交文件 17 个)
 - 源码路径相对 `app/src/main/java/org/autojs/autojs/` (其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -11,11 +11,11 @@
 
 | 指标 | 数值 |
 | --- | --- |
-| `key_*` 字符串资源 | 291 (`strings_donottranslate.xml` 289, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
-| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 105 (preferences 45, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
+| `key_*` 字符串资源 | 292 (`strings_donottranslate.xml` 290, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
+| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 104 (preferences 44, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
 | 设置页中不经字符串资源的字面量键 | 4 (developer_options 1, plugin_center_preferences 3) |
-| 不在设置页的 `key_*` 键 | 186 |
-| 源码 (`app/src/main/java`) 没有引用的键 | 3 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
+| 不在设置页的 `key_*` 键 | 188 |
+| 源码 (`app/src/main/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
 | 源码字面量键 (不对应 `key_*` 资源) | 131 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
 | 绕过 `Pref` 读默认偏好的文件 | 0 |
@@ -23,7 +23,7 @@
 | filesDir / noBackupFilesDir 旁出现 JSON 文件名的源文件 | 15 |
 | `JsonFileStores` 声明的 JSON 文件存储 (P5.1) | 15 |
 
-kind 统计 (`key_*` 资源): Setting 135, State 41, Cache 1, ValueConstant 84, Excluded 30
+kind 统计 (`key_*` 资源): Setting 135, State 41, Cache 1, ValueConstant 84, Excluded 31
 
 ## 2. `key_*` 字符串资源
 
@@ -169,13 +169,14 @@ kind 统计 (`key_*` 资源): Setting 135, State 41, Cache 1, ValueConstant 84, 
 | `key_enable_a11y_service_with_secure_settings` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:27 | Setting | `a11y` | 开关 |
 | `key_enable_a11y_service_with_shizuku` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:33 | Setting | `a11y` | 开关 |
 | `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:304 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
-| `key_explorer_columns_1` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:47 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_2` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:48 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_3` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:49 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_4` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:50 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_auto` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`); 默认值 `default_key_explorer_columns` | core/pref/keys/ExplorerKeys.kt:46 | ValueConstant |  | 候选值 (默认) |
-| `key_explorer_columns_landscape` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:164 | Setting | `explorer` | 文件列表横屏 (列表宽大于高) 列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
-| `key_explorer_columns_portrait` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:154 | Setting | `explorer` | 文件列表竖屏列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
+| `key_explorer_columns` | 设置 > 文件管理器 |  | Excluded |  | 动作条目 (设置页 "列数" 打开列数对话框, 值存于 key_explorer_columns_portrait / _landscape; docs/explorer/ROADMAP.md D13) |
+| `key_explorer_columns_1` |  | core/pref/keys/ExplorerKeys.kt:47 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_2` |  | core/pref/keys/ExplorerKeys.kt:48 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_3` |  | core/pref/keys/ExplorerKeys.kt:49 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_4` |  | core/pref/keys/ExplorerKeys.kt:50 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_auto` | 默认值 `default_key_explorer_columns` | core/pref/keys/ExplorerKeys.kt:46 | ValueConstant |  | 候选值 (默认) |
+| `key_explorer_columns_landscape` |  | core/pref/keys/ExplorerKeys.kt:164 | Setting | `explorer` | 文件列表横屏 (列表宽大于高) 列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
+| `key_explorer_columns_portrait` |  | core/pref/keys/ExplorerKeys.kt:154 | Setting | `explorer` | 文件列表竖屏列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
 | `key_explorer_favorites` |  | core/pref/keys/ExplorerKeys.kt:120 | Setting | `explorer` | 文件管理器收藏 (JSON 数组, ExplorerFavoriteList, 最多 50 条; docs/explorer/ROADMAP.md D4 / T5) |
 | `key_explorer_file_default_prefix` |  | core/pref/keys/ExplorerKeys.kt:87 | Setting | `explorer` | 新文件默认前缀序号 (ScriptOperations) |
 | `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:285 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |

@@ -219,6 +219,7 @@
     <string name="key_enable_a11y_service_with_secure_settings" translatable="false">key_$_enable_a11y_service_with_secure_settings</string>
     <string name="key_enable_a11y_service_with_shizuku" translatable="false">key_$_enable_a11y_service_with_shizuku</string>
     <string name="key_enable_observe_key" translatable="false">key_$_enable_observe_key</string>
+    <string name="key_explorer_columns" translatable="false">key_$_explorer_columns</string>
     <string name="key_explorer_columns_1" translatable="false">key_$_explorer_columns_1</string>
     <string name="key_explorer_columns_2" translatable="false">key_$_explorer_columns_2</string>
     <string name="key_explorer_columns_3" translatable="false">key_$_explorer_columns_3</string>

@@ -141,6 +141,7 @@
   "key_enable_a11y_service_with_secure_settings": {"kind": "Setting", "category": "a11y", "note": "开关"},
   "key_enable_a11y_service_with_shizuku": {"kind": "Setting", "category": "a11y", "note": "开关"},
   "key_enable_observe_key": {"kind": "State", "category": "other", "note": "按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用"},
+  "key_explorer_columns": {"kind": "Excluded", "note": "动作条目 (设置页 \"列数\" 打开列数对话框, 值存于 key_explorer_columns_portrait / _landscape; docs/explorer/ROADMAP.md D13)"},
   "key_explorer_columns_1": {"kind": "ValueConstant", "note": "候选值"},
   "key_explorer_columns_2": {"kind": "ValueConstant", "note": "候选值"},
   "key_explorer_columns_3": {"kind": "ValueConstant", "note": "候选值"},

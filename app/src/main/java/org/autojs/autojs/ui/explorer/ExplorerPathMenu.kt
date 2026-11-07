@@ -507,16 +507,7 @@ internal class ExplorerPathMenu(
     // D13: columns of the file list for portrait and landscape, only in the host that follows the column settings.
     // zh-CN: D13: 文件列表的竖屏 / 横屏列数, 仅在读取列数设置的宿主中显示.
     private fun columnsRow(): LinearLayout {
-        val summary = ExplorerPathMenuSections.columnsSummary(
-            settings = explorer.columnSettings,
-            counts = explorer.columnCounts(),
-            texts = ExplorerPathMenuSections.ColumnsTexts(
-                auto = context.getString(R.string.text_explorer_columns_summary_auto),
-                fixed = context.getString(R.string.text_explorer_columns_summary),
-                autoValue = context.getString(R.string.text_explorer_columns_summary_auto_value),
-            ),
-            locale = context.resources.configuration.locales[0],
-        )
+        val summary = ExplorerColumnsDialog.summary(context, explorer.columnSettings, explorer.columnCounts())
         return settingRow(R.string.text_explorer_columns, summary) {
             dismiss()
             ExplorerColumnsDialog.show(explorer)
