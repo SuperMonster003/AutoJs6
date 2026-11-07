@@ -1,6 +1,6 @@
 # 文件管理器精进路线图 (explorer)
 
-更新日期: 2026-11-07 (设置页 "竖屏列数" / "横屏列数" 合并为一项 "列数", 说明移到 "了解更多" (维护者指示, 附录 B Q19, explorer-p4b, a573ed2f5a); P4.6-P4.8 列数选项完成 (explorer-p4b, 2da041eee8), Q13-Q17 已决, 新登记待决 Q18; P4.1-P4.5 完成 (explorer-p4, 8cbea453d5), Q12 已决; 2026-11-06 立项: 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条; 同日 P1.1-P1.6 完成 (explorer-p1, aef7d5b35d), 新登记待决 Q8-Q10; explorer-p2 登记的 Q7 同步到附录 B; P2 / P3 完成 (explorer-p2 / p3 / p3b))
+更新日期: 2026-11-07 (15:40 维护者追加 7 项需求 -> D14 - D22, T19 - T25, 阶段 P6 - P8, Q18 改选 (b), Q20 - Q26 已决, P5 推到最后 (调度会话 P0.2); 设置页 "竖屏列数" / "横屏列数" 合并为一项 "列数", 说明移到 "了解更多" (维护者指示, 附录 B Q19, explorer-p4b, a573ed2f5a); P4.6-P4.8 列数选项完成 (explorer-p4b, 2da041eee8), Q13-Q17 已决, 新登记待决 Q18; P4.1-P4.5 完成 (explorer-p4, 8cbea453d5), Q12 已决; 2026-11-06 立项: 三轮选择题 12 项决策 D1-D12 已定, 阶段 P0-P5 共 27 条; 同日 P1.1-P1.6 完成 (explorer-p1, aef7d5b35d), 新登记待决 Q8-Q10; explorer-p2 登记的 Q7 同步到附录 B; P2 / P3 完成 (explorer-p2 / p3 / p3b))
 
 本文是 AutoJs6 宿主文件管理器 (主界面 "文件" 页与其复用处) 的可执行状态表, 覆盖四件事: 全新安装时默认脚本工作目录的自动创建与权限提示; "目录访问" 对话框与错误面板的重做; 路径行下拉面板的精简, "特权编辑备份" 的命名与解释, 以及宽屏适配; 新增收藏夹与最近访问. 依据是 2026-11-06 维护者经三轮选择题确认的 12 项决策 (第 2 节), 记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (面板结构对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
 
@@ -77,6 +77,15 @@
 | D11 | roadmap + 看板 + 调度会话 | 本文件 + `.claude/boards/explorer.md`; 立项会话 (local_fa7dc4dd-bb61-4214-bb34-15959f6517fc) 作为调度会话分批发卡片, 子会话用 claude-opus-5-5; 批次见第 5 节. |
 | D12 | 验收设备 | 宽屏: 小米平板 968e9f18 (Android 15); 窄屏: XQ-AT72 (QV710AF65F, Android 12); 全新安装 (无权限 -> 授权 -> 自动建目录): 临时 AVD API 30 与 API 35 各一台, 用完删除; ColorOS: OnePlus 63751f63 (Android 15) 只删 Scripts 目录复现缺失, 不清数据. 真机测完装回原包并核对 md5. |
 | D13 | 列数选项 (2026-11-07 09:30 维护者追加, 附录 B Q13 - Q16 全选推荐) | 主界面文件页的文件列表可分别为竖屏与横屏设定列数: 自动 (默认) / 1 / 2 / 3 / 4. 入口两处, 同一对设置键: 路径面板显示选项区 (隐藏文件 / 文件扩展名之后) 的 "列数" 行 (副标题为当前值, 两个方向都自动时为 "自动 (竖 2, 横 3)" 及实际列数, 否则如 "竖 2, 横 4"; 点开对话框两组单选, 选中立即重排) 与设置页 "文件管理器" 分类的 "列数" 项 (一项对应两个键, 副标题与面板行相同, 点按打开同一对话框, 回到文件页生效; 附录 B Q19, 此前为 "竖屏列数" / "横屏列数" 两个列表项); 两个键随 "文件管理器" 分类导出. 自动仍按每 300dp 一列, 上限由 D7 的 3 提到 4 (列表 >= 1200dp 才 4 列, 小米平板横屏 1152dp 仍 3 列). 手动 1 - 4 原样生效, 窄屏不设最小列宽 (手机竖屏选 4 就是 4 列); 行放不下时先把行内按钮 (查看 / 安装 / 运行 / 编辑 / 信息) 收进 "更多" 菜单顶部, 再按 文件名 > 文件大小 > 修改日期 > 左侧图标 的优先级从低到高依次隐藏, 文件名始终保留 (附录 B Q17, 2026-11-07 10:33 追加). 自动列数与窄行规则的说明放在对话框选项菜单的 "了解更多" 与设置项长按中, 副标题与对话框正文不再写提示 (Q19). 横屏 = 列表区域宽 > 高, 尺寸变化时重算 (分屏 / 多窗口按自身形状). 只有主界面文件页读手动值并显示 "列数" 行; 文件选择对话框, 悬浮窗脚本列表, Tasker 与小部件的脚本选择仍走自动. |
+| D14 | 面板 "更多" 展开后滚到末尾 (2026-11-07 维护者追加, 需求 1) | 点 "更多" 展开 Android/data / Android/obb / 特权编辑备份 / 文件管理器设置 后, 面板内容自动滚到列表末尾, 展开的内容不留在屏幕外. |
+| D15 | 特权编辑备份对话框整理 (需求 2) | "保留规则" 与 "清理过期备份" 全部移到对话框标题栏右侧的 "更多" (三点) 菜单; 正文的内边距, 字号, 行距与 MaterialDialog 一致 (标题 20sp, 正文按主题 14 / 16sp, 内容区左右 24dp), 不再自定一套. |
+| D16 | 面板不自动收起 (需求 3) | 点 "访问方式", "特权编辑备份", "文件管理器设置", "列数" 等打开对话框或设置页的行时, 面板不收起; 对话框或设置页关闭后面板仍在, 保留原状态 ("更多" 是否展开, 滚动位置, 所在二级页). 选目录 / 存储条目 / 导航按钮等会改变当前路径的操作仍收起. |
+| D17 | 收藏夹与最近访问改为二级页 (需求 4; 附录 B Q21 (a) / Q23 (a) / Q24 (a)) | 面板主页不再平铺收藏区与最近区, 改为两个按钮 "收藏夹" 与 "最近访问" (第 8 / 9 位, 见 D19); 点按在同一面板内切到二级页: 顶部 返回 + 标题 + 右上 三点菜单 (使用说明, 清空, 点击行为, 收藏当前目录 / 取消收藏 (收藏夹), 记录文件夹 (最近访问)); 条目显示与文件列表一致的控制按钮与更多菜单; 长按拖动排序; 右滑置顶, 左滑移除, Snackbar 可撤销, RTL 镜像. 收藏夹去掉常驻的 "首页" 项; 原第 8 按钮 "收藏" 去掉; 文件 / 目录菜单项 "收藏" 改名 "添加收藏". 最近访问加设置 "记录文件夹" (默认不记录; 关闭时隐藏已有文件夹记录, 与 Q7 一致). 点击行为一项共用 (默认行为 / 跳转到文件位置 / 每次询问, 默认 每次询问): 文件夹的默认行为 = 进入该目录, 跳转 = 打开父目录并滚到该项高亮; 询问框带 "不再询问" 勾选, 勾选后把所选写入该设置. |
+| D18 | 路径栏长按复制 (需求 5) | 顶部路径栏每一段都支持长按, 复制从根到长按落点那一段的完整路径, toast 提示已复制. |
+| D19 | 面板按钮两排 (需求 6) | 顺序: 1 后退, 2 前进, 3 回到首页, 4 上级, 5 刷新 (第一排, 等分, 文字只一行, 超出 ellipsize, 11 种语言精简按钮文案); 6 复制路径, 7 设为工作目录, 8 收藏夹, 9 最近访问 (第二排, 分散对齐, 文字最多两行, 第二行下沉: 第一行永远在同一水平线上, 图标不因两行文字被压缩). |
+| D20 | 文件菜单重构与自定义 (需求 7; 附录 B Q25 (a) 并补充) | "版本历史", "发送", "用其他应用打开" 移入子菜单 "更多"; 自定义菜单项: 设置子页 (长按拖动排序, 开关显隐, 分组 = 子菜单, 可新建 / 重命名 / 删除, 最多三级, "更多" 为预置分组, 插件项标注来源插件名与图标, 一键恢复默认), 入口 菜单 "更多 > 自定义菜单项" 与 设置页 "文件管理器" 分类, 配置存一个 Json 键并随设置导入导出. AutoJs4 两项 ("使用 AutoJs4 运行", "使用 AutoJs4 运行并对照") 来自 AutoJs4 Runtime 插件, 按 D21 与其他插件一致: 安装后是一级菜单项 "AutoJs4" (两项在二级), 未安装时不出现 (原 "安装 AutoJs4 Runtime" 菜单项一并去掉, 安装入口仍在插件中心). |
+| D21 | 插件菜单注册规则 (需求 7; 附录 B Q22 (a) 并补充) | 契约加字段 "一级菜单名" (插件自定, 注册了文件菜单动作的插件必填; 没有注册动作的插件不需要), 插件的动作放在该一级菜单的二级; 旧协议 catalog 没有该字段时宿主按插件显示名建一级菜单, 旧插件不改也能用; 用户可在自定义菜单项里把插件动作拆到不同分组, 并能看到来源插件. AutoJs4 Runtime 的注册名为 "AutoJs4". 官方插件随后逐个升级 (P8). |
+| D22 | 顺序与批次 (附录 B Q20 (a) / Q26 (a)) | 新需求先做, P5 验收放最后. 批次 5 = P6 (面板) 与 P7 (菜单) 并行, 文件集合见附录 E; 批次 6 = P8 (官方插件升级, 插件仓库可推送可发布); 批次 7 = P5. |
 
 ---
 
@@ -102,6 +111,13 @@
 | T16 | changelog: 每个子会话为自己完成的条目写 10 种语言 (`.changelog/lang_*.json` v6.8.1, 放到与简体中文对应的位置), 运行 `.python/generate_markdown.py` 再生成; P5.3 统一校对与合并同一功能的连续记录. | 不设 |
 | T17 | 列数设置 (D13): 键 `ExplorerKeys.EXPLORER_COLUMNS_PORTRAIT` / `EXPLORER_COLUMNS_LANDSCAPE` (`SettingKey.Enum`, 资源名 `key_explorer_columns_portrait` / `_landscape`, 候选 `key_explorer_columns_auto` / `_1` - `_4`, 默认 `default_key_explorer_columns` = 自动, 分类 EXPLORER), 读写经 `ExplorerKeys.columnsSetting(landscape)` (0 = 自动, 1 - 4; 不在候选中的旧值读作 0) / `setColumnsSetting`; 策略 `ExplorerColumnPolicy.columns(widthDp, setting)` (0 或越界 = 自动), `MAX_COLUMNS` = 4, `isLandscape(w, h)` = w > h, 面板副标题另一方向的列数由 `counts` 按显示屏尺寸换向估算; `ExplorerView.followsColumnSettings` 显式开关 (同 `recordsRecentItems` 写法, 仅 `ExplorerFragment` 打开), 横竖按 ExplorerView 内容区 (onSizeChanged 时列表自身尚未布局, 两者只差路径栏与工程工具栏的高度), 宽或高变化都重算, `reloadColumnSettings()` 由 `ExplorerFragment.onResume` 与对话框调用; 面板 `Section.COLUMNS` 在 `EXTENSIONS` 之后 (仅 `Input.showsColumns`); 对话框 `ExplorerColumnsDialog` (两组 RadioGroup, 正文无提示; 标题栏选项菜单 "使用默认值" (两组改回自动) / "了解更多" (`MaterialDialogPreference.displayDetailsOptionMenuItemSpecDialog`, 文本 `description_explorer_columns_preference`), 套 `ExplorerDialogWidth.apply`); 设置页 `ExplorerColumnsPreference` (`MaterialPreference` 子类, 键 `key_explorer_columns` 不持久化, 摘要与面板行同为 `ExplorerColumnsDialog.summary`, 自动列数按窗口宽度与显示屏尺寸估算 (`estimatedCounts`), 点按打开同一对话框并在变更时刷新摘要, 长按 (`longClickPrompt`) 显示同一说明; Q19 前为两个 `MaterialListPreference` 子类项, 摘要带窄行提示 `text_explorer_columns_compact_hint`, 该字符串已删除). | P4.6 前 (已按此实施) |
 | T18 | 窄行收起 (D13, 附录 B Q17): 纯对象 `ExplorerRowCompaction` 按行宽决定 先收起行内按钮, 再隐藏图标 (`resolve`), 第二行 大小优先于日期, 放不下完整内容的部分隐藏 (`secondLine`, 目录行 `dateShown`); 文本列所需宽度取常见第二行 (一个日期 + 99.9 KiB, `ExplorerRowLayout.REFERENCE_*`) 与名称至少 48dp 的较大者, 同宽各行外观一致. 文件行的 `item` 与目录卡片的内层行改为 `ExplorerRowLayout` (LinearLayout 子类, 每次测量前把宽度交给持有者), 列数, 旋转, 分屏都以新宽度到达, 无需重新绑定; 各部分宽度取自布局参数 (不写死 dp). 行内按钮的可见性经 `setActionContainerVisibility` 记录请求值, 收起时容器 GONE, 子按钮自身可见性不变; 更多菜单在加载 `menu_script_options` 之前按行内顺序加入收起的按钮 (标题取按钮的 contentDescription, 点按转给按钮的 `performClick`). 图标隐藏后目录行文本留 12dp 起始外边距. 规则对所有宿主的文件行生效, 宽度足够的行 (文件选择框 356dp 起, 悬浮窗列表) 与改动前相同. | P4.7 中 (Q17 拍板后实施) |
+| T19 | 二级页 (D16 / D17): `ExplorerPathMenu` 内两层容器切换, 纯对象 `ExplorerPathMenuPage` (HOME / FAVORITES / RECENT) 记录当前页, "更多" 展开与滚动位置, 面板重新显示时按它恢复; 面板宽度与高度规则不变 (P4). 收藏夹二级页的三点菜单保留 "收藏当前目录 / 取消收藏" (替代去掉的第 8 按钮). | P6 前 |
+| T20 | 排序, 置顶与滑动 (D17): RecyclerView + ItemTouchHelper, 长按拖动, 滑动阈值 0.5 宽; `ExplorerFavoriteList` / `ExplorerRecentList` 条目加 `pinned` 与手动顺序 (旧 Json 无字段按 false, 顺序按原序), 置顶项排在最前且最近访问的置顶项不参与上限淘汰; 移除与置顶都可在 Snackbar (5 s) 撤销. | P6 前 |
+| T21 | 点击行为与记录文件夹 (D17): `ExplorerKeys.EXPLORER_SHORTCUT_CLICK_ACTION` (`SettingKey.Enum`, 候选 ask / default / locate, 默认 ask) 与 `EXPLORER_RECENT_RECORDS_DIRECTORIES` (Bool, 默认 false), 分类 EXPLORER, names 登记, inventory 重新生成; 跳转定位 = `ExplorerView` 打开父目录后 `scrollToPosition` + 高亮 (新纯对象 `ExplorerItemHighlighter`, 1.5 s 渐隐); 询问框三选一 + "不再询问" 勾选写入键. | P6 前 |
+| T22 | 按钮两排 (D19): 纯对象 `ExplorerNavigationLayout` 给出顺序与分排 (单测), 第一排 5 等分 (`singleLine` + `ellipsize=end`), 第二排 4 个 space-between; 每个按钮 图标 24dp 固定 + 文字区固定两行高度, 文字从顶部排 (第一行基线一致), 单行时第二行留空; 11 种语言的按钮文案精简表写入附录 F. | P6 前 |
+| T23 | 菜单重构与自定义 (D20): `menu_script_options.xml` 保留全部项作为资源, 实际结构由纯对象 `ExplorerMenuLayout` 按默认模板 + 用户配置 (Json 键 `EXPLORER_MENU_CUSTOMIZATION`, 条目用稳定 id: 宿主项 = menu id 资源名, 插件项 = packageName + actionId; 卸载插件后其配置保留但不显示) 生成到 `PopupMenu` (支持子菜单, 三级可行, API 24 无需额外库); 默认模板: 一级 = 原顺序去掉移入 "更多" 的三项, 插件一级菜单按 priority 排在 "更多" 之前, "更多" 在最后 (版本历史 / 发送 / 用其他应用打开 / 自定义菜单项). | P7 前 |
+| T24 | 协议字段 (D21): `org.autojs.plugin.explorer.api` 加 `menuGroupLabel` (资源名 + fallback, 与 label 同形式), `protocolVersion` +1, 宿主解析缺省时用插件显示名; AutoJs4 Runtime 的两项先由宿主侧 shim 归入一级 "AutoJs4" (宿主已持有这些项), P8 评估迁入其 catalog; "安装 AutoJs4 Runtime" 菜单项移除. 协议变更写进现有契约文档 (api 模块 README 或 docs, 子会话定位). | P7 前 |
+| T25 | 特权编辑备份对话框 (D15): 保留 `PrivilegedBackupUi`, 正文改为 MaterialDialog customView 规范, 标题栏加 overflow 三点菜单 (保留规则 / 清理过期备份), 正文只剩说明与当前策略摘要. | P7 前 |
 
 ---
 
@@ -120,11 +136,12 @@
 
 ## 5. 阶段任务
 
-每条格式: `- [ ] 编号 内容 | 验收 | 证据`. 批次与依赖: 批次 1 = P1 与 P2 并行 (不同文件); 批次 2 = P3 (依赖 P1 + P2, 单会话); 批次 3 = P4 (依赖 P3, 与 P3 同文件, 单会话); 批次 4 = P5 (依赖 P4). 设备需求写在各阶段标题.
+每条格式: `- [ ] 编号 内容 | 验收 | 证据`. 批次与依赖: 批次 1 = P1 与 P2 并行 (不同文件); 批次 2 = P3 (依赖 P1 + P2, 单会话); 批次 3 = P4 (依赖 P3, 与 P3 同文件, 单会话); 批次 4 = P5 (依赖 P4). 2026-11-07 追加 (D22): 批次 5 = P6 与 P7 并行 (依赖 P4.6 - P4.8, 文件集合见附录 E), 批次 6 = P8 (依赖 P7.5, 插件仓库), 批次 7 = P5 (改为依赖 P6 - P8, 验收放最后). 设备需求写在各阶段标题.
 
 ### P0 立项 (调度会话, 2026-11-06)
 
 - [x] P0.1 三轮选择题确定 D1-D12, 写本文件与看板 `.claude/boards/explorer.md` | 证据: 本文件首次提交.
+- [x] P0.2 2026-11-07 维护者追加 7 项需求: 两轮选择题 (Q18 改选, Q20 - Q26), 写 D14 - D22, T19 - T25, P6 - P8 与附录 B / E / F | 证据: 本次提交.
 
 ### P1 工作目录自动创建, 错误面板与目录访问对话框 (子会话 explorer-p1; 设备: 临时 AVD API 30 + API 35)
 
@@ -176,12 +193,36 @@
 - [x] P4.7 界面: 面板 "列数" 行 (`Section.COLUMNS`, 在 HIDDEN_FILES / EXTENSIONS 之后, 只在读手动值的宿主显示), 列数对话框 (两组单选, 立即生效), `ExplorerView.followsColumnSettings` 由 `ExplorerFragment` 打开, 设置页 "列数" 项 (Q19 前为两个列表项); 窄行收起 (T18, Q17) | 验收: 单测覆盖显示条件与副标题文本, 窄行的收起顺序与第二行取舍; 平板竖屏手动 3 列 / 横屏手动 4 列 / 自动 2 与 3 截图, 手机竖屏手动 2 列截图, 手机竖屏 4 列文件名仍显示, 收起的按钮在更多菜单顶部, 面板行与对话框截图, 设置页截图; 文件选择框与悬浮窗脚本列表不受手动值影响 | 证据 E3: 2da041eee8; 单测 `ExplorerPathMenuSectionsTest` +2 (COLUMNS 行只在 showsColumns 时出现且在扩展名之后; 副标题中英文模板, 越界值读作自动), `ExplorerRowCompactionTest` 7 项 (宽行全保留, 先收按钮, 再藏图标, 文件名不藏, 同宽的行图标一致, 未测量不动, 目录行先图标后日期, 第二行大小优先于日期); `tools/explorer/device_columns_check.py` (新; 工作目录下临时 p4check: 目录 6 + 文件 12, 测后删除; 列数设置测前无, 测后删除; 横竖用 user_rotation, 测后还原) 在小米平板 968e9f18 中文 29 / 29: 自动 竖 720dp 2 列 / 横 1152dp 3 列, 面板 "列数" 行在扩展名之后, 副标题 "自动 (竖 2, 横 3)"; 对话框 560dp, 两组各 5 项, 选 竖 3 / 横 4 立即重排, 副标题 "竖 3, 横 4", 提示显示; 横屏手动 4 列 (每列 288dp) 与竖屏手动 3 列 (240dp) 收起按钮, 图标 / 日期 / 大小保留, 更多菜单前两项 "运行" / "编辑"; "移动到" 文件选择对话框 (横 564dp / 竖 496dp) 仍自动单列且面板无 "列数" 行; 竖屏搜索弹出软键盘时保持 3 列; 悬浮窗脚本列表 (496dp) 自动单列; 设置页两项摘要 "3 列" / "4 列" + 窄行提示, 在设置页改竖屏 4 列返回后为 4 列 (每列 180dp: 按钮与图标隐藏, 文件名 124dp, 日期与大小保留; 目录卡片隐藏图标). XQ-AT72 英文 27 / 27: 自动 竖 418dp 1 列 / 横 975dp 3 列, 副标题 "Auto (portrait 1, landscape 3)"; 对话框 356dp; 横屏手动 4 列 (243dp) 收起按钮保留图标, 竖屏手动 2 列 (209dp) 收起按钮并隐藏图标, 文件名 152dp, 日期与大小完整; 文件选择对话框 356dp 单列; 软键盘不缩小列表 (418 x 791dp), 保持 2 列; 设置页改竖屏 4 列 (104dp): 文件名 48dp + 大小, 日期与图标隐藏, 目录名约 31dp, 菜单前两项 Run / Edit. Q17 由真机发现 (Q16 (a) 下手机竖屏 3 / 4 列文件名宽度为 0), 维护者 10:33 拍板后实施 (T18). 截图 10 张 `docs/explorer/evidence/p4b-*.png` (145 - 379 KB): 平板 竖 / 横 自动, 竖手动 3 / 横手动 4, 面板行, 对话框, 设置页, 竖 4 列 + 菜单; 手机 竖手动 2 列, 竖 4 列. Q19 (设置页合并为一项, a573ed2f5a) 后复测: 平板中文 33 / 33, 设置页只有一项 "列数", 摘要 "竖 3, 横 4" 与面板行相同, 长按显示说明, 点按在对话框改竖屏 4 列后摘要即为 "竖 4, 横 4", 返回后 4 列; 对话框 560dp, 正文只剩两组标签, 标题栏选项菜单依次为 "使用默认值" / "了解更多", "了解更多" 显示说明, "使用默认值" 使两组回到自动; 其余各项同上. XQ-AT72 英文 31 / 31, 设置页摘要 "Portrait 2, landscape 4", 对话框 356dp, 菜单 "Use default" / "Details", 其余同上. 截图换新 `p4b-tablet-settings.png` / `p4b-tablet-dialog.png`, 新增 `p4b-tablet-dialog-options.png` / `p4b-tablet-dialog-details.png` / `p4b-xqat72-settings.png` (共 13 张)
 - [x] P4.8 文案 11 语言 (面板行标题 / 副标题模板, 对话框标题与两组标签, 五个选项值, 设置页 "列数" 项与 "了解更多" 说明 (Q19 前为两项标题与窄行提示)), changelog 10 语言 (feature: 列数选项), 生成 Markdown, `assembleAppDebug` 与单测 (ui/explorer + core.pref) 通过; 截图存 `docs/explorer/evidence/p4b-*.png` | 证据 E1: 2da041eee8; 字符串 12 条 x 11 语言 (`entry_explorer_columns_1` - `_4` / `_auto`, `text_explorer_columns` / `_portrait` / `_landscape` / `_summary` / `_summary_auto` / `_summary_auto_value` / `_compact_hint`), 键名与候选在 `strings_donottranslate.xml` / `arrays.xml`, 全部 ASCII 标点; changelog v6.8.1 feature 列数选项 (最近访问之后) x 10, improvement 宽屏条目 "最多 3 列" -> 4 x 10; `check_translations.py --record-sync` 后 CHANGELOG_TRANSLATIONS_OK, `generate_markdown.py --check` MARKDOWN_OK (22 个生成文件); 构建与单测同 P4.6; 截图见 P4.7. Q19 (a573ed2f5a): 删 `text_explorer_columns_compact_hint`, 加 `description_explorer_columns_preference` (11 语言), 键 `key_explorer_columns` (`strings_donottranslate.xml`), 删数组 `keys_explorer_columns`; changelog 入口改为 "设置 > 文件管理器 > 列数" x 10, CHANGELOG_TRANSLATIONS_OK, MARKDOWN_OK (22); `assembleAppDebug` 与单测 (ui/explorer + core.pref + ui/settings + model/explorer) 95 类 575 例 0 失败
 
-### P5 验收与收口 (子会话 explorer-p5; 依赖 P4; 设备: 临时 AVD API 30 + 35, 小米平板, XQ-AT72, OnePlus 63751f63)
+### P5 验收与收口 (子会话 explorer-p5; 依赖 P4 与 P6 - P8 (Q20: 验收放最后); 设备: 临时 AVD API 30 + 35, 小米平板, XQ-AT72, OnePlus 63751f63)
 
 - [ ] P5.1 全新安装流程: AVD API 30 与 35 各跑 `device_fresh_install_check.py`, 另人工走一遍 无权限面板 -> 授予权限 -> 自动建目录 -> 面板消失 | 证据 E2
-- [ ] P5.2 真机: 平板 (宽屏全部条目), XQ-AT72 (窄屏回归 + Shizuku 下特权编辑备份行与对话框), OnePlus ColorOS (删 Scripts 目录复现缺失 -> 回到文件页自动重建; 收藏 / 最近 各一次); `tools/explorer/device_explorer_check.py` 输出逐项 PASS; 测完装回原包核对 md5 | 证据 E3
+- [ ] P5.2 真机: 平板 (宽屏全部条目), XQ-AT72 (窄屏回归 + Shizuku 下特权编辑备份行与对话框), OnePlus ColorOS (删 Scripts 目录复现缺失 -> 回到文件页自动重建; 收藏 / 最近 各一次); 另覆盖 列数选项 (P4.6 - P4.8, 读共享笔记 explorer-p4b.md 给 P5 的说明), 面板两排按钮 / 二级页 / 点击行为 (P6), 菜单重构 / 自定义菜单项 / 插件一级菜单 (P7, 装 3-Stack Archive 与 AutoJs4 Runtime); `tools/explorer/device_explorer_check.py` 输出逐项 PASS; 测完装回原包核对 md5 | 证据 E3
 - [ ] P5.3 changelog 10 语言校对: 合并同一功能的连续记录, `generate_markdown.py --check` 通过 (失败只因此前积压时写明), `check_translations.py` 通过, 11 个 `strings.xml` 排序检查 | 证据 E1
 - [ ] P5.4 收口: 本文件全部条目勾选并附证据, 附录 D 回填设备矩阵, 附录 E 回填实际文件路径, 看板 "子会话结果" 追加结论 | 证据 E0
+
+### P6 面板: 两排按钮, 状态保持, 收藏夹 / 最近访问二级页, 路径栏长按 (子会话 explorer-p6; 依赖 P4.6 - P4.8; 与 P7 并行; 设备: 小米平板 968e9f18, XQ-AT72)
+
+- [ ] P6.1 两排按钮 (D19 / T22): `ExplorerNavigationLayout` + 单测; 11 种语言按钮文案精简 (附录 F); 第一排单行 ellipsize, 第二排两行下沉, 图标不压缩 | 验收: 单测; 平板与 XQ-AT72 的中文 / 英文 / 阿拉伯语 (RTL) 截图, 最长的语言 (俄语, 法语, 西班牙语) 不溢出不遮挡 | 证据 E3
+- [ ] P6.2 面板状态保持 (D14 / D16 / T19): "更多" 展开后滚到末尾; 点 访问方式 / 特权编辑备份 / 文件管理器设置 / 列数 不收起面板, 关闭后状态保留 (展开, 滚动位置, 二级页) | 验收: `ExplorerPathMenuPage` 单测; 真机每个入口各一次截图 | 证据 E3
+- [ ] P6.3 收藏夹 / 最近访问二级页 (D17 / T19 / T20): 两个按钮, 二级页 (返回 / 标题 / 三点菜单: 使用说明, 清空, 点击行为, 收藏当前目录 / 取消收藏, 记录文件夹), 条目控件与更多菜单与文件列表一致, 长按拖动排序, 右滑置顶 / 左滑移除 + Snackbar 撤销 (RTL 镜像), 收藏夹去掉常驻 "首页", 数据层 pinned + 顺序 (兼容旧数据), 文件 / 目录菜单 "收藏" 改名 "添加收藏" | 验收: 数据层单测 (排序 / 置顶 / 淘汰 / 旧数据); 平板 + XQ-AT72 中文与阿拉伯语截图 (含滑动中的底色) | 证据 E3
+- [ ] P6.4 点击行为与记录文件夹 (D17 / T21): 两个设置键 (names / inventory 登记), 设置页 "文件管理器" 两项 + 二级页三点菜单入口, 询问框 (三选一 + 不再询问), 跳转到位置并高亮 | 验收: 键与策略单测; 真机: 每次询问 -> 勾选不再询问 -> 之后直接执行; 文件夹两种行为; 跳转高亮截图 | 证据 E3
+- [ ] P6.5 路径栏长按复制 (D18): 每段长按复制到该段的完整路径 + toast | 验收: 真机三段各一次, 剪贴板内容核对 | 证据 E3
+- [ ] P6.6 文案 11 语言 + changelog 10 语言 (feature: 收藏夹 / 最近访问二级页与点击行为; improvement: 面板两排按钮, 面板保持状态, 路径栏长按复制) + 生成 Markdown; `tools/explorer/device_panel_check.py` 逐项 PASS; 截图 `docs/explorer/evidence/p6-*.png`; 本文件 P6 勾选, 附录 D / E / F 回填; `assembleAppDebug` 与 ui/explorer + model/explorer + core.pref 单测通过 | 证据 E1
+
+### P7 菜单: 特权编辑备份对话框, 文件菜单重构, 自定义菜单项, 插件菜单规则 (子会话 explorer-p7; 依赖 P4.6 - P4.8; 与 P6 并行; 设备: XQ-AT72 (Shizuku, 窄屏), 小米平板; 真机装 3-Stack Archive (旧协议) 与 AutoJs4 Runtime)
+
+- [ ] P7.1 特权编辑备份对话框 (D15 / T25) | 验收: 有 / 无授权两种截图, 三点菜单两项可用, 内边距与字号与同页其他 MaterialDialog 一致 | 证据 E3
+- [ ] P7.2 Q18 (b): 目录卡片图标隐藏时 "更多" 收到 36dp (`ExplorerPageViewHolder` 约 10 行 + `ExplorerRowCompactionTest` 1 项) | 验收: 两台复拍 4 列截图, 名称约 47dp | 证据 E3
+- [ ] P7.3 菜单重构 (D20 / T23): `ExplorerMenuLayout` 默认模板 + 单测, "更多" 子菜单 (版本历史 / 发送 / 用其他应用打开 / 自定义菜单项), `PopupMenu` 三级子菜单验证 | 验收: 单测; 真机截图 一级 / 更多 / 三级 | 证据 E3
+- [ ] P7.4 自定义菜单项 (D20 / T23): 设置子页 (拖动排序, 显隐开关, 分组 新建 / 重命名 / 删除, 插件来源标注, 恢复默认), Json 键登记 (随设置导入导出), 两处入口 | 验收: 配置合并 / 未知 id / 已卸载插件 单测; 真机操作截图 (排序, 隐藏, 建组并拖入) | 证据 E3
+- [ ] P7.5 插件菜单规则 (D21 / T24): 协议字段 + 解析 + 旧协议回退 (按插件显示名), AutoJs4 shim 为一级 "AutoJs4" (两项二级), 移除 "安装 AutoJs4 Runtime" 菜单项, 未安装时不出现; 契约文档更新 | 验收: 新 / 旧 catalog 单测; 真机装 3-Stack Archive (旧协议, 归为一级 "3-Stack Archive") 与 AutoJs4 Runtime 截图 | 证据 E3
+- [ ] P7.6 文案 11 语言 + changelog 10 语言 (feature: 自定义菜单项, 插件一级菜单; improvement: 文件菜单精简与 "更多" 子菜单, 特权编辑备份对话框) + 生成 Markdown; `tools/explorer/device_menu_check.py` 逐项 PASS; 截图 `docs/explorer/evidence/p7-*.png`; 本文件 P7 勾选, 附录 D / E / F 回填; `assembleAppDebug` 与 ui/explorer + core/plugin + core.pref 单测通过 | 证据 E1
+
+### P8 官方插件升级一级菜单名 (子会话 explorer-p8; 依赖 P7.5; 插件仓库按推送策略可推送可发布; 设备: XQ-AT72 或小米平板)
+
+- [ ] P8.1 注册了文件菜单动作的 11 个官方插件 (APK Inspector, Batch Rename, File Inspector, HTML Previewer, Markdown Previewer, 3-Amber Player, 3-Folio EPUB, 3-Maple Image, 3-Shell Terminal, 3-Stack Archive, 3-Terra Player) 加一级菜单名 (插件自定, 各插件已有语言写全), `protocolVersion` 升级, 版本号 +patch, CI 通过, 按发布门槛发布; 名称建议先列表请维护者确认 (登记 Q27) | 验收: 每个插件在真机上一级菜单名正确, 二级动作齐全 | 证据 E3
+- [ ] P8.2 AutoJs4 Runtime: 评估把 "使用 AutoJs4 运行" / "运行并对照" 迁入插件 catalog 并去掉宿主 shim; 不可行时保留 shim 并在此记录原因 | 证据 E2
+
 
 ---
 
@@ -249,6 +290,21 @@
 - 已决 (2026-11-07 09:30, 维护者选: a) Q16 手动列数在窄屏原样生效, 不设最小列宽; 提示文案由 Q17 改写 (D13; explorer-p4b 实施).
 - 已决 (2026-11-07 10:33, 维护者选: b 并补充, 非提问时的推荐项) Q17 窄格先收起行内按钮 (移到更多菜单顶部), 再按优先级逐步隐藏, 优先级高的优先保留: 文件名 > 文件大小 > 修改日期 > 左侧图标; 文件名始终显示. 提示改为 "列较窄时, 行内按钮收进更多菜单, 再依次隐藏图标, 修改日期与文件大小" (`text_explorer_columns_compact_hint`, 11 语言), changelog 同步 (D13 / T18; explorer-p4b 实施; 提示由 Q19 移到 "了解更多").
 - 已决 (2026-11-07 13:2x, 维护者指示, 未出选择题) Q19 设置页 "竖屏列数" / "横屏列数" 合并为一项 "列数", 处理方式与面板 "列数" 行相同: 副标题同为 "自动 (竖 2, 横 3)" / "竖 2, 横 4" (不再附提示), 点按打开同一对话框. 副标题与对话框正文去掉窄行提示, 较细的说明 (自动列数的规则, 横屏判定, 不受影响的列表, 窄行收起顺序) 收进对话框标题栏选项菜单的 "了解更多", 与 "使用默认值" 放在一起 (原中性按钮 "使用默认" 去掉); 设置项长按显示同一说明. 字符串删 `text_explorer_columns_compact_hint`, 加 `description_explorer_columns_preference` (11 语言), 键 `key_explorer_columns` (动作条目, 不持久化), 删数组 `keys_explorer_columns`; changelog 入口改为 "设置 > 文件管理器 > 列数" x 10 (D13 / T17; explorer-p4b 实施, a573ed2f5a).
+- Q20 新需求与 P5 的先后 (2026-11-07 维护者追加 7 项需求): (a) 新需求先做, P5 最后 (推荐) / (b) 先 P5 再新需求 / (c) 并行, P5 只验不受影响部分 | 影响: 批次顺序 | 拍板时点: 发卡前
+- Q21 收藏夹 / 最近访问的展示形式 (需求 4): (a) 面板内二级页 (推荐) / (b) 独立对话框 / (c) 底部弹层 | 影响: P6.3 | 拍板时点: P6 前
+- Q22 插件菜单注册规则与旧插件 (需求 7): (a) 加必填一级菜单名, 旧协议按插件名分组 (推荐) / (b) 加规则, 旧插件仍平铺 / (c) 只做宿主侧分组不改协议 | 影响: P7.5, P8 | 拍板时点: P7 前
+- Q23 二级页条目的左右滑动 (需求 4): (a) 右滑置顶, 左滑移除, Snackbar 可撤销, RTL 镜像 (推荐) / (b) 滑动露出按钮再点 / (c) 不做滑动只用长按菜单 | 影响: P6.3 | 拍板时点: P6 前
+- Q24 点击行为设置的范围与位置 (需求 4): (a) 一项共用, 文件夹也适用 (默认行为 = 进入, 跳转 = 父目录高亮), 设置页 + 二级页三点菜单, "不再询问" 写入设置 (推荐) / (b) 收藏夹与最近访问各一项 / (c) 文件与文件夹各一项 | 影响: P6.4 | 拍板时点: P6 前
+- Q25 自定义菜单项的界面与分组含义 (需求 7): (a) 设置子页, 分组 = 子菜单, 最多三级, 入口两处 (推荐) / (b) 对话框内完成 / (c) 子页但分组 = 分隔线段落 | 影响: P7.3, P7.4 | 拍板时点: P7 前
+- Q26 批次划分: (a) 两张并行 (P6 面板, P7 菜单) + P5 最后 (推荐) / (b) 三张, 小改先行 / (c) 串行 | 影响: 批次 5 - 7 | 拍板时点: 发卡前
+- 已决 (2026-11-07 15:40, 维护者选: b, 非推荐项) Q18 目录卡片图标隐藏时 "更多" 收到 36dp, 与文件行一致, 名称约 47dp (P7.2; explorer-p7 实施, 两台复拍 4 列截图).
+- 已决 (2026-11-07 15:40, 维护者选: a) Q20 新需求 (P6 - P8) 先做, P5 验收放最后 (D22).
+- 已决 (2026-11-07 15:40, 维护者选: a) Q21 收藏夹 / 最近访问在同一面板内切到二级页 (D17 / T19; explorer-p6 实施).
+- 已决 (2026-11-07 15:40, 维护者选: a 并补充) Q22 契约加一级菜单名, 只有注册了文件菜单动作的插件必填, 没有注册动作的插件不需要该字段; 旧协议按插件显示名建一级菜单 (D21 / T24; explorer-p7 实施, 官方插件升级在 P8).
+- 已决 (2026-11-07 15:40, 维护者选: a) Q23 右滑置顶, 左滑移除, Snackbar 可撤销, RTL 镜像 (D17 / T20; explorer-p6 实施).
+- 已决 (2026-11-07 15:40, 维护者选: a) Q24 点击行为一项共用, 文件夹也适用; 设置页 + 二级页三点菜单; "不再询问" 写入设置 (D17 / T21; explorer-p6 实施).
+- 已决 (2026-11-07 15:40, 维护者选: a 并更正) Q25 自定义菜单项为设置子页, 分组 = 子菜单, 最多三级; 更正: AutoJs4 两项来自 AutoJs4 Runtime 插件, 默认不存在, 安装后是一级菜单项 "AutoJs4" (与其他插件一致, 注册名 "AutoJs4"), 不放进 "更多" (D20 / D21 / T23 / T24; explorer-p7 实施).
+- 已决 (2026-11-07 15:40, 维护者选: a) Q26 两张并行卡片 (explorer-p6 面板, explorer-p7 菜单), 之后 P8 插件升级, P5 最后 (D22).
 
 ## 附录 C 证据等级
 
@@ -283,6 +339,9 @@
 | P4 (实际, explorer-p4; 8cbea453d5 + 第 2 笔证据提交) | `ui/explorer/ExplorerColumnPolicy.kt`, `ui/explorer/ExplorerPathMenuPlacement.kt` (计划外: 面板宽度与 x 的纯对象, 便于单测 RTL), `ui/explorer/ExplorerDialogWidth.kt`, 测试 `ui/explorer/ExplorerColumnPolicyTest.kt` / `ExplorerPathMenuPlacementTest.kt` / `ExplorerDialogWidthTest.kt`, `tools/explorer/device_wide_layout_check.py`, `docs/explorer/evidence/p4-*.png` | `ui/explorer/ExplorerView.kt` (`mColumns`, `onSizeChanged` -> `updateColumns`, 跨格查询改用策略, `isWideLayout`), `ExplorerAdapter.kt` (`rowAtOrNull`), `ExplorerPathMenu.kt` (面板定位, 收藏重命名对话框限宽), `ExplorerDirectoryAccessUi.kt` (目录访问对话框, 特权项文件信息限宽), `PrivilegedBackupUi.kt` (备份主对话框限宽), `.changelog` x 10 + `translation_baseline.json` + 生成的 Markdown 22 个 |
 | P4.6 - P4.8 (实际, explorer-p4b; 2da041eee8 + 第 2 笔证据提交) | `ui/explorer/ExplorerColumnsDialog.kt`, `ui/explorer/ExplorerRowCompaction.kt` 与 `ui/explorer/ExplorerRowLayout.kt` (Q17), `ui/settings/ExplorerColumnsPreference.kt`, 测试 `ui/explorer/ExplorerRowCompactionTest.kt`, `tools/explorer/device_columns_check.py`, `docs/explorer/evidence/p4b-*.png` (10 张) | `core/pref/keys/ExplorerKeys.kt`, `ui/explorer/ExplorerColumnPolicy.kt`, `ExplorerView.kt`, `ExplorerPathMenu.kt`, `ExplorerPathMenuSections.kt`, `ExplorerItemViewHolder.kt` / `ExplorerPageViewHolder.kt` (窄行), `ui/main/scripts/ExplorerFragment.kt`, `res/layout/explorer_file.xml` / `explorer_directory.xml`, `res/xml/fragment_preferences.xml`, `res/values/arrays.xml` / `ids_explorer_path_menu.xml` / `strings_donottranslate.xml`, `strings.xml` x 11, 测试 `ExplorerColumnPolicyTest` / `ExplorerPathMenuSectionsTest` / `ExplorerKeysTest` / `SettingsDomainsTest`, `docs/settings/inventory.md` / `defaults.md`, `tools/settings/classification.json`, `tools/explorer/device_wide_layout_check.py` (自动上限 4, 按条目左缘分列), `.changelog` x 10 + `translation_baseline.json` + 生成的 Markdown 22 个; Q19 (a573ed2f5a + 证据提交): `ExplorerColumnsPreference.kt` 改为 `MaterialPreference`, `ExplorerColumnsDialog.kt` (选项菜单, 去掉提示, 共用摘要与估算), `ExplorerPathMenu.kt`, `fragment_preferences.xml` (两项合并), `strings_donottranslate.xml` / `arrays.xml`, `strings.xml` x 11, 测试 `SettingsDomainsTest` (注释), `.changelog` x 10 + 基线 + Markdown 22 个, `inventory.md` / `defaults.md` / `classification.json`, `device_columns_check.py` (选项菜单与设置页单项), 截图 2 张换新 + 3 张新增 |
 | P5 | `tools/explorer/device_explorer_check.py` | 本文件, `.changelog` x 10 (校对) |
+| P6 (计划, explorer-p6) | `ui/explorer/ExplorerNavigationLayout.kt`, `ui/explorer/ExplorerPathMenuPage.kt`, `ui/explorer/ExplorerShortcutPageView.kt` (二级页列表), `ui/explorer/ExplorerShortcutClickPolicy.kt`, `ui/explorer/ExplorerItemHighlighter.kt`, 对应测试, `tools/explorer/device_panel_check.py`, `docs/explorer/evidence/p6-*.png` | `ui/explorer/ExplorerPathMenu.kt`, `ui/explorer/ExplorerPathMenuSections.kt`, `ui/explorer/ExplorerView.kt` (路径栏长按, 定位高亮, 面板不收起), `model/explorer/ExplorerFavoriteList.kt` / `ExplorerRecentList.kt`, 面板布局 xml; 共用文件 (只暂存自己的 hunk): `core/pref/keys/ExplorerKeys.kt`, `res/xml/fragment_preferences.xml`, `strings.xml` x 11 (含 `text_add_to_favorites` 值改 "添加收藏"), `.changelog` x 10, settings inventory / defaults / baseline |
+| P7 (计划, explorer-p7) | `ui/explorer/ExplorerMenuLayout.kt`, `ui/explorer/ExplorerMenuCustomization.kt` (Json 模型), `ui/settings/ExplorerMenuCustomizationFragment.kt` + 布局, `core/plugin/explorer/ExplorerActionMenuGroupPolicy.kt`, 对应测试, `tools/explorer/device_menu_check.py`, `docs/explorer/evidence/p7-*.png` | `ui/explorer/ExplorerItemViewHolder.kt`, `ui/explorer/ExplorerPageViewHolder.kt` (Q18 (b) 与菜单), `ui/explorer/PrivilegedBackupUi.kt`, `res/menu/menu_script_options.xml`, `core/plugin/explorer/ExplorerActionDescriptor.kt` / `ExplorerActionCatalogParser.kt` / `ExplorerActionRegistry.kt`, `org.autojs.plugin.explorer.api` 模块 (位置由子会话定位), 契约文档; 共用文件同上 (只暂存自己的 hunk). P6 不碰 P7 的新增 / 修改文件, 反之亦然; `ExplorerView.kt` 归 P6, P7 需要时只加独立的小段并先在共享笔记里说明. |
+| P8 (计划, explorer-p8) | 各插件仓库: catalog 加一级菜单名, 版本号, changelog | AutoJs4 Runtime 插件与宿主 shim (T24) |
 
 ## 附录 F 文案与 changelog 清单 (计划)
 
@@ -301,3 +360,9 @@ changelog v6.8.1 (简体中文草稿, 子会话按实际行为定稿):
 - improvement: 文件管理器路径菜单精简, Android/data, Android/obb 与特权编辑备份收入 "更多"
 - improvement: 文件管理器在宽屏设备上限制菜单与对话框宽度, 文件列表按宽度显示多列
 - improvement: "编辑备份" 更名为 "特权编辑备份" 并说明用途
+
+2026-11-07 追加 (P6 / P7, 子会话按实际定稿):
+
+- P6 字符串: 按钮 `text_explorer_favorites_page` ("收藏夹"), `text_explorer_recent_page` ("最近访问"); 第一排 / 第二排按钮的精简文案 (11 种语言, 单行能放下: 后退 / 前进 / 首页 / 上级 / 刷新; 复制路径 / 设为工作目录 / 收藏夹 / 最近访问), `text_add_to_favorites` 值改为 "添加收藏"; 二级页: `text_explorer_shortcut_usage` (使用说明正文), `text_explorer_pin` / `_unpin` / `_remove`, `text_explorer_undo`, `text_explorer_click_action` + 三个候选 + `summary_...`, `text_explorer_click_action_ask_title` / `_dont_ask_again`, `text_explorer_recent_records_directories` + `summary_...`, `text_explorer_path_copied`.
+- P7 字符串: `text_explorer_menu_more` ("更多", 若无现成), `text_explorer_customize_menu` ("自定义菜单项") + 子页标题 / 分组操作 / 恢复默认 / 来源插件 "%1$s" 文案, `text_autojs4` ("AutoJs4"), 特权编辑备份对话框三点菜单两项沿用现有字符串.
+- changelog v6.8.1 草稿: feature 文件管理器收藏夹与最近访问改为二级页 (排序, 置顶, 移除, 点击行为可设置); feature 文件菜单可自定义 (排序, 显隐, 分组), 插件动作按插件归入一级菜单; improvement 路径菜单按钮改为两排并精简文案; improvement 路径菜单在打开对话框或设置页后保持展开状态; improvement 顶部路径栏长按复制路径; improvement 文件菜单精简, 版本历史 / 发送 / 用其他应用打开 收入 "更多"; improvement 特权编辑备份对话框整理.
