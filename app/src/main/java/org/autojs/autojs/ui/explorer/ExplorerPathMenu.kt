@@ -11,15 +11,15 @@ import android.text.TextUtils
 import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.PopupWindow
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -29,6 +29,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.doOnNextLayout
+import androidx.core.view.isVisible
 import com.afollestad.materialdialogs.MaterialDialog
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -38,17 +40,16 @@ import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerPage
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
-import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerPage
 import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.common.ScriptOperations
-import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.FavoriteAction
-import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.FavoriteRow
+import org.autojs.autojs.ui.explorer.ExplorerNavigationLayout.Button as NavigationButton
+import org.autojs.autojs.ui.explorer.ExplorerPathMenuPage.Action
+import org.autojs.autojs.ui.explorer.ExplorerPathMenuPage.Outcome
+import org.autojs.autojs.ui.explorer.ExplorerPathMenuPage.Page
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.Layout
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.MoreRow
-import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.RecentRow
-import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.RecentToggle
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.Section
 import org.autojs.autojs.ui.settings.PreferencesActivity
 import org.autojs.autojs.util.ClipboardUtils
@@ -65,36 +66,53 @@ import kotlin.math.roundToInt
 
 /**
  * A width-constrained, scrollable panel anchored below the path row, also usable in file dialogs. Its sections come
- * from [ExplorerPathMenuSections] (docs/explorer/ROADMAP.md D5 / D6 / D9, T13); this class renders them and keeps the
- * disk off the main thread: storage volumes, the favorites that no longer exist and the pruning of the recent items
- * are read on an IO thread after the panel shows, and the panel is rendered again with the results.
+ * from [ExplorerPathMenuSections] (docs/explorer/ROADMAP.md D5 / D6 / D9 / D19, T13 / T22); this class renders them
+ * and keeps the disk off the main thread: storage volumes, the favorites that no longer exist and the pruning of the
+ * recent items are read on an IO thread after the panel shows, and the panel is rendered again with the results.
  *
- * zh-CN: 锚在路径行下方的限宽可滚动面板, 文件对话框中同样可用. 区段由 [ExplorerPathMenuSections] 给出 (ROADMAP D5 / D6 / D9,
- * T13), 本类负责渲染, 并且不在主线程读磁盘: 存储卷, 已不存在的收藏以及最近访问的剔除在面板显示后于 IO 线程读取, 完成后重新渲染.
+ * The panel outlives the dialogs it opens (D14 / D16, T19, [ExplorerPathMenuPage]): actions that change the current
+ * path close it, actions that open a dialog or the settings page keep it, and it renders again when its window gets the
+ * focus back, so that it shows the new state with "More", the scroll position and the page as they were. The favorites
+ * and the recent items open as second-level pages inside the same panel ([ExplorerShortcutPageView], D17).
+ *
+ * zh-CN: 锚在路径行下方的限宽可滚动面板, 文件对话框中同样可用. 区段由 [ExplorerPathMenuSections] 给出 (ROADMAP D5 / D6 / D9 /
+ * D19, T13 / T22), 本类负责渲染, 并且不在主线程读磁盘: 存储卷, 已不存在的收藏以及最近访问的剔除在面板显示后于 IO 线程读取, 完成后
+ * 重新渲染.
+ *
+ * 面板在其打开的对话框之后仍然保留 (D14 / D16, T19, [ExplorerPathMenuPage]): 改变当前路径的操作收起面板, 打开对话框或设置页的操作
+ * 保留面板, 面板窗口重新获得焦点时重新渲染, 以显示新的状态, 同时 "更多" 的展开, 滚动位置与所在页保持不变. 收藏夹与最近访问作为
+ * 同一面板内的二级页打开 ([ExplorerShortcutPageView], D17).
  */
 internal class ExplorerPathMenu(
     private val explorer: ExplorerView,
     private val anchor: View,
     private val trigger: View,
-) {
+) : ExplorerShortcutPageView.Host {
     private val context: Context get() = anchor.context
     private var popup: PopupWindow? = null
+    private var root: FrameLayout? = null
     private var body: LinearLayout? = null
     private var scroll: ScrollView? = null
+    private var shortcutPage: ExplorerShortcutPageView? = null
+    private val state = ExplorerPathMenuPage()
+    private var dismissOutcome = Outcome.DISMISS
+    private var lostFocus = false
     private var panelWidth = 0
     private var panelMaxHeight = 0
     private var loadRequest: Disposable? = null
     private var backupsRequest: Disposable? = null
     private var storageEntries: List<ExplorerStorageEntry>? = null
     private var storageFailed = false
-    private var missingFavorites: Set<String> = emptySet()
     private var backupsAvailable: Boolean? = null
-    private var recentExpanded = false
-    private val foregroundColor get() = themeColor(android.R.attr.textColorPrimary, R.color.text_color_primary)
-    private val secondary get() = themeColor(android.R.attr.textColorSecondary, R.color.text_color_primary_alpha_70)
-    private val categoryColor get() = context.getColor(R.color.explorer_category_operation_button)
+
+    override var missingFavorites: Set<String> = emptySet()
+        private set
+
+    override val foregroundColor get() = themeColor(android.R.attr.textColorPrimary, R.color.text_color_primary)
+    override val secondaryColor get() = themeColor(android.R.attr.textColorSecondary, R.color.text_color_primary_alpha_70)
+    override val categoryColor get() = context.getColor(R.color.explorer_category_operation_button)
     private val surface get() = context.getColor(R.color.item_background_dark)
-    private val accent: Int
+    override val accentColor: Int
         get() {
             val theme = ThemeColorManager.colorPrimary
             return if (ColorUtils.calculateContrast(theme, surface) >= 3.0) theme
@@ -107,7 +125,10 @@ internal class ExplorerPathMenu(
         if (isShowing) dismiss() else show()
     }
 
-    fun dismiss() {
+    fun dismiss() = dismiss(Outcome.DISMISS)
+
+    private fun dismiss(outcome: Outcome) {
+        dismissOutcome = outcome
         disposeRequests()
         popup?.dismiss()
         popup = null
@@ -118,6 +139,34 @@ internal class ExplorerPathMenu(
         loadRequest = null
         backupsRequest?.dispose()
         backupsRequest = null
+    }
+
+    /**
+     * Runs [block] with the effect of [action] on the panel (T19): closed first, kept, or closed now to open again in the
+     * same state after an input dialog ([resume]).
+     * zh-CN: 以 [action] 对面板的影响执行 [block] (T19): 先收起, 保留, 或现在收起并在输入对话框之后按原状态重新打开 ([resume]).
+     */
+    override fun run(action: Action, block: () -> Unit) {
+        when (state.outcomeOf(action)) {
+            Outcome.KEEP -> block()
+            Outcome.DISMISS -> {
+                dismiss()
+                block()
+            }
+            Outcome.SUSPEND -> {
+                saveScroll()
+                dismiss(Outcome.SUSPEND)
+                block()
+            }
+        }
+    }
+
+    /**
+     * Opens the panel again in the state it was closed in for an input dialog; nothing when it was not.
+     * zh-CN: 按为输入对话框收起时的状态重新打开面板; 并非如此收起时不做任何事.
+     */
+    fun resume() {
+        if (state.isSuspended && !isShowing) show()
     }
 
     private fun show() {
@@ -140,54 +189,84 @@ internal class ExplorerPathMenu(
         val width = placement.width
         val availableHeight = frame.bottom - screen[1] - anchor.height - dp(12)
         if (availableHeight <= 0) return
+        state.resume()
         panelWidth = width
         panelMaxHeight = availableHeight
         storageEntries = null
         storageFailed = false
         missingFavorites = emptySet()
         backupsAvailable = null
+        lostFocus = false
 
         // The path row already identifies the current location. Keep the popup a compact
         // continuation of the file list, without repeating its path or adding a large header.
+        val container = FrameLayout(context).apply {
+            id = R.id.explorer_menu_panel
+            clipToOutline = true
+            background = rounded(surface, 4)
+        }
+        root = container
         val content = column().apply { setPadding(0, dp(4), 0, dp(4)) }
         body = content
         val scrollView = ScrollView(context).apply {
-            id = R.id.explorer_menu_panel
+            id = R.id.explorer_menu_home_page
             isFillViewport = false
-            clipToOutline = true
-            background = rounded(surface, 4)
             addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
         scroll = scrollView
+        container.addView(scrollView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         render()
-        scrollView.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(availableHeight, View.MeasureSpec.AT_MOST))
-        val panel = PopupWindow(scrollView, width, scrollView.measuredHeight.coerceAtMost(availableHeight), true).apply {
+        showPage(state.page)
+        container.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(availableHeight, View.MeasureSpec.AT_MOST))
+        val panel = PopupWindow(container, width, container.measuredHeight.coerceAtMost(availableHeight), true).apply {
             isOutsideTouchable = true
             setBackgroundDrawable(rounded(surface, 4))
             elevation = dp(3).toFloat()
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             setOnDismissListener {
+                val outcome = dismissOutcome
+                dismissOutcome = Outcome.DISMISS
+                if (outcome == Outcome.SUSPEND) saveScroll()
+                state.onDismissed(outcome)
                 disposeRequests()
+                container.viewTreeObserver.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(focusListener)
                 popup = null
+                root = null
                 body = null
                 scroll = null
+                shortcutPage = null
                 trigger.isSelected = false
                 trigger.requestFocus()
             }
         }
         popup = panel
         trigger.isSelected = true
-        ViewCompat.setAccessibilityPaneTitle(scrollView, context.getString(R.string.text_explorer_path_menu))
+        container.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
         panel.showAtLocation(anchor, Gravity.TOP or Gravity.LEFT, placement.x, window[1] + anchor.height + dp(2))
-        scrollView.pivotY = 0f
-        scrollView.alpha = 0f
-        scrollView.translationY = -dp(8).toFloat()
-        scrollView.scaleY = 0.97f
-        scrollView.animate().alpha(1f).translationY(0f).scaleY(1f).setDuration(160).setInterpolator(DecelerateInterpolator()).start()
+        restoreScroll()
+        container.pivotY = 0f
+        container.alpha = 0f
+        container.translationY = -dp(8).toFloat()
+        container.scaleY = 0.97f
+        container.animate().alpha(1f).translationY(0f).scaleY(1f).setDuration(160).setInterpolator(DecelerateInterpolator()).start()
         load(panel)
         if (MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.get()) loadBackupsAvailability()
+    }
+
+    // A dialog, a menu or another screen opened from the panel takes the focus; when it comes back, the panel shows what
+    // changed meanwhile (access method, extensions, columns, working directory, settings, favorites) as it was (T19).
+    // zh-CN: 从面板打开的对话框, 菜单或其他界面会取走焦点; 焦点回来时, 面板按原样显示期间发生的变化 (访问方式, 扩展名, 列数,
+    // 工作目录, 设置, 收藏) (T19).
+    private val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+        if (!hasFocus) {
+            lostFocus = true
+        } else if (lostFocus && isShowing) {
+            lostFocus = false
+            refresh()
+            shortcutPage?.reload()
+        }
     }
 
     // Storage volumes, missing favorites (appendix B Q4 (a): kept and greyed out) and the pruning of the recent items
@@ -211,6 +290,7 @@ internal class ExplorerPathMenu(
                 storageFailed = loaded.storage == null
                 missingFavorites = loaded.missingFavorites
                 refresh()
+                shortcutPage?.reload()
             }, {
                 if (popup !== panel) return@subscribe
                 storageFailed = true
@@ -218,26 +298,73 @@ internal class ExplorerPathMenu(
             })
     }
 
-    /** Renders the panel again from the stored lists and resizes it. zh-CN: 按存储的列表重新渲染面板并调整大小. */
+    /**
+     * Renders the home page again from the stored lists, keeping its scroll position, and resizes the panel.
+     * zh-CN: 按存储的列表重新渲染主页并保持其滚动位置, 然后调整面板大小.
+     */
     private fun refresh() {
         if (!isShowing) return
+        val scrollView = scroll
+        val y = scrollView?.scrollY ?: 0
         render()
         resize()
+        scrollView?.post { if (scroll === scrollView && state.page == Page.HOME) scrollView.scrollTo(0, y) }
+    }
+
+    override fun contentChanged() = resize()
+
+    override fun back() {
+        saveScroll()
+        if (!state.back()) return
+        showPage(Page.HOME)
+        resize()
+        restoreScroll()
+    }
+
+    private fun openPage(page: Page) {
+        saveScroll()
+        if (!state.open(page)) return
+        showPage(page)
+        resize()
+    }
+
+    /** Shows [page] in the panel. zh-CN: 在面板中显示 [page]. */
+    private fun showPage(page: Page) {
+        val container = root ?: return
+        shortcutPage?.let(container::removeView)
+        shortcutPage = null
+        scroll?.isVisible = page == Page.HOME
+        if (page != Page.HOME) {
+            val view = ExplorerShortcutPageView(context, explorer, page, this)
+            container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            shortcutPage = view
+        }
+        ViewCompat.setAccessibilityPaneTitle(
+            container,
+            context.getString(
+                when (page) {
+                    Page.HOME -> R.string.text_explorer_path_menu
+                    Page.FAVORITES -> R.string.text_explorer_favorites
+                    Page.RECENT -> R.string.text_explorer_recent
+                },
+            ),
+        )
+    }
+
+    private fun saveScroll() {
+        if (state.page == Page.HOME) scroll?.let { state.saveScroll(it.scrollY) } else shortcutPage?.let { state.saveScroll(it.scrollOffset) }
+    }
+
+    private fun restoreScroll() {
+        val y = state.scrollY
+        if (y <= 0) return
+        if (state.page == Page.HOME) scroll?.let { view -> view.post { view.scrollTo(0, y) } } else shortcutPage?.restoreScroll(y)
     }
 
     private fun render() {
         val content = body ?: return
         val page = explorer.currentPageState.page ?: return
-        val workingDirectory = WorkingDirectoryUtils.path
-        val favorites = ExplorerKeys.favorites().entries
         val input = ExplorerPathMenuSections.Input(
-            workingDirectory = workingDirectory,
-            favorites = favorites,
-            recent = ExplorerKeys.recentItems().entries,
-            recentHistoryEnabled = ExplorerKeys.EXPLORER_RECENT_HISTORY.get(),
-            listsFiles = explorer.pathMenuListsFiles,
-            missingFavorites = missingFavorites,
-            recentExpanded = recentExpanded,
             moreExpanded = MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.get(),
             showsColumns = explorer.followsColumnSettings,
         )
@@ -245,14 +372,10 @@ internal class ExplorerPathMenu(
         content.removeAllViews()
         layout.sections.forEach { section ->
             when (section) {
-                Section.NAVIGATION -> content.addView(navigationRow())
-                Section.PATH_ACTIONS -> content.addView(pathActionsRow(page, workingDirectory, favorites))
-                Section.FAVORITES -> content.addView(favoritesSection(layout))
-                Section.RECENT -> content.addView(recentSection(layout, ExplorerPathMenuSections.recentCount(input)))
+                Section.NAVIGATION -> navigationRows(page).forEach(content::addView)
                 Section.STORAGE -> content.addView(storageSection(page))
                 Section.ACCESS_MODE -> content.addView(settingRow(R.string.text_explorer_access_mode, explorer.directoryAccessLabel) {
-                    dismiss()
-                    explorer.showDirectoryAccessOptions()
+                    run(Action.DIALOG) { explorer.showDirectoryAccessOptions() }
                 })
                 Section.HIDDEN_FILES -> content.addView(hiddenFilesSwitch())
                 Section.EXTENSIONS -> content.addView(extensionRow())
@@ -264,195 +387,94 @@ internal class ExplorerPathMenu(
         if (popup != null && MoreRow.PRIVILEGED_BACKUPS in layout.moreRows) loadBackupsAvailability()
     }
 
-    private fun navigationRow() = actionRow().apply {
-        addView(action(R.id.explorer_menu_back, R.string.text_back, R.drawable.ic_explorer_back, explorer.canNavigateBackFromPathMenu()) {
-            explorer.goBackFromPathMenu()
-        }, weighted())
-        addView(action(R.id.explorer_menu_forward, R.string.text_explorer_forward, R.drawable.ic_explorer_forward, explorer.canGoForward()) {
-            explorer.goForward()
-        }, weighted())
-        addView(action(R.id.explorer_menu_up, R.string.text_explorer_up, R.drawable.ic_explorer_up, explorer.canGoUp()) {
-            explorer.goUp()
-        }, weighted())
-        addView(action(R.id.explorer_menu_refresh, R.string.text_refresh, R.drawable.ic_explorer_refresh) {
-            explorer.refreshFromPathMenu()
-        }, weighted())
+    // D19 / T22: two rows of buttons, laid out by ExplorerNavigationLayout; the visible texts are short, TalkBack reads
+    // the full names.
+    // zh-CN: D19 / T22: 两排按钮, 按 ExplorerNavigationLayout 排列; 可见文字为简称, TalkBack 朗读完整名称.
+    private fun navigationRows(page: ExplorerPage): List<View> = ExplorerNavigationLayout.rows.map { row ->
+        ExplorerNavigationRowView(context, row).apply {
+            setPadding(dp(4), dp(2), dp(4), dp(2))
+            row.buttons.forEach { button -> addView(navigationButton(button, row, page)) }
+        }
     }
 
-    private fun pathActionsRow(page: ExplorerPage, workingDirectory: String, favorites: List<ExplorerFavoriteList.Entry>) = actionRow().apply {
-        addView(action(R.id.explorer_menu_home, R.string.text_explorer_home, R.drawable.ic_explorer_home) {
-            explorer.navigateToPath(WorkingDirectoryUtils.path)
-        }, weighted())
-        addView(action(R.id.explorer_menu_copy_path, R.string.text_copy_path, R.drawable.ic_content_copy_black_24dp, page !is ArchiveExplorerPage) {
+    private fun navigationButton(button: NavigationButton, row: ExplorerNavigationLayout.Row, page: ExplorerPage): View = when (button) {
+        NavigationButton.BACK -> navigationButton(
+            R.id.explorer_menu_back, row, R.string.text_explorer_nav_back, R.string.text_back, R.drawable.ic_explorer_back,
+            explorer.canNavigateBackFromPathMenu(), Action.NAVIGATE,
+        ) { explorer.goBackFromPathMenu() }
+        NavigationButton.FORWARD -> navigationButton(
+            R.id.explorer_menu_forward, row, R.string.text_explorer_nav_forward, R.string.text_explorer_forward, R.drawable.ic_explorer_forward,
+            explorer.canGoForward(), Action.NAVIGATE,
+        ) { explorer.goForward() }
+        NavigationButton.HOME -> navigationButton(
+            R.id.explorer_menu_home, row, R.string.text_explorer_nav_home, R.string.text_explorer_home, R.drawable.ic_explorer_home,
+            true, Action.NAVIGATE,
+        ) { explorer.navigateToPath(WorkingDirectoryUtils.path) }
+        NavigationButton.UP -> navigationButton(
+            R.id.explorer_menu_up, row, R.string.text_explorer_nav_up, R.string.text_explorer_up, R.drawable.ic_explorer_up,
+            explorer.canGoUp(), Action.NAVIGATE,
+        ) { explorer.goUp() }
+        NavigationButton.REFRESH -> navigationButton(
+            R.id.explorer_menu_refresh, row, R.string.text_explorer_nav_refresh, R.string.text_refresh, R.drawable.ic_explorer_refresh,
+            true, Action.NAVIGATE,
+        ) { explorer.refreshFromPathMenu() }
+        NavigationButton.COPY_PATH -> navigationButton(
+            R.id.explorer_menu_copy_path, row, R.string.text_explorer_nav_copy_path, R.string.text_copy_path, R.drawable.ic_content_copy_black_24dp,
+            page !is ArchiveExplorerPage, Action.COPY_PATH,
+        ) {
             ClipboardUtils.setClip(context, page.path)
             ViewUtils.showToast(context, R.string.text_already_copied_to_clip)
-        }, weighted())
-        addView(action(R.id.explorer_menu_set_home, R.string.text_set_as_working_dir, R.drawable.ic_explorer_set_home, explorer.canSetCurrentAsWorkingDirectory()) {
-            ScriptOperations(context, explorer, page).setAsWorkingDir(page.toScriptFile())
-        }, weighted())
-        // D4 / appendix A: the fourth action adds or removes the current directory; the panel stays open and shows the change.
-        // zh-CN: D4 / 附录 A: 第四个动作收藏或取消收藏当前目录; 面板保持打开并显示变化.
-        val plain = ExplorerRecentRecordPolicy.kindOf(page) == ExplorerRecentRecordPolicy.Kind.DIRECTORY
-        val state = ExplorerPathMenuSections.favoriteActionFor(page.path, plain, workingDirectory, favorites)
-        val removes = state == FavoriteAction.REMOVE
-        addView(action(
-            R.id.explorer_menu_favorite,
-            if (removes) R.string.text_remove_from_favorites else R.string.text_add_to_favorites,
-            if (removes) R.drawable.ic_explorer_favorite else R.drawable.ic_explorer_favorite_border,
-            state != FavoriteAction.UNAVAILABLE,
-            dismissOnClick = false,
-        ) {
-            if (removes) explorer.removeFavorite(page.path) else explorer.addFavorite(page.path, directory = true)
-            refresh()
-        }, weighted())
-    }
-
-    private fun favoritesSection(layout: Layout) = column().apply {
-        id = R.id.explorer_menu_favorites
-        addView(sectionHeader(R.string.text_explorer_favorites, R.drawable.ic_explorer_favorite))
-        layout.favorites.forEachIndexed { index, row ->
-            addView(favoriteRow(row, layout.favorites.getOrNull(index - 1)?.takeUnless { it.workingDirectory }))
         }
-        if (layout.showFavoritesHint) addView(label(R.string.text_explorer_favorites_empty_hint, 12f).apply {
-            setTextColor(secondary)
-            minHeight = dp(36)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(6))
-        })
+        NavigationButton.SET_WORKING_DIRECTORY -> navigationButton(
+            R.id.explorer_menu_set_home, row, R.string.text_explorer_nav_set_working_dir, R.string.text_set_as_working_dir, R.drawable.ic_explorer_set_home,
+            explorer.canSetCurrentAsWorkingDirectory(), Action.DIALOG,
+        ) { ScriptOperations(context, explorer, page).setAsWorkingDir(page.toScriptFile()) }
+        NavigationButton.FAVORITES -> navigationButton(
+            R.id.explorer_menu_favorites, row, R.string.text_explorer_favorites, R.string.text_explorer_favorites, R.drawable.ic_explorer_favorite,
+            true, Action.IN_PANEL,
+        ) { openPage(Page.FAVORITES) }
+        NavigationButton.RECENT -> navigationButton(
+            R.id.explorer_menu_recent, row, R.string.text_explorer_recent, R.string.text_explorer_recent, R.drawable.ic_explorer_recent,
+            true, Action.IN_PANEL,
+        ) { openPage(Page.RECENT) }
     }
 
-    private fun favoriteRow(row: FavoriteRow, previous: FavoriteRow?): View {
-        val icon = when {
-            row.workingDirectory -> R.drawable.ic_explorer_home
-            row.directory -> R.drawable.ic_explorer_folder
-            else -> R.drawable.ic_explorer_file
-        }
-        val parent = displayParent(row.path)
-        val second = if (row.missing) context.getString(R.string.text_explorer_favorite_path_missing, parent) else parent
-        return entryRow(icon, row.name, second, dimmed = row.missing, highlighted = row.workingDirectory).apply {
-            setOnClickListener {
-                if (row.missing) {
-                    ViewUtils.showToast(context, context.getString(R.string.text_explorer_favorite_path_missing, row.path))
-                    return@setOnClickListener
-                }
-                dismiss()
-                if (row.directory) explorer.navigateToPath(row.path) else explorer.openFileShortcut(row.path)
-            }
-            // The working directory row is fixed (D5): no menu.
-            // zh-CN: 工作目录行固定 (D5): 没有菜单.
-            if (!row.workingDirectory) setOnLongClickListener { view ->
-                showFavoriteMenu(view, row, previous)
-                true
-            }
-        }
-    }
-
-    private fun showFavoriteMenu(anchorView: View, row: FavoriteRow, previous: FavoriteRow?) {
-        PopupMenu(context, anchorView).apply {
-            menu.add(Menu.NONE, MENU_RENAME, 0, R.string.text_rename)
-            if (row.canMoveUp && previous != null) menu.add(Menu.NONE, MENU_MOVE_UP, 1, R.string.text_explorer_favorite_move_up)
-            menu.add(Menu.NONE, MENU_REMOVE, 2, R.string.text_remove_from_favorites)
-            setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    MENU_RENAME -> showRenameDialog(row)
-                    MENU_MOVE_UP -> {
-                        if (previous != null) ExplorerKeys.editFavorites { ExplorerPathMenuSections.moveUpPast(it, row.path, previous.path) }
-                        refresh()
-                    }
-                    MENU_REMOVE -> {
-                        explorer.removeFavorite(row.path)
-                        refresh()
-                    }
-                }
-                true
-            }
-        }.show()
-    }
-
-    private fun showRenameDialog(row: FavoriteRow) {
-        // The input dialog needs the keyboard, which the focusable popup would hold back.
-        // zh-CN: 输入对话框需要软键盘, 可获得焦点的弹窗会挡住它, 因此先关闭面板.
-        dismiss()
-        MaterialDialog.Builder(context)
-            .title(R.string.text_rename)
-            .input(context.getString(R.string.text_explorer_favorite_rename_hint), row.name, true) { _, input ->
-                ExplorerKeys.editFavorites { it.rename(row.path, input.toString()) }
-            }
-            .negativeText(R.string.dialog_button_cancel)
-            .positiveText(R.string.dialog_button_confirm)
-            .showAdaptive()
-            .also(ExplorerDialogWidth::apply)
-    }
-
-    private fun recentSection(layout: Layout, total: Int) = column().apply {
-        id = R.id.explorer_menu_recent
-        addView(sectionHeader(R.string.text_explorer_recent, R.drawable.ic_explorer_recent).also { header ->
-            header.addView(label(R.string.text_clear, 12f).apply {
-                setTextColor(categoryColor)
-                gravity = Gravity.CENTER
-                minWidth = dp(48)
-                minHeight = dp(36)
-                setPadding(dp(12), 0, dp(12), 0)
-                background = ripple()
-                isFocusable = true
-                setOnClickListener {
-                    ExplorerKeys.clearRecentItems()
-                    recentExpanded = false
-                    refresh()
-                }
-                buttonRole(this)
-            }, LinearLayout.LayoutParams(-2, -2))
-        })
-        layout.recent.forEach { addView(recentRow(it)) }
-        layout.recentToggle?.let { toggle ->
-            addView(label(
-                if (toggle == RecentToggle.SHOW_ALL) context.getString(R.string.text_explorer_recent_show_all, total)
-                else context.getString(R.string.text_explorer_recent_show_less),
-                12f,
-            ).apply {
-                setTextColor(categoryColor)
-                gravity = Gravity.CENTER
-                minHeight = dp(40)
-                background = ripple()
-                isFocusable = true
-                setOnClickListener {
-                    recentExpanded = toggle == RecentToggle.SHOW_ALL
-                    refresh()
-                }
-                buttonRole(this)
-            }, LinearLayout.LayoutParams(-1, -2))
-        }
-    }
-
-    private fun recentRow(row: RecentRow): View {
-        val name = ExplorerFavoriteList.fileNameOf(row.path)
-        return entryRow(if (row.directory) R.drawable.ic_explorer_folder else R.drawable.ic_explorer_file, name, displayParent(row.path)).apply {
-            setOnClickListener {
-                dismiss()
-                if (row.directory) explorer.navigateToPath(row.path) else explorer.openFileShortcut(row.path)
-            }
-            setOnLongClickListener { view ->
-                showRecentMenu(view, row)
-                true
-            }
-        }
-    }
-
-    private fun showRecentMenu(anchorView: View, row: RecentRow) {
-        val favorites = ExplorerKeys.favorites()
-        val home = ExplorerFavoriteList.normalizePath(WorkingDirectoryUtils.path)
-        PopupMenu(context, anchorView).apply {
-            if (row.path !in favorites && row.path != home) menu.add(Menu.NONE, MENU_ADD_FAVORITE, 0, R.string.text_add_to_favorites)
-            menu.add(Menu.NONE, MENU_REMOVE, 1, R.string.text_explorer_recent_remove)
-            setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    MENU_ADD_FAVORITE -> explorer.addFavorite(row.path, row.directory)
-                    MENU_REMOVE -> ExplorerKeys.editRecentItems { it.remove(row.path) }
-                }
-                refresh()
-                true
-            }
-        }.show()
+    /**
+     * A button of [row]: a fixed 24dp icon over a text area of the row's lines whose text starts at the top (D19).
+     * zh-CN: [row] 的一个按钮: 固定 24dp 的图标, 下方为该排行数的文字区, 文字从顶部排起 (D19).
+     */
+    private fun navigationButton(
+        id: Int, row: ExplorerNavigationLayout.Row, text: Int, description: Int, icon: Int,
+        enabled: Boolean, action: Action, block: () -> Unit,
+    ): View = column().apply {
+        this.id = id
+        gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+        minimumHeight = dp(48)
+        setPadding(dp(4), dp(6), dp(4), dp(6))
+        background = ripple()
+        contentDescription = context.getString(description)
+        isEnabled = enabled
+        alpha = if (enabled) 1f else DISABLED_ALPHA
+        isFocusable = true
+        setOnClickListener { run(action, block) }
+        buttonRole(this)
+        addView(ImageView(context).apply {
+            setImageResource(icon)
+            imageTintList = ColorStateList.valueOf(categoryColor)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(ExplorerNavigationLayout.ICON_DP), dp(ExplorerNavigationLayout.ICON_DP)))
+        addView(label(text, 12f).apply {
+            this.id = R.id.explorer_menu_button_text
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+            includeFontPadding = false
+            if (row.lines == 1) isSingleLine = true else setLines(row.lines)
+            ellipsize = TextUtils.TruncateAt.END
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            // WRAP_CONTENT, not MATCH_PARENT: a vertical LinearLayout measured AT_MOST (the buttons of the second row)
+            // leaves MATCH_PARENT children out of its own width, which made those buttons as narrow as their icons.
+            // zh-CN: 用 WRAP_CONTENT 而非 MATCH_PARENT: 按 AT_MOST 测量的竖向 LinearLayout (第二排按钮) 计算自身宽度时不计
+            // MATCH_PARENT 子视图, 会使这些按钮只有图标那么窄.
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
     }
 
     private fun storageSection(page: ExplorerPage) = column().apply {
@@ -489,16 +511,18 @@ internal class ExplorerPathMenu(
         background = ripple()
         isChecked = ExplorerKeys.isHiddenFilesShown
         val checked = intArrayOf(android.R.attr.state_checked)
-        thumbTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(accent, secondary))
-        trackTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(ColorUtils.setAlphaComponent(accent, 90), ColorUtils.setAlphaComponent(secondary, 55)))
+        thumbTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(accentColor, secondaryColor))
+        trackTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(ColorUtils.setAlphaComponent(accentColor, 90), ColorUtils.setAlphaComponent(secondaryColor, 55)))
         setOnCheckedChangeListener { _, checkedValue ->
-            ExplorerKeys.HIDDEN_FILES.set(context.getString(if (checkedValue) R.string.key_hidden_files_show else R.string.key_hidden_files_not_show))
-            explorer.refreshFromPathMenu()
+            run(Action.IN_PANEL) {
+                ExplorerKeys.HIDDEN_FILES.set(context.getString(if (checkedValue) R.string.key_hidden_files_show else R.string.key_hidden_files_not_show))
+                explorer.refreshFromPathMenu()
+            }
         }
     }
 
     private fun extensionRow() = settingRow(R.string.text_file_extensions_title, extensionSummary()) {
-        showExtensions()
+        run(Action.DIALOG) { showExtensions() }
     }.apply {
         id = R.id.explorer_menu_extensions
         contentDescription = "${context.getString(R.string.text_file_extensions_title)}, ${context.resources.getStringArray(R.array.values_file_extensions)[extensionIndex()]}"
@@ -509,16 +533,16 @@ internal class ExplorerPathMenu(
     private fun columnsRow(): LinearLayout {
         val summary = ExplorerColumnsDialog.summary(context, explorer.columnSettings, explorer.columnCounts())
         return settingRow(R.string.text_explorer_columns, summary) {
-            dismiss()
-            ExplorerColumnsDialog.show(explorer)
+            run(Action.DIALOG) { ExplorerColumnsDialog.show(explorer) }
         }.apply {
             id = R.id.explorer_menu_columns
             contentDescription = "${context.getString(R.string.text_explorer_columns)}, $summary"
         }
     }
 
-    // D6: "More" keeps the rarely used rows, collapsed by default and remembered (T9).
-    // zh-CN: D6: "更多" 收纳不常用的行, 默认收起并记住展开状态 (T9).
+    // D6: "More" keeps the rarely used rows, collapsed by default and remembered (T9); expanding it scrolls to the end
+    // so that its rows are in view (D14).
+    // zh-CN: D6: "更多" 收纳不常用的行, 默认收起并记住展开状态 (T9); 展开后滚动到末尾, 让展开的行可见 (D14).
     private fun moreSection(page: ExplorerPage, layout: Layout) = column().apply {
         val expanded = layout.moreRows.isNotEmpty()
         addView(row().apply {
@@ -528,10 +552,7 @@ internal class ExplorerPathMenu(
             setPadding(dp(12), dp(6), dp(12), dp(6))
             background = ripple()
             isFocusable = true
-            setOnClickListener {
-                MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.set(!expanded)
-                refresh()
-            }
+            setOnClickListener { run(Action.IN_PANEL) { toggleMore(!expanded) } }
             buttonRole(this)
             addView(label(R.string.text_explorer_more, 14f), weighted())
             addView(ImageView(context).apply {
@@ -558,11 +579,25 @@ internal class ExplorerPathMenu(
                 MoreRow.FILE_MANAGER_SETTINGS -> {
                     addView(divider())
                     addView(settingRow(R.string.text_explorer_file_manager_settings, null) {
-                        dismiss()
-                        PreferencesActivity.launch(context, PreferencesActivity.Category.FILE_MANAGER)
+                        run(Action.SETTINGS) { PreferencesActivity.launch(context, PreferencesActivity.Category.FILE_MANAGER) }
                     }.apply { id = R.id.explorer_menu_file_manager_settings })
                 }
             }
+        }
+    }
+
+    private fun toggleMore(expand: Boolean) {
+        MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.set(expand)
+        val scrollView = scroll ?: return
+        val content = body ?: return
+        val y = scrollView.scrollY
+        render()
+        resize()
+        when (state.scrollAfterMore(expand)) {
+            ExplorerPathMenuPage.Scroll.END -> content.doOnNextLayout {
+                scrollView.post { if (scroll === scrollView) scrollView.smoothScrollTo(0, content.height) }
+            }
+            ExplorerPathMenuPage.Scroll.KEEP -> scrollView.post { if (scroll === scrollView) scrollView.scrollTo(0, y) }
         }
     }
 
@@ -579,8 +614,7 @@ internal class ExplorerPathMenu(
         setPadding(dp(8), dp(4), dp(8), dp(4))
         isFocusable = true
         setOnClickListener {
-            dismiss()
-            explorer.navigateToPath(File(EnvironmentUtils.externalStorageDirectory, "Android/$directory").path)
+            run(Action.NAVIGATE) { explorer.navigateToPath(File(EnvironmentUtils.externalStorageDirectory, "Android/$directory").path) }
         }
         buttonRole(this)
     }
@@ -600,13 +634,14 @@ internal class ExplorerPathMenu(
             background = ripple()
             isFocusable = true
             setOnClickListener {
-                dismiss()
-                PrivilegedBackupUi.show(explorer, directory = page.path.takeUnless { page is ArchiveExplorerPage }, mode = explorer.privilegedAccessMode)
+                run(Action.DIALOG) {
+                    PrivilegedBackupUi.show(explorer, directory = page.path.takeUnless { page is ArchiveExplorerPage }, mode = explorer.privilegedAccessMode)
+                }
             }
             buttonRole(this)
             val texts = column()
             texts.addView(label(R.string.text_privileged_backups, 14f))
-            texts.addView(label(summary, 11f).apply { setTextColor(secondary) })
+            texts.addView(label(summary, 11f).apply { setTextColor(secondaryColor) })
             texts.alpha = if (unavailable) DIMMED_ALPHA else 1f
             addView(texts, weighted())
             addView(chevron())
@@ -637,9 +672,9 @@ internal class ExplorerPathMenu(
 
     private fun resize() {
         val panel = popup ?: return
-        val scrollView = scroll ?: return
-        scrollView.measure(View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(panelMaxHeight, View.MeasureSpec.AT_MOST))
-        panel.update(panelWidth, scrollView.measuredHeight.coerceAtMost(panelMaxHeight))
+        val container = root ?: return
+        container.measure(View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(panelMaxHeight, View.MeasureSpec.AT_MOST))
+        panel.update(panelWidth, container.measuredHeight.coerceAtMost(panelMaxHeight))
     }
 
     private fun storageRow(entry: ExplorerStorageEntry, selected: Boolean): View {
@@ -650,16 +685,13 @@ internal class ExplorerPathMenu(
             background = ripple(if (selected) context.getColor(R.color.window_background_selected) else Color.TRANSPARENT)
             isSelected = selected
             isFocusable = true
-            setOnClickListener {
-                dismiss()
-                explorer.navigateToPath(entry.path)
-            }
+            setOnClickListener { run(Action.NAVIGATE) { explorer.navigateToPath(entry.path) } }
             layoutParams = LinearLayout.LayoutParams(-1, -2)
             buttonRole(this)
         }
         line.addView(ImageView(context).apply {
             setImageResource(if (entry.kind == ExplorerStorageKind.REMOVABLE) R.drawable.ic_explorer_sd_card else R.drawable.ic_explorer_storage)
-            imageTintList = ColorStateList.valueOf(if (selected) accent else categoryColor)
+            imageTintList = ColorStateList.valueOf(if (selected) accentColor else categoryColor)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) })
         val content = column()
@@ -670,7 +702,7 @@ internal class ExplorerPathMenu(
         }, weighted())
         val usage = entry.usage
         if (usage != null) title.addView(label(context.getString(R.string.text_explorer_storage_percent, usage.usedPercent), 11f).apply {
-            setTextColor(accent)
+            setTextColor(accentColor)
             setPadding(dp(8), 0, 0, 0)
         })
         content.addView(title)
@@ -678,8 +710,8 @@ internal class ExplorerPathMenu(
             content.addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = usage.usedPercent
-                progressTintList = ColorStateList.valueOf(accent)
-                progressBackgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(secondary, 35))
+                progressTintList = ColorStateList.valueOf(accentColor)
+                progressBackgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(secondaryColor, 35))
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(-1, dp(3)).apply { topMargin = dp(3); bottomMargin = dp(3) })
         }
@@ -687,12 +719,14 @@ internal class ExplorerPathMenu(
             R.string.text_explorer_storage_usage,
             Formatter.formatFileSize(context, usage.usedBytes),
             Formatter.formatFileSize(context, usage.availableBytes),
-        ), 11f).apply { setTextColor(secondary) })
+        ), 11f).apply { setTextColor(secondaryColor) })
         line.addView(content, weighted())
         line.contentDescription = listOf(entry.title, entry.path, (content.getChildAt(content.childCount - 1) as TextView).text).joinToString(", ")
         return line
     }
 
+    // The choice applies at once; the panel stays and shows the new summary when the dialog closes (T19).
+    // zh-CN: 选择立即生效; 面板保留, 对话框关闭后显示新的摘要 (T19).
     private fun showExtensions() {
         val keys = context.resources.getStringArray(R.array.keys_file_extensions)
         val values = context.resources.getStringArray(R.array.values_file_extensions)
@@ -706,7 +740,6 @@ internal class ExplorerPathMenu(
                     explorer.refreshFromPathMenu()
                 }
                 dialog.dismiss()
-                dismiss()
                 true
             }
             .choiceWidgetThemeColor()
@@ -727,82 +760,6 @@ internal class ExplorerPathMenu(
         else -> R.string.text_explorer_extensions_except_scripts
     })
 
-    private fun displayParent(path: String) =
-        ExplorerPathMenuSections.displayParent(path, EnvironmentUtils.externalStoragePath, context.getString(R.string.term_internal_strorage))
-
-    private fun action(id: Int, title: Int, icon: Int, enabled: Boolean = true, dismissOnClick: Boolean = true, onClick: () -> Unit): View = column().apply {
-        this.id = id
-        gravity = Gravity.CENTER
-        minimumHeight = dp(48)
-        setPadding(dp(3), dp(4), dp(3), dp(4))
-        background = ripple()
-        contentDescription = context.getString(title)
-        isEnabled = enabled
-        alpha = if (enabled) 1f else 0.32f
-        isFocusable = true
-        setOnClickListener {
-            if (dismissOnClick) dismiss()
-            onClick()
-        }
-        buttonRole(this)
-        addView(ImageView(context).apply {
-            setImageResource(icon)
-            imageTintList = ColorStateList.valueOf(categoryColor)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(20), dp(20)))
-        addView(label(title, 12f).apply {
-            gravity = Gravity.CENTER
-            // Let translated labels and larger system fonts grow the row instead of clipping.
-            includeFontPadding = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-    }
-
-    /** A favorite or recent row: icon, name and the shortened parent path. zh-CN: 收藏或最近访问行: 图标, 名称与缩短的上级路径. */
-    private fun entryRow(icon: Int, name: String, second: String, dimmed: Boolean = false, highlighted: Boolean = false) = row().apply {
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(48)
-        setPadding(dp(12), dp(4), dp(12), dp(4))
-        background = ripple()
-        isFocusable = true
-        buttonRole(this)
-        addView(ImageView(context).apply {
-            setImageResource(icon)
-            imageTintList = ColorStateList.valueOf(if (highlighted) accent else categoryColor)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) })
-        val texts = column()
-        texts.addView(label(name, 14f).apply {
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        texts.addView(label(second, 11f).apply {
-            setTextColor(secondary)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.MIDDLE
-        })
-        addView(texts, weighted())
-        if (dimmed) alpha = DIMMED_ALPHA
-        contentDescription = "$name, $second"
-    }
-
-    private fun sectionHeader(title: Int, icon: Int) = row().apply {
-        gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(36)
-        addView(label(title, 12f).apply {
-            setTextColor(categoryColor)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(2))
-            val drawable = context.getDrawable(icon)?.mutate()?.apply {
-                setTint(categoryColor)
-                setBounds(0, 0, dp(14), dp(14))
-            }
-            setCompoundDrawablesRelative(drawable, null, null, null)
-            compoundDrawablePadding = dp(6)
-            ViewCompat.setAccessibilityHeading(this, true)
-        }, weighted())
-    }
-
     private fun settingRow(title: Int, summary: String?, action: () -> Unit): LinearLayout = row().apply {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48)
@@ -813,7 +770,7 @@ internal class ExplorerPathMenu(
         buttonRole(this)
         addView(label(title, 14f), weighted())
         if (summary != null) addView(label(summary, 12f).apply {
-            setTextColor(secondary)
+            setTextColor(secondaryColor)
             gravity = Gravity.END
             setPadding(dp(8), 0, dp(4), 0)
         }, weighted())
@@ -828,7 +785,7 @@ internal class ExplorerPathMenu(
     }
 
     private fun storageMessage(message: Int) = label(message, 12f).apply {
-        setTextColor(secondary)
+        setTextColor(secondaryColor)
         gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(56)
         setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -865,7 +822,7 @@ internal class ExplorerPathMenu(
     private fun actionRow() = row().apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(4), 0, dp(4), 0) }
     private fun weighted() = LinearLayout.LayoutParams(0, -2, 1f)
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
-    private fun ripple(color: Int = Color.TRANSPARENT) = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 35)), rounded(color, 0), rounded(Color.WHITE, 0))
+    private fun ripple(color: Int = Color.TRANSPARENT) = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(accentColor, 35)), rounded(color, 0), rounded(Color.WHITE, 0))
     private fun dp(value: Int) = (context.resources.displayMetrics.density * value).roundToInt()
     private fun buttonRole(view: View) = ViewCompat.setAccessibilityDelegate(view, object : AccessibilityDelegateCompat() {
         override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
@@ -877,11 +834,8 @@ internal class ExplorerPathMenu(
     private class Loaded(val storage: List<ExplorerStorageEntry>?, val missingFavorites: Set<String>)
 
     private companion object {
-        const val MENU_RENAME = 1
-        const val MENU_MOVE_UP = 2
-        const val MENU_REMOVE = 3
-        const val MENU_ADD_FAVORITE = 4
         const val DIMMED_ALPHA = 0.45f
+        const val DISABLED_ALPHA = 0.32f
         const val ROOT_PROBE_TIMEOUT_MILLIS = 3000L
 
         // Paths in other apps' Android/data or Android/obb cannot be checked with standard access on Android 11 and

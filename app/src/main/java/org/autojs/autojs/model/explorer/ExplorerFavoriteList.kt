@@ -4,33 +4,36 @@ import org.autojs.autojs.core.pref.SettingsJson
 
 /**
  * The favorites of the file manager (docs/explorer/ROADMAP.md D4 / T5): directories and files added by hand, at most
- * [LIMIT], in the order the user keeps them (new ones at the end, "move up" to reorder); adding to a full list
- * pushes out the entry added first (appendix B Q6 (b)). Paths are absolute and
+ * [LIMIT], in the order the user keeps them (new ones at the end, dragged or moved up to reorder); pinned entries
+ * ([setPinned], D17 / T20) come first. Adding to a full list pushes out the entry added first, a pinned one only when
+ * all are pinned (appendix B Q6 (b)). Paths are absolute and
  * normalized ([normalizePath]: no trailing slash, no `.` or `..` segments), and one path is in the list once. The
- * working directory is never stored: the path menu shows it as the fixed first row ([visibleEntries]). Entries whose
+ * working directory is never stored (the panel's "Home" button opens it). Entries whose
  * path no longer exists are kept (appendix B Q4 (a)), the menu greys them out.
  *
  * The list is stored as the JSON setting `ExplorerKeys.EXPLORER_FAVORITES` through [CODEC] (category "File manager",
  * exported with the settings). Decoding is lenient: entries without a usable path are dropped, a missing name falls
  * back to the file name, a missing `directory` to true and a missing `addedAt` to 0; duplicates and entries over the
- * limit are dropped. Plain Kotlin without Android types; not thread-safe (`ExplorerKeys.editFavorites` serializes the
+ * limit are dropped, a missing `pinned` is false (lists stored before P6.3) and pinned entries move to the top keeping
+ * their order. Plain Kotlin without Android types; not thread-safe (`ExplorerKeys.editFavorites` serializes the
  * read-modify-write of the stored list).
  *
- * zh-CN: 文件管理器的收藏 (ROADMAP D4 / T5): 手动加入的目录与文件, 最多 [LIMIT] 条, 按用户整理的顺序排列 (新条目在末尾, "上移"
- * 调整顺序); 已满时再加入会挤掉最早加入的一条 (附录 B Q6 (b)). 路径为规范化后的绝对路径 ([normalizePath]: 无尾部斜杠, 无 `.` 与 `..` 段), 同一路径只出现一次. 工作目录不存入列表,
- * 由路径菜单固定显示在首行 ([visibleEntries]). 路径失效的条目保留 (附录 B Q4 (a)), 由菜单灰显. 列表经 [CODEC] 存为 JSON 设置
+ * zh-CN: 文件管理器的收藏 (ROADMAP D4 / T5): 手动加入的目录与文件, 最多 [LIMIT] 条, 按用户整理的顺序排列 (新条目在末尾, 拖动或
+ * "上移" 调整顺序); 置顶的条目 ([setPinned], D17 / T20) 排在最前. 已满时再加入会挤掉最早加入的一条, 全部置顶时才会挤掉置顶条目
+ * (附录 B Q6 (b)). 路径为规范化后的绝对路径 ([normalizePath]: 无尾部斜杠, 无 `.` 与 `..` 段), 同一路径只出现一次. 工作目录不存入列表
+ * (由面板的 "首页" 按钮打开). 路径失效的条目保留 (附录 B Q4 (a)), 由菜单灰显. 列表经 [CODEC] 存为 JSON 设置
  * `ExplorerKeys.EXPLORER_FAVORITES` (分类 "文件管理器", 随设置导出). 解码是宽松的: 没有可用路径的条目丢弃, 缺少名称时取文件名,
- * 缺少 `directory` 时为 true, 缺少 `addedAt` 时为 0; 重复与超出上限的条目丢弃. 纯 Kotlin, 不依赖 Android 类型; 非线程安全
- * (存储列表的读改写由 `ExplorerKeys.editFavorites` 串行化).
+ * 缺少 `directory` 时为 true, 缺少 `addedAt` 时为 0, 缺少 `pinned` 时为 false (P6.3 之前存储的列表), 置顶条目保持顺序移到最前;
+ * 重复与超出上限的条目丢弃. 纯 Kotlin, 不依赖 Android 类型; 非线程安全 (存储列表的读改写由 `ExplorerKeys.editFavorites` 串行化).
  */
 class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
 
     /**
      * One favorite: the normalized absolute [path], the [name] shown in the menu (the file name unless renamed),
-     * whether it is a [directory] and when it was added ([addedAt], milliseconds).
-     * zh-CN: 一条收藏: 规范化后的绝对路径, 菜单中显示的名称 (未重命名时为文件名), 是否为目录, 加入时间 (毫秒).
+     * whether it is a [directory], when it was added ([addedAt], milliseconds) and whether it is [pinned] to the top.
+     * zh-CN: 一条收藏: 规范化后的绝对路径, 菜单中显示的名称 (未重命名时为文件名), 是否为目录, 加入时间 (毫秒), 是否置顶.
      */
-    data class Entry(val path: String, val name: String, val directory: Boolean, val addedAt: Long)
+    data class Entry(val path: String, val name: String, val directory: Boolean, val addedAt: Long, val pinned: Boolean = false)
 
     /**
      * What [add] did; only [ADDED] and [REPLACED_OLDEST] change the list.
@@ -59,12 +62,24 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
     private val items = ArrayList<Entry>()
 
     init {
+        reset(entries)
+    }
+
+    /**
+     * Replaces the entries with [entries] read as the constructor reads them (normalized, without duplicates, at most
+     * [LIMIT], pinned first); used to undo a change with a copy of the entries taken before it.
+     * zh-CN: 以构造函数的读法 (规范化, 去重, 最多 [LIMIT] 条, 置顶在前) 用 [entries] 替换全部条目; 撤销时传入变更前取得的条目副本.
+     */
+    fun reset(entries: Iterable<Entry>) {
+        val read = ArrayList<Entry>()
         entries.forEach { entry ->
-            if (items.size >= LIMIT) return@forEach
+            if (read.size >= LIMIT) return@forEach
             val path = normalizePath(entry.path) ?: return@forEach
-            if (items.any { it.path == path }) return@forEach
-            items.add(Entry(path, displayNameOf(path, entry.name), entry.directory, entry.addedAt))
+            if (read.any { it.path == path }) return@forEach
+            read.add(Entry(path, displayNameOf(path, entry.name), entry.directory, entry.addedAt, entry.pinned))
         }
+        items.clear()
+        items.addAll(ExplorerShortcutOrder.pinnedFirst(read) { it.pinned })
     }
 
     /** A copy of the entries in their order. zh-CN: 按顺序排列的条目副本. */
@@ -83,23 +98,13 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
     operator fun contains(path: String): Boolean = find(path) != null
 
     /**
-     * The entries the path menu lists below the fixed working directory row: all of them but [workingDirectory]
-     * (an entry can be the working directory when the working directory changed after it was added).
-     * zh-CN: 路径菜单在固定的工作目录行下方列出的条目: 除 [workingDirectory] 之外的全部条目 (条目加入后工作目录可能改为该路径).
-     */
-    fun visibleEntries(workingDirectory: String?): List<Entry> {
-        val home = workingDirectory?.let(::normalizePath) ?: return entries
-        return items.filter { it.path != home }
-    }
-
-    /**
      * Adds [path] at the end with [name] (blank or null: the file name), unless it is invalid, the [workingDirectory]
      * or in the list already; the reason comes back as the result. A full list first drops the entry added first
-     * (smallest `addedAt`, the first in the list among equal ones) and reports [AddResult.REPLACED_OLDEST]
-     * (appendix B Q6 (b)).
+     * (smallest `addedAt`, the first in the list among equal ones; pinned entries only when all are pinned) and reports
+     * [AddResult.REPLACED_OLDEST] (appendix B Q6 (b)).
      * zh-CN: 把 [path] 以 [name] (为空或 null 时取文件名) 加到末尾; 路径无效, 是 [workingDirectory] 或已在列表中时不加入, 原因由
-     * 返回值给出. 列表已满时先移除最早加入的一条 (`addedAt` 最小, 相同时取列表中靠前的), 返回 [AddResult.REPLACED_OLDEST]
-     * (附录 B Q6 (b)).
+     * 返回值给出. 列表已满时先移除最早加入的一条 (`addedAt` 最小, 相同时取列表中靠前的; 全部置顶时才移除置顶条目), 返回
+     * [AddResult.REPLACED_OLDEST] (附录 B Q6 (b)).
      */
     @JvmOverloads
     fun add(path: String, directory: Boolean, workingDirectory: String?, name: String? = null, at: Long = System.currentTimeMillis()): AddResult {
@@ -107,7 +112,7 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
         if (workingDirectory != null && normalizePath(workingDirectory) == normalized) return AddResult.WORKING_DIRECTORY
         if (items.any { it.path == normalized }) return AddResult.ALREADY_ADDED
         val replaced = isFull
-        if (replaced) items.remove(items.minBy { it.addedAt })
+        if (replaced) items.remove(items.filterNot { it.pinned }.ifEmpty { items }.minBy { it.addedAt })
         items.add(Entry(normalized, displayNameOf(normalized, name), directory, at))
         return if (replaced) AddResult.REPLACED_OLDEST else AddResult.ADDED
     }
@@ -132,10 +137,41 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
         return true
     }
 
-    /** Moves the entry of [path] one place up; false when there is none or it is first. zh-CN: 把 [path] 的条目上移一位; 没有该条目或已在首位时返回 false. */
+    /**
+     * Moves the entry of [path] one place up within its group (pinned or not); false when there is none or it is the
+     * first of its group.
+     * zh-CN: 把 [path] 的条目在其所属组 (置顶或非置顶) 内上移一位; 没有该条目或已是本组首位时返回 false.
+     */
     fun moveUp(path: String): Boolean {
         val index = indexOf(path).takeIf { it > 0 } ?: return false
-        items.add(index - 1, items.removeAt(index))
+        return ExplorerShortcutOrder.move(items, index, index - 1) { it.pinned }
+    }
+
+    /**
+     * Moves the entry at [from] to [to] (positions before the move, as a drag reports them) within its group (D17:
+     * dragging reorders); false when nothing moved.
+     * zh-CN: 把 [from] 处的条目移到 [to] (移动前的位置, 与拖动回报的一致), 限制在其所属组内 (D17: 拖动排序); 没有移动时返回 false.
+     */
+    fun move(from: Int, to: Int): Boolean = ExplorerShortcutOrder.move(items, from, to) { it.pinned }
+
+    /**
+     * Pins the entry of [path] to the top ([pinned] true, D17: swiping toward the end) or unpins it to the top of the
+     * other entries; false when there is none or it already is so.
+     * zh-CN: 把 [path] 的条目置顶 ([pinned] 为 true, D17: 向结尾方向滑动), 或取消置顶并放到非置顶条目的最前; 没有该条目或状态不变时
+     * 返回 false.
+     */
+    fun setPinned(path: String, pinned: Boolean): Boolean {
+        val index = indexOf(path).takeIf { it >= 0 } ?: return false
+        if (items[index].pinned == pinned) return false
+        val entry = items.removeAt(index).copy(pinned = pinned)
+        ExplorerShortcutOrder.insert(items, entry, if (pinned) 0 else items.count { it.pinned }) { it.pinned }
+        return true
+    }
+
+    /** Removes every entry; false when the list was empty. zh-CN: 删除全部条目; 原本为空时返回 false. */
+    fun clear(): Boolean {
+        if (items.isEmpty()) return false
+        items.clear()
         return true
     }
 
@@ -162,13 +198,16 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
         private const val KEY_NAME = "name"
         private const val KEY_DIRECTORY = "directory"
         private const val KEY_ADDED_AT = "addedAt"
+        private const val KEY_PINNED = "pinned"
 
         /**
-         * The JSON form of the entries: an array of objects {"path", "name", "directory", "addedAt"}. Decoding throws
+         * The JSON form of the entries: an array of objects {"path", "name", "directory", "addedAt"}, plus "pinned": true
+         * for a pinned entry (left out otherwise, so that lists without pinned entries keep their form). Decoding throws
          * [SettingsJson.SettingsJsonException] only when the value is no array (the settings import counts that as an
          * invalid value); within the array it is lenient as described at [ExplorerFavoriteList], and a string element
          * is taken as the path of a directory.
-         * zh-CN: 条目的 JSON 形式: 对象 {"path", "name", "directory", "addedAt"} 组成的数组. 只有值不是数组时解码才抛
+         * zh-CN: 条目的 JSON 形式: 对象 {"path", "name", "directory", "addedAt"} 组成的数组, 置顶条目另有 "pinned": true (其他条目省略,
+         * 没有置顶条目的列表保持原有形式). 只有值不是数组时解码才抛
          * [SettingsJson.SettingsJsonException] (设置导入计为无效值); 数组内按 [ExplorerFavoriteList] 所述宽松处理, 字符串元素视为
          * 目录的路径.
          */
@@ -176,7 +215,9 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
         val CODEC: SettingsJson.Codec<List<Entry>> = object : SettingsJson.Codec<List<Entry>> {
 
             override fun encode(value: List<Entry>): Any = value.map { entry ->
-                linkedMapOf<String, Any?>(KEY_PATH to entry.path, KEY_NAME to entry.name, KEY_DIRECTORY to entry.directory, KEY_ADDED_AT to entry.addedAt)
+                linkedMapOf<String, Any?>(KEY_PATH to entry.path, KEY_NAME to entry.name, KEY_DIRECTORY to entry.directory, KEY_ADDED_AT to entry.addedAt).apply {
+                    if (entry.pinned) put(KEY_PINNED, true)
+                }
             }
 
             override fun decode(json: Any?): List<Entry> {
@@ -190,6 +231,7 @@ class ExplorerFavoriteList(entries: Iterable<Entry> = emptyList()) {
                                 name = element[KEY_NAME] as? String ?: "",
                                 directory = element[KEY_DIRECTORY] as? Boolean ?: true,
                                 addedAt = SettingsJson.toLong(element[KEY_ADDED_AT]) ?: 0L,
+                                pinned = element[KEY_PINNED] as? Boolean ?: false,
                             )
                         }
                         else -> null

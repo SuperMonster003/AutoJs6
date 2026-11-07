@@ -5,137 +5,103 @@ import org.autojs.autojs.model.explorer.ExplorerRecentList
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.FavoriteAction
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.Input
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.MoreRow
-import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.RecentToggle
 import org.autojs.autojs.ui.explorer.ExplorerPathMenuSections.Section
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
 /**
- * [ExplorerPathMenuSections] (docs/explorer/ROADMAP.md P3.1 - P3.3, T13): the order of D6, the favorites with the
- * working directory fixed first (D5, Q4 (a)), the recent items (D9, Q7 (a)), directories only for hosts that pick a
- * file (Q2 (a)), the "More" rows, the favorite path action, moving a favorite up past hidden entries, the second line of
- * a row, and the row "Columns" with its summary (D13, P4.7).
+ * [ExplorerPathMenuSections] (docs/explorer/ROADMAP.md P3.1 - P3.3, P6.1 / P6.3, T13 / T19): the order of the home page
+ * (D6 / D19: the favorites and the recent items are buttons, no flat areas any more), the "More" rows, the entries of
+ * the second-level pages (D17: every favorite in its stored order with pinned ones first and no fixed working directory
+ * row, the recent items with "Record folders"), directories only for hosts that pick a file (Q2 (a)), the favorite
+ * action of the current page, the second line of a missing favorite, and the row "Columns" with its summary (D13, P4.7).
  *
- * zh-CN: [ExplorerPathMenuSections] (ROADMAP P3.1 - P3.3, T13): D6 的顺序, 工作目录固定首行的收藏 (D5, Q4 (a)), 最近访问
- * (D9, Q7 (a)), 选择文件的宿主只列目录 (Q2 (a)), "更多" 区的行, 路径操作 "收藏", 越过隐藏条目上移收藏, 行的第二行文字, 以及
- * "列数" 行与其副标题 (D13, P4.7).
+ * zh-CN: [ExplorerPathMenuSections] (ROADMAP P3.1 - P3.3, P6.1 / P6.3, T13 / T19): 主页的顺序 (D6 / D19: 收藏夹与最近访问为按钮,
+ * 不再有平铺区), "更多" 区的行, 二级页的条目 (D17: 按存储顺序列出全部收藏, 置顶在前, 不再有固定的工作目录行; 最近访问受 "记录
+ * 文件夹" 控制), 选择文件的宿主只列目录 (Q2 (a)), 当前页面的收藏操作, 不存在的收藏的第二行文字, 以及 "列数" 行与其副标题 (D13, P4.7).
  */
 class ExplorerPathMenuSectionsTest {
 
     private val home = "/storage/emulated/0/Scripts"
 
-    private fun favorite(path: String, directory: Boolean = true, name: String = "") = ExplorerFavoriteList.Entry(path, name.ifEmpty { path.substringAfterLast('/') }, directory, 0L)
+    private fun favorite(path: String, directory: Boolean = true, name: String = "", pinned: Boolean = false) =
+        ExplorerFavoriteList.Entry(path, name.ifEmpty { path.substringAfterLast('/') }, directory, 0L, pinned)
 
     private fun recent(count: Int, files: Int = 0): List<ExplorerRecentList.Entry> =
         (0 until count).map { ExplorerRecentList.Entry("/storage/emulated/0/d$it", true, 100L - it) } +
             (0 until files).map { ExplorerRecentList.Entry("/storage/emulated/0/f$it.js", false, 50L - it) }
 
-    private fun input(
-        favorites: List<ExplorerFavoriteList.Entry> = emptyList(),
-        recent: List<ExplorerRecentList.Entry> = emptyList(),
-        enabled: Boolean = true,
-        listsFiles: Boolean = true,
-        missing: Set<String> = emptySet(),
-        recentExpanded: Boolean = false,
-        moreExpanded: Boolean = false,
-    ) = Input(home, favorites, recent, enabled, listsFiles, missing, recentExpanded, moreExpanded)
-
     @Test
-    fun theSectionsFollowD6WithoutHeadingsOfStorageOrDisplayOptions() {
-        val layout = ExplorerPathMenuSections.resolve(input(recent = recent(2)))
+    fun theHomePageHasTheButtonsAndNoFlatFavoritesOrRecentAreas() {
         assertEquals(
-            listOf(
-                Section.NAVIGATION, Section.PATH_ACTIONS, Section.FAVORITES, Section.RECENT, Section.STORAGE,
-                Section.ACCESS_MODE, Section.HIDDEN_FILES, Section.EXTENSIONS, Section.MORE,
-            ),
-            layout.sections,
+            listOf(Section.NAVIGATION, Section.STORAGE, Section.ACCESS_MODE, Section.HIDDEN_FILES, Section.EXTENSIONS, Section.MORE),
+            ExplorerPathMenuSections.resolve(Input()).sections,
         )
-        // No recent items: the section is left out, the favorites stay (with the working directory and the hint).
-        val empty = ExplorerPathMenuSections.resolve(input())
-        assertFalse(Section.RECENT in empty.sections)
-        assertEquals(listOf(home), empty.favorites.map { it.path })
-        assertTrue(empty.showFavoritesHint)
+        // The favorites and the recent items are the last two buttons of the second row (D19).
+        val buttons = ExplorerNavigationLayout.rows.flatMap { it.buttons }
+        assertEquals(listOf(ExplorerNavigationLayout.Button.FAVORITES, ExplorerNavigationLayout.Button.RECENT), buttons.takeLast(2))
     }
 
     @Test
     fun theMoreRowsShowOnlyWhileExpanded() {
-        assertEquals(emptyList<MoreRow>(), ExplorerPathMenuSections.resolve(input()).moreRows)
+        assertEquals(emptyList<MoreRow>(), ExplorerPathMenuSections.resolve(Input()).moreRows)
         assertEquals(
             listOf(MoreRow.ANDROID_DATA, MoreRow.ANDROID_OBB, MoreRow.PRIVILEGED_BACKUPS, MoreRow.FILE_MANAGER_SETTINGS),
-            ExplorerPathMenuSections.resolve(input(moreExpanded = true)).moreRows,
+            ExplorerPathMenuSections.resolve(Input(moreExpanded = true)).moreRows,
         )
-        assertEquals(Section.MORE, ExplorerPathMenuSections.resolve(input(moreExpanded = true)).sections.last())
+        assertEquals(Section.MORE, ExplorerPathMenuSections.resolve(Input(moreExpanded = true)).sections.last())
     }
 
     @Test
-    fun theWorkingDirectoryIsFixedFirstAndMissingFavoritesStayGreyed() {
-        val layout = ExplorerPathMenuSections.resolve(
-            input(
-                favorites = listOf(favorite("/storage/emulated/0/Download"), favorite("$home/"), favorite("/storage/emulated/0/a.js", false, "Main")),
-                missing = setOf("/storage/emulated/0/Download"),
+    fun theFavoritesPageListsEveryEntryInItsOrderWithMissingOnesGreyed() {
+        val list = ExplorerFavoriteList(
+            listOf(
+                favorite("/storage/emulated/0/Download"),
+                favorite("/storage/emulated/0/a.js", false, "Main"),
+                favorite("/storage/emulated/0/Music", pinned = true),
             ),
         )
-        val rows = layout.favorites
-        assertEquals(listOf(home, "/storage/emulated/0/Download", "/storage/emulated/0/a.js"), rows.map { it.path })
-        assertTrue(rows[0].workingDirectory)
-        assertEquals("Scripts", rows[0].name)
-        assertFalse(rows[0].canMoveUp)
+        val rows = ExplorerPathMenuSections.favoriteRows(list.entries, listsFiles = true, missing = setOf("/storage/emulated/0/Download"))
+        // Pinned first, then the stored order; no fixed working directory row (D17).
+        assertEquals(listOf("/storage/emulated/0/Music", "/storage/emulated/0/Download", "/storage/emulated/0/a.js"), rows.map { it.path })
+        assertTrue(rows[0].pinned)
         assertTrue(rows[1].missing)
-        assertFalse(rows[1].canMoveUp)
         assertFalse(rows[2].missing)
-        assertTrue(rows[2].canMoveUp)
         assertEquals("Main", rows[2].name)
-        assertFalse(layout.showFavoritesHint)
+        assertFalse(rows.any { it.path == home })
+        assertTrue(ExplorerPathMenuSections.favoriteRows(emptyList(), listsFiles = true).isEmpty())
     }
 
     @Test
     fun hostsThatPickAFileListDirectoriesOnly() {
         val favorites = listOf(favorite("/x/a.js", false), favorite("/x/lib"), favorite("/x/b.js", false), favorite("/x/out"))
-        val layout = ExplorerPathMenuSections.resolve(input(favorites = favorites, recent = recent(3, files = 4), listsFiles = false))
-        assertEquals(listOf(home, "/x/lib", "/x/out"), layout.favorites.map { it.path })
-        assertFalse(layout.favorites[1].canMoveUp)
-        assertTrue(layout.favorites[2].canMoveUp)
-        assertTrue(layout.recent.all { it.directory })
-        assertEquals(3, layout.recent.size)
-        assertNull(layout.recentToggle)
-        // Only file favorites: the hint shows, as no row is listed below the working directory.
-        assertTrue(ExplorerPathMenuSections.resolve(input(favorites = listOf(favorite("/x/a.js", false)), listsFiles = false)).showFavoritesHint)
-        // The browsing hosts list both.
-        assertEquals(5, ExplorerPathMenuSections.resolve(input(favorites = favorites)).favorites.size)
-        assertEquals(7, ExplorerPathMenuSections.recentCount(input(recent = recent(3, files = 4))))
+        assertEquals(listOf("/x/lib", "/x/out"), ExplorerPathMenuSections.favoriteRows(favorites, listsFiles = false).map { it.path })
+        assertEquals(4, ExplorerPathMenuSections.favoriteRows(favorites, listsFiles = true).size)
+        val rows = ExplorerPathMenuSections.recentRows(recent(3, files = 4), historyEnabled = true, recordsDirectories = true, listsFiles = false, workingDirectory = home)
+        assertEquals(3, rows.size)
+        assertTrue(rows.all { it.directory })
+        assertEquals(7, ExplorerPathMenuSections.recentRows(recent(3, files = 4), true, true, true, home).size)
     }
 
     @Test
-    fun recentItemsShowFiveUntilExpanded() {
-        val collapsed = ExplorerPathMenuSections.resolve(input(recent = recent(8, files = 2)))
-        assertEquals(5, collapsed.recent.size)
-        assertEquals("/storage/emulated/0/d0", collapsed.recent.first().path)
-        assertEquals(RecentToggle.SHOW_ALL, collapsed.recentToggle)
-        val expanded = ExplorerPathMenuSections.resolve(input(recent = recent(8, files = 2), recentExpanded = true))
-        assertEquals(10, expanded.recent.size)
-        assertEquals(RecentToggle.SHOW_LESS, expanded.recentToggle)
-        // Exactly five: no toggle.
-        assertNull(ExplorerPathMenuSections.resolve(input(recent = recent(5))).recentToggle)
-        // The working directory (recorded before it became one) is not listed: it is fixed in the favorites.
-        val withHome = listOf(ExplorerRecentList.Entry(home, true, 200L)) + recent(5)
-        val layout = ExplorerPathMenuSections.resolve(input(recent = withHome))
-        assertFalse(layout.recent.any { it.path == home })
-        assertNull(layout.recentToggle)
-    }
-
-    @Test
-    fun recentItemsAreHiddenWhileRecordingIsOff() {
-        val layout = ExplorerPathMenuSections.resolve(input(recent = recent(7), enabled = false))
-        assertFalse(Section.RECENT in layout.sections)
-        assertTrue(layout.recent.isEmpty())
-        assertNull(layout.recentToggle)
-        assertEquals(0, ExplorerPathMenuSections.recentCount(input(recent = recent(7), enabled = false)))
-        // Switched on again: the kept entries come back (Q7 (a)).
-        assertEquals(5, ExplorerPathMenuSections.resolve(input(recent = recent(7))).recent.size)
+    fun theRecentPageFollowsRecordRecentItemsAndRecordFolders() {
+        val entries = listOf(ExplorerRecentList.Entry(home, true, 200L)) + recent(3, files = 2)
+        // Both on: everything but the working directory, which the "Home" button opens.
+        val all = ExplorerPathMenuSections.recentRows(entries, historyEnabled = true, recordsDirectories = true, listsFiles = true, workingDirectory = "$home/")
+        assertEquals(5, all.size)
+        assertFalse(all.any { it.path == home })
+        assertEquals("d0", all.first().name)
+        // "Record folders" off: the folders stay stored but are not listed (D17, as Q7 (a)).
+        val files = ExplorerPathMenuSections.recentRows(entries, historyEnabled = true, recordsDirectories = false, listsFiles = true, workingDirectory = home)
+        assertEquals(listOf("/storage/emulated/0/f0.js", "/storage/emulated/0/f1.js"), files.map { it.path })
+        // "Record recent items" off: nothing (Q7 (a)).
+        assertTrue(ExplorerPathMenuSections.recentRows(entries, historyEnabled = false, recordsDirectories = true, listsFiles = true, workingDirectory = home).isEmpty())
+        // Pinned entries keep their flag.
+        val pinned = listOf(ExplorerRecentList.Entry("/x/p", true, 1L, pinned = true))
+        assertTrue(ExplorerPathMenuSections.recentRows(pinned, true, true, true, home).single().pinned)
     }
 
     @Test
@@ -146,21 +112,6 @@ class ExplorerPathMenuSectionsTest {
         assertEquals(FavoriteAction.UNAVAILABLE, ExplorerPathMenuSections.favoriteActionFor("$home/", true, home, favorites))
         assertEquals(FavoriteAction.UNAVAILABLE, ExplorerPathMenuSections.favoriteActionFor("/storage/emulated/0/Music", false, home, favorites))
         assertEquals(FavoriteAction.UNAVAILABLE, ExplorerPathMenuSections.favoriteActionFor(null, true, home, favorites))
-    }
-
-    @Test
-    fun movingUpPassesEntriesTheMenuDoesNotShow() {
-        val list = ExplorerFavoriteList(listOf(favorite("/x/lib"), favorite("/x/a.js", false), favorite(home), favorite("/x/out")))
-        // A host that picks a file shows lib, out (home is the fixed row, a.js is a file): "out" goes above "lib".
-        assertTrue(ExplorerPathMenuSections.moveUpPast(list, "/x/out", "/x/lib"))
-        assertEquals(listOf("/x/out", "/x/lib", "/x/a.js", home), list.entries.map { it.path })
-        // Already above, or unknown paths: nothing moves.
-        assertFalse(ExplorerPathMenuSections.moveUpPast(list, "/x/out", "/x/lib"))
-        assertFalse(ExplorerPathMenuSections.moveUpPast(list, "/x/none", "/x/lib"))
-        assertFalse(ExplorerPathMenuSections.moveUpPast(list, "/x/lib", "/x/none"))
-        // Neighbors: one step.
-        assertTrue(ExplorerPathMenuSections.moveUpPast(list, "/x/a.js", "/x/lib"))
-        assertEquals(listOf("/x/out", "/x/a.js", "/x/lib", home), list.entries.map { it.path })
     }
 
     @Test
@@ -178,18 +129,16 @@ class ExplorerPathMenuSectionsTest {
     @Test
     fun theColumnsRowFollowsTheExtensionsOnlyInTheHostThatFollowsTheColumnSettings() {
         // D13 / appendix B Q13 (a), Q15 (a): the main file page shows the row after hidden files and extensions.
-        val main = ExplorerPathMenuSections.resolve(input(recent = recent(2)).copy(showsColumns = true))
         assertEquals(
             listOf(
-                Section.NAVIGATION, Section.PATH_ACTIONS, Section.FAVORITES, Section.RECENT, Section.STORAGE,
-                Section.ACCESS_MODE, Section.HIDDEN_FILES, Section.EXTENSIONS, Section.COLUMNS, Section.MORE,
+                Section.NAVIGATION, Section.STORAGE, Section.ACCESS_MODE, Section.HIDDEN_FILES, Section.EXTENSIONS,
+                Section.COLUMNS, Section.MORE,
             ),
-            main.sections,
+            ExplorerPathMenuSections.resolve(Input(showsColumns = true)).sections,
         )
-        assertEquals(Section.MORE, ExplorerPathMenuSections.resolve(input(moreExpanded = true).copy(showsColumns = true)).sections.last())
+        assertEquals(Section.MORE, ExplorerPathMenuSections.resolve(Input(moreExpanded = true, showsColumns = true)).sections.last())
         // File choosers, the floating script list and the pickers keep the automatic count and have no row (the default).
-        assertFalse(Section.COLUMNS in ExplorerPathMenuSections.resolve(input()).sections)
-        assertFalse(Section.COLUMNS in ExplorerPathMenuSections.resolve(input(listsFiles = false)).sections)
+        assertFalse(Section.COLUMNS in ExplorerPathMenuSections.resolve(Input()).sections)
     }
 
     @Test

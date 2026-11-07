@@ -1,23 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item name="explorer_privileged_open" type="id" />
     <item name="explorer_columns_landscape" type="id" />
     <item name="explorer_columns_portrait" type="id" />
     <item name="explorer_menu_back" type="id" />
+    <item name="explorer_menu_button_text" type="id" />
     <item name="explorer_menu_columns" type="id" />
     <item name="explorer_menu_copy_path" type="id" />
     <item name="explorer_menu_extensions" type="id" />
-    <item name="explorer_menu_favorite" type="id" />
     <item name="explorer_menu_favorites" type="id" />
     <item name="explorer_menu_file_manager_settings" type="id" />
     <item name="explorer_menu_forward" type="id" />
     <item name="explorer_menu_hidden" type="id" />
     <item name="explorer_menu_home" type="id" />
+    <item name="explorer_menu_home_page" type="id" />
     <item name="explorer_menu_more" type="id" />
     <item name="explorer_menu_panel" type="id" />
     <item name="explorer_menu_recent" type="id" />
     <item name="explorer_menu_refresh" type="id" />
     <item name="explorer_menu_set_home" type="id" />
+    <item name="explorer_menu_shortcut_page" type="id" />
     <item name="explorer_menu_storage" type="id" />
     <item name="explorer_menu_up" type="id" />
+    <item name="explorer_privileged_open" type="id" />
+    <item name="explorer_shortcut_back" type="id" />
+    <item name="explorer_shortcut_empty" type="id" />
+    <item name="explorer_shortcut_list" type="id" />
+    <item name="explorer_shortcut_overflow" type="id" />
+    <item name="explorer_shortcut_title" type="id" />
 </resources>

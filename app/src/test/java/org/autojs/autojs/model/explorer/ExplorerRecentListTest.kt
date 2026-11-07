@@ -11,10 +11,10 @@ import org.junit.Test
 /**
  * [ExplorerRecentList] (docs/explorer/ROADMAP.md P2.3, T6): newest first, a repeated visit moves to the top, each kind
  * keeps its 10 newest entries, the switch turned off records nothing, missing paths are pruned for the caller to write
- * back, and the JSON form.
+ * back, pinned entries outside the limits and drags within their group (P6.3, T20), undo by reset, and the JSON form.
  *
  * zh-CN: [ExplorerRecentList] (ROADMAP P2.3, T6): 最新的在前, 重复访问上浮, 每类保留最新的 10 条, 开关关闭时不记录, 失效路径剔除后由
- * 调用方写回, 以及 JSON 形式.
+ * 调用方写回, 置顶条目不计入上限与组内拖动 (P6.3, T20), 以 reset 撤销, 以及 JSON 形式.
  */
 class ExplorerRecentListTest {
 
@@ -86,6 +86,62 @@ class ExplorerRecentListTest {
         assertTrue(list.clear())
         assertTrue(list.isEmpty)
         assertFalse(list.clear())
+    }
+
+    @Test
+    fun pinnedEntriesStayInPlaceAndOutsideTheLimits() {
+        // docs/explorer/ROADMAP.md P6.3 (D17 / T20): pinned recent items are never dropped by the limit of their kind.
+        val list = ExplorerRecentList()
+        (0 until ExplorerRecentList.LIMIT_PER_KIND).forEach { list.record("/d$it", true, enabled = true, at = it.toLong()) }
+        assertEquals("/d9", list.entries.first().path)
+        assertTrue(list.setPinned("/d0", true))
+        assertFalse(list.setPinned("/d0", true))
+        assertEquals("/d0", list.entries.first().path)
+        // Two more visits: the pinned d0 stays, the oldest that is not pinned (d1) goes.
+        assertTrue(list.record("/d10", true, enabled = true, at = 10L))
+        assertTrue(list.record("/d11", true, enabled = true, at = 11L))
+        assertEquals(listOf("/d0", "/d11", "/d10", "/d9"), list.entries.take(4).map { it.path })
+        assertEquals(11, list.directories.size)
+        assertFalse("/d1" in list.entries.map { it.path })
+        assertTrue("/d2" in list.entries.map { it.path })
+        // A pinned entry visited again keeps its place and takes the new time.
+        assertTrue(list.record("/d0", true, enabled = true, at = 20L))
+        assertFalse(list.record("/d0", true, enabled = true, at = 20L))
+        assertEquals(Entry("/d0", true, 20L, pinned = true), list.entries.first())
+        // The same visit at the top of the others writes nothing.
+        assertFalse(list.record("/d11", true, enabled = true, at = 11L))
+        // Unpinned again, d0 counts toward the limit: the oldest that is not pinned goes.
+        assertTrue(list.setPinned("/d0", false))
+        assertEquals(10, list.directories.size)
+        assertEquals("/d0", list.entries.first().path)
+        assertFalse("/d2" in list.entries.map { it.path })
+    }
+
+    @Test
+    fun dragsStayInTheirGroupAndResetUndoesAChange() {
+        val list = ExplorerRecentList()
+        listOf("/a", "/b", "/c").forEachIndexed { index, path -> list.record(path, false, enabled = true, at = index.toLong()) }
+        assertEquals(listOf("/c", "/b", "/a"), list.entries.map { it.path })
+        assertTrue(list.setPinned("/a", true))
+        assertEquals(listOf("/a", "/c", "/b"), list.entries.map { it.path })
+        assertTrue(list.move(2, 0))
+        assertEquals(listOf("/a", "/b", "/c"), list.entries.map { it.path })
+        assertFalse(list.move(0, 2))
+        // A new visit goes to the top of the entries that are not pinned.
+        assertTrue(list.record("/n", false, enabled = true, at = 9L))
+        assertEquals(listOf("/a", "/n", "/b", "/c"), list.entries.map { it.path })
+        val before = list.entries
+        assertTrue(list.remove("/b"))
+        assertTrue(list.clear())
+        list.reset(before)
+        assertEquals(before, list.entries)
+        // The JSON form marks the pinned entries only.
+        assertEquals(
+            "[{\"path\":\"/a\",\"directory\":false,\"at\":0,\"pinned\":true},{\"path\":\"/n\",\"directory\":false,\"at\":9}," +
+                    "{\"path\":\"/b\",\"directory\":false,\"at\":1},{\"path\":\"/c\",\"directory\":false,\"at\":2}]",
+            SettingsJson.stringify(list.toJson()),
+        )
+        assertEquals(list, ExplorerRecentList.fromJson(SettingsJson.parse(SettingsJson.stringify(list.toJson()))))
     }
 
     @Test

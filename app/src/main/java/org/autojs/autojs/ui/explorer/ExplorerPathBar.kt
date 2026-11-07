@@ -15,6 +15,8 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import org.autojs.autojs6.R
 import kotlin.math.roundToInt
 
@@ -30,6 +32,7 @@ class ExplorerPathBar @JvmOverloads constructor(
     }
 
     private var onParentPathClickListener: ((String) -> Unit)? = null
+    private var onPathLongClickListener: ((String) -> Boolean)? = null
 
     init {
         isFillViewport = true
@@ -43,6 +46,15 @@ class ExplorerPathBar @JvmOverloads constructor(
 
     fun setOnParentPathClickListener(listener: (String) -> Unit) {
         onParentPathClickListener = listener
+    }
+
+    /**
+     * Called on a long press of any segment, the current one included, with the full path from the root to it
+     * (docs/explorer/ROADMAP.md D18); the listener returns false for a segment it does not handle.
+     * zh-CN: 长按任一段 (包括当前段) 时调用, 参数为从根目录到该段的完整路径 (ROADMAP D18); 监听器对不处理的段返回 false.
+     */
+    fun setOnPathLongClickListener(listener: (String) -> Boolean) {
+        onPathLongClickListener = listener
     }
 
     internal fun setSegments(segments: List<ExplorerPathSegment>) {
@@ -83,9 +95,16 @@ class ExplorerPathBar @JvmOverloads constructor(
             if (!isCurrent) {
                 isClickable = true
                 isFocusable = true
-                setSelectableItemBackground()
                 setOnClickListener { onParentPathClickListener?.invoke(segment.path) }
             }
+            setSelectableItemBackground()
+            setOnLongClickListener { onPathLongClickListener?.invoke(segment.path) == true }
+            ViewCompat.replaceAccessibilityAction(
+                this,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+                context.getString(R.string.text_copy_path),
+                null,
+            )
         }
 
     private fun createSeparatorView() = OpticallyCenteredTextView(context).apply {

@@ -13,10 +13,11 @@ import org.junit.Test
 /**
  * [ExplorerFavoriteList] (docs/explorer/ROADMAP.md P2.2, T5): normalized paths without duplicates, the limit of 50 that
  * pushes out the entry added first (appendix B Q6 (b)), the working directory that is never stored, renaming back to the
- * file name, moving up, and the JSON form with its tolerance for documents that miss fields.
+ * file name, moving up, pinned entries and drags within their group (P6.3, T20), undo by reset, and the JSON form with
+ * its tolerance for documents that miss fields.
  *
  * zh-CN: [ExplorerFavoriteList] (ROADMAP P2.2, T5): 规范化路径与去重, 50 条上限时挤掉最早加入的一条 (附录 B Q6 (b)), 工作目录不存入,
- * 重命名为空回退文件名, 上移, 以及 JSON 形式与对缺字段文档的容错.
+ * 重命名为空回退文件名, 上移, 置顶与组内拖动 (P6.3, T20), 以 reset 撤销, 以及 JSON 形式与对缺字段文档的容错.
  */
 class ExplorerFavoriteListTest {
 
@@ -103,11 +104,10 @@ class ExplorerFavoriteListTest {
         assertEquals(AddResult.WORKING_DIRECTORY, list.add("$home/", true, home))
         assertEquals(AddResult.WORKING_DIRECTORY, list.add(home, true, "$home/sub/.."))
         assertEquals(0, list.size)
-        // Added while it was not the working directory: kept, but the menu leaves it out below the fixed home row.
+        // Added while it was not the working directory: kept (the favorites page lists every entry since P6.3).
         assertEquals(AddResult.ADDED, list.add(home, true, "/storage/emulated/0/Old"))
         assertEquals(AddResult.ADDED, list.add("$home/a.js", false, home))
-        assertEquals(listOf("$home/a.js"), list.visibleEntries("$home/").map { it.path })
-        assertEquals(2, list.visibleEntries(null).size)
+        assertEquals(listOf(home, "$home/a.js"), list.entries.map { it.path })
         assertEquals(2, list.size)
     }
 
@@ -144,6 +144,77 @@ class ExplorerFavoriteListTest {
         assertFalse(list.moveUp("/missing"))
         assertFalse(list.moveUp("relative"))
         assertEquals(listOf("/c", "/a", "/b"), list.entries.map { it.path })
+    }
+
+    @Test
+    fun pinnedEntriesComeFirstAndDragsStayInTheirGroup() {
+        // docs/explorer/ROADMAP.md P6.3 (D17 / T20): swiping toward the end pins to the top, dragging reorders.
+        val list = ExplorerFavoriteList()
+        listOf("/a", "/b", "/c", "/d").forEachIndexed { index, path -> list.add(path, true, null, at = index.toLong()) }
+        assertTrue(list.setPinned("/c/", true))
+        assertFalse(list.setPinned("/c", true))
+        assertFalse(list.setPinned("/missing", true))
+        assertEquals(listOf("/c", "/a", "/b", "/d"), list.entries.map { it.path })
+        assertTrue(list.setPinned("/d", true))
+        assertEquals(listOf("/d", "/c", "/a", "/b"), list.entries.map { it.path })
+        assertEquals(listOf(true, true, false, false), list.entries.map { it.pinned })
+        // A drag past the edge of the group stops at the edge.
+        assertTrue(list.move(3, 0))
+        assertEquals(listOf("/d", "/c", "/b", "/a"), list.entries.map { it.path })
+        assertTrue(list.move(0, 3))
+        assertEquals(listOf("/c", "/d", "/b", "/a"), list.entries.map { it.path })
+        assertFalse(list.move(1, 1))
+        assertFalse(list.move(9, 0))
+        // Moving up stays in the group as well.
+        assertFalse(list.moveUp("/b"))
+        assertTrue(list.moveUp("/a"))
+        assertEquals(listOf("/c", "/d", "/a", "/b"), list.entries.map { it.path })
+        // Unpinning puts the entry at the top of the others.
+        assertTrue(list.setPinned("/c", false))
+        assertEquals(listOf("/d", "/c", "/a", "/b"), list.entries.map { it.path })
+        assertEquals(listOf(true, false, false, false), list.entries.map { it.pinned })
+    }
+
+    @Test
+    fun aFullListKeepsItsPinnedEntriesAndResetUndoesAChange() {
+        val list = ExplorerFavoriteList()
+        (0 until ExplorerFavoriteList.LIMIT).forEach { list.add("/f$it", false, null, at = it.toLong()) }
+        assertTrue(list.setPinned("/f0", true))
+        // The oldest entry that is not pinned goes (f1), the pinned f0 stays.
+        assertEquals(AddResult.REPLACED_OLDEST, list.add("/new", true, null, at = 100L))
+        assertTrue("/f0" in list)
+        assertFalse("/f1" in list)
+        // Undo: the copy taken before a change comes back as it was.
+        val before = list.entries
+        assertTrue(list.remove("/f5"))
+        assertTrue(list.setPinned("/f7", true))
+        list.reset(before)
+        assertEquals(before, list.entries)
+        assertTrue(list.clear())
+        assertFalse(list.clear())
+        list.reset(before)
+        assertEquals(before, list.entries)
+    }
+
+    @Test
+    fun pinnedEntriesTravelInTheJsonForm() {
+        val list = ExplorerFavoriteList()
+        list.add("/a", true, null, at = 1L)
+        list.add("/b.js", false, null, at = 2L)
+        list.setPinned("/b.js", true)
+        val text = SettingsJson.stringify(list.toJson())
+        assertEquals(
+            "[{\"path\":\"/b.js\",\"name\":\"b.js\",\"directory\":false,\"addedAt\":2,\"pinned\":true}," +
+                    "{\"path\":\"/a\",\"name\":\"a\",\"directory\":true,\"addedAt\":1}]",
+            text,
+        )
+        assertEquals(list, ExplorerFavoriteList.fromJson(SettingsJson.parse(text)))
+        // A document with pinned entries out of place (written by hand) reads with them first, in their order.
+        val handWritten = "[{\"path\":\"/x\"},{\"path\":\"/y\",\"pinned\":true},{\"path\":\"/z\",\"pinned\":\"yes\"},{\"path\":\"/w\",\"pinned\":true}]"
+        assertEquals(
+            listOf("/y" to true, "/w" to true, "/x" to false, "/z" to false),
+            ExplorerFavoriteList.fromJson(SettingsJson.parse(handWritten)).entries.map { it.path to it.pinned },
+        )
     }
 
     @Test

@@ -3,9 +3,13 @@ package org.autojs.autojs.ui.explorer
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Point
+import android.graphics.RectF
 import android.os.Build
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.util.Log
 import android.view.LayoutInflater
@@ -173,6 +177,11 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             field = value
             updateColumns()
         }
+
+    // "Go to file location" (D17 / T21): the entry to scroll to and highlight once its parent directory is listed.
+    // zh-CN: "跳转到文件位置" (D17 / T21): 父目录列出后要滚动到并高亮的条目.
+    private var mPendingLocate: String? = null
+    private val mItemHighlighter = ExplorerItemHighlighter()
 
     // The directory recorded last, so that refreshing the same page writes nothing (T8).
     // zh-CN: 上一次记录的目录, 原地刷新同一页面时不再写入 (T8).
@@ -629,6 +638,8 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 mProjectToolbar = it
             }
             binding.explorerPathBar.setOnParentPathClickListener(::navigateToPath)
+            binding.explorerPathBar.setOnPathLongClickListener(::copyPathFromPathBar)
+            binding.explorerItemList.addItemDecoration(LocateHighlightDecoration())
             mPathMenu = ExplorerPathMenu(this, binding.explorerPathRow, binding.explorerPathMore)
             binding.explorerPathMore.setOnClickListener { mPathMenu?.toggle() }
             binding.explorerAccessNotice.setOnClickListener { showDirectoryAccessOptions() }
@@ -1612,8 +1623,11 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         setExplorer(externalStoragePath, path)
     }
 
-    private fun setCurrentPageState(pageState: ExplorerPageState) {
-        mPathMenu?.dismiss()
+    private fun setCurrentPageState(pageState: ExplorerPageState, keepPathMenu: Boolean = false) {
+        if (!keepPathMenu) mPathMenu?.dismiss()
+        if (mPendingLocate != null && ExplorerShortcutClickPolicy.parentOf(mPendingLocate!!) != ExplorerFavoriteList.normalizePath(pageState.page?.path)) {
+            mPendingLocate = null
+        }
         mDirectoryAccessFailed = false
         mDirectoryNavigationPending = true
         mAccessErrorPanel = null
@@ -1696,6 +1710,108 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     }
 
     /**
+     * A view holder of the file list for an entry of the favorites or the recent items in the path menu (D17), so that
+     * the entry shows the same buttons and "More" menu as in the list.
+     * zh-CN: 路径菜单中收藏夹或最近访问条目使用的文件列表 ViewHolder (D17), 让条目显示与文件列表相同的按钮与 "更多" 菜单.
+     */
+    internal fun createShortcutViewHolder(parent: ViewGroup, directory: Boolean): BindableViewHolder<Any> =
+        onCreateViewHolder(LayoutInflater.from(parent.context), parent, if (directory) VIEW_TYPE_PAGE else VIEW_TYPE_ITEM)
+
+    /**
+     * "Go to file location" for an entry of the favorites or the recent items (D17 / T21): the parent directory opens,
+     * and once it is listed the entry is scrolled to and highlighted ([ExplorerItemHighlighter], 1.5 s); a collapsed
+     * category of the entry expands. An entry without a parent opens itself.
+     * zh-CN: 收藏夹或最近访问条目的 "跳转到文件位置" (D17 / T21): 打开父目录, 列出后滚动到该条目并高亮 ([ExplorerItemHighlighter],
+     * 1.5 秒); 条目所在分类处于收起状态时展开. 没有父目录的条目直接打开.
+     */
+    internal fun locateShortcut(path: String) {
+        val parent = ExplorerShortcutClickPolicy.parentOf(path) ?: return navigateToPath(path)
+        val target = ExplorerFavoriteList.normalizePath(path) ?: return
+        val current = currentPageState.page?.path
+        if (mArchiveNavigationState == null && ExplorerFavoriteList.normalizePath(current) == parent) {
+            mPendingLocate = target
+            if (!isRefreshing && !mDirectoryNavigationPending) applyPendingLocate()
+            return
+        }
+        navigateToPath(parent)
+        mPendingLocate = target
+    }
+
+    private fun applyPendingLocate() {
+        val target = mPendingLocate ?: return
+        mPendingLocate = null
+        val page = currentPageState.page ?: return
+        if (ExplorerShortcutClickPolicy.parentOf(target) != ExplorerFavoriteList.normalizePath(page.path)) return
+        val manager = explorerItemManager
+        val directoryPaths = (0 until manager.groupCount()).map { manager.getDirItem(it).path }
+        val filePaths = (0 until manager.itemCount()).map { manager.getFileItem(it).path }
+        val directoryIndex = ExplorerItemHighlighter.indexOf(directoryPaths, target)
+        val directories = directoryIndex >= 0
+        val index = if (directories) directoryIndex else ExplorerItemHighlighter.indexOf(filePaths, target)
+        if (index < 0) {
+            ViewUtils.showToast(context, context.getString(R.string.text_explorer_favorite_path_missing, target))
+            return
+        }
+        if (directories && currentPageState.dirsCollapsed || !directories && currentPageState.filesCollapsed) {
+            if (directories) currentPageState.dirsCollapsed = false else currentPageState.filesCollapsed = false
+            notifyDataSetChanged()
+        }
+        val list = explorerItemListView ?: return
+        val item = if (directories) manager.getDirItem(index) else manager.getFileItem(index)
+        val position = mExplorerAdapter.getItemPosition(item, index)
+        mItemHighlighter.start(target, SystemClock.uptimeMillis())
+        (list.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(position, list.height / 3) ?: list.scrollToPosition(position)
+        list.invalidate()
+    }
+
+    /** The path of the list row at [position], or null for a category or a stale position. zh-CN: 列表 [position] 处行的路径, 分类行或过期位置为 null. */
+    private fun itemPathAt(position: Int): String? {
+        val row = mExplorerAdapter.rowAtOrNull(position) as? ExplorerListRow.Entry ?: return null
+        val manager = explorerItemManager
+        return when {
+            row.directories && row.index < manager.groupCount() -> manager.getDirItem(row.index).path
+            !row.directories && row.index < manager.itemCount() -> manager.getFileItem(row.index).path
+            else -> null
+        }
+    }
+
+    // The highlight of a located entry (D17 / T21): drawn over its row while it fades, kept by path when the row is
+    // bound again.
+    // zh-CN: 定位条目的高亮 (D17 / T21): 渐隐期间绘制在其行上, 行重新绑定时按路径保持.
+    private inner class LocateHighlightDecoration : RecyclerView.ItemDecoration() {
+
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val bounds = RectF()
+
+        override fun onDrawOver(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+            if (mItemHighlighter.target == null) return
+            val alpha = mItemHighlighter.alphaAt(SystemClock.uptimeMillis())
+            if (alpha <= 0f) return
+            paint.color = ColorUtils.setAlphaComponent(ThemeColorManager.colorPrimary, (HIGHLIGHT_ALPHA * alpha).toInt())
+            val radius = resources.displayMetrics.density * 4
+            for (index in 0 until parent.childCount) {
+                val child = parent.getChildAt(index)
+                if (!mItemHighlighter.matches(itemPathAt(parent.getChildAdapterPosition(child)))) continue
+                bounds.set(child.left + child.translationX, child.top + child.translationY, child.right + child.translationX, child.bottom + child.translationY)
+                c.drawRoundRect(bounds, radius, radius, paint)
+            }
+            parent.postInvalidateOnAnimation()
+        }
+    }
+
+    /**
+     * Copies the full path from the root to a segment of the path bar on a long press (D18); false for the segments
+     * inside an archive, whose paths do not exist on the disk.
+     * zh-CN: 长按路径栏的某一段时复制从根目录到该段的完整路径 (D18); 压缩包内的各段返回 false (其路径在磁盘上不存在).
+     */
+    private fun copyPathFromPathBar(path: String): Boolean {
+        if (mArchiveNavigationState?.provider?.pageForPath(path) != null) return false
+        ClipboardUtils.setClip(context, path)
+        ViewUtils.showToast(context, context.getString(R.string.text_explorer_path_copied, path))
+        return true
+    }
+
+    /**
      * The menu item "Add to favorites" / "Remove from favorites" of a file or directory row (P3.5): titled by the
      * current state, removed for the working directory, archive entries and privileged items.
      * zh-CN: 文件行与目录行菜单的 "收藏" / "取消收藏" (P3.5): 标题随当前状态切换, 工作目录, 压缩包条目与特权项不显示.
@@ -1756,8 +1872,10 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         binding.explorerAccessError.isVisible = true
     }
 
+    // The path menu stays when the access method changes from it (D16 / T19): the path is the same, and the menu shows
+    // the new method when its window gets the focus back.
+    // zh-CN: 从路径菜单切换访问方式时菜单保留 (D16 / T19): 路径不变, 菜单窗口重新获得焦点时显示新的访问方式.
     internal fun setDirectoryAccessMode(mode: PrivilegedAccessMode?) {
-        mPathMenu?.dismiss()
         clearSelection()
         if (mArchiveNavigationState != null) closeArchiveNavigation(restorePrevious = true)
         saveCurrentScrollPosition()
@@ -1768,7 +1886,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
             it.scrollY = previous.scrollY
             it.dirsCollapsed = previous.dirsCollapsed
             it.filesCollapsed = previous.filesCollapsed
-        })
+        }, keepPathMenu = true)
         refreshCurrentPage()
     }
 
@@ -2152,6 +2270,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 } else {
                     notifyRefreshedInPlace(oldManager, oldMeta, newManager, newMeta)
                 }
+                applyPendingLocate()
             }, { e ->
                 if (currentPageState !== pageState || mExplorer !== explorer) return@subscribe
                 Log.e(LOG_TAG, "refreshCurrentPage() failed", e)
@@ -2284,6 +2403,9 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
     companion object {
         private const val LOG_TAG = "ExplorerView"
         private const val PLUGIN_ACTION_MENU_ORDER_START = 1_000
+
+        // The opacity of the highlight of a located entry at its start (0 - 255). zh-CN: 定位条目高亮起始时的不透明度 (0 - 255).
+        private const val HIGHLIGHT_ALPHA = 0x5C
 
         private const val SELECTION_ACTION_COPY = "copy"
         private const val SELECTION_ACTION_MOVE = "move"
