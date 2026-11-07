@@ -115,6 +115,21 @@ class ExplorerHostEngineActionPolicyTest {
     }
 
     @Test
+    fun theCommandsKeepTheHostOrderWithinThePackage() {
+        // The registry sorts by priority, package, this key, then id: by id alone "autojs4-compare" would come first.
+        // zh-CN: 注册表按优先级, 包名, 此键, 再按 id 排序: 只按 id 时 "autojs4-compare" 会排在前面.
+        val run = descriptor()!!
+        val compare = descriptor(id = ExplorerActionHostEngineIds.AUTOJS4_COMPARE)!!
+        val other = descriptor(id = "a-open", presentation = null, activityClassName = ".OpenActivity")!!
+        val order = compareBy(ExplorerHostEngineActionPolicy::commandOrder).thenBy { it.id }
+        assertEquals(
+            listOf(ExplorerActionHostEngineIds.AUTOJS4_RUN, ExplorerActionHostEngineIds.AUTOJS4_COMPARE, "a-open"),
+            listOf(other, compare, run).sortedWith(order).map { it.id },
+        )
+        assertEquals(Int.MAX_VALUE, ExplorerHostEngineActionPolicy.commandOrder(other))
+    }
+
+    @Test
     fun theCommandsApplyToAutoJs4FilesAndProjects() {
         // One action per command covers files (by its matchers) and directories (by the host's rule).
         // zh-CN: 每个命令一个动作, 文件由其匹配条件选择, 目录由宿主的规则选择.

@@ -40,7 +40,9 @@ drops that action and keeps the rest of the catalog:
 The matchers of a host engine action describe its files; directories are the host's decision. For the AutoJs4 commands
 the host adds its own conditions: they show for files AutoJs4 runs (`.js` and `.auto`) and for project directories
 (project recognition on and a `project.json`); other directories never show them. One `TARGET_MIXED` action per command
-thus covers both menus with one menu entry id, as the host's own items did.
+thus covers both menus with one menu entry id, as the host's own items did. Within the plugin's group the host
+commands keep the host's order (`autojs4-run` before `autojs4-compare`, as listed in `ExplorerActionHostEngineIds`)
+instead of the id order that sorts the actions of other plugins.
 
 ## Binary compatibility
 

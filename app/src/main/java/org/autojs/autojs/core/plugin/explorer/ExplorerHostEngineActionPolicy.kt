@@ -32,6 +32,17 @@ internal object ExplorerHostEngineActionPolicy {
         descriptor.presentation == ExplorerActionValues.PRESENTATION_HOST_ENGINE
 
     /**
+     * The sort key of [descriptor] among the actions of its package: a host command takes its place in [COMMANDS]
+     * ("Run with AutoJs4" before "Run with AutoJs4 and compare", as the host's own items were), any other action
+     * [Int.MAX_VALUE], which leaves the order of other actions to their ids.
+     * zh-CN: [descriptor] 在其所属包的动作中的排序键: 宿主命令取其在 [COMMANDS] 中的位置 ("使用 AutoJs4 运行" 在 "使用 AutoJs4 运行并对照"
+     * 之前, 与宿主自己的两项相同), 其他动作为 [Int.MAX_VALUE], 因此其他动作仍按 id 排序.
+     */
+    @JvmStatic
+    fun commandOrder(descriptor: ExplorerActionDescriptor): Int =
+        COMMANDS.indexOf(descriptor.id).takeIf { it >= 0 && isHostEngine(descriptor) } ?: Int.MAX_VALUE
+
+    /**
      * Whether a descriptor of [protocolVersion] with these properties may use the presentation: a known command,
      * declared by a v28 or later catalog as a single-target, read-only overflow action on files, directories or both
      * (`TARGET_MIXED`: its matchers select the files, the host selects the directories, [appliesTo]), without output.

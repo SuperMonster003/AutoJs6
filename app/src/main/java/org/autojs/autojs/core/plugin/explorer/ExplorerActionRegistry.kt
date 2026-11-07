@@ -166,6 +166,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         val next = resolved.values.sortedWith(
             compareByDescending<ResolvedExplorerAction> { it.descriptor.priority }
                 .thenBy { it.packageName }
+                .thenBy { ExplorerHostEngineActionPolicy.commandOrder(it.descriptor) }
                 .thenBy { it.descriptor.id }
         )
         // A refresh with failed candidates keeps the fingerprint unset so the next call retries.
