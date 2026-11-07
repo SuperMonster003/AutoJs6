@@ -18,12 +18,14 @@ import org.autojs.autojs6.R
  * whose directory does not exist offers the "create working directory" deployment item, D20 / appendix C Q1), hidden
  * files, file extensions, the playback history switch, the default prefix of new files and the retention of batch
  * rename history (the readers of the former `BatchRenameHistoryPrefs`, T17). The favorites, the recent items and the
- * switch "Record recent items" of the path menu (docs/explorer/ROADMAP.md D4 / D9, T5 / T6) are settings of this
- * category as well, so they are exported with it.
+ * switch "Record recent items" of the path menu (docs/explorer/ROADMAP.md D4 / D9, T5 / T6) and the column settings
+ * of the file list for portrait and landscape (D13 / T17) are settings of this category as well, so they are exported
+ * with it.
  *
  * zh-CN: 设置 > 文件管理器 (ROADMAP P2.2, 附录 A.1 `explorer`): 工作目录 (导入时目录不存在则提出部署项 "创建工作目录", D20 / 附录 C
  * Q1), 隐藏文件, 文件扩展名, 回放历史开关, 新文件默认前缀, 批量重命名历史保留批数 (原 `BatchRenameHistoryPrefs` 的读取函数, T17).
- * 路径菜单的收藏, 最近访问与开关 "记录最近访问" (docs/explorer/ROADMAP.md D4 / D9, T5 / T6) 也属于本分类, 随分类导出.
+ * 路径菜单的收藏, 最近访问与开关 "记录最近访问" (docs/explorer/ROADMAP.md D4 / D9, T5 / T6), 以及文件列表的竖屏 / 横屏列数设置
+ * (D13 / T17) 也属于本分类, 随分类导出.
  */
 object ExplorerKeys : SettingsDomain {
 
@@ -36,6 +38,16 @@ object ExplorerKeys : SettingsDomain {
         R.string.key_file_extensions_not_show,
         R.string.key_file_extensions_show_all,
         R.string.key_file_extensions_show_all_but_executable,
+    )
+
+    // The choices of the column settings by index: 0 = auto, then 1 to 4 columns (docs/explorer/ROADMAP.md D13).
+    // zh-CN: 列数设置的候选项, 下标即取值: 0 = 自动, 其后为 1 到 4 列 (docs/explorer/ROADMAP.md D13).
+    private val EXPLORER_COLUMNS_VALUES = intArrayOf(
+        R.string.key_explorer_columns_auto,
+        R.string.key_explorer_columns_1,
+        R.string.key_explorer_columns_2,
+        R.string.key_explorer_columns_3,
+        R.string.key_explorer_columns_4,
     )
 
     /**
@@ -128,13 +140,39 @@ object ExplorerKeys : SettingsDomain {
         boolResource(R.bool.pref_explorer_recent_history, "pref_explorer_recent_history"),
     )
 
+    // The column settings of the main file page (docs/explorer/ROADMAP.md D13 / T17, P4.6), read and written through
+    // columnsSetting() / setColumnsSetting() below; file choosers and the other hosts always use the automatic count.
+    // zh-CN: 主界面文件页的列数设置 (docs/explorer/ROADMAP.md D13 / T17, P4.6), 经下方的 columnsSetting() / setColumnsSetting()
+    // 读写; 文件选择对话框等其他宿主始终使用自动列数.
+
+    /**
+     * Columns of the file list in portrait: "auto" (the default) or 1 to 4.
+     * zh-CN: 竖屏时文件列表的列数: "自动" (默认) 或 1 到 4.
+     */
+    @JvmField
+    val EXPLORER_COLUMNS_PORTRAIT = SettingKey.Enum(
+        R.string.key_explorer_columns_portrait, EXPLORER, keyChoices(*EXPLORER_COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    /**
+     * Columns of the file list in landscape (the list wider than high): "auto" (the default) or 1 to 4.
+     * zh-CN: 横屏 (列表宽大于高) 时文件列表的列数: "自动" (默认) 或 1 到 4.
+     */
+    @JvmField
+    val EXPLORER_COLUMNS_LANDSCAPE = SettingKey.Enum(
+        R.string.key_explorer_columns_landscape, EXPLORER, keyChoices(*EXPLORER_COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
     override val keys: List<PrefKey<*>> = listOf(
         WORKING_DIRECTORY, HIDDEN_FILES, FILE_EXTENSIONS, EXPLORER_PLAYBACK_HISTORY, EXPLORER_FILE_DEFAULT_PREFIX, BATCH_RENAME_HISTORY_RETENTION,
         EXPLORER_FILE_SORT_TYPE, EXPLORER_DIR_SORT_TYPE, EXPLORER_FILE_ASCENDING, EXPLORER_DIR_ASCENDING,
         EXPLORER_FAVORITES, EXPLORER_RECENT_ITEMS, EXPLORER_RECENT_HISTORY,
+        EXPLORER_COLUMNS_PORTRAIT, EXPLORER_COLUMNS_LANDSCAPE,
     )
 
-    override val names: List<RegisteredName> = valueConstants(*HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES) +
+    override val names: List<RegisteredName> = valueConstants(*HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES) +
             // Entries of the page that hold no value.
             excludedNames(R.string.key_change_working_dir, R.string.key_clear_explorer_playback_history, R.string.key_clear_explorer_recent_history)
 
@@ -173,6 +211,37 @@ object ExplorerKeys : SettingsDomain {
         require(value in BatchRenameJournalStore.RETENTION_CHOICES) { "Unsupported retention $value" }
         BATCH_RENAME_HISTORY_RETENTION.set(value)
     }
+
+    /** The largest fixed column count (D13). zh-CN: 固定列数的上限 (D13). */
+    const val EXPLORER_COLUMNS_MAX = 4
+
+    /**
+     * The column setting for [landscape] or portrait: 0 for "auto", else 1 to [EXPLORER_COLUMNS_MAX]. A stored key that
+     * is no choice (an old or hand-written value) reads as "auto".
+     * zh-CN: 横屏或竖屏的列数设置: "自动" 为 0, 否则为 1 到 [EXPLORER_COLUMNS_MAX]. 存储的键不在候选项中 (旧值或手工写入) 时读作
+     * "自动".
+     */
+    @JvmStatic
+    fun columnsSetting(landscape: Boolean): Int {
+        val stored = try {
+            columnsKey(landscape).storedKeyOrDefault()
+        } catch (_: ClassCastException) {
+            return 0
+        }
+        return EXPLORER_COLUMNS_VALUES.indexOfFirst { keyOf(it) == stored }.coerceAtLeast(0)
+    }
+
+    /**
+     * Stores the column setting [columns] (0 for "auto", 1 to [EXPLORER_COLUMNS_MAX]) for [landscape] or portrait.
+     * zh-CN: 为横屏或竖屏写入列数设置 [columns] ("自动" 为 0, 或 1 到 [EXPLORER_COLUMNS_MAX]).
+     */
+    @JvmStatic
+    fun setColumnsSetting(landscape: Boolean, columns: Int) {
+        require(columns in 0..EXPLORER_COLUMNS_MAX) { "Unsupported column setting $columns" }
+        columnsKey(landscape).set(keyOf(EXPLORER_COLUMNS_VALUES[columns]))
+    }
+
+    private fun columnsKey(landscape: Boolean) = if (landscape) EXPLORER_COLUMNS_LANDSCAPE else EXPLORER_COLUMNS_PORTRAIT
 
     /**
      * The stored favorites; empty when there are none or the stored value cannot be read.

@@ -9,7 +9,10 @@ import android.view.View
 import android.view.View.GONE
 import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
+import android.view.ViewGroup
 import android.widget.PopupMenu
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.ImageViewCompat
 import io.reactivex.android.schedulers.AndroidSchedulers
 import org.autojs.autojs.core.plugin.autojs4.AutoJs4Comparison
@@ -40,6 +43,10 @@ import org.autojs.autojs6.databinding.ExplorerDirectoryBinding
 
 private const val LOG_TAG = "ExplorerPageView"
 private const val PLUGIN_ACTION_MENU_ORDER_START = 1_000
+
+// The start margin of the text once the icon hides (the icon had 16dp on each side).
+// zh-CN: 图标隐藏后文本的起始外边距 (图标两侧原各有 16dp).
+private const val ICONLESS_GAP_DP = 12f
 
 internal interface ExplorerPageViewHost {
     val context: Context
@@ -98,9 +105,48 @@ internal class ExplorerPageViewHolder(
 
     private var mExplorerPage: ExplorerPage? = null
 
+    // Narrow rows (appendix B Q17): the icon hides first, then the date. The name always stays.
+    // zh-CN: 窄行 (附录 B Q17): 先隐藏图标, 再隐藏日期. 名称始终保留.
+    private val mTextColumn = mName.parent as View
+    private val mTextColumnMarginStart = (mTextColumn.layoutParams as ViewGroup.MarginLayoutParams).marginStart
+    private val mIconlessGap = (ICONLESS_GAP_DP * itemView.resources.displayMetrics.density).toInt()
+    private val mTextMinimum by lazy {
+        maxOf(
+            ExplorerRowLayout.textWidth(mDirDate, PFile.getFullDateString(ExplorerRowLayout.REFERENCE_DATE)),
+            (ExplorerRowLayout.NAME_MINIMUM_DP * itemView.resources.displayMetrics.density).toInt(),
+        )
+    }
+
     init {
         listOf(mOptions).forEach { view ->
             ImageViewCompat.setImageTintList(view, host.actionIconTint)
+        }
+        binding.row.beforeMeasure = ::compactRow
+    }
+
+    private fun compactRow(width: Int) {
+        val row = binding.row
+        val layout = ExplorerRowCompaction.resolve(
+            ExplorerRowCompaction.Widths(
+                row = width,
+                fixed = row.paddingLeft + row.paddingRight + mTextColumnMarginStart +
+                        (mTextColumn.layoutParams as ViewGroup.MarginLayoutParams).marginEnd +
+                        ExplorerRowLayout.fixedWidth(mOptions),
+                icon = (mIcon.layoutParams?.width ?: 0).coerceAtLeast(0) + ExplorerRowLayout.horizontalMargins(mIcon),
+                iconlessGap = mIconlessGap,
+                actions = 0,
+                textMinimum = mTextMinimum,
+            ),
+        )
+        if (mIcon.isVisible == layout.iconHidden) {
+            mIcon.isVisible = !layout.iconHidden
+            mTextColumn.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = mTextColumnMarginStart + if (layout.iconHidden) mIconlessGap else 0
+            }
+        }
+        val dateShown = ExplorerRowCompaction.dateShown(layout.textWidth, ExplorerRowLayout.textWidth(mDirDate))
+        if (mDirDate.isVisible != dateShown) {
+            mDirDate.isVisible = dateShown
         }
     }
 
@@ -119,6 +165,9 @@ internal class ExplorerPageViewHolder(
             else -> VISIBLE
         }
         mExplorerPage = data
+        // The date may hide for the new text (a hidden text does not ask for a layout itself).
+        // zh-CN: 日期可能按新文本隐藏 (已隐藏的文本自身不会请求布局).
+        binding.row.requestLayout()
     }
 
     private fun onItemClick() {

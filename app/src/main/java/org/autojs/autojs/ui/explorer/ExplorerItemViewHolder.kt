@@ -10,9 +10,11 @@ import android.view.View
 import android.view.View.GONE
 import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.TextView
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import io.reactivex.Observable
@@ -184,7 +186,7 @@ internal class ExplorerItemViewHolder(
     private val mFileDate: TextView
     private val mFileSize: TextView
 
-    private val mActionIconContainer: View
+    private val mActionIconContainer: ViewGroup
     private val mPrimaryViewer: ImageView
     private val mInstall: View
     private val mRun: ImageView
@@ -193,6 +195,21 @@ internal class ExplorerItemViewHolder(
 
     private val mItem: View
     private val mOptions: View
+
+    // Narrow rows (appendix B Q17): the parts that hide and what the bind code asked of the action buttons.
+    // zh-CN: 窄行 (附录 B Q17): 可隐藏的部分, 以及绑定代码对行内操作按钮的请求.
+    private val mRow: ExplorerRowLayout
+    private val mIconContainer: View
+    private val mTextColumn: View
+    private val mFileSeparator: TextView
+    private var mActionContainerRequested = GONE
+    private var mRowLayout = ExplorerRowCompaction.Layout.FULL
+    private val mTextMinimum by lazy {
+        val secondLine = ExplorerRowLayout.textWidth(mFileDate, PFile.getFullDateString(ExplorerRowLayout.REFERENCE_DATE)) +
+                ExplorerRowLayout.textWidth(mFileSeparator) +
+                ExplorerRowLayout.textWidth(mFileSize, PFiles.formatSizeWithUnit(ExplorerRowLayout.REFERENCE_SIZE))
+        maxOf(secondLine, (ExplorerRowLayout.NAME_MINIMUM_DP * itemView.resources.displayMetrics.density).toInt())
+    }
 
     private lateinit var mExplorerItem: ExplorerItem
     private var mBindGeneration = 0
@@ -212,6 +229,10 @@ internal class ExplorerItemViewHolder(
         mActionIconContainer = explorerFileBinding.actionIconContainer
 
         mItem = explorerFileBinding.item
+        mRow = explorerFileBinding.item.also { it.beforeMeasure = ::compactRow }
+        mIconContainer = mFirstChar.parent as View
+        mTextColumn = mName.parent as View
+        mFileSeparator = explorerFileBinding.scriptFileSeparator
         mPrimaryViewer = explorerFileBinding.primaryViewer.apply {
             setOnClickListener { withItemSelected { openPrimaryViewer() } }
         }
@@ -280,7 +301,76 @@ internal class ExplorerItemViewHolder(
                     mFirstChar.setFillTransparent()
                 }
                 mFirstChar.visibility = VISIBLE
+                // The second line may hide its date or size for the new texts (a hidden text does not ask for a layout itself).
+                // zh-CN: 第二行可能按新文本隐藏日期或大小 (已隐藏的文本自身不会请求布局).
+                mRow.requestLayout()
             }
+    }
+
+    /**
+     * Hides the parts of a narrow row before it is measured (appendix B Q17): first the inline action buttons (they move
+     * to the top of the more menu), then the icon, the date and the size. The name always stays.
+     *
+     * zh-CN: 在测量前隐藏窄行中的部分 (附录 B Q17): 先收起行内操作按钮 (移到更多菜单顶部), 再依次隐藏图标, 日期与大小. 名称始终保留.
+     */
+    private fun compactRow(width: Int) {
+        val actions = when (mActionContainerRequested) {
+            GONE -> 0
+            else -> mActionIconContainer.children.sumOf { ExplorerRowLayout.fixedWidth(it) }
+        }
+        val layout = ExplorerRowCompaction.resolve(
+            ExplorerRowCompaction.Widths(
+                row = width,
+                fixed = mRow.paddingLeft + mRow.paddingRight +
+                        ExplorerRowLayout.horizontalMargins(mTextColumn) +
+                        ExplorerRowLayout.fixedWidth(mOptions),
+                icon = ExplorerRowLayout.fixedWidth(mFirstChar) +
+                        ExplorerRowLayout.horizontalMargins(mIconContainer) +
+                        mIconContainer.paddingLeft + mIconContainer.paddingRight,
+                iconlessGap = 0,
+                actions = actions,
+                textMinimum = mTextMinimum,
+            ),
+        )
+        mRowLayout = layout
+        applyActionContainerVisibility()
+        setVisibilityIf(mIconContainer, !layout.iconHidden)
+        val secondLine = ExplorerRowCompaction.secondLine(
+            available = layout.textWidth,
+            date = ExplorerRowLayout.textWidth(mFileDate),
+            separator = ExplorerRowLayout.textWidth(mFileSeparator),
+            size = ExplorerRowLayout.textWidth(mFileSize),
+        )
+        setVisibilityIf(mFileDate, secondLine.dateShown)
+        setVisibilityIf(mFileSeparator, secondLine.dateShown && secondLine.sizeShown)
+        setVisibilityIf(mFileSize, secondLine.sizeShown)
+    }
+
+    private fun setActionContainerVisibility(visible: Boolean) = setActionContainerVisibility(if (visible) VISIBLE else GONE)
+
+    private fun setActionContainerVisibility(visibility: Int) {
+        if (mActionContainerRequested != visibility) {
+            mActionContainerRequested = visibility
+            // The buttons take part in the width of the row: measure it again, also while they are collapsed.
+            // zh-CN: 按钮参与行宽计算: 重新测量, 收起时也是如此.
+            mRow.requestLayout()
+        }
+        applyActionContainerVisibility()
+    }
+
+    private fun applyActionContainerVisibility() {
+        val collapsed = mRowLayout.actionsCollapsed && mActionContainerRequested != GONE
+        setVisibilityIf(mActionIconContainer, if (collapsed) GONE else mActionContainerRequested)
+    }
+
+    /**
+     * The inline action buttons a narrow row collapsed, in their row order, for the top of the more menu.
+     *
+     * zh-CN: 窄行收起的行内操作按钮 (按行内顺序), 用于更多菜单顶部.
+     */
+    private fun collapsedActions(): List<View> {
+        if (!mRowLayout.actionsCollapsed || mActionContainerRequested != VISIBLE) return emptyList()
+        return mActionIconContainer.children.filter { it.visibility == VISIBLE }.toList()
     }
 
     fun refreshActions() {
@@ -295,7 +385,7 @@ internal class ExplorerItemViewHolder(
     ) {
         val actionBindGeneration = ++mActionBindGeneration
         if (clearExisting) {
-            setVisibilityIf(mActionIconContainer, false)
+            setActionContainerVisibility(false)
         }
 
         Observable.fromCallable {
@@ -332,7 +422,7 @@ internal class ExplorerItemViewHolder(
                     state.installVisible ||
                     state.infoVisible
                 if (host.isInSelectionMode) {
-                    setVisibilityIf(mActionIconContainer, if (hasActionIcons) INVISIBLE else GONE)
+                    setActionContainerVisibility(if (hasActionIcons) INVISIBLE else GONE)
                     setVisibilityIf(mOptions, INVISIBLE)
                     return@subscribe
                 }
@@ -348,9 +438,9 @@ internal class ExplorerItemViewHolder(
                     setVisibilityIf(mRun, state.runVisible)
                     setVisibilityIf(mInstall, state.installVisible)
                     setVisibilityIf(mInfo, state.infoVisible)
-                    setVisibilityIf(mActionIconContainer, true)
+                    setActionContainerVisibility(true)
                 } else {
-                    setVisibilityIf(mActionIconContainer, false)
+                    setActionContainerVisibility(false)
                 }
             }
     }
@@ -385,7 +475,7 @@ internal class ExplorerItemViewHolder(
         mFileSize.text = null
         mItem.setBackgroundColor(host.context.getColor(R.color.item_background_dark))
         setVisibilityIf(mFirstChar, INVISIBLE)
-        setVisibilityIf(mActionIconContainer, false)
+        setActionContainerVisibility(false)
         setVisibilityIf(mOptions, true)
     }
 
@@ -410,8 +500,8 @@ internal class ExplorerItemViewHolder(
             },
         )
         if (host.isInSelectionMode) {
-            if (mActionIconContainer.isVisible) {
-                setVisibilityIf(mActionIconContainer, INVISIBLE)
+            if (mActionContainerRequested == VISIBLE) {
+                setActionContainerVisibility(INVISIBLE)
             }
         }
     }
@@ -658,8 +748,13 @@ internal class ExplorerItemViewHolder(
         val actionItem = mExplorerItem
         val actionPrimaryPlugin = mPrimaryPluginAction
         val popupMenu = PopupMenu(host.context, mOptions)
-        popupMenu.inflate(R.menu.menu_script_options)
         val menu = popupMenu.menu
+        // A narrow row offers its collapsed buttons first, before the inflated items (appendix B Q17).
+        // zh-CN: 窄行把收起的按钮放在最前, 位于加载的菜单项之前 (附录 B Q17).
+        val collapsedMenuItems = collapsedActions().associateBy { view ->
+            View.generateViewId().also { menuId -> menu.add(Menu.NONE, menuId, Menu.NONE, view.contentDescription) }
+        }
+        popupMenu.inflate(R.menu.menu_script_options)
         // Keep the host package information reachable when a plugin fills its row icon slot.
         if (!actionItem.isInstallable || mInfo.isVisible) {
             menu.removeItem(R.id.action_info)
@@ -734,6 +829,10 @@ internal class ExplorerItemViewHolder(
                 pluginMenuItems[menuId] = action
             }
         popupMenu.setOnMenuItemClickListener { menuItem ->
+            collapsedMenuItems[menuItem.itemId]?.let { view ->
+                view.performClick()
+                return@setOnMenuItemClickListener true
+            }
             if (menuItem.itemId == R.id.action_info) {
                 showInfo(actionItem, actionPrimaryPlugin)
                 return@setOnMenuItemClickListener true

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Point
 import android.os.Build
 import android.util.AttributeSet
 import android.util.Log
@@ -16,6 +17,7 @@ import android.widget.PopupMenu
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -157,6 +159,20 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
      * zh-CN: 路径菜单是否列出收藏与最近访问中的文件 (点开等同单击文件行, 附录 B Q2 (a)); 选择文件的宿主保持关闭 (默认), 只列出目录.
      */
     var pathMenuListsFiles = false
+
+    /**
+     * Whether the file list follows the column settings for portrait and landscape (docs/explorer/ROADMAP.md D13 /
+     * T17, appendix B Q15 (a)) and the path menu offers the row "Columns": only the main file page turns it on; file
+     * choosers, the floating script list and the Tasker and widget script pickers keep the automatic count (the
+     * default). Settings changed elsewhere apply on [reloadColumnSettings].
+     * zh-CN: 文件列表是否读取竖屏 / 横屏列数设置, 路径菜单是否提供 "列数" 行 (ROADMAP D13 / T17, 附录 B Q15 (a)): 仅主界面文件页打开;
+     * 文件选择对话框, 悬浮窗脚本列表与 Tasker / 桌面小部件的脚本选择保持自动列数 (默认). 在别处修改的设置经 [reloadColumnSettings] 生效.
+     */
+    var followsColumnSettings = false
+        set(value) {
+            field = value
+            updateColumns()
+        }
 
     // The directory recorded last, so that refreshing the same page writes nothing (T8).
     // zh-CN: 上一次记录的目录, 原地刷新同一页面时不再写入 (T8).
@@ -752,24 +768,87 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (w != oldw || h != oldh) mPathMenu?.dismiss()
-        if (w != oldw) updateColumns(w)
+        if (w != oldw || h != oldh) {
+            mPathMenu?.dismiss()
+            updateColumns(w, h)
+        }
     }
 
-    // Rotation, split screen and window resizing change the width, and with it the column count. The grid picks
-    // up the new span count in the layout pass that follows.
-    // zh-CN: 旋转, 分屏与窗口尺寸变化会改变宽度及列数. 网格在随后的布局中采用新的总格数.
-    private fun updateColumns(width: Int) {
+    // Rotation, split screen and window resizing change the width, and with it the column count; with the column
+    // settings, the shape (wider than high or not) picks the landscape or portrait setting. The grid picks up the new
+    // span count in the layout pass that follows.
+    // zh-CN: 旋转, 分屏与窗口尺寸变化会改变宽度及列数; 读取列数设置时, 由形状 (是否宽大于高) 选用横屏或竖屏的设置.
+    // 网格在随后的布局中采用新的总格数.
+    private fun updateColumns(width: Int = this.width, height: Int = this.height) {
         val list = explorerItemListView ?: return
+        val setting = if (followsColumnSettings) ExplorerKeys.columnsSetting(isLandscapeArea(width, height)) else ExplorerColumnPolicy.AUTO
         val columns = ExplorerColumnPolicy.columns(
             widthPx = width - paddingLeft - paddingRight,
             paddingLeftPx = list.paddingLeft,
             paddingRightPx = list.paddingRight,
             density = resources.displayMetrics.density,
+            setting = setting,
         )
         if (columns == mColumns) return
         mColumns = columns
         mGridLayoutManager?.spanCount = ExplorerColumnPolicy.spanCount(columns)
+    }
+
+    // The soft keyboard shortens the view (searching in portrait would read as landscape), so while it shows the
+    // orientation decided before stays; rotation, split screen and window resizing decide again once it is hidden.
+    // zh-CN: 软键盘会压低视图高度 (竖屏搜索时会被判为横屏), 因此键盘可见时沿用之前的横竖判定; 旋转, 分屏与窗口尺寸变化在键盘隐藏后
+    // 重新判定.
+    private fun isLandscapeArea(width: Int, height: Int): Boolean {
+        val imeVisible = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        return ExplorerColumnPolicy.isLandscape(
+            width = width - paddingLeft - paddingRight,
+            height = height - paddingTop - paddingBottom,
+            imeVisible = imeVisible,
+            previous = mLandscape,
+        ).also { if (width > 0 && height > 0) mLandscape = it }
+    }
+
+    // The last orientation decided for a measured view (null before the first layout).
+    // zh-CN: 上一次为已测量视图作出的横竖判定 (首次布局前为 null).
+    private var mLandscape: Boolean? = null
+
+    /**
+     * Reads the column settings again (after Settings > File manager or the path menu changed them) and lays the list
+     * out with the resulting count. Does nothing visible for hosts that do not follow the settings.
+     *
+     * zh-CN: 重新读取列数设置 (在设置页 "文件管理器" 或路径菜单修改之后) 并按所得列数重新排列. 不读取设置的宿主不受影响.
+     */
+    fun reloadColumnSettings() = updateColumns()
+
+    /**
+     * The column settings for portrait and landscape as stored (D13).
+     *
+     * zh-CN: 存储的竖屏与横屏列数设置 (D13).
+     */
+    internal val columnSettings: ExplorerColumnPolicy.Settings
+        get() = ExplorerColumnPolicy.Settings(portrait = ExplorerKeys.columnsSetting(false), landscape = ExplorerKeys.columnsSetting(true))
+
+    /**
+     * Column counts of both orientations for the summary of the path menu row "Columns": the current orientation as
+     * laid out, the other one estimated from the display size (ExplorerColumnPolicy.counts).
+     *
+     * zh-CN: 路径菜单 "列数" 行副标题所用的两个方向的列数: 当前方向为实际排列, 另一方向按显示屏尺寸估算 (ExplorerColumnPolicy.counts).
+     */
+    internal fun columnCounts(): ExplorerColumnPolicy.Counts {
+        val density = resources.displayMetrics.density
+        val list = explorerItemListView
+        val listWidthPx = width - paddingLeft - paddingRight - (list?.paddingLeft ?: 0) - (list?.paddingRight ?: 0)
+        val displaySize = Point(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels).also { size ->
+            @Suppress("DEPRECATION")
+            display?.getRealSize(size)
+        }
+        return ExplorerColumnPolicy.counts(
+            settings = columnSettings,
+            landscapeNow = isLandscapeArea(width, height),
+            listWidthDp = listWidthPx.coerceAtLeast(0) / density,
+            displayWidthDp = displaySize.x / density,
+            displayHeightDp = displaySize.y / density,
+        )
     }
 
     /**

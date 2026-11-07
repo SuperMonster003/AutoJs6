@@ -239,6 +239,7 @@ internal class ExplorerPathMenu(
             missingFavorites = missingFavorites,
             recentExpanded = recentExpanded,
             moreExpanded = MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.get(),
+            showsColumns = explorer.followsColumnSettings,
         )
         val layout = ExplorerPathMenuSections.resolve(input)
         content.removeAllViews()
@@ -255,6 +256,7 @@ internal class ExplorerPathMenu(
                 })
                 Section.HIDDEN_FILES -> content.addView(hiddenFilesSwitch())
                 Section.EXTENSIONS -> content.addView(extensionRow())
+                Section.COLUMNS -> content.addView(columnsRow())
                 Section.MORE -> content.addView(moreSection(page, layout))
             }
             if (section != Section.MORE && section != Section.STORAGE) content.addView(divider())
@@ -500,6 +502,28 @@ internal class ExplorerPathMenu(
     }.apply {
         id = R.id.explorer_menu_extensions
         contentDescription = "${context.getString(R.string.text_file_extensions_title)}, ${context.resources.getStringArray(R.array.values_file_extensions)[extensionIndex()]}"
+    }
+
+    // D13: columns of the file list for portrait and landscape, only in the host that follows the column settings.
+    // zh-CN: D13: 文件列表的竖屏 / 横屏列数, 仅在读取列数设置的宿主中显示.
+    private fun columnsRow(): LinearLayout {
+        val summary = ExplorerPathMenuSections.columnsSummary(
+            settings = explorer.columnSettings,
+            counts = explorer.columnCounts(),
+            texts = ExplorerPathMenuSections.ColumnsTexts(
+                auto = context.getString(R.string.text_explorer_columns_summary_auto),
+                fixed = context.getString(R.string.text_explorer_columns_summary),
+                autoValue = context.getString(R.string.text_explorer_columns_summary_auto_value),
+            ),
+            locale = context.resources.configuration.locales[0],
+        )
+        return settingRow(R.string.text_explorer_columns, summary) {
+            dismiss()
+            ExplorerColumnsDialog.show(explorer)
+        }.apply {
+            id = R.id.explorer_menu_columns
+            contentDescription = "${context.getString(R.string.text_explorer_columns)}, $summary"
+        }
     }
 
     // D6: "More" keeps the rarely used rows, collapsed by default and remembered (T9).

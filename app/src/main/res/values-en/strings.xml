@@ -286,6 +286,11 @@
     <string name="entry_editor_theme_mode_unified">Use one theme for both modes</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Flush continuation</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Continuation indent</string>
+    <string name="entry_explorer_columns_1">1 column</string>
+    <string name="entry_explorer_columns_2">2 columns</string>
+    <string name="entry_explorer_columns_3">3 columns</string>
+    <string name="entry_explorer_columns_4">4 columns</string>
+    <string name="entry_explorer_columns_auto">Auto</string>
     <string name="entry_file_extensions_not_show">Hide all file extensions</string>
     <string name="entry_file_extensions_show_all">Show all file extensions</string>
     <string name="entry_file_extensions_show_all_but_executable">Show file extensions (exclude *.js / *.auto)</string>
@@ -1927,6 +1932,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku not running</string>
     <string name="text_explorer_access_unavailable_root">Root was not detected. Trying to read this directory with Root anyway</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku is not running. Start its service in the Shizuku app</string>
+    <string name="text_explorer_columns">Columns</string>
+    <string name="text_explorer_columns_compact_hint">In narrow columns, row buttons move to the More menu, then the icon, date and size hide in turn</string>
+    <string name="text_explorer_columns_landscape">Columns in landscape</string>
+    <string name="text_explorer_columns_portrait">Columns in portrait</string>
+    <string name="text_explorer_columns_summary">Portrait %1$s, landscape %2$s</string>
+    <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, landscape %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">Except scripts</string>
     <string name="text_explorer_extensions_hidden">Hide all</string>
     <string name="text_explorer_extensions_visible">Show all</string>

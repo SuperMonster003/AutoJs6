@@ -289,6 +289,11 @@
     <string name="entry_editor_theme_mode_unified">Usar un tema en ambos modos</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Continuación sin sangría</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Sangría de continuación</string>
+    <string name="entry_explorer_columns_1">1 columna</string>
+    <string name="entry_explorer_columns_2">2 columnas</string>
+    <string name="entry_explorer_columns_3">3 columnas</string>
+    <string name="entry_explorer_columns_4">4 columnas</string>
+    <string name="entry_explorer_columns_auto">Automático</string>
     <string name="entry_file_extensions_not_show">Ocultar todas las extensiones de archivo</string>
     <string name="entry_file_extensions_show_all">Mostrar todas las extensiones de archivo</string>
     <string name="entry_file_extensions_show_all_but_executable">Mostrar las extensiones de archivo (excluyendo *.js / *.auto)</string>
@@ -1930,6 +1935,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku no está en ejecución</string>
     <string name="text_explorer_access_unavailable_root">No se detectó Root. Se intentará leer este directorio con Root de todos modos</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku no está en ejecución. Inicia su servicio en la aplicación Shizuku</string>
+    <string name="text_explorer_columns">Columnas</string>
+    <string name="text_explorer_columns_compact_hint">En columnas estrechas, los botones de la fila pasan al menú Más y después se ocultan el icono, la fecha y el tamaño, en ese orden</string>
+    <string name="text_explorer_columns_landscape">Columnas en horizontal</string>
+    <string name="text_explorer_columns_portrait">Columnas en vertical</string>
+    <string name="text_explorer_columns_summary">Vertical %1$s, horizontal %2$s</string>
+    <string name="text_explorer_columns_summary_auto">Automático (vertical %1$d, horizontal %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">automático (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">Excepto scripts</string>
     <string name="text_explorer_extensions_hidden">Ocultar todas</string>
     <string name="text_explorer_extensions_visible">Mostrar todas</string>

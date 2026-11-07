@@ -92,6 +92,9 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
             // zh-CN: 主界面文件页记录最近访问, 路径菜单列出文件条目 (ROADMAP T7).
             explorerView.recordsRecentItems = true
             explorerView.pathMenuListsFiles = true
+            // Only the main file page follows the column settings for portrait and landscape (ROADMAP D13 / T17).
+            // zh-CN: 仅主界面文件页读取竖屏 / 横屏列数设置 (ROADMAP D13 / T17).
+            explorerView.followsColumnSettings = true
             explorerView.setOnItemClickListener(object : ExplorerView.OnItemClickListener {
                 override fun onItemClick(view: View?, item: ExplorerItem) {
                     when {
@@ -332,6 +335,13 @@ class ExplorerFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListen
             return
         }
         mExplorerView?.setFilter { item: ExplorerItem -> item.name.contains(event.query, true) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Column settings changed in Settings > File manager apply when coming back (ROADMAP D13).
+        // zh-CN: 在设置页 "文件管理器" 修改的列数设置在返回时生效 (ROADMAP D13).
+        mExplorerView?.reloadColumnSettings()
     }
 
     override fun onStop() {

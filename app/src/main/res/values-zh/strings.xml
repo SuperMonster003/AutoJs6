@@ -285,6 +285,11 @@
     <string name="entry_editor_theme_mode_unified">亮暗主题统一</string>
     <string name="entry_editor_word_wrap_indent_style_classic">顶格续行</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">延续缩进</string>
+    <string name="entry_explorer_columns_1">1 列</string>
+    <string name="entry_explorer_columns_2">2 列</string>
+    <string name="entry_explorer_columns_3">3 列</string>
+    <string name="entry_explorer_columns_4">4 列</string>
+    <string name="entry_explorer_columns_auto">自动</string>
     <string name="entry_file_extensions_not_show">隐藏所有文件扩展名</string>
     <string name="entry_file_extensions_show_all">显示所有文件扩展名</string>
     <string name="entry_file_extensions_show_all_but_executable">显示文件扩展名 (*.js / *.auto 除外)</string>
@@ -1927,6 +1932,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku 未运行</string>
     <string name="text_explorer_access_unavailable_root">未检测到 Root, 仍将尝试以 Root 读取此目录</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku 未运行, 请在 Shizuku 应用中启动服务</string>
+    <string name="text_explorer_columns">列数</string>
+    <string name="text_explorer_columns_compact_hint">列较窄时, 行内按钮收进更多菜单, 再依次隐藏图标, 修改日期与文件大小</string>
+    <string name="text_explorer_columns_landscape">横屏列数</string>
+    <string name="text_explorer_columns_portrait">竖屏列数</string>
+    <string name="text_explorer_columns_summary">竖 %1$s, 横 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">自动 (竖 %1$d, 横 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">自动 (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">脚本除外</string>
     <string name="text_explorer_extensions_hidden">全部隐藏</string>
     <string name="text_explorer_extensions_visible">全部显示</string>

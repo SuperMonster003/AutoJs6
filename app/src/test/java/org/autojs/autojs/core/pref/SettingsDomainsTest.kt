@@ -205,6 +205,10 @@ class SettingsDomainsTest {
             "key_explorer_favorites" to "[]",
             "key_explorer_recent_items" to "[]",
             "key_explorer_recent_history" to "R.bool.pref_explorer_recent_history",
+            // Settings > File manager > Columns in portrait / landscape, "auto" by default (docs/explorer/ROADMAP.md
+            // P4.6, D13).
+            "key_explorer_columns_portrait" to "R.string.default_key_explorer_columns",
+            "key_explorer_columns_landscape" to "R.string.default_key_explorer_columns",
         )
 
         /**

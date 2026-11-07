@@ -148,6 +148,22 @@
         <item>@string/entry_file_extensions_show_all_but_executable</item>
     </string-array>
 
+    <string-array name="keys_explorer_columns">
+        <item>@string/key_explorer_columns_auto</item>
+        <item>@string/key_explorer_columns_1</item>
+        <item>@string/key_explorer_columns_2</item>
+        <item>@string/key_explorer_columns_3</item>
+        <item>@string/key_explorer_columns_4</item>
+    </string-array>
+
+    <string-array name="values_explorer_columns">
+        <item>@string/entry_explorer_columns_auto</item>
+        <item>@string/entry_explorer_columns_1</item>
+        <item>@string/entry_explorer_columns_2</item>
+        <item>@string/entry_explorer_columns_3</item>
+        <item>@string/entry_explorer_columns_4</item>
+    </string-array>
+
     <string-array name="keys_editor_pinch_to_zoom_strategy">
         <item>@string/key_editor_pinch_to_zoom_change_text_size</item>
         <item>@string/key_editor_pinch_to_zoom_disable</item>

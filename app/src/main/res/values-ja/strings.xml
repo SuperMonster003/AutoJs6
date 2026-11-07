@@ -290,6 +290,11 @@
     <string name="entry_editor_theme_mode_unified">両方のモードで1つのテーマを使用</string>
     <string name="entry_editor_word_wrap_indent_style_classic">行頭から継続</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">継続行をインデント</string>
+    <string name="entry_explorer_columns_1">1 列</string>
+    <string name="entry_explorer_columns_2">2 列</string>
+    <string name="entry_explorer_columns_3">3 列</string>
+    <string name="entry_explorer_columns_4">4 列</string>
+    <string name="entry_explorer_columns_auto">自動</string>
     <string name="entry_file_extensions_not_show">すべてのファイル拡張子を隠す</string>
     <string name="entry_file_extensions_show_all">すべてのファイル拡張子を表示する</string>
     <string name="entry_file_extensions_show_all_but_executable">実行可能ファイル (*.js / *.auto を除く) の拡張子を表示する</string>
@@ -1931,6 +1936,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku 停止中</string>
     <string name="text_explorer_access_unavailable_root">Root が検出されませんでしたが, Root でこのディレクトリの読み取りを試みます</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku が実行されていません. Shizuku アプリでサービスを開始してください</string>
+    <string name="text_explorer_columns">列数</string>
+    <string name="text_explorer_columns_compact_hint">列が狭いと, 行のボタンは詳細メニューに移り, アイコン, 更新日時, サイズの順に非表示になります</string>
+    <string name="text_explorer_columns_landscape">横向きの列数</string>
+    <string name="text_explorer_columns_portrait">縦向きの列数</string>
+    <string name="text_explorer_columns_summary">縦 %1$s, 横 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">自動 (縦 %1$d, 横 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">スクリプトを除く</string>
     <string name="text_explorer_extensions_hidden">すべて非表示</string>
     <string name="text_explorer_extensions_visible">すべて表示</string>

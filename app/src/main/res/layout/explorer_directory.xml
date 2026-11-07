@@ -14,7 +14,8 @@
     app:cardElevation="0.618dp"
     app:cardUseCompatPadding="true">
 
-    <LinearLayout
+    <org.autojs.autojs.ui.explorer.ExplorerRowLayout
+        android:id="@+id/row"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
@@ -72,5 +73,5 @@
             android:src="@drawable/ic_more_vert_black_24dp"
             app:tint="#A9AAAB" />
 
-    </LinearLayout>
+    </org.autojs.autojs.ui.explorer.ExplorerRowLayout>
 </androidx.cardview.widget.CardView>

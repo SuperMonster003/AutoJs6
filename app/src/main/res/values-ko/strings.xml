@@ -291,6 +291,11 @@
     <string name="entry_editor_theme_mode_unified">두 모드에서 하나의 테마 사용</string>
     <string name="entry_editor_word_wrap_indent_style_classic">가장자리에서 시작</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">연속 줄 들여쓰기</string>
+    <string name="entry_explorer_columns_1">1열</string>
+    <string name="entry_explorer_columns_2">2열</string>
+    <string name="entry_explorer_columns_3">3열</string>
+    <string name="entry_explorer_columns_4">4열</string>
+    <string name="entry_explorer_columns_auto">자동</string>
     <string name="entry_file_extensions_not_show">모든 파일 확장자 숨기기</string>
     <string name="entry_file_extensions_show_all">모든 파일 확장자 표시</string>
     <string name="entry_file_extensions_show_all_but_executable">실행 파일 (*.js / *.auto 제외) 파일 확장자 표시</string>
@@ -1932,6 +1937,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku 실행 안 됨</string>
     <string name="text_explorer_access_unavailable_root">Root 가 감지되지 않았지만 Root 로 이 디렉터리 읽기를 시도합니다</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku 가 실행되고 있지 않습니다. Shizuku 앱에서 서비스를 시작하세요</string>
+    <string name="text_explorer_columns">열 수</string>
+    <string name="text_explorer_columns_compact_hint">열이 좁으면 항목의 버튼이 더보기 메뉴로 이동하고, 아이콘, 수정 날짜, 크기 순으로 숨겨집니다</string>
+    <string name="text_explorer_columns_landscape">가로 모드 열 수</string>
+    <string name="text_explorer_columns_portrait">세로 모드 열 수</string>
+    <string name="text_explorer_columns_summary">세로 %1$s, 가로 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">자동 (세로 %1$d, 가로 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">자동 (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">스크립트 제외</string>
     <string name="text_explorer_extensions_hidden">모두 숨기기</string>
     <string name="text_explorer_extensions_visible">모두 표시</string>

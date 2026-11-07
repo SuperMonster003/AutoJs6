@@ -12,15 +12,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * [ExplorerPathMenuSections] (docs/explorer/ROADMAP.md P3.1 - P3.3, T13): the order of D6, the favorites with the
  * working directory fixed first (D5, Q4 (a)), the recent items (D9, Q7 (a)), directories only for hosts that pick a
- * file (Q2 (a)), the "More" rows, the favorite path action, moving a favorite up past hidden entries and the second
- * line of a row.
+ * file (Q2 (a)), the "More" rows, the favorite path action, moving a favorite up past hidden entries, the second line of
+ * a row, and the row "Columns" with its summary (D13, P4.7).
  *
  * zh-CN: [ExplorerPathMenuSections] (ROADMAP P3.1 - P3.3, T13): D6 的顺序, 工作目录固定首行的收藏 (D5, Q4 (a)), 最近访问
- * (D9, Q7 (a)), 选择文件的宿主只列目录 (Q2 (a)), "更多" 区的行, 路径操作 "收藏", 越过隐藏条目上移收藏, 以及行的第二行文字.
+ * (D9, Q7 (a)), 选择文件的宿主只列目录 (Q2 (a)), "更多" 区的行, 路径操作 "收藏", 越过隐藏条目上移收藏, 行的第二行文字, 以及
+ * "列数" 行与其副标题 (D13, P4.7).
  */
 class ExplorerPathMenuSectionsTest {
 
@@ -171,5 +173,45 @@ class ExplorerPathMenuSectionsTest {
         // A sibling whose name starts with the root's name is not inside the root.
         assertEquals("/storage/emulated/01", ExplorerPathMenuSections.displayParent("/storage/emulated/01/a", root, "Internal storage"))
         assertEquals("/data", ExplorerPathMenuSections.displayParent("/data/a", null, "Internal storage"))
+    }
+
+    @Test
+    fun theColumnsRowFollowsTheExtensionsOnlyInTheHostThatFollowsTheColumnSettings() {
+        // D13 / appendix B Q13 (a), Q15 (a): the main file page shows the row after hidden files and extensions.
+        val main = ExplorerPathMenuSections.resolve(input(recent = recent(2)).copy(showsColumns = true))
+        assertEquals(
+            listOf(
+                Section.NAVIGATION, Section.PATH_ACTIONS, Section.FAVORITES, Section.RECENT, Section.STORAGE,
+                Section.ACCESS_MODE, Section.HIDDEN_FILES, Section.EXTENSIONS, Section.COLUMNS, Section.MORE,
+            ),
+            main.sections,
+        )
+        assertEquals(Section.MORE, ExplorerPathMenuSections.resolve(input(moreExpanded = true).copy(showsColumns = true)).sections.last())
+        // File choosers, the floating script list and the pickers keep the automatic count and have no row (the default).
+        assertFalse(Section.COLUMNS in ExplorerPathMenuSections.resolve(input()).sections)
+        assertFalse(Section.COLUMNS in ExplorerPathMenuSections.resolve(input(listsFiles = false)).sections)
+    }
+
+    @Test
+    fun theColumnsSummaryShowsTheCountsOnAutoAndTheSettingsOtherwise() {
+        val texts = ExplorerPathMenuSections.ColumnsTexts(
+            auto = "Auto (portrait %1\$d, landscape %2\$d)",
+            fixed = "Portrait %1\$s, landscape %2\$s",
+            autoValue = "auto (%1\$d)",
+        )
+        val zh = ExplorerPathMenuSections.ColumnsTexts(auto = "自动 (竖 %1\$d, 横 %2\$d)", fixed = "竖 %1\$s, 横 %2\$s", autoValue = "自动 (%1\$d)")
+        fun summary(portrait: Int, landscape: Int, counts: ExplorerColumnPolicy.Counts, texts: ExplorerPathMenuSections.ColumnsTexts = zh) =
+            ExplorerPathMenuSections.columnsSummary(ExplorerColumnPolicy.Settings(portrait, landscape), counts, texts, Locale.ROOT)
+        // Both on "auto": the counts in use (tablet 720dp / 1152dp, appendix B Q13 (a)).
+        assertEquals("自动 (竖 2, 横 3)", summary(0, 0, ExplorerColumnPolicy.Counts(2, 3)))
+        assertEquals("Auto (portrait 1, landscape 3)", summary(0, 0, ExplorerColumnPolicy.Counts(1, 3), texts))
+        // Fixed: the settings as they are.
+        assertEquals("竖 2, 横 4", summary(2, 4, ExplorerColumnPolicy.Counts(2, 4)))
+        assertEquals("Portrait 4, landscape 1", summary(4, 1, ExplorerColumnPolicy.Counts(4, 1), texts))
+        // One on "auto": that one shows its count.
+        assertEquals("竖 自动 (2), 横 4", summary(0, 4, ExplorerColumnPolicy.Counts(2, 4)))
+        assertEquals("Portrait 3, landscape auto (3)", summary(3, 0, ExplorerColumnPolicy.Counts(3, 3), texts))
+        // An old or hand-written value out of range reads as "auto".
+        assertEquals("自动 (竖 1, 横 3)", summary(7, -1, ExplorerColumnPolicy.Counts(1, 3)))
     }
 }

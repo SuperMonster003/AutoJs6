@@ -31,6 +31,7 @@
     <string name="default_key_editor_pinch_to_zoom_strategy" translatable="false">@string/key_editor_pinch_to_zoom_change_text_size</string>
     <string name="default_key_editor_theme_mode" translatable="false">@string/key_editor_theme_mode_separate</string>
     <string name="default_key_editor_word_wrap_indent_style" translatable="false">@string/key_editor_word_wrap_indent_style_continuation</string>
+    <string name="default_key_explorer_columns" translatable="false">@string/key_explorer_columns_auto</string>
     <string name="default_key_file_extensions" translatable="false">@string/key_file_extensions_show_all</string>
     <string name="default_key_hidden_files" translatable="false">@string/key_hidden_files_not_show</string>
     <string name="default_key_keep_screen_on_when_in_foreground" translatable="false">@string/key_keep_screen_on_when_in_foreground_disabled</string>
@@ -218,6 +219,13 @@
     <string name="key_enable_a11y_service_with_secure_settings" translatable="false">key_$_enable_a11y_service_with_secure_settings</string>
     <string name="key_enable_a11y_service_with_shizuku" translatable="false">key_$_enable_a11y_service_with_shizuku</string>
     <string name="key_enable_observe_key" translatable="false">key_$_enable_observe_key</string>
+    <string name="key_explorer_columns_1" translatable="false">key_$_explorer_columns_1</string>
+    <string name="key_explorer_columns_2" translatable="false">key_$_explorer_columns_2</string>
+    <string name="key_explorer_columns_3" translatable="false">key_$_explorer_columns_3</string>
+    <string name="key_explorer_columns_4" translatable="false">key_$_explorer_columns_4</string>
+    <string name="key_explorer_columns_auto" translatable="false">key_$_explorer_columns_auto</string>
+    <string name="key_explorer_columns_landscape" translatable="false">key_$_explorer_columns_landscape</string>
+    <string name="key_explorer_columns_portrait" translatable="false">key_$_explorer_columns_portrait</string>
     <string name="key_explorer_favorites" translatable="false">key_$_explorer_favorites</string>
     <string name="key_explorer_file_default_prefix" translatable="false">key_$_explorer_file_default_prefix</string>
     <string name="key_explorer_path_menu_more_expanded" translatable="false">key_$_explorer_path_menu_more_expanded</string>

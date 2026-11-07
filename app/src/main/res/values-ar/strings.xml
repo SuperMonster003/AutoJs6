@@ -291,6 +291,11 @@
     <string name="entry_editor_theme_mode_unified">استخدام سمة واحدة لكلا الوضعين</string>
     <string name="entry_editor_word_wrap_indent_style_classic">متابعة بمحاذاة الحافة</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">مسافة بادئة للاستمرار</string>
+    <string name="entry_explorer_columns_1">عمود واحد</string>
+    <string name="entry_explorer_columns_2">عمودان</string>
+    <string name="entry_explorer_columns_3">3 أعمدة</string>
+    <string name="entry_explorer_columns_4">4 أعمدة</string>
+    <string name="entry_explorer_columns_auto">تلقائي</string>
     <string name="entry_file_extensions_not_show">إخفاء جميع امتدادات الملف</string>
     <string name="entry_file_extensions_show_all">عرض جميع امتدادات الملف</string>
     <string name="entry_file_extensions_show_all_but_executable">عرض امتدادات الملف (باستثناء *.js / *.auto)</string>
@@ -1932,6 +1937,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku لا يعمل</string>
     <string name="text_explorer_access_unavailable_root">لم يتم اكتشاف Root. ستتم محاولة قراءة هذا الدليل باستخدام Root على أي حال</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku لا يعمل. شغل خدمته في تطبيق Shizuku</string>
+    <string name="text_explorer_columns">الأعمدة</string>
+    <string name="text_explorer_columns_compact_hint">في الأعمدة الضيقة تنتقل أزرار الصف إلى قائمة المزيد, ثم تُخفى الأيقونة والتاريخ والحجم بالترتيب</string>
+    <string name="text_explorer_columns_landscape">الأعمدة في الوضع الأفقي</string>
+    <string name="text_explorer_columns_portrait">الأعمدة في الوضع العمودي</string>
+    <string name="text_explorer_columns_summary">عمودي %1$s, أفقي %2$s</string>
+    <string name="text_explorer_columns_summary_auto">تلقائي (عمودي %1$d, أفقي %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">تلقائي (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">باستثناء البرامج النصية</string>
     <string name="text_explorer_extensions_hidden">إخفاء الكل</string>
     <string name="text_explorer_extensions_visible">إظهار الكل</string>

@@ -12,7 +12,7 @@
         android:layout_height="1px"
         android:background="?android:divider" />
 
-    <LinearLayout
+    <org.autojs.autojs.ui.explorer.ExplorerRowLayout
         android:id="@+id/item"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -67,6 +67,7 @@
                     tools:text="@string/text_sample_file_date" />
 
                 <TextView
+                    android:id="@+id/script_file_separator"
                     android:paddingHorizontal="3sp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -177,7 +178,7 @@
             android:src="@drawable/ic_more_explorer_btn"
             app:tint="@color/explorer_file_operation_button" />
 
-    </LinearLayout>
+    </org.autojs.autojs.ui.explorer.ExplorerRowLayout>
 
     <View
         android:layout_width="match_parent"

@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-06, 扫描基线: `master@bae4613e2` (扫描范围内未提交文件 19 个)
+- 生成日期: 2026-11-07, 扫描基线: `master@bd9c610c1` (扫描范围内未提交文件 23 个)
 - 源码路径相对 `app/src/main/java/org/autojs/autojs/` (其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -11,10 +11,10 @@
 
 | 指标 | 数值 |
 | --- | --- |
-| `key_*` 字符串资源 | 284 (`strings_donottranslate.xml` 282, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
-| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 103 (preferences 43, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
+| `key_*` 字符串资源 | 291 (`strings_donottranslate.xml` 289, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
+| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 105 (preferences 45, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
 | 设置页中不经字符串资源的字面量键 | 4 (developer_options 1, plugin_center_preferences 3) |
-| 不在设置页的 `key_*` 键 | 181 |
+| 不在设置页的 `key_*` 键 | 186 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 3 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
 | 源码字面量键 (不对应 `key_*` 资源) | 131 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
@@ -23,7 +23,7 @@
 | filesDir / noBackupFilesDir 旁出现 JSON 文件名的源文件 | 15 |
 | `JsonFileStores` 声明的 JSON 文件存储 (P5.1) | 15 |
 
-kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, Excluded 30
+kind 统计 (`key_*` 资源): Setting 135, State 41, Cache 1, ValueConstant 84, Excluded 30
 
 ## 2. `key_*` 字符串资源
 
@@ -97,12 +97,12 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_app_language_zh_hant_tw` | 候选值 `keys_app_language` (`key_app_language`) | core/pref/Language.kt:15, core/pref/keys/AppearanceKeys.kt:31 | ValueConstant |  | Language 枚举候选值 |
 | `key_auto_check_for_updates` | 设置 > 更新 | core/pref/keys/UpdatesKeys.kt:26 | Setting | `updates` | 开关 |
 | `key_auto_night_mode_enabled` |  | core/plugin/center/PluginCenterFragment.kt:1028, core/pref/keys/AppearanceKeys.kt:75, ui/main/plugin/PluginFragment.kt:66 | Setting | `appearance` | 与 `key_night_mode` 一起由 NightModePreference 与抽屉写入 |
-| `key_batch_rename_history_retention` |  | core/pref/keys/ExplorerKeys.kt:79 | Setting | `explorer` | 批量重命名历史保留批数 (BatchRenameHistoryPrefs) |
-| `key_change_working_dir` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:139 | Excluded |  | 动作条目, 工作目录存于 `key_working_directory` |
+| `key_batch_rename_history_retention` |  | core/pref/keys/ExplorerKeys.kt:91 | Setting | `explorer` | 批量重命名历史保留批数 (BatchRenameHistoryPrefs) |
+| `key_change_working_dir` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:177, ui/settings/PreferencesActivity.kt:56 | Excluded |  | 动作条目, 工作目录存于 `key_working_directory` |
 | `key_check_for_updates` | 设置 > 更新 | core/pref/keys/UpdatesKeys.kt:52 | Excluded |  | 动作条目 (立即检查更新) |
 | `key_check_for_updates_while_ignoring_the_local_version` | 开发者选项 > 更新 | core/pref/keys/UpdatesKeys.kt:53 | Excluded |  | 动作条目 (开发者选项, 忽略本机版本检查一次) |
-| `key_clear_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:139 | Excluded |  | 动作条目 (清除回放历史) |
-| `key_clear_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:139 | Excluded |  | 动作条目 (清除最近访问, docs/explorer/ROADMAP.md P2.4) |
+| `key_clear_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:177 | Excluded |  | 动作条目 (清除回放历史) |
+| `key_clear_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:177 | Excluded |  | 动作条目 (清除最近访问, docs/explorer/ROADMAP.md P2.4) |
 | `key_clear_plugin_center_cache` | 开发者选项 > 缓存与重置 | core/pref/keys/DeveloperKeys.kt:87 | Excluded |  | 动作条目 (开发者选项, 清理插件中心缓存) |
 | `key_client_mode_auto_reconnect` |  | core/pref/keys/ConnectionKeys.kt:34 | Setting | `connection` | 客户端模式管理器开关 |
 | `key_client_mode_manager_clients_level` |  | core/pref/keys/MiscStateKeys.kt:110 | State | `other` | 管理器对话框展开级别; P4.2 声明为 MiscStateKeys |
@@ -130,10 +130,10 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_documentation_source_online` | 候选值 `keys_documentation_source` (`key_documentation_source`) | core/pref/keys/GeneralKeys.kt:28, ui/doc/DocumentationPageController.kt:273 | ValueConstant |  | 候选值 |
 | `key_drafts_max_days` | 回收站与版本历史设置 > 紧急草稿 | core/pref/keys/HistoryKeys.kt:60 | Setting | `history` | 保留策略 |
 | `key_drafts_max_total_bytes` | 回收站与版本历史设置 > 紧急草稿 | core/pref/keys/HistoryKeys.kt:63 | Setting | `history` | 保留策略 |
-| `key_editor_auto_show_log_bottom_sheet_on_run` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:177, ui/settings/EditorSettingActionRegistry.kt:36, ui/settings/PreferencesFragment.kt:68, ui/settings/PreferencesFragment.kt:76 | Setting | `editor_log` | 开关, 设置页与代码编辑器设置两处 |
+| `key_editor_auto_show_log_bottom_sheet_on_run` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:177, ui/settings/EditorSettingActionRegistry.kt:36, ui/settings/PreferencesFragment.kt:103, ui/settings/PreferencesFragment.kt:116 | Setting | `editor_log` | 开关, 设置页与代码编辑器设置两处 |
 | `key_editor_breakpoint_markers_enabled` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:305, ui/settings/EditorSettingActionRegistry.kt:53, ui/edit/editor/EditorDisplayPreferences.kt:12 | Setting | `editor_gutter` | 开关 |
 | `key_editor_code_highlight_threshold_bytes` | 代码编辑器设置 > 性能 | core/pref/keys/EditorKeys.kt:321, ui/settings/CodeEditorSettingsFragment.kt:269, ui/settings/EditorSettingActionRegistry.kt:57 | Setting | `editor_performance` | 阈值 |
-| `key_editor_engine` | 设置 > 代码编辑器; 代码编辑器设置 > 常规 | core/pref/keys/EditorKeys.kt:97, ui/edit/EditorView.kt:940, ui/settings/CodeEditorSettingsFragment.kt:92, ui/settings/CodeEditorSettingsFragment.kt:99, ui/settings/EditorSettingActionRegistry.kt:19, ui/settings/PreferencesFragment.kt:66 等 8 处 | Setting | `editor_general` | 列表项, 与字面量键 `key_$_editor_engine_selection_mode` 一起写入 |
+| `key_editor_engine` | 设置 > 代码编辑器; 代码编辑器设置 > 常规 | core/pref/keys/EditorKeys.kt:97, ui/edit/EditorView.kt:940, ui/settings/CodeEditorSettingsFragment.kt:92, ui/settings/CodeEditorSettingsFragment.kt:99, ui/settings/EditorSettingActionRegistry.kt:19, ui/settings/PreferencesFragment.kt:101 等 8 处 | Setting | `editor_general` | 列表项, 与字面量键 `key_$_editor_engine_selection_mode` 一起写入 |
 | `key_editor_engine_ace` | 候选值 `keys_editor_engine` (`key_editor_engine`) | core/pref/keys/EditorKeys.kt:45 | ValueConstant |  | 候选值 |
 | `key_editor_engine_native` | 候选值 `keys_editor_engine` (`key_editor_engine`); 默认值 `default_key_editor_engine` | core/pref/keys/EditorKeys.kt:45 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_fold_markers_enabled` | 代码编辑器设置 > 边栏标记 | core/pref/keys/EditorKeys.kt:308, ui/settings/CodeEditorSettingsFragment.kt:261, ui/settings/EditorSettingActionRegistry.kt:55, ui/edit/editor/EditorDisplayPreferences.kt:13 | Setting | `editor_gutter` | 开关 |
@@ -142,7 +142,7 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_editor_gutter_width_mode_dynamic` | 候选值 `keys_editor_gutter_width_mode` (`key_editor_gutter_width_mode`); 默认值 `default_key_editor_gutter_width_mode` | core/pref/keys/EditorKeys.kt:49 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_gutter_width_mode_fixed` | 候选值 `keys_editor_gutter_width_mode` (`key_editor_gutter_width_mode`) | core/pref/keys/EditorKeys.kt:49 | ValueConstant |  | 候选值 |
 | `key_editor_large_file_mode_threshold_bytes` | 代码编辑器设置 > 性能 | core/pref/keys/EditorKeys.kt:328, ui/settings/CodeEditorSettingsFragment.kt:270, ui/settings/EditorSettingActionRegistry.kt:58 | Setting | `editor_performance` | 阈值 |
-| `key_editor_log_button_behavior` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:181, ui/settings/EditorSettingActionRegistry.kt:35, ui/settings/PreferencesFragment.kt:67, ui/settings/PreferencesFragment.kt:77 | Setting | `editor_log` | 列表项, 设置页与代码编辑器设置两处 |
+| `key_editor_log_button_behavior` | 设置 > 代码编辑器; 代码编辑器设置 > 日志 | core/pref/keys/EditorKeys.kt:181, ui/settings/EditorSettingActionRegistry.kt:35, ui/settings/PreferencesFragment.kt:102, ui/settings/PreferencesFragment.kt:117 | Setting | `editor_log` | 列表项, 设置页与代码编辑器设置两处 |
 | `key_editor_log_button_behavior_bottom_sheet` | 候选值 `keys_editor_log_button_behavior` (`key_editor_log_button_behavior`); 默认值 `default_key_editor_log_button_behavior` | core/pref/keys/EditorKeys.kt:48 | ValueConstant |  | 候选值, 默认值 |
 | `key_editor_log_button_behavior_fullscreen_page` | 候选值 `keys_editor_log_button_behavior` (`key_editor_log_button_behavior`) | core/pref/keys/EditorKeys.kt:48, ui/edit/EditorView.kt:277 | ValueConstant |  | 候选值 |
 | `key_editor_log_panel_input_bar_visible` |  | core/pref/keys/EditorKeys.kt:187 | Setting | `editor_log` | 日志面板输入栏 (LogPageConsoleSettings) |
@@ -169,17 +169,24 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_enable_a11y_service_with_secure_settings` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:27 | Setting | `a11y` | 开关 |
 | `key_enable_a11y_service_with_shizuku` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:33 | Setting | `a11y` | 开关 |
 | `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:304 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
-| `key_explorer_favorites` |  | core/pref/keys/ExplorerKeys.kt:108 | Setting | `explorer` | 文件管理器收藏 (JSON 数组, ExplorerFavoriteList, 最多 50 条; docs/explorer/ROADMAP.md D4 / T5) |
-| `key_explorer_file_default_prefix` |  | core/pref/keys/ExplorerKeys.kt:75 | Setting | `explorer` | 新文件默认前缀序号 (ScriptOperations) |
+| `key_explorer_columns_1` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:47 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_2` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:48 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_3` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:49 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_4` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`) | core/pref/keys/ExplorerKeys.kt:50 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_auto` | 候选值 `keys_explorer_columns` (`key_explorer_columns_landscape`); 默认值 `default_key_explorer_columns` | core/pref/keys/ExplorerKeys.kt:46 | ValueConstant |  | 候选值 (默认) |
+| `key_explorer_columns_landscape` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:164 | Setting | `explorer` | 文件列表横屏 (列表宽大于高) 列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
+| `key_explorer_columns_portrait` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:154 | Setting | `explorer` | 文件列表竖屏列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
+| `key_explorer_favorites` |  | core/pref/keys/ExplorerKeys.kt:120 | Setting | `explorer` | 文件管理器收藏 (JSON 数组, ExplorerFavoriteList, 最多 50 条; docs/explorer/ROADMAP.md D4 / T5) |
+| `key_explorer_file_default_prefix` |  | core/pref/keys/ExplorerKeys.kt:87 | Setting | `explorer` | 新文件默认前缀序号 (ScriptOperations) |
 | `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:285 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |
-| `key_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:69 | Setting | `explorer` | 开关; 历史数据在命名存储 `explorer_playback_history` (永久排除) |
-| `key_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:127 | Setting | `explorer` | 开关 "记录最近访问", 默认开 (docs/explorer/ROADMAP.md D9 / T6) |
-| `key_explorer_recent_items` |  | core/pref/keys/ExplorerKeys.kt:118 | Setting | `explorer` | 文件管理器最近访问 (JSON 数组, ExplorerRecentList, 目录与文件各 10 条; docs/explorer/ROADMAP.md D9 / T6) |
+| `key_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:81 | Setting | `explorer` | 开关; 历史数据在命名存储 `explorer_playback_history` (永久排除) |
+| `key_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:139 | Setting | `explorer` | 开关 "记录最近访问", 默认开 (docs/explorer/ROADMAP.md D9 / T6) |
+| `key_explorer_recent_items` |  | core/pref/keys/ExplorerKeys.kt:130 | Setting | `explorer` | 文件管理器最近访问 (JSON 数组, ExplorerRecentList, 目录与文件各 10 条; docs/explorer/ROADMAP.md D9 / T6) |
 | `key_extending_js_build_in_objects` | 设置 > 扩展性 | core/pref/keys/ExtensibilityKeys.kt:24 | Setting | `extensibility` | 开关 |
-| `key_file_extensions` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:63 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
-| `key_file_extensions_not_show` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:36, core/pref/keys/ExplorerKeys.kt:160 | ValueConstant |  | 候选值 |
-| `key_file_extensions_show_all` | 候选值 `keys_file_extensions` (`key_file_extensions`); 默认值 `default_key_file_extensions` | core/pref/keys/ExplorerKeys.kt:37, core/pref/keys/ExplorerKeys.kt:152 | ValueConstant |  | 候选值, 默认值 |
-| `key_file_extensions_show_all_but_executable` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:38, core/pref/keys/ExplorerKeys.kt:156 | ValueConstant |  | 候选值 |
+| `key_file_extensions` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:75 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
+| `key_file_extensions_not_show` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:38, core/pref/keys/ExplorerKeys.kt:198 | ValueConstant |  | 候选值 |
+| `key_file_extensions_show_all` | 候选值 `keys_file_extensions` (`key_file_extensions`); 默认值 `default_key_file_extensions` | core/pref/keys/ExplorerKeys.kt:39, core/pref/keys/ExplorerKeys.kt:190 | ValueConstant |  | 候选值, 默认值 |
+| `key_file_extensions_show_all_but_executable` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:40, core/pref/keys/ExplorerKeys.kt:194 | ValueConstant |  | 候选值 |
 | `key_floating_console_time_format` |  | core/pref/keys/ConsoleKeys.kt:58 | Setting | `console` | ConsoleTimeSettings.FLOATING_WINDOW |
 | `key_floating_console_time_visible` |  | core/pref/keys/ConsoleKeys.kt:55 | Setting | `console` | ConsoleTimeSettings.FLOATING_WINDOW |
 | `key_floating_menu_shown` |  | core/pref/keys/MiscStateKeys.kt:84 | State | `other` | 抽屉 "悬浮按钮" 开关的镜像, 按悬浮窗实际状态回写; P4.2 声明为 MiscStateKeys |
@@ -189,9 +196,9 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_global_console_element_time_format` |  | core/pref/keys/ConsoleKeys.kt:46 | Setting | `console` | ConsoleTimeSettings.GLOBAL_CONSOLE_ELEMENT |
 | `key_global_console_element_time_visible` |  | core/pref/keys/ConsoleKeys.kt:43 | Setting | `console` | ConsoleTimeSettings.GLOBAL_CONSOLE_ELEMENT |
 | `key_guard_mode` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:42 | Setting | `running` | 开关 |
-| `key_hidden_files` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:57 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
-| `key_hidden_files_not_show` | 候选值 `keys_hidden_files` (`key_hidden_files`); 默认值 `default_key_hidden_files` | core/pref/keys/ExplorerKeys.kt:31, ui/explorer/ExplorerPathMenu.kt:174 | ValueConstant |  | 候选值, 默认值 |
-| `key_hidden_files_show` | 候选值 `keys_hidden_files` (`key_hidden_files`) | core/pref/keys/ExplorerKeys.kt:32, core/pref/keys/ExplorerKeys.kt:148, ui/explorer/ExplorerPathMenu.kt:174 | ValueConstant |  | 候选值 |
+| `key_hidden_files` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:69 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
+| `key_hidden_files_not_show` | 候选值 `keys_hidden_files` (`key_hidden_files`); 默认值 `default_key_hidden_files` | core/pref/keys/ExplorerKeys.kt:33, ui/explorer/ExplorerPathMenu.kt:495 | ValueConstant |  | 候选值, 默认值 |
+| `key_hidden_files_show` | 候选值 `keys_hidden_files` (`key_hidden_files`) | core/pref/keys/ExplorerKeys.kt:34, core/pref/keys/ExplorerKeys.kt:186, ui/explorer/ExplorerPathMenu.kt:495 | ValueConstant |  | 候选值 |
 | `key_history_max_days` | 回收站与版本历史设置 > 版本历史 | core/pref/keys/HistoryKeys.kt:42 | Setting | `history` | 保留策略 |
 | `key_history_max_file_size_to_track_bytes` | 回收站与版本历史设置 > 版本历史 | core/pref/keys/HistoryKeys.kt:39 | Setting | `history` | 保留策略 |
 | `key_history_max_total_bytes` | 回收站与版本历史设置 > 版本历史 | core/pref/keys/HistoryKeys.kt:51 | Setting | `history` | 保留策略 |
@@ -270,7 +277,7 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_scheduled_restart_backend_work_manager` | 默认值 `default_key_scheduled_restart_backend` | core/pref/keys/GeneralKeys.kt:38, core/pref/keys/GeneralKeys.kt:152, ui/settings/ScheduledRestartSettingsDialogBuilder.kt:90 | ValueConstant |  | 候选值, 默认值 |
 | `key_scheduled_restart_delay` |  | core/pref/keys/GeneralKeys.kt:74 | Setting | `general` | 计划重启延迟 |
 | `key_screen_capture_request_delay` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:54 | Setting | `running` | 截图授权延迟 |
-| `key_screen_capture_scope` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:61, ui/settings/PreferencesFragment.kt:25 | Setting | `running` | 屏幕捕获范围 (Android 14+) |
+| `key_screen_capture_scope` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:61, ui/settings/PreferencesFragment.kt:31 | Setting | `running` | 屏幕捕获范围 (Android 14+) |
 | `key_screen_capture_scope_entire_screen` | 候选值 `keys_screen_capture_scope` (`key_screen_capture_scope`); 默认值 `default_key_screen_capture_scope` | core/pref/keys/RunningKeys.kt:31 | ValueConstant |  | 候选值, 默认值 |
 | `key_screen_capture_scope_user_choice` | 候选值 `keys_screen_capture_scope` (`key_screen_capture_scope`) | core/pref/keys/RunningKeys.kt:32, core/pref/keys/RunningKeys.kt:82 | ValueConstant |  | 候选值 |
 | `key_script_module_debug_print` | 开发者选项 > 脚本调试 | core/pref/keys/DeveloperKeys.kt:27 | Setting | `developer` | 开关 |
@@ -293,7 +300,7 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_settings_auto_backup_period_weekly` | 候选值 `keys_settings_auto_backup_period`; 默认值 `default_key_settings_auto_backup_period` | core/pref/keys/GeneralKeys.kt:48, core/pref/keys/GeneralKeys.kt:165 | ValueConstant |  | 候选值, 默认值 |
 | `key_settings_auto_backup_periodic` | 其他资源 res/xml/fragment_settings_auto_backup.xml:18, res/xml/fragment_settings_auto_backup.xml:26 | core/pref/keys/GeneralKeys.kt:92 | Setting | `general` | "周期备份" 开关, 默认关 (T20); P9.2 声明为 GeneralKeys, 不触发变更后备份 (ownKeys) |
 | `key_setup_wizard_welcome_done` |  | core/pref/keys/MiscStateKeys.kt:172 | State | `other` | 欢迎向导已完成; P4.2 声明为 MiscStateKeys |
-| `key_setup_wizards` | 设置 > 配置 | core/pref/keys/GeneralKeys.kt:136, ui/settings/PreferencesFragment.kt:27 | Excluded |  | 动作条目 (打开设置向导) |
+| `key_setup_wizards` | 设置 > 配置 | core/pref/keys/GeneralKeys.kt:136, ui/settings/PreferencesFragment.kt:33 | Excluded |  | 动作条目 (打开设置向导) |
 | `key_stable_mode` | 设置 > 无障碍服务; 其他资源 res/xml/fragment_preferences_inrt.xml:92 | core/pref/keys/A11yKeys.kt:38, runtime/api/modules/settings/Settings.kt:34 | Setting | `a11y` | 开关, 也出现在无障碍服务管理器与脚本 API settings |
 | `key_theme_color` | 设置 > 外观 | core/pref/keys/AppearanceKeys.kt:133 | Excluded |  | 动作条目 (打开主题色选择), 值存于 `key_theme_color_primary` / `_primary_dark` / `_accent` |
 | `key_theme_color_accent` |  | core/pref/keys/AppearanceKeys.kt:93 | Setting | `appearance` | 主题色三项之一 |
@@ -310,7 +317,7 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `key_use_volume_control_record` | 设置 > 录制脚本 | core/pref/keys/RecordKeys.kt:25 | Setting | `record` | 开关 |
 | `key_use_volume_control_running` | 设置 > 脚本运行; 其他资源 res/xml/fragment_preferences_inrt.xml:60 | core/pref/keys/RunningKeys.kt:37, inrt/Pref.kt:48, runtime/api/modules/settings/Settings.kt:36 | Setting | `running` | 开关, 也是脚本 API settings 的 STOP_ALL_ON_VOLUME_UP |
 | `key_version_history_restore_does_not_auto_save_to_disk` |  | core/pref/keys/DialogStateKeys.kt:53 | State | `other` | VersionHistoryController 中 NotAskAgainDialog 的不再提示键, 不是设置 (Q13 (a) 已拍板, P4.1); P4.1 声明为 DialogStateKeys |
-| `key_working_directory` |  | core/pref/keys/ExplorerKeys.kt:50 | Setting | `explorer`, deployment `CREATE_DIRECTORY` | 工作目录; 目标不存在时作为部署项创建 (D20 / Q1) |
+| `key_working_directory` |  | core/pref/keys/ExplorerKeys.kt:62 | Setting | `explorer`, deployment `CREATE_DIRECTORY` | 工作目录; 目标不存在时作为部署项创建 (D20 / Q1) |
 | `key_working_directory_history` |  | core/pref/keys/MiscStateKeys.kt:181 | State | `other` | 工作目录历史 (Gson LinkedHashSet); P4.2 声明为 MiscStateKeys |
 | `key_working_directory_initialized` |  | core/pref/keys/MiscStateKeys.kt:176 | State | `other` | 首次确定工作目录的标记; P4.2 声明为 MiscStateKeys |
 
@@ -437,10 +444,10 @@ kind 统计 (`key_*` 资源): Setting 133, State 41, Cache 1, ValueConstant 79, 
 | `org.autojs.autojs.ui.floating.CircularMenuWindow.position.y_percent` | default | core/pref/keys/FloatingKeys.kt:30 | Setting | `floating` | 悬浮按钮位置, 屏幕高度的比例 (CircularMenuWindow); P0 清单未识别; 附录 C Q18 拍板为可勾选分类 floating, 声明为 FloatingKeys |
 | `org.autojs.autojs.ui.floating.controller.FloatingControllerWindow.position.x_percent` | default | core/pref/keys/FloatingKeys.kt:36 | Setting | `floating` | 悬浮控制器位置, 屏幕宽度的比例, -1 为尚未放置 (FloatingControllerWindow); P0 清单未识别; 附录 C Q18 拍板为可勾选分类 floating, 声明为 FloatingKeys |
 | `org.autojs.autojs.ui.floating.controller.FloatingControllerWindow.position.y_percent` | default | core/pref/keys/FloatingKeys.kt:41 | Setting | `floating` | 悬浮控制器位置, 屏幕高度的比例, -1 为尚未放置 (FloatingControllerWindow); P0 清单未识别; 附录 C Q18 拍板为可勾选分类 floating, 声明为 FloatingKeys |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_ascending` | default | core/pref/keys/ExplorerKeys.kt:95 | Setting | `explorer` | 文件管理器中目录是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_sort_type` | default | core/pref/keys/ExplorerKeys.kt:89 | Setting | `explorer` | 文件管理器中目录的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending` | default | core/pref/keys/ExplorerKeys.kt:92 | Setting | `explorer` | 文件管理器中文件是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
-| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | default | core/pref/keys/ExplorerKeys.kt:86 | Setting | `explorer` | 文件管理器中文件的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_ascending` | default | core/pref/keys/ExplorerKeys.kt:107 | Setting | `explorer` | 文件管理器中目录是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_sort_type` | default | core/pref/keys/ExplorerKeys.kt:101 | Setting | `explorer` | 文件管理器中目录的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending` | default | core/pref/keys/ExplorerKeys.kt:104 | Setting | `explorer` | 文件管理器中文件是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
+| `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | default | core/pref/keys/ExplorerKeys.kt:98 | Setting | `explorer` | 文件管理器中文件的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
 | `pins` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:315 | State | `other` | 当前的临时置顶, JSON 数组文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
 | `profiles_json` | editor_symbols_config, build_apk_config_profiles | core/pref/keys/ApkBuildKeys.kt:32, core/pref/keys/EditorKeyboardKeys.kt:48 | Setting | `editor_keyboard` | 两份命名存储共用的键名: 符号配置档 (editor_keyboard) 与 APK 构建配置档 (apk_build), org.json 对象文本; P3.2 / P3.3 声明为 EditorKeyboardKeys / ApkBuildKeys; 各随整份计数 |
 | `prompt_$_` | default | core/pref/keys/DialogStateKeys.kt:102 | State | `other` | 前缀键族 (后接列表偏好的键): 列表偏好确认提示的不再提示 (MaterialListPreference.showPrompt); P0 清单未识别, P4.1 声明为 DialogStateKeys.LIST_PREFERENCE_PROMPT (附录 C Q22) |
@@ -525,7 +532,7 @@ Setting 与 State 计入条目数; 默认偏好中的字面量键 (含前缀键,
 | --- | --- | --- | --- | --- | --- |
 | `appearance` | 9 | 3 | 0 | 12 |  |
 | `general` | 10 | 0 | 0 | 10 |  |
-| `explorer` | 9 | 4 | 0 | 13 | `CREATE_DIRECTORY` (`key_working_directory`) |
+| `explorer` | 11 | 4 | 0 | 15 | `CREATE_DIRECTORY` (`key_working_directory`) |
 | `history` | 10 | 0 | 0 | 10 |  |
 | `editor_general` | 1 | 1 | 0 | 2 |  |
 | `editor_appearance` | 17 | 0 | 0 | 17 | `DOWNLOAD_EDITOR_FONT` (`key_ace_editor_font`) |

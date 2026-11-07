@@ -289,6 +289,11 @@
     <string name="entry_editor_theme_mode_unified">Одна тема для обоих режимов</string>
     <string name="entry_editor_word_wrap_indent_style_classic">Перенос без отступа</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">Продолжающий отступ</string>
+    <string name="entry_explorer_columns_1">1 столбец</string>
+    <string name="entry_explorer_columns_2">2 столбца</string>
+    <string name="entry_explorer_columns_3">3 столбца</string>
+    <string name="entry_explorer_columns_4">4 столбца</string>
+    <string name="entry_explorer_columns_auto">Авто</string>
     <string name="entry_file_extensions_not_show">Скрыть все расширения файлов</string>
     <string name="entry_file_extensions_show_all">Показать все расширения файлов</string>
     <string name="entry_file_extensions_show_all_but_executable">Показать расширения файлов (исключая *.js / *.auto)</string>
@@ -1930,6 +1935,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku не запущен</string>
     <string name="text_explorer_access_unavailable_root">Root не обнаружен. Всё равно будет выполнена попытка прочитать каталог с правами Root</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku не запущен. Запустите службу в приложении Shizuku</string>
+    <string name="text_explorer_columns">Столбцы</string>
+    <string name="text_explorer_columns_compact_hint">В узких столбцах кнопки строки переходят в меню Ещё, затем по очереди скрываются значок, дата и размер</string>
+    <string name="text_explorer_columns_landscape">Столбцы в альбомной ориентации</string>
+    <string name="text_explorer_columns_portrait">Столбцы в книжной ориентации</string>
+    <string name="text_explorer_columns_summary">Книжная %1$s, альбомная %2$s</string>
+    <string name="text_explorer_columns_summary_auto">Авто (книжная %1$d, альбомная %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">авто (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">Кроме скриптов</string>
     <string name="text_explorer_extensions_hidden">Скрывать все</string>
     <string name="text_explorer_extensions_visible">Показывать все</string>

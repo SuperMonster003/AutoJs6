@@ -286,6 +286,11 @@
     <string name="entry_editor_theme_mode_unified">淺色與深色主題共用</string>
     <string name="entry_editor_word_wrap_indent_style_classic">頂格接續</string>
     <string name="entry_editor_word_wrap_indent_style_continuation">接續縮排</string>
+    <string name="entry_explorer_columns_1">1 欄</string>
+    <string name="entry_explorer_columns_2">2 欄</string>
+    <string name="entry_explorer_columns_3">3 欄</string>
+    <string name="entry_explorer_columns_4">4 欄</string>
+    <string name="entry_explorer_columns_auto">自動</string>
     <string name="entry_file_extensions_not_show">隱藏所有副檔名</string>
     <string name="entry_file_extensions_show_all">顯示所有副檔名</string>
     <string name="entry_file_extensions_show_all_but_executable">顯示副檔名 (*.js / *.auto 除外)</string>
@@ -1927,6 +1932,13 @@
     <string name="text_explorer_access_state_shizuku_not_running">Shizuku 未執行</string>
     <string name="text_explorer_access_unavailable_root">未偵測到 Root, 仍會嘗試以 Root 讀取此目錄</string>
     <string name="text_explorer_access_unavailable_shizuku_not_running">Shizuku 未執行, 請在 Shizuku 應用程式中啟動服務</string>
+    <string name="text_explorer_columns">欄數</string>
+    <string name="text_explorer_columns_compact_hint">欄位較窄時, 項目上的按鈕會收進更多選單, 再依序隱藏圖示, 修改日期與檔案大小</string>
+    <string name="text_explorer_columns_landscape">橫向欄數</string>
+    <string name="text_explorer_columns_portrait">直向欄數</string>
+    <string name="text_explorer_columns_summary">直向 %1$s, 橫向 %2$s</string>
+    <string name="text_explorer_columns_summary_auto">自動 (直向 %1$d, 橫向 %2$d)</string>
+    <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
     <string name="text_explorer_extensions_except_scripts">指令碼除外</string>
     <string name="text_explorer_extensions_hidden">全部隱藏</string>
     <string name="text_explorer_extensions_visible">全部顯示</string>

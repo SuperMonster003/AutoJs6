@@ -2,18 +2,20 @@ package org.autojs.autojs.ui.explorer
 
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
+import java.util.Locale
 
 /**
  * The sections and rows of the path menu (docs/explorer/ROADMAP.md D5 / D6 / D9, T13), resolved from plain values so
  * that `ExplorerPathMenu` only renders them. Top to bottom: navigation, path actions, favorites (the working directory
  * fixed first), recent items (hidden while "Record recent items" is off, appendix B Q7 (a), and while there are none),
- * storage, access method, hidden files, file extensions, and the "More" row whose rows (Android/data, Android/obb,
+ * storage, access method, hidden files, file extensions, columns (only in a host whose file list follows the column
+ * settings, the main file page, D13 / appendix B Q15 (a)), and the "More" row whose rows (Android/data, Android/obb,
  * privileged edit backups, file manager settings) show only while it is expanded. Hosts that pick a file (file chooser,
  * Tasker and widget script pickers) list directories only (appendix B Q2 (a)).
  *
  * zh-CN: 路径菜单的区段与行 (ROADMAP D5 / D6 / D9, T13), 由普通值计算得出, `ExplorerPathMenu` 只负责渲染. 自上而下: 导航行,
  * 路径操作行, 收藏 (工作目录固定在首行), 最近访问 (开关 "记录最近访问" 关闭时隐藏, 附录 B Q7 (a); 没有条目时也隐藏), 存储条目,
- * 访问方式, 隐藏文件, 文件扩展名, 以及展开行 "更多" (展开时才显示 Android/data, Android/obb, 特权编辑备份, 文件管理器设置).
+ * 访问方式, 隐藏文件, 文件扩展名, 列数 (仅在文件列表读取列数设置的宿主, 即主界面文件页, D13 / 附录 B Q15 (a)), 以及展开行 "更多" (展开时才显示 Android/data, Android/obb, 特权编辑备份, 文件管理器设置).
  * 用于选择文件的宿主 (文件选择对话框, Tasker 与桌面小部件的脚本选择) 只列出目录 (附录 B Q2 (a)).
  */
 internal object ExplorerPathMenuSections {
@@ -21,7 +23,7 @@ internal object ExplorerPathMenuSections {
     /** Recent rows shown before "Show all" (D9). zh-CN: 展开前显示的最近访问行数 (D9). */
     const val RECENT_COLLAPSED_COUNT = 5
 
-    enum class Section { NAVIGATION, PATH_ACTIONS, FAVORITES, RECENT, STORAGE, ACCESS_MODE, HIDDEN_FILES, EXTENSIONS, MORE }
+    enum class Section { NAVIGATION, PATH_ACTIONS, FAVORITES, RECENT, STORAGE, ACCESS_MODE, HIDDEN_FILES, EXTENSIONS, COLUMNS, MORE }
 
     enum class MoreRow { ANDROID_DATA, ANDROID_OBB, PRIVILEGED_BACKUPS, FILE_MANAGER_SETTINGS }
 
@@ -46,10 +48,10 @@ internal object ExplorerPathMenuSections {
     /**
      * The input of [resolve]: the stored [favorites] and [recent] items, the paths among the favorites that are known to
      * be missing ([missingFavorites], checked on an IO thread), the switch "Record recent items", whether the recent
-     * items and the "More" row are expanded, and whether the host lists files ([listsFiles], false for hosts that pick
-     * a file).
+     * items and the "More" row are expanded, whether the host lists files ([listsFiles], false for hosts that pick
+     * a file), and whether its file list follows the column settings ([showsColumns], the main file page only, D13).
      * zh-CN: [resolve] 的输入: 存储的收藏与最近访问, 收藏中已知不存在的路径 (在 IO 线程检查), 开关 "记录最近访问", 最近访问与
-     * "更多" 是否展开, 以及宿主是否列出文件 (选择文件的宿主为 false).
+     * "更多" 是否展开, 宿主是否列出文件 (选择文件的宿主为 false), 以及宿主的文件列表是否读取列数设置 (仅主界面文件页, D13).
      */
     data class Input(
         val workingDirectory: String?,
@@ -60,7 +62,17 @@ internal object ExplorerPathMenuSections {
         val missingFavorites: Set<String> = emptySet(),
         val recentExpanded: Boolean = false,
         val moreExpanded: Boolean = false,
+        val showsColumns: Boolean = false,
     )
+
+    /**
+     * The templates of the summary of the "Columns" row: [auto] for both orientations on "auto" (portrait and landscape
+     * counts as `%1$d` / `%2$d`), [fixed] otherwise (the two values as `%1$s` / `%2$s`), where an orientation on "auto"
+     * shows [autoValue] (its count as `%1$d`).
+     * zh-CN: "列数" 行副标题的模板: 两个方向都为 "自动" 时用 [auto] (竖屏与横屏列数为 `%1$d` / `%2$d`), 否则用 [fixed] (两个值为
+     * `%1$s` / `%2$s`), 其中为 "自动" 的方向显示 [autoValue] (列数为 `%1$d`).
+     */
+    data class ColumnsTexts(val auto: String, val fixed: String, val autoValue: String)
 
     /**
      * One favorite row; the [workingDirectory] row is fixed (no long-press menu), [missing] rows are greyed out
@@ -122,6 +134,7 @@ internal object ExplorerPathMenuSections {
             add(Section.ACCESS_MODE)
             add(Section.HIDDEN_FILES)
             add(Section.EXTENSIONS)
+            if (input.showsColumns) add(Section.COLUMNS)
             add(Section.MORE)
         }
         return Layout(
@@ -132,6 +145,22 @@ internal object ExplorerPathMenuSections {
             recentToggle = toggle,
             moreRows = if (input.moreExpanded) MoreRow.entries.toList() else emptyList(),
         )
+    }
+
+    /**
+     * The summary of the "Columns" row (D13, appendix B Q13 (a)): "Auto (portrait 2, landscape 3)" with the counts in
+     * use when both orientations are on "auto", else the two settings such as "Portrait 2, landscape 4", an
+     * orientation on "auto" as "auto (3)". Numbers are formatted for [locale].
+     * zh-CN: "列数" 行的副标题 (D13, 附录 B Q13 (a)): 两个方向都为 "自动" 时显示 "自动 (竖 2, 横 3)" 及实际列数, 否则显示两个设置,
+     * 例如 "竖 2, 横 4", 其中为 "自动" 的方向显示为 "自动 (3)". 数字按 [locale] 格式化.
+     */
+    fun columnsSummary(settings: ExplorerColumnPolicy.Settings, counts: ExplorerColumnPolicy.Counts, texts: ColumnsTexts, locale: Locale): String {
+        if (settings.isAuto) return String.format(locale, texts.auto, counts.portrait, counts.landscape)
+        fun value(landscape: Boolean, count: Int): String = when (val setting = settings.forOrientation(landscape)) {
+            ExplorerColumnPolicy.AUTO -> String.format(locale, texts.autoValue, count)
+            else -> String.format(locale, "%d", setting)
+        }
+        return String.format(locale, texts.fixed, value(false, counts.portrait), value(true, counts.landscape))
     }
 
     /**

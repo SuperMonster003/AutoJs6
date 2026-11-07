@@ -23,8 +23,9 @@ class ExplorerKeysTest : DomainKeysTestBase() {
     @Test
     fun workingDirectoryDefaultsToTheResourceAndDeploysADirectory() {
         // 10 since P4.2 declared the four sort keys of ExplorerItemManager.SortConfig (appendix C Q18), 13 since the
-        // favorites, the recent items and their switch (docs/explorer/ROADMAP.md P2.1).
-        assertEquals(13, ExplorerKeys.keys.size)
+        // favorites, the recent items and their switch (docs/explorer/ROADMAP.md P2.1), 15 since the column settings for
+        // portrait and landscape (docs/explorer/ROADMAP.md P4.6).
+        assertEquals(15, ExplorerKeys.keys.size)
         assertEquals("/Scripts", ExplorerKeys.WORKING_DIRECTORY.get())
         assertEquals(DeploymentKind.CREATE_DIRECTORY, ExplorerKeys.WORKING_DIRECTORY.deployment)
         assertFalse(ExplorerKeys.WORKING_DIRECTORY.isStored())
@@ -98,6 +99,44 @@ class ExplorerKeysTest : DomainKeysTestBase() {
         assertEquals(SettingKind.STATE, MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.kind)
         assertEquals(SettingCategory.OTHER, MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.category)
         assertFalse(MiscStateKeys.EXPLORER_PATH_MENU_MORE_EXPANDED.get())
+    }
+
+    @Test
+    fun columnSettingsAreAutoByDefaultAndReadOutOfRangeValuesAsAuto() {
+        // docs/explorer/ROADMAP.md P4.6 (D13): two Enum settings of the file manager category, "auto" (0) by default.
+        val portrait = ExplorerKeys.EXPLORER_COLUMNS_PORTRAIT
+        val landscape = ExplorerKeys.EXPLORER_COLUMNS_LANDSCAPE
+        assertEquals(key("key_explorer_columns_portrait"), portrait.name)
+        assertEquals(key("key_explorer_columns_landscape"), landscape.name)
+        listOf(portrait, landscape).forEach {
+            assertEquals(it.name, SettingCategory.EXPLORER, it.category)
+            assertFalse(it.name, it.isStored())
+            assertEquals(it.name, key("key_explorer_columns_auto"), it.storedKeyOrDefault())
+            assertEquals(it.name, (listOf("auto") + (1..4).map(Int::toString)).map { suffix -> key("key_explorer_columns_$suffix") }, it.candidates)
+        }
+        assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
+        assertEquals(0, ExplorerKeys.columnsSetting(landscape = true))
+        // Each orientation keeps its own value.
+        ExplorerKeys.setColumnsSetting(landscape = false, columns = 3)
+        ExplorerKeys.setColumnsSetting(landscape = true, columns = 4)
+        assertEquals(key("key_explorer_columns_3"), store.getString(portrait.name, null))
+        assertEquals(key("key_explorer_columns_4"), store.getString(landscape.name, null))
+        assertEquals(3, ExplorerKeys.columnsSetting(landscape = false))
+        assertEquals(4, ExplorerKeys.columnsSetting(landscape = true))
+        ExplorerKeys.setColumnsSetting(landscape = true, columns = 0)
+        assertEquals(key("key_explorer_columns_auto"), store.getString(landscape.name, null))
+        assertEquals(0, ExplorerKeys.columnsSetting(landscape = true))
+        assertEquals(3, ExplorerKeys.columnsSetting(landscape = false))
+        // A key out of the candidates (an old or hand-written value) or a value of another type reads as auto.
+        store.put(portrait.name, "key_\$_explorer_columns_5")
+        assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
+        store.put(portrait.name, 2)
+        assertEquals(0, ExplorerKeys.columnsSetting(landscape = false))
+        assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = 5) }
+        assertThrows(IllegalArgumentException::class.java) { ExplorerKeys.setColumnsSetting(landscape = false, columns = -1) }
+        // The five choices are registered value constants.
+        val constants = ExplorerKeys.names.filter { it.kind == SettingKind.VALUE_CONSTANT }.size
+        assertEquals(10, constants)
     }
 
     @Test

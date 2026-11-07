@@ -129,6 +129,24 @@
             app:itemDefaultKey="@string/default_key_file_extensions"
             app:longClickPrompt="@string/description_file_extensions_preference" />
 
+        <org.autojs.autojs.ui.settings.ExplorerColumnsPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_columns_portrait"
+            app:title="@string/text_explorer_columns_portrait"
+            app:itemKeys="@array/keys_explorer_columns"
+            app:itemValues="@array/values_explorer_columns"
+            app:itemDefaultKey="@string/default_key_explorer_columns"
+            app:dialogContent="@string/text_explorer_columns_compact_hint" />
+
+        <org.autojs.autojs.ui.settings.ExplorerColumnsPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_columns_landscape"
+            app:title="@string/text_explorer_columns_landscape"
+            app:itemKeys="@array/keys_explorer_columns"
+            app:itemValues="@array/values_explorer_columns"
+            app:itemDefaultKey="@string/default_key_explorer_columns"
+            app:dialogContent="@string/text_explorer_columns_compact_hint" />
+
         <org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
             app:layout="@layout/preference_custom"
             app:key="@string/key_explorer_playback_history"
