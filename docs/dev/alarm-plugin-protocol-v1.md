@@ -186,6 +186,12 @@ authority on limits. `AlarmSpec` is the typed view.
 | `autoSilenceMinutes` | Int | 1 - 60, default 10 (30 with a challenge) |
 | `dismiss` | Bundle | `challenge` (`none`, `math`, `shake`, `type`, `script`), `mathDifficulty` (1 - 3), `mathCount`, `shakeCount`, `typeText`, `scriptFallback`, `allowSnooze`; feature `challenges` |
 
+The defaults above are the plugin's factory values. When an alarm leaves out `sound.source`, `vibrate`, `snooze`
+(or only its `minutes` or `max`) or `autoSilenceMinutes`, the plugin applies the default set on its settings page when
+the alarm starts ringing (derived decision T84; read again when ringing resumes after a process restart). The alarm
+itself stores no default, so `getAlarm` / `listAlarms` still report those keys as absent, and a settings change only
+affects later rings.
+
 ### Methods
 
 | Method | Request | Answer |
