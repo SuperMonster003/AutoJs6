@@ -888,15 +888,30 @@ object MediaStudioOptionRules {
             else -> throw invalid("${name(key)} must be an array of objects")
         }
 
-        /** An array of finite numbers. zh-CN: 有限数字数组. */
-        fun numbers(key: String): List<Double>? = when (val value = raw(key)) {
-            null -> null
-            is List<*> -> value.mapIndexed { index, element ->
+        /**
+         * An array of finite numbers: a list, or the primitive arrays [MediaStudioValues] makes of a number array
+         * (`LongArray` when every element is integral, `DoubleArray` otherwise; 3-Slate Studio Q53 (a), shared by Rhino,
+         * Node and Bun).
+         * zh-CN: 有限数字数组: list, 或 [MediaStudioValues] 由数字数组规整出的原始数组 (全为整数时为 `LongArray`, 否则为
+         * `DoubleArray`; 3-Slate Studio Q53 (a), Rhino, Node 与 Bun 共用).
+         */
+        fun numbers(key: String): List<Double>? {
+            val elements: List<Any?> = when (val value = raw(key)) {
+                null -> return null
+                is List<*> -> value
+                is Array<*> -> value.asList()
+                is LongArray -> value.asList()
+                is DoubleArray -> value.asList()
+                is IntArray -> value.asList()
+                is FloatArray -> value.asList()
+                is BooleanArray -> value.asList()
+                else -> throw invalid("${name(key)} must be an array of numbers")
+            }
+            return elements.mapIndexed { index, element ->
                 val number = (element as? Number)?.toDouble()
                 if (number == null || number.isNaN() || number.isInfinite()) throw invalid("${name(key)}[$index] must be a finite number")
                 number
             }
-            else -> throw invalid("${name(key)} must be an array of numbers")
         }
 
         fun finish() {

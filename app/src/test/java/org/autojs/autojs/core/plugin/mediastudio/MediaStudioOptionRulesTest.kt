@@ -165,6 +165,37 @@ class MediaStudioOptionRulesTest {
         assertEquals("png", check(MediaStudioOps.FRAMES, mapOf("count" to 1000.0, "at" to null)))
     }
 
+    /**
+     * Script arrays reach the rules as [MediaStudioValues] normalizes them: integral numbers as `LongArray`, numbers with a
+     * fraction as `DoubleArray` (3-Slate Studio Q53 (a): `video.frames(src, { times: [500, 1500, 2500] })` was refused
+     * with "options.times must be an array of numbers").
+     * zh-CN: 脚本数组按 [MediaStudioValues] 规整后的形态到达规则: 整数为 `LongArray`, 含小数为 `DoubleArray` (3-Slate Studio Q53 (a):
+     * `video.frames(src, { times: [500, 1500, 2500] })` 曾被报 "options.times must be an array of numbers").
+     */
+    @Test
+    fun framesTakeTheNormalizedNumberArrays() {
+        fun normalized(vararg entries: Pair<String, Any?>) = MediaStudioValues.normalizeMap(mapOf(*entries), "options")
+        val integral = normalized("times" to listOf(500, 1500, 2500))
+        assertTrue(integral["times"] is LongArray)
+        assertEquals("png", check(MediaStudioOps.FRAMES, integral))
+        val fractional = normalized("times" to listOf(0, 1500.5), "format" to "jpg")
+        assertTrue(fractional["times"] is DoubleArray)
+        assertEquals("jpg", check(MediaStudioOps.FRAMES, fractional))
+        assertEquals("png", check(MediaStudioOps.FRAMES, mapOf("times" to longArrayOf(0L))))
+        assertEquals("png", check(MediaStudioOps.FRAMES, mapOf("times" to doubleArrayOf(0.5))))
+        assertEquals("png", check(MediaStudioOps.FRAMES, mapOf("times" to intArrayOf(1, 2))))
+        assertEquals("png", check(MediaStudioOps.FRAMES, mapOf("times" to arrayOf<Any>(1.0, 2L))))
+        // The same bounds and messages as for lists. zh-CN: 与列表相同的范围与消息.
+        invalid("options.times[1] must be at least 0 and at most 9007199254740992, got -1") { check(MediaStudioOps.FRAMES, normalized("times" to listOf(0, -1))) }
+        invalid("options.times[1] must be at least 0 and at most 9007199254740992, got -0.5") { check(MediaStudioOps.FRAMES, mapOf("times" to doubleArrayOf(0.0, -0.5))) }
+        invalid("options.times[0] must be a finite number") { check(MediaStudioOps.FRAMES, mapOf("times" to doubleArrayOf(Double.POSITIVE_INFINITY))) }
+        invalid("options.times[0] must be a finite number") { check(MediaStudioOps.FRAMES, normalized("times" to listOf("a"))) }
+        invalid("options.times[0] must be a finite number") { check(MediaStudioOps.FRAMES, normalized("times" to listOf(true))) }
+        invalid("options.times must hold at least 1 time") { check(MediaStudioOps.FRAMES, mapOf("times" to LongArray(0))) }
+        limitExceeded("options.times holds 1001 times, at most 1000") { check(MediaStudioOps.FRAMES, normalized("times" to List(1001) { it })) }
+        invalid("options.at and options.times are exclusive") { check(MediaStudioOps.FRAMES, normalized("at" to 0, "times" to listOf(1))) }
+    }
+
     @Test
     fun stillImages() {
         invalid("options.at is required") { check(MediaStudioOps.FRAME) }

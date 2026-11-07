@@ -122,9 +122,10 @@ oneway interface IMediaStudioCallback {
   `MediaStudioErrorCodes.encode(code, detail)` (`CODE: detail`; `IllegalArgumentException` for `INVALID_OPTIONS`,
   `UNSUPPORTED_FORMAT` and `LIMIT_EXCEEDED`, `IllegalStateException` otherwise). The host decodes the code with
   `MediaStudioErrorCodes.decode`; an exception without a code maps by its type (see "Errors").
-- Values: numbers may arrive as Long or Double (Rhino numbers are Double); integer options need an integral value; a
-  null value counts as absent; unknown option keys are `INVALID_OPTIONS` on both sides (version 2 has no optional keys
-  behind a feature). Readers ignore answer keys they do not know.
+- Values: numbers may arrive as Long or Double (Rhino numbers are Double); integer options need an integral value; number
+  arrays may arrive as long[] or double[] and both sides accept either (3-Slate Studio Q53 (a)); a null value counts as
+  absent; unknown option keys are `INVALID_OPTIONS` on both sides (version 2 has no optional keys behind a feature).
+  Readers ignore answer keys they do not know.
 - The host never calls the plugin on its main thread; it calls from its IO dispatcher with the timeouts below. A late
   `submit` answer (after the timeout or after the caller was cancelled) is cancelled right away and its binding released.
 - Callbacks are oneway: the calls of one callback object arrive in order, and the host does no slow work on the Binder
@@ -151,7 +152,7 @@ Request keys (`MediaStudioRequestKeys`):
 | `op` | String | a `MediaStudioOps` name (case-sensitive); `probe` / `audioProbe` go to `probe`, not `submit` |
 | `inputs` | String[] | absolute input paths in order, at most 256 (for `compose` the files its timeline clips read, in first use order; empty for `subtitlesWrite`) |
 | `output` | String | absolute output path; the host always sends one for the operations it checks (default per D14, see "Default outputs"); `frames` takes a folder |
-| `options` | Bundle | operation options (appendix B); nested objects as Bundles, arrays of objects as Bundle lists, string arrays as String[] |
+| `options` | Bundle | operation options (appendix B); nested objects as Bundles, arrays of objects as Bundle lists, string arrays as String[], number arrays as long[] when every element is integral and double[] otherwise (`frames` `times`) |
 | `timeline` | Bundle | `compose` only: the timeline object of appendix B.4 |
 | `hostToken` | String | `script:<salt>:<ownerId>`, one per script run, shared by `video` and `audio`; at most 128 characters |
 | `origin` | String | `script` (host) or `studio` (the plugin's own screens) |

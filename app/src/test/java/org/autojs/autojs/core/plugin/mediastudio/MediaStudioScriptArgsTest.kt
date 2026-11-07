@@ -139,6 +139,14 @@ class MediaStudioScriptArgsTest {
         assertTrue(jpg.frame!!, jpg.frame!!.endsWith(".jpeg"))
         val frames = map("video.frames", "/sdcard/in.mp4", JSONObject().put("count", 3)) as Call.Task
         assertEquals(Answer.PATHS, frames.answer)
+        // A times array reaches the plugin (3-Slate Studio Q53 (a)); integral times travel as a long array.
+        // zh-CN: times 数组可以送达插件 (3-Slate Studio Q53 (a)); 整数时间以 long 数组传送.
+        val times = map("video.frames", "/sdcard/in.mp4", JSONObject().put("times", JSONArray().put(500).put(1500).put(2500))) as Call.Task
+        assertEquals(listOf(500L, 1500L, 2500L), (times.request.options["times"] as LongArray).toList())
+        val fractional = map("video.frames", "/sdcard/in.mp4", JSONObject().put("times", JSONArray().put(0).put(1500.5))) as Call.Task
+        assertEquals(listOf(0.0, 1500.5), (fractional.request.options["times"] as DoubleArray).toList())
+        assertEquals("options.times[1] must be at least 0 and at most 9007199254740992, got -1",
+            failure("video.frames", "/sdcard/in.mp4", JSONObject().put("times", JSONArray().put(0).put(-1))).error.message)
         val cues = map("video.subtitles.parse", "/sdcard/a.srt") as Call.Task
         assertEquals(MediaStudioScriptArgs.SUBTITLES, cues.module)
         assertEquals(Answer.CUES, cues.answer)
