@@ -1067,6 +1067,7 @@
     <string name="summary_enable_a11y_service_with_root_access">Автоматическое включение службы доступности с корневым доступом при необходимости</string>
     <string name="summary_enable_a11y_service_with_secure_settings">Автоматическое включение службы доступности с безопасными настройками при необходимости</string>
     <string name="summary_enable_a11y_service_with_shizuku">Автоматическое включение службы доступности через Shizuku при необходимости</string>
+    <string name="summary_explorer_customize_menu">Порядок, отображение и группировка пунктов меню файлов и папок</string>
     <string name="summary_explorer_recent_records_directories">Недавние элементы включают и открытые папки. Когда выключено, записываются только файлы, а записи папок скрыты</string>
     <string name="summary_extending_js_build_in_objects">Повысить гибкость кода и обеспечить более богатую функциональность за счет расширения встроенных объектов JavaScript</string>
     <string name="summary_foreground_service_inrt">Служба на переднем плане позволяет более стабильно поддерживать работу приложения и скриптов в фоновом режиме</string>
@@ -1947,6 +1948,7 @@
     <string name="text_explorer_columns_summary">Книжная %1$s, альбомная %2$s</string>
     <string name="text_explorer_columns_summary_auto">Авто (книжная %1$d, альбомная %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">авто (%1$d)</string>
+    <string name="text_explorer_customize_menu">Настроить пункты меню</string>
     <string name="text_explorer_extensions_except_scripts">Кроме скриптов</string>
     <string name="text_explorer_extensions_hidden">Скрывать все</string>
     <string name="text_explorer_extensions_visible">Показывать все</string>
@@ -1961,6 +1963,18 @@
     <string name="text_explorer_file_manager_settings">Настройки проводника файлов</string>
     <string name="text_explorer_forward">Вперёд</string>
     <string name="text_explorer_home">Домой</string>
+    <string name="text_explorer_menu_customization_usage">Меню файлов и меню папок используют общую структуру.\n\n- Нажмите и удерживайте пункт, затем перетащите его, чтобы изменить порядок. Отпустите его сразу под заголовком раскрытой группы, чтобы сделать его первым пунктом группы, или используйте \"Переместить в\" в меню пункта.\n- Группы отображаются как подменю. В меню не более трёх уровней.\n- Нажмите на группу, чтобы раскрыть или свернуть её. Её кнопка \"Ещё\" позволяет переименовать или удалить группу (при удалении группы её пункты сохраняются).\n- Переключатель показывает или скрывает пункт в меню.\n- По умолчанию действия плагина попадают в меню первого уровня с названием плагина. Структура сохраняется при удалении плагина и восстанавливается после повторной установки.</string>
+    <string name="text_explorer_menu_delete_group_confirm">Удалить группу \"%1$s\"? Её пункты переместятся на уровень выше и не будут удалены.</string>
+    <string name="text_explorer_menu_first_level">Первый уровень</string>
+    <string name="text_explorer_menu_group_name">Название группы</string>
+    <string name="text_explorer_menu_more">Ещё</string>
+    <string name="text_explorer_menu_new_group">Новая группа</string>
+    <string name="text_explorer_menu_preset_group">Встроенная группа</string>
+    <string name="text_explorer_menu_show_in_menu">Показывать в меню</string>
+    <string name="text_explorer_menu_source">Источник: %1$s</string>
+    <string name="text_explorer_menu_too_deep">В меню не более трёх уровней, сюда поместить нельзя</string>
+    <string name="text_explorer_menu_use_default_confirm">Восстановить структуру меню по умолчанию? Ваши группы, порядок и скрытые пункты будут сброшены.</string>
+    <string name="text_explorer_menu_user_group">Ваша группа</string>
     <string name="text_explorer_more">Ещё</string>
     <string name="text_explorer_path_menu">Просмотр и навигация</string>
     <string name="text_explorer_privileged_access">Повышенные права</string>
@@ -2283,7 +2297,6 @@
     <string name="text_inspector_tri_yes">Да</string>
     <string name="text_inspector_view_matches">Показать совпадения списком</string>
     <string name="text_install">Установить</string>
-    <string name="text_install_autojs4_runtime">Установить AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">Пакет не поддерживает архитектуру процессора (ABI) этого устройства.</string>
     <string name="text_install_failure_blocked">Установка заблокирована политикой устройства или ограничением пользователя.</string>
     <string name="text_install_failure_incompatible">Пакет несовместим с этим устройством.</string>

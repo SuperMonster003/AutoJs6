@@ -152,6 +152,7 @@
   "key_explorer_favorites": {"kind": "Setting", "category": "explorer", "note": "文件管理器收藏 (JSON 数组, ExplorerFavoriteList, 最多 50 条; docs/explorer/ROADMAP.md D4 / T5)"},
   "key_explorer_file_default_prefix": {"kind": "Setting", "category": "explorer", "note": "新文件默认前缀序号 (ScriptOperations)"},
   "key_explorer_menu_customization": {"kind": "Setting", "category": "explorer", "note": "文件菜单与目录菜单的自定义布局 (JSON 对象, ExplorerMenuCustomization: 排序, 显隐, 分组即子菜单, 最多三级; 默认空树即默认布局; docs/explorer/ROADMAP.md D20 / T23)"},
+  "key_explorer_menu_customization_settings": {"kind": "Excluded", "note": "动作条目 (打开 \"自定义菜单项\" 子页), 布局存于 `key_explorer_menu_customization`"},
   "key_explorer_path_menu_more_expanded": {"kind": "State", "category": "other", "note": "路径菜单 \"更多\" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出"},
   "key_explorer_playback_history": {"kind": "Setting", "category": "explorer", "note": "开关; 历史数据在命名存储 `explorer_playback_history` (永久排除)"},
   "key_explorer_recent_history": {"kind": "Setting", "category": "explorer", "note": "开关 \"记录最近访问\", 默认开 (docs/explorer/ROADMAP.md D9 / T6)"},

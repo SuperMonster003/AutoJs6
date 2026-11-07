@@ -12,8 +12,8 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
+import com.afollestad.materialdialogs.R as MaterialDialogR
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
@@ -55,7 +55,6 @@ class PrivilegedBackupUi private constructor(
     private val rows = BackupAdapter()
     private lateinit var intro: TextView
     private lateinit var status: TextView
-    private lateinit var refresh: TextView
     private lateinit var list: RecyclerView
     private val foregroundColor get() = ColorUtils.setAlphaComponent(themeColor(android.R.attr.textColorPrimary, R.color.text_color_primary), 255)
     private val secondary get() = ColorUtils.setAlphaComponent(foregroundColor, 230)
@@ -67,49 +66,42 @@ class PrivilegedBackupUi private constructor(
     private fun show() {
         if (!host.isAttachedToWindow) return
         host.addOnAttachStateChangeListener(attachment)
-        val body = column().apply { setPadding(dp(12), 0, dp(12), dp(2)) }
+        // D15 / T25: the body follows the customView conventions of MaterialDialog (24dp at the sides, 8dp above and
+        // below, 16sp text with its 1.2 line spacing); the actions sit in the "More" menu of the title bar.
+        // zh-CN: D15 / T25: 正文遵循 MaterialDialog customView 规范 (左右 24dp, 上下 8dp, 正文 16sp 与 1.2 倍行距); 操作放在标题栏的 "更多" 菜单.
+        val body = contentColumn()
         // D8: what these backups are, and the retention policy in effect (filled in once it was read).
         // zh-CN: D8: 说明这些备份是什么, 以及当前的保留策略 (读取后填入).
-        intro = label(context.getString(R.string.text_privileged_backups_summary), 12f).apply {
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(4))
-        }
+        intro = contentLabel(context.getString(R.string.text_privileged_backups_summary))
         body.addView(intro)
-        body.addView(LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            status = label(context.getString(R.string.text_loading_with_dots), 12f).apply {
-                setTextColor(secondary)
-                maxLines = 3
-                ellipsize = TextUtils.TruncateAt.MIDDLE
-                setPadding(0, dp(4), dp(8), dp(4))
-            }
-            addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-            refresh = label(context.getString(R.string.text_refresh), 12f).apply {
-                gravity = Gravity.CENTER
-                minWidth = dp(48)
-                minHeight = dp(40)
-                clickableRow(this)
-                setOnClickListener { reload() }
-            }
-            addView(refresh, LinearLayout.LayoutParams(-2, -2))
-        })
+        // The state of the list below: loading, empty, or the count and size (and a cleanup warning when there is one).
+        // zh-CN: 下方列表的状态: 读取中, 为空, 或数量与大小 (有清理警告时一并显示).
+        status = label(context.getString(R.string.text_loading_with_dots), LIST_SECONDARY_TEXT_SIZE).apply {
+            setTextColor(secondary)
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.MIDDLE
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        body.addView(status)
         list = RecyclerView(context).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = rows
             isNestedScrollingEnabled = false
             contentDescription = context.getString(R.string.text_privileged_backups)
         }
-        body.addView(list, LinearLayout.LayoutParams(-1, dp(72)))
+        body.addView(list, LinearLayout.LayoutParams(-1, dp(ROW_HEIGHT)))
         dialog = MaterialDialog.Builder(context)
             .title(R.string.text_privileged_backups)
             .customView(body, false)
-            .negativeText(R.string.dialog_button_close)
-            .onNegative { _, _ -> close() }
-            .neutralText(R.string.text_privileged_backup_policy)
-            .onNeutral { _, _ -> showPolicy() }
-            .positiveText(R.string.text_privileged_backup_cleanup)
-            .onPositive { _, _ -> confirmCleanup() }
+            .options(
+                listOf(
+                    MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_refresh)) { _ -> reload() },
+                    MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_privileged_backup_policy)) { _ -> showPolicy() },
+                    MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_privileged_backup_cleanup)) { _ -> confirmCleanup() },
+                ),
+            )
+            .positiveText(R.string.dialog_button_close)
+            .onPositive { _, _ -> close() }
             .autoDismiss(false)
             .dismissListener { close() }
             .showAdaptive()
@@ -143,7 +135,7 @@ class PrivilegedBackupUi private constructor(
             rows.replace(entries)
             list.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
             list.layoutParams = (list.layoutParams as LinearLayout.LayoutParams).apply {
-                height = (entries.size * dp(64) * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt().coerceAtLeast(dp(64))
+                height = (entries.size * dp(ROW_HEIGHT) * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt().coerceAtLeast(dp(ROW_HEIGHT))
                     .coerceAtMost((context.resources.displayMetrics.heightPixels * 0.55f).roundToInt())
             }
             val summary = if (entries.isEmpty()) context.getString(R.string.text_privileged_backup_empty)
@@ -261,11 +253,8 @@ class PrivilegedBackupUi private constructor(
     private fun showPolicy() {
         if (busy || closed) return
         var selected = policy
-        val body = column().apply { setPadding(dp(12), 0, dp(12), dp(4)) }
-        body.addView(label(context.getString(R.string.text_privileged_backup_policy_hint), 12f).apply {
-            setTextColor(secondary)
-            setPadding(0, 0, 0, dp(8))
-        })
+        val body = contentColumn()
+        body.addView(contentLabel(context.getString(R.string.text_privileged_backup_policy_hint)).apply { setPadding(0, 0, 0, dp(8)) })
         val versionRow = policyRow(R.string.text_privileged_backup_max_versions, selected.maxVersions.toString())
         val bytesRow = policyRow(R.string.text_privileged_backup_max_bytes, byteLimitLabel(selected.maxBytes))
         body.addView(versionRow)
@@ -297,7 +286,7 @@ class PrivilegedBackupUi private constructor(
         }
         detail = MaterialDialog.Builder(context)
             .title(R.string.text_privileged_backup_policy)
-            .customView(body, true)
+            .customView(body, false)
             .negativeText(R.string.dialog_button_cancel)
             .positiveText(R.string.dialog_button_confirm)
             .onPositive { _, _ ->
@@ -401,11 +390,10 @@ class PrivilegedBackupUi private constructor(
             .apply { makeTextCopyable(contentView) }
     }
 
+    // The menu entries stay listed while busy; each of them returns at once until the work is done.
+    // zh-CN: 忙碌时菜单项仍然列出; 在工作完成前点按各项都会直接返回.
     private fun setBusy(value: Boolean) {
         busy = value
-        refresh.isEnabled = !value
-        dialog?.getActionButton(DialogAction.NEUTRAL)?.isEnabled = !value
-        dialog?.getActionButton(DialogAction.POSITIVE)?.isEnabled = !value
     }
 
     private fun close() {
@@ -442,13 +430,43 @@ class PrivilegedBackupUi private constructor(
 
     private fun column() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
+    // The frame of a MaterialDialog customView that is not wrapped in its scroll view.
+    // zh-CN: 未包在 MaterialDialog 滚动视图中的 customView 外框.
+    private fun contentColumn() = column().apply {
+        val frame = context.resources.getDimensionPixelSize(MaterialDialogR.dimen.md_dialog_frame_margin)
+        setPadding(
+            frame,
+            context.resources.getDimensionPixelSize(MaterialDialogR.dimen.md_content_padding_top),
+            frame,
+            context.resources.getDimensionPixelSize(MaterialDialogR.dimen.md_content_padding_bottom),
+        )
+    }
+
+    // The content text of a MaterialDialog: its size, color and line spacing.
+    // zh-CN: MaterialDialog 正文: 字号, 颜色与行距.
+    private fun contentLabel(value: String) = TextView(context).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, context.resources.getDimension(MaterialDialogR.dimen.md_content_textsize))
+        setLineSpacing(0f, CONTENT_LINE_SPACING)
+        setTextColor(contentColor)
+    }
+
+    private val contentColor: Int
+        get() {
+            val value = TypedValue()
+            val attribute = if (context.theme.resolveAttribute(MaterialDialogR.attr.md_content_color, value, true)) {
+                MaterialDialogR.attr.md_content_color
+            } else android.R.attr.textColorSecondary
+            return themeColor(attribute, R.color.text_color_secondary)
+        }
+
     private fun policyRow(title: Int, value: String) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(48)
+        minimumHeight = context.resources.getDimensionPixelSize(MaterialDialogR.dimen.md_listitem_height)
         clickableRow(this)
-        addView(label(context.getString(title), 14f), LinearLayout.LayoutParams(0, -2, 1f))
-        addView(label(value, 13f).apply { setTextColor(secondary); setPadding(dp(12), dp(4), 0, dp(4)) })
+        addView(label(context.getString(title), LIST_TEXT_SIZE), LinearLayout.LayoutParams(0, -2, 1f))
+        addView(label(value, LIST_SECONDARY_TEXT_SIZE).apply { setTextColor(secondary); setPadding(dp(12), dp(4), 0, dp(4)) })
     }
 
     private fun label(value: String, size: Float) = TextView(context).apply {
@@ -489,8 +507,8 @@ class PrivilegedBackupUi private constructor(
         }
         override fun getItemCount() = entries.size
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BackupRow = BackupRow(column().apply {
-            minimumHeight = dp(64)
-            setPadding(0, dp(6), 0, dp(6))
+            minimumHeight = dp(ROW_HEIGHT)
+            setPadding(0, dp(8), 0, dp(8))
             layoutParams = RecyclerView.LayoutParams(-1, -2)
             clickableRow(this)
         })
@@ -498,10 +516,10 @@ class PrivilegedBackupUi private constructor(
     }
 
     private inner class BackupRow(private val body: LinearLayout) : RecyclerView.ViewHolder(body) {
-        private val title = label("", 14f).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-        private val metadata = label("", 11f).apply { setTextColor(secondary) }
-        private val path = label("", 11f).apply { setTextColor(secondary); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE }
-        private val message = label("", 11f).apply { setTextColor(secondary) }
+        private val title = label("", LIST_TEXT_SIZE).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        private val metadata = label("", LIST_SECONDARY_TEXT_SIZE).apply { setTextColor(secondary) }
+        private val path = label("", LIST_SECONDARY_TEXT_SIZE).apply { setTextColor(secondary); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE }
+        private val message = label("", LIST_SECONDARY_TEXT_SIZE).apply { setTextColor(secondary) }
         init {
             body.addView(title)
             body.addView(metadata)
@@ -529,6 +547,13 @@ class PrivilegedBackupUi private constructor(
     )
 
     companion object {
+        // The line spacing of MaterialDialog content, and the list text of its items (primary 16sp, secondary 14sp).
+        // zh-CN: MaterialDialog 正文行距, 以及其列表项文字 (主文字 16sp, 次要文字 14sp).
+        private const val CONTENT_LINE_SPACING = 1.2f
+        private const val LIST_TEXT_SIZE = 16f
+        private const val LIST_SECONDARY_TEXT_SIZE = 14f
+        private const val ROW_HEIGHT = 88
+
         @JvmStatic
         @JvmOverloads
         fun show(host: View, sourcePath: String? = null, directory: String? = null, mode: PrivilegedAccessMode? = null) =

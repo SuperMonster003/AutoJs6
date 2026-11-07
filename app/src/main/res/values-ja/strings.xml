@@ -1068,6 +1068,7 @@
     <string name="summary_enable_a11y_service_with_root_access">必要なときに自動的に root 権限でアクセシビリティサービスを有効にする</string>
     <string name="summary_enable_a11y_service_with_secure_settings">必要なときに自動的にセキュアな設定のアクセシビリティサービスを有効にする</string>
     <string name="summary_enable_a11y_service_with_shizuku">必要なときに自動的に Shizuku でアクセシビリティサービスを有効にする</string>
+    <string name="summary_explorer_customize_menu">ファイルとフォルダーのメニュー項目の並び順, 表示, グループを調整します</string>
     <string name="summary_explorer_recent_records_directories">最近使用に開いたフォルダーも記録します. オフの間はファイルのみ記録し, 既存のフォルダーの記録は非表示になります</string>
     <string name="summary_extending_js_build_in_objects">JavaScript の組み込みオブジェクトを拡張することで, コードの柔軟性を高め, より豊かな機能を実現します</string>
     <string name="summary_foreground_service_inrt">フォアグラウンドサービスは, バックグラウンドでアプリとスクリプトの実行をより安定して維持します</string>
@@ -1948,6 +1949,7 @@
     <string name="text_explorer_columns_summary">縦 %1$s, 横 %2$s</string>
     <string name="text_explorer_columns_summary_auto">自動 (縦 %1$d, 横 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
+    <string name="text_explorer_customize_menu">メニュー項目のカスタマイズ</string>
     <string name="text_explorer_extensions_except_scripts">スクリプトを除く</string>
     <string name="text_explorer_extensions_hidden">すべて非表示</string>
     <string name="text_explorer_extensions_visible">すべて表示</string>
@@ -1962,6 +1964,18 @@
     <string name="text_explorer_file_manager_settings">ファイルエクスプローラーの設定</string>
     <string name="text_explorer_forward">進む</string>
     <string name="text_explorer_home">ホーム</string>
+    <string name="text_explorer_menu_customization_usage">ファイルメニューとフォルダーメニューはこのレイアウトを共有します.\n\n- 長押ししてドラッグすると並び順を変更できます. 展開したグループの見出しのすぐ下にドロップすると, そのグループの最初の項目になります. 各項目の \"移動先\" も使えます.\n- グループはサブメニューとして表示されます. メニューは最大 3 階層です.\n- グループをタップすると展開/折りたたみます. グループのその他ボタンから名前の変更や削除ができます (グループを削除しても中の項目は削除されません).\n- スイッチで項目をメニューに表示するかどうかを切り替えます.\n- プラグインのアクションは既定でプラグイン名の最上位メニューに入ります. プラグインをアンインストールしてもレイアウトは保持され, 再インストールすると元に戻ります.</string>
+    <string name="text_explorer_menu_delete_group_confirm">グループ \"%1$s\" を削除しますか? 中の項目は 1 つ上の階層に移動し, 削除されません.</string>
+    <string name="text_explorer_menu_first_level">最上位メニュー</string>
+    <string name="text_explorer_menu_group_name">グループ名</string>
+    <string name="text_explorer_menu_more">その他</string>
+    <string name="text_explorer_menu_new_group">新しいグループ</string>
+    <string name="text_explorer_menu_preset_group">プリセットグループ</string>
+    <string name="text_explorer_menu_show_in_menu">メニューに表示</string>
+    <string name="text_explorer_menu_source">提供元: %1$s</string>
+    <string name="text_explorer_menu_too_deep">メニューは最大 3 階層のため, ここには置けません</string>
+    <string name="text_explorer_menu_use_default_confirm">既定のメニューレイアウトに戻しますか? 作成したグループ, 並び順, 非表示の設定はすべて消去されます.</string>
+    <string name="text_explorer_menu_user_group">作成したグループ</string>
     <string name="text_explorer_more">その他</string>
     <string name="text_explorer_path_menu">参照と移動</string>
     <string name="text_explorer_privileged_access">特権アクセス</string>
@@ -2284,7 +2298,6 @@
     <string name="text_inspector_tri_yes">はい</string>
     <string name="text_inspector_view_matches">一致項目を一覧で表示</string>
     <string name="text_install">インストール</string>
-    <string name="text_install_autojs4_runtime">AutoJs4 Runtime をインストール</string>
     <string name="text_install_failure_abi_mismatch">このパッケージはこのデバイスの CPU アーキテクチャ (ABI) に対応していません.</string>
     <string name="text_install_failure_blocked">インストールはデバイスのポリシーまたはユーザー制限によってブロックされました.</string>
     <string name="text_install_failure_incompatible">このパッケージはこのデバイスと互換性がありません.</string>

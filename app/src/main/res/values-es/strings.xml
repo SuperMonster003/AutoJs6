@@ -1067,6 +1067,7 @@
     <string name="summary_enable_a11y_service_with_root_access">Habilitar el servicio de accesibilidad con acceso root automáticamente cuando sea necesario</string>
     <string name="summary_enable_a11y_service_with_secure_settings">Habilitar el servicio de accesibilidad con configuración segura automáticamente cuando sea necesario</string>
     <string name="summary_enable_a11y_service_with_shizuku">Habilitar el servicio de accesibilidad con Shizuku automáticamente cuando sea necesario</string>
+    <string name="summary_explorer_customize_menu">Ordenar, mostrar u ocultar y agrupar los elementos de los menús de archivos y carpetas</string>
     <string name="summary_explorer_recent_records_directories">Los elementos recientes también incluyen las carpetas abiertas. Si está desactivado, solo se registran archivos y se ocultan los registros de carpetas</string>
     <string name="summary_extending_js_build_in_objects">Aumentar la flexibilidad del código y permitir una funcionalidad más rica mediante la ampliación de los objetos incorporados de JavaScript</string>
     <string name="summary_foreground_service_inrt">El servicio en primer plano permite mantener la app y los scripts en ejecución de forma más estable en segundo plano</string>
@@ -1947,6 +1948,7 @@
     <string name="text_explorer_columns_summary">Vertical %1$s, horizontal %2$s</string>
     <string name="text_explorer_columns_summary_auto">Automático (vertical %1$d, horizontal %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">automático (%1$d)</string>
+    <string name="text_explorer_customize_menu">Personalizar elementos del menú</string>
     <string name="text_explorer_extensions_except_scripts">Excepto scripts</string>
     <string name="text_explorer_extensions_hidden">Ocultar todas</string>
     <string name="text_explorer_extensions_visible">Mostrar todas</string>
@@ -1961,6 +1963,18 @@
     <string name="text_explorer_file_manager_settings">Configuración del explorador de archivos</string>
     <string name="text_explorer_forward">Adelante</string>
     <string name="text_explorer_home">Inicio</string>
+    <string name="text_explorer_menu_customization_usage">El menú de archivos y el de carpetas comparten esta disposición.\n\n- Mantén pulsado un elemento y arrástralo para reordenarlo. Suéltalo justo debajo del título de un grupo abierto para que sea su primer elemento, o usa \"Mover a\" en el menú del elemento.\n- Los grupos aparecen como submenús. Los menús tienen como máximo tres niveles.\n- Toca un grupo para expandirlo o contraerlo. Su botón de más opciones permite cambiarle el nombre o eliminarlo (eliminar un grupo conserva sus elementos).\n- El interruptor muestra u oculta el elemento en el menú.\n- De forma predeterminada, las acciones de un plugin van a un menú de primer nivel con el nombre del plugin. La disposición se conserva al desinstalar el plugin y vuelve al instalarlo de nuevo.</string>
+    <string name="text_explorer_menu_delete_group_confirm">Eliminar el grupo \"%1$s\"? Sus elementos suben un nivel y no se eliminan.</string>
+    <string name="text_explorer_menu_first_level">Primer nivel</string>
+    <string name="text_explorer_menu_group_name">Nombre del grupo</string>
+    <string name="text_explorer_menu_more">Más</string>
+    <string name="text_explorer_menu_new_group">Nuevo grupo</string>
+    <string name="text_explorer_menu_preset_group">Grupo predefinido</string>
+    <string name="text_explorer_menu_show_in_menu">Mostrar en el menú</string>
+    <string name="text_explorer_menu_source">Proporcionado por %1$s</string>
+    <string name="text_explorer_menu_too_deep">Los menús tienen como máximo tres niveles, no se puede colocar aquí</string>
+    <string name="text_explorer_menu_use_default_confirm">Restaurar la disposición predeterminada del menú? Se borrarán tus grupos, el orden y los elementos ocultos.</string>
+    <string name="text_explorer_menu_user_group">Tu grupo</string>
     <string name="text_explorer_more">Más</string>
     <string name="text_explorer_path_menu">Explorar y navegar</string>
     <string name="text_explorer_privileged_access">Acceso con privilegios</string>
@@ -2283,7 +2297,6 @@
     <string name="text_inspector_tri_yes">Sí</string>
     <string name="text_inspector_view_matches">Ver coincidencias como lista</string>
     <string name="text_install">Instalar</string>
-    <string name="text_install_autojs4_runtime">Instalar AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">El paquete no admite la arquitectura de CPU (ABI) de este dispositivo.</string>
     <string name="text_install_failure_blocked">La instalación fue bloqueada por una política del dispositivo o una restricción de usuario.</string>
     <string name="text_install_failure_incompatible">El paquete no es compatible con este dispositivo.</string>

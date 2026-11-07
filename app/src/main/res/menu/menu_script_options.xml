@@ -59,8 +59,9 @@
     <item
         android:id="@+id/action_compare_with_autojs4"
         android:title="@string/text_compare_with_autojs4" />
+    <!-- The last item of the preset group "More" (docs/explorer/ROADMAP.md D20); ExplorerMenuLayout arranges the items. -->
     <item
-        android:id="@+id/action_install_autojs4_runtime"
-        android:title="@string/text_install_autojs4_runtime" />
+        android:id="@+id/action_customize_menu"
+        android:title="@string/text_explorer_customize_menu" />
 
 </menu>

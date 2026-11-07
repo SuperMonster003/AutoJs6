@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-07, 扫描基线: `master@dea5110d7` (扫描范围内未提交文件 3 个)
+- 生成日期: 2026-11-07, 扫描基线: `master@6a15bf628` (扫描范围内未提交文件 35 个)
 - 源码路径相对 `app/src/main/java/org/autojs/autojs/` (其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -11,8 +11,8 @@
 
 | 指标 | 数值 |
 | --- | --- |
-| `key_*` 字符串资源 | 298 (`strings_donottranslate.xml` 296, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
-| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 106 (preferences 46, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
+| `key_*` 字符串资源 | 299 (`strings_donottranslate.xml` 297, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
+| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 107 (preferences 47, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
 | 设置页中不经字符串资源的字面量键 | 4 (developer_options 1, plugin_center_preferences 3) |
 | 不在设置页的 `key_*` 键 | 192 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
@@ -23,7 +23,7 @@
 | filesDir / noBackupFilesDir 旁出现 JSON 文件名的源文件 | 15 |
 | `JsonFileStores` 声明的 JSON 文件存储 (P5.1) | 15 |
 
-kind 统计 (`key_*` 资源): Setting 138, State 41, Cache 1, ValueConstant 87, Excluded 31
+kind 统计 (`key_*` 资源): Setting 138, State 41, Cache 1, ValueConstant 87, Excluded 32
 
 ## 2. `key_*` 字符串资源
 
@@ -98,11 +98,11 @@ kind 统计 (`key_*` 资源): Setting 138, State 41, Cache 1, ValueConstant 87, 
 | `key_auto_check_for_updates` | 设置 > 更新 | core/pref/keys/UpdatesKeys.kt:26 | Setting | `updates` | 开关 |
 | `key_auto_night_mode_enabled` |  | core/plugin/center/PluginCenterFragment.kt:1028, core/pref/keys/AppearanceKeys.kt:75, ui/main/plugin/PluginFragment.kt:66 | Setting | `appearance` | 与 `key_night_mode` 一起由 NightModePreference 与抽屉写入 |
 | `key_batch_rename_history_retention` |  | core/pref/keys/ExplorerKeys.kt:102 | Setting | `explorer` | 批量重命名历史保留批数 (BatchRenameHistoryPrefs) |
-| `key_change_working_dir` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:233, ui/settings/PreferencesActivity.kt:56 | Excluded |  | 动作条目, 工作目录存于 `key_working_directory` |
+| `key_change_working_dir` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:234, ui/settings/PreferencesActivity.kt:56 | Excluded |  | 动作条目, 工作目录存于 `key_working_directory` |
 | `key_check_for_updates` | 设置 > 更新 | core/pref/keys/UpdatesKeys.kt:52 | Excluded |  | 动作条目 (立即检查更新) |
 | `key_check_for_updates_while_ignoring_the_local_version` | 开发者选项 > 更新 | core/pref/keys/UpdatesKeys.kt:53 | Excluded |  | 动作条目 (开发者选项, 忽略本机版本检查一次) |
-| `key_clear_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:233 | Excluded |  | 动作条目 (清除回放历史) |
-| `key_clear_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:233 | Excluded |  | 动作条目 (清除最近访问, docs/explorer/ROADMAP.md P2.4) |
+| `key_clear_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:234 | Excluded |  | 动作条目 (清除回放历史) |
+| `key_clear_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:234 | Excluded |  | 动作条目 (清除最近访问, docs/explorer/ROADMAP.md P2.4) |
 | `key_clear_plugin_center_cache` | 开发者选项 > 缓存与重置 | core/pref/keys/DeveloperKeys.kt:87 | Excluded |  | 动作条目 (开发者选项, 清理插件中心缓存) |
 | `key_client_mode_auto_reconnect` |  | core/pref/keys/ConnectionKeys.kt:34 | Setting | `connection` | 客户端模式管理器开关 |
 | `key_client_mode_manager_clients_level` |  | core/pref/keys/MiscStateKeys.kt:110 | State | `other` | 管理器对话框展开级别; P4.2 声明为 MiscStateKeys |
@@ -180,6 +180,7 @@ kind 统计 (`key_*` 资源): Setting 138, State 41, Cache 1, ValueConstant 87, 
 | `key_explorer_favorites` |  | core/pref/keys/ExplorerKeys.kt:131 | Setting | `explorer` | 文件管理器收藏 (JSON 数组, ExplorerFavoriteList, 最多 50 条; docs/explorer/ROADMAP.md D4 / T5) |
 | `key_explorer_file_default_prefix` |  | core/pref/keys/ExplorerKeys.kt:98 | Setting | `explorer` | 新文件默认前缀序号 (ScriptOperations) |
 | `key_explorer_menu_customization` |  | core/pref/keys/ExplorerKeys.kt:216 | Setting | `explorer` | 文件菜单与目录菜单的自定义布局 (JSON 对象, ExplorerMenuCustomization: 排序, 显隐, 分组即子菜单, 最多三级; 默认空树即默认布局; docs/explorer/ROADMAP.md D20 / T23) |
+| `key_explorer_menu_customization_settings` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:235 | Excluded |  | 动作条目 (打开 "自定义菜单项" 子页), 布局存于 `key_explorer_menu_customization` |
 | `key_explorer_path_menu_more_expanded` |  | core/pref/keys/MiscStateKeys.kt:285 | State | `other` | 路径菜单 "更多" 区段的展开状态 (docs/explorer/ROADMAP.md T9), 不随文件管理器分类导出 |
 | `key_explorer_playback_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:92 | Setting | `explorer` | 开关; 历史数据在命名存储 `explorer_playback_history` (永久排除) |
 | `key_explorer_recent_history` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:150 | Setting | `explorer` | 开关 "记录最近访问", 默认开 (docs/explorer/ROADMAP.md D9 / T6) |
@@ -191,9 +192,9 @@ kind 统计 (`key_*` 资源): Setting 138, State 41, Cache 1, ValueConstant 87, 
 | `key_explorer_shortcut_click_action_locate` | 候选值 `keys_explorer_shortcut_click_action` (`key_explorer_shortcut_click_action`) | core/pref/keys/ExplorerKeys.kt:61 | ValueConstant |  | 候选值 |
 | `key_extending_js_build_in_objects` | 设置 > 扩展性 | core/pref/keys/ExtensibilityKeys.kt:24 | Setting | `extensibility` | 开关 |
 | `key_file_extensions` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:86 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
-| `key_file_extensions_not_show` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:40, core/pref/keys/ExplorerKeys.kt:254 | ValueConstant |  | 候选值 |
-| `key_file_extensions_show_all` | 候选值 `keys_file_extensions` (`key_file_extensions`); 默认值 `default_key_file_extensions` | core/pref/keys/ExplorerKeys.kt:41, core/pref/keys/ExplorerKeys.kt:246 | ValueConstant |  | 候选值, 默认值 |
-| `key_file_extensions_show_all_but_executable` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:42, core/pref/keys/ExplorerKeys.kt:250 | ValueConstant |  | 候选值 |
+| `key_file_extensions_not_show` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:40, core/pref/keys/ExplorerKeys.kt:257 | ValueConstant |  | 候选值 |
+| `key_file_extensions_show_all` | 候选值 `keys_file_extensions` (`key_file_extensions`); 默认值 `default_key_file_extensions` | core/pref/keys/ExplorerKeys.kt:41, core/pref/keys/ExplorerKeys.kt:249 | ValueConstant |  | 候选值, 默认值 |
+| `key_file_extensions_show_all_but_executable` | 候选值 `keys_file_extensions` (`key_file_extensions`) | core/pref/keys/ExplorerKeys.kt:42, core/pref/keys/ExplorerKeys.kt:253 | ValueConstant |  | 候选值 |
 | `key_floating_console_time_format` |  | core/pref/keys/ConsoleKeys.kt:58 | Setting | `console` | ConsoleTimeSettings.FLOATING_WINDOW |
 | `key_floating_console_time_visible` |  | core/pref/keys/ConsoleKeys.kt:55 | Setting | `console` | ConsoleTimeSettings.FLOATING_WINDOW |
 | `key_floating_menu_shown` |  | core/pref/keys/MiscStateKeys.kt:84 | State | `other` | 抽屉 "悬浮按钮" 开关的镜像, 按悬浮窗实际状态回写; P4.2 声明为 MiscStateKeys |
@@ -205,7 +206,7 @@ kind 统计 (`key_*` 资源): Setting 138, State 41, Cache 1, ValueConstant 87, 
 | `key_guard_mode` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:42 | Setting | `running` | 开关 |
 | `key_hidden_files` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:80 | Setting | `explorer` | 列表项, 文件管理器菜单也会写入 |
 | `key_hidden_files_not_show` | 候选值 `keys_hidden_files` (`key_hidden_files`); 默认值 `default_key_hidden_files` | core/pref/keys/ExplorerKeys.kt:35, ui/explorer/ExplorerPathMenu.kt:495 | ValueConstant |  | 候选值, 默认值 |
-| `key_hidden_files_show` | 候选值 `keys_hidden_files` (`key_hidden_files`) | core/pref/keys/ExplorerKeys.kt:36, core/pref/keys/ExplorerKeys.kt:242, ui/explorer/ExplorerPathMenu.kt:495 | ValueConstant |  | 候选值 |
+| `key_hidden_files_show` | 候选值 `keys_hidden_files` (`key_hidden_files`) | core/pref/keys/ExplorerKeys.kt:36, core/pref/keys/ExplorerKeys.kt:245, ui/explorer/ExplorerPathMenu.kt:495 | ValueConstant |  | 候选值 |
 | `key_history_max_days` | 回收站与版本历史设置 > 版本历史 | core/pref/keys/HistoryKeys.kt:42 | Setting | `history` | 保留策略 |
 | `key_history_max_file_size_to_track_bytes` | 回收站与版本历史设置 > 版本历史 | core/pref/keys/HistoryKeys.kt:39 | Setting | `history` | 保留策略 |
 | `key_history_max_total_bytes` | 回收站与版本历史设置 > 版本历史 | core/pref/keys/HistoryKeys.kt:51 | Setting | `history` | 保留策略 |

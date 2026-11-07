@@ -59,6 +59,17 @@ object AutoJs4RuntimePluginUi {
     @JvmStatic
     fun isInstalled(context: Context): Boolean = inspect(context) != Availability.MISSING
 
+    /**
+     * The package of the installed plugin (enabled or not), or null while it is missing; the file menu names its
+     * first-level menu "AutoJs4" after it (docs/explorer/ROADMAP.md D21 / T24).
+     * zh-CN: 已安装插件的包名 (无论是否启用), 未安装时为 null; 文件菜单据此建立一级菜单 "AutoJs4" (docs/explorer/ROADMAP.md D21 / T24).
+     */
+    @JvmStatic
+    fun installedPackage(context: Context): String? = context.applicationContext.packageManager.queryIntentServices(
+        Intent(AutoJs4PluginActions.RUNTIME).addCategory(AutoJs4PluginActions.CATEGORY),
+        PackageManager.GET_META_DATA,
+    ).firstOrNull()?.serviceInfo?.packageName
+
     /** Returns true when the plugin can be used; otherwise shows the guidance dialog and returns false. */
     @JvmStatic
     fun ensureAvailableForInteractiveLaunch(context: Context): Boolean {

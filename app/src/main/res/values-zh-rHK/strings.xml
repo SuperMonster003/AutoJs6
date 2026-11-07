@@ -1064,6 +1064,7 @@
     <string name="summary_enable_a11y_service_with_root_access">自動嘗試使用 root 權限啓用無障礙服務</string>
     <string name="summary_enable_a11y_service_with_secure_settings">自動嘗試使用修改安全設置權限啓用無障礙服務</string>
     <string name="summary_enable_a11y_service_with_shizuku">自動嘗試使用 Shizuku 啓用無障礙服務</string>
+    <string name="summary_explorer_customize_menu">調整文件與目錄菜單中各項目的順序, 顯示與分組</string>
     <string name="summary_explorer_recent_records_directories">最近瀏覽同時記錄進入過的資料夾. 關閉時只記錄文件, 並隱藏已有的資料夾記錄</string>
     <string name="summary_extending_js_build_in_objects">擴展 JavaScript 內置對象以增加代碼靈活性</string>
     <string name="summary_foreground_service_inrt">前台服務用於在後台更穩定地保持應用及腳本運行</string>
@@ -1944,6 +1945,7 @@
     <string name="text_explorer_columns_summary">豎 %1$s, 橫 %2$s</string>
     <string name="text_explorer_columns_summary_auto">自動 (豎 %1$d, 橫 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
+    <string name="text_explorer_customize_menu">自定義菜單項目</string>
     <string name="text_explorer_extensions_except_scripts">腳本除外</string>
     <string name="text_explorer_extensions_hidden">全部隱藏</string>
     <string name="text_explorer_extensions_visible">全部顯示</string>
@@ -1958,6 +1960,18 @@
     <string name="text_explorer_file_manager_settings">文件管理器設定</string>
     <string name="text_explorer_forward">前進</string>
     <string name="text_explorer_home">回到首頁</string>
+    <string name="text_explorer_menu_customization_usage">文件菜單與目錄菜單共用這裡的佈局.\n\n- 長按拖動可調整順序. 拖到已展開分組標題的正下方即成為其中的第一項; 亦可使用各項目的 \"移動到\".\n- 分組在菜單中顯示為子菜單, 菜單最多三級.\n- 點按分組可展開或收起, 分組的更多按鈕可重命名或刪除 (刪除分組不會刪除其中的項目).\n- 開關控制該項目是否在菜單中顯示.\n- 插件的動作默認放在以插件命名的一級菜單中; 卸載插件後其佈局仍會保留, 重新安裝後恢復.</string>
+    <string name="text_explorer_menu_delete_group_confirm">刪除分組 \"%1$s\"? 其中的項目會移到上一級, 不會被刪除.</string>
+    <string name="text_explorer_menu_first_level">一級菜單</string>
+    <string name="text_explorer_menu_group_name">分組名稱</string>
+    <string name="text_explorer_menu_more">更多</string>
+    <string name="text_explorer_menu_new_group">新建分組</string>
+    <string name="text_explorer_menu_preset_group">預置分組</string>
+    <string name="text_explorer_menu_show_in_menu">在菜單中顯示</string>
+    <string name="text_explorer_menu_source">來自 %1$s</string>
+    <string name="text_explorer_menu_too_deep">菜單最多三級, 無法放在這裡</string>
+    <string name="text_explorer_menu_use_default_confirm">恢復默認的菜單佈局? 新建的分組, 順序與隱藏設置都會清除.</string>
+    <string name="text_explorer_menu_user_group">自建分組</string>
     <string name="text_explorer_more">更多</string>
     <string name="text_explorer_path_menu">瀏覽與導覽</string>
     <string name="text_explorer_privileged_access">高權限存取</string>
@@ -2280,7 +2294,6 @@
     <string name="text_inspector_tri_yes">是</string>
     <string name="text_inspector_view_matches">以清單檢視相符結果</string>
     <string name="text_install">安裝</string>
-    <string name="text_install_autojs4_runtime">安裝 AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">安裝包不支持本設備的 CPU 架構 (ABI).</string>
     <string name="text_install_failure_blocked">安裝被設備策略或用戶限制阻止.</string>
     <string name="text_install_failure_incompatible">安裝包與本設備不兼容.</string>

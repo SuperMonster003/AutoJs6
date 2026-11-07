@@ -4,6 +4,19 @@ object ExplorerActionCatalogKeys {
     const val PROTOCOL_VERSION = "protocolVersion"
     const val ACTIONS = "actions"
 
+    /**
+     * v27, catalog level. The name of the plugin's first-level menu in the host's file and directory
+     * menus; the plugin's file menu actions (overflow actions, and primary actions the host lists in the
+     * menu as well) go into its submenu. Same form as [LABEL_RESOURCE_NAME] / [LABEL_FALLBACK]: a string
+     * resource of the plugin and the text used when it cannot be read. Required for a v27 catalog that
+     * registers file menu actions, not needed otherwise. A v27 host reads the keys from catalogs of every
+     * protocol version and names the menu after the plugin when they are missing; older hosts ignore them.
+     */
+    const val MENU_GROUP_LABEL_RESOURCE_NAME = "menuGroupLabelResourceName"
+
+    /** v27, catalog level. See [MENU_GROUP_LABEL_RESOURCE_NAME]. */
+    const val MENU_GROUP_LABEL_FALLBACK = "menuGroupLabelFallback"
+
     const val ID = "id"
     const val LABEL_RESOURCE_NAME = "labelResourceName"
     const val LABEL_FALLBACK = "labelFallback"

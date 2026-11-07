@@ -1069,6 +1069,7 @@
     <string name="summary_enable_a11y_service_with_root_access">تمكين خدمة إمكانية الوصول مع الوصول إلى الجذر تلقائيًا عند الحاجة</string>
     <string name="summary_enable_a11y_service_with_secure_settings">تمكين خدمة إمكانية الوصول مع إعدادات آمنة تلقائيًا عند الحاجة</string>
     <string name="summary_enable_a11y_service_with_shizuku">تمكين خدمة إمكانية الوصول عبر Shizuku تلقائيًا عند الحاجة</string>
+    <string name="summary_explorer_customize_menu">ترتيب عناصر قوائم الملفات والمجلدات وإظهارها أو إخفاؤها وتجميعها</string>
     <string name="summary_explorer_recent_records_directories">تتضمن العناصر الأخيرة أيضًا المجلدات المفتوحة. عند الإيقاف تُسجَّل الملفات فقط وتُخفى سجلات المجلدات</string>
     <string name="summary_extending_js_build_in_objects">قم بزيادة مرونة التعليمات البرمجية وتمكين وظائف أكثر ثراءً من خلال توسيع كائنات JavaScript المضمنة</string>
     <string name="summary_foreground_service_inrt">تتيح خدمة المقدمة الحفاظ على تشغيل التطبيق والبرامج النصية بشكل أكثر استقرارًا في الخلفية</string>
@@ -1949,6 +1950,7 @@
     <string name="text_explorer_columns_summary">عمودي %1$s, أفقي %2$s</string>
     <string name="text_explorer_columns_summary_auto">تلقائي (عمودي %1$d, أفقي %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">تلقائي (%1$d)</string>
+    <string name="text_explorer_customize_menu">تخصيص عناصر القائمة</string>
     <string name="text_explorer_extensions_except_scripts">باستثناء البرامج النصية</string>
     <string name="text_explorer_extensions_hidden">إخفاء الكل</string>
     <string name="text_explorer_extensions_visible">إظهار الكل</string>
@@ -1963,6 +1965,18 @@
     <string name="text_explorer_file_manager_settings">إعدادات مستكشف الملفات</string>
     <string name="text_explorer_forward">إلى الأمام</string>
     <string name="text_explorer_home">الصفحة الرئيسية</string>
+    <string name="text_explorer_menu_customization_usage">تشترك قائمة الملفات وقائمة المجلدات في هذا التخطيط.\n\n- اضغط مطولا على عنصر واسحبه لتغيير ترتيبه. أفلته أسفل عنوان مجموعة موسعة مباشرة ليصبح أول عنصر فيها, أو استخدم \"نقل إلى\" من قائمة العنصر.\n- تظهر المجموعات كقوائم فرعية, وللقوائم ثلاثة مستويات كحد أقصى.\n- اضغط على مجموعة لتوسيعها أو طيها. يتيح زر المزيد الخاص بها إعادة تسميتها أو حذفها (حذف المجموعة لا يحذف عناصرها).\n- يظهر المفتاح العنصر في القائمة أو يخفيه.\n- توضع إجراءات الإضافة افتراضيا في قائمة من المستوى الأول تحمل اسم الإضافة. يحتفظ بالتخطيط عند إلغاء تثبيت الإضافة ويعود عند تثبيتها مجددا.</string>
+    <string name="text_explorer_menu_delete_group_confirm">حذف المجموعة \"%1$s\"? تنتقل عناصرها مستوى واحدا إلى الأعلى ولا تحذف.</string>
+    <string name="text_explorer_menu_first_level">المستوى الأول</string>
+    <string name="text_explorer_menu_group_name">اسم المجموعة</string>
+    <string name="text_explorer_menu_more">المزيد</string>
+    <string name="text_explorer_menu_new_group">مجموعة جديدة</string>
+    <string name="text_explorer_menu_preset_group">مجموعة مضمنة</string>
+    <string name="text_explorer_menu_show_in_menu">إظهار في القائمة</string>
+    <string name="text_explorer_menu_source">من %1$s</string>
+    <string name="text_explorer_menu_too_deep">للقوائم ثلاثة مستويات كحد أقصى, لا يمكن وضعه هنا</string>
+    <string name="text_explorer_menu_use_default_confirm">استعادة تخطيط القائمة الافتراضي? ستمسح مجموعاتك والترتيب والعناصر المخفية.</string>
+    <string name="text_explorer_menu_user_group">مجموعتك</string>
     <string name="text_explorer_more">المزيد</string>
     <string name="text_explorer_path_menu">التصفح والتنقل</string>
     <string name="text_explorer_privileged_access">وصول بصلاحيات مرتفعة</string>
@@ -2285,7 +2299,6 @@
     <string name="text_inspector_tri_yes">نعم</string>
     <string name="text_inspector_view_matches">عرض التطابقات كقائمة</string>
     <string name="text_install">تثبيت</string>
-    <string name="text_install_autojs4_runtime">تثبيت AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">الحزمة لا تدعم معمارية المعالج (ABI) لهذا الجهاز.</string>
     <string name="text_install_failure_blocked">تم حظر التثبيت بواسطة سياسة الجهاز أو قيود المستخدم.</string>
     <string name="text_install_failure_incompatible">الحزمة غير متوافقة مع هذا الجهاز.</string>

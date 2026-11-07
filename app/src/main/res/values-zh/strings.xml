@@ -1063,6 +1063,7 @@
     <string name="summary_enable_a11y_service_with_root_access">自动尝试使用 root 权限启用无障碍服务</string>
     <string name="summary_enable_a11y_service_with_secure_settings">自动尝试使用修改安全设置权限启用无障碍服务</string>
     <string name="summary_enable_a11y_service_with_shizuku">自动尝试使用 Shizuku 启用无障碍服务</string>
+    <string name="summary_explorer_customize_menu">调整文件与目录菜单中各项的顺序, 显示与分组</string>
     <string name="summary_explorer_recent_records_directories">最近访问同时记录进入过的文件夹. 关闭时只记录文件, 并隐藏已有的文件夹记录</string>
     <string name="summary_extending_js_build_in_objects">扩展 JavaScript 内置对象以增加代码灵活性</string>
     <string name="summary_foreground_service_inrt">前台服务用于在后台更稳定地保持应用及脚本运行</string>
@@ -1944,6 +1945,7 @@
     <string name="text_explorer_columns_summary">竖 %1$s, 横 %2$s</string>
     <string name="text_explorer_columns_summary_auto">自动 (竖 %1$d, 横 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">自动 (%1$d)</string>
+    <string name="text_explorer_customize_menu">自定义菜单项</string>
     <string name="text_explorer_extensions_except_scripts">脚本除外</string>
     <string name="text_explorer_extensions_hidden">全部隐藏</string>
     <string name="text_explorer_extensions_visible">全部显示</string>
@@ -1958,6 +1960,18 @@
     <string name="text_explorer_file_manager_settings">文件管理器设置</string>
     <string name="text_explorer_forward">前进</string>
     <string name="text_explorer_home">回到首页</string>
+    <string name="text_explorer_menu_customization_usage">文件菜单与目录菜单共用这里的布局.\n\n- 长按拖动可调整顺序. 拖到已展开分组标题的正下方即成为其中的第一项; 也可以使用各项的 \"移动到\".\n- 分组在菜单中显示为子菜单, 菜单最多三级.\n- 点按分组可展开或收起, 分组的更多按钮可重命名或删除 (删除分组不会删除其中的项).\n- 开关控制该项是否在菜单中显示.\n- 插件的动作默认放在以插件命名的一级菜单中; 卸载插件后其布局仍会保留, 重新安装后恢复.</string>
+    <string name="text_explorer_menu_delete_group_confirm">删除分组 \"%1$s\"? 其中的项会移到上一级, 不会被删除.</string>
+    <string name="text_explorer_menu_first_level">一级菜单</string>
+    <string name="text_explorer_menu_group_name">分组名称</string>
+    <string name="text_explorer_menu_more">更多</string>
+    <string name="text_explorer_menu_new_group">新建分组</string>
+    <string name="text_explorer_menu_preset_group">预置分组</string>
+    <string name="text_explorer_menu_show_in_menu">在菜单中显示</string>
+    <string name="text_explorer_menu_source">来自 %1$s</string>
+    <string name="text_explorer_menu_too_deep">菜单最多三级, 无法放在这里</string>
+    <string name="text_explorer_menu_use_default_confirm">恢复默认的菜单布局? 新建的分组, 顺序与隐藏设置都会清除.</string>
+    <string name="text_explorer_menu_user_group">自建分组</string>
     <string name="text_explorer_more">更多</string>
     <string name="text_explorer_path_menu">浏览与导航</string>
     <string name="text_explorer_privileged_access">高权限访问</string>
@@ -2280,7 +2294,6 @@
     <string name="text_inspector_tri_yes">是</string>
     <string name="text_inspector_view_matches">以列表查看匹配结果</string>
     <string name="text_install">安装</string>
-    <string name="text_install_autojs4_runtime">安装 AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">安装包不支持本设备的 CPU 架构 (ABI).</string>
     <string name="text_install_failure_blocked">安装被设备策略或用户限制阻止.</string>
     <string name="text_install_failure_incompatible">安装包与本设备不兼容.</string>

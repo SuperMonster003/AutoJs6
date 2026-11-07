@@ -1067,6 +1067,7 @@
     <string name="summary_enable_a11y_service_with_root_access">Activer le service d\'accessibilité avec accès root automatiquement lorsque cela est nécessaire.</string>
     <string name="summary_enable_a11y_service_with_secure_settings">Activer le service d\'accessibilité avec des paramètres sécurisés automatiquement lorsque cela est nécessaire.</string>
     <string name="summary_enable_a11y_service_with_shizuku">Activer le service d\'accessibilité avec Shizuku automatiquement lorsque cela est nécessaire.</string>
+    <string name="summary_explorer_customize_menu">Ordonner, afficher ou masquer et regrouper les éléments des menus de fichier et de dossier</string>
     <string name="summary_explorer_recent_records_directories">Les éléments récents incluent aussi les dossiers ouverts. Désactivé, seuls les fichiers sont enregistrés et les dossiers déjà enregistrés sont masqués</string>
     <string name="summary_extending_js_build_in_objects">Augmenter la flexibilité du code et permettre une fonctionnalité plus riche en étendant les objets intégrés JavaScript.</string>
     <string name="summary_foreground_service_inrt">Le service au premier plan permet de maintenir l\'application et les scripts en cours d\'exécution de manière plus stable en arrière-plan</string>
@@ -1947,6 +1948,7 @@
     <string name="text_explorer_columns_summary">Portrait %1$s, paysage %2$s</string>
     <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, paysage %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
+    <string name="text_explorer_customize_menu">Personnaliser les éléments du menu</string>
     <string name="text_explorer_extensions_except_scripts">Sauf les scripts</string>
     <string name="text_explorer_extensions_hidden">Tout masquer</string>
     <string name="text_explorer_extensions_visible">Tout afficher</string>
@@ -1961,6 +1963,18 @@
     <string name="text_explorer_file_manager_settings">Réglages de l\'explorateur de fichiers</string>
     <string name="text_explorer_forward">Avancer</string>
     <string name="text_explorer_home">Accueil</string>
+    <string name="text_explorer_menu_customization_usage">Le menu des fichiers et celui des dossiers partagent cette disposition.\n\n- Appuyez longuement sur un élément et faites-le glisser pour le déplacer. Déposez-le juste sous le titre d\'un groupe ouvert pour en faire le premier élément de ce groupe, ou utilisez \"Déplacer vers\" dans le menu de l\'élément.\n- Les groupes s\'affichent comme sous-menus. Les menus ont au plus trois niveaux.\n- Appuyez sur un groupe pour l\'ouvrir ou le fermer. Son bouton plus permet de le renommer ou de le supprimer (supprimer un groupe conserve ses éléments).\n- L\'interrupteur affiche ou masque l\'élément dans le menu.\n- Par défaut, les actions d\'un plugin vont dans un menu de premier niveau portant le nom du plugin. La disposition est conservée quand le plugin est désinstallé et revient quand il est réinstallé.</string>
+    <string name="text_explorer_menu_delete_group_confirm">Supprimer le groupe \"%1$s\"? Ses éléments remontent d\'un niveau et ne sont pas supprimés.</string>
+    <string name="text_explorer_menu_first_level">Premier niveau</string>
+    <string name="text_explorer_menu_group_name">Nom du groupe</string>
+    <string name="text_explorer_menu_more">Plus</string>
+    <string name="text_explorer_menu_new_group">Nouveau groupe</string>
+    <string name="text_explorer_menu_preset_group">Groupe prédéfini</string>
+    <string name="text_explorer_menu_show_in_menu">Afficher dans le menu</string>
+    <string name="text_explorer_menu_source">Fourni par %1$s</string>
+    <string name="text_explorer_menu_too_deep">Les menus ont au plus trois niveaux, impossible de le placer ici</string>
+    <string name="text_explorer_menu_use_default_confirm">Rétablir la disposition par défaut du menu? Vos groupes, l\'ordre et les éléments masqués seront effacés.</string>
+    <string name="text_explorer_menu_user_group">Votre groupe</string>
     <string name="text_explorer_more">Plus</string>
     <string name="text_explorer_path_menu">Parcourir et naviguer</string>
     <string name="text_explorer_privileged_access">Accès privilégié</string>
@@ -2283,7 +2297,6 @@
     <string name="text_inspector_tri_yes">Oui</string>
     <string name="text_inspector_view_matches">Afficher les correspondances sous forme de liste</string>
     <string name="text_install">Installer</string>
-    <string name="text_install_autojs4_runtime">Installer AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">Le paquet ne prend pas en charge l\'architecture CPU (ABI) de cet appareil.</string>
     <string name="text_install_failure_blocked">L\'installation a été bloquée par une stratégie de l\'appareil ou une restriction utilisateur.</string>
     <string name="text_install_failure_incompatible">Le paquet n\'est pas compatible avec cet appareil.</string>

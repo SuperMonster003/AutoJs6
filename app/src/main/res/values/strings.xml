@@ -1062,6 +1062,7 @@
     <string name="summary_enable_a11y_service_with_root_access">Enable accessibility service with root access automatically when needed</string>
     <string name="summary_enable_a11y_service_with_secure_settings">Enable accessibility service with secure settings automatically when needed</string>
     <string name="summary_enable_a11y_service_with_shizuku">Enable accessibility service with Shizuku automatically when needed</string>
+    <string name="summary_explorer_customize_menu">Reorder, show or hide and group the items of the file and folder menus</string>
     <string name="summary_explorer_recent_records_directories">Recent items also list the folders you opened. While this is off, only files are recorded and folder records are hidden</string>
     <string name="summary_extending_js_build_in_objects">Increase code flexibility and enable richer functionality by extending JavaScript built-in objects</string>
     <string name="summary_foreground_service_inrt">The foreground service helps keep the app and scripts running more reliably in the background</string>
@@ -1943,6 +1944,7 @@
     <string name="text_explorer_columns_summary">Portrait %1$s, landscape %2$s</string>
     <string name="text_explorer_columns_summary_auto">Auto (portrait %1$d, landscape %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">auto (%1$d)</string>
+    <string name="text_explorer_customize_menu">Customize menu items</string>
     <string name="text_explorer_extensions_except_scripts">Except scripts</string>
     <string name="text_explorer_extensions_hidden">Hide all</string>
     <string name="text_explorer_extensions_visible">Show all</string>
@@ -1957,6 +1959,18 @@
     <string name="text_explorer_file_manager_settings">File explorer settings</string>
     <string name="text_explorer_forward">Forward</string>
     <string name="text_explorer_home">Home</string>
+    <string name="text_explorer_menu_customization_usage">The file menu and the folder menu share this layout.\n\n- Long-press and drag an item to reorder it. Drop it right below the title of an expanded group to make it the first item of that group, or use \"Move to\" from the item\'s menu.\n- Groups appear as submenus. Menus have at most three levels.\n- Tap a group to expand or collapse it. Rename or delete it from its more button (deleting a group keeps its items).\n- The switch shows or hides the item in the menu.\n- Plugin actions go to a top-level menu named after the plugin by default. The layout is kept when a plugin is uninstalled and comes back when it is installed again.</string>
+    <string name="text_explorer_menu_delete_group_confirm">Delete the group \"%1$s\"? Its items move up one level and are not deleted.</string>
+    <string name="text_explorer_menu_first_level">Top level</string>
+    <string name="text_explorer_menu_group_name">Group name</string>
+    <string name="text_explorer_menu_more">More</string>
+    <string name="text_explorer_menu_new_group">New group</string>
+    <string name="text_explorer_menu_preset_group">Preset group</string>
+    <string name="text_explorer_menu_show_in_menu">Show in menu</string>
+    <string name="text_explorer_menu_source">From %1$s</string>
+    <string name="text_explorer_menu_too_deep">Menus have at most three levels. This cannot go here</string>
+    <string name="text_explorer_menu_use_default_confirm">Restore the default menu layout? Your groups, order and hidden items will be cleared.</string>
+    <string name="text_explorer_menu_user_group">Your group</string>
     <string name="text_explorer_more">More</string>
     <string name="text_explorer_path_menu">Browse and navigate</string>
     <string name="text_explorer_privileged_access">Privileged access</string>
@@ -2279,7 +2293,6 @@
     <string name="text_inspector_tri_yes">Yes</string>
     <string name="text_inspector_view_matches">View matches as a list</string>
     <string name="text_install">Install</string>
-    <string name="text_install_autojs4_runtime">Install AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">The package does not support the CPU architecture (ABI) of this device.</string>
     <string name="text_install_failure_blocked">The installation was blocked by a device policy or user restriction.</string>
     <string name="text_install_failure_incompatible">The package is not compatible with this device.</string>

@@ -72,6 +72,16 @@ internal object ExplorerActionCatalogParser {
         return ExplorerActionCatalogPolicy.validateDescriptorReferences(descriptors)
     }
 
+    /**
+     * The first-level menu name a catalog declares (v27 keys, read from catalogs of every protocol version; D21), or
+     * null when it declares none.
+     * zh-CN: catalog 声明的一级菜单名 (v27 键, 任何协议版本的 catalog 都读取; D21), 没有声明时为 null.
+     */
+    fun parseMenuGroupLabel(catalog: Bundle): ExplorerActionMenuGroupPolicy.Label? = ExplorerActionMenuGroupPolicy.label(
+        catalog.getStringOrNull(ExplorerActionCatalogKeys.MENU_GROUP_LABEL_RESOURCE_NAME),
+        catalog.getStringOrNull(ExplorerActionCatalogKeys.MENU_GROUP_LABEL_FALLBACK),
+    )
+
     private fun Bundle.getIntOrNull(key: String): Int? {
         return if (containsKey(key)) getInt(key) else null
     }

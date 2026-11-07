@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Menu items of the page "Customize menu items" (docs/explorer/ROADMAP.md P7.4). -->
+    <item name="explorer_menu_customization_delete" type="id" />
+    <item name="explorer_menu_customization_move_to" type="id" />
+    <item name="explorer_menu_customization_new_group" type="id" />
+    <item name="explorer_menu_customization_rename" type="id" />
+    <item name="explorer_menu_customization_usage" type="id" />
+    <item name="explorer_menu_customization_use_default" type="id" />
+</resources>

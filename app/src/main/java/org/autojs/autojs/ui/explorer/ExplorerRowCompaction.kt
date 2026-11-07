@@ -84,4 +84,13 @@ internal object ExplorerRowCompaction {
      */
     fun dateShown(available: Int, date: Int) = date <= available
 
+    /**
+     * A directory row whose icon hid narrows its more button from [regular] to [compact], the width of the button of
+     * the file rows (appendix B Q18 (b)); the text column gains the difference.
+     *
+     * zh-CN: 图标已隐藏的目录行把更多按钮由 [regular] 收窄到 [compact] (与文件行的按钮同宽, 附录 B Q18 (b)); 文本列获得差值.
+     */
+    fun narrowMore(layout: Layout, regular: Int, compact: Int): Layout =
+        if (layout.iconHidden && compact < regular) layout.copy(textWidth = layout.textWidth + regular - compact) else layout
+
 }

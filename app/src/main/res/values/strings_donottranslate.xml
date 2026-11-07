@@ -231,6 +231,7 @@
     <string name="key_explorer_favorites" translatable="false">key_$_explorer_favorites</string>
     <string name="key_explorer_file_default_prefix" translatable="false">key_$_explorer_file_default_prefix</string>
     <string name="key_explorer_menu_customization" translatable="false">key_$_explorer_menu_customization</string>
+    <string name="key_explorer_menu_customization_settings" translatable="false">key_$_explorer_menu_customization_settings</string>
     <string name="key_explorer_path_menu_more_expanded" translatable="false">key_$_explorer_path_menu_more_expanded</string>
     <string name="key_explorer_playback_history" translatable="false">key_$_explorer_playback_history</string>
     <string name="key_explorer_recent_history" translatable="false">key_$_explorer_recent_history</string>
@@ -437,6 +438,7 @@
     <string name="text_app_name_vysor" translatable="false">Vysor</string>
     <string name="text_app_name_word" translatable="false">Word</string>
     <string name="text_app_name_zhihu" translatable="false">知乎</string>
+    <string name="text_autojs4" translatable="false">AutoJs4</string>
     <string name="text_bks" translatable="false">BKS</string>
     <string name="text_broadcast_action_prefix" translatable="false">android.intent.action.</string>
     <string name="text_clear_updates_checked_states_description" translatable="false">NoNewer, Postponed, Check, AutoCheck</string>

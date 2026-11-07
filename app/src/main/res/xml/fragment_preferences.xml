@@ -135,6 +135,12 @@
             app:title="@string/text_explorer_columns"
             app:longClickPrompt="@string/description_explorer_columns_preference" />
 
+        <org.autojs.autojs.ui.settings.ExplorerMenuCustomizationPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_explorer_menu_customization_settings"
+            app:title="@string/text_explorer_customize_menu"
+            app:summary="@string/summary_explorer_customize_menu" />
+
         <org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
             app:layout="@layout/preference_custom"
             app:key="@string/key_explorer_playback_history"

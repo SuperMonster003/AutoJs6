@@ -34,6 +34,7 @@ import org.autojs.autojs.project.ProjectConfig
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
 import org.autojs.autojs.ui.common.ScriptOperations
 import org.autojs.autojs.ui.project.BuildActivity
+import org.autojs.autojs.ui.settings.ExplorerMenuCustomizationActivity
 import org.autojs.autojs.ui.widget.BindableViewHolder
 import org.autojs.autojs.util.Observers
 import org.autojs.autojs.util.ViewUtils
@@ -42,11 +43,11 @@ import java.io.File
 import org.autojs.autojs6.databinding.ExplorerDirectoryBinding
 
 private const val LOG_TAG = "ExplorerPageView"
-private const val PLUGIN_ACTION_MENU_ORDER_START = 1_000
 
 // The start margin of the text once the icon hides (the icon had 16dp on each side).
 // zh-CN: 图标隐藏后文本的起始外边距 (图标两侧原各有 16dp).
 private const val ICONLESS_GAP_DP = 12f
+private const val OPTIONS_COMPACT_WIDTH_DP = 36f
 
 internal interface ExplorerPageViewHost {
     val context: Context
@@ -117,6 +118,13 @@ internal class ExplorerPageViewHolder(
         )
     }
 
+    // Q18 (b): once the icon hid, the more button narrows to the 36dp of the file rows and keeps its icon size.
+    // zh-CN: Q18 (b): 图标隐藏后, 更多按钮收窄到文件行的 36dp, 图标大小不变.
+    private val mOptionsWidth = mOptions.layoutParams.width
+    private val mOptionsPadding = mOptions.paddingStart
+    private val mOptionsCompactWidth = (OPTIONS_COMPACT_WIDTH_DP * itemView.resources.displayMetrics.density).toInt()
+    private val mOptionsCompactPadding = ((mOptionsCompactWidth - (mOptionsWidth - 2 * mOptionsPadding)) / 2).coerceAtLeast(0)
+
     init {
         listOf(mOptions).forEach { view ->
             ImageViewCompat.setImageTintList(view, host.actionIconTint)
@@ -131,7 +139,7 @@ internal class ExplorerPageViewHolder(
                 row = width,
                 fixed = row.paddingLeft + row.paddingRight + mTextColumnMarginStart +
                         (mTextColumn.layoutParams as ViewGroup.MarginLayoutParams).marginEnd +
-                        ExplorerRowLayout.fixedWidth(mOptions),
+                        regularOptionsWidth(),
                 icon = (mIcon.layoutParams?.width ?: 0).coerceAtLeast(0) + ExplorerRowLayout.horizontalMargins(mIcon),
                 iconlessGap = mIconlessGap,
                 actions = 0,
@@ -144,11 +152,22 @@ internal class ExplorerPageViewHolder(
                 marginStart = mTextColumnMarginStart + if (layout.iconHidden) mIconlessGap else 0
             }
         }
-        val dateShown = ExplorerRowCompaction.dateShown(layout.textWidth, ExplorerRowLayout.textWidth(mDirDate))
+        val narrowed = ExplorerRowCompaction.narrowMore(layout, mOptionsWidth, mOptionsCompactWidth)
+        val optionsWidth = if (narrowed !== layout) mOptionsCompactWidth else mOptionsWidth
+        if (mOptions.layoutParams.width != optionsWidth) {
+            val padding = if (optionsWidth == mOptionsWidth) mOptionsPadding else mOptionsCompactPadding
+            mOptions.updateLayoutParams { this.width = optionsWidth }
+            mOptions.setPaddingRelative(padding, mOptions.paddingTop, padding, mOptions.paddingBottom)
+        }
+        val dateShown = ExplorerRowCompaction.dateShown(narrowed.textWidth, ExplorerRowLayout.textWidth(mDirDate))
         if (mDirDate.isVisible != dateShown) {
             mDirDate.isVisible = dateShown
         }
     }
+
+    /** The more button at its regular width, also while it is narrowed. zh-CN: 更多按钮的常规宽度 (收窄时也按常规宽度计). */
+    private fun regularOptionsWidth(): Int =
+        if (mOptions.visibility == GONE) 0 else mOptionsWidth + ExplorerRowLayout.horizontalMargins(mOptions)
 
     override fun bind(data: Any, position: Int) {
         if (data !is ExplorerPage) return
@@ -206,14 +225,12 @@ internal class ExplorerPageViewHolder(
         if (!explorerPage.canDelete()) {
             menu.removeItem(R.id.action_delete)
         }
+        // AutoJs4 runs projects only, and only while the AutoJs4 Runtime plugin is installed (D20: no install item).
+        // zh-CN: AutoJs4 只运行项目, 且仅在安装了 AutoJs4 Runtime 插件时提供 (D20: 不再有安装项).
         if (!host.isProjectRecognitionEnabled || !ProjectConfig.isProject(explorerPage)) {
             menu.removeItem(R.id.action_timed_task)
-            menu.removeItem(R.id.action_run_with_autojs4)
-            menu.removeItem(R.id.action_compare_with_autojs4)
-            menu.removeItem(R.id.action_install_autojs4_runtime)
-        } else if (AutoJs4RuntimePluginUi.isInstalled(host.context)) {
-            menu.removeItem(R.id.action_install_autojs4_runtime)
-        } else {
+        }
+        if (!host.isProjectRecognitionEnabled || !ProjectConfig.isProject(explorerPage) || !AutoJs4RuntimePluginUi.isInstalled(host.context)) {
             menu.removeItem(R.id.action_run_with_autojs4)
             menu.removeItem(R.id.action_compare_with_autojs4)
         }
@@ -228,29 +245,31 @@ internal class ExplorerPageViewHolder(
         if (!explorerPage.path.startsWith(samplePath)) {
             menu.removeItem(R.id.action_reset)
         }
-        val pluginMenuItems = mutableMapOf<Int, ResolvedExplorerAction>()
-        runCatching {
+        val pluginActions = runCatching {
             host.pluginActionProvider?.actionsFor(
                 host.pluginActionSurface,
                 ExplorerActionEntryPoint.OVERFLOW_MENU,
                 explorerPage,
             ).orEmpty()
+        }.getOrElse { error ->
+            Log.w(LOG_TAG, "Failed to resolve Explorer directory plugin actions", error)
+            emptyList()
         }
-            .getOrElse { error ->
-                Log.w(LOG_TAG, "Failed to resolve Explorer directory plugin actions", error)
-                emptyList()
-            }
-            .forEachIndexed { index, action ->
-                val menuId = View.generateViewId()
-                menu.add(
-                    Menu.NONE,
-                    menuId,
-                    PLUGIN_ACTION_MENU_ORDER_START + index,
-                    action.menuTitle,
-                )
-                pluginMenuItems[menuId] = action
-            }
+        // The menu layout shared with the file menu (D20 / D21). zh-CN: 与文件菜单共用的菜单布局 (D20 / D21).
+        val pluginMenuItems = ExplorerOptionsMenu.arrange(
+            context = host.context,
+            menu = menu,
+            leading = emptySet(),
+            pluginActions = pluginActions,
+            allPluginActions = host.pluginActionProvider?.fileMenuActions().orEmpty(),
+        ).pluginActions
         popupMenu.setOnMenuItemClickListener { item: MenuItem ->
+            // A submenu opens by itself. zh-CN: 子菜单自行打开.
+            if (item.hasSubMenu()) return@setOnMenuItemClickListener false
+            if (item.itemId == R.id.action_customize_menu) {
+                ExplorerMenuCustomizationActivity.launch(host.context)
+                return@setOnMenuItemClickListener true
+            }
             pluginMenuItems[item.itemId]?.let { pluginAction ->
                 host.dispatchPluginAction(
                     host.context,
@@ -312,10 +331,6 @@ internal class ExplorerPageViewHolder(
                     host.hideHostDialog()
                     AutoJs4Comparison.start(host.context, File(selectedItem.path))
                     host.notifyItemOperated(explorerPage)
-                }
-                R.id.action_install_autojs4_runtime -> {
-                    host.hideHostDialog()
-                    AutoJs4RuntimePluginUi.openPluginCenter(host.context)
                 }
                 R.id.action_build_apk -> {
                     host.hideHostDialog()

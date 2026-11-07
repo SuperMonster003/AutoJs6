@@ -37,6 +37,7 @@ import org.autojs.autojs.pio.PFile
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.theme.ThemeColorManagerCompat
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
+import org.autojs.autojs.ui.settings.ExplorerMenuCustomizationActivity
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutSnapshotViewer
 import org.autojs.autojs.ui.main.scripts.ApkInfoDialogManager
 import org.autojs.autojs.ui.main.scripts.ImageInfoDialogManager
@@ -52,7 +53,6 @@ import org.autojs.autojs6.databinding.ExplorerFirstCharIconBinding
 import java.io.File
 
 private const val LOG_TAG = "ExplorerItemView"
-private const val PLUGIN_ACTION_MENU_ORDER_START = 1_000
 
 private data class ExplorerItemMainContent(
     val icon: FileUtils.TYPE.Icon,
@@ -794,43 +794,42 @@ internal class ExplorerItemViewHolder(
         if (!mExplorerItem.path.startsWith(samplePath)) {
             menu.removeItem(R.id.action_reset)
         }
-        // "Run with AutoJs4" is offered only for the files AutoJs4 can execute (.js and .auto);
-        // when the plugin is missing, the same slot shows the install guidance instead.
-        if (!AutoJs4ScriptSource.isAutoJs4FileType(mExplorerItem.type)) {
-            menu.removeItem(R.id.action_run_with_autojs4)
-            menu.removeItem(R.id.action_compare_with_autojs4)
-            menu.removeItem(R.id.action_install_autojs4_runtime)
-        } else if (AutoJs4RuntimePluginUi.isInstalled(host.context)) {
-            menu.removeItem(R.id.action_install_autojs4_runtime)
-        } else {
+        // "Run with AutoJs4" is offered only for the files AutoJs4 can execute (.js and .auto), and only while the AutoJs4
+        // Runtime plugin is installed (D20: no install item, the Plugin Center offers the plugin).
+        // zh-CN: "使用 AutoJs4 运行" 只用于 AutoJs4 能执行的文件 (.js 与 .auto), 且仅在安装了 AutoJs4 Runtime 插件时提供
+        // (D20: 不再有安装项, 插件中心提供该插件).
+        if (!AutoJs4ScriptSource.isAutoJs4FileType(mExplorerItem.type) || !AutoJs4RuntimePluginUi.isInstalled(host.context)) {
             menu.removeItem(R.id.action_run_with_autojs4)
             menu.removeItem(R.id.action_compare_with_autojs4)
         }
-        val pluginMenuItems = mutableMapOf<Int, org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction>()
-        runCatching {
+        val pluginActions = runCatching {
             host.pluginActionProvider?.actionsFor(
                 host.pluginActionSurface,
                 ExplorerActionEntryPoint.OVERFLOW_MENU,
                 actionItem,
             ).orEmpty()
+        }.getOrElse { error ->
+            Log.w(LOG_TAG, "Failed to resolve Explorer plugin actions", error)
+            emptyList()
         }
-            .getOrElse { error ->
-                Log.w(LOG_TAG, "Failed to resolve Explorer plugin actions", error)
-                emptyList()
-            }
-            .forEachIndexed { index, action ->
-                val menuId = View.generateViewId()
-                menu.add(
-                    Menu.NONE,
-                    menuId,
-                    PLUGIN_ACTION_MENU_ORDER_START + index,
-                    action.menuTitle,
-                )
-                pluginMenuItems[menuId] = action
-            }
+        // The menu layout (D20 / D21): "More" last, each plugin under its first-level menu, the user's layout over it.
+        // zh-CN: 菜单布局 (D20 / D21): "更多" 在最后, 每个插件位于其一级菜单下, 再叠加用户布局.
+        val pluginMenuItems = ExplorerOptionsMenu.arrange(
+            context = host.context,
+            menu = menu,
+            leading = collapsedMenuItems.keys,
+            pluginActions = pluginActions,
+            allPluginActions = host.pluginActionProvider?.fileMenuActions().orEmpty(),
+        ).pluginActions
         popupMenu.setOnMenuItemClickListener { menuItem ->
+            // A submenu opens by itself. zh-CN: 子菜单自行打开.
+            if (menuItem.hasSubMenu()) return@setOnMenuItemClickListener false
             collapsedMenuItems[menuItem.itemId]?.let { view ->
                 view.performClick()
+                return@setOnMenuItemClickListener true
+            }
+            if (menuItem.itemId == R.id.action_customize_menu) {
+                ExplorerMenuCustomizationActivity.launch(host.context)
                 return@setOnMenuItemClickListener true
             }
             if (menuItem.itemId == R.id.action_info) {

@@ -80,7 +80,10 @@ class ExplorerActionAidlOrderTest {
 
     @Test
     fun protocolVersionMatchesTheLastAppendedTransactions() {
-        assertEquals(26, ExplorerActionProtocol.VERSION)
+        // v27 adds the catalog keys of the first-level menu name and no transaction.
+        assertEquals(27, ExplorerActionProtocol.VERSION)
+        assertEquals("menuGroupLabelResourceName", ExplorerActionCatalogKeys.MENU_GROUP_LABEL_RESOURCE_NAME)
+        assertEquals("menuGroupLabelFallback", ExplorerActionCatalogKeys.MENU_GROUP_LABEL_FALLBACK)
         assertEquals(ExplorerActionProtocol.VERSION, ExplorerActionProtocol.MAX_SUPPORTED_VERSION)
         assertEquals(4, ExplorerActionValues.PLACEMENT_RENAME_DIALOG)
         assertEquals("targetRename", ExplorerActionCatalogKeys.TARGET_RENAME)

@@ -22,6 +22,13 @@ internal interface ExplorerPluginActionProvider {
         item: ExplorerItem,
     ): List<ResolvedExplorerAction> = actionsFor(surface, entryPoint, listOf(item))
 
+    /**
+     * Every action of the file and directory menus whatever the target, for the menu layout (docs/explorer/ROADMAP.md
+     * D21); none by default.
+     * zh-CN: 文件菜单与目录菜单的全部动作 (不论目标), 供菜单布局使用 (docs/explorer/ROADMAP.md D21); 默认没有.
+     */
+    fun fileMenuActions(): List<ResolvedExplorerAction> = emptyList()
+
     fun launch(
         context: Context,
         surface: ExplorerSurface,

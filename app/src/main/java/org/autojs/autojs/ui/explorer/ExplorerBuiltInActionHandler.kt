@@ -128,10 +128,6 @@ internal class ExplorerBuiltInActionHandler(
                 AutoJs4Comparison.start(host.context, File(selected.path))
                 host.notifyItemOperated()
             }
-            R.id.action_install_autojs4_runtime -> {
-                host.hideHostDialog()
-                AutoJs4RuntimePluginUi.openPluginCenter(host.context)
-            }
             R.id.action_reset -> {
                 val reset = Explorers.Providers.workspace().resetSample(host.selectedItem!!.toScriptFile())
                 if (reset == null) {

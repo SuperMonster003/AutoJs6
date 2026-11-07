@@ -1064,6 +1064,7 @@
     <string name="summary_enable_a11y_service_with_root_access">自動嘗試使用 root 許可權啟用無障礙服務</string>
     <string name="summary_enable_a11y_service_with_secure_settings">自動嘗試使用修改安全設定許可權啟用無障礙服務</string>
     <string name="summary_enable_a11y_service_with_shizuku">自動嘗試使用 Shizuku 啟用無障礙服務</string>
+    <string name="summary_explorer_customize_menu">調整檔案與資料夾選單中各項目的順序, 顯示與群組</string>
     <string name="summary_explorer_recent_records_directories">最近存取同時記錄進入過的資料夾. 關閉時只記錄檔案, 並隱藏已有的資料夾記錄</string>
     <string name="summary_extending_js_build_in_objects">擴充套件 JavaScript 內建物件以增加程式碼靈活性</string>
     <string name="summary_foreground_service_inrt">前臺服務用於在後臺更穩定地保持應用及指令碼執行</string>
@@ -1944,6 +1945,7 @@
     <string name="text_explorer_columns_summary">直向 %1$s, 橫向 %2$s</string>
     <string name="text_explorer_columns_summary_auto">自動 (直向 %1$d, 橫向 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">自動 (%1$d)</string>
+    <string name="text_explorer_customize_menu">自訂選單項目</string>
     <string name="text_explorer_extensions_except_scripts">指令碼除外</string>
     <string name="text_explorer_extensions_hidden">全部隱藏</string>
     <string name="text_explorer_extensions_visible">全部顯示</string>
@@ -1958,6 +1960,18 @@
     <string name="text_explorer_file_manager_settings">檔案管理器設定</string>
     <string name="text_explorer_forward">前進</string>
     <string name="text_explorer_home">回到首頁</string>
+    <string name="text_explorer_menu_customization_usage">檔案選單與資料夾選單共用這裡的版面配置.\n\n- 長按拖曳可調整順序. 拖到已展開群組標題的正下方即成為其中的第一項; 也可以使用各項目的 \"移動到\".\n- 群組在選單中顯示為子選單, 選單最多三層.\n- 點按群組可展開或收起, 群組的更多按鈕可重新命名或刪除 (刪除群組不會刪除其中的項目).\n- 開關控制該項目是否在選單中顯示.\n- 外掛的動作預設放在以外掛命名的第一層選單中; 解除安裝外掛後其版面配置仍會保留, 重新安裝後還原.</string>
+    <string name="text_explorer_menu_delete_group_confirm">刪除群組 \"%1$s\"? 其中的項目會移到上一層, 不會被刪除.</string>
+    <string name="text_explorer_menu_first_level">第一層選單</string>
+    <string name="text_explorer_menu_group_name">群組名稱</string>
+    <string name="text_explorer_menu_more">更多</string>
+    <string name="text_explorer_menu_new_group">新增群組</string>
+    <string name="text_explorer_menu_preset_group">預設群組</string>
+    <string name="text_explorer_menu_show_in_menu">在選單中顯示</string>
+    <string name="text_explorer_menu_source">來自 %1$s</string>
+    <string name="text_explorer_menu_too_deep">選單最多三層, 無法放在這裡</string>
+    <string name="text_explorer_menu_use_default_confirm">還原預設的選單版面配置? 新增的群組, 順序與隱藏設定都會清除.</string>
+    <string name="text_explorer_menu_user_group">自訂群組</string>
     <string name="text_explorer_more">更多</string>
     <string name="text_explorer_path_menu">瀏覽與導覽</string>
     <string name="text_explorer_privileged_access">高權限存取</string>
@@ -2280,7 +2294,6 @@
     <string name="text_inspector_tri_yes">是</string>
     <string name="text_inspector_view_matches">以清單檢視相符結果</string>
     <string name="text_install">安裝</string>
-    <string name="text_install_autojs4_runtime">安裝 AutoJs4 Runtime</string>
     <string name="text_install_failure_abi_mismatch">安裝包不支援本裝置的 CPU 架構 (ABI).</string>
     <string name="text_install_failure_blocked">安裝被裝置原則或使用者限制封鎖.</string>
     <string name="text_install_failure_incompatible">安裝包與本裝置不相容.</string>

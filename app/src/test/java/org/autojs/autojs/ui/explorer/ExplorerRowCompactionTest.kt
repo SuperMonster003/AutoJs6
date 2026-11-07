@@ -82,6 +82,16 @@ class ExplorerRowCompactionTest {
     }
 
     @Test
+    fun `a directory row without its icon narrows the more button to the file rows' width`() {
+        // Appendix B Q18 (b): four columns on XQ-AT72 in portrait, the more button 52dp -> 36dp, the name 31dp -> 47dp.
+        val narrow = ExplorerRowCompaction.resolve(directory(95))
+        assertEquals(Layout(false, true, 47), ExplorerRowCompaction.narrowMore(narrow, regular = 52, compact = 36))
+        // With its icon the row keeps the wide button.
+        val wide = ExplorerRowCompaction.resolve(directory(231))
+        assertEquals(wide, ExplorerRowCompaction.narrowMore(wide, regular = 52, compact = 36))
+    }
+
+    @Test
     fun `the size wins over the date on the second line`() {
         // "2026-11-07 10:11" (87), a gap (6) and "176 B" (30) or "999.99 MiB" (58).
         assertEquals(SecondLine(dateShown = true, sizeShown = true), ExplorerRowCompaction.secondLine(available = 153, date = 87, separator = 6, size = 30))

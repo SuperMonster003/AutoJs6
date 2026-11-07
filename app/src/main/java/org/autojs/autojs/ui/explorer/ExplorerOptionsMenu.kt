@@ -1,0 +1,124 @@
+package org.autojs.autojs.ui.explorer
+
+import android.content.Context
+import android.content.res.Resources
+import android.util.Log
+import android.view.Menu
+import android.view.View
+import org.autojs.autojs.core.plugin.explorer.ResolvedExplorerAction
+import org.autojs.autojs.core.pref.keys.ExplorerKeys
+import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
+import org.autojs.autojs6.R
+
+/**
+ * Arranges the file and directory menus of the file manager after [ExplorerMenuLayout] (docs/explorer/ROADMAP.md D20 /
+ * D21 / T23 / T24): the menu arrives inflated from `menu_script_options.xml` / `menu_dir_options.xml` with the items
+ * that do not apply to the row already removed; [arrange] takes the remaining host items, adds the plugin actions of the
+ * row and lays everything out after the user's layout, groups as submenus. Host items keep their menu ids, so the click
+ * handling stays as it was; plugin actions get generated ids ([Arranged.pluginActions]).
+ *
+ * zh-CN: 按 [ExplorerMenuLayout] 排列文件管理器的文件菜单与目录菜单 (docs/explorer/ROADMAP.md D20 / D21 / T23 / T24): 菜单由
+ * `menu_script_options.xml` / `menu_dir_options.xml` 加载, 不适用于该行的项已经移除; [arrange] 取剩余的宿主项, 加入该行的插件动作,
+ * 按用户布局排列, 分组为子菜单. 宿主项保持原菜单 id, 点击处理不变; 插件动作使用生成的 id ([Arranged.pluginActions]).
+ */
+internal object ExplorerOptionsMenu {
+
+    private const val LOG_TAG = "ExplorerOptionsMenu"
+
+    /**
+     * The result of [arrange]: the plugin action of each generated menu id.
+     * zh-CN: [arrange] 的结果: 每个生成的菜单 id 对应的插件动作.
+     */
+    class Arranged(val pluginActions: Map<Int, ResolvedExplorerAction>)
+
+    /**
+     * Lays out [menu]: the items whose ids are in [leading] stay at the top as they are (the buttons a narrow row
+     * collapsed, appendix B Q17); the other items of the menu and [pluginActions] (the actions of this row) follow the
+     * menu layout. [allPluginActions] are the file menu actions of every plugin, for a layout that does not depend on the
+     * row.
+     * zh-CN: 排列 [menu]: id 在 [leading] 中的项保持原样留在顶部 (窄行收起的按钮, 附录 B Q17); 菜单的其他项与 [pluginActions]
+     * (该行的插件动作) 按菜单布局排列. [allPluginActions] 为全部插件的文件菜单动作, 使布局不依赖具体的行.
+     */
+    fun arrange(
+        context: Context,
+        menu: Menu,
+        leading: Set<Int>,
+        pluginActions: List<ResolvedExplorerAction>,
+        allPluginActions: List<ResolvedExplorerAction>,
+    ): Arranged {
+        val resources = context.resources
+        val hostItems = LinkedHashMap<String, Pair<Int, CharSequence?>>()
+        (0 until menu.size()).map(menu::getItem).filter { it.itemId !in leading }.forEach { item ->
+            val name = entryName(resources, item.itemId) ?: return@forEach
+            hostItems[name] = item.itemId to item.title
+        }
+        hostItems.values.forEach { (id, _) -> menu.removeItem(id) }
+
+        val autoJs4 = autoJs4Group(context)
+        val actionsById = LinkedHashMap<String, ResolvedExplorerAction>()
+        pluginActions.forEach { actionsById.putIfAbsent(idOf(it), it) }
+        val template = ExplorerMenuLayout.template(listOfNotNull(autoJs4) + pluginGroups(allPluginActions + pluginActions))
+        val tree = ExplorerMenuLayout.merge(ExplorerKeys.menuCustomization(), template)
+        val entries = ExplorerMenuLayout.resolve(tree, hostItems.keys + actionsById.keys)
+
+        val groupTitles = HashMap<String, String>()
+        (allPluginActions + pluginActions).forEach { groupTitles.putIfAbsent(ExplorerMenuIds.pluginGroup(it.packageName), it.menuGroupTitle) }
+        autoJs4?.let { groupTitles[it.id] = context.getString(R.string.text_autojs4) }
+        groupTitles[ExplorerMenuIds.MORE] = context.getString(R.string.text_explorer_menu_more)
+
+        val generated = HashMap<Int, ResolvedExplorerAction>()
+        fun add(target: Menu, list: List<ExplorerMenuLayout.Entry>) {
+            list.forEach { entry ->
+                when (entry) {
+                    is ExplorerMenuLayout.MenuItem -> {
+                        hostItems[entry.id]?.let { (id, title) -> target.add(Menu.NONE, id, Menu.NONE, title) }
+                            ?: actionsById[entry.id]?.let { action ->
+                                val id = View.generateViewId()
+                                target.add(Menu.NONE, id, Menu.NONE, action.menuTitle)
+                                generated[id] = action
+                            }
+                    }
+                    is ExplorerMenuLayout.Submenu -> {
+                        val title = entry.title ?: groupTitles[entry.id] ?: entry.id
+                        val submenu = target.addSubMenu(Menu.NONE, View.generateViewId(), Menu.NONE, title)
+                        submenu.setHeaderTitle(title)
+                        add(submenu, entry.children)
+                    }
+                }
+            }
+        }
+        // A host item the template does not place (a new item of the menu resources) still shows, at the end.
+        // zh-CN: 模板未安排位置的宿主项 (菜单资源中新增的项) 仍然显示, 位于末尾.
+        val unplaced = hostItems.keys.filter { ExplorerMenuTreeEditor.find(tree, it) == null }.map(ExplorerMenuLayout::MenuItem)
+        add(menu, entries + unplaced)
+        return Arranged(generated)
+    }
+
+    /**
+     * The plugin groups of the default template from [actions] (in their order: by priority, then package and id),
+     * one per package in the order of its first action.
+     * zh-CN: 由 [actions] (其顺序: 按优先级, 再按包名与 id) 得到默认模板的插件分组, 每个包一个, 按其第一个动作的顺序.
+     */
+    fun pluginGroups(actions: List<ResolvedExplorerAction>): List<ExplorerMenuLayout.PluginGroup> =
+        actions.groupBy { it.packageName }.map { (packageName, list) ->
+            ExplorerMenuLayout.PluginGroup(packageName, list.map(::idOf).distinct())
+        }
+
+    /** The stable id of [action] (D20). zh-CN: [action] 的稳定 id (D20). */
+    fun idOf(action: ResolvedExplorerAction) = ExplorerMenuIds.pluginItem(action.packageName, action.descriptor.id)
+
+    /**
+     * The group of AutoJs4 Runtime (T24): its two items, held by the host, under the first-level menu "AutoJs4"; null
+     * while the plugin is not installed (D20).
+     * zh-CN: AutoJs4 Runtime 的分组 (T24): 宿主持有的两项, 位于一级菜单 "AutoJs4" 中; 插件未安装时为 null (D20).
+     */
+    fun autoJs4Group(context: Context): ExplorerMenuLayout.PluginGroup? =
+        AutoJs4RuntimePluginUi.installedPackage(context)?.let { ExplorerMenuLayout.PluginGroup(it, ExplorerMenuLayout.AUTOJS4_ITEMS) }
+
+    private fun entryName(resources: Resources, id: Int): String? = try {
+        resources.getResourceEntryName(id)
+    } catch (e: Resources.NotFoundException) {
+        Log.w(LOG_TAG, "Menu item without a resource name: $id", e)
+        null
+    }
+}

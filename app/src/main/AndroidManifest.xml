@@ -599,6 +599,11 @@
             android:theme="@style/AppTheme.Settings" />
 
         <activity
+            android:name="org.autojs.autojs.ui.settings.ExplorerMenuCustomizationActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
             android:name="org.autojs.autojs.ui.settings.codegen.CodeGenModelsActivity"
             android:exported="false"
             android:label="@string/text_codegen_models"

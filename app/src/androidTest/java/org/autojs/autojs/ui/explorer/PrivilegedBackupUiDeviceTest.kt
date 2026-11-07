@@ -15,6 +15,8 @@ import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
+import android.widget.AbsListView
+import android.widget.AdapterView
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -215,7 +217,7 @@ class PrivilegedBackupUiDeviceTest {
             onMain { before.all { entry -> windowViews().any { it.tag == entry.id && it.isShown } } }
         }
         saveListPreview()
-        clickText(R.string.text_privileged_backup_policy)
+        clickOption(R.string.text_privileged_backup_policy)
         clickText(R.string.text_privileged_backup_max_versions)
         clickText("1")
         clickText(R.string.text_privileged_backup_max_bytes)
@@ -275,7 +277,9 @@ class PrivilegedBackupUiDeviceTest {
     }
 
     private fun awaitRow(entry: BackupEntry) = await("The backup should appear in the compact list") {
-        onMain { windowViews().any { it.tag == entry.id && it.isShown } && hasEnabledText(R.string.text_privileged_backup_policy) }
+        // D15: the list is ready once its state no longer reads "Loading".
+        // zh-CN: D15: 列表状态不再是 "读取中" 即表示已就绪.
+        onMain { windowViews().any { it.tag == entry.id && it.isShown } && !hasShownText(R.string.text_loading_with_dots) }
     }
 
     private fun openEntry(entry: BackupEntry) {
@@ -317,8 +321,30 @@ class PrivilegedBackupUiDeviceTest {
             runCatching { it.resources.getResourceEntryName(it.id) == "md_buttonDefaultPositive" }.getOrDefault(false)
     }
 
-    private fun hasEnabledText(label: Int) = windowViews().filterIsInstance<TextView>().any {
-        it.isShown && it.isEnabled && it.text.toString() == context.getString(label)
+    private fun hasShownText(label: Int) = windowViews().filterIsInstance<TextView>().any {
+        it.isShown && it.text.toString() == context.getString(label)
+    }
+
+    // D15 / T25: "Retention policy" and "Clean up" are entries of the "More" menu in the title bar of the backup list.
+    // zh-CN: D15 / T25: "保留规则" 与 "清理" 是备份列表标题栏 "更多" 菜单中的项.
+    private fun clickOption(label: Int) {
+        await("The title bar menu of the backup list should open") {
+            onMain {
+                windowViews().lastOrNull { view ->
+                    view.isShown && runCatching { view.resources.getResourceEntryName(view.id) == "md_options" }.getOrDefault(false)
+                }?.performClick() == true
+            }
+        }
+        val text = context.getString(label)
+        await("Missing menu entry: $text") {
+            onMain {
+                val item = windowViews().filterIsInstance<TextView>().lastOrNull { it.isShown && it.text.toString() == text }
+                val row = item?.let { found -> generateSequence(found as View) { it.parent as? View }.firstOrNull { it.parent is AbsListView } }
+                val list = row?.parent as? AbsListView
+                val position = if (row != null && list != null) list.getPositionForView(row) else AdapterView.INVALID_POSITION
+                position != AdapterView.INVALID_POSITION && list!!.performItemClick(row, position, list.getItemIdAtPosition(position))
+            }
+        }
     }
 
     private fun clickText(label: Int) = clickText(context.getString(label))

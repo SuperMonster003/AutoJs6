@@ -28,6 +28,7 @@ import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.ui.explorer.ExplorerPluginActionProvider
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.explorer.api.ExplorerActionCapabilityKeys
+import org.autojs.plugin.explorer.api.ExplorerActionCatalogKeys
 import org.autojs.plugin.explorer.api.ExplorerActionPluginIds
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.autojs.plugin.explorer.api.ExplorerActionValues
@@ -42,6 +43,13 @@ internal data class ResolvedExplorerAction(
     val menuTitle: String,
     val descriptor: ExplorerActionDescriptor,
     val pluginTarget: AidlPluginHost.Discovered,
+    /** The display name of the plugin. zh-CN: 插件的显示名. */
+    val pluginTitle: String = packageName,
+    /**
+     * The first-level menu of the plugin in the file and directory menus (D21): its `menuGroupLabel`, else [pluginTitle].
+     * zh-CN: 插件在文件菜单与目录菜单中的一级菜单 (D21): 其 `menuGroupLabel`, 否则为 [pluginTitle].
+     */
+    val menuGroupTitle: String = pluginTitle,
 )
 
 internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
@@ -89,11 +97,25 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
 
                 runCatching {
                     val catalog = ExplorerActionPluginHost.getActionCatalog(appContext, candidate)
-                    ExplorerActionCatalogParser.parse(
+                    val descriptors = ExplorerActionCatalogParser.parse(
                         packageName,
                         catalog,
                         requireNotNull(advertisedProtocolVersion),
-                    ).forEach actionLoop@{ descriptor ->
+                    )
+                    // The first-level menu of the plugin (D21 / T24): declared by the catalog, else the plugin's name.
+                    // zh-CN: 插件的一级菜单 (D21 / T24): catalog 声明的名称, 否则为插件名.
+                    val groupLabel = ExplorerActionCatalogParser.parseMenuGroupLabel(catalog)
+                    val catalogVersion = catalog.getInt(ExplorerActionCatalogKeys.PROTOCOL_VERSION, 0)
+                    if (ExplorerActionMenuGroupPolicy.isLabelMissing(catalogVersion, descriptors, groupLabel)) {
+                        Log.w(TAG, "Explorer Action catalog of $packageName (v$catalogVersion) declares no menuGroupLabel")
+                    }
+                    val pluginTitle = resolvePluginTitle(appContext, packageName, pluginInfo)
+                    val menuGroupTitle = ExplorerActionMenuGroupPolicy.title(
+                        resolveMenuGroupLabel(appContext, packageName, groupLabel),
+                        pluginTitle,
+                        packageName,
+                    )
+                    descriptors.forEach actionLoop@{ descriptor ->
                         val component = ExplorerActionLauncher.resolveAndValidateActivity(
                             context = appContext,
                             packageName = packageName,
@@ -114,6 +136,8 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                                 menuTitle = menuTitle,
                                 descriptor = descriptor,
                                 pluginTarget = candidate,
+                                pluginTitle = pluginTitle,
+                                menuGroupTitle = menuGroupTitle,
                             ),
                         )
                     }
@@ -175,6 +199,14 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
             ExplorerActionPolicy.allows(surface, entryPoint, action.descriptor)
         }
     }
+
+    /**
+     * Every action of the file and directory menus, whatever the target (D21): for the menu layout, which does not
+     * depend on the row ([ExplorerActionMenuGroupPolicy.isFileMenuAction]).
+     * zh-CN: 文件菜单与目录菜单的全部动作, 不论目标 (D21): 供不依赖具体行的菜单布局使用.
+     */
+    override fun fileMenuActions(): List<ResolvedExplorerAction> =
+        snapshot.get().filter { ExplorerActionMenuGroupPolicy.isFileMenuAction(it.descriptor) }
 
     private fun matchingActionsFor(items: List<ExplorerItem>): List<ResolvedExplorerAction> {
         if (items.isEmpty() || items.size > ExplorerActionProtocol.MAX_TARGETS_PER_REQUEST) return emptyList()
@@ -422,6 +454,22 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
             fallback = PluginResourceResolver.resolveStringValue(context, packageName, pluginInfo.name),
         )?.let { ExplorerActionCatalogPolicy.sanitizeDisplayText(it) }
             ?: packageName
+    }
+
+    private fun resolveMenuGroupLabel(
+        context: Context,
+        packageName: String,
+        label: ExplorerActionMenuGroupPolicy.Label?,
+    ): String? {
+        label ?: return null
+        return label.resourceName?.let { resourceName ->
+            PluginResourceResolver.resolve(
+                context = context,
+                packageName = packageName,
+                identifier = resourceName to PluginResourceResolver.ResType.STRING,
+                fallback = label.fallback,
+            )
+        } ?: label.fallback
     }
 
     private fun resolveActionLabel(

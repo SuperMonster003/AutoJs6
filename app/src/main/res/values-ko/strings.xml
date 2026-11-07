@@ -1069,6 +1069,7 @@
     <string name="summary_enable_a11y_service_with_root_access">필요할 때 루트 액세스로 접근성 서비스를 자동으로 활성화하십시오</string>
     <string name="summary_enable_a11y_service_with_secure_settings">필요할 때 안전한 설정으로 접근성 서비스를 활성화하십시오</string>
     <string name="summary_enable_a11y_service_with_shizuku">필요할 때 Shizuku로 접근성 서비스를 자동으로 활성화하십시오</string>
+    <string name="summary_explorer_customize_menu">파일 및 폴더 메뉴 항목의 순서, 표시 여부, 그룹을 조정합니다</string>
     <string name="summary_explorer_recent_records_directories">최근 항목에 연 폴더도 기록합니다. 꺼져 있으면 파일만 기록하고 기존 폴더 기록은 숨깁니다</string>
     <string name="summary_extending_js_build_in_objects">JavaScript 내장 개체를 확장하여 코드 유연성을 높이고 더 풍부한 기능을 활성화합니다.</string>
     <string name="summary_foreground_service_inrt">포그라운드 서비스는 백그라운드에서 앱과 스크립트 실행을 더 안정적으로 유지합니다</string>
@@ -1949,6 +1950,7 @@
     <string name="text_explorer_columns_summary">세로 %1$s, 가로 %2$s</string>
     <string name="text_explorer_columns_summary_auto">자동 (세로 %1$d, 가로 %2$d)</string>
     <string name="text_explorer_columns_summary_auto_value">자동 (%1$d)</string>
+    <string name="text_explorer_customize_menu">메뉴 항목 사용자 지정</string>
     <string name="text_explorer_extensions_except_scripts">스크립트 제외</string>
     <string name="text_explorer_extensions_hidden">모두 숨기기</string>
     <string name="text_explorer_extensions_visible">모두 표시</string>
@@ -1963,6 +1965,18 @@
     <string name="text_explorer_file_manager_settings">파일 탐색기 설정</string>
     <string name="text_explorer_forward">앞으로</string>
     <string name="text_explorer_home">홈</string>
+    <string name="text_explorer_menu_customization_usage">파일 메뉴와 폴더 메뉴는 이 레이아웃을 함께 사용합니다.\n\n- 길게 눌러 끌면 순서를 바꿀 수 있습니다. 펼친 그룹 제목 바로 아래에 놓으면 그 그룹의 첫 번째 항목이 됩니다. 각 항목의 \"이동 위치\"를 사용할 수도 있습니다.\n- 그룹은 하위 메뉴로 표시되며 메뉴는 최대 3단계입니다.\n- 그룹을 탭하면 펼치거나 접습니다. 그룹의 더보기 버튼에서 이름을 바꾸거나 삭제할 수 있습니다 (그룹을 삭제해도 안의 항목은 삭제되지 않습니다).\n- 스위치로 항목을 메뉴에 표시할지 정합니다.\n- 플러그인 동작은 기본적으로 플러그인 이름의 최상위 메뉴에 들어갑니다. 플러그인을 제거해도 레이아웃은 유지되며 다시 설치하면 복원됩니다.</string>
+    <string name="text_explorer_menu_delete_group_confirm">\"%1$s\" 그룹을 삭제할까요? 안의 항목은 한 단계 위로 이동하며 삭제되지 않습니다.</string>
+    <string name="text_explorer_menu_first_level">최상위 메뉴</string>
+    <string name="text_explorer_menu_group_name">그룹 이름</string>
+    <string name="text_explorer_menu_more">더보기</string>
+    <string name="text_explorer_menu_new_group">새 그룹</string>
+    <string name="text_explorer_menu_preset_group">기본 제공 그룹</string>
+    <string name="text_explorer_menu_show_in_menu">메뉴에 표시</string>
+    <string name="text_explorer_menu_source">출처: %1$s</string>
+    <string name="text_explorer_menu_too_deep">메뉴는 최대 3단계이므로 여기에 놓을 수 없습니다</string>
+    <string name="text_explorer_menu_use_default_confirm">기본 메뉴 레이아웃으로 되돌릴까요? 만든 그룹, 순서, 숨김 설정이 모두 지워집니다.</string>
+    <string name="text_explorer_menu_user_group">사용자 그룹</string>
     <string name="text_explorer_more">더보기</string>
     <string name="text_explorer_path_menu">탐색 및 이동</string>
     <string name="text_explorer_privileged_access">높은 권한으로 접근</string>
@@ -2285,7 +2299,6 @@
     <string name="text_inspector_tri_yes">예</string>
     <string name="text_inspector_view_matches">일치 항목을 목록으로 보기</string>
     <string name="text_install">설치</string>
-    <string name="text_install_autojs4_runtime">AutoJs4 Runtime 설치</string>
     <string name="text_install_failure_abi_mismatch">이 패키지는 이 기기의 CPU 아키텍처 (ABI)를 지원하지 않습니다.</string>
     <string name="text_install_failure_blocked">기기 정책 또는 사용자 제한으로 설치가 차단되었습니다.</string>
     <string name="text_install_failure_incompatible">이 패키지는 이 기기와 호환되지 않습니다.</string>

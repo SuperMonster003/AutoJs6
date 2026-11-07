@@ -230,7 +230,10 @@ object ExplorerKeys : SettingsDomain {
         *HIDDEN_FILES_VALUES, *FILE_EXTENSIONS_VALUES, *EXPLORER_COLUMNS_VALUES, *EXPLORER_SHORTCUT_CLICK_ACTION_VALUES,
     ) +
             // Entries of the page that hold no value.
-            excludedNames(R.string.key_change_working_dir, R.string.key_clear_explorer_playback_history, R.string.key_clear_explorer_recent_history)
+            excludedNames(
+                R.string.key_change_working_dir, R.string.key_clear_explorer_playback_history, R.string.key_clear_explorer_recent_history,
+                R.string.key_explorer_menu_customization_settings,
+            )
 
     // One read-modify-write of the favorites or the recent items at a time.
     // zh-CN: 收藏或最近访问的读改写每次只进行一个.
