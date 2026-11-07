@@ -51,8 +51,17 @@ object MediaStudioLimits {
     /** Characters of [MediaStudioContract.KEY_ERROR_MESSAGE]; longer details are cut. */
     const val MAX_ERROR_MESSAGE_CHARS = 4_096
 
-    /** Serialized size of one progress, result or error bundle, well below the Binder transaction buffer. */
+    /**
+     * Serialized size of one progress, result or error bundle, well below the Binder transaction buffer. File descriptors
+     * in a bundle ([MediaStudioResultKeys.CUES_FILE]) cross Binder as handles and do not count.
+     */
     const val MAX_EVENT_BYTES = 256 * 1024
+
+    /**
+     * 64 MiB: content of one [MediaStudioResultKeys.CUES_FILE]. The plugin reads subtitle files of at most 16 MiB, whose
+     * cues stay far below it; the host refuses a larger file with `LIMIT_EXCEEDED` (contract version 2).
+     */
+    const val MAX_CUES_FILE_BYTES = 64L * 1024 * 1024
 
     /** Minimum interval between two `onProgress` calls of one task. */
     const val MIN_PROGRESS_INTERVAL_MILLIS = 200L

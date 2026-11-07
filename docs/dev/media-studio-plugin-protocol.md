@@ -52,7 +52,7 @@ The host reports degraded states before any transaction:
 | --- | --- |
 | `PLUGIN_UNAVAILABLE` | no installed package answers the capability query, or binding fails; the message is the host's localized missing plugin text for "3-Slate Studio" and the error carries the install guide tag |
 | `PLUGIN_DISABLED` | packages answer, but none is both authorized and enabled in the Plugin Center |
-| `PLUGIN_INCOMPATIBLE` | an enabled package answers, but its `requiresHostVersion` is above this host build, its engine or variant does not match, its `mediaStudioContractVersion` is not 1, its `requiresHostVersion` is below `MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE` (a plugin built for an older contract), it gives no plugin information, or an answer carries another `contractVersion` |
+| `PLUGIN_INCOMPATIBLE` | an enabled package answers, but its `requiresHostVersion` is above this host build, its engine or variant does not match, its `mediaStudioContractVersion` is not 2, its `requiresHostVersion` is below `MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE` (a plugin built for an older contract), it gives no plugin information, or an answer carries another `contractVersion` |
 
 ## Capabilities
 
@@ -63,7 +63,7 @@ leaves the advertised keys.
 | Key | Type | Where | Meaning |
 | --- | --- | --- | --- |
 | `requiresHostVersion` | Long | both | at least `MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE` (see "Status") |
-| `mediaStudioContractVersion` | Int | both | the contract version the plugin implements (1) |
+| `mediaStudioContractVersion` | Int | both | the contract version the plugin implements (2) |
 | `mediaStudioOps` | String[] | both | the `MediaStudioOps` names the plugin implements |
 | `mediaStudioVideoEncoders` / `mediaStudioAudioEncoders` | String[] | both | encoders of the device (`h264`, `h265` / `aac`, `flac`, `opus`, `pcm`) |
 | `mediaStudioVideoOutputFormats` / `mediaStudioAudioOutputFormats` | String[] | both | containers (`mp4` / `m4a`, `wav`, `flac`, `ogg`; plugin 1.1.0 adds more) |
@@ -73,7 +73,7 @@ leaves the advertised keys.
 | `mediaStudioLibraryState` / `mediaStudioLibraryVersion` | String | live | plugin 1.1.0: FFmpeg library state (`notInstalled`, `installing`, `installed`) and version |
 | `mediaStudioWarnings` | String[] | live | plugin state warnings (a missing encoder, low storage, a background restriction) |
 
-What the host does with them in version 1:
+What the host does with them in version 2:
 
 - Encoders: before submit, an operation that encodes (`concat`, `speed`, `transform`, `transcode`, `overlay`: `codec`
   h264 by default, h265 optional, appendix D Q7; `extractAudio` and the `audio` operations to m4a / flac / ogg, wav needs
@@ -83,7 +83,7 @@ What the host does with them in version 1:
 - `mediaStudioOps`: shown by `video.version()` / `audio.version()` (`{packageName, versionName, versionCode,
   contractVersion, ops}`). The host does not gate on it; the plugin refuses an operation it does not implement yet with
   `INVALID_OPTIONS` (`NOT_IMPLEMENTED: <op>`).
-- The other keys are kept for the Studio screens and later host releases; scripts do not see them in version 1.
+- The other keys are kept for the Studio screens and later host releases; scripts do not see them in version 2.
 
 ## Binder interfaces
 
@@ -108,9 +108,12 @@ oneway interface IMediaStudioCallback {
 
 - Transaction codes follow the declaration order; later versions may only append methods to the end of an interface
   (`MediaStudioAidlOrderTest`). `getInfo` stays first, the generic plugin discovery reads it with transaction code 1.
-- Every request carries `contractVersion` (Int, 1). Answers and callback Bundles may carry it as well; the host refuses
+- Every request carries `contractVersion` (Int, 2). Answers and callback Bundles may carry it as well; the host refuses
   an answer whose `contractVersion` it does not implement with `PLUGIN_INCOMPATIBLE`. The plugin accepts a request
-  without the stamp as version 1.
+  without the stamp as version 2.
+- Version 2 (2026-11-07, plugin appendix D Q36 (b)) replaced version 1 before either side was published: the only
+  difference is the answer of `subtitlesParse` (`cuesFile` instead of inline `cues`, see "Subtitles"). Neither side
+  speaks version 1 any more; a plugin that declares it is `PLUGIN_INCOMPATIBLE`.
 - Bundle answers are never null; the host reports a null answer as `INTERNAL_ERROR`. A failed `probe` or `listTasks`
   answers `errorCode` (one of `MediaStudioErrorCodes.ALL` except the host-only ones) and `errorMessage` (English, at
   most 4096 characters) and no result keys; the host cuts longer messages and reports an unknown code as
@@ -120,7 +123,7 @@ oneway interface IMediaStudioCallback {
   `UNSUPPORTED_FORMAT` and `LIMIT_EXCEEDED`, `IllegalStateException` otherwise). The host decodes the code with
   `MediaStudioErrorCodes.decode`; an exception without a code maps by its type (see "Errors").
 - Values: numbers may arrive as Long or Double (Rhino numbers are Double); integer options need an integral value; a
-  null value counts as absent; unknown option keys are `INVALID_OPTIONS` on both sides (version 1 has no optional keys
+  null value counts as absent; unknown option keys are `INVALID_OPTIONS` on both sides (version 2 has no optional keys
   behind a feature). Readers ignore answer keys they do not know.
 - The host never calls the plugin on its main thread; it calls from its IO dispatcher with the timeouts below. A late
   `submit` answer (after the timeout or after the caller was cancelled) is cancelled right away and its binding released.
@@ -190,8 +193,24 @@ cues per array (more is `LIMIT_EXCEEDED`). The style keys are those of a text ov
 `italic`, `color`, `stroke`, `strokeWidth`, `shadow`, `shadowRadius`, `shadowDx`, `shadowDy`) plus `background` (a box
 behind each line), `align` (an overlay anchor, `bottom` by default) and `marginV` / `marginH` (pixels 0 - 4096 or
 0 - 50 %). `subtitlesWrite` needs an output ending with `.srt` or `.ass` (the extension fills `options.format`) and no
-inputs; `subtitlesParse` takes one input, no options and no output, and answers `cues` with the plain text of each
-cue, within the 256 KiB event limit (a larger result is `LIMIT_EXCEEDED`, plugin appendix D Q36).
+inputs; `subtitlesParse` takes one input, no options and no output, and answers the cues of the file with their plain
+text (markup removed) through a file descriptor, so neither the 256 KiB event limit nor a number of cues bounds it.
+
+Cues of `subtitlesParse` (contract version 2, plugin appendix D Q36 (b), `MediaStudioResultKeys.CUES_FILE`):
+
+- The result Bundle carries `path`, `mime`, `sizeBytes` and `warnings` of the subtitle file and `cuesFile`, a read-only
+  `ParcelFileDescriptor` of a UTF-8 JSON array, one object per cue in file order: `{"start": 1000, "end": 2500, "text":
+  "plain text"}` (integral milliseconds, `end` after `start`). Readers skip keys they do not know.
+- The plugin writes the array to its own cache directory, opens the descriptor, deletes the file at once (the open
+  descriptor keeps it readable) and closes its copy after `onComplete`, so no file is left in either process. A
+  descriptor crosses Binder as a handle: it does not count toward the event size and needs no storage permission on
+  either side (the host cannot read the plugin's private folders on Android 11+, plugin appendix D Q39).
+- The host takes the descriptor off the callback Bundle, reads it on its IO dispatcher (not on the Binder thread), at
+  most `MediaStudioLimits.MAX_CUES_FILE_BYTES` (64 MiB; the plugin reads subtitle files of at most 16 MiB) and closes
+  it in every case: a completion the caller no longer waits for, a second `onComplete` and a result arriving after the
+  task ended close it as well (`MediaStudioCueFiles`). The script gets `cues`, an array of `{start, end, text}`.
+- Failures: a larger file is `LIMIT_EXCEEDED`, an unreadable array (not an array, a cue without `start` / `end` /
+  `text`, a non-integral time, truncated JSON) or a missing `cuesFile` is `INTERNAL_ERROR`, a read error `IO_ERROR`.
 
 For `compose`, check 6 covers the timeline before the two options (`codec`, `bitRate`): every message names the field
 path from `timeline.` (for example `timeline.video[0].clips[1].transition.duration`); unknown keys, types and ranges
@@ -207,13 +226,14 @@ Task lifetime:
   `percent`, maps an unknown stage to `encoding` and a negative `etaMillis` to -1.
 - `onComplete` (`MediaStudioResultKeys`): `path` (or `paths` for `frames`), `durationMillis`, `width` / `height` (video
   and images, display orientation), `sizeBytes`, `mime`, `codec`, `warnings` (String[]: `OUTPUT_LARGE` above 2 GiB,
-  `DURATION_LONG` above 60 minutes, plus free-text notes); `cues` for `subtitlesParse`. The host passes every value to
-  the script as received, `warnings` included, and adds `taskId`.
+  `DURATION_LONG` above 60 minutes, plus free-text notes); `cuesFile` for `subtitlesParse` (see "Subtitles"). The host
+  passes every value to the script as received, `warnings` included, and adds `taskId`; it replaces `cuesFile` with the
+  `cues` it read.
 - `onError`: `errorCode`, `errorMessage`. A cancel (`cancel`, `cancelAll`, the end of the script) ends with `onError`
   `TASK_CANCELLED`, and the plugin deletes the unfinished output.
 - The host links to the plugin's Binder death for each task: a dead plugin process ends the task with `INTERNAL_ERROR`.
   When the host's callback Binder dies, the plugin cancels every task of that host token.
-- No event Bundle exceeds 256 KiB.
+- No event Bundle exceeds 256 KiB; a file descriptor in it (`cuesFile`) does not count.
 
 ## Script API and operations
 
@@ -223,7 +243,7 @@ Every processing method of `video` / `audio` maps to exactly one operation (`Med
 
 Arguments after the required ones map by type (board Q27): a string is the output path, null or undefined stands for
 the default output, an object is the options (its `onProgress` function is taken out). A second string or a second
-object is `INVALID_OPTIONS`. Version 1 has no `ffmpeg` method (plugin 1.1.0).
+object is `INVALID_OPTIONS`. Version 2 has no `ffmpeg` method (plugin 1.1.0).
 
 The methods whose extra arguments do not fit that rule map into the request as follows; the plugin's option schemas of
 these operations must use the same keys:
@@ -232,10 +252,10 @@ these operations must use the same keys:
 | --- | --- |
 | `video.overlay(src, overlays, [output], [options])` | `inputs` [src], `options.overlays` = the array |
 | `video.frames(src, [options], [outputDir])` | `inputs` [src], `output` = the folder; answers `paths` |
-| `video.frame(src, at, [options])` | `inputs` [src], `options.at` (milliseconds), `output` = a hidden temporary image `.frame-<uuid>.<format>` in `Movies/3-Slate Studio/`, `registerMedia` false; the host decodes it into an `Image` and deletes the file (board Q25) |
+| `video.frame(src, at, [options])` | `inputs` [src], `options.at` (milliseconds), `output` = a hidden temporary image `.frame-<uuid>.<format>` in `Movies/3-Slate Studio/`, `registerMedia` false; the host decodes it into an `Image` and deletes the file (board Q25). An `options.format` other than png / jpg / jpeg is refused before the request with `UNSUPPORTED_FORMAT` naming the option (`video.frame writes png, jpg or jpeg images, got options.format webp`), never the temporary file |
 | `video.burnSubtitles(src, subtitles, [style], [output])` | `inputs` [src]; a subtitle file path goes to `options.subtitles`, an array of cues to `options.cues`; the style object to `options.style` |
 | `video.compose(timeline, [output], [options])` | `timeline` = the timeline object with each clip `src` resolved like other input paths; `inputs` = the files the clips read |
-| `video.subtitles.parse(path)` | `op` `subtitlesParse`, `inputs` [path], `registerMedia` false; answers `cues` |
+| `video.subtitles.parse(path)` | `op` `subtitlesParse`, `inputs` [path], `registerMedia` false; the plugin answers `cuesFile`, the host reads it into `cues` (any number of `{start, end, text}`, contract version 2) |
 | `video.subtitles.write(path, cues, [format])` | `op` `subtitlesWrite`, `inputs` empty, `output` = path, `options.cues`, `options.format` (a string, or an options object `{format, onProgress}`) |
 | `audio.mix(inputs, [output], [options])` | each input is a path or `{src, volume?, at?}`: the paths become `inputs`, the per-input settings `options.tracks` (one object per input, in order, without `src`; left out when every input is a plain path) |
 
@@ -439,9 +459,9 @@ Code over the inline limits goes through a content URI (roadmap P1.7, board Q28 
 | GIF | 600 frames, 1 - 50 fps (default 10), default 480 px wide, `loop` 0 - 65535 |
 | `frames` | 1000 images per call (`count` and `times` checked before submit, `every` by the plugin once the input duration is known) |
 | Overlays | 64 per `overlay` call, 1000 characters of text each |
-| Subtitles | 10000 cues per array, 1000 characters per cue, subtitle files up to 16 MiB; `subtitlesParse` answers at most 256 KiB |
+| Subtitles | 10000 cues per array, 1000 characters per cue, subtitle files up to 16 MiB; `subtitlesParse` answers any number of cues through `cuesFile` (at most 64 MiB of JSON, contract version 2) |
 | `audioMix` | 2 - 16 inputs, one decoder each (appendix D Q18); a mix whose peak would clip is scaled as a whole to -1 dBFS in a second pass (appendix D Q17 (c), reported in `warnings`), the same for the audio of `compose` |
-| `compose` timeline | 8 video tracks, 16 audio tracks (appendix D Q34 (c); up to 32 sources decode together, low-end devices may fail at random), 256 clips, at least one video clip; `frameRate` 1 - 120 (default 30) |
+| `compose` timeline | 8 video tracks, 16 audio tracks (appendix D Q34 (c); up to 32 sources decode together), 256 clips, at least one video clip; `frameRate` 1 - 120 (default 30). Measured (plugin appendix F, 2026-11-07): on Sony G8441 (API 28), XQ-AT72 (API 31) and XQ-DQ72 (API 33) 6 video tracks with overlapping transitions plus 16 audio tracks pass and 8 + 16 fail when an encoder or decoder cannot be created; that failure is `CODEC_ERROR` with a message naming the estimated concurrent decoders (a video track with overlapping transitions counts 2, plus the audio tracks) and suggesting fewer video tracks or overlapping transitions (plugin appendix D Q37 (a)) |
 | Gain | `audioVolume` `gain` and `audioMix` `tracks[].volume` 0 - 16 (linear, appendix D Q19), `normalize` -60 - 0 dBFS |
 | Image quality | `quality` 1 - 100, jpg only |
 | Speed factor | 0.25 - 8.0 |
@@ -450,7 +470,8 @@ Code over the inline limits goes through a content URI (roadmap P1.7, board Q28 
 | Video bit rate / audio bit rate / frame rate | 100 kbit/s - 200 Mbit/s / 8 - 512 kbit/s / 1 - 120 |
 | Times | integral milliseconds, 0 - 2^53 |
 | `hostToken` / error message | 128 / 4096 characters |
-| Event Bundle | 256 KiB |
+| Event Bundle | 256 KiB (file descriptors excluded) |
+| `subtitlesParse` cues file | 64 MiB of JSON (`MediaStudioLimits.MAX_CUES_FILE_BYTES`) |
 | Progress interval | 200 ms |
 | Timeouts | `probe` 30 s, other calls 10 s |
 | `CREATE_SCRIPT` code | 512 KiB of UTF-8 and 200000 chars inline, 4 MiB through `codeUri` |
@@ -487,8 +508,10 @@ are `PLUGIN_UNAVAILABLE` while discovering and `INTERNAL_ERROR` afterwards. Insi
 
 ## Status
 
-- Contract version 1 (roadmap P1.1, host commit `ddc91edf4f`, 2026-11-05); `MediaStudioContractTest` and
-  `MediaStudioAidlOrderTest` freeze the literals and the transaction order. Recording kernel (P1.2): `3ef5cec633`,
+- Contract version 2 (plugin appendix D Q36 (b), 2026-11-07): `subtitlesParse` answers `cuesFile`; the host reads it
+  in `MediaStudioCueFiles` (JVM test `MediaStudioCueFilesTest`). It replaced version 1 (roadmap P1.1, host commit
+  `ddc91edf4f`, 2026-11-05), which was never published. `MediaStudioContractTest` and `MediaStudioAidlOrderTest` freeze
+  the literals and the transaction order. Recording kernel (P1.2): `3ef5cec633`,
   `a92372b65c`.
 - Host client, script modules `video` / `audio` / `video.subtitles`, `CREATE_SCRIPT` and the Plugin Center registration
   (roadmap P1.3 - P1.5): JVM tests `MediaStudioRequestsTest`, `MediaStudioErrorMapperTest`,

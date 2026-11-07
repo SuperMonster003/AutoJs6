@@ -1,23 +1,30 @@
 package org.autojs.plugin.mediastudio.api
 
 /**
- * Frozen vocabulary of the media studio contract (version 1, 3-Slate Studio roadmap D20, D28, appendix C): the version,
- * the Bundle keys every request and answer share, the closed value sets (modules, task states, stages, warnings) and the
- * host-side call timeouts. The request, result and progress keys live in [MediaStudioRequestKeys],
+ * Frozen vocabulary of the media studio contract (version 2, 3-Slate Studio roadmap D20, D28, appendices C and D Q36):
+ * the version, the Bundle keys every request and answer share, the closed value sets (modules, task states, stages,
+ * warnings) and the host-side call timeouts. The request, result and progress keys live in [MediaStudioRequestKeys],
  * [MediaStudioResultKeys] and [MediaStudioProgressKeys], the operations in [MediaStudioOps], the ceilings in
  * [MediaStudioLimits] and the error codes in [MediaStudioErrorCodes]. Later versions may only append keys, values,
  * operations and AIDL transactions (`MediaStudioAidlOrderTest`, `MediaStudioContractTest`).
  *
- * zh-CN: 媒体工作室契约 (版本 1, 3-Slate Studio 路线图 D20, D28, 附录 C) 的冻结词汇: 版本号, 每个请求与应答共用的 Bundle 键, 闭合取值集合
- * (模块, 任务状态, 阶段, 警告) 与宿主侧调用超时. 请求, 结果与进度键见 [MediaStudioRequestKeys], [MediaStudioResultKeys] 与
+ * Version 2 (2026-11-07, appendix D Q36 (b)) replaces version 1 before either side was published: `subtitlesParse`
+ * answers its cues through the descriptor [MediaStudioResultKeys.CUES_FILE] instead of an inline list, so a parse is no
+ * longer bound by [MediaStudioLimits.MAX_EVENT_BYTES]. Version 1 is not spoken any more (no host or plugin release
+ * carries it), so both ends of the range are 2.
+ *
+ * zh-CN: 媒体工作室契约 (版本 2, 3-Slate Studio 路线图 D20, D28, 附录 C 与 D Q36) 的冻结词汇: 版本号, 每个请求与应答共用的 Bundle 键,
+ * 闭合取值集合 (模块, 任务状态, 阶段, 警告) 与宿主侧调用超时. 请求, 结果与进度键见 [MediaStudioRequestKeys], [MediaStudioResultKeys] 与
  * [MediaStudioProgressKeys], 操作见 [MediaStudioOps], 上限见 [MediaStudioLimits], 错误码见 [MediaStudioErrorCodes]. 后续版本只能追加键,
- * 取值, 操作与 AIDL 事务.
+ * 取值, 操作与 AIDL 事务. 版本 2 (2026-11-07, 附录 D Q36 (b)) 在双方发布之前取代版本 1: `subtitlesParse` 经描述符
+ * [MediaStudioResultKeys.CUES_FILE] 而非内联列表返回 cue, 不再受 [MediaStudioLimits.MAX_EVENT_BYTES] 限制. 版本 1 不再使用 (没有任何宿主或插件
+ * 发布版带有它), 因此范围两端都是 2.
  */
 object MediaStudioContract {
 
-    const val CONTRACT_VERSION = 1
-    const val MIN_CONTRACT_VERSION = 1
-    const val MAX_CONTRACT_VERSION = 1
+    const val CONTRACT_VERSION = 2
+    const val MIN_CONTRACT_VERSION = 2
+    const val MAX_CONTRACT_VERSION = 2
 
     fun supportsContractVersion(version: Int): Boolean = version in MIN_CONTRACT_VERSION..MAX_CONTRACT_VERSION
 

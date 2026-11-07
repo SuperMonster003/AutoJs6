@@ -5,7 +5,8 @@ import android.os.Bundle;
 /**
  * Completion channel of IMediaStudioPlugin.submit. The plugin reports zero or more onProgress and then exactly one
  * onComplete or onError per task; a cancelled task ends with onError carrying MediaStudioErrorCodes.TASK_CANCELLED. Every
- * bundle stays below MediaStudioLimits.MAX_EVENT_BYTES.
+ * bundle stays below MediaStudioLimits.MAX_EVENT_BYTES; a file descriptor in it (MediaStudioResultKeys.CUES_FILE of
+ * subtitlesParse, contract version 2) crosses as a handle and does not count, and the receiver closes it.
  */
 oneway interface IMediaStudioCallback {
     /** MediaStudioProgressKeys: PERCENT, STAGE, ETA_MILLIS and TASK_ID. */

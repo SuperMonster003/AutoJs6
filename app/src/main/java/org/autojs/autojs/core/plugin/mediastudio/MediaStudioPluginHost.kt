@@ -8,6 +8,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +85,7 @@ interface MediaStudioTaskListener {
 /**
  * Host client of the media studio contract (3-Slate Studio roadmap D6 - D8, D27, `docs/dev/media-studio-plugin-protocol.md`):
  * any package answering the `org.autojs.plugin.MEDIA_STUDIO` query with the `media-studio` category and engine may be
- * selected, behind the signature permission `org.autojs.permission.PLUGIN`; the plugin must declare contract version 1
+ * selected, behind the signature permission `org.autojs.permission.PLUGIN`; the plugin must declare contract version 2
  * and a `requiresHostVersion` not below [MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE].
  *
  * Every binding carries the options of the camera and speech hosts (`BIND_INCLUDE_CAPABILITIES`, `BIND_IMPORTANT`, and
@@ -94,7 +95,7 @@ interface MediaStudioTaskListener {
  * calls (capabilities, probe, cancel, listTasks) use the pooled binding. The host keeps no media implementation of its own.
  *
  * zh-CN: 媒体加工契约的宿主客户端 (3-Slate Studio 路线图 D6 - D8, D27, 协议文档): 任何以 `media-studio` 类别与引擎应答
- * `org.autojs.plugin.MEDIA_STUDIO` 查询, 并以签名权限 `org.autojs.permission.PLUGIN` 保护的包都可被选中; 插件须声明契约版本 1 以及不低于
+ * `org.autojs.plugin.MEDIA_STUDIO` 查询, 并以签名权限 `org.autojs.permission.PLUGIN` 保护的包都可被选中; 插件须声明契约版本 2 以及不低于
  * [MediaStudioPluginIds.REQUIRED_HOST_VERSION_CODE] 的 `requiresHostVersion`. 每个绑定都带相机与语音宿主的选项 (`BIND_INCLUDE_CAPABILITIES`,
  * `BIND_IMPORTANT`, API 34 起另带 `BIND_ALLOW_ACTIVITY_STARTS`, 路线图 D27), 使插件进程在编码期间保持宿主的优先级, 并能在宿主可见时打开
  * 存储授权页. 每个已提交的任务在结束前持有专用绑定租约与自己的回调中转 ([execute]); 调用方被取消时取消插件任务. 短调用 (能力, probe, cancel,
@@ -216,14 +217,18 @@ object MediaStudioPluginHost {
      * returns its plain values, an error throws [MediaStudioPluginException] with the task id. The task holds a dedicated
      * binding lease and its own relay until it ends; a caller cancelled before the end (script stopped, `cancel`) cancels
      * the plugin task, and a plugin process that dies ends the task with `INTERNAL_ERROR`. The encoders [request] needs
-     * are checked against the advertised ones first (check 14).
+     * are checked against the advertised ones first (check 14). The cues of `subtitlesParse` arrive as a descriptor
+     * (contract version 2) and are read here, off the Binder thread ([MediaStudioCueFiles]); the descriptor is closed in
+     * every case.
      * zh-CN: 提交 [request] 并等待其结束: [listener] 收到任务号与进度事件, 完成时返回其普通值, 出错时抛出带任务号的 [MediaStudioPluginException].
      * 任务在结束前持有专用绑定租约与自己的中转; 调用方在结束前被取消 (脚本停止, `cancel`) 时取消插件任务, 插件进程死亡时任务以 `INTERNAL_ERROR`
-     * 结束. 提交前先按声明的编码器检查 [request] 所需的编码器 (第 14 项).
+     * 结束. 提交前先按声明的编码器检查 [request] 所需的编码器 (第 14 项). `subtitlesParse` 的 cue 以描述符送达 (契约版本 2), 在这里离开
+     * Binder 线程读取 ([MediaStudioCueFiles]); 描述符在任何情况下都会关闭.
      */
     suspend fun execute(context: Context, request: MediaStudioRequest, listener: MediaStudioTaskListener? = null): MediaStudioResult {
-        val outcome = CompletableDeferred<MediaStudioResult>()
-        val relay = MediaStudioCallbackRelay(TaskSink(request.op, outcome, listener))
+        val outcome = CompletableDeferred<Completion>()
+        val delivered = AtomicReference<Completion?>(null)
+        val relay = MediaStudioCallbackRelay(TaskSink(request.op, outcome, delivered, listener))
         val death = IBinder.DeathRecipient {
             outcome.completeExceptionally(MediaStudioErrorMapper.failure(MediaStudioErrorCodes.INTERNAL_ERROR, "the $LABEL plugin process died"))
         }
@@ -245,7 +250,8 @@ object MediaStudioPluginHost {
                 }
                 listener?.onSubmitted(taskId)
                 try {
-                    outcome.await()
+                    val completion = outcome.await()
+                    MediaStudioResult(completion.taskId, MediaStudioCueFiles.resolve(request.op, completion.values, completion.takeCuesFile(), completion.taskId))
                 } catch (e: CancellationException) {
                     if (!outcome.isCompleted) runCatching { call.value.proxy.cancel(taskId) }
                     throw e
@@ -255,6 +261,9 @@ object MediaStudioPluginHost {
             }
         } finally {
             relay.clear()
+            // A completion nobody consumed (the caller was cancelled meanwhile) still holds its descriptor.
+            // zh-CN: 无人取走的完成结果 (调用方在此期间被取消) 仍持有描述符.
+            MediaStudioCueFiles.closeQuietly(delivered.get()?.takeCuesFile())
             leased.get()?.let { call ->
                 runCatching { call.value.proxy.asBinder().unlinkToDeath(death, 0) }
                 runCatching { call.bindingLease.close() }
@@ -295,10 +304,20 @@ object MediaStudioPluginHost {
 
     private class Submitted(val proxy: IMediaStudioPlugin, val taskId: Int)
 
+    /**
+     * The `onComplete` of a task: its plain values and the descriptor of `cuesFile`, which whoever takes it closes.
+     * zh-CN: 任务的 `onComplete`: 普通值与 `cuesFile` 的描述符, 由取走它的一方关闭.
+     */
+    private class Completion(val taskId: Int, val values: Map<String, Any?>, cuesFile: ParcelFileDescriptor?) {
+        private val cuesFile = AtomicReference(cuesFile)
+        fun takeCuesFile(): ParcelFileDescriptor? = cuesFile.getAndSet(null)
+    }
+
     /** Turns the callback Bundles of one task into [listener] calls and the [outcome]. zh-CN: 把一个任务的回调 Bundle 转为 [listener] 调用与 [outcome]. */
     private class TaskSink(
         private val op: String,
-        private val outcome: CompletableDeferred<MediaStudioResult>,
+        private val outcome: CompletableDeferred<Completion>,
+        private val delivered: AtomicReference<Completion?>,
         private val listener: MediaStudioTaskListener?,
     ) : MediaStudioCallbackRelay.Sink {
 
@@ -314,13 +333,18 @@ object MediaStudioPluginHost {
         }
 
         override fun complete(taskId: Int, bundle: Bundle) {
-            val result = try {
-                MediaStudioResult(taskId, MediaStudioBundles.plain(MediaStudioBundles.answer(bundle, op, taskId)))
+            val cuesFile = runCatching { MediaStudioCueFiles.descriptorOf(bundle) }.getOrNull()
+            val completion = try {
+                Completion(taskId, MediaStudioBundles.plain(MediaStudioBundles.answer(bundle, op, taskId)), cuesFile)
             } catch (e: MediaStudioPluginException) {
+                MediaStudioCueFiles.closeQuietly(cuesFile)
                 outcome.completeExceptionally(e)
                 return
             }
-            outcome.complete(result)
+            // Recorded before it is delivered, so execute() closes a descriptor nobody took; a second onComplete (or one
+            // after an error) is dropped with its descriptor.
+            // zh-CN: 先登记再交付, 使 execute() 能关闭无人取走的描述符; 第二个 onComplete (或出错后的) 连同描述符被丢弃.
+            if (!delivered.compareAndSet(null, completion) || !outcome.complete(completion)) MediaStudioCueFiles.closeQuietly(completion.takeCuesFile())
         }
 
         override fun error(taskId: Int, bundle: Bundle) {
@@ -517,7 +541,13 @@ internal class MediaStudioCallbackRelay(sink: Sink) : IMediaStudioCallback.Stub(
     }
 
     override fun onComplete(taskId: Int, result: Bundle?) {
-        target.get()?.complete(taskId, result ?: Bundle())
+        val sink = target.get()
+        if (sink == null) {
+            // A late result still owns its descriptor (contract version 2). zh-CN: 迟到的结果仍持有描述符 (契约版本 2).
+            MediaStudioCueFiles.closeQuietly(runCatching { MediaStudioCueFiles.descriptorOf(result) }.getOrNull())
+            return
+        }
+        sink.complete(taskId, result ?: Bundle())
     }
 
     override fun onError(taskId: Int, error: Bundle?) {

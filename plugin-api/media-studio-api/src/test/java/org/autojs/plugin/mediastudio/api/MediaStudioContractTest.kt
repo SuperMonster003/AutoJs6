@@ -9,12 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Snapshot of every literal of media studio contract version 1 (3-Slate Studio roadmap D20, D28, appendices B and C).
- * The plugin, the host client and the script modules repeat these values, so a change here is a protocol change:
- * append new values, never edit or remove frozen ones.
+ * Snapshot of every literal of media studio contract version 2 (3-Slate Studio roadmap D20, D28, appendices B, C and
+ * D Q36). The plugin, the host client and the script modules repeat these values, so a change here is a protocol change:
+ * append new values, never edit or remove frozen ones. Version 2 replaced the unpublished version 1 (the cues of
+ * `subtitlesParse` travel through a file descriptor).
  *
- * zh-CN: 媒体工作室契约版本 1 全部字面值的快照 (3-Slate Studio 路线图 D20, D28, 附录 B 与 C). 插件, 宿主客户端与脚本模块都重复使用这些值,
- * 因此此处的变化即协议变化: 只能追加, 不能修改或删除已冻结的值.
+ * zh-CN: 媒体工作室契约版本 2 全部字面值的快照 (3-Slate Studio 路线图 D20, D28, 附录 B, C 与 D Q36). 插件, 宿主客户端与脚本模块都重复使用
+ * 这些值, 因此此处的变化即协议变化: 只能追加, 不能修改或删除已冻结的值. 版本 2 取代了未发布的版本 1 (`subtitlesParse` 的 cue 经文件描述符传递).
  */
 class MediaStudioContractTest {
 
@@ -39,12 +40,14 @@ class MediaStudioContractTest {
 
     @Test
     fun contractVersionSharedKeysAndValueSetsAreFrozen() {
-        assertEquals(1, MediaStudioContract.CONTRACT_VERSION)
-        assertEquals(1, MediaStudioContract.MIN_CONTRACT_VERSION)
-        assertEquals(1, MediaStudioContract.MAX_CONTRACT_VERSION)
-        assertTrue(MediaStudioContract.supportsContractVersion(1))
+        assertEquals(2, MediaStudioContract.CONTRACT_VERSION)
+        assertEquals(2, MediaStudioContract.MIN_CONTRACT_VERSION)
+        assertEquals(2, MediaStudioContract.MAX_CONTRACT_VERSION)
+        assertTrue(MediaStudioContract.supportsContractVersion(2))
+        // Version 1 (inline cues) was never published and is not spoken any more (appendix D Q36 (b)).
+        assertFalse(MediaStudioContract.supportsContractVersion(1))
         assertFalse(MediaStudioContract.supportsContractVersion(0))
-        assertFalse(MediaStudioContract.supportsContractVersion(2))
+        assertFalse(MediaStudioContract.supportsContractVersion(3))
 
         assertEquals("contractVersion", MediaStudioContract.KEY_CONTRACT_VERSION)
         assertEquals("errorCode", MediaStudioContract.KEY_ERROR_CODE)
@@ -106,6 +109,8 @@ class MediaStudioContractTest {
         assertEquals(128, MediaStudioLimits.MAX_HOST_TOKEN_CHARS)
         assertEquals(4_096, MediaStudioLimits.MAX_ERROR_MESSAGE_CHARS)
         assertEquals(262_144, MediaStudioLimits.MAX_EVENT_BYTES)
+        // Contract version 2: the cues file of subtitlesParse.
+        assertEquals(67_108_864L, MediaStudioLimits.MAX_CUES_FILE_BYTES)
         assertEquals(200L, MediaStudioLimits.MIN_PROGRESS_INTERVAL_MILLIS)
     }
 
@@ -140,6 +145,11 @@ class MediaStudioContractTest {
                 MediaStudioResultKeys.CHANNELS, MediaStudioResultKeys.HAS_VIDEO, MediaStudioResultKeys.HAS_AUDIO,
                 MediaStudioResultKeys.TRACKS, MediaStudioResultKeys.LANGUAGE,
             ),
+        )
+        // Contract version 2: subtitlesParse answers a descriptor of a JSON array of {start, end, text}.
+        assertEquals(
+            listOf("cuesFile", "start", "end", "text"),
+            listOf(MediaStudioResultKeys.CUES_FILE, MediaStudioResultKeys.CUE_START, MediaStudioResultKeys.CUE_END, MediaStudioResultKeys.CUE_TEXT),
         )
         assertEquals(
             listOf("tasks", "taskId", "op", "state", "percent", "stage", "output", "origin", "submittedAt"),

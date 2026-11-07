@@ -5,7 +5,7 @@ import org.autojs.plugin.common.api.PluginInfo;
 import org.autojs.plugin.mediastudio.api.IMediaStudioCallback;
 
 /**
- * Entry point of the media studio plugin (contract version 1, 3-Slate Studio roadmap D28, appendix C). Transaction codes
+ * Entry point of the media studio plugin (contract version 2, 3-Slate Studio roadmap D28, appendix C). Transaction codes
  * follow the declaration order, so methods may only ever be appended (MediaStudioAidlOrderTest).
  *
  * Requests and answers are Bundles keyed by MediaStudioRequestKeys and MediaStudioResultKeys; every request and answer
