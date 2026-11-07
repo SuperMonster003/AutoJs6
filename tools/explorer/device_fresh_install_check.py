@@ -23,8 +23,13 @@ Steps (each prints PASS / FAIL with the key values only):
   5. remove /sdcard/Scripts again, force-stop and relaunch with the access kept: the directory is recreated without
      the panel showing.
 
-Nothing on the screen is tapped and no dialog is answered; the dump files on the device are removed afterwards.
-Exit code 0 when every step passes.
+--tap-grant walks step 3 the way a user does (P5.1): it taps the panel's own "Grant permission" button, expects the
+system page of the access (Settings) in front, grants the access by command while that page shows (its switch is not
+tapped), and presses Back to return to AutoJs6. --shots DIR saves <prefix>-panel.png (step 2), <prefix>-system-page.png
+(with --tap-grant) and <prefix>-after.png (step 4).
+
+Without --tap-grant nothing on the screen is tapped; no system dialog is answered in either way; the dump and screenshot
+files on the device are removed afterwards. Exit code 0 when every step passes.
 """
 
 import argparse
@@ -150,6 +155,39 @@ def launch(serial, package):
     shell(serial, f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n {component}")
 
 
+def node_center(serial, text):
+    """Center of the first node whose text equals [text] (ignoring case), from a read-only dump; None when absent."""
+    shell(serial, f"uiautomator dump {DUMP}", timeout=60)
+    xml = adb(serial, "exec-out", "cat", DUMP).stdout
+    shell(serial, f"rm -f {DUMP}")
+    try:
+        nodes = ElementTree.fromstring(xml[xml.find("<"):]).iter("node") if "<" in xml else []
+    except ElementTree.ParseError:
+        nodes = []
+    for node in nodes:
+        if node.get("text", "").lower() == text.lower():
+            left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds", "[0,0][0,0]")))
+            return (left + right) // 2, (top + bottom) // 2
+    return None
+
+
+def focused_window(serial):
+    match = re.search(r"mCurrentFocus=Window\{\S+ \S+ (\S+)\}", shell(serial, "dumpsys window | grep mCurrentFocus"))
+    return match.group(1) if match else ""
+
+
+def screenshot(serial, folder, name):
+    if not folder:
+        return
+    shot = "/data/local/tmp/explorer_fresh_install_shot.png"
+    shell(serial, f"screencap -p {shot}")
+    data = subprocess.run(["adb", "-s", serial, "exec-out", "cat", shot], capture_output=True, timeout=60).stdout
+    shell(serial, f"rm -f {shot}")
+    path = pathlib.Path(folder) / name
+    path.write_bytes(data)
+    print(f"     screenshot {path.name} ({len(data) // 1024} KiB)", flush=True)
+
+
 def set_access(serial, package, api, allowed):
     if api >= 30:
         shell(serial, f"appops set {package} MANAGE_EXTERNAL_STORAGE {'allow' if allowed else 'default'}")
@@ -167,8 +205,13 @@ def main():
     parser.add_argument("--package", default="org.autojs.autojs6")
     parser.add_argument("--wipe-working-dir", action="store_true", help="allow removing an existing /sdcard/Scripts")
     parser.add_argument("--timeout", type=int, default=40, help="seconds to wait for each screen state")
+    parser.add_argument("--tap-grant", action="store_true", help="tap the panel's \"Grant permission\" and come back with Back")
+    parser.add_argument("--shots", help="save screenshots of the panel, the system page and the list to this folder")
+    parser.add_argument("--prefix", default="fresh-install")
     args = parser.parse_args()
     serial, package = args.serial, args.package
+    if args.shots:
+        pathlib.Path(args.shots).mkdir(parents=True, exist_ok=True)
 
     api = int(shell(serial, "getprop ro.build.version.sdk") or 0)
     storage = shell(serial, "echo $EXTERNAL_STORAGE") or "/sdcard"
@@ -205,18 +248,45 @@ def main():
     report("permission panel text", shown, expected_message if shown else "visible: " + " | ".join(t for t in texts if "Scripts" in t or "access" in t.lower())[:300])
     report("grant button", any(t.lower() == expected_button.lower() for t in texts), expected_button)
     report("not created without access", not directory_exists(serial, scripts), scripts)
+    screenshot(serial, args.shots, f"{args.prefix}-panel.png")
 
     # 3. Grant and come back.
-    access = set_access(serial, package, api, allowed=True)
-    shell(serial, "input keyevent KEYCODE_HOME")
-    time.sleep(2)
-    launch(serial, package)
+    if args.tap_grant:
+        center = node_center(serial, expected_button)
+        if center is not None:
+            shell(serial, f"input tap {center[0]} {center[1]}")
+        deadline = time.monotonic() + args.timeout
+        window = ""
+        while time.monotonic() < deadline:
+            window = focused_window(serial)
+            if window and not window.startswith(package):
+                break
+            time.sleep(1)
+        report("grant button opens the system page", center is not None and window != "" and not window.startswith(package),
+               window or "no focused window")
+        time.sleep(2)
+        screenshot(serial, args.shots, f"{args.prefix}-system-page.png")
+        access = set_access(serial, package, api, allowed=True)
+        shell(serial, "input keyevent KEYCODE_BACK")
+        time.sleep(2)
+        if not focused_window(serial).startswith(package):
+            # A second page (for example the app list of the access on some systems) needs one more Back.
+            shell(serial, "input keyevent KEYCODE_BACK")
+            time.sleep(2)
+    else:
+        access = set_access(serial, package, api, allowed=True)
+        shell(serial, "input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        launch(serial, package)
     report("access granted", ("allow" in access) if api >= 30 else access.endswith("=2"), access)
 
     # 4. Created and listed.
     listed, states = wait_for_views(serial, list_shown_without_panel, args.timeout)
     report("created after grant", directory_exists(serial, scripts), scripts)
     report("list shown, panel gone", listed, describe(states))
+    if listed:
+        time.sleep(2)
+    screenshot(serial, args.shots, f"{args.prefix}-after.png")
 
     # 5. Recreated silently with the access kept: the panel must not show up while the directory is missing.
     shell(serial, f"rm -rf '{scripts}'")

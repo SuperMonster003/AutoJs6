@@ -228,6 +228,8 @@ def choose(serial, values, density, label, settings, shots=None, shot=None, chec
         base.tap(serial, close)
     if wide.dialog_root(serial, timeout=2):
         base.key(serial, "KEYCODE_BACK")
+    # Since P6 (D16) the path menu stays open after the dialog; close it, or the next dump only sees the panel.
+    base.close_panel(serial)
     return result
 
 
