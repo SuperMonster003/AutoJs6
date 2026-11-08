@@ -8,6 +8,7 @@ import org.autojs.autojs.core.plugin.mediastudio.MediaStudioErrorMapper
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRecordingOptions
 import org.autojs.autojs.core.record.AudioRecorder
 import org.autojs.autojs.core.record.AudioRecordingResult
+import org.autojs.autojs.core.record.MicrophonePermission
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingStopListener
 import org.autojs.autojs.core.record.ScreenRecorder
@@ -38,13 +39,16 @@ import java.util.function.Supplier
  * error}` when nothing was saved; a failure's reason is `recorder-error`, as in the Node recorder). The end of the script
  * stops and saves a running recording. `video.record` needs the screen capture session of `images.requestScreenCapture`
  * (board Q23); while it runs, `images.captureScreen` answers its current frame, since the session's surface feeds the encoder.
+ * Without RECORD_AUDIO, `audio.record` and `video.record` with sound first ask for it when a request can be shown
+ * ([MicrophonePermission], roadmap appendix D Q123 (b) / Q130 (a)).
  *
  * zh-CN: `video.record` 与 `audio.record` (3-Slate Studio 路线图 P1.3, D6 / D8): 宿主侧录制, 使用 `core/record` 的共用内核 (Node 桥接
  * 使用的同一个), 不经插件. 方法返回前录制已开始, 返回句柄 `{id, path, stop(), cancel(), status()}` (`video.record` 另有 `capture()`);
  * 文件先以临时名写在目标旁边, 保存时移入, 因此取消或失败的录制不留文件 (看板 Q21). `options.onStop(info)` 无论以何种方式结束都在
  * 脚本线程运行一次 (`info` 为结果, 未保存时为 `{id, path, reason, error}`; 失败的原因为 `recorder-error`, 与 Node 录音一致). 脚本结束时
  * 停止并保存正在进行的录制. `video.record` 需要 `images.requestScreenCapture` 的截图会话 (看板 Q23); 录制期间 `images.captureScreen`
- * 返回它的当前画面, 因为会话的画面正送往编码器.
+ * 返回它的当前画面, 因为会话的画面正送往编码器. 缺少 RECORD_AUDIO 时, `audio.record` 与带声音的 `video.record` 在能展示请求时先申请
+ * ([MicrophonePermission], 路线图附录 D Q123 (b) / Q130 (a)).
  */
 internal class MediaRecordings(private val calls: MediaStudioCalls) {
 
@@ -72,6 +76,7 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
         val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y, VideoEncoderCatalog)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(calls.storageRoot, null, System.currentTimeMillis(), TimeZone.getDefault(), calls::isTaken)
         MediaStudioRecordingOptions.checkScreenOutput(output) { File(it).exists() || calls.isTaken(it) }
+        if (options.audio.let { it != null && it.source != RecordingAudioSource.NONE }) ensureMicrophone()
         val events = onStop?.let { ScriptAsyncDispatcher(scriptRuntime, keepAlive = true) }
         val frames = AtomicBoolean(false)
         lateinit var recorder: ScreenRecorder
@@ -123,6 +128,7 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
             images.screenCapturer?.takeUnless { it.isReleased || !images.hasActiveScreenCapturer() }
                 ?: throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.PERMISSION_DENIED, "audio.record of ${options.track.source.key} needs a screen capture session: call images.requestScreenCapture first")
         }
+        ensureMicrophone()
         val events = onStop?.let { ScriptAsyncDispatcher(scriptRuntime, keepAlive = true) }
         lateinit var recorder: AudioRecorder
         val listener = RecordingStopListener<AudioRecordingResult> { reason, result, error ->
@@ -151,6 +157,21 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
             status = { MediaStudioRecordingOptions.audioStatus(recorder.status()) },
             capture = null,
         )
+    }
+
+    /**
+     * Asks for RECORD_AUDIO when it is missing and a request can be shown (appendix D Q123 (b) / Q130 (a)), before anything
+     * of the recording exists; a refusal is `PERMISSION_DENIED`, a script interrupt ends the wait.
+     *
+     * zh-CN: 缺少 RECORD_AUDIO 且能展示请求时先申请 (附录 D Q123 (b) / Q130 (a)), 此时录制的任何部分都尚未创建; 拒绝为 `PERMISSION_DENIED`,
+     * 脚本中断会结束等待.
+     */
+    private fun ensureMicrophone() {
+        try {
+            MicrophonePermission.ensure(calls.context)
+        } catch (t: SecurityException) {
+            throw MediaStudioRecordingOptions.errorOf(t)
+        }
     }
 
     private fun begin(id: String, path: String, screen: Boolean, end: () -> Unit): Running {

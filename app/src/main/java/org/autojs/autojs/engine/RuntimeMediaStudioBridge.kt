@@ -27,6 +27,7 @@ import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptCapabilities
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioTaskListener
 import org.autojs.autojs.core.record.AudioRecorder
 import org.autojs.autojs.core.record.AudioRecordingResult
+import org.autojs.autojs.core.record.MicrophonePermission
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingStates
 import org.autojs.autojs.core.record.RecordingStopListener
@@ -131,7 +132,12 @@ internal class RuntimeMediaStudioBridge(
             is Call.Host -> host(call)
             is Call.Probe -> withContext(Dispatchers.IO) { MediaStudioPluginHost.probeMedia(context, call.path, call.op) }
             is Call.Task -> task(client, id, call)
-            is Call.Record -> withContext(Dispatchers.IO) { if (call.audio) audioRecord(client, id, call.tail) else videoRecord(client, id, call.tail) }
+            is Call.Record -> withContext(Dispatchers.IO) {
+                // A cancelled operation or the end of the execution ends a microphone permission wait. zh-CN: 操作被取消或执行结束会结束麦克风权限等待.
+                val job = coroutineContext[Job]
+                val cancelled = { ended || job?.isActive == false }
+                if (call.audio) audioRecord(client, id, call.tail, cancelled) else videoRecord(client, id, call.tail, cancelled)
+            }
             is Call.Control -> withContext(Dispatchers.IO) { control(call) }
         }
     }
@@ -262,7 +268,7 @@ internal class RuntimeMediaStudioBridge(
     // ------------------------------------------------------------------ recordings
 
     /** `video.record([path], [options])`. zh-CN: `video.record([path], [options])`. */
-    private fun videoRecord(client: Client, operation: String, tail: Tail): Map<String, Any?> = recording {
+    private fun videoRecord(client: Client, operation: String, tail: Tail, cancelled: () -> Boolean): Map<String, Any?> = recording {
         if (synchronized(recordings) { recordings.values.any { it.screen && it.running } }) {
             throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.LIMIT_EXCEEDED, "a screen recording of this execution is already running")
         }
@@ -271,6 +277,8 @@ internal class RuntimeMediaStudioBridge(
         val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y, VideoEncoderCatalog)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(storageRoot, null, System.currentTimeMillis(), TimeZone.getDefault(), ::isTaken)
         MediaStudioRecordingOptions.checkScreenOutput(output) { isTaken(it) }
+        // As Rhino (appendix D Q130 (a)): ask for the microphone first. zh-CN: 同 Rhino (附录 D Q130 (a)): 先申请麦克风权限.
+        if (options.audio.let { it != null && it.source != RecordingAudioSource.NONE }) MicrophonePermission.ensure(context, cancelled)
         val recorder = screen.startStudioRecording(File(output), options) { id, reason, result, error ->
             finished(id, result?.path)
             if (tail.onStop) {
@@ -291,7 +299,7 @@ internal class RuntimeMediaStudioBridge(
     }
 
     /** `audio.record([path], [options])`. zh-CN: `audio.record([path], [options])`. */
-    private fun audioRecord(client: Client, operation: String, tail: Tail): Map<String, Any?> = recording {
+    private fun audioRecord(client: Client, operation: String, tail: Tail, cancelled: () -> Boolean): Map<String, Any?> = recording {
         val options = MediaStudioRecordingOptions.audio(tail.options, tail.output)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(storageRoot, options.format, System.currentTimeMillis(), TimeZone.getDefault(), ::isTaken)
         MediaStudioRecordingOptions.checkAudioOutput(output, options.overwrite, { isTaken(it) }, { File(it).isDirectory })
@@ -301,6 +309,8 @@ internal class RuntimeMediaStudioBridge(
                 "audio.record of ${options.track.source.key} needs a screen capture session: call images.requestScreenCapture first",
             )
         }
+        // As Rhino (appendix D Q123 (b)): ask for the microphone first. zh-CN: 同 Rhino (附录 D Q123 (b)): 先申请麦克风权限.
+        MicrophonePermission.ensure(context, cancelled)
         File(output).absoluteFile.parentFile?.mkdirs()
         lateinit var recorder: AudioRecorder
         val listener = RecordingStopListener<AudioRecordingResult> { reason, result, error ->

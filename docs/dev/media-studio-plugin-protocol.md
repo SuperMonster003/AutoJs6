@@ -339,8 +339,18 @@ same kernel with their options, messages and results unchanged (evidence `docs/d
 - `options.onStop(info)` runs once on the script thread however the recording ends; `info` is the result, or
   `{id, path, reason, ...}` with `reason` `stopped`, `cancelled`, `max-duration`, `max-size` or `recorder-error` (a
   recorder failure, the same reason for Rhino and the Node bridges).
+- Microphone permission (roadmap appendix D Q123 (b), Q130 (a)): `audio.record` (every source, playback included) and
+  `video.record` with sound need AutoJs6's `RECORD_AUDIO`. Without it the host asks Android before any part of the
+  recording exists (`core/record/MicrophonePermissionGate.kt` through the transparent `PermissionRequestActivity`, shared
+  by Rhino and the Node / Bun bridge): the request must open within 5 s (as the screen capture request), the answer has
+  no time limit, and the end of the script or execution, or a cancelled Node / Bun operation, ends the wait. Granted,
+  recording starts as usual; denied, not opened (no foreground window, or Android blocks starts from the background) or
+  awaited on the main thread, the call fails with `PERMISSION_DENIED` and a message that asks to grant AutoJs6 the
+  microphone permission in Android settings. The kernel itself never asks; the older Node / Bun `screen_recorder` /
+  `recorder` bridges keep refusing at once, and the plugin's Studio recording page (D41) asks on its own page.
 - Kernel failures are `MediaStudioError`s: `INVALID_OPTIONS` (options), `IO_ERROR` (an existing output, a folder),
-  `PERMISSION_DENIED` (no capture session, a refused microphone), `INTERNAL_ERROR` (`recording failed: ...`).
+  `PERMISSION_DENIED` (no capture session, a microphone permission denied or not asked), `INTERNAL_ERROR`
+  (`recording failed: ...`).
 - The end of the script stops and saves every recording it started.
 
 ### Recording size
@@ -495,7 +505,7 @@ plugin's answer is authoritative.
 | `TASK_CANCELLED` | plugin, host | `cancel`, `cancelAll`, the end of the script or the death of the host Binder |
 | `TASK_NOT_FOUND` | plugin | no task has the id |
 | `LIBRARY_MISSING` | plugin | plugin 1.1.0: the FFmpeg library is not installed |
-| `PERMISSION_DENIED` | host, plugin | host recording without a capture session or with a refused microphone; plugin 1.2.0: a refused projection or overlay permission |
+| `PERMISSION_DENIED` | host, plugin | host recording without a capture session, or without the microphone permission after the request (denied, or no window to ask; see "Recording"); plugin 1.2.0: a refused projection or overlay permission |
 | `INTERNAL_ERROR` | host, plugin | anything else, including an unknown code, a null or malformed answer, a timeout and a dead plugin process |
 
 Mapping on the host (`MediaStudioErrorMapper`): an answer's `errorCode` is kept when known (a `CODE: ` prefix repeated in
