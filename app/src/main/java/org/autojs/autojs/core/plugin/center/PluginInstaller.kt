@@ -177,7 +177,7 @@ object PluginInstaller {
         val cancelFlag = AtomicBoolean(false)
         val dialog = MaterialDialog.Builder(context)
             .title(R.string.text_downloading)
-            .content(R.string.text_half_ellipsis)
+            .content(url)
             .progress(false, 100, true)
             .neutralText(R.string.dialog_button_download_with_browser)
             .neutralColorRes(R.color.dialog_button_hint)
@@ -207,17 +207,17 @@ object PluginInstaller {
             .autoDismiss(false)
             .show()
 
+        dialog.contentView?.setTextIsSelectable(true)
         dialog.applyProgressThemeColorTintLists()
         dialog.setProgressNumberFormat(context.getString(R.string.text_half_ellipsis))
         dialog.setProgress(0)
-        dialog.setContent(hostOf(url) ?: url)
 
         try {
             return downloadToCache(
                 context, url, expectedSha256, cancelFlag, expectedSizeBytes,
                 onRetry = { retry, delayMillis, reason ->
                     withContext(Dispatchers.Main) {
-                        dialog.setContent(retryText(context, retry, delayMillis, reason))
+                        dialog.setContent("$url\n\n${retryText(context, retry, delayMillis, reason)}")
                         dialog.setProgress(0)
                     }
                 },
@@ -232,7 +232,7 @@ object PluginInstaller {
                         downloaded == 0L -> dialog.setProgressNumberFormatByBytes(0, total, true)
                         else -> dialog.setProgress((dialog.currentProgress + 1).coerceAtMost(99))
                     }
-                    if (downloaded == 0L) dialog.setContent(hostOf(url) ?: url)
+                    if (downloaded == 0L) dialog.setContent(url)
                 }
             }
         } finally {
@@ -460,7 +460,7 @@ object PluginInstaller {
         val dialog = withContext(Dispatchers.Main) {
             MaterialDialog.Builder(context)
                 .title(R.string.text_downloading)
-                .content(R.string.text_system_download_manager_downloading)
+                .content(context.getString(R.string.text_system_download_manager_downloading) + "\n\n" + url)
                 .progress(false, 100, true)
                 .positiveText(R.string.dialog_button_cancel_download)
                 .positiveColorRes(R.color.dialog_button_caution)
@@ -472,6 +472,7 @@ object PluginInstaller {
                 .autoDismiss(false)
                 .show()
                 .also {
+                    it.contentView?.setTextIsSelectable(true)
                     it.applyProgressThemeColorTintLists()
                     it.setProgressNumberFormat(context.getString(R.string.text_half_ellipsis))
                 }

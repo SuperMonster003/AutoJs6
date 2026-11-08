@@ -1,7 +1,7 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/06",
+      "released_date": "2026/11/08",
       "feature": [
         "\"需要安装插件\" 对话框, 用于在脚本因缺少插件而失败时 (如未安装 OpenCV 插件时调用 images 模块的找色方法) 列出缺少的插件, 点 \"去安装\" 打开插件安装向导并预先选中这些插件; 没有前台界面时 (如在后台运行脚本) 改为发送通知, 并在日志中打印带 \"去安装\" 链接的提示",
         "脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 及以上版本中的 Apache Commons Lang3, Commons IO 与 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)",
@@ -64,6 +64,7 @@
         "auto.registerEvent 的监听器中调用 currentPackage / currentActivity 时, 结果已包含触发该监听器的窗口事件 (此前为上一条事件的结果) _[`issue #585`](http://issues.autojs6.com/585)_",
         "插件中心与插件安装向导获取插件列表时, 若无法连接 raw.githubusercontent.com 则改从 jsDelivr 镜像获取; 所有来源都失败时保留上次获取的插件列表, 并列出每个来源的错误",
         "插件下载中断时自动重试, 仍失败时显示 HTTP 状态码等失败详情, 并提供 \"复制下载链接\", \"用浏览器下载\" 与 \"用系统下载管理器下载\" (下载完成后自动继续安装); 插件安装向导的结果汇总中同样提供这些选项",
+        "插件下载进度对话框显示可选择和复制的完整下载地址, 自动重试及改用系统下载管理器时同样可查看",
         "插件安装前核对安装包的大小, 包名, 版本号与签名, 不相符时不再打开系统安装界面而直接说明原因 (如下载不完整, 与已安装插件的签名不同); 安装失败时显示系统所给失败原因的通俗说明",
         "插件中心中本机已安装但未被插件索引收录的旧 SDK 插件 (如 Auto.js Pro 时期的插件), 描述位置显示 \"[ 旧 SDK 插件 ]\", 不再显示 \"[ 未知描述 ]\"",
         "脚本调用在插件中心被关闭的插件时, 报错由 \"未在插件中心启用\" 改为 \"已在插件中心关闭\", 与插件中心因连不上而暂时关闭插件时的提示区分",

@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/11/06
+###### 2026/11/08
 
 * `Feature` "Plugin Required" dialog, for listing the missing plugins when a script fails because plugins are missing (such as calling the color-finding methods of the images module without the OpenCV plugin installed); tapping "Install" opens the plugin installation wizard with these plugins preselected; when there is no foreground interface (such as when a script runs in the background), a notification is sent instead and a message with an "Install" link is printed in the log
 * `Feature` Scripts can use the Java classes exported by official plugins directly again, written as before 6.8.0 (currently Pinyin4j from the Pinyin4j plugin 1.4.0 or later, such as net.sourceforge.pinyin4j.PinyinHelper; Apache Commons Lang3, Commons IO and Jackson from the Java Libraries plugin 1.0.0 or later, such as org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils and com.fasterxml.jackson.databind.ObjectMapper)
@@ -65,6 +65,7 @@
 * `Improvement` currentPackage / currentActivity called inside an auto.registerEvent listener now already reflect the window event that triggered the listener (previously the result of the preceding event) _[`issue #585`](http://issues.autojs6.com/585)_
 * `Improvement` When Plugin Center and the plugin installation wizard fetch the plugin list and raw.githubusercontent.com cannot be reached, the list is fetched from the jsDelivr mirror instead; when all sources fail, the previously fetched plugin list is kept and the error of each source is listed
 * `Improvement` Plugin downloads are retried automatically when interrupted; if they still fail, failure details such as the HTTP status code are shown along with "Copy download link", "Download with browser" and "Download with the system download manager" (installation continues automatically once the download completes); the result summary of the plugin installation wizard offers the same options
+* `Improvement` Plugin download progress dialogs show the full download URL with text selection and copying, including during automatic retries and when using the system download manager
 * `Improvement` Before a plugin is installed, the size, package name, version number and signature of the installation package are checked, and on a mismatch the reason is explained directly instead of opening the system installer (such as an incomplete download or a signature different from the installed plugin); when installation fails, a plain explanation of the failure reason given by the system is shown
 * `Improvement` Legacy SDK plugins installed on the device but not included in the plugin index (such as plugins from the Auto.js Pro era) now show "[ Legacy SDK Plugin ]" in place of the description in Plugin Center instead of "[ Unknown Description ]"
 * `Improvement` When a script calls a plugin that is switched off in Plugin Center, the error now says "is switched off in Plugin Center" instead of "is not enabled in Plugin Center", which tells it apart from a plugin that Plugin Center switched off for the time being because it could not be connected

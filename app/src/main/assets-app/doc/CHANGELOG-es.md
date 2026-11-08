@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/11/06
+###### 2026/11/08
 
 * `Nuevo` Diálogo "Se necesita un plugin", para enumerar los plugins que faltan cuando un script falla por falta de plugins (por ejemplo, al llamar a los métodos de búsqueda de color del módulo images sin el plugin OpenCV instalado); al tocar "Instalar" se abre el asistente de instalación de plugins con esos plugins preseleccionados; si no hay ninguna interfaz en primer plano (por ejemplo, cuando un script se ejecuta en segundo plano), se envía una notificación en su lugar y se muestra en el registro un mensaje con un enlace "Instalar"
 * `Nuevo` Los scripts pueden volver a usar directamente las clases Java exportadas por los plugins oficiales, con la misma escritura que antes de 6.8.0 (por ahora Pinyin4j del plugin Pinyin4j 1.4.0 o posterior, como net.sourceforge.pinyin4j.PinyinHelper; Apache Commons Lang3, Commons IO y Jackson del plugin Java Libraries 1.0.0 o posterior, como org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils y com.fasterxml.jackson.databind.ObjectMapper)
@@ -65,6 +65,7 @@
 * `Mejora` currentPackage / currentActivity llamados dentro de un listener de auto.registerEvent ya reflejan el evento de ventana que activó el listener (antes, el resultado del evento anterior) _[`issue #585`](http://issues.autojs6.com/585)_
 * `Mejora` Cuando el centro de plugins y el asistente de instalación de plugins obtienen la lista de plugins y no se puede conectar con raw.githubusercontent.com, la lista se obtiene del espejo de jsDelivr; si fallan todas las fuentes, se conserva la última lista obtenida y se muestra el error de cada fuente
 * `Mejora` Las descargas de plugins interrumpidas se reintentan automáticamente; si siguen fallando, se muestran los detalles del fallo, como el código de estado HTTP, junto con "Copiar enlace de descarga", "Descargar con el navegador" y "Descargar con el gestor de descargas del sistema" (la instalación continúa automáticamente cuando termina la descarga); el resumen de resultados del asistente de instalación de plugins ofrece las mismas opciones
+* `Mejora` Los diálogos de progreso de descarga de plugins muestran la URL completa, que se puede seleccionar y copiar, también durante los reintentos automáticos y al usar el gestor de descargas del sistema
 * `Mejora` Antes de instalar un plugin se comprueban el tamaño, el nombre del paquete, el número de versión y la firma del paquete de instalación, y si no coinciden se explica el motivo directamente sin abrir el instalador del sistema (por ejemplo, una descarga incompleta o una firma distinta de la del plugin instalado); si la instalación falla, se muestra una explicación sencilla del motivo indicado por el sistema
 * `Mejora` En el centro de plugins, los plugins con SDK antiguo instalados en el dispositivo pero no incluidos en el índice de plugins (como los plugins de la época de Auto.js Pro) muestran ahora "[ Plugin con SDK antiguo ]" en lugar de la descripción, en vez de "[ Descripción Desconocida ]"
 * `Mejora` Cuando un script llama a un plugin desactivado en el centro de plugins, el error indica ahora que "está desactivado" en lugar de "no está habilitado", lo que lo distingue del caso en que el centro de plugins lo desactiva temporalmente porque no se puede conectar
