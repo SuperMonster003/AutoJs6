@@ -48,7 +48,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The session ends once: `close()` (reason `script`), the end of the script, or the plugin (`pluginUi` when the viewfinder
  * of the plugin took the camera, `cameraDisconnected`, `policy`, `error`). On `pluginUi` the script that held the session
  * stops after its `close` listeners ran (roadmap appendix D Q7 = (a)); a script thread that does not get to them stops a
- * moment later anyway.
+ * moment later anyway. An `error` reported before the end reaches the listeners before `close`, also when the script thread
+ * was busy or asleep meanwhile (roadmap appendix D Q62 (a)).
  *
  * Opened on the UI thread (a ui script, roadmap appendix D Q44 (b)), the session connects in the background: `camera.open()`
  * returns at once; `preview`, `analyze`, `stopPreview`, `stopAnalysis` and the controls called on the UI thread meanwhile
@@ -65,7 +66,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 它们仍在执行时到达的帧相互替换而不排队, `dropped` 计入这些帧.
  *
  * 会话只结束一次: `close()` (原因 `script`), 脚本结束, 或插件 (取景页接管相机时为 `pluginUi`, 以及 `cameraDisconnected`, `policy`, `error`). 收到 `pluginUi`
- * 时, 持有会话的脚本在其 `close` 监听器执行之后停止 (路线图附录 D Q7 = (a)); 脚本线程没能执行到监听器时, 稍后也会停止.
+ * 时, 持有会话的脚本在其 `close` 监听器执行之后停止 (路线图附录 D Q7 = (a)); 脚本线程没能执行到监听器时, 稍后也会停止. 结束之前报告的 `error` 先于
+ * `close` 到达监听器, 期间脚本线程正忙或在休眠时也是如此 (路线图附录 D Q62 (a)).
  *
  * 在 UI 线程上打开时 (ui 脚本, 路线图附录 D Q44 (b)), 会话在后台连接: `camera.open()` 立即返回; 期间在 UI 线程上调用的 `preview`, `analyze`, `stopPreview`,
  * `stopAnalysis` 与各控制方法按顺序等待, 插件会话到达后依次执行 (此时的失败以 `error` 事件到达, 没有监听器收到时打印到控制台); 在此之前 `state().open` 为 false;
@@ -81,7 +83,7 @@ class CameraSession internal constructor(
 ) : EventEmitter(calls.scriptRuntime.bridges) {
 
     private val scriptRuntime: ScriptRuntime get() = calls.scriptRuntime
-    private val events = ScriptAsyncDispatcher(scriptRuntime, keepAlive = false)
+    private val events = CameraScriptEvents(ScriptAsyncDispatcher(scriptRuntime, keepAlive = false))
     private val lock = Any()
     private val ended = AtomicBoolean(false)
     private val previewCalls = Mutex()
@@ -120,7 +122,7 @@ class CameraSession internal constructor(
     internal val listener = object : CameraSessionListener {
         override fun onStateChanged(state: Map<String, Any?>) = Unit
 
-        override fun onError(error: CameraError) = post { emit(EVENT_ERROR, CameraJsErrors.toJs(scriptRuntime, error)) }
+        override fun onError(error: CameraError) = postError { emit(EVENT_ERROR, CameraJsErrors.toJs(scriptRuntime, error)) }
 
         override fun onClosed(close: CameraClose) = ended(close)
     }
@@ -164,7 +166,7 @@ class CameraSession internal constructor(
                 return@launch
             }
             if (attach(opened)) {
-                waiting.drain(opened) { call, t -> if (!isClosed()) post { report(call.label, t) } }
+                waiting.drain(opened) { call, t -> if (!isClosed()) postError { report(call.label, t) } }
             }
         }
         connectJob = job
@@ -406,7 +408,7 @@ class CameraSession internal constructor(
 
     /** The close of the script exit ([CameraService.closeAll]): no event reaches the script any more. zh-CN: 脚本退出时的关闭 ([CameraService.closeAll]): 不再有事件到达脚本. */
     internal fun closeForExit() {
-        runCatching { events.cancelSilently() }
+        events.cancelSilently()
         closeNow()
     }
 
@@ -488,10 +490,17 @@ class CameraSession internal constructor(
         return if (running && session != null && !session.isClosed) session.dropped else lastDropped
     }
 
-    /** Runs [block] on the thread of the session's events; dropped once the script is gone. zh-CN: 在会话事件所在线程上运行 [block]; 脚本已不在时丢弃. */
-    private fun post(block: () -> Unit) {
-        runCatching { events.dispatchValues(emptyArray()) { block() } }
-    }
+    /**
+     * Runs [block] on the thread of the session's events; replaced by the end of the session, dropped once the script is
+     * gone. zh-CN: 在会话事件所在线程上运行 [block]; 会被会话结束替换, 脚本已不在时丢弃.
+     */
+    private fun post(block: () -> Unit) = events.post(block)
+
+    /**
+     * Like [post] for an `error` event, which the end of the session still delivers before `close` (roadmap appendix D
+     * Q62 (a)). zh-CN: 与 [post] 相同, 但用于 `error` 事件: 会话结束时仍在 `close` 之前派发 (路线图附录 D Q62 (a)).
+     */
+    private fun postError(block: () -> Unit) = events.postError(block)
 
     /**
      * Emits `error` for a failure no call could throw (a waiting call, the open from the UI thread), on the thread of the
@@ -540,9 +549,11 @@ class CameraSession internal constructor(
     }
 
     /**
-     * The first end of the session, from any thread; [failure] (the failed open from the UI thread) is reported right before
-     * `close`, as queued events are dropped by the end.
-     * zh-CN: 会话的首次结束, 可在任意线程上发生; [failure] (UI 线程上失败的打开) 紧接在 `close` 之前报告, 因为结束会丢弃已排队的事件.
+     * The first end of the session, from any thread. The end drops the queued events except the `error` events the script
+     * has not received yet, which come first ([CameraScriptEvents], roadmap appendix D Q62 (a)); [failure] (the failed open
+     * from the UI thread) is reported after them, right before `close`.
+     * zh-CN: 会话的首次结束, 可在任意线程上发生. 结束时丢弃已排队的事件, 但脚本尚未收到的 `error` 事件先行派发 ([CameraScriptEvents], 路线图附录 D
+     * Q62 (a)); [failure] (UI 线程上失败的打开) 在它们之后, 紧接在 `close` 之前报告.
      */
     private fun ended(close: CameraClose, failure: Throwable? = null) {
         if (!ended.compareAndSet(false, true)) return
@@ -554,16 +565,14 @@ class CameraSession internal constructor(
         binding?.let { onMain { it.detach() } }
         onEnded(this)
         val stopScript = close.reason == CameraContract.CLOSE_REASON_PLUGIN_UI && !scriptRuntime.isExiting
-        val accepted = runCatching {
-            events.replaceQueuedWithTerminalValues(emptyArray()) {
-                try {
-                    failure?.let { report("camera.open", it) }
-                    emit(EVENT_CLOSE, close.reason)
-                } finally {
-                    if (stopScript) stopScript()
-                }
+        val accepted = events.end {
+            try {
+                failure?.let { report("camera.open", it) }
+                emit(EVENT_CLOSE, close.reason)
+            } finally {
+                if (stopScript) stopScript()
             }
-        }.getOrDefault(false)
+        }
         if (stopScript) {
             // The script thread may be busy or asleep and never get to the close listeners: stop it a moment later anyway.
             // zh-CN: 脚本线程可能正忙或在休眠, 执行不到 close 监听器: 稍后无论如何都停止它.
@@ -693,7 +702,7 @@ class CameraSession internal constructor(
                     }
                 } catch (t: Throwable) {
                     if (t is kotlinx.coroutines.CancellationException) throw t
-                    if (!session.isClosed) post { emit(EVENT_ERROR, CameraJsErrors.toJs(scriptRuntime, t)) }
+                    if (!session.isClosed) postError { emit(EVENT_ERROR, CameraJsErrors.toJs(scriptRuntime, t)) }
                 }
             }
         }

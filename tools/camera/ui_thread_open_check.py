@@ -1,8 +1,9 @@
 """Checks `camera.open()` and the discovery calls on the UI thread of a ui script and the frame rounds of the script
-dispatcher on a device (3-Prism Camera roadmap appendix D Q44 (b), Q51 (b) / Q53 A and Q43 (a)).
+dispatcher on a device (3-Prism Camera roadmap appendix D Q44 (b), Q51 (b) / Q53 A and Q43 (a)), and the order of
+`error` and `close` of a session opened in the background while the script thread sleeps (appendix D Q62 (a)).
 
 Usage: py -3.12 -I tools/camera/ui_thread_open_check.py -s SERIAL [--host-apk APK] [--phases LIST] [--seconds 30]
-       [--min-fps N] [--keep]
+       [--min-fps N] [--block 3000] [--via home|lock] [--keep]
 
 The host must be a build with the `camera` module and 3-Prism Camera must be installed with the camera permission
 granted. --host-apk installs that host build first (adb install -r) and prints its MD5. Each phase pushes one generated
@@ -35,6 +36,11 @@ searched for an ANR or a crash of the host since the start (any one fails the ru
 - uiclose (Q44): `close()` right after `camera.open()` on the UI thread closes with reason `script`; 3 s later a worker
   thread opens the camera again without CAMERA_BUSY.
 - thread: `camera.open()` on a script thread still returns an open session, `zoomState()` answers and frames arrive.
+- bgblock / bgfree (Q62 (a), not in the default phases; API 30+): the host goes home (--via lock: the screen turns off at
+  the lock screen, woken and the keyguard dismissed afterwards), then a script thread calls `camera.open()`, listens to
+  `error` and `close`, analyzes and, in bgblock, sleeps --block ms; the plugin reports `CAMERA_DISABLED` and closes the
+  session meanwhile. The listeners must see `error` (`CAMERA_DISABLED`) and then `close` (`policy`), and no frame
+  (frames or an open that fails by itself are INFO). bgfree is the same without the sleep. Key logcat lines follow.
 
 Nothing here answers a dialog. The pushed files and the result file of the repro are removed afterwards unless --keep
 is given.
@@ -53,7 +59,10 @@ Q53 A 与 Q43 (a)). discovery (Q51 (b) / Q53 A): 在新的宿主进程中 (先 f
 连接期间 `state().open` 为 false, `zoomState()` 以 INVALID_ARGUMENT 拒绝; 工作线程的 `zoomState()` 等待打开完成; 排队的 `preview` 与 `analyze` 执行,
 帧到达回调, 打开后 UI 线程上 `zoomState()` 可用. uifail (Q44): UI 线程上 `camera.open({ id: '999' })` 返回后, 会话报告 `error` 并以 `error` 原因关闭.
 uiclose (Q44): UI 线程上 `camera.open()` 后立即 `close()`, 关闭原因为 `script`; 3 秒后工作线程再次打开相机, 不出现 CAMERA_BUSY. thread: 在脚本线程上
-`camera.open()` 仍返回已打开的会话, `zoomState()` 有应答, 帧照常到达. 不应答任何对话框. 推送的文件与复现脚本的结果文件在结束后删除, 给出 --keep 时保留.
+`camera.open()` 仍返回已打开的会话, `zoomState()` 有应答, 帧照常到达. bgblock / bgfree (Q62 (a), 不在默认阶段内; API 30+): 宿主回桌面 (--via lock:
+熄屏停在锁屏, 结束后点亮并解除非安全锁屏), 之后脚本线程调用 `camera.open()`, 监听 `error` 与 `close`, 开始分析, bgblock 再睡眠 --block 毫秒, 期间插件报告
+`CAMERA_DISABLED` 并关闭会话; 监听器须先收到 `error` (`CAMERA_DISABLED`) 再收到 `close` (`policy`), 且没有帧 (有帧或 open 本身失败为 INFO). bgfree 相同但不睡眠.
+随后列出关键 logcat 行. 不应答任何对话框. 推送的文件与复现脚本的结果文件在结束后删除, 给出 --keep 时保留.
 """
 import argparse
 import hashlib
@@ -345,6 +354,40 @@ setTimeout(function () {
 """
 
 
+# Q62 (a): the host leaves the screen, then a script thread opens, listens, analyzes and (bgblock) sleeps --block ms while
+# the plugin reports CAMERA_DISABLED and closes; the listeners must then see error before close.
+# zh-CN: Q62 (a): 宿主离开屏幕后, 脚本线程打开会话, 注册监听, 开始分析, 并 (bgblock) 睡眠 --block 毫秒, 期间插件报告 CAMERA_DISABLED 并关闭会话;
+# 之后监听器须先看到 error 再看到 close.
+BACKGROUND_OPEN = r"""
+out('step:leave');
+setTimeout(function () {
+    var session = null, t0 = Date.now();
+    try {
+        session = camera.open({ facing: 'back', resolution: '640x480' });
+    } catch (e) {
+        info('%(name)s', 'block=%(block)dms open itself failed after ' + (Date.now() - t0) + ' ms: ' + describe(e));
+        out('done');
+        return;
+    }
+    var opened = Date.now() - t0;
+    t0 = Date.now();
+    var frames = 0, events = [], order = [];
+    session.on('error', function (e) { events.push('error +' + (Date.now() - t0) + ' ms ' + (e && e.code)); order.push('error:' + (e && e.code)); });
+    session.on('close', function (reason) { events.push('close +' + (Date.now() - t0) + ' ms ' + reason); order.push('close:' + reason); });
+    session.analyze(function () { frames += 1; });
+    if (%(block)d > 0) sleep(%(block)d);
+    var woke = Date.now() - t0;
+    setTimeout(function () {
+        var detail = 'block=%(block)dms woke +' + woke + ' ms open=' + opened + 'ms frames=' + frames + ' events=' + (events.join('; ') || '-');
+        if (frames > 0) info('%(name)s', 'the background open delivered frames, ' + detail);
+        else report('%(name)s', order.join(',') === 'error:CAMERA_DISABLED,close:policy', detail);
+        try { session.close(); } catch (e) {}
+        out('done');
+    }, 8000);
+}, 5000);
+"""
+
+
 class Device:
     def __init__(self, serial):
         self.serial = serial
@@ -393,9 +436,10 @@ def fill(template, **values):
     return text
 
 
-def run_script(device, name, body, timeout, result_path):
+def run_script(device, name, body, timeout, result_path, on_line=None):
     """Pushes [body], runs it and waits for "done" in [result_path] (or any text when [result_path] is not the phase's
-    own file). Returns the lines. zh-CN: 推送 [body] 并运行, 等待 [result_path] 出现 "done" (不是阶段自己的结果文件时, 出现任何内容即可), 返回各行."""
+    own file). [on_line] sees each new line once. Returns the lines.
+    zh-CN: 推送 [body] 并运行, 等待 [result_path] 出现 "done" (不是阶段自己的结果文件时, 出现任何内容即可). [on_line] 对每个新行调用一次. 返回各行."""
     local = pathlib.Path(__file__).resolve().parent / ("ui_thread_open_check.%s.generated.js" % name)
     local.write_text(body, encoding="utf-8")
     remote = "%s/check-%s.js" % (DEVICE_DIR, name)
@@ -411,7 +455,11 @@ def run_script(device, name, body, timeout, result_path):
     lines = []
     while time.time() < deadline:
         time.sleep(1)
+        seen = len(lines)
         lines = [line for line in device.cat(result_path).splitlines() if line.strip()]
+        if on_line:
+            for line in lines[seen:]:
+                on_line(line)
         if (own and "done" in lines) or (not own and lines):
             return lines
     return lines + ["%s FAIL no result within %d s" % (name, timeout)]
@@ -438,6 +486,22 @@ def phase(device, name, args):
         return run_script(device, name, fill(template, common=common), timeout, result)
     if name == "thread":
         return run_script(device, name, common + THREAD, 40, result)
+    if name in ("bgblock", "bgfree"):
+        block = args.block if name == "bgblock" else 0
+        leave = "input keyevent 223" if args.via == "lock" else "input keyevent 3"
+        since = device.clock()
+        try:
+            lines = run_script(device, name, common + fill(BACKGROUND_OPEN, name=name, block=block), 40, result,
+                               on_line=lambda line: line == "step:leave" and device.shell(leave))
+        finally:
+            if args.via == "lock":
+                device.shell("input keyevent 224")
+                device.shell("wm dismiss-keyguard")
+        log = device.shell("logcat -d -t '%s'" % since, timeout=60)
+        keys = ("CAMERA_DISABLED", "Session closed", "camera access", "startForeground", "Background start")
+        evidence = [line.strip() for line in log.splitlines() if any(key in line for key in keys)]
+        return [line for line in lines if line != "step:leave"] + \
+            ["%s INFO via=%s logcat %s" % (name, args.via, line[:220]) for line in evidence[:6]]
     if name == "discovery":
         # A fresh host process: the first calls must find the plugin unbound. zh-CN: 新的宿主进程: 首批调用须遇到插件尚未绑定.
         device.shell("am force-stop " + HOST)
@@ -462,6 +526,8 @@ def main():
     parser.add_argument("--seconds", type=int, default=30, help="duration of the fps phase")
     parser.add_argument("--work", type=int, default=300, help="milliseconds each frame callback sleeps in the starve phase")
     parser.add_argument("--min-fps", type=float, default=0.0)
+    parser.add_argument("--block", type=int, default=3000, help="milliseconds the script thread sleeps after the open in bgblock")
+    parser.add_argument("--via", choices=("home", "lock"), default="home", help="how the host leaves the screen in bgblock / bgfree")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
     device = Device(args.serial)

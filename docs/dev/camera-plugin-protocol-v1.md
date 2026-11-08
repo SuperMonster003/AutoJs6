@@ -250,6 +250,10 @@ the UI thread cannot wait for them either (plugin roadmap appendix D Q51 (b) / Q
   with reason `policy`. On API 30+ this is what a session opened while the host is in the background or the phone is at
   the lock screen gets: `openSession` answers normally, the foreground service started then has no camera access, and
   no frame arrives. A session opened while the host is visible keeps delivering after the host leaves the screen.
+- Order on the script side: the host delivers an `error` event the script has not received yet before the `close` of
+  that session. A Rhino script thread that was busy or asleep when `onError` and `onClosed` arrived (`camera.open()`
+  and then `sleep()`) therefore still sees `error` (`CAMERA_DISABLED`) and then `close` (`policy`); the end of the
+  session drops only the other queued events (such as `dropped`). Node and Bun deliver the bridge events in order.
 - `ICameraFrameCallback`: `onFrame` per frame and `onDropped` (see "Frame transport"). The plugin stops calling it when
   `stopAnalysis` or `close` returns.
 - `ICameraCaptureCallback`: exactly one of `onCaptured` or `onError`, once. A session that closes while a capture is
