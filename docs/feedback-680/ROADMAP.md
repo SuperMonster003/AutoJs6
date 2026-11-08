@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-05 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9; 同日 Q41 = A, Q26 = B, Q28 = B + Q50 = A, Q30 = B, Q34 = B 追加 P4.5 / P5.4 / P5.5 / P9.4 / P9.5, 共 42 条, 2026-11-06 42 / 42 全部完成)
+更新日期: 2026-11-08 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9; 同日 Q41 = A, Q26 = B, Q28 = B + Q50 = A, Q30 = B, Q34 = B 追加 P4.5 / P5.4 / P5.5 / P9.4 / P9.5, 共 42 条, 2026-11-06 42 / 42 全部完成; 2026-11-08 第二批 (QQ 群 2026-11-07 05:00 至 11-08 15:43 的新反馈 F22-F28): 一轮 4 题 Q57-Q60 (D13-D17) 新增 P10 / P11 / P12 / P13 共 11 条, 累计 53 条, 进度 42 / 53)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -29,18 +29,24 @@
 | P7 服务端模式诊断 (F19, 2026-11-05 Q11 新增) | 抽屉 "服务端模式" 开关 "一点就自动关闭" 的四个嫌疑逐一复现或排除; 启动失败的原因用对话框说明 (权限 / 端口占用 / 其他), mDNS 注册失败不影响监听, 失败后再点能重新走完整流程; 给群友的回复要点写好 | P7.1-P7.3 勾选, AVD_API_37.1_16K 上四个嫌疑修复前后各有证据, G8441 正常路径与端口占用有证据 | AVD_API_37.1_16K (API 37) + G8441 BH900ASK9E (Android 9) | 1 |
 | P8 无障碍受限设置引导 (F20, 2026-11-05 Q12 新增) | 核实 Android 13 与 15+ 两种 "受限设置" 机制和解锁 / 绕过路径; 从系统无障碍页返回后服务仍未启用且安装来源可能受限时弹一次说明对话框 (去应用信息 / 改用 ADB 或 Shizuku / 查看说明), 无障碍服务管理器加 "受限设置" 一行, 启用失败说明加提示; 文档站 "受限设置" 一节与群回复要点; 有 Shizuku / Root 时精确判断并一键解除 (Q19 B 新增 P8.4) | P8.1-P8.4 勾选, AVD_API_33 与 AVD_API_36.1_16K 上修复前后各有证据 | AVD_API_36.1_16K (API 36) + AVD_API_33; HyperOS 真机可选 (维护者点按) | 1 |
 | P9 插件启用状态被改回未启用 (F21, 2026-11-05 Q24 新增) | 找出每一条把 "已启用" 写成 "关" 的路径并判定哪些能在脚本运行期间触发; 脚本调用遇到只是 "挂起" 的插件时先重新连接并恢复, 连不上才报错且文案区分 "暂时无法连接" 与 "已在插件中心关闭"; 已安装插件的签名一时读不到时不写永久关闭; 启用状态写入不因宿主被结束而丢失; 群回复要点与 changelog 草稿 | P9.1-P9.5 勾选, 能复现的每条路径修复前后在同一设备各有证据, 原有插件中心用例不回归 | OPD2413 (ColorOS 15) + AVD_API_33 / AVD_API_36.1_16K | 1 |
+| P10 打包卡在 "正在创建未签名 APK" (F27, 2026-11-08 Q58 新增) | 未授予抽屉权限的全新安装上复现卡住并定位 (宿主写输出失败未报错 / 插件进程被冻结 / 插件异常被吞 / 其他前置条件); 根因修复 + 打包前预检缺失权限 + 无进度看门狗 (90 s 显示当前步骤与建议, 不再静默等 12 分钟); 群回复要点 | P10.1-P10.3 勾选, 三个环境修复前后各一轮, 复测脚本可重跑 | AVD_API_33, AVD_API_35_16K, 968e9f18 (23046RP50C, Android 15) | 1 |
+| P11 Shizuku 启动后服务不可用与误报 (F28, 2026-11-08 Q57 新增) | 读取 hasService / isOperational / state 时触发一次异步绑定 (轮询约 1 s 内收敛, 应用启动路径仍不绑定), 执行命令前先等 binder 最多 3 s, 错误文案先区分 "未运行 / 尚未连接" 与 "未授权"; 文档说明五个状态与推荐写法; 群回复要点 | P11.1-P11.4 勾选, 两台真机四组计时修复前后各一轮 | bek749scrwv4wo8h (22120RN86C, Android 13), QV770340J7 (XQ-DQ72, Android 13); 可选 63751f63 (OPD2413, ColorOS 15) | 1 (与 P10 并行) |
+| P12 插件设置页的插件自有设置入口 (F22, 2026-11-08 Q59 新增) | 插件中心通用设置页能打开插件自有设置页 (meta-data `org.autojs.plugin.SETTINGS_ACTION` > 官方包名映射 > LAUNCHER), 契约写进插件开发文档, 三个官方插件声明 meta-data | P12.1-P12.2 勾选, G8441 上 MCP Server 的通用设置页能进入其设置页 | BH900ASK9E (G8441, Android 9, 已装 MCP Server); 备用 QV710AF65F | 0.5 (与 P10 / P11 并行) |
+| P13 第二批收口 | 6.8.1 changelog 10 种语言核对, 本文与看板回填, 群回复汇总 (F22-F28), 全量 JVM 一次 | P13.1-P13.2 勾选 | 无 | 0.5 (P10-P12 之后) |
 
-共 42 条: P1 5 条, P2 6 条 (P2.6 由 Q17 = B 追加), P3 6 条 (P3.5 / P3.6 由 Q13 / Q23 = B 追加), P4 5 条 (P4.4 由 Q18 = B 追加, P4.5 由 Q41 = A 追加), P5 5 条 (P5.4 由 Q26 = B 追加, P5.5 由 Q28 = B + Q50 = A 追加), P6 3 条, P7 3 条, P8 4 条 (P8.4 由 Q19 = B 追加), P9 5 条 (Q24 新增; P9.4 / P9.5 由 Q30 / Q34 = B 追加).
+共 42 条: P1 5 条, P2 6 条 (P2.6 由 Q17 = B 追加), P3 6 条 (P3.5 / P3.6 由 Q13 / Q23 = B 追加), P4 5 条 (P4.4 由 Q18 = B 追加, P4.5 由 Q41 = A 追加), P5 5 条 (P5.4 由 Q26 = B 追加, P5.5 由 Q28 = B + Q50 = A 追加), P6 3 条, P7 3 条, P8 4 条 (P8.4 由 Q19 = B 追加), P9 5 条 (Q24 新增; P9.4 / P9.5 由 Q30 / Q34 = B 追加). 2026-11-08 第二批 11 条: P10 3 条, P11 4 条, P12 2 条, P13 2 条 (Q57-Q60 新增), 累计 53 条.
 
-并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P9 与第二批其他卡片并行 (OPD2413 与 P3.5 / P3.6 共用, 按 locks.md 先占先用); P6 依赖全部 (含 P7 / P8 / P9).
+并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P9 与第二批其他卡片并行 (OPD2413 与 P3.5 / P3.6 共用, 按 locks.md 先占先用); P6 依赖全部 (含 P7 / P8 / P9). 第二批 (2026-11-08): P10 / P11 / P12 互不依赖, 设备不重叠 (P10 两个 AVD + 968e9f18; P11 bek749scrwv4wo8h + QV770340J7, 可选 63751f63; P12 BH900ASK9E), 可同时启动; 三张卡都要编译宿主, 宿主 Gradle 按 `D:/idea-projects/locks.md` 与 `C:/Users/wu2du/AppData/Roaming/Claude/side-session-notes/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` 两处登记并错开 (同一签出并行编译会撑爆共用 Kotlin 守护进程); P13 在三者之后.
 
 进度 (2026-11-06): 42 / 42 (P1 5 条, P2 6 条, P3 6 条, P4 5 条, P5 5 条, P6 3 条, P7 3 条, P8 4 条, P9 5 条), 2026-11-06 全部完成 (P6 收口由 feedback-680-p6 完成); 返工卡 feedback-680-rw2 (2026-11-05 23:4x 启动) 完成 P4.5 / P5.4 / P5.5 / P9.4 / P9.5 (P5.4 日志页点按 "去安装" 一步 00:4x 由维护者在场复测通过). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成; 第二批卡片 (含 P9, 由 Q24 新增) 同日晚发出.
+
+进度 (2026-11-08): 42 / 53. 第二批 P10-P13 共 11 条待启动 (批次 4 三张卡 p10 / p11 / p12 并行, 之后 p13 收口); 第一批 42 条维持已完成, 其宿主提交 (末笔 `020f45749c`) 仍只在本地.
 
 ---
 
 ## 1. 反馈清单与现状 (基线 HEAD `88bee14242`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`; 现状在 v6.8.0 tag 上核对, 2026-11-05)
 
-编号 F1-F18 按影响面与数据风险排序. "来源" 是群昵称与日期; "处理" 指向第 5 节条目或转出主题.
+编号 F1-F18 按影响面与数据风险排序. "来源" 是群昵称与日期; "处理" 指向第 5 节条目或转出主题. F19-F21 为 2026-11-05 当日追加. F22-F28 为 2026-11-08 第二批: QQ 群 2026-11-07 05:00 至 11-08 15:43 的 75 条文字, 9 图 (另 1 张缺失图由维护者补发), 1 视频 (导出件见附录 D, 不入库), 现状对照 HEAD `b90c844eff` (6.8.1 / 6640) 并在 `v6.8.0` tag 上核对差异.
 
 | 编号 | 反馈 | 优先级 | 现状核对 | 处理 |
 | --- | --- | --- | --- | --- |
@@ -65,12 +71,19 @@
 | F19 | 升级 6.8 后抽屉 "服务端模式" 开关点一下又自动关闭, 重启手机无效 (群里这句也可能指同一人的无障碍问题 F20, 归属不确定; 与 H1 的表现吻合), 没有任何提示 (QQ 群, 2026-11-05, 维护者转述; 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 6.8.0 起 targetSdk 37, 服务端模式先申请 ACCESS_LOCAL_NETWORK (`JsonSocketServerTool.kt:26-30`, `32bcd6c594`); 抽屉开关切换走 `DrawerMenuToggleableItem.toggle` 的后台线程分支 (`JsonSocketServerTool` 未声明 `isInMainThread`, 客户端模式的 `JsonSocketClientTool.kt:75` 声明了), 而 `LocalNetworkPermission.request` 要在主线程注册生命周期观察者 (`LocalNetworkPermission.kt:46-48`), 异常被 `SocketItemHelper.toggle` 的 runCatching 吞掉, 疑为 API 37 未授权时静默回弹的根因 (P7.1 已在 AVD API 37 上复现确认, 见附录 C); 其他嫌疑: 端口 7347 被占用 (只有 toast), mDNS 注册异常, 启动时恢复监听与手动切换竞争 | P7 |
 | F20 | 无障碍服务在系统 "无障碍 > 已下载的应用" 里显示 "AutoJs6: 由受限设置控制", 灰色点不动; "上午还能用 ... 以前有时重新授权一下就行, 今天是点不动" (QQ 群, 2026-11-05, 维护者转述截图; 与 F19 同一反馈者, 红米 K90, HyperOS 4.0.5.0 = Android 17 / API 37) | 高 | 系统 "受限设置" (Android 13 起: 经文件管理器 / 浏览器等软件包安装程序侧载的应用, 无障碍开关被锁, 需在应用信息页右上角菜单 "允许受限设置"); 宿主打开系统页后没有任何说明; 普通应用读不到 appop / ECM 状态 (需特权权限), 只能按安装来源 (packageSource) 与 "返回后服务仍未启用" 旁证判断 | P8 |
 | F21 | 在插件中心启用了 Pinyin 插件 (`io.github.supermonster003.autojs6.plugin.pinyin`), 脚本 `摇一摇语音识别.js` (同时用 3-Macaw Speech 常驻唤醒) 运行中某个时刻报 `方法 "pinyin.simple" 调用失败. 插件 "io.github.supermonster003.autojs6.plugin.pinyin" 未在插件中心启用`, "老这样, 开始明明打开的" (啊哦呃, vivo, 2026-11-05 晚维护者转来; 同一人报了 F1 / F2, F2 是宿主后台被杀) | 高 | 报错来自 `AidlPluginHost.buildSelectionFailure` (`AidlPluginHost.kt:392-397`): 发现已读到插件信息 (当时能连上) 且已授权, 但 `PluginEnableStore.isEnabled` 为 false. 把 "开" 写成 "关" 的路径: W1 插件中心发现时插件无法连接 (绑定失败 / 超时 / 进程退出 / 条目构建异常) 就 `suspend` 写关, 只有插件中心再次连上时恢复 (`PluginCenterViewModel.kt:844-850, 999`), 脚本路径 (`AidlPluginHost.selectFrom`) 不恢复, 文案与用户手动关闭相同; W2 已安装条目解析为 `PluginAuthorizedState.REQUIRED` (签名一时读不到) 且已启用即永久写关 (`PluginCenterViewModel.kt:786-806, 977`); W3 宿主版本不兼容写关; W4 API 37 本地网络权限缺失时 `isEnabled` 写关 (只涉及 Node.js / Bun / Python / MCP Server); W5 启用状态经 SharedPreferences `apply()` 写入 (`PluginEnableStore.write`), 进程在落盘前被结束会丢 | P9 |
+| F22 | 插件中心 MCP Server 的插件设置页找不到 "配置信息" ("说好的配置信息呢, 没看到呀"; 截图页面只有 启动 / 显示 / 更新 / 关于, "跳转到启动页: 当前插件没有启动页") (765934517, 11-07 06:21) | 中 | 通用设置页 `PluginSettingsFragment.kt:649-659` 只认 LAUNCHER 入口 (`getLaunchIntentForPackage`), MCP Server 没有 LAUNCHER, 其设置页是自定义 action `org.autojs.plugin.mcp.server.action.OPEN_SETTINGS`; 抽屉 "MCP 服务器" 行与插件中心条目齿轮 (`PluginCenterFragment.onSettings`, 6.8.0 已有, `7430e588a3`) 走 `McpServerSettingsLauncher`; 插件描述 `description_mcp_server` 写 "打开设置可配置端口, 网络访问, 令牌和工具分组", 用户按字面在通用设置页找 | P12 (Q59) |
+| F23 | 通知监听脚本报 "TypeError: 无法找到函数 includes" 与 "无法调用 null 的方法 toString", 用户以为 `if(nText)` 没拦住 null, 后自认 "值被其他线程改变" 并加 `let` 解决 (啊哦呃, 11-08 01:40-02:22, 三张截图) | 不立项 | 截图里 `bundle.getCharSequence(EXTRA_TEXT)` 返回 Java CharSequence (没有 `includes`), 第二个错误在第 63 行的 `.toString()` 上而不在 `if` 里 (EXTRA_TEXT 可为 null); 用户代码问题, 不是宿主问题 | 群回复 (P13.2): 用 `String(nText || '')` 转换后再 `includes` |
+| F24 | "6.8.0 还是每次运行脚本都要申请一次 (截图) 权限吗" (while, 11-08 02:24; 另一群友 `captureScreen()` 没弹窗, 其抽屉 "投影媒体权限" 开着) | 低 | 抽屉 "投影媒体权限" (`MediaProjectionPermission.kt`: `appops set org.autojs.autojs6 PROJECT_MEDIA allow`, 需 ADB / Shizuku / Root) 授一次后系统授权窗口不再弹; 进程内多脚本共用一次授权由 screen-capture 主题 (`docs/screen-capture/ROADMAP.md`) 处理; 文档站没有 "投影媒体权限" 一词 | 群回复 (P13.2); 已在 `.claude/boards/screen-capture.md` 记一行 |
+| F25 | 3-Stone AI 本地模型 (Gemma 4 E4B) "不让它使用网络倒快很多" (啊哦呃, 11-08 03:54, 视频) | 待澄清 (插件) | 插件问题, 本主题不核对 | 转 3-stone 看板待决区 (Q60) |
+| F26 | 3-Stone AI 用智谱模型时输出 JSON 自带围栏, 执行能过, 收尾 "完成任务" 一步因围栏报错; 上下文里加 "去掉围栏" 无效, "限制是写在源码里的" (1845336630, 11-08 10:03-10:29, 称已反馈给维护者) | 中 (插件) | 插件问题, 本主题不核对 | 转 3-stone 看板待决区 (Q60) |
+| F27 | 6.8.0 打包卡在 "正在创建未签名 APK", 换 2 台手机都卡; 按群友提示在抽屉授予 所有文件管理 / 修改系统设置 / 修改安全设置 后成功, 用户说缺的是修改安全设置 (清欢渡, 11-08 12:20-12:37; 群友 Android 14 打包成功截图) | 高 (打包不可用) | 该步在 APK Builder 插件进程里 zip 打包 (`RemoteApkLightweightBuilder.repackageAndSign` -> `RemoteUnsignedApkWriter.write`), 宿主 `RemoteApkBuildClient.kt:248-256` 只有 12 分钟无进度超时; 代码上三项权限都不参与该步骤, 需复现定位 (嫌疑 K1-K4 见 P10) | P10 (Q58) |
+| F28 | 退出 AutoJs6 重进后 `shizuku.hasService` 一直 false, 其他权限都在; 要 `auto.restart()` 两三次或去 Shizuku 页面才 true; 自行办法: 启动时运行 `new Shell({ adb: true })` 并 exec 一次后几乎不再出现 (频繁退出仍会); 另一群友 "显示授权, 但实际没权" (啊哦呃 + 郑腾飞, 11-08 14:57-15:42, 含维护者补发的 `shizuku权限测试.js` 截图) | 高 (两位反馈, Shizuku 用户面广) | 用户服务只在执行命令时绑定 (`WrappedShizuku.connectedService`, 等 10 s 并重绑一次) 或授权回调时绑定, 应用启动时故意不绑 (`MainActivity.onStart:222-231` 注释: IDE Run 会反复拉起 root user-service 进程); `hasService()` = `service != null`, 轮询它不会触发绑定; binder 未送达时 `hasPermission()` 因 `checkSelfPermission` 抛异常返回 false, `connectedService` 先判 `!hasPermission()` -> 误报 "缺少 Shizuku 访问权限" (`v6.8.0` 第 304 / 336 行同); Shizuku 服务端只在应用进程进入前台时送 binder | P11 (Q57) |
 
 正面反馈 (供 changelog 与文档措辞参考): 唤醒词场景 "爽爆了", 新向导 "现在这么牛逼了吗". 群友自发的绕过方法 (浏览器下载 APK, 复制链接, 多刷几次) 是 P1.2 兜底入口的直接依据.
 
 ---
 
-## 2. 固定决策 (2026-11-05 两轮 8 题, 不再重新讨论)
+## 2. 固定决策 (2026-11-05 两轮 8 题 D1-D12; 2026-11-08 一轮 4 题 D13-D17; 不再重新讨论)
 
 | 编号 | 决策 | 说明 |
 | --- | --- | --- |
@@ -86,6 +99,11 @@
 | D10 | F6 不在本主题 | java-libraries 主题已覆盖 Pinyin4j 1.4.0 与包导出提示, 随 6.8.1. |
 | D11 | F17 / F18 不立项; F14 / F15 待维护者在群里澄清后再定 | 见附录 B Q9 / Q10. |
 | D12 | 子会话一律 claude-opus-5-5, 共用宿主工作区: 只提交自己的文件, 不推送, 不切分支, 不碰其他会话在改的文件 | 立项时宿主工作区有 settings P19 的未提交改动, 恰好覆盖 `PluginIndexRepository.kt` / `PluginInstaller.kt` 等 6 个插件中心文件, P1 开工前要核对 (见 P1 说明). |
+| D13 | F28 新增 P11 (2026-11-08 Q57 = A): 读取状态触发异步绑定 + 执行命令前先等 binder + 错误文案先区分 "未运行 / 尚未连接" 与 "未授权" + 文档 | 应用启动路径仍不绑定用户服务 (保留 `MainActivity.onStart` 的理由). 未采用 release 包启动即绑定 (B) / 只改文案与文档 (C). |
+| D14 | F27 新增 P10 (2026-11-08 Q58 = A): 全新安装复现 + 根因修复 + 打包前预检 + 无进度看门狗 | 未采用先只复现 (B) / 并入 P11 一张卡 (C). |
+| D15 | F22 新增 P12 (2026-11-08 Q59 = A): 通用设置页按 meta-data `org.autojs.plugin.SETTINGS_ACTION` > 官方包名映射 > LAUNCHER 打开插件自有设置页, 契约写进插件开发文档, MCP Server / Terminal / Stove 声明 meta-data (只本地提交, 不为此发版) | 未采用只映射官方三件套 (B) / MCP Server 加 LAUNCHER 别名 (C). |
+| D16 | F23 不立项 (用户代码); F24 只群回复 (抽屉 "投影媒体权限") 并在 screen-capture 看板记一行; F25 / F26 转 3-stone 看板待决区 (2026-11-08 Q60 = A) | 本主题不改 3-Stone AI 仓库, 不在本主题加文档条目. |
+| D17 | 第二批的多语言按 `.claude/rules/all-languages.md` 一次写全: strings 11 个 values 目录, 6.8.1 changelog `.changelog/lang_*.json` 10 种语言并重新生成 Markdown, 文档按仓库已有语言集合 | 取代 D7 / D9 里 "只写 zh-Hans, 其他由维护者同步" 的写法 (2026-11-05 起的规则); 宿主仍只本地提交不推送, 提交信息的 attribution 行由仓库钩子处理. |
 
 ---
 
@@ -193,9 +211,39 @@
 - [x] P9.4 (2026-11-05 Q30 = B 追加, 子会话 feedback-680-rw2) 用户自己在插件中心关闭的插件被脚本调用时, 报错由 "未在插件中心启用" 改为 "插件已在插件中心关闭", 与挂起 (插件中心连不上而暂时关闭) 的文案区分. 验收: 新字符串 11 个语言目录, `PluginEnableStore.notEnabledMessage` 换资源, 单测; changelog 拟稿 10 种语言进共享笔记 `feedback-680-p9-changelog.md`. 完成 (宿主 `8022c9a257`): 新字符串 `error_plugin_is_switched_off_in_plugin_center` ("插件 \"%1$s\" 已在插件中心关闭", `strings_plugin_enable_state.xml` 11 个目录); `notEnabledMessage` 对挂起的插件仍报挂起文案, 其他报新文案; 脚本调用的入口除 `AidlPluginHost` 外, Barcode / OCR / OpenCV / 图片量化宿主与 `plugins.load` 共 5 处原先直接用旧字符串, 一并改走 `notEnabledMessage` (所以这 5 处对挂起的插件也报挂起文案, Q51); 界面入口 (打包模板, Compose UI, 安装器, AutoJs4 Runtime, 资源管理器的批量重命名 / 文档预览 / 视频播放, JVM 源码, Python Runtime 共 10 处) 沿用旧文案; PluginEnableStoreWriteTest 2 / 2; 拟稿 "improvement 1" 10 种语言在共享笔记 rw2 补充一节; 文档站 `api/upgradeTo68.md` 报错对照表同步 (`a6d2e99`).
 - [x] P9.5 (2026-11-05 Q34 = B 追加, 子会话 feedback-680-rw2) 已启用的插件在脚本调用时连不上, 按 engine / variant 选择的宿主 (Pinyin, Pinyin4j, OpenCC 等) 不再报 "缺少插件", 改报已有文案 "没有可用的已启用插件" (`error_no_available_enabled_plugin_variants_found`) 并附连接错误. 验收: `buildSelectionFailure` 一处判断 + 单测; 1 个 AVD 冻结用例; 证据 `p9.5-<AVD>-6640-<日期>.md`. 完成 (宿主 `8022c9a257`): 新判断 `reportsMissingForCriteria` (有明确选择条件且每个发现的插件都应答了信息时才报缺少插件), 有插件连不上时报 "未找到可用且已启用的 ... 插件变体 (*): <包名>/<服务>: <连接错误>" (Q52 B, 宿主 `c66e47e865`: 拼接时去掉标签末尾的 " plugin" 与句末的 ".", AidlPluginHost / Barcode / OCR 三处共用 `PluginVariantFailureText`, 不改字符串; 英文 "No available enabled Pinyin plugin variants found (*): io.github...: <连接错误>"; PluginVariantFailureTextTest 4 / 4, 含 11 个 values 目录的模板); AidlPluginHostSelectionFailureTest 3 / 3; 复测脚本 `p9_enable_state_repro.py` 加 `--case w6` (热身调用后先以 root 冻结插件全部进程, 再 `am force-stop`, 让调用必须重新绑定; 只冻结不结束时调用只会阻塞到解冻); AVD_API_29 w6 3 / 3 PASS (冻结期间的调用 59.2-125.0 s 报 NO_VARIANT 且带 `<包名>/<服务>`, 启用状态保持 true / -, 解冻后调用 OK), `p9.5-AVD_API_29-6640-2026-11-06.md`; Q52 B 后复测 (2026-11-06, 宿主 `8f879d44f7` 加 `c66e47e865` 的改动, Pinyin 1.0.4): w6 加 `am set-debug-app -w` (被重新拉起的插件进程停在等调试器, 不能抢先应答绑定) 后 3 / 3 PASS (冻结期间 121.2-121.6 s 报 NO_VARIANT, 消息 "... Pinyin plugin variants found (*): <包名>/<服务>...", 无重复的 plugin 与冒号前的句号); 加固前 6 轮 3 PASS / 3 FAIL, 失败均为用例自身的绑定竞态 (插件在冻结前应答绑定, 调用阻塞到解冻).
 
+### P10 打包卡在 "正在创建未签名 APK" (F27; AVD_API_33 + AVD_API_35_16K + 968e9f18 (23046RP50C, Android 15); 2026-11-08 Q58 新增)
+
+背景: 该步骤由 APK Builder 插件进程执行 (`AutoJs6-Plugin-APK-Builder-Template`, `RemoteApkLightweightBuilder.repackageAndSign` -> `RemoteUnsignedApkWriter.write`, 对工作区目录做 zip), 宿主 `RemoteApkBuildClient` 只有 12 分钟无进度超时 (`NO_PROGRESS_TIMEOUT`), 期间对话框停在最后一个远程进度文字. 群友在抽屉授予 所有文件管理 / 修改系统设置 / 修改安全设置 后成功, 用户称缺的是修改安全设置, 但代码上三项权限都不参与该步骤. 嫌疑: K1 宿主缺 MANAGE_EXTERNAL_STORAGE 时输出 APK 写入或结果搬运失败而没有报错 (对话框停在最后一个远程进度); K2 插件进程在打包期间被系统冻结或结束 (Android 14+ cached-app freezer, 绑定标志不够), 宿主收不到后续进度; K3 插件侧 zip 打包异常未回传 (回调丢失或异常被吞); K4 权限向导未完成时的其他前置条件 (通知权限, 前台服务, 电池优化). 用户两台手机都卡说明是确定性原因, 不是偶发.
+
+- [ ] P10.1 复现与定位: AVD_API_33 与 AVD_API_35_16K 各一个全新安装的 debug 宿主 (不授予任何抽屉权限, 跳过向导) + 当前索引的 APK Builder 插件, 打包一个最小项目; 再分别只补一项权限 (所有文件管理 / 修改系统设置 / 修改安全设置) 对照; 真机 968e9f18 (HyperOS, Android 15) 重复全新安装场景一次 (先备份原包并记录版本, 测完装回). 卡住时记录宿主与插件进程的 logcat (按两个 pid 分开过滤), `dumpsys activity processes` 里插件进程的 adj / frozen 状态, 卡住的精确位置 (宿主 `RemoteApkBuildClient` 等进度, 还是插件 `RemoteUnsignedApkWriter` 内部). 验收: 证据 `docs/feedback-680/evidence/p10.1-<AVD 或设备>-<构建号>-<日期>.md` 写明 K1-K4 哪个成立 (或都不成立并给出实际原因与证据行); 复现脚本 `tools/feedback-680/apk_build_stall_check.py` (安装, 撤销权限, 发起打包, 轮询对话框文字与两个进程状态, 只输出通过 / 失败与关键数值), 按 Q16 = A 用 `git add -f` 入库.
+- [ ] P10.2 修复 (以 P10.1 结果为准): (a) 根因修复 (例如宿主写输出前检查并明确报错, 绑定插件构建服务时加 `BIND_IMPORTANT` / 前台保活, 或插件侧异常回传并在宿主显示); (b) 打包前预检: 缺少打包必需的权限或条件时在开始前用对话框列出并给 "去授权" (复用抽屉权限项的申请路径), 不进入构建; (c) 无进度看门狗: 同一远程步骤超过 90 s 无进度时, 进度对话框显示 "当前步骤: ..., 已等待 N s" 与建议 (检查权限 / 插件是否被系统限制后台 / 取消后重试), 12 分钟总超时保留; 全部新字符串 11 个 values 目录一次写全 (`.claude/rules/all-languages.md`), 语言文件有他人未提交改动时只暂存自己的 hunk; 单测覆盖预检判定与看门狗阈值 (时间可注入). 验收: 修复后 P10.1 的三个环境各打包成功一次, 对照场景 (故意不给权限) 看到预检对话框而不是卡住; changelog fix 条目 10 种语言写进 6.8.1 `.changelog/lang_*.json` 并重新生成 Markdown (`generate_markdown.py --check` 通过); 证据 `p10.2-<AVD 或设备>-<构建号>-<日期>.md`.
+- [ ] P10.3 群回复要点: 共享笔记 `p10-reply.md` (根因一两句, 6.8.0 的临时办法 (先在抽屉授予哪一项), 6.8.1 的改动); 证据回填附录 C, 本节勾选.
+
+### P11 Shizuku 启动后服务不可用与误报 (F28; bek749scrwv4wo8h (22120RN86C, Android 13) + QV770340J7 (XQ-DQ72, Android 13), 可选 63751f63 (OPD2413, ColorOS 15); 2026-11-08 Q57 新增)
+
+背景: `WrappedShizuku` (`J/runtime/api/WrappedShizuku.kt`) 的用户服务只在执行 shizuku 命令 (`connectedService`, 等 10 s 并重绑一次) 或授权回调时绑定, 应用启动时故意不绑 (`MainActivity.onStart` 注释: IDE Run 会反复拉起 root user-service 进程). `hasService()` 只是 "用户服务已绑定" (`service != null`), `isRunning()` 是 binder 已送达 (`mHasBinder`), `hasPermission()` 在 binder 未送达时因 `checkSelfPermission` 抛异常而返回 false; `connectedService` 的错误顺序先判 `!hasPermission()`, 所以 binder 未到就报 "缺少 Shizuku 访问权限" (6.8.0 同, `v6.8.0` 第 304 / 336 行). Shizuku 服务端只在应用进程进入前台时向其 provider 送 binder, 后台拉起的进程可能长时间收不到. 群友现象: 退出重进后 `shizuku.hasService()` 一直 false (轮询它不会触发绑定), 要 `auto.restart()` 两三次或打开 Shizuku 页面; 自行办法是 "启动时运行" `new Shell({ adb: true })` 并 exec 一次预热; 另一群友 "显示授权, 但实际没权".
+
+- [ ] P11.1 复现与计时: 两台真机 (Shizuku 服务端已由 adb 启动, AutoJs6 已在 Shizuku 里授权; 先备份原包并记录版本, 测完装回) 上用 debug 宿主测四组: (a) 抽屉 "退出" 后从启动器重进, 立即运行脚本每 200 ms 打印 `shizuku.state` 共 15 s, 记录 binder 送达时刻与 hasService 是否变化; (b) "启动时运行" 脚本里同样轮询; (c) 进程 `am force-stop` 后由定时任务或广播在后台拉起 (无前台 Activity) 时 binder 是否送达, 多久; (d) binder 未到时执行 `shizuku('id')` 的报错文案与 `shizuku.state` 四个布尔值. 验收: 证据 `docs/feedback-680/evidence/p11.1-<设备>-<构建号>-<日期>.md` 含四组时间数字与文案; 复测脚本 `tools/feedback-680/shizuku_service_check.py` (推脚本, 触发场景, 读 logcat `GlobalConsole` 标签, 只输出通过 / 失败与毫秒数), 按 Q16 = A 用 `git add -f` 入库.
+- [ ] P11.2 修复 (Q57 = A): (a) `hasService()` / `isOperational()` / `shizuku.state` 读取时若 binder 已到且已授权而服务未绑, 发起一次异步绑定 (不阻塞, 去重, 同一进程内不重复拉起), 轮询在约 1 s 内收敛; 应用启动路径不绑 (保留 MainActivity 的注释与理由); (b) `connectedService` / `getServiceOrNull` 在 binder 未到时先等 binder 最多 3 s (用 `OnBinderReceivedListener` 唤醒), 再走原有 10 s 绑定等待; (c) 错误顺序改为先 `!isRunning()` -> "Shizuku 未运行或尚未连接 (打开 Shizuku 应用确认服务已启动, 稍后重试)", 再 `!hasPermission()` -> "缺少 Shizuku 访问权限", 两处 (`v6.8.0` 304 / 336 行对应位置) 一致, Node / Bun 桥接 (`RuntimeShellBridge.kt:73`) 的状态字段含义不变; 抽屉 "Shizuku 权限" 项在显示已授权而 binder 未到时的说明文字能看出区别; 新字符串 11 个 values 目录一次写全; 单测覆盖三态 (binder / 权限 / 服务) 的判定顺序 (抽成可测函数). 验收: P11.1 (a)-(d) 修复前后各一轮, (a) 的 hasService 在 1 s 内变 true, (d) 的文案正确; changelog fix 条目 10 种语言进 6.8.1 并重新生成 Markdown; 证据 `p11.2-<设备>-<构建号>-<日期>.md`.
+- [ ] P11.3 文档与 d.ts: 文档站 `shizuku` 页说明 `isRunning` / `hasPermission` / `hasService` / `isOperational` / `state` 的含义与推荐写法 (等待服务用 `shizuku.state` 轮询或直接调用一次命令, 不要 `auto.restart()`), 按文档站已有语言集合写全; d.ts 注释有改动时同步 `AutoJs6-TypeScript-Declarations`; 均只本地提交. 验收: 文档站生成检查 (`generate_markdown.py --check` 等) 通过.
+- [ ] P11.4 群回复要点: 共享笔记 `p11-reply.md` (现象原因两句, 6.8.0 的临时办法 (他们的预热脚本可用, 或改成 `shizuku.state` 轮询 + 先调一次命令), 6.8.1 的改动); 证据回填附录 C, 本节勾选.
+
+### P12 插件设置页的插件自有设置入口 (F22; BH900ASK9E (G8441, Android 9, 已装 MCP Server) + QV710AF65F 备用; 2026-11-08 Q59 新增)
+
+背景: 插件中心的通用设置页 `PluginSettingsFragment` (`J/core/plugin/center/PluginSettingsFragment.kt:337-343, 649-659`) 的 "跳转到启动页" 只认 `getLaunchIntentForPackage` (LAUNCHER); MCP Server 没有 LAUNCHER, 其设置页是 action `org.autojs.plugin.mcp.server.action.OPEN_SETTINGS` (`McpServerSettingsActivity`); 宿主抽屉 "MCP 服务器" 行与插件中心条目齿轮 (`PluginCenterFragment.onSettings`, 6.8.0 已有 `7430e588a3`) 走 `McpServerSettingsLauncher`, Terminal (`TerminalPluginSettingsLauncher`) 与 Stove (`ThreeStoveAgentLauncher`) 同理. 插件描述 (`description_mcp_server`) 写 "打开设置可配置端口, 网络访问, 令牌和工具分组", 用户在通用设置页按字面找不到.
+
+- [ ] P12.1 宿主: 通用设置页 "启动" 分组加 "打开插件设置页" 行 (或把 "跳转到启动页" 行改为优先解析设置页, 二选一, 以界面不重复为准): 解析顺序 (1) 插件 meta-data `org.autojs.plugin.SETTINGS_ACTION` (值为 action 字符串, `setPackage` 限定并 `resolveActivity`), (2) 官方三件套按包名走现有 Launcher (旧版本插件没有 meta-data 时的回退), (3) LAUNCHER 入口; 行摘要在 MCP Server 下写 "端口, 网络访问, 令牌, 工具分组", Terminal / Stove 用各自描述, 第三方用通用文案; 解析不到时沿用 "当前插件没有启动页" 的禁用态. 新字符串 11 个 values 目录一次写全; 单测覆盖解析顺序 (PackageManager 可注入). 验收: G8441 上 MCP Server (与 3-Shell Terminal, 若已装) 的通用设置页点该行能打开各自设置页, 一个无 LAUNCHER 也无 meta-data 的插件显示禁用态; 证据 `docs/feedback-680/evidence/p12.1-G8441-<构建号>-<日期>.md`; changelog improvement 条目 10 种语言进 6.8.1 并重新生成 Markdown.
+- [ ] P12.2 契约与文档: meta-data `org.autojs.plugin.SETTINGS_ACTION` 写进插件开发文档 (插件 SDK 仓库或文档站插件开发页, 以现有契约文档所在处为准, 按仓库已有语言集合写全); MCP Server / 3-Shell Terminal / 3-Stove Agent 三个官方插件的 manifest 各加该 meta-data (只本地提交, 随各自下个版本发布, 本条不发版, 不改 versionCode); 宿主对官方三件套的包名映射保留. 验收: 三个插件仓库各一笔本地提交 (提交信息写明随下个版本发布), 文档生成检查通过; 本节勾选.
+
+### P13 第二批收口 (P10-P12 之后)
+
+- [ ] P13.1 6.8.1 changelog 核对: P10-P12 的条目 10 种语言齐全且位置与简体中文对应, 生成的 README / CHANGELOG*.md 已更新, `generate_markdown.py --check` 与翻译检查通过 (失败只因此前积压时写明是积压); 新条目 0 全角标点 (`ApplicationTextPunctuationTest`).
+- [ ] P13.2 本文与看板回填 (阶段总览进度 53 / 53, 附录 A-D, 第 1 节 "处理" 列), 群回复汇总 `feedback-680-replies-2.md` (F22-F28: F23 / F24 的说明话术, F25 / F26 已转 3-stone 的一句说明, P10 / P11 / P12 的结论与 6.8.1 改动), 全量 JVM 单测一次并把失败归属写明 (已知: `BunAutomationPolicyTest` 350 / 356 归 3-prism `589d727793`).
+
+
 ---
 
-## 附录 A. 决策记录 (2026-11-05 两轮选择题)
+## 附录 A. 决策记录 (2026-11-05 两轮选择题; 2026-11-08 第二批一轮 4 题 Q57-Q60)
 
 | 题 | 问题 | 选项 | 维护者选 |
 | --- | --- | --- | --- |
@@ -210,10 +258,16 @@
 | Q11 | F19 服务端模式开关自动关闭 (2026-11-05 追加反馈) 怎么处理 | 新增阶段 P7 (服务端模式诊断) 并立即发卡片 / 其他选项见调度会话 | 已决 2026-11-05, 维护者选: 新增 P7 并立即发卡片 -> P7 |
 | Q12 | F20 无障碍 "由受限设置控制" 点不动 (2026-11-05 追加反馈, 与 F19 同一反馈者) 怎么处理 | 新增阶段 P8 (受限设置引导) 并立即发卡片 / 其他选项见调度会话 | 已决 2026-11-05, 维护者选: 新增 P8 并立即发卡片 -> P8 |
 | Q24 | F21 已启用的 Pinyin 插件在脚本运行中报 "未在插件中心启用" (2026-11-05 晚追加反馈, 与 F1 / F2 同一反馈者) 怎么处理 | 新增阶段 P9 并立即发卡片 (推荐) / 先在群里追问 / 并入 P5 | 已决 2026-11-05, 维护者选: 新增 P9 并立即发卡片 -> P9 |
+| Q57 | F28 Shizuku 退出重进后 hasService 一直 false, binder 未到时误报缺少权限 (2026-11-08) | A 新增 P11: 状态读取触发异步绑定 + 命令前等 binder + 文案 + 文档 (推荐) / B A + release 包启动即绑定 / C 只改文案与文档 | A -> D13 |
+| Q58 | F27 打包卡在 "正在创建未签名 APK" (2026-11-08) | A 新增 P10: 复现 + 根因修复 + 预检 + 看门狗 (推荐) / B 先只复现与群回复 / C 并入 P11 | A -> D14 |
+| Q59 | F22 插件中心 MCP Server 设置页找不到配置入口 (2026-11-08) | A 新增 P12: 通用设置页 meta-data > 官方映射 > LAUNCHER (推荐) / B 只映射三个官方插件 / C MCP Server 加 LAUNCHER 别名 | A -> D15 |
+| Q60 | F23-F26 处置 (2026-11-08) | A F23 不立项, F24 群回复 + screen-capture 记一行, F25 / F26 转 3-stone (推荐) / B F26 在本主题立项 / C F24 加文档条目 | A -> D16 |
 
 ## 附录 B. 待决事项
 
 格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q23 起 (Q11 已用于 P7, Q12 已用于 P8; Q13-Q22 已由子会话在看板登记; 批次 2 各卡编号区间见看板, feedback-680-rw1 用 Q40-Q44, feedback-680-stove 用 Q45-Q49, 返工卡 feedback-680-rw2 用 Q51-Q55 (用了 Q51 / Q52); 调度会话用了 Q50 / Q56, 新登记从 Q57 起).
+
+第二批 (2026-11-08) 编号区间: 子会话 feedback-680-p10 用 Q61-Q65, feedback-680-p11 用 Q66-Q70, feedback-680-p12 用 Q71-Q74, feedback-680-p13 用 Q75-Q79; 调度会话从 Q80 起. Q57-Q60 的结果见附录 A 与第 2 节 D13-D16. 登记格式不变: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工; 不阻塞的按推荐项先行并同时写进看板待决区.
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
@@ -322,4 +376,9 @@
 - Stove: 宿主 `ThreeStoveAgentAttachRequestReceiver.kt`, `ThreeStoveAgentPluginHost.kt`, `PluginToolRegistry.kt`, `NodeBridgePluginToolsBridge.kt`; 插件仓库 `AutoJs6-Plugin-Three-Stove-Agent` (`LauncherActivity.kt:214-243`, `ThreeStoveAgentPluginInfo.kt:56`, `values-zh/strings.xml:128, 142-143`, `ROADMAP.md`).
 - Macaw (只读, 转出): `AutoJs6-Plugin-Three-Macaw-Speech` (`ResidentWake.kt`, `ResidentWakeService.kt`, `SessionTable.kt`, `ThreeMacawSpeechService.kt`, `ROADMAP.md` D30 / D39 / P10).
 - 文档站: `AutoJs6-Documentation/api/plugins.md`, `api/bundledLibraries.md`, `api/image.md`, `api/pinyin4j.md`.
+- 打包 (P10): `J/ui/project/BuildActivity.java` (`localizeRemoteBuildProgressText`, 进度对话框, 权限描述表 200-236 行), `J/apkbuilder/template/RemoteApkBuildClient.kt` (`RemoteBuildWaitPolicy`, 12 分钟 `NO_PROGRESS_TIMEOUT`), `RemoteApkBuildRequestPreparer.kt`; 插件 `AutoJs6-Plugin-APK-Builder-Template/app/src/main/java/org/autojs/plugin/apkbuilder/template/impl/RemoteApkLightweightBuilder.kt` (`repackageAndSign`), `RemoteUnsignedApkWriter.kt`, `RemoteApkBuildSession`; 抽屉权限项 `J/ui/main/drawer/DrawerFragment.kt`, `J/permission/`.
+- Shizuku (P11): `J/runtime/api/WrappedShizuku.kt` (`onCreate`, `bindUserServiceIfNeeded`, `connectedService`, `getServiceOrNull`, `hasPermission`, `isRunning`, `hasService`, `initializeShizukuServiceAndWait`), `J/runtime/api/modules/shizuku/ShizukuModule.kt` (`state` getter), `J/ui/main/MainActivity.kt:222-231` (不在启动时绑定的注释), `J/engine/RuntimeShellBridge.kt:73` (桥接给 Node / Bun 的 shizukuHasService), 抽屉 "Shizuku 权限" 项 `J/ui/main/drawer/DrawerFragment.kt`; 文档站 `AutoJs6-Documentation/api/shizuku.md`; d.ts `AutoJs6-TypeScript-Declarations`.
+- 插件设置页 (P12): `J/core/plugin/center/PluginSettingsFragment.kt` (`launchPagePreference`, 337-343 与 649-659 行), `PluginCenterFragment.kt:260-282` (`onSettings` 官方映射), `PluginCenterItemViewHolder.kt:159`, `J/ui/settings/McpServerSettingsLauncher.kt`, `TerminalPluginSettingsLauncher.kt`, `ThreeStoveAgentLauncher`; 插件 manifest `AutoJs6-Plugin-MCP-Server/app/src/main/AndroidManifest.xml:87-96` (`McpServerSettingsActivity`, action OPEN_SETTINGS), 3-Shell Terminal 与 3-Stove Agent 同类声明.
+- 第二批导出件: `E:/.codex-documents/2026-11-08/ni-hc/outputs/QQMhtSlim-v2/exports/AutoJs6.local.after-20261107-050000.slim.mht` (不入库; 解析件与图片在调度会话 scratchpad, 会话结束即删).
+- 第二批共享笔记目录: `C:/Users/wu2du/AppData/Roaming/MultiDeskClaude-Profiles/by-z425-gmail/side-session-notes/local_f8199d40-a96c-4329-9683-c04122e23ac6/` (约定 p10-reply.md, p11-reply.md, feedback-680-replies-2.md).
 - 共享笔记目录: `C:/Users/wu2du/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_e8c63a4e-01dd-4698-9a9f-b6a08612c1c5/`.
