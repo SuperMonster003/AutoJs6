@@ -161,7 +161,7 @@ oneway interface ICameraSessionCallback {
 | `openCaptureUi` | starts the viewfinder and returns | 10 s for the answer, no limit for the result | optional `facing` or `cameraId`, `flashMode`, `quality`, `width`, `height`, `mirror` | acknowledgement; the result arrives through the callback | `UI_REQUIRES_FOREGROUND`, `CAMERA_BUSY`, `PERMISSION_DENIED`, `CAMERA_UNAVAILABLE` |
 | `startPreview` | binds the `Preview` use case, up to 2 s | 10 s | non-null `Surface`; `surfaceWidth`, `surfaceHeight`, `surfaceRotation` | the state keys | `INVALID_ARGUMENT`, `SESSION_CLOSED`, `UNSUPPORTED` |
 | `stopPreview` | immediate | 10 s | - | the state keys | `SESSION_CLOSED` |
-| `startAnalysis` | binds `ImageAnalysis` and allocates the buffers, up to 2 s | 10 s | optional `width`, `height` (160x120 - 1920x1080), `fps` (1 - 60); `upright`, `mirror` (both informational) | `buffers` (API 27+), `width`, `height`, `rowStride`, `format`, `actualFps` | `INVALID_ARGUMENT`, `SESSION_CLOSED`, `UNSUPPORTED` |
+| `startAnalysis` | binds `ImageAnalysis` and allocates the buffers, up to 2 s | 10 s | optional `width`, `height` (160x120 - 1920x1080), `fps` (1 - 60); `upright`, `mirror` (both informational); `outputUpright` (the plugin turns the frames upright, see "Frame transport") | `buffers` (API 27+), `width`, `height`, `rowStride`, `format`, `actualFps` (the size in the sensor orientation) | `INVALID_ARGUMENT`, `SESSION_CLOSED`, `UNSUPPORTED` |
 | `stopAnalysis` | immediate; `onDropped` follows | 10 s | - | the state keys | `SESSION_CLOSED` |
 | `releaseFrame` | oneway | - | `bufferIndex`, `seq` | - | ignored when (`bufferIndex`, `seq`) is not the frame in that block |
 | `capture` | returns at once; the result arrives through the callback | 10 s for the answer, 15 s for the result | `quality` (1 - 100, default 95), `flashMode`, `width`, `height` (capture resolution, default the largest), `mirror` | acknowledgement | `SESSION_CLOSED`, `INVALID_ARGUMENT`, `UNSUPPORTED` |
@@ -283,19 +283,22 @@ Plugin roadmap D9, D26, appendix C. One frame is RGBA_8888, rows packed (`rowStr
 `width * height * 4` bytes (at most 8 294 400 for 1920x1080).
 
 1. The host calls `startAnalysis(options, callback)`. The plugin binds `ImageAnalysis` with
-   `OUTPUT_IMAGE_FORMAT_RGBA_8888` and `STRATEGY_KEEP_ONLY_LATEST`, learns the actual size `W x H`, allocates 3
+   `OUTPUT_IMAGE_FORMAT_RGBA_8888` and `STRATEGY_KEEP_ONLY_LATEST` (plus `setOutputImageRotationEnabled(true)` when
+   the options carry `outputUpright: true`), learns the actual size `W x H` in the sensor orientation, allocates 3
    `SharedMemory` blocks named `prism-frame-<i>` of `W * 4 * H` bytes and answers `buffers`, `width`, `height`,
    `rowStride = W * 4`, `format = RGBA_8888` and `actualFps`.
 2. The host maps every block with `mapReadOnly()` and keeps the `ByteBuffer`s. Below API 27 the answer has no
    `buffers`, and every frame carries `frameFd` instead.
 3. The plugin analyzer receives an `ImageProxy`: it takes a free block (none free: it closes the proxy and counts a
    drop), copies the RGBA plane row by row without the row stride padding, marks the block in use and sends
-   `onFrame({seq, bufferIndex, width, height, rotationDegrees, timestampNanos, facing})`. Below API 27 it writes the
-   frame to `cacheDir/frames/<bufferIndex>.rgba` and adds a read-only `frameFd`.
+   `onFrame({seq, bufferIndex, width, height, rotationDegrees, timestampNanos, facing})`, plus
+   `appliedRotationDegrees` for a frame it turned upright (see "Upright frames from the plugin" below). Below API 27
+   it writes the frame to `cacheDir/frames/<bufferIndex>.rgba` and adds a read-only `frameFd`.
 4. The host keeps at most one frame waiting while the script handles another (queue depth 1). A new frame replaces the
    waiting one, which the host releases at once and counts as a host drop. The host copies a frame into a `Bitmap`
    only when it hands it to the script, rotates it upright by `rotationDegrees` unless the script asked
-   `upright: false`, mirrors it horizontally when the script asked `mirror: true`, and wraps it into a one-shot
+   `upright: false` (a frame the plugin turned has `rotationDegrees` 0 and needs no turn), mirrors it horizontally
+   when the script asked `mirror: true`, and wraps it into a one-shot
    `ImageWrapper`. Rotation and mirror happen in the same pass as the copy (the pixels move from the block into a
    reused array, which `copyPixelsFromBuffer` puts into the one `Bitmap` of the frame); a frame that needs neither is
    copied from the block directly. A replaced frame therefore costs no copy.
@@ -310,17 +313,48 @@ Plugin roadmap D9, D26, appendix C. One frame is RGBA_8888, rows packed (`rowStr
    release. Both check (`bufferIndex`, `seq`).
 
 Host checks per frame (`CameraFrameTransport`): `bufferIndex` within 0 - 2, `width` and `height` equal to the
-`startAnalysis` answer, `seq` above the last one, the block not held by the host already, and a block (or frame file)
+`startAnalysis` answer (swapped when `appliedRotationDegrees` is 90 or 270), `appliedRotationDegrees`, when present, one
+of 0 / 90 / 180 / 270, `seq` above the last one, the block not held by the host already, and a block (or frame file)
 of at least `width * height * 4` bytes. A frame that fails a check is released (when its block is valid) and ignored;
 the host reports a malformed `startAnalysis` answer (a block count other than 3, a `rowStride` other than `width * 4`,
 a size outside the limits, a format other than `RGBA_8888`) as `INTERNAL` and stops the analysis.
 
-`rotationDegrees` is the clockwise rotation that makes the frame upright for the current display rotation
-(`ImageInfo.getRotationDegrees`). Rotation comes before mirroring, so a mirrored frame is mirrored as the user sees it.
+`rotationDegrees` is the clockwise rotation that still makes the frame in the block upright for the current display
+rotation (`ImageInfo.getRotationDegrees`; 0 for a frame the plugin turned). The camera's rotation from upright is
+`appliedRotationDegrees + rotationDegrees` (modulo 360); the script's frame `rotationDegrees` is that sum, whoever
+turned the frame. Rotation comes before mirroring, so a mirrored frame is mirrored as the user sees it.
 Frames and captures of the front camera are not mirrored by default; `mirror: true` mirrors both. The preview of the
 front camera is mirrored, the way the system camera shows it (the plugin's `Preview` uses `MIRROR_MODE_ON_FRONT_ONLY`),
 and `mirror` does not change it; back and external cameras are never mirrored (roadmap D19, appendix D Q6 = (b)). A
 script that draws on top of a front preview passes `mirror: true` so that its frames match what the user sees.
+
+### Upright frames from the plugin
+
+Plugin roadmap appendix D Q66 (a). Turning a frame upright on the host is a second pass over its pixels on the host's
+frame thread, which the system often runs on a slow core between frames: at 640x480 it took 9.5 - 17.4 ms (P95) on
+API 28 / 31 devices against 3.3 - 3.6 ms without the turn. CameraX turns the frame during its native YUV to RGBA
+conversion at almost no cost, so the host asks the plugin for upright frames:
+
+- Request: `startAnalysis` carries `outputUpright: true` whenever the script wants upright frames (`upright` true, the
+  default); with `upright: false` it is false. The key is optional, and a plugin that does not know it ignores it.
+- Plugin: with `outputUpright: true` it sets `setOutputImageRotationEnabled(true)` and writes every frame turned
+  clockwise by the camera's rotation for the current display rotation. The header carries `appliedRotationDegrees`
+  (that rotation, 0 included), `rotationDegrees` 0, and `width` / `height` of the turned frame: the answered size, or
+  its sides swapped after a quarter turn. The block keeps `W * H * 4` bytes and its rows stay packed, so a row of a
+  swapped frame holds `H * 4` bytes. The size may change during a run when the display turns; the blocks do not.
+  Without the key the plugin behaves as before (no `appliedRotationDegrees`, the answered size).
+- Host: a frame with `appliedRotationDegrees` is copied at its own size and only mirrored (`mirror: true`); with
+  `upright: false` the host turns it back by `360 - appliedRotationDegrees`. A frame without the key is turned and
+  mirrored by the host as before. `seq`, the queue, the release protocol (appendix D Q31 / Q33) and the mirror rule of
+  D19 are the same either way.
+
+Compatibility (the contract version stays 1, the keys are additions):
+
+| Host | Plugin | Result |
+| --- | --- | --- |
+| sends `outputUpright` | knows it | the plugin turns, the host mirrors |
+| sends `outputUpright` | does not know it | frames in the sensor orientation without `appliedRotationDegrees`; the host turns and mirrors (as before) |
+| does not send it | knows it | the plugin does not turn, frames carry no `appliedRotationDegrees`; the host turns and mirrors (as before) |
 
 ## Capture
 

@@ -31,8 +31,19 @@ object CameraOptionKeys {
     /** Int, CameraLimits.MIN_FPS..MAX_FPS; target frame rate of startAnalysis and openSession; left out like [WIDTH]. */
     const val FPS = "fps"
 
-    /** Boolean; informational for the plugin: the host rotates analysis frames upright itself (roadmap D19). */
+    /**
+     * Boolean; informational for the plugin: the script wants upright frames (roadmap D19). The host turns them upright
+     * itself unless the plugin did ([OUTPUT_UPRIGHT]).
+     */
     const val UPRIGHT = "upright"
+
+    /**
+     * Boolean; startAnalysis (roadmap appendix D Q66 (a)): the plugin delivers the frames already turned upright (CameraX
+     * `setOutputImageRotationEnabled`) and marks every frame with CameraFrameKeys.APPLIED_ROTATION_DEGREES; the host then
+     * only mirrors. Left out or false: frames keep the sensor orientation. A plugin that does not know the key ignores
+     * it, and its frames carry no applied rotation, so the host turns them itself.
+     */
+    const val OUTPUT_UPRIGHT = "outputUpright"
 
     /**
      * Boolean; capture: the plugin flips the JPEG horizontally through its EXIF orientation, so the host's EXIF handling
