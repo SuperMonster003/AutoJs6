@@ -14,6 +14,7 @@ import org.autojs.plugin.camera.api.CameraResultKeys
 import java.io.Closeable
 import java.io.FileInputStream
 import java.nio.ByteBuffer
+import java.nio.IntBuffer
 
 /**
  * One frame the plugin announced and the host has not released yet: its header and, on the frame file path of API
@@ -85,10 +86,17 @@ internal class CameraFrameTransport private constructor(
     /** Whether frames travel through shared memory (false: frame files). zh-CN: 帧是否经共享内存传输 (false 表示帧文件). */
     val sharedMemory: Boolean get() = source is SharedMemorySource
 
+    /** Reused by every [copy] of this run (guarded by the lock of [copy]). zh-CN: 本次分析的每次 [copy] 复用 (受 [copy] 的锁保护). */
+    private val rearranger = CameraPixelRearranger(geometry.width, geometry.height)
+
     /**
      * Copies [frame] into a new `Bitmap` with [transform] applied; the caller owns the result. Must not run after
-     * [frame] was released. Throws `SESSION_CLOSED` after [close].
-     * zh-CN: 把 [frame] 拷贝到新的 `Bitmap` 并应用 [transform]; 结果归调用方所有. 不得在 [frame] 归还之后调用. [close] 之后抛出 `SESSION_CLOSED`.
+     * [frame] was released. Throws `SESSION_CLOSED` after [close]. One `Bitmap` per frame: the identity copies the
+     * block as it is, any other transform moves the pixels in one pass into a reused array first ([CameraPixelRearranger],
+     * roadmap appendix D Q63 (a)), the same pixels the `Matrix` draw of [transformed] gives.
+     * zh-CN: 把 [frame] 拷贝到新的 `Bitmap` 并应用 [transform]; 结果归调用方所有. 不得在 [frame] 归还之后调用. [close] 之后抛出 `SESSION_CLOSED`. 每帧只
+     * 创建一个 `Bitmap`: 恒等变换直接拷贝帧块, 其他变换先一趟把像素移入复用数组 ([CameraPixelRearranger], 路线图附录 D Q63 (a)), 结果与 [transformed]
+     * 的 `Matrix` 绘制相同.
      */
     @Synchronized
     fun copy(frame: CameraPendingFrame, transform: CameraPixelTransform): Bitmap {
@@ -96,14 +104,18 @@ internal class CameraFrameTransport private constructor(
         val width = geometry.width
         val height = geometry.height
         val pixels = source.view(frame)
-        val raw = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(transform.outputWidth(width, height), transform.outputHeight(width, height), Bitmap.Config.ARGB_8888)
         try {
-            raw.copyPixelsFromBuffer(pixels)
+            if (transform.isIdentity) {
+                bitmap.copyPixelsFromBuffer(pixels)
+            } else {
+                bitmap.copyPixelsFromBuffer(IntBuffer.wrap(rearranger.rearrange(CameraPixelRearranger.pixelsOf(pixels), transform)))
+            }
         } catch (t: Throwable) {
-            raw.recycle()
+            bitmap.recycle()
             throw t
         }
-        return transformed(raw, transform)
+        return bitmap
     }
 
     @Synchronized
@@ -235,8 +247,10 @@ internal class CameraFrameTransport private constructor(
 
         /**
          * [raw] with [transform] applied (a new `Bitmap`, [raw] recycled), or [raw] itself for the identity. Filtering
-         * stays off: quarter turns and mirrors move whole pixels.
+         * stays off: quarter turns and mirrors move whole pixels. Used for decoded JPEG captures; analysis frames go
+         * through [copy].
          * zh-CN: 对 [raw] 应用 [transform] 的结果 (新的 `Bitmap`, [raw] 被回收); 恒等变换时返回 [raw] 本身. 不开启过滤: 四分之一圈旋转与镜像移动的是整像素.
+         * 用于解码后的 JPEG 照片; 分析帧经 [copy] 处理.
          */
         fun transformed(raw: Bitmap, transform: CameraPixelTransform): Bitmap {
             if (transform.isIdentity) return raw

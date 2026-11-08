@@ -294,9 +294,11 @@ Plugin roadmap D9, D26, appendix C. One frame is RGBA_8888, rows packed (`rowStr
    frame to `cacheDir/frames/<bufferIndex>.rgba` and adds a read-only `frameFd`.
 4. The host keeps at most one frame waiting while the script handles another (queue depth 1). A new frame replaces the
    waiting one, which the host releases at once and counts as a host drop. The host copies a frame into a `Bitmap`
-   (`copyPixelsFromBuffer`) only when it hands it to the script, rotates it upright by `rotationDegrees` unless the
-   script asked `upright: false`, mirrors it horizontally when the script asked `mirror: true`, and wraps it into a
-   one-shot `ImageWrapper`. A replaced frame therefore costs no copy.
+   only when it hands it to the script, rotates it upright by `rotationDegrees` unless the script asked
+   `upright: false`, mirrors it horizontally when the script asked `mirror: true`, and wraps it into a one-shot
+   `ImageWrapper`. Rotation and mirror happen in the same pass as the copy (the pixels move from the block into a
+   reused array, which `copyPixelsFromBuffer` puts into the one `Bitmap` of the frame); a frame that needs neither is
+   copied from the block directly. A replaced frame therefore costs no copy.
 5. When the script callback returns, the host recycles the image and calls `releaseFrame(bufferIndex, seq)`; the plugin
    marks the block free. A release whose `seq` does not match the frame in the block (a late release) is ignored.
 6. The plugin reports its drops with `onDropped({droppedCount, lastSeq})` every 30 drops and at `stopAnalysis`;
