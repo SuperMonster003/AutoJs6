@@ -26,7 +26,12 @@ class CameraRequestBundleDeviceTest {
         val parsed = options.open(null)
         assertEquals(setOf(CameraContract.KEY_CONTRACT_VERSION), parsed.request.validated().toBundle(VERSION).keySet())
         val analysis = options.analyze(null, parsed.defaults).toBundle(VERSION)
-        assertEquals(setOf(CameraContract.KEY_CONTRACT_VERSION, CameraOptionKeys.UPRIGHT, CameraOptionKeys.MIRROR), analysis.keySet())
+        assertEquals(setOf(CameraContract.KEY_CONTRACT_VERSION, CameraOptionKeys.UPRIGHT, CameraOptionKeys.OUTPUT_UPRIGHT, CameraOptionKeys.MIRROR), analysis.keySet())
+        // Roadmap appendix D Q66 (a): upright frames are asked of the plugin, frames as the sensor delivers them are not.
+        // zh-CN: 路线图附录 D Q66 (a): 要旋正的帧请插件旋正, 按传感器方向的帧不请.
+        assertEquals(true, analysis.getBoolean(CameraOptionKeys.OUTPUT_UPRIGHT))
+        assertEquals(false, options.analyze(mapOf("upright" to false), parsed.defaults).toBundle(VERSION).getBoolean(CameraOptionKeys.OUTPUT_UPRIGHT, true))
+        assertEquals(false, options.analyze(null, parsed.defaults).copy(pluginUpright = false).toBundle(VERSION).getBoolean(CameraOptionKeys.OUTPUT_UPRIGHT, true))
     }
 
     @Test
@@ -48,7 +53,10 @@ class CameraRequestBundleDeviceTest {
         assertEquals(15, inherited.getInt(CameraOptionKeys.FPS))
 
         val own = options.analyze(mapOf("resolution" to "320x240"), options.open(mapOf("id" to "1")).defaults).toBundle(VERSION)
-        assertEquals(setOf(CameraContract.KEY_CONTRACT_VERSION, CameraOptionKeys.WIDTH, CameraOptionKeys.HEIGHT, CameraOptionKeys.UPRIGHT, CameraOptionKeys.MIRROR), own.keySet())
+        assertEquals(
+            setOf(CameraContract.KEY_CONTRACT_VERSION, CameraOptionKeys.WIDTH, CameraOptionKeys.HEIGHT, CameraOptionKeys.UPRIGHT, CameraOptionKeys.OUTPUT_UPRIGHT, CameraOptionKeys.MIRROR),
+            own.keySet(),
+        )
         assertEquals(320, own.getInt(CameraOptionKeys.WIDTH))
 
         val byId = options.open(mapOf("id" to "1")).request.validated().toBundle(VERSION)

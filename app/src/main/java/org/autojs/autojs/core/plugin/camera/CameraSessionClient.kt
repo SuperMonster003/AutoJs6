@@ -48,10 +48,13 @@ interface CameraFrameListener {
 
 /**
  * One frame handed to the script (3-Prism Camera roadmap D19, D27): [bitmap] is a copy owned by the caller (upright and
- * mirrored as asked), the header fields are those of the plugin, [dropped] counts the frames dropped so far (plugin plus
- * host). [close] releases the block to the plugin, once; call it when the script callback returns.
- * zh-CN: 交给脚本的一帧 (3-Prism Camera 路线图 D19, D27): [bitmap] 是归调用方所有的副本 (按要求旋正与镜像), 头部字段来自插件, [dropped] 为迄今的丢帧数
- * (插件加宿主). [close] 把块归还插件, 只执行一次; 在脚本回调返回时调用.
+ * mirrored as asked), the header fields are those of the plugin ([rotationDegrees] is the camera's rotation from
+ * upright, whether the plugin or the host turned the frame; [pluginRotated] tells which, roadmap appendix D Q66 (a)),
+ * [dropped] counts the frames dropped so far (plugin plus host). [close] releases the block to the plugin, once; call it
+ * when the script callback returns.
+ * zh-CN: 交给脚本的一帧 (3-Prism Camera 路线图 D19, D27): [bitmap] 是归调用方所有的副本 (按要求旋正与镜像), 头部字段来自插件 ([rotationDegrees] 是相机
+ * 相对正向的旋转, 不论由插件还是宿主旋正; [pluginRotated] 表示是否由插件旋正, 路线图附录 D Q66 (a)), [dropped] 为迄今的丢帧数 (插件加宿主). [close]
+ * 把块归还插件, 只执行一次; 在脚本回调返回时调用.
  */
 class CameraFrame internal constructor(
     val bitmap: Bitmap,
@@ -62,6 +65,7 @@ class CameraFrame internal constructor(
     val upright: Boolean,
     val mirrored: Boolean,
     val dropped: Long,
+    val pluginRotated: Boolean = false,
     private val onClose: () -> Unit,
 ) : Closeable {
 
@@ -138,7 +142,9 @@ internal class CameraAnalysisRun(
     fun take(): CameraFrame? {
         val pending = slot.take() ?: return null
         val header = pending.header
-        val transform = CameraPixelTransform.forFrame(header.rotationDegrees, request.upright, request.mirror)
+        // Only the mirror is left for a frame the plugin turned upright (roadmap appendix D Q66 (a)).
+        // zh-CN: 插件已旋正的帧只剩镜像 (路线图附录 D Q66 (a)).
+        val transform = CameraPixelTransform.forFrame(header.rotationDegrees, request.upright, request.mirror, header.appliedRotationDegrees)
         val bitmap = try {
             transport.copy(pending, transform)
         } catch (t: Throwable) {
@@ -149,11 +155,12 @@ internal class CameraAnalysisRun(
             bitmap = bitmap,
             seq = header.seq,
             timestampNanos = header.timestampNanos,
-            rotationDegrees = header.rotationDegrees,
+            rotationDegrees = header.cameraRotationDegrees,
             facing = header.facing,
             upright = request.upright,
             mirrored = request.mirror,
             dropped = dropped,
+            pluginRotated = header.appliedRotationDegrees != null,
         ) { finish(pending) }
     }
 

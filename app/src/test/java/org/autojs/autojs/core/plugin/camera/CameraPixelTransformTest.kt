@@ -69,6 +69,13 @@ class CameraPixelTransformTest {
         assertEquals(CameraPixelTransform(270, false), CameraPixelTransform.forFrame(270, upright = true, mirror = false))
         assertEquals(CameraPixelTransform(0, true), CameraPixelTransform.forFrame(270, upright = false, mirror = true))
         assertTrue(CameraPixelTransform.forFrame(90, upright = false, mirror = false).isIdentity)
+        // Roadmap appendix D Q66 (a): a frame the plugin turned needs only the mirror, or the turn back without upright.
+        // zh-CN: 路线图附录 D Q66 (a): 插件已旋正的帧只需镜像; 不旋正时转回传感器方向.
+        listOf(0, 90, 180, 270).forEach { applied ->
+            assertTrue(CameraPixelTransform.forFrame(0, upright = true, mirror = false, appliedRotationDegrees = applied).isIdentity)
+            assertEquals(CameraPixelTransform(0, true), CameraPixelTransform.forFrame(0, upright = true, mirror = true, appliedRotationDegrees = applied))
+            assertEquals(CameraPixelTransform((360 - applied) % 360, true), CameraPixelTransform.forFrame(0, upright = false, mirror = true, appliedRotationDegrees = applied))
+        }
         assertTrue(CameraPixelTransform(90, false).swapsSides)
         assertFalse(CameraPixelTransform(180, true).swapsSides)
     }

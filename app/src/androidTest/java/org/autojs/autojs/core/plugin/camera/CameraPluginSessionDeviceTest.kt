@@ -53,7 +53,8 @@ import kotlin.math.roundToInt
  *
  * Instrumentation arguments: `prismSeconds` (analysis and preview runs, default 30), `prismWidth` / `prismHeight` (the
  * analysis size of [analysisRunsThirtySeconds], default 640 x 480), `prismUpright` (`false` takes its frames as the
- * sensor delivers them, without the upright turn), `prismOrientation` (`portrait` or
+ * sensor delivers them, without the upright turn), `prismPluginUpright` (`false` keeps the upright turn on the host
+ * instead of asking the plugin for upright frames, roadmap appendix D Q66 (a)), `prismOrientation` (`portrait` or
  * `landscape`, the expected shape of the decoded picture), `prismExpectFocus` (`true` where the lens focuses),
  * `prismHold` (`true` runs [holdsASessionUntilKilled]), `prismRequestPermission` (`true` runs
  * [requestPermissionOpensTheSystemDialog], whose wait `prismPermissionWaitSeconds` defaults to 120).
@@ -65,7 +66,8 @@ import kotlin.math.roundToInt
  * zh-CN: 3-Prism Camera 相机核心的设备检查 (路线图 P2.1 - P2.5), 经相机契约的宿主客户端 ([CameraPluginHost], [CameraSessionClient]) 驱动. 每个用例以
  * 标签 `CameraPluginDeviceIT` 记录关键数值, 设备不处于所需状态时自行跳过. 插件仓库的 `.python/device_camera_core.py` 运行这些用例, 为通知检查结束宿主,
  * 并在 `PERF_START` 与 `PERF_END` 两行之间采样插件 CPU. 参数: `prismSeconds` (分析与预览时长, 默认 30), `prismWidth` / `prismHeight`
- * ([analysisRunsThirtySeconds] 的分析尺寸, 默认 640 x 480), `prismUpright` (`false` 时按传感器方向取帧, 不旋正), `prismOrientation` (`portrait` 或 `landscape`,
+ * ([analysisRunsThirtySeconds] 的分析尺寸, 默认 640 x 480), `prismUpright` (`false` 时按传感器方向取帧, 不旋正), `prismPluginUpright` (`false` 时不请插件
+ * 输出旋正帧, 仍由宿主旋正, 路线图附录 D Q66 (a)), `prismOrientation` (`portrait` 或 `landscape`,
  * 解码后照片应有的形状), `prismExpectFocus` (镜头可对焦时为 `true`), `prismHold` (`true` 时运行 [holdsASessionUntilKilled]), `prismRequestPermission`
  * (`true` 时运行 [requestPermissionOpensTheSystemDialog], 等待时长 `prismPermissionWaitSeconds` 默认 120).
  */
@@ -200,12 +202,15 @@ class CameraPluginSessionDeviceTest {
         val width = arguments.getString("prismWidth")?.toIntOrNull()?.coerceIn(64, 4096) ?: 640
         val height = arguments.getString("prismHeight")?.toIntOrNull()?.coerceIn(64, 4096) ?: 480
         val upright = arguments.getString("prismUpright")?.toBooleanStrictOrNull() ?: true
+        val pluginUpright = arguments.getString("prismPluginUpright")?.toBooleanStrictOrNull() ?: true
         val client = CameraPluginHost.openSession(context, CameraOpenRequest(holderLabel = "prism-perf"), Listener())
         try {
             val available = Semaphore(0)
             val listener = Frames(available)
-            val values = client.startAnalysis(CameraAnalysisRequest(width = width, height = height, upright = upright), listener)
+            val values = client.startAnalysis(CameraAnalysisRequest(width = width, height = height, upright = upright, pluginUpright = pluginUpright), listener)
             var frames = 0
+            var pluginRotated = 0
+            var frameSize = ""
             var firstSeq = -1L
             var lastSeq = 0L
             val sensorToHost = ArrayList<Long>()
@@ -227,6 +232,8 @@ class CameraPluginSessionDeviceTest {
                     if (firstSeq < 0) firstSeq = it.seq
                     lastSeq = it.seq
                     frames++
+                    if (it.pluginRotated) pluginRotated++
+                    frameSize = "${it.width}x${it.height}"
                     it.bitmap.recycle()
                 }
                 val releasedAt = System.nanoTime()
@@ -247,7 +254,8 @@ class CameraPluginSessionDeviceTest {
                     "published=${lastSeq - firstSeq + 1} dropped=${client.dropped} pluginFrames=${state[CameraResultKeys.FRAMES]} pluginDropped=${state[CameraResultKeys.DROPPED]}",
             )
             log(
-                "PERF_SEGMENTS size=${values[CameraResultKeys.WIDTH]}x${values[CameraResultKeys.HEIGHT]} upright=$upright samples=${hostToFrame.size}/$frames " +
+                "PERF_SEGMENTS size=${values[CameraResultKeys.WIDTH]}x${values[CameraResultKeys.HEIGHT]} upright=$upright pluginUpright=$pluginUpright " +
+                    "pluginRotated=$pluginRotated/$frames frame=$frameSize samples=${hostToFrame.size}/$frames " +
                     "sensorToHost=${percentiles(sensorToHost)} hostToFrame=${percentiles(hostToFrame)} copy=${percentiles(copy)} hostToRelease=${percentiles(hostToRelease)}",
             )
             assertTrue("fewer than 5 fps: $fps", fps >= 5.0)

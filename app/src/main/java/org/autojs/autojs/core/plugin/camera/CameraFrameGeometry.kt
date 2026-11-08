@@ -9,7 +9,12 @@ import java.nio.channels.FileChannel
 
 /**
  * The header of one `onFrame` call (3-Prism Camera roadmap appendix C step 3); plain values, so the JVM tests build it.
- * zh-CN: 一次 `onFrame` 调用的头部 (3-Prism Camera 路线图附录 C 第 3 步); 均为普通值, JVM 测试可直接构造.
+ * [width] and [height] are those of the frame in the block, [rotationDegrees] the clockwise turn that still makes it
+ * upright, [appliedRotationDegrees] the turn the plugin already applied (`CameraOptionKeys.OUTPUT_UPRIGHT`, roadmap
+ * appendix D Q66 (a)), null for a frame in the sensor orientation (a plugin that does not know the key).
+ * zh-CN: 一次 `onFrame` 调用的头部 (3-Prism Camera 路线图附录 C 第 3 步); 均为普通值, JVM 测试可直接构造. [width] 与 [height] 是块内帧的尺寸,
+ * [rotationDegrees] 是让它转正还需的顺时针角度, [appliedRotationDegrees] 是插件已施加的旋转 (`CameraOptionKeys.OUTPUT_UPRIGHT`, 路线图附录 D
+ * Q66 (a)); 帧保持传感器方向 (插件不认识该键) 时为 null.
  */
 data class CameraFrameHeader(
     val seq: Long,
@@ -19,7 +24,12 @@ data class CameraFrameHeader(
     val rotationDegrees: Int,
     val timestampNanos: Long,
     val facing: String?,
-)
+    val appliedRotationDegrees: Int? = null,
+) {
+
+    /** The camera's clockwise rotation from upright, whoever turns the frame (the `rotationDegrees` of the script). zh-CN: 相机相对正向的顺时针旋转, 不论由谁旋正 (脚本看到的 `rotationDegrees`). */
+    val cameraRotationDegrees: Int get() = ((appliedRotationDegrees ?: 0) + rotationDegrees) % 360
+}
 
 /**
  * The frame layout a `startAnalysis` answer announced (appendix C step 1) and the checks of `CameraFrameTransport`:
@@ -43,13 +53,30 @@ data class CameraFrameGeometry(
      * zh-CN: [header] 无法使用的原因, 可用时为 null: 检查缓冲序号, 尺寸, 旋转角度与 `seq` 的顺序 (须大于 [lastSeq]). 块是否已被持有由
      * [CameraFrameSlot] 判断.
      */
-    fun checkFrame(header: CameraFrameHeader, lastSeq: Long): String? = when {
-        header.bufferIndex !in 0 until CameraLimits.FRAME_BUFFER_COUNT -> "buffer index ${header.bufferIndex} is outside 0 - ${CameraLimits.FRAME_BUFFER_COUNT - 1}"
-        header.width != width || header.height != height -> "frame size ${header.width}x${header.height} differs from the analysis size ${width}x$height"
-        !isRotation(header.rotationDegrees) -> "rotation ${header.rotationDegrees} is not one of $ROTATION_NAMES"
-        header.seq <= lastSeq -> "seq ${header.seq} does not follow $lastSeq"
-        else -> null
+    fun checkFrame(header: CameraFrameHeader, lastSeq: Long): String? {
+        val applied = header.appliedRotationDegrees
+        return when {
+            header.bufferIndex !in 0 until CameraLimits.FRAME_BUFFER_COUNT -> "buffer index ${header.bufferIndex} is outside 0 - ${CameraLimits.FRAME_BUFFER_COUNT - 1}"
+            applied != null && !isRotation(applied) -> "applied rotation $applied is not one of $ROTATION_NAMES"
+            header.width != frameWidth(applied) || header.height != frameHeight(applied) -> {
+                val turned = if (applied != null && swapsSides(applied)) " turned by $applied (${frameWidth(applied)}x${frameHeight(applied)})" else ""
+                "frame size ${header.width}x${header.height} differs from the analysis size ${width}x$height$turned"
+            }
+            !isRotation(header.rotationDegrees) -> "rotation ${header.rotationDegrees} is not one of $ROTATION_NAMES"
+            header.seq <= lastSeq -> "seq ${header.seq} does not follow $lastSeq"
+            else -> null
+        }
     }
+
+    /**
+     * The width of a frame in a block: the answered width, or the answered height after a quarter turn of the plugin
+     * ([appliedRotationDegrees] 90 or 270, roadmap appendix D Q66 (a)). The byte count stays [byteCount] either way.
+     * zh-CN: 块内帧的宽度: 应答的宽度; 插件转过四分之一圈 ([appliedRotationDegrees] 为 90 或 270, 路线图附录 D Q66 (a)) 时为应答的高度. 字节数总是 [byteCount].
+     */
+    fun frameWidth(appliedRotationDegrees: Int?): Int = if (appliedRotationDegrees != null && swapsSides(appliedRotationDegrees)) height else width
+
+    /** The height of a frame in a block, see [frameWidth]. zh-CN: 块内帧的高度, 见 [frameWidth]. */
+    fun frameHeight(appliedRotationDegrees: Int?): Int = if (appliedRotationDegrees != null && swapsSides(appliedRotationDegrees)) width else height
 
     /**
      * A read-only view of the frame inside [block]: position 0, limit [byteCount]. [block] is never moved, so every view
@@ -100,6 +127,9 @@ data class CameraFrameGeometry(
         const val ROTATION_NAMES = "0, 90, 180, 270"
 
         fun isRotation(degrees: Int): Boolean = degrees == 0 || degrees == 90 || degrees == 180 || degrees == 270
+
+        /** Whether a turn by [degrees] swaps width and height. zh-CN: 旋转 [degrees] 是否交换宽高. */
+        fun swapsSides(degrees: Int): Boolean = degrees == 90 || degrees == 270
 
         /**
          * The geometry of a `startAnalysis` answer, checked: [blockSizes] is null for the frame file path (no `buffers`),

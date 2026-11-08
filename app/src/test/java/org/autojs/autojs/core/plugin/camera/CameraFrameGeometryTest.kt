@@ -27,8 +27,8 @@ class CameraFrameGeometryTest {
 
     private val geometry = CameraFrameGeometry(160, 120)
 
-    private fun header(seq: Long = 1, index: Int = 0, width: Int = 160, height: Int = 120, rotation: Int = 90) =
-        CameraFrameHeader(seq, index, width, height, rotation, 1_000L, CameraContract.FACING_BACK)
+    private fun header(seq: Long = 1, index: Int = 0, width: Int = 160, height: Int = 120, rotation: Int = 90, applied: Int? = null) =
+        CameraFrameHeader(seq, index, width, height, rotation, 1_000L, CameraContract.FACING_BACK, applied)
 
     private fun assertInternal(expectedFragment: String, block: () -> Unit) {
         try {
@@ -76,6 +76,39 @@ class CameraFrameGeometryTest {
         assertTrue(geometry.checkFrame(header(width = 320), 0)!!.contains("frame size"))
         assertTrue(geometry.checkFrame(header(rotation = 45), 0)!!.contains("rotation"))
         assertTrue(geometry.checkFrame(header(seq = 3), lastSeq = 3)!!.contains("does not follow"))
+    }
+
+    @Test
+    fun aFrameThePluginTurnedHasTheAnsweredSidesSwappedAfterAQuarterTurn() {
+        // Roadmap appendix D Q66 (a): the header carries the size in the block and the turn the plugin applied.
+        // zh-CN: 路线图附录 D Q66 (a): 帧头携带块内尺寸与插件已施加的旋转.
+        listOf(90, 270).forEach { applied ->
+            assertNull(geometry.checkFrame(header(width = 120, height = 160, rotation = 0, applied = applied), 0))
+            assertEquals(120, geometry.frameWidth(applied))
+            assertEquals(160, geometry.frameHeight(applied))
+            val unturned = geometry.checkFrame(header(rotation = 0, applied = applied), 0)!!
+            assertTrue(unturned, unturned.contains("frame size 160x120") && unturned.contains("turned by $applied (120x160)"))
+        }
+        listOf(0, 180).forEach { applied ->
+            assertNull(geometry.checkFrame(header(rotation = 0, applied = applied), 0))
+            assertTrue(geometry.checkFrame(header(width = 120, height = 160, rotation = 0, applied = applied), 0)!!.contains("frame size"))
+        }
+        // A frame without the key keeps the answered size, even when its rotation is a quarter turn (an older plugin).
+        // zh-CN: 不带该键的帧保持应答的尺寸, 即使其旋转是四分之一圈 (旧插件).
+        assertEquals(160, geometry.frameWidth(null))
+        assertTrue(geometry.checkFrame(header(width = 120, height = 160, rotation = 90), 0)!!.contains("frame size"))
+        assertTrue(geometry.checkFrame(header(width = 120, height = 160, rotation = 0, applied = 45), 0)!!.contains("applied rotation 45"))
+        // The byte count is the same whichever way the frame stands.
+        // zh-CN: 不论帧朝哪个方向, 字节数都相同.
+        assertEquals(geometry.byteCount, geometry.frameWidth(90) * geometry.frameHeight(90) * CameraLimits.BYTES_PER_PIXEL)
+    }
+
+    @Test
+    fun theCameraRotationIsTheAppliedTurnPlusTheTurnLeft() {
+        assertEquals(90, header(rotation = 90).cameraRotationDegrees)
+        assertEquals(270, header(rotation = 0, applied = 270).cameraRotationDegrees)
+        assertEquals(0, header(rotation = 90, applied = 270).cameraRotationDegrees)
+        assertEquals(180, header(rotation = 90, applied = 90).cameraRotationDegrees)
     }
 
     @Test

@@ -59,6 +59,7 @@ data class CameraAnalysisRequest(
     val fps: Int? = null,
     val upright: Boolean = true,
     val mirror: Boolean = false,
+    val pluginUpright: Boolean = true,
 ) {
 
     fun validated(): CameraAnalysisRequest = also {
@@ -66,11 +67,20 @@ data class CameraAnalysisRequest(
         CameraRequestChecks.fps(fps)
     }
 
+    /**
+     * The `startAnalysis` request. Upright frames ask the plugin to turn them itself (`outputUpright`, roadmap appendix D
+     * Q66 (a)): the turn costs CameraX's native conversion almost nothing, while the host's copy on a slow core took
+     * most of the frame time; [pluginUpright] false (device timings only) keeps the turn on the host. A plugin that does
+     * not know the key ignores it and the host turns its frames as before.
+     * zh-CN: `startAnalysis` 请求. 要旋正的帧请插件自行旋转 (`outputUpright`, 路线图附录 D Q66 (a)): 旋转在 CameraX 的原生转换里几乎不花时间, 而宿主在小核上
+     * 的拷贝占了大部分帧时间; [pluginUpright] 为 false (只用于设备计时) 时仍由宿主旋转. 不认识该键的插件忽略它, 宿主照旧旋正其帧.
+     */
     internal fun toBundle(contractVersion: Int): Bundle = CameraBundles.request(contractVersion) {
         width?.let { putInt(CameraOptionKeys.WIDTH, it) }
         height?.let { putInt(CameraOptionKeys.HEIGHT, it) }
         fps?.let { putInt(CameraOptionKeys.FPS, it) }
         putBoolean(CameraOptionKeys.UPRIGHT, upright)
+        putBoolean(CameraOptionKeys.OUTPUT_UPRIGHT, upright && pluginUpright)
         putBoolean(CameraOptionKeys.MIRROR, mirror)
     }
 }

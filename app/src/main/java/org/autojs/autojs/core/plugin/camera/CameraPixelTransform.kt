@@ -74,12 +74,17 @@ data class CameraPixelTransform(
         val IDENTITY = CameraPixelTransform(0, false)
 
         /**
-         * The transform of an analysis frame: upright by [rotationDegrees] unless [upright] is false (roadmap D19), then
-         * mirrored when [mirror] is true, so a mirrored frame is mirrored as the user sees it.
-         * zh-CN: 分析帧的变换: 除非 [upright] 为 false, 否则按 [rotationDegrees] 旋正 (路线图 D19); [mirror] 为 true 时再镜像, 因此镜像的帧与用户所见一致.
+         * The transform of an analysis frame: upright by [rotationDegrees] (the turn the frame in the block still needs,
+         * 0 once the plugin turned it) unless [upright] is false (roadmap D19), then mirrored when [mirror] is true, so a
+         * mirrored frame is mirrored as the user sees it. With [upright] false a frame the plugin turned by
+         * [appliedRotationDegrees] turns back to the sensor orientation (the host asks the plugin to turn frames only
+         * for upright ones, roadmap appendix D Q66 (a)).
+         * zh-CN: 分析帧的变换: 除非 [upright] 为 false, 否则按 [rotationDegrees] (块内帧还需的旋转, 插件旋正后为 0) 旋正 (路线图 D19); [mirror] 为 true
+         * 时再镜像, 因此镜像的帧与用户所见一致. [upright] 为 false 时, 插件已旋转 [appliedRotationDegrees] 的帧转回传感器方向 (宿主只在要旋正时请插件
+         * 旋转, 路线图附录 D Q66 (a)).
          */
-        fun forFrame(rotationDegrees: Int, upright: Boolean, mirror: Boolean): CameraPixelTransform =
-            CameraPixelTransform(if (upright) rotationDegrees else 0, mirror)
+        fun forFrame(rotationDegrees: Int, upright: Boolean, mirror: Boolean, appliedRotationDegrees: Int? = null): CameraPixelTransform =
+            CameraPixelTransform(if (upright) rotationDegrees else (360 - (appliedRotationDegrees ?: 0)) % 360, mirror)
 
         /**
          * The transform that shows a JPEG of EXIF [orientation] (1 - 8) as intended; any other value is 1. The EXIF

@@ -28,7 +28,9 @@ import java.util.concurrent.TimeUnit
  * (`createBitmap` + `copyPixelsFromBuffer` + [CameraFrameTransport.transformed]), pixel for pixel, through shared memory
  * (API 27+) and through frame files, and each pixel keeps the RGBA bytes of its source. [copyBenchmark] times both ways
  * on the same frames and logs `COPY_BENCH` lines (P50 / P95 milliseconds) under the tag `CameraFrameCopyIT`; argument
- * `prismCopyRounds` (default 90).
+ * `prismCopyRounds` (default 90). [pluginTurnedFramesMatchTheHostTurn] covers frames the plugin already turned (roadmap
+ * appendix D Q66 (a)): the block holds the turned image with its sides swapped after a quarter turn, the host only
+ * mirrors, and the script gets the pixels of the host's own turn.
  *
  * ```
  * adb shell am instrument -w -e class org.autojs.autojs.core.plugin.camera.CameraFrameCopyDeviceTest org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
@@ -37,7 +39,8 @@ import java.util.concurrent.TimeUnit
  * zh-CN: 宿主在真机上的帧拷贝, 不需要插件 (3-Prism Camera 路线图 D19, 附录 D Q63 (a)): 对每种旋转与镜像, [CameraFrameTransport.copy] 得到的 `Bitmap`
  * 与宿主此前的 `Matrix` 绘制 (`createBitmap` + `copyPixelsFromBuffer` + [CameraFrameTransport.transformed]) 逐像素相同, 经共享内存 (API 27+) 与经帧文件
  * 都是如此, 且每个像素保留其源像素的 RGBA 字节. [copyBenchmark] 在相同的帧上为两种做法计时, 以标签 `CameraFrameCopyIT` 记录 `COPY_BENCH` 行 (P50 / P95
- * 毫秒); 参数 `prismCopyRounds` (默认 90).
+ * 毫秒); 参数 `prismCopyRounds` (默认 90). [pluginTurnedFramesMatchTheHostTurn] 覆盖插件已旋正的帧 (路线图附录 D Q66 (a)): 块内是旋转后的图像,
+ * 转过四分之一圈时宽高互换, 宿主只做镜像, 脚本得到的像素与宿主自己旋正时相同.
  */
 class CameraFrameCopyDeviceTest {
 
@@ -72,6 +75,55 @@ class CameraFrameCopyDeviceTest {
             }
         } finally {
             file.delete()
+        }
+    }
+
+    @Test
+    fun pluginTurnedFramesMatchTheHostTurn() {
+        val width = 322
+        val height = 242
+        val sensor = pattern(width, height)
+        val geometry = CameraFrameGeometry(width, height)
+        listOf(0, 90, 180, 270).forEach { applied ->
+            val turned = turn(sensor, width, height, applied)
+            val frameWidth = geometry.frameWidth(applied)
+            val frameHeight = geometry.frameHeight(applied)
+            val file = File(context.cacheDir, "prism-copy-turned.rgba").apply { writeBytes(turned) }
+            try {
+                val transports = buildList {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) add(sharedMemoryTransport(width, height, turned))
+                    add(CameraFrameTransport.open(answer(width, height, null)))
+                }
+                transports.forEach { transport ->
+                    transport.use {
+                        listOf(false, true).forEachIndexed { n, mirror ->
+                            val fd = if (transport.sharedMemory) null else ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                            val pending = frame(n + 1L, n, frameWidth, frameHeight, fd, applied)
+                            assertEquals(null, geometry.checkFrame(pending.header, n.toLong()))
+                            val transform = CameraPixelTransform.forFrame(pending.header.rotationDegrees, upright = true, mirror = mirror, appliedRotationDegrees = applied)
+                            assertEquals(mirror, !transform.isIdentity)
+                            // The pixels the host gave before the plugin turned frames: the Matrix draw of the sensor image.
+                            // zh-CN: 插件旋正之前宿主给出的像素: 传感器图像的 Matrix 绘制.
+                            val hostTurn = CameraPixelTransform(applied, mirror)
+                            val raw = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            raw.copyPixelsFromBuffer(ByteBuffer.wrap(sensor))
+                            val drawn = CameraFrameTransport.transformed(raw, hostTurn)
+                            val copied = transport.copy(pending, transform)
+                            try {
+                                val label = "applied $applied mirror $mirror sharedMemory ${transport.sharedMemory}"
+                                assertEquals("$label width", hostTurn.outputWidth(width, height), copied.width)
+                                assertEquals("$label height", hostTurn.outputHeight(width, height), copied.height)
+                                assertTrue("$label differs from the host turn at ${firstDifference(copied, drawn)}", copied.sameAs(drawn))
+                            } finally {
+                                copied.recycle()
+                                drawn.recycle()
+                            }
+                        }
+                    }
+                }
+            } finally {
+                file.delete()
+            }
         }
     }
 
@@ -164,13 +216,14 @@ class CameraFrameCopyDeviceTest {
         }
     }
 
-    private fun frame(seq: Long, bufferIndex: Int, width: Int, height: Int, fd: ParcelFileDescriptor?): CameraPendingFrame {
+    private fun frame(seq: Long, bufferIndex: Int, width: Int, height: Int, fd: ParcelFileDescriptor?, applied: Int? = null): CameraPendingFrame {
         val bundle = Bundle().apply {
             putLong(CameraFrameKeys.SEQ, seq)
             putInt(CameraFrameKeys.BUFFER_INDEX, bufferIndex)
             putInt(CameraFrameKeys.WIDTH, width)
             putInt(CameraFrameKeys.HEIGHT, height)
             putInt(CameraFrameKeys.ROTATION_DEGREES, 0)
+            applied?.let { putInt(CameraFrameKeys.APPLIED_ROTATION_DEGREES, it) }
             fd?.let { putParcelable(CameraFrameKeys.FRAME_FD, it) }
         }
         return CameraPendingFrame.of(bundle) ?: throw AssertionError("incomplete frame header")
@@ -191,6 +244,18 @@ class CameraFrameCopyDeviceTest {
                 bytes[at + 3] = 0xff.toByte()
             }
             return bytes
+        }
+
+        /** [bytes] (RGBA, [width] x [height]) turned clockwise by [rotation], as the plugin's CameraX output gives it. zh-CN: 把 [bytes] 顺时针旋转 [rotation], 与插件 CameraX 输出相同. */
+        fun turn(bytes: ByteArray, width: Int, height: Int, rotation: Int): ByteArray {
+            val transform = CameraPixelTransform(rotation, false)
+            val outWidth = transform.outputWidth(width, height)
+            val out = ByteArray(bytes.size)
+            for (y in 0 until height) for (x in 0 until width) {
+                val (ox, oy) = transform.map(x, y, width, height)
+                System.arraycopy(bytes, (y * width + x) * 4, out, (oy * outWidth + ox) * 4, 4)
+            }
+            return out
         }
 
         fun firstDifference(a: Bitmap, b: Bitmap): String {

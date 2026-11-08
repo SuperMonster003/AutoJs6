@@ -156,6 +156,7 @@ class CameraFrameTransportInstrumentedTest {
                     val indices = ArrayList<Int>()
                     var lastSeq = 0L
                     var litFrames = 0
+                    var applied: Int? = null
                     val startedAt = System.nanoTime()
                     repeat(FRAME_COUNT) { n ->
                         val bundle = frames.poll(FRAME_TIMEOUT_SECONDS, TimeUnit.SECONDS) ?: fail("no frame ${n + 1} within $FRAME_TIMEOUT_SECONDS s")
@@ -166,10 +167,14 @@ class CameraFrameTransportInstrumentedTest {
                         lastSeq = header.seq
                         seqs += header.seq
                         indices += header.bufferIndex
-                        val bitmap = transport.copy(pending, CameraPixelTransform.forFrame(header.rotationDegrees, upright = false, mirror = false))
+                        // The request asks outputUpright (roadmap appendix D Q66 (a)): a newer plugin turns the frame, an older one
+                        // sends the sensor image; the frame keeps the size of its header either way.
+                        // zh-CN: 请求带 outputUpright (路线图附录 D Q66 (a)): 新插件旋正帧, 旧插件发送传感器图像; 两种情况帧都保持帧头的尺寸.
+                        applied = header.appliedRotationDegrees
+                        val bitmap = transport.copy(pending, CameraPixelTransform.IDENTITY)
                         try {
-                            assertEquals(geometry.width, bitmap.width)
-                            assertEquals(geometry.height, bitmap.height)
+                            assertEquals(geometry.frameWidth(header.appliedRotationDegrees), bitmap.width)
+                            assertEquals(geometry.frameHeight(header.appliedRotationDegrees), bitmap.height)
                             if (isLit(bitmap)) litFrames++
                         } finally {
                             bitmap.recycle()
@@ -179,7 +184,7 @@ class CameraFrameTransportInstrumentedTest {
                     }
                     val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
                     val reused = indices.groupingBy { it }.eachCount()
-                    Log.i(TAG, "blocks=${blocks.size} sizes=$sizes geometry=${geometry.width}x${geometry.height} stride=${geometry.rowStride} seq=$seqs index=$indices reuse=$reused lit=$litFrames/$FRAME_COUNT elapsed=${elapsedMillis}ms")
+                    Log.i(TAG, "blocks=${blocks.size} sizes=$sizes geometry=${geometry.width}x${geometry.height} applied=$applied stride=${geometry.rowStride} seq=$seqs index=$indices reuse=$reused lit=$litFrames/$FRAME_COUNT elapsed=${elapsedMillis}ms")
                     synchronized(outstanding) { assertTrue(violations.joinToString(), violations.isEmpty()) }
                     assertEquals("every block carries frames: $reused", CameraLimits.FRAME_BUFFER_COUNT, reused.size)
                     assertTrue("a block is reused after releaseFrame: $reused", reused.values.any { it >= 2 })

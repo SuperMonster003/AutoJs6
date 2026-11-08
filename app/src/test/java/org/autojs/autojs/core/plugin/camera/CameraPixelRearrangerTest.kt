@@ -42,6 +42,36 @@ class CameraPixelRearrangerTest {
     }
 
     @Test
+    fun aFrameThePluginTurnedComesOutAsTheHostTurnedOne() {
+        // Roadmap appendix D Q66 (a): an older plugin sends the sensor image (the host turns and mirrors it), a newer one
+        // the image turned by the applied rotation (the host only mirrors it, or turns it back without upright). Both
+        // give the script the same pixels.
+        // zh-CN: 路线图附录 D Q66 (a): 旧插件发送传感器图像 (宿主旋正并镜像), 新插件发送已按施加角度旋转的图像 (宿主只镜像, 不旋正时转回). 两者给脚本的像素相同.
+        val sizes = listOf(4 to 3, 5 to 5, 33 to 37, 640 to 480 / 16 + 3)
+        sizes.forEach { (w, h) ->
+            val geometry = CameraFrameGeometry(w, h)
+            val sensor = frame(w, h, salt = 11)
+            listOf(0, 90, 180, 270).forEach { rotation ->
+                val turned = CameraPixelRearranger(w, h).rearrange(IntBuffer.wrap(sensor), CameraPixelTransform(rotation, false)).copyOf()
+                val frameW = geometry.frameWidth(rotation)
+                val frameH = geometry.frameHeight(rotation)
+                assertEquals(CameraPixelTransform(rotation, false).outputWidth(w, h), frameW)
+                listOf(true, false).forEach { upright ->
+                    listOf(false, true).forEach { mirror ->
+                        val label = "${w}x$h rotation $rotation upright $upright mirror $mirror"
+                        val oldTransform = CameraPixelTransform.forFrame(rotation, upright, mirror)
+                        val expected = CameraPixelRearranger(w, h).rearrange(IntBuffer.wrap(sensor), oldTransform).copyOf()
+                        val newTransform = CameraPixelTransform.forFrame(0, upright, mirror, appliedRotationDegrees = rotation)
+                        val actual = if (newTransform.isIdentity) turned else CameraPixelRearranger(frameW, frameH).rearrange(IntBuffer.wrap(turned), newTransform)
+                        assertEquals(label, oldTransform.outputWidth(w, h), newTransform.outputWidth(frameW, frameH))
+                        assertArrayEquals(label, expected, actual)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun aThreeByTwoFrameMatchesTheHandWrittenTurns() {
         // a b c
         // d e f

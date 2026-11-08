@@ -61,6 +61,7 @@ internal class CameraPendingFrame(val header: CameraFrameHeader, frameFd: Parcel
                 rotationDegrees = CameraBundles.intOf(frame, CameraFrameKeys.ROTATION_DEGREES) ?: 0,
                 timestampNanos = CameraBundles.longOf(frame, CameraFrameKeys.TIMESTAMP_NANOS) ?: 0L,
                 facing = frame.getString(CameraFrameKeys.FACING),
+                appliedRotationDegrees = CameraBundles.intOf(frame, CameraFrameKeys.APPLIED_ROTATION_DEGREES),
             )
             return CameraPendingFrame(header, fd)
         }
@@ -86,30 +87,39 @@ internal class CameraFrameTransport private constructor(
     /** Whether frames travel through shared memory (false: frame files). zh-CN: 帧是否经共享内存传输 (false 表示帧文件). */
     val sharedMemory: Boolean get() = source is SharedMemorySource
 
-    /** Reused by every [copy] of this run (guarded by the lock of [copy]). zh-CN: 本次分析的每次 [copy] 复用 (受 [copy] 的锁保护). */
-    private val rearranger = CameraPixelRearranger(geometry.width, geometry.height)
+    /**
+     * Reused by every [copy] of this run while the frame size stays (guarded by the lock of [copy]); frames the plugin
+     * turned swap their sides when the display turns (roadmap appendix D Q66 (a)).
+     * zh-CN: 帧尺寸不变时本次分析的每次 [copy] 复用 (受 [copy] 的锁保护); 插件旋正的帧在屏幕转向时会交换宽高 (路线图附录 D Q66 (a)).
+     */
+    private var rearranger: CameraPixelRearranger? = null
+
+    private fun rearrangerFor(width: Int, height: Int): CameraPixelRearranger =
+        rearranger?.takeIf { it.width == width && it.height == height } ?: CameraPixelRearranger(width, height).also { rearranger = it }
 
     /**
      * Copies [frame] into a new `Bitmap` with [transform] applied; the caller owns the result. Must not run after
      * [frame] was released. Throws `SESSION_CLOSED` after [close]. One `Bitmap` per frame: the identity copies the
      * block as it is, any other transform moves the pixels in one pass into a reused array first ([CameraPixelRearranger],
-     * roadmap appendix D Q63 (a)), the same pixels the `Matrix` draw of [transformed] gives.
+     * roadmap appendix D Q63 (a)), the same pixels the `Matrix` draw of [transformed] gives. The size is that of the
+     * frame header (the answered size, its sides swapped for a frame the plugin turned by a quarter turn), which
+     * [CameraFrameGeometry.checkFrame] accepted.
      * zh-CN: 把 [frame] 拷贝到新的 `Bitmap` 并应用 [transform]; 结果归调用方所有. 不得在 [frame] 归还之后调用. [close] 之后抛出 `SESSION_CLOSED`. 每帧只
      * 创建一个 `Bitmap`: 恒等变换直接拷贝帧块, 其他变换先一趟把像素移入复用数组 ([CameraPixelRearranger], 路线图附录 D Q63 (a)), 结果与 [transformed]
-     * 的 `Matrix` 绘制相同.
+     * 的 `Matrix` 绘制相同. 尺寸取帧头的尺寸 (应答的尺寸, 插件转过四分之一圈的帧宽高互换), 已经 [CameraFrameGeometry.checkFrame] 检查.
      */
     @Synchronized
     fun copy(frame: CameraPendingFrame, transform: CameraPixelTransform): Bitmap {
         if (closed) throw CameraErrorMapper.failure(CameraErrorCodes.SESSION_CLOSED, "the analysis has stopped")
-        val width = geometry.width
-        val height = geometry.height
+        val width = geometry.frameWidth(frame.header.appliedRotationDegrees)
+        val height = geometry.frameHeight(frame.header.appliedRotationDegrees)
         val pixels = source.view(frame)
         val bitmap = Bitmap.createBitmap(transform.outputWidth(width, height), transform.outputHeight(width, height), Bitmap.Config.ARGB_8888)
         try {
             if (transform.isIdentity) {
                 bitmap.copyPixelsFromBuffer(pixels)
             } else {
-                bitmap.copyPixelsFromBuffer(IntBuffer.wrap(rearranger.rearrange(CameraPixelRearranger.pixelsOf(pixels), transform)))
+                bitmap.copyPixelsFromBuffer(IntBuffer.wrap(rearrangerFor(width, height).rearrange(CameraPixelRearranger.pixelsOf(pixels), transform)))
             }
         } catch (t: Throwable) {
             bitmap.recycle()
