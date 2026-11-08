@@ -2,7 +2,7 @@
 
 Usage: py -3.12 -I tools/mediastudio/device_microphone_permission_check.py -s SERIAL --state DIR status
        py -3.12 -I tools/mediastudio/device_microphone_permission_check.py -s SERIAL --state DIR revoke
-       py -3.12 -I tools/mediastudio/device_microphone_permission_check.py -s SERIAL --state DIR run --runtime rhino|node|bun --expect allow|deny|granted
+       py -3.12 -I tools/mediastudio/device_microphone_permission_check.py -s SERIAL --state DIR run --runtime rhino|node|bun --expect allow|deny|granted [--method video]
        py -3.12 -I tools/mediastudio/device_microphone_permission_check.py -s SERIAL --state DIR restore
 
 - status: whether AutoJs6 (user 0) holds RECORD_AUDIO, with its permission flags.
@@ -15,6 +15,8 @@ Usage: py -3.12 -I tools/mediastudio/device_microphone_permission_check.py -s SE
   device: --expect allow (PASS when the recording is saved and the permission is granted afterwards), --expect deny
   (PASS when the call fails with PERMISSION_DENIED, the message points to Android settings and the permission stays
   denied); --expect granted runs with the permission already held (PASS when the recording is saved, no dialog).
+  --method video (Rhino only, Q130 (a)) calls images.requestScreenCapture first (Android's screen capture dialog, also
+  confirmed on the device) and records with video.record({audio: 'microphone'}); allow also needs an audio track.
 - restore: puts RECORD_AUDIO and its user-set / user-fixed flags back as saved, deletes the recordings with their
   MediaStore rows and the pushed scripts.
 
@@ -30,6 +32,8 @@ zh-CN: 在设备上检查 audio.record 的麦克风权限申请 (3-Slate Studio 
   autojs6:audio; 或 Bun 的 host.audio, 授权 mediastudio.control 与 screen.record.microphone 只在本次运行时设置, 之后还原). 缺少权限时
   AutoJs6 弹出 Android 权限对话框, 由运行检查的人在设备上作答: --expect allow (录音已保存且之后已获得权限为 PASS), --expect deny
   (调用失败于 PERMISSION_DENIED, 消息指引到系统设置且权限仍未授予为 PASS); --expect granted 在已持有权限时运行 (录音已保存且无对话框为 PASS).
+  --method video (仅 Rhino, Q130 (a)) 先调用 images.requestScreenCapture (Android 的屏幕捕获对话框, 同样在设备上确认), 再用
+  video.record({audio: 'microphone'}) 录制; allow 还要求有音轨.
 - restore: 按保存的状态还原 RECORD_AUDIO 及其 user-set / user-fixed 标志, 删除录音 (连同 MediaStore 记录) 与推送的脚本.
 
 本脚本不回答任何对话框, 也不点按屏幕. 输出: 每项 PASS / FAIL / INFO 与关键数值. 宿主 APK 的安装与还原由调用方负责 (例如 3-Slate Studio
@@ -71,6 +75,38 @@ try {
     r.code = e.code === undefined || e.code === null ? null : String(e.code);
     r.name = String(e.name);
     r.isMediaStudioError = e instanceof audio.MediaStudioError;
+    r.message = String(e.message || e).slice(0, 400);
+}
+r.millis = Date.now() - started;
+files.write(OUT, JSON.stringify(r));
+"""
+
+# video.record with microphone sound (Q130 (a)): the screen capture dialog first, then the microphone permission dialog.
+# zh-CN: 带麦克风声音的 video.record (Q130 (a)): 先是屏幕捕获对话框, 然后是麦克风权限对话框.
+RHINO_VIDEO_JS = """
+var OUT = "@@OUT@@", PATH = "@@PATH@@", MILLIS = @@MILLIS@@;
+var r = {};
+try {
+    r.capture = Boolean(images.requestScreenCapture());
+} catch (e) {
+    r.capture = false;
+    r.captureError = String(e.message || e).slice(0, 200);
+}
+var started = Date.now();
+try {
+    var recording = video.record(PATH, { audio: 'microphone' });
+    r.startedMillis = Date.now() - started;
+    sleep(MILLIS);
+    var result = recording.stop();
+    r.ok = true;
+    r.durationMillis = result.durationMillis;
+    r.sizeBytes = result.sizeBytes;
+    r.hasAudio = Boolean(result.audio);
+} catch (e) {
+    r.ok = false;
+    r.code = e.code === undefined || e.code === null ? null : String(e.code);
+    r.name = String(e.name);
+    r.isMediaStudioError = e instanceof video.MediaStudioError;
     r.message = String(e.message || e).slice(0, 400);
 }
 r.millis = Date.now() - started;
@@ -141,9 +177,9 @@ def cmd_revoke(args):
     base.report("PASS" if now is False else "FAIL", "revoke", f"granted {now}, flags {now_flags}")
 
 
-def run_rhino(serial, path):
+def run_rhino(serial, path, method):
     out = f"{base.REMOTE}/micperm-rhino.json"
-    source = base.fill(RHINO_JS, OUT=out, PATH=path, MILLIS=RECORD_MILLIS)
+    source = base.fill(RHINO_VIDEO_JS if method == "video" else RHINO_JS, OUT=out, PATH=path, MILLIS=RECORD_MILLIS)
     return base.run_script(serial, "micperm-rhino", source, timeout=240)
 
 
@@ -165,7 +201,10 @@ def run_runtime(serial, runtime, path):
 
 
 def cmd_run(args):
-    serial, runtime, expect = args.serial, args.runtime, args.expect
+    serial, runtime, expect, method = args.serial, args.runtime, args.expect, args.method
+    if method == "video" and runtime != "rhino":
+        base.report("FAIL", "precondition", "--method video runs on Rhino only")
+        return
     granted, flags = permission_state(serial)
     base.report("INFO", "before", f"granted {granted}, flags {flags}")
     if expect == "granted" and not granted:
@@ -177,8 +216,11 @@ def cmd_run(args):
     if runtime != "rhino" and base.installed_version(serial, base.RUNTIMES[runtime]) is None:
         base.report("FAIL", f"{runtime}.runtime", "not installed")
         return
-    path = f"{base.REMOTE}/micperm-{runtime}-{time.strftime('%Y%m%d%H%M%S')}.m4a"
+    extension = "mp4" if method == "video" else "m4a"
+    path = f"{base.REMOTE}/micperm-{runtime}-{method}-{time.strftime('%Y%m%d%H%M%S')}.{extension}"
     base.adb(serial, "shell", "mkdir", "-p", base.REMOTE, check=False)
+    if method == "video":
+        print(f"WAIT {runtime}: confirm the screen capture dialog on {serial} first", flush=True)
     if expect != "granted":
         answer = "Allow (While using the app)" if expect == "allow" else "Deny (Don't allow)"
         print(f"WAIT {runtime}: answer the microphone permission dialog of AutoJs6 on {serial} with {answer}", flush=True)
@@ -188,7 +230,7 @@ def cmd_run(args):
             saved = base.set_bun_grants(serial, {"mediastudio.control": "true", "screen.record.microphone": "true"})
             if saved is None:
                 return
-        result = run_rhino(serial, path) if runtime == "rhino" else run_runtime(serial, runtime, path)
+        result = run_rhino(serial, path, method) if runtime == "rhino" else run_runtime(serial, runtime, path)
     finally:
         if saved is not None:
             base.set_bun_grants(serial, saved)
@@ -196,17 +238,23 @@ def cmd_run(args):
     if not result:
         base.report("FAIL", f"{runtime}.record", f"no answer from the script; permission now granted {after}")
         return
+    if method == "video":
+        base.report("PASS" if result.get("capture") else "FAIL", "rhino.video.capture",
+                    "screen capture granted" if result.get("capture") else f"no capture session {result.get('captureError')}")
     detail = (f"ok {result.get('ok')}, code {result.get('code')}, startedMillis {result.get('startedMillis')}, "
               f"durationMillis {result.get('durationMillis')}, sizeBytes {result.get('sizeBytes')}, millis {result.get('millis')}, "
               f"granted after {after}, flags {after_flags}")
+    if method == "video":
+        detail += f", hasAudio {result.get('hasAudio')}"
     if expect in ("allow", "granted"):
-        ok = bool(result.get("ok")) and (result.get("durationMillis") or 0) >= RECORD_MILLIS * 3 // 4 and after is True
+        ok = bool(result.get("ok")) and (result.get("durationMillis") or 0) >= RECORD_MILLIS * 3 // 4 and after is True \
+            and (method != "video" or result.get("hasAudio") is True)
     else:
         message = result.get("message") or ""
         ok = (not result.get("ok")) and result.get("code") == "PERMISSION_DENIED" and SETTINGS_HINT in message \
             and result.get("isMediaStudioError") is True and after is False
         detail += f", message {message[:240]!r}"
-    base.report("PASS" if ok else "FAIL", f"{runtime}.{expect}", detail)
+    base.report("PASS" if ok else "FAIL", f"{runtime}.{method}.{expect}", detail)
 
 
 def cmd_restore(args):
@@ -247,6 +295,8 @@ def main():
     run = commands.add_parser("run")
     run.add_argument("--runtime", choices=("rhino", "node", "bun"), default="rhino")
     run.add_argument("--expect", choices=("allow", "deny", "granted"), required=True)
+    run.add_argument("--method", choices=("audio", "video"), default="audio",
+                     help="video: Rhino video.record with microphone sound after images.requestScreenCapture (Q130 (a))")
     commands.add_parser("restore")
     args = parser.parse_args()
     {"status": cmd_status, "revoke": cmd_revoke, "run": cmd_run, "restore": cmd_restore}[args.command](args)
