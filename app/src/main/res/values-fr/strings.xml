@@ -1098,6 +1098,10 @@
     <string name="summary_plugin_launcher_icon_hidden">Masquer ce plugin dans le lanceur</string>
     <string name="summary_plugin_launcher_icon_shown">Autoriser ce plugin à apparaître dans le lanceur</string>
     <string name="summary_plugin_no_launch_page">Le plugin actuel n\'a pas de page de lancement</string>
+    <string name="summary_plugin_settings_page_default">Ouvrir la page de paramètres fournie par ce plugin</string>
+    <string name="summary_plugin_settings_page_mcp_server">Port, accès réseau, jeton, groupes d\'outils</string>
+    <string name="summary_plugin_settings_page_terminal">Taille du texte, couleurs et police du terminal, intégration Node.js, notifications de fin de commande</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">Préréglage par défaut, mode d\'accès, groupes d\'outils, limites, saisie vocale, bulle flottante, alertes</string>
     <string name="summary_reconnect_client">\"Reconnecter\" coupe cette connexion et laisse VSCode la rétablir automatiquement (extension 1.1.0+); \"Déconnecter\" la ferme sans reconnexion automatique</string>
     <string name="summary_reconnect_on_network_change">Pendant la reconnexion, réessayer immédiatement dès qu\'un réseau devient disponible</string>
     <string name="summary_record_explorer_recent_history">Affiche sur la page \"Récents\" du menu du chemin les répertoires et fichiers consultés récemment, 10 de chaque (les répertoires nécessitent aussi \"Enregistrer les dossiers\"). Aucun enregistrement tant que cette option est désactivée</string>
@@ -2843,6 +2847,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">Incompatible avec 16 KB</string>
     <string name="text_plugin_official">Officiel</string>
     <string name="text_plugin_online_source">Source de plugins en ligne</string>
+    <string name="text_plugin_open_settings_page">Ouvrir les paramètres du plugin</string>
     <string name="text_plugin_package_check_failed">Échec de la vérification du paquet</string>
     <string name="text_plugin_package_check_install_not_started">L\'installation n\'a pas été lancée.</string>
     <string name="text_plugin_package_problem_abi_mismatch">Le paquet ne prend en charge que %1$s, alors que cet appareil prend en charge %2$s.</string>

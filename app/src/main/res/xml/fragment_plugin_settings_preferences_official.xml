@@ -7,6 +7,13 @@
         app:title="@string/text_launch">
 
         <org.autojs.autojs.theme.preference.MaterialPreference
+            app:key="plugin_settings_page"
+            app:isPreferenceVisible="false"
+            app:layout="@layout/preference_custom"
+            app:title="@string/text_plugin_open_settings_page"
+            app:summary="@string/summary_plugin_settings_page_default" />
+
+        <org.autojs.autojs.theme.preference.MaterialPreference
             app:key="plugin_launch_page"
             app:layout="@layout/preference_custom"
             app:title="@string/text_plugin_jump_to_launch_page"

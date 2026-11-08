@@ -1100,6 +1100,10 @@
     <string name="summary_plugin_launcher_icon_hidden">런처에서 이 플러그인 숨기기</string>
     <string name="summary_plugin_launcher_icon_shown">이 플러그인이 런처에 표시되도록 허용</string>
     <string name="summary_plugin_no_launch_page">현재 플러그인에는 시작 페이지가 없습니다</string>
+    <string name="summary_plugin_settings_page_default">이 플러그인 자체의 설정 페이지를 엽니다</string>
+    <string name="summary_plugin_settings_page_mcp_server">포트, 네트워크 접근, 토큰, 도구 그룹</string>
+    <string name="summary_plugin_settings_page_terminal">글자 크기, 터미널 색상과 글꼴, Node.js 연동, 명령 완료 알림</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">기본 프리셋, 작업 권한, 도구 그룹, 실행 한도, 음성 입력, 플로팅 볼, 알림</string>
     <string name="summary_reconnect_client">\"다시 연결\"은 이 연결을 끊고 VSCode가 자동으로 다시 연결하도록 합니다 (확장 1.1.0+); \"연결 끊기\"는 자동 재연결 없이 연결을 닫습니다</string>
     <string name="summary_reconnect_on_network_change">재연결 중 네트워크를 사용할 수 있게 되면 즉시 재시도합니다</string>
     <string name="summary_record_explorer_recent_history">경로 메뉴의 \"최근 항목\" 페이지에 최근 사용한 디렉터리와 파일을 각각 최대 10개까지 표시합니다 (디렉터리는 \"폴더 기록\"도 켜야 합니다). 꺼져 있는 동안에는 기록하지 않습니다</string>
@@ -2845,6 +2849,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">16 KB 호환되지 않음</string>
     <string name="text_plugin_official">공식</string>
     <string name="text_plugin_online_source">온라인 플러그인 소스</string>
+    <string name="text_plugin_open_settings_page">플러그인 설정 페이지 열기</string>
     <string name="text_plugin_package_check_failed">패키지 검사를 통과하지 못했습니다</string>
     <string name="text_plugin_package_check_install_not_started">설치를 시작하지 않았습니다.</string>
     <string name="text_plugin_package_problem_abi_mismatch">이 패키지는 %1$s만 지원하지만 이 기기는 %2$s를 지원합니다.</string>

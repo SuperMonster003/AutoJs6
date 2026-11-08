@@ -1099,6 +1099,10 @@
     <string name="summary_plugin_launcher_icon_hidden">このプラグインをランチャーから非表示にする</string>
     <string name="summary_plugin_launcher_icon_shown">このプラグインをランチャーに表示する</string>
     <string name="summary_plugin_no_launch_page">現在のプラグインには起動ページがありません</string>
+    <string name="summary_plugin_settings_page_default">このプラグイン自身の設定ページを開きます</string>
+    <string name="summary_plugin_settings_page_mcp_server">ポート, ネットワークアクセス, トークン, ツールグループ</string>
+    <string name="summary_plugin_settings_page_terminal">文字サイズ, 端末の配色とフォント, Node.js 連携, コマンド完了の通知</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">既定のプリセット, 操作権限, ツールグループ, 実行上限, 音声入力, フローティングボール, 通知</string>
     <string name="summary_reconnect_client">\"再接続\" はこの接続を切断し, VSCode に自動的に再確立させます (拡張機能 1.1.0+); \"切断\" は自動再接続なしで接続を閉じます</string>
     <string name="summary_reconnect_on_network_change">再接続中にネットワークが利用可能になったら直ちに再試行します</string>
     <string name="summary_record_explorer_recent_history">パスメニューの \"最近使用\" ページに最近使用したディレクトリとファイルを各 10 件まで表示します (ディレクトリは \"フォルダーを記録\" もオンにする必要があります). オフの間は記録しません</string>
@@ -2844,6 +2848,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">16 KB 非対応</string>
     <string name="text_plugin_official">公式</string>
     <string name="text_plugin_online_source">オンラインプラグインソース</string>
+    <string name="text_plugin_open_settings_page">プラグインの設定ページを開く</string>
     <string name="text_plugin_package_check_failed">パッケージの検査に失敗しました</string>
     <string name="text_plugin_package_check_install_not_started">インストールは開始されていません.</string>
     <string name="text_plugin_package_problem_abi_mismatch">このパッケージは %1$s のみに対応しています. このデバイスは %2$s に対応しています.</string>

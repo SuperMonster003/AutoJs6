@@ -1094,6 +1094,10 @@
     <string name="summary_plugin_launcher_icon_hidden">在启动器中隐藏此插件</string>
     <string name="summary_plugin_launcher_icon_shown">允许此插件显示在启动器中</string>
     <string name="summary_plugin_no_launch_page">当前插件没有启动页</string>
+    <string name="summary_plugin_settings_page_default">打开此插件自身的设置页</string>
+    <string name="summary_plugin_settings_page_mcp_server">端口, 网络访问, 令牌, 工具分组</string>
+    <string name="summary_plugin_settings_page_terminal">字体大小, 终端配色与字体, Node.js 集成, 命令完成通知</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">默认预设, 操作权限, 工具组, 运行上限, 语音输入, 悬浮球, 提醒</string>
     <string name="summary_reconnect_client">\"重新连接\" 断开此连接并由 VSCode 自动重新建立 (需插件 1.1.0+); \"断开连接\" 关闭连接且不再自动重连</string>
     <string name="summary_reconnect_on_network_change">重连期间, 网络恢复可用时立即重试</string>
     <string name="summary_record_explorer_recent_history">在路径菜单的 \"最近访问\" 页列出最近访问的目录与文件, 各保留 10 条 (目录还需打开 \"记录文件夹\"). 关闭后不再记录</string>
@@ -2840,6 +2844,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">不兼容 16 KB</string>
     <string name="text_plugin_official">官方</string>
     <string name="text_plugin_online_source">在线插件来源</string>
+    <string name="text_plugin_open_settings_page">打开插件设置页</string>
     <string name="text_plugin_package_check_failed">安装包检查未通过</string>
     <string name="text_plugin_package_check_install_not_started">未开始安装.</string>
     <string name="text_plugin_package_problem_abi_mismatch">安装包只支持 %1$s, 本设备支持 %2$s.</string>

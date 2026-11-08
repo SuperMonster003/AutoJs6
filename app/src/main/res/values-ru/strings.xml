@@ -1098,6 +1098,10 @@
     <string name="summary_plugin_launcher_icon_hidden">Скрыть плагин из лаунчера</string>
     <string name="summary_plugin_launcher_icon_shown">Разрешить отображение плагина в лаунчере</string>
     <string name="summary_plugin_no_launch_page">У текущего плагина нет страницы запуска</string>
+    <string name="summary_plugin_settings_page_default">Открыть собственную страницу настроек этого плагина</string>
+    <string name="summary_plugin_settings_page_mcp_server">Порт, доступ к сети, токен, группы инструментов</string>
+    <string name="summary_plugin_settings_page_terminal">Размер текста, цвета и шрифт терминала, интеграция Node.js, уведомления о завершении команд</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">Предустановка по умолчанию, режим доступа, группы инструментов, лимиты, голосовой ввод, плавающая кнопка, оповещения</string>
     <string name="summary_reconnect_client">\"Переподключить\" разрывает это соединение и позволяет VSCode восстановить его автоматически (расширение 1.1.0+); \"Отключить\" закрывает его без автоматического переподключения</string>
     <string name="summary_reconnect_on_network_change">Во время переподключения повторять попытку сразу, как только сеть станет доступна</string>
     <string name="summary_record_explorer_recent_history">Показывать на странице \"Недавние\" меню пути недавно открытые каталоги и файлы, по 10 каждого вида (для каталогов нужно также включить \"Запоминать папки\"). Пока параметр выключен, ничего не записывается</string>
@@ -2843,6 +2847,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">Несовместимо с 16 KB</string>
     <string name="text_plugin_official">Официальный</string>
     <string name="text_plugin_online_source">Источник онлайн-плагинов</string>
+    <string name="text_plugin_open_settings_page">Открыть настройки плагина</string>
     <string name="text_plugin_package_check_failed">Проверка пакета не пройдена</string>
     <string name="text_plugin_package_check_install_not_started">Установка не начата.</string>
     <string name="text_plugin_package_problem_abi_mismatch">Пакет поддерживает только %1$s, а это устройство поддерживает %2$s.</string>

@@ -33,6 +33,7 @@ import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DialogUtils.toggleActionButtonAbilityByItems
 import org.autojs.autojs.util.DialogUtils.toggleContentViewByItems
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
+import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.PreferenceUtils.setButtonColorVisualEnabledWith
 import org.autojs.autojs.util.PreferenceUtils.setSummaryColorVisualEnabledWith
 import org.autojs.autojs.util.PreferenceUtils.setTitleColorVisualEnabledWith
@@ -60,6 +61,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
 
     private lateinit var ignoredVersionSummaries: MutableList<String>
 
+    private lateinit var settingsPagePreference: MaterialPreference
     private lateinit var launchPagePreference: MaterialPreference
     private lateinit var visibilityPreference: ThemeColorSwitchPreference
     private lateinit var launcherIconPreference: ThemeColorSwitchPreference
@@ -247,6 +249,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
     }
 
     private fun bindPreferences() {
+        settingsPagePreference = requireNotNull(findPreference(KEY_PLUGIN_SETTINGS_PAGE))
         launchPagePreference = requireNotNull(findPreference(KEY_PLUGIN_LAUNCH_PAGE))
         visibilityPreference = requireNotNull(findPreference(KEY_PLUGIN_VISIBILITY))
         launcherIconPreference = requireNotNull(findPreference(KEY_PLUGIN_LAUNCHER_ICON))
@@ -332,6 +335,20 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
                 }
             }
             false
+        }
+
+        settingsPagePreference.setOnPreferenceClickListener {
+            val context = requireContext()
+            val entry = PluginSettingsEntryResolver.resolve(packageName, AndroidPluginEntryQueries(context)).settings
+            if (entry == null) {
+                ViewUtils.showToast(context, R.string.text_unavailable, true)
+                refreshAllSummaries()
+                return@setOnPreferenceClickListener true
+            }
+            entry.toIntent().startSafely(context, true) { error ->
+                ViewUtils.showToast(context, error.message ?: context.getString(R.string.text_unavailable), true)
+            }
+            true
         }
 
         launchPagePreference.setOnPreferenceClickListener {
@@ -648,9 +665,13 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
 
     private fun refreshAllSummaries() {
         val context = requireContext()
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+        // The plugin's own settings page (feedback-680 P12): meta-data > official contract, then the launch page.
+        val entries = PluginSettingsEntryResolver.resolve(packageName, AndroidPluginEntryQueries(context))
+        settingsPagePreference.isVisible = entries.showsSettingsRow
+        settingsPagePreference.summary = getString(PluginSettingsEntryResolver.summaryOf(packageName))
+        launchPagePreference.isVisible = entries.showsLaunchRow
 
-        val hasLaunchIntent = launchIntent != null
+        val hasLaunchIntent = entries.launchRowEnabled
         launchPagePreference.setTitleColorVisualEnabledWith { hasLaunchIntent }
         launchPagePreference.setSummaryColorVisualEnabledWith { hasLaunchIntent }
         launchPagePreference.summary = when (hasLaunchIntent) {
@@ -1266,6 +1287,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
     )
 
     companion object {
+        private const val KEY_PLUGIN_SETTINGS_PAGE = "plugin_settings_page"
         private const val KEY_PLUGIN_LAUNCH_PAGE = "plugin_launch_page"
         private const val KEY_PLUGIN_VISIBILITY = "plugin_visibility"
         private const val KEY_PLUGIN_LAUNCHER_ICON = "plugin_launcher_icon"

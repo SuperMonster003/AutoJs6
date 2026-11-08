@@ -1100,6 +1100,10 @@
     <string name="summary_plugin_launcher_icon_hidden">إخفاء هذه الإضافة من المشغل</string>
     <string name="summary_plugin_launcher_icon_shown">السماح بظهور هذه الإضافة في المشغل</string>
     <string name="summary_plugin_no_launch_page">لا توجد صفحة تشغيل للإضافة الحالية</string>
+    <string name="summary_plugin_settings_page_default">فتح صفحة الإعدادات الخاصة بهذه الإضافة</string>
+    <string name="summary_plugin_settings_page_mcp_server">المنفذ, الوصول إلى الشبكة, الرمز, مجموعات الأدوات</string>
+    <string name="summary_plugin_settings_page_terminal">حجم النص, ألوان الطرفية وخطها, تكامل Node.js, إشعارات اكتمال الأوامر</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">الإعداد المسبق الافتراضي, وضع الوصول, مجموعات الأدوات, الحدود, الإدخال الصوتي, الكرة العائمة, التنبيهات</string>
     <string name="summary_reconnect_client">\"إعادة الاتصال\" تقطع هذا الاتصال وتترك VSCode يعيد إنشاءه تلقائيًا (الإضافة 1.1.0+); \"قطع الاتصال\" يغلقه دون إعادة اتصال تلقائية</string>
     <string name="summary_reconnect_on_network_change">أثناء إعادة الاتصال, إعادة المحاولة فورا عند توفر شبكة</string>
     <string name="summary_record_explorer_recent_history">عرض الأدلة والملفات التي تمت زيارتها مؤخرًا في صفحة \"العناصر الأخيرة\" من قائمة المسار, 10 من كل نوع (تتطلب الأدلة أيضًا تشغيل \"تسجيل المجلدات\"). لا يُسجَّل شيء ما دام هذا الخيار متوقفًا</string>
@@ -2845,6 +2849,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">غير متوافق مع 16 KB</string>
     <string name="text_plugin_official">رسمي</string>
     <string name="text_plugin_online_source">مصدر الإضافات عبر الإنترنت</string>
+    <string name="text_plugin_open_settings_page">فتح صفحة إعدادات الإضافة</string>
     <string name="text_plugin_package_check_failed">فشل فحص الحزمة</string>
     <string name="text_plugin_package_check_install_not_started">لم يبدأ التثبيت.</string>
     <string name="text_plugin_package_problem_abi_mismatch">الحزمة تدعم %1$s فقط, بينما يدعم هذا الجهاز %2$s.</string>

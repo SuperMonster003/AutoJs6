@@ -1098,6 +1098,10 @@
     <string name="summary_plugin_launcher_icon_hidden">Ocultar este plugin en el lanzador</string>
     <string name="summary_plugin_launcher_icon_shown">Permitir que este plugin aparezca en el lanzador</string>
     <string name="summary_plugin_no_launch_page">El plugin actual no tiene página de inicio</string>
+    <string name="summary_plugin_settings_page_default">Abrir la página de configuración propia de este plugin</string>
+    <string name="summary_plugin_settings_page_mcp_server">Puerto, acceso a la red, token, grupos de herramientas</string>
+    <string name="summary_plugin_settings_page_terminal">Tamaño del texto, colores y fuente de la terminal, integración de Node.js, notificaciones de fin de comando</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">Preajuste predeterminado, modo de acceso, grupos de herramientas, límites, entrada de voz, burbuja flotante, alertas</string>
     <string name="summary_reconnect_client">\"Reconectar\" cierra esta conexión y deja que VSCode la restablezca automáticamente (extensión 1.1.0+); \"Desconectar\" la cierra sin reconexión automática</string>
     <string name="summary_reconnect_on_network_change">Durante la reconexión, reintentar de inmediato cuando haya una red disponible</string>
     <string name="summary_record_explorer_recent_history">Muestra en la página \"Recientes\" del menú de ruta los directorios y archivos visitados recientemente, 10 de cada tipo (los directorios también requieren \"Registrar carpetas\"). No se registra nada mientras esté desactivado</string>
@@ -2843,6 +2847,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">Incompatible con 16 KB</string>
     <string name="text_plugin_official">Oficial</string>
     <string name="text_plugin_online_source">Fuente de plugins en línea</string>
+    <string name="text_plugin_open_settings_page">Abrir la configuración del plugin</string>
     <string name="text_plugin_package_check_failed">La comprobación del paquete falló</string>
     <string name="text_plugin_package_check_install_not_started">No se inició la instalación.</string>
     <string name="text_plugin_package_problem_abi_mismatch">El paquete solo admite %1$s, mientras que este dispositivo admite %2$s.</string>

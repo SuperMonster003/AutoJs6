@@ -1093,6 +1093,10 @@
     <string name="summary_plugin_launcher_icon_hidden">Hide this plugin from the launcher</string>
     <string name="summary_plugin_launcher_icon_shown">Allow this plugin to appear in the launcher</string>
     <string name="summary_plugin_no_launch_page">No launch page for current plugin</string>
+    <string name="summary_plugin_settings_page_default">Open the settings page provided by this plugin</string>
+    <string name="summary_plugin_settings_page_mcp_server">Port, network access, token, tool groups</string>
+    <string name="summary_plugin_settings_page_terminal">Text size, terminal colors and font, Node.js integration, command completion notifications</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">Default preset, access mode, tool groups, limits, voice input, floating ball, alerts</string>
     <string name="summary_reconnect_client">Reconnect drops this connection and lets VSCode re-establish it automatically (extension 1.1.0+); Disconnect closes it without automatic reconnection</string>
     <string name="summary_reconnect_on_network_change">While reconnecting, retry immediately when a network becomes available</string>
     <string name="summary_record_explorer_recent_history">List the directories and files you visited recently on the \"Recent\" page of the path menu, 10 of each (directories also need \"Record folders\"). Nothing is recorded while this is off</string>
@@ -2839,6 +2843,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">16 KB incompatible</string>
     <string name="text_plugin_official">Official</string>
     <string name="text_plugin_online_source">Online plugin source</string>
+    <string name="text_plugin_open_settings_page">Open plugin settings</string>
     <string name="text_plugin_package_check_failed">Package check failed</string>
     <string name="text_plugin_package_check_install_not_started">Installation was not started.</string>
     <string name="text_plugin_package_problem_abi_mismatch">The package supports only %1$s, while this device supports %2$s.</string>

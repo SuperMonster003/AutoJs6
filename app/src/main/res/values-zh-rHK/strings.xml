@@ -1095,6 +1095,10 @@
     <string name="summary_plugin_launcher_icon_hidden">在啟動器中隱藏此插件</string>
     <string name="summary_plugin_launcher_icon_shown">允許此插件顯示在啟動器中</string>
     <string name="summary_plugin_no_launch_page">當前插件沒有啓動頁</string>
+    <string name="summary_plugin_settings_page_default">開啟此插件本身的設定頁</string>
+    <string name="summary_plugin_settings_page_mcp_server">連接埠, 網絡存取, 權杖, 工具群組</string>
+    <string name="summary_plugin_settings_page_terminal">字型大小, 終端配色與字型, Node.js 整合, 指令完成通知</string>
+    <string name="summary_plugin_settings_page_three_stove_agent">新任務預設, 操作權限, 工具群組, 執行上限, 語音輸入, 懸浮球, 提醒</string>
     <string name="summary_reconnect_client">\"重新連接\" 斷開此連接並由 VSCode 自動重新建立 (需插件 1.1.0+); \"斷開連接\" 關閉連接且不再自動重連</string>
     <string name="summary_reconnect_on_network_change">重連期間, 網路恢復可用時立即重試</string>
     <string name="summary_record_explorer_recent_history">在路徑菜單的 \"最近瀏覽\" 頁列出最近瀏覽的目錄與文件, 各保留 10 項 (目錄還須開啟 \"記錄資料夾\"). 關閉後不再記錄</string>
@@ -2840,6 +2844,7 @@
     <string name="text_plugin_native_page_alignment_incompatible">不相容 16 KB</string>
     <string name="text_plugin_official">官方</string>
     <string name="text_plugin_online_source">在線插件來源</string>
+    <string name="text_plugin_open_settings_page">開啟插件設定頁</string>
     <string name="text_plugin_package_check_failed">安裝包檢查未通過</string>
     <string name="text_plugin_package_check_install_not_started">未開始安裝.</string>
     <string name="text_plugin_package_problem_abi_mismatch">安裝包只支持 %1$s, 本設備支持 %2$s.</string>
