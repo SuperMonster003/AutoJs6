@@ -154,10 +154,10 @@
 
 ### P4 设置项, 文案与关联仓库 (批次 3, 依赖 P3; 不需要真机; 文档生成需要 Offline Docs 构建; 本文件唯一写者)
 
-- [ ] P4.1 设置页条目 (T9): `fragment_preferences.xml` 在 "屏幕捕获范围" 之后加开关, `longClickPrompt` 说明; `inventory.md` / `defaults.md` 重新生成; 设置层守卫测试通过. 证据 E1.
-- [ ] P4.2 字符串 11 语言 (附录 F): 标题 / 摘要 / 说明 / 控制台与错误文案; 升序插入; 标点与占位符检查. 证据 E0.
-- [ ] P4.3 changelog 校对 (T14, 附录 F): 核对 P2 / P3 已写的 v6.8.1 fix 与 improvement 条目 (10 种语言), 补设置项与 getScreenCaptureOptions 条目, 合并同一功能的连续记录, 新条目放到与简体中文对应的位置, `.python/generate_markdown.py` 重新生成, `check_translations.py` 与 `--check` 通过. 证据 E0.
-- [ ] P4.4 文档站与 d.ts (T10): `api/image.md` 的 requestScreenCapture / getScreenCaptureOptions 段 (共享语义, 不兼容行为, 设置项, 对 Node / MCP 的影响一句), d.ts 增加 `shared` / `participants`; 按 AGENTS.md "关联项目" 运行生成脚本, 更新两组关联仓库版本号, 各仓库本地提交 (不推送). 证据 E0.
+- [x] P4.1 设置页条目 (T9): `fragment_preferences.xml` 在 "屏幕捕获范围" 之后加开关, `longClickPrompt` 说明; `inventory.md` / `defaults.md` 重新生成; 设置层守卫测试通过. 证据 E1. 证据: 9bab8ba3ae; 开关 `key_screen_capture_sharing` 在 "屏幕捕获范围" 之后, 默认开启, 长按说明共享范围, 不兼容时另建会话 (原会话被系统停止, 其参与者下次截图重新申请) 与关闭后各自申请; `inventory.py --check` 0 问题, SettingsRegistryGuardTest 8 / 8, SettingsDomainsTest 3 / 3, ScreenCaptureMessagesTest 的开关位置用例通过 (共享工作区 --no-daemon); 2026-11-12 capture-p4.
+- [x] P4.2 字符串 11 语言 (附录 F): 标题 / 摘要 / 说明 / 控制台与错误文案; 升序插入; 标点与占位符检查. 证据 E0. 实际 E2: 9bab8ba3ae; 14 条 x 11 目录 (附录 F 实际), `ScreenCaptureMessages` 走资源 (无 Context 时英文后备), logcat 保持英文; Q9 (a) 另建会话原因与会话被替换写入 Node / Bun 执行的控制台 (面向模型的会话不写), 网页只写 logcat; ScreenCaptureMessagesTest 6 / 6 (11 语言齐全, 占位符一致, 无全角标点, values-en 与默认相同); 临时 AVD API 35 (`--grant`) 上 `tools/screen-capture/device_capture_notice_check.py` 场景 E (脚本默认 + Node landscape) / F (Node 默认 + 脚本 landscape) 在 en 与 zh-CN 下 PASS: 授权 2, 另建会话提示 1 + 替换提示 1 落在正确的控制台; 2026-11-12 capture-p4.
+- [x] P4.3 changelog 校对 (T14, 附录 F): 核对 P2 / P3 已写的 v6.8.1 fix 与 improvement 条目 (10 种语言), 补设置项与 getScreenCaptureOptions 条目, 合并同一功能的连续记录, 新条目放到与简体中文对应的位置, `.python/generate_markdown.py` 重新生成, `check_translations.py` 与 `--check` 通过. 证据 E0. 证据: 0b7fcecf30; fix 1 条 (P2 / P3) 不变, improvement 3 条依次为共享会话与设置项 (新, 放在录屏规则之前), 录屏规则 (P3), getScreenCaptureOptions (新, 放在其后), 10 种语言位置一致; check_translations.py --record-sync, generate_markdown.py 与 --check 通过; 2026-11-12 capture-p4.
+- [x] P4.4 文档站与 d.ts (T10): `api/image.md` 的 requestScreenCapture / getScreenCaptureOptions 段 (共享语义, 不兼容行为, 设置项, 对 Node / MCP 的影响一句), d.ts 增加 `shared` / `participants`; 按 AGENTS.md "关联项目" 运行生成脚本, 更新两组关联仓库版本号, 各仓库本地提交 (不推送). 证据 E0. 宿主 E2: 9bab8ba3ae, `ScreenCapturer.Options` 加记录分量 isShared / participants (快照由 `ScreenCaptureLease.options()` 生成; Rhino 读 `opts.shared` 或 `opts.isShared()` 与 `opts.participants()`, 见看板待决 Q11), Node / Bun 结果加 shared / participants, AVD 场景 E / F 双方都看到 shared=true participants=2. 文档站 d6269f5 (image.md 新节 "屏幕捕获会话共享" 与 "投影媒体权限" 对照表, runtimeApis.md, video.md, changelog 10 语言; 重生成与离线同步由 issues 会话的 a2bd4e8 / Offline Docs 971ae29 一并完成; 运行时支持表 ScreenCaptureOptions 7 项 fb66b3d, 重生成 0eee5f4, Offline Docs 86cbdd8 (--verify-offline 通过)); d.ts: TypeScript-Declarations bfebc44 (4.88.0 未发布, 沿用; 重新发布追上 10-24 以来的宿主改动, 顺带修 aj6-int-init 的 ContinuationCreator 与 aj6-int-ocr 的 ResultExtras 两处漂移, npm test 通过), Ace f1c459a (2.50.0, VERSION_BUILD 404); api-coverage MATRIX 的 ScreenCaptureOptions#isShared / #participants 两行由 3-Chime P7.3 的 c0ac3369c5 重生成时并入 (克隆上 check.py 无新增失败); Node / Bun 插件仓库的声明见看板待决 Q12; 2026-11-12 capture-p4.
 
 ### P5 验收收口 (批次 4, 依赖 P4; 设备: 968e9f18 + XQ-DQ72 + 63751f63, 授权框由维护者点按; 本文件唯一写者)
 
@@ -237,9 +237,12 @@
 
 - P2.7: `key_screen_capture_sharing` (`strings_donottranslate.xml`).
 - P4.2: `text_screen_capture_sharing` (标题 "屏幕捕获会话共享"), `summary_screen_capture_sharing` (摘要), `description_screen_capture_sharing` (`longClickPrompt` 说明: 共享范围, 不兼容时另建会话, 关闭后各自申请), `text_screen_capture_session_recording_busy` (录屏独占时的错误文案), 控制台日志文案 (另建会话原因, 会话被替换) 若走资源则同样 11 语言.
+- P4.2 实际 (9bab8ba3ae, 14 条, 11 个目录, values-en 与默认相同): 上面 4 条, 另加 `text_screen_capture_session_separate` (另建会话提示, `%s` 为原因), 原因 8 条 `text_screen_capture_session_reason_async_request` / `_async_session` / `_private_session` / `_orientation` / `_size` / `_size_display` / `_scope` / `_sharing_disabled` (与 `ScreenCaptureCompatibility.Reason` 对应, 尺寸分显式与显示尺寸两种, 捕获范围用 "屏幕捕获范围" 设置项的选项名), `text_screen_capture_session_replaced` (会话被替换); `recording_busy` 的 `%s` 为录制方. 由 `core/image/capture/ScreenCaptureMessages.kt` 格式化, logcat 行保持英文 (`ScreenCaptureCompatibility.Notice.message`). 香港繁体用 "會話" (与 v6.8.1 的香港 changelog 一致), 台湾繁体用 "工作階段" / "共用".
 
-changelog v6.8.1 (简体中文草稿, 子会话按实际行为定稿):
+changelog v6.8.1 (简体中文草稿, 子会话按实际行为定稿; 定稿见本节末 "实际"):
 
 - fix: 多个脚本或引擎 (子脚本, Node / Bun 执行, Web 页面, MCP 回退路径) 并发截屏时相互打断并反复弹出屏幕捕获授权框的问题 _[`issue #551`](http://issues.autojs6.com/551)_
 - improvement: 屏幕捕获会话在同一进程内共享, 已有授权时后续申请直接复用, 最后一个使用者退出后释放; 参数不兼容的申请者另建会话并在控制台说明原因 (设置 > 运行 > 屏幕捕获会话共享, 默认开启)
 - improvement: images.getScreenCaptureOptions 返回值增加 shared 与 participants 字段
+
+实际 (P2 8fe9a7cae4, P3 8d27a89d4d, P4.3 0b7fcecf30; 10 种语言同序): fix 1 条 (多个脚本或引擎同时截屏时相互打断并反复弹出授权窗口, 范围含子脚本, Node.js / Bun, 网页, MCP Server / 3-Stove Agent 回退, issue #551); improvement 3 条: (1) 屏幕捕获会话在 AutoJs6 进程内共享, 不兼容的申请者另建会话并在控制台说明原因, 原会话的使用者下次截图自动重新申请, requireExistingPermission 可加入兼容会话, 设置 > 脚本运行 > 屏幕捕获会话共享 (默认开启); (2) 共用会话时同一时刻只允许一个屏幕录制, 第二个报错并注明录制方 (LIMIT_EXCEEDED), 录制期间其他脚本截到录制中的画面; (3) images.getScreenCaptureOptions 的返回值增加 isShared 与 participants (Node.js / Bun 中为 shared 与 participants 属性). 文档站 changelog 另有 1 条 update (d6269f5, 10 语言).
