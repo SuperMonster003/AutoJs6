@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1763 | 369 | 0 | 1888 | 0 | 90 |
-| Node Worker | 1763 | 366 | 0 | 1891 | 0 | 90 |
-| Bun | 0 | 377 | 1752 | 1891 | 0 | 90 |
+| Node main | 1808 | 369 | 0 | 1888 | 0 | 45 |
+| Node Worker | 1808 | 366 | 0 | 1891 | 0 | 45 |
+| Bun | 0 | 422 | 1752 | 1891 | 0 | 45 |
 
 | 列 | 取值 |
 |---|---|
@@ -54,7 +54,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2129 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2174 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -181,7 +181,7 @@
 | ocr.paddle | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | ocr.rapid | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | opencc | 33 | 33 | 33 | 33 / 33 | 33 | 33 / 0 / 0 | 33 / 0 / 0 | 33 / 0 / 0 |
-| pdf | 45 | 0 | 0 | - | 0 | 0 / 0 / 45 | 0 / 0 / 45 | 0 / 0 / 45 |
+| pdf | 45 | 0 | 0 | - | 0 | 45 / 0 / 0 | 45 / 0 / 0 | 45 / 0 / 0 |
 | pinyin | 16 | 16 | 16 | 5 / 5 | 16 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 | pinyin4j | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | plugins | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 3 / 1 / 0 | 3 / 1 / 0 |
@@ -2372,56 +2372,6 @@
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
 | `memory.watch` | not-portable: runtime-native (native-memory-watch) | not-portable: runtime-native (native-memory-watch) | not-portable: runtime-native (native-memory-watch) |
-
-### pdf
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `pdf.PdfError` | pending | pending | pending |
-| `pdf.decrypt` | pending | pending | pending |
-| `pdf.decryptAsync` | pending | pending | pending |
-| `pdf.delete` | pending | pending | pending |
-| `pdf.deleteAsync` | pending | pending | pending |
-| `pdf.encrypt` | pending | pending | pending |
-| `pdf.encryptAsync` | pending | pending | pending |
-| `pdf.extract` | pending | pending | pending |
-| `pdf.extractAsync` | pending | pending | pending |
-| `pdf.extractImages` | pending | pending | pending |
-| `pdf.extractImagesAsync` | pending | pending | pending |
-| `pdf.fromHtml` | pending | pending | pending |
-| `pdf.fromHtmlAsync` | pending | pending | pending |
-| `pdf.fromImages` | pending | pending | pending |
-| `pdf.fromImagesAsync` | pending | pending | pending |
-| `pdf.fromText` | pending | pending | pending |
-| `pdf.fromTextAsync` | pending | pending | pending |
-| `pdf.images` | pending | pending | pending |
-| `pdf.imagesAsync` | pending | pending | pending |
-| `pdf.info` | pending | pending | pending |
-| `pdf.infoAsync` | pending | pending | pending |
-| `pdf.isAvailable` | pending | pending | pending |
-| `pdf.isAvailableAsync` | pending | pending | pending |
-| `pdf.merge` | pending | pending | pending |
-| `pdf.mergeAsync` | pending | pending | pending |
-| `pdf.open` | pending | pending | pending |
-| `pdf.openAsync` | pending | pending | pending |
-| `pdf.outline` | pending | pending | pending |
-| `pdf.outlineAsync` | pending | pending | pending |
-| `pdf.render` | pending | pending | pending |
-| `pdf.renderAsync` | pending | pending | pending |
-| `pdf.renderToFile` | pending | pending | pending |
-| `pdf.renderToFileAsync` | pending | pending | pending |
-| `pdf.reorder` | pending | pending | pending |
-| `pdf.reorderAsync` | pending | pending | pending |
-| `pdf.rotate` | pending | pending | pending |
-| `pdf.rotateAsync` | pending | pending | pending |
-| `pdf.search` | pending | pending | pending |
-| `pdf.searchAsync` | pending | pending | pending |
-| `pdf.split` | pending | pending | pending |
-| `pdf.splitAsync` | pending | pending | pending |
-| `pdf.text` | pending | pending | pending |
-| `pdf.textAsync` | pending | pending | pending |
-| `pdf.view` | pending | pending | pending |
-| `pdf.viewAsync` | pending | pending | pending |
 
 ### plugins
 
