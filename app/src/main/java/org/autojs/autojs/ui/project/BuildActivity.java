@@ -51,6 +51,7 @@ import org.autojs.autojs.core.pref.Language;
 import org.autojs.autojs.core.pref.keys.DialogStateKeys;
 import org.autojs.autojs.model.explorer.Explorers;
 import org.autojs.autojs.model.script.ScriptFile;
+import org.autojs.autojs.permission.AllFilesAccessPermission;
 import org.autojs.autojs.pio.PFiles;
 import org.autojs.autojs.project.LaunchConfig;
 import org.autojs.autojs.project.ProjectConfig;
@@ -346,6 +347,8 @@ public class BuildActivity extends BaseActivity {
     private boolean mSuppressBuildProfileSpinnerCallback = false;
     private boolean mSuppressBuildStateTracking = false;
     private boolean mDeferBuildProfilesInitUntilSourceResolved = false;
+    /** Set when the build precheck sent the user to grant all files access (feedback-680 P10.2 (b)). */
+    private boolean mBuildPrecheckGrantRequested = false;
     @Nullable
     private String mPendingKeyStorePathForStateApply;
 
@@ -532,6 +535,21 @@ public class BuildActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         mKeyStoreViewModel.updateVerifiedKeyStores();
+        reloadSourceAfterBuildPrecheckGrant();
+    }
+
+    /**
+     * The page could not read a project on shared storage before all files access was granted; read it again now
+     * (feedback-680 P10.2 (b)). zh-CN: 授予所有文件访问权限之前打包页读不到共享存储上的项目, 授予后重新读取.
+     */
+    private void reloadSourceAfterBuildPrecheckGrant() {
+        if (!mBuildPrecheckGrantRequested || !new AllFilesAccessPermission(this).has()) {
+            return;
+        }
+        mBuildPrecheckGrantRequested = false;
+        if (mSource != null && mProjectConfig == null && !isBuildOperationActive()) {
+            recreate();
+        }
     }
 
     @Override
@@ -2239,6 +2257,9 @@ public class BuildActivity extends BaseActivity {
         if (isBuildOperationActive()) {
             return;
         }
+        if (!runBuildPrecheck()) {
+            return;
+        }
         if (!checkInputs()) {
             ViewUtils.showToast(this, getString(R.string.error_input_fields_check_failed));
             return;
@@ -2250,6 +2271,47 @@ public class BuildActivity extends BaseActivity {
         saveCurrentBuildProfileSilently();
         mTemplateApkSource = null;
         resolveTemplateAndMaybeBuild();
+    }
+
+    /**
+     * Lists what is missing before a build starts instead of letting it start and stall (feedback-680 P10.2 (b)).
+     * zh-CN: 开始打包前列出缺少的条件, 而不是开始后卡住 (feedback-680 P10.2 (b)).
+     */
+    private boolean runBuildPrecheck() {
+        List<String> paths = new ArrayList<>();
+        paths.add(mSource);
+        paths.add(mSourcePathView.getText() == null ? null : mSourcePathView.getText().toString());
+        paths.add(mOutputPathView.getText() == null ? null : mOutputPathView.getText().toString());
+        List<BuildPrecheck.Requirement> missing = BuildPrecheck.check(this, paths);
+        if (missing.isEmpty()) {
+            return true;
+        }
+        showBuildPrecheckDialog(missing);
+        return false;
+    }
+
+    private void showBuildPrecheckDialog(@NonNull List<BuildPrecheck.Requirement> missing) {
+        StringBuilder content = new StringBuilder(getString(R.string.text_build_precheck_content));
+        for (BuildPrecheck.Requirement requirement : missing) {
+            if (requirement == BuildPrecheck.Requirement.ALL_FILES_ACCESS) {
+                content.append("\n\n- ").append(getString(
+                        R.string.text_build_precheck_all_files_access_reason,
+                        getString(R.string.text_all_files_access)
+                ));
+            }
+        }
+        new MaterialDialog.Builder(this)
+                .title(R.string.text_build_precheck_title)
+                .content(content)
+                .positiveText(R.string.dialog_button_authorize)
+                .positiveColorRes(R.color.dialog_button_attraction)
+                .negativeText(R.string.dialog_button_cancel)
+                .negativeColorRes(R.color.dialog_button_default)
+                .onPositive((dialog, which) -> {
+                    mBuildPrecheckGrantRequested = true;
+                    new AllFilesAccessPermission(this).request();
+                })
+                .show();
     }
 
     @SuppressLint("CheckResult")
@@ -2663,7 +2725,8 @@ public class BuildActivity extends BaseActivity {
                     outApk,
                     mBuildCancelled,
                     this::onRemoteBuildProgress,
-                    source.getPluginPackageName()
+                    source.getPluginPackageName(),
+                    this::onRemoteBuildStallChanged
             );
         } catch (CancellationException e) {
             mBuildCancelled.set(true);
@@ -2734,8 +2797,39 @@ public class BuildActivity extends BaseActivity {
         return "Remote APK build failed with status: " + outcome.getStatus();
     }
 
+    /**
+     * Shows the current step and how long it has waited once a remote step makes no progress for 90 s; 0 hides it
+     * (feedback-680 P10.2 (c)). zh-CN: 远程步骤 90 s 无进度后显示当前步骤与已等待时间; 0 表示隐藏 (feedback-680 P10.2 (c)).
+     */
+    private void onRemoteBuildStallChanged(@Nullable String stepTitle, long waitedSeconds) {
+        runOnUiThread(() -> {
+            if (mStateNoticesText == null || mProgressDialog == null) {
+                return;
+            }
+            if (waitedSeconds <= 0L) {
+                hideBuildStallNotice();
+                return;
+            }
+            String step = TextUtils.isEmpty(stepTitle)
+                    ? getString(R.string.text_processing)
+                    : localizeRemoteBuildProgressText(stepTitle);
+            mStateNoticesText.setText(getString(R.string.text_build_step_stalled, step, waitedSeconds)
+                                      + "\n" + getString(R.string.text_build_step_stalled_hint,
+                    getString(R.string.text_all_files_access)));
+            mStateNoticesText.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void hideBuildStallNotice() {
+        if (mStateNoticesText != null && mStateNoticesText.getVisibility() == View.VISIBLE) {
+            mStateNoticesText.setText("");
+            mStateNoticesText.setVisibility(View.GONE);
+        }
+    }
+
     private void onRemoteBuildProgress(@NonNull ApkBuildProgress progress) {
         runOnUiThread(() -> {
+            hideBuildStallNotice();
             BuildStep step = toBuildStep(progress.getStep());
             if (step != null && !updateProgressDialog(step)) {
                 return;

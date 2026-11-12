@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_build_precheck_all_files_access_reason">%1$s: 專案或 APK 輸出路徑位於共用儲存空間, 讀取專案檔案與寫入 APK 需要此權限</string>
+    <string name="text_build_precheck_content">授予以下權限後才能開始打包:</string>
+    <string name="text_build_precheck_title">打包前需要授權</string>
+    <string name="text_build_step_stalled">當前步驟: %1$s, 已 %2$d s 無進度</string>
+    <string name="text_build_step_stalled_hint">請確認 AutoJs6 已獲得 \"%1$s\", 且系統沒有限制 APK Builder 插件在後台運行 (省電策略, 自啓動, 後台凍結), 或中止後重試. 連續 12 分鐘無進度時打包將被取消.</string>
+</resources>

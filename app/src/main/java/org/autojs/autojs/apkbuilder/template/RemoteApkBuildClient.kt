@@ -32,6 +32,18 @@ object RemoteApkBuildClient {
         fun onProgress(progress: ApkBuildProgress)
     }
 
+    /**
+     * Reports how long the current remote step has gone without progress (docs/feedback-680/ROADMAP.md P10.2 (c)):
+     * [waitedSeconds] once [RemoteBuildStallWatchdog.STALL_NOTICE_AFTER_MILLIS] has passed, then every second, and 0
+     * when progress resumes. [stepTitle] is the plugin's last progress title (untranslated), null before any.
+     * zh-CN: 报告当前远程步骤已多久没有进度 (docs/feedback-680/ROADMAP.md P10.2 (c)): 超过
+     * [RemoteBuildStallWatchdog.STALL_NOTICE_AFTER_MILLIS] 后每秒报告 [waitedSeconds], 进度恢复时报告 0.
+     * [stepTitle] 是插件最后一次进度的标题 (未翻译), 尚无进度时为 null.
+     */
+    fun interface StallListener {
+        fun onStallChanged(stepTitle: String?, waitedSeconds: Long)
+    }
+
     data class BuildOutcome(
         val status: Int,
         val warnings: List<String> = emptyList(),
@@ -63,6 +75,7 @@ object RemoteApkBuildClient {
         cancelSignal: AtomicBoolean?,
         progressListener: ProgressListener? = null,
         preferredPluginPackageName: String? = null,
+        stallListener: StallListener? = null,
     ): BuildOutcome {
         val buildStartedAtElapsedMillis = SystemClock.elapsedRealtime()
         val diagnosticTracker = DiagnosticTracker(buildStartedAtElapsedMillis)
@@ -76,6 +89,7 @@ object RemoteApkBuildClient {
                 preferredPluginPackageName = preferredPluginPackageName,
                 buildStartedAtElapsedMillis = buildStartedAtElapsedMillis,
                 diagnosticTracker = diagnosticTracker,
+                stallListener = stallListener,
             ).also { outcome ->
                 diagnosticTracker.record(outcome.status)
             }
@@ -105,6 +119,7 @@ object RemoteApkBuildClient {
         preferredPluginPackageName: String?,
         buildStartedAtElapsedMillis: Long,
         diagnosticTracker: DiagnosticTracker,
+        stallListener: StallListener?,
     ): BuildOutcome {
         val appContext = context.applicationContext
         diagnosticTracker.moveTo(RemoteApkBuildDiagnosticPhase.DISCOVERY)
@@ -210,6 +225,7 @@ object RemoteApkBuildClient {
                 }
 
                 diagnosticTracker.moveTo(RemoteApkBuildDiagnosticPhase.WAIT)
+                val stallWatchdog = RemoteBuildStallWatchdog()
                 while (true) {
                     val terminalCallbackReceived = try {
                         callback.await(WAIT_SLICE_MILLIS)
@@ -228,6 +244,13 @@ object RemoteApkBuildClient {
                             .onFailure { Log.w(TAG, "Failed to cancel remote build session", it) }
                         diagnosticTracker.mark(RemoteApkBuildErrorCategory.CANCELLED)
                         return BuildOutcome(status = ApkBuildResult.STATUS_CANCELLED)
+                    }
+                    stallWatchdog.poll(SystemClock.elapsedRealtime(), callback.lastActivityElapsedMillis())?.let { waited ->
+                        if (waited > 0L && (waited * 1_000L - RemoteBuildStallWatchdog.STALL_NOTICE_AFTER_MILLIS) % 60_000L < 1_000L) {
+                            Log.w(TAG, "Remote build step \"${callback.lastProgressTitle}\" has made no progress for $waited s.")
+                        }
+                        runCatching { stallListener?.onStallChanged(callback.lastProgressTitle, waited) }
+                            .onFailure { Log.w(TAG, "Failed to report a stalled remote build step.", it) }
                     }
                     when (
                         RemoteBuildWaitPolicy.evaluate(
@@ -555,6 +578,10 @@ object RemoteApkBuildClient {
         var result: ApkBuildResult? = null
             private set
 
+        @Volatile
+        var lastProgressTitle: String? = null
+            private set
+
         fun await(timeoutMillis: Long): Boolean = latch.await(timeoutMillis, TimeUnit.MILLISECONDS)
 
         fun lastActivityElapsedMillis(): Long = lastActivityElapsedMillis.get()
@@ -594,6 +621,7 @@ object RemoteApkBuildClient {
         private fun notifyProgress(progress: ApkBuildProgress) {
             if (!completed.get()) {
                 lastActivityElapsedMillis.set(elapsedRealtime())
+                progress.title?.takeIf { it.isNotBlank() }?.let { lastProgressTitle = it }
                 progressListener?.onProgress(progress)
             }
         }

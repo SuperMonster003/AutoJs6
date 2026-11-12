@@ -39,6 +39,12 @@ object ApkBuilderTemplatePluginHost {
         preBindValidator = { context, serviceInfo ->
             ApkBuilderPluginTrustPolicy.requireAccepted(context, serviceInfo.packageName)
         },
+        // The plugin process does the whole build without any incoming binder call (zipping the unsigned APK takes the
+        // longest); bound as important it shares the build page's foreground importance, so vendor freezers that stop
+        // processes below foreground leave it running (docs/feedback-680/ROADMAP.md P10.2 (a)).
+        // zh-CN: 插件进程在整个打包期间不接收 binder 调用 (打包未签名 APK 最耗时); 以 BIND_IMPORTANT 绑定后与打包页同为前台重要性,
+        // 冻结前台以下进程的厂商策略不会停住它 (docs/feedback-680/ROADMAP.md P10.2 (a)).
+        important = true,
     )
 
     data class OpenedTemplate(

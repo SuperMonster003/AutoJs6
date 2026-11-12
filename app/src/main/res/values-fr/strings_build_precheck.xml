@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_build_precheck_all_files_access_reason">%1$s : le projet ou le chemin de sortie de l\'APK se trouve dans le stockage partagé, et cette autorisation est nécessaire pour lire les fichiers du projet et écrire l\'APK</string>
+    <string name="text_build_precheck_content">La construction ne peut pas démarrer tant que l\'autorisation suivante n\'est pas accordée :</string>
+    <string name="text_build_precheck_title">Autorisation requise avant la construction</string>
+    <string name="text_build_step_stalled">Étape actuelle : %1$s, %2$d s sans progression</string>
+    <string name="text_build_step_stalled_hint">Vérifiez qu\'AutoJs6 dispose de \"%1$s\" et que le système ne limite pas le plugin APK Builder en arrière-plan (économiseur de batterie, démarrage automatique, gel en arrière-plan), ou interrompez puis réessayez. La construction est annulée après 12 minutes sans progression.</string>
+</resources>
