@@ -56,6 +56,8 @@ interface EnabledServicesStore {
  * @param readBack how the result is verified; defaults to the store, callers pass the plain settings
  * read when the store itself is expensive (a root shell).
  * zh-CN: 结果的校验方式; 默认为 store 本身, store 昂贵时 (root shell) 由调用方传入普通的设置读取.
+ * @param relistGapMillis the pause between taking a listed service out of the list and putting it back.
+ * zh-CN: 把已列出的服务移出列表与重新加入之间的间隔.
  */
 class SettingsStoreStartStrategy(
     override val name: String,
@@ -64,6 +66,8 @@ class SettingsStoreStartStrategy(
     private val available: () -> Boolean,
     private val readBack: () -> String? = store::read,
     private val log: (String) -> Unit = {},
+    private val relistGapMillis: Long = RELIST_GAP_MILLIS,
+    private val sleep: (Long) -> Unit = Thread::sleep,
 ) : ServiceStartStrategy {
 
     override fun isAvailable(): Boolean = runCatching(available)
@@ -73,10 +77,14 @@ class SettingsStoreStartStrategy(
     override fun enable(): Boolean = runCatching {
         val current = store.read()
         // A service that is listed but not bound (malfunctioning) is only bound again when the
-        // system sees it leave and re-enter the list, hence the two writes in that case.
+        // system sees it leave and re-enter the list, hence the two writes in that case. Two writes
+        // a few milliseconds apart reach the system as one change and the service stays unbound, so
+        // the second one waits.
         // zh-CN: 已列出但未绑定 (故障) 的服务只有在系统看到它离开并重新进入列表时才会被重新绑定, 因此该情况下写两次.
+        // 相隔几毫秒的两次写入在系统看来是一次变化, 服务仍不会绑定, 因此第二次写入前先等待.
         if (EnabledA11yServices.contains(current, serviceName)) {
             store.write(EnabledA11yServices.detach(current, serviceName))
+            sleep(relistGapMillis)
         }
         store.write(EnabledA11yServices.attach(current, serviceName))
         EnabledA11yServices.contains(readBack(), serviceName)
@@ -86,5 +94,15 @@ class SettingsStoreStartStrategy(
         store.write(EnabledA11yServices.detach(store.read(), serviceName))
         !EnabledA11yServices.contains(readBack(), serviceName)
     }.onFailure { log("$name: unable to disable $serviceName: $it") }.getOrDefault(false)
+
+    companion object {
+
+        /**
+         * Measured on ColorOS 15 (feedback-680 P23): writes 3 ms apart never re-bound a crashed service, 300 ms and 1 s
+         * always did. zh-CN: 在 ColorOS 15 上实测 (feedback-680 P23): 相隔 3 ms 的写入从未让崩溃的服务重新绑定, 300 ms 与 1 s 每次都可以.
+         */
+        const val RELIST_GAP_MILLIS = 1_000L
+
+    }
 
 }

@@ -39,6 +39,59 @@ class AccessibilityCompanionPolicyTest {
     }
 
     @Test
+    fun aListedButUnboundCompanionIsRepairedWhileTheHostServiceIsListed() {
+        val companion = AccessibilityCompanionPolicy.companionOf(packageName, component, "follow-host")!!
+        assertEquals(Decision.REPAIR, AccessibilityCompanionPolicy.decide(companion, hostServiceEnabled = true, companionServiceEnabled = true, companionServiceBound = false))
+        assertEquals(Decision.NONE, AccessibilityCompanionPolicy.decide(companion, hostServiceEnabled = true, companionServiceEnabled = true, companionServiceBound = true))
+        assertEquals(Decision.DETACH, AccessibilityCompanionPolicy.decide(companion, hostServiceEnabled = false, companionServiceEnabled = true, companionServiceBound = false))
+        val enabled = AccessibilityCompanionPolicy.companionOf(packageName, component, "enabled")!!
+        assertEquals(Decision.NONE, AccessibilityCompanionPolicy.decide(enabled, hostServiceEnabled = true, companionServiceEnabled = true, companionServiceBound = false))
+    }
+
+    @Test
+    fun restoreOnlyPassesBringBackAForceStoppedOrCrashedCompanion() {
+        val companion = AccessibilityCompanionPolicy.companionOf(packageName, component, "follow-host")!!
+        fun restore(
+            listed: Boolean,
+            bound: Boolean = listed,
+            stopped: Boolean = false,
+            host: Boolean = true,
+            of: AccessibilityCompanionPolicy.Companion = companion,
+        ) = AccessibilityCompanionPolicy.restoreDecision(of, host, listed, bound, stopped)
+
+        assertEquals("force stopped", Decision.ATTACH, restore(listed = false, stopped = true))
+        assertEquals("switched off by the user, still running", Decision.NONE, restore(listed = false, stopped = false))
+        assertEquals("killed, kept as crashed", Decision.REPAIR, restore(listed = true, bound = false))
+        assertEquals("running", Decision.NONE, restore(listed = true, bound = true))
+        assertEquals("host service not listed", Decision.NONE, restore(listed = false, stopped = true, host = false))
+        assertEquals("host service not listed", Decision.NONE, restore(listed = true, bound = false, host = false))
+        listOf("enabled", "disabled").forEach { policy ->
+            val explicit = AccessibilityCompanionPolicy.companionOf(packageName, component, policy)!!
+            assertEquals(policy, Decision.NONE, restore(listed = false, stopped = true, of = explicit))
+            assertEquals(policy, Decision.NONE, restore(listed = true, bound = false, of = explicit))
+        }
+    }
+
+    @Test
+    fun aFullPassIsNeverDowngradedByARestoreOnlyTrigger() {
+        val startup = AccessibilityCompanionPolicy.TRIGGER_STARTUP
+        val binding = AccessibilityCompanionPolicy.TRIGGER_HOST_BINDING
+        val settings = AccessibilityCompanionPolicy.TRIGGER_SETTINGS
+        val services = AccessibilityCompanionPolicy.TRIGGER_SERVICES
+        assertTrue(AccessibilityCompanionPolicy.isRestoreOnly(settings))
+        assertTrue(AccessibilityCompanionPolicy.isRestoreOnly(services))
+        assertFalse(AccessibilityCompanionPolicy.isRestoreOnly(startup))
+        assertFalse(AccessibilityCompanionPolicy.isRestoreOnly(binding))
+
+        assertEquals(settings, AccessibilityCompanionPolicy.mergeTriggers(null, settings))
+        assertEquals(binding, AccessibilityCompanionPolicy.mergeTriggers(binding, settings))
+        assertEquals(binding, AccessibilityCompanionPolicy.mergeTriggers(binding, services))
+        assertEquals(binding, AccessibilityCompanionPolicy.mergeTriggers(settings, binding))
+        assertEquals(binding, AccessibilityCompanionPolicy.mergeTriggers(startup, binding))
+        assertEquals(services, AccessibilityCompanionPolicy.mergeTriggers(settings, services))
+    }
+
+    @Test
     fun explicitCompanionChoicesAreNeverOverridden() {
         listOf("enabled", "disabled").forEach { policy ->
             val companion = AccessibilityCompanionPolicy.companionOf(packageName, component, policy)!!

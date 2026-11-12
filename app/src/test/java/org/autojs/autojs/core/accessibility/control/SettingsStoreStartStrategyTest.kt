@@ -25,9 +25,10 @@ class SettingsStoreStartStrategyTest {
     }
 
     private val logs = mutableListOf<String>()
+    private val sleeps = mutableListOf<Long>()
 
     private fun strategy(store: MemoryStore, available: Boolean = true) =
-        SettingsStoreStartStrategy("memory", self, store, available = { available }, log = { logs += it })
+        SettingsStoreStartStrategy("memory", self, store, available = { available }, log = { logs += it }, sleep = { sleeps += it })
 
     @Test
     fun enableAppendsTheServiceWithASingleWrite() {
@@ -42,6 +43,32 @@ class SettingsStoreStartStrategyTest {
         val store = MemoryStore("$self:$other")
         assertTrue(strategy(store).enable())
         assertEquals(listOf(other, "$other:$self"), store.writes)
+    }
+
+    @Test
+    fun theSecondWriteOfARelistWaitsForTheGap() {
+        // Writes a few milliseconds apart reach the system as one change (feedback-680 P23, ColorOS 15).
+        val events = mutableListOf<String>()
+        val store = object : EnabledServicesStore {
+            var value: String? = "$self:$other"
+            override fun read(): String? = value
+            override fun write(value: String) {
+                events += "write:$value"
+                this.value = value
+            }
+        }
+        val strategy = SettingsStoreStartStrategy("memory", self, store, available = { true }, relistGapMillis = 1_000L, sleep = { events += "sleep:$it" })
+        assertTrue(strategy.enable())
+        assertEquals(listOf("write:$other", "sleep:1000", "write:$other:$self"), events)
+        assertEquals(1_000L, SettingsStoreStartStrategy.RELIST_GAP_MILLIS)
+    }
+
+    @Test
+    fun aServiceThatIsNotListedIsWrittenOnceWithoutWaiting() {
+        val store = MemoryStore(other)
+        assertTrue(strategy(store).enable())
+        assertEquals(listOf("$other:$self"), store.writes)
+        assertEquals(emptyList<Long>(), sleeps)
     }
 
     @Test
