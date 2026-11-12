@@ -74,7 +74,61 @@ class DocumentPreviewerFileTypeTest {
     }
 
     @Test
+    fun spreadsheetsArePreviewableAsSheetByExtension() {
+        val expected = linkedMapOf(
+            "table.csv" to FileUtils.TYPE.CSV,
+            "table.TSV" to FileUtils.TYPE.TSV,
+            "book.xls" to FileUtils.TYPE.XLS,
+            "book.Xlsx" to FileUtils.TYPE.XLSX,
+            "book.xlsm" to FileUtils.TYPE.XLSM,
+        )
+
+        expected.forEach { (name, expectedType) ->
+            val type = determine(name, "a,b\n1,2\n")
+
+            assertSame(expectedType, type)
+            assertTrue("$name should be previewable", type.isPreviewable())
+            assertSame("$name should target the spreadsheet viewer", FileUtils.PreviewerType.SHEET, type.previewerType)
+            assertSame(ExplorerPrimaryAction.DOCUMENT_PREVIEWER, ExplorerPrimaryActionResolver.resolve(type))
+            assertTrue(ExplorerDocumentPreviewerPluginUi.launchesDirectly(type.previewerType))
+        }
+        val ods = determine("book.ods", "not a zip")
+        assertSame(FileUtils.TYPE.ODS, ods)
+        assertFalse("ods waits for 1.1.0", ods.isPreviewable())
+    }
+
+    @Test
+    fun spreadsheetViewerIsStartedWithTheMimeTypeOfTheRoadmap() {
+        assertEquals("text/csv", ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.CSV))
+        assertEquals("text/tab-separated-values", ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.TSV))
+        assertEquals("application/vnd.ms-excel", ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.XLS))
+        assertEquals(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.XLSX),
+        )
+        // Lower case, as the plugin manifest declares it (plugin roadmap D51).
+        assertEquals("application/vnd.ms-excel.sheet.macroenabled.12", ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.XLSM))
+    }
+
+    @Test
+    fun onlySpreadsheetsStartTheirViewerDirectly() {
+        assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.EPUB))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.HTML))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.MARKDOWN))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(null))
+    }
+
+    @Test
+    fun archiveCopiesAreGrantedReadAccessOnly() {
+        val read = 0x00000001 // Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val write = 0x00000002 // Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        assertEquals(read, ExplorerDocumentPreviewerPluginUi.viewerGrantFlags(readOnly = true))
+        assertEquals(read or write, ExplorerDocumentPreviewerPluginUi.viewerGrantFlags(readOnly = false))
+    }
+
+    @Test
     fun archiveDocumentLimitIsPerPreviewerType() {
+        assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.SHEET))
         assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.EPUB))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.HTML))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.MARKDOWN))

@@ -85,14 +85,28 @@ internal class ExplorerPluginActionController(
         return true
     }
 
-    /** Returns true when the item requires a document Previewer plugin. */
+    /**
+     * Returns true when the item requires a document Previewer plugin.
+     *
+     * Spreadsheets start the viewer of the plugin directly ([ExplorerDocumentPreviewerPluginUi.launchDirectly]);
+     * [readOnly] grants only read access to it (copies extracted from archives).
+     *
+     * zh-CN: 表格类型直接拉起插件查看器; [readOnly] 为 true 时只授予读权限 (压缩包条目的副本).
+     */
     fun launchDocumentPreviewerOrShowGuidance(
         context: Context,
         entryPoint: ExplorerActionEntryPoint,
         item: ExplorerItem,
         preResolvedAction: ResolvedExplorerAction? = null,
+        readOnly: Boolean = false,
     ): Boolean {
         if (!requiresDocumentPreviewer(item)) return false
+        if (ExplorerDocumentPreviewerPluginUi.launchesDirectly(item)) {
+            if (!ExplorerDocumentPreviewerPluginUi.launchDirectly(context, item, readOnly)) {
+                ExplorerDocumentPreviewerPluginUi.showUnavailableDialog(context, item)
+            }
+            return true
+        }
         val action = preResolvedAction ?: resolve(entryPoint, item)
         val launched = action?.let { launch(context, entryPoint, it, item) } == true
         if (!launched) ExplorerDocumentPreviewerPluginUi.showUnavailableDialog(context, item)

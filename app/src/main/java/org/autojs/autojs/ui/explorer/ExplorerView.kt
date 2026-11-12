@@ -1214,11 +1214,13 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         entryPoint: ExplorerActionEntryPoint,
         item: ExplorerItem,
         preResolvedAction: ResolvedExplorerAction? = null,
+        readOnly: Boolean = false,
     ): Boolean = mPluginActions.launchDocumentPreviewerOrShowGuidance(
         context,
         entryPoint,
         item,
         preResolvedAction,
+        readOnly,
     )
 
     private fun launchPluginAction(
@@ -1356,6 +1358,7 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
                 launchDocumentPreviewerOrShowGuidance(
                     ExplorerActionEntryPoint.PRIMARY_BUTTON,
                     ExplorerFileItem(file, null),
+                    readOnly = true,
                 )
             }
             ExplorerPrimaryAction.IMAGE_VIEW,

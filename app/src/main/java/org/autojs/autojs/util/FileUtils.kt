@@ -330,6 +330,7 @@ object FileUtils {
         val HTML_PREVIEWER = TypeData(CREATION.iconData, CREATION.identity or TYPE.IDENTITY_PREVIEWABLE, PreviewerType.HTML)
         val MARKDOWN_PREVIEWER = TypeData(CREATION.iconData, CREATION.identity or TYPE.IDENTITY_PREVIEWABLE, PreviewerType.MARKDOWN)
         val EPUB_READER = TypeData(IconData("\u25A4", size = 22, toTop = 1), TYPE.IDENTITY_PREVIEWABLE, PreviewerType.EPUB)
+        val SHEET_VIEWER = TypeData(IconData("\u25A6", size = 22, toTop = 1), TYPE.IDENTITY_PREVIEWABLE, PreviewerType.SHEET)
         val CONFIG = TypeData(IconData("⚙", toStart = 0.5, toTop = 1), TYPE.IDENTITY_TEXT_EDITABLE)
         val DOCUMENT = TypeData(IconData("⌸", size = 24, toTop = 0.5, toEnd = 0.5), TYPE.IDENTITY_EXTERNAL_EDITABLE)
         val DISK_IMAGE = TypeData(IconData("⊚", size = 25, toTop = 1))
@@ -2133,16 +2134,16 @@ object FileUtils {
         ),
 
         /** Comma-separated values, a simple spreadsheet format. */
-        CSV("csv", TypeDataHolder.DATA),
+        CSV("csv", TypeDataHolder.SHEET_VIEWER),
 
         /** Tab-separated values, similar to CSV but uses tabs. */
-        TSV("tsv", TypeDataHolder.DATA),
+        TSV("tsv", TypeDataHolder.SHEET_VIEWER),
 
         /** Microsoft Excel spreadsheet file format. */
-        XLS("xls", TypeDataHolder.DATA),
+        XLS("xls", TypeDataHolder.SHEET_VIEWER),
 
         /** Microsoft Excel Open XML spreadsheet format. */
-        XLSX("xlsx", TypeDataHolder.DATA),
+        XLSX("xlsx", TypeDataHolder.SHEET_VIEWER),
 
         /** OpenDocument Spreadsheet format used in office suites. */
         ODS("ods", TypeDataHolder.DATA),
@@ -2208,7 +2209,7 @@ object FileUtils {
         XLSHTML("xlshtml", TypeDataHolder.DATA),
 
         /** Macro-enabled Excel spreadsheet. */
-        XLSM("xlsm", TypeDataHolder.DATA),
+        XLSM("xlsm", TypeDataHolder.SHEET_VIEWER),
 
         /** Excel template file. */
         XLT("xlt", TypeDataHolder.DATA),
@@ -3638,6 +3639,7 @@ object FileUtils {
         MARKDOWN,
         HTML,
         EPUB,
+        SHEET,
     }
 
     enum class ViewerType {
