@@ -492,7 +492,7 @@
     <string name="error_method_only_accepts_a_number_of_arguments_in_the_range_n_to_m">方法仅可接受参数数量位于 [%1$d\.\.%2$d] 区间内</string>
     <string name="error_missing_required_plugin_for_module_label">缺少 \"%1$s\" 所需的插件. 请先安装插件, 然后重试.</string>
     <string name="error_module_does_not_work_due_to_the_lack_of_necessary_library_files">由于缺少必要的库文件, 模块 \"%s\" 无法正常加载</string>
-    <string name="error_no_accessibility_permission">无障碍服务未启用</string>
+    <string name="error_no_accessibility_permission">无障碍服务未启用, 脚本已停止</string>
     <string name="error_no_accessibility_permission_to_capture">无障碍服务未启用</string>
     <string name="error_no_accessibility_service">没有无障碍服务</string>
     <string name="error_no_applications_available_for_browsing_this_link">未找到用于浏览该链接的应用</string>

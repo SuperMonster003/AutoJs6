@@ -493,7 +493,7 @@
     <string name="error_method_only_accepts_a_number_of_arguments_in_the_range_n_to_m">方法僅可接受引數數量位於 [%1$d\.\.%2$d] 區間內</string>
     <string name="error_missing_required_plugin_for_module_label">缺少 \"%1$s\" 所需的外掛. 請先安裝外掛, 然後重試.</string>
     <string name="error_module_does_not_work_due_to_the_lack_of_necessary_library_files">由於缺少必要的庫檔案, 模組 \"%s\" 無法正常載入</string>
-    <string name="error_no_accessibility_permission">無障礙服務未啟用</string>
+    <string name="error_no_accessibility_permission">無障礙服務未啟用, 指令碼已停止</string>
     <string name="error_no_accessibility_permission_to_capture">無障礙服務未啟用</string>
     <string name="error_no_accessibility_service">沒有無障礙服務</string>
     <string name="error_no_applications_available_for_browsing_this_link">未找到用於瀏覽該連結的應用</string>

@@ -493,7 +493,7 @@
     <string name="error_method_only_accepts_a_number_of_arguments_in_the_range_n_to_m">方法僅可接受參數數量位於 [%1$d\.\.%2$d] 區間內</string>
     <string name="error_missing_required_plugin_for_module_label">缺少 \"%1$s\" 所需的插件. 請先安裝插件, 然後重試.</string>
     <string name="error_module_does_not_work_due_to_the_lack_of_necessary_library_files">由於缺少必要的庫文件, 模塊 \"%s\" 無法正常加載</string>
-    <string name="error_no_accessibility_permission">無障礙服務未啓用</string>
+    <string name="error_no_accessibility_permission">無障礙服務未啓用, 腳本已停止</string>
     <string name="error_no_accessibility_permission_to_capture">無障礙服務未啓用</string>
     <string name="error_no_accessibility_service">沒有無障礙服務</string>
     <string name="error_no_applications_available_for_browsing_this_link">未找到用於瀏覽該鏈接的應用</string>
