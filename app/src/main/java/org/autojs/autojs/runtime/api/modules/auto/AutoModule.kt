@@ -52,7 +52,15 @@ import org.mozilla.javascript.Wrapper
 @ScriptModule(name = "auto")
 class AutoModule(private val runtime: ScriptRuntime) {
 
-    /** `auto()` / `auto(forceRestart)` / `auto(mode)` / `auto(mode, forceRestart)`: sets the mode, then makes sure the service runs. */
+    /**
+     * `auto()` / `auto(forceRestart)` / `auto(mode)` / `auto(mode, forceRestart)`: sets the mode, then makes sure the service
+     * runs (waiting for it, or stopping the script with the same guide as `auto()`). `auto(mode)` is `auto(mode, false)`, as the
+     * documentation and AutoJs4 have it; before 6.8.1 it only set the mode (feedback-680 P16.7, Q103). The mode is checked
+     * first, so an unknown mode fails without opening the accessibility settings.
+     *
+     * zh-CN: 设置模式, 然后确保无障碍服务运行 (等待服务, 或以与 auto() 相同的引导停止脚本). auto(mode) 即 auto(mode, false), 与文档及 AutoJs4 一致;
+     * 6.8.1 之前它只设置模式 (feedback-680 P16.7, Q103). 先检查模式, 因此未知模式直接报错, 不会先打开无障碍设置.
+     */
     @ScriptInvoke
     fun invoke(first: Any? = null, second: Any? = ABSENT) {
         if (second !== ABSENT) {
@@ -65,7 +73,7 @@ class AutoModule(private val runtime: ScriptRuntime) {
         when {
             isNullish(first) -> runtime.accessibilityBridge.ensureServiceStarted(false)
             first is Boolean -> runtime.accessibilityBridge.ensureServiceStarted(first)
-            first is CharSequence -> Auto.setModeRhinoWithRuntime(runtime, modeOf("auto", "mode", first))
+            first is CharSequence -> invoke(first, false)
             else -> throw GlobalValues.typeError("auto", "mode", "string | boolean", first)
         }
     }

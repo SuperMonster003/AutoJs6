@@ -57,7 +57,9 @@ class Auto(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                 when {
                     o.isJsNullish() -> invoke(false)
                     o is Boolean -> ensureA11yServiceStarted(scriptRuntime, o)
-                    o is String -> setModeRhinoWithRuntime(scriptRuntime, o)
+                    // `auto(mode)` is `auto(mode, false)` (feedback-680 P16.7, Q103), as in `AutoModule.invoke`.
+                    // zh-CN: auto(mode) 即 auto(mode, false) (feedback-680 P16.7, Q103), 同 AutoModule.invoke.
+                    o is String -> invoke(o, false)
                     else -> throw WrappedIllegalArgumentException("Invalid argument ${Context.toString(o)} for auto()")
                 }
             }
