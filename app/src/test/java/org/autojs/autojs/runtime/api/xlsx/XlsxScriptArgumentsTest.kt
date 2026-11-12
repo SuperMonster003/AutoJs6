@@ -212,6 +212,101 @@ class XlsxScriptArgumentsTest {
         assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxRequests.putStyle(XlsxRequest(), "bold", "style") })
     }
 
+    // ------------------------------------------------------------------ layout on writeRows (Q22 (b))
+
+    private val layoutContext = setOf(XlsxContract.KEY_FROM, XlsxContract.KEY_HAS_HEADER)
+
+    @Test
+    fun layoutOptionsBecomeTheContractJsonOfWriteRows() {
+        val layout = XlsxLayout.of(
+            options(
+                "write", XlsxRequests.WRITE_KEYS,
+                "styles" to linkedMapOf(
+                    "header" to linkedMapOf("font" to linkedMapOf("bold" to true)),
+                    "body" to linkedMapOf("border" to "thin"),
+                    "columns" to linkedMapOf("2" to linkedMapOf("numFmt" to "0.00"), "c" to linkedMapOf("align" to "right")),
+                ),
+                "columnWidths" to listOf(12.0, null, "auto"),
+                "rowHeights" to linkedMapOf("1" to 24.0),
+                "merges" to "C1:A1",
+                "freeze" to 1.0,
+                "autoFilter" to true,
+            ),
+        )
+        val request = layout.putInto(XlsxRequest(), 1, true)
+        assertEquals(
+            "{\"header\":{\"font\":{\"bold\":true}},\"body\":{\"border\":\"thin\"},\"columns\":{\"B\":{\"numFmt\":\"0.00\"},\"C\":{\"align\":\"right\"}}}",
+            request[XlsxContract.KEY_STYLES],
+        )
+        assertEquals("{\"A\":12,\"C\":\"auto\"}", request[XlsxContract.KEY_COLUMN_WIDTHS])
+        assertEquals("{\"1\":24}", request[XlsxContract.KEY_ROW_HEIGHTS])
+        assertEquals("[\"A1:C1\"]", request[XlsxContract.KEY_MERGES])
+        assertEquals("{\"rows\":1,\"cols\":0}", request[XlsxContract.KEY_FREEZE])
+        assertEquals(XlsxContract.AUTO_FILTER_USED_RANGE, request[XlsxContract.KEY_AUTO_FILTER])
+        assertEquals(1, request[XlsxContract.KEY_FROM])
+        assertEquals(true, request[XlsxContract.KEY_HAS_HEADER])
+        assertEquals(XlsxContract.WRITE_LAYOUT_KEYS + layoutContext, request.values.keys)
+
+        val auto = XlsxLayout.of(options("write", XlsxRequests.WRITE_KEYS, "columnWidths" to "auto", "autoFilter" to "b2:a1"))
+            .putInto(XlsxRequest(), 1, false)
+        assertEquals("{\"*\":\"auto\"}", auto[XlsxContract.KEY_COLUMN_WIDTHS])
+        assertEquals("A1:B2", auto[XlsxContract.KEY_AUTO_FILTER])
+        assertEquals(false, auto[XlsxContract.KEY_HAS_HEADER])
+        assertEquals(setOf(XlsxContract.KEY_COLUMN_WIDTHS, XlsxContract.KEY_AUTO_FILTER) + layoutContext, auto.values.keys)
+
+        val none = XlsxLayout.of(options("write", XlsxRequests.WRITE_KEYS, "header" to true))
+        assertTrue(none.isEmpty)
+        assertTrue(none.putInto(XlsxRequest(), 1, true).values.isEmpty())
+
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxLayout.of(options("write", XlsxRequests.WRITE_KEYS, "styles" to linkedMapOf("footer" to linkedMapOf<String, Any>()))) })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxLayout.of(options("write", XlsxRequests.WRITE_KEYS, "columnWidths" to listOf(256.0))) })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxLayout.of(options("write", XlsxRequests.WRITE_KEYS, "autoFilter" to 1.0)) })
+    }
+
+    @Test
+    fun layoutTravelsOnlyOnTheLastChunkOfASheet() {
+        val rows = (1..5).map { linkedMapOf("id" to it.toDouble(), "name" to "n$it") }
+        val chunks = org.autojs.autojs.core.plugin.xlsx.RowChunker(rows.iterator(), maxRows = 2).asSequence().toList()
+        assertEquals(3, chunks.size)
+        val options = options("write", XlsxRequests.WRITE_KEYS, "autoFilter" to true, "freeze" to 1.0)
+        val write = XlsxRowWrite("S", options, chunks, 1, true, null, XlsxLayout.of(options), true)
+        assertEquals(3, write.chunks.size)
+
+        val first = write.request(0, 1)
+        assertEquals(true, first[XlsxContract.KEY_HEADER])
+        assertEquals("S", first[XlsxContract.KEY_SHEET])
+        assertTrue((XlsxContract.WRITE_LAYOUT_KEYS + layoutContext).none { first.values.containsKey(it) })
+
+        val middle = write.request(1, 4)
+        assertEquals(4, middle[XlsxContract.KEY_ROW_START])
+        assertArrayEquals(arrayOf("id", "name"), middle[XlsxContract.KEY_HEADER_NAMES] as Array<*>)
+        assertTrue((XlsxContract.WRITE_LAYOUT_KEYS + layoutContext).none { middle.values.containsKey(it) })
+
+        val last = write.request(2, 6)
+        assertEquals(XlsxContract.AUTO_FILTER_USED_RANGE, last[XlsxContract.KEY_AUTO_FILTER])
+        assertEquals("{\"rows\":1,\"cols\":0}", last[XlsxContract.KEY_FREEZE])
+        assertEquals(1, last[XlsxContract.KEY_FROM])
+        assertEquals(true, last[XlsxContract.KEY_HAS_HEADER])
+        assertArrayEquals(arrayOf("id", "name"), last[XlsxContract.KEY_HEADER_NAMES] as Array<*>)
+
+        val plain = XlsxRowWrite("S", options, chunks, 1, true, null, null, true)
+        assertTrue((0..2).all { index -> (XlsxContract.WRITE_LAYOUT_KEYS + layoutContext).none { plain.request(index, 1).values.containsKey(it) } })
+    }
+
+    @Test
+    fun aWriteWithoutRowsSendsOneEmptyChunkWithTheHeaderAndTheLayout() {
+        val options = options("write", XlsxRequests.WRITE_KEYS, "header" to listOf("id", "name"), "styles" to linkedMapOf("header" to linkedMapOf("fill" to "#DDEBF7")))
+        val write = XlsxRowWrite("S", options, emptyList(), 1, true, null, XlsxLayout.of(options), true)
+        val chunk = write.chunks.single()
+        assertEquals(0, chunk.rowCount)
+        assertEquals("[]", String(chunk.bytes, Charsets.UTF_8))
+        val request = write.request(0, 1)
+        assertArrayEquals(arrayOf("id", "name"), request[XlsxContract.KEY_HEADER_NAMES] as Array<*>)
+        assertEquals("{\"header\":{\"fill\":\"#DDEBF7\"}}", request[XlsxContract.KEY_STYLES])
+        assertEquals(1, request[XlsxContract.KEY_FROM])
+        assertEquals(true, request[XlsxContract.KEY_HAS_HEADER])
+    }
+
     @Test
     fun requestValuesDropNullsAndKeepOrder() {
         val request = XlsxRequest().put("b", 1).put("a", "x").put("c", null).put("d", arrayOf("p", "q"))

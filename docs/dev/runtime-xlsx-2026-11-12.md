@@ -24,6 +24,14 @@ handles (`XlsxWorkbookHandle`, `XlsxSheetHandle`, `XlsxWriterHandle`, `XlsxViewH
 `XlsxOptions`, `XlsxRuns` and `XlsxScriptCapabilities`. A method added to a table reaches both runtimes;
 `RuntimeXlsxBridgeTest` fails when the operation list and the Rhino method lists drift apart.
 
+The layout options of `write` / `writeAll` (`styles`, `columnWidths`, `rowHeights`, `merges`, `freeze`, `autoFilter`,
+appendix D Q22 (b), after the P1.4 commit) are checked by `XlsxLayout` and travel as optional keys of the last
+`writeRows` chunk of each sheet (`XlsxRowWrite` in `XlsxOperations`); the plugin applies them after the rows. The
+P1.3 implementation that called `sheetInfo`, `setStyles` and `setSheetProps` after the rows is gone. Because the change
+lies in the shared layer, the Node and Bun bridges send the same requests without a change of their own; `append` takes
+no layout options (roadmap appendix B.1), the object layer keeps `setStyles` / `setSheetProps` and the streaming writer
+keeps its `addSheet` keys (D61). See `plugin-xlsx-contract.md` > Layout on writeRows.
+
 ## Wire protocol
 
 The family uses the generic operation client of `RuntimeOperationClients`:
@@ -114,7 +122,9 @@ handle tables, the declared capabilities of every operation (equal to `requiredF
 client requests), the Bun grant, reference ids and argument counts, the JSON encoding of dates, arguments and results,
 and the refusal of unknown ids before the plugin is bound. `BunAutomationPolicyTest` counts the five `xlsx.control`
 methods; `RuntimePluginFamilyGrantTest` covers `xlsx.control` in the plugin family. The shared layer is covered by the
-P1.3 tests (`XlsxScriptCapabilitiesTest`, `XlsxScriptArgumentsTest`, ...).
+P1.3 tests (`XlsxScriptCapabilitiesTest`, `XlsxScriptArgumentsTest`, ...); `XlsxScriptArgumentsTest` also checks the
+contract JSON of the layout keys, that they go only with the last chunk of a sheet and that a write without rows sends
+one empty chunk with the header and the layout.
 
 ## Left to later items
 

@@ -138,7 +138,11 @@ object XlsxContract {
     /** Int: largest number of rows (read) or results (find). zh-CN: 最多行数 (读取) 或结果数 (查找). */
     const val KEY_LIMIT = "limit"
 
-    /** Int: 1-based first row (inclusive). zh-CN: 1 基首行 (含). */
+    /**
+     * Int: 1-based first row (inclusive); on a `writeRows` that carries [WRITE_LAYOUT_KEYS], the first sheet row of the whole
+     * write the layout covers.
+     * zh-CN: 1 基首行 (含); 在带 [WRITE_LAYOUT_KEYS] 的 `writeRows` 上, 为版式所覆盖的整次写入的首个工作表行.
+     */
     const val KEY_FROM = "from"
 
     /** Int: 1-based last row (inclusive). zh-CN: 1 基末行 (含). */
@@ -193,7 +197,11 @@ object XlsxContract {
     /** Int: id of a style registered in the workbook. zh-CN: 已在工作簿中注册的样式 id. */
     const val KEY_STYLE_ID = "styleId"
 
-    /** String: JSON object of column widths keyed by column letter (`"auto"` for automatic width). zh-CN: 以列字母为键的列宽 JSON 对象 (`"auto"` 为自动列宽). */
+    /**
+     * String: JSON object of column widths keyed by column letter (`"auto"` for automatic width); on `writeRows` the only key
+     * may be [WRITTEN_COLUMNS].
+     * zh-CN: 以列字母为键的列宽 JSON 对象 (`"auto"` 为自动列宽); 在 `writeRows` 上唯一的键也可以是 [WRITTEN_COLUMNS].
+     */
     const val KEY_COLUMN_WIDTHS = "columnWidths"
 
     /** String: JSON object of row heights keyed by 1-based row number. zh-CN: 以 1 基行号为键的行高 JSON 对象. */
@@ -293,7 +301,11 @@ object XlsxContract {
     /** Boolean: sort descending. zh-CN: 降序排序. */
     const val KEY_DESC = "desc"
 
-    /** Boolean: the sorted range starts with a header row that stays in place. zh-CN: 排序区域以表头行开头, 表头不动. */
+    /**
+     * Boolean: the sorted range starts with a header row that stays in place; on a `writeRows` that carries
+     * [WRITE_LAYOUT_KEYS], the row [KEY_FROM] of the write is a header row.
+     * zh-CN: 排序区域以表头行开头, 表头不动; 在带 [WRITE_LAYOUT_KEYS] 的 `writeRows` 上, 表示该次写入的 [KEY_FROM] 行是表头行.
+     */
     const val KEY_HAS_HEADER = "hasHeader"
 
     // Sheet properties. zh-CN: sheet 属性.
@@ -518,6 +530,26 @@ object XlsxContract {
 
     /** [KEY_AUTO_FILTER] value: the range of the rows just written. zh-CN: [KEY_AUTO_FILTER] 取值: 刚写入的行所占区域. */
     const val AUTO_FILTER_USED_RANGE = "*"
+
+    /**
+     * [KEY_COLUMN_WIDTHS] key on `writeRows`: every column of the written block (`{"*": "auto"}`, the script value `'auto'`).
+     * zh-CN: `writeRows` 上 [KEY_COLUMN_WIDTHS] 的键: 写入区块的每一列 (`{"*": "auto"}`, 即脚本值 `'auto'`).
+     */
+    const val WRITTEN_COLUMNS = "*"
+
+    /**
+     * Optional layout keys of `writeRows` (roadmap appendix D Q22 (b), added to contract 1 without a version change like
+     * [KEY_COLUMN_SPECS]). The host sends them, with [KEY_FROM] and [KEY_HAS_HEADER], only on the last chunk of a sheet's
+     * write; after writing that chunk the plugin applies them to the written block (rows [KEY_FROM] to the last row written,
+     * columns 1 to the last used column of the sheet): `styles.body` to the rows below a header row, each `styles.columns`
+     * entry to its column, `styles.header` to the header row, each overlaid on the existing cell style as `setStyles` with a
+     * `range` does; then column widths, row heights, merges, freeze and the auto filter as `setSheetProps` applies them.
+     * zh-CN: `writeRows` 的可选版式键 (路线图附录 D Q22 (b), 与 [KEY_COLUMN_SPECS] 一样追加到契约 1, 不改版本). 宿主只在一个 sheet 的最后一块随
+     * [KEY_FROM] 与 [KEY_HAS_HEADER] 发送; 插件写完该块后应用到写入区块 ([KEY_FROM] 行到最后写入的行, 第 1 列到 sheet 最后使用的列): `styles.body`
+     * 用于表头行以下的行, `styles.columns` 的每项用于其列, `styles.header` 用于表头行, 都像带 `range` 的 `setStyles` 那样叠加到单元格现有样式之上;
+     * 然后按 `setSheetProps` 的方式应用列宽, 行高, 合并, 冻结与自动筛选.
+     */
+    val WRITE_LAYOUT_KEYS: Set<String> = linkedSetOf(KEY_STYLES, KEY_COLUMN_WIDTHS, KEY_ROW_HEIGHTS, KEY_MERGES, KEY_FREEZE, KEY_AUTO_FILTER)
 
     // Cell types of `CellDetail.t` (roadmap appendix B.6). zh-CN: `CellDetail.t` 的单元格类型.
 

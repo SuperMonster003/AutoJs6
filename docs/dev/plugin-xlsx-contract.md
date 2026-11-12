@@ -161,7 +161,8 @@ On write, `writeRows` with `header` true first writes a header row at `rowStart`
 first object row when absent) and then the chunk; its `rowCount` counts the header row. `headerNames` without `header`
 only fixes the column order of object rows (keys not named are ignored, names without a key stay blank), so every
 chunk of one write keeps the columns of the first. The writer `addRows` does the same for a sheet added without
-`headerNames`: the keys of its first object row become the header row.
+`headerNames`: the keys of its first object row become the header row. A write of no rows still sends one chunk `[]`, so
+its header row and its layout reach the plugin.
 
 | Value | JSON |
 | --- | --- |
@@ -226,9 +227,9 @@ Paging and streaming:
 | `streamRows` | as `readRows` plus `batch` | - (returns the operation id) | chunks through `IXlsxRowCallback` |
 | `getCell` | `ref`, `cells`, `formatted` | `value` | JSON of the value, or of the `CellDetail` with `cells` |
 | `find` | `keyword`, `regex`, `caseSensitive`, `range`, `offset`, `limit` | `results`, `hasMore` | `limit` absent means `DEFAULT_FIND_LIMIT`, at most `MAX_FIND_RESULTS`; an invalid pattern fails with `INVALID_ARGUMENT` |
-| `writeRows` | `rowStart`, `header`, `headerNames`, `styleId` / `style`, `dateFormat`, `formulas`, chunk | `rowCount` | |
+| `writeRows` | `rowStart`, `header`, `headerNames`, `styleId` / `style`, `dateFormat`, `formulas`, chunk; on the last chunk of a sheet optionally `styles`, `columnWidths`, `rowHeights`, `merges`, `freeze`, `autoFilter` with `from`, `hasHeader` | `rowCount` | layout applied after the rows, see Layout on writeRows (appendix D Q22 (b)) |
 | `setCells` | `entries` | `rowCount` (cells set) | entries `{ref, v, f, style}`; `style` is a style id |
-| `setStyles` | `style` or `styleId`, optional `range` | `styleId` | without `range` registers the spec and answers its id (B.2 `createStyle`); with `range` overlays it on the existing style of each cell: properties the spec leaves out keep their values, for example a date number format (appendix D Q22 (a)) |
+| `setStyles` | `style` or `styleId`, optional `range` | `styleId` | without `range` registers the spec and answers its id (B.2 `createStyle`); with `range` overlays it on the existing style of each cell: properties the spec leaves out keep their values, for example a date number format; the `styles` of `writeRows` overlay the same way |
 | `setSheetProps` | `prop` plus its keys | - | `columnWidth`: `column`, `width` or `autoWidth`; `rowHeight`: `row`, `height`; `merge` / `unmerge` / `autoFilter`: `range`; `freeze`: `rows`, `cols`; `hyperlink`: `ref`, `url`, `label`; `comment`: `ref`, `text`, `author` |
 | `addImage` | `anchorFrom`, `anchorTo` or `width` / `height` | - | png or jpeg from the image descriptor; other formats fail with `UNSUPPORTED_FORMAT` |
 | `addRule` | `ruleKind`, `range`, `rule` | - | rule specs of roadmap appendix B.7 |
@@ -247,6 +248,37 @@ Paging and streaming:
 A workbook opened in `stream` mode answers every write and `save` with `READ_ONLY`. Calls on one workbook run one at a
 time in the plugin; calls on different handles run in parallel up to `MAX_CONCURRENT_OPERATIONS` long operations, the
 rest queue (D22). Calls on a closed handle fail with `SESSION_CLOSED`.
+
+### Layout on writeRows
+
+`writeRows` takes the optional layout keys `XlsxContract.WRITE_LAYOUT_KEYS` (`styles`, `columnWidths`, `rowHeights`,
+`merges`, `freeze`, `autoFilter`, appendix D Q22 (b)). The host sends them only on the last chunk of a sheet's write,
+together with `from` (the first sheet row of the whole write, the `rowStart` of its first chunk) and `hasHeader` (the row
+`from` is a header row); a request without layout keys carries neither. After writing that chunk the plugin applies the
+layout to the written block, rows `from` to the last row the chunk wrote and columns 1 to the last used column of the
+sheet (`cols` of `sheetInfo`), in this order:
+
+1. `styles.body` to the block without its header row;
+2. each `styles.columns` entry to its column of the block, the header row included;
+3. `styles.header` to the header row (only when `hasHeader`);
+4. `columnWidths`: a width in characters (at most 255) or `"auto"` per column letter; the only key `*`
+   (`XlsxContract.WRITTEN_COLUMNS`, `{"*": "auto"}`) means every column of the block;
+5. `rowHeights` (points, at most 409, keyed by sheet row), `merges`, `freeze`;
+6. `autoFilter`: an A1 range, or `*` for the block.
+
+Steps 1 to 3 overlay each spec on the existing style of every cell of the range, like `setStyles` with `range` (a date
+written with `dateFormat` keeps its number format under `styles.body`); steps 4 to 6 act like the `setSheetProps` of
+the same names. An empty block (no rows and no header row) skips steps 1 to 3, the `*` widths and the `*` filter. A
+layout the plugin cannot apply fails the call like those methods (`RANGE_INVALID`, `INVALID_ARGUMENT` for a style
+property it does not know, `LIMIT_EXCEEDED` for an xls style ceiling); the host then discards the output. The answer
+keeps `rowCount` only.
+
+The keys carry the JSON of JSON Documents in normalized form: `styles` is `{"header", "body", "columns": {"A": spec}}`
+with column letters, `columnWidths` has letter keys (or `*`), `rowHeights` row-number keys, `merges` is always an
+array, `freeze` always `{"rows", "cols"}` and `autoFilter` a plain string. Only `xlsx.write` / `writeAll` (and their
+`Async` forms) send layout keys; `xlsx.append` takes no layout option (appendix B.1), the object layer (`Sheet`) still
+uses `setStyles` / `setSheetProps`, and the streaming writer keeps its `addSheet` keys (D61). csv and tsv targets go
+through the writer and refuse layout options on the host (D62).
 
 ### Run operations
 
@@ -319,7 +351,8 @@ on a closed session fail with `SESSION_CLOSED`.
 - `rules` (`getRules`): `[{"range", "rule"}]`, `rule` in the spec format of roadmap appendix B.7.
 - `styles`, `style`, `rule`, `columnWidths` (`{"A": 12, "B": "auto"}`), `rowHeights` (`{"1": 24}`), `merges`
   (`["A1:C1"]`) and `freeze` (`{"rows": 1, "cols": 0}`) carry the script values of roadmap appendix B; `autoFilter` is a
-  plain A1 range or `*` for the range of the rows just written.
+  plain A1 range or `*` for the range of the rows just written. On `writeRows`, `columnWidths` may instead be
+  `{"*": "auto"}`, the script value `'auto'` for every written column (see Layout on writeRows).
 
 ## Error Codes
 
@@ -393,7 +426,10 @@ method of `Workbook`, `Sheet` and `Writer` needs `files`; `xlsx.view`, `xlsx.vie
 whose `xlsxContractVersion` lies in its own range, negotiates the smaller of `xlsxMaxContractVersion` (or the baseline)
 and its own maximum, and writes that version into every request. A later version only appends AIDL methods at the end
 of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
-negotiate. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
+negotiate. Contract 1 itself gained two optional additions before the first plugin release, without a version change:
+`columnSpecs` of `openViewer` (appendix D Q21 (a)) and the layout keys of `writeRows` with `from`, `hasHeader` and
+`WRITTEN_COLUMNS` (appendix D Q22 (b)). A contract 1 plugin must apply the layout keys: the host no longer turns them
+into `setStyles` / `setSheetProps` calls. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
 
 ## Differences From The Roadmap Appendix C Draft
 

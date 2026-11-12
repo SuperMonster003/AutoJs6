@@ -37,7 +37,10 @@ interface IXlsxWorkbook {
     /** KEY_RESULTS for KEY_KEYWORD (KEY_REGEX, KEY_CASE_SENSITIVE, KEY_RANGE, KEY_OFFSET, KEY_LIMIT). */
     Bundle find(in Bundle request);
 
-    /** Writes one row chunk from KEY_ROW_START (in KEY_CHUNK_MEMORY or the input descriptor at offset 0). */
+    /**
+     * Writes one row chunk from KEY_ROW_START (in KEY_CHUNK_MEMORY or the input descriptor at offset 0). The last chunk of a
+     * sheet may carry XlsxContract.WRITE_LAYOUT_KEYS with KEY_FROM and KEY_HAS_HEADER; the plugin applies them after the rows.
+     */
     Bundle writeRows(in Bundle request, in ParcelFileDescriptor input);
 
     /** Sets the cells of KEY_ENTRIES. */

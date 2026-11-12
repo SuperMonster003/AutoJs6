@@ -123,8 +123,10 @@ internal class XlsxOperations(val service: XlsxService) {
 
     /**
      * Checks the target format and the options that depend on it, then writes: csv and tsv through the streaming writer (one
-     * sheet, no layout, D62), workbooks through `create`, `writeRows`, the layout steps and `save` (D63).
-     * zh-CN: 检查目标格式及依赖它的选项, 然后写入: csv 与 tsv 经流式写入器 (单个工作表, 无版式, D62), 工作簿经 `create`, `writeRows`, 版式步骤与 `save` (D63).
+     * sheet, no layout, D62), workbooks through `create`, `writeRows` (the layout keys on the last chunk of each sheet, Q22 (b))
+     * and `save` (D63).
+     * zh-CN: 检查目标格式及依赖它的选项, 然后写入: csv 与 tsv 经流式写入器 (单个工作表, 无版式, D62), 工作簿经 `create`, `writeRows` (版式键随每个 sheet 的
+     * 最后一块发送, Q22 (b)) 与 `save` (D63).
      */
     fun writeWork(target: File, sheets: List<SheetRows>, options: XlsxOptions, progress: XlsxProgressListener?): XlsxWork {
         val format = targetFormat(options, target.path)
@@ -190,17 +192,12 @@ internal class XlsxOperations(val service: XlsxService) {
                 sheetOp(client, XlsxContract.SHEET_OP_ADD, null) { put(XlsxContract.KEY_NAME, sheet.name) }
                 sheet.name!!
             }
-            val objectKeys = XlsxRuns.objectKeys(sheet.chunks.firstOrNull())
-            val written = writeChunks(client, name, sheet.chunks, options, firstRow = 1, writeHeader = true, columnNames = null)
-            if (!layout.isEmpty) {
-                val columns = XlsxRuns.count(sheetInfo(client, XlsxRequest().put(XlsxContract.KEY_SHEET, name)), "cols")
-                val headerRow = when (val header = options["header"]) {
-                    is List<*> -> true
-                    is Boolean -> header
-                    else -> objectKeys != null
-                }
-                applyLayout(client, layout.steps(name, 1, written, columns, headerRow))
+            val headerRow = when (val header = options["header"]) {
+                is List<*> -> true
+                is Boolean -> header
+                else -> XlsxRuns.objectKeys(sheet.chunks.firstOrNull()) != null
             }
+            writeChunks(client, name, sheet.chunks, options, firstRow = 1, writeHeader = true, columnNames = null, layout = layout, headerRow = headerRow)
         }
         val output = service.stage(target, "path")
         try {
@@ -270,9 +267,12 @@ internal class XlsxOperations(val service: XlsxService) {
      * Writes [chunks] from [firstRow] on: the header keys of [options] go with the first chunk when [writeHeader] (object rows
      * without them get `header` true, so their keys become the header row); object rows of the other chunks carry
      * `headerNames` ([columnNames], the header names of the options, or the keys of the first object row) so every chunk keeps
-     * the same columns. Returns the sheet rows written.
+     * the same columns. A non-empty [layout] goes with the last chunk, [headerRow] telling whether [firstRow] is a header row
+     * (Q22 (b)); no rows still send one empty chunk, so the header row and the layout reach the plugin. Returns the sheet rows
+     * written.
      * zh-CN: 从 [firstRow] 起写入 [chunks]: [writeHeader] 时 [options] 的表头键随第一块发送 (未给出时对象行带 `header` true, 其键成为表头行); 其他块的对象行
-     * 带 `headerNames` ([columnNames], 选项中的表头名, 或首个对象行的键), 使每块的列保持一致. 返回写入的工作表行数.
+     * 带 `headerNames` ([columnNames], 选项中的表头名, 或首个对象行的键), 使每块的列保持一致. 非空的 [layout] 随最后一块发送, [headerRow] 表示 [firstRow]
+     * 是否为表头行 (Q22 (b)); 没有行时仍发送一个空块, 使表头行与版式到达插件. 返回写入的工作表行数.
      */
     suspend fun writeChunks(
         client: XlsxWorkbookClient,
@@ -282,35 +282,18 @@ internal class XlsxOperations(val service: XlsxService) {
         firstRow: Int,
         writeHeader: Boolean,
         columnNames: Array<String>?,
+        layout: XlsxLayout? = null,
+        headerRow: Boolean = false,
     ): Int {
-        val objectKeys = XlsxRuns.objectKeys(chunks.firstOrNull())
-        val names = columnNames
-            ?: (options["header"] as? List<*>)?.let { XlsxValues.strings(it, options.label("header")) }
-            ?: objectKeys?.toTypedArray()
+        val write = XlsxRowWrite(sheet, options, chunks, firstRow, writeHeader, columnNames, layout, headerRow)
         var rowStart = firstRow
-        chunks.forEachIndexed { index, chunk ->
-            val headed = index == 0 && writeHeader
-            val request = XlsxRequests.writeRows(options, null, rowStart, header = headed).put(XlsxContract.KEY_SHEET, sheet)
-            if (headed && "header" !in options.keys && objectKeys != null) request.put(XlsxContract.KEY_HEADER, true)
-            if (!headed && objectKeys != null && names != null) request.put(XlsxContract.KEY_HEADER_NAMES, names)
-            val bundle = request.toBundle()
+        write.chunks.forEachIndexed { index, chunk ->
+            val bundle = write.request(index, rowStart).toBundle()
             val start = rowStart
             val answer = XlsxRuns.io { client.writeRows(bundle, chunk, start) }
             rowStart += answer.getInt(XlsxContract.KEY_ROW_COUNT)
         }
         return rowStart - firstRow
-    }
-
-    suspend fun applyLayout(client: XlsxWorkbookClient, steps: List<XlsxLayoutStep>) {
-        for (step in steps) {
-            val bundle = step.request.toBundle()
-            XlsxRuns.io {
-                when (step.method) {
-                    XlsxLayoutStep.SET_STYLES -> client.setStyles(bundle)
-                    else -> client.setSheetProps(bundle)
-                }
-            }
-        }
     }
 
     suspend fun sheetOp(client: XlsxWorkbookClient, op: String, sheet: Any?, build: XlsxRequest.() -> Unit = {}): Bundle {
@@ -512,5 +495,44 @@ internal class XlsxOperations(val service: XlsxService) {
 
     companion object {
         const val DEFAULT_SHEET = "Sheet1"
+    }
+}
+
+/**
+ * The `writeRows` requests of one sheet write from [firstRow] (D63, Q22 (b)): see [XlsxOperations.writeChunks]. [chunks] are
+ * the chunks to send, one empty chunk (`[]`) when there are no rows.
+ * zh-CN: 从 [firstRow] 起一次 sheet 写入的 `writeRows` 请求 (D63, Q22 (b)), 见 [XlsxOperations.writeChunks]. [chunks] 为要发送的行块, 没有行时为一个空块 (`[]`).
+ */
+internal class XlsxRowWrite(
+    private val sheet: String,
+    private val options: XlsxOptions,
+    chunks: List<RowChunk>,
+    private val firstRow: Int,
+    private val writeHeader: Boolean,
+    columnNames: Array<String>?,
+    private val layout: XlsxLayout?,
+    private val headerRow: Boolean,
+) {
+
+    val chunks: List<RowChunk> = chunks.ifEmpty { listOf(RowChunk(0, 0, 0, EMPTY_CHUNK)) }
+
+    private val objectKeys = XlsxRuns.objectKeys(chunks.firstOrNull())
+
+    private val names = columnNames
+        ?: (options["header"] as? List<*>)?.let { XlsxValues.strings(it, options.label("header")) }
+        ?: objectKeys?.toTypedArray()
+
+    /** The request of chunk [index], written from sheet row [rowStart]. zh-CN: 第 [index] 块的请求, 从工作表第 [rowStart] 行写入. */
+    fun request(index: Int, rowStart: Int): XlsxRequest {
+        val headed = index == 0 && writeHeader
+        val request = XlsxRequests.writeRows(options, null, rowStart, header = headed).put(XlsxContract.KEY_SHEET, sheet)
+        if (headed && "header" !in options.keys && objectKeys != null) request.put(XlsxContract.KEY_HEADER, true)
+        if (!headed && objectKeys != null && names != null) request.put(XlsxContract.KEY_HEADER_NAMES, names)
+        if (index == chunks.lastIndex) layout?.putInto(request, firstRow, headerRow)
+        return request
+    }
+
+    private companion object {
+        val EMPTY_CHUNK = "[]".toByteArray(Charsets.UTF_8)
     }
 }

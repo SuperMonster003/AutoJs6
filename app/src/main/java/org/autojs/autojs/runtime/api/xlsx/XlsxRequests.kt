@@ -48,9 +48,9 @@ internal class XlsxRequest {
 /**
  * Script options of the `xlsx` API (roadmap appendix B) to contract requests (docs/dev/plugin-xlsx-contract.md): the option
  * sets each method knows, sheet selectors, the writer layout values as the JSON the contract carries, and the run
- * operations; the layout options of `write` go through [XlsxLayout].
+ * operations; the layout options of `write` are checked by [XlsxLayout] and travel on the last `writeRows` chunk.
  * zh-CN: `xlsx` API 的脚本选项 (路线图附录 B) 到契约请求 (docs/dev/plugin-xlsx-contract.md) 的转换: 每个方法认识的选项集合, sheet 选择器, 写入器的
- * 版式值转为契约携带的 JSON, 以及 run 操作; `write` 的版式选项经 [XlsxLayout] 应用.
+ * 版式值转为契约携带的 JSON, 以及 run 操作; `write` 的版式选项由 [XlsxLayout] 校验, 随最后一块 `writeRows` 发送.
  */
 internal object XlsxRequests {
 
@@ -203,9 +203,9 @@ internal object XlsxRequests {
     }
 
     /**
-     * `writeRows` at [rowStart] with the header, style, date and formula options of a write; the layout options go through
-     * [XlsxLayout] after the rows (Q22 (a)).
-     * zh-CN: [rowStart] 处的 `writeRows`, 带写入的表头, 样式, 日期与公式选项; 版式选项在行写完后经 [XlsxLayout] 应用 (Q22 (a)).
+     * `writeRows` at [rowStart] with the header, style, date and formula options of a write; [XlsxLayout.putInto] adds the
+     * layout options to the last chunk of a sheet (Q22 (b)).
+     * zh-CN: [rowStart] 处的 `writeRows`, 带写入的表头, 样式, 日期与公式选项; 版式选项由 [XlsxLayout.putInto] 加到一个 sheet 的最后一块 (Q22 (b)).
      */
     fun writeRows(options: XlsxOptions, sheet: Any?, rowStart: Int, header: Boolean = true): XlsxRequest = XlsxRequest().also { request ->
         putSheet(request, sheet, options.label("sheet"))

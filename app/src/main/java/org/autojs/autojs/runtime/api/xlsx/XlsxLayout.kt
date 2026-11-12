@@ -4,19 +4,20 @@ import org.autojs.plugin.xlsx.api.XlsxContract
 
 /**
  * The layout options of `xlsx.write` / `writeAll` (`styles`, `columnWidths`, `rowHeights`, `merges`, `freeze`, `autoFilter`,
- * roadmap appendix B.1). Contract 1 carries none of them on `writeRows`, so the host turns them into the `setStyles` and
- * `setSheetProps` calls the contract already has, after the rows of a sheet are written (roadmap Q22 (a)): the body block
- * first, then every column of `styles.columns` over the written rows (the header row included), then the header row, each
- * `setStyles` with a `range` overlaying the existing cell style; then widths, heights, merges, freeze and the filter.
- * zh-CN: `xlsx.write` / `writeAll` 的版式选项 (`styles`, `columnWidths`, `rowHeights`, `merges`, `freeze`, `autoFilter`, 路线图附录 B.1). 契约 1 的
- * `writeRows` 不携带这些键, 因此宿主在一个 sheet 的行写完后把它们转为契约已有的 `setStyles` 与 `setSheetProps` 调用 (路线图 Q22 (a)): 先正文区域, 再
- * `styles.columns` 的每一列 (覆盖写入的行, 含表头行), 最后表头行, 每个带 `range` 的 `setStyles` 叠加到单元格现有样式之上; 然后是列宽, 行高, 合并, 冻结与筛选.
+ * roadmap appendix B.1), checked before any plugin call and sent as the contract JSON of `XlsxContract.WRITE_LAYOUT_KEYS` on
+ * the last `writeRows` chunk of each sheet, with `from` (the first row of the write) and `hasHeader` (roadmap appendix D
+ * Q22 (b)). The plugin applies them after that chunk: `styles.body` to the rows below a header row, each `styles.columns`
+ * entry to its column over the written rows (the header row included), `styles.header` to the header row, each overlaid on
+ * the existing cell style; then widths, heights, merges, freeze and the filter.
+ * zh-CN: `xlsx.write` / `writeAll` 的版式选项 (`styles`, `columnWidths`, `rowHeights`, `merges`, `freeze`, `autoFilter`, 路线图附录 B.1), 在调用插件
+ * 之前校验, 以 `XlsxContract.WRITE_LAYOUT_KEYS` 的契约 JSON 随每个 sheet 的最后一块 `writeRows` 发送, 同时带 `from` (该次写入的首行) 与 `hasHeader`
+ * (路线图附录 D Q22 (b)). 插件写完该块后应用: `styles.body` 用于表头行以下的行, `styles.columns` 的每项用于其列中写入的行 (含表头行), `styles.header`
+ * 用于表头行, 都叠加到单元格现有样式之上; 然后是列宽, 行高, 合并, 冻结与筛选.
  */
 internal class XlsxLayout private constructor(
     private val header: Map<String, Any?>?,
     private val body: Map<String, Any?>?,
     private val columns: Map<String, Map<String, Any?>>,
-    private val autoWidths: Boolean,
     private val widths: Map<String, Any>,
     private val heights: Map<Int, Double>,
     private val merges: List<String>,
@@ -25,71 +26,32 @@ internal class XlsxLayout private constructor(
 ) {
 
     val isEmpty: Boolean
-        get() = header == null && body == null && columns.isEmpty() && !autoWidths && widths.isEmpty() &&
-            heights.isEmpty() && merges.isEmpty() && freeze == null && autoFilter == null
+        get() = header == null && body == null && columns.isEmpty() && widths.isEmpty() && heights.isEmpty() &&
+            merges.isEmpty() && freeze == null && autoFilter == null
 
     /**
-     * The calls for [rowCount] rows written to [sheet] from [firstRow] over [columnCount] columns; [headerRow] says whether
-     * [firstRow] is a header row.
-     * zh-CN: 从 [firstRow] 起向 [sheet] 写入 [rowCount] 行, 共 [columnCount] 列时的调用; [headerRow] 表示 [firstRow] 是否为表头行.
+     * Puts the layout keys into [request], the last `writeRows` of a sheet whose write starts at [firstRow]; [headerRow] says
+     * whether [firstRow] is a header row. An empty layout puts nothing.
+     * zh-CN: 把版式键放进 [request], 即从 [firstRow] 开始写入的 sheet 的最后一块 `writeRows`; [headerRow] 表示 [firstRow] 是否为表头行. 空版式不放任何键.
      */
-    fun steps(sheet: String, firstRow: Int, rowCount: Int, columnCount: Int, headerRow: Boolean): List<XlsxLayoutStep> {
-        val steps = ArrayList<XlsxLayoutStep>()
-        val lastRow = firstRow + rowCount - 1
-        val dataFirst = if (headerRow) firstRow + 1 else firstRow
-        if (body != null && lastRow >= dataFirst) {
-            XlsxRanges.block(dataFirst, lastRow - dataFirst + 1, columnCount)?.let { steps += style(sheet, it, body, "styles.body") }
+    fun putInto(request: XlsxRequest, firstRow: Int, headerRow: Boolean): XlsxRequest {
+        if (isEmpty) return request
+        if (header != null || body != null || columns.isNotEmpty()) {
+            val styles = LinkedHashMap<String, Any?>()
+            header?.let { styles["header"] = it }
+            body?.let { styles["body"] = it }
+            if (columns.isNotEmpty()) styles["columns"] = columns
+            request.put(XlsxContract.KEY_STYLES, XlsxValues.json(styles, "styles"))
         }
-        if (rowCount > 0) {
-            columns.forEach { (letters, spec) ->
-                val column = XlsxRanges.columnNumber(letters)
-                steps += style(sheet, XlsxRanges.cellRef(firstRow, column) + ":" + XlsxRanges.cellRef(lastRow, column), spec, "styles.columns.$letters")
-            }
-        }
-        if (header != null && headerRow && rowCount > 0) {
-            XlsxRanges.block(firstRow, 1, columnCount)?.let { steps += style(sheet, it, header, "styles.header") }
-        }
-        if (autoWidths) {
-            for (column in 1..columnCount) steps += prop(sheet, XlsxContract.PROP_COLUMN_WIDTH) {
-                put(XlsxContract.KEY_COLUMN, XlsxRanges.columnLetters(column))
-                put(XlsxContract.KEY_AUTO_WIDTH, true)
-            }
-        }
-        widths.forEach { (letters, width) ->
-            steps += prop(sheet, XlsxContract.PROP_COLUMN_WIDTH) {
-                put(XlsxContract.KEY_COLUMN, letters)
-                if (width == AUTO) put(XlsxContract.KEY_AUTO_WIDTH, true) else put(XlsxContract.KEY_WIDTH, width as Double)
-            }
-        }
-        heights.forEach { (row, height) ->
-            steps += prop(sheet, XlsxContract.PROP_ROW_HEIGHT) {
-                put(XlsxContract.KEY_ROW, row)
-                put(XlsxContract.KEY_HEIGHT, height)
-            }
-        }
-        merges.forEach { range -> steps += prop(sheet, XlsxContract.PROP_MERGE) { put(XlsxContract.KEY_RANGE, range) } }
-        freeze?.let { (rows, cols) ->
-            steps += prop(sheet, XlsxContract.PROP_FREEZE) {
-                put(XlsxContract.KEY_ROWS, rows)
-                put(XlsxContract.KEY_COLS, cols)
-            }
-        }
-        autoFilter?.let { filter ->
-            val range = if (filter == XlsxContract.AUTO_FILTER_USED_RANGE) XlsxRanges.block(firstRow, rowCount, columnCount) else filter
-            if (range != null) steps += prop(sheet, XlsxContract.PROP_AUTO_FILTER) { put(XlsxContract.KEY_RANGE, range) }
-        }
-        return steps
+        if (widths.isNotEmpty()) request.put(XlsxContract.KEY_COLUMN_WIDTHS, XlsxValues.json(widths, "columnWidths"))
+        if (heights.isNotEmpty()) request.put(XlsxContract.KEY_ROW_HEIGHTS, XlsxValues.json(heights.mapKeys { it.key.toString() }, "rowHeights"))
+        if (merges.isNotEmpty()) request.put(XlsxContract.KEY_MERGES, XlsxValues.json(merges, "merges"))
+        freeze?.let { (rows, cols) -> request.put(XlsxContract.KEY_FREEZE, XlsxValues.json(linkedMapOf("rows" to rows, "cols" to cols), "freeze")) }
+        autoFilter?.let { request.put(XlsxContract.KEY_AUTO_FILTER, it) }
+        request.put(XlsxContract.KEY_FROM, firstRow)
+        request.put(XlsxContract.KEY_HAS_HEADER, headerRow)
+        return request
     }
-
-    private fun style(sheet: String, range: String, spec: Map<String, Any?>, label: String) = XlsxLayoutStep(
-        XlsxLayoutStep.SET_STYLES,
-        XlsxRequest().put(XlsxContract.KEY_SHEET, sheet).put(XlsxContract.KEY_RANGE, range).put(XlsxContract.KEY_STYLE, XlsxValues.json(spec, label)),
-    )
-
-    private fun prop(sheet: String, prop: String, build: XlsxRequest.() -> Unit) = XlsxLayoutStep(
-        XlsxLayoutStep.SET_SHEET_PROPS,
-        XlsxRequest().put(XlsxContract.KEY_SHEET, sheet).put(XlsxContract.KEY_PROP, prop).apply(build),
-    )
 
     companion object {
 
@@ -115,16 +77,15 @@ internal class XlsxLayout private constructor(
                     XlsxValues.map(specs, "$label.columns").forEach { (key, spec) -> columns[columnKey(key, "$label.columns")] = spec(spec, "$label.columns.$key") }
                 }
             }
-            var autoWidths = false
             val widths = LinkedHashMap<String, Any>()
             options["columnWidths"]?.let { value ->
-                if (value is CharSequence && value.toString() == AUTO) autoWidths = true else widths.putAll(widths(value, options.label("columnWidths"), 0))
+                if (value is CharSequence && value.toString() == AUTO) widths[XlsxContract.WRITTEN_COLUMNS] = AUTO else widths.putAll(widths(value, options.label("columnWidths"), 0))
             }
             val heights = options["rowHeights"]?.let { heights(it, options.label("rowHeights")) } ?: emptyMap()
             val merges = options["merges"]?.let { merges(it, options.label("merges")) } ?: emptyList()
             val freeze = options["freeze"]?.let { freeze(it, options.label("freeze")) }
             val autoFilter = options["autoFilter"]?.let { autoFilter(it, options.label("autoFilter")) }
-            return XlsxLayout(header, body, columns, autoWidths, widths, heights, merges, freeze, autoFilter)
+            return XlsxLayout(header, body, columns, widths, heights, merges, freeze, autoFilter)
         }
 
         /** A style spec (B.7); the plugin validates its properties. zh-CN: 样式规格 (B.7); 其属性由插件校验. */
@@ -191,13 +152,5 @@ internal class XlsxLayout private constructor(
 
         /** A column key of a layout object: letters or a 1-based number, answered as letters. zh-CN: 版式对象的列键: 字母或 1 基列号, 以字母返回. */
         fun columnKey(key: String, label: String): String = key.trim().toIntOrNull()?.let { XlsxRanges.column(it, label) } ?: XlsxRanges.column(key, label)
-    }
-}
-
-/** One `setStyles` or `setSheetProps` call of a layout. zh-CN: 版式的一次 `setStyles` 或 `setSheetProps` 调用. */
-internal class XlsxLayoutStep(val method: String, val request: XlsxRequest) {
-    companion object {
-        const val SET_STYLES = "setStyles"
-        const val SET_SHEET_PROPS = "setSheetProps"
     }
 }

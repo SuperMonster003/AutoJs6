@@ -138,6 +138,11 @@ class XlsxContractTest {
         assertEquals(constants("CELL_TYPE_").values.toSet(), XlsxContract.CELL_TYPES)
         assertEquals(constants("FEATURE_").values.toSet(), XlsxContract.FEATURES)
         assertEquals("*", XlsxContract.AUTO_FILTER_USED_RANGE)
+        assertEquals("*", XlsxContract.WRITTEN_COLUMNS)
+        assertEquals(
+            listOf("styles", "columnWidths", "rowHeights", "merges", "freeze", "autoFilter"),
+            XlsxContract.WRITE_LAYOUT_KEYS.toList(),
+        )
     }
 
     @Test
