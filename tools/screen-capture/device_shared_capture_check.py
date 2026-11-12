@@ -29,12 +29,17 @@ Measures:
   fail     captureScreen calls that threw or returned null (a Rhino script whose capturer was stopped requests consent
            again inside captureScreen, so preemption shows up as consent and onStop rather than as fail).
   skip     shots left out after a participant used up --rerequests re-requests (keeps the number of dialogs a person
-           confirms on a phone bounded: at most 2 + 2 x rerequests per scenario).
+           confirms on a phone bounded: at most 2 + 2 x rerequests per scenario) or after 5 stale captures in a row.
+  stale    captures that took >= 5 s: ScreenCapturer.capture found no frame within its 1200 ms budget in any of the
+           retries of Images.captureScreen, which then answered a copy of the previous frame. Before the fix the Xiaomi
+           Pad 968e9f18 (HyperOS, Android 15) keeps the projection of the earlier participant alive when the later one
+           starts its own (no onStop), but its VirtualDisplay gets no frame any more, so every later capture of the
+           earlier participant is stale (about 10 s each) until it ends.
   ms       time of each capture; shots that waited for a consent dialog are not timed.
 
---expect before: A / B / C pass with consent >= 2 and onStop >= 1 (the later participant stops the earlier one), D passes
-when all timed captures succeed. --expect after (default): A / B / C pass with consent 1, onStop 0, fail 0, skip 0 and
-every shot of both participants taken (a participant whose request answered false or threw takes none); D also needs
+--expect before: A / B / C pass with consent >= 2 and onStop >= 1 or stale >= 1 (the later participant takes the frames
+of the earlier one), D passes when all timed captures succeed. --expect after (default): A / B / C pass with consent 1,
+onStop 0, stale 0, fail 0, skip 0 and every shot of both participants taken (a participant whose request answered false or threw takes none); D also needs
 p50 <= 1.1 x --baseline-p50 when given. A host crash fails every scenario. On Android 12 (XQ-AT72, 2026-11-12) the later
 participant of A / B / C took no shot at all before the fix: its own fresh capturer was stopped together with the earlier
 one ("request false", "No screen capture permission", Node "No screen frame is available").
@@ -61,6 +66,10 @@ NODE_PLUGIN = "io.github.supermonster003.autojs6.plugin.nodejs"
 PRIVATE_DIR = "files/aj6-shared-capture"
 CONSENT_RE = re.compile(r"wm_create_activity.*?([\w.]+/[\w.$]*MediaProjectionPermissionActivity)")
 SHOTS, INTERVAL_MS, SECOND_SHOTS, SECOND_DELAY_S = 40, 500, 10, 3
+# A capture this slow got no frame in any retry and answered a copy of the previous frame (Images.captureScreen).
+STALE_MS = 5000
+# After this many stale captures in a row a participant skips its remaining shots (bounds the scenario time).
+MAX_STALE = 5
 
 
 def adb(serial, *args, check=False, stdin=None, timeout=120):
@@ -159,7 +168,7 @@ def node_files(config):
 
 def shots_config(label, shots, rerequests, **extra):
     return {"label": label, "mode": "shots", "shots": shots, "intervalMs": INTERVAL_MS, "rerequests": rerequests,
-            "consentTimeoutMs": 120000, **extra}
+            "consentTimeoutMs": 120000, "staleMs": STALE_MS, "maxStale": MAX_STALE, **extra}
 
 
 def summary(lines):
@@ -239,11 +248,16 @@ def run_pair(device, args, key):
             device.run(f"{base}/second.js" if key == "A" else f"{base}/node/main.js")
 
     lines = wait_for(device, since, [first, second], args.timeout, start_second)
+    timed_out = not all("end" in lines.get(label, []) for label in (first, second))
+    if timed_out:
+        # A participant still waiting for consent or capturing would run into the next scenario.
+        shell(device.serial, f"am force-stop {device.package}")
     consents, crashes = device.consents(since), device.crashes(since)
     if args.verbose:
         print("      system log: consent activity START %d, Stopped active MediaProjection %d" % device.system_counts(since))
     device.run_as(f"rm -rf {base}")
-    return evaluate_pair(key, args, lines, first, second, consents, crashes)
+    line = evaluate_pair(key, args, lines, first, second, consents, crashes)
+    return line + ("; timed out, host force-stopped" if timed_out else "")
 
 
 def evaluate_pair(key, args, lines, first, second, consents, crashes):
@@ -267,16 +281,17 @@ def evaluate_pair(key, args, lines, first, second, consents, crashes):
     ms = times(lines.get(first, [])) + times(lines.get(second, []))
     expected = {first: SHOTS, second: SECOND_SHOTS}
     full = all(int(v["ok"]) == expected[label] for label, v in results.items())
+    stale = sum(1 for v in ms if v >= STALE_MS)
     if args.expect == "before":
-        ok = consent >= 2 and stops >= 1
+        ok = consent >= 2 and (stops >= 1 or stale >= 1)
     else:
-        ok = consent == 1 and stops == 0 and fail == 0 and skip == 0 and full
+        ok = consent == 1 and stops == 0 and stale == 0 and fail == 0 and skip == 0 and full
     ok = ok and not crashes
     shots = ", ".join(f"{label} {v['ok']}/{expected[label]}" for label, v in results.items())
     denied = [label for label in (first, second) if any(l.startswith("request false") for l in lines.get(label, []))]
     first_fail = next((f"{label} {v['firstFail']}" for label, v in results.items() if v["firstFail"] != "-"), "")
     timing = f"ms p50 {statistics.median(ms):.0f} max {max(ms):.0f}" if ms else "ms -"
-    return (f"{key} {names[key]}: {'PASS' if ok else 'FAIL'} consent {consent}, onStop {stops}, fail {fail}, "
+    return (f"{key} {names[key]}: {'PASS' if ok else 'FAIL'} consent {consent}, onStop {stops}, stale {stale}, fail {fail}, "
             f"skip {skip}; ok {shots}; {timing}" + (f"; request false: {', '.join(denied)}" if denied else "")
             + (f"; first failure {first_fail}" if first_fail else "")
             + ("; " + errors[0] if errors else "") + crash)
@@ -302,6 +317,8 @@ def run_timing(device, args):
             policies["end"] = device.policy()
 
     lines = wait_for(device, since, ["d"], args.timeout, sample)
+    if "end" not in lines.get("d", []):
+        shell(device.serial, f"am force-stop {device.package}")
     consents, crashes = device.consents(since), device.crashes(since)
     crash = f"; host crashed: {crashes[0]}" if crashes else ""
     device.run_as(f"rm -rf {base}")
@@ -315,13 +332,14 @@ def run_timing(device, args):
         errors = [l for l in lines.get("d", []) if l.startswith("error ")]
         return f"D single participant x{args.count}: FAIL no summary" + (f"; {errors[0]}" if errors else "") + f"; {pcy}{crash}"
     ms = times(lines.get("d", []))
-    ok = int(result["ok"]) == args.count and not crashes
+    stale = sum(1 for v in ms if v >= STALE_MS)
+    ok = int(result["ok"]) == args.count and not crashes and (stale == 0 or args.expect == "before")
     p50 = percentile(ms, 0.5) if ms else None
     if ok and args.expect == "after" and args.baseline_p50 and p50 is not None:
         ok = p50 <= args.baseline_p50 * 1.1
     timing = f"p50 {p50:.1f} ms, p95 {percentile(ms, 0.95):.1f} ms, max {max(ms):.1f} ms" if ms else "no timed capture"
     return (f"D single participant x{args.count}: {'PASS' if ok else 'FAIL'} {timing}; ok {result['ok']}, "
-            f"fail {result['fail']}; consent {len(consents)}; {pcy}"
+            f"fail {result['fail']}" + (f", stale {stale}" if stale else "") + f"; consent {len(consents)}; {pcy}"
             + (f"; baseline p50 {args.baseline_p50} ms" if args.baseline_p50 else "")
             + (f"; first failure {result['firstFail']}" if result["firstFail"] != "-" else "") + crash)
 

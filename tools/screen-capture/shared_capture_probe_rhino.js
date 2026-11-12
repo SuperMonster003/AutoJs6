@@ -5,7 +5,9 @@
 // runtime.images.getScreenCapturer(): every capturer seen is one granted consent of this script, every capturer released
 // while the script runs is one MediaProjection onStop (the probe never calls stopScreenCapture itself). When the capturer
 // was stopped, captureScreen requests consent again by itself; after CFG.rerequests such requests the remaining shots are
-// skipped, so the number of consent dialogs stays bounded on a phone. CFG.child ({path, label, delayMs}) starts that probe
+// skipped, so the number of consent dialogs stays bounded on a phone. After CFG.maxStale captures in a row that took
+// CFG.staleMs or longer (no frame arrived and captureScreen answered a copy of the previous one) the remaining shots are
+// skipped as well, which bounds the run when the capture session starves without onStop. CFG.child ({path, label, delayMs}) starts that probe
 // file with engines.execScript CFG.child.delayMs after the first grant (scenario B).
 //
 // timing mode: shows a spinning progress bar (the display keeps producing frames, the host stays top-app), requests
@@ -58,7 +60,7 @@
             }
         });
 
-        var ok = 0, fail = 0, skip = 0, rerequests = 0, firstFail = '';
+        var ok = 0, fail = 0, skip = 0, rerequests = 0, staleRun = 0, starved = false, firstFail = '';
         var times = [];
         var spawned = !CFG.child;
         try {
@@ -71,6 +73,10 @@
                     spawned = true;
                     engines.execScript(CFG.child.label, files.read(CFG.child.path));
                     say('spawned ' + CFG.child.label + ' at=' + (Date.now() - start));
+                }
+                if (starved) {
+                    skip++;
+                    continue;
                 }
                 var active = rtImages.hasActiveScreenCapturer();
                 if (!active) {
@@ -86,8 +92,14 @@
                 try {
                     if (images.captureScreen() == null) throw new Error('null image');
                     // Shots that waited for a consent dialog are not timed.
-                    if (active) times.push(Date.now() - t);
+                    var ms = Date.now() - t;
+                    if (active) times.push(ms);
                     ok++;
+                    staleRun = active && ms >= CFG.staleMs ? staleRun + 1 : 0;
+                    if (staleRun >= CFG.maxStale) {
+                        starved = true;
+                        say('starved at=' + (Date.now() - start));
+                    }
                 } catch (e) {
                     fail++;
                     if (!firstFail) firstFail = describe(e);
