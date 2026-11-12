@@ -100,7 +100,7 @@ open class AssetsProjectLauncher(private val mAssetsProjectDir: String, private 
             return
         }
         try {
-            val launch = createMainScriptLaunch()
+            val launch = withProjectFeatures(createMainScriptLaunch(), mProjectConfig)
             val source = launch.source as JavaScriptSource
             val config = launch.createExecutionConfig()
             if (source.engineName == JavaScriptSource.ENGINE_NODEJS &&
@@ -380,10 +380,22 @@ open class AssetsProjectLauncher(private val mAssetsProjectDir: String, private 
         ScriptEncryption.configure(key, vec)
     }
 
-    private companion object {
+    companion object {
         private const val TAG = "AssetsProjectLauncher"
         private const val INRT_NODE_PROJECT_RUNNER_TEMPLATE_MARKER = "autojs6.inrt.node_project_runner.v1"
         private const val INRT_NODE_PROJECT_LAUNCH_SOURCE_TEMPLATE_MARKER =
             "autojs6.inrt.node_project_launch_source.v2"
+
+        /**
+         * Hands the `useFeatures` of the packaged project.json (or one of its aliases) to the execution config,
+         * as `ProjectLauncher` does for projects run inside AutoJs6. Packaged apps built before 6.8.1 left them out,
+         * so `continuation` was never enabled there (docs/issues/ROADMAP.md P5.2, D6).
+         *
+         * zh-CN: 把打包进来的 project.json 的 `useFeatures` (或其别名) 交给执行配置,
+         * 与 AutoJs6 内运行项目时 `ProjectLauncher` 的做法相同. 6.8.1 之前打包的应用不交,
+         * 因此其中的 `continuation` 从未启用 (docs/issues/ROADMAP.md P5.2, D6).
+         */
+        internal fun withProjectFeatures(launch: ScriptLaunchSourceFactory.Launch, projectConfig: ProjectConfig?) =
+            launch.copy(projectFeatures = projectConfig?.features?.toList())
     }
 }
