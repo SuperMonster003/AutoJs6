@@ -712,6 +712,7 @@
     <string name="mcp_server_state_running">运行中</string>
     <string name="mcp_server_state_starting">正在启动</string>
     <string name="mcp_server_state_stopped">已停止</string>
+    <string name="mcp_server_state_stopped_by_system">已被强行停止, 需要激活</string>
     <string name="mcp_server_state_stopping">正在停止</string>
     <string name="media_info_album_label">专辑</string>
     <string name="media_info_aspect_ratio_label">纵横比</string>
@@ -758,6 +759,7 @@
     <string name="prompt_mcp_server_incompatible">此插件需要 AutoJs6 构建 %1$d 或更高版本. 请安装兼容的 AutoJs6 和 MCP Server.</string>
     <string name="prompt_mcp_server_install">请从官方插件中心安装 MCP Server 并启用, 然后使用此开关.</string>
     <string name="prompt_mcp_server_settings_unavailable">此 MCP Server 版本未提供设置页. 请在插件中心更新插件.</string>
+    <string name="prompt_mcp_server_stopped_by_system">MCP Server 已被强行停止 (例如系统清理后台或最近任务时), AutoJs6 未能自动恢复它. 立即激活以允许 AutoJs6 连接. 如需保持运行, 请在系统设置中允许 MCP Server 与 AutoJs6 自启动和后台运行.</string>
     <string name="prompt_mcp_server_trust">你已手动授权此插件, 但其签名不在官方或受信任列表中. 允许它向已配对 MCP 客户端提供 AutoJs6 设备能力?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">插件 ABI 列表与当前设备 ABI 列表没有交集.\n\n插件 ABI: %1$s\n设备 ABI: %2$s\n\n是否仍继续下载?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">插件 ABI 列表与当前设备 ABI 列表没有交集.\n\n插件 ABI: %1$s\n设备 ABI: %2$s\n\n是否仍继续开启?</string>

@@ -716,6 +716,7 @@
     <string name="mcp_server_state_running">En ejecución</string>
     <string name="mcp_server_state_starting">Iniciando</string>
     <string name="mcp_server_state_stopped">Detenido</string>
+    <string name="mcp_server_state_stopped_by_system">Detenido a la fuerza, se requiere activación</string>
     <string name="mcp_server_state_stopping">Deteniendo</string>
     <string name="media_info_album_label">Álbum</string>
     <string name="media_info_aspect_ratio_label">Relación de aspecto</string>
@@ -762,6 +763,7 @@
     <string name="prompt_mcp_server_incompatible">Este complemento requiere AutoJs6 build %1$d o posterior. Instala versiones compatibles de AutoJs6 y MCP Server.</string>
     <string name="prompt_mcp_server_install">Instala MCP Server desde el Centro de complementos oficial y actívalo para usar este interruptor.</string>
     <string name="prompt_mcp_server_settings_unavailable">Esta versión de MCP Server no ofrece la página de ajustes. Actualiza el complemento en el Centro de complementos.</string>
+    <string name="prompt_mcp_server_stopped_by_system">MCP Server se detuvo a la fuerza (por ejemplo, cuando el sistema cerró las apps en segundo plano o las tareas recientes) y AutoJs6 no pudo reanudarlo automáticamente. Actívalo para permitir la conexión de AutoJs6. Para mantenerlo en ejecución, permite que MCP Server y AutoJs6 se inicien automáticamente y se ejecuten en segundo plano en los ajustes del sistema.</string>
     <string name="prompt_mcp_server_trust">Autorizaste este complemento manualmente, pero su firma no está en la lista oficial o de confianza. Permitir que ofrezca capacidades de AutoJs6 a clientes MCP vinculados?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">La lista de ABI del plugin no tiene intersección con la lista de ABI del dispositivo actual.\n\nABI del plugin: %1$s\nABI del dispositivo: %2$s\n\n¿Continuar con la descarga de todos modos?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">La lista de ABI del plugin no tiene intersección con la lista de ABI del dispositivo actual.\n\nABI del plugin: %1$s\nABI del dispositivo: %2$s\n\n¿Continuar con la activación de todos modos?</string>

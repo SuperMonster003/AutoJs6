@@ -713,6 +713,7 @@
     <string name="mcp_server_state_running">Running</string>
     <string name="mcp_server_state_starting">Starting</string>
     <string name="mcp_server_state_stopped">Stopped</string>
+    <string name="mcp_server_state_stopped_by_system">Force-stopped, activation required</string>
     <string name="mcp_server_state_stopping">Stopping</string>
     <string name="media_info_album_label">Album</string>
     <string name="media_info_aspect_ratio_label">Aspect ratio</string>
@@ -759,6 +760,7 @@
     <string name="prompt_mcp_server_incompatible">This plugin requires AutoJs6 build %1$d or later. Install compatible versions of AutoJs6 and MCP Server.</string>
     <string name="prompt_mcp_server_install">Install MCP Server from the official Plugin Center, then enable it to use this switch.</string>
     <string name="prompt_mcp_server_settings_unavailable">This MCP Server version does not provide the settings page. Update the plugin in the Plugin Center.</string>
+    <string name="prompt_mcp_server_stopped_by_system">MCP Server was force-stopped (for example when the system cleared background apps or recent tasks), and AutoJs6 could not bring it back automatically. Activate it now to allow AutoJs6 to connect. To keep it running, allow MCP Server and AutoJs6 to start automatically and run in the background in the system settings.</string>
     <string name="prompt_mcp_server_trust">You authorized this plugin manually, but its signer is not in the official or trusted list. Allow it to expose AutoJs6 device capabilities to paired MCP clients?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue downloading anyway?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue enabling anyway?</string>

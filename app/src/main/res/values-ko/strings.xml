@@ -718,6 +718,7 @@
     <string name="mcp_server_state_running">실행 중</string>
     <string name="mcp_server_state_starting">시작 중</string>
     <string name="mcp_server_state_stopped">중지됨</string>
+    <string name="mcp_server_state_stopped_by_system">강제 중지됨, 활성화 필요</string>
     <string name="mcp_server_state_stopping">중지 중</string>
     <string name="media_info_album_label">앨범</string>
     <string name="media_info_aspect_ratio_label">종횡비</string>
@@ -764,6 +765,7 @@
     <string name="prompt_mcp_server_incompatible">AutoJs6 빌드 %1$d 이상이 필요합니다. 호환되는 AutoJs6와 MCP Server를 설치하세요.</string>
     <string name="prompt_mcp_server_install">공식 플러그인 센터에서 MCP Server를 설치하고 활성화한 뒤 이 스위치를 사용하세요.</string>
     <string name="prompt_mcp_server_settings_unavailable">이 MCP Server 버전은 설정 페이지를 제공하지 않습니다. 플러그인 센터에서 업데이트하세요.</string>
+    <string name="prompt_mcp_server_stopped_by_system">MCP Server가 강제 중지되었고 (예: 시스템이 백그라운드 앱이나 최근 작업을 정리할 때) AutoJs6가 자동으로 복구하지 못했습니다. AutoJs6 연결을 허용하려면 지금 활성화하세요. 계속 실행하려면 시스템 설정에서 MCP Server와 AutoJs6의 자동 시작과 백그라운드 실행을 허용하세요.</string>
     <string name="prompt_mcp_server_trust">수동 승인된 플러그인이지만 서명자가 공식 또는 신뢰 목록에 없습니다. 페어링된 MCP 클라이언트에 AutoJs6 기기 기능을 제공하도록 허용할까요?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">플러그인 ABI 목록과 현재 기기 ABI 목록의 교집합이 없습니다.\n\n플러그인 ABI: %1$s\n기기 ABI: %2$s\n\n그래도 다운로드를 계속하시겠습니까?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">플러그인 ABI 목록과 현재 기기 ABI 목록의 교집합이 없습니다.\n\n플러그인 ABI: %1$s\n기기 ABI: %2$s\n\n그래도 활성화를 계속하시겠습니까?</string>

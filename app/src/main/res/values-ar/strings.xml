@@ -718,6 +718,7 @@
     <string name="mcp_server_state_running">يعمل</string>
     <string name="mcp_server_state_starting">جار البدء</string>
     <string name="mcp_server_state_stopped">متوقف</string>
+    <string name="mcp_server_state_stopped_by_system">تم إيقافه قسرا, يلزم التنشيط</string>
     <string name="mcp_server_state_stopping">جار الإيقاف</string>
     <string name="media_info_album_label">الألبوم</string>
     <string name="media_info_aspect_ratio_label">نسبة العرض إلى الارتفاع</string>
@@ -764,6 +765,7 @@
     <string name="prompt_mcp_server_incompatible">تتطلب هذه الإضافة إصدار AutoJs6 برقم %1$d أو أحدث. ثبت نسخا متوافقة من AutoJs6 وMCP Server.</string>
     <string name="prompt_mcp_server_install">ثبت MCP Server من مركز الإضافات الرسمي وفعله لاستخدام هذا المفتاح.</string>
     <string name="prompt_mcp_server_settings_unavailable">هذا الإصدار من MCP Server لا يوفر صفحة الإعدادات. حدث الإضافة في مركز الإضافات.</string>
+    <string name="prompt_mcp_server_stopped_by_system">تم إيقاف MCP Server قسرا (مثلا عندما مسح النظام التطبيقات في الخلفية أو المهام الحديثة), ولم يتمكن AutoJs6 من استعادته تلقائيا. نشطه الآن للسماح باتصال AutoJs6. لإبقائه قيد التشغيل, اسمح لـ MCP Server و AutoJs6 بالتشغيل التلقائي والعمل في الخلفية من إعدادات النظام.</string>
     <string name="prompt_mcp_server_trust">لقد فوضت هذه الإضافة يدويا, لكن توقيعها ليس رسميا أو موثوقا. هل تسمح لها بإتاحة قدرات AutoJs6 للعملاء المقترنين?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">لا يوجد تقاطع بين قائمة ABI الخاصة بالمكون الإضافي وقائمة ABI الخاصة بالجهاز الحالي.\n\nABI للمكون الإضافي: %1$s\nABI للجهاز: %2$s\n\nهل تريد متابعة التنزيل رغم ذلك؟</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">لا يوجد تقاطع بين قائمة ABI الخاصة بالمكون الإضافي وقائمة ABI الخاصة بالجهاز الحالي.\n\nABI للمكون الإضافي: %1$s\nABI للجهاز: %2$s\n\nهل تريد متابعة التمكين رغم ذلك؟</string>

@@ -717,6 +717,7 @@
     <string name="mcp_server_state_running">稼働中</string>
     <string name="mcp_server_state_starting">起動中</string>
     <string name="mcp_server_state_stopped">停止</string>
+    <string name="mcp_server_state_stopped_by_system">強制停止済み, アクティベーションが必要</string>
     <string name="mcp_server_state_stopping">停止中</string>
     <string name="media_info_album_label">アルバム</string>
     <string name="media_info_aspect_ratio_label">アスペクト比</string>
@@ -763,6 +764,7 @@
     <string name="prompt_mcp_server_incompatible">AutoJs6 ビルド %1$d 以降が必要です. 互換性のある AutoJs6 と MCP Server をインストールしてください.</string>
     <string name="prompt_mcp_server_install">公式プラグインセンターから MCP Server をインストールし, 有効にしてから使用してください.</string>
     <string name="prompt_mcp_server_settings_unavailable">この MCP Server は設定画面に対応していません. プラグインセンターで更新してください.</string>
+    <string name="prompt_mcp_server_stopped_by_system">MCP Server は強制停止されました (システムがバックグラウンドアプリや最近のタスクを消去したときなど). AutoJs6 は自動で復帰させられませんでした. 有効化して AutoJs6 の接続を許可します. 実行を維持するには, システム設定で MCP Server と AutoJs6 の自動起動とバックグラウンド実行を許可してください.</string>
     <string name="prompt_mcp_server_trust">手動で承認済みですが, 署名者は公式または信頼済みリストにありません. ペアリング済み MCP クライアントへの AutoJs6 機能の提供を許可しますか?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">プラグインの ABI リストと現在の端末の ABI リストに共通項目がありません.\n\nプラグイン ABI: %1$s\n端末 ABI: %2$s\n\nこのままダウンロードを続行しますか?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">プラグインの ABI リストと現在の端末の ABI リストに共通項目がありません.\n\nプラグイン ABI: %1$s\n端末 ABI: %2$s\n\nこのまま有効化を続行しますか?</string>

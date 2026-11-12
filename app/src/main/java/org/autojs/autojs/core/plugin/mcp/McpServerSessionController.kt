@@ -36,6 +36,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * user force-stopped, disabled or uninstalled it): an explicit rebind would start a force-stopped
  * package again against the user's decision (roadmap P6 lifecycle matrix).
  *
+ * The controller cannot tell a user's force stop from a system cleanup (ColorOS force-stops plugins when recent
+ * apps are cleared from the home screen), so it still stops there; the drawer owner of the switch then wakes and
+ * reconnects the plugin once with a backoff ([McpStopRecovery], docs/feedback-680/ROADMAP.md D20).
+ * zh-CN: 控制器无法区分用户的强行停止与系统清理 (ColorOS 从桌面清理最近任务时会强行停止插件), 因此在此仍然停止;
+ * 随后由抽屉开关的持有者带退避唤醒并重新连接插件一次 ([McpStopRecovery], docs/feedback-680/ROADMAP.md D20).
+ *
  * [openServer], [linkDeath] / [unlinkDeath] and [sleep] default to the real plugin binding, the
  * session binder's death notification and [delay]; instrumentation tests replace them to drive the
  * rebind schedule with a fake plugin (a local binder never reports its death by itself).

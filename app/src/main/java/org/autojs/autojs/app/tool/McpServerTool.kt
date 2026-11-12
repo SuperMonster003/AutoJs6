@@ -4,6 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.*
@@ -12,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.autojs.autojs.AutoJs
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.center.*
 import org.autojs.autojs.core.plugin.mcp.*
@@ -28,7 +32,17 @@ import org.autojs.plugin.mcp.server.api.McpServerCapabilityKeys
 import org.autojs.plugin.mcp.server.api.McpServerContract
 import org.autojs.plugin.mcp.server.api.McpServerIds
 
-data class McpServerToolState(val state: McpServerUiState, val status: McpServerStatus = McpServerStatus.stopped())
+/**
+ * [stoppedBySystem] marks an [McpServerUiState.ACTIVATION_REQUIRED] plugin that was force-stopped while the switch was
+ * on and could not be recovered automatically (docs/feedback-680/ROADMAP.md D20).
+ * zh-CN: [stoppedBySystem] 标记开关为开时被强行停止且未能自动恢复的 [McpServerUiState.ACTIVATION_REQUIRED] 插件
+ * (docs/feedback-680/ROADMAP.md D20).
+ */
+data class McpServerToolState(
+    val state: McpServerUiState,
+    val status: McpServerStatus = McpServerStatus.stopped(),
+    val stoppedBySystem: Boolean = false,
+)
 
 /** A drawer-scoped facade. Its process-scoped owner survives rotation and drawer disposal. */
 class McpServerTool(override val context: Context) : SocketItemHelper {
@@ -64,17 +78,23 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
                         showGuide(inspection.copy(state = result.state))
                     }
                 }
-                automatic -> owner.isNormallyClosed = true
+                // A plugin force-stopped while the switch was on (D20) is recovered or explained; anything else
+                // leaves the switch off until the user turns it on.
+                // zh-CN: 开关为开时被强行停止的插件 (D20) 会被恢复或说明原因; 其他情况保持开关关闭, 直到用户打开.
+                automatic -> if (!owner.recoverStopped(inspection.state)) owner.isNormallyClosed = true
                 else -> showGuide(inspection)
             }
         }
     }
 
     private fun showGuide(inspection: McpServerInspection) {
+        val stoppedBySystem = inspection.state == McpServerUiState.ACTIVATION_REQUIRED && state.value.stoppedBySystem
         val body = when (inspection.state) {
             McpServerUiState.NOT_INSTALLED -> context.getString(R.string.prompt_mcp_server_install)
             McpServerUiState.APPLICATION_DISABLED -> context.getString(R.string.prompt_mcp_server_application_disabled)
-            McpServerUiState.ACTIVATION_REQUIRED -> context.getString(R.string.prompt_mcp_server_activate)
+            McpServerUiState.ACTIVATION_REQUIRED -> context.getString(
+                if (stoppedBySystem) R.string.prompt_mcp_server_stopped_by_system else R.string.prompt_mcp_server_activate,
+            )
             McpServerUiState.PLUGIN_DISABLED -> context.getString(R.string.prompt_mcp_server_enable)
             McpServerUiState.AUTHORIZATION_REQUIRED -> context.getString(R.string.prompt_mcp_server_authorize)
             McpServerUiState.TRUST_CONFIRMATION_REQUIRED -> context.getString(R.string.prompt_mcp_server_trust)
@@ -94,6 +114,14 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
             .title(R.string.text_mcp_server).content(body)
             .negativeText(R.string.dialog_button_cancel)
             .positiveText(positive)
+            .apply {
+                if (stoppedBySystem) {
+                    // The plugin's app info page leads to the auto-launch and background settings of most systems.
+                    // zh-CN: 插件的应用信息页可通往多数系统的自启动与后台运行设置.
+                    neutralText(R.string.text_go_to_settings)
+                    onNeutral { _, _ -> IntentUtils.launchAppDetailsSettings(context, McpServerIds.DEFAULT_PACKAGE_NAME) }
+                }
+            }
             .onPositive { _, _ ->
                 when (inspection.state) {
                     McpServerUiState.APPLICATION_DISABLED -> IntentUtils.launchAppDetailsSettings(context, McpServerIds.DEFAULT_PACKAGE_NAME)
@@ -140,7 +168,9 @@ class McpServerTool(override val context: Context) : SocketItemHelper {
         fun subtitle(context: Context, value: McpServerToolState): String? = when (value.state) {
             McpServerUiState.NOT_INSTALLED -> context.getString(R.string.mcp_server_state_not_installed)
             McpServerUiState.APPLICATION_DISABLED, McpServerUiState.PLUGIN_DISABLED -> context.getString(R.string.mcp_server_state_disabled)
-            McpServerUiState.ACTIVATION_REQUIRED -> context.getString(R.string.mcp_server_state_activation)
+            McpServerUiState.ACTIVATION_REQUIRED -> context.getString(
+                if (value.stoppedBySystem) R.string.mcp_server_state_stopped_by_system else R.string.mcp_server_state_activation,
+            )
             McpServerUiState.AUTHORIZATION_REQUIRED, McpServerUiState.TRUST_CONFIRMATION_REQUIRED -> context.getString(R.string.mcp_server_state_authorization)
             McpServerUiState.INCOMPATIBLE -> context.getString(R.string.mcp_server_state_incompatible)
             McpServerUiState.CHECKING, McpServerUiState.STARTING -> context.getString(R.string.mcp_server_state_starting)
@@ -164,6 +194,10 @@ private class McpServerOwner(context: Context) {
     private val statusSequence = AtomicLong()
     private val operation = Mutex()
     private var wanted = false
+    /** Recovery of a plugin force-stopped while the switch was on (D20). zh-CN: 开关为开时被强行停止的插件的恢复 (D20). */
+    private val stopRecovery = McpStopRecovery(SystemClock::elapsedRealtime)
+    /** A [connect] started by [recoverStopped] is running and settles its own failure. zh-CN: 由 [recoverStopped] 发起的 [connect] 正在进行, 其失败由它自己处理. */
+    private var recovering = false
     var isNormallyClosed: Boolean
         get() = MiscStateKeys.MCP_SERVER_NORMALLY_CLOSED.get()
         set(value) { MiscStateKeys.MCP_SERVER_NORMALLY_CLOSED.set(value) }
@@ -180,14 +214,22 @@ private class McpServerOwner(context: Context) {
                 val ui = McpServerUiPolicy.state(status)
                 mutableState.value = McpServerToolState(ui, status)
                 if (ui == McpServerUiState.RUNNING) isNormallyClosed = false
-                if (ui in setOf(McpServerUiState.STOPPED, McpServerUiState.FAILED) && wanted) {
+                // A failed recovery attempt is settled by the connect that started it.
+                // zh-CN: 恢复尝试的失败由发起它的 connect 处理.
+                if (ui in setOf(McpServerUiState.STOPPED, McpServerUiState.FAILED) && wanted && !recovering) {
                     // Notification stop and exhausted rebinds close the host switch and release its broker.
                     wanted = false
                     isNormallyClosed = true
                     closeSessionPreservingState()
-                    // A plugin that died and is no longer available (force-stopped in the system
-                    // settings) shows what the user has to do next, as a fresh install does.
-                    if (status.lastErrorCode == McpServerContract.REASON_PLUGIN_DIED) showInspectedAvailability()
+                    // A plugin that died and is no longer available is recovered when it was force-stopped while the
+                    // switch was on (D20); otherwise it shows what the user has to do next, as a fresh install does.
+                    // zh-CN: 死亡后不再可用的插件, 若是开关为开时被强行停止则自动恢复 (D20); 否则与新安装时一样显示用户下一步要做什么.
+                    if (status.lastErrorCode == McpServerContract.REASON_PLUGIN_DIED) {
+                        val inspected = inspect()
+                        if (inspected != null && !recoverStopped(inspected) && inspected != McpServerUiState.AVAILABLE) {
+                            showAvailability(inspected)
+                        }
+                    }
                 }
             }
         }
@@ -235,22 +277,67 @@ private class McpServerOwner(context: Context) {
     }
 
     fun showAvailability(state: McpServerUiState) {
-        if (!wanted) mutableState.value = McpServerToolState(state)
+        if (wanted) return
+        // A repeated inspection keeps the reason of a plugin stopped by the system. zh-CN: 再次检查时保留插件被系统停止的原因.
+        val current = mutableState.value
+        val stoppedBySystem = state == McpServerUiState.ACTIVATION_REQUIRED &&
+                current.state == McpServerUiState.ACTIVATION_REQUIRED && current.stoppedBySystem
+        mutableState.value = McpServerToolState(state, stoppedBySystem = stoppedBySystem)
     }
 
-    private suspend fun showInspectedAvailability() {
-        val inspection = withContext(Dispatchers.IO) { runCatching { McpServerPluginInspector.inspect(context) }.getOrNull() } ?: return
-        if (inspection.state != McpServerUiState.AVAILABLE) showAvailability(inspection.state)
+    private suspend fun inspect(): McpServerUiState? =
+        withContext(Dispatchers.IO) { runCatching { McpServerPluginInspector.inspect(context) }.getOrNull() }?.state
+
+    /**
+     * Handles a plugin found in state [inspected] while the switch is on and was not turned off in AutoJs6 (D20): a
+     * force-stopped plugin is woken and reconnected once; while the attempts back off, or while AutoJs6 could not start
+     * the wake activity (in the background without the overlay permission), it is shown as stopped by the system with
+     * the switch intent kept, so that a later check (the drawer resuming, the next start) recovers it. Returns false
+     * for any other state.
+     * zh-CN: 处理开关为开且未在 AutoJs6 中关闭时处于 [inspected] 状态的插件 (D20): 被强行停止的插件会被唤醒并重新连接一次;
+     * 退避期间, 或 AutoJs6 无法启动唤醒 Activity 时 (位于后台且没有悬浮窗权限), 显示为被系统停止并保留开关意图,
+     * 以便之后的检查 (抽屉恢复显示, 下次启动) 恢复它. 其他状态返回 false.
+     */
+    suspend fun recoverStopped(inspected: McpServerUiState): Boolean {
+        if (wanted) return true
+        val action = stopRecovery.decide(inspected, switchOn = true)
+        if (action == McpStopRecovery.Action.NONE) return false
+        isNormallyClosed = false
+        if (action == McpStopRecovery.Action.RECOVER && canStartWake()) {
+            stopRecovery.onAttempt()
+            Log.i(TAG, "MCP Server was force-stopped while switched on; recovering (attempt ${stopRecovery.attemptCount})")
+            connect(automatic = true, recovery = true)
+        } else {
+            mutableState.value = McpServerToolState(McpServerUiState.ACTIVATION_REQUIRED, stoppedBySystem = true)
+        }
+        return true
     }
 
-    fun connect(automatic: Boolean) {
+    /**
+     * Whether the system lets AutoJs6 start the plugin's wake activity now (PluginAutoWake): an AutoJs6 activity is
+     * resumed, or AutoJs6 may draw over other apps. zh-CN: 系统现在是否允许 AutoJs6 启动插件的唤醒 Activity: 有 AutoJs6 的 Activity
+     * 处于前台, 或 AutoJs6 可以显示在其他应用上层.
+     */
+    private fun canStartWake(): Boolean =
+        runCatching { AutoJs.instance.appUtils.currentActivity != null }.getOrDefault(false) || Settings.canDrawOverlays(context)
+
+    fun connect(automatic: Boolean) = connect(automatic, recovery = false)
+
+    private fun connect(automatic: Boolean, recovery: Boolean) {
         if (wanted || startJob?.isActive == true) return
+        if (!automatic) stopRecovery.reset()
         wanted = true
+        recovering = recovery
         mutableState.value = McpServerToolState(McpServerUiState.CHECKING)
         // Switching the server on wakes the plugin even while an earlier wake that did not help backs it off (ColorOS);
-        // restoring it on start only wakes on demand.
-        // zh-CN: 手动打开开关时即使先前的唤醒无效处于退避期也会唤醒插件 (ColorOS); 启动时的自动恢复只按需唤醒.
-        startJob = scope.launch(if (automatic) EmptyCoroutineContext else PluginAutoWake.UserRequest) {
+        // restoring it on start only wakes on demand, and recovering a force-stopped plugin wakes it as a rebind does.
+        // zh-CN: 手动打开开关时即使先前的唤醒无效处于退避期也会唤醒插件 (ColorOS); 启动时的自动恢复只按需唤醒, 恢复被强行停止的插件时按重绑方式唤醒.
+        val wake = when {
+            recovery -> PluginAutoWake.Rebind
+            automatic -> EmptyCoroutineContext
+            else -> PluginAutoWake.UserRequest
+        }
+        startJob = scope.launch(wake) {
             try {
                 val caps = withContext(Dispatchers.IO) { McpServerPluginHost.getCapabilities(context) }
                 if (caps.getInt(McpServerCapabilityKeys.SETTINGS_VERSION, 0) < McpServerContract.SETTINGS_VERSION) {
@@ -267,18 +354,37 @@ private class McpServerOwner(context: Context) {
                 }
                 isNormallyClosed = false
                 operation.withLock { withContext(Dispatchers.IO) { controller.open(McpServerConfig(useSavedSettings = true)) } }
+                if (recovery) Log.i(TAG, "MCP Server recovered after it was force-stopped")
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 wanted = false
-                isNormallyClosed = true
-                mutableState.value = McpServerToolState(McpServerUiState.FAILED)
+                if (!recovery) {
+                    isNormallyClosed = true
+                    mutableState.value = McpServerToolState(McpServerUiState.FAILED)
+                    closeSessionPreservingState()
+                    return@launch
+                }
+                // Statuses the failed attempt published are superseded. zh-CN: 失败的尝试发布的状态作废.
+                statusSequence.incrementAndGet()
                 closeSessionPreservingState()
+                Log.w(TAG, "MCP Server could not be recovered after it was force-stopped: ${error.message}")
+                if (inspect() == McpServerUiState.ACTIVATION_REQUIRED) {
+                    // Still stopped: explain it and keep the switch intent for the next check.
+                    // zh-CN: 仍处于停止状态: 说明原因并保留开关意图, 留待下一次检查.
+                    mutableState.value = McpServerToolState(McpServerUiState.ACTIVATION_REQUIRED, stoppedBySystem = true)
+                } else {
+                    isNormallyClosed = true
+                    mutableState.value = McpServerToolState(McpServerUiState.FAILED)
+                }
+            } finally {
+                recovering = false
             }
         }
     }
 
     fun disconnect() {
+        stopRecovery.reset()
         wanted = false
         statusSequence.incrementAndGet()
         isNormallyClosed = true
@@ -297,6 +403,8 @@ private class McpServerOwner(context: Context) {
     }
 
     companion object {
+        private const val TAG = "McpServerTool"
+
         @Volatile private var instance: McpServerOwner? = null
         fun get(context: Context): McpServerOwner = instance ?: synchronized(this) {
             instance ?: McpServerOwner(context).also { instance = it }

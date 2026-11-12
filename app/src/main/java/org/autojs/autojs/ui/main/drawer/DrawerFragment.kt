@@ -142,6 +142,7 @@ open class DrawerFragment : Fragment() {
     private lateinit var mClientModeItem: DrawerMenuDisposableItem
     private lateinit var mServerModeItem: DrawerMenuDisposableItem
     private lateinit var mMcpServerItem: DrawerMenuDisposableItem
+    private var mMcpServerTool: McpServerTool? = null
     private lateinit var mNotificationPostItem: DrawerMenuToggleableItem
     private lateinit var mLocalNetworkPermissionItem: DrawerMenuToggleableItem
     private lateinit var mNotificationAccessItem: DrawerMenuToggleableItem
@@ -437,6 +438,7 @@ open class DrawerFragment : Fragment() {
 
         McpServerTool(mActivity).apply {
             val tool = this
+            mMcpServerTool = tool
             mMcpServerItem = DrawerMenuDisposableItem(
                 helper = tool,
                 icon = R.drawable.ic_mcp_black_48dp,
@@ -954,6 +956,9 @@ open class DrawerFragment : Fragment() {
         mScreenColorPickerTool.refresh()
         TerminalPluginStateMonitor.refresh()
         syncMenuItemStates()
+        // An MCP Server force-stopped while its switch was on is recovered once AutoJs6 is back in front (D20).
+        // zh-CN: 开关为开时被强行停止的 MCP Server 在 AutoJs6 回到前台时恢复 (D20).
+        mMcpServerTool?.connectIfNotNormallyClosed()
     }
 
     override fun onDestroy() {

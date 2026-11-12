@@ -716,6 +716,7 @@
     <string name="mcp_server_state_running">Работает</string>
     <string name="mcp_server_state_starting">Запуск</string>
     <string name="mcp_server_state_stopped">Остановлен</string>
+    <string name="mcp_server_state_stopped_by_system">Принудительно остановлен, требуется активация</string>
     <string name="mcp_server_state_stopping">Остановка</string>
     <string name="media_info_album_label">Альбом</string>
     <string name="media_info_aspect_ratio_label">Соотношение сторон</string>
@@ -762,6 +763,7 @@
     <string name="prompt_mcp_server_incompatible">Плагину требуется AutoJs6 сборки %1$d или новее. Установите совместимые версии AutoJs6 и MCP Server.</string>
     <string name="prompt_mcp_server_install">Установите MCP Server из официального Центра плагинов и включите его для использования переключателя.</string>
     <string name="prompt_mcp_server_settings_unavailable">Эта версия MCP Server не предоставляет страницу настроек. Обновите плагин в Центре плагинов.</string>
+    <string name="prompt_mcp_server_stopped_by_system">MCP Server был принудительно остановлен (например, когда система очистила фоновые приложения или недавние задачи), и AutoJs6 не удалось автоматически восстановить его. Активируйте его для подключения AutoJs6. Чтобы он продолжал работать, разрешите MCP Server и AutoJs6 автозапуск и работу в фоне в настройках системы.</string>
     <string name="prompt_mcp_server_trust">Плагин разрешен вручную, но его подпись не входит в официальный или доверенный список. Разрешить доступ сопряженных MCP-клиентов к функциям AutoJs6?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить загрузку?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить включение?</string>
