@@ -1135,6 +1135,12 @@
     <string name="text_add_to_favorites">Add to favorites</string>
     <string name="text_added_to_favorites">Added to favorites</string>
     <string name="text_and_n_more">... and %d more</string>
+    <string name="text_app_launch_failed_name_not_found">Cannot launch \"%1$s\": no app has this name</string>
+    <string name="text_app_launch_failed_no_launch_entry">Cannot launch %1$s: it has no launch entry (no launcher icon, or it is disabled). Use app.startActivity to open a specific page</string>
+    <string name="text_app_launch_failed_not_installed">Cannot launch %1$s: not installed</string>
+    <string name="text_app_launch_failed_start_rejected">Cannot launch %1$s: the system rejected the request (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">If it is installed, this app may not be able to see it (package visibility on Android 11 and later hides apps without a launcher icon by default). Check QUERY_ALL_PACKAGES on the Build APK page and build again</string>
+    <string name="text_app_launch_may_be_blocked_in_background">Requested to launch %1$s, but this app is in the background, so the system may block the request (Android 10 and later restrict opening screens from the background). Granting the \"display over other apps\" permission or turning on the accessibility service allows launching from the background; MIUI / HyperOS also needs \"Display pop-up windows while running in the background\"</string>
     <string name="text_apply_as_theme_color">Apply as theme color</string>
     <string name="text_auto_fill">Auto fill the other states</string>
     <string name="text_auto_reconnect">Auto reconnect</string>
@@ -2695,7 +2701,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">Allow the app to mount/unmount file systems</string>
     <string name="text_permission_desc_nfc">Allow the app to communicate with NFC devices</string>
     <string name="text_permission_desc_post_notifications">Allow the app to post notifications</string>
-    <string name="text_permission_desc_query_all_packages">Allow the app to query all packages</string>
+    <string name="text_permission_desc_query_all_packages">Allow the app to query all packages. Check it when scripts need to detect, list or open apps without a launcher icon</string>
     <string name="text_permission_desc_read_calendar">Allow the app to read calendar events</string>
     <string name="text_permission_desc_read_contacts">Allow the app to read contacts</string>
     <string name="text_permission_desc_read_external_storage">Allow the app to read from external storage</string>

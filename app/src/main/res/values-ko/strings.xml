@@ -1140,6 +1140,12 @@
     <string name="text_add_to_favorites">즐겨찾기에 추가</string>
     <string name="text_added_to_favorites">즐겨찾기에 추가했습니다</string>
     <string name="text_and_n_more">... 외 %d개</string>
+    <string name="text_app_launch_failed_name_not_found">\"%1$s\"을(를) 실행할 수 없습니다: 이 이름의 앱을 찾을 수 없습니다</string>
+    <string name="text_app_launch_failed_no_launch_entry">%1$s을(를) 실행할 수 없습니다: 실행 진입점이 없습니다 (런처 아이콘이 없거나 사용 중지됨). 특정 화면을 열려면 app.startActivity를 사용하세요</string>
+    <string name="text_app_launch_failed_not_installed">%1$s을(를) 실행할 수 없습니다: 설치되어 있지 않습니다</string>
+    <string name="text_app_launch_failed_start_rejected">%1$s을(를) 실행할 수 없습니다: 시스템이 실행 요청을 거부했습니다 (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">설치되어 있다면 현재 앱에서 보이지 않는 것일 수 있습니다 (Android 11 이상의 패키지 공개 상태 제한으로 런처 아이콘이 없는 앱은 기본적으로 보이지 않습니다). APK 빌드 페이지에서 QUERY_ALL_PACKAGES를 선택한 뒤 다시 빌드하세요</string>
+    <string name="text_app_launch_may_be_blocked_in_background">%1$s 실행을 요청했지만 현재 앱이 백그라운드에 있어 시스템이 요청을 차단할 수 있습니다 (Android 10 이상에서는 백그라운드에서 화면을 여는 것이 제한됩니다). \"다른 앱 위에 표시\" 권한을 허용하거나 접근성 서비스를 켜면 백그라운드에서 실행할 수 있습니다. MIUI / HyperOS에서는 \"백그라운드에서 실행 중 팝업 창 표시\"도 허용해야 합니다</string>
     <string name="text_apply_as_theme_color">테마 색상으로 적용</string>
     <string name="text_auto_fill">나머지 상태 자동 채우기</string>
     <string name="text_auto_reconnect">자동 재연결</string>
@@ -2700,7 +2706,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">앱이 파일 시스템을 마운트/마운트 해제하도록 허용합니다</string>
     <string name="text_permission_desc_nfc">앱이 NFC 기기와 통신하도록 허용합니다</string>
     <string name="text_permission_desc_post_notifications">앱이 알림을 표시하도록 허용합니다</string>
-    <string name="text_permission_desc_query_all_packages">앱이 모든 패키지를 쿼리하도록 허용합니다</string>
+    <string name="text_permission_desc_query_all_packages">앱이 모든 패키지를 쿼리하도록 허용합니다. 스크립트에서 런처 아이콘이 없는 앱을 감지, 나열하거나 열어야 할 때 선택하세요</string>
     <string name="text_permission_desc_read_calendar">앱이 캘린더 이벤트를 읽도록 허용합니다</string>
     <string name="text_permission_desc_read_contacts">앱이 연락처를 읽도록 허용합니다</string>
     <string name="text_permission_desc_read_external_storage">앱이 외부 저장소를 읽도록 허용합니다</string>

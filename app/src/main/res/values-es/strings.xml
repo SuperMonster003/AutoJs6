@@ -1138,6 +1138,12 @@
     <string name="text_add_to_favorites">Añadir a favoritos</string>
     <string name="text_added_to_favorites">Añadido a favoritos</string>
     <string name="text_and_n_more">... y %d más</string>
+    <string name="text_app_launch_failed_name_not_found">No se puede iniciar \"%1$s\": no hay ninguna aplicación con este nombre</string>
+    <string name="text_app_launch_failed_no_launch_entry">No se puede iniciar %1$s: no tiene punto de entrada de inicio (no tiene icono en el lanzador o está deshabilitada). Use app.startActivity para abrir una página concreta</string>
+    <string name="text_app_launch_failed_not_installed">No se puede iniciar %1$s: no está instalada</string>
+    <string name="text_app_launch_failed_start_rejected">No se puede iniciar %1$s: el sistema rechazó la solicitud (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">Si está instalada, puede que esta aplicación no pueda verla (desde Android 11, la visibilidad de paquetes oculta por defecto las aplicaciones sin icono en el lanzador). Marque QUERY_ALL_PACKAGES en la página Construir APK y vuelva a construir</string>
+    <string name="text_app_launch_may_be_blocked_in_background">Se solicitó iniciar %1$s, pero esta aplicación está en segundo plano, por lo que el sistema puede bloquear la solicitud (desde Android 10 se restringe abrir pantallas desde segundo plano). Conceder el permiso \"mostrar sobre otras aplicaciones\" o activar el servicio de accesibilidad permite iniciar desde segundo plano; en MIUI / HyperOS también hay que permitir \"Mostrar ventanas emergentes mientras se ejecuta en segundo plano\"</string>
     <string name="text_apply_as_theme_color">Aplicar como color del tema</string>
     <string name="text_auto_fill">Rellenar automáticamente los demás estados</string>
     <string name="text_auto_reconnect">Reconexión automática</string>
@@ -2698,7 +2704,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">Permitir que la aplicación monte y desmonte sistemas de archivos</string>
     <string name="text_permission_desc_nfc">Permitir que la aplicación se comunique con dispositivos NFC</string>
     <string name="text_permission_desc_post_notifications">Permitir que la aplicación muestre notificaciones</string>
-    <string name="text_permission_desc_query_all_packages">Permitir que la aplicación consulte todos los paquetes</string>
+    <string name="text_permission_desc_query_all_packages">Permitir que la aplicación consulte todos los paquetes. Márquelo cuando los scripts necesiten detectar, listar o abrir aplicaciones sin icono en el lanzador</string>
     <string name="text_permission_desc_read_calendar">Permitir que la aplicación lea eventos del calendario</string>
     <string name="text_permission_desc_read_contacts">Permitir que la aplicación lea los contactos</string>
     <string name="text_permission_desc_read_external_storage">Permitir que la aplicación lea desde el almacenamiento externo</string>

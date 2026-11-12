@@ -1,6 +1,8 @@
 package org.autojs.autojs.runtime.api
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.ActivityManager.RunningAppProcessInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -11,10 +13,13 @@ import android.content.pm.PackageManager.NameNotFoundException
 import android.content.pm.PackageManager.PackageInfoFlags
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.core.net.toUri
+import org.autojs.autojs.AutoJs
 import org.autojs.autojs.annotation.ScriptInterface
 import org.autojs.autojs.app.GlobalAppContext
+import org.autojs.autojs.core.accessibility.AccessibilityService as A11yService
 import org.autojs.autojs.external.fileprovider.AppFileProvider
 import org.autojs.autojs.ui.doc.DocumentationActivity
 import org.autojs.autojs.ui.enhancedfloaty.FloatyWindow
@@ -65,9 +70,80 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
         runCatching {
             o ?: return false
             val nicePackageName = getAppByAlias(alias = o)?.packageName ?: (/* packageName = */ o)
-            val intent = mPackageManager.getLaunchIntentForPackage(nicePackageName) ?: return false
-            intent.start(mContext)
+            val intent = mPackageManager.getLaunchIntentForPackage(nicePackageName) ?: run {
+                diagnoseLaunch(nicePackageName, launchIntentFound = false)
+                return false
+            }
+            runCatching { intent.start(mContext) }.onFailure { e ->
+                diagnoseLaunch(nicePackageName, launchIntentFound = true, startError = e)
+            }.getOrThrow()
+            diagnoseLaunch(nicePackageName, launchIntentFound = true, started = true)
         }.isSuccess
+
+    /**
+     * Logs why a launch failed, or may have been dropped, without changing any return value (feedback-680 P16.2).
+     * zh-CN: 记录启动失败 (或可能被丢弃) 的原因, 不改变任何返回值 (feedback-680 P16.2).
+     */
+    private fun diagnoseLaunch(packageName: String, launchIntentFound: Boolean, startError: Throwable? = null, started: Boolean = false) {
+        runCatching {
+            val sdkInt = Build.VERSION.SDK_INT
+            if (started) {
+                // A success is only worth a look when Android may drop it silently.
+                // zh-CN: 启动成功时只在 Android 可能静默丢弃的情况下检查.
+                if (sdkInt < Build.VERSION_CODES.Q) return
+                val importance = RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }.importance
+                if (!AppLaunchDiagnosis.isInBackground(importance)) return
+                val facts = AppLaunchDiagnosis.Facts(
+                    sdkInt = sdkInt,
+                    targetSdkVersion = mContext.applicationInfo.targetSdkVersion,
+                    hasQueryAllPackages = hasQueryAllPackages(),
+                    packageFound = true,
+                    launchIntentFound = true,
+                    started = true,
+                    callerImportance = importance,
+                    canDrawOverlays = Settings.canDrawOverlays(mContext),
+                    accessibilityServiceBound = A11yService.hasInstance(),
+                )
+                AppLaunchDiagnosis.classify(facts)?.let { reportLaunchDiagnosis(it, packageName, null) }
+                return
+            }
+            val facts = AppLaunchDiagnosis.Facts(
+                sdkInt = sdkInt,
+                targetSdkVersion = mContext.applicationInfo.targetSdkVersion,
+                hasQueryAllPackages = hasQueryAllPackages(),
+                packageFound = launchIntentFound || isInstalled(packageName),
+                launchIntentFound = launchIntentFound,
+                startError = startError,
+            )
+            AppLaunchDiagnosis.classify(facts)?.let { reportLaunchDiagnosis(it, packageName, startError) }
+        }.onFailure { Log.w(TAG, "launch diagnosis failed for $packageName", it) }
+    }
+
+    private fun diagnoseLaunchByName(appName: String) {
+        runCatching {
+            val reason = AppLaunchDiagnosis.classifyAppName(Build.VERSION.SDK_INT, mContext.applicationInfo.targetSdkVersion, hasQueryAllPackages())
+            reportLaunchDiagnosis(reason, appName, null)
+        }.onFailure { Log.w(TAG, "launch diagnosis failed for $appName", it) }
+    }
+
+    private fun hasQueryAllPackages() = mContext.checkSelfPermission(PERMISSION_QUERY_ALL_PACKAGES) == PackageManager.PERMISSION_GRANTED
+
+    private fun reportLaunchDiagnosis(reason: AppLaunchDiagnosis.Reason, target: String, startError: Throwable?) {
+        val visibilityHint = mContext.getString(R.string.text_app_launch_hint_package_visibility)
+        val message = when (reason) {
+            AppLaunchDiagnosis.Reason.NOT_INSTALLED -> mContext.getString(R.string.text_app_launch_failed_not_installed, target)
+            AppLaunchDiagnosis.Reason.NOT_VISIBLE -> "${mContext.getString(R.string.text_app_launch_failed_not_installed, target)}. $visibilityHint"
+            AppLaunchDiagnosis.Reason.NO_LAUNCH_ENTRY -> mContext.getString(R.string.text_app_launch_failed_no_launch_entry, target)
+            AppLaunchDiagnosis.Reason.START_REJECTED -> mContext.getString(
+                R.string.text_app_launch_failed_start_rejected, target, startError?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "-",
+            )
+            AppLaunchDiagnosis.Reason.MAYBE_BLOCKED_IN_BACKGROUND -> mContext.getString(R.string.text_app_launch_may_be_blocked_in_background, target)
+            AppLaunchDiagnosis.Reason.NAME_NOT_FOUND -> mContext.getString(R.string.text_app_launch_failed_name_not_found, target)
+            AppLaunchDiagnosis.Reason.NAME_NOT_VISIBLE -> "${mContext.getString(R.string.text_app_launch_failed_name_not_found, target)}. $visibilityHint"
+        }
+        Log.w(TAG, "${reason.name}: $message")
+        runCatching { AutoJs.instance.globalConsole.warn(message) }
+    }
 
     @ScriptInterface
     @Suppress("unused")
@@ -76,7 +152,13 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
     }
 
     @ScriptInterface
-    fun launchApp(appName: String) = getPackageName(appName)?.let { launchPackage(it) } == true
+    fun launchApp(appName: String): Boolean {
+        val packageName = getPackageName(appName) ?: run {
+            diagnoseLaunchByName(appName)
+            return false
+        }
+        return launchPackage(packageName)
+    }
 
     @ScriptInterface
     fun getPackageName(appName: String): String? = mPackageManager.let { pm ->
@@ -196,6 +278,9 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
     private fun getAppByAlias(alias: String) = App.getAppByAlias(alias)
 
     companion object {
+
+        private const val TAG = "AppUtils"
+        private const val PERMISSION_QUERY_ALL_PACKAGES = "android.permission.QUERY_ALL_PACKAGES"
 
         const val ACTIVITY_SHORT_FORM_PREFIX = "class."
         const val BROADCAST_SHORT_FORM_PREFIX = "broadcast."

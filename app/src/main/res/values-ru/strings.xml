@@ -1138,6 +1138,12 @@
     <string name="text_add_to_favorites">Добавить в избранное</string>
     <string name="text_added_to_favorites">Добавлено в избранное</string>
     <string name="text_and_n_more">... и еще %d</string>
+    <string name="text_app_launch_failed_name_not_found">Не удалось запустить \"%1$s\": приложение с таким названием не найдено</string>
+    <string name="text_app_launch_failed_no_launch_entry">Не удалось запустить %1$s: нет точки входа для запуска (нет значка на рабочем столе или приложение отключено). Чтобы открыть нужный экран, используйте app.startActivity</string>
+    <string name="text_app_launch_failed_not_installed">Не удалось запустить %1$s: приложение не установлено</string>
+    <string name="text_app_launch_failed_start_rejected">Не удалось запустить %1$s: система отклонила запрос (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">Если оно установлено, возможно, это приложение его не видит (начиная с Android 11 ограничения видимости пакетов по умолчанию скрывают приложения без значка на рабочем столе). Отметьте QUERY_ALL_PACKAGES на странице сборки APK и соберите заново</string>
+    <string name="text_app_launch_may_be_blocked_in_background">Запрошен запуск %1$s, но это приложение работает в фоне, поэтому система может заблокировать запрос (начиная с Android 10 открытие экранов из фона ограничено). Разрешение \"отображать поверх других приложений\" или включённая служба доступности позволяют запускать из фона; в MIUI / HyperOS нужно также разрешить \"Отображать всплывающие окна при работе в фоне\"</string>
     <string name="text_apply_as_theme_color">Применить как цвет темы</string>
     <string name="text_auto_fill">Заполнить остальные состояния</string>
     <string name="text_auto_reconnect">Автоматическое переподключение</string>
@@ -2698,7 +2704,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">Разрешить приложению монтировать/размонтировать файловые системы</string>
     <string name="text_permission_desc_nfc">Разрешить приложению взаимодействовать с устройствами NFC</string>
     <string name="text_permission_desc_post_notifications">Разрешить приложению показывать уведомления</string>
-    <string name="text_permission_desc_query_all_packages">Разрешить приложению запрашивать все пакеты</string>
+    <string name="text_permission_desc_query_all_packages">Разрешить приложению запрашивать все пакеты. Отметьте, если скриптам нужно находить, перечислять или открывать приложения без значка на рабочем столе</string>
     <string name="text_permission_desc_read_calendar">Разрешить приложению читать события календаря</string>
     <string name="text_permission_desc_read_contacts">Разрешить приложению читать контакты</string>
     <string name="text_permission_desc_read_external_storage">Разрешить приложению читать внешнее хранилище</string>

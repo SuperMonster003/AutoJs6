@@ -1138,6 +1138,12 @@
     <string name="text_add_to_favorites">Ajouter aux favoris</string>
     <string name="text_added_to_favorites">Ajoutée aux favoris</string>
     <string name="text_and_n_more">... et %d de plus</string>
+    <string name="text_app_launch_failed_name_not_found">Impossible de lancer \"%1$s\": aucune application ne porte ce nom</string>
+    <string name="text_app_launch_failed_no_launch_entry">Impossible de lancer %1$s: aucun point d\'entrée de lancement (pas d\'icône de lanceur, ou application désactivée). Utilisez app.startActivity pour ouvrir une page précise</string>
+    <string name="text_app_launch_failed_not_installed">Impossible de lancer %1$s: application non installée</string>
+    <string name="text_app_launch_failed_start_rejected">Impossible de lancer %1$s: le système a refusé la demande (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">Si elle est installée, cette application ne peut peut-être pas la voir (depuis Android 11, la visibilité des paquets masque par défaut les applications sans icône de lanceur). Cochez QUERY_ALL_PACKAGES sur la page Construire un APK, puis reconstruisez</string>
+    <string name="text_app_launch_may_be_blocked_in_background">Lancement de %1$s demandé, mais cette application est en arrière-plan: le système peut bloquer la demande (depuis Android 10, l\'ouverture d\'écrans depuis l\'arrière-plan est limitée). Accorder la permission \"afficher par-dessus d\'autres applications\" ou activer le service d\'accessibilité permet de lancer depuis l\'arrière-plan; sur MIUI / HyperOS, autorisez aussi \"Afficher les fenêtres pop-up lors de l\'exécution en arrière-plan\"</string>
     <string name="text_apply_as_theme_color">Appliquer comme couleur du thème</string>
     <string name="text_auto_fill">Remplir automatiquement les autres états</string>
     <string name="text_auto_reconnect">Reconnexion automatique</string>
@@ -2698,7 +2704,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">Autoriser l\'application à monter/démonter les systèmes de fichiers</string>
     <string name="text_permission_desc_nfc">Autoriser l\'application à communiquer avec les appareils NFC</string>
     <string name="text_permission_desc_post_notifications">Autoriser l\'application à afficher des notifications</string>
-    <string name="text_permission_desc_query_all_packages">Autoriser l\'application à interroger tous les packages</string>
+    <string name="text_permission_desc_query_all_packages">Autoriser l\'application à interroger tous les packages. À cocher lorsque les scripts doivent détecter, lister ou ouvrir des applications sans icône de lanceur</string>
     <string name="text_permission_desc_read_calendar">Autoriser l\'application à lire les événements du calendrier</string>
     <string name="text_permission_desc_read_contacts">Autoriser l\'application à lire les contacts</string>
     <string name="text_permission_desc_read_external_storage">Autoriser l\'application à lire le stockage externe</string>

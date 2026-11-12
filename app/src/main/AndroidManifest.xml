@@ -44,6 +44,12 @@
     <queries>
         <package android:name="org.autojs.autojs6" />
         <provider android:authorities="org.autojs.autojs6.agent.runtime" />
+        <!-- Apps with a launcher entry stay visible to app.launch / launchApp / getPackageName in packaged apps without QUERY_ALL_PACKAGES (feedback-680 P16.2). -->
+        <!-- zh-CN: 打包应用不勾 QUERY_ALL_PACKAGES 时, app.launch / launchApp / getPackageName 也能看到有桌面入口的应用 (feedback-680 P16.2). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="org.autojs.plugin.MAIL_PACKAGED" />
             <category android:name="mail" />

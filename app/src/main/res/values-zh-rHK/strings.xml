@@ -1135,6 +1135,12 @@
     <string name="text_add_to_favorites">加入收藏</string>
     <string name="text_added_to_favorites">已加入收藏</string>
     <string name="text_and_n_more">... 及其他 %d 項</string>
+    <string name="text_app_launch_failed_name_not_found">無法啓動 \"%1$s\": 找不到這個名稱的應用</string>
+    <string name="text_app_launch_failed_no_launch_entry">無法啓動 %1$s: 沒有可啓動的入口 (沒有桌面圖標或已被停用), 可用 app.startActivity 開啓指定頁面</string>
+    <string name="text_app_launch_failed_not_installed">無法啓動 %1$s: 未安裝</string>
+    <string name="text_app_launch_failed_start_rejected">無法啓動 %1$s: 系統拒絕了啓動請求 (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">如已安裝, 可能是當前應用看不到它 (Android 11 起的軟件包可見性限制, 沒有桌面圖標的應用默認不可見). 在打包頁面勾選 QUERY_ALL_PACKAGES 後重新打包</string>
+    <string name="text_app_launch_may_be_blocked_in_background">已請求啓動 %1$s, 但當前應用在後台, 請求可能被系統攔截 (Android 10 起限制從後台開啓界面). 授予 \"顯示在其他應用上層\" 權限或開啓無障礙服務後可從後台啓動; MIUI / HyperOS 還需允許 \"後台彈出界面\"</string>
     <string name="text_apply_as_theme_color">應用為主題色</string>
     <string name="text_auto_fill">自動填充其餘狀態</string>
     <string name="text_auto_reconnect">自動重連</string>
@@ -2695,7 +2701,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">允許應用掛載/卸載文件系統</string>
     <string name="text_permission_desc_nfc">允許應用與 NFC 設備通信</string>
     <string name="text_permission_desc_post_notifications">允許應用顯示通知</string>
-    <string name="text_permission_desc_query_all_packages">允許應用查詢所有軟件包</string>
+    <string name="text_permission_desc_query_all_packages">允許應用查詢所有軟件包. 腳本需要檢測, 列出或開啓沒有桌面圖標的應用時勾選</string>
     <string name="text_permission_desc_read_calendar">允許應用讀取日曆事件</string>
     <string name="text_permission_desc_read_contacts">允許應用讀取聯繫人</string>
     <string name="text_permission_desc_read_external_storage">允許應用讀取外部存儲</string>

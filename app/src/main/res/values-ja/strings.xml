@@ -1139,6 +1139,12 @@
     <string name="text_add_to_favorites">お気に入りに追加</string>
     <string name="text_added_to_favorites">お気に入りに追加しました</string>
     <string name="text_and_n_more">... 他 %d 件</string>
+    <string name="text_app_launch_failed_name_not_found">\"%1$s\" を起動できません: この名前のアプリが見つかりません</string>
+    <string name="text_app_launch_failed_no_launch_entry">%1$s を起動できません: 起動エントリがありません (ランチャーアイコンがないか, 無効になっています). 特定の画面を開くには app.startActivity を使ってください</string>
+    <string name="text_app_launch_failed_not_installed">%1$s を起動できません: インストールされていません</string>
+    <string name="text_app_launch_failed_start_rejected">%1$s を起動できません: システムが起動要求を拒否しました (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">インストール済みの場合, このアプリから見えていない可能性があります (Android 11 以降のパッケージの公開設定により, ランチャーアイコンのないアプリは既定で見えません). APK のビルド画面で QUERY_ALL_PACKAGES にチェックを入れて再ビルドしてください</string>
+    <string name="text_app_launch_may_be_blocked_in_background">%1$s の起動を要求しましたが, このアプリはバックグラウンドにあるため, システムに要求をブロックされる可能性があります (Android 10 以降はバックグラウンドから画面を開くことが制限されています). \"他のアプリの上に表示\" 権限を付与するかアクセシビリティサービスをオンにすると, バックグラウンドから起動できます. MIUI / HyperOS では \"バックグラウンドで実行中にポップアップウィンドウを表示\" も許可してください</string>
     <string name="text_apply_as_theme_color">テーマカラーに適用</string>
     <string name="text_auto_fill">他の状態を自動入力</string>
     <string name="text_auto_reconnect">自動再接続</string>
@@ -2699,7 +2705,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">アプリがファイルシステムをマウント/アンマウントすることを許可します</string>
     <string name="text_permission_desc_nfc">アプリが NFC デバイスと通信することを許可します</string>
     <string name="text_permission_desc_post_notifications">アプリが通知を表示することを許可します</string>
-    <string name="text_permission_desc_query_all_packages">アプリがすべてのパッケージをクエリすることを許可します</string>
+    <string name="text_permission_desc_query_all_packages">アプリがすべてのパッケージをクエリすることを許可します. ランチャーアイコンのないアプリをスクリプトで検出, 一覧表示, 起動する場合にチェックしてください</string>
     <string name="text_permission_desc_read_calendar">アプリがカレンダーのイベントを読み取ることを許可します</string>
     <string name="text_permission_desc_read_contacts">アプリが連絡先を読み取ることを許可します</string>
     <string name="text_permission_desc_read_external_storage">アプリが外部ストレージを読み取ることを許可します</string>

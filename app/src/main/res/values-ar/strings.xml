@@ -1140,6 +1140,12 @@
     <string name="text_add_to_favorites">إضافة إلى المفضلة</string>
     <string name="text_added_to_favorites">تمت الإضافة إلى المفضلة</string>
     <string name="text_and_n_more">... و %d أخرى</string>
+    <string name="text_app_launch_failed_name_not_found">تعذر تشغيل \"%1$s\": لا يوجد تطبيق بهذا الاسم</string>
+    <string name="text_app_launch_failed_no_launch_entry">تعذر تشغيل %1$s: لا توجد نقطة دخول للتشغيل (لا توجد أيقونة في المشغل أو التطبيق معطل). استخدم app.startActivity لفتح صفحة محددة</string>
+    <string name="text_app_launch_failed_not_installed">تعذر تشغيل %1$s: التطبيق غير مثبت</string>
+    <string name="text_app_launch_failed_start_rejected">تعذر تشغيل %1$s: رفض النظام طلب التشغيل (%2$s)</string>
+    <string name="text_app_launch_hint_package_visibility">إذا كان مثبتا, فقد لا يتمكن هذا التطبيق من رؤيته (منذ Android 11 تخفي قيود رؤية الحزم التطبيقات التي ليس لها أيقونة في المشغل افتراضيا). حدد QUERY_ALL_PACKAGES في صفحة بناء APK ثم أعد البناء</string>
+    <string name="text_app_launch_may_be_blocked_in_background">تم طلب تشغيل %1$s, لكن هذا التطبيق يعمل في الخلفية, لذا قد يحظر النظام الطلب (منذ Android 10 يقيد فتح الشاشات من الخلفية). منح إذن \"عرض عبر التطبيقات الأخرى\" أو تشغيل خدمة إمكانية الوصول يتيح التشغيل من الخلفية; في MIUI / HyperOS يجب أيضا السماح بـ \"عرض النوافذ المنبثقة أثناء التشغيل في الخلفية\"</string>
     <string name="text_apply_as_theme_color">تطبيق كلون للموضوع</string>
     <string name="text_auto_fill">تعبئة الحالات الأخرى تلقائيا</string>
     <string name="text_auto_reconnect">إعادة الاتصال تلقائيا</string>
@@ -2700,7 +2706,7 @@
     <string name="text_permission_desc_mount_unmount_filesystems">يسمح للتطبيق بتركيب/إلغاء تركيب أنظمة الملفات</string>
     <string name="text_permission_desc_nfc">يسمح للتطبيق بالاتصال بأجهزة NFC</string>
     <string name="text_permission_desc_post_notifications">يسمح للتطبيق بعرض الإشعارات</string>
-    <string name="text_permission_desc_query_all_packages">يسمح للتطبيق بالاستعلام عن جميع الحزم</string>
+    <string name="text_permission_desc_query_all_packages">يسمح للتطبيق بالاستعلام عن جميع الحزم. حدده عندما تحتاج النصوص البرمجية إلى اكتشاف التطبيقات التي ليس لها أيقونة في المشغل أو سردها أو فتحها</string>
     <string name="text_permission_desc_read_calendar">يسمح للتطبيق بقراءة أحداث التقويم</string>
     <string name="text_permission_desc_read_contacts">يسمح للتطبيق بقراءة جهات الاتصال</string>
     <string name="text_permission_desc_read_external_storage">يسمح للتطبيق بقراءة وحدة التخزين الخارجية</string>
