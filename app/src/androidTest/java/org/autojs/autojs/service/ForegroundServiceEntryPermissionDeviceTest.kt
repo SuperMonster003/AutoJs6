@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit
  * their permissions: long-running Python, Node web media, Node audio recording and screen capture give a failure that names
  * the missing permissions, register nothing, start no service, and the process lives on past the start timeout of a
  * foreground service. With the complete manifest of the host they behave as before. The "Run on boot" switch of the
- * packaged app settings is disabled with a hint when `RECEIVE_BOOT_COMPLETED` is missing (D9).
+ * packaged app settings is disabled with a hint when `RECEIVE_BOOT_COMPLETED` is missing (D12).
  *
  * A missing permission is simulated with [ForegroundServiceManifest.requestedPermissionsOverride], read by the same checks
  * that a packaged app runs, because the host itself always requests every foreground service permission (ROADMAP 1.5).
@@ -57,7 +57,7 @@ import java.util.concurrent.TimeUnit
  *
  * Q8 的其他前台服务入口 (docs/issues/ROADMAP.md P7, T10 / T11) 在清单缺少所需权限时拒绝启动: Python 长时运行, Node 网页媒体,
  * Node 录音与截图给出写明所缺权限的失败, 不登记, 不启动服务, 进程在前台服务启动超时之后仍然存活. 宿主清单齐全时行为与修前相同.
- * 缺少 `RECEIVE_BOOT_COMPLETED` 时, 打包应用设置页的 "开机运行" 开关禁用并给出提示 (D9).
+ * 缺少 `RECEIVE_BOOT_COMPLETED` 时, 打包应用设置页的 "开机运行" 开关禁用并给出提示 (D12).
  *
  * 宿主自身始终申请全部前台服务权限 (ROADMAP 1.5), 所以用 [ForegroundServiceManifest.requestedPermissionsOverride] 模拟缺权限,
  * 打包应用运行的是同一套检查. 测试在宿主进程内运行, 进程若被系统结束, 本次运行会中断而不是通过.

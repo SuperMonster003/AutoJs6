@@ -21,7 +21,8 @@ Expectations of --run:
   screenshot is taken, the process is alive after the start timeout, no crash.
 - crash: the consent dialog shows (the maintainer taps it), then the app crashes (a Runtime Kit without the fix, API 34+).
 
-The consent dialog is only detected (window focus); the script never taps it. The originals are backed up into --work once
+The consent dialog is only detected (focused window or top resumed activity); the script never taps it. The template
+APK must carry the official signature or the host's own: a debug host refuses other templates (APK Builder trust policy). The originals are backed up into --work once
 and not put back by this script; put them back with:
 
     py -3.12 -I tools/issue594/device_common.py restore -s SERIAL --work DIR
@@ -43,7 +44,7 @@ RECEIVE_BOOT_COMPLETED 并开启 launchConfig.runOnBoot (只打包, 不运行).
 - granted: 出现授权对话框 (由维护者在设备上点按), requestScreenCapture() 返回 true, 截屏一次, 等过启动超时后进程存活, 无崩溃.
 - crash: 出现授权对话框 (由维护者点按), 随后应用崩溃 (不含修复的 Runtime Kit, API 34+).
 
-授权对话框只做检测 (窗口焦点), 脚本不会点按. 原包只备份一次到 --work, 本脚本不装回, 用上面的 restore 命令装回.
+授权对话框只做检测 (焦点窗口或栈顶活动), 脚本不会点按. 模板 APK 须为官方签名或与宿主同签名: debug 宿主拒绝其他模板 (APK Builder 信任策略). 原包只备份一次到 --work, 本脚本不装回, 用上面的 restore 命令装回.
 """
 from __future__ import annotations
 
@@ -113,8 +114,8 @@ def check_manifest(app, summary, apk, failures):
         check(failures, MEDIA_PROJECTION in manifest, f"{app} manifest has {short(MEDIA_PROJECTION)}",
               f"{MEDIA_PROJECTION in manifest}, expected True")
     elif app == "boot":
-        # Left out of the user list, kept by the packaging because runOnBoot is on (D9).
-        # zh-CN: 用户清单里去掉了, 因为开启了 runOnBoot, 打包时保留 (D9).
+        # Left out of the user list, kept by the packaging because runOnBoot is on (D12).
+        # zh-CN: 用户清单里去掉了, 因为开启了 runOnBoot, 打包时保留 (D12).
         check(failures, BOOT in manifest and BOOT not in summary["userPermissions"], f"{app} manifest keeps {short(BOOT)}",
               f"{BOOT in manifest} with runOnBoot on and {short(BOOT)} not in the user list, expected True")
     missing = [p for p in summary["userPermissions"] if p not in manifest]
@@ -124,10 +125,14 @@ def check_manifest(app, summary, apk, failures):
 
 
 def focus(serial):
-    for line in adb(serial, "shell", "dumpsys", "window").stdout.splitlines():
-        if "mCurrentFocus" in line:
-            return line.strip()
-    return ""
+    """The focused window and the top resumed activity.
+
+    On API 35 the consent prompt is a dialog window titled "com.android.systemui", so the focused window alone does not
+    name MediaProjectionPermissionActivity; the top resumed activity does.
+    """
+    lines = [l.strip() for l in adb(serial, "shell", "dumpsys", "window").stdout.splitlines() if "mCurrentFocus" in l]
+    lines += [l.strip() for l in adb(serial, "shell", "dumpsys activity activities | grep topResumedActivity").stdout.splitlines()]
+    return " | ".join(lines)
 
 
 def crashed(serial, package):

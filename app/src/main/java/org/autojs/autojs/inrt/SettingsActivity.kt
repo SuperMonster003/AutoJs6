@@ -75,8 +75,8 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             addPreferencesFromResource(R.xml.fragment_preferences_inrt)
-            // Without RECEIVE_BOOT_COMPLETED the app never receives the boot broadcast, so the switch could not work (Q8, D9).
-            // zh-CN: 缺少 RECEIVE_BOOT_COMPLETED 时应用收不到开机广播, 开关不会生效 (Q8, D9).
+            // Without RECEIVE_BOOT_COMPLETED the app never receives the boot broadcast, so the switch could not work (Q8, D12).
+            // zh-CN: 缺少 RECEIVE_BOOT_COMPLETED 时应用收不到开机广播, 开关不会生效 (Q8, D12).
             findPreference<Preference>(getString(R.string.key_run_on_boot_inrt))?.let { preference ->
                 val requested = ForegroundServiceManifest.requestedPermissions(requireContext())
                 if (requested != null && RuntimeRequiredPermissions.RECEIVE_BOOT_COMPLETED !in requested) {

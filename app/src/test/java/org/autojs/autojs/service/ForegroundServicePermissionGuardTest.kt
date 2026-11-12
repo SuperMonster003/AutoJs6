@@ -16,10 +16,10 @@ import org.junit.Test
  * The foreground service is not started when the manifest lacks its permissions (issue #594, docs/issues/ROADMAP.md P2.4 / T4),
  * and the required permission list keeps a user list as it is (P2.2). The other foreground services check the permissions
  * of their own types on Android 14+ and name the missing ones in the failure reason (Q8, P7.5), and a project set to run on boot
- * keeps `RECEIVE_BOOT_COMPLETED` (D9).
+ * keeps `RECEIVE_BOOT_COMPLETED` (D12).
  *
  * zh-CN: 清单缺少前台服务权限时不启动前台服务 (issue #594, docs/issues/ROADMAP.md P2.4 / T4); 必需权限的合并原样保留用户清单 (P2.2).
- * 其他前台服务在 Android 14+ 上检查各自类型的权限, 并在失败原因里写出所缺权限 (Q8, P7.5); 设为开机运行的项目保留 `RECEIVE_BOOT_COMPLETED` (D9).
+ * 其他前台服务在 Android 14+ 上检查各自类型的权限, 并在失败原因里写出所缺权限 (Q8, P7.5); 设为开机运行的项目保留 `RECEIVE_BOOT_COMPLETED` (D12).
  */
 class ForegroundServicePermissionGuardTest {
 

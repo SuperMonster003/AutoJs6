@@ -35,12 +35,12 @@ object RuntimeRequiredPermissions {
 
     /**
      * [withRequired], plus `RECEIVE_BOOT_COMPLETED` when the project is set to run on boot, without which the packaged app
-     * never receives the boot broadcast (Q8, docs/issues/ROADMAP.md D9).
+     * never receives the boot broadcast (Q8, docs/issues/ROADMAP.md D12).
      *
      * zh-CN:
      *
      * 在 [withRequired] 的基础上, 项目设为开机运行时再补上 `RECEIVE_BOOT_COMPLETED`; 缺少它时打包应用收不到开机广播
-     * (Q8, docs/issues/ROADMAP.md D9).
+     * (Q8, docs/issues/ROADMAP.md D12).
      */
     @JvmStatic
     fun withRequired(permissions: List<String>, runOnBoot: Boolean): List<String> {

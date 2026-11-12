@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * default permissions; the script of both calls `requestScreenCapture()`, takes one screenshot when granted, and writes
  * the result to `q8-result.json` in its own external files directory, again after the start timeout of a foreground
  * service. `boot` keeps the default permissions without `RECEIVE_BOOT_COMPLETED` and turns on `launchConfig.runOnBoot`,
- * to check that the packaging keeps that permission (D9); it is not run.
+ * to check that the packaging keeps that permission (D12); it is not run.
  *
  * zh-CN:
  *
@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * 应用: `capture` 保留去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 的默认权限, `capturefull` 保留默认权限; 两者的脚本都调用
  * `requestScreenCapture()`, 获准时截一次屏, 把结果写到自身外部文件目录的 `q8-result.json`, 等过前台服务的启动超时后再写一次.
- * `boot` 保留去掉 `RECEIVE_BOOT_COMPLETED` 的默认权限并开启 `launchConfig.runOnBoot`, 用于核对打包时保留该权限 (D9), 不运行.
+ * `boot` 保留去掉 `RECEIVE_BOOT_COMPLETED` 的默认权限并开启 `launchConfig.runOnBoot`, 用于核对打包时保留该权限 (D12), 不运行.
  */
 @RunWith(AndroidJUnit4::class)
 class Issue594ScreenCaptureProducerDeviceTest {

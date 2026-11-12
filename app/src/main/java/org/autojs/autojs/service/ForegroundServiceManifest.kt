@@ -8,13 +8,13 @@ import androidx.annotation.VisibleForTesting
 
 /**
  * Reads the permissions requested by the manifest of the running app, for the checks of [ForegroundServicePermissionGuard]
- * made before each `startForegroundService()` (issue #594, Q8), and for the "Run on boot" switch of packaged apps (D9).
+ * made before each `startForegroundService()` (issue #594, Q8), and for the "Run on boot" switch of packaged apps (D12).
  * The host always requests every foreground service permission; only a packaged app built with a custom `permissions` list may lack some.
  *
  * zh-CN:
  *
  * 读取当前应用清单申请的权限, 供每次 `startForegroundService()` 之前的 [ForegroundServicePermissionGuard] 检查
- * (issue #594, Q8) 与打包应用的 "开机运行" 开关 (D9) 使用. 宿主始终申请全部前台服务权限; 只有用自定义 `permissions` 打包的应用可能缺少其中一些.
+ * (issue #594, Q8) 与打包应用的 "开机运行" 开关 (D12) 使用. 宿主始终申请全部前台服务权限; 只有用自定义 `permissions` 打包的应用可能缺少其中一些.
  */
 object ForegroundServiceManifest {
 
