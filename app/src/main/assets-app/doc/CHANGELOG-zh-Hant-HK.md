@@ -47,6 +47,7 @@
 * `修復` 異步截屏 (requestScreenCapture 的 isAsync 選項) 在停止截屏, 轉屏或被另一個截屏申請替換時偶發 AutoJs6 崩潰的問題
 * `修復` Shizuku 已運行並已授權時, shizuku.state 的 hasService 在執行第一條 shizuku 命令之前可能一直為 false 的問題 (如退出 AutoJs6 後重新打開, 或 Shizuku 晚於 AutoJs6 啟動); 現在讀取 shizuku.state, hasService 或 isOperational 時即在後台綁定 Shizuku 用戶服務, 用戶服務進程啟動後 (通常約 2 秒) 變為 true
 * `修復` Shizuku 尚未與 AutoJs6 連接時 (如 AutoJs6 剛啟動或 Shizuku 未運行) 執行 shizuku 命令報 "缺少 Shizuku 訪問權限" 的問題 (現在先等待連接最多 3 秒, 仍未連接時提示 "Shizuku 未運行或尚未連接"); 主頁抽屜的 "Shizuku 權限" 項此時顯示 "未運行或尚未連接"
+* `修復` http 模塊在系統代理開啟, 關閉或更換後, 請求仍沿用此前建立的連接而繼續直連或經由原來的代理發送的問題, 以及 client.proxy 設為 null 後不跟隨系統代理而直接連接的問題
 * `修復` Node.js 項目運行期間在編輯器中保存的源文件, 運行結束後被還原為運行開始時內容的問題 (現在運行結束時只寫回腳本自己改動的文件, 運行期間在外部修改過的文件不寫回並在日誌中列出)
 * `修復` 插件中心及其子頁面從插件圖標開始滑動列表或切換主頁分頁時誤觸發長按操作的問題
 * `修復` 插件中心新安裝的插件在自動啟用完成前開關顯示為關閉, 若 AutoJs6 此時被結束 (如強行停止或被系統回收), 該插件之後一直保持關閉的問題
@@ -90,6 +91,7 @@
 * `優化` currentPackage / currentActivity 的無障礙模式跟隨系統窗口列表的焦點變化: 焦點切回此前記錄過的窗口 (如返回桌面, 從最近任務返回應用, 關閉對話框回到頁面) 時隨即恢復該窗口的包名與 Activity, 不再等待其補發窗口事件; 首次出現的窗口先給出包名, Activity 待其窗口事件到達後補全 (參閲 項目文檔 > [前台應用的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
 * `優化` auto.registerEvent 的監聽器中調用 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的窗口事件 (此前為上一條事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
 * `優化` app.launch / launchPackage / launchApp 啓動失敗或可能被系統攔截時在控制台輸出警告, 說明原因 (未安裝, 當前應用看不到該應用, 沒有啓動入口, 啓動被系統拒絕, 從後台啓動可能被攔截) 與處理辦法, 返回值不變; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖標的應用時勾選) (參閲 項目文檔 > [啓動失敗或界面未打開](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
+* `優化` http 模塊的 client.proxy 除 java.net.Proxy 對象外還接受 "host:port", "socks5://host:port", "direct" 等字符串及 { host, port, type } 對象, 設為 null 時恢復跟隨系統代理; 請求選項增加僅對當前請求生效的 proxy, 不改變 client 中保存的代理; 代理取值有誤時請求不會發出, 報錯列出可用寫法 (參閲 項目文檔 > [HttpRequestBuilderOptions](https://docs.autojs6.com/#/httpRequestBuilderOptionsType?id=p-proxy))
 * `優化` 插件中心與插件安裝精靈獲取插件列表時, 若無法連接 raw.githubusercontent.com 則改從 jsDelivr 鏡像獲取; 所有來源都失敗時保留上次獲取的插件列表, 並列出每個來源的錯誤
 * `優化` 插件下載中斷時自動重試, 仍失敗時顯示 HTTP 狀態碼等失敗詳情, 並提供 "複製下載連結", "用瀏覽器下載" 與 "用系統下載管理器下載" (下載完成後自動繼續安裝); 插件安裝精靈的結果匯總中同樣提供這些選項
 * `優化` 插件下載進度對話框顯示可選取及複製的完整下載網址, 自動重試及改用系統下載管理員時同樣可查看
