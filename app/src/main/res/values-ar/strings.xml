@@ -3186,6 +3186,7 @@
     <string name="text_screen_capture_session_recording_busy">جلسة التقاط الشاشة المشتركة قيد التسجيل بالفعل بواسطة %s: تسجيل شاشة واحد فقط في كل مرة, أوقف ذلك التسجيل أولًا أو أوقف مشاركة جلسة التقاط الشاشة</string>
     <string name="text_screen_capture_session_replaced">تم استبدال جلسة التقاط الشاشة بطلب أحدث, وسيُطلب التقاط الشاشة من جديد عند الالتقاط التالي</string>
     <string name="text_screen_capture_session_separate">يتم إنشاء جلسة التقاط شاشة أخرى وستتوقف الجلسة الحالية: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">تم إيقاف التقاط الشاشة من إشعاره, وسيُطلب التقاط الشاشة من جديد عند الالتقاط التالي</string>
     <string name="text_screen_capture_sharing">مشاركة جلسة التقاط الشاشة</string>
     <string name="text_screen_color_picker">منتقي ألوان الشاشة</string>
     <string name="text_script_change_undone">تمت استعادة لون الموضوع قبل تغيير البرنامج النصي</string>

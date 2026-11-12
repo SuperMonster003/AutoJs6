@@ -274,28 +274,47 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
     /**
      * Ends [session]: the system stopped its projection, its capturer stopped it for getting no frame any more (P5.0), or
      * [replacedBy] opened for a request it did not suit (D2). Its participants are told a replacement whenever a newer request is
-     * the cause, even when the display stopped giving frames first (HyperOS, P5.2 / Q14).
+     * the cause, even when the display stopped giving frames first (HyperOS, P5.2 / Q14). [byUser]: the "stop" of the screen capture
+     * notification (P5.5, Q15), never told as a replacement. True when this call ended the session.
      * zh-CN: 结束 [session]: 系统停止了它的投影, 其采集器因不再获得画面而停止它 (P5.0), 或为它不适合的申请打开了 [replacedBy] (D2).
-     * 只要起因是更新的申请, 就告知其参与者被替换, 即使显示先停止出帧 (HyperOS, P5.2 / Q14).
+     * 只要起因是更新的申请, 就告知其参与者被替换, 即使显示先停止出帧 (HyperOS, P5.2 / Q14). [byUser]: 截图服务通知的 "停止" (P5.5, Q15),
+     * 从不告知为被替换. 本次调用结束了会话时返回 true.
      */
-    private fun onStopped(session: ScreenCaptureSession, replacedBy: ScreenCaptureSession? = null) {
+    private fun onStopped(session: ScreenCaptureSession, replacedBy: ScreenCaptureSession? = null, byUser: Boolean = false): Boolean {
         val leases: List<ScreenCaptureLease>
         val byNewRequest: Boolean
         synchronized(lock) {
-            if (!session.markEnded()) return
+            if (!session.markEnded()) return false
             leases = sessions.remove(session).orEmpty()
             val wasReplaced = replaced.remove(session)
-            byNewRequest = replacedBy != null || wasReplaced || pendings.any { session in it.replaces }
+            byNewRequest = !byUser && (replacedBy != null || wasReplaced || pendings.any { session in it.replaces })
+            if (byUser) session.isStoppedByUser = true
         }
         val noFrames = session.isStoppedForNoFrames
         session.release()
         val left = "${leases.size} participants to request again"
         when {
+            byUser -> backend.log("$session was stopped with the notification, $left")
             replacedBy != null -> backend.log("$session was replaced by $replacedBy and stopped, $left")
             noFrames -> backend.log("$session got no frame any more and was stopped${if (byNewRequest) " (a new request replaces it)" else ""}, $left")
             else -> backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, $left")
         }
         leases.forEach { it.notifyStopped(byNewRequest) }
+        return true
+    }
+
+    /**
+     * Ends every session as if the system had stopped its projection (T5): the "stop" of the screen capture notification (P5.5,
+     * appendix B Q15). The participants are told ([Callback.onSessionStopped], [ScreenCaptureSession.isStoppedByUser]) and request
+     * screen capture again on their next capture; consent requests in progress are left alone. The projections are released on the
+     * calling thread, which may wait for a capture that is reading its frame: not on the main thread. Returns how many sessions it ended.
+     * zh-CN: 像系统停止投影一样结束全部会话 (T5): 截图服务通知的 "停止" (P5.5, 附录 B Q15). 告知参与者 ([Callback.onSessionStopped],
+     * [ScreenCaptureSession.isStoppedByUser]), 其下一次截图重新申请; 进行中的授权请求不受影响. 投影在调用线程上释放, 可能要等待正在读取帧的截图: 不要在主线程调用.
+     * 返回结束的会话数.
+     */
+    fun stopAll(): Int {
+        val current = synchronized(lock) { sessions.keys.toList() }
+        return current.count { onStopped(it, byUser = true) }
     }
 
     internal fun close(lease: ScreenCaptureLease) {

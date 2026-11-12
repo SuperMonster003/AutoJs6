@@ -62,6 +62,13 @@ object ScreenCaptureSessions {
     fun join(spec: ScreenCaptureCompatibility.Spec, ownerName: String, callback: ScreenCaptureLeaseTable.Callback): ScreenCaptureLease? =
         table.join(ScreenCaptureLeaseTable.Request(spec, ownerName, null), callback)
 
+    /**
+     * See [ScreenCaptureLeaseTable.stopAll]: the "stop" of the screen capture notification (P5.5, appendix B Q15); not on the main thread.
+     * zh-CN: 见 [ScreenCaptureLeaseTable.stopAll]: 截图服务通知的 "停止" (P5.5, 附录 B Q15); 不要在主线程调用.
+     */
+    @JvmStatic
+    fun stopAll(): Int = table.stopAll()
+
     /** Sessions not ended yet. zh-CN: 尚未结束的会话数. */
     @JvmStatic
     fun sessionCount(): Int = table.sessionCount()

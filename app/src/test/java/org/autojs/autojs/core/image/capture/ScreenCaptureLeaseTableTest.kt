@@ -236,6 +236,42 @@ class ScreenCaptureLeaseTableTest {
     }
 
     @Test
+    fun theStopOfTheNotificationEndsEverySessionLikeASystemStop() {
+        val a = Recorder()
+        val b = Recorder()
+        val c = Recorder()
+        acquire(a)
+        val first = backend.grant()!!
+        acquire(b, owner = "runtime@b")
+        // A request waiting for consent that would replace the session: the stop is still not told as a replacement (P5.5, Q15).
+        // zh-CN: 一个等待授权且会替换该会话的申请: 停止仍不告知为被替换 (P5.5, Q15).
+        acquire(c, spec(isAsync = true), owner = "runtime@c")
+        assertEquals(1, backend.opens.size)
+
+        assertEquals(1, table.stopAll())
+
+        assertEquals("not a replacement", listOf(false), a.stops)
+        assertEquals(listOf(false), b.stops)
+        assertTrue(a.lease.session.isStoppedByUser)
+        assertFalse(a.lease.session.isStoppedForNoFrames)
+        assertFalse(a.lease.isValid || b.lease.isValid)
+        assertEquals(1, first.released)
+        assertEquals(0, table.sessionCount())
+        assertEquals("the consent request in progress is left alone", 1, table.pendingCount())
+        assertTrue(backend.logs.toString(), backend.logs.any { "was stopped with the notification, 2 participants" in it })
+        first.stopBySystem()
+        assertEquals("the onStop that follows the release is handled once", listOf(false), a.stops)
+        assertEquals("nothing left to stop", 0, table.stopAll())
+
+        val second = backend.grant()!!
+        assertTrue(c.lease.isValid)
+        assertFalse(c.lease.session.isStoppedByUser)
+        assertEquals(1, table.stopAll())
+        assertEquals(listOf(false), c.stops)
+        assertEquals(1, second.released)
+    }
+
+    @Test
     fun anIncompatibleRequestCreatesAnotherSessionAndTheReplacedParticipantsAreTold() {
         val a = Recorder()
         val b = Recorder()

@@ -3181,6 +3181,7 @@
     <string name="text_screen_capture_session_recording_busy">共用的螢幕捕獲工作階段正由 %s 錄製: 同一時間只能有一個螢幕錄影, 請先停止該錄影或關閉螢幕捕獲工作階段共用</string>
     <string name="text_screen_capture_session_replaced">螢幕捕獲工作階段已被新的申請取代, 下次截圖時將重新申請</string>
     <string name="text_screen_capture_session_separate">另建螢幕捕獲工作階段, 目前工作階段將被停止: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">螢幕捕獲已從通知欄停止, 下次截圖時將重新申請</string>
     <string name="text_screen_capture_sharing">螢幕捕獲工作階段共用</string>
     <string name="text_screen_color_picker">螢幕取色</string>
     <string name="text_script_change_undone">已還原指令碼修改前的主題色</string>

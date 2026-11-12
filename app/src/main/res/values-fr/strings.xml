@@ -3184,6 +3184,7 @@
     <string name="text_screen_capture_session_recording_busy">La session de capture d\'écran partagée est déjà enregistrée par %s: un seul enregistrement d\'écran à la fois, arrêtez d\'abord cet enregistrement ou désactivez le partage de la session de capture d\'écran</string>
     <string name="text_screen_capture_session_replaced">La session de capture d\'écran a été remplacée par une demande plus récente, la prochaine capture redemandera la capture d\'écran</string>
     <string name="text_screen_capture_session_separate">Une autre session de capture d\'écran est créée et la session en cours va s\'arrêter: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">La capture d\'écran a été arrêtée depuis sa notification, la prochaine capture redemandera la capture d\'écran</string>
     <string name="text_screen_capture_sharing">Partage de la session de capture d\'écran</string>
     <string name="text_screen_color_picker">Sélecteur de couleur d\'écran</string>
     <string name="text_script_change_undone">La couleur du thème d\'avant la modification du script est rétablie</string>

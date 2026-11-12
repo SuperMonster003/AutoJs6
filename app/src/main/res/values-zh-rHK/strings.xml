@@ -3181,6 +3181,7 @@
     <string name="text_screen_capture_session_recording_busy">共享的屏幕捕獲會話正由 %s 錄製: 同一時刻只能有一個錄屏, 請先停止該錄屏或關閉屏幕捕獲會話共享</string>
     <string name="text_screen_capture_session_replaced">屏幕捕獲會話已被新的申請取代, 下次截圖時將重新申請</string>
     <string name="text_screen_capture_session_separate">另建屏幕捕獲會話, 當前會話將被停止: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">屏幕捕獲已從通知欄停止, 下次截圖時將重新申請</string>
     <string name="text_screen_capture_sharing">屏幕捕獲會話共享</string>
     <string name="text_screen_color_picker">屏幕取色</string>
     <string name="text_script_change_undone">已恢復腳本修改前的主題色</string>

@@ -3185,6 +3185,7 @@
     <string name="text_screen_capture_session_recording_busy">共有の画面キャプチャセッションは %s が録画中です: 画面録画は同時に 1 つだけです. 先にその録画を停止するか, 画面キャプチャセッションの共有をオフにしてください</string>
     <string name="text_screen_capture_session_replaced">画面キャプチャセッションは新しい要求に置き換えられました. 次回のキャプチャ時に画面キャプチャを再要求します</string>
     <string name="text_screen_capture_session_separate">別の画面キャプチャセッションを作成し, 現在のセッションは停止されます: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">画面キャプチャは通知から停止されました. 次回のキャプチャ時に画面キャプチャを再要求します</string>
     <string name="text_screen_capture_sharing">画面キャプチャセッションの共有</string>
     <string name="text_screen_color_picker">画面カラーピッカー</string>
     <string name="text_script_change_undone">スクリプトによる変更前のテーマカラーに戻しました</string>

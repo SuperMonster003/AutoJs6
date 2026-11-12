@@ -3184,6 +3184,7 @@
     <string name="text_screen_capture_session_recording_busy">La sesión de captura de pantalla compartida ya está siendo grabada por %s: solo una grabación de pantalla a la vez, detenga primero esa grabación o desactive el uso compartido de la sesión de captura de pantalla</string>
     <string name="text_screen_capture_session_replaced">La sesión de captura de pantalla fue reemplazada por una solicitud más reciente, la siguiente captura volverá a solicitar la captura de pantalla</string>
     <string name="text_screen_capture_session_separate">Se crea otra sesión de captura de pantalla y la sesión actual se detendrá: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">La captura de pantalla se detuvo desde su notificación, la siguiente captura volverá a solicitar la captura de pantalla</string>
     <string name="text_screen_capture_sharing">Uso compartido de la sesión de captura de pantalla</string>
     <string name="text_screen_color_picker">Selector de color de pantalla</string>
     <string name="text_script_change_undone">Se ha restaurado el color del tema anterior al cambio del script</string>

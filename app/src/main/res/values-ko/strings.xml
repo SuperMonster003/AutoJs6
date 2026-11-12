@@ -3186,6 +3186,7 @@
     <string name="text_screen_capture_session_recording_busy">공유 화면 캡처 세션을 이미 녹화하는 중입니다 (%s): 화면 녹화는 한 번에 하나만 가능합니다. 먼저 해당 녹화를 중지하거나 화면 캡처 세션 공유를 끄세요</string>
     <string name="text_screen_capture_session_replaced">화면 캡처 세션이 새 요청으로 대체되었습니다. 다음 캡처 때 화면 캡처를 다시 요청합니다</string>
     <string name="text_screen_capture_session_separate">별도의 화면 캡처 세션을 만들며 현재 세션은 중지됩니다: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">화면 캡처가 알림에서 중지되었습니다. 다음 캡처 때 화면 캡처를 다시 요청합니다</string>
     <string name="text_screen_capture_sharing">화면 캡처 세션 공유</string>
     <string name="text_screen_color_picker">화면 색상 선택기</string>
     <string name="text_script_change_undone">스크립트 변경 전의 테마 색상으로 되돌렸습니다</string>

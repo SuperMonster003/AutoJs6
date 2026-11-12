@@ -3181,6 +3181,7 @@
     <string name="text_screen_capture_session_recording_busy">The shared screen capture session is already being recorded by %s: one screen recording at a time, stop that recording first or turn off screen capture session sharing</string>
     <string name="text_screen_capture_session_replaced">The screen capture session was replaced by a newer request, the next capture requests screen capture again</string>
     <string name="text_screen_capture_session_separate">Another screen capture session is created and the current one will stop: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">Screen capture was stopped from its notification, the next capture requests screen capture again</string>
     <string name="text_screen_capture_sharing">Screen capture session sharing</string>
     <string name="text_screen_color_picker">Screen color picker</string>
     <string name="text_script_change_undone">The theme color before the script change is restored</string>

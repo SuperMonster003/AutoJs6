@@ -13,6 +13,9 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import org.autojs.autojs6.R;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Created by SuperMonster003 on Apr 10, 2022.
  */
@@ -40,11 +43,24 @@ public class ForegroundServiceUtils {
     }
 
     public static Notification getNotification(Context context, Intent intent, Class<?> className, String title, String content) {
+        return getNotification(context, intent, className, title, content, Collections.emptyList());
+    }
+
+    /**
+     * The notification of a foreground service with {@code actions} as its buttons (for example the "stop" of the screen capture service).
+     * zh-CN: 带有 {@code actions} 按钮的前台服务通知 (例如截图服务的 "停止").
+     */
+    public static Notification getNotification(Context context, Intent intent, Class<?> className, String title, String content, @NonNull List<NotificationCompat.Action> actions) {
         PendingIntent contentIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
         String channelId = getChannelId(className);
 
-        Notification notification = new NotificationCompat.Builder(context, channelId)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId);
+        for (NotificationCompat.Action action : actions) {
+            builder.addAction(action);
+        }
+
+        Notification notification = builder
                 .setContentTitle(title)
                 .setContentText(content)
                 .setContentIntent(contentIntent)

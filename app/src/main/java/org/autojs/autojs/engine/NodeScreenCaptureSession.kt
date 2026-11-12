@@ -173,6 +173,7 @@ internal class NodeScreenCaptureSession(
                     // zh-CN: 即使执行在此期间已重新申请 (其截图随即被拒绝, P5.2), 提示也送达执行; 下面只清理本租约的状态.
                     if (!this@NodeScreenCaptureSession.closed) when {
                         replaced -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.replaced())
+                        lease.session.isStoppedByUser -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.stoppedByUser())
                         lease.session.isStoppedForNoFrames -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.noFrames())
                     }
                     if (this@NodeScreenCaptureSession.lease !== lease) return@synchronized

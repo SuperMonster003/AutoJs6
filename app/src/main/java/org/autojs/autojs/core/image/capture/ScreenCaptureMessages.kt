@@ -73,6 +73,16 @@ object ScreenCaptureMessages {
     )
 
     /**
+     * Screen capture was stopped with the "stop" of its notification; the next capture requests screen capture again (P5.5, appendix B Q15).
+     * zh-CN: 屏幕捕获被其通知的 "停止" 停止; 下一次截图会重新申请 (P5.5, 附录 B Q15).
+     */
+    @JvmStatic
+    fun stoppedByUser(): String = resource(
+        R.string.text_screen_capture_session_stopped_by_user,
+        "Screen capture was stopped from its notification, the next capture requests screen capture again",
+    )
+
+    /**
      * A second recorder asked for the recording slot that [ownerName] holds (D4 / T7).
      * zh-CN: 第二个录制者申请 [ownerName] 占用着的录制槽位 (D4 / T7).
      */

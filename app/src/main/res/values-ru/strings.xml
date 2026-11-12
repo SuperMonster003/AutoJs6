@@ -3184,6 +3184,7 @@
     <string name="text_screen_capture_session_recording_busy">Общий сеанс захвата экрана уже записывается (%s): одновременно возможна только одна запись экрана, сначала остановите эту запись или выключите общий сеанс захвата экрана</string>
     <string name="text_screen_capture_session_replaced">Сеанс захвата экрана заменён более новым запросом, при следующем снимке захват экрана будет запрошен снова</string>
     <string name="text_screen_capture_session_separate">Создаётся другой сеанс захвата экрана, текущий сеанс будет остановлен: %s</string>
+    <string name="text_screen_capture_session_stopped_by_user">Захват экрана остановлен из уведомления, при следующем снимке захват экрана будет запрошен снова</string>
     <string name="text_screen_capture_sharing">Общий сеанс захвата экрана</string>
     <string name="text_screen_color_picker">Пипетка цвета экрана</string>
     <string name="text_script_change_undone">Цвет темы до изменения скриптом восстановлен</string>

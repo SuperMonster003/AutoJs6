@@ -404,6 +404,8 @@ public class Images {
         public void onSessionStopped(@NonNull ScreenCaptureLease lease, boolean replaced) {
             if (replaced) {
                 warnScreenCapture(ScreenCaptureMessages.replaced());
+            } else if (lease.getSession().isStoppedByUser()) {
+                warnScreenCapture(ScreenCaptureMessages.stoppedByUser());
             } else if (lease.getSession().isStoppedForNoFrames()) {
                 warnScreenCapture(ScreenCaptureMessages.noFrames());
             }

@@ -4,7 +4,12 @@ import android.app.Notification;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Build;
+import androidx.core.app.NotificationCompat;
 import org.autojs.autojs.util.ForegroundServiceUtils;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import static org.autojs.autojs.util.ForegroundServiceUtils.FOREGROUND_SERVICE_TYPE_UNKNOWN;
 import static org.autojs.autojs.util.StringUtils.str;
@@ -22,6 +27,7 @@ public class ForegroundServiceCreator {
     public String serviceDescription;
     public String notificationTitle;
     public String notificationContent;
+    public List<NotificationCompat.Action> notificationActions = Collections.emptyList();
 
     private static class Creator {
         Intent intent;
@@ -85,7 +91,8 @@ public class ForegroundServiceCreator {
                 intent,
                 className,
                 notificationTitle,
-                notificationContent);
+                notificationContent,
+                notificationActions);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && foregroundServiceType != FOREGROUND_SERVICE_TYPE_UNKNOWN) {
             service.startForeground(notificationId, notification, foregroundServiceType);
@@ -108,6 +115,7 @@ public class ForegroundServiceCreator {
         private String serviceDescription;
         private String notificationTitle;
         private String notificationContent;
+        private final List<NotificationCompat.Action> notificationActions = new ArrayList<>();
 
         public Builder(Service context) {
             this.service = context;
@@ -164,11 +172,22 @@ public class ForegroundServiceCreator {
             return this;
         }
 
+        /**
+         * Adds a button to the notification (for example the "stop" of the screen capture service).
+         * zh-CN: 为通知添加一个按钮 (例如截图服务的 "停止").
+         */
+        public Builder addNotificationAction(NotificationCompat.Action action) {
+            this.notificationActions.add(action);
+            return this;
+        }
+
         public ForegroundServiceCreator create() {
-            return new ForegroundServiceCreator(new Creator(className,
+            ForegroundServiceCreator creator = new ForegroundServiceCreator(new Creator(className,
                     intent,
                     new Creator.Service(service, serviceName, serviceDescription),
                     new Creator.Notification(notificationId, notificationTitle, notificationContent)));
+            creator.notificationActions = Collections.unmodifiableList(new ArrayList<>(notificationActions));
+            return creator;
         }
     }
 

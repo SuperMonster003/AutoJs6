@@ -89,6 +89,15 @@ class ScreenCaptureSession internal constructor(
     val isStoppedForNoFrames: Boolean
         get() = engine.isStoppedForNoFrames
 
+    /**
+     * Whether the "stop" of the screen capture notification ended the session (P5.5, appendix B Q15); set by the table before its
+     * participants are told.
+     * zh-CN: 会话是否被截图服务通知的 "停止" 结束 (P5.5, 附录 B Q15); 由表在告知参与者之前设置.
+     */
+    @Volatile
+    var isStoppedByUser: Boolean = false
+        internal set
+
     /** The projection stopped (the system, or the capturer for getting no frames), handled by the table or not yet. zh-CN: 投影已停止 (系统停止, 或采集器因不再出帧而停止), 表可能尚未处理. */
     internal val isProjectionStopped: Boolean
         get() = engine.isStopped
