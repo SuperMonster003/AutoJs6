@@ -85,7 +85,6 @@
     "imgui.__pluginId": "Plugin package id that lets plugins.load return the host imgui module (Q123)."
   },
   "deferredNameGate": {
-    "alarms": "3-Chime Alarm P7.3: alarms.timers / alarms.stopwatch 的文档 / d.ts / Ace 由 3-Chime Alarm P7.7 补 (Q35)",
     "camera": "3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补"
   },
   "standardExports": {

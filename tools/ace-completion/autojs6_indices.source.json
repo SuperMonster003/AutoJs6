@@ -314,6 +314,18 @@
           "signature": "system: Alarms.System;"
         },
         {
+          "name": "timers",
+          "kind": "variable",
+          "doc": "timers: Alarms.Timers;",
+          "signature": "timers: Alarms.Timers;"
+        },
+        {
+          "name": "stopwatch",
+          "kind": "variable",
+          "doc": "stopwatch: Alarms.Stopwatch;",
+          "signature": "stopwatch: Alarms.Stopwatch;"
+        },
+        {
           "name": "isAvailable",
           "kind": "function",
           "doc": "isAvailable(): boolean;",
@@ -487,6 +499,47 @@
         }
       ]
     },
+    "alarms.stopwatch": {
+      "doc": "AutoJs6 alarms.stopwatch API",
+      "members": [
+        {
+          "name": "state",
+          "kind": "function",
+          "doc": "state(): StopwatchState;",
+          "signature": "state(): StopwatchState;"
+        },
+        {
+          "name": "start",
+          "kind": "function",
+          "doc": "start(): StopwatchState;",
+          "signature": "start(): StopwatchState;"
+        },
+        {
+          "name": "pause",
+          "kind": "function",
+          "doc": "pause(): StopwatchState;",
+          "signature": "pause(): StopwatchState;"
+        },
+        {
+          "name": "resume",
+          "kind": "function",
+          "doc": "resume(): StopwatchState;",
+          "signature": "resume(): StopwatchState;"
+        },
+        {
+          "name": "lap",
+          "kind": "function",
+          "doc": "lap(): Lap;",
+          "signature": "lap(): Lap;"
+        },
+        {
+          "name": "reset",
+          "kind": "function",
+          "doc": "reset(): StopwatchState;",
+          "signature": "reset(): StopwatchState;"
+        }
+      ]
+    },
     "alarms.system": {
       "doc": "AutoJs6 alarms.system API",
       "members": [
@@ -543,6 +596,59 @@
           "kind": "function",
           "doc": "handlers(action?: System.Action): string[];",
           "signature": "handlers(action?: System.Action): string[];"
+        }
+      ]
+    },
+    "alarms.timers": {
+      "doc": "AutoJs6 alarms.timers API",
+      "members": [
+        {
+          "name": "start",
+          "kind": "function",
+          "doc": "start(duration: Duration, options?: TimerOptions): Timer;",
+          "signature": "start(duration: Duration, options?: TimerOptions): Timer;"
+        },
+        {
+          "name": "get",
+          "kind": "function",
+          "doc": "get(id: string): Timer | null;",
+          "signature": "get(id: string): Timer | null;"
+        },
+        {
+          "name": "list",
+          "kind": "function",
+          "doc": "list(): Timer[];",
+          "signature": "list(): Timer[];"
+        },
+        {
+          "name": "pause",
+          "kind": "function",
+          "doc": "pause(id: string): Timer;",
+          "signature": "pause(id: string): Timer;"
+        },
+        {
+          "name": "resume",
+          "kind": "function",
+          "doc": "resume(id: string): Timer;",
+          "signature": "resume(id: string): Timer;"
+        },
+        {
+          "name": "addTime",
+          "kind": "function",
+          "doc": "addTime(id: string, millis: Duration): Timer;",
+          "signature": "addTime(id: string, millis: Duration): Timer;"
+        },
+        {
+          "name": "reset",
+          "kind": "function",
+          "doc": "reset(id: string): Timer;",
+          "signature": "reset(id: string): Timer;"
+        },
+        {
+          "name": "cancel",
+          "kind": "function",
+          "doc": "cancel(id: string): boolean;",
+          "signature": "cancel(id: string): boolean;"
         }
       ]
     },
