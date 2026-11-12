@@ -1,13 +1,15 @@
-"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3).
+"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2).
 
-Tests: LaunchConfigReversedAliasRoundTripTest (groups a, b, c, d) and RemoteProjectConfigCloneReversedAliasTest (clone).
+Tests: LaunchConfigReversedAliasRoundTripTest (groups a - f) and RemoteProjectConfigCloneReversedAliasTest (clone).
 The outputs of groups c and d are written by the tests to `files/issue596-roundtrip/` of the host; --save-evidence keeps
 them in a local directory, --compare checks them byte by byte against a directory saved before.
 
     py -3.12 -I tools/issue594/issue596_roundtrip_check.py -s SERIAL --work DIR
-        [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|fixed]
+        [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|p6-red|fixed]
 
---expect baseline: groups a, b and clone are expected to fail (the defect), groups c and d to pass.
+--expect baseline (before P1.2): groups a, b and clone are expected to fail (the defect), groups c and d to pass.
+--expect p6-red (after P1.2, before P6.2): exactly the cases of groups b, e and f whose key is one of the 10 launchConfig
+aliases that the regex fallback lacked (D7) are expected to fail, all other cases to pass.
 --expect fixed (default): all groups are expected to pass.
 
 The originals are backed up into --work once and are not put back by this script (see device_common.py).
@@ -16,7 +18,8 @@ zh-CN:
 
 在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3). c 组与 d 组的输出由测试写到宿主的
 `files/issue596-roundtrip/`; --save-evidence 把它们保存到本地目录, --compare 与此前保存的目录逐字节比对.
---expect baseline: a, b 与 clone 组应失败 (缺陷所在), c, d 组应通过. --expect fixed (默认): 全部应通过.
+--expect baseline (P1.2 之前): a, b 与 clone 组应失败 (缺陷所在), c, d 组应通过. --expect p6-red (P1.2 之后, P6.2 之前):
+b, e, f 组中键为正则兜底缺少的 10 个 launchConfig 别名 (D7) 的用例应失败, 恰好这些, 其余用例应通过. --expect fixed (默认): 全部应通过.
 原包只备份一次到 --work, 本脚本不装回 (见 device_common.py).
 """
 from __future__ import annotations
@@ -34,8 +37,11 @@ PACKAGE = "org.autojs.autojs.apkbuilder.template"
 ROUND_TRIP = f"{PACKAGE}.LaunchConfigReversedAliasRoundTripTest"
 CLONE = f"{PACKAGE}.RemoteProjectConfigCloneReversedAliasTest"
 EVIDENCE = f"{HOST_FILES}/issue596-roundtrip"
-GROUPS = ("a", "b", "c", "d", "clone")
+GROUPS = ("a", "b", "c", "d", "e", "f", "clone")
 FAILING_IN_BASELINE = {"a", "b", "clone"}
+# The launchConfig aliases that the regex fallback parser lacked before P6.2 (D7).
+D7_ALIASES = {"showLogs", "displayLogs", "showSplash", "hideSplash", "showLauncher", "hideLauncher",
+              "bootRun", "bootAutoStart", "autoStartOnBoot", "splashText"}
 
 
 def group_of(name):
@@ -47,6 +53,21 @@ def group_of(name):
     return "?"
 
 
+def key_of(name):
+    """`LaunchConfigReversedAliasRoundTripTest#roundTrip[f-showLogs-true]` -> `showLogs`."""
+    parts = name.split("[", 1)[-1].split("-")
+    return parts[1] if "[" in name and len(parts) > 1 else ""
+
+
+def should_fail(name, expect):
+    group = group_of(name)
+    if expect == "fixed":
+        return False
+    if expect == "baseline" and group in FAILING_IN_BASELINE:
+        return True
+    return group in ("b", "e", "f") and key_of(name) in D7_ALIASES
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("-s", "--serial", required=True)
@@ -55,7 +76,7 @@ def main():
     parser.add_argument("--test-apk")
     parser.add_argument("--save-evidence", help="local directory to keep the outputs of groups c and d")
     parser.add_argument("--compare", help="local directory saved before, compared byte by byte")
-    parser.add_argument("--expect", choices=["baseline", "fixed"], default="fixed")
+    parser.add_argument("--expect", choices=["baseline", "p6-red", "fixed"], default="fixed")
     args = parser.parse_args()
 
     serial = args.serial
@@ -74,13 +95,16 @@ def main():
     for group in GROUPS:
         names = [n for n in results if group_of(n) == group]
         passed = sum(results[n] == "pass" for n in names)
-        failed = [n.split("[", 1)[-1].rstrip("]") if "[" in n else n.split("#", 1)[-1] for n in names if results[n] != "pass"]
-        should_fail = args.expect == "baseline" and group in FAILING_IN_BASELINE
-        ok = bool(names) and (len(failed) == len(names) if should_fail else not failed)
-        detail = f"{passed} passed, {len(failed)} failed of {len(names)}" + (", expected all to fail" if should_fail else "")
+        failed = {n for n in names if results[n] != "pass"}
+        expected = {n for n in names if should_fail(n, args.expect)}
+        ok = bool(names) and failed == expected
+        detail = f"{passed} passed, {len(failed)} failed of {len(names)}" + (f", expected {len(expected)} to fail" if expected else "")
         print(f"{'PASS' if ok else 'FAIL'} group {group}: {detail}")
-        if failed and not should_fail:
-            print(f"  failed: {', '.join(failed)}")
+        label = lambda n: n.split("[", 1)[-1].rstrip("]") if "[" in n else n.split("#", 1)[-1]
+        if failed - expected:
+            print(f"  failed unexpectedly: {', '.join(sorted(map(label, failed - expected)))}")
+        if expected - failed:
+            print(f"  passed unexpectedly: {', '.join(sorted(map(label, expected - failed)))}")
         if not ok:
             failures.append(group)
     unknown = [n for n in results if group_of(n) not in GROUPS]
