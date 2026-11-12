@@ -31,7 +31,7 @@ through shared memory or a descriptor as UTF-8 JSON chunks (D31), so no request 
 | `PluginInfo.engine` / `variant` | `xlsx` / `default` (`XlsxIds.ENGINE`, `VARIANT_DEFAULT`) |
 | Viewer Activity | exported, action `org.autojs.plugin.XLSX_VIEWER_OPEN`, extra `org.autojs.plugin.xlsx.extra.SESSION_TOKEN` |
 | Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `XlsxIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P1.5 / D45) |
-| Bind flags | `BIND_AUTO_CREATE`, as the EPUB host; the host may start the viewer Activity of the plugin (`allowActivityStarts`, D32) |
+| Bind flags | `BIND_AUTO_CREATE` as the EPUB host, plus `BIND_ALLOW_ACTIVITY_STARTS` on API 34+ so the plugin can show its storage authorization screen while AutoJs6 is in the background (D32, D58; the EPUB host does not set it) |
 | Packaged apps | version 1 has no packaged (in-APK) entry |
 
 Before binding, the host requires an exported and enabled service in the candidate package that declares the plugin
@@ -138,8 +138,10 @@ oneway IXlsxViewerCallback    onSelect(String token, in Bundle event), onClosed(
 ## Row Chunks
 
 Rows travel as UTF-8 JSON (D31). A chunk is a JSON array of rows; a row is an array of values, or an object keyed by
-column name when the read request set `header` (column names come from the first row of the range; duplicates get the
-suffixes `_2`, `_3` and so on; an empty name becomes the column letter).
+column name when the read request set `header` (column names come from the first row of the range, or from
+`headerNames` when the request carries them; following roadmap D34, duplicates get the suffixes `_2`, `_3` and so on,
+and the n-th empty name of the header row becomes `__EMPTY_n`, counting from 1). The plugin applies the naming, so
+every engine of the host receives the same keys.
 
 | Value | JSON |
 | --- | --- |
@@ -358,9 +360,10 @@ on a closed session fail with `SESSION_CLOSED`.
 ## Script Capability Declarations
 
 `org.autojs.autojs.core.plugin.xlsx.XlsxScriptCapabilities` maps every script method of the `xlsx` module to the
-capability names of `NodeBridgePermissionManifest`: every method needs `files`, `xlsx.view` (and the session it
-returns) needs `files` and `ui`, `xlsx.isAvailable` needs nothing. Rhino does not enforce declarations; the packager,
-the bare-script declaration check and the Node bridge (roadmap P1.4) read the same table.
+capability names of `NodeBridgePermissionManifest`: every `xlsx.*` method (`xlsx.isAvailable` included, D32) and every
+method of `Workbook`, `Sheet` and `Writer` needs `files`; `xlsx.view`, `xlsx.viewAsync` and the methods of the
+`SheetViewSession` they return need `files` and `ui`. Rhino does not enforce declarations; the Node / Bun module mapping
+(roadmap P1.4) reads the same table, so bare scripts, MCP and Node declare one set.
 
 ## Versioning
 

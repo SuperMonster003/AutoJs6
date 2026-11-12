@@ -876,6 +876,10 @@ dependencies /* Unclassified */ {
     // Plugin API: media studio for the video and audio modules (3-Slate Studio roadmap D20, D28)
     // zh-CN: 媒体工作室插件契约, 承载 video 与 audio 模块 (3-Slate Studio 路线图 D20, D28)
     implementation(project(":plugin-api:media-studio-api"))
+
+    // Plugin API: spreadsheets (3-Tally Sheet roadmap D29, docs/dev/plugin-xlsx-contract.md)
+    // zh-CN: 表格插件契约 (3-Tally Sheet 路线图 D29)
+    implementation(project(":plugin-api:xlsx-api"))
 }
 
 dependencies /* MIME */ {

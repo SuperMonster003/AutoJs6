@@ -1,0 +1,346 @@
+package org.autojs.autojs.core.plugin.xlsx
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.plugin.AidlPluginHost
+import org.autojs.autojs.core.plugin.ServiceBindingLease
+import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
+import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
+import org.autojs.autojs.core.plugin.center.PluginEnableStore
+import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
+import org.autojs.plugin.common.api.PluginInfo
+import org.autojs.plugin.xlsx.api.IXlsxPlugin
+import org.autojs.plugin.xlsx.api.XlsxActions
+import org.autojs.plugin.xlsx.api.XlsxCapabilityKeys
+import org.autojs.plugin.xlsx.api.XlsxContract
+import org.autojs.plugin.xlsx.api.XlsxErrorCodes
+import org.autojs.plugin.xlsx.api.XlsxIds
+import java.io.Closeable
+
+/**
+ * Host wrapper of the XLSX Binder contract (3-Tally Sheet roadmap P1.2, D29 / D32, `docs/dev/plugin-xlsx-contract.md`): any
+ * package answering the `org.autojs.plugin.XLSX` query with the `xlsx` category, engine and the plugin permission may be
+ * selected when it declares a contract version the host understands and a `requiresHostVersion` not below
+ * `XlsxIds.REQUIRED_HOST_VERSION_CODE`. The bind flags are those of the EPUB host plus `BIND_ALLOW_ACTIVITY_STARTS` (D32, D58),
+ * so the plugin can show its storage permission screen while the host is in the background. Contract version 1 has no packaged
+ * entry (Q20): a packaged app cannot bind the plugin.
+ *
+ * Every opener reserves a slot of the script's [XlsxHandleRegistry] first (`TOO_MANY_HANDLES` without binding above the limit),
+ * opens the handle inside a dedicated binding lease, closes the descriptors it was given after the call (the plugin duplicates
+ * what it keeps) and binds the client to the registry; a client opened after the caller was cancelled is closed again.
+ * zh-CN: XLSX Binder 契约的宿主封装 (3-Tally Sheet 路线图 P1.2, D29 / D32, `docs/dev/plugin-xlsx-contract.md`): 响应 `org.autojs.plugin.XLSX` 查询且带
+ * `xlsx` 类别, 引擎与插件权限的任意包, 只要声明宿主能理解的契约版本, 且 `requiresHostVersion` 不低于 `XlsxIds.REQUIRED_HOST_VERSION_CODE`, 都可被选中.
+ * 绑定 flags 同 EPUB 宿主并加上 `BIND_ALLOW_ACTIVITY_STARTS` (D32, D58), 以便宿主在后台时插件能显示存储授权页. 契约版本 1 没有打包应用入口 (Q20):
+ * 打包应用无法绑定该插件.
+ *
+ * 每个打开方法先在脚本的 [XlsxHandleRegistry] 中预留名额 (超出上限时不经绑定即报 `TOO_MANY_HANDLES`), 在专用绑定租约内打开句柄, 调用后关闭传入的描述符
+ * (插件复制自己要保留的描述符), 再把客户端绑定到注册表; 调用方被取消之后才打开的客户端会被再次关闭.
+ */
+object XlsxPluginHost {
+
+    const val ACTION_XLSX = XlsxActions.SERVICE_ACTION
+
+    private const val LABEL = "XLSX plugin"
+
+    private val defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(XlsxIds.ENGINE)
+
+    private val host = AidlPluginHost(
+        action = ACTION_XLSX,
+        category = XlsxActions.SERVICE_CATEGORY,
+        tag = "XlsxPluginHost",
+        moduleLabel = LABEL,
+        guidePackageName = MissingPluginGuide.official("three.tally.sheet"),
+        proxyFactory = { binder -> IXlsxPlugin.Stub.asInterface(binder) },
+        infoReader = { proxy -> validatePluginInfo(proxy.info) },
+        defaultEnabled = defaultEnabled,
+        allowActivityStarts = true,
+        preBindValidator = { context, service -> validateService(context, service) },
+    )
+
+    suspend fun discover(context: Context, packageName: String? = null) = withContext(Dispatchers.IO) {
+        host.discover(context, packageName)
+    }
+
+    suspend fun probe(context: Context, packageName: String): PluginInfo = withContext(Dispatchers.IO) {
+        host.probe(context, packageName)
+    }
+
+    fun queryServiceCount(context: Context): Int = host.queryServiceCount(context)
+
+    /** Whether a usable plugin is selected now (`xlsx.isAvailable`). zh-CN: 当前能否选中可用的插件 (`xlsx.isAvailable`). */
+    suspend fun isAvailable(context: Context): Boolean = withContext(Dispatchers.IO) {
+        runCatching { selectOrThrow(context) }.isSuccess
+    }
+
+    /** The capabilities bundle of the selected plugin; failures carry the contract codes. zh-CN: 被选插件的能力 Bundle; 失败携带契约错误码. */
+    suspend fun getCapabilities(context: Context): Bundle = withContext(Dispatchers.IO) {
+        val target = selectForCall(context)
+        try {
+            host.call(context, target) { proxy -> proxy.capabilities ?: Bundle() }
+        } catch (t: Throwable) {
+            throw XlsxPluginException(XlsxErrorMapper.fromThrowable(t, XlsxErrorMapper.Phase.OPEN), t)
+        }
+    }
+
+    /**
+     * Opens the workbook of [source] (read-only or read-write as the script layer opened it) with the `open` [options].
+     * zh-CN: 以 `open` 的 [options] 打开 [source] 中的工作簿 (只读或读写取决于脚本层如何打开).
+     */
+    suspend fun openWorkbook(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        source: ParcelFileDescriptor,
+        options: Bundle = Bundle(),
+    ): XlsxWorkbookClient = openHandle(
+        context, registry, XlsxHandleRegistry.Kind.WORKBOOK, "open", listOf(source),
+        call = { proxy, peer -> proxy.open(source, XlsxBundles.stamp(options, peer.contractVersion)) },
+        wrap = { bound, lease, peer, packageName -> XlsxWorkbookClient(bound.plugin, bound.value, lease, peer, packageName, RowChunkCarrier.of(context)) },
+    )
+
+    /** A new empty workbook in plugin memory. zh-CN: 插件内存中的新空工作簿. */
+    suspend fun createWorkbook(context: Context, registry: XlsxHandleRegistry, options: Bundle = Bundle()): XlsxWorkbookClient = openHandle(
+        context, registry, XlsxHandleRegistry.Kind.WORKBOOK, "create", emptyList(),
+        call = { proxy, peer -> proxy.create(XlsxBundles.stamp(options, peer.contractVersion)) },
+        wrap = { bound, lease, peer, packageName -> XlsxWorkbookClient(bound.plugin, bound.value, lease, peer, packageName, RowChunkCarrier.of(context)) },
+    )
+
+    /** A streaming writer into [output]. zh-CN: 写入 [output] 的流式写入器. */
+    suspend fun createWriter(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        output: ParcelFileDescriptor,
+        options: Bundle = Bundle(),
+    ): XlsxWriterClient = openHandle(
+        context, registry, XlsxHandleRegistry.Kind.WRITER, "createWriter", listOf(output),
+        call = { proxy, peer -> proxy.createWriter(output, XlsxBundles.stamp(options, peer.contractVersion)) },
+        wrap = { bound, lease, peer, packageName -> XlsxWriterClient(bound.plugin, bound.value, lease, peer, packageName, RowChunkCarrier.of(context)) },
+    )
+
+    /**
+     * Starts one `run` operation; [sink] receives its progress and exactly one of `result` and error. [inputs] and [outputs] are
+     * closed after the call.
+     * zh-CN: 启动一个 `run` 操作; [sink] 接收其进度, 以及 `result` 与错误二者之一 (恰好一次). 调用后关闭 [inputs] 与 [outputs].
+     */
+    suspend fun run(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        request: Bundle,
+        inputs: Array<ParcelFileDescriptor>,
+        outputs: Array<ParcelFileDescriptor>,
+        sink: XlsxProgressSink,
+    ): XlsxOperationClient {
+        val relay = XlsxProgressRelay(sink)
+        return try {
+            openHandle(
+                context, registry, XlsxHandleRegistry.Kind.OPERATION, "run", inputs.toList() + outputs.toList(),
+                call = { proxy, peer -> XlsxBundles.operationId(proxy.run(XlsxBundles.stamp(request, peer.contractVersion), inputs, outputs, relay), "run") },
+                wrap = { bound, lease, peer, packageName -> XlsxOperationClient(bound.plugin, lease, peer, packageName, bound.value, relay) },
+            )
+        } catch (t: Throwable) {
+            relay.detach()
+            throw t
+        }
+    }
+
+    /**
+     * Opens a viewer session and starts the plugin's viewer Activity (two-step launch, D32): the foreground check comes first,
+     * then `openViewer` ([source] null for rows), the token of `getState`, [prepare] (the rows of a `rows` session go through
+     * `update` here) and the launch. A failure after `openViewer` closes the session again with `finish`.
+     * zh-CN: 打开查看器会话并启动插件的查看器 Activity (两步启动, D32): 先检查前台, 然后 `openViewer` (行数据时 [source] 为 null), 取 `getState` 的令牌,
+     * 执行 [prepare] (`rows` 会话的行在此经 `update` 发送), 最后启动. `openViewer` 之后的失败会以 `finish` 再次关闭会话.
+     */
+    suspend fun openViewer(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        source: ParcelFileDescriptor?,
+        options: Bundle,
+        sink: XlsxViewerSink,
+        function: String = XlsxScriptCapabilities.VIEW,
+        foreground: Boolean = XlsxViewerLauncher.isHostInForeground(),
+        prepare: suspend (XlsxViewerClient) -> Unit = {},
+    ): XlsxViewerClient {
+        try {
+            XlsxViewerLauncher.requireForeground(function, foreground)
+        } catch (t: Throwable) {
+            runCatching { source?.close() }
+            throw t
+        }
+        val relay = XlsxViewerRelay(sink)
+        val client = try {
+            openHandle(
+                context, registry, XlsxHandleRegistry.Kind.VIEWER, "openViewer", listOfNotNull(source),
+                call = { proxy, peer -> proxy.openViewer(source, XlsxBundles.stamp(options, peer.contractVersion), relay) },
+                wrap = { bound, lease, peer, packageName -> XlsxViewerClient(bound.plugin, bound.value, lease, peer, packageName, relay, RowChunkCarrier.of(context)) },
+            )
+        } catch (t: Throwable) {
+            relay.detach()
+            throw t
+        }
+        try {
+            val token = client.state().getString(XlsxContract.KEY_TOKEN)?.takeIf { it.isNotBlank() }
+                ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.INTERNAL, "the viewer session carries no token")
+            relay.token = token
+            client.token = token
+            prepare(client)
+            XlsxViewerLauncher.launch(context, client.packageName, token, function)
+        } catch (t: Throwable) {
+            client.close(finish = true)
+            throw t
+        }
+        return client
+    }
+
+    /**
+     * Reserves the slot, opens one handle inside a dedicated lease and binds it to [registry]; [inputs] are closed in any case.
+     * zh-CN: 预留名额, 在专用租约内打开一个句柄并绑定到 [registry]; 无论结果如何都关闭 [inputs].
+     */
+    private suspend fun <V : Any, H : XlsxTrackedHandle> openHandle(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        kind: XlsxHandleRegistry.Kind,
+        method: String,
+        inputs: List<Closeable>,
+        call: (IXlsxPlugin, XlsxPeer) -> V?,
+        wrap: (XlsxBound<V>, ServiceBindingLease, XlsxPeer, String) -> H,
+    ): H {
+        try {
+            val reservation = registry.reserve(kind)
+            try {
+                val handle = closingLate {
+                    val target = selectForCall(context)
+                    val peer = peerOf(target)
+                    val leased = lease(context, target) { proxy ->
+                        XlsxBound(proxy, call(proxy, peer) ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.INTERNAL, "$method returned no ${kind.noun}"))
+                    }
+                    try {
+                        wrap(leased.value, leased.bindingLease, peer, target.serviceInfo.packageName)
+                    } catch (t: Throwable) {
+                        runCatching { leased.bindingLease.close() }
+                        throw t
+                    }
+                }
+                return reservation.bind(handle)
+            } catch (t: Throwable) {
+                reservation.release()
+                throw t
+            }
+        } finally {
+            inputs.forEach { runCatching { it.close() } }
+        }
+    }
+
+    /** Runs an opener on IO; a client it returns after the caller was cancelled is closed. zh-CN: 在 IO 上执行打开操作; 调用方取消后才返回的客户端会被关闭. */
+    private suspend fun <C : Closeable> closingLate(open: suspend CoroutineScope.() -> C): C =
+        AidlPluginHost.withContextAbandoningLate(Dispatchers.IO, { client -> client.close() }, open)
+
+    private suspend fun selectForCall(context: Context): AidlPluginHost.Discovered = try {
+        selectOrThrow(context)
+    } catch (e: XlsxPluginException) {
+        throw e
+    } catch (t: Throwable) {
+        throw XlsxPluginException(discoveryError(context, t), t)
+    }
+
+    /**
+     * `PLUGIN_DISABLED` when packages answer the query but the user disabled every one of them, else the mapped failure.
+     * zh-CN: 有包响应查询但用户全部禁用时为 `PLUGIN_DISABLED`, 否则为映射后的失败.
+     */
+    private suspend fun discoveryError(context: Context, cause: Throwable): XlsxError {
+        val mapped = XlsxErrorMapper.fromThrowable(cause, XlsxErrorMapper.Phase.DISCOVERY)
+        if (mapped.code != XlsxErrorCodes.PLUGIN_UNAVAILABLE) return mapped
+        val packages = runCatching { host.discover(context).map { it.serviceInfo.packageName }.distinct() }.getOrDefault(emptyList())
+        if (packages.isEmpty() || packages.any { PluginEnableStore.isEnabled(context, it, defaultEnabled) }) return mapped
+        return XlsxErrorMapper.normalize(XlsxErrorCodes.PLUGIN_DISABLED, "XLSX plugin is disabled: " + packages.joinToString())
+    }
+
+    private suspend fun <T> lease(context: Context, target: AidlPluginHost.Discovered, block: (IXlsxPlugin) -> T): AidlPluginHost.LeasedCall<T> = try {
+        host.callWithDedicatedBindingLease(context.applicationContext, target, retryOnRemoteException = false, block = block)
+    } catch (e: XlsxPluginException) {
+        throw e
+    } catch (t: Throwable) {
+        throw XlsxPluginException(XlsxErrorMapper.fromThrowable(t, XlsxErrorMapper.Phase.OPEN), t)
+    }
+
+    internal suspend fun selectOrThrow(context: Context): AidlPluginHost.Discovered = host.selectOrThrow(
+        context = context,
+        engineId = null,
+        engine = XlsxIds.ENGINE,
+        variant = XlsxIds.VARIANT_DEFAULT,
+        label = LABEL,
+    )
+
+    internal fun validatePluginInfo(info: PluginInfo): PluginInfo = info.also {
+        require(it.engine == XlsxIds.ENGINE) { "Unexpected XLSX plugin engine: ${it.engine}" }
+        require(it.variant == XlsxIds.VARIANT_DEFAULT) { "Unexpected XLSX plugin variant: ${it.variant}" }
+        val capabilities = requireNotNull(it.capabilities) { "XLSX plugin capabilities are missing" }
+        val contractVersion = baseContractVersion(capabilities)
+        require(XlsxContract.supportsContractVersion(contractVersion)) { "Unsupported XLSX contract version: $contractVersion" }
+        val requiredHostVersion = PluginCapabilityResolver.resolveRequiresHostVersion(capabilities) ?: 0L
+        require(requiredHostVersion >= XlsxIds.REQUIRED_HOST_VERSION_CODE) { "XLSX plugin required host version is missing or invalid" }
+    }
+
+    /**
+     * The contract version and capabilities agreed with the discovered plugin; a plugin whose info could not be read is the
+     * baseline peer.
+     * zh-CN: 与被发现插件商定的契约版本与能力; 无法读取信息的插件按基线对端处理.
+     */
+    internal fun peerOf(target: AidlPluginHost.Discovered): XlsxPeer = peerOf(target.pluginInfo?.capabilities)
+
+    @Suppress("DEPRECATION")
+    internal fun peerOf(capabilities: Bundle?): XlsxPeer {
+        if (capabilities == null) return XlsxPeer.BASELINE
+        val base = baseContractVersion(capabilities).takeIf(XlsxContract::supportsContractVersion) ?: return XlsxPeer.BASELINE
+        val max = PluginCapabilityResolver.coerceLong(capabilities.get(XlsxCapabilityKeys.MAX_CONTRACT_VERSION))?.toInt()
+        val maxCells = PluginCapabilityResolver.coerceLong(capabilities.get(XlsxCapabilityKeys.MAX_CELLS_FULL_LOAD))
+            ?.takeIf { it > 0L }
+            ?.coerceAtMost(XlsxContract.MAX_CELLS_FULL_LOAD)
+            ?: XlsxContract.MAX_CELLS_FULL_LOAD
+        return XlsxPeer(
+            contractVersion = XlsxPeer.negotiate(base, max),
+            features = capabilities.getStringArray(XlsxCapabilityKeys.FEATURES)?.filterNotNull()?.toSet().orEmpty(),
+            sharedMemory = capabilities.get(XlsxCapabilityKeys.SHARED_MEMORY) == true,
+            formatsRead = capabilities.getStringArray(XlsxCapabilityKeys.FORMATS_READ)?.filterNotNull()?.toSet().orEmpty(),
+            formatsWrite = capabilities.getStringArray(XlsxCapabilityKeys.FORMATS_WRITE)?.filterNotNull()?.toSet().orEmpty(),
+            maxCellsFullLoad = maxCells,
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun baseContractVersion(capabilities: Bundle): Int =
+        PluginCapabilityResolver.coerceLong(capabilities.get(XlsxCapabilityKeys.CONTRACT_VERSION))?.toInt() ?: 0
+
+    private fun validateService(context: Context, serviceInfo: ServiceInfo) {
+        require(serviceInfo.exported && serviceInfo.enabled) { "XLSX plugin service is not exported and enabled" }
+        require(serviceInfo.permission == XlsxActions.PLUGIN_PERMISSION) { "XLSX plugin service must require ${XlsxActions.PLUGIN_PERMISSION}" }
+        val component = ComponentName(serviceInfo.packageName, serviceInfo.name)
+        require(component in queryContractServices(context, serviceInfo.packageName)) {
+            "XLSX plugin service does not declare the required action and category"
+        }
+    }
+
+    private fun queryContractServices(context: Context, packageName: String): Set<ComponentName> {
+        val intent = Intent(ACTION_XLSX).apply {
+            addCategory(XlsxActions.SERVICE_CATEGORY)
+            addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+            setPackage(packageName)
+        }
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.queryIntentServices(intent, 0)
+        }
+        return resolved.mapNotNull { item ->
+            item.serviceInfo?.let { service -> ComponentName(service.packageName, service.name) }
+        }.toSet()
+    }
+}

@@ -1,0 +1,26 @@
+package org.autojs.autojs.core.plugin.xlsx
+
+/**
+ * Host-side view of one XLSX plugin failure (3-Tally Sheet roadmap P1.2, appendix C.3): a code from `XlsxErrorCodes`, a
+ * message bounded by the contract ceiling and the optional details the plugin attaches (`errorCause`, `errorSheet`,
+ * `errorRef`, for example the failing cell of a recalculation).
+ * zh-CN: 一次 XLSX 插件失败的宿主侧表示 (3-Tally Sheet 路线图 P1.2, 附录 C.3): `XlsxErrorCodes` 中的错误码, 受契约上限约束的消息, 以及插件附带的可选详情
+ * (`errorCause`, `errorSheet`, `errorRef`, 例如重算失败的单元格).
+ */
+data class XlsxError(
+    val code: String,
+    val message: String,
+    val cause: String? = null,
+    val sheet: String? = null,
+    val ref: String? = null,
+)
+
+/**
+ * Thrown by the XLSX host clients; the script layer (roadmap P1.3) turns it into the `XlsxError` JS object.
+ * zh-CN: 由 XLSX 宿主客户端抛出; 脚本层 (路线图 P1.3) 将其转换为 `XlsxError` JS 对象.
+ */
+class XlsxPluginException(val error: XlsxError, cause: Throwable? = null) : RuntimeException("${error.code}: ${error.message}", cause) {
+
+    val code: String
+        get() = error.code
+}

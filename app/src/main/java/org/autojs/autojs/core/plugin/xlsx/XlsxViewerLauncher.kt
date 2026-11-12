@@ -1,0 +1,94 @@
+package org.autojs.autojs.core.plugin.xlsx
+
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import org.autojs.autojs.AutoJs
+import org.autojs.plugin.xlsx.api.XlsxActions
+import org.autojs.plugin.xlsx.api.XlsxErrorCodes
+
+/**
+ * Both host steps of the viewer launch (3-Tally Sheet roadmap P1.2, D32): before `openViewer` the host must be in the
+ * foreground, else `UI_REQUIRES_FOREGROUND` without calling the plugin; after the session answered its token, the host resolves
+ * the single exported Activity of the plugin package for `XlsxActions.VIEWER_ACTIVITY_ACTION` and starts it explicitly with the
+ * token as its only extra. An Activity start the system refuses (background launch restrictions) is `UI_REQUIRES_FOREGROUND` as
+ * well (roadmap P1.2). The plugin never starts the Activity itself.
+ * zh-CN: 查看器启动的两步宿主操作 (3-Tally Sheet 路线图 P1.2, D32): 调用 `openViewer` 之前宿主必须在前台, 否则不经插件即报 `UI_REQUIRES_FOREGROUND`;
+ * 会话应答令牌之后, 宿主在插件包内解析 `XlsxActions.VIEWER_ACTIVITY_ACTION` 唯一导出的 Activity, 以显式组件启动, 令牌是唯一的附加数据. 系统拒绝的
+ * Activity 启动 (后台启动限制) 同样报 `UI_REQUIRES_FOREGROUND` (路线图 P1.2). 插件从不自行启动该 Activity.
+ */
+object XlsxViewerLauncher {
+
+    /**
+     * Whether AutoJs6 shows an Activity now (the precedent of the camera preview, `CameraScriptCalls.isHostVisible`).
+     * zh-CN: AutoJs6 当前是否显示着 Activity (沿用相机预览的判断, `CameraScriptCalls.isHostVisible`).
+     */
+    fun isHostInForeground(): Boolean = runCatching { AutoJs.instance.appUtils.currentActivity != null }.getOrDefault(false)
+
+    /**
+     * `UI_REQUIRES_FOREGROUND` naming [function] unless [foreground] holds.
+     * zh-CN: [foreground] 不成立时报 `UI_REQUIRES_FOREGROUND`, 消息中写明 [function].
+     */
+    fun requireForeground(function: String, foreground: Boolean = isHostInForeground()) {
+        if (!foreground) throw foregroundRequired(function)
+    }
+
+    fun foregroundRequired(function: String, cause: Throwable? = null): XlsxPluginException = XlsxErrorMapper.failure(
+        XlsxErrorCodes.UI_REQUIRES_FOREGROUND,
+        "$function needs AutoJs6 in the foreground to show the viewer" + (cause?.message?.let { ": $it" } ?: ""),
+        cause,
+    )
+
+    /**
+     * The single exported Activity of [packageName] that answers the viewer action, or `PLUGIN_INCOMPATIBLE`.
+     * zh-CN: [packageName] 中响应查看器 action 的唯一导出 Activity, 否则报 `PLUGIN_INCOMPATIBLE`.
+     */
+    fun resolve(context: Context, packageName: String): ComponentName {
+        val intent = Intent(XlsxActions.VIEWER_ACTIVITY_ACTION).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            setPackage(packageName)
+        }
+        val packageManager = context.packageManager
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(intent, 0)
+        }
+        val components = resolved.mapNotNull { info ->
+            info.activityInfo?.takeIf { it.exported && it.enabled }?.let { ComponentName(it.packageName, it.name) }
+        }.distinct()
+        return components.singleOrNull() ?: throw XlsxErrorMapper.failure(
+            XlsxErrorCodes.PLUGIN_INCOMPATIBLE,
+            if (components.isEmpty()) "$packageName declares no viewer Activity for ${XlsxActions.VIEWER_ACTIVITY_ACTION}"
+            else "$packageName declares ${components.size} viewer Activities for ${XlsxActions.VIEWER_ACTIVITY_ACTION}",
+        )
+    }
+
+    fun intent(context: Context, component: ComponentName, token: String): Intent =
+        Intent(XlsxActions.VIEWER_ACTIVITY_ACTION).apply {
+            this.component = component
+            addCategory(Intent.CATEGORY_DEFAULT)
+            putExtra(XlsxActions.EXTRA_SESSION_TOKEN, token)
+            // A viewer already on top of its task receives the new session through onNewIntent (as the EPUB reader, D32).
+            // zh-CN: 已位于任务顶部的查看器经 onNewIntent 接收新会话 (同 EPUB 阅读器, D32).
+            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    /**
+     * Starts the viewer of [packageName] for the session [token]; a refused start is `UI_REQUIRES_FOREGROUND`.
+     * zh-CN: 为会话 [token] 启动 [packageName] 的查看器; 启动被拒绝时报 `UI_REQUIRES_FOREGROUND`.
+     */
+    fun launch(context: Context, packageName: String, token: String, function: String = "xlsx.view") {
+        val intent = intent(context, resolve(context, packageName), token)
+        try {
+            context.startActivity(intent)
+        } catch (t: Throwable) {
+            throw foregroundRequired(function, t)
+        }
+    }
+}
