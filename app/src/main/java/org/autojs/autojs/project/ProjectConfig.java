@@ -320,35 +320,73 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         }
     }
 
+    /**
+     * Regex fallback parser, used only when both Gson and {@code JsonUtils.repairJson} have failed.
+     * <p>
+     * The patterns run on the text in which the top-level sections {@code node}, {@code bun} and {@code agent} are replaced by spaces (D11).
+     * The generic words {@code version}, {@code package}, {@code signature}, {@code ignore} and {@code feature} count only as top-level keys,
+     * the canonical keys {@code id}, {@code number} and {@code time} only directly in the {@code build} section (D9 / D10,
+     * see {@link ProjectConfigFallbackScanner}). Within one pattern the last match wins; of several patterns for one field
+     * the one run later wins, so the canonical key (marked as preferred) runs last.
+     * <p>
+     * zh-CN:
+     * <p>
+     * 正则兜底解析, 只在 Gson 与 {@code JsonUtils.repairJson} 都失败时使用.
+     * <p>
+     * 各模式在顶层 {@code node}, {@code bun}, {@code agent} 三段被替换为空格后的文本上匹配 (D11).
+     * 通用词 {@code version}, {@code package}, {@code signature}, {@code ignore}, {@code feature} 只算顶层键,
+     * 规范键 {@code id}, {@code number}, {@code time} 只在直接位于 {@code build} 段内时识别 (D9 / D10, 见 {@link ProjectConfigFallbackScanner}).
+     * 同一模式内最后一处匹配有效; 同一字段的多个模式中后执行的覆盖先执行的, 所以规范键 (标为优先) 最后执行.
+     */
     @SuppressWarnings("SameParameterValue")
-    private static ProjectConfig tryReadCrucialData(String s, String jsonFilePath, boolean detectConflicts) {
+    private static ProjectConfig tryReadCrucialData(String text, String jsonFilePath, boolean detectConflicts) {
         ProjectConfig projectConfig = new ProjectConfig();
         LaunchConfig launchConfig = new LaunchConfig();
         BuildInfo buildInfo = new BuildInfo();
 
+        ProjectConfigFallbackScanner scanner = new ProjectConfigFallbackScanner(text);
+        String s = scanner.strippedText();
+        KeyFilter topLevelOnly = (keyStart, key) -> scanner.labelAt(keyStart) == ProjectConfigFallbackScanner.TOP_LEVEL;
+        KeyFilter buildSectionOnly = (keyStart, key) -> scanner.labelAt(keyStart) == ProjectConfigFallbackScanner.BUILD_SECTION;
+        KeyFilter featureAtTopLevel = (keyStart, key) -> !"feature".equalsIgnoreCase(key) || topLevelOnly.accepts(keyStart, key);
+        KeyFilter signatureAtTopLevel = (keyStart, key) -> !"signature".equalsIgnoreCase(key) || topLevelOnly.accepts(keyStart, key);
+
         Pattern namePattern = Pattern.compile(stringPatternWithKeyCapture("name"), Pattern.CASE_INSENSITIVE);
+        Pattern nameAliasPattern = Pattern.compile(stringPatternWithKeyCapture("projectName"), Pattern.CASE_INSENSITIVE);
         Pattern versionNamePattern = Pattern.compile(stringPatternWithKeyCapture("versionName"), Pattern.CASE_INSENSITIVE);
+        Pattern versionNameAliasPattern = Pattern.compile(stringPatternWithKeyCapture("version"), Pattern.CASE_INSENSITIVE);
         Pattern versionCodePattern = Pattern.compile(numberPatternWithKeyCapture("versionCode"), Pattern.CASE_INSENSITIVE);
         Pattern packageNamePattern = Pattern.compile(stringPatternWithKeyCapture("packageName"), Pattern.CASE_INSENSITIVE);
+        Pattern packageNameAliasPattern = Pattern.compile(stringPatternWithKeyCapture("package"), Pattern.CASE_INSENSITIVE);
         Pattern mainPattern = Pattern.compile(stringPatternWithKeyCapture("main"), Pattern.CASE_INSENSITIVE);
+        Pattern mainAliasPattern = Pattern.compile(stringPatternWithKeyCapture(
+                "mainName|mainScript|mainScriptName|mainScriptFile|mainScriptFileName|mainFile|mainFileName"), Pattern.CASE_INSENSITIVE);
         Pattern projectTypePattern = Pattern.compile(stringPatternWithKeyCapture("type"), Pattern.CASE_INSENSITIVE);
         Pattern projectTypeAliasPattern = Pattern.compile(stringPatternWithKeyCapture("projectType"), Pattern.CASE_INSENSITIVE);
         Pattern iconPattern = Pattern.compile(stringPatternWithKeyCapture("icon"), Pattern.CASE_INSENSITIVE);
+        Pattern iconAliasPattern = Pattern.compile(stringPatternWithKeyCapture("iconPath"), Pattern.CASE_INSENSITIVE);
 
         Pattern assetsPattern = Pattern.compile(listPatternWithKeyCapture("asset"), Pattern.CASE_INSENSITIVE);
         Pattern abisPattern = Pattern.compile(listPatternWithKeyCapture("abi"), Pattern.CASE_INSENSITIVE);
         Pattern libsPattern = Pattern.compile(listPatternWithKeyCapture("lib"), Pattern.CASE_INSENSITIVE);
         Pattern useFeaturesPattern = Pattern.compile(listPatternWithKeyCapture("useFeature"), Pattern.CASE_INSENSITIVE);
+        Pattern useFeaturesAliasPattern = Pattern.compile(listPatternWithKeyCapture("feature"), Pattern.CASE_INSENSITIVE);
 
         Pattern permissionsPattern = Pattern.compile(listPatternWithKeyCapture("permission"), Pattern.CASE_INSENSITIVE);
         Pattern signatureSchemePattern = Pattern.compile(stringPatternWithKeyCapture("signatureScheme"), Pattern.CASE_INSENSITIVE);
+        Pattern signatureSchemeAliasPattern = Pattern.compile(stringPatternWithKeyCapture("signatureSchemes|signature"), Pattern.CASE_INSENSITIVE);
 
+        Pattern ignoredDirsPattern = Pattern.compile(listPatternWithKeyCapture("ignoredDir"), Pattern.CASE_INSENSITIVE);
+        Pattern ignorePattern = Pattern.compile(listPatternWithKeyCapture("ignore"), Pattern.CASE_INSENSITIVE);
         Pattern excludeDirsPattern = Pattern.compile(listPatternWithKeyCapture("excludeDir"), Pattern.CASE_INSENSITIVE);
         Pattern excludedDirsPattern = Pattern.compile(listPatternWithKeyCapture("excludedDir"), Pattern.CASE_INSENSITIVE);
 
         Pattern buildTimePattern = Pattern.compile(numberPatternWithKeyCapture("buildTime"), Pattern.CASE_INSENSITIVE);
         Pattern buildNumberPattern = Pattern.compile(numberPatternWithKeyCapture("buildNumber"), Pattern.CASE_INSENSITIVE);
         Pattern buildIdPattern = Pattern.compile(stringPatternWithKeyCapture("buildId"), Pattern.CASE_INSENSITIVE);
+        Pattern buildTimeKeyPattern = Pattern.compile(numberPatternWithKeyCapture("time"), Pattern.CASE_INSENSITIVE);
+        Pattern buildNumberKeyPattern = Pattern.compile(numberPatternWithKeyCapture("number"), Pattern.CASE_INSENSITIVE);
+        Pattern buildIdKeyPattern = Pattern.compile(stringPatternWithKeyCapture("id"), Pattern.CASE_INSENSITIVE);
 
         Pattern launchConfigHideLogsPattern = Pattern.compile(booleanPatternWithKeyCapture("hideLogs"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigShowLogsPattern = Pattern.compile(booleanPatternWithKeyCapture("showLogs"), Pattern.CASE_INSENSITIVE);
@@ -381,29 +419,41 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         Pattern launchConfigSlugTextPattern = Pattern.compile(stringPatternWithKeyCapture("slugText"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigSlugPattern = Pattern.compile(stringPatternWithKeyCapture("slug"), Pattern.CASE_INSENSITIVE);
 
-        setFieldIfMatchesWithKey(namePattern, s, "name", projectConfig::setName, projectConfig, detectConflicts);
-        setFieldIfMatchesWithKey(versionNamePattern, s, "versionName", projectConfig::setVersionName, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(nameAliasPattern, s, null, "name", projectConfig::setName, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(namePattern, s, "name", projectConfig::setName, projectConfig, detectConflicts); /* 优先. */
+        setFieldIfMatchesWithKey(versionNameAliasPattern, s, topLevelOnly, "versionName", projectConfig::setVersionName, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(versionNamePattern, s, "versionName", projectConfig::setVersionName, projectConfig, detectConflicts); /* 优先. */
         setFieldForDoubleIfMatchesWithKey(versionCodePattern, s, "versionCode", versionCode -> projectConfig.setVersionCode((int) versionCode), projectConfig, detectConflicts);
-        setFieldIfMatchesWithKey(packageNamePattern, s, "packageName", projectConfig::setPackageName, projectConfig, detectConflicts);
-        setFieldIfMatchesWithKey(mainPattern, s, "main", projectConfig::setMainScriptFileName, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(packageNameAliasPattern, s, topLevelOnly, "packageName", projectConfig::setPackageName, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(packageNamePattern, s, "packageName", projectConfig::setPackageName, projectConfig, detectConflicts); /* 优先. */
+        setFieldIfMatchesWithKey(mainAliasPattern, s, null, "main", projectConfig::setMainScriptFileName, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(mainPattern, s, "main", projectConfig::setMainScriptFileName, projectConfig, detectConflicts); /* 优先. */
         setFieldIfMatchesWithKey(projectTypePattern, s, "type", projectConfig::setProjectType, projectConfig, detectConflicts);
         setFieldIfMatchesWithKey(projectTypeAliasPattern, s, "type", projectConfig::setProjectType, projectConfig, detectConflicts);
-        setFieldIfMatchesWithKey(iconPattern, s, "icon", projectConfig::setIconPath, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(iconAliasPattern, s, null, "icon", projectConfig::setIconPath, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(iconPattern, s, "icon", projectConfig::setIconPath, projectConfig, detectConflicts); /* 优先. */
 
         setListIfMatchesWithKey(assetsPattern, s, "assets", projectConfig::setAssets, projectConfig, detectConflicts);
         setListIfMatchesWithKey(abisPattern, s, "abis", projectConfig::setAbis, projectConfig, detectConflicts);
         setListIfMatchesWithKey(libsPattern, s, "libs", projectConfig::setLibs, projectConfig, detectConflicts);
-        setListIfMatchesWithKey(useFeaturesPattern, s, "useFeatures", projectConfig::setFeatures, projectConfig, detectConflicts);
+        setListIfMatchesWithKey(useFeaturesAliasPattern, s, featureAtTopLevel, "useFeatures", projectConfig::setFeatures, projectConfig, detectConflicts);
+        setListIfMatchesWithKey(useFeaturesPattern, s, "useFeatures", projectConfig::setFeatures, projectConfig, detectConflicts); /* 优先. */
 
         setListIfMatchesWithKey(permissionsPattern, s, "permissions", projectConfig::setPermissions, projectConfig, detectConflicts);
-        setFieldIfMatchesWithKey(signatureSchemePattern, s, "signatureScheme", projectConfig::setSignatureScheme, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(signatureSchemeAliasPattern, s, signatureAtTopLevel, "signatureScheme", projectConfig::setSignatureScheme, projectConfig, detectConflicts);
+        setFieldIfMatchesWithKey(signatureSchemePattern, s, "signatureScheme", projectConfig::setSignatureScheme, projectConfig, detectConflicts); /* 优先. */
 
+        setListIfMatchesWithKey(ignoredDirsPattern, s, null, "excludeDirs", ignoredDirs -> ignoredDirs.forEach(projectConfig::excludeDir), projectConfig, detectConflicts);
+        setListIfMatchesWithKey(ignorePattern, s, topLevelOnly, "excludeDirs", ignoredDirs -> ignoredDirs.forEach(projectConfig::excludeDir), projectConfig, detectConflicts);
         setListIfMatchesWithKey(excludeDirsPattern, s, "excludeDirs", excludeDirs -> excludeDirs.forEach(projectConfig::excludeDir), projectConfig, detectConflicts);
         setListIfMatchesWithKey(excludedDirsPattern, s, "excludeDirs", excludedDirs -> excludedDirs.forEach(projectConfig::excludeDir), projectConfig, detectConflicts);
 
         setFieldForDoubleIfMatchesWithKey(buildTimePattern, s, "time", buildTime -> buildInfo.setBuildTime((long) buildTime), buildInfo, detectConflicts);
         setFieldForDoubleIfMatchesWithKey(buildNumberPattern, s, "number", buildNumber -> buildInfo.setBuildNumber((long) buildNumber), buildInfo, detectConflicts);
         setFieldIfMatchesWithKey(buildIdPattern, s, "id", buildInfo::setBuildId, buildInfo, detectConflicts);
+        setFieldForDoubleIfMatchesWithKey(buildTimeKeyPattern, s, buildSectionOnly, "time", buildTime -> buildInfo.setBuildTime((long) buildTime), buildInfo, detectConflicts); /* 优先. */
+        setFieldForDoubleIfMatchesWithKey(buildNumberKeyPattern, s, buildSectionOnly, "number", buildNumber -> buildInfo.setBuildNumber((long) buildNumber), buildInfo, detectConflicts); /* 优先. */
+        setFieldIfMatchesWithKey(buildIdKeyPattern, s, buildSectionOnly, "id", buildInfo::setBuildId, buildInfo, detectConflicts); /* 优先. */
 
         setFieldForBooleanIfMatchesWithKey(launchConfigHideLogsPattern, s, "logsVisible", true, value -> launchConfig.setLogsVisible(!value), launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigShowLogsPattern, s, "logsVisible", launchConfig::setLogsVisible, launchConfig, detectConflicts);
@@ -454,9 +504,11 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
     @NotNull
     @Language("RegExp")
     private static String listPatternWithKeyCapture(String name) {
-        // Capture both the matched key name and the list content.
-        // zh-CN: 同时捕获命中的 key 名称与数组内容.
-        return "\"(" + parseNamePattern(name) + "(?:s|list)?)\"\\s*:\\s*\\[\\s*((?:\"(?:\\\\.|[^\"\\\\])*\"\\s*,\\s*)*\"(?:\\\\.|[^\"\\\\])*\")?\\s*]";
+        // Capture the matched key name up to the opening bracket; the list itself is read by ProjectConfigFallbackScanner.readStringList,
+        // since a regular expression over a long list (about 1 MB) exhausts the backtracking stack of ICU and silently finds nothing.
+        // zh-CN: 捕获命中的 key 名称, 匹配到开括号为止; 列表本身由 ProjectConfigFallbackScanner.readStringList 读取,
+        // zh-CN: 因为对长列表 (约 1 MB) 使用正则表达式会耗尽 ICU 的回溯栈, 静默地匹配不到任何内容.
+        return "\"(" + parseNamePattern(name) + "(?:s|list)?)\"\\s*:\\s*\\[";
     }
 
     @NotNull
@@ -488,9 +540,44 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         return name.replaceAll("(?<=[a-z])([A-Z]+)", "(?:$1|_$1)");
     }
 
+    /**
+     * Decides whether a match of a fallback pattern counts, by the index of the opening quote of its key and the key as written.
+     * zh-CN: 按键的开引号下标与键的原文, 决定兜底模式的一处匹配是否计入.
+     */
+    @FunctionalInterface
+    private interface KeyFilter {
+        boolean accepts(int keyStart, String key);
+    }
+
+    /**
+     * Finds the next match that [filter] accepts (all matches if [filter] is null). After a rejected match the search goes on
+     * from the next character, so that a key inside the rejected match is not skipped.
+     * zh-CN: 查找下一处被 [filter] 接受的匹配 ([filter] 为 null 时接受全部). 匹配被拒后从下一个字符继续查找,
+     * 以免漏掉被拒匹配内部的键.
+     */
+    private static boolean findAccepted(Matcher matcher, @Nullable KeyFilter filter) {
+        if (!matcher.find()) return false;
+        while (filter != null && !filter.accepts(matcher.start(), matcher.group(1))) {
+            if (!matcher.find(matcher.start() + 1)) return false;
+        }
+        return true;
+    }
+
     private static void setFieldIfMatchesWithKey(
             Pattern pattern,
             String s,
+            String canonicalKey,
+            java.util.function.Consumer<String> setter,
+            FuzzyDeserializer.OriginalJsonKeyAware recorder,
+            boolean detectConflicts
+    ) {
+        setFieldIfMatchesWithKey(pattern, s, null, canonicalKey, setter, recorder, detectConflicts);
+    }
+
+    private static void setFieldIfMatchesWithKey(
+            Pattern pattern,
+            String s,
+            @Nullable KeyFilter filter,
             String canonicalKey,
             java.util.function.Consumer<String> setter,
             FuzzyDeserializer.OriginalJsonKeyAware recorder,
@@ -500,7 +587,7 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         String lastMatchedKey = null;
         String lastValue = null;
         int matches = 0;
-        while (matcher.find()) {
+        while (findAccepted(matcher, filter)) {
             matches++;
             lastMatchedKey = matcher.group(1);
             lastValue = matcher.group(2);
@@ -521,11 +608,23 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
             FuzzyDeserializer.OriginalJsonKeyAware recorder,
             boolean detectConflicts
     ) {
+        setFieldForDoubleIfMatchesWithKey(pattern, s, null, canonicalKey, setter, recorder, detectConflicts);
+    }
+
+    private static void setFieldForDoubleIfMatchesWithKey(
+            Pattern pattern,
+            String s,
+            @Nullable KeyFilter filter,
+            String canonicalKey,
+            java.util.function.DoubleConsumer setter,
+            FuzzyDeserializer.OriginalJsonKeyAware recorder,
+            boolean detectConflicts
+    ) {
         Matcher matcher = pattern.matcher(s);
         String lastMatchedKey = null;
         String lastValue = null;
         int matches = 0;
-        while (matcher.find()) {
+        while (findAccepted(matcher, filter)) {
             matches++;
             lastMatchedKey = matcher.group(1);
             lastValue = matcher.group(2);
@@ -589,14 +688,42 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
             FuzzyDeserializer.OriginalJsonKeyAware recorder,
             boolean detectConflicts
     ) {
+        setListIfMatchesWithKey(pattern, s, null, canonicalKey, setter, recorder, detectConflicts);
+    }
+
+    private static void setListIfMatchesWithKey(
+            Pattern pattern,
+            String s,
+            @Nullable KeyFilter filter,
+            String canonicalKey,
+            java.util.function.Consumer<List<String>> setter,
+            FuzzyDeserializer.OriginalJsonKeyAware recorder,
+            boolean detectConflicts
+    ) {
         Matcher matcher = pattern.matcher(s);
         String lastMatchedKey = null;
-        String lastContent = null;
+        List<String> lastList = null;
         int matches = 0;
-        while (matcher.find()) {
+        int from = 0;
+        // A key whose value is not a list of strings does not count, and the search goes on from the next character,
+        // as with the former pattern that also matched the list.
+        // zh-CN: 值不是字符串列表的 key 不计入, 从下一个字符继续查找, 与此前连同列表一起匹配的模式相同.
+        while (from <= s.length() && matcher.find(from)) {
+            int keyStart = matcher.start();
+            if (filter != null && !filter.accepts(keyStart, matcher.group(1))) {
+                from = keyStart + 1;
+                continue;
+            }
+            List<String> list = new ArrayList<>();
+            int end = ProjectConfigFallbackScanner.readStringList(s, matcher.end() - 1, list);
+            if (end < 0) {
+                from = keyStart + 1;
+                continue;
+            }
             matches++;
             lastMatchedKey = matcher.group(1);
-            lastContent = matcher.group(2);
+            lastList = list;
+            from = end;
         }
         if (matches == 0) return;
         if (detectConflicts && matches > 1) {
@@ -604,18 +731,7 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         }
 
         recorder.recordOriginalJsonKey(canonicalKey, Objects.requireNonNull(lastMatchedKey));
-
-        if (lastContent == null || lastContent.isBlank()) {
-            setter.accept(Collections.emptyList());
-        } else {
-            List<String> list = Arrays.stream(lastContent.split("\\s*,\\s*")).map(str -> {
-                if (str.startsWith("\"") && str.endsWith("\"")) {
-                    return str.substring(1, str.length() - 1);
-                }
-                return str;
-            }).collect(Collectors.toList());
-            setter.accept(list);
-        }
+        setter.accept(Objects.requireNonNull(lastList));
     }
 
     public static boolean isProject(ExplorerPage page) {
