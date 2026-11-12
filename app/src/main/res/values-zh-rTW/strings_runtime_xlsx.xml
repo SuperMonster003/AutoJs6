@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_xlsx_plugin_unavailable">3-Tally Sheet 外掛不可用. 請在外掛中心安裝, 啟用或更新後再試一次.</string>
+</resources>

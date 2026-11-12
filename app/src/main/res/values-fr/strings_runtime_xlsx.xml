@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_xlsx_plugin_unavailable">Le plugin 3-Tally Sheet n\'est pas disponible. Installez-le, activez-le ou mettez-le à jour dans le Centre des plugins, puis réessayez.</string>
+</resources>

@@ -1315,6 +1315,47 @@ fn workManager.queryIntentTasks	attributes=4 global="NONE" length=0 aliases=[] b
 fn workManager.queryTimedTasks	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(o)
 fn workManager.removeIntentTask	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn workManager.removeTimedTask	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
+fn xlsx.append	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn xlsx.appendAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn xlsx.convert	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.convertAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.create	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn xlsx.createAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn xlsx.createWriter	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.createWriterAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.decrypt	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.decryptAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.dedupe	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.dedupeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.encrypt	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.encryptAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.info	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.infoAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.isAvailable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn xlsx.merge	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.mergeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.open	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.openAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.read	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.readAll	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.readAllAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.readAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.recalc	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.recalcAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.sheetNames	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.sheetNamesAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.sniff	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.sniffAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.split	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.splitAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.toCsv	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.toCsvAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn xlsx.view	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.viewAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn xlsx.write	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn xlsx.writeAll	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn xlsx.writeAllAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn xlsx.writeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
 fn yolo.load	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn zip.open	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn zip.unzip	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rro)
@@ -2015,6 +2056,7 @@ install speech:SpeechError	kind="property" attributes=4 global="NONE" target=nul
 install terminal:TerminalError	kind="property" attributes=4 global="NONE" target=null arity=null
 install terminal:npm	kind="property" attributes=4 global="NONE" target=null arity=null
 install video:MediaStudioError	kind="property" attributes=4 global="NONE" target=null arity=null
+install xlsx:XlsxError	kind="property" attributes=4 global="NONE" target=null arity=null
 javaClass crypto.Key	type="org.autojs.autojs.core.crypto.Crypto.Key" global="NONE" attributes=4
 javaClass crypto.KeyPair	type="org.autojs.autojs.core.crypto.Crypto.KeyPair" global="NONE" attributes=4
 javaClass images.ObjectFrame	type="org.autojs.autojs.runtime.api.modules.images.ObjectFrame" global="NONE" attributes=4
@@ -2122,5 +2164,6 @@ module util	names=["util","$util"] aliases=[] attributes=4 dollarPrefix=true eag
 module video	names=["video","$video"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=false construct=false installsComputed=false
 module web	names=["web","$web"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module workManager	names=["workManager","$workManager","work_manager","$work_manager"] aliases=["work_manager"] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
+module xlsx	names=["xlsx","$xlsx"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=false construct=false installsComputed=false
 module yolo	names=["yolo","$yolo"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module zip	names=["zip","$zip"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false

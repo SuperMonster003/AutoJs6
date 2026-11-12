@@ -10,6 +10,7 @@ import org.autojs.autojs.runtime.api.modules.compose.Compose
 import org.autojs.autojs.runtime.api.speech.SpeechService
 import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.autojs.autojs.runtime.api.tts.TtsService
+import org.autojs.autojs.runtime.api.xlsx.XlsxService
 import java.lang.reflect.Field
 
 /**
@@ -28,6 +29,7 @@ internal object ScriptRuntimeFields {
     private val mail = field("mail")
     private val installer = field("installer")
     private val epub = field("epub")
+    private val xlsx = field("xlsx")
     private val gallery = field("gallery")
     private val terminal = field("terminal")
     private val speech = field("speech")
@@ -42,6 +44,8 @@ internal object ScriptRuntimeFields {
     fun installer(runtime: ScriptRuntime) = installer.get(runtime) as InstallerService
 
     fun epub(runtime: ScriptRuntime) = epub.get(runtime) as EpubService
+
+    fun xlsx(runtime: ScriptRuntime) = xlsx.get(runtime) as XlsxService
 
     fun gallery(runtime: ScriptRuntime) = gallery.get(runtime) as GalleryService
 

@@ -71,6 +71,7 @@ $video	EW-	object [object Object] proto=[object Object] ctor=Object Object.proto
 $web	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $workManager	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $work_manager	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+$xlsx	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $yolo	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $zip	EW-	function name='zip' length=1
 @alias.$ai	same
@@ -144,6 +145,7 @@ $zip	EW-	function name='zip' length=1
 @alias.$web	same
 @alias.$workManager	same
 @alias.$work_manager	same
+@alias.$xlsx	same
 @alias.$yolo	same
 @alias.$zip	same
 @lookup.AccessibilityBridge	in=false own=false	bare=undefined function [JavaClass org.autojs.autojs.core.accessibility.AccessibilityBridge]
@@ -10630,6 +10632,176 @@ work_manager.removeTimedTask	EW-	function name='removeTimedTask' length=1
 work_manager.removeTimedTask.arity	--C	number '1'
 work_manager.removeTimedTask.length	--C	number '1'
 work_manager.removeTimedTask.name	--C	string 'removeTimedTask'
+xlsx	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+xlsx.XlsxError	EW-	function name='XlsxError' length=2
+xlsx.XlsxError.arity	--C	number '2'
+xlsx.XlsxError.length	--C	number '2'
+xlsx.XlsxError.name	--C	string 'XlsxError'
+xlsx.XlsxError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+xlsx.append	EW-	function name='append' length=0
+xlsx.append.arity	--C	number '0'
+xlsx.append.length	--C	number '0'
+xlsx.append.name	--C	string 'append'
+xlsx.appendAsync	EW-	function name='appendAsync' length=0
+xlsx.appendAsync.arity	--C	number '0'
+xlsx.appendAsync.length	--C	number '0'
+xlsx.appendAsync.name	--C	string 'appendAsync'
+xlsx.convert	EW-	function name='convert' length=0
+xlsx.convert.arity	--C	number '0'
+xlsx.convert.length	--C	number '0'
+xlsx.convert.name	--C	string 'convert'
+xlsx.convertAsync	EW-	function name='convertAsync' length=0
+xlsx.convertAsync.arity	--C	number '0'
+xlsx.convertAsync.length	--C	number '0'
+xlsx.convertAsync.name	--C	string 'convertAsync'
+xlsx.create	EW-	function name='create' length=0
+xlsx.create.arity	--C	number '0'
+xlsx.create.length	--C	number '0'
+xlsx.create.name	--C	string 'create'
+xlsx.createAsync	EW-	function name='createAsync' length=0
+xlsx.createAsync.arity	--C	number '0'
+xlsx.createAsync.length	--C	number '0'
+xlsx.createAsync.name	--C	string 'createAsync'
+xlsx.createWriter	EW-	function name='createWriter' length=0
+xlsx.createWriter.arity	--C	number '0'
+xlsx.createWriter.length	--C	number '0'
+xlsx.createWriter.name	--C	string 'createWriter'
+xlsx.createWriterAsync	EW-	function name='createWriterAsync' length=0
+xlsx.createWriterAsync.arity	--C	number '0'
+xlsx.createWriterAsync.length	--C	number '0'
+xlsx.createWriterAsync.name	--C	string 'createWriterAsync'
+xlsx.decrypt	EW-	function name='decrypt' length=0
+xlsx.decrypt.arity	--C	number '0'
+xlsx.decrypt.length	--C	number '0'
+xlsx.decrypt.name	--C	string 'decrypt'
+xlsx.decryptAsync	EW-	function name='decryptAsync' length=0
+xlsx.decryptAsync.arity	--C	number '0'
+xlsx.decryptAsync.length	--C	number '0'
+xlsx.decryptAsync.name	--C	string 'decryptAsync'
+xlsx.dedupe	EW-	function name='dedupe' length=0
+xlsx.dedupe.arity	--C	number '0'
+xlsx.dedupe.length	--C	number '0'
+xlsx.dedupe.name	--C	string 'dedupe'
+xlsx.dedupeAsync	EW-	function name='dedupeAsync' length=0
+xlsx.dedupeAsync.arity	--C	number '0'
+xlsx.dedupeAsync.length	--C	number '0'
+xlsx.dedupeAsync.name	--C	string 'dedupeAsync'
+xlsx.encrypt	EW-	function name='encrypt' length=0
+xlsx.encrypt.arity	--C	number '0'
+xlsx.encrypt.length	--C	number '0'
+xlsx.encrypt.name	--C	string 'encrypt'
+xlsx.encryptAsync	EW-	function name='encryptAsync' length=0
+xlsx.encryptAsync.arity	--C	number '0'
+xlsx.encryptAsync.length	--C	number '0'
+xlsx.encryptAsync.name	--C	string 'encryptAsync'
+xlsx.info	EW-	function name='info' length=0
+xlsx.info.arity	--C	number '0'
+xlsx.info.length	--C	number '0'
+xlsx.info.name	--C	string 'info'
+xlsx.infoAsync	EW-	function name='infoAsync' length=0
+xlsx.infoAsync.arity	--C	number '0'
+xlsx.infoAsync.length	--C	number '0'
+xlsx.infoAsync.name	--C	string 'infoAsync'
+xlsx.isAvailable	EW-	function name='isAvailable' length=0
+xlsx.isAvailable.arity	--C	number '0'
+xlsx.isAvailable.length	--C	number '0'
+xlsx.isAvailable.name	--C	string 'isAvailable'
+xlsx.merge	EW-	function name='merge' length=0
+xlsx.merge.arity	--C	number '0'
+xlsx.merge.length	--C	number '0'
+xlsx.merge.name	--C	string 'merge'
+xlsx.mergeAsync	EW-	function name='mergeAsync' length=0
+xlsx.mergeAsync.arity	--C	number '0'
+xlsx.mergeAsync.length	--C	number '0'
+xlsx.mergeAsync.name	--C	string 'mergeAsync'
+xlsx.open	EW-	function name='open' length=0
+xlsx.open.arity	--C	number '0'
+xlsx.open.length	--C	number '0'
+xlsx.open.name	--C	string 'open'
+xlsx.openAsync	EW-	function name='openAsync' length=0
+xlsx.openAsync.arity	--C	number '0'
+xlsx.openAsync.length	--C	number '0'
+xlsx.openAsync.name	--C	string 'openAsync'
+xlsx.read	EW-	function name='read' length=0
+xlsx.read.arity	--C	number '0'
+xlsx.read.length	--C	number '0'
+xlsx.read.name	--C	string 'read'
+xlsx.readAll	EW-	function name='readAll' length=0
+xlsx.readAll.arity	--C	number '0'
+xlsx.readAll.length	--C	number '0'
+xlsx.readAll.name	--C	string 'readAll'
+xlsx.readAllAsync	EW-	function name='readAllAsync' length=0
+xlsx.readAllAsync.arity	--C	number '0'
+xlsx.readAllAsync.length	--C	number '0'
+xlsx.readAllAsync.name	--C	string 'readAllAsync'
+xlsx.readAsync	EW-	function name='readAsync' length=0
+xlsx.readAsync.arity	--C	number '0'
+xlsx.readAsync.length	--C	number '0'
+xlsx.readAsync.name	--C	string 'readAsync'
+xlsx.recalc	EW-	function name='recalc' length=0
+xlsx.recalc.arity	--C	number '0'
+xlsx.recalc.length	--C	number '0'
+xlsx.recalc.name	--C	string 'recalc'
+xlsx.recalcAsync	EW-	function name='recalcAsync' length=0
+xlsx.recalcAsync.arity	--C	number '0'
+xlsx.recalcAsync.length	--C	number '0'
+xlsx.recalcAsync.name	--C	string 'recalcAsync'
+xlsx.sheetNames	EW-	function name='sheetNames' length=0
+xlsx.sheetNames.arity	--C	number '0'
+xlsx.sheetNames.length	--C	number '0'
+xlsx.sheetNames.name	--C	string 'sheetNames'
+xlsx.sheetNamesAsync	EW-	function name='sheetNamesAsync' length=0
+xlsx.sheetNamesAsync.arity	--C	number '0'
+xlsx.sheetNamesAsync.length	--C	number '0'
+xlsx.sheetNamesAsync.name	--C	string 'sheetNamesAsync'
+xlsx.sniff	EW-	function name='sniff' length=0
+xlsx.sniff.arity	--C	number '0'
+xlsx.sniff.length	--C	number '0'
+xlsx.sniff.name	--C	string 'sniff'
+xlsx.sniffAsync	EW-	function name='sniffAsync' length=0
+xlsx.sniffAsync.arity	--C	number '0'
+xlsx.sniffAsync.length	--C	number '0'
+xlsx.sniffAsync.name	--C	string 'sniffAsync'
+xlsx.split	EW-	function name='split' length=0
+xlsx.split.arity	--C	number '0'
+xlsx.split.length	--C	number '0'
+xlsx.split.name	--C	string 'split'
+xlsx.splitAsync	EW-	function name='splitAsync' length=0
+xlsx.splitAsync.arity	--C	number '0'
+xlsx.splitAsync.length	--C	number '0'
+xlsx.splitAsync.name	--C	string 'splitAsync'
+xlsx.toCsv	EW-	function name='toCsv' length=0
+xlsx.toCsv.arity	--C	number '0'
+xlsx.toCsv.length	--C	number '0'
+xlsx.toCsv.name	--C	string 'toCsv'
+xlsx.toCsvAsync	EW-	function name='toCsvAsync' length=0
+xlsx.toCsvAsync.arity	--C	number '0'
+xlsx.toCsvAsync.length	--C	number '0'
+xlsx.toCsvAsync.name	--C	string 'toCsvAsync'
+xlsx.view	EW-	function name='view' length=0
+xlsx.view.arity	--C	number '0'
+xlsx.view.length	--C	number '0'
+xlsx.view.name	--C	string 'view'
+xlsx.viewAsync	EW-	function name='viewAsync' length=0
+xlsx.viewAsync.arity	--C	number '0'
+xlsx.viewAsync.length	--C	number '0'
+xlsx.viewAsync.name	--C	string 'viewAsync'
+xlsx.write	EW-	function name='write' length=0
+xlsx.write.arity	--C	number '0'
+xlsx.write.length	--C	number '0'
+xlsx.write.name	--C	string 'write'
+xlsx.writeAll	EW-	function name='writeAll' length=0
+xlsx.writeAll.arity	--C	number '0'
+xlsx.writeAll.length	--C	number '0'
+xlsx.writeAll.name	--C	string 'writeAll'
+xlsx.writeAllAsync	EW-	function name='writeAllAsync' length=0
+xlsx.writeAllAsync.arity	--C	number '0'
+xlsx.writeAllAsync.length	--C	number '0'
+xlsx.writeAllAsync.name	--C	string 'writeAllAsync'
+xlsx.writeAsync	EW-	function name='writeAsync' length=0
+xlsx.writeAsync.arity	--C	number '0'
+xlsx.writeAsync.length	--C	number '0'
+xlsx.writeAsync.name	--C	string 'writeAsync'
 yolo	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 yolo.load	EW-	function name='load' length=0
 yolo.load.arity	--C	number '0'

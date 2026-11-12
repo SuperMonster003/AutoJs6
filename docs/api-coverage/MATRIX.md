@@ -1,31 +1,31 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4068 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4110 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4068 行 (显式导出 2198, 原型成员 208, 返回对象成员 1662).
+数据源: ksp, 4110 行 (显式导出 2240, 原型成员 208, 返回对象成员 1662).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1763 | 369 | 0 | 1888 | 0 | 48 |
-| Node Worker | 1763 | 366 | 0 | 1891 | 0 | 48 |
-| Bun | 0 | 377 | 1752 | 1891 | 0 | 48 |
+| Node main | 1763 | 369 | 0 | 1888 | 0 | 90 |
+| Node Worker | 1763 | 366 | 0 | 1891 | 0 | 90 |
+| Bun | 0 | 377 | 1752 | 1891 | 0 | 90 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 56 / mention 564 / heading 3448 / signature 0 / example 0 |
-| dts | none 57 / name 2661 / arity 416 / typed 934 |
-| ace | none 464 / semantic 1256 / static 2348 |
+| doc | none 98 / mention 564 / heading 3448 / signature 0 / example 0 |
+| dts | none 99 / name 2661 / arity 416 / typed 934 |
+| ace | none 506 / semantic 1256 / static 2348 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 374 / no-dts 44 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 374 / no-dts 85 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); pdf 45 行 (3-Paper PDF P1.3 / P1.5: 文档 / d.ts / Ace 由 3-Paper PDF P5.1 / P5.2 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); pdf 45 行 (3-Paper PDF P1.3 / P1.5: 文档 / d.ts / Ace 由 3-Paper PDF P5.1 / P5.2 补); xlsx 42 行 (3-Tally Sheet P1.3 / P1.4: 文档 / d.ts / Ace 由 3-Tally Sheet P5.1 / P5.2 补).
 
 ## 排除规则
 
@@ -219,6 +219,7 @@
 | video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
+| xlsx | 42 | 0 | 0 | - | 0 | 0 / 0 / 42 | 0 / 0 / 42 | 0 / 0 / 42 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | zip | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 
@@ -2459,3 +2460,50 @@
 | `util.toRegularAndApply` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.toRegularAndCall` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.unwrapJavaObject` | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) |
+
+### xlsx
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `xlsx.XlsxError` | pending | pending | pending |
+| `xlsx.append` | pending | pending | pending |
+| `xlsx.appendAsync` | pending | pending | pending |
+| `xlsx.convert` | pending | pending | pending |
+| `xlsx.convertAsync` | pending | pending | pending |
+| `xlsx.create` | pending | pending | pending |
+| `xlsx.createAsync` | pending | pending | pending |
+| `xlsx.createWriter` | pending | pending | pending |
+| `xlsx.createWriterAsync` | pending | pending | pending |
+| `xlsx.decrypt` | pending | pending | pending |
+| `xlsx.decryptAsync` | pending | pending | pending |
+| `xlsx.dedupe` | pending | pending | pending |
+| `xlsx.dedupeAsync` | pending | pending | pending |
+| `xlsx.encrypt` | pending | pending | pending |
+| `xlsx.encryptAsync` | pending | pending | pending |
+| `xlsx.info` | pending | pending | pending |
+| `xlsx.infoAsync` | pending | pending | pending |
+| `xlsx.isAvailable` | pending | pending | pending |
+| `xlsx.merge` | pending | pending | pending |
+| `xlsx.mergeAsync` | pending | pending | pending |
+| `xlsx.open` | pending | pending | pending |
+| `xlsx.openAsync` | pending | pending | pending |
+| `xlsx.read` | pending | pending | pending |
+| `xlsx.readAll` | pending | pending | pending |
+| `xlsx.readAllAsync` | pending | pending | pending |
+| `xlsx.readAsync` | pending | pending | pending |
+| `xlsx.recalc` | pending | pending | pending |
+| `xlsx.recalcAsync` | pending | pending | pending |
+| `xlsx.sheetNames` | pending | pending | pending |
+| `xlsx.sheetNamesAsync` | pending | pending | pending |
+| `xlsx.sniff` | pending | pending | pending |
+| `xlsx.sniffAsync` | pending | pending | pending |
+| `xlsx.split` | pending | pending | pending |
+| `xlsx.splitAsync` | pending | pending | pending |
+| `xlsx.toCsv` | pending | pending | pending |
+| `xlsx.toCsvAsync` | pending | pending | pending |
+| `xlsx.view` | pending | pending | pending |
+| `xlsx.viewAsync` | pending | pending | pending |
+| `xlsx.write` | pending | pending | pending |
+| `xlsx.writeAll` | pending | pending | pending |
+| `xlsx.writeAllAsync` | pending | pending | pending |
+| `xlsx.writeAsync` | pending | pending | pending |

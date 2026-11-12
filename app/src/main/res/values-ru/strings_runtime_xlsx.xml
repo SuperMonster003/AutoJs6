@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_xlsx_plugin_unavailable">Плагин 3-Tally Sheet недоступен. Установите, включите или обновите его в Центре плагинов и повторите попытку.</string>
+</resources>

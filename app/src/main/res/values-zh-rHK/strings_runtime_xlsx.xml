@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_xlsx_plugin_unavailable">3-Tally Sheet 插件不可用. 請在插件中心安裝, 啓用或更新後重試.</string>
+</resources>

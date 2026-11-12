@@ -81,6 +81,9 @@ class RuntimeResourceScope @JvmOverloads constructor(
         MAIL,
         INSTALLER,
         EPUB,
+
+        /** The workbooks, writers and viewer sessions of the `xlsx` module, and the outputs they have not finished (3-Tally Sheet P1.3). */
+        XLSX,
         GALLERY,
         TERMINAL,
         SPEECH,

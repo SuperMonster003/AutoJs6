@@ -152,7 +152,16 @@ Rows travel as UTF-8 JSON (D31). A chunk is a JSON array of rows; a row is an ar
 column name when the read request set `header` (column names come from the first row of the range, or from
 `headerNames` when the request carries them; following roadmap D34, duplicates get the suffixes `_2`, `_3` and so on,
 and the n-th empty name of the header row becomes `__EMPTY_n`, counting from 1). The plugin applies the naming, so
-every engine of the host receives the same keys.
+every engine of the host receives the same keys. `headerNames` become the keys as given: together with `header` the
+first row of the range is still the header row and is skipped, without `header` every row of the range is data. The
+header row is the first row of the range whatever `from` / `to` say, which only limit the data rows; the host pages a
+header read by sending the keys of the first page as `headerNames` (with `header` still set) from `nextRow` on.
+
+On write, `writeRows` with `header` true first writes a header row at `rowStart` (the `headerNames`, or the keys of the
+first object row when absent) and then the chunk; its `rowCount` counts the header row. `headerNames` without `header`
+only fixes the column order of object rows (keys not named are ignored, names without a key stay blank), so every
+chunk of one write keeps the columns of the first. The writer `addRows` does the same for a sheet added without
+`headerNames`: the keys of its first object row become the header row.
 
 | Value | JSON |
 | --- | --- |
@@ -219,7 +228,7 @@ Paging and streaming:
 | `find` | `keyword`, `regex`, `caseSensitive`, `range`, `offset`, `limit` | `results`, `hasMore` | `limit` absent means `DEFAULT_FIND_LIMIT`, at most `MAX_FIND_RESULTS`; an invalid pattern fails with `INVALID_ARGUMENT` |
 | `writeRows` | `rowStart`, `header`, `headerNames`, `styleId` / `style`, `dateFormat`, `formulas`, chunk | `rowCount` | |
 | `setCells` | `entries` | `rowCount` (cells set) | entries `{ref, v, f, style}`; `style` is a style id |
-| `setStyles` | `style` or `styleId`, optional `range` | `styleId` | without `range` registers the spec and answers its id (B.2 `createStyle`); with `range` applies it |
+| `setStyles` | `style` or `styleId`, optional `range` | `styleId` | without `range` registers the spec and answers its id (B.2 `createStyle`); with `range` overlays it on the existing style of each cell: properties the spec leaves out keep their values, for example a date number format (appendix D Q22 (a)) |
 | `setSheetProps` | `prop` plus its keys | - | `columnWidth`: `column`, `width` or `autoWidth`; `rowHeight`: `row`, `height`; `merge` / `unmerge` / `autoFilter`: `range`; `freeze`: `rows`, `cols`; `hyperlink`: `ref`, `url`, `label`; `comment`: `ref`, `text`, `author` |
 | `addImage` | `anchorFrom`, `anchorTo` or `width` / `height` | - | png or jpeg from the image descriptor; other formats fail with `UNSUPPORTED_FORMAT` |
 | `addRule` | `ruleKind`, `range`, `rule` | - | rule specs of roadmap appendix B.7 |
@@ -230,7 +239,7 @@ Paging and streaming:
 | `recalc` | - | `result` | `FORMULA_ERROR` names the first failing cell in `errorRef` |
 | `planSplit` | `by`, `count`, `column`, `namePattern` | `plan`, `planId` | at most `MAX_SPLIT_OUTPUTS` entries, else `LIMIT_EXCEEDED` |
 | `split` | `planId` | - (returns the operation id) | outputs in plan order |
-| `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result` |
+| `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result`; a csv or tsv workbook saved as text keeps the encoding, delimiter and BOM it was opened with |
 | writer `addSheet` | `name`, `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
 | writer `addRows` | optional `style` (a style spec JSON for the rows of this chunk), chunk | `rowCount` (rows written so far) | appends after the last written row; the host sends a row the script adds with its own style (B.4 `addRow(values, {style})`) as a chunk of its own |
 | writer `close` | - | - (returns the operation id) | the completion carries `result` |

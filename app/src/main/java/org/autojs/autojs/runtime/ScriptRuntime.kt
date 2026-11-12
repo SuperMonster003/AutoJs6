@@ -39,6 +39,7 @@ import org.autojs.autojs.runtime.api.ScreenMetrics
 import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.runtime.api.ai.AiService
 import org.autojs.autojs.runtime.api.epub.EpubService
+import org.autojs.autojs.runtime.api.xlsx.XlsxService
 import org.autojs.autojs.runtime.api.speech.SpeechService
 import org.autojs.autojs.runtime.api.gallery.GalleryService
 import org.autojs.autojs.runtime.api.terminal.TerminalService
@@ -243,6 +244,7 @@ class ScriptRuntime private constructor(builder: Builder) {
     private val mail: MailService
     private val installer: InstallerService
     private val epub: EpubService
+    private val xlsx: XlsxService
     private val gallery: GalleryService
     private val terminal: TerminalService
     private val speech: SpeechService
@@ -506,6 +508,7 @@ class ScriptRuntime private constructor(builder: Builder) {
         mail = MailService(mUiHandlerAppContext, this)
         installer = InstallerService(mUiHandlerAppContext, this)
         epub = EpubService(mUiHandlerAppContext, this)
+        xlsx = XlsxService(mUiHandlerAppContext, { path -> files.path(path) ?: path })
         gallery = GalleryService(mUiHandlerAppContext, this)
         terminal = TerminalService(mUiHandlerAppContext, this)
         speech = SpeechService(mUiHandlerAppContext, this)
@@ -867,6 +870,7 @@ class ScriptRuntime private constructor(builder: Builder) {
         scope.own(Stage.MAIL, "mail.close") { mail.close() }
         scope.own(Stage.INSTALLER, "installer.close") { installer.close() }
         scope.own(Stage.EPUB, "epub.close") { epub.close() }
+        scope.own(Stage.XLSX, "xlsx.close") { xlsx.close() }
         scope.own(Stage.GALLERY, "gallery.close") { gallery.close() }
         scope.own(Stage.TERMINAL, "terminal.close") { terminal.close() }
         scope.own(Stage.SPEECH, "speech.close") { speech.close() }

@@ -18,6 +18,7 @@ import org.autojs.autojs.runtime.api.modules.selector.SelectorGlobals
 import org.autojs.autojs.runtime.api.speech.SpeechService
 import org.autojs.autojs.runtime.api.terminal.TerminalService
 import org.autojs.autojs.runtime.api.tts.TtsService
+import org.autojs.autojs.runtime.api.xlsx.XlsxService
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope
 import org.autojs.plugin.compose.api.catalog.ComponentInvocation
 import org.autojs.plugin.compose.api.v2.ComposeUiV2
@@ -66,7 +67,7 @@ class ScriptModuleInstallsTest {
             DifferentialRhino().use { rhino -> compare(rhino, case, module) }
         }
         assertTrue("Install hooks differ from their declarations:\n" + failures.joinToString("\n"), failures.isEmpty())
-        assertEquals("declared install names", 106 + 588, names)
+        assertEquals("declared install names", 107 + 588, names)
     }
 
     @Test
@@ -222,6 +223,7 @@ class ScriptModuleInstallsTest {
             Case("speech", prepare = service(SpeechService::class.java to "speech", TtsService::class.java to "tts")),
             Case("terminal", prepare = service(TerminalService::class.java to "terminal")),
             Case("video"),
+            Case("xlsx", prepare = service(XlsxService::class.java to "xlsx")),
         )
 
     }
