@@ -1,5 +1,7 @@
 # 屏幕捕获会话共享: 设计评估
 
+> 现状以同目录 [ROADMAP.md](ROADMAP.md) 为准: 本文的决策已迁入其第 2 节 (2026-11-07), 实施与验收 (P0 - P5) 已于 2026-11-12 完成并回填在 ROADMAP. 本文只保留立项前的评估记录, 不再更新.
+
 日期: 2026-11-07. 范围: AutoJs6 宿主 6.8.1 开发版 (master, 2ce4e5d044 之后). 本文是立项前的评估, 决策定稿后迁入同目录 ROADMAP.md.
 
 起因: 对比 jdkshen/ai.js-pro 时看到它的 `images.shareScreenCapture()` / `useSharedScreenCapture(token)` 让多个引擎共用一次录屏授权. 本文核对 AutoJs6 的现状, Android 的约束, 以及 ai.js-pro 的实现, 给出建议方案与待拍板的分叉.
