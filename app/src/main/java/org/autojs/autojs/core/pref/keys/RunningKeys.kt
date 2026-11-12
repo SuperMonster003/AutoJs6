@@ -13,10 +13,10 @@ import org.autojs.autojs6.R
 
 /**
  * Settings > Running scripts (docs/settings/ROADMAP.md P2.4, appendix A.1 `running`): stopping scripts with the volume
- * key, guard mode, root mode, the screen capture scope and request delay, and the custom root manager apps (picked in
- * the root manager apps dialog). The list of root manager apps found on the device is a cache (appendix A.2).
+ * key, guard mode, root mode, the screen capture scope, request delay and session sharing, and the custom root manager apps
+ * (picked in the root manager apps dialog). The list of root manager apps found on the device is a cache (appendix A.2).
  *
- * zh-CN: 设置 > 脚本运行 (ROADMAP P2.4, 附录 A.1 `running`): 音量键停止脚本, 守护模式, Root 模式, 屏幕捕获范围与请求延迟, 自定义 Root
+ * zh-CN: 设置 > 脚本运行 (ROADMAP P2.4, 附录 A.1 `running`): 音量键停止脚本, 守护模式, Root 模式, 屏幕捕获范围, 请求延迟与会话共享, 自定义 Root
  * 管理器应用 (在 Root 管理器应用对话框中选择). 本机找到的 Root 管理器应用列表是缓存 (附录 A.2).
  */
 object RunningKeys : SettingsDomain {
@@ -62,6 +62,16 @@ object RunningKeys : SettingsDomain {
         keyResource(R.string.default_key_screen_capture_scope, "default_key_screen_capture_scope"),
     )
 
+    /**
+     * Whether the scripts and engines of the process share one screen capture session (docs/screen-capture/ROADMAP.md D1 / T9), on
+     * by default; read for each request ([isScreenCaptureSharingEnabled]), so a change applies to the next request and existing
+     * sessions stay as they are. Off, every requester creates its own session, as before.
+     * zh-CN: 进程内的脚本与引擎是否共用一个屏幕捕获会话 (docs/screen-capture/ROADMAP.md D1 / T9), 默认开启; 每次申请时读取
+     * ([isScreenCaptureSharingEnabled]), 因此更改对下一次申请生效, 已有会话保持不变. 关闭时每个申请者各建会话, 与以前相同.
+     */
+    @JvmField
+    val SCREEN_CAPTURE_SHARING = SettingKey.Bool(R.string.key_screen_capture_sharing, RUNNING, SettingDefault.of(true))
+
     /** Package names added in the root manager apps dialog. */
     @JvmField
     val ROOT_MANAGER_APPS_CUSTOM = SettingKey.StrSet(R.string.key_root_manager_apps_custom, RUNNING, SettingDefault.of(emptySet()))
@@ -72,7 +82,7 @@ object RunningKeys : SettingsDomain {
 
     override val keys: List<PrefKey<*>> = listOf(
         USE_VOLUME_CONTROL_RUNNING, GUARD_MODE, ROOT_MODE, SCREEN_CAPTURE_REQUEST_DELAY, SCREEN_CAPTURE_SCOPE,
-        ROOT_MANAGER_APPS_CUSTOM, ROOT_MANAGER_APPS_CACHE,
+        SCREEN_CAPTURE_SHARING, ROOT_MANAGER_APPS_CUSTOM, ROOT_MANAGER_APPS_CACHE,
     )
 
     override val names: List<RegisteredName> = valueConstants(*ROOT_MODE_VALUES, *SCREEN_CAPTURE_SCOPE_VALUES)
@@ -80,6 +90,13 @@ object RunningKeys : SettingsDomain {
     /** Missing or unrecognized values keep the full-screen default. Read anew for each permission request. */
     @JvmStatic
     fun isScreenCaptureUserChoiceEnabled(): Boolean = SCREEN_CAPTURE_SCOPE.get() == keyOf(R.string.key_screen_capture_scope_user_choice)
+
+    /**
+     * See [SCREEN_CAPTURE_SHARING]; read anew for each screen capture request.
+     * zh-CN: 见 [SCREEN_CAPTURE_SHARING]; 每次屏幕捕获申请时重新读取.
+     */
+    @JvmStatic
+    fun isScreenCaptureSharingEnabled(): Boolean = SCREEN_CAPTURE_SHARING.get()
 
     /**
      * The root mode of the settings (the former `Pref.rootMode`; `RootUtils` may override it for the current run). The stored

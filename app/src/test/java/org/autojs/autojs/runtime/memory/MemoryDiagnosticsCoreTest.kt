@@ -325,6 +325,7 @@ class MemoryDiagnosticsCoreTest {
         assertTrue(MemoryDiagnosticsCore.isScriptThread("ScriptThread-12[main.js]"))
         assertTrue(MemoryDiagnosticsCore.isScriptThread("Spawn-3"))
         assertTrue(MemoryDiagnosticsCore.isScriptThread("ScreenCapturer-ImageReader"))
+        assertTrue(MemoryDiagnosticsCore.isScriptThread("ScreenCaptureSession-1"))
         assertFalse(MemoryDiagnosticsCore.isScriptThread("SurfaceSyncGroupTimer"))
         assertFalse(MemoryDiagnosticsCore.isScriptThread("MemoryDiagnostics"))
         assertFalse(MemoryDiagnosticsCore.isScriptThread("main"))

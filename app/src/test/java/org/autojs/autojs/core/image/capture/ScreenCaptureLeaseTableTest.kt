@@ -1,0 +1,363 @@
+package org.autojs.autojs.core.image.capture
+
+import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility.Spec
+import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable.Opening
+import org.autojs.autojs.runtime.resource.RuntimeResourceScope
+import org.autojs.autojs.runtime.resource.RuntimeResourceScope.Stage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * JVM tests of the session table of docs/screen-capture/ROADMAP.md T2 / T3 / T5 / T13 with a fake platform: joining an active session
+ * without consent, one consent for requests arriving together, release with the last lease, invalidation when the system stops a
+ * session (and whether a newer request replaced it), exclusive asynchronous sessions, sharing off, withdrawn requests, and leases
+ * owned by a runtime's resource scope.
+ * zh-CN: docs/screen-capture/ROADMAP.md T2 / T3 / T5 / T13 会话表的 JVM 测试, 使用平台替身: 不经授权加入活动会话, 同时到达的申请共用一次授权, 随最后一个租约释放,
+ * 系统停止会话时的失效 (以及是否被更新的申请替换), 独占的异步会话, 共享关闭, 撤回的申请, 以及归运行时资源作用域所有的租约.
+ */
+class ScreenCaptureLeaseTableTest {
+
+    private class FakeEngine : ScreenCaptureSession.Engine {
+        var released = 0
+        private var stopped = false
+        private var listener: Runnable? = null
+
+        override val capturer: ScreenCapturer? = null
+        override val readyUptimeMillis = 0L
+        override val isStopped get() = stopped
+        override val frameLock = Any()
+
+        override fun setOnStoppedListener(listener: Runnable) {
+            this.listener = listener
+            if (stopped) listener.run()
+        }
+
+        override fun release() {
+            released++
+        }
+
+        /** What a projection stop does: the notification's stop button, or a newer projection. zh-CN: 投影停止时的行为: 通知栏停止按钮, 或更新的投影. */
+        fun stopBySystem(notify: Boolean = true) {
+            stopped = true
+            if (notify) listener?.run()
+        }
+    }
+
+    private class Open(val spec: Spec, val isWanted: () -> Boolean, val done: (Opening) -> Unit)
+
+    private class FakeBackend : ScreenCaptureLeaseTable.Backend {
+        override var isSharingEnabled = true
+        val opens = ArrayList<Open>()
+        val logs = ArrayList<String>()
+
+        override fun open(id: Int, spec: Spec, context: Any?, isWanted: () -> Boolean, done: (Opening) -> Unit) {
+            opens += Open(spec, isWanted, done)
+        }
+
+        override fun log(message: String) {
+            logs += message
+        }
+
+        /** Consent given for the oldest request: like the platform, no engine when nobody waits any more. zh-CN: 最早的请求获得授权: 与平台一致, 无人等待时不建引擎. */
+        fun grant(): FakeEngine? {
+            val open = opens.removeAt(0)
+            if (!open.isWanted()) {
+                open.done(Opening.Denied)
+                return null
+            }
+            return FakeEngine().also { open.done(Opening.Opened(it)) }
+        }
+
+        fun deny() = opens.removeAt(0).done(Opening.Denied)
+
+        fun fail(error: Throwable) = opens.removeAt(0).done(Opening.Failed(error))
+    }
+
+    private class Recorder : ScreenCaptureLeaseTable.Callback {
+        val granted = ArrayList<ScreenCaptureLease>()
+        var denied = 0
+        val failures = ArrayList<Throwable>()
+        val notices = ArrayList<String>()
+        val stops = ArrayList<Boolean>()
+
+        val lease get() = granted.single()
+
+        override fun onGranted(lease: ScreenCaptureLease) {
+            granted += lease
+        }
+
+        override fun onDenied() {
+            denied++
+        }
+
+        override fun onFailed(error: Throwable) {
+            failures += error
+        }
+
+        override fun onNotice(message: String) {
+            notices += message
+        }
+
+        override fun onSessionStopped(lease: ScreenCaptureLease, replaced: Boolean) {
+            stops += replaced
+        }
+    }
+
+    private val backend = FakeBackend()
+    private val table = ScreenCaptureLeaseTable(backend)
+
+    private fun spec(orientation: Int = ScreenCapturer.ORIENTATION_AUTO, isAsync: Boolean = false) = Spec(orientation, -1, -1, "entire_screen", isAsync)
+
+    private fun acquire(recorder: Recorder, spec: Spec = spec(), owner: String = "runtime@a") =
+        table.acquire(ScreenCaptureLeaseTable.Request(spec, owner, null), recorder)
+
+    @Test
+    fun aCompatibleRequestJoinsTheActiveSessionWithoutConsent() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        assertEquals(1, backend.opens.size)
+        backend.grant()
+
+        acquire(b, owner = "runtime@b")
+
+        assertEquals("no second consent", 0, backend.opens.size)
+        assertSame(a.lease.session, b.lease.session)
+        assertEquals(2, a.lease.participants)
+        assertTrue(a.lease.isShared && b.lease.isShared)
+        assertEquals(1, table.sessionCount())
+        assertEquals(2, table.leaseCount())
+        assertTrue(b.notices.isEmpty())
+    }
+
+    @Test
+    fun requestsArrivingTogetherShareOneConsent() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        acquire(b, owner = "runtime@b")
+        assertEquals(1, backend.opens.size)
+        assertEquals(1, table.pendingCount())
+
+        backend.grant()
+
+        assertSame(a.lease.session, b.lease.session)
+        assertEquals(0, table.pendingCount())
+        assertEquals(2, table.leaseCount())
+    }
+
+    @Test
+    fun theLastLeaseReleasesTheSession() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engine = backend.grant()!!
+        acquire(b, owner = "runtime@b")
+
+        a.lease.close()
+        assertEquals("the session goes on for b", 0, engine.released)
+        assertFalse(a.lease.isValid)
+        assertTrue(b.lease.isValid)
+        assertEquals(1, b.lease.participants)
+
+        b.lease.close()
+        b.lease.close()
+        assertEquals(1, engine.released)
+        assertTrue(b.lease.session.isEnded)
+        assertEquals(0, table.sessionCount())
+        assertEquals(0, table.leaseCount())
+    }
+
+    @Test
+    fun aSystemStopInvalidatesEveryLeaseAndTheNextRequestAsksConsentAgain() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engine = backend.grant()!!
+        acquire(b, owner = "runtime@b")
+
+        engine.stopBySystem()
+
+        assertEquals(listOf(false), a.stops)
+        assertEquals(listOf(false), b.stops)
+        assertFalse(a.lease.isValid || b.lease.isValid)
+        assertEquals(1, engine.released)
+        assertEquals(0, table.sessionCount())
+        a.lease.close()
+        assertEquals("closing a lease of a stopped session releases nothing more", 1, engine.released)
+
+        val again = Recorder()
+        acquire(again)
+        assertEquals(1, backend.opens.size)
+    }
+
+    @Test
+    fun anIncompatibleRequestCreatesAnotherSessionAndTheReplacedParticipantsAreTold() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engineA = backend.grant()!!
+
+        acquire(b, spec(ScreenCapturer.ORIENTATION_LANDSCAPE), "runtime@b")
+
+        assertEquals(1, backend.opens.size)
+        assertEquals(
+            listOf("Another screen capture session is created and the current one will stop: orientation landscape differs from auto of the current session"),
+            b.notices,
+        )
+        // The new projection stops the old one, before or after the new session is registered. zh-CN: 新投影停掉旧投影, 可能早于或晚于新会话登记.
+        engineA.stopBySystem()
+        backend.grant()
+        assertEquals(listOf(true), a.stops)
+        assertNotSame(a.lease.session, b.lease.session)
+        assertEquals(1, table.sessionCount())
+
+        // The old participant requests again and, unspecified, joins the new session. zh-CN: 旧参与者再次申请, 未指定参数时加入新会话.
+        val aAgain = Recorder()
+        acquire(aAgain)
+        assertSame(b.lease.session, aAgain.lease.session)
+        assertEquals(0, backend.opens.size)
+    }
+
+    @Test
+    fun aStopAfterTheNewSessionIsRegisteredIsAlsoAReplacement() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engineA = backend.grant()!!
+        acquire(b, spec(ScreenCapturer.ORIENTATION_PORTRAIT), "runtime@b")
+
+        backend.grant()
+        engineA.stopBySystem()
+
+        assertEquals(listOf(true), a.stops)
+        assertTrue(b.lease.isValid)
+    }
+
+    @Test
+    fun asynchronousSessionsAreExclusive() {
+        val async = Recorder()
+        val sync = Recorder()
+        acquire(async, spec(isAsync = true))
+        backend.grant()
+
+        acquire(sync, owner = "runtime@b")
+
+        assertEquals(1, backend.opens.size)
+        assertTrue(sync.notices.single().endsWith("the current session is asynchronous (isAsync) and is not shared"))
+        backend.grant()
+        val secondAsync = Recorder()
+        acquire(secondAsync, spec(isAsync = true), "runtime@c")
+        assertEquals("an asynchronous request never joins", 1, backend.opens.size)
+        assertTrue(secondAsync.notices.single().endsWith("an asynchronous request (isAsync) does not share a session"))
+    }
+
+    @Test
+    fun withSharingOffEveryRequestCreatesItsOwnSession() {
+        backend.isSharingEnabled = false
+        val a = Recorder()
+        val b = Recorder()
+        val c = Recorder()
+        acquire(a)
+        acquire(b, owner = "runtime@b")
+        assertEquals("no merging across requesters", 2, backend.opens.size)
+        backend.grant()
+        backend.grant()
+        assertNotSame(a.lease.session, b.lease.session)
+
+        // Turned on again, sessions created while it was off stay private. zh-CN: 再次开启后, 关闭期间建立的会话仍然私有.
+        backend.isSharingEnabled = true
+        acquire(c, owner = "runtime@c")
+        assertEquals(1, backend.opens.size)
+        assertTrue(c.notices.single().endsWith("the current session was created while screen capture session sharing was off"))
+    }
+
+    @Test
+    fun aWithdrawnRequestGetsNoAnswerAndNoSessionIsOpenedForNobody() {
+        val a = Recorder()
+        val b = Recorder()
+        val ticketA = acquire(a)
+        val ticketB = acquire(b, owner = "runtime@b")
+
+        ticketA.cancel()
+        backend.grant()
+        assertTrue(a.granted.isEmpty())
+        assertEquals(1, b.granted.size)
+
+        b.lease.close()
+        val c = Recorder()
+        acquire(c).cancel()
+        assertEquals(null, backend.grant())
+        assertTrue(c.granted.isEmpty() && c.denied == 0)
+        assertEquals(0, table.sessionCount())
+        ticketB.cancel()
+    }
+
+    @Test
+    fun aDeniedOrFailedConsentAnswersEveryWaiter() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        acquire(b, owner = "runtime@b")
+        backend.deny()
+        assertEquals(1, a.denied)
+        assertEquals(1, b.denied)
+
+        val c = Recorder()
+        val error = IllegalStateException("consent activity did not start")
+        acquire(c)
+        backend.fail(error)
+        assertSame(error, c.failures.single())
+        assertEquals(0, table.sessionCount())
+        assertEquals(0, table.pendingCount())
+    }
+
+    @Test
+    fun anEndedSessionIsNotJoinedBeforeItsStopIsHandled() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engine = backend.grant()!!
+        engine.stopBySystem(notify = false)
+
+        acquire(b, owner = "runtime@b")
+
+        assertTrue(b.granted.isEmpty())
+        assertEquals(1, backend.opens.size)
+    }
+
+    @Test
+    fun aLeaseOwnedByAResourceScopeIsClosedWithItsStage() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engine = backend.grant()!!
+        acquire(b, owner = "runtime@b")
+        val scopeA = RuntimeResourceScope("runtime@a") { _, _ -> }
+        val scopeB = RuntimeResourceScope("runtime@b") { _, _ -> }
+        scopeA.own(Stage.SCREEN_CAPTURER, "images.screenCaptureLease", a.lease::close)
+        scopeB.own(Stage.SCREEN_CAPTURER, "images.screenCaptureLease", b.lease::close)
+
+        scopeA.close()
+        assertTrue(a.lease.isClosed)
+        assertTrue(b.lease.isValid)
+        assertEquals(0, engine.released)
+
+        scopeB.close()
+        assertEquals(1, engine.released)
+        assertEquals(0, table.leaseCount())
+
+        // A grant that arrives after the stage has passed (the runtime is exiting) is closed at once.
+        // zh-CN: 在阶段之后才到达的授权 (运行时正在退出) 会被立即关闭.
+        val late = Recorder()
+        acquire(late, owner = "runtime@late")
+        val lateEngine = backend.grant()!!
+        scopeA.own(Stage.SCREEN_CAPTURER, "images.screenCaptureLease", late.lease::close)
+        assertTrue(late.lease.isClosed)
+        assertEquals(1, lateEngine.released)
+    }
+}

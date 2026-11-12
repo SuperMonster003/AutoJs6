@@ -160,6 +160,8 @@ class SettingsDomainsTest {
          * zh-CN: P0 基线没有默认值来源的设置: 资源名或字面量名称 -> 默认值文本 (无默认值为 null).
          */
         private val KEYS_AFTER_P0: Map<String, String?> = mapOf(
+            // Settings > Script running > Screen capture session sharing, on by default (docs/screen-capture/ROADMAP.md T9, P2.7).
+            "key_screen_capture_sharing" to "true",
             // fragment_developer_options.xml app:defaultValue="true" (memory roadmap P1.2, appendix C Q16).
             "key_leakcanary_enabled" to "true",
             // fragment_developer_options.xml app:defaultValue="true", MemoryDiagnostics getBoolean(..., true) (memory

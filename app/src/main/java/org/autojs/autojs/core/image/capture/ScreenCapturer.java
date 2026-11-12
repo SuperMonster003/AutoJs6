@@ -13,6 +13,7 @@ import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Display;
@@ -53,8 +54,11 @@ public class ScreenCapturer {
     // zh-CN: 静止画面不会合成新帧. 等待超过此时长仍无新帧时, 刷新一次 display 使其合成当前内容, 而不是耗尽全部预算.
     private static final long EARLY_HEALING_AT_MS = 250;
 
-    // Use a dedicated thread for ImageReader callbacks to avoid deadlock when capture() blocks.
+    // Use a dedicated thread for ImageReader callbacks to avoid deadlock when capture() blocks. Null when the callbacks run on the
+    // looper of a shared screen capture session (ScreenCaptureSession), which quits it itself.
     // zh-CN: 使用独立线程处理 ImageReader 回调, 避免 capture() 阻塞时与回调线程相同导致的 "自锁式等待".
+    // 回调运行在共享屏幕捕获会话 (ScreenCaptureSession) 的 Looper 上时为 null, 由会话自己结束该线程.
+    @Nullable
     private final HandlerThread mImageCallbackThread;
     private final Handler mImageCallbackHandler;
 
@@ -73,6 +77,12 @@ public class ScreenCapturer {
     private final Handler mHandler;
     private final int mOrientation;
     private final Object mImageAvailableLock = new Object();
+    // Held by whoever reads a captured frame (a shared session copies it into an ImageWrapper under this lock); release() takes it
+    // before closing the display, the reader and the frame, so that a stop of the projection cannot free a buffer that is being
+    // copied (a SIGSEGV in memcpy before, docs/screen-capture/ROADMAP.md P1).
+    // zh-CN: 读取所截帧的一方持有此锁 (共享会话在此锁内把帧复制进 ImageWrapper); release() 在关闭显示, ImageReader 与帧之前获取它,
+    // 因此投影停止时不会释放正在被复制的缓冲区 (以前会在 memcpy 中 SIGSEGV, docs/screen-capture/ROADMAP.md P1).
+    private final Object mFrameLock;
     private final Options mOptions;
     private volatile ImageReader mImageReader;
     private MediaProjection mMediaProjection;
@@ -98,14 +108,33 @@ public class ScreenCapturer {
     };
 
     public ScreenCapturer(Context context, Intent data, Options options, Handler handler) {
+        this(context, data, options, handler, null, null);
+    }
+
+    /**
+     * With a [callbackLooper], the ImageReader and display callbacks run on that looper instead of a thread of this capturer: a shared
+     * screen capture session passes its own thread for them and for the projection callback ([handler]), and quits it after
+     * {@link #release()} (docs/screen-capture/ROADMAP.md T1). [frameLock] is the lock under which the owner reads captured frames
+     * (see {@link #mFrameLock}); null gives the capturer a lock of its own.
+     * zh-CN: 给出 [callbackLooper] 时, ImageReader 与显示回调运行在该 Looper 上, 而不是本采集器自己的线程: 共享屏幕捕获会话把自己的线程传给这些回调与
+     * 投影回调 ([handler]), 并在 {@link #release()} 之后结束该线程 (docs/screen-capture/ROADMAP.md T1). [frameLock] 是持有者读取所截帧时使用的锁
+     * (见 {@link #mFrameLock}); 为 null 时采集器使用自己的锁.
+     */
+    public ScreenCapturer(Context context, Intent data, Options options, Handler handler, @Nullable Looper callbackLooper, @Nullable Object frameLock) {
+        mFrameLock = frameLock != null ? frameLock : new Object();
         mOptions = options;
         mHandler = handler;
         mScreenDensity = options.density;
         mOrientation = options.orientation;
 
-        mImageCallbackThread = new HandlerThread("ScreenCapturer-ImageReader");
-        mImageCallbackThread.start();
-        mImageCallbackHandler = new Handler(mImageCallbackThread.getLooper());
+        if (callbackLooper == null) {
+            mImageCallbackThread = new HandlerThread("ScreenCapturer-ImageReader");
+            mImageCallbackThread.start();
+            mImageCallbackHandler = new Handler(mImageCallbackThread.getLooper());
+        } else {
+            mImageCallbackThread = null;
+            mImageCallbackHandler = new Handler(callbackLooper);
+        }
 
         mDisplayManager = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
 
@@ -584,10 +613,11 @@ public class ScreenCapturer {
      * unless the system already stopped it), the display listener, the ImageReader callback thread and the EventBus
      * subscription. Every step runs even if an earlier one throws, so a failing step cannot leave the callback thread
      * or a listener behind (roadmap H5). The screen capture foreground service is shared by all scripts and is stopped
-     * by the owner of the consent request (Images.releaseScreenCapturer) once no capturer uses it any more.
+     * by the owner of the consent request (the ScreenCaptureSession, or the Node bridge session) once no capturer uses it any more.
      * zh-CN: 一次性按以下顺序释放本采集器拥有的全部资源: 虚拟显示 (生产者), ImageReader (其消费者) 与最后取得的图像, MediaProjection
      * (先回调, 再停止投影本身, 系统已停止时除外), 显示监听器, ImageReader 回调线程与 EventBus 订阅. 即使前一步抛出异常, 后续步骤也会执行,
-     * 因此失败的步骤不会遗留回调线程或监听器 (路线图 H5). 截屏前台服务由全部脚本共用, 由授权请求的持有方 (Images.releaseScreenCapturer) 在不再有采集器使用时停止.
+     * 因此失败的步骤不会遗留回调线程或监听器 (路线图 H5). 截屏前台服务由全部脚本共用, 由授权请求的持有方 (ScreenCaptureSession, 或 Node 桥接会话)
+     * 在不再有采集器使用时停止.
      */
     private boolean release(boolean stopMediaProjection) {
         final MediaProjection mediaProjection;
@@ -617,14 +647,18 @@ public class ScreenCapturer {
             mEventBusRegistered = false;
         }
 
-        if (virtualDisplay != null) {
-            releaseStep("virtual display", virtualDisplay::release);
-        }
-        if (imageReader != null) {
-            releaseStep("image reader", imageReader::close);
-        }
-        if (underUsingImage != null) {
-            releaseStep("image", underUsingImage::close);
+        // A capture in progress stops waiting within one wait slice now that mReleased is set; a frame being read is copied first.
+        // zh-CN: mReleased 已设置, 进行中的截图会在一个等待切片内退出; 正在读取的帧先完成复制.
+        synchronized (mFrameLock) {
+            if (virtualDisplay != null) {
+                releaseStep("virtual display", virtualDisplay::release);
+            }
+            if (imageReader != null) {
+                releaseStep("image reader", imageReader::close);
+            }
+            if (underUsingImage != null) {
+                releaseStep("image", underUsingImage::close);
+            }
         }
         if (mediaProjection != null) {
             releaseStep("projection callback", () -> mediaProjection.unregisterCallback(mMediaProjectionCallback));
@@ -635,7 +669,9 @@ public class ScreenCapturer {
         if (unregisterDisplayListener) {
             releaseStep("display listener", () -> mDisplayManager.unregisterDisplayListener(mDisplayListener));
         }
-        releaseStep("callback thread", mImageCallbackThread::quitSafely);
+        if (mImageCallbackThread != null) {
+            releaseStep("callback thread", mImageCallbackThread::quitSafely);
+        }
         if (unregisterEventBus) {
             releaseStep("event bus", () -> EventBus.getDefault().unregister(this));
         }
@@ -657,10 +693,10 @@ public class ScreenCapturer {
 
     /**
      * Last resort only: while registered, the display listener and the EventBus subscription keep an unreleased capturer
-     * reachable, so this runs after a missed release only when registration itself failed. Script runtimes release their
-     * capturer on exit (Images.releaseScreenCapturer).
+     * reachable, so this runs after a missed release only when registration itself failed. Script runtimes close their
+     * lease on exit and the shared session releases its capturer with the last lease (ScreenCaptureSessions).
      * zh-CN: 仅作兜底: 登记期间显示监听器与 EventBus 订阅使未释放的采集器保持可达, 因此只有登记本身失败时漏掉的释放才会走到这里.
-     * 脚本运行时在退出时释放其采集器 (Images.releaseScreenCapturer).
+     * 脚本运行时在退出时关闭其租约, 共享会话随最后一个租约释放其采集器 (ScreenCaptureSessions).
      */
     @Override
     protected void finalize() throws Throwable {

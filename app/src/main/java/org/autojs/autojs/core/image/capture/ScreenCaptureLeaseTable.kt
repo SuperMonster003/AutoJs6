@@ -1,0 +1,271 @@
+package org.autojs.autojs.core.image.capture
+
+import java.lang.ref.WeakReference
+
+/**
+ * The sessions, pending consent requests and leases of the process (docs/screen-capture/ROADMAP.md T2 / T3 / T5), without Android:
+ * [ScreenCaptureSessions] runs one instance with the platform [Backend], the JVM tests run others with fakes.
+ *
+ * [acquire] (T3): (1) an active session compatible with the request ([ScreenCaptureCompatibility]) gives a lease at once, with no
+ * consent dialog and no first-frame delay; (2) a pending consent request compatible with it is joined, so that requesters arriving
+ * together share one dialog (the merging of `Images` moved up here); (3) otherwise a new consent request is made, and a session that
+ * is active meanwhile is about to be stopped by the system (one projection at a time), which the requester is told through
+ * [Callback.onNotice] (D2 / T6). With sharing off (T9) every request takes (3). [ScreenCaptureLease.close] leaves a session and
+ * the last lease releases it (D3); when the system stops a projection the session ends and every lease is told whether a new request
+ * replaced it (T5 / T6); its participants acquire again on their next capture.
+ *
+ * Only weak references to the participants are kept (callbacks of waiters and leases); the participants close their leases and
+ * cancel their [Ticket]s when they end (AGENTS.md "script resources and static references").
+ *
+ * zh-CN: 进程内的会话, 进行中的授权请求与租约 (docs/screen-capture/ROADMAP.md T2 / T3 / T5), 不依赖 Android: [ScreenCaptureSessions] 以平台 [Backend]
+ * 运行一个实例, JVM 测试以替身运行其他实例.
+ *
+ * [acquire] (T3): (1) 与申请兼容 ([ScreenCaptureCompatibility]) 的活动会话立即给出租约, 不弹授权框, 也不等首帧延迟; (2) 与申请兼容的进行中授权请求则加入,
+ * 同时到达的申请者共用一次授权框 (`Images` 的合并提升到这里); (3) 否则发起新的授权请求, 此时仍活动的会话将被系统停止 (同时只能有一个投影), 经
+ * [Callback.onNotice] 告知申请者 (D2 / T6). 共享关闭时 (T9) 每个申请都走 (3). [ScreenCaptureLease.close] 退出会话, 最后一个租约释放会话 (D3); 系统停止投影时
+ * 会话结束, 每个租约得知是否被新申请替换 (T5 / T6), 其参与者在下一次截图时重新申请.
+ *
+ * 只对参与者持弱引用 (等待者与租约的回调); 参与者结束时关闭自己的租约并取消自己的 [Ticket] (AGENTS.md "脚本资源与静态引用").
+ */
+class ScreenCaptureLeaseTable(private val backend: Backend) {
+
+    /**
+     * What the table needs from the platform.
+     * zh-CN: 表需要平台提供的能力.
+     */
+    interface Backend {
+        /** Whether "screen capture session sharing" is on; read for each request (T9). zh-CN: "屏幕捕获会话共享" 是否开启; 每次申请时读取 (T9). */
+        val isSharingEnabled: Boolean
+
+        /**
+         * Asks consent for [spec] and opens the engine of session [id]. [done] runs exactly once, on any thread, maybe before this
+         * returns. [isWanted] is asked once consent is given: when it answers false no engine is opened ([Opening.Denied]).
+         * zh-CN: 为 [spec] 请求授权并打开会话 [id] 的引擎. [done] 恰好执行一次, 可在任意线程, 也可能在本方法返回之前. 授权后会询问 [isWanted]:
+         * 回答 false 时不打开引擎 ([Opening.Denied]).
+         */
+        fun open(id: Int, spec: ScreenCaptureCompatibility.Spec, context: Any?, isWanted: () -> Boolean, done: (Opening) -> Unit)
+
+        /** One line for logcat. zh-CN: 一行 logcat 日志. */
+        fun log(message: String)
+    }
+
+    /**
+     * The outcome of [Backend.open].
+     * zh-CN: [Backend.open] 的结果.
+     */
+    sealed class Opening {
+        class Opened(val engine: ScreenCaptureSession.Engine) : Opening()
+        object Denied : Opening()
+        class Failed(val error: Throwable) : Opening()
+    }
+
+    /**
+     * One request: what it asks for, who asks (for the logs) and the context that shows the consent dialog.
+     * zh-CN: 一次申请: 要求的参数, 申请者 (用于日志) 与显示授权框的 context.
+     */
+    class Request(val spec: ScreenCaptureCompatibility.Spec, val ownerName: String, val context: Any?)
+
+    /**
+     * Answers to a request; held weakly, so the requester keeps it while it waits or holds the lease.
+     * zh-CN: 对一次申请的应答; 以弱引用持有, 因此申请者在等待或持有租约期间要自己保留它.
+     */
+    interface Callback {
+        fun onGranted(lease: ScreenCaptureLease)
+
+        fun onDenied()
+
+        fun onFailed(error: Throwable)
+
+        /** Another session is created while one is active (D2); [message] says why (T6). zh-CN: 已有活动会话时另建会话 (D2); [message] 说明原因 (T6). */
+        fun onNotice(message: String) {}
+
+        /** The system stopped the session of [lease]; [replaced] when a newer request caused it (T6). zh-CN: 系统停止了 [lease] 的会话; 由更新的申请引起时 [replaced] 为 true (T6). */
+        fun onSessionStopped(lease: ScreenCaptureLease, replaced: Boolean) {}
+    }
+
+    /**
+     * A request waiting for consent; [cancel] withdraws it (the dialog stays, as before; no session is opened for nobody).
+     * zh-CN: 等待授权的申请; [cancel] 撤回它 (授权框照旧保留; 没有等待者时不会打开会话).
+     */
+    inner class Ticket internal constructor(private val waiter: Waiter?, private val pending: Pending?) {
+        fun cancel() {
+            if (waiter == null || pending == null) return
+            synchronized(lock) {
+                waiter.cancelled = true
+                pending.waiters.remove(waiter)
+            }
+        }
+    }
+
+    internal class Waiter(val request: Request, callback: Callback) {
+        val callback = WeakReference(callback)
+
+        @Volatile
+        var cancelled = false
+    }
+
+    internal class Pending(val id: Int, val spec: ScreenCaptureCompatibility.Spec, val shareable: Boolean, val replaces: List<ScreenCaptureSession>) {
+        val waiters = ArrayList<Waiter>()
+    }
+
+    private val lock = Any()
+
+    // Guarded by lock: the sessions not ended yet (oldest first) with their open leases, the pending consent requests, and the sessions
+    // a newer session has replaced.
+    // zh-CN: 由 lock 保护: 尚未结束的会话 (按建立先后) 及其未关闭的租约, 进行中的授权请求, 以及已被更新会话替换的会话.
+    private val sessions = LinkedHashMap<ScreenCaptureSession, ArrayList<ScreenCaptureLease>>()
+    private val pendings = ArrayList<Pending>()
+    private val replaced = HashSet<ScreenCaptureSession>()
+    private var lastId = 0
+
+    /**
+     * Gives [callback] a lease for [request], at once or after consent (see the class description).
+     * zh-CN: 为 [request] 给 [callback] 一个租约, 立即或在授权之后 (见类说明).
+     */
+    fun acquire(request: Request, callback: Callback): Ticket {
+        val sharing = backend.isSharingEnabled
+        val waiter = Waiter(request, callback)
+        var granted: ScreenCaptureLease? = null
+        var joined: Pending? = null
+        var created: Pending? = null
+        var notice: String? = null
+        synchronized(lock) {
+            val session = if (sharing) sessions.keys.lastOrNull { !it.isEnded && joinable(request.spec, it.spec, it.isShareable) } else null
+            if (session != null) {
+                granted = ScreenCaptureLease(this, session, request.ownerName, callback).also { sessions.getValue(session) += it }
+                return@synchronized
+            }
+            joined = if (sharing) pendings.lastOrNull { joinable(request.spec, it.spec, it.shareable) } else null
+            joined?.let {
+                it.waiters += waiter
+                return@synchronized
+            }
+            sessions.keys.lastOrNull { !it.isEnded }?.let { current ->
+                val reason = ScreenCaptureCompatibility.check(request.spec, current.spec, current.isShareable)
+                    ?.takeIf { sharing } ?: ScreenCaptureCompatibility.Reason.SHARING_DISABLED
+                notice = "Another screen capture session is created and the current one will stop: " +
+                        ScreenCaptureCompatibility.describe(reason, request.spec, current.spec)
+            }
+            created = Pending(++lastId, request.spec, sharing && !request.spec.isAsync, sessions.keys.toList()).also {
+                it.waiters += waiter
+                pendings += it
+            }
+        }
+        granted?.let { lease ->
+            backend.log("${request.ownerName} joined ${lease.session} (${lease.participants} participants)")
+            callback.onGranted(lease)
+            return Ticket(null, null)
+        }
+        joined?.let {
+            backend.log("${request.ownerName} waits for the consent of session request ${it.id}")
+            return Ticket(waiter, it)
+        }
+        val pending = checkNotNull(created)
+        notice?.let {
+            backend.log("${request.ownerName}: $it")
+            callback.onNotice(it)
+        }
+        backend.log("${request.ownerName} requests session ${pending.id} (${pending.spec})")
+        val ticket = Ticket(waiter, pending)
+        backend.open(pending.id, pending.spec, request.context, { synchronized(lock) { pending.waiters.any { it.callback.get() != null } } }) {
+            onOpened(pending, it)
+        }
+        return ticket
+    }
+
+    private fun joinable(request: ScreenCaptureCompatibility.Spec, session: ScreenCaptureCompatibility.Spec, shareable: Boolean) =
+        ScreenCaptureCompatibility.check(request, session, shareable) == null
+
+    private fun onOpened(pending: Pending, opening: Opening) {
+        val grants = ArrayList<Pair<Callback, ScreenCaptureLease>>()
+        val others = ArrayList<Callback>()
+        var session: ScreenCaptureSession? = null
+        var orphan: ScreenCaptureSession.Engine? = null
+        synchronized(lock) {
+            pendings.remove(pending)
+            val live = pending.waiters.mapNotNull { waiter -> waiter.callback.get()?.let { waiter to it } }
+            pending.waiters.clear()
+            if (opening is Opening.Opened && live.isNotEmpty()) {
+                val opened = ScreenCaptureSession(pending.id, pending.spec, pending.shareable, opening.engine)
+                val leases = ArrayList<ScreenCaptureLease>()
+                live.forEach { (waiter, callback) -> ScreenCaptureLease(this, opened, waiter.request.ownerName, callback).also { leases += it; grants += callback to it } }
+                sessions[opened] = leases
+                replaced += pending.replaces.filter { it in sessions }
+                session = opened
+            } else {
+                if (opening is Opening.Opened) orphan = opening.engine
+                live.forEach { (_, callback) -> others += callback }
+            }
+        }
+        orphan?.let {
+            backend.log("session ${pending.id} is not needed any more, released")
+            it.release()
+            return
+        }
+        session?.let { opened ->
+            backend.log("opened $opened for ${grants.joinToString { it.second.ownerName }}")
+            opened.setOnStoppedListener { onStopped(opened) }
+            grants.forEach { (callback, lease) -> callback.onGranted(lease) }
+            return
+        }
+        when (opening) {
+            is Opening.Failed -> {
+                backend.log("session ${pending.id} failed: ${opening.error}")
+                others.forEach { it.onFailed(opening.error) }
+            }
+            else -> {
+                backend.log("session ${pending.id} was not granted")
+                others.forEach { it.onDenied() }
+            }
+        }
+    }
+
+    private fun onStopped(session: ScreenCaptureSession) {
+        val leases: List<ScreenCaptureLease>
+        val byNewRequest: Boolean
+        synchronized(lock) {
+            if (!session.markEnded()) return
+            leases = sessions.remove(session).orEmpty()
+            byNewRequest = replaced.remove(session) || pendings.any { session in it.replaces }
+        }
+        session.release()
+        backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, ${leases.size} participants to request again")
+        leases.forEach { it.notifyStopped(byNewRequest) }
+    }
+
+    internal fun close(lease: ScreenCaptureLease) {
+        if (!lease.markClosed()) return
+        val session = lease.session
+        var last = false
+        var left = 0
+        synchronized(lock) {
+            val leases = sessions[session] ?: return
+            leases.remove(lease)
+            left = leases.size
+            if (leases.isEmpty()) {
+                sessions.remove(session)
+                replaced.remove(session)
+                session.markEnded()
+                last = true
+            }
+        }
+        if (last) {
+            session.release()
+            backend.log("${lease.ownerName} left $session, the last participant: released")
+        } else {
+            backend.log("${lease.ownerName} left $session ($left participants)")
+        }
+    }
+
+    /** Open leases of [session]. zh-CN: [session] 中未关闭的租约数. */
+    fun participants(session: ScreenCaptureSession): Int = synchronized(lock) { sessions[session]?.size ?: 0 }
+
+    /** Sessions not ended yet (for the memory gate and diagnostics). zh-CN: 尚未结束的会话数 (供内存门禁与诊断). */
+    fun sessionCount(): Int = synchronized(lock) { sessions.size }
+
+    /** Open leases of all sessions. zh-CN: 全部会话中未关闭的租约数. */
+    fun leaseCount(): Int = synchronized(lock) { sessions.values.sumOf { it.size } }
+
+    /** Consent requests in progress. zh-CN: 进行中的授权请求数. */
+    fun pendingCount(): Int = synchronized(lock) { pendings.size }
+}

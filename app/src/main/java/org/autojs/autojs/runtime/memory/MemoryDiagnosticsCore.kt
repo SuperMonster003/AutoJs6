@@ -418,12 +418,13 @@ open class MemoryDiagnosticsCore internal constructor(
         const val MAX_UNRELEASED = 100
 
         /**
-         * Thread names created for scripts: the script thread, threads.start, threads.pool, timers, the screen capturer handler thread
-         * and looper threads (T1 d).
-         * zh-CN: 为脚本创建的线程名: 脚本线程, threads.start, threads.pool, 定时器, 截屏 HandlerThread 与 Looper 线程 (T1 d).
+         * Thread names created for scripts: the script thread, threads.start, threads.pool, timers, the screen capturer handler thread,
+         * the thread of a shared screen capture session (docs/screen-capture/ROADMAP.md T1) and looper threads (T1 d).
+         * zh-CN: 为脚本创建的线程名: 脚本线程, threads.start, threads.pool, 定时器, 截屏 HandlerThread, 共享屏幕捕获会话的线程
+         * (docs/screen-capture/ROADMAP.md T1) 与 Looper 线程 (T1 d).
          */
         @JvmField
-        val SCRIPT_THREAD_MARKERS = listOf("ScriptThread-", "Spawn-", "Pool-", "Timer", "ScreenCapturer", "LooperThread")
+        val SCRIPT_THREAD_MARKERS = listOf("ScriptThread-", "Spawn-", "Pool-", "Timer", "ScreenCapturer", "ScreenCaptureSession-", "LooperThread")
 
         /**
          * Framework threads whose names contain a marker but which scripts never create: `SurfaceSyncGroupTimer` (Android 14+, created

@@ -2,7 +2,6 @@ package org.autojs.autojs.runtime.api;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -26,7 +25,11 @@ import org.autojs.autojs.core.image.ImageWrapper;
 import org.autojs.autojs.core.image.RhinoColorFinder;
 import org.autojs.autojs.core.image.Shootable;
 import org.autojs.autojs.core.image.TemplateMatching;
+import org.autojs.autojs.core.image.capture.ScreenCaptureLease;
+import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable;
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester;
+import org.autojs.autojs.core.image.capture.ScreenCaptureSession;
+import org.autojs.autojs.core.image.capture.ScreenCaptureSessions;
 import org.autojs.autojs.core.image.capture.ScreenCapturer;
 import org.autojs.autojs.core.image.capture.ScreenCapturerForegroundService;
 import org.autojs.autojs.core.opencv.Mat;
@@ -72,7 +75,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-import static android.app.Activity.RESULT_OK;
 import static org.autojs.autojs.util.RhinoUtils.isMainThread;
 import static org.autojs.autojs.util.StringUtils.str;
 
@@ -117,12 +119,9 @@ public class Images {
     // zh-CN: images.load() 的连接与读取超时, 避免无响应的服务器永久阻塞脚本.
     private static final int LOAD_TIMEOUT_MILLIS = 30_000;
 
-    // Gate first captures/frames until this time.
-    // zh-CN: 在该时间点之前, 首次截图/异步帧回调将被延迟或丢弃, 以避开授权弹窗渐隐动画.
+    // Gate first captures/frames until this time: the ready time of the shared session, so only its first captures wait.
+    // zh-CN: 在该时间点之前, 首次截图/异步帧回调将被延迟或丢弃, 以避开授权弹窗渐隐动画; 取共享会话的就绪时刻, 因此只有会话最初的几次截图会等待.
     private volatile long mScreenCaptureReadyUptimeMillis = 0L;
-
-    private final int mScreenCaptureRequestDelayMin;
-    private final int mScreenCaptureRequestDelayMax;
 
     @ScriptVariable
     public final RhinoColorFinder colorFinder;
@@ -140,16 +139,26 @@ public class Images {
     // zh-CN: 正在进行的 `video.record` 录屏的画面 (3-Slate Studio 路线图 D2): 设置录制 Surface 期间截图器拒绝 capture(), 因此 captureScreen 改读录制画面.
     @Nullable
     private volatile Supplier<Bitmap> mRecordingFrames;
-    private volatile ScreenCapturer mScreenCapturer;
-    private ScreenCaptureRequester mScreenCaptureRequester;
+    // This script's share of the process-level screen capture session (docs/screen-capture/ROADMAP.md T2 / T4): the session is shared
+    // with the other scripts and engines of the process, the lease is owned by the resource scope of this runtime (stage SCREEN_CAPTURER).
+    // zh-CN: 本脚本在进程级屏幕捕获会话中的份额 (docs/screen-capture/ROADMAP.md T2 / T4): 会话与进程内其他脚本及引擎共用, 租约归本运行时的资源作用域
+    // 所有 (阶段 SCREEN_CAPTURER).
+    @Nullable
+    private volatile ScreenCaptureLease mScreenCaptureLease;
+    @Nullable
+    private RuntimeResourceScope.Registration mScreenCaptureLeaseRegistration;
+    // The callback of the request in flight or of the lease held: the session table holds it weakly, so it is kept here.
+    // zh-CN: 进行中请求或所持租约的回调: 会话表只弱引用它, 因此在这里保留.
+    @Nullable
+    private LeaseCallback mScreenCaptureCallback;
+    @Nullable
+    private ScreenCaptureLeaseTable.Ticket mScreenCaptureTicket;
     private final List<ScriptPromiseAdapter> mScreenCaptureRequestWaiters = new ArrayList<>();
     private boolean mScreenCaptureRequestInFlight;
     private long mScreenCaptureRequestEpoch;
 
     public Images(Context context, ScriptRuntime scriptRuntime) {
         mContext = context;
-        mScreenCaptureRequestDelayMin = context.getResources().getInteger(R.integer.screen_capture_request_delay_min_value);
-        mScreenCaptureRequestDelayMax = context.getResources().getInteger(R.integer.screen_capture_request_delay_max_value);
         mScreenMetrics = scriptRuntime.getScreenMetrics();
         mScriptRuntime = scriptRuntime;
         this.colorFinder = new RhinoColorFinder(mScreenMetrics);
@@ -307,22 +316,26 @@ public class Images {
         // ofImage.recycle();
     }
 
+    /**
+     * Joins the screen capture session of the process, or asks consent for a new one (docs/screen-capture/ROADMAP.md T3): a compatible
+     * active session gives a lease at once, a compatible consent request in progress (of another script too) is shared, otherwise the
+     * consent dialog is shown (D2). Requests of this script made while one is in flight wait for the same answer.
+     * zh-CN: 加入进程内的屏幕捕获会话, 或为新会话请求授权 (docs/screen-capture/ROADMAP.md T3): 兼容的活动会话立即给出租约, 兼容的进行中授权请求 (包括其他脚本的)
+     * 共用同一次授权, 否则弹出授权框 (D2). 本脚本在请求进行中再次请求时等待同一个结果.
+     */
     public ScriptPromiseAdapter requestScreenCapture(int orientation, int width, int height, boolean isAsync) {
         final ScriptPromiseAdapter waiter = new ScriptPromiseAdapter();
-        final ScreenCapturer.Options options = new ScreenCapturer.Options(
-                width, height, orientation, ScreenMetrics.getDeviceScreenDensity(), isAsync
-        );
         final long requestEpoch;
+        final LeaseCallback callback;
 
         synchronized (this) {
-            if (mScreenCapturer != null && !mScreenCapturer.isReleased()) {
+            ScreenCaptureLease lease = mScreenCaptureLease;
+            if (lease != null && lease.isValid()) {
                 return alreadyGrantedScreenCaptureRequest();
             }
 
-            if (mScreenCapturer != null && mScreenCapturer.isReleased()) {
-                mScreenCapturer = null;
-                mScreenCaptureReadyUptimeMillis = 0L;
-                releasePreCaptureLocked();
+            if (lease != null) {
+                dropScreenCaptureLeaseLocked();
             }
 
             mScreenCaptureRequestWaiters.add(waiter);
@@ -333,77 +346,117 @@ public class Images {
 
             mScreenCaptureRequestInFlight = true;
             requestEpoch = ++mScreenCaptureRequestEpoch;
+            callback = new LeaseCallback(requestEpoch);
+            mScreenCaptureCallback = callback;
         }
 
-        final Handler handler = isAsync ? new Handler(Looper.getMainLooper()) : new Handler(mScriptRuntime.loopers.getServantLooper());
         Context contextForRequest = mScriptRuntime.app.getCurrentActivity();
         if (contextForRequest == null) contextForRequest = mContext;
 
-        final ScreenCaptureRequester requester = new ScreenCaptureRequester();
-        synchronized (this) {
-            if (requestEpoch != mScreenCaptureRequestEpoch) {
-                return waiter;
-            }
-            mScreenCaptureRequester = requester;
-        }
-
+        final ScreenCaptureLeaseTable.Ticket ticket;
         try {
-            requester.request(contextForRequest, new ScreenCaptureRequester.Callback() {
-                @Override
-                public void onRequestResult(int resultCode, @Nullable Intent intent) {
-                    synchronized (Images.this) {
-                        if (requestEpoch != mScreenCaptureRequestEpoch) {
-                            return;
-                        }
-                    }
-
-                    if (resultCode != RESULT_OK || intent == null) {
-                        completeScreenCaptureRequest(requestEpoch, false, null);
-                        return;
-                    }
-
-                    final ScreenCapturer candidate;
-                    try {
-                        candidate = new ScreenCapturer(mContext, intent, options, handler);
-                        candidate.setOnMediaProjectionStopListener(() -> onScreenCapturerStopped(candidate));
-                        candidate.setImageCaptureCallback(mOnScreenCaptureAvailableListener);
-                    } catch (Throwable t) {
-                        completeScreenCaptureRequest(requestEpoch, false, t);
-                        return;
-                    }
-
-                    int delayMs = RunningKeys.getScreenCaptureRequestDelay();
-                    if (delayMs < mScreenCaptureRequestDelayMin) delayMs = mScreenCaptureRequestDelayMin;
-                    if (delayMs > mScreenCaptureRequestDelayMax) delayMs = mScreenCaptureRequestDelayMax;
-
-                    boolean installed = false;
-                    boolean active;
-                    synchronized (Images.this) {
-                        if (requestEpoch == mScreenCaptureRequestEpoch && mScreenCapturer == null && !candidate.isReleased()) {
-                            mScreenCapturer = candidate;
-                            mScreenCaptureReadyUptimeMillis = SystemClock.uptimeMillis() + delayMs;
-                            installed = true;
-                        }
-                        active = requestEpoch == mScreenCaptureRequestEpoch && mScreenCapturer != null && !mScreenCapturer.isReleased();
-                    }
-
-                    if (!installed) {
-                        candidate.release();
-                    }
-
-                    completeScreenCaptureRequest(requestEpoch, active, null);
-                }
-
-                @Override
-                public void onRequestError(@NonNull Throwable t) {
-                    completeScreenCaptureRequest(requestEpoch, false, t);
-                }
-            });
+            ticket = ScreenCaptureSessions.acquire(
+                    ScreenCaptureSessions.spec(orientation, width, height, isAsync), mScriptRuntime.getOwnerId(), contextForRequest, callback);
         } catch (Throwable t) {
             completeScreenCaptureRequest(requestEpoch, false, t);
+            return waiter;
+        }
+
+        // The answer may already have come (an active session was joined): keep the ticket only while the request is still in flight.
+        // zh-CN: 应答可能已经到达 (加入了活动会话): 只在请求仍在进行时保留票据.
+        boolean keep;
+        synchronized (this) {
+            keep = requestEpoch == mScreenCaptureRequestEpoch && mScreenCaptureRequestInFlight;
+            if (keep) {
+                mScreenCaptureTicket = ticket;
+            }
+        }
+        if (!keep) {
+            ticket.cancel();
         }
 
         return waiter;
+    }
+
+    /**
+     * Answers of the session table to one request of this script, and the notices of its lease (T6).
+     * zh-CN: 会话表对本脚本一次请求的应答, 以及其租约的通知 (T6).
+     */
+    private final class LeaseCallback implements ScreenCaptureLeaseTable.Callback {
+
+        private final long mRequestEpoch;
+
+        LeaseCallback(long requestEpoch) {
+            mRequestEpoch = requestEpoch;
+        }
+
+        @Override
+        public void onGranted(@NonNull ScreenCaptureLease lease) {
+            installScreenCaptureLease(mRequestEpoch, this, lease);
+        }
+
+        @Override
+        public void onDenied() {
+            completeScreenCaptureRequest(mRequestEpoch, false, null);
+        }
+
+        @Override
+        public void onFailed(@NonNull Throwable error) {
+            completeScreenCaptureRequest(mRequestEpoch, false, error);
+        }
+
+        @Override
+        public void onNotice(@NonNull String message) {
+            warnScreenCapture(message);
+        }
+
+        @Override
+        public void onSessionStopped(@NonNull ScreenCaptureLease lease, boolean replaced) {
+            if (replaced) {
+                warnScreenCapture("The screen capture session was replaced by a newer request, the next capture requests screen capture again");
+            }
+        }
+    }
+
+    private void installScreenCaptureLease(long requestEpoch, @NonNull LeaseCallback callback, @NonNull ScreenCaptureLease lease) {
+        boolean installed = false;
+        synchronized (this) {
+            if (requestEpoch == mScreenCaptureRequestEpoch && mScreenCaptureLease == null && lease.isValid()) {
+                // Registered after its stage (the runtime is exiting), the registration closes the lease at once.
+                // zh-CN: 在其阶段之后登记 (运行时正在退出) 时, 登记会立即关闭租约.
+                RuntimeResourceScope.Registration registration = mScriptRuntime.resourceScope.own(Stage.SCREEN_CAPTURER, "images.screenCaptureLease", lease::close);
+                if (lease.isValid()) {
+                    ScreenCaptureSession session = lease.getSession();
+                    mScreenCaptureLease = lease;
+                    mScreenCaptureLeaseRegistration = registration;
+                    mScreenCaptureCallback = callback;
+                    mScreenCaptureReadyUptimeMillis = session.getReadyUptimeMillis();
+                    // Only an asynchronous session is exclusive (D4): a shared one must not keep this script's listener.
+                    // zh-CN: 只有异步会话是独占的 (D4): 共享会话不得保留本脚本的监听器.
+                    ScreenCapturer capturer = session.getCapturer();
+                    if (capturer != null && session.getSpec().isAsync()) {
+                        capturer.setImageCaptureCallback(mOnScreenCaptureAvailableListener);
+                    }
+                    installed = true;
+                } else {
+                    registration.disown();
+                }
+            }
+        }
+        if (!installed) {
+            lease.close();
+        }
+        completeScreenCaptureRequest(requestEpoch, installed, null);
+    }
+
+    private void warnScreenCapture(@NonNull String message) {
+        // The table has already written the reason to logcat (tag ScreenCaptureSessions), with the owner of the request.
+        // zh-CN: 注册表已把原因连同申请者写入 logcat (标签 ScreenCaptureSessions).
+        try {
+            mScriptRuntime.console.warn(message);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to print a screen capture notice", t);
+        }
     }
 
     /**
@@ -416,7 +469,8 @@ public class Images {
     }
 
     public synchronized boolean hasActiveScreenCapturer() {
-        return mScreenCapturer != null && !mScreenCapturer.isReleased();
+        ScreenCaptureLease lease = mScreenCaptureLease;
+        return lease != null && lease.isValid();
     }
 
     private ScriptPromiseAdapter alreadyGrantedScreenCaptureRequest() {
@@ -428,12 +482,10 @@ public class Images {
     @Nullable
     public ImageWrapper captureScreen() {
         synchronized (this) {
-            ScreenCapturer screenCapturer = mScreenCapturer;
-            if (screenCapturer == null || screenCapturer.isReleased()) {
-                if (screenCapturer != null) {
-                    mScreenCapturer = null;
-                    mScreenCaptureReadyUptimeMillis = 0L;
-                    releasePreCaptureLocked();
+            ScreenCaptureLease lease = mScreenCaptureLease;
+            if (lease == null || !lease.isValid()) {
+                if (lease != null) {
+                    dropScreenCaptureLeaseLocked();
                 }
                 throw new SecurityException(mContext.getString(R.string.error_no_screen_capture_permission));
             }
@@ -458,9 +510,9 @@ public class Images {
 
             // Retry in Java side to avoid leaking transient null frames to JS.
             // zh-CN: 在 Java 层做重试, 避免把短暂的 null 帧暴露给 JS 层.
-            Image capture = null;
+            ImageWrapper capture = null;
             for (int i = 0; i < 6; i++) {
-                capture = screenCapturer.capture();
+                capture = lease.capture(this::wrapCapturedFrameLocked);
                 if (capture != null) break;
                 try {
                     Thread.sleep(40);
@@ -479,7 +531,7 @@ public class Images {
                     Thread.currentThread().interrupt();
                 }
                 for (int i = 0; i < 2; i++) {
-                    capture = screenCapturer.capture();
+                    capture = lease.capture(this::wrapCapturedFrameLocked);
                     if (capture != null) break;
                     try {
                         Thread.sleep(40);
@@ -500,18 +552,27 @@ public class Images {
                 }
                 return null;
             }
-
-            // Recreate wrapper when image instance changed OR cached wrapper is missing OR cached wrapper was recycled.
-            // zh-CN: 当 Image 实例发生变化/缓存包装对象为空/缓存包装对象已被回收时, 重新创建包装对象.
-            if (capture != mPreCapture || mPreCaptureImage == null || mPreCaptureImage.isRecycled()) {
-                mPreCapture = capture;
-                if (mPreCaptureImage != null) {
-                    mPreCaptureImage.recycle();
-                }
-                mPreCaptureImage = new ImageWrapper(mScriptRuntime, capture);
-            }
-            return mPreCaptureImage;
+            return capture;
         }
+    }
+
+    /**
+     * Wraps a frame of the session for this script. Runs under the capture lock of the session (and the monitor of this module):
+     * the ImageWrapper constructor copies the pixels and closes the frame before another participant captures (T4, appendix B Q3 (a)).
+     * zh-CN: 为本脚本包装会话的一帧. 在会话的截图锁 (以及本模块的监视器) 内运行: ImageWrapper 构造方法在其他参与者截图之前复制像素并关闭该帧 (T4, 附录 B Q3 (a)).
+     */
+    @NonNull
+    private ImageWrapper wrapCapturedFrameLocked(@NonNull Image capture) {
+        // Recreate wrapper when image instance changed OR cached wrapper is missing OR cached wrapper was recycled.
+        // zh-CN: 当 Image 实例发生变化/缓存包装对象为空/缓存包装对象已被回收时, 重新创建包装对象.
+        if (capture != mPreCapture || mPreCaptureImage == null || mPreCaptureImage.isRecycled()) {
+            mPreCapture = capture;
+            if (mPreCaptureImage != null) {
+                mPreCaptureImage.recycle();
+            }
+            mPreCaptureImage = new ImageWrapper(mScriptRuntime, capture);
+        }
+        return mPreCaptureImage;
     }
 
     public boolean captureScreen(String path) {
@@ -1083,9 +1144,14 @@ public class Images {
             if (SystemClock.uptimeMillis() < mScreenCaptureReadyUptimeMillis) return;
             onScreenCaptureAvailableListener.onCaptureAvailable(imageWrapper);
         });
-        ScreenCapturer screenCapturer = mScreenCapturer;
-        if (screenCapturer != null && !screenCapturer.isReleased()) {
-            screenCapturer.setImageCaptureCallback(mOnScreenCaptureAvailableListener);
+        // Only an asynchronous session is exclusive (D4): a shared one must not keep this script's listener.
+        // zh-CN: 只有异步会话是独占的 (D4): 共享会话不得保留本脚本的监听器.
+        ScreenCaptureLease lease = mScreenCaptureLease;
+        if (lease != null && lease.isValid() && lease.getSession().getSpec().isAsync()) {
+            ScreenCapturer screenCapturer = lease.getSession().getCapturer();
+            if (screenCapturer != null) {
+                screenCapturer.setImageCaptureCallback(mOnScreenCaptureAvailableListener);
+            }
         }
     }
 
@@ -1098,11 +1164,12 @@ public class Images {
             }
 
             mScreenCaptureRequestInFlight = false;
+            mScreenCaptureTicket = null;
             waiters = new ArrayList<>(mScreenCaptureRequestWaiters);
             mScreenCaptureRequestWaiters.clear();
 
-            if (!granted) {
-                releaseScreenCaptureRequester();
+            if (!granted && mScreenCaptureLease == null) {
+                mScreenCaptureCallback = null;
             }
         }
 
@@ -1115,28 +1182,21 @@ public class Images {
         }
     }
 
-    private void onScreenCapturerStopped(@NonNull ScreenCapturer screenCapturer) {
-        synchronized (this) {
-            if (mScreenCapturer != screenCapturer) {
-                return;
-            }
-            mScreenCapturer = null;
-            mScreenCaptureReadyUptimeMillis = 0L;
-            releasePreCaptureLocked();
-            releaseScreenCaptureRequester();
-        }
-    }
-
+    /**
+     * Leaves the screen capture session (stopScreenCapture, and the exit of the script): the session goes on for the other participants
+     * and is released with the last one (D3); a request in flight is withdrawn and its waiters get false.
+     * zh-CN: 退出屏幕捕获会话 (stopScreenCapture 与脚本退出): 会话为其他参与者继续存在, 随最后一个参与者释放 (D3); 进行中的请求被撤回, 其等待者得到 false.
+     */
     public void releaseScreenCapturer() {
-        final ScreenCapturer screenCapturer;
         final List<ScriptPromiseAdapter> cancelledWaiters;
+        final ScreenCaptureLeaseTable.Ticket ticket;
 
-        // Release the capturer before taking the monitor: a capture in progress holds the monitor for up to
-        // several seconds while waiting for frames, and releasing makes it bail out immediately.
-        // zh-CN: 先释放采集器再获取监视器: 进行中的截图会持有监视器等待帧长达数秒, 释放后其会立即退出.
-        ScreenCapturer current = mScreenCapturer;
+        // Leave the session before taking the monitor: a capture in progress holds the monitor for up to several seconds while waiting
+        // for frames, and when this script is the last participant, releasing the session makes it bail out immediately.
+        // zh-CN: 先退出会话再获取监视器: 进行中的截图会持有监视器等待帧长达数秒; 本脚本是最后一个参与者时, 释放会话会使其立即退出.
+        ScreenCaptureLease current = mScreenCaptureLease;
         if (current != null) {
-            current.release();
+            current.close();
         }
 
         synchronized (this) {
@@ -1146,23 +1206,42 @@ public class Images {
             cancelledWaiters = new ArrayList<>(mScreenCaptureRequestWaiters);
             mScreenCaptureRequestWaiters.clear();
 
-            screenCapturer = mScreenCapturer;
-            mScreenCapturer = null;
+            ticket = mScreenCaptureTicket;
+            mScreenCaptureTicket = null;
 
-            // Reset gate.
-            // zh-CN: 重置延迟门闩.
-            mScreenCaptureReadyUptimeMillis = 0L;
-
-            releasePreCaptureLocked();
-            releaseScreenCaptureRequester();
+            dropScreenCaptureLeaseLocked();
         }
 
-        if (screenCapturer != null) {
-            screenCapturer.release();
+        if (ticket != null) {
+            ticket.cancel();
         }
 
         for (ScriptPromiseAdapter waiter : cancelledWaiters) {
             waiter.resolve(false);
+        }
+    }
+
+    /**
+     * Forgets the lease of this script and closes it; the caller holds the monitor.
+     * zh-CN: 丢弃并关闭本脚本的租约; 调用方持有监视器.
+     */
+    private void dropScreenCaptureLeaseLocked() {
+        ScreenCaptureLease lease = mScreenCaptureLease;
+        RuntimeResourceScope.Registration registration = mScreenCaptureLeaseRegistration;
+        mScreenCaptureLease = null;
+        mScreenCaptureLeaseRegistration = null;
+        mScreenCaptureCallback = null;
+
+        // Reset gate.
+        // zh-CN: 重置延迟门闩.
+        mScreenCaptureReadyUptimeMillis = 0L;
+
+        releasePreCaptureLocked();
+        if (registration != null) {
+            registration.disown();
+        }
+        if (lease != null) {
+            lease.close();
         }
     }
 
@@ -1177,17 +1256,13 @@ public class Images {
         }
     }
 
+    /**
+     * Stops the screen capture foreground service once nothing uses it; a session gives up its use when it is released.
+     * zh-CN: 不再有使用者时停止截屏前台服务; 会话在释放时放弃其使用.
+     */
     public void stopScreenCapturerForegroundService() {
         var applicationContext = AutoJs.getInstance().getApplication().getApplicationContext();
         ScreenCaptureRequester.stopForegroundServiceIfUnused(applicationContext);
-        releaseScreenCaptureRequester();
-    }
-
-    private void releaseScreenCaptureRequester() {
-        if (mScreenCaptureRequester != null) {
-            mScreenCaptureRequester.unbindService();
-            mScreenCaptureRequester = null;
-        }
     }
 
     @ScriptInterface
@@ -1349,14 +1424,30 @@ public class Images {
         return ImageFeatureMatching.createFeatureMatchingDescriptor(mat, new ImageFeatureMatching.DetectionOptions(method, scale, cvtColor, maxFeatures));
     }
 
+    /**
+     * The capturer of this script's screen capture session (shared with other participants; released once the system stopped it).
+     * zh-CN: 本脚本所在屏幕捕获会话的采集器 (与其他参与者共用; 系统停止会话后为已释放状态).
+     */
+    @Nullable
     public ScreenCapturer getScreenCapturer() {
-        return mScreenCapturer;
+        ScreenCaptureLease lease = mScreenCaptureLease;
+        return lease != null ? lease.getSession().getCapturer() : null;
+    }
+
+    /**
+     * This script's lease of the shared screen capture session, null when it has none (docs/screen-capture/ROADMAP.md T2).
+     * zh-CN: 本脚本在共享屏幕捕获会话中的租约, 没有时为 null (docs/screen-capture/ROADMAP.md T2).
+     */
+    @Nullable
+    public ScreenCaptureLease getScreenCaptureLease() {
+        return mScreenCaptureLease;
     }
 
     @Nullable
     public ScreenCapturer.Options getScreenCaptureOptions() {
         synchronized (this) {
-            return mScreenCapturer != null ? mScreenCapturer.getOptions() : null;
+            ScreenCaptureLease lease = mScreenCaptureLease;
+            return lease != null && lease.isValid() ? lease.getSession().getOptions() : null;
         }
     }
 

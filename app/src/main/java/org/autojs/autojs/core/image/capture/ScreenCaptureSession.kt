@@ -1,0 +1,180 @@
+package org.autojs.autojs.core.image.capture
+
+import android.content.Context
+import android.content.Intent
+import android.media.Image
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * One screen capture session of the process (docs/screen-capture/ROADMAP.md T1): a MediaProjection with its single VirtualDisplay and
+ * ImageReader, kept by a [ScreenCapturer] that still does the orientation healing (250 ms early healing, 1200 ms budget), the pixel
+ * format fallback and the recording surface switch, plus a HandlerThread of its own (`ScreenCaptureSession-<id>`) that runs the
+ * projection callback and the ImageReader / display callbacks, so that no script's servant looper is involved, and the consent request
+ * whose use of the screen capture foreground service ends with the session. Participants hold a [ScreenCaptureLease] from
+ * [ScreenCaptureSessions]; [ScreenCaptureLeaseTable] releases the session with the last lease (D3) and marks it ended when the system
+ * stops the projection (the notification's stop button, another projection, a second virtual display).
+ *
+ * zh-CN: 进程内的一个屏幕捕获会话 (docs/screen-capture/ROADMAP.md T1): 一个 MediaProjection 及其唯一的 VirtualDisplay 与 ImageReader, 由
+ * [ScreenCapturer] 持有并继续负责方向自愈 (250 ms 早期自愈, 1200 ms 预算), 像素格式回退与录屏 Surface 切换; 另有会话自己的 HandlerThread
+ * (`ScreenCaptureSession-<id>`) 运行投影回调与 ImageReader / 显示回调, 不再使用任何脚本的 servant Looper; 以及授权请求, 它对截屏前台服务的使用随会话结束.
+ * 参与者从 [ScreenCaptureSessions] 取得 [ScreenCaptureLease]; [ScreenCaptureLeaseTable] 随最后一个租约释放会话 (D3), 系统停止投影时
+ * (通知栏停止按钮, 另一个投影, 第二个虚拟显示) 把会话标记为已结束.
+ */
+class ScreenCaptureSession internal constructor(
+    /** Sequence number of the session in the process, also in the name of its thread. zh-CN: 会话在进程内的序号, 也出现在其线程名中. */
+    val id: Int,
+    /** What the session was created with (T3). zh-CN: 会话建立时使用的参数 (T3). */
+    val spec: ScreenCaptureCompatibility.Spec,
+    /** False for an asynchronous session (exclusive, D4) or one created while sharing was off (T9). zh-CN: 异步会话 (独占, D4) 或共享关闭时建立的会话为 false (T9). */
+    val isShareable: Boolean,
+    private val engine: Engine,
+) {
+
+    /**
+     * The platform part of a session; [Platform] on a device, a fake in the JVM tests.
+     * zh-CN: 会话的平台部分; 设备上为 [Platform], JVM 测试中为替身.
+     */
+    interface Engine {
+        /** The capturer of the session; null in the JVM tests. zh-CN: 会话的采集器; JVM 测试中为 null. */
+        val capturer: ScreenCapturer?
+
+        /** Uptime before which frames may still show the fading consent dialog. zh-CN: 在此时刻之前的帧可能仍带着渐隐中的授权框. */
+        val readyUptimeMillis: Long
+
+        /** Whether the system stopped the projection. zh-CN: 系统是否已停止投影. */
+        val isStopped: Boolean
+
+        /**
+         * The lock under which frames are captured and read; the capturer takes it before closing its buffers (a stop of the projection
+         * must not free a frame that is being copied).
+         * zh-CN: 截取与读取帧时持有的锁; 采集器关闭其缓冲区之前获取它 (投影停止时不得释放正在被复制的帧).
+         */
+        val frameLock: Any
+
+        /** Runs [listener] once the system stops the projection (at once if it already did). zh-CN: 系统停止投影后执行 [listener] (已停止时立即执行). */
+        fun setOnStoppedListener(listener: Runnable)
+
+        /** Releases the capturer, the consent request and the thread; idempotent. zh-CN: 释放采集器, 授权请求与线程; 可重复调用. */
+        fun release()
+    }
+
+    private val ended = AtomicBoolean(false)
+
+    // Serializes the captures of all participants: ScreenCapturer.capture() closes the previous frame, so a frame is read (copied into
+    // an ImageWrapper) before another participant captures (T4), and before the capturer closes its buffers on release or stop.
+    // zh-CN: 串行化全部参与者的截图: ScreenCapturer.capture() 会关闭上一帧, 因此一帧要在其他参与者截图之前读完 (复制进 ImageWrapper) (T4),
+    // 也要在采集器因释放或停止而关闭缓冲区之前读完.
+    private val captureLock: Any
+        get() = engine.frameLock
+
+    /** Released after its last lease, or stopped by the system. zh-CN: 最后一个租约关闭后已释放, 或已被系统停止. */
+    val isEnded: Boolean
+        get() = ended.get() || engine.isStopped
+
+    /** The capturer, for the recording code and the exclusive asynchronous participant. zh-CN: 采集器, 供录屏代码与独占的异步参与者使用. */
+    val capturer: ScreenCapturer?
+        get() = engine.capturer
+
+    /** The options of the capturer (what `images.getScreenCaptureOptions` answers). zh-CN: 采集器的参数 (即 `images.getScreenCaptureOptions` 的返回值). */
+    val options: ScreenCapturer.Options?
+        get() = engine.capturer?.options
+
+    /** See [Engine.readyUptimeMillis]: only the first captures after the consent wait for it. zh-CN: 见 [Engine.readyUptimeMillis]: 只有授权后的最初几次截图会等待它. */
+    val readyUptimeMillis: Long
+        get() = engine.readyUptimeMillis
+
+    /**
+     * Takes the latest frame and hands it to [reader] while no other participant can capture; [reader] copies what it needs and must
+     * not keep the image (the next capture closes it). Null when the session has ended or no frame came within the capturer's budget.
+     * zh-CN: 取最新一帧, 在其他参与者无法截图期间交给 [reader]; [reader] 复制所需内容, 不得保留该图像 (下一次截图会关闭它). 会话已结束或在采集器的预算内没有新帧时返回 null.
+     */
+    fun <T> capture(reader: FrameReader<T>): T? = synchronized(captureLock) {
+        if (isEnded) return null
+        val image = engine.capturer?.capture() ?: return null
+        reader.read(image)
+    }
+
+    /**
+     * Reads one frame under the capture lock of the session.
+     * zh-CN: 在会话的截图锁内读取一帧.
+     */
+    fun interface FrameReader<T> {
+        fun read(image: Image): T
+    }
+
+    internal fun setOnStoppedListener(listener: Runnable) = engine.setOnStoppedListener(listener)
+
+    /** Marks the session ended; true the first time. zh-CN: 把会话标记为已结束; 第一次调用时返回 true. */
+    internal fun markEnded(): Boolean = ended.compareAndSet(false, true)
+
+    internal fun release() {
+        markEnded()
+        engine.release()
+    }
+
+    override fun toString() = "session $id ($spec${if (isShareable) "" else ", not shared"})"
+
+    /**
+     * The engine on a device: the session thread, the capturer on it and the consent request (its foreground service use). Created on
+     * the consent result, after the foreground service has started (the order of ScreenCaptureRequester is unchanged).
+     * zh-CN: 设备上的引擎: 会话线程, 运行于其上的采集器, 以及授权请求 (其前台服务使用). 在授权结果到达且前台服务已启动后创建 (不改 ScreenCaptureRequester 的时序).
+     */
+    internal class Platform(
+        context: Context,
+        consent: Intent,
+        options: ScreenCapturer.Options,
+        private val requester: ScreenCaptureRequester,
+        id: Int,
+        readyDelayMillis: Int,
+    ) : Engine {
+
+        private val thread = HandlerThread("$THREAD_PREFIX$id").apply { start() }
+        private val stopped = AtomicBoolean(false)
+        private val released = AtomicBoolean(false)
+
+        @Volatile
+        private var onStopped: Runnable? = null
+
+        override val frameLock = Any()
+
+        override val capturer: ScreenCapturer = try {
+            ScreenCapturer(context, consent, options, Handler(thread.looper), thread.looper, frameLock)
+        } catch (t: Throwable) {
+            thread.quitSafely()
+            throw t
+        }
+
+        override val readyUptimeMillis: Long = SystemClock.uptimeMillis() + readyDelayMillis
+
+        init {
+            capturer.setOnMediaProjectionStopListener {
+                stopped.set(true)
+                onStopped?.run()
+            }
+            if (capturer.isReleased) stopped.set(true)
+        }
+
+        override val isStopped: Boolean
+            get() = stopped.get() || capturer.isReleased
+
+        override fun setOnStoppedListener(listener: Runnable) {
+            onStopped = listener
+            if (isStopped) listener.run()
+        }
+
+        override fun release() {
+            if (!released.compareAndSet(false, true)) return
+            runCatching { capturer.release() }
+            runCatching { requester.unbindService() }
+            thread.quitSafely()
+        }
+    }
+
+    companion object {
+        /** Name prefix of the session threads (the memory gate looks for leftovers by it). zh-CN: 会话线程的名称前缀 (内存门禁据此查残留). */
+        const val THREAD_PREFIX = "ScreenCaptureSession-"
+    }
+}

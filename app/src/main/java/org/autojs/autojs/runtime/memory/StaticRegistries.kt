@@ -3,6 +3,7 @@ package org.autojs.autojs.runtime.memory
 import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.broadcast.Broadcast
 import org.autojs.autojs.core.console.ConsoleImpl
+import org.autojs.autojs.core.image.capture.ScreenCaptureSessions
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.plugin.bun.BunRuntimePluginClient
 import org.autojs.autojs.core.plugin.lua.LuaRuntimeBinderCallLane
@@ -45,6 +46,11 @@ object StaticRegistries {
             counts["ScriptEngineService.lifecycleCallbacks"] = service.engineLifecycleCallbackCount
         }
         AccessibilityService.busCounts().forEach { (bus, count) -> counts["AccessibilityService.$bus"] = count }
+        // The shared screen capture sessions (docs/screen-capture/ROADMAP.md T12): released with their last lease.
+        // zh-CN: 共享屏幕捕获会话 (docs/screen-capture/ROADMAP.md T12): 随最后一个租约释放.
+        counts["ScreenCaptureSessions.sessions"] = ScreenCaptureSessions.sessionCount()
+        counts["ScreenCaptureSessions.leases"] = ScreenCaptureSessions.leaseCount()
+        counts["ScreenCaptureSessions.pending"] = ScreenCaptureSessions.pendingCount()
         return counts
     }
 

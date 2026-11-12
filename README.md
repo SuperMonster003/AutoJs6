@@ -228,6 +228,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` events 模块的按键 / 触摸 / 手势 / 通知 / Toast 事件监听器在 UI 线程而非脚本主线程执行, 导致其中调用 click 时应用无响应, 调用 findOne 等阻塞方法时报错的问题 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修复` currentPackage / currentActivity / currentComponent 在返回桌面或从最近任务返回应用后, 一段时间内仍返回之前的应用或桌面的问题 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修复` 监听器执行耗时超过事件到来的间隔时 (如 shell.spawn 进程持续输出时较慢的 output 事件监听器, files.batchRename 的进度回调), setTimeout / setInterval 定时器一直不执行的问题
+* `修复` 多个脚本 (包括 engines.execScript 启动的子脚本) 同时截屏时相互打断, 截图失败并反复弹出屏幕捕获授权窗口的问题 _[`issue #551`](http://issues.autojs6.com/551)_
 * `修复` Shizuku 已运行并已授权时, shizuku.state 的 hasService 在执行第一条 shizuku 命令之前可能一直为 false 的问题 (如退出 AutoJs6 后重新打开, 或 Shizuku 晚于 AutoJs6 启动); 现在读取 shizuku.state, hasService 或 isOperational 时即在后台绑定 Shizuku 用户服务, 用户服务进程启动后 (通常约 2 秒) 变为 true
 * `修复` Shizuku 尚未与 AutoJs6 连接时 (如 AutoJs6 刚启动或 Shizuku 未运行) 执行 shizuku 命令报 "缺少 Shizuku 访问权限" 的问题 (现在先等待连接最多 3 秒, 仍未连接时提示 "Shizuku 未运行或尚未连接"); 主页抽屉的 "Shizuku 权限" 项此时显示 "未运行或尚未连接"
 * `修复` Node.js 项目运行期间在编辑器中保存的源文件, 运行结束后被还原为运行开始时内容的问题 (现在运行结束时只写回脚本自己改动的文件, 运行期间在外部修改过的文件不写回并在日志中列出)

@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; 人工补充的来源写在 `tools/settings/classification.json` 的 `extraDefaults`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.4, 红线 R2).
 
-- 生成日期: 2026-11-07, 扫描基线: `master@6a15bf628`
+- 生成日期: 2026-11-12, 扫描基线: `master@d41b0f3c6`
 - 来源形式: `R.bool` / `R.integer` / `R.string` (含 `default_key_*` 别名) / 伴生常量 / 调用处字面量 / XML 字面量 (设置页 `app:defaultValue`); "表达式" 表示运行时计算, 取值列写明依据.
 - 自动提取规则: `getBoolean` / `getInt` / `getLong` / `getFloat` / `getString` / `getStringSet` 等调用的第一个参数解析为键 (`R.string.key_*`, 常量或局部变量), 第二个参数经资源, 常量与局部变量求值; 设置页的 `app:defaultValue` 与 `app:itemDefaultKey` 单独成行. 人工补充行标 "(人工)".
 - 范围: kind 为 Setting 的 `key_*` 键与默认偏好中的字面量键; 命名存储整份作为条目, 其内部默认值不在本表.
@@ -205,7 +205,7 @@
 | `key_restart_strategy` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_restart_strategy"` | `key_restart_strategy_quick = key_$_restart_strategy_quick` | res/xml/fragment_preferences.xml:61 |  |
 | `key_rhino_java_primitive_wrap` | Boolean | R.bool | `boolResource(R.bool.pref_rhino_java_primitive_wrap, "pref_rhino_java_primitive_wrap")` | `true` | core/pref/keys/ExtensibilityKeys.kt:29 |  |
 | `key_rhino_java_primitive_wrap` | Boolean | R.bool | `app:defaultValue="@bool/pref_rhino_java_primitive_wrap"` | `true` | res/xml/fragment_preferences.xml:384 |  |
-| `key_root_manager_apps_custom` | StringSet | 调用处字面量 | `SettingDefault.of(emptySet())` | `[]` | core/pref/keys/RunningKeys.kt:67 |  |
+| `key_root_manager_apps_custom` | StringSet | 调用处字面量 | `SettingDefault.of(emptySet())` | `[]` | core/pref/keys/RunningKeys.kt:77 |  |
 | `key_root_mode` | String (Enum) | R.string | `keyResource(R.string.default_key_root_mode, "default_key_root_mode")` | `key_root_mode_auto_detect = key_$_root_mode_auto_detect` | core/pref/keys/RunningKeys.kt:46 |  |
 | `key_root_mode` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_root_mode"` | `key_root_mode_auto_detect = key_$_root_mode_auto_detect` | res/xml/fragment_preferences.xml:317 |  |
 | `key_root_record_out_file_type` | String (Enum) | R.string | `keyResource(R.string.default_key_root_record_out_file_type, "default_key_root_record_out_file_type")` | `key_root_record_out_file_type_binary = key_$_root_record_out_file_type_binary` | core/pref/keys/RecordKeys.kt:33 |  |
@@ -215,6 +215,7 @@
 | `key_screen_capture_request_delay` | Int | R.integer | `intResource(R.integer.screen_capture_request_delay_default_value, "screen_capture_request_delay_default_value")` | `350` | core/pref/keys/RunningKeys.kt:53 |  |
 | `key_screen_capture_scope` | String (Enum) | R.string | `keyResource(R.string.default_key_screen_capture_scope, "default_key_screen_capture_scope")` | `key_screen_capture_scope_entire_screen = key_$_screen_capture_scope_entire_screen` | core/pref/keys/RunningKeys.kt:60 |  |
 | `key_screen_capture_scope` | String (Enum) | R.string | `app:itemDefaultKey="@string/default_key_screen_capture_scope"` | `key_screen_capture_scope_entire_screen = key_$_screen_capture_scope_entire_screen` | res/xml/fragment_preferences.xml:332 |  |
+| `key_screen_capture_sharing` | Boolean | 调用处字面量 | `SettingDefault.of(true)` | `true` | core/pref/keys/RunningKeys.kt:73 |  |
 | `key_script_module_debug_print` | Boolean | 调用处字面量 | `SettingDefault.of(false)` | `false` | core/pref/keys/DeveloperKeys.kt:27 |  |
 | `key_script_module_debug_print` | Boolean | XML 字面量 | `app:defaultValue="false"` | `false` | res/xml/fragment_developer_options.xml:9 |  |
 | `key_script_module_debug_print_disabled_modules` | StringSet | 声明 | `SettingDefault.None` | `null` | core/pref/keys/DeveloperKeys.kt:31 |  |

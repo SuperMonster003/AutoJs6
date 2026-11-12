@@ -260,6 +260,7 @@
   "key_screen_capture_scope": {"kind": "Setting", "category": "running", "note": "屏幕捕获范围 (Android 14+)"},
   "key_screen_capture_scope_entire_screen": {"kind": "ValueConstant", "note": "候选值, 默认值"},
   "key_screen_capture_scope_user_choice": {"kind": "ValueConstant", "note": "候选值"},
+  "key_screen_capture_sharing": {"kind": "Setting", "category": "running", "note": "屏幕捕获会话共享 (默认开启; 设置页条目在 screen-capture P4.1)"},
   "key_script_module_debug_print": {"kind": "Setting", "category": "developer", "note": "开关"},
   "key_script_module_debug_print_disabled_modules": {"kind": "Setting", "category": "developer", "note": "StringSet"},
   "key_scripts_after_app_restart": {"kind": "Excluded", "note": "重启前写入, 重启后由 runAfterRestartIfNeeded 消费的一次性交接值 (附录 A.2, Q13 已拍板)"},

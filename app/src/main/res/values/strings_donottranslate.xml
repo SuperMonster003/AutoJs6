@@ -339,6 +339,7 @@
     <string name="key_screen_capture_scope" translatable="false">key_$_screen_capture_scope</string>
     <string name="key_screen_capture_scope_entire_screen" translatable="false">key_$_screen_capture_scope_entire_screen</string>
     <string name="key_screen_capture_scope_user_choice" translatable="false">key_$_screen_capture_scope_user_choice</string>
+    <string name="key_screen_capture_sharing" translatable="false">key_$_screen_capture_sharing</string>
     <string name="key_script_module_debug_print" translatable="false">key_$_script_module_debug_print</string>
     <string name="key_script_module_debug_print_disabled_modules" translatable="false">key_$_script_module_debug_print_disabled_modules</string>
     <string name="key_scripts_after_app_restart" translatable="false">key_$_scripts_after_app_restart</string>
