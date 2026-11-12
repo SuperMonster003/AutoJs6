@@ -253,7 +253,13 @@ public class ScreenCapturer {
     }
 
     public interface OnScreenCaptureAvailableListener {
-        void onCaptureAvailable(Image image);
+        /**
+         * Copies [image] of an asynchronous session, under the locks that keep its ImageReader open (the image is closed
+         * afterwards), and answers what to run with the copy once they are released (the script callbacks), or null.
+         * zh-CN: 在保持 ImageReader 不被关闭的锁内复制异步会话的 [image] (之后图像被关闭), 返回释放锁之后要运行的内容 (脚本回调), 或 null.
+         */
+        @Nullable
+        Runnable onCaptureAvailable(Image image);
     }
 
     private Image acquireLatestImage(long deadlineUptimeMillis) {
@@ -429,16 +435,30 @@ public class ScreenCapturer {
     public void setImageListenerAsync(ImageReader imageReader) {
         var listener = mOnScreenCaptureAvailableListener;
         if (listener == null) return;
-        try (Image img = imageReader.acquireLatestImage()) {
-            // acquireLatestImage may return null (no available frames/competition/switching).
-            // zh-CN: acquireLatestImage 可能返回 null (无可用帧/竞争/切换中).
-            if (img == null) return;
-            ImageWrapper.trackMediaImage(img);
-            listener.onCaptureAvailable(img);
-        } catch (IllegalStateException e) {
-            // Ignore the current frame if ImageReader/VirtualDisplay is switching or closed.
-            // zh-CN: 当 ImageReader/VirtualDisplay 正在切换或已关闭时可能抛出, 忽略本帧.
+        Runnable dispatch = null;
+        // The frame is copied under the frame lock and the capturer's monitor, in the order capture() takes them: release() closes the
+        // reader under the frame lock, a refresh closes it under the monitor, either of them would otherwise unmap the buffer being
+        // copied (a SIGSEGV when the table ended an asynchronous session that was still producing frames on HyperOS, P5.2 / Q14).
+        // The script callbacks run after both are released.
+        // zh-CN: 帧在帧锁与采集器监视器之内复制, 加锁顺序与 capture() 相同: release() 在帧锁内关闭 ImageReader, 刷新在监视器内关闭它,
+        // zh-CN: 否则二者都可能解除正在复制的缓冲区的映射 (HyperOS 上会话表结束仍在出帧的异步会话时 SIGSEGV, P5.2 / Q14). 脚本回调在两者释放之后运行.
+        synchronized (mFrameLock) {
+            synchronized (this) {
+                if (mReleased || imageReader != mImageReader) return;
+                try (Image img = imageReader.acquireLatestImage()) {
+                    // acquireLatestImage may return null (no available frames/competition/switching).
+                    // zh-CN: acquireLatestImage 可能返回 null (无可用帧/竞争/切换中).
+                    if (img == null) return;
+                    ImageWrapper.trackMediaImage(img);
+                    dispatch = listener.onCaptureAvailable(img);
+                } catch (IllegalStateException e) {
+                    // Ignore the current frame if ImageReader/VirtualDisplay is switching or closed.
+                    // zh-CN: 当 ImageReader/VirtualDisplay 正在切换或已关闭时可能抛出, 忽略本帧.
+                    return;
+                }
+            }
         }
+        if (dispatch != null) dispatch.run();
     }
 
     public void setImageListenerSync(ImageReader imageReader) {

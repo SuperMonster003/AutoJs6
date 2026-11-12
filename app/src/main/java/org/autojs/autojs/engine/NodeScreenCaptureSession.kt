@@ -168,11 +168,14 @@ internal class NodeScreenCaptureSession(
             // zh-CN: 在会话线程上调用, 此时本执行的截图可能持有锁达数秒: 转到主线程继续.
             main.post {
                 synchronized(lock) {
-                    if (this@NodeScreenCaptureSession.lease !== lease) return@synchronized
-                    when {
+                    // The notice reaches the execution even when it has requested again meanwhile (its capture was refused at once,
+                    // P5.2); only the state of this lease is cleared below.
+                    // zh-CN: 即使执行在此期间已重新申请 (其截图随即被拒绝, P5.2), 提示也送达执行; 下面只清理本租约的状态.
+                    if (!this@NodeScreenCaptureSession.closed) when {
                         replaced -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.replaced())
                         lease.session.isStoppedForNoFrames -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.noFrames())
                     }
+                    if (this@NodeScreenCaptureSession.lease !== lease) return@synchronized
                     cancelRecording()
                     val stoppedId = id
                     this@NodeScreenCaptureSession.lease = null
@@ -231,6 +234,10 @@ internal class NodeScreenCaptureSession(
         if (delay > 0) Thread.sleep(delay)
         recording?.let { return it.capture() }
         return captureFreshFrame {
+            // The session stopped during this capture (the system, a newer session or no frames, P5.0 / P5.2): refused like a capture
+            // without a lease, so that the execution requests again, instead of running out of attempts.
+            // zh-CN: 本次截图期间会话已停止 (系统, 更新的会话或不再出帧, P5.0 / P5.2): 与没有租约的截图一样被拒绝, 以便执行重新申请, 而不是耗尽重试次数.
+            if (!held.isValid) throw SecurityException("Request screen capture permission before capturing an image.")
             // A recording of another participant feeds the encoder: read its frame, outside the frame lock (T7).
             // zh-CN: 其他参与者的录制正在向编码器供图: 在帧锁之外读取其画面 (T7).
             held.session.recordingFrame()?.let { return@captureFreshFrame it }

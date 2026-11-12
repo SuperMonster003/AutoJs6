@@ -89,6 +89,10 @@ class ScreenCaptureSession internal constructor(
     val isStoppedForNoFrames: Boolean
         get() = engine.isStoppedForNoFrames
 
+    /** The projection stopped (the system, or the capturer for getting no frames), handled by the table or not yet. zh-CN: 投影已停止 (系统停止, 或采集器因不再出帧而停止), 表可能尚未处理. */
+    internal val isProjectionStopped: Boolean
+        get() = engine.isStopped
+
     /** The capturer, for the recording code and the exclusive asynchronous participant. zh-CN: 采集器, 供录屏代码与独占的异步参与者使用. */
     val capturer: ScreenCapturer?
         get() = engine.capturer

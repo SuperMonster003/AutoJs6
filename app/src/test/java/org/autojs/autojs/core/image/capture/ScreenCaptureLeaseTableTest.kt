@@ -279,6 +279,79 @@ class ScreenCaptureLeaseTableTest {
     }
 
     @Test
+    fun aReplacedSessionTheSystemKeepsIsEndedWhenTheNewSessionOpens() {
+        // HyperOS keeps the older projection running when a newer one starts (P5.2, appendix B Q14).
+        // zh-CN: 较新的投影启动时, HyperOS 让较早的投影继续运行 (P5.2, 附录 B Q14).
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engineA = backend.grant()!!
+        acquire(b, spec(ScreenCapturer.ORIENTATION_LANDSCAPE), "runtime@b")
+
+        val engineB = backend.grant()!!
+
+        assertEquals("told as a replacement at once", listOf(true), a.stops)
+        assertFalse(a.lease.isValid)
+        assertEquals(1, engineA.released)
+        assertTrue(b.lease.isValid)
+        assertEquals(0, engineB.released)
+        assertEquals(1, table.sessionCount())
+        assertTrue(backend.logs.toString(), backend.logs.any { "was replaced by session" in it && "1 participants to request again" in it })
+
+        // A system stop arriving later is handled once. zh-CN: 之后到达的系统停止只处理一次.
+        engineA.stopBySystem()
+        assertEquals(listOf(true), a.stops)
+        assertEquals(1, engineA.released)
+    }
+
+    @Test
+    fun aParticipantLeavingBeforeTheStopIsHandledIsToldFirst() {
+        // Its capture saw the released capturer and requests again before the stop callback ran (P5.0 / P5.2).
+        // zh-CN: 其截图看到采集器已释放, 在停止回调运行之前就重新申请 (P5.0 / P5.2).
+        val a = Recorder()
+        val b = Recorder()
+        val c = Recorder()
+        acquire(a)
+        val engine = backend.grant()!!
+        acquire(b, owner = "runtime@b")
+        acquire(c, spec(ScreenCapturer.ORIENTATION_LANDSCAPE), "runtime@c")
+        engine.stopBySystem(notify = false)
+
+        a.lease.close()
+
+        assertEquals("a replacement, told before leaving", listOf(true), a.stops)
+        assertEquals(listOf(true), b.stops)
+        assertEquals(1, engine.released)
+        assertEquals(0, table.leaseCount())
+        assertTrue(backend.logs.toString(), backend.logs.any { "was stopped by the system for a new request, 2 participants" in it })
+
+        // The stop callback arriving afterwards changes nothing. zh-CN: 之后到达的停止回调不再改变任何东西.
+        engine.stopBySystem()
+        assertEquals(listOf(true), a.stops)
+        assertEquals(1, engine.released)
+        backend.grant()
+        assertTrue(c.lease.isValid)
+    }
+
+    @Test
+    fun aSessionStoppedForGettingNoFramesWhileANewerRequestWaitsIsAReplacement() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engineA = backend.grant()!!
+        acquire(b, spec(ScreenCapturer.ORIENTATION_LANDSCAPE), "runtime@b")
+
+        // The display of the older session starves before the newer one is registered. zh-CN: 较早会话的显示在较新会话登记之前停止出帧.
+        engineA.stopForNoFrames()
+
+        assertEquals("the newer request is the cause", listOf(true), a.stops)
+        assertTrue(backend.logs.toString(), backend.logs.any { "got no frame any more and was stopped (a new request replaces it)" in it })
+        backend.grant()
+        assertTrue(b.lease.isValid)
+        assertEquals(1, table.sessionCount())
+    }
+
+    @Test
     fun asynchronousSessionsAreExclusive() {
         val async = Recorder()
         val sync = Recorder()

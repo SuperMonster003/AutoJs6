@@ -9,10 +9,12 @@ import java.lang.ref.WeakReference
  * [acquire] (T3): (1) an active session compatible with the request ([ScreenCaptureCompatibility]) gives a lease at once, with no
  * consent dialog and no first-frame delay; (2) a pending consent request compatible with it is joined, so that requesters arriving
  * together share one dialog (the merging of `Images` moved up here); (3) otherwise a new consent request is made, and a session that
- * is active meanwhile is about to be stopped by the system (one projection at a time), which the requester is told through
- * [Callback.onNotice] (D2 / T6). With sharing off (T9) every request takes (3). [ScreenCaptureLease.close] leaves a session and
- * the last lease releases it (D3); when the system stops a projection the session ends and every lease is told whether a new request
- * replaced it (T5 / T6); its participants acquire again on their next capture.
+ * is active meanwhile stops when the new one opens, which the requester is told through [Callback.onNotice] (D2 / T6): AOSP stops
+ * the older projection itself (one projection at a time), HyperOS keeps both, so the table ends the replaced sessions the system has
+ * not stopped (P5.2, appendix B Q14). With sharing off (T9) every request takes (3). [ScreenCaptureLease.close] leaves a session and
+ * the last lease releases it (D3); when a session ends otherwise (the system stops its projection, a newer session replaces it, or
+ * its display gets no frame any more, P5.0) every lease is told whether a new request replaced it (T5 / T6); its participants
+ * acquire again on their next capture.
  *
  * Only weak references to the participants are kept (callbacks of waiters and leases); the participants close their leases and
  * cancel their [Ticket]s when they end (AGENTS.md "script resources and static references").
@@ -21,9 +23,10 @@ import java.lang.ref.WeakReference
  * 运行一个实例, JVM 测试以替身运行其他实例.
  *
  * [acquire] (T3): (1) 与申请兼容 ([ScreenCaptureCompatibility]) 的活动会话立即给出租约, 不弹授权框, 也不等首帧延迟; (2) 与申请兼容的进行中授权请求则加入,
- * 同时到达的申请者共用一次授权框 (`Images` 的合并提升到这里); (3) 否则发起新的授权请求, 此时仍活动的会话将被系统停止 (同时只能有一个投影), 经
- * [Callback.onNotice] 告知申请者 (D2 / T6). 共享关闭时 (T9) 每个申请都走 (3). [ScreenCaptureLease.close] 退出会话, 最后一个租约释放会话 (D3); 系统停止投影时
- * 会话结束, 每个租约得知是否被新申请替换 (T5 / T6), 其参与者在下一次截图时重新申请.
+ * 同时到达的申请者共用一次授权框 (`Images` 的合并提升到这里); (3) 否则发起新的授权请求, 此时仍活动的会话在新会话打开时停止, 经 [Callback.onNotice]
+ * 告知申请者 (D2 / T6): AOSP 由系统停掉较早的投影 (同时只能有一个投影), HyperOS 两者都保留, 因此表会结束系统没有停掉的被替换会话 (P5.2, 附录 B Q14).
+ * 共享关闭时 (T9) 每个申请都走 (3). [ScreenCaptureLease.close] 退出会话, 最后一个租约释放会话 (D3); 会话以其他方式结束时 (系统停止投影, 被更新的会话替换,
+ * 或其显示不再出帧, P5.0), 每个租约得知是否被新申请替换 (T5 / T6), 其参与者在下一次截图时重新申请.
  *
  * 只对参与者持弱引用 (等待者与租约的回调); 参与者结束时关闭自己的租约并取消自己的 [Ticket] (AGENTS.md "脚本资源与静态引用").
  */
@@ -222,6 +225,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         val others = ArrayList<Callback>()
         var session: ScreenCaptureSession? = null
         var orphan: ScreenCaptureSession.Engine? = null
+        var superseded: List<ScreenCaptureSession> = emptyList()
         synchronized(lock) {
             pendings.remove(pending)
             val live = pending.waiters.mapNotNull { waiter -> waiter.callback.get()?.let { waiter to it } }
@@ -231,7 +235,8 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
                 val leases = ArrayList<ScreenCaptureLease>()
                 live.forEach { (waiter, callback) -> ScreenCaptureLease(this, opened, waiter.request.ownerName, callback).also { leases += it; grants += callback to it } }
                 sessions[opened] = leases
-                replaced += pending.replaces.filter { it in sessions }
+                superseded = pending.replaces.filter { it in sessions }
+                replaced += superseded
                 session = opened
             } else {
                 if (opening is Opening.Opened) orphan = opening.engine
@@ -247,6 +252,11 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
             backend.log("opened $opened for ${grants.joinToString { it.second.ownerName }}")
             opened.setOnStoppedListener { onStopped(opened) }
             grants.forEach { (callback, lease) -> callback.onGranted(lease) }
+            // D2: the sessions this one replaces end now. AOSP has stopped their projections already (their stop is handled once);
+            // HyperOS keeps them running, and their participants would wait for frames that may never come (P5.2, appendix B Q14).
+            // zh-CN: D2: 被本会话替换的会话现在结束. AOSP 已停掉它们的投影 (停止只处理一次); HyperOS 让它们继续运行,
+            // zh-CN: 其参与者会一直等待可能不再到来的画面 (P5.2, 附录 B Q14).
+            superseded.forEach { onStopped(it, replacedBy = opened) }
             return
         }
         when (opening) {
@@ -261,27 +271,40 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         }
     }
 
-    private fun onStopped(session: ScreenCaptureSession) {
+    /**
+     * Ends [session]: the system stopped its projection, its capturer stopped it for getting no frame any more (P5.0), or
+     * [replacedBy] opened for a request it did not suit (D2). Its participants are told a replacement whenever a newer request is
+     * the cause, even when the display stopped giving frames first (HyperOS, P5.2 / Q14).
+     * zh-CN: 结束 [session]: 系统停止了它的投影, 其采集器因不再获得画面而停止它 (P5.0), 或为它不适合的申请打开了 [replacedBy] (D2).
+     * 只要起因是更新的申请, 就告知其参与者被替换, 即使显示先停止出帧 (HyperOS, P5.2 / Q14).
+     */
+    private fun onStopped(session: ScreenCaptureSession, replacedBy: ScreenCaptureSession? = null) {
         val leases: List<ScreenCaptureLease>
         val byNewRequest: Boolean
         synchronized(lock) {
             if (!session.markEnded()) return
             leases = sessions.remove(session).orEmpty()
-            byNewRequest = replaced.remove(session) || pendings.any { session in it.replaces }
+            val wasReplaced = replaced.remove(session)
+            byNewRequest = replacedBy != null || wasReplaced || pendings.any { session in it.replaces }
         }
-        // A session whose capturer stopped it for getting no frame any more (P5.0, appendix B Q13) was not replaced by a request.
-        // zh-CN: 因不再获得画面而由采集器停止的会话 (P5.0, 附录 B Q13) 不是被申请替换的.
         val noFrames = session.isStoppedForNoFrames
         session.release()
-        if (noFrames) {
-            backend.log("$session got no frame any more and was stopped, ${leases.size} participants to request again")
-        } else {
-            backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, ${leases.size} participants to request again")
+        val left = "${leases.size} participants to request again"
+        when {
+            replacedBy != null -> backend.log("$session was replaced by $replacedBy and stopped, $left")
+            noFrames -> backend.log("$session got no frame any more and was stopped${if (byNewRequest) " (a new request replaces it)" else ""}, $left")
+            else -> backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, $left")
         }
-        leases.forEach { it.notifyStopped(byNewRequest && !noFrames) }
+        leases.forEach { it.notifyStopped(byNewRequest) }
     }
 
     internal fun close(lease: ScreenCaptureLease) {
+        // A participant that leaves a session whose projection has stopped before the stop was handled here (its capture saw the
+        // released capturer and requests again within the same call, P5.0) is told about the stop first, like the others; the
+        // stop would otherwise find the session ended by this close and tell nobody (P5.2).
+        // zh-CN: 参与者离开的会话若投影已停止而此处尚未处理该停止 (其截图看到采集器已释放, 在同一次调用中重新申请, P5.0), 先与其他参与者一样得知停止;
+        // zh-CN: 否则停止处理时会发现会话已因这次关闭而结束, 不再告知任何人 (P5.2).
+        if (lease.session.isProjectionStopped && !lease.isClosed) onStopped(lease.session)
         if (!lease.markClosed()) return
         val session = lease.session
         var last = false

@@ -306,12 +306,6 @@ public class Images {
         return Bitmap.createBitmap(origin, 0, 0, width, height, matrix, false);
     }
 
-    protected static void setImageCaptureCallback(ScriptRuntime scriptRuntime, OnScreenCaptureAvailableListener onScreenCaptureAvailableListener, Image image) {
-        ImageWrapper ofImage = ImageWrapper.ofImage(scriptRuntime, image);
-        onScreenCaptureAvailableListener.onCaptureAvailable(ofImage);
-        // ofImage.recycle();
-    }
-
     /**
      * Joins the screen capture session of the process, or asks consent for a new one (docs/screen-capture/ROADMAP.md T3): a compatible
      * active session gives a lease at once, a compatible consent request in progress (of another script too) is shared, otherwise the
