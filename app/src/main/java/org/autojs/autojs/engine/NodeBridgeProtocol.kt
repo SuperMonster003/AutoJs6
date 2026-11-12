@@ -737,6 +737,8 @@ object NodeBridgeModules {
     const val MEDIA_STUDIO = RuntimeMediaStudioBridge.MODULE
     /** The 3-Paper PDF module (3-Paper PDF roadmap P1.5). zh-CN: 3-Paper PDF 模块 (3-Paper PDF 路线图 P1.5). */
     const val PDF = RuntimePdfBridge.MODULE
+    /** The 3-Tally Sheet module (3-Tally Sheet roadmap P1.4). zh-CN: 3-Tally Sheet 模块 (3-Tally Sheet 路线图 P1.4). */
+    const val XLSX = RuntimeXlsxBridge.MODULE
 
     /** `dismissAll` cancels the execution's toasts (api-coverage P3.3). zh-CN: `dismissAll` 取消本执行的 toast (api-coverage P3.3). */
     val toastMethods = setOf("showToast", "toast", "dismissAll")
@@ -938,6 +940,7 @@ object NodeBridgeModules {
         CAMERA to RuntimeCameraBridge.methods,
         MEDIA_STUDIO to RuntimeOperationClients.METHODS,
         PDF to RuntimeOperationClients.METHODS,
+        XLSX to RuntimeOperationClients.METHODS,
         PLUGIN_TOOLS to pluginToolsMethods,
     ) + RuntimeSystemBridge.methodsByModule + RuntimeAutomationBridge.methodsByModule
 
@@ -1074,6 +1077,10 @@ class AndroidNodeBridgeCapabilityProvider(
     private var pdfScopeClosed = false
     private val pdfBridge = lazy { RuntimePdfBridge(appContext, ::resolveAndroidFile) }
     internal fun closePdfClient(id: String) { if (pdfBridge.isInitialized()) pdfBridge.value.closeClient(id) }
+    private val xlsxScopeLock = Any()
+    private var xlsxScopeClosed = false
+    private val xlsxBridge = lazy { RuntimeXlsxBridge(appContext, ::resolveAndroidFile) }
+    internal fun closeXlsxClient(id: String) { if (xlsxBridge.isInitialized()) xlsxBridge.value.closeClient(id) }
     private val terminalScopeLock = Any()
     private var terminalScopeClosed = false
     private val terminalBridge = lazy { RuntimeTerminalBridge(appContext, engineInfo.cwd) }
@@ -1398,6 +1405,11 @@ class AndroidNodeBridgeCapabilityProvider(
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("PDF execution has ended")))
                 else bridge.dispatch(request, auditedCallback)
             }
+            request.module == NodeBridgeModules.XLSX && request.method in RuntimeOperationClients.METHODS -> {
+                val bridge = synchronized(xlsxScopeLock) { if (xlsxScopeClosed) null else xlsxBridge.value }
+                if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("XLSX execution has ended")))
+                else bridge.dispatch(request, auditedCallback)
+            }
             request.module == NodeBridgeModules.SPEECH && request.method in RuntimeSpeechBridge.methods -> {
                 val bridge = synchronized(speechScopeLock) { if (speechScopeClosed) null else speechBridge.value }
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Speech execution has ended")))
@@ -1505,6 +1517,7 @@ class AndroidNodeBridgeCapabilityProvider(
         // zh-CN: 在 screenCapture.close() 之前: 进行中的录制被保存而不是取消 (同 Rhino 的脚本退出).
         synchronized(mediaStudioScopeLock) { mediaStudioScopeClosed = true; if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.close() }
         synchronized(pdfScopeLock) { pdfScopeClosed = true; if (pdfBridge.isInitialized()) pdfBridge.value.close() }
+        synchronized(xlsxScopeLock) { xlsxScopeClosed = true; if (xlsxBridge.isInitialized()) xlsxBridge.value.close() }
         synchronized(speechScopeLock) { speechScopeClosed = true; if (speechBridge.isInitialized()) speechBridge.value.close() }
         synchronized(ttsScopeLock) { ttsScopeClosed = true; if (ttsBridge.isInitialized()) ttsBridge.value.close() }
         if (composeBridge.isInitialized()) composeBridge.value.close()

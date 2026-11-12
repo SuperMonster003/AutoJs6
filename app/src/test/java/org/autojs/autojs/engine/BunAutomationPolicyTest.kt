@@ -31,8 +31,8 @@ class BunAutomationPolicyTest {
         // screenshot of automator.captureScreen and auto.dump / explain (P4.4, Q185 (a); automator / auto are second modules of
         // accessibility.control), the terminal 17 (P4.3, Q227 (a)), the theme color 9, gallery 5 and batch rename 5 (P4.5, Q195 (a)),
         // the camera 7 (3-Prism Camera P1.5, recycle by appendix D Q31 (b)), the media studio clients 5 (3-Slate Studio P1.6)
-        // and the pdf clients 5 (3-Paper PDF P1.5).
-        assertEquals(367,BunAutomationBridge.methods.values.sumOf{it.size})
+        // the pdf clients 5 (3-Paper PDF P1.5) and the xlsx clients 5 (3-Tally Sheet P1.4).
+        assertEquals(372,BunAutomationBridge.methods.values.sumOf{it.size})
     }
     @Test fun devicePowerAudioAndDialogGrantsRemainIndependent() {
         assertEquals(listOf("device"),BunAutomationBridge.nodeCapabilities(listOf(Grants.DEVICE_CONTROL)))

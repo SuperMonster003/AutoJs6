@@ -239,6 +239,13 @@ object RemoteApkBuildRequestPreparer {
                         shellManifest.permissions, listOf(org.autojs.autojs.engine.NodeBridgePermissionManifest.SPEECH)).isEmpty()) {
                     remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.speech.api.SpeechPluginActions.PACKAGED_PERMISSION).distinct())
                 }
+                // The xlsx module has no capability of its own: it needs files (3-Tally Sheet P1.4), so a project that may read
+                // files also receives the normal permission of the packaged 3-Tally Sheet entry (Q20 (b)).
+                // zh-CN: xlsx 模块没有专属能力, 只需要 files (3-Tally Sheet P1.4), 因此可以读文件的项目同时获得 3-Tally Sheet 打包入口的普通权限 (Q20 (b)).
+                if (!shellManifest.enforced || org.autojs.autojs.engine.NodeBridgePermissionManifest.missingCapabilities(
+                        shellManifest.permissions, listOf(org.autojs.autojs.engine.NodeBridgePermissionManifest.FILES)).isEmpty()) {
+                    remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
+                }
             }
             if (requiresBunRuntime(projectConfig, source)) {
                 org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.validatePackagedCapabilities(projectConfig.bunConfig?.hostCapabilities.orEmpty())
@@ -264,6 +271,9 @@ object RemoteApkBuildRequestPreparer {
                 }
                 if (org.autojs.autojs.engine.NodeBridgePermissionManifest.SPEECH in deviceCapabilities) {
                     remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.speech.api.SpeechPluginActions.PACKAGED_PERMISSION).distinct())
+                }
+                if (org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.XLSX_CONTROL in projectConfig.bunConfig?.hostCapabilities.orEmpty()) {
+                    remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
                 }
             }
             typeScriptPlan = TypeScriptApkBuildCompiler.prepare(

@@ -635,6 +635,7 @@ object NodeBridgePermissionManifest {
             NodeBridgeModules.CAMERA -> listOf(CAMERA)
             NodeBridgeModules.MEDIA_STUDIO -> RuntimeMediaStudioBridge.capabilities(method, argsJson)
             NodeBridgeModules.PDF -> RuntimePdfBridge.capabilities(method, argsJson)
+            NodeBridgeModules.XLSX -> RuntimeXlsxBridge.capabilities(method, argsJson)
             NodeBridgeModules.TTS -> listOf(TTS)
             NodeBridgeModules.JAVA -> listOf(JAVA_INTEROP)
             NodeBridgeModules.RHINO -> listOf(RHINO)

@@ -49,6 +49,13 @@ internal abstract class XlsxHandle(val ops: XlsxOperations) {
     protected abstract fun dispatch(method: String, args: List<Any?>, progress: XlsxProgressListener?): XlsxWork
 
     protected fun none(block: suspend () -> Unit): XlsxWork = ops.work { block(); null }
+
+    /**
+     * Releases the plugin side without a script call (a bridge operation cancelled after it made the handle); blocking,
+     * idempotent, never throws. A sheet owns nothing of its own.
+     * zh-CN: 不经脚本调用释放插件侧 (桥接操作在建立句柄之后被取消); 阻塞, 可重复调用, 从不抛出. 工作表没有自己拥有的对象.
+     */
+    open fun release() = Unit
 }
 
 /**
@@ -72,6 +79,10 @@ internal class XlsxWorkbookHandle(
     override val noun = "Workbook"
 
     val isClosed: Boolean get() = client.isClosed
+
+    override fun release() {
+        runCatching { client.close() }
+    }
 
     override fun dispatch(method: String, args: List<Any?>, progress: XlsxProgressListener?): XlsxWork = when (method) {
         "info" -> ops.work { ops.info(client) }
@@ -502,6 +513,12 @@ internal class XlsxWriterHandle(
 
     val rowCount: Int get() = synchronized(buffer) { sent + buffer.size }
 
+    /** Closes the writer and discards its output, as `abort`. zh-CN: 关闭写入器并丢弃其输出, 同 `abort`. */
+    override fun release() {
+        runCatching { client.close() }
+        output.discard()
+    }
+
     override fun dispatch(method: String, args: List<Any?>, progress: XlsxProgressListener?): XlsxWork = when (method) {
         "addSheet" -> {
             val name = XlsxRequests.sheetName(args.getOrNull(0), "addSheet name")
@@ -617,6 +634,11 @@ internal class XlsxViewHandle(ops: XlsxOperations, val client: XlsxViewerClient)
     override val methods get() = METHODS
 
     override val noun = "SheetViewSession"
+
+    /** Detaches without a `close` event; the viewer stays with the user. zh-CN: 断开且不发 `close` 事件; 查看器留给用户. */
+    override fun release() {
+        runCatching { client.close(finish = false) }
+    }
 
     override fun dispatch(method: String, args: List<Any?>, progress: XlsxProgressListener?): XlsxWork = when (method) {
         "update" -> when (val source = args.getOrNull(0)) {

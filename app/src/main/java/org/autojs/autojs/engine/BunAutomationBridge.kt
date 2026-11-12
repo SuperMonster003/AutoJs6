@@ -163,12 +163,13 @@ internal class BunAutomationBridge(
         val camera = job.capability == Grants.CAMERA_CONTROL && job.method == "open"
         val mediaStudio = job.capability == Grants.MEDIASTUDIO_CONTROL && job.method == "open"
         val pdf = job.capability == Grants.PDF_CONTROL && job.method == "open"
+        val xlsx = job.capability == Grants.XLSX_CONTROL && job.method == "open"
         val speech = job.capability == Grants.SPEECH_CONTROL && job.method == "open"
         val tts = job.capability == Grants.TTS_CONTROL && job.method == "open"
         val javaObject = job.capability == Grants.JAVA_INTEROP
         val androidObject=job.capability==Grants.ANDROID_OBJECTS && job.method in setOf("createPaint","createColorStateList")
         val task=job.capability==Grants.TASKS_CONTROL && job.method in setOf("addTimedTask","addIntentTask")
-        if (!database && !sensor && !shell && !events && !notification && !awake && !androidObject && !task && !javaObject && !tts && !speech && !aiAgent && !ai && !epub && !gallery && !batchRename && !camera && !mediaStudio && !pdf && !mail && !flow && !yolo) { job.future.cancel(false); return }
+        if (!database && !sensor && !shell && !events && !notification && !awake && !androidObject && !task && !javaObject && !tts && !speech && !aiAgent && !ai && !epub && !gallery && !batchRename && !camera && !mediaStudio && !pdf && !xlsx && !mail && !flow && !yolo) { job.future.cancel(false); return }
         // Preserve late creation replies so cancelled callers cannot strand native resources.
         job.future.whenComplete { response, _ ->
             if (response?.ok == true) runCatching {
@@ -182,6 +183,7 @@ internal class BunAutomationBridge(
                 if (camera) { provider().closeCameraClient(JSONObject(response.resultJson.orEmpty()).getString("id")); return@runCatching }
                 if (mediaStudio) { provider().closeMediaStudioClient(JSONObject(response.resultJson.orEmpty()).getString("id")); return@runCatching }
                 if (pdf) { provider().closePdfClient(JSONObject(response.resultJson.orEmpty()).getString("id")); return@runCatching }
+                if (xlsx) { provider().closeXlsxClient(JSONObject(response.resultJson.orEmpty()).getString("id")); return@runCatching }
                 if (speech) { provider().closeSpeechClient(JSONObject(response.resultJson.orEmpty()).getString("id")); return@runCatching }
                 if (tts) { provider().closeTtsClient(JSONObject(response.resultJson.orEmpty()).getString("id")); return@runCatching }
                 if (javaObject) { provider().releaseJavaResult(response.resultJson); return@runCatching }
@@ -352,6 +354,7 @@ internal class BunAutomationBridge(
             Grants.CAMERA_CONTROL to RuntimeCameraBridge.methods,
             Grants.MEDIASTUDIO_CONTROL to RuntimeOperationClients.METHODS,
             Grants.PDF_CONTROL to RuntimeOperationClients.METHODS,
+            Grants.XLSX_CONTROL to RuntimeOperationClients.METHODS,
             Grants.SPEECH_CONTROL to RuntimeSpeechBridge.methods,
             Grants.TTS_CONTROL to RuntimeTtsBridge.methods,
             Grants.MEDIAINFO_CONTROL to NodeBridgeModules.mediainfoMethods,
@@ -402,7 +405,7 @@ internal class BunAutomationBridge(
             Grants.NOTIFICATIONS_POST to mapOf(RuntimeSystemBridge.NOTICE to RuntimeSystemBridge.methodsByModule.getValue(RuntimeSystemBridge.NOTICE)),
             Grants.DEVICE_CONTROL to mapOf(RuntimeSystemBridge.POWER_MANAGER to RuntimeSystemBridge.methodsByModule.getValue(RuntimeSystemBridge.POWER_MANAGER)),
         )
-        private val modules = mapOf(Grants.AGENT_CONTROL to NodeBridgeModules.AI_AGENT,Grants.AI_CONTROL to NodeBridgeModules.AI,Grants.FLOW_CONTROL to NodeBridgeModules.FLOW,Grants.MAIL_CONTROL to NodeBridgeModules.MAIL,Grants.EPUB_CONTROL to NodeBridgeModules.EPUB,Grants.THEME_CONTROL to NodeBridgeModules.THEME,Grants.GALLERY_CONTROL to NodeBridgeModules.GALLERY,Grants.BATCHRENAME_CONTROL to NodeBridgeModules.BATCH_RENAME,Grants.CAMERA_CONTROL to NodeBridgeModules.CAMERA,Grants.MEDIASTUDIO_CONTROL to NodeBridgeModules.MEDIA_STUDIO,Grants.PDF_CONTROL to NodeBridgeModules.PDF,Grants.SPEECH_CONTROL to NodeBridgeModules.SPEECH,Grants.TTS_CONTROL to NodeBridgeModules.TTS,Grants.MEDIAINFO_CONTROL to NodeBridgeModules.MEDIAINFO,Grants.MEDIA_CONTROL to NodeBridgeModules.MEDIA,Grants.MEDIA_LIBRARY to NodeBridgeModules.MEDIA_STORE,Grants.JAVA_INTEROP to NodeBridgeModules.JAVA,Grants.ANDROID_OBJECTS to NodeBridgeModules.ANDROID_OBJECTS,Grants.TASKS_CONTROL to NodeBridgeModules.TASKS,Grants.DEVICE_CONTROL to NodeBridgeModules.DEVICE, Grants.DEVICE_AUDIO to NodeBridgeModules.MEDIA, Grants.DIALOGS_CONTROL to NodeBridgeModules.DIALOGS, Grants.EVENTS_OBSERVE to NodeBridgeModules.EVENTS, Grants.NOTIFICATIONS_POST to NodeBridgeModules.NOTIFICATIONS, Grants.APP_CONTROL to NodeBridgeModules.APP, Grants.ACCESSIBILITY_CONTROL to NodeBridgeModules.ACCESSIBILITY, Grants.CLIPBOARD_CONTROL to NodeBridgeModules.CLIPBOARD, Grants.STORAGE_CONTROL to NodeBridgeModules.STORAGE, Grants.DATABASE_CONTROL to NodeBridgeModules.DATABASE, Grants.SENSORS_CONTROL to NodeBridgeModules.SENSORS, Grants.SHELL_CONTROL to NodeBridgeModules.SHELL,
+        private val modules = mapOf(Grants.AGENT_CONTROL to NodeBridgeModules.AI_AGENT,Grants.AI_CONTROL to NodeBridgeModules.AI,Grants.FLOW_CONTROL to NodeBridgeModules.FLOW,Grants.MAIL_CONTROL to NodeBridgeModules.MAIL,Grants.EPUB_CONTROL to NodeBridgeModules.EPUB,Grants.THEME_CONTROL to NodeBridgeModules.THEME,Grants.GALLERY_CONTROL to NodeBridgeModules.GALLERY,Grants.BATCHRENAME_CONTROL to NodeBridgeModules.BATCH_RENAME,Grants.CAMERA_CONTROL to NodeBridgeModules.CAMERA,Grants.MEDIASTUDIO_CONTROL to NodeBridgeModules.MEDIA_STUDIO,Grants.PDF_CONTROL to NodeBridgeModules.PDF,Grants.XLSX_CONTROL to NodeBridgeModules.XLSX,Grants.SPEECH_CONTROL to NodeBridgeModules.SPEECH,Grants.TTS_CONTROL to NodeBridgeModules.TTS,Grants.MEDIAINFO_CONTROL to NodeBridgeModules.MEDIAINFO,Grants.MEDIA_CONTROL to NodeBridgeModules.MEDIA,Grants.MEDIA_LIBRARY to NodeBridgeModules.MEDIA_STORE,Grants.JAVA_INTEROP to NodeBridgeModules.JAVA,Grants.ANDROID_OBJECTS to NodeBridgeModules.ANDROID_OBJECTS,Grants.TASKS_CONTROL to NodeBridgeModules.TASKS,Grants.DEVICE_CONTROL to NodeBridgeModules.DEVICE, Grants.DEVICE_AUDIO to NodeBridgeModules.MEDIA, Grants.DIALOGS_CONTROL to NodeBridgeModules.DIALOGS, Grants.EVENTS_OBSERVE to NodeBridgeModules.EVENTS, Grants.NOTIFICATIONS_POST to NodeBridgeModules.NOTIFICATIONS, Grants.APP_CONTROL to NodeBridgeModules.APP, Grants.ACCESSIBILITY_CONTROL to NodeBridgeModules.ACCESSIBILITY, Grants.CLIPBOARD_CONTROL to NodeBridgeModules.CLIPBOARD, Grants.STORAGE_CONTROL to NodeBridgeModules.STORAGE, Grants.DATABASE_CONTROL to NodeBridgeModules.DATABASE, Grants.SENSORS_CONTROL to NodeBridgeModules.SENSORS, Grants.SHELL_CONTROL to NodeBridgeModules.SHELL,
             Grants.AUTOJS_CONTROL to RuntimeSystemBridge.AUTOJS, Grants.SETTINGS_CONTROL to RuntimeSystemBridge.SETTINGS, Grants.SYSPROPS_CONTROL to RuntimeSystemBridge.SYSPROPS,
             Grants.MEMORY_CONTROL to RuntimeSystemBridge.MEMORY, Grants.INSTALLER_CONTROL to RuntimeSystemBridge.INSTALLER, Grants.ENGINES_CONTROL to NodeBridgeModules.ENGINES,
             Grants.PLUGIN_TOOLS_CONTROL to NodeBridgeModules.PLUGIN_TOOLS,

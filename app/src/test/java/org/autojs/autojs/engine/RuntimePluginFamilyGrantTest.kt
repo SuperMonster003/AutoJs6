@@ -22,7 +22,7 @@ class RuntimePluginFamilyGrantTest {
             }
         }
         assertEquals(setOf("theme", "gallery", "batch_rename", "camera"), routes.map { it.second }.toSet())
-        assertEquals(listOf(Grants.THEME_CONTROL, Grants.GALLERY_CONTROL, Grants.BATCHRENAME_CONTROL, Grants.CAMERA_CONTROL, Grants.MEDIASTUDIO_CONTROL, Grants.PDF_CONTROL), Grants.PLUGIN_FAMILY)
+        assertEquals(listOf(Grants.THEME_CONTROL, Grants.GALLERY_CONTROL, Grants.BATCHRENAME_CONTROL, Grants.CAMERA_CONTROL, Grants.MEDIASTUDIO_CONTROL, Grants.PDF_CONTROL, Grants.XLSX_CONTROL), Grants.PLUGIN_FAMILY)
     }
 
     @Test fun themeBridgeNamesRhinoMembers() {

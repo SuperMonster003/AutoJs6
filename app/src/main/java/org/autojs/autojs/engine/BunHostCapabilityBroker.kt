@@ -122,7 +122,7 @@ internal class BunHostCapabilityBroker(
         if (closed.get()) return
         // Flow, speech, EPUB and mail stream without a finite script-call budget, and so does console output (console.control,
         // api-coverage P4.3), whose text has a budget of its own.
-        val isStreaming = capability in setOf(BunHostCapabilityGrants.AGENT_CONTROL, BunHostCapabilityGrants.AI_CONTROL, BunHostCapabilityGrants.FLOW_CONTROL, BunHostCapabilityGrants.SPEECH_CONTROL, BunHostCapabilityGrants.MAIL_CONTROL, BunHostCapabilityGrants.EPUB_CONTROL, BunHostCapabilityGrants.GALLERY_CONTROL, BunHostCapabilityGrants.BATCHRENAME_CONTROL, BunHostCapabilityGrants.CAMERA_CONTROL, BunHostCapabilityGrants.MEDIASTUDIO_CONTROL, BunHostCapabilityGrants.PDF_CONTROL, BunHostCapabilityGrants.CONSOLE_CONTROL)
+        val isStreaming = capability in setOf(BunHostCapabilityGrants.AGENT_CONTROL, BunHostCapabilityGrants.AI_CONTROL, BunHostCapabilityGrants.FLOW_CONTROL, BunHostCapabilityGrants.SPEECH_CONTROL, BunHostCapabilityGrants.MAIL_CONTROL, BunHostCapabilityGrants.EPUB_CONTROL, BunHostCapabilityGrants.GALLERY_CONTROL, BunHostCapabilityGrants.BATCHRENAME_CONTROL, BunHostCapabilityGrants.CAMERA_CONTROL, BunHostCapabilityGrants.MEDIASTUDIO_CONTROL, BunHostCapabilityGrants.PDF_CONTROL, BunHostCapabilityGrants.XLSX_CONTROL, BunHostCapabilityGrants.CONSOLE_CONTROL)
         val outcome = if (!isStreaming && calls.incrementAndGet() > BunRuntimeContract.MAX_HOST_CALLS_PER_EXECUTION) {
             val identity=Binder.clearCallingIdentity()
             try { synchronized(imageScopeLock) { imageProvider }?.let { it.closeShellProcesses(); it.closeEventResources(); it.closeDeviceDialogResources(); it.closeAndroidObjects(); it.closeJavaObjects() } } finally { Binder.restoreCallingIdentity(identity) }
@@ -190,7 +190,7 @@ internal class BunHostCapabilityBroker(
             BunHostCapabilityGrants.INSTALLER_CONTROL, BunHostCapabilityGrants.ENGINES_CONTROL, BunHostCapabilityGrants.PLUGIN_TOOLS_CONTROL,
             BunHostCapabilityGrants.OCR_CONTROL, BunHostCapabilityGrants.BARCODE_CONTROL, BunHostCapabilityGrants.YOLO_CONTROL,
             BunHostCapabilityGrants.THEME_CONTROL, BunHostCapabilityGrants.GALLERY_CONTROL, BunHostCapabilityGrants.BATCHRENAME_CONTROL, BunHostCapabilityGrants.CAMERA_CONTROL, BunHostCapabilityGrants.MEDIASTUDIO_CONTROL, BunHostCapabilityGrants.PDF_CONTROL,
-            BunHostCapabilityGrants.TERMINAL_CONTROL -> bridgeResponse(automation.invoke(capability, request))
+            BunHostCapabilityGrants.XLSX_CONTROL, BunHostCapabilityGrants.TERMINAL_CONTROL -> bridgeResponse(automation.invoke(capability, request))
             BunHostCapabilityGrants.FILES_CONTROL -> {
                 try {
                     val (method, args) = parseMethodCall(request)
@@ -309,6 +309,8 @@ internal class BunHostCapabilityBroker(
                     // nodeCapabilities, so the flow tools check never takes pdf.control for files; each request still declares
                     // only what its own module needs.
                     if (BunHostCapabilityGrants.PDF_CONTROL in capabilities) addAll(RuntimePdfBridge.BUN_PROVIDER_CAPABILITIES)
+                    // The same for the xlsx module (files, files.write, ui; 3-Tally Sheet P1.4, Q23 (a)).
+                    if (BunHostCapabilityGrants.XLSX_CONTROL in capabilities) addAll(RuntimeXlsxBridge.BUN_PROVIDER_CAPABILITIES)
                     if (BunHostCapabilityGrants.UI_LAYOUT in capabilities || BunHostCapabilityGrants.UI_COMPOSE in capabilities) add(NodeBridgePermissionManifest.UI)
                     if (BunHostCapabilityGrants.IMAGE_FILES in capabilities) add(NodeBridgePermissionManifest.NETWORK)
                     if (BunHostCapabilityGrants.SCREEN_CAPTURE in capabilities) add(NodeBridgePermissionManifest.SCREEN_CAPTURE)
