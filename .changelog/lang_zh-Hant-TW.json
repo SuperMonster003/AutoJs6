@@ -37,6 +37,7 @@
         "監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 行程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回呼), setTimeout / setInterval 定時器一直不執行的問題",
         "多個指令碼或引擎 (包括 engines.execScript 啟動的子指令碼, Node.js 及 Bun 指令碼, 經 web.enableDisplayCapture 啟用 getDisplayMedia 的網頁, 以及 MCP Server / 3-Stove Agent 在無障礙截圖無法使用時的截圖) 同時截圖時相互中斷, 截圖失敗並反覆彈出螢幕捕獲授權視窗的問題 _[`issue #551`](http://issues.autojs6.com/551)_",
         "部分系統 (如 HyperOS) 在螢幕捕獲開始後有其他螢幕鏡像或螢幕錄影 (如 scrcpy) 啟動, 結束或在旋轉螢幕時重建其顯示, captureScreen 每次等待約 10 秒後傳回舊畫面的問題 (現在畫面停止後約 2.5 秒內結束該工作階段, 當次截圖隨即重新申請螢幕捕獲, 已授予 \"投影媒體許可權\" 時無需確認)",
+        "非同步截圖 (requestScreenCapture 的 isAsync 選項) 在停止截圖, 旋轉螢幕或被另一個截圖申請取代時偶發 AutoJs6 崩潰的問題",
         "Shizuku 已執行並已授權時, shizuku.state 的 hasService 在執行第一條 shizuku 命令之前可能一直為 false 的問題 (如結束 AutoJs6 後重新開啟, 或 Shizuku 晚於 AutoJs6 啟動); 現在讀取 shizuku.state, hasService 或 isOperational 時即在背景繫結 Shizuku 使用者服務, 使用者服務行程啟動後 (通常約 2 秒) 變為 true",
         "Shizuku 尚未與 AutoJs6 連線時 (如 AutoJs6 剛啟動或 Shizuku 未執行) 執行 shizuku 命令報 \"缺少 Shizuku 訪問許可權\" 的問題 (現在先等待連線最多 3 秒, 仍未連線時提示 \"Shizuku 未執行或尚未連線\"); 主頁抽屜的 \"Shizuku 許可權\" 項此時顯示 \"未執行或尚未連線\"",
         "Node.js 專案執行期間在編輯器中儲存的原始檔, 執行結束後被還原為執行開始時內容的問題 (現在執行結束時只寫回指令碼自己改動的檔案, 執行期間在外部修改過的檔案不寫回並在日誌中列出)",

@@ -40,6 +40,7 @@
 * `수정` 리스너 실행 시간이 이벤트가 도착하는 간격보다 길 때 (계속 출력하는 shell.spawn 프로세스의 느린 output 이벤트 리스너, files.batchRename 의 진행 콜백 등) setTimeout / setInterval 타이머가 계속 실행되지 않는 문제
 * `수정` 여러 스크립트나 엔진 (engines.execScript 로 시작한 하위 스크립트, Node.js 및 Bun 스크립트, web.enableDisplayCapture 로 getDisplayMedia 를 사용하는 웹 페이지, 접근성 스크린샷을 사용할 수 없을 때 MCP Server / 3-Stove Agent 의 화면 캡처 포함) 가 동시에 화면을 캡처하면 서로 중단시켜 캡처가 실패하고 화면 캡처 권한 대화상자가 반복해서 나타나는 문제 _[`issue #551`](http://issues.autojs6.com/551)_
 * `수정` 일부 시스템 (HyperOS 등) 에서 화면 캡처를 시작한 뒤 다른 화면 미러링이나 화면 녹화 (scrcpy 등) 가 시작, 종료되거나 화면 회전 때 디스플레이를 다시 만들면 captureScreen 이 매번 약 10 초를 기다린 뒤 이전 화면을 반환하는 문제 (이제 프레임이 멈춘 뒤 약 2.5 초 안에 세션을 종료하고 같은 캡처에서 화면 캡처를 다시 요청하며, "프로젝트 미디어 액세스" 가 허용된 경우 확인이 필요 없음)
+* `수정` 비동기 화면 캡처 (requestScreenCapture 의 isAsync 옵션) 를 중지하거나 화면이 회전하거나 다른 화면 캡처 요청으로 대체될 때 AutoJs6 가 가끔 충돌하는 문제
 * `수정` Shizuku 가 실행 중이고 AutoJs6 에 권한을 부여했는데도 첫 shizuku 명령을 실행하기 전까지 shizuku.state 의 hasService 가 계속 false 일 수 있던 문제 (AutoJs6 를 종료한 뒤 다시 열었을 때, Shizuku 가 AutoJs6 보다 늦게 시작되었을 때 등); 이제 shizuku.state, hasService 또는 isOperational 을 읽으면 백그라운드에서 Shizuku 사용자 서비스를 바인딩하며 사용자 서비스 프로세스가 시작되면 (보통 약 2 초) hasService 는 true 가 됨
 * `수정` Shizuku 가 아직 AutoJs6 에 연결되지 않았을 때 (AutoJs6 가 막 시작되었거나 Shizuku 가 실행 중이 아닐 때 등) shizuku 명령을 실행하면 "Shizuku 에 액세스할 수 있는 권한이 없습니다" 라고 보고하던 문제 (이제 최대 3 초 동안 연결을 기다리고, 그래도 연결되지 않으면 "Shizuku 가 실행 중이 아니거나 아직 연결되지 않았습니다" 라고 표시); 홈 드로어의 "Shizuku 권한" 항목은 이때 "실행 중이 아니거나 아직 연결되지 않음" 을 표시
 * `수정` Node.js 프로젝트 실행 중 편집기에서 저장한 소스 파일이 실행 종료 후 실행 시작 시점의 내용으로 되돌아가던 문제 (이제 실행이 끝날 때 스크립트가 직접 변경한 파일만 다시 기록하며, 실행 중 외부에서 수정된 파일은 다시 기록하지 않고 로그에 나열)
