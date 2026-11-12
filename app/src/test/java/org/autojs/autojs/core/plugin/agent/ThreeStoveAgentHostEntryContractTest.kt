@@ -45,7 +45,9 @@ class ThreeStoveAgentHostEntryContractTest {
         val english = translated.getValue("values")
         // The task page and signer prompts, plus the global log line of a plugin request that ended
         // unhandled (feedback-680 P3.2); unavailable states still open Plugin Center instead of a guide.
+        // The summary of the "Open plugin settings" row of its plugin settings page (feedback-680 P12.1).
         assertEquals(setOf("prompt_three_stove_agent_launcher_unavailable", "prompt_three_stove_agent_trust",
+            "summary_plugin_settings_page_three_stove_agent",
             "text_three_stove_agent_link_unavailable") + ThreeStoveAgentUnavailableReason.entries.map {
             "text_three_stove_agent_unavailable_" + it.name.lowercase()
         }, english.keys)
