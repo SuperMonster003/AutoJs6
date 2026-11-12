@@ -171,6 +171,7 @@
     <string name="description_root_record_out_file_type_preference">二進位制檔案: 不可編輯, 副檔名為 \"auto\"\nJavaScript 檔案: 可編輯或直接複製, 副檔名為 \"js\"</string>
     <string name="description_screen_capture_request_delay">申請螢幕捕獲許可權時, 彈出的許可權申請視窗消失時可能存在漸變動畫, 此時如果立即呼叫 `images.captureScreen` 方法, 獲取的螢幕截圖中會出現許可權申請的視窗內容而造成遮擋.\n\n當前設定選項值用於在截圖許可權申請後立即獲取螢幕截圖前增加一個延遲時間 (單位為毫秒), 可用於避免上述遮擋問題.\n\n當前設定選項僅適用於獲取截圖許可權後的首次截圖操作, 後續截圖操作不再受此設定值影響.</string>
     <string name="description_screen_capture_scope">僅適用於 Android 14 及以上版本. 預設申請捕獲整個螢幕, 也可允許在系統授權視窗中選擇單一應用程式或整個螢幕.\n\n僅捕獲單一應用程式可避免其他應用程式的懸浮視窗進入截圖, 但截圖座標可能與螢幕座標不同, 且所選應用程式不可見時畫面可能停止更新.\n\n變更在下次申請螢幕捕獲許可權時生效, 不影響正在進行的捕獲工作階段.</string>
+    <string name="description_screen_capture_sharing">開啟時 (預設), AutoJs6 程序內的全部螢幕捕獲申請者共用一個捕獲工作階段: Rhino 指令碼, execScript 子指令碼, Node.js / Bun 執行, 使用 getDisplayMedia 的網頁, MCP Server 等外掛的截圖備援, 以及螢幕錄影. 第一個申請者彈出系統授權視窗, 之後參數相容的申請者直接加入, 不再彈出視窗; 最後一個參與者結束後工作階段立即釋放.\n\n申請參數與目前工作階段不相容時 (明確指定了不同的方向或尺寸, 或使用 isAsync 非同步幀串流), 新申請者另建工作階段並再次彈出授權視窗, 系統隨即停止目前工作階段, 其參與者在下次截圖時重新申請. 同一時間只能有一個螢幕錄影.\n\n關閉時每個申請者各自申請許可權並建立工作階段, 與 6.8.0 及更早版本相同, 多個申請者會互相中斷. 變更在下次申請時生效, 不影響現有工作階段.</string>
     <string name="description_screen_color_picker">使用已安裝的螢幕取色外掛程式在螢幕任意位置取樣並複製顏色</string>
     <string name="description_server_mode">服務端模式用於讓 AutoJs6 在當前裝置開啟服務並等待外部客戶端連線, 以便進行 [ 指令碼傳輸 / 列印日誌 / 遠端控制 ] 等.\n\nAutoJs6 服務端模式支援兩種連線方式:\n1. 區域網 (LAN)\n2. 安卓除錯橋 (ADB)</string>
     <string name="description_shizuku_access">透過 Shizuku 可以獲得 ADB 特權並使用系統 API</string>
@@ -1178,6 +1179,7 @@
     <string name="summary_record_prompt">錄製開始及停止時顯示提示訊息</string>
     <string name="summary_release_history_preference">檢視發行版本歷史更新記錄與統計資料</string>
     <string name="summary_rhino_java_primitive_wrap">Java 原始型別在指令碼中將被包裝為對應的 Java 物件</string>
+    <string name="summary_screen_capture_sharing">指令碼與引擎共用一個螢幕捕獲工作階段, 只需授權一次</string>
     <string name="summary_server_address_history">曾連接過的伺服端位址, 點擊即可連接</string>
     <string name="summary_stable_mode">增強佈局分析穩定性但降低程式碼相容性 (需重啟無障礙服務)</string>
     <string name="summary_text_launcher_shortcuts">新增快捷方式到啟動器</string>
@@ -3131,6 +3133,18 @@
     <string name="text_scheduled_restart_start_delay">啟動延遲</string>
     <string name="text_screen_capture_request_delay">螢幕捕獲許可權申請延遲</string>
     <string name="text_screen_capture_scope">螢幕捕獲範圍</string>
+    <string name="text_screen_capture_session_reason_async_request">非同步幀串流申請 (isAsync) 不共用工作階段</string>
+    <string name="text_screen_capture_session_reason_async_session">目前工作階段為非同步幀串流工作階段 (isAsync), 不與其他申請者共用</string>
+    <string name="text_screen_capture_session_reason_orientation">方向 %1$s 與目前工作階段的 %2$s 不同</string>
+    <string name="text_screen_capture_session_reason_private_session">目前工作階段建立時螢幕捕獲工作階段共用處於關閉狀態</string>
+    <string name="text_screen_capture_session_reason_scope">捕獲範圍 \"%1$s\" 與目前工作階段的 \"%2$s\" 不同</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">螢幕捕獲工作階段共用已關閉</string>
+    <string name="text_screen_capture_session_reason_size">尺寸 %1$s 與目前工作階段的 %2$s 不同</string>
+    <string name="text_screen_capture_session_reason_size_display">尺寸 %s 與目前工作階段的螢幕尺寸不同</string>
+    <string name="text_screen_capture_session_recording_busy">共用的螢幕捕獲工作階段正由 %s 錄製: 同一時間只能有一個螢幕錄影, 請先停止該錄影或關閉螢幕捕獲工作階段共用</string>
+    <string name="text_screen_capture_session_replaced">螢幕捕獲工作階段已被新的申請取代, 下次截圖時將重新申請</string>
+    <string name="text_screen_capture_session_separate">另建螢幕捕獲工作階段, 目前工作階段將被停止: %s</string>
+    <string name="text_screen_capture_sharing">螢幕捕獲工作階段共用</string>
     <string name="text_screen_color_picker">螢幕取色</string>
     <string name="text_script_change_undone">已還原指令碼修改前的主題色</string>
     <string name="text_script_debugging">指令碼除錯</string>

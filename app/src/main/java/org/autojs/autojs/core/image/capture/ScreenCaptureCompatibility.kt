@@ -84,8 +84,19 @@ object ScreenCaptureCompatibility {
     }
 
     /**
-     * One line for the console and logcat saying why [request] gets a session of its own while [session] is active (T6).
-     * zh-CN: 一行控制台与 logcat 文字, 说明 [session] 活动期间 [request] 为何另建会话 (T6).
+     * A request that gets a session of its own while the session created with [session] is active (D2 / T6): [message] is the English
+     * line of logcat, [ScreenCaptureMessages.separateSession] the localized text of the console (docs/screen-capture/ROADMAP.md P4.2).
+     * zh-CN: 以 [session] 建立的会话活动期间另建会话的申请 (D2 / T6): [message] 是 logcat 的英文行, [ScreenCaptureMessages.separateSession] 是控制台的本地化文字
+     * (docs/screen-capture/ROADMAP.md P4.2).
+     */
+    data class Notice(val reason: Reason, val request: Spec, val session: Spec) {
+        val message: String
+            get() = "Another screen capture session is created and the current one will stop: " + describe(reason, request, session)
+    }
+
+    /**
+     * One English line for logcat saying why [request] gets a session of its own while [session] is active (T6).
+     * zh-CN: 一行英文 logcat 文字, 说明 [session] 活动期间 [request] 为何另建会话 (T6).
      */
     @JvmStatic
     fun describe(reason: Reason, request: Spec, session: Spec): String = when (reason) {

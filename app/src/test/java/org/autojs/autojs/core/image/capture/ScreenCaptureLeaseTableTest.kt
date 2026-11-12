@@ -105,8 +105,8 @@ class ScreenCaptureLeaseTableTest {
             failures += error
         }
 
-        override fun onNotice(message: String) {
-            notices += message
+        override fun onNotice(notice: ScreenCaptureCompatibility.Notice) {
+            notices += notice.message
         }
 
         override fun onSessionStopped(lease: ScreenCaptureLease, replaced: Boolean) {

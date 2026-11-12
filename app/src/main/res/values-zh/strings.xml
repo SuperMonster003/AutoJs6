@@ -170,6 +170,7 @@
     <string name="description_root_record_out_file_type_preference">二进制文件: 不可编辑, 文件扩展名为 \"auto\"\nJavaScript 文件: 可编辑或直接复制, 文件扩展名为 \"js\"</string>
     <string name="description_screen_capture_request_delay">申请屏幕捕获权限时, 弹出的权限申请窗口消失时可能存在渐变动画, 此时如果立即调用 `images.captureScreen` 方法, 获取的屏幕截图中会出现权限申请的窗口内容而造成遮挡.\n\n当前设置选项值用于在截图权限申请后立即获取屏幕截图前增加一个延迟时间 (单位为毫秒), 可用于避免上述遮挡问题.\n\n当前设置选项仅适用于获取截图权限后的首次截图操作, 后续截图操作不再受此设置值影响.</string>
     <string name="description_screen_capture_scope">仅适用于 Android 14 及以上版本. 默认申请捕获整个屏幕, 也可允许在系统授权窗口中选择单个应用或整个屏幕.\n\n仅捕获单个应用可避免其他应用的悬浮窗进入截图, 但截图坐标可能与屏幕坐标不同, 且所选应用不可见时画面可能停止更新.\n\n更改在下次申请屏幕捕获权限时生效, 不影响正在进行的捕获会话.</string>
+    <string name="description_screen_capture_sharing">开启时 (默认), AutoJs6 进程内的全部屏幕捕获申请者共用一个捕获会话: Rhino 脚本, execScript 子脚本, Node.js / Bun 执行, 使用 getDisplayMedia 的网页, MCP Server 等插件的截图回退, 以及录屏. 第一个申请者弹出系统授权窗口, 之后参数兼容的申请者直接加入, 不再弹窗; 最后一个参与者退出后会话立即释放.\n\n申请参数与当前会话不兼容时 (显式指定了不同的方向或尺寸, 或使用 isAsync 异步帧流), 新申请者另建会话并再次弹出授权窗口, 系统随即停止当前会话, 其参与者在下次截图时重新申请. 同一时刻只能有一个录屏.\n\n关闭时每个申请者各自申请权限并建立会话, 与 6.8.0 及之前版本相同, 多个申请者会相互打断. 更改在下次申请时生效, 不影响已有会话.</string>
     <string name="description_screen_color_picker">使用已安装的屏幕取色插件在屏幕任意位置取样并复制颜色</string>
     <string name="description_server_mode">服务端模式用于让 AutoJs6 在当前设备开启服务并等待外部客户端连接, 以便进行 [ 脚本传输 / 打印日志 / 远程控制 ] 等.\n\nAutoJs6 服务端模式支持两种连接方式:\n1. 局域网 (LAN)\n2. 安卓调试桥 (ADB)</string>
     <string name="description_shizuku_access">通过 Shizuku 可以获得 ADB 特权并使用系统 API</string>
@@ -1177,6 +1178,7 @@
     <string name="summary_record_prompt">录制开始及停止时显示提示消息</string>
     <string name="summary_release_history_preference">查看发行版本历史更新记录与统计数据</string>
     <string name="summary_rhino_java_primitive_wrap">Java 原始类型在脚本中将被包装为对应的 Java 对象</string>
+    <string name="summary_screen_capture_sharing">脚本与引擎共用一个屏幕捕获会话, 只需授权一次</string>
     <string name="summary_server_address_history">曾连接过的服务端地址, 点击即可连接</string>
     <string name="summary_stable_mode">增强布局分析稳定性但降低代码兼容性 (需重启无障碍服务)</string>
     <string name="summary_text_launcher_shortcuts">添加快捷方式到启动器</string>
@@ -3131,6 +3133,18 @@
     <string name="text_scheduled_restart_start_delay">启动延迟</string>
     <string name="text_screen_capture_request_delay">屏幕捕获权限申请延迟</string>
     <string name="text_screen_capture_scope">屏幕捕获范围</string>
+    <string name="text_screen_capture_session_reason_async_request">异步帧流申请 (isAsync) 不共用会话</string>
+    <string name="text_screen_capture_session_reason_async_session">当前会话为异步帧流会话 (isAsync), 不与其他申请者共用</string>
+    <string name="text_screen_capture_session_reason_orientation">方向 %1$s 与当前会话的 %2$s 不同</string>
+    <string name="text_screen_capture_session_reason_private_session">当前会话建立时屏幕捕获会话共享处于关闭状态</string>
+    <string name="text_screen_capture_session_reason_scope">捕获范围 \"%1$s\" 与当前会话的 \"%2$s\" 不同</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">屏幕捕获会话共享已关闭</string>
+    <string name="text_screen_capture_session_reason_size">尺寸 %1$s 与当前会话的 %2$s 不同</string>
+    <string name="text_screen_capture_session_reason_size_display">尺寸 %s 与当前会话的屏幕尺寸不同</string>
+    <string name="text_screen_capture_session_recording_busy">共享的屏幕捕获会话正由 %s 录制: 同一时刻只能有一个录屏, 请先停止该录屏或关闭屏幕捕获会话共享</string>
+    <string name="text_screen_capture_session_replaced">屏幕捕获会话已被新的申请替换, 下次截图时将重新申请</string>
+    <string name="text_screen_capture_session_separate">另建屏幕捕获会话, 当前会话将被停止: %s</string>
+    <string name="text_screen_capture_sharing">屏幕捕获会话共享</string>
     <string name="text_screen_color_picker">屏幕取色</string>
     <string name="text_script_change_undone">已恢复脚本修改前的主题色</string>
     <string name="text_script_debugging">脚本调试</string>

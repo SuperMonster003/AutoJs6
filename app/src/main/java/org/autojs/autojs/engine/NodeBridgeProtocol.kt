@@ -1016,7 +1016,7 @@ class AndroidNodeBridgeCapabilityProvider(
     }
     // This execution's lease of the process screen capture session (docs/screen-capture/ROADMAP.md P3.1); Node and Bun share it.
     // zh-CN: 本执行在进程屏幕捕获会话中的租约 (docs/screen-capture/ROADMAP.md P3.1); Node 与 Bun 共用.
-    private val screenCapture = NodeScreenCaptureSession(appContext, "${engineInfo.engineName}:${engineInfo.id}", ::onScreenCaptureStopped)
+    private val screenCapture = NodeScreenCaptureSession(appContext, "${engineInfo.engineName}:${engineInfo.id}", onNotice = ::onScreenCaptureNotice, onStopped = ::onScreenCaptureStopped)
     private val agentHelpersLock = Any()
     private var agentHelpersClosed = false
     private val screenText = lazy { NodeBridgeScreenText(appContext, { screenCapture.captureForFallback() }) }
@@ -2652,6 +2652,20 @@ class AndroidNodeBridgeCapabilityProvider(
     private fun onScreenCaptureStopped(id: String) {
         resourceRegistry.release(id, "media_projection.stopped")
         if (screenCaptureResourceId == id) screenCaptureResourceId = null
+    }
+
+    // Why a request of this execution gets a screen capture session of its own, or that its session was replaced, also goes to the console
+    // of the execution (docs/screen-capture/ROADMAP.md appendix B Q9 (a); the table already wrote it to logcat). Model-facing sessions
+    // (MCP Server, 3-Stove Agent) keep it in logcat only, like the rest of their console output.
+    // zh-CN: 本执行的申请为何另建屏幕捕获会话, 或其会话被替换, 也写入执行的控制台 (docs/screen-capture/ROADMAP.md 附录 B Q9 (a); 会话表已写入 logcat).
+    // 面向模型的会话 (MCP Server, 3-Stove Agent) 与其其他控制台输出一样只留在 logcat.
+    private fun onScreenCaptureNotice(message: String) {
+        if (modelFacingPluginSession) return
+        try {
+            (executionConsole ?: org.autojs.autojs.AutoJs.instance.globalConsole).warn(message)
+        } catch (t: Throwable) {
+            Log.w("NodeScreenCapture", "Failed to print a screen capture notice", t)
+        }
     }
 
     private fun dispatchImage(request: NodeBridgeRequest, callback: (NodeBridgeResponse) -> Unit) {

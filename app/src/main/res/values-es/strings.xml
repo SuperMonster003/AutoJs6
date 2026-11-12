@@ -174,6 +174,7 @@
     <string name="description_root_record_out_file_type_preference">Tipo binario: no editable, con la extensión de archivo \"auto\"\nTipo JavaScript: se puede editar o copiar directamente, con la extensión de archivo \"js\"</string>
     <string name="description_screen_capture_request_delay">Al solicitar el permiso de captura de pantalla, la ventana de solicitud de permiso mostrada puede tener una animación de desvanecimiento al desaparecer. Si se llama a `images.captureScreen` inmediatamente, la captura obtenida puede incluir el contenido de dicha ventana y quedar obstruida.\n\nEl valor de esta opción añade un tiempo de espera (en milisegundos) antes de capturar la pantalla inmediatamente después de obtener el permiso, para evitar el problema de obstrucción descrito.\n\nEsta opción solo se aplica a la primera captura tras obtener el permiso; las capturas posteriores no se verán afectadas por este valor.</string>
     <string name="description_screen_capture_scope">Disponible a partir de Android 14. Por defecto, se captura toda la pantalla. También se puede permitir elegir una sola aplicación o toda la pantalla en el diálogo de permiso del sistema.\n\nLa captura de una sola aplicación puede excluir las ventanas flotantes de otras aplicaciones. Las coordenadas de la imagen pueden diferir de las de la pantalla, y los fotogramas pueden dejar de actualizarse cuando la aplicación compartida está oculta.\n\nLos cambios se aplican en la siguiente solicitud de permiso y no modifican una sesión de captura en curso.</string>
+    <string name="description_screen_capture_sharing">Activado (predeterminado), todos los solicitantes de captura de pantalla del proceso de AutoJs6 comparten una sola sesión de captura: scripts Rhino, scripts secundarios de execScript, ejecuciones de Node.js / Bun, páginas web que usan getDisplayMedia, la captura alternativa de plugins como MCP Server y las grabaciones de pantalla. El primer solicitante muestra el diálogo de permiso del sistema, los solicitantes posteriores con opciones compatibles se unen sin diálogo y la sesión se libera en cuanto sale el último participante.\n\nUn solicitante cuyas opciones no coinciden con la sesión actual (una orientación o un tamaño explícitamente distintos, o un flujo de fotogramas isAsync) crea su propia sesión y vuelve a mostrar el diálogo de permiso. El sistema detiene entonces la sesión actual y sus participantes vuelven a solicitar la captura de pantalla en su siguiente captura. Solo puede haber una grabación de pantalla a la vez.\n\nDesactivado, cada solicitante pide permiso y crea su propia sesión, como en la versión 6.8.0 y anteriores, y los solicitantes se interrumpen entre sí. Los cambios se aplican en la siguiente solicitud y no modifican las sesiones existentes.</string>
     <string name="description_screen_color_picker">Usa el complemento Selector de color de pantalla instalado para tomar muestras y copiar colores de cualquier punto de la pantalla</string>
     <string name="description_server_mode">El modo servidor permite que AutoJs6 inicie un servicio en el dispositivo actual y espere conexiones de clientes externos para realizar [ transferencia de scripts / impresión de registros / control remoto ].\n\nEl modo servidor de AutoJs6 admite dos métodos de conexión:\n1. Red de área local (LAN)\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku te permite obtener privilegios ADB y acceso a las APIs del sistema</string>
@@ -1181,6 +1182,7 @@
     <string name="summary_record_prompt">Mostrar mensaje al iniciar o detener la grabación de un guion</string>
     <string name="summary_release_history_preference">Ver historial de lanzamientos y estadísticas</string>
     <string name="summary_rhino_java_primitive_wrap">Los tipos primitivos de Java se envolverán como objetos Java en los scripts</string>
+    <string name="summary_screen_capture_sharing">Los scripts y los motores comparten una sola sesión de captura de pantalla y piden permiso una sola vez</string>
     <string name="summary_server_address_history">Direcciones de servidor usadas anteriormente, toque una para conectar</string>
     <string name="summary_stable_mode">Análisis de diseño más estable pero peor compatibilidad de código (se necesita reiniciar el servicio de accesibilidad)</string>
     <string name="summary_text_launcher_shortcuts">Añadir accesos directos al lanzador</string>
@@ -3134,6 +3136,18 @@
     <string name="text_scheduled_restart_start_delay">Retraso de inicio</string>
     <string name="text_screen_capture_request_delay">Retraso de solicitud del permiso de captura de pantalla</string>
     <string name="text_screen_capture_scope">Área de captura de pantalla</string>
+    <string name="text_screen_capture_session_reason_async_request">una solicitud asíncrona (isAsync) no comparte sesión</string>
+    <string name="text_screen_capture_session_reason_async_session">la sesión actual es asíncrona (isAsync) y no se comparte</string>
+    <string name="text_screen_capture_session_reason_orientation">la orientación %1$s difiere de la de la sesión actual (%2$s)</string>
+    <string name="text_screen_capture_session_reason_private_session">la sesión actual se creó con el uso compartido de la sesión de captura de pantalla desactivado</string>
+    <string name="text_screen_capture_session_reason_scope">el área de captura \"%1$s\" difiere de la de la sesión actual (\"%2$s\")</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">el uso compartido de la sesión de captura de pantalla está desactivado</string>
+    <string name="text_screen_capture_session_reason_size">el tamaño %1$s difiere del de la sesión actual (%2$s)</string>
+    <string name="text_screen_capture_session_reason_size_display">el tamaño %s difiere del tamaño de pantalla de la sesión actual</string>
+    <string name="text_screen_capture_session_recording_busy">La sesión de captura de pantalla compartida ya está siendo grabada por %s: solo una grabación de pantalla a la vez, detenga primero esa grabación o desactive el uso compartido de la sesión de captura de pantalla</string>
+    <string name="text_screen_capture_session_replaced">La sesión de captura de pantalla fue reemplazada por una solicitud más reciente, la siguiente captura volverá a solicitar la captura de pantalla</string>
+    <string name="text_screen_capture_session_separate">Se crea otra sesión de captura de pantalla y la sesión actual se detendrá: %s</string>
+    <string name="text_screen_capture_sharing">Uso compartido de la sesión de captura de pantalla</string>
     <string name="text_screen_color_picker">Selector de color de pantalla</string>
     <string name="text_script_change_undone">Se ha restaurado el color del tema anterior al cambio del script</string>
     <string name="text_script_debugging">Depuración de scripts</string>

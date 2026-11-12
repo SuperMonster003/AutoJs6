@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-12, 扫描基线: `master@d41b0f3c6` (扫描范围内未提交文件 11 个)
+- 生成日期: 2026-11-12, 扫描基线: `master@739ac2f96` (扫描范围内未提交文件 20 个)
 - 源码路径相对 `app/src/main/java/org/autojs/autojs/` (其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -12,9 +12,9 @@
 | 指标 | 数值 |
 | --- | --- |
 | `key_*` 字符串资源 | 300 (`strings_donottranslate.xml` 298, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
-| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 107 (preferences 47, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
+| 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 108 (preferences 48, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 4) |
 | 设置页中不经字符串资源的字面量键 | 4 (developer_options 1, plugin_center_preferences 3) |
-| 不在设置页的 `key_*` 键 | 193 |
+| 不在设置页的 `key_*` 键 | 192 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
 | 源码字面量键 (不对应 `key_*` 资源) | 131 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
@@ -288,7 +288,7 @@ kind 统计 (`key_*` 资源): Setting 139, State 41, Cache 1, ValueConstant 87, 
 | `key_screen_capture_scope` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:61, ui/settings/PreferencesFragment.kt:31 | Setting | `running` | 屏幕捕获范围 (Android 14+) |
 | `key_screen_capture_scope_entire_screen` | 候选值 `keys_screen_capture_scope` (`key_screen_capture_scope`); 默认值 `default_key_screen_capture_scope` | core/pref/keys/RunningKeys.kt:31 | ValueConstant |  | 候选值, 默认值 |
 | `key_screen_capture_scope_user_choice` | 候选值 `keys_screen_capture_scope` (`key_screen_capture_scope`) | core/pref/keys/RunningKeys.kt:32, core/pref/keys/RunningKeys.kt:92 | ValueConstant |  | 候选值 |
-| `key_screen_capture_sharing` |  | core/pref/keys/RunningKeys.kt:73 | Setting | `running` | 屏幕捕获会话共享 (默认开启; 设置页条目在 screen-capture P4.1) |
+| `key_screen_capture_sharing` | 设置 > 脚本运行 | core/pref/keys/RunningKeys.kt:73 | Setting | `running` | 屏幕捕获会话共享 (默认开启; 设置页条目在 screen-capture P4.1) |
 | `key_script_module_debug_print` | 开发者选项 > 脚本调试 | core/pref/keys/DeveloperKeys.kt:27 | Setting | `developer` | 开关 |
 | `key_script_module_debug_print_disabled_modules` | 开发者选项 > 脚本调试 | core/pref/keys/DeveloperKeys.kt:31 | Setting | `developer` | StringSet |
 | `key_scripts_after_app_restart` |  | core/pref/keys/GeneralKeys.kt:137, util/IntentUtils.kt:440, util/IntentUtils.kt:478 | Excluded |  | 重启前写入, 重启后由 runAfterRestartIfNeeded 消费的一次性交接值 (附录 A.2, Q13 已拍板) |
@@ -480,7 +480,7 @@ kind 统计 (`key_*` 资源): Setting 139, State 41, Cache 1, ValueConstant 87, 
 | `ace_editor_font_ui_preferences` | 登记 `NamedStores.ACE_EDITOR_FONT_UI_PREFERENCES` (core/pref/keys/NamedStores.kt:37) | core/pref/keys/EditorKeyboardKeys.kt:58, core/pref/keys/EditorKeyboardKeys.kt:64, core/pref/keys/EditorKeyboardKeys.kt:71, core/pref/keys/EditorKeyboardKeys.kt:79 等 7 处 | Setting | `editor_keyboard` | 字体选择界面的排序 / 预览 / 变体偏好 (附录 A); P3.2 登记为 NamedStores, 键声明在 EditorKeyboardKeys |
 | `agent_runtime_access` | 排除登记 `NamedStores.AGENT_RUNTIME_ACCESS` (core/pref/keys/NamedStores.kt:152); 字面量 | engine/RuntimeAgentAccessStore.kt:17 | Excluded |  | Agent consent and run ownership bind the current package, UID, signer and installation; never import or export them as portable settings |
 | `autojs.localstorage.*` | 排除登记 `NamedStores.SCRIPT_LOCAL_STORAGES` (core/pref/keys/NamedStores.kt:132); 人工: `.let` 的接收者是 `LocalStorage.NAME_PREFIX + name`; 拼接 | core/storage/LocalStorage.java:28, runtime/api/modules/storages/Storages.kt:41, runtime/api/modules/storages/Storages.kt:54 | Excluded |  | 脚本自己的数据 (附录 A.2) |
-| `autojs.node.storage.*.*.*` | 排除登记 `NamedStores.NODE_SCRIPT_STORAGES` (core/pref/keys/NamedStores.kt:136); 函数 storagePreferencesName (engine/NodeBridgeProtocol.kt:3748) | engine/NodeBridgeProtocol.kt:3633 | Excluded |  | Node.js 运行时 storage 桥的脚本数据, 理由同 `autojs.localstorage.*` (附录 A.2, Q13 (e) 已拍板) |
+| `autojs.node.storage.*.*.*` | 排除登记 `NamedStores.NODE_SCRIPT_STORAGES` (core/pref/keys/NamedStores.kt:136); 函数 storagePreferencesName (engine/NodeBridgeProtocol.kt:3766) | engine/NodeBridgeProtocol.kt:3651 | Excluded |  | Node.js 运行时 storage 桥的脚本数据, 理由同 `autojs.localstorage.*` (附录 A.2, Q13 (e) 已拍板) |
 | `build_apk_config_profiles` | 登记 `NamedStores.BUILD_APK_CONFIG_PROFILES` (core/pref/keys/NamedStores.kt:48) | core/pref/keys/ApkBuildKeys.kt:26, core/pref/keys/ApkBuildKeys.kt:33 | Setting | `apk_build` | APK 构建配置档; P3.3 登记为 NamedStores, 键声明在 ApkBuildKeys |
 | `bun_host_capability_grants` | 登记 `NamedStores.BUN_HOST_CAPABILITY_GRANTS` (core/pref/keys/NamedStores.kt:121) | core/pref/keys/CredentialKeys.kt:55 | Setting | `credentials` | Bun 宿主能力授权, sensitive; P3.4 登记为 NamedStores, 键声明在 CredentialKeys |
 | `device_id_prefs` | 排除登记 `NamedStores.DEVICE_ID_PREFS` (core/pref/keys/NamedStores.kt:128); 常量 SP_NAME (deviceid/DeviceIdProvider.kt:20) | deviceid/DeviceIdProvider.kt:33 | Excluded |  | 设备标识 (附录 A.2) |

@@ -176,6 +176,7 @@
     <string name="description_root_record_out_file_type_preference">النوع الثنائي: غير قابل للتحرير, وامتداد الملف هو \"auto\"\nنوع JavaScript: يمكن تحريره أو نسخه مباشرة, وامتداد الملف هو \"js\"</string>
     <string name="description_screen_capture_request_delay">عند طلب إذن التقاط الشاشة، قد تحتوي نافذة طلب الإذن المنبثقة على حركة تلاشي عند اختفائها. إذا تم استدعاء `images.captureScreen` مباشرةً، فقد تتضمن لقطة الشاشة الناتجة محتوى نافذة طلب الإذن مما يسبب حجبًا.\n\nتضيف قيمة هذا الخيار مدة تأخير (بالمللي ثانية) قبل التقاط الشاشة مباشرةً بعد الحصول على الإذن، وذلك لتجنب مشكلة الحجب المذكورة أعلاه.\n\nينطبق هذا الخيار فقط على أول عملية التقاط بعد الحصول على الإذن؛ أما عمليات الالتقاط اللاحقة فلن تتأثر بهذه القيمة.</string>
     <string name="description_screen_capture_scope">متاح بدءًا من Android 14. يتم التقاط الشاشة بأكملها افتراضيًا, ويمكن أيضًا السماح باختيار تطبيق واحد أو الشاشة بأكملها في نافذة إذن النظام.\n\nيمكن لالتقاط تطبيق واحد استبعاد النوافذ العائمة للتطبيقات الأخرى. قد تختلف إحداثيات الصورة عن إحداثيات الشاشة, وقد تتوقف الإطارات عن التحديث عندما يكون التطبيق المشترك مخفيًا.\n\nتسري التغييرات عند طلب إذن التقاط الشاشة التالي, ولا تؤثر على جلسة الالتقاط الحالية.</string>
+    <string name="description_screen_capture_sharing">عند التفعيل (الافتراضي), يتشارك جميع طالبي التقاط الشاشة في عملية AutoJs6 جلسة التقاط واحدة: النصوص البرمجية لـ Rhino, والنصوص البرمجية الفرعية لـ execScript, وعمليات تنفيذ Node.js / Bun, وصفحات الويب التي تستخدم getDisplayMedia, ولقطة الشاشة الاحتياطية للمكونات الإضافية مثل MCP Server, وتسجيلات الشاشة. يعرض أول طالب نافذة إذن النظام, وينضم الطالبون اللاحقون ذوو الخيارات المتوافقة دون نافذة, وتُحرَّر الجلسة فور مغادرة آخر مشارك.\n\nإذا كانت خيارات الطالب لا تتوافق مع الجلسة الحالية (اتجاه أو حجم مختلف محدد صراحةً, أو تدفق إطارات isAsync), فإنه ينشئ جلسة خاصة به ويعرض نافذة الإذن مرة أخرى. ثم يوقف النظام الجلسة الحالية, ويطلب مشاركوها التقاط الشاشة من جديد عند الالتقاط التالي. لا يمكن تشغيل سوى تسجيل شاشة واحد في كل مرة.\n\nعند الإيقاف, يطلب كل طالب الإذن وينشئ جلسته الخاصة, كما في 6.8.0 والإصدارات السابقة, ويقاطع الطالبون بعضهم بعضًا. تسري التغييرات عند الطلب التالي ولا تؤثر على الجلسات الحالية.</string>
     <string name="description_screen_color_picker">استخدم إضافة منتقي ألوان الشاشة المثبتة لأخذ عينات من الألوان ونسخها من أي مكان على الشاشة</string>
     <string name="description_server_mode">يُستخدم وضع الخادم لتمكين AutoJs6 من تشغيل خدمة على الجهاز الحالي والانتظار لاتصالات عملاء خارجيين لتنفيذ [ نقل السكربتات / طباعة السجلات / التحكم عن بُعد ].\n\nيدعم وضع الخادم في AutoJs6 طريقتين للاتصال:\n1. الشبكة المحلية (LAN)\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">يتيح Shizuku استخدام واجهة برمجة تطبيقات النظام مع امتيازات ADB</string>
@@ -1183,6 +1184,7 @@
     <string name="summary_record_prompt">إظهار الرسالة عند بدء أو إيقاف تسجيل البرنامج النصي</string>
     <string name="summary_release_history_preference">عرض سجل الإصدارات والإحصاءات</string>
     <string name="summary_rhino_java_primitive_wrap">ستُغلَّف الأنواع البدائية في Java ككائنات Java داخل السكربت</string>
+    <string name="summary_screen_capture_sharing">تتشارك النصوص البرمجية والمحركات جلسة التقاط شاشة واحدة ويُطلب الإذن مرة واحدة فقط</string>
     <string name="summary_server_address_history">عناوين الخوادم التي تم الاتصال بها سابقا, انقر للاتصال</string>
     <string name="summary_stable_mode">تحليل تخطيط أكثر استقرارًا ولكن توافق رمز أسوأ (إعادة تشغيل خدمة إمكانية الوصول المطلوبة)</string>
     <string name="summary_text_launcher_shortcuts">أضف اختصارات إلى المشغل</string>
@@ -3136,6 +3138,18 @@
     <string name="text_scheduled_restart_start_delay">تأخير البدء</string>
     <string name="text_screen_capture_request_delay">تأخير طلب إذن التقاط الشاشة</string>
     <string name="text_screen_capture_scope">نطاق التقاط الشاشة</string>
+    <string name="text_screen_capture_session_reason_async_request">الطلب غير المتزامن (isAsync) لا يشارك جلسة</string>
+    <string name="text_screen_capture_session_reason_async_session">الجلسة الحالية غير متزامنة (isAsync) وليست مشتركة</string>
+    <string name="text_screen_capture_session_reason_orientation">الاتجاه %1$s يختلف عن اتجاه الجلسة الحالية (%2$s)</string>
+    <string name="text_screen_capture_session_reason_private_session">أُنشئت الجلسة الحالية بينما كانت مشاركة جلسة التقاط الشاشة متوقفة</string>
+    <string name="text_screen_capture_session_reason_scope">نطاق الالتقاط \"%1$s\" يختلف عن نطاق الجلسة الحالية (\"%2$s\")</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">مشاركة جلسة التقاط الشاشة متوقفة</string>
+    <string name="text_screen_capture_session_reason_size">الحجم %1$s يختلف عن حجم الجلسة الحالية (%2$s)</string>
+    <string name="text_screen_capture_session_reason_size_display">الحجم %s يختلف عن حجم شاشة الجلسة الحالية</string>
+    <string name="text_screen_capture_session_recording_busy">جلسة التقاط الشاشة المشتركة قيد التسجيل بالفعل بواسطة %s: تسجيل شاشة واحد فقط في كل مرة, أوقف ذلك التسجيل أولًا أو أوقف مشاركة جلسة التقاط الشاشة</string>
+    <string name="text_screen_capture_session_replaced">تم استبدال جلسة التقاط الشاشة بطلب أحدث, وسيُطلب التقاط الشاشة من جديد عند الالتقاط التالي</string>
+    <string name="text_screen_capture_session_separate">يتم إنشاء جلسة التقاط شاشة أخرى وستتوقف الجلسة الحالية: %s</string>
+    <string name="text_screen_capture_sharing">مشاركة جلسة التقاط الشاشة</string>
     <string name="text_screen_color_picker">منتقي ألوان الشاشة</string>
     <string name="text_script_change_undone">تمت استعادة لون الموضوع قبل تغيير البرنامج النصي</string>
     <string name="text_script_debugging">تصحيح البرامج النصية</string>

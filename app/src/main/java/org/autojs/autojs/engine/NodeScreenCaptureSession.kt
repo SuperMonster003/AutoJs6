@@ -6,8 +6,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import org.autojs.autojs.core.image.ImageWrapper
+import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease
 import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable
+import org.autojs.autojs.core.image.capture.ScreenCaptureMessages
 import org.autojs.autojs.core.image.capture.ScreenCaptureSessions
 import org.autojs.autojs.core.image.capture.ScreenCapturer
 import org.autojs.autojs.core.record.RecordingStopListener
@@ -44,6 +46,14 @@ internal class NodeScreenCaptureSession(
     private val context: Context,
     /** Who holds the lease, for the logs and the busy message of recordings (for example `nodejs:<execution id>`). zh-CN: 租约持有者, 用于日志与录制占用提示 (例如 `nodejs:<执行 id>`). */
     private val ownerName: String,
+    /**
+     * Receives the localized notices of the session table for the console of the execution (docs/screen-capture/ROADMAP.md appendix B Q9
+     * (a)): why a request of this execution gets a session of its own (D2 / T6) and that its session was replaced by a newer request.
+     * Web pages leave them in logcat (the table writes them there in English).
+     * zh-CN: 接收会话表的本地化提示, 用于执行的控制台 (docs/screen-capture/ROADMAP.md 附录 B Q9 (a)): 本执行的申请为何另建会话 (D2 / T6), 以及其会话被新的申请替换.
+     * 网页只把它们留在 logcat (会话表以英文写入).
+     */
+    private val onNotice: (String) -> Unit = {},
     private val onStopped: (String) -> Unit,
 ) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
@@ -151,12 +161,15 @@ internal class NodeScreenCaptureSession(
             }
         }
 
+        override fun onNotice(notice: ScreenCaptureCompatibility.Notice) = this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.separateSession(notice))
+
         override fun onSessionStopped(lease: ScreenCaptureLease, replaced: Boolean) {
             // Called on the session thread, while a capture of this execution may hold the lock for seconds: continue on the main thread.
             // zh-CN: 在会话线程上调用, 此时本执行的截图可能持有锁达数秒: 转到主线程继续.
             main.post {
                 synchronized(lock) {
                     if (this@NodeScreenCaptureSession.lease !== lease) return@synchronized
+                    if (replaced) this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.replaced())
                     cancelRecording()
                     val stoppedId = id
                     this@NodeScreenCaptureSession.lease = null
@@ -343,12 +356,20 @@ internal class NodeScreenCaptureSession(
         true
     }
 
+    /**
+     * `images.getScreenCaptureOptions` of Node / Bun: the frame size and orientation of the session, with the sharing state at the time of
+     * the call (docs/screen-capture/ROADMAP.md T10): `shared` when another script, execution or page uses the session too, `participants`
+     * the number of its participants. Null without a valid lease of this execution.
+     * zh-CN: Node / Bun 的 `images.getScreenCaptureOptions`: 会话的帧尺寸与方向, 附带调用时刻的共享状态 (docs/screen-capture/ROADMAP.md T10):
+     * 有其他脚本, 执行或网页也在使用该会话时 `shared` 为 true, `participants` 为会话的参与者数. 本执行没有有效租约时为 null.
+     */
     fun captureOptions(): JSONObject? = synchronized(lock) {
+        val held = lease?.takeUnless { closed || !it.isValid } ?: return@synchronized null
         val capture = activeCapturerLocked() ?: return@synchronized null
         val size = capture.captureDimensions
         JSONObject().put("width", size.x).put("height", size.y).put("orientation", when (capture.options.orientation()) {
             ScreenCapturer.ORIENTATION_PORTRAIT -> "portrait"; ScreenCapturer.ORIENTATION_LANDSCAPE -> "landscape"; else -> "auto"
-        })
+        }).put("shared", held.isShared).put("participants", held.participants)
     }
 
     fun recordingStatus(): JSONObject = synchronized(lock) {

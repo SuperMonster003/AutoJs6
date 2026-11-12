@@ -210,13 +210,25 @@ public class ScreenCapturer {
         return ScreenMetrics.getOrientationAwareScreenHeight(mDetectedOrientation);
     }
 
-    public record Options(int width, int height, int orientation, int density, boolean isAsync) {
+    /**
+     * The options of a capturer, which `images.getScreenCaptureOptions` answers. {@code isShared} and {@code participants} are a snapshot of the
+     * shared screen capture session taken by that call (docs/screen-capture/ROADMAP.md T10, see {@link ScreenCaptureLease#options()}): whether another script,
+     * execution or page uses the session too, and the number of its participants; the options a capturer is created with have false / 0.
+     * zh-CN: 采集器的参数, 即 `images.getScreenCaptureOptions` 的返回值. {@code isShared} 与 {@code participants} 是该调用取得的共享屏幕捕获会话快照
+     * (docs/screen-capture/ROADMAP.md T10, 见 {@link ScreenCaptureLease#options()}): 是否有其他脚本, 执行或网页也在使用该会话, 以及会话的参与者数; 创建采集器时使用的参数为 false / 0.
+     */
+    public record Options(int width, int height, int orientation, int density, boolean isAsync, boolean isShared, int participants) {
+
+        public Options(int width, int height, int orientation, int density, boolean isAsync) {
+            this(width, height, orientation, density, isAsync, false, 0);
+        }
+
         @NonNull
         @Override
         public String toString() {
             return MessageFormat.format(
-                    "Options'{'width={0}, height={1}, orientation={2}, density={3}, isAsync={4}'}'",
-                    width, height, orientation, density, isAsync);
+                    "Options'{'width={0}, height={1}, orientation={2}, density={3}, isAsync={4}, isShared={5}, participants={6}'}'",
+                    width, height, orientation, density, isAsync, isShared, participants);
         }
     }
 

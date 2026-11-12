@@ -256,14 +256,12 @@ class ScreenCaptureSession internal constructor(
 
 /**
  * A second recorder asked for the recording slot of a shared screen capture session (D4 / T7); the message is the same for the
- * `video.record` of Rhino, of Node / Bun (3-Slate Studio) and for the `screen.record` of Node.
+ * `video.record` of Rhino, of Node / Bun (3-Slate Studio) and for the `screen.record` of Node, in the app language
+ * ([ScreenCaptureMessages.recordingBusy]).
  * zh-CN: 第二个录制者申请共享屏幕捕获会话的录制槽位 (D4 / T7); Rhino 与 Node / Bun (3-Slate Studio) 的 `video.record` 以及 Node 的 `screen.record`
- * 使用同一条消息.
+ * 使用同一条消息, 语言为应用语言 ([ScreenCaptureMessages.recordingBusy]).
  */
 class ScreenCaptureRecordingBusyException(
     /** Who records already. zh-CN: 已在录制的一方. */
     val ownerName: String,
-) : IllegalStateException(
-    "The shared screen capture session is already being recorded by $ownerName: one screen recording at a time, " +
-            "stop that recording first or turn off screen capture session sharing"
-)
+) : IllegalStateException(ScreenCaptureMessages.recordingBusy(ownerName))

@@ -338,6 +338,14 @@
             app:itemDefaultKey="@string/default_key_screen_capture_scope"
             app:longClickPrompt="@string/description_screen_capture_scope" />
 
+        <org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_screen_capture_sharing"
+            app:defaultValue="true"
+            app:title="@string/text_screen_capture_sharing"
+            app:summary="@string/summary_screen_capture_sharing"
+            app:longClickPrompt="@string/description_screen_capture_sharing" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory

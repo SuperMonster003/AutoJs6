@@ -1,0 +1,85 @@
+package org.autojs.autojs.core.image.capture
+
+import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility.Reason
+import org.autojs.autojs.runtime.api.modules.ScriptMessages
+import org.autojs.autojs6.R
+
+/**
+ * The texts of the shared screen capture session that scripts and executions see (docs/screen-capture/ROADMAP.md P4.2, appendix F):
+ * why a request gets a session of its own (D2 / T6), the notice of a replaced session (T6) and the message of a second screen recording
+ * (D4 / T7). They come from the host's string resources in the app language; without an Android context (JVM unit tests) the English
+ * text of the default `values/strings.xml` is used, which `ScreenCaptureMessagesTest` keeps equal to the resources. The logcat lines of
+ * [ScreenCaptureSessions] stay English ([ScreenCaptureCompatibility.Notice.message]).
+ *
+ * zh-CN: 脚本与执行看到的共享屏幕捕获会话文字 (docs/screen-capture/ROADMAP.md P4.2, 附录 F): 申请另建会话的原因 (D2 / T6), 会话被替换的提示 (T6), 以及第二个录屏的消息
+ * (D4 / T7). 取自宿主字符串资源 (应用语言); 没有 Android Context 时 (JVM 单元测试) 使用默认 `values/strings.xml` 的英文文本, 由 `ScreenCaptureMessagesTest`
+ * 保证与资源一致. [ScreenCaptureSessions] 的 logcat 行保持英文 ([ScreenCaptureCompatibility.Notice.message]).
+ */
+object ScreenCaptureMessages {
+
+    /**
+     * "Another screen capture session is created and the current one will stop: (reason)" for the console of the requester (T6).
+     * zh-CN: 写入申请者控制台的 "另建屏幕捕获会话, 当前会话将被停止: (原因)" (T6).
+     */
+    @JvmStatic
+    fun separateSession(notice: ScreenCaptureCompatibility.Notice): String =
+        resource(R.string.text_screen_capture_session_separate, "Another screen capture session is created and the current one will stop: %s", reason(notice))
+
+    /**
+     * The reason of [notice], in the order of [ScreenCaptureCompatibility.check].
+     * zh-CN: [notice] 的原因, 顺序同 [ScreenCaptureCompatibility.check].
+     */
+    @JvmStatic
+    fun reason(notice: ScreenCaptureCompatibility.Notice): String {
+        val request = notice.request
+        val session = notice.session
+        return when (notice.reason) {
+            Reason.ASYNC_REQUEST -> resource(R.string.text_screen_capture_session_reason_async_request, "an asynchronous request (isAsync) does not share a session")
+            Reason.EXCLUSIVE_SESSION -> resource(R.string.text_screen_capture_session_reason_async_session, "the current session is asynchronous (isAsync) and is not shared")
+            Reason.PRIVATE_SESSION -> resource(R.string.text_screen_capture_session_reason_private_session, "the current session was created while screen capture session sharing was off")
+            Reason.ORIENTATION -> resource(
+                R.string.text_screen_capture_session_reason_orientation, "orientation %1\$s differs from %2\$s of the current session",
+                ScreenCaptureCompatibility.orientationName(request.orientation), ScreenCaptureCompatibility.orientationName(session.orientation),
+            )
+            Reason.SIZE -> when {
+                session.hasExplicitSize -> resource(R.string.text_screen_capture_session_reason_size, "size %1\$s differs from %2\$s of the current session", size(request), size(session))
+                else -> resource(R.string.text_screen_capture_session_reason_size_display, "size %s differs from the display size of the current session", size(request))
+            }
+            Reason.SCOPE -> resource(
+                R.string.text_screen_capture_session_reason_scope, "capture scope \"%1\$s\" differs from \"%2\$s\" of the current session",
+                scope(request.scope), scope(session.scope),
+            )
+            Reason.SHARING_DISABLED -> resource(R.string.text_screen_capture_session_reason_sharing_disabled, "screen capture session sharing is off")
+        }
+    }
+
+    /**
+     * The session of a participant was replaced by a newer request; its next capture requests screen capture again (T6, Q2 / Q7 (a)).
+     * zh-CN: 参与者的会话被新的申请替换; 其下一次截图会重新申请 (T6, Q2 / Q7 (a)).
+     */
+    @JvmStatic
+    fun replaced(): String =
+        resource(R.string.text_screen_capture_session_replaced, "The screen capture session was replaced by a newer request, the next capture requests screen capture again")
+
+    /**
+     * A second recorder asked for the recording slot that [ownerName] holds (D4 / T7).
+     * zh-CN: 第二个录制者申请 [ownerName] 占用着的录制槽位 (D4 / T7).
+     */
+    @JvmStatic
+    fun recordingBusy(ownerName: String): String = resource(
+        R.string.text_screen_capture_session_recording_busy,
+        "The shared screen capture session is already being recorded by %s: one screen recording at a time, stop that recording first or turn off screen capture session sharing",
+        ownerName,
+    )
+
+    private fun size(spec: ScreenCaptureCompatibility.Spec) = "${spec.width}x${spec.height}"
+
+    /** The entry of the setting "screen capture scope" for a scope of [ScreenCaptureSessions.spec]. zh-CN: [ScreenCaptureSessions.spec] 的捕获范围对应的设置项名称. */
+    private fun scope(scope: String?): String = when (scope) {
+        "entire_screen" -> resource(R.string.entry_screen_capture_scope_entire_screen, "Entire screen")
+        "user_choice" -> resource(R.string.entry_screen_capture_scope_user_choice, "Choose when requesting (single app or entire screen)")
+        else -> scope.toString()
+    }
+
+    private fun resource(id: Int, fallback: String, vararg args: Any?): String = ScriptMessages.resource(id, fallback, *args)
+}

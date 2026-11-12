@@ -169,6 +169,7 @@
     <string name="description_root_record_out_file_type_preference">Binary type: non-editable, with the file extension \"auto\"\nJavaScript type: can be edited or copied directly, with the file extension \"js\"</string>
     <string name="description_screen_capture_request_delay">When requesting screen capture permission, the permission request window may include a fade-out animation when it disappears. If `images.captureScreen` is called immediately, the captured screenshot may contain the permission request window content and be obstructed.\n\nThe current option value adds a delay (in milliseconds) before capturing the screen immediately after permission is granted, which can be used to avoid the obstruction issue described above.\n\nThis option only applies to the first screenshot after screen capture permission is granted; subsequent screenshots are not affected by this value.</string>
     <string name="description_screen_capture_scope">On Android 14 and later, capture the entire screen by default, or let the system permission dialog offer a choice of a single app or the entire screen.\n\nSingle-app capture can exclude floating windows from other apps. Its image coordinates may differ from screen coordinates, and frames may stop updating when the shared app is hidden.\n\nChanges take effect on the next permission request; an active capture session is not changed.</string>
+    <string name="description_screen_capture_sharing">When on (default), all screen capture requesters in the AutoJs6 process share one capture session: Rhino scripts, execScript child scripts, Node.js / Bun executions, web pages using getDisplayMedia, the screenshot fallback of plugins such as MCP Server, and screen recordings. The first requester shows the system permission dialog, later requesters with compatible options join without a dialog, and the session is released as soon as the last participant leaves.\n\nA requester whose options do not match the current session (an explicitly different orientation or size, or an isAsync frame stream) creates a session of its own and shows the permission dialog again. The system then stops the current session, and its participants request screen capture again on their next capture. Only one screen recording can run at a time.\n\nWhen off, every requester asks for permission and creates its own session, as in 6.8.0 and earlier, and the requesters interrupt each other. Changes take effect on the next request; existing sessions are not changed.</string>
     <string name="description_screen_color_picker">Use the installed Screen Color Picker plugin to sample and copy colors anywhere on the screen</string>
     <string name="description_server_mode">Server mode allows AutoJs6 to start a service on the current device and wait for external client connections for [ script transfer / log printing / remote control ].\n\nAutoJs6 server mode supports two connection methods:\n1. LAN\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku makes it possible to uses system API with ADB privileges</string>
@@ -1176,6 +1177,7 @@
     <string name="summary_record_prompt">Show message when starting or stopping recording a script</string>
     <string name="summary_release_history_preference">View release history and statistics</string>
     <string name="summary_rhino_java_primitive_wrap">Java primitive types will be wrapped as Java objects in scripts</string>
+    <string name="summary_screen_capture_sharing">Scripts and engines share one screen capture session and ask for permission once</string>
     <string name="summary_server_address_history">Server addresses connected before, tap one to connect</string>
     <string name="summary_stable_mode">More stable layout analysis but worse code compatibility (a11y service restarting needed)</string>
     <string name="summary_text_launcher_shortcuts">Add shortcuts to launcher</string>
@@ -3130,6 +3132,18 @@
     <string name="text_scheduled_restart_start_delay">Start delay</string>
     <string name="text_screen_capture_request_delay">Screen capture permission request delay</string>
     <string name="text_screen_capture_scope">Screen capture scope</string>
+    <string name="text_screen_capture_session_reason_async_request">an asynchronous request (isAsync) does not share a session</string>
+    <string name="text_screen_capture_session_reason_async_session">the current session is asynchronous (isAsync) and is not shared</string>
+    <string name="text_screen_capture_session_reason_orientation">orientation %1$s differs from %2$s of the current session</string>
+    <string name="text_screen_capture_session_reason_private_session">the current session was created while screen capture session sharing was off</string>
+    <string name="text_screen_capture_session_reason_scope">capture scope \"%1$s\" differs from \"%2$s\" of the current session</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">screen capture session sharing is off</string>
+    <string name="text_screen_capture_session_reason_size">size %1$s differs from %2$s of the current session</string>
+    <string name="text_screen_capture_session_reason_size_display">size %s differs from the display size of the current session</string>
+    <string name="text_screen_capture_session_recording_busy">The shared screen capture session is already being recorded by %s: one screen recording at a time, stop that recording first or turn off screen capture session sharing</string>
+    <string name="text_screen_capture_session_replaced">The screen capture session was replaced by a newer request, the next capture requests screen capture again</string>
+    <string name="text_screen_capture_session_separate">Another screen capture session is created and the current one will stop: %s</string>
+    <string name="text_screen_capture_sharing">Screen capture session sharing</string>
     <string name="text_screen_color_picker">Screen color picker</string>
     <string name="text_script_change_undone">The theme color before the script change is restored</string>
     <string name="text_script_debugging">Script debugging</string>

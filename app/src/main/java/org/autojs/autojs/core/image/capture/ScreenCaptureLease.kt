@@ -43,6 +43,15 @@ class ScreenCaptureLease internal constructor(
         get() = participants > 1
 
     /**
+     * What `images.getScreenCaptureOptions` answers (docs/screen-capture/ROADMAP.md T10): the options of the session's capturer with the
+     * sharing state of this lease at the time of the call; null when the lease is no longer valid or the session has no capturer.
+     * zh-CN: `images.getScreenCaptureOptions` 的返回值 (docs/screen-capture/ROADMAP.md T10): 会话采集器的参数, 附带本租约在调用时刻的共享状态; 租约已失效或会话没有采集器时为 null.
+     */
+    fun options(): ScreenCapturer.Options? = session.options?.takeIf { isValid }?.let {
+        ScreenCapturer.Options(it.width(), it.height(), it.orientation(), it.density(), it.isAsync, isShared, participants)
+    }
+
+    /**
      * See [ScreenCaptureSession.capture]; null when the lease is no longer valid.
      * zh-CN: 见 [ScreenCaptureSession.capture]; 租约已失效时返回 null.
      */

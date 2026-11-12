@@ -176,6 +176,7 @@
     <string name="description_root_record_out_file_type_preference">바이너리 유형: 편집 불가능, 파일 확장자는 \"auto\"\nJavaScript 유형: 파일 확장자가 \"js\"인 경우 직접 편집하거나 복사할 수 있습니다.</string>
     <string name="description_screen_capture_request_delay">화면 캡처 권한을 요청할 때 표시되는 권한 요청 창은 사라질 때 페이드 등의 전환 애니메이션이 있을 수 있습니다. 이때 `images.captureScreen` 메서드를 즉시 호출하면, 얻은 스크린샷에 권한 요청 창의 내용이 포함되어 화면이 가려질 수 있습니다.\n\n이 설정 값은 권한을 획득한 직후 첫 스크린샷을 캡처하기 전에 지연 시간(밀리초)을 추가하여, 위와 같은 가림 문제를 방지하는 데 사용할 수 있습니다.\n\n이 설정은 권한 획득 후 첫 번째 캡처에만 적용되며, 이후 캡처에는 더 이상 영향을 주지 않습니다.</string>
     <string name="description_screen_capture_scope">Android 14 이상에서만 사용할 수 있습니다. 기본적으로 전체 화면을 캡처하며, 시스템 권한 대화상자에서 단일 앱 또는 전체 화면을 선택하도록 설정할 수도 있습니다.\n\n단일 앱 캡처는 다른 앱의 플로팅 창을 캡처 이미지에서 제외할 수 있습니다. 다만 이미지 좌표가 화면 좌표와 다를 수 있으며, 공유 중인 앱이 보이지 않으면 화면 갱신이 중지될 수 있습니다.\n\n변경 사항은 다음 화면 캡처 권한 요청부터 적용되며, 진행 중인 캡처 세션에는 영향을 주지 않습니다.</string>
+    <string name="description_screen_capture_sharing">켜면 (기본값) AutoJs6 프로세스 안의 모든 화면 캡처 요청자가 하나의 캡처 세션을 공유합니다: Rhino 스크립트, execScript 하위 스크립트, Node.js / Bun 실행, getDisplayMedia를 사용하는 웹 페이지, MCP Server 등 플러그인의 스크린샷 대체 경로, 화면 녹화. 첫 번째 요청자가 시스템 권한 대화상자를 표시하고, 이후 옵션이 호환되는 요청자는 대화상자 없이 참여합니다. 마지막 참여자가 나가면 세션은 즉시 해제됩니다.\n\n요청 옵션이 현재 세션과 호환되지 않으면 (다른 방향이나 크기를 명시적으로 지정했거나 isAsync 비동기 프레임 스트림을 사용하는 경우) 새 요청자는 자체 세션을 만들고 권한 대화상자를 다시 표시합니다. 시스템은 현재 세션을 중지하며, 그 참여자는 다음 캡처 때 화면 캡처를 다시 요청합니다. 화면 녹화는 한 번에 하나만 실행할 수 있습니다.\n\n끄면 각 요청자가 각자 권한을 요청하고 세션을 만듭니다. 6.8.0 이하와 같은 동작이며, 요청자끼리 서로 중단시킵니다. 변경 사항은 다음 요청부터 적용되며 기존 세션에는 영향을 주지 않습니다.</string>
     <string name="description_screen_color_picker">설치된 화면 색상 선택기 플러그인으로 화면 어디서나 색상을 추출하고 복사합니다</string>
     <string name="description_server_mode">서버 모드는 AutoJs6 가 현재 기기에서 서비스를 실행하고 외부 클라이언트 연결을 대기하여 [ 스크립트 전송 / 로그 출력 / 원격 제어 ] 등을 수행할 수 있도록 합니다.\n\nAutoJs6 서버 모드는 두 가지 연결 방식을 지원합니다:\n1. LAN\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku 를 사용하면 ADB 권한과 시스템 API 에 대한 액세스 권한을 얻을 수 있습니다</string>
@@ -1183,6 +1184,7 @@
     <string name="summary_record_prompt">스크립트 기록을 시작하거나 중지할 때 메시지 표시</string>
     <string name="summary_release_history_preference">릴리스 기록과 통계를 보기</string>
     <string name="summary_rhino_java_primitive_wrap">Java 원시 타입이 스크립트에서 Java 객체로 래핑됩니다</string>
+    <string name="summary_screen_capture_sharing">스크립트와 엔진이 하나의 화면 캡처 세션을 공유하므로 권한은 한 번만 허용하면 됩니다</string>
     <string name="summary_server_address_history">이전에 연결한 서버 주소, 탭하여 연결</string>
     <string name="summary_stable_mode">보다 안정적인 레이아웃 분석이지만 더 나쁜 코드 호환성 (접근성 서비스 재시작 필요)</string>
     <string name="summary_text_launcher_shortcuts">런처에 바로 가기 추가</string>
@@ -3136,6 +3138,18 @@
     <string name="text_scheduled_restart_start_delay">시작 지연</string>
     <string name="text_screen_capture_request_delay">화면 캡처 권한 요청 지연</string>
     <string name="text_screen_capture_scope">화면 캡처 범위</string>
+    <string name="text_screen_capture_session_reason_async_request">비동기 프레임 스트림 요청 (isAsync)은 세션을 공유하지 않습니다</string>
+    <string name="text_screen_capture_session_reason_async_session">현재 세션은 비동기 프레임 스트림 세션 (isAsync)이므로 공유되지 않습니다</string>
+    <string name="text_screen_capture_session_reason_orientation">방향이 현재 세션과 다릅니다 (요청 %1$s, 현재 세션 %2$s)</string>
+    <string name="text_screen_capture_session_reason_private_session">현재 세션은 화면 캡처 세션 공유가 꺼져 있을 때 만들어졌습니다</string>
+    <string name="text_screen_capture_session_reason_scope">캡처 범위가 현재 세션과 다릅니다 (요청 \"%1$s\", 현재 세션 \"%2$s\")</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">화면 캡처 세션 공유가 꺼져 있습니다</string>
+    <string name="text_screen_capture_session_reason_size">크기가 현재 세션과 다릅니다 (요청 %1$s, 현재 세션 %2$s)</string>
+    <string name="text_screen_capture_session_reason_size_display">크기가 현재 세션의 화면 크기와 다릅니다 (요청 %s)</string>
+    <string name="text_screen_capture_session_recording_busy">공유 화면 캡처 세션을 이미 녹화하는 중입니다 (%s): 화면 녹화는 한 번에 하나만 가능합니다. 먼저 해당 녹화를 중지하거나 화면 캡처 세션 공유를 끄세요</string>
+    <string name="text_screen_capture_session_replaced">화면 캡처 세션이 새 요청으로 대체되었습니다. 다음 캡처 때 화면 캡처를 다시 요청합니다</string>
+    <string name="text_screen_capture_session_separate">별도의 화면 캡처 세션을 만들며 현재 세션은 중지됩니다: %s</string>
+    <string name="text_screen_capture_sharing">화면 캡처 세션 공유</string>
     <string name="text_screen_color_picker">화면 색상 선택기</string>
     <string name="text_script_change_undone">스크립트 변경 전의 테마 색상으로 되돌렸습니다</string>
     <string name="text_script_debugging">스크립트 디버깅</string>

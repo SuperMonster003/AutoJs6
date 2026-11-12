@@ -77,8 +77,8 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
 
         fun onFailed(error: Throwable)
 
-        /** Another session is created while one is active (D2); [message] says why (T6). zh-CN: 已有活动会话时另建会话 (D2); [message] 说明原因 (T6). */
-        fun onNotice(message: String) {}
+        /** Another session is created while one is active (D2); [notice] says why (T6). zh-CN: 已有活动会话时另建会话 (D2); [notice] 说明原因 (T6). */
+        fun onNotice(notice: ScreenCaptureCompatibility.Notice) {}
 
         /** The system stopped the session of [lease]; [replaced] when a newer request caused it (T6). zh-CN: 系统停止了 [lease] 的会话; 由更新的申请引起时 [replaced] 为 true (T6). */
         fun onSessionStopped(lease: ScreenCaptureLease, replaced: Boolean) {}
@@ -152,7 +152,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         var granted: ScreenCaptureLease? = null
         var joined: Pending? = null
         var created: Pending? = null
-        var notice: String? = null
+        var notice: ScreenCaptureCompatibility.Notice? = null
         synchronized(lock) {
             val session = if (sharing) sessions.keys.lastOrNull { !it.isEnded && joinable(request.spec, it.spec, it.isShareable) } else null
             if (session != null) {
@@ -167,8 +167,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
             sessions.keys.lastOrNull { !it.isEnded }?.let { current ->
                 val reason = ScreenCaptureCompatibility.check(request.spec, current.spec, current.isShareable)
                     ?.takeIf { sharing } ?: ScreenCaptureCompatibility.Reason.SHARING_DISABLED
-                notice = "Another screen capture session is created and the current one will stop: " +
-                        ScreenCaptureCompatibility.describe(reason, request.spec, current.spec)
+                notice = ScreenCaptureCompatibility.Notice(reason, request.spec, current.spec)
             }
             created = Pending(++lastId, request.spec, sharing && !request.spec.isAsync, sessions.keys.toList()).also {
                 it.waiters += waiter
@@ -186,7 +185,7 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         }
         val pending = checkNotNull(created)
         notice?.let {
-            backend.log("${request.ownerName}: $it")
+            backend.log("${request.ownerName}: ${it.message}")
             callback.onNotice(it)
         }
         backend.log("${request.ownerName} requests session ${pending.id} (${pending.spec})")

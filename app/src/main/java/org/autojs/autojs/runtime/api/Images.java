@@ -25,8 +25,10 @@ import org.autojs.autojs.core.image.ImageWrapper;
 import org.autojs.autojs.core.image.RhinoColorFinder;
 import org.autojs.autojs.core.image.Shootable;
 import org.autojs.autojs.core.image.TemplateMatching;
+import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable;
+import org.autojs.autojs.core.image.capture.ScreenCaptureMessages;
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester;
 import org.autojs.autojs.core.image.capture.ScreenCaptureSession;
 import org.autojs.autojs.core.image.capture.ScreenCaptureSessions;
@@ -400,14 +402,14 @@ public class Images {
         }
 
         @Override
-        public void onNotice(@NonNull String message) {
-            warnScreenCapture(message);
+        public void onNotice(@NonNull ScreenCaptureCompatibility.Notice notice) {
+            warnScreenCapture(ScreenCaptureMessages.separateSession(notice));
         }
 
         @Override
         public void onSessionStopped(@NonNull ScreenCaptureLease lease, boolean replaced) {
             if (replaced) {
-                warnScreenCapture("The screen capture session was replaced by a newer request, the next capture requests screen capture again");
+                warnScreenCapture(ScreenCaptureMessages.replaced());
             }
         }
     }
@@ -1439,11 +1441,17 @@ public class Images {
         return mScreenCaptureLease;
     }
 
+    /**
+     * The options of this script's screen capture session with the sharing state at the time of the call (docs/screen-capture/ROADMAP.md
+     * T10): isShared when another script, execution or page uses the session too, participants the number of its participants.
+     * zh-CN: 本脚本屏幕捕获会话的参数, 附带调用时刻的共享状态 (docs/screen-capture/ROADMAP.md T10): 有其他脚本, 执行或网页也在使用该会话时 isShared 为 true,
+     * participants 为会话的参与者数.
+     */
     @Nullable
     public ScreenCapturer.Options getScreenCaptureOptions() {
         synchronized (this) {
             ScreenCaptureLease lease = mScreenCaptureLease;
-            return lease != null && lease.isValid() ? lease.getSession().getOptions() : null;
+            return lease != null ? lease.options() : null;
         }
     }
 

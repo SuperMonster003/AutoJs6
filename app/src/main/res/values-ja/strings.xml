@@ -175,6 +175,7 @@
     <string name="description_root_record_out_file_type_preference">バイナリタイプ: 編集不可, ファイル拡張子は \"auto\"\nJavaScript タイプ: 直接編集またはコピー可能, ファイル拡張子は \"js\"</string>
     <string name="description_screen_capture_request_delay">画面キャプチャ権限を要求する際, 表示される権限リクエスト画面が閉じるときにフェード等のアニメーションが発生する場合があります. この直後に `images.captureScreen` を呼び出すと, 取得したスクリーンショットに権限リクエスト画面の内容が写り込み, 遮蔽が発生することがあります. \n\nこの設定値は, 権限取得直後に最初のスクリーンショットを取得する前に遅延時間 (ミリ秒) を追加し, 上記の遮蔽問題を回避するために使用します. \n\nこの設定は権限取得後の最初のスクリーンショットにのみ適用され, 以降のスクリーンショットには影響しません.</string>
     <string name="description_screen_capture_scope">Android 14 以降でのみ利用できます. デフォルトでは画面全体をキャプチャしますが, システムの権限ダイアログで単一アプリまたは画面全体を選択できるようにも設定できます.\n\n単一アプリのキャプチャでは, 他のアプリのフローティングウィンドウを画像から除外できます. ただし, 画像の座標が画面の座標と異なる場合があり, 共有中のアプリが非表示になると画像の更新が停止する場合があります.\n\n変更は次回の画面キャプチャ権限要求時に適用され, 現在のキャプチャセッションには影響しません.</string>
+    <string name="description_screen_capture_sharing">オンの場合 (デフォルト), AutoJs6 プロセス内のすべての画面キャプチャ要求元が 1 つのキャプチャセッションを共有します: Rhino スクリプト, execScript の子スクリプト, Node.js / Bun の実行, getDisplayMedia を使う Web ページ, MCP Server などのプラグインのスクリーンショットのフォールバック, および画面録画. 最初の要求元がシステムの権限ダイアログを表示し, その後オプションに互換性のある要求元はダイアログなしで参加します. 最後の参加者が終了するとセッションはすぐに解放されます.\n\n要求のオプションが現在のセッションと互換性がない場合 (異なる向きやサイズを明示的に指定した, または isAsync の非同期フレームストリームを使う), 新しい要求元は独自のセッションを作成して権限ダイアログを再び表示します. システムは現在のセッションを停止し, その参加者は次回のキャプチャ時に画面キャプチャを再要求します. 画面録画は同時に 1 つだけ実行できます.\n\nオフの場合, 各要求元がそれぞれ権限を要求してセッションを作成します. 6.8.0 以前と同じ動作で, 要求元どうしが互いに中断し合います. 変更は次回の要求から適用され, 既存のセッションには影響しません.</string>
     <string name="description_screen_color_picker">インストール済みの画面カラーピッカープラグインを使用して画面上の色を採取しコピーします</string>
     <string name="description_server_mode">サーバーモードは, AutoJs6 が端末上でサービスを起動して外部クライアントからの接続を待ち, [ スクリプト転送 / ログ出力 / リモート制御 ] などを行うための機能です.\n\nAutoJs6 のサーバーモードは 2 つの接続方式に対応しています:\n1. LAN\n2. Android Debug Bridge (ADB)</string>
     <string name="description_shizuku_access">Shizuku を使用すると, ADB 権限を取得し, システム API にアクセスできるようになります</string>
@@ -1182,6 +1183,7 @@
     <string name="summary_record_prompt">スクリプトの録音を開始または停止するときにメッセージを表示する</string>
     <string name="summary_release_history_preference">リリース履歴と統計を表示</string>
     <string name="summary_rhino_java_primitive_wrap">Java のプリミティブ型はスクリプト内で Java オブジェクトとしてラップされます</string>
+    <string name="summary_screen_capture_sharing">スクリプトとエンジンが 1 つの画面キャプチャセッションを共有し, 権限の許可は 1 回で済みます</string>
     <string name="summary_server_address_history">以前に接続したサーバーアドレス, タップして接続</string>
     <string name="summary_stable_mode">レイアウト解析はより安定するが, コードの互換性は低下 (アクセシビリティサービスの再起動が必要)</string>
     <string name="summary_text_launcher_shortcuts">ランチャーへのショートカットの追加</string>
@@ -3135,6 +3137,18 @@
     <string name="text_scheduled_restart_start_delay">開始遅延</string>
     <string name="text_screen_capture_request_delay">画面キャプチャ権限リクエスト遅延</string>
     <string name="text_screen_capture_scope">画面キャプチャの範囲</string>
+    <string name="text_screen_capture_session_reason_async_request">非同期フレームストリームの要求 (isAsync) はセッションを共有しません</string>
+    <string name="text_screen_capture_session_reason_async_session">現在のセッションは非同期フレームストリームのセッション (isAsync) で, 共有されません</string>
+    <string name="text_screen_capture_session_reason_orientation">向き %1$s が現在のセッションの %2$s と異なります</string>
+    <string name="text_screen_capture_session_reason_private_session">現在のセッションは画面キャプチャセッションの共有がオフのときに作成されました</string>
+    <string name="text_screen_capture_session_reason_scope">キャプチャ範囲 \"%1$s\" が現在のセッションの \"%2$s\" と異なります</string>
+    <string name="text_screen_capture_session_reason_sharing_disabled">画面キャプチャセッションの共有はオフです</string>
+    <string name="text_screen_capture_session_reason_size">サイズ %1$s が現在のセッションの %2$s と異なります</string>
+    <string name="text_screen_capture_session_reason_size_display">サイズ %s が現在のセッションの画面サイズと異なります</string>
+    <string name="text_screen_capture_session_recording_busy">共有の画面キャプチャセッションは %s が録画中です: 画面録画は同時に 1 つだけです. 先にその録画を停止するか, 画面キャプチャセッションの共有をオフにしてください</string>
+    <string name="text_screen_capture_session_replaced">画面キャプチャセッションは新しい要求に置き換えられました. 次回のキャプチャ時に画面キャプチャを再要求します</string>
+    <string name="text_screen_capture_session_separate">別の画面キャプチャセッションを作成し, 現在のセッションは停止されます: %s</string>
+    <string name="text_screen_capture_sharing">画面キャプチャセッションの共有</string>
     <string name="text_screen_color_picker">画面カラーピッカー</string>
     <string name="text_script_change_undone">スクリプトによる変更前のテーマカラーに戻しました</string>
     <string name="text_script_debugging">スクリプトのデバッグ</string>
