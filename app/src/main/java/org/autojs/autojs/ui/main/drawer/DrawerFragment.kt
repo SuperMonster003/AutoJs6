@@ -591,7 +591,26 @@ open class DrawerFragment : Fragment() {
         )
 
         mShizukuAccessItem = DrawerMenuToggleableItem(
-            helper = ShizukuPermission(mContext),
+            helper = object : ShizukuPermission(mContext) {
+
+                // The switch is off both when AutoJs6 is not granted and when the binder of the Shizuku server has not been
+                // received (Shizuku is not running, or has not connected to this process yet), while the Shizuku app may
+                // show AutoJs6 as granted; the subtitle tells the second apart (docs/feedback-680/ROADMAP.md D13).
+                // zh-CN: AutoJs6 未获授权时与尚未收到 Shizuku 服务端 binder 时 (Shizuku 未运行, 或尚未与本进程连接) 开关都是关闭的, 而后者 Shizuku
+                // 应用里可能显示已授权; 副标题用于区分后者 (docs/feedback-680/ROADMAP.md D13).
+                override fun refreshSubtitle(aimState: Boolean) {
+                    val subtitle = when {
+                        !WrappedShizuku.isRunning() && WrappedShizuku.isInstalled(context) -> context.getString(R.string.text_not_running_or_not_connected_yet)
+                        else -> null
+                    }
+                    if (mShizukuAccessItem.subtitle != subtitle) {
+                        mShizukuAccessItem.subtitle = subtitle
+                        /* To refresh subtitle view. */
+                        mShizukuAccessItem.isChecked = mShizukuAccessItem.isChecked
+                    }
+                }
+
+            },
             icon = R.drawable.ic_app_shizuku_representative,
             title = R.string.text_shizuku_access,
             descriptionRes = R.string.description_shizuku_access,

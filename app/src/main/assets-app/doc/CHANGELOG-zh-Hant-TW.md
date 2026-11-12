@@ -35,6 +35,8 @@
 * `修復` events 模組的按鍵 / 觸控 / 手勢 / 通知 / Toast 事件監聽器在 UI 執行緒而非指令碼主執行緒執行, 導致其中呼叫 click 時應用程式無回應, 呼叫 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修復` currentPackage / currentActivity / currentComponent 在返回桌面或從最近任務返回應用程式後, 一段時間內仍回傳之前的應用程式或桌面的問題 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修復` 監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 行程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回呼), setTimeout / setInterval 定時器一直不執行的問題
+* `修復` Shizuku 已執行並已授權時, shizuku.state 的 hasService 在執行第一條 shizuku 命令之前可能一直為 false 的問題 (如結束 AutoJs6 後重新開啟, 或 Shizuku 晚於 AutoJs6 啟動); 現在讀取 shizuku.state, hasService 或 isOperational 時即在背景繫結 Shizuku 使用者服務, 使用者服務行程啟動後 (通常約 2 秒) 變為 true
+* `修復` Shizuku 尚未與 AutoJs6 連線時 (如 AutoJs6 剛啟動或 Shizuku 未執行) 執行 shizuku 命令報 "缺少 Shizuku 訪問許可權" 的問題 (現在先等待連線最多 3 秒, 仍未連線時提示 "Shizuku 未執行或尚未連線"); 主頁抽屜的 "Shizuku 許可權" 項此時顯示 "未執行或尚未連線"
 * `修復` Node.js 專案執行期間在編輯器中儲存的原始檔, 執行結束後被還原為執行開始時內容的問題 (現在執行結束時只寫回指令碼自己改動的檔案, 執行期間在外部修改過的檔案不寫回並在日誌中列出)
 * `修復` 外掛中心及其子頁面從外掛圖示開始滑動清單或切換首頁分頁時誤觸發長按操作的問題
 * `修復` 外掛中心新安裝的外掛在自動啟用完成前開關顯示為關閉, 若 AutoJs6 此時被結束 (如強制停止或被系統回收), 該外掛之後一直保持關閉的問題

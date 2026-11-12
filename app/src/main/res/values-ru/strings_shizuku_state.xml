@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_shizuku_is_not_running_or_not_connected_yet">Shizuku не запущен или ещё не подключён (откройте приложение Shizuku, убедитесь, что его служба запущена, и повторите попытку позже)</string>
+    <string name="text_not_running_or_not_connected_yet">Не запущен или ещё не подключён</string>
+</resources>

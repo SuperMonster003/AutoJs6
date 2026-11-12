@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_shizuku_is_not_running_or_not_connected_yet">Shizuku is not running or not connected yet (open the Shizuku app to check that its service has started, then try again later)</string>
+    <string name="text_not_running_or_not_connected_yet">Not running or not connected yet</string>
+</resources>

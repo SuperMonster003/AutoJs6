@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import androidx.annotation.VisibleForTesting
@@ -34,6 +35,7 @@ import java.lang.reflect.Method
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.autojs.autojs.runtime.api.AbstractShell.Result as ShellResult
 
 /**
@@ -42,18 +44,29 @@ import org.autojs.autojs.runtime.api.AbstractShell.Result as ShellResult
 object WrappedShizuku {
 
     @JvmField
+    @Volatile
     var service: IUserService? = null
 
     private const val TAG = "WrappedShizuku"
     private const val SERVICE_BIND_TIMEOUT_MILLIS = 10_000L
 
+    // The Shizuku server sends its binder when a process of AutoJs6 comes to the foreground, so a command run right after
+    // the process starts may come before it (docs/feedback-680/ROADMAP.md D13).
+    // zh-CN: Shizuku 服务端在 AutoJs6 的进程进入前台时才发送 binder, 因此进程刚启动时执行的命令可能早于 binder 到达 (docs/feedback-680/ROADMAP.md D13).
+    private const val BINDER_WAIT_TIMEOUT_MILLIS = 3_000L
+
     private val mRequestCode = when {
         isInrt -> "shizuku-request-code-inrt".hashCode()
         else -> "shizuku-request-code".hashCode()
     }
+
+    @Volatile
     private var mHasBinder = false
 
     private val mServiceWaiters = CopyOnWriteArrayList<CountDownLatch>()
+    private val mBinderWaiters = CopyOnWriteArrayList<CountDownLatch>()
+
+    private val mBackgroundBindGate = ShizukuServiceBindGate(SERVICE_BIND_TIMEOUT_MILLIS)
 
     // Lives as long as this process: the user service exits once it dies (docs/shizuku-oom/ROADMAP.md D5 / T4).
     // zh-CN: 与本进程同生命周期: 它死亡后用户服务随之退出 (docs/shizuku-oom/ROADMAP.md D5 / T4).
@@ -66,6 +79,7 @@ object WrappedShizuku {
                 service = IUserService.Stub.asInterface(binder).also { userService ->
                     runCatching { userService.attachHost(mHostToken) }.onFailure { Log.w(TAG, "attachHost failed", it) }
                 }
+                mBackgroundBindGate.reset()
 
                 // Wake all waiters when binder is ready.
                 // zh-CN: 当 binder 就绪时, 唤醒所有等待者.
@@ -80,6 +94,7 @@ object WrappedShizuku {
         override fun onServiceDisconnected(componentName: ComponentName) {
             Log.d(TAG, "onServiceDisconnected: ${componentName.className}")
             service = null
+            mBackgroundBindGate.reset()
         }
     }
 
@@ -100,6 +115,9 @@ object WrappedShizuku {
         } else {
             Log.d(TAG, "Binder received")
             mHasBinder = true
+            mBackgroundBindGate.reset()
+            mBinderWaiters.forEach { it.countDown() }
+            mBinderWaiters.clear()
         }
     }
 
@@ -140,6 +158,25 @@ object WrappedShizuku {
         }
     }
 
+    /**
+     * Starts binding the user service on a new thread without waiting for it, as [ShizukuServiceBindGate] allows; called
+     * when the state is read while Shizuku runs and grants AutoJs6 but the service is not bound (D13). Starting AutoJs6
+     * reads no state, so it still binds nothing (see MainActivity.onStart).
+     * zh-CN: 在新线程上发起用户服务绑定且不等待, 次数由 [ShizukuServiceBindGate] 限制; 在 Shizuku 正在运行且已授权 AutoJs6 而服务未绑定时读取状态会调用它
+     * (D13). 启动 AutoJs6 时不读取状态, 因此仍不绑定 (见 MainActivity.onStart).
+     */
+    private fun bindUserServiceInBackground() {
+        val attempt = mBackgroundBindGate.next(SystemClock.elapsedRealtime()) ?: return
+        thread(name = "WrappedShizuku-bind", isDaemon = true) {
+            if (service?.asBinder()?.pingBinder() == true) return@thread
+            Log.d(TAG, "bindUserServiceInBackground: $attempt")
+            if (attempt == ShizukuServiceBindGate.Attempt.REBIND) {
+                unbindUserService()
+            }
+            bindUserService()
+        }
+    }
+
     private fun unbindUserService() {
         runCatching {
             if (!Shizuku.isPreV11()) {
@@ -155,20 +192,48 @@ object WrappedShizuku {
     fun hasPermission() = runCatching {
         Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     }.getOrElse { e ->
-        if (e.message?.contains(Regex("binder .+n[o']t been received", RegexOption.IGNORE_CASE)) == false) {
+        // Before the binder is received, and for a moment after it (until Shizuku has attached this process), the
+        // permission cannot be read yet: not an error to print.
+        // zh-CN: 收到 binder 之前, 以及收到后的片刻 (Shizuku 尚未 attach 本进程), 还无法读取权限: 不作为错误打印.
+        if (e.message?.contains(Regex("binder .+n[o']t been received|not an attached client", RegexOption.IGNORE_CASE)) == false) {
             e.printStackTrace()
         }
         return@getOrElse false
     }
 
+    /**
+     * Whether Shizuku runs and grants AutoJs6. When it does and the user service is not bound, reading this starts
+     * binding it in the background (D13), as [hasService] does.
+     * zh-CN: Shizuku 是否正在运行且已授权 AutoJs6. 是且用户服务尚未绑定时, 读取它会在后台发起绑定 (D13), 与 [hasService] 相同.
+     */
     @ScriptInterface
-    fun isOperational() = isRunning() && hasPermission()
+    fun isOperational(): Boolean {
+        val operational = isRunning() && hasPermission()
+        if (operational && service == null) bindUserServiceInBackground()
+        return operational
+    }
 
+    /**
+     * Whether the binder of the Shizuku server has been received: Shizuku runs and this process has been connected to it.
+     * zh-CN: 是否已收到 Shizuku 服务端的 binder: Shizuku 正在运行且本进程已与其连接.
+     */
     @ScriptInterface
     fun isRunning() = mHasBinder
 
+    /**
+     * Whether the user service is bound. Reading it while Shizuku runs and grants AutoJs6 but the service is not bound
+     * starts binding it in the background without waiting (at most two attempts until it connects), so a script polling
+     * it sees true once the service process has started, instead of false until a command is run (D13).
+     * zh-CN: 用户服务是否已绑定. 在 Shizuku 正在运行且已授权 AutoJs6 而服务未绑定时读取它, 会在后台发起绑定且不等待 (连接前最多两次), 因此轮询它的脚本在服务
+     * 进程启动后即看到 true, 而不是在执行命令之前一直为 false (D13).
+     */
     @ScriptInterface
-    fun hasService() = service != null
+    fun hasService(): Boolean {
+        if (service != null) return true
+        val running = isRunning()
+        if (ShizukuUnavailability.shouldBindOnRead(running, running && hasPermission(), hasService = false)) bindUserServiceInBackground()
+        return false
+    }
 
     /**
      * Returns the top activity of the foreground task, as ActivityManager.getRunningTasks(1) run by the Shizuku server,
@@ -179,7 +244,9 @@ object WrappedShizuku {
      */
     @JvmStatic
     fun getTopActivityOrNull(): ComponentName? {
-        if (!isOperational()) return null
+        // Uses the server only, so it does not start binding the user service as isOperational() does.
+        // zh-CN: 只使用服务端, 因此不像 isOperational() 那样发起用户服务绑定.
+        if (!isRunning() || !hasPermission()) return null
         return runCatching {
             val query = mTopTaskQuery ?: return null
             val binder = SystemServiceHelper.getSystemService(query.serviceName) ?: return null
@@ -233,6 +300,7 @@ object WrappedShizuku {
     @JvmStatic
     fun getServiceOrNull(): IUserService? {
         service?.let { return it }
+        awaitBinderIfNeeded(BINDER_WAIT_TIMEOUT_MILLIS)
         bindUserServiceIfNeeded()
         initializeShizukuServiceAndWait(5000L)
         service?.let { return it }
@@ -285,7 +353,9 @@ object WrappedShizuku {
     }
 
     private fun connectedService(context: Context): IUserService {
-        if (!hasService() && hasPermission()) {
+        service?.let { return it }
+        awaitBinderIfNeeded(BINDER_WAIT_TIMEOUT_MILLIS)
+        if (service == null && hasPermission()) {
             onCreate()
             bindUserServiceIfNeeded()
             initializeShizukuServiceAndWait(SERVICE_BIND_TIMEOUT_MILLIS)
@@ -300,12 +370,13 @@ object WrappedShizuku {
                 initializeShizukuServiceAndWait(SERVICE_BIND_TIMEOUT_MILLIS)
             }
         }
-        return service ?: when {
-            !hasPermission() -> R.string.error_no_permission_to_access_shizuku
-            !isRunning() -> R.string.error_shizuku_service_may_be_not_running
-            else -> R.string.error_unable_to_use_shizuku_service
-        }.let { throw IllegalStateException(context.getString(it)) }
+        return service ?: throw IllegalStateException(context.getString(unavailability(hasService = false).messageRes))
     }
+
+    // Why the user service cannot be used, binder first (D13); NO_SERVICE when nothing else is missing.
+    // zh-CN: 用户服务不可用的原因, 先看 binder (D13); 其余都具备时为 NO_SERVICE.
+    private fun unavailability(hasService: Boolean): ShizukuUnavailability =
+        ShizukuUnavailability.of(isRunning(), hasPermission(), hasService) ?: ShizukuUnavailability.NO_SERVICE
 
     private fun execCommandWithAutoReconnect(context: Context, cmd: String, allowRetry: Boolean): ShellResult {
         val service = connectedService(context)
@@ -332,11 +403,8 @@ object WrappedShizuku {
 
             ShellResult().apply {
                 code = 1
-                error = e.message ?: when {
-                    !hasPermission() -> context.getString(R.string.error_no_permission_to_access_shizuku)
-                    !isRunning() -> context.getString(R.string.error_shizuku_service_may_be_not_running)
-                    else -> ""
-                }
+                error = e.message ?: ShizukuUnavailability.of(isRunning(), hasPermission(), hasService = true)
+                    ?.let { context.getString(it.messageRes) } ?: ""
                 result = ""
             }.also { e.printStackTrace() }
         }
@@ -362,6 +430,22 @@ object WrappedShizuku {
     }
 
     private fun isMainThread() = Looper.myLooper() == Looper.getMainLooper()
+
+    // Waits up to [timeout] for the binder of the Shizuku server (woken by its OnBinderReceivedListener). Not on the main
+    // thread, where the listener runs.
+    // zh-CN: 最多等待 [timeout] 直到收到 Shizuku 服务端的 binder (由 OnBinderReceivedListener 唤醒). 不在主线程等待, 监听器在主线程运行.
+    private fun awaitBinderIfNeeded(timeout: Long) {
+        if (mHasBinder || isMainThread()) {
+            return
+        }
+        val latch = CountDownLatch(1)
+        mBinderWaiters.add(latch)
+        if (!mHasBinder) {
+            Log.d(TAG, "Waiting up to $timeout ms for the binder of the Shizuku server")
+            runCatching { latch.await(timeout, TimeUnit.MILLISECONDS) }
+        }
+        mBinderWaiters.remove(latch)
+    }
 
     private fun initializeShizukuServiceAndWait(@Suppress("SameParameterValue") timeout: Long) {
         if (service?.asBinder()?.pingBinder() == true) {

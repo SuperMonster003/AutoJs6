@@ -35,6 +35,8 @@
 * `수정` events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](http://issues.autojs6.com/590)_
 * `수정` 홈 화면으로 돌아간 뒤 또는 최근 앱에서 앱으로 돌아간 뒤 currentPackage / currentActivity / currentComponent 가 한동안 이전 앱이나 홈 화면을 반환하는 문제 _[`issue #585`](http://issues.autojs6.com/585)_
 * `수정` 리스너 실행 시간이 이벤트가 도착하는 간격보다 길 때 (계속 출력하는 shell.spawn 프로세스의 느린 output 이벤트 리스너, files.batchRename 의 진행 콜백 등) setTimeout / setInterval 타이머가 계속 실행되지 않는 문제
+* `수정` Shizuku 가 실행 중이고 AutoJs6 에 권한을 부여했는데도 첫 shizuku 명령을 실행하기 전까지 shizuku.state 의 hasService 가 계속 false 일 수 있던 문제 (AutoJs6 를 종료한 뒤 다시 열었을 때, Shizuku 가 AutoJs6 보다 늦게 시작되었을 때 등); 이제 shizuku.state, hasService 또는 isOperational 을 읽으면 백그라운드에서 Shizuku 사용자 서비스를 바인딩하며 사용자 서비스 프로세스가 시작되면 (보통 약 2 초) hasService 는 true 가 됨
+* `수정` Shizuku 가 아직 AutoJs6 에 연결되지 않았을 때 (AutoJs6 가 막 시작되었거나 Shizuku 가 실행 중이 아닐 때 등) shizuku 명령을 실행하면 "Shizuku 에 액세스할 수 있는 권한이 없습니다" 라고 보고하던 문제 (이제 최대 3 초 동안 연결을 기다리고, 그래도 연결되지 않으면 "Shizuku 가 실행 중이 아니거나 아직 연결되지 않았습니다" 라고 표시); 홈 드로어의 "Shizuku 권한" 항목은 이때 "실행 중이 아니거나 아직 연결되지 않음" 을 표시
 * `수정` Node.js 프로젝트 실행 중 편집기에서 저장한 소스 파일이 실행 종료 후 실행 시작 시점의 내용으로 되돌아가던 문제 (이제 실행이 끝날 때 스크립트가 직접 변경한 파일만 다시 기록하며, 실행 중 외부에서 수정된 파일은 다시 기록하지 않고 로그에 나열)
 * `수정` 플러그인 센터와 하위 페이지에서 아이콘을 시작점으로 목록을 스크롤하거나 홈 탭을 전환할 때 길게 누르기 동작이 잘못 실행되는 문제
 * `수정` 플러그인 센터에서 새로 설치한 플러그인의 스위치가 자동 활성화가 끝나기 전에 꺼짐으로 표시되고, 이때 AutoJs6 가 종료되면 (강제 중지 또는 시스템에 의한 회수 등) 해당 플러그인이 이후 계속 꺼진 상태로 남는 문제
