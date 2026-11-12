@@ -256,7 +256,9 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `優化` 腳本使用 6.8.0 起不再內置的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類時, 錯誤訊息之後說明該程式庫已不再內置, 有替代模組時一併列出模組與所需插件
 * `優化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印異常堆疊, 首次存取 Java 套件與類的耗時明顯降低
 * `優化` Node.js 及 Bun 腳本的 recorder 模塊在停止錄音後才把文件保存到目標位置, 取消或出錯時不再留下不完整的文件; 出錯時的停止原因統一為 recorder-error
+* `優化` 屏幕捕獲會話在 AutoJs6 進程內共享: 腳本, 子腳本, Node.js 及 Bun 腳本, 網頁與 MCP Server / 3-Stove Agent 的截屏共用一次授權, 參數兼容的後續申請直接加入, 最後一個使用者退出後立即釋放; 明確指定了不同方向或尺寸, 或使用 isAsync 的申請者另建會話並在控制台說明原因, 原會話隨即被系統停止, 其使用者下次截圖時自動重新申請; Node.js 及 Bun 腳本的 requireExistingPermission 也可加入其他腳本已有的兼容會話 (可在設置中關閉, 默認開啟) (入口: 設置 > 腳本運行 > 屏幕捕獲會話共享)
 * `優化` 多個腳本共用屏幕捕獲會話時同一時刻只允許一個屏幕錄製 (video.record 及 Node.js / Bun 腳本的 screen_recorder.start), 其他腳本開始錄製時報錯並註明正在錄製的一方 (video.record 的錯誤碼為 LIMIT_EXCEEDED), 不排隊等候; 錄製期間其他腳本的 captureScreen 返回錄製中的畫面
+* `優化` images.getScreenCaptureOptions 的返回值增加 isShared 與 participants, 分別表示本腳本是否與其他腳本或引擎共用屏幕捕獲會話, 以及會話當前的參與者數 (Node.js 及 Bun 腳本中為 shared 與 participants 屬性)
 * `優化` ai.agent.status 方法的返回值增加 reason 屬性, 用於說明 3-Stove Agent 未能連接的原因 (如未安裝, 未信任, 已停用, 版本不兼容); 插件發來的連接請求未能完成時, 全局日誌寫出原因與處理方法
 * `優化` 項目主腳本不在項目根目錄時 (如 project.json 的 main 為 /src/main.js), 主腳本中以相對路徑 require 的模塊先在項目根目錄下查找, 找不到時再到主腳本所在目錄下查找, 都找不到時錯誤信息列出這兩個目錄
 * `優化` currentPackage / currentActivity 的無障礙模式跟隨系統窗口列表的焦點變化: 焦點切回此前記錄過的窗口 (如返回桌面, 從最近任務返回應用, 關閉對話框回到頁面) 時隨即恢復該窗口的包名與 Activity, 不再等待其補發窗口事件; 首次出現的窗口先給出包名, Activity 待其窗口事件到達後補全 (參閲 項目文檔 > [前台應用的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
