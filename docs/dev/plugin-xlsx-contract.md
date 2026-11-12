@@ -232,7 +232,7 @@ Paging and streaming:
 | `setCells` | `entries` | `rowCount` (cells set) | entries `{ref, v, f, style}`; `style` is a style id |
 | `setStyles` | `style` or `styleId`, optional `range` | `styleId` | without `range` registers the spec and answers its id (B.2 `createStyle`); with `range` overlays it on the existing style of each cell: properties the spec leaves out keep their values, for example a date number format; the `styles` of `writeRows` overlay the same way |
 | `setSheetProps` | `prop` plus its keys | - | `columnWidth`: `column`, `width` or `autoWidth`; `rowHeight`: `row`, `height`; `merge` / `unmerge` / `autoFilter`: `range`; `freeze`: `rows`, `cols`; `hyperlink`: `ref`, `url`, `label`; `comment`: `ref`, `text`, `author` |
-| `addImage` | `anchorFrom`, `anchorTo` or `width` / `height` | - | png or jpeg from the image descriptor; other formats fail with `UNSUPPORTED_FORMAT` |
+| `addImage` | `anchorFrom`, `anchorTo` or `width` / `height` | - | the host passes the image file as is; png and jpeg are embedded as is, other formats the device can decode (gif first frame, bmp, webp, heif on API 28+) are converted to png (roadmap D36); the rest fail with `UNSUPPORTED_FORMAT` |
 | `addRule` | `ruleKind`, `range`, `rule` | - | rule specs of roadmap appendix B.7 |
 | `getRules` | `ruleKind` | `rules` | |
 | `clearRules` | `range`, optional `ruleKind` | `count` (rules removed) | |
