@@ -2,10 +2,15 @@
 createVirtualDisplay throws "SecurityException: Don't re-use the resultData ..." and stops the projection.
 
     py -3.12 -I tools/screen-capture/device_capture_check.py -s SERIAL [--orientation auto|portrait|landscape]
-        [--rotate] [--second-display] [--grant] [--max-static-ms 700]
+        [--rotate] [--second-display] [--grant] [--max-static-ms 700] [--still-page settings|autojs6]
 
 static: consecutive captures of a still screen (the Settings app); fails when a capture throws or takes longer than
 --max-static-ms (the first one, which waits for the consent dialog to fade, is not timed).
+--still-page autojs6: the still screen is the main page of AutoJs6 instead. Use it when a session may have to request
+consent again during the check (docs/screen-capture/ROADMAP.md P5.0: a screen mirroring such as scrcpy recreating its
+display at a turn ends the session on HyperOS), because the consent page cannot start while AutoJs6 is in the
+background without the overlay permission ("Background activity launch blocked"). Each recreated display costs one
+capture of about 3 s there, so give such a turn --rotate-ms 24000 (the default leaves one frame after the last turn).
 --rotate: keeps capturing while the display turns to landscape and back (auto-rotate off, user_rotation, both restored);
 fails when the last frames before each turn do not have the display size or are letterboxed.
 --second-display: creates a second VirtualDisplay on the projection of the capturer, as 6.7.0 did after a capture timed out;
@@ -64,7 +69,10 @@ def run_probe(serial, args):
     local.unlink()
 
     # A still page that follows user_rotation.
-    adb(serial, "shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
+    if args.still_page == "autojs6":
+        adb(serial, "shell", "am", "start", "-W", "-n", f"{args.package}/org.autojs.autojs.ui.main.MainActivity")
+    else:
+        adb(serial, "shell", "am", "start", "-W", "-a", "android.settings.SETTINGS")
     time.sleep(2)
     since = shell(serial, "date +'%m-%d %H:%M:%S.000'")
     adb(serial, "shell", "am", "start", "-n", f"{args.package}/{RUN_ACTIVITY}", "-e", "path", remote, check=True)
@@ -168,6 +176,7 @@ def main():
     parser.add_argument("--rotate-ms", type=int, default=12000)
     parser.add_argument("--second-display", action="store_true")
     parser.add_argument("--grant", action="store_true")
+    parser.add_argument("--still-page", default="settings", choices=["settings", "autojs6"])
     parser.add_argument("--timeout", type=int, default=150)
     parser.add_argument("--verbose", action="store_true", help="also print the probe lines")
     args = parser.parse_args()
