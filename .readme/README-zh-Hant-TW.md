@@ -255,6 +255,8 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` 呼叫 AI 外掛 (如 3-Stone AI) 的指令碼與 3-Stove Agent 任務, 在外掛程序沒有連上 AutoJs6 時 (如被系統的背景限制攔下) 要等滿整個請求逾時才以 TIMED_OUT 失敗的問題 (3-Stove Agent 任務為 5 分鐘, 並顯示為模型逾時); 現在連線與列出模型目錄兩步各自最多等 20 秒, 超過即失敗, 3-Stove Agent 任務顯示為模型來源無法使用 (原因 PROVIDER_UNREACHABLE) 而不是模型逾時 _[`issue #589`](http://issues.autojs6.com/589)_
 * `修復` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 寫的選項, 在打包出的應用中與設定相反, 且每儲存一次專案配置 (如打包或在專案配置頁儲存) project.json 中的值就反轉一次 (如 "hideLogs": true 變成 false) 的問題; 已被反轉的值不會自動改回, 請核對一次, 或改用 logsVisible 等寫法 _[`issue #596`](http://issues.autojs6.com/596)_
 * `修復` project.json 的 permissions 未包含前臺服務權限時, 打包應用在設定頁開啟 "前臺服務" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啟前臺服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
+* `修復` 打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用傳回 false 且不開啟介面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖示的應用, 操作沒有桌面圖示的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包
+* `修復` 打包應用的無障礙服務未開啟時, auto() 等開啟無障礙設定頁後提示選擇 AutoJs6, 而需要開啟的是打包應用自己的服務 (在清單中顯示為打包應用的名稱) 的問題; 現在提示使用目前應用的名稱, 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包; 簡體中文與繁體中文的 "無障礙服務未啟用" 錯誤訊息同時補上 "指令碼已停止" (參閱 專案文件 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
 * `最佳化` 指令碼使用由官方外掛提供的 Java 類別而該外掛未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
 * `最佳化` 指令碼使用 6.8.0 起不再內建的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類別時, 錯誤訊息之後說明該程式庫已不再內建, 有替代模組時一併列出模組與所需外掛
 * `最佳化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印例外堆疊, 首次存取 Java 套件與類別的耗時明顯降低
@@ -266,6 +268,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `最佳化` 專案主指令碼不在專案根目錄時 (如 project.json 的 main 為 /src/main.js), 主指令碼中以相對路徑 require 的模組先在專案根目錄下尋找, 找不到時再到主指令碼所在目錄下尋找, 都找不到時錯誤訊息列出這兩個目錄
 * `最佳化` currentPackage / currentActivity 的無障礙模式跟隨系統視窗清單的焦點變化: 焦點切回先前記錄過的視窗 (如返回桌面, 從最近任務返回應用程式, 關閉對話方塊回到頁面) 時隨即恢復該視窗的套件名稱與 Activity, 不再等待其補發視窗事件; 首次出現的視窗先給出套件名稱, Activity 待其視窗事件到達後補齊 (參閱 專案文件 > [前景應用程式的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
 * `最佳化` auto.registerEvent 的監聽器中呼叫 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的視窗事件 (先前為上一筆事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
+* `最佳化` app.launch / launchPackage / launchApp 啟動失敗或可能被系統攔截時在主控台輸出警告, 說明原因 (未安裝, 目前應用看不到該應用, 沒有啟動入口, 啟動被系統拒絕, 從背景啟動可能被攔截) 與處理方法, 傳回值不變; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖示的應用時勾選) (參閱 專案文件 > [啟動失敗或介面未開啟](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
 * `最佳化` 外掛中心與外掛安裝精靈取得外掛清單時, 若無法連線 raw.githubusercontent.com 則改從 jsDelivr 鏡像取得; 所有來源都失敗時保留上次取得的外掛清單, 並列出每個來源的錯誤
 * `最佳化` 外掛下載中斷時自動重試, 仍失敗時顯示 HTTP 狀態碼等失敗詳情, 並提供 "複製下載連結", "用瀏覽器下載" 與 "用系統下載管理器下載" (下載完成後自動繼續安裝); 外掛安裝精靈的結果摘要中同樣提供這些選項
 * `最佳化` 外掛下載進度對話方塊顯示可選取及複製的完整下載網址, 自動重試及改用系統下載管理員時同樣可檢視

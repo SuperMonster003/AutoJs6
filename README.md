@@ -255,6 +255,8 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` 调用 AI 插件 (如 3-Stone AI) 的脚本与 3-Stove Agent 任务, 在插件进程没有连上 AutoJs6 时 (如被系统的后台限制拦下) 要等满整个请求超时才以 TIMED_OUT 失败的问题 (3-Stove Agent 任务为 5 分钟, 并显示为模型超时); 现在连接与列出模型目录两步各自最多等 20 秒, 超过即失败, 3-Stove Agent 任务显示为模型来源不可用 (原因 PROVIDER_UNREACHABLE) 而不是模型超时 _[`issue #589`](http://issues.autojs6.com/589)_
 * `修复` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 写的选项, 在打包出的应用中与设置相反, 且每保存一次项目配置 (如打包或在项目配置页保存) project.json 中的值就反转一次 (如 "hideLogs": true 变成 false) 的问题; 已被反转的值不会自动改回, 请核对一次, 或改用 logsVisible 等写法 _[`issue #596`](http://issues.autojs6.com/596)_
 * `修复` project.json 的 permissions 未包含前台服务权限时, 打包应用在设置页开启 "前台服务" 即崩溃的问题; 现在打包时始终保留 FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE 两项权限 (打包页中这两项固定勾选), 应用缺少这两项权限时不再开启前台服务, 改为提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
+* `修复` 打包应用在 Android 11 及以上看不到其他应用, app.launch / launchPackage / launchApp 对已安装的应用返回 false 且不打开界面, app.isInstalled 与 app.getPackageName 等也按未安装处理的问题 (打包时未勾选 QUERY_ALL_PACKAGES 权限时出现); 现在打包应用可以看到有桌面图标的应用, 操作没有桌面图标的应用时仍需勾选该权限; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
+* `修复` 打包应用的无障碍服务未开启时, auto() 等打开无障碍设置页后提示选择 AutoJs6, 而需要开启的是打包应用自己的服务 (在列表中显示为打包应用的名称) 的问题; 现在提示使用当前应用的名称, 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包; 简体中文与繁体中文的 "无障碍服务未启用" 报错同时补上 "脚本已停止" (参阅 项目文档 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
 * `优化` 脚本使用由官方插件提供的 Java 类而该插件未安装, 未授权, 已禁用或版本不支持导出时, 错误消息之后附带对应的安装或启用指引
 * `优化` 脚本使用 6.8.0 起不再内置的 Java 库 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的类时, 错误消息之后说明该库已不再内置, 有替代模块时一并给出模块与所需插件
 * `优化` runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低
@@ -266,6 +268,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `优化` 项目主脚本不在项目根目录时 (如 project.json 的 main 为 /src/main.js), 主脚本中以相对路径 require 的模块先在项目根目录下查找, 找不到时再到主脚本所在目录下查找, 都找不到时错误信息列出这两个目录
 * `优化` currentPackage / currentActivity 的无障碍模式跟随系统窗口列表的焦点变化: 焦点切回此前记录过的窗口 (如返回桌面, 从最近任务返回应用, 关闭对话框回到页面) 时随即恢复该窗口的包名与 Activity, 不再等待其补发窗口事件; 首次出现的窗口先给出包名, Activity 待其窗口事件到达后补全 (参阅 项目文档 > [前台应用的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
 * `优化` auto.registerEvent 的监听器中调用 currentPackage / currentActivity 时, 结果已包含触发该监听器的窗口事件 (此前为上一条事件的结果) _[`issue #585`](http://issues.autojs6.com/585)_
+* `优化` app.launch / launchPackage / launchApp 启动失败或可能被系统拦截时在控制台输出警告, 说明原因 (未安装, 当前应用看不到该应用, 没有启动入口, 启动被系统拒绝, 从后台启动可能被拦截) 与处理办法, 返回值不变; 打包页 QUERY_ALL_PACKAGES 权限的说明补充用途 (需要操作没有桌面图标的应用时勾选) (参阅 项目文档 > [启动失败或界面未打开](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
 * `优化` 插件中心与插件安装向导获取插件列表时, 若无法连接 raw.githubusercontent.com 则改从 jsDelivr 镜像获取; 所有来源都失败时保留上次获取的插件列表, 并列出每个来源的错误
 * `优化` 插件下载中断时自动重试, 仍失败时显示 HTTP 状态码等失败详情, 并提供 "复制下载链接", "用浏览器下载" 与 "用系统下载管理器下载" (下载完成后自动继续安装); 插件安装向导的结果汇总中同样提供这些选项
 * `优化` 插件下载进度对话框显示可选择和复制的完整下载地址, 自动重试及改用系统下载管理器时同样可查看
