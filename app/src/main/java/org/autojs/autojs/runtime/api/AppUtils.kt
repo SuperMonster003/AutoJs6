@@ -153,11 +153,22 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
 
     @ScriptInterface
     fun launchApp(appName: String): Boolean {
-        val packageName = getPackageName(appName) ?: run {
+        val packageName = getPackageNameToLaunch(appName) ?: run {
             diagnoseLaunchByName(appName)
             return false
         }
         return launchPackage(packageName)
+    }
+
+    /**
+     * Like [getPackageName], but among apps sharing the label prefers one with a launcher entry (feedback-680 P16.6, Q102).
+     * zh-CN: 与 [getPackageName] 相同, 但同名的应用中优先取有启动入口的 (feedback-680 P16.6, Q102).
+     */
+    private fun getPackageNameToLaunch(appName: String): String? = mPackageManager.let { pm ->
+        val candidates = getInstalledApplications(mContext).asSequence()
+            .filter { appName.contentEquals(pm.getApplicationLabel(it)) }
+            .map { it.packageName }
+        AppLaunchTarget.pick(candidates) { pm.getLaunchIntentForPackage(it) != null }
     }
 
     @ScriptInterface
