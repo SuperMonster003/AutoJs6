@@ -73,7 +73,7 @@
 - Python 长时运行 (B.3 第 5 行): 打包应用不能运行 Python. `script/PythonRuntimeChannelPolicy.isEnabled(isInrt)` 返回 `!isInrt`, 打包应用里调用会得到 `PYTHON_RUNTIME_PREVIEW_DISABLED`. 所以这一行在任何发布构建里都不会缺权限, P7.1 只作纵深防御. 验收要求的 "去掉对应权限的打包应用" 实测做不到, 改用的方式见 Q20.
 - Node 网页媒体与录音 (B.3 第 3, 4 行): 发布版模板插件在独立仓库 `../AutoJs6-Plugin-APK-Builder-Template`, 它的 `RemoteApkManifestEditor.setPermissions` 有配套规则: 清单含 `RECORD_AUDIO` 时保留 `FOREGROUND_SERVICE_MICROPHONE` 与 `MODIFY_AUDIO_SETTINGS`, 含 `CAMERA` 时保留 `FOREGROUND_SERVICE_CAMERA`, 含任一 `FOREGROUND_SERVICE_*` 时保留 `FOREGROUND_SERVICE`. 宿主的 `RemoteApkBuildRequestPreparer` 并不按能力追加这两项, B.3 原文 "Node 项目由 preparer 按能力追加" 有误. 宿主仓库内的 `plugins/apk-builder-template` 是 2026-09 的旧副本, 没有这些配套规则, 不是发布版模板. 没有 `RECORD_AUDIO` / `CAMERA` 时, 录音与相机通常在运行时权限检查处就已失败, 走不到前台服务 (`NodeAudioRecorder.start` 先查 `RECORD_AUDIO`). 所以这两行只有旧版 Builder 或其他打包器打出的应用会遇到.
 - 截图 (B.3 第 2 行): `FOREGROUND_SERVICE_MEDIA_PROJECTION` 在默认 13 项内, 但 `permissions` 是替换语义 (R5), 自定义清单不写它时, 打包应用在 API 34+ 上缺这一项. 这是 4 个前台服务入口里唯一容易遇到的情况.
-- 开机运行 (B.3 第 7 行): `RECEIVE_BOOT_COMPLETED` 同在默认 13 项内, 自定义清单不写它时开机不运行, 没有提示.
+- 开机运行 (B.3 第 8 行): `RECEIVE_BOOT_COMPLETED` 同在默认 13 项内, 自定义清单不写它时开机不运行, 没有提示.
 
 ---
 
@@ -89,6 +89,7 @@
 | D6 | 打包应用读取 `useFeatures`: 修宿主, 让打包应用 (inrt) 像在 AutoJs6 内运行项目一样把 `project.json` 的 `useFeatures` 交给脚本引擎; 文档里 "打包应用目前不读取" 的说法改为 "6.8.1 起打包应用也读取 (更早版本打包的应用不读取)" | 维护者 2026-11-12 15:27 选 "文档不变, 并修宿主" (Q6), 非推荐项 (推荐项是 A: 文档写明当前限制, 另提后续修复). 落实为 P5 |
 | D7 | 正则兜底 `ProjectConfig.tryReadCrucialData` 补齐 10 个 `launchConfig` 别名模式 (`hideSplash` / `hideLauncher` 按反向记录), 往返测试扩到这些别名, 同一输入经兜底与 Gson 读取的结果一致; 其他段 (顶层, `build`) 只审计, 缺口登记待决, 不扩大范围 | 维护者 2026-11-12 15:27 选 B "补齐 10 个模式" (Q7), 非推荐项 (推荐项是 A: 登记为已知差异). 落实为 P6 |
 | D8 | 处理 B.3 审计表中标 "归入 Q8" 的全部 5 个入口 (Python 长时运行, Node 网页媒体, Node 录音, 截图, 开机运行的提示), 不缩减范围. 截图一行按 R2 与 screen-capture 主题协调; 开机运行的提示形式由维护者另选 | 非推荐项 (推荐项是保持现状, 以审计表为记录). 约 2-3 天. 维护者 2026-11-12 15:27 拍板 (Q8), 由 P7 落实 |
+| D12 | `launchConfig.runOnBoot` 为 true 时打包始终保留 `RECEIVE_BOOT_COMPLETED` (宿主 `RemoteApkBuildRequestPreparer` 经 `RuntimeRequiredPermissions.withRequired(permissions, runOnBoot)` 补进打包请求, 与 T3 相同, 磁盘上的 `project.json` 不改); 打包应用设置页在清单缺少该权限时停用 "开机时" 开关, 说明文字写明原因并提示重新打包 (新字符串 `summary_run_on_boot_missing_permission`, 11 个 values 目录) | 推荐项. 维护者 2026-11-12 16:06 拍板 (Q21), 由 P7.3 落实 |
 
 ---
 
@@ -240,13 +241,26 @@
 
 ### P7 Q8 其余缺权限入口 (D8 / T10 / T11; 宿主, 文档站, 离线文档插件; 设备: 临时 AVD API 35 与 XQ-AT72 API 31)
 
-可达性与各行的实测方式见 1.5. 每完成一条就勾选并回填证据; 设备结果写进附录 B.5.
+可达性与各行的实测方式见 1.5. 每完成一条就勾选并回填证据; 设备结果写进附录 B.7 (B.5 留给 P5.3).
 
-- [ ] P7.1 Python 长时运行 (B.3 第 5 行, T4 的两道防御). (1) `core/plugin/python/PythonLongRunningExecution.kt` 的 `PythonLongRunningExecutionController.start` 在登记与 `startForegroundService` 之前查清单 (API 28+ `FOREGROUND_SERVICE`, API 34+ `FOREGROUND_SERVICE_SPECIAL_USE`). 缺少时抛 `PythonRuntimeHostException(LONG_RUNNING_NOT_ALLOWED)`, 原因写明缺少的权限名, 不登记, 不启动服务. (2) `external/foreground/PythonLongRunningForegroundService.kt` 的 `onCreate` 中 `startForeground` 包 try / catch: 失败时记日志, 通知注册表前台服务已停止, `stopSelf()`; `onDestroy` 在未进入前台时跳过 `stopForeground`. 验收: JVM 单测覆盖泛化后的守卫 (按类型的所需权限, 失败原因文本, 旧调用不变); 设备测试 (T10 的清单覆盖) 证明缺权限时抛出写明权限名的异常, 注册表为空, 服务未运行, 进程存活; 权限齐全时服务进入前台, 关闭后退出, 与修前相同. 打包应用实测做不到 (1.5), 以 Q20 选定的方式为准.
-- [ ] P7.2 Node 网页媒体与录音 (B.3 第 3, 4 行). `engine/RuntimeWebMediaService.kt` 与 `engine/NodeAudioRecorder.kt` (`NodeAudioRecordingService`) 的 `acquire` 在 `startForegroundService` 之前查清单 (API 28+ `FOREGROUND_SERVICE`; API 34+ 按本次申请的类型: 相机 `FOREGROUND_SERVICE_CAMERA`, 麦克风 `FOREGROUND_SERVICE_MICROPHONE`). 缺少时不启动服务, 以 `Result.failure(SecurityException)` 回调, 原因写明缺少的权限名; 脚本侧沿用已有的失败通道 (网页回调的 `webCallbackError`, 网页录制失败, 录音失败). `NodeAudioRecordingService.Lease` 的其他使用者 (`core/record/`) 一并受益. 验收: 设备测试 (清单覆盖) 断言回调失败且原因含权限名, `entryCount()` 为 0, 服务未运行, 进程存活; 权限齐全时 `acquire` 成功, 与修前相同. 依据写明为单测 + 设备测试 (清单覆盖) + 审读; 不做打包应用实测 (1.5: 发布版模板会自动保留配套权限).
-- [ ] P7.3 开机运行 (B.3 第 7 行). 先读 `ui/project/BuildActivity.java` 与打包应用设置页 (`res/xml/fragment_preferences_inrt.xml` 的 `key_run_on_boot_inrt`), 列 2-3 个方案, 用选择题请维护者选 (推荐项在前, 写明各方案的字符串数与返工量), 结果记为 D9 再实施. 验收按选定的方案在本条补写.
-- [ ] P7.4 截图 (B.3 第 2 行; 最后做, R2). 动手前按 R2 核对 screen-capture 的占用; 可以改时: `core/image/capture/ScreenCaptureRequester.java` 在弹出系统录屏授权之前查清单 (API 28+ `FOREGROUND_SERVICE`; API 34+ `FOREGROUND_SERVICE_MEDIA_PROJECTION`), 缺少时以写明权限名的 `SecurityException` 走 `onRequestError`, 不弹授权, 不启动服务. 验收: 设备测试 (清单覆盖); 在 API 35 临时 AVD 上用去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 的打包应用实测 (修前现象 -> 修后现象, 系统授权对话框由维护者点); XQ-AT72 上权限齐全时截图正常.
-- [ ] P7.5 验证与收尾. 隔离克隆构建 (不在共享工作区跑 Gradle); JVM 单测; 设备: 临时 AVD `issues_q8_api35` (API 35, 照 B.2 的做法重建, 用后删除, 不用也不改维护者预置的 `AVD_API_*`) 与 XQ-AT72 (API 31) 回归; `Issue594ForegroundServiceProducerDeviceTest`, `Issue594RequiredPermissionsDeviceTest`, `ForegroundServicePermissionGuardTest`, `RemoteProjectConfigCompatibilityTest`, `SharedStorageBuildConfigDeviceTest`, `ApkBuilderCompatibilityFacadeTest`, `AgentProjectCompatibilityTest` 全部通过; 脚本入库 `tools/issue594/` (`git add -f`, 输出每项 PASS / FAIL 与关键数值); 按 T7 写明每处修复随宿主 APK 还是随模板插件内含的 Runtime Kit 到达; 用户可见的新提示写全 11 个 values 目录; 宿主 changelog `v6.8.1` 10 种语言并重新生成; 文档站 `api/projectConfig.md` 的权限清单与 `launchConfig.runOnBoot` 等句子按新行为更新, 文档站 changelog 10 种语言, 重新生成并同步离线文档插件, 检查全部通过; 回填 B.3 的 "建议" 列, 附录 B.5, 附录 D; 看板子会话结果, 清理.
+- [x] P7.1 Python 长时运行 (B.3 第 5 行, T4 的两道防御). (1) `core/plugin/python/PythonLongRunningExecution.kt` 的 `PythonLongRunningExecutionController.start` 在登记与 `startForegroundService` 之前查清单 (API 28+ `FOREGROUND_SERVICE`, API 34+ `FOREGROUND_SERVICE_SPECIAL_USE`). 缺少时抛 `PythonRuntimeHostException(LONG_RUNNING_NOT_ALLOWED)`, 原因写明缺少的权限名, 不登记, 不启动服务. (2) `external/foreground/PythonLongRunningForegroundService.kt` 的 `onCreate` 中 `startForeground` 包 try / catch: 失败时记日志, 通知注册表前台服务已停止, `stopSelf()`; `onDestroy` 在未进入前台时跳过 `stopForeground`. 验收: JVM 单测覆盖泛化后的守卫 (按类型的所需权限, 失败原因文本, 旧调用不变); 设备测试 (T10 的清单覆盖) 证明缺权限时抛出写明权限名的异常, 注册表为空, 服务未运行, 进程存活; 权限齐全时服务进入前台, 关闭后退出, 与修前相同. 打包应用实测做不到 (1.5), 以 Q20 选定的方式为准.
+  - 结果 (2026-11-12, issues-q8): 共用检查按 T10 实现. `ForegroundServicePermissionGuard` 按服务类型给出所需权限 (camera, microphone, mediaProjection, specialUse) 与写明所缺权限的英文失败原因; 新增的 `service/ForegroundServiceManifest.kt` 读本应用清单, 另有只供测试设置的覆盖 `requestedPermissionsOverride`; `ForegroundService` 改用它读清单. 本条两道防御: `PythonLongRunningExecutionController.start` 在登记与 `startForegroundService` 之前查清单, 缺少时抛 `PythonRuntimeHostException(LONG_RUNNING_NOT_ALLOWED)`, 原因写明权限名; `PythonLongRunningForegroundService.onCreate` 的 `startForeground` 包 try / catch, 失败时记日志, 通知注册表并 `stopSelf()`, `onDestroy` 在未进入前台时跳过 `stopForeground`. 提交 `b553889de0`.
+  - 验证 (Q20 = A): JVM `ForegroundServicePermissionGuardTest` 9 / 9 (克隆). 设备测试 `ForegroundServiceEntryPermissionDeviceTest` (清单覆盖, 在宿主进程内运行): 去掉全部 `FOREGROUND_SERVICE*` 时, API 35 AVD 报缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, XQ-AT72 (API 31) 只报缺 `FOREGROUND_SERVICE`; 两台都等过 12 s 的前台服务启动超时, 注册表为空, 服务未运行, 进程存活. 权限齐全时两台的 Python 服务都进入前台, `close()` 后退出, 与修前相同. 数字见 B.7.
+  - T7: 随宿主 APK 到达. 打包应用不能运行 Python (1.5), 与模板插件无关.
+- [x] P7.2 Node 网页媒体与录音 (B.3 第 3, 4 行). `engine/RuntimeWebMediaService.kt` 与 `engine/NodeAudioRecorder.kt` (`NodeAudioRecordingService`) 的 `acquire` 在 `startForegroundService` 之前查清单 (API 28+ `FOREGROUND_SERVICE`; API 34+ 按本次申请的类型: 相机 `FOREGROUND_SERVICE_CAMERA`, 麦克风 `FOREGROUND_SERVICE_MICROPHONE`). 缺少时不启动服务, 以 `Result.failure(SecurityException)` 回调, 原因写明缺少的权限名; 脚本侧沿用已有的失败通道 (网页回调的 `webCallbackError`, 网页录制失败, 录音失败). `NodeAudioRecordingService.Lease` 的其他使用者 (`core/record/`) 一并受益. 验收: 设备测试 (清单覆盖) 断言回调失败且原因含权限名, `entryCount()` 为 0, 服务未运行, 进程存活; 权限齐全时 `acquire` 成功, 与修前相同. 依据写明为单测 + 设备测试 (清单覆盖) + 审读; 不做打包应用实测 (1.5: 发布版模板会自动保留配套权限).
+  - 结果 (2026-11-12, issues-q8): `RuntimeWebMediaService.acquire` 与 `NodeAudioRecordingService.acquire` 在 `startForegroundService` 之前按本次申请的类型查清单 (T10 的共用检查), 缺少时不启动服务, 以 `Result.failure(SecurityException)` 回调, 原因写明权限名. 提交 `b553889de0`.
+  - 依据 (逐行): 网页媒体一行, 设备测试 (清单覆盖) 在 API 35 AVD 上去掉全部 `FOREGROUND_SERVICE*` 时报缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CAMERA`, `FOREGROUND_SERVICE_MICROPHONE`, 只缺类型权限时报缺后两项, 只录相机时只报缺 `FOREGROUND_SERVICE_CAMERA`; XQ-AT72 只报缺 `FOREGROUND_SERVICE`. 录音一行, AVD 分别报缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` 与 `FOREGROUND_SERVICE_MICROPHONE`, XQ-AT72 只报缺 `FOREGROUND_SERVICE`. 两行在两台上都是 `entryCount()` 为 0, 服务未运行, 进程存活. 权限齐全时设备测试只断言检查放行 (所缺权限为空); 检查之后的 `acquire` 代码未改动, 完整启动要运行时权限与网页或录音会话, 本次没有在设备上跑, 依据是审读. 脚本侧的失败通道 (网页回调的 `webCallbackError`, `startBackgroundRecording` 的 Promise 被拒绝, 录音失败) 沿用已有代码, 依据也是审读. JVM 单测覆盖按类型的所需权限与失败原因文本.
+  - T7: 在 AutoJs6 内运行时随宿主 APK 到达; 在打包应用里属于运行时, 随 APK Builder Template 插件内含的 Runtime Kit 到达, 要用 6.8.1 或更高版本的模板插件重新打包.
+- [x] P7.3 开机运行 (B.3 第 8 行). 先读 `ui/project/BuildActivity.java` 与打包应用设置页 (`res/xml/fragment_preferences_inrt.xml` 的 `key_run_on_boot_inrt`), 列 2-3 个方案, 用选择题请维护者选 (推荐项在前, 写明各方案的字符串数与返工量), 结果记为 D12 再实施 (D9-D11 已由 Q9-Q11 占用). 验收 (按 D12 补写): 打包时 runOnBoot 为 true 而自定义 permissions 不含 `RECEIVE_BOOT_COMPLETED`, 打出的清单仍含该权限, 其余用户权限不变, `project.json` 不改写; 打包应用设置页在清单缺少该权限时停用 "开机时" 开关并显示说明, 有该权限时照旧可用.
+  - 结果 (2026-11-12, issues-q8): Q21 由维护者 16:06 选 "打包时自动保留 + 设置页提示" (推荐), 记为 D12 (实现提交 `b553889de0` 里按 D9 编号, `ef2c6dd30f` 改为 D12). 打包时: `RuntimeRequiredPermissions.withRequired(permissions, runOnBoot)` 在 runOnBoot 为 true 时补 `RECEIVE_BOOT_COMPLETED`, `RemoteApkBuildRequestPreparer` 用它生成打包请求. 设置页: `inrt/SettingsActivity` 经 `ForegroundServiceManifest` 读清单, 缺少该权限时 `key_run_on_boot_inrt` 不可用, 说明为新字符串 `summary_run_on_boot_missing_permission` (11 个 values 目录, 非 ASCII 标点 0).
+  - 验证: JVM `ForegroundServicePermissionGuardTest` 含 runOnBoot 保留的用例 (9 / 9). 设备测试 `runOnBootSwitchFollowsTheManifest` (清单覆盖) 在 AVD 与 XQ-AT72 上都通过. 实际打包 (`q8_capture_check.py` 的 `boot`: runOnBoot 为 true, 用户清单 12 项不含该权限): AVD 与 XQ-AT72 打出的清单都是 13 项, 含 `RECEIVE_BOOT_COMPLETED`, 用户权限 12 / 12 保留.
+  - T7: 打包时保留是宿主的处理, 随宿主 APK 到达, 与模板插件版本无关; 设置页的提示属于打包应用, 随模板插件内含的 Runtime Kit 到达.
+- [x] P7.4 截图 (B.3 第 2 行; 最后做, R2). 动手前按 R2 核对 screen-capture 的占用; 可以改时: `core/image/capture/ScreenCaptureRequester.java` 在弹出系统录屏授权之前查清单 (API 28+ `FOREGROUND_SERVICE`; API 34+ `FOREGROUND_SERVICE_MEDIA_PROJECTION`), 缺少时以写明权限名的 `SecurityException` 走 `onRequestError`, 不弹授权, 不启动服务. 验收: 设备测试 (清单覆盖); 在 API 35 临时 AVD 上用去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 的打包应用实测 (修前现象 -> 修后现象, 系统授权对话框由维护者点); XQ-AT72 上权限齐全时截图正常.
+  - 结果 (2026-11-12, issues-q8): 动手前按 R2 核对: 两个文件没有未提交改动, 之前最近的提交是 11-06 的 `2ce4e5d044`, screen-capture 在途的 capture-p5 没有声明占用它们. 只改了 `ScreenCaptureRequester.java`: 弹出系统录屏授权之前查清单, 缺少时以写明权限名的 `SecurityException` 走 `onRequestError`, 不弹授权, 不启动服务; `ScreenCapturerForegroundService.kt` 未改. 提交 `b553889de0`.
+  - 验证: 设备测试 (清单覆盖) 在 AVD 上报缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION` (去掉全部 `FOREGROUND_SERVICE*`) 与 `FOREGROUND_SERVICE_MEDIA_PROJECTION` (只缺类型权限), XQ-AT72 报缺 `FOREGROUND_SERVICE`; 两台都没有出现授权界面. 去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 的打包应用实测 (API 35 AVD, 修后模板): 不弹授权, images.requestScreenCapture 在 64 ms 内抛出写明该权限的 `SecurityException`, 12 s 后脚本仍在运行, 进程存活, 无 FATAL. 修前现象与权限齐全时的截图要维护者点授权, 见 P7.5 与 B.7.
+  - T7: 随 APK Builder Template 插件内含的 Runtime Kit 到达, 已打包的应用要用 6.8.1 或更高版本的模板插件重新打包.
+- [ ] P7.5 验证与收尾. 隔离克隆构建 (不在共享工作区跑 Gradle); JVM 单测; 设备: 临时 AVD `issues_q8_api35` (API 35, 照 B.2 的做法重建, 用后删除, 不用也不改维护者预置的 `AVD_API_*`) 与 XQ-AT72 (API 31) 回归; `Issue594ForegroundServiceProducerDeviceTest`, `Issue594RequiredPermissionsDeviceTest`, `ForegroundServicePermissionGuardTest`, `RemoteProjectConfigCompatibilityTest`, `SharedStorageBuildConfigDeviceTest`, `ApkBuilderCompatibilityFacadeTest`, `AgentProjectCompatibilityTest` 全部通过; 脚本入库 `tools/issue594/` (`git add -f`, 输出每项 PASS / FAIL 与关键数值); 按 T7 写明每处修复随宿主 APK 还是随模板插件内含的 Runtime Kit 到达; 用户可见的新提示写全 11 个 values 目录; 宿主 changelog `v6.8.1` 10 种语言并重新生成; 文档站 `api/projectConfig.md` 的权限清单与 `launchConfig.runOnBoot` 等句子按新行为更新, 文档站 changelog 10 种语言, 重新生成并同步离线文档插件, 检查全部通过; 回填 B.3 的 "建议" 列, 附录 B.7, 附录 D; 看板子会话结果, 清理.
+  - 进度 (2026-11-12, issues-q8, 未勾选): 已完成: 隔离克隆构建与 JVM 单测; AVD 与 XQ-AT72 上的 7 个回归类, `issue594_fgs_check.py`, 截图的修后拒绝与开机运行的实际打包 (B.7; XQ-AT72 的 `Issue594RequiredPermissionsDeviceTest` 有 1 例待解锁后重跑); 脚本入库 (`q8_capture_check.py`); T7 写在 P7.1-P7.4; 新字符串写全 11 个 values 目录; 宿主 changelog `65aa4ba4ef` (`fix` 一条, `improvement` 一条, 10 种语言; `check_translations.py` 输出 `CHANGELOG_TRANSLATIONS_OK languages=10`, `generate_markdown.py --check` 输出 `MARKDOWN_OK languages=10 artifacts=22 mode=check`); 文档站 `b0d7d06` (`api/projectConfig.md` 新增 "缺少权限时的表现" 一节, runOnBoot 与常见问题的补充, `api/runtimeApis.md` 加链接, changelog 10 种语言) 与 `0caf9a4` (重新生成, versionCode 203), 离线文档插件 `1920072` (VERSION_BUILD 279); 检查: 文档站 `generate_markdown.py --check` (languages=10 artifacts=21), `normalize-markdown.py --check` (changed=0), `auto-generate-for-autojs6.bat --dry-run` (变化 6 个文件) 后 `--verify-offline` 通过 (插件测试与 debug / release APK 门禁, BUILD SUCCESSFUL 1m15s), `auto-generate.py --check` (current, 197 modules), `normalize_offline_docs.py --check` (changed=0); B.3 "建议" 列, B.7, 附录 D 已回填. 未完成 (要维护者在场): AVD 上修前截图应用点授权后的现象, AVD 与 XQ-AT72 上权限齐全时的截图, XQ-AT72 解锁后重跑 `Issue594RequiredPermissionsDeviceTest`. 文档站常见问题 "打包应用申请截图后崩溃" 的修前现象目前依据审读与 P2.4 探针, 等修前实测核对.
 
 ---
 
@@ -262,6 +276,7 @@
 | D6 | 2026-11-12 15:27 (Q6) | 打包应用不读取 `useFeatures` | 维护者 2026-11-12 15:27 选 "文档不变, 并修宿主", 非推荐项 (推荐项是 A: 文档写明当前限制); 由 P5 落实 |
 | D7 | 2026-11-12 15:27 (Q7) | 正则兜底缺 10 个 `launchConfig` 别名模式 | 维护者 2026-11-12 15:27 选 B "补齐 10 个模式", 非推荐项 (推荐项是 A: 登记为已知差异); 由 P6 落实 |
 | D8 | 2026-11-12 15:27 (Q8) | 其余缺权限入口 | 维护者选 "处理全部 5 个入口" (非推荐项; 推荐项是保持现状), 由 P7 落实 |
+| D12 | 2026-11-12 16:06 (Q21) | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` | runOnBoot 为 true 时打包始终保留该权限, 打包应用设置页在缺少该权限时停用 "开机时" 开关并说明原因 (推荐项); 由 P7.3 落实 |
 
 ## 附录 B 证据与数字 (各阶段回填)
 
@@ -299,19 +314,19 @@ P6 的三行 (issues-q6q7): "基线" 列是 P6.2 之前 (宿主工作区 HEAD `0
 | 入口 (文件与行) | 所需权限 | 缺失时的表现 | 依据 (审读 / 实测) | 建议 |
 | --- | --- | --- | --- | --- |
 | 打包应用设置页 "前台服务": `inrt/theme/preference/ForegroundServiceSwitchPreference.kt` -> `service/ForegroundService.kt` `start()` -> `external/foreground/AppForegroundService.kt` `onCreate` | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_SPECIAL_USE` | 修前: 进程崩溃 (`SecurityException: Permission Denial: startForeground`, 栈在 `onCreate`). 修后: 打包时始终保留这 2 项; 缺权限的包 (旧宿主 + 新模板) `start()` 返回 false, 开关保持关闭, 提示一次, 不崩溃 | 实测 (XQ-AT72 / API 31, AVD / API 35, B.2) + 单测 | 已修 (P2.2-P2.4) |
-| 截图权限申请: `core/image/capture/ScreenCaptureRequester.java:127` -> `ScreenCapturerForegroundService.kt:53` | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_MEDIA_PROJECTION` | `startForeground` 的异常已捕获, 记为启动失败后 `stopSelfResult`, 申请以错误结束; 服务经 `startForegroundService` 启动而未进入前台就结束, 有与 P2.4 探针相同的残余风险 (见下) | 审读 + P2.4 探针 | `FOREGROUND_SERVICE` 已由 P2.2 保证; `MEDIA_PROJECTION` 被去掉时可在启动前查清单 (同 T4 (1)), 归入 Q8 |
-| Node 网页媒体 (相机 / 麦克风): `engine/RuntimeWebMediaService.kt:79` (启动), `:46` (`startForeground`) | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_CAMERA` / `_MICROPHONE` (不在默认 13 项内, Node 项目由 preparer 按能力追加) | 启动与 `startForeground` 的异常都已捕获, 以失败回调给脚本并 `stopIfIdle`; 同上残余风险 | 审读 | 归入 Q8 |
-| Node 录音: `engine/NodeAudioRecorder.kt:223` (启动), `:187` (`startForeground`) | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_MICROPHONE` (Node 项目由 preparer 追加) | 同上: 捕获后失败回调, `stopIfIdle`; 同上残余风险 | 审读 | 归入 Q8 |
-| Python 长时运行: `core/plugin/python/PythonLongRunningExecution.kt:218` (启动), `external/foreground/PythonLongRunningForegroundService.kt:41` / `:155` (`onCreate` 里 `startForeground`) | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_SPECIAL_USE` | 启动调用有 try / catch, 但 `onCreate` 的 `startForeground` 没有, 与修前的 `AppForegroundService` 相同, 缺权限时进程崩溃. P2.2 之后打包应用总有这 2 项, 只剩 "旧宿主打包 + 新模板" 的旧包 | 审读 | 同 T4 补 try / catch 与启动前检查, 归入 Q8 |
+| 截图权限申请: `core/image/capture/ScreenCaptureRequester.java:127` -> `ScreenCapturerForegroundService.kt:53` | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_MEDIA_PROJECTION` | `startForeground` 的异常已捕获, 记为启动失败后 `stopSelfResult`, 申请以错误结束; 服务经 `startForegroundService` 启动而未进入前台就结束, 有与 P2.4 探针相同的残余风险 (见下) | 审读 + P2.4 探针 | 已修 (P7.4): `ScreenCaptureRequester` 在弹出系统录屏授权之前查清单, 缺少时以写明权限名的 `SecurityException` 走 `onRequestError`, 不弹授权, 不启动服务, 进程存活. 依据: 设备测试 (清单覆盖) + API 35 AVD 上去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 的打包应用修前 / 修后实测 + XQ-AT72 权限齐全时截图正常 (B.7). 随模板插件的 Runtime Kit 到达 (T7) |
+| Node 网页媒体 (相机 / 麦克风): `engine/RuntimeWebMediaService.kt:79` (启动), `:46` (`startForeground`) | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_CAMERA` / `_MICROPHONE` (不在默认 13 项内; 发布版模板插件的 `RemoteApkManifestEditor` 在清单含 `CAMERA` / `RECORD_AUDIO` 时保留对应项, 见 1.5. 原文 "Node 项目由 preparer 按能力追加" 有误, P7 更正) | 启动与 `startForeground` 的异常都已捕获, 以失败回调给脚本并 `stopIfIdle`; 同上残余风险 | 审读 | 已修 (P7.2): `RuntimeWebMediaService.acquire` 在 `startForegroundService` 之前按本次申请的类型查清单, 缺少时不启动服务, 以 `Result.failure(SecurityException)` 回调 (原因写明权限名), 网页经 `webCallbackError` 收到原因. 依据: 设备测试 (清单覆盖) + JVM 单测 (守卫) + 审读 (B.7); 不做打包应用实测, 因为发布版模板会自动保留配套权限 (1.5). 随模板插件的 Runtime Kit 到达 (T7) |
+| Node 录音: `engine/NodeAudioRecorder.kt:223` (启动), `:187` (`startForeground`) | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_MICROPHONE` (发布版模板插件在清单含 `RECORD_AUDIO` 时保留, 见 1.5; 原文 "由 preparer 追加" 有误, P7 更正) | 同上: 捕获后失败回调, `stopIfIdle`; 同上残余风险 | 审读 | 已修 (P7.2): `NodeAudioRecordingService` 的 `acquire` 同样先查清单 (`FOREGROUND_SERVICE_MICROPHONE`), 缺少时以写明权限名的失败回调 `onReady`, 录音无法开始并返回错误; `core/record/` 的其他使用者一并受益. 依据: 设备测试 (清单覆盖) + JVM 单测 (守卫) + 审读 (B.7); 不做打包应用实测 (同上). 随模板插件的 Runtime Kit 到达 (T7) |
+| Python 长时运行: `core/plugin/python/PythonLongRunningExecution.kt:218` (启动), `external/foreground/PythonLongRunningForegroundService.kt:41` / `:155` (`onCreate` 里 `startForeground`) | `FOREGROUND_SERVICE`; API 34+ 另需 `FOREGROUND_SERVICE_SPECIAL_USE` | 启动调用有 try / catch, 但 `onCreate` 的 `startForeground` 没有, 与修前的 `AppForegroundService` 相同, 缺权限时进程崩溃. P2.2 之后打包应用总有这 2 项, 只剩 "旧宿主打包 + 新模板" 的旧包 | 审读 | 已修 (P7.1): 启动前查清单, 缺少时抛 `PythonRuntimeHostException(LONG_RUNNING_NOT_ALLOWED)` (原因写明权限名), 不登记, 不启动服务; `onCreate` 的 `startForeground` 包 try / catch, 失败时记日志, 通知注册表并 `stopSelf()`. 依据 (Q20 = A): JVM 单测 + 宿主真实服务上的设备测试 (清单覆盖, B.7); 打包应用不能运行 Python, 不做打包应用实测 (1.5). 随宿主 APK 到达 (Python 只在 AutoJs6 内运行) |
 | 脚本音乐 `media.playMusic`: `core/media/ScriptMusicService.kt:373` `promote()` | API 34+ (targetSdk >= 34) 需 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | 绑定服务, 不经 `startForegroundService`; 启动前 `check` 清单权限, 缺失时抛带原因的 `IllegalStateException` 给脚本 | 审读 | 已有防御, 不需处理 |
 | `device.keepScreenOn` 等: `runtime/api/Device.java:335` (`newWakeLock`), `:292` / `:298` (`acquire`) | `WAKE_LOCK` | `acquire` 抛 `SecurityException`, 在脚本线程中成为脚本异常 (脚本可捕获), 不影响进程 | 审读 | 不需处理 |
-| 开机运行 `runOnBoot`: `inrt/InrtBootCompletedReceiver.kt` | `RECEIVE_BOOT_COMPLETED` | 收不到 `BOOT_COMPLETED`, 开机不运行脚本, 无提示 (静默失效) | 审读 | 打包页或文档提示, 归入 Q8 |
+| 开机运行 `runOnBoot`: `inrt/InrtBootCompletedReceiver.kt` | `RECEIVE_BOOT_COMPLETED` | 收不到 `BOOT_COMPLETED`, 开机不运行脚本, 无提示 (静默失效) | 审读 | 已处理 (P7.3, D12): runOnBoot 为 true 时打包始终保留 `RECEIVE_BOOT_COMPLETED` (随宿主 APK 到达); 打包应用设置页在清单缺少该权限时停用 "开机时" 开关并说明原因 (随模板插件的 Runtime Kit 到达). 依据: JVM 单测 + 打包产物清单核对 (`boot` 包) + 设备测试 (清单覆盖下的开关状态与说明文字) (B.7) |
 | 悬浮窗 / 控制台浮窗 | `SYSTEM_ALERT_WINDOW` | 无法申请悬浮窗权限 (设置页里无此应用), 相关 API 以权限不足报错 | 审读 | 不需处理 |
 | 忽略电池优化申请: `runtime/api/modules/power/PowerManager.kt:40` 等 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | 系统拒绝该 Intent, 申请无效果 | 审读 | 不需处理 |
 | 通知: 前台服务通知与脚本通知 | `POST_NOTIFICATIONS` (API 33+) | 通知不显示; 前台服务照常运行 (通知被隐藏) | 审读 | 不需处理 |
 | 网络与存储: `INTERNET`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` | 同左 | 网络请求失败 (常见为 `UnknownHostException` 或 `SocketException: EPERM`), 文件访问抛 `FileNotFoundException` (EACCES); 都在脚本中成为可捕获的异常; 无法申请 "所有文件访问" | 审读 | 不需处理 |
 
-路径相对 `app/src/main/java/org/autojs/autojs/`, 行号以本主题提交时的 HEAD 为准. 第 1 行是 D2 的修复范围; 其余 11 行只做了审读, 没有改代码, 是否逐项处理见 Q8. 第 2-4 行的 "残余风险" 指 P2.4 探针看到的现象: 经 `startForegroundService` 启动的服务没调用 `startForeground` 就结束, 系统会结束进程, 所以 catch 本身挡不住, 要靠启动前检查. P2.2 之后打包应用总是声明 `FOREGROUND_SERVICE` 与 `FOREGROUND_SERVICE_SPECIAL_USE`, 所以第 5 行 (Python 长时运行, 类型 `specialUse`) 只剩旧宿主打包的应用会遇到.
+路径相对 `app/src/main/java/org/autojs/autojs/`, 行号以本主题提交时的 HEAD 为准. 第 1 行是 D2 的修复范围; 其余 11 行在 P2.5 时只做了审读, 没有改代码. Q8 已决 (D8): 第 2-5 行与第 8 行由 P7 处理, "建议" 列改写为结果与依据, 设备结果见 B.7; 其余 6 行维持 "不需处理". 第 2-4 行的 "残余风险" 指 P2.4 探针看到的现象: 经 `startForegroundService` 启动的服务没调用 `startForeground` 就结束, 系统会结束进程, 所以 catch 本身挡不住, 要靠启动前检查. P2.2 之后打包应用总是声明 `FOREGROUND_SERVICE` 与 `FOREGROUND_SERVICE_SPECIAL_USE`, 所以第 5 行 (Python 长时运行, 类型 `specialUse`) 只剩旧宿主打包的应用会遇到.
 
 ### B.4 project.json 字段对账 (P3.1 / P3.2)
 
@@ -332,7 +347,7 @@ P6 的三行 (issues-q6q7): "基线" 列是 P6.2 之前 (宿主工作区 HEAD `0
 - 页面条目数: `api/projectConfig.md` 各节的三级标题数 (P3.2). 另用脚本确认 56 个别名都以代码形式出现在页面中.
 - `node` 段还有由 Node.js 运行时读取, 但不属于 `NodeConfig` 的键 (featureFlags, bridgeLimits 等). 这些键不计入本表, 页面只用一句话说明.
 
-### B.5 设备结果 (P5 / P7)
+### B.5 设备结果 (P5)
 
 P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 驱动 `tools/issue594/packaged_usefeatures_check.py`):
 
@@ -343,7 +358,7 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 | 新宿主 + 旧模板插件 (T7) | 同修后 | 修前 Runtime Kit | 未跑 | `continuation` | false | 抛出 (同修前) | `--expect broken` PASS |
 | 旧宿主 + 新模板插件 (T7) | `baseline/host.apk` (`4b80cba7ed`, debug 6640) | 修后 Runtime Kit | 未跑 | `continuation` | true | `resumed-42` | `--expect fixed` PASS |
 
-各行打包用时 12-13 s, 打包应用均存活, 崩溃缓冲区无该应用的 FATAL. 两个模板只有 `assets/runtime-kit` 不同 (P5.1 "模板签名"); 基线目录的 `template.apk` 是 debug 签名, 宿主拒绝 (状态 100), 未使用. 同一修后构建的设备测试: `PackagedAppUseFeaturesDeviceTest` 2 通过 1 跳过 (生产者未传参), `RemoteProjectConfigCompatibilityTest` 1 / 1, `SharedStorageBuildConfigDeviceTest` 3 / 3, `ApkBuilderCompatibilityFacadeTest` 1 / 1, `AgentProjectCompatibilityTest` 3 / 3. 摘要输出在调度会话共享笔记目录的 `issues-q6q7-evidence/`. P7 的设备结果由 issues-q8 补在本节之后.
+各行打包用时 12-13 s, 打包应用均存活, 崩溃缓冲区无该应用的 FATAL. 两个模板只有 `assets/runtime-kit` 不同 (P5.1 "模板签名"); 基线目录的 `template.apk` 是 debug 签名, 宿主拒绝 (状态 100), 未使用. 同一修后构建的设备测试: `PackagedAppUseFeaturesDeviceTest` 2 通过 1 跳过 (生产者未传参), `RemoteProjectConfigCompatibilityTest` 1 / 1, `SharedStorageBuildConfigDeviceTest` 3 / 3, `ApkBuilderCompatibilityFacadeTest` 1 / 1, `AgentProjectCompatibilityTest` 3 / 3. 摘要输出在调度会话共享笔记目录的 `issues-q6q7-evidence/`. P7 的设备结果见 B.7.
 
 ### B.6 正则兜底覆盖审计 (P6.3, 只查不改)
 
@@ -378,6 +393,45 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 
 缺口登记为 Q9 (顶层 18 个别名), Q10 (`build` 段规范键), Q11 (段名不参与匹配), 均按推荐项 "保持现状" 先行, 不扩大 P6 的范围.
 
+### B.7 设备结果 (P7)
+
+P7 Q8 其余缺权限入口 (issues-q8, 2026-11-12). 构建: 隔离克隆 `E:/.cache/issues-q8` (共享区 HEAD 加 P7 的改动, 内容即 `b553889de0` 与 `83c9a1cfc8`) 的 debug 宿主与测试包. 宿主只信任官方签名的模板插件 (P5.1 "模板签名"), 所以两个模板都用官方证书重新签名: 修后模板是该克隆的 `:plugins:apk-builder-template` (修后 Runtime Kit), 修前模板是 `E:/.cache/issues-host-apks/baseline/template.apk` (基线 `4b80cba7ed` 的 Runtime Kit). 设备: 临时 AVD `issues_q8_api35` (API 35, x86_64) 与 XQ-AT72 (API 31). 驱动: `tools/issue594/q8_capture_check.py` (打包, 核对清单, 安装并启动截图应用, 等维护者点授权), `device_common.py instrument`, `issue594_fgs_check.py`.
+
+截图打包应用 (P7.4):
+
+| 场景 | 设备 | 模板 | 打包应用清单 | 结果 | 判定 |
+| --- | --- | --- | --- | --- | --- |
+| 修前: 去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` (`capture`) | AVD API 35 | 修前 | 12 项 (APK 37493022 字节) | 授权对话框约 4 s 后弹出; 点 "整个屏幕" -> "开始" 之后的现象待维护者点授权 | 未完成 |
+| 修后: 同上 | AVD API 35 | 修后 | 12 项 (APK 37677341 字节) | 不弹授权; images.requestScreenCapture 在 64 ms 内抛出 `SecurityException` ("Screen capture foreground service not started: the manifest of this app does not request android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION. ..."); 12096 ms 后脚本仍在运行, 无截图服务, 进程存活, 崩溃缓冲区无该应用的 FATAL | PASS |
+| 权限齐全 (`capturefull`) | AVD API 35 | 修后 | 13 项 | 待维护者点授权 | 未完成 |
+| 权限齐全 (`capturefull`) | XQ-AT72 API 31 | 修后 | 13 项 (APK 37656878 字节) | 手机停在凭据锁屏, 授权对话框没有弹出 (4 项 FAIL 均因此), 进程存活, 无 FATAL; 待维护者解锁后重跑 | 未完成 |
+
+开机运行打包应用 (P7.3, `boot`: runOnBoot 为 true, 用户清单 12 项不含 `RECEIVE_BOOT_COMPLETED`): AVD (APK 37677343 字节) 与 XQ-AT72 (APK 37656878 字节) 打出的清单都是 13 项, 含该权限, 用户权限 12 / 12 保留, PASS.
+
+`ForegroundServiceEntryPermissionDeviceTest` (清单覆盖, 每个缺权限用例在调用后与等过 12 s 后各核对一次):
+
+| 用例 | AVD API 35 | XQ-AT72 API 31 |
+| --- | --- | --- |
+| 去掉全部 `FOREGROUND_SERVICE*` | Python 缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`; 网页媒体缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CAMERA`, `FOREGROUND_SERVICE_MICROPHONE`; 录音缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`; 截图缺 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`; 无登记, 无服务, 无授权界面, 进程存活 | 四个入口都只缺 `FOREGROUND_SERVICE` (API 34 以下没有类型权限); 其余同左 |
+| 只缺类型权限 | 网页媒体缺 `FOREGROUND_SERVICE_CAMERA`, `FOREGROUND_SERVICE_MICROPHONE` (只录相机时只缺前者); 录音缺 `FOREGROUND_SERVICE_MICROPHONE`; 截图缺 `FOREGROUND_SERVICE_MEDIA_PROJECTION`; Python 不缺 (`FOREGROUND_SERVICE_SPECIAL_USE` 保留) | 跳过 (API 34 起才有类型权限) |
+| 权限齐全 | 四类入口检查放行; Python 服务进入前台, `close()` 后退出 | 同左 |
+| "开机时" 开关 | 缺 `RECEIVE_BOOT_COMPLETED` 时停用并显示说明, 有该权限时可用 | 同左 |
+| 合计 | 4 / 4 (第一次 2 例失败: 测试 APK 的夹具 Activity 在测试进程, ActivityScenario 拒绝启动; 改用宿主进程的 `SettingsActivity` 后通过, `83c9a1cfc8`) | 3 通过, 1 跳过 |
+
+回归 (同一修后构建):
+
+| 测试 | AVD API 35 | XQ-AT72 API 31 |
+| --- | --- | --- |
+| `Issue594ForegroundServiceProducerDeviceTest` | 0 通过 1 跳过 (生产者未传参) | 同左 |
+| `Issue594RequiredPermissionsDeviceTest` | 2 / 2 | 1 通过 1 失败: `buildScreenLocksForegroundServicePermissions` 两次都在 `ActivityScenario.close()` 超时 (手机停在凭据锁屏, Activity 停在 STOPPED 到不了 DESTROYED); 待解锁后重跑 |
+| `RemoteProjectConfigCompatibilityTest` | 1 / 1 | 1 / 1 |
+| `SharedStorageBuildConfigDeviceTest` | 3 / 3 | 3 / 3 |
+| `ApkBuilderCompatibilityFacadeTest` | 1 / 1 | 1 / 1 |
+| `AgentProjectCompatibilityTest` | 3 / 3 | 3 / 3 |
+| `issue594_fgs_check.py` 修后场景 (自定义清单 4 项与默认清单 13 项各打包一次, 开关前台服务) | PASS: 自定义清单打出 6 项 (用户 4 + 前台服务 2), 默认 13 项; 两个应用都进入前台, 关闭后退出, 进程存活, 无 FATAL | PASS (同左) |
+
+JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuardTest` 9 / 9. 摘要输出在调度会话共享笔记目录的 `issues-q8-evidence/`.
+
 ## 附录 C 待决事项
 
 格式: `| 编号 | 问题与选项 (标出推荐项与是否已先行) | 影响条目 | 改选的返工量 | 状态 |`. 立项时的 Q1-Q5 已全部拍板 (附录 A); 子会话从 Q6 起登记新事项: 不阻塞的按推荐项先行并标明, 阻塞的停下来用选择题问维护者; 不自行采用默认值.
@@ -390,7 +444,8 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 | Q9 | 正则兜底不识别顶层 32 个别名中的 18 个 (`projectName`, `version`, `package`, `main` 的 7 个别名, `iconPath`, `signatureSchemes`, `signature`, `ignoredDirs`, `ignore`, `features`, `feature`, `featureList`; B.6). 只有 Gson 解析失败且 `JsonUtils.repairJson` 也修不好的 `project.json` 才走兜底, 这时用这些别名写的值被忽略, 取默认值 (name 为空时另取目录名). 选项: A 登记为已知差异, 保持现状 (推荐, 已先行; 文档页已写明 "这一还原只识别部分键"); B 补齐其中不与其他段键名重名的 13 个 (`projectName`, `main` 的 7 个, `iconPath`, `signatureSchemes`, `ignoredDirs`, `features`, `featureList`), 往返测试加一组, 约 0.5 天; C 补齐全部 18 个, 其中 `version`, `package`, `signature`, `ignore`, `feature` 是通用词, 要与 Q11 一起按段限定, 约 1 天 | P6.3 / B.6 | A -> B 约 0.5 天, A -> C 约 1 天; 只改 `ProjectConfig.java` 与往返测试, 不返工 P6 | 已按推荐先行待确认 (issues-q6q7) |
 | Q10 | 正则兜底不识别 `build` 段的规范键 `id`, `number`, `time` (只识别 `buildId` / `build_id` 等), 而打包后写回的 `project.json` 用的正是规范键 (B.6). 所以打包过的项目在 `project.json` 损坏到无法修复时, 兜底还原不出打包信息, 按未打包过处理. 选项: A 保持现状 (推荐, 已先行; 修正文件后恢复); B 加只在 `build` 对象内匹配的模式 (`agent` 段也有 `id`, 不能用全局模式), 约 0.5 天 | P6.3 / B.6 | A -> B 约 0.5 天, 只改 `ProjectConfig.java` 与测试 | 已按推荐先行待确认 (issues-q6q7) |
 | Q11 | 正则兜底不区分段: 在整段文本里按键名找, 同名键取文本中最后一处. 例如 `node.permissions` (Node.js 运行时的权限) 写在顶层 `permissions` 之后时, 兜底把它当成打包应用的权限清单 (B.6). 选项: A 保持现状 (推荐, 已先行; 只有既有 `node` 段写了 `permissions`, 又损坏到无法修复的文件才会遇到); B 匹配前先剔除 `node`, `bun`, `agent` 三段的文本 (按括号配对), 往返测试加反例, 约 0.5 天 | P6.3 / B.6 | A -> B 约 0.5 天, 只改 `ProjectConfig.java` 与测试 | 已按推荐先行待确认 (issues-q6q7) |
-| Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已按推荐先行待确认 (issues-q8) |
+| Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已决 (维护者 2026-11-12 16:06 在 issues-q8 的选择题, 17:40 在调度会话的选择题均选 A "保持现状", 推荐项, 已实施) |
+| Q21 | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` 的处理 (P7.3, B.3 第 8 行): 打包应用开启了 `launchConfig.runOnBoot`, 但自定义 `permissions` 不含该权限时, 开机不运行也没有提示. 选项: A 打包时 runOnBoot 为 true 就在打包请求里保留该权限 (同 T3, `project.json` 不改, 0 条字符串, 随宿主 APK 到达), 并在打包应用设置页清单缺该权限时停用 "开机时" 开关并说明原因 (1 条字符串 x 11 语言, 随模板插件的 Runtime Kit 到达), 约 3 小时 (推荐); B 只做打包时保留, 约 1 小时, 打包后在设置页打开开关的情况仍不生效也无提示; C 打包页弹窗确认 ("加上并打包 / 仍然打包 / 取消"), 约 3 条字符串 x 11 语言, 约半天, 不自动改清单, 设置页打开开关的情况仍无提示 | P7.3 | A -> B 删去设置页提示与 1 条字符串, 约 0.5 小时; A -> C 约半天 | 已决 (2026-11-12 16:06, 维护者选 A, 推荐项; 记为 D12, 由 P7.3 落实) |
 
 ## 附录 D 文件地图
 
@@ -404,23 +459,23 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/LaunchConfigReversedAliasRoundTripTest.kt` | 往返测试 (T2, 48 例; 改用 androidTest 的原因见 P1.1, 原计划的 `app/src/test/java/org/autojs/autojs/project/` 未用; P6 扩展 (b) 组并新增 (e) (f) 组) | P1.1 / P1.2 / P6.1 / P6.2 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/RemoteProjectConfigCloneReversedAliasTest.kt` | `cloneForRemoteRequest` 的反向别名测试 | P1.3 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/RemoteProjectConfigCompatibilityTest.kt` | 既有兼容测试 (未改) | P1.2 / P4.3 |
-| `app/src/main/java/org/autojs/autojs/project/RuntimeRequiredPermissions.kt` | 打包应用始终保留的 2 项前台服务权限 (新增) | P2.2 / P2.3 |
-| `app/src/main/java/org/autojs/autojs/apkbuilder/template/RemoteApkBuildRequestPreparer.kt` | 打包请求里补 2 项权限, `cloneForRemoteRequest` | P1.3 / P2.2 |
+| `app/src/main/java/org/autojs/autojs/project/RuntimeRequiredPermissions.kt` | 打包应用始终保留的 2 项前台服务权限 (新增); runOnBoot 为 true 时另保留 `RECEIVE_BOOT_COMPLETED` (D12) | P2.2 / P2.3 / P7.3 |
+| `app/src/main/java/org/autojs/autojs/apkbuilder/template/RemoteApkBuildRequestPreparer.kt` | 打包请求里补 2 项权限 (runOnBoot 为 true 时另补 `RECEIVE_BOOT_COMPLETED`), `cloneForRemoteRequest` | P1.3 / P2.2 / P7.3 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue594RequiredPermissionsDeviceTest.kt` | 打包请求的权限集合与打包页锁定的设备测试 | P2.2 / P2.3 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue594ForegroundServiceProducerDeviceTest.kt` | 按需生产者: 用真实模板插件打出 custom / default 两个包 | P2.1 / P2.5 |
 | `plugins/apk-builder-template/src/main/java/org/autojs/plugin/apkbuilder/template/impl/RemoteApkManifestEditor.java` | 清单权限裁剪 (T3 的第二处, 核对后未改) | P2.2 |
 | `app/src/main/java/org/autojs/autojs/ui/project/BuildActivity.java` | 打包页权限复选框 | P2.3 |
-| `app/src/main/res/values*/strings.xml` (11 个目录) | 锁定原因与缺权限提示 | P2.3 / P2.4 |
-| `app/src/main/java/org/autojs/autojs/service/ForegroundService.kt` | 启动前检查 | P2.4 |
+| `app/src/main/res/values*/strings.xml` (11 个目录) | 锁定原因与缺权限提示; 打包应用 "开机时" 开关缺权限的说明 `summary_run_on_boot_missing_permission` | P2.3 / P2.4 / P7.3 |
+| `app/src/main/java/org/autojs/autojs/service/ForegroundService.kt` | 启动前检查 (P7 起经 `ForegroundServiceManifest` 读清单) | P2.4 / P7.1 |
 | `app/src/main/java/org/autojs/autojs/service/ForegroundServicePermissionGuard.kt` | 清单检查与只提示一次 (新增) | P2.4 |
-| `app/src/test/java/org/autojs/autojs/service/ForegroundServicePermissionGuardTest.kt` | 上一行的 JVM 单测 (新增) | P2.4 |
+| `app/src/test/java/org/autojs/autojs/service/ForegroundServicePermissionGuardTest.kt` | 上一行的 JVM 单测 (新增; P7 加按类型的所需权限, 失败原因文本与 runOnBoot 保留) | P2.4 / P7.1 / P7.3 |
 | `app/src/main/java/org/autojs/autojs/external/foreground/AppForegroundService.kt` | `startForeground` 的 try / catch | P2.4 |
 | `app/src/main/java/org/autojs/autojs/theme/preference/ThemeColorServiceSwitchPreference.kt` | 开关基类: `start()` 成功才打开 | P2.4 |
 | `app/src/main/java/org/autojs/autojs/inrt/theme/preference/ForegroundServiceSwitchPreference.kt` | 打包应用的开关 (未改, 行为随基类) | P2.4 |
 | `tools/issue594/device_common.py` | 设备脚本公共部分: 备份原包 (带 md5) 与 `restore` 装回, 启用模板插件, `instrument` 跑回归测试类 | P1.1 / P2.1 / P4.3 |
 | `tools/issue594/issue596_roundtrip_check.py` | #596 往返测试的驱动与修前修后比对; P6 加 `--expect p6-red`, `--save-evidence` 与 `--compare` | P1.1 / P1.2 / P6.1 / P6.2 |
 | `tools/issue594/issue594_fgs_check.py` | #594 打包, 安装, 开关前台服务与判定 | P2.1 / P2.4 / P2.5 |
-| `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 (P4.1); P5 / P6 各加的条目 | P4.1 / P5.4 / P6.3 |
+| `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 (P4.1); P5 / P6 各加的条目; P7 的 `fix` 一条 (截图) 与 `improvement` 一条 (runOnBoot) | P4.1 / P5.4 / P6.3 / P7.5 |
 | `../AutoJs6-Documentation/api/projectConfig.md` | 参考页 "项目配置 (project.json)" | P3.2 / P5.4 |
 | `../AutoJs6-Documentation/api/progress.md`, 侧栏与生成产物 | 接入与生成 | P3.3 / P5.4 |
 | `../AutoJs6-Plugin-Offline-Docs/` | 离线文档同步 | P3.3 / P5.4 |
@@ -433,4 +488,8 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 | `app/src/main/java/org/autojs/autojs/external/foreground/PythonLongRunningForegroundService.kt` | `startForeground` 的 try / catch | P7.1 |
 | `app/src/main/java/org/autojs/autojs/engine/RuntimeWebMediaService.kt`, `engine/NodeAudioRecorder.kt` | Node 网页媒体与录音启动前检查 | P7.2 |
 | `app/src/main/java/org/autojs/autojs/core/image/capture/ScreenCaptureRequester.java` | 截图授权前检查 (R2 协调后) | P7.4 |
-| `app/src/androidTest/java/org/autojs/autojs/service/ForegroundServiceEntryPermissionDeviceTest.kt` | 4 个入口缺权限 / 权限齐全的设备测试 (清单覆盖, 新增) | P7.1-P7.4 |
+| `app/src/androidTest/java/org/autojs/autojs/service/ForegroundServiceEntryPermissionDeviceTest.kt` | 4 个入口缺权限 / 权限齐全, 以及打包应用 "开机时" 开关随清单变化的设备测试 (清单覆盖, 新增) | P7.1-P7.5 |
+| `app/src/main/java/org/autojs/autojs/inrt/SettingsActivity.kt` | 打包应用设置页: 清单缺少 `RECEIVE_BOOT_COMPLETED` 时停用 "开机时" 开关并说明原因 (D12) | P7.3 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue594ScreenCaptureProducerDeviceTest.kt` | 按需生产者: 用真实模板插件打出 `capture` (去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION`), `capturefull` (默认权限), `boot` (去掉 `RECEIVE_BOOT_COMPLETED`, runOnBoot 为 true) 三个包 (新增) | P7.3 / P7.4 / P7.5 |
+| `tools/issue594/q8_capture_check.py` | P7 的驱动: 打包, 核对清单, 安装并启动截图打包应用, 等维护者点授权, 判定 "拒绝 / 授权后正常 / 崩溃" | P7.4 / P7.5 |
+| `../AutoJs6-Documentation/api/projectConfig.md`, `api/runtimeApis.md`, `.changelog/lang_*.json` (10 个) 与生成产物 | "缺少权限时的表现" 一节, runOnBoot 与常见问题的补充, 文档站 changelog | P7.5 |
