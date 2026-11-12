@@ -2133,6 +2133,7 @@
     <string name="text_follows_derived_colors">%1$s (sigue los colores derivados)</string>
     <string name="text_force_stop">Forzar parada</string>
     <string name="text_foreground_service">Servicio de primer plano</string>
+    <string name="text_foreground_service_missing_permissions">Servicio de primer plano no iniciado: la aplicación no declara %1$s. Vuelva a construir el APK incluyendo este permiso</string>
     <string name="text_formatting_completed">Formateo completado</string>
     <string name="text_from_color_history">Desde el historial</string>
     <string name="text_from_color_library">Desde una biblioteca de colores</string>
@@ -2738,6 +2739,7 @@
     <string name="text_permission_granted_with_shizuku">Permiso concedido (con Shizuku)</string>
     <string name="text_permission_management">Gestión de permisos</string>
     <string name="text_permission_package_usage_stats">Permitir que la aplicación acceda a las estadísticas de uso de otras aplicaciones</string>
+    <string name="text_permission_required_by_packaged_app_runtime">Siempre se conserva: la aplicación empaquetada lo necesita para ejecutar el servicio de primer plano</string>
     <string name="text_permission_revoked">Permiso revocado</string>
     <string name="text_permission_revoked_failed_with_root">Fallo al revocar el permiso (con root)</string>
     <string name="text_permission_revoked_failed_with_shizuku">Error al revocar el permiso (con Shizuku)</string>

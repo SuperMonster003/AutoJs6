@@ -2135,6 +2135,7 @@
     <string name="text_follows_derived_colors">%1$s (يتبع الألوان المشتقة)</string>
     <string name="text_force_stop">توقف إجباري</string>
     <string name="text_foreground_service">خدمة المقدمة</string>
+    <string name="text_foreground_service_missing_permissions">لم تبدأ خدمة المقدمة: التطبيق لا يعلن عن %1$s. أعد بناء APK مع تضمين هذا الإذن</string>
     <string name="text_formatting_completed">اكتمل التنسيق</string>
     <string name="text_from_color_history">من السجل</string>
     <string name="text_from_color_library">من مكتبة ألوان</string>
@@ -2740,6 +2741,7 @@
     <string name="text_permission_granted_with_shizuku">تم منح الإذن (مع Shizuku)</string>
     <string name="text_permission_management">إدارة الأذونات</string>
     <string name="text_permission_package_usage_stats">السماح للتطبيق بالوصول إلى بيانات استخدام التطبيقات الأخرى</string>
+    <string name="text_permission_required_by_packaged_app_runtime">يُحتفظ به دائمًا: يحتاجه التطبيق المحزم لتشغيل خدمة المقدمة</string>
     <string name="text_permission_revoked">إلغاء الإذن</string>
     <string name="text_permission_revoked_failed_with_root">فشل إلغاء الإذن (مع الجذر)</string>
     <string name="text_permission_revoked_failed_with_shizuku">فشل إبطال الإذن (مع Shizuku)</string>

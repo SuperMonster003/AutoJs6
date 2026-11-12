@@ -2130,6 +2130,7 @@
     <string name="text_follows_derived_colors">%1$s (跟隨衍生配色)</string>
     <string name="text_force_stop">強制停止</string>
     <string name="text_foreground_service">前臺服務</string>
+    <string name="text_foreground_service_missing_permissions">前臺服務未啟動: 應用程式未宣告 %1$s 許可權. 請重新打包應用程式以包含該許可權</string>
     <string name="text_formatting_completed">格式化已完成</string>
     <string name="text_from_color_history">從歷史記錄</string>
     <string name="text_from_color_library">從顏色庫</string>
@@ -2735,6 +2736,7 @@
     <string name="text_permission_granted_with_shizuku">已授予許可權 (使用 Shizuku)</string>
     <string name="text_permission_management">許可權管理</string>
     <string name="text_permission_package_usage_stats">允許應用程式訪問其他應用程式的使用統計數據</string>
+    <string name="text_permission_required_by_packaged_app_runtime">始終保留: 打包後的應用程式需要此許可權執行前臺服務</string>
     <string name="text_permission_revoked">已撤消授權</string>
     <string name="text_permission_revoked_failed_with_root">許可權撤消失敗 (使用 root)</string>
     <string name="text_permission_revoked_failed_with_shizuku">許可權撤銷失敗 (使用 Shizuku)</string>

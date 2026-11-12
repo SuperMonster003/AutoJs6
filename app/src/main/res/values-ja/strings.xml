@@ -2134,6 +2134,7 @@
     <string name="text_follows_derived_colors">%1$s (派生カラーに従う)</string>
     <string name="text_force_stop">強制停止</string>
     <string name="text_foreground_service">フォアグラウンドサービス</string>
+    <string name="text_foreground_service_missing_permissions">フォアグラウンドサービスを開始できません: アプリが %1$s を宣言していません. この権限を含めて APK を再ビルドしてください</string>
     <string name="text_formatting_completed">フォーマット完了</string>
     <string name="text_from_color_history">履歴から</string>
     <string name="text_from_color_library">カラーライブラリから</string>
@@ -2739,6 +2740,7 @@
     <string name="text_permission_granted_with_shizuku">権限が付与されました (Shizuku を使用)</string>
     <string name="text_permission_management">権限管理</string>
     <string name="text_permission_package_usage_stats">アプリに他のアプリの使用統計情報にアクセスする権限を与える</string>
+    <string name="text_permission_required_by_packaged_app_runtime">常に保持: パッケージ化したアプリがフォアグラウンドサービスを実行するために必要です</string>
     <string name="text_permission_revoked">許可取り消し</string>
     <string name="text_permission_revoked_failed_with_root">権限の取り消しに失敗しました (ルート)</string>
     <string name="text_permission_revoked_failed_with_shizuku">許可取り消しに失敗しました (Shizuku を使用)</string>

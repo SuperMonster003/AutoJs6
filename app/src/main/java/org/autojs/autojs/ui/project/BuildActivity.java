@@ -55,6 +55,7 @@ import org.autojs.autojs.permission.AllFilesAccessPermission;
 import org.autojs.autojs.pio.PFiles;
 import org.autojs.autojs.project.LaunchConfig;
 import org.autojs.autojs.project.ProjectConfig;
+import org.autojs.autojs.project.RuntimeRequiredPermissions;
 import org.autojs.autojs.runtime.api.AppUtils;
 import org.autojs.autojs.runtime.api.AppUtils.Companion.SimpleVersionInfo;
 import org.autojs.autojs.runtime.api.modules.pinyin.Pinyin;
@@ -1970,12 +1971,18 @@ public class BuildActivity extends BaseActivity {
     @SuppressLint("SetTextI18n")
     private void initPermissionsChildren() {
         SUPPORTED_PERMISSIONS.forEach((permission, descriptionResId) -> {
+            // Permissions needed by the runtime of every packaged app stay checked and cannot be unchecked,
+            // whatever the project.json or a programmatic update says (issue #594).
+            // zh-CN: 每个打包应用的运行时都需要的权限恒为选中且不可取消, 不受 project.json 或代码更新的影响 (issue #594).
+            boolean isRequired = RuntimeRequiredPermissions.isRequired(permission);
             CheckBox checkBox = new CheckBox(this);
             checkBox.setLayoutParams(new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
             checkBox.setAlpha(0.87f);
-            checkBox.setText(permission + "\n" + getString(descriptionResId));
+            String text = permission + "\n" + getString(descriptionResId);
+            checkBox.setText(isRequired ? text + "\n" + getString(R.string.text_permission_required_by_packaged_app_runtime) : text);
+            checkBox.setEnabled(!isRequired);
             checkBox.setButtonDrawable(R.drawable.round_checkbox);
             checkBox.setBackground(null);
             checkBox.setGravity(Gravity.CENTER_VERTICAL);
@@ -1985,9 +1992,17 @@ public class BuildActivity extends BaseActivity {
             List<String> permissions = mProjectConfig != null
                     ? mProjectConfig.getPermissions()
                     : ProjectConfig.DEFAULT_PERMISSIONS;
-            boolean checked = hasPermission(permissions, permission);
+            boolean checked = isRequired || hasPermission(permissions, permission);
             checkBox.setChecked(checked);
-            checkBox.setOnCheckedChangeListener((buttonView, isChecked) -> onBuildUiControlChanged());
+            checkBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isRequired && !isChecked) {
+                    // Programmatic updates (loading a project.json, selecting all, presets) cannot uncheck it.
+                    // zh-CN: 代码更新 (载入 project.json, 全选, 预设) 不能取消选中.
+                    buttonView.setChecked(true);
+                    return;
+                }
+                onBuildUiControlChanged();
+            });
             mFlexboxPermissionsView.addView(checkBox);
         });
     }

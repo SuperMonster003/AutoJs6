@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import org.autojs.autojs.AbstractAutoJs.Companion.isInrt
 import org.autojs.autojs.tool.ForegroundServiceCreator
 import org.autojs.autojs.ui.main.MainActivity
@@ -41,24 +42,38 @@ class AppForegroundService : Service() {
         //  ! zh-CN:
         //  ! service.startForeground() 可能需要在 "onCreate" 中调用, 而非在静态方法中.
         //  ! 参阅: https://stackoverflow.com/questions/44425584/context-startforegroundservice-did-not-then-call-service-startforeground
-        mForegroundServiceCreator = ForegroundServiceCreator.Builder(this)
-            .setClassName(AppForegroundService::class.java)
-            .setIntent(Intent(this, intentClass))
-            .setNotificationId(NOTIFICATION_ID)
-            .setServiceName(getString(R.string.foreground_notification_channel_name, label))
-            .setServiceDescription(getString(R.string.foreground_notification_channel_name, label))
-            .setNotificationTitle(getString(R.string.foreground_notification_title, label))
-            .setNotificationContent(getString(R.string.foreground_notification_text, label))
-            .create()
-            .apply { startForeground(mForegroundServiceType) }
+        // A manifest without the foreground service permissions (packaged apps built before 6.8.1, issue #594)
+        // makes startForeground() throw; the service then stops itself instead of crashing in onCreate.
+        // zh-CN: 清单缺少前台服务权限时 (6.8.1 之前打包的应用, issue #594) startForeground() 会抛出异常;
+        // 此时服务自行结束, 而不是在 onCreate 中崩溃.
+        try {
+            mForegroundServiceCreator = ForegroundServiceCreator.Builder(this)
+                .setClassName(AppForegroundService::class.java)
+                .setIntent(Intent(this, intentClass))
+                .setNotificationId(NOTIFICATION_ID)
+                .setServiceName(getString(R.string.foreground_notification_channel_name, label))
+                .setServiceDescription(getString(R.string.foreground_notification_channel_name, label))
+                .setNotificationTitle(getString(R.string.foreground_notification_title, label))
+                .setNotificationContent(getString(R.string.foreground_notification_text, label))
+                .create()
+                .apply { startForeground(mForegroundServiceType) }
+        } catch (e: RuntimeException) {
+            // SecurityException, and on Android 12+ ForegroundServiceStartNotAllowedException (an IllegalStateException).
+            // zh-CN: SecurityException, 以及 Android 12+ 的 ForegroundServiceStartNotAllowedException (IllegalStateException 的子类).
+            Log.e(TAG, "Failed to start the foreground service", e)
+            stopSelf()
+        }
     }
 
     override fun onDestroy() {
-        mForegroundServiceCreator.stopForeground(STOP_FOREGROUND_REMOVE)
+        if (::mForegroundServiceCreator.isInitialized) {
+            mForegroundServiceCreator.stopForeground(STOP_FOREGROUND_REMOVE)
+        }
         super.onDestroy()
     }
 
     companion object {
+        private const val TAG = "AppForegroundService"
         private const val NOTIFICATION_ID = 0xBF
     }
 

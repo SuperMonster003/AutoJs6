@@ -33,6 +33,7 @@ import org.autojs.autojs.apkbuilder.ApkPluginLibraryVariant
 import org.autojs.autojs.apkbuilder.keystore.AESUtils
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.project.ProjectConfig
+import org.autojs.autojs.project.RuntimeRequiredPermissions
 import org.autojs.autojs.script.EncryptedScriptFileHeader
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.ScriptFileEncoding
@@ -202,6 +203,11 @@ object RemoteApkBuildRequestPreparer {
         try {
             notifyProgress(progressListener, "Preparing remote build config", projectConfig.packageName)
             val remoteConfig = cloneForRemoteRequest(projectConfig)
+            // The Runtime Kit always runs its foreground service with these 2 permissions, so a custom `permissions` list
+            // keeps them as well; only the request is changed, project.json stays as written (issue #594, docs/issues/ROADMAP.md T3).
+            // zh-CN: Runtime Kit 的前台服务始终需要这 2 项权限, 因此自定义的 `permissions` 清单也保留它们;
+            // 只改动打包请求, project.json 保持原样 (issue #594, docs/issues/ROADMAP.md T3).
+            remoteConfig.setPermissions(RuntimeRequiredPermissions.withRequired(remoteConfig.permissions))
             if (requiresNodeRuntime(projectConfig, source)) {
                 remoteConfig.setLibs((remoteConfig.libs + ApkBuildLibrary.NODEJS_RUNTIME.label).distinct())
                 val shellManifest=org.autojs.autojs.engine.NodeBridgePermissionManifest.fromJsonSources(projectConfig.toJson(false),File(source,"package.json").takeIf { it.isFile }?.readText())

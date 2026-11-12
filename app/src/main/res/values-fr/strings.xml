@@ -2133,6 +2133,7 @@
     <string name="text_follows_derived_colors">%1$s (suit les couleurs dérivées)</string>
     <string name="text_force_stop">Forcer l\'arrêt</string>
     <string name="text_foreground_service">Service d\'avant-plan</string>
+    <string name="text_foreground_service_missing_permissions">Service d\'avant-plan non démarré: l\'application ne déclare pas %1$s. Reconstruisez l\'APK en incluant cette autorisation</string>
     <string name="text_formatting_completed">Formatage terminé</string>
     <string name="text_from_color_history">Depuis l\'historique</string>
     <string name="text_from_color_library">Depuis une bibliothèque de couleurs</string>
@@ -2738,6 +2739,7 @@
     <string name="text_permission_granted_with_shizuku">Permission accordée (avec Shizuku)</string>
     <string name="text_permission_management">Gestion des autorisations</string>
     <string name="text_permission_package_usage_stats">Autoriser l\'application à accéder aux statistiques d\'utilisation d\'autres applications</string>
+    <string name="text_permission_required_by_packaged_app_runtime">Toujours conservée: l\'application empaquetée en a besoin pour exécuter le service d\'avant-plan</string>
     <string name="text_permission_revoked">Permission révoquée</string>
     <string name="text_permission_revoked_failed_with_root">Échec de la révocation de l\'autorisation (avec root)</string>
     <string name="text_permission_revoked_failed_with_shizuku">Échec de la révocation de la permission (avec Shizuku)</string>

@@ -2129,6 +2129,7 @@
     <string name="text_follows_derived_colors">%1$s (follows Derived colors)</string>
     <string name="text_force_stop">Force stop</string>
     <string name="text_foreground_service">Foreground service</string>
+    <string name="text_foreground_service_missing_permissions">Foreground service not started: the app does not declare %1$s. Rebuild the APK to include it</string>
     <string name="text_formatting_completed">Formatting completed</string>
     <string name="text_from_color_history">From history</string>
     <string name="text_from_color_library">From a color library</string>
@@ -2734,6 +2735,7 @@
     <string name="text_permission_granted_with_shizuku">Permission granted (with Shizuku)</string>
     <string name="text_permission_management">Permission management</string>
     <string name="text_permission_package_usage_stats">Allow the app to access usage statistics of other apps</string>
+    <string name="text_permission_required_by_packaged_app_runtime">Always kept: the packaged app needs it to run the foreground service</string>
     <string name="text_permission_revoked">Permission revoked</string>
     <string name="text_permission_revoked_failed_with_root">Failed to revoke permission (with root)</string>
     <string name="text_permission_revoked_failed_with_shizuku">Failed to revoke permission (with Shizuku)</string>

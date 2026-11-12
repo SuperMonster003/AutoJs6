@@ -2133,6 +2133,7 @@
     <string name="text_follows_derived_colors">%1$s (по производным цветам)</string>
     <string name="text_force_stop">Принудительная остановка</string>
     <string name="text_foreground_service">Служба переднего плана</string>
+    <string name="text_foreground_service_missing_permissions">Служба переднего плана не запущена: приложение не объявляет %1$s. Пересоберите APK с этим разрешением</string>
     <string name="text_formatting_completed">Форматирование завершено</string>
     <string name="text_from_color_history">Из истории</string>
     <string name="text_from_color_library">Из цветовой библиотеки</string>
@@ -2738,6 +2739,7 @@
     <string name="text_permission_granted_with_shizuku">Разрешение получено (с Shizuku)</string>
     <string name="text_permission_management">Управление разрешениями</string>
     <string name="text_permission_package_usage_stats">Разрешить приложению доступ к статистике использования других приложений</string>
+    <string name="text_permission_required_by_packaged_app_runtime">Всегда сохраняется: необходимо упакованному приложению для работы службы переднего плана</string>
     <string name="text_permission_revoked">Разрешение отозвано</string>
     <string name="text_permission_revoked_failed_with_root">Не удалось отозвать разрешение (с root)</string>
     <string name="text_permission_revoked_failed_with_shizuku">Не удалось отозвать разрешение (с помощью Shizuku)</string>
