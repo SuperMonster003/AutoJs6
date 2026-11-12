@@ -32,6 +32,7 @@ import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.epub.EpubPluginHost
+import org.autojs.autojs.core.plugin.pdf.PdfPluginHost
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
 import org.autojs.autojs.core.plugin.terminal.ThreeShellTerminalOfficialPlugin
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
@@ -1060,6 +1061,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             ThreeStoveAgentActions.SERVICE_ACTION -> ThreeStoveAgentPluginHost.probeMetadata(contextRef, item.packageName)
             MailPluginHost.ACTION_MAIL -> MailPluginHost.probe(contextRef, item.packageName)
             EpubPluginHost.ACTION_EPUB -> EpubPluginHost.probe(contextRef, item.packageName)
+            PdfPluginHost.ACTION_PDF -> PdfPluginHost.probe(contextRef, item.packageName)
             TerminalPluginHost.ACTION_TERMINAL -> TerminalPluginHost.probe(contextRef, item.packageName)
             BatchRenamePluginHost.ACTION_BATCH_RENAME -> BatchRenamePluginHost.probe(contextRef, item.packageName)
             GalleryPluginHost.ACTION_GALLERY -> GalleryPluginHost.probe(contextRef, item.packageName)

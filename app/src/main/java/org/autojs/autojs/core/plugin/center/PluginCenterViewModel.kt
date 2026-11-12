@@ -26,6 +26,7 @@ import org.autojs.autojs.core.plugin.gallery.GalleryPluginHost
 import org.autojs.autojs.core.plugin.speech.SpeechPluginHost
 import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.autojs.core.plugin.camera.CameraPluginHost
+import org.autojs.autojs.core.plugin.pdf.PdfPluginHost
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionPluginHost
@@ -36,6 +37,7 @@ import org.autojs.plugin.gallery.api.GalleryIds
 import org.autojs.plugin.speech.api.SpeechPluginIds
 import org.autojs.plugin.alarm.api.AlarmPluginIds
 import org.autojs.plugin.camera.api.CameraPluginIds
+import org.autojs.plugin.pdf.api.PdfIds
 import org.autojs.plugin.mediastudio.api.MediaStudioPluginIds
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentActions
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
@@ -1146,6 +1148,7 @@ class PluginCenterViewModel : ViewModel() {
             SpeechPluginIds.ENGINE to SpeechPluginHost.ACTION_SPEECH,
             AlarmPluginIds.ENGINE to AlarmPluginHost.ACTION_ALARM,
             CameraPluginIds.ENGINE to CameraPluginHost.ACTION_CAMERA,
+            PdfIds.ENGINE to PdfPluginHost.ACTION_PDF,
             MediaStudioPluginIds.ENGINE to MediaStudioPluginHost.ACTION_MEDIA_STUDIO,
             YoloContract.ENGINE_ID to YoloContract.SERVICE_ACTION,
             ApkBuilderTemplatePluginIds.ENGINE to ApkBuilderTemplatePluginHost.ACTION_APK_BUILDER,

@@ -31,6 +31,8 @@ import org.autojs.autojs.core.plugin.alarm.AlarmPluginHost
 import org.autojs.plugin.alarm.api.AlarmPluginActions
 import org.autojs.autojs.core.plugin.camera.CameraPluginHost
 import org.autojs.plugin.camera.api.CameraPluginActions
+import org.autojs.autojs.core.plugin.pdf.PdfPluginHost
+import org.autojs.plugin.pdf.api.PdfActions
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioPluginHost
 import org.autojs.plugin.mediastudio.api.MediaStudioPluginActions
 import org.autojs.autojs.core.plugin.terminal.TerminalPluginHost
@@ -289,6 +291,9 @@ class InstalledPluginRepository {
         CameraPluginHost.ACTION_CAMERA -> CameraPluginHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = CameraPluginHost.ACTION_CAMERA)
         }
+        PdfPluginHost.ACTION_PDF -> PdfPluginHost.discover(context, packageName).map {
+            Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = PdfPluginHost.ACTION_PDF)
+        }
         MediaStudioPluginHost.ACTION_MEDIA_STUDIO -> MediaStudioPluginHost.discover(context, packageName).map {
             Discovery(it.serviceInfo, it.pluginInfo, it.error, isOcrService = false, isBarcodeService = false, serviceAction = MediaStudioPluginHost.ACTION_MEDIA_STUDIO)
         }
@@ -358,6 +363,10 @@ class InstalledPluginRepository {
             ServiceQuery(
                 action = CameraPluginHost.ACTION_CAMERA,
                 category = CameraPluginActions.SERVICE_CATEGORY,
+            ),
+            ServiceQuery(
+                action = PdfPluginHost.ACTION_PDF,
+                category = PdfActions.SERVICE_CATEGORY,
             ),
             ServiceQuery(
                 action = MediaStudioPluginHost.ACTION_MEDIA_STUDIO,
