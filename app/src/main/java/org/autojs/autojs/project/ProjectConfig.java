@@ -395,18 +395,18 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         setFieldForDoubleIfMatchesWithKey(buildNumberPattern, s, "number", buildNumber -> buildInfo.setBuildNumber((long) buildNumber), buildInfo, detectConflicts);
         setFieldIfMatchesWithKey(buildIdPattern, s, "id", buildInfo::setBuildId, buildInfo, detectConflicts);
 
-        setFieldForBooleanIfMatchesWithKey(launchConfigHideLogsPattern, s, "logsVisible", value -> launchConfig.setLogsVisible(!value), launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigHideLogsPattern, s, "logsVisible", true, value -> launchConfig.setLogsVisible(!value), launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigLogsVisiblePattern, s, "logsVisible", launchConfig::setLogsVisible, launchConfig, detectConflicts); /* 优先. */
 
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplaySplashPattern, s, "splashVisible", launchConfig::setSplashVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigSplashVisiblePattern, s, "splashVisible", launchConfig::setSplashVisible, launchConfig, detectConflicts); /* 优先. */
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplayLauncherPattern, s, "launcherVisible", launchConfig::setLauncherVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigLauncherVisiblePattern, s, "launcherVisible", launchConfig::setLauncherVisible, launchConfig, detectConflicts); /* 优先. */
-        setFieldForBooleanIfMatchesWithKey(launchConfigHideLogShortcutPattern, s, "logShortcutVisible", value -> launchConfig.setLogShortcutVisible(!value), launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigHideLogShortcutPattern, s, "logShortcutVisible", true, value -> launchConfig.setLogShortcutVisible(!value), launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigShowLogShortcutPattern, s, "logShortcutVisible", launchConfig::setLogShortcutVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplayLogShortcutPattern, s, "logShortcutVisible", launchConfig::setLogShortcutVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigLogShortcutVisiblePattern, s, "logShortcutVisible", launchConfig::setLogShortcutVisible, launchConfig, detectConflicts); /* 优先. */
-        setFieldForBooleanIfMatchesWithKey(launchConfigHideSettingsShortcutPattern, s, "settingsShortcutVisible", value -> launchConfig.setSettingsShortcutVisible(!value), launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigHideSettingsShortcutPattern, s, "settingsShortcutVisible", true, value -> launchConfig.setSettingsShortcutVisible(!value), launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigShowSettingsShortcutPattern, s, "settingsShortcutVisible", launchConfig::setSettingsShortcutVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplaySettingsShortcutPattern, s, "settingsShortcutVisible", launchConfig::setSettingsShortcutVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigSettingsShortcutVisiblePattern, s, "settingsShortcutVisible", launchConfig::setSettingsShortcutVisible, launchConfig, detectConflicts); /* 优先. */
@@ -526,6 +526,24 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
             FuzzyDeserializer.OriginalJsonKeyAware recorder,
             boolean detectConflicts
     ) {
+        setFieldForBooleanIfMatchesWithKey(pattern, s, canonicalKey, false, setter, recorder, detectConflicts);
+    }
+
+    /**
+     * @param isReversed whether the key of [pattern] is a reversed alias (e.g. hideLogs for logsVisible); the [setter]
+     *                   still negates the value itself, the flag only lets the recorder negate it again when writing back (issue #596).
+     *                   zh-CN: [pattern] 的 key 是否为反向别名 (例如 logsVisible 的 hideLogs); 取反仍由 [setter] 完成,
+     *                   该标记只让记录者在写回时再取反一次 (issue #596).
+     */
+    private static void setFieldForBooleanIfMatchesWithKey(
+            Pattern pattern,
+            String s,
+            String canonicalKey,
+            boolean isReversed,
+            java.util.function.Consumer<Boolean> setter,
+            FuzzyDeserializer.OriginalJsonKeyAware recorder,
+            boolean detectConflicts
+    ) {
         Matcher matcher = pattern.matcher(s);
         String lastMatchedKey = null;
         String lastValue = null;
@@ -539,7 +557,7 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         if (detectConflicts && matches > 1) {
             throw new IllegalArgumentException("Conflicting keys for \"" + canonicalKey + "\" in fallback parsing");
         }
-        recorder.recordOriginalJsonKey(canonicalKey, Objects.requireNonNull(lastMatchedKey));
+        recorder.recordOriginalJsonKey(canonicalKey, Objects.requireNonNull(lastMatchedKey), isReversed);
         setter.accept(Boolean.parseBoolean(Objects.requireNonNull(lastValue)));
     }
 

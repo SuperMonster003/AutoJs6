@@ -97,7 +97,7 @@ class FuzzyDeserializer<T> @JvmOverloads constructor(
         // Record the original key for later serialization if the target supports it.
         // zh-CN: 如果目标对象支持记录, 则记录原始 key, 用于后续写回时保留原 key.
         if (instance is OriginalJsonKeyAware) {
-            instance.recordOriginalJsonKey(canonicalKey, jsonKey)
+            instance.recordOriginalJsonKey(canonicalKey, jsonKey, isReversed)
         }
 
         when {
@@ -155,6 +155,18 @@ class FuzzyDeserializer<T> @JvmOverloads constructor(
          * zh-CN: 记录 canonical key 对应的原始 JSON key.
          */
         fun recordOriginalJsonKey(canonicalKey: String, originalKey: String)
+
+        /**
+         * Record the original JSON key used for a canonical key, together with whether it is a reversed alias
+         * (its boolean value is the negation of the canonical one, e.g. `hideLogs` for `logsVisible`).
+         * Targets that write the original key back must negate such a value again (issue #596).
+         *
+         * zh-CN: 记录 canonical key 对应的原始 JSON key, 以及它是否为反向别名 (其布尔值与 canonical key 相反,
+         * 例如 `logsVisible` 的 `hideLogs`). 写回原始 key 的目标须把这类值再取反一次 (issue #596).
+         */
+        fun recordOriginalJsonKey(canonicalKey: String, originalKey: String, isReversed: Boolean) {
+            recordOriginalJsonKey(canonicalKey, originalKey)
+        }
 
     }
 

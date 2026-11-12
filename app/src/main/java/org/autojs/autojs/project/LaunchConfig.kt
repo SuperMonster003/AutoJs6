@@ -1,6 +1,7 @@
 package org.autojs.autojs.project
 
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
 import org.autojs.autojs.annotation.SerializedNameCompatible
 import org.autojs.autojs.annotation.SerializedNameCompatible.With
@@ -20,6 +21,8 @@ class LaunchConfig : FuzzyDeserializer.OriginalJsonKeyAware {
     private val mContext = GlobalAppContext.get()
     @Transient
     private val mOriginalJsonKeys = LinkedHashMap<String, String>()
+    @Transient
+    private val mReversedJsonKeys = HashSet<String>()
 
     @SerializedName("logsVisible")
     @field:SerializedNameCompatible(
@@ -88,7 +91,14 @@ class LaunchConfig : FuzzyDeserializer.OriginalJsonKeyAware {
     // var permissions = emptyList<String>()
 
     override fun recordOriginalJsonKey(canonicalKey: String, originalKey: String) {
+        recordOriginalJsonKey(canonicalKey, originalKey, false)
+    }
+
+    override fun recordOriginalJsonKey(canonicalKey: String, originalKey: String, isReversed: Boolean) {
+        // The last recorded key wins, so a later non-reversed key clears the reversed mark.
+        // zh-CN: 以最后记录的 key 为准, 之后记录的非反向 key 会清除反向标记.
         mOriginalJsonKeys[canonicalKey] = originalKey
+        if (isReversed) mReversedJsonKeys.add(canonicalKey) else mReversedJsonKeys.remove(canonicalKey)
     }
 
     fun applyOriginalJsonKeys(json: JsonObject, detectConflicts: Boolean) {
@@ -107,7 +117,10 @@ class LaunchConfig : FuzzyDeserializer.OriginalJsonKeyAware {
                 return@forEach
             }
             val value = json.remove(canonicalKey)
-            json.add(originalKey, value)
+            // A reversed alias (e.g. hideLogs) holds the negation of the canonical value (issue #596).
+            // zh-CN: 反向别名 (例如 hideLogs) 保存的是 canonical 值的取反 (issue #596).
+            val isReversedBoolean = canonicalKey in mReversedJsonKeys && value.isJsonPrimitive && value.asJsonPrimitive.isBoolean
+            json.add(originalKey, if (isReversedBoolean) JsonPrimitive(!value.asBoolean) else value)
         }
     }
 
