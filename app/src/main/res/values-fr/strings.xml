@@ -1459,6 +1459,7 @@
     <string name="text_client_mode_manager">Gestionnaire du mode client</string>
     <string name="text_client_n">Client %d</string>
     <string name="text_clients">Clients</string>
+    <string name="text_clipboard_cannot_hold_log_entries">Le presse-papiers ne peut pas contenir autant de texte. Pour tout conserver, partagez-le plutôt sous forme de fichier.</string>
     <string name="text_clone">Cloner</string>
     <string name="text_clone_color_library">Cloner une bibliothèque de couleurs</string>
     <string name="text_close">Fermer</string>
@@ -1682,6 +1683,8 @@
     <string name="text_contrast_meets">atteint %1$s</string>
     <string name="text_contrast_nearest_hint">À côté de la couleur : la couleur la plus proche avec au moins 3:1 sur cet arrière-plan</string>
     <string name="text_control">Contrôle</string>
+    <string name="text_copied_beginning_of_latest_log_entry">La dernière entrée de journal est trop longue, seul son début a été copié</string>
+    <string name="text_copied_latest_log_entries" formatted="true">Les %1$d dernières entrées de journal sur %2$d ont été copiées</string>
     <string name="text_copy">Copier</string>
     <string name="text_copy_ace_diagnostics">Copier les diagnostics Ace</string>
     <string name="text_copy_address">Copier l\'adresse</string>
@@ -2051,6 +2054,7 @@
     <string name="text_explorer_up">Remonter</string>
     <string name="text_export">Export</string>
     <string name="text_export_all">Tout exporter</string>
+    <string name="text_export_as_file">Exporter en fichier</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">Exporter des bibliothèques de couleurs...</string>
     <string name="text_export_selected">Exporter la sélection</string>
     <string name="text_exported">Exporté</string>
@@ -3216,6 +3220,7 @@
     <string name="text_setup_wizards">Assistants de configuration</string>
     <string name="text_setup_wizards_hint">Choisissez les assistants à lancer. Ils s\'exécutent l\'un après l\'autre</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">Incohérence du SHA-256.\n\nAttendu : %1$s\nObtenu : %2$s</string>
+    <string name="text_share">Partager</string>
     <string name="text_shizuku_access">Permissions de Shizuku</string>
     <string name="text_shizuku_not_running">Shizuku n\'est pas en cours d\'exécution</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Il se peut que vous deviez d\'abord exécuter le service Shizuku</string>

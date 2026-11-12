@@ -1459,6 +1459,7 @@
     <string name="text_client_mode_manager">Менеджер режима клиента</string>
     <string name="text_client_n">Клиент %d</string>
     <string name="text_clients">Клиенты</string>
+    <string name="text_clipboard_cannot_hold_log_entries">Буфер обмена не вмещает столько текста. Чтобы сохранить всё, поделитесь им в виде файла.</string>
     <string name="text_clone">Клонировать</string>
     <string name="text_clone_color_library">Клонировать цветовую библиотеку</string>
     <string name="text_close">Закрыть</string>
@@ -1682,6 +1683,8 @@
     <string name="text_contrast_meets">не ниже %1$s</string>
     <string name="text_contrast_nearest_hint">Рядом с цветом: ближайший цвет с контрастом не ниже 3:1 к этому фону</string>
     <string name="text_control">Управление</string>
+    <string name="text_copied_beginning_of_latest_log_entry">Последняя запись журнала слишком длинная, скопировано только её начало</string>
+    <string name="text_copied_latest_log_entries" formatted="true">Скопированы последние %1$d из %2$d записей журнала</string>
     <string name="text_copy">Скопировать</string>
     <string name="text_copy_ace_diagnostics">Копировать диагностические данные Ace</string>
     <string name="text_copy_address">Копировать адрес</string>
@@ -2051,6 +2054,7 @@
     <string name="text_explorer_up">Вверх</string>
     <string name="text_export">Экспорт</string>
     <string name="text_export_all">Экспортировать все</string>
+    <string name="text_export_as_file">Экспорт в файл</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">Экспортировать цветовые библиотеки...</string>
     <string name="text_export_selected">Экспорт выбранного</string>
     <string name="text_exported">Экспортировано</string>
@@ -3216,6 +3220,7 @@
     <string name="text_setup_wizards">Мастера настройки</string>
     <string name="text_setup_wizards_hint">Выберите мастера для запуска. Выбранные мастера запускаются по очереди</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">Несовпадение SHA-256.\n\nОжидалось: %1$s\nФактически: %2$s</string>
+    <string name="text_share">Поделиться</string>
     <string name="text_shizuku_access">Разрешения Shizuku</string>
     <string name="text_shizuku_not_running">Shizuku не запущен</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Возможно, сначала потребуется запустить службу Shizuku</string>

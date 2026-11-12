@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.console
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -16,6 +17,7 @@ import org.autojs.autojs.annotation.ScriptInterface
 import org.autojs.autojs.core.pref.Language
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.ui.inflater.util.Gravities
+import org.autojs.autojs.external.fileprovider.AppFileProvider
 import org.autojs.autojs.permission.DisplayOverOtherAppsPermission
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.AbstractConsole
@@ -28,6 +30,7 @@ import org.autojs.autojs.ui.enhancedfloaty.FloatyService
 import org.autojs.autojs.ui.enhancedfloaty.ResizableExpandableFloatyWindow
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.ColorUtils
+import org.autojs.autojs.util.ContextUtils.findActivity
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.IntentUtils.startSafely
@@ -36,12 +39,17 @@ import org.autojs.autojs6.R
 import org.joda.time.format.DateTimeFormat
 import org.opencv.core.Point
 import org.opencv.core.Size
+import java.io.BufferedWriter
+import java.io.File
 import java.io.IOException
+import java.io.OutputStream
+import java.io.OutputStreamWriter
 import java.lang.ref.WeakReference
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.math.ceil
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -75,7 +83,6 @@ open class ConsoleImpl @JvmOverloads constructor(
     private val applicationContext: Context = uiHandler.applicationContext
 
     private val mSafeSizeToSend: Int = 2.0.pow(16).toInt()
-    private val mSafeSizeToCopy: Int = 2.0.pow(19).toInt()
 
     private val mLogListeners = CopyOnWriteArrayList<WeakReference<LogListener>>()
     private var mConsoleView: WeakReference<ConsoleView>? = null
@@ -350,59 +357,161 @@ open class ConsoleImpl @JvmOverloads constructor(
 
     // ========== Clipboard, export and sharing / 剪贴板, 导出与分享 ==========
 
-    fun copyAll() = copyAll(logEntriesJoint)
+    fun copyAll() = copyAll(context)
 
-    private fun copyAll(text: String, cutOutEntriesSize: Int = -1) {
-        if (text.isEmpty()) {
+    /**
+     * Copies the newest entries that fit [ConsoleClipBudget] (docs/feedback-680/ROADMAP.md P15.1). Copying the whole
+     * text of a full console used to fail with TransactionTooLargeException and retry with half a megabyte, which still
+     * travelled through Binder several times. When not every entry fits, an Activity context gets a dialog offering to
+     * export or share the full log, other contexts a toast.
+     *
+     * zh-CN: 复制放得进 [ConsoleClipBudget] 的最新条目 (docs/feedback-680/ROADMAP.md P15.1). 以前复制满载控制台的全部文本会因
+     * TransactionTooLargeException 失败, 再以约半兆字符重试, 这些内容仍要经 Binder 传递多次. 放不下全部条目时, Activity 上下文弹出对话框,
+     * 提供导出或分享完整日志, 其他上下文显示 toast.
+     */
+    fun copyAll(context: Context) {
+        val entries = snapshotEntries()
+        if (entries.isEmpty()) {
             ViewUtils.showToast(context, R.string.text_no_log_entries_to_copy)
             return
         }
+        copyEntries(context, entries, isFullLog = true)
+    }
+
+    /**
+     * Copies [entries] (a selection of a view, oldest first) under the same budget as [copyAll] (P15.2).
+     * zh-CN: 在与 [copyAll] 相同的预算下复制 [entries] (视图中的选择, 从旧到新) (P15.2).
+     */
+    fun copyEntries(context: Context, entries: List<LogEntry>) {
+        if (entries.isEmpty()) {
+            ViewUtils.showToast(context, R.string.text_no_log_entries_to_copy)
+            return
+        }
+        copyEntries(context, entries, isFullLog = false)
+    }
+
+    private fun copyEntries(context: Context, entries: List<LogEntry>, isFullLog: Boolean) {
+        val result = ConsoleClipBudget.takeLatest(entries) { formatEntry(it) }
         try {
-            ClipboardUtils.setClip(context, text)
-            if (cutOutEntriesSize >= 0) {
-                ViewUtils.showToast(
-                    context, context.getString(
-                        R.string.text_already_copied_to_clip_but_only_latest_few_items,
-                        cutOutEntriesSize
-                    ), true
-                )
-            } else {
-                ViewUtils.showToast(context, R.string.text_already_copied_to_clip)
-            }
+            ClipboardUtils.setClip(context, result.text)
         } catch (e: Exception) {
             e.printStackTrace()
-            if (text.length < mSafeSizeToCopy || cutOutEntriesSize >= 0) {
-                ViewUtils.showToast(context, R.string.error_failed_to_copy)
-                return
+            ViewUtils.showToast(context, R.string.error_failed_to_copy)
+            return
+        }
+        if (result.isComplete) {
+            ViewUtils.showToast(context, R.string.text_already_copied_to_clip)
+        } else {
+            showPartialCopyNotice(context, result, entries, isFullLog)
+        }
+    }
+
+    private fun showPartialCopyNotice(context: Context, result: ConsoleClipBudget.Result, entries: List<LogEntry>, isFullLog: Boolean) {
+        val copied = when {
+            result.isNewestTruncated -> context.getString(R.string.text_copied_beginning_of_latest_log_entry)
+            else -> context.getString(R.string.text_copied_latest_log_entries, result.includedCount, result.totalCount)
+        }
+        val activity = context.findActivity()
+        if (activity == null || activity.isFinishing || activity.isDestroyed) {
+            ViewUtils.showToast(context, copied, true)
+            return
+        }
+        val view = mConsoleView?.get()
+        val canExport = isFullLog && view != null && view.canExport && view.context.findActivity() === activity
+        MaterialDialog.Builder(activity)
+            .title(R.string.text_prompt)
+            .content("$copied\n\n${activity.getString(R.string.text_clipboard_cannot_hold_log_entries)}")
+            .neutralText(R.string.text_share)
+            .neutralColorRes(R.color.dialog_button_attraction)
+            .onNeutral { _, _ -> shareEntries(activity, entries) }
+            .apply {
+                if (canExport) {
+                    negativeText(R.string.text_export_as_file)
+                    negativeColorRes(R.color.dialog_button_attraction)
+                    onNegative { _, _ -> export() }
+                }
             }
-            try {
-                val cutOutEntries = cutOutEntries(mSafeSizeToCopy)
-                copyAll(cutOutEntries.joinToString("\n") { formatEntry(it) }, cutOutEntries.size)
+            .positiveText(R.string.dialog_button_dismiss)
+            .positiveColorRes(R.color.dialog_button_default)
+            .showAdaptive()
+    }
+
+    /**
+     * Shares [entries] (oldest first): as text when they fit [ConsoleClipBudget], otherwise as a text file written to
+     * the cache directory on a worker thread, so a share target never receives an oversized intent (P15.1 / P15.2).
+     * zh-CN: 分享 [entries] (从旧到新): 放得进 [ConsoleClipBudget] 时以文本分享, 否则在工作线程写入缓存目录的文本文件后以文件分享,
+     * 分享目标因此不会收到过大的 intent (P15.1 / P15.2).
+     */
+    fun shareEntries(context: Context, entries: List<LogEntry>) {
+        if (entries.isEmpty()) {
+            ViewUtils.showToast(context, R.string.text_no_log_entries_to_send)
+            return
+        }
+        val result = ConsoleClipBudget.takeLatest(entries) { formatEntry(it) }
+        if (result.isComplete) {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                putExtra(Intent.EXTRA_TEXT, result.text)
+                type = Mime.TEXT_PLAIN
+            }
+            Intent.createChooser(sendIntent, null).startSafely(context)
+            return
+        }
+        thread(name = "console-share", isDaemon = true) {
+            val uri = try {
+                val dir = File(applicationContext.cacheDir, SHARE_DIR_NAME).apply {
+                    deleteRecursively()
+                    mkdirs()
+                }
+                val file = File(dir, createLogExportFileName())
+                file.outputStream().use { writeEntries(it, entries) }
+                AppFileProvider.getUriForFile(applicationContext, file)
             } catch (e: Exception) {
-                e.printStackTrace()
-                ViewUtils.showToast(context, R.string.error_failed_to_copy)
+                uiHandler.post { handleExceptionWithDialog(e, R.string.text_failed_to_send_log_entries) }
+                return@thread
+            }
+            uiHandler.post {
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = Mime.TEXT_PLAIN
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = ClipData.newRawUri(null, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                Intent.createChooser(sendIntent, null).startSafely(context)
             }
         }
     }
+
+    /**
+     * Writes [entries] the way [joinLogEntries] renders them, as UTF-8, without closing [out]; returns the entry count.
+     * zh-CN: 按 [joinLogEntries] 的渲染方式以 UTF-8 写出 [entries], 不关闭 [out]; 返回条目数.
+     */
+    private fun writeEntries(out: OutputStream, entries: List<LogEntry>): Int {
+        val writer = BufferedWriter(OutputStreamWriter(out, Charsets.UTF_8))
+        entries.forEachIndexed { index, entry ->
+            if (index > 0) writer.write(ConsoleClipBudget.SEPARATOR)
+            writer.write(formatEntry(entry))
+        }
+        writer.flush()
+        return entries.size
+    }
+
+    private fun snapshotEntries(): List<LogEntry> = synchronized(logEntries) { ArrayList(logEntries) }
 
     fun export() {
         mConsoleView?.get()?.export(createLogExportFileName())
     }
 
     fun export(uri: Uri?) {
-        val message = logEntriesJoint
-        if (message.isEmpty()) {
+        val entries = snapshotEntries()
+        if (entries.isEmpty()) {
             ViewUtils.showToast(context, R.string.text_no_log_entries_to_export)
             return
         }
         try {
-            context.contentResolver.openOutputStream(uri ?: return)?.use {
-                it.write(message.toByteArray())
-                it.flush()
-            }
+            context.contentResolver.openOutputStream(uri ?: return)?.use { writeEntries(it, entries) }
             ViewUtils.showToast(
                 context,
-                context.getString(R.string.text_some_items_exported, logEntries.size),
+                context.getString(R.string.text_some_items_exported, entries.size),
                 true,
             )
         } catch (e: IOException) {
@@ -1264,6 +1373,9 @@ open class ConsoleImpl @JvmOverloads constructor(
         const val DEFAULT_TITLE_TEXT_SIZE = 16f
         const val DEFAULT_TITLE_TEXT_COLOR = -0x1 /* white */
         const val INPUT_ECHO_PREFIX = "> "
+
+        /** Cache subdirectory of the file shared by [shareEntries]; emptied before each share. zh-CN: [shareEntries] 分享文件所在的缓存子目录, 每次分享前清空. */
+        private const val SHARE_DIR_NAME = "console-share"
 
         @JvmStatic
         @Suppress("SpellCheckingInspection")

@@ -1461,6 +1461,7 @@
     <string name="text_client_mode_manager">مدير وضع العميل</string>
     <string name="text_client_n">العميل %d</string>
     <string name="text_clients">العملاء</string>
+    <string name="text_clipboard_cannot_hold_log_entries">لا تتسع الحافظة لهذا القدر من النص. للاحتفاظ به كاملا, شاركه كملف بدلا من ذلك.</string>
     <string name="text_clone">استنساخ</string>
     <string name="text_clone_color_library">استنساخ مكتبة ألوان</string>
     <string name="text_close">إغلاق</string>
@@ -1684,6 +1685,8 @@
     <string name="text_contrast_meets">يحقق %1$s</string>
     <string name="text_contrast_nearest_hint">بجانب اللون: أقرب لون بتباين 3:1 على الأقل مع تلك الخلفية</string>
     <string name="text_control">التحكم</string>
+    <string name="text_copied_beginning_of_latest_log_entry">آخر إدخال في السجل طويل جدا, لذا تم نسخ بدايته فقط</string>
+    <string name="text_copied_latest_log_entries" formatted="true">تم نسخ أحدث %1$d من أصل %2$d من إدخالات السجل</string>
     <string name="text_copy">نسخ</string>
     <string name="text_copy_ace_diagnostics">نسخ تشخيصات Ace</string>
     <string name="text_copy_address">نسخ العنوان</string>
@@ -2053,6 +2056,7 @@
     <string name="text_explorer_up">إلى الأعلى</string>
     <string name="text_export">تصدير</string>
     <string name="text_export_all">تصدير الكل</string>
+    <string name="text_export_as_file">تصدير كملف</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">تصدير مكتبات الألوان...</string>
     <string name="text_export_selected">تصدير المحدد</string>
     <string name="text_exported">تم التصدير</string>
@@ -3218,6 +3222,7 @@
     <string name="text_setup_wizards">معالجات الإعداد</string>
     <string name="text_setup_wizards_hint">اختر المعالجات المراد تشغيلها. تعمل المعالجات المختارة واحدًا تلو الآخر</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">عدم تطابق SHA-256.\n\nالمتوقّع: %1$s\nالفعلي: %2$s</string>
+    <string name="text_share">مشاركة</string>
     <string name="text_shizuku_access">وصول Shizuku</string>
     <string name="text_shizuku_not_running">Shizuku لا يعمل</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">قد يلزم تشغيل خدمة Shizuku أولاً</string>

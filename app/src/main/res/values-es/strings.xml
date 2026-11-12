@@ -1459,6 +1459,7 @@
     <string name="text_client_mode_manager">Administrador del modo cliente</string>
     <string name="text_client_n">Cliente %d</string>
     <string name="text_clients">Clientes</string>
+    <string name="text_clipboard_cannot_hold_log_entries">El portapapeles no puede contener tanto texto. Para conservarlo todo, compártelo como archivo.</string>
     <string name="text_clone">Clonar</string>
     <string name="text_clone_color_library">Clonar biblioteca de colores</string>
     <string name="text_close">Cerrar</string>
@@ -1682,6 +1683,8 @@
     <string name="text_contrast_meets">cumple %1$s</string>
     <string name="text_contrast_nearest_hint">Junto al color: el color más cercano con al menos 3:1 sobre ese fondo</string>
     <string name="text_control">Control</string>
+    <string name="text_copied_beginning_of_latest_log_entry">La última entrada de registro es demasiado larga, solo se copió su comienzo</string>
+    <string name="text_copied_latest_log_entries" formatted="true">Se copiaron las últimas %1$d de %2$d entradas de registro</string>
     <string name="text_copy">Copiar</string>
     <string name="text_copy_ace_diagnostics">Copiar diagnóstico de Ace</string>
     <string name="text_copy_address">Copiar dirección</string>
@@ -2051,6 +2054,7 @@
     <string name="text_explorer_up">Subir</string>
     <string name="text_export">Exportar</string>
     <string name="text_export_all">Exportar todo</string>
+    <string name="text_export_as_file">Exportar como archivo</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">Exportar bibliotecas de colores...</string>
     <string name="text_export_selected">Exportar seleccionados</string>
     <string name="text_exported">Exportado</string>
@@ -3216,6 +3220,7 @@
     <string name="text_setup_wizards">Asistentes de configuración</string>
     <string name="text_setup_wizards_hint">Elige los asistentes que quieres ejecutar. Los elegidos se ejecutarán uno tras otro</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">Discordancia de SHA-256.\n\nEsperado: %1$s\nReal: %2$s</string>
+    <string name="text_share">Compartir</string>
     <string name="text_shizuku_access">Permisos de Shizuku</string>
     <string name="text_shizuku_not_running">Shizuku no se está ejecutando</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Puede que necesite ejecutar primero el servicio Shizuku</string>

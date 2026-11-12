@@ -1461,6 +1461,7 @@
     <string name="text_client_mode_manager">클라이언트 모드 관리자</string>
     <string name="text_client_n">클라이언트 %d</string>
     <string name="text_clients">클라이언트</string>
+    <string name="text_clipboard_cannot_hold_log_entries">클립보드에는 이렇게 많은 텍스트를 담을 수 없습니다. 전체 내용이 필요하면 파일로 공유하세요.</string>
     <string name="text_clone">복제</string>
     <string name="text_clone_color_library">색상 라이브러리 복제</string>
     <string name="text_close">닫다</string>
@@ -1684,6 +1685,8 @@
     <string name="text_contrast_meets">%1$s 충족</string>
     <string name="text_contrast_nearest_hint">색상 오른쪽은 해당 배경과의 대비가 3:1 이상인 가장 가까운 색상입니다</string>
     <string name="text_control">제어</string>
+    <string name="text_copied_beginning_of_latest_log_entry">최근 로그가 너무 길어 앞부분만 복사했습니다</string>
+    <string name="text_copied_latest_log_entries" formatted="true">최근 로그 %1$d개를 복사했습니다 (전체 %2$d개)</string>
     <string name="text_copy">복사</string>
     <string name="text_copy_ace_diagnostics">Ace 진단 정보 복사</string>
     <string name="text_copy_address">주소 복사</string>
@@ -2053,6 +2056,7 @@
     <string name="text_explorer_up">위로</string>
     <string name="text_export">내보내다</string>
     <string name="text_export_all">모두 내보내기</string>
+    <string name="text_export_as_file">파일로 내보내기</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">색상 라이브러리 내보내기...</string>
     <string name="text_export_selected">선택 항목 내보내기</string>
     <string name="text_exported">내보낸</string>
@@ -3218,6 +3222,7 @@
     <string name="text_setup_wizards">설정 마법사</string>
     <string name="text_setup_wizards_hint">실행할 마법사를 선택하세요. 선택한 마법사는 차례로 실행됩니다</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 값이 일치하지 않습니다.\n\n예상: %1$s\n실제: %2$s</string>
+    <string name="text_share">공유</string>
     <string name="text_shizuku_access">Shizuku 권한</string>
     <string name="text_shizuku_not_running">Shizuku가 실행 중이 아닙니다</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">먼저 Shizuku 서비스를 실행해야 할 수 있습니다</string>

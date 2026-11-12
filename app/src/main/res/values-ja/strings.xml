@@ -1460,6 +1460,7 @@
     <string name="text_client_mode_manager">クライアントモードマネージャー</string>
     <string name="text_client_n">クライアント %d</string>
     <string name="text_clients">クライアント</string>
+    <string name="text_clipboard_cannot_hold_log_entries">クリップボードにはこれほど多くのテキストを入れられません. すべて残すには, ファイルとして共有してください.</string>
     <string name="text_clone">複製</string>
     <string name="text_clone_color_library">カラーライブラリを複製</string>
     <string name="text_close">閉じる</string>
@@ -1683,6 +1684,8 @@
     <string name="text_contrast_meets">%1$s 以上</string>
     <string name="text_contrast_nearest_hint">色の右側は, その背景とのコントラストが 3:1 以上となる最も近い色です</string>
     <string name="text_control">制御</string>
+    <string name="text_copied_beginning_of_latest_log_entry">最新のログが長すぎるため, 先頭部分のみコピーしました</string>
+    <string name="text_copied_latest_log_entries" formatted="true">最新のログ %1$d 件をコピーしました (全 %2$d 件)</string>
     <string name="text_copy">コピー</string>
     <string name="text_copy_ace_diagnostics">Ace 診断情報をコピー</string>
     <string name="text_copy_address">アドレスをコピー</string>
@@ -2052,6 +2055,7 @@
     <string name="text_explorer_up">上へ</string>
     <string name="text_export">エクスポート</string>
     <string name="text_export_all">全てエクスポート</string>
+    <string name="text_export_as_file">ファイルにエクスポート</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">カラーライブラリをエクスポート...</string>
     <string name="text_export_selected">選択をエクスポート</string>
     <string name="text_exported">エクスポートされました</string>
@@ -3217,6 +3221,7 @@
     <string name="text_setup_wizards">セットアップウィザード</string>
     <string name="text_setup_wizards_hint">実行するウィザードを選択してください. 選択したウィザードは順番に実行されます</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 が一致しません.\n\n期待値: %1$s\n実際: %2$s</string>
+    <string name="text_share">共有</string>
     <string name="text_shizuku_access">Shizuku のパーミッション</string>
     <string name="text_shizuku_not_running">Shizuku が実行されていません</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">最初に Shizuku サービスを実行する必要があるかもしれない</string>

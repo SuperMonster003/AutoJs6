@@ -69,6 +69,8 @@ consoleView	object	-	EW-
 getContentTextSize	function	0	EW-
 size	inaccessible	-	EW-
 copyAll	function	0	EW-
+copyEntries	function	0	EW-
+shareEntries	function	0	EW-
 contentBackgroundTint	inaccessible	-	EW-
 isAvoidStatusBar	function	0	EW-
 exitOnClose	inaccessible	-	EW-

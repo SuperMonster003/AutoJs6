@@ -1456,6 +1456,7 @@
     <string name="text_client_mode_manager">客戶端模式管理器</string>
     <string name="text_client_n">客戶端 %d</string>
     <string name="text_clients">客戶端</string>
+    <string name="text_clipboard_cannot_hold_log_entries">剪貼簿放不下這麼多內容. 需要完整內容時, 可以改為以檔案形式分享.</string>
     <string name="text_clone">克隆</string>
     <string name="text_clone_color_library">克隆顏色庫</string>
     <string name="text_close">關閉</string>
@@ -1679,6 +1680,8 @@
     <string name="text_contrast_meets">達到 %1$s</string>
     <string name="text_contrast_nearest_hint">顏色右側為與該背景對比度不低於 3:1 的最近顏色</string>
     <string name="text_control">控制</string>
+    <string name="text_copied_beginning_of_latest_log_entry">最新一條日誌過長, 只複製了它的開頭部分</string>
+    <string name="text_copied_latest_log_entries" formatted="true">已複製最近 %1$d 條日誌 (共 %2$d 條)</string>
     <string name="text_copy">複製</string>
     <string name="text_copy_ace_diagnostics">複製 Ace 診斷資訊</string>
     <string name="text_copy_address">複製位址</string>
@@ -2048,6 +2051,7 @@
     <string name="text_explorer_up">向上</string>
     <string name="text_export">匯出</string>
     <string name="text_export_all">匯出全部</string>
+    <string name="text_export_as_file">匯出為檔案</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">匯出顏色庫...</string>
     <string name="text_export_selected">匯出選中項</string>
     <string name="text_exported">已匯出</string>
@@ -3213,6 +3217,7 @@
     <string name="text_setup_wizards">設定精靈</string>
     <string name="text_setup_wizards_hint">選擇需要執行的精靈, 所選精靈將依次進行</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 驗證不一致.\n\n期望值: %1$s\n實際值: %2$s</string>
+    <string name="text_share">分享</string>
     <string name="text_shizuku_access">Shizuku 許可權</string>
     <string name="text_shizuku_not_running">Shizuku 未執行</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">可能需要先執行 Shizuku 服務</string>

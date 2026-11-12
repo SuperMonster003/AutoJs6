@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -40,6 +41,9 @@ class LogActivity : BaseActivity() {
     private lateinit var mSettings: LogPageConsoleSettings
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The multi-select action mode covers the toolbar instead of pushing the page down (P15.2).
+        // zh-CN: 多选的 action mode 覆盖在工具栏上, 而不是把页面往下推 (P15.2).
+        supportRequestWindowFeature(AppCompatDelegate.FEATURE_ACTION_MODE_OVERLAY)
         super.onCreate(savedInstanceState)
 
         mBinding = ActivityLogBinding.inflate(layoutInflater)
@@ -71,6 +75,7 @@ class LogActivity : BaseActivity() {
             setLogActivity(this@LogActivity)
             setPinchToZoomEnabled(true)
             setEnableStackFrameLinks(true)
+            setMultiSelectEnabled(true)
             setOnStackFrameClickListener { fileName, lineNumber, columnNumber ->
                 openStackFrameTarget(fileName, lineNumber, columnNumber)
             }
@@ -153,7 +158,7 @@ class LogActivity : BaseActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_copy -> {
-                mConsoleImpl.copyAll()
+                mConsoleImpl.copyAll(this)
             }
             R.id.action_send -> {
                 mConsoleImpl.send()

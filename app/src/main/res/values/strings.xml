@@ -1455,6 +1455,7 @@
     <string name="text_client_mode_manager">Client mode manager</string>
     <string name="text_client_n">Client %d</string>
     <string name="text_clients">Clients</string>
+    <string name="text_clipboard_cannot_hold_log_entries">The clipboard cannot hold that much text. To keep all of it, share it as a file instead.</string>
     <string name="text_clone">Clone</string>
     <string name="text_clone_color_library">Clone a color library</string>
     <string name="text_close">Close</string>
@@ -1678,6 +1679,8 @@
     <string name="text_contrast_meets">meets %1$s</string>
     <string name="text_contrast_nearest_hint">Next to the color: the nearest color with at least 3:1 against that background</string>
     <string name="text_control">Control</string>
+    <string name="text_copied_beginning_of_latest_log_entry">The latest log entry is too long, so only its beginning was copied</string>
+    <string name="text_copied_latest_log_entries" formatted="true">Copied the latest %1$d of %2$d log entries</string>
     <string name="text_copy">Copy</string>
     <string name="text_copy_ace_diagnostics">Copy Ace diagnostics</string>
     <string name="text_copy_address">Copy address</string>
@@ -2047,6 +2050,7 @@
     <string name="text_explorer_up">Up</string>
     <string name="text_export">Export</string>
     <string name="text_export_all">Export all</string>
+    <string name="text_export_as_file">Export as file</string>
     <string name="text_export_color_libraries" tools:ignore="TypographyEllipsis">Export color libraries...</string>
     <string name="text_export_selected">Export selected</string>
     <string name="text_exported">Exported</string>
@@ -3212,6 +3216,7 @@
     <string name="text_setup_wizards">Setup wizards</string>
     <string name="text_setup_wizards_hint">Choose the wizards to run. The chosen wizards run one after another</string>
     <string name="text_sha256_mismatch_multiline_expected_actual">SHA-256 mismatch.\n\nExpected: %1$s\nActual: %2$s</string>
+    <string name="text_share">Share</string>
     <string name="text_shizuku_access">Shizuku access</string>
     <string name="text_shizuku_not_running">Shizuku is not running</string>
     <string name="text_shizuku_service_may_need_to_be_run_first">Shizuku service may need to be run first</string>

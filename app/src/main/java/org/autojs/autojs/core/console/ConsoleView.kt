@@ -15,9 +15,12 @@ import android.text.style.ForegroundColorSpan
 import android.util.AttributeSet
 import android.util.Log
 import android.util.TypedValue
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
@@ -28,6 +31,7 @@ import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
+import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
@@ -121,6 +125,14 @@ open class ConsoleView @JvmOverloads constructor(
      * zh-CN: 保存的状态是否来自显示过条目的先前进程, 即列表上方的说明是否适用 (feedback-680 P4.3 / P4.4).
      */
     private var mRestartNoticeWanted = false
+
+    /** Whether a long press starts multi-select (the log page only, P15.2). zh-CN: 长按是否进入多选 (仅日志页, P15.2). */
+    private var mMultiSelectEnabled = false
+
+    /** Ids of the selected entries while multi-selecting. zh-CN: 多选期间选中条目的 id. */
+    private val mSelectedIds = HashSet<Int>()
+
+    private var mMultiSelectMode: ActionMode? = null
 
     /** Invoked on a touch-down inside the input field, before it can take focus. zh-CN: 输入框内触摸按下时 (取得焦点之前) 调用. */
     var onInputTouchDown: (() -> Unit)? = null
@@ -536,6 +548,109 @@ open class ConsoleView @JvmOverloads constructor(
         mLogActivity?.get()?.export(fileName)
     }
 
+    /** Whether [export] reaches a log page that can pick a file. zh-CN: [export] 能否交给可以选择文件的日志页. */
+    val canExport: Boolean
+        get() = mLogActivity?.get() != null
+
+    // ========== Multi-select / 多选 (P15.2) ==========
+
+    /**
+     * Lets a long press on an entry start multi-select (docs/feedback-680/ROADMAP.md P15.2): the toolbar shows the
+     * selected count with Select all, Copy and Share, a tap toggles an entry, Back leaves. Text inside one entry is then
+     * selected with a double tap. Needs [setLogActivity], whose toolbar hosts the action mode.
+     * zh-CN: 允许长按条目进入多选 (docs/feedback-680/ROADMAP.md P15.2): 工具栏显示已选数量与 全选, 复制, 分享, 点按切换条目, 返回键退出.
+     * 此时单条内的文字改为双击选择. 需要先 [setLogActivity], 由其工具栏承载 action mode.
+     */
+    fun setMultiSelectEnabled(enabled: Boolean) {
+        mMultiSelectEnabled = enabled
+        if (!enabled) finishMultiSelect()
+    }
+
+    val isMultiSelecting: Boolean
+        get() = mMultiSelectMode != null
+
+    /** Selected entries, oldest first. zh-CN: 选中的条目, 从旧到新. */
+    val selectedEntries: List<LogEntry>
+        get() = mLogEntries.filter { it.id in mSelectedIds }
+
+    fun finishMultiSelect() {
+        mMultiSelectMode?.finish()
+    }
+
+    private fun startMultiSelect(firstId: Int): Boolean {
+        val activity = mLogActivity?.get() ?: return false
+        if (!mMultiSelectEnabled || isMultiSelecting) return false
+        mSelectedIds.clear()
+        mSelectedIds.add(firstId)
+        binding.logList.findFocus()?.clearFocus()
+        val mode = activity.startSupportActionMode(mMultiSelectCallback)
+        if (mode == null) {
+            mSelectedIds.clear()
+            return false
+        }
+        mMultiSelectMode = mode
+        updateMultiSelectTitle()
+        mAdapter.notifyItemRangeChanged(0, mLogEntries.size)
+        return true
+    }
+
+    private fun toggleSelection(id: Int) {
+        if (!mSelectedIds.remove(id)) mSelectedIds.add(id)
+        if (mSelectedIds.isEmpty()) {
+            finishMultiSelect()
+            return
+        }
+        updateMultiSelectTitle()
+        val index = mLogEntries.binarySearch { it.id.compareTo(id) }
+        if (index >= 0) mAdapter.notifyItemChanged(index)
+    }
+
+    private fun selectAll() {
+        mLogEntries.mapTo(mSelectedIds) { it.id }
+        updateMultiSelectTitle()
+        mAdapter.notifyItemRangeChanged(0, mLogEntries.size)
+    }
+
+    private fun updateMultiSelectTitle() {
+        mMultiSelectMode?.title = context.getString(R.string.text_selected_items, mSelectedIds.size)
+    }
+
+    private val mMultiSelectCallback = object : ActionMode.Callback {
+
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            mode.menuInflater.inflate(R.menu.menu_console_multi_select, menu)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
+
+        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+            val console = mConsole ?: return false
+            when (item.itemId) {
+                R.id.action_select_all -> selectAll()
+                R.id.action_copy -> {
+                    val entries = selectedEntries
+                    mode.finish()
+                    console.copyEntries(context, entries)
+                }
+                R.id.action_share -> {
+                    val entries = selectedEntries
+                    mode.finish()
+                    console.shareEntries(context, entries)
+                }
+                else -> return false
+            }
+            return true
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            mMultiSelectMode = null
+            mSelectedIds.clear()
+            mAdapter.notifyItemRangeChanged(0, mLogEntries.size)
+        }
+
+    }
+
     // ========== Colors and sizes / 颜色与尺寸 ==========
 
     fun setTextColors(colors: Array<out Int?>) {
@@ -845,6 +960,7 @@ open class ConsoleView @JvmOverloads constructor(
 
     override fun onLogClear() {
         post {
+            finishMultiSelect()
             mLogEntries.clear()
             mAdapter.notifyDataSetChanged()
             mRestartNoticeWanted = false
@@ -932,19 +1048,57 @@ open class ConsoleView @JvmOverloads constructor(
         if (overflow > 0) {
             mLogEntries.subList(0, overflow).clear()
             mAdapter.notifyItemRangeRemoved(0, overflow)
+            if (isMultiSelecting) {
+                // Entries pushed out by the soft cap leave the selection. zh-CN: 被软上限挤出的条目离开选择.
+                val firstId = mLogEntries.firstOrNull()?.id ?: Int.MAX_VALUE
+                if (mSelectedIds.removeAll { it < firstId }) updateMultiSelectTitle()
+            }
         }
         if (applyPendingScrollAnchor()) {
+            return
+        }
+        if (isMultiSelecting) {
+            // Keep the list where the user is selecting. zh-CN: 让列表停在用户正在选择的位置.
             return
         }
         binding.logList.scrollToPosition(mLogEntries.size - 1)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
         val textView: TextView = itemView as TextView
 
+        /** Whether the current gesture began during multi-select. zh-CN: 当前手势是否在多选期间开始. */
+        private var mGestureInMultiSelect = false
+
+        private val mTapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                mLogEntries.getOrNull(bindingAdapterPosition)?.let { toggleSelection(it.id) }
+                return true
+            }
+        })
+
         init {
             textView.movementMethod = LinkMovementMethod.getInstance()
+            // A long press consumed here also makes the text view discard the following ACTION_UP, so no link opens.
+            // zh-CN: 此处消费的长按也会让文本视图丢弃随后的 ACTION_UP, 因此不会打开链接.
+            textView.setOnLongClickListener {
+                val entry = mLogEntries.getOrNull(bindingAdapterPosition) ?: return@setOnLongClickListener false
+                startMultiSelect(entry.id)
+            }
+            // During multi-select a tap toggles the entry instead of opening links or selecting text; scrolling still
+            // works because the list intercepts drags. The gesture that started multi-select finishes as before.
+            // zh-CN: 多选期间点按切换条目, 不打开链接也不选择文字; 列表会拦截拖动, 因此仍可滚动. 开启多选的那次手势按原样结束.
+            textView.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    mGestureInMultiSelect = isMultiSelecting
+                }
+                if (!mGestureInMultiSelect) return@setOnTouchListener false
+                mTapDetector.onTouchEvent(event)
+                true
+            }
         }
 
     }
@@ -977,6 +1131,7 @@ open class ConsoleView @JvmOverloads constructor(
             }
             val color = mColors[if (isColorful) logEntry.level else Log.DEBUG]
             textView.text = createClickableContent(text)
+            textView.setBackgroundColor(if (isMultiSelecting && logEntry.id in mSelectedIds) SELECTED_BACKGROUND_COLOR else Color.TRANSPARENT)
             if (color != null) {
                 textView.setTextColor(color)
             }
@@ -1004,6 +1159,9 @@ open class ConsoleView @JvmOverloads constructor(
 
         /** Blue color for clickable links. zh-CN: 可点击链接的蓝色. */
         private const val LINK_COLOR = 0xFF2196F3.toInt()
+
+        /** Translucent [LINK_COLOR] behind selected entries, readable on light and dark backgrounds. zh-CN: 选中条目背后的半透明 [LINK_COLOR], 亮暗背景下都清晰. */
+        private const val SELECTED_BACKGROUND_COLOR = 0x402196F3
 
         private const val STATE_CONSOLE_TOKEN = "console_view_console_token"
         private const val STATE_TEXT_SIZE = "console_view_text_size"
