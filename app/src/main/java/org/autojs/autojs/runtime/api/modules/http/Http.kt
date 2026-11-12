@@ -71,6 +71,7 @@ class Http(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
         internal const val KEY_BODY = "body"
         internal const val KEY_CLIENT = "client"
         internal const val KEY_TIMEOUT = "timeout"
+        internal const val KEY_PROXY = "proxy"
 
         private const val KEY_MAX_RETRIES = "maxRetries"
         private const val KEY_CACHE_BODY = "cacheBody"

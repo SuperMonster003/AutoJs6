@@ -11,6 +11,7 @@ import org.autojs.autojs.rhino.extension.ScriptableObjectExtensions.inquire
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.modules.http.Http.Companion.DEFAULT_TIMEOUT
 import org.autojs.autojs.runtime.api.modules.http.Http.Companion.KEY_CLIENT
+import org.autojs.autojs.runtime.api.modules.http.Http.Companion.KEY_PROXY
 import org.autojs.autojs.runtime.api.modules.http.Http.Companion.KEY_TIMEOUT
 import org.autojs.autojs.runtime.exception.WrappedIllegalArgumentException
 import org.autojs.autojs.util.RhinoUtils
@@ -21,6 +22,7 @@ import org.autojs.autojs.util.RhinoUtils.coerceNumber
 import org.autojs.autojs.util.RhinoUtils.coerceString
 import org.mozilla.javascript.NativeObject
 import java.lang.reflect.Method
+import java.net.ProxySelector
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
@@ -46,6 +48,8 @@ class RequestBuilder(
 
     companion object {
 
+        private const val KEY_PROXY_SELECTOR = "proxySelector"
+
         fun MutableOkHttp.applyOkHttpClientBuilder(opt: NativeObject): OkHttpClient {
             val clientProp = opt.prop(KEY_CLIENT).takeUnless { it.isJsNullish() }
             require(clientProp is NativeObject?) { "Argument \"client\" ${clientProp.jsBrief()} for http.request must be a JavaScript Object" }
@@ -53,7 +57,12 @@ class RequestBuilder(
             val timeout = coerceLongNumber(opt.prop(KEY_TIMEOUT), DEFAULT_TIMEOUT)
             val isInsecure = opt.inquire(listOf("isInsecure", "insecure"), ::coerceBoolean, false)
 
-            val builder = this.client().newBuilder()
+            // Converted before any client option is kept, so that a wrong value changes nothing (feedback-680 P19.4, Q111).
+            // zh-CN: 在保存任何 client 配置之前转换, 取值有误时什么都不改变 (feedback-680 P19.4, Q111).
+            val requestProxy = opt.prop(KEY_PROXY).takeUnless { it.isJsNullish() }?.let { HttpProxyOption.parse(it, KEY_PROXY) }
+
+            val base = this.client()
+            val builder = base.newBuilder()
                 .readTimeout(timeout, TimeUnit.MILLISECONDS)
                 .writeTimeout(timeout, TimeUnit.MILLISECONDS)
                 .connectTimeout(timeout, TimeUnit.MILLISECONDS)
@@ -89,6 +98,21 @@ class RequestBuilder(
                 val methodName = coerceString(rawKey, "").trim()
                 if (methodName.isEmpty()) return@forEach
 
+                // Strings and object literals name a proxy too; null or undefined restores the system proxy.
+                // zh-CN: 字符串与对象字面量也可以指定代理; null 或 undefined 恢复为系统代理.
+                if (methodName == KEY_PROXY) {
+                    val proxy = rawVal.takeUnless { it.isJsNullish() }?.let { HttpProxyOption.parse(it, "$KEY_CLIENT.$KEY_PROXY") }
+                    builder.proxy(proxy)
+                    // A client built with a proxy answers every other route with a selector that only says "direct", and
+                    // newBuilder copies that selector; give the system selector back, or null would mean "direct" instead.
+                    // zh-CN: 带代理构建的客户端用一个只回答 "直连" 的 selector, newBuilder 会把它复制过来; 这里换回系统的 selector,
+                    // 否则 null 的效果是直连而不是跟随系统代理.
+                    if (proxy == null && base.proxy != null && !clientProp.containsKey(KEY_PROXY_SELECTOR)) {
+                        ProxySelector.getDefault()?.let { builder.proxySelector(it) }
+                    }
+                    return@forEach
+                }
+
                 val candidates = findCandidateMethods(methodName)
                 require(candidates.isNotEmpty()) {
                     "No such Builder method: $methodName on ${builderClass.name}"
@@ -119,9 +143,11 @@ class RequestBuilder(
                 )
             }
 
-            // Persist ordinary client options before applying the request-only TLS override.
-            // zh-CN: 先保存常规客户端配置, 再应用仅对当前请求生效的 TLS 配置.
+            // Persist ordinary client options before applying the request-only proxy and TLS overrides.
+            // zh-CN: 先保存常规客户端配置, 再应用仅对当前请求生效的代理与 TLS 配置.
             muteClient(builder)
+
+            requestProxy?.let { builder.proxy(it) }
 
             if (isInsecure) {
                 @SuppressLint("CustomX509TrustManager")
@@ -138,7 +164,7 @@ class RequestBuilder(
                 builder.hostnameVerifier { _, _ -> true }
             }
 
-            return builder.build()
+            return track(builder.build())
         }
 
     }
