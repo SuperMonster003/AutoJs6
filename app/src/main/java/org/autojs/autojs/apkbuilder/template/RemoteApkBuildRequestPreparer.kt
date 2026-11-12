@@ -205,9 +205,11 @@ object RemoteApkBuildRequestPreparer {
             val remoteConfig = cloneForRemoteRequest(projectConfig)
             // The Runtime Kit always runs its foreground service with these 2 permissions, so a custom `permissions` list
             // keeps them as well; only the request is changed, project.json stays as written (issue #594, docs/issues/ROADMAP.md T3).
+            // A project set to run on boot keeps RECEIVE_BOOT_COMPLETED the same way (Q8, D9).
             // zh-CN: Runtime Kit 的前台服务始终需要这 2 项权限, 因此自定义的 `permissions` 清单也保留它们;
             // 只改动打包请求, project.json 保持原样 (issue #594, docs/issues/ROADMAP.md T3).
-            remoteConfig.setPermissions(RuntimeRequiredPermissions.withRequired(remoteConfig.permissions))
+            // 设为开机运行的项目以同样方式保留 RECEIVE_BOOT_COMPLETED (Q8, D9).
+            remoteConfig.setPermissions(RuntimeRequiredPermissions.withRequired(remoteConfig.permissions, remoteConfig.launchConfig.isRunOnBoot))
             if (requiresNodeRuntime(projectConfig, source)) {
                 remoteConfig.setLibs((remoteConfig.libs + ApkBuildLibrary.NODEJS_RUNTIME.label).distinct())
                 val shellManifest=org.autojs.autojs.engine.NodeBridgePermissionManifest.fromJsonSources(projectConfig.toJson(false),File(source,"package.json").takeIf { it.isFile }?.readText())

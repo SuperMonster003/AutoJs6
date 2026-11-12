@@ -24,6 +24,8 @@ import org.autojs.autojs.core.record.AudioTrackOptions
 import org.autojs.autojs.core.record.RecordingAudioSource
 import org.autojs.autojs.core.record.RecordingForegroundLease
 import org.autojs.autojs.core.record.RecordingStopReasons
+import org.autojs.autojs.service.ForegroundServiceManifest
+import org.autojs.autojs.service.ForegroundServicePermissionGuard
 import org.autojs.autojs6.R
 import org.json.JSONObject
 import java.io.File
@@ -209,6 +211,8 @@ class NodeAudioRecordingService : Service() {
         private const val NOTIFICATION_ID = 0xC9
         private const val EXTRA_ID = "recordingId"
         private const val ACTION_STOP = "org.autojs.autojs6.STOP_NODE_AUDIO_RECORDING"
+        private const val FOREGROUND_SERVICE_SUBJECT = "Audio recording foreground service"
+        private val MICROPHONE_TYPE_PERMISSIONS = listOf(ForegroundServicePermissionGuard.FOREGROUND_SERVICE_MICROPHONE)
         private data class Entry(val onReady: (Result<Unit>) -> Unit, val onStop: (String) -> Unit)
         private val entries = ConcurrentHashMap<String, Entry>()
         private val main = Handler(Looper.getMainLooper())
@@ -217,6 +221,15 @@ class NodeAudioRecordingService : Service() {
         /** Recordings held, for the bridge leak gate (docs/memory-phase2/ROADMAP.md T1 (h)). zh-CN: 持有的录音数, 供桥接泄漏门禁使用 (docs/memory-phase2/ROADMAP.md T1 (h)). */
         internal fun entryCount(): Int = entries.size
         internal fun acquire(context: Context, id: String, onReady: (Result<Unit>) -> Unit, onStop: (String) -> Unit) {
+            // Checked before startForegroundService(): a service that cannot call startForeground() makes the system
+            // kill the process, which the try / catch of onStartCommand cannot prevent (Q8).
+            // zh-CN: 在 startForegroundService() 之前检查: 无法调用 startForeground() 的服务会让系统结束进程,
+            // zh-CN: onStartCommand 里的 try / catch 防不住 (Q8).
+            val missing = ForegroundServiceManifest.missingPermissions(context, MICROPHONE_TYPE_PERMISSIONS)
+            if (missing.isNotEmpty()) {
+                onReady(Result.failure(SecurityException(ForegroundServicePermissionGuard.missingPermissionsMessage(FOREGROUND_SERVICE_SUBJECT, missing))))
+                return
+            }
             entries[id] = Entry(onReady, onStop)
             try {
                 val intent = Intent(context, NodeAudioRecordingService::class.java).putExtra(EXTRA_ID, id)

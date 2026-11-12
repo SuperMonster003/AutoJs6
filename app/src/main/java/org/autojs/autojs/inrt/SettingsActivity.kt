@@ -10,6 +10,8 @@ import androidx.preference.Preference
 import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.runtime.api.Permissions
 import org.autojs.autojs.project.ProjectConfig
+import org.autojs.autojs.project.RuntimeRequiredPermissions
+import org.autojs.autojs.service.ForegroundServiceManifest
 import org.autojs.autojs.theme.preference.Syncable
 import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNavigationBar
 import org.autojs.autojs6.R
@@ -73,6 +75,15 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             addPreferencesFromResource(R.xml.fragment_preferences_inrt)
+            // Without RECEIVE_BOOT_COMPLETED the app never receives the boot broadcast, so the switch could not work (Q8, D9).
+            // zh-CN: 缺少 RECEIVE_BOOT_COMPLETED 时应用收不到开机广播, 开关不会生效 (Q8, D9).
+            findPreference<Preference>(getString(R.string.key_run_on_boot_inrt))?.let { preference ->
+                val requested = ForegroundServiceManifest.requestedPermissions(requireContext())
+                if (requested != null && RuntimeRequiredPermissions.RECEIVE_BOOT_COMPLETED !in requested) {
+                    preference.isEnabled = false
+                    preference.setSummary(R.string.summary_run_on_boot_missing_permission)
+                }
+            }
             findPreference<Preference>("inrt_run_script")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), LogActivity::class.java).putExtra(LogActivity.EXTRA_LAUNCH_SCRIPT, true))
                 true

@@ -1106,6 +1106,7 @@
     <string name="summary_restore_connection_on_launch">應用程式啟動時重新連線上次的伺服端 (顯式斷開連線後除外)</string>
     <string name="summary_restore_server_on_launch">應用程式啟動時重新開始監聽 (顯式停止後除外)</string>
     <string name="summary_retention_policies">版本歷史, 回收站與緊急草稿的保留天數與容量上限</string>
+    <string name="summary_run_on_boot_missing_permission">無法使用: 應用程式未宣告 RECEIVE_BOOT_COMPLETED 許可權, 無法開機執行. 請重新打包應用程式以包含該許可權</string>
     <string name="summary_script_module_debug_print">指令碼模組擲回 Java 例外狀況時, 向指令碼主控台列印一條帶模組呼叫框架的偵錯項目 (不列印引數值). 對之後啟動的指令碼生效</string>
     <string name="summary_script_module_debug_print_modules">偵錯列印開啟時, 其 Java 例外狀況會列印偵錯項目的模組. 未勾選的模組不列印</string>
     <string name="summary_setup_wizard_welcome_reset">下次啟動時在主頁再次顯示設定精靈的歡迎提示</string>

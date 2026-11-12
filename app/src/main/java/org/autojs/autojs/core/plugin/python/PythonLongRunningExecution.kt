@@ -8,6 +8,8 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.external.foreground.PythonLongRunningForegroundService
+import org.autojs.autojs.service.ForegroundServiceManifest
+import org.autojs.autojs.service.ForegroundServicePermissionGuard
 import org.autojs.plugin.python.runtime.api.PythonRuntimeContract
 import java.lang.ref.WeakReference
 import java.util.UUID
@@ -202,6 +204,17 @@ internal class PythonLongRunningExecutionController private constructor(
             label: String,
             stopExecution: () -> Unit,
         ): PythonLongRunningExecutionController {
+            // A service started by startForegroundService() that cannot call startForeground() makes the system kill
+            // the process, so a manifest lacking the permissions is refused here, before anything is registered (Q8).
+            // zh-CN: 经 startForegroundService() 启动却无法调用 startForeground() 的服务会让系统结束进程,
+            // zh-CN: 所以清单缺少权限时在这里拒绝, 此时尚未登记任何内容 (Q8).
+            val missing = ForegroundServiceManifest.missingPermissions(activity)
+            if (missing.isNotEmpty()) {
+                throw PythonRuntimeHostException(
+                    PythonRuntimeHostError.LONG_RUNNING_NOT_ALLOWED,
+                    ForegroundServicePermissionGuard.missingPermissionsMessage(FOREGROUND_SERVICE_SUBJECT, missing),
+                )
+            }
             val token = UUID.randomUUID().toString()
             val controller = PythonLongRunningExecutionController(
                 activity.applicationContext,
@@ -231,6 +244,7 @@ internal class PythonLongRunningExecutionController private constructor(
         }
 
         private const val MAX_LABEL_CHARS = 128
+        private const val FOREGROUND_SERVICE_SUBJECT = "Long-running Python foreground service"
     }
 }
 

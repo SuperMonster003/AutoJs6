@@ -14,6 +14,8 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import org.autojs.autojs.core.plugin.concurrentSnapshot
+import org.autojs.autojs.service.ForegroundServiceManifest
+import org.autojs.autojs.service.ForegroundServicePermissionGuard
 import org.autojs.autojs6.R
 import java.io.Closeable
 import java.util.UUID
@@ -61,6 +63,7 @@ class RuntimeWebMediaService : Service() {
         private const val CHANNEL = "runtime_web_media"
         private const val ID = 0xD3
         private const val STOP = "org.autojs.autojs6.STOP_WEB_MEDIA"
+        private const val FOREGROUND_SERVICE_SUBJECT = "Web media foreground service"
         private data class Entry(val types: Int, val ready: (Result<Unit>) -> Unit, val stopped: () -> Unit, var owner: RuntimeWebMediaService? = null)
         private val entries = ConcurrentHashMap<String, Entry>()
         private val main = Handler(Looper.getMainLooper())
@@ -73,6 +76,18 @@ class RuntimeWebMediaService : Service() {
             val types = (if (camera) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0) or
                 (if (microphone) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
             require(types != 0) { "Background capture needs camera or microphone" }
+            // Checked before startForegroundService(): a service that cannot call startForeground() makes the system
+            // kill the process, which the try / catch of onStartCommand cannot prevent (Q8).
+            // zh-CN: 在 startForegroundService() 之前检查: 无法调用 startForeground() 的服务会让系统结束进程,
+            // zh-CN: onStartCommand 里的 try / catch 防不住 (Q8).
+            val missing = ForegroundServiceManifest.missingPermissions(context, buildList {
+                if (camera) add(ForegroundServicePermissionGuard.FOREGROUND_SERVICE_CAMERA)
+                if (microphone) add(ForegroundServicePermissionGuard.FOREGROUND_SERVICE_MICROPHONE)
+            })
+            if (missing.isNotEmpty()) {
+                ready(Result.failure(SecurityException(ForegroundServicePermissionGuard.missingPermissionsMessage(FOREGROUND_SERVICE_SUBJECT, missing))))
+                return Closeable {}
+            }
             entries[id] = Entry(types, ready, stopped)
             try {
                 val intent = Intent(context, RuntimeWebMediaService::class.java).putExtra("id", id)

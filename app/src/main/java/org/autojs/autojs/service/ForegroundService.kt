@@ -2,7 +2,6 @@ package org.autojs.autojs.service
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import org.autojs.autojs.external.foreground.AppForegroundService
@@ -41,10 +40,7 @@ class ForegroundService @JvmOverloads constructor(
      */
     private class ManifestPermissionChecker(private val context: Context) : ForegroundServicePermissionGuard.Checker {
 
-        override fun requestedPermissions(): Collection<String>? = runCatching {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions?.toSet() ?: emptySet()
-        }.onFailure { Log.w(TAG, "Failed to read the requested permissions", it) }.getOrNull()
+        override fun requestedPermissions() = ForegroundServiceManifest.requestedPermissions(context)
 
         override fun onMissing(missing: List<String>) {
             Log.w(TAG, "Foreground service not started, missing permissions: $missing")

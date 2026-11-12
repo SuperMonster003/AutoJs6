@@ -1105,6 +1105,7 @@
     <string name="summary_restore_connection_on_launch">应用启动时重新连接上次的服务端 (显式断开连接后除外)</string>
     <string name="summary_restore_server_on_launch">应用启动时重新开始监听 (显式停止后除外)</string>
     <string name="summary_retention_policies">版本历史, 回收站与紧急草稿的保留天数与容量上限</string>
+    <string name="summary_run_on_boot_missing_permission">不可用: 应用未声明 RECEIVE_BOOT_COMPLETED 权限, 无法开机运行. 请重新打包应用以包含该权限</string>
     <string name="summary_script_module_debug_print">脚本模块抛出 Java 异常时, 向脚本控制台打印一条带模块调用帧的调试条目 (不打印参数值). 对之后启动的脚本生效</string>
     <string name="summary_script_module_debug_print_modules">调试打印打开时, 其 Java 异常会打印调试条目的模块. 未勾选的模块不打印</string>
     <string name="summary_setup_wizard_welcome_reset">下次启动时在主页再次显示设置向导的欢迎提示</string>

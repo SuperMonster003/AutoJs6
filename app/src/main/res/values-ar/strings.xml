@@ -1111,6 +1111,7 @@
     <string name="summary_restore_connection_on_launch">عند بدء التطبيق, إعادة الاتصال بآخر خادم ما لم يتم قطع الاتصال صراحة</string>
     <string name="summary_restore_server_on_launch">عند بدء التطبيق, الاستماع مجددا ما لم يتم إيقاف الخادم صراحة</string>
     <string name="summary_retention_policies">أيام الاحتفاظ وحدود الحجم لسجل الإصدارات وسلة المحذوفات والمسودات الطارئة</string>
+    <string name="summary_run_on_boot_missing_permission">غير متاح: التطبيق لا يعلن عن RECEIVE_BOOT_COMPLETED, لذا لا يمكنه التشغيل عند الإقلاع. أعد بناء APK مع تضمين هذا الإذن</string>
     <string name="summary_script_module_debug_print">عندما تطرح وحدة برنامج نصي استثناء Java, تتم طباعة إدخال تصحيح مع إطارات الوحدة في وحدة تحكم البرنامج النصي (لا تتم طباعة قيم الوسائط أبدا). يسري على البرامج النصية التي تبدأ بعد ذلك</string>
     <string name="summary_script_module_debug_print_modules">الوحدات التي تطبع استثناءات Java الخاصة بها إدخال تصحيح عند تشغيل طباعة التصحيح. الوحدات غير المحددة لا تطبع شيئا</string>
     <string name="summary_setup_wizard_welcome_reset">إظهار رسالة ترحيب معالجات الإعداد في الصفحة الرئيسية مرة أخرى عند التشغيل التالي</string>

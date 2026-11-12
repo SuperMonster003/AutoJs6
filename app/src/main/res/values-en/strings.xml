@@ -1106,6 +1106,7 @@
     <string name="summary_restore_connection_on_launch">Reconnect to the last server when the app starts, unless the connection was disconnected explicitly</string>
     <string name="summary_restore_server_on_launch">Listen again when the app starts, unless the server was stopped explicitly</string>
     <string name="summary_retention_policies">Retention days and size limits for version history, trash and emergency drafts</string>
+    <string name="summary_run_on_boot_missing_permission">Unavailable: the app does not declare RECEIVE_BOOT_COMPLETED, so it cannot run on boot. Rebuild the APK to include it</string>
     <string name="summary_script_module_debug_print">When a script module throws a Java exception, print a debug entry with its module frames to the script console (argument values are never printed). Takes effect for scripts started afterwards</string>
     <string name="summary_script_module_debug_print_modules">Modules whose Java exceptions print a debug entry while debug printing is on. Unchecked modules print nothing</string>
     <string name="summary_setup_wizard_welcome_reset">Show the welcome prompt of the setup wizards on the home page again on the next launch</string>

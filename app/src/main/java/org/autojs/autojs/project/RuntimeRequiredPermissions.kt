@@ -15,6 +15,7 @@ object RuntimeRequiredPermissions {
 
     const val FOREGROUND_SERVICE = "android.permission.FOREGROUND_SERVICE"
     const val FOREGROUND_SERVICE_SPECIAL_USE = "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+    const val RECEIVE_BOOT_COMPLETED = "android.permission.RECEIVE_BOOT_COMPLETED"
 
     @JvmField
     val PERMISSIONS: List<String> = listOf(FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE)
@@ -30,6 +31,21 @@ object RuntimeRequiredPermissions {
     fun withRequired(permissions: List<String>): List<String> {
         val missing = PERMISSIONS.filter { it !in permissions }
         return if (missing.isEmpty()) permissions else permissions + missing
+    }
+
+    /**
+     * [withRequired], plus `RECEIVE_BOOT_COMPLETED` when the project is set to run on boot, without which the packaged app
+     * never receives the boot broadcast (Q8, docs/issues/ROADMAP.md D9).
+     *
+     * zh-CN:
+     *
+     * 在 [withRequired] 的基础上, 项目设为开机运行时再补上 `RECEIVE_BOOT_COMPLETED`; 缺少它时打包应用收不到开机广播
+     * (Q8, docs/issues/ROADMAP.md D9).
+     */
+    @JvmStatic
+    fun withRequired(permissions: List<String>, runOnBoot: Boolean): List<String> {
+        val required = withRequired(permissions)
+        return if (!runOnBoot || RECEIVE_BOOT_COMPLETED in required) required else required + RECEIVE_BOOT_COMPLETED
     }
 
 }

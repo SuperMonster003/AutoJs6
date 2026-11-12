@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import org.autojs.autojs.core.plugin.python.PythonLongRunningExecutionRegistry
 import org.autojs.autojs.ui.main.MainActivity
@@ -24,6 +25,7 @@ class PythonLongRunningForegroundService : Service() {
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
     private var activeToken: String? = null
     private var destroyed = false
+    private var inForeground = false
     private val pulse = object : Runnable {
         override fun run() {
             if (destroyed) return
@@ -38,7 +40,19 @@ class PythonLongRunningForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
-        startForegroundCompat(buildNotification(PythonLongRunningExecutionRegistry.snapshot(null)))
+        // Second line of defence after the manifest check of PythonLongRunningExecutionController.start (Q8):
+        // the running execution sees FOREGROUND_SERVICE_STOPPED through its lease instead of the process crashing here.
+        // zh-CN: PythonLongRunningExecutionController.start 清单检查之后的第二道防御 (Q8):
+        // zh-CN: 运行中的执行经租约得到 FOREGROUND_SERVICE_STOPPED, 而不是进程在这里崩溃.
+        try {
+            startForegroundCompat(buildNotification(PythonLongRunningExecutionRegistry.snapshot(null)))
+            inForeground = true
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Failed to start foreground", e)
+            PythonLongRunningExecutionRegistry.foregroundServiceStopped()
+            stopSelf()
+            return
+        }
         PythonLongRunningExecutionRegistry.pulseForegroundService()
         handler.postDelayed(pulse, PULSE_INTERVAL_MILLIS)
     }
@@ -49,6 +63,7 @@ class PythonLongRunningForegroundService : Service() {
         if (intent?.action == ACTION_STOP && token != null) {
             PythonLongRunningExecutionRegistry.requestStop(token)
         }
+        if (!inForeground) return START_NOT_STICKY
         refreshNotification()
         return START_NOT_STICKY
     }
@@ -56,7 +71,7 @@ class PythonLongRunningForegroundService : Service() {
     override fun onDestroy() {
         destroyed = true
         handler.removeCallbacks(pulse)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (inForeground) stopForeground(STOP_FOREGROUND_REMOVE)
         PythonLongRunningExecutionRegistry.foregroundServiceStopped()
         super.onDestroy()
     }
@@ -163,6 +178,7 @@ class PythonLongRunningForegroundService : Service() {
     }
 
     companion object {
+        private const val TAG = "PythonLongRunningFgs"
         private const val CHANNEL_ID = "autojs6.python.long_running"
         private const val NOTIFICATION_ID = 0x5059_16
         private const val PULSE_INTERVAL_MILLIS = 2_000L

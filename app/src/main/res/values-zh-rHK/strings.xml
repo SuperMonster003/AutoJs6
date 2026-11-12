@@ -1106,6 +1106,7 @@
     <string name="summary_restore_connection_on_launch">應用程式啟動時重新連線上次的伺服端 (顯式斷開連線後除外)</string>
     <string name="summary_restore_server_on_launch">應用程式啟動時重新開始監聽 (顯式停止後除外)</string>
     <string name="summary_retention_policies">版本歷史, 回收站與緊急草稿的保留天數與容量上限</string>
+    <string name="summary_run_on_boot_missing_permission">不可用: 應用未聲明 RECEIVE_BOOT_COMPLETED 權限, 無法開機運行. 請重新打包應用以包含該權限</string>
     <string name="summary_script_module_debug_print">腳本模組拋出 Java 異常時, 向腳本控制台打印一條帶模組調用幀的調試條目 (不打印參數值). 對之後啟動的腳本生效</string>
     <string name="summary_script_module_debug_print_modules">調試打印打開時, 其 Java 異常會打印調試條目的模組. 未勾選的模組不打印</string>
     <string name="summary_setup_wizard_welcome_reset">下次啟動時在主頁再次顯示設定精靈的歡迎提示</string>

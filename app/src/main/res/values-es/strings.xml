@@ -1109,6 +1109,7 @@
     <string name="summary_restore_connection_on_launch">Al iniciar la aplicación, reconectar con el último servidor, salvo que la conexión se haya cerrado explícitamente</string>
     <string name="summary_restore_server_on_launch">Al iniciar la aplicación, volver a escuchar, salvo que el servidor se haya detenido explícitamente</string>
     <string name="summary_retention_policies">Días de retención y límites de tamaño del historial de versiones, la papelera y los borradores de emergencia</string>
+    <string name="summary_run_on_boot_missing_permission">No disponible: la aplicación no declara RECEIVE_BOOT_COMPLETED, por lo que no puede ejecutarse al iniciar. Vuelva a construir el APK incluyendo este permiso</string>
     <string name="summary_script_module_debug_print">Cuando un módulo de script lanza una excepción de Java, imprime en la consola del script una entrada de depuración con sus marcos del módulo (nunca se imprimen los valores de los argumentos). Se aplica a los scripts iniciados después</string>
     <string name="summary_script_module_debug_print_modules">Módulos cuyas excepciones de Java imprimen una entrada de depuración mientras la impresión de depuración está activada. Los módulos sin marcar no imprimen nada</string>
     <string name="summary_setup_wizard_welcome_reset">Volver a mostrar el aviso de bienvenida de los asistentes de configuración en la página de inicio en el próximo inicio</string>

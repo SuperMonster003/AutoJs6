@@ -1110,6 +1110,7 @@
     <string name="summary_restore_connection_on_launch">アプリ起動時に前回のサーバーへ再接続します (明示的に切断した場合を除く)</string>
     <string name="summary_restore_server_on_launch">アプリ起動時に再び待機します (明示的に停止した場合を除く)</string>
     <string name="summary_retention_policies">バージョン履歴, ゴミ箱, 緊急下書きの保持日数とサイズ上限</string>
+    <string name="summary_run_on_boot_missing_permission">利用できません: アプリが RECEIVE_BOOT_COMPLETED を宣言していないため, 起動時に実行できません. この権限を含めて APK を再ビルドしてください</string>
     <string name="summary_script_module_debug_print">スクリプトモジュールが Java 例外をスローしたとき, モジュール内のフレームを含むデバッグ項目をスクリプトコンソールに出力します (引数の値は出力しません). 以降に開始したスクリプトに適用されます</string>
     <string name="summary_script_module_debug_print_modules">デバッグ出力がオンのとき, Java 例外でデバッグ項目を出力するモジュールです. チェックしていないモジュールは何も出力しません</string>
     <string name="summary_setup_wizard_welcome_reset">次回起動時にホームでセットアップウィザードのウェルカム表示を再表示します</string>

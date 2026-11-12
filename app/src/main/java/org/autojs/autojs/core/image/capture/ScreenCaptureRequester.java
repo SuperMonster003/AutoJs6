@@ -19,9 +19,13 @@ import org.autojs.autojs.app.OnActivityResultDelegate;
 import org.autojs.autojs.app.SimpleActivityLifecycleCallbacks;
 import org.autojs.autojs.core.activity.StartForResultActivity;
 import org.autojs.autojs.core.pref.keys.RunningKeys;
+import org.autojs.autojs.service.ForegroundServiceManifest;
+import org.autojs.autojs.service.ForegroundServicePermissionGuard;
 import org.autojs.autojs.util.ForegroundServiceUtils;
 
 import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.TimeoutException;
 
 /**
@@ -44,6 +48,9 @@ public class ScreenCaptureRequester extends SimpleActivityLifecycleCallbacks imp
     private Mediator mMediator;
     private boolean mWaitingForForegroundService;
     private static final Object SERVICE_USERS_LOCK = new Object();
+    private static final String FOREGROUND_SERVICE_SUBJECT = "Screen capture foreground service";
+    private static final List<String> MEDIA_PROJECTION_TYPE_PERMISSIONS =
+            Collections.singletonList(ForegroundServicePermissionGuard.FOREGROUND_SERVICE_MEDIA_PROJECTION);
     private static int sServiceUsers;
     private boolean mServiceUser;
 
@@ -152,6 +159,16 @@ public class ScreenCaptureRequester extends SimpleActivityLifecycleCallbacks imp
 
     public void request(Context context, Callback callback) {
         if (mCallback == null) {
+            // Checked before the consent dialog: the foreground service could not start after the user agrees,
+            // and a service that cannot call startForeground() makes the system kill the process (Q8).
+            // zh-CN: 在授权对话框之前检查: 用户同意后前台服务也无法启动,
+            // zh-CN: 而无法调用 startForeground() 的服务会让系统结束进程 (Q8).
+            List<String> missing = ForegroundServiceManifest.missingPermissions(context, MEDIA_PROJECTION_TYPE_PERMISSIONS);
+            if (!missing.isEmpty()) {
+                callback.onRequestError(new SecurityException(
+                        ForegroundServicePermissionGuard.missingPermissionsMessage(FOREGROUND_SERVICE_SUBJECT, missing)));
+                return;
+            }
             mCallback = callback;
             getApplication().registerActivityLifecycleCallbacks(this);
             Activity activity = getActivity(context);
