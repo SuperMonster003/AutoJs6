@@ -253,6 +253,8 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` 通过 VSCode 插件运行项目时, project.json 未填写 packageName, versionName 或 versionCode 的项目被判定为无效项目而无法运行的问题
 * `修复` 多语言界面部分按钮, 权限, 日志及调试文案误译, 以及日志恢复, 服务端模式, 无障碍受限设置与插件指引等提示缺少翻译的问题
 * `修复` 调用 AI 插件 (如 3-Stone AI) 的脚本与 3-Stove Agent 任务, 在插件进程没有连上 AutoJs6 时 (如被系统的后台限制拦下) 要等满整个请求超时才以 TIMED_OUT 失败的问题 (3-Stove Agent 任务为 5 分钟, 并显示为模型超时); 现在连接与列出模型目录两步各自最多等 20 秒, 超过即失败, 3-Stove Agent 任务显示为模型来源不可用 (原因 PROVIDER_UNREACHABLE) 而不是模型超时 _[`issue #589`](http://issues.autojs6.com/589)_
+* `修复` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 写的选项, 在打包出的应用中与设置相反, 且每保存一次项目配置 (如打包或在项目配置页保存) project.json 中的值就反转一次 (如 "hideLogs": true 变成 false) 的问题; 已被反转的值不会自动改回, 请核对一次, 或改用 logsVisible 等写法 _[`issue #596`](http://issues.autojs6.com/596)_
+* `修复` project.json 的 permissions 未包含前台服务权限时, 打包应用在设置页开启 "前台服务" 即崩溃的问题; 现在打包时始终保留 FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE 两项权限 (打包页中这两项固定勾选), 应用缺少这两项权限时不再开启前台服务, 改为提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `优化` 脚本使用由官方插件提供的 Java 类而该插件未安装, 未授权, 已禁用或版本不支持导出时, 错误消息之后附带对应的安装或启用指引
 * `优化` 脚本使用 6.8.0 起不再内置的 Java 库 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的类时, 错误消息之后说明该库已不再内置, 有替代模块时一并给出模块与所需插件
 * `优化` runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低

@@ -56,7 +56,9 @@
         "LAN 검색 시작에 실패하면 서버 모드도 켤 수 없던 문제 (이제 한 번만 알리고 서버는 정상적으로 수신 대기)",
         "VSCode 플러그인으로 프로젝트를 실행할 때 project.json 에 packageName, versionName 또는 versionCode 가 없는 프로젝트가 잘못된 프로젝트로 판정되어 실행되지 않던 문제",
         "다국어 UI 에서 일부 버튼, 권한, 로그 및 디버깅 문구가 잘못 번역되고, 로그 복원, 서버 모드, 접근성 제한된 설정 및 플러그인 안내 등의 메시지에 번역이 누락된 문제",
-        "AI 플러그인 (3-Stone AI 등) 을 호출하는 스크립트와 3-Stove Agent 작업이 플러그인 프로세스가 AutoJs6 에 연결되지 않을 때 (예: 시스템의 백그라운드 제한에 막힌 경우) 요청 시간 제한 전체를 기다린 뒤에야 TIMED_OUT 으로 실패하던 문제 (3-Stove Agent 작업은 5 분, 모델 시간 초과로 표시됨); 이제 연결과 모델 카탈로그 조회는 각각 최대 20 초만 기다린 뒤 바로 실패하며, 3-Stove Agent 작업에는 모델 시간 초과 대신 모델 소스를 사용할 수 없음 (이유 PROVIDER_UNREACHABLE) 으로 표시됨 _[`issue #589`](http://issues.autojs6.com/589)_"
+        "AI 플러그인 (3-Stone AI 등) 을 호출하는 스크립트와 3-Stove Agent 작업이 플러그인 프로세스가 AutoJs6 에 연결되지 않을 때 (예: 시스템의 백그라운드 제한에 막힌 경우) 요청 시간 제한 전체를 기다린 뒤에야 TIMED_OUT 으로 실패하던 문제 (3-Stove Agent 작업은 5 분, 모델 시간 초과로 표시됨); 이제 연결과 모델 카탈로그 조회는 각각 최대 20 초만 기다린 뒤 바로 실패하며, 3-Stove Agent 작업에는 모델 시간 초과 대신 모델 소스를 사용할 수 없음 (이유 PROVIDER_UNREACHABLE) 으로 표시됨 _[`issue #589`](http://issues.autojs6.com/589)_",
+        "project.json 의 launchConfig 에 hideLogs, hideSplash, hideLauncher, hideLogShortcut 또는 hideSettingsShortcut 으로 쓴 옵션이 패키징된 앱에서 설정과 반대로 동작하고, 프로젝트 설정을 저장할 때마다 (패키징하거나 프로젝트 설정 화면에서 저장할 때 등) project.json 의 값이 반전되는 (예: \"hideLogs\": true 가 false 로 바뀜) 문제; 이미 반전된 값은 자동으로 되돌려지지 않으므로 한 번 확인하거나 logsVisible 등의 표기로 바꾸세요 _[`issue #596`](http://issues.autojs6.com/596)_",
+        "project.json 의 permissions 에 포그라운드 서비스 권한이 없을 때 패키징된 앱의 설정 화면에서 \"전경 서비스\" 를 켜면 앱이 충돌하는 문제; 이제 패키징 시 FOREGROUND_SERVICE 및 FOREGROUND_SERVICE_SPECIAL_USE 두 권한을 항상 유지하며 (패키징 화면에서 두 항목은 항상 선택됨), 이 권한이 없는 앱은 포그라운드 서비스를 시작하지 않고 이유를 표시 _[`issue #594`](http://issues.autojs6.com/594)_"
       ],
       "improvement": [
         "스크립트가 공식 플러그인이 제공하는 Java 클래스를 사용할 때 해당 플러그인이 설치되지 않았거나, 승인되지 않았거나, 비활성화되었거나, 내보내기를 지원하지 않는 이전 버전이면 오류 메시지 뒤에 해당 설치 또는 활성화 안내를 표시",
