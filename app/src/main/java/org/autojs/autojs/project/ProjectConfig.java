@@ -351,10 +351,16 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         Pattern buildIdPattern = Pattern.compile(stringPatternWithKeyCapture("buildId"), Pattern.CASE_INSENSITIVE);
 
         Pattern launchConfigHideLogsPattern = Pattern.compile(booleanPatternWithKeyCapture("hideLogs"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigShowLogsPattern = Pattern.compile(booleanPatternWithKeyCapture("showLogs"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigDisplayLogsPattern = Pattern.compile(booleanPatternWithKeyCapture("displayLogs"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigLogsVisiblePattern = Pattern.compile(booleanPatternWithKeyCapture("logsVisible"), Pattern.CASE_INSENSITIVE);
 
+        Pattern launchConfigHideSplashPattern = Pattern.compile(booleanPatternWithKeyCapture("hideSplash"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigShowSplashPattern = Pattern.compile(booleanPatternWithKeyCapture("showSplash"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigDisplaySplashPattern = Pattern.compile(booleanPatternWithKeyCapture("displaySplash"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigSplashVisiblePattern = Pattern.compile(booleanPatternWithKeyCapture("splashVisible"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigHideLauncherPattern = Pattern.compile(booleanPatternWithKeyCapture("hideLauncher"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigShowLauncherPattern = Pattern.compile(booleanPatternWithKeyCapture("showLauncher"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigDisplayLauncherPattern = Pattern.compile(booleanPatternWithKeyCapture("displayLauncher"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigLauncherVisiblePattern = Pattern.compile(booleanPatternWithKeyCapture("launcherVisible"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigHideLogShortcutPattern = Pattern.compile(booleanPatternWithKeyCapture("hideLogShortcut"), Pattern.CASE_INSENSITIVE);
@@ -366,8 +372,12 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         Pattern launchConfigDisplaySettingsShortcutPattern = Pattern.compile(booleanPatternWithKeyCapture("displaySettingsShortcut"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigSettingsShortcutVisiblePattern = Pattern.compile(booleanPatternWithKeyCapture("settingsShortcutVisible"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigAutoRunOnBootPattern = Pattern.compile(booleanPatternWithKeyCapture("autoRunOnBoot"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigBootRunPattern = Pattern.compile(booleanPatternWithKeyCapture("bootRun"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigBootAutoStartPattern = Pattern.compile(booleanPatternWithKeyCapture("bootAutoStart"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigAutoStartOnBootPattern = Pattern.compile(booleanPatternWithKeyCapture("autoStartOnBoot"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigRunOnBootPattern = Pattern.compile(booleanPatternWithKeyCapture("runOnBoot"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigRequiresSharedStoragePattern = Pattern.compile(booleanPatternWithKeyCapture("requiresSharedStorage"), Pattern.CASE_INSENSITIVE);
+        Pattern launchConfigSplashTextPattern = Pattern.compile(stringPatternWithKeyCapture("splashText"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigSlugTextPattern = Pattern.compile(stringPatternWithKeyCapture("slugText"), Pattern.CASE_INSENSITIVE);
         Pattern launchConfigSlugPattern = Pattern.compile(stringPatternWithKeyCapture("slug"), Pattern.CASE_INSENSITIVE);
 
@@ -396,10 +406,16 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         setFieldIfMatchesWithKey(buildIdPattern, s, "id", buildInfo::setBuildId, buildInfo, detectConflicts);
 
         setFieldForBooleanIfMatchesWithKey(launchConfigHideLogsPattern, s, "logsVisible", true, value -> launchConfig.setLogsVisible(!value), launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigShowLogsPattern, s, "logsVisible", launchConfig::setLogsVisible, launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigDisplayLogsPattern, s, "logsVisible", launchConfig::setLogsVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigLogsVisiblePattern, s, "logsVisible", launchConfig::setLogsVisible, launchConfig, detectConflicts); /* 优先. */
 
+        setFieldForBooleanIfMatchesWithKey(launchConfigHideSplashPattern, s, "splashVisible", true, value -> launchConfig.setSplashVisible(!value), launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigShowSplashPattern, s, "splashVisible", launchConfig::setSplashVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplaySplashPattern, s, "splashVisible", launchConfig::setSplashVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigSplashVisiblePattern, s, "splashVisible", launchConfig::setSplashVisible, launchConfig, detectConflicts); /* 优先. */
+        setFieldForBooleanIfMatchesWithKey(launchConfigHideLauncherPattern, s, "launcherVisible", true, value -> launchConfig.setLauncherVisible(!value), launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigShowLauncherPattern, s, "launcherVisible", launchConfig::setLauncherVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplayLauncherPattern, s, "launcherVisible", launchConfig::setLauncherVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigLauncherVisiblePattern, s, "launcherVisible", launchConfig::setLauncherVisible, launchConfig, detectConflicts); /* 优先. */
         setFieldForBooleanIfMatchesWithKey(launchConfigHideLogShortcutPattern, s, "logShortcutVisible", true, value -> launchConfig.setLogShortcutVisible(!value), launchConfig, detectConflicts);
@@ -411,8 +427,12 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         setFieldForBooleanIfMatchesWithKey(launchConfigDisplaySettingsShortcutPattern, s, "settingsShortcutVisible", launchConfig::setSettingsShortcutVisible, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigSettingsShortcutVisiblePattern, s, "settingsShortcutVisible", launchConfig::setSettingsShortcutVisible, launchConfig, detectConflicts); /* 优先. */
         setFieldForBooleanIfMatchesWithKey(launchConfigAutoRunOnBootPattern, s, "runOnBoot", launchConfig::setRunOnBoot, launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigBootRunPattern, s, "runOnBoot", launchConfig::setRunOnBoot, launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigBootAutoStartPattern, s, "runOnBoot", launchConfig::setRunOnBoot, launchConfig, detectConflicts);
+        setFieldForBooleanIfMatchesWithKey(launchConfigAutoStartOnBootPattern, s, "runOnBoot", launchConfig::setRunOnBoot, launchConfig, detectConflicts);
         setFieldForBooleanIfMatchesWithKey(launchConfigRunOnBootPattern, s, "runOnBoot", launchConfig::setRunOnBoot, launchConfig, detectConflicts); /* 优先. */
         setFieldForBooleanIfMatchesWithKey(launchConfigRequiresSharedStoragePattern, s, "requiresSharedStorage", launchConfig::setRequiresSharedStorage, launchConfig, detectConflicts);
+        setFieldIfMatchesWithKey(launchConfigSplashTextPattern, s, "slug", launchConfig::setSlug, launchConfig, detectConflicts);
         setFieldIfMatchesWithKey(launchConfigSlugTextPattern, s, "slug", launchConfig::setSlug, launchConfig, detectConflicts);
         setFieldIfMatchesWithKey(launchConfigSlugPattern, s, "slug", launchConfig::setSlug, launchConfig, detectConflicts); /* 优先. */
 
