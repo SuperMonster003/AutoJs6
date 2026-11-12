@@ -1,6 +1,6 @@
 # GitHub issue 处理路线图 (issues): #594 打包应用前台服务权限, #596 launchConfig 反向别名
 
-更新日期: 2026-11-12 (立项: 两轮选择题, Q1-Q5 拍板为 D1-D5)
+更新日期: 2026-11-12 (立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6)
 
 本文是 GitHub issue #594 "打包应用自定义 permissions 后开启前台服务即崩溃" 与 issue #596 "launchConfig 反向别名每保存一次翻转一次" 的可执行状态表. 它记录立项时在代码里核实的事实 (第 1 节), 维护者 2026-11-12 经两轮选择题确认的 5 项决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 证据, 待决事项, 文件地图). 主题名 `issues` 之后可以继续接收新的 GitHub issue: 新 issue 在第 1 节加一小节, 在第 5 节加一个阶段, 不另起文件.
 
@@ -23,9 +23,11 @@
 | P2 issue #594 前台服务权限 | 打包时始终保留前台服务 2 项权限, 打包页 2 个复选框锁定, 缺权限时开启前台服务不崩溃, 其余同类入口有审计表 | P2.1-P2.5 勾选, XQ-AT72 (API 31) 修前 FAIL 修后 PASS, API 34+ 一次验证 | 宿主 (含 `plugins/apk-builder-template`) | 同上 |
 | P3 project.json 参考页 | 文档站新增一页, 覆盖 `project.json` 全部字段与别名 (约 36 个键) | P3.1-P3.4 勾选, 字段数与源码对账一致, 生成检查通过 | 文档站, 离线文档插件 | 1 (可与 P1 / P2 并行; P3.4 依赖 P1 + P2) |
 | P4 收口 | 6.8.1 changelog 两条 (10 语言), 两条 issue 回复草稿, 回归与回填 | P4.1-P4.3 勾选, 本地提交 | 宿主 | 与 P1 / P2 同一会话 |
+| P5 打包应用读取 `useFeatures` (D6) | 打包应用像在 AutoJs6 内运行项目一样按 `useFeatures` 启用特性 (`continuation`); 文档与 changelog 写明 6.8.1 起读取 | P5.1-P5.4 勾选, XQ-AT72 修前 FAIL 修后 PASS, AutoJs6 内对照 PASS, T7 两种组合实测, changelog 10 语言, 文档站与离线文档同步 | 宿主 (含 `plugins/apk-builder-template` 的 Runtime Kit), 文档站, 离线文档插件 | 1 (issues-q6q7, 与 P6 同一会话) |
+| P6 正则兜底补齐 `launchConfig` 别名 (D7) | 正则兜底补齐 10 个 `launchConfig` 别名模式 (其中 2 个反向), 同一输入经兜底与 Gson 读取的结果一致; 其他段只审计 | P6.1-P6.3 勾选, 新增用例修前红修后绿, 原 48 例结果与输出不变 | 宿主 | 同上 |
 | P7 Q8 其余缺权限入口 (D8) | B.3 中归入 Q8 的 5 个入口: Python 长时运行, Node 网页媒体, Node 录音, 截图在启动前台服务前查清单, 缺权限时以写明权限名的错误结束, 进程不崩溃; 开机运行缺 `RECEIVE_BOOT_COMPLETED` 时按维护者选定的方式提示 | P7.1-P7.5 勾选, 单测与设备测试, 临时 AVD (API 35) 与 XQ-AT72 (API 31) 实测, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q8) |
 
-依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞.
+依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段.
 
 ---
 
@@ -84,6 +86,8 @@
 | D3 | #596 按 issue 的方案 A 修: 记录别名是否反向, 写回原键名时把布尔值再取反. 保留 "写回时保留用户原键名" 的行为. 覆盖 5 个反向别名与两条读取路径 (Gson 与正则兜底), 附往返测试 | 推荐项. 没有选 "写回时统一改成规范键" (会改动用户文件的键名) |
 | D4 | 文档站写完整的 `project.json` 参考页, 覆盖全部字段 (约 36 个键及别名), 单独一张卡片 | 非推荐项 (推荐项是只写 `permissions` 与反向别名两节). 工作量约 2 天 |
 | D5 | 两条 issue 的回复由子会话起草 (中文: 根因确认, 将在 6.8.1 修复, 当前规避方式), 放共享笔记, 维护者审阅后自己发; issue 等 6.8.1 发布时再关闭 | 推荐项. 会话不在 GitHub 上发言 |
+| D6 | 打包应用读取 `useFeatures`: 修宿主, 让打包应用 (inrt) 像在 AutoJs6 内运行项目一样把 `project.json` 的 `useFeatures` 交给脚本引擎; 文档里 "打包应用目前不读取" 的说法改为 "6.8.1 起打包应用也读取 (更早版本打包的应用不读取)" | 维护者 2026-11-12 15:27 选 "文档不变, 并修宿主" (Q6), 非推荐项 (推荐项是 A: 文档写明当前限制, 另提后续修复). 落实为 P5 |
+| D7 | 正则兜底 `ProjectConfig.tryReadCrucialData` 补齐 10 个 `launchConfig` 别名模式 (`hideSplash` / `hideLauncher` 按反向记录), 往返测试扩到这些别名, 同一输入经兜底与 Gson 读取的结果一致; 其他段 (顶层, `build`) 只审计, 缺口登记待决, 不扩大范围 | 维护者 2026-11-12 15:27 选 B "补齐 10 个模式" (Q7), 非推荐项 (推荐项是 A: 登记为已知差异). 落实为 P6 |
 | D8 | 处理 B.3 审计表中标 "归入 Q8" 的全部 5 个入口 (Python 长时运行, Node 网页媒体, Node 录音, 截图, 开机运行的提示), 不缩减范围. 截图一行按 R2 与 screen-capture 主题协调; 开机运行的提示形式由维护者另选 | 非推荐项 (推荐项是保持现状, 以审计表为记录). 约 2-3 天. 维护者 2026-11-12 15:27 拍板 (Q8), 由 P7 落实 |
 
 ---
@@ -206,6 +210,19 @@
 - [ ] P7.4 截图 (B.3 第 2 行; 最后做, R2). 动手前按 R2 核对 screen-capture 的占用; 可以改时: `core/image/capture/ScreenCaptureRequester.java` 在弹出系统录屏授权之前查清单 (API 28+ `FOREGROUND_SERVICE`; API 34+ `FOREGROUND_SERVICE_MEDIA_PROJECTION`), 缺少时以写明权限名的 `SecurityException` 走 `onRequestError`, 不弹授权, 不启动服务. 验收: 设备测试 (清单覆盖); 在 API 35 临时 AVD 上用去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 的打包应用实测 (修前现象 -> 修后现象, 系统授权对话框由维护者点); XQ-AT72 上权限齐全时截图正常.
 - [ ] P7.5 验证与收尾. 隔离克隆构建 (不在共享工作区跑 Gradle); JVM 单测; 设备: 临时 AVD `issues_q8_api35` (API 35, 照 B.2 的做法重建, 用后删除, 不用也不改维护者预置的 `AVD_API_*`) 与 XQ-AT72 (API 31) 回归; `Issue594ForegroundServiceProducerDeviceTest`, `Issue594RequiredPermissionsDeviceTest`, `ForegroundServicePermissionGuardTest`, `RemoteProjectConfigCompatibilityTest`, `SharedStorageBuildConfigDeviceTest`, `ApkBuilderCompatibilityFacadeTest`, `AgentProjectCompatibilityTest` 全部通过; 脚本入库 `tools/issue594/` (`git add -f`, 输出每项 PASS / FAIL 与关键数值); 按 T7 写明每处修复随宿主 APK 还是随模板插件内含的 Runtime Kit 到达; 用户可见的新提示写全 11 个 values 目录; 宿主 changelog `v6.8.1` 10 种语言并重新生成; 文档站 `api/projectConfig.md` 的权限清单与 `launchConfig.runOnBoot` 等句子按新行为更新, 文档站 changelog 10 种语言, 重新生成并同步离线文档插件, 检查全部通过; 回填 B.3 的 "建议" 列, 附录 B.5, 附录 D; 看板子会话结果, 清理.
 
+### P5 打包应用读取 `useFeatures` (D6; 宿主与 `plugins/apk-builder-template` 的 Runtime Kit, 文档站与离线文档插件; 设备 XQ-AT72)
+
+- [ ] P5.1 复现 (先红). 最小项目: `project.json` 写 `"useFeatures": ["continuation"]`, 主脚本记录 `continuation.enabled`, 在主体代码里 `continuation.create()` 后由定时器 `resume`, 主体 `await` 取回结果, 再把结果写进自身外部文件目录. 按需生产者 androidTest 用真实模板插件打包 (与 P2.1 同一途径), 驱动脚本 (`tools/issue594/`, `py -3.12 -I`) 安装并启动打包应用, 读结果文件判定. 对照: 同一项目在 AutoJs6 内经 `ProjectLauncher` 运行 (与 "运行项目" 同一路径). 验收: 在修复前的构建上, 打包应用 FAIL (`enabled` 为 false, `await` 抛异常, 错误原文写进本条), 对照 PASS; 脚本输出只含每项 PASS / FAIL 与关键数值; 测试与脚本入库.
+- [ ] P5.2 修复. 打包应用的启动器 `inrt/launch/AssetsProjectLauncher` 像 `ProjectLauncher` 一样把 `project.json` 的 `useFeatures` 交给执行配置. 核对其他入口: 启动页 (`SplashActivity`), 日志页 (含其中的重新运行), 开机运行 (`InrtBootCompletedReceiver`), 快捷方式, 以及打包应用里是否有定时 / intent 任务入口; `useFeatures` 的别名 (`features`, `feature`, `featureList`) 是否读到. 按 T7 写明修复随哪个产物到达用户, 以及 "新宿主 + 旧模板插件" 与 "旧宿主 + 新模板插件" 的表现. 验收: 入口核对与 T7 结论写进本条.
+- [ ] P5.3 修后验证. 修后构建上 P5.1 的脚本 PASS (XQ-AT72, 对照仍 PASS); 加 1 例设备测试断言打包应用的执行配置带上 `useFeatures` (规范键与别名); T7 两种组合在 XQ-AT72 上实测 (旧宿主与旧模板用 `E:/.cache/issues-host-apks/baseline/` 的基线包); 回归 `RemoteProjectConfigCompatibilityTest`, `SharedStorageBuildConfigDeviceTest`, `ApkBuilderCompatibilityFacadeTest`, `AgentProjectCompatibilityTest` 通过. 验收: 结果写进本条与附录 B.5; 设备装回原包.
+- [ ] P5.4 文案. 宿主 changelog `v6.8.1` `fix` 加一条 (10 种语言, 放在 #594 一条之后, 不带 issue 引用), 运行 `.python/generate_markdown.py`; 文档站 `api/projectConfig.md` 的 `useFeatures` 条目与常见问题由 "打包应用目前不读取" 改为 "6.8.1 起打包应用也读取 (更早版本打包的应用不读取)", 按实现与 T7 写明要用哪个产物重新打包; 提到同一限制的其他页面一并核对; 文档站 changelog 10 种语言, 重新生成, 同步离线文档插件. 验收: 宿主 `check_translations.py`, `generate_markdown.py --check`, 标点检查, 文档站与离线插件的生成检查通过, 结果写进本条; 各仓库只本地提交 (R7).
+
+### P6 正则兜底补齐 `launchConfig` 别名 (D7; 宿主; 往返测试为 androidTest, 需任一设备)
+
+- [ ] P6.1 先红. `LaunchConfigReversedAliasRoundTripTest` 扩展: (b) 组加 `hideSplash`, `hideLauncher` (反向) x true / false, 4 例, 断言同 P1.1; 新增 (e) 组: 其余 8 个别名经正则兜底往返 (`showLogs`, `displayLogs`, `showSplash`, `showLauncher`, `bootRun`, `bootAutoStart`, `autoStartOnBoot` 各取 true / false, `splashText` 取 2 个字符串), 16 例, 断言读到的值等于写入值, 写回保留原键名, 连续保存 3 次稳定; 新增 (f) 组: 一致性, `launchConfig` 的全部 29 个键 (规范键 8 + 别名 21) 各取每个值 (布尔 true / false, 字符串 1 个), 同一输入分别经 Gson 与正则兜底读取, 断言 8 个字段相同, 55 例. 验收: 在修复前的构建上, 新增用例中依赖缺失模式的失败 (预计 (b) 新增 4, (e) 16, (f) 19), 其余通过; 原 48 例结果不变, (c) (d) 输出与 P1 保存的逐字节相同; 数字写进本条与 B.1.
+- [ ] P6.2 补齐. `ProjectConfig.tryReadCrucialData` 加 10 个模式, 放在各规范键 (注释 "优先") 那一行之前, 保持规范键优先; `hideSplash` / `hideLauncher` 按反向记录 (同 P1.2 的 `hideLogs`). 验收: P6.1 全部通过; 原 48 例与 (c) (d) 输出不变; (f) 组逐别名一致.
+- [ ] P6.3 其他段审计 (只查不改). 以 B.4 的键与别名为准, 核对正则兜底对顶层与 `build` 段的覆盖 (`node`, `bun`, `agent` 段没有别名, 也不由兜底读取), 结果写进附录 B.6; 缺口按待决登记 (Q9 起), 不扩大本阶段范围. 按 changelog 规范判断 P6 是否用户可感知, 是则 `v6.8.1` `fix` 加一条 (10 种语言, 放在 #596 一条之后); 文档页提到兜底差异时同步. 验收: 审计表, 待决编号与 changelog 判断写进本条.
+
 ---
 
 ## 附录 A 决策记录
@@ -217,6 +234,8 @@
 | D3 | 2026-11-12 第 1 轮 (Q3) | #596 修法 | 写回原键名时再取反, 保留原键名 (推荐项) |
 | D4 | 2026-11-12 第 1 轮 (Q4) | 文档范围 | 完整的 `project.json` 参考页 (非推荐项) |
 | D5 | 2026-11-12 第 2 轮 (Q5) | issue 回复 | 子会话起草, 维护者审阅后自己发, 6.8.1 发布时再关闭 (推荐项) |
+| D6 | 2026-11-12 15:27 (Q6) | 打包应用不读取 `useFeatures` | 维护者 2026-11-12 15:27 选 "文档不变, 并修宿主", 非推荐项 (推荐项是 A: 文档写明当前限制); 由 P5 落实 |
+| D7 | 2026-11-12 15:27 (Q7) | 正则兜底缺 10 个 `launchConfig` 别名模式 | 维护者 2026-11-12 15:27 选 B "补齐 10 个模式", 非推荐项 (推荐项是 A: 登记为已知差异); 由 P6 落实 |
 | D8 | 2026-11-12 15:27 (Q8) | 其余缺权限入口 | 维护者选 "处理全部 5 个入口" (非推荐项; 推荐项是保持现状), 由 P7 落实 |
 
 ## 附录 B 证据与数字 (各阶段回填)
@@ -289,8 +308,8 @@
 
 | 编号 | 问题与选项 | 影响条目 | 改选的返工量 | 状态 |
 | --- | --- | --- | --- | --- |
-| Q6 | 打包应用不读取 `useFeatures`: `inrt/launch/AssetsProjectLauncher.createMainScriptLaunch` 没有传 projectFeatures, 所以打包应用的脚本不能用 continuation, 而在 AutoJs6 内运行项目时可以 (issues-docs P3.1 发现). 选项: A 文档写明这是当前的限制, 另提宿主后续修复 (推荐, 已先行); B 文档写成设计如此; C 文档不提 | P3.2 (`api/projectConfig.md` 的 useFeatures 条目与常见问题) | 改选只需改页面里的一两句并重新生成; 选 A 后若要修复宿主, 另立条目 | 已按推荐先行待确认 (issues-docs) |
-| Q7 | 正则兜底 `ProjectConfig.tryReadCrucialData` 缺 10 个 `launchConfig` 别名的模式: 可见性 6 个 (`showLogs`, `displayLogs`, `showSplash`, `hideSplash`, `showLauncher`, `hideLauncher`, 其中 `hideSplash` / `hideLauncher` 为反向), `runOnBoot` 3 个 (`bootRun`, `bootAutoStart`, `autoStartOnBoot`), `slug` 1 个 (`splashText`). 只有 Gson 解析失败且 `JsonUtils.repairJson` 也修不好的 `project.json` 才走兜底, 这时用这些别名写的值被忽略, 取默认值 (issues-host P1.3 发现). 选项: A 登记为已知差异, 保持现状 (推荐, 已先行); B 补齐 10 个模式 (2 个反向别名按反向记录), 并把 P1.1 (b) 组扩到这些别名, 约 0.5 天 | P1.3 (只涉及读取; #596 的写回修复不受影响) | 改选 B 约 0.5 天, 只改 `ProjectConfig.java` 与往返测试, 不返工已完成条目 | 已按推荐先行待确认 (issues-host) |
+| Q6 | 打包应用不读取 `useFeatures`: `inrt/launch/AssetsProjectLauncher.createMainScriptLaunch` 没有传 projectFeatures, 所以打包应用的脚本不能用 continuation, 而在 AutoJs6 内运行项目时可以 (issues-docs P3.1 发现). 选项: A 文档写明这是当前的限制, 另提宿主后续修复 (推荐, 已先行); B 文档写成设计如此; C 文档不提 | P3.2 (`api/projectConfig.md` 的 useFeatures 条目与常见问题) | 改选只需改页面里的一两句并重新生成; 选 A 后若要修复宿主, 另立条目 | 已决 (2026-11-12 15:27, 维护者选: 文档不变, 并修宿主; 非推荐项, 记为 D6, 由 P5 落实) |
+| Q7 | 正则兜底 `ProjectConfig.tryReadCrucialData` 缺 10 个 `launchConfig` 别名的模式: 可见性 6 个 (`showLogs`, `displayLogs`, `showSplash`, `hideSplash`, `showLauncher`, `hideLauncher`, 其中 `hideSplash` / `hideLauncher` 为反向), `runOnBoot` 3 个 (`bootRun`, `bootAutoStart`, `autoStartOnBoot`), `slug` 1 个 (`splashText`). 只有 Gson 解析失败且 `JsonUtils.repairJson` 也修不好的 `project.json` 才走兜底, 这时用这些别名写的值被忽略, 取默认值 (issues-host P1.3 发现). 选项: A 登记为已知差异, 保持现状 (推荐, 已先行); B 补齐 10 个模式 (2 个反向别名按反向记录), 并把 P1.1 (b) 组扩到这些别名, 约 0.5 天 | P1.3 (只涉及读取; #596 的写回修复不受影响) | 改选 B 约 0.5 天, 只改 `ProjectConfig.java` 与往返测试, 不返工已完成条目 | 已决 (2026-11-12 15:27, 维护者选: B 补齐 10 个模式; 非推荐项, 记为 D7, 由 P6 落实) |
 | Q8 | B.3 审计表中其余入口是否逐项处理 (D2). 选项: A 保持现状, 以审计表为记录 (推荐, 已先行, 未改代码; P2.2 之后打包应用总有前台服务 2 项, 风险最高的 Python 长时运行同为 `specialUse` 类型, 只剩旧宿主打包的应用会遇到); B 只给 `PythonLongRunningForegroundService` 补 T4 的两道防御 (启动前查清单, `startForeground` 包 try / catch), 约 0.5 天; C 处理审计表中标 "归入 Q8" 的 5 行 (截图, Node 网页媒体, Node 录音, Python 长时运行, 开机运行的提示), 约 2-3 天, 截图一行要与 screen-capture 主题协调 | P2.5 / B.3 | A -> B 约 0.5 天, A -> C 约 2-3 天; 都是新增条目, 不返工 P2 | 已决 (2026-11-12 15:27, 维护者选: 处理全部 5 个入口) |
 | Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已按推荐先行待确认 (issues-q8) |
 
@@ -301,9 +320,9 @@
 | `docs/issues/ROADMAP.md` | 本文 | 立项 |
 | `app/src/main/java/org/autojs/autojs/project/FuzzyDeserializer.kt` | 读取别名, `OriginalJsonKeyAware` 接口 | P1.2 |
 | `app/src/main/java/org/autojs/autojs/project/LaunchConfig.kt` | 反向别名定义, `applyOriginalJsonKeys` | P1.2 |
-| `app/src/main/java/org/autojs/autojs/project/ProjectConfig.java` | 正则兜底解析, `toJson`, `DEFAULT_PERMISSIONS` | P1.2 / P2.2 |
+| `app/src/main/java/org/autojs/autojs/project/ProjectConfig.java` | 正则兜底解析, `toJson`, `DEFAULT_PERMISSIONS` | P1.2 / P2.2 / P6.2 |
 | `app/src/main/java/org/autojs/autojs/project/BuildInfo.java` | `OriginalJsonKeyAware` 的实现者 (保持可编译) | P1.2 |
-| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/LaunchConfigReversedAliasRoundTripTest.kt` | 往返测试 (T2, 48 例; 改用 androidTest 的原因见 P1.1, 原计划的 `app/src/test/java/org/autojs/autojs/project/` 未用) | P1.1 / P1.2 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/LaunchConfigReversedAliasRoundTripTest.kt` | 往返测试 (T2, 48 例; 改用 androidTest 的原因见 P1.1, 原计划的 `app/src/test/java/org/autojs/autojs/project/` 未用; P6 扩展 (b) 组并新增 (e) (f) 组) | P1.1 / P1.2 / P6.1 / P6.2 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/RemoteProjectConfigCloneReversedAliasTest.kt` | `cloneForRemoteRequest` 的反向别名测试 | P1.3 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/RemoteProjectConfigCompatibilityTest.kt` | 既有兼容测试 (未改) | P1.2 / P4.3 |
 | `app/src/main/java/org/autojs/autojs/project/RuntimeRequiredPermissions.kt` | 打包应用始终保留的 2 项前台服务权限 (新增) | P2.2 / P2.3 |
@@ -322,10 +341,13 @@
 | `tools/issue594/device_common.py` | 设备脚本公共部分: 备份原包 (带 md5) 与 `restore` 装回, 启用模板插件, `instrument` 跑回归测试类 | P1.1 / P2.1 / P4.3 |
 | `tools/issue594/issue596_roundtrip_check.py` | #596 往返测试的驱动与修前修后比对 | P1.1 / P1.2 |
 | `tools/issue594/issue594_fgs_check.py` | #594 打包, 安装, 开关前台服务与判定 | P2.1 / P2.4 / P2.5 |
-| `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 | P4.1 |
-| `../AutoJs6-Documentation/api/projectConfig.md` | 参考页 "项目配置 (project.json)" | P3.2 |
-| `../AutoJs6-Documentation/api/progress.md`, 侧栏与生成产物 | 接入与生成 | P3.3 |
-| `../AutoJs6-Plugin-Offline-Docs/` | 离线文档同步 | P3.3 |
+| `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 (P4.1); P5 / P6 各加的条目 | P4.1 / P5.4 / P6.3 |
+| `../AutoJs6-Documentation/api/projectConfig.md` | 参考页 "项目配置 (project.json)" | P3.2 / P5.4 |
+| `../AutoJs6-Documentation/api/progress.md`, 侧栏与生成产物 | 接入与生成 | P3.3 / P5.4 |
+| `../AutoJs6-Plugin-Offline-Docs/` | 离线文档同步 | P3.3 / P5.4 |
+| `app/src/main/java/org/autojs/autojs/inrt/launch/AssetsProjectLauncher.kt` | 打包应用的项目启动器: 把 `useFeatures` 交给执行配置 | P5.2 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/PackagedAppUseFeaturesDeviceTest.kt` | 按需生产者 (真实模板插件打包带 `useFeatures` 的项目), AutoJs6 内对照运行, 执行配置的断言 (新增) | P5.1 / P5.3 |
+| `tools/issue594/packaged_usefeatures_check.py` | P5 的驱动: 打包, 安装, 启动, 读结果文件判定, 对照 | P5.1 / P5.3 |
 | `app/src/main/java/org/autojs/autojs/service/ForegroundServicePermissionGuard.kt` | 按服务类型的所需权限与失败原因 (T10, 泛化) | P7.1 |
 | `app/src/main/java/org/autojs/autojs/service/ForegroundServiceManifest.kt` | 读本应用清单, Q8 入口的共用检查, 只供测试设置的清单覆盖 (新增, T10) | P7.1-P7.4 |
 | `app/src/main/java/org/autojs/autojs/core/plugin/python/PythonLongRunningExecution.kt` | Python 长时运行启动前检查 | P7.1 |
