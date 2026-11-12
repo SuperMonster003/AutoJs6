@@ -72,6 +72,12 @@
             app:title="@string/text_process_exit_history"
             app:summary="@string/summary_process_exit_history" />
 
+        <org.autojs.autojs.theme.preference.MaterialPreference
+            app:layout="@layout/preference_custom"
+            app:key="hang_reports"
+            app:title="@string/text_hang_reports"
+            app:summary="@string/summary_hang_reports" />
+
         <org.autojs.autojs.ui.settings.NodeDoctorReportPreference
             app:key="@string/key_nodejs_doctor_report"
             app:layout="@layout/preference_custom"

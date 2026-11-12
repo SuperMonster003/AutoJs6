@@ -148,6 +148,7 @@
     <string name="description_floating_button">Плавающая кнопка показывает перетаскиваемую точку быстрого доступа у края экрана и может использоваться для [ запуска или остановки скриптов / анализа макета / просмотра последнего имени пакета или имени Activity / отображения положения указателя ].\n\nПримечание: для этой функции обычно требуется разрешение \"показ поверх других приложений\".</string>
     <string name="description_foreground_service">Служба на переднем плане используется для более стабильного удержания AutoJs6 в работе в фоне и подходит для сценариев [ длительное выполнение скриптов / поддержание соединения / непрерывное прослушивание ].\n\nAndroid 17 может блокировать звук в фоне. Перед воспроизведением звука в фоне откройте AutoJs6 и включите эту службу. Если служба запущена в фоне, отключите и снова включите её здесь, затем повторно запустите аудиоскрипт. Воспроизведение по расписанию или при загрузке устройства может требовать этого действия.\n\nПосле включения система покажет \"уведомление службы на переднем плане\", чтобы сообщить пользователю, что AutoJs6 продолжает работать. Обычно это уведомление остаётся видимым до остановки службы.\n\nУстановка уведомления в режим \"Silent\" или \"Minimize\" лишь снижает заметность и, как правило, не влияет на работу службы на переднем плане.\n\nЕсли отключить канал уведомлений или запретить AutoJs6 отправлять уведомления, это может повлиять на нормальный запуск и стабильность службы на переднем плане.</string>
     <string name="description_github_token_preference">Используется только для запросов к GitHub API, чтобы реже достигать ограничения частоты. Токен хранится локально и скрыт в этом интерфейсе.</string>
+    <string name="description_hang_auto_restart">Если главный поток AutoJs6 (отвечает за интерфейс и плавающие окна) не отвечает в течение выбранного времени, AutoJs6 записывает отчет о зависании, а затем автоматически перезапускается; после перезапуска задачи с триггером \"При запуске AutoJs6\" выполняются снова.\n\nНезависимо от этого параметра отчет записывается, если главный поток не отвечает 10 секунд. Отчеты находятся в разделе \"Параметры разработчика &gt; Отчеты о зависаниях\".\n\nЧтобы избежать повторных перезапусков, AutoJs6 перезапускается не более 2 раз за 10 минут, после чего только записывает отчеты.\n\nПримечание: если AutoJs6 заморожен системой (например, энергосбережением после выключения экрана), приложение не может восстановиться само, и при следующем запуске сообщит, как долго оно было заморожено. В этом случае снимите ограничения энергосбережения для AutoJs6 в настройках системы (например, установите для использования батареи значение \"Без ограничений\") и разрешите работу в фоне и автозапуск.</string>
     <string name="description_hidden_files_preference">Используется для установки того, показывать или нет скрытые файлы и папки (обычно начинающиеся с \".\") в файловом проводнике AutoJs6.</string>
     <string name="description_ignore_battery_optimizations">Игнорирование оптимизации батареи может снизить фоновые ограничения системы для AutoJs6, что помогает запланированным задачам или длительным скриптам работать относительно стабильнее в режиме ожидания.\n\nПримечание: системы разных производителей могут применять дополнительные политики энергосбережения, например ограничения автозапуска или заморозку в фоне.</string>
     <string name="description_keep_screen_on_when_in_foreground">Позволяет управлять тем, следует ли удерживать экран включённым, когда AutoJs6 находится на переднем плане.</string>
@@ -247,6 +248,7 @@
     <string name="dialog_button_use_palette">Использовать палитру</string>
     <string name="dialog_button_view_file">Просмотр файла</string>
     <string name="dialog_button_view_matched_version">Показать совместимую версию</string>
+    <string name="dialog_button_view_report">Показать отчет</string>
     <string name="dialog_button_view_shortcuts">Просмотреть ярлыки</string>
     <string name="dialog_button_view_update">Просмотреть обновление</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -303,6 +305,10 @@
     <string name="entry_file_extensions_not_show">Скрыть все расширения файлов</string>
     <string name="entry_file_extensions_show_all">Показать все расширения файлов</string>
     <string name="entry_file_extensions_show_all_but_executable">Показать расширения файлов (исключая *.js / *.auto)</string>
+    <string name="entry_hang_auto_restart_120s">Через 120 секунд</string>
+    <string name="entry_hang_auto_restart_30s">Через 30 секунд</string>
+    <string name="entry_hang_auto_restart_60s">Через 60 секунд</string>
+    <string name="entry_hang_auto_restart_off">Выключено</string>
     <string name="entry_hidden_files_not_show">Не показывать скрытые файлы и папки</string>
     <string name="entry_hidden_files_show">Показывать скрытые файлы и папки</string>
     <string name="entry_keep_screen_on_when_in_foreground_all_pages">Все страницы</string>
@@ -1077,6 +1083,7 @@
     <string name="summary_github_token_not_set">Не задан. Запросы к GitHub API выполняются анонимно.</string>
     <string name="summary_github_token_set">Задан. Скрыт для конфиденциальности; оканчивается на %1$s.</string>
     <string name="summary_guard_mode">Предотвращение действий автоматизации из скриптов, когда AutoJs6 находится на переднем плане</string>
+    <string name="summary_hang_reports">Просмотр и отправка дампов потоков, записанных при зависании главного потока, и записей о заморозке</string>
     <string name="summary_lan_discovery">Объявлять это устройство как _autojs6._tcp, чтобы VSCode (расширение 1.1.0+) показывал его при подключении по локальной сети</string>
     <string name="summary_leakcanary">Отслеживать объекты завершенных скриптов (движки, среды выполнения, потоки, плавающие окна) и уничтоженных страниц; если они не освобождаются, сохранять дамп кучи и показывать уведомление. Только для debug-сборок</string>
     <string name="summary_memory_copy_report">Скопировать снимок и список неосвобожденных сред выполнения в виде текста</string>
@@ -2172,6 +2179,22 @@
     <string name="text_groups">Группы</string>
     <string name="text_groups_enabled_of_total">Групп: %1$d/%2$d</string>
     <string name="text_guard_mode">Режим охраны</string>
+    <string name="text_hang_auto_restart">Перезапуск при зависании</string>
+    <string name="text_hang_duration_hours">%1$d ч %2$d мин</string>
+    <string name="text_hang_duration_minutes">%1$d мин %2$d с</string>
+    <string name="text_hang_duration_seconds">%d с</string>
+    <string name="text_hang_freeze_record">Заморожено на %2$s с %1$s, выполнялось сценариев: %3$d</string>
+    <string name="text_hang_freeze_records">Записи о заморозке (%d)</string>
+    <string name="text_hang_freeze_records_hint">В указанные ниже периоды AutoJs6 был заморожен или приостановлен системой (без учета глубокого сна устройства). Длительная заморозка обычно вызвана политиками энергосбережения или работы в фоне.</string>
+    <string name="text_hang_notice_freeze_content">С %1$s AutoJs6 был заморожен системой на %2$s, и в это время сценарии не могли выполняться. Обычно это вызвано политиками энергосбережения или работы в фоне, и AutoJs6 не может восстановиться сам.\n\nЧтобы сценарии продолжали работать после выключения экрана, снимите ограничения энергосбережения для AutoJs6 в настройках системы (например, установите для использования батареи значение \"Без ограничений\") и разрешите работу в фоне и автозапуск.</string>
+    <string name="text_hang_notice_freeze_title">AutoJs6 был заморожен системой</string>
+    <string name="text_hang_notice_restart_content">%1$s главный поток AutoJs6 не отвечал %2$s, поэтому AutoJs6 автоматически перезапустился, и задачи с триггером \"При запуске AutoJs6\" выполнены снова.\n\nОтчет можно просмотреть и отправить в разделе \"Настройки &gt; Параметры разработчика &gt; Отчеты о зависаниях\".</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 автоматически перезапущен</string>
+    <string name="text_hang_report_kind_restart">Перезапущено автоматически</string>
+    <string name="text_hang_report_kind_restart_skipped">Не перезапущено (уже 2 перезапуска за 10 минут)</string>
+    <string name="text_hang_report_kind_unresponsive">Не отвечает</string>
+    <string name="text_hang_reports">Отчеты о зависаниях</string>
+    <string name="text_hang_reports_empty">Отчетов о зависаниях пока нет. Отчет записывается здесь, если главный поток не отвечает 10 секунд.</string>
     <string name="text_harmony_analogous">Аналоговая</string>
     <string name="text_harmony_colors">Гармонии</string>
     <string name="text_harmony_complementary">Комплементарная</string>

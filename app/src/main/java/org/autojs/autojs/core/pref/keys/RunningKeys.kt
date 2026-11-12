@@ -13,11 +13,12 @@ import org.autojs.autojs6.R
 
 /**
  * Settings > Running scripts (docs/settings/ROADMAP.md P2.4, appendix A.1 `running`): stopping scripts with the volume
- * key, guard mode, root mode, the screen capture scope, request delay and session sharing, and the custom root manager apps
- * (picked in the root manager apps dialog). The list of root manager apps found on the device is a cache (appendix A.2).
+ * key, guard mode, root mode, the screen capture scope, request delay and session sharing, the automatic restart when
+ * not responding, and the custom root manager apps (picked in the root manager apps dialog). The list of root manager
+ * apps found on the device is a cache (appendix A.2).
  *
- * zh-CN: 设置 > 脚本运行 (ROADMAP P2.4, 附录 A.1 `running`): 音量键停止脚本, 守护模式, Root 模式, 屏幕捕获范围, 请求延迟与会话共享, 自定义 Root
- * 管理器应用 (在 Root 管理器应用对话框中选择). 本机找到的 Root 管理器应用列表是缓存 (附录 A.2).
+ * zh-CN: 设置 > 脚本运行 (ROADMAP P2.4, 附录 A.1 `running`): 音量键停止脚本, 守护模式, Root 模式, 屏幕捕获范围, 请求延迟与会话共享, 无响应时自动重启,
+ * 自定义 Root 管理器应用 (在 Root 管理器应用对话框中选择). 本机找到的 Root 管理器应用列表是缓存 (附录 A.2).
  */
 object RunningKeys : SettingsDomain {
 
@@ -30,6 +31,13 @@ object RunningKeys : SettingsDomain {
     private val SCREEN_CAPTURE_SCOPE_VALUES = intArrayOf(
         R.string.key_screen_capture_scope_entire_screen,
         R.string.key_screen_capture_scope_user_choice,
+    )
+
+    private val HANG_AUTO_RESTART_VALUES = intArrayOf(
+        R.string.key_hang_auto_restart_off,
+        R.string.key_hang_auto_restart_30s,
+        R.string.key_hang_auto_restart_60s,
+        R.string.key_hang_auto_restart_120s,
     )
 
     @JvmField
@@ -72,6 +80,18 @@ object RunningKeys : SettingsDomain {
     @JvmField
     val SCREEN_CAPTURE_SHARING = SettingKey.Bool(R.string.key_screen_capture_sharing, RUNNING, SettingDefault.of(true))
 
+    /**
+     * Restart of the process after its main thread has not responded for the chosen time (docs/feedback-680/ROADMAP.md
+     * P14.3), 60 s by default; read by the main thread watchdog ([hangAutoRestartMillis]).
+     * zh-CN: 主线程无响应达到所选时长后重启进程 (docs/feedback-680/ROADMAP.md P14.3), 默认 60 秒; 由主线程看门狗读取
+     * ([hangAutoRestartMillis]).
+     */
+    @JvmField
+    val HANG_AUTO_RESTART = SettingKey.Enum(
+        R.string.key_hang_auto_restart, RUNNING, keyChoices(*HANG_AUTO_RESTART_VALUES),
+        keyResource(R.string.default_key_hang_auto_restart, "default_key_hang_auto_restart"),
+    )
+
     /** Package names added in the root manager apps dialog. */
     @JvmField
     val ROOT_MANAGER_APPS_CUSTOM = SettingKey.StrSet(R.string.key_root_manager_apps_custom, RUNNING, SettingDefault.of(emptySet()))
@@ -82,10 +102,10 @@ object RunningKeys : SettingsDomain {
 
     override val keys: List<PrefKey<*>> = listOf(
         USE_VOLUME_CONTROL_RUNNING, GUARD_MODE, ROOT_MODE, SCREEN_CAPTURE_REQUEST_DELAY, SCREEN_CAPTURE_SCOPE,
-        SCREEN_CAPTURE_SHARING, ROOT_MANAGER_APPS_CUSTOM, ROOT_MANAGER_APPS_CACHE,
+        SCREEN_CAPTURE_SHARING, HANG_AUTO_RESTART, ROOT_MANAGER_APPS_CUSTOM, ROOT_MANAGER_APPS_CACHE,
     )
 
-    override val names: List<RegisteredName> = valueConstants(*ROOT_MODE_VALUES, *SCREEN_CAPTURE_SCOPE_VALUES)
+    override val names: List<RegisteredName> = valueConstants(*ROOT_MODE_VALUES, *SCREEN_CAPTURE_SCOPE_VALUES, *HANG_AUTO_RESTART_VALUES)
 
     /** Missing or unrecognized values keep the full-screen default. Read anew for each permission request. */
     @JvmStatic
@@ -97,6 +117,19 @@ object RunningKeys : SettingsDomain {
      */
     @JvmStatic
     fun isScreenCaptureSharingEnabled(): Boolean = SCREEN_CAPTURE_SHARING.get()
+
+    /**
+     * Restart threshold of the main thread watchdog in milliseconds, 0 when automatic restart is off. Missing or
+     * unrecognized values keep the 60 s default.
+     * zh-CN: 主线程看门狗的重启阈值 (毫秒), 关闭自动重启时为 0. 缺失或无法识别的值按默认的 60 秒处理.
+     */
+    @JvmStatic
+    fun hangAutoRestartMillis(): Long = when (HANG_AUTO_RESTART.get()) {
+        keyOf(R.string.key_hang_auto_restart_off) -> 0L
+        keyOf(R.string.key_hang_auto_restart_30s) -> 30_000L
+        keyOf(R.string.key_hang_auto_restart_120s) -> 120_000L
+        else -> 60_000L
+    }
 
     /**
      * The root mode of the settings (the former `Pref.rootMode`; `RootUtils` may override it for the current run). The stored

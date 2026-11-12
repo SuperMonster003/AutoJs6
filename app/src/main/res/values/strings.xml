@@ -143,6 +143,7 @@
     <string name="description_floating_button">The floating button shows a draggable quick-entry on the screen edge, and can be used for [ starting or stopping scripts / layout analysis / viewing recent package name or activity name / showing pointer location ].\n\nNote: this feature typically requires the \"display over other apps\" permission.</string>
     <string name="description_foreground_service">Foreground service is used to keep AutoJs6 running more stably in the background, suitable for scenarios like [ long-running scripts / keeping connections / continuous listening ].\n\nAndroid 17 may block background audio. Before playing audio in the background, open AutoJs6 and enable this service. If the service started in the background, disable and re-enable it here, then run the audio script again. Playback triggered by schedules or boot may require this step.\n\nAfter enabling it, the system will display a \"foreground service notification\" to inform the user that AutoJs6 is continuously running. This notification typically stays visible until the service stops.\n\nSetting the notification to \"Silent\" or \"Minimize\" only reduces the prominence and generally does not affect foreground service functionality.\n\nIf the notification channel is disabled or AutoJs6 is prevented from posting notifications, it may affect foreground service startup and stability.</string>
     <string name="description_github_token_preference">Used only for GitHub API requests to reduce rate limits. The token is stored locally and hidden in this UI.</string>
+    <string name="description_hang_auto_restart">When the main thread of AutoJs6 (which runs the interface and floating windows) does not respond for the selected time, AutoJs6 writes a hang report and then restarts itself; tasks triggered by \"On AutoJs6 started up\" run again after the restart.\n\nWhatever this setting is, a report is written when the main thread does not respond for 10 seconds. Reports are in \"Developer options &gt; Hang reports\".\n\nTo avoid restarting over and over, AutoJs6 restarts at most 2 times within 10 minutes and only writes reports after that.\n\nNote: if AutoJs6 is frozen by the system (for example by power saving after the screen turns off), it cannot recover by itself, and the next launch tells you how long it was frozen. In that case, remove the power saving restrictions on AutoJs6 in system settings (for example, set battery usage to \"Unrestricted\") and allow it to run in the background and to start automatically.</string>
     <string name="description_hidden_files_preference">Used to set whether to show hidden files and folders (usually starting with \".\") in AutoJs6 file explorer.</string>
     <string name="description_ignore_battery_optimizations">Ignoring battery optimizations can reduce system background restrictions on AutoJs6, helping scheduled tasks or long-running scripts run relatively more stably while the device is idle.\n\nNote: different OEM systems may still apply additional power-saving policies, such as auto-start restrictions or background freezing.</string>
     <string name="description_keep_screen_on_when_in_foreground">Used to control whether the screen stays on while AutoJs6 is in the foreground.</string>
@@ -242,6 +243,7 @@
     <string name="dialog_button_use_palette">Use palette</string>
     <string name="dialog_button_view_file">View File</string>
     <string name="dialog_button_view_matched_version">View matched version</string>
+    <string name="dialog_button_view_report">View report</string>
     <string name="dialog_button_view_shortcuts">View shortcuts</string>
     <string name="dialog_button_view_update">View update</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -298,6 +300,10 @@
     <string name="entry_file_extensions_not_show">Hide all file extensions</string>
     <string name="entry_file_extensions_show_all">Show all file extensions</string>
     <string name="entry_file_extensions_show_all_but_executable">Show file extensions (exclude *.js / *.auto)</string>
+    <string name="entry_hang_auto_restart_120s">After 120 seconds</string>
+    <string name="entry_hang_auto_restart_30s">After 30 seconds</string>
+    <string name="entry_hang_auto_restart_60s">After 60 seconds</string>
+    <string name="entry_hang_auto_restart_off">Off</string>
     <string name="entry_hidden_files_not_show">Do not show hidden files or folders</string>
     <string name="entry_hidden_files_show">Show hidden files and folders</string>
     <string name="entry_keep_screen_on_when_in_foreground_all_pages">All pages</string>
@@ -1072,6 +1078,7 @@
     <string name="summary_github_token_not_set">Not set. GitHub API requests are anonymous.</string>
     <string name="summary_github_token_set">Set. Hidden for privacy; ending in %1$s.</string>
     <string name="summary_guard_mode">Prevent automation actions from scripts when AutoJs6 is in the foreground</string>
+    <string name="summary_hang_reports">View and share the thread dumps written when the main thread stopped responding, and the freeze records</string>
     <string name="summary_lan_discovery">Advertise this device as _autojs6._tcp so VSCode (extension 1.1.0+) lists it when connecting over LAN</string>
     <string name="summary_leakcanary">Watch the objects of finished scripts (engines, runtimes, threads, floating windows) and of destroyed pages, and dump the heap with a notification when they are not collected. Debug builds only</string>
     <string name="summary_memory_copy_report">Copy the snapshot and the unreclaimed runtimes as text</string>
@@ -2168,6 +2175,22 @@
     <string name="text_groups">Groups</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d groups</string>
     <string name="text_guard_mode">Guard mode</string>
+    <string name="text_hang_auto_restart">Restart when not responding</string>
+    <string name="text_hang_duration_hours">%1$d h %2$d min</string>
+    <string name="text_hang_duration_minutes">%1$d min %2$d s</string>
+    <string name="text_hang_duration_seconds">%d s</string>
+    <string name="text_hang_freeze_record">Frozen for %2$s from %1$s, running scripts: %3$d</string>
+    <string name="text_hang_freeze_records">Freeze records (%d)</string>
+    <string name="text_hang_freeze_records_hint">AutoJs6 was frozen or suspended by the system during the periods below (deep sleep of the device is not included). Long freezes are usually caused by the power saving or background policies of the system.</string>
+    <string name="text_hang_notice_freeze_content">From %1$s, AutoJs6 was frozen by the system for %2$s, and scripts could not run during that time. This is usually caused by the power saving or background policies of the system, and AutoJs6 cannot recover by itself.\n\nTo keep scripts running after the screen turns off, remove the power saving restrictions on AutoJs6 in system settings (for example, set battery usage to \"Unrestricted\") and allow it to run in the background and to start automatically.</string>
+    <string name="text_hang_notice_freeze_title">AutoJs6 was frozen by the system</string>
+    <string name="text_hang_notice_restart_content">At %1$s, the main thread of AutoJs6 did not respond for %2$s, so AutoJs6 restarted automatically and the tasks triggered by \"On AutoJs6 started up\" ran again.\n\nThe report can be viewed and shared in \"Settings &gt; Developer options &gt; Hang reports\".</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 restarted automatically</string>
+    <string name="text_hang_report_kind_restart">Restarted automatically</string>
+    <string name="text_hang_report_kind_restart_skipped">Not restarted (already restarted 2 times in 10 minutes)</string>
+    <string name="text_hang_report_kind_unresponsive">Not responding</string>
+    <string name="text_hang_reports">Hang reports</string>
+    <string name="text_hang_reports_empty">No hang reports yet. A report is written here when the main thread does not respond for 10 seconds.</string>
     <string name="text_harmony_analogous">Analogous</string>
     <string name="text_harmony_colors">Harmonies</string>
     <string name="text_harmony_complementary">Complementary</string>

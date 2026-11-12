@@ -637,6 +637,10 @@
             android:exported="false" />
 
         <activity
+            android:name="org.autojs.autojs.ui.error.HangReportActivity"
+            android:exported="false" />
+
+        <activity
             android:name="org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsActivity"
             android:exported="false"
             android:theme="@style/AppTheme.Settings" />
@@ -1123,6 +1127,12 @@
 
         <receiver
             android:name="org.autojs.autojs.timing.TimedTaskAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Started by the alarm of the main thread watchdog to bring the process back (feedback-680 P14.3).
+             zh-CN: 由主线程看门狗的闹钟启动, 用于重新拉起进程 (feedback-680 P14.3). -->
+        <receiver
+            android:name="org.autojs.autojs.tool.hang.HangRelaunchReceiver"
             android:exported="false" />
 
         <!-- ui-mode layout preview for the 3-Block Compose designer (plugin roadmap P10.2): the host inflates a

@@ -150,6 +150,7 @@
     <string name="description_floating_button">يُستخدم الزر العائم لعرض مدخل سريع قابل للسحب على حافة الشاشة، ويمكن استخدامه لـ [ بدء أو إيقاف السكربتات / تحليل التخطيط / عرض اسم الحزمة أو اسم النشاط الأخير / إظهار موقع المؤشر ].\n\nملاحظة: تتطلب هذه الميزة عادةً إذن \"العرض فوق التطبيقات الأخرى\".</string>
     <string name="description_foreground_service">تُستخدم خدمة المقدمة للحفاظ على تشغيل AutoJs6 بشكل أكثر استقرارًا في الخلفية، وهي مناسبة لسيناريوهات مثل [ تشغيل السكربتات لفترات طويلة / الحفاظ على الاتصال / الاستماع المستمر ].\n\nقد يمنع Android 17 الصوت في الخلفية. قبل تشغيل الصوت في الخلفية, افتح AutoJs6 وفعّل هذه الخدمة. إذا بدأت الخدمة في الخلفية, عطّلها ثم أعد تفعيلها هنا وشغّل سكربت الصوت مجددًا. قد يتطلب التشغيل المجدول أو عند بدء الجهاز هذه الخطوة.\n\nبعد تفعيلها، سيعرض النظام \"إشعار خدمة مقدمة\" لإعلام المستخدم بأن AutoJs6 يعمل باستمرار. عادةً ما يبقى هذا الإشعار ظاهرًا حتى تتوقف الخدمة.\n\nتعيين الإشعار إلى \"Silent\" أو \"Minimize\" يقلل فقط من شدة التنبيه، وعادةً لا يؤثر على وظيفة خدمة المقدمة.\n\nإذا تم تعطيل قناة الإشعارات أو تم منع AutoJs6 من إرسال الإشعارات، فقد يؤثر ذلك على بدء خدمة المقدمة بشكل طبيعي وعلى استقرارها.</string>
     <string name="description_github_token_preference">يستخدم فقط لطلبات GitHub API لتقليل قيود المعدل. يخزن الرمز محليا ويخفى في هذه الواجهة.</string>
+    <string name="description_hang_auto_restart">عندما لا تستجيب السلسلة الرئيسية في AutoJs6 (المسؤولة عن الواجهة والنوافذ العائمة) طوال المدة المختارة, يكتب AutoJs6 تقرير عدم استجابة ثم يعيد تشغيل نفسه تلقائيًا; وتعمل المهام التي يشغلها \"عند بدء AutoJs6\" مرة أخرى بعد إعادة التشغيل.\n\nبغض النظر عن هذا الإعداد, يُكتب تقرير عندما لا تستجيب السلسلة الرئيسية لمدة 10 ثوانٍ. توجد التقارير في \"خيارات للمطور &gt; تقارير عدم الاستجابة\".\n\nلتجنب إعادة التشغيل المتكررة, يعيد AutoJs6 التشغيل مرتين على الأكثر خلال 10 دقائق, ثم يكتفي بكتابة التقارير.\n\nملاحظة: إذا جمّد النظام AutoJs6 (مثلًا بسبب توفير الطاقة بعد إيقاف الشاشة), فلا يمكنه التعافي بنفسه, وسيخبرك التشغيل التالي بمدة التجميد. في هذه الحالة ارفع قيود توفير الطاقة عن AutoJs6 في إعدادات النظام (مثلًا اجعل استخدام البطارية \"غير مقيد\") واسمح له بالعمل في الخلفية وبالتشغيل التلقائي.</string>
     <string name="description_hidden_files_preference">تُستخدم لتعيين إظهار الملفات والمجلدات المخفية (تبدأ عادةً بـ \".\") في مستكشف الملفات AutoJs6 أم لا.</string>
     <string name="description_ignore_battery_optimizations">قد يؤدي تجاهل تحسين البطارية إلى تقليل قيود النظام على AutoJs6 في الخلفية، مما يساعد المهام المجدولة أو السكربتات طويلة التشغيل على العمل بشكل أكثر استقرارًا نسبيًا أثناء وضع الاستعداد.\n\nملاحظة: قد تظل بعض أنظمة الشركات المصنِّعة تطبق سياسات إضافية لتوفير الطاقة، مثل تقييد التشغيل التلقائي أو تجميد التطبيقات في الخلفية.</string>
     <string name="description_keep_screen_on_when_in_foreground">يُستخدم للتحكم فيما إذا كانت الشاشة ستبقى مضاءة عندما يكون AutoJs6 في المقدمة.</string>
@@ -249,6 +250,7 @@
     <string name="dialog_button_use_palette">استخدام لوحة الألوان</string>
     <string name="dialog_button_view_file">استعراض الملف</string>
     <string name="dialog_button_view_matched_version">عرض الإصدار المتوافق</string>
+    <string name="dialog_button_view_report">عرض التقرير</string>
     <string name="dialog_button_view_shortcuts">عرض الاختصارات</string>
     <string name="dialog_button_view_update">عرض التحديث</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -305,6 +307,10 @@
     <string name="entry_file_extensions_not_show">إخفاء جميع امتدادات الملف</string>
     <string name="entry_file_extensions_show_all">عرض جميع امتدادات الملف</string>
     <string name="entry_file_extensions_show_all_but_executable">عرض امتدادات الملف (باستثناء *.js / *.auto)</string>
+    <string name="entry_hang_auto_restart_120s">بعد 120 ثانية</string>
+    <string name="entry_hang_auto_restart_30s">بعد 30 ثانية</string>
+    <string name="entry_hang_auto_restart_60s">بعد 60 ثانية</string>
+    <string name="entry_hang_auto_restart_off">إيقاف</string>
     <string name="entry_hidden_files_not_show">لا تعرض الملفات أو المجلدات المخفية</string>
     <string name="entry_hidden_files_show">إظهار الملفات و المجلدات المخفية</string>
     <string name="entry_keep_screen_on_when_in_foreground_all_pages">كل الصفحات</string>
@@ -1079,6 +1085,7 @@
     <string name="summary_github_token_not_set">غير معين. طلبات GitHub API مجهولة.</string>
     <string name="summary_github_token_set">معين. مخفي للخصوصية; ينتهي بـ %1$s.</string>
     <string name="summary_guard_mode">منع إجراءات الأتمتة من البرامج النصية عندما يكون AutoJs6 في المقدمة</string>
+    <string name="summary_hang_reports">عرض ومشاركة تفريغات سلاسل التنفيذ المكتوبة عند توقف السلسلة الرئيسية عن الاستجابة وسجلات التجميد</string>
     <string name="summary_lan_discovery">الإعلان عن هذا الجهاز باسم _autojs6._tcp ليعرضه VSCode (الإضافة 1.1.0+) عند الاتصال عبر الشبكة المحلية</string>
     <string name="summary_leakcanary">مراقبة كائنات البرامج النصية المنتهية (المحركات, بيئات التشغيل, الخيوط, النوافذ العائمة) والصفحات المدمرة, وتفريغ الكومة مع إشعار إذا لم يتم تحريرها. لإصدارات debug فقط</string>
     <string name="summary_memory_copy_report">نسخ اللقطة وقائمة بيئات التشغيل غير المحررة كنص</string>
@@ -2174,6 +2181,22 @@
     <string name="text_groups">المجموعات</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d مجموعات</string>
     <string name="text_guard_mode">وضع الحرس</string>
+    <string name="text_hang_auto_restart">إعادة التشغيل عند عدم الاستجابة</string>
+    <string name="text_hang_duration_hours">%1$d ساعة و%2$d دقيقة</string>
+    <string name="text_hang_duration_minutes">%1$d دقيقة و%2$d ثانية</string>
+    <string name="text_hang_duration_seconds">%d ثانية</string>
+    <string name="text_hang_freeze_record">مجمّد لمدة %2$s منذ %1$s, السكربتات قيد التشغيل: %3$d</string>
+    <string name="text_hang_freeze_records">سجلات التجميد (%d)</string>
+    <string name="text_hang_freeze_records_hint">جمّد النظام AutoJs6 أو علّقه خلال الفترات أدناه (دون احتساب السكون العميق للجهاز). عادةً ما يكون التجميد الطويل بسبب سياسات توفير الطاقة أو العمل في الخلفية في النظام.</string>
+    <string name="text_hang_notice_freeze_content">منذ %1$s جمّد النظام AutoJs6 لمدة %2$s, ولم يكن بالإمكان تشغيل السكربتات خلال ذلك. يحدث هذا عادةً بسبب سياسات توفير الطاقة أو العمل في الخلفية في النظام, ولا يمكن لـ AutoJs6 التعافي بنفسه.\n\nلإبقاء السكربتات تعمل بعد إيقاف الشاشة, ارفع قيود توفير الطاقة عن AutoJs6 في إعدادات النظام (مثلًا اجعل استخدام البطارية \"غير مقيد\") واسمح له بالعمل في الخلفية وبالتشغيل التلقائي.</string>
+    <string name="text_hang_notice_freeze_title">جمّد النظام AutoJs6</string>
+    <string name="text_hang_notice_restart_content">في %1$s لم تستجب السلسلة الرئيسية في AutoJs6 لمدة %2$s, لذا أُعيد تشغيل AutoJs6 تلقائيًا وأُعيد تشغيل المهام التي يشغلها \"عند بدء AutoJs6\".\n\nيمكن عرض التقرير ومشاركته في \"إعدادات &gt; خيارات للمطور &gt; تقارير عدم الاستجابة\".</string>
+    <string name="text_hang_notice_restart_title">أُعيد تشغيل AutoJs6 تلقائيًا</string>
+    <string name="text_hang_report_kind_restart">أُعيد التشغيل تلقائيًا</string>
+    <string name="text_hang_report_kind_restart_skipped">لم تتم إعادة التشغيل (أُعيد التشغيل مرتين خلال 10 دقائق)</string>
+    <string name="text_hang_report_kind_unresponsive">لا يستجيب</string>
+    <string name="text_hang_reports">تقارير عدم الاستجابة</string>
+    <string name="text_hang_reports_empty">لا توجد تقارير عدم استجابة بعد. يُكتب تقرير هنا عندما لا تستجيب السلسلة الرئيسية لمدة 10 ثوانٍ.</string>
     <string name="text_harmony_analogous">متجاور</string>
     <string name="text_harmony_colors">التناسقات</string>
     <string name="text_harmony_complementary">متكامل</string>

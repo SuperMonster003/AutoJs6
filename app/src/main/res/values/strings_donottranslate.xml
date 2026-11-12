@@ -34,6 +34,7 @@
     <string name="default_key_explorer_columns" translatable="false">@string/key_explorer_columns_auto</string>
     <string name="default_key_explorer_shortcut_click_action" translatable="false">@string/key_explorer_shortcut_click_action_ask</string>
     <string name="default_key_file_extensions" translatable="false">@string/key_file_extensions_show_all</string>
+    <string name="default_key_hang_auto_restart" translatable="false">@string/key_hang_auto_restart_60s</string>
     <string name="default_key_hidden_files" translatable="false">@string/key_hidden_files_not_show</string>
     <string name="default_key_keep_screen_on_when_in_foreground" translatable="false">@string/key_keep_screen_on_when_in_foreground_disabled</string>
     <string name="default_key_launcher_icon" translatable="false">@string/key_launcher_icon_adaptive</string>
@@ -255,6 +256,11 @@
     <string name="key_global_console_element_time_format" translatable="false">key_$_global_console_element_time_format</string>
     <string name="key_global_console_element_time_visible" translatable="false">key_$_global_console_element_time_visible</string>
     <string name="key_guard_mode" translatable="false">key_$_guard_mode</string>
+    <string name="key_hang_auto_restart" translatable="false">key_$_hang_auto_restart</string>
+    <string name="key_hang_auto_restart_120s" translatable="false">key_$_hang_auto_restart_120s</string>
+    <string name="key_hang_auto_restart_30s" translatable="false">key_$_hang_auto_restart_30s</string>
+    <string name="key_hang_auto_restart_60s" translatable="false">key_$_hang_auto_restart_60s</string>
+    <string name="key_hang_auto_restart_off" translatable="false">key_$_hang_auto_restart_off</string>
     <string name="key_hidden_files" translatable="false">key_$_hidden_files</string>
     <string name="key_hidden_files_not_show" translatable="false">key_$_hidden_files_not_show</string>
     <string name="key_hidden_files_show" translatable="false">key_$_hidden_files_show</string>

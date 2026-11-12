@@ -346,6 +346,15 @@
             app:summary="@string/summary_screen_capture_sharing"
             app:longClickPrompt="@string/description_screen_capture_sharing" />
 
+        <org.autojs.autojs.theme.preference.MaterialListPreference
+            app:layout="@layout/preference_custom"
+            app:key="@string/key_hang_auto_restart"
+            app:title="@string/text_hang_auto_restart"
+            app:itemKeys="@array/keys_hang_auto_restart"
+            app:itemValues="@array/values_hang_auto_restart"
+            app:itemDefaultKey="@string/default_key_hang_auto_restart"
+            app:longClickPrompt="@string/description_hang_auto_restart" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory

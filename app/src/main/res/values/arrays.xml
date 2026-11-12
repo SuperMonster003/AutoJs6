@@ -126,6 +126,20 @@
         <item>@string/entry_screen_capture_scope_user_choice</item>
     </string-array>
 
+    <string-array name="keys_hang_auto_restart">
+        <item>@string/key_hang_auto_restart_off</item>
+        <item>@string/key_hang_auto_restart_30s</item>
+        <item>@string/key_hang_auto_restart_60s</item>
+        <item>@string/key_hang_auto_restart_120s</item>
+    </string-array>
+
+    <string-array name="values_hang_auto_restart">
+        <item>@string/entry_hang_auto_restart_off</item>
+        <item>@string/entry_hang_auto_restart_30s</item>
+        <item>@string/entry_hang_auto_restart_60s</item>
+        <item>@string/entry_hang_auto_restart_120s</item>
+    </string-array>
+
     <string-array name="keys_hidden_files">
         <item>@string/key_hidden_files_not_show</item>
         <item>@string/key_hidden_files_show</item>

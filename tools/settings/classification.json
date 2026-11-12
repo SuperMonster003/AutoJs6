@@ -176,6 +176,11 @@
   "key_global_console_element_time_format": {"kind": "Setting", "category": "console", "note": "ConsoleTimeSettings.GLOBAL_CONSOLE_ELEMENT"},
   "key_global_console_element_time_visible": {"kind": "Setting", "category": "console", "note": "ConsoleTimeSettings.GLOBAL_CONSOLE_ELEMENT"},
   "key_guard_mode": {"kind": "Setting", "category": "running", "note": "开关"},
+  "key_hang_auto_restart": {"kind": "Setting", "category": "running", "note": "无响应时自动重启 (feedback-680 P14.3, 默认 60 秒)"},
+  "key_hang_auto_restart_120s": {"kind": "ValueConstant", "note": "候选值"},
+  "key_hang_auto_restart_30s": {"kind": "ValueConstant", "note": "候选值"},
+  "key_hang_auto_restart_60s": {"kind": "ValueConstant", "note": "候选值, 默认值"},
+  "key_hang_auto_restart_off": {"kind": "ValueConstant", "note": "候选值"},
   "key_hidden_files": {"kind": "Setting", "category": "explorer", "note": "列表项, 文件管理器菜单也会写入"},
   "key_hidden_files_not_show": {"kind": "ValueConstant", "note": "候选值, 默认值"},
   "key_hidden_files_show": {"kind": "ValueConstant", "note": "候选值"},
@@ -486,6 +491,7 @@
  },
  "pageLiteralKeys": {
   "process_exit_history": {"kind": "Excluded", "note": "开发者选项动作条目 (进程退出历史)"},
+  "hang_reports": {"kind": "Excluded", "note": "开发者选项动作条目 (无响应报告, feedback-680 P14.4)"},
   "plugin_center_hidden_plugin_management": {"kind": "Excluded", "note": "插件中心设置动作条目 (隐藏插件管理)"},
   "plugin_center_auto_mount_management": {"kind": "Excluded", "note": "插件中心设置动作条目 (自动挂载管理)"},
   "agent_runtime_access": {"kind": "Excluded", "note": "插件中心设置动作条目 (Agent 运行时访问管理), 授权本身在同名命名存储, 不导出"}

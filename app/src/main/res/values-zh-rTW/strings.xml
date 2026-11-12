@@ -145,6 +145,7 @@
     <string name="description_floating_button">浮動按鈕用於在螢幕邊緣顯示一個可拖動的快捷功能入口, 可用於 [ 啟動或停止指令碼 / 佈局分析 / 檢視最近包名或活動名稱 / 顯示指標位置 ] 等.\n\n注: 該功能通常需要授予 \"顯示在其他應用上層\" 許可權.</string>
     <string name="description_foreground_service">前臺服務用於在後臺更穩定地保持 AutoJs6 執行, 適合 [ 長時間執行指令碼 / 保持連線 / 持續監聽 ] 等場景.\n\nAndroid 17 可能限制背景音訊. 在背景播放音訊前, 請開啟 AutoJs6 並在此啟用前景服務. 如果服務是在背景啟動的, 請在此關閉後重新啟用, 再次執行音訊指令碼. 排程或開機觸發的播放可能需要先完成此操作.\n\n啟用後, 系統會顯示一條 \"前臺服務通知\" 用於告知使用者 AutoJs6 正在持續執行, 該通知通常會保持顯示直到服務停止.\n\n將通知設定為 \"靜音 (Silent)\" 或 \"最小化 (Minimize)\" 只會降低提示強度, 一般不會影響前臺服務功能.\n\n如果關閉通知渠道或禁止 AutoJs6 傳送通知, 可能影響前臺服務的正常啟動及穩定性.</string>
     <string name="description_github_token_preference">僅用於 GitHub API 請求以降低觸發速率限制的機率. Token 將儲存在本機, 並在此介面隱藏.</string>
+    <string name="description_hang_auto_restart">AutoJs6 的主執行緒 (負責介面與懸浮視窗) 在所選時間內沒有回應時, 先寫入無回應報告, 再自動重啟 AutoJs6; 重啟後由 \"AutoJs6 啟動時\" 觸發的任務會重新執行.\n\n無論此項如何設定, 主執行緒 10 秒沒有回應時都會寫入報告, 可在 \"開發者選項 &gt; 無回應報告\" 中檢視.\n\n為避免反覆重啟, 10 分鐘內最多自動重啟 2 次, 之後只寫入報告.\n\n注: 如果 AutoJs6 是被系統凍結 (例如關閉螢幕後的省電策略), 應用程式無法自行恢復, 下次開啟時會提示凍結時長. 這種情況請在系統設定中解除對 AutoJs6 的省電限制 (例如把電池用量設為 \"不受限制\"), 並允許背景執行和自動啟動.</string>
     <string name="description_hidden_files_preference">用於設定是否在 AutoJs6 檔案管理器中顯示隱藏檔案和資料夾 (通常以 \".\" 開頭).</string>
     <string name="description_ignore_battery_optimizations">忽略電池最佳化可降低系統對 AutoJs6 的後臺限制, 有助於定時任務或長時間指令碼在待機時相對更加穩定地執行.\n\n注: 不同廠商系統可能仍會有額外的省電策略, 如自啟動限制或後臺凍結等.</string>
     <string name="description_keep_screen_on_when_in_foreground">用於控制 AutoJs6 位於前臺時是否保持螢幕常亮.</string>
@@ -244,6 +245,7 @@
     <string name="dialog_button_use_palette">使用調色盤</string>
     <string name="dialog_button_view_file">檢視檔案</string>
     <string name="dialog_button_view_matched_version">檢視搭配版本</string>
+    <string name="dialog_button_view_report">檢視報告</string>
     <string name="dialog_button_view_shortcuts">檢視快捷方式</string>
     <string name="dialog_button_view_update">檢視更新</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -300,6 +302,10 @@
     <string name="entry_file_extensions_not_show">隱藏所有副檔名</string>
     <string name="entry_file_extensions_show_all">顯示所有副檔名</string>
     <string name="entry_file_extensions_show_all_but_executable">顯示副檔名 (*.js / *.auto 除外)</string>
+    <string name="entry_hang_auto_restart_120s">120 秒後</string>
+    <string name="entry_hang_auto_restart_30s">30 秒後</string>
+    <string name="entry_hang_auto_restart_60s">60 秒後</string>
+    <string name="entry_hang_auto_restart_off">關閉</string>
     <string name="entry_hidden_files_not_show">不顯示隱藏檔案或資料夾</string>
     <string name="entry_hidden_files_show">顯示隱藏檔案和資料夾</string>
     <string name="entry_keep_screen_on_when_in_foreground_all_pages">所有頁面</string>
@@ -1074,6 +1080,7 @@
     <string name="summary_github_token_not_set">尚未設定. GitHub API 請求將匿名發出.</string>
     <string name="summary_github_token_set">已設定. 已在介面隱藏, 結尾為 %1$s.</string>
     <string name="summary_guard_mode">當 AutoJs6 前置時禁用自動化行為以避免誤操作</string>
+    <string name="summary_hang_reports">檢視和分享主執行緒無回應時寫入的執行緒堆疊報告與凍結記錄</string>
     <string name="summary_lan_discovery">以 _autojs6._tcp 廣播本裝置, 使 VSCode (插件 1.1.0+) 建立區域網路連線時可直接列出本裝置</string>
     <string name="summary_leakcanary">監視已結束指令碼的物件 (引擎, 執行環境, 執行緒, 懸浮視窗) 與已銷毀的頁面, 未被回收時傾印堆積並發出通知. 僅限 debug 組建</string>
     <string name="summary_memory_copy_report">以文字形式複製快照與未回收的 runtime 清單</string>
@@ -2169,6 +2176,22 @@
     <string name="text_groups">群組</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d 個群組</string>
     <string name="text_guard_mode">保護模式</string>
+    <string name="text_hang_auto_restart">無回應時自動重啟</string>
+    <string name="text_hang_duration_hours">%1$d 小時 %2$d 分</string>
+    <string name="text_hang_duration_minutes">%1$d 分 %2$d 秒</string>
+    <string name="text_hang_duration_seconds">%d 秒</string>
+    <string name="text_hang_freeze_record">%1$s 起凍結 %2$s, 當時執行中的指令碼: %3$d 個</string>
+    <string name="text_hang_freeze_records">凍結記錄 (%d)</string>
+    <string name="text_hang_freeze_records_hint">以下時段內 AutoJs6 被系統凍結或暫停 (不含裝置深度睡眠). 長時間凍結通常由系統的省電或背景策略引起.</string>
+    <string name="text_hang_notice_freeze_content">%1$s 起, AutoJs6 被系統凍結了 %2$s, 期間指令碼無法執行. 這通常由系統的省電或背景策略引起, 應用程式無法自行恢復.\n\n如需在關閉螢幕後保持執行, 請在系統設定中解除對 AutoJs6 的省電限制 (例如把電池用量設為 \"不受限制\"), 並允許背景執行和自動啟動.</string>
+    <string name="text_hang_notice_freeze_title">AutoJs6 曾被系統凍結</string>
+    <string name="text_hang_notice_restart_content">%1$s, AutoJs6 的主執行緒 %2$s 沒有回應, 因此已自動重啟, 由 \"AutoJs6 啟動時\" 觸發的任務已重新執行.\n\n報告可在 \"設定 &gt; 開發者選項 &gt; 無回應報告\" 中檢視和分享.</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 已自動重啟</string>
+    <string name="text_hang_report_kind_restart">已自動重啟</string>
+    <string name="text_hang_report_kind_restart_skipped">未重啟 (10 分鐘內已重啟 2 次)</string>
+    <string name="text_hang_report_kind_unresponsive">無回應</string>
+    <string name="text_hang_reports">無回應報告</string>
+    <string name="text_hang_reports_empty">尚無無回應報告. 主執行緒 10 秒沒有回應時會在這裡寫入報告.</string>
     <string name="text_harmony_analogous">類比</string>
     <string name="text_harmony_colors">和諧色</string>
     <string name="text_harmony_complementary">互補</string>

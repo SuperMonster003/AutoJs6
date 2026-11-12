@@ -148,6 +148,7 @@
     <string name="description_floating_button">Le bouton flottant affiche un point d\'entrée rapide déplaçable au bord de l\'écran, pouvant être utilisé pour [ démarrer ou arrêter des scripts / analyse de mise en page / afficher le nom de paquet ou le nom d\'activité récents / afficher la position du pointeur ].\n\nNote : cette fonction nécessite généralement l\'autorisation \"afficher par-dessus les autres applications\".</string>
     <string name="description_foreground_service">Le service au premier plan permet de maintenir AutoJs6 en fonctionnement plus stable en arrière-plan, adapté à des scénarios tels que [ exécution prolongée de scripts / maintien de connexion / écoute continue ].\n\nAndroid 17 peut bloquer le son en arrière-plan. Avant de lire du son en arrière-plan, ouvrez AutoJs6 et activez ce service. Si le service a démarré en arrière-plan, désactivez-le puis réactivez-le ici, et relancez le script audio. La lecture programmée ou au démarrage peut nécessiter cette étape.\n\nUne fois activé, le système affiche une \"notification de service au premier plan\" pour informer l\'utilisateur qu\'AutoJs6 continue de s\'exécuter. Cette notification reste généralement affichée jusqu\'à l\'arrêt du service.\n\nDéfinir la notification sur \"Silent\" ou \"Minimize\" ne fait que réduire l\'intensité de l\'alerte et n\'affecte généralement pas le service au premier plan.\n\nSi le canal de notifications est désactivé ou si AutoJs6 est empêché d\'envoyer des notifications, cela peut affecter le démarrage normal et la stabilité du service au premier plan.</string>
     <string name="description_github_token_preference">Utilisé uniquement pour les requêtes à l\'API GitHub afin de réduire les limites de fréquence. Le jeton est stocké localement et masqué dans cette interface.</string>
+    <string name="description_hang_auto_restart">Lorsque le thread principal d\'AutoJs6 (qui gère l\'interface et les fenêtres flottantes) ne répond pas pendant la durée choisie, AutoJs6 écrit un rapport de blocage puis redémarre automatiquement ; les tâches déclenchées par \"Au démarrage d\'AutoJs6\" s\'exécutent à nouveau après le redémarrage.\n\nQuel que soit ce réglage, un rapport est écrit lorsque le thread principal ne répond pas pendant 10 secondes. Les rapports se trouvent dans \"Les options du développeur &gt; Rapports de blocage\".\n\nPour éviter des redémarrages à répétition, AutoJs6 redémarre au plus 2 fois en 10 minutes, puis se contente d\'écrire des rapports.\n\nNote : si AutoJs6 est gelé par le système (par exemple par l\'économie d\'énergie après l\'extinction de l\'écran), il ne peut pas se rétablir seul, et le prochain lancement indique la durée du gel. Dans ce cas, levez les restrictions d\'économie d\'énergie sur AutoJs6 dans les paramètres du système (par exemple, utilisation de la batterie \"Non restreinte\") et autorisez l\'exécution en arrière-plan et le démarrage automatique.</string>
     <string name="description_hidden_files_preference">Permet d\'afficher ou non les fichiers et dossiers cachés (commençant généralement par \".\") dans l\'explorateur de fichiers d\'AutoJs6.</string>
     <string name="description_ignore_battery_optimizations">Ignorer l\'optimisation de la batterie peut réduire les restrictions du système sur AutoJs6 en arrière-plan, ce qui aide les tâches planifiées ou les scripts de longue durée à s\'exécuter de manière relativement plus stable en veille.\n\nNote : selon le fabricant, le système peut appliquer des politiques d\'économie d\'énergie supplémentaires, telles que des restrictions d\'auto-démarrage ou un gel en arrière-plan.</string>
     <string name="description_keep_screen_on_when_in_foreground">Permet de contrôler si l\'écran reste allumé lorsque AutoJs6 est au premier plan.</string>
@@ -247,6 +248,7 @@
     <string name="dialog_button_use_palette">Utiliser la palette</string>
     <string name="dialog_button_view_file">Voir le fichier</string>
     <string name="dialog_button_view_matched_version">Voir la version compatible</string>
+    <string name="dialog_button_view_report">Voir le rapport</string>
     <string name="dialog_button_view_shortcuts">Voir les raccourcis</string>
     <string name="dialog_button_view_update">Voir la mise à jour</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -303,6 +305,10 @@
     <string name="entry_file_extensions_not_show">Cacher toutes les extensions de fichier</string>
     <string name="entry_file_extensions_show_all">Afficher toutes les extensions de fichier</string>
     <string name="entry_file_extensions_show_all_but_executable">Afficher les extensions de fichier (exclure *.js / *.auto)</string>
+    <string name="entry_hang_auto_restart_120s">Après 120 secondes</string>
+    <string name="entry_hang_auto_restart_30s">Après 30 secondes</string>
+    <string name="entry_hang_auto_restart_60s">Après 60 secondes</string>
+    <string name="entry_hang_auto_restart_off">Désactivé</string>
     <string name="entry_hidden_files_not_show">N\'affiche pas les fichiers ou dossiers cachés</string>
     <string name="entry_hidden_files_show">Afficher les fichiers et dossiers cachés</string>
     <string name="entry_keep_screen_on_when_in_foreground_all_pages">Toutes les pages</string>
@@ -1077,6 +1083,7 @@
     <string name="summary_github_token_not_set">Non défini. Les requêtes à l\'API GitHub sont anonymes.</string>
     <string name="summary_github_token_set">Défini. Masqué pour protéger la confidentialité; se termine par %1$s.</string>
     <string name="summary_guard_mode">Prévenir les actions d\'automatisation des scripts lorsque AutoJs6 est au premier plan.</string>
+    <string name="summary_hang_reports">Consulter et partager les vidages de threads écrits lorsque le thread principal ne répondait plus, ainsi que les gels enregistrés</string>
     <string name="summary_lan_discovery">Annoncer cet appareil en tant que _autojs6._tcp pour que VSCode (extension 1.1.0+) le liste lors de la connexion sur le réseau local</string>
     <string name="summary_leakcanary">Surveille les objets des scripts terminés (moteurs, environnements d\'exécution, threads, fenêtres flottantes) et des pages détruites; s\'ils ne sont pas libérés, vide le tas et affiche une notification. Builds debug uniquement</string>
     <string name="summary_memory_copy_report">Copier l\'instantané et la liste des environnements d\'exécution non libérés sous forme de texte</string>
@@ -2172,6 +2179,22 @@
     <string name="text_groups">Groupes</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d groupes</string>
     <string name="text_guard_mode">Mode garde</string>
+    <string name="text_hang_auto_restart">Redémarrer en cas de blocage</string>
+    <string name="text_hang_duration_hours">%1$d h %2$d min</string>
+    <string name="text_hang_duration_minutes">%1$d min %2$d s</string>
+    <string name="text_hang_duration_seconds">%d s</string>
+    <string name="text_hang_freeze_record">Gelé pendant %2$s à partir du %1$s, scripts en cours : %3$d</string>
+    <string name="text_hang_freeze_records">Gels enregistrés (%d)</string>
+    <string name="text_hang_freeze_records_hint">AutoJs6 a été gelé ou suspendu par le système pendant les périodes ci-dessous (veille profonde de l\'appareil non comprise). Les gels prolongés sont généralement dus aux politiques d\'économie d\'énergie ou d\'arrière-plan du système.</string>
+    <string name="text_hang_notice_freeze_content">À partir du %1$s, AutoJs6 a été gelé par le système pendant %2$s, et les scripts n\'ont pas pu s\'exécuter pendant ce temps. Cela est généralement dû aux politiques d\'économie d\'énergie ou d\'arrière-plan du système, et AutoJs6 ne peut pas se rétablir seul.\n\nPour que les scripts continuent de s\'exécuter après l\'extinction de l\'écran, levez les restrictions d\'économie d\'énergie sur AutoJs6 dans les paramètres du système (par exemple, utilisation de la batterie \"Non restreinte\") et autorisez l\'exécution en arrière-plan et le démarrage automatique.</string>
+    <string name="text_hang_notice_freeze_title">AutoJs6 a été gelé par le système</string>
+    <string name="text_hang_notice_restart_content">Le %1$s, le thread principal d\'AutoJs6 n\'a pas répondu pendant %2$s ; AutoJs6 a donc redémarré automatiquement et les tâches déclenchées par \"Au démarrage d\'AutoJs6\" se sont exécutées à nouveau.\n\nLe rapport peut être consulté et partagé dans \"Réglages &gt; Les options du développeur &gt; Rapports de blocage\".</string>
+    <string name="text_hang_notice_restart_title">AutoJs6 a redémarré automatiquement</string>
+    <string name="text_hang_report_kind_restart">Redémarré automatiquement</string>
+    <string name="text_hang_report_kind_restart_skipped">Non redémarré (déjà 2 redémarrages en 10 minutes)</string>
+    <string name="text_hang_report_kind_unresponsive">Ne répond pas</string>
+    <string name="text_hang_reports">Rapports de blocage</string>
+    <string name="text_hang_reports_empty">Aucun rapport de blocage pour le moment. Un rapport est écrit ici lorsque le thread principal ne répond pas pendant 10 secondes.</string>
     <string name="text_harmony_analogous">Analogue</string>
     <string name="text_harmony_colors">Harmonies</string>
     <string name="text_harmony_complementary">Complémentaire</string>

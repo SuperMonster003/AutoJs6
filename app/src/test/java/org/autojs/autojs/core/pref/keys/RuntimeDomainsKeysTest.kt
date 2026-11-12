@@ -79,6 +79,23 @@ class RuntimeDomainsKeysTest : DomainKeysTestBase() {
     }
 
     @Test
+    fun hangAutoRestartDefaultsToSixtySecondsAndKeepsTheDefaultForUnknownValues() {
+        assertEquals(key("key_hang_auto_restart_60s"), RunningKeys.HANG_AUTO_RESTART.get())
+        assertEquals(60_000L, RunningKeys.hangAutoRestartMillis())
+        RunningKeys.HANG_AUTO_RESTART.set(key("key_hang_auto_restart_30s"))
+        assertEquals(30_000L, RunningKeys.hangAutoRestartMillis())
+        RunningKeys.HANG_AUTO_RESTART.set(key("key_hang_auto_restart_120s"))
+        assertEquals(120_000L, RunningKeys.hangAutoRestartMillis())
+        RunningKeys.HANG_AUTO_RESTART.set(key("key_hang_auto_restart_off"))
+        assertEquals(0L, RunningKeys.hangAutoRestartMillis())
+        assertEquals(key("key_hang_auto_restart_off"), store.getString(key("key_hang_auto_restart"), null))
+        store.put(RunningKeys.HANG_AUTO_RESTART.name, "key_\$_hang_auto_restart_unknown")
+        assertEquals(60_000L, RunningKeys.hangAutoRestartMillis())
+        RunningKeys.HANG_AUTO_RESTART.remove()
+        assertEquals(60_000L, RunningKeys.hangAutoRestartMillis())
+    }
+
+    @Test
     fun recordKeys() {
         assertTrue(RecordKeys.USE_VOLUME_CONTROL_RECORD.get())
         assertTrue(RecordKeys.RECORD_TOAST.get())

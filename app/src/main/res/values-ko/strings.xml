@@ -150,6 +150,7 @@
     <string name="description_floating_button">플로팅 버튼은 화면 가장자리에 드래그 가능한 빠른 기능 진입점을 표시하며, [ 스크립트 시작/중지 / 레이아웃 분석 / 최근 패키지명 또는 액티비티명 보기 / 포인터 위치 표시 ] 등에 사용할 수 있습니다.\n\n참고: 이 기능은 일반적으로 \"다른 앱 위에 표시\" 권한이 필요합니다.</string>
     <string name="description_foreground_service">포그라운드 서비스는 AutoJs6 가 백그라운드에서 더 안정적으로 실행되도록 유지하는 데 사용되며, [ 장시간 스크립트 실행 / 연결 유지 / 지속적 감시 ] 등의 시나리오에 적합합니다.\n\nAndroid 17 은 백그라운드 오디오를 차단할 수 있습니다. 백그라운드에서 오디오를 재생하기 전에 AutoJs6 를 열고 이 서비스를 활성화하세요. 백그라운드에서 시작된 서비스는 여기서 비활성화한 후 다시 활성화하고 오디오 스크립트를 다시 실행하세요. 예약 또는 기기 부팅으로 시작되는 재생에도 이 단계가 필요할 수 있습니다.\n\n활성화하면 시스템은 AutoJs6 가 계속 실행 중임을 알리기 위해 \"포그라운드 서비스 알림\"을 표시합니다. 이 알림은 일반적으로 서비스가 중지될 때까지 표시됩니다.\n\n알림을 \"Silent\" 또는 \"Minimize\"로 설정하면 알림 강도만 낮아지며, 일반적으로 포그라운드 서비스 기능에는 영향을 주지 않습니다.\n\n알림 채널을 끄거나 AutoJs6 의 알림 전송을 금지하면 포그라운드 서비스의 정상적인 시작 및 안정성에 영향을 줄 수 있습니다.</string>
     <string name="description_github_token_preference">GitHub API 요청의 속도 제한을 줄이는 데만 사용됩니다. 토큰은 로컬에 저장되며 이 화면에서는 숨겨집니다.</string>
+    <string name="description_hang_auto_restart">AutoJs6의 메인 스레드 (화면과 플로팅 창 담당) 가 선택한 시간 동안 응답하지 않으면 응답 없음 보고서를 기록한 뒤 AutoJs6를 자동으로 재시작합니다. 재시작 후 \"AutoJs6 시작 시\"로 트리거되는 작업이 다시 실행됩니다.\n\n이 설정과 관계없이 메인 스레드가 10초 동안 응답하지 않으면 보고서가 기록되며, \"개발자 옵션 &gt; 응답 없음 보고서\"에서 확인할 수 있습니다.\n\n반복 재시작을 막기 위해 자동 재시작은 10분 동안 최대 2번까지이며, 그 이후에는 보고서만 기록합니다.\n\n참고: AutoJs6가 시스템에 의해 동결된 경우 (예: 화면이 꺼진 뒤의 절전 정책) 앱이 스스로 복구할 수 없으며, 다음 실행 시 동결된 시간을 알려 드립니다. 이 경우 시스템 설정에서 AutoJs6의 절전 제한을 해제하고 (예: 배터리 사용량을 \"제한 없음\"으로 설정) 백그라운드 실행과 자동 시작을 허용하세요.</string>
     <string name="description_hidden_files_preference">AutoJs6 파일 탐색기에서 숨겨진 파일 및 폴더(보통 \".\" 로 시작)를 표시할지 여부를 설정하는 데 사용됩니다.</string>
     <string name="description_ignore_battery_optimizations">배터리 최적화를 무시하면 시스템의 백그라운드 제한을 완화하여, 예약 작업이나 장시간 스크립트가 대기 상태에서도 비교적 더 안정적으로 실행되는 데 도움이 됩니다.\n\n참고: 제조사에 따라 자동 시작 제한이나 백그라운드 동결과 같은 추가 절전 정책이 있을 수 있습니다.</string>
     <string name="description_keep_screen_on_when_in_foreground">AutoJs6 가 포그라운드에 있을 때 화면을 항상 켜둘지 여부를 제어합니다.</string>
@@ -249,6 +250,7 @@
     <string name="dialog_button_use_palette">팔레트 사용</string>
     <string name="dialog_button_view_file">파일 보기</string>
     <string name="dialog_button_view_matched_version">호환 버전 보기</string>
+    <string name="dialog_button_view_report">보고서 보기</string>
     <string name="dialog_button_view_shortcuts">바로가기 보기</string>
     <string name="dialog_button_view_update">업데이트 보기</string>
     <string name="dialog_button_view_with_browser">@string/dialog_button_download_with_browser</string>
@@ -305,6 +307,10 @@
     <string name="entry_file_extensions_not_show">모든 파일 확장자 숨기기</string>
     <string name="entry_file_extensions_show_all">모든 파일 확장자 표시</string>
     <string name="entry_file_extensions_show_all_but_executable">실행 파일 (*.js / *.auto 제외) 파일 확장자 표시</string>
+    <string name="entry_hang_auto_restart_120s">120초 후</string>
+    <string name="entry_hang_auto_restart_30s">30초 후</string>
+    <string name="entry_hang_auto_restart_60s">60초 후</string>
+    <string name="entry_hang_auto_restart_off">끄기</string>
     <string name="entry_hidden_files_not_show">숨겨진 파일이나 폴더를 표시하지 마십시오</string>
     <string name="entry_hidden_files_show">숨겨진 파일과 폴더를 표시하십시오</string>
     <string name="entry_keep_screen_on_when_in_foreground_all_pages">모든 페이지</string>
@@ -1079,6 +1085,7 @@
     <string name="summary_github_token_not_set">설정되지 않았습니다. GitHub API 요청은 익명으로 전송됩니다.</string>
     <string name="summary_github_token_set">설정되었습니다. 개인정보 보호를 위해 숨겨지며 끝 문자는 %1$s입니다.</string>
     <string name="summary_guard_mode">AutoJs6 이 전경에있을 때 스크립트의 자동화 조치 방지</string>
+    <string name="summary_hang_reports">메인 스레드가 응답하지 않을 때 기록된 스레드 덤프와 동결 기록 확인 및 공유</string>
     <string name="summary_lan_discovery">이 기기를 _autojs6._tcp 로 알려 VSCode (확장 1.1.0+) 가 LAN 연결 시 목록에 표시하도록 합니다</string>
     <string name="summary_leakcanary">종료된 스크립트의 객체 (엔진, 런타임, 스레드, 플로팅 창) 와 파괴된 페이지를 감시하고, 회수되지 않으면 힙을 덤프하고 알립니다. debug 빌드 전용</string>
     <string name="summary_memory_copy_report">스냅샷과 회수되지 않은 런타임 목록을 텍스트로 복사합니다</string>
@@ -2174,6 +2181,22 @@
     <string name="text_groups">그룹</string>
     <string name="text_groups_enabled_of_total">%1$d/%2$d개 그룹</string>
     <string name="text_guard_mode">가드 모드</string>
+    <string name="text_hang_auto_restart">응답 없을 때 자동 재시작</string>
+    <string name="text_hang_duration_hours">%1$d시간 %2$d분</string>
+    <string name="text_hang_duration_minutes">%1$d분 %2$d초</string>
+    <string name="text_hang_duration_seconds">%d초</string>
+    <string name="text_hang_freeze_record">%1$s부터 %2$s 동안 동결, 실행 중이던 스크립트: %3$d개</string>
+    <string name="text_hang_freeze_records">동결 기록 (%d)</string>
+    <string name="text_hang_freeze_records_hint">아래 기간 동안 AutoJs6는 시스템에 의해 동결되거나 일시 중지되었습니다 (기기의 딥 슬립 제외). 장시간 동결은 대개 시스템의 절전 또는 백그라운드 정책 때문입니다.</string>
+    <string name="text_hang_notice_freeze_content">%1$s부터 AutoJs6가 시스템에 의해 %2$s 동안 동결되어 그동안 스크립트를 실행할 수 없었습니다. 이는 대개 시스템의 절전 또는 백그라운드 정책 때문이며, AutoJs6는 스스로 복구할 수 없습니다.\n\n화면이 꺼진 뒤에도 스크립트를 계속 실행하려면 시스템 설정에서 AutoJs6의 절전 제한을 해제하고 (예: 배터리 사용량을 \"제한 없음\"으로 설정) 백그라운드 실행과 자동 시작을 허용하세요.</string>
+    <string name="text_hang_notice_freeze_title">AutoJs6가 시스템에 의해 동결되었습니다</string>
+    <string name="text_hang_notice_restart_content">%1$s에 AutoJs6의 메인 스레드가 %2$s 동안 응답하지 않아 자동으로 재시작했으며, \"AutoJs6 시작 시\"로 트리거되는 작업을 다시 실행했습니다.\n\n보고서는 \"설정 &gt; 개발자 옵션 &gt; 응답 없음 보고서\"에서 확인하고 공유할 수 있습니다.</string>
+    <string name="text_hang_notice_restart_title">AutoJs6가 자동으로 재시작되었습니다</string>
+    <string name="text_hang_report_kind_restart">자동 재시작됨</string>
+    <string name="text_hang_report_kind_restart_skipped">재시작 안 함 (10분 동안 이미 2번 재시작)</string>
+    <string name="text_hang_report_kind_unresponsive">응답 없음</string>
+    <string name="text_hang_reports">응답 없음 보고서</string>
+    <string name="text_hang_reports_empty">아직 응답 없음 보고서가 없습니다. 메인 스레드가 10초 동안 응답하지 않으면 여기에 보고서가 기록됩니다.</string>
     <string name="text_harmony_analogous">유사색</string>
     <string name="text_harmony_colors">조화 색상</string>
     <string name="text_harmony_complementary">보색</string>

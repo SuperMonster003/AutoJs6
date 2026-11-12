@@ -6,6 +6,7 @@ import android.view.View
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import org.autojs.autojs.leakcanary.LeakCanarySetup
+import org.autojs.autojs.ui.error.HangReportActivity
 import org.autojs.autojs.ui.error.ProcessExitHistoryActivity
 import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNavigationBar
 import org.autojs.autojs6.BuildConfig
@@ -17,6 +18,10 @@ class DeveloperOptionsFragment : PreferenceFragmentCompat() {
         setPreferencesFromResource(R.xml.fragment_developer_options, rootKey)
         findPreference<Preference>("process_exit_history")?.setOnPreferenceClickListener {
             startActivity(Intent(requireContext(), ProcessExitHistoryActivity::class.java))
+            true
+        }
+        findPreference<Preference>("hang_reports")?.setOnPreferenceClickListener {
+            HangReportActivity.launch(requireContext())
             true
         }
         // LeakCanary exists in debug builds only (docs/memory/ROADMAP.md T5).

@@ -40,6 +40,7 @@ import org.autojs.autojs.theme.widget.ThemeColorFloatingActionButton
 import org.autojs.autojs.theme.widget.ThemeColorToolbar
 import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs.ui.doc.DocumentationFragment
+import org.autojs.autojs.ui.error.HangNotice
 import org.autojs.autojs.ui.explorer.ExplorerView
 import org.autojs.autojs.ui.explorer.ExplorerViewStateLifecyclePolicy
 import org.autojs.autojs.ui.floating.FloatyWindowManger
@@ -215,6 +216,7 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity {
         recreateIfNeeded()
         UpdateUtils.autoCheckForUpdatesIfNeededWithSnackbar(this)
         IntentUtils.App.runAfterRestartIfNeeded(this)
+        HangNotice.showIfPending(this)
         super.onPostResume()
         shortcutBackup.reconcile()
     }

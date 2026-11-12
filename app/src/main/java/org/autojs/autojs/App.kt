@@ -148,6 +148,9 @@ class App : Application(), WorkManagerConfiguration.Provider {
                         ScriptThemeChanges.init(this)
                         org.autojs.autojs.core.plugin.center.PluginLauncherIconController.initialize(this)
                         org.autojs.autojs.core.plugin.agent.ThreeStoveAgentConnectionOwner.get(this).refresh()
+                        // Main thread watchdog with automatic restart (feedback-680 P14.2 / P14.3).
+                        // zh-CN: 主线程看门狗与自动重启 (feedback-680 P14.2 / P14.3).
+                        org.autojs.autojs.tool.hang.MainThreadWatchdog.install(this)
                     }
                 }
                 scheduleDeferredMaintenance()
