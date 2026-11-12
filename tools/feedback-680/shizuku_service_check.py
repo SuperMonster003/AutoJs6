@@ -18,10 +18,12 @@ Steps, in order:
                       startup task samples as in b.
                       Without samples (the system kills the empty background process first, as MIUI does) it prints
                       SKIP with the times the binder was sent / received and the process was killed.
-                   d  the binder is not received: the Shizuku server (started by adb) is stopped, the host restarts as
-                      in b and the startup task runs shizuku('id') at once, printing its error with the four booleans of
-                      shizuku.state; 8 s after the restart the server is started again with its start.sh, so the
-                      binder arrives late, and the samples show whether hasService follows it.
+                   d  the binder is not received: the Shizuku server is stopped, the host restarts as in b and the
+                      startup task runs shizuku('id') at once, printing its error with the four booleans of
+                      shizuku.state; then the server is started again in its former mode, so the binder arrives
+                      late, and the samples show whether hasService follows it: as shell with its start.sh 8 s after
+                      the launcher intent, as root with su and its starter 8 s after the new host process appears
+                      (timed on the device by a detached root shell, f680-p11-late-server.sh in /data/local/tmp).
   --restore DIR  remove the startup task and the test files, install the backed up APK again if it differs and
                  check its md5.
 
@@ -32,6 +34,7 @@ the first operational sample and the service is connected within 5000 ms of it (
 2 s to start), and d passes when the command fails with "not running
 or not connected yet" (6.8.0 / 6.8.1 before P11.2 report the missing permission instead).
 Nothing on the device is tapped. Needs a debuggable host (run-as). Prints PASS / FAIL and key values only.
+A device attached to another computer's adb server works with ADB_SERVER_SOCKET=tcp:HOST:5037 in the environment.
 """
 import argparse
 import hashlib
@@ -128,7 +131,7 @@ SCRIPTS = {
 }
 
 
-def adb(serial, *args, check=True, timeout=300):
+def adb(serial, *args, check=True, timeout=1800):
     result = subprocess.run(['adb', '-s', serial, *args], capture_output=True, timeout=timeout)
     out = (result.stdout or b'').decode('utf-8', 'replace').replace('\r', '')
     if check and result.returncode != 0:
@@ -255,31 +258,37 @@ def find_result(serial, since, mode):
 
 
 def stop_host(serial):
-    """autojs.exit() in a running host (as the drawer item does); returns False when the host does not go away."""
-    if not host_pid(serial):
+    """autojs.exit() in a running host (as the drawer item does); returns False when that process does not go away.
+    Where the system binds services of AutoJs6 (its notification listener or accessibility service, as on XQ-DQ72), it
+    starts a new host process at once, so a different pid counts as gone too."""
+    old = host_pid(serial)
+    if not old:
         return True
     run_script(serial, 'exit.js')
-    return bool(wait_for(lambda: not host_pid(serial), 15))
+    return bool(wait_for(lambda: host_pid(serial) != old, 15))
 
 
 def foreground_restart(serial, mode=None):
     if not host_pid(serial):
+        write_mode(serial, None)
         shell(serial, f'am start -W -n {launcher_activity(serial)}')
         time.sleep(4)
+    # The mode file and the log start come before the exit: a host process the system starts again at once (for its
+    # bound services) runs the startup task before any launcher intent.
+    write_mode(serial, mode)
+    since = device_epoch(serial)
     if not stop_host(serial):
         return None
     time.sleep(1)
-    write_mode(serial, mode)
-    since = device_epoch(serial)
     shell(serial, f'am start -W -n {launcher_activity(serial)}')
     return since
 
 
 def background_start(serial, mode):
-    shell(serial, f'am force-stop {PKG}')
-    time.sleep(1)
     write_mode(serial, mode)
     since = device_epoch(serial)
+    shell(serial, f'am force-stop {PKG}')
+    time.sleep(1)
     shell(serial, f'content call --uri {PROVIDER} --method f680_p11_wake')
     return since
 
@@ -364,15 +373,24 @@ def run(serial, scenarios, rounds):
                 print(f'd#{index}: FAIL the Shizuku server did not stop')
                 failures += 1
                 continue
+            scheduled = scenario == 'd' and SERVER_MODES.get(serial) == 'root'
+            if scheduled:
+                if not host_pid(serial):
+                    shell(serial, f'am start -W -n {launcher_activity(serial)}')
+                    time.sleep(4)
+                schedule_root_server(serial, host_pid(serial))
             if scenario in ('a', 'b', 'd'):
                 since = foreground_restart(serial, scenario if scenario in ('b', 'd') else None)
                 if since is None:
                     print(f'{scenario}#{index}: FAIL the host did not exit')
                     failures += 1
+                    if scenario == 'd' and not (scheduled and wait_for(lambda: shizuku_server_pid(serial), 90)) \
+                            and not start_shizuku_server(serial):
+                        print(f'd#{index} Shizuku server: FAIL not running, start it in the Shizuku app')
                     continue
                 if scenario == 'a':
                     run_script(serial, 'sample-a.js')
-                if scenario == 'd':
+                if scenario == 'd' and not scheduled:
                     # The binder arrives late: after the startup task has run its command, as when Shizuku is started
                     # (or reconnects) after AutoJs6.
                     time.sleep(LATE_SERVER_SECONDS)
@@ -393,16 +411,46 @@ def shizuku_server_pid(serial):
     return shell(serial, 'pidof shizuku_server').strip()
 
 
+# How the server was running before d stopped it: 'root' (started by the Shizuku app with root) or 'adb' (shell).
+SERVER_MODES = {}
+
+
 def stop_shizuku_server(serial):
     pid = shizuku_server_pid(serial)
     if pid:
-        shell(serial, f'kill {pid}')
+        root = shell(serial, f'ps -o USER= -p {pid}').strip() == 'root'
+        SERVER_MODES[serial] = 'root' if root else 'adb'
+        shell(serial, f"su -c 'kill {pid}'" if root else f'kill {pid}')
     return bool(wait_for(lambda: not shizuku_server_pid(serial), 10))
 
 
+LATE_SERVER_SCRIPT = f'/data/local/tmp/{PREFIX}late-server.sh'
+
+
+def root_starter(serial):
+    """How the Shizuku app starts the server with root: its starter with the APK path."""
+    apk = shell(serial, 'pm path moe.shizuku.privileged.api').strip().splitlines()[0].removeprefix('package:')
+    starter = shell(serial, f'ls {apk.removesuffix("base.apk")}lib/*/libshizuku.so').strip().splitlines()[0]
+    return f'{starter} --apk={apk}'
+
+
+def schedule_root_server(serial, old_pid):
+    """Root mode: a detached root shell on the device starts the server LATE_SERVER_SECONDS after a host process other
+    than old_pid appears, so the delay does not depend on adb (a remote adb server adds seconds to every command)."""
+    script = (f'n=0\nwhile [ $n -lt 300 ]; do p=$(pidof {PKG}); [ -n "$p" ] && [ "$p" != "{old_pid}" ] && break; '
+              f'sleep 0.2; n=$((n+1)); done\nsleep {LATE_SERVER_SECONDS}\n{root_starter(serial)}\nrm -f {LATE_SERVER_SCRIPT}\n')
+    subprocess.run(['adb', '-s', serial, 'shell', f'cat > {LATE_SERVER_SCRIPT}'], input=script.encode('utf-8'),
+                   capture_output=True, check=True)
+    shell(serial, f"su -c 'nohup sh {LATE_SERVER_SCRIPT} >/dev/null 2>&1 &'")
+
+
 def start_shizuku_server(serial):
-    subprocess.run(['adb', '-s', serial, 'shell', f'sh {SHIZUKU_START}'], capture_output=True, timeout=60,
-                   env={**__import__('os').environ, 'MSYS_NO_PATHCONV': '1'})
+    if SERVER_MODES.get(serial) == 'root':
+        # Start it again in the same mode, as the Shizuku app does with root.
+        shell(serial, f"su -c '{root_starter(serial)}'")
+    else:
+        subprocess.run(['adb', '-s', serial, 'shell', f'sh {SHIZUKU_START}'], capture_output=True, timeout=60,
+                       env={**__import__('os').environ, 'MSYS_NO_PATHCONV': '1'})
     return bool(wait_for(lambda: shizuku_server_pid(serial), 15))
 
 
@@ -417,6 +465,7 @@ def restore(serial, source):
     print(f"teardown: {'PASS' if ok else 'FAIL'} startup task removed ({done})")
     for name in [*SCRIPTS, MODE_FILE]:
         shell(serial, f'run-as {PKG} rm -f files/{PREFIX}{name}' if name in SCRIPTS else f'run-as {PKG} rm -f files/{name}')
+    shell(serial, f'rm -f {LATE_SERVER_SCRIPT}')
     left = shell(serial, f'run-as {PKG} sh -c "ls files | grep {PREFIX}"').strip()
     print(f"test files: {'PASS removed' if not left else 'FAIL left ' + left}")
     failures += bool(left)
