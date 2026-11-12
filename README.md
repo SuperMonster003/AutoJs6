@@ -261,6 +261,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `修复` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 写的选项, 在打包出的应用中与设置相反, 且每保存一次项目配置 (如打包或在项目配置页保存) project.json 中的值就反转一次 (如 "hideLogs": true 变成 false) 的问题; 已被反转的值不会自动改回, 请核对一次, 或改用 logsVisible 等写法 _[`issue #596`](http://issues.autojs6.com/596)_
 * `修复` project.json 存在无法自动修复的格式错误时, launchConfig 中用 showLogs, displayLogs, showSplash, hideSplash, showLauncher, hideLauncher, bootRun, bootAutoStart, autoStartOnBoot 或 splashText 写的选项被忽略而按默认值处理的问题
 * `修复` project.json 的 permissions 未包含前台服务权限时, 打包应用在设置页开启 "前台服务" 即崩溃的问题; 现在打包时始终保留 FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE 两项权限 (打包页中这两项固定勾选), 应用缺少这两项权限时不再开启前台服务, 改为提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
+* `修复` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 时, 打包应用在 Android 14 及以上版本调用 images.requestScreenCapture 并同意截图授权后崩溃的问题; 现在缺少该权限时不再弹出授权, images.requestScreenCapture 直接抛出写明所缺权限的异常; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修复` 打包应用在 Android 11 及以上看不到其他应用, app.launch / launchPackage / launchApp 对已安装的应用返回 false 且不打开界面, app.isInstalled 与 app.getPackageName 等也按未安装处理的问题 (打包时未勾选 QUERY_ALL_PACKAGES 权限时出现); 现在打包应用可以看到有桌面图标的应用, 操作没有桌面图标的应用时仍需勾选该权限; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
 * `修复` 打包应用的无障碍服务未开启时, auto() 等打开无障碍设置页后提示选择 AutoJs6, 而需要开启的是打包应用自己的服务 (在列表中显示为打包应用的名称) 的问题; 现在提示使用当前应用的名称, 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包; 简体中文与繁体中文的 "无障碍服务未启用" 报错同时补上 "脚本已停止" (参阅 项目文档 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
 * `修复` 打包应用不读取 project.json 的 useFeatures, 应用中的脚本无法使用 continuation (continuation.enabled 为 false, await 抛出异常) 的问题; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
@@ -297,6 +298,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `优化` 服务端模式无法开启时弹出说明对话框: 端口被占用时给出端口号, 常见原因及 "重试" 按钮, 其他情况显示错误信息; 服务端模式管理器的状态区显示最近一次失败的原因
 * `优化` 通过 VSCode 插件运行项目时, AutoJs6 解压项目失败的原因会显示在 VSCode 的输出中
 * `优化` 打包应用前检查所需权限: 项目或输出位置在共享存储 (如 /storage/emulated/0) 中而 AutoJs6 未获得 "所有文件访问权限" 时, 不再只提示输入检查失败, 而是弹出说明对话框, 点 "授权" 打开系统授权页面, 授权前不开始打包
+* `优化` project.json 的 launchConfig.runOnBoot 为 true 时, 打包始终保留 RECEIVE_BOOT_COMPLETED 权限 (此前自定义的 permissions 未包含该权限时, 打包应用开机不运行且没有提示); 未声明该权限的打包应用, 设置页中的 "开机时" 开关不可用并说明原因
 * `优化` 默认脚本工作目录 (如 /storage/emulated/0/Scripts) 在已获得存储权限时自动创建 (启动时, 授予权限后, 以及文件管理器发现工作目录缺失时), 不再显示 "目录不存在"; 未获得权限时文件管理器说明所需权限并提供 "授予权限" 按钮, 授权返回后自动创建目录并显示列表, 不再需要反复打开 "目录访问权限" 对话框 (Android 11 及以上为所有文件访问权限, Android 10 及以下为存储权限)
 * `优化` 文件管理器的 "目录访问权限" 对话框改为带图标的选项列表, 每项附一行用途说明与状态 (如当前, 已授权, 未授权, 未安装 Shizuku, Shizuku 未运行, 未检测到 Root), 当前访问方式高亮显示, 不可用的选项灰显且点按时说明原因; 当前目录的路径单独一行, 点按即可复制
 * `优化` 文件管理器的路径菜单去掉 "存储空间" 与 "显示设置" 标题, Android/data, Android/obb 与特权编辑备份收入默认收起的 "更多" (记住展开状态, 展开时自动滚动到底部); "全部设置" 按钮改为 "更多" 中的 "文件管理器设置", 打开设置页后直接定位到 "文件管理器" 分类

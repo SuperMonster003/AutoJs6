@@ -65,6 +65,7 @@
         "project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 寫的選項, 在打包出的應用中與設定相反, 且每儲存一次專案配置 (如打包或在專案配置頁儲存) project.json 中的值就反轉一次 (如 \"hideLogs\": true 變成 false) 的問題; 已被反轉的值不會自動改回, 請核對一次, 或改用 logsVisible 等寫法 _[`issue #596`](http://issues.autojs6.com/596)_",
         "project.json 存在無法自動修復的格式錯誤時, launchConfig 中用 showLogs, displayLogs, showSplash, hideSplash, showLauncher, hideLauncher, bootRun, bootAutoStart, autoStartOnBoot 或 splashText 寫的選項被忽略而按預設值處理的問題",
         "project.json 的 permissions 未包含前臺服務權限時, 打包應用在設定頁開啟 \"前臺服務\" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啟前臺服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_",
+        "project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 時, 打包應用在 Android 14 及以上版本呼叫 images.requestScreenCapture 並同意截圖授權後崩潰的問題; 現在缺少該權限時不再彈出授權, images.requestScreenCapture 直接拋出寫明所缺權限的異常; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包 _[`issue #594`](http://issues.autojs6.com/594)_",
         "打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用傳回 false 且不開啟介面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖示的應用, 操作沒有桌面圖示的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包",
         "打包應用的無障礙服務未開啟時, auto() 等開啟無障礙設定頁後提示選擇 AutoJs6, 而需要開啟的是打包應用自己的服務 (在清單中顯示為打包應用的名稱) 的問題; 現在提示使用目前應用的名稱, 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包; 簡體中文與繁體中文的 \"無障礙服務未啟用\" 錯誤訊息同時補上 \"指令碼已停止\" (參閱 專案文件 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))",
         "打包應用不讀取 project.json 的 useFeatures, 應用中的指令碼無法使用 continuation (continuation.enabled 為 false, await 拋出異常) 的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包"
@@ -103,6 +104,7 @@
         "服務端模式無法開啟時彈出說明對話方塊: 連接埠被佔用時給出連接埠號碼, 常見原因及 \"重試\" 按鈕, 其他情況顯示錯誤訊息; 伺服端模式管理器的狀態區顯示最近一次失敗的原因",
         "透過 VSCode 外掛執行專案時, AutoJs6 解壓縮專案失敗的原因會顯示在 VSCode 的輸出中",
         "打包應用前檢查所需權限: 專案或輸出位置在共用儲存空間 (如 /storage/emulated/0) 中而 AutoJs6 未取得 \"所有檔案存取權\" 時, 不再只提示輸入檢查失敗, 而是跳出說明對話方塊, 點 \"授權\" 開啟系統授權頁面, 授權前不開始打包",
+        "project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自訂的 permissions 未包含該權限時, 打包應用開機不執行且沒有提示); 未宣告該權限的打包應用, 設定頁中的 \"開機時\" 開關不可用並說明原因",
         "預設指令碼工作目錄 (如 /storage/emulated/0/Scripts) 在已取得儲存空間權限時自動建立 (啟動時, 授予權限後, 以及檔案管理器發現工作目錄缺失時), 不再顯示 \"目錄不存在\"; 未取得權限時檔案管理器說明所需權限並提供 \"授予權限\" 按鈕, 授權返回後自動建立目錄並顯示清單, 不再需要反覆開啟 \"目錄存取權限\" 對話方塊 (Android 11 及以上為所有檔案存取權, Android 10 及以下為儲存空間權限)",
         "檔案管理器的 \"目錄存取權限\" 對話方塊改為帶圖示的選項清單, 每項附一行用途說明與狀態 (如目前, 已授權, 未授權, 未安裝 Shizuku, Shizuku 未執行, 未偵測到 Root), 目前的存取方式以醒目顯示, 無法使用的選項以灰色顯示且點選時說明原因; 目前目錄的路徑單獨一行, 點選即可複製",
         "檔案管理器的路徑選單移除 \"儲存空間\" 與 \"顯示設定\" 標題, Android/data, Android/obb 與特權編輯備份收入預設收合的 \"更多\" (記住展開狀態, 展開時自動捲動到底部); \"全部設定\" 按鈕改為 \"更多\" 中的 \"檔案管理器設定\", 開啟設定頁後直接捲動到 \"檔案管理器\" 分類",
