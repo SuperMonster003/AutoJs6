@@ -1,31 +1,31 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4021 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4068 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4021 行 (显式导出 2153, 原型成员 206, 返回对象成员 1662).
+数据源: ksp, 4068 行 (显式导出 2198, 原型成员 208, 返回对象成员 1662).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1763 | 369 | 0 | 1888 | 0 | 1 |
-| Node Worker | 1763 | 366 | 0 | 1891 | 0 | 1 |
-| Bun | 0 | 377 | 1752 | 1891 | 0 | 1 |
+| Node main | 1763 | 369 | 0 | 1888 | 0 | 48 |
+| Node Worker | 1763 | 366 | 0 | 1891 | 0 | 48 |
+| Bun | 0 | 377 | 1752 | 1891 | 0 | 48 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 21 / mention 564 / heading 3436 / signature 0 / example 0 |
-| dts | none 24 / name 2661 / arity 402 / typed 934 |
-| ace | none 431 / semantic 1256 / static 2334 |
+| doc | none 56 / mention 564 / heading 3448 / signature 0 / example 0 |
+| dts | none 57 / name 2661 / arity 416 / typed 934 |
+| ace | none 464 / semantic 1256 / static 2348 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 360 / no-dts 14 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 374 / no-dts 44 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): alarms 49 行 (3-Chime Alarm P7.3: alarms.timers / alarms.stopwatch 的文档 / d.ts / Ace 由 3-Chime Alarm P7.7 补 (Q35)); camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); pdf 45 行 (3-Paper PDF P1.3 / P1.5: 文档 / d.ts / Ace 由 3-Paper PDF P5.1 / P5.2 补).
 
 ## 排除规则
 
@@ -133,9 +133,9 @@
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
 | alarms | 24 | 24 | 24 | - | 24 | 0 / 24 / 0 | 0 / 24 / 0 | 0 / 24 / 0 |
 | alarms.ringtones | 2 | 2 | 2 | - | 2 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
-| alarms.stopwatch | 6 | 0 | 0 | - | 0 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
+| alarms.stopwatch | 6 | 6 | 6 | - | 6 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
 | alarms.system | 9 | 9 | 9 | - | 9 | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
-| alarms.timers | 8 | 2 | 0 | - | 0 | 0 / 8 / 0 | 0 / 8 / 0 | 0 / 8 / 0 |
+| alarms.timers | 8 | 8 | 8 | - | 8 | 0 / 8 / 0 | 0 / 8 / 0 | 0 / 8 / 0 |
 | app | 43 | 43 | 43 | 41 / 41 | 43 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
 | audio | 20 | 20 | 20 | - | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | auto | 38 | 38 | 38 | 35 / 35 | 38 | 38 / 0 / 0 | 38 / 0 / 0 | 38 / 0 / 0 |
@@ -148,7 +148,7 @@
 | colors | 82 | 82 | 82 | 81 / 81 | 82 | 82 / 0 / 0 | 82 / 0 / 0 | 82 / 0 / 0 |
 | colors.theme | 9 | 9 | 9 | 9 / 9 | 9 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 |
 | compose | 71 | 71 | 71 | - | 71 | 71 / 0 / 0 | 71 / 0 / 0 | 71 / 0 / 0 |
-| console | 57 | 57 | 57 | 15 / 15 | 56 | 56 / 0 / 1 | 56 / 0 / 1 | 56 / 0 / 1 |
+| console | 59 | 57 | 57 | 15 / 15 | 56 | 56 / 0 / 3 | 56 / 0 / 3 | 56 / 0 / 3 |
 | continuation | 4 | 3 | 4 | 2 / 2 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | crypto | 8 | 7 | 8 | - | 8 | 0 / 8 / 0 | 0 / 8 / 0 | 0 / 8 / 0 |
 | cvt.bytes | 6 | 6 | 6 | 6 / 6 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
@@ -181,6 +181,7 @@
 | ocr.paddle | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | ocr.rapid | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | opencc | 33 | 33 | 33 | 33 / 33 | 33 | 33 / 0 / 0 | 33 / 0 / 0 | 33 / 0 / 0 |
+| pdf | 45 | 0 | 0 | - | 0 | 0 / 0 / 45 | 0 / 0 / 45 | 0 / 0 / 45 |
 | pinyin | 16 | 16 | 16 | 5 / 5 | 16 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 | pinyin4j | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | plugins | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 3 / 1 / 0 | 3 / 1 / 0 |
@@ -1723,7 +1724,9 @@
 
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
+| `console.copyEntries` | pending | pending | pending |
 | `console.restoredEntryCount` | pending | pending | pending |
+| `console.shareEntries` | pending | pending | pending |
 
 ### crypto
 
@@ -2368,6 +2371,56 @@
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
 | `memory.watch` | not-portable: runtime-native (native-memory-watch) | not-portable: runtime-native (native-memory-watch) | not-portable: runtime-native (native-memory-watch) |
+
+### pdf
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `pdf.PdfError` | pending | pending | pending |
+| `pdf.decrypt` | pending | pending | pending |
+| `pdf.decryptAsync` | pending | pending | pending |
+| `pdf.delete` | pending | pending | pending |
+| `pdf.deleteAsync` | pending | pending | pending |
+| `pdf.encrypt` | pending | pending | pending |
+| `pdf.encryptAsync` | pending | pending | pending |
+| `pdf.extract` | pending | pending | pending |
+| `pdf.extractAsync` | pending | pending | pending |
+| `pdf.extractImages` | pending | pending | pending |
+| `pdf.extractImagesAsync` | pending | pending | pending |
+| `pdf.fromHtml` | pending | pending | pending |
+| `pdf.fromHtmlAsync` | pending | pending | pending |
+| `pdf.fromImages` | pending | pending | pending |
+| `pdf.fromImagesAsync` | pending | pending | pending |
+| `pdf.fromText` | pending | pending | pending |
+| `pdf.fromTextAsync` | pending | pending | pending |
+| `pdf.images` | pending | pending | pending |
+| `pdf.imagesAsync` | pending | pending | pending |
+| `pdf.info` | pending | pending | pending |
+| `pdf.infoAsync` | pending | pending | pending |
+| `pdf.isAvailable` | pending | pending | pending |
+| `pdf.isAvailableAsync` | pending | pending | pending |
+| `pdf.merge` | pending | pending | pending |
+| `pdf.mergeAsync` | pending | pending | pending |
+| `pdf.open` | pending | pending | pending |
+| `pdf.openAsync` | pending | pending | pending |
+| `pdf.outline` | pending | pending | pending |
+| `pdf.outlineAsync` | pending | pending | pending |
+| `pdf.render` | pending | pending | pending |
+| `pdf.renderAsync` | pending | pending | pending |
+| `pdf.renderToFile` | pending | pending | pending |
+| `pdf.renderToFileAsync` | pending | pending | pending |
+| `pdf.reorder` | pending | pending | pending |
+| `pdf.reorderAsync` | pending | pending | pending |
+| `pdf.rotate` | pending | pending | pending |
+| `pdf.rotateAsync` | pending | pending | pending |
+| `pdf.search` | pending | pending | pending |
+| `pdf.searchAsync` | pending | pending | pending |
+| `pdf.split` | pending | pending | pending |
+| `pdf.splitAsync` | pending | pending | pending |
+| `pdf.text` | pending | pending | pending |
+| `pdf.textAsync` | pending | pending | pending |
+| `pdf.view` | pending | pending | pending |
+| `pdf.viewAsync` | pending | pending | pending |
 
 ### plugins
 

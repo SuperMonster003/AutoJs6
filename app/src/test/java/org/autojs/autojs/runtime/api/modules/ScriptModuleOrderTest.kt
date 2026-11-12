@@ -25,10 +25,10 @@ class ScriptModuleOrderTest {
 
     @Test
     fun everyAugmentCallIsListedOnceWithItsSubModulesAfterIt() {
-        assertEquals(104, order.size)
+        assertEquals(105, order.size)
         assertEquals("duplicates in ORDER", order.size, order.toSet().size)
         assertEquals(order.filter { '.' !in it }, topLevel)
-        assertEquals(81, topLevel.size)
+        assertEquals(82, topLevel.size)
         var current = ""
         order.forEach { name ->
             if ('.' in name) assertEquals("$name must follow its parent", current, name.substringBefore('.')) else current = name
@@ -115,7 +115,7 @@ class ScriptModuleOrderTest {
          * ImGui plugin as a host module, docs/api-coverage/PLUGIN-APIS.md Q2-1), `alarms` (3-Chime Alarm roadmap P1.4),
          * `camera` (3-Prism Camera roadmap P1.4), `video` / `audio` (3-Slate Studio roadmap P1.3).
          */
-        private val ADDED_AFTER_BASELINE = listOf("memory", "imgui", "alarms", "camera", "video", "audio")
+        private val ADDED_AFTER_BASELINE = listOf("memory", "imgui", "alarms", "camera", "video", "audio", "pdf")
     }
 
 }

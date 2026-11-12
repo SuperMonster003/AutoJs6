@@ -735,6 +735,8 @@ object NodeBridgeModules {
     const val CAMERA = NodeBridgePermissionManifest.CAMERA
     /** Rhino's video / audio of 3-Slate Studio (3-Slate Studio roadmap P1.6, Q22 (B)). zh-CN: 3-Slate Studio 的 Rhino video / audio (3-Slate Studio 路线图 P1.6, Q22 (B)). */
     const val MEDIA_STUDIO = RuntimeMediaStudioBridge.MODULE
+    /** The 3-Paper PDF module (3-Paper PDF roadmap P1.5). zh-CN: 3-Paper PDF 模块 (3-Paper PDF 路线图 P1.5). */
+    const val PDF = RuntimePdfBridge.MODULE
 
     /** `dismissAll` cancels the execution's toasts (api-coverage P3.3). zh-CN: `dismissAll` 取消本执行的 toast (api-coverage P3.3). */
     val toastMethods = setOf("showToast", "toast", "dismissAll")
@@ -935,6 +937,7 @@ object NodeBridgeModules {
         BATCH_RENAME to RuntimeOperationClients.METHODS,
         CAMERA to RuntimeCameraBridge.methods,
         MEDIA_STUDIO to RuntimeOperationClients.METHODS,
+        PDF to RuntimeOperationClients.METHODS,
         PLUGIN_TOOLS to pluginToolsMethods,
     ) + RuntimeSystemBridge.methodsByModule + RuntimeAutomationBridge.methodsByModule
 
@@ -1067,6 +1070,10 @@ class AndroidNodeBridgeCapabilityProvider(
         RuntimeMediaStudioBridge(appContext, ::resolveAndroidFile, engineInfo.engineName, screenCapture) { bitmap, source -> registerImage(bitmap, source).toJson() }
     }
     internal fun closeMediaStudioClient(id: String) { if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.closeClient(id) }
+    private val pdfScopeLock = Any()
+    private var pdfScopeClosed = false
+    private val pdfBridge = lazy { RuntimePdfBridge(appContext, ::resolveAndroidFile) }
+    internal fun closePdfClient(id: String) { if (pdfBridge.isInitialized()) pdfBridge.value.closeClient(id) }
     private val terminalScopeLock = Any()
     private var terminalScopeClosed = false
     private val terminalBridge = lazy { RuntimeTerminalBridge(appContext, engineInfo.cwd) }
@@ -1386,6 +1393,11 @@ class AndroidNodeBridgeCapabilityProvider(
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Media studio execution has ended")))
                 else bridge.dispatch(request, auditedCallback)
             }
+            request.module == NodeBridgeModules.PDF && request.method in RuntimeOperationClients.METHODS -> {
+                val bridge = synchronized(pdfScopeLock) { if (pdfScopeClosed) null else pdfBridge.value }
+                if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("PDF execution has ended")))
+                else bridge.dispatch(request, auditedCallback)
+            }
             request.module == NodeBridgeModules.SPEECH && request.method in RuntimeSpeechBridge.methods -> {
                 val bridge = synchronized(speechScopeLock) { if (speechScopeClosed) null else speechBridge.value }
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("Speech execution has ended")))
@@ -1492,6 +1504,7 @@ class AndroidNodeBridgeCapabilityProvider(
         // Before screenCapture.close(): running recordings are saved, not cancelled (as at Rhino's script exit).
         // zh-CN: 在 screenCapture.close() 之前: 进行中的录制被保存而不是取消 (同 Rhino 的脚本退出).
         synchronized(mediaStudioScopeLock) { mediaStudioScopeClosed = true; if (mediaStudioBridge.isInitialized()) mediaStudioBridge.value.close() }
+        synchronized(pdfScopeLock) { pdfScopeClosed = true; if (pdfBridge.isInitialized()) pdfBridge.value.close() }
         synchronized(speechScopeLock) { speechScopeClosed = true; if (speechBridge.isInitialized()) speechBridge.value.close() }
         synchronized(ttsScopeLock) { ttsScopeClosed = true; if (ttsBridge.isInitialized()) ttsBridge.value.close() }
         if (composeBridge.isInitialized()) composeBridge.value.close()

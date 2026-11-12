@@ -87,6 +87,12 @@ class RuntimeResourceScope @JvmOverloads constructor(
         AI,
         TTS,
 
+        /**
+         * The PDF operations, viewer sessions and documents of the script (`pdf` module, 3-Paper PDF roadmap P1.3): operations
+         * are cancelled (their unfinished outputs deleted), view sessions end without a `close` event and documents close.
+         */
+        PDF,
+
         /** The camera sessions of the script (`camera` module, 3-Prism Camera roadmap P1.4), before [THREADS] ends the frame callbacks' threads. */
         CAMERA,
 

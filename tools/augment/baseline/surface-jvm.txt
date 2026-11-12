@@ -41,6 +41,7 @@ $nanoid	EW-	function name='nanoid' length=0
 $notice	EW-	function name='notice' length=0
 $ocr	EW-	function name='ocr' length=0
 $opencc	EW-	function name='opencc' length=2
+$pdf	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $pinyin	EW-	function name='pinyin' length=1
 $pinyin4j	EW-	function name='pinyin4j' length=1
 $plugins	EW-	function name='plugins' length=1
@@ -113,6 +114,7 @@ $zip	EW-	function name='zip' length=1
 @alias.$notice	same
 @alias.$ocr	same
 @alias.$opencc	same
+@alias.$pdf	same
 @alias.$pinyin	same
 @alias.$pinyin4j	same
 @alias.$plugins	same
@@ -8570,6 +8572,188 @@ paste	EWC	function name='paste' length=0
 paste.arity	--C	number '0'
 paste.length	--C	number '0'
 paste.name	--C	string 'paste'
+pdf	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+pdf.PdfError	EW-	function name='PdfError' length=3
+pdf.PdfError.arity	--C	number '3'
+pdf.PdfError.length	--C	number '3'
+pdf.PdfError.name	--C	string 'PdfError'
+pdf.PdfError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+pdf.decrypt	EW-	function name='decrypt' length=0
+pdf.decrypt.arity	--C	number '0'
+pdf.decrypt.length	--C	number '0'
+pdf.decrypt.name	--C	string 'decrypt'
+pdf.decryptAsync	EW-	function name='decryptAsync' length=0
+pdf.decryptAsync.arity	--C	number '0'
+pdf.decryptAsync.length	--C	number '0'
+pdf.decryptAsync.name	--C	string 'decryptAsync'
+pdf.delete	EW-	function name='delete' length=0
+pdf.delete.arity	--C	number '0'
+pdf.delete.length	--C	number '0'
+pdf.delete.name	--C	string 'delete'
+pdf.deleteAsync	EW-	function name='deleteAsync' length=0
+pdf.deleteAsync.arity	--C	number '0'
+pdf.deleteAsync.length	--C	number '0'
+pdf.deleteAsync.name	--C	string 'deleteAsync'
+pdf.encrypt	EW-	function name='encrypt' length=0
+pdf.encrypt.arity	--C	number '0'
+pdf.encrypt.length	--C	number '0'
+pdf.encrypt.name	--C	string 'encrypt'
+pdf.encryptAsync	EW-	function name='encryptAsync' length=0
+pdf.encryptAsync.arity	--C	number '0'
+pdf.encryptAsync.length	--C	number '0'
+pdf.encryptAsync.name	--C	string 'encryptAsync'
+pdf.extract	EW-	function name='extract' length=0
+pdf.extract.arity	--C	number '0'
+pdf.extract.length	--C	number '0'
+pdf.extract.name	--C	string 'extract'
+pdf.extractAsync	EW-	function name='extractAsync' length=0
+pdf.extractAsync.arity	--C	number '0'
+pdf.extractAsync.length	--C	number '0'
+pdf.extractAsync.name	--C	string 'extractAsync'
+pdf.extractImages	EW-	function name='extractImages' length=0
+pdf.extractImages.arity	--C	number '0'
+pdf.extractImages.length	--C	number '0'
+pdf.extractImages.name	--C	string 'extractImages'
+pdf.extractImagesAsync	EW-	function name='extractImagesAsync' length=0
+pdf.extractImagesAsync.arity	--C	number '0'
+pdf.extractImagesAsync.length	--C	number '0'
+pdf.extractImagesAsync.name	--C	string 'extractImagesAsync'
+pdf.fromHtml	EW-	function name='fromHtml' length=0
+pdf.fromHtml.arity	--C	number '0'
+pdf.fromHtml.length	--C	number '0'
+pdf.fromHtml.name	--C	string 'fromHtml'
+pdf.fromHtmlAsync	EW-	function name='fromHtmlAsync' length=0
+pdf.fromHtmlAsync.arity	--C	number '0'
+pdf.fromHtmlAsync.length	--C	number '0'
+pdf.fromHtmlAsync.name	--C	string 'fromHtmlAsync'
+pdf.fromImages	EW-	function name='fromImages' length=0
+pdf.fromImages.arity	--C	number '0'
+pdf.fromImages.length	--C	number '0'
+pdf.fromImages.name	--C	string 'fromImages'
+pdf.fromImagesAsync	EW-	function name='fromImagesAsync' length=0
+pdf.fromImagesAsync.arity	--C	number '0'
+pdf.fromImagesAsync.length	--C	number '0'
+pdf.fromImagesAsync.name	--C	string 'fromImagesAsync'
+pdf.fromText	EW-	function name='fromText' length=0
+pdf.fromText.arity	--C	number '0'
+pdf.fromText.length	--C	number '0'
+pdf.fromText.name	--C	string 'fromText'
+pdf.fromTextAsync	EW-	function name='fromTextAsync' length=0
+pdf.fromTextAsync.arity	--C	number '0'
+pdf.fromTextAsync.length	--C	number '0'
+pdf.fromTextAsync.name	--C	string 'fromTextAsync'
+pdf.images	EW-	function name='images' length=0
+pdf.images.arity	--C	number '0'
+pdf.images.length	--C	number '0'
+pdf.images.name	--C	string 'images'
+pdf.imagesAsync	EW-	function name='imagesAsync' length=0
+pdf.imagesAsync.arity	--C	number '0'
+pdf.imagesAsync.length	--C	number '0'
+pdf.imagesAsync.name	--C	string 'imagesAsync'
+pdf.info	EW-	function name='info' length=0
+pdf.info.arity	--C	number '0'
+pdf.info.length	--C	number '0'
+pdf.info.name	--C	string 'info'
+pdf.infoAsync	EW-	function name='infoAsync' length=0
+pdf.infoAsync.arity	--C	number '0'
+pdf.infoAsync.length	--C	number '0'
+pdf.infoAsync.name	--C	string 'infoAsync'
+pdf.isAvailable	EW-	function name='isAvailable' length=0
+pdf.isAvailable.arity	--C	number '0'
+pdf.isAvailable.length	--C	number '0'
+pdf.isAvailable.name	--C	string 'isAvailable'
+pdf.isAvailableAsync	EW-	function name='isAvailableAsync' length=0
+pdf.isAvailableAsync.arity	--C	number '0'
+pdf.isAvailableAsync.length	--C	number '0'
+pdf.isAvailableAsync.name	--C	string 'isAvailableAsync'
+pdf.merge	EW-	function name='merge' length=0
+pdf.merge.arity	--C	number '0'
+pdf.merge.length	--C	number '0'
+pdf.merge.name	--C	string 'merge'
+pdf.mergeAsync	EW-	function name='mergeAsync' length=0
+pdf.mergeAsync.arity	--C	number '0'
+pdf.mergeAsync.length	--C	number '0'
+pdf.mergeAsync.name	--C	string 'mergeAsync'
+pdf.open	EW-	function name='open' length=0
+pdf.open.arity	--C	number '0'
+pdf.open.length	--C	number '0'
+pdf.open.name	--C	string 'open'
+pdf.openAsync	EW-	function name='openAsync' length=0
+pdf.openAsync.arity	--C	number '0'
+pdf.openAsync.length	--C	number '0'
+pdf.openAsync.name	--C	string 'openAsync'
+pdf.outline	EW-	function name='outline' length=0
+pdf.outline.arity	--C	number '0'
+pdf.outline.length	--C	number '0'
+pdf.outline.name	--C	string 'outline'
+pdf.outlineAsync	EW-	function name='outlineAsync' length=0
+pdf.outlineAsync.arity	--C	number '0'
+pdf.outlineAsync.length	--C	number '0'
+pdf.outlineAsync.name	--C	string 'outlineAsync'
+pdf.render	EW-	function name='render' length=0
+pdf.render.arity	--C	number '0'
+pdf.render.length	--C	number '0'
+pdf.render.name	--C	string 'render'
+pdf.renderAsync	EW-	function name='renderAsync' length=0
+pdf.renderAsync.arity	--C	number '0'
+pdf.renderAsync.length	--C	number '0'
+pdf.renderAsync.name	--C	string 'renderAsync'
+pdf.renderToFile	EW-	function name='renderToFile' length=0
+pdf.renderToFile.arity	--C	number '0'
+pdf.renderToFile.length	--C	number '0'
+pdf.renderToFile.name	--C	string 'renderToFile'
+pdf.renderToFileAsync	EW-	function name='renderToFileAsync' length=0
+pdf.renderToFileAsync.arity	--C	number '0'
+pdf.renderToFileAsync.length	--C	number '0'
+pdf.renderToFileAsync.name	--C	string 'renderToFileAsync'
+pdf.reorder	EW-	function name='reorder' length=0
+pdf.reorder.arity	--C	number '0'
+pdf.reorder.length	--C	number '0'
+pdf.reorder.name	--C	string 'reorder'
+pdf.reorderAsync	EW-	function name='reorderAsync' length=0
+pdf.reorderAsync.arity	--C	number '0'
+pdf.reorderAsync.length	--C	number '0'
+pdf.reorderAsync.name	--C	string 'reorderAsync'
+pdf.rotate	EW-	function name='rotate' length=0
+pdf.rotate.arity	--C	number '0'
+pdf.rotate.length	--C	number '0'
+pdf.rotate.name	--C	string 'rotate'
+pdf.rotateAsync	EW-	function name='rotateAsync' length=0
+pdf.rotateAsync.arity	--C	number '0'
+pdf.rotateAsync.length	--C	number '0'
+pdf.rotateAsync.name	--C	string 'rotateAsync'
+pdf.search	EW-	function name='search' length=0
+pdf.search.arity	--C	number '0'
+pdf.search.length	--C	number '0'
+pdf.search.name	--C	string 'search'
+pdf.searchAsync	EW-	function name='searchAsync' length=0
+pdf.searchAsync.arity	--C	number '0'
+pdf.searchAsync.length	--C	number '0'
+pdf.searchAsync.name	--C	string 'searchAsync'
+pdf.split	EW-	function name='split' length=0
+pdf.split.arity	--C	number '0'
+pdf.split.length	--C	number '0'
+pdf.split.name	--C	string 'split'
+pdf.splitAsync	EW-	function name='splitAsync' length=0
+pdf.splitAsync.arity	--C	number '0'
+pdf.splitAsync.length	--C	number '0'
+pdf.splitAsync.name	--C	string 'splitAsync'
+pdf.text	EW-	function name='text' length=0
+pdf.text.arity	--C	number '0'
+pdf.text.length	--C	number '0'
+pdf.text.name	--C	string 'text'
+pdf.textAsync	EW-	function name='textAsync' length=0
+pdf.textAsync.arity	--C	number '0'
+pdf.textAsync.length	--C	number '0'
+pdf.textAsync.name	--C	string 'textAsync'
+pdf.view	EW-	function name='view' length=0
+pdf.view.arity	--C	number '0'
+pdf.view.length	--C	number '0'
+pdf.view.name	--C	string 'view'
+pdf.viewAsync	EW-	function name='viewAsync' length=0
+pdf.viewAsync.arity	--C	number '0'
+pdf.viewAsync.length	--C	number '0'
+pdf.viewAsync.name	--C	string 'viewAsync'
 performAction	EWC	function name='performAction' length=0
 performAction.arity	--C	number '0'
 performAction.length	--C	number '0'

@@ -330,9 +330,10 @@ The host side lives in `org.autojs.autojs.core.plugin.pdf`.
   `pdf.view` and the `PdfViewSession` methods add `ui`; `text` with `ocr: true` or `'always'` adds `ocr` (D19). An
   `Async` suffix needs the same capabilities. The names are those of `NodeBridgePermissionManifest`.
 
-Wiring left to later items: the script runtime owns one `PdfBinders` and closes it at exit, registered with
-`RuntimeResourceScope` together with the `pdf` module (P1.3); the OCR branch (P1.4); the Node and Bun bridges declare
-their `pdf` module through `PdfScriptCapabilities.requiredFor` (P1.5). JVM tests: `PdfErrorMapperTest`,
+Wiring done by later items: the script runtime owns one `PdfService` (and its `PdfBinders`) and closes it at exit,
+registered with `RuntimeResourceScope` together with the `pdf` module (P1.3); the OCR branch of `text` (P1.4,
+`PdfOcr`); the Node and Bun bridges declare their `pdf` module through `PdfScriptCapabilities.requiredFor` (P1.5,
+`RuntimePdfBridge`, see `runtime-pdf-2026-11-12.md`). JVM tests: `PdfErrorMapperTest`,
 `PdfBindersTest`, `PdfBitmapReceiverTest` (both receiving paths), `PdfPeerTest`, `PdfOperationTest`,
 `PdfViewerLauncherTest`, `PdfScriptCapabilitiesTest`. The cross-process check of the binding (`getInfo` against the
 plugin on a device) belongs to roadmap batch 2.

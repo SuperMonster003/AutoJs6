@@ -66,7 +66,7 @@ class ScriptModuleInstallsTest {
             DifferentialRhino().use { rhino -> compare(rhino, case, module) }
         }
         assertTrue("Install hooks differ from their declarations:\n" + failures.joinToString("\n"), failures.isEmpty())
-        assertEquals("declared install names", 105 + 588, names)
+        assertEquals("declared install names", 106 + 588, names)
     }
 
     @Test
@@ -216,6 +216,7 @@ class ScriptModuleInstallsTest {
             Case("installer", prepare = service(InstallerService::class.java to "installer")),
             Case("mail", prepare = service(MailService::class.java to "mail")),
             Case("mediainfo"),
+            Case("pdf"),
             Case("pinyin"),
             Case("selector", computed = { SelectorGlobals.names.toSet() }),
             Case("speech", prepare = service(SpeechService::class.java to "speech", TtsService::class.java to "tts")),

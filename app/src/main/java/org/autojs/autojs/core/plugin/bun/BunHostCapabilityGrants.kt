@@ -120,6 +120,9 @@ object BunHostCapabilityGrants {
     // video / audio of 3-Slate Studio (3-Slate Studio P1.6, Q22 (B)): processing and task management; a recording also
     // needs the screen.capture / screen.record grants, with sound screen.record.microphone / .playback (Q32 (a)).
     const val MEDIASTUDIO_CONTROL = "mediastudio.control"
+    // The pdf module of 3-Paper PDF (3-Paper PDF P1.5, D13): one grant for every operation, like epub.control; recognizing
+    // pages with OCR (ocr: true | 'always') also needs ocr.control (board Q26).
+    const val PDF_CONTROL = "pdf.control"
 
     // Not a grant (api-coverage Q139 (b)): offered with every capability broker, it lets a script end its own execution
     // (exit / stop from a Worker); no other execution is reachable through it.
@@ -136,10 +139,11 @@ object BunHostCapabilityGrants {
     val UI_FAMILY = listOf(TERMINAL_CONTROL, FLOATY_CONTROL, FLOATY_RAW, FLOATY_TOUCH)
 
     /**
-     * The grants of the theme color and of the gallery, batch rename, camera and media studio plugins in contract order
-     * (api-coverage Q195 (a); camera.control: 3-Prism Camera P1.5; mediastudio.control: 3-Slate Studio P1.6).
+     * The grants of the theme color and of the gallery, batch rename, camera, media studio and PDF plugins in contract order
+     * (api-coverage Q195 (a); camera.control: 3-Prism Camera P1.5; mediastudio.control: 3-Slate Studio P1.6; pdf.control:
+     * 3-Paper PDF P1.5).
      */
-    val PLUGIN_FAMILY = listOf(THEME_CONTROL, GALLERY_CONTROL, BATCHRENAME_CONTROL, CAMERA_CONTROL, MEDIASTUDIO_CONTROL)
+    val PLUGIN_FAMILY = listOf(THEME_CONTROL, GALLERY_CONTROL, BATCHRENAME_CONTROL, CAMERA_CONTROL, MEDIASTUDIO_CONTROL, PDF_CONTROL)
 
     /** Read-only host info snapshot: host package, version and advisory locale/build date. */
     private const val KEY_HOST_INFO = "host_info"
@@ -437,7 +441,7 @@ object BunHostCapabilityGrants {
         granted.take(limit.coerceIn(1, BunRuntimeContract.MAX_HOST_CAPABILITY_COUNT) - 1) + EXECUTION_CONTROL
 
     internal fun validatePackagedCapabilities(capabilities: List<String>): List<String> {
-        val supported = setOf(AGENT_CONTROL, AI_CONTROL, FLOW_CONTROL, MAIL_CONTROL, EPUB_CONTROL, THEME_CONTROL, GALLERY_CONTROL, BATCHRENAME_CONTROL, CAMERA_CONTROL, MEDIASTUDIO_CONTROL, SPEECH_CONTROL, TTS_CONTROL, UI_LAYOUT, UI_COMPOSE, "ui.toast", "device.info", TEXT_PINYIN, TEXT_PINYIN4J,
+        val supported = setOf(AGENT_CONTROL, AI_CONTROL, FLOW_CONTROL, MAIL_CONTROL, EPUB_CONTROL, THEME_CONTROL, GALLERY_CONTROL, BATCHRENAME_CONTROL, CAMERA_CONTROL, MEDIASTUDIO_CONTROL, PDF_CONTROL, SPEECH_CONTROL, TTS_CONTROL, UI_LAYOUT, UI_COMPOSE, "ui.toast", "device.info", TEXT_PINYIN, TEXT_PINYIN4J,
             TEXT_OPENCC, IMAGE_PROCESS, IMAGE_FILES, SCREEN_CAPTURE, SCREEN_RECORD, SCREEN_RECORD_MICROPHONE,
             SCREEN_RECORD_PLAYBACK, SCREEN_METRICS, CONSOLE_CONTROL, APP_CONTROL, ACCESSIBILITY_CONTROL, ACCESSIBILITY_GESTURE, CLIPBOARD_CONTROL, FILES_CONTROL, STORAGE_CONTROL, DATABASE_CONTROL, SENSORS_CONTROL, SHELL_CONTROL, SHELL_ROOT, SHELL_SHIZUKU, EVENTS_OBSERVE, EVENTS_NOTIFICATION, EVENTS_TOAST, EVENTS_KEY, NOTIFICATIONS_POST, NOTIFICATIONS_SETTINGS, DEVICE_CONTROL, DEVICE_POWER, DEVICE_AUDIO, DIALOGS_CONTROL, ANDROID_OBJECTS, TASKS_CONTROL, JAVA_INTEROP, MEDIAINFO_CONTROL, MEDIA_CONTROL, MEDIA_LIBRARY, DEVICE_IDENTIFIERS) + SYSTEM_FAMILY + AUTOMATION_FAMILY + UI_FAMILY
         require(capabilities.size <= supported.size && capabilities.all { it in supported }) { "Unknown Bun host capability in project.json" }

@@ -926,6 +926,50 @@ fn org.autojs.autojs.runtime.api.modules.util.UtilModule.versionCodes.search	att
 fn org.autojs.autojs.runtime.api.modules.util.UtilModule.versionCodes.searchAll	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn org.autojs.autojs.runtime.api.modules.util.UtilModule.versionCodes.summary	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(o)
 fn org.autojs.autojs.runtime.api.modules.util.UtilModule.versionCodes.toString	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="LITERAL" overloads=-(o)
+fn pdf.decrypt	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.decryptAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.delete	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.deleteAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.encrypt	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.encryptAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.extract	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.extractAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.extractImages	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.extractImagesAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.fromHtml	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.fromHtmlAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.fromImages	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.fromImagesAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.fromText	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.fromTextAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.images	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.imagesAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.info	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.infoAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.isAvailable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn pdf.isAvailableAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn pdf.merge	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.mergeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.open	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.openAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.outline	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.outlineAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.render	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.renderAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.renderToFile	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.renderToFileAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.reorder	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.reorderAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.rotate	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.rotateAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-4(v)
+fn pdf.search	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.searchAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.split	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.splitAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-3(v)
+fn pdf.text	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.textAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.view	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
+fn pdf.viewAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn pinyin.compact	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn pinyin.compare	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rr)
 fn pinyin.convert	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
@@ -1956,6 +2000,7 @@ install mail:unflagAsync	kind="function" attributes=4 global="NONE" target=null 
 install mail:watch	kind="function" attributes=4 global="NONE" target=null arity={"min":0,"max":2}
 install mediainfo:SNAPSHOT_SCHEMA_V1	kind="property" attributes=4 global="NONE" target=null arity=null
 install mediainfo:SNAPSHOT_SCHEMA_V2	kind="property" attributes=4 global="NONE" target=null arity=null
+install pdf:PdfError	kind="property" attributes=4 global="NONE" target=null arity=null
 install pinyin:MODE_NORMAL	kind="property" attributes=4 global="NONE" target=null arity=null
 install pinyin:MODE_PLACENAME	kind="property" attributes=4 global="NONE" target=null arity=null
 install pinyin:MODE_PLACE_NAME	kind="property" attributes=4 global="NONE" target=null arity=null
@@ -2048,6 +2093,7 @@ module org.autojs.autojs.runtime.api.modules.util.UtilModule.java	names=["java"]
 module org.autojs.autojs.runtime.api.modules.util.UtilModule.morseCode	names=["morseCode"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.util.UtilModule.version	names=["version"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.util.UtilModule.versionCodes	names=["versionCodes"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype="prototype" install=null invoke=false construct=false installsComputed=false
+module pdf	names=["pdf","$pdf"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=false construct=false installsComputed=false
 module pinyin	names=["pinyin","$pinyin"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=true construct=false installsComputed=false
 module pinyin4j	names=["pinyin4j","$pinyin4j"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module plugins	names=["plugins","$plugins"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install="install" invoke=true construct=false installsComputed=false

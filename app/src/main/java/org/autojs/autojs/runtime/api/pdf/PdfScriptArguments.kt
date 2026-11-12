@@ -1,0 +1,532 @@
+package org.autojs.autojs.runtime.api.pdf
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
+import org.autojs.autojs.core.plugin.pdf.PdfErrorMapper
+import org.autojs.autojs.core.plugin.pdf.PdfPluginException
+import org.autojs.plugin.pdf.api.PdfContract
+import org.autojs.plugin.pdf.api.PdfErrorCodes
+import org.autojs.plugin.pdf.api.PdfOps
+import kotlin.math.floor
+
+/**
+ * Argument normalization of the `pdf` script API (3-Paper PDF roadmap P1.3, appendix B): script values arrive as Gson
+ * trees (the Rhino layer serializes each argument like `JSON.stringify`, Node and Bun send JSON) and leave as typed
+ * requests whose plugin part is a [PdfRequest] of contract keys. Unknown option keys are refused by name (D28), page
+ * ranges become the contract's range string, ranges and ceilings follow [PdfContract], and every refusal is an
+ * `INVALID_ARGUMENT`. Paths stay unresolved here (the service applies the working directory). Nothing here touches Rhino
+ * or Android, so the JVM tests cover it.
+ *
+ * zh-CN: `pdf` 脚本 API 的参数规整 (3-Paper PDF 路线图 P1.3, 附录 B): 脚本值以 Gson 树到达 (Rhino 层像 `JSON.stringify` 那样序列化每个参数,
+ * Node 与 Bun 发送 JSON), 离开时是带类型的请求, 其插件部分是由契约键组成的 [PdfRequest]. 未知选项键按名拒绝 (D28), 页码范围转为契约的范围字符串,
+ * 取值范围与上限遵循 [PdfContract], 每个拒绝都是 `INVALID_ARGUMENT`. 路径在这里不解析 (由服务应用工作目录). 这里不触碰 Rhino 与 Android, 因此由 JVM 测试覆盖.
+ */
+object PdfScriptArguments {
+
+    /** The callback option the Rhino layer takes out before serializing; ignored here. zh-CN: Rhino 层在序列化前取走的回调选项; 这里忽略. */
+    const val ON_PROGRESS = "onProgress"
+
+    /** Default resolution of the OCR branch of `text` (Q6). zh-CN: `text` 的 OCR 分支的默认分辨率 (Q6). */
+    const val DEFAULT_OCR_DPI = 300
+
+    private val URI_SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]+:")
+    private val NAME_PATTERN_FORBIDDEN = Regex("[/\\\\\u0000]")
+
+    class Open(val password: String?)
+
+    class Text(
+        val password: String?,
+        val pages: String?,
+        val layout: String?,
+        val ocr: PdfOcrMode,
+        val ocrDpi: Int,
+        val ocrOptions: JsonObject?,
+    )
+
+    class Search(val keyword: String, val password: String?, val request: PdfRequest, val limit: Int)
+
+    class Render(val page: Int, val password: String?, val request: PdfRequest, val format: String)
+
+    class Pages(val password: String?, val pages: String?)
+
+    class ExtractImages(val password: String?, val pages: String?, val namePattern: String?)
+
+    class Save(val password: String?, val request: PdfRequest)
+
+    class Split(val password: String?, val request: PdfRequest, val namePattern: String?)
+
+    class Run(val op: String, val request: PdfRequest)
+
+    class View(val password: String?, val request: PdfRequest)
+
+    class Close(val finish: Boolean)
+
+    // Positional values.
+
+    /** A path argument: a non-blank string that is not a URI (`content://` and the like are refused). zh-CN: 路径参数: 非空白且不是 URI 的字符串 (拒绝 `content://` 等). */
+    fun path(value: JsonElement?, label: String): String {
+        val text = string(value, label)
+        if (text.isBlank()) throw invalid("'$label' must not be blank")
+        if (URI_SCHEME.containsMatchIn(text) && !isWindowsDrive(text)) throw invalid("'$label' must be a file path, URIs are not accepted: ${text.take(60)}")
+        return text
+    }
+
+    /** Like [path], null when the value is absent, null or `undefined`. zh-CN: 同 [path], 值缺失, 为 null 或 `undefined` 时为 null. */
+    fun optionalPath(value: JsonElement?, label: String): String? = if (value == null || value.isJsonNull) null else path(value, label)
+
+    /** A non-empty array of paths. zh-CN: 非空的路径数组. */
+    fun paths(value: JsonElement?, label: String, min: Int, max: Int): List<String> {
+        if (value == null || value.isJsonNull || !value.isJsonArray) throw invalid("'$label' must be an array of paths, got ${brief(value)}")
+        val array = value.asJsonArray
+        if (array.size() < min || array.size() > max) throw invalid("'$label' must hold $min to $max paths, got ${array.size()}")
+        return array.mapIndexed { index, element -> path(element, "$label[$index]") }
+    }
+
+    /** A page number counted from 1. zh-CN: 从 1 计的页码. */
+    fun page(value: JsonElement?, label: String): Int = integral(required(value, label), label, 1.0, Int.MAX_VALUE.toDouble()).toInt()
+
+    /** A required page range (`'1-3,5,8-'`, a page number or an array of page numbers). zh-CN: 必填的页码范围 (`'1-3,5,8-'`, 页码或页码数组). */
+    fun pageRange(value: JsonElement?, label: String): String = PdfPageRanges.of(value, label) ?: throw invalid("'$label' is required")
+
+    /** The new page order of `reorder`: page numbers counted from 1. zh-CN: `reorder` 的新页序: 从 1 计的页码. */
+    fun order(value: JsonElement?, label: String): IntArray {
+        if (value == null || value.isJsonNull || !value.isJsonArray || value.asJsonArray.isEmpty) throw invalid("'$label' must be a non-empty array of page numbers, got ${brief(value)}")
+        return value.asJsonArray.mapIndexed { index, element -> integral(element, "$label[$index]", 1.0, Int.MAX_VALUE.toDouble()).toInt() }.toIntArray()
+    }
+
+    /** A clockwise rotation, a multiple of 90. zh-CN: 顺时针旋转角度, 90 的倍数. */
+    fun degrees(value: JsonElement?, label: String): Int {
+        val degrees = integral(required(value, label), label, -36000.0, 36000.0).toInt()
+        if (degrees % 90 != 0) throw invalid("'$label' must be a multiple of 90, got $degrees")
+        return degrees
+    }
+
+    /** A search keyword of the contract's length. zh-CN: 符合契约长度的搜索关键词. */
+    fun keyword(value: JsonElement?, label: String): String {
+        val keyword = string(value, label)
+        if (keyword.length !in PdfContract.MIN_KEYWORD_LENGTH..PdfContract.MAX_KEYWORD_LENGTH) {
+            throw invalid("'$label' must have ${PdfContract.MIN_KEYWORD_LENGTH} to ${PdfContract.MAX_KEYWORD_LENGTH} characters, got ${keyword.length}")
+        }
+        return keyword
+    }
+
+    /** The text of `fromText` (any string, empty included). zh-CN: `fromText` 的正文 (任意字符串, 包括空串). */
+    fun content(value: JsonElement?, label: String): String = string(value, label)
+
+    // Options of the methods (appendix B).
+
+    fun open(value: JsonElement?, label: String = "options"): Open = PdfOptions.of(value, label).run {
+        Open(password()).also { finish() }
+    }
+
+    fun text(value: JsonElement?, label: String = "options"): Text = PdfOptions.of(value, label).run {
+        val ocr = ocrMode("ocr")
+        val ocrDpi = int("ocrDpi", PdfContract.MIN_DPI..PdfContract.MAX_DPI) ?: DEFAULT_OCR_DPI
+        val ocrOptions = obj("ocrOptions")
+        Text(password(), pages("pages"), choice("layout", PdfContract.LAYOUTS), ocr, ocrDpi, ocrOptions).also { finish() }
+    }
+
+    /** The pages of `PdfDocument.text(pages?)`: a range or an options object. zh-CN: `PdfDocument.text(pages?)` 的页: 范围或选项对象. */
+    fun documentText(value: JsonElement?, label: String = "pages"): Text =
+        if (value != null && value.isJsonObject) text(value, "options") else Text(null, PdfPageRanges.of(value, label), null, PdfOcrMode.OFF, DEFAULT_OCR_DPI, null)
+
+    fun search(keyword: JsonElement?, value: JsonElement?, label: String = "options"): Search = PdfOptions.of(value, label).run {
+        val request = PdfRequest()
+            .put(PdfContract.KEY_KEYWORD, keyword(keyword, "keyword"))
+            .putIfNotNull(PdfContract.KEY_PAGES, pages("pages"))
+            .putIfNotNull(PdfContract.KEY_CASE_SENSITIVE, bool("caseSensitive"))
+            .putIfNotNull(PdfContract.KEY_WHOLE_WORD, bool("wholeWord"))
+        val limit = int("limit", 1..PdfContract.MAX_SEARCH_HITS) ?: PdfContract.MAX_SEARCH_HITS
+        Search(request.string(PdfContract.KEY_KEYWORD)!!, password(), request, limit).also { finish() }
+    }
+
+    /**
+     * The options of `render` ([toFile] false) or `renderToFile` ([toFile] true; adds `format` and `quality`); [extra] names
+     * further keys the caller reads itself from the returned reader before it is finished (Node's `encoding`, `output`).
+     * zh-CN: `render` ([toFile] 为 false) 或 `renderToFile` ([toFile] 为 true; 另有 `format` 与 `quality`) 的选项; [extra] 指明调用方自行读取的其他键.
+     */
+    fun render(page: JsonElement?, value: JsonElement?, toFile: Boolean, label: String = "options", extra: (PdfOptions) -> Unit = {}): Render =
+        PdfOptions.of(value, label).run {
+            val number = page(page, "page")
+            val request = PdfRequest().put(PdfContract.KEY_PAGE, number)
+            val sizes = listOfNotNull(
+                int("dpi", PdfContract.MIN_DPI..PdfContract.MAX_DPI)?.let { PdfContract.KEY_DPI to it },
+                positive("scale")?.let { PdfContract.KEY_SCALE to it },
+                int("width", 1..Int.MAX_VALUE)?.let { PdfContract.KEY_WIDTH to it },
+                int("height", 1..Int.MAX_VALUE)?.let { PdfContract.KEY_HEIGHT to it },
+            )
+            if (sizes.size > 1) throw invalid("'$label' takes at most one of dpi, scale, width and height, got ${sizes.joinToString { it.first }}")
+            sizes.firstOrNull()?.let { (key, size) -> request.put(key, size) }
+            request.putIfNotNull(PdfContract.KEY_TRANSPARENT, bool("transparent"))
+            var format = PdfContract.FORMAT_PNG
+            if (toFile) {
+                format = format("format") ?: PdfContract.FORMAT_PNG
+                request.put(PdfContract.KEY_FORMAT, format)
+                int("quality", PdfContract.MIN_QUALITY..PdfContract.MAX_QUALITY)?.let { request.put(PdfContract.KEY_QUALITY, it) }
+            }
+            val password = password()
+            extra(this)
+            finish()
+            Render(number, password, request, format)
+        }
+
+    fun pages(value: JsonElement?, label: String = "options"): Pages = PdfOptions.of(value, label).run {
+        Pages(password(), pages("pages")).also { finish() }
+    }
+
+    /** `PdfDocument.images(pages?)`: a range or an options object. zh-CN: `PdfDocument.images(pages?)`: 范围或选项对象. */
+    fun documentPages(value: JsonElement?, label: String = "pages"): Pages =
+        if (value != null && value.isJsonObject) pages(value, "options") else Pages(null, PdfPageRanges.of(value, label))
+
+    fun extractImages(value: JsonElement?, label: String = "options"): ExtractImages = PdfOptions.of(value, label).run {
+        ExtractImages(password(), pages("pages"), namePattern("namePattern")).also { finish() }
+    }
+
+    /** `PdfDocument.save(output, { pages, order, rotate, delete })`. zh-CN: `PdfDocument.save(output, { pages, order, rotate, delete })`. */
+    fun save(value: JsonElement?, label: String = "options"): Save = PdfOptions.of(value, label).run {
+        val request = PdfRequest()
+            .putIfNotNull(PdfContract.KEY_PAGES, pages("pages"))
+            .putIfNotNull(PdfContract.KEY_DELETE_PAGES, pages("delete"))
+        element("order")?.let { request.put(PdfContract.KEY_ORDER, order(it, "$label.order")) }
+        element("rotate")?.let { rotate ->
+            if (rotate.isJsonObject) {
+                PdfOptions.of(rotate, "$label.rotate").run {
+                    request.put(PdfContract.KEY_DEGREES, degrees(element("degrees"), "$label.rotate.degrees"))
+                    request.putIfNotNull(PdfContract.KEY_ROTATE_PAGES, pages("pages"))
+                    finish()
+                }
+            } else {
+                request.put(PdfContract.KEY_DEGREES, degrees(rotate, "$label.rotate"))
+            }
+        }
+        Save(password(), request).also { finish() }
+    }
+
+    /** `extract(path, output, pages, { password })`. zh-CN: `extract(path, output, pages, { password })`. */
+    fun extract(pages: JsonElement?, value: JsonElement?, label: String = "options"): Save = PdfOptions.of(value, label).run {
+        Save(password(), PdfRequest().put(PdfContract.KEY_PAGES, pageRange(pages, "pages"))).also { finish() }
+    }
+
+    /** `delete(path, output, pages, { password })`. zh-CN: `delete(path, output, pages, { password })`. */
+    fun delete(pages: JsonElement?, value: JsonElement?, label: String = "options"): Save = PdfOptions.of(value, label).run {
+        Save(password(), PdfRequest().put(PdfContract.KEY_DELETE_PAGES, pageRange(pages, "pages"))).also { finish() }
+    }
+
+    /** `reorder(path, output, order[], { password })`. zh-CN: `reorder(path, output, order[], { password })`. */
+    fun reorder(order: JsonElement?, value: JsonElement?, label: String = "options"): Save = PdfOptions.of(value, label).run {
+        Save(password(), PdfRequest().put(PdfContract.KEY_ORDER, order(order, "order"))).also { finish() }
+    }
+
+    /** `rotate(path, output, degrees, { pages, password })`. zh-CN: `rotate(path, output, degrees, { pages, password })`. */
+    fun rotate(degrees: JsonElement?, value: JsonElement?, label: String = "options"): Save = PdfOptions.of(value, label).run {
+        val request = PdfRequest().put(PdfContract.KEY_DEGREES, degrees(degrees, "degrees")).putIfNotNull(PdfContract.KEY_ROTATE_PAGES, pages("pages"))
+        Save(password(), request).also { finish() }
+    }
+
+    /** `split(path, outputDir, { ranges | every, namePattern, password })`. zh-CN: `split(path, outputDir, { ranges | every, namePattern, password })`. */
+    fun split(value: JsonElement?, label: String = "options"): Split = PdfOptions.of(value, label).run {
+        val ranges = element("ranges")?.let { ranges ->
+            if (!ranges.isJsonArray || ranges.asJsonArray.isEmpty) throw invalid("'$label.ranges' must be a non-empty array of page ranges, got ${brief(ranges)}")
+            if (ranges.asJsonArray.size() > PdfContract.MAX_SPLIT_OUTPUTS) throw invalid("'$label.ranges' holds more than ${PdfContract.MAX_SPLIT_OUTPUTS} parts")
+            ranges.asJsonArray.mapIndexed { index, range -> pageRange(range, "$label.ranges[$index]") }.toTypedArray()
+        }
+        val every = int("every", 1..Int.MAX_VALUE)
+        val request = when {
+            ranges != null && every != null -> throw invalid("'$label' takes one of ranges and every, not both")
+            ranges != null -> PdfRequest().put(PdfContract.KEY_RANGES, ranges)
+            every != null -> PdfRequest().put(PdfContract.KEY_EVERY, every)
+            else -> throw invalid("'$label' needs ranges or every")
+        }
+        Split(password(), request, namePattern("namePattern")).also { finish() }
+    }
+
+    /** `merge(inputs[], output, { outline, passwords })`; [inputCount] checks the length of `passwords`. zh-CN: [inputCount] 用于检查 `passwords` 的长度. */
+    fun merge(inputCount: Int, value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+        val request = PdfRequest().putIfNotNull(PdfContract.KEY_OUTLINE, choice("outline", PdfContract.OUTLINE_MODES))
+        element("passwords")?.let { passwords ->
+            if (!passwords.isJsonArray || passwords.asJsonArray.size() != inputCount) {
+                throw invalid("'$label.passwords' must be an array with one password (or null) per input, got ${brief(passwords)}")
+            }
+            request.put(PdfContract.KEY_PASSWORDS, passwords.asJsonArray.mapIndexed { index, password ->
+                if (password.isJsonNull) "" else passwordOf(password, "$label.passwords[$index]")
+            }.toTypedArray())
+        }
+        Run(PdfOps.MERGE, request).also { finish() }
+    }
+
+    /** `fromImages(paths[], output, { pageSize, fit, margin, orientation, quality })`. zh-CN: 见方法签名. */
+    fun fromImages(value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+        val request = pageLayout(this)
+            .putIfNotNull(PdfContract.KEY_FIT, choice("fit", PdfContract.FITS))
+            .putIfNotNull(PdfContract.KEY_ORIENTATION, choice("orientation", PdfContract.ORIENTATIONS))
+        element("quality")?.let { quality ->
+            if (quality.isJsonPrimitive && quality.asJsonPrimitive.isString) {
+                if (quality.asString != PdfContract.QUALITY_LOSSLESS) throw invalid("'$label.quality' must be 1 to 100 or '${PdfContract.QUALITY_LOSSLESS}', got ${brief(quality)}")
+                request.put(PdfContract.KEY_QUALITY, PdfContract.QUALITY_LOSSLESS)
+            } else {
+                request.put(PdfContract.KEY_QUALITY, integral(quality, "$label.quality", PdfContract.MIN_QUALITY.toDouble(), PdfContract.MAX_QUALITY.toDouble()).toInt())
+            }
+        }
+        Run(PdfOps.FROM_IMAGES, request).also { finish() }
+    }
+
+    /** `fromText(text, output, { pageSize, margin, fontSize, fontPath, lineSpacing, title })`; `fontPath` is read by the caller. zh-CN: `fontPath` 由调用方读取. */
+    class FromText(val run: Run, val fontPath: String?)
+
+    fun fromText(value: JsonElement?, label: String = "options"): FromText = PdfOptions.of(value, label).run {
+        val request = pageLayout(this)
+            .putIfNotNull(PdfContract.KEY_FONT_SIZE, positive("fontSize")?.toFloat())
+            .putIfNotNull(PdfContract.KEY_LINE_SPACING, positive("lineSpacing")?.toFloat())
+            .putIfNotNull(PdfContract.KEY_TITLE, string("title"))
+        val fontPath = element("fontPath")?.let { optionalPath(it, "$label.fontPath") }
+        FromText(Run(PdfOps.FROM_TEXT, request), fontPath).also { finish() }
+    }
+
+    /** `fromHtml(htmlOrPath, output, { pageSize, margin, baseUrl, timeout })`. zh-CN: 见方法签名. */
+    fun fromHtml(value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+        val request = pageLayout(this)
+            .putIfNotNull(PdfContract.KEY_BASE_URL, string("baseUrl"))
+            .putIfNotNull(PdfContract.KEY_TIMEOUT, long("timeout", 1L..PdfMaxSafe.INTEGER))
+        Run(PdfOps.FROM_HTML, request).also { finish() }
+    }
+
+    /** `encrypt(path, output, { password, userPassword, ownerPassword, permissions, keyLength })`. zh-CN: 见方法签名. */
+    fun encrypt(value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+        val request = PdfRequest()
+            .putIfNotNull(PdfContract.KEY_PASSWORD, password())
+            .putIfNotNull(PdfContract.KEY_USER_PASSWORD, password("userPassword"))
+            .putIfNotNull(PdfContract.KEY_OWNER_PASSWORD, password("ownerPassword"))
+        element("permissions")?.let { request.put(PdfContract.KEY_PERMISSIONS, permissions(it, "$label.permissions")) }
+        int("keyLength", 0..Int.MAX_VALUE)?.let { keyLength ->
+            if (keyLength !in PdfContract.ENCRYPTION_KEY_LENGTHS) throw invalid("'$label.keyLength' must be 128 or 256, got $keyLength")
+            request.put(PdfContract.KEY_KEY_LENGTH, keyLength)
+        }
+        if (!request.has(PdfContract.KEY_USER_PASSWORD) && !request.has(PdfContract.KEY_OWNER_PASSWORD)) {
+            throw invalid("'$label' needs userPassword or ownerPassword")
+        }
+        Run(PdfOps.ENCRYPT, request).also { finish() }
+    }
+
+    /** `decrypt(path, output, { password })`. zh-CN: `decrypt(path, output, { password })`. */
+    fun decrypt(value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+        Run(PdfOps.DECRYPT, PdfRequest().putIfNotNull(PdfContract.KEY_PASSWORD, password())).also { finish() }
+    }
+
+    /** `view(path, { page, password, search })`. zh-CN: `view(path, { page, password, search })`. */
+    fun view(value: JsonElement?, label: String = "options"): View = PdfOptions.of(value, label).run {
+        val request = PdfRequest().putIfNotNull(PdfContract.KEY_PAGE, int("page", 1..Int.MAX_VALUE))
+        element("search")?.let { request.put(PdfContract.KEY_KEYWORD, keyword(it, "$label.search")) }
+        View(password(), request).also { finish() }
+    }
+
+    /** `PdfViewSession.close({ finish })`. zh-CN: `PdfViewSession.close({ finish })`. */
+    fun close(value: JsonElement?, label: String = "options"): Close = PdfOptions.of(value, label).run {
+        Close(bool("finish") ?: false).also { finish() }
+    }
+
+    /**
+     * The `permissions` of `encrypt`: an array of granted names, or an object of booleans where an unnamed permission stays
+     * granted and `false` withdraws it (Q25). The answer is the granted names in contract order.
+     * zh-CN: `encrypt` 的 `permissions`: 授予名称的数组, 或布尔值对象 (未列出的权限保持授予, `false` 撤销, Q25). 结果是按契约顺序的授予名称.
+     */
+    fun permissions(value: JsonElement, label: String): Array<String> {
+        val known = PdfContract.PERMISSIONS
+        return when {
+            value.isJsonArray -> {
+                val names = value.asJsonArray.mapIndexed { index, element -> string(element, "$label[$index]") }
+                names.firstOrNull { it !in known }?.let { throw invalid("unknown permission '$it' in '$label'") }
+                known.filter { it in names }.toTypedArray()
+            }
+            value.isJsonObject -> {
+                val obj = value.asJsonObject
+                obj.keySet().firstOrNull { it !in known }?.let { throw invalid("unknown option '$label.$it'") }
+                known.filter { name ->
+                    val flag = obj.get(name)
+                    when {
+                        flag == null || flag.isJsonNull -> true
+                        flag.isJsonPrimitive && flag.asJsonPrimitive.isBoolean -> flag.asBoolean
+                        else -> throw invalid("'$label.$name' must be a boolean, got ${brief(flag)}")
+                    }
+                }.toTypedArray()
+            }
+            else -> throw invalid("'$label' must be an object of booleans or an array of permission names, got ${brief(value)}")
+        }
+    }
+
+    private fun pageLayout(options: PdfOptions): PdfRequest = options.run {
+        val request = PdfRequest()
+        element("pageSize")?.let { size ->
+            when {
+                size.isJsonPrimitive && size.asJsonPrimitive.isString -> {
+                    val name = PdfContract.PAGE_SIZES.firstOrNull { it.equals(size.asString, ignoreCase = true) }
+                        ?: throw invalid("'$label.pageSize' must be one of ${PdfContract.PAGE_SIZES.joinToString()} or [width, height], got ${brief(size)}")
+                    request.put(PdfContract.KEY_PAGE_SIZE, name)
+                }
+                size.isJsonArray && size.asJsonArray.size() == 2 -> request.put(
+                    PdfContract.KEY_PAGE_SIZE,
+                    size.asJsonArray.mapIndexed { index, side -> positiveOf(side, "$label.pageSize[$index]").toFloat() }.toFloatArray(),
+                )
+                else -> throw invalid("'$label.pageSize' must be one of ${PdfContract.PAGE_SIZES.joinToString()} or [width, height], got ${brief(size)}")
+            }
+        }
+        element("margin")?.let { margin ->
+            request.put(PdfContract.KEY_MARGIN, number(margin, "$label.margin", 0.0, MAX_MARGIN).toFloat())
+        }
+        request
+    }
+
+    /** Reads the options object of one call and refuses the keys nobody read. zh-CN: 读取一次调用的选项对象, 拒绝无人读取的键. */
+    class PdfOptions private constructor(private val obj: JsonObject?, val label: String) {
+
+        private val read = mutableSetOf(ON_PROGRESS)
+
+        fun element(key: String): JsonElement? {
+            read += key
+            return obj?.get(key)?.takeUnless { it.isJsonNull }
+        }
+
+        fun string(key: String): String? = element(key)?.let { string(it, "$label.$key") }
+
+        fun bool(key: String): Boolean? = element(key)?.let { value ->
+            if (!value.isJsonPrimitive || !value.asJsonPrimitive.isBoolean) throw invalid("'$label.$key' must be a boolean, got ${brief(value)}")
+            value.asBoolean
+        }
+
+        fun int(key: String, range: IntRange): Int? = element(key)?.let { value ->
+            val number = integral(value, "$label.$key", Int.MIN_VALUE.toDouble(), Int.MAX_VALUE.toDouble()).toInt()
+            if (number !in range) throw invalid("'$label.$key' must be ${range.first} to ${range.last}, got $number")
+            number
+        }
+
+        fun long(key: String, range: LongRange): Long? = element(key)?.let { value ->
+            val number = integral(value, "$label.$key", range.first.toDouble(), range.last.toDouble()).toLong()
+            number
+        }
+
+        fun positive(key: String): Double? = element(key)?.let { positiveOf(it, "$label.$key") }
+
+        fun choice(key: String, choices: Set<String>): String? = string(key)?.also { value ->
+            if (value !in choices) throw invalid("'$label.$key' must be one of ${choices.joinToString()}, got \"${value.take(40)}\"")
+        }
+
+        /** An image format; `jpg` is taken for `jpeg`. zh-CN: 图片格式; `jpg` 视为 `jpeg`. */
+        fun format(key: String): String? = string(key)?.let { value ->
+            val normalized = value.lowercase().let { if (it == "jpg") PdfContract.FORMAT_JPEG else it }
+            if (normalized !in PdfContract.RENDER_FORMATS) throw invalid("'$label.$key' must be one of png, jpeg, webp, got \"${value.take(40)}\"")
+            normalized
+        }
+
+        fun pages(key: String): String? = element(key)?.let { PdfPageRanges.of(it, "$label.$key") }
+
+        fun password(key: String = "password"): String? = element(key)?.let { passwordOf(it, "$label.$key") }
+
+        fun obj(key: String): JsonObject? = element(key)?.let { value ->
+            if (!value.isJsonObject) throw invalid("'$label.$key' must be an object, got ${brief(value)}")
+            value.asJsonObject
+        }
+
+        fun ocrMode(key: String): PdfOcrMode = element(key)?.let { value ->
+            when {
+                value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> if (value.asBoolean) PdfOcrMode.MISSING else PdfOcrMode.OFF
+                value.isJsonPrimitive && value.asJsonPrimitive.isString && value.asString == "always" -> PdfOcrMode.ALWAYS
+                else -> throw invalid("'$label.$key' must be true, false or 'always', got ${brief(value)}")
+            }
+        } ?: PdfOcrMode.OFF
+
+        fun namePattern(key: String): String? = string(key)?.also { pattern ->
+            if (pattern.isBlank() || NAME_PATTERN_FORBIDDEN.containsMatchIn(pattern)) {
+                throw invalid("'$label.$key' must be a file name without path separators, got \"${pattern.take(40)}\"")
+            }
+        }
+
+        /** Refuses every key nobody read. zh-CN: 拒绝无人读取的键. */
+        fun finish() {
+            obj?.keySet()?.firstOrNull { it !in read }?.let { key -> throw invalid("unknown option '$label.$key'") }
+        }
+
+        companion object {
+            /** The options object at [value]; absent, null and `undefined` read as no options. zh-CN: [value] 处的选项对象; 缺失, null 与 `undefined` 视为无选项. */
+            fun of(value: JsonElement?, label: String): PdfOptions {
+                if (value == null || value.isJsonNull) return PdfOptions(null, label)
+                if (!value.isJsonObject) throw invalid("'$label' must be an object, got ${brief(value)}")
+                return PdfOptions(value.asJsonObject, label)
+            }
+        }
+    }
+
+    // Helpers.
+
+    internal fun invalid(message: String): PdfPluginException = PdfErrorMapper.failure(PdfErrorCodes.INVALID_ARGUMENT, message)
+
+    internal fun brief(value: JsonElement?): String = when {
+        value == null || value.isJsonNull -> "null"
+        value.isJsonArray -> "an array"
+        value.isJsonObject -> "an object"
+        value.asJsonPrimitive.isString -> "\"${value.asString.take(40)}\""
+        else -> value.asJsonPrimitive.asString
+    }
+
+    internal fun integral(value: JsonElement, label: String, min: Double, max: Double): Double {
+        val number = value.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.takeIf { it.isNumber }?.asDouble
+            ?: throw invalid("'$label' must be an integer, got ${brief(value)}")
+        if (number.isNaN() || number.isInfinite() || number != floor(number)) throw invalid("'$label' must be an integer, got ${value.asJsonPrimitive.asString}")
+        if (number < min || number > max) throw invalid("'$label' must be ${min.toLong()} to ${max.toLong()}, got ${value.asJsonPrimitive.asString}")
+        return number
+    }
+
+    private fun number(value: JsonElement, label: String, min: Double, max: Double): Double {
+        val number = value.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.takeIf { it.isNumber }?.asDouble
+            ?: throw invalid("'$label' must be a number, got ${brief(value)}")
+        if (number.isNaN() || number < min || number > max) throw invalid("'$label' must be $min to $max, got ${value.asJsonPrimitive.asString}")
+        return number
+    }
+
+    private fun positiveOf(value: JsonElement, label: String): Double {
+        val number = value.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.takeIf { it.isNumber }?.asDouble
+            ?: throw invalid("'$label' must be a number, got ${brief(value)}")
+        if (number.isNaN() || number.isInfinite() || number <= 0.0) throw invalid("'$label' must be a positive number, got ${value.asJsonPrimitive.asString}")
+        return number
+    }
+
+    private fun string(value: JsonElement?, label: String): String {
+        if (value == null || value.isJsonNull) throw invalid("'$label' is required")
+        if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) throw invalid("'$label' must be a string, got ${brief(value)}")
+        return value.asString
+    }
+
+    private fun passwordOf(value: JsonElement, label: String): String {
+        val password = string(value, label)
+        if (password.length > PdfContract.MAX_PASSWORD_LENGTH) throw invalid("'$label' must have at most ${PdfContract.MAX_PASSWORD_LENGTH} characters")
+        return password
+    }
+
+    private fun required(value: JsonElement?, label: String): JsonElement =
+        value?.takeUnless { it.isJsonNull } ?: throw invalid("'$label' is required")
+
+    /** `C:\x` passes as a path on a desktop JVM; Android paths never look like this. zh-CN: 桌面 JVM 上 `C:\x` 视为路径; Android 路径不会是这种形态. */
+    private fun isWindowsDrive(text: String) = text.length >= 3 && text[1] == ':' && text[0].isLetter() && (text[2] == '\\' || text[2] == '/')
+
+    private const val MAX_MARGIN = 10_000.0
+
+    /** Builds a JSON array of numbers (tests and callers that compose arguments). zh-CN: 构造数字 JSON 数组 (测试与组合参数的调用方). */
+    fun jsonInts(vararg values: Int): JsonArray = JsonArray().apply { values.forEach { add(JsonPrimitive(it)) } }
+}
+
+/** The OCR modes of `text` (D19). zh-CN: `text` 的 OCR 模式 (D19). */
+enum class PdfOcrMode {
+    /** No OCR. zh-CN: 不识别. */
+    OFF,
+
+    /** Only pages without a text layer (`ocr: true`). zh-CN: 只识别无文本层的页 (`ocr: true`). */
+    MISSING,
+
+    /** Every page (`ocr: 'always'`). zh-CN: 识别每一页 (`ocr: 'always'`). */
+    ALWAYS,
+}
+
+/** The largest integer a script number keeps exactly. zh-CN: 脚本数字能精确保存的最大整数. */
+internal object PdfMaxSafe {
+    const val INTEGER = 9_007_199_254_740_991L
+}

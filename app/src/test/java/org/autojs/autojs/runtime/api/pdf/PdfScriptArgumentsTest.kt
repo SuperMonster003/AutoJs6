@@ -1,0 +1,247 @@
+package org.autojs.autojs.runtime.api.pdf
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonParser
+import org.autojs.autojs.core.plugin.pdf.PdfPluginException
+import org.autojs.plugin.pdf.api.PdfContract
+import org.autojs.plugin.pdf.api.PdfErrorCodes
+import org.autojs.plugin.pdf.api.PdfOps
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/**
+ * Options of the `pdf` script API and what they send to the plugin (3-Paper PDF roadmap P1.3, E1 "option serialization").
+ * zh-CN: `pdf` 脚本 API 的选项及其发送给插件的内容 (3-Paper PDF 路线图 P1.3, E1 "选项序列化").
+ */
+class PdfScriptArgumentsTest {
+
+    @Test
+    fun renderSendsThePageOneSizeAndTheFileFormat() {
+        val bitmap = PdfScriptArguments.render(j("2"), j("""{ "dpi": 150, "transparent": true, "password": "pw" }"""), toFile = false)
+        assertEquals(2, bitmap.page)
+        assertEquals("pw", bitmap.password)
+        assertEquals(mapOf(PdfContract.KEY_PAGE to 2, PdfContract.KEY_DPI to 150, PdfContract.KEY_TRANSPARENT to true), bitmap.request.toMap())
+        assertEquals(PdfContract.FORMAT_PNG, bitmap.format)
+
+        val file = PdfScriptArguments.render(j("1"), j("""{ "width": 800, "format": "JPG", "quality": 80 }"""), toFile = true)
+        assertEquals(PdfContract.FORMAT_JPEG, file.format)
+        assertEquals(
+            mapOf(PdfContract.KEY_PAGE to 1, PdfContract.KEY_WIDTH to 800, PdfContract.KEY_FORMAT to PdfContract.FORMAT_JPEG, PdfContract.KEY_QUALITY to 80),
+            file.request.toMap(),
+        )
+        // The default file format is PNG and is sent. zh-CN: 默认文件格式为 PNG, 并且会发送.
+        assertEquals(PdfContract.FORMAT_PNG, PdfScriptArguments.render(j("1"), null, toFile = true).request[PdfContract.KEY_FORMAT])
+    }
+
+    @Test
+    fun renderRefusesTwoSizesFileOnlyKeysOnBitmapsAndUnknownOptions() {
+        invalid("at most one of dpi, scale") { PdfScriptArguments.render(j("1"), j("""{ "dpi": 72, "scale": 2 }"""), toFile = false) }
+        invalid("unknown option 'options.format'") { PdfScriptArguments.render(j("1"), j("""{ "format": "png" }"""), toFile = false) }
+        invalid("unknown option 'options.colour'") { PdfScriptArguments.render(j("1"), j("""{ "colour": 1 }"""), toFile = true) }
+        invalid("'options.format' must be one of") { PdfScriptArguments.render(j("1"), j("""{ "format": "gif" }"""), toFile = true) }
+        invalid("'page' must be 1 to") { PdfScriptArguments.render(j("0"), null, toFile = false) }
+        invalid("'page' must be an integer") { PdfScriptArguments.render(j("1.5"), null, toFile = false) }
+        invalid("'page' is required") { PdfScriptArguments.render(null, null, toFile = false) }
+        invalid("'options.dpi' must be 1 to 2400") { PdfScriptArguments.render(j("1"), j("""{ "dpi": 5000 }"""), toFile = false) }
+        invalid("'options' must be an object") { PdfScriptArguments.render(j("1"), j("\"big\""), toFile = false) }
+    }
+
+    @Test
+    fun onProgressIsAnOptionOfEveryMethod() {
+        // The engines take the callback out of the options; the parsers accept the key. zh-CN: 引擎从选项中取出回调; 解析器接受该键.
+        PdfScriptArguments.open(j("""{ "onProgress": null }"""))
+        PdfScriptArguments.split(j("""{ "every": 2, "onProgress": 1 }"""))
+        PdfScriptArguments.render(j("1"), j("""{ "onProgress": "f" }"""), toFile = true)
+    }
+
+    @Test
+    fun textDefaultsToNoOcrAtThreeHundredDpi() {
+        val plain = PdfScriptArguments.text(null)
+        assertEquals(PdfOcrMode.OFF, plain.ocr)
+        assertEquals(300, plain.ocrDpi)
+        assertEquals(PdfScriptArguments.DEFAULT_OCR_DPI, plain.ocrDpi)
+        assertNull(plain.pages)
+        assertNull(plain.ocrOptions)
+
+        val missing = PdfScriptArguments.text(j("""{ "ocr": true, "ocrDpi": 600, "pages": [1, 2, 3, 7], "ocrOptions": { "engine": "mlkit-ocr" } }"""))
+        assertEquals(PdfOcrMode.MISSING, missing.ocr)
+        assertEquals(600, missing.ocrDpi)
+        assertEquals("1-3,7", missing.pages)
+        assertEquals("mlkit-ocr", missing.ocrOptions!!.get("engine").asString)
+        assertEquals(PdfOcrMode.ALWAYS, PdfScriptArguments.text(j("""{ "ocr": "always" }""")).ocr)
+        assertEquals(PdfOcrMode.OFF, PdfScriptArguments.text(j("""{ "ocr": false }""")).ocr)
+
+        invalid("'options.ocr' must be true, false or 'always'") { PdfScriptArguments.text(j("""{ "ocr": "sometimes" }""")) }
+        invalid("'options.ocrDpi' must be 1 to 2400") { PdfScriptArguments.text(j("""{ "ocr": true, "ocrDpi": 0 }""")) }
+        invalid("'options.ocrOptions' must be an object") { PdfScriptArguments.text(j("""{ "ocr": true, "ocrOptions": 3 }""")) }
+        invalid("'options.layout' must be one of") { PdfScriptArguments.text(j("""{ "layout": "columns" }""")) }
+    }
+
+    @Test
+    fun documentTextAndPagesTakeAPageRangeOrOptions() {
+        assertEquals("2-4", PdfScriptArguments.documentText(j("\"2-4\"")).pages)
+        assertEquals("5", PdfScriptArguments.documentText(j("5")).pages)
+        assertEquals(PdfOcrMode.MISSING, PdfScriptArguments.documentText(j("""{ "ocr": true }""")).ocr)
+        assertNull(PdfScriptArguments.documentText(null).pages)
+        assertEquals("1,3", PdfScriptArguments.documentPages(j("[1, 3]")).pages)
+        assertEquals("8-", PdfScriptArguments.documentPages(j("""{ "pages": "8-" }""")).pages)
+    }
+
+    @Test
+    fun searchSendsTheKeywordAndFlagsAndKeepsItsLimit() {
+        val search = PdfScriptArguments.search(j("\"Total\""), j("""{ "caseSensitive": true, "wholeWord": false, "pages": "1-2", "limit": 5 }"""))
+        assertEquals("Total", search.keyword)
+        assertEquals(5, search.limit)
+        assertEquals(
+            mapOf(PdfContract.KEY_KEYWORD to "Total", PdfContract.KEY_PAGES to "1-2", PdfContract.KEY_CASE_SENSITIVE to true, "wholeWord" to false),
+            search.request.toMap(),
+        )
+        assertEquals(PdfContract.MAX_SEARCH_HITS, PdfScriptArguments.search(j("\"a\""), null).limit)
+        invalid("'keyword' must have") { PdfScriptArguments.search(j("\"\""), null) }
+        invalid("'keyword' must be a string") { PdfScriptArguments.search(j("3"), null) }
+        invalid("'options.limit' must be 1 to 1000") { PdfScriptArguments.search(j("\"a\""), j("""{ "limit": 1001 }""")) }
+    }
+
+    @Test
+    fun saveCombinesPagesDeleteOrderAndRotate() {
+        val save = PdfScriptArguments.save(j("""{ "pages": "1-5", "delete": [2], "order": [5, 4, 3, 1], "rotate": { "degrees": -90, "pages": "1" } }"""))
+        assertEquals(
+            mapOf(
+                PdfContract.KEY_PAGES to "1-5",
+                PdfContract.KEY_DELETE_PAGES to "2",
+                PdfContract.KEY_ORDER to listOf(5, 4, 3, 1),
+                PdfContract.KEY_DEGREES to -90,
+                PdfContract.KEY_ROTATE_PAGES to "1",
+            ),
+            save.request.toMap(),
+        )
+        assertEquals(mapOf(PdfContract.KEY_DEGREES to 180), PdfScriptArguments.save(j("""{ "rotate": 180 }""")).request.toMap())
+        assertTrue(PdfScriptArguments.save(null).request.keys.isEmpty())
+        invalid("'options.rotate' must be a multiple of 90") { PdfScriptArguments.save(j("""{ "rotate": 45 }""")) }
+        invalid("unknown option 'options.rotate.angle'") { PdfScriptArguments.save(j("""{ "rotate": { "degrees": 90, "angle": 1 } }""")) }
+        invalid("'options.order' must be a non-empty array") { PdfScriptArguments.save(j("""{ "order": [] }""")) }
+    }
+
+    @Test
+    fun pageEditingMethodsSendOneKeyEach() {
+        assertEquals(mapOf(PdfContract.KEY_PAGES to "1-3"), PdfScriptArguments.extract(j("\"1-3\""), null).request.toMap())
+        assertEquals(mapOf(PdfContract.KEY_DELETE_PAGES to "2,4"), PdfScriptArguments.delete(j("[2, 4]"), null).request.toMap())
+        assertEquals(mapOf(PdfContract.KEY_ORDER to listOf(3, 1, 2)), PdfScriptArguments.reorder(j("[3, 1, 2]"), null).request.toMap())
+        assertEquals(
+            mapOf(PdfContract.KEY_DEGREES to 90, PdfContract.KEY_ROTATE_PAGES to "2-"),
+            PdfScriptArguments.rotate(j("90"), j("""{ "pages": "2-" }""")).request.toMap(),
+        )
+        invalid("'pages' is required") { PdfScriptArguments.extract(null, null) }
+        invalid("'degrees' is required") { PdfScriptArguments.rotate(null, null) }
+    }
+
+    @Test
+    fun splitTakesRangesOrEveryButNotBoth() {
+        val ranges = PdfScriptArguments.split(j("""{ "ranges": ["1-2", [3, 4], 5], "namePattern": "part-{index}" }"""))
+        assertArrayEquals(arrayOf("1-2", "3-4", "5"), ranges.request[PdfContract.KEY_RANGES] as Array<*>)
+        assertEquals("part-{index}", ranges.namePattern)
+        assertEquals(mapOf(PdfContract.KEY_EVERY to 10), PdfScriptArguments.split(j("""{ "every": 10 }""")).request.toMap())
+        invalid("one of ranges and every, not both") { PdfScriptArguments.split(j("""{ "ranges": ["1"], "every": 1 }""")) }
+        invalid("needs ranges or every") { PdfScriptArguments.split(null) }
+        invalid("without path separators") { PdfScriptArguments.split(j("""{ "every": 1, "namePattern": "a/{index}" }""")) }
+    }
+
+    @Test
+    fun mergeSendsOnePasswordPerInput() {
+        val merge = PdfScriptArguments.merge(3, j("""{ "outline": "none", "passwords": [null, "b", null] }"""))
+        assertEquals(PdfOps.MERGE, merge.op)
+        assertEquals("none", merge.request[PdfContract.KEY_OUTLINE])
+        assertArrayEquals(arrayOf("", "b", ""), merge.request[PdfContract.KEY_PASSWORDS] as Array<*>)
+        invalid("one password (or null) per input") { PdfScriptArguments.merge(2, j("""{ "passwords": ["a"] }""")) }
+    }
+
+    @Test
+    fun encryptNeedsAPasswordAndKeepsUnnamedPermissionsGranted() {
+        val encrypt = PdfScriptArguments.encrypt(j("""{ "userPassword": "u", "permissions": { "copy": false, "modify": false }, "keyLength": 256 }"""))
+        assertEquals(PdfOps.ENCRYPT, encrypt.op)
+        assertEquals("u", encrypt.request[PdfContract.KEY_USER_PASSWORD])
+        assertEquals(256, encrypt.request[PdfContract.KEY_KEY_LENGTH])
+        // Q25: a permission the object does not name stays granted. zh-CN: Q25: 对象未列出的权限保持授予.
+        assertEquals(PdfContract.PERMISSIONS.filter { it != PdfContract.PERMISSION_COPY && it != PdfContract.PERMISSION_MODIFY }, (encrypt.request[PdfContract.KEY_PERMISSIONS] as Array<*>).toList())
+        val listed = PdfScriptArguments.encrypt(j("""{ "ownerPassword": "o", "permissions": ["copy", "print"] }"""))
+        assertEquals(listOf(PdfContract.PERMISSION_PRINT, PdfContract.PERMISSION_COPY), (listed.request[PdfContract.KEY_PERMISSIONS] as Array<*>).toList())
+
+        invalid("needs userPassword or ownerPassword") { PdfScriptArguments.encrypt(j("""{ "permissions": [] }""")) }
+        invalid("'options.keyLength' must be 128 or 256") { PdfScriptArguments.encrypt(j("""{ "userPassword": "u", "keyLength": 192 }""")) }
+        invalid("unknown permission 'share'") { PdfScriptArguments.encrypt(j("""{ "userPassword": "u", "permissions": ["share"] }""")) }
+        invalid("'options.permissions.print' must be a boolean") { PdfScriptArguments.encrypt(j("""{ "userPassword": "u", "permissions": { "print": 1 } }""")) }
+        assertEquals(mapOf(PdfContract.KEY_PASSWORD to "x"), PdfScriptArguments.decrypt(j("""{ "password": "x" }""")).request.toMap())
+    }
+
+    @Test
+    fun creationOptionsSendThePageLayout() {
+        val images = PdfScriptArguments.fromImages(j("""{ "pageSize": "a4", "margin": 12, "fit": "contain", "quality": "lossless" }"""))
+        assertEquals(PdfOps.FROM_IMAGES, images.op)
+        assertEquals(PdfContract.PAGE_SIZE_A4, images.request[PdfContract.KEY_PAGE_SIZE])
+        assertEquals(12f, images.request[PdfContract.KEY_MARGIN])
+        assertEquals(PdfContract.QUALITY_LOSSLESS, images.request[PdfContract.KEY_QUALITY])
+        val custom = PdfScriptArguments.fromImages(j("""{ "pageSize": [300, 400.5], "quality": 90 }"""))
+        assertEquals(listOf(300f, 400.5f), custom.request.toMap()[PdfContract.KEY_PAGE_SIZE])
+        assertEquals(90, custom.request[PdfContract.KEY_QUALITY])
+        invalid("'options.quality' must be 1 to 100 or 'lossless'") { PdfScriptArguments.fromImages(j("""{ "quality": "best" }""")) }
+        invalid("'options.pageSize' must be one of") { PdfScriptArguments.fromImages(j("""{ "pageSize": "b5" }""")) }
+
+        val text = PdfScriptArguments.fromText(j("""{ "fontSize": 14, "title": "Notes", "fontPath": "fonts/a.ttf" }"""))
+        assertEquals(14f, text.run.request[PdfContract.KEY_FONT_SIZE])
+        assertEquals("Notes", text.run.request[PdfContract.KEY_TITLE])
+        assertEquals("fonts/a.ttf", text.fontPath)
+        assertEquals(30_000L, PdfScriptArguments.fromHtml(j("""{ "timeout": 30000 }""")).request[PdfContract.KEY_TIMEOUT])
+    }
+
+    @Test
+    fun viewAndCloseOptions() {
+        val view = PdfScriptArguments.view(j("""{ "page": 3, "search": "abc", "password": "p" }"""))
+        assertEquals("p", view.password)
+        assertEquals(mapOf(PdfContract.KEY_PAGE to 3, PdfContract.KEY_KEYWORD to "abc"), view.request.toMap())
+        assertFalse(PdfScriptArguments.close(null).finish)
+        assertTrue(PdfScriptArguments.close(j("""{ "finish": true }""")).finish)
+        invalid("'options.finish' must be a boolean") { PdfScriptArguments.close(j("""{ "finish": "yes" }""")) }
+    }
+
+    @Test
+    fun pathsAreFilePathsNotUris() {
+        assertEquals("./a.pdf", PdfScriptArguments.path(j("\"./a.pdf\""), "path"))
+        assertEquals("C:\\docs\\a.pdf", PdfScriptArguments.path(j("\"C:\\\\docs\\\\a.pdf\""), "path"))
+        invalid("URIs are not accepted") { PdfScriptArguments.path(j("\"content://media/1\""), "path") }
+        invalid("'path' must not be blank") { PdfScriptArguments.path(j("\"  \""), "path") }
+        invalid("'path' must be a string") { PdfScriptArguments.path(j("1"), "path") }
+        invalid("'inputs' must hold 1 to 2 paths") { PdfScriptArguments.paths(j("""["a", "b", "c"]"""), "inputs", 1, 2) }
+        assertEquals(listOf("a", "b"), PdfScriptArguments.paths(j("""["a", "b"]"""), "inputs", 1, 2))
+    }
+
+    @Test
+    fun everyArgumentErrorIsInvalidArgument() {
+        val error = try {
+            PdfScriptArguments.open(j("""{ "pasword": "x" }"""))
+            fail("unknown option accepted")
+            return
+        } catch (e: PdfPluginException) {
+            e
+        }
+        assertEquals(PdfErrorCodes.INVALID_ARGUMENT, error.code)
+        assertEquals("unknown option 'options.pasword'", error.error.message)
+    }
+
+    private fun j(text: String): JsonElement = JsonParser.parseString(text)
+
+    private fun invalid(expected: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: PdfPluginException) {
+            assertEquals(e.error.message, PdfErrorCodes.INVALID_ARGUMENT, e.code)
+            assertTrue("'${e.error.message}' should contain '$expected'", e.error.message.contains(expected))
+            return
+        }
+        fail("expected INVALID_ARGUMENT containing '$expected'")
+    }
+}
