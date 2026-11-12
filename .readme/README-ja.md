@@ -230,6 +230,7 @@ Auto.js の最終オープンソースバージョン `4.1.1 Alpha2` と比較�
 * `修正` RunIntentActivity で file:// 接頭辞のないローカルパスからスクリプトを起動するとファイルを処理できない問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修正` app.startActivity / app.intent / app.intentToShell の data, action, flags, extras オプションに実行時に連結した文字列 (例: "mqqwpa://im/chat?uin=" + uin) を渡すと無視されるかエラーになり, 対象アプリが開くだけで指定したページに移動できない問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修正` events モジュールのキー / タッチ / ジェスチャー / 通知 / Toast イベントリスナーがスクリプトのメインスレッドではなく UI スレッドで実行され, リスナー内で click を呼び出すとアプリが応答しなくなり, findOne などのブロッキングメソッドがエラーになる問題 _[`issue #590`](http://issues.autojs6.com/590)_
+* `修正` Java インターフェースとして渡された JS の関数やオブジェクト (view.setOnClickListener(function ...) のリスナー, new java.lang.Runnable でラップしてメインスレッドの Handler に渡したタスクなど) が UI スレッドで例外をスローすると AutoJs6 がクラッシュし, 有効になっていたアクセシビリティサービスもオフになる問題; そのオブジェクトを作成したスクリプトだけを終了し, そのスクリプトのコンソールに例外を出力するようになりました (プロセスと他のスクリプトは実行を続けます)
 * `修正` ランチャーに戻った後, または最近のタスクからアプリに戻った後, currentPackage / currentActivity / currentComponent がしばらく以前のアプリやランチャーを返し続ける問題 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修正` リスナーの実行時間がイベントの到着間隔より長いとき (出力し続ける shell.spawn のプロセスに対する遅い output イベントリスナー, files.batchRename の進捗コールバックなど), setTimeout / setInterval タイマーがいつまでも実行されない問題
 * `修正` 複数のスクリプトやエンジン (engines.execScript で起動した子スクリプト, Node.js / Bun スクリプト, web.enableDisplayCapture で getDisplayMedia を有効にした Web ページ, およびアクセシビリティのスクリーンショットが使えないときの MCP Server / 3-Stove Agent の画面キャプチャを含む) が同時に画面をキャプチャすると互いに中断し合い, キャプチャが失敗して画面キャプチャ権限ダイアログが何度も表示される問題 _[`issue #551`](http://issues.autojs6.com/551)_

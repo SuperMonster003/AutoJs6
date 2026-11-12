@@ -34,6 +34,7 @@
         "RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_",
         "app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 選項為運行時拼接的字符串 (如 \"mqqwpa://im/chat?uin=\" + uin) 時被忽略或報錯, 導致目標應用只能打開而無法跳轉到指定頁面的問題 _[`issue #587`](http://issues.autojs6.com/587)_",
         "events 模塊的按鍵 / 觸摸 / 手勢 / 通知 / Toast 事件監聽器在 UI 線程而非腳本主線程執行, 導致其中調用 click 時應用無響應, 調用 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_",
+        "作為 Java 接口傳入的 JS 函數或對象 (如 view.setOnClickListener(function ...) 的監聽器, 用 new java.lang.Runnable 包裝後交給主線程 Handler 的任務) 在 UI 線程上拋出異常時 AutoJs6 崩潰, 已開啓的無障礙服務也隨之關閉的問題; 現在只結束創建它的腳本並在該腳本的控制台輸出異常, 進程與其他腳本繼續運行",
         "currentPackage / currentActivity / currentComponent 在返回桌面或從最近任務返回應用後, 一段時間內仍返回之前的應用或桌面的問題 _[`issue #585`](http://issues.autojs6.com/585)_",
         "監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 進程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回調), setTimeout / setInterval 定時器一直不執行的問題",
         "多個腳本或引擎 (包括 engines.execScript 啓動的子腳本, Node.js 及 Bun 腳本, 經 web.enableDisplayCapture 啓用 getDisplayMedia 的網頁, 以及 MCP Server / 3-Stove Agent 在無障礙截圖不可用時的截屏) 同時截屏時相互打斷, 截圖失敗並反覆彈出屏幕捕獲授權窗口的問題 _[`issue #551`](http://issues.autojs6.com/551)_",

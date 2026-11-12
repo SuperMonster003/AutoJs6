@@ -34,6 +34,7 @@
         "RunIntentActivity 에서 file:// 접두사가 없는 로컬 경로로 스크립트를 실행할 때 파일을 처리하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_",
         "app.startActivity / app.intent / app.intentToShell 의 data, action, flags 및 extras 옵션에 런타임에 연결한 문자열 (예: \"mqqwpa://im/chat?uin=\" + uin) 을 전달하면 무시되거나 오류가 발생하여, 대상 앱이 열리기만 하고 지정한 페이지로 이동하지 못하는 문제 _[`issue #587`](http://issues.autojs6.com/587)_",
         "events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](http://issues.autojs6.com/590)_",
+        "Java 인터페이스로 전달된 JS 함수나 객체 (view.setOnClickListener(function ...) 의 리스너, new java.lang.Runnable 로 감싸 메인 스레드 Handler 에 전달한 작업 등) 가 UI 스레드에서 예외를 던지면 AutoJs6 가 충돌하고 켜져 있던 접근성 서비스도 꺼지던 문제; 이제 해당 객체를 만든 스크립트만 종료하고 그 스크립트의 콘솔에 예외를 출력하며, 프로세스와 다른 스크립트는 계속 실행됨",
         "홈 화면으로 돌아간 뒤 또는 최근 앱에서 앱으로 돌아간 뒤 currentPackage / currentActivity / currentComponent 가 한동안 이전 앱이나 홈 화면을 반환하는 문제 _[`issue #585`](http://issues.autojs6.com/585)_",
         "리스너 실행 시간이 이벤트가 도착하는 간격보다 길 때 (계속 출력하는 shell.spawn 프로세스의 느린 output 이벤트 리스너, files.batchRename 의 진행 콜백 등) setTimeout / setInterval 타이머가 계속 실행되지 않는 문제",
         "여러 스크립트나 엔진 (engines.execScript 로 시작한 하위 스크립트, Node.js 및 Bun 스크립트, web.enableDisplayCapture 로 getDisplayMedia 를 사용하는 웹 페이지, 접근성 스크린샷을 사용할 수 없을 때 MCP Server / 3-Stove Agent 의 화면 캡처 포함) 가 동시에 화면을 캡처하면 서로 중단시켜 캡처가 실패하고 화면 캡처 권한 대화상자가 반복해서 나타나는 문제 _[`issue #551`](http://issues.autojs6.com/551)_",

@@ -230,6 +230,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` RunIntentActivity 使用不帶 file:// 前綴的本機路徑啟動腳本時提示無法處理檔案的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` app.startActivity / app.intent / app.intentToShell 的 data, action, flags 及 extras 選項為執行時拼接的字串 (如 "mqqwpa://im/chat?uin=" + uin) 時被忽略或報錯, 導致目標應用程式只能開啟而無法跳轉到指定頁面的問題 _[`issue #587`](http://issues.autojs6.com/587)_
 * `修復` events 模組的按鍵 / 觸控 / 手勢 / 通知 / Toast 事件監聽器在 UI 執行緒而非指令碼主執行緒執行, 導致其中呼叫 click 時應用程式無回應, 呼叫 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
+* `修復` 作為 Java 介面傳入的 JS 函式或物件 (如 view.setOnClickListener(function ...) 的監聽器, 用 new java.lang.Runnable 包裝後交給主執行緒 Handler 的任務) 在 UI 執行緒上拋出異常時 AutoJs6 崩潰, 已開啟的無障礙服務也隨之關閉的問題; 現在只結束建立它的指令碼並在該指令碼的主控台輸出異常, 行程與其他指令碼繼續執行
 * `修復` currentPackage / currentActivity / currentComponent 在返回桌面或從最近任務返回應用程式後, 一段時間內仍回傳之前的應用程式或桌面的問題 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修復` 監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 行程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回呼), setTimeout / setInterval 定時器一直不執行的問題
 * `修復` 多個指令碼或引擎 (包括 engines.execScript 啟動的子指令碼, Node.js 及 Bun 指令碼, 經 web.enableDisplayCapture 啟用 getDisplayMedia 的網頁, 以及 MCP Server / 3-Stove Agent 在無障礙截圖無法使用時的截圖) 同時截圖時相互中斷, 截圖失敗並反覆彈出螢幕捕獲授權視窗的問題 _[`issue #551`](http://issues.autojs6.com/551)_
