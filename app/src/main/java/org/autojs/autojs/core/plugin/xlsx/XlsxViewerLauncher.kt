@@ -13,12 +13,14 @@ import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 /**
  * Both host steps of the viewer launch (3-Tally Sheet roadmap P1.2, D32): before `openViewer` the host must be in the
  * foreground, else `UI_REQUIRES_FOREGROUND` without calling the plugin; after the session answered its token, the host resolves
- * the single exported Activity of the plugin package for `XlsxActions.VIEWER_ACTIVITY_ACTION` and starts it explicitly with the
- * token as its only extra. An Activity start the system refuses (background launch restrictions) is `UI_REQUIRES_FOREGROUND` as
- * well (roadmap P1.2). The plugin never starts the Activity itself.
+ * the single exported Activity of the plugin package for the viewer action of its entry ([action]: `VIEWER_ACTIVITY_ACTION`, or
+ * `PACKAGED_VIEWER_ACTIVITY_ACTION` in a packaged app, Q20 (b), D60) and starts it explicitly with the token as its only extra.
+ * An Activity start the system refuses (background launch restrictions) is `UI_REQUIRES_FOREGROUND` as well (roadmap P1.2).
+ * The plugin never starts the Activity itself.
  * zh-CN: 查看器启动的两步宿主操作 (3-Tally Sheet 路线图 P1.2, D32): 调用 `openViewer` 之前宿主必须在前台, 否则不经插件即报 `UI_REQUIRES_FOREGROUND`;
- * 会话应答令牌之后, 宿主在插件包内解析 `XlsxActions.VIEWER_ACTIVITY_ACTION` 唯一导出的 Activity, 以显式组件启动, 令牌是唯一的附加数据. 系统拒绝的
- * Activity 启动 (后台启动限制) 同样报 `UI_REQUIRES_FOREGROUND` (路线图 P1.2). 插件从不自行启动该 Activity.
+ * 会话应答令牌之后, 宿主在插件包内解析所属入口的查看器 action ([action]: `VIEWER_ACTIVITY_ACTION`, 打包应用中为 `PACKAGED_VIEWER_ACTIVITY_ACTION`,
+ * Q20 (b), D60) 唯一导出的 Activity, 以显式组件启动, 令牌是唯一的附加数据. 系统拒绝的 Activity 启动 (后台启动限制) 同样报 `UI_REQUIRES_FOREGROUND`
+ * (路线图 P1.2). 插件从不自行启动该 Activity.
  */
 object XlsxViewerLauncher {
 
@@ -43,11 +45,18 @@ object XlsxViewerLauncher {
     )
 
     /**
+     * The viewer action of the entry [context] binds (signed or packaged, [XlsxEntry]).
+     * zh-CN: [context] 所绑定入口 (签名或打包, [XlsxEntry]) 的查看器 action.
+     */
+    fun action(context: Context): String = XlsxEntry.of(context).viewerAction
+
+    /**
      * The single exported Activity of [packageName] that answers the viewer action, or `PLUGIN_INCOMPATIBLE`.
      * zh-CN: [packageName] 中响应查看器 action 的唯一导出 Activity, 否则报 `PLUGIN_INCOMPATIBLE`.
      */
     fun resolve(context: Context, packageName: String): ComponentName {
-        val intent = Intent(XlsxActions.VIEWER_ACTIVITY_ACTION).apply {
+        val action = action(context)
+        val intent = Intent(action).apply {
             addCategory(Intent.CATEGORY_DEFAULT)
             setPackage(packageName)
         }
@@ -63,13 +72,13 @@ object XlsxViewerLauncher {
         }.distinct()
         return components.singleOrNull() ?: throw XlsxErrorMapper.failure(
             XlsxErrorCodes.PLUGIN_INCOMPATIBLE,
-            if (components.isEmpty()) "$packageName declares no viewer Activity for ${XlsxActions.VIEWER_ACTIVITY_ACTION}"
-            else "$packageName declares ${components.size} viewer Activities for ${XlsxActions.VIEWER_ACTIVITY_ACTION}",
+            if (components.isEmpty()) "$packageName declares no viewer Activity for $action"
+            else "$packageName declares ${components.size} viewer Activities for $action",
         )
     }
 
     fun intent(context: Context, component: ComponentName, token: String): Intent =
-        Intent(XlsxActions.VIEWER_ACTIVITY_ACTION).apply {
+        Intent(action(context)).apply {
             this.component = component
             addCategory(Intent.CATEGORY_DEFAULT)
             putExtra(XlsxActions.EXTRA_SESSION_TOKEN, token)

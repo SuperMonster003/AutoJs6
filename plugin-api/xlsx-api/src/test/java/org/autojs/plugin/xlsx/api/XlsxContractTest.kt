@@ -19,6 +19,14 @@ class XlsxContractTest {
         assertEquals("org.autojs.permission.PLUGIN", XlsxActions.PLUGIN_PERMISSION)
         assertEquals("org.autojs.plugin.XLSX_VIEWER_OPEN", XlsxActions.VIEWER_ACTIVITY_ACTION)
         assertEquals("org.autojs.plugin.xlsx.extra.SESSION_TOKEN", XlsxActions.EXTRA_SESSION_TOKEN)
+        assertEquals("org.autojs.plugin.XLSX_PACKAGED", XlsxActions.PACKAGED_SERVICE_ACTION)
+        assertEquals("org.autojs.plugin.xlsx.permission.RUNTIME", XlsxActions.PACKAGED_PERMISSION)
+        assertEquals("org.autojs.plugin.XLSX_PACKAGED_VIEWER_OPEN", XlsxActions.PACKAGED_VIEWER_ACTIVITY_ACTION)
+        val actions = listOf(
+            XlsxActions.SERVICE_ACTION, XlsxActions.VIEWER_ACTIVITY_ACTION, XlsxActions.PACKAGED_SERVICE_ACTION, XlsxActions.PACKAGED_VIEWER_ACTIVITY_ACTION,
+        )
+        assertEquals(actions.size, actions.toSet().size)
+        assertTrue(XlsxActions.PACKAGED_PERMISSION != XlsxActions.PLUGIN_PERMISSION)
 
         assertEquals("three-tally-sheet", XlsxIds.PLUGIN_ID)
         assertEquals("xlsx", XlsxIds.ENGINE)
@@ -75,7 +83,7 @@ class XlsxContractTest {
                 "prop", "width", "autoWidth", "height", "rows", "cols", "url", "label", "text", "author",
                 "anchorFrom", "anchorTo",
                 "by", "namePattern", "plan", "planId", "mergeMode", "sheetNames", "keep", "removed",
-                "title", "selectable", "sourceKind", "token", "finish", "visible", "row", "col", "values", "reason",
+                "title", "selectable", "columnSpecs", "sourceKind", "token", "finish", "visible", "row", "col", "values", "reason",
                 "percent", "stage", "current", "total",
             ).sorted(),
             keys.values.sorted(),

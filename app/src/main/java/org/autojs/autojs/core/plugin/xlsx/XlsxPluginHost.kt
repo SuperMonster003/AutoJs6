@@ -31,16 +31,17 @@ import java.io.Closeable
  * package answering the `org.autojs.plugin.XLSX` query with the `xlsx` category, engine and the plugin permission may be
  * selected when it declares a contract version the host understands and a `requiresHostVersion` not below
  * `XlsxIds.REQUIRED_HOST_VERSION_CODE`. The bind flags are those of the EPUB host plus `BIND_ALLOW_ACTIVITY_STARTS` (D32, D58),
- * so the plugin can show its storage permission screen while the host is in the background. Contract version 1 has no packaged
- * entry (Q20): a packaged app cannot bind the plugin.
+ * so the plugin can show its storage permission screen while the host is in the background. A packaged app binds the separate
+ * packaged entry instead ([XlsxEntry], roadmap Q20 (b), D60): `XlsxActions.PACKAGED_SERVICE_ACTION` protected by
+ * `XlsxActions.PACKAGED_PERMISSION`, as the EPUB host.
  *
  * Every opener reserves a slot of the script's [XlsxHandleRegistry] first (`TOO_MANY_HANDLES` without binding above the limit),
  * opens the handle inside a dedicated binding lease, closes the descriptors it was given after the call (the plugin duplicates
  * what it keeps) and binds the client to the registry; a client opened after the caller was cancelled is closed again.
  * zh-CN: XLSX Binder 契约的宿主封装 (3-Tally Sheet 路线图 P1.2, D29 / D32, `docs/dev/plugin-xlsx-contract.md`): 响应 `org.autojs.plugin.XLSX` 查询且带
  * `xlsx` 类别, 引擎与插件权限的任意包, 只要声明宿主能理解的契约版本, 且 `requiresHostVersion` 不低于 `XlsxIds.REQUIRED_HOST_VERSION_CODE`, 都可被选中.
- * 绑定 flags 同 EPUB 宿主并加上 `BIND_ALLOW_ACTIVITY_STARTS` (D32, D58), 以便宿主在后台时插件能显示存储授权页. 契约版本 1 没有打包应用入口 (Q20):
- * 打包应用无法绑定该插件.
+ * 绑定 flags 同 EPUB 宿主并加上 `BIND_ALLOW_ACTIVITY_STARTS` (D32, D58), 以便宿主在后台时插件能显示存储授权页. 打包应用改为绑定单独的
+ * 打包入口 ([XlsxEntry], 路线图 Q20 (b), D60): 由 `XlsxActions.PACKAGED_PERMISSION` 保护的 `XlsxActions.PACKAGED_SERVICE_ACTION`, 同 EPUB 宿主.
  *
  * 每个打开方法先在脚本的 [XlsxHandleRegistry] 中预留名额 (超出上限时不经绑定即报 `TOO_MANY_HANDLES`), 在专用绑定租约内打开句柄, 调用后关闭传入的描述符
  * (插件复制自己要保留的描述符), 再把客户端绑定到注册表; 调用方被取消之后才打开的客户端会被再次关闭.
@@ -53,8 +54,17 @@ object XlsxPluginHost {
 
     private val defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(XlsxIds.ENGINE)
 
-    private val host = AidlPluginHost(
-        action = ACTION_XLSX,
+    private val signedHost = createHost(XlsxEntry.SIGNED)
+
+    private val packagedHost = createHost(XlsxEntry.PACKAGED)
+
+    /** Whether [context] belongs to a packaged app (it binds the packaged entry). zh-CN: [context] 是否属于打包应用 (绑定打包入口). */
+    internal fun isPackaged(context: Context): Boolean = XlsxEntry.of(context) == XlsxEntry.PACKAGED
+
+    private fun hostFor(context: Context): AidlPluginHost<IXlsxPlugin> = if (isPackaged(context)) packagedHost else signedHost
+
+    private fun createHost(entry: XlsxEntry) = AidlPluginHost(
+        action = entry.serviceAction,
         category = XlsxActions.SERVICE_CATEGORY,
         tag = "XlsxPluginHost",
         moduleLabel = LABEL,
@@ -63,18 +73,18 @@ object XlsxPluginHost {
         infoReader = { proxy -> validatePluginInfo(proxy.info) },
         defaultEnabled = defaultEnabled,
         allowActivityStarts = true,
-        preBindValidator = { context, service -> validateService(context, service) },
+        preBindValidator = { context, service -> validateService(context, service, entry) },
     )
 
     suspend fun discover(context: Context, packageName: String? = null) = withContext(Dispatchers.IO) {
-        host.discover(context, packageName)
+        hostFor(context).discover(context, packageName)
     }
 
     suspend fun probe(context: Context, packageName: String): PluginInfo = withContext(Dispatchers.IO) {
-        host.probe(context, packageName)
+        hostFor(context).probe(context, packageName)
     }
 
-    fun queryServiceCount(context: Context): Int = host.queryServiceCount(context)
+    fun queryServiceCount(context: Context): Int = hostFor(context).queryServiceCount(context)
 
     /** Whether a usable plugin is selected now (`xlsx.isAvailable`). zh-CN: 当前能否选中可用的插件 (`xlsx.isAvailable`). */
     suspend fun isAvailable(context: Context): Boolean = withContext(Dispatchers.IO) {
@@ -85,7 +95,7 @@ object XlsxPluginHost {
     suspend fun getCapabilities(context: Context): Bundle = withContext(Dispatchers.IO) {
         val target = selectForCall(context)
         try {
-            host.call(context, target) { proxy -> proxy.capabilities ?: Bundle() }
+            hostFor(context).call(context, target) { proxy -> proxy.capabilities ?: Bundle() }
         } catch (t: Throwable) {
             throw XlsxPluginException(XlsxErrorMapper.fromThrowable(t, XlsxErrorMapper.Phase.OPEN), t)
         }
@@ -257,20 +267,20 @@ object XlsxPluginHost {
     private suspend fun discoveryError(context: Context, cause: Throwable): XlsxError {
         val mapped = XlsxErrorMapper.fromThrowable(cause, XlsxErrorMapper.Phase.DISCOVERY)
         if (mapped.code != XlsxErrorCodes.PLUGIN_UNAVAILABLE) return mapped
-        val packages = runCatching { host.discover(context).map { it.serviceInfo.packageName }.distinct() }.getOrDefault(emptyList())
+        val packages = runCatching { hostFor(context).discover(context).map { it.serviceInfo.packageName }.distinct() }.getOrDefault(emptyList())
         if (packages.isEmpty() || packages.any { PluginEnableStore.isEnabled(context, it, defaultEnabled) }) return mapped
         return XlsxErrorMapper.normalize(XlsxErrorCodes.PLUGIN_DISABLED, "XLSX plugin is disabled: " + packages.joinToString())
     }
 
     private suspend fun <T> lease(context: Context, target: AidlPluginHost.Discovered, block: (IXlsxPlugin) -> T): AidlPluginHost.LeasedCall<T> = try {
-        host.callWithDedicatedBindingLease(context.applicationContext, target, retryOnRemoteException = false, block = block)
+        hostFor(context).callWithDedicatedBindingLease(context.applicationContext, target, retryOnRemoteException = false, block = block)
     } catch (e: XlsxPluginException) {
         throw e
     } catch (t: Throwable) {
         throw XlsxPluginException(XlsxErrorMapper.fromThrowable(t, XlsxErrorMapper.Phase.OPEN), t)
     }
 
-    internal suspend fun selectOrThrow(context: Context): AidlPluginHost.Discovered = host.selectOrThrow(
+    internal suspend fun selectOrThrow(context: Context): AidlPluginHost.Discovered = hostFor(context).selectOrThrow(
         context = context,
         engineId = null,
         engine = XlsxIds.ENGINE,
@@ -318,17 +328,17 @@ object XlsxPluginHost {
     private fun baseContractVersion(capabilities: Bundle): Int =
         PluginCapabilityResolver.coerceLong(capabilities.get(XlsxCapabilityKeys.CONTRACT_VERSION))?.toInt() ?: 0
 
-    private fun validateService(context: Context, serviceInfo: ServiceInfo) {
+    private fun validateService(context: Context, serviceInfo: ServiceInfo, entry: XlsxEntry) {
         require(serviceInfo.exported && serviceInfo.enabled) { "XLSX plugin service is not exported and enabled" }
-        require(serviceInfo.permission == XlsxActions.PLUGIN_PERMISSION) { "XLSX plugin service must require ${XlsxActions.PLUGIN_PERMISSION}" }
+        require(serviceInfo.permission == entry.permission) { "XLSX plugin service must require ${entry.permission}" }
         val component = ComponentName(serviceInfo.packageName, serviceInfo.name)
-        require(component in queryContractServices(context, serviceInfo.packageName)) {
+        require(component in queryContractServices(context, serviceInfo.packageName, entry.serviceAction)) {
             "XLSX plugin service does not declare the required action and category"
         }
     }
 
-    private fun queryContractServices(context: Context, packageName: String): Set<ComponentName> {
-        val intent = Intent(ACTION_XLSX).apply {
+    private fun queryContractServices(context: Context, packageName: String, action: String): Set<ComponentName> {
+        val intent = Intent(action).apply {
             addCategory(XlsxActions.SERVICE_CATEGORY)
             addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
             setPackage(packageName)

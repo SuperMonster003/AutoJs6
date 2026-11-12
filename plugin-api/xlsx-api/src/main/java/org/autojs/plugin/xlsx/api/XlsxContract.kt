@@ -368,6 +368,14 @@ object XlsxContract {
     /** Boolean: rows can be selected and are reported through `onSelect`. zh-CN: 行可选中, 并经 `onSelect` 回报. */
     const val KEY_SELECTABLE = "selectable"
 
+    /**
+     * String: JSON array of viewer column specs `[{key, title, width, align}]` (roadmap Q21 (a)); `key` is a property name of
+     * object rows, or a column letter / 1-based number; `align` is `left`, `center` or `right`. Takes precedence over [KEY_COLUMNS].
+     * zh-CN: 查看器列规格的 JSON 数组 `[{key, title, width, align}]` (路线图 Q21 (a)); `key` 是对象行的属性名, 或列字母 / 1 基列号; `align` 为 `left`,
+     * `center` 或 `right`. 优先于 [KEY_COLUMNS].
+     */
+    const val KEY_COLUMN_SPECS = "columnSpecs"
+
     /** String: [SOURCE_FILE] or [SOURCE_ROWS]. zh-CN: [SOURCE_FILE] 或 [SOURCE_ROWS]. */
     const val KEY_SOURCE_KIND = "sourceKind"
 

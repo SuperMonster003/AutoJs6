@@ -32,7 +32,7 @@ through shared memory or a descriptor as UTF-8 JSON chunks (D31), so no request 
 | Viewer Activity | exported, action `org.autojs.plugin.XLSX_VIEWER_OPEN`, extra `org.autojs.plugin.xlsx.extra.SESSION_TOKEN` |
 | Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `XlsxIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P1.5 / D45) |
 | Bind flags | `BIND_AUTO_CREATE` as the EPUB host, plus `BIND_ALLOW_ACTIVITY_STARTS` on API 34+ so the plugin can show its storage authorization screen while AutoJs6 is in the background (D32, D58; the EPUB host does not set it) |
-| Packaged apps | version 1 has no packaged (in-APK) entry |
+| Packaged apps | separate entry appended to version 1 (roadmap Q20 (b), D60, as the EPUB contract): service action `org.autojs.plugin.XLSX_PACKAGED` with category `xlsx` (`XlsxActions.PACKAGED_SERVICE_ACTION`), viewer action `org.autojs.plugin.XLSX_PACKAGED_VIEWER_OPEN` (`PACKAGED_VIEWER_ACTIVITY_ACTION`), both protected by the normal permission `org.autojs.plugin.xlsx.permission.RUNTIME` (`PACKAGED_PERMISSION`) the plugin defines |
 
 Before binding, the host requires an exported and enabled service in the candidate package that declares the plugin
 permission and answers the action plus category query of its own package. The plugin info must carry engine `xlsx`,
@@ -41,6 +41,17 @@ variant `default`, an `xlsxContractVersion` inside `XlsxContract.MIN_CONTRACT_VE
 the official implementation and the missing plugin guide); the plugin center authorization and enable records decide
 which installed implementation is used. A plugin turned off in the plugin center answers `PLUGIN_DISABLED` before any
 bind.
+
+AutoJs6 itself holding `org.autojs.permission.PLUGIN` binds the signed entry above. Every other application (a packaged
+app carrying the runtime, or AutoJs6 without that permission) binds the packaged entry instead: the host requires the
+packaged service to declare `PACKAGED_PERMISSION` and answer `PACKAGED_SERVICE_ACTION` plus `xlsx`, and starts the viewer
+through the packaged viewer action (`XlsxEntry`, `XlsxViewerLauncher.action`). The host manifest requests
+`PACKAGED_PERMISSION` and lists both packaged intents in `<queries>`, so packaged apps built from it inherit them. In the
+plugin, the packaged service is a second exported service (a subclass of the signed one) and the packaged viewer an
+`activity-alias` of the viewer Activity; its caller check accepts a caller holding `PACKAGED_PERMISSION` instead of the
+host signature, and every workbook, writer, viewer session and operation it returns serves only the uid that created it.
+The literals were appended to version 1 without changing `CONTRACT_VERSION`: a plugin without the packaged entry simply
+stays invisible to packaged apps.
 
 ## V1 Binder Surface
 
@@ -221,6 +232,7 @@ Paging and streaming:
 | `split` | `planId` | - (returns the operation id) | outputs in plan order |
 | `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result` |
 | writer `addSheet` | `name`, `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
+| writer `addRows` | optional `style` (a style spec JSON for the rows of this chunk), chunk | `rowCount` (rows written so far) | appends after the last written row; the host sends a row the script adds with its own style (B.4 `addRow(values, {style})`) as a chunk of its own |
 | writer `close` | - | - (returns the operation id) | the completion carries `result` |
 
 A workbook opened in `stream` mode answers every write and `save` with `READ_ONLY`. Calls on one workbook run one at a
@@ -264,8 +276,9 @@ A run request with the wrong number of inputs or outputs fails with `INVALID_ARG
 ## Viewer Sessions
 
 1. The host checks that it is in the foreground (else `UI_REQUIRES_FOREGROUND`, without calling the plugin) and calls
-   `openViewer` with `title`, `sheet` / `sheetIndex`, `header`, `columns`, `selectable`, `password`, `displayName` and
-   `sourceKind`. With `file` the source descriptor is the workbook; with `rows` the source is null and the host sends
+   `openViewer` with `title`, `sheet` / `sheetIndex`, `header`, `columns` or `columnSpecs`, `selectable`, `password`,
+   `displayName` and `sourceKind`. `columnSpecs` (roadmap Q21 (a)) is the JSON array `[{key, title, width, align}]` a
+   script passes as `columns` objects; `key` names a property of object rows or a column (letter or 1-based number). With `file` the source descriptor is the workbook; with `rows` the source is null and the host sends
    the rows through `update` before step 3 (chunk 0 replaces the content, later chunks append).
 2. The plugin duplicates the source, mints a random token and returns the session; `getState` carries it as `token`.
 3. The host resolves the single exported Activity of the plugin package for `VIEWER_ACTIVITY_ACTION` and starts it
