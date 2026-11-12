@@ -1,6 +1,6 @@
 # 6.8.0 社区反馈处理路线图 (feedback-680)
 
-更新日期: 2026-11-12 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9; 同日 Q41 = A, Q26 = B, Q28 = B + Q50 = A, Q30 = B, Q34 = B 追加 P4.5 / P5.4 / P5.5 / P9.4 / P9.5, 共 42 条, 2026-11-06 42 / 42 全部完成; 2026-11-08 第二批 (QQ 群 2026-11-07 05:00 至 11-08 15:43 的新反馈 F22-F28): 一轮 4 题 Q57-Q60 (D13-D17) 新增 P10 / P11 / P12 / P13 共 11 条, 累计 53 条, 进度 42 / 53; 2026-11-12 P10-P12 由三个子会话完成 (Q61 / Q66 / Q71-Q74 均为 A), P13 收口由 feedback-680-p13 完成, 53 / 53 全部完成)
+更新日期: 2026-11-12 (立项: 两轮 8 题拍板 D1-D8, 23 条; 同日 Q11 新增 P7, Q12 新增 P8, Q13 / Q23 = B 追加 P3.5 / P3.6, Q17 / Q18 = B 追加 P2.6 / P4.4, Q19 = B 追加 P8.4, Q24 新增 P9; 同日 Q41 = A, Q26 = B, Q28 = B + Q50 = A, Q30 = B, Q34 = B 追加 P4.5 / P5.4 / P5.5 / P9.4 / P9.5, 共 42 条, 2026-11-06 42 / 42 全部完成; 2026-11-08 第二批 (QQ 群 2026-11-07 05:00 至 11-08 15:43 的新反馈 F22-F28): 一轮 4 题 Q57-Q60 (D13-D17) 新增 P10 / P11 / P12 / P13 共 11 条, 累计 53 条, 进度 42 / 53; 2026-11-12 P10-P12 由三个子会话完成 (Q61 / Q66 / Q71-Q74 均为 A), P13 收口由 feedback-680-p13 完成, 53 / 53 全部完成; 2026-11-12 第三批 (QQ 群 2026-11-08 15:43 至 11-12 08:38 的新反馈 F29-F38 与 F27 追加线索): 两轮 8 题 Q81-Q88 (D18-D26) 新增 P14-P21 共 24 条, 累计 77 条, 进度 53 / 77)
 
 本文是主题 feedback-680 的可执行状态表. 来源是 QQ 群 "AutoJs6 交流群" 2026-11-03 至 11-05 (v6.8.0 公开后三天) 的 106 条文字, 19 张图与 5 个视频 (导出件 `E:/tmp/AutoJs6.mht`, 不入库); 立项时逐条读过, 并对照宿主与插件源码核对了现状 (第 1 节). 它记录反馈清单与现状 (第 1 节), 维护者 2026-11-05 经两轮选择题确认的决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 待决事项, 证据, 文件地图).
 
@@ -33,10 +33,18 @@
 | P11 Shizuku 启动后服务不可用与误报 (F28, 2026-11-08 Q57 新增) | 读取 hasService / isOperational / state 时触发一次异步绑定 (轮询约 1 s 内收敛, 应用启动路径仍不绑定), 执行命令前先等 binder 最多 3 s, 错误文案先区分 "未运行 / 尚未连接" 与 "未授权"; 文档说明五个状态与推荐写法; 群回复要点 | P11.1-P11.4 勾选, 两台真机四组计时修复前后各一轮 | bek749scrwv4wo8h (22120RN86C, Android 13), QV770340J7 (XQ-DQ72, Android 13); 可选 63751f63 (OPD2413, ColorOS 15) | 1 (与 P10 并行) |
 | P12 插件设置页的插件自有设置入口 (F22, 2026-11-08 Q59 新增) | 插件中心通用设置页能打开插件自有设置页 (meta-data `org.autojs.plugin.SETTINGS_ACTION` > 官方包名映射 > LAUNCHER), 契约写进插件开发文档, 三个官方插件声明 meta-data | P12.1-P12.2 勾选, G8441 上 MCP Server 的通用设置页能进入其设置页 | BH900ASK9E (G8441, Android 9, 已装 MCP Server); 备用 QV710AF65F | 0.5 (与 P10 / P11 并行) |
 | P13 第二批收口 | 6.8.1 changelog 10 种语言核对, 本文与看板回填, 群回复汇总 (F22-F28), 全量 JVM 一次 | P13.1-P13.2 勾选 | 无 | 0.5 (P10-P12 之后) |
+| P14 卡死诊断与自愈 (F29, 2026-11-12 Q81 新增) | 找出 "6.7.0 卡死会自动重启, 6.8.0 不会" 的机制差异; 主线程看门狗在无响应时转储全部线程栈, 持续无响应自动重启并恢复 "启动时运行" 任务 (设置项可关); 下次启动提示上次是无响应被重启还是被系统冻结, 报告可导出 | P14.1-P14.4 勾选, AVD 上三个场景 6.7.0 / HEAD / 修复后各一轮, 一台真机复测 | AVD_API_33 (或自建临时 AVD) + QV710AF65F (XQ-AT72, Android 12); 可选 63751f63 (OPD2413, ColorOS 15, 与 P17 / P18 排队) | 1 |
+| P15 日志复制 (F30, 2026-11-12 Q82 新增) | 日志很多时 "复制" 不再崩溃 (按预算只复制最近部分并提示, 可导出为文件 / 分享); 日志页有多选复制 | P15.1-P15.3 勾选, AVD 与一台真机上修复前后各有证据 | AVD_API_33 + BH900ASK9E (G8441, Android 9) | 0.5 (与 P17 同一张卡) |
+| P16 打包应用里 app.launch 无效 (F32, 2026-11-12 Q85 新增) 与 F27 线索追查 (Q88) | 复现并区分包可见性 / 后台启动限制 / auto() 停脚本; 模板清单 `<queries>` 加桌面入口意图, launch 系列失败时日志写明原因; auto() 在打包应用里的表现有结论; "修改安全设置" 与打包的关系有结论 | P16.1-P16.5 勾选, AVD_API_29 / AVD_API_33 修复前后各一轮, bek749scrwv4wo8h 一轮, 968e9f18 上 F27 对照 | AVD_API_29 + AVD_API_33 (可加 AVD_API_35_16K), bek749scrwv4wo8h (22120RN86C, MIUI, Android 13), 968e9f18 (23046RP50C, HyperOS, 与 screen-capture 排队) | 1 |
+| P17 MCP "需要激活" (F35, 2026-11-12 Q83 新增) | OPD2413 上复现插件被系统停止后的状态; 开关为开时自动尝试恢复, 恢复不了时说明原因与保活设置路径 | P17.1-P17.3 勾选, OPD2413 修复前后各一轮 | 63751f63 (OPD2413, ColorOS 15) | 0.5 (与 P15 同一张卡) |
+| P18 3-Adapt A11y 调研 (F36, 2026-11-12 Q84 新增) | 回答群友的两个问题 (插件重启后是否重新写入 enabled_accessibility_services; 能否免重启微信), 写回复草稿; 可修缺陷登记待决, 本阶段不改插件代码 | P18.1-P18.3 勾选 | 63751f63 (OPD2413, ColorOS 15; P17 之后) | 0.5-1 |
+| P19 HTTP 代理小排查 (F33, 2026-11-12 Q86 = B 新增) | AVD + 本机代理下 http 模块的代理命中率与重试拦截器的影响有数据; 能复现则定位, 不能则给出追问清单 | P19.1-P19.2 勾选 | AVD_API_33 (或 AVD_API_30) | 0.5 (与 P20 同一张卡) |
+| P20 模拟器内存 AVD 长跑对照 (F34, 2026-11-12 Q87 = B 新增) | 4 小时 find 循环下宿主, system_server 与电脑端 qemu 进程的内存曲线, 有对照组 | P20.1-P20.2 勾选 | AVD_API_30 (或 AVD_API_29, 另起一个实例) | 0.5 (多为挂机, 与 P19 同一张卡) |
+| P21 第三批收口 | 6.8.1 changelog 10 种语言核对, 本文与看板回填, 群回复汇总 (F29-F38 与 F27 线索), 全量 JVM 一次 | P21.1-P21.2 勾选 | 无 | 0.5 (P14-P20 之后) |
 
-共 42 条: P1 5 条, P2 6 条 (P2.6 由 Q17 = B 追加), P3 6 条 (P3.5 / P3.6 由 Q13 / Q23 = B 追加), P4 5 条 (P4.4 由 Q18 = B 追加, P4.5 由 Q41 = A 追加), P5 5 条 (P5.4 由 Q26 = B 追加, P5.5 由 Q28 = B + Q50 = A 追加), P6 3 条, P7 3 条, P8 4 条 (P8.4 由 Q19 = B 追加), P9 5 条 (Q24 新增; P9.4 / P9.5 由 Q30 / Q34 = B 追加). 2026-11-08 第二批 11 条: P10 3 条, P11 4 条, P12 2 条, P13 2 条 (Q57-Q60 新增), 累计 53 条.
+共 42 条: P1 5 条, P2 6 条 (P2.6 由 Q17 = B 追加), P3 6 条 (P3.5 / P3.6 由 Q13 / Q23 = B 追加), P4 5 条 (P4.4 由 Q18 = B 追加, P4.5 由 Q41 = A 追加), P5 5 条 (P5.4 由 Q26 = B 追加, P5.5 由 Q28 = B + Q50 = A 追加), P6 3 条, P7 3 条, P8 4 条 (P8.4 由 Q19 = B 追加), P9 5 条 (Q24 新增; P9.4 / P9.5 由 Q30 / Q34 = B 追加). 2026-11-08 第二批 11 条: P10 3 条, P11 4 条, P12 2 条, P13 2 条 (Q57-Q60 新增), 累计 53 条. 2026-11-12 第三批 24 条: P14 4 条, P15 3 条, P16 5 条, P17 3 条, P18 3 条, P19 2 条, P20 2 条, P21 2 条 (Q81-Q88 新增), 累计 77 条.
 
-并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P9 与第二批其他卡片并行 (OPD2413 与 P3.5 / P3.6 共用, 按 locks.md 先占先用); P6 依赖全部 (含 P7 / P8 / P9). 第二批 (2026-11-08): P10 / P11 / P12 互不依赖, 设备不重叠 (P10 两个 AVD + 968e9f18; P11 bek749scrwv4wo8h + QV770340J7, 可选 63751f63; P12 BH900ASK9E), 可同时启动; 三张卡都要编译宿主, 宿主 Gradle 按 `D:/idea-projects/locks.md` 与 `C:/Users/wu2du/AppData/Roaming/Claude/side-session-notes/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` 两处登记并错开 (同一签出并行编译会撑爆共用 Kotlin 守护进程); P13 在三者之后.
+并行关系: P1 / P2 / P3 / P4 互不依赖, 设备各用一台, 可同时启动 (第一批); P5 依赖 P1 (向导入口与文案稳定后再加引导对话框与插件简介的链接); P7 与第一批并行 (AVD + 备用机, 不占第一批的设备); P8 与第一批及 P7 并行 (只用 AVD, HyperOS 真机可选); P9 与第二批其他卡片并行 (OPD2413 与 P3.5 / P3.6 共用, 按 locks.md 先占先用); P6 依赖全部 (含 P7 / P8 / P9). 第二批 (2026-11-08): P10 / P11 / P12 互不依赖, 设备不重叠 (P10 两个 AVD + 968e9f18; P11 bek749scrwv4wo8h + QV770340J7, 可选 63751f63; P12 BH900ASK9E), 可同时启动; 三张卡都要编译宿主, 宿主 Gradle 按 `D:/idea-projects/locks.md` 与 `C:/Users/wu2du/AppData/Roaming/Claude/side-session-notes/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` 两处登记并错开 (同一签出并行编译会撑爆共用 Kotlin 守护进程); P13 在三者之后. 第三批 (2026-11-12): 分五张卡, feedback-680-p14 (P14), feedback-680-p15 (P15 + P17), feedback-680-p16 (P16), feedback-680-p18 (P18), feedback-680-p19 (P19 + P20). 第一波 p14 / p15 / p16 互不依赖, 可同时启动 (设备: p14 用 AVD + QV710AF65F, p15 用 AVD + BH900ASK9E + 63751f63, p16 用 AVD + bek749scrwv4wo8h + 968e9f18); 第二波 p18 / p19 互不依赖 (p18 等 p15 释放 63751f63, p19 只用 AVD). 各卡的迭代构建在各自的宿主隔离克隆里做 (复制忽略的 `sign.properties` 与 `app/sm003.jks`, in-process Kotlin `-Xmx12001m`, 守护进程用完按 PID 结束), 改动移植回共享工作区时按两处 locks.md 排队编译一次后立即提交; 同一台 AVD 预置镜像被占用时用只读实例或自建临时 AVD (自建自删). P21 在全部之后.
 
 进度 (2026-11-06): 42 / 42 (P1 5 条, P2 6 条, P3 6 条, P4 5 条, P5 5 条, P6 3 条, P7 3 条, P8 4 条, P9 5 条), 2026-11-06 全部完成 (P6 收口由 feedback-680-p6 完成); 返工卡 feedback-680-rw2 (2026-11-05 23:4x 启动) 完成 P4.5 / P5.4 / P5.5 / P9.4 / P9.5 (P5.4 日志页点按 "去安装" 一步 00:4x 由维护者在场复测通过). 第一批卡片 P1-P4 立项当日发出; P7 同日由 Q11 新增并立即发卡片; P8 同日由 Q12 新增并立即发卡片, 当日完成; 第二批卡片 (含 P9, 由 Q24 新增) 同日晚发出.
 
@@ -44,11 +52,13 @@
 
 进度 (2026-11-12): 53 / 53, 全部完成. 第二批 11 条: P10.1-P10.3 (feedback-680-p10, 宿主 `348be4010a` / `d41b0f3c6e`, Q61 = A), P11.1-P11.4 (feedback-680-p11, 宿主 `bb15df1cfe` / `43da25f00d` / `cdfa48aa6f`, 文档 `e197296` / `7cd071e`, Q66 = A), P12.1-P12.2 (feedback-680-p12, 宿主 `6e1a8d7093` / `852f77b880` / `94d64ca169` / `ae764df791`, 文档 `2145731` / `50bcd6d`, MCP Server / 3-Shell Terminal / 3-Stove Agent 各一笔, Q71-Q74 = A), P13.1-P13.2 (feedback-680-p13, 收口); 第二批提交全部只在本地, 推送核对清单见第 5 节 P13 末尾.
 
+进度 (2026-11-12 第三批立项): 53 / 77. 第三批 P14-P21 共 24 条待启动 (第一波 p14 / p15 / p16 三张卡, 第二波 p18 / p19, 之后 p21 收口); 前两批 53 条维持已完成, 其宿主提交仍只在本地.
+
 ---
 
 ## 1. 反馈清单与现状 (基线 HEAD `88bee14242`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`; 现状在 v6.8.0 tag 上核对, 2026-11-05)
 
-编号 F1-F18 按影响面与数据风险排序. "来源" 是群友代号与日期 (2026-11-12 Q80 起群昵称与账号换成 "群友 A" 等代号, 同一人同一代号, 对照表不入库); "处理" 指向第 5 节条目或转出主题. F19-F21 为 2026-11-05 当日追加. F22-F28 为 2026-11-08 第二批: QQ 群 2026-11-07 05:00 至 11-08 15:43 的 75 条文字, 9 图 (另 1 张缺失图由维护者补发), 1 视频 (导出件见附录 D, 不入库), 现状对照 HEAD `b90c844eff` (6.8.1 / 6640) 并在 `v6.8.0` tag 上核对差异.
+编号 F1-F18 按影响面与数据风险排序. "来源" 是群友代号与日期 (2026-11-12 Q80 起群昵称与账号换成 "群友 A" 等代号, 同一人同一代号, 对照表不入库); "处理" 指向第 5 节条目或转出主题. F19-F21 为 2026-11-05 当日追加. F22-F28 为 2026-11-08 第二批: QQ 群 2026-11-07 05:00 至 11-08 15:43 的 75 条文字, 9 图 (另 1 张缺失图由维护者补发), 1 视频 (导出件见附录 D, 不入库), 现状对照 HEAD `b90c844eff` (6.8.1 / 6640) 并在 `v6.8.0` tag 上核对差异. F29-F38 为 2026-11-12 第三批: QQ 群 2026-11-08 15:43 至 11-12 08:38 的约 150 条文字, 20 图, 10 视频 (导出件见附录 D, 不入库), 现状对照 HEAD `739ac2f96e` (只读代码, 未在设备上复现; 复现归各阶段的第一条). 同批的 F27 追加线索 (群友 A 11-10 00:53 转述 "没开修改安全设置, 开了就能打包") 归 P16.4; 不立项的旁支: "一次装 22 个插件, 操作越来越复杂" 的评论, 用 Tasker 广播驱动其他平台跑脚本的分享, `auto()` 在 ui 脚本里的用法答疑 (并入 F32 群回复).
 
 | 编号 | 反馈 | 优先级 | 现状核对 | 处理 |
 | --- | --- | --- | --- | --- |
@@ -80,12 +90,22 @@
 | F26 | 3-Stone AI 用智谱模型时输出 JSON 自带围栏, 执行能过, 收尾 "完成任务" 一步因围栏报错; 上下文里加 "去掉围栏" 无效, "限制是写在源码里的" (群友 E, 11-08 10:03-10:29, 称已反馈给维护者) | 中 (插件) | 插件问题, 本主题不核对 | 转 3-stone 看板待决区 (Q60); 群回复一句说明已写 (P13.2, `feedback-680-replies-2.md` F26) |
 | F27 | 6.8.0 打包卡在 "正在创建未签名 APK", 换 2 台手机都卡; 按群友提示在抽屉授予 所有文件管理 / 修改系统设置 / 修改安全设置 后成功, 用户说缺的是修改安全设置 (群友 I, 11-08 12:20-12:37; 群友 Android 14 打包成功截图) | 高 (打包不可用) | 该步在 APK Builder 插件进程里 zip 打包 (`RemoteApkLightweightBuilder.repackageAndSign` -> `RemoteUnsignedApkWriter.write`), 宿主 `RemoteApkBuildClient.kt:248-256` 只有 12 分钟无进度超时; 代码上三项权限都不参与该步骤, 需复现定位 (嫌疑 K1-K4 见 P10) | P10 (Q58) 完成: K1 / K3 / K4 不成立 (缺所有文件访问时 6.8.0 打包到不了插件), 只有插件进程被系统暂停 (K2, SIGSTOP 模拟) 复现反馈现象, 三个环境没有自然冻结, "修改安全设置" 与打包无关; 6.8.1 以 BIND_IMPORTANT 绑定插件 (Q61 = A), 打包前预检所有文件访问, 同一步骤 90 s 无进度时提示; 宿主 `348be4010a` / `d41b0f3c6e`; 群回复 `p10-reply.md`, 汇总 `feedback-680-replies-2.md` F27 |
 | F28 | 退出 AutoJs6 重进后 `shizuku.hasService` 一直 false, 其他权限都在; 要 `auto.restart()` 两三次或去 Shizuku 页面才 true; 自行办法: 启动时运行 `new Shell({ adb: true })` 并 exec 一次后几乎不再出现 (频繁退出仍会); 另一群友 "显示授权, 但实际没权" (群友 A + 群友 J, 11-08 14:57-15:42, 含维护者补发的 `shizuku权限测试.js` 截图) | 高 (两位反馈, Shizuku 用户面广) | 用户服务只在执行命令时绑定 (`WrappedShizuku.connectedService`, 等 10 s 并重绑一次) 或授权回调时绑定, 应用启动时故意不绑 (`MainActivity.onStart:222-231` 注释: IDE Run 会反复拉起 root user-service 进程); `hasService()` = `service != null`, 轮询它不会触发绑定; binder 未送达时 `hasPermission()` 因 `checkSelfPermission` 抛异常返回 false, `connectedService` 先判 `!hasPermission()` -> 误报 "缺少 Shizuku 访问权限" (`v6.8.0` 第 304 / 336 行同); Shizuku 服务端只在应用进程进入前台时送 binder | P11 (Q57) 完成: 6.8.0 只在执行命令时绑定用户服务, 读取状态不触发, binder 未到时误报缺少权限 (P11.1: 后台拉起的进程在启动后 70-136 ms 也收到服务端发出的 binder, "只在前台送 binder" 的推测不成立); 6.8.1 读取 hasService / isOperational / state 即后台绑定 (hasService 约 2-2.5 s 为 true, Q66 = A), 命令前等 binder 最多 3 s, 先报 "未运行或尚未连接"; Redmi 22120RN86C 修复前后各一轮; 宿主 `bb15df1cfe` / `43da25f00d` / `cdfa48aa6f`, 文档 `e197296` / `7cd071e`; 群回复 `p11-reply.md`, 汇总 `feedback-680-replies-2.md` F28 |
+| F29 | 6.8.0 起 AutoJs6 卡死后不再自动重启, 要手动打开 AutoJs6 页面才重启, 有时卡一整晚; 息屏一段时间后概率大; "以前卡死就自动重启" (群友 A, 11-10 00:48 至 11-11 08:17; 视频: 脚本悬浮窗倒计时 10 秒不变, 日志停在 33 分钟前, 打开 AutoJs6 后黑屏并重新启动, "启动时运行" 任务重跑) | 高 (无人值守场景停摆) | 宿主没有主线程看门狗, 也没有卡死后自动重启; `tool/CrashHandler.kt:36-68` 主线程崩溃后停无障碍服务, 开崩溃报告页, 交回系统处理器 (`29d5eaf75b`, db-downgrade P1.5, v6.7.0..v6.8.0 之间唯一相关改动), 非主线程异常被吞 (`:46-48`); ForegroundService / AppForegroundService 在两个 tag 之间 0 改动; "以前会自动重启" 的机制未确认 (可能是系统判 ANR 杀进程后由无障碍服务 / 前台服务拉起), 视频里的现象也可能是进程被系统整体冻结 | P14 (Q81 = A): 回归对照 + 看门狗转储 + 自动重启 + 启动提示 |
+| F30 | 日志页右上角 "复制" (全部日志) 在日志很多时崩溃; 希望能多行自由复制 (群友 E, 11-10 00:42-00:50) | 中 | `menu_console.xml:7` -> `ui/log/LogActivity.kt:155` -> `core/console/ConsoleImpl.kt:353` copyAll 把全部条目 (缓冲上限 4096 条, `:1252`) 拼成一个字符串 (`:123`) 一次 `setPrimaryClip` (`util/ClipboardUtils.kt:15`), 出异常才回退为最近条目 (上限 2^19 字符, `:78`, `:374-380`), 回退后的体积仍可能超过 Binder 上限; 单条只有 `console_view_item.xml:5` textIsSelectable | P15 (Q82 = A): 修崩溃 (按预算复制最近部分 + 导出 / 分享) + 多选复制 |
+| F31 | 日志提示 "见 开发者选项 > 内存诊断", 但找不到入口 (群友 G, 11-09 12:36; 群友 A 同; 群友截图里的说明句为 "设置 > 关于 > 开发者选项 > 内存诊断") | 低 (HEAD 已修) | HEAD 已落地: 设置页 "开发者" 分类显示 "开发者选项" 入口 (`res/xml/fragment_preferences.xml:426-436`, `d413d43fab`, 2026-11-05; v6.8.0 只能在关于页长按图标进入), 日志里的路径可点按直达 (`ConsoleView.kt:696-712`), 6.8.1 changelog 已有两条; 截图里的说明句在文档站 `api/*.md` 未找到出处 | 不立项 (D26), 群回复说明 6.8.0 的入口 (关于页长按图标) 与 6.8.1 的改动; 说明句出处在 P21.2 核对 |
+| F32 | 打包后的应用里 `app.launch` / `launchPackage` / `launchApp` 无效, 未打包时正常 (外版三星, 模拟器, 红米 K30); 两行脚本 `auto(); app.launch("org.telegram.messenger.web")` 也不行; 首行加 `auto()` 报错或界面不显示; 群友改用点桌面图标绕过 (群友 L, 11-10 00:22 至 11-11 16:46, 附打包页权限截图) | 高 (打包应用基础能力) | `runtime/api/AppUtils.kt:64-70` 取不到 launch intent 时返回 false, 异常被 runCatching 吞掉, 无日志; 打包页默认权限 (`project/ProjectConfig.java:56-69`) 不含 QUERY_ALL_PACKAGES, APK Builder 模板 `RemoteApkManifestEditor.java:185-190` 删掉未勾选的权限; 模板 (宿主 inrt 变体) 清单 `<queries>` (`:44-235`) 只列插件包, 没有 LAUNCHER 意图; 推断默认打包的应用在 Android 11+ 上看不到其他应用, launch 静默返回 false (未复现; 群友的模拟器像 Android 9, 该推断不覆盖, 需另查). `auto()`: `AccessibilityTool.kt:151` -> `A11yServiceController.kt:171-200`, 超时抛 ScriptException 停脚本, 无打包应用专门分支 | P16 (Q85 = A): 复现 + `<queries>` 加桌面入口 + 失败原因写日志 + `auto()` 结论 |
+| F33 | HTTP 请求走代理网络时经常失败或走直连, 其他脚本平台正常 (群友 L, 11-10 16:58) | 低 (信息不足) | `core/http/MutableOkHttp.kt:21-33` 用默认 Builder (未设 proxy / proxySelector, 跟随系统代理), 自定义重试拦截器对非 2xx 重发 (`:35-50`); 三项超时默认 30 s (`modules/http/RequestBuilder.kt:56-59`); 脚本传入的 client 选项可设 proxy; 不知道群友用的 API, 代理类型, 宿主还是打包应用 | P19 (Q86 = B): AVD + 本机代理小排查, 复现不了则给追问清单 |
+| F34 | 模拟器 (电脑端任务管理器显示 VirtualBox Headless Frontend) 上每 500 ms 循环 `className(...).packageName(pkg).find()`, 几小时后个别模拟器的电脑端进程涨到 10 多 GB, 模拟器内宿主 PSS 142.5 MB / 剩余 2714 MB 正常; 同逻辑的 lua 平台无此现象 (群友 L, 11-11 23:35, 两张任务管理器截图: 一个实例 1650 MB -> 2418 MB) | 低 (信息不足, 增长可能在脚本之外) | 未核对代码; 模拟器内宿主内存正常, 增长在电脑端虚拟机进程; 不知道模拟器品牌与版本 | P20 (Q87 = B): 官方 AVD 上 4 小时长跑对照 (与 VirtualBox 系模拟器可能不可比) |
+| F35 | MCP 过一会自动关闭并显示 "需要激活", "空闲时自动关闭" 已关 (群友 K, 11-08 21:54; 维护者在群里问是否 ColorOS, 未答) | 中 | "需要激活" = `core/plugin/mcp/McpServerUiState.kt:30` ACTIVATION_REQUIRED, 条件是插件包带 FLAG_STOPPED (`McpServerPluginInspector.kt:56`), 即插件被系统或用户强行停止; 插件 "空闲时自动停止" 默认 0 = 关闭 (`ServerConfig.kt:41`, `McpServerRuntime.kt:262-289`); "运行中 -> 需要激活" 的重新判定点未找到 | P17 (Q83 = A): OPD2413 复现 + 自动恢复 + 原因与保活路径说明 |
+| F36 | 3-Adapt A11y (一加 PLC110, ColorOS 16 / Android 16): 插件被系统回收后微信控件树取不到, 只重启插件无效, 须重启微信; 问 (1) 插件重启后是否真的重新进入 enabled_accessibility_services, (2) 能否免重启微信触发重新校验 (群友 E, 11-10 00:58; 维护者答 "改天仔细看") | 中 (插件) | 仓库 `AutoJs6-Plugin-Three-Adapt-A11y`: 服务类名有意借用 `com.google.android.accessibility.selecttospeak.SelectToSpeakService` (manifest `:120-124`, README `:112`); 重写 enabled_accessibility_services 在 `EnabledServicesStores.kt:20/34/51` (WRITE_SECURE_SETTINGS / root / Shizuku), `CompatServiceSync.kt:49-62` 由 JobScheduler 与宿主广播触发, 三种能力都没有就不写; README 已有 "已知限制" (`:84-91`) 与常见问题 (`:132-134`) | P18 (Q84 = A): 调研卡 (代码走查 + OPD2413 验证 + 回复草稿), 本阶段不改插件代码 |
+| F37 | 3-Stone AI 本地模型写 JSON 不稳, 希望单独优化 (给了提示词示例); 维护者在群里另提: 下载前提示本地模型的 "可用性" (内存要求) (群友 E, 11-10 01:06-01:08) | 插件 | 不属宿主, 未核对 | 转 3-stone 看板待决区 (D26) |
+| F38 | 3-Macaw Speech: `speech.recognize` 只返回整段起止时间, 想要单字时间戳以拼接分段识别; `speech.listen` 在其他应用录音时后台无法识别, 群友自己用分段录音 + recognize 绕过 (群友 A, 11-09 17:09-18:33) | 插件 | 不属宿主, 未核对 | 转 3-macaw 看板待决区 (D26) |
 
 正面反馈 (供 changelog 与文档措辞参考): 唤醒词场景 "爽爆了", 新向导 "现在这么牛逼了吗". 群友自发的绕过方法 (浏览器下载 APK, 复制链接, 多刷几次) 是 P1.2 兜底入口的直接依据.
 
 ---
 
-## 2. 固定决策 (2026-11-05 两轮 8 题 D1-D12; 2026-11-08 一轮 4 题 D13-D17; 不再重新讨论)
+## 2. 固定决策 (2026-11-05 两轮 8 题 D1-D12; 2026-11-08 一轮 4 题 D13-D17; 2026-11-12 两轮 8 题 D18-D26; 不再重新讨论)
 
 | 编号 | 决策 | 说明 |
 | --- | --- | --- |
@@ -106,6 +126,15 @@
 | D15 | F22 新增 P12 (2026-11-08 Q59 = A): 通用设置页按 meta-data `org.autojs.plugin.SETTINGS_ACTION` > 官方包名映射 > LAUNCHER 打开插件自有设置页, 契约写进插件开发文档, MCP Server / Terminal / Stove 声明 meta-data (只本地提交, 不为此发版) | 未采用只映射官方三件套 (B) / MCP Server 加 LAUNCHER 别名 (C). |
 | D16 | F23 不立项 (用户代码); F24 只群回复 (抽屉 "投影媒体权限") 并在 screen-capture 看板记一行; F25 / F26 转 3-stone 看板待决区 (2026-11-08 Q60 = A) | 本主题不改 3-Stone AI 仓库, 不在本主题加文档条目. |
 | D17 | 第二批的多语言按 `.claude/rules/all-languages.md` 一次写全: strings 11 个 values 目录, 6.8.1 changelog `.changelog/lang_*.json` 10 种语言并重新生成 Markdown, 文档按仓库已有语言集合 | 取代 D7 / D9 里 "只写 zh-Hans, 其他由维护者同步" 的写法 (2026-11-05 起的规则); 宿主仍只本地提交不推送, 提交信息的 attribution 行由仓库钩子处理. |
+| D18 | F29 新增 P14 (2026-11-12 Q81 = A): 先在 AVD 上对比 6.7.0 与 HEAD, 找出 "以前卡死会自动重启" 的机制; 宿主加主线程看门狗, 约 10 s 无响应时把全部线程栈写入报告, 持续无响应 (默认约 60 s) 自动重启并恢复 "启动时运行" 任务, 设置项可关; 下次启动提示上次是无响应被重启还是被系统冻结, 报告可导出 | 未采用只做诊断 (B) / 只查回归 (C) / 暂缓 (D). 进程被系统整体冻结时进程内看门狗也停, 只能事后识别并提示, 不承诺自愈; 要防重启风暴. |
+| D19 | F30 新增 P15 (2026-11-12 Q82 = A): "复制" 超过剪贴板安全预算时只复制最近部分并提示, 另加 "导出为文件 / 分享"; 日志页加多选模式 (长按进入, 勾选多条后复制所选) | 未采用只修崩溃 (B). 跨条目的自由文本选择不做, 以多选代替. |
+| D20 | F35 新增 P17 (2026-11-12 Q83 = A): 在 OPD2413 上强行停止 MCP Server 插件复现; 开关为开时自动尝试恢复 (复用已有的唤醒重绑), 恢复不了时在 "需要激活" 处说明原因 (被系统强行停止) 与保活设置路径 | 未采用只回复 (B) / 暂缓 (C). 只改宿主, 不为此发 MCP Server 新版. |
+| D21 | F36 新增 P18 调研 (2026-11-12 Q84 = A): 一个子会话读 3-Adapt A11y 代码, 在 OPD2413 (ColorOS 15, 不是群友的 16) 上强行停止插件后核对重新启用与控件树恢复, 回答群友的两个问题并写回复草稿 | 未采用只回复 (B) / 另立主题 (C). 本阶段不改插件代码; 确属插件可修的缺陷登记待决, 另行出题. 微信侧的校验不可控, 结论可能只是解释与建议. |
+| D22 | F32 新增 P16 (2026-11-12 Q85 = A): 先在 AVD 复现; 确认是包可见性时, 模板清单 `<queries>` 加 MAIN / LAUNCHER 意图 (带桌面图标的应用对打包应用可见), 不默认勾选 QUERY_ALL_PACKAGES; `app.launch` 系列失败时日志写明原因 | 未采用默认勾选 QUERY_ALL_PACKAGES (B, Google Play 对该权限有审核限制) / 两者都做 (C). APK Builder 模板随宿主更新, 发版归维护者. 复现结论不是包可见性时, 修法由子会话登记待决. |
+| D23 | F33 新增 P19 小排查 (2026-11-12 Q86 = B, 非推荐项): AVD + 本机 HTTP 代理, 测 `http.get` / `request` 在系统代理与 client 选项代理下的命中率, 以及重试拦截器的影响 | 未采用群里追问暂不立项 (A, 推荐). 约 0.5 会话, 可能复现不了; 复现不了时产出追问清单. |
+| D24 | F34 新增 P20 AVD 长跑对照 (2026-11-12 Q87 = B, 非推荐项): AVD 上跑 4 小时同样的 find 循环, 记录宿主 PSS, system_server 与电脑端 qemu 进程内存 | 未采用群回复不立项 (A, 推荐). 官方 AVD 与群友的 VirtualBox 系模拟器不同, 结论可能不可比; 多为挂机. |
+| D25 | F27 追加线索做小追查 (2026-11-12 Q88 = B, 非推荐项), 并入 P16 (P16.4): 读授予 "修改安全设置" 后宿主会做的事与打包流程的交点, 在 968e9f18 (HyperOS) 上对比授予前后的打包表现 | 未采用不再追查 (A, 推荐) / 暂缓 (C). 第二批 P10 的结论 (与该权限无关) 在有反证之前仍然成立. |
+| D26 | F31 不立项, 只群回复 (HEAD 已落地: `d413d43fab` 设置页 "开发者" 分类与可点按的路径); F37 转 3-stone 看板待决区, F38 转 3-macaw 看板待决区 (按 D2 / D16 的先例, 调度会话 2026-11-12 登记, 未出题, 维护者可改); 第三批的多语言沿用 D17, 宿主改动进 6.8.1, 只本地提交 | 本主题不改 3-Stone AI 与 3-Macaw Speech 仓库. |
 
 ---
 
@@ -250,10 +279,72 @@
 - AutoJs6-Plugin-Three-Shell-Terminal (master, 领先 1 笔): `5dac1a9` (同上).
 - AutoJs6-Plugin-Three-Stove-Agent (master, 领先 9 笔): `ab3153be` (导出 alias `.ui.HostSettingsEntry`, 随下个版本发布); 其余 8 笔不属第二批 (其中 `356860ab` / `e2f8408b` 是第一批 P3.6, 其他属 3-stone 等主题).
 
+### P14 卡死诊断与自愈 (F29; AVD_API_33 或自建临时 AVD + QV710AF65F (XQ-AT72, Android 12), 可选 63751f63 (OPD2413, ColorOS 15); 2026-11-12 Q81 新增)
+
+背景: 群友 A 称 6.8.0 起 AutoJs6 卡死后不再自动重启, 手动打开 AutoJs6 页面才重启 (视频: 悬浮窗倒计时不动, 日志停在 33 分钟前, 打开后黑屏并重新启动, "启动时运行" 任务重跑), 息屏一段时间后概率大. 宿主没有主线程看门狗; v6.7.0..v6.8.0 之间唯一相关改动是 `CrashHandler` 主线程崩溃后交回系统处理器 (`29d5eaf75b`). 两种可能: H1 主线程被脚本或宿主代码阻塞 (6.7.0 时系统判 ANR 杀进程后被服务拉起, 6.8.0 某处改变了这条链); H2 息屏后整个进程被系统冻结 (cached app freezer / 厂商冻结), 打开页面时解冻并被判 ANR. 进程内看门狗只对 H1 有效, 对 H2 只能事后识别.
+
+- [ ] P14.1 回归对照: 在 AVD 上分别安装 v6.7.0 release 与 HEAD debug, 各跑三个场景: (a) 一个 "启动时运行" 的脚本在 UI 线程死循环, 宿主在后台且息屏; (b) 同 (a), 宿主在前台; (c) `kill -STOP` 宿主进程 10 分钟后 `kill -CONT` (模拟冻结). 记录系统是否判 ANR 与耗时, 进程被杀后是否被重新拉起 (无障碍服务 / 前台服务 / 其他), "启动时运行" 任务是否重跑. 验收: 证据 `docs/feedback-680/evidence/p14.1-<AVD>-<构建号>-<日期>.md` 写出两版在三个场景的差异, 以及 "以前会自动重启" 靠的是哪条机制 (或写明两版没有差异); 复测脚本 `tools/feedback-680/hang_recovery_check.py` (输出只留每项通过 / 失败与关键数值).
+- [ ] P14.2 看门狗与线程栈转储: 守护线程约 1 s 一次心跳并向主线程投探针; 主线程 10 s 未响应时把全部线程栈, 运行中的脚本, 最近一条日志的时间写入应用私有目录 `hang-reports/` (只保留最近 5 份); 心跳间隔出现跳变时记为 "进程曾被冻结 / 挂起 N 秒" (用 `elapsedRealtime` 与 `uptimeMillis` 之差排除设备深睡). 调试器附加时不触发. 验收: JVM 单测 (可注入时钟) 覆盖无响应判定, 冻结识别, 深睡排除, 报告轮换; AVD 场景 (a) / (b) 产生报告且含主线程栈, 场景 (c) 恢复后有冻结记录; 新增的静态引用登记到静态引用守卫 (内存门禁不回归); 看门狗自身的耗电与耗时有数值 (每次心跳的开销).
+- [ ] P14.3 自动重启: 主线程持续无响应超过阈值 (默认 60 s) 时, 先落盘报告再重启进程并恢复 "启动时运行" 任务, 重启路径按 P14.1 的结论选 (恢复 6.7.0 的机制或自行重启). 设置项 "无响应时自动重启" 默认开, 阈值可选 (如 30 / 60 / 120 s); 防重启风暴 (如 10 分钟内最多 2 次, 超过后只记录不重启). 验收: AVD 场景 (a) 在阈值 + 15 s 内重启且任务重跑, 关闭设置项后不重启, 连续触发时风暴保护生效; 新字符串 11 个 values 目录写全; 一台真机 (QV710AF65F) 复测一轮; 正常使用时无误触发 (跑一遍现有的设备冒烟脚本或长按断点等合理的主线程短暂停顿场景并写明结果).
+- [ ] P14.4 启动提示, 报告入口与文案: 下次启动时提示一次上次的情况 ("上次因无响应被自动重启" 或 "上次曾被系统冻结 N 分钟"), 开发者选项的诊断报告处加 "无响应报告" (查看 / 分享); 6.8.1 changelog 10 种语言并重新生成; 文档站设置页说明按仓库已有语言写全; 群回复要点写进共享笔记 `p14-reply.md` (含请群友 A 升级后回传报告, 以及系统冻结时该怎么设置电池 / 后台策略). 验收: `generate_markdown.py --check` 与翻译检查通过 (失败只因积压时写明是积压), `ApplicationTextPunctuationTest` 通过, 提示只出现一次.
+
+### P15 日志复制 (F30; AVD_API_33 + BH900ASK9E (G8441, Android 9); 2026-11-12 Q82 新增; 与 P17 同一张卡)
+
+背景: 日志页 "复制" 把最多 4096 条拼成一个字符串一次写入剪贴板 (`ConsoleImpl.copyAll`), 出异常才回退为最近条目 (上限 2^19 字符), 回退后的体积仍可能超过 Binder 上限; 单条只有系统文本选择. 维护者在群里答应修复制全部, 跨控件自由选择难做, 以多选代替 (D19).
+
+- [ ] P15.1 复制全部不再崩溃: 先在 AVD 上灌满 4096 条长日志复现并记录异常 (类型与栈); 改为按字节预算从最新往回取 (预算以实测的安全值为准, 约 256 KB 量级), 超出时提示 "已复制最近 N 条" 并提供 "导出为文件 / 分享" (导出全部日志). 验收: 修复前后证据 `p15.1-<AVD>-<构建号>-<日期>.md`; JVM 单测覆盖预算裁剪 (多字节字符, 单条超过预算, 空日志); AVD_API_33 与 BH900ASK9E 上 4096 条长日志各复制 5 次不崩溃; 导出的文件内容与日志一致.
+- [ ] P15.2 多选复制: 长按日志条目进入多选模式, 工具栏显示已选数量, 提供全选 / 复制 / 分享, 返回键退出. 验收: 与单条的文本选择及可点按的链接 (内存诊断路径, "去安装") 不冲突; 多选期间有新日志进入时选中状态不乱; 所选内容同样受 P15.1 的预算保护; 新字符串 11 个 values 目录写全; AVD 与一台真机的证据 (复测脚本或逐步记录).
+- [ ] P15.3 changelog 与群回复: 6.8.1 changelog 10 种语言并重新生成, 检查通过; 群回复要点写进共享笔记 `p15-reply.md`.
+
+### P16 打包应用里 app.launch 无效与 F27 线索追查 (F32, F27; AVD_API_29 + AVD_API_33 (可加 AVD_API_35_16K) + bek749scrwv4wo8h (22120RN86C, MIUI, Android 13) + 968e9f18 (23046RP50C, HyperOS, Android 15); 2026-11-12 Q85 / Q88 新增)
+
+背景: 群友 L 反馈打包后的应用里 `app.launch` / `launchPackage` / `launchApp` 无效, 未打包时正常. 读代码的推断是包可见性: 打包时未勾选的权限被从清单删掉, 默认不勾 QUERY_ALL_PACKAGES, 模板清单的 `<queries>` 没有桌面入口意图, Android 11+ 上取不到启动意图且 `AppUtils` 静默返回 false. 群友的环境里有一台像 Android 9 的模拟器, 该推断不覆盖, 另两个嫌疑是后台启动限制 (MIUI "后台弹出界面") 与首行 `auto()` 在打包应用里等不到无障碍服务而停脚本. F27 追加线索 ("没开修改安全设置, 开了就能打包") 按 D25 做小追查.
+
+- [ ] P16.1 复现: AVD_API_29 与 AVD_API_33 上用 HEAD debug 宿主 + APK Builder 插件以默认权限打包两行脚本, 记录 `launch` / `launchPackage` / `launchApp` / `getPackageName` / `getAppName` / `isInstalled` 的返回值与 logcat; 首行 `auto()` 与 `auto.waitFor()` 在打包应用里的表现 (未开无障碍, 已开无障碍); 打包应用在后台时调用 launch. 验收: 证据 `p16.1-<AVD>-<构建号>-<日期>.md` 区分 "包可见性", "后台启动限制", "auto() 停脚本" 各在哪些 API 级别成立; 复测脚本 `tools/feedback-680/packaged_launch_check.py`.
+- [ ] P16.2 修复 (D22): 包可见性成立时, inrt 清单的 `<queries>` 加 MAIN / LAUNCHER 意图; `AppUtils` 的 launch 系列在失败路径写日志说明原因 (未安装 / 当前应用看不到该包 / 没有启动入口 / 被系统拦截), 返回值不变; 打包页 QUERY_ALL_PACKAGES 的说明补上用途 (需要操作没有桌面图标的应用时勾选). 验收: 修复后在 P16.1 的环境上以默认权限打包, launch 系列全部成功; bek749scrwv4wo8h 一轮; JVM 单测覆盖失败原因的判定; 老模板打的包 (无 `<queries>` 入口) 运行时的日志给出可操作的提示; APK Builder 模板仓库的改动只本地提交 (发版归维护者), 新字符串 11 个 values 目录写全. P16.1 的结论不是包可见性时, 不照此修, 把修法登记为待决.
+- [ ] P16.3 `auto()` 在打包应用里: 按 P16.1 的结论, 属于缺陷就修 (例如报错文案不清, 界面不显示), 属于预期就在文档与群回复里写明正确写法 (ui 脚本里的用法, `auto.waitFor()` 与权限引导). 验收: 结论与依据写进证据; 改了代码时有修复前后对照与单测.
+- [ ] P16.4 F27 小追查 (D25): 列出授予 WRITE_SECURE_SETTINGS 后宿主行为会变化的全部代码点及其与打包流程的交点 (自动启用无障碍, 写系统设置等); 在 968e9f18 上全新安装宿主与 APK Builder 插件, 对比未授予 / 已授予各打包 3 次, 记录耗时与是否停在 "正在创建未签名 APK". 验收: 证据 `p16.4-968e9f18-<构建号>-<日期>.md` 给出结论 (有关 / 无关 / 间接相关) 与依据; 有关时登记修复条目与待决, 不在本条直接扩大范围.
+- [ ] P16.5 changelog 与群回复: 6.8.1 changelog 10 种语言并重新生成, 检查通过; 群回复要点写进共享笔记 `p16-reply.md` (F32 的原因与升级后的做法, 6.8.0 上的临时办法 (打包时勾选 QUERY_ALL_PACKAGES), `auto()` 的正确写法, F27 线索的结论).
+
+### P17 MCP "需要激活" (F35; 63751f63 (OPD2413, ColorOS 15); 2026-11-12 Q83 新增; 与 P15 同一张卡)
+
+背景: 群友 K 称 MCP 过一会自动关闭并显示 "需要激活", "空闲时自动关闭" 已关. 宿主在插件包带 FLAG_STOPPED (被系统或用户强行停止) 时显示该状态 (`McpServerPluginInspector.kt:56`), 多见于厂商后台清理; 群友没有回答系统型号. 宿主已有 `PluginAutoWake` 与 MCP 的 Rebind 模式 (见 ColorOS 自动唤醒的既有提交), 但 "运行中 -> 需要激活" 这条路径是否触发它们未确认.
+
+- [ ] P17.1 复现: OPD2413 上启用 MCP Server 并保持运行, 分别用 `am force-stop`, 最近任务里划掉插件, 系统的后台清理三种方式停止插件; 记录抽屉开关与设置页的状态变化, 宿主是否自动重绑, 重新判定 "需要激活" 的代码点. 验收: 证据 `p17.1-63751f63-<构建号>-<日期>.md` 写出三种方式各自的结果与判定点 (文件与行号).
+- [ ] P17.2 改进 (D20): 开关为开且不是用户在宿主里主动关闭时, 检测到插件被停止后自动尝试恢复一次 (复用 PluginAutoWake / Rebind, 带退避, 不循环唤醒); 恢复不了时在 "需要激活" 处显示原因 (被系统强行停止) 与保活建议的入口 (自动启动, 后台锁定等, 按已有的引导文案). 验收: OPD2413 上修复前后对照 (三种停止方式各一轮); JVM 单测覆盖状态判定与退避; 原有的 MCP / 插件中心单测与设备用例不回归; 新字符串 11 个 values 目录写全.
+- [ ] P17.3 changelog 与群回复: 6.8.1 changelog 10 种语言并重新生成, 检查通过; 群回复要点写进共享笔记 `p17-reply.md` (原因, 保活设置, 6.8.1 的改动).
+
+### P18 3-Adapt A11y 调研 (F36; 63751f63 (OPD2413, ColorOS 15), 在 P17 之后; 2026-11-12 Q84 新增)
+
+背景: 群友 E (一加 PLC110, ColorOS 16 / Android 16) 称 3-Adapt A11y 被系统回收后微信控件树取不到, 只重启插件无效, 须重启微信. 插件靠 WRITE_SECURE_SETTINGS / root / Shizuku 重写 enabled_accessibility_services, 三种能力都没有就不写; 服务类名有意借用系统朗读服务的类名. 本阶段只调研并回答, 不改插件代码 (D21).
+
+- [ ] P18.1 代码走查: 读 `AutoJs6-Plugin-Three-Adapt-A11y` 里 "被回收 -> 重新启用" 的全部路径 (`CompatServiceSync`, `EnabledServicesStores`, JobScheduler 与宿主广播的触发条件), 回答: 插件重启后是否真的把服务写回 enabled_accessibility_services, 三种写入能力各自的前提, 借用类名是否带来系统侧的限制. 验收: 结论写进共享笔记 `p18-notes.md`, 每条带文件与行号.
+- [ ] P18.2 设备验证: OPD2413 上强行停止插件后, 记录 `settings get secure enabled_accessibility_services`, `dumpsys accessibility` 里的绑定状态, 以及一个普通应用的控件树能否取到 (恢复前, 插件重启后, 目标应用重启后). 验收: 证据 `p18.2-63751f63-<日期>.md` (放 `docs/feedback-680/evidence/`); 微信未安装或未登录时写明未覆盖, 不为此登录账号; ColorOS 15 与群友的 16 的差异写明.
+- [ ] P18.3 回复草稿与缺陷登记: 共享笔记 `p18-reply.md` 回答群友的两个问题 (是否重新进入 enabled_accessibility_services; 能否免重启微信), 给出可操作的建议 (授予哪种写入能力, 保活设置); 确属插件可修的缺陷时登记待决 (问题, 选项, 返工量), 由调度会话出题. 验收: 草稿与待决登记齐全, 插件仓库无改动.
+
+### P19 HTTP 代理小排查 (F33; AVD_API_33 或 AVD_API_30; 2026-11-12 Q86 = B 新增; 与 P20 同一张卡)
+
+背景: 群友 L 称 HTTP 请求走代理时经常失败或走直连, 其他脚本平台正常; 没说是哪个 API, 哪种代理, 是否打包应用. http 模块用默认 OkHttp (跟随系统代理), 另有一个对非 2xx 响应重发的拦截器 (`MutableOkHttp.kt:35-50`).
+
+- [ ] P19.1 排查: AVD + 本机 HTTP 代理 (记录每个请求是否经过代理), 场景: 系统全局代理, 脚本 client 选项指定代理, 代理中途不可用再恢复, 代理返回 407 / 502; `http.get` / `http.post` / `http.request` 各约 200 次, 统计走代理 / 直连 / 失败的次数, 并对比关闭重试拦截器的结果. 验收: 证据 `p19.1-<AVD>-<构建号>-<日期>.md` 与复测脚本 `tools/feedback-680/http_proxy_check.py`; 能复现直连或异常失败时定位到代码并登记修复条目与待决 (不在本条直接改行为); 不能复现时写出追问清单 (API, 代理类型, 是否打包应用, 最小脚本).
+- [ ] P19.2 群回复: 共享笔记 `p19-reply.md` 写结论, 追问清单与指定代理的脚本写法.
+
+### P20 模拟器内存 AVD 长跑对照 (F34; AVD_API_30 或 AVD_API_29, 另起一个实例; 2026-11-12 Q87 = B 新增; 与 P19 同一张卡)
+
+背景: 群友 L 的模拟器 (电脑端显示 VirtualBox Headless Frontend) 上每 500 ms 循环 `className(...).packageName(pkg).find()`, 几小时后个别实例的电脑端进程涨到 10 多 GB, 模拟器内宿主 PSS 与剩余内存正常. 官方 AVD (qemu) 与 VirtualBox 系模拟器不同, 对照只能回答 "宿主或系统服务是否持续涨", 不保证可比 (D24).
+
+- [ ] P20.1 长跑: AVD 上以每 500 ms 一次的 `className("android.widget.Button").packageName(pkg).find()` 循环跑 4 小时, 每 5 分钟采样宿主 PSS / Java 堆 / Native 堆, system_server PSS, MemAvailable, 以及电脑端 qemu 进程的工作集; 另跑一段不运行脚本的空闲基线作对照 (时长写明). 验收: 证据 `p20.1-<AVD>-<构建号>-<日期>.md` 含采样表与结论 (宿主泄漏 / 系统服务泄漏 / 虚拟机侧缓存 / 未复现), 采样脚本 `tools/feedback-680/emulator_memory_soak.py`; 发现宿主或无障碍节点泄漏时登记修复条目与待决.
+- [ ] P20.2 群回复: 共享笔记 `p20-reply.md` 写结论与追问 (模拟器品牌与版本, 停掉脚本后是否回落, 加清理后的结果).
+
+### P21 第三批收口 (P14-P20 之后)
+
+- [ ] P21.1 6.8.1 changelog 核对: P14-P17 的条目 10 种语言齐全且位置与简体中文对应, 生成的 README / CHANGELOG*.md 已更新, `generate_markdown.py --check` 与翻译检查通过 (失败只因此前积压时写明是积压); 新条目 0 全角标点 (`ApplicationTextPunctuationTest`).
+- [ ] P21.2 本文与看板回填 (阶段总览进度 77 / 77, 附录 A-D, 第 1 节 "处理" 列, 第三批未推送提交清单), 群回复汇总 `feedback-680-replies-3.md` (F29-F38 与 F27 线索: 含 F31 已落地的说明与截图里说明句的出处核对, F37 / F38 已转出的一句说明), 全量 JVM 单测一次并把失败归属写明.
+
 
 ---
 
-## 附录 A. 决策记录 (2026-11-05 两轮选择题; 2026-11-08 第二批一轮 4 题 Q57-Q60)
+## 附录 A. 决策记录 (2026-11-05 两轮选择题; 2026-11-08 第二批一轮 4 题 Q57-Q60; 2026-11-12 第三批两轮 8 题 Q81-Q88)
 
 | 题 | 问题 | 选项 | 维护者选 |
 | --- | --- | --- | --- |
@@ -279,12 +370,22 @@
 | Q61 | (feedback-680-p10) P10.2 (a) 根因修复的范围 (三个测试环境都没有自然冻结插件进程) | A 只在绑定 APK Builder 插件时加 BIND_IMPORTANT, 配合 90 s 提示 (推荐, 已先行 `348be4010a`) / B 打包期间宿主另开前台服务 / C APK Builder 插件侧开前台服务并发新版 | A, 2026-11-12 10:2x 维护者选 "保持现状 (推荐, 已实施)" -> P10.2 |
 | Q66 | (feedback-680-p11) P11.2 (a) 验收 "hasService 约 1 s 内变 true" 达不到 (用户服务进程启动要 2.2-2.4 s) | A 验收改为 "读取到可用后 1 s 内发起绑定, hasService 约 2-2.5 s 为 true" (推荐, 已先行) / B 收到 binder 且已授权即绑定 (推翻 D13 的应用启动路径不绑定) | A, 2026-11-12 10:2x 维护者选 "保持现状 (推荐, 已实施)" -> P11.2 |
 | Q80 | (调度会话, 2026-11-12) 本文第 1 节与正文里的群昵称与 QQ 号是否匿名化 | 选项见看板待决区 Q80 | 匿名化并新提交, 2026-11-12 10:5x: 群昵称与账号换成 "群友 A" - "群友 J" (10 人, 14 行; 另改第 1 节与第 4 节的两句说明), 同一人同一代号, 对照表只在第二批共享笔记 `q80-alias-map.md`, 不入库; 旧提交历史里仍有原文, 是否在推送前整理历史由维护者推送时决定 |
+| Q81 | (第三批, 2026-11-12) F29 卡死后不再自动重启: 做到哪一步 | A 诊断 + 自动重启 (推荐) / B 只做诊断 / C 只查回归 / D 暂缓 | A -> D18, P14 |
+| Q82 | (第三批) F30 日志 "复制" 崩溃与多行复制的范围 | A 修崩溃 + 多选复制 (推荐) / B 只修崩溃 | A -> D19, P15 |
+| Q83 | (第三批) F35 MCP 过一会显示 "需要激活" 怎么处理 | A 宿主改进 + 复现 (推荐) / B 只回复 / C 暂缓 | A -> D20, P17 |
+| Q84 | (第三批) F36 3-Adapt A11y 被回收后须重启微信的归属 | A 调研卡 (推荐) / B 只回复 / C 另立主题 | A -> D21, P18 |
+| Q85 | (第三批) F32 打包应用里 app.launch 无效, 确认是包可见性时的修法 | A `<queries>` 加桌面入口 (推荐) / B 默认勾选 QUERY_ALL_PACKAGES / C 两者都做 | A -> D22, P16 |
+| Q86 | (第三批) F33 HTTP 走代理时失败或直连怎么处理 | A 群里追问, 暂不立项 (推荐) / B 小排查 | B (非推荐项) -> D23, P19 |
+| Q87 | (第三批) F34 模拟器电脑端进程内存增长怎么处理 | A 群回复, 不立项 (推荐) / B AVD 长跑对照 | B (非推荐项) -> D24, P20 |
+| Q88 | (第三批) F27 追加线索 ("开了修改安全设置就能打包") 要不要追查 | A 不再追查 (推荐) / B 小追查 / C 暂缓 | B (非推荐项) -> D25, P16.4 |
 
 ## 附录 B. 待决事项
 
 格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工. 新待决从 Q23 起 (Q11 已用于 P7, Q12 已用于 P8; Q13-Q22 已由子会话在看板登记; 批次 2 各卡编号区间见看板, feedback-680-rw1 用 Q40-Q44, feedback-680-stove 用 Q45-Q49, 返工卡 feedback-680-rw2 用 Q51-Q55 (用了 Q51 / Q52); 调度会话用了 Q50 / Q56, 新登记从 Q57 起).
 
 第二批 (2026-11-08) 编号区间: 子会话 feedback-680-p10 用 Q61-Q65, feedback-680-p11 用 Q66-Q70, feedback-680-p12 用 Q71-Q74, feedback-680-p13 用 Q75-Q79 (未用到, 收口没有新待决); 调度会话从 Q80 起. Q57-Q60 的结果见附录 A 与第 2 节 D13-D16. 登记格式不变: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响条目, 改选返工; 不阻塞的按推荐项先行并同时写进看板待决区.
+
+第三批 (2026-11-12) 编号区间: 子会话 feedback-680-p14 用 Q89-Q94, feedback-680-p15 (P15 + P17) 用 Q95-Q99, feedback-680-p16 用 Q100-Q105, feedback-680-p18 用 Q106-Q109, feedback-680-p19 (P19 + P20) 用 Q110-Q114, feedback-680-p21 用 Q115-Q119; 调度会话从 Q120 起. Q81-Q88 的结果见附录 A 与第 2 节 D18-D25. 登记格式不变.
 
 - Q9 [维护者待办] F14 "自定义插件 打包提示需要授权的问题改了没" 原意不明: 请维护者在群里追问 (是打包应用时的权限提示, 还是第三方插件安装时的授权?), 澄清后决定是否立条目.
 - Q10 [维护者待办] F15 "剪贴板调不出来" (Android 7): 请维护者在群里追问场景 (脚本 `getClip` / `setClip` 还是编辑器粘贴, 前台还是后台), 澄清后决定.
@@ -416,6 +517,7 @@
 - Shizuku (P11): `J/runtime/api/WrappedShizuku.kt` (`onCreate`, `bindUserServiceIfNeeded`, `connectedService`, `getServiceOrNull`, `hasPermission`, `isRunning`, `hasService`, `initializeShizukuServiceAndWait`), `J/runtime/api/ShizukuServicePolicy.kt` (`ShizukuUnavailability`, `ShizukuServiceBindGate`; 单测 `ShizukuServicePolicyTest.kt`; 文案 `strings_shizuku_state.xml`; 复测脚本 `tools/feedback-680/shizuku_service_check.py`), `J/runtime/api/modules/shizuku/ShizukuModule.kt` (`state` getter), `J/ui/main/MainActivity.kt:222-231` (不在启动时绑定的注释), `J/engine/RuntimeShellBridge.kt:73` (桥接给 Node / Bun 的 shizukuHasService), 抽屉 "Shizuku 权限" 项 `J/ui/main/drawer/DrawerFragment.kt`; 文档站 `AutoJs6-Documentation/api/shizuku.md`; d.ts `AutoJs6-TypeScript-Declarations`.
 - 插件设置页 (P12): `J/core/plugin/center/PluginSettingsEntryResolver.kt` (解析顺序, `PluginEntryQueries`, 两行的显示规则; 单测 `PluginSettingsEntryResolverTest.kt`; 复测脚本 `tools/feedback-680/p12_settings_entry_check.py`), `J/core/plugin/center/PluginSettingsFragment.kt` (`settingsPagePreference` / `launchPagePreference`), 文案 `text_plugin_open_settings_page`, `summary_plugin_settings_page_*`; 文档站 `api/plugins.md` (插件设置页入口); Stove alias `.ui.HostSettingsEntry`; `PluginCenterFragment.kt:260-282` (`onSettings` 官方映射), `PluginCenterItemViewHolder.kt:159`, `J/ui/settings/McpServerSettingsLauncher.kt`, `TerminalPluginSettingsLauncher.kt`, `ThreeStoveAgentLauncher`; 插件 manifest `AutoJs6-Plugin-MCP-Server/app/src/main/AndroidManifest.xml:87-96` (`McpServerSettingsActivity`, action OPEN_SETTINGS), 3-Shell Terminal 与 3-Stove Agent 同类声明.
 - 第二批导出件: `E:/.codex-documents/2026-11-08/ni-hc/outputs/QQMhtSlim-v2/exports/AutoJs6.local.after-20261107-050000.slim.mht` (不入库; 解析件与图片在调度会话 scratchpad, 会话结束即删).
+- 第三批导出件: `E:/.codex-documents/2026-11-08/ni-hc/outputs/QQMhtSlim-v2/exports/AutoJs6.local.delta-20261108-154252.slim.mht` (不入库; 归纳在调度会话共享笔记 `batch3-digest.md`, 解析件与图片在调度会话 scratchpad, 会话结束即删).
 - 第二批共享笔记目录: `C:/Users/wu2du/AppData/Roaming/MultiDeskClaude-Profiles/by-z425-gmail/side-session-notes/local_f8199d40-a96c-4329-9683-c04122e23ac6/` (p10-reply.md, p10-progress.md, p10-stall-notice-AVD_API_33.png, p11-reply.md, p13-progress.md, 第二批群回复汇总 feedback-680-replies-2.md).
 - 收口 (P13): 没有代码改动; changelog 与字符串用 `.python/generate_markdown.py --check`, `.python/check_translations.py` 与会话内的临时脚本核对 (脚本不入库).
 - 共享笔记目录: `C:/Users/wu2du/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_e8c63a4e-01dd-4698-9a9f-b6a08612c1c5/`.
