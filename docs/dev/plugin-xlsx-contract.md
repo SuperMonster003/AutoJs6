@@ -8,7 +8,8 @@ decisions D29 to D35, D47, appendix C). The implementation is the 3-Tally Sheet 
 transaction order and the `oneway` markers, `XlsxContractTest` snapshots the literals. Transactions are numbered in
 declaration order, so a later contract version may only append methods and optional keys. The host side (discovery,
 binding, handles, row transport, viewer launch) is roadmap P1.2 and lives in `org.autojs.autojs.core.plugin.xlsx`; the
-script module `xlsx` (roadmap P1.3 to P1.5) is documented in AutoJs6-Documentation, not here.
+script module `xlsx` (roadmap P1.3, P1.4) is documented in AutoJs6-Documentation, not here; the file manager entry
+(roadmap P1.5) is described in "File Manager Previewer" below.
 
 ## Decision
 
@@ -30,7 +31,7 @@ through shared memory or a descriptor as UTF-8 JSON chunks (D31), so no request 
 | Permission | the signature permission `org.autojs.permission.PLUGIN`, declared by the service |
 | `PluginInfo.engine` / `variant` | `xlsx` / `default` (`XlsxIds.ENGINE`, `VARIANT_DEFAULT`) |
 | Viewer Activity | exported, action `org.autojs.plugin.XLSX_VIEWER_OPEN`, extra `org.autojs.plugin.xlsx.extra.SESSION_TOKEN` |
-| Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `XlsxIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P1.5 / D45) |
+| Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `XlsxIds.REQUIRED_HOST_VERSION_CODE` floor (6641, the first local build after the 6.8.1 baseline 6640, confirmed at roadmap P1.5 together with the plugin `requiredHostVersion`, `ThreeTallySheetContract.REQUIRED_HOST_VERSION` and `.readme/common.json`; roadmap P5.4 writes the local build that carries every host item, D45) |
 | Bind flags | `BIND_AUTO_CREATE` as the EPUB host, plus `BIND_ALLOW_ACTIVITY_STARTS` on API 34+ so the plugin can show its storage authorization screen while AutoJs6 is in the background (D32, D58; the EPUB host does not set it) |
 | Packaged apps | separate entry appended to version 1 (roadmap Q20 (b), D60, as the EPUB contract): service action `org.autojs.plugin.XLSX_PACKAGED` with category `xlsx` (`XlsxActions.PACKAGED_SERVICE_ACTION`), viewer action `org.autojs.plugin.XLSX_PACKAGED_VIEWER_OPEN` (`PACKAGED_VIEWER_ACTIVITY_ACTION`), both protected by the normal permission `org.autojs.plugin.xlsx.permission.RUNTIME` (`PACKAGED_PERMISSION`) the plugin defines |
 
@@ -334,6 +335,28 @@ workbook descriptor with `sourceKind` `file`, or row chunks with `rows`). `selec
 the same host replaced the session), `timeout`, `finished` (the host called `close` with `finish`, which also finishes
 the Activity). `close` without `finish` only detaches the host: the viewer stays open and no further event is sent. Calls
 on a closed session fail with `SESSION_CLOSED`.
+
+## File Manager Previewer
+
+The file manager does not use a viewer session (roadmap P1.5, D40). CSV, TSV, XLS, XLSX and XLSM files have the
+previewer type `SHEET` (`FileUtils.PreviewerType`); ODS stays a data file until plugin 1.1.0. Opening one starts the
+viewer Activity of the plugin directly:
+
+| Item | Value |
+| --- | --- |
+| Intent | `ACTION_VIEW`, `setPackage(XlsxIds.DEFAULT_PACKAGE_NAME)`, data a `FileProvider` content URI of the host (also as `ClipData`), `FLAG_ACTIVITY_NEW_TASK` only from a non-Activity context |
+| MIME type | `text/csv`, `text/tab-separated-values`, `application/vnd.ms-excel`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `application/vnd.ms-excel.sheet.macroenabled.12` (roadmap 5.5; xlsm in lower case, D51) |
+| Grants | read and write for an ordinary file, so the editor can save in place; read only for a copy extracted from an archive (D39) |
+| Archive ceiling | a spreadsheet extracted from an archive is opened up to 256 MB (`MAX_ARCHIVE_SHEET_BYTES`, as EPUB) |
+
+The host starts the viewer only when the plugin is installed, enabled in the plugin center, authorized (official
+signature) and resolves the intent. Otherwise the previewer guidance dialog of the file manager names the plugin
+(`plugin_three_tally_sheet_name`) and offers Plugin Center or another application (`ACTION_VIEW` with the same MIME
+type and a read grant). The plugin center turns a plugin off when the running host is below its `requiresHostVersion`,
+and the record survives a reinstall, so on such a host the file manager shows the guidance for a disabled plugin. The
+install wizard lists the plugin under "File manager" once the official index carries it; the plugin is enabled by
+default (D21, `PluginDefaultEnabledPolicy`). `tools/xlsx/device_explorer_sheet_check.py` checks the launch, the
+grants, the guidance dialog and the plugin center state on a device.
 
 ## JSON Documents
 
