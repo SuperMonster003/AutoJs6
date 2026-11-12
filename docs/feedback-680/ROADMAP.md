@@ -339,8 +339,8 @@
 
 背景: 群友 L 的模拟器 (电脑端显示 VirtualBox Headless Frontend) 上每 500 ms 循环 `className(...).packageName(pkg).find()`, 几小时后个别实例的电脑端进程涨到 10 多 GB, 模拟器内宿主 PSS 与剩余内存正常. 官方 AVD (qemu) 与 VirtualBox 系模拟器不同, 对照只能回答 "宿主或系统服务是否持续涨", 不保证可比 (D24).
 
-- [ ] P20.1 长跑: AVD 上以每 500 ms 一次的 `className("android.widget.Button").packageName(pkg).find()` 循环跑 4 小时, 每 5 分钟采样宿主 PSS / Java 堆 / Native 堆, system_server PSS, MemAvailable, 以及电脑端 qemu 进程的工作集; 另跑一段不运行脚本的空闲基线作对照 (时长写明). 验收: 证据 `p20.1-<AVD>-<构建号>-<日期>.md` 含采样表与结论 (宿主泄漏 / 系统服务泄漏 / 虚拟机侧缓存 / 未复现), 采样脚本 `tools/feedback-680/emulator_memory_soak.py`; 发现宿主或无障碍节点泄漏时登记修复条目与待决.
-- [ ] P20.2 群回复: 共享笔记 `p20-reply.md` 写结论与追问 (模拟器品牌与版本, 停掉脚本后是否回落, 加清理后的结果).
+- [x] P20.1 长跑: AVD 上以每 500 ms 一次的 `className("android.widget.Button").packageName(pkg).find()` 循环跑 4 小时, 每 5 分钟采样宿主 PSS / Java 堆 / Native 堆, system_server PSS, MemAvailable, 以及电脑端 qemu 进程的工作集; 另跑一段不运行脚本的空闲基线作对照 (时长写明). 验收: 证据 `p20.1-<AVD>-<构建号>-<日期>.md` 含采样表与结论 (宿主泄漏 / 系统服务泄漏 / 虚拟机侧缓存 / 未复现), 采样脚本 `tools/feedback-680/emulator_memory_soak.py`; 发现宿主或无障碍节点泄漏时登记修复条目与待决. 结果 (2026-11-13, feedback-680-p19): 未复现. AVD_API_30 只读实例 (4 GB), 6640 debug, 空闲基线 60 min + 循环 240 min (27165 次, 0 次异常) + 停止后 15 min, 每 5 min 采样: 宿主 PSS 循环期间 200.5 - 213.9 MB (斜率 -0.2 MB/h, 进入循环时的一次性占用约 +26 MB, 停止后不再变化), views 与 binder 恒定, 目标应用与 system_server 不涨, qemu 专用字节 6141 - 6164 MB (略降), 工作集随 Windows 修剪起落 (证据用专用字节作主指标); 与群友的 VirtualBox 类模拟器不可直接比较 (D24), 推断其上涨来自按需提交客户机内存 (未验证). 未发现宿主或无障碍节点泄漏, 不登记修复条目与待决. 中断两次后重跑 (电脑重启; Play 商店自动更新 WebView 结束宿主, setup 改为停用 Play 商店). 证据 `evidence/p20.1-AVD_API_30-6640-2026-11-12.md`, 采样脚本 `tools/feedback-680/emulator_memory_soak.py`.
+- [x] P20.2 群回复: 共享笔记 `p20-reply.md` 写结论与追问 (模拟器品牌与版本, 停掉脚本后是否回落, 加清理后的结果). 结果 (2026-11-13, feedback-680-p19): 共享笔记 `p20-reply.md` 已写 (结论, 与官方模拟器的差异和按需提交内存的推断, 任务管理器看 "提交大小", 6 个追问).
 
 ### P21 第三批收口 (P14-P20 与 P22 之后)
 
@@ -547,6 +547,7 @@
 - 2026-11-12, P19.1, AVD_API_30 (API 30) 只读实例, 6640 (共享区 debug, md5 86b9032e), 复现: 运行中打开系统代理后明文 get / post / request 61 / 61, 60 / 60, 61 / 61 次复用旧连接直连, 关掉后 77 / 77 次仍走代理, HTTPS 同一 TLS 工厂 34 / 34 次直连 (每次 isInsecure 时不受影响); 代理常开 1580 次全部经代理, 中途断开 6 批 1060 次失败 6 直连 0, 407 / 502 不直连; 规避 (`client.connectionPool` 0 个空闲连接) PASS, `p19.1-AVD_API_30-6640-2026-11-12.md`
 - 2026-11-12, P19.3 / P19.4, AVD_API_30 (API 30) 只读实例, 6640 (隔离克隆修复构建第三版, x86_64 md5 `e53263ba`), PASS: switch 8 个变体陈旧直连与陈旧代理都是 0 (修复前 5 个 FAIL), forms 8 组 (系统代理关 / 开各 4 组) 全部 PASS (第一版构建 `client.proxy` 设 null 后直连, 已修正), flap / system / client / status 与修复前一致; JVM 单测 http 相关 33 项; 证据 `evidence/p19.3-AVD_API_30-6640-2026-11-12.md`.
 - 2026-11-13, P23.1-P23.3, 63751f63 (OPD2413, Android 15) + AVD_API_33 (API 33) 只读实例, 6640 (隔离克隆 debug 构建 2 / 3, 构建 3 与 `1514d3de9c` 相同) + 3-Adapt A11y 修复包 debug 67 / 1.4.2 debug 68 / 1.4.2 release (R8), PASS: 外部写回被强行停止的插件 0.2-0.3 s 绑定; 宿主进程内两次写入相隔约 3 ms 时 crashed 不恢复 (0 / 3), 300 / 1000 ms 3 / 3; 插件 kill 修复 4.3-6.3 s (WRITE_SECURE_SETTINGS) / 5.1 s (Shizuku), 无能力时首页说明卡; Q108 未复现 (修复前 6 轮, 修复后 3 轮都经 Shizuku 写回); 宿主有能力 force-stop 3 / 3 (2.1-3.4 s), kill 3 / 3 (7.1-7.4 s), 修复前 0 / 3; 宿主无能力时 ColorOS 拦下广播 0 / 4, AVD 上广播拉起插件 2 / 2; release 包冒烟正常; 每轮 restore PASS, `p23-63751f63-2026-11-12.md`
+- 2026-11-13, P20.1, AVD_API_30 (API 30, 4 GB) 只读实例, 6640 (共享区 debug, md5 `86b9032e`), 未复现: 空闲基线 60 min + find 循环 240 min (27165 次, 0 次异常) + 停止后 15 min, 宿主 PSS 200.5 - 213.9 MB (-0.2 MB/h), system_server -0.0 MB/h, qemu 专用字节 6141 - 6164 MB (-6.5 MB/h); `evidence/p20.1-AVD_API_30-6640-2026-11-12.md`.
 
 ## 附录 D. 文件地图 (J = `app/src/main/java/org/autojs/autojs`)
 
