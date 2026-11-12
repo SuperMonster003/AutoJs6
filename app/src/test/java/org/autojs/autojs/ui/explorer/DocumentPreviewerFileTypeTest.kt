@@ -1,8 +1,11 @@
 package org.autojs.autojs.ui.explorer
 
 import org.autojs.autojs.util.FileUtils
+import org.autojs.autojs6.R
+import org.autojs.plugin.pdf.api.PdfIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -115,6 +118,7 @@ class DocumentPreviewerFileTypeTest {
         assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.EPUB))
         assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.HTML))
         assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.MARKDOWN))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(FileUtils.PreviewerType.PDF))
         assertFalse(ExplorerDocumentPreviewerPluginUi.launchesDirectly(null))
     }
 
@@ -127,9 +131,73 @@ class DocumentPreviewerFileTypeTest {
     }
 
     @Test
+    fun pdfIsPreviewableAsPdfByExtensionRegardlessOfContent() {
+        val pdf = temporaryFolder.newFile("report.pdf")
+        pdf.writeBytes("%PDF-1.7".toByteArray(Charsets.US_ASCII) + byteArrayOf(0x0A, 0x25, 0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), 0x0A))
+        val plain = determine("scan.PDF", "not a pdf at all")
+
+        listOf(FileUtils.TYPE.determineBy(pdf), plain).forEach { type ->
+            assertSame(FileUtils.TYPE.PDF, type)
+            assertTrue("pdf should be previewable", type.isPreviewable())
+            assertSame(FileUtils.PreviewerType.PDF, type.previewerType)
+            assertFalse("pdf is a binary document", type.isTextEditable())
+            assertFalse("pdf opens in the viewer, not an external editor", type.isExternalEditable())
+            assertSame(ExplorerPrimaryAction.DOCUMENT_PREVIEWER, ExplorerPrimaryActionResolver.resolve(type))
+        }
+    }
+
+    @Test
+    fun pdfPreviewerSpecPointsToThreePaperPdf() {
+        val spec = requireNotNull(ExplorerDocumentPreviewerPluginUi.specFor(FileUtils.TYPE.PDF))
+
+        assertEquals("io.github.supermonster003.autojs6.plugin.three.paper.pdf", spec.packageName)
+        assertEquals(PdfIds.OFFICIAL_PACKAGE, spec.packageName)
+        assertEquals(R.string.plugin_three_paper_pdf_name, spec.nameRes)
+        assertEquals("application/pdf", spec.mimeType)
+    }
+
+    @Test
+    fun previewerSpecsKeepOtherTypesAndNull() {
+        assertEquals(
+            "io.github.supermonster003.autojs6.plugin.three.folio.epub",
+            ExplorerDocumentPreviewerPluginUi.specFor(FileUtils.TYPE.EPUB)?.packageName,
+        )
+        assertEquals("text/html", ExplorerDocumentPreviewerPluginUi.specFor(FileUtils.TYPE.HTML)?.mimeType)
+        assertEquals("text/markdown", ExplorerDocumentPreviewerPluginUi.specFor(FileUtils.TYPE.MARKDOWN)?.mimeType)
+        assertEquals("text/tab-separated-values", ExplorerDocumentPreviewerPluginUi.specFor(FileUtils.TYPE.TSV)?.mimeType)
+        assertNull(ExplorerDocumentPreviewerPluginUi.specFor(FileUtils.TYPE.TEXT))
+        FileUtils.TYPE.entries.filter { it.previewerType != null }.forEach { type ->
+            assertTrue("$type needs a previewer spec", ExplorerDocumentPreviewerPluginUi.specFor(type) != null)
+        }
+    }
+
+    @Test
+    fun missingPdfPluginFallsBackToGuidance() {
+        // A click on a .pdf without the plugin shows the guide dialog (Plugin Center searches the spec package,
+        // "open by other apps" uses the spec MIME type) instead of launching anything.
+        assertSame(
+            ExplorerDocumentPreviewerAvailability.MISSING,
+            ExplorerDocumentPreviewerAvailabilityPolicy.resolve(installed = false, enabled = false, authorized = false),
+        )
+        assertSame(
+            ExplorerDocumentPreviewerAvailability.DISABLED,
+            ExplorerDocumentPreviewerAvailabilityPolicy.resolve(installed = true, enabled = false, authorized = true),
+        )
+        assertSame(
+            ExplorerDocumentPreviewerAvailability.UNAUTHORIZED,
+            ExplorerDocumentPreviewerAvailabilityPolicy.resolve(installed = true, enabled = true, authorized = false),
+        )
+        assertSame(
+            ExplorerDocumentPreviewerAvailability.UNAVAILABLE,
+            ExplorerDocumentPreviewerAvailabilityPolicy.resolve(installed = true, enabled = true, authorized = true),
+        )
+    }
+
+    @Test
     fun archiveDocumentLimitIsPerPreviewerType() {
         assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.SHEET))
         assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.EPUB))
+        assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.PDF))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.HTML))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.MARKDOWN))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(null))

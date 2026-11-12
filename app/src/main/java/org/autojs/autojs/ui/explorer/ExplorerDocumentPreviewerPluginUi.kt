@@ -21,6 +21,7 @@ import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.ToastExceptionHolder
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs6.R
+import org.autojs.plugin.pdf.api.PdfIds
 import org.autojs.plugin.xlsx.api.XlsxIds
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -129,13 +130,14 @@ internal object ExplorerDocumentPreviewerPluginUi {
     }
 
     /**
-     * Per-type limit for opening a document straight out of an archive: EPUB books are large containers, and the
-     * spreadsheet viewer reads large csv files and workbooks in a streaming way.
-     * zh-CN: 直接从压缩包打开文档时的分类型上限: EPUB 图书是大型容器, 表格查看器以流式读取大型 csv 与工作簿.
+     * Per-type limit for opening a document straight out of an archive: EPUB books are large containers, the
+     * spreadsheet viewer reads large csv files and workbooks in a streaming way, and PDF files are often scanned pages.
+     * zh-CN: 直接从压缩包打开文档时的分类型上限: EPUB 图书是大型容器, 表格查看器以流式读取大型 csv 与工作簿, PDF 文件常是扫描页.
      */
     fun maximumArchiveDocumentBytes(previewerType: FileUtils.PreviewerType?): Long = when (previewerType) {
         FileUtils.PreviewerType.EPUB -> MAX_ARCHIVE_EPUB_BYTES
         FileUtils.PreviewerType.SHEET -> MAX_ARCHIVE_SHEET_BYTES
+        FileUtils.PreviewerType.PDF -> MAX_ARCHIVE_PDF_BYTES
         FileUtils.PreviewerType.HTML, FileUtils.PreviewerType.MARKDOWN, null -> MAX_ARCHIVE_DOCUMENT_BYTES
     }
 
@@ -170,7 +172,13 @@ internal object ExplorerDocumentPreviewerPluginUi {
             PluginTrustManager.isAuthorized(context.applicationContext, packageName),
     )
 
-    private fun specFor(item: ExplorerItem): PreviewerSpec? = when (item.type.previewerType) {
+    private fun specFor(item: ExplorerItem): PreviewerSpec? = specFor(item.type)
+
+    /**
+     * The official plugin, its fallback name and the MIME type of the "open by other apps" chooser for a file of [type].
+     * zh-CN: [type] 类型文件对应的官方插件, 其后备名称, 以及 "用其他应用打开" 选择器使用的 MIME 类型.
+     */
+    internal fun specFor(type: FileUtils.TYPE): PreviewerSpec? = when (type.previewerType) {
         FileUtils.PreviewerType.HTML -> PreviewerSpec(
             packageName = HTML_PREVIEWER_PACKAGE,
             nameRes = R.string.plugin_html_previewer_name,
@@ -189,7 +197,12 @@ internal object ExplorerDocumentPreviewerPluginUi {
         FileUtils.PreviewerType.SHEET -> PreviewerSpec(
             packageName = THREE_TALLY_SHEET_PACKAGE,
             nameRes = R.string.plugin_three_tally_sheet_name,
-            mimeType = sheetMimeType(item.type),
+            mimeType = sheetMimeType(type),
+        )
+        FileUtils.PreviewerType.PDF -> PreviewerSpec(
+            packageName = THREE_PAPER_PDF_PACKAGE,
+            nameRes = R.string.plugin_three_paper_pdf_name,
+            mimeType = MIME_PDF,
         )
         null -> null
     }
@@ -228,7 +241,7 @@ internal object ExplorerDocumentPreviewerPluginUi {
             }
         }.getOrNull()
 
-    private data class PreviewerSpec(
+    internal data class PreviewerSpec(
         val packageName: String,
         val nameRes: Int,
         val mimeType: String,
@@ -241,6 +254,7 @@ internal object ExplorerDocumentPreviewerPluginUi {
     private const val THREE_FOLIO_EPUB_PACKAGE =
         "io.github.supermonster003.autojs6.plugin.three.folio.epub"
     private const val THREE_TALLY_SHEET_PACKAGE = XlsxIds.DEFAULT_PACKAGE_NAME
+    private const val THREE_PAPER_PDF_PACKAGE = PdfIds.OFFICIAL_PACKAGE
     private const val MIME_HTML = "text/html"
     private const val MIME_MARKDOWN = "text/markdown"
     private const val MIME_EPUB = "application/epub+zip"
@@ -249,9 +263,11 @@ internal object ExplorerDocumentPreviewerPluginUi {
     private const val MIME_XLS = "application/vnd.ms-excel"
     private const val MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     private const val MIME_XLSM = "application/vnd.ms-excel.sheet.macroenabled.12"
+    private const val MIME_PDF = "application/pdf"
     private const val MAX_ARCHIVE_DOCUMENT_BYTES = 8L * 1024L * 1024L
     private const val MAX_ARCHIVE_EPUB_BYTES = 256L * 1024L * 1024L
     private const val MAX_ARCHIVE_SHEET_BYTES = 256L * 1024L * 1024L
+    private const val MAX_ARCHIVE_PDF_BYTES = 256L * 1024L * 1024L
     private const val LOG_TAG = "ExplorerDocPreviewer"
 }
 

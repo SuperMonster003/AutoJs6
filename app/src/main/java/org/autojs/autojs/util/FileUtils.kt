@@ -331,6 +331,7 @@ object FileUtils {
         val MARKDOWN_PREVIEWER = TypeData(CREATION.iconData, CREATION.identity or TYPE.IDENTITY_PREVIEWABLE, PreviewerType.MARKDOWN)
         val EPUB_READER = TypeData(IconData("\u25A4", size = 22, toTop = 1), TYPE.IDENTITY_PREVIEWABLE, PreviewerType.EPUB)
         val SHEET_VIEWER = TypeData(IconData("\u25A6", size = 22, toTop = 1), TYPE.IDENTITY_PREVIEWABLE, PreviewerType.SHEET)
+        val PDF_VIEWER = TypeData(IconData("\u25A5", size = 22, toTop = 1), TYPE.IDENTITY_PREVIEWABLE, PreviewerType.PDF)
         val CONFIG = TypeData(IconData("⚙", toStart = 0.5, toTop = 1), TYPE.IDENTITY_TEXT_EDITABLE)
         val DOCUMENT = TypeData(IconData("⌸", size = 24, toTop = 0.5, toEnd = 0.5), TYPE.IDENTITY_EXTERNAL_EDITABLE)
         val DISK_IMAGE = TypeData(IconData("⊚", size = 25, toTop = 1))
@@ -1097,8 +1098,8 @@ object FileUtils {
         /** Open XML Paper Specification, a newer version with open XML. */
         OXPS("oxps", TypeDataHolder.DOCUMENT),
 
-        /** Portable Document Format, widely used for documents that can be read across various systems. */
-        PDF("pdf", TypeDataHolder.DOCUMENT),
+        /** Portable Document Format, opened by the viewer of the 3-Paper PDF plugin (binary, not text-editable). */
+        PDF("pdf", TypeDataHolder.PDF_VIEWER),
 
         /** Electronic Publication, the e-book container opened by the 3-Folio EPUB plugin (binary, not text-editable). */
         EPUB("epub", TypeDataHolder.EPUB_READER),
@@ -3640,6 +3641,7 @@ object FileUtils {
         HTML,
         EPUB,
         SHEET,
+        PDF,
     }
 
     enum class ViewerType {
