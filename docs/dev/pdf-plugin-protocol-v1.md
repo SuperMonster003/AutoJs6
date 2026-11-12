@@ -276,6 +276,67 @@ and its own maximum, and writes that version into every request. A later version
 of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
 negotiate. The Maven library version (`autojs6-pdf-api` 1.0.0) is independent of the contract version.
 
+## Host Client (P1.2)
+
+The host side lives in `org.autojs.autojs.core.plugin.pdf`.
+
+- `PdfPluginHost` wraps one `AidlPluginHost` with the action, category and checks of "Discovery And Binding"
+  (`preBindValidator` for the service, `validatePluginInfo` for engine, variant, contract version and minimum host),
+  the binding flags of `EpubPluginHost` plus `allowActivityStarts` (D29: on API 34 and newer a visible host lets the
+  plugin raise its own screens, such as a permission page; appendix D Q21). It offers `discover`, `probe`,
+  `queryServiceCount`, `getCapabilities`, `peer`, `openDocument`, `startRun` and `openViewer`. Version 1 has no
+  packaged-app variant: a packaged script finds no PDF service and gets `PLUGIN_UNAVAILABLE`. `open`, `run` and
+  `openViewer` bind on a dedicated lease without the `RemoteException` retry; a document or operation that answers
+  after its caller gave up is closed or cancelled at once. `peer` negotiates the contract version
+  (`PdfPeer.negotiate`) and reads `pdfFeatures`; every request is stamped with the negotiated version and every answer
+  passes `PdfBundles.answer` (missing answer `INTERNAL`, carried error code as it is, unspoken version
+  `PLUGIN_INCOMPATIBLE`).
+- `PdfDocumentClient` holds one `IPdfDocument` and its lease: `info`, `outline`, `text`, `search`, `render`,
+  `renderToFile`, `planImages`, `extractImage`, `planSplit`, `split`, `save`, `close`. A death of the plugin process
+  releases the lease and ends the document's running operations with `SESSION_CLOSED`; `close` closes the remote
+  document (unless it died) and releases the lease once.
+- `PdfOperation` is one cancellable `run`, `split` or `save`: progress reaches the listener until the end, the end
+  (`onComplete` or `onError`) is delivered once, and `cancel` passes the answered operation id to `IPdfPlugin.cancel`.
+  A `run` keeps its own lease until it ends; a plugin death ends it locally with `SESSION_CLOSED`.
+- `PdfBinders` is the per-script handle registry (D10): at most `MAX_OPEN_DOCUMENTS` (8) documents, counting opens in
+  flight (a slot is reserved before `open` and given back when it fails), the ninth is `LIMIT_EXCEEDED`. It also tracks
+  running operations and the one viewer session of the script. Closing it at script exit cancels the operations,
+  detaches the viewer (`close(false)`, so the viewer stays on screen, D23) and closes the documents, each failure
+  isolated; afterwards every registration is refused with `SESSION_CLOSED` and its handle released.
+- `PdfViewerLauncher` decides the foreground rule of D21 before the plugin is called: the host launches when one of its
+  Activities is visible, below Android 10, or with the display over other apps permission; otherwise
+  `UI_REQUIRES_FOREGROUND`. After `openViewer` it resolves the single exported Activity of the plugin package for
+  `VIEWER_ACTIVITY_ACTION` (none or several: `PLUGIN_INCOMPATIBLE`) and starts it with the token as its only extra; when
+  the start fails, the session is closed with `finish` and the failure is `PLUGIN_UNAVAILABLE`.
+- `PdfViewerClient` offers `state`, `goTo` and `close(finish)`. `PdfViewerGate` drops events that arrive before the
+  token is known, carry another token or follow the end. The sink sees exactly one close: the plugin's reason
+  (`closed`, `replaced`, `timeout`; an unknown reason counts as `closed`), `finished` after `close(true)`, and two
+  host-local reasons that never travel over Binder: `host` after `close(false)` and `error` when the plugin process
+  died.
+- `PdfBitmapReceiver` turns a `render` answer into a bitmap. The host asks for `sharedMemory` only on API 27 and newer
+  when the plugin lists `render.sharedMemory`, otherwise for `file`, and always passes a fallback file under
+  `cacheDir/pdf-render/` (deleted after the call; leftovers older than an hour are swept). Region layout (`rowBytes` a
+  multiple of 4, at least `width * 4`, region at least `rowBytes * height`), sizes above `MAX_RENDER_PIXELS`, a PNG
+  above `MAX_RENDER_FILE_BYTES` or unlike its `sizeBytes`, a missing signature and a decoded size unlike the answer are
+  `INTERNAL`; a bitmap that does not fit the memory is `LIMIT_EXCEEDED`. The region is closed on every path.
+- `PdfErrorMapper` maps failures by phase (discovery, open, call, transfer): an encoded `CODE: message` keeps its code,
+  unknown codes become `INTERNAL` with the original code in the message, a dead object or `RemoteException` is
+  `PLUGIN_UNAVAILABLE` while binding or opening and `SESSION_CLOSED` afterwards, timeouts are `TIMEOUT`, cancellation
+  and interruption `CANCELLED`, `FileNotFoundException` `FILE_NOT_FOUND`, other I/O `IO_ERROR`; messages are cut to
+  `MAX_ERROR_MESSAGE_BYTES` without splitting a surrogate pair.
+- `PdfScriptCapabilities` is the capability table of the script module (appendix D Q20): every method needs `files`;
+  methods that write an output (`renderToFile`, `extractImages`, `merge`, `split`, `extract`, `delete`, `reorder`,
+  `rotate`, `fromImages`, `fromText`, `fromHtml`, `encrypt`, `decrypt`, `PdfDocument.save`, ...) add `files.write`;
+  `pdf.view` and the `PdfViewSession` methods add `ui`; `text` with `ocr: true` or `'always'` adds `ocr` (D19). An
+  `Async` suffix needs the same capabilities. The names are those of `NodeBridgePermissionManifest`.
+
+Wiring left to later items: the script runtime owns one `PdfBinders` and closes it at exit, registered with
+`RuntimeResourceScope` together with the `pdf` module (P1.3); the OCR branch (P1.4); the Node and Bun bridges declare
+their `pdf` module through `PdfScriptCapabilities.requiredFor` (P1.5). JVM tests: `PdfErrorMapperTest`,
+`PdfBindersTest`, `PdfBitmapReceiverTest` (both receiving paths), `PdfPeerTest`, `PdfOperationTest`,
+`PdfViewerLauncherTest`, `PdfScriptCapabilitiesTest`. The cross-process check of the binding (`getInfo` against the
+plugin on a device) belongs to roadmap batch 2.
+
 ## Differences From The Roadmap Appendix C Draft
 
 - `KEY_FONT_PATH` and `KEY_HTML` are gone: the plugin never reads script paths (D7), so the font of `fromText` is its

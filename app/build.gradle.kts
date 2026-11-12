@@ -841,6 +841,10 @@ dependencies /* Unclassified */ {
     // Plugin API: EPUB API
     implementation(project(":plugin-api:epub-api"))
 
+    // Plugin API: PDF (3-Paper PDF roadmap P1.2, docs/dev/pdf-plugin-protocol-v1.md)
+    // zh-CN: PDF 插件契约 (3-Paper PDF 路线图 P1.2)
+    implementation(project(":plugin-api:pdf-api"))
+
     // Plugin API: Terminal API (3-Shell Terminal)
     implementation(project(":plugin-api:terminal-api"))
 
