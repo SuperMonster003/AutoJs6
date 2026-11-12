@@ -1,0 +1,403 @@
+# XLSX Plugin Contract V1
+
+Status: contract version 1, frozen with the host contract module `plugin-api/xlsx-api` (3-Tally Sheet roadmap P1.1,
+decisions D29 to D35, D47, appendix C). The implementation is the 3-Tally Sheet plugin (package
+`io.github.supermonster003.autojs6.plugin.three.tally.sheet`, plugin id `three-tally-sheet`, repository
+`AutoJs6-Plugin-Three-Tally-Sheet`). The module carries seven AIDL interfaces and the constant tables `XlsxActions`,
+`XlsxIds`, `XlsxContract`, `XlsxCapabilityKeys`, `XlsxErrorCodes` and `XlsxOps`; `XlsxAidlOrderTest` freezes the
+transaction order and the `oneway` markers, `XlsxContractTest` snapshots the literals. Transactions are numbered in
+declaration order, so a later contract version may only append methods and optional keys. The host side (discovery,
+binding, handles, row transport, viewer launch) is roadmap P1.2 and lives in `org.autojs.autojs.core.plugin.xlsx`; the
+script module `xlsx` (roadmap P1.3 to P1.5) is documented in AutoJs6-Documentation, not here.
+
+## Decision
+
+Reading, writing, converting, encrypting and viewing xlsx, xlsm, xls, csv and tsv files (Apache POI 5.5.1 relocated
+inside the plugin) stay in a separate plugin APK with its own UID and process; nothing of them is loaded into the
+AutoJs6 process (roadmap D1, D2). The host contributes discovery, a Binder client per workbook, writer and viewer
+session, the row transport between script values and JSON chunks, file transfer through descriptors, the two-step viewer
+launch and the script objects.
+
+The plugin never reads script paths. The host resolves every path of a script against the script directory, opens
+inputs read-only and creates outputs itself, and passes descriptors. Rows never travel inline in a Bundle: they go
+through shared memory or a descriptor as UTF-8 JSON chunks (D31), so no request exceeds `MAX_OPTIONS_BYTES`.
+
+## Discovery And Binding
+
+| Item | Value |
+| --- | --- |
+| Service action / category | `org.autojs.plugin.XLSX` / `xlsx` (`XlsxActions.SERVICE_ACTION`, `SERVICE_CATEGORY`) |
+| Permission | the signature permission `org.autojs.permission.PLUGIN`, declared by the service |
+| `PluginInfo.engine` / `variant` | `xlsx` / `default` (`XlsxIds.ENGINE`, `VARIANT_DEFAULT`) |
+| Viewer Activity | exported, action `org.autojs.plugin.XLSX_VIEWER_OPEN`, extra `org.autojs.plugin.xlsx.extra.SESSION_TOKEN` |
+| Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `XlsxIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P1.5 / D45) |
+| Bind flags | `BIND_AUTO_CREATE`, as the EPUB host; the host may start the viewer Activity of the plugin (`allowActivityStarts`, D32) |
+| Packaged apps | version 1 has no packaged (in-APK) entry |
+
+Before binding, the host requires an exported and enabled service in the candidate package that declares the plugin
+permission and answers the action plus category query of its own package. The plugin info must carry engine `xlsx`,
+variant `default`, an `xlsxContractVersion` inside `XlsxContract.MIN_CONTRACT_VERSION..MAX_CONTRACT_VERSION` and a
+`requiresHostVersion` the running host satisfies. The package name is not pinned (`XlsxIds.DEFAULT_PACKAGE_NAME` names
+the official implementation and the missing plugin guide); the plugin center authorization and enable records decide
+which installed implementation is used. A plugin turned off in the plugin center answers `PLUGIN_DISABLED` before any
+bind.
+
+## V1 Binder Surface
+
+```text
+IXlsxPlugin
+  PluginInfo getInfo()
+  Bundle getCapabilities()
+  IXlsxWorkbook open(in ParcelFileDescriptor source, in Bundle options)
+  IXlsxWorkbook create(in Bundle options)
+  IXlsxWriter createWriter(in ParcelFileDescriptor output, in Bundle options)
+  long run(in Bundle request, in ParcelFileDescriptor[] inputs, in ParcelFileDescriptor[] outputs, IXlsxProgressCallback callback)
+  void cancel(long opId)
+  IXlsxViewerSession openViewer(in ParcelFileDescriptor source, in Bundle options, IXlsxViewerCallback callback)
+
+IXlsxWorkbook
+  Bundle getInfo()
+  Bundle getSheetInfo(in Bundle request)
+  Bundle readRows(in Bundle request, in ParcelFileDescriptor fallbackOutput)
+  long streamRows(in Bundle request, IXlsxRowCallback callback)
+  void ackRows(long opId, int chunkIndex)
+  Bundle getCell(in Bundle request)
+  Bundle find(in Bundle request)
+  Bundle writeRows(in Bundle request, in ParcelFileDescriptor input)
+  Bundle setCells(in Bundle request)
+  Bundle setStyles(in Bundle request)
+  Bundle setSheetProps(in Bundle request)
+  Bundle addImage(in Bundle request, in ParcelFileDescriptor image)
+  Bundle addRule(in Bundle request)
+  Bundle getRules(in Bundle request)
+  Bundle clearRules(in Bundle request)
+  Bundle sheetOps(in Bundle request)
+  Bundle rowColumnOps(in Bundle request)
+  Bundle recalc(in Bundle request)
+  Bundle planSplit(in Bundle request)
+  long split(in Bundle request, in ParcelFileDescriptor[] outputs, IXlsxProgressCallback callback)
+  long save(in Bundle request, in ParcelFileDescriptor output, IXlsxProgressCallback callback)
+  void close()
+
+IXlsxWriter
+  Bundle addSheet(in Bundle options)
+  Bundle addRows(in Bundle request, in ParcelFileDescriptor input)
+  long close(in Bundle request, IXlsxProgressCallback callback)
+  void abort()
+
+IXlsxViewerSession
+  Bundle getState()
+  Bundle update(in Bundle request, in ParcelFileDescriptor source)
+  void select(in Bundle request)
+  void close(in Bundle options)
+
+oneway IXlsxProgressCallback  onProgress(long opId, in Bundle progress), onComplete(long opId, in Bundle result), onError(long opId, in Bundle error)
+oneway IXlsxRowCallback       onRows(long opId, in Bundle chunk), onEnd(long opId, in Bundle summary), onError(long opId, in Bundle error)
+oneway IXlsxViewerCallback    onSelect(String token, in Bundle event), onClosed(String token, String reason)
+```
+
+## Conventions
+
+- Every Bundle the host writes carries `contractVersion` (the negotiated version, see Versioning); every Bundle answer,
+  progress, completion, chunk and event bundle of the plugin carries the version of the request.
+- A Bundle answer carries either its result keys or `errorCode` plus `errorMessage` (optionally `errorCause`,
+  `errorSheet`, `errorRef`). Methods that do not answer with a Bundle (`open`, `create`, `createWriter`, `run`,
+  `streamRows`, `split`, `save`, `openViewer`, `select`, the writer `close`) throw across Binder with the message
+  `CODE: detail` (`XlsxErrorCodes.encode`). The plugin throws only `IllegalArgumentException`,
+  `IllegalStateException` or `SecurityException` (the exception types Binder carries); the host decodes the code from
+  the message whatever the class (`XlsxErrorCodes.decode`) and reports a message without a known code as `INTERNAL`.
+  `cancel`, `ackRows`, `abort` and the workbook `close` never throw for a stale id or a closed handle.
+- Readers ignore Bundle keys they do not know, so later versions can append optional keys. Unknown script option keys
+  are refused by the host with `INVALID_ARGUMENT` before any call.
+- Rows and columns count from 1 (D34). Columns in requests are letters (`A`, `AA`), ranges use A1 notation (`A1:D20`,
+  `B:B`, `3:3`); the host turns script numbers into letters. A request addresses a sheet by `sheet` (name) or
+  `sheetIndex` (1-based); with neither, the first visible sheet. A sheet that does not exist fails with
+  `SHEET_NOT_FOUND`, a malformed or out-of-format range with `RANGE_INVALID`.
+- JSON documents carried inline (`entries`, `rules`, `results`, `info`, `sheetInfo`, `result`, `styles`, `style`,
+  `rule`) stay below `MAX_DOCUMENT_BYTES`; requests and options above `MAX_OPTIONS_BYTES` (measured as parcels) fail
+  with `LIMIT_EXCEEDED`; `errorMessage` is cut to `MAX_ERROR_MESSAGE_BYTES`.
+
+## Descriptors
+
+- Inputs are read-only descriptors of regular files; `open` and `openViewer` need a seekable source. The host owns
+  each input and closes it after the call returned; the plugin duplicates an input it keeps (an open workbook, a viewer
+  session, a running operation) and closes its copy when it is done.
+- Outputs are writable descriptors of empty files the host created next to their final names. The host owns each
+  output and closes its copy after the call returned. A synchronous method (`readRows` into its fallback) has written
+  the output when it answers. An asynchronous operation (`run`, `split`, `save`, the writer `close`) duplicates its
+  outputs before it returns the operation id, and flushes and closes its copies before `onComplete`. After `onError`
+  (including `CANCELLED`) the host deletes the outputs of the operation; a partly written file is never left under the
+  final name. `save` always takes an output: saving back to the source path means the host writes a temporary file and
+  replaces the source after `onComplete`.
+- Outputs whose count depends on the content are created in two steps (D28 of the EPUB and PDF contracts, roadmap
+  B.1 `split`): `planSplit` answers `plan` (one file name per output, in output order) and `planId`; the host creates
+  one output per entry (it may rename them to avoid collisions) and passes them to `split` with the same `planId`,
+  exactly one output per entry in plan order, else `INVALID_ARGUMENT`. A plan is valid until the next `planSplit`, any
+  write or the workbook closing; a stale `planId` fails with `INVALID_ARGUMENT`.
+
+## Row Chunks
+
+Rows travel as UTF-8 JSON (D31). A chunk is a JSON array of rows; a row is an array of values, or an object keyed by
+column name when the read request set `header` (column names come from the first row of the range; duplicates get the
+suffixes `_2`, `_3` and so on; an empty name becomes the column letter).
+
+| Value | JSON |
+| --- | --- |
+| number, string, boolean | the JSON value; NaN and infinities are refused by the host with `INVALID_ARGUMENT` on write |
+| blank cell | `null` |
+| date or date-time | `{"$d": epochMillis}` (`XlsxContract.FIELD_DATE`), see below |
+| error cell (value mode) | its error text, for example `"#DIV/0!"` |
+| formula (value mode) | its cached result; `formatted` answers the displayed text instead |
+
+Only a value position is decoded as a date: in an object row, a column named `$d` is an ordinary column. On write a
+string starting with `=` is a formula only when the request set `formulas`.
+
+Dates follow appendix D Q7 (a): the plugin reads a date cell in the device default time zone (the 1900 or 1904 date
+system per the workbook flag) and answers the instant as epoch milliseconds; the host makes `new Date(epochMillis)`
+without any time zone arithmetic. On write the host sends the epoch milliseconds of the script `Date` and the plugin
+stores the local date and time of that instant in the device default time zone. Both processes run on the same device,
+so the round trip is exact.
+
+With `cells`, every cell is a `CellDetail` object instead of a value: `{"v": value, "f": "SUM(A1:A3)", "t": "n",
+"text": "6", "style": 3, "ref": "B4"}`. `t` is one of `CELL_TYPES` (`n` number, `s` string, `b` boolean, `d` date,
+`e` error, `z` blank); `f` is absent for constants; `style` is the workbook style id. `getCell` answers the same object
+plus `merged` (the A1 range of the merged region holding the cell, absent when not merged).
+
+Chunk sizing: the sender closes a chunk at `ROW_CHUNK_ROWS` rows or before the row that would take it past
+`ROW_CHUNK_BYTES`; a single row larger than `ROW_CHUNK_BYTES` travels alone; a single row larger than `MAX_CHUNK_BYTES`
+fails with `LIMIT_EXCEEDED` on whichever side encodes it. A chunk bundle carries `chunkIndex` (from 0 within the
+operation), `rowStart` (sheet row of its first row), `rowCount`, `chunkBytes` (length of the JSON) and the chunk itself:
+
+- Shared memory (API 27+, when the request set `sharedMemory` and the plugin advertises `xlsxSharedMemory`): the
+  writer creates an `android.os.SharedMemory` of exactly `chunkBytes`, writes the JSON, restricts it to `PROT_READ`
+  and puts it under `chunkMemory`; the receiver maps it read-only, decodes it and closes it.
+- Descriptor: `readRows` writes the JSON at offset 0 of `fallbackOutput` (the host may reuse one private temporary file
+  and truncates it before each call); `onRows` carries `chunkFd`, an unlinked temporary file the plugin created, read
+  from offset 0; `writeRows`, the writer `addRows` and the viewer `update` take the JSON at offset 0 of their input
+  descriptor. In every case exactly `chunkBytes` bytes are read.
+
+Paging and streaming:
+
+- `readRows` answers one chunk. When the range has more rows, the answer carries `hasMore` true and `nextRow`; the host
+  repeats the request with `from = nextRow` until `hasMore` is false. A full read of a workbook above
+  `MAX_CELLS_FULL_LOAD` cells (or the plugin's own `xlsxMaxCellsFullLoad`) fails with `LIMIT_EXCEEDED` (D7); `limit`,
+  `from` / `to` or a streamed workbook keep large files readable.
+- `streamRows` returns an operation id and sends chunks of `batch` rows (default and ceiling `ROW_CHUNK_ROWS`) through
+  `onRows`, then `onEnd` (`rowCount`, rows sent in total). At most `ROW_STREAM_WINDOW` chunks are sent and not yet
+  acknowledged; the host calls `ackRows(opId, chunkIndex)` after it handed a chunk to the script, which keeps memory
+  bounded when the script is slower than the plugin. Stopping early is `cancel(opId)`, which ends with `onError`
+  `CANCELLED`.
+- `writeRows` writes one chunk starting at `rowStart`; the host splits larger arrays into several calls. The writer
+  `addRows` appends one chunk to the current sheet and answers `rowCount`, the rows written so far.
+
+## Methods
+
+| Method | Request keys | Answer keys | Notes |
+| --- | --- | --- | --- |
+| `getCapabilities` | - | see Capabilities | never null; the same bundle as `PluginInfo.capabilities` |
+| `open` | `displayName`, `sourceFormat`, `mode`, `password`, `encoding`, `delimiter`, `parseNumbers`, `parseBooleans` | - (returns the workbook) | `mode` one of `MODES` (default `auto`: full when the plugin can load the file within its ceilings, else stream); `PASSWORD_REQUIRED`, `WRONG_PASSWORD`, `INVALID_FILE`, `UNSUPPORTED_FORMAT`; `TOO_MANY_HANDLES` beyond `MAX_PLUGIN_HANDLES` |
+| `create` | `format` | - (returns the workbook) | an empty in-memory workbook with one sheet; `save` writes it out |
+| `createWriter` | `format`, `encoding`, `delimiter`, `bom`, `password` | - (returns the writer) | SXSSF for xlsx, direct text for csv and tsv; xls has no streaming writer (`UNSUPPORTED_FORMAT`) |
+| `getInfo` | - | `info` | see JSON Documents |
+| `getSheetInfo` | `sheet` / `sheetIndex` | `sheetInfo` | |
+| `readRows` | `range`, `from`, `to`, `header`, `cells`, `formatted`, `blankRows`, `trim`, `limit`, `sharedMemory` | `chunkMemory` or the fallback output, `chunkBytes`, `chunkIndex`, `rowStart`, `rowCount`, `hasMore`, `nextRow` | see Row Chunks |
+| `streamRows` | as `readRows` plus `batch` | - (returns the operation id) | chunks through `IXlsxRowCallback` |
+| `getCell` | `ref`, `cells`, `formatted` | `value` | JSON of the value, or of the `CellDetail` with `cells` |
+| `find` | `keyword`, `regex`, `caseSensitive`, `range`, `offset`, `limit` | `results`, `hasMore` | `limit` absent means `DEFAULT_FIND_LIMIT`, at most `MAX_FIND_RESULTS`; an invalid pattern fails with `INVALID_ARGUMENT` |
+| `writeRows` | `rowStart`, `header`, `headerNames`, `styleId` / `style`, `dateFormat`, `formulas`, chunk | `rowCount` | |
+| `setCells` | `entries` | `rowCount` (cells set) | entries `{ref, v, f, style}`; `style` is a style id |
+| `setStyles` | `style` or `styleId`, optional `range` | `styleId` | without `range` registers the spec and answers its id (B.2 `createStyle`); with `range` applies it |
+| `setSheetProps` | `prop` plus its keys | - | `columnWidth`: `column`, `width` or `autoWidth`; `rowHeight`: `row`, `height`; `merge` / `unmerge` / `autoFilter`: `range`; `freeze`: `rows`, `cols`; `hyperlink`: `ref`, `url`, `label`; `comment`: `ref`, `text`, `author` |
+| `addImage` | `anchorFrom`, `anchorTo` or `width` / `height` | - | png or jpeg from the image descriptor; other formats fail with `UNSUPPORTED_FORMAT` |
+| `addRule` | `ruleKind`, `range`, `rule` | - | rule specs of roadmap appendix B.7 |
+| `getRules` | `ruleKind` | `rules` | |
+| `clearRules` | `range`, optional `ruleKind` | `count` (rules removed) | |
+| `sheetOps` | `sheetOp`, `sheet` / `sheetIndex`, `name`, `index`, `hidden` | `sheetInfo` of the affected sheet (absent after `remove`) | names longer than `MAX_SHEET_NAME_CHARS` or duplicates fail with `INVALID_ARGUMENT`; removing or hiding the last visible sheet fails with `INVALID_ARGUMENT` |
+| `rowColumnOps` | `rowColumnOp`, `at`, `count`, `range`, `column`, `desc`, `hasHeader` | `sheetInfo` | `clear` and `sort` use `range` (default the used range) |
+| `recalc` | - | `result` | `FORMULA_ERROR` names the first failing cell in `errorRef` |
+| `planSplit` | `by`, `count`, `column`, `namePattern` | `plan`, `planId` | at most `MAX_SPLIT_OUTPUTS` entries, else `LIMIT_EXCEEDED` |
+| `split` | `planId` | - (returns the operation id) | outputs in plan order |
+| `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result` |
+| writer `addSheet` | `name`, `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
+| writer `close` | - | - (returns the operation id) | the completion carries `result` |
+
+A workbook opened in `stream` mode answers every write and `save` with `READ_ONLY`. Calls on one workbook run one at a
+time in the plugin; calls on different handles run in parallel up to `MAX_CONCURRENT_OPERATIONS` long operations, the
+rest queue (D22). Calls on a closed handle fail with `SESSION_CLOSED`.
+
+### Run operations
+
+`run` takes `op` (one of `XlsxOps.RUN`), the inputs and outputs in the order below, and answers through the callback.
+
+| `op` | Inputs | Outputs | Request keys | Completion |
+| --- | --- | --- | --- | --- |
+| `convert` | source | target | `displayNames`, `format` (target), `sourceFormat`, `sheet` / `sheetIndex`, `encoding`, `delimiter`, `bom`, `password`, `parseNumbers`, `formatted` | `result` |
+| `merge` | 2 to `MAX_MERGE_INPUTS` sources | target | `displayNames`, `format`, `mergeMode` (default `sheets`), `header`, `sheetNames`, `passwords` | `result` |
+| `dedupe` | source | target | `displayNames`, `sheet` / `sheetIndex`, `columns` (1-based, all columns when absent), `keep` (default `first`), `header` | `result`, `removed` |
+| `encrypt` | source | target | `password` (agile encryption for xlsx and xlsm, RC4 for xls; csv fails with `UNSUPPORTED_FORMAT`) | `result` |
+| `decrypt` | source | target | `password` | `result` |
+| `csvRecode` | source | target | `sourceEncoding` (detected when absent), `encoding`, `delimiter`, `bom` | `result` |
+| `sniff` | source | - | `displayNames` | `result` (`format`, `encoding`, `delimiter`, `hasBom`, `confidence` 0 to 1) |
+| `recalc` | source | target | `password` | `result` |
+
+A run request with the wrong number of inputs or outputs fails with `INVALID_ARGUMENT` (thrown, no operation id).
+
+## Progress, Completion And Cancellation
+
+- `run`, `streamRows`, `split`, `save` and the writer `close` return an operation id greater than 0 that is unique in
+  the plugin process. A request refused up front throws instead of returning an id.
+- The plugin sends zero or more `onProgress` (`percent` 0 to 100 or -1 when unknown, `stage`, `current`, `total` or -1),
+  at most one per `PROGRESS_THROTTLE_MS`, then exactly one `onComplete` or `onError` (`errorCode`, `errorMessage`).
+  Streams end with exactly one `onEnd` or `onError` instead.
+- `cancel(opId)` cancels an operation of any handle of the calling host; it then ends with `onError` `CANCELLED` and
+  its unfinished outputs are discarded. Unknown or finished ids are ignored. Closing a workbook cancels its running
+  operations; closing a writer without `close` (`abort`) discards its output.
+- The plugin links to every callback it receives: when a callback Binder dies, it cancels that operation and closes
+  the handles of that host that have no other live client. When the host unbinds, the plugin closes every handle and
+  viewer session the host opened.
+- Contract version 1 has no default operation timeout (appendix D Q6 (a)): operations end only by completing, by
+  `cancel`, by the script stopping (the host cancels and closes everything the script opened) or by the death of the
+  host callback Binder. `VIEWER_CLAIM_TIMEOUT_MS` only bounds an unclaimed viewer session.
+
+## Viewer Sessions
+
+1. The host checks that it is in the foreground (else `UI_REQUIRES_FOREGROUND`, without calling the plugin) and calls
+   `openViewer` with `title`, `sheet` / `sheetIndex`, `header`, `columns`, `selectable`, `password`, `displayName` and
+   `sourceKind`. With `file` the source descriptor is the workbook; with `rows` the source is null and the host sends
+   the rows through `update` before step 3 (chunk 0 replaces the content, later chunks append).
+2. The plugin duplicates the source, mints a random token and returns the session; `getState` carries it as `token`.
+3. The host resolves the single exported Activity of the plugin package for `VIEWER_ACTIVITY_ACTION` and starts it
+   with an explicit component, `FLAG_ACTIVITY_SINGLE_TOP` (plus `FLAG_ACTIVITY_NEW_TASK` when the host context is not
+   an Activity) and the token as its only extra. The Activity claims the session by its token; a session not claimed
+   within `VIEWER_CLAIM_TIMEOUT_MS` closes with reason `timeout`.
+
+`getState` answers `token`, `visible`, `sheet`, `row`, `col`, `rows` and `cols`. `update` replaces the content (a new
+workbook descriptor with `sourceKind` `file`, or row chunks with `rows`). `select` scrolls to and selects `row`.
+`onSelect` reports `sheet`, `row`, `col` and `values` (JSON array of the row) when the session is `selectable`;
+`onClosed` ends the event stream with one of `REASONS`: `closed` (user or system), `replaced` (a later `openViewer` of
+the same host replaced the session), `timeout`, `finished` (the host called `close` with `finish`, which also finishes
+the Activity). `close` without `finish` only detaches the host: the viewer stays open and no further event is sent. Calls
+on a closed session fail with `SESSION_CLOSED`.
+
+## JSON Documents
+
+- `info` (`getInfo`): `{"format", "mode", "sheets": [{"name", "index", "rows", "cols", "dimension", "hidden"}],
+  "sizeBytes", "encrypted", "encoding", "delimiter", "hasBom", "dateSystem"}`. `rows` and `cols` are the last used row
+  and column, `dimension` the used range in A1 notation (absent for an empty sheet), `dateSystem` 1900 or 1904;
+  `encoding`, `delimiter` and `hasBom` only for csv and tsv. A created workbook has `sizeBytes` 0.
+- `sheetInfo`: one entry of `info.sheets` plus `"merges": ["A1:B2"]`, `"freeze": {"rows", "cols"}` (absent when not
+  frozen) and `"autoFilter"` (A1 range, absent when none).
+- `result` (save, writer close, run): `{"format", "sheets": [{"name", "rows", "cols"}], "sizeBytes", "warnings": []}`;
+  the host adds the output path. For `split`: `{"outputs": [{"name", "format", "sheets", "sizeBytes"}], "warnings"}`
+  in plan order. For `sniff`: `{"format", "encoding", "delimiter", "hasBom", "confidence"}`. Warnings are short English
+  sentences (for example a style mapped to the nearest xls palette color).
+- `results` (`find`): `[{"sheet", "ref", "row", "col", "text"}]` in sheet then row-major order.
+- `rules` (`getRules`): `[{"range", "rule"}]`, `rule` in the spec format of roadmap appendix B.7.
+- `styles`, `style`, `rule`, `columnWidths` (`{"A": 12, "B": "auto"}`), `rowHeights` (`{"1": 24}`), `merges`
+  (`["A1:C1"]`) and `freeze` (`{"rows": 1, "cols": 0}`) carry the script values of roadmap appendix B; `autoFilter` is a
+  plain A1 range or `*` for the range of the rows just written.
+
+## Error Codes
+
+| Code | Raised by | Meaning |
+| --- | --- | --- |
+| `PLUGIN_UNAVAILABLE` | host | no installed and authorized implementation |
+| `PLUGIN_DISABLED` | host | turned off in the plugin center |
+| `PLUGIN_INCOMPATIBLE` | host | engine, variant, contract version or host version mismatch |
+| `INVALID_ARGUMENT` | both | malformed request, unknown option, wrong input or output count, stale plan |
+| `FILE_NOT_FOUND` | host | the script path does not exist or is not a regular file |
+| `INVALID_FILE` | plugin | damaged, or not a spreadsheet |
+| `UNSUPPORTED_FORMAT` | both | a format the operation does not handle |
+| `PASSWORD_REQUIRED` / `WRONG_PASSWORD` | plugin | encrypted source |
+| `SHEET_NOT_FOUND` / `RANGE_INVALID` | plugin | addressing |
+| `LIMIT_EXCEEDED` | both | a ceiling of the contract or of the format (cells of a full load, xls rows, columns and styles, chunk or request size) |
+| `TOO_MANY_HANDLES` | both | `MAX_OPEN_WORKBOOKS` per script (host) or `MAX_PLUGIN_HANDLES` (plugin) |
+| `READ_ONLY` | plugin | a write on a streamed workbook or one the format cannot store |
+| `FORMULA_ERROR` | plugin | evaluation failed; `errorRef` names the cell |
+| `SESSION_CLOSED` | both | the handle or viewer session is closed |
+| `UI_REQUIRES_FOREGROUND` | host | the viewer was requested while AutoJs6 is in the background |
+| `STORAGE_PERMISSION_DENIED` | plugin screens only | never crosses the Binder contract |
+| `CANCELLED` | plugin | the operation was cancelled |
+| `TIMEOUT` | host | reserved for host-side waits (binding); no operation has a default timeout |
+| `UNSUPPORTED` | plugin | a feature the implementation does not offer (see `xlsxFeatures`) |
+| `IO_ERROR` | both | reading or writing a descriptor failed |
+| `INTERNAL` | both | anything else, including messages without a known code |
+
+`XlsxErrorCodes.HOST_ONLY` lists the four codes the plugin never answers.
+
+## Capabilities
+
+`PluginInfo.capabilities` and `getCapabilities` carry `requiresHostVersion` (Long), `xlsxContractVersion` (Int),
+`xlsxMaxContractVersion` (Int, optional), `xlsxFeatures` (String array, a subset of `FEATURES`: `encryptionAgile`,
+`encryptionRc4`, `formulaEvaluation`, `conditionalFormats`, `validations`, `images`, `viewer`, `streamWrite`),
+`xlsxFormatsRead` and `xlsxFormatsWrite` (String arrays, subsets of `FORMATS`), `xlsxSharedMemory` (Boolean),
+`xlsxMaxCellsFullLoad` (Long, optional, at most `MAX_CELLS_FULL_LOAD`) and `xlsxPoiVersion` (String, diagnostics).
+
+## Ceilings
+
+| Constant | Value | Enforced by |
+| --- | --- | --- |
+| `MAX_OPEN_WORKBOOKS` | 16 workbooks and writers per script | host (D22) |
+| `MAX_PLUGIN_HANDLES` | 64 handles in the plugin process | plugin |
+| `MAX_CONCURRENT_OPERATIONS` | 2 long operations at once, the rest queue | plugin (D22) |
+| `MAX_CELLS_FULL_LOAD` | 1,000,000 cells | plugin (D7) |
+| `ROW_CHUNK_ROWS` / `ROW_CHUNK_BYTES` | 1000 rows / 512 KiB per chunk | both |
+| `MAX_CHUNK_BYTES` | 32 MiB, the largest single row | both |
+| `ROW_STREAM_WINDOW` | 4 unacknowledged chunks | plugin |
+| `MAX_OPTIONS_BYTES` | 64 KiB per request parcel | both |
+| `MAX_DOCUMENT_BYTES` | 256 KiB per inline JSON document | both |
+| `MAX_ERROR_MESSAGE_BYTES` | 4 KiB | both |
+| `DEFAULT_FIND_LIMIT` / `MAX_FIND_RESULTS` | 100 / 1000 | plugin |
+| `MAX_SPLIT_OUTPUTS` / `MAX_MERGE_INPUTS` | 256 / 64 | both |
+| `MAX_SHEET_NAME_CHARS` | 31 | plugin |
+| `MAX_ROWS_XLSX` / `MAX_COLUMNS_XLSX` | 1,048,576 / 16,384 | plugin |
+| `MAX_ROWS_XLS` / `MAX_COLUMNS_XLS` | 65,536 / 256 | plugin |
+| `VIEWER_CLAIM_TIMEOUT_MS` | 60 s | plugin |
+| `PROGRESS_THROTTLE_MS` | 100 ms | plugin (D47) |
+
+## Script Capability Declarations
+
+`org.autojs.autojs.core.plugin.xlsx.XlsxScriptCapabilities` maps every script method of the `xlsx` module to the
+capability names of `NodeBridgePermissionManifest`: every method needs `files`, `xlsx.view` (and the session it
+returns) needs `files` and `ui`, `xlsx.isAvailable` needs nothing. Rhino does not enforce declarations; the packager,
+the bare-script declaration check and the Node bridge (roadmap P1.4) read the same table.
+
+## Versioning
+
+`XlsxContract.CONTRACT_VERSION`, `MIN_CONTRACT_VERSION` and `MAX_CONTRACT_VERSION` are 1. The host accepts a plugin
+whose `xlsxContractVersion` lies in its own range, negotiates the smaller of `xlsxMaxContractVersion` (or the baseline)
+and its own maximum, and writes that version into every request. A later version only appends AIDL methods at the end
+of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
+negotiate. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
+
+## Differences From The Roadmap Appendix C Draft
+
+- `XlsxIds.OFFICIAL_PACKAGE` is `DEFAULT_PACKAGE_NAME` (the EPUB name); added `VARIANT_DEFAULT` and
+  `REQUIRED_HOST_VERSION_CODE` (6641).
+- Capability keys use the `xlsx` prefix of the other contracts instead of dotted names: `rows.sharedMemory` is
+  `xlsxSharedMemory`, `formats.read` / `formats.write` are `xlsxFormatsRead` / `xlsxFormatsWrite`, `crypto.agile`,
+  `crypto.rc4`, `formula.evaluate`, `rules.conditionalFormat` and `rules.validation` are values of `xlsxFeatures`, and
+  `limits.*` became `xlsxMaxCellsFullLoad` (other ceilings are contract constants). Added `xlsxContractVersion`,
+  `xlsxMaxContractVersion` and `xlsxPoiVersion`.
+- `IXlsxPlugin.create(options)` added for the in-memory `xlsx.create` of appendix B.1 (the draft had no Binder entry for
+  it).
+- `IXlsxWorkbook.ackRows(opId, chunkIndex)` added for stream flow control (`ROW_STREAM_WINDOW`).
+- `setCells(request, input)` became `setCells(request)` with the `entries` document; `recalc()` takes a request;
+  `getSheetInfo(sheet)` takes a request; the writer `addRows` and `close` and the viewer `update` take a request
+  Bundle as their first argument; the viewer `close(finish)` takes an options Bundle (`finish`).
+- `split` moved from `run` to the workbook (`planSplit` plus `split`) so the host creates the outputs from the plan;
+  `XlsxOps.RUN` is `convert`, `merge`, `dedupe`, `encrypt`, `decrypt`, `csvRecode`, `sniff`, `recalc`. `XlsxOps` also
+  names `open` and `create`.
+- `MODE_AUTO` added next to `full` and `stream` (appendix B.1 `mode: 'auto'`).
+- Added keys beyond the draft list: error detail keys, `op`, `result`, `info`, `sheetInfo`, `displayNames`,
+  `passwords`, `sourceFormat`, `sourceEncoding`, `sheetIndex`, `headerNames`, the chunk keys (`chunkMemory`, `chunkFd`,
+  `chunkBytes`, `hasMore`, `nextRow`), `style`, `styleId`, `createIfMissing`, `entries`, `offset`, `results`,
+  `ruleKind`, `rules`, the sheet and row-column operation keys, the sheet property keys, `anchorFrom` / `anchorTo`
+  (image anchors, so `from` / `to` stay row numbers), `plan`, `planId`, `sheetNames`, `removed`, `sourceKind`,
+  `finish`, `visible`, `row`, `col`, `values`. The draft keys `rule`, `by`, `columns` and `keep` keep their names;
+  `columns` is an Int array of 1-based column numbers.
+- Added closed sets (`SOURCE_KINDS`, `RULE_KINDS`, `SHEET_OPS`, `ROW_COLUMN_OPS`, `PROPS`, `SPLIT_BY`, `MERGE_MODES`,
+  `KEEPS`, `CELL_TYPES`, `FEATURES`) and ceilings (`MAX_PLUGIN_HANDLES`, `MAX_CONCURRENT_OPERATIONS`,
+  `MAX_CHUNK_BYTES`, `ROW_STREAM_WINDOW`, `MAX_DOCUMENT_BYTES`, `MAX_ERROR_MESSAGE_BYTES`, find, split, merge and
+  format ceilings, `PROGRESS_THROTTLE_MS`). `MAX_OPTIONS_BYTES` is 64 KiB and `VIEWER_CLAIM_TIMEOUT_MS` 60 s.
+- No default operation timeout (appendix D Q6 (a)); dates in the device default time zone (appendix D Q7 (a)).

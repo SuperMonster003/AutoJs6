@@ -1,0 +1,2 @@
+-keep class org.autojs.plugin.xlsx.api.** { *; }
+-dontwarn org.autojs.plugin.xlsx.api.**
