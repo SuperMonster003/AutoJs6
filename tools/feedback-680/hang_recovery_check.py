@@ -14,6 +14,11 @@ Steps, in order:
   --run LIST     the scenarios below. Each starts a new host process (force-stop, launcher activity) whose startup task
                  (f680-p14-startup.js) writes a "start" mark, keeps a script thread alive and waits for a trigger file:
                    a  hang: the startup script posts an endless loop to the main thread, host in the background, screen off.
+                      With the watchdog: a report within 13 s, then a relaunch within the threshold (60 s) + 15 s, by the
+                      watchdog's own restart or, when the system ended the process first, by the relaunch armed at the
+                      first report (Q92), and a restart notice either way. The restart keeps that armed relaunch when it
+                      is due within 5 s, since an alarm set at the kill fires 5 s later at the earliest (AOSP min_futurity);
+                      the result then says "armed relaunch kept".
                    b  the same with the host in the foreground and the screen on; one key event 2 s later (input
                       dispatching, as a user touching the frozen screen).
                    c  the host in the background is stopped with SIGSTOP for --stop-seconds (default 600) and continued.
@@ -70,6 +75,7 @@ STARTUP = r"""'use strict';
         let f = new java.io.File(dir + name);
         if (!f.exists()) return null;
         let text = String(new java.lang.String(java.nio.file.Files.readAllBytes(f.toPath()), 'UTF-8')).trim();
+        if (!text) return null;
         f.delete();
         return text;
     };
@@ -270,7 +276,10 @@ def push_scripts(serial):
 
 
 def put_file(serial, name, text):
-    adb(serial, 'shell', f'run-as {PKG} sh -c "cat > files/{PREFIX}{name}"', data=text.encode('utf-8'))
+    # Written to a temporary name and renamed: the startup script polls these files and deletes what it reads, so a file
+    # that "cat >" has created but not yet filled would be read as empty and the trigger lost.
+    tmp = f'files/{PREFIX}{name}.part'
+    adb(serial, 'shell', f'run-as {PKG} sh -c "cat > {tmp} && mv -f {tmp} files/{PREFIX}{name}"', data=text.encode('utf-8'))
 
 
 def read_file(serial, name):
@@ -334,13 +343,20 @@ def am_lines(serial, since, words):
     return rows
 
 
+def kept_armed_relaunch(serial, since):
+    """Whether the restart of the watchdog kept the relaunch armed at the first report (Q92) instead of a new alarm."""
+    out = adb(serial, 'logcat', '-b', 'main', '-d', '-v', 'epoch', '-T', f'{since:.3f}', '-s', 'MainThreadWatchdog', check=False)
+    return 'Keeping the relaunch armed' in out
+
+
 def reports(serial):
     """Hang reports of a watchdog build: [(wall seconds, kind, name)]."""
     rows = []
     for name in run_as(serial, f'ls files/{REPORTS}').split():
-        match = re.match(r'hang-(\d+)(?:-\d+)?-([a-z_]+)\.txt$', name)
+        match = re.match(r'hang-(\d+)(?:-\d+)?-([a-z_-]+)\.txt$', name)
         if match:
-            rows.append((int(match.group(1)) / 1000, match.group(2), name))
+            # Kind ids use hyphens ("restart-skipped"); the checks below compare them with underscores.
+            rows.append((int(match.group(1)) / 1000, match.group(2).replace('-', '_'), name))
     return sorted(rows)
 
 
@@ -413,6 +429,13 @@ class Session:
         put_file(self.serial, 'trigger.txt', mode)
         mark = wait_for(lambda: (lambda ts: ts[-1] if len(ts) > before and ts[-1]['pid'] == pid else None)(
             [m for m in marks(self.serial) if m['kind'] == 'trigger']), 15, 0.5)
+        if not mark:
+            # Why not: is the startup script still polling (alive.txt), and is the trigger file still waiting?
+            alive = (read_file(self.serial, f'{PREFIX}alive.txt') or '').split()
+            age = f'{device_epoch(self.serial) - int(alive[1]) / 1000:.1f} s ago by pid {alive[0]}' if len(alive) == 2 else 'never'
+            waiting = bool(read_file(self.serial, f'{PREFIX}trigger.txt'))
+            print(f'  trigger not taken: host pid {host_pid(self.serial)} (expected {pid}), alive.txt written {age}, '
+                  f"trigger file {'still waiting' if waiting else 'gone'}")
         return mark
 
     def observe(self, pid, t0, since, seconds, stop_when=None):
@@ -491,7 +514,11 @@ class Session:
             time.sleep(2)
             shell(self.serial, 'input keyevent KEYCODE_DPAD_DOWN')
         wait = self.args.wait or (threshold + 40 if self.watchdog else 240)
-        s = self.observe(pid, t0, since, wait, stop_when=lambda st: st['starts'] and (not self.watchdog or len(st['reports']) >= 2))
+        # The system may end the hung process before the threshold (on Android 13 an ANR of a background job after about
+        # 40 s); the relaunch the watchdog armed at its first report (Q92) then starts it, with no restart report.
+        ended_first = lambda st: st['died'] is not None and st['died'] < threshold
+        s = self.observe(pid, t0, since, wait, stop_when=lambda st: st['starts'] and (
+            not self.watchdog or len(st['reports']) >= 2 or ended_first(st)))
         head = f"{name}: trigger importance {mark['importance']}, " + self.describe(s)
         if not self.watchdog:
             return f'{head} [INFO observed for {s["now"]} s]', True
@@ -499,9 +526,16 @@ class Session:
         restart = next((r for r in s['reports'] if r[1] == 'restart'), None)
         frames, in_engine = main_stack_frames(self.serial, unresponsive[2]) if unresponsive else (0, False)
         relaunch = s['starts'][0] if s['starts'] else None
-        ok = (unresponsive is not None and unresponsive[0] <= 13 and frames > 0 and in_engine and restart is not None
-              and relaunch is not None and relaunch[0] <= threshold + RESTART_SLACK)
-        return f"{head}, main stack {frames} frames{' (script engine)' if in_engine else ''} [{'PASS' if ok else 'FAIL'}]", ok
+        armed = (restart is None and ended_first(s) and relaunch is not None and 'HangRelaunchReceiver' in str(relaunch[2]))
+        # Either path leaves a restart notice for the next launch (written by the old process or by the relaunched one).
+        notice = 'kind=restart' in read_file(self.serial, f'{REPORTS}/notice.properties')
+        ok = (unresponsive is not None and unresponsive[0] <= 13 and frames > 0 and in_engine and (restart is not None or armed)
+              and notice and relaunch is not None and relaunch[0] <= threshold + RESTART_SLACK)
+        path = 'armed relaunch after the system ended the process' if armed else ('watchdog restart' if restart else 'no restart')
+        if restart and kept_armed_relaunch(self.serial, since):
+            path += ' (armed relaunch kept)'
+        return (f"{head}, main stack {frames} frames{' (script engine)' if in_engine else ''}, {path}, "
+                f"restart notice {'written' if notice else 'missing'} [{'PASS' if ok else 'FAIL'}]"), ok
 
     def stop(self, name):
         serial = self.serial
@@ -589,7 +623,10 @@ class Session:
         s = self.observe(mark['pid'], mark['t'], since, 60 + RESTART_SLACK)
         shell(self.serial, f'am force-stop {PKG}')
         unresponsive = [r for r in s['reports'] if r[1] == 'unresponsive']
-        ok = bool(unresponsive) and not s['starts'] and not any(r[1] == 'restart' for r in s['reports']) and s['alive']
+        # The system may still kill a hung background process (bg ANR) and start it again (a11y service, WorkManager);
+        # 'off' only means the watchdog itself neither writes a restart report nor relaunches the host.
+        ours = [x for x in s['starts'] if 'HangRelaunchReceiver' in str(x[2])]
+        ok = bool(unresponsive) and not ours and not any(r[1] == 'restart' for r in s['reports'])
         self.new_process(True, clear_reports=False)
         restored = self.set_restart('60s')
         return f"{name}: restart off, " + self.describe(s) + f"{'' if restored else ', setting NOT restored'} [{'PASS' if ok and restored else 'FAIL'}]", ok and restored
