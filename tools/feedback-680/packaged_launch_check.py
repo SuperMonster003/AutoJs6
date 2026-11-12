@@ -505,7 +505,9 @@ def main():
     parser.add_argument('serial')
     parser.add_argument('--host-apk')
     parser.add_argument('--plugin-apk')
-    parser.add_argument('--variants', default='peer,probe,auto,waitfor,ui,uithread,probeq')
+    # Without --variants, --cleanup alone only cleans up; otherwise all variants run.
+    # zh-CN: 未给 --variants 时, 单独的 --cleanup 只做清理; 否则运行全部变体.
+    parser.add_argument('--variants')
     parser.add_argument('--out', default='.')
     parser.add_argument('--reuse', action='store_true')
     parser.add_argument('--cleanup', action='store_true')
@@ -520,6 +522,8 @@ def main():
     level = sdk(serial)
     print(f'device: {serial} API {level}; host {version_code(serial, HOST)}, plugin {version_code(serial, PLUGIN)}; '
           f"a11y services before: {len([s for s in a11y_setting(serial).split(':') if s])}")
+    if args.variants is None:
+        args.variants = '' if args.cleanup else 'peer,probe,auto,waitfor,ui,uithread,probeq'
     variants = [v.strip() for v in args.variants.split(',') if v.strip()]
     if variants:
         base.apply_grants(serial, ['storage', 'notifications'])
