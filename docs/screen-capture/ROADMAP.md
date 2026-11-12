@@ -48,6 +48,7 @@
 - issue #551 (2026-06, 开放): 多线程 / 跨文件 OCR 反复弹授权框. 同脚本内的部分 6.8.0 已修; 跨脚本 (主脚本 + `execScript` 子脚本, 两个独立脚本), 跨引擎 (脚本 + Node / Bun 执行, 脚本 + MCP 回退路径) 的部分没有改变.
 - 修前基线 (P1 回填): 场景 A 两脚本交替截图 / B 脚本 + 子脚本 / C 脚本 + Node 执行 的授权框次数, onStop 次数, 截图失败数; 场景 D 单参与者 `captureScreen` 100 次的 p50 / p95 与调度组 (PCY). 预期 A / B / C 每个消费者各弹 1 次且后来者停掉先到者 (onStop >= 1), 先到者下次截图再弹.
 - 修前基线, 临时 AVD API 35 (`--grant`, 每个参与者被抢占后最多重新申请 1 次, 用完跳过剩余截图; 2026-11-12 capture-p1): A 授权 4 / onStop 3 / 失败 0 - 1 / 跳过 31 - 32 (脚本 1 只截到 8 - 9 / 40 张); B 授权 4 / onStop 3 / 失败 0 - 1 / 跳过 32 - 33; C 授权 2 - 4 / onStop 1 - 3 / 失败 1 / 跳过 29 - 30; D p50 36.0 ms, p95 85.4 ms (另一轮 54.9 / 120.2 ms; 模拟器 swiftshader, 只作脚本自检, 不作 T4 的劣化基准), PCY ta. 即后来者必然停掉先到者, 两者轮流重新申请 ("乒乓"), 不限制时会一直弹框到某一方结束.
+- 修前基线, XQ-AT72 (Android 12, P1.3 备选机; 维护者点授权框, 每个参与者最多重新申请 1 次): A 授权 3 / onStop 1 / 失败 0, 脚本 1 截满 40 / 40, 脚本 2 为 0 / 10 (申请返回 false); B 授权 4 / onStop 2 / 失败 1 / 跳过 39, 父脚本 10 / 40, 子脚本 0 / 10 (`SecurityException: No screen capture permission`); C 授权 3 / onStop 2 / 失败 3, 脚本 40 / 40, Node 0 / 10 (`provider-failed: No screen frame is available after 6 bounded attempts`); D p50 90.2 ms, p95 92.9 ms, max 102.9 ms, PCY ta. Android 12 上 "一个投影" 同样成立且更糟: 后到者授权后, 它自己新建的 VirtualDisplay 约 10 ms 后随先到者的投影一起被移除 (系统日志 "Virtual display device released because media projection stopped"), 申请得到 false 或随即失效, 先到者被停后重新申请再拿回; 所以修前在 Android 14 以下后到者根本截不到图. 系统日志没有 Android 14+ 的 "Stopped active MediaProjection" 行, 授权次数仍按 `wm_create_activity` (`com.android.systemui/.media.MediaProjectionPermissionActivity`) 计.
 - 修前缺陷 (P1 发现, 由 P2 的会话一并解决, 附录 B Q4): (1) 系统停掉投影 (onStop) 时 `ScreenCapturer.release` 关闭 ImageReader / Image, 而被抢占脚本的线程可能正在 `Images.captureScreen` -> `ImageWrapper(ScriptRuntime, Image)` 里拷贝同一帧 (`copyPixelsFromBuffer`), 两条路径没有共用锁: AVD 场景 A 4 次中 1 次宿主进程 SIGSEGV (libc memcpy <- goldfish 图形缓冲, 拷贝长度 1080 x 2400 x 4), 整个进程退出, 两个脚本一起丢失; 单脚本截图时通知栏 "停止" 或其他应用抢投影也走同一条路径. (2) 场景 C: Node 执行的授权请求占着 StartForResultActivity 时, Rhino 脚本的重新申请报 `TimeoutException: Start activity to request screen capture timeout`, 系统授权活动没有启动. (3) 被抢占后的 Rhino 截图偶尔抛 "Failed to capture screen image" (capture 返回 null).
 - 定时任务与 Agent: Android 14+ 每次运行都要人工授权, 本路线图只把 "同一轮并发消费者" 的弹框减到一次, 不改变单消费者场景.
 
@@ -127,7 +128,7 @@
 
 - [x] P1.1 检查脚本与探针 (T11): `tools/screen-capture/device_shared_capture_check.py` + 探针, 场景 A - D, 在临时 AVD API 35 (`--grant`) 上跑通. 验收: 每场景一行 PASS / FAIL 与关键数值 (授权框次数, onStop 次数, 失败数, p50 / p95), 不打印完整日志. 证据 E2. 证据: 6d1b2d4825 (`device_shared_capture_check.py` + `shared_capture_probe_rhino.js` + `shared_capture_probe_node.js`; 授权次数取 events 日志里系统授权活动的 `wm_create_activity`, onStop 由探针按 "脚本未结束时被释放的 capturer" 计, 另报宿主崩溃; `--expect before|after`, `--rerequests` 限制每个参与者被抢占后的重新申请次数, 真机每场景最多 4 次授权框); 临时 AVD API 35 (x86_64 google_apis, 修前包 6640 = HEAD 94d64ca169 克隆构建, Node 插件 2.2.0 debug x86_64) `--grant --expect before` ABCD 全部 PASS (数值见 1.3 节); 2026-11-12 capture-p1.
 - [ ] P1.2 Android 15 基线: 968e9f18 跑场景 A - D, 结果写入 1.3 节与附录 D (预期 A / B / C 授权框 >= 2 且 onStop >= 1; D 记 p50 / p95 与 PCY). 证据 E3.
-- [ ] P1.3 Android 13 对照: XQ-DQ72 跑场景 A, B, D (C 视 Node 插件是否已装), 确认 "系统只允许一个投影" 在 Android 14 以下是否同样成立, 写入附录 D. 证据 E3.
+- [x] P1.3 Android 13 对照: XQ-DQ72 跑场景 A, B, D (C 视 Node 插件是否已装), 确认 "系统只允许一个投影" 在 Android 14 以下是否同样成立, 写入附录 D. 证据 E3. 证据: XQ-DQ72 11-12 不在线, 按调度备忘改用 T15 备选机 XQ-AT72 (QV710AF65F, Android 12 API 31, 附录 B Q5), 修前包 6640 (HEAD 94d64ca169 克隆, arm64 md5 552810d6), Node 插件 376 已装, A - D 全跑 (维护者点授权框 11 次); 成立且更糟: 后到的参与者自己的投影也随即被停, 一张都截不到 (数值见 1.3 节与附录 D); 原包 6641 装回 md5 fe59a68e 一致; 2026-11-12 capture-p1.
 - [ ] P1.4 回填与清理: 1.3 节数字, 附录 D 的原包 versionCode / md5 与结果; 两台装回原包并核对 md5; 删除克隆与临时 AVD; 释放 locks.
 
 ### P2 会话抽取与 Rhino 接入 (批次 1, 与 P1 并行; 不碰 `tools/screen-capture/` 下 P1 新建的文件, 不改本文件 (结论写看板, 勾选由 P3 回填); 设备: 临时 AVD API 35 `--grant`; 真机回归在 P1 释放 968e9f18 之后, 用前查 locks; changelog v6.8.1 fix 条目 10 种语言随 P2.3 一起写 (T14, 附录 F 第 1 条))
@@ -206,7 +207,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 小米平板 968e9f18 (23046RP50C, 2880 x 1800) | Android 15 (API 35, MIUI; adb install 不弹确认) | Android 14+ 主力: 场景 A - D, 不兼容 / 录屏 / 异步用例 | 待记录 (2026-11-07 13:45 explorer-p4b 装回 6551, md5 eb5cfead) | | |
 | Sony XQ-DQ72 (QV770340J7, 1096 x 2560) | Android 13 (API 33) | Android 14 以下对照: 场景 A, B, D | 待记录 | | |
-| Sony XQ-AT72 (QV710AF65F) | Android 12 (API 31) | 备选 (XQ-DQ72 被占时) | 待记录 (2026-11-07 13:48 装回 6641, md5 fe59a68e) | | |
+| Sony XQ-AT72 (QV710AF65F, 1096 x 2560) | Android 12 (API 31) | 备选 (XQ-DQ72 被占时); P1.3 实际用机 (11-12 XQ-DQ72 不在线, Q5) | 6641 (debuggable), md5 fe59a68e (11-12 pull 核对, 测后装回一致); Node 插件 376 | 2026-11-12 修前包 6640 (arm64 552810d6): A 授权 3 / onStop 1, 脚本 2 为 0 / 10; B 4 / 2, 子脚本 0 / 10; C 3 / 2, Node 0 / 10; D p50 90.2 ms / p95 92.9 ms (PCY ta) | |
 | OnePlus 63751f63 (OPD2413) | Android 15 (API 35, ColorOS) | P5 ColorOS 覆盖: 场景 A + D | 待记录 (md5 2603aa37, chime-p5 2026-11-07) | | |
 | 临时 AVD API 35 (x86_64, google_apis, `--grant`) | Android 15 | P1.1 脚本自检, P2 / P3 自动化冒烟, P2.6 内存门禁; 每个子会话自建自删 | - | 2026-11-12 capture_p1_api35 (修前包 6640, md5 be6b6b5a): A 授权 4 / onStop 3, B 4 / 3, C 2 - 4 / 1 - 3 (Node 2.2.0 debug), D p50 36.0 ms / p95 85.4 ms (PCY ta); A 4 次中 1 次宿主 SIGSEGV (Q4) | |
 

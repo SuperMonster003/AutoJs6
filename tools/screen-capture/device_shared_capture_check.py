@@ -33,8 +33,11 @@ Measures:
   ms       time of each capture; shots that waited for a consent dialog are not timed.
 
 --expect before: A / B / C pass with consent >= 2 and onStop >= 1 (the later participant stops the earlier one), D passes
-when all timed captures succeed. --expect after (default): A / B / C pass with consent 1, onStop 0, fail 0 and skip 0;
-D also needs p50 <= 1.1 x --baseline-p50 when given.
+when all timed captures succeed. --expect after (default): A / B / C pass with consent 1, onStop 0, fail 0, skip 0 and
+every shot of both participants taken (a participant whose request answered false or threw takes none); D also needs
+p50 <= 1.1 x --baseline-p50 when given. A host crash fails every scenario. On Android 12 (XQ-AT72, 2026-11-12) the later
+participant of A / B / C took no shot at all before the fix: its own fresh capturer was stopped together with the earlier
+one ("request false", "No screen capture permission", Node "No screen frame is available").
 
 --grant allows PROJECT_MEDIA with appops so no dialog shows (emulators only, reset to default afterwards), and
 MANAGE_EXTERNAL_STORAGE (RunIntentActivity refuses script paths without storage access; a phone needs it already). On a
@@ -262,16 +265,20 @@ def evaluate_pair(key, args, lines, first, second, consents, crashes):
     total = lambda field: sum(int(v[field]) for v in results.values())
     consent, stops, fail, skip = len(consents), total("stops"), total("fail"), total("skip")
     ms = times(lines.get(first, [])) + times(lines.get(second, []))
+    expected = {first: SHOTS, second: SECOND_SHOTS}
+    full = all(int(v["ok"]) == expected[label] for label, v in results.items())
     if args.expect == "before":
         ok = consent >= 2 and stops >= 1
     else:
-        ok = consent == 1 and stops == 0 and fail == 0 and skip == 0
+        ok = consent == 1 and stops == 0 and fail == 0 and skip == 0 and full
     ok = ok and not crashes
-    shots = ", ".join(f"{label} {v['ok']}/{SHOTS if label == first else SECOND_SHOTS}" for label, v in results.items())
+    shots = ", ".join(f"{label} {v['ok']}/{expected[label]}" for label, v in results.items())
+    denied = [label for label in (first, second) if any(l.startswith("request false") for l in lines.get(label, []))]
     first_fail = next((f"{label} {v['firstFail']}" for label, v in results.items() if v["firstFail"] != "-"), "")
     timing = f"ms p50 {statistics.median(ms):.0f} max {max(ms):.0f}" if ms else "ms -"
     return (f"{key} {names[key]}: {'PASS' if ok else 'FAIL'} consent {consent}, onStop {stops}, fail {fail}, "
-            f"skip {skip}; ok {shots}; {timing}" + (f"; first failure {first_fail}" if first_fail else "")
+            f"skip {skip}; ok {shots}; {timing}" + (f"; request false: {', '.join(denied)}" if denied else "")
+            + (f"; first failure {first_fail}" if first_fail else "")
             + ("; " + errors[0] if errors else "") + crash)
 
 
