@@ -19,7 +19,9 @@ Expectations of --run:
   capture service, the process is alive after the start timeout of a foreground service, no crash (the fix, API 34+).
 - granted: the consent dialog shows (the maintainer taps it on the device), requestScreenCapture() returns true, one
   screenshot is taken, the process is alive after the start timeout, no crash.
-- crash: the consent dialog shows (the maintainer taps it), then the app crashes (a Runtime Kit without the fix, API 34+).
+- unfixed: the consent dialog shows (the maintainer taps it), then requestScreenCapture() fails with the system's
+  SecurityException for the mediaProjection type, or the app crashes; no screenshot (a Runtime Kit without the fix,
+  API 34+; on an API 35 AVD on 2026-11-12 it threw and the process lived on).
 
 The consent dialog is only detected (focused window or top resumed activity); the script never taps it. The template
 APK must carry the official signature or the host's own: a debug host refuses other templates (APK Builder trust policy). The originals are backed up into --work once
@@ -42,7 +44,8 @@ RECEIVE_BOOT_COMPLETED 并开启 launchConfig.runOnBoot (只打包, 不运行).
 - refused: 不出现授权对话框, requestScreenCapture() 抛出写明 FOREGROUND_SERVICE_MEDIA_PROJECTION 的异常, 没有截图服务,
   等过前台服务的启动超时后进程存活, 无崩溃 (修复后, API 34+).
 - granted: 出现授权对话框 (由维护者在设备上点按), requestScreenCapture() 返回 true, 截屏一次, 等过启动超时后进程存活, 无崩溃.
-- crash: 出现授权对话框 (由维护者点按), 随后应用崩溃 (不含修复的 Runtime Kit, API 34+).
+- unfixed: 出现授权对话框 (由维护者点按), 随后 requestScreenCapture() 因系统拒绝 mediaProjection 类型的前台服务抛出
+  SecurityException, 或应用崩溃; 没有截图 (不含修复的 Runtime Kit, API 34+; 2026-11-12 在 API 35 AVD 上为抛出异常, 进程存活).
 
 授权对话框只做检测 (焦点窗口或栈顶活动), 脚本不会点按. 模板 APK 须为官方签名或与宿主同签名: debug 宿主拒绝其他模板 (APK Builder 信任策略). 原包只备份一次到 --work, 本脚本不装回, 用上面的 restore 命令装回.
 """
@@ -63,7 +66,7 @@ from issue594_fgs_check import crash_summary, declared_permissions, read_result 
 PRODUCER = "org.autojs.autojs.apkbuilder.template.Issue594ScreenCaptureProducerDeviceTest"
 APP_PACKAGE = "org.autojs.autojs6.q8{}"
 APPS = ("capture", "capturefull", "boot")
-EXPECTATIONS = ("refused", "granted", "crash")
+EXPECTATIONS = ("refused", "granted", "unfixed")
 MEDIA_PROJECTION = "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
 BOOT = "android.permission.RECEIVE_BOOT_COMPLETED"
 CONSENT = "MediaProjectionPermissionActivity"
@@ -204,9 +207,13 @@ def run_app(serial, app, apk, expect, consent_timeout, failures, keep):
               f"step {result.get('step', 'missing')}, {result.get('aliveMillis', '-')} ms")
     else:
         check(failures, dialog, f"{app} consent dialog", f"{dialog}, expected True")
-        check(failures, crash is not None, f"{app} crash reproduced",
-              "none" if crash is None else f"{crash['cause'][:160]}")
-    if expect != "crash":
+        denied = request.startswith("throws") and "mediaProjection" in request
+        check(failures, crash is not None or denied, f"{app} capture fails after the grant",
+              f"crash, {crash['cause'][:160]}" if crash is not None
+              else ("system SecurityException for the mediaProjection type" if denied else f"no ({request[:80]})"))
+        check(failures, not re.fullmatch(r"\d+x\d+", str(result.get("capture", ""))), f"{app} no screenshot",
+              str(result.get("capture", "-")))
+    if expect != "unfixed":
         check(failures, alive, f"{app} process alive", str(alive))
         check(failures, crash is None, f"{app} no FATAL", "no crash of the app in the crash buffer" if crash is None
               else crash["exception"][:160])
