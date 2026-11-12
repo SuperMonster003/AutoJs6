@@ -126,10 +126,22 @@
 
 ### P3 project.json 参考页 (D4; 文档站 `../AutoJs6-Documentation` 与 `../AutoJs6-Plugin-Offline-Docs`; 无需真机)
 
-- [ ] P3.1 字段清单 (T8). 从宿主源码 (`project/ProjectConfig.java`, `LaunchConfig.kt`, `BuildInfo.java`, `AgentManifest.kt`, `FuzzyDeserializer.kt`, `annotation/SerializedNameCompatible.kt`, 以及 `node` / `bun` 段的配置类) 提取每个键: 规范键, 类型, 默认值, 取值范围, 别名 (来源 AutoJs4 / AutoX, 是否反向), 写回行为, 能确认的起始版本. 验收: 清单的键数与源码字段数对账一致 (对账方法与数字写进附录 B.4), 清单草稿放共享笔记.
-- [ ] P3.2 写页面. 内容: `project.json` 的位置与作用 (项目与打包), 一份完整示例, 顶层字段, `launchConfig`, `build`, `node`, `bun`, `agent`, `permissions` (默认 13 项, 自定义清单是替换语义, 6.8.1 起始终保留前台服务 2 项及其原因), 别名与兼容 (反向别名的含义, 写回时保留原键名, 6.8.1 之前反向别名会被翻转及规避方式), 常见问题. 验收: 遵循 `api/documentation.md` 的写作规范, ASCII 标点, P3.1 清单里的每个键在页面里都有条目 (对账数字写进本条).
-- [ ] P3.3 接入与生成. 侧栏 / 索引, `api/progress.md`, 在提到 `project.json` 的现有页面里合适处加链接 (1.3 的 9 个页面逐个判断, 不强加), 文档站自身的更新记录按该仓库惯例登记 (有多语言文件时全部语言写全), 运行 `generator/auto-generate-for-autojs6.bat` 并同步离线文档插件. 验收: 生成器与仓库检查通过, 两个仓库各自本地提交 (R7).
+- [x] P3.1 字段清单 (T8). 从宿主源码 (`project/ProjectConfig.java`, `LaunchConfig.kt`, `BuildInfo.java`, `AgentManifest.kt`, `FuzzyDeserializer.kt`, `annotation/SerializedNameCompatible.kt`, 以及 `node` / `bun` 段的配置类) 提取每个键: 规范键, 类型, 默认值, 取值范围, 别名 (来源 AutoJs4 / AutoX, 是否反向), 写回行为, 能确认的起始版本. 验收: 清单的键数与源码字段数对账一致 (对账方法与数字写进附录 B.4), 清单草稿放共享笔记.
+  - 完成 (2026-11-12, issues-docs): 清单草稿为共享笔记目录的 `project-json-fields.md` (基于 HEAD 39c6436d04 附近的源码, 不含 issues-host 未提交的 P1 / P2 改动). 6 段共 46 个键, 56 个别名 (其中反向 5 个), 与源码字段数一致, 见附录 B.4. 立项时估计的 "约 36 个键" 漏算了 `agent` 段的 9 个键与 `build` 段, 以 B.4 为准. 起始版本按宿主 git 历史与 changelog 核实, 不能确认的不写. 发现打包应用不读取 `useFeatures`, 登记为 Q6.
+- [x] P3.2 写页面. 内容: `project.json` 的位置与作用 (项目与打包), 一份完整示例, 顶层字段, `launchConfig`, `build`, `node`, `bun`, `agent`, `permissions` (默认 13 项, 自定义清单是替换语义, 6.8.1 起始终保留前台服务 2 项及其原因), 别名与兼容 (反向别名的含义, 写回时保留原键名, 6.8.1 之前反向别名会被翻转及规避方式), 常见问题. 验收: 遵循 `api/documentation.md` 的写作规范, ASCII 标点, P3.1 清单里的每个键在页面里都有条目 (对账数字写进本条).
+  - 完成 (2026-11-12, issues-docs): 页面为文档站 `api/projectConfig.md`, 标题 "项目配置 (project.json)", 杂项页 (`<!-- type=misc -->`, 不是脚本 API). 结构: 文件位置与作用, 完整示例, 键名与读取规则, 保存时的行为, 顶层字段, `launchConfig`, `build`, `node`, `bun`, `agent`, 权限清单, 别名与兼容, 常见问题 (9 问).
+  - 对账: 页面条目共 46 个 (19 + 8 + 3 + 5 + 2 + 9), 与清单键数一致; 56 个别名全部出现在页面中. `normalize-markdown.py --check` 通过.
+  - 依赖宿主的措辞先按 D1 / D3 / T9 写出, 由 P3.4 对照宿主提交核对: 打包页锁定前台服务 2 项的复选框, 反向别名写回时取反. 涉及的版本都写为 6.8.1.
+  - 按 Q6 的推荐项 A 先行: 页面写明打包应用目前不读取 `useFeatures`.
+- [x] P3.3 接入与生成. 侧栏 / 索引, `api/progress.md`, 在提到 `project.json` 的现有页面里合适处加链接 (1.3 的 9 个页面逐个判断, 不强加), 文档站自身的更新记录按该仓库惯例登记 (有多语言文件时全部语言写全), 运行 `generator/auto-generate-for-autojs6.bat` 并同步离线文档插件. 验收: 生成器与仓库检查通过, 两个仓库各自本地提交 (R7).
+  - 完成 (2026-11-12, issues-docs): `api/sidebar.md` 与 `api/toc.md` 在 "运行时 API" 之后加 "Project Config - 项目配置"; `api/progress.md` 顶部加一条 (注明 6.8.1 尚未发布).
+  - 链接: 1.3 的 9 个页面中 7 个加了链接 (`agentScriptEntryType`, `asyncAwait`, `composeDesigner`, `imgui`, `modules`, `qa`, `runtimeApis`), 另加 `continuation`. `autojs4Runtime` 讲的是 AutoJs4 Runtime 插件自己的 `features`, `changelog` 是更新记录, 这两页不加. `qa` 的两处 `hideLogs` 示例改为 `"logsVisible": false`, 并注明旧写法在 6.8.1 之前每保存一次就翻转; `continuation` 的示例补成完整的 project.json.
+  - 更新记录: 10 种 `.changelog/lang_*.json` 与 `api/changelog.md` 在 v6.8.0 "新增" 的视频 / 音频条目之后各加一条, `.python/generate_markdown.py` 重新生成 21 个产物.
+  - 生成: `auto-generate-for-autojs6.bat` 生成 197 个模块与离线搜索索引 (9516 条), 离线文档插件新增 1 个文件, 修改 197 个; 文档站 versionCode 196 -> 197, 插件 VERSION_BUILD 272 -> 273.
+  - 检查全部通过: `generate_markdown.py --check` (languages=10, artifacts=21), `normalize-markdown.py --check` (files=197, changed=0), `auto-generate.py --check` (current), 离线插件 `normalize_offline_docs.py --check` (files=197, changed=0), `git diff --check`. 另核对了离线 HTML 中所有指向 projectConfig 的锚点都有对应 id.
+  - 本地提交 (未推送): 文档站 `14c0294` (内容) 与 `a2bd4e8` (重新生成, 同时包含 screen-capture 的 `d6269f5` 页面), 离线文档插件 `971ae29`. screen-capture 会话的 `d6269f5` 已顺带提交了本条 changelog 的生成行 (`CHANGELOG-*.md`, `README*.md`, `api/changelog.md`), 语言 JSON 源在 `14c0294` 提交, 自 `14c0294` 起两者一致.
 - [ ] P3.4 与宿主实现核对 (依赖 P1 + P2). 对照宿主最终提交核对 `permissions` 与别名两节的措辞 (锁定的 2 项, 运行时提示的文字, 修复所在版本与产物). 验收: 写明对照的宿主提交 hash; 有出入时改文档并重新生成. 宿主会话尚未完成时本条留空, 由调度会话在其完成后安排 (给本会话发消息或并入一张小卡片).
+  - 2026-11-12 issues-docs 完成 P3.1-P3.3 时, 看板上还没有 issues-host 的结果行, 本条留空. 待核对的措辞: `api/projectConfig.md` 的 "始终保留的前台服务权限", "打包页的权限列表" (复选框总是选中且不能取消, 旁边注明原因; 载入时缺少这 2 项也显示为选中, 保存后写入清单), "反向别名" (6.8.1 起写回时同样取反) 三节, 以及 `qa` 的 hideLogs 注释与 changelog 条目里的 "6.8.1 起".
 
 ### P4 收口 (D5 / T9; 宿主; 依赖 P1 + P2)
 
@@ -179,12 +191,20 @@
 
 | 段 | 源码字段数 | 清单键数 | 页面条目数 | 别名数 |
 | --- | --- | --- | --- | --- |
-| 顶层 | | | | |
-| `launchConfig` | | | | |
-| `build` | | | | |
-| `node` | | | | |
-| `bun` | | | | |
-| `agent` | | | | |
+| 顶层 | 19 | 19 | 19 | 32 |
+| `launchConfig` | 8 | 8 | 8 | 21 (反向 5) |
+| `build` | 3 | 3 | 3 | 3 |
+| `node` | 5 | 5 | 5 | 0 |
+| `bun` | 2 | 2 | 2 | 0 |
+| `agent` | 9 | 9 | 9 | 0 |
+| 合计 | 46 | 46 | 46 | 56 |
+
+对账方法 (P3.1, issues-docs, 2026-11-12):
+
+- 源码字段数: 逐类数非 transient 且带 `@SerializedName` 的字段. 各类为 `ProjectConfig` (19 个; 注释掉的 `scriptConfigs` 不计), `LaunchConfig` (8 个; 注释掉的 `permissions` 不计), `BuildInfo` (3 个), `ProjectConfig.NodeConfig` (5 个), `ProjectConfig.BunConfig` (2 个) 与 `AgentManifest` (9 个; 与 `AgentManifestParser` 允许的键集合一致).
+- 别名数: 各字段 `@SerializedNameCompatible` 的 `With` 条目数 (注释掉的不计). `node`, `bun` 与 `agent` 段用普通 Gson 或严格解析, 没有别名.
+- 页面条目数: `api/projectConfig.md` 各节的三级标题数 (P3.2). 另用脚本确认 56 个别名都以代码形式出现在页面中.
+- `node` 段还有由 Node.js 运行时读取, 但不属于 `NodeConfig` 的键 (featureFlags, bridgeLimits 等). 这些键不计入本表, 页面只用一句话说明.
 
 ## 附录 C 待决事项
 
@@ -192,7 +212,7 @@
 
 | 编号 | 问题与选项 | 影响条目 | 改选的返工量 | 状态 |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| Q6 | 打包应用不读取 `useFeatures`: `inrt/launch/AssetsProjectLauncher.createMainScriptLaunch` 没有传 projectFeatures, 所以打包应用的脚本不能用 continuation, 而在 AutoJs6 内运行项目时可以 (issues-docs P3.1 发现). 选项: A 文档写明这是当前的限制, 另提宿主后续修复 (推荐, 已先行); B 文档写成设计如此; C 文档不提 | P3.2 (`api/projectConfig.md` 的 useFeatures 条目与常见问题) | 改选只需改页面里的一两句并重新生成; 选 A 后若要修复宿主, 另立条目 | 已按推荐先行待确认 (issues-docs) |
 
 ## 附录 D 文件地图
 
@@ -214,6 +234,6 @@
 | `app/src/main/java/org/autojs/autojs/inrt/theme/preference/ForegroundServiceSwitchPreference.kt` | 打包应用的开关 | P2.4 |
 | `tools/issue594/` | 复现与验证脚本 | P2.1 / P2.5 |
 | `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 | P4.1 |
-| `../AutoJs6-Documentation/api/projectConfig.md` (暂名) | 参考页 | P3.2 |
+| `../AutoJs6-Documentation/api/projectConfig.md` | 参考页 "项目配置 (project.json)" | P3.2 |
 | `../AutoJs6-Documentation/api/progress.md`, 侧栏与生成产物 | 接入与生成 | P3.3 |
 | `../AutoJs6-Plugin-Offline-Docs/` | 离线文档同步 | P3.3 |
