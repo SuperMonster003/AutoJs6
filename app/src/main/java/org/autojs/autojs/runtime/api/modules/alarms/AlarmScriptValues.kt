@@ -6,6 +6,7 @@ import org.autojs.autojs.core.plugin.alarm.AlarmPlainValues
 import org.autojs.plugin.alarm.api.AlarmErrorCodes
 import org.autojs.plugin.alarm.api.AlarmLimits
 import org.autojs.plugin.alarm.api.AlarmOptionKeys
+import org.autojs.plugin.alarm.api.AlarmResultKeys
 import java.util.Locale
 import java.util.regex.Pattern
 
@@ -83,6 +84,43 @@ internal object AlarmScriptValues {
         return out
     }
 
+    /**
+     * The script view of a timer snapshot (derived decision T134): `id`, `label`, `durationMillis`, `remainingMillis`,
+     * `state`, `endsAt` and the timer options `sound`, `vibrate` (the pattern array or a boolean), `speak`,
+     * `autoSilenceMinutes` are always present (null when the plugin left them out); unknown keys pass through.
+     *
+     * zh-CN: 计时器快照的脚本视图 (派生决定 T134): `id`, `label`, `durationMillis`, `remainingMillis`, `state`, `endsAt` 与计时器选项 `sound`,
+     * `vibrate` (节奏数组或布尔值), `speak`, `autoSilenceMinutes` 总是存在 (插件省略时为 null); 未知键透传.
+     */
+    fun timer(wire: Map<String, Any?>): Map<String, Any?> {
+        val plain = AlarmPlainValues.toPlain(wire)
+        val out = LinkedHashMap<String, Any?>()
+        out["id"] = plain[AlarmResultKeys.ID]
+        out["label"] = plain[AlarmOptionKeys.LABEL]
+        out["durationMillis"] = plain[AlarmResultKeys.DURATION_MILLIS]
+        out["remainingMillis"] = plain[AlarmResultKeys.REMAINING_MILLIS]
+        out["state"] = plain[AlarmResultKeys.STATE]
+        out["endsAt"] = plain[AlarmResultKeys.ENDS_AT]
+        out["sound"] = plain[AlarmOptionKeys.SOUND]
+        out["vibrate"] = (plain[AlarmOptionKeys.VIBRATE_PATTERN] as? List<*>)?.takeIf { it.isNotEmpty() } ?: plain[AlarmOptionKeys.VIBRATE]
+        out["speak"] = plain[AlarmOptionKeys.SPEAK]
+        out["autoSilenceMinutes"] = plain[AlarmOptionKeys.AUTO_SILENCE_MINUTES]
+        plain.forEach { (key, value) -> if (key !in TIMER_CONSUMED) out[key] = value }
+        return out
+    }
+
+    /** `{ state, elapsedMillis, laps }` (`StopwatchState`), each lap as [lap]. zh-CN: `{ state, elapsedMillis, laps }` (`StopwatchState`), 每圈同 [lap]. */
+    fun stopwatch(wire: Map<String, Any?>): Map<String, Any?> {
+        val out = withKeys(wire, AlarmResultKeys.STATE, AlarmResultKeys.ELAPSED_MILLIS, AlarmResultKeys.LAPS)
+        out[AlarmResultKeys.LAPS] = (out[AlarmResultKeys.LAPS] as? List<*>)?.mapNotNull { item ->
+            (item as? Map<*, *>)?.let { lap -> lap(LinkedHashMap<String, Any?>().apply { lap.forEach { (key, value) -> put(key.toString(), value) } }) }
+        }.orEmpty()
+        return out
+    }
+
+    /** `{ index, lapMillis, totalMillis }` (`Lap`). zh-CN: `{ index, lapMillis, totalMillis }` (`Lap`). */
+    fun lap(wire: Map<String, Any?>): Map<String, Any?> = withKeys(wire, AlarmResultKeys.LAP_INDEX, AlarmResultKeys.LAP_MILLIS, AlarmResultKeys.TOTAL_MILLIS)
+
     /** `{ alarmId, label, at }`. zh-CN: `{ alarmId, label, at }`. */
     fun occurrence(wire: Map<String, Any?>): Map<String, Any?> = withKeys(wire, "alarmId", "label", "at")
 
@@ -116,6 +154,9 @@ internal object AlarmScriptValues {
         "maxAlarms" to AlarmLimits.MAX_ALARMS,
         "maxEnabledAlarms" to AlarmLimits.MAX_ENABLED_ALARMS,
         "maxTimers" to AlarmLimits.MAX_TIMERS,
+        "minTimerMillis" to AlarmLimits.MIN_TIMER_MILLIS,
+        "maxTimerMillis" to AlarmLimits.MAX_TIMER_MILLIS,
+        "maxStopwatchLaps" to AlarmLimits.MAX_STOPWATCH_LAPS,
         "maxBindingsPerAlarm" to AlarmLimits.MAX_BINDINGS_PER_ALARM,
         "maxLabelChars" to AlarmLimits.MAX_LABEL_CHARS,
         "maxTagChars" to AlarmLimits.MAX_TAG_CHARS,
@@ -174,7 +215,13 @@ internal object AlarmScriptValues {
         stored[AlarmOptionKeys.ALLOW_SNOOZE]?.let { put("allowSnooze", it) }
     }
 
-    private fun withKeys(wire: Map<String, Any?>, vararg keys: String): Map<String, Any?> {
+    private val TIMER_CONSUMED = setOf(
+        AlarmResultKeys.ID, AlarmOptionKeys.LABEL, AlarmResultKeys.DURATION_MILLIS, AlarmResultKeys.REMAINING_MILLIS, AlarmResultKeys.STATE,
+        AlarmResultKeys.ENDS_AT, AlarmOptionKeys.SOUND, AlarmOptionKeys.VIBRATE, AlarmOptionKeys.VIBRATE_PATTERN, AlarmOptionKeys.SPEAK,
+        AlarmOptionKeys.AUTO_SILENCE_MINUTES,
+    )
+
+    private fun withKeys(wire: Map<String, Any?>, vararg keys: String): MutableMap<String, Any?> {
         val plain = AlarmPlainValues.toPlain(wire)
         val out = LinkedHashMap<String, Any?>()
         keys.forEach { out[it] = plain[it] }

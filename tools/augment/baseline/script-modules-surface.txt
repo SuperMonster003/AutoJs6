@@ -816,6 +816,12 @@ fn opencc.twi2t	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtI
 fn opencc.twi2tw	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.ringtones.getDefault	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.ringtones.list	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch.lap	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch.pause	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch.reset	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch.resume	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch.start	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch.state	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.dismissAlarm	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.dismissTimer	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.handlers	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
@@ -825,6 +831,14 @@ fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.setTimer	att
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.showAlarms	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.showTimers	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
 fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system.snoozeAlarm	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-1(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.addTime	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=2-2(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.cancel	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.get	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.list	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.pause	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.reset	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.resume	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-1(v)
+fn org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers.start	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version.isAtLeast	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(ro)
 fn org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version.isEqual	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
 fn org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version.isHigherThan	attributes=4 global="NONE" length=1 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(r)
@@ -2012,7 +2026,9 @@ module notice	names=["notice","$notice"] aliases=[] attributes=4 dollarPrefix=tr
 module ocr	names=["ocr","$ocr"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module opencc	names=["opencc","$opencc"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.ringtones	names=["ringtones"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
+module org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.stopwatch	names=["stopwatch"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.system	names=["system"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
+module org.autojs.autojs.runtime.api.modules.alarms.AlarmsModule.timers	names=["timers"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.autojs.AutojsModule.version	names=["version"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.colors.ColorsModule.theme	names=["theme"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module org.autojs.autojs.runtime.api.modules.cvt.CvtModule.bytes	names=["bytes"] aliases=[] attributes=4 dollarPrefix=false eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=true construct=false installsComputed=false

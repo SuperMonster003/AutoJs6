@@ -37,6 +37,18 @@ data class AlarmBinding(
     companion object {
 
         const val KEY_ALARM_ID = "alarmId"
+
+        /**
+         * The events a timer sends, with `kind` `timer` (protocol "Events"); a timer closes with `dismiss` or `silence`.
+         *
+         * zh-CN: 计时器发送的事件, `kind` 为 `timer` (协议 "Events"); 计时器以 `dismiss` 或 `silence` 关闭.
+         */
+        val TIMER_EVENTS: Set<String> = linkedSetOf(
+            AlarmContract.EVENT_RING, AlarmContract.EVENT_SNOOZE, AlarmContract.EVENT_DISMISS, AlarmContract.EVENT_SILENCE,
+        )
+
+        /** Whether [id] names a timer (`t_` prefix, D24). zh-CN: [id] 是否为计时器 (`t_` 前缀, D24). */
+        fun isTimer(id: String): Boolean = id.startsWith(AlarmContract.TIMER_ID_PREFIX)
         const val KEY_SCRIPT = "script"
 
         /** Longest alarm or timer id the host stores; the plugin's ids are far shorter. zh-CN: 宿主存储的最长闹钟或计时器 id; 插件的 id 远短于此. */
@@ -49,6 +61,10 @@ data class AlarmBinding(
          *
          * zh-CN: 校验一次绑定请求: 非空 [alarmId], 绝对路径 [script] (`/...`), [events] 属于八种事件 (null 或空表示 `['ring']`, D22),
          * [leadSeconds] 仅在含 `beforeRing` 时允许, 范围 15 - 300 (默认 60). 抛出 [AlarmPluginException] `INVALID_OPTIONS`.
+         *
+         * A timer id (`t_...`) only binds the events timers send, [TIMER_EVENTS] (derived decision T131).
+         *
+         * zh-CN: 计时器 id (`t_...`) 只能绑定计时器会发送的事件 [TIMER_EVENTS] (派生决定 T131).
          */
         fun of(alarmId: String, script: String, events: Collection<String>?, leadSeconds: Int?): AlarmBinding {
             val id = alarmId.trim()
@@ -56,6 +72,9 @@ data class AlarmBinding(
             if (!script.startsWith("/") || script.any { it.code == 0 }) throw invalid("script must be an absolute path: $script")
             val requested = if (events.isNullOrEmpty()) AlarmContract.DEFAULT_BINDING_EVENTS else events.toSet()
             requested.firstOrNull { it !in AlarmContract.EVENTS }?.let { throw invalid("unknown event \"$it\"") }
+            if (isTimer(id)) {
+                requested.firstOrNull { it !in TIMER_EVENTS }?.let { throw invalid("a timer sends no \"$it\" event (timers send ${TIMER_EVENTS.joinToString()})") }
+            }
             val ordered = AlarmContract.EVENTS.filterTo(LinkedHashSet()) { it in requested }
             val lead = when {
                 AlarmContract.EVENT_BEFORE_RING in ordered -> (leadSeconds ?: AlarmLimits.DEFAULT_LEAD_SECONDS).also {

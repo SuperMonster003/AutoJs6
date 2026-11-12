@@ -25,7 +25,7 @@ documentation pages, resolves their real TypeScript symbols, and queries the
 plugin's actual semantic and static completion providers.
 
 A module root listed in `policy.json` `deferredNameGate` (a decided deferral;
-at present `alarms` until 3-Chime Alarm P6.1 / P6.2, its Q11 (a); `imgui` left it in P5.2f-2, roadmap Q115 (a)) keeps its documentation, d.ts and Ace
+at present `alarms` until 3-Chime Alarm P7.7 for alarms.timers / alarms.stopwatch, its Q35 (P6.1 / P6.2 had ended the Q11 (a) deferral), and `camera` until 3-Prism Camera P5.1; `imgui` left it in P5.2f-2, roadmap Q115 (a)) keeps its documentation, d.ts and Ace
 gaps, and with `--docs-support` the missing runtime support block of its page, out of the failures. `summary.json` `deferredNameGate` counts them,
 `surfaces.json` lists the paths as `deferred` (with the module aliases, `$imgui`),
 `MATRIX.md` names the root, and the matrix columns still record the gaps. The

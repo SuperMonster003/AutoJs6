@@ -204,8 +204,9 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `新增` "需要插件" 對話框, 用於在腳本因缺少插件而失敗時 (如未安裝 OpenCV 插件時調用 images 模塊的找色方法) 列出缺少的插件, 點擊 "安裝" 開啟插件安裝精靈並預先選中這些插件; 沒有前台界面時 (如在後台運行腳本) 改為發送通知, 並在日誌中打印帶 "安裝" 連結的提示
 * `新增` 腳本可再次直接使用由官方插件匯出的 Java 類, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 插件 1.4.0 或以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 或以上版本中的 Apache Commons Lang3, Commons IO 與 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `新增` 打包應用支持帶入腳本用到的官方插件 Java 套件 (目前為 Pinyin4j 與 Java Libraries 插件導出的套件), 運行打包應用的設備無需再安裝這些插件 (打包時按類名掃描腳本, 拼接類名等掃描不到的寫法可勾選 Java Libraries 程式庫; 打包設備須已安裝並啟用對應插件, 未能帶入時 "打包成功" 對話框列出原因與做法)
-* `新增` alarms 模塊, 用於新建, 修改, 刪除及查詢鬧鐘 (包括用戶在插件界面創建的鬧鐘), 控制正在響鈴的鬧鐘, 以及使用計時器, 秒錶與節假日查詢 (需要 3-Chime Alarm 插件, 各項功能是否可用取決於插件版本)
+* `新增` alarms 模塊, 用於新建, 修改, 刪除及查詢鬧鐘 (包括用戶在插件界面創建的鬧鐘), 控制正在響鈴的鬧鐘, 以及節假日查詢 (需要 3-Chime Alarm 插件, 各項功能是否可用取決於插件版本)
 * `新增` alarms 模塊支持與腳本聯動: alarms.bind 為鬧鐘綁定腳本, 在響鈴, 貪睡, 關閉等事件發生時自動運行 (事件內容見 engines.myEngine().execArgv.alarm, 設備首次解鎖前不運行), alarms.on 在運行中的腳本內監聽鬧鐘與計時器事件 (需要 3-Chime Alarm 插件)
+* `新增` alarms.timers 與 alarms.stopwatch, 用於使用計時器 (可同時運行多個, 時長可寫作 "25m" 或 "1h30m" 等, 支持暫停, 繼續, 加時, 重置與取消, 也可綁定腳本) 與秒錶 (支持計次) (需要 3-Chime Alarm 1.1.0 或以上版本, 插件版本較低時會提示升級)
 * `新增` alarms.system, 用於經系統時鐘應用設置鬧鐘與計時器, 打開鬧鐘或計時器列表, 關閉或貪睡正在響鈴的鬧鐘, 以及查詢系統中的下一個鬧鐘 (不需要插件, 實際效果取決於系統時鐘應用)
 * `新增` camera 模塊, 用於列出鏡頭, 在 ui 佈局或懸浮窗中預覽, 逐幀分析 (幀為圖像對象, 可直接交給 ocr, barcode 等模塊識別, 只在回調執行期間有效, 需要保留時用 clone 複製), 拍照 (也可打開插件的取景頁由用戶拍攝), 以及控制閃光燈, 變焦, 曝光與對焦 (未指定的鏡頭, 分析尺寸與幀率使用插件設置頁中的默認值) (ui 腳本中 camera.open 立即返回並在後台連接, camera.list / capabilities / isAvailable / requestPermission 在 UI 線程上返回 Promise, 也可傳入回調) (需要 3-Prism Camera 插件) (參閲 示例代碼 > 3-Prism Camera)
 * `新增` video 與 audio 模塊 (也可寫作 $video / $audio), 用於視頻與音頻的剪輯, 拼接, 變速, 轉碼, 畫面變換, 提取或移除音軌, 截取幀, 生成 GIF, 時間線合成, 字幕, 混音及音量調整等加工, 支持進度回調與取消, 各方法均有返回 Promise 的 Async 版本 (需要 3-Slate Studio 插件, 各項加工是否可用取決於插件版本) (參閲 示例代碼 > 3-Slate Studio)

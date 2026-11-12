@@ -1148,6 +1148,28 @@
       "callable": false
     },
     {
+      "module": "alarms.timers",
+      "class": "alarms.AlarmsTimersModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/alarms/AlarmsTimersModule.kt",
+      "operation": "module",
+      "target": "it",
+      "aliases": [
+        "timers"
+      ],
+      "callable": false
+    },
+    {
+      "module": "alarms.stopwatch",
+      "class": "alarms.AlarmsStopwatchModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/alarms/AlarmsStopwatchModule.kt",
+      "operation": "module",
+      "target": "it",
+      "aliases": [
+        "stopwatch"
+      ],
+      "callable": false
+    },
+    {
       "module": "camera",
       "class": "camera.CameraModule",
       "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/camera/CameraModule.kt",

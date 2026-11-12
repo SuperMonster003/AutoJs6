@@ -20,11 +20,8 @@ import org.autojs.plugin.alarm.api.AlarmOptionKeys
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Function
 import org.mozilla.javascript.Scriptable
-import org.mozilla.javascript.ScriptableObject
-import org.mozilla.javascript.ScriptableObject.DONTENUM
 import org.mozilla.javascript.Undefined
 import org.mozilla.javascript.VarScope
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -84,7 +81,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     fun add(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsLength(args, 1) { a ->
             val normalized = options.add(AlarmCalls.tree(a[0]))
-            alarmValue(calls.call { AlarmPluginHost.addAlarm(calls.context, imported(normalized).wire) })
+            alarmValue(calls.call { AlarmPluginHost.addAlarm(calls.context, calls.imported(normalized).wire) })
         }
     }
 
@@ -112,7 +109,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
             val normalized = options.patch(AlarmCalls.tree(a[1])) {
                 calls.call { AlarmPluginHost.getAlarm(calls.context, id) } ?: throw notFound(id)
             }
-            alarmValue(calls.call { AlarmPluginHost.updateAlarm(calls.context, id, imported(normalized).wire) })
+            alarmValue(calls.call { AlarmPluginHost.updateAlarm(calls.context, id, calls.imported(normalized).wire) })
         }
     }
 
@@ -269,14 +266,6 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
 
     // ------------------------------------------------------------------ internals
 
-    private suspend fun imported(normalized: AlarmScriptOptions.Normalized): AlarmScriptOptions.Normalized {
-        val path = normalized.ringtoneFile ?: return normalized
-        val ringtone = AlarmPluginHost.importRingtone(calls.context, File(path))
-        val uri = ringtone["uri"] as? String
-            ?: throw AlarmErrorMapper.failure(AlarmErrorCodes.INTERNAL, "the alarm plugin answered importRingtone without a uri")
-        return normalized.withSoundSource(uri)
-    }
-
     private fun notFound(id: String) = AlarmErrorMapper.failure(AlarmErrorCodes.NOT_FOUND, "no alarm has the id \"$id\"")
 
     private fun invalid(message: String) = AlarmErrorMapper.failure(AlarmErrorCodes.INVALID_OPTIONS, message)
@@ -291,22 +280,18 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
         alarmPrototype?.let { return it }
         synchronized(this) {
             alarmPrototype?.let { return it }
-            val proto = cx.newObject(scope)
-            fun define(name: String, length: Int, forward: (id: Any?, rest: Array<out Any?>) -> Any?) {
-                val method = BootstrapCalls.method(scope, name, length) { _, _, thisObj, args ->
-                    val id = (thisObj as? Scriptable)?.let { ScriptableObject.getProperty(it, "id") }
-                    forward(id, calls.trimmed(args))
+            val proto = AlarmCalls.snapshotPrototype(cx, scope, ALARM_METHODS) { name, id, rest ->
+                when (name) {
+                    "update" -> update(scriptRuntime, arrayOf(id, *rest))
+                    "remove" -> remove(scriptRuntime, arrayOf(id, *rest))
+                    "enable" -> setEnabled(scriptRuntime, arrayOf(id, true, *rest))
+                    "disable" -> setEnabled(scriptRuntime, arrayOf(id, false, *rest))
+                    "skipNext" -> skipNext(scriptRuntime, arrayOf(id, *rest))
+                    "cancelSkip" -> cancelSkip(scriptRuntime, arrayOf(id, *rest))
+                    "bind" -> bind(scriptRuntime, arrayOf(id, *rest))
+                    else -> unbind(scriptRuntime, arrayOf(id, *rest))
                 }
-                ScriptableObject.defineProperty(proto, name, method, DONTENUM)
             }
-            define("update", 1) { id, rest -> update(scriptRuntime, arrayOf(id, *rest)) }
-            define("remove", 0) { id, rest -> remove(scriptRuntime, arrayOf(id, *rest)) }
-            define("enable", 0) { id, rest -> setEnabled(scriptRuntime, arrayOf(id, true, *rest)) }
-            define("disable", 0) { id, rest -> setEnabled(scriptRuntime, arrayOf(id, false, *rest)) }
-            define("skipNext", 0) { id, rest -> skipNext(scriptRuntime, arrayOf(id, *rest)) }
-            define("cancelSkip", 0) { id, rest -> cancelSkip(scriptRuntime, arrayOf(id, *rest)) }
-            define("bind", 1) { id, rest -> bind(scriptRuntime, arrayOf(id, *rest)) }
-            define("unbind", 0) { id, rest -> unbind(scriptRuntime, arrayOf(id, *rest)) }
             alarmPrototype = proto
             return proto
         }
@@ -391,5 +376,14 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
 
         @Volatile
         var registration: RuntimeResourceScope.Registration? = null
+    }
+
+    companion object {
+
+        /** The methods of an alarm snapshot, name to `length`. zh-CN: 闹钟快照的方法, 名称到 `length`. */
+        val ALARM_METHODS = listOf(
+            "update" to 1, "remove" to 0, "enable" to 0, "disable" to 0,
+            "skipNext" to 0, "cancelSkip" to 0, "bind" to 1, "unbind" to 0,
+        )
     }
 }

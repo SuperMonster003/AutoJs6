@@ -335,7 +335,7 @@ host package (the first sorted package name of the calling uid) and the call rep
 deletes it. A malformed row (unknown key or event, duplicate alarm, `leadSeconds` without `beforeRing` or outside
 15 - 300) fails the whole call with `INVALID_OPTIONS` and keeps the old table; more than 1000 rows is `LIMIT_EXCEEDED`.
 `unknownIds` lists every row id that is not a known alarm, timer ids and malformed ids included (derived decision
-T71). Every change of the host's table raises its revision; the host sends the table after every bind and unbind,
+T71); from plugin 1.1.0 the ids of existing timers stay out of it (see "Timers and the stopwatch"). Every change of the host's table raises its revision; the host sends the table after every bind and unbind,
 after a binding is dropped, and inside the first call (on the same binding, before the call itself) whose plugin Binder
 or table revision differs from the last successful send, so a failed send is retried by the next call and a restarted
 or newly bound plugin gets the table again. Rows whose alarm the plugin does not know come back in `unknownIds`; the
@@ -378,10 +378,11 @@ Host behavior for request `event`:
 3. Otherwise every binding of the alarm whose event set contains the event type is checked: a key already seen counts
    as a duplicate, a script file that no longer exists is skipped and logged (`missing`), every other script starts with
    the event's value tree as `engines.myEngine().execArgv.alarm`.
-4. A `change` event with action `remove` then deletes the bindings of that alarm (`removed`), so the scripts bound to
-   `change` still see the removal; the host then sends the new hint table. This holds for every source, a removal
-   through this host's own `removeAlarm` included (decision Q14 (b) of the plugin roadmap): after `removed` true the
-   host keeps the alarm's bindings for this broadcast instead of deleting them on the answer. Meanwhile a hint send
+4. A `change` event with action `remove`, or a timer's `dismiss` / `silence` (the timer is deleted once it closes,
+   derived decision T132), then deletes the bindings of that alarm or timer (`removed`), so the scripts bound to that
+   event still see it; the host then sends the new hint table. This holds for every source, a removal through this
+   host's own `removeAlarm` or `controlTimer` `cancel` included (decision Q14 (b) of the plugin roadmap): after `removed`
+   true the host keeps the bindings for this broadcast instead of deleting them on the answer. Meanwhile a hint send
    that reports the alarm in `unknownIds` does not drop them, and `alarms.bindings` no longer lists them. If the
    broadcast has not been handled 10 seconds after the removal (the plugin process was killed, the broadcast was not
    delivered), the host deletes the bindings itself and sends the new hint table; whichever of the two comes second
@@ -425,6 +426,42 @@ through `decideBeforeRing`:
 - Decisions after the deadline, for an unknown `occurrence`, or for an instance already decided by a skip are ignored.
 - No decision by the deadline, an unavailable host, a locked device or a failing script all ring as configured.
 - An instance filtered out by holidays sends no `beforeRing`, only `skip` with `reason` `holiday`.
+
+## Timers and the stopwatch
+
+Features `timers` and `stopwatch` (plugin 1.1.0, roadmap P7, appendix A section 6); the script API is `alarms.timers`
+and `alarms.stopwatch`, with the `Timer` snapshot object.
+
+- Feature gate: the host asks for the feature on every timer and stopwatch call, and on `bind` of a timer id. A plugin
+  that does not offer it fails with `PLUGIN_INCOMPATIBLE`; the message names the feature, the features the plugin
+  offers and the release to update to (`update 3-Chime Alarm to 1.1.0 or later`; `holidays` / `beforeRing` name 1.2.0,
+  `challenges` 1.3.0), and the script hint points at the install wizard (derived decision T133). A missing or disabled
+  plugin stays `PLUGIN_UNAVAILABLE` / `PLUGIN_DISABLED`.
+- Durations (T130): the host takes integral milliseconds or a string of whole hours, minutes and seconds, each unit at
+  most once and in this order (`"25m"`, `"1h30m"`, `"90s"`, `"1h 30m 15s"`, case-insensitive), and sends
+  `durationMillis` / `millis` as a long. `startTimer` needs 1 s - 100 h. The `addTime` amount may be negative; the host
+  accepts -(100 h - 1 s) to 100 h, the only amounts that can leave the remaining time within 1 s - 100 h, and the plugin
+  answers `INVALID_OPTIONS` when the result would not. Fractions, bare digits and other units are `INVALID_OPTIONS`.
+- Timer options: `label`, `sound`, `vibrate` (with `vibratePattern` on the wire), `speak` and `autoSilenceMinutes`, with
+  the ranges of the alarm options; any other key is `INVALID_OPTIONS` on the host. A local ringtone file goes through
+  `importRingtone` first, and the host checks the `timers` feature before it imports, so a 1.0.x plugin imports nothing
+  (T135).
+- Snapshot (T134): the script sees `id`, `label`, `durationMillis`, `remainingMillis`, `state`, `endsAt` (the end
+  time while running), `sound`, `vibrate` (the pattern when there is one, otherwise the boolean), `speak` and
+  `autoSilenceMinutes`; keys the host does not know pass through. The stopwatch answers `{ state, elapsedMillis, laps }`
+  and `lap` the new lap `{ index, lapMillis, totalMillis }`. `alarms.capabilities().limits` adds `minTimerMillis`,
+  `maxTimerMillis` and `maxStopwatchLaps`.
+- A timer is deleted once it closes (appendix A section 6): after its `dismiss` or `silence`, or after `cancel`, the
+  id is unknown.
+- Bindings (T131, T132): a timer id binds only `ring`, `snooze`, `dismiss` and `silence` (others are `INVALID_OPTIONS`,
+  so `leadSeconds` never applies). When the host handles a timer's `dismiss` or `silence` trigger broadcast it starts
+  the bound scripts first and then drops the timer's bindings, as for an alarm's `change` / `remove`. After `cancel`
+  answers `removed` the bindings wait for a closing event at most 10 s, as for a removed alarm (see "`ALARM_TRIGGER`",
+  step 4); a cancel that sends no event leaves them to that fallback.
+- Hint rows of timers: from 1.1.0 the plugin keeps the hint rows of timers that exist and leaves them out of
+  `unknownIds` (T71 lists every timer id, which made the host drop the bindings of a 1.0.x plugin's timers at once;
+  such a plugin has no timers, so nothing is lost). The plugin sends the trigger broadcast for hinted timers and events
+  like for alarms and forgets a timer's row once the timer is deleted.
 
 ## Limits
 

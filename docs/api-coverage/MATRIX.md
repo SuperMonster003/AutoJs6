@@ -1,37 +1,37 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4005 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4021 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4005 行 (显式导出 2139, 原型成员 206, 返回对象成员 1660).
+数据源: ksp, 4021 行 (显式导出 2153, 原型成员 206, 返回对象成员 1662).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1763 | 369 | 0 | 1872 | 0 | 1 |
-| Node Worker | 1763 | 366 | 0 | 1875 | 0 | 1 |
-| Bun | 0 | 377 | 1752 | 1875 | 0 | 1 |
+| Node main | 1763 | 369 | 0 | 1888 | 0 | 1 |
+| Node Worker | 1763 | 366 | 0 | 1891 | 0 | 1 |
+| Bun | 0 | 377 | 1752 | 1891 | 0 | 1 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 122 / mention 565 / heading 3318 / signature 0 / example 0 |
-| dts | none 124 / name 2634 / arity 314 / typed 933 |
-| ace | none 529 / semantic 1255 / static 2221 |
+| doc | none 21 / mention 564 / heading 3436 / signature 0 / example 0 |
+| dts | none 24 / name 2661 / arity 402 / typed 934 |
+| ace | none 431 / semantic 1256 / static 2334 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1016 / differs 0 / unmapped 252 / no-dts 109 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 360 / no-dts 14 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): alarms 35 行 (3-Chime Alarm P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Chime Alarm P6.1 / P6.2 补); audio 20 行 (3-Slate Studio P1.3: 文档 / d.ts / Ace 由 3-Slate Studio P5.1 / P5.2 补); camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); video 40 行 (3-Slate Studio P1.3: 文档 / d.ts / Ace 由 3-Slate Studio P5.1 / P5.2 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): alarms 49 行 (3-Chime Alarm P7.3: alarms.timers / alarms.stopwatch 的文档 / d.ts / Ace 由 3-Chime Alarm P7.7 补 (Q35)); camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
 
 ## 排除规则
 
 | 规则 | 状态 / 理由 | Node main | Node Worker | Bun | 等价写法 |
 |---|---|---:|---:|---:|---|
-| alarms-rhino-only | not-portable: rhino-only | 35 | 35 | 35 | engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts |
+| alarms-rhino-only | not-portable: rhino-only | 49 | 49 | 49 | engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts |
 | http-java-objects | not-portable: java-prototype | 2 | 2 | 2 | fetch / Node autojs6:fetch request options (method, headers, body) instead of the OkHttp client and request objects |
 | imgui-rhino-only | not-portable: rhino-only | 587 | 587 | 587 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
 | imgui-rhino-only-members | not-portable: rhino-only | 309 | 309 | 309 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
@@ -39,7 +39,7 @@
 | java-introspection | not-portable: java-prototype | 3 | 3 | 3 | java module handles (java.callInstance(handle, "getClass")) |
 | java-prototype | not-portable: java-prototype | 5 | 5 | 5 | java module handles (java.create / java.callInstance / java.callStatic) |
 | java-prototype-layout-inflater | not-portable: java-prototype | 1 | 1 | 1 | ui.inflate / ui.createView |
-| java-prototype-objects | not-portable: java-prototype | 879 | 879 | 879 |  |
+| java-prototype-objects | not-portable: java-prototype | 881 | 881 | 881 |  |
 | native-base64 | not-portable: runtime-native | 0 | 2 | 2 | Buffer.from(text).toString("base64") / Buffer.from(data, "base64"), atob / btoa |
 | native-crypto | not-portable: runtime-native | 8 | 8 | 8 | node:crypto KeyObject / generateKeyPair, WebCrypto (globalThis.crypto.subtle) |
 | native-http | not-portable: runtime-native | 16 | 16 | 18 | global fetch (Node / Bun), node:http; autojs6:fetch for host proxy / certificate policy |
@@ -113,7 +113,7 @@
 | PngQuantizationFileResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PngQuantizationResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | RawWindow# | 12 | 12 | 12 | - | 12 | 12 / 0 / 0 | 12 / 0 / 0 | 12 / 0 / 0 |
-| ScreenCaptureOptions# | 5 | 5 | 5 | - | 0 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
+| ScreenCaptureOptions# | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | ScriptEngine# | 16 | 16 | 16 | - | 0 | 0 / 16 / 0 | 0 / 16 / 0 | 0 / 16 / 0 |
 | ScriptExecution# | 12 | 12 | 12 | - | 0 | 0 / 12 / 0 | 0 / 12 / 0 | 0 / 12 / 0 |
 | ShellProcess# | 25 | 12 | 25 | - | 25 | 25 / 0 / 0 | 25 / 0 / 0 | 25 / 0 / 0 |
@@ -122,7 +122,7 @@
 | ThemeColor# | 10 | 0 | 10 | - | 0 | 0 / 10 / 0 | 0 / 10 / 0 | 0 / 10 / 0 |
 | TimedTask# | 40 | 0 | 40 | - | 0 | 0 / 40 / 0 | 0 / 40 / 0 | 0 / 40 / 0 |
 | TtsUtterance# | 23 | 23 | 23 | - | 21 | 0 / 23 / 0 | 0 / 23 / 0 | 0 / 23 / 0 |
-| UiObject# | 141 | 139 | 141 | - | 140 | 0 / 141 / 0 | 0 / 141 / 0 | 0 / 141 / 0 |
+| UiObject# | 141 | 139 | 141 | - | 141 | 0 / 141 / 0 | 0 / 141 / 0 | 0 / 141 / 0 |
 | UiObjectCollection# | 70 | 69 | 70 | - | 70 | 0 / 70 / 0 | 0 / 70 / 0 | 0 / 70 / 0 |
 | UiSelector# | 186 | 186 | 186 | - | 186 | 0 / 186 / 0 | 0 / 186 / 0 | 0 / 186 / 0 |
 | VolatileDispose# | 3 | 3 | 3 | - | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
@@ -131,11 +131,13 @@
 | YoloDetector# | 2 | 2 | 2 | - | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
-| alarms | 24 | 0 | 0 | - | 0 | 0 / 24 / 0 | 0 / 24 / 0 | 0 / 24 / 0 |
-| alarms.ringtones | 2 | 0 | 0 | - | 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
-| alarms.system | 9 | 0 | 0 | - | 0 | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
+| alarms | 24 | 24 | 24 | - | 24 | 0 / 24 / 0 | 0 / 24 / 0 | 0 / 24 / 0 |
+| alarms.ringtones | 2 | 2 | 2 | - | 2 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
+| alarms.stopwatch | 6 | 0 | 0 | - | 0 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
+| alarms.system | 9 | 9 | 9 | - | 9 | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
+| alarms.timers | 8 | 2 | 0 | - | 0 | 0 / 8 / 0 | 0 / 8 / 0 | 0 / 8 / 0 |
 | app | 43 | 43 | 43 | 41 / 41 | 43 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
-| audio | 20 | 0 | 0 | - | 0 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
+| audio | 20 | 20 | 20 | - | 20 | 20 / 0 / 0 | 20 / 0 / 0 | 20 / 0 / 0 |
 | auto | 38 | 38 | 38 | 35 / 35 | 38 | 38 / 0 / 0 | 38 / 0 / 0 | 38 / 0 / 0 |
 | autojs | 21 | 21 | 21 | 21 / 21 | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | autojs.version | 7 | 7 | 7 | 7 / 7 | 7 | 7 / 0 / 0 | 7 / 0 / 0 | 7 / 0 / 0 |
@@ -146,7 +148,7 @@
 | colors | 82 | 82 | 82 | 81 / 81 | 82 | 82 / 0 / 0 | 82 / 0 / 0 | 82 / 0 / 0 |
 | colors.theme | 9 | 9 | 9 | 9 / 9 | 9 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 |
 | compose | 71 | 71 | 71 | - | 71 | 71 / 0 / 0 | 71 / 0 / 0 | 71 / 0 / 0 |
-| console | 57 | 56 | 56 | 15 / 15 | 56 | 56 / 0 / 1 | 56 / 0 / 1 | 56 / 0 / 1 |
+| console | 57 | 57 | 57 | 15 / 15 | 56 | 56 / 0 / 1 | 56 / 0 / 1 | 56 / 0 / 1 |
 | continuation | 4 | 3 | 4 | 2 / 2 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | crypto | 8 | 7 | 8 | - | 8 | 0 / 8 / 0 | 0 / 8 / 0 | 0 / 8 / 0 |
 | cvt.bytes | 6 | 6 | 6 | 6 / 6 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
@@ -212,8 +214,8 @@
 | util.morseCode | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | util.version | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | util.versionCodes | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
-| video | 36 | 0 | 0 | - | 0 | 36 / 0 / 0 | 36 / 0 / 0 | 36 / 0 / 0 |
-| video.subtitles | 4 | 0 | 0 | - | 0 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
+| video | 36 | 36 | 36 | - | 36 | 36 / 0 / 0 | 36 / 0 / 0 | 36 / 0 / 0 |
+| video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
@@ -1056,7 +1058,9 @@
 | `ScreenCaptureOptions#density` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScreenCaptureOptions#height` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScreenCaptureOptions#isAsync` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
+| `ScreenCaptureOptions#isShared` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScreenCaptureOptions#orientation` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
+| `ScreenCaptureOptions#participants` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScreenCaptureOptions#width` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 
 ### ScriptEngine#
@@ -1670,6 +1674,17 @@
 | `alarms.ringtones.getDefault` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 | `alarms.ringtones.list` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 
+### alarms.stopwatch
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `alarms.stopwatch.lap` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.stopwatch.pause` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.stopwatch.reset` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.stopwatch.resume` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.stopwatch.start` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.stopwatch.state` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+
 ### alarms.system
 
 | 行 id | Node main | Node Worker | Bun |
@@ -1683,6 +1698,19 @@
 | `alarms.system.showAlarms` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 | `alarms.system.showTimers` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 | `alarms.system.snoozeAlarm` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+
+### alarms.timers
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `alarms.timers.addTime` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.cancel` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.get` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.list` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.pause` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.reset` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.resume` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.timers.start` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 
 ### base64
 

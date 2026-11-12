@@ -12,8 +12,8 @@ import org.autojs.plugin.alarm.api.AlarmEvent
  * - Otherwise every binding of the alarm whose events contain the event type is checked: a (`occurrence`, event type,
  *   script) key among the [capacity] most recent ones counts as a duplicate, a script file that no longer exists is
  *   skipped (`missing`), every other script is handed to `launch`.
- * - A `change` event with action `remove` then deletes the alarm's bindings (`removed`), so the bound `change` scripts
- *   still see the removal.
+ * - A `change` event with action `remove`, and a timer's `dismiss` or `silence` (the timer is deleted, T132), then
+ *   deletes the bindings (`removed`), so the bound scripts still see the event.
  *
  * Thread-safe; `launch` only schedules the start (the receiver posts it to the main thread). Pure Kotlin.
  *
@@ -22,7 +22,8 @@ import org.autojs.plugin.alarm.api.AlarmEvent
  * - 首次解锁之前不启动也不记录任何内容; 结果带 `scriptSkipped` `locked`, 之后也不补启动.
  * - 否则检查该闹钟每个事件集合包含该事件类型的绑定: 最近 [capacity] 个 (`occurrence`, 事件类型, 脚本) 键中已有的计为重复, 文件已不存在的脚本被跳过
  *   (`missing`), 其余脚本交给 `launch`.
- * - action 为 `remove` 的 `change` 事件随后删除该闹钟的绑定 (`removed`), 因此绑定在 `change` 上的脚本仍能看到这次删除.
+ * - action 为 `remove` 的 `change` 事件, 以及计时器的 `dismiss` 或 `silence` (计时器随之删除, T132), 随后删除绑定 (`removed`),
+ *   因此已绑定的脚本仍能看到该事件.
  *
  * 线程安全; `launch` 只安排启动 (接收器把它投递到主线程). 纯 Kotlin.
  */
@@ -84,8 +85,21 @@ class AlarmTriggerDispatcher(private val capacity: Int = DEDUP_CAPACITY) {
                 }
             }
         }
-        val removed = if (event.type == AlarmContract.EVENT_CHANGE && event.action == AlarmContract.CHANGE_REMOVE) removeBindings(event.alarmId) else 0
+        val removed = if (closes(event)) removeBindings(event.alarmId) else 0
         return Outcome(launched, duplicates, missing, removed)
+    }
+
+    /**
+     * Whether [event] ends what it names, so its bindings go after the scripts started: an alarm's `change` / `remove`,
+     * or a timer's `dismiss` / `silence` (a timer is deleted once it closes, derived decision T132).
+     *
+     * zh-CN: [event] 是否结束其所指对象, 因而在启动脚本之后删除其绑定: 闹钟的 `change` / `remove`, 或计时器的 `dismiss` / `silence`
+     * (计时器关闭后即被删除, 派生决定 T132).
+     */
+    fun closes(event: AlarmEvent): Boolean = when {
+        event.type == AlarmContract.EVENT_CHANGE -> event.action == AlarmContract.CHANGE_REMOVE
+        event.kind == AlarmContract.KIND_TIMER || AlarmBinding.isTimer(event.alarmId) -> event.type == AlarmContract.EVENT_DISMISS || event.type == AlarmContract.EVENT_SILENCE
+        else -> false
     }
 
     /** How many keys are remembered now (at most [capacity]). zh-CN: 当前记住的键数 (至多 [capacity]). */

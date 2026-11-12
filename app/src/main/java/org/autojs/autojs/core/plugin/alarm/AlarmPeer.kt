@@ -18,13 +18,21 @@ data class AlarmPeer(val contractVersion: Int, val features: Set<String>) {
 
     fun supports(feature: String): Boolean = feature in features
 
+    /**
+     * Refuses a call of a missing [feature] with `PLUGIN_INCOMPATIBLE`; the message names the 3-Chime Alarm release that
+     * brings it (derived decision T133), so a script or a person knows to update the plugin.
+     *
+     * zh-CN: 以 `PLUGIN_INCOMPATIBLE` 拒绝缺失功能 [feature] 的调用; 信息写出带来该功能的 3-Chime Alarm 版本 (派生决定 T133), 让脚本或用户知道应升级插件.
+     */
     fun requireFeature(feature: String) {
-        if (!supports(feature)) {
-            throw AlarmErrorMapper.failure(
-                AlarmErrorCodes.PLUGIN_INCOMPATIBLE,
-                "the installed alarm plugin does not offer \"$feature\" yet (it offers: ${features.sorted().joinToString().ifEmpty { "nothing" }})",
-            )
-        }
+        if (!supports(feature)) throw AlarmErrorMapper.failure(AlarmErrorCodes.PLUGIN_INCOMPATIBLE, missingFeatureMessage(feature))
+    }
+
+    /** The `PLUGIN_INCOMPATIBLE` message of a missing [feature]. zh-CN: 缺失功能 [feature] 时的 `PLUGIN_INCOMPATIBLE` 信息. */
+    fun missingFeatureMessage(feature: String): String {
+        val offers = features.sorted().joinToString().ifEmpty { "nothing" }
+        val update = FEATURE_SINCE[feature]?.let { "; update $PLUGIN_TITLE to $it or later" } ?: ""
+        return "the installed alarm plugin does not offer \"$feature\" yet (it offers: $offers)$update"
     }
 
     /**
@@ -47,6 +55,21 @@ data class AlarmPeer(val contractVersion: Int, val features: Set<String>) {
     }
 
     companion object {
+
+        private const val PLUGIN_TITLE = "3-Chime Alarm"
+
+        /**
+         * The 3-Chime Alarm release that first offers each feature beyond `alarms` (roadmap P7 - P9, protocol "Features").
+         *
+         * zh-CN: 首个提供 `alarms` 之外各功能的 3-Chime Alarm 版本 (路线图 P7 - P9, 协议 "Features").
+         */
+        val FEATURE_SINCE: Map<String, String> = linkedMapOf(
+            AlarmFeatures.TIMERS to "1.1.0",
+            AlarmFeatures.STOPWATCH to "1.1.0",
+            AlarmFeatures.HOLIDAYS to "1.2.0",
+            AlarmFeatures.BEFORE_RING to "1.2.0",
+            AlarmFeatures.CHALLENGES to "1.3.0",
+        )
 
         /** Alarm options that need a feature beyond `alarms`. zh-CN: 需要 `alarms` 之外功能的闹钟选项. */
         val OPTION_FEATURES: Map<String, String> = linkedMapOf(

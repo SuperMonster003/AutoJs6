@@ -148,6 +148,86 @@ internal class AlarmScriptOptions(private val env: Env) {
         return Bind(events, lead)
     }
 
+    // ------------------------------------------------------------------ timers (P7.3)
+
+    /**
+     * `alarms.timers.start` (derived decision T130): [duration] within 1 s - 100 h, plus the timer options (`label`,
+     * `sound`, `vibrate`, `speak`, `autoSilenceMinutes`, protocol "Timers and the stopwatch"); a null option is left out,
+     * except `vibrate`, which cannot be null, and `speak` needs `text`.
+     *
+     * zh-CN: `alarms.timers.start` (派生决定 T130): [duration] 须在 1 s - 100 h 之内, 加上计时器选项 (`label`, `sound`, `vibrate`, `speak`,
+     * `autoSilenceMinutes`); 值为 null 的选项被略去, 但 `vibrate` 不可为 null, `speak` 须有 `text`.
+     */
+    fun timer(duration: Any?, input: Any?): Normalized {
+        val millis = duration("duration", duration, signed = false)
+        if (millis < AlarmLimits.MIN_TIMER_MILLIS || millis > AlarmLimits.MAX_TIMER_MILLIS) {
+            throw invalid("duration must be 1 s - 100 h (${AlarmLimits.MIN_TIMER_MILLIS} - ${AlarmLimits.MAX_TIMER_MILLIS} ms), got ${describe(duration)}")
+        }
+        val wire = LinkedHashMap<String, Any?>()
+        wire[AlarmOptionKeys.DURATION_MILLIS] = millis
+        var ringtoneFile: String? = null
+        if (input != null) {
+            val options = objectOf("timer options", input)
+            rejectUnknown(options, TIMER_OPTION_KEYS, "")
+            if (options.containsKey("vibrate") && options["vibrate"] == null) throw invalid("vibrate cannot be null")
+            options["label"]?.let { wire[AlarmOptionKeys.LABEL] = text("label", it, AlarmLimits.MAX_LABEL_CHARS) }
+            options["sound"]?.let { value ->
+                val (group, file) = sound(value)
+                ringtoneFile = file
+                wire[AlarmOptionKeys.SOUND] = merge(AlarmOptionKeys.SOUND, group, SOUND_GROUP, false) { emptyMap() }
+            }
+            options["vibrate"]?.let { vibrate(wire, it, false) }
+            options["speak"]?.let { value ->
+                val speak = merge(AlarmOptionKeys.SPEAK, speak(value), SPEAK_GROUP, false) { emptyMap() }
+                if (speak[AlarmOptionKeys.SPEAK_TEXT] == null) throw invalid("speak.text is required")
+                wire[AlarmOptionKeys.SPEAK] = speak
+            }
+            options["autoSilenceMinutes"]?.let {
+                wire[AlarmOptionKeys.AUTO_SILENCE_MINUTES] = int("autoSilenceMinutes", it, AlarmLimits.MIN_AUTO_SILENCE_MINUTES, AlarmLimits.MAX_AUTO_SILENCE_MINUTES)
+            }
+        }
+        return Normalized(wire, ringtoneFile)
+    }
+
+    /**
+     * The `millis` of `addTime` (T130): a duration that may be negative, from -(100 h - 1 s) to 100 h, the only amounts
+     * that can leave a remaining time within 1 s - 100 h; whether the result fits is the plugin's answer.
+     *
+     * zh-CN: `addTime` 的 `millis` (T130): 可为负的时长, 范围 -(100 h - 1 s) 至 100 h, 只有这些量可能让剩余时间落在 1 s - 100 h 之内; 结果是否合规以插件应答为准.
+     */
+    fun addMillis(value: Any?): Long {
+        val millis = duration("millis", value, signed = true)
+        if (millis < MIN_ADD_MILLIS || millis > AlarmLimits.MAX_TIMER_MILLIS) {
+            throw invalid("millis must be $MIN_ADD_MILLIS - ${AlarmLimits.MAX_TIMER_MILLIS} (the remaining time must stay within 1 s - 100 h), got ${describe(value)}")
+        }
+        return millis
+    }
+
+    /**
+     * A duration (T130): an integral number of milliseconds, or a string of whole hours, minutes and seconds, each unit at
+     * most once and in this order (`"25m"`, `"1h30m"`, `"90s"`, `"1h 30m 15s"`, case-insensitive); [signed] allows a
+     * leading `-`. Fractions, bare digits and other units fail with `INVALID_OPTIONS`.
+     *
+     * zh-CN: 时长 (T130): 整数毫秒, 或由整数小时, 分钟, 秒组成的字符串, 每个单位至多一次且按此顺序 (`"25m"`, `"1h30m"`, `"90s"`, `"1h 30m 15s"`,
+     * 不分大小写); [signed] 时允许前导 `-`. 小数, 不带单位的数字串与其他单位以 `INVALID_OPTIONS` 失败.
+     */
+    fun duration(name: String, value: Any?, signed: Boolean): Long = when (value) {
+        is Number -> integral(name, value).also { if (!signed && it < 0) throw invalid("$name must not be negative, got ${describe(value)}") }
+        is String -> {
+            val groups = DURATION_PATTERN.matchEntire(value)?.groupValues
+            val parts = groups?.subList(2, 5)
+            if (groups == null || parts == null || parts.all { it.isEmpty() }) throw invalid("$name ${DURATION_FORMS}, got ${describe(value)}")
+            val negative = groups[1].isNotEmpty()
+            if (negative && !signed) throw invalid("$name must not be negative, got ${describe(value)}")
+            val amounts = parts.map { part ->
+                if (part.isEmpty()) 0L else part.toLongOrNull()?.takeIf { it <= MAX_DURATION_PART } ?: throw invalid("$name is out of range, got ${describe(value)}")
+            }
+            val millis = (amounts[0] * 3600L + amounts[1] * 60L + amounts[2]) * 1000L
+            if (negative) -millis else millis
+        }
+        else -> throw invalid("$name ${DURATION_FORMS}, got ${describe(value)}")
+    }
+
     // ------------------------------------------------------------------ alarm options
 
     private fun alarm(input: Any?, what: String, snapshotSupplier: (() -> Map<String, Any?>)?): Normalized {
@@ -209,19 +289,7 @@ internal class AlarmScriptOptions(private val env: Env) {
             }
             put(wire, AlarmOptionKeys.SOUND, sound, patch)
         }
-        options["vibrate"]?.let { value ->
-            when (value) {
-                is Boolean -> {
-                    wire[AlarmOptionKeys.VIBRATE] = value
-                    if (patch) wire[AlarmOptionKeys.VIBRATE_PATTERN] = null
-                }
-                is List<*> -> {
-                    wire[AlarmOptionKeys.VIBRATE] = true
-                    wire[AlarmOptionKeys.VIBRATE_PATTERN] = vibratePattern(value)
-                }
-                else -> throw invalid("vibrate must be a boolean or an array of milliseconds, got ${describe(value)}")
-            }
-        }
+        options["vibrate"]?.let { vibrate(wire, it, patch) }
         if (has("speak")) {
             val speak = options["speak"]?.let { value ->
                 val merged = merge(AlarmOptionKeys.SPEAK, speak(value), SPEAK_GROUP, patch) { stored }
@@ -375,6 +443,21 @@ internal class AlarmScriptOptions(private val env: Env) {
         val size = env.fileSize(resolved) ?: throw failure(AlarmErrorCodes.IO_FAILED, "sound.source: no readable file at $resolved")
         if (size > AlarmLimits.MAX_RINGTONE_BYTES) throw limit("sound.source: the file has $size bytes, at most ${AlarmLimits.MAX_RINGTONE_BYTES} (20 MiB)")
         return resolved
+    }
+
+    /** `vibrate`: a boolean, or a pattern that also turns vibration on; a patch with a boolean clears the stored pattern. zh-CN: `vibrate`: 布尔值, 或同时开启振动的节奏; patch 中的布尔值清除已存节奏. */
+    private fun vibrate(wire: MutableMap<String, Any?>, value: Any, patch: Boolean) {
+        when (value) {
+            is Boolean -> {
+                wire[AlarmOptionKeys.VIBRATE] = value
+                if (patch) wire[AlarmOptionKeys.VIBRATE_PATTERN] = null
+            }
+            is List<*> -> {
+                wire[AlarmOptionKeys.VIBRATE] = true
+                wire[AlarmOptionKeys.VIBRATE_PATTERN] = vibratePattern(value)
+            }
+            else -> throw invalid("vibrate must be a boolean or an array of milliseconds, got ${describe(value)}")
+        }
     }
 
     private fun vibratePattern(list: List<*>): LongArray {
@@ -535,6 +618,17 @@ internal class AlarmScriptOptions(private val env: Env) {
             "sound", "vibrate", "speak", "snooze", "autoSilenceMinutes", "dismiss",
         )
 
+        /** The `TimerOptions` keys (protocol "Timers and the stopwatch"). zh-CN: `TimerOptions` 的键. */
+        val TIMER_OPTION_KEYS: Set<String> = linkedSetOf("label", "sound", "vibrate", "speak", "autoSilenceMinutes")
+
+        /** The most negative `addTime` amount: -(100 h - 1 s). zh-CN: `addTime` 最小的负值: -(100 h - 1 s). */
+        const val MIN_ADD_MILLIS: Long = AlarmLimits.MIN_TIMER_MILLIS - AlarmLimits.MAX_TIMER_MILLIS
+
+        /** A duration part above this is out of every range, so the sum cannot overflow. zh-CN: 超过此值的时长分量必然越界, 求和因此不会溢出. */
+        private const val MAX_DURATION_PART = 1_000_000_000L
+
+        private const val DURATION_FORMS = "must be integral milliseconds or a duration such as \"25m\", \"1h30m\" or \"90s\""
+
         private val NOT_NULL_KEYS = listOf("time", "at", "date", "enabled", "vibrate")
         private val FILTER_KEYS = linkedSetOf("source", "tag", "enabled", "label")
         private val BIND_KEYS = linkedSetOf("events", "leadSeconds")
@@ -565,5 +659,6 @@ internal class AlarmScriptOptions(private val env: Env) {
         private val DATE_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}$")
         private val REGION_PATTERN = Regex("^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$")
         private val URI_PATTERN = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
+        private val DURATION_PATTERN = Regex("^\\s*(-)?\\s*(?:(\\d+)\\s*h)?\\s*(?:(\\d+)\\s*m)?\\s*(?:(\\d+)\\s*s)?\\s*$", RegexOption.IGNORE_CASE)
     }
 }

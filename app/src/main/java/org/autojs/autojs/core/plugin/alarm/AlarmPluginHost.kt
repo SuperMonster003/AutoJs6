@@ -295,11 +295,18 @@ object AlarmPluginHost {
 
     /**
      * Hands a ringtone file to the plugin as a read-only descriptor (roadmap T15); the plugin copies it, so the file may be
-     * deleted afterwards.
+     * deleted afterwards. [alsoRequire] is a feature the ringtone is for (`timers`), checked before anything is copied.
      *
-     * zh-CN: 以只读描述符把铃声文件交给插件 (路线图 T15); 插件会复制它, 因此之后可以删除该文件.
+     * zh-CN: 以只读描述符把铃声文件交给插件 (路线图 T15); 插件会复制它, 因此之后可以删除该文件. [alsoRequire] 为铃声所服务的功能 (`timers`),
+     * 在复制任何内容之前检查.
      */
-    suspend fun importRingtone(context: Context, file: File, displayName: String? = null, mimeType: String? = null): Map<String, Any?> {
+    suspend fun importRingtone(
+        context: Context,
+        file: File,
+        displayName: String? = null,
+        mimeType: String? = null,
+        alsoRequire: String? = null,
+    ): Map<String, Any?> {
         val size = withContext(Dispatchers.IO) { if (file.isFile) file.length() else -1L }
         if (size < 0) throw AlarmErrorMapper.failure(AlarmErrorCodes.IO_FAILED, "file not found: ${file.path}")
         if (size > AlarmLimits.MAX_RINGTONE_BYTES) {
@@ -314,7 +321,9 @@ object AlarmPluginHost {
             }
         }
         return descriptor.use { pfd ->
-            val answer = request(context, "importRingtone", timeoutMs = AlarmContract.IMPORT_TIMEOUT_MS, values = values) { proxy, bundle ->
+            val answer = request(
+                context, "importRingtone", timeoutMs = AlarmContract.IMPORT_TIMEOUT_MS, precheck = { peer -> alsoRequire?.let(peer::requireFeature) }, values = values,
+            ) { proxy, bundle ->
                 proxy.importRingtone(pfd, bundle)
             }
             requireMap(answer, AlarmResultKeys.RINGTONE, "importRingtone")
@@ -348,6 +357,18 @@ object AlarmPluginHost {
     suspend fun controlTimer(context: Context, id: String, action: String, millis: Long? = null): Map<String, Any?> {
         val values = mapOf(AlarmOptionKeys.ID to id, AlarmOptionKeys.ACTION to action) + optional(AlarmOptionKeys.MILLIS, millis)
         return request(context, "controlTimer", feature = AlarmFeatures.TIMERS, values = values) { proxy, bundle -> proxy.controlTimer(bundle) }
+    }
+
+    /**
+     * Cancels timer [id]; true when the plugin removed it. Its bindings then wait for the timer's closing event and are
+     * dropped after the fallback otherwise, as for a removed alarm (Q14 (b), derived decision T132).
+     *
+     * zh-CN: 取消计时器 [id]; 插件删除了它时为 true. 其绑定随后等待计时器的关闭事件, 否则在兜底时限后删除, 与删除闹钟相同 (Q14 (b), 派生决定 T132).
+     */
+    suspend fun cancelTimer(context: Context, id: String): Boolean {
+        val removed = truthy(controlTimer(context, id, AlarmContract.TIMER_ACTION_CANCEL), AlarmResultKeys.REMOVED)
+        if (removed) withContext(Dispatchers.IO) { awaitRemoveEvent(context.applicationContext, id) }
+        return removed
     }
 
     /** The whole answer: `stopwatch`, plus `lap` for `lap`. zh-CN: 完整应答: `stopwatch`, `lap` 时另带 `lap`. */
@@ -402,17 +423,20 @@ object AlarmPluginHost {
      * Binds [script] (an absolute path) to the [events] of alarm [alarmId] (null or empty: `ring`); `leadSeconds` applies to
      * `beforeRing`. The binding is stored, then the hint table is sent; an alarm the plugin does not know answers
      * `NOT_FOUND` and keeps no binding, any other failure restores the previous row. Binding the same script again
-     * replaces its row; a sixth script is refused with `LIMIT_EXCEEDED`.
+     * replaces its row; a sixth script is refused with `LIMIT_EXCEEDED`. A timer id (`t_...`) needs the feature `timers`
+     * and binds only the events timers send (derived decision T131).
      *
      * zh-CN: 把 [script] (绝对路径) 绑定到闹钟 [alarmId] 的 [events] (null 或空: `ring`); `leadSeconds` 作用于 `beforeRing`. 先保存绑定再发送
      * 提示表; 插件不认识的闹钟应答 `NOT_FOUND` 且不保留绑定, 其他失败恢复原来的行. 再次绑定同一脚本替换其行; 第六个脚本以 `LIMIT_EXCEEDED` 拒绝.
+     * 计时器 id (`t_...`) 需要功能 `timers`, 且只能绑定计时器会发送的事件 (派生决定 T131).
      */
     suspend fun bind(context: Context, alarmId: String, script: String, events: Collection<String>? = null, leadSeconds: Int? = null): AlarmBinding =
         withContext(Dispatchers.IO) {
             val binding = AlarmBinding.of(alarmId, script, events, leadSeconds)
             val target = selectForCall(context)
             val peer = peerOf(target)
-            peer.requireFeature(AlarmFeatures.ALARMS)
+            val timer = AlarmBinding.isTimer(binding.alarmId)
+            peer.requireFeature(if (timer) AlarmFeatures.TIMERS else AlarmFeatures.ALARMS)
             peer.requireEvents(binding.events)
             val store = AlarmBindingStore.of(context)
             val previous = store.bind(binding)
@@ -430,7 +454,7 @@ object AlarmPluginHost {
                 // An alarm waiting for its remove event keeps its rows through the hint send, so this row goes here.
                 // zh-CN: 等待删除事件的闹钟在提示表发送中保留其行, 所以本行在这里撤回.
                 if (removals.isWaiting(binding.alarmId)) store.restore(binding, previous)
-                throw AlarmErrorMapper.failure(AlarmErrorCodes.NOT_FOUND, "no alarm has the id \"${binding.alarmId}\"")
+                throw AlarmErrorMapper.failure(AlarmErrorCodes.NOT_FOUND, "no ${if (timer) "timer" else "alarm"} has the id \"${binding.alarmId}\"")
             }
             binding
         }

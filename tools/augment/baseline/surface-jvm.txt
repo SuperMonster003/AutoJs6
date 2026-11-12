@@ -2070,6 +2070,13 @@ alarms.snooze	EW-	function name='snooze' length=0
 alarms.snooze.arity	--C	number '0'
 alarms.snooze.length	--C	number '0'
 alarms.snooze.name	--C	string 'snooze'
+alarms.stopwatch	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+alarms.stopwatch.lap	EW-	function name='lap' length=0
+alarms.stopwatch.pause	EW-	function name='pause' length=0
+alarms.stopwatch.reset	EW-	function name='reset' length=0
+alarms.stopwatch.resume	EW-	function name='resume' length=0
+alarms.stopwatch.start	EW-	function name='start' length=0
+alarms.stopwatch.state	EW-	function name='state' length=0
 alarms.system	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 alarms.system.dismissAlarm	EW-	function name='dismissAlarm' length=0
 alarms.system.dismissTimer	EW-	function name='dismissTimer' length=0
@@ -2080,6 +2087,15 @@ alarms.system.setTimer	EW-	function name='setTimer' length=0
 alarms.system.showAlarms	EW-	function name='showAlarms' length=0
 alarms.system.showTimers	EW-	function name='showTimers' length=0
 alarms.system.snoozeAlarm	EW-	function name='snoozeAlarm' length=0
+alarms.timers	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+alarms.timers.addTime	EW-	function name='addTime' length=0
+alarms.timers.cancel	EW-	function name='cancel' length=0
+alarms.timers.get	EW-	function name='get' length=0
+alarms.timers.list	EW-	function name='list' length=0
+alarms.timers.pause	EW-	function name='pause' length=0
+alarms.timers.reset	EW-	function name='reset' length=0
+alarms.timers.resume	EW-	function name='resume' length=0
+alarms.timers.start	EW-	function name='start' length=0
 alarms.unbind	EW-	function name='unbind' length=0
 alarms.unbind.arity	--C	number '0'
 alarms.unbind.length	--C	number '0'
