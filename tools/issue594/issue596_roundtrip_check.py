@@ -1,25 +1,35 @@
-"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2).
+"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2).
 
-Tests: LaunchConfigReversedAliasRoundTripTest (groups a - f) and RemoteProjectConfigCloneReversedAliasTest (clone).
+Tests: LaunchConfigReversedAliasRoundTripTest (groups a - f), RemoteProjectConfigCloneReversedAliasTest (clone) and
+ProjectConfigFallbackCoverageTest (groups g, h, i and p).
 The outputs of groups c and d are written by the tests to `files/issue596-roundtrip/` of the host; --save-evidence keeps
 them in a local directory, --compare checks them byte by byte against a directory saved before.
+The times of group p are written to `files/issue596-p8-perf/` and printed.
 
     py -3.12 -I tools/issue594/issue596_roundtrip_check.py -s SERIAL --work DIR
-        [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|p6-red|fixed]
+        [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|p6-red|p8-red|fixed] [--why]
 
 --expect baseline (before P1.2): groups a, b and clone are expected to fail (the defect), groups c and d to pass.
 --expect p6-red (after P1.2, before P6.2): exactly the cases of groups b, e and f whose key is one of the 10 launchConfig
 aliases that the regex fallback lacked (D7) are expected to fail, all other cases to pass.
+--expect p8-red (after P6.2, before P8.2): groups a - f and clone are expected to pass; in groups g, h, i and p exactly the
+cases that rely on D9 - D11 are expected to fail (all of group g, the canonical keys id / number / time of group h, the
+cases of groups i and p listed in P8_RED). Under baseline and p6-red groups g - p are expected as under p8-red.
 --expect fixed (default): all groups are expected to pass.
+--why prints the first line of the failure message of each failed case.
 
 The originals are backed up into --work once and are not put back by this script (see device_common.py).
 
 zh-CN:
 
-在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3). c 组与 d 组的输出由测试写到宿主的
-`files/issue596-roundtrip/`; --save-evidence 把它们保存到本地目录, --compare 与此前保存的目录逐字节比对.
+在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2). c 组与 d 组的输出由测试写到宿主的
+`files/issue596-roundtrip/`; --save-evidence 把它们保存到本地目录, --compare 与此前保存的目录逐字节比对. p 组的耗时写到
+`files/issue596-p8-perf/` 并打印.
 --expect baseline (P1.2 之前): a, b 与 clone 组应失败 (缺陷所在), c, d 组应通过. --expect p6-red (P1.2 之后, P6.2 之前):
-b, e, f 组中键为正则兜底缺少的 10 个 launchConfig 别名 (D7) 的用例应失败, 恰好这些, 其余用例应通过. --expect fixed (默认): 全部应通过.
+b, e, f 组中键为正则兜底缺少的 10 个 launchConfig 别名 (D7) 的用例应失败, 恰好这些, 其余用例应通过.
+--expect p8-red (P6.2 之后, P8.2 之前): a - f 组与 clone 组应通过; g, h, i, p 组中依赖 D9 - D11 的用例应失败, 恰好这些
+(g 组全部, h 组的规范键 id / number / time, i 组与 p 组中列在 P8_RED 的用例). baseline 与 p6-red 下 g - p 组的预期与 p8-red 相同.
+--expect fixed (默认): 全部应通过. --why 打印每个失败用例的失败信息首行.
 原包只备份一次到 --work, 本脚本不装回 (见 device_common.py).
 """
 from __future__ import annotations
@@ -36,12 +46,26 @@ from device_common import HOST_FILES, adb, backup, install, instrument  # noqa: 
 PACKAGE = "org.autojs.autojs.apkbuilder.template"
 ROUND_TRIP = f"{PACKAGE}.LaunchConfigReversedAliasRoundTripTest"
 CLONE = f"{PACKAGE}.RemoteProjectConfigCloneReversedAliasTest"
+FALLBACK = f"{PACKAGE}.ProjectConfigFallbackCoverageTest"
 EVIDENCE = f"{HOST_FILES}/issue596-roundtrip"
-GROUPS = ("a", "b", "c", "d", "e", "f", "clone")
+PERF_EVIDENCE = f"{HOST_FILES}/issue596-p8-perf"
+GROUPS = ("a", "b", "c", "d", "e", "f", "clone", "g", "h", "i", "p")
+P8_GROUPS = {"g", "h", "i", "p"}
 FAILING_IN_BASELINE = {"a", "b", "clone"}
 # The launchConfig aliases that the regex fallback parser lacked before P6.2 (D7).
 D7_ALIASES = {"showLogs", "displayLogs", "showSplash", "hideSplash", "showLauncher", "hideLauncher",
               "bootRun", "bootAutoStart", "autoStartOnBoot", "splashText"}
+# The canonical keys of the build section that the regex fallback parser lacked before P8.2 (D10).
+D10_BUILD_KEYS = {"id", "number", "time"}
+# The cases of groups i and p that fail before P8.2 (D9 - D11, and the list values read in one pass); the others pass before and after.
+# zh-CN: i 组与 p 组中在 P8.2 之前失败的用例 (D9 - D11, 以及一遍读取的列表值); 其余用例修复前后都通过.
+P8_RED = {
+    "i": {"node-permissions-after", "agent-id-before-build", "agent-id-after-build", "node-generic-words",
+          "bun-generic-words", "agent-generic-words", "string-brackets-and-section-names", "escaped-quotes-in-section",
+          "comments-with-brackets", "truncated-node-at-end", "truncated-agent-at-end", "section-name-case-variants",
+          "no-root-object", "string-list-with-commas"},
+    "p": {"node-section-1mb", "assets-1mb"},
+}
 
 
 def group_of(name):
@@ -59,13 +83,52 @@ def key_of(name):
     return parts[1] if "[" in name and len(parts) > 1 else ""
 
 
+def label_of(name):
+    """`ProjectConfigFallbackCoverageTest#fallback[h-build-id]` -> `build-id`."""
+    return name.split("[", 1)[-1].rstrip("]").split("-", 1)[-1] if "[" in name else ""
+
+
+def fails_before_p8(name):
+    group, label = group_of(name), label_of(name)
+    if group == "g":
+        return True
+    if group == "h":
+        return label.rsplit("-", 1)[-1] in D10_BUILD_KEYS
+    return label in P8_RED.get(group, set())
+
+
 def should_fail(name, expect):
     group = group_of(name)
     if expect == "fixed":
         return False
+    if group in P8_GROUPS:
+        return fails_before_p8(name)
+    if expect == "p8-red":
+        return False
     if expect == "baseline" and group in FAILING_IN_BASELINE:
         return True
     return group in ("b", "e", "f") and key_of(name) in D7_ALIASES
+
+
+def failure_messages(out):
+    """{test name: first line of the failure stack} parsed from the raw `am instrument -r` output."""
+    messages = {}
+    current = {}
+    stack_open = False
+    for line in out.splitlines():
+        if line.startswith("INSTRUMENTATION_STATUS: "):
+            key, _, value = line.removeprefix("INSTRUMENTATION_STATUS: ").partition("=")
+            current[key] = value
+            stack_open = key == "stack"
+        elif line.startswith("INSTRUMENTATION_STATUS_CODE: "):
+            if line.strip().endswith(("-1", "-2")):
+                name = f"{current.get('class', '?').rsplit('.', 1)[-1]}#{current.get('test', '?')}"
+                messages[name] = current.get("stack", "").strip()
+            current = {}
+            stack_open = False
+        elif stack_open and not current.get("stack", "").strip():
+            current["stack"] = line
+    return messages
 
 
 def main():
@@ -76,7 +139,8 @@ def main():
     parser.add_argument("--test-apk")
     parser.add_argument("--save-evidence", help="local directory to keep the outputs of groups c and d")
     parser.add_argument("--compare", help="local directory saved before, compared byte by byte")
-    parser.add_argument("--expect", choices=["baseline", "p6-red", "fixed"], default="fixed")
+    parser.add_argument("--expect", choices=["baseline", "p6-red", "p8-red", "fixed"], default="fixed")
+    parser.add_argument("--why", action="store_true", help="print the first line of the failure message of each failed case")
     args = parser.parse_args()
 
     serial = args.serial
@@ -86,11 +150,12 @@ def main():
     for apk in (args.host_apk, args.test_apk):
         if apk:
             install(serial, apk, "-d")
-    adb(serial, "shell", "rm", "-rf", EVIDENCE)
+    adb(serial, "shell", "rm", "-rf", EVIDENCE, PERF_EVIDENCE)
 
-    results, out = instrument(serial, f"{ROUND_TRIP},{CLONE}")
+    results, out = instrument(serial, f"{ROUND_TRIP},{CLONE},{FALLBACK}")
     if not results:
         sys.exit("instrument: no results; " + " | ".join(out.strip().splitlines()[-4:])[:600])
+    messages = failure_messages(out)
     failures = []
     for group in GROUPS:
         names = [n for n in results if group_of(n) == group]
@@ -105,6 +170,9 @@ def main():
             print(f"  failed unexpectedly: {', '.join(sorted(map(label, failed - expected)))}")
         if expected - failed:
             print(f"  passed unexpectedly: {', '.join(sorted(map(label, expected - failed)))}")
+        for n in sorted(failed):
+            if args.why or n not in expected:
+                print(f"  why {label(n)}: {messages.get(n, '?')[:300]}")
         if not ok:
             failures.append(group)
     unknown = [n for n in results if group_of(n) not in GROUPS]
@@ -118,6 +186,12 @@ def main():
     adb(serial, "shell", "rm", "-rf", EVIDENCE)
     files = sorted(p.name for p in pulled.iterdir()) if pulled.is_dir() else []
     print(f"info evidence: {len(files)} files of groups c and d")
+    perf = work / "issue596-p8-perf"
+    shutil.rmtree(perf, ignore_errors=True)
+    adb(serial, "pull", PERF_EVIDENCE, str(work))
+    adb(serial, "shell", "rm", "-rf", PERF_EVIDENCE)
+    for p in sorted(perf.iterdir()) if perf.is_dir() else []:
+        print(f"info perf {p.stem}: {p.read_text(encoding='utf-8').strip()}")
     if args.save_evidence:
         target = pathlib.Path(args.save_evidence).resolve()
         shutil.rmtree(target, ignore_errors=True)
