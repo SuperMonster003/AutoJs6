@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTP proxy routing of the http module on an emulator (feedback-680 P19.1, F33).
+"""HTTP proxy routing of the http module on an emulator (feedback-680 P19.1 / P19.3 / P19.4, F33).
 
 A group member reported that http requests "often fail or go direct" behind a proxy, while other script platforms work.
 This script runs the host's http.get / http.post / http.request through a local proxy and counts, per request, whether
@@ -11,6 +11,8 @@ PC side (all bound to 127.0.0.1, reached from the emulator as 10.0.2.2, so Windo
   proxy    HTTP proxy (+2) with CONNECT tunnels; it adds X-P19-Via to forwarded requests and records the local port of
            every tunnel's upstream socket, so the target tells a proxied request from a direct one for both schemes.
            Modes: ok, 407 (Proxy-Authenticate: Basic), 502, and down (listener and all open connections closed)
+  socks    SOCKS5 proxy (+3, no authentication, CONNECT only) that records the local port of every upstream socket, so
+           the target tells a request through it apart from one through the HTTP proxy (P19.4)
 
 Device side: one host script per batch (RunIntentActivity), steps of N requests each; every result records the system
 proxy the script process saw (System.getProperty("http.proxyHost")) right before the request.
@@ -18,14 +20,17 @@ proxy the script process saw (System.getProperty("http.proxyHost")) right before
 Scenarios (--only to pick some):
   system   global proxy (settings put global http_proxy 10.0.2.2:<port>), get / post / request, HTTP and HTTPS
   client   no global proxy, the client option {client: {proxy: new java.net.Proxy(...)}}
-  forms    other ways of naming a proxy (top-level proxy option, strings, object literals) and whether a client option
-           persists for later requests of the same script (sticky), with and without the global proxy
+  forms    the ways of naming a proxy (P19.4, Q111): client.proxy as "host:port", "http://...", "socks5://...", an
+           object literal (type http / socks), NO_PROXY, "direct" and null, kept for later requests of the same script;
+           the top-level proxy for one request only, also over a client proxy; wrong values fail with the accepted
+           forms and change nothing. Each step is checked, with and without the global proxy
   flap     the proxy goes down for a few seconds in the middle of a batch and comes back (global and client proxy)
   status   the proxy answers 407 / 502: attempts per call with the default retries and with maxRetries 0
   switch   the global proxy is set and later cleared while a batch keeps requesting; PASS when the routing follows the
            change (one request per change may race). Variants: HTTPS with isInsecure (new TLS factory per request, no
            pooling), HTTPS with one TLS factory (pooled like a site with a real certificate), proxy on at start and
-           cleared, and two script-side workarounds (header Connection: close, client connectionPool with 0 idle)
+           cleared, and two script-side workarounds (header Connection: close, client connectionPool with 0 idle).
+           Before P19.3 (Q110) pooled connections kept their old route; from P19.3 every variant passes
   retries  the system batch of http.get again with maxRetries 0
 
 Usage:
@@ -34,7 +39,8 @@ Usage:
   http_proxy_check.py --serial emulator-5862 --cleanup     restore the global proxy and delete the device files
 
 The global proxy is always restored to ":0" at the end. Output: one line per batch with via proxy / direct / failed and
-PASS / FAIL against the expectation, then a JSON file with all requests when --out is given.
+PASS / FAIL against the expectation, then a JSON file with all requests when --out is given. When a batch gets no result
+in time, a second host script prints the stacks of the host threads inside OkHttp or sockets before the error.
 """
 
 import argparse
@@ -72,6 +78,12 @@ function makeProxy(kind) {
     if (kind === 'string') return cfg.host + ':' + cfg.proxyPort;
     if (kind === 'url') return 'http://' + cfg.host + ':' + cfg.proxyPort;
     if (kind === 'object') return { host: cfg.host, port: cfg.proxyPort };
+    if (kind === 'socks') return 'socks5://' + cfg.host + ':' + cfg.socksPort;
+    if (kind === 'socksobj') return { host: cfg.host, port: cfg.socksPort, type: 'socks' };
+    if (kind === 'direct') return 'direct';
+    if (kind === 'null') return null;
+    if (kind === 'bad') return 'nope';
+    if (kind === 'badobj') return { host: cfg.host };
     return undefined;
 }
 // The same TLS objects for every request keep the connection pool key equal, as with a site that has a real certificate.
@@ -137,7 +149,7 @@ cfg.steps.forEach(function (step, si) {
             r.ok = res.statusCode === 200;
         } catch (e) {
             r.ok = false;
-            r.err = String(e).replace(/\s+/g, ' ').slice(0, 220);
+            r.err = String(e).replace(/\s+/g, ' ').slice(0, 600);
         }
         r.ms = Date.now() - t;
         out.push(r);
@@ -146,6 +158,23 @@ cfg.steps.forEach(function (step, si) {
     }
 });
 files.write(resultPath, JSON.stringify(out));
+'''
+
+THREADS_JS = r'''
+'use strict';
+let dir = context.getFilesDir().getAbsolutePath();
+let found = [];
+let it = java.lang.Thread.getAllStackTraces().entrySet().iterator();
+while (it.hasNext()) {
+    let e = it.next();
+    let frames = e.getValue();
+    let text = [];
+    for (let i = 0; i < frames.length; i++) text.push('  at ' + frames[i]);
+    if (/okhttp3|modules\.http|Socket|NativeCrypto|ConscryptEngine/.test(text.join('\n'))) {
+        found.push(e.getKey().getName() + ' ' + e.getKey().getState() + '\n' + text.slice(0, 16).join('\n'));
+    }
+}
+files.write(files.join(dir, '%(prefix)sthreads.txt'), found.join('\n') || '(no thread inside OkHttp or sockets)');
 '''
 
 
@@ -157,6 +186,7 @@ class Log:
         self.target = []  # {seq, scheme, via, peer, t}
         self.proxy = []  # {kind: http|connect, seq, mode, t}
         self.tunnel_ports = set()
+        self.socks_ports = set()
 
     def add_target(self, entry):
         with self.lock:
@@ -184,6 +214,11 @@ def make_target_handler(log, scheme):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
         timeout = 120  # idle keep-alive connections close after 2 minutes, like common servers
+
+        def setup(self):
+            super().setup()
+            if isinstance(self.connection, ssl.SSLSocket):
+                self.connection.do_handshake()
 
         def _handle(self):
             length = int(self.headers.get('Content-Length') or 0)
@@ -378,19 +413,114 @@ class Proxy:
             upstream.close()
 
 
+def recv_exact(sock, n):
+    data = b''
+    while len(data) < n:
+        chunk = sock.recv(n - len(data))
+        if not chunk:
+            raise OSError('closed')
+        data += chunk
+    return data
+
+
+class Socks5:
+    """SOCKS5 without authentication, CONNECT to the local targets only (P19.4 socks5:// and type socks)."""
+
+    def __init__(self, port, log, allowed_ports):
+        self.log, self.allowed = log, set(allowed_ports)
+        self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.listener.bind(('127.0.0.1', port))
+        self.listener.listen(64)
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self):
+        while True:
+            try:
+                client, _ = self.listener.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(client,), daemon=True).start()
+
+    def _serve(self, client):
+        upstream = None
+        try:
+            ver, n = recv_exact(client, 2)
+            methods = recv_exact(client, n)
+            if ver != 5 or 0 not in methods:
+                client.sendall(bytes([5, 0xff]))
+                return
+            client.sendall(bytes([5, 0]))
+            _, cmd, _, atyp = recv_exact(client, 4)
+            if atyp == 1:
+                host = socket.inet_ntoa(recv_exact(client, 4))
+            elif atyp == 3:
+                host = recv_exact(client, recv_exact(client, 1)[0]).decode('latin-1')
+            else:
+                host = socket.inet_ntop(socket.AF_INET6, recv_exact(client, 16))
+            port = int.from_bytes(recv_exact(client, 2), 'big')
+            if cmd != 1 or host != GUEST_HOST or port not in self.allowed:
+                # Other apps never use this proxy; anything else is refused and nothing leaves this machine.
+                self.log.add_proxy({'kind': 'socks-refused', 'seq': '', 'mode': 'ok', 't': time.time()})
+                client.sendall(bytes([5, 2, 0, 1]) + bytes(6))
+                return
+            upstream = socket.create_connection(('127.0.0.1', port), timeout=30)
+            local_port = upstream.getsockname()[1]
+            with self.log.lock:
+                self.log.socks_ports.add(local_port)
+            self.log.add_proxy({'kind': 'socks', 'seq': '', 'mode': 'ok', 't': time.time()})
+            client.sendall(bytes([5, 0, 0, 1]) + socket.inet_aton('127.0.0.1') + local_port.to_bytes(2, 'big'))
+            pair = {client: upstream, upstream: client}
+            while True:
+                ready, _, _ = select.select(list(pair), [], [], 130)
+                if not ready:
+                    return
+                for s in ready:
+                    data = s.recv(65536)
+                    if not data:
+                        return
+                    pair[s].sendall(data)
+        except (OSError, ValueError):
+            pass
+        finally:
+            for s in (client, upstream):
+                if s:
+                    try:
+                        s.close()
+                    except OSError:
+                        pass
+
+
+class TlsThreadingHTTPServer(ThreadingHTTPServer):
+    """The TLS handshake runs in the connection's own thread with the handler's timeout. A listening socket wrapped with
+    wrap_socket shakes hands inside accept(), so one tunnel left open by a proxy that went down blocked every later
+    HTTPS request until the batch ran out of time."""
+
+    def __init__(self, address, handler, context):
+        super().__init__(address, handler)
+        self.context = context
+
+    def get_request(self):
+        sock, address = self.socket.accept()
+        return self.context.wrap_socket(sock, server_side=True, do_handshake_on_connect=False), address
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], OSError):  # ssl.SSLError and broken tunnels are expected when the proxy flaps
+            super().handle_error(request, client_address)
+
+
 def start_servers(port_base, log, workdir):
-    http_server = ThreadingHTTPServer(('127.0.0.1', port_base), make_target_handler(log, 'http'))
-    https_server = ThreadingHTTPServer(('127.0.0.1', port_base + 1), make_target_handler(log, 'https'))
     cert, key = workdir / 'cert.pem', workdir / 'key.pem'
     subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(key), '-out', str(cert),
                     '-days', '2', '-subj', '/CN=10.0.2.2'], check=True, capture_output=True)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(str(cert), str(key))
-    https_server.socket = context.wrap_socket(https_server.socket, server_side=True)
+    http_server = ThreadingHTTPServer(('127.0.0.1', port_base), make_target_handler(log, 'http'))
+    https_server = TlsThreadingHTTPServer(('127.0.0.1', port_base + 1), make_target_handler(log, 'https'), context)
     for server in (http_server, https_server):
         threading.Thread(target=server.serve_forever, daemon=True).start()
     proxy = Proxy(port_base + 2, log, port_base, port_base + 1)
     proxy.up()
+    Socks5(port_base + 3, log, (port_base, port_base + 1))
     return http_server, https_server, proxy
 
 
@@ -458,7 +588,7 @@ def prepare(serial, apk):
 
 def run_batch(serial, ports, batch, steps, action=None, log=None):
     cfg = {'batch': batch, 'host': GUEST_HOST, 'httpPort': ports[0], 'httpsPort': ports[1], 'proxyPort': ports[2],
-           'steps': steps}
+           'socksPort': ports[3], 'steps': steps}
     run_as(serial, f'rm -f files/{PREFIX}result.json files/{PREFIX}progress.txt')
     put_file(serial, f'{PREFIX}cfg.json', json.dumps(cfg))
     shell(serial, f'am start -n {RUN_INTENT} -e path {FILES}/{PREFIX}runner.js')
@@ -472,8 +602,19 @@ def run_batch(serial, ports, batch, steps, action=None, log=None):
         worker.join(timeout=30)
     if not text:
         progress = run_as(serial, f'cat files/{PREFIX}progress.txt 2>/dev/null').strip()
+        print(f'    threads of the host inside OkHttp or sockets when {batch} ran out of time:')
+        print('\n'.join('      ' + line for line in dump_threads(serial).splitlines()), flush=True)
         raise RuntimeError(f'{batch}: no result within {budget:.0f} s (progress {progress or "-"})')
     return json.loads(text)
+
+
+def dump_threads(serial):
+    """Runs a second script in the host process that writes the stacks of the threads inside OkHttp or sockets."""
+    run_as(serial, f'rm -f files/{PREFIX}threads.txt')
+    put_file(serial, f'{PREFIX}threads.js', THREADS_JS % {'prefix': PREFIX})
+    shell(serial, f'am start -n {RUN_INTENT} -e path {FILES}/{PREFIX}threads.js')
+    text = wait_for(lambda: run_as(serial, f'cat files/{PREFIX}threads.txt 2>/dev/null').strip(), 30, 1.0)
+    return text or '(the dump script wrote nothing within 30 s)'
 
 
 # --- classification -----------------------------------------------------------------------------------------------
@@ -486,19 +627,24 @@ def classify(results, log):
         proxy_attempts = Counter(e['seq'] for e in log.proxy if e['kind'] == 'http')
         connects = sum(1 for e in log.proxy if e['kind'] == 'connect')
         tunnels = set(log.tunnel_ports)
+        socks = set(log.socks_ports)
+
+    def route(hits):
+        if any(h['peer'] in socks for h in hits):
+            return 'socks'
+        return 'proxy' if any(h['via'] or h['peer'] in tunnels for h in hits) else 'direct'
+
     for r in results:
         hits = by_seq.get(r['seq'], [])
         if r['ok']:
             if not hits:
                 r['route'] = 'ok-unseen'
-            elif any(h['via'] or h['peer'] in tunnels for h in hits):
-                r['route'] = 'proxy'
             else:
-                r['route'] = 'direct'
+                r['route'] = route(hits)
         else:
             r['route'] = 'failed'
             if hits:
-                r['route'] = 'failed-but-' + ('proxy' if any(h['via'] or h['peer'] in tunnels for h in hits) else 'direct')
+                r['route'] = 'failed-but-' + route(hits)
         r['proxyAttempts'] = proxy_attempts.get(r['seq'], 0)
         r['targetHits'] = len(hits)
     return connects
@@ -509,7 +655,8 @@ def describe(results):
     errors = Counter(re.sub(r'\d+', 'N', (r.get('err') or f"status {r.get('status')}"))[:110]
                      for r in results if not r['ok'])
     ms = sorted(r['ms'] for r in results)
-    text = (f"proxy {routes.get('proxy', 0)}, direct {routes.get('direct', 0)}, failed "
+    text = (f"proxy {routes.get('proxy', 0)}, " + (f"socks {routes['socks']}, " if routes.get('socks') else '')
+            + f"direct {routes.get('direct', 0)}, failed "
             f"{sum(v for k, v in routes.items() if k.startswith('failed'))}"
             + (f", unseen {routes['ok-unseen']}" if routes.get('ok-unseen') else '')
             + (f", median {ms[len(ms) // 2]} ms" if ms else ''))
@@ -529,6 +676,8 @@ class Runner:
     def batch(self, name, steps, expect, setup=None, action=None, note=''):
         self.log.reset()
         self.log.tunnel_ports.clear()
+        with self.log.lock:
+            self.log.socks_ports.clear()
         if setup:
             setup()
         started = time.time()
@@ -593,32 +742,61 @@ def scenario_forms(r, apis, n, https_n):
     r.proxy.mode = 'ok'
     k = 5
 
-    def steps_summary(results, labels):
-        parts = []
-        for i, label in enumerate(labels):
-            part = [x for x in results if x['step'] == i]
-            routes = Counter(x['route'] for x in part)
-            err = next((x.get('err') for x in part if x.get('err')), '')
-            parts.append(f"{label}: " + ', '.join(f'{key} {v}' for key, v in routes.items()) + (f' ({err[:90]})' if err else ''))
-        return parts
-
-    # Each group runs in its own script, so a client option persisted by one group cannot leak into the next.
+    # Expected route per step: proxy (the HTTP proxy), socks, direct, error (fails with the accepted forms, no request),
+    # system (the HTTP proxy while the global proxy is on, else direct).
+    # Each group runs in its own script, so a client option kept by one group cannot leak into the next.
     groups = [
-        ('top', [('no options', {}), ('top-level proxy object', {'topProxy': 'proxy'}),
-                 ('top-level proxy string', {'topProxy': 'string'})]),
-        ('bad', [('client proxy string', {'clientProxy': 'string'}), ('client proxy url', {'clientProxy': 'url'}),
-                 ('client proxy object literal', {'clientProxy': 'object'}), ('no options after them', {})]),
-        ('sticky', [('client proxy object', {'clientProxy': 'proxy'}), ('no options after it', {}),
-                    ('client NO_PROXY', {'clientProxy': 'noproxy'}), ('no options after it', {})]),
+        ('top', [('no options', {}, 'system'),
+                 ('top-level java.net.Proxy', {'topProxy': 'proxy'}, 'proxy'),
+                 ('top-level "host:port"', {'topProxy': 'string'}, 'proxy'),
+                 ('top-level "http://host:port"', {'topProxy': 'url'}, 'proxy'),
+                 ('top-level { host, port }', {'topProxy': 'object'}, 'proxy'),
+                 ('top-level "socks5://host:port"', {'topProxy': 'socks'}, 'socks'),
+                 ('top-level "direct"', {'topProxy': 'direct'}, 'direct'),
+                 ('no options after them (top-level not kept)', {}, 'system')]),
+        ('client', [('client "host:port"', {'clientProxy': 'string'}, 'proxy'),
+                    ('client "http://host:port"', {'clientProxy': 'url'}, 'proxy'),
+                    ('client { host, port }', {'clientProxy': 'object'}, 'proxy'),
+                    ('client "socks5://host:port"', {'clientProxy': 'socks'}, 'socks'),
+                    ('client { host, port, type: "socks" }', {'clientProxy': 'socksobj'}, 'socks'),
+                    ('no options after it (client kept)', {}, 'socks'),
+                    ('top-level "host:port" over the client proxy', {'topProxy': 'string'}, 'proxy'),
+                    ('no options after it (client proxy still kept)', {}, 'socks'),
+                    ('client proxy null (system proxy again)', {'clientProxy': 'null'}, 'system'),
+                    ('no options after it', {}, 'system')]),
+        ('sticky', [('client java.net.Proxy', {'clientProxy': 'proxy'}, 'proxy'),
+                    ('no options after it', {}, 'proxy'),
+                    ('client NO_PROXY', {'clientProxy': 'noproxy'}, 'direct'),
+                    ('no options after it', {}, 'direct'),
+                    ('client "direct"', {'clientProxy': 'direct'}, 'direct')]),
+        ('bad', [('top-level "nope"', {'topProxy': 'bad'}, 'error'),
+                 ('client { host } without port', {'clientProxy': 'badobj'}, 'error'),
+                 ('no options after them (nothing kept)', {}, 'system')]),
     ]
+
+    def matches(x, want, system_on):
+        if want == 'error':
+            return not x['ok'] and 'Accepted forms' in (x.get('err') or '')
+        if want == 'system':
+            want = 'proxy' if system_on else 'direct'
+        return x['ok'] and x['route'] == want
+
     for system_on in (False, True):
         r.system(system_on)
         for group, items in groups:
-            steps = [dict({'api': 'get', 'scheme': 'http', 'n': k}, **kind) for _, kind in items]
+            steps = [dict({'api': 'get', 'scheme': 'http', 'n': k}, **kind) for _, kind, _ in items]
             name = f"forms-{group}-{'sys' if system_on else 'nosys'}"
-            results, _ = r.batch(name, steps, None, note=f"global proxy {'on' if system_on else 'off'}")
-            for line in steps_summary(results, [label for label, _ in items]):
-                print(f'    {line}')
+
+            def expect(results, routes, connects, items=items, system_on=system_on):
+                return all(matches(x, items[x['step']][2], system_on) for x in results)
+
+            results, _ = r.batch(name, steps, expect, note=f"global proxy {'on' if system_on else 'off'}")
+            for i, (label, _, want) in enumerate(items):
+                part = [x for x in results if x['step'] == i]
+                ok = all(matches(x, want, system_on) for x in part)
+                counts = ', '.join(f'{key} {v}' for key, v in Counter(x['route'] for x in part).items())
+                err = next((x.get('err') for x in part if x.get('err')), '')
+                print(f"    {'ok ' if ok else 'BAD'} {label}: want {want}; {counts}" + (f' ({err[:160]})' if err else ''))
     r.system(False)
 
 
@@ -761,8 +939,9 @@ def main():
     log = Log()
     workdir = Path(tempfile.mkdtemp(prefix='p19-'))
     _, _, proxy = start_servers(args.port_base, log, workdir)
-    ports = (args.port_base, args.port_base + 1, args.port_base + 2)
-    print(f'servers: target http {ports[0]}, https {ports[1]}, proxy {ports[2]} on 127.0.0.1 ({GUEST_HOST} in the emulator)')
+    ports = (args.port_base, args.port_base + 1, args.port_base + 2, args.port_base + 3)
+    print(f'servers: target http {ports[0]}, https {ports[1]}, proxy {ports[2]}, socks5 {ports[3]} on 127.0.0.1 '
+          f'({GUEST_HOST} in the emulator)')
     runner = Runner(args, ports, log, proxy)
     try:
         if not prepare(args.serial, args.apk):
