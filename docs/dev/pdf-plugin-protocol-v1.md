@@ -8,7 +8,9 @@ decisions D27, D28, appendix C). The implementation is the 3-Paper PDF plugin (p
 transaction order and the `oneway` markers, `PdfContractTest` snapshots the literals. Transactions are numbered in
 declaration order, so a later contract version may only append methods and optional keys. The host side (discovery,
 binding, handles, viewer launch, bitmap transfer) is roadmap P1.2 and lives in `org.autojs.autojs.core.plugin.pdf`; the
-script module `pdf` (roadmap P1.3 to P1.5) is documented in AutoJs6-Documentation, not here.
+script module `pdf` (roadmap P1.3 to P1.5) is documented in AutoJs6-Documentation, not here. The Plugin Center
+registration, the install wizard row, the file manager type and the minimum host build are roadmap P1.6 ("Host
+Registration And File Manager (P1.6)").
 
 ## Decision
 
@@ -31,7 +33,7 @@ passed as an input descriptor, so no Binder call carries more than `MAX_OPTIONS_
 | Permission | the signature permission `org.autojs.permission.PLUGIN`, declared by the service |
 | `PluginInfo.engine` / `variant` | `pdf` / `default` (`PdfIds.ENGINE`, `VARIANT_DEFAULT`) |
 | Viewer Activity | exported, action `org.autojs.plugin.PDF_VIEWER_OPEN`, extra `org.autojs.plugin.pdf.extra.SESSION_TOKEN` |
-| Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `PdfIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P5.4) |
+| Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `PdfIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P5.4; see "Minimum host build" below) |
 
 Before binding, the host requires an exported and enabled service in the candidate package that declares the plugin
 permission and answers the action plus category query of its own package. The plugin info must carry engine `pdf`,
@@ -335,8 +337,53 @@ registered with `RuntimeResourceScope` together with the `pdf` module (P1.3); th
 `PdfOcr`); the Node and Bun bridges declare their `pdf` module through `PdfScriptCapabilities.requiredFor` (P1.5,
 `RuntimePdfBridge`, see `runtime-pdf-2026-11-12.md`). JVM tests: `PdfErrorMapperTest`,
 `PdfBindersTest`, `PdfBitmapReceiverTest` (both receiving paths), `PdfPeerTest`, `PdfOperationTest`,
-`PdfViewerLauncherTest`, `PdfScriptCapabilitiesTest`. The cross-process check of the binding (`getInfo` against the
-plugin on a device) belongs to roadmap batch 2.
+`PdfViewerLauncherTest`, `PdfScriptCapabilitiesTest`. The cross-process check of the binding runs on a device
+(`PdfPluginBindingDeviceTest`, driven by `tools/paper-pdf/device_check.py`): with the plugin's debug build (e1b9e8c) and a
+debug host of build 6641 on AVD_API_33, `pdf.isAvailable()` is true and `getInfo` answers 3 pages for the 3-page
+fixture over the real Binder (contract 1, 2026-11-13); without the plugin `isAvailable()` is false.
+
+## Host Registration And File Manager (P1.6)
+
+- Plugin Center: both discovery tables of `InstalledPluginRepository` (the probe branch of `PdfPluginHost.ACTION_PDF`
+  and the PDF service query), the engine map of `PluginCenterViewModel` (`pdf` to `org.autojs.plugin.PDF`), the probe
+  of `PluginCenterFragment`, and the manifest queries of the official package and of the PDF service. The package also
+  exports the common INFO service and the Explorer Action service; the Plugin Center lists it once, keyed by the INFO
+  endpoint, and scripts bind the PDF service.
+- Default enable (roadmap D14): `PluginDefaultEnabledPolicy` enables every engine outside its official-signer list by
+  default, so `pdf` needs no entry there; a saved user choice still wins.
+- Install wizard: `entry(official("three.paper.pdf"), "Three Paper PDF", FILE_MANAGER)`, after 3-Folio EPUB and
+  outside the standard and minimal presets. The wizard builds rows only for catalog entries that the official index
+  lists, so the row appears once roadmap P5.4 admits the plugin. The Plugin Center description comes from the plugin's
+  official index entry in ten languages (written at P5.4); the host adds only the fallback name
+  `plugin_three_paper_pdf_name` in its eleven `values` directories (plugin roadmap appendix D Q41).
+- File manager: `FileUtils.TYPE.PDF` uses `TypeDataHolder.PDF_VIEWER` (`IDENTITY_PREVIEWABLE`, `PreviewerType.PDF`),
+  so a tap on a `.pdf` file (or a PDF entry of an archive) goes to `ExplorerPluginActionController`, which launches the
+  primary open action of the plugin's Explorer Action service. Without the plugin, or with it switched off,
+  `ExplorerDocumentPreviewerPluginUi.showUnavailableDialog` offers the Plugin Center or another app
+  (`application/pdf`). `ExplorerDocumentPreviewerPluginUi.specFor(TYPE.PDF)` names `PdfIds.OFFICIAL_PACKAGE`
+  and the fallback name. A PDF inside an archive is extracted up to 256 MiB (`MAX_ARCHIVE_PDF_BYTES`, the EPUB limit,
+  plugin roadmap appendix D Q40). The type is not externally editable, so the edit button of the list item is gone;
+  "Open by other apps" stays in the guidance dialog and the "More" menu (Q42). Opening a file with the plugin
+  installed needs the primary open action of the plugin's Explorer Action service (plugin roadmap P3.1 and P3.3); a
+  plugin without it shows the "upgrade required" text of the same dialog.
+- Changelog: two 6.8.1 entries in the ten `.changelog/lang_*.json` files (the `pdf` module under features, the file
+  manager entry next to the other file manager items). The Node.js and Bun `pdf` facades and the documentation links
+  join later entries (plugin roadmap appendix D Q28, P5.1, P5.3).
+- JVM tests: `DocumentPreviewerFileTypeTest` (the `.pdf` mapping regardless of content, the previewer spec, the 256 MiB
+  archive limit, the guidance fallback) and `PluginCenterPdfRegistrationTest` (engine map, both discovery tables, the
+  probe, the INFO endpoint of the multi-service package, the default enable, the wizard entry and its row once the
+  index lists the plugin, the manifest queries, and a 6.8.0 host refused by the plugin's 6641).
+
+### Minimum host build
+
+`PdfIds.REQUIRED_HOST_VERSION_CODE` and the plugin's `requiresHostVersion` are both 6641. Host `VERSION_BUILD` is the
+whole versionCode (no offset since `ef27581df9`); it was 6640 when the P1.1 - P1.6 commits landed and stays 6640
+during 6.8.1 development, and 6640 is also the public 6.8.0 build without them, so the first build that can carry them
+is 6641 (the precedent of the alarm, camera and Java Libraries modules; the alarm roadmap kept 6641 at its release
+step). The plugin center therefore shows the plugin as incompatible on a public 6.8.0 host (6640 < 6641), as roadmap
+D41 and Q8 intend. A local debug host stays at 6640 until `VERSION_BUILD` is raised, so device tests of the plugin
+need a host build with `VERSION_BUILD` 6641. Roadmap P5.4 writes back the build the release depends on: 6641 unless
+the 6.8.1 release raises `VERSION_BUILD` differently before the plugin is published (plugin roadmap appendix D Q43).
 
 ## Differences From The Roadmap Appendix C Draft
 
