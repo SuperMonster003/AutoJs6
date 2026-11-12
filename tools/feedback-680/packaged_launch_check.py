@@ -230,8 +230,14 @@ def build(serial, variant, out_dir):
     if not result or result.group(1) != 'SUCCEEDED':
         print(f"  build {variant}: FAIL {result.groups() if result else 'no result line in 240 s'}")
         return None
-    listing = shell(serial, f"ls '{target}/build/'").split()
-    apks = [x for x in listing if x.endswith('.apk')]
+    # The result line can come before the temporary file is renamed to the final APK.
+    # zh-CN: 结果行可能早于临时文件改名为最终 APK, 等待片刻再判断.
+    apks = []
+    for _ in range(15):
+        apks = [x for x in shell(serial, f"ls '{target}/build/'").split() if x.endswith('.apk')]
+        if apks:
+            break
+        time.sleep(1)
     if not apks:
         print(f'  build {variant}: FAIL no APK in {target}/build')
         return None
@@ -358,8 +364,12 @@ def run_probe(serial, variant):
     shell(serial, f'appops set {package} SYSTEM_ALERT_WINDOW default')
     start_app(serial, package)
     handled, observations, started = set(), {}, time.monotonic()
+    # Some devices (e.g. MIUI) keep a small log buffer that wraps within one probe run, so keep every polled line.
+    # zh-CN: 部分设备 (例如 MIUI) 的日志缓冲区很小, 一次 probe 内就会回绕, 因此累积每次读到的行.
+    seen = {}
     while time.monotonic() - started < 240:
-        lines = read_log(serial)
+        seen.update(dict.fromkeys(read_log(serial)))
+        lines = list(seen)
         marks = tagged(lines)
         if 'M END' in marks:
             break
@@ -380,7 +390,8 @@ def run_probe(serial, variant):
                     shell(serial, f'appops set {package} SYSTEM_ALERT_WINDOW allow')
                 shell(serial, 'input keyevent KEYCODE_HOME')
         time.sleep(0.7)
-    lines = read_log(serial)
+    seen.update(dict.fromkeys(read_log(serial)))
+    lines = list(seen)
     marks = tagged(lines)
     print(f"  {variant}: {'END' if 'M END' in marks else 'TIMEOUT'} in {time.monotonic() - started:.0f} s")
     results = [t[2:] for t in marks if t.startswith('R ')]
@@ -388,6 +399,14 @@ def run_probe(serial, variant):
         key = text.split(' = ', 1)[0]
         extra = f'  [top after: {observations[key]}]' if key in observations else ''
         print(f'    {text}{extra}')
+    # Failure reasons that the runtime logs for the launch family (6.8.1 and later templates).
+    # zh-CN: 运行时为 launch 系列记录的失败原因 (6.8.1 及之后的模板).
+    for line in lines:
+        match = LOG_LINE.match(line)
+        if match and match.group(3) == 'AppUtils' and match.group(2) == 'W':
+            reason, _, text = match.group(4).partition(': ')
+            target = re.search(r'([a-z]\w*(?:\.\w+)+)', text)
+            print(f"    diag: {reason} ({target.group(1) if target else '-'})")
     # System lines between the step marker and the next one tell a silent background block from a real start.
     segments, current = {}, None
     for line in lines:
