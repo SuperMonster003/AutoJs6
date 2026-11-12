@@ -91,10 +91,11 @@ class GateScenario(
 }
 
 /**
- * Scenario matrix S1-S16 (docs/memory/ROADMAP.md T2; S4 is split into S4a-S4g as in appendix A; S13 / S14 were added by P4.1 / P4.2,
- * S15 / S16 by P4.4, S4g by a group report of 2026-11-01). Scripts use ES5 syntax so that every Rhino language level accepts them.
- * zh-CN: 场景矩阵 S1-S16 (docs/memory/ROADMAP.md T2; S4 按附录 A 拆为 S4a-S4g; S13 / S14 由 P4.1 / P4.2 新增, S15 / S16 由 P4.4 新增,
- * S4g 来自 2026-11-01 的群反馈). 脚本使用 ES5 语法, 以便任何 Rhino 语言级别都能接受.
+ * Scenario matrix S1-S16 (docs/memory/ROADMAP.md T2; S4 is split into S4a-S4h as in appendix A; S13 / S14 were added by P4.1 / P4.2,
+ * S15 / S16 by P4.4, S4g by a group report of 2026-11-01, S4h by docs/screen-capture/ROADMAP.md P2.6). Scripts use ES5 syntax so that
+ * every Rhino language level accepts them.
+ * zh-CN: 场景矩阵 S1-S16 (docs/memory/ROADMAP.md T2; S4 按附录 A 拆为 S4a-S4h; S13 / S14 由 P4.1 / P4.2 新增, S15 / S16 由 P4.4 新增,
+ * S4g 来自 2026-11-01 的群反馈, S4h 由 docs/screen-capture/ROADMAP.md P2.6 新增). 脚本使用 ES5 语法, 以便任何 Rhino 语言级别都能接受.
  */
 object GateScenarios {
 
@@ -299,6 +300,64 @@ object GateScenarios {
                 }
                 safeRelease();
             });
+            """
+        },
+        GateScenario(
+            "S4h", "a script and its engines.execScript child capturing through one shared session", "screen-capture T2 / T4 / T12",
+            capture = true, expectedEngines = 2, normalTimeoutMs = 120_000,
+            notes = "screen-capture P2.6: the child joins the session of the parent without a consent of its own, both capture at the " +
+                "same time, the child ends first and the parent goes on capturing; the script fails when a second session is opened, " +
+                "the child does not join or a capture returns null; N: the child captures 10 frames, the parent 20 and until the child " +
+                "has ended; F: both capture until stopped",
+            failingStats = listOf("extraSessions", "childNotJoined", "nullFrames"),
+        ) { _, _ ->
+            """
+            var Sessions = Packages.org.autojs.autojs.core.image.capture.ScreenCaptureSessions;
+            if (!images.requestScreenCapture()) throw new Error('memory gate: screen capture was not granted');
+            var childSource = [
+                'var me = engines.myEngine(), argv = me.execArgv || {}, force = !!argv.force, frames = 0, nulls = 0;',
+                "if (!images.requestScreenCapture()) throw new Error('memory gate: the child was not granted screen capture');",
+                'while (force || frames < 10) {',
+                '    var shot = images.captureScreen();',
+                '    frames++;',
+                '    if (!shot) nulls++;',
+                "    me.setTag('memoryGateFrames', frames);",
+                "    me.setTag('memoryGateNullFrames', nulls);",
+                '    sleep(force ? 50 : 20);',
+                '}',
+            ].join('\n');
+            var child = engines.execScript('memory-gate-S4h-child', childSource, { arguments: { force: FORCE } });
+            var engine = null;
+            for (var i = 0; i < 400 && !(engine = child.getEngine()); i++) sleep(25);
+            if (!engine) throw new Error('memory gate: the child engine did not start');
+            var frames = 0, nulls = 0, maxSessions = 0, maxLeases = 0, ready = false;
+            function note() {
+                var sessions = Sessions.sessionCount(), leases = Sessions.leaseCount();
+                if (sessions > maxSessions) maxSessions = sessions;
+                if (leases > maxLeases) maxLeases = leases;
+                var childFrames = Number(engine.getTag('memoryGateFrames')) || 0;
+                var childNulls = Number(engine.getTag('memoryGateNullFrames')) || 0;
+                gateStat('frames', frames);
+                gateStat('childFrames', childFrames);
+                gateStat('maxSessions', maxSessions);
+                gateStat('maxLeases', maxLeases);
+                gateStat('extraSessions', Math.max(0, maxSessions - 1));
+                gateStat('childNotJoined', maxLeases >= 2 ? 0 : 1);
+                gateStat('nullFrames', nulls + childNulls);
+            }
+            while (FORCE || frames < 20 || !engine.isDestroyed()) {
+                var shot = images.captureScreen();
+                frames++;
+                if (!shot) nulls++;
+                note();
+                if (FORCE && !ready && (maxLeases >= 2 || frames >= 200)) {
+                    gateReady();
+                    ready = true;
+                }
+                if (frames > 3000) throw new Error('memory gate: the child did not end');
+                sleep(FORCE ? 50 : 20);
+            }
+            engine = null;
             """
         },
         GateScenario(

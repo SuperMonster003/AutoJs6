@@ -133,6 +133,7 @@ class RuntimeLeakGateDeviceTest {
     @Test fun s04eThreadedImages() = gate("S4e")
     @Test fun s04fCaptureScreenNoRecycle() = gate("S4f")
     @Test fun s04gIntervalCaptureOcr() = gate("S4g")
+    @Test fun s04hSharedCaptureSession() = gate("S4h")
     @Test fun s05UiWithWebView() = gate("S5")
     @Test fun s06Floaty() = gate("S6")
     @Test fun s07EventsKeysSensors() = gate("S7")
@@ -491,7 +492,7 @@ class RuntimeLeakGateDeviceTest {
     // region Scenario requirements and fixtures
 
     private fun skipReason(scenario: GateScenario): String? = when (scenario.id) {
-        "S4a", "S4f" -> captureSkipReason()
+        "S4a", "S4f", "S4h" -> captureSkipReason()
         "S4g" -> captureSkipReason() ?: pluginSkipReason(GateScenarios.MLKIT_OCR_PLUGIN_PACKAGE)
         "S6", "S14" -> if (Settings.canDrawOverlays(context)) null else "the host has no overlay permission"
         "S12" -> pluginSkipReason()
