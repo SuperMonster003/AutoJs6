@@ -16,7 +16,6 @@ import androidx.test.runner.lifecycle.Stage
 import org.autojs.autojs.core.activity.StartForResultActivity
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester
 import org.autojs.autojs.core.image.capture.ScreenCapturerForegroundService
-import org.autojs.autojs.core.plugin.center.LauncherIconFixtureActivity
 import org.autojs.autojs.core.plugin.python.PythonLongRunningExecutionController
 import org.autojs.autojs.core.plugin.python.PythonLongRunningExecutionRegistry
 import org.autojs.autojs.core.plugin.python.PythonRuntimeHostError
@@ -146,7 +145,7 @@ class ForegroundServiceEntryPermissionDeviceTest {
         // zh-CN: Python 长时运行照旧启动前台服务, 关闭后退出. 其余三个入口检查通过后走未改动的代码, 需要运行时权限或录屏授权,
         // zh-CN: 完整启动由 RecordingKernelDeviceTest 与桥接内存门禁覆盖.
         assertEquals(0, PythonLongRunningExecutionRegistry.recordCount())
-        ActivityScenario.launch(LauncherIconFixtureActivity::class.java).use { scenario ->
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             lateinit var controller: PythonLongRunningExecutionController
             scenario.onActivity { activity -> controller = PythonLongRunningExecutionController.start(activity, "Q8 complete manifest") {} }
             try {
@@ -207,9 +206,13 @@ class ForegroundServiceEntryPermissionDeviceTest {
         SERVICES.forEach { service -> assertEquals("${service.simpleName} listed $moment", null, foreground(service)) }
     }
 
+    // Long-running Python needs a live Activity of the host process; the inrt settings page is a light one. The fixture
+    // activities of the test APK run in the test process, which ActivityScenario refuses here.
+    // zh-CN: Python 长时运行需要宿主进程中存活的 Activity, 打包应用设置页较轻. 测试 APK 的夹具 Activity 运行在测试进程,
+    // zh-CN: ActivityScenario 在这里会拒绝启动.
     private fun python(): String {
         var reason: String? = null
-        ActivityScenario.launch(LauncherIconFixtureActivity::class.java).use { scenario ->
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 try {
                     PythonLongRunningExecutionController.start(activity, "Q8 missing permission") {}.close()
