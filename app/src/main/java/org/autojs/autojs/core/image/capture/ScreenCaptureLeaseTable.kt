@@ -38,12 +38,13 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         val isSharingEnabled: Boolean
 
         /**
-         * Asks consent for [spec] and opens the engine of session [id]. [done] runs exactly once, on any thread, maybe before this
-         * returns. [isWanted] is asked once consent is given: when it answers false no engine is opened ([Opening.Denied]).
-         * zh-CN: 为 [spec] 请求授权并打开会话 [id] 的引擎. [done] 恰好执行一次, 可在任意线程, 也可能在本方法返回之前. 授权后会询问 [isWanted]:
-         * 回答 false 时不打开引擎 ([Opening.Denied]).
+         * Asks consent for [spec] and opens the engine of session [id]. [done] runs at most once, on any thread, maybe before this
+         * returns. [isWanted] is asked once consent is given: when it answers false no engine is opened ([Opening.Denied]). The
+         * answer, when not null, dismisses the consent dialog (see [Ticket.cancel]); [done] need not run after it.
+         * zh-CN: 为 [spec] 请求授权并打开会话 [id] 的引擎. [done] 至多执行一次, 可在任意线程, 也可能在本方法返回之前. 授权后会询问 [isWanted]:
+         * 回答 false 时不打开引擎 ([Opening.Denied]). 返回值不为 null 时用于关闭授权框 (见 [Ticket.cancel]); 关闭之后 [done] 可以不再执行.
          */
-        fun open(id: Int, spec: ScreenCaptureCompatibility.Spec, context: Any?, isWanted: () -> Boolean, done: (Opening) -> Unit)
+        fun open(id: Int, spec: ScreenCaptureCompatibility.Spec, context: Any?, isWanted: () -> Boolean, done: (Opening) -> Unit): Runnable?
 
         /** One line for logcat. zh-CN: 一行 logcat 日志. */
         fun log(message: String)
@@ -84,15 +85,35 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
     }
 
     /**
-     * A request waiting for consent; [cancel] withdraws it (the dialog stays, as before; no session is opened for nobody).
-     * zh-CN: 等待授权的申请; [cancel] 撤回它 (授权框照旧保留; 没有等待者时不会打开会话).
+     * A request waiting for consent; [cancel] withdraws it.
+     * zh-CN: 等待授权的申请; [cancel] 撤回它.
      */
     inner class Ticket internal constructor(private val waiter: Waiter?, private val pending: Pending?) {
-        fun cancel() {
+        /**
+         * Withdraws the request; the dialog stays (Rhino scripts, as before) and no session is opened for nobody.
+         * zh-CN: 撤回申请; 授权框保留 (Rhino 脚本, 与以前相同), 没有等待者时不会打开会话.
+         */
+        fun cancel() = cancel(false)
+
+        /**
+         * Withdraws the request; with [dismissConsent] the consent dialog is also closed when no other requester waits for it (Node /
+         * Bun executions and web pages, which always closed their dialog on stop or timeout).
+         * zh-CN: 撤回申请; [dismissConsent] 为 true 且没有其他申请者在等待时, 同时关闭授权框 (Node / Bun 执行与网页, 它们在停止或超时时一向关闭自己的授权框).
+         */
+        fun cancel(dismissConsent: Boolean) {
             if (waiter == null || pending == null) return
+            var dismiss: Runnable? = null
             synchronized(lock) {
                 waiter.cancelled = true
                 pending.waiters.remove(waiter)
+                if (dismissConsent && pending in pendings && pending.waiters.none { it.callback.get() != null }) {
+                    pendings.remove(pending)
+                    dismiss = pending.dismiss
+                }
+            }
+            dismiss?.let {
+                backend.log("${waiter.request.ownerName} withdrew session request ${pending.id}, its consent dialog is dismissed")
+                it.run()
             }
         }
     }
@@ -106,6 +127,9 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
 
     internal class Pending(val id: Int, val spec: ScreenCaptureCompatibility.Spec, val shareable: Boolean, val replaces: List<ScreenCaptureSession>) {
         val waiters = ArrayList<Waiter>()
+
+        // Guarded by the lock of the table. zh-CN: 由表的锁保护.
+        var dismiss: Runnable? = null
     }
 
     private val lock = Any()
@@ -167,10 +191,28 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
         }
         backend.log("${request.ownerName} requests session ${pending.id} (${pending.spec})")
         val ticket = Ticket(waiter, pending)
-        backend.open(pending.id, pending.spec, request.context, { synchronized(lock) { pending.waiters.any { it.callback.get() != null } } }) {
+        val dismiss = backend.open(pending.id, pending.spec, request.context, { synchronized(lock) { pending.waiters.any { it.callback.get() != null } } }) {
             onOpened(pending, it)
         }
+        synchronized(lock) { pending.dismiss = dismiss }
         return ticket
+    }
+
+    /**
+     * A lease of an active session compatible with [request] (step (1) of [acquire] only), or null: never asks consent and never waits
+     * for one. For requesters that must not show a dialog (`requireExistingPermission` of the Node bridge, the fallback of the
+     * accessibility screenshot, T10). With sharing off nothing is joined.
+     * zh-CN: 与 [request] 兼容的活动会话的租约 (只做 [acquire] 的第 (1) 步), 没有时为 null: 从不请求授权, 也不等待授权. 供不得弹出授权框的申请者使用
+     * (Node 桥接的 `requireExistingPermission`, 无障碍截图的回退路径, T10). 共享关闭时不加入任何会话.
+     */
+    fun join(request: Request, callback: Callback): ScreenCaptureLease? {
+        if (!backend.isSharingEnabled) return null
+        val lease = synchronized(lock) {
+            val session = sessions.keys.lastOrNull { !it.isEnded && joinable(request.spec, it.spec, it.isShareable) } ?: return null
+            ScreenCaptureLease(this, session, request.ownerName, callback).also { sessions.getValue(session) += it }
+        }
+        backend.log("${request.ownerName} joined ${lease.session} without a request (${lease.participants} participants)")
+        return lease
     }
 
     private fun joinable(request: ScreenCaptureCompatibility.Spec, session: ScreenCaptureCompatibility.Spec, shareable: Boolean) =

@@ -2,11 +2,14 @@ package org.autojs.autojs.core.image.capture
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.Image
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import java.io.Closeable
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.function.Supplier
 
 /**
  * One screen capture session of the process (docs/screen-capture/ROADMAP.md T1): a MediaProjection with its single VirtualDisplay and
@@ -93,8 +96,80 @@ class ScreenCaptureSession internal constructor(
      */
     fun <T> capture(reader: FrameReader<T>): T? = synchronized(captureLock) {
         if (isEnded) return null
-        val image = engine.capturer?.capture() ?: return null
+        val capturer = engine.capturer ?: return null
+        // While a recording feeds the encoder the ImageReader gets no frame; participants read [recordingFrame] instead (T7). The
+        // capturer switches its surface under this lock, so the state cannot change before capture() below.
+        // zh-CN: 录屏向编码器供图期间 ImageReader 没有新帧; 参与者改读 [recordingFrame] (T7). 采集器在本锁内切换 Surface, 因此下面的 capture() 之前状态不会改变.
+        if (capturer.isRecording) return null
+        val image = capturer.capture() ?: return null
         reader.read(image)
+    }
+
+    private val recordingLock = Any()
+
+    @Volatile
+    private var recording: RecordingSlot? = null
+
+    /** Whether a recording holds the slot of this session (T7). zh-CN: 是否有录制占用本会话的录制槽位 (T7). */
+    val isRecording: Boolean
+        get() = recording != null
+
+    /** Who records, for the busy message; null when nobody does. zh-CN: 录制者, 用于占用提示; 无人录制时为 null. */
+    val recordingOwner: String?
+        get() = recording?.ownerName
+
+    /**
+     * Takes the one recording slot of the session (D4 / T7): only one recorder at a time feeds the encoder from the single surface of the
+     * VirtualDisplay. Throws [ScreenCaptureRecordingBusyException] when another recorder holds it (no queue) and IllegalStateException
+     * after the session ended. The recorder closes the slot when its recording ends, after the capture surface is restored.
+     * zh-CN: 取得会话唯一的录制槽位 (D4 / T7): VirtualDisplay 只有一个 Surface, 同一时刻只有一个录制者向编码器供图. 已被其他录制者占用时抛出
+     * [ScreenCaptureRecordingBusyException] (不排队), 会话结束后抛出 IllegalStateException. 录制结束且截图 Surface 恢复后由录制者关闭槽位.
+     */
+    fun beginRecording(ownerName: String): RecordingSlot = synchronized(recordingLock) {
+        check(!isEnded) { "Screen capture has stopped." }
+        recording?.let { throw ScreenCaptureRecordingBusyException(it.ownerName) }
+        RecordingSlot(ownerName).also { recording = it }
+    }
+
+    /**
+     * The current frame of the recording that holds the slot, for every participant (the recorder's own `capture()` included), or null
+     * when nothing records or the recording has not given its frame source yet. The frame is rendered on the recording's own thread:
+     * never call this under the frame lock of the session (the recording switches surfaces under that lock).
+     * zh-CN: 占用槽位的录制的当前画面, 供每个参与者使用 (包括录制者自己的 `capture()`); 无人录制或录制尚未提供画面来源时为 null. 画面在录制自己的线程上渲染:
+     * 不要在会话帧锁内调用 (录制在该锁内切换 Surface).
+     */
+    fun recordingFrame(): Bitmap? {
+        val slot = recording ?: return null
+        val frames = slot.frames ?: return null
+        return try {
+            frames.get()
+        } catch (t: Throwable) {
+            // A recording that ended meanwhile gave its surface back: capture from the ImageReader again.
+            // zh-CN: 期间已结束的录制已交还 Surface: 重新从 ImageReader 截图.
+            if (recording !== slot) null else throw t
+        }
+    }
+
+    /**
+     * The recording slot of a session, held by one recorder until its recording ends.
+     * zh-CN: 会话的录制槽位, 由一个录制者持有直到其录制结束.
+     */
+    inner class RecordingSlot internal constructor(
+        /** The recorder, for the busy message of others (for example `runtime@1234`). zh-CN: 录制者, 用于他人的占用提示 (例如 `runtime@1234`). */
+        val ownerName: String,
+    ) : Closeable {
+
+        /** The current frame of the recording, set once it records. zh-CN: 录制的当前画面, 开始录制后设置. */
+        @Volatile
+        var frames: Supplier<Bitmap>? = null
+
+        /** Frees the slot; idempotent. zh-CN: 释放槽位; 可重复调用. */
+        override fun close() {
+            synchronized(recordingLock) {
+                if (recording === this) recording = null
+            }
+            frames = null
+        }
     }
 
     /**
@@ -178,3 +253,17 @@ class ScreenCaptureSession internal constructor(
         const val THREAD_PREFIX = "ScreenCaptureSession-"
     }
 }
+
+/**
+ * A second recorder asked for the recording slot of a shared screen capture session (D4 / T7); the message is the same for the
+ * `video.record` of Rhino, of Node / Bun (3-Slate Studio) and for the `screen.record` of Node.
+ * zh-CN: 第二个录制者申请共享屏幕捕获会话的录制槽位 (D4 / T7); Rhino 与 Node / Bun (3-Slate Studio) 的 `video.record` 以及 Node 的 `screen.record`
+ * 使用同一条消息.
+ */
+class ScreenCaptureRecordingBusyException(
+    /** Who records already. zh-CN: 已在录制的一方. */
+    val ownerName: String,
+) : IllegalStateException(
+    "The shared screen capture session is already being recorded by $ownerName: one screen recording at a time, " +
+            "stop that recording first or turn off screen capture session sharing"
+)

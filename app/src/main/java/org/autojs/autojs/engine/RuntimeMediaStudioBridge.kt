@@ -60,7 +60,9 @@ import java.util.concurrent.atomic.AtomicLong
  * - `video.record` / `audio.record` resolve with `{id, path}` once recording; `record.stop`, `record.cancel`,
  *   `record.status` and `record.capture` take that id. With `options.onStop` the record operation emits one `event` after
  *   it resolved, the argument of Rhino's `onStop`. `video.record` shares the one recording slot of the execution's capture
- *   session with `screen.record`. The end of the execution stops and saves running recordings, as at Rhino's script exit.
+ *   session with `screen.record`, and the shared session's slot with other scripts and executions (docs/screen-capture/ROADMAP.md
+ *   T7: LIMIT_EXCEEDED with the message of Rhino). The end of the execution stops and saves running recordings, as at Rhino's
+ *   script exit.
  *
  * zh-CN: Node 与 Bun 运行时的 `video` / `audio` 宿主侧 (3-Slate Studio 路线图 P1.6, 看板 Q22 (B)): 客户端的操作名就是 Rhino 的方法名 (`video.trim`,
  * `video.trimAsync`, `audio.record` 等), 参数由 [MediaStudioScriptArgs] 按 Rhino 规则映射, 插件调用同 Rhino ([MediaStudioPluginHost]), 每个失败都以
@@ -72,7 +74,8 @@ import java.util.concurrent.atomic.AtomicLong
  *   `tasks` 读取该任务表.
  * - `video.record` / `audio.record` 开始录制后解析为 `{id, path}`; `record.stop`, `record.cancel`, `record.status` 与 `record.capture` 接受该 id.
  *   带 `options.onStop` 时录制操作在解析之后发出一个 `event`, 即 Rhino 的 `onStop` 参数. `video.record` 与 `screen.record` 共用本次执行截图会话的唯一
- *   录制槽位. 执行结束时停止并保存进行中的录制, 同 Rhino 的脚本退出.
+ *   录制槽位, 并与其他脚本和执行共用共享会话的槽位 (docs/screen-capture/ROADMAP.md T7: LIMIT_EXCEEDED, 消息同 Rhino). 执行结束时停止并保存进行中的录制,
+ *   同 Rhino 的脚本退出.
  */
 internal class RuntimeMediaStudioBridge(
     private val context: Context,

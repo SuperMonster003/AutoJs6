@@ -73,7 +73,9 @@ internal class RuntimeWebDisplayCapture(private val web: RuntimeWebView) : Close
         val fps = value.getDouble("frameRate"); require(fps.isFinite() && fps > 0 && fps <= 60)
         interval = (1000 / fps).toLong().coerceAtLeast(minimumInterval)
         requestId = request
-        val session = NodeScreenCaptureSession(web.context) { main.post { if (requestId == request) { reject(request, "Android screen sharing stopped", "AbortError"); stop() } } }
+        // The page joins the screen capture session of the process (docs/screen-capture/ROADMAP.md P3.2); stop() and close() close its lease.
+        // zh-CN: 页面加入进程的屏幕捕获会话 (docs/screen-capture/ROADMAP.md P3.2); stop() 与 close() 关闭其租约.
+        val session = NodeScreenCaptureSession(web.context, "web:$id") { main.post { if (requestId == request) { reject(request, "Android screen sharing stopped", "AbortError"); stop() } } }
         capture = session
         session.request(JSONObject(), consentTimeout) { result ->
             if (closed || capture !== session) return@request

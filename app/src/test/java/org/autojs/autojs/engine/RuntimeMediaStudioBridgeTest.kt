@@ -1,10 +1,14 @@
 package org.autojs.autojs.engine
 
+import org.autojs.autojs.core.image.capture.ScreenCaptureRecordingBusyException
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants as Grants
+import org.autojs.autojs.core.plugin.mediastudio.MediaStudioRecordingOptions
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioScriptCapabilities
+import org.autojs.plugin.mediastudio.api.MediaStudioErrorCodes
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,10 +16,13 @@ import org.junit.Test
 /**
  * The capability rules of the Node / Bun media studio bridge (3-Slate Studio roadmap P1.6, board Q22 (B) / Q32 (a)): a
  * `start` declares the capabilities of the Rhino method it names (the D27 table), the other client actions none; Bun's
- * mediastudio.control maps to media, and recordings also need the screen recording grants of Node's screen.record.
+ * mediastudio.control maps to media, and recordings also need the screen recording grants of Node's screen.record. A
+ * recording refused because another participant records the shared screen capture session is LIMIT_EXCEEDED with one
+ * message for Rhino and for the bridge (docs/screen-capture/ROADMAP.md T7).
  *
  * zh-CN: Node / Bun 媒体工坊桥接的能力规则 (3-Slate Studio 路线图 P1.6, 看板 Q22 (B) / Q32 (a)): `start` 声明其所指 Rhino 方法的能力 (D27 表),
- * 其他客户端动作不声明; Bun 的 mediastudio.control 映射为 media, 录制还需要 Node screen.record 的录屏授权.
+ * 其他客户端动作不声明; Bun 的 mediastudio.control 映射为 media, 录制还需要 Node screen.record 的录屏授权. 因其他参与者正在录制共享屏幕捕获会话而被拒绝的录制
+ * 为 LIMIT_EXCEEDED, Rhino 与桥接使用同一条消息 (docs/screen-capture/ROADMAP.md T7).
  */
 class RuntimeMediaStudioBridgeTest {
 
@@ -81,5 +88,17 @@ class RuntimeMediaStudioBridgeTest {
         val declared = BunAutomationBridge.nodeCapabilities(screen) + NodeBridgePermissionManifest.IMAGE + NodeBridgePermissionManifest.SCREEN_CAPTURE
         assertEquals(emptyList<String>(), NodeBridgePermissionManifest.missingCapabilities(declared, required("video.record")))
         assertEquals(listOf("media.recording"), NodeBridgePermissionManifest.missingCapabilities(declared, required("video.record", JSONObject().put("audio", "mic"))))
+    }
+
+    @Test
+    fun aRecordingOfAnotherParticipantIsLimitExceededWithTheSharedMessage() {
+        // MediaRecordings (Rhino) and the bridge's recording() step both map kernel failures through errorOf.
+        // zh-CN: MediaRecordings (Rhino) 与桥接的 recording() 步骤都经 errorOf 映射内核失败.
+        val busy = ScreenCaptureRecordingBusyException("runtime@1234")
+        val failure = MediaStudioRecordingOptions.errorOf(busy)
+        assertEquals(MediaStudioErrorCodes.LIMIT_EXCEEDED, failure.error.code)
+        assertEquals(busy.message, failure.error.message)
+        assertSame(busy, failure.cause)
+        assertTrue(failure.error.message.contains("runtime@1234"))
     }
 }

@@ -1014,10 +1014,12 @@ class AndroidNodeBridgeCapabilityProvider(
     private val imageExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "AutoJs6NodeImage").apply { isDaemon = true }
     }
-    private val screenCapture = NodeScreenCaptureSession(appContext, ::onScreenCaptureStopped)
+    // This execution's lease of the process screen capture session (docs/screen-capture/ROADMAP.md P3.1); Node and Bun share it.
+    // zh-CN: 本执行在进程屏幕捕获会话中的租约 (docs/screen-capture/ROADMAP.md P3.1); Node 与 Bun 共用.
+    private val screenCapture = NodeScreenCaptureSession(appContext, "${engineInfo.engineName}:${engineInfo.id}", ::onScreenCaptureStopped)
     private val agentHelpersLock = Any()
     private var agentHelpersClosed = false
-    private val screenText = lazy { NodeBridgeScreenText(appContext, { screenCapture.capture() }) }
+    private val screenText = lazy { NodeBridgeScreenText(appContext, { screenCapture.captureForFallback() }) }
     private val agentBridge = lazy { NodeBridgeAgentBridge(appContext, engineInfo, agentScriptRoots) }
     private val mailScopeLock = Any()
     private val flowScopeLock = Any()
@@ -1203,7 +1205,7 @@ class AndroidNodeBridgeCapabilityProvider(
             context = appContext,
             paths = PluginToolPaths.of(policy),
             consumer = NodeBridgePluginToolsBridge.consumerOf(engineInfo.engineName),
-            captureScreen = { timeoutMs -> NodeBridgeScreenCapture.capture(timeoutMs) { screenCapture.capture() }.bitmap },
+            captureScreen = { timeoutMs -> NodeBridgeScreenCapture.capture(timeoutMs) { screenCapture.captureForFallback() }.bitmap },
         )
     }
     private val capabilityBrokerAudit = NodeCapabilityBrokerAuditLog(engineInfo.id)
@@ -2247,7 +2249,7 @@ class AndroidNodeBridgeCapabilityProvider(
                 bridgeResourceLimitRejections.incrementAndGet()
                 throw ImageHandleLimitException("Image bridge exceeded ${bridgeLimits.maxImageHandles} active handles.")
             }
-            val captured = NodeBridgeScreenCapture.capture(timeoutMs) { screenCapture.capture() }
+            val captured = NodeBridgeScreenCapture.capture(timeoutMs) { screenCapture.captureForFallback() }
             registerImage(captured.bitmap, "screen-${captured.source}").toJson()
                 .put("captureSource", captured.source)
                 .toString()
@@ -2590,7 +2592,9 @@ class AndroidNodeBridgeCapabilityProvider(
                             // One active capturer per execution. Repeated requests reuse its handle.
                             if (screenCaptureResourceId != id) {
                                 screenCaptureResourceId = id
-                                resourceRegistry.register(NodeBridgeResourceType.SCREEN_CAPTURER, id) {
+                                // The lease is the resource: checked weakly after the execution (AGENTS.md "script resources").
+                                // zh-CN: 租约即资源: 执行结束后做弱引用复查 (AGENTS.md "脚本资源与静态引用").
+                                resourceRegistry.register(NodeBridgeResourceType.SCREEN_CAPTURER, id, resource = screenCapture.leaseOf(id)) {
                                     screenCapture.stop(id)
                                 }
                             }

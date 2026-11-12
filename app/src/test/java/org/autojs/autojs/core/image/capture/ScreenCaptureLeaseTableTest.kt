@@ -10,14 +10,17 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.function.Supplier
 
 /**
  * JVM tests of the session table of docs/screen-capture/ROADMAP.md T2 / T3 / T5 / T13 with a fake platform: joining an active session
  * without consent, one consent for requests arriving together, release with the last lease, invalidation when the system stops a
- * session (and whether a newer request replaced it), exclusive asynchronous sessions, sharing off, withdrawn requests, and leases
- * owned by a runtime's resource scope.
+ * session (and whether a newer request replaced it), exclusive asynchronous sessions, sharing off, withdrawn requests, leases
+ * owned by a runtime's resource scope, and the additions of P3: joining without a request (requireExistingPermission and the
+ * accessibility fallback of the Node bridge), withdrawing with the consent dialog dismissed, and the recording slot (T7).
  * zh-CN: docs/screen-capture/ROADMAP.md T2 / T3 / T5 / T13 会话表的 JVM 测试, 使用平台替身: 不经授权加入活动会话, 同时到达的申请共用一次授权, 随最后一个租约释放,
- * 系统停止会话时的失效 (以及是否被更新的申请替换), 独占的异步会话, 共享关闭, 撤回的申请, 以及归运行时资源作用域所有的租约.
+ * 系统停止会话时的失效 (以及是否被更新的申请替换), 独占的异步会话, 共享关闭, 撤回的申请, 归运行时资源作用域所有的租约, 以及 P3 新增的部分: 不发起申请的加入
+ * (Node 桥接的 requireExistingPermission 与无障碍回退), 撤回并关闭授权框, 录制槽位 (T7).
  */
 class ScreenCaptureLeaseTableTest {
 
@@ -54,8 +57,12 @@ class ScreenCaptureLeaseTableTest {
         val opens = ArrayList<Open>()
         val logs = ArrayList<String>()
 
-        override fun open(id: Int, spec: Spec, context: Any?, isWanted: () -> Boolean, done: (Opening) -> Unit) {
+        /** Consent dialogs closed through the dismiss handle. zh-CN: 经关闭句柄关掉的授权框数. */
+        var dismissed = 0
+
+        override fun open(id: Int, spec: Spec, context: Any?, isWanted: () -> Boolean, done: (Opening) -> Unit): Runnable {
             opens += Open(spec, isWanted, done)
+            return Runnable { dismissed++ }
         }
 
         override fun log(message: String) {
@@ -359,5 +366,128 @@ class ScreenCaptureLeaseTableTest {
         scopeA.own(Stage.SCREEN_CAPTURER, "images.screenCaptureLease", late.lease::close)
         assertTrue(late.lease.isClosed)
         assertEquals(1, lateEngine.released)
+    }
+
+    private fun join(owner: String, spec: Spec = spec(), callback: Recorder = Recorder()) =
+        table.join(ScreenCaptureLeaseTable.Request(spec, owner, null), callback)
+
+    @Test
+    fun joiningWithoutARequestTakesOnlyACompatibleActiveSession() {
+        assertEquals("nothing to join", null, join("nodejs:x"))
+
+        val a = Recorder()
+        acquire(a)
+        assertEquals("a pending consent is not joined", null, join("nodejs:x"))
+        backend.grant()
+
+        val probe = Recorder()
+        val joined = join("nodejs:x", callback = probe)!!
+        assertSame(a.lease.session, joined.session)
+        assertEquals("no consent", 0, backend.opens.size)
+        assertEquals(2, joined.participants)
+        assertEquals(null, join("nodejs:y", spec(ScreenCapturer.ORIENTATION_LANDSCAPE)))
+        assertEquals(null, join("nodejs:z", spec(isAsync = true)))
+
+        // A one-capture join that leaves at once keeps the session of the others. zh-CN: 加入一次即退出, 不影响其他参与者的会话.
+        joined.close()
+        assertTrue(a.lease.isValid)
+        assertEquals(1, a.lease.participants)
+
+        backend.isSharingEnabled = false
+        assertEquals("sharing off joins nothing", null, join("nodejs:x"))
+    }
+
+    @Test
+    fun anAsynchronousSessionIsNeverJoinedWithoutARequest() {
+        val async = Recorder()
+        acquire(async, spec(isAsync = true))
+        backend.grant()
+
+        assertEquals(null, join("web:page"))
+        assertEquals(1, async.lease.participants)
+    }
+
+    @Test
+    fun withdrawingWithDismissClosesTheDialogOnlyWhenNobodyElseWaits() {
+        val a = Recorder()
+        val b = Recorder()
+        val ticketA = acquire(a, owner = "nodejs:a")
+        val ticketB = acquire(b, owner = "runtime@b")
+
+        ticketA.cancel(true)
+        assertEquals("another requester still waits", 0, backend.dismissed)
+        assertEquals(1, table.pendingCount())
+
+        ticketB.cancel(true)
+        assertEquals(1, backend.dismissed)
+        assertEquals(0, table.pendingCount())
+        // A grant that still arrives opens nothing. zh-CN: 仍然到达的授权不会打开会话.
+        assertEquals(null, backend.grant())
+        assertEquals(0, table.sessionCount())
+
+        // A later request asks again instead of waiting for the dismissed dialog. zh-CN: 之后的申请重新请求, 而不是等待已关闭的授权框.
+        val c = Recorder()
+        acquire(c, owner = "nodejs:c")
+        assertEquals(1, backend.opens.size)
+        backend.grant()
+        assertTrue(c.lease.isValid)
+
+        // Without dismiss the dialog stays, as for Rhino scripts. zh-CN: 不关闭时授权框保留, 与 Rhino 脚本相同.
+        val d = Recorder()
+        c.lease.close()
+        acquire(d, owner = "runtime@d").cancel()
+        assertEquals(1, backend.dismissed)
+    }
+
+    @Test
+    fun theRecordingSlotHasOneHolderAndEveryParticipantReadsItsFrame() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        backend.grant()
+        acquire(b, owner = "runtime@b")
+        val session = a.lease.session
+        assertEquals(null, session.recordingFrame())
+
+        val slot = session.beginRecording("runtime@a")
+        assertTrue(session.isRecording)
+        assertEquals("runtime@a", session.recordingOwner)
+        assertEquals("no frame source yet", null, session.recordingFrame())
+        val busy = try {
+            session.beginRecording("nodejs:x")
+            null
+        } catch (e: ScreenCaptureRecordingBusyException) {
+            e
+        }
+        assertEquals("runtime@a", busy!!.ownerName)
+        assertTrue(busy.message!!.startsWith("The shared screen capture session is already being recorded by runtime@a"))
+
+        var reads = 0
+        slot.frames = Supplier { reads++; throw IllegalStateException("frame of runtime@a") }
+        val thrown = try {
+            b.lease.session.recordingFrame()
+            null
+        } catch (e: IllegalStateException) {
+            e
+        }
+        assertEquals("a failure of the running recording reaches the reader", "frame of runtime@a", thrown!!.message)
+        assertEquals(1, reads)
+
+        slot.close()
+        assertFalse(session.isRecording)
+        assertEquals("a closed slot is not read", null, session.recordingFrame())
+        assertEquals(1, reads)
+        slot.close()
+        session.beginRecording("nodejs:x").close()
+
+        a.lease.close()
+        b.lease.close()
+        val refused = try {
+            session.beginRecording("runtime@a")
+            null
+        } catch (e: IllegalStateException) {
+            e
+        }
+        assertTrue("an ended session refuses", refused != null && refused !is ScreenCaptureRecordingBusyException)
     }
 }

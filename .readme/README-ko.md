@@ -228,7 +228,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `수정` events 모듈의 키 / 터치 / 제스처 / 알림 / Toast 이벤트 리스너가 스크립트 메인 스레드가 아닌 UI 스레드에서 실행되어, 리스너에서 click 을 호출하면 앱이 응답하지 않고 findOne 등 블로킹 메서드가 오류를 일으키는 문제 _[`issue #590`](http://issues.autojs6.com/590)_
 * `수정` 홈 화면으로 돌아간 뒤 또는 최근 앱에서 앱으로 돌아간 뒤 currentPackage / currentActivity / currentComponent 가 한동안 이전 앱이나 홈 화면을 반환하는 문제 _[`issue #585`](http://issues.autojs6.com/585)_
 * `수정` 리스너 실행 시간이 이벤트가 도착하는 간격보다 길 때 (계속 출력하는 shell.spawn 프로세스의 느린 output 이벤트 리스너, files.batchRename 의 진행 콜백 등) setTimeout / setInterval 타이머가 계속 실행되지 않는 문제
-* `수정` 여러 스크립트 (engines.execScript 로 시작한 하위 스크립트 포함) 가 동시에 화면을 캡처하면 서로 중단시켜 캡처가 실패하고 화면 캡처 권한 대화상자가 반복해서 나타나는 문제 _[`issue #551`](http://issues.autojs6.com/551)_
+* `수정` 여러 스크립트나 엔진 (engines.execScript 로 시작한 하위 스크립트, Node.js 및 Bun 스크립트, web.enableDisplayCapture 로 getDisplayMedia 를 사용하는 웹 페이지, 접근성 스크린샷을 사용할 수 없을 때 MCP Server / 3-Stove Agent 의 화면 캡처 포함) 가 동시에 화면을 캡처하면 서로 중단시켜 캡처가 실패하고 화면 캡처 권한 대화상자가 반복해서 나타나는 문제 _[`issue #551`](http://issues.autojs6.com/551)_
 * `수정` Shizuku 가 실행 중이고 AutoJs6 에 권한을 부여했는데도 첫 shizuku 명령을 실행하기 전까지 shizuku.state 의 hasService 가 계속 false 일 수 있던 문제 (AutoJs6 를 종료한 뒤 다시 열었을 때, Shizuku 가 AutoJs6 보다 늦게 시작되었을 때 등); 이제 shizuku.state, hasService 또는 isOperational 을 읽으면 백그라운드에서 Shizuku 사용자 서비스를 바인딩하며 사용자 서비스 프로세스가 시작되면 (보통 약 2 초) hasService 는 true 가 됨
 * `수정` Shizuku 가 아직 AutoJs6 에 연결되지 않았을 때 (AutoJs6 가 막 시작되었거나 Shizuku 가 실행 중이 아닐 때 등) shizuku 명령을 실행하면 "Shizuku 에 액세스할 수 있는 권한이 없습니다" 라고 보고하던 문제 (이제 최대 3 초 동안 연결을 기다리고, 그래도 연결되지 않으면 "Shizuku 가 실행 중이 아니거나 아직 연결되지 않았습니다" 라고 표시); 홈 드로어의 "Shizuku 권한" 항목은 이때 "실행 중이 아니거나 아직 연결되지 않음" 을 표시
 * `수정` Node.js 프로젝트 실행 중 편집기에서 저장한 소스 파일이 실행 종료 후 실행 시작 시점의 내용으로 되돌아가던 문제 (이제 실행이 끝날 때 스크립트가 직접 변경한 파일만 다시 기록하며, 실행 중 외부에서 수정된 파일은 다시 기록하지 않고 로그에 나열)
@@ -256,6 +256,7 @@ Auto.js 최종 오픈 소스 버전 `4.1.1 Alpha2` 와 비교하여 AutoJs6는 �
 * `개선` AutoJs6 6.8.0 부터 포함되지 않는 Java 라이브러리 (JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J 등) 의 클래스를 스크립트가 사용하면 오류 메시지 뒤에 해당 라이브러리가 더 이상 포함되지 않는다는 안내와, 대체 모듈이 있으면 그 모듈과 필요한 플러그인을 표시
 * `개선` runtime.loadDex / loadJar / loadAar 로 파일을 불러온 뒤 Java 패키지 이름을 찾을 때 찾지 못한 이름마다 스택 트레이스를 출력하지 않아, Java 패키지와 클래스에 처음 접근하는 시간이 크게 단축
 * `개선` Node.js 및 Bun 스크립트의 recorder 모듈이 녹음을 멈춘 뒤에야 파일을 대상 경로에 저장하여, 취소하거나 실패해도 불완전한 파일이 남지 않음; 오류 시 중지 사유는 recorder-error로 통일
+* `개선` 여러 스크립트가 화면 캡처 세션을 공유하는 동안 동시에 하나의 화면 녹화만 허용 (video.record 및 Node.js / Bun 스크립트의 screen_recorder.start): 다른 스크립트가 녹화를 시작하면 대기하지 않고 녹화 중인 쪽을 알려 주는 오류가 발생 (video.record 의 오류 코드는 LIMIT_EXCEEDED); 녹화 중에는 다른 스크립트의 captureScreen 이 녹화 중인 화면을 반환
 * `개선` ai.agent.status 메서드의 반환값에 reason 속성을 추가하여 3-Stove Agent 에 연결하지 못한 이유 (미설치, 미신뢰, 비활성화됨, 호환되지 않는 버전 등) 를 알려줌; 플러그인에서 보낸 연결 요청을 완료하지 못하면 전역 로그에 이유와 해결 방법을 기록
 * `개선` 프로젝트의 메인 스크립트가 프로젝트 루트 디렉터리에 없을 때 (예: project.json 의 main 이 /src/main.js 인 경우), 메인 스크립트에서 상대 경로로 require 한 모듈을 먼저 프로젝트 루트 디렉터리에서 찾고, 없으면 메인 스크립트가 있는 디렉터리에서 찾으며, 둘 다 없으면 오류 메시지에 두 디렉터리를 모두 표시
 * `개선` currentPackage / currentActivity 의 접근성 모드가 시스템 창 목록의 포커스 변화를 따름: 이전에 기록된 창으로 포커스가 돌아오면 (홈 화면으로 돌아가기, 최근 앱에서 앱으로 돌아가기, 대화상자를 닫고 페이지로 돌아가기 등) 그 창의 패키지 이름과 Activity 를 즉시 복원하며 창 이벤트가 다시 오기를 기다리지 않음; 처음 나타난 창은 패키지 이름을 먼저 제공하고 Activity 는 창 이벤트가 도착한 뒤 채움 (참조: 프로젝트 문서 > [포그라운드 앱 판정](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_

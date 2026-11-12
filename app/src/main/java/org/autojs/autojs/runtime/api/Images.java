@@ -73,7 +73,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
 import static org.autojs.autojs.util.RhinoUtils.isMainThread;
 import static org.autojs.autojs.util.StringUtils.str;
@@ -134,11 +133,6 @@ public class Images {
     private volatile ScreenCapturer.OnScreenCaptureAvailableListener mOnScreenCaptureAvailableListener;
     private Image mPreCapture;
     private ImageWrapper mPreCaptureImage;
-    // Frames of the running `video.record` recording (3-Slate Studio roadmap D2): while a recording surface is set, the capturer
-    // refuses capture(), so captureScreen reads the recording instead.
-    // zh-CN: 正在进行的 `video.record` 录屏的画面 (3-Slate Studio 路线图 D2): 设置录制 Surface 期间截图器拒绝 capture(), 因此 captureScreen 改读录制画面.
-    @Nullable
-    private volatile Supplier<Bitmap> mRecordingFrames;
     // This script's share of the process-level screen capture session (docs/screen-capture/ROADMAP.md T2 / T4): the session is shared
     // with the other scripts and engines of the process, the lease is owned by the resource scope of this runtime (stage SCREEN_CAPTURER).
     // zh-CN: 本脚本在进程级屏幕捕获会话中的份额 (docs/screen-capture/ROADMAP.md T2 / T4): 会话与进程内其他脚本及引擎共用, 租约归本运行时的资源作用域
@@ -459,15 +453,6 @@ public class Images {
         }
     }
 
-    /**
-     * Sets (or clears with null) the frame source of the running `video.record` recording; while set, captureScreen answers its
-     * current frame.
-     * zh-CN: 设置 (null 时清除) 正在进行的 `video.record` 录屏的画面来源; 设置期间 captureScreen 返回其当前画面.
-     */
-    public void setRecordingFrames(@Nullable Supplier<Bitmap> frames) {
-        mRecordingFrames = frames;
-    }
-
     public synchronized boolean hasActiveScreenCapturer() {
         ScreenCaptureLease lease = mScreenCaptureLease;
         return lease != null && lease.isValid();
@@ -501,18 +486,11 @@ public class Images {
                 }
             }
 
-            Supplier<Bitmap> recordingFrames = mRecordingFrames;
-            if (recordingFrames != null) {
-                releasePreCaptureLocked();
-                mPreCaptureImage = ImageWrapper.ofBitmap(mScriptRuntime, recordingFrames.get());
-                return mPreCaptureImage;
-            }
-
             // Retry in Java side to avoid leaking transient null frames to JS.
             // zh-CN: 在 Java 层做重试, 避免把短暂的 null 帧暴露给 JS 层.
             ImageWrapper capture = null;
             for (int i = 0; i < 6; i++) {
-                capture = lease.capture(this::wrapCapturedFrameLocked);
+                capture = captureFrameLocked(lease);
                 if (capture != null) break;
                 try {
                     Thread.sleep(40);
@@ -531,7 +509,7 @@ public class Images {
                     Thread.currentThread().interrupt();
                 }
                 for (int i = 0; i < 2; i++) {
-                    capture = lease.capture(this::wrapCapturedFrameLocked);
+                    capture = captureFrameLocked(lease);
                     if (capture != null) break;
                     try {
                         Thread.sleep(40);
@@ -561,6 +539,24 @@ public class Images {
      * the ImageWrapper constructor copies the pixels and closes the frame before another participant captures (T4, appendix B Q3 (a)).
      * zh-CN: 为本脚本包装会话的一帧. 在会话的截图锁 (以及本模块的监视器) 内运行: ImageWrapper 构造方法在其他参与者截图之前复制像素并关闭该帧 (T4, 附录 B Q3 (a)).
      */
+    /**
+     * One capture attempt: the current frame of the recording of the session when one feeds the encoder (this script's `video.record` or
+     * another participant's, docs/screen-capture/ROADMAP.md T7 / D4), otherwise a frame of the ImageReader; null when none came. The
+     * recording frame is read outside the frame lock of the session.
+     * zh-CN: 一次截图尝试: 会话正在录屏时 (本脚本的 `video.record` 或其他参与者的, docs/screen-capture/ROADMAP.md T7 / D4) 取录制的当前画面, 否则取 ImageReader
+     * 的一帧; 都没有时返回 null. 录制画面在会话帧锁之外读取.
+     */
+    @Nullable
+    private ImageWrapper captureFrameLocked(@NonNull ScreenCaptureLease lease) {
+        Bitmap recorded = lease.getSession().recordingFrame();
+        if (recorded != null) {
+            releasePreCaptureLocked();
+            mPreCaptureImage = ImageWrapper.ofBitmap(mScriptRuntime, recorded);
+            return mPreCaptureImage;
+        }
+        return lease.capture(this::wrapCapturedFrameLocked);
+    }
+
     @NonNull
     private ImageWrapper wrapCapturedFrameLocked(@NonNull Image capture) {
         // Recreate wrapper when image instance changed OR cached wrapper is missing OR cached wrapper was recycled.

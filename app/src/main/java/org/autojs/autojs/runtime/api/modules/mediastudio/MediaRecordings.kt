@@ -27,7 +27,6 @@ import org.mozilla.javascript.Scriptable
 import java.io.File
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Supplier
 
 /**
@@ -38,7 +37,9 @@ import java.util.function.Supplier
  * `options.onStop(info)` runs once on the script thread whichever way it ends (`info` is the result, or `{id, path, reason,
  * error}` when nothing was saved; a failure's reason is `recorder-error`, as in the Node recorder). The end of the script
  * stops and saves a running recording. `video.record` needs the screen capture session of `images.requestScreenCapture`
- * (board Q23); while it runs, `images.captureScreen` answers its current frame, since the session's surface feeds the encoder.
+ * (board Q23) and takes the one recording slot of that session, which other scripts and executions may share
+ * (docs/screen-capture/ROADMAP.md T7, D4: a second recorder gets LIMIT_EXCEEDED, no queue); while it runs,
+ * `images.captureScreen` of every participant answers its current frame, since the session's surface feeds the encoder.
  * Without RECORD_AUDIO, `audio.record` and `video.record` with sound first ask for it when a request can be shown
  * ([MicrophonePermission], roadmap appendix D Q123 (b) / Q130 (a)).
  *
@@ -46,8 +47,9 @@ import java.util.function.Supplier
  * 使用的同一个), 不经插件. 方法返回前录制已开始, 返回句柄 `{id, path, stop(), cancel(), status()}` (`video.record` 另有 `capture()`);
  * 文件先以临时名写在目标旁边, 保存时移入, 因此取消或失败的录制不留文件 (看板 Q21). `options.onStop(info)` 无论以何种方式结束都在
  * 脚本线程运行一次 (`info` 为结果, 未保存时为 `{id, path, reason, error}`; 失败的原因为 `recorder-error`, 与 Node 录音一致). 脚本结束时
- * 停止并保存正在进行的录制. `video.record` 需要 `images.requestScreenCapture` 的截图会话 (看板 Q23); 录制期间 `images.captureScreen`
- * 返回它的当前画面, 因为会话的画面正送往编码器. 缺少 RECORD_AUDIO 时, `audio.record` 与带声音的 `video.record` 在能展示请求时先申请
+ * 停止并保存正在进行的录制. `video.record` 需要 `images.requestScreenCapture` 的截图会话 (看板 Q23), 并占用该会话唯一的录制槽位, 该会话可能与其他脚本和执行共用
+ * (docs/screen-capture/ROADMAP.md T7, D4: 第二个录制者得到 LIMIT_EXCEEDED, 不排队); 录制期间每个参与者的 `images.captureScreen` 返回它的当前画面,
+ * 因为会话的画面正送往编码器. 缺少 RECORD_AUDIO 时, `audio.record` 与带声音的 `video.record` 在能展示请求时先申请
  * ([MicrophonePermission], 路线图附录 D Q123 (b) / Q130 (a)).
  */
 internal class MediaRecordings(private val calls: MediaStudioCalls) {
@@ -70,18 +72,28 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
             throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.LIMIT_EXCEEDED, "a screen recording of this script is already running")
         }
         val images = scriptRuntime.images
-        val capturer = images.screenCapturer?.takeUnless { it.isReleased || !images.hasActiveScreenCapturer() }
+        val session = images.screenCaptureLease?.takeIf { it.isValid && images.hasActiveScreenCapturer() }?.session
+        val capturer = session?.capturer?.takeUnless { it.isReleased }
             ?: throw MediaStudioErrorMapper.failure(MediaStudioErrorCodes.PERMISSION_DENIED, "video.record needs a screen capture session: call images.requestScreenCapture first")
         val size = capturer.captureDimensions
         val options = MediaStudioRecordingOptions.screen(tail.options, size.x, size.y, VideoEncoderCatalog)
         val output = tail.output ?: MediaStudioRecordingOptions.defaultOutput(calls.storageRoot, null, System.currentTimeMillis(), TimeZone.getDefault(), calls::isTaken)
         MediaStudioRecordingOptions.checkScreenOutput(output) { File(it).exists() || calls.isTaken(it) }
         if (options.audio.let { it != null && it.source != RecordingAudioSource.NONE }) ensureMicrophone()
+        // The one recording slot of the shared session (docs/screen-capture/ROADMAP.md T7, D4): another script or execution recording
+        // it gives LIMIT_EXCEEDED with the message of ScreenCaptureRecordingBusyException.
+        // zh-CN: 共享会话唯一的录制槽位 (docs/screen-capture/ROADMAP.md T7, D4): 其他脚本或执行正在录制时得到 LIMIT_EXCEEDED, 消息为 ScreenCaptureRecordingBusyException 的消息.
+        val slot = try {
+            session.beginRecording(scriptRuntime.ownerId)
+        } catch (t: Throwable) {
+            throw MediaStudioRecordingOptions.errorOf(t)
+        }
         val events = onStop?.let { ScriptAsyncDispatcher(scriptRuntime, keepAlive = true) }
-        val frames = AtomicBoolean(false)
         lateinit var recorder: ScreenRecorder
         val listener = RecordingStopListener<ScreenRecordingResult> { reason, result, error ->
-            if (frames.compareAndSet(true, false)) images.setRecordingFrames(null)
+            // The capture surface is back (the kernel restored it before calling this): free the slot first.
+            // zh-CN: 截图 Surface 已恢复 (内核在调用这里之前已恢复): 先释放槽位.
+            slot.close()
             finished(recorder.id, result?.path)
             val info = MediaStudioRecordingOptions.stopEvent(reasonOf(reason, error), result?.let(MediaStudioRecordingOptions::screenResult), error, output, recorder.id)
             deliverStop(events, onStop, info)
@@ -89,6 +101,7 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
         recorder = try {
             ScreenRecorder(calls.context, capturer, File(output), options, NodeAudioRecordingService.Lease, onNotificationStop = null, onStop = listener)
         } catch (t: Throwable) {
+            slot.close()
             events?.let { runCatching { it.cancelSilently() } }
             throw MediaStudioRecordingOptions.errorOf(t)
         }
@@ -96,17 +109,15 @@ internal class MediaRecordings(private val calls: MediaStudioCalls) {
         val status = try {
             recorder.start()
         } catch (t: Throwable) {
+            slot.close()
             abandon(recorder.id, entry)
             events?.let { runCatching { it.cancelSilently() } }
             throw MediaStudioRecordingOptions.errorOf(t)
         }
-        if (status.state == RECORDING) {
-            frames.set(true)
-            images.setRecordingFrames(Supplier<Bitmap> { recorder.capture() })
-            // An automatic stop between start() and here already ran the listener: undo the frame source it could not clear.
-            // zh-CN: start() 与此处之间的自动停止已运行过监听器: 撤销它未能清除的画面来源.
-            if (!running.containsKey(recorder.id) && frames.compareAndSet(true, false)) images.setRecordingFrames(null)
-        }
+        // While recording, captureScreen of every participant of the session reads this frame (the slot is closed when it ends, so a
+        // frame source set after an automatic stop is never read).
+        // zh-CN: 录制期间, 会话中每个参与者的 captureScreen 读取此画面 (录制结束时槽位已关闭, 因此自动停止之后才设置的画面来源不会被读取).
+        if (status.state == RECORDING) slot.frames = Supplier<Bitmap> { recorder.capture() }
         handle(recorder.id, output,
             stop = { MediaStudioRecordingOptions.screenResult(recorder.stop()) },
             cancel = { recorder.cancel() },

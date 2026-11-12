@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.mediastudio
 
+import org.autojs.autojs.core.image.capture.ScreenCaptureRecordingBusyException
 import org.autojs.autojs.core.record.AudioOutputFormat
 import org.autojs.autojs.core.record.AudioRecordingOptions
 import org.autojs.autojs.core.record.AudioRecordingResult
@@ -227,15 +228,19 @@ object MediaStudioRecordingOptions {
 
     /**
      * A kernel failure as the script sees it: bad options are INVALID_OPTIONS, an existing output IO_ERROR, a missing
-     * permission or capture session PERMISSION_DENIED, file failures IO_ERROR, anything else INTERNAL_ERROR.
-     * zh-CN: 脚本眼中的内核失败: 选项错误为 INVALID_OPTIONS, 输出已存在为 IO_ERROR, 缺少权限或截图会话为 PERMISSION_DENIED, 文件失败为 IO_ERROR,
-     * 其他为 INTERNAL_ERROR.
+     * permission or capture session PERMISSION_DENIED, a shared capture session another participant records LIMIT_EXCEEDED,
+     * file failures IO_ERROR, anything else INTERNAL_ERROR.
+     * zh-CN: 脚本眼中的内核失败: 选项错误为 INVALID_OPTIONS, 输出已存在为 IO_ERROR, 缺少权限或截图会话为 PERMISSION_DENIED, 其他参与者正在录制的共享截图会话为
+     * LIMIT_EXCEEDED, 文件失败为 IO_ERROR, 其他为 INTERNAL_ERROR.
      */
     fun errorOf(error: Throwable): MediaStudioPluginException {
         if (error is MediaStudioPluginException) return error
         val message = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
         val code = when {
             error is SecurityException -> MediaStudioErrorCodes.PERMISSION_DENIED
+            // Another participant records the shared screen capture session (docs/screen-capture/ROADMAP.md T7): one recorder at a time.
+            // zh-CN: 其他参与者正在录制共享的屏幕捕获会话 (docs/screen-capture/ROADMAP.md T7): 同一时刻只有一个录制者.
+            error is ScreenCaptureRecordingBusyException -> MediaStudioErrorCodes.LIMIT_EXCEEDED
             error is IllegalArgumentException && message.contains("already exists") -> MediaStudioErrorCodes.IO_ERROR
             error is IllegalArgumentException && message.contains("requires a screen capture session") -> MediaStudioErrorCodes.PERMISSION_DENIED
             error is IllegalArgumentException -> MediaStudioErrorCodes.INVALID_OPTIONS

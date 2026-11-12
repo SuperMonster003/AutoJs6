@@ -578,9 +578,9 @@ object NodeBridgeProviderRegistry {
             "liveMethods" to "requestScreenCapture,nextImage,stop",
             "blockedMethods" to "",
             "capability" to NodeBridgePermissionManifest.SCREEN_CAPTURE,
-            "permissionPromptPolicy" to "Android ScreenCaptureRequester consent for each execution session",
+            "permissionPromptPolicy" to "Android ScreenCaptureRequester consent shared by the process: a compatible active session or pending consent of any script, execution or page is joined without another prompt; an explicit orientation or size that differs, an isAsync session or screen capture session sharing off asks again; requireExistingPermission only joins an active session",
             "foregroundDisclosure" to "ScreenCapturerForegroundService starts after consent, shared until all capturers release it",
-            "capturerCleanupPolicy" to "stop, cancellation, system revocation and execution exit release capturer and pending consent",
+            "capturerCleanupPolicy" to "stop, cancellation, system revocation and execution exit close this execution's lease and withdraw its pending consent; the shared session is released with its last lease",
             "packagedPromotion" to "not_validated",
             "rawObjectPolicy" to "only image and capturer handles cross the bridge",
         )

@@ -522,29 +522,56 @@ public class ScreenCapturer {
         return mOptions;
     }
 
-    /** Switch the existing display to an encoder; never reuse a consent token for a second display. */
-    public synchronized void setRecordingSurface(Surface surface, int width, int height) {
-        if (mReleased || mVirtualDisplay == null) throw new IllegalStateException("Screen capture has stopped.");
-        if (mRecordingSurface) throw new IllegalStateException("Screen recording is already active.");
-        mRecordingSurface = true;
-        mRecordingInput = surface;
-        mVirtualDisplay.setSurface(null);
-        mVirtualDisplay.resize(width, height, mScreenDensity);
-        mVirtualDisplay.setSurface(surface);
+    /**
+     * Whether a recording surface feeds the encoder instead of the ImageReader ({@link #capture()} then refuses).
+     * zh-CN: 是否由录制 Surface 代替 ImageReader 向编码器供图 (此时 {@link #capture()} 拒绝截图).
+     */
+    public boolean isRecording() {
+        return mRecordingSurface;
     }
 
-    public synchronized void restoreCaptureSurface() {
-        if (!mRecordingSurface) return;
-        mRecordingSurface = false;
-        mRecordingInput = null;
-        if (mReleased) return;
-        refreshDetectedOrientation();
-        refreshVirtualDisplay(getTargetOrientation(), false);
-        mShouldRefreshVirtualDisplayOnNextCapture = false;
+    /**
+     * Switch the existing display to an encoder; never reuse a consent token for a second display. The surface switches below take the
+     * frame lock first (then this monitor, the order of a capture), so a participant of a shared session that is reading a frame
+     * finishes before the display changes, and the recording state does not change while it captures (docs/screen-capture/ROADMAP.md
+     * T7, Q4). Callers must not hold the frame lock while waiting for the recording's thread.
+     * zh-CN: 把现有显示切给编码器; 不为第二个显示复用授权令牌. 以下的 Surface 切换先获取帧锁 (再获取本对象监视器, 与截图的顺序相同), 因此共享会话中正在读帧的参与者
+     * 先完成读取再切换显示, 截图期间录制状态也不会改变 (docs/screen-capture/ROADMAP.md T7, Q4). 调用方不得在持有帧锁时等待录制线程.
+     */
+    public void setRecordingSurface(Surface surface, int width, int height) {
+        synchronized (mFrameLock) {
+            synchronized (this) {
+                if (mReleased || mVirtualDisplay == null) throw new IllegalStateException("Screen capture has stopped.");
+                if (mRecordingSurface) throw new IllegalStateException("Screen recording is already active.");
+                mRecordingSurface = true;
+                mRecordingInput = surface;
+                mVirtualDisplay.setSurface(null);
+                mVirtualDisplay.resize(width, height, mScreenDensity);
+                mVirtualDisplay.setSurface(surface);
+            }
+        }
     }
 
-    public synchronized void detachRecordingSurface() {
-        if (mRecordingSurface && mVirtualDisplay != null) mVirtualDisplay.setSurface(null);
+    public void restoreCaptureSurface() {
+        synchronized (mFrameLock) {
+            synchronized (this) {
+                if (!mRecordingSurface) return;
+                mRecordingSurface = false;
+                mRecordingInput = null;
+                if (mReleased) return;
+                refreshDetectedOrientation();
+                refreshVirtualDisplay(getTargetOrientation(), false);
+                mShouldRefreshVirtualDisplayOnNextCapture = false;
+            }
+        }
+    }
+
+    public void detachRecordingSurface() {
+        synchronized (mFrameLock) {
+            synchronized (this) {
+                if (mRecordingSurface && mVirtualDisplay != null) mVirtualDisplay.setSurface(null);
+            }
+        }
     }
 
     public android.graphics.Point getCaptureDimensions() {
@@ -556,13 +583,17 @@ public class ScreenCapturer {
         return new android.graphics.Point(ScreenMetrics.getOrientationAwareScreenWidth(orientation), ScreenMetrics.getOrientationAwareScreenHeight(orientation));
     }
 
-    public synchronized void replaceRecordingSurface(Surface surface, int width, int height) {
-        if (mReleased || !mRecordingSurface || mVirtualDisplay == null) throw new IllegalStateException("Recording display is unavailable.");
-        // A fresh consumer avoids OEM pipelines retaining stale buffer geometry across rotation.
-        mVirtualDisplay.setSurface(null);
-        mVirtualDisplay.resize(width, height, mScreenDensity);
-        mRecordingInput = surface;
-        mVirtualDisplay.setSurface(mRecordingInput);
+    public void replaceRecordingSurface(Surface surface, int width, int height) {
+        synchronized (mFrameLock) {
+            synchronized (this) {
+                if (mReleased || !mRecordingSurface || mVirtualDisplay == null) throw new IllegalStateException("Recording display is unavailable.");
+                // A fresh consumer avoids OEM pipelines retaining stale buffer geometry across rotation.
+                mVirtualDisplay.setSurface(null);
+                mVirtualDisplay.resize(width, height, mScreenDensity);
+                mRecordingInput = surface;
+                mVirtualDisplay.setSurface(mRecordingInput);
+            }
+        }
     }
 
     public synchronized MediaProjection getAudioProjection() {

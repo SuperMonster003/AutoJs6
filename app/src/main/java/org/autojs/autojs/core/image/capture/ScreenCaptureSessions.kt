@@ -54,6 +54,14 @@ object ScreenCaptureSessions {
     fun acquire(spec: ScreenCaptureCompatibility.Spec, ownerName: String, context: Context, callback: ScreenCaptureLeaseTable.Callback): ScreenCaptureLeaseTable.Ticket =
         table.acquire(ScreenCaptureLeaseTable.Request(spec, ownerName, context), callback)
 
+    /**
+     * See [ScreenCaptureLeaseTable.join]: a lease of a compatible active session, or null; never shows the consent dialog.
+     * zh-CN: 见 [ScreenCaptureLeaseTable.join]: 兼容的活动会话的租约, 没有时为 null; 从不显示授权框.
+     */
+    @JvmStatic
+    fun join(spec: ScreenCaptureCompatibility.Spec, ownerName: String, callback: ScreenCaptureLeaseTable.Callback): ScreenCaptureLease? =
+        table.join(ScreenCaptureLeaseTable.Request(spec, ownerName, null), callback)
+
     /** Sessions not ended yet. zh-CN: 尚未结束的会话数. */
     @JvmStatic
     fun sessionCount(): Int = table.sessionCount()
@@ -77,7 +85,7 @@ object ScreenCaptureSessions {
             context: Any?,
             isWanted: () -> Boolean,
             done: (ScreenCaptureLeaseTable.Opening) -> Unit,
-        ) {
+        ): Runnable? {
             val requester = ScreenCaptureRequester()
             val callback = object : ScreenCaptureRequester.Callback {
                 override fun onRequestResult(resultCode: Int, intent: Intent?) {
@@ -108,7 +116,11 @@ object ScreenCaptureSessions {
             } catch (t: Throwable) {
                 requester.unbindService()
                 done(ScreenCaptureLeaseTable.Opening.Failed(t))
+                return null
             }
+            // Finishes the consent activity, drops the callback and the foreground service use of this request.
+            // zh-CN: 结束授权活动, 丢弃回调并结束本次请求对前台服务的使用.
+            return Runnable { requester.cancel() }
         }
 
         override fun log(message: String) {

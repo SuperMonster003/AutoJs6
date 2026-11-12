@@ -228,7 +228,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` events 模組的按鍵 / 觸控 / 手勢 / 通知 / Toast 事件監聽器在 UI 執行緒而非指令碼主執行緒執行, 導致其中呼叫 click 時應用程式無回應, 呼叫 findOne 等阻塞方法時報錯的問題 _[`issue #590`](http://issues.autojs6.com/590)_
 * `修復` currentPackage / currentActivity / currentComponent 在返回桌面或從最近任務返回應用程式後, 一段時間內仍回傳之前的應用程式或桌面的問題 _[`issue #585`](http://issues.autojs6.com/585)_
 * `修復` 監聽器執行耗時超過事件到來的間隔時 (如 shell.spawn 行程持續輸出時較慢的 output 事件監聽器, files.batchRename 的進度回呼), setTimeout / setInterval 定時器一直不執行的問題
-* `修復` 多個指令碼 (包括 engines.execScript 啟動的子指令碼) 同時截圖時相互中斷, 截圖失敗並反覆彈出螢幕捕獲授權視窗的問題 _[`issue #551`](http://issues.autojs6.com/551)_
+* `修復` 多個指令碼或引擎 (包括 engines.execScript 啟動的子指令碼, Node.js 及 Bun 指令碼, 經 web.enableDisplayCapture 啟用 getDisplayMedia 的網頁, 以及 MCP Server / 3-Stove Agent 在無障礙截圖無法使用時的截圖) 同時截圖時相互中斷, 截圖失敗並反覆彈出螢幕捕獲授權視窗的問題 _[`issue #551`](http://issues.autojs6.com/551)_
 * `修復` Shizuku 已執行並已授權時, shizuku.state 的 hasService 在執行第一條 shizuku 命令之前可能一直為 false 的問題 (如結束 AutoJs6 後重新開啟, 或 Shizuku 晚於 AutoJs6 啟動); 現在讀取 shizuku.state, hasService 或 isOperational 時即在背景繫結 Shizuku 使用者服務, 使用者服務行程啟動後 (通常約 2 秒) 變為 true
 * `修復` Shizuku 尚未與 AutoJs6 連線時 (如 AutoJs6 剛啟動或 Shizuku 未執行) 執行 shizuku 命令報 "缺少 Shizuku 訪問許可權" 的問題 (現在先等待連線最多 3 秒, 仍未連線時提示 "Shizuku 未執行或尚未連線"); 主頁抽屜的 "Shizuku 許可權" 項此時顯示 "未執行或尚未連線"
 * `修復` Node.js 專案執行期間在編輯器中儲存的原始檔, 執行結束後被還原為執行開始時內容的問題 (現在執行結束時只寫回指令碼自己改動的檔案, 執行期間在外部修改過的檔案不寫回並在日誌中列出)
@@ -256,6 +256,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `最佳化` 指令碼使用 6.8.0 起不再內建的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類別時, 錯誤訊息之後說明該程式庫已不再內建, 有替代模組時一併列出模組與所需外掛
 * `最佳化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印例外堆疊, 首次存取 Java 套件與類別的耗時明顯降低
 * `最佳化` Node.js 及 Bun 指令碼的 recorder 模組在停止錄音後才把檔案儲存到目標位置, 取消或出錯時不再留下不完整的檔案; 出錯時的停止原因統一為 recorder-error
+* `最佳化` 多個指令碼共用螢幕捕獲工作階段時同一時間只允許一個螢幕錄製 (video.record 及 Node.js / Bun 指令碼的 screen_recorder.start), 其他指令碼開始錄製時報錯並註明正在錄製的一方 (video.record 的錯誤碼為 LIMIT_EXCEEDED), 不排隊等候; 錄製期間其他指令碼的 captureScreen 傳回錄製中的畫面
 * `最佳化` ai.agent.status 方法的回傳值增加 reason 屬性, 用於說明 3-Stove Agent 未能連線的原因 (如未安裝, 未信任, 已停用, 版本不相容); 外掛發來的連線請求未能完成時, 全域日誌寫出原因與處理方法
 * `最佳化` 專案主指令碼不在專案根目錄時 (如 project.json 的 main 為 /src/main.js), 主指令碼中以相對路徑 require 的模組先在專案根目錄下尋找, 找不到時再到主指令碼所在目錄下尋找, 都找不到時錯誤訊息列出這兩個目錄
 * `最佳化` currentPackage / currentActivity 的無障礙模式跟隨系統視窗清單的焦點變化: 焦點切回先前記錄過的視窗 (如返回桌面, 從最近任務返回應用程式, 關閉對話方塊回到頁面) 時隨即恢復該視窗的套件名稱與 Activity, 不再等待其補發視窗事件; 首次出現的視窗先給出套件名稱, Activity 待其視窗事件到達後補齊 (參閱 專案文件 > [前景應用程式的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_
