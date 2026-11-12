@@ -264,6 +264,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` project.json 的 permissions 未包含前台服務權限時, 打包應用在設置頁開啓 "前台服務" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啓前台服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 時, 打包應用在 Android 14 及以上版本調用 images.requestScreenCapture 仍彈出截圖授權, 同意後才因系統拒絕啓動前台服務而失敗的問題; 現在缺少該權限時不再彈出授權, images.requestScreenCapture 直接拋出寫明所缺權限的異常; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` 打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用返回 false 且不打開界面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖標的應用, 操作沒有桌面圖標的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
+* `修復` app.launchApp 在同一名稱對應多個應用且第一個應用沒有啓動入口時 (如 MIUI 英文界面下的 "Settings") 返回 false, 不啓動有啓動入口的應用的問題; 現在優先啓動有啓動入口的應用, app.getPackageName 仍返回第一個匹配的包名 (參閲 項目文檔 > [app.launchApp](https://docs.autojs6.com/#/app?id=app-launchapp-appname))
 * `修復` 打包應用的無障礙服務未開啓時, auto() 等打開無障礙設置頁後提示選擇 AutoJs6, 而需要開啓的是打包應用自己的服務 (在列表中顯示為打包應用的名稱) 的問題; 現在提示使用當前應用的名稱, 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包; 簡體中文與繁體中文的 "無障礙服務未啓用" 報錯同時補上 "腳本已停止" (參閲 項目文檔 > [auto.waitFor](https://docs.autojs6.com/#/automator?id=auto-waitfor))
 * `修復` 打包應用不讀取 project.json 的 useFeatures, 應用中的腳本無法使用 continuation (continuation.enabled 為 false, await 拋出異常) 的問題; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
 * `優化` 腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
@@ -292,6 +293,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `優化` 設置頁面增加 "開發者" 分類, 顯示原先隱藏的 "開發者選項" 入口 (關於頁面長按應用圖標仍可打開); 開發者選項頁面按 "腳本調試", "記憶體診斷", "診斷報告", "JAR 編譯", "更新" 與 "緩存與重置" 重新分類, 移除 "AI 服務設置" 與 "郵件設置" 入口 (改在 3-Stone AI 與 3-Stamp Mail 插件自身的界面中設置), "GitHub Token" 移至 插件中心設置 > 在線插件來源
 * `優化` Android 13 及以上版本中, 系統會把非經應用程式商店安裝的 AutoJs6 的無障礙開關設為受限 (開關變灰並顯示 "由受限制的設定控制", 或點擊後提示 "受限制的設定"); 從無障礙設定返回後服務仍未啟用時彈出說明對話框, 指引在 "應用程式資訊" 頁右上角 "更多" 中解除受限制的設定, 或改用 ADB / Shizuku 啟用 (每次安裝或更新後最多自動顯示一次); 無障礙服務管理器的狀態區增加 "受限制的設定" 一行, 點擊可再次查看說明
 * `優化` 已獲得 Shizuku 或 Root 權限時, 按系統記錄的實際狀態判斷無障礙開關是否受限, 未受限時不再彈出說明; 受限時說明對話框提供 "用 Shizuku 解除" 或 "用 Root 解除" 按鈕, 點按即可解除限制並開啟無障礙服務
+* `優化` auto(mode) (如 auto("fast")) 與 auto() 一樣確保無障礙服務已啓用: 服務未啓用且無法自動啓用時打開無障礙設置並在該行停止腳本, 已啓用時設置模式後繼續運行 (此前只設置模式, 到首次查找控件等需要無障礙服務的操作時才停止) (參閲 項目文檔 > [auto](https://docs.autojs6.com/#/automator?id=auto-mode))
 * `優化` 日誌頁的日誌在應用程式重啟或在後台被系統結束後仍可查看, 被系統結束後切回時列表上方顯示 "已還原 AutoJs6 在後台被系統結束前的日誌" (僅保留最近的日誌, 保存在應用程式私有緩存中, 清空日誌時一併刪除)
 * `優化` 日誌頁被系統重建後 (如在後台被系統回收後切回) 保留捲動位置, 雙指縮放後的文字大小與輸入框中的命令
 * `優化` 日誌頁長按日誌條目進入多選, 點按可增減所選條目, 支持 "全選", "複製" 與 "分享" (複製同樣受剪貼板容量限制), 按返回鍵退出, 多選期間有新日誌時所選條目保持不變; 單條日誌中的文本改為雙擊選詞 (此前為長按)
