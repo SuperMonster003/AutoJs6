@@ -49,7 +49,7 @@ public class VMBridge_custom extends VMBridge_jdk18 {
             }
             // Add thread check
             // Check if the current thread is ui thread
-            if (isUiThread()) {
+            if (isCallbackOnUiThread()) {
                 // If so, catch any exception of invoking
                 // Because an exception on ui thread will cause the whole app to crash
                 try {
@@ -59,17 +59,7 @@ public class VMBridge_custom extends VMBridge_jdk18 {
                     return defaultValue(method.getReturnType());
                 } catch (Throwable e) {
                     e.printStackTrace();
-                    // @Reference to aiselp (https://github.com/aiselp) by SuperMonster003 on Nov 7, 2023.
-                    //  ! https://github.com/kkevsekk1/AutoX/commit/9cfeb00280447ef2807bdc5e195095d5a83afb39#diff-18d5934044cd3d259e52c3b1053ecd57e653ae70d14a7c0f31700029e97da239
-                    if (context instanceof AutoJsContext) {
-                        // notify the script thread to exit
-                        var engine = ((AutoJsContext) context).getRhinoJavaScriptEngine();
-                        if (engine != null) {
-                            var runtime = engine.getRuntime();
-                            Log.d(LOG_TAG, "runtime = " + runtime);
-                            runtime.exit(e);
-                        }
-                    }
+                    exitScript(context, e);
                     // even if we caught the exception, we must return a value to for the method call.
                     return defaultValue(method.getReturnType());
                 }
@@ -85,6 +75,44 @@ public class VMBridge_custom extends VMBridge_jdk18 {
             throw Context.throwAsScriptRuntimeEx(e);
         } catch (IllegalAccessException | InstantiationException e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Whether a callback runs on the UI thread, where an uncaught exception would end the process instead of the script. The
+     * mockable android.jar of JVM unit tests throws from Looper: no thread is the UI thread there. Since feedback-680 P22 the
+     * proxies are made here again: the upstream merge of Rhino in 2026-07 made them in InterfaceAdapter, so from 6.8.0 this
+     * class was not used and such an exception ended the process.
+     * <p>
+     * zh-CN: 回调是否运行在 UI 线程上 (UI 线程上未捕获的异常会结束进程而不只是脚本). JVM 单元测试的 mockable android.jar 调用 Looper 会抛出异常: 那里没有
+     * 线程是 UI 线程. 自 feedback-680 P22 起代理重新由本类创建: 2026-07 的 Rhino 上游合并改为在 InterfaceAdapter 中创建代理, 因此 6.8.0 起本类未被使用,
+     * 这类异常会结束进程.
+     */
+    protected boolean isCallbackOnUiThread() {
+        try {
+            return isUiThread();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Ends the script bound to the Context that created the proxy, after its callback threw on the UI thread; the exception
+     * goes to that script (its console shows it) instead of the UI thread.
+     * <p>
+     * zh-CN: 回调在 UI 线程上抛出异常后, 结束创建代理的 Context 所绑定的脚本; 异常交给该脚本 (在其控制台显示), 而不抛给 UI 线程.
+     */
+    protected void exitScript(Context creatingContext, Throwable e) {
+        // @Reference to aiselp (https://github.com/aiselp) by SuperMonster003 on Nov 7, 2023.
+        //  ! https://github.com/kkevsekk1/AutoX/commit/9cfeb00280447ef2807bdc5e195095d5a83afb39#diff-18d5934044cd3d259e52c3b1053ecd57e653ae70d14a7c0f31700029e97da239
+        if (creatingContext instanceof AutoJsContext) {
+            // notify the script thread to exit
+            var engine = ((AutoJsContext) creatingContext).getRhinoJavaScriptEngine();
+            if (engine != null) {
+                var runtime = engine.getRuntime();
+                Log.d(LOG_TAG, "runtime = " + runtime);
+                runtime.exit(e);
+            }
         }
     }
 
