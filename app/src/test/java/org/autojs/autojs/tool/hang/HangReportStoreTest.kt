@@ -88,15 +88,15 @@ class HangReportStoreTest {
     }
 
     @Test
-    fun freezeNoticeNeverReplacesAPendingRestartNotice() {
+    fun freezeNoticeOfAnEarlierBuildIsNeverShownAndIsRemovedOnLaunch() {
+        // Freezes are only recorded (Roadmap Q90); a notice an earlier build wrote for one is dropped by the next take.
         val store = store()
-        store.writeNotice(Notice(HangReportStore.NOTICE_RESTART, 1L, 60_000L, "hang-1-restart.txt"))
-        store.writeNotice(Notice(HangReportStore.NOTICE_FREEZE, 2L, 600_000L))
-        assertEquals(HangReportStore.NOTICE_RESTART, store.readNotice()?.kind)
-        store.takeNotice()
-        store.writeNotice(Notice(HangReportStore.NOTICE_FREEZE, 3L, 120_000L))
-        store.writeNotice(Notice(HangReportStore.NOTICE_RESTART, 4L, 30_000L))
-        assertEquals(Notice(HangReportStore.NOTICE_RESTART, 4L, 30_000L), store.readNotice())
+        store.directory.mkdirs()
+        val file = File(store.directory, "notice.properties")
+        file.writeText("kind=freeze" + Char(10) + "time=2" + Char(10) + "duration=600000" + Char(10))
+        assertNull(store.readNotice())
+        assertNull(store.takeNotice())
+        assertFalse(file.exists())
     }
 
     @Test
@@ -105,7 +105,7 @@ class HangReportStoreTest {
         store.directory.mkdirs()
         File(store.directory, "notice.properties").writeText("kind=other" + Char(10) + "time=1" + Char(10) + "duration=2" + Char(10))
         assertNull(store.readNotice())
-        File(store.directory, "notice.properties").writeText("kind=freeze" + Char(10) + "time=x" + Char(10))
+        File(store.directory, "notice.properties").writeText("kind=restart" + Char(10) + "time=x" + Char(10) + "duration=2" + Char(10))
         assertNull(store.readNotice())
     }
 

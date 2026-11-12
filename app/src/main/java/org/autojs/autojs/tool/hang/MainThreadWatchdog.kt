@@ -29,9 +29,10 @@ import java.util.concurrent.atomic.AtomicReference
  * start. At most [HangRestartGuard.MAX_RESTARTS] restarts happen in [HangRestartGuard.WINDOW_MILLIS]; later episodes
  * are only recorded.
  *
- * A heartbeat gap that the process did not sleep through is recorded as a freeze ([HangDetector]); the next launch
- * tells the user about a restart or a long freeze once ([HangNotice]). Nothing is judged while a debugger is attached
- * or the main thread is paused at a breakpoint of the editor's debugger.
+ * A heartbeat gap that the process did not sleep through is recorded as a freeze ([HangDetector]) and listed on the
+ * "Hang reports" page only (Roadmap Q90); the next launch tells the user about an automatic restart once
+ * ([HangNotice]). Nothing is judged while a debugger is attached or the main thread is paused at a breakpoint of the
+ * editor's debugger.
  *
  * zh-CN:
  *
@@ -40,8 +41,8 @@ import java.util.concurrent.atomic.AtomicReference
  * 写入报告, 安排一个重新启动进程的广播, 然后结束进程. 新进程与任何一次进程启动一样会重新运行 "启动时运行" 的任务.
  * [HangRestartGuard.WINDOW_MILLIS] 内最多重启 [HangRestartGuard.MAX_RESTARTS] 次, 之后的卡死只记录.
  *
- * 进程没有睡眠却出现的心跳间隔记为冻结 ([HangDetector]); 下次启动时对重启或长时间冻结提示一次 ([HangNotice]). 调试器连接期间,
- * 或主线程停在编辑器调试器的断点上时, 不作判定.
+ * 进程没有睡眠却出现的心跳间隔记为冻结 ([HangDetector]), 只列在 "无响应报告" 页 (Roadmap Q90); 下次启动时对自动重启提示一次
+ * ([HangNotice]). 调试器连接期间, 或主线程停在编辑器调试器的断点上时, 不作判定.
  */
 object MainThreadWatchdog {
 
@@ -61,9 +62,6 @@ object MainThreadWatchdog {
     /** Elapsed time of the armed relaunch, 0 for none. zh-CN: 预设拉起的 elapsed 时刻, 0 表示没有. */
     @Volatile
     private var mArmedAt = 0L
-
-    /** A freeze this long with scripts running is told to the user once. zh-CN: 有脚本运行时冻结这么久会提示用户一次. */
-    const val FREEZE_NOTICE_MILLIS = 60_000L
 
     const val ACTION_RELAUNCH = "org.autojs.autojs.action.HANG_RELAUNCH"
 
@@ -107,9 +105,9 @@ object MainThreadWatchdog {
     private var mLongestFreezeMillis = 0L
 
     /**
-     * True when a notice may wait for the user: at process start, and after a freeze notice was written. The launch
-     * notice clears it once it has looked, so that it does not read the file on every resume.
-     * zh-CN: 可能有提示等待用户时为 true: 进程启动时, 以及写入冻结提示之后. 启动提示查看过后清除, 以免每次恢复界面都读文件.
+     * True when a notice may wait for the user: at process start, and after the relaunch broadcast wrote a restart
+     * notice. The launch notice clears it once it has looked, so that it does not read the file on every resume.
+     * zh-CN: 可能有提示等待用户时为 true: 进程启动时, 以及拉起广播写入重启提示之后. 启动提示查看过后清除, 以免每次恢复界面都读文件.
      */
     @Volatile
     @JvmField
@@ -280,10 +278,6 @@ object MainThreadWatchdog {
         val startedAt = now - event.frozenMillis - event.deepSleepMillis
         Log.w(TAG, "Process was frozen for ${event.frozenMillis} ms (deep sleep ${event.deepSleepMillis} ms, $scripts running scripts)")
         store.appendFreeze(HangReportStore.Freeze(startedAt, event.frozenMillis, scripts))
-        if (event.frozenMillis >= FREEZE_NOTICE_MILLIS && scripts > 0) {
-            store.writeNotice(HangReportStore.Notice(HangReportStore.NOTICE_FREEZE, startedAt, event.frozenMillis))
-            noticeMayBePending = true
-        }
     }
 
     private fun restart(context: Context, store: HangReportStore, detector: HangDetector, blockedMillis: Long, restartAfter: Long) {

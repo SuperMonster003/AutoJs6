@@ -50,10 +50,10 @@ class HangReportActivity : BaseActivity() {
             ViewUtils.showToast(this, R.string.text_already_copied_to_clip)
         }
         binding.send.setOnClickListener { send() }
-        load(intent.getStringExtra(EXTRA_REPORT), intent.getBooleanExtra(EXTRA_FREEZES, false))
+        load(intent.getStringExtra(EXTRA_REPORT))
     }
 
-    private fun load(preferredReport: String?, preferFreezes: Boolean) {
+    private fun load(preferredReport: String?) {
         setBusy(true)
         val store = MainThreadWatchdog.store(applicationContext)
         lifecycleScope.launch {
@@ -64,11 +64,8 @@ class HangReportActivity : BaseActivity() {
                 }
             }
             mEntries = entries
-            val target = when {
-                preferFreezes -> entries.firstOrNull { it is Entry.Freezes }
-                preferredReport != null -> entries.firstOrNull { it is Entry.Report && it.report.file.name == preferredReport }
-                else -> null
-            } ?: entries.firstOrNull()
+            val target = preferredReport?.let { name -> entries.firstOrNull { it is Entry.Report && it.report.file.name == name } }
+                ?: entries.firstOrNull()
             show(target)
         }
     }
@@ -135,14 +132,12 @@ class HangReportActivity : BaseActivity() {
     companion object {
 
         private const val EXTRA_REPORT = "report"
-        private const val EXTRA_FREEZES = "freezes"
 
         @JvmStatic
         @JvmOverloads
-        fun launch(context: Context, report: String? = null, freezes: Boolean = false) {
+        fun launch(context: Context, report: String? = null) {
             Intent(context, HangReportActivity::class.java)
                 .putExtra(EXTRA_REPORT, report)
-                .putExtra(EXTRA_FREEZES, freezes)
                 .startSafely(context)
         }
     }

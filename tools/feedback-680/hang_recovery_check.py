@@ -22,6 +22,8 @@ Steps, in order:
                    b  the same with the host in the foreground and the screen on; one key event 2 s later (input
                       dispatching, as a user touching the frozen screen).
                    c  the host in the background is stopped with SIGSTOP for --stop-seconds (default 600) and continued.
+                      With the watchdog: the freeze is recorded (freezes.txt, listed on the "Hang reports" page) and no
+                      notice is written, so the next two launches show none (Roadmap Q90).
                    d  crash: the startup script throws on the main thread; each new process started within the wait throws
                       again until --crashes (default 2) crashes happened (a crash loop).
                    o  watchdog builds only: "Restart when not responding" off, a hang as in a; a report and no restart.
@@ -573,24 +575,23 @@ class Session:
         freezes = read_file(serial, f'{REPORTS}/freezes.txt').strip().splitlines()
         new = [line for line in freezes if line not in freezes_before]
         frozen = max((int(line.split(',')[1]) for line in new if len(line.split(',')) >= 3), default=0) / 1000
-        notice = read_file(serial, f'{REPORTS}/notice.properties')
-        has_notice = 'kind=freeze' in notice
-        # The notice appears once: the next launch takes it, the one after that finds none.
+        # A freeze is only recorded (Roadmap Q90): the record is what the "Hang reports" page lists, and no notice is
+        # written for it, so neither the next launch nor the one after it has anything to show.
+        written = 'kind=' in read_file(serial, f'{REPORTS}/notice.properties')
         shell(serial, f'am start -W -n {launcher_activity(serial)}')
         time.sleep(5)
-        taken = has_notice and 'kind=' not in read_file(serial, f'{REPORTS}/notice.properties')
         if self.args.screenshot:
-            shot = Path(self.args.screenshot) / f'{self.label}-c-notice.png'
+            shot = Path(self.args.screenshot) / f'{self.label}-c-launch.png'
             shot.parent.mkdir(parents=True, exist_ok=True)
             shot.write_bytes(subprocess.run(['adb', '-s', serial, 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
         shell(serial, 'input keyevent KEYCODE_HOME')
         time.sleep(2)
         shell(serial, f'am start -W -n {launcher_activity(serial)}')
         time.sleep(4)
-        again = 'kind=' in read_file(serial, f'{REPORTS}/notice.properties')
-        ok = alive_after and abs(frozen - seconds) <= max(15, seconds * 0.1) and has_notice and taken and not again
-        return (f"{head}, freeze recorded {frozen:.0f} s, notice {'written' if has_notice else 'missing'}"
-                f"{', taken on launch' if taken else ''}{', left for a second launch' if again else ''} [{'PASS' if ok else 'FAIL'}]"), ok
+        later = 'kind=' in read_file(serial, f'{REPORTS}/notice.properties')
+        ok = alive_after and bool(new) and abs(frozen - seconds) <= max(15, seconds * 0.1) and not written and not later
+        return (f"{head}, freeze recorded {frozen:.0f} s ({len(new)} new), notice {'written' if written else 'none'}"
+                f"{', a notice on a later launch' if later else ''} [{'PASS' if ok else 'FAIL'}]"), ok
 
     def crash(self, name):
         serial = self.serial
@@ -771,7 +772,7 @@ def main():
     parser.add_argument('--stop-seconds', type=int, default=600)
     parser.add_argument('--crashes', type=int, default=2)
     parser.add_argument('--quiet-seconds', type=int, default=300)
-    parser.add_argument('--screenshot', help='directory for a screenshot of the freeze notice in c (not printed)')
+    parser.add_argument('--screenshot', help='directory for a screenshot of the launch after the freeze in c, which shows no notice (not printed)')
     parser.add_argument('--restore')
     parser.add_argument('--teardown', action='store_true')
     parser.add_argument('--clear-reports', action='store_true')

@@ -145,7 +145,7 @@
     <string name="description_floating_button">浮動按鈕用於在屏幕邊緣顯示一個可拖動的快捷功能入口, 可用於 [ 啓動或停止腳本 / 佈局分析 / 查看最近包名或活動名稱 / 顯示指針位置 ] 等.\n\n注: 該功能通常需要授予 \"顯示在其他應用上層\" 權限.</string>
     <string name="description_foreground_service">前台服務用於在後台更穩定地保持 AutoJs6 運行, 適合 [ 長時間執行腳本 / 保持連接 / 持續監聽 ] 等場景.\n\nAndroid 17 可能限制後台音頻. 在後台播放音頻前, 請開啓 AutoJs6 並在此啓用前台服務. 如果服務是在後台啓動的, 請在此關閉後重新啓用, 再次運行音頻腳本. 定時或開機觸發的播放可能需要先完成此操作.\n\n啓用後, 系統會顯示一條 \"前台服務通知\" 用於告知用户 AutoJs6 正在持續運行, 該通知通常會保持顯示直到服務停止.\n\n將通知設置為 \"靜音 (Silent)\" 或 \"最小化 (Minimize)\" 只會降低提示強度, 一般不會影響前台服務功能.\n\n如果關閉通知渠道或禁止 AutoJs6 發送通知, 可能影響前台服務的正常啓動及穩定性.</string>
     <string name="description_github_token_preference">僅用於 GitHub API 請求以減少觸發速率限制. Token 將儲存在本機, 並在此介面隱藏.</string>
-    <string name="description_hang_auto_restart">AutoJs6 的主線程 (負責介面與懸浮窗) 在所選時間內沒有響應時, 先寫入無響應報告, 再自動重啓 AutoJs6; 重啓後由 \"AutoJs6 啓動時\" 觸發的任務會重新運行.\n\n無論此項如何設置, 主線程 10 秒沒有響應時都會寫入報告, 可在 \"開發者選項 &gt; 無響應報告\" 中檢視.\n\n為避免反覆重啓, 10 分鐘內最多自動重啓 2 次, 之後只寫入報告.\n\n注: 如果 AutoJs6 是被系統凍結 (例如關閉屏幕後的省電策略), 應用程式無法自行恢復, 下次開啓時會提示凍結時長. 這種情況請在系統設置中解除對 AutoJs6 的省電限制 (例如把電池用量設為 \"不受限制\"), 並允許後台運行和自啓動.</string>
+    <string name="description_hang_auto_restart">AutoJs6 的主線程 (負責介面與懸浮窗) 在所選時間內沒有響應時, 先寫入無響應報告, 再自動重啓 AutoJs6; 重啓後由 \"AutoJs6 啓動時\" 觸發的任務會重新運行.\n\n無論此項如何設置, 主線程 10 秒沒有響應時都會寫入報告, 可在 \"開發者選項 &gt; 無響應報告\" 中檢視.\n\n為避免反覆重啓, 10 分鐘內最多自動重啓 2 次, 之後只寫入報告.\n\n注: 如果 AutoJs6 是被系統凍結 (例如關閉屏幕後的省電策略), 應用程式無法自行恢復, 凍結只會記錄在無響應報告中. 這種情況請在系統設置中解除對 AutoJs6 的省電限制 (例如把電池用量設為 \"不受限制\"), 並允許後台運行和自啓動.</string>
     <string name="description_hidden_files_preference">用於設置是否在 AutoJs6 文件管理器中顯示隱藏文件和文件夾 (通常以 \".\" 開頭).</string>
     <string name="description_ignore_battery_optimizations">忽略電池優化可降低系統對 AutoJs6 的後台限制, 有助於定時任務或長時間腳本在待機時相對更加穩定地運行.\n\n注: 不同廠商系統可能仍會有額外的省電策略, 如自啓動限制或後台凍結等.</string>
     <string name="description_keep_screen_on_when_in_foreground">用於控制 AutoJs6 位於前台時是否保持屏幕常亮.</string>
@@ -2183,8 +2183,6 @@
     <string name="text_hang_freeze_record">%1$s 起凍結 %2$s, 當時運行中的腳本: %3$d 個</string>
     <string name="text_hang_freeze_records">凍結記錄 (%d)</string>
     <string name="text_hang_freeze_records_hint">以下時段內 AutoJs6 被系統凍結或暫停 (不含裝置深度睡眠). 長時間凍結通常由系統的省電或後台策略引起.</string>
-    <string name="text_hang_notice_freeze_content">%1$s 起, AutoJs6 被系統凍結了 %2$s, 期間腳本無法運行. 這通常由系統的省電或後台策略引起, 應用程式無法自行恢復.\n\n如需在關閉屏幕後保持運行, 請在系統設置中解除對 AutoJs6 的省電限制 (例如把電池用量設為 \"不受限制\"), 並允許後台運行和自啓動.</string>
-    <string name="text_hang_notice_freeze_title">AutoJs6 曾被系統凍結</string>
     <string name="text_hang_notice_restart_content">%1$s, AutoJs6 的主線程 %2$s 沒有響應, 因此已自動重啓, 由 \"AutoJs6 啓動時\" 觸發的任務已重新運行.\n\n報告可在 \"設置 &gt; 開發者選項 &gt; 無響應報告\" 中檢視及分享.</string>
     <string name="text_hang_notice_restart_title">AutoJs6 已自動重啓</string>
     <string name="text_hang_report_kind_restart">已自動重啓</string>

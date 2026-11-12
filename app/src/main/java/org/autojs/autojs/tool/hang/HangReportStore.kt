@@ -49,11 +49,12 @@ class HangReportStore(val directory: File, private val maxReports: Int = MAX_REP
     data class RestartRecord(val elapsedRealtime: Long, val wallTime: Long)
 
     /**
-     * Shown once by the next launch. [kind] is [NOTICE_RESTART] or [NOTICE_FREEZE]; [durationMillis] is the blocked time
-     * before the restart or the frozen time; [report] names the report file of a restart.
+     * Shown once by the next launch. [kind] is [NOTICE_RESTART]: a freeze is only recorded (Roadmap Q90), and a
+     * "freeze" notice left by an earlier build is ignored. [durationMillis] is the blocked time before the restart;
+     * [report] names the report file of the restart.
      *
-     * zh-CN: 由下次启动提示一次. [kind] 为 [NOTICE_RESTART] 或 [NOTICE_FREEZE]; [durationMillis] 是重启前的阻塞时长或冻结时长;
-     * [report] 是重启时报告文件的名称.
+     * zh-CN: 由下次启动提示一次. [kind] 为 [NOTICE_RESTART]: 冻结只记录 (Roadmap Q90), 早期构建留下的 "freeze" 提示会被忽略.
+     * [durationMillis] 是重启前的阻塞时长; [report] 是重启时报告文件的名称.
      */
     data class Notice(val kind: String, val wallTime: Long, val durationMillis: Long, val report: String? = null)
 
@@ -114,12 +115,7 @@ class HangReportStore(val directory: File, private val maxReports: Int = MAX_REP
         RestartRecord(elapsed, wall)
     }
 
-    /**
-     * A restart notice is never replaced by a freeze notice: the restart is the event the user has to learn about.
-     * zh-CN: 冻结提示不会覆盖重启提示: 重启才是必须让用户知道的事件.
-     */
     fun writeNotice(notice: Notice) {
-        if (notice.kind == NOTICE_FREEZE && readNotice()?.kind == NOTICE_RESTART) return
         directory.mkdirs()
         val properties = Properties().apply {
             setProperty(KEY_KIND, notice.kind)
@@ -139,7 +135,7 @@ class HangReportStore(val directory: File, private val maxReports: Int = MAX_REP
         val file = noticeFile
         if (!file.isFile) return null
         val properties = runCatching { Properties().apply { file.inputStream().use { load(it) } } }.getOrNull() ?: return null
-        val kind = properties.getProperty(KEY_KIND)?.takeIf { it == NOTICE_RESTART || it == NOTICE_FREEZE } ?: return null
+        val kind = properties.getProperty(KEY_KIND)?.takeIf { it == NOTICE_RESTART } ?: return null
         val time = properties.getProperty(KEY_TIME)?.toLongOrNull() ?: return null
         val duration = properties.getProperty(KEY_DURATION)?.toLongOrNull() ?: return null
         return Notice(kind, time, duration, properties.getProperty(KEY_REPORT))
@@ -169,7 +165,6 @@ class HangReportStore(val directory: File, private val maxReports: Int = MAX_REP
         const val MAX_RESTART_RECORDS = 10
 
         const val NOTICE_RESTART = "restart"
-        const val NOTICE_FREEZE = "freeze"
 
         private const val FREEZES_FILE = "freezes.txt"
         private const val RESTARTS_FILE = "restarts.txt"
