@@ -1,9 +1,11 @@
 package org.mozilla.javascript;
 
 import android.util.Log;
+import org.autojs.autojs.engine.RhinoJavaScriptEngine;
 import org.autojs.autojs.rhino.AutoJsContext;
 import org.mozilla.javascript.jdk18.VMBridge_jdk18;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -29,6 +31,13 @@ public class VMBridge_custom extends VMBridge_jdk18 {
     protected Object newInterfaceProxy(Object proxyHelper, ContextFactory cf, InterfaceAdapter adapter, Object target, VarScope topScope) {
         Context context = Context.getCurrentContext();
         InterfaceAdapterWrapper adapterWrapper = new InterfaceAdapterWrapper(adapter, context);
+        // The script that made the proxy, taken now as its WrapFactory is: on the main thread, which every running UI script
+        // shares, the engine bound when the callback throws may be a newer UI script. Weak, so that a proxy kept after its
+        // script ended does not keep that script.
+        // zh-CN: 创建代理的脚本, 与其 WrapFactory 一样在此时取得: 在所有运行中的 UI 脚本共用的主线程上, 回调抛出异常时绑定的引擎可能是更新的 UI 脚本.
+        // 使用弱引用, 脚本结束后仍被保留的代理不会因此持有该脚本.
+        WeakReference<RhinoJavaScriptEngine> creatingEngine = new WeakReference<>(
+                context instanceof AutoJsContext ? ((AutoJsContext) context).getRhinoJavaScriptEngine() : null);
         // --- The following code is copied from super class --
         Constructor<?> c = (Constructor<?>) proxyHelper;
         InvocationHandler handler = (proxy, method, args) -> {
@@ -59,7 +68,7 @@ public class VMBridge_custom extends VMBridge_jdk18 {
                     return defaultValue(method.getReturnType());
                 } catch (Throwable e) {
                     e.printStackTrace();
-                    exitScript(context, e);
+                    exitScript(creatingEngine.get(), e);
                     // even if we caught the exception, we must return a value to for the method call.
                     return defaultValue(method.getReturnType());
                 }
@@ -97,23 +106,22 @@ public class VMBridge_custom extends VMBridge_jdk18 {
     }
 
     /**
-     * Ends the script bound to the Context that created the proxy, after its callback threw on the UI thread; the exception
-     * goes to that script (its console shows it) instead of the UI thread.
+     * Ends the script that created the proxy, after its callback threw on the UI thread; the exception goes to that script
+     * (its console shows it) instead of the UI thread. When that script has ended already, no script is ended (the exception
+     * is only logged).
      * <p>
-     * zh-CN: 回调在 UI 线程上抛出异常后, 结束创建代理的 Context 所绑定的脚本; 异常交给该脚本 (在其控制台显示), 而不抛给 UI 线程.
+     * zh-CN: 回调在 UI 线程上抛出异常后, 结束创建代理的脚本; 异常交给该脚本 (在其控制台显示), 而不抛给 UI 线程. 该脚本已经结束时不结束任何脚本 (异常只写入日志).
      */
-    protected void exitScript(Context creatingContext, Throwable e) {
+    protected void exitScript(RhinoJavaScriptEngine creatingEngine, Throwable e) {
         // @Reference to aiselp (https://github.com/aiselp) by SuperMonster003 on Nov 7, 2023.
         //  ! https://github.com/kkevsekk1/AutoX/commit/9cfeb00280447ef2807bdc5e195095d5a83afb39#diff-18d5934044cd3d259e52c3b1053ecd57e653ae70d14a7c0f31700029e97da239
-        if (creatingContext instanceof AutoJsContext) {
-            // notify the script thread to exit
-            var engine = ((AutoJsContext) creatingContext).getRhinoJavaScriptEngine();
-            if (engine != null) {
-                var runtime = engine.getRuntime();
-                Log.d(LOG_TAG, "runtime = " + runtime);
-                runtime.exit(e);
-            }
+        if (creatingEngine == null || creatingEngine.isDestroyed()) {
+            return;
         }
+        // notify the script thread to exit
+        var runtime = creatingEngine.getRuntime();
+        Log.d(LOG_TAG, "runtime = " + runtime);
+        runtime.exit(e);
     }
 
     // cast the return value to boolean if needed.

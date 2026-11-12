@@ -1,5 +1,6 @@
 package org.mozilla.javascript;
 
+import org.autojs.autojs.engine.RhinoJavaScriptEngine;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
@@ -9,6 +10,7 @@ import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -45,7 +47,7 @@ public class VMBridgeCustomTest {
     }
 
     private static final class UiThreadBridge extends VMBridge_custom {
-        final List<Context> exitedContexts = new ArrayList<>();
+        final List<RhinoJavaScriptEngine> exitedEngines = new ArrayList<>();
         final List<Throwable> exitCauses = new ArrayList<>();
 
         UiThreadBridge() throws InstantiationException {
@@ -58,10 +60,10 @@ public class VMBridgeCustomTest {
         }
 
         @Override
-        protected void exitScript(Context creatingContext, Throwable e) {
-            exitedContexts.add(creatingContext);
+        protected void exitScript(RhinoJavaScriptEngine creatingEngine, Throwable e) {
+            exitedEngines.add(creatingEngine);
             exitCauses.add(e);
-            super.exitScript(creatingContext, e);
+            super.exitScript(creatingEngine, e);
         }
     }
 
@@ -105,9 +107,7 @@ public class VMBridgeCustomTest {
         VMBridge base = bridge;
         Runnable runnable;
         BooleanSupplier supplier;
-        Context creating;
         try (Context cx = Context.enter()) {
-            creating = cx;
             TopLevel scope = scopeWith(cx, holder);
             cx.evaluateString(scope, "holder.hold(function () { throw new Error('runnable') });"
                     + "holder.holdSupplier(function () { throw new Error('supplier') })", "throw", 1, null);
@@ -120,13 +120,15 @@ public class VMBridgeCustomTest {
                     cf, (InterfaceAdapter) cache.getInterfaceAdapter(BooleanSupplier.class), throwing, scope);
         }
         // The exception is kept from the caller (the UI thread) and goes to the script that created the proxy; a plain Context has
-        // no script runtime to end (an AutoJsContext ends its script with runtime.exit, as on the device).
-        // zh-CN: 异常不抛给调用者 (UI 线程), 而是交给创建代理的脚本; 普通 Context 没有要结束的脚本运行时 (AutoJsContext 用 runtime.exit 结束其脚本, 见真机).
+        // no script engine to end (an AutoJsContext gives the engine bound when the proxy was made, ended with runtime.exit, as on
+        // the device: tools/feedback-680/p22_ui_callback_check.py).
+        // zh-CN: 异常不抛给调用者 (UI 线程), 而是交给创建代理的脚本; 普通 Context 没有要结束的脚本引擎 (AutoJsContext 给出创建代理时绑定的引擎, 用 runtime.exit 结束,
+        // 见设备检查 tools/feedback-680/p22_ui_callback_check.py).
         runnable.run();
         assertFalse(supplier.getAsBoolean());
         assertEquals(2, bridge.exitCauses.size());
         for (int i = 0; i < 2; i++) {
-            assertSame(creating, bridge.exitedContexts.get(i));
+            assertNull(bridge.exitedEngines.get(i));
             Throwable cause = bridge.exitCauses.get(i);
             assertTrue(String.valueOf(cause), cause instanceof RhinoException && cause.getMessage().contains("on the UI thread"));
         }
