@@ -169,7 +169,10 @@ internal class NodeScreenCaptureSession(
             main.post {
                 synchronized(lock) {
                     if (this@NodeScreenCaptureSession.lease !== lease) return@synchronized
-                    if (replaced) this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.replaced())
+                    when {
+                        replaced -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.replaced())
+                        lease.session.isStoppedForNoFrames -> this@NodeScreenCaptureSession.onNotice(ScreenCaptureMessages.noFrames())
+                    }
                     cancelRecording()
                     val stoppedId = id
                     this@NodeScreenCaptureSession.lease = null

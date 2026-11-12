@@ -3148,6 +3148,7 @@
     <string name="text_scheduled_restart_start_delay">啟動延遲</string>
     <string name="text_screen_capture_request_delay">螢幕捕獲許可權申請延遲</string>
     <string name="text_screen_capture_scope">螢幕捕獲範圍</string>
+    <string name="text_screen_capture_session_no_frames">螢幕捕獲工作階段已收不到畫面 (可能有 scrcpy 等螢幕鏡像或螢幕錄影在其後啟動, 結束或重新啟動), 下次截圖時將重新申請</string>
     <string name="text_screen_capture_session_reason_async_request">非同步幀串流申請 (isAsync) 不共用工作階段</string>
     <string name="text_screen_capture_session_reason_async_session">目前工作階段為非同步幀串流工作階段 (isAsync), 不與其他申請者共用</string>
     <string name="text_screen_capture_session_reason_orientation">方向 %1$s 與目前工作階段的 %2$s 不同</string>

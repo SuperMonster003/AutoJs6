@@ -229,10 +229,18 @@ class Images(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
             if (isBackgroundThread() && !rtImages.hasActiveScreenCapturer()) {
                 requestScreenCapture(scriptRuntime, arrayOf())
             }
+            var image = rtImages.captureScreen()
+            // The session ended during this capture (the system stopped it, or it got no frame any more, docs/screen-capture/ROADMAP.md
+            // P5.0): ask consent again once and capture from the new session instead of answering a stale frame.
+            // zh-CN: 会话在本次截图期间结束 (被系统停止, 或不再获得画面, docs/screen-capture/ROADMAP.md P5.0): 重新申请一次授权并从新会话截图, 而不是返回旧画面.
+            if (image == null && isBackgroundThread() && !rtImages.hasActiveScreenCapturer()) {
+                requestScreenCapture(scriptRuntime, arrayOf())
+                image = rtImages.captureScreen()
+            }
             when {
-                path.isJsNullish() -> rtImages.captureScreen()
-                else -> rtImages.captureScreen(scriptRuntime.files.nonNullPath(coerceString(path)))
-            } ?: throw WrappedRuntimeException("Failed to capture screen image")
+                path.isJsNullish() -> image ?: throw WrappedRuntimeException("Failed to capture screen image")
+                else -> image != null && image.saveTo(scriptRuntime.files.nonNullPath(coerceString(path)))
+            }
         }
 
         // @Reference to module __images__.js from Auto.js Pro 9.3.11 by SuperMonster003 on Dec 19, 2023.

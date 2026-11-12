@@ -27,6 +27,8 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.text.MessageFormat;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,6 +55,19 @@ public class ScreenCapturer {
     // the current content, instead of spending the whole budget.
     // zh-CN: 静止画面不会合成新帧. 等待超过此时长仍无新帧时, 刷新一次 display 使其合成当前内容, 而不是耗尽全部预算.
     private static final long EARLY_HEALING_AT_MS = 250;
+
+    // A self-healing refresh gives a still screen a frame within tens of milliseconds. A capture that gets no image callback at all
+    // in its whole budget although it healed, while the default display is on, means that the virtual display gets no content any
+    // more: some systems (HyperOS on Android 15) silently stop it, for good and without MediaProjection.Callback.onStop, when a screen
+    // mirroring or recording display is created or removed after it (scrcpy starting, quitting, or recreating its display at a turn).
+    // After this many such captures in a row the capturer stops the projection itself, as the system does with onStop, so that the
+    // participants request screen capture again instead of waiting about 10 s per capture for a stale frame
+    // (docs/screen-capture/ROADMAP.md P5.0, appendix B Q13).
+    // zh-CN: 自愈刷新能让静止画面在几十毫秒内出帧. 截图在整个预算内做过自愈却没有收到任何图像回调, 且默认显示处于亮屏状态时, 说明虚拟显示已不再获得内容:
+    // 部分系统 (Android 15 的 HyperOS) 在其后有投屏或录屏显示建立或销毁时 (scrcpy 启动, 退出, 或转屏时重建其显示) 会静默且永久地停止它, 不发
+    // MediaProjection.Callback.onStop. 连续出现此数目的此类截图后, 采集器像系统发出 onStop 时一样自行停止投影, 使参与者重新申请屏幕捕获,
+    // 而不是每次截图等待约 10 秒后拿到旧帧 (docs/screen-capture/ROADMAP.md P5.0, 附录 B Q13).
+    private static final int FRAMELESS_CAPTURES_TO_STOP = 2;
 
     // Use a dedicated thread for ImageReader callbacks to avoid deadlock when capture() blocks. Null when the callbacks run on the
     // looper of a shared screen capture session (ScreenCaptureSession), which quits it itself.
@@ -99,6 +114,11 @@ public class ScreenCapturer {
     private boolean mDisplayListenerRegistered = false;
     private boolean mEventBusRegistered = false;
     private Runnable mOnMediaProjectionStopListener;
+    // Image callbacks of any reader of this capturer, and captures in a row that got none after healing (FRAMELESS_CAPTURES_TO_STOP).
+    // zh-CN: 本采集器任一 ImageReader 的图像回调次数, 以及自愈后仍未收到回调的连续截图次数 (FRAMELESS_CAPTURES_TO_STOP).
+    private final AtomicLong mImageCallbacks = new AtomicLong();
+    private final AtomicInteger mFramelessCaptures = new AtomicInteger();
+    private volatile boolean mStoppedForNoFrames = false;
 
     private final MediaProjection.Callback mMediaProjectionCallback = new MediaProjection.Callback() {
         @Override
@@ -422,6 +442,9 @@ public class ScreenCapturer {
     }
 
     public void setImageListenerSync(ImageReader imageReader) {
+        // Any reader counts as "the display still gets content" (FRAMELESS_CAPTURES_TO_STOP).
+        // zh-CN: 任一 ImageReader 的回调都表示 "显示仍在获得内容" (FRAMELESS_CAPTURES_TO_STOP).
+        mImageCallbacks.incrementAndGet();
         // Always notify for the current ImageReader.
         // zh-CN: 只要回调来自当前 ImageReader, 就直接唤醒等待线程, 避免信号丢失.
         if (imageReader != mImageReader) return;
@@ -456,6 +479,7 @@ public class ScreenCapturer {
 
         final long start = SystemClock.uptimeMillis();
         final long deadline = start + CAPTURE_TOTAL_TIMEOUT_MS;
+        final long callbacksAtStart = mImageCallbacks.get();
 
         // For AUTO mode, do a best-effort self-check before acquiring the frame.
         // zh-CN: AUTO 模式下, 在取帧之前做一次尽力自检, 发现画布尺寸不匹配则主动刷新 VirtualDisplay.
@@ -517,7 +541,19 @@ public class ScreenCapturer {
                 mUnderUsingImage.close();
             }
             mUnderUsingImage = acquireLatestImage;
+            mFramelessCaptures.set(0);
             return mUnderUsingImage;
+        }
+
+        // Healed and still not a single image callback while the display is on: the display may get no content any more.
+        // zh-CN: 已自愈却连一次图像回调都没有, 且显示处于亮屏状态: 显示可能已不再获得内容.
+        if (healed && mImageCallbacks.get() == callbacksAtStart && !mReleased && isDefaultDisplayOn()) {
+            if (mFramelessCaptures.incrementAndGet() >= FRAMELESS_CAPTURES_TO_STOP) {
+                stopForNoFrames();
+                return null;
+            }
+        } else {
+            mFramelessCaptures.set(0);
         }
 
         // If timed out, refresh the existing display once to recover from "no-frame" bad state.
@@ -647,6 +683,41 @@ public class ScreenCapturer {
         Runnable listener = mOnMediaProjectionStopListener;
         if (listener != null) {
             listener.run();
+        }
+    }
+
+    /**
+     * Whether this capturer stopped the projection itself because its display got no content any more (FRAMELESS_CAPTURES_TO_STOP),
+     * rather than the system or a release.
+     * zh-CN: 本采集器是否因其显示不再获得内容而自行停止了投影 (FRAMELESS_CAPTURES_TO_STOP), 而不是被系统停止或被释放.
+     */
+    public boolean isStoppedForNoFrames() {
+        return mStoppedForNoFrames;
+    }
+
+    private boolean isDefaultDisplayOn() {
+        try {
+            Display display = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            return display != null && display.getState() == Display.STATE_ON;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    // Runs in capture(), under the frame lock of the owner: releasing here is safe (release() takes the same lock), the stop listener
+    // goes to the projection's handler, where onStop arrives too, so that it never runs under the locks of a capturing participant.
+    // zh-CN: 在 capture() 中, 持有者的帧锁内运行: 此处释放是安全的 (release() 获取同一把锁); 停止监听器投递到投影的 handler (onStop 也在此到达),
+    // 因此不会在正在截图的参与者所持的锁内运行.
+    private void stopForNoFrames() {
+        Log.w(TAG, "No frame in " + FRAMELESS_CAPTURES_TO_STOP + " captures in a row although they healed while the display is on: the virtual display gets no content any more "
+                   + "(a screen mirroring or recording display may have been created or removed after it), stopping the projection");
+        mStoppedForNoFrames = true;
+        if (!release(true)) {
+            return;
+        }
+        Runnable listener = mOnMediaProjectionStopListener;
+        if (listener != null) {
+            mHandler.post(listener);
         }
     }
 

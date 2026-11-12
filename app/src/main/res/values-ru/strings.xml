@@ -3151,6 +3151,7 @@
     <string name="text_scheduled_restart_start_delay">Задержка старта</string>
     <string name="text_screen_capture_request_delay">Задержка запроса разрешения на захват экрана</string>
     <string name="text_screen_capture_scope">Область захвата экрана</string>
+    <string name="text_screen_capture_session_no_frames">Сеанс захвата экрана больше не получает кадры (возможно, после него запустилось, остановилось или перезапустилось зеркалирование или запись экрана, например scrcpy), при следующем снимке захват экрана будет запрошен снова</string>
     <string name="text_screen_capture_session_reason_async_request">асинхронный запрос (isAsync) не использует общий сеанс</string>
     <string name="text_screen_capture_session_reason_async_session">текущий сеанс асинхронный (isAsync) и не является общим</string>
     <string name="text_screen_capture_session_reason_orientation">ориентация %1$s отличается от ориентации текущего сеанса (%2$s)</string>

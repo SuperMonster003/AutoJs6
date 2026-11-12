@@ -3147,6 +3147,7 @@
     <string name="text_scheduled_restart_start_delay">Start delay</string>
     <string name="text_screen_capture_request_delay">Screen capture permission request delay</string>
     <string name="text_screen_capture_scope">Screen capture scope</string>
+    <string name="text_screen_capture_session_no_frames">The screen capture session gets no frames any more (a screen mirroring or recording such as scrcpy may have started, stopped or restarted after it), the next capture requests screen capture again</string>
     <string name="text_screen_capture_session_reason_async_request">an asynchronous request (isAsync) does not share a session</string>
     <string name="text_screen_capture_session_reason_async_session">the current session is asynchronous (isAsync) and is not shared</string>
     <string name="text_screen_capture_session_reason_orientation">orientation %1$s differs from %2$s of the current session</string>

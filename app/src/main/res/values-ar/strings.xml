@@ -3153,6 +3153,7 @@
     <string name="text_scheduled_restart_start_delay">تأخير البدء</string>
     <string name="text_screen_capture_request_delay">تأخير طلب إذن التقاط الشاشة</string>
     <string name="text_screen_capture_scope">نطاق التقاط الشاشة</string>
+    <string name="text_screen_capture_session_no_frames">لم تعد جلسة التقاط الشاشة تتلقى إطارات (ربما بدأ أو توقف أو أُعيد تشغيل نسخ للشاشة أو تسجيل لها مثل scrcpy بعدها), وسيُطلب التقاط الشاشة من جديد عند الالتقاط التالي</string>
     <string name="text_screen_capture_session_reason_async_request">الطلب غير المتزامن (isAsync) لا يشارك جلسة</string>
     <string name="text_screen_capture_session_reason_async_session">الجلسة الحالية غير متزامنة (isAsync) وليست مشتركة</string>
     <string name="text_screen_capture_session_reason_orientation">الاتجاه %1$s يختلف عن اتجاه الجلسة الحالية (%2$s)</string>

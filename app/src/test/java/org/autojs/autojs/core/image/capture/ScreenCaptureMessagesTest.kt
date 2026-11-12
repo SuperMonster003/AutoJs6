@@ -54,6 +54,11 @@ class ScreenCaptureMessagesTest {
         assertEquals("screen capture session sharing is off", ScreenCaptureMessages.reason(Notice(Reason.SHARING_DISABLED, auto, auto)))
         assertEquals("The screen capture session was replaced by a newer request, the next capture requests screen capture again", ScreenCaptureMessages.replaced())
         assertEquals(
+            "The screen capture session gets no frames any more (a screen mirroring or recording such as scrcpy may have started, " +
+                    "stopped or restarted after it), the next capture requests screen capture again",
+            ScreenCaptureMessages.noFrames(),
+        )
+        assertEquals(
             "The shared screen capture session is already being recorded by runtime@1: one screen recording at a time, " +
                     "stop that recording first or turn off screen capture session sharing",
             ScreenCaptureRecordingBusyException("runtime@1").message,
@@ -161,10 +166,11 @@ class ScreenCaptureMessagesTest {
 
         const val SOURCE = "src/main/java/org/autojs/autojs/core/image/capture/ScreenCaptureMessages.kt"
 
-        /** The 14 resources of appendix F (P4.1 / P4.2). zh-CN: 附录 F 的 14 条资源 (P4.1 / P4.2). */
+        /** The 14 resources of appendix F (P4.1 / P4.2) and the no-frames notice of P5.0. zh-CN: 附录 F 的 14 条资源 (P4.1 / P4.2) 与 P5.0 的停帧提示. */
         val NEW = listOf(
             "description_screen_capture_sharing", "summary_screen_capture_sharing", "text_screen_capture_sharing",
             "text_screen_capture_session_separate", "text_screen_capture_session_replaced", "text_screen_capture_session_recording_busy",
+            "text_screen_capture_session_no_frames",
             "text_screen_capture_session_reason_async_request", "text_screen_capture_session_reason_async_session",
             "text_screen_capture_session_reason_private_session", "text_screen_capture_session_reason_orientation",
             "text_screen_capture_session_reason_size", "text_screen_capture_session_reason_size_display",

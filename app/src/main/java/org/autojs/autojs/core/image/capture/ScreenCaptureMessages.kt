@@ -62,6 +62,17 @@ object ScreenCaptureMessages {
         resource(R.string.text_screen_capture_session_replaced, "The screen capture session was replaced by a newer request, the next capture requests screen capture again")
 
     /**
+     * The session got no frame any more and its capturer stopped it (a screen mirroring or recording display was created or removed
+     * after it on some systems); its next capture requests screen capture again (P5.0, appendix B Q13).
+     * zh-CN: 会话不再获得画面, 由其采集器停止 (部分系统在其后有投屏或录屏显示建立或销毁时如此); 其下一次截图会重新申请 (P5.0, 附录 B Q13).
+     */
+    @JvmStatic
+    fun noFrames(): String = resource(
+        R.string.text_screen_capture_session_no_frames,
+        "The screen capture session gets no frames any more (a screen mirroring or recording such as scrcpy may have started, stopped or restarted after it), the next capture requests screen capture again",
+    )
+
+    /**
      * A second recorder asked for the recording slot that [ownerName] holds (D4 / T7).
      * zh-CN: 第二个录制者申请 [ownerName] 占用着的录制槽位 (D4 / T7).
      */

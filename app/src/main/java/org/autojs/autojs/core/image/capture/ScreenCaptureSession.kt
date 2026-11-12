@@ -51,6 +51,14 @@ class ScreenCaptureSession internal constructor(
         val isStopped: Boolean
 
         /**
+         * Whether the capturer stopped the projection itself because its display got no content any more (P5.0, appendix B Q13);
+         * [isStopped] is then true as well.
+         * zh-CN: 采集器是否因其显示不再获得内容而自行停止了投影 (P5.0, 附录 B Q13); 此时 [isStopped] 同样为 true.
+         */
+        val isStoppedForNoFrames: Boolean
+            get() = false
+
+        /**
          * The lock under which frames are captured and read; the capturer takes it before closing its buffers (a stop of the projection
          * must not free a frame that is being copied).
          * zh-CN: 截取与读取帧时持有的锁; 采集器关闭其缓冲区之前获取它 (投影停止时不得释放正在被复制的帧).
@@ -76,6 +84,10 @@ class ScreenCaptureSession internal constructor(
     /** Released after its last lease, or stopped by the system. zh-CN: 最后一个租约关闭后已释放, 或已被系统停止. */
     val isEnded: Boolean
         get() = ended.get() || engine.isStopped
+
+    /** See [Engine.isStoppedForNoFrames]. zh-CN: 见 [Engine.isStoppedForNoFrames]. */
+    val isStoppedForNoFrames: Boolean
+        get() = engine.isStoppedForNoFrames
 
     /** The capturer, for the recording code and the exclusive asynchronous participant. zh-CN: 采集器, 供录屏代码与独占的异步参与者使用. */
     val capturer: ScreenCapturer?
@@ -234,6 +246,9 @@ class ScreenCaptureSession internal constructor(
 
         override val isStopped: Boolean
             get() = stopped.get() || capturer.isReleased
+
+        override val isStoppedForNoFrames: Boolean
+            get() = capturer.isStoppedForNoFrames
 
         override fun setOnStoppedListener(listener: Runnable) {
             onStopped = listener

@@ -410,6 +410,8 @@ public class Images {
         public void onSessionStopped(@NonNull ScreenCaptureLease lease, boolean replaced) {
             if (replaced) {
                 warnScreenCapture(ScreenCaptureMessages.replaced());
+            } else if (lease.getSession().isStoppedForNoFrames()) {
+                warnScreenCapture(ScreenCaptureMessages.noFrames());
             }
         }
     }
@@ -493,7 +495,7 @@ public class Images {
             ImageWrapper capture = null;
             for (int i = 0; i < 6; i++) {
                 capture = captureFrameLocked(lease);
-                if (capture != null) break;
+                if (capture != null || !lease.isValid()) break;
                 try {
                     Thread.sleep(40);
                 } catch (InterruptedException e) {
@@ -504,7 +506,7 @@ public class Images {
 
             // Optional extra small backoff for switching moments.
             // zh-CN: 可选的额外小退避, 用于方向/应用切换瞬间.
-            if (capture == null) {
+            if (capture == null && lease.isValid()) {
                 try {
                     Thread.sleep(60);
                 } catch (InterruptedException e) {
@@ -512,7 +514,7 @@ public class Images {
                 }
                 for (int i = 0; i < 2; i++) {
                     capture = captureFrameLocked(lease);
-                    if (capture != null) break;
+                    if (capture != null || !lease.isValid()) break;
                     try {
                         Thread.sleep(40);
                     } catch (InterruptedException e) {
@@ -522,9 +524,15 @@ public class Images {
                 }
             }
 
-            // If still no valid frame, fallback to previous cached image when possible.
-            // zh-CN: 若仍无有效帧, 尽可能回退到上一帧缓存图像.
+            // If still no valid frame, fallback to previous cached image when possible. Not after the session ended during this capture
+            // (the system stopped it, or it got no frame any more, P5.0): the cached frame would be stale, and the caller requests
+            // screen capture again (images.captureScreen).
+            // zh-CN: 若仍无有效帧, 尽可能回退到上一帧缓存图像. 会话在本次截图期间结束时除外 (被系统停止, 或不再获得画面, P5.0):
+            // 缓存帧已是旧画面, 由调用方重新申请屏幕捕获 (images.captureScreen).
             if (capture == null) {
+                if (!lease.isValid()) {
+                    return null;
+                }
                 if (mPreCaptureImage != null && !mPreCaptureImage.isRecycled()) {
                     // Return a clone to avoid user recycling the internal cache.
                     // zh-CN: 返回 clone, 避免用户 recycle() 影响内部缓存.

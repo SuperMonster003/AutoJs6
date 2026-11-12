@@ -3151,6 +3151,7 @@
     <string name="text_scheduled_restart_start_delay">Retraso de inicio</string>
     <string name="text_screen_capture_request_delay">Retraso de solicitud del permiso de captura de pantalla</string>
     <string name="text_screen_capture_scope">Área de captura de pantalla</string>
+    <string name="text_screen_capture_session_no_frames">La sesión de captura de pantalla ya no recibe fotogramas (una duplicación o grabación de pantalla como scrcpy pudo iniciarse, detenerse o reiniciarse después de ella), la siguiente captura volverá a solicitar la captura de pantalla</string>
     <string name="text_screen_capture_session_reason_async_request">una solicitud asíncrona (isAsync) no comparte sesión</string>
     <string name="text_screen_capture_session_reason_async_session">la sesión actual es asíncrona (isAsync) y no se comparte</string>
     <string name="text_screen_capture_session_reason_orientation">la orientación %1$s difiere de la de la sesión actual (%2$s)</string>

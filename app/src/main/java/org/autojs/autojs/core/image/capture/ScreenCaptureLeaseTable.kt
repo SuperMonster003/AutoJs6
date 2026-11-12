@@ -269,9 +269,16 @@ class ScreenCaptureLeaseTable(private val backend: Backend) {
             leases = sessions.remove(session).orEmpty()
             byNewRequest = replaced.remove(session) || pendings.any { session in it.replaces }
         }
+        // A session whose capturer stopped it for getting no frame any more (P5.0, appendix B Q13) was not replaced by a request.
+        // zh-CN: 因不再获得画面而由采集器停止的会话 (P5.0, 附录 B Q13) 不是被申请替换的.
+        val noFrames = session.isStoppedForNoFrames
         session.release()
-        backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, ${leases.size} participants to request again")
-        leases.forEach { it.notifyStopped(byNewRequest) }
+        if (noFrames) {
+            backend.log("$session got no frame any more and was stopped, ${leases.size} participants to request again")
+        } else {
+            backend.log("$session was stopped by the system${if (byNewRequest) " for a new request" else ""}, ${leases.size} participants to request again")
+        }
+        leases.forEach { it.notifyStopped(byNewRequest && !noFrames) }
     }
 
     internal fun close(lease: ScreenCaptureLease) {

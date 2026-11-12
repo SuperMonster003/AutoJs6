@@ -43,10 +43,19 @@ class ScreenCaptureLeaseTableTest {
             released++
         }
 
+        override var isStoppedForNoFrames = false
+            private set
+
         /** What a projection stop does: the notification's stop button, or a newer projection. zh-CN: 投影停止时的行为: 通知栏停止按钮, 或更新的投影. */
         fun stopBySystem(notify: Boolean = true) {
             stopped = true
             if (notify) listener?.run()
+        }
+
+        /** The capturer stops the projection itself: its display got no frame any more (P5.0, Q13). zh-CN: 采集器因显示不再出帧而自行停止投影 (P5.0, Q13). */
+        fun stopForNoFrames() {
+            isStoppedForNoFrames = true
+            stopBySystem()
         }
     }
 
@@ -200,6 +209,30 @@ class ScreenCaptureLeaseTableTest {
         val again = Recorder()
         acquire(again)
         assertEquals(1, backend.opens.size)
+    }
+
+    @Test
+    fun aSessionStoppedForGettingNoFramesIsEndedLikeASystemStopAndIsNotAReplacement() {
+        val a = Recorder()
+        val b = Recorder()
+        acquire(a)
+        val engine = backend.grant()!!
+        acquire(b, owner = "runtime@b")
+
+        engine.stopForNoFrames()
+
+        assertEquals("not replaced by a request", listOf(false), a.stops)
+        assertEquals(listOf(false), b.stops)
+        assertTrue(a.lease.session.isStoppedForNoFrames)
+        assertFalse(a.lease.isValid || b.lease.isValid)
+        assertEquals(1, engine.released)
+        assertEquals(0, table.sessionCount())
+        assertTrue(backend.logs.toString(), backend.logs.any { "got no frame any more and was stopped, 2 participants" in it })
+
+        val again = Recorder()
+        acquire(again)
+        assertEquals("the next request asks consent again", 1, backend.opens.size)
+        assertFalse(backend.grant()!!.isStoppedForNoFrames)
     }
 
     @Test

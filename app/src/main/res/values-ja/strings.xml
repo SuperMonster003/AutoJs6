@@ -3152,6 +3152,7 @@
     <string name="text_scheduled_restart_start_delay">開始遅延</string>
     <string name="text_screen_capture_request_delay">画面キャプチャ権限リクエスト遅延</string>
     <string name="text_screen_capture_scope">画面キャプチャの範囲</string>
+    <string name="text_screen_capture_session_no_frames">画面キャプチャセッションにフレームが届かなくなりました (scrcpy などの画面ミラーリングや画面録画がその後に開始, 終了または再起動した可能性があります). 次回のキャプチャ時に画面キャプチャを再要求します</string>
     <string name="text_screen_capture_session_reason_async_request">非同期フレームストリームの要求 (isAsync) はセッションを共有しません</string>
     <string name="text_screen_capture_session_reason_async_session">現在のセッションは非同期フレームストリームのセッション (isAsync) で, 共有されません</string>
     <string name="text_screen_capture_session_reason_orientation">向き %1$s が現在のセッションの %2$s と異なります</string>

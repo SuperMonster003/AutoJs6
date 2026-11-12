@@ -3151,6 +3151,7 @@
     <string name="text_scheduled_restart_start_delay">Délai de démarrage</string>
     <string name="text_screen_capture_request_delay">Délai de demande d\'autorisation de capture d\'écran</string>
     <string name="text_screen_capture_scope">Zone de capture d\'écran</string>
+    <string name="text_screen_capture_session_no_frames">La session de capture d\'écran ne reçoit plus d\'images (une recopie ou un enregistrement d\'écran comme scrcpy a peut-être démarré, s\'est arrêté ou a redémarré après elle), la prochaine capture redemandera la capture d\'écran</string>
     <string name="text_screen_capture_session_reason_async_request">une demande asynchrone (isAsync) ne partage pas de session</string>
     <string name="text_screen_capture_session_reason_async_session">la session en cours est asynchrone (isAsync) et n\'est pas partagée</string>
     <string name="text_screen_capture_session_reason_orientation">l\'orientation %1$s diffère de celle de la session en cours (%2$s)</string>

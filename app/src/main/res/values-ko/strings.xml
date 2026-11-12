@@ -3153,6 +3153,7 @@
     <string name="text_scheduled_restart_start_delay">시작 지연</string>
     <string name="text_screen_capture_request_delay">화면 캡처 권한 요청 지연</string>
     <string name="text_screen_capture_scope">화면 캡처 범위</string>
+    <string name="text_screen_capture_session_no_frames">화면 캡처 세션에 더 이상 프레임이 들어오지 않습니다 (scrcpy 같은 화면 미러링이나 화면 녹화가 그 뒤에 시작, 종료 또는 재시작되었을 수 있습니다). 다음 캡처 때 화면 캡처를 다시 요청합니다</string>
     <string name="text_screen_capture_session_reason_async_request">비동기 프레임 스트림 요청 (isAsync)은 세션을 공유하지 않습니다</string>
     <string name="text_screen_capture_session_reason_async_session">현재 세션은 비동기 프레임 스트림 세션 (isAsync)이므로 공유되지 않습니다</string>
     <string name="text_screen_capture_session_reason_orientation">방향이 현재 세션과 다릅니다 (요청 %1$s, 현재 세션 %2$s)</string>

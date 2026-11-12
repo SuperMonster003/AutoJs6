@@ -3148,6 +3148,7 @@
     <string name="text_scheduled_restart_start_delay">启动延迟</string>
     <string name="text_screen_capture_request_delay">屏幕捕获权限申请延迟</string>
     <string name="text_screen_capture_scope">屏幕捕获范围</string>
+    <string name="text_screen_capture_session_no_frames">屏幕捕获会话已收不到画面 (可能有 scrcpy 等投屏或录屏在其后启动, 退出或重启), 下次截图时将重新申请</string>
     <string name="text_screen_capture_session_reason_async_request">异步帧流申请 (isAsync) 不共用会话</string>
     <string name="text_screen_capture_session_reason_async_session">当前会话为异步帧流会话 (isAsync), 不与其他申请者共用</string>
     <string name="text_screen_capture_session_reason_orientation">方向 %1$s 与当前会话的 %2$s 不同</string>
