@@ -1206,6 +1206,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">Pulse la tecla \"Subir volumen\" para detener todos los scripts en ejecución</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">Almacenamiento interno</string>
+    <string name="text_a11y_companion_channel_description">Avisa cuando el servicio de accesibilidad de un plugin que sigue a AutoJs6 se detiene y AutoJs6 no puede restaurarlo automáticamente</string>
+    <string name="text_a11y_companion_channel_name">Servicios de accesibilidad de plugins</string>
+    <string name="text_a11y_companion_stopped_content">Toca para abrir el plugin y restaurarlo</string>
+    <string name="text_a11y_companion_stopped_detail">%1$s se detuvo a la fuerza o su proceso finalizó, y su servicio de accesibilidad se detuvo. AutoJs6 no puede restaurarlo automáticamente con acceso Root, \"Escribir la configuración de seguridad\" o Shizuku. Toca para abrir el plugin, que restaura su servicio o indica el acceso que necesita.</string>
+    <string name="text_a11y_companion_stopped_title">Servicio de accesibilidad de %1$s detenido</string>
     <string name="text_a11y_event_monitor">Monitor de eventos de accesibilidad</string>
     <string name="text_a11y_service">Servicio de accesibilidad</string>
     <string name="text_a11y_service_description">Requerido por el funcionamiento automático del script (clic, pulsación larga, deslizamiento, etc.).</string>

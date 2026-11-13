@@ -88,4 +88,31 @@ class CompanionRestoreStateTest {
         assertFalse(state.tryAcquireRestore(a.packageName, 5_000L))
     }
 
+    @Test
+    fun aShownNoticeIsRememberedAcrossDiscoveriesUntilCleared() {
+        val state = CompanionRestoreState()
+        assertFalse(state.isNoticed(a.packageName))
+        state.markNoticed(a.packageName)
+        state.markNoticed(b.packageName)
+        // a cannot be bound while it is stopped and was never discovered before: its notice is still remembered.
+        state.update(mapOf(b.packageName to b), listOf(a.packageName))
+        assertTrue(state.isNoticed(a.packageName))
+        assertEquals(listOf(a.packageName, b.packageName), state.noticed())
+        state.clearNoticed(a.packageName)
+        assertFalse(state.isNoticed(a.packageName))
+        assertEquals(listOf(b.packageName), state.noticed())
+    }
+
+    @Test
+    fun onlyTheLatestNoticeCheckOfAPackageRunsAndOnlyOnce() {
+        val state = CompanionRestoreState()
+        val first = state.armNoticeCheck(a.packageName)
+        val second = state.armNoticeCheck(a.packageName)
+        val other = state.armNoticeCheck(b.packageName)
+        assertFalse("superseded by a newer stop", state.takeNoticeCheck(a.packageName, first))
+        assertTrue(state.takeNoticeCheck(a.packageName, second))
+        assertFalse("consumed", state.takeNoticeCheck(a.packageName, second))
+        assertTrue("other packages are independent", state.takeNoticeCheck(b.packageName, other))
+    }
+
 }

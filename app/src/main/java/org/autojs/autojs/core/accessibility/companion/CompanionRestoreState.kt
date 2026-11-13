@@ -79,6 +79,54 @@ class CompanionRestoreState(
         return true
     }
 
+    /**
+     * The companions whose stop notice was shown for the current stop (Q128). Kept across discoveries: a companion
+     * whose INFO service cannot be bound while it is stopped still has its notice cleared once it runs again.
+     * zh-CN: 当前这次停止已显示过停止通知的伴生插件 (Q128). 不随发现结果修剪: 停止期间无法绑定 INFO 服务的伴生插件, 恢复运行后
+     * 仍会撤掉其通知.
+     */
+    private val noticed = LinkedHashSet<String>()
+
+    /** The pending notice check of each companion; a newer stop replaces an older check. zh-CN: 每个伴生插件待执行的通知检查; 新的停止会替换旧的检查. */
+    private val noticeChecks = HashMap<String, Long>()
+    private var nextNoticeCheck = 0L
+
+    @Synchronized
+    fun isNoticed(packageName: String): Boolean = packageName in noticed
+
+    @Synchronized
+    fun noticed(): List<String> = noticed.toList()
+
+    @Synchronized
+    fun markNoticed(packageName: String) {
+        noticed.add(packageName)
+    }
+
+    @Synchronized
+    fun clearNoticed(packageName: String) {
+        noticed.remove(packageName)
+    }
+
+    /**
+     * Arms a notice check of [packageName] and returns its token; an earlier check of the same package that has not run
+     * yet is superseded, so that a burst of passes leads to one check.
+     * zh-CN: 为 [packageName] 安排一次通知检查并返回其令牌; 同一个包尚未执行的较早检查随之作废, 使一阵轮次只产生一次检查.
+     */
+    @Synchronized
+    fun armNoticeCheck(packageName: String): Long {
+        val token = ++nextNoticeCheck
+        noticeChecks[packageName] = token
+        return token
+    }
+
+    /** Whether the check with [token] is still the latest one of [packageName]; it is consumed when it is. zh-CN: [token] 对应的检查是否仍是 [packageName] 最新的一次; 是则将其消耗. */
+    @Synchronized
+    fun takeNoticeCheck(packageName: String, token: Long): Boolean {
+        if (noticeChecks[packageName] != token) return false
+        noticeChecks.remove(packageName)
+        return true
+    }
+
     companion object {
         const val MAX_RESTORES = 5
         const val RESTORE_WINDOW_MILLIS = 10 * 60_000L

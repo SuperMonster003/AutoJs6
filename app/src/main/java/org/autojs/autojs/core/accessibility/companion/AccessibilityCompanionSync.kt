@@ -17,6 +17,7 @@ import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.accessibility.AccessibilityServiceUsher
 import org.autojs.autojs.core.accessibility.companion.AccessibilityCompanionPolicy.Companion
 import org.autojs.autojs.core.accessibility.companion.AccessibilityCompanionPolicy.Decision
+import org.autojs.autojs.core.accessibility.companion.AccessibilityCompanionPolicy.Notice
 import org.autojs.autojs.core.accessibility.control.EnabledA11yServices
 import org.autojs.autojs.core.accessibility.control.RootEnabledServicesStore
 import org.autojs.autojs.core.accessibility.control.SecureEnabledServicesStore
@@ -55,9 +56,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * While the process lives, the host also watches the enabled services and, from Android 13, the bound services
  * (Q107): a follow-host companion that a force stop removed from the list, or that is listed but no longer bound
  * because its process was killed, is written back while the host service stays listed. The companion is only
- * notified when the host has no way of writing the setting itself.
+ * notified when the host has no way of writing the setting itself; when its service is still stopped about 10 s
+ * later (the broadcast can be blocked: ColorOS keeps stopped packages from being started by a broadcast), the
+ * host shows a notice that opens the companion and clears it once the service runs again (Q128).
  * zh-CN: 进程存活期间, 宿主还监听已启用服务列表, 以及 (Android 13 起) 已绑定服务 (Q107): 宿主服务仍列出时, 被强行停止移出列表的
- * follow-host 伴生服务, 或因进程被结束而已列出但不再绑定的伴生服务, 会被写回. 只有宿主自身无法写入该设置时才通知伴生插件.
+ * follow-host 伴生服务, 或因进程被结束而已列出但不再绑定的伴生服务, 会被写回. 只有宿主自身无法写入该设置时才通知伴生插件; 约 10 s
+ * 后其服务仍处于停止状态时 (该广播可能被拦下: ColorOS 不允许广播拉起处于停止状态的包), 宿主显示一条点按即打开该伴生插件的通知,
+ * 并在服务重新运行后撤掉 (Q128).
  *
  * Created by SuperMonster003 on Sep 15, 2026.
  */
@@ -94,6 +99,9 @@ object AccessibilityCompanionSync {
     fun install(context: Context) {
         if (!installed.compareAndSet(false, true)) return
         val appContext = context.applicationContext
+        // A notice shown before the process was killed stays until the companion runs again (Q128).
+        // zh-CN: 进程被结束之前显示的通知保留到伴生插件重新运行 (Q128).
+        CompanionStopNotifier.shownPackages(appContext).forEach(state::markNoticed)
         AccessibilityService.registry.addListener(LISTENER_OWNER, StateListener { previous, current ->
             if (ConnectionListeners.isBindingChanged(previous, current)) request(appContext, AccessibilityCompanionPolicy.TRIGGER_HOST_BINDING)
         })
@@ -145,7 +153,6 @@ object AccessibilityCompanionSync {
 
     private fun syncAll(context: Context, trigger: String) {
         val companions = discoverCompanions(context)
-        if (companions.isEmpty()) return
         val hostServiceName = hostServiceName(context)
         val hostServiceEnabled = EnabledA11yServices.contains(readEnabledServices(context), hostServiceName)
         val hostServiceBound = AccessibilityService.registry.isBound
@@ -158,7 +165,10 @@ object AccessibilityCompanionSync {
             val via = applyDecision(context, companion, decision)
             log("$trigger: ${companion.packageName} policy=${companion.policy} decision=$decision via=${via ?: "none"}")
             broadcastHostState(context, companion.packageName, hostServiceName, hostServiceEnabled, hostServiceBound)
+            val stopped = !companionEnabled && isStopped(context, companion.packageName)
+            if (AccessibilityCompanionPolicy.needsNoticeCheck(decision, via != null, stopped)) armNoticeCheck(context, companion, trigger)
         }
+        reconcileNotices(context, hostServiceEnabled, trigger)
     }
 
     /**
@@ -171,7 +181,10 @@ object AccessibilityCompanionSync {
     private fun restore(context: Context, trigger: String) {
         val hostServiceName = hostServiceName(context)
         val hostServiceEnabled = EnabledA11yServices.contains(readEnabledServices(context), hostServiceName)
-        if (!hostServiceEnabled) return
+        if (!hostServiceEnabled) {
+            reconcileNotices(context, false, trigger)
+            return
+        }
         val known = state.known()
         // A package not read yet is discovered once it is not stopped: its INFO service can be bound then, while
         // binding a stopped package fails on some systems (ColorOS) and would be retried on every pass.
@@ -181,12 +194,13 @@ object AccessibilityCompanionSync {
             ?: discoverCompanions(context)
         companions.forEach { cached ->
             val companionEnabled = isListed(context, cached)
+            val companionStopped = !companionEnabled && isStopped(context, cached.packageName)
             val decision = AccessibilityCompanionPolicy.restoreDecision(
                 companion = cached,
                 hostServiceEnabled = true,
                 companionServiceEnabled = companionEnabled,
                 companionServiceBound = companionEnabled && isBound(context, cached),
-                companionPackageStopped = !companionEnabled && isStopped(context, cached.packageName),
+                companionPackageStopped = companionStopped,
             )
             if (decision == Decision.NONE) return@forEach
             if (decision == Decision.REPAIR && settlesWithinGrace(context, cached)) return@forEach
@@ -201,7 +215,85 @@ object AccessibilityCompanionSync {
             if (via == null) {
                 broadcastHostState(context, companion.packageName, hostServiceName, true, AccessibilityService.registry.isBound)
             }
+            if (AccessibilityCompanionPolicy.needsNoticeCheck(decision, via != null, companionStopped)) armNoticeCheck(context, companion, trigger)
         }
+        reconcileNotices(context, true, trigger)
+    }
+
+    /**
+     * Q128: the host could only notify [companion]; whether it came back is checked after
+     * [AccessibilityCompanionPolicy.NOTICE_CHECK_DELAY_MILLIS]. A newer stop re-arms the check.
+     * zh-CN: Q128: 宿主只能通知 [companion]; 在 [AccessibilityCompanionPolicy.NOTICE_CHECK_DELAY_MILLIS] 后检查其是否已恢复.
+     * 新的停止会重新安排检查.
+     */
+    private fun armNoticeCheck(context: Context, companion: Companion, trigger: String) {
+        val token = state.armNoticeCheck(companion.packageName)
+        log("$trigger: ${companion.packageName} notice check in ${AccessibilityCompanionPolicy.NOTICE_CHECK_DELAY_MILLIS} ms")
+        executor.schedule(Runnable {
+            runCatching { checkNotice(context, companion.packageName, token) }
+                .onFailure { Log.w(TAG, "Notice check of ${companion.packageName} failed", it) }
+        }, AccessibilityCompanionPolicy.NOTICE_CHECK_DELAY_MILLIS, TimeUnit.MILLISECONDS)
+    }
+
+    private fun checkNotice(context: Context, packageName: String, token: Long) {
+        if (!state.takeNoticeCheck(packageName, token)) return
+        val companion = state.known()?.firstOrNull { it.packageName == packageName } ?: return
+        val hostServiceEnabled = EnabledA11yServices.contains(readEnabledServices(context), hostServiceName(context))
+        applyNotice(context, companion, hostServiceEnabled, checkDue = true, trigger = "notice-check")
+    }
+
+    /**
+     * Clears the shown notices whose companion runs again, after every pass. A notice whose companion is not known at
+     * the moment (its INFO service cannot be bound while it is stopped) stays, unless the host service left the list
+     * or the package was read and no longer describes a companion.
+     * zh-CN: 每个轮次之后撤掉伴生插件已重新运行的通知. 当前未知的伴生插件 (停止期间无法绑定其 INFO 服务) 的通知保留, 除非宿主服务
+     * 已离开列表, 或已读到该包且其不再描述伴生插件.
+     */
+    private fun reconcileNotices(context: Context, hostServiceEnabled: Boolean, trigger: String) {
+        val noticed = state.noticed()
+        if (noticed.isEmpty()) return
+        val known = state.known().orEmpty().associateBy { it.packageName }
+        noticed.forEach { packageName ->
+            val companion = known[packageName]
+            when {
+                companion != null -> applyNotice(context, companion, hostServiceEnabled, checkDue = false, trigger = trigger)
+                !hostServiceEnabled || state.isSeen(packageName) -> clearNotice(context, packageName, trigger)
+            }
+        }
+    }
+
+    private fun applyNotice(context: Context, companion: Companion, hostServiceEnabled: Boolean, checkDue: Boolean, trigger: String) {
+        val packageName = companion.packageName
+        var listed = isListed(context, companion)
+        // A service the companion just put back may still be binding. zh-CN: 伴生插件刚加回的服务可能仍在绑定.
+        if (hostServiceEnabled && listed && !isBound(context, companion)) {
+            settlesWithinGrace(context, companion)
+            listed = isListed(context, companion)
+        }
+        val bound = listed && isBound(context, companion)
+        val notice = AccessibilityCompanionPolicy.notice(
+            companion = companion,
+            hostServiceEnabled = hostServiceEnabled,
+            companionServiceEnabled = listed,
+            companionServiceBound = bound,
+            noticeShown = state.isNoticed(packageName),
+            checkDue = checkDue,
+        )
+        when (notice) {
+            Notice.SHOW -> {
+                state.markNoticed(packageName)
+                val shown = CompanionStopNotifier.show(context, packageName)
+                log("$trigger: $packageName listed=$listed bound=$bound notice=SHOW posted=$shown")
+            }
+            Notice.CLEAR -> clearNotice(context, packageName, trigger)
+            Notice.NONE -> if (checkDue) log("$trigger: $packageName listed=$listed bound=$bound notice=NONE")
+        }
+    }
+
+    private fun clearNotice(context: Context, packageName: String, trigger: String) {
+        CompanionStopNotifier.cancel(context, packageName)
+        state.clearNoticed(packageName)
+        log("$trigger: $packageName notice=CLEAR")
     }
 
     private fun applyDecision(context: Context, companion: Companion, decision: Decision): String? = when (decision) {

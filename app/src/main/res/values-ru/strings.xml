@@ -1206,6 +1206,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">Нажмите клавишу \"Громкость вверх\", чтобы остановить все запущенные скрипты</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">Внутреннее хранилище</string>
+    <string name="text_a11y_companion_channel_description">Оповещает, когда служба специальных возможностей плагина, следующего за AutoJs6, остановлена и AutoJs6 не может автоматически восстановить службу</string>
+    <string name="text_a11y_companion_channel_name">Службы специальных возможностей плагинов</string>
+    <string name="text_a11y_companion_stopped_content">Нажмите, чтобы открыть плагин и восстановить службу</string>
+    <string name="text_a11y_companion_stopped_detail">%1$s был принудительно остановлен или его процесс завершен, поэтому служба специальных возможностей остановлена. AutoJs6 не может автоматически восстановить службу с помощью доступа Root, \"Изменение защищенных настроек\" или Shizuku. Нажмите, чтобы открыть плагин: он восстановит службу или подскажет, какой доступ ему нужен.</string>
+    <string name="text_a11y_companion_stopped_title">Служба специальных возможностей %1$s остановлена</string>
     <string name="text_a11y_event_monitor">Монитор событий специальных возможностей</string>
     <string name="text_a11y_service">Служба доступности</string>
     <string name="text_a11y_service_description">Требуется для автоматической работы сценария (щелчок, длительное нажатие, скольжение и т.д.).</string>

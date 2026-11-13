@@ -1208,6 +1208,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">실행 중인 모든 스크립트를 중지하려면 \"볼륨 크게\" 키를 누르십시오.</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">내부 저장소</string>
+    <string name="text_a11y_companion_channel_description">AutoJs6를 따르는 플러그인의 접근성 서비스가 중지되고 AutoJs6가 자동으로 복구할 수 없을 때 알립니다</string>
+    <string name="text_a11y_companion_channel_name">플러그인 접근성 서비스</string>
+    <string name="text_a11y_companion_stopped_content">눌러서 플러그인을 열고 복구하세요</string>
+    <string name="text_a11y_companion_stopped_detail">%1$s이(가) 강제 중지되었거나 프로세스가 종료되어 접근성 서비스가 중지되었습니다. AutoJs6는 Root, \"보안 설정 쓰기\" 또는 Shizuku 권한으로 자동 복구할 수 없습니다. 눌러서 플러그인을 열면 플러그인이 서비스를 복구하거나 필요한 권한을 안내합니다.</string>
+    <string name="text_a11y_companion_stopped_title">%1$s의 접근성 서비스가 중지되었습니다</string>
     <string name="text_a11y_event_monitor">접근성 이벤트 모니터</string>
     <string name="text_a11y_service">접근성 서비스</string>
     <string name="text_a11y_service_description">스크립트 자동 작동에 필요합니다 (클릭, 긴 프레스, 슬라이드 등).</string>

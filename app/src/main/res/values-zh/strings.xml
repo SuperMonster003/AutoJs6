@@ -1202,6 +1202,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">按 \"音量加\" 键停止所有正在运行的脚本</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">内部存储</string>
+    <string name="text_a11y_companion_channel_description">跟随 AutoJs6 的插件无障碍服务停止, 且 AutoJs6 无法自动恢复时提醒</string>
+    <string name="text_a11y_companion_channel_name">插件无障碍服务</string>
+    <string name="text_a11y_companion_stopped_content">点按打开插件恢复</string>
+    <string name="text_a11y_companion_stopped_detail">%1$s 已被强行停止或结束运行, 其无障碍服务随之停止. AutoJs6 无法使用 Root, \"修改安全设置\" 或 Shizuku 权限自动恢复. 点按打开插件, 插件会自行恢复服务, 或说明需要授予的权限.</string>
+    <string name="text_a11y_companion_stopped_title">%1$s 的无障碍服务已停止</string>
     <string name="text_a11y_event_monitor">无障碍事件监视器</string>
     <string name="text_a11y_service">无障碍服务</string>
     <string name="text_a11y_service_description">脚本自动操作 (点击/长按/滑动等) 所需</string>

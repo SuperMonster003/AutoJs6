@@ -1207,6 +1207,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">\"Volume Up\" キーを押すと, 実行中のスクリプトをすべて停止します</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">内部ストレージ</string>
+    <string name="text_a11y_companion_channel_description">AutoJs6 に連動するプラグインのアクセシビリティサービスが停止し, AutoJs6 が自動で復帰させられないときに通知します</string>
+    <string name="text_a11y_companion_channel_name">プラグインのアクセシビリティサービス</string>
+    <string name="text_a11y_companion_stopped_content">タップしてプラグインを開き, 復帰させます</string>
+    <string name="text_a11y_companion_stopped_detail">%1$s が強制停止されたかプロセスが終了したため, アクセシビリティサービスが停止しました. AutoJs6 は Root, \"セキュリティ設定の書き込み\" または Shizuku の権限で自動復帰させられません. タップしてプラグインを開くと, プラグインがサービスを復帰させるか, 必要な権限を案内します.</string>
+    <string name="text_a11y_companion_stopped_title">%1$s のアクセシビリティサービスが停止しました</string>
     <string name="text_a11y_event_monitor">アクセシビリティイベントモニター</string>
     <string name="text_a11y_service">アクセシビリティサービス</string>
     <string name="text_a11y_service_description">スクリプトの自動操作 (クリック, 長押し, スライドなど) で必要です</string>

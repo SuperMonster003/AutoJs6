@@ -121,4 +121,56 @@ object AccessibilityCompanionPolicy {
         }
     }
 
+    /** What happens to the stop notice of a companion (Q128). zh-CN: 伴生插件的停止通知如何处理 (Q128). */
+    enum class Notice { NONE, SHOW, CLEAR }
+
+    /**
+     * How long the host waits after it could only notify a companion before it checks whether the companion came back.
+     * The companion's own restore takes 3-7 s (a 3 s grace and a 1 s gap when it repairs itself).
+     * zh-CN: 宿主只能通知伴生插件时, 等待多久再检查伴生插件是否已恢复. 伴生插件自行恢复需要 3-7 s (自行修复时含 3 s 宽限与 1 s 间隔).
+     */
+    const val NOTICE_CHECK_DELAY_MILLIS = 10_000L
+
+    /**
+     * Whether the host checks back after [NOTICE_CHECK_DELAY_MILLIS] (Q128): [decision] was left to the companion because
+     * the host could not write the setting itself ([hostWrote] false). An attach counts only for a stopped package, the
+     * case [restoreDecision] attaches (Q127: a companion that left the list while its package runs was switched off by
+     * the user and gets no notice).
+     * zh-CN: 宿主是否在 [NOTICE_CHECK_DELAY_MILLIS] 后回头检查 (Q128): 宿主自身无法写入该设置 ([hostWrote] 为 false), [decision]
+     * 只能交给伴生插件. 附加只在包处于停止状态时计入, 即 [restoreDecision] 会附加的情形 (Q127: 包仍在运行而离开列表的伴生服务是用户
+     * 关闭的, 不提示).
+     */
+    fun needsNoticeCheck(decision: Decision, hostWrote: Boolean, companionPackageStopped: Boolean): Boolean = when {
+        hostWrote -> false
+        decision == Decision.REPAIR -> true
+        decision == Decision.ATTACH -> companionPackageStopped
+        else -> false
+    }
+
+    /**
+     * The stop notice of a follow-host companion (Q128). [checkDue] is true for the check [NOTICE_CHECK_DELAY_MILLIS]
+     * after the host could only notify the companion: when the companion service is still not listed or not bound while
+     * the host service is listed, a notice is shown, once per stop ([noticeShown] stays true until the service runs
+     * again, also when the user dismissed the notice). Any later look clears a shown notice once the service runs again,
+     * the host service left the list or the companion no longer follows the host.
+     * zh-CN: follow-host 伴生插件的停止通知 (Q128). [checkDue] 为 true 表示宿主只能通知伴生插件后 [NOTICE_CHECK_DELAY_MILLIS]
+     * 的那次检查: 宿主服务列出而伴生服务仍未列出或未绑定时显示通知, 每次停止只显示一次 ([noticeShown] 在服务重新运行之前保持为
+     * true, 用户划掉通知后也是如此). 之后任何一次查看, 只要服务重新运行, 宿主服务离开列表或伴生插件不再跟随宿主, 就撤掉已显示的通知.
+     */
+    fun notice(
+        companion: Companion,
+        hostServiceEnabled: Boolean,
+        companionServiceEnabled: Boolean,
+        companionServiceBound: Boolean,
+        noticeShown: Boolean,
+        checkDue: Boolean,
+    ): Notice {
+        val running = companionServiceEnabled && companionServiceBound
+        return when {
+            noticeShown -> if (running || !hostServiceEnabled || !companion.followsHost) Notice.CLEAR else Notice.NONE
+            checkDue && companion.followsHost && hostServiceEnabled && !running -> Notice.SHOW
+            else -> Notice.NONE
+        }
+    }
+
 }

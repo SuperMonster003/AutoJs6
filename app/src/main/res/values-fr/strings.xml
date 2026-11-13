@@ -1206,6 +1206,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">Appuyez sur la touche \"Volume fort\" pour arrêter tous les scripts en cours d\'exécution.</string>
     <string name="symbol_colon_with_blank">" : "</string>
     <string name="term_internal_strorage">Stockage interne</string>
+    <string name="text_a11y_companion_channel_description">Alerte lorsque le service d\'accessibilité d\'un plugin qui suit AutoJs6 s\'arrête et qu\'AutoJs6 ne peut pas le rétablir automatiquement</string>
+    <string name="text_a11y_companion_channel_name">Services d\'accessibilité des plugins</string>
+    <string name="text_a11y_companion_stopped_content">Appuyez pour ouvrir le plugin et le rétablir</string>
+    <string name="text_a11y_companion_stopped_detail">%1$s a été arrêté de force ou son processus a été terminé, et son service d\'accessibilité s\'est arrêté. AutoJs6 ne peut pas le rétablir automatiquement avec l\'accès Root, \"Écriture des paramètres sécurisés\" ou Shizuku. Appuyez pour ouvrir le plugin, qui rétablit son service ou indique l\'accès dont il a besoin.</string>
+    <string name="text_a11y_companion_stopped_title">Service d\'accessibilité de %1$s arrêté</string>
     <string name="text_a11y_event_monitor">Moniteur d\'événements d\'accessibilité</string>
     <string name="text_a11y_service">Service d\'accessibilité</string>
     <string name="text_a11y_service_description">Requise par le fonctionnement automatique du script (clic, appui long, glissement, etc.).</string>

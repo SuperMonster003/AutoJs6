@@ -1208,6 +1208,11 @@
     <string name="summary_use_volume_key_to_stop_running_scripts">اضغط على مفتاح \"رفع الصوت\" لإيقاف تشغيل جميع البرامج النصية</string>
     <string name="symbol_colon_with_blank">": "</string>
     <string name="term_internal_strorage">وحدة التخزين الداخلية</string>
+    <string name="text_a11y_companion_channel_description">ينبه عند توقف خدمة إمكانية الوصول لإضافة تتبع AutoJs6 وتعذر استعادتها تلقائيا بواسطة AutoJs6</string>
+    <string name="text_a11y_companion_channel_name">خدمات إمكانية الوصول للإضافات</string>
+    <string name="text_a11y_companion_stopped_content">اضغط لفتح الإضافة واستعادتها</string>
+    <string name="text_a11y_companion_stopped_detail">تم إيقاف %1$s قسرا أو إنهاء عمليتها, فتوقفت خدمة إمكانية الوصول الخاصة بها. لا يستطيع AutoJs6 استعادتها تلقائيا باستخدام صلاحية Root أو \"تعديل إعدادات الأمان\" أو Shizuku. اضغط لفتح الإضافة, فتستعيد خدمتها بنفسها أو توضح الصلاحية التي تحتاجها.</string>
+    <string name="text_a11y_companion_stopped_title">توقفت خدمة إمكانية الوصول لـ %1$s</string>
     <string name="text_a11y_event_monitor">مراقب أحداث إمكانية الوصول</string>
     <string name="text_a11y_service">خدمة إمكانية الوصول</string>
     <string name="text_a11y_service_description">مطلوب من خلال العملية التلقائية البرنامج النصي (انقر فوق ، اضغط لفترة طويلة ، شريحة ، إلخ).</string>

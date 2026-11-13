@@ -101,6 +101,55 @@ class AccessibilityCompanionPolicyTest {
     }
 
     @Test
+    fun theHostChecksBackOnlyWhenItCouldNotWriteForAStoppedOrCrashedCompanion() {
+        assertEquals(10_000L, AccessibilityCompanionPolicy.NOTICE_CHECK_DELAY_MILLIS)
+        fun check(decision: Decision, hostWrote: Boolean, stopped: Boolean) =
+            AccessibilityCompanionPolicy.needsNoticeCheck(decision, hostWrote, stopped)
+
+        assertTrue("force stop, only a broadcast", check(Decision.ATTACH, hostWrote = false, stopped = true))
+        assertTrue("killed process, only a broadcast", check(Decision.REPAIR, hostWrote = false, stopped = false))
+        assertFalse("written back by the host", check(Decision.ATTACH, hostWrote = true, stopped = true))
+        assertFalse("repaired by the host", check(Decision.REPAIR, hostWrote = true, stopped = false))
+        // Q127: a companion that left the list while its package runs was switched off by the user.
+        assertFalse("switched off by the user", check(Decision.ATTACH, hostWrote = false, stopped = false))
+        assertFalse("detach", check(Decision.DETACH, hostWrote = false, stopped = false))
+        assertFalse("nothing to do", check(Decision.NONE, hostWrote = false, stopped = true))
+    }
+
+    @Test
+    fun aNoticeIsShownOnceWhenTheCompanionStaysStoppedAndClearedOnceItRunsAgain() {
+        val companion = AccessibilityCompanionPolicy.companionOf(packageName, component, "follow-host")!!
+        fun notice(
+            host: Boolean = true,
+            listed: Boolean,
+            bound: Boolean = listed,
+            shown: Boolean = false,
+            due: Boolean = false,
+            target: AccessibilityCompanionPolicy.Companion = companion,
+        ) = AccessibilityCompanionPolicy.notice(target, host, listed, bound, shown, due)
+
+        val show = AccessibilityCompanionPolicy.Notice.SHOW
+        val clear = AccessibilityCompanionPolicy.Notice.CLEAR
+        val none = AccessibilityCompanionPolicy.Notice.NONE
+
+        assertEquals("still not listed 10 s later", show, notice(listed = false, due = true))
+        assertEquals("listed but still not bound 10 s later", show, notice(listed = true, bound = false, due = true))
+        assertEquals("restored by the companion within 10 s", none, notice(listed = true, due = true))
+        assertEquals("host service left the list meanwhile", none, notice(host = false, listed = false, due = true))
+        assertEquals("only the check shows a notice", none, notice(listed = false))
+        assertEquals("once per stop, also after it was dismissed", none, notice(listed = false, shown = true, due = true))
+
+        assertEquals("runs again", clear, notice(listed = true, shown = true))
+        assertEquals("listed but not bound yet", none, notice(listed = true, bound = false, shown = true))
+        assertEquals("host service left the list", clear, notice(host = false, listed = false, shown = true))
+        listOf("enabled", "disabled").forEach { policy ->
+            val explicit = AccessibilityCompanionPolicy.companionOf(packageName, component, policy)!!
+            assertEquals(policy, none, notice(listed = false, due = true, target = explicit))
+            assertEquals(policy, clear, notice(listed = false, shown = true, target = explicit))
+        }
+    }
+
+    @Test
     fun knownPoliciesMatchTheSharedContract() {
         assertEquals(
             setOf(
