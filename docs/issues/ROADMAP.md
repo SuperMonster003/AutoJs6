@@ -1,6 +1,6 @@
 # GitHub issue 处理路线图 (issues): #594 打包应用前台服务权限, #596 launchConfig 反向别名
 
-更新日期: 2026-11-13 (2026-11-12 立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6; 17:21 P5 / P6 完成, 新增待决 Q9-Q11 (issues-q6q7); 17:40 Q9-Q11 拍板为 D9-D11, 新增 P8 (issues-q9q11); 2026-11-13 00:53 P8 完成, 新增待决 Q12-Q15 (issues-q9q11))
+更新日期: 2026-11-13 (2026-11-12 立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6; 17:21 P5 / P6 完成, 新增待决 Q9-Q11 (issues-q6q7); 17:40 Q9-Q11 拍板为 D9-D11, 新增 P8 (issues-q9q11); 2026-11-13 00:53 P8 完成, 新增待决 Q12-Q15 (issues-q9q11); 08:10 Q12-Q15 拍板 (Q12 / Q13 / Q15 记为 D13-D15, Q14 保持现状), 新增 P9 (issues-q9q11); 09:30 P9 完成, 新增待决 Q16 / Q17 (issues-q9q11))
 
 本文是 GitHub issue #594 "打包应用自定义 permissions 后开启前台服务即崩溃" 与 issue #596 "launchConfig 反向别名每保存一次翻转一次" 的可执行状态表. 它记录立项时在代码里核实的事实 (第 1 节), 维护者 2026-11-12 经两轮选择题确认的 5 项决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 证据, 待决事项, 文件地图). 主题名 `issues` 之后可以继续接收新的 GitHub issue: 新 issue 在第 1 节加一小节, 在第 5 节加一个阶段, 不另起文件.
 
@@ -27,8 +27,9 @@
 | P6 正则兜底补齐 `launchConfig` 别名 (D7) | 正则兜底补齐 10 个 `launchConfig` 别名模式 (其中 2 个反向), 同一输入经兜底与 Gson 读取的结果一致; 其他段只审计 | P6.1-P6.3 勾选, 新增用例修前红修后绿, 原 48 例结果与输出不变 | 宿主 | 同上 |
 | P7 Q8 其余缺权限入口 (D8) | B.3 中归入 Q8 的 5 个入口: Python 长时运行, Node 网页媒体, Node 录音, 截图在启动前台服务前查清单, 缺权限时以写明权限名的错误结束, 进程不崩溃; 开机运行缺 `RECEIVE_BOOT_COMPLETED` 时按维护者选定的方式提示 | P7.1-P7.5 勾选, 单测与设备测试, 临时 AVD (API 35) 与 XQ-AT72 (API 31) 实测, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q8) |
 | P8 正则兜底补齐顶层别名与 `build` 规范键, 匹配前剔除三段 (D9 / D10 / D11) | 正则兜底识别顶层缺的 18 个别名 (其中 5 个通用词只认顶层键) 与 `build` 段的规范键 `id`, `number`, `time` (只在 `build` / `buildInfo` 段内), 匹配前剔除 `node`, `bun`, `agent` 三段; 同一输入经兜底与 Gson 读取的结果一致 | P8.1-P8.4 勾选, 新增用例修前红修后绿, 原 124 例与 (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11; 2026-11-13 完成) |
+| P9 正则兜底保留段名原写法, 还原转义, 接受单引号 (D13 / D14 / D15) | 兜底读取用 `launch` / `buildInfo` 等写的段, 保存时保留原写法; 兜底读出的字符串与列表项按 JSON 规则反转义; 扫描器把单引号当作字符串, 兜底也接受单引号写的键与值; 同一输入经兜底与 Gson 读取与写回的结果一致 | P9.1-P9.4 勾选, 新增用例修前红修后绿, 原 177 例中只有写明原因的用例改变预期, (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11, 续 P8; 2026-11-13 完成) |
 
-依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7.
+依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8.
 
 ---
 
@@ -94,6 +95,9 @@
 | D10 | 正则兜底识别 `build` 段 (段名别名 `buildInfo`) 内的规范键 `id`, `number`, `time`, 只在该段内匹配, 不用全局模式 (`agent` 段也有 `id`) | 维护者 2026-11-12 17:40 选 B "加 build 段内匹配" (Q10), 非推荐项 (推荐项是 A: 保持现状). 由 P8 落实 (2026-11-13, 宿主 `4fb3698cc9`) |
 | D11 | 正则兜底匹配前先按括号配对剔除 `node`, `bun`, `agent` 三段的文本, 往返测试加反例 (例如 `node.permissions` 写在顶层 `permissions` 之后时, 不再被当成打包应用的权限清单) | 维护者 2026-11-12 17:40 选 B "先剔除三段再匹配" (Q11), 非推荐项 (推荐项是 A: 保持现状). 由 P8 落实 (2026-11-13, 宿主 `4fb3698cc9`) |
 | D12 | `launchConfig.runOnBoot` 为 true 时打包始终保留 `RECEIVE_BOOT_COMPLETED` (宿主 `RemoteApkBuildRequestPreparer` 经 `RuntimeRequiredPermissions.withRequired(permissions, runOnBoot)` 补进打包请求, 与 T3 相同, 磁盘上的 `project.json` 不改); 打包应用设置页在清单缺少该权限时停用 "开机时" 开关, 说明文字写明原因并提示重新打包 (新字符串 `summary_run_on_boot_missing_permission`, 11 个 values 目录) | 推荐项. 维护者 2026-11-12 16:06 拍板 (Q21), 由 P7.3 落实 |
+| D13 | 正则兜底保留段名的原写法: 用 `launch`, `buildInfo` 等别名 (含大小写与下划线变体, 例如 `Launch`, `build_info`) 写的 `launchConfig` / `build` 段, 兜底读取后保存时保留原写法, 与 Gson 路径相同 | 维护者 2026-11-13 08:10 选 B (Q12), 非推荐项 (推荐项是 A: 保持现状, 保存时写为规范名). 由 P9 落实 (2026-11-13, 宿主 `c2a09a84bf`) |
+| D14 | 正则兜底读出的字符串值与列表项按 JSON 规则反转义 (`\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, `\u` 加 4 位十六进制数, 以及 Gson 宽松模式另接受的 `\'` 与反斜杠加换行), 写回后与 Gson 路径一致 | 维护者 2026-11-13 08:10 选 B (Q13), 非推荐项 (推荐项是 A: 保持现状, 转义原样保留). 由 P9 落实 (2026-11-13, 宿主 `c2a09a84bf`) |
+| D15 | 正则兜底的扫描器把单引号当作字符串 (含反斜杠转义), 单引号字符串里的括号不计入深度, 不影响三段剔除与通用词的顶层限定; 兜底的模式也接受单引号写的键与值 (含列表项) | 维护者 2026-11-13 08:10 选 C (Q15), 非推荐项 (推荐项是 A: 保持现状, 只认双引号). 由 P9 落实 (2026-11-13, 宿主 `c2a09a84bf`) |
 
 ---
 
@@ -117,6 +121,11 @@
 | T22 | 三段之一在文件末尾被截断 (括号不配对) 时, 从开括号剔除到文本末尾. 理由: 按结构, 开括号之后的内容都属于该段; `JsonUtils.repairJson` 也在文末补右括号, 修复后 Gson 读到的同样是 "这些键都在该段内"; 不剔除则会把该段的键 (例如 `node.permissions`) 当成顶层键, 正是 D11 要避免的 | P8.1 写反例时 |
 | T23 | 新别名的模式放在对应规范键那一行 (注释 "优先") 之前, 规范键优先不变 (B.6); 同一字段的多个新别名合成一个模式 (`main` 的 7 个, `signatureSchemes` 与 `signature`, `feature` / `features` / `featureList`), 别名之间按文本中最后一处为准 (同 Gson 的 `lastOrNull`); `excludeDirs` 的 `ignoredDirs` 与 `ignore` 沿用既有 `excludedDirs` 的追加写法. `build` 段的规范键排在 `buildId` 等模式之后 | P8.2 实现时 |
 | T24 | 测试放新类 `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigFallbackCoverageTest.kt` (参数化, g / h / i 组与性能组 p), 不再扩 `LaunchConfigReversedAliasRoundTripTest` (那个类按 `launchConfig` 的键组织, 已有 123 例); 驱动脚本 `issue596_roundtrip_check.py` 一并运行并按组统计, 加 `--expect p8-red`; 约 1 MB 输入的耗时由性能组写进证据文件, 驱动打印 | P8.1 实现时 |
+| T25 | D14 的反转义规则, 照 Gson 2.13 宽松模式: `\"`, `\\`, `\/`, `\'` 还原为该字符; `\b`, `\f`, `\n`, `\r`, `\t` 还原为对应的控制字符; 反斜杠加换行 (LF) 还原为换行; `\u` 加 4 位十六进制数还原为该 UTF-16 码元 (代理对两个码元各自还原后自然组成一个字符). Gson 遇到会抛错的写法 (其他字符前的反斜杠, 包括反斜杠加回车; `\u` 后不足 4 位十六进制数) 原样保留, 不猜测. 键名仍按原文匹配, 不反转义 (用转义写的键名不识别, 登记为 Q16). 字符串值改由扫描器按引号读出 (模式只匹配到值的开引号), 与 P8 的列表读取一样一遍读完, 不再用会回溯的正则表达式; 顺带修正以 `\\` 结尾的值 (例如 `"images\\"`) 此前被读过头的问题 (旧模式要求闭引号前不是反斜杠) | P9.2 实现时 |
+| T26 | D15 的单引号字符串只从记号开头算起: 单引号前是文本开头, 空白, 或 `{`, `}`, `[`, `]`, `:`, `,`, `;`, `=` 之一 (仿照 Gson 宽松模式里结束未加引号字面量的字符), 并且其后有未转义的闭引号, 才是开引号; 否则仍是普通字符 (同 P8). 所以未加引号字面量中间的撇号 (例如 `Tom's`) 与没有闭引号的单引号不会吞掉其后的文本. 某处找不到闭引号时, 其后的单引号也找不到, 只查一次, 扫描仍是线性的. 双引号字符串的规则不变 (未闭合时到文本末尾) | P9.2 实现时 |
+| T27 | D15 的匹配位置: 模式接受两种引号写的键, 键的开引号与闭引号须相同; 值也接受两种引号, 数值与布尔值两侧可有任一种引号 (同 P8 对双引号的宽容). (1) 开引号位于单引号字符串内部的键 (两种引号都算) 不计入, 扫描器为单引号字符串内部的每个字符标上新标签; (2) 单引号写的键还须位于扫描器认作键的位置 (后跟冒号, 不在双引号字符串或注释里), 所以双引号字符串或注释里写的 `'name': 'x'` 不读; (3) 双引号写的键维持 P8 的全文匹配 (Q14 = A), 不查是否在双引号字符串或注释里. 5 个通用词与 `build` 段规范键的段限定 (T21) 对两种引号相同 | P9.2 实现时 |
+| T28 | D13 的段名记录: 扫描器记下顶层键中按 Gson 方式清洗后为 `launchconfig` / `launch` 或 `build` / `buildinfo` 的键的原写法 (两种引号都算, 按 T25 反转义; 值不限类型, 因为值为 null 或不是对象时 Gson 同样记录原写法), 多处时取文本中最后一处 (同 Gson 的 `lastOrNull`); 兜底读完后以规范名 `launchConfig` / `build` 交给 `recordOriginalJsonKey`, 由既有的 `toJson` 改名写回 (与 Gson 路径相同, 被改名的键移到对象末尾). 段名不做冲突检测 (唯一调用处 `fromFilePath` 传 `detectConflicts = false`). 规范写法时记录的原写法等于规范名, `toJson` 跳过, 输出不变 | P9.2 实现时 |
+| T29 | P9 的测试仍放 `ProjectConfigFallbackCoverageTest`: 新增 j (D13), k (D14), l (D15), m (组合) 四组与性能组 2 例; 这四组的校验是全部关键字段与 Gson 相同, 加写回结构相同 (两条路径的 `toJson(true)` 递归按键排序后比较, 因为改名的键移到对象末尾, 多个键改名时键序可能不同), j 组与含段名别名的 m 组另断言顶层保留原段名. h 组的 `holderOf` 收紧为按原段名取 (此前兜底写回 `build` 时退而取 `build`). 驱动加 j / k / l / m 组与 `--expect p9-red` | P9.1 实现时 |
 
 ---
 
@@ -292,6 +301,31 @@
   - 克隆里改动的 5 个文件与提交后 HEAD 中的逐个相同 (去掉 CR 后 md5 相同); 克隆基线之后共享区多了 19 笔提交, 除本主题的两笔外都没有改 `project/`, `apkbuilder/`, `inrt/` 与 `androidTest/.../apkbuilder/`, 所以上面的设备结果适用于提交后的 HEAD. 宿主检查与文档检查见 P8.3.
   - 回填: 第 0 节 P8 一行, 第 2 节与附录 A 的 D9 - D11, B.1 (g / h / i / p 四行), B.6, 附录 C (Q12 - Q15), 附录 D. 本地提交 (均未推送): 宿主 `8ebddd4a8d` (P8.1), `4fb3698cc9` (P8.2), `027b0eb5b0` (changelog), 本文为其后一笔; 文档站 `03c1f2f`, `f04ac04`; 离线文档插件 `0b88f5e`.
 
+### P9 正则兜底保留段名原写法, 还原转义, 接受单引号 (D13 / D14 / D15, T25-T29; 宿主, 文档站, 离线文档插件; 测试为 androidTest, 需任一设备)
+
+- [x] P9.1 先红. `ProjectConfigFallbackCoverageTest` 加 4 组 (T29), 同一输入分别经兜底与 Gson 读取, 比较全部关键字段与写回结构. (j) D13: 用 `launch`, `Launch`, `launch_config`, `buildInfo`, `build_info`, `BUILD` 写的段, 写回后顶层保留原写法, 不添加规范名; 规范写法作对照. (k) D14: 转义的双引号, 反斜杠, 控制字符, `\/`, `\'`, 反斜杠加换行, Unicode 转义 (含代理对) 在字符串字段 (`name`, `main`, `icon`, `versionName`, `build.id`, `launchConfig.slug`) 与列表项里还原, 写回后与 Gson 路径一致; 以 `\\` 结尾的值; T25 的对照 (未知转义, 不完整的 `\u` 原样保留). (l) D15: 单引号写的键与值, 混合引号, 单引号列表, 布尔与数值; 单引号字符串里的括号不计入深度 (其后的顶层通用词仍算顶层); 单引号写的 `node` 段被剔除; 单引号写的通用词在顶层与嵌套位置; 单引号字符串里写的双引号键不读; 对照 (修前修后都应通过): 未加引号字面量 `Tom's`, 双引号字符串与注释里的 `'name': 'x'`. (m) 组合: 单引号字符串里含 `\'`, 单引号写的段名别名 `'launch'` / `'buildInfo'` (段内含转义), 单引号列表项里的转义, 单引号字符串里的 `\'` 与括号. 性能组加 2 例: 约 1 MB 的双引号字符串值 (含转义) 与约 1 MB 的单引号字符串值. h 组 `holderOf` 收紧为按原段名取. 驱动 `issue596_roundtrip_check.py` 加 j / k / l / m 组与 `--expect p9-red`. 验收: 在修复前的构建上, 依赖新行为的用例失败, 数目与预计一致, 其余通过; 原 177 例中改变预期的逐条列出原因, 其余结果不变, (c) (d) 输出与修前逐字节相同; 数字写进本条与 B.1.
+
+  - 修前 (XQ-AT72 / API 31, 宿主工作区 HEAD `7fa8dcb3be` 的隔离克隆加本条测试, debug 6640, 构建 7 分 44 秒): 222 例中通过 183, 失败 39 (h 3 / 12, j 10 / 13, k 8 / 9, l 9 / 14, m 7 / 7, p 2 / 4), 与驱动预设的各组预计数目相同 (`--expect p9-red` PASS). 修前就通过的新用例都是对照: j 组的 `canonical-launchConfig`, `canonical-build`, `launch-then-launchConfig`, k 组的 `unknown-escapes-kept`, l 组的 `single-quoted-generic-words-in-launchConfig`, `apostrophe-in-unquoted-literal`, `unclosed-single-quote`, `single-quoted-keys-in-double-quoted-string`, `single-quoted-keys-in-comments`. (c) (d) 的 32 份输出用 `--save-evidence` 保存, 供 P9.2 逐字节比对.
+  - 原 177 例中改变预期的 3 例: `h-buildInfo-id`, `h-buildInfo-number`, `h-buildInfo-time`. 原因: `holderOf` 收紧为按原段名取 (T29), 修前兜底把 `buildInfo` 段写回为 `build`, 失败信息为 "section buildInfo is not saved", 正是 D13 要改的行为. 其余 174 例 (a 10, b 10, c 30, d 2, e 16, f 55, `cloneForRemoteRequest` 1, g 18, h 9, i 21, p 2) 修前全部通过. 另有 JVM 单测 `stringListsAreRead` 的预期按 D14 由 `c\"d` 改为 `c"d` (随 P9.2).
+
+- [x] P9.2 修复. 只改 `ProjectConfig.java`, 扫描器与测试 (T25-T28), 保持线性, 不回溯. JVM 单测 `ProjectConfigFallbackScannerTest` 加单引号, 反转义, 段名记录的用例, `readStringList` 的转义预期按 D14 改. 验收: P9.1 全部通过; 原 177 例 (P9.1 列出的除外) 与 (c) (d) 输出不变; 约 1 MB 输入的耗时写进本条.
+
+  - 修后 (XQ-AT72 / API 31, 同一克隆加上 P9.2, debug 6640, 构建 3 分 11 秒): 222 例全部通过 (a 10, b 10, c 30, d 2, e 16, f 55, `cloneForRemoteRequest` 1, g 18, h 12, i 21, j 13, k 9, l 14, m 7, p 4); (c) (d) 的 32 份输出与修前逐字节相同 (`--compare` 32 / 32); 驱动 `--expect fixed` PASS. JVM 单测 `ProjectConfigFallbackScannerTest` 25 / 25 (新增 10 例: 单引号字符串, 其中的转义引号, 只在记号开头开启, 未闭合的单引号, 键的候选判定, 段名记录, 闭引号, 反转义, 单引号列表项, 约 1 MB 的单引号输入扫描 54 ms).
+  - 约 1 MB 输入的兜底耗时 (3 次的中位数, 修前 -> 修后, 括号内为同一输入两次运行的 Gson 读取): `p-assets-1mb` 524 -> 723 ms (28 / 51 ms), `p-node-section-1mb` 214 -> 320 ms (33 / 35 ms), `p-escaped-string-1mb` 514 -> 635 ms (20 / 19 ms), `p-single-quoted-string-1mb` 535 -> 1021 ms (11 / 12 ms); 后两例修前读出的值不对 (P9.1 的失败用例). 修后慢约 1.4-1.9 倍: 模式的开引号由 `"` 改为 `(["'])` 加反向引用后, ICU 不能再按单个字符快速定位候选起点, 单引号文本里的每个 `'` 也都成了候选起点. 扫描与读取仍是线性的: 扫描器一趟走完, 某处找不到闭引号后不再为同一种引号查找 (T26), 被接受的值的读取范围互不重叠. 兜底只在 Gson 与自动修复都失败后才走, 常见大小 (几 KB) 下耗时可以忽略; 同一设备上两次运行的 Gson 耗时也有起伏 (28 / 51 ms).
+
+- [x] P9.3 审计, changelog 与文档. 改写 B.6 (段名, 转义, 引号三项的实际行为与剩余差异); 文档站 `api/projectConfig.md` "键名与读取规则" 里这三项差异的子条目删去或改写, Q14 那条保留; 宿主 changelog 按规范判断改写 `027b0eb5b0` 那条还是另加一条, 10 种语言, 重新生成; 文档站 changelog 10 种语言, 重新生成并同步离线文档插件; 新发现的差异只登记待决 (Q16 起). 验收: 判断与检查结果写进本条.
+
+  - 结果 (2026-11-13, issues-q9q11): B.6 补上 P9.2 之后的段名, 转义与引号 (新增一小节), 剩余差异删去 Q12 / Q13 / Q15 三条, Q14 一条注明只对双引号写的键成立, 新增 Q16 (用转义写的键名不识别), Q17 (未加引号的键与字符串值不读, 未加引号的段名不剔除), 均按推荐项 "保持现状" 先行 (附录 C).
+  - 宿主 changelog 判断: 改写 `027b0eb5b0` 那条 `fix`, 在 "用部分键名 ... 写的选项被忽略而按默认值处理" 里加上 "或单引号写的选项", 因为症状相同, 6.8.1 未发布, 规范要求同一版本内同一功能的记录合并为最终行为; 转义未还原与段名被改另加一条相邻的 `fix`, 因为症状不同 (读到的字符串带反斜杠, 保存后段名被改), 并进上一条会让一句话写三种症状. 10 种语言, 生成 22 个文件, `check_translations.py --record-sync` 后 `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py --check` `MARKDOWN_OK` (22 个产物). 提交 `ed3a766e94` (33 个文件); 共享工作区里另一个会话在同一批 lang 文件第 60 行的未提交改动没有带入, 翻译基线按提交内容重算, 与本会话记录的相同.
+  - 文档站 `api/projectConfig.md` "键名与读取规则" 的兜底子条目: 转义与段名别名两条改写为引号, 转义, 段名别名三条 (都写明 AutoJs6 6.8.1 起的行为与此前的行为; 引号一条写明未加引号的键与字符串值不识别, 转义一条写明正常读取会报错的转义保持原样, 用转义写的键名不识别), Q14 那条保留; 文档站 changelog 10 种语言在 P8 那条里加上 "接受单引号, 还原字符串中的转义, 用段名别名写的段保存后保留原写法". 提交: 文档站 `6d1b230` (内容), `33d488a` (生成, versionCode 210); 离线文档插件 `1c62b33` (VERSION_BUILD 286). 检查: 文档站 `generate_markdown.py --check` `MARKDOWN_OK` (21 个产物), `auto-generate.py --check` 197 个模块均为最新, `normalize_offline_docs.py --check` changed=0, `--verify-offline` BUILD SUCCESSFUL (debug / release 门禁通过); 门禁运行会把两个版本号再各加 1 而内容不变, 已改回.
+
+- [x] P9.4 验证与收尾. 隔离克隆构建; JVM 单测; 设备上的往返测试与回归 (`RemoteProjectConfigCompatibilityTest`, `SharedStorageBuildConfigDeviceTest`, `ApkBuilderCompatibilityFacadeTest`, `AgentProjectCompatibilityTest` 与三个往返类), 测后装回原宿主; 宿主 `check_translations.py` 与 `generate_markdown.py --check`, 文档站与离线文档的检查, 各仓库 `git diff --check`; 回填第 0 节, 第 2 节, B.1, B.6, 附录 A, 附录 C, 附录 D; 看板子会话结果, 清理.
+
+  - 隔离克隆 `E:/.cache/issues-q9q11-p9` (基线 HEAD `7fa8dcb3be`), 修前 / 修后构建见 P9.1 / P9.2, JVM 单测 25 / 25. 设备 XQ-AT72 / API 31: 三个往返类 222 / 222 (`LaunchConfigReversedAliasRoundTripTest` a - f 123 例, `RemoteProjectConfigCloneReversedAliasTest` 1 例, `ProjectConfigFallbackCoverageTest` g - m 与 p 98 例); 回归 `RemoteProjectConfigCompatibilityTest` 1 / 1, `SharedStorageBuildConfigDeviceTest` 3 / 3, `ApkBuilderCompatibilityFacadeTest` 1 / 1, `AgentProjectCompatibilityTest` 3 / 3; 测后装回原宿主 6641 (md5 一致), 测试包与模板插件已卸载, 宿主 files 下无测试残留.
+  - 克隆里改动的 5 个文件与提交后 HEAD 中的逐个相同 (去掉 CR 后 md5 相同); 克隆基线之后共享区只多了 1 笔其他提交 (`50f45c62dc`, 只改 `docs/feedback-680/ROADMAP.md`), 没有改 `project/`, `apkbuilder/`, `inrt/` 与 `androidTest/.../apkbuilder/`; 本主题的 3 笔提交除这 5 个文件外只含 changelog 与生成文件. 所以上面的设备结果适用于提交后的 HEAD.
+  - 宿主检查: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py --check` `MARKDOWN_OK` (在 HEAD 加本主题改动的导出副本上运行; 共享工作区里另一个会话对 lang 文件的未提交改动让工作区的基线暂时不符, 由该会话 `--record-sync`); 宿主, 文档站, 离线文档插件的 `git diff --check` 均无输出. 文档检查见 P9.3.
+  - 回填: 第 0 节 P9 一行, 第 2 节与附录 A 的 D13 - D15, B.1 (h / j / k / l / m / p 六行), B.6, 附录 C (Q16 / Q17), 附录 D. 本地提交 (均未推送): 宿主 `b44e11439a` (P9.1), `c2a09a84bf` (P9.2), `ed3a766e94` (changelog), 本文为其后一笔; 文档站 `6d1b230`, `33d488a`; 离线文档插件 `1c62b33`.
+
 ---
 
 ## 附录 A 决策记录
@@ -310,6 +344,9 @@
 | D10 | 2026-11-12 17:40 (Q10) | 正则兜底缺 `build` 段规范键 | 维护者选 B "加 build 段内匹配" (非推荐项; 推荐项是 A: 保持现状); 由 P8 落实, 2026-11-13 完成 |
 | D11 | 2026-11-12 17:40 (Q11) | 正则兜底不区分段 | 维护者选 B "先剔除三段再匹配" (非推荐项; 推荐项是 A: 保持现状); 由 P8 落实, 2026-11-13 完成 |
 | D12 | 2026-11-12 16:06 (Q21) | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` | runOnBoot 为 true 时打包始终保留该权限, 打包应用设置页在缺少该权限时停用 "开机时" 开关并说明原因 (推荐项); 由 P7.3 落实 |
+| D13 | 2026-11-13 08:10 (Q12) | 正则兜底不记录段名别名 | 维护者选 B "扫描器记录段名原写法" (非推荐项; 推荐项是 A: 保持现状); 由 P9 落实, 2026-11-13 完成 |
+| D14 | 2026-11-13 08:10 (Q13) | 正则兜底不还原转义 | 维护者选 B "按 JSON 规则反转义" (非推荐项; 推荐项是 A: 保持现状); 由 P9 落实, 2026-11-13 完成 |
+| D15 | 2026-11-13 08:10 (Q15) | 正则兜底只认双引号 | 维护者选 C "扫描器与兜底模式都接受单引号" (非推荐项; 推荐项是 A: 保持现状); 由 P9 落实, 2026-11-13 完成 |
 
 ## 附录 B 证据与数字 (各阶段回填)
 
@@ -329,12 +366,20 @@
 | (h) `build` / `buildInfo` 段: 规范键 `id`, `number`, `time` 与既有写法 (P8.1) | 12 | 6 / 6 | 0 / 12 |
 | (i) 段的反例, Gson 与兜底一致 (P8.1) | 21 | 14 / 7 | 0 / 21 |
 | (p) 约 1 MB 的输入, Gson 与兜底一致 (P8.1) | 2 | 2 / 0 | 0 / 2 (耗时见 P8.2) |
+| (h) `holderOf` 按原段名取之后 (P9.1) | 12 | 3 / 9 | 0 / 12 |
+| (j) 段名别名保存时保留原写法 (P9.1) | 13 | 10 / 3 | 0 / 13 |
+| (k) 字符串与列表项的转义按 Gson 还原 (P9.1) | 9 | 8 / 1 | 0 / 9 |
+| (l) 单引号写的键与值, 单引号字符串的扫描 (P9.1) | 14 | 9 / 5 | 0 / 14 |
+| (m) 单引号, 转义与段名别名的组合 (P9.1) | 7 | 7 / 0 | 0 / 7 |
+| (p) 新增: 约 1 MB 的转义双引号字符串与单引号字符串 (P9.1) | 2 | 2 / 0 | 0 / 2 (耗时见 P9.2) |
 
 修前与修后都是 XQ-AT72 / API 31 上的 debug 6640 隔离克隆构建 (基线 HEAD `4b80cba7ed`), 驱动脚本 `tools/issue594/issue596_roundtrip_check.py`. 修后在 P4.3 回归中又跑了一次, 49 例全部通过.
 
 P6 的三行 (issues-q6q7): "基线" 列是 P6.2 之前 (宿主工作区 HEAD `062a1fb07b` 的隔离克隆, P1 的修复已在其中), 同一次运行中原有的 49 例全部通过; "修复后" 列是加上 P6.2 的同一克隆: 124 例全部通过, (c) (d) 的 32 份输出与 P6.2 之前逐字节相同 (`--compare`). 设备与驱动脚本同上.
 
 P8 的四行 (issues-q9q11): "基线" 列是 P8.2 之前 (宿主工作区 HEAD `e3e02c91d1` 的隔离克隆, P1 / P6 的修复已在其中), 同一次运行中原有的 124 例全部通过; "修复后" 列是加上 P8.2 的同一克隆: 177 例全部通过, (c) (d) 的 32 份输出与 P8.2 之前逐字节相同 (`--compare` 32 / 32). (p) 组的 `p-assets-1mb` 与 (i) 组的 `i-string-list-with-commas` 是 P8.1 运行后新发现的修前缺陷 (列表读取), 见 P8.1. 设备与驱动脚本同上.
+
+P9 的六行 (issues-q9q11): "基线" 列是 P9.2 之前 (宿主工作区 HEAD `7fa8dcb3be` 的隔离克隆, P1 / P6 / P8 的修复已在其中), 同一次运行中原有 177 例里 174 例通过, 另 3 例是 h 组按 T29 收紧 `holderOf` 后改变预期的 `h-buildInfo-*` (见 P9.1); "修复后" 列是加上 P9.2 的同一克隆: 222 例全部通过, (c) (d) 的 32 份输出与 P9.2 之前逐字节相同 (`--compare` 32 / 32). j / k / l 组修前通过的是对照用例 (见 P9.1). 设备与驱动脚本同上.
 
 ### B.2 #594 设备结果 (P2.1 / P2.4 / P2.5)
 
@@ -399,9 +444,9 @@ P5 打包应用读取 `useFeatures` (issues-q6q7, 2026-11-12, XQ-AT72 / API 31; 
 
 各行打包用时 12-13 s, 打包应用均存活, 崩溃缓冲区无该应用的 FATAL. 两个模板只有 `assets/runtime-kit` 不同 (P5.1 "模板签名"); 基线目录的 `template.apk` 是 debug 签名, 宿主拒绝 (状态 100), 未使用. 同一修后构建的设备测试: `PackagedAppUseFeaturesDeviceTest` 2 通过 1 跳过 (生产者未传参), `RemoteProjectConfigCompatibilityTest` 1 / 1, `SharedStorageBuildConfigDeviceTest` 3 / 3, `ApkBuilderCompatibilityFacadeTest` 1 / 1, `AgentProjectCompatibilityTest` 3 / 3. 摘要输出在调度会话共享笔记目录的 `issues-q6q7-evidence/`. P7 的设备结果见 B.7.
 
-### B.6 正则兜底覆盖审计 (P6.3 只查不改; P8.3 按 P8.2 之后的实际行为改写)
+### B.6 正则兜底覆盖审计 (P6.3 只查不改; P8.3 按 P8.2 之后的实际行为改写; P9.3 补上 P9.2 之后的段名, 转义与引号)
 
-以 B.4 的键与别名为准, 逐字段比对 Gson 读取的键名与 `ProjectConfig.tryReadCrucialData` 的模式. 兜底的模式不分大小写, 驼峰处也接受下划线 (`excludeDirs` 与 `exclude_dirs`), 列表模式另接受单数与 `List` 后缀, 所以它在键名写法上比 Gson 宽; 缺口只看 Gson 能读而兜底读不到的键. "P6.3 时的缺口" 列是 P6.2 之后, P8.2 之前的状态, "兜底识别的键" 列是 P8.2 之后的状态.
+以 B.4 的键与别名为准, 逐字段比对 Gson 读取的键名与 `ProjectConfig.tryReadCrucialData` 的模式. 兜底的模式不分大小写, 驼峰处也接受下划线 (`excludeDirs` 与 `exclude_dirs`), 列表模式另接受单数与 `List` 后缀, 所以它在键名写法上比 Gson 宽; 缺口只看 Gson 能读而兜底读不到的键. "P6.3 时的缺口" 列是 P6.2 之后, P8.2 之前的状态, "兜底识别的键" 列是 P8.2 之后的状态. P9.2 没有改变这张表的键名, 它改的是引号, 转义与段名的写回, 见表后 "P9.2 之后的段名, 转义与引号".
 
 | 段 / 字段 | Gson 读取的别名 | 兜底识别的键 (P8.2 之后) | P6.3 时的缺口 | P8.2 之后的缺口 |
 | --- | --- | --- | --- | --- |
@@ -429,19 +474,25 @@ P8.2 之后的段处理 (取代 P6.3 时的 "段名不参与匹配"):
 
 - 匹配前, 顶层 `node`, `bun`, `agent` 的值 (以 `{` 或 `[` 开头, 按括号配对; 未闭合时到文本末尾) 替换为等长的空格, 段内的同名键 (例如 `node.permissions`, `agent.id`, `agent.parameters` 里的 `name` / `type`) 不再参与匹配 (D11). 段名按与 Gson 相同的方式清洗后比较, 所以 `NODE`, `Bun` 也算.
 - 5 个通用词 `version`, `package`, `signature`, `ignore` (含 `ignores`, `ignoreList`), `feature` 只认顶层键; `id`, `number`, `time` 只认直接位于 `build` / `buildInfo` 段内的键 (D9 / D10). 其余模式 (P8 之前已有的规范键与别名, 以及 D9 的另外 13 个别名) 仍在全文中匹配: 损坏的文件结构不可靠 (例如少一个右括号时, 其后的顶层键会被算进上一个段), 这些键名也不与 `launchConfig` / `build` 的键重名.
-- 段与键的位置由同包的线性扫描器 `ProjectConfigFallbackScanner` 给出 (不用正则): 识别双引号字符串与反斜杠转义, 跳过 `//`, `#` 与块注释, `{` 与 `[` 同等计数, 多余的右括号忽略, 后跟冒号的字符串是键; 没有根对象时最外层的键即顶层键. 限定位置的模式按匹配起点 (键的开引号) 过滤, 被拒的匹配从下一个字符继续查找.
-- 列表值 (`assets`, `permissions`, `excludeDirs` 等) 的模式只匹配到开括号, 列表内容由扫描器的 `readStringList` 一遍读出: 约 1 MB 的列表不再因 ICU 回溯栈耗尽而静默读成空列表 (P8.1 发现的修前缺陷), 字符串内含逗号的列表项也不再被拆开 (此前按逗号切分).
+- 段与键的位置由同包的线性扫描器 `ProjectConfigFallbackScanner` 给出 (不用正则): 识别双引号字符串与反斜杠转义 (P9.2 起也识别单引号字符串, 见下), 跳过 `//`, `#` 与块注释, `{` 与 `[` 同等计数, 多余的右括号忽略, 后跟冒号的字符串是键; 没有根对象时最外层的键即顶层键. 限定位置的模式按匹配起点 (键的开引号) 过滤, 被拒的匹配从下一个字符继续查找.
+- 列表值 (`assets`, `permissions`, `excludeDirs` 等) 的模式只匹配到开括号, 列表内容由扫描器的 `readStringList` 一遍读出: 约 1 MB 的列表不再因 ICU 回溯栈耗尽而静默读成空列表 (P8.1 发现的修前缺陷), 字符串内含逗号的列表项也不再被拆开 (此前按逗号切分). P9.2 起列表项也可用单引号, 并按 Gson 的规则反转义.
 
-剩余差异 (与 Gson 不同, 不算缺口):
+P9.2 之后的段名, 转义与引号 (D13 / D14 / D15, T25 - T28):
+
+- 段名: 扫描器记下顶层段名的原写法 (按 Gson 方式清洗后为 `launchconfig` / `launch` 或 `build` / `buildinfo` 的最后一个顶层键, 值不限类型), 兜底读完后交给 `recordOriginalJsonKey`, 保存时与 Gson 路径一样写回原写法 (例如 `launch`, `Launch`, `build_info`), 被改名的键移到对象末尾; 规范写法时输出不变.
+- 转义: 字符串值不再由正则表达式读出, 模式只匹配到值的开引号, 其后由扫描器读到闭引号并按 Gson 宽松模式的规则反转义: `\"`, `\\`, `\/`, `\'` 与反斜杠加换行还原为该字符, `\b`, `\f`, `\n`, `\r`, `\t` 还原为控制字符, `\u` 加 4 位十六进制数还原为该 UTF-16 码元 (代理对自然组成一个字符); Gson 会报错的写法 (例如 `\x`, 不完整的 `\u`, 反斜杠加回车) 原样保留. 列表项同样处理. 以 `\\` 结尾的值 (例如 `"images\\"`) 此前被读过头, 一并修正.
+- 引号: 键与值都可以用单引号书写, 键的开引号与闭引号须相同. 单引号只在记号开头 (文本开头, 空白, 或 `{`, `}`, `[`, `]`, `:`, `,`, `;`, `=` 之后) 且其后有闭引号时才开启字符串, 所以未加引号字面量里的撇号 (例如 `Tom's`) 与没有闭引号的单引号仍是普通字符; 某处找不到闭引号后不再为其后的单引号查找, 扫描保持线性. 单引号字符串里的括号不计入深度, 不影响三段剔除与通用词的顶层限定; 单引号字符串内部写的键 (两种引号) 不读; 单引号写的键还须位于扫描器认作键的位置 (后跟冒号, 不在双引号字符串或注释里).
+- 耗时: 约 1 MB 输入的兜底耗时比 P8.2 之后高约 1.4 - 1.9 倍 (数字见 P9.2), 原因是模式的开引号改为 `(["'])` 加反向引用后 ICU 不能再按单个字符快速定位候选起点, 单引号文本里的候选起点也更多; 仍是线性.
+
+剩余差异 (与 Gson 不同, 不算缺口; P9.3 更新):
 
 - 优先级按模式顺序, 不按文件中的出现顺序. 同一字段的规范键与别名同时出现时, Gson 取文件中靠后的一个 (`FuzzyDeserializer` 的 `lastOrNull`), 兜底则后执行的模式覆盖先执行的, 规范键的模式排在最后, 所以总是取规范键. 这是兜底一贯的取舍 (注释 "优先"), P6.2 与 P8.2 新加的模式沿用.
 - 不读取 `node`, `bun`, `agent` 三段 (兜底只还原关键信息).
-- 段名别名 `launch`, `buildInfo` 不记录, 兜底读取后保存时写为 `launchConfig`, `build` (Q12).
-- 字符串值里的转义不还原, 例如 `"a\"b"` 读成 `a\"b` (Q13).
-- 全文匹配的模式仍会命中非顶层位置的同名键: 未知段 (例如自定义的 `extra` 对象) 与 `launchConfig` / `build` 段里的 `name`, `main`, `type` 等, 以及注释里写的键 (Q14).
-- 只认双引号: 兜底的模式一向只匹配双引号写的键与值 (Gson 的宽松模式也接受单引号); P8 的扫描器同样不把单引号当作字符串, 单引号字符串里的括号会计入深度, 可能让其后的顶层键不再算作顶层 (只认顶层的 5 个通用词因此读不到), 或让三段提前结束 (Q15).
+- 全文匹配的模式仍会命中非顶层位置的同名键: 未知段 (例如自定义的 `extra` 对象) 与 `launchConfig` / `build` 段里的 `name`, `main`, `type` 等, 以及注释里写的键 (Q14, 保持现状). P9.2 起这一条只对双引号写的键成立: 单引号写的键只在扫描器认作键的位置读取, 单引号字符串内部的键 (两种引号) 都不读 (T27).
+- 用转义写的键名不识别: 键名按原文匹配, 例如 `"n\u0061me"` (Gson 解码为 `name`) 读不到, 段名 `"l\u0061unch"` 也不被认作 `launch` 段 (Q16).
+- 未加引号的键与字符串值不读: Gson 宽松模式接受 `name: abc` 这类写法, 兜底的模式只匹配加引号的键 (两种引号), 字符串值也须加引号 (数值与布尔值本来不要求引号, 不受影响); 未加引号的段名 (例如 `node: {...}`) 也不被剔除, 段内的同名键会被当成项目配置读取 (Q17).
 
-新差异登记为 Q12 (段名别名写为规范名), Q13 (转义不还原), Q14 (全文匹配命中非顶层位置), Q15 (单引号), 均按推荐项 "保持现状" 先行.
+新差异登记为 Q12 (段名别名写为规范名), Q13 (转义不还原), Q14 (全文匹配命中非顶层位置), Q15 (单引号), 均按推荐项 "保持现状" 先行. P9.3: Q12 / Q13 / Q15 已由 P9 落实 (D13 / D14 / D15), 删去对应的三条, Q14 保持现状; 新登记 Q16 (用转义写的键名), Q17 (未加引号的键与值), 均按推荐项 "保持现状" 先行.
 
 ### B.7 设备结果 (P7)
 
@@ -494,10 +545,12 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q9 | 正则兜底不识别顶层 32 个别名中的 18 个 (`projectName`, `version`, `package`, `main` 的 7 个别名, `iconPath`, `signatureSchemes`, `signature`, `ignoredDirs`, `ignore`, `features`, `feature`, `featureList`; B.6). 只有 Gson 解析失败且 `JsonUtils.repairJson` 也修不好的 `project.json` 才走兜底, 这时用这些别名写的值被忽略, 取默认值 (name 为空时另取目录名). 选项: A 登记为已知差异, 保持现状 (推荐, 已先行; 文档页已写明 "这一还原只识别部分键"); B 补齐其中不与其他段键名重名的 13 个 (`projectName`, `main` 的 7 个, `iconPath`, `signatureSchemes`, `ignoredDirs`, `features`, `featureList`), 往返测试加一组, 约 0.5 天; C 补齐全部 18 个, 其中 `version`, `package`, `signature`, `ignore`, `feature` 是通用词, 要与 Q11 一起按段限定, 约 1 天 | P6.3 / B.6 | A -> B 约 0.5 天, A -> C 约 1 天; 只改 `ProjectConfig.java` 与往返测试, 不返工 P6 | 已决 (2026-11-12 17:40, 维护者选 C "补齐全部 18 个"; 非推荐项, 记为 D9, 由 P8 落实) |
 | Q10 | 正则兜底不识别 `build` 段的规范键 `id`, `number`, `time` (只识别 `buildId` / `build_id` 等), 而打包后写回的 `project.json` 用的正是规范键 (B.6). 所以打包过的项目在 `project.json` 损坏到无法修复时, 兜底还原不出打包信息, 按未打包过处理. 选项: A 保持现状 (推荐, 已先行; 修正文件后恢复); B 加只在 `build` 对象内匹配的模式 (`agent` 段也有 `id`, 不能用全局模式), 约 0.5 天 | P6.3 / B.6 | A -> B 约 0.5 天, 只改 `ProjectConfig.java` 与测试 | 已决 (2026-11-12 17:40, 维护者选 B "加 build 段内匹配"; 非推荐项, 记为 D10, 由 P8 落实) |
 | Q11 | 正则兜底不区分段: 在整段文本里按键名找, 同名键取文本中最后一处. 例如 `node.permissions` (Node.js 运行时的权限) 写在顶层 `permissions` 之后时, 兜底把它当成打包应用的权限清单 (B.6). 选项: A 保持现状 (推荐, 已先行; 只有既有 `node` 段写了 `permissions`, 又损坏到无法修复的文件才会遇到); B 匹配前先剔除 `node`, `bun`, `agent` 三段的文本 (按括号配对), 往返测试加反例, 约 0.5 天 | P6.3 / B.6 | A -> B 约 0.5 天, 只改 `ProjectConfig.java` 与测试 | 已决 (2026-11-12 17:40, 维护者选 B "先剔除三段再匹配"; 非推荐项, 记为 D11, 由 P8 落实) |
-| Q12 | 正则兜底不记录段名别名: 用 `launch` / `buildInfo` 写的段, 兜底读取后保存时写为 `launchConfig` / `build`, 而 Gson 路径保留原写法 (6.7.0 起, 见文档 "保存时的行为"). 只有损坏到无法修复且用段名别名的 `project.json` 会遇到 (B.6). 选项: A 保持现状 (推荐, 已先行; 文档 "键名与读取规则" 已写明); B 扫描器记录顶层段名的原写法, 兜底时交给原键名记录, 往返测试加 2 例, 约 0.25 天 | P8.3 / B.6 | A -> B 约 0.25 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档删去一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
-| Q13 | 正则兜底不还原字符串中的转义: 反斜杠转义 (例如 `\"`) 与 Unicode 转义原样保留, 例如 name 写作 `"a\"b"` 读成 `a\"b`, Gson 会还原. P8 之前的模式即如此 (B.6). 选项: A 保持现状 (推荐, 已先行; 文档已写明); B 兜底读出的字符串与列表项按 JSON 规则反转义, 往返测试加例, 约 0.25 天 | P8.3 / B.6 | A -> B 约 0.25 天, 改变所有字符串字段的兜底结果, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
-| Q14 | 正则兜底的全文匹配仍会命中非顶层位置的同名键: 除 5 个通用词与 `build` 段规范键外, 其余模式在全文中匹配 (T21), 写在未知段 (例如自定义的 `extra` 对象), `launchConfig` / `build` 段或注释里的 `name`, `main`, `type`, `icon`, `permissions` 等会被读取, 同名键取文本中最后一处 (B.6). 选项: A 保持现状 (推荐, 已先行; T21 的理由: 损坏文件的括号层次不可靠, 全部按段限定会在少一个右括号时丢掉其后的顶层键; 文档已写明); B 只把注释换成空格后再匹配 (扫描器已识别注释), 约 0.25 天; C 顶层键全部只认顶层, 约 0.5 天, 代价是括号不配对时其后的顶层键读不到 | P8.2 / P8.3 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
-| Q15 | 正则兜底只认双引号: 兜底的模式一向只匹配双引号写的键与值 (Gson 的宽松模式也接受单引号); P8 的扫描器同样不把单引号当作字符串, 单引号字符串里的括号会计入深度, 可能让其后的顶层键不再算作顶层 (只认顶层的 5 个通用词因此读不到), 或让三段提前结束 (B.6). 选项: A 保持现状 (推荐, 已先行; 单引号写的 `project.json` 在 Gson 宽松模式下通常能读, 很少走到兜底); B 扫描器把单引号也当作字符串 (含转义), 约 0.25 天; C 在 B 的基础上让兜底的模式也接受单引号写的键与值, 约 0.5 天 | P8.2 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改扫描器, `ProjectConfig.java` 与测试 | 已按推荐项先行待确认 (issues-q9q11) |
+| Q12 | 正则兜底不记录段名别名: 用 `launch` / `buildInfo` 写的段, 兜底读取后保存时写为 `launchConfig` / `build`, 而 Gson 路径保留原写法 (6.7.0 起, 见文档 "保存时的行为"). 只有损坏到无法修复且用段名别名的 `project.json` 会遇到 (B.6). 选项: A 保持现状 (推荐, 已先行; 文档 "键名与读取规则" 已写明); B 扫描器记录顶层段名的原写法, 兜底时交给原键名记录, 往返测试加 2 例, 约 0.25 天 | P8.3 / B.6 | A -> B 约 0.25 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档删去一条子条目 | 已决 (2026-11-13 08:10, 维护者选: B 扫描器记录段名原写法; 非推荐项, 记为 D13, 由 P9 落实) |
+| Q13 | 正则兜底不还原字符串中的转义: 反斜杠转义 (例如 `\"`) 与 Unicode 转义原样保留, 例如 name 写作 `"a\"b"` 读成 `a\"b`, Gson 会还原. P8 之前的模式即如此 (B.6). 选项: A 保持现状 (推荐, 已先行; 文档已写明); B 兜底读出的字符串与列表项按 JSON 规则反转义, 往返测试加例, 约 0.25 天 | P8.3 / B.6 | A -> B 约 0.25 天, 改变所有字符串字段的兜底结果, 文档改一条子条目 | 已决 (2026-11-13 08:10, 维护者选: B 按 JSON 规则反转义; 非推荐项, 记为 D14, 由 P9 落实) |
+| Q14 | 正则兜底的全文匹配仍会命中非顶层位置的同名键: 除 5 个通用词与 `build` 段规范键外, 其余模式在全文中匹配 (T21), 写在未知段 (例如自定义的 `extra` 对象), `launchConfig` / `build` 段或注释里的 `name`, `main`, `type`, `icon`, `permissions` 等会被读取, 同名键取文本中最后一处 (B.6). 选项: A 保持现状 (推荐, 已先行; T21 的理由: 损坏文件的括号层次不可靠, 全部按段限定会在少一个右括号时丢掉其后的顶层键; 文档已写明); B 只把注释换成空格后再匹配 (扫描器已识别注释), 约 0.25 天; C 顶层键全部只认顶层, 约 0.5 天, 代价是括号不配对时其后的顶层键读不到 | P8.2 / P8.3 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已决 (2026-11-13 08:10, 维护者选: A 保持现状; 推荐项, 已实施) |
+| Q15 | 正则兜底只认双引号: 兜底的模式一向只匹配双引号写的键与值 (Gson 的宽松模式也接受单引号); P8 的扫描器同样不把单引号当作字符串, 单引号字符串里的括号会计入深度, 可能让其后的顶层键不再算作顶层 (只认顶层的 5 个通用词因此读不到), 或让三段提前结束 (B.6). 选项: A 保持现状 (推荐, 已先行; 单引号写的 `project.json` 在 Gson 宽松模式下通常能读, 很少走到兜底); B 扫描器把单引号也当作字符串 (含转义), 约 0.25 天; C 在 B 的基础上让兜底的模式也接受单引号写的键与值, 约 0.5 天 | P8.2 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改扫描器, `ProjectConfig.java` 与测试 | 已决 (2026-11-13 08:10, 维护者选: C 扫描器与兜底模式都接受单引号; 非推荐项, 记为 D15, 由 P9 落实) |
+| Q16 | 正则兜底不识别用转义写的键名: 键名按原文匹配 (T25), 例如 `"n\u0061me"` (Gson 解码为 `name`) 兜底读不到, 段名 `"l\u0061unch"` 也不被认作 `launch` 段 (T28). 只有损坏到无法修复且用转义写键名的 `project.json` 会遇到. 选项: A 保持现状 (推荐, 已先行; 键名几乎不会写成转义); B 扫描器为每个键记下反转义并清洗后的名称, 兜底改为按这个名称查找键, 不再用正则匹配键名, 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
+| Q17 | 正则兜底不读未加引号的键与字符串值: Gson 宽松模式接受 `name: abc` 这类未加引号的键与值, 兜底的模式只匹配加引号的键 (两种引号), 字符串值也须加引号 (数值与布尔值本来不要求引号, 不受影响); 未加引号的段名 (例如 `node: {...}`) 也不被剔除, 段内的同名键会被当成项目配置读取. 选项: A 保持现状 (推荐, 已先行; 未加引号的写法不是 JSON, 极少见); B 扫描器与模式也接受未加引号的键与值 (按 Gson 的字面量规则), 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
 | Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已决 (维护者 2026-11-12 16:06 在 issues-q8 的选择题, 17:40 在调度会话的选择题均选 A "保持现状", 推荐项, 已实施) |
 | Q21 | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` 的处理 (P7.3, B.3 第 8 行): 打包应用开启了 `launchConfig.runOnBoot`, 但自定义 `permissions` 不含该权限时, 开机不运行也没有提示. 选项: A 打包时 runOnBoot 为 true 就在打包请求里保留该权限 (同 T3, `project.json` 不改, 0 条字符串, 随宿主 APK 到达), 并在打包应用设置页清单缺该权限时停用 "开机时" 开关并说明原因 (1 条字符串 x 11 语言, 随模板插件的 Runtime Kit 到达), 约 3 小时 (推荐); B 只做打包时保留, 约 1 小时, 打包后在设置页打开开关的情况仍不生效也无提示; C 打包页弹窗确认 ("加上并打包 / 仍然打包 / 取消"), 约 3 条字符串 x 11 语言, 约半天, 不自动改清单, 设置页打开开关的情况仍无提示 | P7.3 | A -> B 删去设置页提示与 1 条字符串, 约 0.5 小时; A -> C 约半天 | 已决 (2026-11-12 16:06, 维护者选 A, 推荐项; 记为 D12, 由 P7.3 落实) |
 
@@ -508,7 +561,7 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `docs/issues/ROADMAP.md` | 本文 | 立项 |
 | `app/src/main/java/org/autojs/autojs/project/FuzzyDeserializer.kt` | 读取别名, `OriginalJsonKeyAware` 接口 | P1.2 |
 | `app/src/main/java/org/autojs/autojs/project/LaunchConfig.kt` | 反向别名定义, `applyOriginalJsonKeys` | P1.2 |
-| `app/src/main/java/org/autojs/autojs/project/ProjectConfig.java` | 正则兜底解析, `toJson`, `DEFAULT_PERMISSIONS`; P8 起在剔除三段后的文本上匹配, 按段限定通用词与 `build` 段规范键 | P1.2 / P2.2 / P6.2 / P8.2 |
+| `app/src/main/java/org/autojs/autojs/project/ProjectConfig.java` | 正则兜底解析, `toJson`, `DEFAULT_PERMISSIONS`; P8 起在剔除三段后的文本上匹配, 按段限定通用词与 `build` 段规范键; P9 起模式接受两种引号, 字符串值由扫描器读出并反转义, 记录段名原写法 | P1.2 / P2.2 / P6.2 / P8.2 / P9.2 |
 | `app/src/main/java/org/autojs/autojs/project/BuildInfo.java` | `OriginalJsonKeyAware` 的实现者 (保持可编译) | P1.2 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/LaunchConfigReversedAliasRoundTripTest.kt` | 往返测试 (T2, 48 例; 改用 androidTest 的原因见 P1.1, 原计划的 `app/src/test/java/org/autojs/autojs/project/` 未用; P6 扩展 (b) 组并新增 (e) (f) 组) | P1.1 / P1.2 / P6.1 / P6.2 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/RemoteProjectConfigCloneReversedAliasTest.kt` | `cloneForRemoteRequest` 的反向别名测试 | P1.3 |
@@ -527,12 +580,12 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `app/src/main/java/org/autojs/autojs/theme/preference/ThemeColorServiceSwitchPreference.kt` | 开关基类: `start()` 成功才打开 | P2.4 |
 | `app/src/main/java/org/autojs/autojs/inrt/theme/preference/ForegroundServiceSwitchPreference.kt` | 打包应用的开关 (未改, 行为随基类) | P2.4 |
 | `tools/issue594/device_common.py` | 设备脚本公共部分: 备份原包 (带 md5) 与 `restore` 装回, 启用模板插件, `instrument` 跑回归测试类 | P1.1 / P2.1 / P4.3 |
-| `tools/issue594/issue596_roundtrip_check.py` | #596 往返测试的驱动与修前修后比对; P6 加 `--expect p6-red`, `--save-evidence` 与 `--compare`; P8 加 g / h / i / p 四组, `--expect p8-red` 与性能组的耗时 | P1.1 / P1.2 / P6.1 / P6.2 / P8.1 / P8.2 |
+| `tools/issue594/issue596_roundtrip_check.py` | #596 往返测试的驱动与修前修后比对; P6 加 `--expect p6-red`, `--save-evidence` 与 `--compare`; P8 加 g / h / i / p 四组, `--expect p8-red` 与性能组的耗时; P9 加 j / k / l / m 四组与 `--expect p9-red` | P1.1 / P1.2 / P6.1 / P6.2 / P8.1 / P8.2 / P9.1 |
 | `tools/issue594/issue594_fgs_check.py` | #594 打包, 安装, 开关前台服务与判定 | P2.1 / P2.4 / P2.5 |
-| `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 (P4.1); P5 / P6 各加的条目; P7 的 `fix` 一条 (截图) 与 `improvement` 一条 (runOnBoot); P8.3 把 P6.3 那条 `fix` 改写为最终行为 | P4.1 / P5.4 / P6.3 / P7.5 / P8.3 |
-| `../AutoJs6-Documentation/api/projectConfig.md` | 参考页 "项目配置 (project.json)"; P8.3 改写 "键名与读取规则" 末条 (兜底还原的规则) | P3.2 / P5.4 / P8.3 |
+| `.changelog/lang_*.json` (10 个) 与生成文件 | 6.8.1 `fix` 两条 (P4.1); P5 / P6 各加的条目; P7 的 `fix` 一条 (截图) 与 `improvement` 一条 (runOnBoot); P8.3 把 P6.3 那条 `fix` 改写为最终行为; P9.3 在那条里加上单引号, 另加转义与段名一条 | P4.1 / P5.4 / P6.3 / P7.5 / P8.3 / P9.3 |
+| `../AutoJs6-Documentation/api/projectConfig.md` | 参考页 "项目配置 (project.json)"; P8.3 改写 "键名与读取规则" 末条 (兜底还原的规则); P9.3 把其中转义与段名两条子条目改写为引号, 转义, 段名三条 | P3.2 / P5.4 / P8.3 / P9.3 |
 | `../AutoJs6-Documentation/api/progress.md`, 侧栏与生成产物 | 接入与生成 | P3.3 / P5.4 |
-| `../AutoJs6-Plugin-Offline-Docs/` | 离线文档同步 | P3.3 / P5.4 / P8.3 |
+| `../AutoJs6-Plugin-Offline-Docs/` | 离线文档同步 | P3.3 / P5.4 / P8.3 / P9.3 |
 | `app/src/main/java/org/autojs/autojs/inrt/launch/AssetsProjectLauncher.kt` | 打包应用的项目启动器: 把 `useFeatures` 交给执行配置 | P5.2 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/PackagedAppUseFeaturesDeviceTest.kt` | 按需生产者 (真实模板插件打包带 `useFeatures` 的项目), AutoJs6 内对照运行, 执行配置的断言 (新增) | P5.1 / P5.3 |
 | `tools/issue594/packaged_usefeatures_check.py` | P5 的驱动: 打包, 安装, 启动, 读结果文件判定, 对照 | P5.1 / P5.3 |
@@ -547,6 +600,6 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue594ScreenCaptureProducerDeviceTest.kt` | 按需生产者: 用真实模板插件打出 `capture` (去掉 `FOREGROUND_SERVICE_MEDIA_PROJECTION`), `capturefull` (默认权限), `boot` (去掉 `RECEIVE_BOOT_COMPLETED`, runOnBoot 为 true) 三个包 (新增) | P7.3 / P7.4 / P7.5 |
 | `tools/issue594/q8_capture_check.py` | P7 的驱动: 打包, 核对清单, 安装并启动截图打包应用, 等维护者点授权, 判定 "拒绝 / 授权后正常 / 修前 (授权后失败或崩溃)" | P7.4 / P7.5 |
 | `../AutoJs6-Documentation/api/projectConfig.md`, `api/runtimeApis.md`, `.changelog/lang_*.json` (10 个) 与生成产物 | "缺少权限时的表现" 一节, runOnBoot 与常见问题的补充, 文档站 changelog | P7.5 |
-| `app/src/main/java/org/autojs/autojs/project/ProjectConfigFallbackScanner.java` | 正则兜底的线性扫描器: 剔除顶层 `node`, `bun`, `agent` 三段, 标出键所在的段, `readStringList` 一遍读出列表 (新增, T20) | P8.2 |
-| `app/src/test/java/org/autojs/autojs/project/ProjectConfigFallbackScannerTest.kt` | 上一行的 JVM 单测 (新增, 15 例) | P8.2 |
-| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigFallbackCoverageTest.kt` | 正则兜底与 Gson 的对照: 顶层 18 个别名, `build` 段规范键, 段的反例, 约 1 MB 的输入与耗时 (新增, T24, 53 例) | P8.1 / P8.2 |
+| `app/src/main/java/org/autojs/autojs/project/ProjectConfigFallbackScanner.java` | 正则兜底的线性扫描器: 剔除顶层 `node`, `bun`, `agent` 三段, 标出键所在的段, `readStringList` 一遍读出列表 (新增, T20); P9 加单引号字符串, 键的候选判定, 段名记录, `unescape`, `closingQuoteOf` (T25 - T28) | P8.2 / P9.2 |
+| `app/src/test/java/org/autojs/autojs/project/ProjectConfigFallbackScannerTest.kt` | 上一行的 JVM 单测 (新增, 15 例; P9 加 10 例, 共 25 例) | P8.2 / P9.2 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigFallbackCoverageTest.kt` | 正则兜底与 Gson 的对照: 顶层 18 个别名, `build` 段规范键, 段的反例, 约 1 MB 的输入与耗时 (新增, T24, 53 例); P9 加 j / k / l / m 四组与性能组 2 例, 共 98 例 (T29) | P8.1 / P8.2 / P9.1 / P9.2 |
