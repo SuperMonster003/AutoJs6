@@ -15,11 +15,13 @@ import org.autojs.plugin.pdf.api.PdfErrorCodes
  * Foreground check and second step of the viewer launch (3-Paper PDF roadmap P1.2, D21, protocol "Viewer Sessions"):
  * before `openViewer` the host makes sure Android lets it start an Activity, else `UI_REQUIRES_FOREGROUND` without
  * calling the plugin; after `openViewer` answered with a session, the host resolves the single exported Activity of the
- * plugin package for `PdfActions.VIEWER_ACTIVITY_ACTION` and starts it explicitly with the session token as its only
- * extra. The plugin never starts the Activity itself.
+ * plugin package for the viewer action of its entry ([action]: `PdfActions.VIEWER_ACTIVITY_ACTION`, or
+ * `PdfActions.PACKAGED_VIEWER_ACTIVITY_ACTION` in a packaged app, roadmap D43) and starts it explicitly with the session
+ * token as its only extra. The plugin never starts the Activity itself.
  * zh-CN: 查看器启动的前台判断与第二步 (3-Paper PDF 路线图 P1.2, D21, 协议 "Viewer Sessions" 一节): `openViewer` 之前宿主确认 Android 允许它启动
- * Activity, 否则不调用插件, 直接报 `UI_REQUIRES_FOREGROUND`; `openViewer` 返回会话后, 宿主在插件包内解析 `PdfActions.VIEWER_ACTIVITY_ACTION` 的唯一
- * 导出 Activity, 以显式组件启动, 会话令牌是唯一的 extra. 插件自己从不启动该 Activity.
+ * Activity, 否则不调用插件, 直接报 `UI_REQUIRES_FOREGROUND`; `openViewer` 返回会话后, 宿主在插件包内解析所属入口的查看器 action ([action]:
+ * `PdfActions.VIEWER_ACTIVITY_ACTION`, 打包应用中为 `PdfActions.PACKAGED_VIEWER_ACTIVITY_ACTION`, 路线图 D43) 的唯一导出 Activity, 以显式组件启动,
+ * 会话令牌是唯一的 extra. 插件自己从不启动该 Activity.
  */
 object PdfViewerLauncher {
 
@@ -46,9 +48,16 @@ object PdfViewerLauncher {
         if (!canLaunch(visible, Build.VERSION.SDK_INT, overlays)) throw foregroundRequired()
     }
 
+    /**
+     * The viewer action of the entry [context] binds (signed or packaged, [PdfEntry]).
+     * zh-CN: [context] 所绑定入口 (签名或打包, [PdfEntry]) 的查看器 action.
+     */
+    fun action(context: Context): String = PdfEntry.of(context).viewerAction
+
     /** The single Activity of [packageName] that answers the viewer action, or `PLUGIN_INCOMPATIBLE`. zh-CN: [packageName] 中响应查看器动作的唯一 Activity, 否则为 `PLUGIN_INCOMPATIBLE`. */
     fun resolve(context: Context, packageName: String): ComponentName {
-        val intent = Intent(PdfActions.VIEWER_ACTIVITY_ACTION).apply {
+        val action = action(context)
+        val intent = Intent(action).apply {
             addCategory(Intent.CATEGORY_DEFAULT)
             setPackage(packageName)
         }
@@ -64,13 +73,13 @@ object PdfViewerLauncher {
         }.distinct()
         return components.singleOrNull() ?: throw PdfErrorMapper.failure(
             PdfErrorCodes.PLUGIN_INCOMPATIBLE,
-            if (components.isEmpty()) "$packageName declares no viewer Activity for ${PdfActions.VIEWER_ACTIVITY_ACTION}"
-            else "$packageName declares ${components.size} viewer Activities for ${PdfActions.VIEWER_ACTIVITY_ACTION}",
+            if (components.isEmpty()) "$packageName declares no viewer Activity for $action"
+            else "$packageName declares ${components.size} viewer Activities for $action",
         )
     }
 
     fun intent(context: Context, component: ComponentName, token: String): Intent =
-        Intent(PdfActions.VIEWER_ACTIVITY_ACTION).apply {
+        Intent(action(context)).apply {
             this.component = component
             addCategory(Intent.CATEGORY_DEFAULT)
             putExtra(PdfActions.EXTRA_SESSION_TOKEN, token)

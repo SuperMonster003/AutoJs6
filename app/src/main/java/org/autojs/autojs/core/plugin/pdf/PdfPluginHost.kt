@@ -32,11 +32,13 @@ import org.autojs.plugin.pdf.api.PdfOps
  * `requiresHostVersion` not below the build that ships this module. The binding flags follow the EPUB host plus
  * `BIND_ALLOW_ACTIVITY_STARTS` (D29; effective on API 34+ while the host is visible). Documents, viewer sessions and
  * `run` operations hold a dedicated binding lease until they end; `open`, `run` and `openViewer` are not retried after
- * a `RemoteException`. Contract version 1 has no packaged-app variant (no packaged action or permission, unlike EPUB).
+ * a `RemoteException`. A packaged app binds the separate packaged entry instead ([PdfEntry], roadmap Q145 (b), D43):
+ * `PdfActions.PACKAGED_SERVICE_ACTION` protected by `PdfActions.PACKAGED_PERMISSION`, as the EPUB and XLSX hosts.
  * zh-CN: PDF Binder 契约的宿主封装 (3-Paper PDF 路线图 P1.2, D29, 协议文档): 任何响应 `org.autojs.plugin.PDF` 查询, 带 `pdf` 类别并声明插件权限的包都可
  * 被选中; 插件信息必须带 engine `pdf`, variant `default`, 宿主支持的契约版本, 以及不低于含本模块构建的 `requiresHostVersion`. 绑定 flags 同 EPUB 宿主, 另加
  * `BIND_ALLOW_ACTIVITY_STARTS` (D29; 在 API 34+ 且宿主可见时生效). 文档, 查看器会话与 `run` 操作持有专用绑定租约直到结束; `open`, `run` 与 `openViewer`
- * 遇 `RemoteException` 不重试. 契约版本 1 没有打包应用变体 (不同于 EPUB, 没有打包应用的 action 与权限).
+ * 遇 `RemoteException` 不重试. 打包应用改为绑定单独的打包入口 ([PdfEntry], 路线图 Q145 (b), D43): 由 `PdfActions.PACKAGED_PERMISSION`
+ * 保护的 `PdfActions.PACKAGED_SERVICE_ACTION`, 同 EPUB 与 XLSX 宿主.
  */
 object PdfPluginHost {
 
@@ -46,8 +48,17 @@ object PdfPluginHost {
 
     private val defaultEnabled = PluginDefaultEnabledPolicy.isEnabledByDefault(PdfIds.ENGINE)
 
-    private val host = AidlPluginHost(
-        action = ACTION_PDF,
+    private val signedHost = createHost(PdfEntry.SIGNED)
+
+    private val packagedHost = createHost(PdfEntry.PACKAGED)
+
+    /** Whether [context] belongs to a packaged app (it binds the packaged entry). zh-CN: [context] 是否属于打包应用 (绑定打包入口). */
+    internal fun isPackaged(context: Context): Boolean = PdfEntry.of(context) == PdfEntry.PACKAGED
+
+    private fun hostFor(context: Context): AidlPluginHost<IPdfPlugin> = if (isPackaged(context)) packagedHost else signedHost
+
+    private fun createHost(entry: PdfEntry) = AidlPluginHost(
+        action = entry.serviceAction,
         category = PdfActions.SERVICE_CATEGORY,
         tag = "PdfPluginHost",
         moduleLabel = LABEL,
@@ -56,24 +67,24 @@ object PdfPluginHost {
         infoReader = { proxy -> validatePluginInfo(proxy.getInfo()) },
         defaultEnabled = defaultEnabled,
         allowActivityStarts = true,
-        preBindValidator = { context, service -> validateService(context, service) },
+        preBindValidator = { context, service -> validateService(context, service, entry) },
     )
 
     suspend fun discover(context: Context, packageName: String? = null) = withContext(Dispatchers.IO) {
-        host.discover(context, packageName)
+        hostFor(context).discover(context, packageName)
     }
 
     suspend fun probe(context: Context, packageName: String): PluginInfo = withContext(Dispatchers.IO) {
-        host.probe(context, packageName)
+        hostFor(context).probe(context, packageName)
     }
 
-    fun queryServiceCount(context: Context): Int = host.queryServiceCount(context)
+    fun queryServiceCount(context: Context): Int = hostFor(context).queryServiceCount(context)
 
     /** The capabilities bundle of the selected plugin; failures carry the contract codes like every other call. zh-CN: 所选插件的能力 Bundle; 失败与其他调用一样带契约错误码. */
     suspend fun getCapabilities(context: Context): Bundle = withContext(Dispatchers.IO) {
         val target = selectForCall(context)
         try {
-            host.call(context, target) { proxy -> proxy.getCapabilities() ?: Bundle() }
+            hostFor(context).call(context, target) { proxy -> proxy.getCapabilities() ?: Bundle() }
         } catch (t: Throwable) {
             throw PdfPluginException(PdfErrorMapper.fromThrowable(t, PdfErrorMapper.Phase.OPEN), t)
         }
@@ -186,20 +197,20 @@ object PdfPluginHost {
     private suspend fun discoveryError(context: Context, cause: Throwable): PdfError {
         val mapped = PdfErrorMapper.fromThrowable(cause, PdfErrorMapper.Phase.DISCOVERY)
         if (mapped.code != PdfErrorCodes.PLUGIN_UNAVAILABLE) return mapped
-        val packages = runCatching { host.discover(context).map { it.serviceInfo.packageName }.distinct() }.getOrDefault(emptyList())
+        val packages = runCatching { hostFor(context).discover(context).map { it.serviceInfo.packageName }.distinct() }.getOrDefault(emptyList())
         if (packages.isEmpty() || packages.any { PluginEnableStore.isEnabled(context, it, defaultEnabled) }) return mapped
         return PdfErrorMapper.normalize(PdfErrorCodes.PLUGIN_DISABLED, "PDF plugin is disabled: " + packages.joinToString())
     }
 
     private suspend fun <T> lease(context: Context, target: AidlPluginHost.Discovered, block: (IPdfPlugin) -> T): AidlPluginHost.LeasedCall<T> = try {
-        host.callWithDedicatedBindingLease(context.applicationContext, target, retryOnRemoteException = false, block = block)
+        hostFor(context).callWithDedicatedBindingLease(context.applicationContext, target, retryOnRemoteException = false, block = block)
     } catch (e: PdfPluginException) {
         throw e
     } catch (t: Throwable) {
         throw PdfPluginException(PdfErrorMapper.fromThrowable(t, PdfErrorMapper.Phase.OPEN), t)
     }
 
-    internal suspend fun selectOrThrow(context: Context): AidlPluginHost.Discovered = host.selectOrThrow(
+    internal suspend fun selectOrThrow(context: Context): AidlPluginHost.Discovered = hostFor(context).selectOrThrow(
         context = context,
         engineId = null,
         engine = PdfIds.ENGINE,
@@ -236,17 +247,17 @@ object PdfPluginHost {
         @Suppress("DEPRECATION") capabilities.get(PdfCapabilityKeys.CONTRACT_VERSION),
     )?.toInt() ?: 0
 
-    private fun validateService(context: Context, serviceInfo: ServiceInfo) {
+    private fun validateService(context: Context, serviceInfo: ServiceInfo, entry: PdfEntry) {
         require(serviceInfo.exported && serviceInfo.enabled) { "PDF plugin service is not exported and enabled" }
-        require(serviceInfo.permission == PdfActions.PLUGIN_PERMISSION) { "PDF plugin service must require ${PdfActions.PLUGIN_PERMISSION}" }
+        require(serviceInfo.permission == entry.permission) { "PDF plugin service must require ${entry.permission}" }
         val component = ComponentName(serviceInfo.packageName, serviceInfo.name)
-        require(component in queryContractServices(context, serviceInfo.packageName)) {
+        require(component in queryContractServices(context, serviceInfo.packageName, entry.serviceAction)) {
             "PDF plugin service does not declare the required action and category"
         }
     }
 
-    private fun queryContractServices(context: Context, packageName: String): Set<ComponentName> {
-        val intent = Intent(ACTION_PDF).apply {
+    private fun queryContractServices(context: Context, packageName: String, action: String): Set<ComponentName> {
+        val intent = Intent(action).apply {
             addCategory(PdfActions.SERVICE_CATEGORY)
             addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
             setPackage(packageName)

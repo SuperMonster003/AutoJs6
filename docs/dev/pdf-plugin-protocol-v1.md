@@ -33,6 +33,7 @@ passed as an input descriptor, so no Binder call carries more than `MAX_OPTIONS_
 | Permission | the signature permission `org.autojs.permission.PLUGIN`, declared by the service |
 | `PluginInfo.engine` / `variant` | `pdf` / `default` (`PdfIds.ENGINE`, `VARIANT_DEFAULT`) |
 | Viewer Activity | exported, action `org.autojs.plugin.PDF_VIEWER_OPEN`, extra `org.autojs.plugin.pdf.extra.SESSION_TOKEN` |
+| Packaged apps | separate entry appended to version 1 (roadmap Q145 (b), D43, as the EPUB and XLSX contracts): service action `org.autojs.plugin.PDF_PACKAGED` with category `pdf` (`PdfActions.PACKAGED_SERVICE_ACTION`), viewer action `org.autojs.plugin.PDF_PACKAGED_VIEWER_OPEN` (`PACKAGED_VIEWER_ACTIVITY_ACTION`), both protected by the normal permission `org.autojs.plugin.pdf.permission.RUNTIME` (`PACKAGED_PERMISSION`) the plugin defines |
 | Minimum host | `requiresHostVersion` of the plugin; the host refuses a plugin below its own `PdfIds.REQUIRED_HOST_VERSION_CODE` floor (6641 while 6.8.1 is in development, written back at roadmap P5.4; see "Minimum host build" below) |
 
 Before binding, the host requires an exported and enabled service in the candidate package that declares the plugin
@@ -44,6 +45,30 @@ which package the host binds (`PLUGIN_DISABLED` when it is switched off).
 
 Documents and viewer sessions keep a dedicated binding lease until they close. `open`, `run` and `openViewer` are not
 retried after a `RemoteException`.
+
+### Packaged apps (P5.5)
+
+AutoJs6 itself holding `org.autojs.permission.PLUGIN` binds the signed entry above. Every other application (a packaged
+app carrying the runtime, or AutoJs6 without that permission) binds the packaged entry instead: the host requires the
+packaged service to declare `PACKAGED_PERMISSION` and answer `PACKAGED_SERVICE_ACTION` plus `pdf`, and starts the viewer
+through the packaged viewer action (`PdfEntry`, `PdfViewerLauncher.action`). The host manifest requests
+`PACKAGED_PERMISSION` and lists both packaged intents in `<queries>`, so packaged apps built from it inherit them; the
+packaged request adds the permission to the app manifest for a Rhino project always, for a Node.js project that may
+read files and for a Bun project granted `pdf.control` (D45, Q150 (a), `RemoteApkBuildRequestPreparer`). File access
+does not change (D7): the runtime of a packaged app opens every path itself and passes descriptors.
+
+In the plugin, the packaged service is a second exported service (a subclass of the signed one, both sharing one engine
+per process: render pool 2, `MAX_DOCUMENTS_PER_HOST` per caller process) and the packaged viewer an `activity-alias` of
+the viewer Activity that handles both viewer actions alike (the session token stays the credential). The packaged
+service checks on every call that its caller holds `PACKAGED_PERMISSION` (the plugin's own uid passes), and every
+document, viewer session and operation it returns serves only the uid that created it; other callers get
+`PERMISSION_DENIED` (D44). Callers are keyed by uid, pid and entry, and the temporary directory of a packaged caller is
+`cache/pdf/k<uid>-<pid>/`. Besides the death of the callback Binder, a sweeper checks every 60 s with `kill(pid, 0)`
+the callers that hold documents or operations; only `ESRCH` counts as death, upon which their operations are cancelled,
+their documents closed, their temporary directory removed and their viewer sessions detached. `onUnbind` of a service
+closes only the callers of its own entry. The literals were appended to version 1 without changing
+`CONTRACT_VERSION`: a plugin without the packaged entry simply stays invisible to packaged apps, which then get
+`PLUGIN_UNAVAILABLE`.
 
 ## V1 Binder Surface
 
@@ -208,8 +233,9 @@ The completion bundle carries `pageCount`, `sizeBytes` and, when something was s
 1. The host checks that it is in the foreground (else `UI_REQUIRES_FOREGROUND`, without calling the plugin) and calls
    `openViewer` with the source, `displayName`, `password`, the start `page` and an optional `keyword` to search for.
 2. The plugin duplicates the source, mints a random token and returns the session; `getState` carries it as `token`.
-3. The host resolves the single exported Activity of the plugin package for `VIEWER_ACTIVITY_ACTION` and starts it
-   with an explicit component and the token as its only extra (`FLAG_ACTIVITY_NEW_TASK` when the host context is not
+3. The host resolves the single exported Activity of the plugin package for the viewer action of its entry
+   (`VIEWER_ACTIVITY_ACTION`, or `PACKAGED_VIEWER_ACTIVITY_ACTION` in a packaged app) and starts it with an explicit
+   component and the token as its only extra (`FLAG_ACTIVITY_NEW_TASK` when the host context is not
    an Activity). The Activity claims the session by its token; a session not claimed within
    `VIEWER_CLAIM_TIMEOUT_MS` closes with reason `timeout`.
 
@@ -289,7 +315,9 @@ negotiate. The Maven library version (`autojs6-pdf-api` 1.0.0) is independent of
 Before the first release, `displayNames` (merge) and `javaScript` with `DEFAULT_JAVA_SCRIPT` (fromHtml) were added to
 version 1 in place (plugin roadmap appendix D Q60): no plugin or host with the earlier keys was published, so there is
 no version 2 and no negotiation branch for them; the re-issued `pdf-api.aar` carries both keys. A reader that does not
-know them ignores them like any unknown key.
+know them ignores them like any unknown key. The packaged entry literals `PACKAGED_SERVICE_ACTION`,
+`PACKAGED_PERMISSION` and `PACKAGED_VIEWER_ACTIVITY_ACTION` were appended to version 1 the same way (roadmap Q145 (b),
+D43); a host binds the packaged entry only from a packaged app, so no negotiation is involved.
 
 ## Host Client (P1.2)
 
@@ -299,8 +327,8 @@ The host side lives in `org.autojs.autojs.core.plugin.pdf`.
   (`preBindValidator` for the service, `validatePluginInfo` for engine, variant, contract version and minimum host),
   the binding flags of `EpubPluginHost` plus `allowActivityStarts` (D29: on API 34 and newer a visible host lets the
   plugin raise its own screens, such as a permission page; appendix D Q21). It offers `discover`, `probe`,
-  `queryServiceCount`, `getCapabilities`, `peer`, `openDocument`, `startRun` and `openViewer`. Version 1 has no
-  packaged-app variant: a packaged script finds no PDF service and gets `PLUGIN_UNAVAILABLE`. `open`, `run` and
+  `queryServiceCount`, `getCapabilities`, `peer`, `openDocument`, `startRun` and `openViewer`. It keeps one
+  `AidlPluginHost` per entry and picks it with `PdfEntry` ("Packaged apps (P5.5)"). `open`, `run` and
   `openViewer` bind on a dedicated lease without the `RemoteException` retry; a document or operation that answers
   after its caller gave up is closed or cancelled at once. `peer` negotiates the contract version
   (`PdfPeer.negotiate`) and reads `pdfFeatures`; every request is stamped with the negotiated version and every answer

@@ -19,6 +19,9 @@ class PdfContractTest {
         assertEquals("org.autojs.permission.PLUGIN", PdfActions.PLUGIN_PERMISSION)
         assertEquals("org.autojs.plugin.PDF_VIEWER_OPEN", PdfActions.VIEWER_ACTIVITY_ACTION)
         assertEquals("org.autojs.plugin.pdf.extra.SESSION_TOKEN", PdfActions.EXTRA_SESSION_TOKEN)
+        assertEquals("org.autojs.plugin.PDF_PACKAGED", PdfActions.PACKAGED_SERVICE_ACTION)
+        assertEquals("org.autojs.plugin.pdf.permission.RUNTIME", PdfActions.PACKAGED_PERMISSION)
+        assertEquals("org.autojs.plugin.PDF_PACKAGED_VIEWER_OPEN", PdfActions.PACKAGED_VIEWER_ACTIVITY_ACTION)
 
         assertEquals("three-paper-pdf", PdfIds.PLUGIN_ID)
         assertEquals("pdf", PdfIds.ENGINE)

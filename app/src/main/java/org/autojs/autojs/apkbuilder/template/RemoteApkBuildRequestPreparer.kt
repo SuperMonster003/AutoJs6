@@ -46,6 +46,7 @@ import org.autojs.plugin.apkbuilder.template.ApkBuilderTemplateProtocol
 import org.autojs.plugin.apkbuilder.template.TypeScriptBuildStagingCipher
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.opencv.api.OpenCvPluginContract
+import org.autojs.plugin.pdf.api.PdfActions
 import org.autojs.plugin.nodejs.api.NodeJsPluginActions
 import java.io.Closeable
 import java.io.File
@@ -210,7 +211,10 @@ object RemoteApkBuildRequestPreparer {
             // 只改动打包请求, project.json 保持原样 (issue #594, docs/issues/ROADMAP.md T3).
             // 设为开机运行的项目以同样方式保留 RECEIVE_BOOT_COMPLETED (Q8, D12).
             remoteConfig.setPermissions(RuntimeRequiredPermissions.withRequired(remoteConfig.permissions, remoteConfig.launchConfig.isRunOnBoot))
-            if (requiresNodeRuntime(projectConfig, source)) {
+            val nodeRuntime = requiresNodeRuntime(projectConfig, source)
+            val bunRuntime = requiresBunRuntime(projectConfig, source)
+            var nodeFilesAllowed = false
+            if (nodeRuntime) {
                 remoteConfig.setLibs((remoteConfig.libs + ApkBuildLibrary.NODEJS_RUNTIME.label).distinct())
                 val shellManifest=org.autojs.autojs.engine.NodeBridgePermissionManifest.fromJsonSources(projectConfig.toJson(false),File(source,"package.json").takeIf { it.isFile }?.readText())
                 remoteConfig.setPermissions((remoteConfig.permissions + shellManifest.androidPermissions.filter {
@@ -245,9 +249,10 @@ object RemoteApkBuildRequestPreparer {
                 if (!shellManifest.enforced || org.autojs.autojs.engine.NodeBridgePermissionManifest.missingCapabilities(
                         shellManifest.permissions, listOf(org.autojs.autojs.engine.NodeBridgePermissionManifest.FILES)).isEmpty()) {
                     remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
+                    nodeFilesAllowed = true
                 }
             }
-            if (requiresBunRuntime(projectConfig, source)) {
+            if (bunRuntime) {
                 org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.validatePackagedCapabilities(projectConfig.bunConfig?.hostCapabilities.orEmpty())
                 val deviceCapabilities = org.autojs.autojs.engine.BunAutomationBridge.nodeCapabilities(projectConfig.bunConfig?.hostCapabilities.orEmpty())
                 val devicePermissions = org.autojs.autojs.engine.NodeBridgePermissionManifest.fromDeclaredCapabilities(deviceCapabilities).androidPermissions.filter {
@@ -275,6 +280,9 @@ object RemoteApkBuildRequestPreparer {
                 if (org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.XLSX_CONTROL in projectConfig.bunConfig?.hostCapabilities.orEmpty()) {
                     remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
                 }
+            }
+            if (requiresPdfPackagedPermission(nodeRuntime, nodeFilesAllowed, bunRuntime, projectConfig.bunConfig?.hostCapabilities.orEmpty())) {
+                remoteConfig.setPermissions((remoteConfig.permissions + PdfActions.PACKAGED_PERMISSION).distinct())
             }
             typeScriptPlan = TypeScriptApkBuildCompiler.prepare(
                 context = appContext,
@@ -507,6 +515,28 @@ object RemoteApkBuildRequestPreparer {
             )
         }
     }
+
+    /**
+     * Whether a packaged request receives the normal permission of the packaged 3-Paper PDF entry
+     * (`PdfActions.PACKAGED_PERMISSION`, 3-Paper PDF roadmap D45). A Node.js project receives it when it may read files
+     * ([nodeFilesAllowed]: the `files` capability is declared or capabilities are not enforced, as the xlsx module), a
+     * Bun project when its `hostCapabilities` grant `pdf.control`, and a Rhino project (neither Node.js nor Bun) always,
+     * so a packaged Rhino app can use `pdf` without editing `project.json` (Q150 (a)). Only the request changes; a custom
+     * `permissions` list in project.json stays as written.
+     *
+     * zh-CN: 打包请求是否获得 3-Paper PDF 打包入口的普通权限 (`PdfActions.PACKAGED_PERMISSION`, 3-Paper PDF 路线图 D45).
+     * Node.js 项目在可以读文件时获得 ([nodeFilesAllowed]: 声明了 `files` 能力或未强制能力, 同 xlsx 模块), Bun 项目在
+     * `hostCapabilities` 授予 `pdf.control` 时获得, Rhino 项目 (既非 Node.js 也非 Bun) 始终获得, 这样打包的 Rhino 应用
+     * 不必修改 `project.json` 就能使用 `pdf` (Q150 (a)). 只改动打包请求, project.json 中自定义的 `permissions` 清单保持原样.
+     */
+    internal fun requiresPdfPackagedPermission(
+        nodeRuntime: Boolean,
+        nodeFilesAllowed: Boolean,
+        bunRuntime: Boolean,
+        bunHostCapabilities: Collection<String>,
+    ): Boolean = (!nodeRuntime && !bunRuntime) ||
+        (nodeRuntime && nodeFilesAllowed) ||
+        (bunRuntime && org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.PDF_CONTROL in bunHostCapabilities)
 
     internal fun hasLegacyEmbeddedNodeLibrary(libraries: List<String>): Boolean = libraries.any { selected ->
         val normalized = selected.trim()
