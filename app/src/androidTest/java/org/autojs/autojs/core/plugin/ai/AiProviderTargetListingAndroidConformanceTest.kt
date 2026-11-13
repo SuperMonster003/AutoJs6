@@ -14,14 +14,9 @@ import org.autojs.autojs.core.accessibility.node.NodeLifecycle
 import org.autojs.autojs.core.accessibility.node.default
 import org.autojs.autojs.core.accessibility.node.release
 import org.autojs.autojs6.BuildConfig
-import org.autojs.plugin.ai.common.api.AiCommonLimits
 import org.autojs.plugin.ai.common.api.AiDataLocality
 import org.autojs.plugin.ai.common.api.AiValidation
-import org.autojs.plugin.ai.provider.api.AiProviderCapabilities
-import org.autojs.plugin.ai.provider.api.AiProviderLimits
-import org.autojs.plugin.ai.provider.api.AiProviderMimeType
 import org.autojs.plugin.ai.provider.api.AiTargetInfo
-import org.autojs.plugin.ai.provider.api.AiVisionCapabilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -91,7 +86,7 @@ class AiProviderTargetListingAndroidConformanceTest {
                     snapshot = initial,
                     pinnedProvider = pinned,
                     environment = environment(),
-                    hostCapabilities = hostCapabilities(),
+                    hostCapabilities = AiProviderConformanceHost.capabilities,
                     options = AiProviderTargetListingRunOptions(
                         enabled = true,
                         pageSize = 1,
@@ -274,7 +269,7 @@ class AiProviderTargetListingAndroidConformanceTest {
                     snapshot = initial,
                     pinnedProvider = pinned,
                     environment = environment(),
-                    hostCapabilities = hostCapabilities(),
+                    hostCapabilities = AiProviderConformanceHost.capabilities,
                     options = AiProviderTargetListingRunOptions(
                         enabled = true,
                         pageSize = 1,
@@ -668,7 +663,7 @@ class AiProviderTargetListingAndroidConformanceTest {
             AiProviderHandshakeRequest(
                 snapshot = initial,
                 environment = environment(),
-                hostCapabilities = hostCapabilities(),
+                hostCapabilities = AiProviderConformanceHost.capabilities,
                 options = AiProviderHandshakeOptions(
                     enabled = true,
                     timeoutMillis = HANDSHAKE_TIMEOUT_MILLIS,
@@ -714,32 +709,6 @@ class AiProviderTargetListingAndroidConformanceTest {
         hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
         currentAbi = Build.SUPPORTED_ABIS.firstOrNull(),
         releaseBuild = false,
-    )
-
-    /**
-     * The capabilities the production host declares (`AndroidAiPluginAskRunner.HOST_CAPABILITIES`). A target is
-     * admitted only when its capability IDs and limits stay within the negotiated capabilities, so a narrower test
-     * declaration rejects real targets that advertise vision or persistent sessions as `TARGET_DESCRIPTOR_MISMATCH`.
-     */
-    private fun hostCapabilities() = AiProviderCapabilities(
-        vision = AiVisionCapabilities(),
-        supportsStreaming = true,
-        supportsReasoning = true,
-        supportsTools = true,
-        supportsStructuredJson = true,
-        supportsUsage = true,
-        maximumMessages = AiProviderLimits.MAX_MESSAGES,
-        maximumContentParts = AiProviderLimits.MAX_CONTENT_PARTS,
-        maximumToolDefinitions = AiProviderLimits.MAX_TOOL_DEFINITIONS,
-        maximumContextBytes = AiProviderLimits.MAX_TOTAL_INPUT_BYTES,
-        maximumOutputBytes = AiProviderLimits.MAX_STREAMING_OUTPUT_BYTES,
-        maximumToolRounds = AiProviderLimits.MAX_TOOL_ROUNDS,
-        maximumOutstandingToolCalls = AiProviderLimits.MAX_OUTSTANDING_TOOL_CALLS,
-        maximumRequestDescriptors = AiCommonLimits.MAX_DESCRIPTORS_PER_REQUEST,
-        maximumSessionDescriptors = AiCommonLimits.MAX_DESCRIPTORS_PER_SESSION,
-        acceptedTextMimeTypes = listOf(AiProviderMimeType.PLAIN, AiProviderMimeType.JSON),
-        acceptedSchemaMimeTypes = listOf(AiProviderMimeType.JSON),
-        supportsPersistentSessions = true,
     )
 
     private fun namedThreadFactory(name: String) = java.util.concurrent.ThreadFactory { runnable ->

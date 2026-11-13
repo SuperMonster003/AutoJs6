@@ -335,11 +335,11 @@ APK assembly pass.
 | D8 parity for default/static interface methods, missing libraries, and device boot libraries | Current local compiler versus production plugin | PENDING |
 | AAR normalization and resource behavior | Current local path versus production plugin | PENDING |
 | Cold/warm latency, host/provider RSS, output size, FDs, and temporary storage | Representative physical devices | PENDING |
-| AI exact-component metadata, V2 target catalog, selection, and session positive path | Dedicated debug conformance install with explicit serial, signer/hash preflight, per-method result, and reversible cleanup | V2 JVM/static gates pass; PARTIAL, one 2026-11-13 API 33/x86_64 emulator cell (P9.0) passed the fake-provider listing, the real 3-Stone AI 1.7.0 three-target listing, and default-target persistence across a plugin restart, with no session or real model; the older dated device cells predate the final target-catalog wire and do not count as current V2 runtime evidence |
+| AI exact-component metadata, V2 target catalog, selection, and session positive path | Dedicated debug conformance install with explicit serial, signer/hash preflight, per-method result, and reversible cleanup | V2 JVM/static gates pass; PARTIAL, one 2026-11-13 API 33/x86_64 emulator cell (P9.0) passed the fake-provider listing, the real 3-Stone AI 1.7.0 three-target listing, and default-target persistence across a plugin restart, with no session or real model; one 2026-11-14 API 33/x86_64 emulator cell (P9.0b) passed the fake-provider handshake and normal session with the production host declaration and the negotiated V2.1 protocol; the older dated device cells predate the final target-catalog wire and do not count as current V2 runtime evidence |
 | AI public production `ai.ask` positive path | Real signed provider release, real model, public Rhino entry, exact component/provider/model selector, artifact/device hash match, reversible cleanup | PARTIAL, one API 31/arm64-v8a App Debug non-streaming one-shot method; no release-host or API matrix |
 | AI public conformance `ai.stream` positive path | Public Rhino entry, exact test-only fake component/provider/model selector, normalized chunk/delta/done aggregation beyond eight initial credits, and reversible cleanup | PARTIAL, one naturally completed API 31/arm64-v8a App Debug method; public active cancel/engine stop remain JVM-only and no real provider/model stream ran |
 | AI public conformance `ai.chat` positive path | Public Rhino entry, exact test-only fake component/provider/model selector, exact normalized 12-key response, one terminal, and reversible cleanup | PARTIAL, one naturally completed API 31/arm64-v8a App Debug method; no real provider/model, device failure/cancel path, release host, or matrix |
-| AI conformance provider normal and hostile Binder corpus | API 24, 28, 34, 36 | PARTIAL, API 31 only: seven H1 methods plus two H2 methods cover completion/tool descriptors, ordering, sequence, descriptor reference, bounded duplicate terminal, cancel-after-start, one isolated wrong UID, and one provider death; deterministic Android no-credit and update/disable/uninstall lifecycle remain pending |
+| AI conformance provider normal and hostile Binder corpus | API 24, 28, 34, 36 | PARTIAL, API 31 plus one 2026-11-14 API 33/x86_64 emulator cell (P9.0b) that passed the same methods: seven H1 methods plus two H2 methods cover completion/tool descriptors, ordering, sequence, descriptor reference, bounded duplicate terminal, cancel-after-start, one isolated wrong UID, and one provider death; deterministic Android no-credit and update/disable/uninstall lifecycle remain pending |
 | AI streaming backpressure and tool turns under provider/host death | API 24, 28, 34, 36 | PARTIAL, API 31 normal session and public Rhino fake stream crossed 8 initial credits, a tool callback was rejected without execution, and one provider kill followed a chunk whose credit was causally replenished; real tool turns, host death, and the matrix remain pending |
 | Provider-native response compatibility | Each proposed migrated provider | PENDING, no V2 device-matrix claim |
 
@@ -559,6 +559,131 @@ content: the methods loaded no native model, never called `openSession`, and
 ran no generation, so they say nothing about active sessions across a default
 change. It was not a soak, an API/ABI matrix, a physical-device run, or a
 package update/uninstall test, and it makes no real-model compatibility claim.
+
+### API 33 AI P9.0b Shared Host Declaration For The Fake-Provider Classes
+
+P9.0 aligned the host capabilities of `AiProviderTargetListingAndroidConformanceTest`
+with production, but `AiProviderAndroidConformanceTest` and
+`AiProviderSessionAndroidConformanceTest` still sent their own narrow copy: no
+vision, no persistent sessions, 128 messages, 256 content parts, 32 tool
+definitions, 2 MiB of context and of output, 8 tool rounds, and 16 outstanding
+tool calls. The production declaration is `HOST_CAPABILITIES` of the
+file-private class `ProcessAiPluginAskRunner` in `AndroidAiPluginAskRunner.kt`
+(the P9.0 text above names it after the file). It declares vision, persistent
+sessions, and the `AiProviderLimits` / `AiCommonLimits` bounds.
+
+Both classes talk only to the test-only fake provider
+(`org.autojs.plugin.ai.provider.fake`); 3-Stone AI is installed beside it but
+never contacted. Negotiation takes the minimum of each limit and the AND of
+each flag, so against the fake provider (32 messages, 64 parts, 16 tool
+definitions, 256 KiB context, 48 KiB output, 16 tool rounds, 8 outstanding
+calls, vision, no persistent sessions) the narrow copy differed from production
+in two negotiated fields only: vision was dropped, and the tool-round limit was
+8 instead of 16. The session requests set their own options and carry no image,
+and the handshake method asserted only streaming, tools, and usage, so the
+declaration alone was not expected to change any result.
+
+All three classes now read one declaration,
+`AiProviderConformanceHost.capabilities` in the androidTest source set. It reads
+the private production constant reflectively (debug builds are not minified)
+instead of copying it, so the conformance classes cannot drift from production
+again; if the class or the constant is renamed or moved, every case fails with
+a message naming both. The handshake method additionally asserts that the
+negotiated capabilities keep vision and 16 tool rounds, which the narrow copy
+could not reach.
+
+The 2026-11-14 runs (roadmap item P9.0b) changed one thing at a time. With the
+unchanged classes, 11 of the 12 fake-provider methods of the two classes failed.
+A second instrumentation that only switched all three classes to the shared
+declaration failed the same 11 methods with the same messages, which confirms
+that the declaration did not cause them. The failures came from two test
+assumptions that later host commits had made stale:
+
+1. The handshake method expected the provider-level metadata `ON_DEVICE`
+   locality and `NONE` credential mode. Since `4d267a2fdc` (V2 target catalog)
+   the fake provider publishes remote targets beside its local ones and
+   declares `HYBRID` locality and `PLUGIN_MANAGED` credentials, so the method
+   failed with `expected:<1> but was:<3>`. It now expects `HYBRID` and
+   `PLUGIN_MANAGED`.
+2. The session class built its open requests (`hostileRequest`,
+   `descriptorRequest`) with a fixed `protocolVersion = PROTOCOL_V2`. Since
+   `b51184ebe5` (V2.1 image inputs) the host range is V2 to V2.1 and the fake
+   provider negotiates V2.1, so `AiProviderSession` rejected every open request
+   before dispatch as `TRANSCRIPT_REJECTED` / `PLAN_REQUEST_MISMATCH`: nine
+   methods reported that failure instead of their own terminal, and the stalled
+   method reported that its session never started. The production host sends
+   the pinned version (`plan.pinnedProvider.protocolVersion`); the requests now
+   send `pinned.protocolVersion` as well. The descriptor-owner method opens no
+   session and passed in every run.
+
+Neither is a host or plugin defect: production already sends the negotiated
+version, and the fake metadata is the intended V2 catalog. No production code
+changed.
+
+| Method | Unchanged classes | Shared declaration only | Shared declaration and both corrections |
+| --- | --- | --- | --- |
+| Handshake `exactComponentHandshakeDecodesAndPinsFakeProviderMetadata` | FAIL, locality `expected:<1> but was:<3>` | FAIL, same | PASS, vision kept, 16 tool rounds |
+| Session `exactComponentSessionStreamsPastInitialCreditsFromRequestDescriptor` | FAIL, `PLAN_REQUEST_MISMATCH` | FAIL, same | PASS |
+| Session `callbackDescriptorOwnerEnforcesExactLengthProducerErrorsAndIdempotentClose` | PASS | PASS | PASS |
+| Session `completionDescriptorIsMaterializedAcrossProcess` | FAIL, `PLAN_REQUEST_MISMATCH` | FAIL, same | PASS |
+| Session `duplicateTerminalPublishesOnlyOneSettledOutcome` | FAIL, expected `CALLBACK_OUT_OF_ORDER` | FAIL, same | PASS |
+| Session `chunkBeforeStartFailsClosedAfterInitialCreditCommit` | FAIL, expected `CALLBACK_MALFORMED` | FAIL, same | PASS |
+| Session `invalidCompletionDescriptorReferenceFailsClosedOnce` | FAIL, expected `CALLBACK_MALFORMED` | FAIL, same | PASS |
+| Session `sequenceGapFailsClosedOnce` | FAIL, expected `CALLBACK_MALFORMED` | FAIL, same | PASS |
+| Session `toolDescriptorIsOwnedThenRejectedWithoutExecution` | FAIL, expected `TOOLS_UNSUPPORTED` | FAIL, same | PASS |
+| Session `stalledSessionCanBeCancelledAfterStartAndReleasesOwner` | FAIL, session did not start | FAIL, same | PASS |
+| Session `callbackFromIsolatedProviderUidIsRejectedAndReleasesOwner` | FAIL, expected `CALLBACK_UID_MISMATCH` | FAIL, same | PASS |
+| Session `providerProcessDeathAfterStartedPublishesOneBinderDiedAndReleasesOwner` | FAIL, expected `BinderDied` | FAIL, same | PASS |
+| Class totals | handshake 0/1, session 1/11 | handshake 0/1, session 1/11 | handshake 1/1 in 0.59 s, session 11/11 in 6.445 s |
+| Listing `exactComponentTargetListingRevalidatesAndCollectsAllFakeModels` | PASS, 0.543 s | PASS, 0.815 s | PASS, 0.715 s |
+| No-argument runs of the three classes | 3/3, 1/1, 11/11 skipped | 3/3, 1/1, 11/11 skipped | 3/3, 1/1, 11/11 skipped |
+| Real 3-Stone AI listing (P9.0 method) | PASS, 2.452 s | not run (`--case fake`) | PASS, 1.451 s, the same three model IDs as P9.0 |
+| Real 3-Stone AI default target (P9.0 method) | FAIL, manager Activity launch timeout while a parallel Gradle build loaded the host machine; the stored file still named the chosen target | not run (`--case fake`) | PASS, 22.474 s, `local:litertlm.262da7cd85da5620a24df1c666660541` to `local:litertlm.ef0447e5515a106454956302ccaa6d6a`, stored file `v1` and the chosen target |
+| Preflight and post-cleanup absence | 4 packages with zero installed-user rows, 12/12 external paths absent, four uninstalls `Success` | same | same |
+
+The runs used a `-read-only -no-snapshot -no-window` instance of the API 33
+`x86_64` AVD on `emulator-5964` (`ro.serialno` `EMULATOR37X2X13X0`); the first
+run passed `--reset-emulator-packages` to remove the preinstalled host and
+instrumentation. The host App Debug (6.8.1, versionCode 6640), the three App
+Debug instrumentations, and the fake provider were built in an isolated clone of
+host `7fafdb8e49`; the real plugin was the 1.7.0 development Debug build of
+plugin commit `25e60eb` (versionCode 341), built from a clean export. All APKs
+verified with APK Signature Scheme v2 and certificate SHA-256
+`2e64822e13a6c80c12e1c4b47e8fb32d1e9334526289da75777b7a79145de4b8`, and each
+artifact SHA-256 matched the installed `base.apk`:
+
+- Host: `ba93f7d8bd9a41a13e7b95074c3c3841f495c8488078e9d1c9d141e584b95112`.
+- Instrumentation, unchanged classes: `047594eab8400d549377ded2c701481d6cdddc85ee3e1683158c0d202b9c99e6`.
+- Instrumentation, shared declaration only: `3a92be3e094fecf32b73909284c3ee6655bb62051821754d1a90dbcfdfa02f0b`.
+- Instrumentation, final: `19b38f493d2ff718d4dd557e2b97b95117ae494006e537aa55bcf594f2105104`.
+- Real plugin: `34b8c5745d1e72a7f4fa6397094685646223bcd3756cfd89e3becc3b0e2ee8ad`.
+- Fake provider: `7b2b674d379dc6efac7967f4b1eadff2226ef1b4b6cb55b2aa4da52a6e42f88c` (the same artifact as P9.0).
+
+The outer transaction `tools/ai-provider/real_plugin_target_gate.py` now runs
+these classes too. With `--fake-apk` it runs the handshake class, the session
+class, and the fake listing method with their opt-in arguments while the real
+plugin is installed, printing one line per method and one per class; its
+no-argument step runs all three classes and requires every method to be skipped
+by its assumption. `--case fake` runs only the fake-provider cases and the
+no-argument step:
+
+```text
+py -3.12 -I tools/ai-provider/real_plugin_target_gate.py -s emulator-5964 --reset-emulator-packages --host-apk HOST.apk --test-apk TEST.apk --plugin-apk PLUGIN.apk --fake-apk FAKE.apk
+py -3.12 -I tools/ai-provider/real_plugin_target_gate.py -s emulator-5964 --case fake --host-apk HOST.apk --test-apk TEST.apk --plugin-apk PLUGIN.apk --fake-apk FAKE.apk
+```
+
+The class-level entries it adds are:
+
+```text
+adb -s emulator-5964 shell am instrument -w -r -e autojs.aiProvider.conformance.enabled true -e class org.autojs.autojs.core.plugin.ai.AiProviderAndroidConformanceTest org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5964 shell am instrument -w -r -e autojs.aiProvider.session.conformance.enabled true -e class org.autojs.autojs.core.plugin.ai.AiProviderSessionAndroidConformanceTest org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Every opt-in method of the three classes ran; none needs a real model or an
+online request. This is one narrow **PARTIAL** emulator cell. The session
+methods exercise the fake provider only, so they say nothing about a 3-Stone AI
+session, a real model, or a real AI service, and the run was not a soak, an
+API/ABI matrix, a physical-device run, or a package update/uninstall test.
 
 ### API 31 AI Partial Evidence
 

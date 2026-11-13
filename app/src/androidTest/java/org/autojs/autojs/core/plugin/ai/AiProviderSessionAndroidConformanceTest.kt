@@ -13,10 +13,8 @@ import org.autojs.plugin.ai.provider.api.AiContentPart
 import org.autojs.plugin.ai.provider.api.AiGenerationOptions
 import org.autojs.plugin.ai.provider.api.AiMessage
 import org.autojs.plugin.ai.provider.api.AiMessageRole
-import org.autojs.plugin.ai.provider.api.AiProviderCapabilities
 import org.autojs.plugin.ai.provider.api.AiProviderCapabilityId
 import org.autojs.plugin.ai.provider.api.AiProviderMimeType
-import org.autojs.plugin.ai.provider.api.AiProviderProtocol
 import org.autojs.plugin.ai.provider.api.AiProviderRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -106,7 +104,7 @@ class AiProviderSessionAndroidConformanceTest {
                     request = request,
                     requestDescriptors = requestDescriptors,
                     environment = environment(),
-                    hostCapabilities = hostCapabilities(),
+                    hostCapabilities = AiProviderConformanceHost.capabilities,
                     options = AiProviderSessionRunOptions(enabled = true),
                 ),
             ) { event ->
@@ -354,7 +352,7 @@ class AiProviderSessionAndroidConformanceTest {
                     request = request,
                     requestDescriptors = checkNotNull(requestDescriptors),
                     environment = environment(),
-                    hostCapabilities = hostCapabilities(),
+                    hostCapabilities = AiProviderConformanceHost.capabilities,
                     options = AiProviderSessionRunOptions(enabled = true),
                 ),
             ) { event ->
@@ -419,7 +417,8 @@ class AiProviderSessionAndroidConformanceTest {
         val promptBytes = prompt.toByteArray(Charsets.UTF_8)
         return AiProviderRequest(
             requestId = "android-hostile-${targetId.substringAfterLast('.')}",
-            protocolVersion = AiProviderProtocol.PROTOCOL_V2,
+            // The version negotiated in the handshake, as the production host sends it (2.1 with the fake).
+            protocolVersion = pinned.protocolVersion,
             providerId = pinned.providerId,
             targetId = targetId,
             messages = listOf(
@@ -508,7 +507,8 @@ class AiProviderSessionAndroidConformanceTest {
         )
         return AiProviderRequest(
             requestId = "android-session-request",
-            protocolVersion = AiProviderProtocol.PROTOCOL_V2,
+            // The version negotiated in the handshake, as the production host sends it (2.1 with the fake).
+            protocolVersion = pinned.protocolVersion,
             providerId = pinned.providerId,
             targetId = FAKE_STREAM_TARGET,
             messages = listOf(
@@ -600,7 +600,7 @@ class AiProviderSessionAndroidConformanceTest {
             AiProviderHandshakeRequest(
                 snapshot = initial,
                 environment = environment(),
-                hostCapabilities = hostCapabilities(),
+                hostCapabilities = AiProviderConformanceHost.capabilities,
                 options = AiProviderHandshakeOptions(
                     enabled = true,
                     timeoutMillis = HANDSHAKE_TIMEOUT_MILLIS,
@@ -646,25 +646,6 @@ class AiProviderSessionAndroidConformanceTest {
         hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
         currentAbi = Build.SUPPORTED_ABIS.firstOrNull(),
         releaseBuild = false,
-    )
-
-    private fun hostCapabilities() = AiProviderCapabilities(
-        supportsStreaming = true,
-        supportsReasoning = true,
-        supportsTools = true,
-        supportsStructuredJson = true,
-        supportsUsage = true,
-        maximumMessages = 128,
-        maximumContentParts = 256,
-        maximumToolDefinitions = 32,
-        maximumContextBytes = 2L * 1024L * 1024L,
-        maximumOutputBytes = 2L * 1024L * 1024L,
-        maximumToolRounds = 8,
-        maximumOutstandingToolCalls = 16,
-        maximumRequestDescriptors = 16,
-        maximumSessionDescriptors = 32,
-        acceptedTextMimeTypes = listOf(AiProviderMimeType.PLAIN, AiProviderMimeType.JSON),
-        acceptedSchemaMimeTypes = listOf(AiProviderMimeType.JSON),
     )
 
     private fun boundedExecutor(name: String, capacity: Int) = ThreadPoolExecutor(

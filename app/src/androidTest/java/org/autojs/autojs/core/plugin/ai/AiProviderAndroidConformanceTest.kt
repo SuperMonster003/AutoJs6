@@ -7,11 +7,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.autojs.autojs6.BuildConfig
 import org.autojs.plugin.ai.common.api.AiCredentialMode
 import org.autojs.plugin.ai.common.api.AiDataLocality
-import org.autojs.plugin.ai.provider.api.AiProviderCapabilities
-import org.autojs.plugin.ai.provider.api.AiProviderMimeType
 import org.autojs.plugin.ai.provider.api.AiProviderProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -80,7 +79,7 @@ class AiProviderAndroidConformanceTest {
                     currentAbi = Build.SUPPORTED_ABIS.firstOrNull(),
                     releaseBuild = false,
                 ),
-                hostCapabilities = hostCapabilities(),
+                hostCapabilities = AiProviderConformanceHost.capabilities,
                 options = AiProviderHandshakeOptions(
                     enabled = true,
                     timeoutMillis = HANDSHAKE_TIMEOUT_MILLIS,
@@ -101,11 +100,17 @@ class AiProviderAndroidConformanceTest {
             assertEquals(component, selected.pinned.component)
             assertEquals(FAKE_PROVIDER_ID, selected.pinned.providerId)
             assertEquals(1L, selected.pinned.implementationVersionCode)
-            assertEquals(AiDataLocality.ON_DEVICE, selected.pinned.locality)
-            assertEquals(AiCredentialMode.NONE, selected.pinned.credentialMode)
+            // Provider-level metadata: since the V2 target catalog the fake provider publishes remote targets
+            // beside its local ones, so it declares HYBRID locality and plugin-managed credentials.
+            assertEquals(AiDataLocality.HYBRID, selected.pinned.locality)
+            assertEquals(AiCredentialMode.PLUGIN_MANAGED, selected.pinned.credentialMode)
             assertTrue(selected.pinned.negotiatedCapabilities.supportsStreaming)
             assertTrue(selected.pinned.negotiatedCapabilities.supportsTools)
             assertTrue(selected.pinned.negotiatedCapabilities.supportsUsage)
+            // The fake provider offers vision and 16 tool rounds; the narrow host copy this class used to send
+            // negotiated both away (no vision, 8 rounds), the production declaration keeps them.
+            assertNotNull(selected.pinned.negotiatedCapabilities.vision)
+            assertEquals(16, selected.pinned.negotiatedCapabilities.maximumToolRounds)
             assertFalse("Handshake completion ran on the Android main thread", callbackOnMain.get())
             Thread.sleep(LATE_CALLBACK_SETTLE_MILLIS)
             assertEquals("Handshake emitted more than one terminal outcome", 1, outcomeCount.get())
@@ -143,25 +148,6 @@ class AiProviderAndroidConformanceTest {
         val discovered = result.evaluations.single() as AiProviderDiscoveryEvaluation.Discovered
         return discovered.snapshot
     }
-
-    private fun hostCapabilities() = AiProviderCapabilities(
-        supportsStreaming = true,
-        supportsReasoning = true,
-        supportsTools = true,
-        supportsStructuredJson = true,
-        supportsUsage = true,
-        maximumMessages = 128,
-        maximumContentParts = 256,
-        maximumToolDefinitions = 32,
-        maximumContextBytes = 2L * 1024L * 1024L,
-        maximumOutputBytes = 2L * 1024L * 1024L,
-        maximumToolRounds = 8,
-        maximumOutstandingToolCalls = 16,
-        maximumRequestDescriptors = 16,
-        maximumSessionDescriptors = 32,
-        acceptedTextMimeTypes = listOf(AiProviderMimeType.PLAIN, AiProviderMimeType.JSON),
-        acceptedSchemaMimeTypes = listOf(AiProviderMimeType.JSON),
-    )
 
     private fun namedThreadFactory(name: String) = java.util.concurrent.ThreadFactory { runnable ->
         Thread(runnable, name).apply { isDaemon = true }
