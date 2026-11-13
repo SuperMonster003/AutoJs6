@@ -57,6 +57,16 @@ object PdfContract {
     /** String array: one password per input of `merge`, empty for an unencrypted input. */
     const val KEY_PASSWORDS = "passwords"
 
+    /**
+     * String array: one display name per input of `merge` (the host sends the file names without a trailing `.pdf`), the
+     * title of that input's outline entry when [KEY_OUTLINE] is [OUTLINE_MERGE]. An empty entry or an absent key falls
+     * back to the input's document title, then to `Document <n>` (n counted from 1); a length other than the input count
+     * is `INVALID_ARGUMENT`.
+     * zh-CN: 字符串数组: `merge` 每个输入一个显示名 (宿主发送去掉末尾 `.pdf` 的文件名), [KEY_OUTLINE] 为 [OUTLINE_MERGE] 时作为该输入
+     * 书签条目的标题. 空项或缺省时回退为该输入的文档标题, 再回退为 `Document <n>` (n 从 1 计); 长度与输入数不同为 `INVALID_ARGUMENT`.
+     */
+    const val KEY_DISPLAY_NAMES = "displayNames"
+
     // Pages.
 
     /** String: page range `1-3,5,8-` counted from 1; the host turns script arrays into this form. Absent: every page. */
@@ -192,6 +202,17 @@ object PdfContract {
 
     /** Long: milliseconds `fromHtml` waits for the page to load; absent: no timeout (appendix D Q7). */
     const val KEY_TIMEOUT = "timeout"
+
+    /**
+     * Boolean: run the page's JavaScript while `fromHtml` loads it; absent: [DEFAULT_JAVA_SCRIPT] (appendix D Q35, Q61).
+     * Remote URLs stay blocked either way (roadmap D8).
+     * zh-CN: 布尔: `fromHtml` 加载页面时是否执行其中的 JavaScript; 缺省为 [DEFAULT_JAVA_SCRIPT] (附录 D Q35, Q61). 无论取值, 远程 URL
+     * 都不加载 (路线图 D8).
+     */
+    const val KEY_JAVA_SCRIPT = "javaScript"
+
+    /** Value of an absent [KEY_JAVA_SCRIPT]. */
+    const val DEFAULT_JAVA_SCRIPT = true
 
     // Encryption (roadmap D12, D34).
 

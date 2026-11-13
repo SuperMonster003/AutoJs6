@@ -61,7 +61,7 @@ class PdfContractTest {
                 // Common.
                 "contractVersion", "requestId", "op", "errorCode", "errorMessage", "warnings",
                 // Opening.
-                "displayName", "password", "passwords",
+                "displayName", "password", "passwords", "displayNames",
                 // Pages and rendering.
                 "pages", "page", "dpi", "scale", "width", "height", "transparent", "transport", "sharedMemory",
                 "rowBytes", "format", "quality",
@@ -72,6 +72,7 @@ class PdfContractTest {
                 "ranges", "every", "order", "degrees", "rotatePages", "deletePages", "outline", "index",
                 // Generation.
                 "pageSize", "fit", "margin", "orientation", "fontSize", "lineSpacing", "title", "baseUrl", "timeout",
+                "javaScript",
                 // Encryption.
                 "userPassword", "ownerPassword", "permissions", "keyLength",
                 // Document information.
@@ -89,6 +90,10 @@ class PdfContractTest {
         assertEquals("errorMessage", PdfContract.KEY_ERROR_MESSAGE)
         assertEquals("token", PdfContract.KEY_TOKEN)
         assertEquals("keyLength", PdfContract.KEY_KEY_LENGTH)
+        assertEquals("displayNames", PdfContract.KEY_DISPLAY_NAMES)
+        assertEquals("javaScript", PdfContract.KEY_JAVA_SCRIPT)
+        // Q61 = A: fromHtml runs the page's JavaScript unless asked not to. zh-CN: 未要求关闭时 fromHtml 执行页面 JavaScript.
+        assertTrue(PdfContract.DEFAULT_JAVA_SCRIPT)
     }
 
     @Test
