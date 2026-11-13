@@ -145,6 +145,7 @@ private val pluginApi = listOf(
     "media-studio-api",
     "pdf-api",
     "xlsx-api",
+    "debug-adapter-api",
 )
 
 private val plugins = listOf(

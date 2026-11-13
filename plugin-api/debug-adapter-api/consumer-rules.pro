@@ -1,0 +1,2 @@
+-keep class org.autojs.plugin.debug.adapter.api.** { *; }
+-dontwarn org.autojs.plugin.debug.adapter.api.**
