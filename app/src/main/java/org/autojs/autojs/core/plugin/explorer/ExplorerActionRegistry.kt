@@ -255,6 +255,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         val matchingIdsByPackage = actions.groupBy(ResolvedExplorerAction::packageName).mapValues {
             (packageName, packageActions) ->
             ExplorerActionMatchingPolicy.matchingActionIds(
+                packageName = packageName,
                 descriptors = packageActions.map(ResolvedExplorerAction::descriptor),
                 targets = targets.map { target ->
                     if (target.kind != ExplorerActionValues.TARGET_FILE) target else target.copy(
