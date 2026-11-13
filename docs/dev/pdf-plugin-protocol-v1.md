@@ -104,9 +104,11 @@ IPdfViewerCallback (oneway)
   measured from the top-left corner of the page as displayed (after its rotation). Bitmap sizes are in pixels.
 - Bundles are measured as parcels: requests and options above `MAX_OPTIONS_BYTES` fail with `LIMIT_EXCEEDED`; the
   plugin cuts list answers early (with `hasMore`) to stay below `MAX_ANSWER_BYTES`, and keeps events below
-  `MAX_EVENT_BYTES`; `errorMessage` is cut to `MAX_ERROR_MESSAGE_BYTES`. The host leaves out the `displayNames` of a
-  `merge` request when the request with them would take more than `MAX_OPTIONS_BYTES - 1024` bytes (about 1000 long
-  file names); the plugin then falls back as if they were never sent.
+  `MAX_EVENT_BYTES`; `errorMessage` is cut to `MAX_ERROR_MESSAGE_BYTES`. The host leaves out the `displayNames` it
+  derived from the file names of a `merge` request when the request with them would take more than
+  `MAX_OPTIONS_BYTES - 1024` bytes (about 1000 long file names); the plugin then falls back as if they were never sent.
+  Names a script gave (`displayNames` option, plugin roadmap appendix D Q81) are never left out: past that budget the
+  host fails the call with `LIMIT_EXCEEDED` before sending it.
 
 ## Descriptors
 
@@ -179,7 +181,7 @@ owner password; with the user password `save` and `split` are refused with `PERM
 
 | `op` | Inputs | Keys | Notes |
 | --- | --- | --- | --- |
-| `merge` | 1 to `MAX_RUN_INPUTS` PDFs | `passwords` (one per input, empty for none), `displayNames` (one per input), `outline` | `outline` `merge` (default) keeps each outline under an entry per input, `none` drops them; the entry of an input is titled with its `displayNames` item (the host sends the file name without a trailing `.pdf`), else with its document title, else `Document <n>` (counted from 1); it is closed and leads to the input's first page; a `passwords` or `displayNames` array whose length is not the input count is `INVALID_ARGUMENT`; one input writes a normalized copy (appendix D Q31, Q32) |
+| `merge` | 1 to `MAX_RUN_INPUTS` PDFs | `passwords` (one per input, empty for none), `displayNames` (one per input), `outline` | `outline` `merge` (default) keeps each outline under an entry per input, `none` drops them; the entry of an input is titled with its `displayNames` item (the host sends the script's `displayNames` option, a null item or no option standing for the file name without a trailing `.pdf`), else (absent or blank item) with its document title, else `Document <n>` (counted from 1); it is closed and leads to the input's first page; a `passwords` or `displayNames` array whose length is not the input count is `INVALID_ARGUMENT`; one input writes a normalized copy (appendix D Q31, Q32) |
 | `fromImages` | 1 to `MAX_RUN_INPUTS` images | `pageSize`, `fit`, `margin`, `orientation`, `quality` | one page per image; `pageSize` `fit` (default) uses the image size; `quality` `lossless` keeps PNG data |
 | `fromText` | UTF-8 text, optional TrueType or OpenType font | `pageSize`, `margin`, `fontSize`, `lineSpacing`, `title` | inputs of at most `MAX_TEXT_INPUT_BYTES`; the system default font when no font is passed (the plugin bundles none, appendix D Q34); `pageSize` `fit` gives A4 with a warning (Q33) |
 | `fromHtml` | UTF-8 HTML | `baseUrl`, `pageSize`, `margin`, `timeout`, `javaScript` | `javaScript` (default `DEFAULT_JAVA_SCRIPT`, true) runs the page's JavaScript, false turns it off (appendix D Q35, Q61); remote URLs are never loaded either way (D8), remote requests are answered empty and counted in `warnings`; `UNSUPPORTED` when `generate.html` is not among the features; no timeout unless `timeout` is given; `pageSize` `fit` gives A4 with a warning (Q33) |

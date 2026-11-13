@@ -38,7 +38,9 @@ The family uses the generic operation client of `RuntimeOperationClients`:
 Event types: `resolve` (the answer), `reject` (`{ code, message }`, the `PdfErrorCodes` of Rhino's `PdfError`),
 `progress` (`{ opId, percent, stage, current, total }`, the object of Rhino's `onProgress`; OCR pages have stage `ocr`)
 and, for `view`, `event`. A failure of the bridge call itself carries `ERR_AUTOJS6_PDF_<code>`. Progress events are
-dropped while 1024 events of the operation are undrained (`MAX_PENDING_EVENTS`); there is no default timeout (Q7).
+dropped while 1024 events of the operation are undrained (`MAX_PENDING_EVENTS`); there is no default timeout (Q7). The
+Node and Bun facades turn `signal` and `timeoutMs` (3-Paper board Q93 C) into `cancel` on their side; the bridge never
+sees either option.
 
 ## Operations
 

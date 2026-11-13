@@ -168,8 +168,44 @@ class PdfScriptArgumentsTest {
         assertFalse(merge.request.has(PdfContract.KEY_OUTLINE))
         // The outline mode does not change what is sent. zh-CN: 书签模式不影响发送内容.
         assertArrayEquals(arrayOf("a"), PdfScriptArguments.merge(listOf("a.pdf"), j("""{ "outline": "none" }""")).request[PdfContract.KEY_DISPLAY_NAMES] as Array<*>)
-        // Scripts cannot set the names. zh-CN: 脚本不能设置名称.
-        invalid("unknown option 'options.displayNames'") { PdfScriptArguments.merge(listOf("a.pdf"), j("""{ "displayNames": ["x"] }""")) }
+    }
+
+    @Test
+    fun mergeTakesTheDisplayNamesOfTheScript() {
+        // Q81 = B: one name per input; null takes the file name, a blank name goes out as it is (the plugin falls back to the
+        // document title). zh-CN: 每个输入一个名称; null 取文件名, 空白名称原样发送 (插件回退为文档标题).
+        val merge = PdfScriptArguments.merge(listOf("a.pdf", "b.PDF", "c.pdf"), j("""{ "displayNames": ["Cover", null, ""], "outline": "merge" }"""))
+        assertArrayEquals(arrayOf("Cover", "b", ""), merge.request[PdfContract.KEY_DISPLAY_NAMES] as Array<*>)
+        assertEquals("merge", merge.request[PdfContract.KEY_OUTLINE])
+        // An explicit null option is no option. zh-CN: 显式 null 选项视为未给出.
+        assertArrayEquals(arrayOf("a"), PdfScriptArguments.merge(listOf("a.pdf"), j("""{ "displayNames": null }""")).request[PdfContract.KEY_DISPLAY_NAMES] as Array<*>)
+        invalid("'options.displayNames' must be an array with one name (or null) per input, got an array") {
+            PdfScriptArguments.merge(listOf("a.pdf", "b.pdf"), j("""{ "displayNames": ["x"] }"""))
+        }
+        invalid("'options.displayNames' must be an array with one name (or null) per input, got \"x\"") {
+            PdfScriptArguments.merge(listOf("a.pdf"), j("""{ "displayNames": "x" }"""))
+        }
+        invalid("'options.displayNames[1]' must be a string, got 2") {
+            PdfScriptArguments.merge(listOf("a.pdf", "b.pdf"), j("""{ "displayNames": ["x", 2] }"""))
+        }
+    }
+
+    @Test
+    fun mergeRefusesDisplayNamesOfTheScriptPastTheBudget() {
+        // Q110: names a script gave are never left out silently. zh-CN: 脚本给出的名称不会被悄悄省略.
+        val longName = "n".repeat(120)
+        val fits = (1..PdfContract.MAX_RUN_INPUTS).last { count ->
+            PdfScriptArguments.merge(List(count) { "$longName.pdf" }, null).request.has(PdfContract.KEY_DISPLAY_NAMES)
+        }
+        val given = { count: Int -> j("""{ "displayNames": [${List(count) { "\"$longName\"" }.joinToString(",")}] }""") }
+        assertEquals(fits, (PdfScriptArguments.merge(List(fits) { "x.pdf" }, given(fits)).request[PdfContract.KEY_DISPLAY_NAMES] as Array<*>).size)
+        try {
+            PdfScriptArguments.merge(List(fits + 1) { "x.pdf" }, given(fits + 1))
+            fail("expected LIMIT_EXCEEDED")
+        } catch (e: PdfPluginException) {
+            assertEquals(e.error.message, PdfErrorCodes.LIMIT_EXCEEDED, e.code)
+            assertTrue(e.error.message, e.error.message.contains("'options.displayNames' make the merge request larger than ${PdfScriptArguments.MERGE_REQUEST_BUDGET} bytes"))
+        }
     }
 
     @Test

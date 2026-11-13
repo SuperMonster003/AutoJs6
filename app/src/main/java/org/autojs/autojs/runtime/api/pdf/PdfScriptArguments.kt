@@ -243,12 +243,17 @@ object PdfScriptArguments {
     }
 
     /**
-     * `merge(inputs[], output, { outline, passwords })`; [fileNames] holds the file name of each input: its size checks the
-     * length of `passwords`, and the names without a trailing `.pdf` go out as `displayNames` (appendix D Q31 = B: the
-     * titles of the merged outline). Scripts cannot set `displayNames`. The names are left out when they would push the
-     * request past [MERGE_REQUEST_BUDGET] (many long names), and the plugin then falls back to the document titles.
-     * zh-CN: [fileNames] 是各输入的文件名: 其数量用于检查 `passwords` 的长度, 去掉末尾 `.pdf` 后作为 `displayNames` 发送 (附录 D Q31 = B:
-     * 合并书签的标题). 脚本不能设置 `displayNames`. 名称会使请求超过 [MERGE_REQUEST_BUDGET] 时 (大量长文件名) 不发送, 插件回退为文档标题.
+     * `merge(inputs[], output, { outline, passwords, displayNames })`; [fileNames] holds the file name of each input: its
+     * size checks the length of `passwords` and `displayNames`. `displayNames` titles the entry of each input in the
+     * merged outline (appendix D Q31 = B, opened to scripts by Q81 = B): one string (or null) per input; a null item takes
+     * the file name of its input without a trailing `.pdf`, and a blank item lets the plugin fall back to the document
+     * title. Without the option the host sends those file names, and leaves them out when they would push the request past
+     * [MERGE_REQUEST_BUDGET] (many long names; the plugin then falls back to the document titles). Names a script gave are
+     * never left out: past the budget the call fails with `LIMIT_EXCEEDED` (3-Paper board Q110).
+     * zh-CN: [fileNames] 是各输入的文件名: 其数量用于检查 `passwords` 与 `displayNames` 的长度. `displayNames` 为合并书签中各输入的条目命名
+     * (附录 D Q31 = B, Q81 = B 向脚本开放): 每个输入一个字符串 (或 null); null 项取该输入去掉末尾 `.pdf` 的文件名, 空白项让插件回退为文档标题.
+     * 未给出该选项时宿主发送这些文件名, 名称会使请求超过 [MERGE_REQUEST_BUDGET] 时 (大量长文件名) 不发送, 插件回退为文档标题. 脚本给出的名称
+     * 不会被省略: 超出预算时调用以 `LIMIT_EXCEEDED` 失败 (3-Paper 看板 Q110).
      */
     fun merge(fileNames: List<String>, value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
         val inputCount = fileNames.size
@@ -261,15 +266,28 @@ object PdfScriptArguments {
                 if (password.isJsonNull) "" else passwordOf(password, "$label.passwords[$index]")
             }.toTypedArray())
         }
-        val names = PdfRequest().put(PdfContract.KEY_DISPLAY_NAMES, fileNames.map(::displayNameOf).toTypedArray())
-        Run(PdfOps.MERGE, if (request.estimatedParcelBytes() + names.estimatedParcelBytes() <= MERGE_REQUEST_BUDGET) request.plus(names) else request).also { finish() }
+        val given = element("displayNames")?.let { names ->
+            if (!names.isJsonArray || names.asJsonArray.size() != inputCount) {
+                throw invalid("'$label.displayNames' must be an array with one name (or null) per input, got ${brief(names)}")
+            }
+            names.asJsonArray.mapIndexed { index, name ->
+                if (name.isJsonNull) displayNameOf(fileNames[index]) else string(name, "$label.displayNames[$index]")
+            }
+        }
+        val names = PdfRequest().put(PdfContract.KEY_DISPLAY_NAMES, (given ?: fileNames.map(::displayNameOf)).toTypedArray())
+        val fits = request.estimatedParcelBytes() + names.estimatedParcelBytes() <= MERGE_REQUEST_BUDGET
+        if (!fits && given != null) {
+            throw PdfErrorMapper.failure(PdfErrorCodes.LIMIT_EXCEEDED, "'$label.displayNames' make the merge request larger than $MERGE_REQUEST_BUDGET bytes")
+        }
+        Run(PdfOps.MERGE, if (fits) request.plus(names) else request).also { finish() }
     }
 
     /**
-     * Parcel bytes a merge request may use before the host leaves `displayNames` out: [PdfContract.MAX_OPTIONS_BYTES] less
-     * 1 KiB for the Bundle header and the keys the plugin host adds (contract version, operation).
-     * zh-CN: 宿主省略 `displayNames` 之前合并请求可用的 parcel 字节数: [PdfContract.MAX_OPTIONS_BYTES] 减去留给 Bundle 头与插件宿主附加键
-     * (契约版本, 操作名) 的 1 KiB.
+     * Parcel bytes a merge request may use before the host leaves its own `displayNames` out (or refuses those of the
+     * script): [PdfContract.MAX_OPTIONS_BYTES] less 1 KiB for the Bundle header and the keys the plugin host adds (contract
+     * version, operation).
+     * zh-CN: 宿主省略自己的 `displayNames` (或拒绝脚本给出的) 之前合并请求可用的 parcel 字节数: [PdfContract.MAX_OPTIONS_BYTES] 减去留给
+     * Bundle 头与插件宿主附加键 (契约版本, 操作名) 的 1 KiB.
      */
     const val MERGE_REQUEST_BUDGET = PdfContract.MAX_OPTIONS_BYTES - 1024
 
