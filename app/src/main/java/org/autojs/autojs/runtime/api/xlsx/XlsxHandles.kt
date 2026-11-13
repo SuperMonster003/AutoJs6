@@ -565,19 +565,24 @@ internal class XlsxWriterHandle(
                 }
             }
         }
-        "close" -> ops.work {
-            mutex.withLock {
-                try {
-                    flush()
-                    val answer = XlsxRuns.awaitOperation(progress) { sink ->
-                        val opId = client.finish(Bundle(), XlsxProgressRelay(sink))
-                        XlsxStarted(opId) { client.close() }
+        "close" -> {
+            // `close(options?)` knows only `onProgress`, which the engine layer took already (roadmap Q40 (a)).
+            // zh-CN: `close(options?)` 只认 `onProgress`, 已由引擎层取走 (路线图 Q40 (a)).
+            XlsxOptions.of(args.getOrNull(0), "close", emptySet())
+            ops.work {
+                mutex.withLock {
+                    try {
+                        flush()
+                        val answer = XlsxRuns.awaitOperation(progress) { sink ->
+                            val opId = client.finish(Bundle(), XlsxProgressRelay(sink))
+                            XlsxStarted(opId) { client.close() }
+                        }
+                        XlsxRuns.result(answer, output.commit())
+                    } catch (t: Throwable) {
+                        XlsxRuns.quietly { client.close() }
+                        output.discard()
+                        throw t
                     }
-                    XlsxRuns.result(answer, output.commit())
-                } catch (t: Throwable) {
-                    XlsxRuns.quietly { client.close() }
-                    output.discard()
-                    throw t
                 }
             }
         }
@@ -612,7 +617,7 @@ internal class XlsxWriterHandle(
 
     companion object {
 
-        val METHODS: Map<String, IntRange> = linkedMapOf("addSheet" to 1..2, "addRow" to 1..2, "addRows" to 1..1, "close" to 0..0, "abort" to 0..0)
+        val METHODS: Map<String, IntRange> = linkedMapOf("addSheet" to 1..2, "addRow" to 1..2, "addRows" to 1..1, "close" to 0..1, "abort" to 0..0)
 
         val PROGRESS_METHODS = setOf("close")
     }

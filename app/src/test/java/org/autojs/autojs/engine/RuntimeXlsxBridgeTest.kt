@@ -11,6 +11,7 @@ import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.autojs.core.plugin.xlsx.XlsxScriptCapabilities
 import org.autojs.autojs.engine.RuntimeOperationClients.Companion.json
 import org.autojs.autojs.runtime.api.xlsx.XlsxSheetHandle
+import org.autojs.autojs.runtime.api.xlsx.XlsxWriterHandle
 import org.autojs.plugin.xlsx.api.XlsxContract
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 import org.json.JSONArray
@@ -58,6 +59,8 @@ class RuntimeXlsxBridgeTest {
         assertEquals("Workbook.save", RuntimeXlsxBridge.scriptMethodOf("workbook.save"))
         assertEquals("Sheet.eachRow", RuntimeXlsxBridge.scriptMethodOf("sheet.eachRow"))
         assertEquals("Writer.close", RuntimeXlsxBridge.scriptMethodOf("writer.close"))
+        // `close(options?)` carries `onProgress` of closeAsync (Q40 (a)). zh-CN: `close(options?)` 携带 closeAsync 的 `onProgress` (Q40 (a)).
+        assertEquals(0..1, XlsxWriterHandle.METHODS.getValue("close"))
         assertEquals("SheetViewSession.update", RuntimeXlsxBridge.scriptMethodOf("view.update"))
         // Live getters are `<kind>.properties`; the internal `info` of a sheet stays inside. zh-CN: 实时属性走 `<kind>.properties`; 工作表内部的 `info` 不公开.
         for (operation in listOf("workbook.properties", "sheet.properties", "writer.properties", "sheet.eachRow", "view.close")) {
