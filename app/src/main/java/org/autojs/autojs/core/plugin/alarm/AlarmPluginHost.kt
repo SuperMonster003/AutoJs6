@@ -332,8 +332,14 @@ object AlarmPluginHost {
 
     // ------------------------------------------------------------------ beforeRing (feature beforeRing)
 
-    suspend fun decideBeforeRing(context: Context, decision: Map<String, Any?>) {
-        request(context, "decideBeforeRing", feature = AlarmFeatures.BEFORE_RING, values = decision) { proxy, bundle -> proxy.decideBeforeRing(bundle) }
+    /**
+     * Sends a `beforeRing` decision ([AlarmBeforeRing.skip] / [AlarmBeforeRing.ring]); [timeoutMs] is cut to the time left
+     * before the event's deadline by the caller (derived decision T208).
+     *
+     * zh-CN: 发送 `beforeRing` 决定 ([AlarmBeforeRing.skip] / [AlarmBeforeRing.ring]); [timeoutMs] 由调用方截到距事件截止时间的剩余时间 (派生决定 T208).
+     */
+    suspend fun decideBeforeRing(context: Context, decision: Map<String, Any?>, timeoutMs: Long = AlarmContract.CALL_TIMEOUT_MS) {
+        request(context, "decideBeforeRing", feature = AlarmFeatures.BEFORE_RING, timeoutMs = timeoutMs, values = decision) { proxy, bundle -> proxy.decideBeforeRing(bundle) }
     }
 
     // ------------------------------------------------------------------ timers (feature timers) and stopwatch

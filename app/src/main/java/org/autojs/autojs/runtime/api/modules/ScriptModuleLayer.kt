@@ -37,7 +37,7 @@ object ScriptModuleLayer {
         "recorder", "toast", "media", "sensors", "base64", "notice", "notice.channel", "shizuku", "opencc", "mime", "sysprops",
         "sqlite", "zip", "nanoid", "pinyin", "pinyin4j", "mediainfo", "mail", "installer", "epub", "gallery", "terminal",
         "speech", "speech.models", "speech.speaker", "speech.resident", "compose", "memory", "imgui", "alarms", "alarms.ringtones", "alarms.system",
-        "alarms.timers", "alarms.stopwatch", "camera", "video", "video.subtitles", "audio",
+        "alarms.timers", "alarms.stopwatch", "alarms.holidays", "camera", "video", "video.subtitles", "audio",
         "pdf", "xlsx",
     )
 

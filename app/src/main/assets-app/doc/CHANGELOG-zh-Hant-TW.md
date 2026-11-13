@@ -11,9 +11,10 @@
 * `新增` "需要外掛" 對話方塊, 用於在指令碼因缺少外掛而失敗時 (如未安裝 OpenCV 外掛時呼叫 images 模組的找色方法) 列出缺少的外掛, 點選 "安裝" 開啟外掛安裝精靈並預先勾選這些外掛; 沒有前景介面時 (如在背景執行指令碼) 改為傳送通知, 並在日誌中列印帶 "安裝" 連結的提示
 * `新增` 指令碼可再次直接使用由官方外掛匯出的 Java 類別, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 外掛 1.4.0 或以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 外掛 1.0.0 或以上版本中的 Apache Commons Lang3, Commons IO 與 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `新增` 打包應用支援帶入指令碼用到的官方外掛 Java 套件 (目前為 Pinyin4j 與 Java Libraries 外掛匯出的套件), 執行打包應用的裝置無需再安裝這些外掛 (打包時依類別名稱掃描指令碼, 拼接類別名稱等掃描不到的寫法可勾選 Java Libraries 程式庫; 打包裝置須已安裝並啟用對應外掛, 未能帶入時 "打包成功" 對話方塊列出原因與做法)
-* `新增` alarms 模組, 用於新增, 修改, 刪除及查詢鬧鐘 (包括使用者在外掛介面建立的鬧鐘), 控制正在響鈴的鬧鐘, 以及節假日查詢 (需要 3-Chime Alarm 外掛, 各項功能是否可用取決於外掛版本)
+* `新增` alarms 模組, 用於新增, 修改, 刪除及查詢鬧鐘 (包括使用者在外掛介面建立的鬧鐘), 以及控制正在響鈴的鬧鐘 (需要 3-Chime Alarm 外掛, 各項功能是否可用取決於外掛版本)
 * `新增` alarms 模組支援與指令碼連動: alarms.bind 為鬧鐘綁定指令碼, 在響鈴, 貪睡, 關閉等事件發生時自動執行 (事件內容見 engines.myEngine().execArgv.alarm, 裝置首次解鎖前不執行), alarms.on 在執行中的指令碼內監聽鬧鐘與計時器事件 (需要 3-Chime Alarm 外掛)
 * `新增` alarms.timers 與 alarms.stopwatch, 用於使用計時器 (可同時執行多個, 時長可寫作 "25m" 或 "1h30m" 等, 支援暫停, 繼續, 加時, 重設與取消, 也可綁定指令碼) 與碼錶 (支援分圈計時) (需要 3-Chime Alarm 1.1.0 以上版本, 外掛版本較舊時會提示更新)
+* `新增` alarms.holidays, 用於查詢節假日 (某天是否為節假日或工作日, 列出一年的節假日與補班日, 檢視與更新節假日資料); 鬧鐘可在節假日略過, 只在節假日響, 或在每個工作日響 (含補班日, 即新增或修改鬧鐘時的 holidays 選項); 指令碼可在鬧鐘響鈴前收到 beforeRing 事件, 決定這一次略過還是照常響, 並可只為這一次更換標籤, 鈴聲, 語音播報與震動 (需要 3-Chime Alarm 1.2.0 以上版本, 外掛版本較舊時會提示更新; 補班日是否準確取決於節假日資料)
 * `新增` alarms.system, 用於透過系統時鐘應用程式設定鬧鐘與計時器, 開啟鬧鐘或計時器清單, 關閉或貪睡正在響鈴的鬧鐘, 以及查詢系統中的下一個鬧鐘 (不需要外掛, 實際效果取決於系統時鐘應用程式)
 * `新增` camera 模組, 用於列出鏡頭, 在 ui 佈局或懸浮窗中預覽, 逐幀分析 (幀為影像物件, 可直接交給 ocr, barcode 等模組識別, 只在回呼執行期間有效, 需要保留時用 clone 複製), 拍照 (也可開啟外掛的取景頁由使用者拍攝), 以及控制閃光燈, 變焦, 曝光與對焦 (未指定的鏡頭, 分析尺寸與幀率使用外掛設定頁中的預設值) (ui 指令碼中 camera.open 立即傳回並在背景連線, camera.list / capabilities / isAvailable / requestPermission 在 UI 執行緒上傳回 Promise, 也可傳入回呼) (需要 3-Prism Camera 外掛) (參閱 範例程式碼 > 3-Prism Camera)
 * `新增` video 與 audio 模組 (也可寫作 $video / $audio), 用於影片與音訊的剪輯, 拼接, 變速, 轉碼, 畫面變換, 擷取或移除音軌, 擷取幀, 產生 GIF, 時間軸合成, 字幕, 混音及音量調整等處理, 支援進度回呼與取消, 各方法均有回傳 Promise 的 Async 版本 (需要 3-Slate Studio 外掛, 各項處理是否可用取決於外掛版本) (參閱 範例程式碼 > 3-Slate Studio)

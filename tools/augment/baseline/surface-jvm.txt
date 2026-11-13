@@ -2023,6 +2023,14 @@ alarms.get	EW-	function name='get' length=0
 alarms.get.arity	--C	number '0'
 alarms.get.length	--C	number '0'
 alarms.get.name	--C	string 'get'
+alarms.holidays	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+alarms.holidays.info	EW-	function name='info' length=0
+alarms.holidays.isHoliday	EW-	function name='isHoliday' length=0
+alarms.holidays.isWorkday	EW-	function name='isWorkday' length=0
+alarms.holidays.list	EW-	function name='list' length=0
+alarms.holidays.refresh	EW-	function name='refresh' length=0
+alarms.holidays.refreshAsync	EW-	function name='refreshAsync' length=0
+alarms.holidays.regions	EW-	function name='regions' length=0
 alarms.isAvailable	EW-	function name='isAvailable' length=0
 alarms.isAvailable.arity	--C	number '0'
 alarms.isAvailable.length	--C	number '0'

@@ -10,6 +10,7 @@ import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import java.util.regex.Pattern
 
 /**
@@ -37,14 +38,17 @@ internal class AlarmScriptOptions(private val env: Env) {
 
     /**
      * [resolvePath] turns a script path into an absolute one, [fileSize] answers the size of a readable file (null
-     * otherwise), [deviceZone] the zone that dates without `timeZone` use.
+     * otherwise), [deviceZone] the zone that dates without `timeZone` use, [now] the current epoch milliseconds (the
+     * default date of `alarms.holidays`).
      *
-     * zh-CN: [resolvePath] 把脚本路径转为绝对路径, [fileSize] 返回可读文件的大小 (否则 null), [deviceZone] 为未写 `timeZone` 时日期使用的时区.
+     * zh-CN: [resolvePath] 把脚本路径转为绝对路径, [fileSize] 返回可读文件的大小 (否则 null), [deviceZone] 为未写 `timeZone` 时日期使用的时区,
+     * [now] 为当前纪元毫秒 (`alarms.holidays` 的默认日期).
      */
     class Env(
         val resolvePath: (String) -> String,
         val fileSize: (String) -> Long?,
         val deviceZone: () -> ZoneId,
+        val now: () -> Long = System::currentTimeMillis,
     )
 
     /** Wire options plus the local ringtone file still to import. zh-CN: 线上选项, 加上仍待导入的本地铃声文件. */
@@ -169,24 +173,37 @@ internal class AlarmScriptOptions(private val env: Env) {
         if (input != null) {
             val options = objectOf("timer options", input)
             rejectUnknown(options, TIMER_OPTION_KEYS, "")
-            if (options.containsKey("vibrate") && options["vibrate"] == null) throw invalid("vibrate cannot be null")
-            options["label"]?.let { wire[AlarmOptionKeys.LABEL] = text("label", it, AlarmLimits.MAX_LABEL_CHARS) }
-            options["sound"]?.let { value ->
-                val (group, file) = sound(value)
-                ringtoneFile = file
-                wire[AlarmOptionKeys.SOUND] = merge(AlarmOptionKeys.SOUND, group, SOUND_GROUP, false) { emptyMap() }
-            }
-            options["vibrate"]?.let { vibrate(wire, it, false) }
-            options["speak"]?.let { value ->
-                val speak = merge(AlarmOptionKeys.SPEAK, speak(value), SPEAK_GROUP, false) { emptyMap() }
-                if (speak[AlarmOptionKeys.SPEAK_TEXT] == null) throw invalid("speak.text is required")
-                wire[AlarmOptionKeys.SPEAK] = speak
-            }
+            ringtoneFile = ringContent(options, wire)
             options["autoSilenceMinutes"]?.let {
                 wire[AlarmOptionKeys.AUTO_SILENCE_MINUTES] = int("autoSilenceMinutes", it, AlarmLimits.MIN_AUTO_SILENCE_MINUTES, AlarmLimits.MAX_AUTO_SILENCE_MINUTES)
             }
         }
         return Normalized(wire, ringtoneFile)
+    }
+
+    /**
+     * `label`, `sound`, `vibrate` and `speak` of [options] (timer options, `ring` overrides) into [wire]: a null option is
+     * left out, except `vibrate`, which cannot be null, and `speak` needs `text`. Answers the local ringtone file to import.
+     *
+     * zh-CN: 把 [options] (计时器选项, `ring` 覆盖) 中的 `label`, `sound`, `vibrate` 与 `speak` 写入 [wire]: 值为 null 的选项被略去, 但 `vibrate`
+     * 不可为 null, `speak` 须有 `text`. 返回待导入的本地铃声文件.
+     */
+    private fun ringContent(options: Map<String, Any?>, wire: MutableMap<String, Any?>): String? {
+        var ringtoneFile: String? = null
+        if (options.containsKey("vibrate") && options["vibrate"] == null) throw invalid("vibrate cannot be null")
+        options["label"]?.let { wire[AlarmOptionKeys.LABEL] = text("label", it, AlarmLimits.MAX_LABEL_CHARS) }
+        options["sound"]?.let { value ->
+            val (group, file) = sound(value)
+            ringtoneFile = file
+            wire[AlarmOptionKeys.SOUND] = merge(AlarmOptionKeys.SOUND, group, SOUND_GROUP, false) { emptyMap() }
+        }
+        options["vibrate"]?.let { vibrate(wire, it, false) }
+        options["speak"]?.let { value ->
+            val speak = merge(AlarmOptionKeys.SPEAK, speak(value), SPEAK_GROUP, false) { emptyMap() }
+            if (speak[AlarmOptionKeys.SPEAK_TEXT] == null) throw invalid("speak.text is required")
+            wire[AlarmOptionKeys.SPEAK] = speak
+        }
+        return ringtoneFile
     }
 
     /**
@@ -226,6 +243,75 @@ internal class AlarmScriptOptions(private val env: Env) {
             if (negative) -millis else millis
         }
         else -> throw invalid("$name ${DURATION_FORMS}, got ${describe(value)}")
+    }
+
+    // ------------------------------------------------------------------ holidays and beforeRing (P8.4, P8.5)
+
+    /**
+     * A holiday region (derived decision T200): an ISO 3166-1 alpha-2 code, upper-cased, optionally followed by `-` and a
+     * subdivision code of the holiday data kept as written (`"CN"`, `"us-CA"` becomes `"US-CA"`, `"AU-NSW Western"`,
+     * `"BE-Flemish"`): the subdivision codes come from the upstream data unchanged, so the host only checks their shape
+     * (1 - 64 characters, no control characters, no surrounding spaces) and the plugin answers an unknown region.
+     *
+     * zh-CN: 节假日地区 (派生决定 T200): ISO 3166-1 两位字母代码 (转为大写), 可在 `-` 后跟节假日数据中的下级地区代码 (保持原样: `"CN"`, `"us-CA"` 成为
+     * `"US-CA"`, `"AU-NSW Western"`, `"BE-Flemish"`): 下级地区代码原样来自上游数据, 宿主只检查形状 (1 - 64 个字符, 无控制字符, 前后无空格),
+     * 未知地区由插件应答.
+     */
+    fun region(name: String, value: Any?): String {
+        val text = string(name, value).trim()
+        val cut = text.indexOf('-')
+        val country = if (cut < 0) text else text.substring(0, cut)
+        val subdivision = if (cut < 0) null else text.substring(cut + 1)
+        val shaped = COUNTRY_PATTERN.matches(country) && (
+            subdivision == null || subdivision.isNotEmpty() && subdivision.length <= MAX_SUBDIVISION_CHARS &&
+                subdivision == subdivision.trim() && subdivision.none { Character.isISOControl(it) }
+            )
+        if (!shaped) {
+            throw invalid("$name must be an ISO 3166-1 alpha-2 code, optionally with \"-\" and a subdivision code of the holiday data (\"CN\", \"US-CA\"), got ${describe(value)}")
+        }
+        return country.uppercase(Locale.ROOT) + (subdivision?.let { "-$it" } ?: "")
+    }
+
+    /** An optional holiday region; null uses the plugin's default region. zh-CN: 可选的节假日地区; null 使用插件的默认地区. */
+    fun optionalRegion(value: Any?): String? = value?.let { region("region", it) }
+
+    /**
+     * The date of `alarms.holidays.isHoliday` / `isWorkday` (T201): omitted or null is today in the device zone, a
+     * `"YYYY-MM-DD"` string is taken as written, a Date or a timestamp gives its local date in the device zone.
+     *
+     * zh-CN: `alarms.holidays.isHoliday` / `isWorkday` 的日期 (T201): 省略或 null 为设备时区的今天, `"YYYY-MM-DD"` 字符串按原样,
+     * Date 或时间戳取其在设备时区的本地日期.
+     */
+    fun holidayDate(value: Any?): String = when (value) {
+        null -> Instant.ofEpochMilli(env.now()).atZone(env.deviceZone()).toLocalDate().toString()
+        else -> date("date", value, env.deviceZone)
+    }
+
+    /** The year of `alarms.holidays.list` (T202): an integer from 1 to 9999. zh-CN: `alarms.holidays.list` 的年份 (T202): 1 - 9999 的整数. */
+    fun holidayYear(value: Any?): Int = int("year", value, 1, 9999)
+
+    /**
+     * The reason of `AlarmEvent.skip(reason?)` (T208): a string of at most 100 characters (`LIMIT_EXCEEDED` above),
+     * trimmed; omitted, null or blank sends no reason.
+     *
+     * zh-CN: `AlarmEvent.skip(reason?)` 的原因 (T208): 至多 100 个字符的字符串 (超过为 `LIMIT_EXCEEDED`), 去掉首尾空白; 省略, null 或空白时不发送原因.
+     */
+    fun skipReason(value: Any?): String? = value?.let { text("reason", string("reason", it).trim(), AlarmLimits.MAX_LABEL_CHARS) }?.takeIf { it.isNotEmpty() }
+
+    /**
+     * The overrides of `AlarmEvent.ring(overrides?)` (T208): `label`, `sound`, `vibrate` and `speak` checked as the
+     * timer options are (protocol "beforeRing"); null or `{}` rings as configured.
+     *
+     * zh-CN: `AlarmEvent.ring(overrides?)` 的覆盖 (T208): `label`, `sound`, `vibrate` 与 `speak` 按计时器选项的规则检查 (协议 "beforeRing");
+     * null 或 `{}` 按原设置响铃.
+     */
+    fun ringOverrides(input: Any?): Normalized {
+        if (input == null) return Normalized(emptyMap(), null)
+        val options = objectOf("ring overrides", input)
+        rejectUnknown(options, RING_OVERRIDE_KEYS, "")
+        val wire = LinkedHashMap<String, Any?>()
+        val ringtoneFile = ringContent(options, wire)
+        return Normalized(wire, ringtoneFile)
     }
 
     // ------------------------------------------------------------------ alarm options
@@ -393,9 +479,7 @@ internal class AlarmScriptOptions(private val env: Env) {
         val out = LinkedHashMap<String, Any?>()
         if (map.containsKey("region")) {
             out[AlarmOptionKeys.HOLIDAY_REGION] = map["region"]?.let {
-                val region = string("holidays.region", it).trim()
-                if (!REGION_PATTERN.matches(region)) throw invalid("holidays.region must be an ISO 3166-1 alpha-2 code with an optional subdivision (\"CN\", \"US-CA\"), got ${describe(it)}")
-                region.uppercase()
+                region("holidays.region", it)
             }
         }
         map["mode"]?.let { out[AlarmOptionKeys.HOLIDAY_MODE] = choice("holidays.mode", it, AlarmContract.HOLIDAY_MODES) }
@@ -621,6 +705,12 @@ internal class AlarmScriptOptions(private val env: Env) {
         /** The `TimerOptions` keys (protocol "Timers and the stopwatch"). zh-CN: `TimerOptions` 的键. */
         val TIMER_OPTION_KEYS: Set<String> = linkedSetOf("label", "sound", "vibrate", "speak", "autoSilenceMinutes")
 
+        /** The keys of `AlarmEvent.ring(overrides)` (protocol "beforeRing"). zh-CN: `AlarmEvent.ring(overrides)` 的键. */
+        val RING_OVERRIDE_KEYS: Set<String> = linkedSetOf("label", "sound", "vibrate", "speak")
+
+        /** The longest subdivision code accepted in a holiday region. zh-CN: 节假日地区中可接受的最长下级地区代码. */
+        const val MAX_SUBDIVISION_CHARS = 64
+
         /** The most negative `addTime` amount: -(100 h - 1 s). zh-CN: `addTime` 最小的负值: -(100 h - 1 s). */
         const val MIN_ADD_MILLIS: Long = AlarmLimits.MIN_TIMER_MILLIS - AlarmLimits.MAX_TIMER_MILLIS
 
@@ -657,7 +747,7 @@ internal class AlarmScriptOptions(private val env: Env) {
 
         private val TIME_PATTERN = Regex("^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$")
         private val DATE_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}$")
-        private val REGION_PATTERN = Regex("^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$")
+        private val COUNTRY_PATTERN = Regex("^[A-Za-z]{2}$")
         private val URI_PATTERN = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
         private val DURATION_PATTERN = Regex("^\\s*(-)?\\s*(?:(\\d+)\\s*h)?\\s*(?:(\\d+)\\s*m)?\\s*(?:(\\d+)\\s*s)?\\s*$", RegexOption.IGNORE_CASE)
     }

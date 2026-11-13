@@ -31,12 +31,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  * object whose prototype carries `update` / `remove` / `enable` / `disable` / `skipNext` / `cancelSkip` / `bind` /
  * `unbind` (each calls the plugin and answers a new snapshot); `on` / `once` keep the script running until `off` or the
  * script's end, when the listener is unregistered through the runtime's resource scope; `currentEvent` reads the event a
- * bound script was started with. Every failure is an `AlarmError` ([AlarmsJsErrors]).
+ * bound script was started with; `beforeRing` events reach listeners and bound scripts with `skip` / `ring` ([AlarmDecisions],
+ * P8.4); `alarms.holidays` is a module of its own ([AlarmsHolidays], P8.5). Every failure is an `AlarmError` ([AlarmsJsErrors]).
  *
  * zh-CN: 3-Chime Alarm 的 `alarms` 全局对象 (路线图 P1.4, 附录 A 4 - 5; 仅 Rhino, Q7): [AlarmPluginHost] 的同步包装, 选项先在宿主侧检查
  * ([AlarmScriptOptions]); 闹钟以快照对象返回, 其原型带 `update` / `remove` / `enable` / `disable` / `skipNext` / `cancelSkip` / `bind` /
  * `unbind` (各自调用插件并返回新快照); `on` / `once` 让脚本保持运行直到 `off` 或脚本结束, 届时监听经运行时资源作用域注销; `currentEvent` 读取
- * 绑定脚本被启动时携带的事件. 所有失败都是 `AlarmError` ([AlarmsJsErrors]).
+ * 绑定脚本被启动时携带的事件; `beforeRing` 事件到达监听者与绑定脚本时带 `skip` / `ring` ([AlarmDecisions], P8.4); `alarms.holidays` 是
+ * 单独的模块 ([AlarmsHolidays], P8.5). 所有失败都是 `AlarmError` ([AlarmsJsErrors]).
  */
 @Suppress("unused", "UNUSED_PARAMETER")
 class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
@@ -46,6 +48,8 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     private val options get() = calls.options
 
     private val listeners = CopyOnWriteArrayList<Listener>()
+
+    private val decisions = AlarmDecisions(calls)
 
     @Volatile
     private var alarmPrototype: Scriptable? = null
@@ -222,16 +226,19 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
     }
 
     /**
-     * The event this script was started with by a binding (`engines.myEngine().execArgv.alarm`), or null. In 1.0.0 it is a
-     * plain object; the `beforeRing` methods come with P8.
+     * The event this script was started with by a binding (`engines.myEngine().execArgv.alarm`), or null: a plain object,
+     * and for `beforeRing` one with `skip` / `ring` ([AlarmDecisions], P8.4, T207).
      *
-     * zh-CN: 本脚本被绑定启动时携带的事件 (`engines.myEngine().execArgv.alarm`), 否则 null. 1.0.0 中为普通对象; `beforeRing` 的方法随 P8 提供.
+     * zh-CN: 本脚本被绑定启动时携带的事件 (`engines.myEngine().execArgv.alarm`), 否则 null: 普通对象, `beforeRing` 事件另带 `skip` / `ring`
+     * ([AlarmDecisions], P8.4, T207).
      */
     @RhinoRuntimeFunctionInterface
     fun currentEvent(runtime: ScriptRuntime, args: Array<out Any?>): Any? = calls.guarded {
         ensureArgumentsIsEmpty(args) {
             val config = scriptRuntime.engines.myEngine().getTag(ExecutionConfig.tag) as? ExecutionConfig
-            (config?.arguments?.get(AlarmTriggerReceiver.ARGUMENT_ALARM) as? Map<*, *>)?.let { calls.js(it) }
+            (config?.arguments?.get(AlarmTriggerReceiver.ARGUMENT_ALARM) as? Map<*, *>)?.let { event ->
+                RhinoUtils.withRhinoContext(scriptRuntime) { cx -> decisions.decorate(cx, scriptRuntime.topLevelScope, calls.js(event), event) }
+            }
         }
     }
 
@@ -347,7 +354,7 @@ class Alarms internal constructor(private val scriptRuntime: ScriptRuntime) : Ar
             }
             RhinoUtils.withRhinoContext(scriptRuntime) { cx ->
                 val scope = scriptRuntime.topLevelScope
-                listener.function.call(cx, scope, scope, arrayOf(mapped[0]))
+                listener.function.call(cx, scope, scope, arrayOf(decisions.decorate(cx, scope, mapped[0], values)))
             }
         }
     }

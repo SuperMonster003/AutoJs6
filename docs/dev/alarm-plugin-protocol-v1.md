@@ -427,6 +427,41 @@ through `decideBeforeRing`:
 - No decision by the deadline, an unavailable host, a locked device or a failing script all ring as configured.
 - An instance filtered out by holidays sends no `beforeRing`, only `skip` with `reason` `holiday`.
 
+Host side (script API `AlarmEvent.skip` / `ring`, roadmap P8.4, derived decisions T207 - T209):
+
+- A `beforeRing` event object, from a listener or from `alarms.currentEvent()` of a bound script, carries the
+  non-enumerable methods `skip(reason?)` and `ring(overrides?)`; `execArgv.alarm` stays plain JSON and other events stay
+  plain objects. The host checks the arguments first: `reason` is trimmed, at most 100 characters (`LIMIT_EXCEEDED`
+  above, a blank reason sends none); `overrides` take `label`, `sound`, `vibrate` and `speak` as the timer options do
+  (unknown keys `INVALID_OPTIONS`), and a local sound file is imported first.
+- Each script runtime sends only its first decision for an occurrence; later calls answer false without a transaction.
+  The deadline is the event's `deadline`, else `scheduledAt - 5 s`; at or after it the host sends nothing and answers
+  false. The call timeout is the plain 15 s cut to the time left (measured again after the sound import); a `TIMEOUT`
+  at or after the deadline answers false, any other failure throws an `AlarmError` and leaves the occurrence open for
+  another try.
+- `true` only means the plugin took the call: the answer carries no outcome, so the decision may still be ignored (for
+  example after another script's skip). The host neither stops a bound script at the deadline nor decides for a script
+  that fails or never answers: the alarm then rings as configured.
+
+## Holidays (feature `holidays`)
+
+The script API is `alarms.holidays` (roadmap P8.5, appendix A section 7) and the `holidays` alarm option; every call
+asks for the feature first (T133). Host-side rules (derived decisions T200 - T206):
+
+- Regions: an ISO 3166-1 alpha-2 code, upper-cased, optionally followed by `-` and a subdivision code of the holiday
+  data, which the host keeps as written (`US-CA`, `AU-NSW Western`, `BE-Flemish`): subdivision codes come from the
+  upstream data unchanged, so the host only checks their shape (1 - 64 characters, no control characters, no
+  surrounding spaces) and the plugin answers an unknown region. An omitted region uses the plugin's default region.
+- `isHoliday` / `isWorkday` send `checkDate` with a `YYYY-MM-DD` date: omitted means today in the device zone, a Date
+  or a timestamp gives its local date in the device zone; they answer the boolean only. `list(region, year)` sends
+  `listHolidays` (year 1 - 9999, the plugin answers the years it has).
+- `regions()` maps `firstYear` / `lastYear` to `years: [first, last]`; other keys of regions, entries and the info
+  (for example `estimatedFrom`) pass through to scripts unchanged.
+- `info()` answers the data info or null; `refresh()` blocks for up to 120 s, `refreshAsync()` answers a Promise
+  (argument errors reject it as well) and stopping the script cancels the refresh.
+- How accurate holidays and makeup workdays are depends entirely on the upstream data (D17); years from a region's
+  `estimatedFrom` on are computed from the rules and may lack announced changes (Q47 (a)).
+
 ## Timers and the stopwatch
 
 Features `timers` and `stopwatch` (plugin 1.1.0, roadmap P7, appendix A section 6); the script API is `alarms.timers`

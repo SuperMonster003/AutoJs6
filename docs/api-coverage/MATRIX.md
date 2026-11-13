@@ -1,25 +1,25 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4110 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4117 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4110 行 (显式导出 2240, 原型成员 208, 返回对象成员 1662).
+数据源: ksp, 4117 行 (显式导出 2247, 原型成员 208, 返回对象成员 1662).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1850 | 369 | 0 | 1888 | 0 | 3 |
-| Node Worker | 1850 | 366 | 0 | 1891 | 0 | 3 |
-| Bun | 0 | 464 | 1752 | 1891 | 0 | 3 |
+| Node main | 1850 | 369 | 0 | 1895 | 0 | 3 |
+| Node Worker | 1850 | 366 | 0 | 1898 | 0 | 3 |
+| Bun | 0 | 464 | 1752 | 1898 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 98 / mention 564 / heading 3448 / signature 0 / example 0 |
-| dts | none 99 / name 2661 / arity 416 / typed 934 |
-| ace | none 506 / semantic 1256 / static 2348 |
+| doc | none 98 / mention 564 / heading 3455 / signature 0 / example 0 |
+| dts | none 99 / name 2661 / arity 423 / typed 934 |
+| ace | none 513 / semantic 1256 / static 2348 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 374 / no-dts 85 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 381 / no-dts 85 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
@@ -31,7 +31,7 @@
 
 | 规则 | 状态 / 理由 | Node main | Node Worker | Bun | 等价写法 |
 |---|---|---:|---:|---:|---|
-| alarms-rhino-only | not-portable: rhino-only | 49 | 49 | 49 | engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts |
+| alarms-rhino-only | not-portable: rhino-only | 56 | 56 | 56 | engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts |
 | http-java-objects | not-portable: java-prototype | 2 | 2 | 2 | fetch / Node autojs6:fetch request options (method, headers, body) instead of the OkHttp client and request objects |
 | imgui-rhino-only | not-portable: rhino-only | 587 | 587 | 587 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
 | imgui-rhino-only-members | not-portable: rhino-only | 309 | 309 | 309 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
@@ -132,6 +132,7 @@
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
 | alarms | 24 | 24 | 24 | - | 24 | 0 / 24 / 0 | 0 / 24 / 0 | 0 / 24 / 0 |
+| alarms.holidays | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | alarms.ringtones | 2 | 2 | 2 | - | 2 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
 | alarms.stopwatch | 6 | 6 | 6 | - | 6 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
 | alarms.system | 9 | 9 | 9 | - | 9 | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
@@ -1668,6 +1669,18 @@
 | `alarms.unbind` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 | `alarms.upcoming` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 | `alarms.update` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+
+### alarms.holidays
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `alarms.holidays.info` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.holidays.isHoliday` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.holidays.isWorkday` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.holidays.list` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.holidays.refresh` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.holidays.refreshAsync` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
+| `alarms.holidays.regions` | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) | not-portable: rhino-only (alarms-rhino-only) |
 
 ### alarms.ringtones
 

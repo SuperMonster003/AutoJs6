@@ -1170,6 +1170,17 @@
       "callable": false
     },
     {
+      "module": "alarms.holidays",
+      "class": "alarms.AlarmsHolidaysModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/alarms/AlarmsHolidaysModule.kt",
+      "operation": "module",
+      "target": "it",
+      "aliases": [
+        "holidays"
+      ],
+      "callable": false
+    },
+    {
       "module": "camera",
       "class": "camera.CameraModule",
       "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/camera/CameraModule.kt",

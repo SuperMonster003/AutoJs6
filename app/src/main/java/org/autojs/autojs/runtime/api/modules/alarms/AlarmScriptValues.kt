@@ -136,6 +136,28 @@ internal object AlarmScriptValues {
     /** The event as plain values, the form `execArgv.alarm` also has. zh-CN: 事件的纯值形式, 与 `execArgv.alarm` 相同. */
     fun event(values: Map<String, Any?>): Map<String, Any?> = AlarmPlainValues.toPlain(values)
 
+    /**
+     * A holiday region (T203): `{ code, name, years: [firstYear, lastYear], hasMakeupWorkdays }`, other keys passed through.
+     *
+     * zh-CN: 节假日地区 (T203): `{ code, name, years: [firstYear, lastYear], hasMakeupWorkdays }`, 其他键透传.
+     */
+    fun holidayRegion(wire: Map<String, Any?>): Map<String, Any?> {
+        val plain = AlarmPlainValues.toPlain(wire)
+        val out = LinkedHashMap<String, Any?>()
+        out["code"] = plain[AlarmResultKeys.CODE]
+        out["name"] = plain[AlarmResultKeys.NAME]
+        out["years"] = listOf(plain[AlarmResultKeys.FIRST_YEAR], plain[AlarmResultKeys.LAST_YEAR])
+        out["hasMakeupWorkdays"] = plain[AlarmResultKeys.HAS_MAKEUP_WORKDAYS] == true
+        plain.forEach { (key, value) -> if (key !in out && key !in REGION_CONSUMED) out[key] = value }
+        return out
+    }
+
+    /** A holiday entry `{ date, name, type }` (`holiday` or `workday`). zh-CN: 节假日条目 `{ date, name, type }` (`holiday` 或 `workday`). */
+    fun holidayEntry(wire: Map<String, Any?>): Map<String, Any?> = withKeys(wire, AlarmResultKeys.DATE, AlarmResultKeys.NAME, "type")
+
+    /** The holiday data info `{ version, source, updatedAt }` (T205), other keys passed through. zh-CN: 节假日数据信息 (T205), 其他键透传. */
+    fun holidayInfo(wire: Map<String, Any?>): Map<String, Any?> = withKeys(wire, AlarmResultKeys.VERSION, AlarmResultKeys.DATA_SOURCE, AlarmResultKeys.UPDATED_AT)
+
     /** `alarms.capabilities()`: plugin and contract versions, permissions, features and the contract limits. zh-CN: 插件与契约版本, 权限, 功能与契约限制值. */
     fun capabilities(capabilities: AlarmCapabilities): Map<String, Any?> = linkedMapOf(
         "pluginVersionName" to capabilities.pluginVersionName,
@@ -214,6 +236,8 @@ internal object AlarmScriptValues {
         stored[AlarmOptionKeys.SCRIPT_FALLBACK]?.let { put("script", linkedMapOf("fallback" to it)) }
         stored[AlarmOptionKeys.ALLOW_SNOOZE]?.let { put("allowSnooze", it) }
     }
+
+    private val REGION_CONSUMED = setOf(AlarmResultKeys.FIRST_YEAR, AlarmResultKeys.LAST_YEAR)
 
     private val TIMER_CONSUMED = setOf(
         AlarmResultKeys.ID, AlarmOptionKeys.LABEL, AlarmResultKeys.DURATION_MILLIS, AlarmResultKeys.REMAINING_MILLIS, AlarmResultKeys.STATE,

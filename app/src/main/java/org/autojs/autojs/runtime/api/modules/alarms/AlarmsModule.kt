@@ -10,12 +10,13 @@ import org.autojs.autojs.runtime.api.modules.ScriptModuleInstallation
 
 /**
  * `alarms` / `$alarms` (functions; AlarmError as a data property; sub-modules `ringtones`, [AlarmsRingtonesModule],
- * `system`, [AlarmsSystemModule], P1.5, `timers`, [AlarmsTimersModule], and `stopwatch`, [AlarmsStopwatchModule], P7.3)
- * of 3-Chime Alarm (roadmap P1.4; Rhino only, Q7). Every member hands its arguments to [Alarms].
+ * `system`, [AlarmsSystemModule], P1.5, `timers`, [AlarmsTimersModule], and `stopwatch`, [AlarmsStopwatchModule], P7.3,
+ * and `holidays`, [AlarmsHolidaysModule], P8.5) of 3-Chime Alarm (roadmap P1.4; Rhino only, Q7). Every member hands its
+ * arguments to [Alarms].
  *
  * zh-CN: 3-Chime Alarm 的 `alarms` / `$alarms` (函数; AlarmError 为数据属性; 子模块 `ringtones`, 见 [AlarmsRingtonesModule], `system`, 见
- * [AlarmsSystemModule], P1.5, `timers`, 见 [AlarmsTimersModule], 与 `stopwatch`, 见 [AlarmsStopwatchModule], P7.3) (路线图 P1.4; 仅 Rhino,
- * Q7). 每个成员把参数交给 [Alarms].
+ * [AlarmsSystemModule], P1.5, `timers`, 见 [AlarmsTimersModule], 与 `stopwatch`, 见 [AlarmsStopwatchModule], P7.3, 以及 `holidays`, 见
+ * [AlarmsHolidaysModule], P8.5) (路线图 P1.4; 仅 Rhino, Q7). 每个成员把参数交给 [Alarms].
  */
 @ScriptModule(name = "alarms")
 class AlarmsModule(private val runtime: ScriptRuntime) {
