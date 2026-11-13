@@ -33,16 +33,80 @@ enum class DebugSourceKind(val key: String) {
 }
 
 /**
+ * Where a source comes from, the `origin` of the protocol (3-Probe Debugger P1.6).
+ * zh-CN: 源的来处, 即协议的 `origin` (3-Probe Debugger P1.6).
+ */
+enum class DebugSourceOrigin(val key: String) {
+    /** A file on the device, reachable by its path. zh-CN: 设备上的文件, 可按路径访问. */
+    FILE("file"),
+
+    /** Text sent by a client, or a main script with no path (Q59). zh-CN: 客户端发来的文本, 或没有路径的主脚本 (Q59). */
+    REMOTE("remote"),
+
+    /** A compiled or cached copy, such as JavaScript made from TypeScript, or a module from a URL (Q59). zh-CN: 编译或缓存的副本, 例如由 TypeScript 生成的 JavaScript, 或从 URL 加载的模块 (Q59). */
+    CACHE("cache"),
+
+    /** Code of `eval` or of the `Function` constructor. zh-CN: `eval` 或 `Function` 构造器的代码. */
+    EVAL("eval"),
+
+    /** A built-in module of the host or of a plugin, always internal. zh-CN: 宿主或插件的内置模块, 总是内部源. */
+    BUILTIN("builtin"),
+}
+
+/** The language of a source (P1.6). zh-CN: 源的语言 (P1.6). */
+enum class DebugSourceLanguage(val key: String, val mimeType: String) {
+    JAVASCRIPT("javascript", "text/javascript"),
+    TYPESCRIPT("typescript", "text/typescript"),
+}
+
+/**
  * A source of a target as the frontend sees it. [reference] stays the same while the target lives and is the DAP
  * `sourceReference`; [name] is the normalized source name that breakpoints use. An internal source (T43) is skipped by
- * justMyCode (D20).
+ * justMyCode (D20). A TypeScript source run through its generated JavaScript names that source in [generatedName] (P1.6).
  * zh-CN: 前端看到的目标的一个源. [reference] 在目标存续期间不变, 即 DAP 的 `sourceReference`; [name] 是断点使用的规范化源名. 内部源 (T43) 被 justMyCode (D20) 跳过.
+ * 经由生成的 JavaScript 运行的 TypeScript 源在 [generatedName] 中给出该生成源 (P1.6).
  */
 data class DebugSourceInfo(
     val reference: Int,
     val name: String,
     val kind: DebugSourceKind,
     val isInternal: Boolean,
+    val origin: DebugSourceOrigin = DebugSourceOrigin.FILE,
+    val language: DebugSourceLanguage = DebugSourceLanguage.JAVASCRIPT,
+    val generatedName: String? = null,
+)
+
+/**
+ * The text of a source (P1.6), at most [DebugSourceEntry.MAX_CONTENT_BYTES] UTF-8 bytes; [truncated] when cut there.
+ * zh-CN: 源的文本 (P1.6), 至多 [DebugSourceEntry.MAX_CONTENT_BYTES] 个 UTF-8 字节; 在此截断时 [truncated] 为 true.
+ */
+data class DebugSourceContent(val content: String, val mimeType: String, val truncated: Boolean = false)
+
+/**
+ * The line mapping between a generated source and its original (P1.6), such as JavaScript compiled from TypeScript.
+ * zh-CN: 生成源与原始源之间的行映射 (P1.6), 例如由 TypeScript 编译出的 JavaScript.
+ */
+internal interface DebugSourceMap {
+
+    /** The original line of generated [line], or -1 when it has no mapping. zh-CN: 生成行 [line] 对应的原始行, 没有映射时为 -1. */
+    fun originalLineOf(line: Int): Int
+
+    /** The generated lines that map to original [line], ascending; empty when none. zh-CN: 映射到原始行 [line] 的生成行, 升序; 没有时为空. */
+    fun generatedLinesOf(line: Int): IntArray
+
+}
+
+/**
+ * A generated source that the engine runs in place of [originalName] ([generatedName] is the name Rhino compiles it with),
+ * given to [DebugTarget.useSourceMaps] before it compiles. [originalText] reads the original text when asked.
+ * zh-CN: 引擎代替 [originalName] 运行的生成源 ([generatedName] 为 Rhino 编译它时的名称), 在编译之前交给 [DebugTarget.useSourceMaps]. [originalText] 在需要时读取原始文本.
+ */
+internal class DebugMappedSource(
+    val generatedName: String,
+    val originalName: String,
+    val map: DebugSourceMap,
+    val language: DebugSourceLanguage = DebugSourceLanguage.TYPESCRIPT,
+    val originalText: () -> String? = { null },
 )
 
 /**
@@ -122,6 +186,31 @@ object DebugSourceNames {
         }
     }
 
+    /**
+     * The origin of a normalized source name (P1.6): see [DebugSourceOrigin]. A path is a cache copy when it is below the
+     * cache of an app or ends with `.generated.js` (single TypeScript files compile to `<path>.generated.js`).
+     * zh-CN: 规范化源名的来处 (P1.6), 见 [DebugSourceOrigin]. 路径位于应用缓存目录下, 或以 `.generated.js` 结尾 (单个 TypeScript 文件编译为
+     * `<路径>.generated.js`) 时为缓存副本.
+     */
+    fun originOf(name: String, isInternal: Boolean): DebugSourceOrigin = when (kindOf(name)) {
+        DebugSourceKind.EVAL -> DebugSourceOrigin.EVAL
+        DebugSourceKind.ASSET, DebugSourceKind.PLUGIN -> DebugSourceOrigin.BUILTIN
+        DebugSourceKind.REMOTE -> DebugSourceOrigin.REMOTE
+        DebugSourceKind.URL -> DebugSourceOrigin.CACHE
+        DebugSourceKind.FILE -> if (CACHE_PATH.containsMatchIn(name) || name.endsWith(GENERATED_JS)) DebugSourceOrigin.CACHE else DebugSourceOrigin.FILE
+        DebugSourceKind.OTHER -> if (isInternal) DebugSourceOrigin.BUILTIN else DebugSourceOrigin.REMOTE
+    }
+
+    /** The language of a source name, by its extension. zh-CN: 源名的语言, 按扩展名判断. */
+    fun languageOf(name: String): DebugSourceLanguage {
+        val base = stripGenerated(name).substringAfterLast('/').lowercase()
+        return if (TYPESCRIPT_EXTENSIONS.any { base.endsWith(it) }) DebugSourceLanguage.TYPESCRIPT else DebugSourceLanguage.JAVASCRIPT
+    }
+
+    private const val GENERATED_JS = ".generated.js"
+    private val TYPESCRIPT_EXTENSIONS = listOf(".ts", ".mts", ".cts", ".tsx")
+    private val CACHE_PATH = Regex("^(?:/data/data/[^/]+/(?:cache|code_cache)/|/storage/emulated/\\d+/Android/data/[^/]+/cache/)")
+
     private fun stripGenerated(name: String): String {
         var base = name
         while (true) {
@@ -166,6 +255,32 @@ object DebugSourceNames {
  */
 internal class DebugSourceEntry(val reference: Int, val name: String, val kind: DebugSourceKind, val isInternal: Boolean) {
 
+    /** Where the source comes from (P1.6). zh-CN: 源的来处 (P1.6). */
+    @Volatile
+    var origin: DebugSourceOrigin = DebugSourceNames.originOf(name, isInternal)
+
+    @Volatile
+    var language: DebugSourceLanguage = DebugSourceNames.languageOf(name)
+
+    /** The text Rhino compiled the newest top-level script of this source from (P1.6). zh-CN: Rhino 编译本源最新顶层脚本所用的文本 (P1.6). */
+    @Volatile
+    var text: String? = null
+
+    // A generated source: its line map and the source the frontend sees in its place. An original source: its generated
+    // source and the reader of its text. Set once by [DebugTarget.useSourceMaps], before the generated source compiles.
+    // zh-CN: 生成源: 其行映射与前端在其位置上看到的源. 原始源: 其生成源与文本读取函数. 由 [DebugTarget.useSourceMaps] 在生成源编译之前设置一次.
+    @Volatile
+    var map: DebugSourceMap? = null
+
+    @Volatile
+    var original: DebugSourceEntry? = null
+
+    @Volatile
+    var generated: DebugSourceEntry? = null
+
+    @Volatile
+    var originalText: (() -> String?)? = null
+
     // The top-level scripts of this source seen so far, weakly: code run by `eval` in a loop compiles a new one each time.
     // Rhino scripts keep the identity equality of Object. Guarded by the lock of the target.
     // zh-CN: 至今见过的本源顶层脚本, 弱引用: 循环中由 `eval` 运行的代码每次都编译出新脚本. Rhino 脚本沿用 Object 的同一性相等. 由目标的锁保护.
@@ -190,7 +305,7 @@ internal class DebugSourceEntry(val reference: Int, val name: String, val kind: 
     @Volatile
     var breakpoints: BreakpointTable? = null
 
-    val info = DebugSourceInfo(reference, name, kind, isInternal)
+    val info: DebugSourceInfo get() = DebugSourceInfo(reference, name, kind, isInternal, origin, language, generated?.name)
 
     /** Adds [root] and returns true when it is new. Call with the lock of the target. zh-CN: 加入 [root], 新加入时返回 true. 调用时持有目标的锁. */
     fun addRootLocked(root: DebuggableScript): Boolean {
@@ -206,6 +321,74 @@ internal class DebugSourceEntry(val reference: Int, val name: String, val kind: 
         isLoaded = true
         return true
     }
+
+    /**
+     * An original source takes the breakable lines of its generated source, mapped to its own lines (P1.6); returns true
+     * when it was not loaded before. Call with the lock of the target.
+     * zh-CN: 原始源取其生成源的可断行并换算为自己的行 (P1.6); 此前未加载时返回 true. 调用时持有目标的锁.
+     */
+    fun adoptLinesLocked(generated: DebugSourceEntry, map: DebugSourceMap): Boolean {
+        val lines = HashSet<Int>()
+        generated.breakableLines.forEach { line -> map.originalLineOf(line).takeIf { it > 0 }?.let { lines += it } }
+        breakableLines = lines.toIntArray().apply { sort() }
+        val first = !isLoaded
+        isLoaded = true
+        return first
+    }
+
+    /**
+     * The first line among [lines] (ascending) where a script of this source can stop, or -1 (P1.6: the generated line where
+     * a breakpoint on an original line stops).
+     * zh-CN: [lines] (升序) 中本源脚本第一个可以停下的行, 没有时为 -1 (P1.6: 原始行上的断点在生成源中停下的行).
+     */
+    fun firstBreakableOf(lines: IntArray): Int {
+        val breakable = breakableLines
+        for (line in lines) if (breakable.binarySearch(line) >= 0) return line
+        return -1
+    }
+
+    /** The source shown to the frontend for [line] of this source: the original one for a mapped line (P1.6). zh-CN: 本源第 [line] 行对前端显示的源: 有映射的行为原始源 (P1.6). */
+    fun shownEntry(line: Int): DebugSourceEntry {
+        val original = original ?: return this
+        val map = map ?: return this
+        return if (map.originalLineOf(line) > 0) original else this
+    }
+
+    /** The line shown to the frontend for [line] of this source (P1.6). zh-CN: 本源第 [line] 行对前端显示的行号 (P1.6). */
+    fun shownLine(line: Int): Int {
+        if (original == null) return line
+        val mapped = map?.originalLineOf(line) ?: return line
+        return if (mapped > 0) mapped else line
+    }
+
+    /**
+     * The text of this source (P1.6): the text it compiled from, else the original text from its map, else the file. Null when
+     * none can be had.
+     * zh-CN: 本源的文本 (P1.6): 编译时所用的文本, 否则取映射给出的原始文本, 再否则读文件. 都取不到时为 null.
+     */
+    fun content(): DebugSourceContent? {
+        val text = text
+            ?: originalText?.let { read -> runCatching { read() }.getOrNull() }
+            ?: if (kind == DebugSourceKind.FILE) readFile() else null
+        text ?: return null
+        val cut = DebugValueFormatter.cutText(text, MAX_CONTENT_BYTES)
+        return DebugSourceContent(cut.text, language.mimeType, cut.truncated)
+    }
+
+    private fun readFile(): String? = runCatching {
+        val file = java.io.File(name)
+        if (!file.isFile) return null
+        file.inputStream().use { input ->
+            val bytes = ByteArray(MAX_CONTENT_BYTES + 4)
+            var size = 0
+            while (size < bytes.size) {
+                val read = input.read(bytes, size, bytes.size - size)
+                if (read < 0) break
+                size += read
+            }
+            String(bytes, 0, size, Charsets.UTF_8)
+        }
+    }.getOrNull()
 
     /** The first breakable line at or after [line] (in the same source), or -1. zh-CN: [line] 及之后第一个可断行, 没有时为 -1. */
     fun breakableLineAtOrAfter(line: Int): Int {
@@ -228,6 +411,9 @@ internal class DebugSourceEntry(val reference: Int, val name: String, val kind: 
 
     companion object {
         private val EMPTY = IntArray(0)
+
+        /** The most UTF-8 bytes of source text given at once (P1.6). zh-CN: 一次给出的源文本至多的 UTF-8 字节数 (P1.6). */
+        const val MAX_CONTENT_BYTES = 4 * 1024 * 1024
 
         /** The top-level script of [script]. zh-CN: [script] 所属的顶层脚本. */
         fun rootOf(script: DebuggableScript): DebuggableScript {

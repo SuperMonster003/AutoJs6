@@ -148,9 +148,10 @@ class DebugTarget internal constructor(
      * breakable lines of the source and verifies the breakpoints there (P1.3).
      * zh-CN: [script] 所属的源, 在首次编译或调用时登记 (T45). 新的顶层脚本把其行加入该源的可断行, 并校验那里的断点 (P1.3).
      */
-    internal fun sourceOf(script: DebuggableScript): DebugSourceEntry {
+    internal fun sourceOf(script: DebuggableScript, text: String? = null): DebugSourceEntry {
         val raw = script.sourceName ?: ""
         val entry = sourcesByRaw[raw] ?: entryFor(raw)
+        if (text != null && script.isTopLevel) entry.text = text
         if (script.isTopLevel) {
             if (entry.lastRoot !== script) addRoot(entry, script)
         } else if (!entry.isLoaded) {
@@ -177,44 +178,121 @@ class DebugTarget internal constructor(
 
     private fun addRoot(entry: DebugSourceEntry, root: DebuggableScript) {
         val first: Boolean
+        var originalFirst = false
         val changed: List<BreakpointInfo>
         lock.withLock {
             val wasLoaded = entry.isLoaded
             if (!entry.addRootLocked(root)) return
             first = !wasLoaded
+            val original = entry.original
+            val map = entry.map
+            if (original != null && map != null) originalFirst = original.adoptLinesLocked(entry, map)
             changed = verifyLocked(entry)
         }
         if (first) emit(DebugEvent.SourceLoaded(executionId, entry.name, entry.info))
+        if (originalFirst) entry.original?.let { emit(DebugEvent.SourceLoaded(executionId, it.name, it.info)) }
         changed.forEach { emit(DebugEvent.BreakpointChanged(executionId, it)) }
     }
 
-    // Moves the breakpoints of [entry] to the lines with code and makes its table; returns the states that changed.
-    // zh-CN: 把 [entry] 的断点移到有代码的行并生成其断点表; 返回状态有变化的断点.
+    /**
+     * Notes the generated sources of this execution before they compile (P1.6), such as JavaScript compiled from
+     * TypeScript: breakpoints on an original source stop in its generated code, and frames, stops and exceptions in mapped
+     * lines are shown at the original source and line. Called by the engine with the source maps of the execution.
+     * zh-CN: 在编译之前登记本执行的生成源 (P1.6), 例如由 TypeScript 编译出的 JavaScript: 原始源上的断点在其生成代码中停下, 有映射的行上的帧, 停下与异常以原始源与原始行显示.
+     * 由引擎用本执行的源映射调用.
+     */
+    internal fun useSourceMaps(sources: List<DebugMappedSource>) {
+        val changed = ArrayList<BreakpointInfo>(0)
+        lock.withLock {
+            for (mapped in sources) {
+                val generated = sourcesByRaw[mapped.generatedName] ?: entryLocked(DebugSourceNames.normalize(mapped.generatedName))
+                sourcesByRaw.putIfAbsent(mapped.generatedName, generated)
+                val original = entryLocked(DebugSourceNames.normalize(mapped.originalName))
+                if (original === generated) continue
+                generated.origin = DebugSourceOrigin.CACHE
+                original.language = mapped.language
+                original.originalText = mapped.originalText
+                original.generated = generated
+                generated.map = mapped.map
+                generated.original = original
+                if (generated.isLoaded) original.adoptLinesLocked(generated, mapped.map)
+                changed += verifyLocked(generated)
+            }
+        }
+        changed.forEach { emit(DebugEvent.BreakpointChanged(executionId, it)) }
+    }
+
+    /**
+     * Moves the breakpoints of a source to the lines with code and makes the table of the source that runs; returns the
+     * states that changed. Breakpoints on an original source (P1.6) take the first line with code at or after the one asked
+     * for among its lines, and stop at the first breakable generated line of that line.
+     * zh-CN: 把源的断点移到有代码的行, 并生成实际运行的源的断点表; 返回状态有变化的断点. 原始源上的断点 (P1.6) 在其可断行中取请求行及之后的第一行,
+     * 停在该行对应的第一个可断生成行.
+     */
     private fun verifyLocked(entry: DebugSourceEntry): List<BreakpointInfo> {
-        val list = breakpoints[entry.name]
-        if (list == null) {
-            entry.breakpoints = null
+        val generated = entry.generated ?: entry
+        val original = generated.original
+        val map = generated.map
+        val direct = breakpoints[generated.name]
+        val mapped = if (original != null && map != null) breakpoints[original.name] else null
+        if (direct == null && mapped == null) {
+            generated.breakpoints = null
             return emptyList()
         }
         val changed = ArrayList<BreakpointInfo>(0)
+        direct?.let { placeLocked(generated, it, null, null, changed) }
+        mapped?.let { placeLocked(original!!, it, generated, map, changed) }
+        generated.breakpoints = BreakpointTable.of(direct.orEmpty() + mapped.orEmpty())
+        return changed
+    }
+
+    private fun placeLocked(shown: DebugSourceEntry, list: List<Breakpoint>, runs: DebugSourceEntry?, map: DebugSourceMap?, changed: MutableList<BreakpointInfo>) {
         for (bp in list) {
-            if (bp.isInvalid || !entry.isLoaded) continue
+            if (bp.isInvalid || !shown.isLoaded) continue
             val before = bp.info()
-            val line = entry.breakableLineAtOrAfter(bp.request.line)
-            if (line < 0) {
+            val line = shown.breakableLineAtOrAfter(bp.request.line)
+            val stopLine = when {
+                line < 0 -> -1
+                runs == null || map == null -> line
+                else -> runs.firstBreakableOf(map.generatedLinesOf(line))
+            }
+            if (stopLine < 0) {
                 bp.line = bp.request.line
+                bp.stopLine = -1
                 bp.verified = false
                 bp.problem = BreakpointProblem.NO_CODE
             } else {
                 bp.line = line
+                bp.stopLine = stopLine
                 bp.verified = true
                 bp.problem = null
             }
             val after = bp.info()
             if (after != before) changed += after
         }
-        entry.breakpoints = BreakpointTable.of(list)
-        return changed
+    }
+
+    /**
+     * The text of the source with [reference] (P1.6): see [DebugSourceEntry.content]. An unknown reference, or a source whose
+     * text cannot be had, gets [DebugError.NO_SUCH_SOURCE].
+     * zh-CN: 引用为 [reference] 的源的文本 (P1.6), 见 [DebugSourceEntry.content]. 未知引用, 或取不到文本的源, 得到 [DebugError.NO_SUCH_SOURCE].
+     */
+    internal fun sourceContent(session: DebugSession?, reference: Int): DebugSourceContent {
+        val entry = lock.withLock {
+            session?.let(::checkLocked)
+            sourcesByName.values.firstOrNull { it.reference == reference }
+        }
+        return entry?.content() ?: throw DebugException(DebugError.NO_SUCH_SOURCE)
+    }
+
+    /** Like [sourceContent] by the name of the source. zh-CN: 与 [sourceContent] 相同, 按源名查找. */
+    internal fun sourceContent(session: DebugSession?, sourceName: String): DebugSourceContent {
+        val name = DebugSourceNames.normalize(sourceName)
+        val entry = lock.withLock {
+            session?.let(::checkLocked)
+            sourcesByName[name]
+        }
+        return entry?.content() ?: throw DebugException(DebugError.NO_SUCH_SOURCE)
     }
 
     internal fun setBreakpoints(session: DebugSession, sourceName: String, requests: List<BreakpointRequest>): List<BreakpointInfo> {
@@ -308,7 +386,7 @@ class DebugTarget internal constructor(
                 hits = (hits ?: ArrayList(1)).apply { add(bp.id) }
                 continue
             }
-            output(OutputCategory.LOGPOINT, logText(cx, frame, bp, log), frame.sourceName, line)
+            output(OutputCategory.LOGPOINT, logText(cx, frame, bp, log), frame.source.shownEntry(line).name, frame.source.shownLine(line))
         }
         return hits?.let { BreakpointCheck(it, conditionError) }
     }
@@ -368,9 +446,11 @@ class DebugTarget internal constructor(
         hits: List<Int> = emptyList(),
         conditionError: String? = null,
         exception: DebugExceptionDetails? = null,
-        sourceName: String = frame?.sourceName ?: this.sourceName,
+        sourceName: String = frame?.source?.shownEntry(line)?.name ?: this.sourceName,
     ) {
         val event: DebugEvent.Stopped?
+        // The line as the frontend sees it: the original line of mapped generated code (P1.6). zh-CN: 前端看到的行: 有映射的生成代码为原始行 (P1.6).
+        val shownLine = frame?.source?.shownLine(line) ?: line
         lock.lock()
         try {
             val session = session ?: return
@@ -391,11 +471,18 @@ class DebugTarget internal constructor(
                 pending == PendingStop.FOLLOW -> null
                 else -> return
             }
+            // In mapped generated code a step goes on over lines with no original line (helpers of the compiler) and over
+            // the other generated lines of the original line it started from, in the same frame (P1.6).
+            // zh-CN: 在有映射的生成代码中, 单步越过没有原始行的行 (编译器的辅助代码), 以及同一帧中与起点同一原始行的其他生成行 (P1.6).
+            if (reason == StopReason.STEP && hits.isEmpty() && frame != null && frame.source.original != null && step != null) {
+                if (frame.source.shownEntry(line) === frame.source) return
+                if (depth == step.depth && step.fromLine == shownLine && step.fromSourceName == sourceName) return
+            }
             thread.stopped = true
             thread.stopReason = reason ?: StopReason.PAUSE
             thread.stopFrame = frame
             thread.stopSourceName = sourceName
-            thread.stopLine = line
+            thread.stopLine = shownLine
             thread.stopDepth = depth
             thread.stopException = exception
             thread.pending = null
@@ -407,7 +494,7 @@ class DebugTarget internal constructor(
             }
             // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
             // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
-            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, sourceName, line, stopAll, hits, conditionError, exception) }
+            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception) }
         } finally {
             lock.unlock()
         }
@@ -472,7 +559,7 @@ class DebugTarget internal constructor(
         val keys = DebugExceptions.keysOf(ex)
         val seen = lock.withLock {
             if (findSeenLocked(keys) != null) return
-            SeenException(keys, willBeCaught, DebugExceptions.stackOf(thread.frames), frame.sourceName, frame.line).also(::rememberLocked)
+            SeenException(keys, willBeCaught, DebugExceptions.stackOf(thread.frames), frame.sourceName, frame.shownLine).also(::rememberLocked)
         }
         val filter = when {
             !willBeCaught && ExceptionFilter.UNCAUGHT in filters -> ExceptionFilter.UNCAUGHT
@@ -521,7 +608,7 @@ class DebugTarget internal constructor(
         val seen = lock.withLock {
             val known = findSeenLocked(keys)
             if (known != null && (known.stopped || known.willBeCaught)) return
-            known ?: SeenException(keys, false, DebugExceptions.stackOf(frames), frame.sourceName, frame.line).also(::rememberLocked)
+            known ?: SeenException(keys, false, DebugExceptions.stackOf(frames), frame.sourceName, frame.shownLine).also(::rememberLocked)
         }
         val filter = if (ExceptionFilter.UNCAUGHT in filters) ExceptionFilter.UNCAUGHT else ExceptionFilter.ALL
         stopOnException(cx, thread, frame, frame.line, ex, null, seen, filter, ExceptionStopKind.OUTERMOST_FRAME, uncaught = true)
@@ -543,7 +630,10 @@ class DebugTarget internal constructor(
             val known = findSeenLocked(keys)
             if (known?.stopped == true) return
             known ?: DebugExceptions.locationOf(reason).let { (name, line) ->
-                SeenException(keys, false, "", name ?: sourceName, line).also(::rememberLocked)
+                // The error names the source Rhino compiled; show the original of a mapped line (P1.6).
+                // zh-CN: 错误给出的是 Rhino 编译的源; 有映射的行显示为原始源 (P1.6).
+                val entry = name?.let { sourcesByName[it] }
+                SeenException(keys, false, "", entry?.shownEntry(line)?.name ?: name ?: sourceName, entry?.shownLine(line) ?: line).also(::rememberLocked)
             }
         }
         val filter = if (ExceptionFilter.UNCAUGHT in filters) ExceptionFilter.UNCAUGHT else ExceptionFilter.ALL
@@ -617,7 +707,7 @@ class DebugTarget internal constructor(
             checkLocked(session)
             val thread = threadLocked(threadId)
             if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
-            thread.step = StepRequest(if (thread.stopDepth == 0) StepKind.INTO else kind, thread.stopDepth)
+            thread.step = StepRequest(if (thread.stopDepth == 0) StepKind.INTO else kind, thread.stopDepth, thread.stopSourceName, thread.stopLine)
             releaseLocked(thread)
             resumed.signalAll()
         }
@@ -668,7 +758,7 @@ class DebugTarget internal constructor(
     }
 
     private fun frameInfoLocked(thread: DebugThread, frame: DebugStackFrame) =
-        DebugFrameInfo(frame.functionName, frame.sourceName, frame.line, frameIdLocked(thread, frame), frame.source.isInternal)
+        DebugFrameInfo(frame.functionName, frame.sourceName, frame.shownLine, frameIdLocked(thread, frame), frame.source.shownEntry(frame.line).isInternal)
 
     internal fun scopes(session: DebugSession, frameId: Int): List<DebugScopeInfo> {
         val handle = lock.withLock { frameLocked(session, frameId) }

@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.typescript
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -29,6 +30,50 @@ class TypeScriptSourceMapTest {
         )
         assertNull(binding.originalPositionFor(GENERATED_SOURCE, 0))
         assertNull(binding.originalPositionFor("/different/main.ts.generated.js", 1))
+    }
+
+    // 3-Probe Debugger P1.6: original line -> generated lines and back, a line of TypeScript on several lines of JavaScript,
+    // lines with no mapping, and the line offset of the entry bootstrap.
+    // zh-CN: 3-Probe Debugger P1.6: 原始行 -> 生成行及其反向, 一行 TypeScript 对应多行 JavaScript, 无映射行, 以及入口前置脚本的行偏移.
+    @Test
+    fun mapsLinesBothWaysForTheDebugger() {
+        // Generated 1: none; 2 -> 1; 3: none; 4 -> 3; 5 -> 3; 6 -> 4. zh-CN: 生成行 1 无映射; 2 -> 1; 3 无映射; 4 -> 3; 5 -> 3; 6 -> 4.
+        val mappings = ";AAAA;;AAEA;AAAA;AACA"
+        val binding = binding(mappings)
+
+        assertArrayEquals(intArrayOf(2), binding.generatedLinesFor(1))
+        assertArrayEquals(intArrayOf(), binding.generatedLinesFor(2))
+        assertArrayEquals(intArrayOf(4, 5), binding.generatedLinesFor(3))
+        assertArrayEquals(intArrayOf(6), binding.generatedLinesFor(4))
+        assertArrayEquals(intArrayOf(), binding.generatedLinesFor(5))
+        assertArrayEquals(intArrayOf(), binding.generatedLinesFor(0))
+
+        assertNull(binding.originalLineFor(0))
+        assertNull(binding.originalLineFor(1))
+        assertEquals(1, binding.originalLineFor(2))
+        assertNull(binding.originalLineFor(3))
+        assertEquals(3, binding.originalLineFor(4))
+        assertEquals(3, binding.originalLineFor(5))
+        assertEquals(4, binding.originalLineFor(6))
+        assertNull(binding.originalLineFor(7))
+        for (original in 1..4) {
+            binding.generatedLinesFor(original).forEach { assertEquals(original, binding.originalLineFor(it)) }
+        }
+
+        val shifted = TypeScriptSourceMapBinding.parse(
+            sourceMapText = sourceMapJson(mappings),
+            generatedSourceName = GENERATED_SOURCE,
+            expectedGeneratedFileName = GENERATED_FILE,
+            originalSourceName = ORIGINAL_SOURCE,
+            generatedLineOffset = 2,
+        )
+        assertArrayEquals(intArrayOf(4), shifted.generatedLinesFor(1))
+        assertArrayEquals(intArrayOf(6, 7), shifted.generatedLinesFor(3))
+        assertNull(shifted.originalLineFor(2))
+        assertNull(shifted.originalLineFor(3))
+        assertEquals(1, shifted.originalLineFor(4))
+        assertEquals(3, shifted.originalLineFor(7))
+        assertEquals(4, shifted.originalLineFor(8))
     }
 
     @Test

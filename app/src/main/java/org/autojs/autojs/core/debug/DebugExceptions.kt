@@ -171,7 +171,7 @@ internal object DebugExceptions {
         for (i in frames.indices.reversed()) {
             val frame = frames[i]
             if (isNotEmpty()) append('\n')
-            append("    at ").append(frame.functionName).append(" (").append(frame.sourceName).append(':').append(frame.line).append(')')
+            append("    at ").append(frame.functionName).append(" (").append(frame.sourceName).append(':').append(frame.shownLine).append(')')
         }
     }
 

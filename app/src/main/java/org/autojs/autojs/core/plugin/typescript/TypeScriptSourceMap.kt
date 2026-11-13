@@ -38,6 +38,30 @@ internal class TypeScriptSourceMapBinding private constructor(
         )
     }
 
+    /**
+     * The original line of [generatedLineNumber] (of the generated source, with the line offset), or null when the line has no
+     * mapping. Like [originalPositionFor] without a column, the first mapped segment of the line decides.
+     * zh-CN: [generatedLineNumber] (生成源的行号, 含行偏移) 对应的原始行, 该行没有映射时为 null. 与不带列的 [originalPositionFor] 一样由该行第一个映射段决定.
+     */
+    fun originalLineFor(generatedLineNumber: Int): Int? {
+        val sourceMapLineNumber = generatedLineNumber - generatedLineOffset
+        if (sourceMapLineNumber <= 0) return null
+        return sourceMap.originalPositionFor(sourceMapLineNumber, null)?.lineNumber
+    }
+
+    /**
+     * The generated lines (with the line offset) whose first mapped segment is at [originalLineNumber], ascending; empty when
+     * the original line has none (3-Probe Debugger P1.6). The reverse of [originalLineFor]: a line of TypeScript may become
+     * several lines of JavaScript.
+     * zh-CN: 第一个映射段落在 [originalLineNumber] 的生成行 (含行偏移), 升序; 原始行没有时为空 (3-Probe Debugger P1.6). 是 [originalLineFor] 的反查:
+     * 一行 TypeScript 可能编成多行 JavaScript.
+     */
+    fun generatedLinesFor(originalLineNumber: Int): IntArray {
+        val lines = sourceMap.generatedLinesFor(originalLineNumber)
+        if (generatedLineOffset == 0) return lines.copyOf()
+        return IntArray(lines.size) { lines[it] + generatedLineOffset }
+    }
+
     internal fun matchesGeneratedSource(frameSourceName: String): Boolean {
         val frame = normalizeGeneratedSourceIdentity(frameSourceName)
         val generated = normalizeGeneratedSourceIdentity(generatedSourceName)
@@ -206,6 +230,20 @@ private class TypeScriptSourceMapV3 private constructor(
         )
     }
 
+    // The generated lines (from 1) by original line (from 1), by the first mapped segment of each generated line.
+    // zh-CN: 按原始行 (从 1 起) 索引的生成行 (从 1 起), 依据每个生成行的第一个映射段.
+    private val generatedLinesByOriginalLine: Map<Int, IntArray> by lazy {
+        val lines = HashMap<Int, MutableList<Int>>()
+        generatedLines.forEachIndexed { index, segments ->
+            val first = segments.firstOrNull() ?: return@forEachIndexed
+            lines.getOrPut(first.originalLineIndex + 1) { ArrayList(1) } += index + 1
+        }
+        lines.mapValues { (_, generated) -> generated.toIntArray() }
+    }
+
+    fun generatedLinesFor(originalLineNumber: Int): IntArray =
+        generatedLinesByOriginalLine[originalLineNumber] ?: NO_LINES
+
     data class OriginalPosition(
         val sourceIndex: Int,
         val lineNumber: Int,
@@ -361,6 +399,7 @@ private class TypeScriptSourceMapV3 private constructor(
             }
         }
 
+        private val NO_LINES = IntArray(0)
         private const val SOURCE_MAP_VERSION = 3
         private const val MAX_SOURCES = 4_096
         private const val MAX_NAMES = 262_144

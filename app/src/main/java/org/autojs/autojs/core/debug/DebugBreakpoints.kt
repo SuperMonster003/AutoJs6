@@ -213,6 +213,10 @@ internal class Breakpoint(
 
     // Guarded by the lock of the breakpoint state of the target. zh-CN: 由目标断点状态的锁保护.
     var line = request.line
+
+    // The line of the running source where it stops: [line] itself, or a generated line for one on an original source (P1.6).
+    // zh-CN: 在实际运行的源中停下的行: 即 [line], 或者原始源上的断点对应的生成行 (P1.6).
+    var stopLine = -1
     var verified = false
     var problem: BreakpointProblem? = invalid ?: BreakpointProblem.PENDING
 
@@ -341,7 +345,7 @@ internal class BreakpointTable private constructor(private val lines: IntArray, 
 
         /** The table of the verified breakpoints among [breakpoints], or null when there is none. zh-CN: [breakpoints] 中已通过校验者的表, 没有时为 null. */
         fun of(breakpoints: Collection<Breakpoint>): BreakpointTable? {
-            val grouped = breakpoints.filter { it.verified }.groupBy { it.line }.toSortedMap()
+            val grouped = breakpoints.filter { it.verified && it.stopLine > 0 }.groupBy { it.stopLine }.toSortedMap()
             if (grouped.isEmpty()) return null
             return BreakpointTable(grouped.keys.toIntArray(), grouped.values.map { it.toTypedArray() }.toTypedArray())
         }

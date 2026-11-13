@@ -127,6 +127,9 @@ enum class DebugError(val code: String) {
 
     /** A hover evaluation would call a function or a getter written in script (P1.5). zh-CN: 悬停求值会调用函数或脚本写的 getter (P1.5). */
     EVALUATION_SIDE_EFFECT("evaluation_side_effect"),
+
+    /** A source reference or name that is unknown, or whose text cannot be had (P1.6). zh-CN: 未知的源引用或源名, 或取不到其文本 (P1.6). */
+    NO_SUCH_SOURCE("no_such_source"),
 }
 
 class DebugException(val error: DebugError, message: String = error.code) : RuntimeException(message)

@@ -139,7 +139,13 @@ internal enum class PendingStop {
  * or above, out at the next line above. The target applies justMyCode.
  * zh-CN: 从 [depth] 层帧处的停下开始的一次 [kind] 步进 (P1.4): 进入停在下一行, 跳过停在同层或更外层的下一行, 跳出停在更外层的下一行. justMyCode 由目标处理.
  */
-internal class StepRequest(val kind: StepKind, val depth: Int) {
+internal class StepRequest(
+    val kind: StepKind,
+    val depth: Int,
+    // Where the step started, as shown to the frontend (P1.6). zh-CN: 单步的起点, 即对前端显示的位置 (P1.6).
+    val fromSourceName: String? = null,
+    val fromLine: Int = -1,
+) {
 
     fun reached(currentDepth: Int) = when (kind) {
         StepKind.INTO -> true

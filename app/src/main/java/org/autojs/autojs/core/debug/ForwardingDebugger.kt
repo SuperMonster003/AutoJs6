@@ -15,7 +15,7 @@ import org.mozilla.javascript.debug.Debugger
 class ForwardingDebugger internal constructor(val target: DebugTarget) : Debugger {
 
     override fun handleCompilationDone(cx: Context, fnOrScript: DebuggableScript, source: String?) {
-        if (fnOrScript.isTopLevel && !target.isClosed) target.sourceOf(fnOrScript)
+        if (fnOrScript.isTopLevel && !target.isClosed) target.sourceOf(fnOrScript, source)
     }
 
     // Always a frame while the target lives (Q37 (a)); sources are noted here too, as cached modules compile no more (T45).

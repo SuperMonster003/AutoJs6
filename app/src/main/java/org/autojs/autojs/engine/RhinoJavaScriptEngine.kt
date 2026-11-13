@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.View
 import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.debug.DebugTarget
+import org.autojs.autojs.core.debug.DebugTypeScriptSources
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePlugins
 import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
 import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
@@ -154,6 +155,9 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
                     TypeScriptExecutionCompiler.GENERATED_SOURCE_ENGINE_TAG,
                     generatedSourceName,
                 )
+                // A debugged execution maps its generated code back to the .ts files (3-Probe Debugger P1.6).
+                // zh-CN: 被调试的执行把生成代码映射回 .ts 文件 (3-Probe Debugger P1.6).
+                debugTarget?.useSourceMaps(DebugTypeScriptSources.of(compiledSource, bindings))
                 compiled.diagnostics.forEach { diagnostic ->
                     runtime.console.warn(
                         TypeScriptExecutionCompiler.formatDiagnostic(

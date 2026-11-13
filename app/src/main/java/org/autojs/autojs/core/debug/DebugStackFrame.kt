@@ -19,8 +19,15 @@ class DebugStackFrame internal constructor(
     @JvmField internal val source: DebugSourceEntry,
 ) : DebugFrame {
 
-    /** The normalized name of the source ([DebugSourceNames.normalize]). zh-CN: 源的规范化名称 ([DebugSourceNames.normalize]). */
-    val sourceName: String get() = source.name
+    /**
+     * The normalized name of the source shown at the current line ([DebugSourceNames.normalize]): the original source of a
+     * mapped line of generated code, such as TypeScript (P1.6), else the source itself.
+     * zh-CN: 当前行对前端显示的源的规范化名称 ([DebugSourceNames.normalize]): 生成代码中有映射的行为原始源 (例如 TypeScript, P1.6), 否则为源本身.
+     */
+    val sourceName: String get() = source.shownEntry(line).name
+
+    /** The current line as shown, in the source of [sourceName] (P1.6). zh-CN: 对前端显示的当前行, 位于 [sourceName] 所指的源中 (P1.6). */
+    val shownLine: Int get() = source.shownLine(line)
 
     /** The name of the function, `<anonymous>` when it has none (T45). zh-CN: 函数名, 没有时为 `<anonymous>` (T45). */
     val functionName: String

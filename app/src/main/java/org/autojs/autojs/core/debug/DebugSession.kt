@@ -60,6 +60,23 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     fun breakpointLocations(sourceName: String, line: Int, endLine: Int = line): List<Int>? =
         target.breakpointLocations(this, sourceName, line, endLine)
 
+    /**
+     * The sources loaded so far (contract `sources.list`, P1.6), by reference; an original source (such as `.ts`) is listed
+     * once its generated code is loaded, and names it in [DebugSourceInfo.generatedName].
+     * zh-CN: 至今已加载的源 (契约 `sources.list`, P1.6), 按引用排序; 原始源 (例如 `.ts`) 在其生成代码加载后列出, 并在 [DebugSourceInfo.generatedName] 中给出生成源.
+     */
+    fun sources(): List<DebugSourceInfo> = target.sources()
+
+    /**
+     * The text of a source by its reference (contract `sources.content`, P1.6), at most [DebugSourceEntry.MAX_CONTENT_BYTES]
+     * UTF-8 bytes; [DebugError.NO_SUCH_SOURCE] when it is unknown or has no text.
+     * zh-CN: 按引用取源的文本 (契约 `sources.content`, P1.6), 至多 [DebugSourceEntry.MAX_CONTENT_BYTES] 个 UTF-8 字节; 未知或没有文本时得到 [DebugError.NO_SUCH_SOURCE].
+     */
+    fun sourceContent(sourceReference: Int): DebugSourceContent = target.sourceContent(this, sourceReference)
+
+    /** Like [sourceContent] by the name of the source. zh-CN: 与 [sourceContent] 相同, 按源名查找. */
+    fun sourceContent(sourceName: String): DebugSourceContent = target.sourceContent(this, sourceName)
+
     /** Resumes [threadId], or every thread when it is null or in the "pause all" mode. zh-CN: 恢复 [threadId]; 为 null 或 "全部暂停" 模式下恢复全部线程. */
     fun resume(threadId: Int? = null) = target.resume(this, threadId)
 
