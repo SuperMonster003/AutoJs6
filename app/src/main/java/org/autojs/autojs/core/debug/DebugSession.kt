@@ -18,6 +18,30 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     val isActive: Boolean get() = target.session === this
 
     /**
+     * justMyCode (D20, default true; the frontend passes the launch option): steps and pauses stop only in user code, and an
+     * exception thrown in an internal source ([DebugSourceInfo.isInternal], T43) stops when it leaves for user code, at the call
+     * there. Breakpoints and `debugger` statements in internal sources still stop.
+     * zh-CN: justMyCode (D20, 默认 true; 由前端按启动选项传入): 单步与暂停只在用户代码中停下, 内部源 ([DebugSourceInfo.isInternal], T43) 中抛出的异常
+     * 离开到用户代码时才停, 停在那里的调用处. 内部源里的断点与 `debugger` 语句照常停下.
+     */
+    @Volatile
+    var justMyCode: Boolean = true
+
+    /** The exception breakpoint filters, none at first (P1.4). zh-CN: 异常断点过滤器, 初始为空 (P1.4). */
+    @Volatile
+    var exceptionFilters: Set<ExceptionFilter> = emptySet()
+        internal set
+
+    /** Replaces the exception breakpoint filters (DAP `setExceptionBreakpoints`). zh-CN: 替换异常断点过滤器 (DAP `setExceptionBreakpoints`). */
+    fun setExceptionBreakpoints(filters: Set<ExceptionFilter>) = target.setExceptionFilters(this, filters)
+
+    /**
+     * The exception of [threadId] stopped by one (DAP `exceptionInfo`); [DebugError.NO_EXCEPTION] for a stop of another reason.
+     * zh-CN: 因异常停下的 [threadId] 的异常 (DAP `exceptionInfo`); 其他原因的停下得到 [DebugError.NO_EXCEPTION].
+     */
+    fun exceptionInfo(threadId: Int): DebugExceptionDetails = target.exceptionInfo(this, threadId)
+
+    /**
      * Replaces the breakpoints of a source (DAP `setBreakpoints`), by its normalized name ([DebugSourceNames.normalize]); an
      * empty list removes them. Returns their state in the order of [breakpoints]: verified when the source is loaded (moved
      * to the next line with code), else [BreakpointProblem.PENDING] until it is, which then sends
@@ -39,7 +63,10 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     /** Resumes [threadId], or every thread when it is null or in the "pause all" mode. zh-CN: 恢复 [threadId]; 为 null 或 "全部暂停" 模式下恢复全部线程. */
     fun resume(threadId: Int? = null) = target.resume(this, threadId)
 
-    /** Temporary until P1.4. zh-CN: 临时实现, 直到 P1.4. */
+    /**
+     * Steps [threadId] (P1.4): only that thread runs, also in the "pause all" mode; with [justMyCode] it stops only in user code.
+     * zh-CN: 单步 [threadId] (P1.4): 只放行该线程, "全部暂停" 模式下也是如此; [justMyCode] 时只在用户代码中停下.
+     */
     fun step(threadId: Int, kind: StepKind) = target.step(this, threadId, kind)
 
     fun pause(threadId: Int? = null) = target.pause(this, threadId)

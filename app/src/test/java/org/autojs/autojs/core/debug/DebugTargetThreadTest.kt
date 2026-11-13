@@ -196,12 +196,9 @@ class DebugTargetThreadTest {
         }
         assertEquals(5, line)
         session.step(stopped.threadId, StepKind.INTO)
-        var inside = recorder.next<DebugEvent.Stopped> { it.reason == StopReason.STEP }
-        // The provisional step stops at the declaration line first (spike report 2.1); P1.4 decides whether to skip it.
-        // zh-CN: 临时的单步先停在声明行 (spike 报告 2.1); 是否跳过由 P1.4 决定.
-        assertEquals(1, inside.line)
-        session.step(stopped.threadId, StepKind.INTO)
-        inside = recorder.next<DebugEvent.Stopped> { it.reason == StopReason.STEP }
+        // A step into passes over the line of the body block (spike report 2.1) to the first statement (P1.4).
+        // zh-CN: 单步进入越过函数体块所在的行 (spike 报告 2.1), 停在第一条语句 (P1.4).
+        val inside = recorder.next<DebugEvent.Stopped> { it.reason == StopReason.STEP }
         assertEquals(2, inside.line)
         assertEquals(listOf("tick", "<anonymous>"), session.stackTrace(stopped.threadId).map { it.functionName })
         session.step(stopped.threadId, StepKind.OUT)

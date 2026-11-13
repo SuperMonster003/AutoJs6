@@ -15,9 +15,11 @@ sealed class DebugEvent {
      * [threadId] stopped at [line] of [sourceName]. [allThreadsStopped] is true in the "pause all" mode, where the other
      * threads stop at their next line without events of their own. [hitBreakpointIds] are the breakpoints at the line whose
      * condition and hit count hold (also when a step or a pause ends there), and [conditionError] is the error of a condition
-     * that could not be evaluated, which stops as a hit (P1.3).
+     * that could not be evaluated, which stops as a hit (P1.3). [exception] is the exception of a [StopReason.EXCEPTION] stop
+     * (P1.4).
      * zh-CN: [threadId] 停在 [sourceName] 的第 [line] 行. "全部暂停" 模式下 [allThreadsStopped] 为 true, 其他线程在各自的下一行停下, 不另发事件.
      * [hitBreakpointIds] 为该行条件与命中次数都满足的断点 (单步或暂停恰好停在该行时同样给出), [conditionError] 为无法求值的条件的错误, 这样的断点按命中处理 (P1.3).
+     * [exception] 为 [StopReason.EXCEPTION] 停下时的异常 (P1.4).
      */
     data class Stopped(
         override val executionId: Int,
@@ -28,6 +30,7 @@ sealed class DebugEvent {
         val allThreadsStopped: Boolean,
         val hitBreakpointIds: List<Int> = emptyList(),
         val conditionError: String? = null,
+        val exception: DebugExceptionDetails? = null,
     ) : DebugEvent()
 
     /** [threadId] runs again, with all threads when [allThreadsContinued]. zh-CN: [threadId] 恢复运行, [allThreadsContinued] 时全部线程一起恢复. */
@@ -109,6 +112,7 @@ enum class DebugError(val code: String) {
     NO_SUCH_TARGET("no_such_target"),
     NO_SUCH_THREAD("no_such_thread"),
     NOT_STOPPED("not_stopped"),
+    NO_EXCEPTION("no_exception"),
     DETACHED("detached"),
 }
 

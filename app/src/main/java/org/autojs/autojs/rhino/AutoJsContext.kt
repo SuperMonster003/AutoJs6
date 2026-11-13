@@ -150,7 +150,12 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
     fun microtaskCheckpoint(loop: ScriptEventLoop?) {
         if (inCheckpoint) return
         runMicrotasks()
-        unhandledPromiseTracker.process { reason -> loop?.reportUnhandledRejection(ScriptEventLoop.describeRejection(reason)) }
+        unhandledPromiseTracker.process { reason ->
+            // The exception breakpoints of a debugged execution may stop here first (3-Probe Debugger P1.4).
+            // zh-CN: 被调试执行的异常断点可能先在此停下 (3-Probe Debugger P1.4).
+            DebugCore.onUnhandledRejection(this, reason)
+            loop?.reportUnhandledRejection(ScriptEventLoop.describeRejection(reason))
+        }
     }
 
     /**

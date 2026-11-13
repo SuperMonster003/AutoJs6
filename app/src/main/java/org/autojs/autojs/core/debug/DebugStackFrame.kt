@@ -82,11 +82,25 @@ class DebugStackFrame internal constructor(
     // The fast path reads two fields: nothing to do unless the thread has a pause or a step, or the source has breakpoints
     // (none of them without a frontend). zh-CN: 快速路径只读两个字段: 线程没有暂停或单步, 源也没有断点时什么都不做 (没有前端时都没有).
     override fun onLineChange(cx: Context, lineNumber: Int) {
+        val entry = line < 0
         line = lineNumber
         val thread = owner ?: return
         if (!thread.attention && source.breakpoints == null) return
         if (target.session == null) return
-        target.onLine(cx, thread, this, lineNumber)
+        target.onLine(cx, thread, this, lineNumber, entry)
+    }
+
+    /**
+     * Whether the first line event of this frame, at [line], is the one of the body block of a function: the fork, like
+     * Rhino, gives a block its own line, so every call reports the line of the `{` before the first statement. A step or a
+     * pause goes on to the first statement (P1.4), unless the function has no other line (a function on one line).
+     * zh-CN: 本帧第一个行事件 ([line]) 是否是函数体块的行事件: fork 与 Rhino 一样给块单独的行号, 因此每次调用都先报告 `{` 所在行, 再到第一条语句.
+     * 单步与暂停继续到第一条语句 (P1.4), 除非函数没有其他行 (写在一行内的函数).
+     */
+    internal fun isBodyEntry(line: Int): Boolean {
+        if (!script.isFunction) return false
+        val lines = script.lineNumbers ?: return false
+        return lines.any { it != line }
     }
 
     override fun onExit(cx: Context, byThrow: Boolean, resultOrException: Any?) {
@@ -98,6 +112,7 @@ class DebugStackFrame internal constructor(
         val frames = thread.frames
         val index = frames.lastIndexOf(this)
         if (index < 0) return
+        if (byThrow && target.session != null) target.onThrowExit(cx, thread, this, index, resultOrException as? Throwable)
         while (frames.size > index) frames.removeAt(frames.lastIndex)
         scope = null
         this.thisObj = null
@@ -109,8 +124,14 @@ class DebugStackFrame internal constructor(
         target.onDebuggerStatement(thread, this)
     }
 
-    // P1.4 adds the exception breakpoints here. zh-CN: P1.4 在此加入异常断点.
+    // Only the three-argument callback of the fork is used (T53, T55). zh-CN: 只使用 fork 的三参数回调 (T53, T55).
     override fun onExceptionThrown(cx: Context, ex: Throwable?) = Unit
+
+    override fun onExceptionThrown(cx: Context, ex: Throwable?, willBeCaught: Boolean) {
+        if (ex == null || target.session == null) return
+        val thread = threadOf(cx) ?: return
+        target.onException(cx, thread, this, ex, willBeCaught)
+    }
 
     private fun threadOf(cx: Context): DebugThread? = (cx.debuggerContextData as? DebugThread)?.takeIf { it.target === target }
 

@@ -88,11 +88,17 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
     internal var stopped = false
     internal var stopReason: StopReason? = null
     internal var stopFrame: DebugStackFrame? = null
+    internal var stopSourceName: String? = null
+    internal var stopException: DebugExceptionDetails? = null
     internal var stopLine = -1
     internal var stopDepth = 0
 
     @Volatile
     internal var exited = false
+
+    // An exception of an internal source that stops when it leaves for user code (justMyCode, P1.4). Only this thread uses it.
+    // zh-CN: 离开到用户代码时才停的内部源异常 (justMyCode, P1.4). 只有本线程使用.
+    internal var deferredException: DeferredException? = null
 
     internal fun infoLocked() = DebugThreadInfo(
         id = id,
@@ -105,7 +111,7 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
             else -> DebugThreadState.RUNNING
         },
         stopReason = if (stopped) stopReason else null,
-        sourceName = if (stopped) stopFrame?.sourceName else null,
+        sourceName = if (stopped) stopSourceName else null,
         line = if (stopped) stopLine else -1,
     )
 
@@ -120,8 +126,9 @@ internal enum class PendingStop {
 }
 
 /**
- * A step of [kind] from a stop at [depth] frames. Temporary for P1.2 acceptance; P1.4 replaces it (justMyCode, exceptions).
- * zh-CN: 从 [depth] 层帧处的停下开始的一次 [kind] 步进. P1.2 验收用的临时实现, 由 P1.4 替换 (justMyCode, 异常).
+ * A step of [kind] from a stop at [depth] frames (P1.4): into stops at the next line, over at the next line at the same depth
+ * or above, out at the next line above. The target applies justMyCode.
+ * zh-CN: 从 [depth] 层帧处的停下开始的一次 [kind] 步进 (P1.4): 进入停在下一行, 跳过停在同层或更外层的下一行, 跳出停在更外层的下一行. justMyCode 由目标处理.
  */
 internal class StepRequest(val kind: StepKind, val depth: Int) {
 

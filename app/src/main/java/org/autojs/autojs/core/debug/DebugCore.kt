@@ -155,6 +155,18 @@ class DebugCore internal constructor(private val host: DebugHost) {
             autoJs.rhinoJavaScriptEngine?.debugTarget?.threadLeft(autoJs.thread)
         }
 
+        /**
+         * The microtask checkpoint of [cx] found [reason] rejected with no handler (P1.4): the exception breakpoints of a
+         * debugged execution may stop for it (fallback of T55). Only called for unhandled rejections.
+         * zh-CN: [cx] 的微任务检查点发现 [reason] 被拒绝且无人处理 (P1.4): 被调试执行的异常断点可能为此停下 (T55 的兜底). 只在有未处理的拒绝时调用.
+         */
+        internal fun onUnhandledRejection(cx: Context, reason: Any?) {
+            val debugger = cx.debugger as? ForwardingDebugger ?: return
+            if (debugger.target.session == null) return
+            val thread = cx.debuggerContextData as? DebugThread ?: return
+            debugger.target.onUnhandledRejection(cx, thread, reason)
+        }
+
         /** [engine] ended: its target ends (T32). zh-CN: [engine] 已结束: 其目标随之结束 (T32). */
         internal fun onEngineDestroyed(engine: RhinoJavaScriptEngine) {
             val target = engine.debugTarget ?: return

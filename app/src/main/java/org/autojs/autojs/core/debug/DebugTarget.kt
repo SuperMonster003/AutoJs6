@@ -64,6 +64,10 @@ class DebugTarget internal constructor(
     private val breakpoints = HashMap<String, List<Breakpoint>>()
     private val nextBreakpointId = AtomicInteger(1)
 
+    // The exceptions seen by the exception breakpoints, the newest last, guarded by lock (P1.4).
+    // zh-CN: 异常断点见过的异常, 最新的在最后, 由 lock 保护 (P1.4).
+    private val seenExceptions = ArrayList<SeenException>()
+
     private val listeners = CopyOnWriteArrayList<DebugEventListener>()
 
     @Volatile
@@ -240,13 +244,17 @@ class DebugTarget internal constructor(
     }
 
     // A line where the thread has a pause or a step, or the source has breakpoints, while a frontend is attached. The lock is
-    // taken only when the thread may stop. zh-CN: 附加前端期间, 线程有暂停或单步, 或源有断点时的一行. 只在线程可能停下时取锁.
-    internal fun onLine(cx: Context, thread: DebugThread, frame: DebugStackFrame, line: Int) {
+    // taken only when the thread may stop. [entry]: the first line event of the frame, where a step or a pause passes over the
+    // line of the body block ([DebugStackFrame.isBodyEntry]); a breakpoint there still stops.
+    // zh-CN: 附加前端期间, 线程有暂停或单步, 或源有断点时的一行. 只在线程可能停下时取锁. [entry]: 帧的第一个行事件, 单步与暂停在此越过函数体块的行
+    // ([DebugStackFrame.isBodyEntry]); 该行的断点照常停下.
+    internal fun onLine(cx: Context, thread: DebugThread, frame: DebugStackFrame, line: Int, entry: Boolean) {
         val here = frame.source.breakpoints?.at(line)
         val check = if (here == null) null else checkBreakpoints(cx, frame, line, here)
         if (check != null) {
             stop(thread, frame, line, forced = null, check.hits, check.conditionError)
         } else if (thread.attention && (thread.pending != null || thread.step?.reached(thread.frames.size) == true)) {
+            if (entry && frame.isBodyEntry(line)) return
             stop(thread, frame, line, forced = null)
         }
     }
@@ -336,17 +344,22 @@ class DebugTarget internal constructor(
     /**
      * Stops the current [thread] at [line] when a reason holds, and waits until it is released. A thread that follows a stop
      * of another thread in the "pause all" mode stops without an event, unless a reason of its own holds (a breakpoint is
-     * then not passed over silently, T49).
+     * then not passed over silently, T49). With justMyCode (D20) a pause or a step goes on to the next line of user code; a
+     * step over or out that returned into an internal source becomes a step into, so it stops at the next line of user code
+     * at any depth. [frame] is null for a stop with no frame (an unhandled rejection), at [sourceName].
      * zh-CN: 有停下原因时让当前线程 [thread] 停在 [line], 并等待被放行. "全部暂停" 模式下跟随其他线程停下的线程不发事件, 除非它自身也有停下原因
-     * (此时不会悄悄越过断点, T49).
+     * (此时不会悄悄越过断点, T49). justMyCode (D20) 下暂停与单步继续到下一行用户代码; 跳过或跳出回到内部源后改为进入, 从而在任意深度的下一行用户代码停下.
+     * 无帧的停下 (未处理的拒绝) [frame] 为 null, 位置为 [sourceName].
      */
     private fun stop(
         thread: DebugThread,
-        frame: DebugStackFrame,
+        frame: DebugStackFrame?,
         line: Int,
         forced: StopReason?,
         hits: List<Int> = emptyList(),
         conditionError: String? = null,
+        exception: DebugExceptionDetails? = null,
+        sourceName: String = frame?.sourceName ?: this.sourceName,
     ) {
         val event: DebugEvent.Stopped?
         lock.lock()
@@ -355,11 +368,16 @@ class DebugTarget internal constructor(
             if (isClosed || thread.exited || thread.stopped) return
             val depth = thread.frames.size
             val pending = thread.pending
-            val step = thread.step
+            var step = thread.step
+            val skip = session.justMyCode && frame != null && frame.source.isInternal
+            if (skip && step != null && step.kind != StepKind.INTO && step.reached(depth)) {
+                step = StepRequest(StepKind.INTO, depth)
+                thread.step = step
+            }
             val reason = when {
                 forced != null -> forced
-                pending == PendingStop.PAUSE -> StopReason.PAUSE
-                step != null && step.reached(depth) -> StopReason.STEP
+                pending == PendingStop.PAUSE && !skip -> StopReason.PAUSE
+                step != null && !skip && step.reached(depth) -> StopReason.STEP
                 hits.isNotEmpty() -> StopReason.BREAKPOINT
                 pending == PendingStop.FOLLOW -> null
                 else -> return
@@ -367,8 +385,10 @@ class DebugTarget internal constructor(
             thread.stopped = true
             thread.stopReason = reason ?: StopReason.PAUSE
             thread.stopFrame = frame
+            thread.stopSourceName = sourceName
             thread.stopLine = line
             thread.stopDepth = depth
+            thread.stopException = exception
             thread.pending = null
             thread.step = null
             val stopAll = session.stopAllThreads
@@ -378,7 +398,7 @@ class DebugTarget internal constructor(
             }
             // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
             // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
-            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, frame.sourceName, line, stopAll, hits, conditionError) }
+            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, sourceName, line, stopAll, hits, conditionError, exception) }
         } finally {
             lock.unlock()
         }
@@ -395,6 +415,146 @@ class DebugTarget internal constructor(
         } finally {
             lock.unlock()
         }
+    }
+
+    internal fun setExceptionFilters(session: DebugSession, filters: Set<ExceptionFilter>) {
+        lock.withLock {
+            checkLocked(session)
+            session.exceptionFilters = filters.toSet()
+        }
+    }
+
+    /**
+     * An exception thrown in [frame] (P1.4, T55), with the prediction of the fork (Q31.3): the first callback for an exception
+     * decides; "all" stops where it is thrown, "uncaught" when no JavaScript handler will catch it. With justMyCode an exception
+     * of an internal source stops when it leaves for a frame of user code ([onThrowExit]).
+     * zh-CN: [frame] 中抛出的异常 (P1.4, T55), 带 fork 的预测 (Q31.3): 同一异常以第一次回调为准; "全部" 停在抛出点, "未捕获" 在没有 JavaScript 处理器会捕获它时停下.
+     * justMyCode 下内部源的异常在离开到用户代码帧时才停 ([onThrowExit]).
+     */
+    internal fun onException(cx: Context, thread: DebugThread, frame: DebugStackFrame, ex: Throwable, willBeCaught: Boolean) {
+        val session = session ?: return
+        val filters = session.exceptionFilters
+        if (filters.isEmpty() || DebugExceptions.isControlFlow(ex)) return
+        val keys = DebugExceptions.keysOf(ex)
+        val seen = lock.withLock {
+            if (findSeenLocked(keys) != null) return
+            SeenException(keys, willBeCaught, DebugExceptions.stackOf(thread.frames), frame.sourceName, frame.line).also(::rememberLocked)
+        }
+        val filter = when {
+            !willBeCaught && ExceptionFilter.UNCAUGHT in filters -> ExceptionFilter.UNCAUGHT
+            ExceptionFilter.ALL in filters -> ExceptionFilter.ALL
+            else -> return
+        }
+        if (session.justMyCode && frame.source.isInternal) {
+            thread.deferredException = DeferredException(seen, filter)
+            return
+        }
+        stopOnException(cx, thread, frame, frame.line, ex, null, seen, filter, ExceptionStopKind.THROWN, uncaught = !willBeCaught)
+    }
+
+    /**
+     * [frame], at [index] of the frames of [thread], exits by [ex] (P1.4). An exception deferred by justMyCode stops when it
+     * leaves for a frame of user code, at the call there; the outermost frame stops for an exception that was not stopped and
+     * not predicted to be caught (fallback, T55: an async function hands its exception to its driver, which the prediction
+     * follows).
+     * zh-CN: [frame] (位于 [thread] 帧列表的 [index]) 因 [ex] 退出 (P1.4). justMyCode 延后的异常离开到用户代码帧时停在那里的调用处; 最外层帧对没停过且未被预测为
+     * 会被捕获的异常停下 (兜底, T55: async 函数把异常交给其驱动器, 预测已沿着它判断).
+     */
+    internal fun onThrowExit(cx: Context, thread: DebugThread, frame: DebugStackFrame, index: Int, ex: Throwable?) {
+        val session = session ?: return
+        val deferred = thread.deferredException
+        val filters = session.exceptionFilters
+        if (filters.isEmpty() || ex == null || DebugExceptions.isControlFlow(ex)) {
+            thread.deferredException = null
+            return
+        }
+        val frames = thread.frames
+        val keys = DebugExceptions.keysOf(ex)
+        if (deferred != null && deferred.seen.matches(keys)) {
+            if (index == 0) {
+                thread.deferredException = null
+                return
+            }
+            val caller = frames[index - 1]
+            if (caller.source.isInternal) return
+            thread.deferredException = null
+            while (frames.size > index) frames.removeAt(frames.lastIndex)
+            val uncaught = !deferred.seen.willBeCaught
+            stopOnException(cx, thread, caller, caller.line, ex, null, deferred.seen, deferred.filter, ExceptionStopKind.USER_FRAME, uncaught)
+            return
+        }
+        if (index != 0 || (session.justMyCode && frame.source.isInternal)) return
+        val seen = lock.withLock {
+            val known = findSeenLocked(keys)
+            if (known != null && (known.stopped || known.willBeCaught)) return
+            known ?: SeenException(keys, false, DebugExceptions.stackOf(frames), frame.sourceName, frame.line).also(::rememberLocked)
+        }
+        val filter = if (ExceptionFilter.UNCAUGHT in filters) ExceptionFilter.UNCAUGHT else ExceptionFilter.ALL
+        stopOnException(cx, thread, frame, frame.line, ex, null, seen, filter, ExceptionStopKind.OUTERMOST_FRAME, uncaught = true)
+    }
+
+    /**
+     * The microtask checkpoint of [thread] found [reason] rejected with no handler (P1.4, fallback of T55): stops, with no frame,
+     * unless the exception stopped where it was thrown. The location is the throw seen earlier, else the `fileName` and
+     * `lineNumber` of an error object.
+     * zh-CN: [thread] 的微任务检查点发现 [reason] 被拒绝且无人处理 (P1.4, T55 的兜底): 停下 (无帧), 除非该异常已在抛出点停过. 位置取此前见过的抛出点,
+     * 否则取错误对象的 `fileName` 与 `lineNumber`.
+     */
+    internal fun onUnhandledRejection(cx: Context, thread: DebugThread, reason: Any?) {
+        val session = session ?: return
+        val filters = session.exceptionFilters
+        if (filters.isEmpty()) return
+        val keys = DebugExceptions.keysOf(null, reason)
+        val seen = lock.withLock {
+            val known = findSeenLocked(keys)
+            if (known?.stopped == true) return
+            known ?: DebugExceptions.locationOf(reason).let { (name, line) ->
+                SeenException(keys, false, "", name ?: sourceName, line).also(::rememberLocked)
+            }
+        }
+        val filter = if (ExceptionFilter.UNCAUGHT in filters) ExceptionFilter.UNCAUGHT else ExceptionFilter.ALL
+        stopOnException(cx, thread, null, seen.line, null, reason, seen, filter, ExceptionStopKind.UNHANDLED_REJECTION, uncaught = true, seen.sourceName)
+    }
+
+    private fun stopOnException(
+        cx: Context,
+        thread: DebugThread,
+        frame: DebugStackFrame?,
+        line: Int,
+        ex: Throwable?,
+        value: Any?,
+        seen: SeenException,
+        filter: ExceptionFilter,
+        kind: ExceptionStopKind,
+        uncaught: Boolean,
+        sourceName: String = frame?.sourceName ?: seen.sourceName,
+    ) {
+        val details = DebugExceptions.details(cx, ex, value, seen.stackTrace, uncaught, filter, kind)
+        seen.stopped = true
+        stop(thread, frame, line, forced = StopReason.EXCEPTION, exception = details, sourceName = sourceName)
+    }
+
+    // The exceptions seen are few and short-lived: a linear search by identity. zh-CN: 见过的异常少且短命: 按同一性线性查找.
+    private fun findSeenLocked(keys: List<Any>): SeenException? {
+        for (i in seenExceptions.indices.reversed()) {
+            val seen = seenExceptions[i]
+            if (seen.matches(keys)) return seen
+        }
+        return null
+    }
+
+    private fun rememberLocked(seen: SeenException) {
+        seenExceptions.removeAll { it.isCleared }
+        while (seenExceptions.size >= DebugExceptions.MAX_SEEN) seenExceptions.removeAt(0)
+        seenExceptions.add(seen)
+    }
+
+    /** The exception of a thread stopped by an exception (P1.4). zh-CN: 因异常停下的线程的异常 (P1.4). */
+    internal fun exceptionInfo(session: DebugSession, threadId: Int): DebugExceptionDetails = lock.withLock {
+        checkLocked(session)
+        val thread = threadLocked(threadId)
+        if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
+        thread.stopException ?: throw DebugException(DebugError.NO_EXCEPTION)
     }
 
     internal fun resume(session: DebugSession, threadId: Int?) {
@@ -415,14 +575,15 @@ class DebugTarget internal constructor(
         emit(event)
     }
 
-    // A step releases only the stepped thread; in the "pause all" mode the others stay stopped (P1.2). Temporary until P1.4.
-    // zh-CN: 步进只放行被步进的线程; "全部暂停" 模式下其他线程保持停下 (P1.2). 临时实现, P1.4 替换.
+    // A step releases only the stepped thread; in the "pause all" mode the others stay stopped (P1.2). A stop with no frame
+    // steps into the next line (P1.4).
+    // zh-CN: 步进只放行被步进的线程; "全部暂停" 模式下其他线程保持停下 (P1.2). 无帧的停下按进入处理 (P1.4).
     internal fun step(session: DebugSession, threadId: Int, kind: StepKind) {
         lock.withLock {
             checkLocked(session)
             val thread = threadLocked(threadId)
             if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
-            thread.step = StepRequest(kind, thread.stopDepth)
+            thread.step = StepRequest(if (thread.stopDepth == 0) StepKind.INTO else kind, thread.stopDepth)
             thread.stopped = false
             resumed.signalAll()
         }
