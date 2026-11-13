@@ -168,6 +168,25 @@ public class NodeJsRuntimeContractTest {
     }
 
     @Test
+    public void debugLaunchKeysAreAdditiveAndGuardedByTheirOwnCapability() {
+        assertEquals("inspectorPort", NodeJsRuntimeContract.KEY_INSPECTOR_PORT);
+        assertEquals("inspectorWaitForFrontendTimeoutMs", NodeJsRuntimeContract.KEY_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS);
+        assertEquals(600_000L, NodeJsRuntimeContract.MAX_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS);
+        assertEquals("inspectorWaitTimeoutAction", NodeJsRuntimeContract.KEY_INSPECTOR_WAIT_TIMEOUT_ACTION);
+        assertEquals("fail", NodeJsRuntimeContract.INSPECTOR_WAIT_TIMEOUT_ACTION_FAIL);
+        assertEquals("continue", NodeJsRuntimeContract.INSPECTOR_WAIT_TIMEOUT_ACTION_CONTINUE);
+        assertEquals("inspectorBreakOnStart", NodeJsRuntimeContract.KEY_INSPECTOR_BREAK_ON_START);
+        assertEquals("ERR_AUTOJS6_NODE_INSPECTOR_WAIT_TIMEOUT", NodeJsRuntimeContract.ERROR_INSPECTOR_WAIT_TIMEOUT);
+        assertEquals("inspectorDebugLaunch", NodeJsRuntimeContract.CAPABILITY_INSPECTOR_DEBUG_LAUNCH);
+        assertEquals("inspector_waiting", NodeJsRuntimeContract.EVENT_INSPECTOR_WAITING);
+        assertEquals("inspectorHost", NodeJsRuntimeContract.KEY_INSPECTOR_HOST);
+        assertEquals("inspectorEntryUrl", NodeJsRuntimeContract.KEY_INSPECTOR_ENTRY_URL);
+        assertEquals("inspectorRemoteRoot", NodeJsRuntimeContract.KEY_INSPECTOR_REMOTE_ROOT);
+        // Additive keys: the handshake version stays at 2, so old plugins keep binding and ignore them.
+        assertEquals(2, NodeJsRuntimeContract.CONTRACT_VERSION);
+    }
+
+    @Test
     public void theExecutionHeapCapUsesAnExplicitPerExecutionRequestKey() {
         assertEquals("maxOldGenerationSizeMb", NodeJsRuntimeContract.KEY_MAX_OLD_GENERATION_SIZE_MB);
     }

@@ -527,6 +527,7 @@
     <string name="error_no_such_selector_method" formatted="false">Нет такого метода селектора %s(%s: %s)</string>
     <string name="error_no_usage_stats_permission">Нет разрешения \"статистика использования\"</string>
     <string name="error_no_write_settings_permission">Нет разрешения \"запись настроек\"</string>
+    <string name="error_node_runtime_plugin_debug_launch_unsupported">Установленная версия AutoJs6 Node.js Runtime устарела и не поддерживает запуск скриптов в режиме отладки. Обновите её в Центре плагинов и повторите попытку.</string>
     <string name="error_not_a_color_library_file">Файл не является файлом цветовой библиотеки AutoJs6</string>
     <string name="error_official_plugin_missing">Отсутствует зависимый плагин: %1$s. Найдите и установите связанный официальный плагин онлайн в \"Центре плагинов\" AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView может содержать только одного прямого дочернего элемента</string>

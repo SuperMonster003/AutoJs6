@@ -254,11 +254,12 @@ object NodeJsRuntimePluginHost {
         request: Bundle,
         callback: INodeJsRuntimeCallback? = null,
         reservation: NodeRuntimePluginExecutionRegistry.Reservation? = null,
+        requiredCapabilities: Set<String> = emptySet(),
     ): ScriptRunResult {
         val executionId = request.getString(NodeJsRuntimeContract.KEY_EXECUTION_ID).orEmpty()
         val claimedReservation = claimExecutionReservation(executionId, reservation)
         return try {
-            runReservedScriptWithInfo(context, request, callback, claimedReservation)
+            runReservedScriptWithInfo(context, request, callback, claimedReservation, requiredCapabilities)
         } finally {
             releaseExecution(claimedReservation)
         }
@@ -269,6 +270,7 @@ object NodeJsRuntimePluginHost {
         request: Bundle,
         callback: INodeJsRuntimeCallback?,
         reservation: NodeRuntimePluginExecutionRegistry.Reservation,
+        requiredCapabilities: Set<String>,
     ): ScriptRunResult {
         val discovery = discoverDetailed(context)
         val candidate = discovery.candidates.firstOrNull()
@@ -297,6 +299,23 @@ object NodeJsRuntimePluginHost {
         acquired.asynchronousExecution = acquired.maxContractVersion >= NodeJsRuntimeContract.START_SCRIPT_CONTRACT_VERSION &&
                 runtimeInfo.getStringArray(NodeJsRuntimeContract.KEY_CAPABILITIES)
                     ?.contains(NodeJsRuntimeContract.CAPABILITY_ASYNC_SCRIPT_EXECUTION) == true
+        // A plugin that would silently ignore a request feature (an old plugin and a debug launch, 3-Probe P2.6) is
+        // refused before dispatch, so no user code runs.
+        // zh-CN: 会静默忽略请求特性的插件 (例如旧插件遇到调试启动, 3-Probe P2.6) 在派发之前就被拒绝, 不运行任何用户代码.
+        val missing = NodeRuntimePluginCapabilityException.missingCapabilities(
+            runtimeInfo.getStringArray(NodeJsRuntimeContract.KEY_CAPABILITIES),
+            requiredCapabilities,
+        )
+        if (missing.isNotEmpty()) {
+            throw NodeRuntimePluginCapabilityException(
+                message = "Node.js runtime plugin ${candidate.component.flattenToShortString()} " +
+                        "(versionCode ${candidate.packageVersionCode ?: -1L}) does not declare required capabilities: " +
+                        missing.sorted().joinToString(", "),
+                missingCapabilities = missing,
+                candidate = candidate,
+                diagnostics = diagnostics,
+            )
+        }
         if (!markExecutionDispatched(reservation, acquired)) {
             throw NodeRuntimePluginOperationException(
                 message = "Node.js runtime plugin execution was cancelled before Binder dispatch: " +
@@ -1339,6 +1358,32 @@ class NodeRuntimePluginContractException(
     message: String,
     cause: Throwable? = null,
 ) : IllegalStateException(message, cause)
+
+/**
+ * The bound plugin lacks a capability this execution needs (e.g. a debug launch on a pre-P2.6 plugin); raised before
+ * dispatch, so no user code ran.
+ * zh-CN: 已绑定的插件缺少本次执行所需的能力 (例如 P2.6 之前的插件遇到调试启动); 在派发之前抛出, 未运行任何用户代码.
+ */
+class NodeRuntimePluginCapabilityException(
+    message: String,
+    val missingCapabilities: Set<String>,
+    val candidate: NodeJsRuntimePluginHost.Candidate?,
+    val diagnostics: NodeJsRuntimePluginHost.OperationDiagnostics?,
+) : IllegalStateException(message) {
+
+    companion object {
+
+        /**
+         * Capabilities in [required] that a plugin's runtimeInfo does not declare ([declared] is its
+         * [NodeJsRuntimeContract.KEY_CAPABILITIES]; null means none). Kept outside [NodeJsRuntimePluginHost] so plain JVM
+         * tests can call it without initializing the host's main-thread handler.
+         * zh-CN: [required] 中插件 runtimeInfo 未声明的能力 ([declared] 为其 [NodeJsRuntimeContract.KEY_CAPABILITIES], null 视为没有).
+         * 放在 [NodeJsRuntimePluginHost] 之外, 纯 JVM 测试调用时不必初始化宿主的主线程 Handler.
+         */
+        internal fun missingCapabilities(declared: Array<String>?, required: Set<String>): Set<String> =
+            if (required.isEmpty()) emptySet() else required - declared.orEmpty().toSet()
+    }
+}
 
 class NodeRuntimePluginOperationException(
     message: String,

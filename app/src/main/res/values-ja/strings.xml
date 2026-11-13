@@ -528,6 +528,7 @@
     <string name="error_no_such_selector_method" formatted="false">そのようなセレクタメソッドはありません %s(%s: %s)</string>
     <string name="error_no_usage_stats_permission">\"使用統計\" 権限がありません</string>
     <string name="error_no_write_settings_permission">\"設定の書き込み\" 権限なし</string>
+    <string name="error_node_runtime_plugin_debug_launch_unsupported">インストールされている AutoJs6 Node.js Runtime は古いため, スクリプトをデバッグ用に起動できません. プラグインセンターで更新してから, もう一度お試しください.</string>
     <string name="error_not_a_color_library_file">ファイルは AutoJs6 のカラーライブラリファイルではありません</string>
     <string name="error_official_plugin_missing">依存プラグインが不足しています: %1$s. AutoJs6 の \"プラグインセンター\" で関連する公式プラグインを検索してオンラインでインストールしてください</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView は 1 つの直接の子だけをホストできます</string>

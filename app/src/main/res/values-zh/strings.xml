@@ -523,6 +523,7 @@
     <string name="error_no_such_selector_method" formatted="false">不存在的选择器方法 %s(%s: %s)</string>
     <string name="error_no_usage_stats_permission">缺少 \"查看使用情况\" 权限</string>
     <string name="error_no_write_settings_permission">缺少 \"修改系统设置\" 权限</string>
+    <string name="error_node_runtime_plugin_debug_launch_unsupported">已安装的 AutoJs6 Node.js Runtime 插件版本过低, 不支持以调试方式启动脚本. 请在插件中心更新该插件, 然后重试.</string>
     <string name="error_not_a_color_library_file">文件不是 AutoJs6 颜色库文件</string>
     <string name="error_official_plugin_missing">缺少依赖插件: %1$s, 可在 AutoJs6 \"插件中心\" 搜索并在线安装相关的官方插件</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView 只能拥有至多一个直接子控件</string>

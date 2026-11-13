@@ -527,6 +527,7 @@
     <string name="error_no_such_selector_method" formatted="false">No such selector method %s(%s : %s)</string>
     <string name="error_no_usage_stats_permission">Aucune autorisation de type \"usage stats\"</string>
     <string name="error_no_write_settings_permission">Non \"write settings\" permission</string>
+    <string name="error_node_runtime_plugin_debug_launch_unsupported">La version installée d\'AutoJs6 Node.js Runtime est trop ancienne pour lancer des scripts en mode débogage. Mettez-la à jour dans le Centre des plugins, puis réessayez.</string>
     <string name="error_not_a_color_library_file">Le fichier n\'est pas un fichier de bibliothèque de couleurs AutoJs6</string>
     <string name="error_official_plugin_missing">Plugin dépendant manquant: %1$s. Recherchez et installez en ligne le plugin officiel associé dans le \"Centre des plugins\" d\'AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView ne peut accueillir qu\'un seul enfant direct.</string>

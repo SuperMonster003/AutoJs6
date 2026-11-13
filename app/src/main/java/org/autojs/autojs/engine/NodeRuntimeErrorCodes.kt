@@ -37,6 +37,10 @@ object NodeRuntimeErrorCodes {
     const val NODE_PLUGIN_UNAVAILABLE = "ERR_AUTOJS6_NODE_PLUGIN_UNAVAILABLE"
     const val NODE_PLUGIN_CONTRACT_MISMATCH = "ERR_AUTOJS6_NODE_PLUGIN_CONTRACT_MISMATCH"
     const val NODE_PLUGIN_EXECUTION_LOST = "ERR_AUTOJS6_NODE_PLUGIN_EXECUTION_LOST"
+    /** The runtime plugin predates debug launch (3-Probe P2.6). zh-CN: 运行时插件早于调试启动 (3-Probe P2.6). */
+    const val NODE_PLUGIN_DEBUG_LAUNCH_UNSUPPORTED = "ERR_AUTOJS6_NODE_PLUGIN_DEBUG_LAUNCH_UNSUPPORTED"
+    /** No debug frontend attached before the debug launch timed out. zh-CN: 调试启动超时之前没有调试前端附加. */
+    const val NODE_INSPECTOR_WAIT_TIMEOUT = "ERR_AUTOJS6_NODE_INSPECTOR_WAIT_TIMEOUT"
     const val NODE_PLUGIN_BUSY = "ERR_AUTOJS6_NODE_PLUGIN_BUSY"
     const val NODE_ENGINE_BUSY = "ERR_AUTOJS6_NODE_ENGINE_BUSY"
     const val NODE_QUEUE_FULL = "ERR_AUTOJS6_NODE_QUEUE_FULL"

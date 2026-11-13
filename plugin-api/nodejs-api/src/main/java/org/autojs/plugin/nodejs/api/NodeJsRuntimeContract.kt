@@ -106,6 +106,43 @@ object NodeJsRuntimeContract {
     const val KEY_RAW_NODE_NETWORK_MODULES_ENABLED = "rawNodeNetworkModulesEnabled"
     /** Explicitly allows localhost-only Inspector for this execution in Debug or Release; absent means false. */
     const val KEY_INSPECTOR_ENABLED = "inspectorEnabled"
+
+    /**
+     * Debug launch (3-Probe P2.6): the Inspector port for this execution; 0 picks a free port. The plugin listens on
+     * 127.0.0.1 only, and a debug launch implies [KEY_INSPECTOR_ENABLED]. Plugins without
+     * [CAPABILITY_INSPECTOR_DEBUG_LAUNCH] ignore every debug-launch key, so hosts check that capability first.
+     * zh-CN: 调试启动 (3-Probe P2.6) 时本次执行的 Inspector 端口, 0 表示自动选择空闲端口; 插件只监听 127.0.0.1,
+     * 调试启动隐含 [KEY_INSPECTOR_ENABLED]. 不具备 [CAPABILITY_INSPECTOR_DEBUG_LAUNCH] 的旧插件忽略全部调试启动键,
+     * 宿主须先核对该能力.
+     */
+    const val KEY_INSPECTOR_PORT = "inspectorPort"
+
+    /**
+     * Debug launch: a positive value opens the Inspector before the entry script and waits at most this many ms for a
+     * frontend (capped at [MAX_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS]); absent or nonpositive means no wait.
+     * zh-CN: 调试启动: 正值表示在入口脚本之前打开 Inspector, 并最多等待前端这么多毫秒 (上限
+     * [MAX_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS]); 缺省或非正值表示不等待.
+     */
+    const val KEY_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS = "inspectorWaitForFrontendTimeoutMs"
+    const val MAX_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS = 600_000L
+
+    /**
+     * Debug launch: what happens when no frontend attaches in time. [INSPECTOR_WAIT_TIMEOUT_ACTION_FAIL] (the default)
+     * ends the execution with [ERROR_INSPECTOR_WAIT_TIMEOUT]; [INSPECTOR_WAIT_TIMEOUT_ACTION_CONTINUE] runs the script
+     * without a frontend.
+     * zh-CN: 调试启动: 前端未及时附加时的处理. [INSPECTOR_WAIT_TIMEOUT_ACTION_FAIL] (缺省) 以
+     * [ERROR_INSPECTOR_WAIT_TIMEOUT] 结束本次执行; [INSPECTOR_WAIT_TIMEOUT_ACTION_CONTINUE] 不带前端继续运行脚本.
+     */
+    const val KEY_INSPECTOR_WAIT_TIMEOUT_ACTION = "inspectorWaitTimeoutAction"
+    const val INSPECTOR_WAIT_TIMEOUT_ACTION_FAIL = "fail"
+    const val INSPECTOR_WAIT_TIMEOUT_ACTION_CONTINUE = "continue"
+
+    /**
+     * Debug launch: pause on the first statement of the entry script once a frontend has attached (stopOnEntry).
+     * zh-CN: 调试启动: 前端附加后在入口脚本的第一条语句处暂停 (stopOnEntry).
+     */
+    const val KEY_INSPECTOR_BREAK_ON_START = "inspectorBreakOnStart"
+    const val ERROR_INSPECTOR_WAIT_TIMEOUT = "ERR_AUTOJS6_NODE_INSPECTOR_WAIT_TIMEOUT"
     const val KEY_WORKER_THREADS_ENABLED = "workerThreadsEnabled"
     const val KEY_CHILD_PROCESS_ENABLED = "childProcessEnabled"
     const val KEY_JAVA_INTEROP_ENABLED = "javaInteropEnabled"
@@ -221,6 +258,21 @@ object NodeJsRuntimeContract {
     const val EVENT_STDIN_STATE = "stdin_state"
     const val EVENT_FINISHED = "finished"
 
+    /**
+     * Debug launch: sent once, after the Inspector listens and before the entry script runs. The event carries
+     * [KEY_INSPECTOR_HOST], the actual [KEY_INSPECTOR_PORT], [KEY_INSPECTOR_ENTRY_URL] (the entry script URL a frontend
+     * sees), [KEY_INSPECTOR_REMOTE_ROOT] (this execution's sandbox root, for source path mapping),
+     * [KEY_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS] and [KEY_INSPECTOR_WAIT_TIMEOUT_ACTION].
+     * zh-CN: 调试启动: Inspector 开始监听之后, 入口脚本运行之前发送一次. 事件带 [KEY_INSPECTOR_HOST], 实际的
+     * [KEY_INSPECTOR_PORT], [KEY_INSPECTOR_ENTRY_URL] (前端看到的入口脚本 URL), [KEY_INSPECTOR_REMOTE_ROOT]
+     * (本次执行的沙箱根目录, 供源码路径映射), [KEY_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS] 与
+     * [KEY_INSPECTOR_WAIT_TIMEOUT_ACTION].
+     */
+    const val EVENT_INSPECTOR_WAITING = "inspector_waiting"
+    const val KEY_INSPECTOR_HOST = "inspectorHost"
+    const val KEY_INSPECTOR_ENTRY_URL = "inspectorEntryUrl"
+    const val KEY_INSPECTOR_REMOTE_ROOT = "inspectorRemoteRoot"
+
     const val CAPABILITY_SYNC_SCRIPT_EXECUTION = "syncScriptExecution"
     const val CAPABILITY_ASYNC_SCRIPT_EXECUTION = "asyncScriptExecution"
     const val CAPABILITY_BUNDLE_TRANSPORT = "bundleTransport"
@@ -233,6 +285,14 @@ object NodeJsRuntimeContract {
     const val CAPABILITY_HOST_TYPESCRIPT_ON_DEMAND_COMPILATION =
         "hostTypeScriptOnDemandCompilation"
     const val CAPABILITY_SCOPED_WORKSPACE_ARCHIVE_TRANSPORT = "scopedWorkspaceArchiveTransport"
+
+    /**
+     * The plugin honors the debug-launch keys ([KEY_INSPECTOR_PORT] and the related `inspector*` keys) and sends
+     * [EVENT_INSPECTOR_WAITING]. Hosts refuse a debug launch on plugins that do not declare it.
+     * zh-CN: 插件支持调试启动键 ([KEY_INSPECTOR_PORT] 及相关 `inspector*` 键) 并发送 [EVENT_INSPECTOR_WAITING].
+     * 插件未声明该能力时, 宿主拒绝调试启动.
+     */
+    const val CAPABILITY_INSPECTOR_DEBUG_LAUNCH = "inspectorDebugLaunch"
 
     /**
      * The plugin ships the multi-call terminal launcher (`libnodexe.so`) plus the npm / corepack

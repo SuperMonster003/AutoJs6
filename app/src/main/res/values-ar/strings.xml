@@ -529,6 +529,7 @@
     <string name="error_no_such_selector_method" formatted="false">لا توجد طريقة محددة %s (%s: %s)</string>
     <string name="error_no_usage_stats_permission">لا يوجد إذن \"إحصائيات الاستخدام\"</string>
     <string name="error_no_write_settings_permission">لا يوجد إذن \"إعدادات الكتابة\"</string>
+    <string name="error_node_runtime_plugin_debug_launch_unsupported">إصدار AutoJs6 Node.js Runtime المثبت قديم ولا يدعم تشغيل البرامج النصية في وضع تصحيح الأخطاء. حدّثه من مركز الإضافات, ثم أعد المحاولة.</string>
     <string name="error_not_a_color_library_file">الملف ليس ملف مكتبة ألوان AutoJs6</string>
     <string name="error_official_plugin_missing">المكون الإضافي التابع مفقود: %1$s. ابحث عن المكون الإضافي الرسمي ذي الصلة وثبّته عبر الإنترنت من \"مركز الإضافات\" في AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">يمكن أن تستضيف Scrollview طفلًا مباشرًا واحد فقط</string>

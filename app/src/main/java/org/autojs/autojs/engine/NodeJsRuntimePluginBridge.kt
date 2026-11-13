@@ -25,9 +25,11 @@ object NodeJsRuntimePluginBridge {
 
     private const val TAG = "NodeJsRuntimePlugin"
     private const val MAX_REPORTED_SKIPPED_WRITE_BACKS = 5
+    private const val INSPECTOR_HOST = "127.0.0.1"
     const val ERROR_PLUGIN_UNAVAILABLE = NodeRuntimeErrorCodes.NODE_PLUGIN_UNAVAILABLE
     const val ERROR_PLUGIN_CONTRACT_MISMATCH = NodeRuntimeErrorCodes.NODE_PLUGIN_CONTRACT_MISMATCH
     const val ERROR_PLUGIN_EXECUTION_LOST = NodeRuntimeErrorCodes.NODE_PLUGIN_EXECUTION_LOST
+    const val ERROR_PLUGIN_DEBUG_LAUNCH_UNSUPPORTED = NodeRuntimeErrorCodes.NODE_PLUGIN_DEBUG_LAUNCH_UNSUPPORTED
     private val activeModuleSourceProviders =
         ConcurrentHashMap<String, INodeJsModuleSourceProvider>()
     private val activeExecutionIds = ConcurrentHashMap.newKeySet<String>()
@@ -49,20 +51,36 @@ object NodeJsRuntimePluginBridge {
             is NodeRuntimePluginContractException,
             -> true
             is NodeRuntimePluginOperationException -> !error.dispatchStarted
+            // Running without the requested feature (e.g. without a debugger) is not what was asked for.
+            // zh-CN: 不带所请求的特性 (例如不带调试器) 运行并不是调用方要的结果.
             else -> false
         }
         val failureKind = when (error) {
             is NodeRuntimePluginContractException -> "contract"
             is NodeRuntimePluginUnavailableException -> "unavailable"
+            is NodeRuntimePluginCapabilityException -> "capability"
             is NodeRuntimePluginOperationException -> if (error.dispatchStarted) "execution_lost" else "session"
             else -> "unknown"
         }
-        val errorCode = when (failureKind) {
-            "contract" -> ERROR_PLUGIN_CONTRACT_MISMATCH
-            "execution_lost" -> ERROR_PLUGIN_EXECUTION_LOST
+        val errorCode = when {
+            error is NodeRuntimePluginCapabilityException &&
+                    NodeJsRuntimeContract.CAPABILITY_INSPECTOR_DEBUG_LAUNCH in error.missingCapabilities ->
+                ERROR_PLUGIN_DEBUG_LAUNCH_UNSUPPORTED
+            failureKind == "contract" || failureKind == "capability" -> ERROR_PLUGIN_CONTRACT_MISMATCH
+            failureKind == "execution_lost" -> ERROR_PLUGIN_EXECUTION_LOST
             else -> ERROR_PLUGIN_UNAVAILABLE
         }
         return FailureClassification(fallbackSafe, failureKind, errorCode)
+    }
+
+    /**
+     * The user-facing message for failures that have one, in the script's language; null keeps the exception message.
+     * zh-CN: 有专门用户文案的失败所对应的消息, 使用脚本的语言; 为 null 时沿用异常消息.
+     */
+    private fun localizedFailureMessage(context: Context, error: Throwable): String? {
+        if (classifyPluginFailure(error).errorCode != ERROR_PLUGIN_DEBUG_LAUNCH_UNSUPPORTED) return null
+        val languageContext = ScriptEngineService.getInstance()?.languageContext ?: context
+        return runCatching { languageContext.getString(R.string.error_node_runtime_plugin_debug_launch_unsupported) }.getOrNull()
     }
 
     fun isRequested(): Boolean = true
@@ -79,6 +97,11 @@ object NodeJsRuntimePluginBridge {
         console: org.autojs.autojs.core.console.ConsoleImpl? = null,
         agentExecutionState: org.autojs.autojs.execution.AgentScriptExecutionState? = null,
         resources: RuntimeResourceScope? = null,
+        /**
+         * Debug launch only: called once the plugin's Inspector listens, before the entry script runs (3-Probe P2.6).
+         * zh-CN: 仅调试启动: 插件的 Inspector 开始监听后, 入口脚本运行之前调用一次 (3-Probe P2.6).
+         */
+        inspectorListener: ((NodeInspectorLaunchInfo) -> Unit)? = null,
     ): NodePluginScriptResult {
         val startedAt = SystemClock.elapsedRealtime()
         NodeJsRuntimePluginHost.prepareForExecution(context)
@@ -86,7 +109,14 @@ object NodeJsRuntimePluginBridge {
         val firstOutputAt = java.util.concurrent.atomic.AtomicLong()
         val requestWithProvider = request.copy(
             executionId = request.executionId?.takeIf(String::isNotBlank) ?: UUID.randomUUID().toString(),
-            inspectorEnabled = request.inspectorEnabled ?: DeveloperKeys.NODEJS_INSPECTOR_ENABLED.get(),
+            // A debug launch is an explicit request with its own switch and pairing in 3-Probe, so it does not
+            // depend on the developer preference (3-Probe T58).
+            // zh-CN: 调试启动是显式请求, 3-Probe 有自己的开关与配对, 因此不看开发者偏好 (3-Probe T58).
+            inspectorEnabled = if (request.inspectorDebugLaunch != null) {
+                true
+            } else {
+                request.inspectorEnabled ?: DeveloperKeys.NODEJS_INSPECTOR_ENABLED.get()
+            },
         ).withHostModuleSourceProvider()
         val provider = requestWithProvider.moduleSourceProvider
         val executionId = requestWithProvider.executionId.orEmpty()
@@ -174,6 +204,13 @@ object NodeJsRuntimePluginBridge {
                                     .onFailure { Log.w(TAG, "Node.js stdin listener failed.", it) }
                                 return
                             }
+                            if (type == NodeJsRuntimeContract.EVENT_INSPECTOR_WAITING) {
+                                if (requestWithProvider.inspectorDebugLaunch == null) return
+                                val info = event.toInspectorLaunchInfo(executionId) ?: return
+                                runCatching { inspectorListener?.invoke(info) }
+                                    .onFailure { Log.w(TAG, "Node.js inspector listener failed.", it) }
+                                return
+                            }
                             if (type != NodeJsRuntimeContract.EVENT_STDOUT &&
                                 type != NodeJsRuntimeContract.EVENT_STDERR
                             ) {
@@ -196,6 +233,7 @@ object NodeJsRuntimePluginBridge {
                             request = pluginRequest,
                             callback = runtimeCallback,
                             reservation = checkNotNull(reservation),
+                            requiredCapabilities = requestWithProvider.requiredPluginCapabilities(),
                         )
                     }
                     // A normal runScript result or authenticated async terminal result proves
@@ -260,7 +298,7 @@ object NodeJsRuntimePluginBridge {
                                 (error as? NodeRuntimePluginOperationException)?.dispatchStarted == true,
                     )
                 } else {
-                    pluginFailureResult(requestWithProvider, startedAt, error)
+                    pluginFailureResult(requestWithProvider, startedAt, error, localizedFailureMessage(context, error))
                 }
             }
         } finally {
@@ -414,6 +452,12 @@ object NodeJsRuntimePluginBridge {
                 putBoolean(NodeJsRuntimeContract.KEY_RAW_NODE_NETWORK_MODULES_ENABLED, it)
             }
             putBoolean(NodeJsRuntimeContract.KEY_INSPECTOR_ENABLED, inspectorEnabled == true)
+            inspectorDebugLaunch?.let { launch ->
+                putInt(NodeJsRuntimeContract.KEY_INSPECTOR_PORT, launch.port)
+                putLong(NodeJsRuntimeContract.KEY_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS, launch.waitForFrontendTimeoutMs)
+                putString(NodeJsRuntimeContract.KEY_INSPECTOR_WAIT_TIMEOUT_ACTION, launch.waitTimeoutAction)
+                putBoolean(NodeJsRuntimeContract.KEY_INSPECTOR_BREAK_ON_START, launch.breakOnStart)
+            }
             workerThreadsEnabled?.let { putBoolean(NodeJsRuntimeContract.KEY_WORKER_THREADS_ENABLED, it) }
             childProcessEnabled?.let { putBoolean(NodeJsRuntimeContract.KEY_CHILD_PROCESS_ENABLED, it) }
             javaInteropEnabled?.let { putBoolean(NodeJsRuntimeContract.KEY_JAVA_INTEROP_ENABLED, it) }
@@ -425,6 +469,31 @@ object NodeJsRuntimePluginBridge {
                 putInt(NodeJsRuntimeContract.KEY_MODULE_SOURCE_PROVIDER_VERSION, version)
             }
         }
+    }
+
+    /**
+     * Plugin capabilities without which this request would silently lose a feature; an old plugin ignores the
+     * debug-launch keys and would run the script without waiting for a debugger.
+     * zh-CN: 缺少后本请求会静默丢失特性的插件能力; 旧插件会忽略调试启动键, 不等调试器就运行脚本.
+     */
+    internal fun NodePluginScriptRequest.requiredPluginCapabilities(): Set<String> =
+        if (inspectorDebugLaunch != null) setOf(NodeJsRuntimeContract.CAPABILITY_INSPECTOR_DEBUG_LAUNCH) else emptySet()
+
+    private fun Bundle.toInspectorLaunchInfo(executionId: String): NodeInspectorLaunchInfo? {
+        val port = getInt(NodeJsRuntimeContract.KEY_INSPECTOR_PORT, -1).takeIf { it in 1..65_535 } ?: run {
+            Log.w(TAG, "Node.js inspector_waiting event without a valid port.")
+            return null
+        }
+        return NodeInspectorLaunchInfo(
+            executionId = executionId,
+            host = getString(NodeJsRuntimeContract.KEY_INSPECTOR_HOST) ?: INSPECTOR_HOST,
+            port = port,
+            entryUrl = getString(NodeJsRuntimeContract.KEY_INSPECTOR_ENTRY_URL),
+            remoteRoot = getString(NodeJsRuntimeContract.KEY_INSPECTOR_REMOTE_ROOT),
+            waitForFrontendTimeoutMs = getLong(NodeJsRuntimeContract.KEY_INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS, 0L),
+            waitTimeoutAction = getString(NodeJsRuntimeContract.KEY_INSPECTOR_WAIT_TIMEOUT_ACTION)
+                ?: NodeJsRuntimeContract.INSPECTOR_WAIT_TIMEOUT_ACTION_FAIL,
+        )
     }
 
     private fun NodeJsRuntimePluginHost.ScriptRunResult.toPluginScriptResult(
@@ -513,11 +582,16 @@ object NodeJsRuntimePluginBridge {
         request: NodePluginScriptRequest,
         startedAt: Long,
         error: Throwable,
+        localizedMessage: String? = null,
     ): NodePluginScriptResult {
         val operationError = error as? NodeRuntimePluginOperationException
+        val capabilityError = error as? NodeRuntimePluginCapabilityException
         val classification = classifyPluginFailure(error)
-        val candidate = operationError?.candidate
-        val diagnostics = operationError?.diagnostics?.toNativeValues().orEmpty()
+        val candidate = operationError?.candidate ?: capabilityError?.candidate
+        val diagnostics = (operationError?.diagnostics ?: capabilityError?.diagnostics)?.toNativeValues().orEmpty() +
+                capabilityError?.let {
+                    mapOf("embedded_script.runtime_plugin.missing_capabilities" to it.missingCapabilities.sorted().joinToString(","))
+                }.orEmpty()
         return NodePluginScriptResult(
             succeeded = false,
             exitCode = 1,
@@ -525,7 +599,7 @@ object NodeJsRuntimePluginBridge {
             stdout = "",
             stderr = "",
             errorName = error.javaClass.simpleName,
-            errorMessage = error.message ?: error.javaClass.name,
+            errorMessage = localizedMessage ?: error.message ?: error.javaClass.name,
             errorStack = error.stackTraceToString(),
             errorCode = classification.errorCode,
             elapsedMs = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L),

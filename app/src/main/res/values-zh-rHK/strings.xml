@@ -524,6 +524,7 @@
     <string name="error_no_such_selector_method" formatted="false">不存在的選擇器方法 %s(%s: %s)</string>
     <string name="error_no_usage_stats_permission">缺少 \"查看使用情況\" 權限</string>
     <string name="error_no_write_settings_permission">缺少 \"修改系統設置\" 權限</string>
+    <string name="error_node_runtime_plugin_debug_launch_unsupported">已安裝的 AutoJs6 Node.js Runtime 插件版本過低, 不支援以調試方式啓動腳本. 請在插件中心更新該插件, 然後重試.</string>
     <string name="error_not_a_color_library_file">檔案不是 AutoJs6 顏色庫檔案</string>
     <string name="error_official_plugin_missing">缺少依賴插件: %1$s, 可在 AutoJs6 \"插件中心\" 搜索並在線安裝相關的官方插件</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView 只能擁有至多一個直接子控件</string>
