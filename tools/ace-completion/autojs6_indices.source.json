@@ -326,6 +326,12 @@
           "signature": "stopwatch: Alarms.Stopwatch;"
         },
         {
+          "name": "holidays",
+          "kind": "variable",
+          "doc": "holidays: Alarms.Holidays;",
+          "signature": "holidays: Alarms.Holidays;"
+        },
+        {
           "name": "isAvailable",
           "kind": "function",
           "doc": "isAvailable(): boolean;",
@@ -479,6 +485,53 @@
           "kind": "variable",
           "doc": "prototype: AlarmError;",
           "signature": "prototype: AlarmError;"
+        }
+      ]
+    },
+    "alarms.holidays": {
+      "doc": "AutoJs6 alarms.holidays API",
+      "members": [
+        {
+          "name": "regions",
+          "kind": "function",
+          "doc": "regions(): HolidayRegion[];",
+          "signature": "regions(): HolidayRegion[];"
+        },
+        {
+          "name": "isHoliday",
+          "kind": "function",
+          "doc": "isHoliday(date?: string | Date | number | null, region?: string | null): boolean;",
+          "signature": "isHoliday(date?: string | Date | number | null, region?: string | null): boolean;"
+        },
+        {
+          "name": "isWorkday",
+          "kind": "function",
+          "doc": "isWorkday(date?: string | Date | number | null, region?: string | null): boolean;",
+          "signature": "isWorkday(date?: string | Date | number | null, region?: string | null): boolean;"
+        },
+        {
+          "name": "list",
+          "kind": "function",
+          "doc": "list(region: string | null, year: number): HolidayEntry[];",
+          "signature": "list(region: string | null, year: number): HolidayEntry[];"
+        },
+        {
+          "name": "info",
+          "kind": "function",
+          "doc": "info(): HolidayInfo | null;",
+          "signature": "info(): HolidayInfo | null;"
+        },
+        {
+          "name": "refresh",
+          "kind": "function",
+          "doc": "refresh(): HolidayInfo | null;",
+          "signature": "refresh(): HolidayInfo | null;"
+        },
+        {
+          "name": "refreshAsync",
+          "kind": "function",
+          "doc": "refreshAsync(): Promise<HolidayInfo | null>;",
+          "signature": "refreshAsync(): Promise<HolidayInfo | null>;"
         }
       ]
     },
