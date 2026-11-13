@@ -335,7 +335,7 @@ APK assembly pass.
 | D8 parity for default/static interface methods, missing libraries, and device boot libraries | Current local compiler versus production plugin | PENDING |
 | AAR normalization and resource behavior | Current local path versus production plugin | PENDING |
 | Cold/warm latency, host/provider RSS, output size, FDs, and temporary storage | Representative physical devices | PENDING |
-| AI exact-component metadata, V2 target catalog, selection, and session positive path | Dedicated debug conformance install with explicit serial, signer/hash preflight, per-method result, and reversible cleanup | V2 JVM/static gates pass; the dated device cells below predate the final target-catalog wire and do not count as current V2 runtime evidence |
+| AI exact-component metadata, V2 target catalog, selection, and session positive path | Dedicated debug conformance install with explicit serial, signer/hash preflight, per-method result, and reversible cleanup | V2 JVM/static gates pass; PARTIAL, one 2026-11-13 API 33/x86_64 emulator cell (P9.0) passed the fake-provider listing, the real 3-Stone AI 1.7.0 three-target listing, and default-target persistence across a plugin restart, with no session or real model; the older dated device cells predate the final target-catalog wire and do not count as current V2 runtime evidence |
 | AI public production `ai.ask` positive path | Real signed provider release, real model, public Rhino entry, exact component/provider/model selector, artifact/device hash match, reversible cleanup | PARTIAL, one API 31/arm64-v8a App Debug non-streaming one-shot method; no release-host or API matrix |
 | AI public conformance `ai.stream` positive path | Public Rhino entry, exact test-only fake component/provider/model selector, normalized chunk/delta/done aggregation beyond eight initial credits, and reversible cleanup | PARTIAL, one naturally completed API 31/arm64-v8a App Debug method; public active cancel/engine stop remain JVM-only and no real provider/model stream ran |
 | AI public conformance `ai.chat` positive path | Public Rhino entry, exact test-only fake component/provider/model selector, exact normalized 12-key response, one terminal, and reversible cleanup | PARTIAL, one naturally completed API 31/arm64-v8a App Debug method; no real provider/model, device failure/cancel path, release host, or matrix |
@@ -393,6 +393,12 @@ management UI, sessions, and native model compatibility remain outside D3#3.
 
 ### API 31 AI D3#4 Exact Real-Plugin Model-Selection Evidence
 
+Superseded on 2026-11-13: 3-Stone AI 1.7.0 no longer has the model radio list,
+so the method and the `realModelSelection` arguments below were replaced by
+the default-target method in "API 33 AI P9.0 Real-Plugin Default-Target And
+Listing Evidence"; the command below no longer runs. The record stays as
+evidence for the plugin build it names.
+
 The 2026-08-14 D3#4 run used plugin production commit `98d438e`, plugin tested
 source `a6bc0e3`, and host source/exact-test commit `6495079ea`. The plugin gate
 recorded 57/57 tests with no failures, errors, or skips, followed by passing
@@ -445,6 +451,114 @@ generation, or keep an old active session across the selection. It therefore
 does not prove old-session survival or active-generation isolation. It was not
 a soak, API/ABI matrix, performance gate, or package update/uninstall test, and
 it makes no real-model compatibility claim.
+
+### API 33 AI P9.0 Real-Plugin Default-Target And Listing Evidence
+
+3-Stone AI 1.7.0 replaced the model radio list on the "Models and services"
+page with a "Default target" row and a target picker, and folds the effective
+default target into the Binder catalog generation (plugin decision D114). The
+D3#4 method `exactRealPluginSelectionPersistsAcrossManagerProcessRestartWithoutChangingBinderCatalog`
+therefore no longer matched the plugin and was replaced by
+`exactRealPluginDefaultTargetPersistsAcrossManagerProcessRestartAndOnlyMovesBinderDefault`
+with the arguments
+`autojs.aiProvider.realDefaultTarget.conformance.{enabled, serial, initialDefaultTargetId, chosenTargetId}`.
+The frozen generation argument is gone, and the IDs are target IDs
+(`local:<modelId>`) instead of model IDs. The method reads the initial default
+from the Binder catalog, opens the production manager Activity, chooses the
+second target on the "Default target" row through accessibility clicks inside
+the instrumentation, and then requires:
+
+- the Binder catalog default to move to the chosen target and its generation
+  to change;
+- every target except the `isDefault` marker to stay unchanged, each one still
+  resolvable through `planExact()`;
+- after force-stopping and restarting only the plugin package, the row summary
+  and picker selection to show the chosen target, and the Binder catalog
+  (generation and targets) to equal the one listed right after the choice.
+
+The D3#3 listing method keeps its arguments, but `catalogGeneration` is now
+optional: a 1.7.0 generation is a digest over the merged catalogs and the
+default target that an outer transaction cannot compute, so without it the
+method lists twice and requires the same generation and targets.
+
+The run also corrected two stale parts of the same class. Its host
+capabilities now mirror the production host declaration
+(`AndroidAiPluginAskRunner.HOST_CAPABILITIES`: vision, persistent sessions, and
+the `AiProviderLimits` bounds). The older, narrower declaration negotiated away
+the persistent-session capability that the real local targets advertise, so
+the real listing ended as `Rejected(TRANSCRIPT_REJECTED, TARGET_DESCRIPTOR_MISMATCH)`;
+at `3ca36a7dec` the unchanged fake-provider method ended as `Rejected` as well.
+The fake expectation now also includes the model of `profile:agent-tools`, the
+remote Agent target that the fake provider has published since `76a2f893d2`.
+
+The outer transaction is `tools/ai-provider/real_plugin_target_gate.py`:
+
+```text
+py -3.12 -I tools/ai-provider/real_plugin_target_gate.py -s emulator-5962 --reset-emulator-packages --host-apk HOST.apk --test-apk TEST.apk --plugin-apk PLUGIN.apk --fake-apk FAKE.apk
+```
+
+It refuses physical devices unless `--allow-physical` is given. Preflight
+requires the host, the instrumentation, the real plugin, and the fake provider
+absent for every user, and all twelve reserved external data/media/obb paths
+absent. It installs the APKs and compares each artifact SHA-256 with the
+installed `base.apk`. Per case it clears the plugin data, writes eight-byte
+catalog-only files and a schema-3 `files/models/catalog.json` through
+`run-as` (base64 on the command line, read back before use), and runs the
+exact method. Before the UI case it closes a system ANR or crash dialog that
+covers the plugin with the `CLOSE_SYSTEM_DIALOGS` broadcast; nothing is tapped.
+It then runs the whole class without opt-in arguments, runs the fake-provider
+method, uninstalls every package it installed, and repeats the absence checks.
+Running it wipes those packages and their data, so it is meant for emulators
+or dedicated test devices only.
+
+The 2026-11-13 run (roadmap item P9.0) used a `-read-only -no-snapshot
+-no-window` instance of the API 33 `x86_64` AVD on `emulator-5962`
+(`ro.serialno` `EMULATOR37X2X13X0`). Its image already carried the host and the
+instrumentation, which `--reset-emulator-packages` uninstalled first; the
+read-only instance discarded that change when it exited. The host App Debug
+(6.8.1, versionCode 6640), App Debug instrumentation, and fake provider were
+built in an isolated clone of host `3ca36a7dec` carrying this test class; the
+real plugin was the 1.7.0 development Debug build of plugin commit `b82e6ae`
+(versionName still 1.6.0, versionCode 337). All four APKs verified with APK
+Signature Scheme v2 and certificate SHA-256
+`2e64822e13a6c80c12e1c4b47e8fb32d1e9334526289da75777b7a79145de4b8`.
+Their artifact and installed `base.apk` SHA-256 values matched exactly:
+
+- Host: `62f1ce2009c79162873c4dd057595e94268e707777eaaee641bbaf252315967f`.
+- Instrumentation: `d6d2bffc974cac2879a3b346f1295eab65c354294c1d02736a00c31b8d602c07`.
+- Real plugin: `1d89673ee2fee1ff4c2470fdf4fbf117273a8e2dddb173cb874bf6da2a8fbc9e`.
+- Fake provider: `7b2b674d379dc6efac7967f4b1eadff2226ef1b4b6cb55b2aa4da52a6e42f88c`.
+
+| Step | Time | Observation |
+| --- | --- | --- |
+| `exactRealPluginListsExternallyProvisionedThreeModelCatalogAcrossStablePages` | 1.513 s | With `pageSize = 1`, two listings returned the same generation and the three model IDs `litertlm.262da7cd85da5620a24df1c666660541`, `litertlm.dabe6fde21d3d1581446295c01b6e01e`, `litertlm.ef0447e5515a106454956302ccaa6d6a` in catalog order; every target resolved through `planExact()` |
+| `exactRealPluginDefaultTargetPersistsAcrossManagerProcessRestartAndOnlyMovesBinderDefault` | 11.761 s | Two rows; the default moved from `local:litertlm.262da7cd85da5620a24df1c666660541` to `local:litertlm.ef0447e5515a106454956302ccaa6d6a`, the generation changed, the other target fields stayed equal, and the choice survived the plugin restart in the UI and the Binder catalog |
+| Default-target file after the method | - | `files/ai-default-target/default-target` held `v1` and the chosen target ID |
+| Whole class without opt-in arguments | 0.048 s | 3 tests, all 3 skipped by their assumptions |
+| `exactComponentTargetListingRevalidatesAndCollectsAllFakeModels` | 0.966 s | Collected generation `fake-targets-v2` and the eight fake targets in order |
+| Preflight and post-cleanup absence | - | 4 packages with zero installed-user rows (user 0 is the only user), 12/12 external paths absent; all four uninstalls returned `Success` |
+
+The exact method-level entries were:
+
+```text
+adb -s emulator-5962 shell am instrument -w -r -e autojs.aiProvider.realTargetListing.conformance.enabled true -e autojs.aiProvider.realTargetListing.conformance.serial EMULATOR37X2X13X0 -e autojs.aiProvider.realTargetListing.conformance.modelIds litertlm.262da7cd85da5620a24df1c666660541,litertlm.dabe6fde21d3d1581446295c01b6e01e,litertlm.ef0447e5515a106454956302ccaa6d6a -e class 'org.autojs.autojs.core.plugin.ai.AiProviderTargetListingAndroidConformanceTest#exactRealPluginListsExternallyProvisionedThreeModelCatalogAcrossStablePages' org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5962 shell am instrument -w -r -e autojs.aiProvider.realDefaultTarget.conformance.enabled true -e autojs.aiProvider.realDefaultTarget.conformance.serial EMULATOR37X2X13X0 -e autojs.aiProvider.realDefaultTarget.conformance.initialDefaultTargetId local:litertlm.262da7cd85da5620a24df1c666660541 -e autojs.aiProvider.realDefaultTarget.conformance.chosenTargetId local:litertlm.ef0447e5515a106454956302ccaa6d6a -e class 'org.autojs.autojs.core.plugin.ai.AiProviderTargetListingAndroidConformanceTest#exactRealPluginDefaultTargetPersistsAcrossManagerProcessRestartAndOnlyMovesBinderDefault' org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5962 shell am instrument -w -r -e class org.autojs.autojs.core.plugin.ai.AiProviderTargetListingAndroidConformanceTest org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5962 shell am instrument -w -r -e autojs.aiProvider.targetListing.conformance.enabled true -e class 'org.autojs.autojs.core.plugin.ai.AiProviderTargetListingAndroidConformanceTest#exactComponentTargetListingRevalidatesAndCollectsAllFakeModels' org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+In an earlier attempt with the same host, plugin, and fake artifacts, a
+SystemUI "Application Not Responding" dialog covered the manager Activity and
+the default-target method timed out waiting for the plugin window; that attempt
+led to the dialog guard in the outer transaction, and the run above needed no
+dialog closing.
+
+This is one narrow **PARTIAL** emulator cell for the 1.7.0 manager page and
+Binder catalog. The eight-byte files intentionally lacked valid LiteRT-LM
+content: the methods loaded no native model, never called `openSession`, and
+ran no generation, so they say nothing about active sessions across a default
+change. It was not a soak, an API/ABI matrix, a physical-device run, or a
+package update/uninstall test, and it makes no real-model compatibility claim.
 
 ### API 31 AI Partial Evidence
 
