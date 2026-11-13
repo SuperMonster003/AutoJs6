@@ -1,15 +1,14 @@
 package org.autojs.autojs.runtime.api.modules.camera
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.plugin.camera.CameraErrorMapper
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
+import org.autojs.autojs.runtime.api.modules.SettleOnceCall
 import org.autojs.autojs.runtime.api.modules.toJsPromise
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.util.RhinoUtils
@@ -61,8 +60,9 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
     fun async(work: suspend () -> Any?): Scriptable {
         val adapter = ScriptPromiseAdapter()
         val dispatcher = ScriptAsyncDispatcher(scriptRuntime)
-        scriptRuntime.coroutineScope.launch {
-            val outcome = runCatching { withContext(Dispatchers.IO) { work() } }
+        // Settles once, also when the end of the script skips the body (3-Paper PDF board Q92 B: the shared SettleOnceCall).
+        // zh-CN: 只落定一次, 脚本结束跳过协程体时也是如此 (3-Paper PDF 看板 Q92 B: 共用的 SettleOnceCall).
+        SettleOnceCall.create(scriptRuntime.coroutineScope, Dispatchers.IO, work) { outcome ->
             try {
                 val error = outcome.exceptionOrNull()
                 if (error == null) {
@@ -75,7 +75,7 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
                 // zh-CN: 脚本已不在 (其 looper 不再接受工作): 没有可落定的对象了.
                 runCatching { dispatcher.cancelSilently() }
             }
-        }
+        }.start()
         return adapter.toJsPromise(scriptRuntime) as Scriptable
     }
 
@@ -88,8 +88,7 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
      */
     fun callback(callback: Function, work: suspend () -> Any?) {
         val dispatcher = ScriptAsyncDispatcher(scriptRuntime)
-        scriptRuntime.coroutineScope.launch {
-            val outcome = runCatching { withContext(Dispatchers.IO) { work() } }
+        SettleOnceCall.create(scriptRuntime.coroutineScope, Dispatchers.IO, work) { outcome ->
             try {
                 val error = outcome.exceptionOrNull()
                 if (error == null) {
@@ -102,7 +101,7 @@ internal class CameraScriptCalls(val scriptRuntime: ScriptRuntime) {
                 // zh-CN: 脚本已不在 (其 looper 不再接受工作): 没有可调用的对象了.
                 runCatching { dispatcher.cancelSilently() }
             }
-        }
+        }.start()
     }
 
     /** The Promise rejected with [error] (an argument failure of an `*Async` method). zh-CN: 以 [error] 拒绝的 Promise (`*Async` 方法的参数失败). */

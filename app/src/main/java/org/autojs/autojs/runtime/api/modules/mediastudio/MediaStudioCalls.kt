@@ -9,7 +9,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.plugin.concurrentSnapshot
 import org.autojs.autojs.core.plugin.mediastudio.MediaStudioCapabilities
@@ -27,6 +26,7 @@ import org.autojs.autojs.rhino.extension.AnyExtensions.jsBrief
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
+import org.autojs.autojs.runtime.api.modules.SettleOnceCall
 import org.autojs.autojs.runtime.api.modules.toJsPromise
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope
@@ -309,13 +309,16 @@ internal class MediaStudioCalls(val scriptRuntime: ScriptRuntime, private val mo
                 }
             }
         }
-        val job = scriptRuntime.coroutineScope.launch(start = CoroutineStart.LAZY) {
-            val outcome = runCatching { withContext(Dispatchers.IO) { work.body(listener(entry, emit)) } }
+        // The Promise settles exactly once, also when cancelAll() or the end of the script comes before the body was
+        // dispatched and skips it (3-Paper PDF board Q92 B: such a Promise stayed pending and the script never ended).
+        // zh-CN: Promise 只落定一次, cancelAll() 或脚本结束在协程体被调度之前到达并跳过协程体时也是如此 (3-Paper PDF 看板 Q92 B: 这样的
+        // Promise 曾一直悬而未决, 脚本也不结束).
+        val pending = SettleOnceCall.create(scriptRuntime.coroutineScope, Dispatchers.IO, { work.body(listener(entry, emit)) }) { outcome ->
             leave(entry)
             deliver(dispatcher, adapter, outcome.recoverCatching { throw failureOf(it, entry) }, callbackError)
         }
-        entry.job = job
-        job.start()
+        entry.job = pending.job
+        pending.start()
         return adapter.toJsPromise(scriptRuntime) as Scriptable
     }
 

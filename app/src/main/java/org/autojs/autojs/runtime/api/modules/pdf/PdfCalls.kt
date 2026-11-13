@@ -6,17 +6,15 @@ import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.autojs.autojs.rhino.extension.AnyExtensions.isJsNullish
 import org.autojs.autojs.rhino.extension.AnyExtensions.jsBrief
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
+import org.autojs.autojs.runtime.api.modules.SettleOnceCall
 import org.autojs.autojs.runtime.api.modules.toJsPromise
 import org.autojs.autojs.runtime.api.pdf.PdfProgressSink
 import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments
@@ -39,7 +37,6 @@ import org.mozilla.javascript.ScriptableObject.DONTENUM
 import org.mozilla.javascript.ScriptableObject.PERMANENT
 import org.mozilla.javascript.ScriptableObject.READONLY
 import org.mozilla.javascript.Undefined
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -110,7 +107,7 @@ internal object PdfCalls {
         val adapter = ScriptPromiseAdapter()
         val dispatcher = ScriptAsyncDispatcher(scriptRuntime)
         val callbackError = AtomicReference<Throwable?>()
-        val jobRef = AtomicReference<Job?>()
+        val callRef = AtomicReference<SettleOnceCall?>()
         val sink = call.onProgress?.let { onProgress ->
             PdfProgressSink { progress ->
                 runCatching {
@@ -123,30 +120,21 @@ internal object PdfCalls {
                             }
                         } catch (t: Throwable) {
                             callbackError.set(t)
-                            jobRef.get()?.cancel(CancellationException("onProgress threw"))
+                            callRef.get()?.cancel("onProgress threw")
                         }
                     }
                 }
             }
         }
-        // The Promise settles exactly once: from the body, or from the completion handler when the job ends without the
-        // body delivering (a cancel() that arrives before the body was dispatched skips the body entirely).
-        // zh-CN: Promise 只落定一次: 由协程体落定, 或在协程体没有交付就结束时由完成回调落定 (在协程体被调度之前到达的 cancel() 会让协程体整个跳过).
-        val settled = AtomicBoolean(false)
-        val settle = { outcome: Result<Any?> ->
-            if (settled.compareAndSet(false, true)) deliver(scriptRuntime, dispatcher, adapter, outcome)
+        // The Promise settles exactly once, also when a cancel() before the body was dispatched skips the body (Q92 B).
+        // zh-CN: Promise 只落定一次, 在协程体被调度之前到达的 cancel() 跳过协程体时也是如此 (Q92 B).
+        val pending = SettleOnceCall.create(scriptRuntime.coroutineScope, Dispatchers.IO, { service.guard { call.work(sink) } }) { outcome ->
+            deliver(scriptRuntime, dispatcher, adapter, callbackError.get()?.let { Result.failure(it) } ?: outcome)
         }
-        val job = scriptRuntime.coroutineScope.launch(start = CoroutineStart.LAZY) {
-            val outcome = runCatching { withContext(Dispatchers.IO) { service.guard { call.work(sink) } } }
-            settle(callbackError.get()?.let { Result.failure(it) } ?: outcome)
-        }
-        job.invokeOnCompletion { cause ->
-            if (cause != null) settle(Result.failure(callbackError.get() ?: cause))
-        }
-        jobRef.set(job)
+        callRef.set(pending)
         val promise = adapter.toJsPromise(scriptRuntime) as Scriptable
-        defineCancel(scriptRuntime, promise, job, settled)
-        job.start()
+        defineCancel(scriptRuntime, promise, pending)
+        pending.start()
         return promise
     }
 
@@ -157,7 +145,7 @@ internal object PdfCalls {
         val dispatcher = ScriptAsyncDispatcher(scriptRuntime)
         deliver(scriptRuntime, dispatcher, adapter, Result.failure(error))
         val promise = adapter.toJsPromise(scriptRuntime) as Scriptable
-        defineCancel(scriptRuntime, promise, null, null)
+        defineCancel(scriptRuntime, promise, null)
         return promise
     }
 
@@ -250,13 +238,11 @@ internal object PdfCalls {
     }
 
     /** `promise.cancel()`: true when the call was still running. zh-CN: `promise.cancel()`: 调用仍在运行时为 true. */
-    private fun defineCancel(scriptRuntime: ScriptRuntime, promise: Scriptable, job: Job?, settled: AtomicBoolean?) {
+    private fun defineCancel(scriptRuntime: ScriptRuntime, promise: Scriptable, call: SettleOnceCall?) {
         val cancel = newBaseFunction(scriptRuntime.topLevelScope, "cancel", { _: Array<out Any?> ->
             // A call that has delivered its outcome is no longer running, even while its job is still completing.
             // zh-CN: 已交付结果的调用不再算作运行中, 即使其 Job 仍在完成过程中.
-            val running = job?.isActive == true && settled?.get() != true
-            job?.cancel(CancellationException("cancelled by the script"))
-            running
+            call?.cancel("cancelled by the script") ?: false
         }, NOT_CONSTRUCTABLE)
         ScriptableObject.defineProperty(promise, "cancel", cancel, DONTENUM or READONLY)
     }
