@@ -186,7 +186,7 @@ class TallySheetExplorerFlowTest {
             .singleOrNull { it.packageName == PLUGIN_PACKAGE && it.descriptor.id == actionId }
             ?: throw AssertionError("the registry offers no $actionId for $entryPoint")
         ExplorerActionLauncher.launch(context, ExplorerSurface.MAIN_FILES, items, action).getOrThrow()
-        assertTrue(waitFor(TAG_START) { it.isEnabled }.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        assertTrue(waitFor(TAG_START, scroll = true) { it.isEnabled }.performAction(AccessibilityNodeInfo.ACTION_CLICK))
         waitUntil("the tool did not finish; visible: ${visibleIds()}") {
             find(TAG_FAILED)?.let { throw AssertionError("the tool failed: ${find(TAG_ERROR)?.text}") }
             find(TAG_DONE) != null
@@ -291,10 +291,20 @@ class TallySheetExplorerFlowTest {
         return dump.lineSequence().firstOrNull { it.contains("topResumedActivity") || it.contains("mResumedActivity") }.orEmpty()
     }
 
-    private fun waitFor(id: String, predicate: (AccessibilityNodeInfo) -> Boolean = { true }): AccessibilityNodeInfo {
+    /**
+     * Waits for the node [id]; with [scroll], scrolls the plugin's screen forward while it is not shown, because Compose does not
+     * expose nodes outside the viewport (on a 360 x 640 dp screen the merge options push the start button below the fold).
+     * zh-CN: 等待节点 [id]; 指定 [scroll] 时, 节点未显示就向前滚动插件界面, 因为 Compose 不暴露视口之外的节点
+     * (360 x 640 dp 的屏幕上合并选项会把开始按钮挤到首屏之外).
+     */
+    private fun waitFor(id: String, scroll: Boolean = false, predicate: (AccessibilityNodeInfo) -> Boolean = { true }): AccessibilityNodeInfo {
         var found: AccessibilityNodeInfo? = null
         try {
-            waitUntil("$id did not appear") { find(id)?.takeIf(predicate)?.also { found = it } != null }
+            waitUntil("$id did not appear") {
+                val node = find(id)
+                if (node == null && scroll) pluginNodes().firstOrNull { it.isScrollable }?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                node?.takeIf(predicate)?.also { found = it } != null
+            }
         } catch (error: AssertionError) {
             throw AssertionError("${error.message}; visible: ${visibleIds()}", error)
         }
