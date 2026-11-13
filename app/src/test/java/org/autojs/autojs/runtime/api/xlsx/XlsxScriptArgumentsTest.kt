@@ -329,6 +329,74 @@ class XlsxScriptArgumentsTest {
     }
 
     @Test
+    fun appendTakesTheLayoutOptionsForTheAppendedBlock() {
+        val options = options(
+            "append", XlsxRequests.APPEND_KEYS,
+            "styles" to linkedMapOf("body" to linkedMapOf("fill" to "#FFF2CC")),
+            "columnWidths" to listOf(10.0),
+            "rowHeights" to linkedMapOf("11" to 20.0),
+            "merges" to "A11:B11",
+            "freeze" to 1.0,
+            "autoFilter" to true,
+        )
+        val layout = XlsxLayout.of(options)
+        assertFalse(layout.isEmpty)
+        val rows = (1..3).map { linkedMapOf("id" to it.toDouble(), "name" to "n$it") }
+        val chunks = org.autojs.autojs.core.plugin.xlsx.RowChunker(rows.iterator(), maxRows = 2).asSequence().toList()
+        assertTrue(XlsxOperations.headerRow(options, chunks))
+
+        val filled = XlsxRowWrite("S", options, chunks, 11, false, arrayOf("id", "name"), layout, false)
+        val first = filled.request(0, 11)
+        assertFalse(first.values.containsKey(XlsxContract.KEY_HEADER))
+        assertTrue((XlsxContract.WRITE_LAYOUT_KEYS + layoutContext).none { first.values.containsKey(it) })
+        val last = filled.request(1, 13)
+        assertEquals(11, last[XlsxContract.KEY_FROM])
+        assertEquals(false, last[XlsxContract.KEY_HAS_HEADER])
+        assertEquals("{\"body\":{\"fill\":\"#FFF2CC\"}}", last[XlsxContract.KEY_STYLES])
+        assertEquals("{\"11\":20}", last[XlsxContract.KEY_ROW_HEIGHTS])
+        assertEquals("[\"A11:B11\"]", last[XlsxContract.KEY_MERGES])
+        assertEquals(XlsxContract.AUTO_FILTER_USED_RANGE, last[XlsxContract.KEY_AUTO_FILTER])
+        assertArrayEquals(arrayOf("id", "name"), last[XlsxContract.KEY_HEADER_NAMES] as Array<*>)
+
+        val empty = XlsxRowWrite("S", options, chunks, 1, true, null, layout, XlsxOperations.headerRow(options, chunks))
+        assertEquals(true, empty.request(0, 1)[XlsxContract.KEY_HEADER])
+        val emptyLast = empty.request(1, 4)
+        assertEquals(1, emptyLast[XlsxContract.KEY_FROM])
+        assertEquals(true, emptyLast[XlsxContract.KEY_HAS_HEADER])
+
+        assertFalse(XlsxOperations.headerRow(options("append", XlsxRequests.APPEND_KEYS, "header" to false), chunks))
+        assertTrue(XlsxOperations.headerRow(options("append", XlsxRequests.APPEND_KEYS, "header" to listOf("id")), emptyList()))
+        val arrays = org.autojs.autojs.core.plugin.xlsx.RowChunker(listOf(listOf(1.0, "a")).iterator(), maxRows = 2).asSequence().toList()
+        assertFalse(XlsxOperations.headerRow(options("append", XlsxRequests.APPEND_KEYS), arrays))
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxLayout.of(options("append", XlsxRequests.APPEND_KEYS, "merges" to 3.0)) })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { options("append", XlsxRequests.APPEND_KEYS, "style" to linkedMapOf("fill" to "#FFF2CC")) })
+    }
+
+    @Test
+    fun savePasswordKeepsAnExplicitNull() {
+        val removed = XlsxRequests.save(options("save", XlsxRequests.SAVE_KEYS, "password" to null), "xlsx")
+        assertTrue(removed.values.containsKey(XlsxContract.KEY_PASSWORD))
+        assertTrue(removed.isNull(XlsxContract.KEY_PASSWORD))
+        assertNull(removed[XlsxContract.KEY_PASSWORD])
+        assertEquals(listOf(XlsxContract.KEY_FORMAT, XlsxContract.KEY_PASSWORD), removed.values.keys.toList())
+
+        val blank = XlsxRequests.save(options("save", XlsxRequests.SAVE_KEYS, "password" to ""), "xlsx")
+        assertEquals("", blank[XlsxContract.KEY_PASSWORD])
+        assertFalse(blank.isNull(XlsxContract.KEY_PASSWORD))
+        assertEquals("s3cret", XlsxRequests.save(options("save", XlsxRequests.SAVE_KEYS, "password" to "s3cret"), null)[XlsxContract.KEY_PASSWORD])
+
+        val kept = XlsxRequests.save(options("save", XlsxRequests.SAVE_KEYS, "evaluate" to true), "xlsx")
+        assertFalse(kept.values.containsKey(XlsxContract.KEY_PASSWORD))
+        assertFalse(kept.isNull(XlsxContract.KEY_PASSWORD))
+
+        val write = XlsxRequests.save(options("write", XlsxRequests.WRITE_KEYS, "password" to null), "xlsx")
+        assertTrue(write.isNull(XlsxContract.KEY_PASSWORD))
+        val append = XlsxRequest().put(XlsxContract.KEY_FORMAT, "xlsx").also { XlsxRequests.putSavePassword(it, options("append", XlsxRequests.APPEND_KEYS, "password" to null)) }
+        assertTrue(append.isNull(XlsxContract.KEY_PASSWORD))
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxRequests.save(options("save", XlsxRequests.SAVE_KEYS, "password" to 1.0), "xlsx") })
+    }
+
+    @Test
     fun requestValuesDropNullsAndKeepOrder() {
         val request = XlsxRequest().put("b", 1).put("a", "x").put("c", null).put("d", arrayOf("p", "q"))
         assertEquals(listOf("b", "a", "d"), request.values.keys.toList())
@@ -337,6 +405,13 @@ class XlsxScriptArgumentsTest {
         val copy = request.copy().put("e", true)
         assertFalse(request.values.containsKey("e"))
         assertTrue(copy.values.containsKey("b"))
+        val explicit = XlsxRequest().put("a", "x").putNull("p")
+        assertEquals(listOf("a", "p"), explicit.values.keys.toList())
+        assertTrue(explicit.isNull("p"))
+        assertNull(explicit["p"])
+        assertTrue(explicit.copy().isNull("p"))
+        explicit.put("p", null)
+        assertFalse(explicit.values.containsKey("p"))
         try {
             XlsxRequest().put("x", Date())
             fail("a Date is not a request value")

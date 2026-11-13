@@ -9,8 +9,9 @@ import java.util.Locale
 /**
  * One request of the XLSX contract as typed plain values (`String`, `Boolean`, `Int`, `Long`, `Double`, `IntArray`,
  * `Array<String>`), so the serialization of script options is testable on the JVM; [toBundle] makes the Binder request.
+ * [put] with null leaves a key out; [putNull] keeps it with a null value (roadmap appendix D Q16 (a)).
  * zh-CN: XLSX 契约的一个请求, 以带类型的普通值表示 (`String`, `Boolean`, `Int`, `Long`, `Double`, `IntArray`, `Array<String>`), 使脚本选项的序列化
- * 可在 JVM 上测试; [toBundle] 生成 Binder 请求.
+ * 可在 JVM 上测试; [toBundle] 生成 Binder 请求. [put] 传入 null 时不带该键; [putNull] 以 null 值保留该键 (路线图附录 D Q16 (a)).
  */
 internal class XlsxRequest {
 
@@ -25,7 +26,16 @@ internal class XlsxRequest {
         }
     }
 
-    operator fun get(key: String): Any? = values[key]
+    /**
+     * Keeps [key] with a null value, which the Bundle carries as a present key (`containsKey` true, `getString` null).
+     * zh-CN: 以 null 值保留 [key], Bundle 中该键存在 (`containsKey` 为 true, `getString` 为 null).
+     */
+    fun putNull(key: String): XlsxRequest = apply { values[key] = NULL }
+
+    /** Whether [key] is kept with a null value. zh-CN: [key] 是否以 null 值保留. */
+    fun isNull(key: String): Boolean = values[key] === NULL
+
+    operator fun get(key: String): Any? = values[key]?.takeUnless { it === NULL }
 
     /** A copy to vary for the next page or call. zh-CN: 供下一页或下一次调用修改的副本. */
     fun copy(): XlsxRequest = XlsxRequest().also { it.values.putAll(values) }
@@ -40,9 +50,12 @@ internal class XlsxRequest {
                 is Double -> bundle.putDouble(key, value)
                 is IntArray -> bundle.putIntArray(key, value)
                 is Array<*> -> bundle.putStringArray(key, value.map { it as String }.toTypedArray())
+                NULL -> bundle.putString(key, null)
             }
         }
     }
+
+    private object NULL
 }
 
 /**
@@ -66,7 +79,7 @@ internal object XlsxRequests {
     val LAYOUT_KEYS = XlsxLayout.KEYS
     val WRITE_KEYS = setOf("sheet", "header", "format", "encoding", "delimiter", "bom", "password", "dateFormat", "formulas", "evaluate") + LAYOUT_KEYS
     val WRITE_ALL_KEYS = WRITE_KEYS - "sheet"
-    val APPEND_KEYS = setOf("sheet", "header", "createIfMissing", "password", "dateFormat", "formulas", "encoding", "delimiter")
+    val APPEND_KEYS = setOf("sheet", "header", "createIfMissing", "password", "dateFormat", "formulas", "encoding", "delimiter") + LAYOUT_KEYS
     val CONVERT_KEYS = setOf("sheet", "format", "sourceFormat", "encoding", "sourceEncoding", "delimiter", "bom", "password", "parseNumbers", "formatted")
     val TO_CSV_KEYS = setOf("sheet", "encoding", "sourceEncoding", "delimiter", "bom", "password", "formatted")
     val MERGE_KEYS = setOf("mode", "header", "sheetNames", "passwords", "format")
@@ -219,8 +232,23 @@ internal object XlsxRequests {
     /** `save`: `format`, `password`, `evaluate`. zh-CN: `save`: `format`, `password`, `evaluate`. */
     fun save(options: XlsxOptions, format: String?): XlsxRequest = XlsxRequest().also { request ->
         request.put(XlsxContract.KEY_FORMAT, format)
-        request.put(XlsxContract.KEY_PASSWORD, options.string("password"))
+        putSavePassword(request, options)
         request.put(XlsxContract.KEY_EVALUATE, options.boolean("evaluate"))
+    }
+
+    /**
+     * The `password` of a save: a string encrypts the output (an empty one removes the encryption, like null); an explicit
+     * `password: null` is sent as a present null key, so the plugin removes the encryption of a workbook opened with a
+     * password (roadmap appendix D Q16 (a), D81); without the key the plugin keeps the password the workbook was opened with.
+     * zh-CN: 保存的 `password`: 字符串加密输出 (空串与 null 一样去除加密); 显式的 `password: null` 以存在的 null 键发送, 插件据此去除以密码打开的工作簿的
+     * 加密 (路线图附录 D Q16 (a), D81); 不带该键时插件沿用工作簿打开时的密码.
+     */
+    fun putSavePassword(request: XlsxRequest, options: XlsxOptions) {
+        if ("password" in options.keys && options["password"] == null) {
+            request.putNull(XlsxContract.KEY_PASSWORD)
+        } else {
+            request.put(XlsxContract.KEY_PASSWORD, options["password"]?.let { XlsxValues.string(it, options.label("password"), allowBlank = true) })
+        }
     }
 
     /** `createWriter`: target format and the csv keys. zh-CN: `createWriter`: 目标格式与 csv 键. */

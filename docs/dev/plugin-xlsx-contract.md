@@ -244,7 +244,7 @@ Paging and streaming:
 | `recalc` | - | `result` | `FORMULA_ERROR` names the first failing cell in `errorRef` |
 | `planSplit` | `by`, `count`, `column`, `namePattern` | `plan`, `planId` | at most `MAX_SPLIT_OUTPUTS` entries, else `LIMIT_EXCEEDED` |
 | `split` | `planId` | - (returns the operation id) | outputs in plan order |
-| `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result`; a csv or tsv workbook saved as text keeps the encoding, delimiter and BOM it was opened with |
+| `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result`; a csv or tsv workbook saved as text keeps the encoding, delimiter and BOM it was opened with; `password`: a string encrypts the output, an absent key keeps the password the workbook was opened with, a present key with a null value (`putString(key, null)`) or an empty string removes the encryption (appendix D Q16 (a), D81). The host sends the null key only for an explicit script `password: null` of `Workbook.save`, `xlsx.write` / `writeAll` and `xlsx.append` (`undefined` counts as absent) |
 | writer `addSheet` | `name`, `header` (false: no header row, Q12 (b)), `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
 | writer `addRows` | optional `style` (a style spec JSON for the rows of this chunk), chunk | `rowCount` (rows written so far) | appends after the last written row; the host sends a row the script adds with its own style (B.4 `addRow(values, {style})`) as a chunk of its own |
 | writer `close` | - | - (returns the operation id) | the completion carries `result` |
@@ -279,10 +279,15 @@ keeps `rowCount` only.
 
 The keys carry the JSON of JSON Documents in normalized form: `styles` is `{"header", "body", "columns": {"A": spec}}`
 with column letters, `columnWidths` has letter keys (or `*`), `rowHeights` row-number keys, `merges` is always an
-array, `freeze` always `{"rows", "cols"}` and `autoFilter` a plain string. Only `xlsx.write` / `writeAll` (and their
-`Async` forms) send layout keys; `xlsx.append` takes no layout option (appendix B.1), the object layer (`Sheet`) still
-uses `setStyles` / `setSheetProps`, and the streaming writer keeps its `addSheet` keys (D61). csv and tsv targets go
-through the writer and refuse layout options on the host (D62).
+array, `freeze` always `{"rows", "cols"}` and `autoFilter` a plain string. `xlsx.write` / `writeAll` and `xlsx.append`
+(and their `Async` forms) send layout keys. For an append (appendix D Q25 (b)) the block is the appended rows: `from` is
+the first row after the rows the sheet already used, `hasHeader` is true only when the sheet was empty and the append
+writes its header row, and the layout goes with the last chunk of the append like a write; `rowHeights`, `merges`,
+`freeze` and an A1 `autoFilter` keep sheet coordinates, so `autoFilter: true` covers the appended block only. An append
+that creates the file (`createIfMissing`) is a write. The object layer (`Sheet`) still uses `setStyles` /
+`setSheetProps`, and the streaming writer keeps its `addSheet` keys (D61). csv and tsv targets go through the writer
+and refuse layout options on the host (D62); an append to an existing csv or tsv file refuses them too
+(`INVALID_ARGUMENT`), since the text file keeps no layout.
 
 ### Run operations
 

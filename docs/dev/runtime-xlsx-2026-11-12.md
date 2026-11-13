@@ -29,8 +29,9 @@ appendix D Q22 (b), after the P1.4 commit) are checked by `XlsxLayout` and trave
 `writeRows` chunk of each sheet (`XlsxRowWrite` in `XlsxOperations`); the plugin applies them after the rows. The
 P1.3 implementation that called `sheetInfo`, `setStyles` and `setSheetProps` after the rows is gone. Because the change
 lies in the shared layer, the Node and Bun bridges send the same requests without a change of their own; `append` takes
-no layout options (roadmap appendix B.1), the object layer keeps `setStyles` / `setSheetProps` and the streaming writer
-keeps its `addSheet` keys (D61). See `plugin-xlsx-contract.md` > Layout on writeRows.
+the same layout options for the appended block (roadmap appendix D Q25 (b)), the object layer keeps `setStyles` /
+`setSheetProps` and the streaming writer keeps its `addSheet` keys (D61). See `plugin-xlsx-contract.md` > Layout on
+writeRows.
 
 ## Wire protocol
 

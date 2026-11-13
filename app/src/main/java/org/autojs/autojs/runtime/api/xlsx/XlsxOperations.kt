@@ -192,12 +192,7 @@ internal class XlsxOperations(val service: XlsxService) {
                 sheetOp(client, XlsxContract.SHEET_OP_ADD, null) { put(XlsxContract.KEY_NAME, sheet.name) }
                 sheet.name!!
             }
-            val headerRow = when (val header = options["header"]) {
-                is List<*> -> true
-                is Boolean -> header
-                else -> XlsxRuns.objectKeys(sheet.chunks.firstOrNull()) != null
-            }
-            writeChunks(client, name, sheet.chunks, options, firstRow = 1, writeHeader = true, columnNames = null, layout = layout, headerRow = headerRow)
+            writeChunks(client, name, sheet.chunks, options, firstRow = 1, writeHeader = true, columnNames = null, layout = layout, headerRow = headerRow(options, sheet.chunks))
         }
         val output = service.stage(target, "path")
         try {
@@ -215,6 +210,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val selector = XlsxRequest().also { XlsxRequests.putSheet(it, sheet, opts.label("sheet")) }
         val chunks = XlsxRuns.chunks(rows)
         XlsxRequests.writeRows(opts, sheet, 1)
+        val layout = XlsxLayout.of(opts)
         val createIfMissing = opts.boolean("createIfMissing") == true
         val missingName = (sheet as? CharSequence)?.toString()
         if (!target.isFile) {
@@ -226,6 +222,9 @@ internal class XlsxOperations(val service: XlsxService) {
         return work {
             withWorkbook({ open(input, request) }) { client ->
                 val format = (info(client) as? Map<*, *>)?.get("format")?.toString()
+                if (!layout.isEmpty && format != null && XlsxRequests.isText(format)) {
+                    throw XlsxValues.invalid("append: ${XlsxLayout.KEYS.sorted().joinToString()} are not available for a $format target")
+                }
                 val current = try {
                     sheetInfo(client, selector)
                 } catch (e: XlsxPluginException) {
@@ -233,10 +232,10 @@ internal class XlsxOperations(val service: XlsxService) {
                     XlsxValues.parse(sheetOp(client, XlsxContract.SHEET_OP_ADD, null) { put(XlsxContract.KEY_NAME, missingName) }.getString(XlsxContract.KEY_SHEET_INFO))
                 }
                 val name = (current as? Map<*, *>)?.get("name")?.toString() ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.INTERNAL, "the plugin answered a sheetInfo without a name")
-                appendRows(client, name, XlsxRuns.count(current, "rows"), chunks, opts)
+                appendRows(client, name, XlsxRuns.count(current, "rows"), chunks, opts, layout)
                 val output = service.stage(target, "path")
                 try {
-                    val save = XlsxRequest().put(XlsxContract.KEY_FORMAT, format).put(XlsxContract.KEY_PASSWORD, opts.string("password"))
+                    val save = XlsxRequest().put(XlsxContract.KEY_FORMAT, format).also { XlsxRequests.putSavePassword(it, opts) }
                     XlsxRuns.result(save(client, output, save, progress), output.commit())
                 } catch (t: Throwable) {
                     output.discard()
@@ -248,12 +247,16 @@ internal class XlsxOperations(val service: XlsxService) {
 
     /**
      * Appends [chunks] after the [used] rows of [sheet]: an empty sheet gets the header row of object rows, a filled one maps
-     * object rows to the texts of its first row. Returns the sheet rows written.
-     * zh-CN: 在 [sheet] 已用的 [used] 行之后追加 [chunks]: 空表为对象行写表头行, 非空表按首行文本对应对象行的列. 返回写入的工作表行数.
+     * object rows to the texts of its first row. A non-empty [layout] goes with the last chunk and applies to the appended
+     * block, from row [used] + 1 on, whose first row is a header row only when the sheet was empty (roadmap appendix D Q25 (b)).
+     * Returns the sheet rows written.
+     * zh-CN: 在 [sheet] 已用的 [used] 行之后追加 [chunks]: 空表为对象行写表头行, 非空表按首行文本对应对象行的列. 非空的 [layout] 随最后一块发送, 应用到
+     * 本次追加的区块 (从第 [used] + 1 行起), 仅当工作表原本为空时区块首行是表头行 (路线图附录 D Q25 (b)). 返回写入的工作表行数.
      */
-    suspend fun appendRows(client: XlsxWorkbookClient, sheet: String, used: Int, chunks: List<RowChunk>, options: XlsxOptions): Int {
+    suspend fun appendRows(client: XlsxWorkbookClient, sheet: String, used: Int, chunks: List<RowChunk>, options: XlsxOptions, layout: XlsxLayout? = null): Int {
         val columnNames = if (used > 0 && XlsxRuns.objectKeys(chunks.firstOrNull()) != null) firstRowNames(client, sheet) else null
-        return writeChunks(client, sheet, chunks, options, firstRow = used + 1, writeHeader = used == 0, columnNames = columnNames)
+        val headerRow = used == 0 && Companion.headerRow(options, chunks)
+        return writeChunks(client, sheet, chunks, options, firstRow = used + 1, writeHeader = used == 0, columnNames = columnNames, layout = layout, headerRow = headerRow)
     }
 
     /** The texts of the first row of [sheet], the column names object rows of an append map to. zh-CN: [sheet] 首行的文本, 即追加对象行时对应的列名. */
@@ -495,6 +498,17 @@ internal class XlsxOperations(val service: XlsxService) {
 
     companion object {
         const val DEFAULT_SHEET = "Sheet1"
+
+        /**
+         * Whether a write of [chunks] from row 1 starts with a header row: header names, `header` true, or object rows without
+         * `header`.
+         * zh-CN: 从第 1 行写入 [chunks] 时首行是否为表头行: 给出表头名, `header` 为 true, 或未给 `header` 的对象行.
+         */
+        fun headerRow(options: XlsxOptions, chunks: List<RowChunk>): Boolean = when (val header = options["header"]) {
+            is List<*> -> true
+            is Boolean -> header
+            else -> XlsxRuns.objectKeys(chunks.firstOrNull()) != null
+        }
     }
 }
 
