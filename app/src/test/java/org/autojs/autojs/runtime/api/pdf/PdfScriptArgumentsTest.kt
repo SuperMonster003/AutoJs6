@@ -153,11 +153,58 @@ class PdfScriptArgumentsTest {
 
     @Test
     fun mergeSendsOnePasswordPerInput() {
-        val merge = PdfScriptArguments.merge(3, j("""{ "outline": "none", "passwords": [null, "b", null] }"""))
+        val merge = PdfScriptArguments.merge(listOf("a.pdf", "b.pdf", "c.pdf"), j("""{ "outline": "none", "passwords": [null, "b", null] }"""))
         assertEquals(PdfOps.MERGE, merge.op)
         assertEquals("none", merge.request[PdfContract.KEY_OUTLINE])
         assertArrayEquals(arrayOf("", "b", ""), merge.request[PdfContract.KEY_PASSWORDS] as Array<*>)
-        invalid("one password (or null) per input") { PdfScriptArguments.merge(2, j("""{ "passwords": ["a"] }""")) }
+        invalid("one password (or null) per input") { PdfScriptArguments.merge(listOf("a.pdf", "b.pdf"), j("""{ "passwords": ["a"] }""")) }
+    }
+
+    @Test
+    fun mergeSendsTheFileNamesAsDisplayNames() {
+        // Q31 = B: one name per input, a trailing .pdf of any case removed. zh-CN: 每个输入一个名称, 去掉任意大小写的末尾 .pdf.
+        val merge = PdfScriptArguments.merge(listOf("Report 2026.pdf", "scan.PDF", "Chapter 1.2", ".pdf", "notes.pdf.bak"), null)
+        assertArrayEquals(arrayOf("Report 2026", "scan", "Chapter 1.2", ".pdf", "notes.pdf.bak"), merge.request[PdfContract.KEY_DISPLAY_NAMES] as Array<*>)
+        assertFalse(merge.request.has(PdfContract.KEY_OUTLINE))
+        // The outline mode does not change what is sent. zh-CN: 书签模式不影响发送内容.
+        assertArrayEquals(arrayOf("a"), PdfScriptArguments.merge(listOf("a.pdf"), j("""{ "outline": "none" }""")).request[PdfContract.KEY_DISPLAY_NAMES] as Array<*>)
+        // Scripts cannot set the names. zh-CN: 脚本不能设置名称.
+        invalid("unknown option 'options.displayNames'") { PdfScriptArguments.merge(listOf("a.pdf"), j("""{ "displayNames": ["x"] }""")) }
+    }
+
+    @Test
+    fun mergeLeavesTheDisplayNamesOutWhenTheRequestWouldExceedTheOptionsCeiling() {
+        val longName = "n".repeat(120) + ".pdf"
+        // 1000 names of 120 characters take about 248 KiB, far above MAX_OPTIONS_BYTES. zh-CN: 1000 个 120 字符的名称约 248 KiB, 远超上限.
+        val many = PdfScriptArguments.merge(List(PdfContract.MAX_RUN_INPUTS) { longName }, j("""{ "outline": "merge" }"""))
+        assertFalse(many.request.has(PdfContract.KEY_DISPLAY_NAMES))
+        assertEquals("merge", many.request[PdfContract.KEY_OUTLINE])
+        // The largest count that still fits is sent in full and stays within the budget. zh-CN: 仍能放下的最大数量完整发送且不超预算.
+        val fits = (1..PdfContract.MAX_RUN_INPUTS).last { count ->
+            PdfScriptArguments.merge(List(count) { longName }, null).request.has(PdfContract.KEY_DISPLAY_NAMES)
+        }
+        assertTrue(fits in 100 until PdfContract.MAX_RUN_INPUTS)
+        val atLimit = PdfScriptArguments.merge(List(fits) { longName }, null).request
+        assertTrue(atLimit.estimatedParcelBytes() <= PdfScriptArguments.MERGE_REQUEST_BUDGET)
+        assertFalse(PdfScriptArguments.merge(List(fits + 1) { longName }, null).request.has(PdfContract.KEY_DISPLAY_NAMES))
+        // Passwords count against the same budget. zh-CN: 密码计入同一预算.
+        val withPasswords = PdfScriptArguments.merge(List(fits) { longName }, j("""{ "passwords": [${List(fits) { "\"p\"" }.joinToString(",")}] }"""))
+        assertFalse(withPasswords.request.has(PdfContract.KEY_DISPLAY_NAMES))
+    }
+
+    @Test
+    fun parcelSizeEstimateFollowsTheParcelLayout() {
+        // writeString16: length + (chars + terminator) * 2 padded to 4. zh-CN: 长度 + (字符 + 结束符) * 2 补齐到 4.
+        assertEquals(8, PdfRequest.parcelStringBytes(""))
+        assertEquals(8, PdfRequest.parcelStringBytes("a"))
+        assertEquals(12, PdfRequest.parcelStringBytes("ab"))
+        assertEquals(12, PdfRequest.parcelStringBytes("abc"))
+        // Key "op" (12) + type tag (4) + "merge" (16). zh-CN: 键 "op" (12) + 类型标记 (4) + "merge" (16).
+        assertEquals(32, PdfRequest().put("op", "merge").estimatedParcelBytes())
+        // Array: length (4) + each string. zh-CN: 数组: 长度 (4) + 各字符串.
+        assertEquals(12 + 4 + 4 + 8 + 12, PdfRequest().put("op", arrayOf("a", "bc")).estimatedParcelBytes())
+        assertEquals(12 + 4 + 8, PdfRequest().put("op", 1L).estimatedParcelBytes())
+        assertEquals(12 + 4 + 4, PdfRequest().put("op", true).estimatedParcelBytes())
     }
 
     @Test
@@ -199,6 +246,19 @@ class PdfScriptArgumentsTest {
     }
 
     @Test
+    fun fromHtmlSendsJavaScriptOnlyWhenGiven() {
+        // Q35 = C, Q61 = A: absent means the plugin runs the page's JavaScript. zh-CN: 缺省时插件执行页面 JavaScript.
+        assertFalse(PdfScriptArguments.fromHtml(null).request.has(PdfContract.KEY_JAVA_SCRIPT))
+        assertFalse(PdfScriptArguments.fromHtml(j("""{ "javaScript": null }""")).request.has(PdfContract.KEY_JAVA_SCRIPT))
+        assertEquals(false, PdfScriptArguments.fromHtml(j("""{ "javaScript": false }""")).request[PdfContract.KEY_JAVA_SCRIPT])
+        assertEquals(true, PdfScriptArguments.fromHtml(j("""{ "javaScript": true, "timeout": 5000 }""")).request[PdfContract.KEY_JAVA_SCRIPT])
+        invalid("'options.javaScript' must be a boolean") { PdfScriptArguments.fromHtml(j("""{ "javaScript": "no" }""")) }
+        invalid("'options.javaScript' must be a boolean") { PdfScriptArguments.fromHtml(j("""{ "javaScript": 0 }""")) }
+        // Other creation methods do not take it. zh-CN: 其他创建方法不接受该选项.
+        invalid("unknown option 'options.javaScript'") { PdfScriptArguments.fromText(j("""{ "javaScript": true }""")) }
+    }
+
+    @Test
     fun viewAndCloseOptions() {
         val view = PdfScriptArguments.view(j("""{ "page": 3, "search": "abc", "password": "p" }"""))
         assertEquals("p", view.password)
@@ -206,6 +266,20 @@ class PdfScriptArgumentsTest {
         assertFalse(PdfScriptArguments.close(null).finish)
         assertTrue(PdfScriptArguments.close(j("""{ "finish": true }""")).finish)
         invalid("'options.finish' must be a boolean") { PdfScriptArguments.close(j("""{ "finish": "yes" }""")) }
+    }
+
+    @Test
+    fun viewOptionsAreCheckedBeforeTheViewerOpens() {
+        // No options open the first page without a search (P3.2). zh-CN: 无选项时打开第一页且不搜索 (P3.2).
+        assertEquals(emptyMap<String, Any>(), PdfScriptArguments.view(null).request.toMap())
+        assertEquals(null, PdfScriptArguments.view(null).password)
+        invalid("'options.page' must be 1 to ${Int.MAX_VALUE}, got 0") { PdfScriptArguments.view(j("""{ "page": 0 }""")) }
+        invalid("'options.search' must have ${PdfContract.MIN_KEYWORD_LENGTH} to ${PdfContract.MAX_KEYWORD_LENGTH} characters, got 0") {
+            PdfScriptArguments.view(j("""{ "search": "" }"""))
+        }
+        val tooLong = "a".repeat(PdfContract.MAX_KEYWORD_LENGTH + 1)
+        invalid("got ${tooLong.length}") { PdfScriptArguments.view(j("""{ "search": "$tooLong" }""")) }
+        invalid("unknown option 'options.keyword'") { PdfScriptArguments.view(j("""{ "keyword": "abc" }""")) }
     }
 
     @Test

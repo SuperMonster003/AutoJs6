@@ -242,8 +242,16 @@ object PdfScriptArguments {
         Split(password(), request, namePattern("namePattern")).also { finish() }
     }
 
-    /** `merge(inputs[], output, { outline, passwords })`; [inputCount] checks the length of `passwords`. zh-CN: [inputCount] 用于检查 `passwords` 的长度. */
-    fun merge(inputCount: Int, value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+    /**
+     * `merge(inputs[], output, { outline, passwords })`; [fileNames] holds the file name of each input: its size checks the
+     * length of `passwords`, and the names without a trailing `.pdf` go out as `displayNames` (appendix D Q31 = B: the
+     * titles of the merged outline). Scripts cannot set `displayNames`. The names are left out when they would push the
+     * request past [MERGE_REQUEST_BUDGET] (many long names), and the plugin then falls back to the document titles.
+     * zh-CN: [fileNames] 是各输入的文件名: 其数量用于检查 `passwords` 的长度, 去掉末尾 `.pdf` 后作为 `displayNames` 发送 (附录 D Q31 = B:
+     * 合并书签的标题). 脚本不能设置 `displayNames`. 名称会使请求超过 [MERGE_REQUEST_BUDGET] 时 (大量长文件名) 不发送, 插件回退为文档标题.
+     */
+    fun merge(fileNames: List<String>, value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
+        val inputCount = fileNames.size
         val request = PdfRequest().putIfNotNull(PdfContract.KEY_OUTLINE, choice("outline", PdfContract.OUTLINE_MODES))
         element("passwords")?.let { passwords ->
             if (!passwords.isJsonArray || passwords.asJsonArray.size() != inputCount) {
@@ -253,8 +261,26 @@ object PdfScriptArguments {
                 if (password.isJsonNull) "" else passwordOf(password, "$label.passwords[$index]")
             }.toTypedArray())
         }
-        Run(PdfOps.MERGE, request).also { finish() }
+        val names = PdfRequest().put(PdfContract.KEY_DISPLAY_NAMES, fileNames.map(::displayNameOf).toTypedArray())
+        Run(PdfOps.MERGE, if (request.estimatedParcelBytes() + names.estimatedParcelBytes() <= MERGE_REQUEST_BUDGET) request.plus(names) else request).also { finish() }
     }
+
+    /**
+     * Parcel bytes a merge request may use before the host leaves `displayNames` out: [PdfContract.MAX_OPTIONS_BYTES] less
+     * 1 KiB for the Bundle header and the keys the plugin host adds (contract version, operation).
+     * zh-CN: 宿主省略 `displayNames` 之前合并请求可用的 parcel 字节数: [PdfContract.MAX_OPTIONS_BYTES] 减去留给 Bundle 头与插件宿主附加键
+     * (契约版本, 操作名) 的 1 KiB.
+     */
+    const val MERGE_REQUEST_BUDGET = PdfContract.MAX_OPTIONS_BYTES - 1024
+
+    /**
+     * The display name of a merge input: [fileName] without a trailing `.pdf` (any case); a name that is only `.pdf` stays.
+     * zh-CN: 合并输入的显示名: 去掉末尾 `.pdf` (不区分大小写) 的 [fileName]; 名称只有 `.pdf` 时保持原样.
+     */
+    fun displayNameOf(fileName: String): String =
+        if (fileName.length > PDF_SUFFIX.length && fileName.endsWith(PDF_SUFFIX, ignoreCase = true)) fileName.dropLast(PDF_SUFFIX.length) else fileName
+
+    private const val PDF_SUFFIX = ".pdf"
 
     /** `fromImages(paths[], output, { pageSize, fit, margin, orientation, quality })`. zh-CN: 见方法签名. */
     fun fromImages(value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
@@ -284,11 +310,16 @@ object PdfScriptArguments {
         FromText(Run(PdfOps.FROM_TEXT, request), fontPath).also { finish() }
     }
 
-    /** `fromHtml(htmlOrPath, output, { pageSize, margin, baseUrl, timeout })`. zh-CN: 见方法签名. */
+    /**
+     * `fromHtml(htmlOrPath, output, { pageSize, margin, baseUrl, timeout, javaScript })`; `javaScript` is sent only when
+     * the script gives it (absent: the plugin runs the page's JavaScript, appendix D Q61 = A).
+     * zh-CN: `javaScript` 只在脚本给出时发送 (缺省时插件执行页面 JavaScript, 附录 D Q61 = A).
+     */
     fun fromHtml(value: JsonElement?, label: String = "options"): Run = PdfOptions.of(value, label).run {
         val request = pageLayout(this)
             .putIfNotNull(PdfContract.KEY_BASE_URL, string("baseUrl"))
             .putIfNotNull(PdfContract.KEY_TIMEOUT, long("timeout", 1L..PdfMaxSafe.INTEGER))
+            .putIfNotNull(PdfContract.KEY_JAVA_SCRIPT, bool("javaScript"))
         Run(PdfOps.FROM_HTML, request).also { finish() }
     }
 

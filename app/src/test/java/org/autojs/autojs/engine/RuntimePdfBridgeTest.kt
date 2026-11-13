@@ -178,6 +178,23 @@ class RuntimePdfBridgeTest {
     }
 
     @Test
+    fun newContractOptionsCrossTheBridgeLikeRhinoOptions() {
+        // Node / Bun send the options object as JSON; the shared table checks javaScript and refuses displayNames (host only).
+        // zh-CN: Node / Bun 以 JSON 发送选项对象; 共用表检查 javaScript, 拒绝 displayNames (仅宿主可设).
+        val service = PdfService(TestContext(), resolve = { it })
+        try {
+            val methods = PdfMethods(service)
+            fun call(name: String, json: String) = JSONArray(json).let { args -> methods.module(name, (0 until args.length()).map { args.json(it) }) }
+            assertTrue(call("fromHtml", """["<p>hi</p>", null, { "javaScript": false, "timeout": 5000 }]""") != null)
+            invalid("'options.javaScript' must be a boolean") { call("fromHtml", """["<p>hi</p>", { "javaScript": "false" }]""") }
+            assertTrue(call("merge", """[["a.pdf", "b.pdf"], { "outline": "merge" }]""") != null)
+            invalid("unknown option 'options.displayNames'") { call("merge", """[["a.pdf", "b.pdf"], { "displayNames": ["A", "B"] }]""") }
+        } finally {
+            service.close()
+        }
+    }
+
+    @Test
     fun argumentsAndResultsCrossTheBridgeAsJson() {
         // Arguments: JSON values become Gson elements, null stays null. zh-CN: 参数: JSON 值变为 Gson 元素, null 仍为 null.
         val args = JSONArray("""["a.pdf", null, { "ocr": "always", "pages": [1, 2] }, 3]""")

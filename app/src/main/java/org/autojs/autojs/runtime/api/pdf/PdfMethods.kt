@@ -97,9 +97,10 @@ class PdfMethods(private val service: PdfService) {
             "merge" -> {
                 val inputs = PdfScriptArguments.paths(a.next(), "inputs", 1, PdfContract.MAX_RUN_INPUTS)
                 val output = a.output("output")
-                val options = PdfScriptArguments.merge(inputs.size, a.next())
+                val files = inputs.map(service::file)
+                val options = PdfScriptArguments.merge(files.map { it.name }, a.next())
                 a.done(3)
-                Work { progress -> service.run(PdfOps.MERGE, inputs.map(service::file), service.output(output, inputs.first(), "merge", PdfOutputPaths.EXTENSION_PDF), options.request, progress) }
+                Work { progress -> service.run(PdfOps.MERGE, files, service.output(output, inputs.first(), "merge", PdfOutputPaths.EXTENSION_PDF), options.request, progress) }
             }
             "split" -> {
                 val path = a.path("path")

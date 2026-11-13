@@ -129,6 +129,17 @@ class PdfMethodsTest {
         invalid("'htmlOrPath' must be a file path, URIs are not accepted") { methods.module("fromHtml", args("""["https://example.com/a.html"]""")) }
         invalid("'inputs' must hold 1 to") { methods.module("merge", args("[[]]")) }
         invalid("unknown option 'options.pages'") { methods.module("info", args("""["a.pdf", { "pages": "1" }]""")) }
+        invalid("unknown option 'options.displayNames'") { methods.module("merge", args("""[["a.pdf"], { "displayNames": ["A"] }]""")) }
+        invalid("'options.javaScript' must be a boolean") { methods.module("fromHtml", args("""["<p>hi</p>", "out.pdf", { "javaScript": 1 }]""")) }
+    }
+
+    @Test
+    fun mergeTakesTheDisplayNamesFromTheResolvedFileNames() {
+        // The table passes File.name of each resolved input, so directories never reach the names. zh-CN: 表传入各输入解析后的 File.name, 目录不会进入名称.
+        assertEquals("Report", PdfScriptArguments.displayNameOf(service.file("/sdcard/Docs/Report.pdf").name))
+        assertEquals("b", PdfScriptArguments.displayNameOf(service.file("sub/dir/b.PDF").name))
+        assertNotNull(methods.module("merge", args("""[["/sdcard/Docs/Report.pdf", "sub/dir/b.PDF"], "out.pdf", { "outline": "merge" }]""")))
+        assertNotNull(methods.module("fromHtml", args("""["<p>hi</p>", { "javaScript": false }]""")))
     }
 
     private fun args(json: String): List<JsonElement?> =

@@ -58,6 +58,23 @@ class PdfRequest {
         }
     }
 
+    /**
+     * The parcel bytes these entries take inside a request Bundle (key, type tag and value as `Parcel.writeString16` and
+     * `writeInt` lay them out), for the `MAX_OPTIONS_BYTES` budget the host keeps before sending.
+     * zh-CN: 这些条目在请求 Bundle 中占用的 parcel 字节数 (键, 类型标记与值按 `Parcel.writeString16` 与 `writeInt` 的布局), 用于宿主发送前
+     * 遵守 `MAX_OPTIONS_BYTES` 预算.
+     */
+    fun estimatedParcelBytes(): Int = entries.entries.sumOf { (key, value) ->
+        parcelStringBytes(key) + 4 + when (value) {
+            is String -> parcelStringBytes(value)
+            is Long, is Double -> 8
+            is IntArray -> 4 + 4 * value.size
+            is FloatArray -> 4 + 4 * value.size
+            is Array<*> -> 4 + value.sumOf { parcelStringBytes(it as String) }
+            else -> 4
+        }
+    }
+
     /** A readable form for tests and diagnostics (arrays expanded). zh-CN: 供测试与诊断的可读形式 (数组展开). */
     fun toMap(): Map<String, Any> = entries.mapValues { (_, value) ->
         when (value) {
@@ -69,6 +86,12 @@ class PdfRequest {
     }
 
     override fun toString() = toMap().toString()
+
+    companion object {
+
+        /** Bytes of `Parcel.writeString16`: length, UTF-16 units and terminator, padded to 4. zh-CN: 长度, UTF-16 单元与结束符, 补齐到 4. */
+        fun parcelStringBytes(text: String): Int = 4 + ((text.length + 1) * 2 + 3) / 4 * 4
+    }
 }
 
 /**
