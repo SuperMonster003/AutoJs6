@@ -136,7 +136,7 @@ class DebugTargetThreadTest {
             }
         }
         target.addListener(snapshot)
-        session.setBreakpoints("t0.js", listOf(2))
+        session.setBreakpoints("t0.js", breakpointsAt(2))
 
         val stopped = recorder.next<DebugEvent.Stopped>()
         assertEquals(StopReason.BREAKPOINT, stopped.reason)
@@ -172,7 +172,7 @@ class DebugTargetThreadTest {
         waitCounting(threads)
         val recorder = Recorder()
         val session = target.attach(recorder)
-        session.setBreakpoints("t0.js", listOf(5))
+        session.setBreakpoints("t0.js", breakpointsAt(5))
         val stopped = recorder.next<DebugEvent.Stopped>()
         assertEquals(5, stopped.line)
         session.setBreakpoints("t0.js", emptyList())
@@ -221,7 +221,7 @@ class DebugTargetThreadTest {
         waitCounting(threads)
         val recorder = Recorder()
         val session = target.attach(recorder, stopAllThreads = false)
-        session.setBreakpoints("t0.js", listOf(2))
+        session.setBreakpoints("t0.js", breakpointsAt(2))
         val stopped = recorder.next<DebugEvent.Stopped>()
         assertFalse(stopped.allThreadsStopped)
         session.setBreakpoints("t0.js", emptyList())
@@ -414,8 +414,8 @@ class DebugTargetThreadTest {
         val target = DebugTarget(null, 11, "cont.js")
         val recorder = Recorder()
         val session = target.attach(recorder)
-        session.setBreakpoints("cont.js", listOf(3))
-        session.setBreakpoints("after.js", listOf(1))
+        session.setBreakpoints("cont.js", breakpointsAt(3))
+        session.setBreakpoints("after.js", breakpointsAt(1))
         val thread = ContinuationThread(target).also {
             started += it
             it.start()
@@ -452,7 +452,7 @@ class DebugTargetThreadTest {
         val target = DebugTarget(null, 8, "t0.js")
         val recorder = Recorder()
         val session = target.attach(recorder)
-        session.setBreakpoints("t0.js", listOf(2))
+        session.setBreakpoints("t0.js", breakpointsAt(2))
         val thread = start(target, "t0.js", counter(0))
         recorder.next<DebugEvent.Stopped>()
 
@@ -467,7 +467,7 @@ class DebugTargetThreadTest {
         val target = DebugTarget(null, 9, "t0.js")
         val recorder = Recorder()
         val session = target.attach(recorder)
-        session.setBreakpoints("t0.js", listOf(2))
+        session.setBreakpoints("t0.js", breakpointsAt(2))
         val thread = start(target, "t0.js", counter(0))
         recorder.next<DebugEvent.Stopped>()
 
@@ -507,3 +507,6 @@ class DebugTargetThreadTest {
     }
 
 }
+
+// Breakpoints without conditions at [lines]. zh-CN: 在 [lines] 各行设置不带条件的断点.
+private fun breakpointsAt(vararg lines: Int) = lines.map { BreakpointRequest(it) }

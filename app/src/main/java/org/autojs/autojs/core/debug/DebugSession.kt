@@ -15,25 +15,26 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     @Volatile
     var stopAllThreads: Boolean = stopAllThreads
 
-    // Temporary line breakpoints for P1.2 acceptance, replaced by P1.3 (verification, conditions, hit counts, log points):
-    // the lines of each source, sorted, matched by the exact source name.
-    // zh-CN: P1.2 验收用的临时行断点, 由 P1.3 替换 (校验, 条件, 命中次数, 日志点): 每个源的行号 (已排序), 按源名称精确匹配.
-    @Volatile
-    private var breakpoints: Map<String, IntArray> = emptyMap()
-
     val isActive: Boolean get() = target.session === this
 
-    /** Temporary until P1.3: replaces the breakpoints of [sourceName]. zh-CN: 临时实现, 直到 P1.3: 替换 [sourceName] 的断点. */
-    @Synchronized
-    fun setBreakpoints(sourceName: String, lines: Collection<Int>) {
-        val sorted = lines.distinct().sorted().toIntArray()
-        breakpoints = HashMap(breakpoints).apply { if (sorted.isEmpty()) remove(sourceName) else put(sourceName, sorted) }
-    }
+    /**
+     * Replaces the breakpoints of a source (DAP `setBreakpoints`), by its normalized name ([DebugSourceNames.normalize]); an
+     * empty list removes them. Returns their state in the order of [breakpoints]: verified when the source is loaded (moved
+     * to the next line with code), else [BreakpointProblem.PENDING] until it is, which then sends
+     * [DebugEvent.BreakpointChanged].
+     * zh-CN: 替换某个源的全部断点 (DAP `setBreakpoints`), 按规范化源名 ([DebugSourceNames.normalize]) 匹配; 空列表即删除. 按 [breakpoints] 的顺序返回其状态:
+     * 源已加载时通过校验 (移到下一个有代码的行), 否则为 [BreakpointProblem.PENDING], 直到源加载时发送 [DebugEvent.BreakpointChanged].
+     */
+    fun setBreakpoints(sourceName: String, breakpoints: List<BreakpointRequest>): List<BreakpointInfo> =
+        target.setBreakpoints(this, sourceName, breakpoints)
 
-    internal fun hasBreakpoint(sourceName: String, line: Int): Boolean {
-        val lines = breakpoints[sourceName] ?: return false
-        return lines.binarySearch(line) >= 0
-    }
+    /**
+     * The lines in [line]..[endLine] of a source where a breakpoint can stop (DAP `breakpointLocations`), or null while the
+     * source is not loaded.
+     * zh-CN: 某个源在 [line]..[endLine] 内可以停下的行 (DAP `breakpointLocations`), 源尚未加载时为 null.
+     */
+    fun breakpointLocations(sourceName: String, line: Int, endLine: Int = line): List<Int>? =
+        target.breakpointLocations(this, sourceName, line, endLine)
 
     /** Resumes [threadId], or every thread when it is null or in the "pause all" mode. zh-CN: 恢复 [threadId]; 为 null 或 "全部暂停" 模式下恢复全部线程. */
     fun resume(threadId: Int? = null) = target.resume(this, threadId)

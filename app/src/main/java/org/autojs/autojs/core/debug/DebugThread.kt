@@ -65,9 +65,24 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
     // zh-CN: 在目标锁内写入, 行事件的快速路径不加锁读取.
     @Volatile
     internal var pending: PendingStop? = null
+        set(value) {
+            field = value
+            attention = value != null || step != null
+        }
 
     @Volatile
     internal var step: StepRequest? = null
+        set(value) {
+            field = value
+            attention = value != null || pending != null
+        }
+
+    // Whether [pending] or [step] is set: the one read of the thread on the fast path of every line (P1.3). A field, not a
+    // property, as a debuggable build calls getters without inlining them.
+    // zh-CN: [pending] 或 [step] 是否已设置: 每一行的快速路径对线程只读这一项 (P1.3). 用字段而非属性, 因为可调试构建调用 getter 时不内联.
+    @JvmField
+    @Volatile
+    internal var attention = false
 
     // Guarded by the lock of the target. zh-CN: 由目标锁保护.
     internal var stopped = false

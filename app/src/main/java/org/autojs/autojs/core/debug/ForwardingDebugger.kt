@@ -15,15 +15,14 @@ import org.mozilla.javascript.debug.Debugger
 class ForwardingDebugger internal constructor(val target: DebugTarget) : Debugger {
 
     override fun handleCompilationDone(cx: Context, fnOrScript: DebuggableScript, source: String?) {
-        if (fnOrScript.isTopLevel) target.noteSource(fnOrScript.sourceName)
+        if (fnOrScript.isTopLevel && !target.isClosed) target.sourceOf(fnOrScript)
     }
 
     // Always a frame while the target lives (Q37 (a)); sources are noted here too, as cached modules compile no more (T45).
     // zh-CN: 目标存续期间总是返回帧 (Q37 (a)); 源也在这里登记, 因为已缓存的模块不会再编译 (T45).
     override fun getFrame(cx: Context, fnOrScript: DebuggableScript): DebugFrame? {
         if (target.isClosed) return null
-        target.noteSource(fnOrScript.sourceName)
-        return DebugStackFrame(target, fnOrScript)
+        return DebugStackFrame(target, fnOrScript, target.sourceOf(fnOrScript))
     }
 
 }

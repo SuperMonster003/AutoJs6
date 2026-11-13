@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.debug
 
+import org.mozilla.javascript.ACallFrame
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.VarScope
 import org.mozilla.javascript.debug.DebugFrame
@@ -12,9 +13,14 @@ import org.mozilla.javascript.debug.DebuggableScript
  * zh-CN: 被调试执行中一次函数或脚本调用. Rhino 在每次调用时请求一个帧 ([ForwardingDebugger]), 未附加前端时也是如此 (Q37 (a)): 此时回调只维护调用栈与行号,
  * 中途附加的前端因此能看到完整的调用栈 (T46). 线程取自 Context, 因为续体可能在另一个线程上恢复.
  */
-class DebugStackFrame internal constructor(val target: DebugTarget, val script: DebuggableScript) : DebugFrame {
+class DebugStackFrame internal constructor(
+    val target: DebugTarget,
+    val script: DebuggableScript,
+    @JvmField internal val source: DebugSourceEntry,
+) : DebugFrame {
 
-    val sourceName: String = script.sourceName ?: ""
+    /** The normalized name of the source ([DebugSourceNames.normalize]). zh-CN: 源的规范化名称 ([DebugSourceNames.normalize]). */
+    val sourceName: String get() = source.name
 
     /** The name of the function, `<anonymous>` when it has none (T45). zh-CN: 函数名, 没有时为 `<anonymous>` (T45). */
     val functionName: String
@@ -26,8 +32,39 @@ class DebugStackFrame internal constructor(val target: DebugTarget, val script: 
         private set
 
     // The scope and `this` of the call, for P1.5. zh-CN: 调用的作用域与 `this`, 供 P1.5 使用.
+    @JvmField
     internal var scope: VarScope? = null
+
+    @JvmField
     internal var thisObj: Any? = null
+
+    // The thread of the frame, set on each entry (a resumed generator may enter it again). zh-CN: 帧所在线程, 每次进入时设置 (恢复的生成器可能再次进入).
+    private var owner: DebugThread? = null
+
+    /**
+     * The scope where the names of the frame resolve, read on the thread of the frame ([cx] is its Context). A frame with no
+     * activation gets from Rhino a view of its registers whose parent is the current scope of the frame (block scopes
+     * included); a script keeps its variables in that scope, not in registers, so for a script the current scope itself is
+     * used. The activation of a function that has one stays the same while blocks add scopes in front of it, so the current
+     * scope is taken from the interpreter frame of this frame.
+     * zh-CN: 帧内名称的解析作用域, 在帧所在线程读取 ([cx] 为其 Context). 没有 activation 的帧从 Rhino 得到其寄存器的视图, 视图的父作用域是帧的当前作用域 (含块作用域);
+     * 脚本的变量在该作用域中而不在寄存器中, 因此脚本直接使用当前作用域. 有 activation 的函数, 其 activation 不变而块作用域加在它前面, 因此当前作用域取自本帧对应的解释器帧.
+     */
+    internal fun evalScope(cx: Context): VarScope? {
+        val scope = scope ?: return null
+        if (scope.javaClass === registerView) return if (script.isFunction) scope else scope.parentScope ?: scope
+        return interpreterFrame(cx)?.scope ?: scope
+    }
+
+    // The interpreter frame of this frame among those of [cx], also across Java frames. zh-CN: [cx] 的解释器帧中本帧对应的那个, 也跨过 Java 帧查找.
+    private fun interpreterFrame(cx: Context): ACallFrame<*, *>? {
+        var frame: ACallFrame<*, *>? = cx.lastInterpreterFrame
+        while (frame != null) {
+            if (frame.debuggerFrame === this) return frame
+            frame = frame.parentFrame ?: frame.previousInterpreterFrame
+        }
+        return null
+    }
 
     // The first run of an async function enters the same frame twice before it exits twice (T45): one entry in the stack.
     // zh-CN: async 函数首次运行时同一帧连续进入两次, 之后退出两次 (T45): 在调用栈中只占一项.
@@ -35,17 +72,21 @@ class DebugStackFrame internal constructor(val target: DebugTarget, val script: 
 
     override fun onEnter(cx: Context, activation: VarScope?, thisObj: Any?, args: Array<out Any?>?) {
         val thread = threadOf(cx) ?: return
+        owner = thread
         scope = activation
         this.thisObj = thisObj
         val frames = thread.frames
         if (frames.lastOrNull() === this) reentries++ else frames.add(this)
     }
 
+    // The fast path reads two fields: nothing to do unless the thread has a pause or a step, or the source has breakpoints
+    // (none of them without a frontend). zh-CN: 快速路径只读两个字段: 线程没有暂停或单步, 源也没有断点时什么都不做 (没有前端时都没有).
     override fun onLineChange(cx: Context, lineNumber: Int) {
         line = lineNumber
+        val thread = owner ?: return
+        if (!thread.attention && source.breakpoints == null) return
         if (target.session == null) return
-        val thread = threadOf(cx) ?: return
-        target.onLine(thread, this, lineNumber)
+        target.onLine(cx, thread, this, lineNumber)
     }
 
     override fun onExit(cx: Context, byThrow: Boolean, resultOrException: Any?) {
@@ -75,6 +116,13 @@ class DebugStackFrame internal constructor(val target: DebugTarget, val script: 
 
     companion object {
         const val ANONYMOUS = "<anonymous>"
+
+        // The class of the register view of Rhino (AInterpreter.DebugScope, not public), looked up once: Class.getSimpleName
+        // is not cached on ART and costs microseconds. A rename in the fork fails the JVM tests of the evaluation scope.
+        // zh-CN: Rhino 寄存器视图的类 (AInterpreter.DebugScope, 非公开), 只查找一次: ART 不缓存 Class.getSimpleName, 每次要几微秒. fork 改名时求值作用域的
+        // JVM 测试会失败.
+        @JvmField
+        internal val registerView: Class<*>? = runCatching { Class.forName("org.mozilla.javascript.AInterpreter\$DebugScope") }.getOrNull()
     }
 
 }

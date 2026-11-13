@@ -152,7 +152,7 @@ class DebugThreadsDeviceTest {
             // zh-CN: 1. 全部暂停: 第一个命中的断点让全部线程停下, 其他线程在 1 行内停下.
             val atFirstStop = AtomicReference<LongArray>()
             frontend.onStopped.set { if (atFirstStop.get() == null) atFirstStop.set(snapshot(counts)) }
-            session.setBreakpoints(source, listOf(20, 11, 16))
+            session.setBreakpoints(source, breakpointsAt(20, 11, 16))
             val first = frontend.awaitStopped { it.reason == StopReason.BREAKPOINT }
             frontend.onStopped.set(null)
             awaitAll(2_000, "all three threads stop") { session.threads().count { it.state == DebugThreadState.STOPPED } == 3 }
@@ -194,7 +194,7 @@ class DebugThreadsDeviceTest {
             // zh-CN: 4. 仅当前线程: 其他线程继续计数, 单步期间也是.
             session.stopAllThreads = false
             frontend.events.clear()
-            session.setBreakpoints(source, listOf(16))
+            session.setBreakpoints(source, breakpointsAt(16))
             val childStop = frontend.awaitStopped { it.reason == StopReason.BREAKPOINT }
             assertFalse(childStop.allThreadsStopped)
             assertEquals(2, counterOf(session, childStop.threadId, loops))
@@ -261,7 +261,7 @@ class DebugThreadsDeviceTest {
             assertSame("a function thread runs without its engine", run.engine, engines["function"])
             val frontend = Recorder("device")
             val session = target.attach(frontend, stopAllThreads = false)
-            session.setBreakpoints(target.sourceName, listOf(13, 21))
+            session.setBreakpoints(target.sourceName, breakpointsAt(13, 21))
             val lines = HashMap<Int, Int>()
             while (lines.size < 2) {
                 val stop = frontend.awaitStopped { it.reason == StopReason.BREAKPOINT }
@@ -381,3 +381,6 @@ class DebugThreadsDeviceTest {
     }
 
 }
+
+// Breakpoints without conditions at [lines]. zh-CN: 在 [lines] 各行设置不带条件的断点.
+private fun breakpointsAt(vararg lines: Int) = lines.map { BreakpointRequest(it) }

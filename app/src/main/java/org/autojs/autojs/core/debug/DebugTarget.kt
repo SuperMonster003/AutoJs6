@@ -3,9 +3,12 @@ package org.autojs.autojs.core.debug
 import org.autojs.autojs.core.plugin.concurrentSnapshot
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.mozilla.javascript.Context
+import org.mozilla.javascript.ScriptRuntime
+import org.mozilla.javascript.debug.DebuggableScript
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -20,11 +23,14 @@ import kotlin.concurrent.withLock
 class DebugTarget internal constructor(
     internal val core: DebugCore?,
     val executionId: Int,
-    val sourceName: String,
+    sourceName: String,
     val engineName: String = ENGINE_RHINO,
     val startTime: Long = System.currentTimeMillis(),
     private val roleOf: (Thread) -> DebugThreadRole = { DebugThreadRole.OTHER },
 ) {
+
+    /** The normalized name of the main script ([DebugSourceNames.normalize]). zh-CN: 主脚本的规范化源名 ([DebugSourceNames.normalize]). */
+    val sourceName: String = DebugSourceNames.normalize(sourceName)
 
     private val lock = ReentrantLock()
     private val resumed = lock.newCondition()
@@ -47,14 +53,29 @@ class DebugTarget internal constructor(
     var isClosed = false
         private set
 
-    private val sources: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    // The sources by the name Rhino gives (looked up at each call) and by the normalized name (guarded by lock).
+    // zh-CN: 源按 Rhino 给出的名称 (每次调用时查找) 与按规范化名称 (由 lock 保护) 索引.
+    private val sourcesByRaw = ConcurrentHashMap<String, DebugSourceEntry>()
+    private val sourcesByName = HashMap<String, DebugSourceEntry>()
+    private var nextSourceReference = 1
+
+    // The breakpoints of the session by normalized source name, guarded by lock (P1.3).
+    // zh-CN: 会话的断点, 按规范化源名索引, 由 lock 保护 (P1.3).
+    private val breakpoints = HashMap<String, List<Breakpoint>>()
+    private val nextBreakpointId = AtomicInteger(1)
+
     private val listeners = CopyOnWriteArrayList<DebugEventListener>()
 
     @Volatile
     internal var exitError: Throwable? = null
 
-    /** The sources this target has run so far. zh-CN: 本目标至今运行过的源. */
-    val loadedSources: List<String> get() = sources.concurrentSnapshot()
+    /** The normalized names of the sources this target has compiled or run so far. zh-CN: 本目标至今编译或运行过的源的规范化名称. */
+    val loadedSources: List<String> get() = sources().map { it.name }
+
+    /** The sources this target has compiled or run so far, by reference. zh-CN: 本目标至今编译或运行过的源, 按引用排序. */
+    fun sources(): List<DebugSourceInfo> = lock.withLock {
+        sourcesByName.values.filter { it.isLoaded }.sortedBy { it.reference }.map { it.info }
+    }
 
     /** Listens to the events of this target without controlling it. zh-CN: 监听本目标的事件但不控制它. */
     fun addListener(listener: DebugEventListener) {
@@ -109,9 +130,104 @@ class DebugTarget internal constructor(
         cx.setDebugger(debugger, thread)
     }
 
-    internal fun noteSource(name: String?) {
-        if (name.isNullOrEmpty() || !sources.add(name)) return
-        emit(DebugEvent.SourceLoaded(executionId, name))
+    /**
+     * The source of [script], noted on its first compilation or call (T45). A new top-level script adds its lines to the
+     * breakable lines of the source and verifies the breakpoints there (P1.3).
+     * zh-CN: [script] 所属的源, 在首次编译或调用时登记 (T45). 新的顶层脚本把其行加入该源的可断行, 并校验那里的断点 (P1.3).
+     */
+    internal fun sourceOf(script: DebuggableScript): DebugSourceEntry {
+        val raw = script.sourceName ?: ""
+        val entry = sourcesByRaw[raw] ?: entryFor(raw)
+        if (script.isTopLevel) {
+            if (entry.lastRoot !== script) addRoot(entry, script)
+        } else if (!entry.isLoaded) {
+            addRoot(entry, DebugSourceEntry.rootOf(script))
+        }
+        return entry
+    }
+
+    private fun entryFor(raw: String): DebugSourceEntry {
+        val name = DebugSourceNames.normalize(raw)
+        val entry = lock.withLock { entryLocked(name) }
+        sourcesByRaw.putIfAbsent(raw, entry)
+        return entry
+    }
+
+    private fun entryLocked(name: String) = sourcesByName.getOrPut(name) {
+        DebugSourceEntry(
+            reference = nextSourceReference++,
+            name = name,
+            kind = DebugSourceNames.kindOf(name),
+            isInternal = DebugSourceNames.isInternal(name, sourceName),
+        )
+    }
+
+    private fun addRoot(entry: DebugSourceEntry, root: DebuggableScript) {
+        val first: Boolean
+        val changed: List<BreakpointInfo>
+        lock.withLock {
+            val wasLoaded = entry.isLoaded
+            if (!entry.addRootLocked(root)) return
+            first = !wasLoaded
+            changed = verifyLocked(entry)
+        }
+        if (first) emit(DebugEvent.SourceLoaded(executionId, entry.name, entry.info))
+        changed.forEach { emit(DebugEvent.BreakpointChanged(executionId, it)) }
+    }
+
+    // Moves the breakpoints of [entry] to the lines with code and makes its table; returns the states that changed.
+    // zh-CN: 把 [entry] 的断点移到有代码的行并生成其断点表; 返回状态有变化的断点.
+    private fun verifyLocked(entry: DebugSourceEntry): List<BreakpointInfo> {
+        val list = breakpoints[entry.name]
+        if (list == null) {
+            entry.breakpoints = null
+            return emptyList()
+        }
+        val changed = ArrayList<BreakpointInfo>(0)
+        for (bp in list) {
+            if (bp.isInvalid || !entry.isLoaded) continue
+            val before = bp.info()
+            val line = entry.breakableLineAtOrAfter(bp.request.line)
+            if (line < 0) {
+                bp.line = bp.request.line
+                bp.verified = false
+                bp.problem = BreakpointProblem.NO_CODE
+            } else {
+                bp.line = line
+                bp.verified = true
+                bp.problem = null
+            }
+            val after = bp.info()
+            if (after != before) changed += after
+        }
+        entry.breakpoints = BreakpointTable.of(list)
+        return changed
+    }
+
+    internal fun setBreakpoints(session: DebugSession, sourceName: String, requests: List<BreakpointRequest>): List<BreakpointInfo> {
+        val name = DebugSourceNames.normalize(sourceName)
+        val created = requests.map { Breakpoint.create(nextBreakpointId.getAndIncrement(), name, it) }
+        return lock.withLock {
+            checkLocked(session)
+            if (created.isEmpty()) breakpoints.remove(name) else breakpoints[name] = created
+            sourcesByName[name]?.let { verifyLocked(it) }
+            created.map { it.info() }
+        }
+    }
+
+    internal fun breakpointLocations(session: DebugSession, sourceName: String, line: Int, endLine: Int): List<Int>? {
+        val name = DebugSourceNames.normalize(sourceName)
+        val entry = lock.withLock {
+            checkLocked(session)
+            sourcesByName[name]
+        }
+        return entry?.breakableLinesIn(line, maxOf(line, endLine))
+    }
+
+    // Drops the breakpoints of a session that ends. zh-CN: 丢弃已结束会话的断点.
+    private fun clearBreakpointsLocked() {
+        breakpoints.clear()
+        sourcesByName.values.forEach { it.breakpoints = null }
     }
 
     /** [javaThread] left the Context bound to this target. zh-CN: [javaThread] 离开了绑定到本目标的 Context. */
@@ -123,14 +239,94 @@ class DebugTarget internal constructor(
         emit(DebugEvent.ThreadExited(executionId, left.id))
     }
 
-    // The fast path of every line while a frontend is attached. zh-CN: 附加前端期间每一行的快速路径.
-    internal fun onLine(thread: DebugThread, frame: DebugStackFrame, line: Int) {
-        val session = session ?: return
-        if (thread.pending == null) {
-            val step = thread.step
-            if ((step == null || !step.reached(thread.frames.size)) && !session.hasBreakpoint(frame.sourceName, line)) return
+    // A line where the thread has a pause or a step, or the source has breakpoints, while a frontend is attached. The lock is
+    // taken only when the thread may stop. zh-CN: 附加前端期间, 线程有暂停或单步, 或源有断点时的一行. 只在线程可能停下时取锁.
+    internal fun onLine(cx: Context, thread: DebugThread, frame: DebugStackFrame, line: Int) {
+        val here = frame.source.breakpoints?.at(line)
+        val check = if (here == null) null else checkBreakpoints(cx, frame, line, here)
+        if (check != null) {
+            stop(thread, frame, line, forced = null, check.hits, check.conditionError)
+        } else if (thread.attention && (thread.pending != null || thread.step?.reached(thread.frames.size) == true)) {
+            stop(thread, frame, line, forced = null)
         }
-        stop(thread, frame, line, forced = null)
+    }
+
+    // The breakpoints that stop at a line and the first condition error. zh-CN: 在某行停下的断点与第一个条件错误.
+    private class BreakpointCheck(val hits: List<Int>, val conditionError: String?)
+
+    /**
+     * Checks the breakpoints at a line (P1.3): the condition (an error stops, with its message), then the hit count; a log
+     * point sends its text and does not stop. Null when no breakpoint stops, the usual case of a condition that does not hold.
+     * zh-CN: 检查某行的断点 (P1.3): 先求条件 (出错即停下, 并带上错误信息), 再看命中次数; 日志点输出文本, 不停下. 没有断点停下时 (条件不成立的常见情形) 为 null.
+     */
+    private fun checkBreakpoints(cx: Context, frame: DebugStackFrame, line: Int, here: Array<Breakpoint>): BreakpointCheck? {
+        var hits: ArrayList<Int>? = null
+        var conditionError: String? = null
+        for (bp in here) {
+            val condition = bp.condition
+            if (condition != null) {
+                var error: String? = null
+                val holds = try {
+                    DebugEvaluator.withoutDebugger(cx, DebugEvaluator.BREAKPOINT_TIMEOUT_MILLIS) {
+                        val script = bp.conditionScript
+                            ?: DebugEvaluator.compileExpression(cx, condition, "<condition>").also { bp.conditionScript = it }
+                        // Calls written out: the debuggable build does not inline. zh-CN: 调用直接展开: 可调试构建不做内联.
+                        ScriptRuntime.toBoolean(script.exec(cx, frame.evalScope(cx) ?: throw IllegalStateException("no scope"), frame.thisObj))
+                    }
+                } catch (e: RuntimeException) {
+                    if (DebugEvaluator.mustPropagate(e)) throw e
+                    error = DebugEvaluator.messageOf(e)
+                    false
+                }
+                if (error != null) {
+                    hits = (hits ?: ArrayList(1)).apply { add(bp.id) }
+                    if (conditionError == null) conditionError = error
+                    continue
+                }
+                if (!holds) continue
+            }
+            if (!bp.hit()) continue
+            val log = bp.logMessage
+            if (log == null) {
+                hits = (hits ?: ArrayList(1)).apply { add(bp.id) }
+                continue
+            }
+            output(OutputCategory.LOGPOINT, logText(cx, frame, bp, log), frame.sourceName, line)
+        }
+        return hits?.let { BreakpointCheck(it, conditionError) }
+    }
+
+    // The text of a log point; an expression that fails shows its error in braces.
+    // zh-CN: 日志点的文本; 求值失败的表达式显示为花括号括起的错误信息.
+    private fun logText(cx: Context, frame: DebugStackFrame, bp: Breakpoint, log: LogMessageTemplate): String {
+        val scripts = bp.logScripts ?: try {
+            DebugEvaluator.withoutDebugger(cx, DebugEvaluator.BREAKPOINT_TIMEOUT_MILLIS) {
+                log.expressions.map { DebugEvaluator.compileExpression(cx, it, "<logpoint>") }.toTypedArray()
+            }.also { bp.logScripts = it }
+        } catch (e: RuntimeException) {
+            if (DebugEvaluator.mustPropagate(e)) throw e
+            return "{${DebugEvaluator.messageOf(e)}}"
+        }
+        val sb = StringBuilder()
+        var index = 0
+        for (part in log.parts) {
+            when (part) {
+                is LogMessageTemplate.Part.Text -> sb.append(part.text)
+                is LogMessageTemplate.Part.Expression -> {
+                    val script = scripts[index++]
+                    val text = try {
+                        DebugEvaluator.withoutDebugger(cx, DebugEvaluator.BREAKPOINT_TIMEOUT_MILLIS) {
+                            DebugValueFormatter.display(DebugEvaluator.exec(cx, script, frame))
+                        }
+                    } catch (e: RuntimeException) {
+                        if (DebugEvaluator.mustPropagate(e)) throw e
+                        "{${DebugEvaluator.messageOf(e)}}"
+                    }
+                    sb.append(text)
+                }
+            }
+        }
+        return sb.toString()
     }
 
     internal fun onDebuggerStatement(thread: DebugThread, frame: DebugStackFrame) {
@@ -144,7 +340,14 @@ class DebugTarget internal constructor(
      * zh-CN: 有停下原因时让当前线程 [thread] 停在 [line], 并等待被放行. "全部暂停" 模式下跟随其他线程停下的线程不发事件, 除非它自身也有停下原因
      * (此时不会悄悄越过断点, T49).
      */
-    private fun stop(thread: DebugThread, frame: DebugStackFrame, line: Int, forced: StopReason?) {
+    private fun stop(
+        thread: DebugThread,
+        frame: DebugStackFrame,
+        line: Int,
+        forced: StopReason?,
+        hits: List<Int> = emptyList(),
+        conditionError: String? = null,
+    ) {
         val event: DebugEvent.Stopped?
         lock.lock()
         try {
@@ -157,7 +360,7 @@ class DebugTarget internal constructor(
                 forced != null -> forced
                 pending == PendingStop.PAUSE -> StopReason.PAUSE
                 step != null && step.reached(depth) -> StopReason.STEP
-                session.hasBreakpoint(frame.sourceName, line) -> StopReason.BREAKPOINT
+                hits.isNotEmpty() -> StopReason.BREAKPOINT
                 pending == PendingStop.FOLLOW -> null
                 else -> return
             }
@@ -173,7 +376,9 @@ class DebugTarget internal constructor(
                 allStopped = true
                 threads.values.forEach { if (it !== thread && !it.stopped) it.pending = PendingStop.FOLLOW }
             }
-            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, frame.sourceName, line, stopAll) }
+            // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
+            // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
+            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, frame.sourceName, line, stopAll, hits, conditionError) }
         } finally {
             lock.unlock()
         }
@@ -253,6 +458,7 @@ class DebugTarget internal constructor(
         lock.withLock {
             if (this.session !== session) return
             this.session = null
+            clearBreakpointsLocked()
             releaseAllLocked()
         }
     }
@@ -265,6 +471,7 @@ class DebugTarget internal constructor(
             isClosed = true
             val session = session
             this.session = null
+            clearBreakpointsLocked()
             releaseAllLocked()
             threads.values.forEach { it.exited = true }
             threads.clear()

@@ -13,8 +13,11 @@ sealed class DebugEvent {
 
     /**
      * [threadId] stopped at [line] of [sourceName]. [allThreadsStopped] is true in the "pause all" mode, where the other
-     * threads stop at their next line without events of their own.
+     * threads stop at their next line without events of their own. [hitBreakpointIds] are the breakpoints at the line whose
+     * condition and hit count hold (also when a step or a pause ends there), and [conditionError] is the error of a condition
+     * that could not be evaluated, which stops as a hit (P1.3).
      * zh-CN: [threadId] 停在 [sourceName] 的第 [line] 行. "全部暂停" 模式下 [allThreadsStopped] 为 true, 其他线程在各自的下一行停下, 不另发事件.
+     * [hitBreakpointIds] 为该行条件与命中次数都满足的断点 (单步或暂停恰好停在该行时同样给出), [conditionError] 为无法求值的条件的错误, 这样的断点按命中处理 (P1.3).
      */
     data class Stopped(
         override val executionId: Int,
@@ -23,6 +26,8 @@ sealed class DebugEvent {
         val sourceName: String,
         val line: Int,
         val allThreadsStopped: Boolean,
+        val hitBreakpointIds: List<Int> = emptyList(),
+        val conditionError: String? = null,
     ) : DebugEvent()
 
     /** [threadId] runs again, with all threads when [allThreadsContinued]. zh-CN: [threadId] 恢复运行, [allThreadsContinued] 时全部线程一起恢复. */
@@ -40,9 +45,15 @@ sealed class DebugEvent {
         val line: Int = -1,
     ) : DebugEvent()
 
-    data class SourceLoaded(override val executionId: Int, val sourceName: String) : DebugEvent()
+    /** A source was compiled or run for the first time; [sourceName] is its normalized name. zh-CN: 某个源首次被编译或运行; [sourceName] 为规范化源名. */
+    data class SourceLoaded(override val executionId: Int, val sourceName: String, val source: DebugSourceInfo) : DebugEvent()
 
-    data class BreakpointChanged(override val executionId: Int, val sourceName: String, val line: Int, val verified: Boolean) : DebugEvent()
+    /**
+     * The state of a breakpoint changed after its source was loaded (verified, moved to a line with code, or no code).
+     * The reply of [DebugSession.setBreakpoints] carries the state at that time instead.
+     * zh-CN: 源加载后断点的状态发生变化 (通过校验, 移到有代码的行, 或没有代码). [DebugSession.setBreakpoints] 的返回值则带有当时的状态.
+     */
+    data class BreakpointChanged(override val executionId: Int, val breakpoint: BreakpointInfo) : DebugEvent()
 
     /** The execution ended, with [error] when it failed. zh-CN: 执行已结束, 失败时带 [error]. */
     data class TargetExited(override val executionId: Int, val error: Throwable?) : DebugEvent()
@@ -62,6 +73,9 @@ enum class OutputCategory {
     CONSOLE,
     STDOUT,
     STDERR,
+
+    /** The text of a log point, with its source and line (P1.3). zh-CN: 日志点的文本, 带有其源与行 (P1.3). */
+    LOGPOINT,
 }
 
 /** Receives the events of the targets it listens to. zh-CN: 接收所监听目标的事件. */
