@@ -145,7 +145,7 @@ internal object PdfCalls {
         }
         jobRef.set(job)
         val promise = adapter.toJsPromise(scriptRuntime) as Scriptable
-        defineCancel(scriptRuntime, promise, job)
+        defineCancel(scriptRuntime, promise, job, settled)
         job.start()
         return promise
     }
@@ -157,7 +157,7 @@ internal object PdfCalls {
         val dispatcher = ScriptAsyncDispatcher(scriptRuntime)
         deliver(scriptRuntime, dispatcher, adapter, Result.failure(error))
         val promise = adapter.toJsPromise(scriptRuntime) as Scriptable
-        defineCancel(scriptRuntime, promise, null)
+        defineCancel(scriptRuntime, promise, null, null)
         return promise
     }
 
@@ -250,9 +250,11 @@ internal object PdfCalls {
     }
 
     /** `promise.cancel()`: true when the call was still running. zh-CN: `promise.cancel()`: 调用仍在运行时为 true. */
-    private fun defineCancel(scriptRuntime: ScriptRuntime, promise: Scriptable, job: Job?) {
+    private fun defineCancel(scriptRuntime: ScriptRuntime, promise: Scriptable, job: Job?, settled: AtomicBoolean?) {
         val cancel = newBaseFunction(scriptRuntime.topLevelScope, "cancel", { _: Array<out Any?> ->
-            val running = job?.isActive == true
+            // A call that has delivered its outcome is no longer running, even while its job is still completing.
+            // zh-CN: 已交付结果的调用不再算作运行中, 即使其 Job 仍在完成过程中.
+            val running = job?.isActive == true && settled?.get() != true
             job?.cancel(CancellationException("cancelled by the script"))
             running
         }, NOT_CONSTRUCTABLE)
