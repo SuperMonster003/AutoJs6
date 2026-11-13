@@ -34,6 +34,14 @@
       "producers": ["epub.read"], "probe": "epub.read.()", "documentation": ["epubReaderSessionType", "eventEmitterType"], "exclude": ["defaultMaxListeners"]
     },
     {
+      "object": "PdfDocument", "class": "org.autojs.autojs.runtime.api.modules.pdf.PdfDocumentNativeObject", "memberSource": "augment-prototype",
+      "helperSuffixes": {"defineOp": ["Async"]}, "producers": ["pdf.open"], "probe": "pdf.open.()", "documentation": ["pdfDocumentType"]
+    },
+    {
+      "object": "PdfViewSession", "class": "org.autojs.autojs.runtime.api.modules.pdf.PdfViewSession", "memberSource": "kotlin-class",
+      "producers": ["pdf.view"], "probe": "pdf.view.()", "documentation": ["pdfViewSessionType", "eventEmitterType"], "exclude": ["defaultMaxListeners", "onClosed", "onPage"], "excludeNote": "not script API (Q57): defaultMaxListeners is the static EventEmitter default; onPage / onClosed are the PdfViewerSink callbacks the viewer client calls"
+    },
+    {
       "object": "AiSession", "class": "org.autojs.autojs.runtime.api.modules.ai.AiSessionNativeObject", "memberSource": "augment-prototype",
       "producers": ["ai.session"], "probe": "ai.session.().await", "probeNote": "ai.session resolves to the session", "documentation": ["ai"]
     },

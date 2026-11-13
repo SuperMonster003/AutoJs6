@@ -410,7 +410,10 @@
     "InjectableWebView": {"node": {"module": "autojs6:web", "type": "InjectableWebView"}, "bun": {"namespace": "ui", "type": "RuntimeWeb.InjectableWebView", "capability": "ui.layout"}},
     "InjectableWebClient": {"node": {"module": "autojs6:web", "type": "InjectableWebClient"}, "bun": {"namespace": "ui", "type": "RuntimeWeb.InjectableWebClient", "capability": "ui.layout"}},
     "_ocrNote": "paddle-ocr-v3 Q26 (b): the ocr results of Node and Bun are plain frozen objects with text, confidence, bounds and extras (toOcrResultsJson); label and compareTo stay Rhino's",
-    "OcrResult": {"node": {"module": "ocr", "type": "OcrResult"}, "bun": {"namespace": "ocr", "type": "RuntimeOcr.OcrResult", "capability": "ocr.control"}}
+    "OcrResult": {"node": {"module": "ocr", "type": "OcrResult"}, "bun": {"namespace": "ocr", "type": "RuntimeOcr.OcrResult", "capability": "ocr.control"}},
+    "_pdfNote": "3-Paper PDF P5.2: pdf.open returns a PdfDocument handle and pdf.view a PdfViewSession handle in Node and Bun (P1.5); both are compared member by member, the session's EventEmitter members only as far as the facade declares them",
+    "PdfDocument": {"node": {"module": "autojs6:pdf", "type": "PdfDocument"}, "bun": {"namespace": "pdf", "type": "RuntimePdf.PdfDocument", "capability": "pdf.control"}},
+    "PdfViewSession": {"node": {"module": "autojs6:pdf", "type": "PdfViewSession"}, "bun": {"namespace": "pdf", "type": "RuntimePdf.PdfViewSession", "capability": "pdf.control"}}
   },
   "exclusions": [
     {
@@ -450,6 +453,15 @@
       "source": "3-Chime Alarm roadmap Q7 (a), maintainer 2026-11-05"
     },
     {
+      "id": "pdf-view-session-rhino-emitter",
+      "match": ["PdfViewSession#emit", "PdfViewSession#emitSticky", "PdfViewSession#eventNames", "PdfViewSession#getMaxListeners", "PdfViewSession#getTimer", "PdfViewSession#listeners", "PdfViewSession#prependListener", "PdfViewSession#prependOnceListener", "PdfViewSession#setMaxListeners"],
+      "columns": ["node_main", "node_worker", "bun"],
+      "status": "not-portable", "reason": "rhino-only",
+      "equivalent": "on / once / off / removeAllListeners / listenerCount of the Node / Bun PdfViewSession",
+      "note": "the Node / Bun PdfViewSession of 3-Paper PDF P1.5 is a frozen facade with the listener methods only: page and close events come from the viewer, the script does not emit them, and the facade buffers 32 events per name in place of the Rhino emitter's timer and listener limit",
+      "source": "3-Paper PDF roadmap Q142 (a), applied ahead by paper-docs (P5.2) 2026-11-13, pending the maintainer"
+    },
+    {
       "id": "java-prototype",
       "match": ["unwrapJavaObject", "util.unwrapJavaObject", "isJavaObject", "isJavaClass", "isJavaPackage"],
       "columns": ["node_main", "node_worker", "bun"],
@@ -479,7 +491,7 @@
     {
       "id": "java-prototype-objects",
       "match": ["*#*"],
-      "except": ["RawWindow#*", "FloatyWindow#*", "WebSocket#*", "InjectableWebView#*", "InjectableWebClient#*", "ConsoleConfigurator#*", "OcrResult#text", "OcrResult#confidence", "OcrResult#bounds", "OcrResult#extras"],
+      "except": ["RawWindow#*", "FloatyWindow#*", "WebSocket#*", "InjectableWebView#*", "InjectableWebClient#*", "ConsoleConfigurator#*", "PdfViewSession#*", "OcrResult#text", "OcrResult#confidence", "OcrResult#bounds", "OcrResult#extras"],
       "memberSource": "kotlin-class",
       "columns": ["node_main", "node_worker", "bun"],
       "status": "not-portable", "reason": "java-prototype",
