@@ -149,26 +149,31 @@ object AccessibilityCompanionPolicy {
 
     /**
      * The stop notice of a follow-host companion (Q128). [checkDue] is true for the check [NOTICE_CHECK_DELAY_MILLIS]
-     * after the host could only notify the companion: when the companion service is still not listed or not bound while
-     * the host service is listed, a notice is shown, once per stop ([noticeShown] stays true until the service runs
-     * again, also when the user dismissed the notice). Any later look clears a shown notice once the service runs again,
-     * the host service left the list or the companion no longer follows the host.
+     * after the host could only notify the companion: when the companion service is still listed but not bound, or is
+     * still not listed while its package stays stopped, and the host service is listed, a notice is shown, once per stop
+     * ([noticeShown] stays true until the service runs again, also when the user dismissed the notice). A service that
+     * is not listed while its package runs was switched off by the user meanwhile and gets no notice (Q127). Any later
+     * look clears a shown notice once the service runs again, the host service left the list or the companion no longer
+     * follows the host.
      * zh-CN: follow-host 伴生插件的停止通知 (Q128). [checkDue] 为 true 表示宿主只能通知伴生插件后 [NOTICE_CHECK_DELAY_MILLIS]
-     * 的那次检查: 宿主服务列出而伴生服务仍未列出或未绑定时显示通知, 每次停止只显示一次 ([noticeShown] 在服务重新运行之前保持为
-     * true, 用户划掉通知后也是如此). 之后任何一次查看, 只要服务重新运行, 宿主服务离开列表或伴生插件不再跟随宿主, 就撤掉已显示的通知.
+     * 的那次检查: 宿主服务列出, 而伴生服务仍已列出但未绑定, 或仍未列出且其包仍处于停止状态时显示通知, 每次停止只显示一次
+     * ([noticeShown] 在服务重新运行之前保持为 true, 用户划掉通知后也是如此). 包在运行而服务未列出, 说明用户期间亲手关闭了它, 不提示
+     * (Q127). 之后任何一次查看, 只要服务重新运行, 宿主服务离开列表或伴生插件不再跟随宿主, 就撤掉已显示的通知.
      */
     fun notice(
         companion: Companion,
         hostServiceEnabled: Boolean,
         companionServiceEnabled: Boolean,
         companionServiceBound: Boolean,
+        companionPackageStopped: Boolean,
         noticeShown: Boolean,
         checkDue: Boolean,
     ): Notice {
         val running = companionServiceEnabled && companionServiceBound
+        val stopped = if (companionServiceEnabled) !companionServiceBound else companionPackageStopped
         return when {
             noticeShown -> if (running || !hostServiceEnabled || !companion.followsHost) Notice.CLEAR else Notice.NONE
-            checkDue && companion.followsHost && hostServiceEnabled && !running -> Notice.SHOW
+            checkDue && companion.followsHost && hostServiceEnabled && stopped -> Notice.SHOW
             else -> Notice.NONE
         }
     }

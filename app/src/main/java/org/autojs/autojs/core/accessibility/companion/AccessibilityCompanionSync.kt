@@ -158,7 +158,9 @@ object AccessibilityCompanionSync {
         val hostServiceBound = AccessibilityService.registry.isBound
         companions.forEach { companion ->
             val companionEnabled = isListed(context, companion)
-            var decision = AccessibilityCompanionPolicy.decide(companion, hostServiceEnabled, companionEnabled, companionEnabled && isBound(context, companion))
+            val companionBound = companionEnabled && isBound(context, companion)
+            if (companionBound) state.cancelNoticeCheck(companion.packageName)
+            var decision = AccessibilityCompanionPolicy.decide(companion, hostServiceEnabled, companionEnabled, companionBound)
             if (decision == Decision.REPAIR && (settlesWithinGrace(context, companion) || !acquireRestore(companion, trigger))) {
                 decision = Decision.NONE
             }
@@ -194,12 +196,15 @@ object AccessibilityCompanionSync {
             ?: discoverCompanions(context)
         companions.forEach { cached ->
             val companionEnabled = isListed(context, cached)
+            val companionBound = companionEnabled && isBound(context, cached)
+            // A stop whose check is pending ended with the service running again (Q128). zh-CN: 检查尚未执行的那次停止已随服务重新运行而结束 (Q128).
+            if (companionBound) state.cancelNoticeCheck(cached.packageName)
             val companionStopped = !companionEnabled && isStopped(context, cached.packageName)
             val decision = AccessibilityCompanionPolicy.restoreDecision(
                 companion = cached,
                 hostServiceEnabled = true,
                 companionServiceEnabled = companionEnabled,
-                companionServiceBound = companionEnabled && isBound(context, cached),
+                companionServiceBound = companionBound,
                 companionPackageStopped = companionStopped,
             )
             if (decision == Decision.NONE) return@forEach
@@ -271,11 +276,14 @@ object AccessibilityCompanionSync {
             listed = isListed(context, companion)
         }
         val bound = listed && isBound(context, companion)
+        if (bound) state.cancelNoticeCheck(packageName)
+        val stopped = !listed && isStopped(context, packageName)
         val notice = AccessibilityCompanionPolicy.notice(
             companion = companion,
             hostServiceEnabled = hostServiceEnabled,
             companionServiceEnabled = listed,
             companionServiceBound = bound,
+            companionPackageStopped = stopped,
             noticeShown = state.isNoticed(packageName),
             checkDue = checkDue,
         )
@@ -286,7 +294,7 @@ object AccessibilityCompanionSync {
                 log("$trigger: $packageName listed=$listed bound=$bound notice=SHOW posted=$shown")
             }
             Notice.CLEAR -> clearNotice(context, packageName, trigger)
-            Notice.NONE -> if (checkDue) log("$trigger: $packageName listed=$listed bound=$bound notice=NONE")
+            Notice.NONE -> if (checkDue) log("$trigger: $packageName listed=$listed bound=$bound stopped=$stopped notice=NONE")
         }
     }
 

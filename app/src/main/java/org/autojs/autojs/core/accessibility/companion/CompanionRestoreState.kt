@@ -127,6 +127,16 @@ class CompanionRestoreState(
         return true
     }
 
+    /**
+     * Drops the pending notice check of [packageName]: its service was seen running, so the stop the check belongs to is
+     * over; a later stop arms a new check.
+     * zh-CN: 撤销 [packageName] 待执行的通知检查: 已看到其服务在运行, 该检查所属的那次停止已经结束; 之后的停止会重新安排检查.
+     */
+    @Synchronized
+    fun cancelNoticeCheck(packageName: String) {
+        noticeChecks.remove(packageName)
+    }
+
     companion object {
         const val MAX_RESTORES = 5
         const val RESTORE_WINDOW_MILLIS = 10 * 60_000L

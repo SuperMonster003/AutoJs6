@@ -123,18 +123,21 @@ class AccessibilityCompanionPolicyTest {
             host: Boolean = true,
             listed: Boolean,
             bound: Boolean = listed,
+            stopped: Boolean = !listed,
             shown: Boolean = false,
             due: Boolean = false,
             target: AccessibilityCompanionPolicy.Companion = companion,
-        ) = AccessibilityCompanionPolicy.notice(target, host, listed, bound, shown, due)
+        ) = AccessibilityCompanionPolicy.notice(target, host, listed, bound, stopped, shown, due)
 
         val show = AccessibilityCompanionPolicy.Notice.SHOW
         val clear = AccessibilityCompanionPolicy.Notice.CLEAR
         val none = AccessibilityCompanionPolicy.Notice.NONE
 
-        assertEquals("still not listed 10 s later", show, notice(listed = false, due = true))
-        assertEquals("listed but still not bound 10 s later", show, notice(listed = true, bound = false, due = true))
+        assertEquals("still not listed and still stopped 10 s later", show, notice(listed = false, due = true))
+        assertEquals("listed but still not bound 10 s later", show, notice(listed = true, bound = false, stopped = false, due = true))
         assertEquals("restored by the companion within 10 s", none, notice(listed = true, due = true))
+        // Q127: back in time, then switched off by the user before the check (the package runs, the service is not listed).
+        assertEquals("switched off by the user meanwhile", none, notice(listed = false, stopped = false, due = true))
         assertEquals("host service left the list meanwhile", none, notice(host = false, listed = false, due = true))
         assertEquals("only the check shows a notice", none, notice(listed = false))
         assertEquals("once per stop, also after it was dismissed", none, notice(listed = false, shown = true, due = true))

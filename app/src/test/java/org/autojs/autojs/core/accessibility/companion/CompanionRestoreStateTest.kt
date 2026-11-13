@@ -115,4 +115,16 @@ class CompanionRestoreStateTest {
         assertTrue("other packages are independent", state.takeNoticeCheck(b.packageName, other))
     }
 
+    @Test
+    fun aNoticeCheckIsDroppedOnceTheServiceIsSeenRunningAgain() {
+        val state = CompanionRestoreState()
+        val stale = state.armNoticeCheck(a.packageName)
+        val other = state.armNoticeCheck(b.packageName)
+        state.cancelNoticeCheck(a.packageName)
+        assertFalse("the stop ended with the service running again", state.takeNoticeCheck(a.packageName, stale))
+        assertTrue("other packages keep their check", state.takeNoticeCheck(b.packageName, other))
+        val next = state.armNoticeCheck(a.packageName)
+        assertTrue("a later stop arms a new check", state.takeNoticeCheck(a.packageName, next))
+    }
+
 }
