@@ -2,6 +2,7 @@ package org.autojs.autojs.rhino
 
 import android.util.Log
 import org.autojs.autojs.core.automator.UiObjectCollection
+import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.pref.keys.ExtensibilityKeys
 import org.autojs.autojs.runtime.ScriptBridges
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
@@ -79,6 +80,7 @@ open class AndroidContextFactory(private val cacheDirectory: File) : EventLoopCo
     }
 
     override fun onContextReleased(cx: Context) {
+        DebugCore.onContextReleased(cx)
         super.onContextReleased(cx)
         val i = mContextCount.decrementAndGet()
         Log.d(TAG, "onContextReleased: count = $i")

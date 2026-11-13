@@ -5,6 +5,8 @@ import android.graphics.Paint
 import android.os.Build
 import android.util.Log
 import android.view.View
+import org.autojs.autojs.core.debug.DebugCore
+import org.autojs.autojs.core.debug.DebugTarget
 import org.autojs.autojs.core.plugin.scriptmodule.ScriptModulePlugins
 import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
 import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
@@ -76,6 +78,12 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
     // (AutoJsContext.bind); declared before context so that createScope sets it after its initializer ran.
     // zh-CN: 本引擎的标准对象, 每当本引擎绑定到其 Context 时与 WrapFactory 一起安装 (AutoJsContext.bind); 声明在 context 之前, 使 createScope 在其初始化之后赋值.
     private var mStandardObjects: TopLevelScope? = null
+
+    // The debug target of this execution while debugging is enabled (3-Probe Debugger P1.1); declared before context, as the
+    // bindings made by its initializer read it.
+    // zh-CN: 启用调试期间本执行的调试目标 (3-Probe Debugger P1.1); 声明在 context 之前, 因为其初始化时的绑定会读取它.
+    @Volatile
+    internal var debugTarget: DebugTarget? = null
 
     val context: Context = enterContext()
     val scriptable: TopLevelScope = createScope(context)
@@ -185,6 +193,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         mMaterializedTypeScriptProject?.close()
         mMaterializedTypeScriptProject = null
         super.destroy()
+        DebugCore.onEngineDestroyed(this)
         Log.d(TAG, "on destroy")
         // Another engine of this thread may still use the Context (UI scripts on the main thread): bind it again instead of
         // leaving this ended engine bound (docs/memory/ROADMAP.md H4 / P4.4).
@@ -353,6 +362,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
     internal fun installBinding(context: Context) {
         context.wrapFactory = mWrapFactory
         mStandardObjects?.let { context.registerStandardObjects(it) }
+        DebugCore.onBindingInstalled(this, context)
     }
 
     private inner class WrapFactory : AndroidContextFactory.WrapFactory() {

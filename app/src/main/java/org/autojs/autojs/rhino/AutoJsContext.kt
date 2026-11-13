@@ -1,5 +1,6 @@
 package org.autojs.autojs.rhino
 
+import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.engine.RhinoJavaScriptEngine
 import org.autojs.autojs.runtime.api.modules.ScriptMessages
 import org.autojs.autojs.util.RhinoUtils.unregisterStandardObjects
@@ -88,7 +89,12 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
         if (rhinoJavaScriptEngine !== engine) return
         val restored = previous?.takeUnless { it.isDestroyed } ?: bindings.lastOrNull()?.owner
         rhinoJavaScriptEngine = restored
-        if (restored != null) restored.installBinding(this) else clearBinding()
+        if (restored != null) {
+            restored.installBinding(this)
+        } else {
+            clearBinding()
+            DebugCore.onThreadLeft(engine, thread)
+        }
     }
 
     // No engine is left: back to what the factory installs in a new Context (the Context is usually exited right after).
@@ -96,6 +102,7 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
     private fun clearBinding() {
         (factory as? AndroidContextFactory)?.let { wrapFactory = it.wrapFactory }
         unregisterStandardObjects()
+        DebugCore.onBindingCleared(this)
     }
 
     /**
