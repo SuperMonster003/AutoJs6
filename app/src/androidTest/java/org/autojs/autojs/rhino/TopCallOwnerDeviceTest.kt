@@ -59,7 +59,12 @@ class TopCallOwnerDeviceTest {
         val listener = object : SimpleScriptExecutionListener() {
             override fun onSuccess(execution: ScriptExecution, result: Any?) = done.countDown()
             override fun onException(execution: ScriptExecution, e: Throwable) {
-                failure.set(e)
+                // An error from another thread ends the script through an interrupt: when the script thread is still running
+                // then (not yet idle in its looper), it ends with an interrupt-derived exception, while the engine keeps the error
+                // itself, as the service reports it.
+                // zh-CN: 其他线程的错误经中断结束脚本: 如果此时脚本线程仍在运行 (尚未在其 looper 中空闲), 它以中断派生的异常结束, 而引擎保留了错误本身,
+                // 服务上报的也是它.
+                failure.set(execution.engine?.uncaughtException ?: e)
                 done.countDown()
             }
         }
