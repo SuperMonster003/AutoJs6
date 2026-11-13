@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1808 | 369 | 0 | 1888 | 0 | 45 |
-| Node Worker | 1808 | 366 | 0 | 1891 | 0 | 45 |
-| Bun | 0 | 422 | 1752 | 1891 | 0 | 45 |
+| Node main | 1850 | 369 | 0 | 1888 | 0 | 3 |
+| Node Worker | 1850 | 366 | 0 | 1891 | 0 | 3 |
+| Bun | 0 | 464 | 1752 | 1891 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
@@ -54,7 +54,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2174 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2216 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -219,7 +219,7 @@
 | video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
-| xlsx | 42 | 0 | 0 | - | 0 | 0 / 0 / 42 | 0 / 0 / 42 | 0 / 0 / 42 |
+| xlsx | 42 | 0 | 0 | - | 0 | 42 / 0 / 0 | 42 / 0 / 0 | 42 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | zip | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 
@@ -2410,50 +2410,3 @@
 | `util.toRegularAndApply` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.toRegularAndCall` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.unwrapJavaObject` | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) |
-
-### xlsx
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `xlsx.XlsxError` | pending | pending | pending |
-| `xlsx.append` | pending | pending | pending |
-| `xlsx.appendAsync` | pending | pending | pending |
-| `xlsx.convert` | pending | pending | pending |
-| `xlsx.convertAsync` | pending | pending | pending |
-| `xlsx.create` | pending | pending | pending |
-| `xlsx.createAsync` | pending | pending | pending |
-| `xlsx.createWriter` | pending | pending | pending |
-| `xlsx.createWriterAsync` | pending | pending | pending |
-| `xlsx.decrypt` | pending | pending | pending |
-| `xlsx.decryptAsync` | pending | pending | pending |
-| `xlsx.dedupe` | pending | pending | pending |
-| `xlsx.dedupeAsync` | pending | pending | pending |
-| `xlsx.encrypt` | pending | pending | pending |
-| `xlsx.encryptAsync` | pending | pending | pending |
-| `xlsx.info` | pending | pending | pending |
-| `xlsx.infoAsync` | pending | pending | pending |
-| `xlsx.isAvailable` | pending | pending | pending |
-| `xlsx.merge` | pending | pending | pending |
-| `xlsx.mergeAsync` | pending | pending | pending |
-| `xlsx.open` | pending | pending | pending |
-| `xlsx.openAsync` | pending | pending | pending |
-| `xlsx.read` | pending | pending | pending |
-| `xlsx.readAll` | pending | pending | pending |
-| `xlsx.readAllAsync` | pending | pending | pending |
-| `xlsx.readAsync` | pending | pending | pending |
-| `xlsx.recalc` | pending | pending | pending |
-| `xlsx.recalcAsync` | pending | pending | pending |
-| `xlsx.sheetNames` | pending | pending | pending |
-| `xlsx.sheetNamesAsync` | pending | pending | pending |
-| `xlsx.sniff` | pending | pending | pending |
-| `xlsx.sniffAsync` | pending | pending | pending |
-| `xlsx.split` | pending | pending | pending |
-| `xlsx.splitAsync` | pending | pending | pending |
-| `xlsx.toCsv` | pending | pending | pending |
-| `xlsx.toCsvAsync` | pending | pending | pending |
-| `xlsx.view` | pending | pending | pending |
-| `xlsx.viewAsync` | pending | pending | pending |
-| `xlsx.write` | pending | pending | pending |
-| `xlsx.writeAll` | pending | pending | pending |
-| `xlsx.writeAllAsync` | pending | pending | pending |
-| `xlsx.writeAsync` | pending | pending | pending |
