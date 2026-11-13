@@ -65,6 +65,32 @@ class AutoJsContext(factory: ContextFactory?) : Context(factory) {
         if (owner != null) next.apply(this) else clearBinding()
     }
 
+    /**
+     * Binds [engine] for one top call whose scope it made ([EventLoopContextFactory], 3-Probe Debugger Q35 (a) / Q36 (a)),
+     * without adding it to [bindings]; returns the engine bound before, for [exitOwner].
+     * zh-CN: 为一次作用域由 [engine] 创建的顶层调用绑定 [engine] ([EventLoopContextFactory], 3-Probe Debugger Q35 (a) / Q36 (a)), 不加入 [bindings];
+     * 返回之前绑定的引擎, 交给 [exitOwner].
+     */
+    internal fun enterOwner(engine: RhinoJavaScriptEngine): RhinoJavaScriptEngine? {
+        val previous = rhinoJavaScriptEngine
+        rhinoJavaScriptEngine = engine
+        engine.installBinding(this)
+        return previous
+    }
+
+    /**
+     * Ends the binding of [enterOwner]: [previous] comes back, or the newest engine bound to this Context when [previous] has
+     * ended, or none. A [bind] or [release] during the call already chose the binding, which stays.
+     * zh-CN: 结束 [enterOwner] 的绑定: 恢复 [previous]; [previous] 已结束时恢复绑定到本 Context 的最新引擎, 没有则不绑定. 调用期间的 [bind] 或 [release]
+     * 已经选定了绑定, 保持不变.
+     */
+    internal fun exitOwner(engine: RhinoJavaScriptEngine, previous: RhinoJavaScriptEngine?) {
+        if (rhinoJavaScriptEngine !== engine) return
+        val restored = previous?.takeUnless { it.isDestroyed } ?: bindings.lastOrNull()?.owner
+        rhinoJavaScriptEngine = restored
+        if (restored != null) restored.installBinding(this) else clearBinding()
+    }
+
     // No engine is left: back to what the factory installs in a new Context (the Context is usually exited right after).
     // zh-CN: 已没有引擎: 恢复为工厂在新 Context 中安装的内容 (通常随后即退出该 Context).
     private fun clearBinding() {

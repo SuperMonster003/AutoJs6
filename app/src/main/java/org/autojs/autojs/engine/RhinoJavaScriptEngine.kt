@@ -317,6 +317,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         initStandardObjects(context, false)
         context.registerStandardObjects(this)
         mStandardObjects = this
+        engine = this@RhinoJavaScriptEngine
     }
 
     @SuppressLint("VisibleForTests")
@@ -348,7 +349,8 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         locale = Locale.getDefault()
     }
 
-    private fun installBinding(context: Context) {
+    /** Installs the WrapFactory and the standard objects of this engine in [context] (also for one top call, [AutoJsContext.enterOwner]). */
+    internal fun installBinding(context: Context) {
         context.wrapFactory = mWrapFactory
         mStandardObjects?.let { context.registerStandardObjects(it) }
     }
