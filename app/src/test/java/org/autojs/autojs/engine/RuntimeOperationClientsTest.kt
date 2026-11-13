@@ -21,13 +21,17 @@ class RuntimeOperationClientsTest {
         override fun close() = closed.set(true)
     }
 
+    private class Limit(message: String) : RuntimeException(message)
+
     private class Fake : RuntimeOperationClients<Session>("fake", "FAKE") {
         val sessionClosed = AtomicBoolean(false)
         val cancelled = ArrayList<String>()
         val release = CompletableDeferred<Unit>()
         override val operations = setOf("echo", "large", "hold", "fail", "expire")
+        override val maxStagedBytes = 64L
         override fun newSession() = Session(sessionClosed)
-        override fun errorOf(error: Throwable): Pair<String, String> = "BROKEN" to (error.message ?: error.toString())
+        override fun errorOf(error: Throwable): Pair<String, String> = (if (error is Limit) "LIMIT" else "BROKEN") to (error.message ?: error.toString())
+        override fun stagedLimitError(message: String): Throwable = Limit(message)
         override fun onCancel(client: Client, id: String) { cancelled += id }
         override suspend fun invoke(client: Client, id: String, method: String, args: JSONArray): Any? = when (method) {
             "echo" -> args.getString(0)
@@ -66,6 +70,19 @@ class RuntimeOperationClientsTest {
             }
         }
         throw AssertionError("no message for $id")
+    }
+
+    private fun base64(text: String) = Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
+
+    /** Stages [text] in pieces of [size] bytes and answers the upload id. */
+    private fun Fake.stage(client: String, text: String, size: Int): String {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        var upload: String? = null
+        for (offset in bytes.indices step size) {
+            val piece = Base64.getEncoder().encodeToString(bytes.copyOfRange(offset, minOf(bytes.size, offset + size)))
+            upload = call("stage", client, upload, piece).string("id")
+        }
+        return upload!!
     }
 
     @Test fun operationsResolveAndRejectThroughPoll() {
@@ -120,5 +137,38 @@ class RuntimeOperationClientsTest {
         val fake = Fake()
         val response = fake.call("start", fake.open(), "unknown", JSONArray())
         assertTrue(response.error!!.message!!.contains("Unknown fake operation"))
+    }
+
+    // 3-Tally Sheet Q41 (a): start arguments above one transport request arrive in pieces. zh-CN: 超过单次传输请求的 start 参数分段送达.
+    @Test fun stagedArgumentsStartLikeTheArray() {
+        val fake = Fake()
+        val client = fake.open()
+        // Pieces of 7 bytes split the UTF-8 of the CJK characters; the host joins bytes, not characters. zh-CN: 7 字节的分段切开汉字的 UTF-8; 宿主按字节拼接.
+        val value = "表格-" + "x".repeat(20)
+        val upload = fake.stage(client, JSONArray(listOf(value)).toString(), 7)
+        val resolved = fake.message(client, fake.call("start", client, "echo", upload).string("id"))
+        assertEquals(value, resolved.getString("value"))
+        // An upload is taken once, and only by its own client. zh-CN: 上传只能取一次, 且只属于自己的客户端.
+        assertTrue(fake.call("start", client, "echo", upload).error!!.message!!.contains("Unknown fake upload"))
+        val other = fake.open()
+        val foreign = fake.stage(client, "[\"a\"]", 64)
+        assertTrue(fake.call("start", other, "echo", foreign).error!!.message!!.contains("Unknown fake upload"))
+        assertTrue(fake.call("stage", other, foreign, base64("x")).error!!.message!!.contains("Unknown fake upload"))
+    }
+
+    @Test fun stagingIsBoundedAndEndsWithTheClient() {
+        val fake = Fake()
+        val client = fake.open()
+        val upload = fake.call("stage", client, null, base64("x".repeat(60))).string("id")
+        val over = fake.call("stage", client, upload, base64("x".repeat(10)))
+        assertEquals("ERR_AUTOJS6_FAKE_LIMIT", over.error!!.code)
+        // The refused upload is dropped and its bytes count no more. zh-CN: 被拒的上传被丢弃, 其字节不再计入.
+        assertTrue(fake.call("start", client, "echo", upload).error!!.message!!.contains("Unknown fake upload"))
+        val next = fake.stage(client, "[\"ok\"]", 64)
+        assertEquals("ok", fake.message(client, fake.call("start", client, "echo", next).string("id")).getString("value"))
+        val left = fake.stage(client, "[\"left\"]", 64)
+        assertTrue(fake.call("close", client).resultJson.toBoolean())
+        assertNotNull(fake.call("stage", client, left, base64("x")).error)
+        assertNotNull(fake.call("start", client, "echo", left).error)
     }
 }

@@ -940,7 +940,7 @@ object NodeBridgeModules {
         CAMERA to RuntimeCameraBridge.methods,
         MEDIA_STUDIO to RuntimeOperationClients.METHODS,
         PDF to RuntimeOperationClients.METHODS,
-        XLSX to RuntimeOperationClients.METHODS,
+        XLSX to RuntimeOperationClients.STAGED_METHODS,
         PLUGIN_TOOLS to pluginToolsMethods,
     ) + RuntimeSystemBridge.methodsByModule + RuntimeAutomationBridge.methodsByModule
 
@@ -1405,7 +1405,7 @@ class AndroidNodeBridgeCapabilityProvider(
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("PDF execution has ended")))
                 else bridge.dispatch(request, auditedCallback)
             }
-            request.module == NodeBridgeModules.XLSX && request.method in RuntimeOperationClients.METHODS -> {
+            request.module == NodeBridgeModules.XLSX && request.method in RuntimeOperationClients.STAGED_METHODS -> {
                 val bridge = synchronized(xlsxScopeLock) { if (xlsxScopeClosed) null else xlsxBridge.value }
                 if (bridge == null) auditedCallback(NodeBridgeResponse.failure(request.id, NodeBridgeError.processDead("XLSX execution has ended")))
                 else bridge.dispatch(request, auditedCallback)

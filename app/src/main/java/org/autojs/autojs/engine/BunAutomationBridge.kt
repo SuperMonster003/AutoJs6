@@ -354,7 +354,7 @@ internal class BunAutomationBridge(
             Grants.CAMERA_CONTROL to RuntimeCameraBridge.methods,
             Grants.MEDIASTUDIO_CONTROL to RuntimeOperationClients.METHODS,
             Grants.PDF_CONTROL to RuntimeOperationClients.METHODS,
-            Grants.XLSX_CONTROL to RuntimeOperationClients.METHODS,
+            Grants.XLSX_CONTROL to RuntimeOperationClients.STAGED_METHODS,
             Grants.SPEECH_CONTROL to RuntimeSpeechBridge.methods,
             Grants.TTS_CONTROL to RuntimeTtsBridge.methods,
             Grants.MEDIAINFO_CONTROL to NodeBridgeModules.mediainfoMethods,

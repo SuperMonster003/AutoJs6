@@ -15,6 +15,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.util.UUID
 
@@ -22,11 +23,13 @@ import java.util.UUID
  * Execution-owned clients of a plugin family whose calls outlast one transport request (api-coverage P3.5 / P4.5: the gallery
  * and batch rename modules; the shape of [RuntimeEpubBridge]). Every transport request stays short: `open` makes a client,
  * `start` launches an operation in a cancellable coroutine, `poll` drains its events in fragments that fit the Node and Bun
- * JSON transports, `cancel` ends one operation and `close` ends the client. [S] is what one client owns; closing the client
- * closes it.
+ * JSON transports, `cancel` ends one operation and `close` ends the client. A family routed with [STAGED_METHODS] also takes
+ * `stage`, which carries `start` arguments above one request in pieces (3-Tally Sheet Q41 (a)). [S] is what one client owns;
+ * closing the client closes it.
  *
  * zh-CN: 调用会超过一次传输请求时长的插件族的执行级客户端 (api-coverage P3.5 / P4.5: gallery 与 batch_rename 模块, 形态同 [RuntimeEpubBridge]). 每个传输请求都很短: open 建客户端,
- * start 在可取消协程里启动操作, poll 按 Node 与 Bun JSON 传输能容纳的分片取事件, cancel 结束一个操作, close 结束客户端. [S] 是一个客户端拥有的对象, 随客户端关闭.
+ * start 在可取消协程里启动操作, poll 按 Node 与 Bun JSON 传输能容纳的分片取事件, cancel 结束一个操作, close 结束客户端. 以 [STAGED_METHODS] 路由的插件族另接受
+ * `stage`, 把超过单次请求的 `start` 参数分段送达 (3-Tally Sheet Q41 (a)). [S] 是一个客户端拥有的对象, 随客户端关闭.
  */
 internal abstract class RuntimeOperationClients<S : Closeable>(private val module: String, private val errorPrefix: String) : Closeable {
 
@@ -52,6 +55,15 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
     /** An operation was cancelled: release what it created. zh-CN: 操作被取消: 释放它创建的对象. */
     protected open fun onCancel(client: Client, id: String) = Unit
 
+    /**
+     * The failure of a `stage` above [maxStagedBytes]; a family may answer its own limit code.
+     * zh-CN: `stage` 超过 [maxStagedBytes] 时的失败; 插件族可以返回自己的超限错误码.
+     */
+    protected open fun stagedLimitError(message: String): Throwable = IllegalStateException(message)
+
+    /** The staged bytes one client keeps at most. zh-CN: 一个客户端最多暂存的字节数. */
+    protected open val maxStagedBytes: Long get() = MAX_STAGED_BYTES
+
     fun dispatch(request: NodeBridgeRequest, reply: (NodeBridgeResponse) -> Unit) {
         try {
             val args = JSONArray(request.argsJson)
@@ -68,7 +80,8 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
                 if (request.method == "close") closeClient(id) else {
                     val client = synchronized(clients) { clients[id] } ?: throw IllegalStateException("$module client is closed or belongs to another execution")
                     when (request.method) {
-                        "start" -> client.start(args.getString(1), args.getJSONArray(2))
+                        "start" -> client.start(args.getString(1), client.argumentsOf(args.get(2)))
+                        "stage" -> client.stage(if (args.isNull(1)) null else args.getString(1), args.getString(2))
                         "poll" -> client.poll(args.getJSONArray(1))
                         "cancel" -> client.cancel(args.getString(1))
                         else -> throw IllegalArgumentException("Unknown $module bridge method")
@@ -101,7 +114,45 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
         private val lock = Any()
         private val jobs = LinkedHashMap<String, Job>()
         private val events = ArrayDeque<Event>()
+        private val uploads = HashMap<String, ByteArrayOutputStream>()
+        private var stagedBytes = 0L
         private var ended = false
+
+        /**
+         * Appends a piece of a `start` argument array to the upload [upload] (a new upload when `null`) and answers its id
+         * (3-Tally Sheet Q41 (a): arguments above the transport's request size arrive in pieces; `start` then names the
+         * upload instead of the array). [piece] is base64 of the UTF-8 JSON.
+         * zh-CN: 把 `start` 参数数组的一段追加到上传 [upload] (为 `null` 时新建) 并返回其 id (3-Tally Sheet Q41 (a): 超过传输单次请求大小的参数分段送达; 随后
+         * `start` 以上传 id 代替数组). [piece] 是 UTF-8 JSON 的 base64.
+         */
+        fun stage(upload: String?, piece: String): Map<String, String> {
+            val bytes = Base64.decode(piece, Base64.NO_WRAP)
+            synchronized(lock) {
+                check(!ended) { "$module client has closed" }
+                val id = upload ?: UUID.randomUUID().toString()
+                val buffer = if (upload == null) ByteArrayOutputStream().also { uploads[id] = it }
+                else uploads[upload] ?: throw IllegalArgumentException("Unknown $module upload: $upload")
+                if (stagedBytes + bytes.size > maxStagedBytes) {
+                    uploads.remove(id)?.let { stagedBytes -= it.size() }
+                    throw stagedLimitError("$module staged arguments exceed $maxStagedBytes bytes")
+                }
+                buffer.write(bytes)
+                stagedBytes += bytes.size
+                return mapOf("id" to id)
+            }
+        }
+
+        /** The argument array of a `start`: the array itself or a staged upload. zh-CN: `start` 的参数数组: 数组本身或已暂存的上传. */
+        fun argumentsOf(value: Any): JSONArray = when (value) {
+            is JSONArray -> value
+            is String -> {
+                val bytes = synchronized(lock) {
+                    uploads.remove(value)?.also { stagedBytes -= it.size() }?.toByteArray()
+                } ?: throw IllegalArgumentException("Unknown $module upload: $value")
+                JSONArray(String(bytes, Charsets.UTF_8))
+            }
+            else -> throw IllegalArgumentException("$module.start takes an argument array or an upload id")
+        }
 
         fun start(method: String, args: JSONArray): Map<String, String> {
             require(method in operations) { "Unknown $module operation: $method" }
@@ -173,6 +224,8 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
                 scope.cancel()
                 jobs.clear()
                 events.clear()
+                uploads.clear()
+                stagedBytes = 0
             }
             session.close()
         }
@@ -181,8 +234,17 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
     companion object {
         val METHODS = setOf("open", "start", "poll", "cancel", "close")
 
+        /**
+         * [METHODS] plus `stage`, for a family whose `start` arguments can outgrow one transport request (xlsx rows, Q41 (a)).
+         * zh-CN: [METHODS] 加 `stage`, 用于 `start` 参数可能超过单次传输请求的插件族 (xlsx 的行, Q41 (a)).
+         */
+        val STAGED_METHODS = METHODS + "stage"
+
         /** One operation or session keeps at most this many undrained events. zh-CN: 一个操作或会话最多保留这么多未取走的事件. */
         const val MAX_PENDING_EVENTS = 1024
+
+        /** One client keeps at most this many staged argument bytes. zh-CN: 一个客户端最多暂存这么多参数字节. */
+        const val MAX_STAGED_BYTES = 64L * 1024 * 1024
 
         private const val MAX_FRAGMENTS = 3
         private const val FRAGMENT_BYTES = 12 * 1024

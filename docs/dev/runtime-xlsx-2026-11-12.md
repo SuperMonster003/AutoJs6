@@ -11,10 +11,10 @@ of this change.
 | Piece | Role |
 |---|---|
 | `engine/RuntimeXlsxBridge.kt` | `RuntimeOperationClients` family `xlsx`: operations, object references, `eachRow` chunks, viewer events, capabilities |
-| `engine/NodeBridgeProtocol.kt` | `NodeBridgeModules.XLSX = "xlsx"`, the `open / start / poll / cancel / close` method table, one bridge per execution |
+| `engine/NodeBridgeProtocol.kt` | `NodeBridgeModules.XLSX = "xlsx"`, the `open / stage / start / poll / cancel / close` method table (`RuntimeOperationClients.STAGED_METHODS`, Q41 (a)), one bridge per execution |
 | `engine/NodeBridgePermissionManifest.kt` | `xlsx` requests declare `RuntimeXlsxBridge.capabilities(method, argsJson)` |
 | `core/plugin/bun/BunHostCapabilityGrants.kt` | `xlsx.control` grant in `PLUGIN_FAMILY` (default off, packaged capability) |
-| `engine/BunAutomationBridge.kt` | `xlsx.control` routes to the `xlsx` module with the same five methods |
+| `engine/BunAutomationBridge.kt` | `xlsx.control` routes to the `xlsx` module with the same six methods |
 | `engine/BunHostCapabilityBroker.kt` | Streaming route; the Bun provider manifest gains `files`, `files.write`, `ui` for `xlsx.control` |
 | `res/xml/fragment_plugin_settings_preferences_official.xml` | Switch `plugin_bun_xlsx_control_grant` with the 11 `bun_xlsx_control_grant` strings |
 | `apkbuilder/template/RemoteApkBuildRequestPreparer.kt` | Packaged Node / Bun projects that may use `xlsx` receive the normal permission of the 3-Tally Sheet entry (Q20 (b)) |
@@ -38,8 +38,15 @@ writeRows.
 The family uses the generic operation client of `RuntimeOperationClients`:
 
 - `open []` answers `{ id }`, a client owned by the execution (Node main thread or Worker, Bun execution).
+- `stage [clientId, uploadId | null, piece]` appends `piece`, Base64 of a part of the UTF-8 JSON argument array, to an
+  upload (`null` starts one) and answers `{ id }` of the upload (appendix D Q41 (a)). Arguments above one bridge request
+  (the Node broker takes 32 KiB of arguments, Bun 64 KiB per request; 1000 Writer rows are often more) reach the host
+  this way: the facades stage a payload whose JSON exceeds 24 KiB in 16 KiB pieces. One client keeps at most 64 MiB of
+  staged bytes (`MAX_STAGED_BYTES`); a piece above it drops its upload and fails with `LIMIT_EXCEEDED`. Uploads end
+  with their `start` or the client. `stage` declares no capability; the `start` that takes the upload declares them.
 - `start [clientId, operation, args]` answers `{ id }` of the operation; `args` is the JSON array of the script
-  arguments. Argument counts are checked as in Rhino (a trailing `null` counts, as a trailing `undefined` does there).
+  arguments, or the id of a staged upload, which `start` takes once. Argument counts are checked as in Rhino (a
+  trailing `null` counts, as a trailing `undefined` does there).
 - `poll [clientId, [operationIds]]` answers at most 3 Base64 fragments `{ id, data, last }`; the joined fragments of one
   event are the UTF-8 JSON `{ type, value }`.
 - `cancel [clientId, operationId]` cancels the job, drops its queued events and releases what it created (an `open` /

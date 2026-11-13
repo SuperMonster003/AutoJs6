@@ -22,6 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.File
 import java.util.Base64
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -68,8 +69,19 @@ class RuntimeXlsxBridgeTest {
         }
         for (internal in XlsxSheetHandle.INTERNAL_METHODS) assertFalse(internal, "sheet.$internal" in RuntimeXlsxBridge.OPERATIONS)
         assertFalse("readAsync" in RuntimeXlsxBridge.OPERATIONS)
-        for (action in RuntimeOperationClients.METHODS) assertTrue(action, NodeBridgeModules.supports(NodeBridgeModules.XLSX, action))
+        for (action in RuntimeOperationClients.STAGED_METHODS) assertTrue(action, NodeBridgeModules.supports(NodeBridgeModules.XLSX, action))
         assertFalse(NodeBridgeModules.supports(NodeBridgeModules.XLSX, "read"))
+    }
+
+    @Test
+    fun theDispatcherRoutesStageToTheXlsxBridge() {
+        // The method table and the dispatcher's branch are two declarations; on a device a dispatcher matching METHODS
+        // answered `xlsx.stage` as unavailable for Node and Bun (Q41 (a)). Read the branch rather than trust the table.
+        // zh-CN: 方法表与分派分支是两处声明; 设备上分派按 METHODS 匹配时, Node 与 Bun 的 `xlsx.stage` 被答复为不可用 (Q41 (a)). 读取分支本身, 不只信方法表.
+        val relative = "src/main/java/org/autojs/autojs/engine/NodeBridgeProtocol.kt"
+        val source = listOf(File(relative), File("app/$relative")).first { it.isFile }.readText()
+        val branch = Regex("""request\.module == NodeBridgeModules\.XLSX && request\.method in ([\w.]+)""").findAll(source).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("RuntimeOperationClients.STAGED_METHODS"), branch)
     }
 
     @Test
@@ -96,7 +108,7 @@ class RuntimeXlsxBridgeTest {
         // An unknown or broken request still declares files. zh-CN: 未知或损坏的请求仍声明 files.
         assertEquals(listOf(files), required("nothing"))
         assertEquals(listOf(files), NodeBridgePermissionManifest.requiredCapabilitiesFor(NodeBridgeModules.XLSX, "start", "{"))
-        for (action in listOf("open", "poll", "cancel", "close")) {
+        for (action in listOf("open", "stage", "poll", "cancel", "close")) {
             assertEquals(action, emptyList<String>(), NodeBridgePermissionManifest.requiredCapabilitiesFor(NodeBridgeModules.XLSX, action))
         }
     }
@@ -105,7 +117,7 @@ class RuntimeXlsxBridgeTest {
     fun bunAnswersEveryOperationWithXlsxControl() {
         assertTrue(Grants.XLSX_CONTROL in Grants.PLUGIN_FAMILY)
         assertEquals("xlsx.control", Grants.XLSX_CONTROL)
-        assertEquals(RuntimeOperationClients.METHODS, BunAutomationBridge.methods[Grants.XLSX_CONTROL])
+        assertEquals(RuntimeOperationClients.STAGED_METHODS, BunAutomationBridge.methods[Grants.XLSX_CONTROL])
         assertEquals(listOf(Grants.XLSX_CONTROL), Grants.validatePackagedCapabilities(listOf(Grants.XLSX_CONTROL)))
         // xlsx.control widens no other grant: the flow tools check reads nodeCapabilities. zh-CN: xlsx.control 不扩大其他授权.
         assertEquals(emptyList<String>(), BunAutomationBridge.nodeCapabilities(listOf(Grants.XLSX_CONTROL)))

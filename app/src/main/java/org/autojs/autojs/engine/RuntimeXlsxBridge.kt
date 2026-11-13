@@ -80,6 +80,8 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
 
     override fun errorOf(error: Throwable): Pair<String, String> = xlsxErrorOf(error).let { it.code to it.message }
 
+    override fun stagedLimitError(message: String): Throwable = XlsxErrorMapper.failure(XlsxErrorCodes.LIMIT_EXCEEDED, message)
+
     /**
      * A cancelled operation releases the object it answered (a workbook closes, a writer discards its output); a cancelled
      * `view` detaches its viewer like a script exit.
