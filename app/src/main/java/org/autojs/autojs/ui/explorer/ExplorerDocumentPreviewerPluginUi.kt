@@ -267,7 +267,7 @@ internal object ExplorerDocumentPreviewerPluginUi {
     private const val MAX_ARCHIVE_DOCUMENT_BYTES = 8L * 1024L * 1024L
     private const val MAX_ARCHIVE_EPUB_BYTES = 256L * 1024L * 1024L
     private const val MAX_ARCHIVE_SHEET_BYTES = 256L * 1024L * 1024L
-    private const val MAX_ARCHIVE_PDF_BYTES = 256L * 1024L * 1024L
+    private const val MAX_ARCHIVE_PDF_BYTES = 512L * 1024L * 1024L
     private const val LOG_TAG = "ExplorerDocPreviewer"
 }
 

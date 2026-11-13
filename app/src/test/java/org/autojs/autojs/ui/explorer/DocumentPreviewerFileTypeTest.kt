@@ -197,7 +197,7 @@ class DocumentPreviewerFileTypeTest {
     fun archiveDocumentLimitIsPerPreviewerType() {
         assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.SHEET))
         assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.EPUB))
-        assertEquals(256L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.PDF))
+        assertEquals(512L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.PDF))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.HTML))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(FileUtils.PreviewerType.MARKDOWN))
         assertEquals(8L * 1024L * 1024L, ExplorerDocumentPreviewerPluginUi.maximumArchiveDocumentBytes(null))
