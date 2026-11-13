@@ -446,10 +446,12 @@ open class ImageWrapper : Shootable<ImageWrapper> {
         fun trackMediaImage(image: Image): Image = image.also { synchronized(mediaImages) { mediaImages.add(it) } }
 
         /**
-         * Media images not closed yet: those acquired from an ImageReader and recorded by [trackMediaImage], plus the
-         * ones kept by live wrappers (none in practice, the constructor closes its media image). An ImageReader stops
-         * handing out frames once all of its maxImages images are open (issue #204), so this count must stay small.
-         * zh-CN: 尚未关闭的 media image 数: 经 [trackMediaImage] 记录的 ImageReader 图像, 加上存活的包装对象保留的图像 (构造方法会关闭传入的 media image, 实际为零).
+         * Media images not closed yet: those acquired from an ImageReader and recorded by [trackMediaImage] (a synchronous
+         * capture session keeps its latest frame open, one per session, docs/screen-capture/ROADMAP.md P7.1), plus the ones
+         * kept by live wrappers (none in practice, the constructor closes its media image). An ImageReader stops handing out
+         * frames once all of its maxImages images are open (issue #204), so this count must stay small.
+         * zh-CN: 尚未关闭的 media image 数: 经 [trackMediaImage] 记录的 ImageReader 图像 (同步截图会话保持其最新一帧打开, 每个会话一张,
+         * docs/screen-capture/ROADMAP.md P7.1), 加上存活的包装对象保留的图像 (构造方法会关闭传入的 media image, 实际为零).
          * ImageReader 的 maxImages 个图像全部未关闭时将不再交出新帧 (issue #204), 因此该数应保持很小.
          */
         @JvmStatic

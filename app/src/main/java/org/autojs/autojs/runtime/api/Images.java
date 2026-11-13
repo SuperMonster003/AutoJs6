@@ -26,6 +26,7 @@ import org.autojs.autojs.core.image.RhinoColorFinder;
 import org.autojs.autojs.core.image.Shootable;
 import org.autojs.autojs.core.image.TemplateMatching;
 import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility;
+import org.autojs.autojs.core.image.capture.ScreenCaptureFrames;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease;
 import org.autojs.autojs.core.image.capture.ScreenCaptureTiming;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable;
@@ -134,7 +135,6 @@ public class Images {
             ConcurrentHashMap.newKeySet();
     private final ScreenMetrics mScreenMetrics;
     private volatile ScreenCapturer.OnScreenCaptureAvailableListener mOnScreenCaptureAvailableListener;
-    private Image mPreCapture;
     private ImageWrapper mPreCaptureImage;
     // This script's share of the process-level screen capture session (docs/screen-capture/ROADMAP.md T2 / T4): the session is shared
     // with the other scripts and engines of the process, the lease is owned by the resource scope of this runtime (stage SCREEN_CAPTURER).
@@ -503,47 +503,25 @@ public class Images {
                 ScreenCaptureTiming.addSleep(sleepSince);
             }
 
-            // Retry in Java side to avoid leaking transient null frames to JS.
-            // zh-CN: 在 Java 层做重试, 避免把短暂的 null 帧暴露给 JS 层.
-            ImageWrapper capture = null;
-            for (int i = 0; i < 6; i++) {
-                capture = captureFrameLocked(lease);
-                if (capture != null || !lease.isValid()) break;
+            // Retry in Java side to avoid leaking transient null frames to JS, within the budget of the session (P7.4): a capture that
+            // waited the whole budget of the session (about 1.2 s, no frame) is retried once more, a quick null (the session healed
+            // itself, or a recording frame was not ready) up to 8 attempts 40 ms apart. A frame of the cache of the session returns
+            // at once and adds no wait.
+            // zh-CN: 在 Java 层做重试, 避免把短暂的 null 帧暴露给 JS 层, 重试受会话预算约束 (P7.4): 等满会话预算 (约 1.2 s, 无帧) 的截图只再试一次,
+            // 很快返回 null 的截图 (会话已自愈, 或录制画面尚未就绪) 最多试 8 次, 间隔 40 ms. 会话缓存的帧立即返回, 不叠加等待.
+            ImageWrapper capture = ScreenCaptureFrames.retryCapture(SystemClock::uptimeMillis, () -> {
+                if (!lease.isValid()) return false;
                 long sleepSince = ScreenCaptureTiming.mark();
                 try {
-                    Thread.sleep(40);
+                    Thread.sleep(ScreenCaptureFrames.RETRY_PAUSE_MS);
+                    return true;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    break;
+                    return false;
                 } finally {
                     ScreenCaptureTiming.addSleep(sleepSince);
                 }
-            }
-
-            // Optional extra small backoff for switching moments.
-            // zh-CN: 可选的额外小退避, 用于方向/应用切换瞬间.
-            if (capture == null && lease.isValid()) {
-                long backoffSince = ScreenCaptureTiming.mark();
-                try {
-                    Thread.sleep(60);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                ScreenCaptureTiming.addSleep(backoffSince);
-                for (int i = 0; i < 2; i++) {
-                    capture = captureFrameLocked(lease);
-                    if (capture != null || !lease.isValid()) break;
-                    long sleepSince = ScreenCaptureTiming.mark();
-                    try {
-                        Thread.sleep(40);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    } finally {
-                        ScreenCaptureTiming.addSleep(sleepSince);
-                    }
-                }
-            }
+            }, () -> captureFrameLocked(lease));
 
             // If still no valid frame, fallback to previous cached image when possible. Not after the session ended during this capture
             // (the system stopped it, or it got no frame any more, P5.0): the cached frame would be stale, and the caller requests
@@ -566,11 +544,6 @@ public class Images {
     }
 
     /**
-     * Wraps a frame of the session for this script. Runs under the capture lock of the session (and the monitor of this module):
-     * the ImageWrapper constructor copies the pixels and closes the frame before another participant captures (T4, appendix B Q3 (a)).
-     * zh-CN: 为本脚本包装会话的一帧. 在会话的截图锁 (以及本模块的监视器) 内运行: ImageWrapper 构造方法在其他参与者截图之前复制像素并关闭该帧 (T4, 附录 B Q3 (a)).
-     */
-    /**
      * One capture attempt: the current frame of the recording of the session when one feeds the encoder (this script's `video.record` or
      * another participant's, docs/screen-capture/ROADMAP.md T7 / D4), otherwise a frame of the ImageReader; null when none came. The
      * recording frame is read outside the frame lock of the session.
@@ -588,17 +561,18 @@ public class Images {
         return lease.capture(this::wrapCapturedFrameLocked);
     }
 
+    /**
+     * Wraps a frame of the session for this script. Runs under the capture lock of the session (and the monitor of this module), so
+     * the pixels are copied before another participant captures (T4, appendix B Q3 (a)). The frame is not closed: the capturer keeps it
+     * as the latest frame of the session (P7.1), and closes it when a newer frame replaces it.
+     * zh-CN: 为本脚本包装会话的一帧. 在会话的截图锁 (以及本模块的监视器) 内运行, 因此像素在其他参与者截图之前复制完毕 (T4, 附录 B Q3 (a)).
+     * 不关闭该帧: 采集器把它作为会话的最新一帧保留 (P7.1), 在更新的帧替换它时关闭.
+     */
     @NonNull
     private ImageWrapper wrapCapturedFrameLocked(@NonNull Image capture) {
-        // Recreate wrapper when image instance changed OR cached wrapper is missing OR cached wrapper was recycled.
-        // zh-CN: 当 Image 实例发生变化/缓存包装对象为空/缓存包装对象已被回收时, 重新创建包装对象.
-        if (capture != mPreCapture || mPreCaptureImage == null || mPreCaptureImage.isRecycled()) {
-            mPreCapture = capture;
-            if (mPreCaptureImage != null) {
-                mPreCaptureImage.recycle();
-            }
-            mPreCaptureImage = new ImageWrapper(mScriptRuntime, capture);
-        }
+        Bitmap bitmap = ImageWrapper.toBitmap(capture);
+        releasePreCaptureLocked();
+        mPreCaptureImage = ImageWrapper.ofBitmap(mScriptRuntime, bitmap);
         return mPreCaptureImage;
     }
 
@@ -1273,10 +1247,6 @@ public class Images {
     }
 
     private void releasePreCaptureLocked() {
-        if (mPreCapture != null) {
-            mPreCapture.close();
-            mPreCapture = null;
-        }
         if (mPreCaptureImage != null) {
             mPreCaptureImage.recycle();
             mPreCaptureImage = null;

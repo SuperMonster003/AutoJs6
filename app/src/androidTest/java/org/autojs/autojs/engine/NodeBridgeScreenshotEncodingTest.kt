@@ -71,16 +71,30 @@ class NodeBridgeScreenshotEncodingTest {
         assertEquals(3, calls)
         assertEquals(2, pauses)
 
+        // Quick nulls (P7.4): up to 8 attempts, a pause between two.
         calls = 0
         pauses = 0
         try {
-            NodeScreenCaptureSession.captureFreshFrame<Any>(pause = { pauses++ }) { calls++; null }
+            NodeScreenCaptureSession.captureFreshFrame<Any>(pause = { pauses++ }, now = { 0L }) { calls++; null }
             fail("missing frames must eventually fail")
         } catch (expected: IllegalStateException) {
-            assertTrue(expected.message.orEmpty().contains("6 bounded attempts"))
+            assertTrue(expected.message.orEmpty().contains("8 bounded attempts"))
         }
-        assertEquals(6, calls)
-        assertEquals(5, pauses)
+        assertEquals(8, calls)
+        assertEquals(7, pauses)
+
+        // Captures that waited the whole budget of the session (1.2 s each): retried once, within twice the budget (P7.4).
+        calls = 0
+        pauses = 0
+        var clock = 0L
+        try {
+            NodeScreenCaptureSession.captureFreshFrame<Any>(pause = { pauses++; clock += 40L }, now = { clock }) { calls++; clock += 1200L; null }
+            fail("missing frames must eventually fail")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message.orEmpty().contains("2 bounded attempts"))
+        }
+        assertEquals(2, calls)
+        assertEquals(1, pauses)
 
         val revoked = SecurityException("revoked")
         try {

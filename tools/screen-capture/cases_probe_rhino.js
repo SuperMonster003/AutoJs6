@@ -12,6 +12,11 @@
 //   stop    one captureScreen per second until the session is stopped from outside (the notification or status bar
 //           "stop" of the system, confirmed by a person) or CFG.waitMs passed, then CFG.after captureScreen calls; each of
 //           them requests screen capture again when needed (Images.captureScreen, Q7 (a)).
+//   cache   the frame slot around a recording (P7.3, T19): captures on a still screen until the slot holds a frame, one
+//           capture right before video.record and one right after it, one right before stop() (after CFG.recordMs) and
+//           one right after it. Reports ("cache ...") whether the slot was void right after the start and the stop, whether
+//           the captures during the recording were taken, and, for the capture after the stop, whether the slot took a new
+//           frame (sequence) composed after stop() was called (Image.getTimestamp, CLOCK_MONOTONIC as uptimeMillis).
 (function () {
     var label = CFG.label;
     var say = function (s) {
@@ -99,6 +104,47 @@
             var file = new java.io.File(CFG.recordPath);
             say('recorded size=' + (file.exists() ? file.length() : -1));
             extra = ' recorded=' + (file.exists() ? file.length() : -1);
+        } else if (CFG.mode === 'cache') {
+            var SystemClock = android.os.SystemClock;
+            var frameField = function (target, name) {
+                var f = target.getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(target);
+            };
+            var frames = frameField(rtImages.getScreenCapturer(), 'mFrames');
+            var warm = 0;
+            while (warm < 10 && !frames.getHasFrame()) {
+                shot();
+                warm++;
+                sleep(300);
+            }
+            shot();
+            var heldBefore = frames.getHasFrame();
+            var sequenceBefore = frames.getSequence();
+            var cachedComposedAt = frameField(frames, 'slotComposedAt');
+            var startCalledAt = SystemClock.uptimeMillis();
+            var cacheRec = video.record(CFG.recordPath);
+            var voidAtStart = !frames.getHasFrame();
+            say('recording at=' + (Date.now() - start));
+            var okBefore = ok;
+            shot();
+            sleep(CFG.recordMs);
+            shot();
+            var recordedShots = ok - okBefore;
+            var stopCalledAt = SystemClock.uptimeMillis();
+            cacheRec.stop();
+            var voidAtStop = !frames.getHasFrame();
+            var sequenceAtStop = frames.getSequence();
+            shot();
+            var sequenceAfter = frames.getSequence();
+            var composedAfter = frameField(frames, 'slotComposedAt');
+            var cacheFile = new java.io.File(CFG.recordPath);
+            say('cache heldBefore=' + heldBefore + ' warm=' + warm + ' voidAtStart=' + voidAtStart + ' recordedShots=' + recordedShots
+                + ' voidAtStop=' + voidAtStop + ' newFrameAfterStop=' + (sequenceAfter > sequenceAtStop && sequenceAfter > sequenceBefore)
+                + ' composedAfterStop=' + (composedAfter >= stopCalledAt) + ' cachedBeforeStart=' + (cachedComposedAt < startCalledAt)
+                + ' afterStopAgeMs=' + (SystemClock.uptimeMillis() - composedAfter) + ' sequence=' + sequenceBefore + '/' + sequenceAtStop
+                + '/' + sequenceAfter);
+            extra = ' recorded=' + (cacheFile.exists() ? cacheFile.length() : -1);
         } else if (CFG.mode === 'async') {
             var events = 0;
             images.on('screen_capture', function () {

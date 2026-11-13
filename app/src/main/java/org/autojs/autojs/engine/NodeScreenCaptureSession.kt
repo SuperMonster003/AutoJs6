@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.SystemClock
 import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility
+import org.autojs.autojs.core.image.capture.ScreenCaptureFrames
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease
 import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable
 import org.autojs.autojs.core.image.capture.ScreenCaptureMessages
@@ -254,7 +255,7 @@ internal class NodeScreenCaptureSession(
         val pause = {
             val sleepSince = ScreenCaptureTiming.mark()
             try {
-                Thread.sleep(40L)
+                Thread.sleep(ScreenCaptureFrames.RETRY_PAUSE_MS)
             } finally {
                 ScreenCaptureTiming.addSleep(sleepSince)
             }
@@ -267,14 +268,19 @@ internal class NodeScreenCaptureSession(
             // A recording of another participant feeds the encoder: read its frame, outside the frame lock (T7).
             // zh-CN: 其他参与者的录制正在向编码器供图: 在帧锁之外读取其画面 (T7).
             held.session.recordingFrame()?.let { return@captureFreshFrame it }
-            val bitmap = held.capture { frame -> try { ImageWrapper.toBitmap(frame) } finally { frame.close() } } ?: return@captureFreshFrame null
-            if (isTransparentProjectionBuffer(bitmap)) {
-                // Some display producers deliver a cleared RGBA buffer immediately after resize.
-                // Black (opaque) content and partially transparent content remain valid frames.
-                android.util.Log.d("NodeScreenCapture", "Waiting for a composed frame after a transparent projection buffer.")
-                bitmap.recycle()
-                null
-            } else bitmap
+            // The frame stays open (the capturer keeps it as the latest frame, P7.1); a refused frame (null) is voided, so that the
+            // next attempt waits for a new one.
+            // zh-CN: 帧保持打开 (采集器把它作为最新一帧保留, P7.1); 被拒绝的帧 (null) 会作废, 下一次尝试等待新帧.
+            held.capture { frame ->
+                val bitmap = ImageWrapper.toBitmap(frame)
+                if (isTransparentProjectionBuffer(bitmap)) {
+                    // Some display producers deliver a cleared RGBA buffer immediately after resize.
+                    // Black (opaque) content and partially transparent content remain valid frames.
+                    android.util.Log.d("NodeScreenCapture", "Waiting for a composed frame after a transparent projection buffer.")
+                    bitmap.recycle()
+                    null
+                } else bitmap
+            }
         }
     }
 
@@ -461,14 +467,22 @@ internal class NodeScreenCaptureSession(
             }
             return true
         }
-        /** Each native capture waits at most 1.2 s and refreshes its display on timeout. Retry the
-         * refreshed pipeline, as Images.captureScreen does, within the bridge's 15 s budget. */
-        internal fun <T : Any> captureFreshFrame(pause: () -> Unit = { Thread.sleep(40L) }, capture: () -> T?): T {
-            repeat(6) { attempt ->
-                capture()?.let { return it }
-                if (attempt < 5) pause()
-            }
-            throw IllegalStateException("No screen frame is available after 6 bounded attempts.")
+        /**
+         * Retries [capture] as Images.captureScreen does, within the budget of the session (P7.4, [ScreenCaptureFrames.retryCapture]):
+         * a native capture waits at most 1.2 s and refreshes its display on timeout, so a capture that waited the whole budget is
+         * retried once more, a quick null up to 8 attempts [pause] apart; a cached frame returns at once. Well within the 15 s
+         * budget of the bridge.
+         * zh-CN: 与 Images.captureScreen 一样重试 [capture], 并受会话预算约束 (P7.4, [ScreenCaptureFrames.retryCapture]): 一次原生截图最多等 1.2 s,
+         * 超时即刷新显示, 因此等满预算的截图只再试一次, 很快返回 null 的最多试 8 次, 间隔为 [pause]; 缓存帧立即返回. 远在桥接的 15 s 预算之内.
+         */
+        internal fun <T : Any> captureFreshFrame(
+            pause: () -> Unit = { Thread.sleep(ScreenCaptureFrames.RETRY_PAUSE_MS) },
+            now: () -> Long = { SystemClock.uptimeMillis() },
+            capture: () -> T?,
+        ): T {
+            var attempts = 0
+            return ScreenCaptureFrames.retryCapture({ now() }, { pause(); true }, { attempts++; capture() })
+                ?: throw IllegalStateException("No screen frame is available after $attempts bounded attempts.")
         }
     }
 }

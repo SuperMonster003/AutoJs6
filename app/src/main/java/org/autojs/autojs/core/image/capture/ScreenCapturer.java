@@ -27,7 +27,6 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.text.MessageFormat;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,31 +42,16 @@ public class ScreenCapturer {
 
     private static final Pattern PATTERN_BUFFER_FORMAT_EXCEPTION = Pattern.compile("buffer format ([0-9a-zA-Z]+) doesn't match");
 
-    // Reduce total wait budget and use shorter waits to fail fast on abandoned BufferQueue.
-    // zh-CN: 降低总等待预算并使用更短的等待粒度, 以在 BufferQueue 已被 abandoned 等场景下更快失败.
-    private static final long CAPTURE_TOTAL_TIMEOUT_MS = 1200;
-
-    // Use smaller wait slices for faster convergence.
-    // zh-CN: 使用更小的等待切片以更快收敛.
-    private static final long IMAGE_AVAILABLE_WAIT_SLICE_MS = 60;
-
-    // A still screen composes no new frame. Past this wait without one, refresh the display once so that it composes
-    // the current content, instead of spending the whole budget.
-    // zh-CN: 静止画面不会合成新帧. 等待超过此时长仍无新帧时, 刷新一次 display 使其合成当前内容, 而不是耗尽全部预算.
-    private static final long EARLY_HEALING_AT_MS = 250;
-
-    // A self-healing refresh gives a still screen a frame within tens of milliseconds. A capture that gets no image callback at all
-    // in its whole budget although it healed, while the default display is on, means that the virtual display gets no content any
-    // more: some systems (HyperOS on Android 15) silently stop it, for good and without MediaProjection.Callback.onStop, when a screen
-    // mirroring or recording display is created or removed after it (scrcpy starting, quitting, or recreating its display at a turn).
-    // After this many such captures in a row the capturer stops the projection itself, as the system does with onStop, so that the
-    // participants request screen capture again instead of waiting about 10 s per capture for a stale frame
-    // (docs/screen-capture/ROADMAP.md P5.0, appendix B Q13).
-    // zh-CN: 自愈刷新能让静止画面在几十毫秒内出帧. 截图在整个预算内做过自愈却没有收到任何图像回调, 且默认显示处于亮屏状态时, 说明虚拟显示已不再获得内容:
-    // 部分系统 (Android 15 的 HyperOS) 在其后有投屏或录屏显示建立或销毁时 (scrcpy 启动, 退出, 或转屏时重建其显示) 会静默且永久地停止它, 不发
-    // MediaProjection.Callback.onStop. 连续出现此数目的此类截图后, 采集器像系统发出 onStop 时一样自行停止投影, 使参与者重新申请屏幕捕获,
-    // 而不是每次截图等待约 10 秒后拿到旧帧 (docs/screen-capture/ROADMAP.md P5.0, 附录 B Q13).
-    private static final int FRAMELESS_CAPTURES_TO_STOP = 2;
+    // The wait budget, the early healing of a still screen, the end of a display that gets no content any more (appendix B Q13) and the
+    // frame slot of P7 are in ScreenCaptureFrames: a self-healing refresh gives a still screen a frame within tens of milliseconds, so
+    // captures in a row that get no image callback at all although they healed while the default display is on mean that the virtual
+    // display gets no content any more (HyperOS on Android 15 silently stops it, for good and without MediaProjection.Callback.onStop,
+    // when a screen mirroring or recording display is created or removed after it), and the capturer stops the projection itself, so
+    // that the participants request screen capture again instead of getting a stale frame (docs/screen-capture/ROADMAP.md P5.0, P7).
+    // zh-CN: 等待预算, 静止画面的提前自愈, 不再获得内容的显示的结束方式 (附录 B Q13) 以及 P7 的帧槽都在 ScreenCaptureFrames 中: 自愈刷新能让静止画面在几十毫秒内出帧,
+    // 因此做过自愈却没有收到任何图像回调, 且默认显示亮屏的连续截图, 说明虚拟显示已不再获得内容 (Android 15 的 HyperOS 在其后有投屏或录屏显示建立或销毁时
+    // 会静默且永久地停止它, 不发 MediaProjection.Callback.onStop), 采集器自行停止投影, 使参与者重新申请屏幕捕获, 而不是拿到旧帧
+    // (docs/screen-capture/ROADMAP.md P5.0, P7).
 
     // Use a dedicated thread for ImageReader callbacks to avoid deadlock when capture() blocks. Null when the callbacks run on the
     // looper of a shared screen capture session (ScreenCaptureSession), which quits it itself.
@@ -87,7 +71,10 @@ public class ScreenCapturer {
     public static final int ORIENTATION_PORTRAIT = Configuration.ORIENTATION_PORTRAIT; // 2
     public static final int ORIENTATION_NONE = -1;
 
-    private volatile Image mUnderUsingImage;
+    // The latest frame of a synchronous capturer and which frame a capture answers (docs/screen-capture/ROADMAP.md P7); guarded by
+    // mFrameLock.
+    // zh-CN: 同步采集器的最新一帧, 以及一次截图返回哪一帧 (docs/screen-capture/ROADMAP.md P7); 由 mFrameLock 保护.
+    private final ScreenCaptureFrames<Image> mFrames = new ScreenCaptureFrames<>(new FramePipeline());
     private final int mScreenDensity;
     private final Handler mHandler;
     private final int mOrientation;
@@ -114,10 +101,9 @@ public class ScreenCapturer {
     private boolean mDisplayListenerRegistered = false;
     private boolean mEventBusRegistered = false;
     private Runnable mOnMediaProjectionStopListener;
-    // Image callbacks of any reader of this capturer, and captures in a row that got none after healing (FRAMELESS_CAPTURES_TO_STOP).
-    // zh-CN: 本采集器任一 ImageReader 的图像回调次数, 以及自愈后仍未收到回调的连续截图次数 (FRAMELESS_CAPTURES_TO_STOP).
+    // Image callbacks of any reader of this capturer (ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP).
+    // zh-CN: 本采集器任一 ImageReader 的图像回调次数 (ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP).
     private final AtomicLong mImageCallbacks = new AtomicLong();
-    private final AtomicInteger mFramelessCaptures = new AtomicInteger();
     private volatile boolean mStoppedForNoFrames = false;
 
     private final MediaProjection.Callback mMediaProjectionCallback = new MediaProjection.Callback() {
@@ -262,73 +248,134 @@ public class ScreenCapturer {
         Runnable onCaptureAvailable(Image image);
     }
 
-    private Image acquireLatestImage(long deadlineUptimeMillis) {
-        if (mReleased || mImageReader == null) {
-            return null;
+    /**
+     * The ImageReader side of the frame slot (docs/screen-capture/ROADMAP.md P7), used under the frame lock by {@link #capture()} and
+     * {@link #afterFrameRead(boolean)}. Waiting and acquiring count as "wait", refreshing as "heal" in the segment timing (P6.1).
+     * zh-CN: 帧槽的 ImageReader 一侧 (docs/screen-capture/ROADMAP.md P7), 由 {@link #capture()} 与 {@link #afterFrameRead(boolean)} 在帧锁内使用.
+     * 分段计时 (P6.1) 中等待与取帧计为 "wait", 刷新计为 "heal".
+     */
+    private final class FramePipeline implements ScreenCaptureFrames.Pipeline<Image> {
+
+        @Override
+        public long now() {
+            return SystemClock.uptimeMillis();
         }
 
-        // Always wait for a fresh frame in sync mode.
-        // zh-CN: 同步模式下每次都等待一帧新图.
-        if (!mOptions.isAsync) {
+        @Override
+        public long imageCallbacks() {
+            return mImageCallbacks.get();
+        }
+
+        @Override
+        public void clearFrameSignal() {
             synchronized (mImageAvailableLock) {
                 mImageAvailable = false;
             }
         }
 
-        // Try several times but never exceed the given deadline.
-        // zh-CN: 做有限次数重试, 但绝不超过 deadline 指定的总时间预算.
-        for (int i = 0; i < 20; i++) {
-            long now = SystemClock.uptimeMillis();
-            if (now >= deadlineUptimeMillis) return null;
-
-            long remain = deadlineUptimeMillis - now;
-            waitForImageAvailable(Math.min(IMAGE_AVAILABLE_WAIT_SLICE_MS, remain));
-
+        @Override
+        public boolean awaitFrameSignal(long untilMillis) {
+            long since = ScreenCaptureTiming.mark();
             try {
-                ImageReader imageReader = mImageReader;
-                if (mReleased || imageReader == null) return null;
-                Image img = imageReader.acquireLatestImage();
-                if (img != null) return ImageWrapper.trackMediaImage(img);
-            } catch (UnsupportedOperationException ex) {
-                Integer pixelFormat = getPixelFormat(ex);
-                if (pixelFormat != null) {
-                    setPixelFormat(pixelFormat);
-                    if (!mOptions.isAsync) {
-                        synchronized (mImageAvailableLock) {
-                            mImageAvailable = false;
-                        }
-                    }
-                    continue;
-                }
-                throw ex;
-            } catch (IllegalStateException ex) {
-                if (mReleased) return null;
-                throw ex;
-            }
-
-            // Reset and wait again.
-            // zh-CN: 重置标记并继续等待下一帧.
-            if (!mOptions.isAsync) {
                 synchronized (mImageAvailableLock) {
-                    mImageAvailable = false;
+                    while (!mImageAvailable && !mReleased) {
+                        long remain = untilMillis - SystemClock.uptimeMillis();
+                        if (remain <= 0) return false;
+                        mImageAvailableLock.wait(remain);
+                    }
+                    return mImageAvailable && !mReleased;
                 }
+            } catch (InterruptedException ex) {
+                throw new ScriptInterruptedException();
+            } finally {
+                ScreenCaptureTiming.addWait(since);
             }
         }
 
-        return null;
-    }
-
-    private void waitForImageAvailable(long timeoutMillis) {
-        if (!mImageAvailable) {
-            synchronized (mImageAvailableLock) {
-                if (!mImageAvailable) {
-                    try {
-                        mImageAvailableLock.wait(timeoutMillis);
-                    } catch (InterruptedException ex) {
-                        throw new ScriptInterruptedException();
-                    }
-                }
+        @Nullable
+        @Override
+        public Image acquireLatest() {
+            long since = ScreenCaptureTiming.mark();
+            try {
+                ImageReader imageReader = mImageReader;
+                if (mReleased || imageReader == null) return null;
+                Image image = imageReader.acquireLatestImage();
+                return image != null ? ImageWrapper.trackMediaImage(image) : null;
+            } catch (UnsupportedOperationException ex) {
+                Integer pixelFormat = getPixelFormat(ex);
+                if (pixelFormat == null) throw ex;
+                // A new reader in the format of the display; its frames signal again.
+                // zh-CN: 按显示的像素格式新建 ImageReader; 其帧会重新发出信号.
+                setPixelFormat(pixelFormat);
+                clearFrameSignal();
+                return null;
+            } catch (IllegalStateException ex) {
+                if (mReleased) return null;
+                throw ex;
+            } finally {
+                ScreenCaptureTiming.addWait(since);
             }
+        }
+
+        @Override
+        public boolean fits(@NonNull Image frame) {
+            if (mOrientation != ORIENTATION_AUTO) return true;
+            return frame.getWidth() == getExpectedWidthByDetectedOrientation() && frame.getHeight() == getExpectedHeightByDetectedOrientation();
+        }
+
+        @Override
+        public long composedAt(@NonNull Image frame) {
+            // Frames of a virtual display carry the time of the monotonic clock, the clock of the uptime.
+            // zh-CN: 虚拟显示的帧带有单调时钟的时间, 即 uptime 所用的时钟.
+            long timestamp = frame.getTimestamp();
+            return timestamp > 0 ? timestamp / 1_000_000L : -1L;
+        }
+
+        @Override
+        public void close(@NonNull Image frame) {
+            frame.close();
+        }
+
+        @Override
+        public void refresh() {
+            refreshDetectedOrientation();
+            refreshVirtualDisplayTimed(getTargetOrientation());
+            mShouldRefreshVirtualDisplayOnNextCapture = false;
+        }
+
+        @Override
+        public int displaySignature() {
+            try {
+                Display display = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+                return display == null ? -1 : (display.getRotation() << 8) | display.getState();
+            } catch (RuntimeException e) {
+                return -1;
+            }
+        }
+
+        @Override
+        public boolean isDisplayOn() {
+            return isDefaultDisplayOn();
+        }
+
+        @Override
+        public float refreshRate() {
+            try {
+                Display display = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+                return display == null ? 0f : display.getRefreshRate();
+            } catch (RuntimeException e) {
+                return 0f;
+            }
+        }
+
+        @Override
+        public boolean isReleased() {
+            return mReleased;
+        }
+
+        @Override
+        public void stopForNoFrames() {
+            ScreenCapturer.this.stopForNoFrames();
         }
     }
 
@@ -374,6 +421,9 @@ public class ScreenCapturer {
             return;
         }
 
+        // Closing the reader voids its images: the cached frame goes first, the next capture waits for a frame of the new reader (T19).
+        // zh-CN: 关闭 ImageReader 会使其图像失效: 先作废缓存帧, 下一次截图等待新 ImageReader 的帧 (T19).
+        mFrames.dropSlot();
         if (mImageReader != null) {
             // Detach the producer before closing its consumer. Some devices otherwise keep
             // the virtual display attached to an abandoned BufferQueue after rotation.
@@ -462,8 +512,8 @@ public class ScreenCapturer {
     }
 
     public void setImageListenerSync(ImageReader imageReader) {
-        // Any reader counts as "the display still gets content" (FRAMELESS_CAPTURES_TO_STOP).
-        // zh-CN: 任一 ImageReader 的回调都表示 "显示仍在获得内容" (FRAMELESS_CAPTURES_TO_STOP).
+        // Any reader counts as "the display still gets content" (ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP).
+        // zh-CN: 任一 ImageReader 的回调都表示 "显示仍在获得内容" (ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP).
         mImageCallbacks.incrementAndGet();
         // Always notify for the current ImageReader.
         // zh-CN: 只要回调来自当前 ImageReader, 就直接唤醒等待线程, 避免信号丢失.
@@ -486,6 +536,16 @@ public class ScreenCapturer {
         }
     }
 
+    /**
+     * The frame a capture answers (docs/screen-capture/ROADMAP.md P7, see {@link ScreenCaptureFrames}): a frame queued in the reader,
+     * else one that arrives within a short grace, else the latest frame (a still screen composes none); with no latest frame (the first
+     * capture, or it was voided by a turn, a refresh or a recording) a new frame within the budget. Null when none came or the capturer
+     * was released. Call it under the frame lock: the frame stays owned by the capturer (read it, do not close or keep it), then call
+     * {@link #afterFrameRead(boolean)}.
+     * zh-CN: 一次截图返回的帧 (docs/screen-capture/ROADMAP.md P7, 见 {@link ScreenCaptureFrames}): ImageReader 里已排队的帧, 否则短宽限内到来的帧,
+     * 再否则最新一帧 (静止画面不合成新帧); 没有最新一帧时 (首次截图, 或因转屏, 刷新或录屏而作废) 在预算内等新帧. 没有帧或采集器已释放时返回 null.
+     * 须在帧锁内调用: 帧仍归采集器所有 (读取它, 不要关闭或保留), 然后调用 {@link #afterFrameRead(boolean)}.
+     */
     @Nullable
     public Image capture() {
         if (mRecordingSurface) throw new IllegalStateException("Stop screen recording before capturing an image.");
@@ -496,10 +556,6 @@ public class ScreenCapturer {
         if (mOptions.isAsync) {
             throw new IllegalStateException("capture() is not available in async mode");
         }
-
-        final long start = SystemClock.uptimeMillis();
-        final long deadline = start + CAPTURE_TOTAL_TIMEOUT_MS;
-        final long callbacksAtStart = mImageCallbacks.get();
 
         // For AUTO mode, do a best-effort self-check before acquiring the frame.
         // zh-CN: AUTO 模式下, 在取帧之前做一次尽力自检, 发现画布尺寸不匹配则主动刷新 VirtualDisplay.
@@ -523,76 +579,30 @@ public class ScreenCapturer {
             refreshVirtualDisplayTimed(mDetectedOrientation);
         }
 
-        // Retry a few times to skip transitional frames after resizing/switching,
-        // but respect the total timeout budget.
-        // zh-CN: 在 resize/切换后重试少量次数以跳过过渡帧, 但必须遵守总超时预算.
-        boolean healed = false;
-        for (int i = 0; i < 5; i++) {
-            long now = SystemClock.uptimeMillis();
-            if (now >= deadline) break;
+        // Heal early in every orientation mode, skip frames of the size before a turn and never answer a frame older than the probe
+        // allows (T18): see ScreenCaptureFrames. Refreshing reuses the VirtualDisplay: Android 14+ rejects a second one on the same
+        // projection.
+        // zh-CN: 在所有方向模式下尽早自愈, 跳过转屏之前尺寸的帧, 绝不返回超过探活时限的旧帧 (T18): 见 ScreenCaptureFrames. 刷新时复用 VirtualDisplay:
+        // Android 14+ 拒绝在同一投影上创建第二个.
+        return mFrames.capture();
+    }
 
-            // Heal early, in every orientation mode: a still screen or a bad pipeline (e.g. BufferQueue abandoned)
-            // gives no frame. The first wait stops at the healing point, otherwise it would take the whole budget.
-            // Refreshing reuses the VirtualDisplay: Android 14+ rejects a second one on the same projection.
-            // zh-CN: 在所有方向模式下尽早自愈: 静止画面或已失效的管线 (如 BufferQueue abandoned) 都不会给出新帧.
-            // 首次等待止于自愈时间点, 否则会耗尽全部预算. 刷新时复用 VirtualDisplay: Android 14+ 拒绝在同一投影上创建第二个.
-            if (!healed && (now - start) >= EARLY_HEALING_AT_MS) {
-                healed = true;
-                refreshDetectedOrientation();
-                refreshVirtualDisplayTimed(getTargetOrientation());
-            }
-
-            long waitSince = ScreenCaptureTiming.mark();
-            Image acquireLatestImage = acquireLatestImage(healed ? deadline : Math.min(deadline, start + EARLY_HEALING_AT_MS));
-            ScreenCaptureTiming.addWait(waitSince);
-            if (acquireLatestImage == null) continue;
-
-            if (mOrientation == ORIENTATION_AUTO) {
-                int expectedWidth = getExpectedWidthByDetectedOrientation();
-                int expectedHeight = getExpectedHeightByDetectedOrientation();
-                if (acquireLatestImage.getWidth() != expectedWidth || acquireLatestImage.getHeight() != expectedHeight) {
-                    // Drop mismatched frame and refresh display once more.
-                    // zh-CN: 丢弃尺寸不匹配的帧, 并再次刷新 display.
-                    acquireLatestImage.close();
-                    refreshVirtualDisplayTimed(mDetectedOrientation);
-                    continue;
-                }
-            }
-
-            if (mUnderUsingImage != null) {
-                mUnderUsingImage.close();
-            }
-            mUnderUsingImage = acquireLatestImage;
-            mFramelessCaptures.set(0);
-            return mUnderUsingImage;
-        }
-
-        // Healed and still not a single image callback while the display is on: the display may get no content any more.
-        // zh-CN: 已自愈却连一次图像回调都没有, 且显示处于亮屏状态: 显示可能已不再获得内容.
-        if (healed && mImageCallbacks.get() == callbacksAtStart && !mReleased && isDefaultDisplayOn()) {
-            if (mFramelessCaptures.incrementAndGet() >= FRAMELESS_CAPTURES_TO_STOP) {
-                stopForNoFrames();
-                return null;
-            }
-        } else {
-            mFramelessCaptures.set(0);
-        }
-
-        // If timed out, refresh the existing display once to recover from "no-frame" bad state.
-        refreshDetectedOrientation();
-        refreshVirtualDisplayTimed(getTargetOrientation());
-        mShouldRefreshVirtualDisplayOnNextCapture = false;
-
-        // Do not return stale cached image when no valid frame is available.
-        // zh-CN: 当无法获取到有效帧时, 不要返回旧缓存帧.
-        return null;
+    /**
+     * Runs after the frame of {@link #capture()} has been read, under the same frame lock: {@code accepted} false (the reader refused the
+     * frame) voids the cached frame, otherwise the display is probed when the frame was old (T18). No-op in asynchronous mode.
+     * zh-CN: 在 {@link #capture()} 的帧读取完毕后于同一帧锁内运行: {@code accepted} 为 false (读取方拒绝了该帧) 时作废缓存帧, 否则在该帧较旧时探活显示 (T18).
+     * 异步模式下不做任何事.
+     */
+    public void afterFrameRead(boolean accepted) {
+        if (mOptions.isAsync || mReleased) return;
+        mFrames.afterRead(accepted);
     }
 
     // A refresh of the display inside capture(), timed as "heal" by the segment timing (docs/screen-capture/ROADMAP.md P6.1, off by
-    // default): the orientation checks, the early healing of a still screen, a dropped frame of the wrong size and the refresh after a
-    // timeout.
+    // default): the orientation checks, the early healing of a still screen, a dropped frame of the wrong size, the probe of an old
+    // frame, a voided frame and the refresh after a timeout.
     // zh-CN: capture() 内的显示刷新, 由分段计时记为 "heal" (docs/screen-capture/ROADMAP.md P6.1, 默认关闭): 方向检查, 静止画面的早期自愈,
-    // 丢弃尺寸不符的帧, 以及超时后的刷新.
+    // 丢弃尺寸不符的帧, 旧帧的探活, 缓存帧作废, 以及超时后的刷新.
     private void refreshVirtualDisplayTimed(int orientation) {
         long since = ScreenCaptureTiming.mark();
         refreshVirtualDisplay(orientation, false);
@@ -624,6 +634,9 @@ public class ScreenCapturer {
             synchronized (this) {
                 if (mReleased || mVirtualDisplay == null) throw new IllegalStateException("Screen capture has stopped.");
                 if (mRecordingSurface) throw new IllegalStateException("Screen recording is already active.");
+                // The frame before the recording is void (T19); the frames during it come from the recording (T7).
+                // zh-CN: 录屏之前的帧作废 (T19); 录屏期间的画面来自录制 (T7).
+                mFrames.dropSlot();
                 mRecordingSurface = true;
                 mRecordingInput = surface;
                 mVirtualDisplay.setSurface(null);
@@ -720,9 +733,9 @@ public class ScreenCapturer {
     }
 
     /**
-     * Whether this capturer stopped the projection itself because its display got no content any more (FRAMELESS_CAPTURES_TO_STOP),
+     * Whether this capturer stopped the projection itself because its display got no content any more (ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP),
      * rather than the system or a release.
-     * zh-CN: 本采集器是否因其显示不再获得内容而自行停止了投影 (FRAMELESS_CAPTURES_TO_STOP), 而不是被系统停止或被释放.
+     * zh-CN: 本采集器是否因其显示不再获得内容而自行停止了投影 (ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP), 而不是被系统停止或被释放.
      */
     public boolean isStoppedForNoFrames() {
         return mStoppedForNoFrames;
@@ -742,7 +755,7 @@ public class ScreenCapturer {
     // zh-CN: 在 capture() 中, 持有者的帧锁内运行: 此处释放是安全的 (release() 获取同一把锁); 停止监听器投递到投影的 handler (onStop 也在此到达),
     // 因此不会在正在截图的参与者所持的锁内运行.
     private void stopForNoFrames() {
-        Log.w(TAG, "No frame in " + FRAMELESS_CAPTURES_TO_STOP + " captures in a row although they healed while the display is on: the virtual display gets no content any more "
+        Log.w(TAG, "No frame in " + ScreenCaptureFrames.FRAMELESS_CAPTURES_TO_STOP + " captures in a row although they healed while the display is on: the virtual display gets no content any more "
                    + "(a screen mirroring or recording display may have been created or removed after it), stopping the projection");
         mStoppedForNoFrames = true;
         if (!release(true)) {
@@ -756,12 +769,12 @@ public class ScreenCapturer {
 
     /**
      * Releases everything this capturer owns, in one go and in this order: the virtual display (the producer), the
-     * ImageReader (its consumer) and the last acquired image, the MediaProjection (callback, then the projection itself
+     * ImageReader (its consumer) and the cached frame, the MediaProjection (callback, then the projection itself
      * unless the system already stopped it), the display listener, the ImageReader callback thread and the EventBus
      * subscription. Every step runs even if an earlier one throws, so a failing step cannot leave the callback thread
      * or a listener behind (roadmap H5). The screen capture foreground service is shared by all scripts and is stopped
      * by the owner of the consent request (the ScreenCaptureSession, or the Node bridge session) once no capturer uses it any more.
-     * zh-CN: 一次性按以下顺序释放本采集器拥有的全部资源: 虚拟显示 (生产者), ImageReader (其消费者) 与最后取得的图像, MediaProjection
+     * zh-CN: 一次性按以下顺序释放本采集器拥有的全部资源: 虚拟显示 (生产者), ImageReader (其消费者) 与缓存帧, MediaProjection
      * (先回调, 再停止投影本身, 系统已停止时除外), 显示监听器, ImageReader 回调线程与 EventBus 订阅. 即使前一步抛出异常, 后续步骤也会执行,
      * 因此失败的步骤不会遗留回调线程或监听器 (路线图 H5). 截屏前台服务由全部脚本共用, 由授权请求的持有方 (ScreenCaptureSession, 或 Node 桥接会话)
      * 在不再有采集器使用时停止.
@@ -770,7 +783,6 @@ public class ScreenCapturer {
         final MediaProjection mediaProjection;
         final VirtualDisplay virtualDisplay;
         final ImageReader imageReader;
-        final Image underUsingImage;
         final boolean unregisterDisplayListener;
         final boolean unregisterEventBus;
 
@@ -786,25 +798,27 @@ public class ScreenCapturer {
             mVirtualDisplay = null;
             imageReader = mImageReader;
             mImageReader = null;
-            underUsingImage = mUnderUsingImage;
-            mUnderUsingImage = null;
             unregisterDisplayListener = mDisplayListenerRegistered;
             mDisplayListenerRegistered = false;
             unregisterEventBus = mEventBusRegistered;
             mEventBusRegistered = false;
         }
 
-        // A capture in progress stops waiting within one wait slice now that mReleased is set; a frame being read is copied first.
-        // zh-CN: mReleased 已设置, 进行中的截图会在一个等待切片内退出; 正在读取的帧先完成复制.
+        // A capture in progress stops waiting now that mReleased is set; a frame being read is copied first.
+        // zh-CN: mReleased 已设置, 进行中的截图随即停止等待; 正在读取的帧先完成复制.
+        synchronized (mImageAvailableLock) {
+            mImageAvailableLock.notifyAll();
+        }
         synchronized (mFrameLock) {
+            final Image cachedFrame = mFrames.takeSlot();
             if (virtualDisplay != null) {
                 releaseStep("virtual display", virtualDisplay::release);
             }
             if (imageReader != null) {
                 releaseStep("image reader", imageReader::close);
             }
-            if (underUsingImage != null) {
-                releaseStep("image", underUsingImage::close);
+            if (cachedFrame != null) {
+                releaseStep("image", cachedFrame::close);
             }
         }
         if (mediaProjection != null) {

@@ -1,9 +1,9 @@
 """Screen recording, asynchronous frames and an outside stop with the shared screen capture session on a device
-(screen-capture roadmap P5.2, T5 / T7 / T8, D2 / D4).
+(screen-capture roadmap P5.2, T5 / T7 / T8, D2 / D4; P7.3, T19).
 
-    py -3.12 -I tools/screen-capture/device_capture_cases_check.py -s SERIAL [--scenarios R,Y,Y2,S] [--grant] [--verbose]
+    py -3.12 -I tools/screen-capture/device_capture_cases_check.py -s SERIAL [--scenarios R,Y,Y2,S,C] [--grant] [--verbose]
 
-Scenarios (the second participant starts 3 s after the first one is ready; both are Rhino scripts):
+Scenarios (the second participant starts 3 s after the first one is ready; both are Rhino scripts; C has one participant):
   R   recording and capturing at once (T7, D4): the first script records the screen with video.record for 15 s and captures
       once a second meanwhile, the second captures 10 times 500 ms apart and also tries a video.record of its own. Passes
       with 1 consent, a saved recording, every capture of both taken (they read the frames of the recording), the second
@@ -20,6 +20,11 @@ Scenarios (the second participant starts 3 s after the first one is ready; both 
       of the system notification or status bar (the runner says when); then each captures 5 times. Passes with 1 consent
       before the stop, both sessions seen stopped, every capture after the stop taken (the scripts request again by
       themselves, 1 or 2 more consents) and no failed capture.
+  C   the frame slot around a recording (P7.3, T19): one script captures a still screen until the session holds a frame,
+      then captures right before and right after video.record, and right before and right after stop() 3 s later. Passes
+      with 1 consent, a saved recording, the slot void right after the start and right after the stop, both captures during
+      the recording taken (they read the recording), and the capture after the stop answering a new frame of the session
+      composed after stop() was called (not the frame cached before the recording).
 
 Consents and host crashes are counted as in device_shared_capture_check.py. Needs a debuggable host (the probes and the
 recordings live in its private files directory through run-as and are removed afterwards). --grant allows PROJECT_MEDIA and
@@ -86,12 +91,16 @@ def run(device, args, key):
         configs = ({"label": first, "mode": "shots", "shots": 20, "intervalMs": 500},
                    {"label": second, "mode": "async", "isAsync": True, "asyncMs": 4000})
         marker = "request true"
+    elif key == "C":
+        configs = ({"label": first, "mode": "cache", "recordMs": 3000, "recordPath": f"{root}/rec.mp4"},)
+        marker = "recording"
     else:
         configs = ({"label": first, "mode": "stop", "waitMs": STOP_WAIT_MS, "after": 5},
                    {"label": second, "mode": "stop", "waitMs": STOP_WAIT_MS, "after": 5})
         marker = "request true"
-    device.write(f"{base}/first.js", source(configs[0]))
-    device.write(f"{base}/second.js", source(configs[1]))
+    labels = [config["label"] for config in configs]
+    for name, config in zip(("first", "second"), configs):
+        device.write(f"{base}/{name}.js", source(config))
 
     device.bring_to_front()
     since = device.now()
@@ -107,7 +116,7 @@ def run(device, args, key):
         time.sleep(1)
         rounds += 1
         lines = device.probe_lines(since)
-        if not state["second"] and ready(lines, first, marker):
+        if not state["second"] and len(configs) > 1 and ready(lines, first, marker):
             state["second"] = True
             time.sleep(SECOND_DELAY_S)
             lines = device.probe_lines(since)
@@ -119,19 +128,19 @@ def run(device, args, key):
             state["told"] = True
             print("  S: both scripts share the session now; stop the screen capture with the system notification or "
                   f"status bar \"stop\" within {STOP_WAIT_MS // 60000} minutes", flush=True)
-        if all("end" in lines.get(label, []) for label in (first, second)):
+        if all("end" in lines.get(label, []) for label in labels):
             break
         if rounds % 5 == 0 and device.crashes(since):
             time.sleep(2)
             lines = device.probe_lines(since)
             break
-    timed_out = not all("end" in lines.get(label, []) for label in (first, second))
+    timed_out = not all("end" in lines.get(label, []) for label in labels)
     if timed_out:
         shell(device.serial, f"am force-stop {device.package}")
     consents, crashes, table = device.consents(since), device.crashes(since), table_lines(device, since)
     device.run_as(f"rm -rf {base}")
     if args.verbose:
-        for label in (first, second):
+        for label in labels:
             for line in lines.get(label, []):
                 print(f"      {label} {line}")
         for line in table:
@@ -153,6 +162,22 @@ def evaluate(key, lines, first, second, consents, crashes, table, state):
                    ("no session stopped", num(one, "stops") == 0 and num(two, "stops") == 0)]
         detail = f"consent {len(consents)}, recorded {one.get('recorded')} bytes, r1 ok {one.get('ok')} fail {one.get('fail')}, " \
                  f"r2 ok {two.get('ok')} fail {two.get('fail')}, refused \"{refused[:90]}\""
+    elif key == "C":
+        cache = next((l[len("cache "):] for l in lines.get(first, []) if l.startswith("cache ")), "")
+        values = dict(token.split("=", 1) for token in cache.split() if "=" in token)
+        flag = lambda name: values.get(name) == "true"  # noqa: E731
+        checks += [("consent 1", len(consents) == 1), ("recorded", num(one, "recorded") > 0),
+                   ("slot held a frame before the recording", flag("heldBefore")),
+                   ("slot void at the start", flag("voidAtStart")),
+                   ("captures during the recording 2/2", values.get("recordedShots") == "2"),
+                   ("slot void at the stop", flag("voidAtStop")),
+                   ("new frame after the stop", flag("newFrameAfterStop")),
+                   ("composed after stop() was called", flag("composedAfterStop")),
+                   ("no failed capture", num(one, "fail") == 0)]
+        detail = f"consent {len(consents)}, recorded {one.get('recorded')} bytes, held {values.get('heldBefore')}, void at start " \
+                 f"{values.get('voidAtStart')} / stop {values.get('voidAtStop')}, recording shots {values.get('recordedShots')}, " \
+                 f"new frame after stop {values.get('newFrameAfterStop')} (composed after stop {values.get('composedAfterStop')}, " \
+                 f"age {values.get('afterStopAgeMs')} ms, sequence {values.get('sequence')}), fail {one.get('fail')}"
     elif key == "Y":
         reason = any("asynchronous (isAsync) and is not shared" in l for l in table)
         checks += [("consent 2", len(consents) == 2), ("events before the second", state["events"] > 0),
@@ -186,7 +211,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("-s", "--serial", required=True)
     parser.add_argument("--package", default="org.autojs.autojs6")
-    parser.add_argument("--scenarios", default="R,Y,Y2", help="comma separated, from R, Y, Y2, S (S needs a person)")
+    parser.add_argument("--scenarios", default="R,Y,Y2", help="comma separated, from R, Y, Y2, S, C (S needs a person)")
     parser.add_argument("--grant", action="store_true")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per scenario (S adds 10 minutes)")
     parser.add_argument("--verbose", action="store_true")
@@ -200,7 +225,7 @@ def main():
     results = []
     try:
         for key in [k.strip().upper() for k in args.scenarios.split(",") if k.strip()]:
-            if key not in ("R", "Y", "Y2", "S"):
+            if key not in ("R", "Y", "Y2", "S", "C"):
                 raise SystemExit(f"unknown scenario {key}")
             line = run(device, args, key)
             print(line, flush=True)
