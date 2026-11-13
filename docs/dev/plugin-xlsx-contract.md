@@ -162,8 +162,11 @@ On write, `writeRows` with `header` true first writes a header row at `rowStart`
 first object row when absent) and then the chunk; its `rowCount` counts the header row. `headerNames` without `header`
 only fixes the column order of object rows (keys not named are ignored, names without a key stay blank), so every
 chunk of one write keeps the columns of the first. The writer `addRows` does the same for a sheet added without
-`headerNames`: the keys of its first object row become the header row. A write of no rows still sends one chunk `[]`, so
-its header row and its layout reach the plugin.
+`headerNames`: the keys of its first object row become the header row. A writer sheet added with `header` false writes
+no header row at all: object rows are written by its `headerNames` (column order only) or, without them, by the keys of
+its first object row, and array rows as they are; absent or true keeps the header row (appendix D Q12 (b)). The host
+sends `header` false only when the script says so (writer `addSheet`, `createWriter`, and `xlsx.write` / `writeAll` to a
+csv or tsv target). A write of no rows still sends one chunk `[]`, so its header row and its layout reach the plugin.
 
 | Value | JSON |
 | --- | --- |
@@ -242,7 +245,7 @@ Paging and streaming:
 | `planSplit` | `by`, `count`, `column`, `namePattern` | `plan`, `planId` | at most `MAX_SPLIT_OUTPUTS` entries, else `LIMIT_EXCEEDED` |
 | `split` | `planId` | - (returns the operation id) | outputs in plan order |
 | `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result`; a csv or tsv workbook saved as text keeps the encoding, delimiter and BOM it was opened with |
-| writer `addSheet` | `name`, `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
+| writer `addSheet` | `name`, `header` (false: no header row, Q12 (b)), `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
 | writer `addRows` | optional `style` (a style spec JSON for the rows of this chunk), chunk | `rowCount` (rows written so far) | appends after the last written row; the host sends a row the script adds with its own style (B.4 `addRow(values, {style})`) as a chunk of its own |
 | writer `close` | - | - (returns the operation id) | the completion carries `result` |
 
@@ -449,10 +452,11 @@ method of `Workbook`, `Sheet` and `Writer` needs `files`; `xlsx.view`, `xlsx.vie
 whose `xlsxContractVersion` lies in its own range, negotiates the smaller of `xlsxMaxContractVersion` (or the baseline)
 and its own maximum, and writes that version into every request. A later version only appends AIDL methods at the end
 of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
-negotiate. Contract 1 itself gained two optional additions before the first plugin release, without a version change:
-`columnSpecs` of `openViewer` (appendix D Q21 (a)) and the layout keys of `writeRows` with `from`, `hasHeader` and
-`WRITTEN_COLUMNS` (appendix D Q22 (b)). A contract 1 plugin must apply the layout keys: the host no longer turns them
-into `setStyles` / `setSheetProps` calls. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
+negotiate. Contract 1 itself gained three optional additions before the first plugin release, without a version change:
+`columnSpecs` of `openViewer` (appendix D Q21 (a)), the layout keys of `writeRows` with `from`, `hasHeader` and
+`WRITTEN_COLUMNS` (appendix D Q22 (b)), and `header` of the writer `addSheet` (appendix D Q12 (b)). A plugin built
+before Q12 ignores the key and still writes the header row, so the host needs no new version for it. A contract 1
+plugin must apply the layout keys: the host no longer turns them into `setStyles` / `setSheetProps` calls. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
 
 ## Differences From The Roadmap Appendix C Draft
 

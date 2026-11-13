@@ -117,10 +117,21 @@ object XlsxContract {
     /** String: A1 range. zh-CN: A1 区域. */
     const val KEY_RANGE = "range"
 
-    /** Boolean: the first row holds column names (read: rows become objects; merge / dedupe / sort: keep the row). zh-CN: 首行是列名. */
+    /**
+     * Boolean: the first row holds column names (read: rows become objects; merge / dedupe / sort: keep the row). On
+     * `writeRows` true writes a header row first; on the writer `addSheet` false writes no header row, so object rows are
+     * written by the [KEY_HEADER_NAMES] (column order only) or by the keys of the first object row (absent or true keeps the
+     * header row; roadmap appendix D Q12 (b), added to contract 1 without a version change).
+     * zh-CN: 首行是列名 (读取: 行成为对象; merge / dedupe / sort: 保留该行). 在 `writeRows` 上为 true 时先写表头行; 在写入器 `addSheet` 上为 false 时不写表头行,
+     * 对象行按 [KEY_HEADER_NAMES] (只定列序) 或第一个对象行的键写入 (缺省或 true 时保留表头行; 路线图附录 D Q12 (b), 不改版本地加入契约 1).
+     */
     const val KEY_HEADER = "header"
 
-    /** String array: column names written as the first row. zh-CN: 作为首行写入的列名. */
+    /**
+     * String array: column names written as the first row; with [KEY_HEADER] false (writer `addSheet`) or without it
+     * (`writeRows`) they only fix the column order of object rows.
+     * zh-CN: 作为首行写入的列名; [KEY_HEADER] 为 false (写入器 `addSheet`) 或缺省 (`writeRows`) 时只固定对象行的列序.
+     */
     const val KEY_HEADER_NAMES = "headerNames"
 
     /** Boolean: answer cells as `CellDetail` objects instead of values. zh-CN: 单元格以 `CellDetail` 对象而不是值应答. */

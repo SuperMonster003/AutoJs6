@@ -204,6 +204,27 @@ class XlsxScriptArgumentsTest {
     }
 
     @Test
+    fun writerSheetHeaderFalseWritesNoHeaderRow() {
+        val bare = XlsxRequests.writerSheet("S", options("addSheet", XlsxRequests.WRITER_SHEET_KEYS, "header" to false))
+        assertEquals(false, bare[XlsxContract.KEY_HEADER])
+        assertFalse(bare.values.containsKey(XlsxContract.KEY_HEADER_NAMES))
+        assertEquals(listOf(XlsxContract.KEY_NAME, XlsxContract.KEY_HEADER), bare.values.keys.toList())
+
+        val kept = XlsxRequests.writerSheet("S", options("addSheet", XlsxRequests.WRITER_SHEET_KEYS, "header" to true))
+        assertEquals(listOf(XlsxContract.KEY_NAME), kept.values.keys.toList())
+        assertEquals(listOf(XlsxContract.KEY_NAME), XlsxRequests.writerSheet("S", options("addSheet", XlsxRequests.WRITER_SHEET_KEYS)).values.keys.toList())
+
+        val named = XlsxRequests.writerSheet("S", options("createWriter", XlsxRequests.WRITER_KEYS, "header" to listOf("id", "name"), "columnWidths" to "auto"))
+        assertArrayEquals(arrayOf("id", "name"), named[XlsxContract.KEY_HEADER_NAMES] as Array<*>)
+        assertFalse(named.values.containsKey(XlsxContract.KEY_HEADER))
+        assertEquals("{\"A\":\"auto\",\"B\":\"auto\"}", named[XlsxContract.KEY_COLUMN_WIDTHS])
+
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxRequests.writerSheet("S", options("addSheet", XlsxRequests.WRITER_SHEET_KEYS, "header" to false, "columnWidths" to "auto")) })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxRequests.writerSheet("S", options("addSheet", XlsxRequests.WRITER_SHEET_KEYS, "header" to emptyList<String>())) })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxRequests.writerSheet("S", options("addSheet", XlsxRequests.WRITER_SHEET_KEYS, "header" to "id")) })
+    }
+
+    @Test
     fun stylesAreSpecsOrIds() {
         val spec = XlsxRequest().also { XlsxRequests.putStyle(it, linkedMapOf("font" to linkedMapOf("bold" to true), "fill" to "#DDEBF7"), "style") }
         assertEquals("{\"font\":{\"bold\":true},\"fill\":\"#DDEBF7\"}", spec[XlsxContract.KEY_STYLE])

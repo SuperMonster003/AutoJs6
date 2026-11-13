@@ -138,7 +138,7 @@ internal class XlsxOperations(val service: XlsxService) {
             val sheet = sheets.single()
             val writerRequest = XlsxRequests.writer(options, format)
             val sheetRequest = XlsxRequest().put(XlsxContract.KEY_NAME, sheet.name ?: DEFAULT_SHEET)
-            (options["header"] as? List<*>)?.let { sheetRequest.put(XlsxContract.KEY_HEADER_NAMES, XlsxValues.strings(it, options.label("header"))) }
+            XlsxRequests.putWriterHeader(sheetRequest, options["header"], options.label("header"))
             return work { writeText(target, writerRequest, sheetRequest, sheet.chunks, progress) }
         }
         XlsxRequests.writeRows(options, null, 1)

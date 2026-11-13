@@ -9,7 +9,10 @@ import org.autojs.plugin.xlsx.api.IXlsxProgressCallback;
  * Transaction codes follow the declaration order, so methods may only ever be appended.
  */
 interface IXlsxWriter {
-    /** Starts a sheet: KEY_NAME, KEY_HEADER_NAMES, KEY_COLUMN_WIDTHS, KEY_FREEZE, KEY_AUTO_FILTER. A csv target allows one sheet. */
+    /**
+     * Starts a sheet: KEY_NAME, KEY_HEADER (false: no header row, appendix D Q12 (b)), KEY_HEADER_NAMES, KEY_COLUMN_WIDTHS,
+     * KEY_FREEZE, KEY_AUTO_FILTER. A csv target allows one sheet.
+     */
     Bundle addSheet(in Bundle options);
 
     /**

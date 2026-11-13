@@ -232,13 +232,29 @@ internal object XlsxRequests {
         request.put(XlsxContract.KEY_PASSWORD, options.string("password"))
     }
 
+    /**
+     * Header of a streaming writer sheet: a string array names the header row; `false` writes no header row, so object rows
+     * are written by the keys of the first object row (roadmap appendix D Q12 (b)); `true` or nothing keeps the header row.
+     * zh-CN: 流式写入器 sheet 的表头: 字符串数组给出表头行; `false` 不写表头行, 对象行按首个对象行的键写入 (路线图附录 D Q12 (b)); `true` 或不给时保留表头行.
+     */
+    fun putWriterHeader(request: XlsxRequest, value: Any?, label: String) {
+        when (value) {
+            null, true -> Unit
+            false -> request.put(XlsxContract.KEY_HEADER, false)
+            is List<*> -> {
+                val names = XlsxValues.strings(value, label)
+                if (names.isEmpty()) throw XlsxValues.invalid("'$label' must name at least one column")
+                if (names.size > XlsxContract.MAX_COLUMNS_XLSX) throw XlsxErrorMapper.failure(XlsxErrorCodes.LIMIT_EXCEEDED, "'$label' names more than ${XlsxContract.MAX_COLUMNS_XLSX} columns")
+                request.put(XlsxContract.KEY_HEADER_NAMES, names)
+            }
+            else -> throw XlsxValues.invalid("'$label' must be a boolean or an array of column names, got ${XlsxValues.describe(value)}")
+        }
+    }
+
     /** The writer `addSheet`. zh-CN: 写入器的 `addSheet`. */
     fun writerSheet(name: String, options: XlsxOptions): XlsxRequest = XlsxRequest().also { request ->
         request.put(XlsxContract.KEY_NAME, sheetName(name, options.label("name")))
-        options["header"]?.let { header ->
-            val names = XlsxValues.strings(header, options.label("header"))
-            request.put(XlsxContract.KEY_HEADER_NAMES, names)
-        }
+        putWriterHeader(request, options["header"], options.label("header"))
         val columns = (request[XlsxContract.KEY_HEADER_NAMES] as Array<*>?)?.size ?: 0
         options["columnWidths"]?.let { request.put(XlsxContract.KEY_COLUMN_WIDTHS, columnWidths(it, options.label("columnWidths"), columns)) }
         options["freeze"]?.let { request.put(XlsxContract.KEY_FREEZE, freeze(it, options.label("freeze"))) }
