@@ -104,7 +104,9 @@ IPdfViewerCallback (oneway)
   measured from the top-left corner of the page as displayed (after its rotation). Bitmap sizes are in pixels.
 - Bundles are measured as parcels: requests and options above `MAX_OPTIONS_BYTES` fail with `LIMIT_EXCEEDED`; the
   plugin cuts list answers early (with `hasMore`) to stay below `MAX_ANSWER_BYTES`, and keeps events below
-  `MAX_EVENT_BYTES`; `errorMessage` is cut to `MAX_ERROR_MESSAGE_BYTES`.
+  `MAX_EVENT_BYTES`; `errorMessage` is cut to `MAX_ERROR_MESSAGE_BYTES`. The host leaves out the `displayNames` of a
+  `merge` request when the request with them would take more than `MAX_OPTIONS_BYTES - 1024` bytes (about 1000 long
+  file names); the plugin then falls back as if they were never sent.
 
 ## Descriptors
 
@@ -167,17 +169,21 @@ All page numbers of a `save` request count pages of the opened document. The plu
 `INVALID_ARGUMENT`), in that order. A request without any of these keys writes an unchanged copy. Removing every page
 fails with `INVALID_ARGUMENT`.
 
+Page operations (`save`, `split`, `merge`) write unencrypted documents. An encrypted source must be opened with its
+owner password; with the user password `save` and `split` are refused with `PERMISSION_DENIED`, and `merge` ends with
+`PERMISSION_DENIED`. Use `encrypt` on the result to protect it again (appendix D Q30).
+
 ### Run operations
 
 `run` starts one of `PdfOps.RUN_OPS`, named by `op`; inputs and keys per operation:
 
 | `op` | Inputs | Keys | Notes |
 | --- | --- | --- | --- |
-| `merge` | 2 to `MAX_RUN_INPUTS` PDFs | `passwords` (one per input, empty for none), `outline` | `outline` `merge` (default) keeps each outline under an entry per input, `none` drops them |
+| `merge` | 1 to `MAX_RUN_INPUTS` PDFs | `passwords` (one per input, empty for none), `displayNames` (one per input), `outline` | `outline` `merge` (default) keeps each outline under an entry per input, `none` drops them; the entry of an input is titled with its `displayNames` item (the host sends the file name without a trailing `.pdf`), else with its document title, else `Document <n>` (counted from 1); it is closed and leads to the input's first page; a `passwords` or `displayNames` array whose length is not the input count is `INVALID_ARGUMENT`; one input writes a normalized copy (appendix D Q31, Q32) |
 | `fromImages` | 1 to `MAX_RUN_INPUTS` images | `pageSize`, `fit`, `margin`, `orientation`, `quality` | one page per image; `pageSize` `fit` (default) uses the image size; `quality` `lossless` keeps PNG data |
-| `fromText` | UTF-8 text, optional TrueType or OpenType font | `pageSize`, `margin`, `fontSize`, `lineSpacing`, `title` | inputs of at most `MAX_TEXT_INPUT_BYTES`; the bundled font when no font is passed |
-| `fromHtml` | UTF-8 HTML | `baseUrl`, `pageSize`, `margin`, `timeout` | remote URLs are never loaded (D8); `UNSUPPORTED` when `generate.html` is not among the features; no timeout unless `timeout` is given |
-| `encrypt` | one PDF | `password`, `userPassword`, `ownerPassword`, `permissions`, `keyLength` | `password` opens an encrypted input; `keyLength` 128 or 256 (default); passwords of at most `MAX_PASSWORD_LENGTH` characters |
+| `fromText` | UTF-8 text, optional TrueType or OpenType font | `pageSize`, `margin`, `fontSize`, `lineSpacing`, `title` | inputs of at most `MAX_TEXT_INPUT_BYTES`; the system default font when no font is passed (the plugin bundles none, appendix D Q34); `pageSize` `fit` gives A4 with a warning (Q33) |
+| `fromHtml` | UTF-8 HTML | `baseUrl`, `pageSize`, `margin`, `timeout`, `javaScript` | `javaScript` (default `DEFAULT_JAVA_SCRIPT`, true) runs the page's JavaScript, false turns it off (appendix D Q35, Q61); remote URLs are never loaded either way (D8), remote requests are answered empty and counted in `warnings`; `UNSUPPORTED` when `generate.html` is not among the features; no timeout unless `timeout` is given; `pageSize` `fit` gives A4 with a warning (Q33) |
+| `encrypt` | one PDF | `password`, `userPassword`, `ownerPassword`, `permissions`, `keyLength` | `password` opens an encrypted input, which must open as owner (else `PERMISSION_DENIED`); `keyLength` 128 or 256 (default); passwords of at most `MAX_PASSWORD_LENGTH` characters. Without `ownerPassword`, the user password opens as owner when every permission is granted; otherwise the plugin sets a random owner password, so the permissions stay in force and the security can no longer be removed (a warning says so). A user password equal to the owner password with a permission withheld gives a warning that the permissions are not in force. Both passwords empty is `INVALID_ARGUMENT`. `keyLength` 256 is `UNSUPPORTED` when `crypto.aes256` is not among the features (appendix D Q4, Q36) |
 | `decrypt` | one PDF | `password` | `PERMISSION_DENIED` when the password does not allow removing the security (owner password needed) |
 
 The completion bundle carries `pageCount`, `sizeBytes` and, when something was skipped or substituted, `warnings`.
@@ -278,6 +284,11 @@ and its own maximum, and writes that version into every request. A later version
 of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
 negotiate. The Maven library version (`autojs6-pdf-api` 1.0.0) is independent of the contract version.
 
+Before the first release, `displayNames` (merge) and `javaScript` with `DEFAULT_JAVA_SCRIPT` (fromHtml) were added to
+version 1 in place (plugin roadmap appendix D Q60): no plugin or host with the earlier keys was published, so there is
+no version 2 and no negotiation branch for them; the re-issued `pdf-api.aar` carries both keys. A reader that does not
+know them ignores them like any unknown key.
+
 ## Host Client (P1.2)
 
 The host side lives in `org.autojs.autojs.core.plugin.pdf`.
@@ -361,15 +372,21 @@ fixture over the real Binder (contract 1, 2026-11-13); without the plugin `isAva
   primary open action of the plugin's Explorer Action service. Without the plugin, or with it switched off,
   `ExplorerDocumentPreviewerPluginUi.showUnavailableDialog` offers the Plugin Center or another app
   (`application/pdf`). `ExplorerDocumentPreviewerPluginUi.specFor(TYPE.PDF)` names `PdfIds.OFFICIAL_PACKAGE`
-  and the fallback name. A PDF inside an archive is extracted up to 256 MiB (`MAX_ARCHIVE_PDF_BYTES`, the EPUB limit,
-  plugin roadmap appendix D Q40). The type is not externally editable, so the edit button of the list item is gone;
+  and the fallback name. A PDF inside an archive is extracted up to 512 MiB (`MAX_ARCHIVE_PDF_BYTES`, twice the EPUB
+  limit, plugin roadmap appendix D Q40). The type is not externally editable, so the edit button of the list item is gone;
   "Open by other apps" stays in the guidance dialog and the "More" menu (Q42). Opening a file with the plugin
   installed needs the primary open action of the plugin's Explorer Action service (plugin roadmap P3.1 and P3.3); a
   plugin without it shows the "upgrade required" text of the same dialog.
+- File manager tools (plugin roadmap P3.3): the overflow tools of one PDF and the merge of a selection come from the
+  plugin's Explorer Action catalog through the generic matcher, so a selection matches only when every item is a PDF
+  (`application/pdf` or the extension `pdf` in any case) of the same directory, at most `MAX_TARGETS_PER_REQUEST` (128)
+  items. The catalog has no minimum target count; `ExplorerPdfActionPolicy` lets a selection toolbar action of the
+  official package match only from 2 targets, so one selected PDF offers no merge (plugin roadmap appendix D Q80).
+  Archive entries and privileged items get no plugin selection action. JVM test: `ExplorerPdfEntryPointsTest`.
 - Changelog: two 6.8.1 entries in the ten `.changelog/lang_*.json` files (the `pdf` module under features, the file
   manager entry next to the other file manager items). The Node.js and Bun `pdf` facades and the documentation links
   join later entries (plugin roadmap appendix D Q28, P5.1, P5.3).
-- JVM tests: `DocumentPreviewerFileTypeTest` (the `.pdf` mapping regardless of content, the previewer spec, the 256 MiB
+- JVM tests: `DocumentPreviewerFileTypeTest` (the `.pdf` mapping regardless of content, the previewer spec, the 512 MiB
   archive limit, the guidance fallback) and `PluginCenterPdfRegistrationTest` (engine map, both discovery tables, the
   probe, the INFO endpoint of the multi-service package, the default enable, the wizard entry and its row once the
   index lists the plugin, the manifest queries, and a 6.8.0 host refused by the plugin's 6641).
@@ -389,9 +406,9 @@ the 6.8.1 release raises `VERSION_BUILD` differently before the plugin is publis
 
 - `KEY_FONT_PATH` and `KEY_HTML` are gone: the plugin never reads script paths (D7), so the font of `fromText` is its
   second input and the HTML of `fromHtml` is its first input, both written or opened by the host.
-- Added keys: `op`, `errorCode`, `errorMessage`, `warnings`, `passwords` (merge), `transport`, the `getText` answer
-  keys (`texts`, `pageNumbers`, `hasMore`, `nextPage`, `nextOffset`), `items`, `rotatePages`, `deletePages`, `index`,
-  the `getInfo` answer keys, `zoom` and `visible`.
+- Added keys: `op`, `errorCode`, `errorMessage`, `warnings`, `passwords` (merge), `displayNames` (merge),
+  `javaScript` (fromHtml), `transport`, the `getText` answer keys (`texts`, `pageNumbers`, `hasMore`, `nextPage`,
+  `nextOffset`), `items`, `rotatePages`, `deletePages`, `index`, the `getInfo` answer keys, `zoom` and `visible`.
 - Added `PdfOps` (appendix C.2 names, plus `RUN_OPS` and `CANCELLABLE`), `PdfIds.CATEGORY` and
   `PdfIds.REQUIRED_HOST_VERSION_CODE` (6641).
 - The capability `limits.*` of the draft became `pdfMaxOpenDocuments`, `pdfMaxRenderPixels` and
