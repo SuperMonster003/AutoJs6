@@ -6,8 +6,10 @@ internal object ExplorerActionMatchingPolicy {
 
     /**
      * The ids of [packageName]'s [descriptors] that match [targets], with the host rules of official packages applied
-     * ([ExplorerPdfActionPolicy]); the registry uses it for both the menus and the check before a launch.
-     * zh-CN: [packageName] 的 [descriptors] 中匹配 [targets] 的 id, 并应用官方包的宿主规则 ([ExplorerPdfActionPolicy]); 注册表在菜单与启动前的复查中都用它.
+     * ([ExplorerPdfActionPolicy], [ExplorerSheetActionPolicy]); the registry uses it for both the menus and the check
+     * before a launch.
+     * zh-CN: [packageName] 的 [descriptors] 中匹配 [targets] 的 id, 并应用官方包的宿主规则 ([ExplorerPdfActionPolicy], [ExplorerSheetActionPolicy]);
+     * 注册表在菜单与启动前的复查中都用它.
      */
     fun matchingActionIds(
         packageName: String,
@@ -16,7 +18,10 @@ internal object ExplorerActionMatchingPolicy {
     ): Set<String> {
         val descriptorsById = descriptors.associateBy(ExplorerActionDescriptor::id)
         return matchingActionIds(descriptors, targets).filterTo(linkedSetOf()) { id ->
-            descriptorsById[id]?.let { ExplorerPdfActionPolicy.allows(packageName, it, targets.size) } == true
+            descriptorsById[id]?.let {
+                ExplorerPdfActionPolicy.allows(packageName, it, targets.size) &&
+                    ExplorerSheetActionPolicy.allows(packageName, it, targets.size)
+            } == true
         }
     }
 
