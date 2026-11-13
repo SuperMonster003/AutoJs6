@@ -39,6 +39,7 @@ import org.mozilla.javascript.ScriptableObject.DONTENUM
 import org.mozilla.javascript.ScriptableObject.PERMANENT
 import org.mozilla.javascript.ScriptableObject.READONLY
 import org.mozilla.javascript.Undefined
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -128,9 +129,19 @@ internal object PdfCalls {
                 }
             }
         }
+        // The Promise settles exactly once: from the body, or from the completion handler when the job ends without the
+        // body delivering (a cancel() that arrives before the body was dispatched skips the body entirely).
+        // zh-CN: Promise 只落定一次: 由协程体落定, 或在协程体没有交付就结束时由完成回调落定 (在协程体被调度之前到达的 cancel() 会让协程体整个跳过).
+        val settled = AtomicBoolean(false)
+        val settle = { outcome: Result<Any?> ->
+            if (settled.compareAndSet(false, true)) deliver(scriptRuntime, dispatcher, adapter, outcome)
+        }
         val job = scriptRuntime.coroutineScope.launch(start = CoroutineStart.LAZY) {
             val outcome = runCatching { withContext(Dispatchers.IO) { service.guard { call.work(sink) } } }
-            deliver(scriptRuntime, dispatcher, adapter, callbackError.get()?.let { Result.failure(it) } ?: outcome)
+            settle(callbackError.get()?.let { Result.failure(it) } ?: outcome)
+        }
+        job.invokeOnCompletion { cause ->
+            if (cause != null) settle(Result.failure(callbackError.get() ?: cause))
         }
         jobRef.set(job)
         val promise = adapter.toJsPromise(scriptRuntime) as Scriptable
