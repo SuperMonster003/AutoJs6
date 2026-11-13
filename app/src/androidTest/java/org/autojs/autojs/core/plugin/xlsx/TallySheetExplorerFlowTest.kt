@@ -9,6 +9,7 @@ import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -21,8 +22,10 @@ import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.plugin.xlsx.api.XlsxIds
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -41,8 +44,8 @@ import java.util.zip.ZipOutputStream
  * table files ([org.autojs.autojs.core.plugin.explorer.ExplorerSheetActionPolicy]), the launcher opens the plugin's
  * tool screen with a real host session, the test starts the tool through [UiAutomation] (the plugin exposes its test
  * tags as resource IDs), and the results appear next to the sources on disk, written through the host session. The
- * Open button of a result the plugin can read (shared storage, all files access) shows it in the plugin viewer. Skipped
- * without the plugin.
+ * Open button of a result shows it in the plugin viewer: in place when the plugin can read it (shared storage, all files
+ * access), else as a read-only copy the viewer marks (plugin appendix D Q70 (b)). Skipped without the plugin.
  *
  * ```
  * adb shell am instrument -w -e class org.autojs.autojs.core.plugin.xlsx.TallySheetExplorerFlowTest org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner
@@ -51,7 +54,8 @@ import java.util.zip.ZipOutputStream
  * zh-CN: 3-Tally Sheet 工具的文件管理器路径端到端测试 (插件路线图 P3.5): 宿主的 Explorer Action 注册表按表格格式提供已安装插件的工具,
  * 合并只对两个及以上表格文件的选择提供 ([org.autojs.autojs.core.plugin.explorer.ExplorerSheetActionPolicy]), 启动器以真实宿主会话
  * 打开插件的工具界面, 测试经 [UiAutomation] 启动工具 (插件把测试标签作为资源 ID 暴露), 结果经宿主会话写在磁盘上源文件的旁边. 结果的
- * "打开" 按钮 (插件能读取结果时: 共享存储, 所有文件访问权限) 在插件查看器中显示它. 未安装插件时跳过.
+ * "打开" 按钮在插件查看器中显示它: 插件能读取结果时 (共享存储, 所有文件访问权限) 直接打开, 否则以查看器标明的只读副本打开 (插件附录 D
+ * Q70 (b)). 未安装插件时跳过.
  */
 @RunWith(AndroidJUnit4::class)
 class TallySheetExplorerFlowTest {
@@ -120,18 +124,43 @@ class TallySheetExplorerFlowTest {
     }
 
     /**
-     * A result the plugin can read (shared storage with all files access) gets Open, which shows it in the plugin viewer.
-     * Skipped when the host or the plugin lacks the access (granted by the person running the test, e.g. `appops set`).
-     * zh-CN: 插件能读取的结果 (共享存储且有所有文件访问权限) 带 "打开", 在插件查看器中显示它. 宿主或插件没有该权限时跳过 (由运行测试的人授予,
-     * 例如 `appops set`).
+     * A result the plugin can read (shared storage with all files access) gets Open, which shows it in the plugin viewer
+     * in place. Skipped when the host or the plugin lacks the access (granted by the person running the test, e.g.
+     * `appops set`).
+     * zh-CN: 插件能读取的结果 (共享存储且有所有文件访问权限) 带 "打开", 在插件查看器中直接显示它. 宿主或插件没有该权限时跳过 (由运行测试的人
+     * 授予, 例如 `appops set`).
      */
     @Test
     fun openShowsAResultInSharedStorageInThePluginViewer() {
         useSharedStorage()
         val csv = text("data.csv")
         assertEquals(listOf("data-converted.xlsx"), runTool("to-xlsx", ExplorerActionEntryPoint.OVERFLOW_MENU, csv))
+        assertNull("a readable result opens in place", find(TAG_COPY_HINT))
         assertTrue(waitFor(TAG_OPEN).performAction(AccessibilityNodeInfo.ACTION_CLICK))
         waitUntil("the plugin viewer did not come to the front") { topActivity().contains(VIEWER_ACTIVITY) }
+        assertNull(find(TAG_COPY_LABEL))
+    }
+
+    /**
+     * Without all files access a result still gets Open (plugin appendix D Q70 (b)): the plugin reads it back through
+     * the host session before it is published and opens that copy, which the viewer marks; the result stays as written.
+     * Skipped when the plugin has the access (the case above) or predates the copies.
+     * zh-CN: 没有所有文件访问权限时结果仍带 "打开" (插件附录 D Q70 (b)): 插件在结果发布之前经宿主会话读回它并打开该副本, 查看器标明副本;
+     * 结果保持写入时的内容. 插件有该权限 (上一个用例) 或早于副本功能时跳过.
+     */
+    @Test
+    fun openShowsAReadOnlyCopyWithoutAllFilesAccess() {
+        assumeTrue("the plugin predates read-only result copies", pluginVersionCode() >= PLUGIN_COPIES_SINCE)
+        assumeTrue("the plugin has all files access", !pluginReadsSharedStorage())
+        val csv = text("data.csv")
+        assertEquals(listOf("data-converted.xlsx"), runTool("to-xlsx", ExplorerActionEntryPoint.OVERFLOW_MENU, csv))
+        val result = File(root, "data-converted.xlsx")
+        val written = result.readBytes()
+        waitFor(TAG_COPY_HINT, scroll = true)
+        assertTrue(waitFor(TAG_OPEN, scroll = true).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        waitUntil("the plugin viewer did not come to the front") { topActivity().contains(VIEWER_ACTIVITY) }
+        waitFor(TAG_COPY_LABEL)
+        assertArrayEquals("the result is unchanged", written, result.readBytes())
     }
 
     @Test
@@ -212,13 +241,17 @@ class TallySheetExplorerFlowTest {
         assumeTrue("the host cannot write to shared storage", shared.mkdirs())
         root.deleteRecursively()
         root = shared
-        val pluginReads = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            shell("appops get $PLUGIN_PACKAGE MANAGE_EXTERNAL_STORAGE").contains("allow")
-        } else {
-            shell("dumpsys package $PLUGIN_PACKAGE").contains("android.permission.READ_EXTERNAL_STORAGE: granted=true")
-        }
-        assumeTrue("the plugin cannot read shared storage", pluginReads)
+        assumeTrue("the plugin cannot read shared storage", pluginReadsSharedStorage())
     }
+
+    /** Whether the plugin has all files access (the storage permissions before Android 11). zh-CN: 插件是否有所有文件访问权限 (Android 11 之前为存储权限). */
+    private fun pluginReadsSharedStorage(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        shell("appops get $PLUGIN_PACKAGE MANAGE_EXTERNAL_STORAGE").contains("allow")
+    } else {
+        shell("dumpsys package $PLUGIN_PACKAGE").contains("android.permission.READ_EXTERNAL_STORAGE: granted=true")
+    }
+
+    private fun pluginVersionCode(): Long = PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(PLUGIN_PACKAGE, 0))
 
     private fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).bufferedReader().use { it.readText() }
@@ -365,8 +398,13 @@ class TallySheetExplorerFlowTest {
         const val TAG_DONE = "explorer-done"
         const val TAG_RESULT = "explorer-result"
         const val TAG_OPEN = "explorer-open"
+        const val TAG_COPY_HINT = "explorer-copy-hint"
+        const val TAG_COPY_LABEL = "viewer-copy-label"
         const val TAG_FAILED = "explorer-failed"
         const val TAG_ERROR = "explorer-error"
         const val TIMEOUT_MILLIS = 60_000L
+
+        /** The first plugin build that opens results as read-only copies (Q70 (b)). zh-CN: 首个以只读副本打开结果的插件构建 (Q70 (b)). */
+        const val PLUGIN_COPIES_SINCE = 58L
     }
 }
