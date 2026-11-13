@@ -67,7 +67,7 @@ class XlsxContractTest {
             listOf(
                 "contractVersion", "requestId", "errorCode", "errorMessage", "errorCause", "errorSheet", "errorRef",
                 "op", "opId", "result", "info", "sheetInfo",
-                "displayName", "displayNames", "password", "passwords", "format", "sourceFormat", "mode", "encoding",
+                "displayName", "displayNames", "password", "passwords", "outputPassword", "format", "sourceFormat", "mode", "encoding",
                 "sourceEncoding", "delimiter", "bom", "sharedMemory",
                 "sheet", "sheetIndex", "range", "header", "headerNames", "cells", "formatted", "blankRows", "trim",
                 "limit", "from", "to", "batch", "parseNumbers", "parseBooleans",
@@ -83,7 +83,7 @@ class XlsxContractTest {
                 "prop", "width", "autoWidth", "height", "rows", "cols", "url", "label", "text", "author",
                 "anchorFrom", "anchorTo",
                 "by", "namePattern", "plan", "planId", "mergeMode", "sheetNames", "keep", "removed",
-                "title", "selectable", "columnSpecs", "sourceKind", "token", "finish", "visible", "row", "col", "values", "reason",
+                "title", "selectable", "replaceToken", "columnSpecs", "sourceKind", "token", "finish", "visible", "row", "col", "values", "reason",
                 "percent", "stage", "current", "total",
             ).sorted(),
             keys.values.sorted(),
@@ -115,11 +115,12 @@ class XlsxContractTest {
         assertEquals(listOf("sheet", "rows", "column"), XlsxContract.SPLIT_BY.toList())
         assertEquals(listOf("sheets", "rows"), XlsxContract.MERGE_MODES.toList())
         assertEquals(listOf("first", "last"), XlsxContract.KEEPS.toList())
+        assertEquals(listOf("row", "cell", "none"), XlsxContract.SELECTABLES.toList())
         assertEquals(listOf("n", "s", "b", "d", "e", "z"), XlsxContract.CELL_TYPES.toList())
         assertEquals(
             listOf(
                 "encryptionAgile", "encryptionRc4", "formulaEvaluation", "conditionalFormats", "validations", "images",
-                "viewer", "streamWrite",
+                "viewer", "streamWrite", "viewerReplace",
             ),
             XlsxContract.FEATURES.toList(),
         )
@@ -135,6 +136,7 @@ class XlsxContractTest {
         assertEquals(constants("SPLIT_BY_").values.toSet(), XlsxContract.SPLIT_BY)
         assertEquals(constants("MERGE_MODE_").values.toSet(), XlsxContract.MERGE_MODES)
         assertEquals(constants("KEEP_").values.toSet(), XlsxContract.KEEPS)
+        assertEquals(constants("SELECTABLE_").values.toSet(), XlsxContract.SELECTABLES)
         assertEquals(constants("CELL_TYPE_").values.toSet(), XlsxContract.CELL_TYPES)
         assertEquals(constants("FEATURE_").values.toSet(), XlsxContract.FEATURES)
         assertEquals("*", XlsxContract.AUTO_FILTER_USED_RANGE)

@@ -78,6 +78,17 @@ object XlsxContract {
     /** String array: passwords of the inputs of a merge, in input order (null entries for plain inputs). zh-CN: 合并各输入的密码, 与输入顺序一致. */
     const val KEY_PASSWORDS = "passwords"
 
+    /**
+     * String: password of the output of a merge (roadmap appendix D Q31 (c), D113, added to contract 1 without a version
+     * change). Absent: a workbook output is encrypted with the password of the first input opened with one, with a warning,
+     * and a csv or tsv output is plain, with a warning (Q31 (a)); a non-empty string encrypts a workbook output (agile for
+     * xlsx and xlsm, RC4 for xls) and fails with `INVALID_ARGUMENT` for a csv or tsv output; a present key with a null value
+     * or an empty string writes a plain output without a warning.
+     * zh-CN: 合并输出的密码 (路线图附录 D Q31 (c), D113, 不改版本地加入契约 1). 缺省时工作簿输出用第一个带密码打开的输入的密码加密并附警告, csv / tsv 输出为明文并附警告
+     * (Q31 (a)); 非空字符串加密工作簿输出 (xlsx 与 xlsm 用 agile, xls 用 RC4), csv / tsv 输出时报 `INVALID_ARGUMENT`; 键存在且值为 null 或空串时输出明文, 不附警告.
+     */
+    const val KEY_OUTPUT_PASSWORD = "outputPassword"
+
     /** String: target format, one of [FORMATS]. zh-CN: 目标格式, [FORMATS] 之一. */
     const val KEY_FORMAT = "format"
 
@@ -121,9 +132,12 @@ object XlsxContract {
      * Boolean: the first row holds column names (read: rows become objects; merge / dedupe / sort: keep the row). On
      * `writeRows` true writes a header row first; on the writer `addSheet` false writes no header row, so object rows are
      * written by the [KEY_HEADER_NAMES] (column order only) or by the keys of the first object row (absent or true keeps the
-     * header row; roadmap appendix D Q12 (b), added to contract 1 without a version change).
+     * header row; roadmap appendix D Q12 (b), added to contract 1 without a version change). On `planSplit` by rows or by
+     * column, absent or true repeats row 1 as the header atop each output; false treats row 1 as a data row (roadmap
+     * appendix D Q30 (b), D112); a split by sheet ignores it.
      * zh-CN: 首行是列名 (读取: 行成为对象; merge / dedupe / sort: 保留该行). 在 `writeRows` 上为 true 时先写表头行; 在写入器 `addSheet` 上为 false 时不写表头行,
-     * 对象行按 [KEY_HEADER_NAMES] (只定列序) 或第一个对象行的键写入 (缺省或 true 时保留表头行; 路线图附录 D Q12 (b), 不改版本地加入契约 1).
+     * 对象行按 [KEY_HEADER_NAMES] (只定列序) 或第一个对象行的键写入 (缺省或 true 时保留表头行; 路线图附录 D Q12 (b), 不改版本地加入契约 1). 在按行或按列的
+     * `planSplit` 上, 缺省或 true 时第 1 行作为表头在每个输出顶部重复; false 时第 1 行按数据行处理 (路线图附录 D Q30 (b), D112); 按 sheet 拆分时忽略.
      */
     const val KEY_HEADER = "header"
 
@@ -388,8 +402,24 @@ object XlsxContract {
     /** String: viewer title. zh-CN: 查看器标题. */
     const val KEY_TITLE = "title"
 
-    /** Boolean: rows can be selected and are reported through `onSelect`. zh-CN: 行可选中, 并经 `onSelect` 回报. */
+    /**
+     * Boolean or one of [SELECTABLES] (roadmap appendix D Q35 (a), D111, added to contract 1 without a version change): what
+     * the user can select, reported through `onSelect`; true means [SELECTABLE_ROW], false and absent [SELECTABLE_NONE].
+     * zh-CN: 布尔值或 [SELECTABLES] 之一 (路线图附录 D Q35 (a), D111, 不改版本地加入契约 1): 用户可选中的对象, 经 `onSelect` 回报; true 等于 [SELECTABLE_ROW],
+     * false 与缺省等于 [SELECTABLE_NONE].
+     */
     const val KEY_SELECTABLE = "selectable"
+
+    /**
+     * String: token of the visible viewer session an `openViewer` takes over (roadmap appendix D Q36 (b), D114, added to
+     * contract 1 without a version change; only for a plugin with [FEATURE_VIEWER_REPLACE]). When it is the current session,
+     * claimed and visible, the new session goes to that viewer at once (claimed, no Activity start) and the old one closes
+     * with [REASON_REPLACED] while the viewer stays; otherwise `openViewer` fails with `SESSION_CLOSED` and changes no session.
+     * zh-CN: `openViewer` 要接管的可见查看器会话的令牌 (路线图附录 D Q36 (b), D114, 不改版本地加入契约 1; 仅用于具备 [FEATURE_VIEWER_REPLACE] 的插件). 它是
+     * 当前会话, 已被领取且可见时, 新会话立即交给该查看器 (视为已领取, 不启动 Activity), 旧会话以 [REASON_REPLACED] 关闭, 查看器保留; 否则 `openViewer` 以
+     * `SESSION_CLOSED` 失败, 不改动任何会话.
+     */
+    const val KEY_REPLACE_TOKEN = "replaceToken"
 
     /**
      * String: JSON array of viewer column specs `[{key, title, width, align}]` (roadmap Q21 (a)); `key` is a property name of
@@ -539,6 +569,17 @@ object XlsxContract {
 
     val KEEPS: Set<String> = linkedSetOf(KEEP_FIRST, KEEP_LAST)
 
+    /** [KEY_SELECTABLE]: rows (also `true`). zh-CN: [KEY_SELECTABLE]: 选行 (等于 `true`). */
+    const val SELECTABLE_ROW = "row"
+
+    /** [KEY_SELECTABLE]: cells, `onSelect` carries the column. zh-CN: [KEY_SELECTABLE]: 选单元格, `onSelect` 带列号. */
+    const val SELECTABLE_CELL = "cell"
+
+    /** [KEY_SELECTABLE]: nothing (also `false`). zh-CN: [KEY_SELECTABLE]: 不可选 (等于 `false`). */
+    const val SELECTABLE_NONE = "none"
+
+    val SELECTABLES: Set<String> = linkedSetOf(SELECTABLE_ROW, SELECTABLE_CELL, SELECTABLE_NONE)
+
     /** [KEY_AUTO_FILTER] value: the range of the rows just written. zh-CN: [KEY_AUTO_FILTER] 取值: 刚写入的行所占区域. */
     const val AUTO_FILTER_USED_RANGE = "*"
 
@@ -584,6 +625,13 @@ object XlsxContract {
     const val FEATURE_VIEWER = "viewer"
     const val FEATURE_STREAM_WRITE = "streamWrite"
 
+    /**
+     * `openViewer` honours [KEY_REPLACE_TOKEN] (roadmap appendix D Q36 (b), D114); the host takes over a visible viewer only
+     * when the plugin reports it.
+     * zh-CN: `openViewer` 支持 [KEY_REPLACE_TOKEN] (路线图附录 D Q36 (b), D114); 插件声明它时宿主才接管可见的查看器.
+     */
+    const val FEATURE_VIEWER_REPLACE = "viewerReplace"
+
     val FEATURES: Set<String> = linkedSetOf(
         FEATURE_ENCRYPTION_AGILE,
         FEATURE_ENCRYPTION_RC4,
@@ -593,6 +641,7 @@ object XlsxContract {
         FEATURE_IMAGES,
         FEATURE_VIEWER,
         FEATURE_STREAM_WRITE,
+        FEATURE_VIEWER_REPLACE,
     )
 
     // JSON fields of row chunks and cell documents. zh-CN: 行块与单元格文档的 JSON 字段.

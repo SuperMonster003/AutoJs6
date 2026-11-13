@@ -4,6 +4,7 @@ import org.autojs.plugin.xlsx.api.XlsxContract
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -164,6 +165,28 @@ class XlsxHandleRegistryTest {
         assertEquals(listOf("last", "stubborn", "first"), log)
         assertEquals(1, first.closes)
         assertEquals(1, last.closes)
+    }
+
+    @Test
+    fun latestIsTheLastBoundHandleOfAKindNotYetReleased() {
+        val registry = XlsxHandleRegistry()
+        assertNull(registry.latest(XlsxHandleRegistry.Kind.VIEWER))
+        val first = registry.open(XlsxHandleRegistry.Kind.VIEWER, "first")
+        registry.open(XlsxHandleRegistry.Kind.WORKBOOK, "workbook")
+        assertSame(first, registry.latest(XlsxHandleRegistry.Kind.VIEWER))
+        val second = registry.open(XlsxHandleRegistry.Kind.VIEWER, "second")
+        val pending = registry.reserve(XlsxHandleRegistry.Kind.VIEWER)
+        assertSame(second, registry.latest(XlsxHandleRegistry.Kind.VIEWER))
+        second.close()
+        assertSame(first, registry.latest(XlsxHandleRegistry.Kind.VIEWER))
+        val third = pending.bind(FakeHandle("third", log))
+        assertSame(third, registry.latest(XlsxHandleRegistry.Kind.VIEWER))
+        third.close()
+        first.close()
+        assertNull(registry.latest(XlsxHandleRegistry.Kind.VIEWER))
+        assertEquals("workbook", (registry.latest(XlsxHandleRegistry.Kind.WORKBOOK) as FakeHandle).name)
+        registry.closeAll()
+        assertNull(registry.latest(XlsxHandleRegistry.Kind.WORKBOOK))
     }
 
     @Test

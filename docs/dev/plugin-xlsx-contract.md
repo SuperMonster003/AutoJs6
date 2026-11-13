@@ -242,7 +242,7 @@ Paging and streaming:
 | `sheetOps` | `sheetOp`, `sheet` / `sheetIndex`, `name`, `index`, `hidden` | `sheetInfo` of the affected sheet (absent after `remove`) | names longer than `MAX_SHEET_NAME_CHARS` or duplicates fail with `INVALID_ARGUMENT`; removing or hiding the last visible sheet fails with `INVALID_ARGUMENT` |
 | `rowColumnOps` | `rowColumnOp`, `at`, `count`, `range`, `column`, `desc`, `hasHeader` | `sheetInfo` | `clear` and `sort` use `range` (default the used range) |
 | `recalc` | - | `result` | `FORMULA_ERROR` names the first failing cell in `errorRef` |
-| `planSplit` | `by`, `count`, `column`, `namePattern` | `plan`, `planId` | at most `MAX_SPLIT_OUTPUTS` entries, else `LIMIT_EXCEEDED` |
+| `planSplit` | `by`, `count`, `column`, `namePattern`, `header` | `plan`, `planId` | at most `MAX_SPLIT_OUTPUTS` entries, else `LIMIT_EXCEEDED`; `header` (appendix D Q30 (b), D112) absent or true: row 1 is the header and repeats atop every output of a split by rows or by column; false: row 1 is a data row, a split by rows starts its first output at row 1 (one output per `count` rows, ceil(rows / `count`) outputs) and a split by column groups row 1 by its value like any other row; ignored with `by` `sheet`. The host sends it only when the script gives it (`xlsx.split`) |
 | `split` | `planId` | - (returns the operation id) | outputs in plan order |
 | `save` | `format`, `password`, `evaluate` | - (returns the operation id) | the completion carries `result`; a csv or tsv workbook saved as text keeps the encoding, delimiter and BOM it was opened with; `password`: a string encrypts the output, an absent key keeps the password the workbook was opened with, a present key with a null value (`putString(key, null)`) or an empty string removes the encryption (appendix D Q16 (a), D81). The host sends the null key only for an explicit script `password: null` of `Workbook.save`, `xlsx.write` / `writeAll` and `xlsx.append` (`undefined` counts as absent) |
 | writer `addSheet` | `name`, `header` (false: no header row, Q12 (b)), `headerNames`, `columnWidths`, `freeze`, `autoFilter` | `sheetInfo` | a csv or tsv target allows one sheet (`UNSUPPORTED`) |
@@ -296,7 +296,7 @@ and refuse layout options on the host (D62); an append to an existing csv or tsv
 | `op` | Inputs | Outputs | Request keys | Completion |
 | --- | --- | --- | --- | --- |
 | `convert` | source | target | `displayNames`, `format` (target), `sourceFormat`, `sheet` / `sheetIndex`, `encoding`, `delimiter`, `bom`, `password`, `parseNumbers`, `formatted` | `result` |
-| `merge` | 2 to `MAX_MERGE_INPUTS` sources | target | `displayNames`, `format`, `mergeMode` (default `sheets`), `header`, `sheetNames`, `passwords` | `result` |
+| `merge` | 2 to `MAX_MERGE_INPUTS` sources | target | `displayNames`, `format`, `mergeMode` (default `sheets`), `header`, `sheetNames`, `passwords`, `outputPassword` | `result` |
 | `dedupe` | source | target | `displayNames`, `sheet` / `sheetIndex`, `columns` (1-based, all columns when absent), `keep` (default `first`), `header` | `result`, `removed` |
 | `encrypt` | source | target | `password` (agile encryption for xlsx and xlsm, RC4 for xls; csv fails with `UNSUPPORTED_FORMAT`) | `result` |
 | `decrypt` | source | target | `password` | `result` |
@@ -305,6 +305,17 @@ and refuse layout options on the host (D62); an append to an existing csv or tsv
 | `recalc` | source | target | `password` | `result` |
 
 A run request with the wrong number of inputs or outputs fails with `INVALID_ARGUMENT` (thrown, no operation id).
+
+`outputPassword` of `merge` (String, appendix D Q31 (c), D113) is independent of the per-input `passwords`:
+
+- Absent: a workbook output is encrypted with the password of the first input opened with one and the result carries a
+  warning naming that input; a csv or tsv output is plain text with a warning (appendix D Q31 (a), D90).
+- A non-empty string: a workbook output is encrypted with it (agile for xlsx and xlsm, RC4 CryptoAPI for xls, as
+  `encrypt`), without the warning about an input's password.
+- Present with a null value (`putString(key, null)`) or an empty string: the output is plain, without a warning. The
+  host sends the null key for an explicit script `outputPassword: null` (`undefined` counts as absent) and `''` as is.
+- A non-empty string with a csv or tsv output fails with `INVALID_ARGUMENT` ("'outputPassword' is not available for a
+  csv target"): the host refuses it before calling the plugin and the plugin refuses it as well.
 
 ## Progress, Completion And Cancellation
 
@@ -329,7 +340,10 @@ A run request with the wrong number of inputs or outputs fails with `INVALID_ARG
    `openViewer` with `title`, `sheet` / `sheetIndex`, `header`, `columns` or `columnSpecs`, `selectable`, `password`,
    `displayName` and `sourceKind`. `columnSpecs` (roadmap Q21 (a)) is the JSON array `[{key, title, width, align}]` a
    script passes as `columns` objects; `key` names a property of object rows or a column (letter or 1-based number). With `file` the source descriptor is the workbook; with `rows` the source is null and the host sends
-   the rows through `update` before step 3 (chunk 0 replaces the content, later chunks append).
+   the rows through `update` before step 3 (chunk 0 replaces the content, later chunks append). `selectable` is a
+   Boolean or one of `SELECTABLES` (`row`, `cell`, `none`; appendix D Q35 (a), D111), sent as the script gives it:
+   `true` means `row`, `false` and an absent key `none`, and `cell` selects single cells (`onSelect` names the column
+   in `col`). A visible viewer of the same script skips this check (see "Taking Over A Visible Viewer" below).
 2. The plugin duplicates the source, mints a random token and returns the session; `getState` carries it as `token`.
 3. The host resolves the single exported Activity of the plugin package for `VIEWER_ACTIVITY_ACTION` and starts it
    with an explicit component, `FLAG_ACTIVITY_SINGLE_TOP` (plus `FLAG_ACTIVITY_NEW_TASK` when the host context is not
@@ -343,6 +357,36 @@ workbook descriptor with `sourceKind` `file`, or row chunks with `rows`). `selec
 the same host replaced the session), `timeout`, `finished` (the host called `close` with `finish`, which also finishes
 the Activity). `close` without `finish` only detaches the host: the viewer stays open and no further event is sent. Calls
 on a closed session fail with `SESSION_CLOSED`.
+
+### Taking Over A Visible Viewer
+
+A second `xlsx.view` while the viewer shows the previous session of the same script replaces that session in place,
+without the foreground check and without starting the Activity again (appendix D Q36 (b), D114). The plugin declares
+it with the feature `viewerReplace` (`FEATURE_VIEWER_REPLACE`); the host never sends `replaceToken` to a plugin that
+does not.
+
+1. The host takes the viewer session the script opened last and has not closed. When the plugin declares
+   `viewerReplace` and that session's `getState` answers `visible: true`, the host calls `openViewer` with the usual
+   keys plus `replaceToken` (`KEY_REPLACE_TOKEN`, the old session's token) and does not start the Activity. Otherwise
+   (no such session, not visible, `getState` failing, or no feature) the ordinary steps above apply, foreground check
+   included.
+2. The plugin accepts when the token is its current session, already claimed and visible (the same test as
+   `getState.visible`): the new session goes to that viewer inside `openViewer` (claimed at once, no claim timeout),
+   which shows it with the new options (`title`, `sheet`, `columns`, `selectable` and so on); the old session ends with
+   `onClosed(oldToken, "replaced")` and the Activity keeps running. The new session's `getState` answers `visible: true`
+   right away. A `rows` session shows no rows until chunk 0 of `update` arrives.
+3. Otherwise (the token is not the current session, or it is unclaimed, not visible or closed) the plugin throws
+   `SESSION_CLOSED`, creates no session and leaves every existing session as it was. The host then opens the session
+   the ordinary way when it is in the foreground at that moment, else fails with `UI_REQUIRES_FOREGROUND`.
+4. After a takeover the host reads the new session's `getState`: unless `visible` is true (a plugin that ignored
+   `replaceToken`), it closes the new session with `finish` and fails with `UI_REQUIRES_FOREGROUND`.
+
+How the old session ends: the script's old `view` handle receives its `close` event with reason `replaced`
+(`REASON_REPLACED`, no new reason); later `update`, `select` and `state` calls on it fail with `SESSION_CLOSED` and
+`close()` does nothing, and the handle leaves the script's handle table. The plugin sends the old session's `onClosed`
+before `openViewer` returns, but the host dispatches events asynchronously, so the script may see the old handle's
+`close` event before or after the new `xlsx.view` returns. The Activity neither finishes nor restarts; when the user
+closes the viewer later, the new session ends with `closed`.
 
 ## File Manager Previewer
 
@@ -417,7 +461,8 @@ grants, the guidance dialog and the plugin center state on a device.
 
 `PluginInfo.capabilities` and `getCapabilities` carry `requiresHostVersion` (Long), `xlsxContractVersion` (Int),
 `xlsxMaxContractVersion` (Int, optional), `xlsxFeatures` (String array, a subset of `FEATURES`: `encryptionAgile`,
-`encryptionRc4`, `formulaEvaluation`, `conditionalFormats`, `validations`, `images`, `viewer`, `streamWrite`),
+`encryptionRc4`, `formulaEvaluation`, `conditionalFormats`, `validations`, `images`, `viewer`, `streamWrite`,
+`viewerReplace`),
 `xlsxFormatsRead` and `xlsxFormatsWrite` (String arrays, subsets of `FORMATS`), `xlsxSharedMemory` (Boolean),
 `xlsxMaxCellsFullLoad` (Long, optional, at most `MAX_CELLS_FULL_LOAD`) and `xlsxPoiVersion` (String, diagnostics).
 
@@ -459,8 +504,11 @@ and its own maximum, and writes that version into every request. A later version
 of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
 negotiate. Contract 1 itself gained three optional additions before the first plugin release, without a version change:
 `columnSpecs` of `openViewer` (appendix D Q21 (a)), the layout keys of `writeRows` with `from`, `hasHeader` and
-`WRITTEN_COLUMNS` (appendix D Q22 (b)), and `header` of the writer `addSheet` (appendix D Q12 (b)). A plugin built
-before Q12 ignores the key and still writes the header row, so the host needs no new version for it. A contract 1
+`WRITTEN_COLUMNS` (appendix D Q22 (b)), `header` of the writer `addSheet` (appendix D Q12 (b)), and in batch 5 the
+string values of `selectable` (Q35 (a)), `header` of `planSplit` (Q30 (b)), `outputPassword` of `merge` (Q31 (c)) and the
+viewer takeover (`replaceToken` with the feature `viewerReplace`, Q36 (b)). A plugin built before Q12 ignores the key and
+still writes the header row, so the host needs no new version for it; the takeover is gated by its feature, so a plugin
+without it keeps the ordinary viewer launch. A contract 1
 plugin must apply the layout keys: the host no longer turns them into `setStyles` / `setSheetProps` calls. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
 
 ## Differences From The Roadmap Appendix C Draft
@@ -487,10 +535,10 @@ plugin must apply the layout keys: the host no longer turns them into `setStyles
   `chunkBytes`, `hasMore`, `nextRow`), `style`, `styleId`, `createIfMissing`, `entries`, `offset`, `results`,
   `ruleKind`, `rules`, the sheet and row-column operation keys, the sheet property keys, `anchorFrom` / `anchorTo`
   (image anchors, so `from` / `to` stay row numbers), `plan`, `planId`, `sheetNames`, `removed`, `sourceKind`,
-  `finish`, `visible`, `row`, `col`, `values`. The draft keys `rule`, `by`, `columns` and `keep` keep their names;
+  `finish`, `visible`, `row`, `col`, `values`, `outputPassword`, `replaceToken`. The draft keys `rule`, `by`, `columns` and `keep` keep their names;
   `columns` is an Int array of 1-based column numbers.
 - Added closed sets (`SOURCE_KINDS`, `RULE_KINDS`, `SHEET_OPS`, `ROW_COLUMN_OPS`, `PROPS`, `SPLIT_BY`, `MERGE_MODES`,
-  `KEEPS`, `CELL_TYPES`, `FEATURES`) and ceilings (`MAX_PLUGIN_HANDLES`, `MAX_CONCURRENT_OPERATIONS`,
+  `KEEPS`, `SELECTABLES`, `CELL_TYPES`, `FEATURES`) and ceilings (`MAX_PLUGIN_HANDLES`, `MAX_CONCURRENT_OPERATIONS`,
   `MAX_CHUNK_BYTES`, `ROW_STREAM_WINDOW`, `MAX_DOCUMENT_BYTES`, `MAX_ERROR_MESSAGE_BYTES`, find, split, merge and
   format ceilings, `PROGRESS_THROTTLE_MS`). `MAX_OPTIONS_BYTES` is 64 KiB and `VIEWER_CLAIM_TIMEOUT_MS` 60 s.
 - No default operation timeout (appendix D Q6 (a)); dates in the device default time zone (appendix D Q7 (a)).

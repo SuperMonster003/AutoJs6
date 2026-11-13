@@ -82,8 +82,8 @@ internal object XlsxRequests {
     val APPEND_KEYS = setOf("sheet", "header", "createIfMissing", "password", "dateFormat", "formulas", "encoding", "delimiter") + LAYOUT_KEYS
     val CONVERT_KEYS = setOf("sheet", "format", "sourceFormat", "encoding", "sourceEncoding", "delimiter", "bom", "password", "parseNumbers", "formatted")
     val TO_CSV_KEYS = setOf("sheet", "encoding", "sourceEncoding", "delimiter", "bom", "password", "formatted")
-    val MERGE_KEYS = setOf("mode", "header", "sheetNames", "passwords", "format")
-    val SPLIT_KEYS = setOf("by", "namePattern", "password", "sheet")
+    val MERGE_KEYS = setOf("mode", "header", "sheetNames", "passwords", "outputPassword", "format")
+    val SPLIT_KEYS = setOf("by", "namePattern", "password", "sheet", "header")
     val DEDUPE_KEYS = setOf("sheet", "columns", "keep", "header", "password")
     val RECALC_KEYS = setOf("output", "password")
     val PASSWORD_KEYS = setOf("password")
@@ -344,6 +344,27 @@ internal object XlsxRequests {
             if (list.size != displayNames.size) throw XlsxValues.invalid("'${options.label("passwords")}' must give one entry per input (${displayNames.size}), got ${list.size}")
             request.put(XlsxContract.KEY_PASSWORDS, list.toTypedArray())
         }
+        putOutputPassword(request, options, format)
+    }
+
+    /**
+     * The `outputPassword` of a merge (roadmap appendix D Q31 (c), D113): a non-empty string encrypts a workbook output and is
+     * not available for a csv or tsv output; an explicit `null` is sent as a present null key and `''` as is, both a plain
+     * output without a warning; without the key the plugin encrypts a workbook output with the password of the first input
+     * opened with one (Q31 (a)).
+     * zh-CN: 合并的 `outputPassword` (路线图附录 D Q31 (c), D113): 非空字符串加密工作簿输出, 不能用于 csv / tsv 输出; 显式的 `null` 以存在的 null 键发送,
+     * `''` 原样发送, 两者都输出明文且不附警告; 不给该键时插件用第一个带密码打开的输入的密码加密工作簿输出 (Q31 (a)).
+     */
+    private fun putOutputPassword(request: XlsxRequest, options: XlsxOptions, format: String) {
+        if ("outputPassword" !in options.keys) return
+        val value = options["outputPassword"]
+        if (value == null) {
+            request.putNull(XlsxContract.KEY_OUTPUT_PASSWORD)
+            return
+        }
+        val password = XlsxValues.string(value, options.label("outputPassword"), allowBlank = true)
+        if (password.isNotEmpty() && isText(format)) throw XlsxValues.invalid("'${options.label("outputPassword")}' is not available for a $format target")
+        request.put(XlsxContract.KEY_OUTPUT_PASSWORD, password)
     }
 
     /** `dedupe`. zh-CN: 去重. */
@@ -374,8 +395,9 @@ internal object XlsxRequests {
     }
 
     /**
-     * `planSplit`: `by` is `'sheet'`, `{ rows: n }` or `{ column: 'C' }`.
-     * zh-CN: `planSplit`: `by` 为 `'sheet'`, `{ rows: n }` 或 `{ column: 'C' }`.
+     * `planSplit`: `by` is `'sheet'`, `{ rows: n }` or `{ column: 'C' }`; `header: false` stops repeating row 1 atop each output
+     * of a split by rows or by column (roadmap appendix D Q30 (b), D112).
+     * zh-CN: `planSplit`: `by` 为 `'sheet'`, `{ rows: n }` 或 `{ column: 'C' }`; `header: false` 时按行或按列拆分不再在每个输出顶部重复第 1 行 (路线图附录 D Q30 (b), D112).
      */
     fun planSplit(options: XlsxOptions): XlsxRequest = XlsxRequest().also { request ->
         putSheet(request, options["sheet"], options.label("sheet"))
@@ -401,12 +423,14 @@ internal object XlsxRequests {
             else -> throw XlsxValues.invalid("'${options.label("by")}' must be 'sheet', { rows: n } or { column: 'C' }, got ${XlsxValues.describe(by)}")
         }
         request.put(XlsxContract.KEY_NAME_PATTERN, options.string("namePattern"))
+        request.put(XlsxContract.KEY_HEADER, options.boolean("header"))
     }
 
     /**
      * `openViewer`: `columns` as numbers or letters becomes `columns`, as objects `columnSpecs` (Q21 (a)); `selectable` is a
-     * boolean, `'row'` or `'none'`.
-     * zh-CN: `openViewer`: 以数字或字母给出的 `columns` 成为 `columns`, 以对象给出时成为 `columnSpecs` (Q21 (a)); `selectable` 为布尔值, `'row'` 或 `'none'`.
+     * boolean or one of `'row'`, `'cell'` and `'none'`, sent as given (Q35 (a), D111).
+     * zh-CN: `openViewer`: 以数字或字母给出的 `columns` 成为 `columns`, 以对象给出时成为 `columnSpecs` (Q21 (a)); `selectable` 为布尔值或 `'row'`, `'cell'`,
+     * `'none'` 之一, 原样发送 (Q35 (a), D111).
      */
     fun viewer(options: XlsxOptions, displayName: String?, rows: Boolean): XlsxRequest = XlsxRequest().also { request ->
         request.put(XlsxContract.KEY_SOURCE_KIND, if (rows) XlsxContract.SOURCE_ROWS else XlsxContract.SOURCE_FILE)
@@ -427,15 +451,14 @@ internal object XlsxRequests {
             }
         }
         options["selectable"]?.let { selectable ->
+            val expected = "a boolean or one of ${XlsxContract.SELECTABLES.joinToString { "'$it'" }}"
             request.put(
                 XlsxContract.KEY_SELECTABLE, when (selectable) {
                     is Boolean -> selectable
-                    is CharSequence -> when (selectable.toString()) {
-                        "row" -> true
-                        "none" -> false
-                        else -> throw XlsxValues.invalid("'${options.label("selectable")}' must be a boolean, 'row' or 'none', got '$selectable'")
+                    is CharSequence -> selectable.toString().also { text ->
+                        if (text !in XlsxContract.SELECTABLES) throw XlsxValues.invalid("'${options.label("selectable")}' must be $expected, got '$text'")
                     }
-                    else -> throw XlsxValues.invalid("'${options.label("selectable")}' must be a boolean, 'row' or 'none', got ${XlsxValues.describe(selectable)}")
+                    else -> throw XlsxValues.invalid("'${options.label("selectable")}' must be $expected, got ${XlsxValues.describe(selectable)}")
                 },
             )
         }

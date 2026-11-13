@@ -397,6 +397,57 @@ class XlsxScriptArgumentsTest {
     }
 
     @Test
+    fun viewerSelectableIsABooleanOrOneOfThreeStrings() {
+        fun selectable(value: Any?) = XlsxRequests.viewer(options("view", XlsxRequests.VIEW_KEYS, "selectable" to value), "a.xlsx", rows = false)[XlsxContract.KEY_SELECTABLE]
+        assertEquals(true, selectable(true))
+        assertEquals(false, selectable(false))
+        assertEquals("row", selectable("row"))
+        assertEquals("cell", selectable("cell"))
+        assertEquals("none", selectable(StringBuilder("none")))
+        assertEquals(listOf("row", "cell", "none"), XlsxContract.SELECTABLES.toList())
+        assertFalse(XlsxRequests.viewer(options("view", XlsxRequests.VIEW_KEYS), null, rows = true).values.containsKey(XlsxContract.KEY_SELECTABLE))
+        assertEquals("'view options.selectable' must be a boolean or one of 'row', 'cell', 'none', got 'column'", messageOf { selectable("column") })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { selectable(1.0) })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { selectable("Row") })
+    }
+
+    @Test
+    fun planSplitSendsTheHeaderFlagOnlyWhenGiven() {
+        val byRows = linkedMapOf("rows" to 100.0)
+        val plain = XlsxRequests.planSplit(options("split", XlsxRequests.SPLIT_KEYS, "by" to byRows))
+        assertFalse(plain.values.containsKey(XlsxContract.KEY_HEADER))
+        assertEquals(XlsxContract.SPLIT_BY_ROWS, plain[XlsxContract.KEY_BY])
+        assertEquals(100, plain[XlsxContract.KEY_COUNT])
+        assertEquals(false, XlsxRequests.planSplit(options("split", XlsxRequests.SPLIT_KEYS, "by" to byRows, "header" to false))[XlsxContract.KEY_HEADER])
+        assertEquals(true, XlsxRequests.planSplit(options("split", XlsxRequests.SPLIT_KEYS, "by" to linkedMapOf("column" to "C"), "header" to true))[XlsxContract.KEY_HEADER])
+        assertEquals(false, XlsxRequests.planSplit(options("split", XlsxRequests.SPLIT_KEYS, "header" to false))[XlsxContract.KEY_HEADER])
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { XlsxRequests.planSplit(options("split", XlsxRequests.SPLIT_KEYS, "header" to "no")) })
+        assertFalse(XlsxRequests.open(options("split", XlsxRequests.SPLIT_KEYS, "header" to false), "a.xlsx").values.containsKey(XlsxContract.KEY_HEADER))
+    }
+
+    @Test
+    fun mergeOutputPasswordIsSentAsGivenAndRefusedForATextTarget() {
+        val names = listOf("a.xlsx", "b.xlsx")
+        fun merge(format: String, vararg pairs: Pair<String, Any?>) = XlsxRequests.merge(options("merge", XlsxRequests.MERGE_KEYS, *pairs), names, format)
+        assertFalse(merge("xlsx").values.containsKey(XlsxContract.KEY_OUTPUT_PASSWORD))
+        assertFalse(merge("xlsx").isNull(XlsxContract.KEY_OUTPUT_PASSWORD))
+        assertEquals("s3cret", merge("xlsx", "outputPassword" to "s3cret")[XlsxContract.KEY_OUTPUT_PASSWORD])
+        assertEquals("s3cret", merge("xls", "outputPassword" to "s3cret", "passwords" to listOf("p", null))[XlsxContract.KEY_OUTPUT_PASSWORD])
+        val blank = merge("xlsx", "outputPassword" to "")
+        assertEquals("", blank[XlsxContract.KEY_OUTPUT_PASSWORD])
+        assertFalse(blank.isNull(XlsxContract.KEY_OUTPUT_PASSWORD))
+        val removed = merge("xlsm", "outputPassword" to null)
+        assertTrue(removed.values.containsKey(XlsxContract.KEY_OUTPUT_PASSWORD))
+        assertTrue(removed.isNull(XlsxContract.KEY_OUTPUT_PASSWORD))
+        assertTrue(merge("csv", "outputPassword" to null).isNull(XlsxContract.KEY_OUTPUT_PASSWORD))
+        assertEquals("", merge("tsv", "outputPassword" to "")[XlsxContract.KEY_OUTPUT_PASSWORD])
+        assertEquals("'merge options.outputPassword' is not available for a csv target", messageOf { merge("csv", "outputPassword" to "s3cret") })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { merge("tsv", "outputPassword" to "s3cret") })
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { merge("xlsx", "outputPassword" to 1.0) })
+        assertEquals(XlsxContract.KEY_OUTPUT_PASSWORD, merge("xlsx", "header" to false, "outputPassword" to "x").values.keys.last())
+    }
+
+    @Test
     fun requestValuesDropNullsAndKeepOrder() {
         val request = XlsxRequest().put("b", 1).put("a", "x").put("c", null).put("d", arrayOf("p", "q"))
         assertEquals(listOf("b", "a", "d"), request.values.keys.toList())

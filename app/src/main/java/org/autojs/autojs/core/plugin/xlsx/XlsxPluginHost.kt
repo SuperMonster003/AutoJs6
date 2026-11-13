@@ -25,6 +25,7 @@ import org.autojs.plugin.xlsx.api.XlsxContract
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 import org.autojs.plugin.xlsx.api.XlsxIds
 import java.io.Closeable
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Host wrapper of the XLSX Binder contract (3-Tally Sheet roadmap P1.2, D29 / D32, `docs/dev/plugin-xlsx-contract.md`): any
@@ -162,11 +163,17 @@ object XlsxPluginHost {
     }
 
     /**
-     * Opens a viewer session and starts the plugin's viewer Activity (two-step launch, D32): the foreground check comes first,
+     * Opens a viewer session (two-step launch, D32). When the previous viewer session of the script is visible and the plugin
+     * reports `viewerReplace` (roadmap appendix D Q36 (b), D114), the new session takes over that viewer: no foreground check,
+     * `openViewer` carries `replaceToken`, no Activity start, and the new session must answer `visible`; the plugin closes the
+     * old session with `replaced`. A takeover the plugin refuses with `SESSION_CLOSED` opens the ordinary way when AutoJs6 is
+     * in the foreground now, else fails with `UI_REQUIRES_FOREGROUND`. The ordinary way: the foreground check comes first,
      * then `openViewer` ([source] null for rows), the token of `getState`, [prepare] (the rows of a `rows` session go through
      * `update` here) and the launch. A failure after `openViewer` closes the session again with `finish`.
-     * zh-CN: 打开查看器会话并启动插件的查看器 Activity (两步启动, D32): 先检查前台, 然后 `openViewer` (行数据时 [source] 为 null), 取 `getState` 的令牌,
-     * 执行 [prepare] (`rows` 会话的行在此经 `update` 发送), 最后启动. `openViewer` 之后的失败会以 `finish` 再次关闭会话.
+     * zh-CN: 打开查看器会话 (两步启动, D32). 脚本上一个查看器会话可见且插件声明 `viewerReplace` 时 (路线图附录 D Q36 (b), D114), 新会话接管该查看器:
+     * 不检查前台, `openViewer` 带 `replaceToken`, 不启动 Activity, 新会话必须应答 `visible`; 旧会话由插件以 `replaced` 关闭. 插件以 `SESSION_CLOSED` 拒绝接管时,
+     * AutoJs6 此刻在前台就改走普通路径, 否则报 `UI_REQUIRES_FOREGROUND`. 普通路径: 先检查前台, 然后 `openViewer` (行数据时 [source] 为 null), 取 `getState`
+     * 的令牌, 执行 [prepare] (`rows` 会话的行在此经 `update` 发送), 最后启动. `openViewer` 之后的失败会以 `finish` 再次关闭会话.
      */
     suspend fun openViewer(
         context: Context,
@@ -175,15 +182,57 @@ object XlsxPluginHost {
         options: Bundle,
         sink: XlsxViewerSink,
         function: String = XlsxScriptCapabilities.VIEW,
-        foreground: Boolean = XlsxViewerLauncher.isHostInForeground(),
+        foreground: () -> Boolean = XlsxViewerLauncher::isHostInForeground,
         prepare: suspend (XlsxViewerClient) -> Unit = {},
     ): XlsxViewerClient {
+        val replaceToken = (registry.latest(XlsxHandleRegistry.Kind.VIEWER) as? XlsxViewerClient)?.replaceToken()
+        if (replaceToken != null) {
+            // A spare descriptor for the ordinary way after a refused takeover (openHandle closes the source in any case).
+            // zh-CN: 接管被拒绝后普通路径所用的备用描述符 (openHandle 无论结果如何都会关闭源).
+            val spare = try {
+                source?.dup()
+            } catch (t: Throwable) {
+                runCatching { source?.close() }
+                throw XlsxPluginException(XlsxErrorMapper.fromThrowable(t, XlsxErrorMapper.Phase.TRANSFER), t)
+            }
+            try {
+                val taken = Bundle(options).apply { putString(XlsxContract.KEY_REPLACE_TOKEN, replaceToken) }
+                return openSession(context, registry, source, taken, sink, function, takeover = true, prepare).also { runCatching { spare?.close() } }
+            } catch (refused: TakeoverRefused) {
+                try {
+                    XlsxViewerLauncher.checkTakeoverFallback(refused.failure, function, foreground())
+                } catch (t: Throwable) {
+                    runCatching { spare?.close() }
+                    throw t
+                }
+                return openSession(context, registry, spare, options, sink, function, takeover = false, prepare)
+            } catch (t: Throwable) {
+                runCatching { spare?.close() }
+                throw t
+            }
+        }
         try {
-            XlsxViewerLauncher.requireForeground(function, foreground)
+            XlsxViewerLauncher.requireForeground(function, foreground())
         } catch (t: Throwable) {
             runCatching { source?.close() }
             throw t
         }
+        return openSession(context, registry, source, options, sink, function, takeover = false, prepare)
+    }
+
+    /** `openViewer` refused a takeover; only [openViewer] sees it. zh-CN: `openViewer` 拒绝了接管; 只在 [openViewer] 内可见. */
+    private class TakeoverRefused(val failure: Throwable) : RuntimeException(failure)
+
+    private suspend fun openSession(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        source: ParcelFileDescriptor?,
+        options: Bundle,
+        sink: XlsxViewerSink,
+        function: String,
+        takeover: Boolean,
+        prepare: suspend (XlsxViewerClient) -> Unit,
+    ): XlsxViewerClient {
         val relay = XlsxViewerRelay(sink)
         val client = try {
             openHandle(
@@ -193,15 +242,17 @@ object XlsxPluginHost {
             )
         } catch (t: Throwable) {
             relay.detach()
-            throw t
+            throw if (takeover && t !is CancellationException) TakeoverRefused(t) else t
         }
         try {
-            val token = client.state().getString(XlsxContract.KEY_TOKEN)?.takeIf { it.isNotBlank() }
+            val state = client.state()
+            val token = state.getString(XlsxContract.KEY_TOKEN)?.takeIf { it.isNotBlank() }
                 ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.INTERNAL, "the viewer session carries no token")
             relay.token = token
             client.token = token
+            if (takeover) XlsxViewerLauncher.requireTakenOver(state.getBoolean(XlsxContract.KEY_VISIBLE, false), function)
             prepare(client)
-            XlsxViewerLauncher.launch(context, client.packageName, token, function)
+            if (!takeover) XlsxViewerLauncher.launch(context, client.packageName, token, function)
         } catch (t: Throwable) {
             client.close(finish = true)
             throw t

@@ -390,6 +390,15 @@ class XlsxViewerClient internal constructor(
     /** `token`, `visible`, `sheet`, `row`, `col`, `rows` and `cols`. zh-CN: `token`, `visible`, `sheet`, `row`, `col`, `rows` 与 `cols`. */
     fun state(): Bundle = call("getState") { XlsxBundles.answer(remote.state, "getState") }
 
+    /**
+     * The token a new `xlsx.view` of the script may take over (roadmap appendix D Q36 (b), D114): this session's while it is
+     * open, the plugin reports `viewerReplace` and the viewer shows it, else null.
+     * zh-CN: 脚本新的 `xlsx.view` 可接管的令牌 (路线图附录 D Q36 (b), D114): 本会话未关闭, 插件声明 `viewerReplace` 且查看器正显示它时为本会话的令牌, 否则为 null.
+     */
+    fun replaceToken(): String? = XlsxViewerLauncher.replaceToken(peer.supports(XlsxContract.FEATURE_VIEWER_REPLACE), token.takeUnless { isClosed }) {
+        state().getBoolean(XlsxContract.KEY_VISIBLE, false)
+    }
+
     /** Replaces the content with a workbook; [source] is closed after the call. zh-CN: 以工作簿替换内容; 调用后关闭 [source]. */
     fun update(request: Bundle, source: ParcelFileDescriptor): Bundle = source.use {
         call("update", XlsxErrorMapper.Phase.TRANSFER) {

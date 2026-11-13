@@ -425,6 +425,15 @@ class XlsxHandleRegistry(private val limit: Int = XlsxContract.MAX_OPEN_WORKBOOK
     val size: Int get() = synchronized(lock) { entries.size }
 
     /**
+     * The bound handle of [kind] reserved last and not yet released, or null (roadmap appendix D Q36 (b), D114: the viewer
+     * session a new `xlsx.view` of the script may take over).
+     * zh-CN: 最后预留, 已绑定且尚未释放的 [kind] 类句柄, 没有时为 null (路线图附录 D Q36 (b), D114: 脚本新的 `xlsx.view` 可接管的查看器会话).
+     */
+    fun latest(kind: Kind): XlsxTrackedHandle? = synchronized(lock) {
+        entries.values.lastOrNull { it.kind == kind && it.handle != null }?.handle
+    }
+
+    /**
      * Reserves a slot for a handle of [kind]; `TOO_MANY_HANDLES` above the limit, `SESSION_CLOSED` after [closeAll].
      * zh-CN: 为 [kind] 类句柄预留名额; 超出上限为 `TOO_MANY_HANDLES`, [closeAll] 之后为 `SESSION_CLOSED`.
      */

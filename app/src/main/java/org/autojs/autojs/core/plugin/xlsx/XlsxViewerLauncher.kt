@@ -38,9 +38,42 @@ object XlsxViewerLauncher {
         if (!foreground) throw foregroundRequired(function)
     }
 
+    /**
+     * The token a new `xlsx.view` takes over (roadmap appendix D Q36 (b), D114): [token] of the previous viewer session of the
+     * script when the plugin reports `viewerReplace` ([supported]) and the session answers [visible]; null (also when asking
+     * fails) keeps the foreground check.
+     * zh-CN: 新的 `xlsx.view` 要接管的令牌 (路线图附录 D Q36 (b), D114): 插件声明 `viewerReplace` ([supported]) 且脚本上一个查看器会话应答 [visible] 时为该会话的
+     * [token]; 为 null (询问失败时也是) 时照旧检查前台.
+     */
+    fun replaceToken(supported: Boolean, token: String?, visible: () -> Boolean): String? {
+        if (!supported || token.isNullOrBlank()) return null
+        return token.takeIf { runCatching(visible).getOrDefault(false) }
+    }
+
+    /**
+     * After the plugin refused a takeover: returns normally when the refusal is `SESSION_CLOSED` (the old viewer closed or went
+     * out of sight meanwhile) and AutoJs6 is in the [foreground] now, so the session opens the ordinary way; `SESSION_CLOSED`
+     * in the background is `UI_REQUIRES_FOREGROUND`; any other [failure] is rethrown.
+     * zh-CN: 插件拒绝接管之后: 拒绝为 `SESSION_CLOSED` (旧查看器在此期间已关闭或不可见) 且 AutoJs6 此刻在前台 ([foreground]) 时正常返回, 会话改走普通路径;
+     * 后台时的 `SESSION_CLOSED` 报 `UI_REQUIRES_FOREGROUND`; 其他 [failure] 原样抛出.
+     */
+    fun checkTakeoverFallback(failure: Throwable, function: String, foreground: Boolean) {
+        if ((failure as? XlsxPluginException)?.code != XlsxErrorCodes.SESSION_CLOSED) throw failure
+        if (!foreground) throw foregroundRequired(function, failure)
+    }
+
+    /**
+     * A taken-over session must answer `visible` (a plugin that ignored `replaceToken` leaves it unclaimed), else
+     * `UI_REQUIRES_FOREGROUND`.
+     * zh-CN: 被接管的会话必须应答 `visible` (忽略了 `replaceToken` 的插件会让它无人领取), 否则报 `UI_REQUIRES_FOREGROUND`.
+     */
+    fun requireTakenOver(visible: Boolean, function: String) {
+        if (!visible) throw foregroundRequired(function, IllegalStateException("the plugin did not take over the visible viewer"))
+    }
+
     fun foregroundRequired(function: String, cause: Throwable? = null): XlsxPluginException = XlsxErrorMapper.failure(
         XlsxErrorCodes.UI_REQUIRES_FOREGROUND,
-        "$function needs AutoJs6 in the foreground to show the viewer" + (cause?.message?.let { ": $it" } ?: ""),
+        "$function needs AutoJs6 in the foreground to show the viewer" + (((cause as? XlsxPluginException)?.error?.message ?: cause?.message)?.let { ": $it" } ?: ""),
         cause,
     )
 

@@ -183,4 +183,61 @@ class XlsxErrorMapperTest {
         assertEquals("SheetViewSession.show needs AutoJs6 in the foreground to show the viewer: background activity start blocked", launch.error.message)
         assertSame(refusedStart, launch.cause)
     }
+
+    @Test
+    fun aVisibleViewerIsTakenOverOnlyWhenThePluginSupportsIt() {
+        assertEquals("viewerReplace", XlsxContract.FEATURE_VIEWER_REPLACE)
+        assertTrue(XlsxContract.FEATURE_VIEWER_REPLACE in XlsxContract.FEATURES)
+        var asked = 0
+        assertEquals("t1", XlsxViewerLauncher.replaceToken(true, "t1") { asked++; true })
+        assertNull(XlsxViewerLauncher.replaceToken(true, "t1") { asked++; false })
+        assertNull(XlsxViewerLauncher.replaceToken(true, "t1") { asked++; throw IllegalStateException("binder died") })
+        assertEquals(3, asked)
+        assertNull(XlsxViewerLauncher.replaceToken(false, "t1") { asked++; true })
+        assertNull(XlsxViewerLauncher.replaceToken(true, null) { asked++; true })
+        assertNull(XlsxViewerLauncher.replaceToken(true, " ") { asked++; true })
+        assertEquals("an unsupported or missing session is not asked", 3, asked)
+    }
+
+    @Test
+    fun aRefusedTakeoverFallsBackOnlyForAClosedSessionInTheForeground() {
+        val closed = XlsxErrorMapper.failure(XlsxErrorCodes.SESSION_CLOSED, "the viewer session t1 is not visible")
+        XlsxViewerLauncher.checkTakeoverFallback(closed, XlsxScriptCapabilities.VIEW, foreground = true)
+        try {
+            XlsxViewerLauncher.checkTakeoverFallback(closed, XlsxScriptCapabilities.VIEW, foreground = false)
+            fail("a background host must not fall back to a new viewer")
+        } catch (e: XlsxPluginException) {
+            assertEquals(XlsxErrorCodes.UI_REQUIRES_FOREGROUND, e.code)
+            assertEquals("xlsx.view needs AutoJs6 in the foreground to show the viewer: the viewer session t1 is not visible", e.error.message)
+            assertSame(closed, e.cause)
+        }
+        val io = XlsxErrorMapper.failure(XlsxErrorCodes.IO_ERROR, "cannot read")
+        for (foreground in listOf(true, false)) {
+            try {
+                XlsxViewerLauncher.checkTakeoverFallback(io, XlsxScriptCapabilities.VIEW, foreground)
+                fail("other failures are rethrown")
+            } catch (e: XlsxPluginException) {
+                assertSame(io, e)
+            }
+        }
+        val crash = IllegalStateException("boom")
+        try {
+            XlsxViewerLauncher.checkTakeoverFallback(crash, XlsxScriptCapabilities.VIEW, foreground = true)
+            fail("a plain exception is rethrown")
+        } catch (e: IllegalStateException) {
+            assertSame(crash, e)
+        }
+    }
+
+    @Test
+    fun aTakenOverSessionMustBeVisible() {
+        XlsxViewerLauncher.requireTakenOver(true, XlsxScriptCapabilities.VIEW)
+        try {
+            XlsxViewerLauncher.requireTakenOver(false, XlsxScriptCapabilities.VIEW)
+            fail("an unclaimed takeover must fail")
+        } catch (e: XlsxPluginException) {
+            assertEquals(XlsxErrorCodes.UI_REQUIRES_FOREGROUND, e.code)
+            assertEquals("xlsx.view needs AutoJs6 in the foreground to show the viewer: the plugin did not take over the visible viewer", e.error.message)
+        }
+    }
 }
