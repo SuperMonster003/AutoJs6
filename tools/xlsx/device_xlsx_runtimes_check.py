@@ -1,4 +1,4 @@
-"""Checks the xlsx module on a device from Rhino, Node.js and Bun (3-Tally Sheet roadmap P1.4, appendix B.8, Q12 / Q16 / Q25).
+"""Checks the xlsx module on a device from Rhino, Node.js and Bun (3-Tally Sheet roadmap P1.4, appendix B.8, Q12 / Q16 / Q25 / Q30 / Q31 / Q35 / Q36).
 
 Usage: py -3.12 -I tools/xlsx/device_xlsx_runtimes_check.py -s SERIAL [--parts rhino,node,bun] [--grant-storage]
        [--rows N] [--keep]
@@ -17,17 +17,25 @@ rhino: one host script (run through RunIntentActivity, the verdicts written to a
   onProgress. The viewer example is left to the viewer checks (P3.4). End to end checks of the host decisions:
   Q12 (b) header: false for csv writes and the writer (csv and xlsx), Q16 (a) save({ password: null | '' }) removing
   the encryption and save() keeping it, Q25 (b) append with layout options (styles reach only the appended rows) and
-  an existing csv refusing them with INVALID_ARGUMENT.
+  an existing csv refusing them with INVALID_ARGUMENT, Q30 (b) split with header: false (row 1 not repeated) next to
+  the default and a non-boolean header refused by the host, Q31 (c) merge with outputPassword (a string, null, '' or
+  none, which keeps the password of input 1 with a warning) and a csv target with a password refused by the host,
+  Q35 (a) selectable 'cell' and an invalid value refused before a viewer opens, Q36 (b) a second view taking over the
+  visible viewer while AutoJs6 is behind it (the first session answers SESSION_CLOSED, its close event says replaced),
+  then close({ finish: true }). The viewer steps run first, while AutoJs6 is surely in the foreground.
 node / bun: the same script in a Node project (project.json declares files and files.write) and in a Bun project
   (project.json sets bun.timeoutMs; host.xlsx with the grant xlsx.control, set for the run and restored afterwards): write a sheet of 1,000 rows with dates
   (onProgress), read it back (equal values, Date round trip), write N rows (default 100,000) through createWriter /
   addRow / close({ onProgress }) (D106, Q40), stream them back with for await over sheet.eachRow (D107), and stop a
-  callback eachRow after the third chunk; Node also calls sheetNames from a Worker. Timings are reported.
+  callback eachRow after the third chunk, then split with header: false and merge with outputPassword (Q30 (b),
+  Q31 (c)); Node also calls sheetNames from a Worker. Timings are reported.
 
-Nothing answers a dialog or taps the screen. Output: PASS / FAIL / INFO per check with the key values. The device
-directory is removed afterwards unless --keep is given.
+A plugin older than versionCode 33 (split header, merge outputPassword) or 35 (viewer takeover) ignores those keys:
+such checks are reported as INFO. Nothing answers a dialog or taps the screen (the viewer is opened and closed by the
+script). Output: PASS / FAIL / INFO per check with the key values. The device directory is removed afterwards unless
+--keep is given.
 
-zh-CN: 在设备上从 Rhino, Node.js 与 Bun 检查 xlsx 模块 (3-Tally Sheet 路线图 P1.4, 附录 B.8, Q12 / Q16 / Q25). 前提: 宿主, 3-Tally Sheet 与
+zh-CN: 在设备上从 Rhino, Node.js 与 Bun 检查 xlsx 模块 (3-Tally Sheet 路线图 P1.4, 附录 B.8, Q12 / Q16 / Q25 / Q30 / Q31 / Q35 / Q36). 前提: 宿主, 3-Tally Sheet 与
 要测的运行时都已安装 (本脚本不安装任何包), 宿主带插件的签名证书且版本满足插件的 requiresHostVersion. 宿主从 /sdcard/Download 读取脚本与数据,
 需要所有文件访问权限: --grant-storage 把宿主的 MANAGE_EXTERNAL_STORAGE 应用操作设为 allow (用于只读 AVD, 不留状态).
 rhino: 一段宿主脚本 (经 RunIntentActivity 运行, 结论写入 JSON 文件) 重放附录 B.8: 写入示例 (表头样式, 数字格式, 自动列宽, 冻结, 自动筛选,
@@ -35,11 +43,16 @@ rhino: 一段宿主脚本 (经 RunIntentActivity 运行, 结论写入 JSON 文�
 eachRow 流式读 (计时), GB18030 csv 与 sniff, convert / toCsv / mergeAsync (3-Tally Sheet P2.8, 没有该阶段的插件会拒绝, 按 INFO 报告错误码),
 encrypt 及不带密码 / 错误密码 / 正确密码读取, 带 onProgress 的 writeAsync. 查看器示例留给查看器检查 (P3.4). 宿主决定的端到端检查:
 Q12 (b) 写 csv 与写入器 (csv 与 xlsx) 的 header: false, Q16 (a) save({ password: null | '' }) 去除加密与 save() 保留加密, Q25 (b) 带版式
-选项的 append (样式只作用于追加的行) 与已有 csv 以 INVALID_ARGUMENT 拒绝版式选项.
+选项的 append (样式只作用于追加的行) 与已有 csv 以 INVALID_ARGUMENT 拒绝版式选项, Q30 (b) header 为 false 的 split (第 1 行不重复) 与默认形态对照,
+非布尔 header 由宿主拒绝, Q31 (c) 带 outputPassword 的 merge (字符串, null, '' 与不写; 不写时沿用输入 1 的密码并附警告), csv 目标带密码由宿主拒绝,
+Q35 (a) selectable 为 'cell' 以及无效值在打开查看器之前被拒绝, Q36 (b) AutoJs6 位于查看器之后时第二个 view 接管可见的查看器 (第一个会话应答
+SESSION_CLOSED, 其 close 事件的原因为 replaced), 最后 close({ finish: true }). 查看器步骤放在最前, 此时 AutoJs6 一定在前台.
 node / bun: 同一段脚本在 Node 项目 (project.json 声明 files 与 files.write) 与 Bun 项目 (project.json 设置 bun.timeoutMs; host.xlsx, 授权
 xlsx.control 只在本次运行期间设置, 结束后还原) 中运行: 写 1000 行带日期的工作表 (onProgress) 并读回 (值相等, Date 往返), 经 createWriter / addRow / close({ onProgress })
-写 N 行 (默认 10 万, D106, Q40), 用 for await 遍历 sheet.eachRow 流式读回 (D107), 回调形态的 eachRow 在第三块后停止; Node 另从 Worker
-调用 sheetNames. 报告各项耗时. 不点按, 不应答对话框. 输出每项 PASS / FAIL / INFO 与关键数值. 设备目录在结束后删除, 除非给出 --keep.
+写 N 行 (默认 10 万, D106, Q40), 用 for await 遍历 sheet.eachRow 流式读回 (D107), 回调形态的 eachRow 在第三块后停止, 然后是 header 为 false 的
+split 与带 outputPassword 的 merge (Q30 (b), Q31 (c)); Node 另从 Worker 调用 sheetNames. 报告各项耗时. 插件 versionCode 低于 33 (split header,
+merge outputPassword) 或 35 (查看器接管) 时忽略这些键, 相应检查按 INFO 报告. 不点按, 不应答对话框 (查看器由脚本打开与关闭). 输出每项 PASS / FAIL /
+INFO 与关键数值. 设备目录在结束后删除, 除非给出 --keep.
 """
 
 import argparse
@@ -63,6 +76,11 @@ BUN_GRANT = "xlsx.control"
 CONSOLE_PREFIX = re.compile(r"^\d\d:\d\d:\d\d\.\d{3}/[A-Z]: ")
 # Rejections of convert / toCsv / merge from a plugin before 3-Tally Sheet P2.8. zh-CN: P2.8 之前的插件对 convert / toCsv / merge 的拒绝.
 NOT_YET = {"UNSUPPORTED", "UNSUPPORTED_OPERATION", "NOT_IMPLEMENTED", "FEATURE_UNAVAILABLE", "INTERNAL"}
+# The first plugin versionCodes with split header / merge outputPassword (6459e4b) and the viewer takeover (01241be); an
+# older plugin ignores the keys, which is reported as INFO. zh-CN: 首个支持 split header / merge outputPassword (6459e4b) 与查看器接管
+# (01241be) 的插件 versionCode; 更早的插件忽略这些键, 按 INFO 报告.
+PLUGIN_Q30_Q31 = 33
+PLUGIN_Q36 = 35
 
 RHINO_JS = """
 var OUT = "@@OUT@@", D = "@@DATA@@";
@@ -81,6 +99,37 @@ function withBook(path, options, fn) { var wb = xlsx.open(path, options || {}); 
 files.ensureDir(D + "/x");
 
 step("available", function () { return xlsx.isAvailable(); });
+
+// Q35 (a) and Q36 (b) first, while AutoJs6 is surely in the foreground (MainActivity was just resumed): selectable values,
+// then a second view taking over the visible viewer with AutoJs6 behind it. zh-CN: Q35 (a) 与 Q36 (b) 放在最前, 此时 AutoJs6
+// 一定在前台 (刚恢复 MainActivity): selectable 的取值, 然后在 AutoJs6 位于查看器之后时由第二个 view 接管可见的查看器.
+function visibleState(session) {
+    for (var i = 0; i < 60; i++) { var s = session.state(); if (s.visible) return s; sleep(250); }
+    return session.state();
+}
+var firstView = null, secondView = null;
+step("q35Invalid", function () { return String(xlsx.view([['k', 'v'], ['a', 1]], { selectable: 'bogus' })); });
+step("q35Cell", function () {
+    firstView = xlsx.view([['k', 'v'], ['a', 1]], { title: 'Q35', selectable: 'cell' });
+    firstView.on('close', function (e) { r.q36FirstClose = { ok: true, value: { reason: e.reason } }; save(); });
+    var s = visibleState(firstView);
+    return { visible: s.visible, rows: s.rows };
+});
+step("q36Replace", function () {
+    if (!firstView) throw new Error('the first viewer session did not open');
+    secondView = xlsx.view([['x'], [1], [2]], { title: 'Q36', selectable: 'row' });
+    var s = visibleState(secondView), first = null;
+    try { first = firstView.state().visible; } catch (e) { first = brief(e).code; }
+    return { visible: s.visible, rows: s.rows, first: first };
+});
+step("q36Finish", function () {
+    var closed = [];
+    [secondView, firstView].forEach(function (session) {
+        if (!session) return;
+        try { session.close({ finish: true }); closed.push('ok'); } catch (e) { closed.push(brief(e).code); }
+    });
+    return closed;
+});
 
 var report = D + "/report.xlsx";
 step("b8Write", function () {
@@ -216,6 +265,32 @@ step("q25CsvLayout", function () {
 });
 step("q25CsvPlain", function () { xlsx.append(D + "/q25.csv", [['b', 2]]); return xlsx.read(D + "/q25.csv").length; });
 
+// Q30 (b): split with header: false (row 1 is data). zh-CN: Q30 (b): header 为 false 的 split (第 1 行是数据).
+var q30 = D + "/q30.xlsx";
+function splitSummary(res) {
+    var rows = [];
+    for (var i = 0; i < res.paths.length; i++) rows.push(xlsx.read(res.paths[i]).length);
+    return { outputs: res.paths.length, rows: rows, second: res.paths.length > 1 ? xlsx.read(res.paths[1])[0] : null };
+}
+step("q30Header", function () {
+    xlsx.write(q30, [['k', 'v'], ['a', 1], ['b', 2], ['c', 3], ['d', 4]]);
+    return splitSummary(xlsx.split(q30, D + "/q30h", { by: { rows: 2 } }));
+});
+step("q30NoHeader", function () { return splitSummary(xlsx.split(q30, D + "/q30n", { by: { rows: 2 }, header: false })); });
+step("q30Type", function () { return xlsx.split(q30, D + "/q30t", { by: { rows: 2 }, header: 'no' }).paths.length; });
+
+// Q31 (c): merge with outputPassword (input 1 is report-locked.xlsx, opened with 'open'). zh-CN: Q31 (c): 带 outputPassword 的 merge.
+function readOrCode(path, options) { try { return xlsx.read(path, options || {}).length; } catch (e) { return brief(e).code; } }
+[["q31Default", undefined], ["q31Own", 'pw2'], ["q31Null", null], ["q31Empty", '']].forEach(function (pair) {
+    step(pair[0], function () {
+        var out = D + "/" + pair[0] + ".xlsx", options = { passwords: ['open', null], sheetNames: ['L', 'P'] };
+        if (pair[1] !== undefined) options.outputPassword = pair[1];
+        var res = xlsx.merge([locked, q30], out, options);
+        return { warnings: res.warnings.length, plain: readOrCode(out), open: readOrCode(out, { password: 'open' }), pw2: readOrCode(out, { password: 'pw2' }) };
+    });
+});
+step("q31Csv", function () { return xlsx.merge([q30, q30], D + "/q31.csv", { mode: 'rows', outputPassword: 'pw2' }).format; });
+
 // Async forms last: writeAsync with onProgress, then mergeAsync from B.8. zh-CN: 最后是 Async 形态.
 var progress = 0, rowsAsync = [['id', 'value']];
 for (var i = 1; i <= 1000; i++) rowsAsync.push([i, i * 2]);
@@ -322,6 +397,22 @@ async function main() {
         } finally {
             await book.close();
         }
+    });
+    // Q30 (b) and Q31 (c) through the facade. zh-CN: 经门面的 Q30 (b) 与 Q31 (c).
+    const q30 = D + "/rt-q30.xlsx";
+    await attempt("splitNoHeader", async () => {
+        await xlsx.write(q30, [["k", "v"], ["a", 1], ["b", 2], ["c", 3], ["d", 4]]);
+        const r = await xlsx.split(q30, D + "/rt-q30", { by: { rows: 2 }, header: false });
+        const counts = [];
+        for (const p of r.paths) counts.push((await xlsx.read(p)).length);
+        return { outputs: r.paths.length, rows: counts, second: r.paths.length > 1 ? (await xlsx.read(r.paths[1]))[0] : null };
+    });
+    await attempt("mergeOutputPassword", async () => {
+        const out = D + "/rt-q31.xlsx";
+        const r = await xlsx.merge([q30, q30], out, { sheetNames: ["A", "B"], outputPassword: "pw2" });
+        let plain;
+        try { plain = (await xlsx.read(out)).length; } catch (e) { plain = brief(e).code; }
+        return { warnings: r.warnings.length, plain, pw2: (await xlsx.read(out, { password: "pw2" })).length };
     });
 }
 """
@@ -546,17 +637,18 @@ def value_of(entry):
 def brief(entry, limit=220):
     if not entry:
         return "missing"
+    took = f" ({entry.get('ms')} ms)" if entry.get("ms") is not None else ""
     if entry.get("ok"):
-        return f"{json.dumps(entry.get('value'), ensure_ascii=False)[:limit]} ({entry.get('ms')} ms)"
+        return f"{json.dumps(entry.get('value'), ensure_ascii=False)[:limit]}{took}"
     error = entry.get("error") or {}
-    return f"rejected {error.get('code')}: {str(error.get('message'))[:120]} ({entry.get('ms')} ms)"
+    return f"rejected {error.get('code')}: {str(error.get('message'))[:120]}{took}"
 
 
 def check(name, condition, entry, extra=""):
     report("PASS" if condition else "FAIL", name, (extra + "; " if extra else "") + brief(entry))
 
 
-def judge_rhino(steps, finished, rows):
+def judge_rhino(steps, finished, rows, plugin):
     p = "rhino"
     if not steps:
         report("FAIL", f"{p}.run", "no result file")
@@ -626,9 +718,49 @@ def judge_rhino(steps, finished, rows):
           "styles.body only on the appended rows (style ids)")
     check(f"{p}.q25.csvLayout", code_of(g("q25CsvLayout")) == "INVALID_ARGUMENT", g("q25CsvLayout"))
     check(f"{p}.q25.csvPlain", value_of(g("q25CsvPlain")) == 3, g("q25CsvPlain"))
+    # Host argument checks need no plugin support. zh-CN: 宿主的参数检查不依赖插件.
+    check(f"{p}.q35.invalid", code_of(g("q35Invalid")) == "INVALID_ARGUMENT", g("q35Invalid"), "selectable 'bogus' rejected before a viewer opens")
+    check(f"{p}.q30.type", code_of(g("q30Type")) == "INVALID_ARGUMENT", g("q30Type"), "header: 'no' rejected by the host")
+    check(f"{p}.q31.csv", code_of(g("q31Csv")) == "INVALID_ARGUMENT", g("q31Csv"), "csv target with outputPassword rejected by the host")
+    # Viewer: Q35 (a) 'cell', Q36 (b) takeover. zh-CN: 查看器: Q35 (a) 'cell', Q36 (b) 接管.
+    v = value_of(g("q35Cell")) or {}
+    check(f"{p}.q35.cell", v.get("visible") is True and v.get("rows") == 2, g("q35Cell"), "selectable 'cell' accepted, the viewer shows 2 rows")
+    v = value_of(g("q36Replace")) or {}
+    taken = v.get("visible") is True and v.get("rows") == 3 and v.get("first") == "SESSION_CLOSED"
+    gated(f"{p}.q36.replace", taken, g("q36Replace"), plugin, PLUGIN_Q36,
+          "the second view took over the visible viewer (3 rows), the first session answers SESSION_CLOSED")
+    reason = (value_of(g("q36FirstClose")) or {}).get("reason")
+    gated(f"{p}.q36.closeEvent", reason == "replaced", g("q36FirstClose"), plugin, PLUGIN_Q36, "close event of the first session")
+    check(f"{p}.q36.finish", bool(value_of(g("q36Finish"))) and value_of(g("q36Finish"))[0] == "ok", g("q36Finish"), "close({ finish: true })")
+    # Q30 (b)
+    v = value_of(g("q30Header")) or {}
+    check(f"{p}.q30.header", v.get("outputs") == 2 and v.get("rows") == [3, 3] and (v.get("second") or [None])[0] == "k", g("q30Header"),
+          "row 1 repeated on every output (Q30 (a))")
+    v = value_of(g("q30NoHeader")) or {}
+    gated(f"{p}.q30.noHeader", v.get("outputs") == 3 and v.get("rows") == [2, 2, 1] and (v.get("second") or [None])[0] == "b",
+          g("q30NoHeader"), plugin, PLUGIN_Q30_Q31, "header: false, ceil(5 / 2) outputs, row 1 not repeated")
+    # Q31 (c)
+    v = value_of(g("q31Default")) or {}
+    check(f"{p}.q31.default", v.get("warnings", 0) >= 1 and v.get("plain") == "PASSWORD_REQUIRED" and isinstance(v.get("open"), int),
+          g("q31Default"), "no outputPassword: the password of input 1 with a warning (Q31 (a))")
+    v = value_of(g("q31Own")) or {}
+    gated(f"{p}.q31.own", v.get("warnings") == 0 and v.get("plain") == "PASSWORD_REQUIRED" and v.get("open") == "WRONG_PASSWORD"
+          and isinstance(v.get("pw2"), int), g("q31Own"), plugin, PLUGIN_Q30_Q31, "outputPassword 'pw2' encrypts without a warning")
+    for name in ("q31Null", "q31Empty"):
+        v = value_of(g(name)) or {}
+        gated(f"{p}.q31.{name[3:].lower()}", v.get("warnings") == 0 and isinstance(v.get("plain"), int), g(name), plugin, PLUGIN_Q30_Q31,
+              "plain output without a warning")
 
 
-def judge_runtime(runtime, steps, rows):
+def gated(name, condition, entry, plugin, needed, extra=""):
+    """A check of a plugin feature: INFO instead of FAIL when the installed plugin predates it (versionCode below [needed])."""
+    if not condition and plugin is not None and plugin < needed:
+        report("INFO", name, f"plugin versionCode {plugin} < {needed}, not in this build; " + brief(entry))
+    else:
+        check(name, condition, entry, extra)
+
+
+def judge_runtime(runtime, steps, rows, plugin):
     p = runtime
     if not steps:
         report("FAIL", f"{p}.run", "no console output")
@@ -655,6 +787,12 @@ def judge_runtime(runtime, steps, rows):
     check(f"{p}.readStream", v.get("total") == rows + 1, g("readStream"), "for await over eachRow")
     v = value_of(g("eachRowStop")) or {}
     check(f"{p}.eachRowStop", v.get("calls") == 3 and v.get("delivered") == 3000, g("eachRowStop"), "callback returns false on the third chunk")
+    v = value_of(g("splitNoHeader")) or {}
+    gated(f"{p}.q30.noHeader", v.get("outputs") == 3 and v.get("rows") == [2, 2, 1] and (v.get("second") or [None])[0] == "b",
+          g("splitNoHeader"), plugin, PLUGIN_Q30_Q31, "split header: false through the facade")
+    v = value_of(g("mergeOutputPassword")) or {}
+    gated(f"{p}.q31.own", v.get("warnings") == 0 and v.get("plain") == "PASSWORD_REQUIRED" and v.get("pw2") == 5,
+          g("mergeOutputPassword"), plugin, PLUGIN_Q30_Q31, "merge outputPassword through the facade")
     if runtime == "node":
         v = value_of(g("worker")) or {}
         check(f"{p}.worker", v.get("ok") is True and v.get("v") == ["Data"], g("worker"), "sheetNames from a Worker")
@@ -674,7 +812,8 @@ def main():
     args = parser.parse_args()
     serial = args.serial
     report("INFO", "host", f"versionCode {installed_version(serial, HOST)}")
-    report("INFO", "plugin", f"versionCode {installed_version(serial, PLUGIN)}")
+    plugin = installed_version(serial, PLUGIN)
+    report("INFO", "plugin", f"versionCode {plugin}")
     if args.grant_storage:
         adb(serial, "shell", "appops", "set", HOST, "MANAGE_EXTERNAL_STORAGE", "allow", check=False)
     adb(serial, "shell", f"rm -rf '{REMOTE}'; mkdir -p '{DATA}'", check=False)
@@ -685,7 +824,7 @@ def main():
                 script = fill(RHINO_JS, OUT=out, DATA=f"{DATA}/rhino", RHINO_ROWS=args.rhino_rows)
                 foreground(serial, stop=True)
                 steps, finished = run_host_script(serial, script, f"{REMOTE}/rhino-check.js", out, args.wait)
-                judge_rhino(steps, finished, args.rhino_rows)
+                judge_rhino(steps, finished, args.rhino_rows, plugin)
                 continue
             version = installed_version(serial, RUNTIMES[part])
             if version is None:
@@ -697,7 +836,7 @@ def main():
                 continue
             try:
                 adb(serial, "shell", "mkdir", "-p", DATA, check=False)
-                judge_runtime(part, run_runtime(serial, part, uuid.uuid4().hex[:8], args.rows, args.wait), args.rows)
+                judge_runtime(part, run_runtime(serial, part, uuid.uuid4().hex[:8], args.rows, args.wait), args.rows, plugin)
             finally:
                 if saved is not None:
                     set_bun_grant(serial, saved)
