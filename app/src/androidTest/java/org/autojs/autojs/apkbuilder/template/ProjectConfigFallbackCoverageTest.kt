@@ -16,29 +16,50 @@ import java.lang.reflect.InvocationTargetException
 
 /**
  * Coverage of the regex fallback parser (`ProjectConfig.tryReadCrucialData`) compared with the Gson path
- * (docs/issues/ROADMAP.md P8.1, decisions D9 / D10 / D11).
+ * (docs/issues/ROADMAP.md P8.1 and P9.1, decisions D9 - D11 and D13 - D15).
  *
  * Groups:
  * - g: the 18 top-level aliases that the fallback parser lacked before P8.2 (D9), each read from the same input by Gson and by the fallback,
  *      the fields must be the same and the alias must be kept when written back.
  * - h: canonical keys `id`, `number`, `time` of the `build` section (and its alias `buildInfo`), which the fallback parser lacked before P8.2 (D10),
- *      and the 6 aliases `buildId`, `build_id` etc. as the control.
+ *      and the 6 aliases `buildId`, `build_id` etc. as the control. The section is looked up by the name written in the input
+ *      (the fallback parser wrote `buildInfo` back as `build` before P9.2, D13).
  * - i: counter examples, inputs whose `node`, `bun` and `agent` sections, nested objects or string values contain the same key names (D10 / D11);
  *      plus a list whose strings contain commas (P8.2 reads list values in one pass);
  *      all fields read by the fallback parser must equal those read by Gson from the same input (or from the input completed with the missing brackets).
- * - p: performance, about 1 MB of input (a `node` section, and an `assets` list); the time of each read is written to `files/issue596-p8-perf/` of the target app.
+ * - j: sections written with an alias of their name (`launch`, `buildInfo`, with case and underscore variants), which the fallback parser
+ *      wrote back with the canonical name before P9.2 (D13); the canonical names and an alias followed by the canonical name as the control.
+ * - k: escapes in string values and list items (quotes, backslashes, control characters, Unicode escapes), which the fallback parser kept
+ *      as written before P9.2 (D14); escapes that Gson rejects, kept as written, as the control.
+ * - l: single-quoted keys and values, which the fallback parser did not read before P9.2, and brackets or keys inside single-quoted strings (D15);
+ *      an apostrophe inside an unquoted literal, an unclosed single quote and single-quoted keys inside a double-quoted string or a comment as the control.
+ * - m: combinations of D13, D14 and D15.
+ *      Groups j - m compare all fields read by the fallback parser with those read by Gson, and the JSON saved by both paths with the keys sorted
+ *      (the sections `node`, `bun` and `agent`, which only Gson reads, left out); where the input names a section with an alias,
+ *      the saved JSON must keep that name at the top level.
+ * - p: performance, about 1 MB of input (a `node` section, an `assets` list, a double-quoted string with escapes and a single-quoted string);
+ *      the time of each read is written to `files/issue596-p8-perf/` of the target app.
  *
  * zh-CN:
  *
- * 正则兜底解析 (`ProjectConfig.tryReadCrucialData`) 与 Gson 路径的对照覆盖 (docs/issues/ROADMAP.md P8.1, 决定 D9 / D10 / D11).
+ * 正则兜底解析 (`ProjectConfig.tryReadCrucialData`) 与 Gson 路径的对照覆盖 (docs/issues/ROADMAP.md P8.1 与 P9.1, 决定 D9 - D11 与 D13 - D15).
  *
  * 分组:
  * - g: P8.2 之前兜底解析缺少的 18 个顶层别名 (D9), 同一输入分别经 Gson 与兜底读取, 字段应相同, 写回时应保留别名.
  * - h: `build` 段 (及其别名 `buildInfo`) 的规范键 `id`, `number`, `time`, P8.2 之前兜底解析缺少 (D10),
- *      另有 `buildId`, `build_id` 等 6 个别名作对照.
+ *      另有 `buildId`, `build_id` 等 6 个别名作对照. 按输入里写的段名取段 (P9.2 之前兜底把 `buildInfo` 写回为 `build`, D13).
  * - i: 反例, `node`, `bun`, `agent` 三段, 嵌套对象或字符串值里含同名键的输入 (D10 / D11);
  *      另有字符串内含逗号的列表 (P8.2 起列表值一遍读出); 兜底读到的全部字段应与 Gson 从同一输入 (或补齐缺失括号后的输入) 读到的相同.
- * - p: 性能, 约 1 MB 的输入 (`node` 段, 以及 `assets` 列表); 每次读取的耗时写入目标应用的 `files/issue596-p8-perf/`.
+ * - j: 用段名别名 (`launch`, `buildInfo`, 及其大小写与下划线变体) 写的段, P9.2 之前兜底写回时改为规范名 (D13);
+ *      规范名, 以及别名之后跟规范名的输入作对照.
+ * - k: 字符串值与列表项里的转义 (引号, 反斜杠, 控制字符, Unicode 转义), P9.2 之前兜底原样保留 (D14);
+ *      Gson 会拒绝, 兜底原样保留的转义作对照.
+ * - l: 单引号写的键与值 (P9.2 之前兜底不读), 以及单引号字符串里的括号或键 (D15);
+ *      未加引号字面量中间的撇号, 没有闭引号的单引号, 双引号字符串或注释里单引号写的键作对照.
+ * - m: D13, D14, D15 的组合.
+ *      j - m 组比较兜底与 Gson 读到的全部字段, 以及两条路径保存的 JSON (按键排序, 去掉只有 Gson 读取的 `node`, `bun`, `agent` 三段);
+ *      输入用别名写段名时, 保存的 JSON 应在顶层保留该写法.
+ * - p: 性能, 约 1 MB 的输入 (`node` 段, `assets` 列表, 含转义的双引号字符串, 单引号字符串); 每次读取的耗时写入目标应用的 `files/issue596-p8-perf/`.
  */
 @RunWith(Parameterized::class)
 class ProjectConfigFallbackCoverageTest(private val case: Case) {
@@ -57,6 +78,9 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
         val key: String? = null,
         val canonicalKey: String? = null,
         val section: String? = null,
+        // Groups j - m: top-level section keys written in the input with their canonical key, checked in the saved JSON.
+        // zh-CN: j - m 组: 输入中写的顶层段名及其规范名, 在保存的 JSON 中检查.
+        val sections: List<Pair<String, String>> = emptyList(),
     ) {
         val id get() = "$group-$label"
 
@@ -72,6 +96,7 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
         when (case.group) {
             "g", "h" -> verifyKeyRoundTrip()
             "i" -> verifySnapshot(readWithFallbackParser(case.input))
+            "j", "k", "l", "m" -> verifyAgainstGson()
             "p" -> verifyPerformance()
             else -> throw IllegalArgumentException("Unknown group: ${case.group}")
         }
@@ -113,6 +138,25 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
         assertTrue("fields read by the fallback parser differ from Gson: $differences", differences.isEmpty())
     }
 
+    private fun verifyAgainstGson() {
+        val viaGson = readWithGson(case.reference)
+        val viaFallback = readWithFallbackParser(case.input)
+        verifySnapshot(viaFallback, viaGson)
+
+        // Saved with the same keys and JSON values as the Gson path saves (in any key order).
+        // zh-CN: 保存的键与 JSON 值与 Gson 路径保存的相同 (键序不限).
+        val savedViaGson = withoutSkippedSections(JSONObject(viaGson.toJson(true)))
+        val savedViaFallback = withoutSkippedSections(JSONObject(viaFallback.toJson(true)))
+        assertEquals("fallback save: saved JSON (keys sorted)", canonical(savedViaGson), canonical(savedViaFallback))
+        val keys = savedViaFallback.keys().asSequence().toList()
+        case.sections.forEach { (key, canonicalKey) ->
+            assertTrue("fallback save: section key \"$key\" is kept, got $keys", savedViaFallback.has(key))
+            if (key != canonicalKey) {
+                assertFalse("fallback save: canonical key \"$canonicalKey\" is not added, got $keys", savedViaFallback.has(canonicalKey))
+            }
+        }
+    }
+
     private fun verifyPerformance() {
         val gsonStart = System.nanoTime()
         val viaGson = readWithGson(case.reference)
@@ -140,11 +184,11 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
         assertTrue("median time of the fallback parser $median ms exceeds $PERFORMANCE_LIMIT_MS ms", median < PERFORMANCE_LIMIT_MS)
     }
 
-    private fun holderOf(saved: JSONObject): JSONObject = when (case.section) {
+    // The section is looked up by the name written in the input, which both paths keep since P9.2 (D13).
+    // zh-CN: 按输入里写的段名取段, P9.2 起两条路径都保留该写法 (D13).
+    private fun holderOf(saved: JSONObject): JSONObject = when (val section = case.section) {
         null -> saved
-        // The fallback parser writes the section back as "build" even if it was "buildInfo" (registered as Q12).
-        // zh-CN: 兜底解析把该段写回为 "build", 即使原为 "buildInfo" (登记为 Q12).
-        else -> saved.optJSONObject(case.section) ?: saved.getJSONObject("build")
+        else -> saved.optJSONObject(section) ?: throw AssertionError("section \"$section\" is not saved, got ${saved.keys().asSequence().toList()}")
     }
 
     private fun writePerformanceEvidence(content: String) {
@@ -217,7 +261,7 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
             } + BUILD_ALIASES.map { (key, canonical, value) ->
                 Case("h", "build-$key", project(BASE + ("build" to "{${q(key)}: $value}")), key = key, canonicalKey = canonical, section = "build")
             }
-            return g + h + counterExamples() + performanceCases()
+            return g + h + counterExamples() + sectionNameCases() + escapeCases() + singleQuoteCases() + combinationCases() + performanceCases()
         }
 
         private fun counterExamples(): List<Case> {
@@ -342,6 +386,204 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
             )
         }
 
+        // Group j (D13): sections written with an alias of their name.
+        // zh-CN: j 组 (D13): 用段名别名写的段.
+        private fun sectionNameCases(): List<Case> {
+            val launch = """{"hideLogs": true, "slug": "P9 slug"}"""
+            val build = """{"id": "p9-build", "number": 9, "time": 10}"""
+            // Label, key written in the input, canonical key.
+            // zh-CN: 标签, 输入中写的键, 规范键.
+            val aliases = listOf(
+                Triple("launch", "launch", "launchConfig"),
+                Triple("Launch-capitalized", "Launch", "launchConfig"),
+                Triple("launch_config", "launch_config", "launchConfig"),
+                Triple("LaunchConfig-capitalized", "LaunchConfig", "launchConfig"),
+                Triple("buildInfo", "buildInfo", "build"),
+                Triple("build_info", "build_info", "build"),
+                Triple("BUILD-upper-case", "BUILD", "build"),
+            )
+            return aliases.map { (label, key, canonicalKey) ->
+                Case("j", label, project(BASE + (key to if (canonicalKey == "build") build else launch)), sections = listOf(key to canonicalKey))
+            } + listOf(
+                Case("j", "launch-and-buildInfo", project(BASE + ("launch" to launch) + ("buildInfo" to build)),
+                    sections = listOf("launch" to "launchConfig", "buildInfo" to "build")),
+                // Of two keys for one section Gson takes the last one, and so does the fallback parser; both sections have the same keys, so that the values agree.
+                // zh-CN: 同一段有两个键时 Gson 取后一个, 兜底解析也是; 两段的键相同, 使读出的值也一致.
+                Case("j", "launchConfig-then-launch",
+                    project(BASE + ("launchConfig" to """{"hideLogs": true, "slug": "first"}""") + ("launch" to """{"hideLogs": false, "slug": "second"}""")),
+                    sections = listOf("launch" to "launchConfig")),
+                // Gson keeps the key of a section whose value is null (or not an object) as well.
+                // zh-CN: 段的值为 null (或不是对象) 时, Gson 同样保留其键.
+                Case("j", "launch-null", project(BASE + ("launch" to "null")), sections = listOf("launch" to "launchConfig")),
+                // Controls, passing before and after P9.2: the canonical names, and an alias followed by the canonical name.
+                // zh-CN: 对照, P9.2 前后都通过: 规范名, 以及别名之后跟规范名.
+                Case("j", "canonical-launchConfig", project(BASE + ("launchConfig" to launch)), sections = listOf("launchConfig" to "launchConfig")),
+                Case("j", "canonical-build", project(BASE + ("build" to build)), sections = listOf("build" to "build")),
+                Case("j", "launch-then-launchConfig",
+                    project(BASE + ("launch" to """{"hideLogs": false, "slug": "first"}""") + ("launchConfig" to """{"hideLogs": true, "slug": "second"}""")),
+                    sections = listOf("launchConfig" to "launchConfig")),
+            )
+        }
+
+        // Group k (D14): escapes in string values and list items.
+        // zh-CN: k 组 (D14): 字符串值与列表项里的转义.
+        private fun escapeCases(): List<Case> {
+            val b = BACKSLASH
+            return listOf(
+                Case("k", "quote-and-backslash-in-name", project(replaced(BASE, "name", q("""P9 \"Quoted\" C:\\dir""")))),
+                // The old pattern required the closing quote not to follow a backslash, so it read past a value ending with an escaped backslash.
+                // zh-CN: 旧模式要求闭引号前不是反斜杠, 所以以转义反斜杠结尾的值会被读过头.
+                Case("k", "value-ending-with-backslash", project(BASE.filter { it.first != "main" } + ("icon" to q("""images\\""")) + ("main" to q("p9-main.js")))),
+                Case("k", "control-escapes-in-slug", project(BASE + ("launchConfig" to """{"slug": "P9\nslug\twith\bcontrol\fchars\r"}"""))),
+                Case("k", "slash-and-apostrophe-in-main", project(replaced(BASE, "main", q("""scripts\/p9\'s.js""")))),
+                Case("k", "unicode-escapes-in-name-and-versionName", project(
+                    replaced(replaced(BASE, "name", q("P9 ${u("00e9")}${u("4E2D")} ${u("d83d")}${u("de00")}")), "versionName", q("9.${u("0031")}.0"))
+                )),
+                // A backslash followed by a line feed, which Gson accepts in lenient mode.
+                // zh-CN: 反斜杠后跟换行, Gson 在宽松模式下接受.
+                Case("k", "backslash-newline-in-name", project(replaced(BASE, "name", q("P9 line 1$b\nline 2")))),
+                Case("k", "escapes-in-lists", project(
+                    BASE + ("assets" to """["assets/a\"b.js", "assets\\c.js", "assets\/d.js"]""") + ("excludeDirs" to "[${q("tmp-${u("4e2d")}")}, ${q("""old\tdir""")}]")
+                )),
+                Case("k", "tab-in-build-id", project(BASE + ("build" to """{"id": "p9\tbuild", "number": 9}"""))),
+                // Control (T25), passing before and after P9.2: escapes that Gson rejects are kept as written; the reference writes those backslashes escaped.
+                // zh-CN: 对照 (T25), P9.2 前后都通过: Gson 会拒绝的转义原样保留; 参照文本把这些反斜杠写成转义形式.
+                Case("k", "unknown-escapes-kept",
+                    project(replaced(BASE, "name", q("""P9 \x name""")) + ("icon" to q("img${b}u12G4.png"))),
+                    reference = project(replaced(BASE, "name", q("""P9 \\x name""")) + ("icon" to q("img$b${b}u12G4.png")))),
+            )
+        }
+
+        // Group l (D15): single-quoted keys and values.
+        // zh-CN: l 组 (D15): 单引号写的键与值.
+        private fun singleQuoteCases(): List<Case> {
+            val base = body(BASE)
+            val baseWithoutVersionName = body(BASE.filter { it.first != "versionName" })
+            val singleQuotedBase = listOf(
+                "name" to sq("P9 Single"),
+                "packageName" to sq("org.autojs.test.p9.single"),
+                "versionName" to sq("1.0.9"),
+                "versionCode" to "9",
+                "main" to sq("single.js"),
+            ).joinToString(",\n", "{\n", "\n}") { (key, value) -> "  ${sq(key)}: $value" }
+            val withComment = { comment: String ->
+                """{
+                |$baseWithoutVersionName,
+                |  "comment": $comment,
+                |  "version": "9.4.0"
+                |}""".trimMargin()
+            }
+            return listOf(
+                Case("l", "single-quoted-base", singleQuotedBase),
+                Case("l", "mixed-quotes", """{
+                    |  "name": 'P9 Mixed',
+                    |  'packageName': "org.autojs.test.p9.mixed",
+                    |  'versionName': '1.2.0',
+                    |  "versionCode": '3',
+                    |  'main': "mixed.js",
+                    |  'launchConfig': {'hideLogs': true, "splashVisible": false, 'runOnBoot': true}
+                    |}""".trimMargin()),
+                Case("l", "single-quoted-lists", """{
+                    |$base,
+                    |  'assets': ['assets/a.js', "assets/b.js"],
+                    |  "abis": ['arm64-v8a'],
+                    |  'permissions': ['android.permission.INTERNET', 'android.permission.VIBRATE']
+                    |}""".trimMargin()),
+                // Brackets inside a single-quoted string do not count, so the generic word after it is still at the top level.
+                // zh-CN: 单引号字符串里的括号不计入, 其后的通用词仍在顶层.
+                Case("l", "brackets-in-single-quoted-string", withComment("'} ] { node: { ['")),
+                // ... and the node section after it is still at the top level, so it is skipped.
+                // zh-CN: ... 其后的 node 段也仍在顶层, 所以被剔除.
+                Case("l", "brackets-in-single-quoted-string-before-node", """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  "comment": '{ [',
+                    |  "node": {"backend": "bundled", "permissions": ["fs.read"]}
+                    |}""".trimMargin()),
+                Case("l", "double-quoted-keys-in-single-quoted-string", """{
+                    |$base,
+                    |  "comment": '{"name": "Inner Name", "main": "inner.js"}'
+                    |}""".trimMargin()),
+                Case("l", "single-quoted-node-section", """{
+                    |$base,
+                    |  "permissions": ["android.permission.INTERNET"],
+                    |  'node': {"backend": "bundled", "permissions": ["fs.read"], 'version': '9.9.9'}
+                    |}""".trimMargin()),
+                Case("l", "single-quoted-generic-words-at-top-level", """{
+                    |${body(BASE.filter { it.first != "versionName" && it.first != "packageName" })},
+                    |  'version': '9.2.0',
+                    |  'package': 'org.autojs.test.p9.generic',
+                    |  'signature': 'V2 + V3',
+                    |  'ignore': ['p9-ignore'],
+                    |  'feature': ['continuation']
+                    |}""".trimMargin()),
+                Case("l", "single-quoted-build-section", """{
+                    |$base,
+                    |  'build': {"id": "p9-build", 'number': 9, "time": 10}
+                    |}""".trimMargin()),
+                // Controls, passing before and after P9.2.
+                // zh-CN: 对照, P9.2 前后都通过.
+                Case("l", "single-quoted-generic-words-in-launchConfig", """{
+                    |$base,
+                    |  "launchConfig": {"hideLogs": true, 'version': '9.9.9', 'package': 'org.example.section', 'signature': 'V1'}
+                    |}""".trimMargin()),
+                // An apostrophe inside an unquoted literal (which Gson accepts in lenient mode) does not start a string (T26).
+                // zh-CN: 未加引号字面量 (Gson 宽松模式接受) 中间的撇号不开始字符串 (T26).
+                Case("l", "apostrophe-in-unquoted-literal", """{
+                    |${body(BASE.filter { it.first != "name" })},
+                    |  "comment": Tom's,
+                    |  "name": "P9 Name",
+                    |  "note": 'x'
+                    |}""".trimMargin()),
+                // A single quote without a closing one does not start a string either (T26); Gson rejects it, so the reference has a double-quoted string instead.
+                // zh-CN: 没有闭引号的单引号也不开始字符串 (T26); Gson 不接受它, 所以参照文本改用双引号字符串.
+                Case("l", "unclosed-single-quote", withComment("'oops"), reference = withComment(q("oops"))),
+                // Single-quoted keys inside a double-quoted string or a comment are not keys (T27).
+                // zh-CN: 双引号字符串或注释里单引号写的键不是键 (T27).
+                Case("l", "single-quoted-keys-in-double-quoted-string", """{
+                    |$base,
+                    |  "comment": "'name': 'Wrong', 'version': '0.0.0', 'main': 'wrong.js'"
+                    |}""".trimMargin()),
+                Case("l", "single-quoted-keys-in-comments", """{
+                    |$base
+                    |  // 'name': 'Wrong Line'
+                    |  /* 'main': 'wrong.js' */
+                    |  # 'versionName': '0.0.0'
+                    |}""".trimMargin()),
+            )
+        }
+
+        // Group m: combinations of D13, D14 and D15.
+        // zh-CN: m 组: D13, D14, D15 的组合.
+        private fun combinationCases(): List<Case> {
+            val base = body(BASE)
+            return listOf(
+                Case("m", "escaped-apostrophe-in-single-quoted-name", project(replaced(BASE, "name", """'it\'s P9'"""))),
+                Case("m", "double-quotes-in-single-quoted-name", project(replaced(BASE, "name", """'say "hi"'"""))),
+                Case("m", "single-quoted-launch-alias-with-escapes", """{
+                    |$base,
+                    |  'launch': {'hideLogs': true, 'slug': 'P9 \"slug\"\tx'}
+                    |}""".trimMargin(), sections = listOf("launch" to "launchConfig")),
+                Case("m", "single-quoted-buildInfo-with-tab", """{
+                    |$base,
+                    |  'buildInfo': {'id': 'p9\tbuild', 'number': 9}
+                    |}""".trimMargin(), sections = listOf("buildInfo" to "build")),
+                Case("m", "escapes-in-single-quoted-list", """{
+                    |$base,
+                    |  'assets': ['assets/a\'b.js', 'assets\\c.js', "assets/e\"f.js"]
+                    |}""".trimMargin()),
+                Case("m", "escaped-apostrophe-and-brackets-in-single-quoted-string", """{
+                    |${body(BASE.filter { it.first != "versionName" })},
+                    |  "comment": 'it\'s } ] { [',
+                    |  "version": "9.3.0"
+                    |}""".trimMargin()),
+                Case("m", "unicode-in-single-quoted-icon", """{
+                    |$base,
+                    |  'icon': 'images/${u("4e2d")}.png'
+                    |}""".trimMargin()),
+            )
+        }
+
         private fun performanceCases(): List<Case> {
             // About 1 MB of node section, with a missing comma inside so that the text is not valid JSON.
             // zh-CN: 约 1 MB 的 node 段, 内部缺一个逗号, 使文本不是合法 JSON.
@@ -373,13 +615,53 @@ class ProjectConfigFallbackCoverageTest(private val case: Case) {
                 length += asset.length + 2
             }
             val assetsProject = project(BASE + ("assets" to assets.joinToString(", ", "[", "]")))
+
+            // About 1 MB of double-quoted name with escaped quotes and backslashes (D14),
+            // and of single-quoted name with escaped apostrophes, double quotes and brackets (D15).
+            // zh-CN: 约 1 MB 的双引号 name, 含转义的引号与反斜杠 (D14); 以及约 1 MB 的单引号 name, 含转义的撇号, 双引号与括号 (D15).
+            val escapedName = buildString { while (this.length < ONE_MB) append("""ab\"cd\\ef """) }
+            val singleQuotedName = buildString { while (this.length < ONE_MB) append("""it\'s {p9} [x] "y" """) }
             return listOf(
                 Case("p", "node-section-1mb", nodeInput, reference = nodeReference),
                 Case("p", "assets-1mb", assetsProject),
+                Case("p", "escaped-string-1mb", project(replaced(BASE, "name", q(escapedName)))),
+                Case("p", "single-quoted-string-1mb", project(replaced(BASE, "name", sq(singleQuotedName)))),
             )
         }
 
+        // A backslash, given by its code so that no tool handling this file turns the escape sequences of the inputs into characters.
+        // zh-CN: 反斜杠, 以字符码给出, 使处理本文件的工具不会把输入里的转义序列变成字符.
+        private val BACKSLASH = 92.toChar()
+
+        private val SKIPPED_SECTIONS = setOf("node", "bun", "agent")
+
+        // A Unicode escape of JSON: a backslash, the letter u and 4 hexadecimal digits.
+        // zh-CN: JSON 的 Unicode 转义: 反斜杠, 字母 u 与 4 位十六进制数.
+        private fun u(hex: String) = "${BACKSLASH}u$hex"
+
         private fun q(value: String) = "\"$value\""
+
+        private fun sq(value: String) = "'$value'"
+
+        private fun body(entries: List<Pair<String, String>>) = entries.joinToString(",\n") { (key, value) -> "  ${q(key)}: $value" }
+
+        private fun replaced(entries: List<Pair<String, String>>, key: String, value: String) = entries.map { if (it.first == key) key to value else it }
+
+        // A JSON value as text with the keys of each object sorted, so that the comparison does not depend on the key order
+        // (a key renamed on saving moves to the end of its object).
+        // zh-CN: JSON 值的文本形式, 各对象的键排序, 使比较不依赖键序 (保存时改名的键移到所在对象末尾).
+        private fun canonical(value: Any?): String = when (value) {
+            is JSONObject -> value.keys().asSequence().sorted().joinToString(",", "{", "}") { "${JSONObject.quote(it)}:${canonical(value.get(it))}" }
+            is JSONArray -> (0 until value.length()).joinToString(",", "[", "]") { canonical(value.get(it)) }
+            is String -> JSONObject.quote(value)
+            else -> value.toString()
+        }
+
+        // The sections node, bun and agent are read only by Gson (the fallback parser skips them, D11), so they are left out of the comparison.
+        // zh-CN: node, bun, agent 三段只有 Gson 读取 (兜底解析跳过它们, D11), 所以不参与比较.
+        private fun withoutSkippedSections(saved: JSONObject): JSONObject = saved.apply {
+            keys().asSequence().toList().filter { key -> key.filter { it.isLetterOrDigit() }.lowercase() in SKIPPED_SECTIONS }.forEach { remove(it) }
+        }
 
         // Long lists are shortened to their size and both ends, so that the failure message stays readable.
         // zh-CN: 长列表缩写为元素数与首尾元素, 使失败消息保持可读.
