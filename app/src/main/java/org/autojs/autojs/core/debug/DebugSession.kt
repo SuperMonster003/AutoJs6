@@ -75,6 +75,49 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
 
     fun stackTrace(threadId: Int) = target.stackTrace(this, threadId)
 
+    /**
+     * A page of the frames of a stopped thread (DAP `stackTrace`, P1.5): [levels] frames from [startFrame], 0 for a page of
+     * [DebugInspector.MAX_FRAMES]; with [justMyCode] the frames of internal sources are left out, except the one it stopped in.
+     * Frame ids hold until the thread continues.
+     * zh-CN: 已停下线程的一页帧 (DAP `stackTrace`, P1.5): 从 [startFrame] 起的 [levels] 个帧, 0 表示一页 [DebugInspector.MAX_FRAMES] 个; [justMyCode] 时省略内部源的帧,
+     * 停下所在的帧除外. 帧 id 在线程继续之前有效.
+     */
+    fun stackFrames(threadId: Int, startFrame: Int = 0, levels: Int = 0): DebugStackPage = target.stackFrames(this, threadId, startFrame, levels)
+
+    /** The scopes of a frame (DAP `scopes`): locals, closure when there is one, global. zh-CN: 帧的作用域 (DAP `scopes`): 局部, 有闭包时的闭包, 全局. */
+    fun scopes(frameId: Int): List<DebugScopeInfo> = target.scopes(this, frameId)
+
+    /**
+     * The variables of a scope or the children of a value (DAP `variables`): [count] from [start], 0 for a page of
+     * [DebugInspector.MAX_PAGE]; named children come before indexed ones when [filter] is null.
+     * zh-CN: 作用域的变量或值的子项 (DAP `variables`): 从 [start] 起的 [count] 个, 0 表示一页 [DebugInspector.MAX_PAGE] 个; [filter] 为 null 时具名子项在下标子项之前.
+     */
+    fun variables(variablesReference: Int, filter: VariablesFilter? = null, start: Int = 0, count: Int = 0): List<DebugVariable> =
+        target.variables(this, variablesReference, filter, start, count)
+
+    /**
+     * Sets a variable of a scope or a child of a value to the value of the expression [value], evaluated in its frame (DAP
+     * `setVariable`); returns the variable read back.
+     * zh-CN: 把作用域的变量或值的子项设为表达式 [value] 的值 (在其帧中求值, DAP `setVariable`); 返回重新读取的变量.
+     */
+    fun setVariable(variablesReference: Int, name: String, value: String): DebugVariable = target.setVariable(this, variablesReference, name, value)
+
+    /**
+     * Evaluates [expression] in a frame, or at the top level of the first stopped thread when [frameId] is null (DAP
+     * `evaluate`), within [timeoutMs] (at most [DebugInspector.MAX_EVALUATE_MILLIS], also the default).
+     * zh-CN: 在帧中求 [expression] 的值, [frameId] 为 null 时在第一个已停下线程的顶层求值 (DAP `evaluate`), 时限 [timeoutMs] (最多且默认 [DebugInspector.MAX_EVALUATE_MILLIS]).
+     */
+    fun evaluate(expression: String, frameId: Int? = null, context: EvaluateContext = EvaluateContext.REPL, timeoutMs: Long? = null): DebugEvaluation =
+        target.evaluate(this, expression, frameId, context, timeoutMs)
+
+    /**
+     * Completion items for the console input [text] at the 1-based [column] of [line] (DAP `completions`), at most
+     * [DebugInspector.MAX_COMPLETIONS]; none while no thread is stopped.
+     * zh-CN: 控制台输入 [text] 在第 [line] 行第 [column] 列 (从 1 开始) 的补全项 (DAP `completions`), 最多 [DebugInspector.MAX_COMPLETIONS] 个; 没有已停下的线程时为空.
+     */
+    fun completions(text: String, column: Int, line: Int? = null, frameId: Int? = null): List<DebugCompletionItem> =
+        target.completions(this, text, column, line, frameId)
+
     /** Gives up the control; stopped threads run again. zh-CN: 放弃控制; 已停下的线程恢复运行. */
     fun detach() = target.detach(this)
 

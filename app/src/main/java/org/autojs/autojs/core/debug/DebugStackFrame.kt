@@ -57,7 +57,7 @@ class DebugStackFrame internal constructor(
     }
 
     // The interpreter frame of this frame among those of [cx], also across Java frames. zh-CN: [cx] 的解释器帧中本帧对应的那个, 也跨过 Java 帧查找.
-    private fun interpreterFrame(cx: Context): ACallFrame<*, *>? {
+    internal fun interpreterFrame(cx: Context): ACallFrame<*, *>? {
         var frame: ACallFrame<*, *>? = cx.lastInterpreterFrame
         while (frame != null) {
             if (frame.debuggerFrame === this) return frame

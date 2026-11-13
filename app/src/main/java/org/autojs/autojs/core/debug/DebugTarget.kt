@@ -68,6 +68,15 @@ class DebugTarget internal constructor(
     // zh-CN: 异常断点见过的异常, 最新的在最后, 由 lock 保护 (P1.4).
     private val seenExceptions = ArrayList<SeenException>()
 
+    // The ids given out while threads are stopped (frames, scopes, values), guarded by lock; an id is never reused (P1.5).
+    // zh-CN: 线程停下期间发出的 id (帧, 作用域, 值), 由 lock 保护; id 不复用 (P1.5).
+    private val handles = HashMap<Int, DebugHandle>()
+    private var nextHandle = 1
+
+    // The public Java members read for variables, kept by the target so that the classes of the script go with it (P1.5).
+    // zh-CN: 为变量读取的 Java 公开成员, 由目标持有, 脚本的类随目标释放 (P1.5).
+    internal val javaMembers = DebugJavaMembers()
+
     private val listeners = CopyOnWriteArrayList<DebugEventListener>()
 
     @Volatile
@@ -403,16 +412,41 @@ class DebugTarget internal constructor(
             lock.unlock()
         }
         event?.let(::emit)
+        awaitResume(thread)
+    }
+
+    // Waits until [thread] is released, running the work the frontend gives it meanwhile (variables, evaluation, P1.5).
+    // zh-CN: 等待 [thread] 被放行, 期间执行前端交给它的工作 (变量, 求值, P1.5).
+    private fun awaitResume(thread: DebugThread) {
+        val cx = Context.getCurrentContext()
         lock.lock()
         try {
-            while (thread.stopped) resumed.await()
+            while (thread.stopped) {
+                val task = thread.tasks.removeFirstOrNull()
+                if (task == null) {
+                    resumed.await()
+                    continue
+                }
+                if (cx == null) {
+                    task.fail(DebugException(DebugError.NOT_STOPPED))
+                    continue
+                }
+                lock.unlock()
+                try {
+                    task.run(cx)
+                } finally {
+                    lock.lock()
+                }
+                if (Thread.interrupted()) throw InterruptedException()
+            }
         } catch (_: InterruptedException) {
             // The script is being stopped: leave the stop and end the script code of this thread.
             // zh-CN: 脚本正在被停止: 离开停下状态, 结束本线程的脚本代码.
-            thread.stopped = false
+            releaseLocked(thread)
             Thread.currentThread().interrupt()
             throw ScriptInterruptedException()
         } finally {
+            failTasksLocked(thread)
             lock.unlock()
         }
     }
@@ -565,7 +599,7 @@ class DebugTarget internal constructor(
                 DebugEvent.Continued(executionId, threadId ?: 0, allThreadsContinued = true)
             } else {
                 val thread = threadLocked(threadId)
-                thread.stopped = false
+                releaseLocked(thread)
                 thread.pending = null
                 thread.step = null
                 resumed.signalAll()
@@ -584,7 +618,7 @@ class DebugTarget internal constructor(
             val thread = threadLocked(threadId)
             if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
             thread.step = StepRequest(if (thread.stopDepth == 0) StepKind.INTO else kind, thread.stopDepth)
-            thread.stopped = false
+            releaseLocked(thread)
             resumed.signalAll()
         }
         emit(DebugEvent.Continued(executionId, threadId, allThreadsContinued = false))
@@ -607,12 +641,152 @@ class DebugTarget internal constructor(
         exited.forEach { emit(DebugEvent.ThreadExited(executionId, it.id)) }
     }
 
-    /** The frames of a stopped thread, the innermost first. zh-CN: 已停下线程的帧, 最内层在前. */
+    /** The frames of a stopped thread, the innermost first, internal ones included. zh-CN: 已停下线程的帧, 最内层在前, 含内部帧. */
     internal fun stackTrace(session: DebugSession, threadId: Int): List<DebugFrameInfo> = lock.withLock {
         checkLocked(session)
         val thread = threadLocked(threadId)
         if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
-        thread.frames.asReversed().map { DebugFrameInfo(it.functionName, it.sourceName, it.line) }
+        thread.frames.asReversed().map { frameInfoLocked(thread, it) }
+    }
+
+    /**
+     * A page of the frames of a stopped thread (DAP `stackTrace`, P1.5): [levels] frames from [startFrame], the innermost
+     * first, 0 for a full page. With justMyCode the frames of internal sources are left out, except the one it stopped in.
+     * zh-CN: 已停下线程的一页帧 (DAP `stackTrace`, P1.5): 从 [startFrame] 起的 [levels] 个帧, 最内层在前, 0 表示整页. justMyCode 时省略内部源的帧, 停下所在的帧除外.
+     */
+    internal fun stackFrames(session: DebugSession, threadId: Int, startFrame: Int, levels: Int): DebugStackPage = lock.withLock {
+        checkLocked(session)
+        if (startFrame < 0 || levels < 0) throw DebugException(DebugError.INVALID_ARGUMENTS)
+        val thread = threadLocked(threadId)
+        if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
+        val frames = thread.frames.asReversed().let { all ->
+            if (session.justMyCode) all.filter { !it.source.isInternal || it === thread.stopFrame } else all
+        }
+        val count = if (levels == 0) DebugInspector.MAX_FRAMES else minOf(levels, DebugInspector.MAX_FRAMES)
+        val page = if (startFrame >= frames.size) emptyList() else frames.subList(startFrame, minOf(frames.size, startFrame + count))
+        DebugStackPage(page.map { frameInfoLocked(thread, it) }, frames.size)
+    }
+
+    private fun frameInfoLocked(thread: DebugThread, frame: DebugStackFrame) =
+        DebugFrameInfo(frame.functionName, frame.sourceName, frame.line, frameIdLocked(thread, frame), frame.source.isInternal)
+
+    internal fun scopes(session: DebugSession, frameId: Int): List<DebugScopeInfo> {
+        val handle = lock.withLock { frameLocked(session, frameId) }
+        return runOn(session, handle.thread, DebugInspector.MAX_EVALUATE_MILLIS) { it.scopes(handle.frame!!) }
+    }
+
+    internal fun variables(session: DebugSession, reference: Int, filter: VariablesFilter?, start: Int, count: Int): List<DebugVariable> {
+        if (start < 0 || count < 0) throw DebugException(DebugError.INVALID_ARGUMENTS)
+        val handle = lock.withLock { handleLocked(session, reference) }
+        val size = if (count == 0) DebugInspector.MAX_PAGE else minOf(count, DebugInspector.MAX_PAGE)
+        return runOn(session, handle.thread, DebugInspector.MAX_EVALUATE_MILLIS) { it.variables(handle, filter, start, size) }
+    }
+
+    internal fun setVariable(session: DebugSession, reference: Int, name: String, value: String): DebugVariable {
+        val handle = lock.withLock { handleLocked(session, reference) }
+        return runOn(session, handle.thread, DebugInspector.MAX_EVALUATE_MILLIS) { it.setVariable(handle, name, value) }
+    }
+
+    internal fun evaluate(session: DebugSession, expression: String, frameId: Int?, context: EvaluateContext, timeoutMs: Long?): DebugEvaluation {
+        val timeout = when {
+            timeoutMs == null -> DebugInspector.MAX_EVALUATE_MILLIS
+            timeoutMs <= 0 -> throw DebugException(DebugError.INVALID_ARGUMENTS)
+            else -> minOf(timeoutMs, DebugInspector.MAX_EVALUATE_MILLIS)
+        }
+        val place = lock.withLock { placeLocked(session, frameId) } ?: throw DebugException(DebugError.NOT_STOPPED)
+        return runOn(session, place.first, timeout) { it.evaluate(place.second, expression, context) }
+    }
+
+    internal fun completions(session: DebugSession, text: String, column: Int, line: Int?, frameId: Int?): List<DebugCompletionItem> {
+        if (column < 1 || (line != null && line < 1)) throw DebugException(DebugError.INVALID_ARGUMENTS)
+        val place = lock.withLock { placeLocked(session, frameId) } ?: return emptyList()
+        return runOn(session, place.first, DebugInspector.MAX_EVALUATE_MILLIS) { it.completions(place.second, text, column, line) }
+    }
+
+    // The thread and frame of [frameId], or the first stopped thread (at its top level) when it is null.
+    // zh-CN: [frameId] 所指的线程与帧; 为 null 时取第一个已停下的线程 (在其顶层).
+    private fun placeLocked(session: DebugSession, frameId: Int?): Pair<DebugThread, DebugStackFrame?>? {
+        if (frameId != null) return frameLocked(session, frameId).let { it.thread to it.frame }
+        checkLocked(session)
+        val thread = threads.values.firstOrNull { it.stopped && !it.exited } ?: return null
+        return thread to null
+    }
+
+    /**
+     * Runs [block] on [thread], which must be stopped, and waits for it at most [timeoutMillis] (and a second more for the
+     * thread to take it). The debugger is off the Context meanwhile, so nothing stops, and script code that runs longer than
+     * [timeoutMillis] fails ([DebugError.EVALUATION_TIMEOUT]). On the thread itself (a listener of [DebugEvent.Stopped]) it
+     * runs at once.
+     * zh-CN: 在必须已停下的 [thread] 上执行 [block], 最多等待 [timeoutMillis] (另加一秒供线程取走任务). 期间 Context 上没有调试器, 因此不会停下,
+     * 运行超过 [timeoutMillis] 的脚本代码以 [DebugError.EVALUATION_TIMEOUT] 失败. 在该线程自身上 ([DebugEvent.Stopped] 的监听器) 立即执行.
+     */
+    internal fun <T> runOn(session: DebugSession, thread: DebugThread, timeoutMillis: Long, block: (DebugInspector) -> T): T {
+        val task = DebugTask { cx -> DebugEvaluator.withoutDebugger(cx, timeoutMillis) { block(DebugInspector(cx, this, thread)) } }
+        val inline = Thread.currentThread() === thread.thread
+        val cx = if (inline) Context.getCurrentContext() else null
+        lock.withLock {
+            checkLocked(session)
+            if (!thread.stopped || thread.exited || (inline && cx == null)) throw DebugException(DebugError.NOT_STOPPED)
+            if (!inline) {
+                thread.tasks.addLast(task)
+                resumed.signalAll()
+            }
+        }
+        if (cx != null) task.run(cx)
+        return try {
+            task.await(timeoutMillis + TASK_PICKUP_MILLIS)
+        } catch (e: DebugException) {
+            if (e.error == DebugError.EVALUATION_TIMEOUT) lock.withLock { thread.tasks.remove(task) }
+            throw e
+        } catch (e: DebugEvalTimeoutException) {
+            throw DebugException(DebugError.EVALUATION_TIMEOUT, "timeout")
+        } catch (e: Throwable) {
+            if (DebugEvaluator.mustPropagate(e)) throw DebugException(DebugError.NOT_STOPPED)
+            throw DebugException(DebugError.EVALUATION_FAILED, DebugEvaluator.messageOf(e))
+        }
+    }
+
+    internal fun newHandle(handle: DebugHandle): Int = lock.withLock { newHandleLocked(handle) }
+
+    private fun newHandleLocked(handle: DebugHandle): Int {
+        val thread = handle.thread
+        if (!thread.stopped) throw DebugException(DebugError.NOT_STOPPED)
+        val id = nextHandle++
+        handles[id] = handle
+        thread.handleIds += id
+        return id
+    }
+
+    private fun frameIdLocked(thread: DebugThread, frame: DebugStackFrame): Int =
+        thread.frameIds[frame] ?: newHandleLocked(DebugHandle.Frame(thread, frame)).also { thread.frameIds[frame] = it }
+
+    private fun frameLocked(session: DebugSession, frameId: Int): DebugHandle.Frame {
+        checkLocked(session)
+        return handles[frameId] as? DebugHandle.Frame ?: throw DebugException(DebugError.NO_SUCH_FRAME)
+    }
+
+    private fun handleLocked(session: DebugSession, reference: Int): DebugHandle {
+        checkLocked(session)
+        val handle = handles[reference]
+        if (handle == null || handle is DebugHandle.Frame) throw DebugException(DebugError.NO_SUCH_REFERENCE)
+        return handle
+    }
+
+    // Leaves the stop of [thread]: its ids end and the work still queued fails (P1.5).
+    // zh-CN: 离开 [thread] 的停下状态: 其 id 作废, 仍在排队的工作失败 (P1.5).
+    private fun releaseLocked(thread: DebugThread) {
+        thread.stopped = false
+        for (id in thread.handleIds) handles.remove(id)
+        thread.handleIds.clear()
+        thread.frameIds.clear()
+        failTasksLocked(thread)
+    }
+
+    private fun failTasksLocked(thread: DebugThread) {
+        while (true) {
+            val task = thread.tasks.removeFirstOrNull() ?: return
+            task.fail(DebugException(DebugError.NOT_STOPPED))
+        }
     }
 
     internal fun detach(session: DebugSession) {
@@ -676,7 +850,7 @@ class DebugTarget internal constructor(
 
     private fun leaveLocked(thread: DebugThread) {
         thread.exited = true
-        thread.stopped = false
+        releaseLocked(thread)
         thread.pending = null
         thread.step = null
     }
@@ -684,7 +858,7 @@ class DebugTarget internal constructor(
     private fun releaseAllLocked() {
         allStopped = false
         threads.values.forEach {
-            it.stopped = false
+            releaseLocked(it)
             it.pending = null
             it.step = null
         }
@@ -717,8 +891,22 @@ class DebugTarget internal constructor(
 
     companion object {
         const val ENGINE_RHINO = "rhino"
+
+        // The time a stopped thread may take to pick up work, on top of its time limit. zh-CN: 已停下线程取走工作可用的时间, 在其时限之外另加.
+        private const val TASK_PICKUP_MILLIS = 1_000L
     }
 
 }
 
-data class DebugFrameInfo(val functionName: String, val sourceName: String, val line: Int)
+/**
+ * A frame of a stopped thread: [id] names it in `scopes` and `evaluate` until the thread continues (P1.5); [internal] is true
+ * for a frame of an internal source (T43), which a frontend shows subtly.
+ * zh-CN: 已停下线程的一个帧: [id] 在线程继续之前用于 `scopes` 与 `evaluate` (P1.5); 内部源 (T43) 的帧 [internal] 为 true, 前端以弱化样式显示.
+ */
+data class DebugFrameInfo(
+    val functionName: String,
+    val sourceName: String,
+    val line: Int,
+    val id: Int = 0,
+    val internal: Boolean = false,
+)

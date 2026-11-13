@@ -100,6 +100,15 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
     // zh-CN: 离开到用户代码时才停的内部源异常 (justMyCode, P1.4). 只有本线程使用.
     internal var deferredException: DeferredException? = null
 
+    // Work of the frontend run by this thread while it is stopped (P1.5), guarded by the lock of the target.
+    // zh-CN: 本线程停下期间替前端执行的工作 (P1.5), 由目标锁保护.
+    internal val tasks = ArrayDeque<DebugTask<*>>()
+
+    // The ids given out during the current stop, ended when it continues; frames keep one id per stop (P1.5). Guarded by the
+    // lock of the target. zh-CN: 本次停下期间发出的 id, 继续时作废; 每次停下中同一帧只有一个 id (P1.5). 由目标锁保护.
+    internal val handleIds = ArrayList<Int>()
+    internal val frameIds = java.util.IdentityHashMap<DebugStackFrame, Int>()
+
     internal fun infoLocked() = DebugThreadInfo(
         id = id,
         name = name,

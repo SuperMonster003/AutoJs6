@@ -143,8 +143,9 @@ internal object DebugExceptions {
     }
 
     /**
-     * The normalized `fileName` and the `lineNumber` of an error object (plain data properties), or null and 0.
-     * zh-CN: 错误对象的 `fileName` (已规范化) 与 `lineNumber` (普通数据属性), 没有时为 null 与 0.
+     * The normalized `fileName` and the `lineNumber` of an error object: its own properties when both are set, else where the
+     * error was made (the first script frame of its stack provider), else whatever of the two is set (null and 0 for none).
+     * zh-CN: 错误对象的 `fileName` (已规范化) 与 `lineNumber`: 两者都有时取其自身属性, 否则取错误的创建处 (其栈提供者的第一个脚本帧), 再否则取已有的部分 (都没有时为 null 与 0).
      */
     fun locationOf(value: Any?): Pair<String?, Int> {
         if (value !is NativeError) return null to 0

@@ -114,6 +114,19 @@ enum class DebugError(val code: String) {
     NOT_STOPPED("not_stopped"),
     NO_EXCEPTION("no_exception"),
     DETACHED("detached"),
+
+    /** A frame id that is not one of a stopped thread, or no longer (P1.5). zh-CN: 不是 (或不再是) 已停下线程的帧 id (P1.5). */
+    NO_SUCH_FRAME("no_such_frame"),
+
+    /** A variables reference that is unknown or ended when its thread continued (P1.5). zh-CN: 未知的变量引用, 或其线程继续后已作废 (P1.5). */
+    NO_SUCH_REFERENCE("no_such_reference"),
+
+    INVALID_ARGUMENTS("invalid_arguments"),
+    EVALUATION_FAILED("evaluation_failed"),
+    EVALUATION_TIMEOUT("evaluation_timeout"),
+
+    /** A hover evaluation would call a function or a getter written in script (P1.5). zh-CN: 悬停求值会调用函数或脚本写的 getter (P1.5). */
+    EVALUATION_SIDE_EFFECT("evaluation_side_effect"),
 }
 
 class DebugException(val error: DebugError, message: String = error.code) : RuntimeException(message)
