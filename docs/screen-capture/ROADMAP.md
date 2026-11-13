@@ -1,6 +1,6 @@
 # 屏幕捕获会话共享路线图 (screen-capture)
 
-更新日期: 2026-11-13 (P5.1 / P5.4 完成, 路线图 P0 - P5 全部勾选; 证据 docs/screen-capture/evidence/P5-devices-20261112.md); 2026-11-12 夜 (P5.2 / P5.3 完成, 维护者新增 P5.5 截图服务通知的 "停止" 按钮并完成, 附录 B Q14 / Q15 已决, 附录 D / E 回填); 2026-11-12 晚 (P5.0 完成, 附录 B Q13 已决; P5.2 发现 HyperOS 另建会话时系统不停旧会话, 按 Q14 (a) 先行修复; P5.1 / P5.2 平板部分完成); 2026-11-12 (P2 / P3 完成并回填, 附录 B Q8 - Q10 已决, 按 Q10 新增 P5.0 转屏卡顿修复); 2026-11-07 (立项: 评估文档 EVALUATION.md 的决策 D1-D4 迁入第 2 节, 派生决策 T1-T15, 阶段 P0-P5 共 27 条; P0.1 评估 9e0d869ba6)
+更新日期: 2026-11-13 (第二期立项: 截图吞吐优化, D5 - D8 / T16 - T25 / P6 - P9 共 17 条, 见第 6 节); 2026-11-13 (P5.1 / P5.4 完成, 路线图 P0 - P5 全部勾选; 证据 docs/screen-capture/evidence/P5-devices-20261112.md); 2026-11-12 夜 (P5.2 / P5.3 完成, 维护者新增 P5.5 截图服务通知的 "停止" 按钮并完成, 附录 B Q14 / Q15 已决, 附录 D / E 回填); 2026-11-12 晚 (P5.0 完成, 附录 B Q13 已决; P5.2 发现 HyperOS 另建会话时系统不停旧会话, 按 Q14 (a) 先行修复; P5.1 / P5.2 平板部分完成); 2026-11-12 (P2 / P3 完成并回填, 附录 B Q8 - Q10 已决, 按 Q10 新增 P5.0 转屏卡顿修复); 2026-11-07 (立项: 评估文档 EVALUATION.md 的决策 D1-D4 迁入第 2 节, 派生决策 T1-T15, 阶段 P0-P5 共 27 条; P0.1 评估 9e0d869ba6)
 
 本文是 AutoJs6 宿主屏幕捕获链路 (MediaProjection 授权, ScreenCapturer, 各引擎与桥接的截屏入口) 改为 "进程级共享会话" 的可执行状态表: 第一个申请者弹系统授权框并建立会话, 之后同一进程内兼容的申请者直接加入, 不再弹框; 租约计数, 最后一个参与者退出即释放. 依据是 2026-11-07 的评估 (同目录 EVALUATION.md, 9e0d869ba6) 与维护者同日拍板的 4 项决策 (第 2 节). 本文记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (消费者接入点对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
 
@@ -167,6 +167,102 @@
 - [x] P5.3 ColorOS 覆盖: 63751f63 场景 A + D, ColorOS 对投影 / 前台服务的额外限制记录到附录 D. 证据 E3. 完成 (2026-11-12 19:2x, capture-p5): 63751f63 (OPD2413, ColorOS 15.0.1.801; HEAD 6f13214153 同树 arm64 c434d30c; PROJECT_MEDIA 经维护者同意临时 allow, 测后改回 default): A PASS (授权 1, onStop 0, 旧帧 0, 40 / 40 + 10 / 10, 双参与者 ms p50 124 max 519), D PASS p50 110.6 / p95 114.6 / max 119.8 ms (PCY ta; 本机无 P1 基线), 无宿主崩溃; 原包 6640 debug (md5 2603aa37) 装回一致. ColorOS 的限制见附录 D.
 - [x] P5.5 截图服务通知的 "停止" 按钮 (维护者 2026-11-12 19:4x 在 capture-p5 会话里提出, 附录 B Q15 三项都取推荐项): "屏幕捕获器前台服务" 通知加 "停止" 按钮 (复用 `text_stop`), 点按后在工作线程上结束全部屏幕捕获会话, 与系统停止投影 (T5) 同一路径: 参与者得知停止 (不算被替换), 控制台各 1 条提示 (新字符串 `text_screen_capture_session_stopped_by_user` x 11, Node / Bun 执行同样), 下一次截图重新申请; 进行中的授权请求不受影响; 没有会话时 (通知比会话存活得久) 服务自行停止. 证据 E3: 4ec495e09e (代码, 字符串, 单测: ScreenCaptureLeaseTableTest 21 含 theStopOfTheNotificationEndsEverySessionLikeASystemStop, ScreenCaptureMessagesTest 6; capture.* / engine.* / StaticReferenceGuardTest 347 / 347), 2515c9ef5b (changelog v6.8.1 feature 1 条 x 10 语言), 文档站 d821c0a (image.md 共享一节加一条, 文档站 changelog 10 语言) / b654d08 (重新生成, versionCode 207), Offline Docs bdc54ad (VERSION_BUILD 283); 968e9f18 场景 S PASS (见 P5.2), 通知的按钮经 dumpsys 核对为 actions [0] "停止"; 2026-11-12 capture-p5.
 - [x] P5.4 收口: 检查脚本输出与截图入库 `docs/screen-capture/evidence/`, 本文件全部勾选与附录 D / E 回填, changelog 校对 (合并同一功能的连续记录), EVALUATION.md 顶部加一行指向本文件; 装回原包核对 md5, 清理 AVD / 克隆 / 守护进程 / locks. 完成 (2026-11-13, capture-p5): 证据 `docs/screen-capture/evidence/P5-devices-20261112.md` (各设备运行的 PASS / FAIL 行; 截图未入库, 检查脚本不产出截图), 内存门禁证据在 `docs/memory/evidence/` (capture-p5 两份); 本文件 P5 全部勾选, 附录 D / E 回填; changelog 校对: v6.8.1 截屏相关条目 (feature "屏幕捕获范围" 与 "停止" 按钮, fix #551 会话共享 / P5.0 停帧 / Q14 异步崩溃, improvement 会话共享 / 录屏数量 / isShared) 各自是不同的变化, 无可合并的连续记录, 10 种语言顺序一致 (check_translations, generate_markdown --check 通过); EVALUATION.md 顶部指向本文件; 四台真机装回原包 md5 一致 (968e9f18 eb5cfead, 63751f63 2603aa37, XQ-AT72 fe59a68e, XQ-DQ72 d693d68b), PROJECT_MEDIA 还原 (ignore / default / default / allow 未改); 两个临时 AVD 已删, 克隆与守护进程按会话清理规则处理.
+
+---
+
+## 6. 第二期: 截图吞吐优化 (2026-11-13 立项, 全部进 6.8.1)
+
+第一期 (P0 - P5) 让多个参与者共用一次授权, 截图串行在会话帧锁上. 第二期只处理耗时与吞吐, 不改兼容判定, 租约表, 授权流程与脚本 API 签名. 调研笔记: `D:/idea-projects/.claude/boards/notes/screen-capture/research-01-frame-path.md`; 任务说明与选择题结果: 同目录 `brief.md`. 编号接着第一期: 固定决策 D5 起, 派生决策 T16 起, 阶段 P6 起, 待决 Q16 起.
+
+### 6.1 现状 (基线 `master@50f45c62dc`, 第一期末提交 `f6729e67de` 已在其中)
+
+- 锁: `ScreenCaptureSession.capture(reader)` 在 `engine.frameLock` 内完成 "`ScreenCapturer.capture()` 取帧 + reader 复制" 整段 (ScreenCaptureSession.kt:122). 同一把锁还用于 release / onStop 关闭缓冲区, 录屏切换 Surface 与异步帧回调 (附录 B Q4 (a) 的修复).
+- 等新帧: 同步模式每次截图都先清掉 "有新帧" 标记再等回调 (ScreenCapturer.java `acquireLatestImage`, 6.7.0 的 `2a9025fc4a` 引入), 60 ms 一个等待片; 250 ms (`EARLY_HEALING_AT_MS`) 仍无帧就自愈: 关闭并重建 ImageReader + resize + setSurface, 逼系统重新出一帧; 总预算 1200 ms. 静止画面每次截图必走这条路.
+- 复制: `ImageWrapper.toBitmap` createBitmap + copyPixelsFromBuffer, 行填充不为零时再整幅裁剪一次; 一帧约 11 MB (1096 x 2560) 至 21 MB (2880 x 1800). 每个参与者各拿一份 (附录 B Q3 (a)), 帧不共享.
+- 已有数字 (证据 `evidence/P5-devices-20261112.md`): 场景 A / B / C (两个参与者各自 500 ms 间隔, 画面静止) 单张 p50 平板 326 ms, XQ-AT72 118 - 120 ms; 场景 D (单参与者, 转圈进度条持续出帧) p50 82.4 - 93.5 ms. 平板的 326 ms 三个场景完全相同, 是 "250 ms + 自愈" 的固定超时, 不是锁竞争.
+- 缺的数据: 分段占比 (锁等待 / 等新帧 / 自愈 / 复制 / 包装); 不带间隔的并发吞吐 (2 / 4 个参与者); XQ-AT72 静止画面为什么是约 120 ms. 由 P6 补齐.
+
+### 6.2 固定决策 (2026-11-13 维护者拍板, 四项均取推荐项, 不再重新讨论)
+
+| 编号 | 事项 | 决定 |
+| --- | --- | --- |
+| D5 | 范围 | 四步都做: 分段基线 -> 静止画面免等 -> 帧共享 (等帧挪到锁外, 一帧只从 ImageReader 复制一次) -> 复制优化. 每步以实测收益验收; 基线显示某一步针对的分段占单张耗时不足 10% 时, 记下数据后跳过该步 (条目标 `[-]` 并写明数字). 代码条目串行 |
+| D6 | 静止画面的帧语义 | 没有新帧时只等一个短宽限 (约 2 个 vsync), 仍无新帧就返回最新一帧的副本; 宽限内到来的帧照常取到. 不加脚本选项或设置项 |
+| D7 | 版本 | 进 6.8.1, changelog 写在 v6.8.1 已有的截图条目旁 |
+| D8 | 测试授权 | 性能基线与复测时, 子会话在测试机上临时 `appops set org.autojs.autojs6 PROJECT_MEDIA allow`, 测完恢复原值; 收口 (P9.3) 留一轮由维护者点按授权框, 核对 "授权 1 次" |
+
+### 6.3 派生技术决策 (可在推翻点之前推翻)
+
+| 编号 | 决策 | 推翻点 |
+| --- | --- | --- |
+| T16 | 度量口径: 吞吐场景 T = {静止画面, 持续出帧} x {1, 2, 4 个 Rhino 参与者} 加一档 "1 Rhino + 1 Node", 每个参与者预热 20 张后不带间隔连续截 100 张; 指标为每参与者单张 p50 / p95, 全体合计张每秒, 各分段的 p50 占比. 设备: 平板 968e9f18 (API 35), XQ-AT72 QV710AF65F (API 31), 临时 AVD API 35 (软件渲染, 只看相对变化与崩溃回归) | P6.2 前 |
+| T17 | 宽限取值: 2 个刷新周期, 按默认显示的刷新率计算, 钳制在 20 - 50 ms; 宽限内有新帧回调就取新帧, 否则返回最新帧的副本 | P7.1 前 |
+| T18 | 探活 (保留附录 B Q13 (a) 的语义): 免等之后 "自愈后仍无帧回调" 不再自然发生, 改为: 有参与者截图且距上一帧到达超过 1000 ms 时, 强制刷新一次 (每 1000 ms 至多一次, 不阻塞返回缓存帧的那次截图); 连续 2 次强制刷新后各 1200 ms 内都没有帧回调且默认显示亮屏, 按 Q13 结束会话. 显示已死时参与者最多在约 3.5 s 内拿到旧帧, 之后得到与第一期相同的结束提示 | P7.2 前 |
+| T19 | 缓存失效: 尺寸或方向变化, 自愈重建 ImageReader, 录屏 Surface 切换与恢复, 默认显示亮灭变化之后, 缓存的最新帧作废, 下一次截图必须等真正的新帧 (沿用现有 1200 ms 预算与自愈). 转屏检查 (`device_capture_check.py` static / `--rotate` / `--second-display`) 结果不得变化 | P7.3 前 |
+| T20 | 帧槽所有权: 会话持有最新一帧的只读副本与帧序号; 参与者拿到的仍是各自可回收的 Bitmap (Q3 (a) 延续, 不引入引用计数或写时复制). 单参与者不得因帧槽多出一次整幅复制 (实现自选: 例如按帧序号复用该参与者上一张的包装, 或第二个消费者要同一序号时才填帧槽), 以 "场景 D p50 不超过基线的 1.1 倍" 验收 | P7.1 前 |
+| T21 | 锁划分: 帧锁只保护 ImageReader 的 acquire / 读取 / 关闭与 Surface 切换; 等新帧在锁外按帧序号等待; release 与 onStop 关闭缓冲区仍与任何对 Image 缓冲的读取互斥 (Q4 (a)); 帧槽 Bitmap 另设读写保护, 回收前等读者结束. 验收含 "场景 A 连跑 5 次无宿主崩溃" | P8.1 前 |
+| T22 | 内存: 帧槽在会话最后一个租约关闭时释放; 没有任何参与者截图超过 5 s 时也释放 (之后第一次截图走等新帧与自愈). 内存门禁 S4a / S4h 仍须 PASS | P8.3 前 |
+| T23 | 初始目标 (P6.4 按基线校准, 不现实的登记待决): (1) 静止画面单参与者 p50 不超过 "持续出帧单参与者 p50 + 50 ms"; (2) 持续出帧单参与者 p50 不超过基线的 1.1 倍; (3) 2 个参与者时每参与者 p50 不超过同条件单参与者的 1.3 倍, 4 个参与者不超过 1.8 倍 (静止与持续出帧分别计) | P6.4 |
+| T24 | 不在范围: `isAsync` 独占会话, 录屏槽位 (T7), 网页 getDisplayMedia, 兼容判定与租约表, `Images.captureScreen` 之外的图像处理 | - |
+| T25 | D8 细则: 检查脚本加 `--appops-allow`: 先读原值, 设为 allow, 结束 (含异常) 时恢复; 原值已是 allow 的设备 (XQ-DQ72) 不改也不恢复. 该模式下 "授权次数" 断言改为不判, 输出里注明 | P6.2 前 |
+
+第二期红线 (第 4 节九条继续适用, 另加): (a) 不重新引入 Q4 的竞态; (b) 不静默返回超过 T18 时限的旧帧; (c) 分段计时默认关闭, 关闭时不得让场景 D 变慢; (d) D8 只允许改 `PROJECT_MEDIA` 这一项 appops 并且必须恢复, 仍不代点任何对话框; (e) 四个阶段依次改同一组文件 (ScreenCapturer.java, ScreenCaptureSession.kt, Images.java, NodeScreenCaptureSession.kt, ImageWrapper.kt, tools/screen-capture/), 同一时刻只有一个子会话在做.
+
+### 6.4 阶段任务
+
+#### P6 分段基线与吞吐场景 (批次 5; 不改截图行为; 设备: 临时 AVD API 35 + 968e9f18 + QV710AF65F)
+
+- [ ] P6.1 分段计时: 取帧路径 (会话锁等待, 等新帧, 自愈, 从 Image 复制, 包装) 加分段计时, 默认关闭, 由检查脚本经现有探针入口打开并取回汇总. 验收: 关闭时 AVD 与一台真机的场景 D p50 不超过现基线的 1.05 倍; 打开时各分段之和与单张总耗时相差不超过 10%; 单测覆盖汇总计算. 证据 E2.
+- [ ] P6.2 吞吐场景: `device_shared_capture_check.py` 增加场景 T (T16) 与 `--appops-allow` (T25); 持续出帧沿用场景 D 的进度条活动, 静止画面用不含动画的活动. 验收: 临时 AVD (`--grant`) 上场景 T 全部档位跑通并输出 T16 的指标, 原有场景 A - D 的输出与判定不变. 证据 E2.
+- [ ] P6.3 真机基线: 968e9f18 与 QV710AF65F 用 `--appops-allow` 跑场景 T 与 D, 结果回填 6.6 节 "基线" 列, 原始输出放 `docs/screen-capture/evidence/`. 同时回答 6.1 的三个缺口 (分段占比, 并发吞吐, XQ-AT72 静止画面约 120 ms 的原因). 测完恢复 appops 原值, 装回原包并核对 md5. 证据 E3.
+- [ ] P6.4 目标校准: 对照 T23 写出每个目标在各机上的具体数值 (填入 6.6 节 "目标" 列); 按 D5 的 10% 规则判断 P7 / P8 / P9.1 是否都值得做, 不值得做的写明数字并在看板登记待决 (推荐跳过). 证据 E0.
+
+#### P7 帧槽与静止画面免等 (批次 6, 依赖 P6; 设备同 P6)
+
+- [ ] P7.1 帧槽与免等 (D6, T17, T20): 会话保留最新帧与帧序号; 没有新帧时等 T17 的宽限后返回最新帧的副本, 不再等 250 ms 也不自愈. 验收: 场景 T 静止画面单参与者达到 T23 (1), 持续出帧单参与者达到 T23 (2); 单测覆盖 "宽限内来帧取新帧 / 无帧取缓存 / 无缓存走等新帧". 证据 E3.
+- [ ] P7.2 探活 (T18): 验收: 单测覆盖 "静止画面强制刷新后有帧, 会话继续" 与 "连续 2 次无帧, 会话按 Q13 结束"; 第一期 `device_capture_cases_check.py` 里与停帧有关的用例在 AVD 上仍通过; 平板上维护者的 scrcpy 启停一次, 会话在 T18 时限内结束并给出原有提示 (需维护者配合, 开跑前停下来说明). 证据 E3.
+- [ ] P7.3 缓存失效 (T19): 验收: AVD 上 `device_capture_check.py` static / `--rotate` / `--second-display` 通过, 968e9f18 上 static 与 `--rotate` 连续 2 次通过 (转屏后第一张是新方向的画面); 录屏开始与结束前后各截一张, 都不是录屏前的缓存帧. 证据 E3.
+- [ ] P7.4 外层重试收敛: `Images.captureScreen` 的 40 / 60 ms 睡眠重试与会话内预算对齐, 不再在已返回缓存帧的路径上叠加等待; Node / Bun 的 `captureFreshFrame` 同样处理. 验收: 场景 A - D 判定不变 (AVD 连跑 5 次无宿主崩溃), 单测通过. 证据 E2.
+- [ ] P7.5 阶段收尾: changelog v6.8.1 improvement 10 种语言 (images.captureScreen 在画面静止时的耗时), 生成 Markdown; 内存门禁 S4a / S4h PASS; `static_audit.py --guard` 新增 0; 6.6 节 "P7 后" 列回填. 证据 E3.
+
+#### P8 锁外等帧与并发共享 (批次 7, 依赖 P7; 设备同 P6)
+
+- [ ] P8.1 锁划分 (T21): 等新帧挪到帧锁之外, 同一帧被多个参与者要时只从 ImageReader 复制一次, 参与者各自的副本在帧锁外完成. 验收: 单测覆盖并发 (多线程同时 capture 得到同一帧序号, release 与复制互斥); AVD 场景 A 连跑 5 次无宿主崩溃. 证据 E2.
+- [ ] P8.2 消费者接入: Rhino (`Images.java`), Node / Bun (`NodeScreenCaptureSession.kt`), MCP 回退都走新路径; 录屏期间读录制画面的路径 (T7) 不变. 验收: 场景 A - D 判定不变; Node 插件已装时场景 C 通过. 证据 E2.
+- [ ] P8.3 内存 (T22): 帧槽随最后一个租约或空闲 5 s 释放. 验收: 内存门禁 S4a / S4h PASS (会话, 租约, 帧槽计数结束为 0); 单测覆盖空闲释放后再截图. 证据 E2.
+- [ ] P8.4 阶段复测: 968e9f18 与 QV710AF65F 场景 T 达到 T23 (3) (按 P6.4 校准后的数值), 场景 A - D 通过; changelog v6.8.1 improvement 10 种语言 (多个脚本同时截图的耗时); 6.6 节 "P8 后" 列回填. 证据 E3.
+
+#### P9 复制优化, 文档与收口 (批次 8, 依赖 P8; 设备: 968e9f18 + QV710AF65F + 63751f63, XQ-DQ72 在线时加测)
+
+- [ ] P9.1 复制优化: 行填充不为零时省掉第二次整幅分配与复制; P6 的数据显示复制分段占比不足 10% 时按 D5 跳过. 验收: 输出图像与优化前逐像素一致 (单测 + 一台真机抽查), 场景 D p50 不变慢. 证据 E3.
+- [ ] P9.2 文档: 文档站 image.md 写明 captureScreen 返回调用时的最新画面 (画面静止时不再等待新帧; 需要某个操作之后的画面时自行等待), 以及多个脚本同时截图的行为; 重新生成文档站与 Offline Docs (按仓库已有语言集合写全). d.ts 无签名变化, 不改. 证据 E0.
+- [ ] P9.3 修后真机复测: 三台 (XQ-DQ72 在线时四台) 跑场景 T 与 A - D, 其中一轮由维护者点按授权框核对 "授权 1 次" (D8); 63751f63 至少跑场景 A + D + T 的双参与者档; XQ-DQ72 在线时场景 B 连跑 2 次无 SIGSEGV. 证据入库 `docs/screen-capture/evidence/`, 6.6 节 "修后" 列回填. 证据 E3.
+- [ ] P9.4 收口: 本节全部勾选或标 `[-]`, 6.5 / 6.6 / 6.7 回填, changelog 校对, 给出未推送清单. 证据 E0.
+
+### 6.5 待决事项与拍板结果 (第二期, Q16 起)
+
+(暂无)
+
+### 6.6 设备与数字 (P6 / P7 / P8 / P9 回填; 单位 ms, 每参与者单张 p50)
+
+| 设备 | 档位 | 基线 (P6.3) | 目标 (P6.4) | P7 后 | P8 后 | 修后 (P9.3) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 968e9f18 | 静止 x 1 / 2 / 4 | | | | | |
+| 968e9f18 | 持续出帧 x 1 / 2 / 4 | | | | | |
+| QV710AF65F | 静止 x 1 / 2 / 4 | | | | | |
+| QV710AF65F | 持续出帧 x 1 / 2 / 4 | | | | | |
+| 63751f63 | 静止 x 2, 持续出帧 x 2 | - | - | - | - | |
+
+原包 versionCode / md5 与装回核对沿用附录 D 的做法, 各子会话开跑前重新 pull 核对.
+
+### 6.7 文件地图 (计划, 阶段完成后回填实际路径)
+
+| 阶段 | 文件 |
+| --- | --- |
+| P6 | `core/image/capture/ScreenCapturer.java`, `ScreenCaptureSession.kt` (计时点), `tools/screen-capture/device_shared_capture_check.py` 与探针, `docs/screen-capture/evidence/` |
+| P7 | `ScreenCapturer.java`, `ScreenCaptureSession.kt`, `runtime/api/Images.java`, `engine/NodeScreenCaptureSession.kt`, 对应单测, `.changelog/lang_*.json` |
+| P8 | 同 P7, 另加 `ScreenCaptureSessions.kt` / 租约 (帧槽释放时机), 内存门禁场景 |
+| P9 | `core/image/ImageWrapper.kt`, 文档站 `image.md` 与 Offline Docs, `docs/screen-capture/evidence/` |
 
 ---
 
