@@ -7,6 +7,7 @@ import android.media.Image
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import org.autojs.autojs.annotation.ScriptInterface
+import org.autojs.autojs.core.image.capture.ScreenCaptureTiming
 import org.autojs.autojs.core.opencv.Mat
 import org.autojs.autojs.core.opencv.OpenCVHelper
 import org.autojs.autojs.rhino.AutoJsContext
@@ -510,6 +511,9 @@ open class ImageWrapper : Shootable<ImageWrapper> {
         @JvmStatic
         @ScriptInterface
         fun toBitmap(image: Image): Bitmap {
+            // The "copy" segment of the screen capture timing (P6.1); the mark is 0 and nothing is recorded when timing is off.
+            // zh-CN: 截图分段计时的 "复制" 段 (P6.1); 计时关闭时计时点为 0, 不记录.
+            val copySince = ScreenCaptureTiming.mark()
             val plane = image.planes[0]
             val buffer = plane.buffer.apply { position(0) }
             val pixelStride = plane.pixelStride
@@ -520,7 +524,7 @@ open class ImageWrapper : Shootable<ImageWrapper> {
                 else -> Bitmap.createBitmap(bitmap, 0, 0, image.width, image.height).also {
                     bitmap.recycle()
                 }
-            }
+            }.also { ScreenCaptureTiming.addCopy(copySince) }
         }
 
         private fun abgrToArgb(color: Int): Int {

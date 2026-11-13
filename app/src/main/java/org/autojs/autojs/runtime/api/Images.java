@@ -27,6 +27,7 @@ import org.autojs.autojs.core.image.Shootable;
 import org.autojs.autojs.core.image.TemplateMatching;
 import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease;
+import org.autojs.autojs.core.image.capture.ScreenCaptureTiming;
 import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable;
 import org.autojs.autojs.core.image.capture.ScreenCaptureMessages;
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester;
@@ -466,6 +467,20 @@ public class Images {
 
     @Nullable
     public ImageWrapper captureScreen() {
+        // Segment timing (docs/screen-capture/ROADMAP.md P6.1, off by default): one shot per call, named after this script's lease.
+        // zh-CN: 分段计时 (docs/screen-capture/ROADMAP.md P6.1, 默认关闭): 每次调用一条记录, 以本脚本的租约命名.
+        if (!ScreenCaptureTiming.isEnabled()) return captureScreenUntimed();
+        ScreenCaptureLease timed = mScreenCaptureLease;
+        ScreenCaptureTiming.Shot shot = ScreenCaptureTiming.begin(timed != null ? timed.getOwnerName() : "?");
+        try {
+            return captureScreenUntimed();
+        } finally {
+            ScreenCaptureTiming.end(shot);
+        }
+    }
+
+    @Nullable
+    private ImageWrapper captureScreenUntimed() {
         synchronized (this) {
             ScreenCaptureLease lease = mScreenCaptureLease;
             if (lease == null || !lease.isValid()) {
@@ -479,11 +494,13 @@ public class Images {
             // zh-CN: 延迟首次取帧, 跳过授权弹窗渐隐动画.
             long waitMs = mScreenCaptureReadyUptimeMillis - SystemClock.uptimeMillis();
             if (waitMs > 0) {
+                long sleepSince = ScreenCaptureTiming.mark();
                 try {
                     Thread.sleep(waitMs);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
+                ScreenCaptureTiming.addSleep(sleepSince);
             }
 
             // Retry in Java side to avoid leaking transient null frames to JS.
@@ -492,30 +509,38 @@ public class Images {
             for (int i = 0; i < 6; i++) {
                 capture = captureFrameLocked(lease);
                 if (capture != null || !lease.isValid()) break;
+                long sleepSince = ScreenCaptureTiming.mark();
                 try {
                     Thread.sleep(40);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
+                } finally {
+                    ScreenCaptureTiming.addSleep(sleepSince);
                 }
             }
 
             // Optional extra small backoff for switching moments.
             // zh-CN: 可选的额外小退避, 用于方向/应用切换瞬间.
             if (capture == null && lease.isValid()) {
+                long backoffSince = ScreenCaptureTiming.mark();
                 try {
                     Thread.sleep(60);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
+                ScreenCaptureTiming.addSleep(backoffSince);
                 for (int i = 0; i < 2; i++) {
                     capture = captureFrameLocked(lease);
                     if (capture != null || !lease.isValid()) break;
+                    long sleepSince = ScreenCaptureTiming.mark();
                     try {
                         Thread.sleep(40);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         break;
+                    } finally {
+                        ScreenCaptureTiming.addSleep(sleepSince);
                     }
                 }
             }

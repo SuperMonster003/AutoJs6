@@ -119,16 +119,29 @@ class ScreenCaptureSession internal constructor(
      * not keep the image (the next capture closes it). Null when the session has ended or no frame came within the capturer's budget.
      * zh-CN: 取最新一帧, 在其他参与者无法截图期间交给 [reader]; [reader] 复制所需内容, 不得保留该图像 (下一次截图会关闭它). 会话已结束或在采集器的预算内没有新帧时返回 null.
      */
-    fun <T> capture(reader: FrameReader<T>): T? = synchronized(captureLock) {
-        if (isEnded) return null
-        val capturer = engine.capturer ?: return null
-        // While a recording feeds the encoder the ImageReader gets no frame; participants read [recordingFrame] instead (T7). The
-        // capturer switches its surface under this lock, so the state cannot change before capture() below.
-        // zh-CN: 录屏向编码器供图期间 ImageReader 没有新帧; 参与者改读 [recordingFrame] (T7). 采集器在本锁内切换 Surface, 因此下面的 capture() 之前状态不会改变.
-        if (capturer.isRecording) return null
-        val image = capturer.capture() ?: return null
-        reader.read(image)
+    fun <T> capture(reader: FrameReader<T>): T? {
+        // Segment timing (P6.1, off by default): the marks only read the clock, the lock covers what it covered before.
+        // zh-CN: 分段计时 (P6.1, 默认关闭): 计时点只读时钟, 锁的范围与之前相同.
+        val lockSince = ScreenCaptureTiming.mark()
+        return synchronized(captureLock) {
+            ScreenCaptureTiming.addLock(lockSince, timing)
+            if (isEnded) return null
+            val capturer = engine.capturer ?: return null
+            // While a recording feeds the encoder the ImageReader gets no frame; participants read [recordingFrame] instead (T7). The
+            // capturer switches its surface under this lock, so the state cannot change before capture() below.
+            // zh-CN: 录屏向编码器供图期间 ImageReader 没有新帧; 参与者改读 [recordingFrame] (T7). 采集器在本锁内切换 Surface, 因此下面的 capture() 之前状态不会改变.
+            if (capturer.isRecording) return null
+            val image = capturer.capture() ?: return null
+            val readSince = ScreenCaptureTiming.mark()
+            reader.read(image).also { ScreenCaptureTiming.addRead(readSince) }
+        }
     }
+
+    /**
+     * The segment timing log of this session (P6.1); empty unless [ScreenCaptureTiming.isEnabled] was switched on.
+     * zh-CN: 本会话的分段计时日志 (P6.1); 除非打开了 [ScreenCaptureTiming.isEnabled], 否则为空.
+     */
+    val timing = ScreenCaptureTiming()
 
     private val recordingLock = Any()
 

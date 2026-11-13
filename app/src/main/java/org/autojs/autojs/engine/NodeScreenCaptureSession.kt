@@ -11,6 +11,7 @@ import org.autojs.autojs.core.image.capture.ScreenCaptureLease
 import org.autojs.autojs.core.image.capture.ScreenCaptureLeaseTable
 import org.autojs.autojs.core.image.capture.ScreenCaptureMessages
 import org.autojs.autojs.core.image.capture.ScreenCaptureSessions
+import org.autojs.autojs.core.image.capture.ScreenCaptureTiming
 import org.autojs.autojs.core.image.capture.ScreenCapturer
 import org.autojs.autojs.core.record.RecordingStopListener
 import org.autojs.autojs.core.record.ScreenRecorder
@@ -231,10 +232,34 @@ internal class NodeScreenCaptureSession(
     }
 
     private fun captureFrom(held: ScreenCaptureLease): Bitmap {
+        // Segment timing (docs/screen-capture/ROADMAP.md P6.1, off by default): one shot per capture, named after this session's owner.
+        // zh-CN: 分段计时 (docs/screen-capture/ROADMAP.md P6.1, 默认关闭): 每次截图一条记录, 以本会话的持有者命名.
+        if (!ScreenCaptureTiming.isEnabled()) return captureFromUntimed(held)
+        val shot = ScreenCaptureTiming.begin(ownerName)
+        try {
+            return captureFromUntimed(held)
+        } finally {
+            ScreenCaptureTiming.end(shot)
+        }
+    }
+
+    private fun captureFromUntimed(held: ScreenCaptureLease): Bitmap {
         val delay = held.session.readyUptimeMillis - SystemClock.uptimeMillis()
-        if (delay > 0) Thread.sleep(delay)
+        if (delay > 0) {
+            val sleepSince = ScreenCaptureTiming.mark()
+            Thread.sleep(delay)
+            ScreenCaptureTiming.addSleep(sleepSince)
+        }
         recording?.let { return it.capture() }
-        return captureFreshFrame {
+        val pause = {
+            val sleepSince = ScreenCaptureTiming.mark()
+            try {
+                Thread.sleep(40L)
+            } finally {
+                ScreenCaptureTiming.addSleep(sleepSince)
+            }
+        }
+        return captureFreshFrame(pause) {
             // The session stopped during this capture (the system, a newer session or no frames, P5.0 / P5.2): refused like a capture
             // without a lease, so that the execution requests again, instead of running out of attempts.
             // zh-CN: 本次截图期间会话已停止 (系统, 更新的会话或不再出帧, P5.0 / P5.2): 与没有租约的截图一样被拒绝, 以便执行重新申请, 而不是耗尽重试次数.

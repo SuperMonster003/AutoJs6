@@ -513,14 +513,14 @@ public class ScreenCapturer {
             // zh-CN: ImageReader 尺寸代表 VirtualDisplay 的 "画布" 尺寸.
             if (mImageReader != null
                 && (mImageReader.getWidth() != expectedWidth || mImageReader.getHeight() != expectedHeight)) {
-                refreshVirtualDisplay(mDetectedOrientation, false);
+                refreshVirtualDisplayTimed(mDetectedOrientation);
                 mShouldRefreshVirtualDisplayOnNextCapture = false;
             }
         }
 
         if (mShouldRefreshVirtualDisplayOnNextCapture) {
             mShouldRefreshVirtualDisplayOnNextCapture = false;
-            refreshVirtualDisplay(mDetectedOrientation, false);
+            refreshVirtualDisplayTimed(mDetectedOrientation);
         }
 
         // Retry a few times to skip transitional frames after resizing/switching,
@@ -539,10 +539,12 @@ public class ScreenCapturer {
             if (!healed && (now - start) >= EARLY_HEALING_AT_MS) {
                 healed = true;
                 refreshDetectedOrientation();
-                refreshVirtualDisplay(getTargetOrientation(), false);
+                refreshVirtualDisplayTimed(getTargetOrientation());
             }
 
+            long waitSince = ScreenCaptureTiming.mark();
             Image acquireLatestImage = acquireLatestImage(healed ? deadline : Math.min(deadline, start + EARLY_HEALING_AT_MS));
+            ScreenCaptureTiming.addWait(waitSince);
             if (acquireLatestImage == null) continue;
 
             if (mOrientation == ORIENTATION_AUTO) {
@@ -552,7 +554,7 @@ public class ScreenCapturer {
                     // Drop mismatched frame and refresh display once more.
                     // zh-CN: 丢弃尺寸不匹配的帧, 并再次刷新 display.
                     acquireLatestImage.close();
-                    refreshVirtualDisplay(mDetectedOrientation, false);
+                    refreshVirtualDisplayTimed(mDetectedOrientation);
                     continue;
                 }
             }
@@ -578,12 +580,23 @@ public class ScreenCapturer {
 
         // If timed out, refresh the existing display once to recover from "no-frame" bad state.
         refreshDetectedOrientation();
-        refreshVirtualDisplay(getTargetOrientation(), false);
+        refreshVirtualDisplayTimed(getTargetOrientation());
         mShouldRefreshVirtualDisplayOnNextCapture = false;
 
         // Do not return stale cached image when no valid frame is available.
         // zh-CN: 当无法获取到有效帧时, 不要返回旧缓存帧.
         return null;
+    }
+
+    // A refresh of the display inside capture(), timed as "heal" by the segment timing (docs/screen-capture/ROADMAP.md P6.1, off by
+    // default): the orientation checks, the early healing of a still screen, a dropped frame of the wrong size and the refresh after a
+    // timeout.
+    // zh-CN: capture() 内的显示刷新, 由分段计时记为 "heal" (docs/screen-capture/ROADMAP.md P6.1, 默认关闭): 方向检查, 静止画面的早期自愈,
+    // 丢弃尺寸不符的帧, 以及超时后的刷新.
+    private void refreshVirtualDisplayTimed(int orientation) {
+        long since = ScreenCaptureTiming.mark();
+        refreshVirtualDisplay(orientation, false);
+        ScreenCaptureTiming.addHeal(since);
     }
 
     public Options getOptions() {
