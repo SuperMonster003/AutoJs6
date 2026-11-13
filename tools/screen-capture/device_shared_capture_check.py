@@ -307,7 +307,7 @@ def run_pair(device, args, key):
 
     device.bring_to_front()
     since = device.now()
-    if not args.grant:
+    if not args.grant and not args.appops_allow:
         print(f"  {key}: confirm up to {2 + 2 * args.rerequests} consent dialogs on the device (entire screen)", flush=True)
     device.run(f"{base}/first.js")
     started = {"second": key == "B"}

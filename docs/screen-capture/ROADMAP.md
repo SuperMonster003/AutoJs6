@@ -1,6 +1,6 @@
 # 屏幕捕获会话共享路线图 (screen-capture)
 
-更新日期: 2026-11-13 (第二期立项: 截图吞吐优化, D5 - D8 / T16 - T25 / P6 - P9 共 17 条, 见第 6 节); 2026-11-13 (P5.1 / P5.4 完成, 路线图 P0 - P5 全部勾选; 证据 docs/screen-capture/evidence/P5-devices-20261112.md); 2026-11-12 夜 (P5.2 / P5.3 完成, 维护者新增 P5.5 截图服务通知的 "停止" 按钮并完成, 附录 B Q14 / Q15 已决, 附录 D / E 回填); 2026-11-12 晚 (P5.0 完成, 附录 B Q13 已决; P5.2 发现 HyperOS 另建会话时系统不停旧会话, 按 Q14 (a) 先行修复; P5.1 / P5.2 平板部分完成); 2026-11-12 (P2 / P3 完成并回填, 附录 B Q8 - Q10 已决, 按 Q10 新增 P5.0 转屏卡顿修复); 2026-11-07 (立项: 评估文档 EVALUATION.md 的决策 D1-D4 迁入第 2 节, 派生决策 T1-T15, 阶段 P0-P5 共 27 条; P0.1 评估 9e0d869ba6)
+更新日期: 2026-11-13 下午 (P6.1 / P6.2 完成; P6.3 / P6.4 的 QV710AF65F 部分完成, 6.6 节回填该机基线与目标, 968e9f18 待测; 证据 docs/screen-capture/evidence/P6-devices-20261113.md); 2026-11-13 (第二期立项: 截图吞吐优化, D5 - D8 / T16 - T25 / P6 - P9 共 17 条, 见第 6 节); 2026-11-13 (P5.1 / P5.4 完成, 路线图 P0 - P5 全部勾选; 证据 docs/screen-capture/evidence/P5-devices-20261112.md); 2026-11-12 夜 (P5.2 / P5.3 完成, 维护者新增 P5.5 截图服务通知的 "停止" 按钮并完成, 附录 B Q14 / Q15 已决, 附录 D / E 回填); 2026-11-12 晚 (P5.0 完成, 附录 B Q13 已决; P5.2 发现 HyperOS 另建会话时系统不停旧会话, 按 Q14 (a) 先行修复; P5.1 / P5.2 平板部分完成); 2026-11-12 (P2 / P3 完成并回填, 附录 B Q8 - Q10 已决, 按 Q10 新增 P5.0 转屏卡顿修复); 2026-11-07 (立项: 评估文档 EVALUATION.md 的决策 D1-D4 迁入第 2 节, 派生决策 T1-T15, 阶段 P0-P5 共 27 条; P0.1 评估 9e0d869ba6)
 
 本文是 AutoJs6 宿主屏幕捕获链路 (MediaProjection 授权, ScreenCapturer, 各引擎与桥接的截屏入口) 改为 "进程级共享会话" 的可执行状态表: 第一个申请者弹系统授权框并建立会话, 之后同一进程内兼容的申请者直接加入, 不再弹框; 租约计数, 最后一个参与者退出即释放. 依据是 2026-11-07 的评估 (同目录 EVALUATION.md, 9e0d869ba6) 与维护者同日拍板的 4 项决策 (第 2 节). 本文记录现状证据 (第 1 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (消费者接入点对照, 待决事项, 证据等级, 设备矩阵, 文件地图, 文案清单).
 
@@ -212,10 +212,10 @@
 
 #### P6 分段基线与吞吐场景 (批次 5; 不改截图行为; 设备: 临时 AVD API 35 + 968e9f18 + QV710AF65F)
 
-- [ ] P6.1 分段计时: 取帧路径 (会话锁等待, 等新帧, 自愈, 从 Image 复制, 包装) 加分段计时, 默认关闭, 由检查脚本经现有探针入口打开并取回汇总. 验收: 关闭时 AVD 与一台真机的场景 D p50 不超过现基线的 1.05 倍; 打开时各分段之和与单张总耗时相差不超过 10%; 单测覆盖汇总计算. 证据 E2.
-- [ ] P6.2 吞吐场景: `device_shared_capture_check.py` 增加场景 T (T16) 与 `--appops-allow` (T25); 持续出帧沿用场景 D 的进度条活动, 静止画面用不含动画的活动. 验收: 临时 AVD (`--grant`) 上场景 T 全部档位跑通并输出 T16 的指标, 原有场景 A - D 的输出与判定不变. 证据 E2.
-- [ ] P6.3 真机基线: 968e9f18 与 QV710AF65F 用 `--appops-allow` 跑场景 T 与 D, 结果回填 6.6 节 "基线" 列, 原始输出放 `docs/screen-capture/evidence/`. 同时回答 6.1 的三个缺口 (分段占比, 并发吞吐, XQ-AT72 静止画面约 120 ms 的原因). 测完恢复 appops 原值, 装回原包并核对 md5. 证据 E3.
-- [ ] P6.4 目标校准: 对照 T23 写出每个目标在各机上的具体数值 (填入 6.6 节 "目标" 列); 按 D5 的 10% 规则判断 P7 / P8 / P9.1 是否都值得做, 不值得做的写明数字并在看板登记待决 (推荐跳过). 证据 E0.
+- [x] P6.1 分段计时: 取帧路径 (会话锁等待, 等新帧, 自愈, 从 Image 复制, 包装) 加分段计时, 默认关闭, 由检查脚本经现有探针入口打开并取回汇总. 验收: 关闭时 AVD 与一台真机的场景 D p50 不超过现基线的 1.05 倍; 打开时各分段之和与单张总耗时相差不超过 10%; 单测覆盖汇总计算. 证据 E2. 完成 (2026-11-13, capture-p6, 8868b863be, E3): 计时类 `core/image/capture/ScreenCaptureTiming.kt` (每会话一个日志, 静态开关默认关, 关闭时每个计时点只多一次 volatile 读), 计时点在 `ScreenCaptureSession.capture` (lock, read), `ScreenCapturer` (wait, heal), `ImageWrapper.toBitmap` (copy), `Images.captureScreen` 与 `NodeScreenCaptureSession.captureFrom` (外层总时长, 重试 sleep); 探针经 Java 互操作 `ScreenCaptureTiming.setEnabled(true)` 打开, 不加脚本 API, 设置或字符串. 场景 D 计时关闭, 基线包 (c253c27d5e) 与计时包交替: 临时 AVD API 35 各 5 轮中位 88.5 / 75.0 ms (0.85 倍, 本机 CPU 一直 100%, 只看相对), XQ-AT72 各 3 轮中位 88.3 / 87.8 ms (0.99 倍); 计时打开时分段均值之和 / 总时长均值 (coverage) 0.99 - 1.00, 对脚本测得时长 0.98 - 1.00; 单测 `ScreenCaptureTimingTest` 7 / 7 (汇总, 跳过预热, 合并, 上限), 截图相关单测全过, `static_audit.py --guard` 新增 0. 证据 `docs/screen-capture/evidence/P6-devices-20261113.md`.
+- [x] P6.2 吞吐场景: `device_shared_capture_check.py` 增加场景 T (T16) 与 `--appops-allow` (T25); 持续出帧沿用场景 D 的进度条活动, 静止画面用不含动画的活动. 验收: 临时 AVD (`--grant`) 上场景 T 全部档位跑通并输出 T16 的指标, 原有场景 A - D 的输出与判定不变. 证据 E2. 完成 (2026-11-13, capture-p6, 8868b863be): 场景 T 档位 s1 / s2 / s4 / sn / f1 / f2 / f4 / fn (`--tiers` 可选), 每参与者预热 20 张后经会话计时日志对齐 (屏障), 连续截 100 张 (`--t-warmup`, `--t-count`), 输出每参与者 p50 / p95, 全体重叠窗口内的合计张每秒, 分段 p50 与占比; 场景 D 加 `--timing` 输出分段; `--appops-allow` 只改 PROJECT_MEDIA, 先读原值, 结束 (含异常) 恢复, 原值为 allow 不改, 授权次数输出 "(not judged)". 临时 AVD (capture_p6_api35, `--grant`) T 8 档全部 PASS, 场景 A - D PASS 且输出格式与判定未变; XQ-AT72 上 T 8 档与 A - C 同样 PASS. 第二次提交修正 `--appops-allow` 时 A - C 仍打印 "confirm up to N consent dialogs" 的提示 (不带该参数时输出不变).
+- [ ] P6.3 真机基线: 968e9f18 与 QV710AF65F 用 `--appops-allow` 跑场景 T 与 D, 结果回填 6.6 节 "基线" 列, 原始输出放 `docs/screen-capture/evidence/`. 同时回答 6.1 的三个缺口 (分段占比, 并发吞吐, XQ-AT72 静止画面约 120 ms 的原因). 测完恢复 appops 原值, 装回原包并核对 md5. 证据 E3. 进度 (2026-11-13, capture-p6): QV710AF65F 已完成 (15:20 - 15:50, 维护者经调度选择题同意先借), 6.6 节已回填, 原始输出见 `docs/screen-capture/evidence/P6-devices-20261113.md`; 968e9f18 等 tally-p3-viewer 释放. 三个缺口在 XQ-AT72 上的回答: (1) 分段占比: 持续出帧单参与者 wait 60.3 ms (69%, 每张恒为一个 60 ms 等待片), copy 24.6 (28%), wrap 2.6 (3%); 静止单参与者 wait 279.9 (84%, 250 ms 早期自愈 + 自愈后约 30 ms 出帧), heal 9.8 (3%), copy 30.0 (11%); (2) 并发吞吐: 合计张每秒不随参与者数增加 (静止 3.46 - 3.60, 持续出帧 10.8 - 11.5), 2 个参与者时 lock 段占 48 - 50%, 4 个占 75%, 即锁内串行; (3) "静止约 120 ms" 不是机型差异: 真正静止且连续截 (场景 T s1) 时也是 324 ms; 场景 A - C 每张间隔 500 ms, 间隔里屏幕偶有一帧 (宿主自身不出帧, 来自其他图层), 截图先清 "有新帧" 标记再等回调, 于是等满一个 60 ms 片后取到已排队的帧, 约 90 - 120 ms (临时探针: 间隔 500 ms p50 112 / 122 ms, 多数张不自愈; 连续截 p50 345 ms, 20 张中 15 张自愈). 自愈段 p50 9.8 - 11.0 ms (AVD 5.4 - 6.5). 每轮后 PROJECT_MEDIA 恢复 default 并核对, 原宿主 6641 (md5 93834505) 已装回核对.
+- [ ] P6.4 目标校准: 对照 T23 写出每个目标在各机上的具体数值 (填入 6.6 节 "目标" 列); 按 D5 的 10% 规则判断 P7 / P8 / P9.1 是否都值得做, 不值得做的写明数字并在看板登记待决 (推荐跳过). 证据 E0. 进度 (2026-11-13, capture-p6): QV710AF65F 的目标已填入 6.6 节 (多参与者档按单参与者达到目标时折算, 验收时与同一轮的单参与者实测比较); D5 初判 (XQ-AT72 与 AVD): P7 针对的 wait + heal 在静止单参与者占 87%, 持续出帧占 69%, P8 针对的 lock 占 48 - 75%, P9.1 针对的 copy 占 11 - 28%, 三者都不低于 10%; P9.1 只在行填充不为零时有收益, 平板上读 rowStride 后定稿. 待平板数据定稿.
 
 #### P7 帧槽与静止画面免等 (批次 6, 依赖 P6; 设备同 P6)
 
@@ -249,8 +249,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 968e9f18 | 静止 x 1 / 2 / 4 | | | | | |
 | 968e9f18 | 持续出帧 x 1 / 2 / 4 | | | | | |
-| QV710AF65F | 静止 x 1 / 2 / 4 | | | | | |
-| QV710AF65F | 持续出帧 x 1 / 2 / 4 | | | | | |
+| QV710AF65F | 静止 x 1 / 2 / 4 | 324 / 602 - 611 / 1099 - 1128 (1 Rhino + 1 Node: 626 / 633) | <= 138 / <= 179 / <= 248 | | | |
+| QV710AF65F | 持续出帧 x 1 / 2 / 4 | 87.6 / 182 / 371 (1 Rhino + 1 Node: 180 / 175) | <= 96 / <= 114 / <= 158 | | | |
 | 63751f63 | 静止 x 2, 持续出帧 x 2 | - | - | - | - | |
 
 原包 versionCode / md5 与装回核对沿用附录 D 的做法, 各子会话开跑前重新 pull 核对.
@@ -259,7 +259,7 @@
 
 | 阶段 | 文件 |
 | --- | --- |
-| P6 | `core/image/capture/ScreenCapturer.java`, `ScreenCaptureSession.kt` (计时点), `tools/screen-capture/device_shared_capture_check.py` 与探针, `docs/screen-capture/evidence/` |
+| P6 | 实际 (8868b863be): `core/image/capture/ScreenCaptureTiming.kt` (新), `ScreenCaptureSession.kt` (lock / read 计时与每会话日志), `ScreenCapturer.java` (wait / heal), `core/image/ImageWrapper.kt` (copy), `runtime/api/Images.java` 与 `engine/NodeScreenCaptureSession.kt` (外层总时长与重试 sleep), 单测 `app/src/test/.../core/image/capture/ScreenCaptureTimingTest.kt`, `tools/screen-capture/device_shared_capture_check.py` (场景 T, `--appops-allow`, `--timing`), `shared_capture_probe_rhino.js` / `shared_capture_probe_node.js`, 证据 `docs/screen-capture/evidence/P6-devices-20261113.md` |
 | P7 | `ScreenCapturer.java`, `ScreenCaptureSession.kt`, `runtime/api/Images.java`, `engine/NodeScreenCaptureSession.kt`, 对应单测, `.changelog/lang_*.json` |
 | P8 | 同 P7, 另加 `ScreenCaptureSessions.kt` / 租约 (帧槽释放时机), 内存门禁场景 |
 | P9 | `core/image/ImageWrapper.kt`, 文档站 `image.md` 与 Offline Docs, `docs/screen-capture/evidence/` |
