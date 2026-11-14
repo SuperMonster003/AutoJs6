@@ -490,9 +490,12 @@ internal class XlsxSheetHandle(val workbook: XlsxWorkbookHandle, @Volatile var n
 /**
  * `Writer` (B.4): rows of [addRow] are buffered and sent by chunks of `ROW_CHUNK_ROWS`; a row with its own style travels
  * alone (D61). [rowCount] counts the data rows the script added (header rows not included). `close` completes the file and
- * moves it into place; `abort` (and the end of the script) discards it.
+ * moves it into place; `abort` (and the end of the script) discards it. After `close` (also a failed one) or `abort` every
+ * method but `abort` fails with `SESSION_CLOSED` at once, a plain [addRow] included, and [rowCount] stays (Q93 (a),
+ * [XlsxWriterRows]).
  * zh-CN: `Writer` (B.4): [addRow] 的行先缓冲, 按 `ROW_CHUNK_ROWS` 成块发送; 带独立样式的行单独发送 (D61). [rowCount] 统计脚本添加的数据行 (不含表头行).
- * `close` 完成文件并移动到位; `abort` (以及脚本结束) 丢弃它.
+ * `close` 完成文件并移动到位; `abort` (以及脚本结束) 丢弃它. `close` (包括失败的 `close`) 或 `abort` 之后, 除 `abort` 外的方法 (包括不带样式的 [addRow])
+ * 立即以 `SESSION_CLOSED` 失败, [rowCount] 不再变化 (Q93 (a), [XlsxWriterRows]).
  */
 internal class XlsxWriterHandle(
     ops: XlsxOperations,
@@ -502,19 +505,17 @@ internal class XlsxWriterHandle(
 ) : XlsxHandle(ops) {
 
     private val mutex = Mutex()
-    private val buffer = ArrayList<Any?>()
-
-    @Volatile
-    private var sent = 0
+    private val rows = XlsxWriterRows()
 
     override val methods get() = METHODS
 
     override val noun = "Writer"
 
-    val rowCount: Int get() = synchronized(buffer) { sent + buffer.size }
+    val rowCount: Int get() = rows.rowCount
 
     /** Closes the writer and discards its output, as `abort`. zh-CN: 关闭写入器并丢弃其输出, 同 `abort`. */
     override fun release() {
+        rows.markClosed()
         runCatching { client.close() }
         output.discard()
     }
@@ -525,6 +526,7 @@ internal class XlsxWriterHandle(
             val request = XlsxRequests.writerSheet(name, XlsxOptions.of(args.getOrNull(1), "addSheet", XlsxRequests.WRITER_SHEET_KEYS))
             none {
                 mutex.withLock {
+                    checkOpen("addSheet")
                     flush()
                     val bundle = request.toBundle()
                     XlsxRuns.io { client.addSheet(bundle) }
@@ -540,6 +542,7 @@ internal class XlsxWriterHandle(
                 val chunks = XlsxRuns.chunks(listOf(row))
                 none {
                     mutex.withLock {
+                        checkOpen("addRow")
                         flush()
                         send(chunks, XlsxRequest().put(XlsxContract.KEY_STYLE, style))
                     }
@@ -547,11 +550,8 @@ internal class XlsxWriterHandle(
             } else {
                 none {
                     mutex.withLock {
-                        val full = synchronized(buffer) {
-                            buffer += row
-                            buffer.size >= XlsxContract.ROW_CHUNK_ROWS
-                        }
-                        if (full) flush()
+                        checkOpen("addRow")
+                        if (rows.add(row)) flush()
                     }
                 }
             }
@@ -560,6 +560,7 @@ internal class XlsxWriterHandle(
             val chunks = XlsxRuns.chunks(args.getOrNull(0))
             none {
                 mutex.withLock {
+                    checkOpen("addRows")
                     flush()
                     send(chunks, XlsxRequest())
                 }
@@ -571,6 +572,7 @@ internal class XlsxWriterHandle(
             XlsxOptions.of(args.getOrNull(0), "close", emptySet())
             ops.work {
                 mutex.withLock {
+                    checkOpen("close")
                     try {
                         flush()
                         val answer = XlsxRuns.awaitOperation(progress) { sink ->
@@ -582,37 +584,39 @@ internal class XlsxWriterHandle(
                         XlsxRuns.quietly { client.close() }
                         output.discard()
                         throw t
+                    } finally {
+                        rows.markClosed()
                     }
                 }
             }
         }
-        "abort" -> ops.work {
-            XlsxRuns.quietly { client.close() }
-            output.discard()
-            null
+        "abort" -> {
+            rows.markClosed()
+            ops.work {
+                XlsxRuns.quietly { client.close() }
+                output.discard()
+                null
+            }
         }
         else -> throw XlsxValues.invalid("$noun has no method '$method'")
     }
 
-    private suspend fun flush() {
-        val rows = synchronized(buffer) {
-            if (buffer.isEmpty()) return
-            ArrayList(buffer).also { buffer.clear() }
-        }
-        try {
-            send(XlsxRuns.chunks(rows), XlsxRequest())
-        } catch (t: Throwable) {
-            synchronized(buffer) { buffer.addAll(0, rows) }
-            throw t
-        }
+    /**
+     * Fails with `SESSION_CLOSED` once the writer was closed, aborted or lost its plugin (Q93 (a)).
+     * zh-CN: 写入器已关闭, 已中止或失去插件后以 `SESSION_CLOSED` 失败 (Q93 (a)).
+     */
+    private fun checkOpen(method: String) {
+        if (client.isClosed) rows.markClosed()
+        rows.checkOpen(method)
     }
 
-    private suspend fun send(chunks: List<RowChunk>, request: XlsxRequest) {
-        for (chunk in chunks) {
-            val bundle = request.toBundle()
-            XlsxRuns.io { client.addRows(bundle, chunk) }
-            synchronized(buffer) { sent += chunk.rowCount }
-        }
+    private suspend fun flush() = rows.flush { chunk -> transfer(XlsxRequest(), chunk) }
+
+    private suspend fun send(chunks: List<RowChunk>, request: XlsxRequest) = rows.send(chunks) { chunk -> transfer(request, chunk) }
+
+    private suspend fun transfer(request: XlsxRequest, chunk: RowChunk) {
+        val bundle = request.toBundle()
+        XlsxRuns.io { client.addRows(bundle, chunk) }
     }
 
     companion object {
