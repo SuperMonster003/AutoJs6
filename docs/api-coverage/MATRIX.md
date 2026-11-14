@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2002 | 369 | 0 | 1917 | 0 | 3 |
-| Node Worker | 2002 | 366 | 0 | 1920 | 0 | 3 |
-| Bun | 0 | 377 | 1991 | 1920 | 0 | 3 |
+| Node main | 2015 | 369 | 0 | 1904 | 0 | 3 |
+| Node Worker | 2015 | 366 | 0 | 1907 | 0 | 3 |
+| Bun | 0 | 377 | 2004 | 1907 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
@@ -48,8 +48,6 @@
 | obsoleted-functions | not-portable: obsoleted | 2 | 2 | 2 |  |
 | pdf-view-session-rhino-emitter | not-portable: rhino-only | 9 | 9 | 9 | on / once / off / removeAllListeners / listenerCount of the Node / Bun PdfViewSession |
 | rhino-engine | not-portable: rhino-only | 0 | 1 | 1 |  |
-| xlsx-sheet-live-properties | not-portable: sync-only | 4 | 4 | 4 | await sheet.properties() of the Node / Bun Sheet, which answers { name, index, rows, cols, dimension } |
-| xlsx-view-session-rhino-emitter | not-portable: rhino-only | 9 | 9 | 9 | on / once / addListener / off / removeListener / removeAllListeners / listenerCount of the Node / Bun SheetViewSession |
 
 ## 最低 API 标注
 
@@ -57,7 +55,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2368 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2381 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -121,8 +119,8 @@
 | ScreenCaptureOptions# | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | ScriptEngine# | 16 | 16 | 16 | - | 0 | 0 / 16 / 0 | 0 / 16 / 0 | 0 / 16 / 0 |
 | ScriptExecution# | 12 | 12 | 12 | - | 0 | 0 / 12 / 0 | 0 / 12 / 0 | 0 / 12 / 0 |
-| Sheet# | 64 | 64 | 64 | - | 64 | 60 / 4 / 0 | 60 / 4 / 0 | 60 / 4 / 0 |
-| SheetViewSession# | 19 | 19 | 19 | - | 17 | 10 / 9 / 0 | 10 / 9 / 0 | 10 / 9 / 0 |
+| Sheet# | 64 | 64 | 64 | - | 64 | 64 / 0 / 0 | 64 / 0 / 0 | 64 / 0 / 0 |
+| SheetViewSession# | 19 | 19 | 19 | - | 17 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 |
 | ShellProcess# | 25 | 12 | 25 | - | 25 | 25 / 0 / 0 | 25 / 0 / 0 | 25 / 0 / 0 |
 | ShellResult# | 5 | 5 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | Storage# | 12 | 12 | 12 | - | 12 | 12 / 0 / 0 | 12 / 0 / 0 | 12 / 0 / 0 |
@@ -1126,29 +1124,6 @@
 | `ScriptExecution#getSource` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScriptExecution#isFinished` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScriptExecution#setAgentResult` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
-
-### Sheet#
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `Sheet#cols` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
-| `Sheet#dimension` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
-| `Sheet#index` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
-| `Sheet#rows` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
-
-### SheetViewSession#
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `SheetViewSession#emit` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#emitSticky` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#eventNames` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#getMaxListeners` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#getTimer` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#listeners` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#prependListener` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#prependOnceListener` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
-| `SheetViewSession#setMaxListeners` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
 
 ### ShellResult#
 

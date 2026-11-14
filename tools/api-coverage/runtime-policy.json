@@ -414,7 +414,7 @@
     "_pdfNote": "3-Paper PDF P5.2: pdf.open returns a PdfDocument handle and pdf.view a PdfViewSession handle in Node and Bun (P1.5); both are compared member by member, the session's EventEmitter members only as far as the facade declares them",
     "PdfDocument": {"node": {"module": "autojs6:pdf", "type": "PdfDocument"}, "bun": {"namespace": "pdf", "type": "RuntimePdf.PdfDocument", "capability": "pdf.control"}},
     "PdfViewSession": {"node": {"module": "autojs6:pdf", "type": "PdfViewSession"}, "bun": {"namespace": "pdf", "type": "RuntimePdf.PdfViewSession", "capability": "pdf.control"}},
-    "_xlsxNote": "3-Tally Sheet Q97 (a): xlsx.open / xlsx.create return a Workbook handle, Workbook#sheet a Sheet, xlsx.createWriter a Writer and xlsx.view a SheetViewSession in Node and Bun (3-Tally P1.5 / P1.6); all four are compared member by member, the session's EventEmitter members only as far as the facade declares them",
+    "_xlsxNote": "3-Tally Sheet Q97 (a): xlsx.open / xlsx.create return a Workbook handle, Workbook#sheet a Sheet, xlsx.createWriter a Writer and xlsx.view a SheetViewSession in Node and Bun (3-Tally P1.5 / P1.6); all four are compared member by member; the live Sheet properties index / rows / cols / dimension (Promise reads, Q110 (b)) and every EventEmitter member of the session (Q111 (b)) are on the facade",
     "Workbook": {"node": {"module": "autojs6:xlsx", "type": "Workbook"}, "bun": {"namespace": "xlsx", "type": "RuntimeXlsx.Workbook", "capability": "xlsx.control"}},
     "Sheet": {"node": {"module": "autojs6:xlsx", "type": "Sheet"}, "bun": {"namespace": "xlsx", "type": "RuntimeXlsx.Sheet", "capability": "xlsx.control"}},
     "Writer": {"node": {"module": "autojs6:xlsx", "type": "Writer"}, "bun": {"namespace": "xlsx", "type": "RuntimeXlsx.Writer", "capability": "xlsx.control"}},
@@ -465,24 +465,6 @@
       "equivalent": "on / once / off / removeAllListeners / listenerCount of the Node / Bun PdfViewSession",
       "note": "the Node / Bun PdfViewSession of 3-Paper PDF P1.5 is a frozen facade with the listener methods only: page and close events come from the viewer, the script does not emit them, and the facade buffers 32 events per name in place of the Rhino emitter's timer and listener limit",
       "source": "3-Paper PDF roadmap Q142 (a), applied ahead by paper-docs (P5.2) 2026-11-13, pending the maintainer"
-    },
-    {
-      "id": "xlsx-sheet-live-properties",
-      "match": ["Sheet#index", "Sheet#rows", "Sheet#cols", "Sheet#dimension"],
-      "columns": ["node_main", "node_worker", "bun"],
-      "status": "not-portable", "reason": "sync-only",
-      "equivalent": "await sheet.properties() of the Node / Bun Sheet, which answers { name, index, rows, cols, dimension }",
-      "note": "the Rhino Sheet reads index / rows / cols / dimension from the plugin on every access (a synchronous getSheetInfo call); every host call of Node / Bun is a Promise, so their Sheet keeps name (it follows renames) and answers the other figures through properties()",
-      "source": "3-Tally Sheet roadmap Q110 (a), applied ahead by tally-api-coverage (Q97 (a)) 2026-11-14, pending the maintainer"
-    },
-    {
-      "id": "xlsx-view-session-rhino-emitter",
-      "match": ["SheetViewSession#emit", "SheetViewSession#emitSticky", "SheetViewSession#eventNames", "SheetViewSession#getMaxListeners", "SheetViewSession#getTimer", "SheetViewSession#listeners", "SheetViewSession#prependListener", "SheetViewSession#prependOnceListener", "SheetViewSession#setMaxListeners"],
-      "columns": ["node_main", "node_worker", "bun"],
-      "status": "not-portable", "reason": "rhino-only",
-      "equivalent": "on / once / addListener / off / removeListener / removeAllListeners / listenerCount of the Node / Bun SheetViewSession",
-      "note": "the Node / Bun SheetViewSession of 3-Tally P1.6 is a frozen facade with the listener methods only: select and close events come from the viewer, the script does not emit them, and the facade buffers 32 events per name in place of the Rhino emitter's timer and listener limit (as pdf-view-session-rhino-emitter)",
-      "source": "3-Tally Sheet roadmap Q111 (a), applied ahead by tally-api-coverage (Q97 (a)) 2026-11-14, pending the maintainer"
     },
     {
       "id": "java-prototype",
