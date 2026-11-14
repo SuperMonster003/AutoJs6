@@ -53,12 +53,19 @@ sealed class DebugEvent {
 
     data class ThreadExited(override val executionId: Int, val threadId: Int) : DebugEvent()
 
+    /**
+     * Output of the script: a line of its console with its [level] (3-Probe P3.3, D10), the text of a log point, or output of
+     * the target. [sourceName] and [line] give the shown position of the code that wrote it, when known.
+     * zh-CN: 脚本的输出: 其控制台的一行及其 [level] (3-Probe P3.3, D10), 日志点的文本, 或目标的输出. [sourceName] 与 [line] 为写出它的代码对前端显示的位置
+     * (已知时).
+     */
     data class Output(
         override val executionId: Int,
         val category: OutputCategory,
         val text: String,
         val sourceName: String? = null,
         val line: Int = -1,
+        val level: OutputLevel? = null,
     ) : DebugEvent()
 
     /** A source was compiled or run for the first time; [sourceName] is its normalized name. zh-CN: 某个源首次被编译或运行; [sourceName] 为规范化源名. */
@@ -132,6 +139,45 @@ enum class OutputCategory {
 
     /** The text of a log point, with its source and line (P1.3). zh-CN: 日志点的文本, 带有其源与行 (P1.3). */
     LOGPOINT,
+}
+
+/**
+ * The level of a console line (3-Probe P3.3, D10): `console.verbose`, `console.log` / `print` (and `console.debug` where a
+ * console has it), `console.info`, `console.warn`, `console.error` / failed `console.assert`.
+ * zh-CN: 控制台一行的级别 (3-Probe P3.3, D10): `console.verbose`, `console.log` / `print` (以及控制台提供的 `console.debug`), `console.info`,
+ * `console.warn`, `console.error` / 不成立的 `console.assert`.
+ */
+enum class OutputLevel {
+    VERBOSE,
+    DEBUG,
+    INFO,
+    WARN,
+    ERROR,
+    ;
+
+    companion object {
+
+        /**
+         * The level of an [android.util.Log] priority, the level a console line carries: below DEBUG is VERBOSE, ASSERT and
+         * above are ERROR.
+         * zh-CN: [android.util.Log] 优先级对应的级别 (控制台行携带的级别): 低于 DEBUG 为 VERBOSE, ASSERT 及以上为 ERROR.
+         */
+        @JvmStatic
+        fun ofPriority(priority: Int): OutputLevel = when {
+            priority <= PRIORITY_VERBOSE -> VERBOSE
+            priority == PRIORITY_DEBUG -> DEBUG
+            priority == PRIORITY_INFO -> INFO
+            priority == PRIORITY_WARN -> WARN
+            else -> ERROR
+        }
+
+        // The values of android.util.Log, written out so that JVM tests do not need the Android stubs.
+        // zh-CN: android.util.Log 的取值, 直接写出, 使 JVM 测试不依赖 Android 桩.
+        private const val PRIORITY_VERBOSE = 2
+        private const val PRIORITY_DEBUG = 3
+        private const val PRIORITY_INFO = 4
+        private const val PRIORITY_WARN = 5
+    }
 }
 
 /** Receives the events of the targets it listens to. zh-CN: 接收所监听目标的事件. */

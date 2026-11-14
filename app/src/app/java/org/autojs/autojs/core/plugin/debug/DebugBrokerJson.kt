@@ -4,6 +4,7 @@ import org.autojs.autojs.core.debug.ContinueReason
 import org.autojs.autojs.core.debug.DebugThreadInfo
 import org.autojs.autojs.core.debug.DebugThreadState
 import org.autojs.autojs.core.debug.OutputCategory
+import org.autojs.autojs.core.debug.OutputLevel
 import org.autojs.autojs.core.debug.StopReason
 import org.autojs.plugin.debug.adapter.api.DebugAdapterContract
 import org.autojs.plugin.debug.adapter.api.DebugAdapterFields
@@ -68,6 +69,15 @@ internal object DebugBrokerWords {
         OutputCategory.CONSOLE, OutputCategory.LOGPOINT -> DebugAdapterContract.OUTPUT_CATEGORY_CONSOLE
         OutputCategory.STDOUT -> DebugAdapterContract.OUTPUT_CATEGORY_STDOUT
         OutputCategory.STDERR -> DebugAdapterContract.OUTPUT_CATEGORY_STDERR
+    }
+
+    /** The level of a console line (3-Probe P3.3, D10). zh-CN: 控制台一行的级别 (3-Probe P3.3, D10). */
+    fun outputLevel(level: OutputLevel): String = when (level) {
+        OutputLevel.VERBOSE -> DebugAdapterContract.OUTPUT_LEVEL_VERBOSE
+        OutputLevel.DEBUG -> DebugAdapterContract.OUTPUT_LEVEL_DEBUG
+        OutputLevel.INFO -> DebugAdapterContract.OUTPUT_LEVEL_INFO
+        OutputLevel.WARN -> DebugAdapterContract.OUTPUT_LEVEL_WARN
+        OutputLevel.ERROR -> DebugAdapterContract.OUTPUT_LEVEL_ERROR
     }
 
     fun threadState(state: DebugThreadState): String = when (state) {

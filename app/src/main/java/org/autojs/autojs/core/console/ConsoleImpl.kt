@@ -14,6 +14,7 @@ import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.annotation.OmniColor
 import org.autojs.autojs.annotation.ScriptInterface
+import org.autojs.autojs.core.debug.DebugTarget
 import org.autojs.autojs.core.pref.Language
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.core.ui.inflater.util.Gravities
@@ -113,6 +114,16 @@ open class ConsoleImpl @JvmOverloads constructor(
     var isRuntimeExited = false
         private set
 
+    /**
+     * The debug target of the execution that owns this console while it has one (3-Probe Debugger P3.3, D10): every line
+     * printed here also goes to it. Set with the target of the engine ([org.autojs.autojs.engine.RhinoJavaScriptEngine]), null
+     * for the global console and for executions that are not debugged, where printing reads only this field.
+     * zh-CN: 拥有本控制台的执行的调试目标 (有目标期间, 3-Probe Debugger P3.3, D10): 在此打印的每一行也送给它. 随引擎的目标设置
+     * ([org.autojs.autojs.engine.RhinoJavaScriptEngine]); 全局控制台与未被调试的执行为 null, 此时打印只多读这一个字段.
+     */
+    @Volatile
+    internal var debugTarget: DebugTarget? = null
+
     val isGlobal: Boolean
         get() = parent == null
 
@@ -134,6 +145,9 @@ open class ConsoleImpl @JvmOverloads constructor(
 
     override fun println(level: Int, charSequence: CharSequence): String? {
         appendEntry(level, charSequence)
+        // The debugged execution gets the line once, here; the global console never has a target (3-Probe P3.3, D10).
+        // zh-CN: 被调试的执行在此收到该行一次; 全局控制台从不挂调试目标 (3-Probe P3.3, D10).
+        debugTarget?.consoleOutput(level, charSequence)
         parent?.println(level, charSequence)
         return null
     }

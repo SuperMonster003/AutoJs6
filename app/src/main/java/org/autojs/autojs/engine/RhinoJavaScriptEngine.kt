@@ -83,8 +83,15 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
     // The debug target of this execution while debugging is enabled (3-Probe Debugger P1.1); declared before context, as the
     // bindings made by its initializer read it.
     // zh-CN: 启用调试期间本执行的调试目标 (3-Probe Debugger P1.1); 声明在 context 之前, 因为其初始化时的绑定会读取它.
+    // The console of the runtime follows it, so that the lines the script prints reach the target (P3.3, D10).
+    // zh-CN: 运行时的控制台随之设置, 使脚本打印的行送到目标 (P3.3, D10).
     @Volatile
     internal var debugTarget: DebugTarget? = null
+        set(value) {
+            field = value
+            val runtime: ScriptRuntime? = runtime
+            runtime?.console?.debugTarget = value
+        }
 
     val context: Context = enterContext()
     val scriptable: TopLevelScope = createScope(context)
@@ -115,6 +122,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         super.setRuntime(runtime)
         runtime.bridges.setup(this)
         runtime.topLevelScope = scriptable
+        debugTarget?.let { runtime.console.debugTarget = it }
     }
 
     public override fun doExecution(source: JavaScriptSource): Any? {

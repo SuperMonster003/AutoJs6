@@ -1236,8 +1236,9 @@ class DebugHostBroker(
             is DebugEvent.Output -> {
                 val source = event.sourceName?.takeIf { it.isNotEmpty() }?.let { name -> synchronized(lock) { sourceJsonLocked(s, executionId, name) } }
                 val category = DebugBrokerWords.outputCategory(event.category)
+                val level = event.level?.let(DebugBrokerWords::outputLevel)
                 DebugBrokerText.splitUtf8(event.text, C.MAX_OUTPUT_EVENT_BYTES).map { part ->
-                    val body = JSONObject().put(F.CATEGORY, category).put(F.OUTPUT, part).putOpt(F.SOURCE, source)
+                    val body = JSONObject().put(F.CATEGORY, category).put(F.OUTPUT, part).putOpt(F.LEVEL, level).putOpt(F.SOURCE, source)
                     if (event.line >= 1) body.put(F.LINE, event.line)
                     Outgoing(C.DEBUG_EVENT_OUTPUT, targetId, s.id, body)
                 }

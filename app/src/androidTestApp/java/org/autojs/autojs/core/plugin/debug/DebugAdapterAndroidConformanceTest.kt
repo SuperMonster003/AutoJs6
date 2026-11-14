@@ -96,6 +96,8 @@ class DebugAdapterAndroidConformanceTest {
                     return c;
                 }
                 f(41);
+                console.warn("roundtrip %d", 42);
+                print("roundtrip done");
                 """.trimIndent() + "\n",
             )
         }
@@ -153,6 +155,16 @@ class DebugAdapterAndroidConformanceTest {
 
         harness.call(C.METHOD_THREAD_CONTINUE, JSONObject().put(F.THREAD_ID, threadId))
         harness.awaitEvent(C.DEBUG_EVENT_TARGET_EXITED) { it.target == targetId }
+        // The console lines of the debugged execution arrive as output with their level and position (3-Probe P3.3, D10).
+        // zh-CN: 被调试执行的控制台行以输出事件到达, 带级别与位置 (3-Probe P3.3, D10).
+        val outputs = harness.events().filter { it.type == C.DEBUG_EVENT_OUTPUT && it.target == targetId }.map { it.body }
+        assertEquals(listOf("roundtrip 42", "roundtrip done"), outputs.map { it.getString(F.OUTPUT) })
+        assertEquals(listOf(C.OUTPUT_LEVEL_WARN, C.OUTPUT_LEVEL_DEBUG), outputs.map { it.getString(F.LEVEL) })
+        assertTrue(outputs.all { it.getString(F.CATEGORY) == C.OUTPUT_CATEGORY_CONSOLE })
+        assertEquals(listOf(7, 8), outputs.map { it.getInt(F.LINE) })
+        // The same source object as the stack frames (the broker gives the normalized path). zh-CN: 与栈帧相同的源对象 (代理给出规范化路径).
+        val framePath = top.getJSONObject(F.SOURCE).getString(F.PATH)
+        assertEquals(listOf(framePath, framePath), outputs.map { it.getJSONObject(F.SOURCE).getString(F.PATH) })
         harness.call(C.METHOD_SESSION_CLOSE, JSONObject())
 
         val events = harness.events()

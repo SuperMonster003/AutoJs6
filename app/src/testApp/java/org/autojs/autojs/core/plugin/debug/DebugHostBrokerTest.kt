@@ -5,6 +5,7 @@ import org.autojs.autojs.core.debug.DebugSourceInfo
 import org.autojs.autojs.core.debug.DebugSourceKind
 import org.autojs.autojs.core.debug.ExceptionFilter
 import org.autojs.autojs.core.debug.OutputCategory
+import org.autojs.autojs.core.debug.OutputLevel
 import org.autojs.autojs.core.debug.StopReason
 import org.json.JSONArray
 import org.json.JSONObject
@@ -639,6 +640,32 @@ class DebugHostBrokerTest {
         assertEquals(3, parts.size)
         assertTrue(parts.all { DebugBrokerText.utf8Length(it) <= C.MAX_OUTPUT_EVENT_BYTES })
         assertEquals(text, parts.joinToString(""))
+    }
+
+    // Console lines carry their level in every part, log points none (3-Probe P3.3, D10).
+    // zh-CN: 控制台行的每一段都带级别, 日志点不带 (3-Probe P3.3, D10).
+    @Test
+    fun consoleLinesCarryTheirLevel() {
+        val client = broker()
+        client.subscribe()
+        attached(client, 1)
+        val target = backend.all[1]!!
+        for (level in OutputLevel.entries) target.emit(DebugEvent.Output(1, OutputCategory.CONSOLE, level.name, main, 2, level))
+        target.emit(DebugEvent.Output(1, OutputCategory.LOGPOINT, "x = 1", main, 3))
+        val long = "w".repeat(C.MAX_OUTPUT_EVENT_BYTES + 1)
+        target.emit(DebugEvent.Output(1, OutputCategory.CONSOLE, long, null, -1, OutputLevel.WARN))
+        val bodies = client.eventsOf(C.DEBUG_EVENT_OUTPUT).map { JSONObject(it.bodyJson) }
+        assertEquals(
+            listOf(C.OUTPUT_LEVEL_VERBOSE, C.OUTPUT_LEVEL_DEBUG, C.OUTPUT_LEVEL_INFO, C.OUTPUT_LEVEL_WARN, C.OUTPUT_LEVEL_ERROR),
+            bodies.take(5).map { it.getString(F.LEVEL) },
+        )
+        assertTrue(bodies.take(5).all { it.getString(F.CATEGORY) == C.OUTPUT_CATEGORY_CONSOLE && it.getInt(F.LINE) == 2 })
+        assertEquals(main, bodies[0].getJSONObject(F.SOURCE).getString(F.PATH))
+        assertFalse(bodies[5].has(F.LEVEL))
+        val parts = bodies.drop(6)
+        assertEquals(2, parts.size)
+        assertTrue(parts.all { it.getString(F.LEVEL) == C.OUTPUT_LEVEL_WARN && !it.has(F.SOURCE) && !it.has(F.LINE) })
+        assertEquals(long, parts.joinToString("") { it.getString(F.OUTPUT) })
     }
 
     @Test

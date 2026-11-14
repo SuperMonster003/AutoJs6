@@ -256,9 +256,40 @@ class DebugTarget internal constructor(
         return infos
     }
 
-    /** Sends [text] to the listeners as output of the script (wired to the console by P2). zh-CN: 把 [text] 作为脚本输出送给监听者 (P2 接到控制台). */
-    fun output(category: OutputCategory, text: String, sourceName: String? = null, line: Int = -1) {
-        emit(DebugEvent.Output(executionId, category, text, sourceName, line))
+    /** Sends [text] to the listeners as output of the script. zh-CN: 把 [text] 作为脚本输出送给监听者. */
+    fun output(category: OutputCategory, text: String, sourceName: String? = null, line: Int = -1, level: OutputLevel? = null) {
+        emit(DebugEvent.Output(executionId, category, text, sourceName, line, level))
+    }
+
+    /**
+     * A line the console of this execution printed (3-Probe P3.3, D10), called by the console after it took the line, on the
+     * thread that printed it: sent as [OutputCategory.CONSOLE] output with the level of [priority] (an [android.util.Log]
+     * priority). On a thread of this target that runs script code, the position is that of the innermost frame of user code
+     * (as shown, so a TypeScript line names its .ts file). Does nothing while no frontend or listener is there.
+     * zh-CN: 本执行的控制台打印的一行 (3-Probe P3.3, D10), 由控制台在收下该行之后, 在打印它的线程上调用: 作为 [OutputCategory.CONSOLE] 输出送出, 级别取自
+     * [priority] ([android.util.Log] 优先级). 在本目标运行脚本代码的线程上, 位置取最内层用户代码帧 (按显示位置, 因此 TypeScript 的行指向其 .ts 文件).
+     * 没有前端或监听者时什么也不做.
+     */
+    fun consoleOutput(priority: Int, text: CharSequence) {
+        if (isClosed || session == null && listeners.isEmpty()) return
+        val frame = userFrameOfCurrentThread()
+        val line = frame?.shownLine ?: -1
+        output(OutputCategory.CONSOLE, text.toString(), frame?.takeIf { line >= 1 }?.sourceName, line, OutputLevel.ofPriority(priority))
+    }
+
+    // The innermost frame of user code on the current thread when that thread runs script code of this target; read by the
+    // thread of the frames, the only one that changes them.
+    // zh-CN: 当前线程运行本目标的脚本代码时, 其最内层的用户代码帧; 由帧所在线程读取, 也只有它修改这些帧.
+    private fun userFrameOfCurrentThread(): DebugStackFrame? {
+        val cx = Context.getCurrentContext() ?: return null
+        val thread = cx.debuggerContextData as? DebugThread ?: return null
+        if (thread.target !== this || thread.thread !== Thread.currentThread()) return null
+        val frames = thread.frames
+        for (i in frames.indices.reversed()) {
+            val frame = frames[i]
+            if (frame.line >= 1 && !frame.source.shownEntry(frame.line).isInternal) return frame
+        }
+        return null
     }
 
     // Installs the debugger of this target in [cx], a Context of the current thread bound to this target. A debugger that is
