@@ -7,6 +7,7 @@ import org.autojs.autojs.core.debug.DebugChildEvent
 import org.autojs.autojs.core.debug.DebugEvent
 import org.autojs.autojs.core.debug.DebugEventListener
 import org.autojs.autojs.core.debug.DebugException
+import org.autojs.autojs.core.debug.DebugExternalParent
 import org.autojs.autojs.core.debug.DebugFrontend
 import org.autojs.autojs.core.debug.DebugSourceInfo
 import org.autojs.autojs.core.debug.DebugSourceKind
@@ -120,6 +121,7 @@ class DebugHostBroker(
             C.FEATURE_UI_THREAD_PAUSE.takeIf { backend.supportsUiThreadPause },
             C.FEATURE_CHILD_SESSIONS.takeIf { backend.supportsChildSessions },
             C.FEATURE_NODE_LAUNCH.takeIf { nodeLauncher != null },
+            C.FEATURE_NODE_CHILD_TARGETS.takeIf { nodeLauncher != null && backend.supportsNodeChildTargets },
         ),
         exceptionFilters = ExceptionFilter.entries.map { it.key },
         evaluateContexts = EvaluateContext.entries.map { it.key },
@@ -196,6 +198,7 @@ class DebugHostBroker(
         val replies = ArrayList<Reply>()
         val aborted = ArrayList<AttachWait>()
         val watched = ArrayList<TargetWatch>()
+        val parents = ArrayList<DebugExternalParent>()
         synchronized(lock) {
             if (isDestroyed) return
             destroyReason = reason
@@ -211,6 +214,7 @@ class DebugHostBroker(
             waits.clear()
             watched += watches.values
             watches.clear()
+            nodeTargets.values.mapNotNullTo(parents) { it.childParent }
             nodeTargets.clear()
             threadIds.clear()
             threadKeys.clear()
@@ -218,6 +222,7 @@ class DebugHostBroker(
         }
         sink = null
         events.clear()
+        parents.forEach { it.close() }
         aborted.forEach { it.waiter.abort(C.DEBUG_ERROR_BROKER_DESTROYED) }
         val message = destroyedMessage()
         replies.forEach { it.fail(C.DEBUG_ERROR_BROKER_DESTROYED, message) }
@@ -302,7 +307,9 @@ class DebugHostBroker(
         val stopOnEntry = DebugBrokerArgs.bool(args, F.STOP_ON_ENTRY) ?: false
         val options = attachOptions(args)
         val resolved = if (engine == C.LAUNCH_ENGINE_AUTO) engineOf(program) else engine
-        if (resolved == C.ENGINE_NODE) return launchNode(s, program, stopOnEntry, reply)
+        if (resolved == C.ENGINE_NODE) {
+            return launchNode(s, program, stopOnEntry, options.takeIf { DebugBrokerArgs.bool(args, F.NODE_CHILD_TARGETS) == true }, reply)
+        }
         if (!backend.supportsLaunch) throw DebugBrokerException(C.DEBUG_ERROR_ENGINE_UNAVAILABLE, RHINO_LAUNCH_UNAVAILABLE)
         val control = backend.launch(program, s, options, stopOnEntry)
         adopt(s, control, options)
@@ -324,7 +331,13 @@ class DebugHostBroker(
         }
     }
 
-    private fun launchNode(s: Session, program: DebugBrokerProgram, stopOnEntry: Boolean, reply: Reply): JSONObject? {
+    /**
+     * Runs a Node.js launch until it ends. With [childOptions] (`nodeChildTargets`, Q99 B) the Rhino scripts it starts are
+     * its child targets, joined to [s] or held per those options while the Node.js target is in [s].
+     * zh-CN: 运行一次 Node.js 启动直到结束. 带 [childOptions] (`nodeChildTargets`, Q99 B) 时, 它启动的 Rhino 脚本是其子目标, 在 Node.js
+     * 目标属于 [s] 期间按这些选项并入 [s] 或被持有.
+     */
+    private fun launchNode(s: Session, program: DebugBrokerProgram, stopOnEntry: Boolean, childOptions: DebugBrokerAttachOptions?, reply: Reply): JSONObject? {
         val launcher = nodeLauncher ?: throw DebugBrokerException(C.DEBUG_ERROR_ENGINE_UNAVAILABLE, NODE_UNAVAILABLE)
         val node = synchronized(lock) {
             NodeTarget(NODE_PREFIX + (++nodeCounter), programName(program), programPath(program), clock(), s).also {
@@ -332,11 +345,20 @@ class DebugHostBroker(
                 s.nodeIds += it.id
             }
         }
+        if (childOptions != null && backend.supportsNodeChildTargets) {
+            node.childOptions = childOptions
+            node.childParent = backend.externalParent(node.id, s, childOptions) {
+                synchronized(lock) { !s.closed && !isDestroyed && !node.exited && node.id in s.nodeIds }
+            }
+        }
         val outcome = try {
             launcher.run(
                 program,
                 stopOnEntry,
-                onStarted = { node.executionId = it },
+                onStarted = {
+                    node.executionId = it
+                    node.childParent?.bind(it)
+                },
                 onWaiting = { waiting ->
                     if (!node.announced) {
                         node.executionId = waiting.executionId
@@ -355,6 +377,8 @@ class DebugHostBroker(
             s.nodeIds -= node.id
             node.announced
         }
+        // Joined children keep running in the session, as when a Rhino parent ends by itself. zh-CN: 并入的子脚本继续在会话中运行, 与 Rhino 父目标自行结束时相同.
+        node.childParent?.close()
         if (!reply.isDone) DebugNodeLaunchErrors.failureOf(outcome).let { reply.fail(it.code, it.message) }
         if (announced) {
             val error = if (outcome.ok) null else (outcome.errorMessage ?: outcome.errorCode)
@@ -530,20 +554,34 @@ class DebugHostBroker(
         when (event) {
             is DebugChildEvent.Attached -> {
                 val control = backend.childControl(event.child)
-                synchronized(lock) { s.childParents[control.executionId] = event.parentExecutionId }
+                val nodeId = event.parentTargetId
+                val options = synchronized(lock) {
+                    if (nodeId != null) s.nodeChildren[control.executionId] = nodeId else s.childParents[control.executionId] = event.parentExecutionId
+                    nodeId?.let { nodeTargets[it]?.childOptions } ?: s.options
+                }
                 try {
-                    adopt(s, control, synchronized(lock) { s.options })
+                    adopt(s, control, options)
                 } catch (e: DebugBrokerException) {
                     // The session closed meanwhile; adopt detached the child. zh-CN: 会话已在此期间关闭; adopt 已分离子会话.
-                    synchronized(lock) { s.childParents.remove(control.executionId) }
+                    synchronized(lock) {
+                        s.childParents.remove(control.executionId)
+                        s.nodeChildren.remove(control.executionId)
+                    }
                 }
             }
             is DebugChildEvent.TargetStarted -> offer(Pending.ChildStarted(s, event.child.executionId))
         }
     }
 
+    // A Node.js target leaves [s]: its held children start, its joined children are detached as with a Rhino parent (Q99 B).
+    // zh-CN: Node.js 目标离开 [s]: 其持有的子目标开始运行, 并入的子脚本与 Rhino 父目标一样被分离 (Q99 B).
     private fun forgetNode(s: Session, node: NodeTarget, terminate: Boolean) {
-        synchronized(lock) { s.nodeIds -= node.id }
+        val joined = synchronized(lock) {
+            s.nodeIds -= node.id
+            s.takeNodeJoined(node.id)
+        }
+        node.childParent?.close()
+        joined.forEach { ignoreGone { it.detach() } }
         if (terminate) node.executionId?.let { nodeLauncher?.cancel(it) }
     }
 
@@ -574,13 +612,16 @@ class DebugHostBroker(
     private fun closeSession(s: Session): JSONObject {
         val controls = ArrayList<DebugBrokerBackend.Control>()
         val aborted = ArrayList<AttachWait>()
+        val parents = ArrayList<DebugExternalParent>()
         synchronized(lock) {
             s.closed = true
             if (sessions[s.id] === s) sessions.remove(s.id)
             controls += s.controls.values
             aborted += waits.filter { it.session === s }
+            s.nodeIds.mapNotNullTo(parents) { nodeTargets[it]?.childParent }
             s.clear()
         }
+        parents.forEach { it.close() }
         aborted.forEach { it.waiter.abort(C.DEBUG_ERROR_DETACHED) }
         controls.forEach { control -> runCatching { control.detach() } }
         return JSONObject()
@@ -924,14 +965,18 @@ class DebugHostBroker(
         is String -> value.ifEmpty { throw DebugBrokerErrors.invalid("${F.SOURCE} is empty") }.let { normalizeName(it) }
         is JSONObject -> {
             val reference = DebugBrokerArgs.int(value, F.SOURCE_REFERENCE)
+            val sourceName = DebugBrokerArgs.string(value, F.SOURCE_NAME)
             val path = DebugBrokerArgs.string(value, F.PATH)
             val name = DebugBrokerArgs.string(value, F.NAME)
             when {
                 reference != null && reference > 0 -> synchronized(lock) { s.sourceNameOfReference(reference) }
                     ?: throw noSuchSource("no source reference $reference")
+                // The full source name tells apart sources without a path that share a display name (Q104 B).
+                // zh-CN: 完整源名能区分没有路径且显示名相同的源 (Q104 B).
+                !sourceName.isNullOrEmpty() -> normalizeName(sourceName)
                 !path.isNullOrEmpty() -> normalizeName(path)
                 !name.isNullOrEmpty() -> normalizeName(name)
-                else -> throw DebugBrokerErrors.invalid("${F.SOURCE} needs a ${F.SOURCE_REFERENCE}, ${F.PATH} or ${F.NAME}")
+                else -> throw DebugBrokerErrors.invalid("${F.SOURCE} needs a ${F.SOURCE_REFERENCE}, ${F.SOURCE_NAME}, ${F.PATH} or ${F.NAME}")
             }
         }
         else -> throw DebugBrokerErrors.invalid("${F.SOURCE} must be an object or a string")
@@ -947,17 +992,18 @@ class DebugHostBroker(
         s.sourceInfo(executionId, name)?.let { sourceJson(s, executionId, it) } ?: fallbackSourceJson(name)
 
     /**
-     * A source with a usable path gets `path`, any other a `sourceReference` (Q59 a). Called with the lock held.
-     * zh-CN: 有可用路径的源给 `path`, 其他源给 `sourceReference` (Q59 a). 持锁时调用.
+     * A source with a usable path gets `path`, any other a `sourceReference` (Q59 a); every source carries its full name
+     * as `sourceName` (Q104 B). Called with the lock held.
+     * zh-CN: 有可用路径的源给 `path`, 其他源给 `sourceReference` (Q59 a); 每个源都以 `sourceName` 带上完整源名 (Q104 B). 持锁时调用.
      */
     private fun sourceJson(s: Session, executionId: Int, info: DebugSourceInfo): JSONObject {
-        val o = JSONObject().put(F.NAME, DebugBrokerWords.displayName(info.name))
+        val o = JSONObject().put(F.NAME, DebugBrokerWords.displayName(info.name)).put(F.SOURCE_NAME, info.name)
         if (info.kind == DebugSourceKind.FILE) o.put(F.PATH, info.name) else o.put(F.SOURCE_REFERENCE, s.sourceHandle(executionId, info.reference))
         return o.put(F.ORIGIN, info.origin.key).put(F.INTERNAL, info.isInternal).put(F.LANGUAGE, info.language.key)
     }
 
     private fun fallbackSourceJson(name: String): JSONObject {
-        val o = JSONObject().put(F.NAME, DebugBrokerWords.displayName(name))
+        val o = JSONObject().put(F.NAME, DebugBrokerWords.displayName(name)).put(F.SOURCE_NAME, name)
         if (DebugBrokerWords.isDevicePath(name)) o.put(F.PATH, name)
         val language = if (name.endsWith(".ts") || name.endsWith(".mts") || name.endsWith(".cts")) DebugSourceLanguage.TYPESCRIPT else DebugSourceLanguage.JAVASCRIPT
         return o.put(F.ORIGIN, DebugSourceOrigin.FILE.key).put(F.INTERNAL, false).put(F.LANGUAGE, language.key)
@@ -1001,7 +1047,7 @@ class DebugHostBroker(
             .put(F.ENGINE, C.ENGINE_RHINO)
             .put(F.STATE, target.state)
             .putOpt(F.HOLD_REASON, target.holdReason)
-            .putOpt(F.PARENT_TARGET_ID, target.parentExecutionId?.let { rhinoId(it) })
+            .putOpt(F.PARENT_TARGET_ID, target.parentTargetId ?: target.parentExecutionId?.let { rhinoId(it) })
         if (controller != null) o.put(F.CONTROLLER, if (controller is DebugHostBroker.Session) C.CONTROLLER_REMOTE else C.CONTROLLER_EDITOR)
         o.put(F.START_TIME, target.startTime)
         if (DebugBrokerWords.isDevicePath(target.sourceName)) o.put(F.PROGRAM, target.sourceName)
@@ -1283,6 +1329,13 @@ class DebugHostBroker(
         @Volatile
         var executionId: String? = null
 
+        /** The parent of the child scripts with `nodeChildTargets` (Q99 B). zh-CN: 带 `nodeChildTargets` 时的子脚本父方 (Q99 B). */
+        @Volatile
+        var childParent: DebugExternalParent? = null
+
+        @Volatile
+        var childOptions: DebugBrokerAttachOptions? = null
+
         @Volatile
         var announced = false
 
@@ -1357,6 +1410,9 @@ class DebugHostBroker(
 
         /** Joined child sessions: child execution id to parent execution id (notes 9.5). zh-CN: 并入的子会话: 子执行 id 到父执行 id (笔记 9.5). */
         val childParents = HashMap<Int, Int>()
+
+        /** Joined children of Node.js targets: child execution id to `node:<n>` (Q99 B). zh-CN: Node.js 目标并入的子脚本: 子执行 id 到 `node:<n>` (Q99 B). */
+        val nodeChildren = HashMap<Int, String>()
         var closed = false
 
         // Called by the core on the thread that starts the child, before any event of the child target (notes 9.5).
@@ -1426,6 +1482,7 @@ class DebugHostBroker(
             coreBreakpoints.keys.removeAll { it.first == executionId }
             breakpointIds.keys.removeAll { executionOf(it) == executionId }
             childParents.remove(executionId)
+            nodeChildren.remove(executionId)
         }
 
         /**
@@ -1436,6 +1493,17 @@ class DebugHostBroker(
         fun takeJoined(parentExecutionId: Int): List<DebugBrokerBackend.Control> {
             val taken = ArrayList<DebugBrokerBackend.Control>()
             childParents.filterValues { it == parentExecutionId }.keys.forEach { child ->
+                controls[child]?.let { taken += it }
+                forgetTarget(child)
+                taken += takeJoined(child)
+            }
+            return taken
+        }
+
+        /** As [takeJoined], for the children joined below the Node.js target [nodeId] (Q99 B). zh-CN: 与 [takeJoined] 相同, 用于 Node.js 目标 [nodeId] 之下并入的子脚本 (Q99 B). */
+        fun takeNodeJoined(nodeId: String): List<DebugBrokerBackend.Control> {
+            val taken = ArrayList<DebugBrokerBackend.Control>()
+            nodeChildren.filterValues { it == nodeId }.keys.forEach { child ->
                 controls[child]?.let { taken += it }
                 forgetTarget(child)
                 taken += takeJoined(child)
@@ -1458,6 +1526,7 @@ class DebugHostBroker(
             sourceInfos.clear()
             nodeIds.clear()
             childParents.clear()
+            nodeChildren.clear()
         }
 
         private fun removeHandles(map: HashMap<Int, Handle>, index: HashMap<Long, Int>, predicate: (Handle) -> Boolean) {
@@ -1508,9 +1577,10 @@ class DebugHostBroker(
         )
 
         /**
-         * Features announced with every backend; ui_thread_pause, child_sessions and node_launch are added when available,
-         * data_breakpoints waits for roadmap P10.
-         * zh-CN: 任何后端都宣告的特性; ui_thread_pause, child_sessions 与 node_launch 在可用时追加, data_breakpoints 等路线图 P10.
+         * Features announced with every backend; ui_thread_pause, child_sessions, node_launch and node_child_targets are added
+         * when available, data_breakpoints waits for roadmap P10.
+         * zh-CN: 任何后端都宣告的特性; ui_thread_pause, child_sessions, node_launch 与 node_child_targets 在可用时追加, data_breakpoints
+         * 等路线图 P10.
          */
         val FEATURES: List<String> = listOf(
             C.FEATURE_CONDITIONAL_BREAKPOINTS,
@@ -1523,6 +1593,7 @@ class DebugHostBroker(
             C.FEATURE_LOADED_SOURCES,
             C.FEATURE_JUST_MY_CODE,
             C.FEATURE_TYPESCRIPT_SOURCE_MAPS,
+            C.FEATURE_SOURCE_NAMES,
         )
 
         const val RHINO_LAUNCH_UNAVAILABLE = "Rhino target.launch is not available from this debug backend; attach to a running script instead"

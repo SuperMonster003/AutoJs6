@@ -297,6 +297,12 @@ object DebugAdapterContract {
     const val FEATURE_TYPESCRIPT_SOURCE_MAPS = "typescript_source_maps"
     const val FEATURE_NODE_LAUNCH = "node_launch"
 
+    /** Source objects carry `sourceName` and `source` arguments accept it (Q104 B). */
+    const val FEATURE_SOURCE_NAMES = "source_names"
+
+    /** Rhino child scripts of a Node.js launch with `nodeChildTargets` name the Node.js target as parent (Q99 B). */
+    const val FEATURE_NODE_CHILD_TARGETS = "node_child_targets"
+
     /** Reserved slot (roadmap P10, Q34): no version 1 host announces it. */
     const val FEATURE_DATA_BREAKPOINTS = "data_breakpoints"
 
@@ -315,6 +321,8 @@ object DebugAdapterContract {
         FEATURE_UI_THREAD_PAUSE,
         FEATURE_TYPESCRIPT_SOURCE_MAPS,
         FEATURE_NODE_LAUNCH,
+        FEATURE_SOURCE_NAMES,
+        FEATURE_NODE_CHILD_TARGETS,
         FEATURE_DATA_BREAKPOINTS,
     )
 

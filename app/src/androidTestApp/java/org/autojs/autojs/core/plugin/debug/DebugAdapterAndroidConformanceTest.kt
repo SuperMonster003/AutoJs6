@@ -86,6 +86,11 @@ class DebugAdapterAndroidConformanceTest {
         assertTrue("the fixture must have read the broker info", raw.getBoolean(KEY_FAKE_BROKER_INFO_RECEIVED))
         assertEquals(C.CONTRACT_VERSION, raw.getInt(KEY_FAKE_BROKER_CONTRACT_VERSION))
         assertTrue("the broker must list its methods", raw.getInt(KEY_FAKE_BROKER_METHOD_COUNT) >= MIN_BROKER_METHODS)
+        // Optional parts of version 1 (roadmap T127): full source names always, Node.js child targets with Node.js launches.
+        // zh-CN: 版本 1 的可选部分 (路线图 T127): 完整源名总是提供, Node.js 子目标随 Node.js 启动提供.
+        val features = raw.getStringArray(KEY_FAKE_BROKER_FEATURES).orEmpty().toSet()
+        assertTrue("the broker must announce source_names", C.FEATURE_SOURCE_NAMES in features)
+        assertEquals("node_child_targets goes with node_launch", C.FEATURE_NODE_LAUNCH in features, C.FEATURE_NODE_CHILD_TARGETS in features)
 
         val script = File(dir, "roundtrip.js").apply {
             writeText(
@@ -139,6 +144,12 @@ class DebugAdapterAndroidConformanceTest {
         val frames = harness.call(C.METHOD_STACK_FRAMES, JSONObject().put(F.THREAD_ID, threadId)).getJSONArray(F.STACK_FRAMES)
         val top = frames.getJSONObject(0)
         assertEquals(BREAKPOINT_LINE, top.getInt(F.LINE))
+        // A file's full source name is its path (Q104 B). zh-CN: 文件的完整源名就是其路径 (Q104 B).
+        val frameSource = top.getJSONObject(F.SOURCE)
+        assertEquals(frameSource.getString(F.PATH), frameSource.getString(F.SOURCE_NAME))
+        val sources = harness.call(C.METHOD_SOURCES_LIST, JSONObject()).getJSONArray(F.SOURCES)
+        assertTrue("sources.list must list the script", sources.length() > 0)
+        assertTrue("every source must carry its full name", (0 until sources.length()).all { sources.getJSONObject(it).has(F.SOURCE_NAME) })
         val scopes = harness.call(C.METHOD_STACK_SCOPES, JSONObject().put(F.FRAME_ID, top.getInt(F.ID))).getJSONArray(F.SCOPES)
         val values = HashMap<String, String>()
         for (i in 0 until scopes.length()) {
@@ -466,6 +477,7 @@ class DebugAdapterAndroidConformanceTest {
         const val KEY_FAKE_BROKER_INFO_RECEIVED = "fakeBrokerInfoReceived"
         const val KEY_FAKE_BROKER_CONTRACT_VERSION = "fakeBrokerContractVersion"
         const val KEY_FAKE_BROKER_METHOD_COUNT = "fakeBrokerMethodCount"
+        const val KEY_FAKE_BROKER_FEATURES = "fakeBrokerFeatures"
         const val KEY_FAKE_EVENT_LOG_JSON = "fakeEventLogJson"
 
         const val BIND_TIMEOUT_MILLIS = 10_000L

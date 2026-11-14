@@ -314,6 +314,16 @@ class DebugLaunchTest {
     }
 
     @Test
+    fun aNamedTextProgramKeepsItsNameAsTheSourceName() {
+        // Breakpoints set for "cond.js" must bind to a text launch named "cond.js" (roadmap T129).
+        // zh-CN: 按 "cond.js" 设的断点必须绑定到名为 "cond.js" 的文本启动 (路线图 T129).
+        assertEquals("cond.js", ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "cond.js")).fullPath)
+        assertEquals("lib/util.mjs", ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "lib/util.mjs")).fullPath)
+        assertEquals("launch.js", ScriptEngineServiceHost.textSource(DebugProgram.Text("1")).fullPath)
+        assertEquals("launch.js", ScriptEngineServiceHost.textSource(DebugProgram.Text("1", " ")).fullPath)
+    }
+
+    @Test
     fun aDebugRunWaitsForAFrontendThatAttachesAndEndsItsConfiguration() {
         val host = FakeHost()
         val core = DebugCore(host)

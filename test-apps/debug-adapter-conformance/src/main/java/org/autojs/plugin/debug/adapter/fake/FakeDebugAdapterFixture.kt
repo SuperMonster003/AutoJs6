@@ -62,6 +62,7 @@ object FakeDebugAdapterFixture {
     const val KEY_BROKER_INFO_RECEIVED = "fakeBrokerInfoReceived"
     const val KEY_BROKER_CONTRACT_VERSION = "fakeBrokerContractVersion"
     const val KEY_BROKER_METHOD_COUNT = "fakeBrokerMethodCount"
+    const val KEY_BROKER_FEATURES = "fakeBrokerFeatures"
     const val KEY_EVENT_COUNT = "fakeEventCount"
     const val KEY_EVENT_LOG_JSON = "fakeEventLogJson"
     const val KEY_CALL_COUNT = "fakeCallCount"

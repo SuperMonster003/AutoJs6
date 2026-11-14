@@ -94,11 +94,19 @@ sealed class DebugChildEvent {
     abstract val parentExecutionId: Int
 
     /**
+     * Set when the parent is outside the core ([DebugExternalParent], Q99 B): its contract id, for example `node:1`;
+     * [parentExecutionId] is then the host execution of the parent script, which is not a target.
+     * zh-CN: 父方在核心之外时设置 ([DebugExternalParent], Q99 B): 其契约 id, 例如 `node:1`; 此时 [parentExecutionId] 是父脚本的宿主执行,
+     * 它不是目标.
+     */
+    abstract val parentTargetId: String?
+
+    /**
      * A child script joined the session of [parentExecutionId]: [child] is attached with the frontend of that session, before the
      * child runs a line; the events of the child then come to the same frontend with the id of the child execution.
      * zh-CN: 子脚本并入 [parentExecutionId] 的会话: [child] 已用该会话的前端附加, 子脚本一行也还没运行; 之后子目标的事件以子执行 id 送给同一前端.
      */
-    data class Attached(override val parentExecutionId: Int, val child: DebugSession) : DebugChildEvent()
+    data class Attached(override val parentExecutionId: Int, val child: DebugSession, override val parentTargetId: String? = null) : DebugChildEvent()
 
     /**
      * A child script waits for a session of its own (childSessions): [child] is held ([DebugHoldReason.CHILD]) until a session
@@ -107,7 +115,7 @@ sealed class DebugChildEvent {
      * zh-CN: 子脚本等待独立会话 (childSessions): [child] 被持有 ([DebugHoldReason.CHILD]), 直到有会话附加并完成配置, 或
      * [DebugCore.CHILD_HOLD_TIMEOUT_MS] 之后并入 [parentExecutionId] 的会话.
      */
-    data class TargetStarted(override val parentExecutionId: Int, val child: DebugTargetInfo) : DebugChildEvent()
+    data class TargetStarted(override val parentExecutionId: Int, val child: DebugTargetInfo, override val parentTargetId: String? = null) : DebugChildEvent()
 
 }
 

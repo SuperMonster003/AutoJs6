@@ -12,6 +12,7 @@ import org.autojs.autojs.core.debug.DebugEvent
 import org.autojs.autojs.core.debug.DebugEventListener
 import org.autojs.autojs.core.debug.DebugException
 import org.autojs.autojs.core.debug.DebugExceptionDetails
+import org.autojs.autojs.core.debug.DebugExternalParent
 import org.autojs.autojs.core.debug.DebugFrameInfo
 import org.autojs.autojs.core.debug.DebugFrontend
 import org.autojs.autojs.core.debug.DebugHoldReason
@@ -34,6 +35,7 @@ import org.autojs.autojs.core.debug.ExceptionFilter
 import org.autojs.autojs.core.debug.ExceptionStopKind
 import org.autojs.autojs.core.debug.StepKind
 import org.autojs.autojs.core.debug.VariablesFilter
+import org.autojs.autojs.core.plugin.debug.CoreDebugBrokerBackend.Companion.toCore
 import org.autojs.plugin.debug.adapter.api.DebugAdapterContract
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.CopyOnWriteArrayList
@@ -49,7 +51,12 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
     override var supportsLaunch = false
     override var supportsChildSessions = false
     override var supportsUiThreadPause = false
+    override var supportsNodeChildTargets = false
     var launched: FakeTarget? = null
+
+    /** Parents the broker made for Node.js launches (Q99 B), oldest first. zh-CN: broker 为 Node.js 启动创建的父方 (Q99 B), 按先后. */
+    val externalParents = CopyOnWriteArrayList<DebugExternalParent>()
+    private val externalOptions = HashMap<String, DebugBrokerAttachOptions>()
 
     override fun enable(listener: DebugBrokerBackend.Listener): AutoCloseable {
         this.listener = listener
@@ -78,6 +85,12 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
     }
 
     override fun childControl(child: DebugSession): DebugBrokerBackend.Control = all.getValue(child.target.executionId).control!!
+
+    override fun externalParent(targetId: String, frontend: DebugFrontend, options: DebugBrokerAttachOptions, isOpen: () -> Boolean): DebugExternalParent =
+        DebugExternalParent(null, targetId, frontend, options.toCore(), isOpen).also {
+            externalOptions[targetId] = options
+            externalParents += it
+        }
 
     fun start(executionId: Int, sourceName: String, startTime: Long = executionId.toLong()): FakeTarget {
         val target = FakeTarget(executionId, sourceName, startTime)
@@ -117,6 +130,34 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
         return child
     }
 
+    /**
+     * Like the core when a Rhino script started by the Node.js launch of [parent] joins its session (Q99 B): attaches it
+     * with the options of that launch, tells the frontend, then registers it.
+     * zh-CN: 模拟 [parent] 这次 Node.js 启动所启动的 Rhino 脚本并入其会话时的核心 (Q99 B): 用该次启动的选项附加, 通知前端, 然后登记.
+     */
+    fun joinNode(parent: DebugExternalParent, executionId: Int, sourceName: String): FakeTarget {
+        val child = FakeTarget(executionId, sourceName, executionId.toLong(), parentTargetId = parent.targetId)
+        all[executionId] = child
+        child.attach(parent.frontend, externalOptions.getValue(parent.targetId))
+        val session = DebugTarget(null, executionId, sourceName, parentTargetId = parent.targetId).attach(parent.frontend, DebugAttachOptions())
+        parent.frontend.onChildEvent(DebugChildEvent.Attached(DebugExternalParent.NO_EXECUTION, session, parent.targetId))
+        listener?.onTargetRegistered(child)
+        return child
+    }
+
+    /** As [holdChild], for a script started by the Node.js launch of [parent] (Q99 B). zh-CN: 与 [holdChild] 相同, 用于 [parent] 这次 Node.js 启动所启动的脚本 (Q99 B). */
+    fun holdNodeChild(parent: DebugExternalParent, executionId: Int, sourceName: String): FakeTarget {
+        val child = FakeTarget(executionId, sourceName, executionId.toLong(), parentTargetId = parent.targetId).also {
+            it.state = DebugAdapterContract.TARGET_STATE_HELD
+            it.holdReason = DebugAdapterContract.HOLD_REASON_CHILD
+        }
+        all[executionId] = child
+        listener?.onTargetRegistered(child)
+        val info = DebugTargetInfo(executionId, sourceName, DebugTarget.ENGINE_RHINO, DebugTargetState.HELD, DebugHoldReason.CHILD, null, null, executionId.toLong(), null, parent.targetId)
+        parent.frontend.onChildEvent(DebugChildEvent.TargetStarted(DebugExternalParent.NO_EXECUTION, info, parent.targetId))
+        return child
+    }
+
     fun exit(target: FakeTarget, error: Throwable? = null) {
         target.isClosed = true
         target.emit(DebugEvent.TargetExited(target.executionId, error))
@@ -130,6 +171,7 @@ class FakeTarget(
     override val sourceName: String,
     override val startTime: Long,
     override val parentExecutionId: Int? = null,
+    override val parentTargetId: String? = null,
 ) : DebugBrokerBackend.Target {
 
     @Volatile

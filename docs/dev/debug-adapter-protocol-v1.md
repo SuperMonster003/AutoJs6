@@ -28,6 +28,12 @@ Optional behaviour is announced by feature bits: the plugin reads `debugBrokerFe
 the host reads `debugAdapterFeatures`; neither side calls a method the other did not announce.
 Data breakpoints only reserve their slot (roadmap P10, Q34).
 
+Additions to version 1 stay inside that rule and keep `contractVersion` at 1 (roadmap T127): full
+source names (Q104 B, feature `source_names`) and Rhino child scripts of a Node.js launch
+(Q99 B, feature `node_child_targets`) are optional JSON fields and one optional launch argument,
+announced by features. A plugin that finds a feature missing keeps the version 1 behaviour
+described next to it; a host never applies `nodeChildTargets` unless the launch asks for it.
+
 ## V1 Binder Surface
 
 Package `org.autojs.plugin.debug.adapter.api`:
@@ -264,6 +270,8 @@ A feature is usable only when both `debugBrokerFeatures` and `debugAdapterFeatur
 | `FEATURE_UI_THREAD_PAUSE` | `ui_thread_pause` | Pausing the UI thread with automatic continue (roadmap D9) |
 | `FEATURE_TYPESCRIPT_SOURCE_MAPS` | `typescript_source_maps` | Positions in TypeScript sources are mapped by the host |
 | `FEATURE_NODE_LAUNCH` | `node_launch` | `target.launch` with engine `node` (roadmap T59) |
+| `FEATURE_SOURCE_NAMES` | `source_names` | `sourceName` on source objects and in `source` arguments (Q104 B) |
+| `FEATURE_NODE_CHILD_TARGETS` | `node_child_targets` | `nodeChildTargets` on a Node.js launch (Q99 B) |
 | `FEATURE_DATA_BREAKPOINTS` | `data_breakpoints` | Reserved slot; no version 1 host announces it |
 
 ### Engines and protocols
@@ -357,8 +365,8 @@ Arguments and results (JSON field names from `DebugAdapterFields`; `?` marks opt
 - `targets.list` `{}` -> `{targets: [target]}`. A target object is
   `{targetId, name, engine, state, holdReason?, parentTargetId?, controller?, startTime, program?}`.
 - `target.launch` `{program? or content? or project?, name?, engine?, stopOnEntry?, justMyCode?,
-  stopAllThreads?, uiThreadPauseTimeoutMs?, debugChildScripts?, childSessions?}` ->
-  `{target, protocol, node?, relayPort?}`. `program` is a device path, `content` a script text
+  stopAllThreads?, uiThreadPauseTimeoutMs?, debugChildScripts?, childSessions?,
+  nodeChildTargets?}` -> `{target, protocol, node?, relayPort?}`. `program` is a device path, `content` a script text
   (then `name` names it), `project` a device project directory started from its entry; exactly one
   is required. `engine` defaults to `auto`. A Rhino target is created in state `held` with
   `holdReason` `launch` and starts executing at `target.configurationDone`; `protocol` is `dap`.
@@ -427,8 +435,15 @@ Arguments and results (JSON field names from `DebugAdapterFields`; `?` marks opt
   typeName?, fullTypeName?, stackTrace?, javaClassName?, innerException?: [details]}}`. The thread
   must be stopped with reason `exception`.
 - `sources.list` `{}` -> `{sources: [source]}`. A source object is `{name, path?,
-  sourceReference?, origin, internal, language}`; `internal` sources (origin `builtin`) are
-  read-only and skipped by `justMyCode` (roadmap D20).
+  sourceReference?, sourceName?, origin, internal, language}`; `internal` sources (origin
+  `builtin`) are read-only and skipped by `justMyCode` (roadmap D20). `name` is the display name
+  (the last segment); with feature `source_names` every source object also carries `sourceName`,
+  the full source name the host uses (Q104 B): the device path of a file (equal to `path`), the
+  `name` of a text launch, `$remote/<relative path>` of a script sent by the development
+  connection. Two sources that share a display name differ in `sourceName`. A `source` argument
+  is a source object or a source name string; the broker reads `sourceReference`, then
+  `sourceName`, then `path`, then `name`, so a plugin can name a source without a path that it
+  never received a `sourceReference` for. Without the feature a plugin matches by `name` only.
 - `sources.content` `{sourceReference}` or `{source}` -> `{content, mimeType}`.
 - `breakpoints.dataInfo` `{variablesReference, name}` -> `{dataId, description, accessTypes}` and
   `breakpoints.setData` `{breakpoints: [{dataId, accessType, condition?, hitCondition?}]}` ->
@@ -515,6 +530,7 @@ the UI thread sets `uiThread` and `uiThreadPauseRemainingMs`; after `uiThreadPau
 | `UI_THREAD_PAUSE_TIMEOUT_MS` | `uiThreadPauseTimeoutMs` | Long, default 60000; 0 = never (roadmap D9) |
 | `DEBUG_CHILD_SCRIPTS` | `debugChildScripts` | Boolean, default true (roadmap D19) |
 | `CHILD_SESSIONS` | `childSessions` | Boolean, default false (roadmap D19, T22) |
+| `NODE_CHILD_TARGETS` | `nodeChildTargets` | Boolean, default false: engine `node` only, Rhino child scripts join this launch (Q99 B) |
 | `WAIT_FOR_TARGET` | `waitForTarget` | Boolean, default false |
 | `WAIT_TIMEOUT_MS` | `waitTimeoutMs` | Long: wait ceiling, at most 600000 |
 | `TERMINATE_DEBUGGEE` | `terminateDebuggee` | Boolean, default false |
@@ -533,6 +549,7 @@ the UI thread sets `uiThread` and `uiThreadPauseRemainingMs`; after `uiThreadPau
 | `SOURCES` | `sources` | Array of source objects |
 | `SOURCE_REFERENCE` | `sourceReference` | Int: handle for sources without a usable path |
 | `PATH` | `path` | String: device path |
+| `SOURCE_NAME` | `sourceName` | String: full source name, also without a device path (Q104 B) |
 | `ORIGIN` | `origin` | String: source origin |
 | `INTERNAL` | `internal` | Boolean: host built-in source |
 | `LANGUAGE` | `language` | String: source language |
@@ -723,6 +740,21 @@ continues.
   `engines.execScript` children join the parent session as `<script> / <thread>`. With
   `childSessions` and a client that supports `startDebugging`, the host holds each child, emits
   `childTargetStarted`, and the plugin starts a DAP child session that attaches by `targetId`.
+- Child scripts of a Node.js launch (Q99 B, feature `node_child_targets`): a launch with engine
+  `node` and `nodeChildTargets` true makes the Rhino scripts that the Node.js script starts
+  (`engines.execScript`, `engines.execScriptFile`) children of the Node.js target: their
+  `parentTargetId` is `node:<n>`, and they follow the `debugChildScripts` and `childSessions`
+  of that launch as above (joined threads, or held with `childTargetStarted` in the launching
+  session and joined after `CHILD_HOLD_TIMEOUT_MS`). Their breakpoints and filters are those the
+  session set; `targets.list` and the `targetStarted` / `childTargetStarted` bodies carry
+  `parentTargetId` `node:<n>`. The host finds the parent through the runtime execution id of the
+  launch, which the engines bridge of the Node.js runtime passes along, so a script cannot claim
+  another parent. When the Node.js target leaves the session (it exits, `target.detach`,
+  `session.close`), children still held start at once without a controller and later children
+  are top-level targets. Children already joined keep running in the session when the Node.js
+  target exits by itself, as with a Rhino parent; `target.detach` of the Node.js target detaches
+  them as well. Without `nodeChildTargets`, and for Node.js scripts that were not launched for
+  debugging, the children are top-level targets without a parent, as before.
 
 ## Node.js Debug Launch
 

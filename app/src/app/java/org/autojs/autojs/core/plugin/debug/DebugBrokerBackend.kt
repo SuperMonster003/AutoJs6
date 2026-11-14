@@ -9,6 +9,7 @@ import org.autojs.autojs.core.debug.DebugCoreListener
 import org.autojs.autojs.core.debug.DebugEvaluation
 import org.autojs.autojs.core.debug.DebugEventListener
 import org.autojs.autojs.core.debug.DebugExceptionDetails
+import org.autojs.autojs.core.debug.DebugExternalParent
 import org.autojs.autojs.core.debug.DebugFrontend
 import org.autojs.autojs.core.debug.DebugLaunchOptions
 import org.autojs.autojs.core.debug.DebugProgram
@@ -77,6 +78,19 @@ interface DebugBrokerBackend {
      */
     fun childControl(child: DebugSession): Control
 
+    /**
+     * Whether the Rhino scripts a Node.js debug launch starts can be its child targets ([externalParent], 3-Probe Q99 B).
+     * zh-CN: Node.js 调试启动所启动的 Rhino 脚本能否成为其子目标 ([externalParent], 3-Probe Q99 B).
+     */
+    val supportsNodeChildTargets: Boolean get() = false
+
+    /**
+     * A parent for the child scripts of the Node.js launch [targetId] that tells [frontend] about them while [isOpen]
+     * (3-Probe Q99 B); null without [supportsNodeChildTargets].
+     * zh-CN: Node.js 启动 [targetId] 的子脚本父方, 在 [isOpen] 期间把子脚本告诉 [frontend] (3-Probe Q99 B); 不支持 [supportsNodeChildTargets] 时为 null.
+     */
+    fun externalParent(targetId: String, frontend: DebugFrontend, options: DebugBrokerAttachOptions, isOpen: () -> Boolean): DebugExternalParent? = null
+
     interface Listener {
         fun onTargetRegistered(target: Target)
         fun onTargetUnregistered(target: Target)
@@ -96,6 +110,9 @@ interface DebugBrokerBackend {
         /** A hold reason of the contract while held. zh-CN: 持有中时为契约里的持有原因. */
         val holdReason: String?
         val parentExecutionId: Int?
+
+        /** The contract id of a parent outside the core, for example `node:1` (Q99 B). zh-CN: 核心之外父方的契约 id, 例如 `node:1` (Q99 B). */
+        val parentTargetId: String? get() = null
 
         /** The front end controlling it, null when none. zh-CN: 控制它的前端, 没有时为 null. */
         val controller: DebugFrontend?
@@ -156,6 +173,11 @@ class CoreDebugBrokerBackend(
 
     override fun childControl(child: DebugSession): DebugBrokerBackend.Control = CoreControl(child)
 
+    override val supportsNodeChildTargets: Boolean get() = true
+
+    override fun externalParent(targetId: String, frontend: DebugFrontend, options: DebugBrokerAttachOptions, isOpen: () -> Boolean): DebugExternalParent =
+        DebugExternalParent(core, targetId, frontend, options.toCore(), isOpen)
+
     override fun enable(listener: DebugBrokerBackend.Listener): AutoCloseable = core.enableDebugging(object : DebugCoreListener {
         override fun onTargetRegistered(target: DebugTarget) {
             if (!isNodeExecution(target.executionId)) listener.onTargetRegistered(CoreTarget(target))
@@ -194,6 +216,7 @@ class CoreDebugBrokerBackend(
         override val state: String get() = if (target.isClosed) DebugAdapterContract.TARGET_STATE_EXITED else target.state.key
         override val holdReason: String? get() = target.holdReason?.key
         override val parentExecutionId: Int? get() = target.parentExecutionId
+        override val parentTargetId: String? get() = target.parentTargetId
         override val controller: DebugFrontend? get() = target.session?.frontend
         override fun addListener(listener: DebugEventListener) = target.addListener(listener)
         override fun removeListener(listener: DebugEventListener) = target.removeListener(listener)

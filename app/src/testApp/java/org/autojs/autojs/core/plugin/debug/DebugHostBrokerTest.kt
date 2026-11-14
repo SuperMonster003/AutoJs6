@@ -1,8 +1,10 @@
 package org.autojs.autojs.core.plugin.debug
 
 import org.autojs.autojs.core.debug.DebugEvent
+import org.autojs.autojs.core.debug.DebugExternalParent
 import org.autojs.autojs.core.debug.DebugSourceInfo
 import org.autojs.autojs.core.debug.DebugSourceKind
+import org.autojs.autojs.core.debug.DebugSourceOrigin
 import org.autojs.autojs.core.debug.ExceptionFilter
 import org.autojs.autojs.core.debug.OutputCategory
 import org.autojs.autojs.core.debug.OutputLevel
@@ -532,6 +534,48 @@ class DebugHostBrokerTest {
         assertEquals(C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_SOURCES_CONTENT))
     }
 
+    @Test
+    fun sourcesCarryTheirFullNames() {
+        val client = broker()
+        assertTrue(C.FEATURE_SOURCE_NAMES in client.broker.info().features)
+        val control = attached(client, 1)
+        control.sourceList = listOf(
+            DebugSourceInfo(7, main, DebugSourceKind.FILE, false),
+            DebugSourceInfo(8, "launch", DebugSourceKind.REMOTE, false, DebugSourceOrigin.REMOTE),
+            DebugSourceInfo(9, "\$remote/lib/util.js", DebugSourceKind.REMOTE, false, DebugSourceOrigin.REMOTE),
+            DebugSourceInfo(10, "\$remote/a/util.js", DebugSourceKind.REMOTE, false, DebugSourceOrigin.REMOTE),
+            DebugSourceInfo(11, "\$remote/b/util.js", DebugSourceKind.REMOTE, false, DebugSourceOrigin.REMOTE),
+        )
+        val sources = client.ok(C.METHOD_SOURCES_LIST).getJSONArray(F.SOURCES)
+        val byName = (0 until sources.length()).map { sources.getJSONObject(it) }.associateBy { it.getString(F.SOURCE_NAME) }
+        assertEquals(5, byName.size)
+        // A file: the full name is its path. zh-CN: 文件: 完整源名就是其路径.
+        assertEquals(main, byName.getValue(main).getString(F.PATH))
+        // A text launch has no device path; its full name is the launch name. zh-CN: 文本启动没有设备路径, 其完整源名是启动名.
+        val text = byName.getValue("launch")
+        assertFalse(text.has(F.PATH))
+        assertTrue(text.has(F.SOURCE_REFERENCE))
+        assertEquals("launch", text.getString(F.NAME))
+        // A `$remote/` module keeps its directories in the full name. zh-CN: `$remote/` 模块的完整源名保留目录.
+        assertEquals("util.js", byName.getValue("\$remote/lib/util.js").getString(F.NAME))
+        // Two sources that share the display name stay apart by the full name. zh-CN: 显示名相同的两个源靠完整源名区分.
+        val a = byName.getValue("\$remote/a/util.js")
+        val b = byName.getValue("\$remote/b/util.js")
+        assertEquals(a.getString(F.NAME), b.getString(F.NAME))
+        assertNotEquals(a.getInt(F.SOURCE_REFERENCE), b.getInt(F.SOURCE_REFERENCE))
+        val bySourceName = json(F.SOURCE to JSONObject().put(F.SOURCE_NAME, "\$remote/b/util.js"))
+        assertEquals("// \$remote/b/util.js", client.ok(C.METHOD_SOURCES_CONTENT, bySourceName).getString(F.CONTENT))
+        // sourceName wins over path and name; a bare display name names no source. zh-CN: sourceName 优先于 path 与 name; 单独的显示名不指向任何源.
+        val all = JSONObject().put(F.SOURCE_NAME, "\$remote/a/util.js").put(F.PATH, "/sdcard/none.js").put(F.NAME, "util.js")
+        assertEquals("// \$remote/a/util.js", client.ok(C.METHOD_SOURCES_CONTENT, json(F.SOURCE to all)).getString(F.CONTENT))
+        assertEquals(C.DEBUG_ERROR_NO_SUCH_SOURCE, client.error(C.METHOD_SOURCES_CONTENT, json(F.SOURCE to JSONObject().put(F.NAME, "util.js"))))
+        val lineTwo = json(F.SOURCE to JSONObject().put(F.SOURCE_NAME, "\$remote/b/util.js"), F.BREAKPOINTS to JSONArray().put(JSONObject().put(F.LINE, 2)))
+        val breakpoint = client.ok(C.METHOD_BREAKPOINTS_SET, lineTwo).getJSONArray(F.BREAKPOINTS).getJSONObject(0)
+        assertEquals("\$remote/b/util.js", breakpoint.getJSONObject(F.SOURCE).getString(F.SOURCE_NAME))
+        assertEquals(listOf(2), control.breakpoints["\$remote/b/util.js"]!!.map { it.line })
+        assertNull(control.breakpoints["\$remote/a/util.js"])
+    }
+
     // ------------------------------------------------------------ events
 
     @Test
@@ -803,6 +847,157 @@ class DebugHostBrokerTest {
         awaitCondition { client.eventsOf(C.DEBUG_EVENT_TARGET_EXITED).isNotEmpty() }
         assertEquals("cancelled", JSONObject(client.eventsOf(C.DEBUG_EVENT_TARGET_EXITED).single().bodyJson).getString(F.ERROR))
         awaitCondition { client.ok(C.METHOD_TARGETS_LIST).getJSONArray(F.TARGETS).length() == 0 }
+    }
+
+    // ------------------------------------------------------------ child scripts of Node.js launches (Q99 B)
+
+    private val childName = "/storage/emulated/0/Scripts/child.js"
+
+    /** A Node.js launch that runs until [release] opens. zh-CN: 运行到 [release] 打开为止的 Node.js 启动. */
+    private fun runningNode(executionId: String, release: CountDownLatch) = FakeNodeLauncher { onStarted, onWaiting ->
+        onStarted(executionId)
+        onWaiting(DebugNodeWaiting(executionId, "127.0.0.1", 9229, null, null, 30_000, C.NODE_WAIT_ACTION_FAIL))
+        release.await(5, TimeUnit.SECONDS)
+        DebugNodeOutcome(true, exitCode = 0)
+    }
+
+    private fun threadTargets(client: BrokerClient): Set<String> {
+        val threads = client.ok(C.METHOD_THREADS_LIST).getJSONArray(F.THREADS)
+        return (0 until threads.length()).map { threads.getJSONObject(it).getString(F.TARGET_ID) }.toSet()
+    }
+
+    @Test
+    fun nodeChildTargetsNeedALauncherAndACoreThatSupportsThem() {
+        backend.supportsNodeChildTargets = true
+        assertFalse(C.FEATURE_NODE_CHILD_TARGETS in broker().broker.info().features)
+        val launcher = FakeNodeLauncher { _, _ -> DebugNodeOutcome(true) }
+        assertTrue(C.FEATURE_NODE_CHILD_TARGETS in broker(launcher = launcher).broker.info().features)
+        backend.supportsNodeChildTargets = false
+        assertFalse(C.FEATURE_NODE_CHILD_TARGETS in broker(launcher = launcher).broker.info().features)
+    }
+
+    @Test
+    fun withoutNodeChildTargetsANodeLaunchMakesNoParent() {
+        val launcher = FakeNodeLauncher { onStarted, onWaiting ->
+            onStarted("exec-0")
+            onWaiting(DebugNodeWaiting("exec-0", "127.0.0.1", 9229, null, null, 30_000, C.NODE_WAIT_ACTION_FAIL))
+            assertNull(DebugExternalParent.of("exec-0"))
+            DebugNodeOutcome(true, exitCode = 0)
+        }
+        val client = broker(launcher = launcher, engineOf = { C.ENGINE_NODE })
+        // A core without the feature ignores the argument, an old plugin never sends it. zh-CN: 不支持该特性的核心忽略此参数, 旧插件从不发送它.
+        client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/app.js", F.NODE_CHILD_TARGETS to true))
+        backend.supportsNodeChildTargets = true
+        client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/app.js"))
+        client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/app.js", F.NODE_CHILD_TARGETS to false))
+        assertTrue(backend.externalParents.isEmpty())
+    }
+
+    @Test
+    fun rhinoScriptsOfANodeLaunchJoinItsSession() {
+        backend.supportsNodeChildTargets = true
+        var parent: DebugExternalParent? = null
+        var child: FakeTarget? = null
+        val launcher = FakeNodeLauncher { onStarted, onWaiting ->
+            onStarted("exec-1")
+            onWaiting(DebugNodeWaiting("exec-1", "127.0.0.1", 9229, null, null, 30_000, C.NODE_WAIT_ACTION_FAIL))
+            // The engines bridge finds the parent by the runtime execution id. zh-CN: engines 桥按运行时执行 id 找到父方.
+            parent = DebugExternalParent.of("exec-1")
+            child = backend.joinNode(parent!!, 2, childName)
+            DebugNodeOutcome(true, exitCode = 0)
+        }
+        val client = broker(launcher = launcher, engineOf = { C.ENGINE_NODE })
+        client.ok(C.METHOD_BREAKPOINTS_SET, json(F.SOURCE to childName, F.BREAKPOINTS to JSONArray().put(JSONObject().put(F.LINE, 4))))
+        client.ok(C.METHOD_EXCEPTIONS_SET_FILTERS, json(F.FILTERS to JSONArray().put(C.EXCEPTION_FILTER_UNCAUGHT)))
+        client.subscribe()
+        client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/app.mjs", F.NODE_CHILD_TARGETS to true, F.STOP_ALL_THREADS to false))
+
+        assertEquals("node:1", parent!!.targetId)
+        assertEquals(listOf(parent), backend.externalParents.toList())
+        val childControl = child!!.control!!
+        // The child got the breakpoints and filters of the session before its first line, and the options of the launch.
+        // zh-CN: 子脚本在第一行之前得到会话的断点与过滤器, 以及本次启动的选项.
+        assertEquals(listOf(4), childControl.breakpoints[childName]!!.map { it.line })
+        assertEquals(setOf(ExceptionFilter.UNCAUGHT), childControl.filters)
+        assertFalse(childControl.stopAllThreads)
+        val started = client.eventsOf(C.DEBUG_EVENT_TARGET_STARTED).single { it.targetId == "rhino:2" }
+        assertEquals(1, started.sessionId)
+        assertEquals("node:1", JSONObject(started.bodyJson).getJSONObject(F.TARGET).getString(F.PARENT_TARGET_ID))
+
+        // The Node.js target ended by itself: its parent is closed, the joined child keeps running in the session.
+        // zh-CN: Node.js 目标自行结束: 其父方关闭, 并入的子脚本继续在会话中运行.
+        assertFalse(parent!!.isActive)
+        assertNull(DebugExternalParent.of("exec-1"))
+        assertTrue(childControl.active)
+        val listed = client.ok(C.METHOD_TARGETS_LIST).getJSONArray(F.TARGETS)
+        val rhino = (0 until listed.length()).map { listed.getJSONObject(it) }.single { it.getString(F.TARGET_ID) == "rhino:2" }
+        assertEquals("node:1", rhino.getString(F.PARENT_TARGET_ID))
+        child.emit(DebugEvent.Stopped(2, 1, StopReason.BREAKPOINT, childName, 4, true))
+        val stopped = client.eventsOf(C.DEBUG_EVENT_STOPPED).single()
+        assertEquals("rhino:2", stopped.targetId)
+        assertEquals(1, stopped.sessionId)
+    }
+
+    @Test
+    fun detachingANodeTargetReleasesItsChildren() {
+        backend.supportsNodeChildTargets = true
+        val release = CountDownLatch(1)
+        val client = broker(launcher = runningNode("exec-2", release), engineOf = { C.ENGINE_NODE }, direct = false)
+        try {
+            client.subscribe()
+            client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/app.js", F.NODE_CHILD_TARGETS to true, F.CHILD_SESSIONS to true))
+            val parent = backend.externalParents.single()
+            assertTrue(parent.isActive)
+            assertTrue(parent.options.childSessions)
+            assertTrue(parent === DebugExternalParent.of("exec-2"))
+
+            backend.holdNodeChild(parent, 3, "/storage/emulated/0/Scripts/worker.js")
+            awaitCondition { client.eventsOf(C.DEBUG_EVENT_CHILD_TARGET_STARTED).isNotEmpty() }
+            val announced = client.eventsOf(C.DEBUG_EVENT_CHILD_TARGET_STARTED).single()
+            assertEquals("rhino:3", announced.targetId)
+            assertEquals(1, announced.sessionId)
+            val held = JSONObject(announced.bodyJson).getJSONObject(F.TARGET)
+            assertEquals(C.TARGET_STATE_HELD, held.getString(F.STATE))
+            assertEquals("node:1", held.getString(F.PARENT_TARGET_ID))
+
+            val child = backend.joinNode(parent, 2, childName)
+            awaitCondition { threadTargets(client) == setOf("rhino:2") }
+            assertTrue(child.control!!.options.childSessions)
+
+            // Detaching the Node.js target detaches its joined children and closes its parent.
+            // zh-CN: 分离 Node.js 目标时, 分离其并入的子脚本并关闭其父方.
+            client.ok(C.METHOD_TARGET_DETACH, json(F.TARGET_ID to "node:1"))
+            assertFalse(child.control!!.active)
+            assertFalse(parent!!.isActive)
+            assertNull(DebugExternalParent.of("exec-2"))
+            assertTrue(threadTargets(client).isEmpty())
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun closingTheSessionOrTheBrokerClosesTheParents() {
+        backend.supportsNodeChildTargets = true
+        val release = CountDownLatch(1)
+        val client = broker(launcher = runningNode("exec-3", release), engineOf = { C.ENGINE_NODE }, direct = false)
+        try {
+            client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/a.js", F.NODE_CHILD_TARGETS to true))
+            val first = backend.externalParents.single()
+            val child = backend.joinNode(first, 2, childName)
+            awaitCondition { threadTargets(client) == setOf("rhino:2") }
+            client.ok(C.METHOD_SESSION_CLOSE)
+            assertFalse(first.isActive)
+            assertFalse(child.control!!.active)
+
+            client.ok(C.METHOD_TARGET_LAUNCH, json(F.PROGRAM to "/sdcard/Scripts/b.js", F.NODE_CHILD_TARGETS to true), session = 2)
+            val second = backend.externalParents.last()
+            assertTrue(second.isActive)
+            client.broker.destroy("plugin died")
+            assertFalse(second.isActive)
+        } finally {
+            release.countDown()
+        }
     }
 
     // ------------------------------------------------------------ destroy

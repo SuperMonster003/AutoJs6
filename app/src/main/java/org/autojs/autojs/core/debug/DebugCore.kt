@@ -279,6 +279,7 @@ class DebugCore internal constructor(private val host: DebugHost) {
      * 否则在第一行之前并入该会话, 或在 childSessions 时为独立会话而持有, [childHoldTimeoutMs] 到期后并入. 不在 Rhino 上运行或父执行已结束的子脚本照常开始.
      */
     private fun gateChild(execution: ScriptExecution, request: DebugStartRequest, start: BooleanSupplier, notStarted: Runnable): Boolean {
+        request.externalParent?.let { return gateExternalChild(execution, request, it, start, notStarted) }
         val parent = request.parent
         if (parent == null || parent.isClosed || ScriptEngineServiceHost.engineKey(execution.source.engineName) != DebugTarget.ENGINE_RHINO) {
             return start.asBoolean
@@ -301,6 +302,10 @@ class DebugCore internal constructor(private val host: DebugHost) {
         }
         if (session != null) join(target, session)
         register(target)
+        return startNow(pending, start)
+    }
+
+    private fun startNow(pending: PendingStart, start: BooleanSupplier): Boolean {
         val started = try {
             start.asBoolean
         } catch (e: Throwable) {
@@ -309,6 +314,67 @@ class DebugCore internal constructor(private val host: DebugHost) {
         }
         if (!started) dropPending(pending, {}, null)
         return started
+    }
+
+    /**
+     * A child script started by a script outside the core, a Node.js debug launch ([DebugExternalParent], 3-Probe Q99 B): as
+     * [gateChild], with the options and frontend of [parent] in place of a parent session. The frontend gets the breakpoints
+     * to the joined child itself (it adopts the child before the child runs a line).
+     * zh-CN: 由核心之外的脚本 (Node.js 调试启动, [DebugExternalParent], 3-Probe Q99 B) 启动的子脚本: 与 [gateChild] 相同, 以 [parent]
+     * 的选项与前端代替父会话. 并入的子脚本由前端自己下发断点 (前端在子脚本运行任何一行之前接管它).
+     */
+    private fun gateExternalChild(
+        execution: ScriptExecution,
+        request: DebugStartRequest,
+        parent: DebugExternalParent,
+        start: BooleanSupplier,
+        notStarted: Runnable,
+    ): Boolean {
+        if (!parent.isActive || ScriptEngineServiceHost.engineKey(execution.source.engineName) != DebugTarget.ENGINE_RHINO) {
+            return start.asBoolean
+        }
+        val target = DebugTarget(
+            core = this,
+            executionId = execution.id,
+            sourceName = execution.source.fullPath,
+            parentTargetId = parent.targetId,
+        )
+        val pending = pend(target, request)
+        val options = parent.options
+        if (options.debugChildScripts && options.childSessions) {
+            target.hold(DebugHoldReason.CHILD, heldStart(pending, start, notStarted))
+            parent.addHeldChild(target)
+            register(target)
+            parent.post(DebugChildEvent.TargetStarted(DebugExternalParent.NO_EXECUTION, target.info(), parent.targetId))
+            childTimer.schedule({ expireExternalHold(target, parent) }, childHoldTimeoutMs, TimeUnit.MILLISECONDS)
+            return true
+        }
+        if (options.debugChildScripts) joinExternal(target, parent)
+        register(target)
+        return startNow(pending, start)
+    }
+
+    // Attaches [child] with the frontend and options of [parent], telling the frontend first (Q99 B).
+    // zh-CN: 用 [parent] 的前端与选项附加 [child], 并先通知该前端 (Q99 B).
+    private fun joinExternal(child: DebugTarget, parent: DebugExternalParent): DebugSession? {
+        if (!parent.isActive) return null
+        val session = try {
+            child.attach(parent.frontend, parent.options)
+        } catch (e: DebugException) {
+            return null
+        }
+        if (session.frontend !== parent.frontend) return null
+        child.threadNamePrefix = child.sourceName.substringAfterLast('/') + " / "
+        parent.post(DebugChildEvent.Attached(DebugExternalParent.NO_EXECUTION, session, parent.targetId))
+        return session
+    }
+
+    // As expireChildHold, for a child of an external parent. zh-CN: 与 expireChildHold 相同, 用于外部父方的子目标.
+    private fun expireExternalHold(child: DebugTarget, parent: DebugExternalParent) {
+        if (child.holdReason != DebugHoldReason.CHILD) return
+        parent.removeHeldChild(child)
+        if (child.session == null && parent.options.debugChildScripts) joinExternal(child, parent)
+        runCatching { child.releaseHold() }.onFailure { it.printStackTrace() }
     }
 
     // Attaches [child] with the frontend of [parent] and the state of that session, telling the frontend first (P1.7, D19).
@@ -555,6 +621,22 @@ class DebugCore internal constructor(private val host: DebugHost) {
             return config
         }
 
+        /**
+         * Marks [config] as the config of a child script started by the execution whose runtime execution id is [parentKey]
+         * when a Node.js debug launch bound a [DebugExternalParent] to it (3-Probe Q99 B); otherwise one map lookup and
+         * [config] stays as it is. Returns [config].
+         * zh-CN: Node.js 调试启动为运行时执行 id 为 [parentKey] 的执行绑定了 [DebugExternalParent] 时 (3-Probe Q99 B), 把 [config] 标记为
+         * 该执行启动的子脚本的配置; 否则只查一次表, [config] 保持不变. 返回 [config].
+         */
+        @JvmStatic
+        fun markExternalChild(parentKey: String?, config: ExecutionConfig): ExecutionConfig {
+            val parent = DebugExternalParent.of(parentKey) ?: return config
+            val core = parent.core
+            if (core == null || config.debugRequest != null) return config
+            config.debugRequest = DebugStartRequest(core, DebugStartRequest.Kind.CHILD, externalParent = parent)
+            return config
+        }
+
         /** The core of this process. zh-CN: 本进程的调试核心. */
         @JvmStatic
         val instance: DebugCore by lazy { DebugCore(ScriptEngineServiceHost) }
@@ -647,6 +729,14 @@ interface DebugHost {
 
 }
 
+/**
+ * A text source whose full name is exactly its given name; the engine is still chosen from that name as for
+ * [StringScriptSource]. zh-CN: 完整源名恰为所给名字的文本源; 引擎仍按该名字选择, 与 [StringScriptSource] 相同.
+ */
+private class NamedTextSource(name: String, script: String) : StringScriptSource(name, script) {
+    override fun toString(): String = prefix.orEmpty() + name
+}
+
 internal object ScriptEngineServiceHost : DebugHost {
 
     /** The name of the source of a text program without one. zh-CN: 未命名文本程序的源名. */
@@ -685,11 +775,18 @@ internal object ScriptEngineServiceHost : DebugHost {
         ScriptEngineService.getInstance()?.getScriptExecution(executionId)?.engine?.forceStop()
     }
 
+    /**
+     * The source of a text program: a named one keeps the name the client gave as its full source name
+     * (no ".js" appended), so breakpoints set for that name bind (roadmap T129); an unnamed one stays "launch.js".
+     * zh-CN: 文本程序的源: 有名字时完整源名就是客户端给的名字 (不再追加 ".js"), 按该名字设的断点才能绑定 (路线图 T129); 无名字时仍是 "launch.js".
+     */
+    internal fun textSource(program: DebugProgram.Text): ScriptSource {
+        val name = program.name?.takeIf { it.isNotBlank() } ?: return StringScriptSource(TEXT_PROGRAM_NAME, program.content)
+        return NamedTextSource(name, program.content)
+    }
+
     private fun launchOf(program: DebugProgram, workingDirectory: String?): ScriptLaunchSourceFactory.Launch = when (program) {
-        is DebugProgram.Text -> ScriptLaunchSourceFactory.createSourceLaunch(
-            StringScriptSource(program.name ?: TEXT_PROGRAM_NAME, program.content),
-            workingDirectory,
-        )
+        is DebugProgram.Text -> ScriptLaunchSourceFactory.createSourceLaunch(textSource(program), workingDirectory)
         is DebugProgram.File -> {
             val file = File(program.path)
             if (!file.isFile || !file.canRead()) {

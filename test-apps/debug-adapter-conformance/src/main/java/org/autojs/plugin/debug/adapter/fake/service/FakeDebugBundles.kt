@@ -37,6 +37,8 @@ internal object FakeDebugBundles {
         putLong(PluginCapabilityKeys.REQUIRES_HOST_VERSION, FakeDebugAdapterFixture.REQUIRED_HOST_VERSION)
         putInt(DebugAdapterCapabilityKeys.CONTRACT_VERSION, FakeDebugAdapterFixture.contractVersion(scenario, C.CONTRACT_VERSION))
         putStringArray(DebugAdapterCapabilityKeys.ENGINES, arrayOf(C.ENGINE_RHINO))
+        // The optional parts of version 1 this fixture reads (roadmap T127). zh-CN: 本夹具读取的版本 1 可选部分 (路线图 T127).
+        putStringArray(DebugAdapterCapabilityKeys.FEATURES, arrayOf(C.FEATURE_SOURCE_NAMES, C.FEATURE_NODE_CHILD_TARGETS))
         putBoolean(DebugAdapterCapabilityKeys.USER_STOPPED, false)
     }
 

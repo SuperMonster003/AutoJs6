@@ -1691,6 +1691,7 @@ class AndroidNodeBridgeCapabilityProvider(
         val options = args.optJSONObject(optionsIndex) ?: JSONObject()
         options.put(NodeBridgeEngineDispatchService.INTERNAL_BASE_CWD, engineInfo.cwd)
         options.put(NodeBridgeEngineDispatchService.INTERNAL_PARENT_SPAWN_DEPTH, engineInfo.spawnDepth)
+        options.put(NodeBridgeEngineDispatchService.INTERNAL_PARENT_EXECUTION_ID, engineInfo.id)
         args.put(optionsIndex, options)
         return copy(argsJson = args.toString())
     }

@@ -37,6 +37,9 @@ object DebugAdapterFields {
     const val UI_THREAD_PAUSE_TIMEOUT_MS = "uiThreadPauseTimeoutMs"
     const val DEBUG_CHILD_SCRIPTS = "debugChildScripts"
     const val CHILD_SESSIONS = "childSessions"
+
+    /** Node.js launch only: Rhino child scripts of the Node.js script name it as parent (feature `node_child_targets`, Q99 B). */
+    const val NODE_CHILD_TARGETS = "nodeChildTargets"
     const val WAIT_FOR_TARGET = "waitForTarget"
     const val WAIT_TIMEOUT_MS = "waitTimeoutMs"
     const val TERMINATE_DEBUGGEE = "terminateDebuggee"
@@ -61,6 +64,9 @@ object DebugAdapterFields {
     const val SOURCES = "sources"
     const val SOURCE_REFERENCE = "sourceReference"
     const val PATH = "path"
+
+    /** Full normalized source name, also of sources without a path (feature `source_names`, Q104 B). */
+    const val SOURCE_NAME = "sourceName"
     const val ORIGIN = "origin"
     const val INTERNAL = "internal"
     const val LANGUAGE = "language"

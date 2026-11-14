@@ -35,6 +35,8 @@ data class DebugTargetInfo(
     val controller: String?,
     val startTime: Long,
     val program: String?,
+    /** The id of a parent outside the core ([DebugExternalParent], Q99 B), for example `node:1`. zh-CN: 核心之外的父方 id ([DebugExternalParent], Q99 B), 例如 `node:1`. */
+    val parentTargetId: String? = null,
 )
 
 /**
@@ -131,6 +133,8 @@ class DebugStartRequest internal constructor(
     internal val waitHandle: DebugWaitHandle? = null,
     /** The target of the execution that starts this child script (CHILD). zh-CN: 启动本子脚本的执行的目标 (CHILD). */
     internal val parent: DebugTarget? = null,
+    /** The parent outside the core of this child script (CHILD, Q99 B). zh-CN: 本子脚本在核心之外的父方 (CHILD, Q99 B). */
+    internal val externalParent: DebugExternalParent? = null,
 ) {
 
     internal enum class Kind { LAUNCH, WAIT, CHILD }

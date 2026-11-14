@@ -180,6 +180,7 @@ internal class RemoteFakeDebugAdapterSession(
             putBoolean(FakeDebugAdapterFixture.KEY_BROKER_INFO_RECEIVED, info != null)
             putInt(FakeDebugAdapterFixture.KEY_BROKER_CONTRACT_VERSION, info?.getInt(C.KEY_CONTRACT_VERSION, 0) ?: 0)
             putInt(FakeDebugAdapterFixture.KEY_BROKER_METHOD_COUNT, info?.getStringArray(C.KEY_BROKER_METHODS)?.size ?: 0)
+            putStringArray(FakeDebugAdapterFixture.KEY_BROKER_FEATURES, info?.getStringArray(C.KEY_BROKER_FEATURES) ?: emptyArray())
             putInt(FakeDebugAdapterFixture.KEY_EVENT_COUNT, events.count())
             putString(FakeDebugAdapterFixture.KEY_EVENT_LOG_JSON, events.toJson())
             putInt(FakeDebugAdapterFixture.KEY_CALL_COUNT, calls.get())

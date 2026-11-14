@@ -12,6 +12,7 @@ import android.os.Parcel
 import android.os.ResultReceiver
 import android.os.SystemClock
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.ScriptExecutionListener
@@ -161,7 +162,7 @@ class NodeBridgeEngineDispatchService : Service() {
         if (source.engineName == JavaScriptSource.ENGINE_NODEJS) {
             return policyFailure(request, "engines.execScript cannot start nested Node.js plugin executions yet.")
         }
-        return startExecution(request, options, source, config)
+        return startExecution(request, options, source, DebugCore.markExternalChild(options.optString(INTERNAL_PARENT_EXECUTION_ID), config))
     }
 
     private fun executeScriptFile(request: NodeBridgeRequest): NodeBridgeResponse {
@@ -200,6 +201,8 @@ class NodeBridgeEngineDispatchService : Service() {
             base = config,
             overrideWorkingDirectory = true,
         )
+        // A Rhino script started by a Node.js debug launch is its child target (3-Probe Q99 B). zh-CN: Node.js 调试启动所启动的 Rhino 脚本是其子目标 (3-Probe Q99 B).
+        DebugCore.markExternalChild(options.optString(INTERNAL_PARENT_EXECUTION_ID), executionConfig)
         return startExecution(request, options, launch.source, executionConfig)
     }
 
@@ -538,6 +541,12 @@ class NodeBridgeEngineDispatchService : Service() {
     companion object {
         const val INTERNAL_BASE_CWD = "__autojs6BaseCwd"
         const val INTERNAL_PARENT_SPAWN_DEPTH = "__autojs6ParentSpawnDepth"
+
+        /**
+         * The runtime execution id of the Node.js execution that starts the script, set by the host like the keys above
+         * (3-Probe Q99 B). zh-CN: 启动该脚本的 Node.js 执行的运行时执行 id, 与上面的键一样由宿主设置 (3-Probe Q99 B).
+         */
+        const val INTERNAL_PARENT_EXECUTION_ID = "__autojs6ParentExecutionId"
 
         private const val ACTION_DISPATCH = "org.autojs.autojs.engine.action.DISPATCH_NODE_BRIDGE_ENGINES"
         private const val ACTION_DYNAMIC = "org.autojs.autojs.engine.action.DISPATCH_DYNAMIC_AGENT_SCRIPT"
