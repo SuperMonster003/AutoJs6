@@ -1,0 +1,208 @@
+# 插件中心体验提升路线图 (plugin-center)
+
+- 立项: 2026-11-14, 立项会话 local_88f5d4a6-2f6e-4fd2-b7ab-fbd95b00da73
+- 看板: `D:/idea-projects/.claude/boards/plugin-center.md`; 调研笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/` (brief.md, research-01 / 02 / 03)
+- 目标版本: 6.8.1 (基线 `master@dc5c4010b0`, `VERSION_BUILD=6640`)
+- 路径缩写: `J/` = `app/src/main/java/org/autojs/autojs/`, `C/` = `J/core/plugin/center/`
+
+核心目标一句话: 在插件中心装一个插件, 下载过的安装包不再重复下载 (校验后复用, 中断可续传), 下载不再锁住页面, 点一次 "安装" 就能装完; 更新可以一键全部完成, 也可以提前下载好; 85 个插件的列表能按用途筛选, 每一行只显示当前能用的操作.
+
+## 1. 现状与证据
+
+细节与行号见调研笔记, 这里只列结论.
+
+### 1.1 下载与安装 (research-01, research-03)
+
+- 重复下载的原因: `C/PluginInstaller.kt` `downloadOnce` 每次把 `cacheDir/plugin_dl/<URL 文件名>.apk` 截断重写, 不发 `Range`, 不看已有文件; 自动重试 (2 次, 2 s / 5 s) 也从 0 开始 (feedback-680 P1.2 设备证据: 3 次尝试各 676251 B 后失败).
+- 下载好的包不复用: 单个安装路径装后留在缓存但下次照样重下; 向导路径在安装尝试后无论成败都删除.
+- 下载是 `cancelable(false)` 的模态对话框; 列表入口的协程挂在 Fragment 视图生命周期上, 视图重建即中断.
+- 下载后先把包再复制一份到 `cacheDir/from_uri/import-<uuid>/`, 弹 "APK 信息" 确认框, 再交给安装器; 单个安装路径不等待安装结果.
+- 校验依据充足: 官方索引 85 个插件, 最新发布 302 个安装包全部带 `sha256`, `size`, `packageName`, `versionCode`, `signerSha256`. 宿主目前只用前四项, `PluginIndexRelease` 没有签名字段.
+- 体积: 各插件最大安装包的中位数 30.5 MB, >= 50 MB 35 个, >= 100 MB 5 个, 最大 250 MB (Paddle OCR PP-OCRv4 Server), Node.js Runtime 127 MB.
+- 现成能力: `PackageInstallRouter.installAndAwait(uri, packageName, interaction)` 能等到安装结果; 以 content URI 交给安装器插件的包不会被它删除; `PluginPackageVerifier` 九项检查与失败详情框 (复制链接 / 浏览器 / 系统下载管理器) 来自 feedback-680 P1.
+
+### 1.2 列表, 更新与分类 (research-02)
+
+- 每行固定 4 个操作按钮 (卸载 / 更新 / 设置 / 详情), 未安装时 3 个置灰但仍占位.
+- 更新只能逐个进行; `PluginIndexSyncWorker` 每 24 小时只刷新索引缓存, 不下载, 不提醒. 没有 "全部更新".
+- 分类只存在于安装向导: `C/wizard/PluginInstallWizardCatalog.kt` 内置 56 个官方插件 / 12 个分类 (图像 14, 工具 11, 文件管理 10, 运行时 8, 文本转换 3, 其余各 1-2), 目录不认识的归 OTHERS; featured 条目中 AutoJs4 Runtime, Bundled Libraries, Java Libraries 不在目录里. 列表没有分类维度.
+- 向导的批量安装器 `PluginInstallWizardInstaller` 只接受未安装的条目, 并把 "已安装" 直接算成功, 不能直接用于更新.
+- 安装后自动启用与 "新安装" 置顶由 `PluginCenterFragment` 的包广播触发, 只在页面处于前台时生效.
+- 主页的插件页 (`J/ui/main/plugin/PluginFragment.kt`) 以子 Fragment 承载同一个 `PluginCenterFragment`.
+
+### 1.3 可复用的测试与工具
+
+- JVM 单测 `app/src/test/java/org/autojs/autojs/core/plugin/center/` (约 50 个类, 含 `PluginCenterCacheTest`, `PluginPackageVerifierTest`, `PluginCenterItemSemanticsTest`).
+- 设备测试 `PluginCenterActionPositionDeviceTest`, `PluginCenterPresentationDeviceTest`.
+- `tools/feedback-680/p1_device_check.py`: `serve` (本机 HTTP 服务, 支持 Range / HEAD, 逐请求 JSON 日志, `/cut/` 中途断开), `point` (改写缓存索引里的 APK 地址), `install-url`. 本主题的工具在 `tools/plugin-center/` 下从它扩展.
+
+### 1.4 关联主题
+
+- feedback-680 (已完成): P1 的自动重试, 失败详情, 三种兜底下载方式, 包校验九项是本主题的起点, 不得回退.
+- companion (伴生包, 2026-11-14 立项中): 计划复用 `PluginInstallWizardInstaller` 并给 `PluginPackageVerifier` 加官方证书比对, 与 P1.6 / P5.1 文件有交集. 约定: 后落地的一方变基; P5.1 抽出的批量核心接受 "已在本机的文件" 作为来源, 供伴生包复用. 调度会话在分配 P1 与 P5 前看一眼 `.claude/boards/companion.md` 的进度.
+- settings: 新设置键按 `docs/settings/ROADMAP.md` 的登记方式加入 `J/core/pref/keys/PluginCenterKeys.kt`.
+- 3-cable: 约定给向导目录新增 "硬件" 分类; 分类标签直接读目录, 自动跟随.
+
+## 2. 固定决策 (2026-11-14 维护者拍板, 不再重新讨论)
+
+| 编号 | 决定 | 备注 |
+|---|---|---|
+| D1 | 范围: 安装包缓存复用, 断点续传, 已下载待安装状态, 后台下载与行内进度, 精简安装步骤, 全部更新, 更新包预下载, 按用途分类, 行内按钮按状态显示 | 第一轮 |
+| D2 | 不做: 主页抽屉入口的更新数量角标; 详情改为独立页面 | 第一轮未选 |
+| D3 | 保留策略: 超过 7 天没用过的安装包删除; 总量上限 2 GiB, 超出时从最久没用的删起; 装成功或索引出了更新的版本时立即删除对应的包; 未下完的 `.part` 3 天后删除; 插件中心全局设置显示占用并可手动清理 | 非推荐项 (推荐是 1 GB), 维护者自填 "7 days, 2 GiB" |
+| D4 | 后台下载只在应用进程内存活: 离开页面, 旋转屏幕继续; 进程被结束则中断, 之后从断点续传. 不加前台服务, 通知与新权限 | 推荐项 |
+| D5 | 下载并校验完成后: 插件中心 (含主页插件页) 在前台时自动进入安装, 多个则逐个排队; 不在前台时停在 "已下载", 由用户点 "安装" | 推荐项 |
+| D6 | 分类呈现: 列表上方一行可横向滑动的标签 (全部 + 有条目的分类, 带数量), 点选即筛选, 与现有搜索, 筛选, 排序叠加; 不做列表分组标题 | 推荐项 |
+| D7 | 未安装的行不显示底部操作行: 右侧按钮负责 安装 / 下载中 (进度环, 点击取消) / 已下载 (点击安装), 下载时在描述下方显示进度 (已下载 / 总大小), 点标题或描述看详情. 已安装的行只显示适用的按钮 | 推荐项 |
+| D8 | 全部更新入口: 列表顶部横幅 "N 个插件可更新, 共 X MB [全部更新]" (无可更新时不显示) 与溢出菜单 "全部更新 (N)" 都有, 指向同一个可勾选的清单对话框 | 非推荐项 (推荐是只有横幅) |
+| D9 | 更新包预下载: 设置项默认关; 打开后在不计流量的网络且系统未报电量低 / 存储低时, 随每天一次的索引同步下载 "已安装且检查更新开着的插件" 的新版本; 受 D3 上限约束, 不为预下载挤掉用户手动下载的包 | 推荐项 |
+| D10 | 单个安装 / 更新在有 3-Setup Installer 时用 `auto` 交互 (有 Shizuku / root 等授权时静默安装, 否则显示它的确认框); 没有安装器插件走系统安装器 | 推荐项 |
+| D11 | 精简安装步骤: 官方索引里的包通过大小, SHA-256, 包名, 版本, 签名校验后不再弹 "APK 信息" 确认框, 也不再复制一份, 直接交给安装器. "从 URL 安装" 与 "从本地文件安装" 保持确认框 | 第一轮 |
+| D12 | 命中缓存时每次重算整包 SHA-256, 不符即删除重下; 期间行上显示 "校验中" | 推荐项 |
+| D13 | "从 URL 安装" 的包: 记 ETag / Last-Modified, 再次安装时条件请求得到 304 才复用缓存, 否则重新下载; 服务器不提供验证头时不复用; 未下完的部分在服务器确认未变时续传 | 推荐项 |
+| D14 | 分类标签不记住选择: 每次进入为 "全部"; 同一次停留期间 (旋转, 从安装器或设置页返回) 保持 | 推荐项 |
+| D15 | 全部更新清单里, 已安装但已关闭的插件列出并默认勾选, 标出 "已关闭", 更新后保持关闭 | 推荐项 |
+
+## 3. 派生技术决策 (可在推翻点之前推翻; 推翻要登记到附录 A 并说明理由)
+
+| 编号 | 决定 | 推翻点 |
+|---|---|---|
+| T1 | 安装包仓库 `PluginPackageStore` (新子包 `C/download/`): 目录仍是 `cacheDir/plugin_dl/`, 每个包一个子目录 `<key>/`, 内含安装包, `.part` 与 `meta.json`. 索引包的 key = 其 SHA-256; URL 安装的 key = `url-` + URL 的 SHA-256 前 32 位. 旧版留在顶层的文件首次运行时清掉 | P1.1 |
+| T2 | 命中判定 (索引包): 文件存在, 长度等于预期, 重算 SHA-256 等于预期; 之后仍过 `PluginPackageVerifier.verify`. `meta.json` 只作索引与保留策略用, 不作为 "已校验" 的凭据 (D12) | P1.1 |
+| T3 | 续传: 写 `.part`, 请求带 `Range: bytes=N-` 与 `If-Range` (有强 ETag 用 ETag, 否则 Last-Modified); 206 且 `Content-Range` 起点与总长相符才追加, 200 则从头, 416 丢弃 `.part` 从头. 索引包没有可用验证头时也续传, 由最终 SHA-256 兜底: 续传得到的文件哈希不符时删除并自动整包重下一次. URL 安装没有验证头时不续传 (D13). 完成后原子改名 | P1.2 |
+| T4 | 自动重试沿用 2 次 (2 s / 5 s), 重试即续传; 失败详情与三种兜底方式不变; 系统下载管理器下完的文件导入仓库 | P1.2 |
+| T5 | 同一 key 同时只有一个下载; 列表, 详情, 更新对话框, 向导, 全部更新, 预下载对同一个包的请求合并到同一个任务并共享进度 | P1.1 |
+| T6 | 应用级 `PluginDownloadManager`: 自有作用域 (SupervisorJob + IO), 对外是按包名索引的状态流. 状态: 排队 / 下载中 (已下载, 总大小) / 校验中 / 已下载 (可带上次安装未完成的原因) / 安装中 / 失败 (feedback-680 的失败详情). 同时下载 2 个, 其余排队. 进程重启后从仓库恢复 "已下载" 与 "有未下完的部分" | P2.1 |
+| T7 | 安装协调器: 一次只跑一个安装; 经 `PackageInstallRouter.installAndAwait(FileProvider uri, packageName, auto)`; 系统安装器路径先检查 "安装未知应用" 权限并沿用向导的 "返回后 3 s 未落地即未确认" 判定. 成功 (全新安装: 包已安装; 更新: 已安装 versionCode >= 目标) 后仓库删包; 未完成则保留包并记原因 | P2.2 |
+| T8 | 不改安装后自动启用与置顶的语义: 仍由 `PluginCenterFragment` 的包广播触发 | 不可推翻 (红线 2) |
+| T9 | 行内进度与 "已下载" 状态由行视图直接订阅 T6 的状态流 (绑定时订阅, 回收时取消), 不进 `PluginCenterItem`, 不经 DiffUtil | P3.2 |
+| T10 | "从 URL 安装" 没有列表行, 保留模态进度框; 下载同样走仓库 (D13) | P1.4 |
+| T11 | 签名比对: 索引 asset 的 `signerSha256` 进入 `PluginIndexRelease` 与 `PluginPackageExpectation`; 安装包的签名证书不在索引声明之内时拒绝安装 (新的 `PluginPackageProblem`). 索引未提供该字段的条目 (第三方库) 跳过. 这是 D11 跳过确认框的前提 | P1.6 |
+| T12 | 批量核心 `PluginBatchInstaller` 从 `PluginInstallWizardInstaller` 抽出: 目标 = 包名, 标题, 来源 (URL + SHA-256 + 大小, 或已在本机的文件), 目标 versionCode, 模式 (安装 / 更新); 向导与全部更新共用, 下载走 T6 | P5.1 |
+| T13 | 预下载用单独的一次性 WorkManager 任务 `PluginUpdatePrefetchWorker` (约束: 不计流量网络, 电量不低, 存储不低), 在索引同步成功且开关打开时入队; 仓库里的包记来源 (用户 / 预下载), 预下载只用上限内的剩余空间, 驱逐时先删预下载的包; 被系统停止时 `.part` 留给下次 | P6.2 |
+| T14 | 分类数据: 向导目录是唯一来源 (`PluginInstallWizardCatalog` 按包名查分类), 第三方与目录不认识的归 "其他"; 标签按目录的固定顺序排列, 数量按当前搜索与筛选后的结果计. 索引增加分类字段留作以后 | P4.1 |
+| T15 | 可更新集合由纯函数给出 (输入: 列表条目与每插件 "检查更新" 开关), 供横幅, 菜单, 清单, 预下载共用: 排除需要先卸载再装的与关闭了检查更新的; ABI / 16 KB 不兼容的列出但默认不勾 | P5.2 |
+| T16 | 验证工具 `tools/plugin-center/pc_device_check.py`: 复用 `p1_device_check.py` 的 `serve` / `point` / `install-url`, 增加对请求序列的断言 (请求数, `Range` 头, 传输字节) 与输出每项 PASS / FAIL | P1.7 |
+
+## 4. 红线 (所有阶段必须遵守)
+
+1. 校验不放松: 任何被复用或续传得到的安装包, 安装前都要过大小与 SHA-256 (索引包) 或服务器确认 (URL 包), 以及 `PluginPackageVerifier` 的全部检查.
+2. 不改插件的启用, 信任, 授权, 自动启用与置顶的语义 (`PluginEnableStore`, `PluginTrustManager`, `PluginDefaultEnabledPolicy`, `scheduleAutoEnableAfterInstall`, `PluginCenterAttention*`).
+3. feedback-680 P1 的能力不回退: 自动重试, 失败详情 (域名, HTTP 状态, 已下载, 重试次数), 复制链接 / 浏览器 / 系统下载管理器, 包校验九项与其文案.
+4. 不引入前台服务, 通知与新权限 (D4).
+5. 索引只读取新增的可选字段, 不要求索引仓库改格式.
+6. 文案 11 个 values 目录一次写全, changelog 10 种语言一次写全, 全部 ASCII 标点; 新增字符串按 name 升序插入.
+7. 共用宿主工作区: 只提交自己的文件, 不推送, 不切分支, 不碰其他会话在改的文件; 语言文件有他人未提交改动时只暂存自己的 hunk.
+8. 手机上的确认框 (系统安装器, 权限) 由维护者点按, 不用 `input tap` 代点; 会话自建的临时 AVD 上可以用设备测试操作界面.
+9. 列表性能不回退: 进度更新不触发整表重新发布; 冷启动首屏与滚动沿用 `PluginCenterPresentationDeviceTest` 的口径.
+
+## 5. 阶段任务
+
+每条的验收都包含: 相关 JVM 单测通过, `:app:assembleAppDebug` 通过, 新文案 11 种语言齐全且 `ApplicationTextPunctuationTest` 与 `.python/check_translations.py` 无新增问题. 设备证据写入 `docs/plugin-center/evidence/<条目>-<设备>-<构建号>-<日期>.md`, 数字回填附录 B.
+
+### P0 立项 (已完成 2026-11-14)
+
+- [x] P0.1 调研笔记 research-01 / 02 / 03, 四轮选择题 (D1-D15), 本文件与看板.
+
+### P1 安装包仓库与断点续传 (批次 1, 与 P4 并行; 批次 1 里本文件的唯一写者; 设备: 会话自建临时 AVD API 33 或 35, 真机留到 P7)
+
+文件边界: `C/PluginInstaller.kt`, 新子包 `C/download/`, `C/PluginCenterCache.kt`, `C/PluginPackageVerifier.kt`, `C/PluginIndexRelease.kt` 与索引解析, `C/wizard/PluginInstallWizardInstaller.kt` (只改下载与删包处), `tools/plugin-center/`. 不碰 `PluginCenterFragment.kt` 与行布局 (P4 / P3 的范围).
+
+- [ ] P1.1 `PluginPackageStore` (T1, T2, T5): 目录结构, `meta.json` (URL, 包名, versionCode, 大小, ETag, Last-Modified, 完成时间, 最近使用时间, 来源, 上次安装未完成的原因), 命中判定, 原子改名, 单键互斥, 旧顶层文件清理. 验收: 单测覆盖 命中 / 大小不符 / 哈希不符即删 / 同键并发只下载一次 / 元数据损坏按未命中处理.
+- [ ] P1.2 断点续传 (T3, T4): `downloadOnce` 与 `downloadWithSystemManager` 落到仓库上; 自动重试改为续传. 验收: 单测用进程内 HTTP 服务覆盖 中断后只请求剩余字节 / 服务器答 200 时从头 / ETag 变化从头 / 416 / 续传后哈希不符自动整包重下一次且只一次; 进度回调从已有字节数起步.
+- [ ] P1.3 复用接入现有入口 (D12): `installFromUrl` 与向导下载先问仓库, 命中则跳过下载并显示 "校验中"; 向导不再 "装后必删", 安装成功由仓库删包, 失败或取消保留. 验收: 单测 + P1.7 场景 a.
+- [ ] P1.4 URL 安装的条件请求 (D13, T10). 验收: 单测覆盖 304 复用 / 200 重下 / 无验证头不复用也不续传.
+- [ ] P1.5 保留策略 (D3): 清理时机 (打开插件中心, 安装成功后, 索引刷新后, 索引同步任务里), 7 天 / 2 GiB / 被新版本取代 / `.part` 3 天; 正在下载或安装的 key 不删; `PluginCenterCache` 的下载统计与清理改走仓库. 验收: 单测注入时钟覆盖四条规则与驱逐顺序 (先预下载来源, 再最久未用), `PluginCenterCacheTest` 同步更新.
+- [ ] P1.6 签名比对 (T11): 解析索引 `signerSha256`, 预期与校验, 新问题类型及其 11 种语言文案; 核对索引缓存 JSON 的向后兼容. 验收: `PluginPackageVerifierTest` 新增 相符 / 不符 / 索引未提供 三例, `PluginIndexCacheJsonTest` 通过.
+- [ ] P1.7 设备工具与证据 (T16): 场景 a 下载完成后取消安装, 再点安装: 服务端 0 个 GET; b `/cut/` 中断后重试: 后续请求带 `Range` 且传输字节 = 剩余部分; c 把缓存文件改 1 字节: 检出, 删除并重新下载; d 命中校验耗时 (30 MB 与 250 MB 各一次, 回填附录 B). 验收: 四个场景 PASS, 证据入库.
+- [ ] P1.8 changelog v6.8.1 (10 种语言): 安装包复用与断点续传两条 (草稿见附录 C).
+
+### P2 下载管理器与安装协调器 (批次 2, 依赖 P1; 核心逻辑, 暂不改列表界面; 本文件唯一写者, 回填 P4 的勾选)
+
+文件边界: 新文件在 `C/download/`; `C/PluginInstaller.kt` 增加直接安装路径; 不改行布局与 `PluginCenterItemViewHolder.kt`.
+
+- [ ] P2.1 `PluginDownloadManager` 与状态模型 (T6): 入队, 合并同包请求, 并发 2, 取消, 失败保留 `.part`, 进程重启后的状态恢复. 验收: 单测 (虚拟时间) 覆盖状态迁移全路径, 取消后状态回到 "有未下完的部分", 第三个任务排队.
+- [ ] P2.2 安装协调器 (T7, D5, D10): `installAndAwait` + `auto`; "安装未知应用" 权限检查; 安装队列; 结果回写仓库; "插件中心在前台" 的判定接口 (由界面层在 P3 接入). 验收: 单测用假安装路由覆盖 成功删包 / 失败保留并记原因 / 更新按 versionCode 判定 / 不在前台时不自动安装.
+- [ ] P2.3 直接安装路径 (D11): 索引包校验通过后跳过 `toCacheFile` 复制与 APK 信息框; URL 与本地文件路径不变. 验收: 单测 + 代码走查确认 `from_uri/` 不再产生索引包的副本.
+- [ ] P2.4 把现有模态下载框改为经管理器下载 (行为不变的过渡接线: 入口仍弹框, 框里的进度来自状态流, 关闭页面不再中断下载). 验收: AVD 上旋转屏幕后下载继续并能完成安装.
+- [ ] P2.5 changelog v6.8.1 (10 种语言): 省去确认步骤一条.
+
+### P3 列表行: 按状态显示按钮, 行内进度, 已下载 (批次 3, 依赖 P2 与 P4; 本文件唯一写者; 设备: 临时 AVD + 一台真机走查, 安装确认由维护者点)
+
+文件边界: `res/layout/plugin_center_recycler_view_item.xml`, `C/PluginCenterItemViewHolder.kt`, `C/PluginCenterItemViewPreloader.kt`, `C/PluginCenterFragment.kt` (onInstall 与前台判定), `C/PluginInfoDialogManager.kt` (安装 / 更新按钮), 设备测试.
+
+- [ ] P3.1 行布局按状态显示 (D7): 未安装行隐藏操作行与其分隔线; 已安装行只显示适用的按钮; 预加载器与 `PluginCenterPresentationDeviceTest` 同步. 验收: 设备测试断言三种行 (未安装 / 已安装无更新无设置 / 已安装可更新有设置) 的可见按钮; 截图入证据.
+- [ ] P3.2 右侧按钮三态与行内进度 (T9): 安装 / 下载中 (进度环, 点击取消) / 已下载 (点击安装), 描述下方进度条与 "已下载 / 总大小", "校验中" 与 "安装中" 文案, "已下载" 徽标; 无障碍描述. 验收: 设备测试驱动状态流断言各状态的视图; 滚动复用后状态不串行.
+- [ ] P3.3 入口迁移与自动安装 (D5): 列表行, 详情对话框, 更新对话框经管理器下载, 不再弹模态下载框; 插件中心或主页插件页在前台时下载完成即安装, 否则停在 "已下载"; 失败改为行上状态, 点击打开 feedback-680 的失败详情框. 验收: AVD 上 旋转 / 离开再返回 / 同时下载两个 / 取消 / 中断后再点续传 五个场景 PASS.
+- [ ] P3.4 已下载待安装 (D1): 系统安装器取消或安装失败后行显示 "已下载" 并可查看原因; 点击直接安装 (0 个下载请求); 详情对话框提供 "重新下载" 与 "删除安装包". 可更新的已安装行同理 ("更新" 按钮标出已下载). 验收: P1.7 场景 a 在新界面上重跑 PASS.
+- [ ] P3.5 需要先卸载再装的版本 (降级重装): 用户确认后先下载并校验, 再调起卸载; 卸载完成且页面在前台时自动安装缓存的包. 复杂度超出预期时停下来登记待决, 不硬做. 验收: AVD 上用两个版本号的同签名测试包走通, 卸载后 0 个下载请求.
+- [ ] P3.6 changelog v6.8.1 (10 种语言): 后台下载与行内进度, 行内按钮按状态显示两条.
+
+### P4 分类标签 (批次 1, 与 P1 并行; 不改本文件, 结论写看板, 勾选由 P2 回填; 设备: 临时 AVD)
+
+文件边界: `C/PluginCenterFragment.kt` (渲染与筛选), `res/layout/fragment_plugin_center.xml`, 新文件 `C/category/`, `C/wizard/PluginInstallWizardCatalog.kt` (补条目), 设备测试. 不碰 `PluginInstaller.kt`, 行布局与 ViewHolder.
+
+- [ ] P4.1 分类查询 (T14): 按包名查目录, 其余归 "其他"; 目录补上 AutoJs4 Runtime, Bundled Libraries, Java Libraries (分类由实现者按用途定, 写进看板). 验收: 单测覆盖 目录内 / 目录外官方 / 第三方 / 旧 SDK 插件.
+- [ ] P4.2 标签行 (D6, D14): 全部 + 有条目的分类, 带数量, 横向滑动, 主题色; 与搜索, 筛选, 排序, 置顶, 操作位置保持叠加; 选择在同一次停留期间保持, 重新进入回到 "全部"; 第三方库页面与附加变体页面不显示标签行. 验收: 设备测试断言 选中后列表只含该分类 / 搜索后数量变化 / 旋转后选择保持 / 重新进入为全部; 截图入证据.
+- [ ] P4.3 文案与 changelog: 标签沿用向导已有的分类字符串, 新增文案 11 种语言; changelog v6.8.1 (10 种语言) 分类筛选一条.
+
+### P5 全部更新 (批次 4, 与 P6 并行, 依赖 P3; 本文件唯一写者; 设备: 临时 AVD + 一台真机)
+
+文件边界: `C/wizard/PluginInstallWizardInstaller.kt` 与新子包 `C/batch/`, `C/update/` (可更新集合), `PluginCenterFragment.kt` (横幅), `PluginCenterActivity.kt` 与菜单, 对话框. 开工前看 companion 看板 (1.4).
+
+- [ ] P5.1 抽出批量核心 (T12), 向导改用它, 行为不变. 验收: 向导相关单测通过; AVD 上向导装 2 个插件走通 (下载命中缓存时 0 请求).
+- [ ] P5.2 可更新集合 (T15, D15). 验收: 单测覆盖 降级重装排除 / 检查更新关闭排除 / 不兼容默认不勾 / 已关闭默认勾选.
+- [ ] P5.3 清单对话框, 横幅与菜单项 (D8): 清单列出插件名, 版本变化, 大小与合计, 可勾选; 批量进度与汇总用 "更新" 口径; 更新成功按 versionCode 判定; 更新后启用状态不变. 验收: 设备测试断言横幅与菜单的数量一致, 无可更新时横幅隐藏且菜单项置灰.
+- [ ] P5.4 设备验收: 先装 2-3 个官方插件的旧版本, 全部更新到最新; 其中一个在更新前关闭, 更新后仍为关闭; 中途 "取消剩余" 后已下载的包保留为 "已下载". 证据入库.
+- [ ] P5.5 changelog v6.8.1 (10 种语言): 全部更新一条.
+
+### P6 更新包预下载与缓存设置项 (批次 4, 与 P5 并行, 依赖 P3; 不改本文件, 结论写看板, 勾选由 P7 回填; 设备: 临时 AVD)
+
+文件边界: `J/core/pref/keys/PluginCenterKeys.kt`, `res/xml/fragment_plugin_center_preferences.xml`, `C/PluginCenterSettingsFragment.kt`, `C/PluginIndexSyncWorker.kt`, 新文件 `C/update/PluginUpdatePrefetchWorker.kt`. 可更新集合用 P5.2 的函数: 两张卡并行时由 P5 先提交 P5.2, P6 在其上接入 (卡片里写明先后).
+
+- [ ] P6.1 设置项: "更新" 组增加 "预下载更新包" 开关 (默认关, 摘要写明条件); 新增 "安装包缓存" 一行显示占用, 点击后确认清理 (D3). 设置键按 settings 主题的方式登记. 验收: 单测覆盖键的默认值与登记; AVD 上清理后占用归零.
+- [ ] P6.2 预下载任务 (D9, T13): 入队与取消, 约束, 预算 (只用上限内剩余空间, 不驱逐用户来源的包), 被停止后续传. 验收: 单测覆盖预算与范围; AVD 上打开开关并触发任务后更新包进入仓库, 把网络设为按流量计费时不下载.
+- [ ] P6.3 列表联动: 预下载好的更新在行上标出已下载, 点 "更新" 或 "全部更新" 时 0 个下载请求. 验收: 工具断言请求数.
+- [ ] P6.4 changelog v6.8.1 (10 种语言): 预下载与缓存占用两条.
+
+### P7 收口 (批次 5, 依赖 P5 与 P6; 本文件唯一写者; 设备: Redmi 22120RN86C + 63751f63 (OPD2413) + API 24 AVD, 安装确认由维护者点)
+
+- [ ] P7.1 changelog 合并校对: 同一功能的多条合并为最终行为, 10 种语言一致, 运行 `.python/generate_markdown.py`.
+- [ ] P7.2 文档: 检查 `AutoJs6-Documentation` 与离线文档里介绍插件中心操作的页面, 有则按仓库语言集合同步并生成.
+- [ ] P7.3 真机全链路: 每台设备走 安装 (含取消后再装) / 中断续传 / 全部更新 / 分类筛选; API 24 AVD 上确认宿主能从 GitHub 下载安装包 (不能则登记, 不算本主题回归). 证据入库, 数字回填附录 B.
+- [ ] P7.4 性能与回归: `PluginCenterPresentationDeviceTest` 与 `PluginCenterActionPositionDeviceTest` 通过; 下载进行中滚动列表无整表刷新 (日志或计数证明).
+- [ ] P7.5 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单写入看板.
+
+## 附录 A 待决事项与拍板结果
+
+编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
+
+- (立项时无遗留待决; D1-D15 见第 2 节, 原始题目与选项见笔记 brief.md.)
+
+## 附录 B 设备与数字 (各阶段回填)
+
+| 项目 | 设备 | 构建 | 数值 | 条目 |
+|---|---|---|---|---|
+| 命中校验耗时 (30 MB) | | | | P1.7 d |
+| 命中校验耗时 (250 MB) | | | | P1.7 d |
+| 再次安装的下载请求数 | | | | P1.7 a |
+| 续传请求的传输字节 / 剩余字节 | | | | P1.7 b |
+| 装一个官方插件的点击次数 (修前 / 修后) | | | | P3.3 |
+
+## 附录 C changelog 草稿 (v6.8.1, 简体中文; 各阶段写入时按 `AGENTS.md` 更新日志规范定稿并同时写全 10 种语言)
+
+- improvement: 插件中心下载的安装包经校验后保留, 未安装或安装失败后再次安装无需重新下载 (P1)
+- improvement: 插件中心下载支持断点续传 (P1)
+- improvement: 插件中心安装官方插件库中的插件时省去 "APK 信息" 确认步骤 (P2)
+- improvement: 插件中心的下载在后台进行并在列表中显示进度, 支持同时下载多个插件 (P3)
+- improvement: 插件中心列表仅显示当前状态下可用的操作按钮 (P3)
+- feature: 插件中心列表支持按分类筛选 (P4)
+- feature: 插件中心支持一次更新全部可更新的插件 (P5)
+- feature: 插件中心全局设置增加 "预下载更新包" 选项 (P6)
+- feature: 插件中心全局设置显示安装包缓存占用并支持清理 (P6)
+
+## 附录 D 文件地图 (计划, 阶段完成后回填实际路径)
+
+- 安装包仓库, 下载引擎, 下载管理器, 安装协调器: `C/download/`
+- 批量核心: `C/batch/`; 可更新集合与预下载任务: `C/update/`; 分类: `C/category/`
+- 设备工具: `tools/plugin-center/`; 证据: `docs/plugin-center/evidence/`
