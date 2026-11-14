@@ -402,6 +402,8 @@ class DebugCore internal constructor(private val host: DebugHost) {
             parent.target.breakpointRequests().forEach { (name, requests) -> session.setBreakpoints(name, requests) }
             session.setExceptionBreakpoints(parent.exceptionFilters)
         }.onFailure { it.printStackTrace() }
+        // The child takes the configuration of its parent (P2.5). zh-CN: 子脚本沿用父会话的配置 (P2.5).
+        session.isConfigured = parent.isConfigured
         parent.addChild(session)
         parent.target.postChild(DebugChildEvent.Attached(parent.target.executionId, session))
         return session

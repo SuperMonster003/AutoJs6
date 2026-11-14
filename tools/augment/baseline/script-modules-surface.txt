@@ -470,6 +470,12 @@ fn console.trace	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] built
 fn console.verbose	attributes=4 global="ALSO" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(v)
 fn console.warn	attributes=4 global="ALSO" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(v)
 fn continuation.create	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(o)
+fn debugging.breakpoint	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-()
+fn debugging.isAttached	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-()
+fn debugging.off	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(oo)
+fn debugging.on	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rr)
+fn debugging.once	attributes=4 global="NONE" length=2 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(rr)
+fn debugging.waitForAttach	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(o)
 fn device.digest	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-()
 fn device.getGatewayAddress	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-()
 fn device.getIpAddress	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=-(o)
@@ -2091,6 +2097,7 @@ module console	names=["console","$console"] aliases=[] attributes=0 dollarPrefix
 module continuation	names=["continuation","$continuation"] aliases=[] attributes=5 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype="prototype" install=null invoke=false construct=false installsComputed=false
 module crypto	names=["crypto","$crypto"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype="prototype" install=null invoke=false construct=false installsComputed=false
 module cvt	names=["cvt","$cvt"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
+module debugging	names=["debugging","$debugging"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module device	names=["device","$device"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype="prototype" install=null invoke=false construct=false installsComputed=false
 module dialogs	names=["dialogs","$dialogs"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=false assign=false proxy=false builtIn=null prototype=null install=null invoke=false construct=false installsComputed=false
 module engines	names=["engines","$engines"] aliases=[] attributes=4 dollarPrefix=true eager=false emitter=true assign=false proxy=false builtIn=null prototype=null install="install" invoke=false construct=false installsComputed=false

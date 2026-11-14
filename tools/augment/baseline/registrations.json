@@ -1250,6 +1250,18 @@
         "$xlsx"
       ],
       "callable": false
+    },
+    {
+      "module": "debugging",
+      "class": "debugging.DebuggingModule",
+      "source": "app/src/main/java/org/autojs/autojs/runtime/api/modules/debugging/DebuggingModule.kt",
+      "operation": "module",
+      "target": "target",
+      "aliases": [
+        "debugging",
+        "$debugging"
+      ],
+      "callable": false
     }
   ],
   "records": [

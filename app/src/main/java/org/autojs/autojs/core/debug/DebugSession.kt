@@ -95,6 +95,15 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     fun configurationDone() = target.configurationDone(this)
 
     /**
+     * Whether the frontend ended its configuration ([configurationDone]; a child script joined to its parent's session takes
+     * the configuration of the parent): `debugging.waitForAttach` returns then (P2.5).
+     * zh-CN: 前端是否已结束配置 ([configurationDone]; 并入父会话的子脚本沿用父会话的配置): `debugging.waitForAttach` 此时返回 (P2.5).
+     */
+    @Volatile
+    var isConfigured: Boolean = false
+        internal set
+
+    /**
      * Stops the execution (DAP `terminate`): a held target ends without running a line, a running one is stopped like
      * the stop button of the task list.
      * zh-CN: 停止执行 (DAP `terminate`): 被持有的目标一行也不运行即结束, 运行中的目标如同任务列表的停止按钮那样被停止.

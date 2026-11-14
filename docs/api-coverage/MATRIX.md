@@ -1,25 +1,25 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4291 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4297 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4291 行 (显式导出 2247, 原型成员 208, 返回对象成员 1836).
+数据源: ksp, 4297 行 (显式导出 2253, 原型成员 208, 返回对象成员 1836).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2015 | 369 | 0 | 1904 | 0 | 3 |
-| Node Worker | 2015 | 366 | 0 | 1907 | 0 | 3 |
-| Bun | 0 | 377 | 2004 | 1907 | 0 | 3 |
+| Node main | 2015 | 369 | 0 | 1910 | 0 | 3 |
+| Node Worker | 2015 | 366 | 0 | 1913 | 0 | 3 |
+| Bun | 0 | 377 | 2004 | 1913 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 11 / mention 564 / heading 3716 / signature 0 / example 0 |
-| dts | none 12 / name 2842 / arity 503 / typed 934 |
-| ace | none 423 / semantic 1426 / static 2442 |
+| doc | none 11 / mention 564 / heading 3722 / signature 0 / example 0 |
+| dts | none 12 / name 2842 / arity 503 / typed 940 |
+| ace | none 423 / semantic 1426 / static 2448 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 466 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 466 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
@@ -32,6 +32,7 @@
 | 规则 | 状态 / 理由 | Node main | Node Worker | Bun | 等价写法 |
 |---|---|---:|---:|---:|---|
 | alarms-rhino-only | not-portable: rhino-only | 56 | 56 | 56 | engines.execScript of a Rhino script that calls alarms, events.broadcast between the scripts |
+| debugging-rhino-only | not-portable: rhino-only | 6 | 6 | 6 | the inspector module of Node.js (inspector.url, inspector.waitForDebugger and the Debugger domain of inspector.Session); none in Bun |
 | http-java-objects | not-portable: java-prototype | 2 | 2 | 2 | fetch / Node autojs6:fetch request options (method, headers, body) instead of the OkHttp client and request objects |
 | imgui-rhino-only | not-portable: rhino-only | 587 | 587 | 587 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
 | imgui-rhino-only-members | not-portable: rhino-only | 309 | 309 | 309 | engines.execScript of a Rhino script that opens the window, events.broadcast between the scripts |
@@ -160,6 +161,7 @@
 | continuation | 4 | 3 | 4 | 2 / 2 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | crypto | 8 | 7 | 8 | - | 8 | 0 / 8 / 0 | 0 / 8 / 0 | 0 / 8 / 0 |
 | cvt.bytes | 6 | 6 | 6 | 6 / 6 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
+| debugging | 6 | 6 | 6 | 6 / 6 | 6 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
 | device | 86 | 86 | 86 | 25 / 25 | 86 | 86 / 0 / 0 | 86 / 0 / 0 | 86 / 0 / 0 |
 | dialogs | 9 | 9 | 9 | 1 / 1 | 9 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 |
 | engines | 8 | 8 | 8 | 7 / 7 | 8 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
@@ -1775,6 +1777,17 @@
 | `crypto.fromHex` | not-portable: runtime-native (native-crypto) | not-portable: runtime-native (native-crypto) | not-portable: runtime-native (native-crypto) |
 | `crypto.generateKeyPair` | not-portable: runtime-native (native-crypto) | not-portable: runtime-native (native-crypto) | not-portable: runtime-native (native-crypto) |
 | `crypto.toHex` | not-portable: runtime-native (native-crypto) | not-portable: runtime-native (native-crypto) | not-portable: runtime-native (native-crypto) |
+
+### debugging
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `debugging.breakpoint` | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) |
+| `debugging.isAttached` | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) |
+| `debugging.off` | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) |
+| `debugging.on` | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) |
+| `debugging.once` | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) |
+| `debugging.waitForAttach` | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) | not-portable: rhino-only (debugging-rhino-only) |
 
 ### events
 

@@ -134,6 +134,8 @@ class DebugChildTest {
         val session = attached.child
         assertSame(recorder, session.frontend)
         assertSame(parent, session.parent)
+        // The child takes the configuration of its parent, so debugging.waitForAttach returns in it too (P2.5).
+        assertTrue(session.isConfigured)
         assertEquals(listOf(session), parent.children())
         assertEquals(parent.target.executionId, session.target.parentExecutionId)
         assertSame(session.target, core.target(child.execution.id))

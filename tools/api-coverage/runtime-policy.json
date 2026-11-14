@@ -458,6 +458,15 @@
       "source": "3-Chime Alarm roadmap Q7 (a), maintainer 2026-11-05"
     },
     {
+      "id": "debugging-rhino-only",
+      "match": ["debugging.*"],
+      "columns": ["node_main", "node_worker", "bun"],
+      "status": "not-portable", "reason": "rhino-only",
+      "equivalent": "the inspector module of Node.js (inspector.url, inspector.waitForDebugger and the Debugger domain of inspector.Session); none in Bun",
+      "note": "debugging reads the debug target of a Rhino execution (the editor or the 3-Probe Debugger plugin attached through the debug core); Node.js scripts are debugged through their own Inspector, so the module is only offered in Rhino",
+      "source": "3-Probe Debugger roadmap appendix C (Rhino only, Node.js uses inspector), D18 / T21"
+    },
+    {
       "id": "pdf-view-session-rhino-emitter",
       "match": ["PdfViewSession#emit", "PdfViewSession#emitSticky", "PdfViewSession#eventNames", "PdfViewSession#getMaxListeners", "PdfViewSession#getTimer", "PdfViewSession#listeners", "PdfViewSession#prependListener", "PdfViewSession#prependOnceListener", "PdfViewSession#setMaxListeners"],
       "columns": ["node_main", "node_worker", "bun"],

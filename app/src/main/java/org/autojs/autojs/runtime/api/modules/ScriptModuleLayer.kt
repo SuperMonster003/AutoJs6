@@ -38,7 +38,7 @@ object ScriptModuleLayer {
         "sqlite", "zip", "nanoid", "pinyin", "pinyin4j", "mediainfo", "mail", "installer", "epub", "gallery", "terminal",
         "speech", "speech.models", "speech.speaker", "speech.resident", "compose", "memory", "imgui", "alarms", "alarms.ringtones", "alarms.system",
         "alarms.timers", "alarms.stopwatch", "alarms.holidays", "camera", "video", "video.subtitles", "audio",
-        "pdf", "xlsx",
+        "pdf", "xlsx", "debugging",
     )
 
     /** The top-level entries of [ORDER], the names `ScriptRuntime.augment()` mounts in turn. */

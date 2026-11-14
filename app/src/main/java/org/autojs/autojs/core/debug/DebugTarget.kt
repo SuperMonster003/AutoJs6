@@ -90,6 +90,8 @@ class DebugTarget internal constructor(
 
     private val listeners = CopyOnWriteArrayList<DebugEventListener>()
 
+    private val controlListeners = CopyOnWriteArrayList<DebugControlListener>()
+
     @Volatile
     internal var exitError: Throwable? = null
 
@@ -158,6 +160,23 @@ class DebugTarget internal constructor(
         listeners -= listener
     }
 
+    /** Learns which frontend controls this target (P2.5). zh-CN: 获知本目标由哪个前端控制 (P2.5). */
+    fun addControlListener(listener: DebugControlListener) {
+        controlListeners += listener
+    }
+
+    fun removeControlListener(listener: DebugControlListener) {
+        controlListeners -= listener
+    }
+
+    private fun control(notify: (DebugControlListener) -> Unit) = controlListeners.forEach {
+        try {
+            notify(it)
+        } catch (e: RuntimeException) {
+            e.printStackTrace()
+        }
+    }
+
     /**
      * Makes [frontend] the controller of this target. A second frontend gets [DebugError.ALREADY_CONTROLLED]; the same
      * frontend gets its session back.
@@ -181,6 +200,7 @@ class DebugTarget internal constructor(
             DebugSession(this, frontend, options).also { session = it }
         }
         holdListener?.onAttached(this)
+        control { it.onAttached(this, created) }
         return created
     }
 
@@ -226,6 +246,10 @@ class DebugTarget internal constructor(
 
     internal fun configurationDone(session: DebugSession) {
         lock.withLock { checkLocked(session) }
+        if (!session.isConfigured) {
+            session.isConfigured = true
+            control { it.onConfigured(this, session) }
+        }
         releaseHold()
     }
 
@@ -1120,6 +1144,7 @@ class DebugTarget internal constructor(
             holdReason != null && holdReason != DebugHoldReason.WAIT_FOR_DEBUGGER
         }
         holdListener?.onDetached(this)
+        control { it.onDetached(this, session) }
         if (release) runCatching { releaseHold() }.onFailure { it.printStackTrace() }
     }
 
@@ -1145,6 +1170,7 @@ class DebugTarget internal constructor(
         val event = DebugEvent.TargetExited(executionId, exitError)
         ended?.frontend?.let { deliver(it, event) }
         listeners.forEach { deliver(it, event) }
+        ended?.let { session -> control { it.onDetached(this, session) } }
         holdListener?.onClosed(this)
         // Child scripts held for a session of their own start now; joined ones stay attached (P1.7, D19).
         // zh-CN: 为独立会话而持有的子脚本此时开始运行; 并入的子会话保持附加 (P1.7, D19).

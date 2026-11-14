@@ -9728,6 +9728,53 @@
         }
       ]
     },
+    "debugging": {
+      "doc": "AutoJs6 Debugging API",
+      "members": [
+        {
+          "name": "isAttached",
+          "kind": "function",
+          "doc": "isAttached(): boolean;",
+          "signature": "isAttached(): boolean;"
+        },
+        {
+          "name": "waitForAttach",
+          "kind": "function",
+          "doc": "waitForAttach(timeout?: number | null): boolean;",
+          "signature": "waitForAttach(timeout?: number | null): boolean;"
+        },
+        {
+          "name": "breakpoint",
+          "kind": "function",
+          "doc": "breakpoint(): void;",
+          "signature": "breakpoint(): void;"
+        },
+        {
+          "name": "on",
+          "kind": "function",
+          "doc": "on<E extends Debugging.EventName>(event: E, listener: Debugging.Listener<E>): Debugging.Subscription;",
+          "signature": "on<E extends Debugging.EventName>(event: E, listener: Debugging.Listener<E>): Debugging.Subscription;"
+        },
+        {
+          "name": "once",
+          "kind": "function",
+          "doc": "once<E extends Debugging.EventName>(event: E, listener: Debugging.Listener<E>): Debugging.Subscription;",
+          "signature": "once<E extends Debugging.EventName>(event: E, listener: Debugging.Listener<E>): Debugging.Subscription;"
+        },
+        {
+          "name": "off",
+          "kind": "function",
+          "doc": "off(): void;",
+          "signature": "off(): void;",
+          "signatures": [
+            "off(): void;",
+            "off(event: Debugging.EventName): void;",
+            "off(listener: (...args: any[]) => void): void;",
+            "off(event: Debugging.EventName, listener: (...args: any[]) => void): void;"
+          ]
+        }
+      ]
+    },
     "device": {
       "doc": "Device information and controls",
       "members": [
@@ -40029,6 +40076,7 @@
     "$alarms": "alarms",
     "$pdf": "pdf",
     "$xlsx": "xlsx",
+    "$debugging": "debugging",
     "$video": "video",
     "$audio": "audio",
     "$speech": "speech",

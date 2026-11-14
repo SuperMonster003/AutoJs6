@@ -16,6 +16,7 @@ $console	EWC	object [object Object] proto=[object Object] ctor=Object Object.pro
 $continuation	E--	object [object Object] proto=[object Object] > [object Object] ctor=Object Object.prototype
 $crypto	EW-	object [object Object] proto=[object JavaObject] org.autojs.autojs.core.crypto.Crypto > [object Object] ctor=Object Object.prototype
 $cvt	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+$debugging	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $device	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $dialogs	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
 $engines	EW-	object [object Object] proto=[object Object] > [object Object] ctor=Object Object.prototype
@@ -90,6 +91,7 @@ $zip	EW-	function name='zip' length=1
 @alias.$continuation	same
 @alias.$crypto	same
 @alias.$cvt	same
+@alias.$debugging	same
 @alias.$device	same
 @alias.$dialogs	same
 @alias.$engines	same
@@ -4115,6 +4117,31 @@ cvt.bytes.name	--C	string 'bytes'
 cvt.bytes.strict	EW-	function name='strict' length=1
 dayjs	error
 de	-WC	object [object JavaPackage] 
+debugging	EW-	object [object Object] proto=[object Object] ctor=Object Object.prototype
+debugging.breakpoint	EW-	function name='breakpoint' length=0
+debugging.breakpoint.arity	--C	number '0'
+debugging.breakpoint.length	--C	number '0'
+debugging.breakpoint.name	--C	string 'breakpoint'
+debugging.isAttached	EW-	function name='isAttached' length=0
+debugging.isAttached.arity	--C	number '0'
+debugging.isAttached.length	--C	number '0'
+debugging.isAttached.name	--C	string 'isAttached'
+debugging.off	EW-	function name='off' length=0
+debugging.off.arity	--C	number '0'
+debugging.off.length	--C	number '0'
+debugging.off.name	--C	string 'off'
+debugging.on	EW-	function name='on' length=2
+debugging.on.arity	--C	number '2'
+debugging.on.length	--C	number '2'
+debugging.on.name	--C	string 'on'
+debugging.once	EW-	function name='once' length=2
+debugging.once.arity	--C	number '2'
+debugging.once.length	--C	number '2'
+debugging.once.name	--C	string 'once'
+debugging.waitForAttach	EW-	function name='waitForAttach' length=0
+debugging.waitForAttach.arity	--C	number '0'
+debugging.waitForAttach.length	--C	number '0'
+debugging.waitForAttach.name	--C	string 'waitForAttach'
 decodeURI	-WC	function name='decodeURI' length=1
 decodeURI.arity	--C	number '1'
 decodeURI.length	--C	number '1'
