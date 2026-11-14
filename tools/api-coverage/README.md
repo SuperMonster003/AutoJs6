@@ -631,7 +631,11 @@ Java objects whose members are not enumerated)).
   `method` (with its aliases), `listenerFunction`, `defineFlagShortcut`;
   `helperSuffixes` adds the variants a helper also defines (`defineOp`:
   `nameAsync`); name arrays passed to `defineFunctionProperties` or listed in
-  `nameArrays`; collections iterated into a helper
+  `nameArrays` (`[Owner.]NAME`, looked up in the body of `Owner` first, or
+  `{"array": ..., "kind": ..., "suffixes": [...]}` for a table the class iterates
+  into its own helper: the kind of the names, Functions by default, and the
+  suffixed forms it registers next to each, as the `XlsxCalls.definePair` loops
+  over `XlsxWorkbookHandle.METHODS` do with `Async`); collections iterated into a helper
   (`X.keys.forEach { name -> method(name) ... }`, `for (e in listOf(...))`) when X
   resolves to a literal list or map in the sources; constants such as
   `StringReadable.KEY`. Nested classes, helper definitions and `skipFunctions`

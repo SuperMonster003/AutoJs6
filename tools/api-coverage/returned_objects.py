@@ -194,10 +194,13 @@ class Sources:
             raw, mk, code = self.text(path)
             if name not in raw:
                 continue
-            for d in decl.finditer(mk):
-                if owner and not re.search(r'\b(?:object|class|interface)\s+' + owner + r'\b', mk) and path.stem != owner:
-                    continue
-                candidates.append((path, d))
+            if owner and not re.search(r'\b(?:object|class|interface)\s+' + owner + r'\b', mk) and path.stem != owner:
+                continue
+            # With an owner declared in the file, its own body first: several classes of one file may each have a NAME
+            # (the METHODS tables of XlsxHandles.kt).
+            region = self.declaration(path, owner) if owner else None
+            scoped = list(decl.finditer(mk, region[3], region[4])) if region and region[3] is not None else []
+            candidates += [(path, d) for d in scoped or decl.finditer(mk)]
             if candidates and path == hint:
                 break
         if not candidates:
@@ -543,11 +546,17 @@ def prototype_members(sources, entry):
             for name in sources.literal_names(m[1], path) or []:
                 add(name, 'Functions', path, mk, body_start + m.start())
         for array in entry.get('nameArrays', []):
-            names = sources.literal_names(array, path)
+            # A name array is `[Owner.]NAME` or {"array": ..., "kind": ..., "suffixes": [...]}: the kind of its names
+            # (Functions by default) and the suffixed forms the class registers next to each name (`Async`).
+            spec = array if isinstance(array, dict) else {'array': array}
+            names = sources.literal_names(spec['array'], path)
             if names is None:
-                dynamic.append(f'name array {array} not resolved')
+                dynamic.append(f'name array {spec["array"]} not resolved')
+            offset = mk.find(spec['array'], body_start)
             for name in names or []:
-                add(name, 'Functions', path, mk, mk.find(array, body_start))
+                add(name, spec.get('kind', 'Functions'), path, mk, offset)
+                for suffix in spec.get('suffixes', []):
+                    add(name + suffix, spec.get('kind', 'Functions'), path, mk, offset, alias_of=name)
         for m in FOR_IN.finditer(mk, body_start, body_end):
             if inside(m.start()):
                 iterated.append((m.start(), m.end()))

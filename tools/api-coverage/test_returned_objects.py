@@ -124,6 +124,36 @@ interface StringReadable {
 }
 '''
 
+TABLES = '''package org.autojs.autojs.sample
+
+internal class BookTable {
+    companion object {
+        val METHODS: Map<String, IntRange> = linkedMapOf("open" to 0..0, "close" to 0..0)
+    }
+}
+
+internal class PageTable {
+    companion object {
+        val METHODS: Map<String, IntRange> = linkedMapOf(
+            "render" to 1..2, "close" to 0..0,
+        )
+        val PROPERTIES = listOf("index", "size")
+    }
+}
+'''
+
+PAGE = '''package org.autojs.autojs.sample
+
+class Page(runtime: Any) : NativeObject() {
+    init {
+        for ((name, arity) in PageTable.METHODS) {
+            Calls.definePair(runtime, this, name, arity) { call -> call }
+        }
+        for (key in PageTable.PROPERTIES) defineProperty(key, { 1 }, null, READONLY)
+    }
+}
+'''
+
 
 def write(root, relative, text):
     path = root / relative
@@ -140,6 +170,8 @@ def host():
     write(root, f'{PACKAGE}/Handle.kt', NATIVE)
     write(root, f'{PACKAGE}/Actions.kt', ACTIONS)
     write(root, f'{PACKAGE}/StringReadable.kt', READABLE)
+    write(root, f'{PACKAGE}/Tables.kt', TABLES)
+    write(root, f'{PACKAGE}/Page.kt', PAGE)
     return directory, root
 
 
@@ -193,6 +225,20 @@ class PrototypeTests(unittest.TestCase):
             self.assertEqual('send', by_name['sendAsync']['aliasOf'])
             self.assertEqual(1, len(dynamic))
             self.assertIn('defineProperty(computeName()', dynamic[0])
+
+    def test_name_array_tables_of_the_owner_with_kinds_and_suffixes(self):
+        directory, root = host()
+        with directory:
+            members, dynamic, _ = prototype_members(Sources(root), {
+                'class': 'org.autojs.autojs.sample.Page', 'ignoreComputed': ['key'],
+                'nameArrays': [{'array': 'PageTable.METHODS', 'suffixes': ['Async']}, {'array': 'PageTable.PROPERTIES', 'kind': 'Getters'}]})
+            by_name = {m['name']: m for m in members}
+            # PageTable.METHODS, not the first METHODS of Tables.kt (BookTable).
+            self.assertEqual({'render', 'renderAsync', 'close', 'closeAsync', 'index', 'size'}, set(by_name))
+            self.assertEqual(('render', None), (by_name['renderAsync']['aliasOf'], by_name['render'].get('aliasOf')))
+            self.assertEqual(('Functions', 'Getters'), (by_name['closeAsync']['kind'], by_name['size']['kind']))
+            self.assertEqual([], dynamic)
+            self.assertEqual(['open', 'close'], Sources(root).literal_names('BookTable.METHODS'))
 
 
 class AttachTests(unittest.TestCase):

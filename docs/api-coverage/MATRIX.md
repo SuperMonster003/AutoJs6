@@ -1,23 +1,23 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4165 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4291 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4165 行 (显式导出 2247, 原型成员 208, 返回对象成员 1710).
+数据源: ksp, 4291 行 (显式导出 2247, 原型成员 208, 返回对象成员 1836).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 1889 | 369 | 0 | 1904 | 0 | 3 |
-| Node Worker | 1889 | 366 | 0 | 1907 | 0 | 3 |
-| Bun | 0 | 377 | 1878 | 1907 | 0 | 3 |
+| Node main | 2002 | 369 | 0 | 1917 | 0 | 3 |
+| Node Worker | 2002 | 366 | 0 | 1920 | 0 | 3 |
+| Bun | 0 | 377 | 1991 | 1920 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 11 / mention 564 / heading 3590 / signature 0 / example 0 |
-| dts | none 12 / name 2716 / arity 503 / typed 934 |
-| ace | none 421 / semantic 1302 / static 2442 |
+| doc | none 11 / mention 564 / heading 3716 / signature 0 / example 0 |
+| dts | none 12 / name 2842 / arity 503 / typed 934 |
+| ace | none 423 / semantic 1426 / static 2442 |
 
 类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 466 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
@@ -48,6 +48,8 @@
 | obsoleted-functions | not-portable: obsoleted | 2 | 2 | 2 |  |
 | pdf-view-session-rhino-emitter | not-portable: rhino-only | 9 | 9 | 9 | on / once / off / removeAllListeners / listenerCount of the Node / Bun PdfViewSession |
 | rhino-engine | not-portable: rhino-only | 0 | 1 | 1 |  |
+| xlsx-sheet-live-properties | not-portable: sync-only | 4 | 4 | 4 | await sheet.properties() of the Node / Bun Sheet, which answers { name, index, rows, cols, dimension } |
+| xlsx-view-session-rhino-emitter | not-portable: rhino-only | 9 | 9 | 9 | on / once / addListener / off / removeListener / removeAllListeners / listenerCount of the Node / Bun SheetViewSession |
 
 ## 最低 API 标注
 
@@ -55,7 +57,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2255 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2368 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -119,6 +121,8 @@
 | ScreenCaptureOptions# | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | ScriptEngine# | 16 | 16 | 16 | - | 0 | 0 / 16 / 0 | 0 / 16 / 0 | 0 / 16 / 0 |
 | ScriptExecution# | 12 | 12 | 12 | - | 0 | 0 / 12 / 0 | 0 / 12 / 0 | 0 / 12 / 0 |
+| Sheet# | 64 | 64 | 64 | - | 64 | 60 / 4 / 0 | 60 / 4 / 0 | 60 / 4 / 0 |
+| SheetViewSession# | 19 | 19 | 19 | - | 17 | 10 / 9 / 0 | 10 / 9 / 0 | 10 / 9 / 0 |
 | ShellProcess# | 25 | 12 | 25 | - | 25 | 25 / 0 / 0 | 25 / 0 / 0 | 25 / 0 / 0 |
 | ShellResult# | 5 | 5 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | Storage# | 12 | 12 | 12 | - | 12 | 12 / 0 / 0 | 12 / 0 / 0 | 12 / 0 / 0 |
@@ -130,7 +134,9 @@
 | UiSelector# | 186 | 186 | 186 | - | 186 | 0 / 186 / 0 | 0 / 186 / 0 | 0 / 186 / 0 |
 | VolatileDispose# | 3 | 3 | 3 | - | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | WebSocket# | 24 | 24 | 24 | - | 0 | 24 / 0 / 0 | 24 / 0 / 0 | 24 / 0 / 0 |
+| Workbook# | 30 | 30 | 30 | - | 30 | 30 / 0 / 0 | 30 / 0 / 0 | 30 / 0 / 0 |
 | WrappedBarcode# | 22 | 22 | 22 | - | 22 | 0 / 22 / 0 | 0 / 22 / 0 | 0 / 22 / 0 |
+| Writer# | 13 | 13 | 13 | - | 13 | 13 / 0 / 0 | 13 / 0 / 0 | 13 / 0 / 0 |
 | YoloDetector# | 2 | 2 | 2 | - | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
@@ -1120,6 +1126,29 @@
 | `ScriptExecution#getSource` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScriptExecution#isFinished` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScriptExecution#setAgentResult` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
+
+### Sheet#
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `Sheet#cols` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
+| `Sheet#dimension` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
+| `Sheet#index` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
+| `Sheet#rows` | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) | not-portable: sync-only (xlsx-sheet-live-properties) |
+
+### SheetViewSession#
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `SheetViewSession#emit` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#emitSticky` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#eventNames` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#getMaxListeners` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#getTimer` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#listeners` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#prependListener` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#prependOnceListener` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
+| `SheetViewSession#setMaxListeners` | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) | not-portable: rhino-only (xlsx-view-session-rhino-emitter) |
 
 ### ShellResult#
 

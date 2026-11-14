@@ -42,6 +42,31 @@
       "producers": ["pdf.view"], "probe": "pdf.view.()", "documentation": ["pdfViewSessionType", "eventEmitterType"], "exclude": ["defaultMaxListeners", "onClosed", "onPage"], "excludeNote": "not script API (Q57): defaultMaxListeners is the static EventEmitter default; onPage / onClosed are the PdfViewerSink callbacks the viewer client calls"
     },
     {
+      "object": "Workbook", "class": "org.autojs.autojs.runtime.api.modules.xlsx.XlsxWorkbookNativeObject", "memberSource": "augment-prototype",
+      "nameArrays": [{"array": "XlsxWorkbookHandle.METHODS", "suffixes": ["Async"]}], "ignoreComputed": ["scriptRuntime"], "members": ["toString"],
+      "producers": ["xlsx.open", "xlsx.create"], "probe": "xlsx.open.()", "documentation": ["xlsxWorkbookType"],
+      "note": "3-Tally Sheet Q97 (a): the methods are the XlsxCalls.definePair loop over XlsxWorkbookHandle.METHODS (each with its Async form); toString is XlsxCalls.defineFunction(scriptRuntime, this, \"toString\")"
+    },
+    {
+      "object": "Sheet", "class": "org.autojs.autojs.runtime.api.modules.xlsx.XlsxSheetNativeObject", "memberSource": "augment-prototype",
+      "nameArrays": [{"array": "XlsxSheetHandle.METHODS", "suffixes": ["Async"]}, {"array": "XlsxSheetHandle.PROPERTIES", "kind": "Getters"}],
+      "ignoreComputed": ["scriptRuntime", "key"], "members": ["toString"], "exclude": ["info", "infoAsync"],
+      "probe": "xlsx.open.().sheet.()", "documentation": ["xlsxSheetType"],
+      "note": "3-Tally Sheet Q97 (a): returned by Workbook#sheet / addSheet / copySheet; the methods are the XlsxCalls.definePair loops over XlsxSheetHandle.METHODS (eachRow among them), the live getters XlsxSheetHandle.PROPERTIES",
+      "excludeNote": "not script API: info is XlsxSheetHandle.INTERNAL_METHODS, the getSheetInfo call behind the live getters, which the facade does not define"
+    },
+    {
+      "object": "Writer", "class": "org.autojs.autojs.runtime.api.modules.xlsx.XlsxWriterNativeObject", "memberSource": "augment-prototype",
+      "nameArrays": [{"array": "XlsxWriterHandle.METHODS", "suffixes": ["Async"]}], "ignoreComputed": ["scriptRuntime"], "members": ["toString"],
+      "producers": ["xlsx.createWriter"], "probe": "xlsx.createWriter.()", "documentation": ["xlsxWriterType"],
+      "note": "3-Tally Sheet Q97 (a): the methods are the XlsxCalls.definePair loop over XlsxWriterHandle.METHODS (each with its Async form)"
+    },
+    {
+      "object": "SheetViewSession", "class": "org.autojs.autojs.runtime.api.modules.xlsx.XlsxViewSession", "memberSource": "kotlin-class",
+      "producers": ["xlsx.view"], "probe": "xlsx.view.()", "documentation": ["xlsxViewSessionType", "eventEmitterType"], "exclude": ["defaultMaxListeners"],
+      "excludeNote": "not script API (Q57): defaultMaxListeners is the static EventEmitter default"
+    },
+    {
       "object": "AiSession", "class": "org.autojs.autojs.runtime.api.modules.ai.AiSessionNativeObject", "memberSource": "augment-prototype",
       "producers": ["ai.session"], "probe": "ai.session.().await", "probeNote": "ai.session resolves to the session", "documentation": ["ai"]
     },
