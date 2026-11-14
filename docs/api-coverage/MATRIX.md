@@ -15,17 +15,17 @@
 
 | 列 | 取值 |
 |---|---|
-| doc | none 53 / mention 564 / heading 3548 / signature 0 / example 0 |
-| dts | none 54 / name 2710 / arity 467 / typed 934 |
-| ace | none 463 / semantic 1302 / static 2400 |
+| doc | none 11 / mention 564 / heading 3590 / signature 0 / example 0 |
+| dts | none 12 / name 2716 / arity 503 / typed 934 |
+| ace | none 421 / semantic 1302 / static 2442 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 425 / no-dts 41 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1017 / differs 0 / unmapped 466 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); xlsx 42 行 (3-Tally Sheet P1.3 / P1.4: 文档 / d.ts / Ace 由 3-Tally Sheet P5.1 / P5.2 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
 
 ## 排除规则
 
@@ -223,7 +223,7 @@
 | video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
-| xlsx | 42 | 0 | 0 | - | 0 | 42 / 0 / 0 | 42 / 0 / 0 | 42 / 0 / 0 |
+| xlsx | 42 | 42 | 42 | - | 42 | 42 / 0 / 0 | 42 / 0 / 0 | 42 / 0 / 0 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | zip | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 
