@@ -118,10 +118,11 @@ declares `files`, `files.write` and `ui` when `xlsx.control` is granted; these d
 `xlsx.control`. A cancelled or abandoned Bun `open` closes its client like the other streaming families.
 
 Packaged builds (Q20 (b)): the shell gains `org.autojs.plugin.xlsx.permission.RUNTIME`, the normal permission of the
-packaged 3-Tally Sheet entry, when a Bun project declares `xlsx.control`, or when a Node project may read files (its
-manifest is not enforced, or it declares `files`). The `xlsx` module has no capability of its own, so the Node rule may
-add the permission to a project that never calls `xlsx`; the permission is a normal one and grants nothing without the
-plugin.
+packaged 3-Tally Sheet entry, when a Bun project declares `xlsx.control`, when a Node project may read files (its
+manifest is not enforced, or it declares `files`), and for a Rhino project always (Q86 (a), 2026-11-14, as pdf Q150 (a);
+`RemoteApkBuildRequestPreparer.requiresXlsxPackagedPermission`), so a packaged Rhino app needs no `permissions` entry in
+`project.json`. The `xlsx` module has no capability of its own, so the Node and Rhino rules may add the permission to a
+project that never calls `xlsx`; the permission is a normal one and grants nothing without the plugin.
 
 ## Tests
 

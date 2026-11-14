@@ -243,12 +243,11 @@ object RemoteApkBuildRequestPreparer {
                         shellManifest.permissions, listOf(org.autojs.autojs.engine.NodeBridgePermissionManifest.SPEECH)).isEmpty()) {
                     remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.speech.api.SpeechPluginActions.PACKAGED_PERMISSION).distinct())
                 }
-                // The xlsx module has no capability of its own: it needs files (3-Tally Sheet P1.4), so a project that may read
-                // files also receives the normal permission of the packaged 3-Tally Sheet entry (Q20 (b)).
-                // zh-CN: xlsx 模块没有专属能力, 只需要 files (3-Tally Sheet P1.4), 因此可以读文件的项目同时获得 3-Tally Sheet 打包入口的普通权限 (Q20 (b)).
+                // The xlsx and pdf modules have no capability of their own: they need files (3-Tally Sheet P1.4), so a project
+                // that may read files also receives the normal permissions of their packaged entries (see below).
+                // zh-CN: xlsx 与 pdf 模块没有专属能力, 只需要 files (3-Tally Sheet P1.4), 因此可以读文件的项目同时获得它们打包入口的普通权限 (见下文).
                 if (!shellManifest.enforced || org.autojs.autojs.engine.NodeBridgePermissionManifest.missingCapabilities(
                         shellManifest.permissions, listOf(org.autojs.autojs.engine.NodeBridgePermissionManifest.FILES)).isEmpty()) {
-                    remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
                     nodeFilesAllowed = true
                 }
             }
@@ -277,9 +276,9 @@ object RemoteApkBuildRequestPreparer {
                 if (org.autojs.autojs.engine.NodeBridgePermissionManifest.SPEECH in deviceCapabilities) {
                     remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.speech.api.SpeechPluginActions.PACKAGED_PERMISSION).distinct())
                 }
-                if (org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.XLSX_CONTROL in projectConfig.bunConfig?.hostCapabilities.orEmpty()) {
-                    remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
-                }
+            }
+            if (requiresXlsxPackagedPermission(nodeRuntime, nodeFilesAllowed, bunRuntime, projectConfig.bunConfig?.hostCapabilities.orEmpty())) {
+                remoteConfig.setPermissions((remoteConfig.permissions + org.autojs.plugin.xlsx.api.XlsxActions.PACKAGED_PERMISSION).distinct())
             }
             if (requiresPdfPackagedPermission(nodeRuntime, nodeFilesAllowed, bunRuntime, projectConfig.bunConfig?.hostCapabilities.orEmpty())) {
                 remoteConfig.setPermissions((remoteConfig.permissions + PdfActions.PACKAGED_PERMISSION).distinct())
@@ -515,6 +514,28 @@ object RemoteApkBuildRequestPreparer {
             )
         }
     }
+
+    /**
+     * Whether a packaged request receives the normal permission of the packaged 3-Tally Sheet entry
+     * (`XlsxActions.PACKAGED_PERMISSION`, 3-Tally Sheet roadmap Q20 (b)). A Node.js project receives it when it may read files
+     * ([nodeFilesAllowed]: the `files` capability is declared or capabilities are not enforced, the xlsx module has no
+     * capability of its own), a Bun project when its `hostCapabilities` grant `xlsx.control`, and a Rhino project (neither
+     * Node.js nor Bun) always, so a packaged Rhino app can use `xlsx` without editing `project.json` (Q86 (a), as pdf).
+     * Only the request changes; a custom `permissions` list in project.json stays as written.
+     *
+     * zh-CN: 打包请求是否获得 3-Tally Sheet 打包入口的普通权限 (`XlsxActions.PACKAGED_PERMISSION`, 3-Tally Sheet 路线图 Q20 (b)).
+     * Node.js 项目在可以读文件时获得 ([nodeFilesAllowed]: 声明了 `files` 能力或未强制能力, xlsx 模块没有专属能力), Bun 项目在
+     * `hostCapabilities` 授予 `xlsx.control` 时获得, Rhino 项目 (既非 Node.js 也非 Bun) 始终获得, 这样打包的 Rhino 应用
+     * 不必修改 `project.json` 就能使用 `xlsx` (Q86 (a), 同 pdf). 只改动打包请求, project.json 中自定义的 `permissions` 清单保持原样.
+     */
+    internal fun requiresXlsxPackagedPermission(
+        nodeRuntime: Boolean,
+        nodeFilesAllowed: Boolean,
+        bunRuntime: Boolean,
+        bunHostCapabilities: Collection<String>,
+    ): Boolean = (!nodeRuntime && !bunRuntime) ||
+        (nodeRuntime && nodeFilesAllowed) ||
+        (bunRuntime && org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants.XLSX_CONTROL in bunHostCapabilities)
 
     /**
      * Whether a packaged request receives the normal permission of the packaged 3-Paper PDF entry
