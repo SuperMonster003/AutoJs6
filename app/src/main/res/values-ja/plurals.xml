@@ -80,6 +80,10 @@
         <item quantity="other">種類が不明な %d 個のカラーライブラリはスキップされます</item>
     </plurals>
 
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="other">%1$s, %2$d 個のプラグイン</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="other">%d 件</item>
     </plurals>

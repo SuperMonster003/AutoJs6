@@ -186,6 +186,15 @@
         <item quantity="other">سيتم تخطي %d مكتبة ألوان من نوع غير معروف</item>
     </plurals>
 
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="zero">%1$s, لا إضافات</item>
+        <item quantity="one">%1$s, إضافة واحدة</item>
+        <item quantity="two">%1$s, إضافتان</item>
+        <item quantity="few">%1$s, %2$d إضافات</item>
+        <item quantity="many">%1$s, %2$d إضافة</item>
+        <item quantity="other">%1$s, %2$d إضافة</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="zero">%d دفعة</item>
         <item quantity="one">دفعة واحدة</item>

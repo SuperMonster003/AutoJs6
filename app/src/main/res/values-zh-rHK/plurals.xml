@@ -80,6 +80,10 @@
         <item quantity="other">%d 個未知類型的顏色庫將被略過</item>
     </plurals>
 
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="other">%1$s, %2$d 個插件</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="other">%d 批</item>
     </plurals>

@@ -106,6 +106,12 @@
         <item quantity="other">%d bibliothèques de couleurs de type inconnu seront ignorées</item>
     </plurals>
 
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="one">%1$s, %2$d plugin</item>
+        <item quantity="many">%1$s, %2$d plugins</item>
+        <item quantity="other">%1$s, %2$d plugins</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="one">%d lot</item>
         <item quantity="many">%d lots</item>

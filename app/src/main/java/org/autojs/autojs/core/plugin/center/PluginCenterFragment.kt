@@ -29,6 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
+import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
 import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.epub.EpubPluginHost
@@ -110,6 +111,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     private var currentFilterState = PluginFilterStore.defaultFilterState()
     private val sortPolicy = PluginCenterSortPolicy()
     private val actionPositionPolicy = PluginCenterActionPositionPolicy()
+    private var categoryController: PluginCenterCategoryController? = null
 
     // Whether the user is in this Plugin Center session; pins shown meanwhile are consumed when it ends (tab switch,
     // closed page). Visiting another Activity or the background does not end it.
@@ -311,6 +313,19 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             postNextFrame = binding.pluginCenterRecyclerView::postOnAnimation,
             removeFrameCallback = binding.pluginCenterRecyclerView::removeCallbacks,
         )
+        categoryController = PluginCenterCategoryController.attach(
+            fragment = this,
+            scrollView = binding.pluginCenterCategoryBar,
+            container = binding.pluginCenterCategoryChips,
+            sourceScope = sourceScope,
+            variantDisplayMode = variantDisplayMode,
+        ) {
+            if (_binding == null) return@attach
+            actionPositionPolicy.clear()
+            renderList()
+            binding.pluginCenterRecyclerView.scrollToPosition(0)
+        }
+
         isInitialViewportReady = false
         pendingInitialRenderItems = null
         itemViewPreloader = PluginCenterItemViewPreloader(
@@ -481,6 +496,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     fun onAttentionSessionEnded() {
         if (!attentionSessionActive) return
         attentionSessionActive = false
+        // Only a shown list resets its category (tab switch): after a rotation Plugin Center replaces the Fragment it
+        // restored, and that one ends here without a view while the new page keeps the choice (D14).
+        // zh-CN: 只有显示中的列表重置分类 (切换标签): 旋转后插件中心会替换它恢复的 Fragment, 该实例在此结束时已无视图, 新页面保留所选分类 (D14).
+        if (_binding != null) categoryController?.reset()
         val ctx = context ?: return
         if (PluginCenterAttentionStore.endSession(ctx) && _binding != null) renderList()
     }
@@ -545,7 +564,9 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             // @formatter:on
         }
 
-        val filtered = filteredByQuery.filter { actionPositionPolicy.isRetained(it.packageName) || matchesCurrentFilter(it) }
+        val filteredByState = filteredByQuery.filter { actionPositionPolicy.isRetained(it.packageName) || matchesCurrentFilter(it) }
+        val filtered = categoryController?.narrow(filteredByState, visibleItems.isNotEmpty(), actionPositionPolicy::isRetained)
+            ?: filteredByState
 
         val pins = PluginCenterAttentionStore.pins(contextRef)
         if (attentionSessionActive) {
@@ -634,7 +655,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     ) {
         val hintView = binding.pluginCenterEmptyHint
 
-        val hasQuery = !query.isNullOrBlank()
+        // A category narrows the list like a search does. zh-CN: 分类与搜索一样会缩小列表.
+        val hasQuery = !query.isNullOrBlank() || categoryController?.isNarrowing == true
 
         when {
             filteredItems.isNotEmpty() -> {
@@ -1293,6 +1315,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         super.onDestroyView()
         actionPositionPolicy.clear()
         renderedSortSelection = null
+        categoryController?.release()
         if (::listSubmitter.isInitialized) {
             listSubmitter.cancel()
         }

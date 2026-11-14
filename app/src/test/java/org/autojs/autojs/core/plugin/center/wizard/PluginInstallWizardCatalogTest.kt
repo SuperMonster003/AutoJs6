@@ -80,7 +80,25 @@ class PluginInstallWizardCatalogTest {
             order,
         )
         assertFalse(PluginInstallWizardCatalog.entries.any { it.category == PluginInstallWizardCategory.OTHERS })
-        assertEquals(56, PluginInstallWizardCatalog.entries.size)
+        assertEquals(59, PluginInstallWizardCatalog.entries.size)
+    }
+
+    @Test
+    fun featuredOfficialPluginsOnceMissingFromTheCatalogAreScriptRuntimes() {
+        // Plugin Center's category chips read the catalog (plugin-center roadmap P4.1): these three were "Others" before.
+        // zh-CN: 插件中心的分类标签读取本目录 (plugin-center roadmap P4.1): 这三个插件此前归入 "其他".
+        val prefix = "io.github.supermonster003.autojs6.plugin."
+        mapOf(
+            "autojs4.runtime" to "AutoJs4 Runtime",
+            "bundled.libraries" to "Bundled Libraries",
+            "java.libraries" to "Java Libraries",
+        ).forEach { (suffix, title) ->
+            val entry = PluginInstallWizardCatalog.find(prefix + suffix)
+            assertEquals(PluginInstallWizardCategory.RUNTIME, entry?.category)
+            assertEquals(title, entry?.fallbackTitle)
+            assertEquals(false, entry?.inStandard)
+            assertEquals(false, entry?.inMinimal)
+        }
     }
 
     @Test

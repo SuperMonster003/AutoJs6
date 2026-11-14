@@ -6,9 +6,10 @@
 
 # v6.8.1
 
-###### 2026/11/14
+###### 2026/11/15
 
 * `新增` "需要安装插件" 对话框, 用于在脚本因缺少插件而失败时 (如未安装 OpenCV 插件时调用 images 模块的找色方法) 列出缺少的插件, 点 "去安装" 打开插件安装向导并预先选中这些插件; 没有前台界面时 (如在后台运行脚本) 改为发送通知, 并在日志中打印带 "去安装" 链接的提示
+* `新增` 插件中心与主页插件标签页的插件列表支持按分类筛选, 列表上方的标签行列出 "全部" 及有插件的分类并显示插件数, 可与搜索, 筛选及排序同时使用 (分类与插件安装向导相同, AutoJs4 Runtime, Bundled Libraries 与 Java Libraries 由 "其他" 改列入 "脚本运行时"; 每次进入时为 "全部"; "第三方插件库" 与 "其他插件变体" 页面不显示标签行)
 * `新增` 脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 及以上版本中的 Apache Commons Lang3, Commons IO 与 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `新增` 打包应用支持带入脚本用到的官方插件 Java 包 (目前为 Pinyin4j 与 Java Libraries 插件导出的包), 运行打包应用的设备无需再安装这些插件 (打包时按类名扫描脚本, 拼接类名等扫描不到的写法可勾选 Java Libraries 库; 打包设备须已安装并启用对应插件, 未能带入时打包成功对话框列出原因与做法)
 * `新增` alarms 模块, 用于新建, 修改, 删除及查询闹钟 (包括用户在插件界面创建的闹钟), 以及控制正在响铃的闹钟 (需要 3-Chime Alarm 插件, 各项功能是否可用取决于插件版本)

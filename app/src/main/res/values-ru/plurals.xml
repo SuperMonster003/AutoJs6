@@ -142,6 +142,13 @@
         <item quantity="other">%d цветовой библиотеки неизвестного типа будут пропущены</item>
     </plurals>
 
+    <plurals name="text_plugin_center_category_chip_description">
+        <item quantity="one">%1$s, %2$d плагин</item>
+        <item quantity="few">%1$s, %2$d плагина</item>
+        <item quantity="many">%1$s, %2$d плагинов</item>
+        <item quantity="other">%1$s, %2$d плагина</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="one">%d пакет</item>
         <item quantity="few">%d пакета</item>
