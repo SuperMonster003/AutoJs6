@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.apkbuilder.template.ApkBuilderTemplatePluginHost
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
+import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.epub.EpubPluginHost
 import org.autojs.autojs.core.plugin.gallery.GalleryPluginHost
@@ -154,6 +155,9 @@ class PluginCenterViewModel : ViewModel() {
     ) {
         Log.d(TAG, "load: forceRefreshIndex = $forceRefreshIndex, sourceScope = $sourceScope")
         PluginCenterProcessLogger.i("Start plugin center load: forceRefreshIndex=$forceRefreshIndex, sourceScope=${sourceScope?.name ?: "ALL"}.")
+        // Opening Plugin Center applies the retention rules of the package store (plugin-center P1.5, throttled).
+        // zh-CN: 打开插件中心时执行安装包仓库的保留规则 (plugin-center P1.5, 有节流).
+        PluginPackageStores.cleanupInBackground(context)
         val iconNightModeEnabled = ViewUtils.isNightModeEnabled
         val generation = ++loadGeneration
         loadJob?.cancel()

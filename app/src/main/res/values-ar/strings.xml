@@ -2877,6 +2877,7 @@
     <string name="text_plugin_install_wizard_summary_failed">فشل: %1$d</string>
     <string name="text_plugin_install_wizard_summary_installed">تم التثبيت: %1$d</string>
     <string name="text_plugin_install_wizard_summary_title">اكتمل تثبيت الإضافات</string>
+    <string name="text_plugin_install_wizard_verifying_with_progress">جارٍ التحقق (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">في انتظار التنزيل...</string>
     <string name="text_plugin_instruction">تعليمات استخدام الإضافة</string>
     <string name="text_plugin_instruction_auto_mounted_hint">تلميح:\n\nالتحميل التلقائي مفعّل حاليا لهذا المكون الإضافي, ومسار التحميل هو `%1$s`.\n\nلذلك, يمكنك استخدام `%2$s` مباشرة دون استدعاء `plugins.load` بشكل صريح.</string>
@@ -2903,6 +2904,7 @@
     <string name="text_plugin_package_problem_sdk_too_low">تتطلب الحزمة Android API %1$d أو أعلى, لكن هذا الجهاز يعمل بـ API %2$d.</string>
     <string name="text_plugin_package_problem_signature_mismatch">توقيع الحزمة مختلف عن %1$s المثبت. قم بإلغاء تثبيت الإصدار المثبت أولًا ثم ثبّت الحزمة (إلغاء التثبيت يمحو بياناته).</string>
     <string name="text_plugin_package_problem_size_mismatch">حجم الملف الذي تم تنزيله لا يطابق الفهرس (المتوقع %1$s, الفعلي %2$s). ربما لم يكتمل التنزيل أو تم استبدال الملف.</string>
+    <string name="text_plugin_package_problem_undeclared_signer">الحزمة ليست موقعة بشهادة يعلنها الفهرس لـ %1$s. ربما تم استبدال الملف.</string>
     <string name="text_plugin_package_problem_version_downgrade">إصدار الحزمة (%1$d) أقدم من الإصدار المثبت (%2$d). لا يسمح Android بتثبيت إصدار أقدم مباشرةً.</string>
     <string name="text_plugin_package_problem_version_mismatch">رمز إصدار الحزمة (versionCode) لا يطابق الفهرس (المتوقع %1$d, الفعلي %2$d).</string>
     <string name="text_plugin_show_launcher_icon">إظهار أيقونة المشغل</string>
@@ -3509,6 +3511,7 @@
     <string name="text_verify_failed">فشل التحقق</string>
     <string name="text_verify_key_store">التحقق من مخزن المفاتيح</string>
     <string name="text_verify_success">تم التحقق بنجاح</string>
+    <string name="text_verifying">جارٍ التحقق</string>
     <string name="text_verifying_build_inputs">جار التحقق من مدخلات البناء</string>
     <string name="text_verifying_project_archive">جار التحقق من أرشيف المشروع</string>
     <string name="text_version">إصدار</string>

@@ -2871,6 +2871,7 @@
     <string name="text_plugin_install_wizard_summary_failed">Failed: %1$d</string>
     <string name="text_plugin_install_wizard_summary_installed">Installed: %1$d</string>
     <string name="text_plugin_install_wizard_summary_title">Plugin installation finished</string>
+    <string name="text_plugin_install_wizard_verifying_with_progress">Verifying (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">Waiting for the download...</string>
     <string name="text_plugin_instruction">Usage instruction</string>
     <string name="text_plugin_instruction_auto_mounted_hint">Hint:\n\nAuto-mount is currently enabled for this plugin, mounted at `%1$s`.\n\nTherefore, you can directly use `%2$s` without explicitly calling `plugins.load`.</string>
@@ -2897,6 +2898,7 @@
     <string name="text_plugin_package_problem_sdk_too_low">The package requires Android API %1$d or higher, but this device runs API %2$d.</string>
     <string name="text_plugin_package_problem_signature_mismatch">The package is signed differently from the installed %1$s. Uninstall the installed version before installing it (uninstalling clears its data).</string>
     <string name="text_plugin_package_problem_size_mismatch">The downloaded file size does not match the index (expected %1$s, got %2$s). The download may be incomplete or the file may have been replaced.</string>
+    <string name="text_plugin_package_problem_undeclared_signer">The package is not signed with a certificate that the index declares for %1$s. The file may have been replaced.</string>
     <string name="text_plugin_package_problem_version_downgrade">The package version (%1$d) is lower than the installed version (%2$d). Android does not allow installing a downgrade directly.</string>
     <string name="text_plugin_package_problem_version_mismatch">The package versionCode does not match the index (expected %1$d, got %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Show launcher icon</string>
@@ -3503,6 +3505,7 @@
     <string name="text_verify_failed">Verification failed</string>
     <string name="text_verify_key_store">Verify Keystore</string>
     <string name="text_verify_success">Verification successful</string>
+    <string name="text_verifying">Verifying</string>
     <string name="text_verifying_build_inputs">Verifying build inputs</string>
     <string name="text_verifying_project_archive">Verifying project archive</string>
     <string name="text_version">Version</string>

@@ -17,12 +17,15 @@ import java.util.zip.ZipFile
 
 /**
  * What the index says a download should be. Every field is optional: an APK from a URL the user typed has none.
- * zh-CN: 索引对下载内容的预期. 各字段均可缺省: 用户自己输入的 URL 没有预期.
+ * [signerSha256] are the certificates the index declares for the package (plugin-center T11); empty when it declares none.
+ * zh-CN: 索引对下载内容的预期. 各字段均可缺省: 用户自己输入的 URL 没有预期. [signerSha256] 是索引为该安装包声明的证书 (plugin-center T11), 未声明时为空.
  */
 data class PluginPackageExpectation(
     val packageName: String? = null,
     val versionCode: Long? = null,
     val sizeBytes: Long? = null,
+    val sha256: String? = null,
+    val signerSha256: Set<String> = emptySet(),
 ) {
     companion object {
 
@@ -37,7 +40,13 @@ data class PluginPackageExpectation(
                 PluginIndexRepository().getCachedIndex(context, PluginIndexSource.entries.toSet())
                     .firstNotNullOfOrNull { entry ->
                         entry.releases.firstOrNull { it.apkUrl == url }?.let { release ->
-                            PluginPackageExpectation(entry.packageName, release.versionCode.takeIf { it > 0 }, release.apkSizeBytes)
+                            PluginPackageExpectation(
+                                packageName = entry.packageName,
+                                versionCode = release.versionCode.takeIf { it > 0 },
+                                sizeBytes = release.apkSizeBytes,
+                                sha256 = release.apkSha256,
+                                signerSha256 = release.apkSignerSha256.toSet(),
+                            )
                         }
                     }
             }.getOrNull()
@@ -72,6 +81,8 @@ sealed interface PluginPackageProblem {
     data object NotAnApk : PluginPackageProblem
     data class PackageMismatch(val expected: String, val actual: String) : PluginPackageProblem
     data class VersionMismatch(val expected: Long, val actual: Long) : PluginPackageProblem
+    /** The package is not signed by a certificate the index declares (plugin-center T11). zh-CN: 安装包的签名证书不在索引声明之内 (plugin-center T11). */
+    data class UndeclaredSigner(val packageName: String) : PluginPackageProblem
     data class SignatureMismatch(val packageName: String) : PluginPackageProblem
     data class VersionDowngrade(val installed: Long, val archive: Long) : PluginPackageProblem
     data class AbiMismatch(val archiveAbis: Set<String>, val deviceAbis: List<String>) : PluginPackageProblem
@@ -81,9 +92,11 @@ sealed interface PluginPackageProblem {
 
 /**
  * Checks a downloaded package before any installer sees it, in the order of feedback-680 T3: size, then package name
- * and versionCode, then the signature and version against the installed package, then ABI and API level.
+ * and versionCode, then the certificates the index declares (plugin-center T11), then the signature and version against
+ * the installed package, then ABI and API level.
  *
- * zh-CN: 在交给任何安装器之前检查下载的安装包, 顺序按 feedback-680 T3: 大小, 包名与 versionCode, 与已安装版本比较签名与版本, 最后是 ABI 与 API 级别.
+ * zh-CN: 在交给任何安装器之前检查下载的安装包, 顺序按 feedback-680 T3: 大小, 包名与 versionCode, 索引声明的证书 (plugin-center T11),
+ * 与已安装版本比较签名与版本, 最后是 ABI 与 API 级别.
  */
 object PluginPackageVerifier {
 
@@ -105,6 +118,13 @@ object PluginPackageVerifier {
         val versionCode = archive.versionCode ?: 0L
         expectation?.versionCode?.takeIf { it > 0 }?.let { expected ->
             if (expected != versionCode) return PluginPackageProblem.VersionMismatch(expected, versionCode)
+        }
+        // A rotated key keeps the declared certificate in the history. An index without the field (third-party releases) or
+        // signers the system could not read skip the check.
+        // zh-CN: 密钥轮换后历史中仍有声明的证书. 索引未提供该字段 (第三方发布) 或系统未能读出签名时跳过.
+        val declared = expectation?.signerSha256.orEmpty().mapTo(HashSet()) { it.lowercase() }
+        if (declared.isNotEmpty() && archive.signerSha256.isNotEmpty() && archive.signerSha256.none { it.lowercase() in declared }) {
+            return PluginPackageProblem.UndeclaredSigner(packageName)
         }
         if (installed != null) {
             // Unknown signers on either side skip the check and leave it to the installer.
@@ -139,6 +159,7 @@ object PluginPackageVerifier {
             PluginCenterProcessLogger.i(
                 "Downloaded package check: package=${archive.packageName}, versionCode=${archive.versionCode}, " +
                         "size=${archive.sizeBytes}, expected=${expectation?.packageName}/${expectation?.versionCode}/${expectation?.sizeBytes}, " +
+                        "signers=${archive.signerSha256.size}/${expectation?.signerSha256?.size ?: 0} declared, " +
                         "installed=${installed?.versionCode}, problem=${problem?.javaClass?.simpleName ?: "none"}.",
             )
         }
@@ -200,6 +221,7 @@ object PluginPackageVerifier {
         PluginPackageProblem.NotAnApk -> context.getString(R.string.text_plugin_package_problem_not_an_apk)
         is PluginPackageProblem.PackageMismatch -> context.getString(R.string.text_plugin_package_problem_package_mismatch, problem.expected, problem.actual)
         is PluginPackageProblem.VersionMismatch -> context.getString(R.string.text_plugin_package_problem_version_mismatch, problem.expected, problem.actual)
+        is PluginPackageProblem.UndeclaredSigner -> context.getString(R.string.text_plugin_package_problem_undeclared_signer, problem.packageName)
         is PluginPackageProblem.SignatureMismatch -> context.getString(R.string.text_plugin_package_problem_signature_mismatch, problem.packageName)
         is PluginPackageProblem.VersionDowngrade -> context.getString(R.string.text_plugin_package_problem_version_downgrade, problem.archive, problem.installed)
         is PluginPackageProblem.AbiMismatch -> context.getString(

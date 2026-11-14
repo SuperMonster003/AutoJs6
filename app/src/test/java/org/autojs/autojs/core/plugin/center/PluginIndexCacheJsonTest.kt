@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -160,6 +161,31 @@ class PluginIndexCacheJsonTest {
                 """"apkSizeBytes":12,"compatibilityMatrixMatched":false}]}],"fetchedSources":["OFFICIAL"]}""",
             PluginIndexRepository.encodeCache(snapshots[1]),
         )
+    }
+
+    @Test
+    fun declaredSignersRoundTripAndOlderCachesHaveNone() {
+        // plugin-center P1.6 (T11): the cache keeps the signers of the selected APK; caches written before have none.
+        // zh-CN: plugin-center P1.6 (T11): 缓存保存选定 APK 的签名证书; 此前写下的缓存没有该字段.
+        val signer = "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+        val snapshot = PluginIndexRepository.CacheSnapshot(
+            entries = listOf(
+                PluginIndexEntry(
+                    packageName = "example.signed", title = "Signed", supportedAbis = listOf("x86_64"),
+                    releases = listOf(PluginIndexRelease("1.0.0", 10L, apkSha256 = "ab", apkSizeBytes = 3L, apkSignerSha256 = listOf(signer))),
+                ),
+            ),
+            fetchedSources = setOf(PluginIndexSource.OFFICIAL),
+            languageTag = null,
+            fetchedAtMs = emptyMap(),
+        )
+        val text = PluginIndexRepository.encodeCache(snapshot)
+        assertTrue(text.contains(""""apkSizeBytes":3,"apkSignerSha256":["$signer"],"compatibilityMatrixMatched":false"""))
+        assertEquals(snapshot, PluginIndexRepository.decodeCache(text))
+        assertEquals(snapshot.entries, indexParserEntries(text))
+        assertTrue(PluginIndexRepository.decodeCache(oldCache).entries.all { entry -> entry.releases.all { it.apkSignerSha256.isEmpty() } })
+        assertEquals(listOf(signer), PluginIndexRepository.signerSha256List(listOf(signer.uppercase(), "short", 7, signer)))
+        assertEquals(listOf(signer), PluginIndexRepository.signerSha256List(signer))
     }
 
     @Test

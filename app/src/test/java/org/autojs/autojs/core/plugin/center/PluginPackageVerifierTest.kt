@@ -66,6 +66,24 @@ class PluginPackageVerifierTest {
         assertNull(check(archive(signers = emptySet()), installed = PluginInstalledFacts(19L, theirs)))
     }
 
+    @Test fun theSignerMustBeOneTheIndexDeclares() {
+        // plugin-center P1.6 (T11): matching, not matching, and an index without the field.
+        // zh-CN: plugin-center P1.6 (T11): 相符, 不符, 以及索引未提供该字段.
+        val declared = PluginPackageExpectation(pkg, 20L, 1_000L, signerSha256 = ours)
+        assertNull(check(archive(), expectation = declared))
+        assertEquals(PluginPackageProblem.UndeclaredSigner(pkg), check(archive(signers = theirs), expectation = declared))
+        assertNull(check(archive(signers = theirs), expectation = declared.copy(signerSha256 = emptySet())))
+        // A rotated key keeps the declared certificate in the history; case does not matter.
+        // zh-CN: 密钥轮换后历史中仍有声明的证书; 不区分大小写.
+        assertNull(check(archive(signers = theirs + ours), expectation = declared))
+        assertNull(check(archive(signers = setOf("A1B2")), expectation = declared))
+        // Signers the system could not read leave the decision to the size and SHA-256 checks and the installer.
+        // zh-CN: 系统未能读出签名时交给大小, SHA-256 检查与安装器判断.
+        assertNull(check(archive(signers = emptySet()), expectation = declared))
+        // The declared certificate comes before the installed package. zh-CN: 先核对声明的证书, 再与已安装的包比较.
+        assertEquals(PluginPackageProblem.UndeclaredSigner(pkg), check(archive(signers = theirs), expectation = declared, installed = PluginInstalledFacts(30L, ours)))
+    }
+
     @Test fun deviceLimitsComeLast() {
         assertEquals(PluginPackageProblem.AbiMismatch(setOf("x86_64"), arm64), check(archive(abis = setOf("x86_64"))))
         assertEquals(PluginPackageProblem.SdkTooLow(34, 33), check(archive(minSdk = 34)))

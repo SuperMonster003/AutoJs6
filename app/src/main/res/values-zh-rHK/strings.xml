@@ -2872,6 +2872,7 @@
     <string name="text_plugin_install_wizard_summary_failed">失敗: %1$d</string>
     <string name="text_plugin_install_wizard_summary_installed">已安裝: %1$d</string>
     <string name="text_plugin_install_wizard_summary_title">插件安裝完成</string>
+    <string name="text_plugin_install_wizard_verifying_with_progress">正在驗證 (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">等待下載...</string>
     <string name="text_plugin_instruction">插件使用説明</string>
     <string name="text_plugin_instruction_auto_mounted_hint">提示:\n\n當前插件已開啓自動掛載, 掛載路徑為 `%1$s`.\n\n因此可直接使用 `%2$s` 而無需顯式調用 `plugins.load`.</string>
@@ -2898,6 +2899,7 @@
     <string name="text_plugin_package_problem_sdk_too_low">安裝包需要 Android API %1$d 及以上, 本設備為 API %2$d.</string>
     <string name="text_plugin_package_problem_signature_mismatch">安裝包的簽名與已安裝的 %1$s 不同. 需要先卸載已安裝的版本再安裝 (卸載會清除其數據).</string>
     <string name="text_plugin_package_problem_size_mismatch">下載的文件大小與索引不符 (應為 %1$s, 實際 %2$s), 可能下載不完整或已被替換.</string>
+    <string name="text_plugin_package_problem_undeclared_signer">安裝包的簽名證書不在索引為 %1$s 聲明的證書之中, 文件可能已被替換.</string>
     <string name="text_plugin_package_problem_version_downgrade">安裝包的版本 (%1$d) 低於已安裝的版本 (%2$d), Android 不允許直接降級安裝.</string>
     <string name="text_plugin_package_problem_version_mismatch">安裝包的版本號 (versionCode) 與索引不符 (應為 %1$d, 實際 %2$d).</string>
     <string name="text_plugin_show_launcher_icon">顯示啟動器圖示</string>
@@ -3504,6 +3506,7 @@
     <string name="text_verify_failed">驗證失敗</string>
     <string name="text_verify_key_store">驗證簽名密鑰</string>
     <string name="text_verify_success">驗證成功</string>
+    <string name="text_verifying">驗證中</string>
     <string name="text_verifying_build_inputs">正在驗證構建輸入</string>
     <string name="text_verifying_project_archive">正在驗證項目封存檔</string>
     <string name="text_version">版本</string>

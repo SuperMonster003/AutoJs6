@@ -6,6 +6,8 @@ import android.os.Looper
 import androidx.annotation.WorkerThread
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.cache.DiskCache
+import org.autojs.autojs.core.plugin.center.download.PluginPackageStore
+import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 import org.autojs.autojs.core.plugin.installer.PackageInstallRouter
 import java.io.File
 
@@ -33,35 +35,35 @@ object PluginCenterCache {
     data class Usage(val part: Part, val bytes: Long, val keptBytes: Long = 0L)
 
     /**
-     * Downloaded packages changed within this window may still be read by an install session (the system installer
-     * is awaited as long), so they are kept.
-     * zh-CN: 在此时间窗内变更过的安装包可能仍被安装会话读取 (系统安装器最多等待这么久), 因此保留.
+     * Downloaded packages used within this window may still be read by an install session (the system installer
+     * is awaited as long), so they are kept, like the packages the store has in use (plugin-center P1.5).
+     * zh-CN: 在此时间窗内用过的安装包可能仍被安装会话读取 (系统安装器最多等待这么久), 因此与安装包仓库正在使用的安装包一样保留 (plugin-center P1.5).
      */
     const val IN_USE_WINDOW_MILLIS = PackageInstallRouter.SYSTEM_INSTALL_AWAIT_MILLIS
 
     /** Measures every [Part] in the order of the enum. zh-CN: 按枚举顺序统计每一项 [Part]. */
     @WorkerThread
-    fun measure(context: Context, now: Long = System.currentTimeMillis()): List<Usage> {
+    fun measure(context: Context): List<Usage> {
         val app = context.applicationContext
         return listOf(
             Usage(Part.ONLINE_INDEX, PluginIndexRepository.cacheFiles(app).sumOf { sizeOf(it) }),
             Usage(Part.INSTALLED_METADATA, sizeOf(InstalledPluginMetadataStore.cacheFile(app))),
-            measureDownloads(PluginInstaller.downloadCacheDir(app), now),
+            measureDownloads(PluginPackageStores.store(app)),
             Usage(Part.IMAGES, sizeOf(imageCacheDir(app))),
         )
     }
 
     /**
-     * Clears every [Part], keeping the downloads changed within [IN_USE_WINDOW_MILLIS], and drops the memory caches.
+     * Clears every [Part], keeping the downloads in use or used within [IN_USE_WINDOW_MILLIS], and drops the memory caches.
      * Returns the freed bytes.
-     * zh-CN: 清理每一项 [Part] (保留 [IN_USE_WINDOW_MILLIS] 内变更过的安装包) 并丢弃内存缓存. 返回释放的字节数.
+     * zh-CN: 清理每一项 [Part] (保留正在使用或 [IN_USE_WINDOW_MILLIS] 内用过的安装包) 并丢弃内存缓存. 返回释放的字节数.
      */
     @WorkerThread
-    fun clear(context: Context, now: Long = System.currentTimeMillis()): Long {
+    fun clear(context: Context): Long {
         val app = context.applicationContext
         var freed = PluginIndexRepository.clearCache(app)
         freed += InstalledPluginMetadataStore.clear(app)
-        freed += clearDownloads(PluginInstaller.downloadCacheDir(app), now)
+        freed += clearDownloads(PluginPackageStores.store(app))
         val imageDir = imageCacheDir(app)
         val imageBytes = sizeOf(imageDir)
         // Glide requires a background thread for the disk cache. zh-CN: Glide 要求在后台线程清理磁盘缓存.
@@ -88,39 +90,20 @@ object PluginCenterCache {
     }
 
     /**
-     * Measures the downloads in [dir]: files changed within [IN_USE_WINDOW_MILLIS] before [now] (or later) count as kept.
-     * zh-CN: 统计 [dir] 中的下载: 在 [now] 之前 [IN_USE_WINDOW_MILLIS] 内 (或之后) 变更过的文件计为保留.
+     * Measures the package store: entries in use or used within [IN_USE_WINDOW_MILLIS] count as kept; files of the old
+     * flat layout can be cleared.
+     * zh-CN: 统计安装包仓库: 正在使用或 [IN_USE_WINDOW_MILLIS] 内用过的条目计为保留; 旧平铺布局的文件可以清理.
      */
-    internal fun measureDownloads(dir: File, now: Long): Usage {
-        var bytes = 0L
-        var keptBytes = 0L
-        filesIn(dir).forEach { file ->
-            val length = file.length()
-            if (isInUse(file, now)) keptBytes += length else bytes += length
-        }
+    internal fun measureDownloads(store: PluginPackageStore): Usage {
+        val (bytes, keptBytes) = store.measure(IN_USE_WINDOW_MILLIS)
         return Usage(Part.DOWNLOADS, bytes, keptBytes)
     }
 
     /**
-     * Deletes the downloads in [dir] that are not in use (see [measureDownloads]) and the directories they leave empty;
-     * [dir] itself stays. Returns the freed bytes.
-     * zh-CN: 删除 [dir] 中不在使用的下载 (见 [measureDownloads]) 及因此变空的子目录, [dir] 本身保留. 返回释放的字节数.
+     * Deletes what [measureDownloads] counts as clearable; the store directory itself stays. Returns the freed bytes.
+     * zh-CN: 删除 [measureDownloads] 计为可清理的内容, 仓库目录本身保留. 返回释放的字节数.
      */
-    internal fun clearDownloads(dir: File, now: Long): Long {
-        var freed = 0L
-        filesIn(dir).filterNot { isInUse(it, now) }.forEach { file ->
-            val length = file.length()
-            if (file.delete()) freed += length
-        }
-        if (dir.isDirectory) {
-            dir.walkBottomUp()
-                .filter { it != dir && it.isDirectory && it.list().isNullOrEmpty() }
-                .forEach { it.delete() }
-        }
-        return freed
-    }
-
-    private fun isInUse(file: File, now: Long) = now - file.lastModified() < IN_USE_WINDOW_MILLIS
+    internal fun clearDownloads(store: PluginPackageStore): Long = store.clear(IN_USE_WINDOW_MILLIS)
 
     private fun filesIn(dir: File): List<File> =
         if (dir.isDirectory) dir.walkTopDown().filter { it.isFile }.toList() else emptyList()

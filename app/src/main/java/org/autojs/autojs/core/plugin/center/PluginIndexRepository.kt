@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 import org.autojs.autojs.core.pref.Language
 import org.autojs.autojs.core.pref.SettingsJson
 import org.autojs.autojs.core.pref.optArray
@@ -209,6 +210,7 @@ class PluginIndexRepository {
             putOrRemove("apkUrl", release.apkUrl)
             putOrRemove("apkSha256", release.apkSha256)
             putOrRemove("apkSizeBytes", release.apkSizeBytes)
+            if (release.apkSignerSha256.isNotEmpty()) put("apkSignerSha256", ArrayList(release.apkSignerSha256))
             putOrRemove("changelogUrl", release.changelogUrl)
             putOrRemove("changelogText", release.changelogText)
             put("compatibilityMatrixMatched", release.compatibilityMatrixMatched)
@@ -266,6 +268,7 @@ class PluginIndexRepository {
             apkUrl = release.optString("apkUrl").takeIf { it.isNotBlank() },
             apkSha256 = release.optString("apkSha256").takeIf { it.isNotBlank() },
             apkSizeBytes = release.optLong("apkSizeBytes", -1L).takeIf { it > 0 },
+            apkSignerSha256 = signerSha256List(release["apkSignerSha256"]),
             changelogUrl = release.optString("changelogUrl").takeIf { it.isNotBlank() },
             changelogText = release.optString("changelogText").takeIf { it.isNotBlank() },
             compatibilityMatrixMatched = release.optBoolean("compatibilityMatrixMatched", false),
@@ -275,6 +278,24 @@ class PluginIndexRepository {
 
         @Suppress("UNCHECKED_CAST")
         private fun cacheObject(value: Any?): Map<String, Any?>? = value as? Map<String, Any?>
+
+        private val SIGNER_SHA256 = Regex("[0-9a-f]{64}")
+
+        /**
+         * The signer certificates of a release asset (`signerSha256`, plugin-center T11) or of a cached release
+         * (`apkSignerSha256`): a JSON array (org.json or plain list) or a single string; anything that is not a SHA-256 is dropped.
+         * zh-CN: 发布资产 (`signerSha256`, plugin-center T11) 或缓存发布 (`apkSignerSha256`) 的签名证书: JSON 数组 (org.json 或普通列表) 或单个字符串;
+         * 不是 SHA-256 的值被丢弃.
+         */
+        internal fun signerSha256List(value: Any?): List<String> {
+            val raw: List<Any?> = when (value) {
+                is JSONArray -> List(value.length()) { value.opt(it) }
+                is List<*> -> value
+                is String -> listOf(value)
+                else -> emptyList()
+            }
+            return raw.mapNotNull { (it as? String)?.trim()?.lowercase()?.takeIf { hex -> SIGNER_SHA256.matches(hex) } }.distinct()
+        }
 
         // A localized text of the parser (`asJsonStringOrNull`): trimmed, and neither blank nor the text "null".
         private fun cachedText(item: Map<String, Any?>, key: String): String? =
@@ -445,6 +466,9 @@ class PluginIndexRepository {
         if (generation == cacheGeneration) {
             memorySnapshot = MemorySnapshot(generation, CacheSnapshot(finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs))
             writeCache(cacheFile, finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs)
+            // Packages superseded by the refreshed index leave the package store (plugin-center D3, P1.5).
+            // zh-CN: 被刷新后的索引取代的安装包移出安装包仓库 (plugin-center D3, P1.5).
+            PluginPackageStores.cleanupInBackground(context)
         } else {
             Log.i(TAG, "Plugin index cache was cleared during the refresh, skip writing it back.")
         }
@@ -640,7 +664,7 @@ class PluginIndexRepository {
                 ?: ""
             val normalizedSha256 = sha256
                 .ifBlank { null }
-            list += ReleaseAsset(name = name, downloadUrl = url, size = size, sha256 = normalizedSha256)
+            list += ReleaseAsset(name = name, downloadUrl = url, size = size, sha256 = normalizedSha256, signerSha256 = signerSha256List(obj.opt("signerSha256")))
         }
         return list
     }
@@ -949,6 +973,7 @@ class PluginIndexRepository {
                                 apkUrl = selectedAsset?.downloadUrl ?: rel.optString("apkUrl").takeIf { it.isNotBlank() },
                                 apkSha256 = selectedAsset?.sha256 ?: rel.optString("apkSha256").takeIf { it.isNotBlank() },
                                 apkSizeBytes = selectedAsset?.size ?: rel.optLong("apkSizeBytes", -1L).takeIf { it > 0 },
+                                apkSignerSha256 = selectedAsset?.signerSha256?.takeIf { it.isNotEmpty() } ?: signerSha256List(rel.opt("apkSignerSha256")),
                                 changelogUrl = rel.optString("changelogUrl").takeIf { it.isNotBlank() },
                                 changelogText = rel.optString("changelogText").takeIf { it.isNotBlank() },
                                 compatibilityMatrixMatched = rel.optBoolean("compatibilityMatrixMatched", false),
@@ -1044,6 +1069,7 @@ class PluginIndexRepository {
         val downloadUrl: String,
         val size: Long,
         val sha256: String?,
+        val signerSha256: List<String> = emptyList(),
     )
 
     internal data class CacheSnapshot(

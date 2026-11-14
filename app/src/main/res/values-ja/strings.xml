@@ -2876,6 +2876,7 @@
     <string name="text_plugin_install_wizard_summary_failed">失敗: %1$d</string>
     <string name="text_plugin_install_wizard_summary_installed">インストール済み: %1$d</string>
     <string name="text_plugin_install_wizard_summary_title">プラグインのインストールが完了しました</string>
+    <string name="text_plugin_install_wizard_verifying_with_progress">検証中 (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">ダウンロードを待機中...</string>
     <string name="text_plugin_instruction">プラグイン使用説明</string>
     <string name="text_plugin_instruction_auto_mounted_hint">ヒント:\n\n現在, このプラグインでは自動マウントが有効で, マウントパスは `%1$s` です.\n\nそのため, `plugins.load` を明示的に呼び出さなくても `%2$s` を直接使用できます.</string>
@@ -2902,6 +2903,7 @@
     <string name="text_plugin_package_problem_sdk_too_low">このパッケージには Android API %1$d 以上が必要です. このデバイスは API %2$d です.</string>
     <string name="text_plugin_package_problem_signature_mismatch">パッケージの署名がインストール済みの %1$s と異なります. 先にインストール済みのバージョンをアンインストールしてからインストールしてください (アンインストールするとデータが消去されます).</string>
     <string name="text_plugin_package_problem_size_mismatch">ダウンロードしたファイルのサイズがインデックスと一致しません (想定 %1$s, 実際 %2$s). ダウンロードが不完全か, ファイルが置き換えられた可能性があります.</string>
+    <string name="text_plugin_package_problem_undeclared_signer">パッケージの署名証明書が, インデックスで %1$s 用に宣言された証明書に含まれていません. ファイルが置き換えられた可能性があります.</string>
     <string name="text_plugin_package_problem_version_downgrade">パッケージのバージョン (%1$d) がインストール済みのバージョン (%2$d) より低いです. Android ではそのままダウングレードしてインストールすることはできません.</string>
     <string name="text_plugin_package_problem_version_mismatch">パッケージのバージョンコード (versionCode) がインデックスと一致しません (想定 %1$d, 実際 %2$d).</string>
     <string name="text_plugin_show_launcher_icon">ランチャーアイコンを表示</string>
@@ -3508,6 +3510,7 @@
     <string name="text_verify_failed">確認失敗</string>
     <string name="text_verify_key_store">キーストアを確認</string>
     <string name="text_verify_success">確認成功</string>
+    <string name="text_verifying">検証中</string>
     <string name="text_verifying_build_inputs">ビルド入力を検証しています</string>
     <string name="text_verifying_project_archive">プロジェクトアーカイブを検証しています</string>
     <string name="text_version">バージョン</string>

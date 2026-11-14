@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 
 class PluginIndexSyncWorker(
     appContext: Context,
@@ -14,6 +15,9 @@ class PluginIndexSyncWorker(
 
     override suspend fun doWork(): Result =
         try {
+            // The retention rules of the package store also run here, whether or not the index is synced (plugin-center P1.5).
+            // zh-CN: 安装包仓库的保留规则也在此执行, 无论是否同步索引 (plugin-center P1.5).
+            PluginPackageStores.cleanup(applicationContext)
             if (!PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled()) {
                 Log.i(TAG, "Index sync skipped: auto update check disabled.")
                 return Result.success()

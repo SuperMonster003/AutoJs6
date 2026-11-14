@@ -2875,6 +2875,7 @@
     <string name="text_plugin_install_wizard_summary_failed">Не удалось: %1$d</string>
     <string name="text_plugin_install_wizard_summary_installed">Установлено: %1$d</string>
     <string name="text_plugin_install_wizard_summary_title">Установка плагинов завершена</string>
+    <string name="text_plugin_install_wizard_verifying_with_progress">Проверка (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">Ожидание загрузки...</string>
     <string name="text_plugin_instruction">Инструкция по использованию плагина</string>
     <string name="text_plugin_instruction_auto_mounted_hint">Подсказка:\n\nДля этого плагина уже включено авто-монтирование. Путь монтирования: `%1$s`.\n\nПоэтому вы можете использовать `%2$s` напрямую без явного вызова `plugins.load`.</string>
@@ -2901,6 +2902,7 @@
     <string name="text_plugin_package_problem_sdk_too_low">Пакету требуется Android API %1$d или выше, а на этом устройстве API %2$d.</string>
     <string name="text_plugin_package_problem_signature_mismatch">Подпись пакета отличается от подписи установленного %1$s. Сначала удалите установленную версию (при удалении её данные будут стёрты).</string>
     <string name="text_plugin_package_problem_size_mismatch">Размер загруженного файла не совпадает с индексом (ожидалось %1$s, получено %2$s). Возможно, загрузка не завершена или файл был подменён.</string>
+    <string name="text_plugin_package_problem_undeclared_signer">Пакет подписан сертификатом, которого нет среди сертификатов, указанных в индексе для %1$s. Возможно, файл был подменён.</string>
     <string name="text_plugin_package_problem_version_downgrade">Версия пакета (%1$d) ниже установленной версии (%2$d). Android не позволяет напрямую установить более старую версию.</string>
     <string name="text_plugin_package_problem_version_mismatch">Код версии (versionCode) пакета не совпадает с индексом (ожидалось %1$d, получено %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Показывать значок в лаунчере</string>
@@ -3507,6 +3509,7 @@
     <string name="text_verify_failed">Ошибка проверки</string>
     <string name="text_verify_key_store">Проверить хранилище ключей</string>
     <string name="text_verify_success">Проверка успешна</string>
+    <string name="text_verifying">Проверка</string>
     <string name="text_verifying_build_inputs">Проверка входных данных сборки</string>
     <string name="text_verifying_project_archive">Проверка архива проекта</string>
     <string name="text_version">Версия</string>

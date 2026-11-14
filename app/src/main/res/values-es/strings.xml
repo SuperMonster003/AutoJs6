@@ -2875,6 +2875,7 @@
     <string name="text_plugin_install_wizard_summary_failed">Fallidos: %1$d</string>
     <string name="text_plugin_install_wizard_summary_installed">Instalados: %1$d</string>
     <string name="text_plugin_install_wizard_summary_title">Instalación de plugins finalizada</string>
+    <string name="text_plugin_install_wizard_verifying_with_progress">Verificando (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_waiting_for_download" tools:ignore="TypographyEllipsis">Esperando la descarga...</string>
     <string name="text_plugin_instruction">Instrucciones de uso</string>
     <string name="text_plugin_instruction_auto_mounted_hint">Sugerencia:\n\nEl montaje automático está activado para este plugin. La ruta de montaje es `%1$s`.\n\nPor lo tanto, puedes usar `%2$s` directamente sin llamar explícitamente a `plugins.load`.</string>
@@ -2901,6 +2902,7 @@
     <string name="text_plugin_package_problem_sdk_too_low">El paquete requiere Android API %1$d o superior, pero este dispositivo tiene API %2$d.</string>
     <string name="text_plugin_package_problem_signature_mismatch">La firma del paquete es distinta de la de %1$s instalado. Desinstale primero la versión instalada (al desinstalarla se borran sus datos).</string>
     <string name="text_plugin_package_problem_size_mismatch">El tamaño del archivo descargado no coincide con el índice (se esperaba %1$s, se obtuvo %2$s). Es posible que la descarga esté incompleta o que el archivo haya sido reemplazado.</string>
+    <string name="text_plugin_package_problem_undeclared_signer">El paquete no está firmado con un certificado declarado por el índice para %1$s. Es posible que el archivo haya sido reemplazado.</string>
     <string name="text_plugin_package_problem_version_downgrade">La versión del paquete (%1$d) es inferior a la versión instalada (%2$d). Android no permite instalar directamente una versión anterior.</string>
     <string name="text_plugin_package_problem_version_mismatch">El código de versión (versionCode) del paquete no coincide con el índice (se esperaba %1$d, se obtuvo %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Mostrar icono en el lanzador</string>
@@ -3507,6 +3509,7 @@
     <string name="text_verify_failed">Error en la verificación</string>
     <string name="text_verify_key_store">Verificar almacén de claves</string>
     <string name="text_verify_success">Verificación exitosa</string>
+    <string name="text_verifying">Verificando</string>
     <string name="text_verifying_build_inputs">Verificando entradas de compilación</string>
     <string name="text_verifying_project_archive">Verificando el archivo del proyecto</string>
     <string name="text_version">Versión</string>
