@@ -292,9 +292,9 @@ Alarm ids start with `a_` and timer ids with `t_` (D24); they survive backup and
 | Event | When | Fields besides the common ones |
 | --- | --- | --- |
 | `beforeRing` | `leadSeconds` before the alarm rings (feature `beforeRing`) | `deadline` |
-| `ring` | ringing starts, including after a snooze | `snoozeCount` |
+| `ring` | ringing starts, including after a snooze | `snoozeCount`, `challenge` (plugin 1.3.0: the challenge of the alarm, absent without one) |
 | `snooze` | snoozed | `by`, `minutes`, `snoozeCount` |
-| `dismiss` | dismissed, or the alarm was removed or disabled while ringing, waiting or snoozed (`by` follows the source of that change; a clock intent counts as `user`, derived decision T66) | `by` (`user`, `script`, `tool`, `challenge`), `challenge` |
+| `dismiss` | dismissed, or the alarm was removed or disabled while ringing, waiting or snoozed (`by` follows the source of that change; a clock intent counts as `user`, derived decision T66) | `by` (`user`, `script`, `tool`, `challenge`), `challenge` (the challenge in effect, see "Dismiss challenges") |
 | `silence` | nobody reacted for `autoSilenceMinutes` | `ringMillis` |
 | `miss` | the trigger time passed beyond the 5 minute catch-up window | `reason` (`off`, `late`) |
 | `skip` | this instance does not ring | `reason` (`skipNext`, `holiday`, `script`), `detail` for `script` |
@@ -359,10 +359,10 @@ by the same signature permission; no dynamic receiver ever registers the action 
 | Extra | Type | Meaning |
 | --- | --- | --- |
 | `contractVersion` | Int | 1; the host ignores other versions |
-| `request` | String | `event` (default) or `unbind` |
+| `request` | String | `event` (default), `unbind`, or `scriptStatus` (plugin 1.3.0, see "Dismiss challenges") |
 | `eventJson` | String | the event as JSON (`AlarmEvent.toJson`), at most 16 KiB; `event` only |
-| `occurrence` | String | the event's `occurrence`, repeated for a cheap duplicate check |
-| `alarmId` | String | the alarm whose bindings the user removed on the plugin's screen; `unbind` only |
+| `occurrence` | String | the event's `occurrence`, repeated for a cheap duplicate check; the polled round for `scriptStatus` |
+| `alarmId` | String | the alarm whose bindings the user removed on the plugin's screen for `unbind`; the polled alarm for `scriptStatus` |
 
 The host answers through the ordered broadcast result: result code `Activity.RESULT_OK` and the result extras
 `launched`, `duplicates`, `missing`, `removed` (Int) and `scriptSkipped` (String, `locked` when the host could not run
@@ -389,6 +389,10 @@ Host behavior for request `event`:
    finds no binding, so a late broadcast starts nothing and removes nothing.
 
 Request `unbind` deletes every binding of `alarmId` and answers `removed`; the host then sends the new hint table.
+
+Request `scriptStatus` answers the plugin's poll of a `script` dismiss challenge, see "Dismiss challenges". A host
+without it (6.8.0 and the 6.8.1 builds before roadmap P9.2) logs an unknown request and leaves the result code
+unchanged.
 
 ### When the host cannot answer
 
@@ -461,6 +465,94 @@ asks for the feature first (T133). Host-side rules (derived decisions T200 - T20
   (argument errors reject it as well) and stopping the script cancels the refresh.
 - How accurate holidays and makeup workdays are depends entirely on the upstream data (D17); years from a region's
   `estimatedFrom` on are computed from the rules and may lack announced changes (Q47 (a)).
+
+## Dismiss challenges (feature `challenges`)
+
+Plugin 1.3.0 declares the feature `challenges` (roadmap P9, appendix A section 8, protocol draft of chime-p9-plugin and
+chime-p9-host, derived decisions T310 - T314 of the host side).
+
+Options and the feature gate:
+
+- Scripts write `dismiss: { challenge, math: { difficulty, count }, shake: { count }, type: { text }, script: { fallback },
+  allowSnooze }`; the host sends the flat `dismiss` Bundle of "Alarm options" and reads it back in the nested form.
+  Every group is accepted whatever `challenge` is (T310); a patch merges over the stored groups, `null` removes one.
+- The plugin applies the defaults: `challenge` `none`, `math` difficulty 2 with 3 problems, `shake` 30 shakes, `type`
+  without `text` a random sentence of the plugin's list in its display language, `script.fallback` `none`,
+  `allowSnooze` true. With a challenge, an omitted `autoSilenceMinutes` is the larger of the settings default and 30;
+  an explicit value stays 1 - 60.
+- A peer without the feature refuses every non-null `dismiss` (`{ challenge: 'none' }` and `{}` included) with
+  `PLUGIN_INCOMPATIBLE`, the message ending in "update 3-Chime Alarm to 1.3.0 or later"; `dismiss: null` (clearing)
+  and calls without the key are not affected (T311, as `holidays` under T133).
+- Plugin tools take `dismiss` without `script` (T17): `challenge` `script` from a tool is `INVALID_OPTIONS`.
+
+Events and `ringing()`:
+
+- `challenge` means the challenge in effect: the alarm's challenge, or after a `script` challenge fell back, the
+  fallback (`math`, `shake`, `type`; a fallback to `none` means no challenge). Without a challenge the key is absent.
+  `ring` carries the alarm's challenge at the start of the round; `snooze` and `silence` carry none.
+- `dismiss` `by` and `challenge`: no challenge, from a plugin screen, the notification or a clock intent: `user`,
+  absent. A finished `math` / `shake` / `type` (also after a fallback): `challenge`, the finished challenge.
+  `alarms.dismiss(id)` (allowed under any challenge): `script`, the challenge in effect (`script` while waiting).
+  `alarm_dismiss`: `tool`, the challenge in effect. The emergency exit: `user`, the challenge in effect.
+- `Ringing.challenge` is the challenge in effect of the sounding round, the alarm's challenge for waiting and snoozed
+  rounds, null without one. The host passes these values through without a feature check.
+- Under a challenge the notification's dismiss action and the clock intent `DISMISS_ALARM` open the challenge screen
+  instead of dismissing. With `allowSnooze` false the screen, the notification and `SNOOZE_ALARM` cannot snooze; the
+  script and tool `snooze` still can. A ring after a snooze is a new round and starts the challenge again.
+
+Safety exits (every challenge, the `script` wait included): auto silence (default 30 minutes under a challenge, at most
+60, the challenge screen shows the time left) and the emergency exit (5 presses of a volume key within 4 seconds while
+the ringing screen is in front, lock screen included; a switch on the plugin's settings page, on by default; while a
+challenge is in effect the volume keys only count and do not change the volume).
+
+### The `script` challenge
+
+The alarm is dismissed when a script calls `alarms.dismiss(id)`: a script bound to the alarm's `ring` event, or a live
+listener of `ring`, or any other script. The plugin falls back to `script.fallback` for the rest of the round when it
+can tell that no script will do so; the fallback takes effect on the ringing screen at once and `ring` is not sent
+again. While a live callback listens to `ring`, the plugin keeps waiting instead of falling back for `unavailable`,
+`launchFailed` or `ended`, and checks again when the last one leaves. Reasons (plugin log `script challenge
+<occurrence> fell back to <fallback>: <reason>`, not part of any event):
+
+| Reason | When |
+| --- | --- |
+| `locked` | the device has not been unlocked since boot (the plugin's own check, or a host answer `scriptSkipped` `locked`) |
+| `noScript` | the hint table names no host for this `ring` and no live callback listens to `ring`, or the last live `ring` listener left while the round only waited for listeners, or the hosts answered all zeros (stale hints) |
+| `unavailable` | no host answers the `ring` broadcast or a later poll (not installed, disabled, force-stopped, or an old host that ignores `scriptStatus`, which falls back about 5 seconds after the ring) |
+| `launchFailed` | the hosts started nothing: the `ring` answer has `launched + duplicates` 0 with `missing` above 0, or a poll finds no running script and none started |
+| `ended` | every bound script that started has ended (stopped included) and the alarm still rings |
+
+Poll: while a round of a `script` challenge sounds, the plugin sends every 5 seconds an ordered broadcast like the
+trigger broadcast (same action, permission, explicit package, foreground flag, initial code `RESULT_CANCELED`) to each
+host whose `ring` answer had `launched + duplicates` above 0, with the extras `contractVersion` 1, `request`
+`scriptStatus`, `occurrence` and `alarmId`. The request value and the answer keys are literals, not contract constants
+(T25, T178). The host answers with result code `RESULT_OK` and:
+
+| Result extra | Type | Meaning |
+| --- | --- | --- |
+| `tracked` | Boolean | the host has a round for this `occurrence` and `alarmId` |
+| `running` | Int | starts of the round handed to the main thread and not yet tried, plus started scripts that have not ended |
+| `started` | Int | scripts of the round that started, ended ones included |
+| `failed` | Int | starts that failed on the main thread, plus the `missing` scripts of the round's `ring` answers |
+
+The plugin sums the answering hosts (a host that does not answer is left out; none answering is `unavailable`): a
+`running` sum of the `tracked` hosts above 0 keeps polling; otherwise the round falls back with `launchFailed` when
+every answering host is `tracked` and nothing started, else `ended` (a `tracked` false host lost its scripts with its
+process). Polling stops when the round ends (dismiss,
+snooze, auto silence) or has fallen back.
+
+Host side (`AlarmScriptChallengeTracker`, roadmap P9.2, derived decisions T312 - T314):
+
+- Only a `ring` whose `challenge` is `script` opens a round, keyed by `occurrence`; later `ring` broadcasts of the same
+  occurrence (resent after a plugin process restart) add to it. Nothing is opened before the first unlock. The 64 most
+  recent rounds are kept; a round of another alarm than the polled `alarmId` answers as unknown (`tracked` false and
+  zeros).
+- A start is counted before it is posted to the main thread; a start fails when the launch preparation or
+  `Scripts.executeLaunch` returns null or throws. A script ends when the one process-wide execution listener (registered
+  with the first such round) hears `onSuccess` or `onException`; only execution ids are kept. The host does not watch
+  for `alarms.dismiss(id)`: the plugin stops polling a dismissed round.
+- The answer reads memory only and is given in `onReceive`; a host process that died with its scripts answers
+  `tracked` false from the new process, and auto silence covers a host that cannot be started at all.
 
 ## Timers and the stopwatch
 
@@ -556,3 +648,6 @@ All values are in `AlarmLimits`; both sides check them and the plugin's answer i
   intents of `alarms.system`, and the `AlarmTriggerReceiver` entry behind `org.autojs.permission.PLUGIN`.
 - The release AAR (`plugin-api/alarm-api/build/outputs/aar/alarm-api-release.aar`) is copied to the plugin's
   `libs/alarm-api.aar` and locked in `locks/host-api-aars.lock` (roadmap P2).
+- Dismiss challenges (roadmap P9): the host parts (the `dismiss` option and its feature gate, `Ringing.challenge`, the
+  `scriptStatus` answer of `AlarmScriptChallengeTracker`) are in host 6.8.1; the `ring` event carries `challenge` from
+  plugin 1.3.0. Older hosts never answer `scriptStatus`, so a `script` challenge there falls back as `unavailable`.

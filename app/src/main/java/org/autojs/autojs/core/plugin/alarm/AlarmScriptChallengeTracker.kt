@@ -5,7 +5,7 @@ import org.autojs.plugin.alarm.api.AlarmEvent
 
 /**
  * Counts the bound scripts that the `ring` of a `script` dismiss challenge started, so the host can answer the plugin's
- * `scriptStatus` poll (3-Chime Alarm roadmap P9.2, `docs/dev/alarm-plugin-protocol-v1.md` "Script challenge status").
+ * `scriptStatus` poll (3-Chime Alarm roadmap P9.2, `docs/dev/alarm-plugin-protocol-v1.md` "The `script` challenge").
  * While a round of a `script` challenge rings, the plugin polls every host it handed the `ring` to; once no started
  * script is left running and the alarm still rings, it falls back to the challenge of `dismiss.script.fallback`.
  *
@@ -22,7 +22,7 @@ import org.autojs.plugin.alarm.api.AlarmEvent
  * Pure Kotlin.
  *
  * zh-CN: 统计 `script` 关闭挑战的一次 `ring` 启动的绑定脚本, 供宿主应答插件的 `scriptStatus` 轮询 (3-Chime Alarm 路线图 P9.2,
- * `docs/dev/alarm-plugin-protocol-v1.md` "Script challenge status"). `script` 挑战的一轮响铃期间, 插件轮询它投递过 `ring` 的每个宿主;
+ * `docs/dev/alarm-plugin-protocol-v1.md` "The `script` challenge"). `script` 挑战的一轮响铃期间, 插件轮询它投递过 `ring` 的每个宿主;
  * 已启动的脚本都已结束而闹钟仍在响时, 退回 `dismiss.script.fallback` 的挑战.
  *
  * - 一轮是 `challenge` 为 `script` 的 `ring` 事件的 `occurrence`. 同一 occurrence 之后的 `ring` 事件 (插件进程重启后重发) 计入同一轮.
