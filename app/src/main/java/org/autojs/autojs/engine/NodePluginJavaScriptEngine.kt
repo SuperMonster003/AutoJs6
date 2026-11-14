@@ -7,6 +7,7 @@ import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.plugin.center.PluginStorageAccess
 import org.autojs.autojs.core.plugin.typescript.CompiledTypeScriptSource
+import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutableSource
 import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
 import org.autojs.autojs.core.plugin.typescript.TypeScriptNodeRuntimeProjectBuilder
 import org.autojs.autojs.core.plugin.typescript.TypeScriptNodeStackTraceFormatter
@@ -50,6 +51,15 @@ class NodePluginJavaScriptEngine(
         val executionId = debugLaunch?.executionId ?: newExecutionId()
         val baseRequest = buildRequest(source).let { request ->
             debugLaunch?.requestOf(request) ?: request.copy(executionId = executionId)
+        }.let { request ->
+            // The frontend of a debug launch maps the compiled TypeScript by inline source maps (P2.6, Q80 B); before the
+            // on-demand provider below, which counts the module sources.
+            // zh-CN: 调试启动的前端依据内联源映射换算编译后的 TypeScript (P2.6, Q80 B); 放在下面按需提供者之前, 它要计入模块源码的大小.
+            if (debugLaunch != null && compiled != null) {
+                withDebugSourceMaps(request, compiled, requireNotNull(compiledSource))
+            } else {
+                request
+            }
         }
         val onDemandTypeScriptProvider = compiled
             ?.takeIf { executable -> executable.isProjectCompilation }
@@ -201,6 +211,42 @@ class NodePluginJavaScriptEngine(
     override fun toString(): String {
         return "NodePluginJavaScriptEngine@" + Integer.toHexString(hashCode()) +
                 "{id=" + id + ",source='" + getTag(TAG_SOURCE) + "',cwd='" + cwd() + "'}"
+    }
+
+    /**
+     * [request] with the source maps of [executable] inlined for the frontend of a debug launch (3-Probe P2.6, Q80 B): the entry
+     * in the main script and, for a project, every precompiled module in `moduleSources`. Modules a project compiles on demand
+     * keep the comments of the compiler.
+     * zh-CN: 为调试启动的前端内联了 [executable] 源映射的 [request] (3-Probe P2.6, Q80 B): 主脚本里的入口, 项目还包括 `moduleSources` 里每个预编译模块.
+     * 项目按需编译的模块保留编译器原来的注释.
+     */
+    private fun withDebugSourceMaps(
+        request: NodePluginScriptRequest,
+        executable: TypeScriptExecutableSource,
+        compiled: CompiledTypeScriptSource,
+    ): NodePluginScriptRequest {
+        if (executable.isProjectCompilation) {
+            val root = requireNotNull(executable.projectRoot).normalizedCanonicalFile()
+            val modules = executable.modules.map { module ->
+                NodeDebugSourceMap.Module(
+                    sourceMap = module.sourceMap,
+                    generatedPath = File(root, executable.runtimeRelativeGeneratedPath(module)).absoluteFile.normalize().path,
+                    originalFile = File(root, module.source.projectRelativePath).absoluteFile.normalize(),
+                )
+            }
+            val entry = modules[executable.modules.indexOf(executable.entryModule)].copy(generatedPath = request.sourceName)
+            return NodeDebugSourceMap.apply(request, entry, modules)
+        }
+        val original = (compiled.originalSource as? JavaScriptFileSource)?.file?.normalizedCanonicalFile()
+            ?: executable.entryModule.source.originalFile
+            ?: return request
+        val name = File(request.sourceName)
+        val generated = when {
+            name.isAbsolute -> name
+            else -> File(request.workingDirectory ?: request.sandboxRoot ?: return request, request.sourceName)
+        }
+        val entry = NodeDebugSourceMap.Module(executable.entryModule.sourceMap, generated.absoluteFile.normalize().path, original)
+        return NodeDebugSourceMap.apply(request, entry, emptyList())
     }
 
     private fun buildRequest(source: JavaScriptSource): NodePluginScriptRequest {

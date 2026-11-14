@@ -739,6 +739,26 @@ continues.
 - A runtime plugin without debug launch support answers `engine_unavailable`; the host never
   falls back to a normal run. Node.js targets are not driven through the broker:
   `target.attach` answers `not_attachable`, and `target.terminate` stops the execution.
+- The launch is an execution of the script execution service (Q79 = B, T107): a file, a text or a
+  Node project gets the source a normal run gets, and the launch is listed among the running
+  scripts (task list, floating window). A stop there ends the target with `targetExited` (error
+  `cancelled`), `target.terminate` takes it off the list, and a stop from either side while the
+  Inspector waits for a frontend cancels the wait once, without a second runtime run.
+- TypeScript entries (`.ts`, `.mts`, `.cts`, and Node projects with a TypeScript entry) are compiled
+  by the host's TypeScript compilation, the path of a normal run (Q80 = B, T108). An entry that
+  does not compile answers `launch_failed` with the compiler errors, one per line.
+- The Node.js path does not translate CDP: the frontend maps positions by source maps. For a debug
+  launch the host replaces the compiler's `//# sourceMappingURL=<module>.js.map` comment of every
+  precompiled module with an inline `data:application/json;charset=utf-8;base64,` URL, so
+  `Debugger.scriptParsed` carries the map as `sourceMapURL`. In the map, `sources` holds the path of
+  the original `.ts` file relative to the generated script (resolved against the script URL),
+  `sourcesContent` the original text when it fits, and every host prologue line in front of the
+  entry (project bootstrap, pre-execute script) maps to line 1 of the original, so a pause on entry
+  that lands in the prologue shows on the first line of the `.ts` file (so do leading compiled lines
+  that map nothing, such as the `"use strict"` where an ES module pauses). Generated lines keep their
+  numbers. Modules that a project compiles on demand at runtime keep the compiler's comment and
+  carry no inline map (T111); a map that would exceed the runtime's source limits is left out,
+  first `sourcesContent`, then the map.
 
 ## Development Connection Tunnel
 
