@@ -5,7 +5,7 @@ package org.autojs.autojs.core.debug
  * [DebugError.DETACHED] after [detach] or after the target ended.
  * zh-CN: 一个 [DebugFrontend] 对一个 [DebugTarget] 的控制 ([DebugTarget.attach]). [detach] 之后或目标结束之后, 其调用以 [DebugError.DETACHED] 失败.
  */
-class DebugSession internal constructor(val target: DebugTarget, val frontend: DebugFrontend, stopAllThreads: Boolean) {
+class DebugSession internal constructor(val target: DebugTarget, val frontend: DebugFrontend, options: DebugAttachOptions) {
 
     /**
      * "Pause all" (true, the default) stops the other threads of the target at their next line when one thread stops;
@@ -13,9 +13,47 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
      * zh-CN: "全部暂停" (true, 默认) 在一个线程停下时让目标的其他线程在各自的下一行停下; "仅当前线程" (false) 让它们继续运行.
      */
     @Volatile
-    var stopAllThreads: Boolean = stopAllThreads
+    var stopAllThreads: Boolean = options.stopAllThreads
 
     val isActive: Boolean get() = target.session === this
+
+    /**
+     * How long the UI thread may stay stopped before it continues by itself (P1.8), 0 for no limit; negative values fail
+     * with [DebugError.INVALID_ARGUMENTS].
+     * zh-CN: 主线程停下后自动继续前可停留的时长 (P1.8), 0 为不限; 负值以 [DebugError.INVALID_ARGUMENTS] 失败.
+     */
+    @Volatile
+    var uiThreadPauseTimeoutMs: Long = options.uiThreadPauseTimeoutMs
+        set(value) {
+            if (value < 0) throw DebugException(DebugError.INVALID_ARGUMENTS, "${DebugError.INVALID_ARGUMENTS.code}: uiThreadPauseTimeoutMs")
+            field = value
+        }
+
+    /** Whether child scripts of the target are debugged (P1.7, D19). zh-CN: 是否调试目标的子脚本 (P1.7, D19). */
+    @Volatile
+    var debugChildScripts: Boolean = options.debugChildScripts
+
+    /**
+     * Child scripts get targets of their own, held until a session attaches (true), or join this target (false, the
+     * default) (P1.7, D19).
+     * zh-CN: 子脚本得到独立目标并持有到有会话附加 (true), 或并入本目标 (false, 默认) (P1.7, D19).
+     */
+    @Volatile
+    var childSessions: Boolean = options.childSessions
+
+    /**
+     * Ends the configuration of a launch (DAP `configurationDone`): a held target starts; nothing happens for a running
+     * one. [DebugError.LAUNCH_FAILED] when the start fails.
+     * zh-CN: 结束启动的配置 (DAP `configurationDone`): 被持有的目标开始运行; 已运行的目标无变化. 启动失败时得到 [DebugError.LAUNCH_FAILED].
+     */
+    fun configurationDone() = target.configurationDone(this)
+
+    /**
+     * Stops the execution (DAP `terminate`): a held target ends without running a line, a running one is stopped like
+     * the stop button of the task list.
+     * zh-CN: 停止执行 (DAP `terminate`): 被持有的目标一行也不运行即结束, 运行中的目标如同任务列表的停止按钮那样被停止.
+     */
+    fun terminate() = target.terminate(this)
 
     /**
      * justMyCode (D20, default true; the frontend passes the launch option): steps and pauses stop only in user code, and an
@@ -25,7 +63,7 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
      * 离开到用户代码时才停, 停在那里的调用处. 内部源里的断点与 `debugger` 语句照常停下.
      */
     @Volatile
-    var justMyCode: Boolean = true
+    var justMyCode: Boolean = options.justMyCode
 
     /** The exception breakpoint filters, none at first (P1.4). zh-CN: 异常断点过滤器, 初始为空 (P1.4). */
     @Volatile
@@ -135,7 +173,11 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     fun completions(text: String, column: Int, line: Int? = null, frameId: Int? = null): List<DebugCompletionItem> =
         target.completions(this, text, column, line, frameId)
 
-    /** Gives up the control; stopped threads run again. zh-CN: 放弃控制; 已停下的线程恢复运行. */
+    /**
+     * Gives up the control; stopped threads run again, and a target held by a launch starts (P1.7). A target of "debug run"
+     * stays held until it times out.
+     * zh-CN: 放弃控制; 已停下的线程恢复运行, 被启动持有的目标开始运行 (P1.7). "调试运行" 的目标保持持有, 直到超时.
+     */
     fun detach() = target.detach(this)
 
 }

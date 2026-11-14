@@ -26,8 +26,16 @@ class DebugTarget internal constructor(
     sourceName: String,
     val engineName: String = ENGINE_RHINO,
     val startTime: Long = System.currentTimeMillis(),
-    private val roleOf: (Thread) -> DebugThreadRole = { DebugThreadRole.OTHER },
+    roleOf: (Thread) -> DebugThreadRole = { DebugThreadRole.OTHER },
+    /** The device path a launch or "debug run" started (P1.7), null otherwise. zh-CN: 启动或 "调试运行" 所启动的设备路径 (P1.7), 其他情况为 null. */
+    val program: String? = null,
+    /** The execution whose child script this is (P1.7, D19). zh-CN: 本执行作为子脚本所属的执行 (P1.7, D19). */
+    val parentExecutionId: Int? = null,
 ) {
+
+    // Set when a held target starts on its engine thread ([bind]). zh-CN: 被持有的目标在其引擎线程上开始时设置 ([bind]).
+    @Volatile
+    private var roleOf: (Thread) -> DebugThreadRole = roleOf
 
     /** The normalized name of the main script ([DebugSourceNames.normalize]). zh-CN: 主脚本的规范化源名 ([DebugSourceNames.normalize]). */
     val sourceName: String = DebugSourceNames.normalize(sourceName)
@@ -82,6 +90,48 @@ class DebugTarget internal constructor(
     @Volatile
     internal var exitError: Throwable? = null
 
+    /** [DebugTargetState.HELD] until a held start runs (P1.7); see [info] for [DebugTargetState.EXITED]. zh-CN: 被持有的启动运行之前为 [DebugTargetState.HELD] (P1.7); 退出状态见 [info]. */
+    @Volatile
+    var state: DebugTargetState = DebugTargetState.RUNNING
+        private set
+
+    @Volatile
+    var holdReason: DebugHoldReason? = null
+        private set
+
+    // The held start and the thread that stops on entry when it starts, guarded by lock (P1.7).
+    // zh-CN: 被持有的启动, 以及开始后要在入口停下的线程, 由 lock 保护 (P1.7).
+    private var heldStart: DebugHeldStart? = null
+    private var entryThread: Thread? = null
+
+    // Learns about the hold ("debug run", P1.7); set before the target is registered.
+    // zh-CN: 获知持有状态的变化 ("调试运行", P1.7); 在目标登记之前设置.
+    @Volatile
+    internal var holdListener: DebugHoldListener? = null
+
+    /**
+     * A snapshot for the list of targets (the target object of the contract, P1.7); attachable unless
+     * [DebugTargetState.EXITED].
+     * zh-CN: 供目标列表使用的快照 (契约的 target 对象, P1.7); 除 [DebugTargetState.EXITED] 外均可附加.
+     */
+    /** The label of the frontend in control, null while none is attached (P1.7). zh-CN: 控制方前端的标签, 无前端附加时为 null (P1.7). */
+    val controllerLabel: String? get() = session?.frontend?.label
+
+    fun info(): DebugTargetInfo {
+        val exited = isClosed
+        return DebugTargetInfo(
+            executionId = executionId,
+            name = sourceName,
+            engine = engineName,
+            state = if (exited) DebugTargetState.EXITED else state,
+            holdReason = if (exited) null else holdReason,
+            parentExecutionId = parentExecutionId,
+            controller = if (exited) null else session?.frontend?.label,
+            startTime = startTime,
+            program = program,
+        )
+    }
+
     /** The normalized names of the sources this target has compiled or run so far. zh-CN: 本目标至今编译或运行过的源的规范化名称. */
     val loadedSources: List<String> get() = sources().map { it.name }
 
@@ -104,13 +154,90 @@ class DebugTarget internal constructor(
      * frontend gets its session back.
      * zh-CN: 使 [frontend] 成为本目标的控制者. 第二个前端得到 [DebugError.ALREADY_CONTROLLED]; 同一前端再次附加时得到原会话.
      */
-    fun attach(frontend: DebugFrontend, stopAllThreads: Boolean = true): DebugSession = lock.withLock {
-        if (isClosed) throw DebugException(DebugError.NO_SUCH_TARGET)
-        session?.let {
-            if (it.frontend === frontend) return it
-            throw DebugException(DebugError.ALREADY_CONTROLLED, "${DebugError.ALREADY_CONTROLLED.code}: ${it.frontend.label}")
+    fun attach(frontend: DebugFrontend, stopAllThreads: Boolean = true): DebugSession =
+        attach(frontend, DebugAttachOptions(stopAllThreads = stopAllThreads))
+
+    /**
+     * Like [attach] with the options of the launch / attach request (P1.7); the same frontend gets its session back with the
+     * options unchanged. A target that exited gets [DebugError.NOT_ATTACHABLE].
+     * zh-CN: 与 [attach] 相同, 带 launch / attach 请求的选项 (P1.7); 同一前端再次附加时得到原会话, 选项不变. 已退出的目标得到 [DebugError.NOT_ATTACHABLE].
+     */
+    fun attach(frontend: DebugFrontend, options: DebugAttachOptions): DebugSession {
+        val created = lock.withLock {
+            if (isClosed) throw DebugException(DebugError.NOT_ATTACHABLE)
+            session?.let {
+                if (it.frontend === frontend) return it
+                throw DebugException(DebugError.ALREADY_CONTROLLED, "${DebugError.ALREADY_CONTROLLED.code}: ${it.frontend.label}")
+            }
+            DebugSession(this, frontend, options).also { session = it }
         }
-        DebugSession(this, frontend, stopAllThreads).also { session = it }
+        holdListener?.onAttached(this)
+        return created
+    }
+
+    /**
+     * Holds the target before its execution starts (P1.7): [start] runs at [releaseHold], or is cancelled at [cancelHold];
+     * one of them, once.
+     * zh-CN: 在执行开始之前持有目标 (P1.7): [releaseHold] 时运行 [start], [cancelHold] 时取消它; 二者只发生一个, 且只一次.
+     */
+    internal fun hold(reason: DebugHoldReason, start: DebugHeldStart) {
+        lock.withLock {
+            heldStart = start
+            holdReason = reason
+            state = DebugTargetState.HELD
+        }
+    }
+
+    private fun takeHeldLocked(): DebugHeldStart? {
+        val start = heldStart ?: return null
+        heldStart = null
+        holdReason = null
+        state = DebugTargetState.RUNNING
+        return start
+    }
+
+    /**
+     * Starts a held target; false when it is not held. [DebugError.LAUNCH_FAILED] when the start fails (the target then
+     * exits).
+     * zh-CN: 让被持有的目标开始运行; 未被持有时为 false. 启动失败时得到 [DebugError.LAUNCH_FAILED] (目标随之退出).
+     */
+    internal fun releaseHold(): Boolean {
+        val start = lock.withLock { takeHeldLocked() } ?: return false
+        holdListener?.onReleased(this)
+        start.run()?.let { throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: ${it.message ?: it.javaClass.simpleName}") }
+        return true
+    }
+
+    /** Ends a held target without starting it; false when it is not held. zh-CN: 不启动即结束被持有的目标; 未被持有时为 false. */
+    internal fun cancelHold(): Boolean {
+        val start = lock.withLock { takeHeldLocked() } ?: return false
+        start.cancel()
+        return true
+    }
+
+    internal fun configurationDone(session: DebugSession) {
+        lock.withLock { checkLocked(session) }
+        releaseHold()
+    }
+
+    internal fun terminate(session: DebugSession) {
+        lock.withLock { checkLocked(session) }
+        if (cancelHold()) return
+        core?.stopExecution(this)
+    }
+
+    /**
+     * A held target started on its engine thread (P1.7): [roleOf] knows that thread now, and with stopOnEntry [entry] stops at
+     * the first line of user code while a session is attached.
+     * zh-CN: 被持有的目标在其引擎线程上开始 (P1.7): [roleOf] 此时可识别该线程; stopOnEntry 时, 若有会话附加, [entry] 在第一行用户代码处停下.
+     */
+    internal fun bind(roleOf: (Thread) -> DebugThreadRole, entry: Thread?) {
+        lock.withLock {
+            this.roleOf = roleOf
+            if (entry == null || session == null) return
+            val existing = threads[entry]
+            if (existing != null) existing.pending = PendingStop.ENTRY else entryThread = entry
+        }
     }
 
     fun threads(): List<DebugThreadInfo> {
@@ -465,6 +592,7 @@ class DebugTarget internal constructor(
             }
             val reason = when {
                 forced != null -> forced
+                pending == PendingStop.ENTRY && frame != null && !frame.source.isInternal -> StopReason.ENTRY
                 pending == PendingStop.PAUSE && !skip -> StopReason.PAUSE
                 step != null && !skip && step.reached(depth) -> StopReason.STEP
                 hits.isNotEmpty() -> StopReason.BREAKPOINT
@@ -879,21 +1007,32 @@ class DebugTarget internal constructor(
         }
     }
 
+    // A target held by a launch or for a child session starts when its frontend leaves; one of "debug run" waits on (P1.7).
+    // zh-CN: 被启动或子会话持有的目标在其前端离开时开始运行; "调试运行" 的目标继续等待 (P1.7).
     internal fun detach(session: DebugSession) {
-        lock.withLock {
+        val release = lock.withLock {
             if (this.session !== session) return
             this.session = null
+            entryThread = null
             clearBreakpointsLocked()
             releaseAllLocked()
+            holdReason != null && holdReason != DebugHoldReason.WAIT_FOR_DEBUGGER
         }
+        holdListener?.onDetached(this)
+        if (release) runCatching { releaseHold() }.onFailure { it.printStackTrace() }
     }
 
     // Ends the target: releases its threads and tells the frontend and the listeners (T32).
     // zh-CN: 结束目标: 放行其线程, 并通知前端与监听者 (T32).
+    // A target closed while held (the last lease ended) starts without a debugger, like after a detach (P1.7).
+    // zh-CN: 持有期间被关闭 (最后一个租约结束) 的目标不带调试器开始运行, 与分离后一致 (P1.7).
     internal fun close() {
+        var held: DebugHeldStart? = null
         val frontend = lock.withLock {
             if (isClosed) return
             isClosed = true
+            held = takeHeldLocked()
+            entryThread = null
             val session = session
             this.session = null
             clearBreakpointsLocked()
@@ -905,6 +1044,8 @@ class DebugTarget internal constructor(
         val event = DebugEvent.TargetExited(executionId, exitError)
         frontend?.let { deliver(it, event) }
         listeners.forEach { deliver(it, event) }
+        holdListener?.onClosed(this)
+        held?.run()?.printStackTrace()
     }
 
     private fun threadFor(javaThread: Thread): DebugThread? {
@@ -916,7 +1057,12 @@ class DebugTarget internal constructor(
             pruneLocked(exited)
             val id = threadIds.getOrPut(javaThread) { nextThreadId++ }
             DebugThread(this, id, javaThread, roleOf(javaThread)).also {
-                if (allStopped) it.pending = PendingStop.FOLLOW
+                if (allStopped) {
+                    it.pending = PendingStop.FOLLOW
+                } else if (javaThread === entryThread) {
+                    it.pending = PendingStop.ENTRY
+                }
+                if (javaThread === entryThread) entryThread = null
                 threads[javaThread] = it
                 started = it
             }

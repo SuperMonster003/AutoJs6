@@ -5,14 +5,26 @@ import org.autojs.autojs.core.looper.TimerThread
 import org.autojs.autojs.core.plugin.concurrentSnapshot
 import org.autojs.autojs.engine.RhinoJavaScriptEngine
 import org.autojs.autojs.engine.ScriptEngineService
+import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.ScriptExecutionListener
+import org.autojs.autojs.project.ProjectLauncher
 import org.autojs.autojs.rhino.AutoJsContext
+import org.autojs.autojs.runtime.exception.ScriptInterruptedException
+import org.autojs.autojs.script.JavaScriptSource
+import org.autojs.autojs.script.ScriptLaunchSourceFactory
+import org.autojs.autojs.script.ScriptSource
+import org.autojs.autojs.script.StringScriptSource
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.debug.Debugger
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
+import java.util.function.BooleanSupplier
+import kotlin.concurrent.withLock
 
 /**
  * The process-wide entry of debugging (3-Probe Debugger ROADMAP P1.1): the debuggable executions ([DebugTarget]) and their
@@ -29,6 +41,24 @@ class DebugCore internal constructor(private val host: DebugHost) {
     private val leaseLock = Any()
     private var leases = 0
 
+    // Leases plus starts let through but not yet at onStart: the execution listener stays registered while any is left (P1.7).
+    // Guarded by leaseLock. zh-CN: 租约数加上已放行但尚未到达 onStart 的启动数: 其中任一不为零时执行监听器保持登记 (P1.7). 由 leaseLock 保护.
+    private var listenerRefs = 0
+
+    // The executions that carry a debugging request, from their start to onStart, by execution id (P1.7).
+    // zh-CN: 带调试请求的执行, 从启动到 onStart 期间, 按执行 id 索引 (P1.7).
+    private val pendingStarts = ConcurrentHashMap<Int, PendingStart>()
+
+    private val targetsLock = ReentrantLock()
+    private val targetsChanged = targetsLock.newCondition()
+
+    /**
+     * The debugging service, set by the session controller of the plugin (P2.2); "debug run" asks it to listen while it waits.
+     * zh-CN: 调试服务, 由插件的会话控制器设置 (P2.2); "调试运行" 等待期间请求它监听.
+     */
+    @Volatile
+    var serverHost: DebugServerHost? = null
+
     @Volatile
     var isEnabled = false
         private set
@@ -42,10 +72,9 @@ class DebugCore internal constructor(private val host: DebugHost) {
      */
     fun enableDebugging(listener: DebugCoreListener? = null): AutoCloseable {
         synchronized(leaseLock) {
-            if (leases++ == 0) {
-                host.addExecutionListener(executionListener)
-                isEnabled = true
-            }
+            leases++
+            retainListenerLocked()
+            isEnabled = true
         }
         listener?.let { listeners += it }
         val closed = AtomicBoolean()
@@ -64,9 +93,172 @@ class DebugCore internal constructor(private val host: DebugHost) {
     fun attach(executionId: Int, frontend: DebugFrontend, stopAllThreads: Boolean = true): DebugSession =
         (targets[executionId] ?: throw DebugException(DebugError.NO_SUCH_TARGET)).attach(frontend, stopAllThreads)
 
+    /** [DebugTarget.attach] with options for the execution [executionId] (P1.7). zh-CN: 带选项对执行 [executionId] 调用 [DebugTarget.attach] (P1.7). */
+    fun attach(executionId: Int, frontend: DebugFrontend, options: DebugAttachOptions): DebugSession =
+        (targets[executionId] ?: throw DebugException(DebugError.NO_SUCH_TARGET)).attach(frontend, options)
+
+    /**
+     * The first target (by execution id) that has not exited and matches [predicate], waiting up to [timeoutMillis] for one to
+     * be registered; null when none comes (P1.7). The caller caps the time ([MAX_TARGET_WAIT_MS]).
+     * zh-CN: 第一个 (按执行 id) 未退出且满足 [predicate] 的目标, 没有时最多等 [timeoutMillis] 毫秒等它登记; 没等到时为 null (P1.7). 时长上限 ([MAX_TARGET_WAIT_MS]) 由调用方控制.
+     */
+    fun awaitTarget(timeoutMillis: Long, predicate: (DebugTarget) -> Boolean): DebugTarget? {
+        if (timeoutMillis < 0) throw DebugException(DebugError.INVALID_ARGUMENTS, "${DebugError.INVALID_ARGUMENTS.code}: timeoutMillis")
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+        targetsLock.withLock {
+            while (true) {
+                targets().firstOrNull { !it.isClosed && predicate(it) }?.let { return it }
+                val left = deadline - System.nanoTime()
+                if (left <= 0L) return null
+                targetsChanged.awaitNanos(left)
+            }
+        }
+    }
+
+    /**
+     * The engine of [program] as the contract names it: "rhino", "node", or the name of another engine (P1.7);
+     * [DebugError.LAUNCH_FAILED] when it is missing.
+     * zh-CN: 契约中 [program] 的引擎名: "rhino", "node" 或其他引擎的名称 (P1.7); 程序不存在时得到 [DebugError.LAUNCH_FAILED].
+     */
+    fun engineOf(program: DebugProgram): String {
+        checkProgram(program)
+        return try {
+            host.engineOf(program)
+        } catch (e: DebugException) {
+            throw e
+        } catch (e: Exception) {
+            throw launchFailed(e)
+        }
+    }
+
+    /**
+     * Starts [program] under [frontend] (DAP `launch`, P1.7): the returned session controls a target that is held
+     * ([DebugTargetState.HELD], [DebugHoldReason.LAUNCH]): the execution exists and is registered, but runs only at
+     * [DebugSession.configurationDone]. Fails with [DebugError.LAUNCH_FAILED] while debugging is off or when the program is
+     * missing or does not start, [DebugError.ENGINE_UNAVAILABLE] for an engine other than Rhino, and
+     * [DebugError.INVALID_ARGUMENTS] for bad arguments.
+     * zh-CN: 在 [frontend] 控制下启动 [program] (DAP `launch`, P1.7): 返回的会话控制一个被持有的目标 ([DebugTargetState.HELD], [DebugHoldReason.LAUNCH]):
+     * 执行已创建并登记, 但在 [DebugSession.configurationDone] 时才运行. 调试未开启, 程序不存在或无法启动时以 [DebugError.LAUNCH_FAILED] 失败,
+     * 引擎不是 Rhino 时为 [DebugError.ENGINE_UNAVAILABLE], 参数不合法时为 [DebugError.INVALID_ARGUMENTS].
+     */
+    fun launch(program: DebugProgram, frontend: DebugFrontend, options: DebugLaunchOptions = DebugLaunchOptions()): DebugSession {
+        if (!isEnabled) throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: debugging is off")
+        checkProgram(program)
+        val request = DebugStartRequest(this, DebugStartRequest.Kind.LAUNCH, program.path, options.stopOnEntry, frontend, options.attach)
+        startProgram(program, options.workingDirectory, request)
+        return request.session ?: throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: not debuggable")
+    }
+
+    /**
+     * Runs [program] once a frontend has attached and ended its configuration ("debug run" of the app, P1.7), see
+     * [DebugWaitHandle]; fails like [launch], except that it needs no lease.
+     * zh-CN: 在前端附加并结束配置之后运行 [program] (应用内的 "调试运行", P1.7), 见 [DebugWaitHandle]; 失败情形与 [launch] 相同, 但不需要租约.
+     */
+    fun runWaitingForDebugger(program: DebugProgram, options: DebugWaitOptions = DebugWaitOptions()): DebugWaitHandle {
+        if (options.timeoutMs !in 0..MAX_TARGET_WAIT_MS) {
+            throw DebugException(DebugError.INVALID_ARGUMENTS, "${DebugError.INVALID_ARGUMENTS.code}: timeoutMs")
+        }
+        checkProgram(program)
+        val handle = DebugWaitHandle(this, program, options.timeoutMs)
+        handle.open()
+        try {
+            val request = DebugStartRequest(this, DebugStartRequest.Kind.WAIT, program.path, options.stopOnEntry, waitHandle = handle)
+            startProgram(program, options.workingDirectory, request)
+            if (handle.target == null) throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: not debuggable")
+        } catch (e: Throwable) {
+            handle.abort()
+            throw e
+        }
+        return handle
+    }
+
+    private fun checkProgram(program: DebugProgram) {
+        val path = program.path ?: return
+        if (path.isBlank()) throw DebugException(DebugError.INVALID_ARGUMENTS, "${DebugError.INVALID_ARGUMENTS.code}: path")
+    }
+
+    private fun startProgram(program: DebugProgram, workingDirectory: String?, request: DebugStartRequest) {
+        try {
+            host.execute(program, workingDirectory, request)
+        } catch (e: DebugException) {
+            throw e
+        } catch (e: Exception) {
+            throw launchFailed(e)
+        }
+    }
+
+    private fun launchFailed(e: Throwable) =
+        DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: ${e.message ?: e.javaClass.simpleName}")
+
+    /**
+     * Holds the start of [execution], which carries [request] (P1.7): a target is registered for it now, and [start] runs
+     * when the hold ends. [notStarted] removes the execution when it never starts.
+     * zh-CN: 持有带 [request] 的 [execution] 的启动 (P1.7): 现在就为它登记目标, 持有结束时才运行 [start]. 执行最终没有启动时由 [notStarted] 移除它.
+     */
+    internal fun gate(execution: ScriptExecution, request: DebugStartRequest, start: BooleanSupplier, notStarted: Runnable): Boolean {
+        val target = DebugTarget(
+            core = this,
+            executionId = execution.id,
+            sourceName = execution.source.fullPath,
+            program = request.program,
+        )
+        val pending = PendingStart(target, request)
+        synchronized(leaseLock) { retainListenerLocked() }
+        pendingStarts[execution.id] = pending
+        val held = DebugHeldStart(
+            run = {
+                val error = try {
+                    if (start.asBoolean) null else IllegalStateException("not started")
+                } catch (e: Throwable) {
+                    e
+                }
+                if (error != null) dropPending(pending, notStarted, error)
+                error
+            },
+            cancel = { dropPending(pending, notStarted, ScriptInterruptedException()) },
+        )
+        when (request.kind) {
+            DebugStartRequest.Kind.LAUNCH -> {
+                target.hold(DebugHoldReason.LAUNCH, held)
+                request.session = target.attach(request.frontend ?: throw IllegalArgumentException("frontend"), request.options)
+            }
+            DebugStartRequest.Kind.WAIT -> {
+                target.hold(DebugHoldReason.WAIT_FOR_DEBUGGER, held)
+                target.holdListener = request.waitHandle
+            }
+        }
+        register(target)
+        request.waitHandle?.onHeld(target)
+        return true
+    }
+
+    // A start that will not reach onStart: the execution goes, and its target exits with [error].
+    // zh-CN: 不会到达 onStart 的启动: 移除执行, 其目标以 [error] 退出.
+    private fun dropPending(pending: PendingStart, notStarted: Runnable, error: Throwable?) {
+        if (!pendingStarts.remove(pending.target.executionId, pending)) return
+        synchronized(leaseLock) { releaseListenerLocked() }
+        runCatching { notStarted.run() }.onFailure { it.printStackTrace() }
+        pending.target.exitError = error
+        unregister(pending.target)
+    }
+
+    /**
+     * Stops the execution of [target] (DAP `terminate`, P1.7): one that started but did not reach onStart yet ends there.
+     * zh-CN: 停止 [target] 的执行 (DAP `terminate`, P1.7): 已启动但尚未到达 onStart 的执行在那里结束.
+     */
+    internal fun stopExecution(target: DebugTarget) {
+        val pending = pendingStarts[target.executionId]
+        if (pending != null && pending.target === target) {
+            pending.cancelled = true
+            if (pendingStarts[target.executionId] === pending) return
+        }
+        host.stop(target.executionId)
+    }
+
     internal fun register(target: DebugTarget) {
         targets.put(target.executionId, target)?.takeIf { it !== target }?.let { unregister(it) }
         listeners.forEach { it.onTargetRegistered(target) }
+        targetsLock.withLock { targetsChanged.signalAll() }
     }
 
     internal fun unregister(target: DebugTarget) {
@@ -79,11 +271,19 @@ class DebugCore internal constructor(private val host: DebugHost) {
     // zh-CN: 最后一个租约关闭时结束全部目标: 其 Context 在下次绑定时卸下调试器, 期间不再构造帧.
     private fun releaseLease() {
         synchronized(leaseLock) {
+            releaseListenerLocked()
             if (--leases > 0) return
             isEnabled = false
-            host.removeExecutionListener(executionListener)
         }
         targets.values.concurrentSnapshot().forEach { unregister(it) }
+    }
+
+    private fun retainListenerLocked() {
+        if (listenerRefs++ == 0) host.addExecutionListener(executionListener)
+    }
+
+    private fun releaseListenerLocked() {
+        if (--listenerRefs == 0) host.removeExecutionListener(executionListener)
     }
 
     private fun roles(engineThread: Thread): (Thread) -> DebugThreadRole {
@@ -103,6 +303,15 @@ class DebugCore internal constructor(private val host: DebugHost) {
         // Runs on the thread of the engine (the main thread for a UI script) before the main script.
         // zh-CN: 在引擎线程 (UI 脚本为主线程) 上于主脚本之前运行.
         override fun onStart(execution: ScriptExecution) {
+            val pending = pendingStarts.remove(execution.id)
+            if (pending != null) {
+                try {
+                    startPending(execution, pending)
+                } finally {
+                    synchronized(leaseLock) { releaseListenerLocked() }
+                }
+                return
+            }
             if (!isEnabled) return
             val engine = execution.engine as? RhinoJavaScriptEngine ?: return
             if (engine.debugTarget != null || engine.isDestroyed) return
@@ -118,6 +327,27 @@ class DebugCore internal constructor(private val host: DebugHost) {
             if (cx != null && cx === engine.context) target.install(cx)
         }
 
+        // A target registered at the start (P1.7) gets its engine here; one terminated meanwhile ends before the first line.
+        // zh-CN: 启动时登记的目标 (P1.7) 在此得到引擎; 期间被终止的执行在第一行之前结束.
+        private fun startPending(execution: ScriptExecution, pending: PendingStart) {
+            val target = pending.target
+            if (pending.cancelled) {
+                target.exitError = ScriptInterruptedException()
+                unregister(target)
+                throw ScriptInterruptedException()
+            }
+            val engine = execution.engine as? RhinoJavaScriptEngine
+            if (target.isClosed || engine == null || engine.isDestroyed || engine.debugTarget != null) {
+                unregister(target)
+                return
+            }
+            val thread = Thread.currentThread()
+            target.bind(roles(thread), if (pending.request.stopOnEntry) thread else null)
+            engine.debugTarget = target
+            val cx = Context.getCurrentContext()
+            if (cx != null && cx === engine.context) target.install(cx)
+        }
+
         override fun onSuccess(execution: ScriptExecution, result: Any?) = Unit
 
         override fun onException(execution: ScriptExecution, e: Throwable) {
@@ -126,11 +356,40 @@ class DebugCore internal constructor(private val host: DebugHost) {
 
     }
 
+    private class PendingStart(val target: DebugTarget, val request: DebugStartRequest) {
+        @Volatile
+        var cancelled = false
+    }
+
     companion object {
+
+        /** The default time "debug run" waits for a frontend (P1.7). zh-CN: "调试运行" 等待前端的默认时长 (P1.7). */
+        const val DEFAULT_WAIT_FOR_DEBUGGER_TIMEOUT_MS = 60_000L
+
+        /** The longest wait for a target or a frontend (P1.7, the contract). zh-CN: 等待目标或前端的最长时长 (P1.7, 与契约一致). */
+        const val MAX_TARGET_WAIT_MS = 600_000L
+
+        /** The default time the UI thread may stay stopped (P1.8, the contract). zh-CN: 主线程可停留的默认时长 (P1.8, 与契约一致). */
+        const val DEFAULT_UI_THREAD_PAUSE_TIMEOUT_MS = 60_000L
 
         /** The core of this process. zh-CN: 本进程的调试核心. */
         @JvmStatic
         val instance: DebugCore by lazy { DebugCore(ScriptEngineServiceHost) }
+
+        /**
+         * Starts [execution] (called by [ScriptEngineService] for every execution, P1.7): runs [start] at once unless the
+         * config carries a debugging request; that one goes to its core, which may hold the start and call [notStarted] when
+         * it never comes. Returns whether the execution counts as started.
+         * zh-CN: 启动 [execution] (由 [ScriptEngineService] 对每个执行调用, P1.7): 配置不带调试请求时立即运行 [start]; 带请求时交给其调试核心,
+         * 核心可能持有该启动, 并在最终没有启动时调用 [notStarted]. 返回执行是否算作已启动.
+         */
+        @JvmStatic
+        fun startExecution(execution: ScriptExecution, start: BooleanSupplier, notStarted: Runnable): Boolean {
+            val config: ExecutionConfig? = execution.config
+            val request = config?.debugRequest ?: return start.asBoolean
+            config.debugRequest = null
+            return request.core.gate(execution, request, start, notStarted)
+        }
 
         // The hooks below are called by the engine and the Context on every binding; with debugging off they read one field.
         // zh-CN: 以下钩子在每次绑定时由引擎与 Context 调用; 调试关闭时只读一个字段.
@@ -183,16 +442,32 @@ class DebugCore internal constructor(private val host: DebugHost) {
 
 }
 
-/** Where the core learns about executions (a fake one in JVM tests). zh-CN: 核心获知执行的来源 (JVM 测试中为替身). */
+/** Where the core learns about executions and starts them (a fake one in JVM tests). zh-CN: 核心获知并启动执行之处 (JVM 测试中为替身). */
 interface DebugHost {
 
     fun addExecutionListener(listener: ScriptExecutionListener)
 
     fun removeExecutionListener(listener: ScriptExecutionListener)
 
+    /** [DebugCore.engineOf] (P1.7). zh-CN: [DebugCore.engineOf] (P1.7). */
+    fun engineOf(program: DebugProgram): String = throw DebugException(DebugError.LAUNCH_FAILED)
+
+    /**
+     * Starts [program] with [request] in its config, after checking that it runs on Rhino ([DebugError.ENGINE_UNAVAILABLE]);
+     * returns the id of the execution (P1.7).
+     * zh-CN: 检查 [program] 运行在 Rhino 上 ([DebugError.ENGINE_UNAVAILABLE]) 之后, 以配置中带 [request] 的方式启动它; 返回执行 id (P1.7).
+     */
+    fun execute(program: DebugProgram, workingDirectory: String?, request: DebugStartRequest): Int = throw DebugException(DebugError.LAUNCH_FAILED)
+
+    /** Stops the execution [executionId] like the stop button of the task list (P1.7). zh-CN: 如同任务列表的停止按钮那样停止执行 [executionId] (P1.7). */
+    fun stop(executionId: Int) = Unit
+
 }
 
 internal object ScriptEngineServiceHost : DebugHost {
+
+    /** The name of the source of a text program without one. zh-CN: 未命名文本程序的源名. */
+    private const val TEXT_PROGRAM_NAME = "launch"
 
     override fun addExecutionListener(listener: ScriptExecutionListener) {
         ScriptEngineService.getInstance().registerGlobalScriptExecutionListener(listener)
@@ -201,5 +476,81 @@ internal object ScriptEngineServiceHost : DebugHost {
     override fun removeExecutionListener(listener: ScriptExecutionListener) {
         ScriptEngineService.getInstance().unregisterGlobalScriptExecutionListener(listener)
     }
+
+    override fun engineOf(program: DebugProgram): String = when (program) {
+        is DebugProgram.Project -> engineKey(ProjectLauncher(projectDir(program.path)).mainScriptEngineName)
+        else -> engineKey(launchOf(program, null).source.engineName)
+    }
+
+    override fun execute(program: DebugProgram, workingDirectory: String?, request: DebugStartRequest): Int {
+        val service = ScriptEngineService.getInstance() ?: throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: no script service")
+        if (program is DebugProgram.Project) {
+            val launcher = ProjectLauncher(projectDir(program.path))
+            return launcher.launch(service) { source, config ->
+                checkEngine(source)
+                config.debugRequest = request
+            }.id
+        }
+        val launch = launchOf(program, workingDirectory)
+        checkEngine(launch.source)
+        val config = launch.createExecutionConfig()
+        config.debugRequest = request
+        return service.execute(launch.source, config).id
+    }
+
+    override fun stop(executionId: Int) {
+        ScriptEngineService.getInstance()?.getScriptExecution(executionId)?.engine?.forceStop()
+    }
+
+    private fun launchOf(program: DebugProgram, workingDirectory: String?): ScriptLaunchSourceFactory.Launch = when (program) {
+        is DebugProgram.Text -> ScriptLaunchSourceFactory.createSourceLaunch(
+            StringScriptSource(program.name ?: TEXT_PROGRAM_NAME, program.content),
+            workingDirectory,
+        )
+        is DebugProgram.File -> {
+            val file = File(program.path)
+            if (!file.isFile || !file.canRead()) {
+                throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: no such file: ${program.path}")
+            }
+            val persisted = ScriptLaunchSourceFactory.capturePersistedLaunchContext(file.path)
+            ScriptLaunchSourceFactory.createPersistedPathLaunch(
+                path = file.path,
+                sourceKind = persisted.sourceKind,
+                projectRoot = persisted.projectRoot,
+                workingDirectory = workingDirectory,
+            )
+        }
+        is DebugProgram.Project -> throw IllegalArgumentException("project")
+    }
+
+    // A project directory, or the one of its project.json. zh-CN: 项目目录, 或其 project.json 所在目录.
+    private fun projectDir(path: String): String {
+        val file = File(path)
+        val dir = if (file.isFile && file.name == PROJECT_CONFIG_NAME) file.parentFile else file
+        if (dir == null || !dir.isDirectory || !File(dir, PROJECT_CONFIG_NAME).isFile) {
+            throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: no project: $path")
+        }
+        return dir.path
+    }
+
+    private fun checkEngine(source: ScriptSource) {
+        val engine = engineKey(source.engineName)
+        if (engine != DebugTarget.ENGINE_RHINO) {
+            throw DebugException(DebugError.ENGINE_UNAVAILABLE, "${DebugError.ENGINE_UNAVAILABLE.code}: $engine")
+        }
+    }
+
+    private const val PROJECT_CONFIG_NAME = "project.json"
+
+    /** The contract name of an engine of the host. zh-CN: 宿主引擎在契约中的名称. */
+    internal fun engineKey(engineName: String?): String = when (engineName) {
+        JavaScriptSource.ENGINE -> DebugTarget.ENGINE_RHINO
+        JavaScriptSource.ENGINE_NODEJS -> ENGINE_NODE
+        null, "" -> ENGINE_UNKNOWN
+        else -> engineName
+    }
+
+    private const val ENGINE_NODE = "node"
+    private const val ENGINE_UNKNOWN = "unknown"
 
 }

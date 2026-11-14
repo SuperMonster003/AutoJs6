@@ -2,6 +2,7 @@ package org.autojs.autojs.execution
 
 import android.os.Parcel
 import android.os.Parcelable
+import org.autojs.autojs.core.debug.DebugStartRequest
 import org.autojs.autojs.core.ui.UiContentHost
 import org.autojs.autojs.project.ScriptConfig
 import org.autojs.autojs.rhino.extension.IterableExtensions.toHashCode
@@ -35,6 +36,14 @@ data class ExecutionConfig(
      * zh-CN: 宿主持有: 替代 Activity 承载本次执行 `ui.layout` 内容的预览根容器 (3-Block Compose 路线图 P10.2); 不从脚本参数接受, 也不参与 Parcel.
      */
     var uiContentHost: UiContentHost? = null
+        internal set
+
+    /**
+     * Host-owned: the debugging request of this execution (3-Probe Debugger ROADMAP P1.7), taken by
+     * [org.autojs.autojs.core.debug.DebugCore.startExecution] when it starts. Never accepted from script arguments or parceled.
+     * zh-CN: 宿主持有: 本次执行的调试请求 (3-Probe Debugger ROADMAP P1.7), 启动时由 [org.autojs.autojs.core.debug.DebugCore.startExecution] 取走; 不从脚本参数接受, 也不参与 Parcel.
+     */
+    var debugRequest: DebugStartRequest? = null
         internal set
 
     val arguments: HashMap<String, Any>

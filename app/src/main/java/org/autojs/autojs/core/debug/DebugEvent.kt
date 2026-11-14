@@ -130,6 +130,15 @@ enum class DebugError(val code: String) {
 
     /** A source reference or name that is unknown, or whose text cannot be had (P1.6). zh-CN: 未知的源引用或源名, 或取不到其文本 (P1.6). */
     NO_SUCH_SOURCE("no_such_source"),
+
+    /** A launch that could not start: debugging is off, the program is missing, or the start failed (P1.7). zh-CN: 无法启动: 调试未开启, 程序不存在, 或启动失败 (P1.7). */
+    LAUNCH_FAILED("launch_failed"),
+
+    /** The program runs on an engine this core cannot debug, such as Node.js (P1.7). zh-CN: 程序运行在本核心无法调试的引擎上, 例如 Node.js (P1.7). */
+    ENGINE_UNAVAILABLE("engine_unavailable"),
+
+    /** The target cannot be attached to any more: it exited (P1.7). zh-CN: 目标已不可附加: 已退出 (P1.7). */
+    NOT_ATTACHABLE("not_attachable"),
 }
 
 class DebugException(val error: DebugError, message: String = error.code) : RuntimeException(message)

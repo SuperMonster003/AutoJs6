@@ -136,7 +136,7 @@ class DebugCoreTest {
         core.unregister(target)
         assertEquals(listOf(DebugEvent.TargetExited(3, null)), remote.events)
         assertEquals(DebugError.NO_SUCH_TARGET, assertThrows(DebugException::class.java) { core.attach(3, remote) }.error)
-        assertEquals(DebugError.NO_SUCH_TARGET, assertThrows(DebugException::class.java) { target.attach(remote) }.error)
+        assertEquals(DebugError.NOT_ATTACHABLE, assertThrows(DebugException::class.java) { target.attach(remote) }.error)
     }
 
     @Test

@@ -116,7 +116,7 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
         role = role,
         state = when {
             stopped -> DebugThreadState.STOPPED
-            pending != null -> DebugThreadState.RUNNING_BLOCKED
+            pending != null && pending != PendingStop.ENTRY -> DebugThreadState.RUNNING_BLOCKED
             else -> DebugThreadState.RUNNING
         },
         stopReason = if (stopped) stopReason else null,
@@ -132,6 +132,12 @@ internal enum class PendingStop {
 
     /** Another thread stopped in the "pause all" mode: stops without an event. zh-CN: "全部暂停" 模式下另一线程已停下: 停下但不发事件. */
     FOLLOW,
+
+    /**
+     * stopOnEntry of a launch (P1.7): stops with [StopReason.ENTRY] at the first line of user code, passing over internal sources.
+     * zh-CN: 启动的 stopOnEntry (P1.7): 在第一行用户代码处以 [StopReason.ENTRY] 停下, 越过内部源.
+     */
+    ENTRY,
 }
 
 /**

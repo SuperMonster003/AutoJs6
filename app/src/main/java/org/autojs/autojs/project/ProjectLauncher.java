@@ -8,6 +8,7 @@ import org.autojs.autojs.engine.NodeProjectRunner;
 import org.autojs.autojs.engine.NodeProjectLaunchDiagnostics;
 import org.autojs.autojs.engine.ScriptEngineService;
 import org.autojs.autojs.execution.ExecutionConfig;
+import org.autojs.autojs.execution.ScriptExecution;
 import org.autojs.autojs.model.script.Scripts;
 import org.autojs.autojs.script.NodeProjectLaunchDescriptor;
 import org.autojs.autojs.script.NodeProjectLaunchSource;
@@ -15,9 +16,11 @@ import org.autojs.autojs.script.NodeProjectLaunchOptions;
 import org.autojs.autojs.script.PythonProjectLaunchAdmission;
 import org.autojs.autojs.script.PythonProjectLaunchPolicy;
 import org.autojs.autojs.script.ScriptLaunchSourceFactory;
+import org.autojs.autojs.script.ScriptSource;
 import org.autojs.autojs6.R;
 
 import java.io.File;
+import java.util.function.BiConsumer;
 
 public class ProjectLauncher {
 
@@ -83,14 +86,37 @@ public class ProjectLauncher {
     }
 
     public void launch(ScriptEngineService service) {
-        launch(service, null);
+        launch(service, null, null);
     }
 
     public void launchInteractive(ScriptEngineService service, @NonNull Context context) {
-        launch(service, context);
+        launch(service, context, null);
     }
 
-    private void launch(ScriptEngineService service, @Nullable Context interactiveContext) {
+    /**
+     * Launches the main script after [prepare] has seen its source and config, which it may change or reject by throwing
+     * (3-Probe Debugger ROADMAP P1.7); returns the execution.
+     * zh-CN: 在 [prepare] 检查过主脚本的源与配置 (可修改, 也可抛出异常拒绝) 之后启动它 (3-Probe Debugger ROADMAP P1.7); 返回执行.
+     */
+    @NonNull
+    public ScriptExecution launch(ScriptEngineService service, @NonNull BiConsumer<ScriptSource, ExecutionConfig> prepare) {
+        return launch(service, null, prepare);
+    }
+
+    /** The engine name of the source of the main script (3-Probe Debugger ROADMAP P1.7). zh-CN: 主脚本源的引擎名 (3-Probe Debugger ROADMAP P1.7). */
+    @NonNull
+    public String getMainScriptEngineName() {
+        if (!mMainScriptFile.exists()) {
+            throw new IllegalStateException("main script does not exist: " + mMainScriptFile.getAbsolutePath());
+        }
+        return createMainScriptLaunch().getSource().getEngineName();
+    }
+
+    private ScriptExecution launch(
+            ScriptEngineService service,
+            @Nullable Context interactiveContext,
+            @Nullable BiConsumer<ScriptSource, ExecutionConfig> prepare
+    ) {
         if (!mMainScriptFile.exists()) {
             throw new RuntimeException(service.getLanguageContext().getString(R.string.error_project_main_script_file_with_abs_path_does_not_exist, mMainScriptFile.getAbsolutePath()));
         }
@@ -102,7 +128,10 @@ public class ProjectLauncher {
         if (mPythonProjectAdmission != null && interactiveContext != null) {
             Scripts.authorizeInteractivePythonExecution(config, interactiveContext);
         }
-        service.execute(launch.getSource(), config);
+        if (prepare != null) {
+            prepare.accept(launch.getSource(), config);
+        }
+        return service.execute(launch.getSource(), config);
     }
 
     @NonNull
