@@ -53,7 +53,7 @@ class DevPluginRequestHandler(private val context: Context) {
         val params = data.get("params")?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
         executor.execute {
             try {
-                val result = dispatch(method, params)
+                val result = dispatch(socket, method, params)
                 socket.writeResponse(id, result)
             } catch (e: Throwable) {
                 Log.w(TAG, "request \"$method\" failed: ${e.message}")
@@ -62,7 +62,7 @@ class DevPluginRequestHandler(private val context: Context) {
         }
     }
 
-    private fun dispatch(method: String, params: JsonObject): JsonElement = when (method) {
+    private fun dispatch(socket: JsonSocket, method: String, params: JsonObject): JsonElement = when (method) {
         "sys.info" -> sysInfo()
         "fs.roots" -> roots()
         "fs.list" -> list(requireFile(params, "path"), params.optBoolean("hash", false))
@@ -81,6 +81,9 @@ class DevPluginRequestHandler(private val context: Context) {
         "fs.delete" -> delete(requireFile(params, "path"), params.optBoolean("recursive", false))
         "fs.rename" -> rename(requireFile(params, "path"), requireFile(params, "newPath"), params.optBoolean("overwrite", false))
         "script.run" -> runScript(requireFile(params, "path"))
+        // 3-Probe Debugger (P2.4): the state of the debug service, and starting it. zh-CN: 调试服务的状态与开启.
+        "debug.info" -> DevDebugConnections.info(context, socket)
+        "debug.start" -> DevDebugConnections.start(context, socket)
         else -> throw IllegalArgumentException("Unknown method: $method")
     }
 

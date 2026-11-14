@@ -210,7 +210,9 @@ its existing connection instead of the DAP port (roadmap D11, T18). The host alr
 authenticated that connection, so a tunnel needs no pairing or token. The host opens a tunnel
 with an `open` frame; both sides then exchange `message` frames in order; either side ends it
 with `close`. A DAP message longer than `MAX_TUNNEL_FRAME_BYTES` is split into consecutive
-`message` frames with `tunnelMore = true` on every part but the last.
+`message` frames with `tunnelMore = true` on every part but the last. The host sends parts of at most
+64 KiB of UTF-8 (Q103 = A); the development connection side is described in
+"Development Connection Tunnel".
 
 | DebugAdapterContract | Value | Meaning |
 |---|---|---|
@@ -738,6 +740,83 @@ continues.
   falls back to a normal run. Node.js targets are not driven through the broker:
   `target.attach` answers `not_attachable`, and `target.terminate` stops the execution.
 
+## Development Connection Tunnel
+
+The AutoJs6 side of the tunnel and of the debug requests on the development connection
+(roadmap P2.4, T18, T105, T106). The editor side of the same messages (VSCode extension, later
+the JetBrains plugin) is written down in `AutoJs6-VSCode-Extension/protocol.md` (roadmap P5.5);
+the two documents refer to each other, and this section is the reference for the host.
+
+- Feature: a host that can reach 3-Probe Debugger adds `dap` to `features` in its protocol v2
+  `hello`. Packaged apps never announce it; they answer `debug.info` with `supported: false`,
+  `debug.start` with a `not_supported` error and every `dap` frame with a `close` frame carrying
+  `not_supported`.
+- Requests use the usual `request` / `response` messages. A failed request answers
+  `{"ok": false, "error": "<code>: <message>"}`; the code is a `reason` below, `timeout`, or the
+  `statusLastErrorCode` of the plugin.
+
+| Request | Result |
+|---|---|
+| `debug.info` | `{supported, autoStart, available, reason?, pluginVersion?, pluginVersionCode?, state, dapPort?, relayPort?, lastErrorCode?, lastError?, tunnel}` |
+| `debug.start` | Starts the debug service as the user's own start (it is remembered and turns the drawer switch on, like the switch itself) and answers the `debug.info` result once the listener runs; waits at most 15 s, then fails with `timeout` |
+
+| Field | Meaning |
+|---|---|
+| `supported` | false in packaged apps; then `available` is false and `reason` is `not_supported` |
+| `autoStart` | The setting "start the debug service on connection" (`key_debug_adapter_auto_start`, default on) |
+| `available` | 3-Probe Debugger is installed, enabled, activated, authorized and compatible |
+| `reason` | Why it is not available: `not_installed`, `application_disabled`, `activation_required`, `plugin_disabled`, `authorization_required`, `incompatible`, `unavailable` |
+| `pluginVersion`, `pluginVersionCode` | The installed plugin version, when installed |
+| `state` | `statusState` of the plugin (`stopped`, `starting`, `running`, `stopping`, `failed`) |
+| `dapPort`, `relayPort` | The bound ports, only while `state` is `running` |
+| `lastErrorCode`, `lastError` | `statusLastErrorCode` / `statusLastError` of the plugin |
+| `tunnel` | This connection has an open tunnel |
+
+Tunnel frames travel as `{"type": "dap", "data": {"kind": "open" | "message" | "close",
+"clientName"?, "payload"?, "errorCode"?, "errorMessage"?}}`:
+
+- `open` (editor -> host): starts the tunnel of this connection, that is one DAP session of the
+  plugin. `clientName` is optional (default: the name from the connection's `hello`) and is cut
+  to `MAX_CLIENT_NAME_BYTES` of UTF-8. A connection carries at most one tunnel: a second `open`
+  closes the previous session in the plugin and starts a new one. A frame before the handshake
+  is answered with `close` and `handshake_required`; an `open` while the listener does not run
+  with `close` and `not_running` (start it with `debug.start` first, or rely on the automatic
+  start below).
+- `message` (both directions): `payload` is the text of one whole DAP message, the JSON body
+  without the `Content-Length` header. Towards the plugin the host cuts it into `message` frames
+  of at most 64 KiB of UTF-8 each, never inside a surrogate pair, with `tunnelMore` on every part
+  but the last (Q103 = A: a Bundle carries strings as UTF-16, so a part at
+  `MAX_TUNNEL_FRAME_BYTES` would not fit into one Binder transaction). The plugin's parts (also at
+  most 64 KiB) are joined before the host writes the frame. A message above 16 MiB of UTF-8 in
+  either direction ends the tunnel on both sides with `message_too_large`.
+- `close` (both directions): the editor's `close` is not answered. A `close` from the host
+  carries `errorCode` / `errorMessage` when the tunnel ended by an error; the plugin's own codes
+  (for example `too_many_sessions`, since a tunnel counts towards `MAX_SESSIONS`, or `internal`)
+  pass through unchanged. Each tunnel ends with at most one `close` towards the editor.
+
+| Code | Meaning |
+|---|---|
+| `not_running` | The listener is not running (on `open`), or it left `running` while the tunnel was open |
+| `not_open` | A `message` on a connection without a tunnel |
+| `message_too_large` | A DAP message above 16 MiB of UTF-8 |
+| `invalid_frame` | An unknown `kind`, or a `message` without `payload` |
+| `not_supported` | The build has no remote debugging (packaged apps) |
+| `handshake_required` | A `dap` frame before the connection completed its handshake |
+| `internal` | A frame could not be handed to the plugin |
+
+Lifetime and automatic start:
+
+- A connection that drops closes its tunnel in the plugin. The listener leaving `running` closes
+  every tunnel towards its connection with `not_running`; the plugin ends the DAP sessions on its
+  side by itself.
+- When a connection completes its handshake, the setting `key_debug_adapter_auto_start` is on,
+  the plugin is available and the user has not stopped the service with the drawer switch, the
+  host holds the listener for that connection (start reason `dev_connection`, roadmap T19). The
+  hold ends with the connection; the last hold closes the listener with `host_shutdown`, which is
+  not remembered as a user stop. Nothing is shown when the plugin is missing.
+- `debug.start` is not tied to the connection: the service keeps running after it drops, until
+  the user turns the drawer switch off.
+
 ## Data Breakpoint Slot
 
 Version 1 reserves `breakpoints.dataInfo`, `breakpoints.setData`, feature `data_breakpoints`,
@@ -762,7 +841,8 @@ stop reason `data_breakpoint`, the fields `dataId`, `accessType`, `accessTypes` 
   next `openServer` with a new broker sets it back to true.
 - `destroy(reason)`: the broker detaches every session, answers outstanding and later requests
   with `broker_destroyed`, and drops its sink.
-- A development connection that drops closes its tunnels with `close` frames in both directions.
+- A development connection that drops closes its tunnel in the plugin with a `close` frame
+  (see "Development Connection Tunnel").
 - Security (roadmap T24): the plugin compares tokens in constant time, handles no DAP request of
   an unpaired LAN client before the phone confirms, rate-limits failures, and neither side writes
   evaluation input, variable values or script sources to ordinary logs.

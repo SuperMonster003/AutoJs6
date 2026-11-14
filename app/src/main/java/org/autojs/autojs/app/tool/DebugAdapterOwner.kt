@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import android.util.Log
+import androidx.annotation.WorkerThread
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -15,16 +16,22 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.RemoteDebugEntry
 import org.autojs.autojs.core.plugin.center.PluginStateChangeRegistry
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
+import org.autojs.autojs.pluginclient.DebugTunnelFrame
+import org.autojs.autojs.pluginclient.DevDebugTunnels
 import org.autojs.plugin.debug.adapter.api.DebugAdapterCapabilityKeys
 import org.autojs.plugin.debug.adapter.api.DebugAdapterIds
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.EmptyCoroutineContext
 import org.autojs.plugin.debug.adapter.api.DebugAdapterContract as C
@@ -75,9 +82,28 @@ class DebugAdapterOwner private constructor(context: Context) {
         get() = MiscStateKeys.DEBUG_ADAPTER_NORMALLY_CLOSED.get()
         set(value) { MiscStateKeys.DEBUG_ADAPTER_NORMALLY_CLOSED.set(value) }
 
+    // Tunnel frames reach the plugin one at a time in order: sendTunnelFrame is a synchronous Binder call (P2.4).
+    // zh-CN: 隧道帧逐个按序发给插件: sendTunnelFrame 是同步 Binder 调用 (P2.4).
+    private val tunnelSender = Executors.newSingleThreadExecutor { Thread(it, "DebugTunnelSender").apply { isDaemon = true } }
+    private val tunnelBacklog = AtomicLong()
+
+    /** The development connection tunnels (P2.4, T105). zh-CN: 开发连接隧道 (P2.4, T105). */
+    val tunnels = DevDebugTunnels(object : DevDebugTunnels.PluginSide {
+        override fun send(frame: DebugTunnelFrame) = sendTunnelFrame(frame)
+    })
+
     private val controller: RemoteDebugEntry.Controller? = RemoteDebugEntry.newController(this.context, object : RemoteDebugEntry.Listener {
-        override fun onStatus(status: Bundle) = onControllerStatus(StatusView.of(status))
+        override fun onStatus(status: Bundle) {
+            val view = StatusView.of(status)
+            tunnels.onListenerState(view.state == C.STATE_RUNNING, listOfNotNull(view.lastErrorCode, view.lastError).joinToString(": ").ifEmpty { null })
+            onControllerStatus(view)
+        }
+
         override fun onEvent(event: Bundle) = Unit
+
+        override fun onTunnelFrame(frame: Bundle) {
+            tunnelFrameOf(frame)?.let { tunnels.onPluginFrame(it) }
+        }
     })
 
     /** Whether this build has the debug service at all (not a packaged app). zh-CN: 本构建是否有调试服务 (不是打包应用). */
@@ -258,8 +284,89 @@ class DebugAdapterOwner private constructor(context: Context) {
 
     private fun userConfig() = Bundle().apply { putString(C.KEY_SERVER_CONFIG_START_REASON, C.START_REASON_USER) }
 
+    /** The current listener status Bundle, or null in packaged apps. zh-CN: 当前的监听状态 Bundle, 打包应用中为 null. */
+    fun status(): Bundle? = controller?.status()
+
+    /**
+     * The automatic start of a development connection (T19, T106): holds the listener for the connection when the plugin is
+     * available and the user has not stopped it (T97); null when nothing was started. Blocking, off the main thread.
+     * zh-CN: 开发连接的自动开启 (T19, T106): 插件可用且用户未停止它 (T97) 时为该连接持有监听; 未开启时为 null. 阻塞调用, 不在主线程.
+     */
+    @WorkerThread
+    fun acquireForDevConnection(): AutoCloseable? {
+        val controller = controller ?: return null
+        val inspection = runCatching { DebugAdapterInspector.inspect(context) }.getOrNull() ?: return null
+        if (inspection.state != DebugAdapterUiState.AVAILABLE) return null
+        val userStopped = runCatching { runBlocking { controller.capabilities() }.getBoolean(DebugAdapterCapabilityKeys.USER_STOPPED, true) }
+            .onFailure { Log.w(TAG, "the debug service capabilities could not be read: ${it.message}") }
+            .getOrNull() ?: return null
+        if (userStopped) return null
+        return controller.acquire(C.START_REASON_DEV_CONNECTION)
+    }
+
+    /**
+     * `debug.start` of a development connection (T106): a start as the user's own (the drawer switch turns on and stays on
+     * after the connection; a user stop recorded by the plugin does not block it), waiting up to [timeoutMillis] for the
+     * listener. Returns the state it reached; blocking, off the main thread.
+     * zh-CN: 开发连接的 `debug.start` (T106): 按用户本人的开启处理 (抽屉开关打开, 连接结束后保持; 插件记录的用户停止不阻止它), 至多等待
+     * [timeoutMillis] 直到监听就绪. 返回达到的状态; 阻塞调用, 不在主线程.
+     */
+    @WorkerThread
+    fun startForRequest(timeoutMillis: Long): DebugAdapterToolState = runBlocking {
+        // A listener a hold opened is adopted (T102). zh-CN: 由持有打开的监听被接管 (T102).
+        withContext(Dispatchers.Main) { connect(automatic = false) }
+        withTimeoutOrNull(timeoutMillis) {
+            state.first { it.state !in setOf(DebugAdapterUiState.CHECKING, DebugAdapterUiState.STARTING, DebugAdapterUiState.STOPPING) }
+        } ?: mutableState.value
+    }
+
+    private fun sendTunnelFrame(frame: DebugTunnelFrame) {
+        val controller = controller ?: return tunnels.onPluginSendFailed(frame.tunnelId, DevDebugTunnels.ERROR_NOT_SUPPORTED, RemoteDebugEntry.UNSUPPORTED_MESSAGE)
+        val size = frame.payload?.length?.toLong() ?: 0L
+        if (tunnelBacklog.addAndGet(size) > MAX_TUNNEL_BACKLOG_CHARS) {
+            tunnelBacklog.addAndGet(-size)
+            return tunnels.onPluginSendFailed(frame.tunnelId, C.ERROR_INTERNAL, "too much DAP data is waiting for 3-Probe Debugger")
+        }
+        tunnelSender.execute {
+            try {
+                runBlocking { controller.sendTunnelFrame(tunnelBundleOf(frame)) }
+            } catch (e: Exception) {
+                Log.w(TAG, "a tunnel frame could not be sent: ${e.message}")
+                val code = if (controller.isOpen) C.ERROR_INTERNAL else DevDebugTunnels.ERROR_NOT_RUNNING
+                tunnels.onPluginSendFailed(frame.tunnelId, code, e.message ?: e.javaClass.name)
+            } finally {
+                tunnelBacklog.addAndGet(-size)
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "DebugAdapterOwner"
+
+        // Characters of tunnel payloads waiting for the plugin, as the plugin's 24 MiB backlog (T113).
+        // zh-CN: 等待发给插件的隧道负载字符数, 对应插件的 24 MiB 积压上限 (T113).
+        private const val MAX_TUNNEL_BACKLOG_CHARS = 24L * 1024 * 1024
+
+        private fun tunnelBundleOf(frame: DebugTunnelFrame) = Bundle().apply {
+            putLong(C.KEY_TUNNEL_ID, frame.tunnelId)
+            putString(C.KEY_TUNNEL_FRAME_KIND, frame.kind)
+            frame.payload?.let { putString(C.KEY_TUNNEL_PAYLOAD, it) }
+            if (frame.kind == C.TUNNEL_FRAME_MESSAGE) putBoolean(C.KEY_TUNNEL_MORE, frame.more)
+            frame.clientName?.let { putString(C.KEY_TUNNEL_CLIENT_NAME, it) }
+        }
+
+        private fun tunnelFrameOf(bundle: Bundle): DebugTunnelFrame? {
+            if (!bundle.containsKey(C.KEY_TUNNEL_ID)) return null
+            val kind = bundle.getString(C.KEY_TUNNEL_FRAME_KIND) ?: return null
+            return DebugTunnelFrame(
+                tunnelId = bundle.getLong(C.KEY_TUNNEL_ID),
+                kind = kind,
+                payload = bundle.getString(C.KEY_TUNNEL_PAYLOAD),
+                more = bundle.getBoolean(C.KEY_TUNNEL_MORE, false),
+                errorCode = bundle.getString(C.KEY_ERROR_CODE),
+                errorMessage = bundle.getString(C.KEY_ERROR_MESSAGE),
+            )
+        }
 
         @Volatile private var instance: DebugAdapterOwner? = null
 

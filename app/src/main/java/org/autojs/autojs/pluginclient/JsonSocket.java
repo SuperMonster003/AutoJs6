@@ -54,7 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-abstract public class JsonSocket extends Socket {
+abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer {
 
     public static final int HEADER_SIZE = 8;
     public static final int HANDSHAKE_TIMEOUT = 6400;
@@ -92,6 +92,8 @@ abstract public class JsonSocket extends Socket {
     public static final String TYPE_REQUEST = DevPluginService.TYPE_REQUEST;
     public static final String TYPE_RESPONSE = DevPluginService.TYPE_RESPONSE;
     public static final String TYPE_BYE = DevPluginService.TYPE_BYE;
+    /** A 3-Probe Debugger tunnel frame (P2.4, docs/dev/debug-adapter-protocol-v1.md). zh-CN: 3-Probe Debugger 隧道帧 (P2.4). */
+    public static final String TYPE_DAP = DevPluginService.TYPE_DAP;
 
     /** `bye` reason: the person explicitly disconnected; the peer must not reconnect automatically. zh-CN: 用户显式断开, 对端不得自动重连. */
     public static final String BYE_REASON_USER = "user";
@@ -317,6 +319,11 @@ abstract public class JsonSocket extends Socket {
         for (String feature : FEATURES) {
             array.add(feature);
         }
+        // DAP tunnels and debug requests when this build has remote debugging (not in packaged apps).
+        // zh-CN: 本构建有远程调试时 (打包应用没有) 声明 DAP 隧道与调试请求.
+        if (DevDebugConnections.isSupported()) {
+            array.add(DevDebugConnections.FEATURE_DAP);
+        }
         return array;
     }
 
@@ -493,6 +500,9 @@ abstract public class JsonSocket extends Socket {
                 return true;
             case TYPE_RESPONSE:
                 return true;
+            case TYPE_DAP:
+                DevDebugConnections.onDapFrame(mContext, this, message);
+                return true;
             case TYPE_BYE: {
                 JsonElement data = message.get("data");
                 String reason = data != null && data.isJsonObject() ? optString(data.getAsJsonObject(), "reason") : null;
@@ -569,6 +579,36 @@ abstract public class JsonSocket extends Socket {
         writeEnvelope(type, null, data);
     }
 
+    /**
+     * Write a `dap` tunnel frame (P2.4); debug logs carry its kind and size, never the DAP message.
+     * zh-CN: 写入 `dap` 隧道帧 (P2.4); 调试日志只记录种类与大小, 不记录 DAP 消息.
+     */
+    @AnyThread
+    @Override
+    public void writeDapFrame(@NonNull DevDapFrame frame) {
+        JsonObject data = new JsonObject();
+        data.addProperty("kind", frame.getKind());
+        if (frame.getPayload() != null) {
+            data.addProperty("payload", frame.getPayload());
+        }
+        if (frame.getErrorCode() != null) {
+            data.addProperty("errorCode", frame.getErrorCode());
+        }
+        if (frame.getErrorMessage() != null) {
+            data.addProperty("errorMessage", frame.getErrorMessage());
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("type", TYPE_DAP);
+        json.add("data", data);
+        writeMessage(json, false);
+    }
+
+    @Nullable
+    @Override
+    public String dapPeerName() {
+        return getPeerName();
+    }
+
     private void writeEnvelope(String type, @Nullable JsonElement id, JsonObject data) {
         JsonObject json = new JsonObject();
         if (id != null) {
@@ -585,9 +625,13 @@ abstract public class JsonSocket extends Socket {
      * zh-CN: 将 JSON 帧放入本连接的写入队列, 不阻塞调用方.
      */
     private void writeMessage(JsonElement element) {
+        writeMessage(element, true);
+    }
+
+    private void writeMessage(JsonElement element, boolean logContent) {
         String json = element.toString();
         if (BuildConfig.DEBUG) {
-            Log.d(TAG, "writeMessage: length = " + json.length() + ", json = " + abbreviate(json));
+            Log.d(TAG, "writeMessage: length = " + json.length() + (logContent ? ", json = " + abbreviate(json) : ""));
         }
         byte[] payload = getJsonBytes(json);
         try {
@@ -638,6 +682,8 @@ abstract public class JsonSocket extends Socket {
     protected void releaseResources() {
         stopHeartbeat();
         mWriteExecutor.shutdownNow();
+        // The connection's debug tunnel and automatic start end with it (P2.4). zh-CN: 连接的调试隧道与自动开启随之结束 (P2.4).
+        DevDebugConnections.onConnectionClosed(mContext, this);
     }
 
     public void monitorMessage(Socket socket, JsonSocket jsonSocket) {

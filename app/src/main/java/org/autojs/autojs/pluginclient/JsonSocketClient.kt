@@ -239,6 +239,7 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
                     host?.let { service.clientConnectionIpAddress.onNext(it) }
                     service.isClientSocketNormallyClosed = false
                     setStateConnected()
+                    DevDebugConnections.onHandshake(ctx, this)
                     return
                 }
                 isExtensionVersionCheckFailed = true
@@ -333,7 +334,7 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
                     onPeerHello(obj)
                     onHello(obj)
                 }
-                TYPE_PING, TYPE_PONG, TYPE_REQUEST, TYPE_RESPONSE, TYPE_BYE -> handleProtocolMessage(type, obj)
+                TYPE_PING, TYPE_PONG, TYPE_REQUEST, TYPE_RESPONSE, TYPE_BYE, TYPE_DAP -> handleProtocolMessage(type, obj)
                 TYPE_BYTES_COMMAND -> {
                     val md5 = obj["md5"].asString
                     val bytes = sBytes.remove(md5)

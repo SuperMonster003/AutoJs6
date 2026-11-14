@@ -87,7 +87,7 @@ class JsonSocketServer @JvmOverloads constructor(service: DevPluginService?, por
                     setStateConnected()
                     service.onServerClientHello(this)
                 }
-                TYPE_PING, TYPE_PONG, TYPE_REQUEST, TYPE_RESPONSE, TYPE_BYE -> handleProtocolMessage(type, obj)
+                TYPE_PING, TYPE_PONG, TYPE_REQUEST, TYPE_RESPONSE, TYPE_BYE, TYPE_DAP -> handleProtocolMessage(type, obj)
                 TYPE_BYTES_COMMAND -> {
                     val md5 = obj["md5"].asString
                     val bytes = sBytes.remove(md5)

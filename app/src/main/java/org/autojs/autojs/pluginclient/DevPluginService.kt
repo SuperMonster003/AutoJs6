@@ -481,6 +481,7 @@ class DevPluginService(val context: Context) {
         if (ConnectionKeys.SERVER_MODE_NOTIFY_CONNECTION_CHANGES.get()) {
             ViewUtils.showToast(context, context.getString(R.string.text_vscode_connected_format, describeClient(conn)))
         }
+        DevDebugConnections.onHandshake(context, conn)
     }
 
     private fun describeClient(conn: JsonSocketServer): String {
@@ -511,6 +512,7 @@ class DevPluginService(val context: Context) {
         const val TYPE_REQUEST = "request"
         const val TYPE_RESPONSE = "response"
         const val TYPE_BYE = "bye"
+        const val TYPE_DAP = "dap"
 
         /**
          * `host to token` captured from the last scanned QR code; consumed by the next connection to that host so
