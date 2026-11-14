@@ -12,7 +12,8 @@ then prints one line per check: PASS / FAIL / SKIP with the key value.
   fails with PLUGIN_UNAVAILABLE and a hint, while unknown keys and an unsupported rule fail with INVALID_OPTIONS /
   INVALID_RULE before the plugin is looked up.
 - samples: every sample compiles; the three plugin samples run and write { code: 'PLUGIN_UNAVAILABLE' } when the
-  plugin is missing (the summary as written when it is installed).
+  plugin is missing (the summary as written when it is installed). sampleChallenge runs the dismiss challenge
+  sample the same way (PLUGIN_INCOMPATIBLE with plugin 1.2.0 and earlier) and removes the alarm it created.
 - system (skipped with --no-system): option errors (INVALID_OPTIONS) and NO_HANDLER for a package without a clock
   activity; handlers(); the system clock sample runs with a unique label at now + --lead-minutes, next() reads the
   alarm back (trigger time within 60 s); dismissAlarm (search mode --dismiss-mode) is accepted, and dismissEffect
@@ -32,6 +33,7 @@ zh-CN: 在设备上检查宿主模块 alarms 与 alarms.system (3-Chime Alarm �
 - unavailable (仅当未安装 3-Chime Alarm): isAvailable() 为 false, 选项正确的 add 以 PLUGIN_UNAVAILABLE 失败且带 hint, 未知键与不支持的规则则在查找插件之前
   以 INVALID_OPTIONS / INVALID_RULE 失败.
 - samples: 每个样例都能编译; 三个需要插件的样例运行后写出 { code: 'PLUGIN_UNAVAILABLE' } (已安装插件时为其写出的摘要).
+  sampleChallenge 以同样方式运行关闭挑战样例 (插件 1.2.0 及更早版本上为 PLUGIN_INCOMPATIBLE), 并删除它建的闹钟.
 - system (--no-system 跳过): 选项错误 (INVALID_OPTIONS) 与无时钟界面的包 (NO_HANDLER); handlers(); 以唯一标签与 now + --lead-minutes 运行系统时钟样例,
   next() 读回 (触发时刻相差 60 s 以内); dismissAlarm (搜索模式 --dismiss-mode) 被接收, dismissEffect 检查 next() 不再是它 (时钟应用保留闹钟时
   记 WARN 而非 FAIL, 那是时钟应用自身的行为). --package 把 setAlarm / dismissAlarm 发给指定的时钟应用, 不交给系统解析. 时钟应用可能要求确认,
@@ -55,6 +57,7 @@ LOG_TAIL = 50000
 SAMPLES = pathlib.Path(__file__).resolve().parents[2] / "app" / "src" / "main" / "assets-app" / "sample" / "3-Chime Alarm"
 PLUGIN_SAMPLES = ["工作日起床闹钟 [v6.8.1+].js", "每月最后一个周五 [v6.8.1+].js", "轮班每 3 天 [v6.8.1+].js"]
 SYSTEM_SAMPLE = "系统时钟闹钟 [v6.8.1+].js"
+CHALLENGE_SAMPLE = "拔下充电器才能关闭 [v6.8.1+].js"
 
 SCRIPT = r"""
 var MARK = 'AJ6ALARMS';
@@ -149,7 +152,7 @@ if (PLUGIN_INSTALLED) {
 check('compile', function () {
     var names = files.listDir(files.join(DIR, 'samples'));
     names.forEach(function (name) { new Function(files.read(files.join(DIR, 'samples', name))); });
-    assert(names.length === 5, 'samples: ' + names.length);
+    assert(names.length === 6, 'samples: ' + names.length);
     return names.length + ' samples';
 });
 
@@ -160,6 +163,18 @@ PLUGIN_SAMPLES.forEach(function (name, i) {
         assert(summary.code === 'PLUGIN_UNAVAILABLE', 'summary ' + JSON.stringify(summary).slice(0, 160));
         return 'PLUGIN_UNAVAILABLE';
     });
+});
+
+/* The challenge sample creates a daily alarm only a script can dismiss: remove it so the device keeps no such alarm. */
+/* zh-CN: 挑战样例建的每日闹钟只能由脚本关闭: 删除它, 设备上不留这样的闹钟. */
+check('sampleChallenge', function () {
+    var summary = runSample(CHALLENGE_SAMPLE, {});
+    if (!PLUGIN_INSTALLED) {
+        assert(summary.code === 'PLUGIN_UNAVAILABLE', 'summary ' + JSON.stringify(summary).slice(0, 160));
+        return 'PLUGIN_UNAVAILABLE';
+    }
+    var removed = summary.id ? alarms.remove(summary.id) : null;
+    return JSON.stringify(summary).slice(0, 160) + (removed === null ? '' : ' removed=' + removed);
 });
 
 if (!SYSTEM) {
@@ -339,10 +354,12 @@ def main():
     installed = bool(adb(args.serial, "shell", "pm", "path", CHIME_PACKAGE).stdout.strip())
     label = "chime-check-%04d" % random.randrange(10000)
     flags = "var DIR = %s; var PLUGIN_INSTALLED = %s; var SYSTEM = %s; var LEAD_MINUTES = %d; var DISMISS_MODE = %s; " \
-            "var LABEL = %s; var PLUGIN_SAMPLES = [%s]; var SYSTEM_SAMPLE = %s; var PACKAGE_NAME = %s;" % (
+            "var LABEL = %s; var PLUGIN_SAMPLES = [%s]; var SYSTEM_SAMPLE = %s; var CHALLENGE_SAMPLE = %s; " \
+            "var PACKAGE_NAME = %s;" % (
                 js_string(DEVICE_DIR), "true" if installed else "false", "false" if args.no_system else "true",
                 args.lead_minutes, js_string(args.dismiss_mode), js_string(label),
-                ", ".join(js_string(name) for name in PLUGIN_SAMPLES), js_string(SYSTEM_SAMPLE), js_string(args.package))
+                ", ".join(js_string(name) for name in PLUGIN_SAMPLES), js_string(SYSTEM_SAMPLE),
+                js_string(CHALLENGE_SAMPLE), js_string(args.package))
     local = pathlib.Path(__file__).resolve().parent / "device_alarms_check.generated.js"
     local.write_text(flags + chr(10) + SCRIPT, encoding="utf-8")
     remote = DEVICE_DIR + "/check.js"
