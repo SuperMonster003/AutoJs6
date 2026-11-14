@@ -422,8 +422,9 @@ class DebugAdapterSessionController(
 
         /**
          * The broker of the real debug core, callable only by [callerUid] (the installed plugin's UID; the conformance test
-         * passes its fixture's). Node.js launches arrive with P2.6.
-         * zh-CN: 真实调试核心的 broker, 只允许 [callerUid] 调用 (已安装插件的 UID; 一致性测试传入其测试夹具的 UID). Node.js 启动随 P2.6 接入.
+         * passes its fixture's). Node.js launches go through [BridgeDebugNodeLauncher] (P2.6).
+         * zh-CN: 真实调试核心的 broker, 只允许 [callerUid] 调用 (已安装插件的 UID; 一致性测试传入其测试夹具的 UID). Node.js 启动经
+         * [BridgeDebugNodeLauncher] (P2.6).
          */
         fun defaultBroker(
             context: Context,
@@ -441,6 +442,7 @@ class DebugAdapterSessionController(
                 hostVersionName = BuildConfig.VERSION_NAME,
                 relayPort = relayPort,
                 engineOf = { program -> DebugCore.instance.engineOf(program.toCore()) },
+                nodeLauncher = BridgeDebugNodeLauncher(context),
             )
             return DebugHostBrokerStub(broker, DebugBrokerCallerGate(callerUid))
         }
