@@ -187,7 +187,8 @@ def samples():
         m["plugins"][1]["category"] = "editor"
     add("valid-newer-format.aj6pack", "PASS", "formatVersion 2 with unknown fields: read with the warning NEWER_FORMAT", zip_bytes(p.entries(changed(newer))))
 
-    add("bad-not-a-zip.aj6pack", "NOT_A_ZIP", "a text file", b"This is not a companion pack.\n")
+    # No line break: line ending conversions of checkouts (core.autocrlf) do not change the sample.
+    add("bad-not-a-zip.aj6pack", "NOT_A_ZIP", "a text file", b"This is not a companion pack.")
     entries = p.entries()
     add("bad-manifest-not-first.aj6pack", "MANIFEST_NOT_FIRST", "the settings archive comes before pack.json", zip_bytes([entries[1], entries[0]] + entries[2:]))
     add("bad-settings-archive-only.aj6pack", "MANIFEST_NOT_FIRST", "a settings archive (.aj6settings) renamed, not a companion pack", p.settings)
