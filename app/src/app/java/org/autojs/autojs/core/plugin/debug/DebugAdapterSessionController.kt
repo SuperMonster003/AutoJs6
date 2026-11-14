@@ -421,11 +421,15 @@ class DebugAdapterSessionController(
         }.getOrDefault(false)
 
         /**
-         * The broker of the real debug core, callable only by the installed plugin's UID. Node.js launches arrive with P2.6.
-         * zh-CN: 真实调试核心的 broker, 只允许已安装插件的 UID 调用. Node.js 启动随 P2.6 接入.
+         * The broker of the real debug core, callable only by [callerUid] (the installed plugin's UID; the conformance test
+         * passes its fixture's). Node.js launches arrive with P2.6.
+         * zh-CN: 真实调试核心的 broker, 只允许 [callerUid] 调用 (已安装插件的 UID; 一致性测试传入其测试夹具的 UID). Node.js 启动随 P2.6 接入.
          */
-        fun defaultBroker(context: Context, relayPort: () -> Int): DebugHostBrokerStub {
-            val uid = context.packageManager.getApplicationInfo(DebugAdapterIds.DEFAULT_PACKAGE_NAME, 0).uid
+        fun defaultBroker(
+            context: Context,
+            relayPort: () -> Int,
+            callerUid: Int = context.packageManager.getApplicationInfo(DebugAdapterIds.DEFAULT_PACKAGE_NAME, 0).uid,
+        ): DebugHostBrokerStub {
             val backend = CoreDebugBrokerBackend(
                 core = DebugCore.instance,
                 isNodeExecution = { id -> runCatching { AutoJs.instance.scriptEngineService.getScriptExecution(id)?.engine is NodePluginJavaScriptEngine }.getOrDefault(false) },
@@ -438,7 +442,7 @@ class DebugAdapterSessionController(
                 relayPort = relayPort,
                 engineOf = { program -> DebugCore.instance.engineOf(program.toCore()) },
             )
-            return DebugHostBrokerStub(broker, DebugBrokerCallerGate(uid))
+            return DebugHostBrokerStub(broker, DebugBrokerCallerGate(callerUid))
         }
 
         private fun stopExecution(id: Int): Boolean {

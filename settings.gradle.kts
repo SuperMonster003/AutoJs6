@@ -158,6 +158,7 @@ private val pluginConformanceTestApps = listOf(
     "dex-compiler-conformance",
     "lua-runtime-conformance",
     "mcp-server-conformance",
+    "debug-adapter-conformance",
     "python-runtime-conformance",
     "python-runtime-api-consumer",
     "yolo-provider-conformance",

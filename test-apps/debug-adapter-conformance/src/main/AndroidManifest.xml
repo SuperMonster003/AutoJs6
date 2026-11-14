@@ -1,0 +1,66 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries>
+        <package android:name="org.autojs.autojs6" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="AutoJs6 Debug Adapter Conformance"
+        android:supportsRtl="true"
+        android:testOnly="true"
+        android:usesCleartextTraffic="false">
+
+        <service
+            android:name=".service.RelayDebugAdapterService"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:process=":debug_adapter">
+
+            <intent-filter>
+                <action android:name="org.autojs.plugin.DEBUG_ADAPTER" />
+                <category android:name="debug-adapter" />
+            </intent-filter>
+
+            <meta-data
+                android:name="org.autojs.plugin.debug.adapter.fake.SCENARIO"
+                android:value="relay" />
+        </service>
+
+        <service
+            android:name=".service.WrongContractVersionDebugAdapterService"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:process=":debug_adapter">
+
+            <intent-filter>
+                <action android:name="org.autojs.plugin.DEBUG_ADAPTER" />
+                <category android:name="debug-adapter" />
+            </intent-filter>
+
+            <meta-data
+                android:name="org.autojs.plugin.debug.adapter.fake.SCENARIO"
+                android:value="wrong-contract-version" />
+        </service>
+
+        <!-- Its own process: the scenario kills the process that owns the session. -->
+        <service
+            android:name=".service.DeathDebugAdapterService"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:process=":debug_adapter_mortal">
+
+            <intent-filter>
+                <action android:name="org.autojs.plugin.DEBUG_ADAPTER" />
+                <category android:name="debug-adapter" />
+            </intent-filter>
+
+            <meta-data
+                android:name="org.autojs.plugin.debug.adapter.fake.SCENARIO"
+                android:value="death" />
+        </service>
+    </application>
+</manifest>

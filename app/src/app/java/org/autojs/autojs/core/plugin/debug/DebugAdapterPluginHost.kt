@@ -149,7 +149,7 @@ object DebugAdapterPluginRules {
         require(it.variant == DebugAdapterIds.VARIANT_DEFAULT) { "Unexpected debug adapter variant: ${it.variant}" }
         val capabilities = requireNotNull(it.capabilities) { "the debug adapter capabilities are missing" }
         val version = contractVersionOf(capabilities)
-        require(C.supportsContractVersion(version)) { "Unsupported debug adapter contract version: $version" }
+        require(C.supportsContractVersion(version)) { "${C.ERROR_UNSUPPORTED_CONTRACT}: unsupported debug adapter contract version $version" }
         val requiredHostVersion = PluginCapabilityResolver.resolveRequiresHostVersion(capabilities) ?: 0L
         require(requiredHostVersion >= DebugAdapterIds.REQUIRED_HOST_VERSION_CODE) { "the debug adapter required host version is missing or invalid" }
     }
