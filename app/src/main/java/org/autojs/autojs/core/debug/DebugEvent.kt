@@ -63,6 +63,34 @@ sealed class DebugEvent {
 
 }
 
+/**
+ * The child scripts of a session (P1.7, D19), told only to the frontend of that session ([DebugFrontend.onChildEvent]): one of
+ * them carries a session, which must not reach the listeners of the target that do not control it.
+ * zh-CN: 会话的子脚本 (P1.7, D19), 只告知该会话的前端 ([DebugFrontend.onChildEvent]): 其中一个事件携带会话, 不能送到不控制目标的目标监听器.
+ */
+sealed class DebugChildEvent {
+
+    /** The execution of the parent script. zh-CN: 父脚本的执行. */
+    abstract val parentExecutionId: Int
+
+    /**
+     * A child script joined the session of [parentExecutionId]: [child] is attached with the frontend of that session, before the
+     * child runs a line; the events of the child then come to the same frontend with the id of the child execution.
+     * zh-CN: 子脚本并入 [parentExecutionId] 的会话: [child] 已用该会话的前端附加, 子脚本一行也还没运行; 之后子目标的事件以子执行 id 送给同一前端.
+     */
+    data class Attached(override val parentExecutionId: Int, val child: DebugSession) : DebugChildEvent()
+
+    /**
+     * A child script waits for a session of its own (childSessions): [child] is held ([DebugHoldReason.CHILD]) until a session
+     * attaches and ends its configuration, or until it joins the session of [parentExecutionId] after
+     * [DebugCore.CHILD_HOLD_TIMEOUT_MS].
+     * zh-CN: 子脚本等待独立会话 (childSessions): [child] 被持有 ([DebugHoldReason.CHILD]), 直到有会话附加并完成配置, 或
+     * [DebugCore.CHILD_HOLD_TIMEOUT_MS] 之后并入 [parentExecutionId] 的会话.
+     */
+    data class TargetStarted(override val parentExecutionId: Int, val child: DebugTargetInfo) : DebugChildEvent()
+
+}
+
 enum class StopReason {
     BREAKPOINT,
     STEP,
@@ -95,6 +123,9 @@ interface DebugFrontend : DebugEventListener {
 
     /** A short name for messages, such as "editor" or the address of a remote client. zh-CN: 用于提示信息的简短名称, 例如 "editor" 或远程客户端地址. */
     val label: String
+
+    /** A child script of a session of this frontend joined it or waits for a session (P1.7, D19). zh-CN: 本前端会话的子脚本并入该会话, 或等待会话 (P1.7, D19). */
+    fun onChildEvent(event: DebugChildEvent) = Unit
 
 }
 

@@ -74,6 +74,9 @@ public class EditorMenu {
         }
         // Offered only while the installed 3-Block Compose plugin ships the visual designer (1.2.0+).
         setMenuItemVisible(menu, R.id.action_open_in_three_block_compose_designer, mEditorView.isThreeBlockComposeDesignerAvailable());
+        // "Debug run" of 3-Probe Debugger (ROADMAP P1.7): files on the device that run on Rhino.
+        // zh-CN: 3-Probe Debugger 的 "调试运行" (ROADMAP P1.7): 设备上在 Rhino 上运行的文件.
+        setMenuItemVisible(menu, R.id.action_debug_run, mEditorView.isDebugRunAvailable());
     }
 
     private void setReadOnlySensitiveMenuItemsVisible(Menu menu, boolean mutable) {
@@ -158,6 +161,9 @@ public class EditorMenu {
             DialogUtils.widgetThemeColor(builder);
             builder.show();
             return tryDoing(mEditorView::debug);
+        }
+        if (itemId == R.id.action_debug_run) {
+            return tryDoing(mEditorView::debugRun);
         }
         if (itemId == R.id.action_remove_all_breakpoints) {
             commandDispatcher().removeAllBreakpoints();

@@ -109,6 +109,11 @@ class DebugTarget internal constructor(
     @Volatile
     internal var holdListener: DebugHoldListener? = null
 
+    // Put before the names of the threads of a child script joined to the session of its parent: "<child script> / "
+    // (P1.7, D19). zh-CN: 并入父会话的子脚本的线程名前缀: "<子脚本名> / " (P1.7, D19).
+    @Volatile
+    internal var threadNamePrefix = ""
+
     /**
      * A snapshot for the list of targets (the target object of the contract, P1.7); attachable unless
      * [DebugTargetState.EXITED].
@@ -440,6 +445,22 @@ class DebugTarget internal constructor(
             sourcesByName[name]
         }
         return entry?.breakableLinesIn(line, maxOf(line, endLine))
+    }
+
+    // The breakpoint requests of the session by normalized source name, copied to a child script that joins it (P1.7).
+    // zh-CN: 会话的断点请求, 按规范化源名, 复制给并入的子脚本 (P1.7).
+    internal fun breakpointRequests(): Map<String, List<BreakpointRequest>> = lock.withLock {
+        breakpoints.mapValues { (_, list) -> list.map { it.request } }
+    }
+
+    // Sends an event of the session (a child script, P1.7) to its frontend and the listeners. zh-CN: 把会话事件 (子脚本, P1.7) 发给前端与监听者.
+    internal fun postChild(event: DebugChildEvent) {
+        val frontend = session?.frontend ?: return
+        try {
+            frontend.onChildEvent(event)
+        } catch (e: RuntimeException) {
+            e.printStackTrace()
+        }
     }
 
     // Drops the breakpoints of a session that ends. zh-CN: 丢弃已结束会话的断点.
@@ -1028,7 +1049,7 @@ class DebugTarget internal constructor(
     // zh-CN: 持有期间被关闭 (最后一个租约结束) 的目标不带调试器开始运行, 与分离后一致 (P1.7).
     internal fun close() {
         var held: DebugHeldStart? = null
-        val frontend = lock.withLock {
+        val ended = lock.withLock {
             if (isClosed) return
             isClosed = true
             held = takeHeldLocked()
@@ -1039,12 +1060,15 @@ class DebugTarget internal constructor(
             releaseAllLocked()
             threads.values.forEach { it.exited = true }
             threads.clear()
-            session?.frontend
+            session
         }
         val event = DebugEvent.TargetExited(executionId, exitError)
-        frontend?.let { deliver(it, event) }
+        ended?.frontend?.let { deliver(it, event) }
         listeners.forEach { deliver(it, event) }
         holdListener?.onClosed(this)
+        // Child scripts held for a session of their own start now; joined ones stay attached (P1.7, D19).
+        // zh-CN: 为独立会话而持有的子脚本此时开始运行; 并入的子会话保持附加 (P1.7, D19).
+        ended?.ended(detached = false)
         held?.run()?.printStackTrace()
     }
 

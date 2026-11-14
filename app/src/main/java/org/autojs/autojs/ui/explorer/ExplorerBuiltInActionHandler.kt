@@ -3,6 +3,7 @@ package org.autojs.autojs.ui.explorer
 import android.content.Context
 import android.view.MenuItem
 import io.reactivex.android.schedulers.AndroidSchedulers
+import org.autojs.autojs.core.debug.ui.DebugRun
 import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
@@ -83,6 +84,11 @@ internal class ExplorerBuiltInActionHandler(
             }
             R.id.action_floating_run -> {
                 FloatingControllerManager.start(host.context, host.selectedItem!!.toScriptFile())
+                host.notifyItemOperated()
+                host.hideHostDialog()
+            }
+            R.id.action_debug_run -> {
+                DebugRun.start(host.context, host.selectedItem!!.path)
                 host.notifyItemOperated()
                 host.hideHostDialog()
             }

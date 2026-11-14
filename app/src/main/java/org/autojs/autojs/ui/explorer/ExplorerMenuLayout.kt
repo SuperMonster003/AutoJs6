@@ -55,6 +55,7 @@ object ExplorerMenuLayout {
         "action_edit_by_other_apps",
         "action_run_repeatedly",
         "action_floating_run",
+        "action_debug_run",
     )
 
     /** Items of the preset group "More", in order (D20). zh-CN: 预置分组 "更多" 的项, 按顺序 (D20). */

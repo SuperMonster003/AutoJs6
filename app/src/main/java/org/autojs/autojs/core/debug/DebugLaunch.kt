@@ -129,9 +129,11 @@ class DebugStartRequest internal constructor(
     internal val frontend: DebugFrontend? = null,
     internal val options: DebugAttachOptions = DebugAttachOptions(),
     internal val waitHandle: DebugWaitHandle? = null,
+    /** The target of the execution that starts this child script (CHILD). zh-CN: 启动本子脚本的执行的目标 (CHILD). */
+    internal val parent: DebugTarget? = null,
 ) {
 
-    internal enum class Kind { LAUNCH, WAIT }
+    internal enum class Kind { LAUNCH, WAIT, CHILD }
 
     // The session of a launch, set while the execution starts. zh-CN: 启动的会话, 在执行启动过程中设置.
     @Volatile

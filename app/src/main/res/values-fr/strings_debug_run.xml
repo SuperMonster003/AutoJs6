@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_debug_run">Exécuter en débogage</string>
+    <string name="text_debug_run_waiting">En attente d\'un débogueur, %1$d s restantes. Ensuite, le script s\'exécute normalement, sans débogage.</string>
+    <string name="text_debug_run_waiting_no_limit">En attente d\'un débogueur (sans limite de temps).</string>
+    <string name="text_debug_run_attached">Un débogueur est attaché. Le script s\'exécute dès que le débogueur a terminé sa configuration.</string>
+    <string name="text_debug_run_server_not_running">Le service de débogage n\'est pas démarré, aucun débogueur ne peut encore se connecter. Démarrez-le dans 3-Probe Debugger, ou exécutez directement le script.</string>
+    <string name="text_run_directly">Exécuter directement</string>
+    <string name="text_debug_run_timed_out">Aucun débogueur ne s\'est attaché à temps. Le script s\'exécute sans débogage.</string>
+    <string name="text_debug_run_engine_unavailable">Seuls les scripts exécutés par le moteur Rhino peuvent être exécutés en débogage.</string>
+    <string name="text_debug_run_failed">Échec de l\'exécution en débogage : %1$s</string>
+</resources>

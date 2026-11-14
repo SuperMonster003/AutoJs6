@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_debug_run">تشغيل مع التصحيح</string>
+    <string name="text_debug_run_waiting">في انتظار اتصال مصحح الأخطاء, يتبقى %1$d ث. بعد ذلك يعمل البرنامج النصي كالمعتاد دون تصحيح.</string>
+    <string name="text_debug_run_waiting_no_limit">في انتظار اتصال مصحح الأخطاء (دون حد زمني).</string>
+    <string name="text_debug_run_attached">تم اتصال مصحح الأخطاء. يبدأ البرنامج النصي بعد أن ينهي مصحح الأخطاء إعداده.</string>
+    <string name="text_debug_run_server_not_running">خدمة التصحيح لا تعمل, لذا لا يمكن لمصحح الأخطاء الاتصال بعد. شغّلها في ⁨3-Probe Debugger⁩, أو شغّل البرنامج النصي مباشرة.</string>
+    <string name="text_run_directly">تشغيل مباشرة</string>
+    <string name="text_debug_run_timed_out">لم يتصل أي مصحح أخطاء في الوقت المحدد. يعمل البرنامج النصي دون تصحيح.</string>
+    <string name="text_debug_run_engine_unavailable">لا يمكن التشغيل مع التصحيح إلا للبرامج النصية التي تعمل على محرك Rhino.</string>
+    <string name="text_debug_run_failed">تعذر التشغيل مع التصحيح: %1$s</string>
+</resources>

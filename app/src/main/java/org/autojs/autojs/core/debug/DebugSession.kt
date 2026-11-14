@@ -42,6 +42,52 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     var childSessions: Boolean = options.childSessions
 
     /**
+     * The session this one joined as a child script (P1.7, D19), with the same frontend; null for others.
+     * zh-CN: 本会话作为子脚本所并入的会话 (P1.7, D19), 前端相同; 其他会话为 null.
+     */
+    @Volatile
+    var parent: DebugSession? = null
+        internal set
+
+    // The child sessions joined to this one, and the child targets held for a session of their own (P1.7, D19).
+    // zh-CN: 并入本会话的子会话, 以及为独立会话而持有的子目标 (P1.7, D19).
+    private val joined = java.util.concurrent.CopyOnWriteArrayList<DebugSession>()
+    private val heldChildren = java.util.concurrent.CopyOnWriteArrayList<DebugTarget>()
+
+    /**
+     * The child sessions joined to this one that are still attached (P1.7, D19). A frontend that changes breakpoints or
+     * exception filters sends them to these too.
+     * zh-CN: 并入本会话且仍附加的子会话 (P1.7, D19). 前端修改断点或异常过滤器时也要发给它们.
+     */
+    fun children(): List<DebugSession> {
+        joined.removeAll { !it.isActive }
+        return joined.toList()
+    }
+
+    internal fun addChild(child: DebugSession) {
+        joined += child
+    }
+
+    internal fun addHeldChild(child: DebugTarget) {
+        heldChildren += child
+    }
+
+    internal fun removeHeldChild(child: DebugTarget) {
+        heldChildren -= child
+    }
+
+    // This session ended: [detached] (not by the end of the target) detaches the joined children; held children start.
+    // zh-CN: 本会话结束: [detached] 时 (不是因目标结束) 分离并入的子会话; 持有中的子目标开始运行.
+    internal fun ended(detached: Boolean) {
+        if (detached) {
+            joined.toList().forEach { runCatching { it.detach() }.onFailure { e -> e.printStackTrace() } }
+            joined.clear()
+        }
+        heldChildren.toList().forEach { target.core?.releaseChild(it) }
+        heldChildren.clear()
+    }
+
+    /**
      * Ends the configuration of a launch (DAP `configurationDone`): a held target starts; nothing happens for a running
      * one. [DebugError.LAUNCH_FAILED] when the start fails.
      * zh-CN: 结束启动的配置 (DAP `configurationDone`): 被持有的目标开始运行; 已运行的目标无变化. 启动失败时得到 [DebugError.LAUNCH_FAILED].
@@ -175,9 +221,13 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
 
     /**
      * Gives up the control; stopped threads run again, and a target held by a launch starts (P1.7). A target of "debug run"
-     * stays held until it times out.
-     * zh-CN: 放弃控制; 已停下的线程恢复运行, 被启动持有的目标开始运行 (P1.7). "调试运行" 的目标保持持有, 直到超时.
+     * stays held until it times out. The joined child sessions detach too, and held child targets start ([children]).
+     * zh-CN: 放弃控制; 已停下的线程恢复运行, 被启动持有的目标开始运行 (P1.7). "调试运行" 的目标保持持有, 直到超时. 并入的子会话一起分离, 持有中的子目标开始运行
+     * ([children]).
      */
-    fun detach() = target.detach(this)
+    fun detach() {
+        target.detach(this)
+        ended(detached = true)
+    }
 
 }

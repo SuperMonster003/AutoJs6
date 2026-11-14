@@ -54,6 +54,9 @@
         android:id="@+id/action_floating_run"
         android:title="@string/text_floating_run" />
     <item
+        android:id="@+id/action_debug_run"
+        android:title="@string/text_debug_run" />
+    <item
         android:id="@+id/action_run_with_autojs4"
         android:title="@string/text_run_with_autojs4" />
     <item

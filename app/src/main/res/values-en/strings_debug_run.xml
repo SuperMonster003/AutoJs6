@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_debug_run">Debug run</string>
+    <string name="text_debug_run_waiting">Waiting for a debugger to attach, %1$d s left. After that the script runs as usual, without debugging.</string>
+    <string name="text_debug_run_waiting_no_limit">Waiting for a debugger to attach (no time limit).</string>
+    <string name="text_debug_run_attached">A debugger is attached. The script runs once the debugger finishes its setup.</string>
+    <string name="text_debug_run_server_not_running">The debugging service is not running, so no debugger can connect yet. Start it in 3-Probe Debugger, or run the script directly.</string>
+    <string name="text_run_directly">Run directly</string>
+    <string name="text_debug_run_timed_out">No debugger attached in time. The script runs without debugging.</string>
+    <string name="text_debug_run_engine_unavailable">Only scripts that run on the Rhino engine can be debug run.</string>
+    <string name="text_debug_run_failed">Debug run failed: %1$s</string>
+</resources>

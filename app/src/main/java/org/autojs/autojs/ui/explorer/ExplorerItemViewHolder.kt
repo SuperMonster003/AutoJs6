@@ -20,6 +20,7 @@ import androidx.core.widget.ImageViewCompat
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
+import org.autojs.autojs.core.debug.ui.DebugRun
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionEntryPoint
 import org.autojs.autojs.core.plugin.explorer.ExplorerHostEngineActionPolicy
 import org.autojs.autojs.core.plugin.explorer.ExplorerActionExecution
@@ -768,6 +769,9 @@ internal class ExplorerItemViewHolder(
             menu.removeItem(R.id.action_timed_task)
             menu.removeItem(R.id.action_run_repeatedly)
             menu.removeItem(R.id.action_floating_run)
+        }
+        if (!mExplorerItem.isExecutable || !DebugRun.isCandidateName(mExplorerItem.name)) {
+            menu.removeItem(R.id.action_debug_run)
         }
         if (!mExplorerItem.canMove()) {
             menu.removeItem(R.id.action_move_to)

@@ -121,6 +121,11 @@
                 app:showAsAction="never" />
 
             <item
+                android:id="@+id/action_debug_run"
+                android:title="@string/text_debug_run"
+                app:showAsAction="never" />
+
+            <item
                 android:id="@+id/action_remove_all_breakpoints"
                 android:title="@string/text_remove_all_breakpoints"
                 app:showAsAction="never" />

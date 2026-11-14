@@ -54,6 +54,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.ui.DebugRun
 import org.autojs.autojs.core.plugin.editor.AceEditorPluginStateMonitor
 import org.autojs.autojs.core.plugin.typescript.TypeScriptEditorDefinitionTargetResolver
 import org.autojs.autojs.core.plugin.typescript.TypeScriptEditorProjectRenameException
@@ -5855,6 +5856,37 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         uri?.let { !PrivilegedEditSessions.isSessionUri(context, it) } != false &&
             ThreeBlockComposeDesigner.isAvailable(context)
 
+    /**
+     * Whether "debug run" (3-Probe Debugger ROADMAP P1.7) applies: the document runs and is a `.js` / `.ts` file on the device.
+     * zh-CN: "调试运行" (3-Probe Debugger ROADMAP P1.7) 是否适用: 文档可运行, 且是设备上的 `.js` / `.ts` 文件.
+     */
+    fun isDebugRunAvailable(): Boolean =
+        isRunEnabledForCurrentDocument() && DebugRun.isCandidateName(ScriptOriginResolver.resolveFilePath(context, uri))
+
+    /**
+     * Saves the file when needed, then runs it waiting for a debugger to attach ([DebugRun]).
+     * zh-CN: 需要时先保存文件, 然后运行它并等待调试器附加 ([DebugRun]).
+     */
+    @SuppressLint("CheckResult")
+    fun debugRun() {
+        if (!isDebugRunAvailable()) return
+        val origin = captureEditorRunOrigin()
+        val path = origin.path ?: return
+        if (!mReadOnly && (isTextChanged || saveStickyDirty)) {
+            save()
+                .take(1)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({
+                    if (isEditorRunOriginCurrent(origin)) DebugRun.start(context, path) else showSnack(this, R.string.text_please_wait)
+                }) { e: Throwable ->
+                    e.printStackTrace()
+                    showSnack(this, e.message, true)
+                }
+        } else {
+            DebugRun.start(context, path)
+        }
+    }
+
     /** Saves the current file when needed, then opens it in the plugin's designer with a read / write grant. */
     fun openInThreeBlockComposeDesigner() {
         if (showPrivilegedExternalOpenNotice()) return
@@ -7568,6 +7600,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             ACTION_JUMP_TO_LINE_END -> true.also { mCommandDispatcher.jumpToLineEnd() }
             ACTION_TOGGLE_BREAKPOINT -> true.also { mCommandDispatcher.addOrRemoveBreakpointAtCurrentLine() }
             ACTION_DEBUG -> true.also { debug() }
+            ACTION_DEBUG_RUN -> true.also { debugRun() }
             ACTION_REMOVE_ALL_BREAKPOINTS -> true.also { mCommandDispatcher.removeAllBreakpoints() }
             ACTION_BUILD_APK -> true.also { startBuildApkActivity(action.payloadString(PAYLOAD_PATH)) }
             ACTION_LOG -> true.also { openEditorLogByPreference() }
@@ -7728,6 +7761,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         R.id.action_jump_to_previous_cursor -> historyAction(ACTION_JUMP_TO_PREVIOUS_CURSOR, R.string.text_jump_to_previous_cursor, mutatesText = false)
         R.id.action_breakpoint -> historyAction(ACTION_TOGGLE_BREAKPOINT, R.string.text_set_breakpoint, mutatesText = false)
         R.id.action_launch_debugger -> historyAction(ACTION_DEBUG, R.string.text_launch_debugger, mutatesText = false)
+        R.id.action_debug_run -> historyAction(ACTION_DEBUG_RUN, R.string.text_debug_run, mutatesText = false)
         R.id.action_remove_all_breakpoints -> historyAction(ACTION_REMOVE_ALL_BREAKPOINTS, R.string.text_remove_all_breakpoints, mutatesText = false)
         R.id.action_build_apk -> buildApkHistoryAction()
         R.id.action_log -> historyAction(ACTION_LOG, R.string.text_log, mutatesText = false)
@@ -8315,6 +8349,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         private const val ACTION_JUMP_TO_LINE_END = "editor:jump_to_line_end"
         private const val ACTION_TOGGLE_BREAKPOINT = "editor:toggle_breakpoint"
         private const val ACTION_DEBUG = "editor:debug"
+        private const val ACTION_DEBUG_RUN = "editor:debug_run"
         private const val ACTION_REMOVE_ALL_BREAKPOINTS = "editor:remove_all_breakpoints"
         private const val ACTION_BUILD_APK = "editor:build_apk"
         private const val ACTION_LOG = "editor:log"

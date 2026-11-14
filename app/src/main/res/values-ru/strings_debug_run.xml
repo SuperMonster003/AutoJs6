@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_debug_run">Запуск с отладкой</string>
+    <string name="text_debug_run_waiting">Ожидание подключения отладчика, осталось %1$d с. После этого скрипт запустится как обычно, без отладки.</string>
+    <string name="text_debug_run_waiting_no_limit">Ожидание подключения отладчика (без ограничения времени).</string>
+    <string name="text_debug_run_attached">Отладчик подключён. Скрипт запустится, когда отладчик завершит настройку.</string>
+    <string name="text_debug_run_server_not_running">Служба отладки не запущена, поэтому отладчик пока не может подключиться. Запустите её в 3-Probe Debugger или запустите скрипт сразу.</string>
+    <string name="text_run_directly">Запустить сразу</string>
+    <string name="text_debug_run_timed_out">Отладчик не подключился вовремя. Скрипт запущен без отладки.</string>
+    <string name="text_debug_run_engine_unavailable">Запускать с отладкой можно только скрипты, которые выполняются на движке Rhino.</string>
+    <string name="text_debug_run_failed">Не удалось запустить с отладкой: %1$s</string>
+</resources>

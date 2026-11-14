@@ -21,11 +21,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Device acceptance of launch, attach and "debug run" (3-Probe Debugger ROADMAP P1.7): a text, a file and a project are
- * launched held, stop on entry or at a breakpoint and run on after resume or detach; terminate ends a held launch; running
+ * launched held, stop on entry or at a breakpoint and run on after resume or detach; a child script joins the session and
+ * stops at a breakpoint set before it started; terminate ends a held launch; running
  * scripts, also one a timed task started, are listed as targets, attached and paused, and go on after detach; "debug run" waits
  * for a frontend, runs when it times out and ends when cancelled. Scripts report through system properties named
  * `aj6.p17.*`, so no evaluated text or script source reaches the log.
- * zh-CN: 启动, 附加与 "调试运行" 的设备验收 (3-Probe Debugger ROADMAP P1.7): 文本, 文件与项目以持有方式启动, 在入口或断点处停下, 恢复或分离后继续运行; terminate 结束被持有的启动;
+ * zh-CN: 启动, 附加与 "调试运行" 的设备验收 (3-Probe Debugger ROADMAP P1.7): 文本, 文件与项目以持有方式启动, 在入口或断点处停下, 恢复或分离后继续运行; 子脚本并入会话,
+ * 停在它启动之前设置的断点处; terminate 结束被持有的启动;
  * 运行中的脚本 (含定时任务启动的脚本) 列为目标, 可附加并暂停, 分离后继续运行; "调试运行" 等待前端, 超时后运行, 取消后结束. 脚本通过名为 `aj6.p17.*` 的系统属性报告结果,
  * 日志中不出现求值文本或脚本源码.
  */
@@ -38,12 +40,16 @@ class DebugLaunchDeviceTest {
     private val properties = LinkedHashSet<String>()
 
     private class Recorder(override val label: String = "p17-device") : DebugFrontend {
-        val events = LinkedBlockingQueue<DebugEvent>()
+        val events = LinkedBlockingQueue<Any>()
         override fun onEvent(event: DebugEvent) {
             events += event
         }
 
-        inline fun <reified T : DebugEvent> await(timeoutMs: Long = 10_000, predicate: (T) -> Boolean = { true }): T {
+        override fun onChildEvent(event: DebugChildEvent) {
+            events += event
+        }
+
+        inline fun <reified T : Any> await(timeoutMs: Long = 10_000, predicate: (T) -> Boolean = { true }): T {
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
             while (true) {
                 val left = deadline - System.nanoTime()
@@ -138,6 +144,27 @@ class DebugLaunchDeviceTest {
         assertNull(System.getProperty(done))
         session.detach()
         assertEquals("1", awaitProperty(done))
+    }
+
+    @Test
+    fun aChildScriptJoinsTheSessionAndStopsAtItsBreakpoint() {
+        lease()
+        val done = key("child")
+        val child = file("p17-child.js", "var c = 1;\nc++;\njava.lang.System.setProperty('$done', String(c));\n")
+        val parent = file("p17-parent.js", "engines.execScriptFile('${child.absolutePath}');\n")
+        val frontend = Recorder()
+        val session = core.launch(DebugProgram.File(parent.absolutePath), frontend)
+        session.setBreakpoints(child.absolutePath, listOf(BreakpointRequest(2)))
+
+        session.configurationDone()
+        val joined = frontend.await<DebugChildEvent.Attached>().child
+        assertEquals(session.target.executionId, joined.target.parentExecutionId)
+        val stopped = frontend.await<DebugEvent.Stopped> { it.executionId == joined.target.executionId && it.reason == StopReason.BREAKPOINT }
+        assertEquals(2, stopped.line)
+        assertTrue(joined.threads().first { it.id == stopped.threadId }.name.startsWith("p17-child.js / "))
+        assertNull(System.getProperty(done))
+        joined.resume()
+        assertEquals("2", awaitProperty(done))
     }
 
     @Test

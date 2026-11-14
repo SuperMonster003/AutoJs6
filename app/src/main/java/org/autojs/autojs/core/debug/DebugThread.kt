@@ -55,7 +55,7 @@ enum class StepKind {
  */
 class DebugThread internal constructor(val target: DebugTarget, val id: Int, val thread: Thread, val role: DebugThreadRole) {
 
-    val name: String get() = "${thread.name} (${role.key})"
+    val name: String get() = "${target.threadNamePrefix}${thread.name} (${role.key})"
 
     // The frames of this thread, the innermost last. Only this thread changes it; others read it while the thread is stopped.
     // zh-CN: 本线程的帧, 最内层在最后. 只有本线程修改; 其他线程在它停下时读取.

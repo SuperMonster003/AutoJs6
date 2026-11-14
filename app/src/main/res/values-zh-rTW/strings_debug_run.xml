@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_debug_run">除錯執行</string>
+    <string name="text_debug_run_waiting">正在等待除錯器附加, 剩餘 %1$d 秒. 之後指令碼照常執行, 不除錯.</string>
+    <string name="text_debug_run_waiting_no_limit">正在等待除錯器附加 (不限時).</string>
+    <string name="text_debug_run_attached">除錯器已附加, 完成設定後指令碼開始執行.</string>
+    <string name="text_debug_run_server_not_running">除錯服務未執行, 除錯器暫時無法連線. 可在 3-Probe Debugger 中開啟服務, 或直接執行.</string>
+    <string name="text_run_directly">直接執行</string>
+    <string name="text_debug_run_timed_out">等待逾時, 沒有除錯器附加. 指令碼已照常執行, 不除錯.</string>
+    <string name="text_debug_run_engine_unavailable">只有在 Rhino 引擎上執行的指令碼可以除錯執行.</string>
+    <string name="text_debug_run_failed">除錯執行失敗: %1$s</string>
+</resources>

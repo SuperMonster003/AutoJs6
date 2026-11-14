@@ -20,6 +20,7 @@ import org.mozilla.javascript.debug.Debugger
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
@@ -58,6 +59,19 @@ class DebugCore internal constructor(private val host: DebugHost) {
      */
     @Volatile
     var serverHost: DebugServerHost? = null
+
+    // How long a child target waits for a session of its own ([CHILD_HOLD_TIMEOUT_MS]; tests shorten it).
+    // zh-CN: 子目标等待独立会话的时长 ([CHILD_HOLD_TIMEOUT_MS]; 测试中缩短).
+    @Volatile
+    internal var childHoldTimeoutMs = CHILD_HOLD_TIMEOUT_MS
+
+    private val childTimer: ScheduledThreadPoolExecutor by lazy {
+        ScheduledThreadPoolExecutor(1) { runnable -> Thread(runnable, "debug-child-hold").apply { isDaemon = true } }.apply {
+            setKeepAliveTime(10, TimeUnit.SECONDS)
+            allowCoreThreadTimeOut(true)
+            removeOnCancelPolicy = true
+        }
+    }
 
     @Volatile
     var isEnabled = false
@@ -196,27 +210,15 @@ class DebugCore internal constructor(private val host: DebugHost) {
      * zh-CN: 持有带 [request] 的 [execution] 的启动 (P1.7): 现在就为它登记目标, 持有结束时才运行 [start]. 执行最终没有启动时由 [notStarted] 移除它.
      */
     internal fun gate(execution: ScriptExecution, request: DebugStartRequest, start: BooleanSupplier, notStarted: Runnable): Boolean {
+        if (request.kind == DebugStartRequest.Kind.CHILD) return gateChild(execution, request, start, notStarted)
         val target = DebugTarget(
             core = this,
             executionId = execution.id,
             sourceName = execution.source.fullPath,
             program = request.program,
         )
-        val pending = PendingStart(target, request)
-        synchronized(leaseLock) { retainListenerLocked() }
-        pendingStarts[execution.id] = pending
-        val held = DebugHeldStart(
-            run = {
-                val error = try {
-                    if (start.asBoolean) null else IllegalStateException("not started")
-                } catch (e: Throwable) {
-                    e
-                }
-                if (error != null) dropPending(pending, notStarted, error)
-                error
-            },
-            cancel = { dropPending(pending, notStarted, ScriptInterruptedException()) },
-        )
+        val pending = pend(target, request)
+        val held = heldStart(pending, start, notStarted)
         when (request.kind) {
             DebugStartRequest.Kind.LAUNCH -> {
                 target.hold(DebugHoldReason.LAUNCH, held)
@@ -226,10 +228,122 @@ class DebugCore internal constructor(private val host: DebugHost) {
                 target.hold(DebugHoldReason.WAIT_FOR_DEBUGGER, held)
                 target.holdListener = request.waitHandle
             }
+            DebugStartRequest.Kind.CHILD -> Unit
         }
         register(target)
         request.waitHandle?.onHeld(target)
         return true
+    }
+
+    private fun pend(target: DebugTarget, request: DebugStartRequest): PendingStart {
+        val pending = PendingStart(target, request)
+        synchronized(leaseLock) { retainListenerLocked() }
+        pendingStarts[target.executionId] = pending
+        return pending
+    }
+
+    private fun heldStart(pending: PendingStart, start: BooleanSupplier, notStarted: Runnable) = DebugHeldStart(
+        run = {
+            val error = try {
+                if (start.asBoolean) null else IllegalStateException("not started")
+            } catch (e: Throwable) {
+                e
+            }
+            if (error != null) dropPending(pending, notStarted, error)
+            error
+        },
+        cancel = { dropPending(pending, notStarted, ScriptInterruptedException()) },
+    )
+
+    /**
+     * A child script started by the debugged execution of [DebugStartRequest.parent] (P1.7, D19, notes 9.5): its target
+     * names the parent. Without a session of the parent that debugs child scripts it starts at once as a target of its own;
+     * else it joins that session before its first line, or with childSessions is held for a session of its own until
+     * [childHoldTimeoutMs] ends, then joins. A child that is not on Rhino, or whose parent ended, starts as usual.
+     * zh-CN: 由 [DebugStartRequest.parent] 的被调试执行启动的子脚本 (P1.7, D19, 笔记 9.5): 其目标记下父执行. 父执行没有调试子脚本的会话时立即作为独立目标开始;
+     * 否则在第一行之前并入该会话, 或在 childSessions 时为独立会话而持有, [childHoldTimeoutMs] 到期后并入. 不在 Rhino 上运行或父执行已结束的子脚本照常开始.
+     */
+    private fun gateChild(execution: ScriptExecution, request: DebugStartRequest, start: BooleanSupplier, notStarted: Runnable): Boolean {
+        val parent = request.parent
+        if (parent == null || parent.isClosed || ScriptEngineServiceHost.engineKey(execution.source.engineName) != DebugTarget.ENGINE_RHINO) {
+            return start.asBoolean
+        }
+        val target = DebugTarget(
+            core = this,
+            executionId = execution.id,
+            sourceName = execution.source.fullPath,
+            parentExecutionId = parent.executionId,
+        )
+        val pending = pend(target, request)
+        val session = parent.session?.takeIf { it.debugChildScripts }
+        if (session != null && session.childSessions) {
+            target.hold(DebugHoldReason.CHILD, heldStart(pending, start, notStarted))
+            session.addHeldChild(target)
+            register(target)
+            parent.postChild(DebugChildEvent.TargetStarted(parent.executionId, target.info()))
+            scheduleChildHold(target, session)
+            return true
+        }
+        if (session != null) join(target, session)
+        register(target)
+        val started = try {
+            start.asBoolean
+        } catch (e: Throwable) {
+            dropPending(pending, {}, e)
+            throw e
+        }
+        if (!started) dropPending(pending, {}, null)
+        return started
+    }
+
+    // Attaches [child] with the frontend of [parent] and the state of that session, telling the frontend first (P1.7, D19).
+    // zh-CN: 用 [parent] 的前端与该会话的状态附加 [child], 并先通知该前端 (P1.7, D19).
+    private fun join(child: DebugTarget, parent: DebugSession): DebugSession? {
+        if (!parent.isActive) return null
+        val session = try {
+            child.attach(
+                parent.frontend,
+                DebugAttachOptions(
+                    stopAllThreads = parent.stopAllThreads,
+                    justMyCode = parent.justMyCode,
+                    uiThreadPauseTimeoutMs = parent.uiThreadPauseTimeoutMs,
+                    debugChildScripts = parent.debugChildScripts,
+                    childSessions = parent.childSessions,
+                ),
+            )
+        } catch (e: DebugException) {
+            return null
+        }
+        if (session.frontend !== parent.frontend) return null
+        session.parent = parent
+        child.threadNamePrefix = child.sourceName.substringAfterLast('/') + " / "
+        runCatching {
+            parent.target.breakpointRequests().forEach { (name, requests) -> session.setBreakpoints(name, requests) }
+            session.setExceptionBreakpoints(parent.exceptionFilters)
+        }.onFailure { it.printStackTrace() }
+        parent.addChild(session)
+        parent.target.postChild(DebugChildEvent.Attached(parent.target.executionId, session))
+        return session
+    }
+
+    private fun scheduleChildHold(child: DebugTarget, parent: DebugSession) {
+        childTimer.schedule({ expireChildHold(child, parent) }, childHoldTimeoutMs, TimeUnit.MILLISECONDS)
+    }
+
+    // The hold of a child ends after childHoldTimeoutMs: one that no session attached joins the parent session first.
+    // zh-CN: 子目标的持有在 childHoldTimeoutMs 后结束: 没有会话附加的先并入父会话.
+    private fun expireChildHold(child: DebugTarget, parent: DebugSession) {
+        if (child.holdReason != DebugHoldReason.CHILD) return
+        parent.removeHeldChild(child)
+        if (child.session == null && parent.debugChildScripts) join(child, parent)
+        runCatching { child.releaseHold() }.onFailure { it.printStackTrace() }
+    }
+
+    // The session of the parent of [child] ended: a child no session attached starts now (P1.7, D19).
+    // zh-CN: [child] 的父会话已结束: 没有会话附加的子目标此时开始运行 (P1.7, D19).
+    internal fun releaseChild(child: DebugTarget) {
+        if (child.holdReason != DebugHoldReason.CHILD || child.session != null) return
+        runCatching { child.releaseHold() }.onFailure { it.printStackTrace() }
     }
 
     // A start that will not reach onStart: the execution goes, and its target exits with [error].
@@ -371,6 +485,27 @@ class DebugCore internal constructor(private val host: DebugHost) {
 
         /** The default time the UI thread may stay stopped (P1.8, the contract). zh-CN: 主线程可停留的默认时长 (P1.8, 与契约一致). */
         const val DEFAULT_UI_THREAD_PAUSE_TIMEOUT_MS = 60_000L
+
+        /**
+         * How long a child script waits for a session of its own (childSessions) before it joins the session of its parent
+         * (P1.7, D19). zh-CN: 子脚本等待独立会话 (childSessions) 的时长, 之后并入父会话 (P1.7, D19).
+         */
+        const val CHILD_HOLD_TIMEOUT_MS = 30_000L
+
+        /**
+         * Marks [config] as the config of a child script started by [engine] (`engines.execScript` / `execScriptFile`, P1.7,
+         * D19) when that engine is debugged; with debugging off it reads one field. Returns [config].
+         * zh-CN: [engine] 被调试时, 把 [config] 标记为由它启动的子脚本的配置 (`engines.execScript` / `execScriptFile`, P1.7, D19); 调试关闭时只读一个字段.
+         * 返回 [config].
+         */
+        @JvmStatic
+        fun markChild(engine: Any?, config: ExecutionConfig): ExecutionConfig {
+            val parent = (engine as? RhinoJavaScriptEngine)?.debugTarget ?: return config
+            val core = parent.core
+            if (core == null || parent.isClosed || config.debugRequest != null) return config
+            config.debugRequest = DebugStartRequest(core, DebugStartRequest.Kind.CHILD, parent = parent)
+            return config
+        }
 
         /** The core of this process. zh-CN: 本进程的调试核心. */
         @JvmStatic

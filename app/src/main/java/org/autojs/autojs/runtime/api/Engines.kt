@@ -2,6 +2,7 @@ package org.autojs.autojs.runtime.api
 
 import androidx.annotation.VisibleForTesting
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.engine.JavaScriptEngine
 import org.autojs.autojs.engine.ScriptEngine
 import org.autojs.autojs.execution.ExecutionConfig
@@ -35,16 +36,20 @@ class Engines(private val mScriptRuntime: ScriptRuntime) {
     fun myEngine(): JavaScriptEngine = mScriptEngine
 
     fun execScript(name: String, script: String, config: ExecutionConfig): ScriptExecution {
-        return execScriptInternal(name, script, config)
+        return execScriptInternal(name, script, DebugCore.markChild(callerEngine(), config))
     }
 
     fun execScriptFile(path: String, config: ExecutionConfig?): ScriptExecution {
         val launch = ScriptLaunchSourceFactory.createPathLaunch(mScriptRuntime.files.nonNullPath(path))
         return AutoJs.instance.scriptEngineService.execute(
             launch.source,
-            createExecScriptFileExecutionConfig(launch, config),
+            DebugCore.markChild(callerEngine(), createExecScriptFileExecutionConfig(launch, config)),
         )
     }
+
+    // A debugged caller makes its child scripts debuggable too (3-Probe Debugger ROADMAP P1.7, D19); `execAutoFile` runs no
+    // JavaScript. zh-CN: 被调试的调用方让其子脚本也可调试 (3-Probe Debugger ROADMAP P1.7, D19); `execAutoFile` 不运行 JavaScript.
+    private fun callerEngine(): JavaScriptEngine? = if (::mScriptEngine.isInitialized) mScriptEngine else null
 
     fun execAutoFile(path: String, config: ExecutionConfig?): ScriptExecution {
         val resolvedPath = mScriptRuntime.files.nonNullPath(path)
