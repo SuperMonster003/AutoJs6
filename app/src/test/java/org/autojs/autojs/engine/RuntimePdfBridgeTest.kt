@@ -179,8 +179,8 @@ class RuntimePdfBridgeTest {
 
     @Test
     fun newContractOptionsCrossTheBridgeLikeRhinoOptions() {
-        // Node / Bun send the options object as JSON; the shared table checks javaScript and refuses displayNames (host only).
-        // zh-CN: Node / Bun 以 JSON 发送选项对象; 共用表检查 javaScript, 拒绝 displayNames (仅宿主可设).
+        // Node / Bun send the options object as JSON; the shared table checks javaScript and the displayNames of merge (Q81 (B)).
+        // zh-CN: Node / Bun 以 JSON 发送选项对象; 共用表检查 javaScript 与 merge 的 displayNames (Q81 (B)).
         val service = PdfService(TestContext(), resolve = { it })
         try {
             val methods = PdfMethods(service)
@@ -188,7 +188,8 @@ class RuntimePdfBridgeTest {
             assertTrue(call("fromHtml", """["<p>hi</p>", null, { "javaScript": false, "timeout": 5000 }]""") != null)
             invalid("'options.javaScript' must be a boolean") { call("fromHtml", """["<p>hi</p>", { "javaScript": "false" }]""") }
             assertTrue(call("merge", """[["a.pdf", "b.pdf"], { "outline": "merge" }]""") != null)
-            invalid("unknown option 'options.displayNames'") { call("merge", """[["a.pdf", "b.pdf"], { "displayNames": ["A", "B"] }]""") }
+            assertTrue(call("merge", """[["a.pdf", "b.pdf"], { "displayNames": ["A", null] }]""") != null)
+            invalid("'options.displayNames' must be an array with one name (or null) per input") { call("merge", """[["a.pdf", "b.pdf"], { "displayNames": ["A"] }]""") }
         } finally {
             service.close()
         }
