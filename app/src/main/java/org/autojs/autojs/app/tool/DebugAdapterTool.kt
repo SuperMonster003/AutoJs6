@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.annotation.VisibleForTesting
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,10 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
     private val owner = DebugAdapterOwner.get(context)
     private var inspectionJob: Job? = null
     private var dialog: MaterialDialog? = null
+
+    /** The guide dialog on screen, for device tests. zh-CN: 当前显示的引导对话框, 供设备测试读取. */
+    @VisibleForTesting
+    internal val guideDialog: MaterialDialog? get() = dialog
     val state = owner.state
     override val isInMainThread = true
     override val isConnected get() = DebugAdapterUiPolicy.checked(state.value.state)

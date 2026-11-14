@@ -3,12 +3,14 @@ way the VS Code extension will reach it (roadmap P2.4, T105, T106; protocol: doc
 "Development Connection Tunnel").
 
 Usage:
-  py -3.12 -I tools/debug/dev_connection_tunnel_check.py SERIAL [--keep-server]
+  py -3.12 -I tools/debug/dev_connection_tunnel_check.py SERIAL [--prepare-plugin] [--keep-server]
 
-Needs a debuggable AutoJs6 (run-as) with 3-Probe Debugger installed, enabled in Plugin Center and authorized.
+Needs a debuggable AutoJs6 (run-as) with 3-Probe Debugger installed and authorized. `--prepare-plugin` opens the plugin
+once (activation) and enables it in Plugin Center for the run, then puts the enable choice back; without it the plugin
+has to be activated and enabled already.
 
 Steps:
-  1. bring the host to the front, record the state of the debug service and start server mode (port 7347) through a
+  1. (`--prepare-plugin`) activate and enable 3-Probe Debugger; bring the host to the front, record the state of the debug service and start server mode (port 7347) through a
      host script (RunIntentActivity) when it is not running yet;
   2. connect like the extension (adb forward); the host hello announces the feature `dap`;
   3. automatic start (T19, T106): when the service was stopped and the plugin has no user stop recorded, the handshake
@@ -42,6 +44,7 @@ TYPE_JSON = 1
 HELPER = """
 let mode = '%MODE%';
 let marker = '%MARKER%';
+let plugin = '%PLUGIN%';
 let owner = org.autojs.autojs.app.tool.DebugAdapterOwner.Companion.get(context);
 function debugState() {
     let status = owner.status();
@@ -90,10 +93,26 @@ if (mode === 'status') {
     // Stopping marks the server as closed on purpose; keep the flag the run found (restore on launch reads it).
     svc.setServerSocketNormallyClosed(mode.substring(12) === 'true');
     console.log(marker + ' server stopped listening=' + svc.isServerSocketConnected());
+} else if (mode === 'plugin-enable' || mode.indexOf('plugin-restore:') === 0) {
+    let store = org.autojs.autojs.core.plugin.center.PluginEnableStore.INSTANCE;
+    let prefs = context.getSharedPreferences('plugin_center_enable_state', 0);
+    let key = 'key_$_enabled_plugin_$_' + plugin;
+    if (mode === 'plugin-enable') {
+        let prev = prefs.contains(key) ? String(prefs.getBoolean(key, false)) : 'none';
+        store.setEnabled(context, plugin, true);
+        console.log(marker + ' plugin prev=' + prev + ' enabled=' + store.isEnabled(context, plugin, false));
+    } else {
+        let prev = mode.substring(15);
+        // No saved choice before the run: drop the one the run saved (the plugin is off by default).
+        if (prev === 'none') prefs.edit().remove(key).commit();
+        else store.setEnabled(context, plugin, prev === 'true');
+        console.log(marker + ' plugin restored=' + prev);
+    }
 }
 """
 
 STATUS = re.compile(MARKER + r' status debug=(\w+) wanted=(\w+)')
+PLUGIN = re.compile(MARKER + r' plugin (?:prev=(\w+) enabled=(\w+)|restored=(\w+))')
 SERVER = re.compile(MARKER + r' server (?:before=(\w+) listening=(\w+) normally=(\w+)|stopped listening=(\w+)|error (.*))')
 
 # A text launch that stops on entry. zh-CN: 在入口处停下的文本启动.
@@ -123,19 +142,19 @@ def wait_for(predicate, timeout, interval=0.25):
     return None
 
 
-def bring_host_to_front(serial):
+def bring_to_front(serial, package=PKG):
     out = shell(serial, f'cmd package resolve-activity --brief -a android.intent.action.MAIN '
-                        f'-c android.intent.category.LAUNCHER {PKG}')
-    lines = [line.strip() for line in out.splitlines() if '/' in line]
+                        f'-c android.intent.category.LAUNCHER {package}')
+    lines = [line.strip() for line in out.splitlines() if '/' in line and ' ' not in line.strip()]
     if lines:
         shell(serial, f'am start -W -n {lines[-1]}')
     else:
-        shell(serial, f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
+        shell(serial, f'monkey -p {package} -c android.intent.category.LAUNCHER 1')
     time.sleep(2)
 
 
 def run_helper(serial, mode, pattern, timeout=30):
-    script = HELPER.replace('%MODE%', mode).replace('%MARKER%', MARKER)
+    script = HELPER.replace('%MODE%', mode).replace('%MARKER%', MARKER).replace('%PLUGIN%', PLUGIN_PKG)
     adb(serial, 'shell', f'run-as {PKG} sh -c "mkdir -p files && cat > {HELPER_SCRIPT}"', stdin=script.encode(), check=False)
     adb(serial, 'logcat', '-c', check=False)
     shell(serial, f'am start -n {RUN_INTENT} -e path /data/user/0/{PKG}/{HELPER_SCRIPT}')
@@ -356,14 +375,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('serial')
     parser.add_argument('--keep-server', action='store_true')
+    parser.add_argument('--prepare-plugin', action='store_true')
     args = parser.parse_args()
     serial = args.serial
     failures = 0
     plugin_version = version_code(serial, PLUGIN_PKG)
     print(f"device: API {shell(serial, 'getprop ro.build.version.sdk').strip()}, host versionCode "
           f"{version_code(serial, PKG) or '?'}, plugin versionCode {plugin_version or 'not installed'}")
-    shell(serial, f'am force-stop {PKG}')
-    bring_host_to_front(serial)
+    prepared = None
+    if args.prepare_plugin:
+        bring_to_front(serial, PLUGIN_PKG)
+        bring_to_front(serial)
+        prepared = run_helper(serial, 'plugin-enable', PLUGIN)
+        ok = bool(prepared) and prepared.group(2) == 'true'
+        failures += report('prepare plugin (activated, enabled)', ok, f'saved choice before {prepared.group(1)}' if prepared else 'no answer')
+        if not ok:
+            return 1
+    else:
+        bring_to_front(serial)
     initial = debug_status(serial)
     if initial is None:
         print('read the debug service state: FAIL (no answer from the helper script)')
@@ -445,6 +474,9 @@ def main():
             stopped = run_helper(serial, f'server-stop:{started.group(3)}', SERVER)
             ok = bool(stopped) and stopped.group(4) == 'false'
             failures += report('stop server mode again', ok)
+        if prepared:
+            restored = run_helper(serial, f'plugin-restore:{prepared.group(1)}', PLUGIN)
+            failures += report('enable choice put back', bool(restored), prepared.group(1))
         shell(serial, f'run-as {PKG} rm -f {HELPER_SCRIPT}')
         shell(serial, 'input keyevent KEYCODE_HOME')
     print(f"P2.4 development connection tunnel: {'PASS' if failures == 0 else f'FAIL ({failures})'}")
