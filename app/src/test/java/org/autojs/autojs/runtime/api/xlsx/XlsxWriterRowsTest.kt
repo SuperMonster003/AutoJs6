@@ -1,5 +1,10 @@
 package org.autojs.autojs.runtime.api.xlsx
 
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.core.plugin.xlsx.RowChunk
 import org.autojs.autojs.core.plugin.xlsx.RowChunker
@@ -14,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The row state of a `Writer` (3-Tally Sheet roadmap Q93 (a)): a failed flush keeps only the chunks not sent, the row count
@@ -126,6 +132,87 @@ class XlsxWriterRowsTest {
         assertEquals(2, rows.rowCount)
         assertFalse(RuntimeXlsxBridge.rejection(failure).containsKey("acceptedRows"))
         assertEquals(setOf("code", "message"), RuntimeXlsxBridge.rejection(IllegalStateException("x")).keys)
+    }
+
+    // Q104 (b): a cancelled send counts every chunk the plugin took and tells it. zh-CN: 被取消的发送计入插件已接收的每一块, 并说明其行数.
+    @Test
+    fun aCancelDuringAChunkCountsThatChunkAndStopsBeforeTheNext() = runBlocking {
+        val rows = rowsOfTwo()
+        val chunks = RowChunker((1..5).map { row(it) }.iterator(), maxRows = 2).asSequence().toList()
+        val transferred = ArrayList<Int>()
+        var cancelled: XlsxRowsCancelled? = null
+        launch {
+            try {
+                rows.send(chunks) { chunk ->
+                    // The cancel arrives while the plugin takes the second chunk. zh-CN: 取消在插件接收第二块时到达.
+                    if (chunk.index == 1) currentCoroutineContext().cancel()
+                    transferred += chunk.rowCount
+                }
+                fail("the send should stop")
+            } catch (e: XlsxRowsCancelled) {
+                cancelled = e
+            }
+        }.join()
+        assertEquals(listOf(2, 2), transferred)
+        assertEquals(4, cancelled!!.acceptedRows)
+        assertEquals(4, rows.rowCount)
+        val rejection = RuntimeXlsxBridge.rejection(cancelled!!)
+        assertEquals(XlsxErrorCodes.CANCELLED, rejection["code"])
+        assertEquals(4, rejection["acceptedRows"])
+    }
+
+    @Test
+    fun aSendCancelledBeforeItsFirstChunkTellsNoRow() = runBlocking {
+        val rows = rowsOfTwo()
+        val chunks = RowChunker((1..3).map { row(it) }.iterator(), maxRows = 2).asSequence().toList()
+        var cancelled: XlsxRowsCancelled? = null
+        launch {
+            currentCoroutineContext().cancel()
+            try {
+                rows.send(chunks) { fail("no chunk leaves") }
+            } catch (e: XlsxRowsCancelled) {
+                cancelled = e
+            }
+        }.join()
+        assertEquals(0, cancelled!!.acceptedRows)
+        assertEquals(0, RuntimeXlsxBridge.rejection(cancelled!!)["acceptedRows"])
+        assertEquals(0, rows.rowCount)
+        // A cancellation without rows (waiting for the writer, say) carries no count. zh-CN: 不带行的取消 (例如等待写入器时) 不带行数.
+        assertEquals(setOf("code", "message"), RuntimeXlsxBridge.rejection(CancellationException("x")).keys)
+    }
+
+    @Test
+    fun aCancelledFlushKeepsTheChunksNotSent() = runBlocking {
+        val rows = rowsOfTwo()
+        (1..5).forEach { rows.add(row(it)) }
+        launch {
+            try {
+                rows.flush { currentCoroutineContext().cancel() }
+                fail("the flush should stop")
+            } catch (expected: CancellationException) {
+            }
+        }.join()
+        assertEquals(5, rows.rowCount)
+        val retried = ArrayList<Int>()
+        rows.flush { retried += it.rowCount }
+        assertEquals(listOf(2, 1), retried)
+    }
+
+    @Test
+    fun settledAnswersABlockTheCallerCancelledMeanwhile() = runBlocking {
+        var answer = 0
+        var stopped = false
+        launch {
+            val job = currentCoroutineContext().job
+            answer = XlsxRuns.settled { job.cancel(); 7 }
+            try {
+                currentCoroutineContext().ensureActive()
+            } catch (expected: CancellationException) {
+                stopped = true
+            }
+        }.join()
+        assertEquals(7, answer)
+        assertTrue(stopped)
     }
 
     @Test

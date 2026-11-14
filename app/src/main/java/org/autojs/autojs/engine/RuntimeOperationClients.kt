@@ -18,18 +18,22 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Execution-owned clients of a plugin family whose calls outlast one transport request (api-coverage P3.5 / P4.5: the gallery
  * and batch rename modules; the shape of [RuntimeEpubBridge]). Every transport request stays short: `open` makes a client,
  * `start` launches an operation in a cancellable coroutine, `poll` drains its events in fragments that fit the Node and Bun
  * JSON transports, `cancel` ends one operation and `close` ends the client. A family routed with [STAGED_METHODS] also takes
- * `stage`, which carries `start` arguments above one request in pieces (3-Tally Sheet Q41 (a)). [S] is what one client owns;
- * closing the client closes it.
+ * `stage`, which carries `start` arguments above one request in pieces (3-Tally Sheet Q41 (a)). A cancelled operation ends
+ * silently, unless [reportsCancel] keeps its answer (3-Tally Sheet Q104 (b)). [S] is what one client owns; closing the client
+ * closes it.
  *
  * zh-CN: 调用会超过一次传输请求时长的插件族的执行级客户端 (api-coverage P3.5 / P4.5: gallery 与 batch_rename 模块, 形态同 [RuntimeEpubBridge]). 每个传输请求都很短: open 建客户端,
  * start 在可取消协程里启动操作, poll 按 Node 与 Bun JSON 传输能容纳的分片取事件, cancel 结束一个操作, close 结束客户端. 以 [STAGED_METHODS] 路由的插件族另接受
- * `stage`, 把超过单次请求的 `start` 参数分段送达 (3-Tally Sheet Q41 (a)). [S] 是一个客户端拥有的对象, 随客户端关闭.
+ * `stage`, 把超过单次请求的 `start` 参数分段送达 (3-Tally Sheet Q41 (a)). 被取消的操作不再作答, 除非 [reportsCancel] 保留其结果 (3-Tally Sheet Q104 (b)).
+ * [S] 是一个客户端拥有的对象, 随客户端关闭.
  */
 internal abstract class RuntimeOperationClients<S : Closeable>(private val module: String, private val errorPrefix: String) : Closeable {
 
@@ -54,6 +58,16 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
 
     /** An operation was cancelled: release what it created. zh-CN: 操作被取消: 释放它创建的对象. */
     protected open fun onCancel(client: Client, id: String) = Unit
+
+    /**
+     * Whether an operation of [method] still answers after a `cancel`: its `resolve` or `reject` stays to be polled, so that
+     * the caller learns what the operation did before it stopped (3-Tally Sheet roadmap Q104 (b): a `Writer` send tells the
+     * rows the plugin accepted). Such an operation always ends with one of the two, a `reject` with the cancellation when it
+     * was cancelled before it ran; the other operations end silently once cancelled.
+     * zh-CN: [method] 的操作在 `cancel` 之后是否仍作答: 其 `resolve` 或 `reject` 保留待 poll, 使调用方得知操作停止前已完成的部分 (3-Tally Sheet 路线图
+     * Q104 (b): `Writer` 的发送说明插件已接收的行数). 这类操作总以二者之一结束, 运行前就被取消时为带取消错误的 `reject`; 其他操作被取消后不再作答.
+     */
+    protected open fun reportsCancel(method: String): Boolean = false
 
     /**
      * The failure of a `stage` above [maxStagedBytes]; a family may answer its own limit code.
@@ -106,7 +120,8 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
         ids.forEach(::closeClient)
     }
 
-    private class Event(val id: String, val bytes: ByteArray, var offset: Int = 0)
+    /** [final]: the answer of an operation that reports its cancel ([reportsCancel]). zh-CN: [final]: 报告取消的操作的结果 ([reportsCancel]). */
+    private class Event(val id: String, val bytes: ByteArray, val final: Boolean, var offset: Int = 0)
 
     inner class Client : Closeable {
         val session: S = newSession()
@@ -114,6 +129,8 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
         private val lock = Any()
         private val jobs = LinkedHashMap<String, Job>()
         private val events = ArrayDeque<Event>()
+        /** Operations that report their cancel and whose answer was not drained yet. zh-CN: 报告取消且结果尚未取走的操作. */
+        private val reporting = HashSet<String>()
         private val uploads = HashMap<String, ByteArrayOutputStream>()
         private var stagedBytes = 0L
         private var ended = false
@@ -157,24 +174,34 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
         fun start(method: String, args: JSONArray): Map<String, String> {
             require(method in operations) { "Unknown $module operation: $method" }
             val id = UUID.randomUUID().toString()
+            val reports = reportsCancel(method)
+            val answered = AtomicBoolean(false)
             synchronized(lock) {
                 check(!ended) { "$module client has closed" }
+                if (reports) reporting += id
                 val job = scope.launch(start = CoroutineStart.LAZY) {
                     try {
                         val result = invoke(this@Client, id, method, args)
-                        currentCoroutineContext().ensureActive()
-                        emit(id, "resolve", result)
+                        if (!reports) currentCoroutineContext().ensureActive()
+                        answered.set(true)
+                        emit(id, "resolve", result, reports)
                     } catch (error: Throwable) {
-                        // A cancelled operation was settled by its caller; a plugin timeout is a failure of a live job.
-                        if (currentCoroutineContext().isActive) {
-                            emit(id, "reject", rejectionOf(error))
+                        // A cancelled operation was settled by its caller, unless it reports its cancel; a plugin timeout is a failure of a live job.
+                        // zh-CN: 被取消的操作已由调用方了结, 报告取消的操作除外; 插件超时是存活任务的失败.
+                        if (reports || currentCoroutineContext().isActive) {
+                            answered.set(true)
+                            emit(id, "reject", rejectionOf(error), reports)
                         }
                     } finally {
                         synchronized(lock) { jobs.remove(id) }
                     }
                 }
                 jobs[id] = job
-                job.invokeOnCompletion { synchronized(lock) { jobs.remove(id) } }
+                job.invokeOnCompletion { cause ->
+                    synchronized(lock) { jobs.remove(id) }
+                    // Cancelled before it ran: the operation did nothing, and says so. zh-CN: 运行前被取消: 操作什么也没做, 并如此作答.
+                    if (reports && !answered.get()) emit(id, "reject", rejectionOf(cause ?: CancellationException("$module operation cancelled")), true)
+                }
                 job.start()
             }
             return mapOf("id" to id)
@@ -184,14 +211,23 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
             val job = synchronized(lock) { jobs[id] }
             job?.cancel()
             onCancel(this, id)
-            synchronized(lock) { events.removeAll { it.id == id } }
+            synchronized(lock) {
+                // The caller of a reporting operation reads on to its answer, so an event it began to read stays whole.
+                // zh-CN: 报告取消的操作的调用方会读到结果为止, 所以已开始读取的事件保持完整.
+                val reads = id in reporting
+                events.removeAll { it.id == id && !it.final && !(reads && it.offset > 0) }
+            }
             return job != null
         }
 
-        fun emit(id: String, type: String, value: Any?) {
+        /**
+         * Queues an event of [id]; a [final] event survives `cancel` ([reportsCancel]).
+         * zh-CN: 为 [id] 排入一个事件; [final] 事件在 `cancel` 后保留 ([reportsCancel]).
+         */
+        fun emit(id: String, type: String, value: Any?, final: Boolean = false) {
             val bytes = NodeBridgeJson.valueToJson(JSONObject().put("type", type).put("value", JSONObject.wrap(value))).toByteArray(Charsets.UTF_8)
             synchronized(lock) {
-                if (!ended) events.addLast(Event(id, bytes))
+                if (!ended) events.addLast(Event(id, bytes, final))
             }
         }
 
@@ -212,7 +248,10 @@ internal abstract class RuntimeOperationClients<S : Closeable>(private val modul
                     event.offset += size
                     result.put(JSONObject().put("id", event.id).put("data", data).put("last", event.offset == event.bytes.size))
                 }
-                if (event.offset == event.bytes.size) iterator.remove()
+                if (event.offset == event.bytes.size) {
+                    iterator.remove()
+                    if (event.final) reporting.remove(event.id)
+                }
             }
             result
         }

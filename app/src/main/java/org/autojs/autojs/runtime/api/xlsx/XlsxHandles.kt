@@ -623,7 +623,9 @@ internal class XlsxWriterHandle(
 
     private suspend fun transfer(request: XlsxRequest, chunk: RowChunk) {
         val bundle = request.toBundle()
-        XlsxRuns.io { client.addRows(bundle, chunk) }
+        // A chunk the plugin took counts even when the call is cancelled meanwhile (Q104 (b), [XlsxWriterRows.send]).
+        // zh-CN: 插件已接收的行块即使调用期间被取消也计入 (Q104 (b), [XlsxWriterRows.send]).
+        XlsxRuns.settled { client.addRows(bundle, chunk) }
     }
 
     companion object {

@@ -51,6 +51,16 @@ internal object XlsxRuns {
 
     suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
+    /**
+     * Runs [block] on the IO dispatcher and answers its result even when the caller was cancelled meanwhile, so that a call
+     * the plugin completed is never taken for one it did not (3-Tally Sheet roadmap Q104 (b): a row chunk the plugin accepted
+     * is counted); the caller checks the cancellation afterwards. The switch to IO happens inside the NonCancellable context,
+     * since a withContext that changes the dispatcher discards its result when the caller was cancelled meanwhile.
+     * zh-CN: 在 IO 调度器上执行 [block], 即使调用方期间已被取消也返回其结果, 使插件已完成的调用不会被当作未完成 (3-Tally Sheet 路线图 Q104 (b): 插件已接收的行块
+     * 一定计入); 由调用方在之后检查取消. 切换到 IO 发生在 NonCancellable 上下文之内, 因为切换调度器的 withContext 在调用方期间被取消时会丢弃结果.
+     */
+    suspend fun <T> settled(block: () -> T): T = withContext(NonCancellable) { withContext(Dispatchers.IO) { block() } }
+
     /** Runs [block] even when the caller is cancelled; failures are dropped. zh-CN: 即使调用方已取消也执行 [block]; 忽略失败. */
     suspend fun quietly(block: () -> Unit) {
         withContext(NonCancellable + Dispatchers.IO) { runCatching(block) }
