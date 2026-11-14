@@ -141,6 +141,9 @@ CLAUDE.md
 !/tools/xlsx/
 !/tools/xlsx/**
 /tools/xlsx/__pycache__/
+!/tools/debug/
+!/tools/debug/**
+/tools/debug/__pycache__/
 
 /gradle/wrappers/backup/
 
