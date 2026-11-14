@@ -49,7 +49,9 @@ class NodePluginJavaScriptEngine(
         // zh-CN: 3-Probe 调试启动作为本执行运行, 使用其自己的运行时执行 id, 且不带超时 (P2.6, Q79).
         val debugLaunch = executionConfig()?.nodeDebugLaunch
         val executionId = debugLaunch?.executionId ?: newExecutionId()
-        val baseRequest = buildRequest(source).let { request ->
+        // A debug launch puts the project bootstrap in front of the first line of the entry (Q102 B / Q101 C).
+        // zh-CN: 调试启动把项目引导代码放在入口第一行之前的同一行 (Q102 B / Q101 C).
+        val baseRequest = buildRequest(source, debugPrologue = debugLaunch != null).let { request ->
             debugLaunch?.requestOf(request) ?: request.copy(executionId = executionId)
         }.let { request ->
             // The frontend of a debug launch maps the compiled TypeScript by inline source maps (P2.6, Q80 B); before the
@@ -249,7 +251,7 @@ class NodePluginJavaScriptEngine(
         return NodeDebugSourceMap.apply(request, entry, emptyList())
     }
 
-    private fun buildRequest(source: JavaScriptSource): NodePluginScriptRequest {
+    private fun buildRequest(source: JavaScriptSource, debugPrologue: Boolean = false): NodePluginScriptRequest {
         val compiled = source as? CompiledTypeScriptSource
         if (
             compiled?.executable?.targetProfile == TypeScriptCompilerContract.PROFILE_NODE
@@ -274,6 +276,7 @@ class NodePluginJavaScriptEngine(
                             entrySource = compiled.prefixedEntrySource(executable.javaScript),
                             moduleSources = runtimeProject.moduleSources,
                         ),
+                        debugPrologue,
                     )
                 } else {
                     val plan = NodeProjectRunner.resolveProjectLaunchPlanWithDescriptor(
@@ -287,6 +290,7 @@ class NodePluginJavaScriptEngine(
                             entrySource = compiled.prefixedEntrySource(executable.javaScript),
                             moduleSources = plan.moduleSources + runtimeProject.moduleSources,
                         ),
+                        debugPrologue,
                     )
                 }
                 // A project budget leaves room for the compilation; no budget (0) stays without a limit.
@@ -336,7 +340,7 @@ class NodePluginJavaScriptEngine(
                     resolved.copy(entrySource = readSource(resolved.entryFile))
                 }
             return NodeProjectRunner
-                .buildResolvedProjectLaunchRequest(plan)
+                .buildResolvedProjectLaunchRequest(plan, debugPrologue)
                 .copy(spawnDepth = currentSpawnDepth())
         }
 

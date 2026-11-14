@@ -52,12 +52,14 @@ internal object NodeDebugSourceMap {
      * 内联后超过运行时总量上限的模块源码保留编译器原来的注释.
      */
     fun apply(request: NodePluginScriptRequest, entry: Module?, modules: List<Module>): NodePluginScriptRequest {
-        val source = entry?.let { inline(request.source, it, request.sourceLineOffset, NodeRuntimeCapabilities.RUNTIME_SCRIPT_SOURCE_MAX_BYTES) } ?: request.source
+        val source = entry?.let {
+            inline(request.source, it, request.sourceLineOffset, request.sourceColumnOffset, NodeRuntimeCapabilities.RUNTIME_SCRIPT_SOURCE_MAX_BYTES)
+        } ?: request.source
         if (modules.isEmpty()) return request.copy(source = source)
         val sources = LinkedHashMap(request.moduleSources)
         for (module in modules) {
             val javaScript = sources[module.generatedPath] ?: continue
-            sources[module.generatedPath] = inline(javaScript, module, 0, NodeRuntimeCapabilities.RUNTIME_MODULE_SOURCE_MAX_BYTES)
+            sources[module.generatedPath] = inline(javaScript, module, 0, 0, NodeRuntimeCapabilities.RUNTIME_MODULE_SOURCE_MAX_BYTES)
         }
         val total = sources.values.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
         return request.copy(
@@ -66,7 +68,7 @@ internal object NodeDebugSourceMap {
         )
     }
 
-    private fun inline(javaScript: String, module: Module, lineOffset: Int, maxBytes: Int): String = inline(
+    private fun inline(javaScript: String, module: Module, lineOffset: Int, columnOffset: Int, maxBytes: Int): String = inline(
         javaScript = javaScript,
         sourceMap = module.sourceMap,
         generatedPath = module.generatedPath,
@@ -74,6 +76,7 @@ internal object NodeDebugSourceMap {
         originalContent = readContent(module.originalFile),
         lineOffset = lineOffset,
         maxBytes = maxBytes,
+        columnOffset = columnOffset,
     )
 
     fun inline(
@@ -84,8 +87,9 @@ internal object NodeDebugSourceMap {
         originalContent: String?,
         lineOffset: Int = 0,
         maxBytes: Int = NodeRuntimeCapabilities.RUNTIME_SCRIPT_SOURCE_MAX_BYTES,
+        columnOffset: Int = 0,
     ): String {
-        require(lineOffset >= 0)
+        require(lineOffset >= 0 && columnOffset >= 0)
         val map = runCatching { JsonParser.parseString(sourceMap).asJsonObject }.getOrNull() ?: return javaScript
         val sources = map.get("sources")?.takeIf { it.isJsonArray }?.asJsonArray
         val mappings = map.get("mappings")?.takeIf { it.isJsonPrimitive }?.asString
@@ -96,10 +100,7 @@ internal object NodeDebugSourceMap {
         map.addProperty("file", generated.lastOrNull().orEmpty())
         map.addProperty("sourceRoot", "")
         map.add("sources", JsonArray().apply { add(relativePath(generated.dropLast(1).joinToString("/", prefix = "/"), originalPath)) })
-        // Leading compiled lines that map nothing (the "use strict" of an ES module, which pauses on entry at line 0) join the prologue.
-        // zh-CN: 编译结果开头不映射任何位置的行 (ES 模块的 "use strict", 模块入口暂停在第 0 行) 并入前置行.
-        val unmapped = mappings.takeWhile { it == ';' }.length.takeIf { it < mappings.length } ?: 0
-        map.addProperty("mappings", PROLOGUE_LINE.repeat(lineOffset + unmapped) + mappings.substring(unmapped))
+        map.addProperty("mappings", prologueMappings(mappings, lineOffset, columnOffset))
         map.remove("sourcesContent")
         val candidates = buildList {
             if (originalContent != null) add(map.deepCopy().apply { add("sourcesContent", JsonArray().apply { add(originalContent) }) })
@@ -110,6 +111,74 @@ internal object NodeDebugSourceMap {
             if (inlined.toByteArray(Charsets.UTF_8).size <= maxBytes) return inlined
         }
         return javaScript
+    }
+
+    /**
+     * [mappings] with the prologue mapped: the [lineOffset] lines in front of the module, the [columnOffset] columns in front of
+     * its first line (a debug launch puts the project bootstrap there, Q101 C) and the leading compiled lines that map nothing
+     * (the `"use strict"` of an ES module, where it pauses on entry) all map to the first position the compiler mapped, the
+     * first statement of the original, so a pause on entry shows there (T130); the segments of the first line move right by
+     * [columnOffset]. A map without any segment maps the prologue to line 1, column 1.
+     * zh-CN: 映射了前置部分的 [mappings]: 模块前面的 [lineOffset] 行, 其第一行前面的 [columnOffset] 列 (调试启动把项目引导代码放在这里, Q101 C)
+     * 与编译结果开头不映射任何位置的行 (ES 模块的 `"use strict"`, 模块入口暂停在这里) 都映射到编译器映射的第一个位置, 即原文的第一条语句,
+     * 这样入口暂停显示在那里 (T130); 第一行的映射段右移 [columnOffset] 列. 没有任何映射段的源映射把前置部分映射到第 1 行第 1 列.
+     */
+    internal fun prologueMappings(mappings: String, lineOffset: Int, columnOffset: Int): String {
+        val lines = mappings.split(';')
+        val firstMapped = lines.indexOfFirst { it.isNotEmpty() }
+        if (firstMapped < 0) return PROLOGUE_LINE.repeat(lineOffset) + mappings
+        val segments = lines[firstMapped].split(',')
+        val first = decodeVlq(segments[0])
+        if (first.size < 4) return PROLOGUE_LINE.repeat(lineOffset) + mappings
+        // The first segment of a map is absolute for the source fields; generated columns restart on every line.
+        // zh-CN: 源映射第一个映射段的源字段是绝对值; 生成列每行从头算起.
+        val target = encodeVlq(listOf(0, first[1], first[2], first[3])) + ";"
+        val prologueLines = lineOffset + firstMapped
+        val shift = if (prologueLines == 0) columnOffset else 0
+        val head = if (prologueLines == 0) {
+            if (shift == 0 && first[0] == 0) return mappings
+            // The bootstrap at column 0 maps to the first statement, then the compiler's first segment, relative to it.
+            // zh-CN: 第 0 列的引导代码映射到第一条语句, 然后是编译器的第一个映射段, 相对于它.
+            val moved = encodeVlq(listOf(first[0] + shift, 0, 0, 0) + first.drop(4))
+            target.dropLast(1) + "," + (listOf(moved) + segments.drop(1)).joinToString(",")
+        } else {
+            target + PROLOGUE_LINE.repeat(prologueLines - 1) + encodeVlq(listOf(first[0], 0, 0, 0) + first.drop(4)) +
+                segments.drop(1).joinToString("") { ",$it" }
+        }
+        return (listOf(head) + lines.drop(firstMapped + 1)).joinToString(";")
+    }
+
+    private const val VLQ_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    internal fun decodeVlq(segment: String): List<Int> {
+        val values = ArrayList<Int>(5)
+        var value = 0
+        var shift = 0
+        for (character in segment) {
+            val digit = VLQ_DIGITS.indexOf(character)
+            if (digit < 0) return emptyList()
+            value += (digit and 31) shl shift
+            if (digit and 32 != 0) {
+                shift += 5
+                continue
+            }
+            values += if (value and 1 != 0) -(value ushr 1) else value ushr 1
+            value = 0
+            shift = 0
+        }
+        return values
+    }
+
+    internal fun encodeVlq(values: List<Int>): String = buildString {
+        for (number in values) {
+            var value = if (number < 0) (-number shl 1) or 1 else number shl 1
+            do {
+                var digit = value and 31
+                value = value ushr 5
+                if (value != 0) digit = digit or 32
+                append(VLQ_DIGITS[digit])
+            } while (value != 0)
+        }
     }
 
     /** The text of [file] for `sourcesContent`, or null when it is missing, unreadable or larger than [maxBytes]. zh-CN: 供 `sourcesContent` 用的 [file] 文本, 缺失, 读不出或超过 [maxBytes] 时为 null. */

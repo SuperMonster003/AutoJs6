@@ -64,6 +64,27 @@ class BridgeDebugNodeLauncherTest {
     }
 
     @Test
+    fun aTypeScriptTextBecomesAFileOfItsNameThatGoesWithTheLaunch() {
+        // Q98 B: the text takes the path of a file, its name stays the name of the source. zh-CN: 文本走文件的路径, 源名仍是其名字.
+        val start = launcher().startOf(DebugBrokerProgram.Text("const a: number = 1\n", "cond.mts")) as Start.Script
+        assertTrue(start.temporary)
+        assertEquals("cond.mts", start.file.name)
+        assertEquals("const a: number = 1\n", start.file.readText())
+        assertEquals(start.file.parentFile, start.workingDirectory)
+        assertTrue(start.workingDirectory.name.startsWith(BridgeDebugNodeLauncher.TEXT_DIRECTORY_PREFIX))
+        assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.TS")) is Start.Script)
+        assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.cts")) is Start.Script)
+        assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.mjs")) is Start.Text)
+        assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.tsx")) is Start.Text)
+        // The directory goes when the launch ends. zh-CN: 启动结束时目录随之删除.
+        val executions = SimulatedNodeExecutions()
+        launcher(executions).run(DebugBrokerProgram.Text("let b = 2\n", "b.cts"), false, {}, {})
+        val ran = executions.starts.single() as Start.Script
+        assertEquals("b.cts", ran.file.name)
+        assertFalse(ran.workingDirectory.exists())
+    }
+
+    @Test
     fun aProjectStartsAsAProject() {
         val root = nodeProject("proj", "main.js", "console.log('entry')\n", timeoutMs = 5_000)
         assertEquals(Start.Project(root.canonicalFile), launcher().startOf(DebugBrokerProgram.Project(root.path)))

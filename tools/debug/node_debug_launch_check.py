@@ -22,6 +22,14 @@ that throws on its line 2 and expects the stack the host maps for the run to nam
 launch_failed as a normal run refuses it; `tasklist` expects the launch among the running scripts and a stop there to end
 the target with an error that says cancelled (Q79 B).
 
+Further programs (Q102 B, Q101 C, Q98 B): `js` (a single `.js` file) and `jsproj` (the `.js` entry of a Node.js project,
+whose bootstrap now sits in front of line 0) expect "Break on start" on line 0 and the breakpoint on line 2 of the file
+on disk; `text_mts` / `text_cts` launch a text under a TypeScript name and expect it compiled with a map whose source is
+that name. Every `port` run steps once from the pause on entry and prints where the step lands; for TypeScript programs
+that step must leave the source line of the pause. `ts_syntax` also expects a text named `.ts` to be refused like a
+single `.ts` file. `node_child` releases a text launched with `nodeChildTargets` that starts a Rhino script through the
+engines bridge and expects that child's target to name the Node.js target as its parent (Q99 B).
+
 Needs the debug host and its androidTest APK installed. `too_old` needs a Node.js runtime plugin without debug
 launches (before 2.2.0), the other cases one with them (2.2.0 or later), the TypeScript programs, `ts_throw` and `ts_syntax` also the
 TypeScript compiler plugin. Exit status: 0 = every case passed, 1 = otherwise.
@@ -40,12 +48,18 @@ targetExited 为准 (远程脚本结束时 node inspect 不打印任何内容). 
 这里), 并把断点设在换算到第 2 行的生成行上 (在那里读取 `b`). `ts_throw` 放行一个在第 2 行抛出的 TypeScript 入口 (项目 `.ts`, 用 `--program`
 给出时还有 `.cts`), 期望宿主为该次运行换算的堆栈指向这一行; `ts_syntax` 期望不能编译的项目 `.ts` 入口答 launch_failed 并带 TypeScript
 错误码, 单个 `.ts` 文件按普通运行的拒绝答 launch_failed; `tasklist` 期望启动列在运行中脚本里, 从那里停止后目标以表示已取消的错误结束 (Q79 B).
+其他程序 (Q102 B, Q101 C, Q98 B): `js` (单个 `.js` 文件) 与 `jsproj` (Node.js 项目的 `.js` 入口, 引导代码现在位于第 0 行之前)
+期望 "Break on start" 在第 0 行, 断点命中磁盘文件第 2 行; `text_mts` / `text_cts` 以 TypeScript 名字启动文本, 期望它被编译,
+源映射的源就是该名字. 每次 `port` 运行都从入口暂停单步一次并打印落点; TypeScript 程序这一步必须离开暂停所在的源行.
+`ts_syntax` 还期望名为 `.ts` 的文本像单个 `.ts` 文件一样被拒绝. `node_child` 放行一个带 `nodeChildTargets` 启动并经 engines 桥
+启动 Rhino 脚本的文本, 期望该子目标以 Node.js 目标为父 (Q99 B).
 需要已安装 debug 宿主与其 androidTest APK. `too_old` 需要不支持调试启动的 Node.js 运行时插件 (2.2.0 之前), 其他用例需要支持的版本
 (2.2.0 及以后), TypeScript 程序, `ts_throw` 与 `ts_syntax` 还需要 TypeScript 编译插件. 退出码: 0 = 全部通过, 1 = 其他.
 
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case too_old
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --program cjs --program esm --program ts --program cts --program mts --case ts_throw --case ts_syntax --case tasklist
+  py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --program js --program jsproj --program text_mts --program text_cts --case node_child
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --frontend node-inspect --wsl-distro Ubuntu-24.04 --node /home/<user>/.local/node-v26/bin/node
   py -3.12 -I -m unittest discover -s tools/debug -p "test_*.py"
 """
@@ -71,14 +85,17 @@ METHODS = {
     "ts_throw": "aThrowingTypeScriptEntryReportsItsTypeScriptLine",
     "ts_syntax": "aTypeScriptEntryThatDoesNotCompileAnswersLaunchFailed",
     "tasklist": "aStopFromTheTaskListEndsTheLaunch",
+    "node_child": "aRhinoChildOfANodeLaunchNamesItAsItsParent",
 }
 DEFAULT_RESULTS = {"too_old": "engine_unavailable", "ts_syntax": "launch_failed", "tasklist": "stopped"}
-PROGRAMS = ["text", "cjs", "esm", "ts", "cts", "mts"]
+PROGRAMS = ["text", "cjs", "esm", "ts", "cts", "mts", "js", "jsproj", "text_mts", "text_cts"]
 ARG_EXPECT = "autojs.debugNode.expect"
 ARG_PROGRAM = "autojs.debugNode.program"
 # "ts" is the entry of a Node.js project (a single .ts file is refused like in a normal run); "cts" and "mts" are single files.
 # zh-CN: "ts" 是 Node.js 项目的入口 (单个 .ts 文件与普通运行一样被拒绝); "cts" 与 "mts" 是单个文件.
-TS_NAMES = {"ts": "probe-node-launch.ts", "cts": "probe-node-launch.cts", "mts": "probe-node-launch.mts"}
+TS_NAMES = {"ts": "probe-node-launch.ts", "cts": "probe-node-launch.cts", "mts": "probe-node-launch.mts",
+            "text_mts": "probe-node-launch.mts", "text_cts": "probe-node-launch.cts"}
+TEXT_TS_PROGRAMS = {"text_mts", "text_cts"}
 THROW_PROGRAMS = ["ts", "cts"]
 DATA_URL_PREFIX = "data:application/json;charset=utf-8;base64,"
 BASE64_DIGITS = {c: i for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")}
@@ -245,7 +262,8 @@ def inspect_source_map(url):
     sources = source_map.get("sources") or []
     contents = source_map.get("sourcesContent") or []
     name = sources[0].rsplit("/", 1)[-1] if len(sources) == 1 else "sources=%d" % len(sources)
-    return "%s content=%s" % (name, "yes" if contents and contents[0] else "no"), lines
+    bare = "yes" if len(sources) == 1 and "/" not in sources[0] else "no"
+    return "%s content=%s bare=%s" % (name, "yes" if contents and contents[0] else "no", bare), lines
 
 
 class CdpClient:
@@ -330,7 +348,7 @@ def run_client(local_port, timeout, mode="plain"):
     插件的 console 不经过 Inspector, 所以改为在帧上读值. 模式 "typescript" 经被暂停脚本的内联源映射换算第一次暂停与断点 (Q80 B); 模式
     "release" 只继续运行. 暂停与断点记为 (原因, 文件名或命中数, 生成行, 源行)."""
     client = CdpClient(local_port, timeout)
-    summary = {"pause": None, "breakpoint": None, "value": "missing", "ended": False, "map": None}
+    summary = {"pause": None, "step": None, "step2": None, "breakpoint": None, "value": "missing", "ended": False, "map": None}
     scripts = {}
     maps = {}
     mapping = None
@@ -367,6 +385,17 @@ def run_client(local_port, timeout, mode="plain"):
                     summary["pause"] = (params.get("reason"), url.rsplit("/", 1)[-1], line, source_line)
                     if mode != "release" and breakpoint_line is not None:
                         client.send("Debugger.setBreakpoint", {"location": {"scriptId": location["scriptId"], "lineNumber": breakpoint_line}})
+                    # One step from the pause on entry (Q101 C): where it lands. zh-CN: 从入口暂停单步一次 (Q101 C): 落在哪里.
+                    client.send("Debugger.stepOver" if mode != "release" else "Debugger.resume")
+                elif mode != "release" and summary["step"] is None:
+                    source_line = original_line(mapping, line, column) if mapping is not None else line
+                    summary["step"] = (params.get("reason"), line, source_line)
+                    # Still on the source line of the pause (the first statement itself): one more step must leave it.
+                    # zh-CN: 仍在暂停所在的源行 (即第一条语句本身): 再单步一次必须离开.
+                    again = mode == "typescript" and source_line == summary["pause"][3]
+                    client.send("Debugger.stepOver" if again else "Debugger.resume")
+                elif mode == "typescript" and summary["step2"] is None and summary["step"][2] == summary["pause"][3]:
+                    summary["step2"] = (params.get("reason"), line, original_line(mapping, line, column))
                     client.send("Debugger.resume")
                 elif mode != "release" and summary["breakpoint"] is None and line == breakpoint_line:
                     source_line = original_line(mapping, line, column) if mapping is not None else line
@@ -526,6 +555,16 @@ def check_port(serial, frontend=None, program="text"):
             return False, "expected an inline source map of %s with its content, got %s (pause=%s)" % (TS_NAMES[program], summary["map"], pause)
         if pause is None or pause[0] != "Break on start" or pause[3] != 0:
             return False, "expected Break on start on %s 0, got %s" % (where, pause)
+        if program in TEXT_TS_PROGRAMS and " bare=yes" not in (summary["map"] or ""):
+            return False, "expected the source of the map to be the name of the text, got %s" % summary["map"]
+        step = summary["step"]
+        if step is None:
+            return False, "the step from the pause on entry did not pause (pause=%s)" % (pause,)
+        # A project entry or an ES module pauses in front of the first statement and stops once more on it (T130, Q117).
+        # zh-CN: 项目入口与 ES 模块在第一条语句之前暂停, 单步时会在该语句上再停一次 (T130, Q117).
+        extra = typescript and step[2] == pause[3]
+        if extra and (summary["step2"] is None or summary["step2"][2] == pause[3]):
+            return False, "two steps from the pause on entry stayed on source line %d (step=%s step2=%s)" % (pause[3], step, summary["step2"])
         if not summary["ended"]:
             return False, "the execution context was not destroyed"
         hit = summary["breakpoint"]
@@ -534,9 +573,9 @@ def check_port(serial, frontend=None, program="text"):
         if summary["value"] != "match":
             return False, "b on the call frame: %s" % summary["value"]
         mapped = ' map="%s" source_pause=line%d source_breakpoint=line%d' % (summary["map"], pause[3], hit[3]) if typescript else ""
-        return True, 'program=%s device_port=%d answered_ms=%s pause="%s %s:%d" breakpoint=line%d%s value=match client_ms=%d total_ms=%d' % (
-            program, device_port, answered.group(1) if answered else "?", pause[0], pause[1], pause[2], hit[2], mapped, client_ms,
-            int((time.time() - started) * 1000))
+        return True, 'program=%s device_port=%d answered_ms=%s pause="%s %s:%d" step=line%d/source%s extra_stop=%s breakpoint=line%d%s value=match client_ms=%d total_ms=%d' % (
+            program, device_port, answered.group(1) if answered else "?", pause[0], pause[1], pause[2], step[1], step[2],
+            "yes" if extra else "no", hit[2], mapped, client_ms, int((time.time() - started) * 1000))
     except (OSError, RuntimeError) as error:
         return False, "client: %s" % error
     finally:
@@ -569,6 +608,38 @@ def check_ts_throw(serial, program="ts"):
             return False, "instrumentation: %s (stack=%s)" % (error, stack.group(1) if stack else "?")
         return True, 'program=%s device_port=%d stack="%s" total_ms=%d' % (
             program, device_port, stack.group(1) if stack else "?", int((time.time() - started) * 1000))
+    except (OSError, RuntimeError) as error:
+        return False, "client: %s" % error
+    finally:
+        if instrument.poll() is None:
+            instrument.kill()
+        if local_port is not None:
+            adb(serial, "forward", "--remove", "tcp:%d" % local_port)
+
+
+def check_node_child(serial):
+    """Releases a Node.js text launched with `nodeChildTargets` that starts a Rhino script through the engines bridge; the
+    device test expects that child's target to name the Node.js target as its parent (Q99 B).
+    zh-CN: 放行一个带 `nodeChildTargets` 启动, 并经 engines 桥启动 Rhino 脚本的 Node.js 文本; 设备测试期望该子目标以 Node.js 目标为父 (Q99 B)."""
+    instrument = start_instrument(serial, "node_child")
+    lines = Lines(instrument.stdout)
+    local_port = None
+    try:
+        started = time.time()
+        device_port, forwarded = forward_announced_port(serial, instrument, lines)
+        if device_port is None:
+            return False, forwarded
+        local_port = forwarded
+        run_client(local_port, 20, "release")
+        try:
+            instrument.wait(150)
+        except subprocess.TimeoutExpired:
+            return False, "the launch did not end after the client left"
+        ok, error = instrument_outcome(lines)
+        result = lines.find(RESULT_STATUS)
+        if not ok:
+            return False, "instrumentation: %s" % error
+        return True, 'device_port=%d result="%s" total_ms=%d' % (device_port, result.group(1) if result else "?", int((time.time() - started) * 1000))
     except (OSError, RuntimeError) as error:
         return False, "client: %s" % error
     finally:
@@ -624,6 +695,8 @@ def main():
                 ok, detail = check_port(args.serial, frontend, program)
             elif case == "ts_throw":
                 ok, detail = check_ts_throw(args.serial, program)
+            elif case == "node_child":
+                ok, detail = check_node_child(args.serial)
             else:
                 ok, detail = check_instrument_only(args.serial, case)
             all_ok = all_ok and ok

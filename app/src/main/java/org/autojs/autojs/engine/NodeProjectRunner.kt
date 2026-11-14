@@ -186,10 +186,16 @@ object NodeProjectRunner {
         }
     }
 
+    /**
+     * The request of [plan]; [debugPrologue] puts the bootstrap in front of the first line of the entry (see [buildPluginScriptRequest]).
+     * zh-CN: [plan] 的请求; [debugPrologue] 把引导代码放在入口第一行之前的同一行 (见 [buildPluginScriptRequest]).
+     */
+    @JvmOverloads
     fun buildResolvedProjectLaunchRequest(
         plan: ProjectLaunchPlan,
+        debugPrologue: Boolean = false,
     ): NodePluginScriptRequest {
-        return buildPluginScriptRequest(plan.toEntryRequest(), describe(plan))
+        return buildPluginScriptRequest(plan.toEntryRequest(), describe(plan), debugPrologue)
     }
 
     fun resolveProjectLaunchPlanWithDescriptor(request: ProjectRequest): ProjectLaunchPlan {
@@ -337,20 +343,32 @@ object NodeProjectRunner {
         )
     }
 
+    @JvmOverloads
     fun buildResolvedEntryRequest(
         request: Request,
+        debugPrologue: Boolean = false,
     ): NodePluginScriptRequest {
         val normalizedRequest = normalizeRequest(request)
-        return buildPluginScriptRequest(normalizedRequest, describe(normalizedRequest))
+        return buildPluginScriptRequest(normalizedRequest, describe(normalizedRequest), debugPrologue)
     }
 
     fun describeResolvedEntryRequest(request: Request): Descriptor {
         return describe(normalizeRequest(request))
     }
 
+    /**
+     * The plugin request of an entry: the bootstrap, then the entry. A normal run gives the bootstrap lines of its own.
+     * A debug launch ([debugPrologue], 3-Probe Q102 B / Q101 C) puts the bootstrap as one statement in front of the first
+     * line of the entry, on the same line, and keeps a shebang line as an empty line, so the lines the inspector reports
+     * are those of the file on disk; [NodePluginScriptRequest.sourceColumnOffset] is then the width of the bootstrap.
+     * zh-CN: 入口的插件请求: 引导代码, 然后是入口. 普通运行的引导代码各占一行. 调试启动 ([debugPrologue], 3-Probe Q102 B / Q101 C)
+     * 把引导代码作为一条语句放在入口第一行之前的同一行, 并把 shebang 行保留为空行, 这样 Inspector 报告的行号就是磁盘文件的行号;
+     * 此时 [NodePluginScriptRequest.sourceColumnOffset] 是引导代码的宽度.
+     */
     private fun buildPluginScriptRequest(
         request: Request,
         descriptor: Descriptor,
+        debugPrologue: Boolean = false,
     ): NodePluginScriptRequest {
         val projectRoot = request.projectRoot.canonicalFile
         val entryFile = request.entryFile.canonicalFile
@@ -383,10 +401,10 @@ object NodeProjectRunner {
             )
         }
 
-        val bootstrap = buildBootstrap(request, projectRoot, entryFile, workingDirectory)
+        val bootstrap = buildBootstrap(request, projectRoot, entryFile, workingDirectory, debugPrologue)
         val source = buildString {
             append(bootstrap)
-            append(stripShebang(request.entrySource ?: entryFile.readText(StandardCharsets.UTF_8)))
+            append(stripShebang(request.entrySource ?: entryFile.readText(StandardCharsets.UTF_8), keepLine = debugPrologue))
             if (!endsWith("\n")) {
                 append('\n')
             }
@@ -394,7 +412,8 @@ object NodeProjectRunner {
         return NodePluginScriptRequest(
             source = source,
             sourceName = entryFile.canonicalPath,
-            sourceLineOffset = if (request.entrySource == null) 0 else bootstrap.count { it == '\n' },
+            sourceLineOffset = if (request.entrySource == null || debugPrologue) 0 else bootstrap.count { it == '\n' },
+            sourceColumnOffset = if (debugPrologue) bootstrap.length else 0,
             workingDirectory = projectRoot.canonicalPath,
             sandboxRoot = projectRoot.canonicalPath,
             executionMode = NodeExecutionModePolicy.normalize(request.executionMode),
@@ -880,12 +899,23 @@ object NodeProjectRunner {
         projectRoot: File,
         entryFile: File,
         workingDirectory: File,
+        singleLine: Boolean = false,
     ): String {
         val argvLiteral = (listOf("autojs6-node", entryFile.canonicalPath) + request.argv)
             .joinToString(prefix = "[", postfix = "]") { value -> jsStringLiteral(value) }
         val relativeWorkingDirectory = relativePathInside(projectRoot, workingDirectory)
         val entryDirective = NodeEntryDirective.normalize(request.entryDirective)
             ?: NodeEntryDirective.DIRECTIVE_NODEJS
+        if (singleLine) {
+            // One statement after the directive, so a step from the pause on entry goes straight to the entry; no line break.
+            // zh-CN: 指令之后只有一条语句, 从入口暂停单步即进入入口代码; 不含换行.
+            val parts = buildList {
+                add("process.argv.splice(0, process.argv.length, ...$argvLiteral)")
+                request.env.toSortedMap().forEach { (key, value) -> add("process.env[${jsStringLiteral(key)}] = ${jsStringLiteral(value)}") }
+                if (relativeWorkingDirectory != ".") add("process.chdir(${jsStringLiteral(relativeWorkingDirectory)})")
+            }
+            return jsStringLiteral(entryDirective) + ";(" + parts.joinToString(", ") + ");"
+        }
         return buildString {
             append(jsStringLiteral(entryDirective))
             append(";\n")
@@ -1269,7 +1299,8 @@ object NodeProjectRunner {
         return targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)
     }
 
-    private fun stripShebang(source: String): String {
+    /** [source] without its shebang line; [keepLine] keeps the line break, so the lines after it keep their numbers. zh-CN: 去掉 shebang 行的 [source]; [keepLine] 保留其换行, 其后各行行号不变. */
+    private fun stripShebang(source: String, keepLine: Boolean = false): String {
         if (!source.startsWith("#!")) {
             return source
         }
@@ -1277,7 +1308,7 @@ object NodeProjectRunner {
         return if (lineFeed < 0) {
             ""
         } else {
-            source.substring(lineFeed + 1)
+            source.substring(if (keepLine) lineFeed else lineFeed + 1)
         }
     }
 

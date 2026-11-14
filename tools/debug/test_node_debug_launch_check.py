@@ -120,11 +120,14 @@ class SourceMapTest(unittest.TestCase):
         source_map = {"version": 3, "sources": ["probe-node-launch.ts"], "sourcesContent": ["const a = 1;"], "mappings": ";;AAAA"}
         url = check.DATA_URL_PREFIX + base64.b64encode(json.dumps(source_map).encode("utf-8")).decode("ascii")
         summary, lines = check.inspect_source_map(url)
-        self.assertEqual("probe-node-launch.ts content=yes", summary)
+        self.assertEqual("probe-node-launch.ts content=yes bare=yes", summary)
         self.assertEqual([[], [], [[0, 0, 0, 0]]], lines)
         del source_map["sourcesContent"]
         url = check.DATA_URL_PREFIX + base64.b64encode(json.dumps(source_map).encode("utf-8")).decode("ascii")
-        self.assertEqual("probe-node-launch.ts content=no", check.inspect_source_map(url)[0])
+        self.assertEqual("probe-node-launch.ts content=no bare=yes", check.inspect_source_map(url)[0])
+        source_map["sources"] = ["../src/probe-node-launch.ts"]
+        url = check.DATA_URL_PREFIX + base64.b64encode(json.dumps(source_map).encode("utf-8")).decode("ascii")
+        self.assertEqual("probe-node-launch.ts content=no bare=no", check.inspect_source_map(url)[0])
         self.assertEqual(("missing", None), check.inspect_source_map(None))
         self.assertEqual(("missing", None), check.inspect_source_map(""))
         self.assertEqual(("not-inline", None), check.inspect_source_map("main.js.map"))

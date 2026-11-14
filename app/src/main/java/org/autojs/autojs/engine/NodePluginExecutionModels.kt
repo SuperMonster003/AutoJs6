@@ -9,6 +9,11 @@ data class NodePluginScriptRequest(
     val sourceName: String,
     /** Host-only prologue lines prepended before [source]'s generated TypeScript entry. */
     val sourceLineOffset: Int = 0,
+    /**
+     * Host-only width of a prologue put in front of the first line of the entry, on the same line (a debug launch, 3-Probe Q101 C).
+     * zh-CN: 仅宿主使用: 放在入口第一行之前同一行的前置代码的宽度 (调试启动, 3-Probe Q101 C).
+     */
+    val sourceColumnOffset: Int = 0,
     val workingDirectory: String? = null,
     val sandboxRoot: String? = null,
     val executionId: String? = null,

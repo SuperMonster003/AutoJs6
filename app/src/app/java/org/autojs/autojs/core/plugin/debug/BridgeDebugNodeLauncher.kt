@@ -51,7 +51,7 @@ class BridgeDebugNodeLauncher internal constructor(
          * A script file: the source of a normal run when that runs on Node.js (a project entry starts its project), else
          * the file forced onto Node.js. zh-CN: 脚本文件: 普通运行的源在 Node.js 上运行时用它 (项目入口启动其项目), 否则把文件强制放到 Node.js 上.
          */
-        data class Script(val file: File, val workingDirectory: File) : Start()
+        data class Script(val file: File, val workingDirectory: File, val temporary: Boolean = false) : Start()
 
         /** A script text named [name], run in [directory]. zh-CN: 名为 [name] 的脚本文本, 在 [directory] 中运行. */
         data class Text(val name: String, val content: String, val directory: File) : Start()
@@ -112,6 +112,7 @@ class BridgeDebugNodeLauncher internal constructor(
             return launch.outcome()
         } finally {
             launches.remove(launch.executionId)
+            if (start is Start.Script && start.temporary) start.file.parentFile?.deleteRecursively()
         }
     }
 
@@ -128,7 +129,18 @@ class BridgeDebugNodeLauncher internal constructor(
                 "the script text exceeds ${NodeRuntimeCapabilities.RUNTIME_SCRIPT_SOURCE_MAX_BYTES} bytes"
             }
             val name = program.name?.trim()?.takeIf { it.isNotEmpty() && '/' !in it && '\\' !in it } ?: DEFAULT_TEXT_NAME
-            Start.Text(name, program.content, scratchDirectory().canonicalFile)
+            if (isTypeScriptName(name)) {
+                // A TypeScript text becomes a file of its own name in a directory of its own, then takes the path of a file
+                // (compilation, source map whose source is that name); the directory goes when the launch ends (Q98 B, T131).
+                // zh-CN: TypeScript 文本先写成同名文件, 放在单独的目录里, 再走文件的路径 (编译, 以该名字为源的源映射); 启动结束时删除该目录 (Q98 B, T131).
+                val directory = File(scratchDirectory(), TEXT_DIRECTORY_PREFIX + UUID.randomUUID()).canonicalFile
+                require(directory.mkdirs()) { "cannot write the script text: ${directory.path}" }
+                val file = File(directory, name)
+                file.writeText(program.content, Charsets.UTF_8)
+                Start.Script(file, directory, temporary = true)
+            } else {
+                Start.Text(name, program.content, scratchDirectory().canonicalFile)
+            }
         }
         is DebugBrokerProgram.Project -> {
             val root = File(program.path).canonicalFile
@@ -262,6 +274,14 @@ class BridgeDebugNodeLauncher internal constructor(
 
         const val EXECUTION_PREFIX = "probe-debug-"
         const val DEFAULT_TEXT_NAME = "<debug-launch.js>"
+
+        /** The directory prefix of a TypeScript text written as a file (Q98 B). zh-CN: 写成文件的 TypeScript 文本所在目录的前缀 (Q98 B). */
+        const val TEXT_DIRECTORY_PREFIX = "probe-text-"
+
+        /** Whether [name] names a TypeScript script (`.ts`, `.mts`, `.cts`). zh-CN: [name] 是否是 TypeScript 脚本名 (`.ts`, `.mts`, `.cts`). */
+        internal fun isTypeScriptName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in TYPESCRIPT_EXTENSIONS
+
+        private val TYPESCRIPT_EXTENSIONS = setOf("ts", "mts", "cts")
 
         const val MESSAGE_TYPESCRIPT_FAILED = "the TypeScript entry did not compile"
         const val MESSAGE_STOPPED = "the Node.js debug launch was stopped before the runtime started it"

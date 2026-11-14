@@ -778,17 +778,31 @@ continues.
   Inspector waits for a frontend cancels the wait once, without a second runtime run.
 - TypeScript entries (`.ts`, `.mts`, `.cts`, and Node projects with a TypeScript entry) are compiled
   by the host's TypeScript compilation, the path of a normal run (Q80 = B, T108). An entry that
-  does not compile answers `launch_failed` with the compiler errors, one per line.
+  does not compile answers `launch_failed` with the compiler errors, one per line. A text whose
+  `name` ends with `.ts`, `.mts` or `.cts` is written as a file of that name into a directory of
+  its own in the host's cache and launched as that file (Q98 = B, T131): `.mts` / `.cts` compile,
+  `.ts` is refused like a single `.ts` file, and the source map names the text by its `name`. The
+  directory is removed when the launch ends.
+- The host prologue of a debug launch (the project bootstrap: entry directive, `process.argv`,
+  `process.env`, `process.chdir`) is one statement in front of the first line of the entry, on
+  that same line, and a shebang line stays as an empty line (Q102 = B, Q101 = C, T130). Lines the
+  Inspector reports are therefore the lines of the file on disk for every JavaScript entry (single
+  file or project), and the pause on entry lands on line 0 in front of the entry's own code; a
+  normal run keeps its bootstrap lines.
 - The Node.js path does not translate CDP: the frontend maps positions by source maps. For a debug
   launch the host replaces the compiler's `//# sourceMappingURL=<module>.js.map` comment of every
   precompiled module with an inline `data:application/json;charset=utf-8;base64,` URL, so
   `Debugger.scriptParsed` carries the map as `sourceMapURL`. In the map, `sources` holds the path of
   the original `.ts` file relative to the generated script (resolved against the script URL),
-  `sourcesContent` the original text when it fits, and every host prologue line in front of the
-  entry (project bootstrap, pre-execute script) maps to line 1 of the original, so a pause on entry
-  that lands in the prologue shows on the first line of the `.ts` file (so do leading compiled lines
-  that map nothing, such as the `"use strict"` where an ES module pauses). Generated lines keep their
-  numbers. Modules that a project compiles on demand at runtime keep the compiler's comment and
+  `sourcesContent` the original text when it fits. The prologue maps to the first position the
+  compiler mapped, the first statement of the `.ts` file: the columns of the host prologue on line 0
+  (the segments of the compiled line 0 move right by its width), host lines in front of the entry
+  (a pre-execute script, which debug launches do not carry), and leading compiled lines that map
+  nothing (the `"use strict"` where an ES module pauses), so the pause on entry shows on that first
+  statement (T130). A project entry and an ES module pause in front of that statement (on the
+  bootstrap, at the start of the module), so a plain `Debugger.stepOver` from there stops once
+  more on the first statement itself; a CommonJS file pauses on its first statement (Q117).
+  Generated lines keep their numbers. Modules that a project compiles on demand at runtime keep the compiler's comment and
   carry no inline map (T111); a map that would exceed the runtime's source limits is left out,
   first `sourcesContent`, then the map.
 

@@ -145,7 +145,12 @@ class DebugNodeLaunchDeviceTest {
         assertFalse("a single .ts file must not launch", single.ok)
         assertEquals(C.DEBUG_ERROR_LAUNCH_FAILED, single.errorCode)
         assertTrue("message: ${single.errorMessage?.take(80)}", single.errorMessage.orEmpty().contains(SINGLE_TS_REFUSAL))
-        report("debugNodeResult", "launch_failed codes=${codes.joinToString(",")} namesFile=${message.contains(TS_NAME)} singleTs=refused")
+        // A text named .ts is refused the same way (Q98 B). zh-CN: 名为 .ts 的文本同样被拒绝 (Q98 B).
+        val text = call(broker, C.METHOD_TARGET_LAUNCH, launchArguments(PROGRAM_TEXT_TS), LAUNCH_ANSWER_TIMEOUT_MS)
+        assertFalse("a text named .ts must not launch", text.ok)
+        assertEquals(C.DEBUG_ERROR_LAUNCH_FAILED, text.errorCode)
+        assertTrue("message: ${text.errorMessage?.take(80)}", text.errorMessage.orEmpty().contains(SINGLE_TS_REFUSAL))
+        report("debugNodeResult", "launch_failed codes=${codes.joinToString(",")} namesFile=${message.contains(TS_NAME)} singleTs=refused textTs=refused")
     }
 
     @Test
@@ -177,6 +182,27 @@ class DebugNodeLaunchDeviceTest {
         val list = JSONObject(call(broker, C.METHOD_TARGETS_LIST, "{}", EVENT_TIMEOUT_MS).resultJson!!)
         assertFalse("a stopped Node.js launch is not listed", list.toString().contains(targetId))
         report("debugNodeResult", "tasklist listed=true exitedMs=$exitedMs error=cancelled")
+    }
+
+    @Test
+    fun aRhinoChildOfANodeLaunchNamesItAsItsParent() {
+        requireCase(CASE_NODE_CHILD)
+        val broker = openBroker()
+        val startedAt = System.currentTimeMillis()
+        val (targetId, _) = launchAndAnnounce(broker, PROGRAM_NODE_CHILD, startedAt)
+        // The computer side releases the launch; the script starts a Rhino script through the engines bridge (Q99 B).
+        // zh-CN: 电脑端放行启动; 脚本经 engines 桥启动一个 Rhino 脚本 (Q99 B).
+        val deadline = System.currentTimeMillis() + EXIT_TIMEOUT_MS
+        var child: DebugBrokerEvent? = null
+        while (child == null && System.currentTimeMillis() < deadline) {
+            child = events.firstOrNull { it.type == C.DEBUG_EVENT_TARGET_STARTED && it.targetId?.startsWith("rhino:") == true }
+            if (child == null) Thread.sleep(50)
+        }
+        assertNotNull("no Rhino child target (events: ${events.joinToString { "${it.type}:${it.targetId}" }.take(300)})", child)
+        val parent = JSONObject(child!!.bodyJson).getJSONObject(F.TARGET).optString(F.PARENT_TARGET_ID)
+        assertEquals(targetId, parent)
+        assertNotNull("no targetExited for $targetId", awaitEvent(C.DEBUG_EVENT_TARGET_EXITED, targetId, EXIT_TIMEOUT_MS))
+        report("debugNodeResult", "child parent=${if (parent == targetId) "node" else "other"} childSession=${child.sessionId}")
     }
 
     /** Launches [program], checks the answer and publishes the inspector port. zh-CN: 启动 [program], 检查应答并发布 Inspector 端口. */
@@ -235,6 +261,19 @@ class DebugNodeLaunchDeviceTest {
     private fun launchArguments(program: String): String {
         val arguments = JSONObject().put(F.ENGINE, C.ENGINE_NODE).put(F.STOP_ON_ENTRY, true)
         if (program == PROGRAM_TEXT) return arguments.put(F.CONTENT, SCRIPT).put(F.NAME, SCRIPT_NAME).toString()
+        if (program == PROGRAM_NODE_CHILD) {
+            // The engines bridge needs the project to declare it (node.permissions). zh-CN: engines 桥要求项目声明 (node.permissions).
+            val root = File(context.cacheDir, PROGRAM_DIRECTORY).apply { deleteRecursively() }
+            programDirectory = root
+            val directory = File(root, "child-project").apply { mkdirs() }
+            File(directory, "project.json").writeText(
+                """{"type":"node","main":"$SCRIPT_NAME","node":{"permissions":["engines","engines.exec"]}}""",
+            )
+            File(directory, "package.json").writeText("""{"type":"commonjs"}""")
+            val file = File(directory, SCRIPT_NAME).apply { writeText(CHILD_SCRIPT) }
+            return arguments.put(F.STOP_ON_ENTRY, false).put(F.NODE_CHILD_TARGETS, true).put(F.PROGRAM, file.path).toString()
+        }
+        TEXT_PROGRAMS[program]?.let { (name, text) -> return arguments.put(F.CONTENT, text).put(F.NAME, name).toString() }
         val (name, text) = requireNotNull(PROGRAMS[program]) { "unknown program $program" }
         val root = File(context.cacheDir, PROGRAM_DIRECTORY).apply { deleteRecursively() }
         programDirectory = root
@@ -287,10 +326,13 @@ class DebugNodeLaunchDeviceTest {
         const val CASE_TS_THROW = "ts_throw"
         const val CASE_TS_SYNTAX = "ts_syntax"
         const val CASE_TASKLIST = "tasklist"
+        const val CASE_NODE_CHILD = "node_child"
+        const val PROGRAM_NODE_CHILD = "node_child"
         const val PROGRAM_TEXT = "text"
         const val PROGRAM_TS = "ts"
         const val PROGRAM_TS_SYNTAX = "ts_syntax"
         const val PROGRAM_TS_SINGLE = "ts_single"
+        const val PROGRAM_TEXT_TS = "text_ts"
         const val SINGLE_TS_REFUSAL = "Single-file Node .ts compilation"
         const val PROGRAM_DIRECTORY = "probe-node-launch"
         const val STATUS_CODE = 2
@@ -325,6 +367,13 @@ class DebugNodeLaunchDeviceTest {
             "console.log('probe-node-sum=' + b);",
         ).joinToString("\n", postfix = "\n")
 
+        // Starts a Rhino script through the engines bridge and waits until the host has started it (Q99 B).
+        // zh-CN: 经 engines 桥启动一个 Rhino 脚本, 等宿主启动它之后再结束 (Q99 B).
+        val CHILD_SCRIPT = listOf(
+            "const engines = require('engines');",
+            "(async () => { await engines.execScript('probe-node-child', '\"rhino\";\\nvar ok = 1;'); })();",
+        ).joinToString("\n", postfix = "\n")
+
         // Throws on line 2 (1-based). zh-CN: 在第 2 行 (从 1 计数) 抛出.
         val TS_THROW = listOf(
             "const a: number = 20;",
@@ -348,9 +397,18 @@ class DebugNodeLaunchDeviceTest {
             "cts_throw" to ("probe-node-launch.cts" to TS_THROW),
             PROGRAM_TS_SYNTAX to (TS_NAME to TS_SYNTAX),
             PROGRAM_TS_SINGLE to (TS_NAME to TS_SCRIPT),
+            "js" to (SCRIPT_NAME to SCRIPT),
+            "jsproj" to (SCRIPT_NAME to SCRIPT),
         )
-        val PROJECT_PROGRAMS = setOf(PROGRAM_TS, "ts_throw", PROGRAM_TS_SYNTAX)
-        val PORT_PROGRAMS = setOf("cjs", "esm", PROGRAM_TS, "cts", "mts")
+
+        // Texts launched under a TypeScript name (Q98 B). zh-CN: 以 TypeScript 名字启动的文本 (Q98 B).
+        val TEXT_PROGRAMS = mapOf(
+            "text_mts" to ("probe-node-launch.mts" to TS_SCRIPT),
+            "text_cts" to ("probe-node-launch.cts" to TS_SCRIPT),
+            PROGRAM_TEXT_TS to (TS_NAME to TS_SCRIPT),
+        )
+        val PROJECT_PROGRAMS = setOf(PROGRAM_TS, "ts_throw", PROGRAM_TS_SYNTAX, "jsproj")
+        val PORT_PROGRAMS = setOf("cjs", "esm", PROGRAM_TS, "cts", "mts", "js", "jsproj", "text_mts", "text_cts")
         val THROW_PROGRAMS = setOf(PROGRAM_TS, "cts")
     }
 }
