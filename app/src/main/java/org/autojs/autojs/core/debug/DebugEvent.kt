@@ -16,10 +16,12 @@ sealed class DebugEvent {
      * threads stop at their next line without events of their own. [hitBreakpointIds] are the breakpoints at the line whose
      * condition and hit count hold (also when a step or a pause ends there), and [conditionError] is the error of a condition
      * that could not be evaluated, which stops as a hit (P1.3). [exception] is the exception of a [StopReason.EXCEPTION] stop
-     * (P1.4).
+     * (P1.4). [uiThread] is true when the stopped thread is the UI thread, and [uiThreadPauseRemainingMs] is then the time left
+     * before it goes on by itself (`uiThreadPauseTimeoutMs`, null when that is 0, P1.8).
      * zh-CN: [threadId] 停在 [sourceName] 的第 [line] 行. "全部暂停" 模式下 [allThreadsStopped] 为 true, 其他线程在各自的下一行停下, 不另发事件.
      * [hitBreakpointIds] 为该行条件与命中次数都满足的断点 (单步或暂停恰好停在该行时同样给出), [conditionError] 为无法求值的条件的错误, 这样的断点按命中处理 (P1.3).
-     * [exception] 为 [StopReason.EXCEPTION] 停下时的异常 (P1.4).
+     * [exception] 为 [StopReason.EXCEPTION] 停下时的异常 (P1.4). 停下的是界面线程时 [uiThread] 为 true, [uiThreadPauseRemainingMs] 为它自行继续前的剩余时间
+     * (`uiThreadPauseTimeoutMs`, 为 0 时是 null, P1.8).
      */
     data class Stopped(
         override val executionId: Int,
@@ -31,10 +33,21 @@ sealed class DebugEvent {
         val hitBreakpointIds: List<Int> = emptyList(),
         val conditionError: String? = null,
         val exception: DebugExceptionDetails? = null,
+        val uiThread: Boolean = false,
+        val uiThreadPauseRemainingMs: Long? = null,
     ) : DebugEvent()
 
-    /** [threadId] runs again, with all threads when [allThreadsContinued]. zh-CN: [threadId] 恢复运行, [allThreadsContinued] 时全部线程一起恢复. */
-    data class Continued(override val executionId: Int, val threadId: Int, val allThreadsContinued: Boolean) : DebugEvent()
+    /**
+     * [threadId] runs again, with all threads when [allThreadsContinued], for [reason]: a request of the frontend, or the
+     * end of the time the UI thread may stay stopped (P1.8).
+     * zh-CN: [threadId] 恢复运行, [allThreadsContinued] 时全部线程一起恢复, 原因为 [reason]: 前端的请求, 或界面线程可停留的时间已到 (P1.8).
+     */
+    data class Continued(
+        override val executionId: Int,
+        val threadId: Int,
+        val allThreadsContinued: Boolean,
+        val reason: ContinueReason = ContinueReason.REQUEST,
+    ) : DebugEvent()
 
     data class ThreadStarted(override val executionId: Int, val threadId: Int, val name: String) : DebugEvent()
 
@@ -98,6 +111,18 @@ enum class StopReason {
     ENTRY,
     EXCEPTION,
     DEBUGGER_STATEMENT,
+}
+
+/**
+ * Why a thread runs again (P1.8); [key] is the key of the contract. zh-CN: 线程恢复运行的原因 (P1.8); [key] 为契约中的键.
+ */
+enum class ContinueReason(val key: String) {
+
+    /** A continue or step request, or a detach. zh-CN: 继续或单步请求, 或分离. */
+    REQUEST("request"),
+
+    /** The UI thread went on by itself after `uiThreadPauseTimeoutMs` (D9). zh-CN: 界面线程在 `uiThreadPauseTimeoutMs` 后自行继续 (D9). */
+    UI_THREAD_TIMEOUT("ui_thread_timeout"),
 }
 
 enum class OutputCategory {

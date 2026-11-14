@@ -13,6 +13,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.pref.keys.RunningKeys
 import org.autojs.autojs.engine.ScriptEngineService
 import org.autojs.autojs6.BuildConfig
@@ -166,7 +167,9 @@ object MainThreadWatchdog {
                 restartAfter = readRestartAfter()
             }
             val answeredAt = if (mAnsweredSeq == mPostedSeq) mAnsweredAt else HangDetector.NONE
-            val debugger = Debug.isDebuggerConnected() || Debug.waitingForDebugger()
+            // A UI thread stopped by the script debugger is no hang either (3-Probe Debugger ROADMAP P1.8).
+            // zh-CN: 被脚本调试器停下的界面线程同样不算卡死 (3-Probe Debugger ROADMAP P1.8).
+            val debugger = Debug.isDebuggerConnected() || Debug.waitingForDebugger() || DebugCore.isUiThreadPaused
             val tick = detector.onTick(SystemClock.uptimeMillis(), SystemClock.elapsedRealtime(), answeredAt, debugger, restartAfter)
             if (tick.postProbe) {
                 mPostedSeq += 1

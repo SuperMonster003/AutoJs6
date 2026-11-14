@@ -23,6 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import java.util.function.BooleanSupplier
 import kotlin.concurrent.withLock
@@ -485,6 +486,25 @@ class DebugCore internal constructor(private val host: DebugHost) {
 
         /** The default time the UI thread may stay stopped (P1.8, the contract). zh-CN: 主线程可停留的默认时长 (P1.8, 与契约一致). */
         const val DEFAULT_UI_THREAD_PAUSE_TIMEOUT_MS = 60_000L
+
+        private val uiThreadPauses = AtomicInteger()
+
+        /**
+         * Whether the debugger holds the UI thread stopped now (P1.8): the main thread watchdog judges nothing meanwhile. With
+         * debugging off it reads one field.
+         * zh-CN: 调试器当前是否让界面线程停着 (P1.8): 其间主线程看门狗不作判定. 调试关闭时只读一个字段.
+         */
+        @JvmStatic
+        val isUiThreadPaused: Boolean
+            get() = uiThreadPauses.get() > 0
+
+        internal fun enterUiThreadPause() {
+            uiThreadPauses.incrementAndGet()
+        }
+
+        internal fun leaveUiThreadPause() {
+            uiThreadPauses.decrementAndGet()
+        }
 
         /**
          * How long a child script waits for a session of its own (childSessions) before it joins the session of its parent

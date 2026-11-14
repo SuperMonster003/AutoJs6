@@ -9,6 +9,7 @@ import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -636,6 +637,12 @@ class DebugTarget internal constructor(
             thread.stopException = exception
             thread.pending = null
             thread.step = null
+            // The UI thread may stay stopped for uiThreadPauseTimeoutMs, then goes on by itself (P1.8, D9).
+            // zh-CN: 界面线程最多停留 uiThreadPauseTimeoutMs, 之后自行继续 (P1.8, D9).
+            val ui = thread.role == DebugThreadRole.UI
+            val timeout = session.uiThreadPauseTimeoutMs
+            val remaining = if (ui && timeout > 0) timeout else null
+            thread.uiPauseDeadline = if (remaining != null) System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(remaining) else 0L
             val stopAll = session.stopAllThreads
             if (stopAll && !allStopped) {
                 allStopped = true
@@ -643,7 +650,9 @@ class DebugTarget internal constructor(
             }
             // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
             // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
-            event = reason?.let { DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception) }
+            event = reason?.let {
+                DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception, ui, remaining)
+            }
         } finally {
             lock.unlock()
         }
@@ -651,17 +660,31 @@ class DebugTarget internal constructor(
         awaitResume(thread)
     }
 
-    // Waits until [thread] is released, running the work the frontend gives it meanwhile (variables, evaluation, P1.5).
-    // zh-CN: 等待 [thread] 被放行, 期间执行前端交给它的工作 (变量, 求值, P1.5).
+    // Waits until [thread] is released, running the work the frontend gives it meanwhile (variables, evaluation, P1.5). A
+    // stopped UI thread is reported to the main thread watchdog and goes on by itself at its deadline (P1.8).
+    // zh-CN: 等待 [thread] 被放行, 期间执行前端交给它的工作 (变量, 求值, P1.5). 停下的界面线程向主线程看门狗报告暂停, 到期后自行继续 (P1.8).
     private fun awaitResume(thread: DebugThread) {
         val cx = Context.getCurrentContext()
+        val ui = thread.role == DebugThreadRole.UI
+        if (ui) DebugCore.enterUiThreadPause()
+        var timedOut: DebugEvent? = null
         lock.lock()
         try {
             while (thread.stopped) {
                 val task = thread.tasks.removeFirstOrNull()
                 if (task == null) {
-                    resumed.await()
-                    continue
+                    val deadline = thread.uiPauseDeadline
+                    if (deadline == 0L) {
+                        resumed.await()
+                        continue
+                    }
+                    val left = deadline - System.nanoTime()
+                    if (left > 0) {
+                        resumed.awaitNanos(left)
+                        continue
+                    }
+                    timedOut = autoContinueLocked(thread)
+                    break
                 }
                 if (cx == null) {
                     task.fail(DebugException(DebugError.NOT_STOPPED))
@@ -684,7 +707,29 @@ class DebugTarget internal constructor(
         } finally {
             failTasksLocked(thread)
             lock.unlock()
+            if (ui) DebugCore.leaveUiThreadPause()
         }
+        timedOut?.let(::emit)
+    }
+
+    // The time of the stopped UI thread [thread] ran out: it goes on with every thread in the "pause all" mode, alone
+    // otherwise (P1.8, D9). zh-CN: 停下的界面线程 [thread] 时间已到: "全部暂停" 模式下与全部线程一起继续, 否则单独继续 (P1.8, D9).
+    private fun autoContinueLocked(thread: DebugThread): DebugEvent? {
+        val session = session
+        if (session == null) {
+            releaseLocked(thread)
+            return null
+        }
+        val all = session.stopAllThreads
+        if (all) {
+            releaseAllLocked()
+        } else {
+            releaseLocked(thread)
+            thread.pending = null
+            thread.step = null
+            resumed.signalAll()
+        }
+        return DebugEvent.Continued(executionId, thread.id, allThreadsContinued = all, reason = ContinueReason.UI_THREAD_TIMEOUT)
     }
 
     internal fun setExceptionFilters(session: DebugSession, filters: Set<ExceptionFilter>) {
@@ -1015,6 +1060,7 @@ class DebugTarget internal constructor(
     // zh-CN: 离开 [thread] 的停下状态: 其 id 作废, 仍在排队的工作失败 (P1.5).
     private fun releaseLocked(thread: DebugThread) {
         thread.stopped = false
+        thread.uiPauseDeadline = 0L
         for (id in thread.handleIds) handles.remove(id)
         thread.handleIds.clear()
         thread.frameIds.clear()

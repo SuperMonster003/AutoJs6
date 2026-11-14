@@ -93,6 +93,10 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
     internal var stopLine = -1
     internal var stopDepth = 0
 
+    // When a stopped UI thread goes on by itself ([System.nanoTime]), 0 for never (P1.8). Guarded by the lock of the target.
+    // zh-CN: 停下的界面线程自行继续的时刻 ([System.nanoTime]), 0 表示不自动继续 (P1.8). 由目标锁保护.
+    internal var uiPauseDeadline = 0L
+
     @Volatile
     internal var exited = false
 
