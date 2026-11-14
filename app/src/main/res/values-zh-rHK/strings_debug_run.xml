@@ -9,4 +9,5 @@
     <string name="text_debug_run_timed_out">等待逾時, 沒有調試器附加. 腳本已照常運行, 不調試.</string>
     <string name="text_debug_run_engine_unavailable">只有在 Rhino 引擎上運行的腳本可以調試運行.</string>
     <string name="text_debug_run_failed">調試運行失敗: %1$s</string>
+    <string name="text_editor_debug_remote_controlled">此腳本正由 \"%1$s\" 調試. 在編輯器內調試會另外啓動一次運行, 斷點互相獨立. 是否繼續?</string>
 </resources>

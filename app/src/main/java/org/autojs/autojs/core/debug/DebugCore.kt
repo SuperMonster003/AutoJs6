@@ -166,6 +166,19 @@ class DebugCore internal constructor(private val host: DebugHost) {
     }
 
     /**
+     * A launch for an execution its caller starts itself (the debugger of the editor, P1.9): put into
+     * [ExecutionConfig.debugRequest], it makes the start of that execution like one of [launch]: held, with [frontend] in
+     * control before the target is listed, and [DebugStartRequest.session] set once the execution exists. Needs a lease, like
+     * [launch]; [program] is shown as `program` of the target.
+     * zh-CN: 由调用方自行启动的执行的 launch 请求 (编辑器调试器, P1.9): 放进 [ExecutionConfig.debugRequest] 后, 该执行的启动与 [launch] 相同:
+     * 被持有, 在目标列出之前由 [frontend] 控制, 执行创建后 [DebugStartRequest.session] 即被设置. 与 [launch] 一样需要租约; [program] 作为目标的 `program` 显示.
+     */
+    fun launchRequest(frontend: DebugFrontend, options: DebugAttachOptions = DebugAttachOptions(), stopOnEntry: Boolean = false, program: String? = null): DebugStartRequest {
+        if (!isEnabled) throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: debugging is off")
+        return DebugStartRequest(this, DebugStartRequest.Kind.LAUNCH, program, stopOnEntry, frontend, options)
+    }
+
+    /**
      * Runs [program] once a frontend has attached and ended its configuration ("debug run" of the app, P1.7), see
      * [DebugWaitHandle]; fails like [launch], except that it needs no lease.
      * zh-CN: 在前端附加并结束配置之后运行 [program] (应用内的 "调试运行", P1.7), 见 [DebugWaitHandle]; 失败情形与 [launch] 相同, 但不需要租约.

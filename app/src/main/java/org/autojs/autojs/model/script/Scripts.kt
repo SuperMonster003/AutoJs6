@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.GlobalAppContext
+import org.autojs.autojs.core.debug.DebugStartRequest
 import org.autojs.autojs.core.plugin.jvm.JvmSourceExplicitRunner
 import org.autojs.autojs.core.plugin.lua.AndroidLuaRuntimeFailureMessages
 import org.autojs.autojs.core.plugin.python.PythonInteractiveInputAuthorization
@@ -20,6 +21,7 @@ import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.script.JvmFileSource
 import org.autojs.autojs.script.AutoJs4ScriptSource
+import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
 import org.autojs.autojs.script.ScriptSource
@@ -310,6 +312,7 @@ object Scripts {
         originUri: String? = null,
         semanticDisplayName: String? = null,
         originMimeType: String? = null,
+        debugRequest: DebugStartRequest? = null,
     ): ScriptExecution? = runWithBroadcastSenderInternal(
         file = file,
         workingDirectory = workingDirectory,
@@ -318,6 +321,7 @@ object Scripts {
         semanticDisplayName = semanticDisplayName,
         originMimeType = originMimeType,
         interactiveContext = context,
+        debugRequest = debugRequest,
     )
 
     private fun runWithBroadcastSenderInternal(
@@ -328,6 +332,7 @@ object Scripts {
         semanticDisplayName: String?,
         originMimeType: String?,
         interactiveContext: Context?,
+        debugRequest: DebugStartRequest? = null,
     ): ScriptExecution? {
         val launchStartedAt = android.os.SystemClock.elapsedRealtime()
         val launch = ScriptLaunchSourceFactory.createSemanticFileLaunch(
@@ -360,6 +365,11 @@ object Scripts {
         val config = launch.createExecutionConfig().apply { nodeLaunchStartedAtMs = launchStartedAt }
         if (interactiveContext != null && launch.engineName == PythonScriptSource.ENGINE) {
             authorizeInteractivePythonExecution(config, interactiveContext)
+        }
+        // Only Rhino scripts are debugged; the others run as usual and the request is not taken (P1.9).
+        // zh-CN: 只调试 Rhino 脚本; 其他脚本照常运行, 请求不被取走 (P1.9).
+        if (debugRequest != null && source !is JvmFileSource && launch.engineName == JavaScriptSource.ENGINE) {
+            config.debugRequest = debugRequest
         }
         return if (source is JvmFileSource) {
             JvmSourceExplicitRunner.runJvmSourceExplicit(

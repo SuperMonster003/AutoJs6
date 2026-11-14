@@ -5,17 +5,21 @@ import android.os.Looper
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.DebugAttachOptions
+import org.autojs.autojs.core.debug.DebugCore
+import org.autojs.autojs.core.debug.DebugEvent
+import org.autojs.autojs.core.debug.DebugFrontend
+import org.autojs.autojs.core.debug.DebugSession
+import org.autojs.autojs.core.debug.DebugSourceNames
+import org.autojs.autojs.core.debug.StepKind
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.SimpleScriptExecutionListener
 import org.autojs.autojs.project.ScriptConfig
-import org.autojs.autojs.rhino.debug.DebugCallback
-import org.autojs.autojs.rhino.debug.Dim
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.script.JavaScriptFileSource
 import org.autojs.autojs.script.ScriptSource
 import org.autojs.autojs.script.StringScriptSource
-import org.autojs.autojs.ui.edit.debug.DebuggerSingleton
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -404,39 +408,48 @@ class RhinoAsyncDeviceTest {
 
     /**
      * Appendix C Q60: the debugger generates debug information, which the transforms of for-of, of a class that extends another
-     * and of for await go through. The script stops on every line it reaches, as in the debug mode of the editor.
-     * zh-CN: 附录 C Q60: 调试器打开调试信息生成, for-of, 继承其他类的 class 与 for await 的变换都要经过它. 脚本像编辑器的调试模式一样在每一行停下.
+     * and of for await go through. The script stops on every line it reaches, as in the debug mode of the editor; since
+     * 3-Probe Debugger P1.9 the debugger of the editor is a frontend of the debug core, so the core runs this case.
+     * zh-CN: 附录 C Q60: 调试器打开调试信息生成, for-of, 继承其他类的 class 与 for await 的变换都要经过它. 脚本像编辑器的调试模式一样在每一行停下;
+     * 自 3-Probe Debugger P1.9 起编辑器调试器是调试核心的前端, 因此由调试核心运行本用例.
      */
     @Test
     fun debugMode() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val directory = File(context.cacheDir, "rhino-async-debug-${UUID.randomUUID()}")
         assertTrue(directory.mkdirs())
-        val debugger = DebuggerSingleton.get()
+        val core = DebugCore.instance
+        val lease = core.enableDebugging()
         try {
             val file = File(directory, "debugged.js")
             file.writeText(DEBUGGED_SCRIPT)
-            val source = HeldFileSource(file)
+            val name = DebugSourceNames.normalize(file.path)
             val lines = ConcurrentSkipListSet<Int>()
             val stops = AtomicInteger()
             val handler = Handler(Looper.getMainLooper())
-            debugger.setDebugCallback(object : DebugCallback {
-                override fun updateSourceText(sourceInfo: Dim.SourceInfo) = Unit
-                override fun enterInterrupt(lastFrame: Dim.StackFrame, threadTitle: String, alertMessage: String?) {
-                    if (lastFrame.url == file.path) lines.add(lastFrame.lineNumber)
-                    handler.post { if (stops.incrementAndGet() < DEBUG_STEPS) debugger.stepInto() else debugger.resume() }
+            val session = AtomicReference<DebugSession>()
+            val frontend = object : DebugFrontend {
+                override val label = "rhino-async-debug"
+                override fun onEvent(event: DebugEvent) {
+                    if (event !is DebugEvent.Stopped) return
+                    if (event.sourceName == name) lines.add(event.line)
+                    handler.post {
+                        val current = session.get() ?: return@post
+                        if (stops.incrementAndGet() < DEBUG_STEPS) current.step(event.threadId, StepKind.INTO) else current.resume()
+                    }
                 }
-            })
-            val run = start(source, ExecutionConfig(workingDirectory = directory.absolutePath))
-            debugger.attach(run.execution)
-            source.attached.countDown()
+            }
+            val request = core.launchRequest(frontend, DebugAttachOptions(debugChildScripts = false), stopOnEntry = true, program = file.path)
+            val config = ExecutionConfig(workingDirectory = directory.absolutePath).apply { debugRequest = request }
+            val run = start(JavaScriptFileSource(file), config)
+            session.set(request.session ?: throw AssertionError("no session"))
+            session.get().configurationDone()
             run.finish()
             assertEquals("1|2|1|2|ab|no", run.result)
             val reached = DEBUGGED_SCRIPT.lines().withIndex().filter { "// reached" in it.value }.map { it.index + 1 }
             assertTrue("stopped on $lines", lines.containsAll(reached))
         } finally {
-            debugger.detach()
-            debugger.setDebugCallback(null)
+            lease.close()
             directory.deleteRecursively()
         }
     }
@@ -490,23 +503,6 @@ class RhinoAsyncDeviceTest {
 
         /** What the script printed at [level]. */
         fun console(level: Int) = engineOrNull!!.runtime.console.snapshotLogEntries().filter { it.level == level }.map { it.content.toString() }
-    }
-
-    /**
-     * A file whose engine is created after [attached]: the debugger needs the execution, and only takes engines that come after it.
-     * zh-CN: [attached] 之后才创建引擎的文件: 调试器需要 execution 对象, 且只接管之后创建的引擎.
-     */
-    private class HeldFileSource(file: File) : JavaScriptFileSource(file) {
-
-        val attached = CountDownLatch(1)
-
-        private val starter = Thread.currentThread()
-
-        override val engineName: String?
-            get() {
-                if (Thread.currentThread() !== starter) attached.await(10, TimeUnit.SECONDS)
-                return super.engineName
-            }
     }
 
     private companion object {

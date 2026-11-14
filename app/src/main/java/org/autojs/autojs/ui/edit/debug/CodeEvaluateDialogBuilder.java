@@ -40,7 +40,7 @@ public class CodeEvaluateDialogBuilder extends MaterialDialog.Builder {
             if (!TextUtils.isEmpty(code)) {
                 String codeStr = code.toString();
                 MiscStateKeys.CODE_EVALUATE_CODE.set(codeStr);
-                mResult.setText(mCodeEvaluator.eval(codeStr));
+                mCodeEvaluator.eval(codeStr, mResult::setText);
             }
         }));
     }

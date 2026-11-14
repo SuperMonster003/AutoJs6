@@ -261,9 +261,9 @@ class DebugTarget internal constructor(
         emit(DebugEvent.Output(executionId, category, text, sourceName, line))
     }
 
-    // Installs the debugger of this target in [cx], a Context of the current thread bound to this target. The debugger of the
-    // editor (rhino/debug Dim) keeps a Context it has taken.
-    // zh-CN: 在 [cx] (当前线程上绑定到本目标的 Context) 中安装本目标的调试器. 编辑器调试器 (rhino/debug Dim) 已占用的 Context 保持不变.
+    // Installs the debugger of this target in [cx], a Context of the current thread bound to this target. A debugger that is
+    // not of the core (rhino/debug Dim, which the editor no longer uses since P1.9) keeps a Context it has taken.
+    // zh-CN: 在 [cx] (当前线程上绑定到本目标的 Context) 中安装本目标的调试器. 不属于调试核心的调试器 (rhino/debug Dim, 编辑器自 P1.9 起不再使用) 已占用的 Context 保持不变.
     internal fun install(cx: Context) {
         val current = cx.debugger
         if (current != null && current !is ForwardingDebugger) return

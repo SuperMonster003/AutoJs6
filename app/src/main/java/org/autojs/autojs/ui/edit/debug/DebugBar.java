@@ -89,9 +89,17 @@ public class DebugBar extends FrameLayout {
                     if (TextUtils.isEmpty(input)) {
                         return;
                     }
-                    mVariablesAdapter.add(new WatchingVariable(input.toString()));
+                    addWatchingVariable(input.toString());
                 })
                 .show();
+    }
+
+    /**
+     * Adds a watching variable, as the dialog of the "add" button does.
+     * zh-CN: 添加一个监视变量, 与 "添加" 按钮的对话框相同.
+     */
+    public void addWatchingVariable(String name) {
+        mVariablesAdapter.add(new WatchingVariable(name));
     }
 
     public void updateCurrentVariable(String name, String value) {

@@ -9,4 +9,5 @@
     <string name="text_debug_run_timed_out">時間内にデバッガが接続されませんでした. スクリプトはデバッグなしで実行されます.</string>
     <string name="text_debug_run_engine_unavailable">デバッグ実行できるのは Rhino エンジンで動作するスクリプトだけです.</string>
     <string name="text_debug_run_failed">デバッグ実行に失敗しました: %1$s</string>
+    <string name="text_editor_debug_remote_controlled">このスクリプトは \"%1$s\" でデバッグ中です. エディターでデバッグすると別の実行が始まり, ブレークポイントはそれぞれ独立します. 続行しますか?</string>
 </resources>

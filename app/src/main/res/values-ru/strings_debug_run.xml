@@ -9,4 +9,5 @@
     <string name="text_debug_run_timed_out">Отладчик не подключился вовремя. Скрипт запущен без отладки.</string>
     <string name="text_debug_run_engine_unavailable">Запускать с отладкой можно только скрипты, которые выполняются на движке Rhino.</string>
     <string name="text_debug_run_failed">Не удалось запустить с отладкой: %1$s</string>
+    <string name="text_editor_debug_remote_controlled">Этот скрипт отлаживается в \"%1$s\". Отладка в редакторе начнёт отдельное выполнение со своими точками останова. Продолжить?</string>
 </resources>

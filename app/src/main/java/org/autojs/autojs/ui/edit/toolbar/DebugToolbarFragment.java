@@ -1,10 +1,6 @@
 package org.autojs.autojs.ui.edit.toolbar;
 
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,16 +8,14 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
+import org.autojs.autojs.core.debug.DebugStartRequest;
+import org.autojs.autojs.core.debug.EvaluateContext;
 import org.autojs.autojs.execution.ScriptExecution;
 import org.autojs.autojs.pio.PFiles;
-import org.autojs.autojs.rhino.debug.DebugCallback;
-import org.autojs.autojs.rhino.debug.Debugger;
-import org.autojs.autojs.rhino.debug.Dim;
-import org.autojs.autojs.runtime.exception.ScriptInterruptedException;
 import org.autojs.autojs.ui.edit.EditorView;
 import org.autojs.autojs.ui.edit.debug.CodeEvaluator;
 import org.autojs.autojs.ui.edit.debug.DebugBar;
-import org.autojs.autojs.ui.edit.debug.DebuggerSingleton;
+import org.autojs.autojs.ui.edit.debug.EditorDebugger;
 import org.autojs.autojs.ui.edit.debug.WatchingVariable;
 import org.autojs.autojs.ui.edit.editor.engine.EditorBreakpoint;
 import org.autojs.autojs.ui.edit.editor.engine.EditorBreakpointChangeListener;
@@ -32,32 +26,30 @@ import org.autojs.autojs6.R;
 import org.autojs.autojs6.databinding.FragmentDebugToolbarBinding;
 import org.jetbrains.annotations.NotNull;
 
-import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-// FIXME by SuperMonster003 on Feb 24, 2024.
-//  ! Converting to Kotlin (*.kt) will cause an IllegalStateException.
-//  # java.lang.IllegalStateException: FAILED ASSERTION
-//  #     at org.mozilla.javascript.Kit.codeBug(Kit.java:353)
-//  #     at org.autojs.autojs.rhino.debug.Dim.interrupted(Dim.java:806)
-//  #     ... ...
-//  ! zh-CN:
-//  ! 转换为 Kotlin (*.kt) 将导致 IllegalStateException 异常.
-//  # java.lang.IllegalStateException: 断言失败
-//  #     at org.mozilla.javascript.Kit.codeBug(Kit.java:353)
-//  #     at org.autojs.autojs.rhino.debug.Dim.interrupted(Dim.java:806)
-//  #     ... ...
-public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBinding> implements DebugCallback, EditorCursorChangeListener, CodeEvaluator {
+/**
+ * The toolbar of debugging in the editor. Since 3-Probe Debugger ROADMAP P1.9 it drives {@link EditorDebugger}, a frontend of the
+ * debug core, instead of the Dim of rhino/debug: the toolbar no longer calls into a stopped script on the main thread, so
+ * the former constraint "converting this class to Kotlin causes FAILED ASSERTION at Dim.interrupted" (Dim taking a call of
+ * the main thread for one of a second stopped thread) does not apply any more; EditorDebuggerDeviceTest keeps a regression
+ * case for it (a Kotlin frontend that evaluates, steps and resumes from the main thread).
+ * <p>
+ * zh-CN: 编辑器内调试的工具栏. 自 3-Probe Debugger ROADMAP P1.9 起它驱动调试核心的前端 {@link EditorDebugger}, 不再使用 rhino/debug 的 Dim:
+ * 工具栏不再在主线程上调用已停下的脚本, 因此原先 "把本类转为 Kotlin 会在 Dim.interrupted 处触发断言失败" 的约束 (Dim 把主线程的调用当作另一个停下的线程)
+ * 已不再适用; EditorDebuggerDeviceTest 为它保留了回归用例 (由 Kotlin 前端在主线程上求值, 单步并继续).
+ */
+public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBinding> implements EditorDebugger.Listener, EditorCursorChangeListener, CodeEvaluator {
 
     private static final String LOG_TAG = "DebugToolbarFragment";
     private EditorView mEditorView;
     private boolean mCursorChangeFromUser = true;
-    private Debugger mDebugger;
-    private Handler mHandler;
-    private String mCurrentEditorSourceUrl;
-    private String mInitialEditorSourceUrl;
+    private EditorDebugger mDebugger;
+    private boolean mDetached;
     private String mInitialEditorSource;
+    private int mCursorEvaluation;
 
     private final RecyclerView.AdapterDataObserver mVariableChangeObserver = new RecyclerView.AdapterDataObserver() {
         @Override
@@ -69,21 +61,17 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
         @Override
         public void onBreakpointChange(int line, boolean enabled) {
             if (mDebugger != null) {
-                mDebugger.breakpoint(line + 1, enabled);
+                mDebugger.setBreakpoint(line + 1, enabled);
             }
         }
 
         @Override
         public void onAllBreakpointRemoved(int count) {
-            mDebugger.clearAllBreakpoints();
+            if (mDebugger != null) {
+                mDebugger.clearBreakpoints();
+            }
         }
     };
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        mHandler = new Handler(Looper.getMainLooper());
-    }
 
     @Override
     protected FragmentDebugToolbarBinding createBinding(@NonNull @NotNull LayoutInflater inflater, @Nullable @org.jetbrains.annotations.Nullable ViewGroup container) {
@@ -94,21 +82,11 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         mEditorView = findEditorView(view);
-        mDebugger = DebuggerSingleton.get();
-        mDebugger.setWeakDebugCallback(new WeakReference<>(this));
+        mDebugger = new EditorDebugger(this);
         setInterrupted(false);
-        Uri uri = mEditorView.getUri();
-        if (uri != null) {
-            mCurrentEditorSourceUrl = mInitialEditorSourceUrl = uri.toString();
-        }
         mInitialEditorSource = mEditorView.editor.getText();
         setupEditor();
-        ScriptExecution execution = mEditorView.run(false);
-        if (execution != null) {
-            mDebugger.attach(execution);
-        } else {
-            mEditorView.exitDebugging();
-        }
+        startDebugging();
 
         Log.d(LOG_TAG, "onViewCreated");
 
@@ -121,6 +99,36 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
         binding.stepOut.setOnClickListener(v -> stepOut());
         binding.forceStop.setOnClickListener(v -> forceStop());
         binding.resume.setOnClickListener(v -> resume());
+    }
+
+    // Runs the file held under the debugger with the breakpoints of the editor; a script that does not take the request (not on
+    // Rhino) runs as usual and the editor leaves debugging.
+    // zh-CN: 在调试器持有下运行文件并带上编辑器的断点; 不接受请求的脚本 (不在 Rhino 上) 照常运行, 编辑器退出调试.
+    private void startDebugging() {
+        DebugStartRequest request;
+        try {
+            request = mDebugger.prepare(mEditorView.getRunPath());
+        } catch (Exception e) {
+            Log.w(LOG_TAG, "prepare: " + e.getClass().getSimpleName());
+            String message = e.getMessage();
+            ViewUtils.showToast(mEditorView.getContext(), message != null ? message : e.getClass().getSimpleName(), true);
+            mEditorView.exitDebugging();
+            return;
+        }
+        ScriptExecution execution = mEditorView.runForDebugging(request);
+        if (execution == null || !mDebugger.start(request, enabledBreakpointLines())) {
+            mEditorView.exitDebugging();
+        }
+    }
+
+    private List<Integer> enabledBreakpointLines() {
+        List<Integer> lines = new ArrayList<>();
+        for (EditorBreakpoint breakpoint : mEditorView.getBreakpointModelStore().getBreakpoints()) {
+            if (breakpoint.getEnabled()) {
+                lines.add(breakpoint.getLine() + 1);
+            }
+        }
+        return lines;
     }
 
     private void setupEditor() {
@@ -144,16 +152,18 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
     }
 
     public void detachDebugger() {
-        if (!mDebugger.isAttached()) {
+        if (mDebugger == null || mDetached) {
             return;
         }
+        mDetached = true;
         Log.d(LOG_TAG, "detachDebugger");
+        boolean sourceChanged = mDebugger.isSourceChanged();
         mDebugger.detach();
         if (mEditorView == null) {
             return;
         }
         ScriptEditorEngine editor = mEditorView.editor;
-        if (!TextUtils.equals(mInitialEditorSourceUrl, mCurrentEditorSourceUrl)) {
+        if (sourceChanged) {
             editor.setText(mInitialEditorSource);
         }
         editor.setRedoUndoEnabled(true);
@@ -188,22 +198,35 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
     }
 
     @Override
-    public void updateSourceText(Dim.SourceInfo sourceInfo) {
-        Log.d(LOG_TAG, "updateSourceText: url = " + sourceInfo.url());
-        sourceInfo.removeAllBreakpoints();
-        for (EditorBreakpoint breakpoint : mEditorView.getBreakpointModelStore().getBreakpoints()) {
-            int line = breakpoint.getLine() + 1;
-            if (sourceInfo.breakableLine(line)) {
-                sourceInfo.breakpoint(line, breakpoint.getEnabled());
-                Log.d(LOG_TAG, "not breakable: " + line);
-            }
+    public void onStopped(@NonNull EditorDebugger.Stop stop) {
+        if (mEditorView == null || mDetached) {
+            return;
         }
+        // When the stop is in another script (a module, for example), the editor shows the code of that script.
+        // zh-CN: 停在其他脚本 (例如模块脚本) 中时, 编辑器显示该脚本的代码.
+        String text = stop.getSourceText();
+        if (text != null) {
+            mEditorView.editor.setText(text);
+        }
+        int line = stop.getLine() - 1;
+        mCursorChangeFromUser = false;
+        mEditorView.editor.setDebuggingLine(line);
+        mEditorView.editor.jumpTo(line, 0);
+        mEditorView.debugBar.setTitle(PFiles.getName(stop.getSourceName()));
+        setInterrupted(true);
+        String message = stop.getMessage();
+        if (message != null) {
+            ViewUtils.showToast(mEditorView.getContext(), message, true);
+        }
+        updateWatchingVariables();
     }
 
     @Override
-    public void enterInterrupt(Dim.StackFrame stackFrame, String threadName, String message) {
-        showDebuggingLineOnEditor(stackFrame, message);
-        mHandler.post(this::updateWatchingVariables);
+    public void onContinued() {
+        if (mEditorView == null || mDetached) {
+            return;
+        }
+        setInterrupted(false);
     }
 
     private void updateWatchingVariables() {
@@ -211,51 +234,28 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
     }
 
     private void updateWatchingVariables(int start, int end) {
-        if (!mDebugger.isAttached()) {
+        if (mDebugger == null || !mDebugger.isAttached()) {
             return;
         }
-        DebugBar debugBar = mEditorView.debugBar;
-        List<WatchingVariable> variables = debugBar.getWatchingVariables();
-        for (int i = start; i < end; i++) {
+        List<WatchingVariable> variables = mEditorView.debugBar.getWatchingVariables();
+        for (int i = start; i < end && i < variables.size(); i++) {
             WatchingVariable variable = variables.get(i);
-            String value = eval(variable.getName());
-            variable.setValue(value);
+            mDebugger.evaluate(variable.getName(), EvaluateContext.WATCH, value -> {
+                if (mEditorView == null || mDetached) {
+                    return;
+                }
+                variable.setValue(value);
+                int index = mEditorView.debugBar.getWatchingVariables().indexOf(variable);
+                if (index >= 0) {
+                    mEditorView.debugBar.refresh(index, 1);
+                }
+            });
         }
-        debugBar.refresh(start, end - start);
     }
 
-    public String eval(String expr) {
-        return mDebugger.eval(expr);
-    }
-
-    private void showDebuggingLineOnEditor(Dim.StackFrame stackFrame, String message) {
-        // 如果调试进入到其他脚本 (例如模块脚本), 则改变当前编辑器的文本为自动调试的脚本的代码
-        String source;
-        // 标记是否需要更改编辑器文本
-        boolean shouldChangeText = !stackFrame.getUrl().equals(mCurrentEditorSourceUrl);
-        if (shouldChangeText) {
-            source = stackFrame.sourceInfo().source();
-        } else {
-            source = null;
-        }
-        mCurrentEditorSourceUrl = stackFrame.getUrl();
-        final int line = stackFrame.getLineNumber() - 1;
-        mHandler.post(() -> {
-            if (mEditorView == null) {
-                return;
-            }
-            if (shouldChangeText) {
-                mEditorView.editor.setText(source);
-            }
-            mCursorChangeFromUser = false;
-            mEditorView.editor.setDebuggingLine(line);
-            mEditorView.editor.jumpTo(line, 0);
-            mEditorView.debugBar.setTitle(PFiles.getName(mCurrentEditorSourceUrl));
-            setInterrupted(true);
-            if (message != null && !message.contains(ScriptInterruptedException.class.getName())) {
-                ViewUtils.showToast(mEditorView.getContext(), message, true);
-            }
-        });
+    @Override
+    public void eval(String code, EditorDebugger.ResultCallback callback) {
+        mDebugger.evaluate(code, EvaluateContext.REPL, callback);
     }
 
     @Override
@@ -265,17 +265,19 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
             return;
         }
         mCursorChangeFromUser = true;
-        if (!mDebugger.isAttached()) {
+        if (mDebugger == null || !mDebugger.isAttached()) {
             return;
         }
         String variable = findVariableOnCursor(line, ch);
-        Log.d(LOG_TAG, "onCursorChange: variable = " + variable + ", ch = " + ch + ", line = " + line);
-        try {
-            String value = eval(variable);
+        // Only the value of the latest cursor is shown; a hover reads it without calling script code.
+        // zh-CN: 只显示最近一次光标位置的值; 悬停方式读取, 不调用脚本代码.
+        int evaluation = ++mCursorEvaluation;
+        mDebugger.evaluate(variable, EvaluateContext.HOVER, value -> {
+            if (evaluation != mCursorEvaluation || mEditorView == null || mDetached) {
+                return;
+            }
             mEditorView.debugBar.updateCurrentVariable(variable, value);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     private String findVariableOnCursor(String line, int ch) {
@@ -316,6 +318,11 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
             mEditorView.getBreakpointModelStore().clearChangeListener();
             DebugBar debugBar = mEditorView.debugBar;
             debugBar.unregisterVariableChangeObserver(mVariableChangeObserver);
+        }
+        // The lease of the core ends with the toolbar at the latest. zh-CN: 调试核心的租约最迟随工具栏结束.
+        if (mDebugger != null && !mDetached) {
+            mDetached = true;
+            mDebugger.detach();
         }
     }
 }

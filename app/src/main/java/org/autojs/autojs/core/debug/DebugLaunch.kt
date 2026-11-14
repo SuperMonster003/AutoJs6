@@ -135,9 +135,14 @@ class DebugStartRequest internal constructor(
 
     internal enum class Kind { LAUNCH, WAIT, CHILD }
 
-    // The session of a launch, set while the execution starts. zh-CN: 启动的会话, 在执行启动过程中设置.
+    /**
+     * The session of a launch, set while the execution starts: after [org.autojs.autojs.engine.ScriptEngineService.execute]
+     * returns, null when the execution did not carry the request to the core (P1.9).
+     * zh-CN: 启动的会话, 在执行启动过程中设置: [org.autojs.autojs.engine.ScriptEngineService.execute] 返回后读取, 执行没有把请求交给调试核心时为 null (P1.9).
+     */
     @Volatile
-    internal var session: DebugSession? = null
+    var session: DebugSession? = null
+        internal set
 
 }
 

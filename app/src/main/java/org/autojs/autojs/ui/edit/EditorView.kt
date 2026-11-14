@@ -54,6 +54,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.DebugStartRequest
 import org.autojs.autojs.core.debug.ui.DebugRun
 import org.autojs.autojs.core.plugin.editor.AceEditorPluginStateMonitor
 import org.autojs.autojs.core.plugin.typescript.TypeScriptEditorDefinitionTargetResolver
@@ -90,6 +91,7 @@ import org.autojs.autojs.ui.doc.ManualDialog
 import org.autojs.autojs.ui.edit.completion.CodeCompletionBar
 import org.autojs.autojs.ui.edit.completion.CodeCompletionBar.OnHintClickListener
 import org.autojs.autojs.ui.edit.debug.DebugBar
+import org.autojs.autojs.ui.edit.debug.EditorDebugger
 import org.autojs.autojs.ui.edit.editor.EditorDisplayPreferences
 import org.autojs.autojs.ui.edit.editor.JavaScriptHighlighter
 import org.autojs.autojs.ui.edit.editor.ace.AceEditorFontDialog
@@ -5441,10 +5443,30 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         )
     }
 
+    /**
+     * Runs the current file like `run(false)`, with [request] of the debugger of the editor in its config (3-Probe Debugger
+     * ROADMAP P1.9).
+     * zh-CN: 与 `run(false)` 一样运行当前文件, 并在其配置中带上编辑器调试器的 [request] (3-Probe Debugger ROADMAP P1.9).
+     */
+    fun runForDebugging(request: DebugStartRequest): ScriptExecution? {
+        if (!isRunEnabledForCurrentDocument()) return null
+        return runWithOrigin(
+            showMessage = false,
+            file = null,
+            origin = captureEditorRunOrigin(),
+            debugRequest = request,
+        )
+    }
+
+    /** The device path the current file runs as, or null. zh-CN: 当前文件运行时的设备路径, 没有时为 null. */
+    val runPath: String?
+        get() = captureEditorRunOrigin().path
+
     private fun runWithOrigin(
         showMessage: Boolean,
         file: File?,
         origin: EditorRunOrigin,
+        debugRequest: DebugStartRequest? = null,
     ): ScriptExecution? {
         val originPath = origin.path
         val executableFile = file
@@ -5464,6 +5486,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             originUri = origin.uriText,
             semanticDisplayName = origin.displayName,
             originMimeType = origin.mimeType,
+            debugRequest = debugRequest,
         ) ?: return null
         scriptExecutionId = execution.id
         syncPrimaryMenuState()
@@ -7330,7 +7353,33 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         editor.replaceAll(keywords, replacement, EditorSearchOptions(usingRegex = usingRegex))
     }
 
+    /**
+     * Starts debugging in the editor; when another frontend controls a run of this script (3-Probe Debugger ROADMAP P1.9),
+     * asks first, since the editor starts a separate run with its own breakpoints.
+     * zh-CN: 开始编辑器内调试; 本脚本的某次运行已由其他前端控制时 (3-Probe Debugger ROADMAP P1.9) 先询问, 因为编辑器会另外启动一次运行, 断点各自独立.
+     */
     fun debug() {
+        val controller = EditorDebugger.remoteController(runPath)
+        if (controller == null) {
+            enterDebugging()
+            return
+        }
+        DialogUtils.buildAndShowAdaptive {
+            MaterialDialog.Builder(context)
+                .title(R.string.text_debug)
+                .content(context.getString(R.string.text_editor_debug_remote_controlled, controller))
+                .negativeText(R.string.dialog_button_cancel)
+                .negativeColorRes(R.color.dialog_button_default)
+                .positiveText(R.string.dialog_button_continue)
+                .positiveColorRes(R.color.dialog_button_attraction)
+                .onPositive { _, _ ->
+                    if (!mDestroyed && !mDebugging && !isScriptRunning()) enterDebugging()
+                }
+                .build()
+        }
+    }
+
+    private fun enterDebugging() {
         activity.supportFragmentManager.beginTransaction()
             .replace(R.id.toolbar_menu, DebugToolbarFragment())
             .commit()

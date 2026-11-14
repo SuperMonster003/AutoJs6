@@ -9,4 +9,5 @@
     <string name="text_debug_run_timed_out">제시간에 연결된 디버거가 없습니다. 스크립트가 디버그 없이 실행됩니다.</string>
     <string name="text_debug_run_engine_unavailable">Rhino 엔진에서 실행되는 스크립트만 디버그 실행할 수 있습니다.</string>
     <string name="text_debug_run_failed">디버그 실행 실패: %1$s</string>
+    <string name="text_editor_debug_remote_controlled">이 스크립트는 \"%1$s\"에서 디버그 중입니다. 편집기에서 디버그하면 별도의 실행이 시작되며 중단점은 서로 독립적입니다. 계속할까요?</string>
 </resources>

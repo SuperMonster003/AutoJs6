@@ -9,4 +9,5 @@
     <string name="text_debug_run_timed_out">لم يتصل أي مصحح أخطاء في الوقت المحدد. يعمل البرنامج النصي دون تصحيح.</string>
     <string name="text_debug_run_engine_unavailable">لا يمكن التشغيل مع التصحيح إلا للبرامج النصية التي تعمل على محرك Rhino.</string>
     <string name="text_debug_run_failed">تعذر التشغيل مع التصحيح: %1$s</string>
+    <string name="text_editor_debug_remote_controlled">يجري تصحيح هذا البرنامج النصي في ⁨\"%1$s\"⁩. يبدأ التصحيح في المحرر تشغيلا منفصلا بنقاط توقف خاصة به. هل تريد المتابعة?</string>
 </resources>
