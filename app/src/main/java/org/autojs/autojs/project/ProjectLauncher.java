@@ -9,6 +9,7 @@ import org.autojs.autojs.engine.NodeProjectLaunchDiagnostics;
 import org.autojs.autojs.engine.ScriptEngineService;
 import org.autojs.autojs.execution.ExecutionConfig;
 import org.autojs.autojs.execution.ScriptExecution;
+import org.autojs.autojs.execution.ScriptExecutionListener;
 import org.autojs.autojs.model.script.Scripts;
 import org.autojs.autojs.script.NodeProjectLaunchDescriptor;
 import org.autojs.autojs.script.NodeProjectLaunchSource;
@@ -86,11 +87,11 @@ public class ProjectLauncher {
     }
 
     public void launch(ScriptEngineService service) {
-        launch(service, null, null);
+        launch(service, null, null, null);
     }
 
     public void launchInteractive(ScriptEngineService service, @NonNull Context context) {
-        launch(service, context, null);
+        launch(service, context, null, null);
     }
 
     /**
@@ -100,7 +101,21 @@ public class ProjectLauncher {
      */
     @NonNull
     public ScriptExecution launch(ScriptEngineService service, @NonNull BiConsumer<ScriptSource, ExecutionConfig> prepare) {
-        return launch(service, null, prepare);
+        return launch(service, null, null, prepare);
+    }
+
+    /**
+     * Like {@link #launch(ScriptEngineService, BiConsumer)}, with [listener] hearing the start and the end of the execution
+     * (a Node.js debug launch, 3-Probe Debugger ROADMAP P2.6, Q79).
+     * zh-CN: 与 {@link #launch(ScriptEngineService, BiConsumer)} 相同, 另由 [listener] 获知执行的开始与结束 (Node.js 调试启动, 3-Probe Debugger ROADMAP P2.6, Q79).
+     */
+    @NonNull
+    public ScriptExecution launch(
+            ScriptEngineService service,
+            @NonNull ScriptExecutionListener listener,
+            @NonNull BiConsumer<ScriptSource, ExecutionConfig> prepare
+    ) {
+        return launch(service, null, listener, prepare);
     }
 
     /** The engine name of the source of the main script (3-Probe Debugger ROADMAP P1.7). zh-CN: 主脚本源的引擎名 (3-Probe Debugger ROADMAP P1.7). */
@@ -115,6 +130,7 @@ public class ProjectLauncher {
     private ScriptExecution launch(
             ScriptEngineService service,
             @Nullable Context interactiveContext,
+            @Nullable ScriptExecutionListener listener,
             @Nullable BiConsumer<ScriptSource, ExecutionConfig> prepare
     ) {
         if (!mMainScriptFile.exists()) {
@@ -131,7 +147,7 @@ public class ProjectLauncher {
         if (prepare != null) {
             prepare.accept(launch.getSource(), config);
         }
-        return service.execute(launch.getSource(), config);
+        return service.execute(launch.getSource(), listener, config);
     }
 
     @NonNull

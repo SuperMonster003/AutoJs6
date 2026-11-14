@@ -4,6 +4,7 @@ import android.os.Parcel
 import android.os.Parcelable
 import org.autojs.autojs.core.debug.DebugStartRequest
 import org.autojs.autojs.core.ui.UiContentHost
+import org.autojs.autojs.engine.NodeDebugLaunch
 import org.autojs.autojs.project.ScriptConfig
 import org.autojs.autojs.rhino.extension.IterableExtensions.toHashCode
 
@@ -44,6 +45,14 @@ data class ExecutionConfig(
      * zh-CN: 宿主持有: 本次执行的调试请求 (3-Probe Debugger ROADMAP P1.7), 启动时由 [org.autojs.autojs.core.debug.DebugCore.startExecution] 取走; 不从脚本参数接受, 也不参与 Parcel.
      */
     var debugRequest: DebugStartRequest? = null
+        internal set
+
+    /**
+     * Host-owned: the Node.js debug launch this execution is (3-Probe Debugger ROADMAP P2.6, Q79), read by the Node.js
+     * plugin engine. Never accepted from script arguments or parceled.
+     * zh-CN: 宿主持有: 本次执行所对应的 Node.js 调试启动 (3-Probe Debugger ROADMAP P2.6, Q79), 由 Node.js 插件引擎读取; 不从脚本参数接受, 也不参与 Parcel.
+     */
+    var nodeDebugLaunch: NodeDebugLaunch? = null
         internal set
 
     val arguments: HashMap<String, Any>

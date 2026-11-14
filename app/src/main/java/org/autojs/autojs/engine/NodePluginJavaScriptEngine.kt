@@ -44,8 +44,13 @@ class NodePluginJavaScriptEngine(
         val compiled = compiledSource?.executable?.takeIf { executable ->
             executable.targetProfile == TypeScriptCompilerContract.PROFILE_NODE
         }
-        val executionId = newExecutionId()
-        val baseRequest = buildRequest(source).copy(executionId = executionId)
+        // A 3-Probe debug launch runs as this execution with its own runtime execution id and no timeout (P2.6, Q79).
+        // zh-CN: 3-Probe 调试启动作为本执行运行, 使用其自己的运行时执行 id, 且不带超时 (P2.6, Q79).
+        val debugLaunch = executionConfig()?.nodeDebugLaunch
+        val executionId = debugLaunch?.executionId ?: newExecutionId()
+        val baseRequest = buildRequest(source).let { request ->
+            debugLaunch?.requestOf(request) ?: request.copy(executionId = executionId)
+        }
         val onDemandTypeScriptProvider = compiled
             ?.takeIf { executable -> executable.isProjectCompilation }
             ?.let { executable ->
@@ -104,6 +109,7 @@ class NodePluginJavaScriptEngine(
                 )
             }
         }
+        debugLaunch?.checkNotStopped()
         activeExecutionId = executionId
         val input = NodeRuntimeConsoleInput(runtime.console) { message ->
             NodeJsRuntimePluginBridge.postMessage(executionId, message)
@@ -134,6 +140,11 @@ class NodePluginJavaScriptEngine(
                     )
                 },
                 resources = runtime.resourceScope,
+                inspectorListener = debugLaunch?.let { launch ->
+                    { info: NodeInspectorLaunchInfo ->
+                        launch.inspectorWaiting(info) { id -> NodeJsRuntimePluginBridge.cancelScript(androidContext, id) }
+                    }
+                },
             )
         } finally {
             input.close()
@@ -159,10 +170,12 @@ class NodePluginJavaScriptEngine(
             if (mappedStack == null) rawResult else rawResult.copy(errorStack = mappedStack)
         }
         lastPluginScriptResult = result
+        debugLaunch?.finished(result)
         return finishExecution(request, result)
     }
 
     override fun forceStop() {
+        executionConfig()?.nodeDebugLaunch?.requestStop()
         activeExecutionId?.let { executionId ->
             NodeJsRuntimePluginBridge.cancelScript(androidContext, executionId)
         }
@@ -396,6 +409,9 @@ class NodePluginJavaScriptEngine(
         source.startsWith(SHEBANG_PREFIX) -> SHEBANG_COMMENT_PREFIX + source.substring(SHEBANG_PREFIX.length)
         else -> source
     }
+
+    private fun executionConfig(): org.autojs.autojs.execution.ExecutionConfig? =
+        getTag(org.autojs.autojs.execution.ExecutionConfig.tag) as? org.autojs.autojs.execution.ExecutionConfig
 
     private fun currentSpawnDepth(): Int {
         val config = getTag(org.autojs.autojs.execution.ExecutionConfig.tag)
