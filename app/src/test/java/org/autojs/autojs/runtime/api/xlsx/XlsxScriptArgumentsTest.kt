@@ -448,6 +448,24 @@ class XlsxScriptArgumentsTest {
     }
 
     @Test
+    fun convertSendsTheSourceEncodingWhenTheFormatsDiffer() {
+        // Q92 (a): csv to tsv and text to a workbook travel as `convert`, which carries `sourceEncoding` like `csvRecode`.
+        // zh-CN: Q92 (a): csv 转 tsv 与文本转工作簿以 `convert` 发送, 与 `csvRecode` 一样携带 `sourceEncoding`.
+        fun convert(format: String, vararg pairs: Pair<String, Any?>) = XlsxRequests.convert(options("convert", XlsxRequests.CONVERT_KEYS, *pairs), "data.csv", format)
+        val toTsv = convert("tsv", "sourceEncoding" to "GBK", "encoding" to "UTF-8")
+        assertEquals(org.autojs.plugin.xlsx.api.XlsxOps.CONVERT, toTsv[XlsxContract.KEY_OP])
+        assertEquals("GBK", toTsv[XlsxContract.KEY_SOURCE_ENCODING])
+        assertEquals("UTF-8", toTsv[XlsxContract.KEY_ENCODING])
+        assertEquals("Shift_JIS", convert("xlsx", "sourceEncoding" to "Shift_JIS")[XlsxContract.KEY_SOURCE_ENCODING])
+        assertFalse(convert("xlsx").values.containsKey(XlsxContract.KEY_SOURCE_ENCODING))
+        assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, codeOf { convert("tsv", "sourceEncoding" to 936.0) })
+        val toCsv = XlsxRequests.convert(options("toCsv", XlsxRequests.TO_CSV_KEYS, "sourceEncoding" to "Big5"), "data.tsv", XlsxContract.FORMAT_CSV)
+        assertEquals("Big5", toCsv[XlsxContract.KEY_SOURCE_ENCODING])
+        val recode = XlsxRequests.csvRecode(options("convert", XlsxRequests.CONVERT_KEYS, "sourceEncoding" to "GBK"), "data.csv")
+        assertEquals("GBK", recode[XlsxContract.KEY_SOURCE_ENCODING])
+    }
+
+    @Test
     fun requestValuesDropNullsAndKeepOrder() {
         val request = XlsxRequest().put("b", 1).put("a", "x").put("c", null).put("d", arrayOf("p", "q"))
         assertEquals(listOf("b", "a", "d"), request.values.keys.toList())

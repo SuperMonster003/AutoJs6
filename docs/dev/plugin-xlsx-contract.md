@@ -295,7 +295,7 @@ and refuse layout options on the host (D62); an append to an existing csv or tsv
 
 | `op` | Inputs | Outputs | Request keys | Completion |
 | --- | --- | --- | --- | --- |
-| `convert` | source | target | `displayNames`, `format` (target), `sourceFormat`, `sheet` / `sheetIndex`, `encoding`, `delimiter`, `bom`, `password`, `parseNumbers`, `formatted` | `result` |
+| `convert` | source | target | `displayNames`, `format` (target), `sourceFormat`, `sheet` / `sheetIndex`, `sourceEncoding` (csv / tsv source, detected when absent; a text source read into a workbook falls back to `encoding`), `encoding`, `delimiter`, `bom`, `password`, `parseNumbers`, `formatted` | `result` |
 | `merge` | 2 to `MAX_MERGE_INPUTS` sources | target | `displayNames`, `format`, `mergeMode` (default `sheets`), `header`, `sheetNames`, `passwords`, `outputPassword` | `result` |
 | `dedupe` | source | target | `displayNames`, `sheet` / `sheetIndex`, `columns` (1-based, all columns when absent), `keep` (default `first`), `header` | `result`, `removed` |
 | `encrypt` | source | target | `password` (agile encryption for xlsx and xlsm, RC4 for xls; csv fails with `UNSUPPORTED_FORMAT`) | `result` |

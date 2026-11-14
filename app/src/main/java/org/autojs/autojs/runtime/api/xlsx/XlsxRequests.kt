@@ -301,11 +301,17 @@ internal object XlsxRequests {
         if (displayNames.isNotEmpty()) request.put(XlsxContract.KEY_DISPLAY_NAMES, displayNames.toTypedArray())
     }
 
-    /** `convert` to [format]. zh-CN: 转换为 [format]. */
+    /**
+     * `convert` to [format]. `sourceEncoding` travels as well, so a csv / tsv source has a named encoding when the formats
+     * differ too (csv to tsv, text to a workbook; roadmap Q92 (a)); the plugin detects it when absent.
+     * zh-CN: 转换为 [format]. `sourceEncoding` 同样转发, 因此格式不同时 (csv 转 tsv, 文本转工作簿) 也能指定 csv / tsv 源的编码 (路线图 Q92 (a));
+     * 未给出时由插件探测.
+     */
     fun convert(options: XlsxOptions, displayName: String, format: String): XlsxRequest = run(org.autojs.plugin.xlsx.api.XlsxOps.CONVERT, listOf(displayName)).also { request ->
         request.put(XlsxContract.KEY_FORMAT, format)
         options["sourceFormat"]?.let { request.put(XlsxContract.KEY_SOURCE_FORMAT, format(it, options.label("sourceFormat"))) }
         putSheet(request, options["sheet"], options.label("sheet"))
+        request.put(XlsxContract.KEY_SOURCE_ENCODING, options.string("sourceEncoding"))
         request.put(XlsxContract.KEY_ENCODING, options.string("encoding"))
         request.put(XlsxContract.KEY_DELIMITER, options.string("delimiter"))
         request.put(XlsxContract.KEY_BOM, options.boolean("bom"))
