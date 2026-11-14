@@ -828,6 +828,9 @@ dependencies /* Unclassified */ {
     // Plugin API: MCP Server API
     implementation(project(":plugin-api:mcp-server-api"))
 
+    // Plugin API: Debug Adapter API (3-Probe Debugger; the broker and controller live in the app flavor source set, D14)
+    implementation(project(":plugin-api:debug-adapter-api"))
+
     // Plugin API: Mail API
     implementation(project(":plugin-api:mail-api"))
 
