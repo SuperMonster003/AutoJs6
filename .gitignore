@@ -122,6 +122,9 @@ CLAUDE.md
 !/tools/screen-capture/
 !/tools/screen-capture/**
 /tools/screen-capture/__pycache__/
+!/tools/companion/
+!/tools/companion/**
+/tools/companion/__pycache__/
 !/tools/alarms/
 !/tools/alarms/**
 /tools/alarms/__pycache__/

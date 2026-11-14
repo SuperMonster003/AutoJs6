@@ -1,6 +1,6 @@
 # 伴生包路线图 (companion)
 
-更新日期: 2026-11-14 (立项: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
+更新日期: 2026-11-15 (P1.1 - P1.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
 
 本文是 "伴生包 (Companion pack)" 的可执行状态表. 伴生包是用户提前做好的一个文件 (后缀 `.aj6pack`), 里面有选定的官方插件 (内嵌 APK 或仅清单), 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 以及选定的脚本与项目文件. 新装 AutoJs6 之后应用它, 就不用逐台在插件中心挑选, 下载, 安装. 应用有三条通道: 设备内向导 (无特权时每个插件一次系统确认), 设备内经 3-Setup Installer 的 Shizuku / Root / Dhizuku 静默安装, 以及电脑上一条命令经 adb 部署 (设备上零点按).
 
@@ -102,6 +102,8 @@
 | T20 | 发版归属 | 宿主功能进当前开发版本 (立项时为 6.8.1); 一期完成即可随宿主发版, 二期的宿主入口同理. 命令行首发与宿主二期入口所在的版本同时或更晚 | 附录 C Q15 拍板前 |
 | T21 | 入口位置 | "管理 AutoJs6 设置" 页加两行: "导出伴生包", "应用伴生包"; 首次启动向导链加 `SetupWizards.Kind.COMPANION_PACK` (只在发现伴生包或用户从选择页进入时运行) | P2.4 / P4.3 结束 |
 | T22 | 不提供脚本 API | 与 settings 的 D12 一致, 脚本侧不开放应用伴生包; 导出也暂不开放 | 不可推翻 (另立主题再议) |
+| T23 | 计划器的输入与输出 (P1.4 定稿) | 输入: 清单, `Device` (API 级别, 按优先顺序的 ABI, 当前宿主包名与 versionCode, 本机权限向导提供的条目 id), 已装同名包 `Installed` (versionCode, 是否官方签名), `InstallCapability.silent`, 索引快照 `Index` (按包名的版本列表, 每个版本的 ABI, `minSdk`, `requiresHostVersion`, 大小; 离线为 null), `Choices` ("改用最新版", 同名策略, 取消勾选的插件, 三个部分的开关), 包内文件路径的现状, 已退役包名映射; 输出 `CompanionPlan` (插件步骤的处理与原因, 设置, 权限预选, 文件动作, 宿主说明, 系统确认次数, 所需缓存). 判定顺序见 `pack-format-v1.md` 第 7 节; 内嵌安装包 ABI 不符时取索引同版本, 否则适用的最新版; 下载版本不高于已装版本时改为跳过 | P3.2 结束 |
+| T24 | 只认位于文件末尾的结尾记录 | 安装包本身是 zip, 从后往前找结尾记录签名的 zip 库 (Python `zipfile`, 常见的 Node zip 库) 会把截断的包误读成内层安装包. 读取方, `pack_inspect.py` 与命令行 (P7.2) 都只认恰好位于文件末尾的结尾记录, 条目名用原始字节解码 (Windows 上 Python `zipfile` 会把反斜杠换成 `/`) | P7.2 结束 |
 
 ## 4. 红线 (所有阶段必须遵守)
 
@@ -128,11 +130,16 @@
 
 #### P1 包格式与纯逻辑 (批次 1; 不需要设备; 一个会话, 条目按序)
 
-- [ ] P1.1 格式规范与清单编解码. 写 `docs/companion/pack-format-v1.md` (zip 结构, `pack.json` 字段, 大小限制, 读取规则, 错误码, 与附录 B 草案的差别); `core/companion/CompanionPackManifest.kt` 经 `SettingsJson` 编解码. 验收: 单测覆盖每个必填字段缺失, 类型错误, 重复键, 未知字段忽略, 更高 `formatVersion` 的警告; 编码结果与规范示例逐字节一致.
-- [ ] P1.2 读取器 `CompanionPackReader` (T3). 验收: 用构造的样本包单测: 正常包, `pack.json` 不在第一个, 重复条目, `..` 与绝对路径, 反斜杠, 超限的 `pack.json` / 内嵌归档, 截断, 清单列出而缺少的条目, 清单未列出的条目, 流出 APK 时哈希不符; 每种给出确定的错误码. 读取过程的堆占用与包大小无关 (用 200 MB 的稀疏样本验证峰值).
-- [ ] P1.3 写入器 `CompanionPackWriter` (T1). 验收: 写出再读回的往返单测; APK 与内嵌归档为 STORED 且 CRC, 大小, sha256 与清单一致; 取消或异常时调用方能得到明确结果以删除半成品; 超过 4 GiB 在写出前拒绝.
-- [ ] P1.4 计划器 `CompanionPackPlanner` 与 `CompanionPlan` (T5, D11, D4). 验收: 单测矩阵覆盖 未安装 / 已装相同 / 更高 / 更低版本, 已装同名但非官方签名, ABI 不符 (有 / 无索引可下), minSdk 与宿主最低版本不满足, 仅清单且离线, "改用最新版" 开关开 / 关, 已退役包名 (给出替代包名的提示), 3-Setup Installer 排在首位, 文件的 跳过 / 覆盖 两种策略.
-- [ ] P1.5 校验工具 `tools/companion/pack_inspect.py` 与样本包生成脚本 `tools/companion/make_samples.py` (输出到 `tools/companion/samples/`, 含上面各种畸形包). 验收: 对正常样本输出 `structure: PASS`, 对每个畸形样本输出对应的 `FAIL` 行并以非零退出; 从不打印设置值; 对内嵌归档调用 `tools/settings/archive_inspect.py` 的检查.
+- [x] P1.1 格式规范与清单编解码. 写 `docs/companion/pack-format-v1.md` (zip 结构, `pack.json` 字段, 大小限制, 读取规则, 错误码, 与附录 B 草案的差别); `core/companion/CompanionPackManifest.kt` 经 `SettingsJson` 编解码. 验收: 单测覆盖每个必填字段缺失, 类型错误, 重复键, 未知字段忽略, 更高 `formatVersion` 的警告; 编码结果与规范示例逐字节一致.
+  - 证据 (E1, 2026-11-15): `CompanionPackManifestTest` 12 个用例全部通过: 34 个必填字段逐个删除与置 null, 类型错误, 重复键与语法错误, 未知字段忽略, `formatVersion` 2 与其他宿主包名的警告, 格式拒绝的值 (非 UTF-8 / 大写摘要 / 非法包名与路径 / 文件与目录冲突等), 超限为 `TOO_LARGE`, 条目顺序; `encodesTheExampleOfTheFormatDocument` 从规范 3.1 节截取示例, 与 `toText()` 逐字节一致且解码相等. 规范新增文件 `pack-format-v1.md` (第 1 - 8 节与 "与草案的差别" 附录). 结构与错误码在 `CompanionPack.kt` (`CompanionPackException.Reason` 18 个错误码).
+- [x] P1.2 读取器 `CompanionPackReader` (T3). 验收: 用构造的样本包单测: 正常包, `pack.json` 不在第一个, 重复条目, `..` 与绝对路径, 反斜杠, 超限的 `pack.json` / 内嵌归档, 截断, 清单列出而缺少的条目, 清单未列出的条目, 流出 APK 时哈希不符; 每种给出确定的错误码. 读取过程的堆占用与包大小无关 (用 200 MB 的稀疏样本验证峰值).
+  - 证据 (E1, 2026-11-15): `CompanionPackReaderTest` 21 个用例全部通过 (验收所列每种情形各有确定错误码, 另含条目顺序, 压缩方式, 大小与摘要, 内嵌归档须能读成设置归档, 第二遍按序一次流出, 来源变化 `SOURCE_CHANGED`, 取消删除半成品, 进度, 来源出错 `IO_ERROR`); `CompanionPackHeapTest` 1 个用例: 含 200 MB 稀疏安装包的包 (209719446 字节) 校验全部摘要并流出该安装包, 堆峰值高于基线 1048576 字节, 测试线程分配 928592 字节 (2 MB 安装包时 716880 字节), 写出该包分配 2321504 字节; `CompanionPackSamplesTest` 1 个用例: P1.5 的 24 个样本经读取器的结果与 `expected.json` 一致. 只用 `ZipInputStream` 顺序读取, 只认位于文件末尾的结尾记录 (T24); 第一个条目不是 `pack.json` 时不论其名称一律为 `MANIFEST_NOT_FIRST` (规范 4.1).
+- [x] P1.3 写入器 `CompanionPackWriter` (T1). 验收: 写出再读回的往返单测; APK 与内嵌归档为 STORED 且 CRC, 大小, sha256 与清单一致; 取消或异常时调用方能得到明确结果以删除半成品; 超过 4 GiB 在写出前拒绝.
+  - 证据 (E1, 2026-11-15): `CompanionPackWriterTest` 7 个用例全部通过: 往返, 用 `ZipFile` 核对 STORED 条目的 CRC / 大小 / sha256 与清单一致, 取消与来源异常得到 `Result.Failed` (含 `outputTouched`) 且 `write(draft, File)` 已删除半成品, 超过 4 GiB (有大小提示时与只能先测量时) 在写出任何字节前拒绝, 格式拒绝的草稿为 `INVALID_MANIFEST`, 进度覆盖测量与写出两遍.
+- [x] P1.4 计划器 `CompanionPackPlanner` 与 `CompanionPlan` (T5, D11, D4). 验收: 单测矩阵覆盖 未安装 / 已装相同 / 更高 / 更低版本, 已装同名但非官方签名, ABI 不符 (有 / 无索引可下), minSdk 与宿主最低版本不满足, 仅清单且离线, "改用最新版" 开关开 / 关, 已退役包名 (给出替代包名的提示), 3-Setup Installer 排在首位, 文件的 跳过 / 覆盖 两种策略.
+  - 证据 (E1, 2026-11-15): `CompanionPackPlannerTest` 13 个用例全部通过, 覆盖验收所列矩阵, 另含签名者都不是官方证书时拒绝, 取消勾选的插件与三个部分的开关, 文件与目录冲突, 权限预选与不支持的条目, 宿主说明, 系统确认次数与所需缓存, 每个原因属于其动作. 输入与输出见 T23 与 `pack-format-v1.md` 第 7 节; 已退役包名按 Q18 推荐项 A 先行 (附录 C).
+- [x] P1.5 校验工具 `tools/companion/pack_inspect.py` 与样本包生成脚本 `tools/companion/make_samples.py` (输出到 `tools/companion/samples/`, 含上面各种畸形包). 验收: 对正常样本输出 `structure: PASS`, 对每个畸形样本输出对应的 `FAIL` 行并以非零退出; 从不打印设置值; 对内嵌归档调用 `tools/settings/archive_inspect.py` 的检查.
+  - 证据 (E1, 2026-11-15): `py -3.12 -I tools/companion/make_samples.py --verify` 输出 `samples: 24 checked, all as expected` (3 个正常样本; 21 个畸形样本覆盖可由文件构造的全部 15 个错误码, 其余 `SOURCE_CHANGED` / `CANCELLED` / `IO_ERROR` 由 P1.2 / P1.3 单测覆盖; 重复生成逐字节一致). `valid-full.aj6pack` 输出 `settings: 2 categories, 0 plugins, plain; 778 bytes; archive_inspect: 2 categories, 0 plugins, PASS` 与 `structure: PASS (0 problems)`, 退出码 0; `bad-dotdot.aj6pack` 输出 `FAIL BAD_ENTRY_NAME: 'files/../evil.js' is not an entry name of the format` 与 `structure: FAIL (1 problems)`, 退出码 1; `valid-newer-format.aj6pack` 输出 `WARN NEWER_FORMAT` 后仍为 `structure: PASS`. 内嵌归档经 import `tools/settings/archive_inspect.py` 的 `Inspector` 检查, 输出只有类别数与插件数, 不含设置值.
 
 #### P2 导出 (批次 2, 与 P3a / P3b 并行; 设备: 模拟器 API 35 与一台真机)
 
@@ -224,6 +231,8 @@
 
 ## 附录 B `pack.json` 字段草案 (P1.1 定稿到 `pack-format-v1.md`)
 
+> 已定稿: 字段, 校验与示例以 [pack-format-v1.md](pack-format-v1.md) 为准. 与下面草案不同之处 (该文附录): `host.apk` 里的 `abis` / `signerSha256` 移到 `host` 下; 插件新增可省略的 `requiresHostVersion`; `name`, 插件的 `abis` / `minSdk` / `signerSha256`, `permissions.accessibilityService`, `files.policyHint` 可省略; 整数只接受不带小数点的写法, 摘要只接受小写.
+
 ```json
 {
   "format": "autojs6-companion-pack",
@@ -279,6 +288,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Q15 | 宿主功能的发版归属 | A 进当前开发版本 6.8.1 (推荐); B 6.8.1 只进第一期, 第二期入口进下一版; C 全部进下一版 | T20, P5.3 / P8.3 的 changelog 版本 | 只改 changelog 所在版本 | 需拍板 (P5.3 之前) |
 | Q16 | 命令行首发版本号 | A 1.0.0, 与宿主第二期入口同时发布 (推荐); B 先发 0.x 预览 | P7.8 | 只改版本号与 README | 需拍板 (P7.8 之前) |
+| Q18 | 伴生包里出现已退役的包名 (索引 `retired-packages.json`, 例如 opencc -> three.hanzi.cc) 时计划器怎么处理 | A 照常计划 (内嵌的照装, 仅清单的从索引下载, 索引已无则 "取不到"), 只在该插件上附替代包名的提示, 用户可在选择页自行取消 (推荐, 已先行, P1.4); B 默认不勾选 (计 "用户取消"), 用户可勾回; C 一律不装, 列为不适用并提示替代包名 | P1.4 计划器, P3.2 选择页文案, P7.5 `deploy` 的同一判定 | B / C: 计划器约 10 行与 2 个用例, 选择页文案随 P3.2 一起写 | 需拍板 (P3.2 之前) |
 
 维护者待办 (操作类, 不出题):
 
@@ -286,7 +296,7 @@
 - P9.5 之后 VSCode 扩展的上架.
 - 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权.
 
-新编号从 Q17 / T23 起.
+Q17 由调度会话占用 (命令行核心 P7a 是否提前到与批次 2 并行). 新编号从 Q19 / T25 起.
 
 ## 附录 D 设备矩阵与验收清单 (D16)
 
@@ -334,13 +344,13 @@
 
 | 内容 | 路径 |
 | --- | --- |
-| 清单, 读取, 写入, 计划 (纯逻辑) | `app/src/main/java/org/autojs/autojs/core/companion/` |
+| 清单, 读取, 写入, 计划 (纯逻辑) | `app/src/main/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPack.kt` 结构, 条目名, 上限, 错误码 `CompanionPackException`, 进度 `CompanionPackProgress`; `CompanionPackManifest.kt`; `CompanionPackReader.kt`; `CompanionPackWriter.kt`; `CompanionPackPlanner.kt`; `CompanionPlan.kt`) |
 | 导出与应用向导, 入口活动 | `app/src/main/java/org/autojs/autojs/ui/companion/` |
 | 无人值守 provider 与执行器 | `app/src/main/java/org/autojs/autojs/external/companion/` |
-| 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` |
-| 格式规范, 证据 | `docs/companion/pack-format-v1.md`, `docs/companion/evidence/` |
+| 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPackTestKit`, `CompanionPackManifestTest`, `CompanionPackReaderTest`, `CompanionPackWriterTest`, `CompanionPackHeapTest`, `CompanionPackPlannerTest`, `CompanionPackSamplesTest`) |
+| 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` |
 | 无人值守契约 | `docs/dev/companion-unattended-contract-v1.md` |
-| 校验工具, 样本, 设备脚本 | `tools/companion/` |
+| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`) |
 | 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件) |
 | PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库) |
 | VSCode 集成 | `D:/idea-projects/AutoJs6-VSCode-Extension/src/` |

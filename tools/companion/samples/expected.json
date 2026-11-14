@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "note": "Written by tools/companion/make_samples.py; checked by --verify and CompanionPackSamplesTest.",
+  "samples": [
+    {
+      "file": "valid-full.aj6pack",
+      "expect": "PASS",
+      "description": "every part: settings archive, AutoJs6 package, installer and plugin embedded, a manifest-only plugin, permissions, two files"
+    },
+    {
+      "file": "valid-minimal.aj6pack",
+      "expect": "PASS",
+      "description": "pack.json only: no plugin, settings, permissions or files"
+    },
+    {
+      "file": "valid-newer-format.aj6pack",
+      "expect": "PASS",
+      "description": "formatVersion 2 with unknown fields: read with the warning NEWER_FORMAT"
+    },
+    {
+      "file": "bad-not-a-zip.aj6pack",
+      "expect": "NOT_A_ZIP",
+      "description": "a text file"
+    },
+    {
+      "file": "bad-manifest-not-first.aj6pack",
+      "expect": "MANIFEST_NOT_FIRST",
+      "description": "the settings archive comes before pack.json"
+    },
+    {
+      "file": "bad-settings-archive-only.aj6pack",
+      "expect": "MANIFEST_NOT_FIRST",
+      "description": "a settings archive (.aj6settings) renamed, not a companion pack"
+    },
+    {
+      "file": "bad-manifest-too-large.aj6pack",
+      "expect": "TOO_LARGE",
+      "description": "pack.json inflates to more than 1 MiB"
+    },
+    {
+      "file": "bad-invalid-manifest.aj6pack",
+      "expect": "INVALID_MANIFEST",
+      "description": "host.versionCode is missing"
+    },
+    {
+      "file": "bad-duplicate-key.aj6pack",
+      "expect": "INVALID_MANIFEST",
+      "description": "pack.json has the key name twice"
+    },
+    {
+      "file": "bad-dotdot.aj6pack",
+      "expect": "BAD_ENTRY_NAME",
+      "description": "an entry files/../evil.js"
+    },
+    {
+      "file": "bad-absolute.aj6pack",
+      "expect": "BAD_ENTRY_NAME",
+      "description": "an entry /etc/evil.js"
+    },
+    {
+      "file": "bad-backslash.aj6pack",
+      "expect": "BAD_ENTRY_NAME",
+      "description": "an entry with a backslash: files\\evil.js"
+    },
+    {
+      "file": "bad-duplicate-entry.aj6pack",
+      "expect": "DUPLICATE_ENTRY",
+      "description": "settings/archive.zip twice"
+    },
+    {
+      "file": "bad-entry-order.aj6pack",
+      "expect": "ENTRY_ORDER",
+      "description": "a file before the plugin packages"
+    },
+    {
+      "file": "bad-compression.aj6pack",
+      "expect": "BAD_COMPRESSION",
+      "description": "a plugin package is DEFLATED"
+    },
+    {
+      "file": "bad-unlisted-entry.aj6pack",
+      "expect": "UNLISTED_ENTRY",
+      "description": "files/projects/demo/extra.js is not listed"
+    },
+    {
+      "file": "bad-missing-entry.aj6pack",
+      "expect": "MISSING_ENTRY",
+      "description": "the package of Ace Editor is listed but missing"
+    },
+    {
+      "file": "bad-settings-too-large.aj6pack",
+      "expect": "TOO_LARGE",
+      "description": "pack.json lists a settings archive of 16 MiB + 1"
+    },
+    {
+      "file": "bad-size-mismatch.aj6pack",
+      "expect": "SIZE_MISMATCH",
+      "description": "a file has more bytes than listed"
+    },
+    {
+      "file": "bad-file-hash.aj6pack",
+      "expect": "HASH_MISMATCH",
+      "description": "a file has the listed size and another content"
+    },
+    {
+      "file": "bad-apk-hash.aj6pack",
+      "expect": "HASH_MISMATCH",
+      "description": "the package of Ace Editor has the listed size and another content"
+    },
+    {
+      "file": "bad-settings-archive.aj6pack",
+      "expect": "INVALID_SETTINGS",
+      "description": "the embedded settings archive has another format"
+    },
+    {
+      "file": "bad-truncated.aj6pack",
+      "expect": "TRUNCATED",
+      "description": "the pack is cut in the middle of a package"
+    },
+    {
+      "file": "bad-crc.aj6pack",
+      "expect": "CORRUPT",
+      "description": "a byte of a stored package changed: its CRC-32 no longer fits"
+    }
+  ]
+}
