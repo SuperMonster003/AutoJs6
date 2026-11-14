@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">需要激活</string>
+    <string name="debug_adapter_state_authorization">需要授权</string>
+    <string name="debug_adapter_state_disabled">插件已禁用</string>
+    <string name="debug_adapter_state_failed">启动失败</string>
+    <string name="debug_adapter_state_host_unavailable">等待 AutoJs6 连接</string>
+    <string name="debug_adapter_state_incompatible">版本不兼容</string>
+    <string name="debug_adapter_state_not_installed">未安装插件</string>
+    <string name="debug_adapter_state_running">运行中</string>
+    <string name="debug_adapter_state_running_port">运行中, 端口 %1$d</string>
+    <string name="debug_adapter_state_starting">正在启动</string>
+    <string name="debug_adapter_state_stopping">正在停止</string>
+    <string name="description_debug_adapter">通过 3-Probe Debugger 插件允许 VS Code 等调试器连接此设备上的脚本. 打开设置可管理插件.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger 已安装, 但尚未被 Android 激活. 立即激活以允许 AutoJs6 连接.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android 已停用 3-Probe Debugger. 请在系统应用设置中启用后重试.</string>
+    <string name="prompt_debug_adapter_authorize">此插件需要先在插件中心获得授权, 才能提供调试服务.</string>
+    <string name="prompt_debug_adapter_enable">在 AutoJs6 中启用 3-Probe Debugger 插件并开启调试服务?</string>
+    <string name="prompt_debug_adapter_failed">无法开启调试服务. 请在插件中心检查插件后重试.</string>
+    <string name="prompt_debug_adapter_incompatible">此插件需要 AutoJs6 构建 %1$d 或更高版本. 请安装兼容的 AutoJs6 和 3-Probe Debugger.</string>
+    <string name="prompt_debug_adapter_install">请通过插件安装向导安装 3-Probe Debugger 并启用, 然后使用此开关.</string>
+    <string name="summary_debug_adapter_auto_start">建立开发连接时开启调试服务, 除非你曾手动停止它. 仅在已安装并启用 3-Probe Debugger 时生效</string>
+    <string name="text_debug_adapter">调试服务</string>
+    <string name="text_debug_adapter_auto_start">随开发连接自动开启调试服务</string>
+</resources>

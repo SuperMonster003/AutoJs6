@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">Activation requise</string>
+    <string name="debug_adapter_state_authorization">Autorisation requise</string>
+    <string name="debug_adapter_state_disabled">Plugin désactivé</string>
+    <string name="debug_adapter_state_failed">Échec du démarrage</string>
+    <string name="debug_adapter_state_host_unavailable">En attente d\'AutoJs6</string>
+    <string name="debug_adapter_state_incompatible">Version incompatible</string>
+    <string name="debug_adapter_state_not_installed">Plugin non installé</string>
+    <string name="debug_adapter_state_running">En cours</string>
+    <string name="debug_adapter_state_running_port">En cours, port %1$d</string>
+    <string name="debug_adapter_state_starting">Démarrage</string>
+    <string name="debug_adapter_state_stopping">Arrêt</string>
+    <string name="description_debug_adapter">Permet aux débogueurs comme VS Code de se connecter aux scripts de cet appareil via le plugin 3-Probe Debugger. Ouvrez les paramètres pour gérer le plugin.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger est installé mais pas encore activé par Android. Activez-le pour permettre la connexion d\'AutoJs6.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android a désactivé 3-Probe Debugger. Activez l\'application dans ses paramètres système, puis réessayez.</string>
+    <string name="prompt_debug_adapter_authorize">Ce plugin doit être autorisé dans le Centre de plugins avant de pouvoir fournir le service de débogage.</string>
+    <string name="prompt_debug_adapter_enable">Activer le plugin 3-Probe Debugger dans AutoJs6 et démarrer le service de débogage?</string>
+    <string name="prompt_debug_adapter_failed">Impossible de démarrer le service de débogage. Vérifiez le plugin dans le Centre de plugins et réessayez.</string>
+    <string name="prompt_debug_adapter_incompatible">Ce plugin nécessite AutoJs6 build %1$d ou ultérieur. Installez des versions compatibles d\'AutoJs6 et de 3-Probe Debugger.</string>
+    <string name="prompt_debug_adapter_install">Installez 3-Probe Debugger avec l\'assistant d\'installation des plugins, puis activez-le pour utiliser ce bouton.</string>
+    <string name="summary_debug_adapter_auto_start">Démarrer le service de débogage à l\'établissement d\'une connexion de développement, sauf si vous l\'avez arrêté. Fonctionne uniquement si 3-Probe Debugger est installé et activé</string>
+    <string name="text_debug_adapter">Service de débogage</string>
+    <string name="text_debug_adapter_auto_start">Démarrer le service de débogage avec les connexions de développement</string>
+</resources>

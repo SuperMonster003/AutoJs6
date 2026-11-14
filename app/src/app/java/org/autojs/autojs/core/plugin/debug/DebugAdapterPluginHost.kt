@@ -26,10 +26,10 @@ import org.autojs.plugin.debug.adapter.api.DebugAdapterContract as C
 /**
  * Strict host wrapper of the 3-Probe Debugger Binder contract (3-Probe P2.2, T93), after [org.autojs.autojs.core.plugin.mcp.McpServerPluginHost]:
  * the plugin is disabled by default, must carry the official package name, protect its service with the plugin permission
- * and declare a contract version the host understands before a server is opened. The main manifest already holds
- * `QUERY_ALL_PACKAGES`, so no `<queries>` entry is added.
+ * and declare a contract version the host understands before a server is opened. The app flavor manifest queries the
+ * package and the service with its category (P2.3), besides the main manifest's `QUERY_ALL_PACKAGES`.
  * zh-CN: 3-Probe Debugger Binder 契约的严格宿主封装 (3-Probe P2.2, T93), 仿 [org.autojs.autojs.core.plugin.mcp.McpServerPluginHost]: 插件默认关闭,
- * 必须使用官方包名, 用插件权限保护服务, 并声明宿主理解的契约版本, 之后才能打开服务. 主清单已有 `QUERY_ALL_PACKAGES`, 因此不加 `<queries>`.
+ * 必须使用官方包名, 用插件权限保护服务, 并声明宿主理解的契约版本, 之后才能打开服务. 除主清单的 `QUERY_ALL_PACKAGES` 之外, app 风味清单查询该包以及带分类的服务 (P2.3).
  */
 object DebugAdapterPluginHost {
 

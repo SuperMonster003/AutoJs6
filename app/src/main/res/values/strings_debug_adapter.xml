@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">Activation required</string>
+    <string name="debug_adapter_state_authorization">Authorization required</string>
+    <string name="debug_adapter_state_disabled">Plugin disabled</string>
+    <string name="debug_adapter_state_failed">Start failed</string>
+    <string name="debug_adapter_state_host_unavailable">Waiting for AutoJs6</string>
+    <string name="debug_adapter_state_incompatible">Incompatible version</string>
+    <string name="debug_adapter_state_not_installed">Plugin not installed</string>
+    <string name="debug_adapter_state_running">Running</string>
+    <string name="debug_adapter_state_running_port">Running on port %1$d</string>
+    <string name="debug_adapter_state_starting">Starting</string>
+    <string name="debug_adapter_state_stopping">Stopping</string>
+    <string name="description_debug_adapter">Let debuggers such as VS Code connect to scripts on this device through the 3-Probe Debugger plugin. Open Settings to manage the plugin.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger is installed but Android has not activated it yet. Activate it now to allow AutoJs6 to connect.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android has disabled 3-Probe Debugger. Enable the app in its system settings, then try again.</string>
+    <string name="prompt_debug_adapter_authorize">This plugin needs authorization in the Plugin Center before it can provide the debug service.</string>
+    <string name="prompt_debug_adapter_enable">Enable the 3-Probe Debugger plugin in AutoJs6 and start the debug service?</string>
+    <string name="prompt_debug_adapter_failed">Cannot start the debug service. Check the plugin in the Plugin Center and try again.</string>
+    <string name="prompt_debug_adapter_incompatible">This plugin requires AutoJs6 build %1$d or later. Install compatible versions of AutoJs6 and 3-Probe Debugger.</string>
+    <string name="prompt_debug_adapter_install">Install 3-Probe Debugger with the plugin install wizard, then enable it to use this switch.</string>
+    <string name="summary_debug_adapter_auto_start">Start the debug service when a dev connection is established, unless you stopped it. Works only when 3-Probe Debugger is installed and enabled</string>
+    <string name="text_debug_adapter">Debug service</string>
+    <string name="text_debug_adapter_auto_start">Start debug service with dev connections</string>
+</resources>

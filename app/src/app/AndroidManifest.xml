@@ -3,6 +3,15 @@
     <permission android:name="org.autojs.permission.AGENT_RUNTIME"
         android:protectionLevel="normal" android:label="@string/agent_runtime_access_title"
         android:description="@string/agent_runtime_description" />
+    <!-- 3-Probe Debugger (3-Probe P2.3): only the app flavor drives the debug adapter (D14, Q78); packaged apps query nothing. -->
+    <!-- zh-CN: 3-Probe Debugger (3-Probe P2.3): 只有 app 风味驱动调试适配器 (D14, Q78); 打包应用不做查询. -->
+    <queries>
+        <package android:name="io.github.supermonster003.autojs6.plugin.three.probe.debugger" />
+        <intent>
+            <action android:name="org.autojs.plugin.DEBUG_ADAPTER" />
+            <category android:name="debug-adapter" />
+        </intent>
+    </queries>
     <application>
         <provider android:name="org.autojs.autojs.engine.RuntimeAgentProvider"
             android:authorities="org.autojs.autojs6.agent.runtime" android:exported="true"

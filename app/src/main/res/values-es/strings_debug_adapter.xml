@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">Se requiere activación</string>
+    <string name="debug_adapter_state_authorization">Se requiere autorización</string>
+    <string name="debug_adapter_state_disabled">Complemento desactivado</string>
+    <string name="debug_adapter_state_failed">Error de inicio</string>
+    <string name="debug_adapter_state_host_unavailable">Esperando a AutoJs6</string>
+    <string name="debug_adapter_state_incompatible">Versión incompatible</string>
+    <string name="debug_adapter_state_not_installed">Complemento no instalado</string>
+    <string name="debug_adapter_state_running">En ejecución</string>
+    <string name="debug_adapter_state_running_port">En ejecución, puerto %1$d</string>
+    <string name="debug_adapter_state_starting">Iniciando</string>
+    <string name="debug_adapter_state_stopping">Deteniendo</string>
+    <string name="description_debug_adapter">Permite que depuradores como VS Code se conecten a los scripts de este dispositivo mediante el complemento 3-Probe Debugger. Abre Ajustes para gestionar el complemento.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger está instalado, pero Android aún no lo ha activado. Actívalo para permitir la conexión de AutoJs6.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android ha desactivado 3-Probe Debugger. Habilita la aplicación en sus ajustes del sistema y vuelve a intentarlo.</string>
+    <string name="prompt_debug_adapter_authorize">Este complemento necesita autorización en el Centro de complementos antes de poder ofrecer el servicio de depuración.</string>
+    <string name="prompt_debug_adapter_enable">Habilitar el complemento 3-Probe Debugger en AutoJs6 e iniciar el servicio de depuración?</string>
+    <string name="prompt_debug_adapter_failed">No se puede iniciar el servicio de depuración. Comprueba el complemento en el Centro de complementos y vuelve a intentarlo.</string>
+    <string name="prompt_debug_adapter_incompatible">Este complemento requiere AutoJs6 build %1$d o posterior. Instala versiones compatibles de AutoJs6 y 3-Probe Debugger.</string>
+    <string name="prompt_debug_adapter_install">Instala 3-Probe Debugger con el asistente de instalación de plugins y actívalo para usar este interruptor.</string>
+    <string name="summary_debug_adapter_auto_start">Iniciar el servicio de depuración al establecer una conexión de desarrollo, salvo que lo hayas detenido. Solo funciona si 3-Probe Debugger está instalado y habilitado</string>
+    <string name="text_debug_adapter">Servicio de depuración</string>
+    <string name="text_debug_adapter_auto_start">Iniciar el servicio de depuración con las conexiones de desarrollo</string>
+</resources>

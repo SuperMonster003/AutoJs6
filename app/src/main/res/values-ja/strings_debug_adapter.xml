@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">アクティベーションが必要</string>
+    <string name="debug_adapter_state_authorization">承認が必要</string>
+    <string name="debug_adapter_state_disabled">プラグイン無効</string>
+    <string name="debug_adapter_state_failed">起動失敗</string>
+    <string name="debug_adapter_state_host_unavailable">AutoJs6 を待機中</string>
+    <string name="debug_adapter_state_incompatible">バージョン非互換</string>
+    <string name="debug_adapter_state_not_installed">プラグイン未インストール</string>
+    <string name="debug_adapter_state_running">稼働中</string>
+    <string name="debug_adapter_state_running_port">稼働中, ポート %1$d</string>
+    <string name="debug_adapter_state_starting">起動中</string>
+    <string name="debug_adapter_state_stopping">停止中</string>
+    <string name="description_debug_adapter">3-Probe Debugger プラグインを使い, VS Code などのデバッガからこの端末のスクリプトに接続できるようにします. 設定でプラグインを管理できます.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger はインストール済みですが未アクティブです. 有効化して AutoJs6 の接続を許可します.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android で 3-Probe Debugger が無効です. システム設定で有効にして再試行してください.</string>
+    <string name="prompt_debug_adapter_authorize">デバッグサービスを提供するには, プラグインセンターで承認が必要です.</string>
+    <string name="prompt_debug_adapter_enable">AutoJs6 で 3-Probe Debugger プラグインを有効にしてデバッグサービスを開始しますか?</string>
+    <string name="prompt_debug_adapter_failed">デバッグサービスを開始できません. プラグインセンターでプラグインを確認し再試行してください.</string>
+    <string name="prompt_debug_adapter_incompatible">AutoJs6 ビルド %1$d 以降が必要です. 互換性のある AutoJs6 と 3-Probe Debugger をインストールしてください.</string>
+    <string name="prompt_debug_adapter_install">プラグインインストールウィザードで 3-Probe Debugger をインストールし, 有効にしてから使用してください.</string>
+    <string name="summary_debug_adapter_auto_start">開発接続の確立時にデバッグサービスを開始します. 手動で停止した場合は開始しません. 3-Probe Debugger がインストールされ有効な場合のみ動作します</string>
+    <string name="text_debug_adapter">デバッグサービス</string>
+    <string name="text_debug_adapter_auto_start">開発接続でデバッグサービスを自動開始</string>
+</resources>

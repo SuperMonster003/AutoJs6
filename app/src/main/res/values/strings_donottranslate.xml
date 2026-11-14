@@ -168,6 +168,8 @@
     <string name="key_color_select_activity_legacy_layout" translatable="false">key_$_color_select_activity_legacy_layout</string>
     <string name="key_console_element_time_format" translatable="false">key_$_console_element_time_format</string>
     <string name="key_console_element_time_visible" translatable="false">key_$_console_element_time_visible</string>
+    <string name="key_debug_adapter_auto_start" translatable="false">key_$_debug_adapter_auto_start</string>
+    <string name="key_debug_adapter_normally_closed" translatable="false">key_$_debug_adapter_normally_closed</string>
     <string name="key_delete_permanently_also_clear_history" translatable="false">key_$_delete_permanently_also_clear_history</string>
     <string name="key_developer_options" translatable="false">key_$_developer_options</string>
     <string name="key_dialog_foreground_svc" translatable="false">key_$_dialog_foreground_svc</string>

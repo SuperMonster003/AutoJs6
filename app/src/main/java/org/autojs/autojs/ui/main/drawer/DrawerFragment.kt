@@ -23,7 +23,10 @@ import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.tool.FloatingButtonTool
 import org.autojs.autojs.app.tool.JsonSocketClientTool
 import org.autojs.autojs.app.tool.JsonSocketServerTool
+import org.autojs.autojs.app.tool.DebugAdapterTool
+import org.autojs.autojs.app.tool.DebugAdapterUiPolicy
 import org.autojs.autojs.app.tool.McpServerTool
+import org.autojs.autojs.core.plugin.RemoteDebugEntry
 import org.autojs.autojs.core.plugin.mcp.McpServerUiPolicy
 import org.autojs.autojs.core.pref.keys.AppearanceKeys
 import org.autojs.autojs.core.pref.keys.GeneralKeys
@@ -143,6 +146,8 @@ open class DrawerFragment : Fragment() {
     private lateinit var mServerModeItem: DrawerMenuDisposableItem
     private lateinit var mMcpServerItem: DrawerMenuDisposableItem
     private var mMcpServerTool: McpServerTool? = null
+    private lateinit var mDebugAdapterItem: DrawerMenuDisposableItem
+    private var mDebugAdapterTool: DebugAdapterTool? = null
     private lateinit var mNotificationPostItem: DrawerMenuToggleableItem
     private lateinit var mLocalNetworkPermissionItem: DrawerMenuToggleableItem
     private lateinit var mNotificationAccessItem: DrawerMenuToggleableItem
@@ -453,6 +458,31 @@ open class DrawerFragment : Fragment() {
                     mMcpServerItem.subtitle = McpServerTool.subtitle(mContext, value)
                     mMcpServerItem.setCheckedIfNeeded(McpServerUiPolicy.checked(value.state))
                     mMcpServerItem.isProgress = McpServerUiPolicy.progress(value.state)
+                }
+            }
+            connectIfNotNormallyClosed()
+        }
+
+        // The 3-Probe Debugger listener (3-Probe P2.3, T20); packaged apps carry no debug proxy and hide it (Q78).
+        // zh-CN: 3-Probe Debugger 的监听 (3-Probe P2.3, T20); 打包应用不带调试代理, 隐藏此项 (Q78).
+        DebugAdapterTool(mActivity).apply {
+            val tool = this
+            mDebugAdapterTool = tool
+            mDebugAdapterItem = DrawerMenuDisposableItem(
+                helper = tool,
+                icon = R.drawable.ic_bug_report_black_48dp,
+                title = R.string.text_debug_adapter,
+                descriptionRes = R.string.description_debug_adapter,
+            ) {
+                neutralText(R.string.text_settings)
+            }
+            mDebugAdapterItem.isHidden = !RemoteDebugEntry.isSupported
+            mDebugAdapterItem.setOnLaunchManagerListener { d -> d?.dismiss(); DebugAdapterTool.openSettings(mActivity) }
+            lifecycleScope.launch {
+                state.collect { value ->
+                    mDebugAdapterItem.subtitle = DebugAdapterTool.subtitle(mContext, value)
+                    mDebugAdapterItem.setCheckedIfNeeded(DebugAdapterUiPolicy.checked(value.state))
+                    mDebugAdapterItem.isProgress = DebugAdapterUiPolicy.progress(value.state)
                 }
             }
             connectIfNotNormallyClosed()
@@ -959,6 +989,7 @@ open class DrawerFragment : Fragment() {
         // An MCP Server force-stopped while its switch was on is recovered once AutoJs6 is back in front (D20).
         // zh-CN: 开关为开时被强行停止的 MCP Server 在 AutoJs6 回到前台时恢复 (D20).
         mMcpServerTool?.connectIfNotNormallyClosed()
+        mDebugAdapterTool?.connectIfNotNormallyClosed()
     }
 
     override fun onDestroy() {
@@ -966,6 +997,7 @@ open class DrawerFragment : Fragment() {
         mClientModeItem.dispose()
         mServerModeItem.dispose()
         mMcpServerItem.dispose()
+        mDebugAdapterItem.dispose()
 
         dismissA11yServiceManager()
         dismissConnectionManagers()
@@ -1087,6 +1119,7 @@ open class DrawerFragment : Fragment() {
             mClientModeItem,
             mServerModeItem,
             mMcpServerItem,
+            mDebugAdapterItem,
             DrawerMenuGroup(R.string.text_permissions, R.drawable.ic_plugin_install_wizard, R.string.text_permission_wizard) {
                 SetupWizards.showPermissionWizard(mActivity)
             },
@@ -1145,6 +1178,7 @@ open class DrawerFragment : Fragment() {
         mClientModeItem,
         mServerModeItem,
         mMcpServerItem,
+        mDebugAdapterItem,
         mNotificationPostItem,
         mNotificationAccessItem,
         mLocalNetworkPermissionItem,

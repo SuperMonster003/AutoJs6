@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">يلزم التنشيط</string>
+    <string name="debug_adapter_state_authorization">يلزم التفويض</string>
+    <string name="debug_adapter_state_disabled">الإضافة معطلة</string>
+    <string name="debug_adapter_state_failed">فشل البدء</string>
+    <string name="debug_adapter_state_host_unavailable">بانتظار AutoJs6</string>
+    <string name="debug_adapter_state_incompatible">إصدار غير متوافق</string>
+    <string name="debug_adapter_state_not_installed">الإضافة غير مثبتة</string>
+    <string name="debug_adapter_state_running">يعمل</string>
+    <string name="debug_adapter_state_running_port">يعمل, المنفذ %1$d</string>
+    <string name="debug_adapter_state_starting">جار البدء</string>
+    <string name="debug_adapter_state_stopping">جار الإيقاف</string>
+    <string name="description_debug_adapter">يسمح لمصححات الأخطاء مثل VS Code بالاتصال بالبرامج النصية على هذا الجهاز عبر إضافة ⁨3-Probe Debugger⁩. افتح الإعدادات لإدارة الإضافة.</string>
+    <string name="prompt_debug_adapter_activate">⁨3-Probe Debugger⁩ مثبت لكن Android لم ينشطه بعد. نشطه الآن للسماح باتصال AutoJs6.</string>
+    <string name="prompt_debug_adapter_application_disabled">عطّل Android إضافة ⁨3-Probe Debugger⁩. فعّل التطبيق من إعدادات النظام ثم أعد المحاولة.</string>
+    <string name="prompt_debug_adapter_authorize">تحتاج هذه الإضافة إلى تفويض في مركز الإضافات قبل أن تتمكن من تقديم خدمة التصحيح.</string>
+    <string name="prompt_debug_adapter_enable">تفعيل إضافة ⁨3-Probe Debugger⁩ في AutoJs6 وبدء خدمة التصحيح?</string>
+    <string name="prompt_debug_adapter_failed">تعذر بدء خدمة التصحيح. تحقق من الإضافة في مركز الإضافات ثم أعد المحاولة.</string>
+    <string name="prompt_debug_adapter_incompatible">تتطلب هذه الإضافة إصدار AutoJs6 رقم %1$d أو أحدث. ثبت إصدارات متوافقة من AutoJs6 و⁨3-Probe Debugger⁩.</string>
+    <string name="prompt_debug_adapter_install">ثبت ⁨3-Probe Debugger⁩ عبر معالج تثبيت الإضافات وفعله لاستخدام هذا المفتاح.</string>
+    <string name="summary_debug_adapter_auto_start">بدء خدمة التصحيح عند إنشاء اتصال تطوير, ما لم توقفها يدويا. يعمل فقط عند تثبيت ⁨3-Probe Debugger⁩ وتفعيله</string>
+    <string name="text_debug_adapter">خدمة التصحيح</string>
+    <string name="text_debug_adapter_auto_start">بدء خدمة التصحيح تلقائيا مع اتصالات التطوير</string>
+</resources>

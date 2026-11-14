@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">활성화 필요</string>
+    <string name="debug_adapter_state_authorization">승인 필요</string>
+    <string name="debug_adapter_state_disabled">플러그인 비활성화됨</string>
+    <string name="debug_adapter_state_failed">시작 실패</string>
+    <string name="debug_adapter_state_host_unavailable">AutoJs6 대기 중</string>
+    <string name="debug_adapter_state_incompatible">호환되지 않는 버전</string>
+    <string name="debug_adapter_state_not_installed">플러그인 미설치</string>
+    <string name="debug_adapter_state_running">실행 중</string>
+    <string name="debug_adapter_state_running_port">실행 중, 포트 %1$d</string>
+    <string name="debug_adapter_state_starting">시작 중</string>
+    <string name="debug_adapter_state_stopping">중지 중</string>
+    <string name="description_debug_adapter">3-Probe Debugger 플러그인을 통해 VS Code 등의 디버거가 이 기기의 스크립트에 연결할 수 있게 합니다. 설정에서 플러그인을 관리하세요.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger가 설치되었지만 아직 활성화되지 않았습니다. AutoJs6 연결을 허용하려면 활성화하세요.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android에서 3-Probe Debugger가 비활성화되었습니다. 시스템 설정에서 앱을 활성화한 뒤 다시 시도하세요.</string>
+    <string name="prompt_debug_adapter_authorize">디버그 서비스를 제공하려면 플러그인 센터에서 이 플러그인을 승인해야 합니다.</string>
+    <string name="prompt_debug_adapter_enable">AutoJs6에서 3-Probe Debugger 플러그인을 활성화하고 디버그 서비스를 시작할까요?</string>
+    <string name="prompt_debug_adapter_failed">디버그 서비스를 시작할 수 없습니다. 플러그인 센터에서 플러그인을 확인한 뒤 다시 시도하세요.</string>
+    <string name="prompt_debug_adapter_incompatible">이 플러그인에는 AutoJs6 빌드 %1$d 이상이 필요합니다. 호환되는 AutoJs6와 3-Probe Debugger를 설치하세요.</string>
+    <string name="prompt_debug_adapter_install">플러그인 설치 마법사로 3-Probe Debugger를 설치하고 활성화한 뒤 이 스위치를 사용하세요.</string>
+    <string name="summary_debug_adapter_auto_start">개발 연결이 성립되면 디버그 서비스를 시작합니다. 직접 중지한 경우에는 시작하지 않습니다. 3-Probe Debugger가 설치되고 활성화된 경우에만 동작합니다</string>
+    <string name="text_debug_adapter">디버그 서비스</string>
+    <string name="text_debug_adapter_auto_start">개발 연결 시 디버그 서비스 자동 시작</string>
+</resources>

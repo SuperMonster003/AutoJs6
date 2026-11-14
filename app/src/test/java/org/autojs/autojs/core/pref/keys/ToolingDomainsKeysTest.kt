@@ -42,7 +42,9 @@ class ToolingDomainsKeysTest : DomainKeysTestBase() {
     @Test
     @Suppress("DEPRECATION")
     fun connectionSwitchesKeepTheirDefaults() {
-        assertEquals(7, ConnectionKeys.keys.size)
+        assertEquals(8, ConnectionKeys.keys.size)
+        // 3-Probe Debugger P2.3 (T19): on by default. zh-CN: 默认开启.
+        assertTrue(ConnectionKeys.DEBUG_ADAPTER_AUTO_START.get())
         assertTrue(ConnectionKeys.CLIENT_MODE_AUTO_RECONNECT.get())
         assertTrue(ConnectionKeys.CLIENT_MODE_RECONNECT_ON_NETWORK_CHANGE.get())
         assertTrue(ConnectionKeys.CLIENT_MODE_RESTORE_ON_LAUNCH.get())

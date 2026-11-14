@@ -64,7 +64,7 @@ field | core/plugin/center/InstalledPluginMetadataStore.kt | memoryEntries | kot
 field | core/plugin/center/PluginCenterProcessLogger.kt | lines | kotlin object; registry; - | process | the last MAX_LINES (300) plugin center log lines; bounded, strings only
 field | core/plugin/center/PluginLauncherIconController.kt | pending | kotlin object; registry; - | process | package name -> launcher icon update Job; the job removes its entry when it completes
 field | core/plugin/center/PluginSettingsEntryResolver.kt | officialContracts | kotlin object; registry; - | process | immutable table built once: two official package names -> settings action and permission strings (docs/feedback-680/ROADMAP.md D15, P12.1); holds no runtime, context or binder
-field | core/plugin/center/PluginStateChangeRegistry.kt | listeners | kotlin object; registry; - | process | plugin state callbacks of process singletons (the four plugin state monitors, McpServerTool, ThreeStoveAgentConnectionOwner); ComposeUiPluginHost and PythonRuntimeClient remove theirs
+field | core/plugin/center/PluginStateChangeRegistry.kt | listeners | kotlin object; registry; - | process | plugin state callbacks of process singletons (the four plugin state monitors, McpServerTool, ThreeStoveAgentConnectionOwner, DebugAdapterOwner); ComposeUiPluginHost and PythonRuntimeClient remove theirs
 field | core/plugin/center/wizard/PluginInstallWizardCatalog.kt | entries | kotlin object; registry; - | table | constant catalog of the install wizard entries, built once
 field | core/plugin/center/wizard/PluginInstallWizardCatalog.kt | entriesByPackage | kotlin object; registry; - | table | the catalog entries indexed by package name, built once
 field | core/plugin/compose/ComposeUiPluginLoader.kt | codeCache | kotlin object; registry; - | process | plugin package identity -> loaded plugin code (ClassLoader and JNI libraries); invalidatePackage prunes old identities on host refresh, no script runtime
@@ -166,6 +166,7 @@ field | util/RhinoUtils.kt | objectPrototype | kotlin object; strong; Scriptable
 
 # Registration calls
 
+call | app/tool/DebugAdapterOwner.kt | registerReceiver | released: no; process | process | process-level receiver of a process singleton, not created per script (3-Probe P2.3, after McpServerTool)
 call | app/tool/McpServerTool.kt | registerReceiver | released: no; process | process | process-level receiver of a process singleton, not created per script (H7; gate S11 green)
 call | core/looper/LooperHelper.java | Looper.prepare | released: yes; script | paired | quit / quitSafely in the same file; loopers of threads.start threads since P1.1 (H1)
 call | core/looper/Loopers.kt | Looper.prepare | released: yes; script | paired | quit in the same file (P1.1)

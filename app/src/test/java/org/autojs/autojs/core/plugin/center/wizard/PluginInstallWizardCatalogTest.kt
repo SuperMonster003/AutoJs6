@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.center.wizard
 
+import org.autojs.plugin.debug.adapter.api.DebugAdapterIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,7 +80,7 @@ class PluginInstallWizardCatalogTest {
             order,
         )
         assertFalse(PluginInstallWizardCatalog.entries.any { it.category == PluginInstallWizardCategory.OTHERS })
-        assertEquals(55, PluginInstallWizardCatalog.entries.size)
+        assertEquals(56, PluginInstallWizardCatalog.entries.size)
     }
 
     @Test
@@ -114,6 +115,13 @@ class PluginInstallWizardCatalogTest {
         assertEquals("Three Setup Installer", installer?.fallbackTitle)
         assertEquals(true, installer?.inStandard)
         assertEquals(false, installer?.inMinimal)
+        // 3-Probe Debugger (P2.3): a tool the user picks, outside the standard and minimal selections.
+        // zh-CN: 3-Probe Debugger (P2.3): 由用户自己挑选的工具, 不在标准与最小选择之内.
+        val debugger = PluginInstallWizardCatalog.find(DebugAdapterIds.DEFAULT_PACKAGE_NAME)
+        assertEquals(PluginInstallWizardCategory.TOOLS, debugger?.category)
+        assertEquals("Three Probe Debugger", debugger?.fallbackTitle)
+        assertEquals(false, debugger?.inStandard)
+        assertEquals(false, debugger?.inMinimal)
         assertFalse(PluginInstallWizardCatalog.contains("io.github.supermonster003.autojs6.plugin.videoplayer"))
         assertFalse(PluginInstallWizardCatalog.contains("com.example.unknown"))
     }

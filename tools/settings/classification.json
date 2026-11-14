@@ -88,6 +88,8 @@
   "key_color_select_activity_legacy_layout": {"kind": "State", "category": "other", "note": "ColorLibrariesActivity / ColorSelectActivity 打开前写入的界面模式, 不是用户设置 (Q13 (b) 已拍板, P4.2); P4.2 声明为 MiscStateKeys"},
   "key_console_element_time_format": {"kind": "Setting", "category": "console", "note": "ConsoleTimeSettings.CONSOLE_ELEMENT"},
   "key_console_element_time_visible": {"kind": "Setting", "category": "console", "note": "ConsoleTimeSettings.CONSOLE_ELEMENT"},
+  "key_debug_adapter_auto_start": {"kind": "Setting", "category": "connection", "note": "随开发连接自动开启调试服务, 默认 true (3-Probe P2.3 / T19); 客户端与服务端模式管理器开关, ConnectionKeys 声明"},
+  "key_debug_adapter_normally_closed": {"kind": "State", "category": "other", "note": "调试服务开关上次是否由用户关闭, 用于打开抽屉时恢复 (3-Probe P2.3, 仿 key_mcp_server_normally_closed); MiscStateKeys 声明"},
   "key_developer_options": {"kind": "Excluded", "note": "动作条目 (设置页 \"开发者\" 分类, 打开开发者选项)"},
   "key_delete_permanently_also_clear_history": {"kind": "Setting", "category": "history", "note": "开关"},
   "key_dialog_foreground_svc": {"kind": "State", "category": "other", "note": "不再提示类键名, 源码与资源均无引用 (Q12); P4.1 声明为 DialogStateKeys, 只登记不使用"},

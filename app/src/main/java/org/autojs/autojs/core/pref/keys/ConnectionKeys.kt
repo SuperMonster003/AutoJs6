@@ -70,8 +70,19 @@ object ConnectionKeys : SettingsDomain {
         boolResource(R.bool.pref_server_mode_lan_discovery, "pref_server_mode_lan_discovery"),
     )
 
+    /**
+     * Dev connections: open the 3-Probe Debugger listener when a dev connection is established, unless the user stopped it
+     * (3-Probe P2.4, T19); on by default.
+     * zh-CN: 开发连接: 建立开发连接时开启 3-Probe Debugger 的监听, 除非用户停止过它 (3-Probe P2.4, T19); 默认开启.
+     */
+    @JvmField
+    val DEBUG_ADAPTER_AUTO_START = SettingKey.Bool(
+        R.string.key_debug_adapter_auto_start, CONNECTION,
+        boolResource(R.bool.pref_debug_adapter_auto_start, "pref_debug_adapter_auto_start"),
+    )
+
     override val keys: List<PrefKey<*>> = listOf(
         SERVER_ADDRESS, CLIENT_MODE_AUTO_RECONNECT, CLIENT_MODE_RECONNECT_ON_NETWORK_CHANGE, CLIENT_MODE_RESTORE_ON_LAUNCH,
-        SERVER_MODE_RESTORE_ON_LAUNCH, SERVER_MODE_NOTIFY_CONNECTION_CHANGES, SERVER_MODE_LAN_DISCOVERY,
+        SERVER_MODE_RESTORE_ON_LAUNCH, SERVER_MODE_NOTIFY_CONNECTION_CHANGES, SERVER_MODE_LAN_DISCOVERY, DEBUG_ADAPTER_AUTO_START,
     )
 }

@@ -41,6 +41,10 @@ object RemoteDebugEntry {
         suspend fun shutdown()
 
         fun installAsDebugServerHost(): AutoCloseable
+
+        fun acquire(startReason: String): AutoCloseable
+
+        suspend fun capabilities(): Bundle
     }
 
     @Suppress("UNUSED_PARAMETER")

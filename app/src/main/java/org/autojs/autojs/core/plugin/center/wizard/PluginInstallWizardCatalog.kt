@@ -139,6 +139,7 @@ object PluginInstallWizardCatalog {
         entry(official("three.macaw.speech"), "Three Macaw Speech", TOOLS),
         entry(official("three.chime.alarm"), "Three Chime Alarm", TOOLS),
         entry(official("three.slate.studio"), "Three Slate Studio", TOOLS),
+        entry(official("three.probe.debugger"), "Three Probe Debugger", TOOLS),
     )
 
     private val entriesByPackage: Map<String, PluginInstallWizardCatalogEntry> = entries.associateBy { it.packageName }

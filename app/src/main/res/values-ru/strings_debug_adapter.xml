@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_adapter_state_activation">Требуется активация</string>
+    <string name="debug_adapter_state_authorization">Требуется авторизация</string>
+    <string name="debug_adapter_state_disabled">Плагин отключен</string>
+    <string name="debug_adapter_state_failed">Ошибка запуска</string>
+    <string name="debug_adapter_state_host_unavailable">Ожидание AutoJs6</string>
+    <string name="debug_adapter_state_incompatible">Несовместимая версия</string>
+    <string name="debug_adapter_state_not_installed">Плагин не установлен</string>
+    <string name="debug_adapter_state_running">Работает</string>
+    <string name="debug_adapter_state_running_port">Работает, порт %1$d</string>
+    <string name="debug_adapter_state_starting">Запуск</string>
+    <string name="debug_adapter_state_stopping">Остановка</string>
+    <string name="description_debug_adapter">Позволяет отладчикам, например VS Code, подключаться к скриптам на этом устройстве через плагин 3-Probe Debugger. Откройте настройки, чтобы управлять плагином.</string>
+    <string name="prompt_debug_adapter_activate">3-Probe Debugger установлен, но еще не активирован Android. Активируйте его для подключения AutoJs6.</string>
+    <string name="prompt_debug_adapter_application_disabled">Android отключил 3-Probe Debugger. Включите приложение в системных настройках и повторите попытку.</string>
+    <string name="prompt_debug_adapter_authorize">Этому плагину нужна авторизация в Центре плагинов, прежде чем он сможет предоставлять службу отладки.</string>
+    <string name="prompt_debug_adapter_enable">Включить плагин 3-Probe Debugger в AutoJs6 и запустить службу отладки?</string>
+    <string name="prompt_debug_adapter_failed">Не удалось запустить службу отладки. Проверьте плагин в Центре плагинов и повторите попытку.</string>
+    <string name="prompt_debug_adapter_incompatible">Этому плагину нужна сборка AutoJs6 %1$d или новее. Установите совместимые версии AutoJs6 и 3-Probe Debugger.</string>
+    <string name="prompt_debug_adapter_install">Установите 3-Probe Debugger с помощью мастера установки плагинов и включите его, чтобы пользоваться переключателем.</string>
+    <string name="summary_debug_adapter_auto_start">Запускать службу отладки при установлении подключения для разработки, если вы не остановили ее вручную. Работает, только если 3-Probe Debugger установлен и включен</string>
+    <string name="text_debug_adapter">Служба отладки</string>
+    <string name="text_debug_adapter_auto_start">Запускать службу отладки с подключениями для разработки</string>
+</resources>

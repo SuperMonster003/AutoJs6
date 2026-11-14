@@ -220,6 +220,9 @@ class SettingsDomainsTest {
             // Settings > File manager > Customize menu items: the default layout is the empty tree (docs/explorer/ROADMAP.md
             // P7.4, D20 / T23).
             "key_explorer_menu_customization" to "{\"version\":1,\"nodes\":[]}",
+            // Client and server mode dialogs > Start debug service with dev connections, on by default (3-Probe Debugger
+            // ROADMAP P2.3, T19).
+            "key_debug_adapter_auto_start" to "R.bool.pref_debug_adapter_auto_start",
         )
 
         /**

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import org.autojs.autojs.core.plugin.debug.DebugAdapterBundles
 import org.autojs.autojs.core.plugin.debug.DebugAdapterEvent
+import org.autojs.autojs.core.plugin.debug.DebugAdapterPluginHost
 import org.autojs.autojs.core.plugin.debug.DebugAdapterSessionController
 import org.autojs.autojs.core.plugin.debug.DebugAdapterStatus
 
@@ -56,12 +57,27 @@ object RemoteDebugEntry {
          * zh-CN: 作为 "调试运行" 入口的调试服务 (debug-core-interfaces 9.8), 直到关闭返回的句柄.
          */
         fun installAsDebugServerHost(): AutoCloseable
+
+        /**
+         * Holds the listener for a start reason (`DebugAdapterContract.START_REASON_*`) until the handle is closed: it is
+         * opened when closed, and the last release closes a listener that only holders opened (3-Probe P2.4).
+         * zh-CN: 以启动原因持有监听, 直到关闭返回的句柄: 关闭时打开, 最后一次释放时关闭只为持有者打开的监听 (3-Probe P2.4).
+         */
+        fun acquire(startReason: String): AutoCloseable
+
+        /**
+         * The plugin's `getCapabilities()` (`DebugAdapterCapabilityKeys`); binds the plugin and throws when it refuses.
+         * zh-CN: 插件的 `getCapabilities()`; 会绑定插件, 插件拒绝时抛出.
+         */
+        suspend fun capabilities(): Bundle
     }
 
     /** A new controller, or null where remote debugging is not supported. zh-CN: 新的控制器, 不支持远程调试时为 null. */
     fun newController(context: Context, listener: Listener): Controller? = ControllerImpl(context, listener)
 
     private class ControllerImpl(context: Context, listener: Listener) : Controller {
+
+        private val appContext = context.applicationContext
 
         private val controller = DebugAdapterSessionController(context, object : DebugAdapterSessionController.Listener {
             override fun onStatus(status: DebugAdapterStatus) = listener.onStatus(DebugAdapterBundles.statusToBundle(status))
@@ -86,6 +102,10 @@ object RemoteDebugEntry {
         override suspend fun shutdown() = controller.shutdown()
 
         override fun installAsDebugServerHost(): AutoCloseable = controller.installAsDebugServerHost()
+
+        override fun acquire(startReason: String): AutoCloseable = controller.acquire(startReason)
+
+        override suspend fun capabilities(): Bundle = DebugAdapterPluginHost.getCapabilities(appContext)
     }
 
 }

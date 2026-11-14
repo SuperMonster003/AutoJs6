@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.center
 
+import org.autojs.plugin.debug.adapter.api.DebugAdapterIds
 import org.autojs.plugin.mcp.server.api.McpServerIds
 import org.autojs.plugin.three.stove.agent.api.ThreeStoveAgentIds
 import org.junit.Assert.assertFalse
@@ -23,6 +24,19 @@ class PluginDefaultEnabledPolicyTest {
     fun withoutAKnownSignerTheyStayDisabled() {
         for (engine in officialSignerEngines) {
             assertFalse(engine, PluginDefaultEnabledPolicy.isEnabledByDefault(engine))
+        }
+    }
+
+    @Test
+    fun theDebugAdapterIsNeverEnabledByDefaultOrAfterAnInstallation() {
+        // 3-Probe Debugger T15: the user turns it on in Plugin Center, whatever the signer.
+        // zh-CN: 3-Probe Debugger T15: 无论签名如何, 都由用户在插件中心自己开启.
+        for (engine in listOf(DebugAdapterIds.ENGINE, " DEBUG-ADAPTER ")) {
+            assertFalse(engine, PluginDefaultEnabledPolicy.isEnabledByDefault(engine))
+            for (state in PluginAuthorizedState.entries) {
+                assertFalse("$engine $state", PluginDefaultEnabledPolicy.isEnabledByDefault(engine, state))
+                assertFalse("$engine $state", PluginDefaultEnabledPolicy.shouldAutoEnableAfterInstall(engine, state))
+            }
         }
     }
 

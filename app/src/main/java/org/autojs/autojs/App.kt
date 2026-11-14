@@ -148,6 +148,9 @@ class App : Application(), WorkManagerConfiguration.Provider {
                         ScriptThemeChanges.init(this)
                         org.autojs.autojs.core.plugin.center.PluginLauncherIconController.initialize(this)
                         org.autojs.autojs.core.plugin.agent.ThreeStoveAgentConnectionOwner.get(this).refresh()
+                        // The debugging service of "debug run", before any drawer is shown (3-Probe P2.3, T100).
+                        // zh-CN: "调试运行" 的调试服务, 在任何抽屉显示之前就位 (3-Probe P2.3, T100).
+                        org.autojs.autojs.app.tool.DebugAdapterOwner.install(this)
                         // Main thread watchdog with automatic restart (feedback-680 P14.2 / P14.3).
                         // zh-CN: 主线程看门狗与自动重启 (feedback-680 P14.2 / P14.3).
                         org.autojs.autojs.tool.hang.MainThreadWatchdog.install(this)

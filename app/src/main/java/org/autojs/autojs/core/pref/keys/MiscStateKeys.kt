@@ -135,6 +135,14 @@ object MiscStateKeys : SettingsDomain {
     @JvmField
     val MCP_SERVER_NORMALLY_CLOSED = StateKey.bool(R.string.key_mcp_server_normally_closed, default = SettingDefault.of(true))
 
+    /**
+     * The debug service switch was turned off by the user (`DebugAdapterOwner`, 3-Probe P2.3); true so that a fresh install
+     * never starts it on its own.
+     * zh-CN: 调试服务开关由用户关闭 (`DebugAdapterOwner`, 3-Probe P2.3); 为 true, 使新安装不会自行开启它.
+     */
+    @JvmField
+    val DEBUG_ADAPTER_NORMALLY_CLOSED = StateKey.bool(R.string.key_debug_adapter_normally_closed, default = SettingDefault.of(true))
+
     /** Server addresses entered for the client mode, in insertion order (a JSON list as Gson wrote it, `JsonSocketClient`). */
     @JvmField
     val PC_SERVER_ADDRESS_HISTORY = StateKey.json(
@@ -318,7 +326,7 @@ object MiscStateKeys : SettingsDomain {
         A11Y_SERVICE_MANAGER_STATUS_LEVEL, A11Y_SERVICE_MANAGER_CONTROL_LEVEL, A11Y_SERVICE_MANAGER_SETTINGS_COLLAPSED,
         CLIENT_MODE_MANAGER_STATUS_LEVEL, CLIENT_MODE_MANAGER_CONTROL_LEVEL, CLIENT_MODE_MANAGER_SETTINGS_COLLAPSED, CLIENT_MODE_MANAGER_CLIENTS_LEVEL,
         SERVER_MODE_MANAGER_STATUS_LEVEL, SERVER_MODE_MANAGER_CONTROL_LEVEL, SERVER_MODE_MANAGER_SETTINGS_COLLAPSED, SERVER_MODE_MANAGER_CLIENTS_LEVEL,
-        CLIENT_SOCKET_NORMALLY_CLOSED, SERVER_SOCKET_NORMALLY_CLOSED, MCP_SERVER_NORMALLY_CLOSED, PC_SERVER_ADDRESS_HISTORY,
+        CLIENT_SOCKET_NORMALLY_CLOSED, SERVER_SOCKET_NORMALLY_CLOSED, MCP_SERVER_NORMALLY_CLOSED, DEBUG_ADAPTER_NORMALLY_CLOSED, PC_SERVER_ADDRESS_HISTORY,
         LAST_UPDATES_CHECKED, LAST_NO_NEWER_UPDATES, LAST_UPDATES_POSTPONED, LAST_UPDATES_AUTO_CHECKED, PLUGIN_CENTER_LAST_ONLINE_CHECK_TS,
         POST_NOTIFICATIONS_PERMISSION_REQUEST_ATTEMPTED, SETUP_WIZARD_WELCOME_DONE, WORKING_DIRECTORY_INITIALIZED, WORKING_DIRECTORY_HISTORY,
         SETTINGS_EXPORT_CATEGORIES,

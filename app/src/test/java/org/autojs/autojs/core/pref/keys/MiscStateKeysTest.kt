@@ -121,7 +121,10 @@ class MiscStateKeysTest : DomainKeysTestBase() {
             assertEquals(it.name, -1L, it.get())
         }
         assertEquals(0L, MiscStateKeys.PLUGIN_CENTER_LAST_ONLINE_CHECK_TS.get())
-        listOf(MiscStateKeys.CLIENT_SOCKET_NORMALLY_CLOSED, MiscStateKeys.SERVER_SOCKET_NORMALLY_CLOSED, MiscStateKeys.MCP_SERVER_NORMALLY_CLOSED).forEach {
+        listOf(
+            MiscStateKeys.CLIENT_SOCKET_NORMALLY_CLOSED, MiscStateKeys.SERVER_SOCKET_NORMALLY_CLOSED, MiscStateKeys.MCP_SERVER_NORMALLY_CLOSED,
+            MiscStateKeys.DEBUG_ADAPTER_NORMALLY_CLOSED,
+        ).forEach {
             assertTrue(it.name, it.get())
         }
         listOf(

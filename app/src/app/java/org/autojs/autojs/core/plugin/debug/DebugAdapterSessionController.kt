@@ -45,15 +45,16 @@ import org.autojs.plugin.debug.adapter.api.DebugAdapterContract as C
  * is no longer available (force-stopped, disabled, uninstalled) suppresses rebinding. [shutdown] tells the plugin that
  * the host is going away.
  *
- * The drawer switch, settings, the install wizard (P2.3) and the dev connection tunnel (P2.4) are not here; their entries
- * are [Listener.onTunnelFrame], [sendTunnelFrame] and [DebugAdapterConfig.startReason].
+ * The drawer switch and settings (P2.3) live in `app/tool/DebugAdapterOwner.kt` and the dev connection tunnel (P2.4) in
+ * `pluginclient`; both reach this class only through [org.autojs.autojs.core.plugin.RemoteDebugEntry], and their entries
+ * here are [open], [acquire], [Listener.onTunnelFrame] and [sendTunnelFrame].
  *
  * zh-CN: 3-Probe Debugger 监听在宿主侧的生命周期持有者 (3-Probe P2.2, T93), 仿 [org.autojs.autojs.core.plugin.mcp.McpServerSessionController].
  * 每次打开都在只允许插件 UID 调用的 [DebugHostBrokerStub] 之后新建一个 [DebugHostBroker], 在专用绑定租约上打开服务并监视会话 binder.
  * 插件进程死亡时销毁 broker (停下的线程继续, held 目标放行, 启动的脚本继续运行); 监听仍应运行时按 1 s, 3 s, 9 s 重绑
  * ([DebugAdapterRebindPolicy]). 用户 [close] 或插件已不可用 (被强行停止, 停用, 卸载) 时不重绑. [shutdown] 通知插件宿主即将离开.
- * 抽屉开关, 设置, 安装向导 (P2.3) 与开发连接隧道 (P2.4) 不在这里; 它们的入口是 [Listener.onTunnelFrame], [sendTunnelFrame] 与
- * [DebugAdapterConfig.startReason].
+ * 抽屉开关与设置 (P2.3) 在 `app/tool/DebugAdapterOwner.kt`, 开发连接隧道 (P2.4) 在 `pluginclient`; 两者都只经
+ * [org.autojs.autojs.core.plugin.RemoteDebugEntry] 到达本类, 在这里的入口是 [open], [acquire], [Listener.onTunnelFrame] 与 [sendTunnelFrame].
  *
  * [brokerFactory], [openServer], [linkDeath] / [unlinkDeath] and [sleep] default to the real broker, plugin binding, death
  * notification and [delay]; instrumentation tests replace them to drive the controller with a fake plugin.
@@ -125,8 +126,15 @@ class DebugAdapterSessionController(
     /** The broker of the open session, for tests and the editor indicator. zh-CN: 当前会话的 broker, 供测试与编辑器指示使用. */
     val broker: DebugHostBroker? get() = active?.broker?.broker
 
-    /** Opens the listener with [config]; throws when one is already open or the plugin refuses. zh-CN: 以 [config] 打开监听. */
+    /**
+     * Opens the listener with [config]; throws when one is already open or the plugin refuses. A listener that was opened
+     * for holders ([acquire]) is adopted instead: it stays open when the last holder leaves (3-Probe P2.3, T102).
+     * zh-CN: 以 [config] 打开监听; 已打开或插件拒绝时抛出. 为持有者 ([acquire]) 打开的监听改为被接管: 最后一个持有者离开时不再关闭
+     * (3-Probe P2.3, T102).
+     */
     suspend fun open(config: DebugAdapterConfig): DebugAdapterStatus = mutex.withLock {
+        val adopted = active?.takeIf { synchronized(holdLock) { openedByHold.also { if (it) openedByHold = false } } }
+        if (adopted != null) return@withLock statusFlow.value
         check(active == null) { "${C.ERROR_ALREADY_OPEN}: the debug adapter is already open" }
         config.validate()?.let { throw IllegalArgumentException("${it.code}: ${it.message}") }
         closedByUser.set(false)
@@ -169,6 +177,7 @@ class DebugAdapterSessionController(
      */
     suspend fun close(reasonCode: String = C.REASON_USER_REQUEST, message: String? = null): Unit = mutex.withLock {
         closedByUser.set(true)
+        synchronized(holdLock) { openedByHold = false }
         rebindJob?.cancel()
         rebindJob = null
         val current = active
@@ -204,17 +213,31 @@ class DebugAdapterSessionController(
         return AutoCloseable { if (core.serverHost === host) core.serverHost = null }
     }
 
+    /**
+     * Holds the debugging service for [startReason] (`debug_run`, or `dev_connection` for a dev connection, 3-Probe P2.4):
+     * every acquire opens the listener with [configOf] when it is closed and not rebinding, so a holder that arrives after
+     * the user stopped the listener starts it again; the last release closes a listener opened that way with
+     * `host_shutdown`, which the plugin does not record as the user's stop (T97, T101). Closing the handle releases it.
+     * zh-CN: 为 [startReason] 持有调试服务 (`debug_run`, 开发连接为 `dev_connection`, 3-Probe P2.4): 每次 acquire 在监听关闭且不在重绑时以
+     * [configOf] 打开它, 因此用户停止监听之后到来的持有者会再次启动它; 最后一次释放以 `host_shutdown` 关闭这样打开的监听, 插件不把它记为
+     * 用户的停止 (T97, T101). 关闭返回的句柄即释放.
+     */
+    fun acquire(
+        startReason: String,
+        configOf: (startReason: String) -> DebugAdapterConfig = { DebugAdapterConfig(startReason = it) },
+    ): AutoCloseable {
+        val reason = startReason.takeIf { it in C.START_REASONS } ?: C.START_REASON_DEBUG_RUN
+        synchronized(holdLock) { holds++ }
+        scope.launch { openForHold(configOf(reason)) }
+        val released = AtomicBoolean(false)
+        return AutoCloseable { if (released.compareAndSet(false, true)) releaseHold() }
+    }
+
     private inner class ServerHost(private val configOf: (String) -> DebugAdapterConfig) : DebugServerHost {
 
         override val isRunning: Boolean get() = statusFlow.value.state == C.STATE_RUNNING
 
-        override fun acquire(reason: String): AutoCloseable {
-            val startReason = reason.takeIf { it in C.START_REASONS } ?: C.START_REASON_DEBUG_RUN
-            val first = synchronized(holdLock) { ++holds == 1 }
-            if (first) scope.launch { openForHold(configOf(startReason)) }
-            val released = AtomicBoolean(false)
-            return AutoCloseable { if (released.compareAndSet(false, true)) releaseHold() }
-        }
+        override fun acquire(reason: String): AutoCloseable = this@DebugAdapterSessionController.acquire(reason, configOf)
 
     }
 
@@ -241,7 +264,9 @@ class DebugAdapterSessionController(
             holds = (holds - 1).coerceAtLeast(0)
             (holds == 0 && openedByHold).also { if (it) openedByHold = false }
         }
-        if (last) scope.launch { close(C.REASON_USER_REQUEST, "the debug run ended") }
+        // Not user_request: the plugin would record that as the user's stop and skip later automatic starts (T97, T101).
+        // zh-CN: 不用 user_request: 插件会把它记为用户的停止, 之后的自动开启都会跳过 (T97, T101).
+        if (last) scope.launch { close(C.REASON_HOST_SHUTDOWN, HOLDS_RELEASED_MESSAGE) }
     }
 
     private suspend fun openLocked(config: DebugAdapterConfig, rebinding: Boolean = false): DebugAdapterStatus {
@@ -405,6 +430,9 @@ class DebugAdapterSessionController(
     companion object {
 
         private const val TAG = "DebugAdapterSession"
+
+        /** The message of the stop when the last holder left. zh-CN: 最后一个持有者离开时的停止消息. */
+        const val HOLDS_RELEASED_MESSAGE = "no debug run or dev connection needs the debug adapter any more"
 
         private fun codeOf(error: Throwable): String {
             val prefix = error.message?.substringBefore(':')?.trim()

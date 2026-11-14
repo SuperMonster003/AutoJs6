@@ -5,6 +5,7 @@ import com.afollestad.materialdialogs.MaterialDialog
 import io.reactivex.android.schedulers.AndroidSchedulers
 import org.autojs.autojs.AutoJs
 import org.autojs.autojs.app.tool.JsonSocketClientTool
+import org.autojs.autojs.core.plugin.RemoteDebugEntry
 import org.autojs.autojs.core.pref.keys.ConnectionKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.pluginclient.DevPluginClientReconnector
@@ -79,6 +80,13 @@ class ClientModeManagerDialog private constructor(
             R.string.text_restore_connection_on_launch,
             R.string.summary_restore_connection_on_launch,
             ConnectionKeys.CLIENT_MODE_RESTORE_ON_LAUNCH,
+        )
+        // The 3-Probe Debugger listener follows dev connections (3-Probe P2.4, T19); packaged apps have none (Q78).
+        // zh-CN: 3-Probe Debugger 的监听随开发连接开启 (3-Probe P2.4, T19); 打包应用没有 (Q78).
+        if (RemoteDebugEntry.isSupported) addSwitch(
+            R.string.text_debug_adapter_auto_start,
+            R.string.summary_debug_adapter_auto_start,
+            ConnectionKeys.DEBUG_ADAPTER_AUTO_START,
         )
     }
 
