@@ -26,10 +26,13 @@
     }
 
     function shot(label) {
+        // The display size read before the capture tells a capture started after a turn from one the turn overtook (P7.3, T19).
+        var before = displaySize();
         var start = Date.now();
         var img = images.captureScreen();
         var ms = Date.now() - start;
-        say(label + ' frame=' + img.width + 'x' + img.height + ' display=' + displaySize() + ' ms=' + ms + ' letterbox=' + letterbox(img));
+        say(label + ' frame=' + img.width + 'x' + img.height + ' display=' + displaySize() + ' before=' + before
+            + ' ms=' + ms + ' letterbox=' + letterbox(img));
     }
 
     function describe(e) {

@@ -12,7 +12,9 @@ display at a turn ends the session on HyperOS), because the consent page cannot 
 background without the overlay permission ("Background activity launch blocked"). Each recreated display costs one
 capture of about 3 s there, so give such a turn --rotate-ms 24000 (the default leaves one frame after the last turn).
 --rotate: keeps capturing while the display turns to landscape and back (auto-rotate off, user_rotation, both restored);
-fails when the last frames before each turn do not have the display size or are letterboxed.
+fails when the last frames before each turn do not have the display size or are letterboxed, or when the first capture
+started after a turn (the display already had its new size before the capture) answers a frame of the old size: a frame
+cached before the turn (screen-capture roadmap P7.3, T19). A capture the turn overtook may still answer the old size.
 --second-display: creates a second VirtualDisplay on the projection of the capturer, as 6.7.0 did after a capture timed out;
 on Android 14+ it must be rejected, the capturer must be released, and the next captureScreen must request consent again.
 --grant: allows PROJECT_MEDIA, SYSTEM_ALERT_WINDOW and MANAGE_EXTERNAL_STORAGE with appops so the consent dialog is
@@ -34,7 +36,7 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 DEVICE_DIR = "/sdcard/Download/aj6-capture-check"
 RUN_ACTIVITY = "org.autojs.autojs.external.open.RunIntentActivity"
-SAMPLE_RE = re.compile(r"^(\S+) frame=(\d+)x(\d+) display=(\d+)x(\d+) ms=(\d+) letterbox=(\w+)$")
+SAMPLE_RE = re.compile(r"^(\S+) frame=(\d+)x(\d+) display=(\d+)x(\d+)(?: before=(\d+)x(\d+))? ms=(\d+) letterbox=(\w+)$")
 
 
 def adb(serial, *args, check=False):
@@ -113,8 +115,9 @@ def samples(lines, prefix):
     for line in lines:
         m = SAMPLE_RE.match(line)
         if m and m.group(1).startswith(prefix):
+            before = (int(m.group(6)), int(m.group(7))) if m.group(6) else None
             found.append((m.group(1), (int(m.group(2)), int(m.group(3))), (int(m.group(4)), int(m.group(5))),
-                          int(m.group(6)), m.group(7)))
+                          int(m.group(8)), m.group(9), before))
     return found
 
 
@@ -151,6 +154,21 @@ def evaluate(lines, args, sdk):
         slowest = max((s[3] for g in groups for s in g[1]), default=0)
         detail = " -> ".join(f"{g[0][0]}x{g[0][1]}" for g in settled) + f", slowest {slowest} ms"
         results.append(("rotation", ok, detail + (f", mismatched {bad[0]}" if bad else "")))
+        # The first capture started after each turn: the display had the size of the next group before the capture began.
+        rotating = samples(lines, "rotating-")
+        firsts, stale = [], []
+        for previous, sample in zip(rotating, rotating[1:]):
+            if not (sample[5] and previous[5]) or sample[5] == previous[5]:
+                continue
+            size = sample[5]
+            # The previous capture began before the turn and ended after it (overtaken): either size is right for it.
+            overtaken = f", {previous[0]} overtaken: frame {previous[1][0]}x{previous[1][1]}" if previous[2] == size else ""
+            firsts.append(f"{size[0]}x{size[1]} {sample[0]} frame {sample[1][0]}x{sample[1][1]}{overtaken}")
+            if sample[1] != size:
+                stale.append(firsts[-1])
+        if any(s[5] for s in rotating):
+            results.append(("first capture after each turn", bool(firsts) and not stale,
+                            "; ".join(firsts) if firsts else "no turn seen"))
 
     if args.second_display:
         line = next((l for l in lines if l.startswith("second-display ")), "no line")
