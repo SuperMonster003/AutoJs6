@@ -11,8 +11,20 @@ with `exec b` at that breakpoint, sends `cont` and leaves with `.exit`; the end 
 inspect prints nothing when a remote script ends). `--node` names the node command (shell words), `--wsl-distro` runs it inside a WSL
 distribution through `wsl.exe --exec` (no shell there, so give absolute paths). The node version is printed.
 
+`--program cjs|esm|ts|cts|mts` (repeatable, default `text`) runs the `port` case on a `.cjs`, `.mjs`, `.cts` or `.mts`
+file, or on the `.ts` entry of a Node.js project (`ts`; a single `.ts` file is refused like in a normal run), instead of a
+text. For the TypeScript ones the client reads the inline source map that `Debugger.scriptParsed` carries (Q80 B): it
+expects `sources` to name the TypeScript file with its `sourcesContent`, "Break on start" to map to line 0 of that file
+(the project bootstrap in front of the entry maps there too), and puts the breakpoint on the generated line that maps to
+line 2 (where it reads `b`). `ts_throw` releases a TypeScript entry (project `.ts`, and `.cts` when given with `--program`)
+that throws on its line 2 and expects the stack the host maps for the run to name that line; `ts_syntax` expects a project
+`.ts` entry that does not compile to answer launch_failed with TypeScript error codes, and a single `.ts` file to answer
+launch_failed as a normal run refuses it; `tasklist` expects the launch among the running scripts and a stop there to end
+the target with an error that says cancelled (Q79 B).
+
 Needs the debug host and its androidTest APK installed. `too_old` needs a Node.js runtime plugin without debug
-launches (before 2.2.0), `port` one with them (2.2.0 or later). Exit status: 0 = every case passed, 1 = otherwise.
+launches (before 2.2.0), the other cases one with them (2.2.0 or later), the TypeScript programs, `ts_throw` and `ts_syntax` also the
+TypeScript compiler plugin. Exit status: 0 = every case passed, 1 = otherwise.
 
 zh-CN: 引擎为 `node` 的 `target.launch` 设备检查 (3-Probe Debugger ROADMAP P2.6): 在设备上运行 DebugNodeLaunchDeviceTest;
 `port` 用例还会从本机经 `adb forward` 附加一个最小 CDP 客户端, 期望在启动文本第 0 行 "Break on start", 在第 2 行设断点并在
@@ -22,11 +34,18 @@ zh-CN: 引擎为 `node` 的 `target.launch` 设备检查 (3-Probe Debugger ROADM
 "Break on start", 用 `sb(3)` 设断点并发送 `cont`, 停在该断点时用 `exec b` 读取 `b` (42), 再 `cont` 后以 `.exit` 离开; 结束以该启动的
 targetExited 为准 (远程脚本结束时 node inspect 不打印任何内容). `--node` 指定 node 命令 (按 shell
 分词), `--wsl-distro` 经 `wsl.exe --exec` 在 WSL 发行版里运行它 (那里不经过 shell, 要写绝对路径). 结果里打印 node 版本.
-需要已安装 debug 宿主与其 androidTest APK. `too_old` 需要不支持调试启动的 Node.js 运行时插件 (2.2.0 之前), `port` 需要支持的版本
-(2.2.0 及以后). 退出码: 0 = 全部通过, 1 = 其他.
+`--program cjs|esm|ts|cts|mts` (可重复, 默认 `text`) 让 `port` 用例改用 `.cjs`, `.mjs`, `.cts` 或 `.mts` 文件, 或 Node.js 项目的
+`.ts` 入口 (`ts`; 单个 `.ts` 文件与普通运行一样被拒绝), 而非文本. TypeScript 程序时客户端读取 `Debugger.scriptParsed` 携带的内联源映射
+(Q80 B): 期望 `sources` 指向该 TypeScript 文件并带 `sourcesContent`, "Break on start" 换算到该文件第 0 行 (入口前面的项目引导代码也映射到
+这里), 并把断点设在换算到第 2 行的生成行上 (在那里读取 `b`). `ts_throw` 放行一个在第 2 行抛出的 TypeScript 入口 (项目 `.ts`, 用 `--program`
+给出时还有 `.cts`), 期望宿主为该次运行换算的堆栈指向这一行; `ts_syntax` 期望不能编译的项目 `.ts` 入口答 launch_failed 并带 TypeScript
+错误码, 单个 `.ts` 文件按普通运行的拒绝答 launch_failed; `tasklist` 期望启动列在运行中脚本里, 从那里停止后目标以表示已取消的错误结束 (Q79 B).
+需要已安装 debug 宿主与其 androidTest APK. `too_old` 需要不支持调试启动的 Node.js 运行时插件 (2.2.0 之前), 其他用例需要支持的版本
+(2.2.0 及以后), TypeScript 程序, `ts_throw` 与 `ts_syntax` 还需要 TypeScript 编译插件. 退出码: 0 = 全部通过, 1 = 其他.
 
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case too_old
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port
+  py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --program cjs --program esm --program ts --program cts --program mts --case ts_throw --case ts_syntax --case tasklist
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --frontend node-inspect --wsl-distro Ubuntu-24.04 --node /home/<user>/.local/node-v26/bin/node
   py -3.12 -I -m unittest discover -s tools/debug -p "test_*.py"
 """
@@ -49,13 +68,26 @@ TEST = "org.autojs.autojs.core.plugin.debug.DebugNodeLaunchDeviceTest"
 METHODS = {
     "too_old": "anOlderPluginAnswersEngineUnavailableTooOld",
     "port": "aDebugLaunchAnnouncesItsPortAndEndsAfterTheFrontendReleasesIt",
+    "ts_throw": "aThrowingTypeScriptEntryReportsItsTypeScriptLine",
+    "ts_syntax": "aTypeScriptEntryThatDoesNotCompileAnswersLaunchFailed",
+    "tasklist": "aStopFromTheTaskListEndsTheLaunch",
 }
+DEFAULT_RESULTS = {"too_old": "engine_unavailable", "ts_syntax": "launch_failed", "tasklist": "stopped"}
+PROGRAMS = ["text", "cjs", "esm", "ts", "cts", "mts"]
 ARG_EXPECT = "autojs.debugNode.expect"
+ARG_PROGRAM = "autojs.debugNode.program"
+# "ts" is the entry of a Node.js project (a single .ts file is refused like in a normal run); "cts" and "mts" are single files.
+# zh-CN: "ts" 是 Node.js 项目的入口 (单个 .ts 文件与普通运行一样被拒绝); "cts" 与 "mts" 是单个文件.
+TS_NAMES = {"ts": "probe-node-launch.ts", "cts": "probe-node-launch.cts", "mts": "probe-node-launch.mts"}
+THROW_PROGRAMS = ["ts", "cts"]
+DATA_URL_PREFIX = "data:application/json;charset=utf-8;base64,"
+BASE64_DIGITS = {c: i for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")}
 EXPECTED_B = 42
 LOG_LINE = 2
 PORT_STATUS = re.compile(r"debugNodePort=(\d+)")
 ANSWERED_STATUS = re.compile(r"debugNodeAnsweredMs=(\d+)")
 RESULT_STATUS = re.compile(r"debugNodeResult=(.+)$")
+STACK_STATUS = re.compile(r"debugNodeStack=(.+)$")
 BREAK_ON_START = re.compile(r"Break on start in (\S+):(\d+)")
 BREAK_IN = re.compile(r"\bbreak in (\S+):(\d+)")
 EXEC_VALUE = re.compile(r"(?:^|debug>\s*)%d\s*$" % EXPECTED_B)
@@ -139,6 +171,83 @@ def decode_frames(buffer):
     return frames, buffer
 
 
+def decode_vlq(text):
+    """The signed values of one Base64 VLQ source map segment."""
+    values = []
+    value = shift = 0
+    for char in text:
+        digit = BASE64_DIGITS[char]
+        value += (digit & 31) << shift
+        if digit & 32:
+            shift += 5
+        else:
+            values.append(-(value >> 1) if value & 1 else value >> 1)
+            value = shift = 0
+    return values
+
+
+def decode_mappings(mappings):
+    """Source map v3 `mappings` as one list per generated line of [generatedColumn, sourceIndex, sourceLine,
+    sourceColumn] segments with absolute values; a segment without a source keeps only its column.
+    zh-CN: 把源映射 v3 的 `mappings` 解成每个生成行一个列表, 元素是取绝对值的 [生成列, 源序号, 源行, 源列]; 没有源的段只留列."""
+    lines = []
+    source = source_line = source_column = 0
+    for text in mappings.split(";"):
+        column = 0
+        segments = []
+        for part in text.split(","):
+            if not part:
+                continue
+            values = decode_vlq(part)
+            column += values[0]
+            if len(values) >= 4:
+                source += values[1]
+                source_line += values[2]
+                source_column += values[3]
+                segments.append([column, source, source_line, source_column])
+            else:
+                segments.append([column])
+        lines.append(segments)
+    return lines
+
+
+def original_line(lines, line, column):
+    """The source line of a generated position: the last mapped segment at or before the column, else the first
+    mapped one on that line; None when the line maps nothing."""
+    mapped = [segment for segment in lines[line] if len(segment) == 4] if 0 <= line < len(lines) else []
+    if not mapped:
+        return None
+    before = [segment for segment in mapped if segment[0] <= column]
+    return (before[-1] if before else mapped[0])[2]
+
+
+def generated_line_for(lines, source_line):
+    """The first generated line with a segment of the source line, or None."""
+    for index, segments in enumerate(lines):
+        if any(len(segment) == 4 and segment[2] == source_line for segment in segments):
+            return index
+    return None
+
+
+def inspect_source_map(url):
+    """(summary, decoded mappings) of the `sourceMapURL` of a script: the summary names the single source file and
+    whether its content is inlined, or says why there is no inline map (the mappings are then None).
+    zh-CN: 脚本 `sourceMapURL` 的 (摘要, 解码后的 mappings): 摘要写出唯一源文件名与是否内联原文, 或说明为何没有内联源映射 (此时 mappings 为 None)."""
+    if not url:
+        return "missing", None
+    if not url.startswith(DATA_URL_PREFIX):
+        return "not-inline", None
+    try:
+        source_map = json.loads(base64.b64decode(url[len(DATA_URL_PREFIX):]).decode("utf-8"))
+        lines = decode_mappings(source_map.get("mappings", ""))
+    except (ValueError, KeyError, IndexError, AttributeError):
+        return "unreadable", None
+    sources = source_map.get("sources") or []
+    contents = source_map.get("sourcesContent") or []
+    name = sources[0].rsplit("/", 1)[-1] if len(sources) == 1 else "sources=%d" % len(sources)
+    return "%s content=%s" % (name, "yes" if contents and contents[0] else "no"), lines
+
+
 class CdpClient:
     """Minimal CDP frontend over a raw socket (text frames only, no fragmentation)."""
 
@@ -211,15 +320,21 @@ class CdpClient:
             self.sock = None
 
 
-def run_client(local_port, timeout):
+def run_client(local_port, timeout, mode="plain"):
     """Attaches and releases the launch; at the first pause sets a breakpoint on the line that logs (line 2), at that
     breakpoint reads `b` on the call frame, resumes every pause and leaves when the execution context goes away. The
-    plugin's console does not go through the inspector, so the value is read on the frame instead.
+    plugin's console does not go through the inspector, so the value is read on the frame instead. Mode "typescript"
+    maps the first pause and the breakpoint through the inline source map of the paused script (Q80 B); mode "release"
+    only resumes. Pauses and breakpoints are (reason, file name or hit count, generated line, source line).
     zh-CN: 附加并放行启动; 第一次暂停时在打印那一行 (第 2 行) 设断点, 停在该断点时在调用帧上读取 `b`, 每次暂停都继续, 执行上下文销毁后离开.
-    插件的 console 不经过 Inspector, 所以改为在帧上读值."""
+    插件的 console 不经过 Inspector, 所以改为在帧上读值. 模式 "typescript" 经被暂停脚本的内联源映射换算第一次暂停与断点 (Q80 B); 模式
+    "release" 只继续运行. 暂停与断点记为 (原因, 文件名或命中数, 生成行, 源行)."""
     client = CdpClient(local_port, timeout)
-    summary = {"pause": None, "breakpoint": None, "value": "missing", "ended": False}
+    summary = {"pause": None, "breakpoint": None, "value": "missing", "ended": False, "map": None}
     scripts = {}
+    maps = {}
+    mapping = None
+    breakpoint_line = LOG_LINE
     evaluate_id = None
     try:
         client.connect()
@@ -235,16 +350,27 @@ def run_client(local_port, timeout):
                 client.send("Debugger.resume")
             elif method == "Debugger.scriptParsed":
                 scripts[params.get("scriptId")] = params.get("url", "")
+                if params.get("sourceMapURL"):
+                    maps[params.get("scriptId")] = params["sourceMapURL"]
             elif method == "Debugger.paused":
                 top = params["callFrames"][0]
                 location = top["location"]
+                line = location["lineNumber"]
+                column = location.get("columnNumber", 0)
                 if summary["pause"] is None:
                     url = scripts.get(location["scriptId"]) or top.get("url", "")
-                    summary["pause"] = (params.get("reason"), url.rsplit("/", 1)[-1], location["lineNumber"])
-                    client.send("Debugger.setBreakpoint", {"location": {"scriptId": location["scriptId"], "lineNumber": LOG_LINE}})
+                    source_line = line
+                    if mode == "typescript":
+                        summary["map"], mapping = inspect_source_map(maps.get(location["scriptId"]))
+                        source_line = original_line(mapping, line, column) if mapping is not None else None
+                        breakpoint_line = generated_line_for(mapping, LOG_LINE) if mapping is not None else None
+                    summary["pause"] = (params.get("reason"), url.rsplit("/", 1)[-1], line, source_line)
+                    if mode != "release" and breakpoint_line is not None:
+                        client.send("Debugger.setBreakpoint", {"location": {"scriptId": location["scriptId"], "lineNumber": breakpoint_line}})
                     client.send("Debugger.resume")
-                elif summary["breakpoint"] is None and location["lineNumber"] == LOG_LINE:
-                    summary["breakpoint"] = (params.get("reason"), len(params.get("hitBreakpoints", [])))
+                elif mode != "release" and summary["breakpoint"] is None and line == breakpoint_line:
+                    source_line = original_line(mapping, line, column) if mapping is not None else line
+                    summary["breakpoint"] = (params.get("reason"), len(params.get("hitBreakpoints", [])), line, source_line)
                     client.send("Debugger.evaluateOnCallFrame", {"callFrameId": top["callFrameId"], "expression": "b"})
                     evaluate_id = client.next_id
                 else:
@@ -315,10 +441,12 @@ def run_node_inspect(command, local_port, timeout):
     return summary
 
 
-def start_instrument(serial, case):
-    return subprocess.Popen(
-        ["adb", "-s", serial, "shell", "am", "instrument", "-w", "-r", "-e", ARG_EXPECT, case, "-e", "class", "%s#%s" % (TEST, METHODS[case]), RUNNER],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+def start_instrument(serial, case, program=None):
+    command = ["adb", "-s", serial, "shell", "am", "instrument", "-w", "-r", "-e", ARG_EXPECT, case]
+    if program is not None:
+        command += ["-e", ARG_PROGRAM, program]
+    command += ["-e", "class", "%s#%s" % (TEST, METHODS[case]), RUNNER]
+    return subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
 
 
 def instrument_outcome(lines):
@@ -330,63 +458,117 @@ def instrument_outcome(lines):
     return False, failure.group(1)[:200] if failure else "no OK line"
 
 
-def check_too_old(serial):
-    instrument = start_instrument(serial, "too_old")
+def check_instrument_only(serial, case):
+    """A case the device test settles by itself (too_old, ts_syntax, tasklist). zh-CN: 由设备测试独自判定的用例."""
+    instrument = start_instrument(serial, case)
     lines = Lines(instrument.stdout)
     try:
-        instrument.wait(120)
+        instrument.wait(180)
     except subprocess.TimeoutExpired:
         instrument.kill()
-        return False, "instrumentation did not finish within 120 s"
+        return False, "instrumentation did not finish within 180 s"
     ok, error = instrument_outcome(lines)
     if not ok:
         return False, error
     result = lines.find(RESULT_STATUS)
-    return True, result.group(1) if result else "engine_unavailable"
+    return True, result.group(1) if result else DEFAULT_RESULTS[case]
 
 
-def check_port(serial, frontend=None):
-    instrument = start_instrument(serial, "port")
+def check_too_old(serial):
+    return check_instrument_only(serial, "too_old")
+
+
+def forward_announced_port(serial, instrument, lines):
+    """Waits for the port status of the launch and forwards it: (device port, local port), or (None, why not).
+    zh-CN: 等待启动的端口状态并转发: 返回 (设备端口, 本机端口), 失败时返回 (None, 原因)."""
+    match = lines.wait_for(PORT_STATUS, 75)
+    if match is None:
+        try:
+            instrument.wait(30)
+        except subprocess.TimeoutExpired:
+            pass
+        ok, error = instrument_outcome(lines)
+        return None, "no port status: %s" % (error or "the test ended without one")
+    device_port = int(match.group(1))
+    forwarded = adb(serial, "forward", "tcp:0", "tcp:%d" % device_port)
+    if forwarded.returncode != 0 or not forwarded.stdout.strip().isdigit():
+        return None, "adb forward failed"
+    return device_port, int(forwarded.stdout.strip())
+
+
+def check_port(serial, frontend=None, program="text"):
+    instrument = start_instrument(serial, "port", program)
     lines = Lines(instrument.stdout)
     local_port = None
     try:
         started = time.time()
-        match = lines.wait_for(PORT_STATUS, 75)
-        if match is None:
-            instrument.wait(30)
-            ok, error = instrument_outcome(lines)
-            return False, "no port status: %s" % (error or "the test ended without one")
-        device_port = int(match.group(1))
+        device_port, forwarded = forward_announced_port(serial, instrument, lines)
+        if device_port is None:
+            return False, forwarded
+        local_port = forwarded
         answered = lines.find(ANSWERED_STATUS)
-        forwarded = adb(serial, "forward", "tcp:0", "tcp:%d" % device_port)
-        if forwarded.returncode != 0 or not forwarded.stdout.strip().isdigit():
-            return False, "adb forward failed"
-        local_port = int(forwarded.stdout.strip())
         attach_at = time.time()
         if frontend is not None:
             return check_node_inspect(instrument, lines, frontend, local_port, device_port, attach_at, started)
-        summary = run_client(local_port, 20)
+        typescript = program in TS_NAMES
+        summary = run_client(local_port, 20, "typescript" if typescript else "plain")
         client_ms = int((time.time() - attach_at) * 1000)
+        try:
+            instrument.wait(150)
+        except subprocess.TimeoutExpired:
+            return False, "the launch did not end after the client left (pause=%s map=%s)" % (summary["pause"], summary["map"])
+        ok, error = instrument_outcome(lines)
+        if not ok:
+            return False, "instrumentation: %s (pause=%s map=%s)" % (error, summary["pause"], summary["map"])
+        pause = summary["pause"]
+        where = "source line" if typescript else "line"
+        if typescript and not (summary["map"] or "").startswith(TS_NAMES[program] + " content=yes"):
+            return False, "expected an inline source map of %s with its content, got %s (pause=%s)" % (TS_NAMES[program], summary["map"], pause)
+        if pause is None or pause[0] != "Break on start" or pause[3] != 0:
+            return False, "expected Break on start on %s 0, got %s" % (where, pause)
+        if not summary["ended"]:
+            return False, "the execution context was not destroyed"
+        hit = summary["breakpoint"]
+        if hit is None or hit[1] < 1 or hit[3] != LOG_LINE:
+            return False, "the breakpoint on %s %d was not hit (%s)" % (where, LOG_LINE, hit)
+        if summary["value"] != "match":
+            return False, "b on the call frame: %s" % summary["value"]
+        mapped = ' map="%s" source_pause=line%d source_breakpoint=line%d' % (summary["map"], pause[3], hit[3]) if typescript else ""
+        return True, 'program=%s device_port=%d answered_ms=%s pause="%s %s:%d" breakpoint=line%d%s value=match client_ms=%d total_ms=%d' % (
+            program, device_port, answered.group(1) if answered else "?", pause[0], pause[1], pause[2], hit[2], mapped, client_ms,
+            int((time.time() - started) * 1000))
+    except (OSError, RuntimeError) as error:
+        return False, "client: %s" % error
+    finally:
+        if instrument.poll() is None:
+            instrument.kill()
+        if local_port is not None:
+            adb(serial, "forward", "--remove", "tcp:%d" % local_port)
+
+
+def check_ts_throw(serial, program="ts"):
+    """Releases a TypeScript entry that throws (a project `.ts` or a single `.cts`); the device test checks the mapped
+    stack (Q80 B). zh-CN: 放行会抛出的 TypeScript 入口 (项目 `.ts` 或单个 `.cts`); 由设备测试检查换算后的堆栈 (Q80 B)."""
+    instrument = start_instrument(serial, "ts_throw", program)
+    lines = Lines(instrument.stdout)
+    local_port = None
+    try:
+        started = time.time()
+        device_port, forwarded = forward_announced_port(serial, instrument, lines)
+        if device_port is None:
+            return False, forwarded
+        local_port = forwarded
+        summary = run_client(local_port, 20, "release")
         try:
             instrument.wait(150)
         except subprocess.TimeoutExpired:
             return False, "the launch did not end after the client left (pause=%s)" % (summary["pause"],)
         ok, error = instrument_outcome(lines)
+        stack = lines.find(STACK_STATUS)
         if not ok:
-            return False, "instrumentation: %s (pause=%s)" % (error, summary["pause"])
-        pause = summary["pause"]
-        if pause is None or pause[0] != "Break on start" or pause[2] != 0:
-            return False, "expected Break on start on line 0, got %s" % (pause,)
-        if not summary["ended"]:
-            return False, "the execution context was not destroyed"
-        hit = summary["breakpoint"]
-        if hit is None or hit[1] < 1:
-            return False, "the breakpoint on line %d was not hit (%s)" % (LOG_LINE, hit)
-        if summary["value"] != "match":
-            return False, "b on the call frame: %s" % summary["value"]
-        return True, "device_port=%d answered_ms=%s pause=\"%s %s:%d\" breakpoint=line%d value=match client_ms=%d total_ms=%d" % (
-            device_port, answered.group(1) if answered else "?", pause[0], pause[1], pause[2], LOG_LINE, client_ms,
-            int((time.time() - started) * 1000))
+            return False, "instrumentation: %s (stack=%s)" % (error, stack.group(1) if stack else "?")
+        return True, 'program=%s device_port=%d stack="%s" total_ms=%d' % (
+            program, device_port, stack.group(1) if stack else "?", int((time.time() - started) * 1000))
     except (OSError, RuntimeError) as error:
         return False, "client: %s" % error
     finally:
@@ -422,18 +604,31 @@ def check_node_inspect(instrument, lines, command, local_port, device_port, atta
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--serial", required=True)
-    parser.add_argument("--case", action="append", choices=["too_old", "port"], required=True)
+    parser.add_argument("--case", action="append", choices=list(METHODS), required=True)
+    parser.add_argument("--program", action="append", choices=PROGRAMS,
+                        help="programs of the port case (repeatable, default text); ts_throw runs the ts and cts ones (default ts)")
     parser.add_argument("--frontend", choices=["cdp", "node-inspect"], default="cdp")
     parser.add_argument("--node", default="node", help="node command for --frontend node-inspect (shell words)")
     parser.add_argument("--wsl-distro", help="run node inside this WSL distribution")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     frontend = frontend_command(args.node, args.wsl_distro) if args.frontend == "node-inspect" else None
+    programs = args.program or ["text"]
+    if frontend is not None and any(program in TS_NAMES for program in programs):
+        parser.error("--frontend node-inspect reads no source maps; use --program text, cjs or esm")
+    throw_programs = [program for program in programs if program in THROW_PROGRAMS] or ["ts"]
     all_ok = True
     for case in args.case:
-        ok, detail = check_too_old(args.serial) if case == "too_old" else check_port(args.serial, frontend)
-        all_ok = all_ok and ok
-        print("%s node-debug-launch-%s %s" % ("PASS" if ok else "FAIL", case, detail))
+        for program in {"port": programs, "ts_throw": throw_programs}.get(case, [None]):
+            if case == "port":
+                ok, detail = check_port(args.serial, frontend, program)
+            elif case == "ts_throw":
+                ok, detail = check_ts_throw(args.serial, program)
+            else:
+                ok, detail = check_instrument_only(args.serial, case)
+            all_ok = all_ok and ok
+            label = case if program in (None, "text") else "%s-%s" % (case, program)
+            print("%s node-debug-launch-%s %s" % ("PASS" if ok else "FAIL", label, detail))
     return 0 if all_ok else 1
 
 

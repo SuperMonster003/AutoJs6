@@ -2,6 +2,8 @@
 
 py -3.12 -I -m unittest discover -s tools/debug -p "test_*.py"
 """
+import base64
+import json
 import re
 import struct
 import unittest
@@ -88,6 +90,45 @@ class NodeInspectTest(unittest.TestCase):
         node = "env LD_LIBRARY_PATH=/home/u/lib /home/u/node/bin/node"
         self.assertEqual(["wsl.exe", "-d", "Ubuntu-24.04", "--exec", "env", "LD_LIBRARY_PATH=/home/u/lib", "/home/u/node/bin/node"],
                          check.frontend_command(node, "Ubuntu-24.04"))
+
+
+class SourceMapTest(unittest.TestCase):
+    """The inline source map reading of the TypeScript program (Q80 B). zh-CN: TypeScript 程序的内联源映射读取 (Q80 B)."""
+
+    def test_vlq_segments(self):
+        self.assertEqual([0, 0, 0, 0], check.decode_vlq("AAAA"))
+        self.assertEqual([0, 0, 1, 0], check.decode_vlq("AACA"))
+        self.assertEqual([-1], check.decode_vlq("D"))
+        self.assertEqual([16], check.decode_vlq("gB"))
+
+    def test_mappings_are_absolute_per_generated_line(self):
+        # The source column carries over from line to line; only the generated column starts again.
+        # zh-CN: 源列跨行累计, 只有生成列每行从头算.
+        self.assertEqual([[], [], [[0, 0, 0, 0], [4, 0, 0, 4]], [[0, 0, 1, 4]]], check.decode_mappings(";;AAAA,IAAI;AACA"))
+
+    def test_lines_map_both_ways(self):
+        lines = check.decode_mappings(";;AAAA,IAAI;AACA")
+        self.assertEqual(0, check.original_line(lines, 2, 0))
+        self.assertEqual(0, check.original_line(lines, 2, 9))
+        self.assertEqual(1, check.original_line(lines, 3, 0))
+        self.assertIsNone(check.original_line(lines, 0, 0))
+        self.assertIsNone(check.original_line(lines, 9, 0))
+        self.assertEqual(3, check.generated_line_for(lines, 1))
+        self.assertIsNone(check.generated_line_for(lines, 7))
+
+    def test_inline_maps_are_summarised(self):
+        source_map = {"version": 3, "sources": ["probe-node-launch.ts"], "sourcesContent": ["const a = 1;"], "mappings": ";;AAAA"}
+        url = check.DATA_URL_PREFIX + base64.b64encode(json.dumps(source_map).encode("utf-8")).decode("ascii")
+        summary, lines = check.inspect_source_map(url)
+        self.assertEqual("probe-node-launch.ts content=yes", summary)
+        self.assertEqual([[], [], [[0, 0, 0, 0]]], lines)
+        del source_map["sourcesContent"]
+        url = check.DATA_URL_PREFIX + base64.b64encode(json.dumps(source_map).encode("utf-8")).decode("ascii")
+        self.assertEqual("probe-node-launch.ts content=no", check.inspect_source_map(url)[0])
+        self.assertEqual(("missing", None), check.inspect_source_map(None))
+        self.assertEqual(("missing", None), check.inspect_source_map(""))
+        self.assertEqual(("not-inline", None), check.inspect_source_map("main.js.map"))
+        self.assertEqual(("unreadable", None), check.inspect_source_map(check.DATA_URL_PREFIX + "%%%"))
 
 
 if __name__ == "__main__":
