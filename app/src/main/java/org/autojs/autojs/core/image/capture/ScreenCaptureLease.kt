@@ -52,10 +52,10 @@ class ScreenCaptureLease internal constructor(
     }
 
     /**
-     * See [ScreenCaptureSession.capture]; null when the lease is no longer valid.
-     * zh-CN: 见 [ScreenCaptureSession.capture]; 租约已失效时返回 null.
+     * See [ScreenCaptureSession.capture], with this lease as the participant; null when the lease is no longer valid.
+     * zh-CN: 见 [ScreenCaptureSession.capture], 以本租约作为参与者; 租约已失效时返回 null.
      */
-    fun <T> capture(reader: ScreenCaptureSession.FrameReader<T>): T? = if (isValid) session.capture(reader) else null
+    fun <T> capture(reader: ScreenCaptureSession.FrameReader<T>): T? = if (isValid) session.capture(reader, this) else null
 
     /**
      * Leaves the session; the last lease releases it. Idempotent.

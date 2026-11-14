@@ -2,13 +2,12 @@ package org.autojs.autojs.engine
 
 import android.app.Activity
 import android.content.Intent
-import android.media.Image
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
-import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.image.capture.ScreenCaptureRequester
 import org.autojs.autojs.core.image.capture.ScreenCapturer
 import org.autojs.autojs.core.image.capture.ScreenCapturerForegroundService
@@ -91,21 +90,15 @@ class NodeScreenCaptureRealDeviceSmokeInstrumentationTest {
         )
         capturer = currentCapturer
 
-        val frame = captureOneFrame(currentCapturer)
+        // The capturer hands a copy of the frame the caller owns (docs/screen-capture/ROADMAP.md P8).
+        val bitmap = captureOneFrame(currentCapturer)
         try {
-            assertEquals("Captured frame width mismatch", expectedWidth, frame.width)
-            assertEquals("Captured frame height mismatch", expectedHeight, frame.height)
-            val bitmap = ImageWrapper.toBitmap(frame)
-            try {
-                assertEquals("Decoded frame bitmap width mismatch", frame.width, bitmap.width)
-                assertEquals("Decoded frame bitmap height mismatch", frame.height, bitmap.height)
-            } finally {
-                bitmap.recycle()
-            }
-            assertTrue("Decoded frame bitmap was not recycled", bitmap.isRecycled)
+            assertEquals("Captured frame width mismatch", expectedWidth, bitmap.width)
+            assertEquals("Captured frame height mismatch", expectedHeight, bitmap.height)
         } finally {
-            frame.close()
+            bitmap.recycle()
         }
+        assertTrue("Captured frame bitmap was not recycled", bitmap.isRecycled)
 
         currentCapturer.release()
         capturer = null
@@ -160,7 +153,7 @@ class NodeScreenCaptureRealDeviceSmokeInstrumentationTest {
         return PermissionResult(resultCode, data, error)
     }
 
-    private fun captureOneFrame(screenCapturer: ScreenCapturer): Image {
+    private fun captureOneFrame(screenCapturer: ScreenCapturer): Bitmap {
         val timeoutMs = captureTimeoutMs()
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         var lastError: Throwable? = null

@@ -30,7 +30,9 @@ class ScreenCaptureTimingTest {
             waitNanos = ms(wait)
             healNanos = ms(heal)
             copyNanos = ms(copy)
-            readNanos = ms(read)
+            // The reader's part is measured on its own since P8 (outside the locks); the cases give it as read minus copy.
+            // zh-CN: P8 起读取方的部分单独测量 (在锁之外); 用例按 read 减 copy 给出.
+            wrapNanos = (ms(read) - ms(copy)).coerceAtLeast(0L)
             sleepNanos = ms(sleep)
             this.attempts = attempts
         }
@@ -121,13 +123,14 @@ class ScreenCaptureTimingTest {
         assertNull(ScreenCaptureTiming.begin("a"))
         assertEquals(0L, ScreenCaptureTiming.mark())
         val log = ScreenCaptureTiming()
-        ScreenCaptureTiming.addLock(0L, log)
+        ScreenCaptureTiming.attempt(log)
+        ScreenCaptureTiming.addLock(0L)
         ScreenCaptureTiming.end(null)
         assertTrue(log.shots().isEmpty())
     }
 
     @Test
-    fun aTimedShotGoesToTheLogOfTheSessionWhoseLockItTook() {
+    fun aTimedShotGoesToTheLogOfTheSessionItAsked() {
         ScreenCaptureTiming.setEnabled(true)
         val log = ScreenCaptureTiming()
         val shot = ScreenCaptureTiming.begin("runtime@1")
@@ -136,7 +139,8 @@ class ScreenCaptureTimingTest {
         assertNull(ScreenCaptureTiming.begin("runtime@1"))
         val lockSince = ScreenCaptureTiming.mark()
         assertTrue(lockSince != 0L)
-        ScreenCaptureTiming.addLock(lockSince, log)
+        ScreenCaptureTiming.attempt(log)
+        ScreenCaptureTiming.addLock(lockSince)
         ScreenCaptureTiming.addWait(ScreenCaptureTiming.mark())
         ScreenCaptureTiming.end(shot)
         assertEquals(0L, ScreenCaptureTiming.mark())
@@ -145,7 +149,7 @@ class ScreenCaptureTimingTest {
         assertEquals(1, kept.attempts)
         assertTrue(kept.totalNanos >= kept.lockNanos + kept.waitNanos)
 
-        // A shot that never took a lock (no lease, a recording frame) is dropped. zh-CN: 从未取得帧锁的截图 (没有租约, 录制画面) 被丢弃.
+        // A shot that never asked a session (no lease, a recording frame) is dropped. zh-CN: 从未向会话请求截图的截图 (没有租约, 录制画面) 被丢弃.
         ScreenCaptureTiming.end(ScreenCaptureTiming.begin("runtime@1"))
         assertEquals(1, log.shots().size)
     }

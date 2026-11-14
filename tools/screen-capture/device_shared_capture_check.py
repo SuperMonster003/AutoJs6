@@ -58,7 +58,9 @@ of the earlier one), D passes when all timed captures succeed. --expect after (d
 onStop 0, stale 0, fail 0, skip 0 and every shot of both participants taken (a participant whose request answered false or threw takes none); D also needs
 p50 <= --baseline-ratio (1.1) x --baseline-p50 when given. T passes when every participant took all its timed captures
 without failure, the barrier held and the segments of all shots arrived (js coverage as above); its consent count is
-printed, not judged. A host crash fails every scenario. On Android 12 (XQ-AT72, 2026-11-12) the later
+printed, not judged. After the tiers, T23 (3) compares each participant's p50 of the tiers with 2 / 4 participants
+with the p50 of the single participant of the same run and screen (s1 / f1): at most 1.3 x with 2 participants (s2, sn,
+f2, fn), 1.8 x with 4 (s4, f4) (docs/screen-capture/ROADMAP.md P8.4). A host crash fails every scenario. On Android 12 (XQ-AT72, 2026-11-12) the later
 participant of A / B / C took no shot at all before the fix: its own fresh capturer was stopped together with the earlier
 one ("request false", "No screen capture permission", Node "No screen frame is available").
 
@@ -92,6 +94,9 @@ STALE_MS = 5000
 # After this many stale captures in a row a participant skips its remaining shots (bounds the scenario time).
 MAX_STALE = 5
 # Scenario T tiers: screen, Rhino participants, plus a Node execution.
+# Per-participant p50 (ms) of each tier of this run, for the same-round ratios of T23 (3) (docs/screen-capture/ROADMAP.md P8.4).
+TIER_P50 = {}
+T23_LIMITS = {2: 1.3, 4: 1.8}
 TIERS = {"s1": ("still", 1, False), "s2": ("still", 2, False), "s4": ("still", 4, False), "sn": ("still", 1, True),
          "f1": ("flowing", 1, False), "f2": ("flowing", 2, False), "f4": ("flowing", 4, False), "fn": ("flowing", 1, True)}
 SEGMENT_NAMES = ("lock", "wait", "heal", "copy", "wrap", "sleep", "other")
@@ -501,6 +506,7 @@ def evaluate_throughput(tier, args, lines, labels, node_label, consent, crashes)
     full = all(int(v["ok"]) == args.t_count and int(v["fail"]) == 0 for v in results.values())
     per = ", ".join(f"{label[len(tier):]} {percentile(ms[label], 0.5):.1f}/{percentile(ms[label], 0.95):.1f}"
                     if ms[label] else f"{label[len(tier):]} -" for label in everyone)
+    TIER_P50[tier] = [percentile(ms[label], 0.5) for label in everyone if ms[label]] if full else []
     rate, span = throughput([w for w in (window(lines.get(label, [])) for label in everyone) if w])
     leader = lines.get(labels[0], [])
     owners = {l[len("owner "):]: label for label in labels for l in lines.get(label, []) if l.startswith("owner ")}
@@ -524,6 +530,32 @@ def evaluate_throughput(tier, args, lines, labels, node_label, consent, crashes)
             + f"; {segments}; consent {consent} (not judged)"
             + (f"; first failure {first_fail}" if first_fail else "") + (f"; {errors[0]}" if errors else "")
             + (f"; {notes[0]}" if notes else "") + crash)
+
+
+def same_round_ratios():
+    """T23 (3): each participant's p50 of the tiers with 2 / 4 participants over the p50 of the single participant of the same run
+    and screen; one result line per screen that ran its single tier and a tier with more participants."""
+    results = []
+    for key, screen in (("s", "still"), ("f", "flowing")):
+        single = TIER_P50.get(f"{key}1")
+        if not single:
+            continue
+        base, parts, ok = single[0], [], True
+        for tier in (f"{key}2", f"{key}n", f"{key}4"):
+            values = TIER_P50.get(tier)
+            if tier not in TIER_P50:
+                continue
+            if not values:
+                ok = False
+                parts.append(f"{tier} - (tier failed)")
+                continue
+            limit = T23_LIMITS.get(len(values), T23_LIMITS[4])
+            low, high = min(values) / base, max(values) / base
+            ok = ok and high <= limit
+            parts.append(f"{tier} {low:.2f}-{high:.2f} (<= {limit})")
+        if parts:
+            results.append(f"T23 (3) {screen}, ratio to {key}1 p50 {base:.1f} ms: {'PASS' if ok else 'FAIL'} " + ", ".join(parts))
+    return results
 
 
 def appops_mode(serial, package, op="PROJECT_MEDIA"):
@@ -609,6 +641,9 @@ def main():
                     results.append(line)
                     print(f"  {line}", flush=True)
                     time.sleep(2)
+                for line in same_round_ratios():
+                    results.append(line)
+                    print(f"  {line}", flush=True)
                 continue
             else:
                 continue

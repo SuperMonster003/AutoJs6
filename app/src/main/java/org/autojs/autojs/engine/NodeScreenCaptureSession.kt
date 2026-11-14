@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.image.capture.ScreenCaptureCompatibility
 import org.autojs.autojs.core.image.capture.ScreenCaptureFrames
 import org.autojs.autojs.core.image.capture.ScreenCaptureLease
@@ -268,18 +267,16 @@ internal class NodeScreenCaptureSession(
             // A recording of another participant feeds the encoder: read its frame, outside the frame lock (T7).
             // zh-CN: 其他参与者的录制正在向编码器供图: 在帧锁之外读取其画面 (T7).
             held.session.recordingFrame()?.let { return@captureFreshFrame it }
-            // The frame stays open (the capturer keeps it as the latest frame, P7.1); a refused frame (null) is voided, so that the
-            // next attempt waits for a new one.
-            // zh-CN: 帧保持打开 (采集器把它作为最新一帧保留, P7.1); 被拒绝的帧 (null) 会作废, 下一次尝试等待新帧.
+            // The session hands a copy of the frame this capture owns, outside its locks (P8, T21); a refused frame (null) is voided
+            // and its copy recycled by the session, so that the next attempt waits for a new one.
+            // zh-CN: 会话在其锁之外交来本次截图所有的帧副本 (P8, T21); 被拒绝的帧 (null) 会作废, 副本由会话回收, 下一次尝试等待新帧.
             held.capture { frame ->
-                val bitmap = ImageWrapper.toBitmap(frame)
-                if (isTransparentProjectionBuffer(bitmap)) {
+                if (isTransparentProjectionBuffer(frame)) {
                     // Some display producers deliver a cleared RGBA buffer immediately after resize.
                     // Black (opaque) content and partially transparent content remain valid frames.
                     android.util.Log.d("NodeScreenCapture", "Waiting for a composed frame after a transparent projection buffer.")
-                    bitmap.recycle()
                     null
-                } else bitmap
+                } else frame
             }
         }
     }

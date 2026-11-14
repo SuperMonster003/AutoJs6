@@ -291,6 +291,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `優化` 多個腳本共用屏幕捕獲會話時同一時刻只允許一個屏幕錄製 (video.record 及 Node.js / Bun 腳本的 screen_recorder.start), 其他腳本開始錄製時報錯並註明正在錄製的一方 (video.record 的錯誤碼為 LIMIT_EXCEEDED), 不排隊等候; 錄製期間其他腳本的 captureScreen 返回錄製中的畫面
 * `優化` images.getScreenCaptureOptions 的返回值增加 isShared 與 participants, 分別表示本腳本是否與其他腳本或引擎共用屏幕捕獲會話, 以及會話當前的參與者數 (Node.js 及 Bun 腳本中為 shared 與 participants 屬性)
 * `優化` images.captureScreen 的耗時: 屏幕捕獲會話保留最新一幀, 畫面靜止時約兩個刷新週期內即返回該幀, 不再每次等待約 0.3 秒, 畫面持續變化時也不再每張多等約 60 毫秒; 取不到新畫面時 (如屏幕關閉) 最多約 2.4 秒 (此前約 10 秒) 即返回上一張截圖; Node.js 及 Bun 腳本的截圖同樣適用 (取不到畫面時報錯)
+* `優化` 多個腳本同時截屏時不再排隊: 共用屏幕捕獲會話的腳本 (包括 Node.js 及 Bun 腳本) 直接取用會話中最新的一幀並各自同時複製; 畫面持續變化時 2 個腳本同時連續截圖, 每張耗時約為單個腳本的 1 - 1.3 倍, 4 個腳本約為 1.4 - 2 倍 (視設備而定), 畫面靜止時與單個腳本基本相同
 * `優化` ai.agent.status 方法的返回值增加 reason 屬性, 用於說明 3-Stove Agent 未能連接的原因 (如未安裝, 未信任, 已停用, 版本不兼容); 插件發來的連接請求未能完成時, 全局日誌寫出原因與處理方法
 * `優化` 項目主腳本不在項目根目錄時 (如 project.json 的 main 為 /src/main.js), 主腳本中以相對路徑 require 的模塊先在項目根目錄下查找, 找不到時再到主腳本所在目錄下查找, 都找不到時錯誤信息列出這兩個目錄
 * `優化` currentPackage / currentActivity 的無障礙模式跟隨系統窗口列表的焦點變化: 焦點切回此前記錄過的窗口 (如返回桌面, 從最近任務返回應用, 關閉對話框回到頁面) 時隨即恢復該窗口的包名與 Activity, 不再等待其補發窗口事件; 首次出現的窗口先給出包名, Activity 待其窗口事件到達後補全 (參閲 項目文檔 > [前台應用的判定](https://docs.autojs6.com/#/automator?id=%e5%89%8d%e5%8f%b0%e5%ba%94%e7%94%a8%e7%9a%84%e5%88%a4%e5%ae%9a-foreground-app)) _[`issue #585`](http://issues.autojs6.com/585)_

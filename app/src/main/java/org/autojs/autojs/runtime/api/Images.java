@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.media.Image;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -562,17 +561,16 @@ public class Images {
     }
 
     /**
-     * Wraps a frame of the session for this script. Runs under the capture lock of the session (and the monitor of this module), so
-     * the pixels are copied before another participant captures (T4, appendix B Q3 (a)). The frame is not closed: the capturer keeps it
-     * as the latest frame of the session (P7.1), and closes it when a newer frame replaces it.
-     * zh-CN: 为本脚本包装会话的一帧. 在会话的截图锁 (以及本模块的监视器) 内运行, 因此像素在其他参与者截图之前复制完毕 (T4, 附录 B Q3 (a)).
-     * 不关闭该帧: 采集器把它作为会话的最新一帧保留 (P7.1), 在更新的帧替换它时关闭.
+     * Wraps the copy of a frame of the session for this script, under the monitor of this module. The session copied the pixels
+     * already (out of the pinned Image, outside its frame lock and in parallel with other participants, P8, T21, Q18 (a)),
+     * so this runs outside every lock of the session and keeps the copy as the cached frame of this script.
+     * zh-CN: 在本模块的监视器内为本脚本包装会话一帧的副本. 会话已复制好像素 (在其帧锁之外从被钉住的 Image 复制, 与其他参与者并行, P8, T21, Q18 (a)),
+     * 因此这里在会话的任何锁之外运行, 并把副本保留为本脚本的缓存帧.
      */
     @NonNull
-    private ImageWrapper wrapCapturedFrameLocked(@NonNull Image capture) {
-        Bitmap bitmap = ImageWrapper.toBitmap(capture);
+    private ImageWrapper wrapCapturedFrameLocked(@NonNull Bitmap frame) {
         releasePreCaptureLocked();
-        mPreCaptureImage = ImageWrapper.ofBitmap(mScriptRuntime, bitmap);
+        mPreCaptureImage = ImageWrapper.ofBitmap(mScriptRuntime, frame);
         return mPreCaptureImage;
     }
 

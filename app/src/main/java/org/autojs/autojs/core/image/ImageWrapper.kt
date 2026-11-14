@@ -517,7 +517,11 @@ open class ImageWrapper : Shootable<ImageWrapper> {
             // zh-CN: 截图分段计时的 "复制" 段 (P6.1); 计时关闭时计时点为 0, 不记录.
             val copySince = ScreenCaptureTiming.mark()
             val plane = image.planes[0]
-            val buffer = plane.buffer.apply { position(0) }
+            // A view of its own: participants of a shared session copy the same pinned frame in parallel, and the buffer of a plane
+            // is one object with one position (docs/screen-capture/ROADMAP.md P8, Q18 (a)).
+            // zh-CN: 使用独立的视图: 共享会话的参与者会并行复制同一个被钉住的帧, 而平面的缓冲区是同一个对象, 只有一个读取位置
+            // (docs/screen-capture/ROADMAP.md P8, Q18 (a)).
+            val buffer = plane.buffer.duplicate().apply { position(0) }
             val pixelStride = plane.pixelStride
             val rowPadding = plane.rowStride - pixelStride * image.width
             val bitmap = createBitmap(image.width + rowPadding / pixelStride, image.height).apply { copyPixelsFromBuffer(buffer) }

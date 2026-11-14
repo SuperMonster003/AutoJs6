@@ -111,6 +111,11 @@
                 f.setAccessible(true);
                 return f.get(target);
             };
+            // The composition time of the frame in the slot (ScreenCaptureFrames.slot, a Held since P8), -1 without one.
+            var slotComposedAt = function (frames) {
+                var held = frameField(frames, 'slot');
+                return held === null ? -1 : frameField(held, 'composedAt');
+            };
             var frames = frameField(rtImages.getScreenCapturer(), 'mFrames');
             var warm = 0;
             while (warm < 10 && !frames.getHasFrame()) {
@@ -121,7 +126,7 @@
             shot();
             var heldBefore = frames.getHasFrame();
             var sequenceBefore = frames.getSequence();
-            var cachedComposedAt = frameField(frames, 'slotComposedAt');
+            var cachedComposedAt = slotComposedAt(frames);
             var startCalledAt = SystemClock.uptimeMillis();
             var cacheRec = video.record(CFG.recordPath);
             var voidAtStart = !frames.getHasFrame();
@@ -137,7 +142,7 @@
             var sequenceAtStop = frames.getSequence();
             shot();
             var sequenceAfter = frames.getSequence();
-            var composedAfter = frameField(frames, 'slotComposedAt');
+            var composedAfter = slotComposedAt(frames);
             var cacheFile = new java.io.File(CFG.recordPath);
             say('cache heldBefore=' + heldBefore + ' warm=' + warm + ' voidAtStart=' + voidAtStart + ' recordedShots=' + recordedShots
                 + ' voidAtStop=' + voidAtStop + ' newFrameAfterStop=' + (sequenceAfter > sequenceAtStop && sequenceAfter > sequenceBefore)

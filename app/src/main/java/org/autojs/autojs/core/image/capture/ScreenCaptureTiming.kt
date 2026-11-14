@@ -5,18 +5,20 @@ import java.util.Locale
 /**
  * Optional segment timing of the screen capture path (docs/screen-capture/ROADMAP.md P6.1), off by default. While [isEnabled], each
  * capture of a participant (`images.captureScreen` of Rhino, `image.captureScreen` of Node / Bun) is one [Shot] that records how long
- * it waited for the frame lock of the session ([Shot.lockNanos]), for a new frame ([Shot.waitNanos]), for the self-healing refreshes of
- * the display ([Shot.healNanos]), how long copying the pixels out of the Image took ([Shot.copyNanos]) and the rest of reading the
- * frame ([Shot.readNanos] minus the copy: wrapping it, closing the Image), how long it slept before or between attempts
- * ([Shot.sleepNanos]), and its whole duration ([Shot.totalNanos]). The log of the session in which the capture took the frame lock keeps
- * the shot (at most [MAX_SHOTS] per session), so nothing outlives the session. Internal diagnostics for
+ * it waited for the frame lock of the session at each of its short steps ([Shot.lockNanos], P8: the lock covers no wait any more), for a
+ * new frame ([Shot.waitNanos], outside the lock), for the self-healing refreshes of the display ([Shot.healNanos]), how long copying the
+ * pixels out of the Image took ([Shot.copyNanos], outside the lock, in parallel with other participants copying the same frame), how long the
+ * reader of the participant took with its copy ([Shot.wrapNanos]: wrapping it, checking it), how long it slept before or between
+ * attempts ([Shot.sleepNanos]), and its whole duration ([Shot.totalNanos]). The log of the session the capture asked keeps the shot (at
+ * most [MAX_SHOTS] per session), so nothing outlives the session. Internal diagnostics for
  * tools/screen-capture/device_shared_capture_check.py: no script API and no setting, the probes switch it through Java interop. While
  * off, a timing point costs one volatile read; the timing points never change what a lock covers (appendix B Q4 (a)).
  *
  * zh-CN: 截图路径的可选分段计时 (docs/screen-capture/ROADMAP.md P6.1), 默认关闭. [isEnabled] 为 true 时, 参与者的每次截图 (Rhino 的 `images.captureScreen`,
- * Node / Bun 的 `image.captureScreen`) 是一个 [Shot], 记录等待会话帧锁 ([Shot.lockNanos]), 等待新帧 ([Shot.waitNanos]), 显示自愈刷新 ([Shot.healNanos]) 的时长,
- * 从 Image 复制像素 ([Shot.copyNanos]) 与读取帧的其余部分 ([Shot.readNanos] 减去复制: 包装, 关闭 Image) 的时长, 尝试之前或之间睡眠的时长 ([Shot.sleepNanos]),
- * 以及整次截图的时长 ([Shot.totalNanos]). 截图在哪个会话里取得帧锁, 就由该会话的日志保存这一次 (每个会话至多 [MAX_SHOTS] 次), 因此不会比会话活得更久.
+ * Node / Bun 的 `image.captureScreen`) 是一个 [Shot], 记录每个短步骤等待会话帧锁 ([Shot.lockNanos], P8 起帧锁内不再等帧), 等待新帧 ([Shot.waitNanos], 在帧锁之外),
+ * 显示自愈刷新 ([Shot.healNanos]) 的时长, 从 Image 复制像素 ([Shot.copyNanos], 在帧锁之外, 与复制同一帧的其他参与者并行) 与参与者的读取方处理其副本
+ * ([Shot.wrapNanos]: 包装, 检查) 的时长, 尝试之前或之间睡眠的时长 ([Shot.sleepNanos]), 以及整次截图的时长 ([Shot.totalNanos]). 截图向哪个会话请求,
+ * 就由该会话的日志保存这一次 (每个会话至多 [MAX_SHOTS] 次), 因此不会比会话活得更久.
  * 这是供 tools/screen-capture/device_shared_capture_check.py 使用的内部诊断: 没有脚本 API, 没有设置项, 由探针经 Java 互操作开关. 关闭时每个计时点只多一次 volatile 读取;
  * 计时点从不改变任何锁的范围 (附录 B Q4 (a)).
  */
@@ -61,18 +63,16 @@ class ScreenCaptureTiming {
         @JvmField var waitNanos = 0L
         @JvmField var healNanos = 0L
         @JvmField var copyNanos = 0L
-        @JvmField var readNanos = 0L
+
+        /** The reader of the participant with its copy (wrapping it, checking it). zh-CN: 参与者的读取方处理其副本 (包装, 检查). */
+        @JvmField var wrapNanos = 0L
         @JvmField var sleepNanos = 0L
         @JvmField var totalNanos = 0L
 
-        /** Attempts that took the frame lock. zh-CN: 取得帧锁的尝试次数. */
+        /** Captures asked of a session (the retries of P7.4 count each). zh-CN: 向会话请求截图的次数 (P7.4 的重试各计一次). */
         @JvmField var attempts = 0
 
         internal var log: ScreenCaptureTiming? = null
-
-        /** Reading the frame without the copy (wrapping it, closing the Image). zh-CN: 读取帧中除复制以外的部分 (包装, 关闭 Image). */
-        val wrapNanos: Long
-            get() = (readNanos - copyNanos).coerceAtLeast(0L)
 
         /** Durations of [SEGMENTS], in that order. zh-CN: [SEGMENTS] 各分段的时长, 顺序相同. */
         fun segments() = longArrayOf(lockNanos, waitNanos, healNanos, copyNanos, wrapNanos, sleepNanos)
@@ -167,9 +167,9 @@ class ScreenCaptureTiming {
         }
 
         /**
-         * Ends [shot] (null is ignored) and hands it to the log of the session in which it took the frame lock; a shot that never took
-         * the lock (no lease, a recording frame) is dropped.
-         * zh-CN: 结束 [shot] (null 时忽略) 并交给其取得帧锁的会话的日志; 从未取得帧锁的截图 (没有租约, 录制画面) 被丢弃.
+         * Ends [shot] (null is ignored) and hands it to the log of the session it asked for a capture ([attempt]); a shot that never
+         * asked one (no lease, a recording frame) is dropped.
+         * zh-CN: 结束 [shot] (null 时忽略) 并交给其请求截图的会话 ([attempt]) 的日志; 从未请求截图的截图 (没有租约, 录制画面) 被丢弃.
          */
         @JvmStatic
         fun end(shot: Shot?) {
@@ -188,15 +188,24 @@ class ScreenCaptureTiming {
         fun mark(): Long = if (enabled && current.get() != null) System.nanoTime() else 0L
 
         /**
-         * The frame lock of [log]'s session was taken after waiting since [since]; the shot of this thread belongs to that session.
-         * zh-CN: 自 [since] 起等待后取得了 [log] 所属会话的帧锁; 本线程的截图属于该会话.
+         * The capture of this thread asks [log]'s session for a frame (once per attempt); the shot belongs to that session.
+         * zh-CN: 本线程的截图向 [log] 所属会话请求一帧 (每次尝试一次); 本次截图记录属于该会话.
          */
         @JvmStatic
-        fun addLock(since: Long, log: ScreenCaptureTiming) {
-            val shot = shotSince(since) ?: return
-            shot.lockNanos += System.nanoTime() - since
+        fun attempt(log: ScreenCaptureTiming) {
+            if (!enabled) return
+            val shot = current.get() ?: return
             shot.attempts++
             shot.log = log
+        }
+
+        /**
+         * The frame lock was taken after waiting since [since] (each short step of a capture takes it once).
+         * zh-CN: 自 [since] 起等待后取得了帧锁 (截图的每个短步骤各取一次).
+         */
+        @JvmStatic
+        fun addLock(since: Long) {
+            shotSince(since)?.let { it.lockNanos += System.nanoTime() - since }
         }
 
         @JvmStatic
@@ -215,8 +224,8 @@ class ScreenCaptureTiming {
         }
 
         @JvmStatic
-        fun addRead(since: Long) {
-            shotSince(since)?.let { it.readNanos += System.nanoTime() - since }
+        fun addWrap(since: Long) {
+            shotSince(since)?.let { it.wrapNanos += System.nanoTime() - since }
         }
 
         @JvmStatic

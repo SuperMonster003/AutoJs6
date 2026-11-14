@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -71,19 +72,32 @@ public class ScreenCapturer {
     public static final int ORIENTATION_PORTRAIT = Configuration.ORIENTATION_PORTRAIT; // 2
     public static final int ORIENTATION_NONE = -1;
 
-    // The latest frame of a synchronous capturer and which frame a capture answers (docs/screen-capture/ROADMAP.md P7); guarded by
-    // mFrameLock.
-    // zh-CN: 同步采集器的最新一帧, 以及一次截图返回哪一帧 (docs/screen-capture/ROADMAP.md P7); 由 mFrameLock 保护.
-    private final ScreenCaptureFrames<Image> mFrames = new ScreenCaptureFrames<>(new FramePipeline());
+    // maxImages of the ImageReader of a synchronous capturer: the frame slot, a frame still copied after it was replaced, and the next
+    // frame to acquire (ScreenCaptureFrames.Pipeline.maxFrames).
+    // zh-CN: 同步采集器 ImageReader 的 maxImages: 帧槽, 被替换后仍在复制的一帧, 以及下一个要取的帧 (ScreenCaptureFrames.Pipeline.maxFrames).
+    private static final int SYNC_MAX_IMAGES = 3;
+
+    // The latest frame of a synchronous capturer, which frame a capture answers and the split of the frame lock
+    // (docs/screen-capture/ROADMAP.md P7, P8); its state is guarded by mFrameLock.
+    // zh-CN: 同步采集器的最新一帧, 一次截图返回哪一帧, 以及帧锁的划分 (docs/screen-capture/ROADMAP.md P7, P8); 其状态由 mFrameLock 保护.
+    private final ScreenCaptureFrames<Image, Bitmap> mFrames;
+    // T22: releases the frame slot after it was idle for ScreenCaptureFrames.IDLE_RELEASE_MS, on the callback thread.
+    // zh-CN: T22: 帧槽空闲 ScreenCaptureFrames.IDLE_RELEASE_MS 后在回调线程上释放它.
+    private final Runnable mIdleCheck = this::releaseIdleSlot;
     private final int mScreenDensity;
     private final Handler mHandler;
     private final int mOrientation;
+    // Guards the frame signal; captures wait on it outside the frame lock (P8).
+    // zh-CN: 保护帧信号; 截图在帧锁之外在它上面等待 (P8).
     private final Object mImageAvailableLock = new Object();
-    // Held by whoever reads a captured frame (a shared session copies it into an ImageWrapper under this lock); release() takes it
-    // before closing the display, the reader and the frame, so that a stop of the projection cannot free a buffer that is being
-    // copied (a SIGSEGV in memcpy before, docs/screen-capture/ROADMAP.md P1).
-    // zh-CN: 读取所截帧的一方持有此锁 (共享会话在此锁内把帧复制进 ImageWrapper); release() 在关闭显示, ImageReader 与帧之前获取它,
-    // 因此投影停止时不会释放正在被复制的缓冲区 (以前会在 memcpy 中 SIGSEGV, docs/screen-capture/ROADMAP.md P1).
+    // The frame lock (P8, T21, Q18 (a)): held for the short steps only, never while waiting for a frame or copying one: acquiring,
+    // pinning and closing an Image, refreshing the display and switching its surface. Participants copy a pinned frame outside it, in
+    // parallel. A refresh and release() wait under it until no frame is copied any more (ScreenCaptureFrames.drain) before they close the
+    // reader, the display and the frame, so that a stop of the projection cannot free a buffer that is being copied (a SIGSEGV in memcpy
+    // before, docs/screen-capture/ROADMAP.md P1, appendix B Q4 (a)).
+    // zh-CN: 帧锁 (P8, T21, Q18 (a)): 只在短步骤中持有, 等帧与复制时从不持有: 取得, 钉住与关闭 Image, 刷新显示与切换其 Surface. 参与者在帧锁之外并行复制
+    // 被钉住的帧. 刷新与 release() 在关闭 ImageReader, 显示与帧之前, 于帧锁内等到没有帧正在被复制 (ScreenCaptureFrames.drain), 因此投影停止时不会释放正在
+    // 被复制的缓冲区 (以前会在 memcpy 中 SIGSEGV, docs/screen-capture/ROADMAP.md P1, 附录 B Q4 (a)).
     private final Object mFrameLock;
     private final Options mOptions;
     private volatile ImageReader mImageReader;
@@ -95,7 +109,10 @@ public class ScreenCapturer {
     private int mDetectedOrientation;
     private int mAppliedOrientation = ORIENTATION_AUTO;
     private int mPixelFormat = PixelFormat.RGBA_8888;
-    private volatile boolean mImageAvailable = false;
+    // The frame signal (ScreenCaptureFrames.Pipeline.signal): grows with each frame callback of the current reader, each wake of the
+    // waiting captures and the release; guarded by mImageAvailableLock for writes.
+    // zh-CN: 帧信号 (ScreenCaptureFrames.Pipeline.signal): 当前 ImageReader 每次帧回调, 每次唤醒等待中的截图以及释放时增长; 写入由 mImageAvailableLock 保护.
+    private volatile long mFrameSignal = 0L;
     private volatile boolean mShouldRefreshVirtualDisplayOnNextCapture = false;
     private volatile boolean mReleased = false;
     private boolean mDisplayListenerRegistered = false;
@@ -128,6 +145,7 @@ public class ScreenCapturer {
      */
     public ScreenCapturer(Context context, Intent data, Options options, Handler handler, @Nullable Looper callbackLooper, @Nullable Object frameLock) {
         mFrameLock = frameLock != null ? frameLock : new Object();
+        mFrames = new ScreenCaptureFrames<>(new FramePipeline(), mFrameLock);
         mOptions = options;
         mHandler = handler;
         mScreenDensity = options.density;
@@ -249,12 +267,15 @@ public class ScreenCapturer {
     }
 
     /**
-     * The ImageReader side of the frame slot (docs/screen-capture/ROADMAP.md P7), used under the frame lock by {@link #capture()} and
-     * {@link #afterFrameRead(boolean)}. Waiting and acquiring count as "wait", refreshing as "heal" in the segment timing (P6.1).
-     * zh-CN: 帧槽的 ImageReader 一侧 (docs/screen-capture/ROADMAP.md P7), 由 {@link #capture()} 与 {@link #afterFrameRead(boolean)} 在帧锁内使用.
-     * 分段计时 (P6.1) 中等待与取帧计为 "wait", 刷新计为 "heal".
+     * The ImageReader side of the frame slot (docs/screen-capture/ROADMAP.md P7, P8), used by {@link #captureFrame(Object)} and
+     * {@link #afterFrameRead(ScreenCaptureFrames.Captured, boolean)}: under the frame lock unless a method says otherwise (copying runs
+     * outside it, on a pinned frame, Q18 (a)). Waiting and acquiring count as "wait", refreshing as "heal" and copying as "copy" in the
+     * segment timing (P6.1).
+     * zh-CN: 帧槽的 ImageReader 一侧 (docs/screen-capture/ROADMAP.md P7, P8), 由 {@link #captureFrame(Object)} 与
+     * {@link #afterFrameRead(ScreenCaptureFrames.Captured, boolean)} 使用: 除非方法另有说明, 都在帧锁内 (复制在帧锁之外对被钉住的帧进行, Q18 (a)).
+     * 分段计时 (P6.1) 中等待与取帧计为 "wait", 刷新计为 "heal", 复制计为 "copy".
      */
-    private final class FramePipeline implements ScreenCaptureFrames.Pipeline<Image> {
+    private final class FramePipeline implements ScreenCaptureFrames.Pipeline<Image, Bitmap> {
 
         @Override
         public long now() {
@@ -267,28 +288,57 @@ public class ScreenCapturer {
         }
 
         @Override
-        public void clearFrameSignal() {
-            synchronized (mImageAvailableLock) {
-                mImageAvailable = false;
-            }
+        public long signal() {
+            return mFrameSignal;
         }
 
         @Override
-        public boolean awaitFrameSignal(long untilMillis) {
+        public boolean awaitSignal(long seen, long untilMillis) {
             long since = ScreenCaptureTiming.mark();
             try {
                 synchronized (mImageAvailableLock) {
-                    while (!mImageAvailable && !mReleased) {
+                    while (mFrameSignal == seen && !mReleased) {
                         long remain = untilMillis - SystemClock.uptimeMillis();
                         if (remain <= 0) return false;
                         mImageAvailableLock.wait(remain);
                     }
-                    return mImageAvailable && !mReleased;
+                    return true;
                 }
             } catch (InterruptedException ex) {
                 throw new ScriptInterruptedException();
             } finally {
                 ScreenCaptureTiming.addWait(since);
+            }
+        }
+
+        @Override
+        public void wake() {
+            signalFrames();
+        }
+
+        @Override
+        public void prepare() {
+            // For AUTO mode, do a best-effort self-check before acquiring the frame.
+            // zh-CN: AUTO 模式下, 在取帧之前做一次尽力自检, 发现画布尺寸不匹配则主动刷新 VirtualDisplay.
+            if (mOrientation == ORIENTATION_AUTO) {
+                refreshDetectedOrientation();
+
+                int expectedWidth = getExpectedWidthByDetectedOrientation();
+                int expectedHeight = getExpectedHeightByDetectedOrientation();
+
+                // ImageReader size represents the "canvas" size of VirtualDisplay.
+                // zh-CN: ImageReader 尺寸代表 VirtualDisplay 的 "画布" 尺寸.
+                ImageReader imageReader = mImageReader;
+                if (imageReader != null
+                    && (imageReader.getWidth() != expectedWidth || imageReader.getHeight() != expectedHeight)) {
+                    refreshVirtualDisplayTimed(mDetectedOrientation);
+                    mShouldRefreshVirtualDisplayOnNextCapture = false;
+                }
+            }
+
+            if (mShouldRefreshVirtualDisplayOnNextCapture) {
+                mShouldRefreshVirtualDisplayOnNextCapture = false;
+                refreshVirtualDisplayTimed(mDetectedOrientation);
             }
         }
 
@@ -300,14 +350,18 @@ public class ScreenCapturer {
                 ImageReader imageReader = mImageReader;
                 if (mReleased || imageReader == null) return null;
                 Image image = imageReader.acquireLatestImage();
-                return image != null ? ImageWrapper.trackMediaImage(image) : null;
+                if (image == null) return null;
+                // The planes of an Image are created on first use, without a lock: create them here, under the frame lock, before
+                // participants read the frame in parallel (ScreenCaptureFrames, Q18 (a)).
+                // zh-CN: Image 的平面在首次使用时创建, 且不加锁: 在参与者并行读取该帧之前, 于帧锁内先创建 (ScreenCaptureFrames, Q18 (a)).
+                image.getPlanes();
+                return ImageWrapper.trackMediaImage(image);
             } catch (UnsupportedOperationException ex) {
                 Integer pixelFormat = getPixelFormat(ex);
                 if (pixelFormat == null) throw ex;
                 // A new reader in the format of the display; its frames signal again.
                 // zh-CN: 按显示的像素格式新建 ImageReader; 其帧会重新发出信号.
                 setPixelFormat(pixelFormat);
-                clearFrameSignal();
                 return null;
             } catch (IllegalStateException ex) {
                 if (mReleased) return null;
@@ -315,6 +369,11 @@ public class ScreenCapturer {
             } finally {
                 ScreenCaptureTiming.addWait(since);
             }
+        }
+
+        @Override
+        public int maxFrames() {
+            return SYNC_MAX_IMAGES;
         }
 
         @Override
@@ -334,6 +393,14 @@ public class ScreenCapturer {
         @Override
         public void close(@NonNull Image frame) {
             frame.close();
+        }
+
+        // Outside the frame lock: participants copy the same pinned frame in parallel (toBitmap reads a duplicate of the plane buffer).
+        // zh-CN: 在帧锁之外: 参与者并行复制同一个被钉住的帧 (toBitmap 读取平面缓冲区的副本视图).
+        @NonNull
+        @Override
+        public Bitmap copyFrame(@NonNull Image frame) {
+            return ImageWrapper.toBitmap(frame);
         }
 
         @Override
@@ -374,8 +441,33 @@ public class ScreenCapturer {
         }
 
         @Override
+        public boolean isRecording() {
+            return mRecordingSurface;
+        }
+
+        @Override
         public void stopForNoFrames() {
             ScreenCapturer.this.stopForNoFrames();
+        }
+
+        @Override
+        public void scheduleIdleCheck(long delayMillis) {
+            // The callback thread outlives every capture; pending checks are dropped on release.
+            // zh-CN: 回调线程比任何截图都活得久; 释放时清除尚未执行的检查.
+            mImageCallbackHandler.postDelayed(mIdleCheck, delayMillis);
+        }
+    }
+
+    private void releaseIdleSlot() {
+        mFrames.releaseIfIdle();
+    }
+
+    // Grows the frame signal: captures waiting outside the frame lock look again (a frame, a wake, a recording, the release).
+    // zh-CN: 增长帧信号: 在帧锁之外等待的截图重新查看 (新帧, 唤醒, 录屏, 释放).
+    private void signalFrames() {
+        synchronized (mImageAvailableLock) {
+            mFrameSignal++;
+            mImageAvailableLock.notifyAll();
         }
     }
 
@@ -421,19 +513,27 @@ public class ScreenCapturer {
             return;
         }
 
-        // Closing the reader voids its images: the cached frame goes first, the next capture waits for a frame of the new reader (T19).
-        // zh-CN: 关闭 ImageReader 会使其图像失效: 先作废缓存帧, 下一次截图等待新 ImageReader 的帧 (T19).
-        mFrames.dropSlot();
+        // Closing the reader voids its images: the cached frame goes first, the next capture waits for a frame of the new reader (T19),
+        // and no participant may still copy a frame of the reader (appendix B Q4 (a)). A synchronous capturer refreshes under the frame
+        // lock only (a capture, a surface switch) and has drained before it took this monitor (refreshVirtualDisplay,
+        // restoreCaptureSurface), so the drain here waits only on the way of a new pixel format (setPixelFormat, without this monitor).
+        // An asynchronous one has no slot, and refreshes from its handler under this monitor, which must not take the frame lock after it
+        // (setImageListenerAsync takes them in the other order).
+        // zh-CN: 关闭 ImageReader 会使其图像失效: 先作废缓存帧, 下一次截图等待新 ImageReader 的帧 (T19), 且不得有参与者仍在复制该 ImageReader 的帧
+        // (附录 B Q4 (a)). 同步采集器只在帧锁内刷新 (截图, 切换 Surface), 且在获取本对象监视器之前已经排空 (refreshVirtualDisplay, restoreCaptureSurface),
+        // 因此这里的排空只在换像素格式的路径上 (setPixelFormat, 不持有本对象监视器) 才会等待. 异步采集器没有帧槽, 在其 handler 上于本对象监视器内刷新,
+        // 不得在其后获取帧锁 (setImageListenerAsync 的加锁顺序相反).
+        if (!mOptions.isAsync) {
+            mFrames.dropSlot();
+            mFrames.drain();
+        }
         if (mImageReader != null) {
             // Detach the producer before closing its consumer. Some devices otherwise keep
             // the virtual display attached to an abandoned BufferQueue after rotation.
             if (mVirtualDisplay != null) mVirtualDisplay.setSurface(null);
             mImageReader.close();
         }
-        synchronized (mImageAvailableLock) {
-            mImageAvailable = false;
-        }
-        int maxImages = mOptions.isAsync ? 1 : 3;
+        int maxImages = mOptions.isAsync ? 1 : SYNC_MAX_IMAGES;
         mImageReader = ImageReader.newInstance(width, height, mPixelFormat, maxImages);
 
         // Always dispatch ImageReader callbacks on the dedicated thread.
@@ -441,7 +541,19 @@ public class ScreenCapturer {
         setImageListener(mImageCallbackHandler);
     }
 
-    private synchronized void refreshVirtualDisplay(int orientation, boolean isInit) {
+    private void refreshVirtualDisplay(int orientation, boolean isInit) {
+        // A synchronous capturer waits, under the frame lock and before this monitor, until no participant copies a frame of the reader
+        // it is about to close: the participants unpin under the frame lock, and a thread that waits for them while it holds this
+        // monitor would block whoever takes the frame lock and then this monitor (the surface switches).
+        // zh-CN: 同步采集器在帧锁内, 获取本对象监视器之前, 等到没有参与者在复制即将关闭的 ImageReader 的帧: 参与者在帧锁内解除钉住,
+        // 持有本对象监视器等待它们的线程会挡住先取帧锁再取本对象监视器的一方 (Surface 切换).
+        if (!mOptions.isAsync) mFrames.drain();
+        synchronized (this) {
+            refreshVirtualDisplayLocked(orientation, isInit);
+        }
+    }
+
+    private void refreshVirtualDisplayLocked(int orientation, boolean isInit) {
         if (mReleased || mRecordingSurface) {
             return;
         }
@@ -518,10 +630,7 @@ public class ScreenCapturer {
         // Always notify for the current ImageReader.
         // zh-CN: 只要回调来自当前 ImageReader, 就直接唤醒等待线程, 避免信号丢失.
         if (imageReader != mImageReader) return;
-        synchronized (mImageAvailableLock) {
-            mImageAvailable = true;
-            mImageAvailableLock.notifyAll();
-        }
+        signalFrames();
     }
 
     private void setPixelFormat(int pixelFormat) {
@@ -537,19 +646,23 @@ public class ScreenCapturer {
     }
 
     /**
-     * The frame a capture answers (docs/screen-capture/ROADMAP.md P7, see {@link ScreenCaptureFrames}): a frame queued in the reader,
-     * else one that arrives within a short grace, else the latest frame (a still screen composes none); with no latest frame (the first
-     * capture, or it was voided by a turn, a refresh or a recording) a new frame within the budget. Null when none came or the capturer
-     * was released. Call it under the frame lock: the frame stays owned by the capturer (read it, do not close or keep it), then call
-     * {@link #afterFrameRead(boolean)}.
-     * zh-CN: 一次截图返回的帧 (docs/screen-capture/ROADMAP.md P7, 见 {@link ScreenCaptureFrames}): ImageReader 里已排队的帧, 否则短宽限内到来的帧,
-     * 再否则最新一帧 (静止画面不合成新帧); 没有最新一帧时 (首次截图, 或因转屏, 刷新或录屏而作废) 在预算内等新帧. 没有帧或采集器已释放时返回 null.
-     * 须在帧锁内调用: 帧仍归采集器所有 (读取它, 不要关闭或保留), 然后调用 {@link #afterFrameRead(boolean)}.
+     * The frame a capture answers (docs/screen-capture/ROADMAP.md P7, P8, see {@link ScreenCaptureFrames}) as a copy the caller owns: a
+     * frame queued in the reader, else one that arrives within a short grace, else the latest frame (a still screen composes none); with
+     * no latest frame (the first capture, or it was voided by a turn, a refresh, a recording or an idle slot) a new frame within the
+     * budget. {@code owner} is the participant (its lease, null without a session): the newest frame is answered at once when the
+     * participant has not had it yet, so participants that capture at the same time get the same frame (the same sequence number), each
+     * copied outside the frame lock (Q18 (a)). Null when none came, the capturer was released or a recording feeds the encoder. Call it
+     * without holding the frame lock (it waits and copies outside it), read or keep the copy, then call
+     * {@link #afterFrameRead(ScreenCaptureFrames.Captured, boolean)}.
+     * zh-CN: 一次截图返回的帧 (docs/screen-capture/ROADMAP.md P7, P8, 见 {@link ScreenCaptureFrames}), 以归调用方所有的副本形式返回: ImageReader 里已排队的帧,
+     * 否则短宽限内到来的帧, 再否则最新一帧 (静止画面不合成新帧); 没有最新一帧时 (首次截图, 或因转屏, 刷新, 录屏或帧槽空闲而作废) 在预算内等新帧.
+     * {@code owner} 是参与者 (其租约, 不经会话时为 null): 参与者还没拿到过最新一帧时立即返回它, 因此同时截图的参与者得到同一帧 (同一帧序号), 各自在帧锁之外复制
+     * (Q18 (a)). 没有帧, 采集器已释放或录制正在向编码器供图时返回 null. 调用时不要持有帧锁 (它在帧锁之外等待与复制), 读取或保留副本, 然后调用
+     * {@link #afterFrameRead(ScreenCaptureFrames.Captured, boolean)}.
      */
     @Nullable
-    public Image capture() {
-        if (mRecordingSurface) throw new IllegalStateException("Stop screen recording before capturing an image.");
-        if (mReleased) {
+    public ScreenCaptureFrames.Captured<Bitmap> captureFrame(@Nullable Object owner) {
+        if (mReleased || mRecordingSurface) {
             return null;
         }
 
@@ -557,45 +670,37 @@ public class ScreenCapturer {
             throw new IllegalStateException("capture() is not available in async mode");
         }
 
-        // For AUTO mode, do a best-effort self-check before acquiring the frame.
-        // zh-CN: AUTO 模式下, 在取帧之前做一次尽力自检, 发现画布尺寸不匹配则主动刷新 VirtualDisplay.
-        if (mOrientation == ORIENTATION_AUTO) {
-            refreshDetectedOrientation();
-
-            int expectedWidth = getExpectedWidthByDetectedOrientation();
-            int expectedHeight = getExpectedHeightByDetectedOrientation();
-
-            // ImageReader size represents the "canvas" size of VirtualDisplay.
-            // zh-CN: ImageReader 尺寸代表 VirtualDisplay 的 "画布" 尺寸.
-            if (mImageReader != null
-                && (mImageReader.getWidth() != expectedWidth || mImageReader.getHeight() != expectedHeight)) {
-                refreshVirtualDisplayTimed(mDetectedOrientation);
-                mShouldRefreshVirtualDisplayOnNextCapture = false;
-            }
-        }
-
-        if (mShouldRefreshVirtualDisplayOnNextCapture) {
-            mShouldRefreshVirtualDisplayOnNextCapture = false;
-            refreshVirtualDisplayTimed(mDetectedOrientation);
-        }
-
         // Heal early in every orientation mode, skip frames of the size before a turn and never answer a frame older than the probe
-        // allows (T18): see ScreenCaptureFrames. Refreshing reuses the VirtualDisplay: Android 14+ rejects a second one on the same
-        // projection.
-        // zh-CN: 在所有方向模式下尽早自愈, 跳过转屏之前尺寸的帧, 绝不返回超过探活时限的旧帧 (T18): 见 ScreenCaptureFrames. 刷新时复用 VirtualDisplay:
-        // Android 14+ 拒绝在同一投影上创建第二个.
-        return mFrames.capture();
+        // allows (T18): see ScreenCaptureFrames; the orientation checks run first (FramePipeline.prepare). Refreshing reuses the
+        // VirtualDisplay: Android 14+ rejects a second one on the same projection.
+        // zh-CN: 在所有方向模式下尽早自愈, 跳过转屏之前尺寸的帧, 绝不返回超过探活时限的旧帧 (T18): 见 ScreenCaptureFrames; 先做方向检查 (FramePipeline.prepare).
+        // 刷新时复用 VirtualDisplay: Android 14+ 拒绝在同一投影上创建第二个.
+        return mFrames.capture(owner);
     }
 
     /**
-     * Runs after the frame of {@link #capture()} has been read, under the same frame lock: {@code accepted} false (the reader refused the
-     * frame) voids the cached frame, otherwise the display is probed when the frame was old (T18). No-op in asynchronous mode.
-     * zh-CN: 在 {@link #capture()} 的帧读取完毕后于同一帧锁内运行: {@code accepted} 为 false (读取方拒绝了该帧) 时作废缓存帧, 否则在该帧较旧时探活显示 (T18).
+     * Runs after the copy of {@link #captureFrame(Object)} has been read: {@code accepted} false (the reader refused the frame) voids the
+     * cached frame, otherwise the display is probed when the frame was old (T18). No-op in asynchronous mode.
+     * zh-CN: 在 {@link #captureFrame(Object)} 的副本读取完毕后运行: {@code accepted} 为 false (读取方拒绝了该帧) 时作废缓存帧, 否则在该帧较旧时探活显示 (T18).
      * 异步模式下不做任何事.
      */
-    public void afterFrameRead(boolean accepted) {
+    public void afterFrameRead(@NonNull ScreenCaptureFrames.Captured<Bitmap> captured, boolean accepted) {
         if (mOptions.isAsync || mReleased) return;
-        mFrames.afterRead(accepted);
+        mFrames.afterRead(captured, accepted);
+    }
+
+    /**
+     * One frame as a Bitmap the caller owns (see {@link #captureFrame(Object)}), for a capturer used without a shared session; null when none
+     * came or the capturer was released.
+     * zh-CN: 以归调用方所有的 Bitmap 返回一帧 (见 {@link #captureFrame(Object)}), 供不经共享会话使用的采集器; 没有帧或采集器已释放时返回 null.
+     */
+    @Nullable
+    public Bitmap capture() {
+        if (mRecordingSurface) throw new IllegalStateException("Stop screen recording before capturing an image.");
+        ScreenCaptureFrames.Captured<Bitmap> captured = captureFrame(null);
+        if (captured == null) return null;
+        afterFrameRead(captured, true);
+        return captured.getCopy();
     }
 
     // A refresh of the display inside capture(), timed as "heal" by the segment timing (docs/screen-capture/ROADMAP.md P6.1, off by
@@ -644,10 +749,16 @@ public class ScreenCapturer {
                 mVirtualDisplay.setSurface(surface);
             }
         }
+        // Captures waiting for a frame of the reader answer null now (participants read the recording, T7).
+        // zh-CN: 正在等 ImageReader 帧的截图随即返回 null (参与者改读录制画面, T7).
+        signalFrames();
     }
 
     public void restoreCaptureSurface() {
         synchronized (mFrameLock) {
+            // The reader is replaced below: no participant may copy one of its frames (see refreshVirtualDisplay).
+            // zh-CN: 下面会替换 ImageReader: 不得有参与者在复制它的帧 (见 refreshVirtualDisplay).
+            if (!mOptions.isAsync) mFrames.drain();
             synchronized (this) {
                 if (!mRecordingSurface) return;
                 mRecordingSurface = false;
@@ -804,12 +915,15 @@ public class ScreenCapturer {
             mEventBusRegistered = false;
         }
 
-        // A capture in progress stops waiting now that mReleased is set; a frame being read is copied first.
-        // zh-CN: mReleased 已设置, 进行中的截图随即停止等待; 正在读取的帧先完成复制.
-        synchronized (mImageAvailableLock) {
-            mImageAvailableLock.notifyAll();
-        }
+        // A capture in progress stops waiting now that mReleased is set; the frames participants copy outside the frame lock are copied
+        // first (drain), so that closing the display, the reader and the frame frees no buffer that is being read (ScreenCaptureFrames,
+        // P8, appendix B Q4 (a)).
+        // zh-CN: mReleased 已设置, 进行中的截图随即停止等待; 参与者在帧锁之外复制的帧先完成复制 (drain), 因此关闭显示, ImageReader 与帧时不会释放正在被读取的缓冲区
+        // (ScreenCaptureFrames, P8, 附录 B Q4 (a)).
+        signalFrames();
+        mImageCallbackHandler.removeCallbacks(mIdleCheck);
         synchronized (mFrameLock) {
+            mFrames.drain();
             final Image cachedFrame = mFrames.takeSlot();
             if (virtualDisplay != null) {
                 releaseStep("virtual display", virtualDisplay::release);

@@ -3,6 +3,7 @@ package org.autojs.autojs.runtime.memory
 import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.broadcast.Broadcast
 import org.autojs.autojs.core.console.ConsoleImpl
+import org.autojs.autojs.core.image.capture.ScreenCaptureFrames
 import org.autojs.autojs.core.image.capture.ScreenCaptureSessions
 import org.autojs.autojs.core.looper.LooperHelper
 import org.autojs.autojs.core.plugin.bun.BunRuntimePluginClient
@@ -51,6 +52,9 @@ object StaticRegistries {
         counts["ScreenCaptureSessions.sessions"] = ScreenCaptureSessions.sessionCount()
         counts["ScreenCaptureSessions.leases"] = ScreenCaptureSessions.leaseCount()
         counts["ScreenCaptureSessions.pending"] = ScreenCaptureSessions.pendingCount()
+        // The frames held open by the frame slots (docs/screen-capture/ROADMAP.md T22): closed with the session, or after an idle slot.
+        // zh-CN: 帧槽保持打开的帧 (docs/screen-capture/ROADMAP.md T22): 随会话关闭, 或在帧槽空闲后关闭.
+        counts["ScreenCaptureFrames.frames"] = ScreenCaptureFrames.frameCount()
         return counts
     }
 

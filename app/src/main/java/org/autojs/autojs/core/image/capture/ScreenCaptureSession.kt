@@ -3,7 +3,6 @@ package org.autojs.autojs.core.image.capture
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.media.Image
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -59,9 +58,11 @@ class ScreenCaptureSession internal constructor(
             get() = false
 
         /**
-         * The lock under which frames are captured and read; the capturer takes it before closing its buffers (a stop of the projection
-         * must not free a frame that is being copied).
-         * zh-CN: 截取与读取帧时持有的锁; 采集器关闭其缓冲区之前获取它 (投影停止时不得释放正在被复制的帧).
+         * The frame lock of the capturer: it guards acquiring, copying and closing frames and switching the surface of the display, never
+         * a wait for a frame (P8, T21); the capturer takes it before closing its buffers (a stop of the projection must not free a frame
+         * that is being copied, appendix B Q4 (a)).
+         * zh-CN: 采集器的帧锁: 保护取帧, 复制与关闭帧以及切换显示的 Surface, 从不覆盖等帧 (P8, T21); 采集器关闭其缓冲区之前获取它
+         * (投影停止时不得释放正在被复制的帧, 附录 B Q4 (a)).
          */
         val frameLock: Any
 
@@ -73,14 +74,6 @@ class ScreenCaptureSession internal constructor(
     }
 
     private val ended = AtomicBoolean(false)
-
-    // Serializes the captures of all participants: the capturer keeps the latest frame and closes it when a newer one replaces it or
-    // the cache is voided (P7), so a frame is read (copied into an ImageWrapper) before another participant captures (T4), and before
-    // the capturer closes its buffers on release or stop.
-    // zh-CN: 串行化全部参与者的截图: 采集器保留最新一帧, 在更新的帧替换它或缓存作废时关闭它 (P7), 因此一帧要在其他参与者截图之前读完 (复制进 ImageWrapper) (T4),
-    // 也要在采集器因释放或停止而关闭缓冲区之前读完.
-    private val captureLock: Any
-        get() = engine.frameLock
 
     /** Released after its last lease, or stopped by the system. zh-CN: 最后一个租约关闭后已释放, 或已被系统停止. */
     val isEnded: Boolean
@@ -116,38 +109,38 @@ class ScreenCaptureSession internal constructor(
         get() = engine.readyUptimeMillis
 
     /**
-     * Takes the latest frame (see [ScreenCapturer.capture]: a queued frame, else one within a short grace, else the latest one of a
-     * still screen) and hands it to [reader] while no other participant can capture; [reader] copies what it needs and must neither
-     * close nor keep the image (the capturer keeps it as the latest frame until a newer one replaces it). A null result of [reader]
-     * refuses the frame: the capturer voids it, and the next capture waits for a new one. Null when the session has ended or no frame
-     * came within the capturer's budget.
-     * zh-CN: 取最新一帧 (见 [ScreenCapturer.capture]: 已排队的帧, 否则短宽限内到来的帧, 再否则静止画面的最新一帧), 在其他参与者无法截图期间交给 [reader];
-     * [reader] 复制所需内容, 不得关闭也不得保留该图像 (采集器把它作为最新一帧保留, 直到被更新的帧替换). [reader] 返回 null 表示拒绝该帧: 采集器将其作废,
-     * 下一次截图等待新帧. 会话已结束或在采集器的预算内没有帧时返回 null.
+     * Captures a frame for [owner] (see [ScreenCapturer.captureFrame]: a queued frame, else the newest one when [owner] has not had it
+     * yet, else one within a short grace, else the latest one of a still screen; participants that capture at the same time get the same
+     * frame) and hands a copy of it to [reader]. The copy belongs
+     * to [reader], which reads it outside every lock of the session (P8, T21) and keeps it as its result or answers null; a null result
+     * refuses the frame: the copy is recycled, the capturer voids the frame, and the next capture waits for a new one. Null when the
+     * session has ended, a recording feeds the encoder or no frame came within the capturer's budget.
+     * zh-CN: 为 [owner] 截取一帧 (见 [ScreenCapturer.captureFrame]: 已排队的帧, 否则 [owner] 还没拿到过的最新一帧, 再否则短宽限内到来的帧, 再否则静止画面的
+     * 最新一帧; 同时截图的参与者得到同一帧),
+     * 把它的副本交给 [reader]. 副本归 [reader] 所有, 它在会话的任何锁之外读取副本 (P8, T21), 把副本作为结果保留或返回 null; 返回 null 表示拒绝该帧:
+     * 副本被回收, 采集器作废该帧, 下一次截图等待新帧. 会话已结束, 录制正在向编码器供图, 或在采集器的预算内没有帧时返回 null.
      */
-    fun <T> capture(reader: FrameReader<T>): T? {
-        // Segment timing (P6.1, off by default): the marks only read the clock, the lock covers what it covered before.
-        // zh-CN: 分段计时 (P6.1, 默认关闭): 计时点只读时钟, 锁的范围与之前相同.
-        val lockSince = ScreenCaptureTiming.mark()
-        return synchronized(captureLock) {
-            ScreenCaptureTiming.addLock(lockSince, timing)
-            if (isEnded) return null
-            val capturer = engine.capturer ?: return null
-            // While a recording feeds the encoder the ImageReader gets no frame; participants read [recordingFrame] instead (T7). The
-            // capturer switches its surface under this lock, so the state cannot change before capture() below.
-            // zh-CN: 录屏向编码器供图期间 ImageReader 没有新帧; 参与者改读 [recordingFrame] (T7). 采集器在本锁内切换 Surface, 因此下面的 capture() 之前状态不会改变.
-            if (capturer.isRecording) return null
-            val image = capturer.capture() ?: return null
-            val readSince = ScreenCaptureTiming.mark()
-            var result: T? = null
-            try {
-                result = reader.read(image)
-            } finally {
-                ScreenCaptureTiming.addRead(readSince)
-                capturer.afterFrameRead(result != null)
-            }
-            result
+    fun <T> capture(reader: FrameReader<T>, owner: Any? = null): T? {
+        if (isEnded) return null
+        val capturer = engine.capturer ?: return null
+        // While a recording feeds the encoder the ImageReader gets no frame; participants read [recordingFrame] instead (T7). The
+        // capturer checks it again under its frame lock, under which the surface switches.
+        // zh-CN: 录屏向编码器供图期间 ImageReader 没有新帧; 参与者改读 [recordingFrame] (T7). 采集器在其帧锁内再次检查 (Surface 在该锁内切换).
+        if (capturer.isRecording) return null
+        // Segment timing (P6.1, off by default): the marks only read the clock and never change what a lock covers.
+        // zh-CN: 分段计时 (P6.1, 默认关闭): 计时点只读时钟, 从不改变锁的范围.
+        ScreenCaptureTiming.attempt(timing)
+        val captured = capturer.captureFrame(owner) ?: return null
+        val wrapSince = ScreenCaptureTiming.mark()
+        var result: T? = null
+        try {
+            result = reader.read(captured.copy)
+        } finally {
+            ScreenCaptureTiming.addWrap(wrapSince)
+            if (result == null) captured.copy.recycle()
+            capturer.afterFrameRead(captured, result != null)
         }
+        return result
     }
 
     /**
@@ -224,11 +217,12 @@ class ScreenCaptureSession internal constructor(
     }
 
     /**
-     * Reads one frame under the capture lock of the session, without closing or keeping it; null refuses the frame (see [capture]).
-     * zh-CN: 在会话的截图锁内读取一帧, 不关闭也不保留它; 返回 null 表示拒绝该帧 (见 [capture]).
+     * Reads the copy of one frame, which it owns, outside the locks of the session: keeps it in its result, or answers null to refuse
+     * the frame (the session recycles the copy then, see [capture]).
+     * zh-CN: 在会话的锁之外读取一帧的副本 (副本归它所有): 把副本保留在结果中, 或返回 null 拒绝该帧 (此时由会话回收副本, 见 [capture]).
      */
     fun interface FrameReader<T> {
-        fun read(image: Image): T
+        fun read(frame: Bitmap): T
     }
 
     internal fun setOnStoppedListener(listener: Runnable) = engine.setOnStoppedListener(listener)
