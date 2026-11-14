@@ -3,6 +3,7 @@ package org.autojs.autojs.core.debug
 import android.os.Looper
 import org.autojs.autojs.core.looper.TimerThread
 import org.autojs.autojs.core.plugin.concurrentSnapshot
+import org.autojs.autojs.engine.NodePluginJavaScriptEngine
 import org.autojs.autojs.engine.RhinoJavaScriptEngine
 import org.autojs.autojs.engine.ScriptEngineService
 import org.autojs.autojs.execution.ExecutionConfig
@@ -428,7 +429,7 @@ class DebugCore internal constructor(private val host: DebugHost) {
                 return
             }
             if (!isEnabled) return
-            val engine = execution.engine as? RhinoJavaScriptEngine ?: return
+            val engine = debuggableEngineOf(execution) ?: return
             if (engine.debugTarget != null || engine.isDestroyed) return
             val target = DebugTarget(
                 core = this@DebugCore,
@@ -451,7 +452,7 @@ class DebugCore internal constructor(private val host: DebugHost) {
                 unregister(target)
                 throw ScriptInterruptedException()
             }
-            val engine = execution.engine as? RhinoJavaScriptEngine
+            val engine = debuggableEngineOf(execution)
             if (target.isClosed || engine == null || engine.isDestroyed || engine.debugTarget != null) {
                 unregister(target)
                 return
@@ -466,7 +467,7 @@ class DebugCore internal constructor(private val host: DebugHost) {
         override fun onSuccess(execution: ScriptExecution, result: Any?) = Unit
 
         override fun onException(execution: ScriptExecution, e: Throwable) {
-            (execution.engine as? RhinoJavaScriptEngine)?.debugTarget?.exitError = e
+            debuggableEngineOf(execution)?.debugTarget?.exitError = e
         }
 
     }
@@ -511,6 +512,20 @@ class DebugCore internal constructor(private val host: DebugHost) {
          * (P1.7, D19). zh-CN: 子脚本等待独立会话 (childSessions) 的时长, 之后并入父会话 (P1.7, D19).
          */
         const val CHILD_HOLD_TIMEOUT_MS = 30_000L
+
+        /**
+         * Whether an engine of [type] runs its script on Rhino, where the core debugs it: the Node.js plugin engine, a subclass
+         * of the Rhino engine that runs only its prelude there, is left out, since its scripts are debugged over the Node
+         * inspector (3-Probe P2.6, Q79).
+         * zh-CN: [type] 引擎是否在 Rhino 上运行脚本 (核心在此调试它): Node.js 插件引擎是 Rhino 引擎的子类, 只在 Rhino 上运行序幕, 其脚本经 Node
+         * Inspector 调试, 因此排除 (3-Probe P2.6, Q79).
+         */
+        @JvmStatic
+        internal fun isDebuggableEngine(type: Class<*>): Boolean =
+            RhinoJavaScriptEngine::class.java.isAssignableFrom(type) && !NodePluginJavaScriptEngine::class.java.isAssignableFrom(type)
+
+        private fun debuggableEngineOf(execution: ScriptExecution): RhinoJavaScriptEngine? =
+            (execution.engine as? RhinoJavaScriptEngine)?.takeIf { isDebuggableEngine(it.javaClass) }
 
         /**
          * Marks [config] as the config of a child script started by [engine] (`engines.execScript` / `execScriptFile`, P1.7,
