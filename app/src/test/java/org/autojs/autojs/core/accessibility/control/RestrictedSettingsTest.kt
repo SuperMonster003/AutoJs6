@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RestrictedSettingsTest {
@@ -85,11 +86,13 @@ class RestrictedSettingsTest {
     }
 
     @Test
-    fun aRestrictingUidModeWins() {
+    fun anExplicitUidModeWinsIncludingAllowAndForeground() {
         val output = "Uid mode: ACCESS_RESTRICTED_SETTINGS: ignore\nACCESS_RESTRICTED_SETTINGS: allow; time=+5s ago\n"
         assertEquals(OpState(OpMode.IGNORE, explicit = true), RestrictedSettings.parseOpState(output))
         val allowedUid = "Uid mode: ACCESS_RESTRICTED_SETTINGS: allow\nACCESS_RESTRICTED_SETTINGS: deny\n"
-        assertEquals(OpState(OpMode.DENY, explicit = true), RestrictedSettings.parseOpState(allowedUid))
+        assertEquals(OpState(OpMode.ALLOW, explicit = true), RestrictedSettings.parseOpState(allowedUid))
+        assertEquals(OpState(OpMode.FOREGROUND, explicit = true), RestrictedSettings.parseOpState(
+            "Uid mode: ACCESS_RESTRICTED_SETTINGS: foreground\nACCESS_RESTRICTED_SETTINGS: deny\n"))
         assertEquals(OpState(OpMode.ALLOW, explicit = true), RestrictedSettings.parseOpState("Uid mode: ACCESS_RESTRICTED_SETTINGS: allow\n"))
     }
 
@@ -105,12 +108,12 @@ class RestrictedSettingsTest {
     }
 
     @Test
-    fun allowIsFreeAndDenyOrIgnoreRestricted() {
+    fun allowIsFreeAndModernGuardedModesNeedEcmConfirmation() {
         for (sdk in listOf(33, 34, 35, 36)) {
             for (source in listOf(null, RestrictedSettings.PACKAGE_SOURCE_OTHER, RestrictedSettings.PACKAGE_SOURCE_LOCAL_FILE)) {
                 assertEquals(false, RestrictedSettings.isRestricted(sdk, OpState(OpMode.ALLOW, explicit = true), source))
-                assertEquals(true, RestrictedSettings.isRestricted(sdk, OpState(OpMode.DENY, explicit = true), source))
-                assertEquals(true, RestrictedSettings.isRestricted(sdk, OpState(OpMode.IGNORE, explicit = true), source))
+                assertEquals(if (sdk < 35) true else null, RestrictedSettings.isRestricted(sdk, OpState(OpMode.DENY, explicit = true), source))
+                assertEquals(if (sdk < 35) true else null, RestrictedSettings.isRestricted(sdk, OpState(OpMode.IGNORE, explicit = true), source))
                 assertNull(RestrictedSettings.isRestricted(sdk, OpState(OpMode.FOREGROUND, explicit = true), source))
             }
         }
@@ -124,16 +127,14 @@ class RestrictedSettingsTest {
         assertEquals(false, RestrictedSettings.isRestricted(33, OpState(OpMode.DEFAULT, explicit = false), null))
     }
 
-    // API 36: default leaves it to the install source; source 1 after an adb install is free, source 3 after a sideload restricted.
+    // ECM also considers installer trust and allowlists, which the source tag does not describe.
     @Test
-    fun fromAndroid15TheDefaultModeFollowsTheInstallSource() {
+    fun fromAndroid15DefaultRequiresAnActualEcmAnswer() {
         for (explicit in listOf(true, false)) {
             val state = OpState(OpMode.DEFAULT, explicit)
-            assertEquals(false, RestrictedSettings.isRestricted(36, state, RestrictedSettings.PACKAGE_SOURCE_OTHER))
-            assertEquals(false, RestrictedSettings.isRestricted(35, state, RestrictedSettings.PACKAGE_SOURCE_UNSPECIFIED))
-            assertEquals(false, RestrictedSettings.isRestricted(36, state, RestrictedSettings.PACKAGE_SOURCE_STORE))
-            assertEquals(true, RestrictedSettings.isRestricted(36, state, RestrictedSettings.PACKAGE_SOURCE_LOCAL_FILE))
-            assertEquals(true, RestrictedSettings.isRestricted(37, state, RestrictedSettings.PACKAGE_SOURCE_DOWNLOADED_FILE))
+            for (sdk in 35..37) for (source in 0..4) {
+                assertNull(RestrictedSettings.isRestricted(sdk, state, source))
+            }
             assertNull(RestrictedSettings.isRestricted(36, state, null))
         }
     }
@@ -160,7 +161,7 @@ class RestrictedSettingsTest {
     @Test
     fun probeGivesUpWithoutADecision() {
         val free = FakeShell { Output("No operations.\nDefault mode: default\n", "") }
-        assertFalse(RestrictedSettings.probe(36, pkg, RestrictedSettings.PACKAGE_SOURCE_OTHER, listOf(Channel(ChannelKind.SHIZUKU, free)))!!.restricted)
+        assertNull(RestrictedSettings.probe(36, pkg, RestrictedSettings.PACKAGE_SOURCE_OTHER, listOf(Channel(ChannelKind.SHIZUKU, free))))
         assertNull(RestrictedSettings.probe(36, pkg, null, listOf(Channel(ChannelKind.SHIZUKU, free))))
         assertNull(RestrictedSettings.probe(32, pkg, null, listOf(Channel(ChannelKind.SHIZUKU, free))))
         assertNull(RestrictedSettings.probe(33, pkg, null, emptyList()))
@@ -197,6 +198,93 @@ class RestrictedSettingsTest {
         assertEquals(UnlockResult.Failed("su: not found"), RestrictedSettings.unlock(33, pkg, null, Channel(ChannelKind.ROOT, unreadable)))
         val throwing = FakeShell { throw IllegalStateException("binder died") }
         assertEquals(UnlockResult.Failed("binder died"), RestrictedSettings.unlock(33, pkg, null, Channel(ChannelKind.SHIZUKU, throwing)))
+    }
+
+    @Test fun automaticCheckOnlyWritesAfterAConfirmedRestrictionAndReadsBackTheSameUser() {
+        var mode = "deny"
+        val shell = FakeShell { command ->
+            if (command.startsWith("cmd appops set ")) { mode = "allow"; Output("", "") }
+            else Output("ACCESS_RESTRICTED_SETTINGS: $mode", "")
+        }
+        val channels = listOf(Channel(ChannelKind.SHIZUKU, shell))
+        val result = RestrictedSettings.checkAndUnlock(33, pkg, null, channels, 10)
+        assertTrue(result.unlocked)
+        assertFalse(result.probe!!.restricted)
+        assertEquals(listOf("cmd appops get --user 10 $pkg ACCESS_RESTRICTED_SETTINGS",
+            "cmd appops set --user 10 $pkg ACCESS_RESTRICTED_SETTINGS allow",
+            "cmd appops get --user 10 $pkg ACCESS_RESTRICTED_SETTINGS"), shell.commands)
+        shell.commands.clear()
+        assertFalse(RestrictedSettings.checkAndUnlock(33, pkg, null, channels, 10).unlocked)
+        assertEquals(1, shell.commands.size)
+    }
+
+    @Test fun unavailableOrAmbiguousStateDoesNotTriggerAnAutomaticWrite() {
+        for (output in listOf("", "Security exception", "No operations.\nDefault mode: default", "ACCESS_RESTRICTED_SETTINGS: foreground")) {
+            val shell = FakeShell { Output(output, "") }
+            val result = RestrictedSettings.checkAndUnlock(36, pkg, RestrictedSettings.PACKAGE_SOURCE_LOCAL_FILE, listOf(Channel(ChannelKind.ROOT, shell)))
+            assertNull(result.probe)
+            assertFalse(result.unlocked)
+            assertTrue(shell.commands.none { it.startsWith("cmd appops set ") })
+        }
+        val never = FakeShell { error("Unsupported Android version") }
+        assertNull(RestrictedSettings.checkAndUnlock(32, pkg, null, listOf(Channel(ChannelKind.ROOT, never))).probe)
+    }
+
+    @Test fun failedShizukuWriteFallsBackToAFreshRootRead() {
+        val shizuku = FakeShell { Output("ACCESS_RESTRICTED_SETTINGS: deny", "permission denied") }
+        var mode = "deny"
+        val root = FakeShell { command ->
+            if (command.startsWith("cmd appops set ")) { mode = "allow"; Output("", "") }
+            else Output("ACCESS_RESTRICTED_SETTINGS: $mode", "")
+        }
+        val result = RestrictedSettings.checkAndUnlock(33, pkg, null,
+            listOf(Channel(ChannelKind.SHIZUKU, shizuku), Channel(ChannelKind.ROOT, root)))
+        assertTrue(result.unlocked)
+        assertEquals(ChannelKind.ROOT, result.probe!!.channel.kind)
+        assertTrue(root.commands.first().startsWith("cmd appops get "))
+    }
+
+    @Test fun failedWritesKeepOnlyARestrictionThatCanStillBeConfirmed() {
+        val denied = FakeShell { Output("ACCESS_RESTRICTED_SETTINGS: deny", "") }
+        val result = RestrictedSettings.checkAndUnlock(33, pkg, null, listOf(Channel(ChannelKind.ROOT, denied)))
+        assertFalse(result.unlocked)
+        assertTrue(result.probe!!.restricted)
+        var readable = true
+        val lost = FakeShell { command ->
+            if (command.startsWith("cmd appops set ")) readable = false
+            Output(if (readable) "ACCESS_RESTRICTED_SETTINGS: deny" else "", "")
+        }
+        assertNull(RestrictedSettings.checkAndUnlock(33, pkg, null, listOf(Channel(ChannelKind.ROOT, lost))).probe)
+    }
+
+    @Test fun ecmAnswerRatherThanSourceTagDecidesAndAnUnknownChannelDoesNotHideTheNext() {
+        val defaults = FakeShell { Output("No operations.\nDefault mode: default", "") }
+        val noAnswer = Channel(ChannelKind.SHIZUKU, defaults)
+        for (restricted in listOf(false, true)) {
+            val known = Channel(ChannelKind.ROOT, defaults, queryEcm = { restricted })
+            assertEquals(restricted, RestrictedSettings.probe(36, pkg, RestrictedSettings.PACKAGE_SOURCE_OTHER, listOf(noAnswer, known))!!.restricted)
+        }
+    }
+
+    @Test fun ecmAllowlistCanExemptAPackageEvenWhenItsAppOpIsDenied() {
+        for (mode in listOf("deny", "ignore")) {
+            val shell = FakeShell { Output("ACCESS_RESTRICTED_SETTINGS: $mode", "") }
+            assertNull(RestrictedSettings.probe(36, pkg, null, listOf(Channel(ChannelKind.ROOT, shell))))
+            val exempt = Channel(ChannelKind.SHIZUKU, shell, queryEcm = { false })
+            assertFalse(RestrictedSettings.probe(36, pkg, null, listOf(exempt))!!.restricted)
+            val guarded = Channel(ChannelKind.ROOT, shell, queryEcm = { true })
+            assertTrue(RestrictedSettings.probe(36, pkg, null, listOf(guarded))!!.restricted)
+        }
+    }
+
+    @Test fun invalidTargetsAndInterruptedRequestsNeverWrite() {
+        assertThrows(IllegalArgumentException::class.java) { RestrictedSettings.allowCommand("org.test; id", 0) }
+        assertThrows(IllegalArgumentException::class.java) { RestrictedSettings.readCommand(pkg, -1) }
+        val never = FakeShell { error("Interrupted work must not execute commands") }
+        try {
+            Thread.currentThread().interrupt()
+            assertNull(RestrictedSettings.checkAndUnlock(33, pkg, null, listOf(Channel(ChannelKind.ROOT, never))).probe)
+        } finally { Thread.interrupted() }
     }
 
 }

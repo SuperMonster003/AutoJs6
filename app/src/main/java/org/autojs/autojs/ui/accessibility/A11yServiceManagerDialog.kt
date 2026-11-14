@@ -2,6 +2,7 @@ package org.autojs.autojs.ui.accessibility
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,10 +12,14 @@ import android.view.View
 import android.widget.ImageButton
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import com.afollestad.materialdialogs.MaterialDialog
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.accessibility.AccessibilityTool
@@ -74,6 +79,7 @@ class A11yServiceManagerDialog private constructor(
     private val context: Context,
     private val tool: AccessibilityTool,
     private val onServiceChanged: () -> Unit,
+    private val restrictionChecker: (Context, (RestrictedSettings.CheckResult) -> Unit) -> Disposable = A11yRestrictedSettingsGuide::checkAndUnlockAsync,
 ) {
 
     private enum class Action(@StringRes val titleRes: Int, @StringRes val summaryRes: Int?, @DrawableRes val iconRes: Int) {
@@ -144,9 +150,14 @@ class A11yServiceManagerDialog private constructor(
     // zh-CN: 对话框打开时与解除后在 worker 线程经 Shizuku / Root 读取 (P8.4); null: 未判定.
     @Volatile
     private var restrictedSettings: RestrictedSettings.Probe? = null
+    private var isRestrictionChecking = false
+    private val resumeListener = LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_RESUME) probeRestrictedSettings()
+    }
 
     private val settingsSection: ManagerSettingsSection
     private var permissionDialog: MaterialDialog? = null
+    private var restrictionGuide: MaterialDialog? = null
     private val dialog: MaterialDialog
 
     private val refreshTask = object : Runnable {
@@ -180,7 +191,7 @@ class A11yServiceManagerDialog private constructor(
         headerActions[Action.RESTART] = binding.controlRestart
         headerActions.forEach { (action, button) -> button.setOnClickListener { runAction(action) } }
 
-        binding.statusRefresh.setOnClickListener { refresh() }
+        binding.statusRefresh.setOnClickListener { probeRestrictedSettings(); refresh() }
         binding.statusLess.setOnClickListener { stepStatusLevel(-1) }
         binding.statusMore.setOnClickListener { stepStatusLevel(+1) }
         binding.controlLess.setOnClickListener { stepControlLevel(-1) }
@@ -243,25 +254,55 @@ class A11yServiceManagerDialog private constructor(
                     rootAvailable = false
                 }),
         )
+        (context as? LifecycleOwner)?.lifecycle?.addObserver(resumeListener)
         probeRestrictedSettings()
     }
 
-    private fun probeRestrictedSettings() {
-        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK || tool.hasService()) return
+    private fun probeRestrictedSettings(userInitiated: Boolean = false) {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK || !dialog.isShowing || isRestrictionChecking) return
+        isRestrictionChecking = true
+        statusRows[Field.RESTRICTED_SETTINGS]?.root?.isEnabled = false
+        val progress = if (userInitiated) MaterialDialog.Builder(context)
+            .content(R.string.text_a11y_restricted_settings_checking)
+            .progress(true, 0).cancelable(false).widgetThemeColor().showAdaptive() else null
+        if (progress != null) { permissionDialog?.dismiss(); permissionDialog = progress }
         disposables.add(
-            A11yRestrictedSettingsGuide.probeAsync(context) { probe ->
-                restrictedSettings = probe
-                if (dialog.isShowing) refresh()
+            restrictionChecker(context) { result ->
+                isRestrictionChecking = false
+                statusRows[Field.RESTRICTED_SETTINGS]?.root?.isEnabled = true
+                restrictedSettings = result.probe
+                if (result.probe?.restricted != true) statusRows[Field.RESTRICTED_SETTINGS]?.root?.visibility = View.GONE
+                progress?.dismiss()
+                if (dialog.isShowing) {
+                    refresh()
+                    if (result.probe?.restricted == false) {
+                        restrictionGuide?.dismiss()
+                        if (permissionDialog === restrictionGuide) permissionDialog = null
+                        restrictionGuide = null
+                    }
+                    when {
+                        result.unlocked -> ViewUtils.showToast(context, R.string.text_a11y_restricted_settings_auto_unlocked, true)
+                        userInitiated && result.probe?.restricted == false -> ViewUtils.showToast(context, R.string.text_a11y_restricted_settings_not_restricted, true)
+                        userInitiated && permissionDialog === progress -> {
+                            restrictionGuide = A11yRestrictedSettingsGuide.show(context)
+                            permissionDialog = restrictionGuide
+                        }
+                    }
+                }
             },
         )
     }
 
     private fun onDismissed() {
+        (context as? LifecycleOwner)?.lifecycle?.removeObserver(resumeListener)
+        isRestrictionChecking = false
         handler.removeCallbacksAndMessages(null)
         AccessibilityService.registry.removeListener(this)
         disposables.clear()
         settingsSection.dismiss()
         permissionDialog?.dismiss()
+        restrictionGuide?.dismiss()
+        restrictionGuide = null
     }
 
     // Collection reads windows / root node / service info over binder; keep it off the main thread and never overlap.
@@ -287,7 +328,7 @@ class A11yServiceManagerDialog private constructor(
         val present = report.entries.associateBy { it.field }
         statusRows.forEach { (field, row) ->
             val entry = present[field]
-            row.root.visibility = if (entry != null && statusLevel.shows(field)) View.VISIBLE else View.GONE
+            row.root.visibility = if (entry != null && showsStatus(field)) View.VISIBLE else View.GONE
             if (entry != null) row.value.text = entry.value
         }
         applyStatusTitle()
@@ -316,7 +357,7 @@ class A11yServiceManagerDialog private constructor(
         // zh-CN: 首份报告给出数值之前各行保持隐藏.
         val present = latestReport?.entries?.associateBy { it.field }.orEmpty()
         statusRows.forEach { (field, row) ->
-            row.root.visibility = if (field in present && statusLevel.shows(field)) View.VISIBLE else View.GONE
+            row.root.visibility = if (field in present && showsStatus(field)) View.VISIBLE else View.GONE
         }
         applyStatusTitle()
         setStepEnabled(binding.statusLess, statusLevel.ordinal > 0)
@@ -350,6 +391,12 @@ class A11yServiceManagerDialog private constructor(
         return A11yServiceManagerEntryItemBinding.inflate(inflater, binding.statusContainer, true).apply {
             name.setText(field.labelRes)
             reserveLines(this, field)
+            if (field == Field.RESTRICTED_SETTINGS) {
+                val warning = ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), context.getColor(R.color.dialog_button_warn), 4.5)
+                name.setTextColor(warning)
+                value.setTextColor(warning)
+                value.setTypeface(value.typeface, Typeface.BOLD)
+            }
             root.visibility = View.GONE
             root.setOnClickListener {
                 when (field) {
@@ -372,8 +419,7 @@ class A11yServiceManagerDialog private constructor(
                     }
                     Field.STABLE_MODE -> { showStableModeAdvice(); return@setOnClickListener }
                     Field.RESTRICTED_SETTINGS -> {
-                        permissionDialog?.dismiss()
-                        permissionDialog = A11yRestrictedSettingsGuide.show(context, restrictedSettings) { probeRestrictedSettings() }
+                        probeRestrictedSettings(userInitiated = true)
                         return@setOnClickListener
                     }
                     else -> Unit
@@ -384,6 +430,9 @@ class A11yServiceManagerDialog private constructor(
             }
         }
     }
+
+    // Keep a confirmed restriction visible even when the other status rows are collapsed.
+    private fun showsStatus(field: Field) = if (field == Field.RESTRICTED_SETTINGS) restrictedSettings?.restricted == true else statusLevel.shows(field)
 
     /**
      * Cap dynamic values without reserving blank lines for short states such as "Unbound".
@@ -570,6 +619,10 @@ class A11yServiceManagerDialog private constructor(
         fun show(context: Context, tool: AccessibilityTool, onServiceChanged: () -> Unit = {}): MaterialDialog {
             return A11yServiceManagerDialog(context, tool, onServiceChanged).dialog.showAdaptive()
         }
+
+        internal fun showWithRestrictionChecker(context: Context,
+            checker: (Context, (RestrictedSettings.CheckResult) -> Unit) -> Disposable): MaterialDialog =
+            A11yServiceManagerDialog(context, AccessibilityTool(context), {}, checker).dialog.showAdaptive()
 
     }
 

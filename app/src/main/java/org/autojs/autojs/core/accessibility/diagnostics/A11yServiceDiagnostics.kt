@@ -16,7 +16,6 @@ import org.autojs.autojs.core.accessibility.node.default
 import org.autojs.autojs.core.accessibility.node.release
 import org.autojs.autojs.core.accessibility.AccessibilityTool
 import org.autojs.autojs.core.accessibility.control.RestrictedSettings
-import org.autojs.autojs.core.accessibility.control.RestrictedSettings.Verdict
 import org.autojs.autojs.core.accessibility.registry.A11yServiceRegistry.State
 import org.autojs.autojs.core.pref.keys.A11yKeys
 import org.autojs.autojs.runtime.api.WrappedShizuku
@@ -85,9 +84,9 @@ class A11yServiceDiagnostics(private val context: Context, private val tool: Acc
      * Values that are expensive or asynchronous and therefore supplied by the caller:
      * root availability is probed once on a worker thread (it may spawn a shell), the self-check
      * result appears after the first self-check, the restricted settings state is read through Shizuku / Root when the
-     * manager opens (null: not decided, the install source is used instead).
+     * manager opens (null: not decided, no restriction row is shown).
      * zh-CN: 由调用方提供的昂贵或异步数值: root 可用性只在 worker 线程探测一次 (可能会起 shell), 自检结果在首次自检后出现,
-     * 受限设置状态在管理器打开时经 Shizuku / Root 读取 (null: 未判定, 改按安装来源推测).
+     * 受限设置状态在管理器打开时经 Shizuku / Root 读取 (null: 未判定, 不显示受限行).
      */
     data class Probes(val rootAvailable: Boolean?, val selfCheck: String?, val restrictedSettings: RestrictedSettings.Probe? = null)
 
@@ -132,9 +131,9 @@ class A11yServiceDiagnostics(private val context: Context, private val tool: Acc
         add(Field.SERVICE_STATUS, string(status.textRes))
         val serviceEnabled = tool.hasService()
         add(Field.SYSTEM_SETTINGS, enabledText(serviceEnabled))
-        // Only while the service is not enabled: a restriction no longer matters once it is (feedback-680 P8.2).
-        // zh-CN: 仅在服务未启用时列出: 服务启用后受限与否已无影响 (feedback-680 P8.2).
-        restrictedSettingsText(serviceEnabled, probes.restrictedSettings)?.let { add(Field.RESTRICTED_SETTINGS, it) }
+        // A service enabled through secure settings can still have a restricted system switch.
+        // zh-CN: 通过安全设置启用服务后, 系统开关仍可能受限; 只显示已确认的限制.
+        restrictedSettingsText(probes.restrictedSettings)?.let { add(Field.RESTRICTED_SETTINGS, it) }
         val instanceState = when (snapshot.state) {
             State.UNBOUND -> string(R.string.text_unbound)
             State.CONNECTED -> string(R.string.text_connected)
@@ -246,20 +245,8 @@ class A11yServiceDiagnostics(private val context: Context, private val tool: Acc
         return "${service.javaClass.simpleName}@${Integer.toHexString(System.identityHashCode(service))}"
     }
 
-    // A precise read (Shizuku / Root, P8.4) replaces the install source judgment. zh-CN: 精确读取 (Shizuku / Root, P8.4) 代替按安装来源推测.
-    private fun restrictedSettingsText(serviceEnabled: Boolean, probe: RestrictedSettings.Probe?): String? {
-        if (serviceEnabled) return null
-        if (probe != null) {
-            val res = if (probe.restricted) R.string.text_restricted_settings_value_confirmed else R.string.text_restricted_settings_value_cleared
-            return context.getString(res, probe.channel.kind.label)
-        }
-        return when (RestrictedSettings.assess(context)) {
-            Verdict.NOT_APPLICABLE -> null
-            Verdict.UNLIKELY -> string(R.string.text_restricted_settings_value_store)
-            Verdict.POSSIBLE -> string(R.string.text_restricted_settings_value_unknown)
-            Verdict.LIKELY -> string(R.string.text_restricted_settings_value_file)
-        }
-    }
+    private fun restrictedSettingsText(probe: RestrictedSettings.Probe?): String? =
+        if (probe?.restricted == true) string(R.string.text_restricted_settings_value_confirmed) else null
 
     private fun enabledText(enabled: Boolean) = string(if (enabled) R.string.text_enabled else R.string.text_disabled)
 

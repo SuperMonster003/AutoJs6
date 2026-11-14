@@ -106,9 +106,15 @@ object RestrictedSettings {
     /** Android 15, from which EnhancedConfirmationManager decides when the mode is default. zh-CN: Android 15 起, 模式为 default 时由 EnhancedConfirmationManager 决定. */
     const val ECM_SDK = 35
 
-    fun readCommand(packageName: String) = "cmd appops get $packageName $OP_NAME"
+    fun readCommand(packageName: String, userId: Int? = null) = "cmd appops get ${target(packageName, userId)} $OP_NAME"
 
-    fun allowCommand(packageName: String) = "cmd appops set $packageName $OP_NAME allow"
+    fun allowCommand(packageName: String, userId: Int? = null) = "cmd appops set ${target(packageName, userId)} $OP_NAME allow"
+
+    private fun target(packageName: String, userId: Int?): String {
+        require(packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")))
+        require(userId == null || userId >= 0)
+        return (userId?.let { "--user $it " } ?: "") + packageName
+    }
 
     /** A mode as `cmd appops` prints it. zh-CN: `cmd appops` 输出的模式名. */
     enum class OpMode(val text: String) {
@@ -133,8 +139,8 @@ object RestrictedSettings {
 
     /**
      * Parses the output of [readCommand]; null when it is not an app op listing (an error message, nothing, a mode name
-     * not known here). A restricting uid mode wins over the package mode.
-     * zh-CN: 解析 [readCommand] 的输出; 不是 appop 列表时 (错误信息, 空输出, 未知的模式名) 返回 null. 起限制作用的 uid 模式优先于包模式.
+     * not known here). An explicit UID mode wins over the package mode, including ALLOW.
+     * zh-CN: 解析 [readCommand] 的输出; 不是 appop 列表时 (错误信息, 空输出, 未知的模式名) 返回 null. 显式 UID 模式优先于包模式, 包括允许.
      */
     fun parseOpState(output: String?): OpState? {
         if (output.isNullOrBlank()) return null
@@ -142,8 +148,7 @@ object RestrictedSettings {
         if (lines.isNotEmpty()) {
             val modes = lines.map { (it.groupValues[1].isNotEmpty()) to (OpMode.of(it.groupValues[2]) ?: return null) }
             val uid = modes.firstOrNull { it.first }?.second
-            if (uid == OpMode.DENY || uid == OpMode.IGNORE) return OpState(uid, explicit = true)
-            return OpState(modes.firstOrNull { !it.first }?.second ?: uid ?: return null, explicit = true)
+            return OpState(uid ?: modes.firstOrNull { !it.first }?.second ?: return null, explicit = true)
         }
         if (!NO_OPERATIONS_LINE.containsMatchIn(output)) return null
         val defaultMode = DEFAULT_MODE_LINE.find(output)?.let { OpMode.of(it.groupValues[1]) ?: return null }
@@ -151,23 +156,22 @@ object RestrictedSettings {
     }
 
     /**
-     * Whether [state] holds the switch; null when it does not decide (foreground mode, or the default mode on Android 15+
-     * with an unknown install source). Observed on AVD API 33 and 36 (docs/feedback-680/evidence/p8.4-*.md): allow is
-     * free, deny / ignore are restricted; an explicit default is restricted on Android 13 / 14, while the default mode of
-     * the op there is allow; on Android 15+ the default mode leaves it to the install source (local or downloaded file:
-     * restricted).
-     * zh-CN: [state] 是否拦住开关; 无法判定时 (foreground 模式, 或 Android 15+ 上模式为 default 且安装来源未知) 返回 null.
-     * AVD API 33 与 36 上的实测 (docs/feedback-680/evidence/p8.4-*.md): allow 不受限, deny / ignore 受限; Android 13 / 14 上
-     * 显式的 default 受限, 而该 appop 的默认模式为 allow; Android 15+ 上模式为 default 时按安装来源判断 (本地文件或下载文件: 受限).
+     * Whether [state] holds the switch; null when it does not decide (foreground mode, or a non-allow mode on Android 15+
+     * without an ECM query). Observed on AVD API 33 and 36 (docs/feedback-680/evidence/p8.4-*.md): allow is
+     * free; on Android 13 / 14 deny, ignore and an explicit default are restricted, while the default mode of the op
+     * there is allow. On Android 15+ ECM also checks system allowlists before interpreting the app-op, so only allow
+     * can establish an unrestricted state without querying ECM.
+     * zh-CN: [state] 是否拦住开关; 无法判定时 (foreground 模式, 或 Android 15+ 上模式非 allow 而未查询 ECM) 返回 null.
+     * allow 不受限; Android 13 / 14 上 deny, ignore 与显式 default 受限. Android 15+ 的 ECM 先检查系统允许列表,
+     * 只有 allow 可以免查询确认为未受限, 其余模式需要 ECM 实际判定.
      */
     fun isRestricted(sdkInt: Int, state: OpState, packageSource: Int?): Boolean? = when (state.mode) {
         OpMode.ALLOW -> false
-        OpMode.DENY, OpMode.IGNORE -> true
+        OpMode.DENY, OpMode.IGNORE -> if (sdkInt < ECM_SDK) true else null
         OpMode.FOREGROUND -> null
         OpMode.DEFAULT -> when {
             sdkInt < ECM_SDK -> state.explicit
-            packageSource == null -> null
-            else -> packageSource == PACKAGE_SOURCE_LOCAL_FILE || packageSource == PACKAGE_SOURCE_DOWNLOADED_FILE
+            else -> null
         }
     }
 
@@ -182,7 +186,7 @@ object RestrictedSettings {
     enum class ChannelKind(val label: String) { SHIZUKU("Shizuku"), ROOT("Root") }
 
     /** A way to run commands as shell or root. zh-CN: 以 shell 或 root 身份执行命令的通道. */
-    class Channel(val kind: ChannelKind, val shell: Shell)
+    class Channel(val kind: ChannelKind, val shell: Shell, val queryEcm: (() -> Boolean?)? = null)
 
     /** The result of a precise read. zh-CN: 一次精确读取的结果. */
     data class Probe(val channel: Channel, val state: OpState, val restricted: Boolean)
@@ -192,11 +196,14 @@ object RestrictedSettings {
      * answers, or when the answer does not decide ([isRestricted]).
      * zh-CN: 依次经 [channels] 读取状态, 取第一个给出列表的通道; 低于 Android 13, 都没有给出列表, 或结果无法判定 ([isRestricted]) 时返回 null.
      */
-    fun probe(sdkInt: Int, packageName: String, packageSource: Int?, channels: List<Channel>): Probe? {
+    fun probe(sdkInt: Int, packageName: String, packageSource: Int?, channels: List<Channel>, userId: Int? = null): Probe? {
         if (sdkInt < MIN_SDK) return null
         for (channel in channels) {
-            val state = parseOpState(runCatching { channel.shell.run(readCommand(packageName)).stdout }.getOrNull()) ?: continue
-            val restricted = isRestricted(sdkInt, state, packageSource) ?: return null
+            if (Thread.currentThread().isInterrupted) return null
+            val state = parseOpState(runCatching { channel.shell.run(readCommand(packageName, userId)).stdout }.getOrNull()) ?: continue
+            val restricted = isRestricted(sdkInt, state, packageSource)
+                ?: if (sdkInt >= ECM_SDK && state.mode != OpMode.FOREGROUND) runCatching { channel.queryEcm?.invoke() }.getOrNull() else null
+            if (restricted == null) continue
             return Probe(channel, state, restricted)
         }
         return null
@@ -214,15 +221,38 @@ object RestrictedSettings {
      * success (the output of the set command alone is not trusted: through Shizuku any stderr makes the exit code 1).
      * zh-CN: 经 [channel] 把该 appop 设为 allow 并读回; 只有读回为不受限才算成功 (不单看设置命令的输出: 经 Shizuku 时只要有 stderr 退出码就是 1).
      */
-    fun unlock(sdkInt: Int, packageName: String, packageSource: Int?, channel: Channel): UnlockResult {
-        val set = runCatching { channel.shell.run(allowCommand(packageName)) }.getOrElse { return UnlockResult.Failed(it.message ?: it.toString()) }
-        val read = runCatching { channel.shell.run(readCommand(packageName)) }.getOrElse { return UnlockResult.Failed(it.message ?: it.toString()) }
+    fun unlock(sdkInt: Int, packageName: String, packageSource: Int?, channel: Channel, userId: Int? = null): UnlockResult {
+        if (sdkInt < MIN_SDK || Thread.currentThread().isInterrupted) return UnlockResult.Failed("Not applicable or cancelled")
+        val set = runCatching { channel.shell.run(allowCommand(packageName, userId)) }.getOrElse { return UnlockResult.Failed(it.message ?: it.toString()) }
+        val read = runCatching { channel.shell.run(readCommand(packageName, userId)) }.getOrElse { return UnlockResult.Failed(it.message ?: it.toString()) }
         val state = parseOpState(read.stdout)
             ?: return UnlockResult.Failed(listOf(set.stderr, read.stderr, read.stdout).firstNotNullOfOrNull { it?.trim()?.takeIf(String::isNotEmpty) } ?: "no output")
         return when (isRestricted(sdkInt, state, packageSource)) {
             false -> UnlockResult.Unlocked(state)
             else -> UnlockResult.Failed(set.stderr?.trim()?.takeIf(String::isNotEmpty) ?: "$OP_NAME: ${state.mode.text}")
         }
+    }
+
+    data class CheckResult(val probe: Probe?, val unlocked: Boolean = false)
+
+    /** Freshly checks each channel, modifies only a confirmed restriction, and verifies the write. */
+    fun checkAndUnlock(sdkInt: Int, packageName: String, packageSource: Int?, channels: List<Channel>, userId: Int? = null): CheckResult {
+        var confirmed: Probe? = null
+        for (channel in channels) {
+            if (Thread.currentThread().isInterrupted) break
+            val current = probe(sdkInt, packageName, packageSource, listOf(channel), userId) ?: continue
+            if (!current.restricted) return CheckResult(current)
+            confirmed = current
+            when (val result = unlock(sdkInt, packageName, packageSource, channel, userId)) {
+                is UnlockResult.Unlocked -> return CheckResult(Probe(channel, result.state, false), unlocked = true)
+                is UnlockResult.Failed -> {
+                    // A failed read-back must not leave a previously observed restriction looking current.
+                    confirmed = probe(sdkInt, packageName, packageSource, listOf(channel), userId)
+                    if (confirmed?.restricted == false) return CheckResult(confirmed)
+                }
+            }
+        }
+        return CheckResult(confirmed)
     }
 
 }

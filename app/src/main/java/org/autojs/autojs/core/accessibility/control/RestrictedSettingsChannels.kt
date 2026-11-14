@@ -2,6 +2,7 @@ package org.autojs.autojs.core.accessibility.control
 
 import android.content.Context
 import android.os.Build
+import android.os.Process
 import android.provider.Settings.Secure
 import android.util.Log
 import org.autojs.autojs.core.accessibility.AccessibilityTool
@@ -13,6 +14,10 @@ import org.autojs.autojs.core.accessibility.control.RestrictedSettings.UnlockRes
 import org.autojs.autojs.runtime.api.ProcessShell
 import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.util.RootUtils
+import rikka.shizuku.ShizukuBinderWrapper
+import rikka.shizuku.SystemServiceHelper
+import moe.shizuku.server.IShizukuService
+import rikka.shizuku.Shizuku
 
 /**
  * The shell channels of [RestrictedSettings] on this device (docs/feedback-680/ROADMAP.md P8.4): Shizuku when it is
@@ -27,29 +32,53 @@ import org.autojs.autojs.util.RootUtils
 object RestrictedSettingsChannels {
 
     private val TAG = RestrictedSettingsChannels::class.java.simpleName
+    private val operationLock = Any()
 
     /** The channels usable now, in preference order. zh-CN: 当前可用的通道, 按优先顺序. */
     fun available(context: Context): List<Channel> = buildList {
-        if (runCatching { WrappedShizuku.isOperational() }.getOrDefault(false)) add(shizuku(context))
-        if (runCatching { RootUtils.isRootAvailable() }.getOrDefault(false)) add(root())
+        // Shizuku.checkSelfPermission caches successful grants. Ask the server again so a revoked
+        // grant cannot be reused through an already bound user service.
+        if (runCatching { WrappedShizuku.isRunning() &&
+                IShizukuService.Stub.asInterface(Shizuku.getBinder())?.checkSelfPermission() == true }.getOrDefault(false)) add(shizuku(context))
+        if (runCatching { RootUtils.isRootAvailable() }.getOrDefault(false)) add(root(context))
     }
 
-    fun shizuku(context: Context) = Channel(ChannelKind.SHIZUKU) { command ->
-        WrappedShizuku.execCommand(context, command).let { Output(it.result, it.error) }
-    }
+    fun shizuku(context: Context) = Channel(ChannelKind.SHIZUKU,
+        shell = { command -> WrappedShizuku.execCommand(context, command).let { Output(it.result, it.error) } },
+        queryEcm = { queryEcmWithShizuku(context.packageName) })
 
-    fun root() = Channel(ChannelKind.ROOT) { command ->
-        ProcessShell.execCommand(command, true).let { Output(it.result, it.error) }
+    @JvmOverloads
+    fun root(context: Context? = null): Channel {
+        val app = context?.applicationContext
+        return Channel(ChannelKind.ROOT, shell = { command ->
+            ProcessShell.execCommand(command, true).let { Output(it.result, it.error) }
+        }, queryEcm = app?.let { ctx -> {
+            val command = RestrictedSettingsEcmProbe.command(ctx.applicationInfo.sourceDir, ctx.packageName, Process.myUid() / 100_000)
+            RestrictedSettingsEcmProbe.parse(ProcessShell.execCommand(command, true).result)
+        } })
     }
 
     /** [RestrictedSettings.probe] for this app on this device; null when no channel decides. zh-CN: 针对本机上的本应用的 [RestrictedSettings.probe]; 没有通道能判定时为 null. */
-    fun probe(context: Context): Probe? {
+    fun probe(context: Context): Probe? = synchronized(operationLock) {
         if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK) return null
-        return RestrictedSettings.probe(Build.VERSION.SDK_INT, context.packageName, RestrictedSettings.packageSourceOf(context), available(context))
+        RestrictedSettings.probe(Build.VERSION.SDK_INT, context.packageName, RestrictedSettings.packageSourceOf(context), available(context), Process.myUid() / 100_000)
     }
 
     fun unlock(context: Context, channel: Channel): UnlockResult {
-        return RestrictedSettings.unlock(Build.VERSION.SDK_INT, context.packageName, RestrictedSettings.packageSourceOf(context), channel)
+        return RestrictedSettings.unlock(Build.VERSION.SDK_INT, context.packageName, RestrictedSettings.packageSourceOf(context), channel, Process.myUid() / 100_000)
+    }
+
+    fun checkAndUnlock(context: Context): RestrictedSettings.CheckResult = synchronized(operationLock) {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK) return RestrictedSettings.CheckResult(null)
+        RestrictedSettings.checkAndUnlock(Build.VERSION.SDK_INT, context.packageName, RestrictedSettings.packageSourceOf(context), available(context), Process.myUid() / 100_000)
+    }
+
+    private fun queryEcmWithShizuku(packageName: String): Boolean? {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.ECM_SDK) return null
+        return runCatching {
+            val binder = SystemServiceHelper.getSystemService("ecm_enhanced_confirmation") ?: return null
+            RestrictedSettingsEcmProbe.query(ShizukuBinderWrapper(binder), packageName, Process.myUid() / 100_000)
+        }.onFailure { Log.d(TAG, "ECM restriction state is unavailable", it) }.getOrNull()
     }
 
     /**

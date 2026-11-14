@@ -7,13 +7,16 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import com.afollestad.materialdialogs.MaterialDialog
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.accessibility.AccessibilityTool
+import org.autojs.autojs.AbstractAutoJs
 import org.autojs.autojs.core.accessibility.control.RestrictedSettings
+import org.autojs.autojs.core.accessibility.control.RestrictedSettings.CheckResult
 import org.autojs.autojs.core.accessibility.control.RestrictedSettings.Probe
 import org.autojs.autojs.core.accessibility.control.RestrictedSettings.UnlockResult
 import org.autojs.autojs.core.accessibility.control.RestrictedSettingsChannels
@@ -29,22 +32,21 @@ import org.autojs.autojs.util.DocsUtils
 import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
+import org.autojs.autojs.util.RootUtils
 import org.autojs.autojs6.R
 import java.util.concurrent.TimeUnit
+import java.lang.ref.WeakReference
 
 /**
- * Guide for an accessibility switch held behind "restricted settings" (docs/feedback-680/ROADMAP.md P8.2). Opening the
- * accessibility settings while the service is not enabled arms the guide ([arm]); when an activity of this app resumes
- * afterwards and the service is still not enabled, the guide dialog is shown if a restriction is possible
- * ([RestrictedSettings.assess]), at most once per restriction period ([MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD]).
- * A normal app cannot read the restriction itself, so this is a weak judgment by design (p8-reproduce.md); when Shizuku
- * or Root can read it ([RestrictedSettingsChannels.probe], P8.4), that answer replaces the judgment, and the dialog then
- * offers to lift the restriction through the same channel and enable the service right away.
+ * Automatically checks and lifts this app's confirmed restriction when its UI resumes. Repeated resumes with the
+ * same installation and authorization state do not repeatedly request Root. The manager can always request a fresh
+ * check. After a return from system settings, a confirmed restriction that could not be cleared can show manual
+ * guidance once per installation period. Unknown state is not diagnosed from the installation source.
+ * Automatic checks change only the app-op. The older explicit-probe dialog entry remains available to its callers.
  *
- * zh-CN: 无障碍开关被 "受限设置" 拦住时的引导 (docs/feedback-680/ROADMAP.md P8.2). 在服务未启用时打开无障碍设置会布置引导 ([arm]);
- * 之后本应用的某个页面恢复到前台且服务仍未启用时, 若可能受限 ([RestrictedSettings.assess]) 则显示引导对话框,
- * 每个受限期最多一次 ([MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD]). 普通应用读不到受限状态本身, 因此这是有意的弱判断 (p8-reproduce.md);
- * Shizuku 或 Root 能读到时 ([RestrictedSettingsChannels.probe], P8.4) 以其结果代替推测, 对话框随之提供经同一通道解除限制并立即启用服务的按钮.
+ * zh-CN: 页面恢复时自动检查并解除本应用已确认的限制. 安装与授权状态相同时不因页面切换反复请求 Root, 管理器仍可随时重新检查.
+ * 从系统设置返回后, 仅对已确认且未能解除的限制显示手动引导, 每个安装期最多一次. 未知状态不按安装来源确诊.
+ * 自动流程只修改受限设置; 原有明确传入探测结果的对话框入口仍保留供调用方使用.
  */
 object A11yRestrictedSettingsGuide {
 
@@ -62,13 +64,16 @@ object A11yRestrictedSettingsGuide {
 
     private const val DOCS_URL_SUFFIX = "automator.html#automator_restricted_settings"
 
-    // A precise read slower than this (binding the Shizuku user service, waiting for a root prompt) falls back to the
-    // install source judgment.
-    // zh-CN: 精确读取慢于此时长 (绑定 Shizuku 用户服务, 等待 Root 弹窗) 时回退到按安装来源推测.
+    // A slower precise read returns unknown to its caller.
+    // zh-CN: 精确读取超时后向调用方返回未知状态.
     private const val PROBE_TIMEOUT_MILLIS = 5_000L
 
     @Volatile
     private var armedAt = 0L
+
+    // Main-thread state: do not repeat a refused root request on every activity resume.
+    private var automaticInFlight = false
+    private var lastAutomaticKey: String? = null
 
     /**
      * Called whenever the accessibility settings page is opened for the user; [serviceEnabled] is whether the service was
@@ -83,6 +88,13 @@ object A11yRestrictedSettingsGuide {
     /** Called from the app-wide activity lifecycle callbacks on the main thread. zh-CN: 由应用级的页面生命周期回调在主线程调用. */
     @JvmStatic
     fun onActivityResumed(activity: Activity) {
+        if (Build.VERSION.SDK_INT < RestrictedSettings.MIN_SDK) return
+        if (!AbstractAutoJs.isInrt && activity is AppCompatActivity) {
+            val owner = WeakReference(activity)
+            activity.window.decorView.postDelayed({ owner.get()?.let(::checkAutomatically) }, SHOW_DELAY_MILLIS)
+            // Shizuku may deliver its binder after the first resume; an unchanged key does no work.
+            activity.window.decorView.postDelayed({ owner.get()?.let(::checkAutomatically) }, 2_500L)
+        }
         val at = armedAt
         if (at == 0L) return
         val away = SystemClock.elapsedRealtime() - at
@@ -97,18 +109,65 @@ object A11yRestrictedSettingsGuide {
         val period = RestrictedSettings.periodOf(activity) ?: return
         val key = MiscStateKeys.A11Y_RESTRICTED_SETTINGS_GUIDE_PERIOD
         if (AccessibilityTool(activity).hasService() || key.get() == period) return
-        probeAsync(activity) { probe ->
-            if (!isUsable(activity)) return@probeAsync
+        // Packaged apps keep their existing opt-in guide; automatic permission changes are host-only.
+        if (AbstractAutoJs.isInrt) {
+            probeAsync(activity) { probe ->
+                if (!isUsable(activity)) return@probeAsync
+                if (!RestrictedSettings.shouldGuide(
+                        restricted = probe?.restricted ?: RestrictedSettings.assess(activity).mayBeRestricted,
+                        serviceEnabled = AccessibilityTool(activity).hasService(), period = period,
+                        shownForPeriod = key.get())) return@probeAsync
+                key.set(period)
+                show(activity, probe)
+            }
+            return
+        }
+        checkAndUnlockAsync(activity) { result ->
+            if (!isUsable(activity)) return@checkAndUnlockAsync
+            if (result.unlocked) {
+                ViewUtils.showToast(activity, R.string.text_a11y_restricted_settings_auto_unlocked, true)
+                return@checkAndUnlockAsync
+            }
             val shouldGuide = RestrictedSettings.shouldGuide(
-                restricted = probe?.restricted ?: RestrictedSettings.assess(activity).mayBeRestricted,
+                restricted = result.probe?.restricted == true,
                 serviceEnabled = AccessibilityTool(activity).hasService(),
                 period = period,
                 shownForPeriod = key.get(),
             )
-            if (!shouldGuide) return@probeAsync
+            if (!shouldGuide) return@checkAndUnlockAsync
             key.set(period)
-            show(activity, probe)
+            show(activity)
         }
+    }
+
+    private fun checkAutomatically(activity: AppCompatActivity) {
+        if (!isResumed(activity) || automaticInFlight) return
+        val key = "${RestrictedSettings.periodOf(activity)}:${WrappedShizuku.isRunning()}:${WrappedShizuku.hasPermission()}:${RootUtils.getRootMode().key}"
+        if (key == lastAutomaticKey) return
+        lastAutomaticKey = key
+        automaticInFlight = true
+        val owner = WeakReference(activity)
+        checkAndUnlockAsync(activity) { result ->
+            automaticInFlight = false
+            if (result.unlocked) owner.get()?.takeIf(::isResumed)?.let {
+                ViewUtils.showToast(it, R.string.text_a11y_restricted_settings_auto_unlocked, true)
+            }
+        }
+    }
+
+    private fun isResumed(activity: AppCompatActivity) = isUsable(activity) &&
+        activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+    /** A fresh permission check and verified app-op change; does not enable the accessibility service. */
+    @JvmStatic
+    fun checkAndUnlockAsync(context: Context, onResult: (CheckResult) -> Unit): Disposable {
+        val app = context.applicationContext
+        return Single.fromCallable { RestrictedSettingsChannels.checkAndUnlock(app) }
+            .subscribeOn(Schedulers.io())
+            .timeout(10_000L, TimeUnit.MILLISECONDS, Single.just(CheckResult(null)))
+            .onErrorReturn { Log.w(TAG, "Unable to lift restricted settings", it); CheckResult(null) }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe { onResult(it) }
     }
 
     /**
@@ -132,9 +191,9 @@ object A11yRestrictedSettingsGuide {
     /**
      * Shows the guide dialog unconditionally (also the target of the service manager row): with a [probe] that found the
      * switch restricted, the dialog offers to lift it through the same channel ([onUnlocked] runs once that is done);
-     * with a [probe] that found it free, a short note; without one, the guide judged from the install source.
+     * with a [probe] that found it free, a short note; without one, manual alternatives without a diagnosis.
      * zh-CN: 无条件显示引导对话框 (也供服务管理器的状态行使用): [probe] 判定开关受限时, 对话框提供经同一通道解除的按钮 (解除后调用
-     * [onUnlocked]); [probe] 判定未受限时显示简短说明; 没有 [probe] 时显示按安装来源推测的引导.
+     * [onUnlocked]); [probe] 判定未受限时显示简短说明; 没有 [probe] 时只提供手动方案, 不作诊断.
      */
     @JvmStatic
     @JvmOverloads

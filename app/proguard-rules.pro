@@ -144,3 +144,7 @@
 # Toaster
 
 -keep class com.hjq.toast.** {*;}
+# Launched by app_process for a read-only Root ECM query; its class and entry-point names are fixed.
+-keep class org.autojs.autojs.core.accessibility.control.RestrictedSettingsEcmProbe {
+    public static void main(java.lang.String[]);
+}
