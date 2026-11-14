@@ -108,14 +108,14 @@
 
 文件边界: `C/PluginInstaller.kt`, 新子包 `C/download/`, `C/PluginCenterCache.kt`, `C/PluginPackageVerifier.kt`, `C/PluginIndexRelease.kt` 与索引解析, `C/wizard/PluginInstallWizardInstaller.kt` (只改下载与删包处), `tools/plugin-center/`. 不碰 `PluginCenterFragment.kt` 与行布局 (P4 / P3 的范围).
 
-- [ ] P1.1 `PluginPackageStore` (T1, T2, T5): 目录结构, `meta.json` (URL, 包名, versionCode, 大小, ETag, Last-Modified, 完成时间, 最近使用时间, 来源, 上次安装未完成的原因), 命中判定, 原子改名, 单键互斥, 旧顶层文件清理. 验收: 单测覆盖 命中 / 大小不符 / 哈希不符即删 / 同键并发只下载一次 / 元数据损坏按未命中处理.
-- [ ] P1.2 断点续传 (T3, T4): `downloadOnce` 与 `downloadWithSystemManager` 落到仓库上; 自动重试改为续传. 验收: 单测用进程内 HTTP 服务覆盖 中断后只请求剩余字节 / 服务器答 200 时从头 / ETag 变化从头 / 416 / 续传后哈希不符自动整包重下一次且只一次; 进度回调从已有字节数起步.
-- [ ] P1.3 复用接入现有入口 (D12): `installFromUrl` 与向导下载先问仓库, 命中则跳过下载并显示 "校验中"; 向导不再 "装后必删", 安装成功由仓库删包, 失败或取消保留. 验收: 单测 + P1.7 场景 a.
-- [ ] P1.4 URL 安装的条件请求 (D13, T10). 验收: 单测覆盖 304 复用 / 200 重下 / 无验证头不复用也不续传.
-- [ ] P1.5 保留策略 (D3): 清理时机 (打开插件中心, 安装成功后, 索引刷新后, 索引同步任务里), 7 天 / 2 GiB / 被新版本取代 / `.part` 3 天; 正在下载或安装的 key 不删; `PluginCenterCache` 的下载统计与清理改走仓库. 验收: 单测注入时钟覆盖四条规则与驱逐顺序 (先预下载来源, 再最久未用), `PluginCenterCacheTest` 同步更新.
-- [ ] P1.6 签名比对 (T11): 解析索引 `signerSha256`, 预期与校验, 新问题类型及其 11 种语言文案; 核对索引缓存 JSON 的向后兼容. 验收: `PluginPackageVerifierTest` 新增 相符 / 不符 / 索引未提供 三例, `PluginIndexCacheJsonTest` 通过.
-- [ ] P1.7 设备工具与证据 (T16): 场景 a 下载完成后取消安装, 再点安装: 服务端 0 个 GET; b `/cut/` 中断后重试: 后续请求带 `Range` 且传输字节 = 剩余部分; c 把缓存文件改 1 字节: 检出, 删除并重新下载; d 命中校验耗时 (30 MB 与 250 MB 各一次, 回填附录 B). 验收: 四个场景 PASS, 证据入库.
-- [ ] P1.8 changelog v6.8.1 (10 种语言): 安装包复用与断点续传两条 (草稿见附录 C).
+- [x] P1.1 `PluginPackageStore` (T1, T2, T5): 目录结构, `meta.json` (URL, 包名, versionCode, 大小, ETag, Last-Modified, 完成时间, 最近使用时间, 来源, 上次安装未完成的原因), 命中判定, 原子改名, 单键互斥, 旧顶层文件清理. 验收: 单测覆盖 命中 / 大小不符 / 哈希不符即删 / 同键并发只下载一次 / 元数据损坏按未命中处理. 完成 (pc-p1-store, 7027b7280): `C/download/PluginPackageStore.kt` + `PluginPackageKey` / `PluginPackageMeta`; 同键合并与进度扇出在 `PluginPackageFetcher` (每个调用方一个信箱, 慢的监听器不拖慢下载与哈希); 单测 `PluginPackageStoreTest` 10 例, `PluginPackageFetcherTest` 的并发 / 取消 / 慢监听器 3 例.
+- [x] P1.2 断点续传 (T3, T4): `downloadOnce` 与 `downloadWithSystemManager` 落到仓库上; 自动重试改为续传. 验收: 单测用进程内 HTTP 服务覆盖 中断后只请求剩余字节 / 服务器答 200 时从头 / ETag 变化从头 / 416 / 续传后哈希不符自动整包重下一次且只一次; 进度回调从已有字节数起步. 完成 (7027b7280): `PluginPackageFetcher` 续传 (`Range` + `If-Range`, 206 校验 `Content-Range` 与验证头), 系统下载管理器的结果导入仓库; GitHub 发布资产忽略 `If-Range`, 改由客户端比对 206 的强 ETag (附录 A Q1, 证据 `evidence/P1.2-github-release-assets-20261115.md`); 单测 `PluginPackageFetcherTest` 续传 6 例.
+- [x] P1.3 复用接入现有入口 (D12): `installFromUrl` 与向导下载先问仓库, 命中则跳过下载并显示 "校验中"; 向导不再 "装后必删", 安装成功由仓库删包, 失败或取消保留. 验收: 单测 + P1.7 场景 a. 完成 (7027b7280): `installFromUrl` 与向导先问仓库, 命中只重算 SHA-256 并显示 "校验中" (`text_verifying`, `text_plugin_install_wizard_verifying_with_progress`); 向导安装成功才删包, 失败 / 取消保留并记原因; `ensureCacheSpace` 扣除命中; APK 信息对话框仍显示 URL 中的文件名. 设备场景 a PASS (`docs/plugin-center/evidence/P1.7-pc_p1_api33-6640-20261115.md`).
+- [x] P1.4 URL 安装的条件请求 (D13, T10). 验收: 单测覆盖 304 复用 / 200 重下 / 无验证头不复用也不续传. 完成 (7027b7280): URL 包带 `If-None-Match` / `If-Modified-Since`, 304 复用 (核对大小与保存的 SHA-256), 200 重下, 无验证头不复用不续传; 单测 3 例, 设备场景 e PASS.
+- [x] P1.5 保留策略 (D3): 清理时机 (打开插件中心, 安装成功后, 索引刷新后, 索引同步任务里), 7 天 / 2 GiB / 被新版本取代 / `.part` 3 天; 正在下载或安装的 key 不删; `PluginCenterCache` 的下载统计与清理改走仓库. 验收: 单测注入时钟覆盖四条规则与驱逐顺序 (先预下载来源, 再最久未用), `PluginCenterCacheTest` 同步更新. 完成 (7027b7280): `PluginPackageRetention` 纯函数 (已安装, 被取代, 7 天, `.part` 3 天, 2 GiB 先删预下载再按最久未用, 使用中与 5 分钟内用过的不删, 损坏即删) + `PluginPackageStores.cleanup` (打开插件中心节流 60 s, 索引刷新写缓存后, `PluginIndexSyncWorker`, 向导安装成功后); `PluginCenterCache` 统计与清理改走仓库; 单测 `PluginPackageRetentionTest` 7 例, `PluginCenterCacheTest` 3 例. 另在 `PluginCenterViewModel.load` 与 `PluginIndexSyncWorker.doWork` 各加一行清理调用.
+- [x] P1.6 签名比对 (T11): 解析索引 `signerSha256`, 预期与校验, 新问题类型及其 11 种语言文案; 核对索引缓存 JSON 的向后兼容. 验收: `PluginPackageVerifierTest` 新增 相符 / 不符 / 索引未提供 三例, `PluginIndexCacheJsonTest` 通过. 完成 (7027b7280): asset `signerSha256` -> `PluginIndexRelease.apkSignerSha256` (缓存 JSON 键缺省省略, 旧缓存读为空) -> `PluginPackageExpectation.signerSha256`, 新问题 `UndeclaredSigner` 与 11 种语言文案; 单测 `PluginPackageVerifierTest` 相符 / 不符 / 未提供, `PluginIndexCacheJsonTest` 往返与旧缓存; 设备场景 f (索引声明的证书被换掉即拒绝并移出仓库) PASS. 官方索引 90 个发布中 84 个带该字段.
+- [x] P1.7 设备工具与证据 (T16): 场景 a 下载完成后取消安装, 再点安装: 服务端 0 个 GET; b `/cut/` 中断后重试: 后续请求带 `Range` 且传输字节 = 剩余部分; c 把缓存文件改 1 字节: 检出, 删除并重新下载; d 命中校验耗时 (30 MB 与 250 MB 各一次, 回填附录 B). 验收: 四个场景 PASS, 证据入库. 完成 (7027b7280): `tools/plugin-center/pc_device_check.py` 场景 a - f 在临时 AVD 上全部 PASS, 证据 `docs/plugin-center/evidence/P1.7-pc_p1_api33-6640-20261115.md`, 数字见附录 B.
+- [x] P1.8 changelog v6.8.1 (10 种语言): 安装包复用与断点续传两条 (草稿见附录 C). 完成 (7027b7280): v6.8.1 优化 "断点续传" 并入下载重试一条, 新增 "安装包复用" 一条, 校验一条补 "签名证书不在插件索引声明之列"; 10 种语言, `check_translations.py` 与 `generate_markdown.py --check` 通过.
 
 ### P2 下载管理器与安装协调器 (批次 2, 依赖 P1; 核心逻辑, 暂不改列表界面; 本文件唯一写者, 回填 P4 的勾选)
 
@@ -178,15 +178,16 @@
 编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
 
 - (立项时无遗留待决; D1-D15 见第 2 节, 原始题目与选项见笔记 brief.md.)
+- Q1 [已按推荐先行待确认] (pc-p1-store, P1.2) GitHub 发布资产忽略 `If-Range` (验证器不符仍答 206, 证据 `evidence/P1.2-github-release-assets-20261115.md`), T3 原文只靠 `If-Range` 发现文件被替换 | 选项: A (推荐, 已先行) 仍发 `If-Range`, 并由客户端比对 206 响应的强 ETag (没有时比 Last-Modified) 与 `meta.json` 保存的值, 不同即丢弃 `.part` 从头下载; 索引包另有最终 SHA-256 兜底 / B 服务器忽略 `If-Range` 时不续传 (GitHub 上的官方插件失去续传) / C 只靠最终 SHA-256 (URL 包无法发现文件被替换) | 影响 P1.2, P1.4 | 改选返工: B 约半天, C 约 15 分钟
 
 ## 附录 B 设备与数字 (各阶段回填)
 
 | 项目 | 设备 | 构建 | 数值 | 条目 |
 |---|---|---|---|---|
-| 命中校验耗时 (30 MB) | | | | P1.7 d |
-| 命中校验耗时 (250 MB) | | | | P1.7 d |
-| 再次安装的下载请求数 | | | | P1.7 a |
-| 续传请求的传输字节 / 剩余字节 | | | | P1.7 b |
+| 命中校验耗时 (30 MB) | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 31465879 B: 46 / 74 / 76 ms (3 次) | P1.7 d |
+| 命中校验耗时 (250 MB) | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 262152599 B: 791 / 984 / 753 ms (3 次) | P1.7 d |
+| 再次安装的下载请求数 | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 0 个 GET (首次 1 个); 命中校验 4 ms (786779 B) | P1.7 a |
+| 续传请求的传输字节 / 剩余字节 | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 472068 / 472068 (首个请求在 314711 B 处中断, 续传 206 带 `Range: bytes=314711-`) | P1.7 b |
 | 装一个官方插件的点击次数 (修前 / 修后) | | | | P3.3 |
 
 ## 附录 C changelog 草稿 (v6.8.1, 简体中文; 各阶段写入时按 `AGENTS.md` 更新日志规范定稿并同时写全 10 种语言)
@@ -206,3 +207,4 @@
 - 安装包仓库, 下载引擎, 下载管理器, 安装协调器: `C/download/`
 - 批量核心: `C/batch/`; 可更新集合与预下载任务: `C/update/`; 分类: `C/category/`
 - 设备工具: `tools/plugin-center/`; 证据: `docs/plugin-center/evidence/`
+- P1 实际 (7027b7280): `C/download/` 下 `PluginPackageKey.kt`, `PluginPackageMeta.kt`, `PluginPackageStore.kt`, `PluginPackageFetcher.kt`, `PluginPackageRetention.kt`, `PluginPackageStores.kt` (Android 侧入口: 目录, 单例, 清理节流); 改动 `C/PluginInstaller.kt`, `C/wizard/PluginInstallWizardInstaller.kt`, `C/PluginPackageVerifier.kt`, `C/PluginIndexRelease.kt`, `C/PluginIndexRepository.kt`, `C/PluginCenterCache.kt`, 以及 `C/PluginCenterViewModel.kt` 与 `C/PluginIndexSyncWorker.kt` 的清理调用各一行; 单测 `app/src/test/.../center/download/` (`PluginPackageStoreTest`, `PluginPackageFetcherTest`, `PluginPackageRetentionTest`, 测试用 `TinyHttpServer`); 工具 `tools/plugin-center/pc_device_check.py`, `github_range_probe.py`
