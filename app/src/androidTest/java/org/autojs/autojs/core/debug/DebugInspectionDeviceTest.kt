@@ -174,10 +174,14 @@ class DebugInspectionDeviceTest {
             session.resume()
             val read = run.awaitProperty<Any>("p15.x")
             assertEquals(42, (read as Number).toInt())
-            run.finish()
+            // The script waits at its end gate, so the target is still there: the ids of the stop ended when it continued.
+            // zh-CN: 脚本停在结尾的闸门处, 目标仍在: 本次停下的 id 在继续时已作废.
+            val end = run.awaitProperty<CountDownLatch>("p15.end")
             val ended = assertThrows(DebugException::class.java) { session.variables(ui.variablesReference) }.error
             assertEquals(DebugError.NO_SUCH_REFERENCE, ended)
             assertFalse(session.threads().any { it.state == DebugThreadState.STOPPED })
+            end.countDown()
+            run.finish()
             Log.i(TAG, "PASS set-variable read=${read.toInt()} after-continue=${ended.name}")
         } finally {
             run.stop()
@@ -210,6 +214,9 @@ class DebugInspectionDeviceTest {
                 runtime.putProperty("p15.x", x);
             }
             work(1);
+            var end = new java.util.concurrent.CountDownLatch(1);
+            runtime.putProperty("p15.end", end);
+            end.await();
         """.trimIndent() + Char(10)
 
     }
