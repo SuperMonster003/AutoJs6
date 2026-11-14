@@ -57,6 +57,26 @@ interface DebugBrokerBackend {
     /** Stops the execution [executionId]; false when it is gone. zh-CN: 停止执行 [executionId]; 已不存在时返回 false. */
     fun terminate(executionId: Int): Boolean
 
+    /**
+     * Whether child scripts reach the frontend (debug-core-interfaces 9.5, roadmap P1.7): joined child sessions and child
+     * targets held for a session of their own.
+     * zh-CN: 子脚本是否会通知前端 (debug-core-interfaces 9.5, 路线图 P1.7): 并入的子会话, 以及为独立会话而持有的子目标.
+     */
+    val supportsChildSessions: Boolean
+
+    /**
+     * Whether a stopped UI thread goes on by itself after `uiThreadPauseTimeoutMs` (debug-core-interfaces 9.6, roadmap P1.8,
+     * D9): Stopped then carries the time left and Continued the reason.
+     * zh-CN: 停下的界面线程是否在 `uiThreadPauseTimeoutMs` 后自行继续 (debug-core-interfaces 9.6, 路线图 P1.8, D9): 此时 Stopped 带剩余时间, Continued 带原因.
+     */
+    val supportsUiThreadPause: Boolean
+
+    /**
+     * The control of a child session that joined a session of the broker ([org.autojs.autojs.core.debug.DebugChildEvent.Attached]).
+     * zh-CN: 并入 broker 某会话的子会话的控制 ([org.autojs.autojs.core.debug.DebugChildEvent.Attached]).
+     */
+    fun childControl(child: DebugSession): Control
+
     interface Listener {
         fun onTargetRegistered(target: Target)
         fun onTargetUnregistered(target: Target)
@@ -129,6 +149,12 @@ class CoreDebugBrokerBackend(
 ) : DebugBrokerBackend {
 
     override val supportsLaunch: Boolean get() = true
+
+    override val supportsChildSessions: Boolean get() = true
+
+    override val supportsUiThreadPause: Boolean get() = true
+
+    override fun childControl(child: DebugSession): DebugBrokerBackend.Control = CoreControl(child)
 
     override fun enable(listener: DebugBrokerBackend.Listener): AutoCloseable = core.enableDebugging(object : DebugCoreListener {
         override fun onTargetRegistered(target: DebugTarget) {

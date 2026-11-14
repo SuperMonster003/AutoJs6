@@ -1,5 +1,6 @@
 package org.autojs.autojs.core.plugin.debug
 
+import org.autojs.autojs.core.debug.ContinueReason
 import org.autojs.autojs.core.debug.DebugThreadInfo
 import org.autojs.autojs.core.debug.DebugThreadState
 import org.autojs.autojs.core.debug.OutputCategory
@@ -54,6 +55,12 @@ internal object DebugBrokerWords {
         StopReason.ENTRY -> DebugAdapterContract.STOP_REASON_ENTRY
         StopReason.EXCEPTION -> DebugAdapterContract.STOP_REASON_EXCEPTION
         StopReason.DEBUGGER_STATEMENT -> DebugAdapterContract.STOP_REASON_DEBUGGER_STATEMENT
+    }
+
+    /** Why a thread runs again (roadmap P1.8). zh-CN: 线程恢复运行的原因 (路线图 P1.8). */
+    fun continueReason(reason: ContinueReason): String = when (reason) {
+        ContinueReason.REQUEST -> DebugAdapterContract.CONTINUE_REASON_REQUEST
+        ContinueReason.UI_THREAD_TIMEOUT -> DebugAdapterContract.CONTINUE_REASON_UI_THREAD_TIMEOUT
     }
 
     /** Log point output is console output (the contract has no own category). zh-CN: 日志点输出归为 console (契约没有单独的类别). */

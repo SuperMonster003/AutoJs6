@@ -3,6 +3,8 @@ package org.autojs.autojs.core.plugin.debug
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointProblem
 import org.autojs.autojs.core.debug.BreakpointRequest
+import org.autojs.autojs.core.debug.DebugAttachOptions
+import org.autojs.autojs.core.debug.DebugChildEvent
 import org.autojs.autojs.core.debug.DebugCompletionItem
 import org.autojs.autojs.core.debug.DebugError
 import org.autojs.autojs.core.debug.DebugEvaluation
@@ -12,12 +14,17 @@ import org.autojs.autojs.core.debug.DebugException
 import org.autojs.autojs.core.debug.DebugExceptionDetails
 import org.autojs.autojs.core.debug.DebugFrameInfo
 import org.autojs.autojs.core.debug.DebugFrontend
+import org.autojs.autojs.core.debug.DebugHoldReason
 import org.autojs.autojs.core.debug.DebugScopeInfo
 import org.autojs.autojs.core.debug.DebugScopeKind
 import org.autojs.autojs.core.debug.DebugSourceContent
 import org.autojs.autojs.core.debug.DebugSourceInfo
 import org.autojs.autojs.core.debug.DebugSourceKind
+import org.autojs.autojs.core.debug.DebugSession
 import org.autojs.autojs.core.debug.DebugStackPage
+import org.autojs.autojs.core.debug.DebugTarget
+import org.autojs.autojs.core.debug.DebugTargetInfo
+import org.autojs.autojs.core.debug.DebugTargetState
 import org.autojs.autojs.core.debug.DebugThreadInfo
 import org.autojs.autojs.core.debug.DebugThreadRole
 import org.autojs.autojs.core.debug.DebugThreadState
@@ -40,6 +47,8 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
     val all = LinkedHashMap<Int, FakeTarget>()
     val terminated = ArrayList<Int>()
     override var supportsLaunch = false
+    override var supportsChildSessions = false
+    override var supportsUiThreadPause = false
     var launched: FakeTarget? = null
 
     override fun enable(listener: DebugBrokerBackend.Listener): AutoCloseable {
@@ -68,11 +77,44 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
         return true
     }
 
+    override fun childControl(child: DebugSession): DebugBrokerBackend.Control = all.getValue(child.target.executionId).control!!
+
     fun start(executionId: Int, sourceName: String, startTime: Long = executionId.toLong()): FakeTarget {
         val target = FakeTarget(executionId, sourceName, startTime)
         all[executionId] = target
         listener?.onTargetRegistered(target)
         return target
+    }
+
+    /**
+     * Like the core when a child script joins the session of [parent] (notes 9.5): attaches it with the frontend of that
+     * session, tells the frontend, then registers it.
+     * zh-CN: 模拟子脚本并入 [parent] 的会话时的核心 (笔记 9.5): 用该会话的前端附加, 通知前端, 然后登记.
+     */
+    fun join(parent: FakeTarget, executionId: Int, sourceName: String): FakeTarget {
+        val parentControl = parent.control!!
+        val child = FakeTarget(executionId, sourceName, executionId.toLong(), parent.executionId)
+        all[executionId] = child
+        child.attach(parentControl.frontend, parentControl.options)
+        // A real session of the core carries the child only as the key of childControl.
+        // zh-CN: 核心的真实会话只作为 childControl 的键携带子目标.
+        val session = DebugTarget(null, executionId, sourceName, parentExecutionId = parent.executionId).attach(parentControl.frontend, DebugAttachOptions())
+        parentControl.frontend.onChildEvent(DebugChildEvent.Attached(parent.executionId, session))
+        listener?.onTargetRegistered(child)
+        return child
+    }
+
+    /** Like the core with childSessions: the child is held and announced to the session of [parent]. zh-CN: 模拟 childSessions 时的核心: 子目标被持有并告知 [parent] 的会话. */
+    fun holdChild(parent: FakeTarget, executionId: Int, sourceName: String): FakeTarget {
+        val child = FakeTarget(executionId, sourceName, executionId.toLong(), parent.executionId).also {
+            it.state = DebugAdapterContract.TARGET_STATE_HELD
+            it.holdReason = DebugAdapterContract.HOLD_REASON_CHILD
+        }
+        all[executionId] = child
+        listener?.onTargetRegistered(child)
+        val info = DebugTargetInfo(executionId, sourceName, DebugTarget.ENGINE_RHINO, DebugTargetState.HELD, DebugHoldReason.CHILD, parent.executionId, null, executionId.toLong(), null)
+        parent.control!!.frontend.onChildEvent(DebugChildEvent.TargetStarted(parent.executionId, info))
+        return child
     }
 
     fun exit(target: FakeTarget, error: Throwable? = null) {
@@ -83,7 +125,12 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
 
 }
 
-class FakeTarget(override val executionId: Int, override val sourceName: String, override val startTime: Long) : DebugBrokerBackend.Target {
+class FakeTarget(
+    override val executionId: Int,
+    override val sourceName: String,
+    override val startTime: Long,
+    override val parentExecutionId: Int? = null,
+) : DebugBrokerBackend.Target {
 
     @Volatile
     override var isClosed = false
@@ -95,7 +142,6 @@ class FakeTarget(override val executionId: Int, override val sourceName: String,
             state0 = value
         }
     override var holdReason: String? = null
-    override val parentExecutionId: Int? = null
     var control: FakeControl? = null
     val listeners = CopyOnWriteArrayList<DebugEventListener>()
     val controls = ArrayList<FakeControl>()

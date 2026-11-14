@@ -3,6 +3,7 @@ package org.autojs.autojs.core.plugin.debug
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointProblem
 import org.autojs.autojs.core.debug.BreakpointRequest
+import org.autojs.autojs.core.debug.DebugChildEvent
 import org.autojs.autojs.core.debug.DebugEvent
 import org.autojs.autojs.core.debug.DebugEventListener
 import org.autojs.autojs.core.debug.DebugException
@@ -115,7 +116,11 @@ class DebugHostBroker(
         hostVersionName = hostVersionName,
         methods = METHODS,
         engines = if (nodeLauncher != null) listOf(C.ENGINE_RHINO, C.ENGINE_NODE) else listOf(C.ENGINE_RHINO),
-        features = if (nodeLauncher != null) FEATURES + C.FEATURE_NODE_LAUNCH else FEATURES,
+        features = FEATURES + listOfNotNull(
+            C.FEATURE_UI_THREAD_PAUSE.takeIf { backend.supportsUiThreadPause },
+            C.FEATURE_CHILD_SESSIONS.takeIf { backend.supportsChildSessions },
+            C.FEATURE_NODE_LAUNCH.takeIf { nodeLauncher != null },
+        ),
         exceptionFilters = ExceptionFilter.entries.map { it.key },
         evaluateContexts = EvaluateContext.entries.map { it.key },
     )
@@ -503,9 +508,38 @@ class DebugHostBroker(
     }
 
     private fun release(s: Session, control: DebugBrokerBackend.Control, terminate: Boolean) {
-        synchronized(lock) { s.forgetTarget(control.executionId) }
+        val joined = synchronized(lock) {
+            s.forgetTarget(control.executionId)
+            s.takeJoined(control.executionId)
+        }
         ignoreGone { control.detach() }
+        // The core detaches the joined child sessions with their parent (notes 9.5); this only makes sure of it.
+        // zh-CN: 核心会随父会话分离并入的子会话 (笔记 9.5); 这里只是确保这一点.
+        joined.forEach { ignoreGone { it.detach() } }
         if (terminate) backend.terminate(control.executionId)
+    }
+
+    /**
+     * A child script of a controlled target (P1.7, notes 9.5). A joined child session becomes a control of [s] at once,
+     * before the child runs a line, and gets the breakpoints and filters of [s] with ids the broker can map; later changes
+     * reach it as one of [Session.controls]. A child held for a session of its own is announced with childTargetStarted.
+     * zh-CN: 受控目标的子脚本 (P1.7, 笔记 9.5). 并入的子会话立即成为 [s] 的控制 (子脚本一行也还没运行), 并得到 [s] 的断点与过滤器, 其 id 可被 broker
+     * 映射; 之后的修改作为 [Session.controls] 之一送达. 为独立会话而持有的子目标以 childTargetStarted 宣告.
+     */
+    private fun childEvent(s: Session, event: DebugChildEvent) {
+        when (event) {
+            is DebugChildEvent.Attached -> {
+                val control = backend.childControl(event.child)
+                synchronized(lock) { s.childParents[control.executionId] = event.parentExecutionId }
+                try {
+                    adopt(s, control, synchronized(lock) { s.options })
+                } catch (e: DebugBrokerException) {
+                    // The session closed meanwhile; adopt detached the child. zh-CN: 会话已在此期间关闭; adopt 已分离子会话.
+                    synchronized(lock) { s.childParents.remove(control.executionId) }
+                }
+            }
+            is DebugChildEvent.TargetStarted -> offer(Pending.ChildStarted(s, event.child.executionId))
+        }
     }
 
     private fun forgetNode(s: Session, node: NodeTarget, terminate: Boolean) {
@@ -1131,12 +1165,22 @@ class DebugHostBroker(
             forgetThreads(item.executionId)
             listOf(Outgoing(C.DEBUG_EVENT_TARGET_EXITED, rhinoId(item.executionId), item.sessionId, JSONObject().putOpt(F.ERROR, item.error)))
         }
+        is Pending.ChildStarted -> convertChildStarted(item)
         is Pending.NodeStarted -> listOf(
             Outgoing(C.DEBUG_EVENT_TARGET_STARTED, item.node.id, item.node.session.id, JSONObject().put(F.TARGET, nodeTargetJson(item.node))),
         )
         is Pending.NodeExited -> listOf(
             Outgoing(C.DEBUG_EVENT_TARGET_EXITED, item.node.id, item.node.session.id, JSONObject().putOpt(F.EXIT_CODE, item.exitCode).putOpt(F.ERROR, item.error)),
         )
+    }
+
+    // Only to the session of the parent; a held child that ended or found a controller meanwhile is not announced.
+    // zh-CN: 只发给父目标所在的会话; 期间已结束或已有控制者的被持有子目标不再宣告.
+    private fun convertChildStarted(item: Pending.ChildStarted): List<Outgoing> {
+        if (synchronized(lock) { item.session.closed }) return emptyList()
+        val target = backend.target(item.executionId)?.takeIf { !it.isClosed && it.state == C.TARGET_STATE_HELD } ?: return emptyList()
+        val body = JSONObject().put(F.TARGET, targetJson(target))
+        return listOf(Outgoing(C.DEBUG_EVENT_CHILD_TARGET_STARTED, rhinoId(item.executionId), item.session.id, body))
     }
 
     private fun convertCore(s: Session, event: DebugEvent): List<Outgoing> {
@@ -1161,7 +1205,8 @@ class DebugHostBroker(
                 body.put(F.ALL_THREADS_STOPPED, event.allThreadsStopped)
                 val hits = synchronized(lock) { event.hitBreakpointIds.mapNotNull { s.breakpointIds[pack(executionId, it)] } }
                 if (hits.isNotEmpty()) body.put(F.HIT_BREAKPOINT_IDS, JSONArray(hits))
-                body.put(F.UI_THREAD, threadInfoOf(executionId, event.threadId, threadId)?.role == DebugThreadRole.UI)
+                body.put(F.UI_THREAD, event.uiThread || threadInfoOf(executionId, event.threadId, threadId)?.role == DebugThreadRole.UI)
+                event.uiThreadPauseRemainingMs?.let { body.put(F.UI_THREAD_PAUSE_REMAINING_MS, it.coerceAtLeast(0L)) }
                 one(C.DEBUG_EVENT_STOPPED, body)
             }
             is DebugEvent.Continued -> one(
@@ -1169,7 +1214,7 @@ class DebugHostBroker(
                 JSONObject()
                     .put(F.THREAD_ID, threadIdOf(executionId, event.threadId))
                     .put(F.ALL_THREADS_CONTINUED, event.allThreadsContinued)
-                    .put(F.REASON, C.CONTINUE_REASON_REQUEST),
+                    .put(F.REASON, DebugBrokerWords.continueReason(event.reason)),
             )
             is DebugEvent.ThreadStarted -> {
                 val threadId = threadIdOf(executionId, event.threadId)
@@ -1222,6 +1267,7 @@ class DebugHostBroker(
         class Core(val session: Session, val event: DebugEvent) : Pending()
         class Started(val target: DebugBrokerBackend.Target) : Pending()
         class Exited(val executionId: Int, val sessionId: Int?, val error: String?) : Pending()
+        class ChildStarted(val session: Session, val executionId: Int) : Pending()
         class NodeStarted(val node: NodeTarget) : Pending()
         class NodeExited(val node: NodeTarget, val exitCode: Int?, val error: String?) : Pending()
     }
@@ -1307,7 +1353,17 @@ class DebugHostBroker(
         var sourceCounter = 0
         val sourceInfos = HashMap<Int, HashMap<String, DebugSourceInfo>>()
         val nodeIds = HashSet<String>()
+
+        /** Joined child sessions: child execution id to parent execution id (notes 9.5). zh-CN: 并入的子会话: 子执行 id 到父执行 id (笔记 9.5). */
+        val childParents = HashMap<Int, Int>()
         var closed = false
+
+        // Called by the core on the thread that starts the child, before any event of the child target (notes 9.5).
+        // zh-CN: 由核心在启动子脚本的线程上调用, 早于子目标的任何事件 (笔记 9.5).
+        override fun onChildEvent(event: DebugChildEvent) {
+            if (synchronized(lock) { closed }) return
+            childEvent(this, event)
+        }
 
         override fun onEvent(event: DebugEvent) {
             synchronized(lock) {
@@ -1368,6 +1424,22 @@ class DebugHostBroker(
             sourceInfos.remove(executionId)
             coreBreakpoints.keys.removeAll { it.first == executionId }
             breakpointIds.keys.removeAll { executionOf(it) == executionId }
+            childParents.remove(executionId)
+        }
+
+        /**
+         * Forgets the child sessions joined below [parentExecutionId] and returns their controls. Only for a detach: when a
+         * parent ends by itself its joined children keep running in this session.
+         * zh-CN: 忘记 [parentExecutionId] 之下并入的子会话并返回其控制. 仅用于分离: 父目标自行结束时, 并入的子脚本继续在本会话中运行.
+         */
+        fun takeJoined(parentExecutionId: Int): List<DebugBrokerBackend.Control> {
+            val taken = ArrayList<DebugBrokerBackend.Control>()
+            childParents.filterValues { it == parentExecutionId }.keys.forEach { child ->
+                controls[child]?.let { taken += it }
+                forgetTarget(child)
+                taken += takeJoined(child)
+            }
+            return taken
         }
 
         fun clear() {
@@ -1384,6 +1456,7 @@ class DebugHostBroker(
             sourceIndex.clear()
             sourceInfos.clear()
             nodeIds.clear()
+            childParents.clear()
         }
 
         private fun removeHandles(map: HashMap<Int, Handle>, index: HashMap<Long, Int>, predicate: (Handle) -> Boolean) {
@@ -1434,8 +1507,9 @@ class DebugHostBroker(
         )
 
         /**
-         * Features announced now; ui_thread_pause waits for roadmap P1.8, child_sessions for P1.7, data_breakpoints for P10.
-         * zh-CN: 现在宣告的特性; ui_thread_pause 等路线图 P1.8, child_sessions 等 P1.7, data_breakpoints 等 P10.
+         * Features announced with every backend; ui_thread_pause, child_sessions and node_launch are added when available,
+         * data_breakpoints waits for roadmap P10.
+         * zh-CN: 任何后端都宣告的特性; ui_thread_pause, child_sessions 与 node_launch 在可用时追加, data_breakpoints 等路线图 P10.
          */
         val FEATURES: List<String> = listOf(
             C.FEATURE_CONDITIONAL_BREAKPOINTS,

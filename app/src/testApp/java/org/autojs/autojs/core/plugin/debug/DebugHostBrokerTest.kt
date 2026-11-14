@@ -309,6 +309,99 @@ class DebugHostBrokerTest {
         assertEquals(setOf(ExceptionFilter.UNCAUGHT), second.filters)
     }
 
+    // ------------------------------------------------------------ child scripts (P1.7, notes 9.5)
+
+    @Test
+    fun aJoinedChildScriptIsControlledByTheParentSession() {
+        backend.supportsChildSessions = true
+        val client = broker()
+        assertTrue(C.FEATURE_CHILD_SESSIONS in client.broker.info().features)
+        val parentControl = attached(client, 1)
+        val childName = "/storage/emulated/0/Scripts/child.js"
+        val lineFour = json(F.SOURCE to childName, F.BREAKPOINTS to JSONArray().put(JSONObject().put(F.LINE, 4)))
+        val pending = client.ok(C.METHOD_BREAKPOINTS_SET, lineFour).getJSONArray(F.BREAKPOINTS).getJSONObject(0)
+        assertFalse(pending.getBoolean(F.VERIFIED))
+        val breakpointId = pending.getInt(F.ID)
+        client.ok(C.METHOD_EXCEPTIONS_SET_FILTERS, json(F.FILTERS to JSONArray().put(C.EXCEPTION_FILTER_UNCAUGHT)))
+        client.subscribe()
+
+        val child = backend.join(backend.all[1]!!, 2, childName)
+        val childControl = child.control!!
+        // The child got the breakpoints and filters of the session before it ran a line. zh-CN: 子脚本在运行第一行之前就得到了会话的断点与过滤器.
+        assertEquals(listOf(4), childControl.breakpoints[childName]!!.map { it.line })
+        assertEquals(setOf(ExceptionFilter.UNCAUGHT), childControl.filters)
+        val started = client.eventsOf(C.DEBUG_EVENT_TARGET_STARTED).single { it.targetId == "rhino:2" }
+        assertEquals(1, started.sessionId)
+        assertEquals("rhino:1", JSONObject(started.bodyJson).getJSONObject(F.TARGET).getString(F.PARENT_TARGET_ID))
+
+        // Events of the child carry its own target id, and its breakpoint ids map to the session's. zh-CN: 子目标的事件带自己的目标 id, 其断点 id 映射为会话的断点 id.
+        child.emit(DebugEvent.Stopped(2, 1, StopReason.BREAKPOINT, childName, 4, true, listOf(childControl.nextBreakpointId - 1)))
+        val stopped = client.eventsOf(C.DEBUG_EVENT_STOPPED).single()
+        assertEquals("rhino:2", stopped.targetId)
+        assertEquals(1, stopped.sessionId)
+        val body = JSONObject(stopped.bodyJson)
+        assertEquals(JSONArray().put(breakpointId).toString(), body.getJSONArray(F.HIT_BREAKPOINT_IDS).toString())
+        client.ok(C.METHOD_THREAD_CONTINUE, json(F.THREAD_ID to body.getInt(F.THREAD_ID)))
+        assertEquals(listOf("resume:1"), childControl.calls.toList())
+        assertTrue(parentControl.calls.isEmpty())
+
+        // Later changes reach the child too. zh-CN: 之后的修改也送达子目标.
+        client.ok(C.METHOD_BREAKPOINTS_SET, json(F.SOURCE to childName, F.BREAKPOINTS to JSONArray().put(JSONObject().put(F.LINE, 6))))
+        assertEquals(listOf(6), childControl.breakpoints[childName]!!.map { it.line })
+        assertEquals(listOf(6), parentControl.breakpoints[childName]!!.map { it.line })
+        val threads = client.ok(C.METHOD_THREADS_LIST).getJSONArray(F.THREADS)
+        assertEquals(setOf("rhino:1", "rhino:2"), (0 until threads.length()).map { threads.getJSONObject(it).getString(F.TARGET_ID) }.toSet())
+
+        // Detaching the parent releases the joined child as well. zh-CN: 分离父目标时并入的子目标也一并释放.
+        client.ok(C.METHOD_TARGET_DETACH, json(F.TARGET_ID to "rhino:1"))
+        assertFalse(childControl.active)
+        assertEquals(0, client.ok(C.METHOD_THREADS_LIST).getJSONArray(F.THREADS).length())
+    }
+
+    @Test
+    fun aJoinedChildOutlivesItsParentInTheSession() {
+        backend.supportsChildSessions = true
+        val client = broker()
+        attached(client, 1)
+        val child = backend.join(backend.all[1]!!, 2, "/storage/emulated/0/Scripts/child.js")
+        // A parent that ends by itself leaves its joined child running in the session. zh-CN: 父目标自行结束时, 并入的子目标继续留在会话中运行.
+        backend.exit(backend.all[1]!!)
+        assertTrue(child.control!!.active)
+        val threads = client.ok(C.METHOD_THREADS_LIST).getJSONArray(F.THREADS)
+        assertEquals(setOf("rhino:2"), (0 until threads.length()).map { threads.getJSONObject(it).getString(F.TARGET_ID) }.toSet())
+        client.ok(C.METHOD_SESSION_CLOSE)
+        assertFalse(child.control!!.active)
+    }
+
+    @Test
+    fun aHeldChildIsAnnouncedToTheParentSessionAndAttachedByAnother() {
+        backend.supportsChildSessions = true
+        val client = broker()
+        backend.start(1, main)
+        client.ok(C.METHOD_TARGET_ATTACH, json(F.TARGET_ID to "rhino:1", F.CHILD_SESSIONS to true))
+        val parentControl = backend.all[1]!!.control!!
+        assertTrue(parentControl.options.childSessions)
+        assertTrue(parentControl.options.debugChildScripts)
+        client.subscribe()
+
+        backend.holdChild(backend.all[1]!!, 3, "/storage/emulated/0/Scripts/worker.js")
+        val announced = client.eventsOf(C.DEBUG_EVENT_CHILD_TARGET_STARTED).single()
+        assertEquals("rhino:3", announced.targetId)
+        assertEquals(1, announced.sessionId)
+        val target = JSONObject(announced.bodyJson).getJSONObject(F.TARGET)
+        assertEquals(C.TARGET_STATE_HELD, target.getString(F.STATE))
+        assertEquals(C.HOLD_REASON_CHILD, target.getString(F.HOLD_REASON))
+        assertEquals("rhino:1", target.getString(F.PARENT_TARGET_ID))
+        // The plain targetStarted names no session: nobody controls the child yet. zh-CN: 普通的 targetStarted 不带会话: 子目标尚无控制者.
+        assertNull(client.eventsOf(C.DEBUG_EVENT_TARGET_STARTED).single { it.targetId == "rhino:3" }.sessionId)
+
+        // A child DAP session attaches by targetId and releases the hold. zh-CN: 子 DAP 会话按 targetId 附加并放行持有.
+        client.ok(C.METHOD_TARGET_ATTACH, json(F.TARGET_ID to "rhino:3"), session = 2)
+        client.ok(C.METHOD_TARGET_CONFIGURATION_DONE, "{}", session = 2)
+        assertEquals(1, backend.all[3]!!.control!!.configured)
+        assertEquals(0, parentControl.configured)
+    }
+
     // ------------------------------------------------------------ threads, stack and values
 
     @Test
@@ -512,6 +605,27 @@ class DebugHostBrokerTest {
         assertEquals(C.STOP_REASON_EXCEPTION, stops[1].getString(F.REASON))
         assertEquals("Error", stops[1].getString(F.TEXT))
         assertEquals("Error", stops[1].getString(F.DESCRIPTION))
+    }
+
+    @Test
+    fun aStoppedUiThreadCarriesTheTimeLeftAndGoesOnWithItsReason() {
+        backend.supportsUiThreadPause = true
+        val client = broker()
+        assertTrue(C.FEATURE_UI_THREAD_PAUSE in client.broker.info().features)
+        assertEquals(C.CONTINUE_REASONS, org.autojs.autojs.core.debug.ContinueReason.entries.map { DebugBrokerWords.continueReason(it) }.toSet())
+        client.subscribe()
+        attached(client, 1)
+        val target = backend.all[1]!!
+        target.emit(DebugEvent.Stopped(1, 1, StopReason.BREAKPOINT, main, 3, false, uiThread = true, uiThreadPauseRemainingMs = 59_000L))
+        target.emit(DebugEvent.Continued(1, 1, false, org.autojs.autojs.core.debug.ContinueReason.UI_THREAD_TIMEOUT))
+        target.emit(DebugEvent.Stopped(1, 1, StopReason.STEP, main, 4, false))
+        val stops = client.eventsOf(C.DEBUG_EVENT_STOPPED).map { JSONObject(it.bodyJson) }
+        assertTrue(stops[0].getBoolean(F.UI_THREAD))
+        assertEquals(59_000L, stops[0].getLong(F.UI_THREAD_PAUSE_REMAINING_MS))
+        assertFalse(stops[1].has(F.UI_THREAD_PAUSE_REMAINING_MS))
+        val continued = JSONObject(client.eventsOf(C.DEBUG_EVENT_CONTINUED).single().bodyJson)
+        assertEquals(C.CONTINUE_REASON_UI_THREAD_TIMEOUT, continued.getString(F.REASON))
+        assertFalse(continued.getBoolean(F.ALL_THREADS_CONTINUED))
     }
 
     @Test
