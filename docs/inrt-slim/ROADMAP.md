@@ -1,0 +1,239 @@
+# 打包应用精简路线图 (inrt-slim)
+
+更新日期: 2026-11-14 (立项; 维护者三轮选择题的结果见附录 A)
+
+本文是 "精简 AutoJs6 打包应用" 的可执行状态表. 打包应用的 APK 由官方插件 AutoJs6-Plugin-APK-Builder-Template 在宿主 `inrt` 风味构建出的模板上改写而成; 模板目前与完整宿主共用 `app/src/main` 的全部代码, 资源与清单, 因此带着打包应用用不到的清单组件 (桌面小组件, Tasker 插件入口, 宿主界面活动等), 代码 (R8 编译器, 宿主界面) 与资源 (宿主界面文案). 本路线图把它们移出模板, 或改为打包时可选.
+
+使用方式:
+
+1. 每次会话开始时, 从第 5 节选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备型号与 API / 体积报告文件). 证据等级见附录 C, 证据文件放 `docs/inrt-slim/evidence/`.
+2. 第 2 节固定决策不再重新讨论; 第 3 节派生决策可在标注的推翻点之前推翻, 之后视同固定; 附录 B 待决事项在进入对应条目前由维护者拍板 (调度会话用选择题提问), 不阻塞的按推荐项先行并登记.
+3. 字符串 11 个 values 目录一次写全; 涉及 feature / fix / improvement 的提交同时写全 `.changelog/lang_*.json` 10 种语言并重新生成 Markdown (`D:/idea-projects/.claude/rules/all-languages.md`); 文档站与 d.ts 按 AGENTS.md "关联项目" 的流程同步. 模板插件仓库按其 AGENTS.md (changelog 10 语言, 生成与 `--check`, VERSION_BUILD 规则).
+4. 宿主仓库只本地提交, 不推送; 共享工作区里只提交本条目的文件, 语言文件有他人未提交改动时只暂存自己的 hunk; 不 amend. 宿主 Gradle 与设备的使用在 `D:/idea-projects/locks.md` 登记与释放.
+5. 调度看板: `D:/idea-projects/.claude/boards/inrt-slim.md`; 调研笔记, 数据与分析脚本: `D:/idea-projects/.claude/boards/notes/inrt-slim/` (research-01 至 06, `data/`, `tools/`). 子会话先读相关笔记, 笔记没有覆盖的再读代码; 完成时把结论追加到看板 "子会话结果" 区.
+6. 真机上需要人工确认的对话框由维护者点按 (`D:/idea-projects/.claude/rules/device-testing.md`); 多步验证写成仓库内可复用的脚本, 输出只留通过 / 失败与关键数值.
+
+---
+
+## 1. 现状与证据 (宿主 `master@dc5c4010b0`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`; 模板插件 `4265520`, 1.2.27, 配对宿主 6.8.0)
+
+数字来自 2026-10-31 的 inrt release 构建产物 (比 HEAD 旧约两周), P0.1 用当前 HEAD 重测后回填本节.
+
+### 1.1 打包链路
+
+| 环节 | 位置 | 现状 |
+| --- | --- | --- |
+| 模板 | 宿主 `app/build.gradle.kts` 风味 `inrt` (`org.autojs.autojs6.inrt`, `BuildConfig.isInrt`) | 风味源集只有 `app/src/inrt/java/.../core/plugin/RemoteDebugEntry.kt` 一个文件; 其余代码, 资源, 主清单来自 `app/src/main`. release 不启用 minify. 资产已按风味隔离并剪除 (`inrtMergedAssetPruneIncludes`). |
+| Runtime Kit | 宿主任务 `:app:generateRuntimeKit` -> `app/build/runtime-kit/*.zip`; 插件 `runtime-kit/` | template.apk + runtime-kit.json + build-contract.json + public-api.txt 等; 与宿主版本一对一配对. 说明见 `docs/dev/apk-builder-template-plugin-repository.md`. |
+| 构建请求 | 宿主 `apkbuilder/template/RemoteApkBuildRequestPreparer.kt`, `RemoteApkBuildClient.kt` | 项目归档 + 构建输入归档 (原生库等) + ProjectConfig JSON 交给插件; 有协议版本与能力门禁. |
+| 插件构建 | 插件 `RemoteApkLightweightBuilder.kt`, `RemoteApkManifestEditor.java` | 解模板 -> 并入构建输入 -> 改清单 -> 按 ABI 删库 -> 拷项目 -> 换图标 -> 改 arsc 包名 -> 打包签名. DEX 原样带过. 清单只删 3 个脚本打开方式, 2 个磁贴与 `android.app.shortcuts` meta 的声明, 并按项目权限集合过滤 `uses-permission`. |
+
+### 1.2 模板体积 (`inrt-v6.8.0-arm64-v8a.apk`, 35,882,999 字节 = 34.22 MiB)
+
+| 组 | 压缩 MiB | 说明 |
+| --- | ---: | --- |
+| DEX (9 个) | 23.68 | 归属原始 MiB: `org.autojs.autojs` 13.58, `com.android.tools.r8` 6.59, androidx 3.90, kotlin 2.36 (含 kotlin.reflect 1.44, 为外部加载的库保留), `org.autojs.plugin` 1.27, Rhino 1.31 |
+| resources.arsc | 4.25 | 不压缩存储; 3569 条字符串 x 11 个语言目录 |
+| `resources/new_api_database.ser` | 2.93 | R8 的 API 建模数据 |
+| res (2963 个文件) | 2.02 | 186 个 layout; drawable 图标集与 AOSP anim 集按旧决定保留 |
+| 其余 | 约 0.9 | `libc++_shared.so` 0.39, joda 时区表, Rhino Messages, assets 0.11 |
+
+R8 合计约 5.5 MiB (16%). 完整报告: `notes/inrt-slim/data/inrt-v6.8.0-arm64-size-20261031-build.md`.
+
+### 1.3 清单
+
+主清单 119 个组件声明全部进入模板 (明细与归属见 research-04):
+
+- 用户在系统界面里看得见的多余入口: 桌面小组件 (`external.widget.ScriptWidget` 及配置页), Tasker / Locale 插件入口 (`external.tasker.*`). 每装一个打包应用, 桌面小组件列表与 Tasker 插件列表各多一项.
+- 宿主专用但仍声明: 宿主启动页与两个别名, 主界面, 约 50 个宿主界面活动 (其中 MainActivity, PreferencesActivity, ui.log.LogActivity, DocumentationActivity, ShortcutActivity 等为 exported), 面向官方插件的宿主入口 (UI 预览服务, 插件设置 provider, 文件管理动作输出 provider 等).
+- 脚本 API `app.startActivity(name)` 把 settings / console / homepage / docs / about / build 等名字直接映射到宿主活动类 (`runtime/api/AppUtils.kt:305-321`), 没有 inrt 分支.
+- 无障碍服务与通知监听服务固定声明, 每个打包应用都出现在系统的无障碍列表与通知使用权列表.
+
+### 1.4 代码耦合 (research-03, research-06)
+
+- 35 个宿主专用候选包占自有类字节的 33.7%, 但 94% 被其余代码传递引用, 现在不可达的只有 6% (6 个入口包: external.open / tasker / tile / widget, ui.splash, core.plugin.settings).
+- 宿主界面簇 (23 个包, 614 个顶层类, 自有类字节的 16.9%, 约 0.9 MiB APK) 整簇移走时, 簇外引用它的类只有 80 个 (`notes/inrt-slim/data/cluster-cut-host-ui-edges-20261031-build.txt`); 逐包移则要先切断簇内互相引用.
+- 簇外的宿主逻辑包 (core.plugin.center, core.plugin.explorer, core.plugin.typescript, core.plugin.dex / jvm / r8, model.explorer, storage, apkbuilder, network) 被大量引用, 属于第二步逐块评估.
+
+### 1.5 R8 的运行时用途 (research-05)
+
+`rhino/ClassFileDexer.kt` 是运行时 class -> dex 的唯一入口: D8 用于 `runtime.loadJar`, AAR 加载, 以及 API 26 起 Rhino 为 `JavaAdapter` / `defineClass` 生成的类; 旧版 dx 1.7.0 (`com.legacy.android.dx`) 目前只在 API 24 / 25 启用. 模板不带 R8 的前提是旧版 dx 能在 API 26+ 转换 Rhino 生成的类 (P2.1 实测).
+
+---
+
+## 2. 固定决策 (维护者拍板, 2026-11-14)
+
+| 编号 | 决策 | 含义 |
+| --- | --- | --- |
+| D1 | 立项与发版节奏 | 立项为 roadmap 主题. 分两步, 不卡 6.8.1: 第一步 (P0 - P5: 清单精简, R8 可选, 保留语言, 零引用入口与宿主界面簇移出) 随 6.8.1 的模板发布; 第二步 (P6 - P7: 宿主逻辑块逐块评估实施) 跟随之后的版本. 界面簇 (P4) 排在第一步末尾, 6.8.1 发版时没做完就顺延到下一版. |
+| D2 | release 不启用 minify | 沿用 `docs/dev/apk-size-reduction-roadmap.md` D3 / D10. 代码精简靠把宿主专用代码移到 app 风味源集, inrt 变体编译通过即为 "不再引用" 的保证; 不用 R8 收缩或混淆. |
+| D3 | R8 / D8 编译器 | 模板默认不带. 打包时由宿主把项目里的 jar 预先转成 dex; 运行时生成类走旧版 dx; 打包页提供 "运行时 DEX 编译" 勾选项, 勾选后把 R8 并入打包应用. 只处理 inrt, 不改 app 风味的 R8 依赖 (旧 roadmap P5.2 的门禁不变). |
+| D4 | 宿主专用代码的移出范围 | 先移零引用与低耦合的, 高耦合的逐块给出解耦成本与收益后再拍板. 移出的类在打包应用里不再能被脚本用 `Packages.*` 访问 (维护者已接受). |
+| D5 | 字符串资源 | 两者都做: 打包页 "保留语言" 选项 (打包时裁掉未选语言); 宿主专用字符串随代码移到 app 风味. |
+| D6 | `app.startActivity` 的页面名 | 打包应用里 settings / preferences / pref 打开打包应用自己的设置页, console / log 打开它自己的日志页; homepage / home, documentation / docs / doc, about, build 抛出明确的错误. 宿主里行为不变. |
+| D7 | 无障碍服务与通知监听服务 | 打包页增加两个勾选项, 默认勾选 (与现在一致). 取消勾选后打包应用不再声明对应服务, 不出现在系统列表里, 脚本调用相关 API 时明确报错. 旧项目行为不变. |
+| D8 | 宿主界面簇 | 整簇移到 app 风味. 先切断簇外的引用点 (不搬文件, 普通提交, 可与其他会话并行), 再由维护者指定一个宿主工作区空闲的时段一次性搬迁; 字符串随之迁移. |
+| D9 | 脚本表面的底线 | 除 D3 / D6 / D7 明示的变化外, 文档记载的脚本 API 在打包应用里行为不变. 第三方库默认不动 (`org.joda.time` 等文档记载的不移除; 其余在 P6.6 逐个评估). drawable 图标集与 `res/anim` AOSP 动画集保留 (旧 roadmap D15 / D19). kotlin-reflect 与 `libc++_shared.so` 不动. |
+
+---
+
+## 3. 派生决策 (立项会话的设计选择)
+
+| 编号 | 选择 | 理由 | 推翻点 |
+| --- | --- | --- | --- |
+| S1 | 宿主专用的清单声明放 app 风味清单. 目标 SDK >= 37 时 app 风味用 `src/appTarget37/AndroidManifest.xml` 取代 `src/app/AndroidManifest.xml`, 两份都要有同样的声明 (或改成单份清单加条件权限) | 模板里不存在声明, 比插件打包时删声明可靠; 已有先例 (RuntimeAgentProvider) | P1.1 开始前 |
+| S2 | main 需要调用宿主专用功能时, 在 main 定义接口或注册点, 由 app 风味在初始化时注册实现; inrt 不注册, 调用点走打包应用分支. 只有静态入口必须同名时才用风味副本 (`src/app/java` 与 `src/inrt/java` 各一份同名类, 先例 `RemoteDebugEntry`) | 接口只有一份签名, 不会两边漂移 | P1.2 开始前 |
+| S3 | R8 作为 Runtime Kit 的 "附加件" 随模板插件分发 (独立的 dex 与 `new_api_database.ser`), 勾选时由插件并入 APK; 不经宿主的构建输入归档传递 | 模板插件 APK 的总大小基本不变 (模板减约 5.5 MiB, 附加件加约 5.5 MiB); 宿主 APK 里的 R8 与其他类混在同一批 dex 里, 运行期拆不出来 | P2.4 开始前 |
+| S4 | 模板不带 R8 时, 运行时生成类的转换器是旧版 dx (放开到全部 API 级别) | 已在模板里 (0.43 MiB 归属 DEX), 不引入新依赖 | P2.1 的实测结论; 不成立时见附录 B Q5 |
+| S5 | 新的打包选项落在 project.json: "运行时 DEX 编译" 是 `libs` 里的一个库条目 (沿用 `ApkBuildLibrary` 目录); "保留语言" 是新字段 `locales` (缺省 = 全部保留); 两个服务声明是新字段 (缺省 = 声明). 字段名在 P1.5 / P3.3 定稿并写进协议文档, 宿主与插件同一批次落地; 旧插件忽略未知字段, 宿主按插件能力决定是否显示选项 | 与现有 `libs` / `abis` / `permissions` 的做法一致, 旧项目文件不用改 | P1.5 开始前 |
+| S6 | 度量口径: 主指标是 inrt arm64-v8a 模板 APK 字节; 副指标是 universal 模板, 以及 "最小样例" 打包产物 (单 ABI arm64, 无附加库) 在默认选项与最小选项下的字节 | 用户拿到的是打包产物, 模板是其上限 | P0.1 开始前 |
+| S7 | 插件的 `shouldIgnoreComponentNode` 名单保留 | 兼容旧模板 | 不推翻 |
+
+---
+
+## 4. 范围与非目标
+
+范围内:
+
+- 宿主: `app/src/main/AndroidManifest.xml` 与 app 风味清单; `app/src/app/java`, `app/src/inrt/java` 源集; `app/build.gradle.kts` 的风味依赖与 Runtime Kit 任务; `runtime/api/AppUtils.kt`; `rhino/ClassFileDexer.kt`, `rhino/AndroidClassLoader.kt`; `project/ProjectConfig.java`, `ui/project/BuildActivity.java`, `ui/project/BuildPrecheck.kt`; `apkbuilder/template/RemoteApkBuild*.kt`; 字符串与布局资源的风味归属; `tools/size/`.
+- 模板插件: `RemoteApkLightweightBuilder.kt`, `RemoteApkManifestEditor.java`, `RemoteProjectConfigParser.kt`, Runtime Kit 的读取与附加件, 协议与能力声明.
+- 文档站, d.ts, 离线文档, 两个仓库的 changelog.
+
+非目标:
+
+- app 风味 (完整宿主) 的体积与其 R8 依赖.
+- 启用 minify / 混淆; 打包加密.
+- 插件库 (OpenCV, OCR, Node.js 等) 的体积; `libc++_shared.so`; kotlin-reflect.
+- 脚本 API 的行为变更 (D3 / D6 / D7 明示的除外).
+- 美术资源重绘.
+
+---
+
+## 5. 阶段与条目
+
+依赖关系: P0 最先. P1, P2, P3 在 P0 之后可并行, 但改打包页 / ProjectConfig / 协议的条目 (P1.5, P2.6, P3.3) 文件重叠, 交给同一个子会话或串行; 插件侧的 P1.6, P2.4, P3.2 同理. P2.1 是 P2 其余条目的前提, 只新增测试文件, 可与 P0 同批. P4 排在 P1 之后, P4.3 等维护者指定时段. P5 在第一步其余条目之后. P6 各条互不依赖.
+
+设备见 `D:/idea-projects/COMMON_AGENTS.md` "可用测试设备"; 16 KB 用 AVD_API_35_16K.
+
+### P0 度量与门禁基座 (宿主)
+
+- [ ] P0.1 inrt 体积基线. 用当前 HEAD 构建 `:app:assembleInrtRelease`, 以 `tools/size/apk_size_report.py` 出 arm64-v8a 与 universal 模板的报告; 另出 resources.arsc 按语言的字节 (aapt2 dump 或 apkanalyzer resources). 再用本地配对的模板插件打一个最小样例 (见 P0.4), 记录打包产物字节. 验收: `docs/inrt-slim/evidence/size-baseline-<日期>.{md,json}` 入库; 第 1 节数字回填; 第 5 节各阶段的预期值据此修正.
+- [ ] P0.2 可达性报告工具. 把 `notes/inrt-slim/tools/reach.py`, `move_cost.py`, `cluster_cut.py` 整理为 `tools/size/inrt_reach_report.py`: 输入变体的编译产物目录 (自己调用 jdeps) 与包名单文件, 输出 (a) 名单内的类被名单外引用的明细, (b) 每个包单独移走的引用数, (c) `--assert-no-refs <名单>` 在有引用时退出码非 0. 名单文件: `tools/size/inrt-host-only-packages.txt` (初始为 research-06 的 23 个包加 research-03 的其余候选, 分组标注). 验收: 对当前 HEAD 的 inrtDebug 或 inrtRelease 产物跑出与 research-03 / 06 同口径的表并入库; 带一个 JVM 或 Python 自测.
+- [ ] P0.3 清单审计工具. `tools/size/inrt_manifest_audit.py`: 输入 inrt 的合并清单 (或模板 APK, 或插件打出的 APK, 用 apkanalyzer manifest print), 对照允许名单 `tools/size/inrt-manifest-allowlist.txt` (组件名, 允许的 intent-filter action, 是否为条件声明项), 列出名单外的组件与 exported 状态, 有名单外组件时退出码非 0; 另有 `--compare <改前清单>` 用来证明 app 风味的合并清单在迁移前后等价 (组件集合与属性一致). 验收: 基线下列出的多余项与 research-04 的 A / B 类一致, 报告入库.
+- [ ] P0.4 打包应用冒烟基座 (设备). 写出本地配对链路的脚本: 宿主 `:app:generateRuntimeKit` -> 放入插件 `runtime-kit/` -> 插件 assembleDebug -> 安装宿主与插件 -> 用宿主的远程构建打包样例项目 -> 安装运行 -> 用结果文件回执判定 (不依赖 logcat). 样例项目覆盖: 纯界面 (ui 布局 + 按名字引用 drawable), 无障碍选择器, `new JavaAdapter(抽象类, ...)` 与继承 WebViewClient, `runtime.loadJar` (项目内 jar), 定时任务, 悬浮窗, `app.startActivity("console")`, 通知监听. 复用 `app/src/androidTest/.../apkbuilder/template/*ProducerDeviceTest` 与 `tools/issue594/device_common.py`. 验收: 基线模板在至少两台设备 (API 28 与 API 33 或以上) 全部通过; 脚本入库 `tools/inrt-slim/`, 附用法.
+
+### P1 清单精简 (宿主 + 插件; 依赖 P0.3, P0.4)
+
+- [ ] P1.1 零引用的宿主专用入口移到 app 风味. 清单声明与类一起移: `external.widget.*` (含 appwidget 的 xml 与布局), `external.tasker.*` (含别名 `PluginActivity`), `external.open.*` 6 个活动, `external.tile.*` 2 个磁贴, `ui.splash.SplashActivity` 及别名 `launcher.AdaptiveIconAlias` / `TransparentBackgroundIconAlias`, `core.plugin.settings.OfficialPluginSettingsProvider`. 按 S1 处理两份 app 风味清单. 验收: inrt 与 app 两个变体编译通过; `inrt_manifest_audit` 不再报这些组件, `inrt_reach_report --assert-no-refs` 对这 6 个包通过, 模板 DEX 里没有这些包; 设备: 打包应用不在桌面小组件提供方与 Tasker 插件查询结果里 (`dumpsys appwidget`, `cmd package query-activities -a com.twofortyfouram.locale.intent.action.EDIT_SETTING`), 宿主的小组件, 磁贴, 三个打开方式, Tasker 入口仍在 (同样的查询加 app 风味合并清单 `--compare`).
+- [ ] P1.2 `app.startActivity` 页面名映射 (D6). `AppUtils` 的名字表改为由风味提供 (S2): 宿主是现有全表; inrt 把 settings / preferences / pref 映射到 `inrt.SettingsActivity`, console / log 映射到 `inrt.LogActivity`, 其余名字抛出带名字的错误 (新字符串 11 语言). 验收: JVM 单测覆盖两张表; 打包应用设备用例 (两个可用名字打开对应页面, 四组不可用名字报错); `inrt_reach_report` 显示 `runtime.api.AppUtils` 不再引用 ui.main / ui.settings / ui.project / ui.doc / ui.log; 文档站 `app.startActivity` 条目与 d.ts 注释同步; 宿主 changelog 10 语言.
+- [ ] P1.3 其余宿主专用组件的声明移到 app 风味清单 (类暂留 main, 随 P4 / P6 移走): research-04 B 类里的宿主界面活动, `core.ui.preview.UiPreviewService`, `ThreeStoveAgentAttachRequestReceiver`, 文件管理动作输出 provider 与代理活动, `PrivilegedEditProvider` / `PrivilegedViewProvider`, `PythonLongRunningForegroundService`, `external.shortcut.*` (P1.4 核对无脚本入口后). 前置: P1.2, P1.4 的结论. 验收: `inrt_manifest_audit` 只剩允许名单 (research-04 C 类, `inrt.*`, 两个条件声明服务); app 风味合并清单 `--compare` 等价; P0.4 冒烟全过; 宿主界面逐页打开的冒烟 (设置, 编辑器, 打包页, 插件中心, 主题色, 回收站, 文档) 通过.
+- [ ] P1.4 待核对组件的归类 (research-04 D 类). 逐项给出结论并实施不需拍板的: `MailTriggerReceiver` / `AlarmTriggerReceiver` / `SpeechResidentRunReceiver` 在打包应用里是否有调用方 (查三个插件的 `*_PACKAGED` 通道); `external.ScriptExecutionIntentService` 是否有外部调用约定; `ui.error.*` 与 `tool.hang.HangRelaunchReceiver` 在打包应用的崩溃 / 卡死处理中是否用到; `external.shortcut.*` 与 `ui.floating` (悬浮按钮, 布局分析) 是否有脚本入口; `<queries>` 与 `uses-permission` 里只服务宿主的条目. 验收: 结论表入库 evidence (每项: 结论, 证据位置, 处置); 需拍板的登记附录 B 与看板.
+- [ ] P1.5 无障碍服务与通知监听服务的条件声明 (D7), 宿主侧. project.json 新字段 (S5), 打包页两个勾选项 (默认勾选, 11 语言), 随 ProjectConfig JSON 传给插件; 运行时在服务未声明时让 `auto` 系列与通知事件 API 抛出明确错误 (按自身包里是否存在该组件判断, 新字符串 11 语言). 验收: 单测; 设备: 两项都取消的打包应用不在 `dumpsys accessibility` 的已安装服务与 `cmd package query-services -a android.service.notification.NotificationListenerService` 的结果里, 调用相关 API 得到预期错误; 默认选项的打包应用与改前一致; 插件不支持该能力时打包页不显示这两个选项.
+- [ ] P1.6 模板插件侧. `RemoteProjectConfigParser` 读取 P1.5 的字段, `RemoteApkManifestEditor` 按字段删除两个 service 节点; 能力声明加入对应标志; 旧名单保留 (S7); 构建产物的清单审计作为插件测试 (JVM 测试用模板清单样本). 验收: 插件单测; 与 P1.5 的设备用例同一轮通过; 插件 changelog 10 语言与生成检查.
+- [ ] P1.7 清单归属门禁. JVM 单测 (例如 `ManifestFlavorGuardTest`): 主清单里的每个组件必须出现在 inrt 允许名单里, 否则失败并提示 "宿主专用组件应声明在 app 风味清单". 验收: 现状通过; 人为在主清单加一个未登记组件时失败.
+
+### P2 R8 可选 (宿主 + 插件; 依赖 P0; P2.1 的结论决定后续)
+
+- [ ] P2.1 实测旧版 dx 在 API 26+ 转换 Rhino 生成的类. 设备用例 (androidTest 或设备脚本, 只新增测试文件): 直接调用 `ClassFileDexer.convertWithLegacyDx` 路径转换 `JavaAdapter` 继承抽象类, 实现多个接口, 继承 `WebViewClient` / `BroadcastReceiver`, `defineClass` 的产物, 并加载执行; 记录 class 文件版本与首次转换耗时 (对比 D8). 设备: API 28, 31, 33 真机各一, AVD API 35 (16 KB), AVD API 37. 验收: 证据文件给出每台设备的通过 / 失败与耗时; 全部通过则 S4 成立; 有失败则停下, 把失败形态与备选方案的估算 (只含 D8 的精简包的体积与做法) 写进附录 B Q5 请维护者拍板.
+- [ ] P2.2 `ClassFileDexer` / `AndroidClassLoader` 的无 R8 路径. R8 类不在场时 (启动时探测一次): 生成类走旧版 dx; `loadJar` / `loadAar` 遇到已含 `classes*.dex` 的 jar 直接加载; 遇到 class jar 时抛出明确错误, 提示在打包页勾选 "运行时 DEX 编译" 或把 jar 放进项目随应用打包 (新字符串 11 语言). 对 D8 的调用集中到独立的类里, 使缺少 R8 时其余类的校验不受影响. `AndroidClassLoader` 对 `core.plugin.dex` / `core.plugin.r8` 协调器的调用在打包应用里的行为一并确定 (不可用时跳过). 验收: JVM 单测 (探测与分支); inrtDebug 设备用例覆盖三种输入; 宿主 (有 R8) 行为不变 (现有 loadJar / 生成类设备用例通过).
+- [ ] P2.3 inrt 不带 R8. `libs.r8` 改为 app 风味 `implementation` + inrt 风味 `compileOnly` (或等价做法). 验收: 模板 DEX 中 `com.android.tools.r8` 为 0, APK 里没有 `resources/new_api_database.ser`; 体积报告 (预期约 -5.5 MiB); P0.4 冒烟全过 (此时 loadJar 样例依赖 P2.5, 未完成前该样例标记为预期失败并写明).
+- [ ] P2.4 Runtime Kit 附加件与插件并入 (S3). 宿主 `generateRuntimeKit` 产出 `addons/dex-compiler/` (只含 `com.android.tools.r8.**` 的 dex 与 `new_api_database.ser`, 带摘要), `runtime-kit.json` 增加附加件描述; 做法三选一并在条目里记录取舍: (a) 从 app 风味 release 的 dex 按包前缀重分 (D8 按类输出再合并, 字节码与宿主一致且已脱糖), (b) 对 r8 jar 单独跑 D8 并套用同一份核心库脱糖配置, (c) 另建只含 R8 的库模块. 插件侧: 读取附加件, 项目选中该库条目时把 dex 以连续序号并入 APK, 放入 `.ser`, 校验摘要. 验收: 勾选后打出的应用在 API 24 AVD, API 33 真机, API 35 16 KB AVD 上 `runtime.loadJar(运行时生成的 class jar)` 成功; 未勾选时得到 P2.2 的错误; dex 序号连续, 16 KB 对齐检查通过; Runtime Kit 与插件的契约文档更新.
+- [ ] P2.5 打包时预编译项目 jar. 宿主写项目归档时, 把项目内含 class 条目且不含 `classes.dex` 的 `.jar` 用 `ClassFileDexer.convertToDexJar` 转成同名的 dex jar (路径不变, 脚本不用改); `.aar` 的处理给出结论 (预处理其中的 classes.jar, 或要求勾选); 转换失败时构建失败并报出文件名; 加密项目与 TypeScript 项目的归档流程不受影响. 验收: JVM 单测 (识别规则); 设备: 未勾选 "运行时 DEX 编译" 的打包应用加载项目内 jar 成功并调用其中的类; 归档大小限制复核.
+- [ ] P2.6 打包页勾选项与预检. `ApkBuildLibrary` 新条目 (标签, 别名, 写入 project.json 的 `libs`); 打包页显示 (11 语言); `BuildPrecheck` 在项目源码出现 `loadJar(` / `loadAar(` / `loadDex(` 且未勾选时给出提示 (是否自动勾选见附录 B Q7); 插件不带附加件能力时不显示该项 (旧模板自带 R8). 验收: 单测; 打包页人工核对 (维护者); 文档站打包说明与 `runtime.loadJar` 条目补充打包应用的说明; 宿主 changelog 10 语言.
+- [ ] P2.7 回归与结论. P0.4 冒烟全套在 API 24 AVD, API 28 / 31 / 33 真机, API 35 16 KB AVD 上通过 (默认选项与勾选两种); 体积证据; `core.plugin.dex` / `r8` / `jvm` 与存根 `org.autojs.plugin.r8compiler` / `dexcompiler` / `jvmsource` 在 inrt 的去留结论 (能移的并入 P6.4). 验收: 证据文件; 看板登记结论.
+
+### P3 保留语言 (插件为主 + 宿主打包页; 依赖 P0)
+
+- [ ] P3.1 实测与原型 (插件仓库, JVM). 用 ARSCLib 对模板的 resources.arsc 量出每种语言的字节; 写裁剪原型: 保留默认资源与所选语言, 删除其余语言的配置并整理字符串池. 验收: JVM 测试对模板样本裁到 {默认, zh} 与 {默认} 两种, 产物能被 aapt2 dump 正常读取, 给出字节数; 结论回填第 1 节与附录 B Q6 的数字.
+- [ ] P3.2 插件实现. `locales` 字段: 缺省或空 = 全部保留; 默认资源始终保留; 保留了任何非英文语言时 `en` 也保留 (避免多语言偏好的设备错选语言); 同步处理 `res/` 下带语言限定的文件与 `res/xml/locales_config.xml` (系统的应用语言列表只列保留的语言); 能力声明加标志. 验收: 插件单测 (裁剪, 清单与 xml 一致性); 产物安装成功并可启动 (设备, 与 P3.4 同轮); 插件 changelog 10 语言.
+- [ ] P3.3 宿主打包页. project.json `locales` 字段 (S5), 打包页 "保留语言" 多选 (默认值见附录 B Q6; 11 语言文案), 随 ProjectConfig JSON 传给插件; 插件无此能力时不显示. 验收: 单测 (序列化, 旧项目文件不变); 打包页人工核对 (维护者); 文档站打包说明; 宿主 changelog 10 语言.
+- [ ] P3.4 设备验收与体积. 只留中文与英文的打包应用: 系统语言为中文 / 英文时文案正确; 系统语言为被裁语言 (日文, 阿拉伯文) 时回落英文且布局方向正常; 系统设置的应用语言列表只列保留语言; 打包应用自己的设置页里如有语言项, 只列保留语言. 验收: 设备证据; 打包产物字节与默认选项的对比.
+
+### P4 宿主界面簇移出 (宿主; 依赖 P0.2, P1.1 - P1.3; D8)
+
+- [ ] P4.1 名单定稿与引用点清单. 用 P0.2 的工具在当前 HEAD 重算宿主界面簇 (起点是 research-06 的 23 个包), 把 "引用方本身也是宿主专用" 的包并入 (候选: `app.tool`, `core.pref.deploy`, `core.accessibility.codegen`, `core.plugin.center.wizard`, `ui.filechooser`, 逐个确认), 得到定稿名单与引用点清单, 每个引用点标注处置方式: 下沉被引的小类到非界面包 / 改为接口注册 (S2) / 引用方并入簇 / 删除死代码. 验收: 清单入库 evidence, 簇外引用类数与预计改动文件数; 涉及脚本表面或行为取舍的登记附录 B.
+- [ ] P4.2 切断引用点 (不搬文件). 按清单分组提交 (建议: 通知与权限回到主界面的入口; 抽屉工具项 `app.tool`; 编辑器字体下载与偏好枚举的下沉; 设置导入导出引用的快捷方式与颜色库实体; 插件安装向导; 其余). 验收: `inrt_reach_report --assert-no-refs <界面簇名单>` 通过; `:app:testAppDebugUnitTest` 相关包通过; 宿主冒烟 (抽屉各工具项, 权限引导后返回主界面, 编辑器字体下载, 设置导出再导入含快捷方式与颜色库, 插件安装向导) 通过; P0.4 冒烟通过.
+- [ ] P4.3 搬迁 (维护者指定的宿主空闲时段). 在 `locks.md` 登记后, 把名单内的包 `git mv` 到 `app/src/app/java`, 对应的 ViewBinding 布局按 P4.4 一起移或保留; 不移动带有他人未提交改动的文件 (先与其所属会话协调). 验收: `:app:assembleInrtRelease` 与 `:app:assembleAppDebug` 通过; 模板 DEX 里这些包为 0 (体积报告, 预期代码约 -0.9 MiB); `:app:testAppDebugUnitTest` 全量与宿主冒烟通过; 宿主 `AGENTS.md` 增加一节说明源集布局 (宿主专用代码放 `src/app/java`, 新增宿主专用组件声明在 app 风味清单, 门禁脚本的用法); 在途主题的看板调度备忘里各加一行路径变化提示 (由调度会话做).
+- [ ] P4.4 资源随迁. 只被 app 风味引用的 layout / menu / xml / 非图标集 drawable 移到 `app/src/app/res`; 依据 inrt 变体的 lint `UnusedResources` 加 `git grep` 复核 (脚本按名字引用的 drawable 图标集, `res/anim`, 示例引用的资源留在 main; 经验见旧 roadmap P6.6). 验收: inrt 模板 `res/` 条目数与字节的前后对比; `:app:assembleAppRelease` 通过, 宿主界面冒烟无缺资源崩溃; 打包应用按名字引用 drawable 的样例通过.
+- [ ] P4.5 字符串迁移 (D5). 工具 `tools/size/inrt_string_owner.py` 给出每条 string 的归属 (只被 `src/app` 引用 / 被 main 引用 / 未引用), 只被 app 风味引用的移到 `app/src/app/res/values*/strings.xml` (11 个目录同步, 按 name 升序; `strings_donottranslate.xml`, `plurals.xml` 同理); 脚本或运行时按名字取字符串的用法先核对. 验收: inrt 模板 resources.arsc 字节的前后对比 (各语言); `ApplicationTextPunctuationTest` 与 `.python/check_translations.py` 通过; 打包应用自己的页面 (设置页, 日志页, 权限申请, 错误对话框) 在中文, 英文, 阿拉伯文下文案完整 (设备).
+
+### P5 第一步收口 (宿主 + 插件)
+
+- [ ] P5.1 配对产物. 用 6.8.1 发布候选生成 Runtime Kit; 模板插件更新 `runtime-kit/`, `compat-matrix.json`, 版本号, changelog, 契约文档; 插件 `:app:assembleDebug :app:testDebugUnitTest` 与仓库检查通过. Runtime Kit 发布到 AutoJs6-Runtime-Kits 与插件发版是维护者待办.
+- [ ] P5.2 回归矩阵. P0.4 冒烟全套 x 设备 (API 24 AVD, API 28 / 31 / 33 真机, API 35 16 KB AVD, API 37 AVD, 一台 ColorOS 或 HyperOS) x 选项组合 (默认; 取消两个服务; 只留中文与英文; 勾选运行时 DEX 编译; 全部最小). 验收: 矩阵表入库 evidence, 失败项逐条有处置.
+- [ ] P5.3 文档与声明. 文档站: `app.startActivity` 在打包应用里的行为, 打包页三个新选项, `runtime.loadJar` / `loadAar` 在打包应用里的说明, 打包应用里不可用的宿主类; 按 AGENTS.md 流程生成并同步离线文档; d.ts 有变化时发布. 验收: 生成脚本与检查通过, 提交 hash.
+- [ ] P5.4 体积汇总与发布检查. 基线 -> P1 -> P2 -> P3 -> P4 的模板与最小样例字节汇总 (`evidence/size-summary-<日期>.md`); `docs/dev/apk-size-maintainer-checklist.md` 增加 inrt 一节 (发版前跑 `inrt_manifest_audit` 与体积对比, 模板增长超过 5% 时说明原因).
+
+### P6 宿主逻辑块逐块评估 (第二步; 每条先出评估, 维护者拍板后在本节追加实施条目)
+
+评估条目的产出: 该块里哪些是宿主专用, 哪些是脚本 API 的后端; 切断点清单与预计改动量; 代码 / 资源 / 依赖的预期收益 (用 P0 的工具量); 风险; 推荐方案. 结论登记附录 B.
+
+- [ ] P6.1 `core.plugin.center`: 插件中心界面与插件发现 / 启用状态等公共逻辑的拆分 (被 60 个保留类引用).
+- [ ] P6.2 文件管理逻辑: `model.explorer`, `core.plugin.explorer`, 相关的 `ui.common` 对话框.
+- [ ] P6.3 `storage` (回收站, 版本历史, 相关数据库), `apkbuilder` (密钥库数据库, 远程构建客户端), `network` (更新检查).
+- [ ] P6.4 编译链: `core.plugin.typescript` (打包应用是否在运行期编译 TS), `core.plugin.dex` / `jvm` / `r8`, 以及只服务宿主的插件 API 存根 (`org.autojs.plugin.r8compiler`, `dexcompiler`, `jvmsource`, `packagearchive`, `apkbuilder`, `editor`, `explorer`) 改为 app 风味依赖.
+- [ ] P6.5 inrt 已关闭的通道: Python (`script/PythonRuntimeChannelPolicy.kt` 在 inrt 返回 false; `core.plugin.python` 与存根约 0.3 MiB 归属 DEX) 及其他带 `isInrt` 早退的功能, 逐个核对后列出可移出的代码.
+- [ ] P6.6 只被宿主使用的第三方库改为 app 风味依赖: 逐个给出脚本侧使用证据 (文档, 示例, 常见脚本用法) 与体积; 初始候选 apksig (0.20 MiB 归属), wdullaer 日期时间选择器 (0.07), markwon / commonmark (0.17), zxing (0.30), android-job (0.06). jsoup, okhttp, glide 等脚本常用库默认保留.
+- [ ] P6.7 宿主设置项 (`core.pref`) 与打包应用设置页的边界: 打包应用用得到的设置键与界面项, 其余随宿主设置页移出.
+
+### P7 收尾
+
+- [ ] P7.1 门禁常态化. `inrt_manifest_audit`, `inrt_reach_report --assert-no-refs`, 模板体积增长阈值接入推送前检查或 CI; 文档说明新增宿主专用代码时的放置规则.
+- [ ] P7.2 汇总. 两步的体积, 清单, 代码归属的最终报告; 回填第 1 节; 看板收尾.
+
+---
+
+## 附录 A. 决策记录 (维护者选择题, 2026-11-14; 原始记录在 `notes/inrt-slim/brief.md`)
+
+| 轮 | 问题 | 所选项 | 对应 |
+| --- | --- | --- | --- |
+| 1 | 推进方式 | 立项为 roadmap 主题 | D1 |
+| 1 | R8 / D8 编译器 (模板内约 5.5 MiB) | 默认不带, 可勾选; 打包时预编译项目 jar | D3 |
+| 1 | 宿主专用代码拆分的程度 | 先做低耦合的, 高耦合的逐块评估 | D4 |
+| 1 | 字符串资源 | 保留语言选项与宿主专用字符串迁移都做 | D5 |
+| 2 | Q1 `app.startActivity` 页面名 | 映射到打包应用自己的页面, 其余报错 | D6 |
+| 2 | Q2 无障碍 / 通知监听服务声明 | 打包页勾选项, 默认保留 | D7 |
+| 2 | Q3 发版节奏 | 分两步, 不卡 6.8.1 | D1 |
+| 3 | Q4 宿主界面簇 | 排进第一步末尾, 不卡发版; 先切引用点, 再在指定时段搬迁 | D8 |
+
+全部为推荐项.
+
+## 附录 B. 待决事项
+
+格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响的条目, 改选的返工量.
+
+| 编号 | 问题 | 选项 | 影响 | 改选返工 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| Q5 | P2.1 实测发现旧版 dx 在某些 API 级别不能转换生成类时, 模板靠什么转换? | 等 P2.1 的数据再出题. 预想选项: A 从 r8 jar 派生只含 D8 的精简包放进模板 (体积待估); B 模板保留完整 R8, 放弃 D3 的默认不带; C 仅在失败的 API 级别上要求勾选 | P2.2 - P2.7 | 取决于结论 | 条件待决 (P2.1 全部通过则关闭) |
+| Q6 | "保留语言" 的默认值? | A 全部保留 (推荐, 旧项目与新项目行为都不变, 体积不变); B 新项目默认只留默认英文加中文 (约省 2.9 MiB, P3.1 实测后更新数字), 旧项目不变; C 新项目默认跟随打包时宿主的界面语言加英文 | P3.3 | 只改默认值与文案, 很小 | 需拍板 (进入 P3.3 前) |
+| Q7 | 预检发现项目源码用到 `loadJar` / `loadAar` / `loadDex` 而未勾选 "运行时 DEX 编译" 时? | A 只提示, 由用户决定 (推荐: 项目内的 jar 已被预编译, 多数情况不需要勾选); B 自动勾选并提示; C 不预检 | P2.6 | 只改预检逻辑, 很小 | 需拍板 (进入 P2.6 前) |
+
+维护者待办 (操作类, 不出题):
+
+- 指定宿主工作区空闲的时段, 供 P4.3 搬迁.
+- P1.5 / P2.6 / P3.3 完成后在打包页人工核对新选项.
+- 第一步发版: Runtime Kit 发布到 AutoJs6-Runtime-Kits, 模板插件发版, 宿主推送.
+
+## 附录 C. 证据等级
+
+- E1: 代码审阅或静态工具输出 (`inrt_reach_report`, `inrt_manifest_audit`, 体积报告).
+- E2: JVM 单测或构建任务通过.
+- E3: 设备验证 (写明设备型号, API, 页大小, 用例与结果).
+
+改变模板内容的条目至少 E2 加体积报告; 改变打包应用运行时行为或清单的条目需要 E3.
+
+## 附录 D. 文件地图
+
+| 内容 | 位置 |
+| --- | --- |
+| 风味, 依赖, 资产剪除, Runtime Kit 任务 | `app/build.gradle.kts` (风味 42-73, 1155-1204; 剪除 277-291; `generateRuntimeKit` 1419 起) |
+| 主清单与风味清单 | `app/src/main/AndroidManifest.xml`, `app/src/app/AndroidManifest.xml`, `app/src/appTarget37/AndroidManifest.xml`, `app/src/target37/AndroidManifest.xml` |
+| inrt 专用代码 | `app/src/main/java/org/autojs/autojs/inrt/`, `app/src/inrt/java/` |
+| 页面名映射 | `app/src/main/java/org/autojs/autojs/runtime/api/AppUtils.kt:305-321` |
+| class -> dex | `app/src/main/java/org/autojs/autojs/rhino/ClassFileDexer.kt`, `AndroidClassLoader.kt` |
+| 打包配置与打包页 | `project/ProjectConfig.java`, `project/RuntimeRequiredPermissions.kt`, `ui/project/BuildActivity.java`, `ui/project/BuildPrecheck.kt`, `apkbuilder/ApkBuildLibraryCatalog.kt` |
+| 远程构建客户端 | `apkbuilder/template/RemoteApkBuildRequestPreparer.kt`, `RemoteApkBuildClient.kt`, `RemoteApkBuildAdmissionPolicy.kt` |
+| 插件构建器 | `D:/idea-projects/AutoJs6-Plugin-APK-Builder-Template/app/src/main/java/org/autojs/plugin/apkbuilder/template/impl/` (`RemoteApkLightweightBuilder.kt`, `RemoteApkManifestEditor.java`, `RemoteProjectConfigParser.kt`) |
+| 体积工具 | `tools/size/apk_size_report.py`; 本主题新增 `tools/size/inrt_*.py`, `tools/inrt-slim/` |
+| 旧体积路线图 | `docs/dev/apk-size-reduction-roadmap.md`, `docs/dev/apk-size-maintainer-checklist.md` |
+| 打包相关设备测试 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/`, `tools/issue594/` |
