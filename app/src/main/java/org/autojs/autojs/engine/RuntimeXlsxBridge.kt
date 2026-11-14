@@ -12,6 +12,7 @@ import org.autojs.autojs.runtime.api.xlsx.XlsxHandle
 import org.autojs.autojs.runtime.api.xlsx.XlsxOperations
 import org.autojs.autojs.runtime.api.xlsx.XlsxOptions
 import org.autojs.autojs.runtime.api.xlsx.XlsxProgressListener
+import org.autojs.autojs.runtime.api.xlsx.XlsxRowsFailure
 import org.autojs.autojs.runtime.api.xlsx.XlsxRuns
 import org.autojs.autojs.runtime.api.xlsx.XlsxService
 import org.autojs.autojs.runtime.api.xlsx.XlsxSheetHandle
@@ -54,6 +55,8 @@ import java.util.concurrent.atomic.AtomicReference
  * - `view(pathOrRows, options?)` answers `{ id, type }` and then follows the viewer on its own event stream (`{ type:
  *   'select', sheet, row, col, values }`, the terminal `{ type: 'close', reason }`); `view.close` without `finish` ends the
  *   stream without a `close` event and leaves the viewer to the user, as in Rhino.
+ * - A `writer.addRows` (or styled `writer.addRow`) that fails adds `acceptedRows` to its `reject` value, the rows of the call
+ *   the plugin had accepted ([rejection], Q100 (a)); Rhino counts them in `rowCount` the same way.
  * Closing the client (the script or Worker ended) closes the workbooks and writers (discarding unfinished outputs) and
  * detaches the viewers, as at Rhino's script exit. Capabilities are those of [XlsxScriptCapabilities] (Q23).
  *
@@ -69,6 +72,8 @@ import java.util.concurrent.atomic.AtomicReference
  *   [EACH_ROW_PENDING_CHUNKS] 时读取暂停, 取消操作即停止读取 (相当于 Rhino 回调返回 `false` 的提前停止).
  * - `view(pathOrRows, options?)` 返回 `{ id, type }`, 之后在自己的事件流上跟随查看器 (`{ type: 'select', sheet, row, col, values }` 与终结的
  *   `{ type: 'close', reason }`); 不带 `finish` 的 `view.close` 结束事件流且不发 `close` 事件, 查看器留给用户, 同 Rhino.
+ * - 失败的 `writer.addRows` (或带样式的 `writer.addRow`) 在 `reject` 值中加上 `acceptedRows`, 即插件已接收的本次调用的行数 ([rejection], Q100 (a));
+ *   Rhino 同样把这些行计入 `rowCount`.
  * 关闭客户端 (脚本或 Worker 结束) 时关闭工作簿与写入器 (丢弃未完成的输出) 并断开查看器, 同 Rhino 的脚本退出. 能力取自 [XlsxScriptCapabilities] (Q23).
  */
 internal class RuntimeXlsxBridge(private val context: Context, private val resolve: (String) -> File?) :
@@ -79,6 +84,8 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
     override fun newSession() = Session()
 
     override fun errorOf(error: Throwable): Pair<String, String> = xlsxErrorOf(error).let { it.code to it.message }
+
+    override fun rejectionOf(error: Throwable): Map<String, Any?> = rejection(error)
 
     override fun stagedLimitError(message: String): Throwable = XlsxErrorMapper.failure(XlsxErrorCodes.LIMIT_EXCEEDED, message)
 
@@ -454,6 +461,19 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
             operation.startsWith(WRITER_PREFIX) -> TYPE_WRITER + "." + operation.removePrefix(WRITER_PREFIX)
             operation.startsWith(VIEW_PREFIX) -> TYPE_VIEW + "." + operation.removePrefix(VIEW_PREFIX)
             else -> "$MODULE.$operation"
+        }
+
+        /**
+         * The `reject` value of [error]: `{ code, message }`, plus `acceptedRows` when a `writer.addRows` (or a styled
+         * `writer.addRow`) failed after the plugin accepted that many of its rows (3-Tally Sheet roadmap Q100 (a), D205), so
+         * that the facades put back only the others.
+         * zh-CN: [error] 的 `reject` 值: `{ code, message }`; `writer.addRows` (或带样式的 `writer.addRow`) 在插件已接收其中若干行之后失败时, 另加
+         * `acceptedRows` 为该行数 (3-Tally Sheet 路线图 Q100 (a), D205), 使门面只放回其余的行.
+         */
+        internal fun rejection(error: Throwable): Map<String, Any?> = xlsxErrorOf(error).let { failure ->
+            linkedMapOf<String, Any?>("code" to failure.code, "message" to failure.message).apply {
+                (error as? XlsxRowsFailure)?.let { put("acceptedRows", it.acceptedRows) }
+            }
         }
 
         /** The reference a script receives for [handle] under [id]. zh-CN: 脚本收到的 [handle] 的引用, id 为 [id]. */

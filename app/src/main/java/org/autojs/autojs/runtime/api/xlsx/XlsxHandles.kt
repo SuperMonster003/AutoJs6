@@ -6,6 +6,7 @@ import kotlinx.coroutines.sync.withLock
 import org.autojs.autojs.core.plugin.xlsx.RowChunk
 import org.autojs.autojs.core.plugin.xlsx.XlsxErrorMapper
 import org.autojs.autojs.core.plugin.xlsx.XlsxIncomingChunk
+import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.autojs.core.plugin.xlsx.XlsxPluginHost
 import org.autojs.autojs.core.plugin.xlsx.XlsxProgressRelay
 import org.autojs.autojs.core.plugin.xlsx.XlsxViewerClient
@@ -560,8 +561,14 @@ internal class XlsxWriterHandle(
             val chunks = XlsxRuns.chunks(args.getOrNull(0))
             none {
                 mutex.withLock {
-                    checkOpen("addRows")
-                    flush()
+                    // Every plugin failure of `addRows` tells how many of its rows left (none before they are sent, Q100 (a)).
+                    // zh-CN: `addRows` 的每个插件失败都说明其行已发出多少 (开始发送它们之前为 0, Q100 (a)).
+                    try {
+                        checkOpen("addRows")
+                        flush()
+                    } catch (e: XlsxPluginException) {
+                        throw XlsxRowsFailure(e, 0)
+                    }
                     send(chunks, XlsxRequest())
                 }
             }

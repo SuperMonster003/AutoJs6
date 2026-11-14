@@ -16,10 +16,12 @@ data class XlsxError(
 )
 
 /**
- * Thrown by the XLSX host clients; the script layer (roadmap P1.3) turns it into the `XlsxError` JS object.
- * zh-CN: 由 XLSX 宿主客户端抛出; 脚本层 (路线图 P1.3) 将其转换为 `XlsxError` JS 对象.
+ * Thrown by the XLSX host clients; the script layer (roadmap P1.3) turns it into the `XlsxError` JS object. Open for the
+ * failures that carry more than the error (the rows a `Writer` transfer had sent, roadmap Q100 (a)).
+ * zh-CN: 由 XLSX 宿主客户端抛出; 脚本层 (路线图 P1.3) 将其转换为 `XlsxError` JS 对象. 可被继承, 供携带错误之外信息的失败使用 (`Writer` 传输失败前已发送的行,
+ * 路线图 Q100 (a)).
  */
-class XlsxPluginException(val error: XlsxError, cause: Throwable? = null) : RuntimeException("${error.code}: ${error.message}", cause) {
+open class XlsxPluginException(val error: XlsxError, cause: Throwable? = null) : RuntimeException("${error.code}: ${error.message}", cause) {
 
     val code: String
         get() = error.code

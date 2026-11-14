@@ -1,7 +1,9 @@
 package org.autojs.autojs.runtime.api.xlsx
 
 import org.autojs.autojs.core.plugin.xlsx.RowChunk
+import org.autojs.autojs.core.plugin.xlsx.XlsxError
 import org.autojs.autojs.core.plugin.xlsx.XlsxErrorMapper
+import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.plugin.xlsx.api.XlsxContract
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 
@@ -67,11 +69,35 @@ internal class XlsxWriterRows(private val chunker: (List<Any?>) -> List<RowChunk
         }
     }
 
-    /** Sends [chunks] that bypass the buffer (`addRows`, a styled row). zh-CN: 发送不经缓冲的行块 (`addRows`, 带样式的行). */
+    /**
+     * Sends [chunks] that bypass the buffer (`addRows`, a styled row). A plugin failure is rethrown as an [XlsxRowsFailure]
+     * that counts the rows of [chunks] sent before it (roadmap Q100 (a)).
+     * zh-CN: 发送不经缓冲的行块 (`addRows`, 带样式的行). 插件失败以 [XlsxRowsFailure] 重新抛出, 其中计入失败前已发送的 [chunks] 行数 (路线图 Q100 (a)).
+     */
     suspend fun send(chunks: List<RowChunk>, transfer: suspend (RowChunk) -> Unit) {
+        var accepted = 0
         for (chunk in chunks) {
-            transfer(chunk)
+            try {
+                transfer(chunk)
+            } catch (e: XlsxPluginException) {
+                throw XlsxRowsFailure(e, accepted)
+            }
             synchronized(lock) { sent += chunk.rowCount }
+            accepted += chunk.rowCount
         }
     }
+}
+
+/**
+ * The failure of a `Writer` call that sends rows of its own (`addRows`, a styled `addRow`) after the plugin accepted
+ * [acceptedRows] of them (3-Tally Sheet roadmap Q100 (a), 2026-11-14): the error stays the same, so Rhino maps it as before,
+ * and the Node.js / Bun bridge adds `acceptedRows` to its `reject` event, so that the facades put back only the rows the
+ * plugin did not accept.
+ * zh-CN: 自带行的 `Writer` 调用 (`addRows`, 带样式的 `addRow`) 在插件已接收其中 [acceptedRows] 行之后的失败 (3-Tally Sheet 路线图 Q100 (a), 2026-11-14):
+ * 错误本身不变, 因此 Rhino 的映射照旧; Node.js / Bun 桥接在其 `reject` 事件中加上 `acceptedRows`, 使门面只放回插件未接收的行.
+ */
+internal class XlsxRowsFailure(error: XlsxError, val acceptedRows: Int, cause: Throwable?) : XlsxPluginException(error, cause) {
+
+    /** [e] after [acceptedRows] rows of the call left. zh-CN: 调用的 [acceptedRows] 行已发出之后的 [e]. */
+    constructor(e: XlsxPluginException, acceptedRows: Int) : this(e.error, acceptedRows, e)
 }

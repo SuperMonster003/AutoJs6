@@ -84,7 +84,9 @@ internal class XlsxService(
         if (e.error.code !in AVAILABILITY_CODES) return e
         val hint = appContext.getString(R.string.error_xlsx_plugin_unavailable)
         if (e.error.message.startsWith(hint)) return e
-        return XlsxPluginException(e.error.copy(message = XlsxErrorMapper.truncate("$hint (${e.error.message})", XlsxContract.MAX_ERROR_MESSAGE_BYTES)), e)
+        val error = e.error.copy(message = XlsxErrorMapper.truncate("$hint (${e.error.message})", XlsxContract.MAX_ERROR_MESSAGE_BYTES))
+        // Keeps the rows a `Writer` call had sent (Q100 (a)). zh-CN: 保留 `Writer` 调用已发出的行数 (Q100 (a)).
+        return if (e is XlsxRowsFailure) XlsxRowsFailure(error, e.acceptedRows, e) else XlsxPluginException(error, e)
     }
 
     /**

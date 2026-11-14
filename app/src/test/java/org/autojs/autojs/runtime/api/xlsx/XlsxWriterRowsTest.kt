@@ -3,7 +3,9 @@ package org.autojs.autojs.runtime.api.xlsx
 import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.core.plugin.xlsx.RowChunk
 import org.autojs.autojs.core.plugin.xlsx.RowChunker
+import org.autojs.autojs.core.plugin.xlsx.XlsxErrorMapper
 import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
+import org.autojs.autojs.engine.RuntimeXlsxBridge
 import org.autojs.plugin.xlsx.api.XlsxContract
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 import org.junit.Assert.assertEquals
@@ -88,6 +90,42 @@ class XlsxWriterRowsTest {
         } catch (expected: IOException) {
         }
         assertEquals(2, rows.rowCount)
+    }
+
+    /**
+     * A plugin failure at the second chunk tells the rows of the first (roadmap Q100 (a), D205), which the Node.js / Bun
+     * bridge passes as `acceptedRows`.
+     * zh-CN: 第二块的插件失败带回第一块的行数 (路线图 Q100 (a), D205), Node.js / Bun 桥接以 `acceptedRows` 传出.
+     */
+    @Test
+    fun aPluginFailureAtTheSecondChunkTellsTheRowsOfTheFirst() = runBlocking {
+        val rows = rowsOfTwo()
+        val chunks = RowChunker((1..5).map { row(it) }.iterator(), maxRows = 2).asSequence().toList()
+        val failure = XlsxErrorMapper.failure(XlsxErrorCodes.IO_ERROR, "the plugin failed on the second chunk")
+        try {
+            rows.send(chunks) { if (it.index == 1) throw failure }
+            fail("the send should fail")
+        } catch (e: XlsxRowsFailure) {
+            assertEquals(2, e.acceptedRows)
+            assertEquals(failure.error, e.error)
+            assertTrue(e.cause === failure)
+            assertEquals(XlsxErrorCodes.IO_ERROR, RuntimeXlsxBridge.rejection(e)["code"])
+            assertEquals(2, RuntimeXlsxBridge.rejection(e)["acceptedRows"])
+        }
+        assertEquals(2, rows.rowCount)
+
+        // A failure before any row of the call left counts none; other failures have no count.
+        // zh-CN: 本次调用的行一行未发出时计为 0; 其他失败没有计数.
+        try {
+            rows.send(chunks) { throw failure }
+            fail("the send should fail")
+        } catch (e: XlsxRowsFailure) {
+            assertEquals(0, e.acceptedRows)
+            assertEquals(0, RuntimeXlsxBridge.rejection(e)["acceptedRows"])
+        }
+        assertEquals(2, rows.rowCount)
+        assertFalse(RuntimeXlsxBridge.rejection(failure).containsKey("acceptedRows"))
+        assertEquals(setOf("code", "message"), RuntimeXlsxBridge.rejection(IllegalStateException("x")).keys)
     }
 
     @Test
