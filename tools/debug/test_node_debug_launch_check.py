@@ -71,5 +71,24 @@ class InstrumentOutputTest(unittest.TestCase):
         self.assertIsNone(self.FakeLines([]).find(re.compile("x")))
 
 
+class NodeInspectTest(unittest.TestCase):
+
+    def test_break_on_start_keeps_the_file_name_and_line_only(self):
+        self.assertEqual(("probe-node-launch.js", 1), check.parse_break_on_start("Break on start in file:///data/user/0/x/cache/probe-node-launch.js:1"))
+        self.assertEqual(("main.js", 3), check.parse_break_on_start("debug> Break on start in main.js:3"))
+        self.assertIsNone(check.parse_break_on_start("connecting to 127.0.0.1:40123 ... ok"))
+        self.assertEqual("3", check.BREAK_IN.search("debug> break in probe-node-launch.js:3").group(2))
+        self.assertIsNone(check.BREAK_IN.search("debug> Break on start in probe-node-launch.js:1"))
+        self.assertTrue(check.EXEC_VALUE.search("debug> 42"))
+        self.assertIsNone(check.EXEC_VALUE.search("debug> 420"))
+        self.assertEqual("26.13.1", check.NODE_VERSION.search("v26.13.1\n").group(1))
+
+    def test_the_node_command_runs_here_or_in_a_wsl_distribution(self):
+        self.assertEqual(["node"], check.frontend_command("node", None))
+        node = "env LD_LIBRARY_PATH=/home/u/lib /home/u/node/bin/node"
+        self.assertEqual(["wsl.exe", "-d", "Ubuntu-24.04", "--exec", "env", "LD_LIBRARY_PATH=/home/u/lib", "/home/u/node/bin/node"],
+                         check.frontend_command(node, "Ubuntu-24.04"))
+
+
 if __name__ == "__main__":
     unittest.main()

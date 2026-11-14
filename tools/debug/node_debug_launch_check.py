@@ -5,6 +5,12 @@ on that frame, resumes, waits for the execution context to go away and lets the 
 line per case with key values only (ports, lines, timings); the script text, its output and the inspector URL are not
 printed.
 
+With `--frontend node-inspect` the `port` case attaches the stock `node inspect` client instead (Q71): it expects
+"Break on start" on line 1 (node inspect counts from 1), sets a breakpoint with `sb(3)`, sends `cont`, reads `b` (42)
+with `exec b` at that breakpoint, sends `cont` and leaves with `.exit`; the end is the targetExited of the launch (node
+inspect prints nothing when a remote script ends). `--node` names the node command (shell words), `--wsl-distro` runs it inside a WSL
+distribution through `wsl.exe --exec` (no shell there, so give absolute paths). The node version is printed.
+
 Needs the debug host and its androidTest APK installed. `too_old` needs a Node.js runtime plugin without debug
 launches (before 2.2.0), `port` one with them (2.2.0 or later). Exit status: 0 = every case passed, 1 = otherwise.
 
@@ -12,11 +18,16 @@ zh-CN: 引擎为 `node` 的 `target.launch` 设备检查 (3-Probe Debugger ROADM
 `port` 用例还会从本机经 `adb forward` 附加一个最小 CDP 客户端, 期望在启动文本第 0 行 "Break on start", 在第 2 行设断点并在
 该帧上读取 `b` (42), 继续运行, 等执行上下文销毁后让启动结束. 每个用例一行 PASS / FAIL, 只含关键数值 (端口, 行号, 耗时),
 不打印脚本文本, 脚本输出与 Inspector 地址.
+加 `--frontend node-inspect` 时 `port` 用例改用 node 自带的 `node inspect` 客户端附加 (Q71): 期望在第 1 行 (node inspect 从 1 计数)
+"Break on start", 用 `sb(3)` 设断点并发送 `cont`, 停在该断点时用 `exec b` 读取 `b` (42), 再 `cont` 后以 `.exit` 离开; 结束以该启动的
+targetExited 为准 (远程脚本结束时 node inspect 不打印任何内容). `--node` 指定 node 命令 (按 shell
+分词), `--wsl-distro` 经 `wsl.exe --exec` 在 WSL 发行版里运行它 (那里不经过 shell, 要写绝对路径). 结果里打印 node 版本.
 需要已安装 debug 宿主与其 androidTest APK. `too_old` 需要不支持调试启动的 Node.js 运行时插件 (2.2.0 之前), `port` 需要支持的版本
 (2.2.0 及以后). 退出码: 0 = 全部通过, 1 = 其他.
 
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case too_old
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port
+  py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --frontend node-inspect --wsl-distro Ubuntu-24.04 --node /home/<user>/.local/node-v26/bin/node
   py -3.12 -I -m unittest discover -s tools/debug -p "test_*.py"
 """
 import argparse
@@ -25,6 +36,7 @@ import http.client
 import json
 import os
 import re
+import shlex
 import socket
 import struct
 import subprocess
@@ -44,6 +56,10 @@ LOG_LINE = 2
 PORT_STATUS = re.compile(r"debugNodePort=(\d+)")
 ANSWERED_STATUS = re.compile(r"debugNodeAnsweredMs=(\d+)")
 RESULT_STATUS = re.compile(r"debugNodeResult=(.+)$")
+BREAK_ON_START = re.compile(r"Break on start in (\S+):(\d+)")
+BREAK_IN = re.compile(r"\bbreak in (\S+):(\d+)")
+EXEC_VALUE = re.compile(r"(?:^|debug>\s*)%d\s*$" % EXPECTED_B)
+NODE_VERSION = re.compile(r"\bv(\d+\.\d+\.\d+)\b")
 
 
 def adb(serial, *args, timeout=60):
@@ -241,6 +257,64 @@ def run_client(local_port, timeout):
     return summary
 
 
+def frontend_command(node, wsl_distro):
+    """The command that runs node: the shell words of [node], through `wsl.exe --exec` when [wsl_distro] is given.
+    zh-CN: 运行 node 的命令: [node] 按 shell 分词, 给出 [wsl_distro] 时经 `wsl.exe --exec` 运行."""
+    words = shlex.split(node)
+    return ["wsl.exe", "-d", wsl_distro, "--exec", *words] if wsl_distro else words
+
+
+def parse_break_on_start(line):
+    """(file name, line) of a "Break on start in <url>:<line>" line of node inspect, or None; the URL is not kept.
+    zh-CN: node inspect 的 "Break on start in <url>:<line>" 行里的 (文件名, 行号), 不是这种行时为 None; 不保留 URL."""
+    match = BREAK_ON_START.search(line)
+    return (match.group(1).rsplit("/", 1)[-1], int(match.group(2))) if match else None
+
+
+def run_node_inspect(command, local_port, timeout):
+    """Attaches `node inspect` (Q71): at the break on start sets a breakpoint on the line that logs (`sb(3)`, node inspect
+    counts from 1) and sends `cont`, at that breakpoint reads `b` with `exec b`, sends `cont` again and leaves with
+    `.exit`, which releases the launch. node inspect prints nothing when a remote script ends, so the end is the
+    targetExited of the launch on the device.
+    zh-CN: 附加 `node inspect` (Q71): 启动时暂停后在打印那一行设断点 (`sb(3)`, node inspect 从 1 计数) 并发送 `cont`, 停在该断点时用
+    `exec b` 读取 `b`, 再次 `cont` 后以 `.exit` 离开, 由此放行启动. 远程脚本结束时 node inspect 不打印任何内容, 所以结束以设备上
+    该启动的 targetExited 为准."""
+    summary = {"version": "?", "pause": None, "breakpoint": None, "value": "missing"}
+    version = subprocess.run([*command, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+    match = NODE_VERSION.search(version.stdout.replace("\0", ""))
+    if match:
+        summary["version"] = match.group(1)
+    process = subprocess.Popen([*command, "inspect", "127.0.0.1:%d" % local_port], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    lines = Lines(process.stdout)
+
+    def send(text):
+        process.stdin.write(text + "\n")
+        process.stdin.flush()
+
+    try:
+        match = lines.wait_for(BREAK_ON_START, timeout)
+        if match:
+            summary["pause"] = parse_break_on_start(match.group(0))
+            send("sb(%d)" % (LOG_LINE + 1))
+            send("cont")
+            hit = lines.wait_for(BREAK_IN, timeout)
+            if hit:
+                summary["breakpoint"] = int(hit.group(2))
+                send("exec b")
+                summary["value"] = "match" if lines.wait_for(EXEC_VALUE, 10) else "other"
+                send("cont")
+                time.sleep(1.5)
+        send(".exit")
+        process.wait(15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    finally:
+        if process.poll() is None:
+            process.kill()
+    return summary
+
+
 def start_instrument(serial, case):
     return subprocess.Popen(
         ["adb", "-s", serial, "shell", "am", "instrument", "-w", "-r", "-e", ARG_EXPECT, case, "-e", "class", "%s#%s" % (TEST, METHODS[case]), RUNNER],
@@ -271,7 +345,7 @@ def check_too_old(serial):
     return True, result.group(1) if result else "engine_unavailable"
 
 
-def check_port(serial):
+def check_port(serial, frontend=None):
     instrument = start_instrument(serial, "port")
     lines = Lines(instrument.stdout)
     local_port = None
@@ -289,6 +363,8 @@ def check_port(serial):
             return False, "adb forward failed"
         local_port = int(forwarded.stdout.strip())
         attach_at = time.time()
+        if frontend is not None:
+            return check_node_inspect(instrument, lines, frontend, local_port, device_port, attach_at, started)
         summary = run_client(local_port, 20)
         client_ms = int((time.time() - attach_at) * 1000)
         try:
@@ -320,15 +396,42 @@ def check_port(serial):
             adb(serial, "forward", "--remove", "tcp:%d" % local_port)
 
 
+def check_node_inspect(instrument, lines, command, local_port, device_port, attach_at, started):
+    summary = run_node_inspect(command, local_port, 30)
+    client_ms = int((time.time() - attach_at) * 1000)
+    try:
+        instrument.wait(150)
+    except subprocess.TimeoutExpired:
+        return False, "the launch did not end after node inspect left (node=%s pause=%s)" % (summary["version"], summary["pause"])
+    ok, error = instrument_outcome(lines)
+    if not ok:
+        return False, "instrumentation: %s (node=%s pause=%s)" % (error, summary["version"], summary["pause"])
+    pause = summary["pause"]
+    if pause is None or pause[1] != 1:
+        return False, "expected Break on start on line 1 in node inspect (node=%s), got %s" % (summary["version"], pause)
+    if summary["breakpoint"] != LOG_LINE + 1:
+        return False, "the breakpoint on line %d was not hit (node=%s, got %s)" % (LOG_LINE + 1, summary["version"], summary["breakpoint"])
+    if summary["value"] != "match":
+        return False, "exec b: %s (node=%s)" % (summary["value"], summary["version"])
+    result = lines.find(RESULT_STATUS)
+    return True, "frontend=node-inspect node=%s device_port=%d pause=\"Break on start %s:%d\" breakpoint=line%d value=match %s client_ms=%d total_ms=%d" % (
+        summary["version"], device_port, pause[0], pause[1], summary["breakpoint"], result.group(1) if result else "ended",
+        client_ms, int((time.time() - started) * 1000))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--serial", required=True)
     parser.add_argument("--case", action="append", choices=["too_old", "port"], required=True)
+    parser.add_argument("--frontend", choices=["cdp", "node-inspect"], default="cdp")
+    parser.add_argument("--node", default="node", help="node command for --frontend node-inspect (shell words)")
+    parser.add_argument("--wsl-distro", help="run node inside this WSL distribution")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
+    frontend = frontend_command(args.node, args.wsl_distro) if args.frontend == "node-inspect" else None
     all_ok = True
     for case in args.case:
-        ok, detail = check_too_old(args.serial) if case == "too_old" else check_port(args.serial)
+        ok, detail = check_too_old(args.serial) if case == "too_old" else check_port(args.serial, frontend)
         all_ok = all_ok and ok
         print("%s node-debug-launch-%s %s" % ("PASS" if ok else "FAIL", case, detail))
     return 0 if all_ok else 1
