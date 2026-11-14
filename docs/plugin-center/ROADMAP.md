@@ -39,7 +39,7 @@
 ### 1.4 关联主题
 
 - feedback-680 (已完成): P1 的自动重试, 失败详情, 三种兜底下载方式, 包校验九项是本主题的起点, 不得回退.
-- companion (伴生包, 2026-11-14 立项中): 计划复用 `PluginInstallWizardInstaller` 并给 `PluginPackageVerifier` 加官方证书比对, 与 P1.6 / P5.1 文件有交集. 约定: 后落地的一方变基; P5.1 抽出的批量核心接受 "已在本机的文件" 作为来源, 供伴生包复用. 调度会话在分配 P1 与 P5 前看一眼 `.claude/boards/companion.md` 的进度.
+- companion (伴生包, 2026-11-14 立项, `docs/companion/ROADMAP.md` `8670c2c3f8`): 计划就地把 `PluginInstallWizardInstaller` 的来源从 "下载" 泛化为 "下载或包内条目", 并给 `PluginPackageVerifier` 加官方证书比对, 与 P1.3 / P1.6 / P5.1 文件有交集. 约定: 后落地的一方按当时 HEAD 重做自己的改动. 它先落地时, P5.1 在其泛化后的结构上加 "更新" 模式与经下载管理器下载, 不另起一套; 本主题先落地时, P5.1 抽出的批量核心接受 "已在本机的文件" 作为来源, 并在两个看板各留一句供其沿用. 调度会话在分配 P1 与 P5 前看一眼 `.claude/boards/companion.md` 的进度.
 - settings: 新设置键按 `docs/settings/ROADMAP.md` 的登记方式加入 `J/core/pref/keys/PluginCenterKeys.kt`.
 - 3-cable: 约定给向导目录新增 "硬件" 分类; 分类标签直接读目录, 自动跟随.
 
