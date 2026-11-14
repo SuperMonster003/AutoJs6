@@ -1,0 +1,375 @@
+# 伴生包路线图 (companion)
+
+更新日期: 2026-11-14 (立项: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
+
+本文是 "伴生包 (Companion pack)" 的可执行状态表. 伴生包是用户提前做好的一个文件 (后缀 `.aj6pack`), 里面有选定的官方插件 (内嵌 APK 或仅清单), 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 以及选定的脚本与项目文件. 新装 AutoJs6 之后应用它, 就不用逐台在插件中心挑选, 下载, 安装. 应用有三条通道: 设备内向导 (无特权时每个插件一次系统确认), 设备内经 3-Setup Installer 的 Shizuku / Root / Dhizuku 静默安装, 以及电脑上一条命令经 adb 部署 (设备上零点按).
+
+- 任务说明原文与四轮选择题的结果: `D:/idea-projects/.claude/boards/notes/companion/brief.md`.
+- 调研笔记 (立项时读过的代码与结论, 实现前先读): 同目录 `research-01-settings-archive.md`, `research-02-wizards-plugin-center.md`, `research-03-install-routes.md`, `research-04-discovery-adb-pc.md`.
+- 看板: `D:/idea-projects/.claude/boards/companion.md`.
+
+使用方式:
+
+1. 每次会话开始时, 从第 5 节选取未完成条目, 按阶段顺序推进; 条目完成后勾选 `[x]` 并追加证据 (提交 hash / 测试类名 / 设备型号与 API). 证据等级见附录 E.
+2. 第 2 节固定决策不再重新讨论; 第 3 节派生决策可在标注的推翻点之前推翻, 之后视同固定; 附录 C 待决事项由维护者拍板 (调度会话用选择题提问), 不阻塞的按推荐项先行并登记.
+3. 字符串 11 个 values 目录一次写全; 涉及 feature / fix / improvement 的提交同时写全 `.changelog/lang_*.json` 10 种语言并重新生成 Markdown (`D:/idea-projects/.claude/rules/all-languages.md`); 文档站, 新仓库的 README 按各仓库已有的语言集合写全; 全部语言只用 ASCII 标点.
+4. 宿主仓库只本地提交, 不推送; 共享工作区里只提交本条目的文件, 语言文件有他人未提交改动时只暂存自己的 hunk; 不 amend, 不切分支.
+5. 手机上需要人工确认的对话框 (系统安装确认, 权限授权, Shizuku 授权) 由维护者点按; 会话停下来说明要确认什么 (`D:/idea-projects/.claude/rules/device-testing.md`).
+
+## 1. 现状与证据 (基线 `master@dc5c4010b0`, `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`)
+
+### 1.1 今天装一组插件要做什么
+
+- 插件是独立包名的 APK, 由宿主经 AIDL 绑定. 用户在新设备上: 装宿主 -> 首次启动向导 (权限 / 插件 / 设置导入, `ui/wizard/SetupWizards.kt`) 或插件中心里逐个勾选 -> 等下载 -> 每个插件一次系统安装确认 (无特权时).
+- 插件安装向导已有批量安装器 `core/plugin/center/wizard/PluginInstallWizardInstaller` (下载与安装交叠, 一个进度对话框, 失败汇总) 与自定义配置 (`WizardProfile`, 成员是包名集合, 随设置分类 `wizards` 导出). 也就是说 "要哪几个插件" 今天能随设置迁移, 但 APK 仍要每台设备联网下载, 版本取索引最新.
+
+### 1.2 可复用的积木
+
+| 积木 | 位置 | 伴生包怎么用 |
+| --- | --- | --- |
+| 设置归档 v1 (zip, 清单, 分类文件, 插件设置目录, 加密信封与口令槽) | `core/pref/archive/`, `docs/settings/archive-format-v1.md` | 原样内嵌为伴生包里的一个条目, 读写与加密不改 |
+| 设置导入 (计划, 内部备份, 写入, 生效, 部署项, 撤销) | `ui/settings/transfer/SettingsImporter.kt`, `core/pref/archive/SettingsImportPlanner.kt`, `core/pref/deploy/` | 插件装好后把内嵌归档交给它 |
+| 批量安装器与安装前校验 | `core/plugin/center/wizard/PluginInstallWizardInstaller.kt`, `core/plugin/center/PluginPackageVerifier.kt` | 来源从 "下载" 泛化为 "下载或包内条目" |
+| 统一安装入口与 3-Setup Installer (一次会话多个包, `auto` 交互在有特权时静默) | `core/plugin/installer/PackageInstallRouter.kt`, `InstallerPluginHost.kt` | 不新写安装逻辑 |
+| 官方签名与信任 | `core/plugin/center/PluginTrustManager.kt` (`OFFICIAL_SHA_256`) | 内嵌 APK 的准入判定 |
+| 默认启用与安装后自动启用 | `core/plugin/center/PluginDefaultEnabledPolicy.kt` | 装完即启用, 再由内嵌归档的 `plugin_enable_state` 覆盖 |
+| 权限向导条目 (13 项) 与状态 | `ui/wizard/permission/PermissionWizardEntry.kt`, `PermissionWizardStates.kt` | 权限配置的词表 |
+| 首次启动向导链 | `ui/wizard/SetupWizards.kt` | 发现伴生包后的提示与入口 |
+| 官方索引的发布清单 (每个版本一份, 含各 ABI 附件的 sha256 与签名摘要) | 仓库 `AutoJs6-Official-Plugins-Index/release-manifests/` | 仅清单形态与 "改用最新版", PC 端下载 |
+| 回收站 | `storage/history/Trash*.kt` | 覆盖文件前保留旧文件 |
+
+### 1.3 约束 (决定了方案的形状)
+
+- Android: 普通应用新装别的包, 系统对每个包都要一次确认 (免确认只适用于更新); 免确认只有 adb, Shizuku, Root, Dhizuku. 应用不知道自己的 APK 从哪个路径装来, 首次手动启动前不能运行代码.
+- 设置归档有 16 MiB 硬上限 (`SettingsArchive.MAX_BYTES`), 读取方逐次顺序扫描; 内嵌 APK 不能放进设置归档本身, 伴生包必须是外层容器.
+- 归档里没有 "已安装插件清单"; `plugin_enable_state` 的键在插件未安装时计 `TARGET_MISSING`, 所以必须先装插件再导入设置.
+- 现有安装前校验不比对官方证书 (靠索引 sha256 保证来源); 包内 APK 没有这层保证, 要补官方签名比对.
+- 凭据与含密钥的插件设置是加密信封, 跨设备只能靠导出时设的口令.
+- 官方插件 85 个, arm64 最新版合计约 1889 MB, 中位数 21.3 MB, 最大 195 MB; 56 个按 ABI 分发. 7 个插件的内嵌伴生包典型约 100 - 200 MB.
+- 宿主没有任何 zip / 自定义后缀的文件关联; 导入设置只能经系统 "打开文档" 选文件; 脚本侧没有导入设置的 API.
+
+### 1.4 关联主题
+
+- settings (设置归档与导入向导, 已完成): 本主题只调用, 不改归档格式; 需要改动导入流程的公共代码时保持现有行为与测试不变.
+- jetbrains (JetBrains 插件, 已立项未实现): 第三期只登记对接点, 不在本主题实现 (P9.6).
+- 3-probe (3-Probe Debugger T15 "从不自动启用"): D12 决定伴生包照内嵌归档写入启用状态, 与现有导入设置一致.
+
+## 2. 固定决策 (2026-11-14 维护者拍板, 不再重新讨论)
+
+| 编号 | 决策 | 内容 | 来源 |
+| --- | --- | --- | --- |
+| D1 | 形态: 文件, 不是 APK | 伴生包是一个文件; 不做伴生 APK, 不做重签名的定制宿主 (签名变了无法更新官方版, 插件仍要逐个确认) | 立项前讨论, 维护者回复 "立项" |
+| D2 | 范围: 两端都做, 分三期 | 一期: 包格式, 导出, 设备内应用 (发现, 向导, 批量安装, 衔接设置导入). 二期: adb 无人值守入口与 PC 命令行 (含权限预授). 三期: PC 上制作与 VSCode / JetBrains 集成 | Q1 (推荐项) |
+| D3 | 插件来源: 内嵌 APK 与仅清单都支持 | 导出时逐个选, 默认内嵌; 仅清单记包名与版本, 应用时从官方索引下载 | Q2 (推荐项) |
+| D4 | 只收官方签名插件 | 第三方 (非官方签名) 插件不进清单也不内嵌; 应用时遇到非官方签名的 APK 一律拒绝该项 | Q4 (未选第三方) |
+| D5 | 包内容 | 插件, 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 可选的脚本与项目文件 | Q4 (脚本与项目文件为非推荐项) |
+| D6 | 命名 | 界面与文档: 伴生包 / Companion pack; 后缀 `.aj6pack`; PC 工具仓库 `AutoJs6-Companion-CLI`, npm 包 `autojs6-companion` | Q9 (推荐项) |
+| D7 | PC 工具: 独立 Node 命令行, 新仓库 | npm 发布, `npx` 运行; 核心模块供 VSCode 扩展复用 | Q3 (推荐项) |
+| D8 | 发现方式三种并存 | 文件管理器 "用 AutoJs6 打开"; 首次启动时扫描约定目录; "管理 AutoJs6 设置" 页选文件. 发现只提示, 从不自动应用 | Q5 (三项均推荐) |
+| D9 | 无人值守凭据: PC 工具交互输入口令 | 终端隐藏输入或读环境变量, 经临时文件交给宿主后立即删除; 不进命令行参数与 shell 历史; 不给口令就跳过凭据并在结果里列出 | Q6 (推荐项) |
+| D10 | 不用无障碍自动点系统安装确认 | 确认页如实说明要确认几次, 并提示可先装 3-Setup Installer 并授权, 或改用 adb 通道 | Q7 (推荐项) |
+| D11 | 版本策略: 默认装包内版本, 另给 "改用最新版" 开关 | 默认装伴生包记录的版本; 目标设备已有相同或更高版本时跳过 (不降级); 结果页提示哪些插件有更新. 向导与 PC 工具各有一个开关, 打开后联网查官方索引, 有更新的插件改为下载最新版 | Q8 (非推荐项, 重问后的结果) |
+| D12 | 启用状态: 两条通道都照导入 | 设备内向导与无人值守通道都按内嵌设置归档里的 `plugin_enable_state` 写入, 包括 3-Probe Debugger 这类 "由用户自己开" 的插件; 不为伴生包单独过滤 | Q11 (非推荐项) |
+| D13 | 同名文件: 向导里选策略, 默认跳过 | 脚本与项目文件写入工作目录遇到同名文件时, 确认页给 "跳过" 或 "覆盖" (覆盖前把旧文件移入回收站), 默认跳过; PC 工具给对应参数 | Q10 (非推荐项) |
+| D14 | 权限配置默认值: 源设备已授予的权限 | 导出向导列出权限向导的 13 项并预选源设备上已授予的, 另加 "无障碍服务是否开启", 用户可增减 | Q14 (推荐项) |
+| D15 | 在 PC 上制作伴生包: 放第三期 | 二期命令行只有 deploy 与 inspect; 三期加 build 子命令与 VSCode 的勾选界面 | Q13 (推荐项) |
+| D16 | 验收设备: 四台真机与两个模拟器 | Redmi 22120RN86C (MIUI, API 33), OnePlus OPD2413 (ColorOS 15), Sony XQ-AT72, 小米平板 968e9f18 (HyperOS), 模拟器 API 24 与 API 35 | Q12 (非推荐项) |
+| D17 | 安全底线 | (1) 无人值守应用只接受 adb (shell 或 root 身份) 触发; (2) 内嵌 APK 在交给安装器之前校验官方签名与 sha256; (3) 凭据只经口令槽, 包内不放明文; (4) 设备上发现的伴生包只提示, 应用前必须经过确认页 | 立项前讨论 |
+
+## 3. 派生技术决策 (可在推翻点之前推翻)
+
+| 编号 | 决策 | 说明 | 推翻点 |
+| --- | --- | --- | --- |
+| T1 | 容器: zip (不用 zip64) | 条目顺序固定: `pack.json`, `settings/archive.zip`, `host/<文件名>.apk`, `plugins/<包名>/<文件名>.apk`, `files/<相对路径>`. APK 与内嵌设置归档用 STORED (写入前先算好 CRC, 大小, sha256), `pack.json` 与 `files/` 用 DEFLATED. 整包与单个条目都小于 4 GiB, 超过即拒绝导出并提示减少内嵌 | P1.1 结束 |
+| T2 | 清单 `pack.json` | `format` 为 `autojs6-companion-pack`, `formatVersion` 为 1; 字段见附录 B. 经 `SettingsJson` 读写 (重复键, 非有限数, 语法错误都拒绝). 未知字段忽略, `formatVersion` 大于 1 只警告 | P1.1 结束 |
+| T3 | 读取: 顺序流式, 不整包复制 | 来源抽象为可重开的流 (`content://` 或文件); 第一遍只读 `pack.json` (必须是第一个条目, 不超过 1 MiB) 与内嵌归档 (不超过 16 MiB, 复制到 `cacheDir`), 第二遍按计划把选中的 APK 逐个流出到缓存 (边写边算 sha256, 与清单不符即丢弃), 装完即删. 条目名只接受 T1 的五种形状, 重复条目, `..`, 绝对路径, 反斜杠一律拒绝 | P1.2 结束 |
+| T4 | 设置部分 = 原样的设置归档 v1 | 由现有 `SettingsArchiveWriter` 写出, `SettingsArchiveReader` 读取; 分类勾选, 口令, 部署项, 内部备份, 撤销都走现有导入流程. 伴生包不改归档格式, `tools/settings/archive_inspect.py` 对内嵌归档照常通过 | 不可推翻 |
+| T5 | 计划器是纯函数 | `CompanionPackPlanner.plan(清单, 本机事实, 已装插件事实, 安装能力, 索引快照, 用户选择)` 输出 `CompanionPlan`: 每个插件的动作 (装包内 APK / 从索引下载 / 已有相同或更高版本而跳过 / 不适用于本机 (ABI, minSdk, 宿主最低版本) / 拒绝), 设置, 权限, 每个文件的动作. 只依赖原始类型, JVM 单测覆盖 | P1.4 结束 |
+| T6 | 官方签名校验 | 准入依据是 APK 文件自身的签名证书 SHA-256 属于 `PluginTrustManager.OFFICIAL_SHA_256` (设备上用 `PackageManager.getPackageArchiveInfo` 读, PC 上解析 APK 签名块 v2 / v3 取证书, 由 Android 在安装时完成密码学验证); 清单里的 `signerSha256` 只用于显示与提前提示, 不作依据. 没有 v2 / v3 签名块的 APK 在 PC 上视为无法校验而拒绝 | P3.5 / P7.2 结束 |
+| T7 | 安装复用现有链路 | 设备内安装走泛化后的批量安装器与 `PackageInstallRouter`; 宿主不新写特权安装, 静默安装仍由 3-Setup Installer 提供. 导出向导在未勾选 3-Setup Installer 时提示把它加入; 应用时它排在安装顺序第一位, 装完后重新探测安装能力 | P3.5 结束 |
+| T8 | 应用顺序 | 权限 (至少存储) -> 安装插件 -> 等新装插件被发现并按默认策略启用 -> 导入内嵌设置归档 (含 `plugin_enable_state` 与插件设置目录) -> 写入文件 -> 结果页 | P3.6 结束 |
+| T9 | 幂等与续做 | 计划只看本机现状: 已装且版本满足的插件跳过, 已存在的文件按策略处理. 中途取消或部分失败后再次应用同一个伴生包即续做 | P3.8 结束 |
+| T10 | 撤销 | 设置部分沿用 "撤销上次导入" (内部备份库). 已安装的插件与已写入的文件不随撤销回退; 结果页写明, 被覆盖的旧文件在回收站 | P3.8 结束 |
+| T11 | "用 AutoJs6 打开" 的匹配 | 新增导出的入口活动, 接 `content` / `file` 的 VIEW, MIME 为 `application/octet-stream` 与 `application/zip`, 另加按后缀的路径匹配; 打开后按文件头与 `pack.json` 识别, 不是伴生包就提示并结束 | P4.1 结束 |
+| T12 | 首次启动扫描 | 时机: 存储权限已就绪时在欢迎流程开始前, 否则在权限向导结束后. 位置: 下载目录, 工作目录, 存储根目录, 应用专属目录 `Android/data/<包名>/files/companion/`, 均不递归, 只看后缀, 取修改时间最新的至多 5 个. 找到则在欢迎流程里提示并在向导选择页列出 "应用伴生包"; 用户关掉提示后不再为同一文件 (路径 + 大小 + 修改时间) 提示 | P4.2 结束 |
+| T13 | 无人值守入口: ContentProvider `call` | 授权名 `<宿主包名>.companion`, 导出; `call()` 里要求 `Binder.getCallingUid()` 为 2000 (shell) 或 0 (root), 否则拒绝. 方法 `info` / `apply` / `status` / `cancel` (附录 G). `apply` 立即返回任务 id, PC 轮询 `status`. 输入文件由 PC 推到 `Android/data/<包名>/files/companion/inbox/` | P6.1 结束 (调用方身份, stopped 状态可达性, adb 可写该目录三项的实测决定是否改用后备方案) |
+| T14 | 无人值守时的部署项 | "创建工作目录" 与 "下载编辑器字体" 自动执行, 失败只记录; "安装插件 / 启用插件" 部署项不执行, 计 `DECLINED` 并在结果里列出 | P6.3 结束 |
+| T15 | 口令传递 | PC 把口令写入 inbox 下的临时文件, `apply` 的参数给出文件名; 宿主读取后立即删除, PC 在调用返回后再删一次; 口令不写日志, 不进结果 | P6.4 结束 |
+| T16 | 推给宿主的是 "瘦身包" | PC 端已经用 adb 装好宿主与插件, 推给宿主的伴生包去掉 `host/` 与 `plugins/` 的 APK 条目 (清单保留插件列表), 只含设置归档与文件, 通常只有几 MB | P7.5 结束 |
+| T17 | 权限预授由 PC 经 adb 完成 | 按包内权限配置逐项执行对应命令 (附录 G 对照表), 逐项尽力而为并回报; 没有可靠 adb 途径的条目 (小米 / vivo 后台弹出界面, Shizuku 授权, 本地网络) 列为 "需在设备上操作" | P8.2 结束 |
+| T18 | 宿主自身安装包 | 导出向导里默认不勾选; 勾选时复制本机宿主 APK (分包安装的宿主不提供该选项), 清单记录其版本, ABI 与签名摘要. PC 工具安装前按 T6 校验, 设备上已有相同或更高版本时跳过; 也可用参数另行指定宿主 APK | P2.4 / P7.5 结束 |
+| T19 | PC 命令行的技术栈 | TypeScript, Node >= 22 (与 AutoJs6-MCP-Bridge 一致), 运行时依赖尽量少; 包格式校验与宿主共用一组样本包 (宿主 `tools/companion/samples/` 生成, 命令行仓库的测试读取其副本) | P7.1 结束 |
+| T20 | 发版归属 | 宿主功能进当前开发版本 (立项时为 6.8.1); 一期完成即可随宿主发版, 二期的宿主入口同理. 命令行首发与宿主二期入口所在的版本同时或更晚 | 附录 C Q15 拍板前 |
+| T21 | 入口位置 | "管理 AutoJs6 设置" 页加两行: "导出伴生包", "应用伴生包"; 首次启动向导链加 `SetupWizards.Kind.COMPANION_PACK` (只在发现伴生包或用户从选择页进入时运行) | P2.4 / P4.3 结束 |
+| T22 | 不提供脚本 API | 与 settings 的 D12 一致, 脚本侧不开放应用伴生包; 导出也暂不开放 | 不可推翻 (另立主题再议) |
+
+## 4. 红线 (所有阶段必须遵守)
+
+- R1 设备上任何入口都不静默应用伴生包: 必须经过概览与确认页. 唯一的无确认通道是 T13 的 shell 入口.
+- R2 无人值守入口对 shell / root 以外的调用方一律拒绝, 不留调试后门, 不按文件位置或意图附加数据放行.
+- R3 非官方签名, 哈希不符, 包名或版本与清单不符的 APK 不交给任何安装器, 结果里写明原因.
+- R4 凭据与口令不写日志, 不进结果文档, 不出现在命令行参数里; 校验工具与 inspect 命令从不打印设置值.
+- R5 伴生包可能有几百 MB: 不整包读入内存, 不整包复制到 `cacheDir`; 缓存里的 APK 用完即删; 写出失败或取消时删除不完整的文件.
+- R6 条目名从不直接拼成文件路径: `files/` 下的相对路径先规范化并确认落在工作目录内, 再写入.
+- R7 不降级已安装的插件, 不卸载任何包, 不删除用户文件 (覆盖时旧文件进回收站).
+- R8 不改设置归档格式与现有导入行为; 泛化批量安装器时, 插件安装向导的现有行为与测试保持不变.
+- R9 纯逻辑 (清单编解码, 读取校验, 计划器, 权限映射) 做成只依赖原始类型的对象, JVM 单测覆盖; 不为它们引入 Robolectric.
+- R10 PC 命令行只对用户指定或确认的设备操作; 默认不对多台设备并发执行, 除非给出 `--all` 或多个序列号.
+
+## 5. 阶段任务
+
+批次划分, 并行关系与每批的文件边界见看板与 `notes/companion/batch-N-cards.md`. 每条的验收标准写在条目里; "设备" 指验收需要的设备.
+
+### P0 立项 (已完成)
+
+- [x] P0.1 调研, 四轮选择题, 本文与看板 (2026-11-14; 笔记 `notes/companion/research-01` 至 `04`, brief.md).
+
+### 第一期: 包格式, 导出, 设备内应用 (宿主)
+
+#### P1 包格式与纯逻辑 (批次 1; 不需要设备; 一个会话, 条目按序)
+
+- [ ] P1.1 格式规范与清单编解码. 写 `docs/companion/pack-format-v1.md` (zip 结构, `pack.json` 字段, 大小限制, 读取规则, 错误码, 与附录 B 草案的差别); `core/companion/CompanionPackManifest.kt` 经 `SettingsJson` 编解码. 验收: 单测覆盖每个必填字段缺失, 类型错误, 重复键, 未知字段忽略, 更高 `formatVersion` 的警告; 编码结果与规范示例逐字节一致.
+- [ ] P1.2 读取器 `CompanionPackReader` (T3). 验收: 用构造的样本包单测: 正常包, `pack.json` 不在第一个, 重复条目, `..` 与绝对路径, 反斜杠, 超限的 `pack.json` / 内嵌归档, 截断, 清单列出而缺少的条目, 清单未列出的条目, 流出 APK 时哈希不符; 每种给出确定的错误码. 读取过程的堆占用与包大小无关 (用 200 MB 的稀疏样本验证峰值).
+- [ ] P1.3 写入器 `CompanionPackWriter` (T1). 验收: 写出再读回的往返单测; APK 与内嵌归档为 STORED 且 CRC, 大小, sha256 与清单一致; 取消或异常时调用方能得到明确结果以删除半成品; 超过 4 GiB 在写出前拒绝.
+- [ ] P1.4 计划器 `CompanionPackPlanner` 与 `CompanionPlan` (T5, D11, D4). 验收: 单测矩阵覆盖 未安装 / 已装相同 / 更高 / 更低版本, 已装同名但非官方签名, ABI 不符 (有 / 无索引可下), minSdk 与宿主最低版本不满足, 仅清单且离线, "改用最新版" 开关开 / 关, 已退役包名 (给出替代包名的提示), 3-Setup Installer 排在首位, 文件的 跳过 / 覆盖 两种策略.
+- [ ] P1.5 校验工具 `tools/companion/pack_inspect.py` 与样本包生成脚本 `tools/companion/make_samples.py` (输出到 `tools/companion/samples/`, 含上面各种畸形包). 验收: 对正常样本输出 `structure: PASS`, 对每个畸形样本输出对应的 `FAIL` 行并以非零退出; 从不打印设置值; 对内嵌归档调用 `tools/settings/archive_inspect.py` 的检查.
+
+#### P2 导出 (批次 2, 与 P3a / P3b 并行; 设备: 模拟器 API 35 与一台真机)
+
+- [ ] P2.1 已安装官方插件采集 `CompanionPluginCollector`: 只取官方签名的已安装插件, 读出版本, ABI, minSdk, APK 路径与大小; 分包安装的插件只能记为仅清单. 验收: 纯逻辑部分单测; 设备测试在装有至少 3 个官方插件的设备上核对采集结果与 `pm list packages` 一致.
+- [ ] P2.2 权限配置采集 (D14): 权限向导 13 项的已授予状态与无障碍服务是否开启, 映射为清单的 `permissions`. 验收: 映射的单测; 设备上与抽屉里的开关状态一致.
+- [ ] P2.3 脚本与项目文件选择: 工作目录下勾选文件或文件夹 (文件夹递归), 显示数量与体积; 默认不选; 排除 `backups/settings/` 与以 `.` 开头的条目. 验收: 选择结果转成相对路径清单的单测 (含符号链接与超长路径的拒绝); 设备上勾选一个项目文件夹后数量与体积正确.
+- [ ] P2.4 导出向导 `CompanionPackExportWizard` 与入口 (T21 的 "导出伴生包"). 步骤: 插件 (逐个选内嵌或仅清单, 未勾选 3-Setup Installer 时提示, T7) -> 设置 (复用分类勾选与口令步骤, 经 `SettingsArchiveWriter` 写到缓存) -> 权限 (P2.2) -> 文件 (P2.3) -> AutoJs6 自身安装包 (T18) -> 名称与保存位置 (系统 "创建文档", 建议名 `autojs6-companion-<yyyyMMdd-HHmmss>.aj6pack`) -> 写出 -> 完成. 验收: 页面重建后步骤与选择保持; 每一步都可返回; 预计体积随选择更新.
+- [ ] P2.5 写出与进度: 哈希预计算与写出共用一个进度对话框, 可取消; 取消, 空间不足, 写出失败时删除所建文档并说明原因; 完成页显示文件大小与各部分数量. 验收: 设备上导出含 3 个内嵌插件 + 1 个仅清单 + 设置 + 权限 + 1 个项目文件夹的伴生包, `pack_inspect.py` 通过; 写出中途取消后目标位置没有残留文件.
+
+#### P3a 安装链路泛化与权限预选 (批次 2, 与 P2 / P3b 并行; 设备: 模拟器 API 35)
+
+- [ ] P3.4 权限向导支持外部预选: `PermissionWizardDialog` 接受一组条目 id 作为本次预选 (不改用户保存的配置), 已授予的照常显示为完成. 验收: 现有权限向导行为与测试不变; 设备测试以一组 id 打开向导后预选正确.
+- [ ] P3.5 批量安装器泛化 (T7, T6, R8): 条目的来源抽象为 "下载 (url, sha256)" 或 "本地提供方 (挂起函数, 返回缓存里的文件)", 进度对话框与汇总照用; 交给安装器之前增加官方签名校验, 不通过的项计失败并说明. 验收: 插件安装向导的现有测试全部通过; 新增单测覆盖本地来源的成功, 提供方失败, 哈希不符, 非官方签名; 设备测试用本地 APK 来源装一个官方插件成功, 用重签名的同包名 APK 被拒绝且没有唤起任何安装界面.
+
+#### P3b 打开, 概览与发现入口 (批次 2, 与 P2 / P3a 并行; 设备: 模拟器 API 24 / 35 与一台真机)
+
+- [ ] P3.1 来源与概览页: `CompanionPackSource` (URI 或文件), 概览显示名称, 导出时间, 导出设备与宿主版本, 各部分数量与体积, 警告 (更高格式, 其他宿主包名); 读不出时的失败页写明原因并可改选文件. 验收: 设备上打开 P1.5 的正常样本与三种畸形样本, 显示分别正确.
+- [ ] P4.1 "用 AutoJs6 打开" (T11): 导出的入口活动, 识别后进入概览页; 不是伴生包时提示并结束, 不留任务栈残留. 验收: 模拟器 API 24 / 35 的系统文件应用里点 `.aj6pack` 文件能列出并打开; 点一个普通 zip 选 AutoJs6 时给出提示.
+- [ ] P4.2 首次启动扫描与向导链 (T12, D8): 扫描, 欢迎流程里的提示, `SetupWizards.Kind.COMPANION_PACK`, "不再为同一文件提示" 的状态键 (登记到设置层, 归 `other` 分类). 验收: 扫描逻辑单测 (位置, 不递归, 取最新 5 个, 去重键); 设备上清除数据后把样本包放到下载目录, 首次启动授予存储权限后出现提示; 关掉后重启不再提示.
+- [ ] P4.3 设置页入口 "应用伴生包" (T21): 经系统 "打开文档" 选文件后进入概览页. 验收: 设备上从设置页选样本包进入概览.
+
+#### P3c 应用向导主体 (批次 3, 依赖 P1 / P3a / P3b; 设备: 模拟器 API 35, 一台已 Root 或有 Shizuku 的真机, 一台无特权真机)
+
+- [ ] P3.2 选择页: 插件列表 (每项显示计划器给出的状态与原因, 可取消勾选), 设置分类 (读内嵌归档, 口令解锁, 复用现有勾选步骤), 权限条目, 文件与同名策略 (D13), "改用最新版" 开关 (D11, 打开时取索引并重新计划, 取不到索引时说明并保持包内版本). 验收: 开关切换后列表状态随之变化; 页面重建后选择保持.
+- [ ] P3.3 确认页: 探测安装能力 (3-Setup Installer 是否可用, 哪种授权方式可用), 如实写出 "将静默安装" 或 "需要在系统页面确认 N 次", 无特权时给出 D10 的两条建议; 显示所需缓存空间, 不足时拦下. 验收: 三种设备状态 (无安装器 / 有安装器无特权 / 有特权) 下文字正确.
+- [ ] P3.6 运行: 权限步骤 (P3.4, 至少先拿到存储权限) -> 安装 (P3.5, 包内条目经读取器流出) -> 等新装插件被发现并启用 (超时后照常继续并记录) -> 把内嵌归档与用户勾选交给现有导入流程 (内部备份, 写入, 生效, 部署项). 验收: 模拟器上对全新安装的宿主应用含 3 个插件的样本包, 结束后插件已装已启用, 设置与源设备导出时一致 (用 `tools/settings/` 的现有检查脚本比对), 含密钥的插件设置在输入口令后导入.
+- [ ] P3.7 文件写入 (R6, D13): 按策略写入工作目录, 覆盖前把旧文件移入回收站, 逐个记录结果. 验收: 单测覆盖路径规范化与越界拒绝; 设备上 "跳过" 与 "覆盖" 两种策略各跑一次, 回收站里能找到被覆盖的旧文件.
+- [ ] P3.8 结果页与续做 (T9, T10): 分区列出插件, 设置, 权限, 文件的结果与失败原因; 列出有更新的插件; 说明撤销的范围; 部分失败时提供 "再次应用". 验收: 中途取消后再次应用, 已完成的项显示为跳过, 其余完成.
+
+#### P5 一期验收, 文档与发版准备 (批次 4, 依赖 P2 / P3c; 设备: D16 全部)
+
+- [ ] P5.1 设备检查脚本 `tools/companion/device_pack_check.py`: 从设备拉取导出的伴生包并用 `pack_inspect.py` 校验; 驱动仪器测试完成 "不需要系统确认" 的应用路径 (插件已由 adb 预装时的计划, 设置导入, 文件写入). 验收: 模拟器 API 24 与 API 35 上全部 PASS, 输出只有每项的通过 / 失败与关键数值.
+- [ ] P5.2 真机矩阵验收 (附录 D 的 一期-1 至 一期-10), 证据写入 `docs/companion/evidence/P5-devices-<日期>.md`: 每台设备的点按次数, 耗时, 各家文件管理器的 "打开方式" 表现, 3-Adapt A11y 经系统安装器装上后的受限设置表现.
+- [ ] P5.3 文档与 changelog: 文档站新增 "伴生包" 页面 (制作, 应用, 三条通道的点按次数对照, 安全说明) 并重新生成离线文档; 宿主 changelog 当前版本的 feature 条目 10 种语言; 本文勾选与第一期收口结论.
+
+### 第二期: adb 无人值守入口与 PC 命令行
+
+#### P6 宿主无人值守入口 (批次 5, 与 P7a 并行; 设备: 模拟器 API 24 / 30 / 35, OnePlus OPD2413, Redmi 22120RN86C)
+
+- [ ] P6.1 平台行为验证与入口定稿 (T13 的推翻点): 用最小的 provider 骨架实测 (a) `adb shell content call` 时 `Binder.getCallingUid()` 的值, 以及设备上普通应用调用时被拒绝; (b) 全新安装且未启动过的宿主能否被 `content call` 拉起; (c) `adb push` 到 `Android/data/<包名>/files/companion/inbox/` 是否可写, 宿主是否可读. 验收: 证据文档列出每台设备每项的结果; 三项都成立则 T13 定稿, 否则登记待决并给出后备方案.
+- [ ] P6.2 `CompanionPackProvider` 与契约文档 `docs/dev/companion-unattended-contract-v1.md` (附录 G): `info` / `apply` / `status` / `cancel`, 调用方门控 (R2), 参数校验, 任务表 (同一时间只允许一个任务). 验收: 门控与参数校验的单测; 设备测试里普通应用的调用被拒绝, shell 调用 `info` 返回契约版本.
+- [ ] P6.3 无人值守执行器 (T14, D12): 等插件被发现并启用 -> 无界面导入内嵌归档 (内部备份照做) -> 写入文件 -> 标记首次欢迎已完成 -> 生成逐项结果 (JSON, 不含任何设置值). 进程被系统结束后任务状态可查 (落盘). 验收: 模拟器上全流程由 adb 完成, 结束后在设备上能 "撤销上次导入".
+- [ ] P6.4 口令文件 (T15, D9, R4): 读取后立即删除; 口令错误, 文件缺失的结果码; 日志与结果里没有口令. 验收: 单测与设备测试; 对 logcat 与结果文档做一次关键字检查.
+- [ ] P6.5 设备检查脚本 `tools/companion/device_unattended_check.py`: 只用 adb 完成 安装宿主与插件 -> 推瘦身包 -> `apply` -> 轮询 -> 核对结果. 验收: 模拟器 API 24 / 35 全部 PASS, 全程设备上零点按.
+
+#### P7a 命令行核心 (批次 5, 与 P6 并行; 新仓库 `D:/idea-projects/AutoJs6-Companion-CLI`, 本地 `git init`, 不推送; 不需要设备)
+
+- [ ] P7.1 仓库骨架 (T19): TypeScript, Node >= 22, 包名 `autojs6-companion`, bin 同名, 构建, lint, 单测, CI 配置, LICENSE, AGENTS.md, README 的多语言生成方式沿用 AutoJs6-MCP-Bridge. 验收: `npm test` 与构建通过.
+- [ ] P7.2 包读取与校验库: 读 `pack.json` 与条目, 与宿主相同的结构校验 (用 P1.5 的样本包副本做测试), sha256 校验, APK 签名块 v2 / v3 的证书提取与官方证书比对 (T6). 验收: 样本包的通过 / 失败与宿主 `pack_inspect.py` 一致; 对官方发布的 APK 提取出的证书摘要等于官方值, 对重签名 APK 不等.
+- [ ] P7.3 adb 层: 定位 adb, 列设备, 读设备事实 (ABI, API 级别, 已装包与版本), 安装并解析失败原因 (含 MIUI / HyperOS 的 USB 安装限制提示), 推送, `content call` 的调用与结果解析. 验收: 用录制的 adb 输出做单测; 找不到 adb, 无设备, 未授权设备各有明确的错误与退出码.
+- [ ] P7.4 `inspect` 命令: 摘要表, 校验结果, `--json`, 退出码; 从不打印设置值 (R4). 验收: 对样本包的输出快照测试.
+- [ ] P7.6 官方索引客户端: 按包名 + versionCode + ABI 取发布清单与附件 (地址规则与宿主一致, 含镜像), 本地缓存, sha256 校验, 断点续传; "最新版" 查询. 验收: 用本地假服务器单测; 对真实索引取一个小插件成功.
+
+#### P7b 部署命令与发布准备 (批次 6, 依赖 P6 / P7a; 设备: 模拟器 API 24 / 35)
+
+- [ ] P7.5 `deploy` 命令 (T16, T17, T18, D9, D11, D13): 每台设备的流水线: 装宿主 (包内或 `--host-apk`, 已有相同或更高版本时跳过) -> 装插件 (包内; 仅清单, ABI 不符, `--latest` 时经 P7.6 下载) -> 预授权限 (可用 `--no-permissions` 关闭) -> 推瘦身包与口令文件 -> `apply` -> 轮询 -> 汇总表. `--serial` (可多个) / `--all`, `--files skip|overwrite`, 口令经隐藏输入或环境变量, `--dry-run` 只输出计划. 任一设备失败则退出码非零. 验收: 对两个模拟器同时部署成功, 汇总表逐台逐项列出结果; 设备上零点按.
+- [ ] P7.7 端到端测试脚本 (起模拟器, 部署, 核对, 清理) 与 CI 的单测流水线. 验收: 本机跑通 API 24 与 API 35; 证据写入命令行仓库的 `docs/evidence/`.
+- [ ] P7.8 README (仓库已有语言集合, 一次写全) 与文档站 "伴生包" 页的 "从电脑部署" 一节; 版本号与发布检查单 (npm 发布由维护者执行). 验收: 文档生成检查通过.
+
+#### P8 二期验收 (批次 7, 依赖 P7b; 设备: D16 全部)
+
+- [ ] P8.1 真机矩阵无人值守验收 (附录 D 的 二期-1 至 二期-8), 证据 `docs/companion/evidence/P8-devices-<日期>.md`: 每台设备的点按次数 (目标为零; MIUI / HyperOS / ColorOS 的额外确认如实记录), 耗时, 失败项.
+- [ ] P8.2 权限预授对照表定稿 (T17): 每个条目在各 API 级别与 ROM 上的命令与实测结果, 写进契约文档与文档站; 命令行里不可靠的条目改为提示.
+- [ ] P8.3 宿主 changelog (无人值守入口) 10 种语言, 文档站与离线文档同步, 本文第二期收口结论.
+
+### 第三期: 在 PC 上制作与 IDE 集成
+
+#### P9 制作命令与 VSCode 集成 (批次 8 - 9; 设备: 模拟器 API 35)
+
+- [ ] P9.1 `build` 命令 (D15): 按插件清单 (文件或参数) 与目标 ABI 从官方索引取 APK 并打包, 可合入设备导出的设置归档 (`--settings`), 权限配置 (`--permissions`), 文件目录 (`--files-dir`), 宿主 APK (`--host-apk`). 验收: 产出的伴生包通过 `inspect` 与宿主 `pack_inspect.py`; 设备内向导能应用它.
+- [ ] P9.2 命令行作为库导出: inspect / deploy / build 的编程接口与进度事件, 语义化版本. 验收: 接口的类型声明与用例测试.
+- [ ] P9.3 VSCode 扩展 (仓库 `AutoJs6-VSCode-Extension`): 命令 "伴生包: 部署到设备" 与 "伴生包: 检查" (选文件, 选设备, 进度, 输出面板). 验收: 扩展测试通过; 对模拟器部署成功.
+- [ ] P9.4 VSCode 扩展: 命令 "伴生包: 制作" (从官方索引多选插件, 选项, 保存位置). 验收: 产出的伴生包通过 `inspect`.
+- [ ] P9.5 VSCode 扩展的本地化 (`l10n/` 已有语言集合), README, 版本号与更新日志; 打包 vsix (上架由维护者执行).
+- [ ] P9.6 JetBrains 对接点: `docs/companion/ide-integration.md` 写明库接口与命令清单; 由调度会话在 jetbrains 看板登记 "伴生包命令" 条目, 本主题不实现.
+
+#### P10 收口 (批次 10; 设备: 模拟器 API 35 与一台真机)
+
+- [ ] P10.1 全链路回归: 设备导出 -> 命令行部署到两台设备; 命令行制作 -> 设备内向导应用. 证据 `docs/companion/evidence/P10-regression-<日期>.md`.
+- [ ] P10.2 文档站, 离线文档, 各仓库 changelog 与 README 的最终核对; 本文收口结论与未推送清单.
+
+## 附录 A 三条通道的点按次数 (设计目标, P5.2 / P8.1 回填实测)
+
+| 通道 | 前提 | 设备上的点按 (N 个插件) |
+| --- | --- | --- |
+| PC 命令行 (adb) | USB 调试已开并已授权电脑 | 0 (MIUI / HyperOS 的 "USB 安装" 确认, ColorOS 的安装验证除外, 实测后回填) |
+| 设备内 + 3-Setup Installer + Shizuku / Root / Dhizuku 已授权 | 特权就绪 | 打开伴生包 1 次 + 确认 1 次; 3-Setup Installer 自己未装时另加 1 次系统确认与 1 次授权 |
+| 设备内, 无特权 | 无 | 打开 1 次 + 确认 1 次 + N 次系统安装确认 (首次另有 "允许安装未知应用") |
+
+## 附录 B `pack.json` 字段草案 (P1.1 定稿到 `pack-format-v1.md`)
+
+```json
+{
+  "format": "autojs6-companion-pack",
+  "formatVersion": 1,
+  "createdAt": "2026-11-14T21:00:00+08:00",
+  "name": "测试机标准环境",
+  "host": {
+    "packageName": "org.autojs.autojs6",
+    "versionCode": 8292,
+    "versionName": "6.8.1",
+    "apk": { "file": "host/autojs6-v6.8.1-arm64-v8a.apk", "sha256": "<64 位十六进制>", "sizeBytes": 37748736, "abis": ["arm64-v8a"], "signerSha256": ["<64 位十六进制>"] }
+  },
+  "device": { "model": "XQ-AT72", "sdk": 31, "abis": ["arm64-v8a", "armeabi-v7a"] },
+  "plugins": [
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.ace.editor",
+      "title": "Ace Editor",
+      "versionCode": 393,
+      "versionName": "2.49.0",
+      "abis": ["arm64-v8a"],
+      "minSdk": 24,
+      "signerSha256": ["31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"],
+      "apk": { "file": "plugins/io.github.supermonster003.autojs6.plugin.ace.editor/base.apk", "sha256": "<64 位十六进制>", "sizeBytes": 18130684 }
+    },
+    {
+      "packageName": "io.github.supermonster003.autojs6.plugin.pinyin4j",
+      "title": "Pinyin4j",
+      "versionCode": 12,
+      "versionName": "1.4.0",
+      "apk": null
+    }
+  ],
+  "settings": { "file": "settings/archive.zip", "sha256": "<64 位十六进制>", "sizeBytes": 20480, "categories": 24, "plugins": 2, "sealed": true, "passwordSlot": true },
+  "permissions": { "entries": ["post_notifications", "all_files_access", "ignore_battery_optimizations", "display_over_other_apps"], "accessibilityService": true },
+  "files": {
+    "policyHint": "skip",
+    "entries": [ { "path": "projects/demo/main.js", "sizeBytes": 1024, "sha256": "<64 位十六进制>" } ]
+  }
+}
+```
+
+- `host.apk`, `settings`, `permissions`, `files` 可为 null 或省略; `plugins` 可为空数组. `apk` 为 null 的插件是仅清单.
+- 包名, 分类 id 的模式沿用设置归档; `file` 必须符合 T1 的形状; `files.entries[].path` 是相对工作目录的正斜杠路径, 不含 `..`, 不以 `/` 开头.
+- 版本号示例仅为示意; 清单里的 `signerSha256` 只用于显示 (T6).
+
+## 附录 C 待决事项与拍板结果
+
+已决 (2026-11-14, 四轮选择题, 明细在 brief.md): Q1 - Q14, 对应 D2 - D16. 非推荐项: Q4 的 "脚本与项目文件", Q8, Q10, Q11, Q12.
+
+待决 (不阻塞第一批):
+
+| 编号 | 问题 | 选项 (推荐项在前) | 影响 | 改选返工 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| Q15 | 宿主功能的发版归属 | A 进当前开发版本 6.8.1 (推荐); B 6.8.1 只进第一期, 第二期入口进下一版; C 全部进下一版 | T20, P5.3 / P8.3 的 changelog 版本 | 只改 changelog 所在版本 | 需拍板 (P5.3 之前) |
+| Q16 | 命令行首发版本号 | A 1.0.0, 与宿主第二期入口同时发布 (推荐); B 先发 0.x 预览 | P7.8 | 只改版本号与 README | 需拍板 (P7.8 之前) |
+
+维护者待办 (操作类, 不出题):
+
+- 建 GitHub 仓库 `AutoJs6-Companion-CLI` (公开), 并在 P7.8 之后执行 npm 发布.
+- P9.5 之后 VSCode 扩展的上架.
+- 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权.
+
+新编号从 Q17 / T23 起.
+
+## 附录 D 设备矩阵与验收清单 (D16)
+
+| 设备 | 系统 | 用途 |
+| --- | --- | --- |
+| 模拟器 API 24 | AOSP | 最低版本: 存储权限模型, 文件关联, adb 入口可达性, GitHub 下载的证书问题 |
+| 模拟器 API 35 | AOSP | 最新版本: 所有文件访问, 受限设置, 16 KB 不涉及 |
+| Redmi 22120RN86C | MIUI, API 33 | adb 安装的 "USB 安装" 确认, MIUI 文件管理器的打开方式 |
+| 小米平板 968e9f18 | HyperOS | 后台限制, 平板布局 |
+| OnePlus OPD2413 | ColorOS 15 | 自动启动与后台绑定限制, 安装验证, 插件设置导入的唤醒 |
+| Sony XQ-AT72 | 接近 AOSP | 基准真机; debug 宿主的慢路径 |
+
+一期清单 (P5.2):
+
+- 一期-1 导出: 3 个内嵌 + 1 个仅清单 + 设置 (含一个带密钥的插件, 设口令) + 权限 + 1 个项目文件夹, `pack_inspect.py` 通过.
+- 一期-2 "用 AutoJs6 打开": 系统文件应用与该 ROM 自带的文件管理器各试一次.
+- 一期-3 首次启动扫描: 清除数据后放到下载目录, 出现提示; 关掉后不再提示.
+- 一期-4 设置页入口选文件.
+- 一期-5 无特权应用: 记录系统确认次数等于待装插件数, 结果页正确.
+- 一期-6 有特权应用 (3-Setup Installer + Shizuku 或 Root): 静默装完.
+- 一期-7 "改用最新版" 开关: 包内旧版的插件被换成索引最新版.
+- 一期-8 重复应用: 全部显示为跳过; 中途取消后续做.
+- 一期-9 同名文件的 跳过 / 覆盖, 回收站里有旧文件.
+- 一期-10 口令: 输入正确口令后凭据与带密钥的插件设置导入; 不输入时跳过并列出; "撤销上次导入" 可用.
+
+二期清单 (P8.1):
+
+- 二期-1 全新设备 (未装宿主) 一条命令部署, 记录设备上的点按次数.
+- 二期-2 已装宿主与部分插件的设备: 跳过与不降级.
+- 二期-3 权限预授逐项结果与设备上的实际状态一致.
+- 二期-4 口令经隐藏输入; logcat 与结果里没有口令.
+- 二期-5 `--latest`, 仅清单与 ABI 不符时的下载.
+- 二期-6 两台设备同时部署, 汇总表正确; 一台失败时退出码非零.
+- 二期-7 设备上的普通应用调用无人值守入口被拒绝.
+- 二期-8 无人值守完成后在设备上 "撤销上次导入".
+
+## 附录 E 证据等级
+
+- E1 JVM 单测或命令行单测 (类名 / 文件名与用例数).
+- E2 仪器测试或设备检查脚本在模拟器上的 PASS 输出.
+- E3 真机上的检查脚本输出或人工清单 (设备型号, API, 日期), 写入 `docs/companion/evidence/`.
+- 条目的验收标准写明需要哪一级; 未写明时, 纯逻辑条目为 E1, 界面与流程条目为 E2, 验收条目为 E3.
+
+## 附录 F 文件地图 (计划, 阶段完成后回填实际路径)
+
+| 内容 | 路径 |
+| --- | --- |
+| 清单, 读取, 写入, 计划 (纯逻辑) | `app/src/main/java/org/autojs/autojs/core/companion/` |
+| 导出与应用向导, 入口活动 | `app/src/main/java/org/autojs/autojs/ui/companion/` |
+| 无人值守 provider 与执行器 | `app/src/main/java/org/autojs/autojs/external/companion/` |
+| 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` |
+| 格式规范, 证据 | `docs/companion/pack-format-v1.md`, `docs/companion/evidence/` |
+| 无人值守契约 | `docs/dev/companion-unattended-contract-v1.md` |
+| 校验工具, 样本, 设备脚本 | `tools/companion/` |
+| 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件) |
+| PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库) |
+| VSCode 集成 | `D:/idea-projects/AutoJs6-VSCode-Extension/src/` |
+
+## 附录 G 无人值守契约草案与权限预授对照 (P6.2 / P8.2 定稿)
+
+契约草案 (授权名 `<宿主包名>.companion`, 仅 shell / root 可调用):
+
+| 方法 | 参数 | 返回 |
+| --- | --- | --- |
+| `info` | 无 | 契约版本, 宿主版本, inbox 目录的绝对路径, 是否有任务在运行 |
+| `apply` | `arg` 为 inbox 下的伴生包文件名; extras: `sections` (要应用的部分), `categories` (设置分类, 省略为归档默认勾选), `filePolicy` (`skip` / `overwrite`), `passwordFile` (inbox 下的文件名, 可省略) | 任务 id; 或错误码 (`BUSY`, `NOT_FOUND`, `INVALID_PACK`, `BAD_ARGUMENT`) |
+| `status` | `arg` 为任务 id | 状态 (`running` / `done` / `failed` / `cancelled`), 当前阶段, 逐项结果 (JSON 字符串, 不含设置值) |
+| `cancel` | `arg` 为任务 id | 是否已请求取消 |
+
+PC 端调用形式: `adb shell content call --uri content://<授权名> --method <方法> --arg <值> [--extra 键:类型:值]`.
+
+权限预授对照 (凭平台知识列出, 逐条待 P8.2 实测; `<pkg>` 为宿主包名):
+
+| 权限向导条目 | 命令 |
+| --- | --- |
+| `post_notifications` | `pm grant <pkg> android.permission.POST_NOTIFICATIONS` (API 33 起) |
+| `all_files_access` | `appops set <pkg> MANAGE_EXTERNAL_STORAGE allow` (API 30 起); 更低版本 `pm grant` 读写存储权限 |
+| `ignore_battery_optimizations` | `dumpsys deviceidle whitelist +<pkg>` |
+| `display_over_other_apps` | `appops set <pkg> SYSTEM_ALERT_WINDOW allow` |
+| `usage_stats` | `appops set <pkg> GET_USAGE_STATS allow` |
+| `write_system_settings` | `appops set <pkg> WRITE_SETTINGS allow` |
+| `write_secure_settings` | `pm grant <pkg> android.permission.WRITE_SECURE_SETTINGS` |
+| `project_media` | `appops set <pkg> PROJECT_MEDIA allow` |
+| `notification_access` | `cmd notification allow_listener <组件>` |
+| 无障碍服务 | `settings put secure enabled_accessibility_services <组件>` 与 `accessibility_enabled 1`, 或授予 `write_secure_settings` 后由宿主自己开启 |
+| `xiaomi_background_popup`, `vivo_background_popup`, `shizuku`, `local_network` | 没有可靠的 adb 途径, 列为 "需在设备上操作" |
