@@ -2868,6 +2868,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">Загрузка индекса плагинов...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">В индексе нет плагинов, доступных для установки</string>
     <string name="text_plugin_install_wizard_no_selection">Плагины не выбраны</string>
+    <string name="text_plugin_install_wizard_packages_ready">Все пакеты готовы</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">Чтение (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">Показывать описания плагинов</string>
     <string name="text_plugin_install_wizard_show_installed">Показывать установленные плагины</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">Показывать значки новых плагинов</string>
@@ -2903,6 +2905,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">Подпись пакета отличается от подписи установленного %1$s. Сначала удалите установленную версию (при удалении её данные будут стёрты).</string>
     <string name="text_plugin_package_problem_size_mismatch">Размер загруженного файла не совпадает с индексом (ожидалось %1$s, получено %2$s). Возможно, загрузка не завершена или файл был подменён.</string>
     <string name="text_plugin_package_problem_undeclared_signer">Пакет подписан сертификатом, которого нет среди сертификатов, указанных в индексе для %1$s. Возможно, файл был подменён.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">Пакет %1$s не подписан официальным сертификатом. Здесь можно устанавливать только официальные плагины.</string>
     <string name="text_plugin_package_problem_version_downgrade">Версия пакета (%1$d) ниже установленной версии (%2$d). Android не позволяет напрямую установить более старую версию.</string>
     <string name="text_plugin_package_problem_version_mismatch">Код версии (versionCode) пакета не совпадает с индексом (ожидалось %1$d, получено %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Показывать значок в лаунчере</string>

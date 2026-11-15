@@ -2865,6 +2865,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">正在加载插件索引...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">索引中没有可安装的插件</string>
     <string name="text_plugin_install_wizard_no_selection">未选择任何插件</string>
+    <string name="text_plugin_install_wizard_packages_ready">安装包已全部就绪</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">正在读取 (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">显示插件描述</string>
     <string name="text_plugin_install_wizard_show_installed">显示已安装插件</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">显示本次安装插件的启动器图标</string>
@@ -2900,6 +2902,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">安装包的签名与已安装的 %1$s 不同. 需要先卸载已安装的版本再安装 (卸载会清除其数据).</string>
     <string name="text_plugin_package_problem_size_mismatch">下载的文件大小与索引不符 (应为 %1$s, 实际 %2$s), 可能下载不完整或已被替换.</string>
     <string name="text_plugin_package_problem_undeclared_signer">安装包的签名证书不在索引为 %1$s 声明的证书之中, 文件可能已被替换.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">%1$s 的安装包未使用官方证书签名. 此处只能安装官方插件.</string>
     <string name="text_plugin_package_problem_version_downgrade">安装包的版本 (%1$d) 低于已安装的版本 (%2$d), Android 不允许直接降级安装.</string>
     <string name="text_plugin_package_problem_version_mismatch">安装包的版本号 (versionCode) 与索引不符 (应为 %1$d, 实际 %2$d).</string>
     <string name="text_plugin_show_launcher_icon">显示启动器图标</string>

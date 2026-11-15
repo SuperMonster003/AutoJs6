@@ -1,5 +1,6 @@
 package org.autojs.autojs.ui.wizard.permission
 
+import android.util.Log
 import android.view.LayoutInflater
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
@@ -29,6 +30,8 @@ import org.autojs.autojs6.databinding.DialogWizardBinding
  */
 object PermissionWizardDialog {
 
+    private const val TAG = "PermissionWizardDialog"
+
     val store = WizardProfileStore(
         keys = WizardKeys.PERMISSION_WIZARD,
         membersKey = "permissions",
@@ -38,18 +41,32 @@ object PermissionWizardDialog {
      * Shows the wizard. [onFinished] runs once, after the wizard closed without requesting or
      * after the requests it started have ended; its argument tells whether the all files access
      * was granted during the run. [isFollowedByAnotherWizard] labels the dismiss button "Skip".
+     *
+     * [preselectedIds] are entry ids ([PermissionWizardEntry.id]) ticked for this run instead of the
+     * current profile, such as the permissions of a companion pack (companion P3.4). The saved
+     * profiles and the last profile stay as they are; granted entries among the ids show as done,
+     * ids of no entry and entries that cannot be requested here tick nothing. The profile spinner
+     * shows [preselectionLabel] (default "Custom") until the user picks a profile.
+     *
+     * zh-CN: [preselectedIds] 为本次代替当前配置勾选的条目 id ([PermissionWizardEntry.id]), 例如伴生包的权限配置 (companion P3.4).
+     * 已保存的配置与上次配置保持不变; 其中已授予的条目显示为完成, 不对应任何条目的 id 与此处无法申请的条目不勾选.
+     * 在用户选择配置之前, 配置下拉框显示 [preselectionLabel] (默认 "自定义").
      */
     fun show(
         activity: FragmentActivity,
         isFollowedByAnotherWizard: Boolean = false,
+        preselectedIds: Collection<String>? = null,
+        preselectionLabel: String? = null,
         onFinished: (allFilesAccessGranted: Boolean) -> Unit = {},
     ) {
-        Session(activity, isFollowedByAnotherWizard, onFinished).show()
+        Session(activity, isFollowedByAnotherWizard, preselectedIds?.toList(), preselectionLabel, onFinished).show()
     }
 
     private class Session(
         private val activity: FragmentActivity,
         private val isFollowedByAnotherWizard: Boolean,
+        private val preselectedIds: List<String>?,
+        private val preselectionLabel: String?,
         private val onFinished: (Boolean) -> Unit,
     ) : PermissionWizardAdapter.Listener, WizardProfileController.Callbacks {
 
@@ -106,7 +123,8 @@ object PermissionWizardDialog {
             binding.wizardStatusText.text = null
             loadJob = activity.lifecycleScope.launch(Dispatchers.Main) {
                 adapter.submit(PermissionWizardStates.load(activity))
-                applyProfile(profiles.current)
+                val preselection = preselectedIds
+                if (preselection != null) applyPreselection(preselection) else applyProfile(profiles.current)
                 binding.wizardStatusContainer.isVisible = false
                 binding.wizardList.isVisible = true
             }
@@ -118,6 +136,15 @@ object PermissionWizardDialog {
 
         private fun applyProfile(profile: WizardProfile) {
             adapter.applyProfile(profile, WizardSelectionPolicy.resolveSelection(profile, candidates()))
+        }
+
+        /** The selection handed to this run; nothing is stored (companion P3.4). zh-CN: 交给本次运行的选择; 不保存任何内容 (companion P3.4). */
+        private fun applyPreselection(ids: List<String>) {
+            val profile = WizardSelectionPolicy.preselectionProfile(ids)
+            val selection = WizardSelectionPolicy.resolveSelection(profile, candidates())
+            adapter.applyProfile(profile, selection)
+            profiles.setSelectionModified(true, preselectionLabel)
+            Log.i(TAG, "Preselection: ${ids.size} id(s), ticked ${selection.joinToString(",").ifEmpty { "-" }}.")
         }
 
         override fun membersToSave(profile: WizardProfile): Set<String> =

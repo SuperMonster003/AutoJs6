@@ -2865,6 +2865,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">Loading the plugin index...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">The index contains no installable plugin</string>
     <string name="text_plugin_install_wizard_no_selection">No plugin is selected</string>
+    <string name="text_plugin_install_wizard_packages_ready">All packages are ready</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">Reading (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">Show plugin descriptions</string>
     <string name="text_plugin_install_wizard_show_installed">Show installed plugins</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">Show launcher icons for new plugins</string>
@@ -2900,6 +2902,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">The package is signed differently from the installed %1$s. Uninstall the installed version before installing it (uninstalling clears its data).</string>
     <string name="text_plugin_package_problem_size_mismatch">The downloaded file size does not match the index (expected %1$s, got %2$s). The download may be incomplete or the file may have been replaced.</string>
     <string name="text_plugin_package_problem_undeclared_signer">The package is not signed with a certificate that the index declares for %1$s. The file may have been replaced.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">The package of %1$s is not signed with the official certificate. Only official plugins can be installed here.</string>
     <string name="text_plugin_package_problem_version_downgrade">The package version (%1$d) is lower than the installed version (%2$d). Android does not allow installing a downgrade directly.</string>
     <string name="text_plugin_package_problem_version_mismatch">The package versionCode does not match the index (expected %1$d, got %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Show launcher icon</string>

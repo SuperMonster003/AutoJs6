@@ -2868,6 +2868,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">Cargando el índice de plugins...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">El índice no contiene ningún plugin instalable</string>
     <string name="text_plugin_install_wizard_no_selection">No se ha seleccionado ningún plugin</string>
+    <string name="text_plugin_install_wizard_packages_ready">Todos los paquetes están listos</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">Leyendo (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">Mostrar descripciones de los plugins</string>
     <string name="text_plugin_install_wizard_show_installed">Mostrar plugins instalados</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">Mostrar iconos de los nuevos plugins</string>
@@ -2903,6 +2905,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">La firma del paquete es distinta de la de %1$s instalado. Desinstale primero la versión instalada (al desinstalarla se borran sus datos).</string>
     <string name="text_plugin_package_problem_size_mismatch">El tamaño del archivo descargado no coincide con el índice (se esperaba %1$s, se obtuvo %2$s). Es posible que la descarga esté incompleta o que el archivo haya sido reemplazado.</string>
     <string name="text_plugin_package_problem_undeclared_signer">El paquete no está firmado con un certificado declarado por el índice para %1$s. Es posible que el archivo haya sido reemplazado.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">El paquete de %1$s no está firmado con el certificado oficial. Aquí solo se pueden instalar plugins oficiales.</string>
     <string name="text_plugin_package_problem_version_downgrade">La versión del paquete (%1$d) es inferior a la versión instalada (%2$d). Android no permite instalar directamente una versión anterior.</string>
     <string name="text_plugin_package_problem_version_mismatch">El código de versión (versionCode) del paquete no coincide con el índice (se esperaba %1$d, se obtuvo %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Mostrar icono en el lanzador</string>

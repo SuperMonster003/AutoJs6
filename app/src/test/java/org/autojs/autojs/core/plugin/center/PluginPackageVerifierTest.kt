@@ -84,6 +84,24 @@ class PluginPackageVerifierTest {
         assertEquals(PluginPackageProblem.UndeclaredSigner(pkg), check(archive(signers = theirs), expectation = declared, installed = PluginInstalledFacts(30L, ours)))
     }
 
+    @Test fun theOfficialCertificateIsRequiredWhenAsked() {
+        // companion T6 / D4: a package of a companion pack must be official; unreadable signers fail too.
+        // zh-CN: companion T6 / D4: 伴生包里的安装包必须是官方的; 读不出签名同样不通过.
+        val official = PluginTrustManager.OFFICIAL_SHA_256
+        val required = PluginPackageExpectation(pkg, 20L, 1_000L, requireOfficialSigner = true)
+        assertNull(check(archive(signers = official), expectation = required))
+        assertNull(check(archive(signers = theirs + official.single().uppercase()), expectation = required))
+        assertEquals(PluginPackageProblem.UnofficialSigner(pkg), check(archive(signers = theirs), expectation = required))
+        assertEquals(PluginPackageProblem.UnofficialSigner(pkg), check(archive(signers = emptySet()), expectation = required))
+        // Not asked: as before. zh-CN: 未要求时与之前一致.
+        assertNull(check(archive(signers = theirs), expectation = required.copy(requireOfficialSigner = false)))
+        // After the declared certificates, before the installed package. zh-CN: 在声明的证书之后, 已安装的包之前.
+        assertEquals(PluginPackageProblem.UndeclaredSigner(pkg), check(archive(signers = theirs), expectation = required.copy(signerSha256 = ours)))
+        assertEquals(PluginPackageProblem.UnofficialSigner(pkg), check(archive(signers = theirs), expectation = required, installed = PluginInstalledFacts(30L, ours)))
+        // The official set can be given. zh-CN: 官方证书集合可以传入.
+        assertNull(PluginPackageVerifier.check(archive(signers = theirs), required, null, arm64, 33, officialSignerSha256 = theirs))
+    }
+
     @Test fun deviceLimitsComeLast() {
         assertEquals(PluginPackageProblem.AbiMismatch(setOf("x86_64"), arm64), check(archive(abis = setOf("x86_64"))))
         assertEquals(PluginPackageProblem.SdkTooLow(34, 33), check(archive(minSdk = 34)))

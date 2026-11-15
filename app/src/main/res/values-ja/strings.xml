@@ -2869,6 +2869,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">プラグインインデックスを読み込み中...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">インデックスにインストール可能なプラグインがありません</string>
     <string name="text_plugin_install_wizard_no_selection">プラグインが選択されていません</string>
+    <string name="text_plugin_install_wizard_packages_ready">すべてのパッケージの準備ができました</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">読み込み中 (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">プラグインの説明を表示</string>
     <string name="text_plugin_install_wizard_show_installed">インストール済みプラグインを表示</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">今回インストールするプラグインのアイコンを表示</string>
@@ -2904,6 +2906,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">パッケージの署名がインストール済みの %1$s と異なります. 先にインストール済みのバージョンをアンインストールしてからインストールしてください (アンインストールするとデータが消去されます).</string>
     <string name="text_plugin_package_problem_size_mismatch">ダウンロードしたファイルのサイズがインデックスと一致しません (想定 %1$s, 実際 %2$s). ダウンロードが不完全か, ファイルが置き換えられた可能性があります.</string>
     <string name="text_plugin_package_problem_undeclared_signer">パッケージの署名証明書が, インデックスで %1$s 用に宣言された証明書に含まれていません. ファイルが置き換えられた可能性があります.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">%1$s のパッケージは公式証明書で署名されていません. ここでは公式プラグインのみインストールできます.</string>
     <string name="text_plugin_package_problem_version_downgrade">パッケージのバージョン (%1$d) がインストール済みのバージョン (%2$d) より低いです. Android ではそのままダウングレードしてインストールすることはできません.</string>
     <string name="text_plugin_package_problem_version_mismatch">パッケージのバージョンコード (versionCode) がインデックスと一致しません (想定 %1$d, 実際 %2$d).</string>
     <string name="text_plugin_show_launcher_icon">ランチャーアイコンを表示</string>

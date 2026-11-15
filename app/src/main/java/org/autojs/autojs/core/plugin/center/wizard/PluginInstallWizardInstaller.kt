@@ -4,9 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
+import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
@@ -22,12 +26,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.center.PluginCenterProcessLogger
 import org.autojs.autojs.core.plugin.center.PluginInstaller
 import org.autojs.autojs.core.plugin.center.PluginLauncherIconController
 import org.autojs.autojs.core.plugin.center.PluginLauncherIconPolicy
-import org.autojs.autojs.core.plugin.center.PluginPackageExpectation
+import org.autojs.autojs.core.plugin.center.PluginPackageProblem
 import org.autojs.autojs.core.plugin.center.PluginPackageVerifier
 import org.autojs.autojs.core.plugin.center.download.PluginPackageKey
 import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
@@ -42,7 +47,11 @@ import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
+import java.io.File
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 /**
@@ -52,13 +61,30 @@ import kotlin.math.roundToInt
  * system installer the "install unknown apps" access is checked once before any download. A fully
  * successful run ends with a snackbar; a summary dialog appears only for failures or cancellations.
  *
+ * A package comes from a [PluginInstallSource] (companion P3.5, T7): downloaded through the package store, or written into
+ * the cache by a local provider such as a companion pack. Every package is checked before any installer sees it
+ * (feedback-680 T3); local packages and targets that ask for it must be signed by the official certificate (T6, D4).
+ * [start] is the plugin install wizard; [install] runs given targets and returns their results.
+ *
  * zh-CN: 插件安装向导的批量安装器. 下载与安装交叠进行: 一个插件安装时下载下一个, 全程使用同一个进度对话框.
  * 使用安装器插件时以 `auto` 交互方式安装, 有可用的特权授权方式时静默安装; 使用系统安装器时,
  * 在下载前检查一次 "安装未知应用" 权限. 全部成功时以 Snackbar 告知, 仅在有失败或取消时显示汇总对话框.
+ * 安装包来自 [PluginInstallSource] (companion P3.5, T7): 经安装包仓库下载, 或由本地提供方 (例如伴生包) 写入缓存. 每个安装包在交给任何安装器之前
+ * 都经过检查 (feedback-680 T3); 本地安装包及要求如此的目标必须由官方证书签名 (T6, D4). [start] 即插件安装向导; [install] 运行给定的目标并返回结果.
  */
 object PluginInstallWizardInstaller {
 
-    private const val CACHE_RESERVE_BYTES = 128L * 1024L * 1024L
+    /**
+     * At most this many packages of [install] are in the cache at once: one installs while the next is prepared, which is
+     * what the cache of a companion plan counts (`CompanionPlan.cacheBytes`, R5).
+     * zh-CN: [install] 的安装包在缓存中最多同时有这么多个: 一个安装时准备下一个, 与伴生包计划的缓存需求一致 (`CompanionPlan.cacheBytes`, R5).
+     */
+    const val PACKAGES_IN_CACHE = 2
+
+    /** Directory in the cache for packages of local sources, one subdirectory per run. zh-CN: 本地来源安装包的缓存目录, 每次运行一个子目录. */
+    private const val LOCAL_PACKAGES_DIR = "plugin_install_local"
+
+    private val activeLocalRuns = AtomicInteger(0)
 
     /** How long the system installer may take to cover the wizard before its return is no longer watched. */
     private const val SYSTEM_INSTALLER_LEAVE_TIMEOUT_MILLIS = 10_000L
@@ -70,14 +96,28 @@ object PluginInstallWizardInstaller {
 
     /** [downloadUrl] is set when the download itself failed, so the summary can offer other download methods. */
     private class Outcome(
-        val item: PluginInstallWizardItem,
+        val target: PluginInstallTarget,
         val state: State,
         val detail: String? = null,
         val launcherWarning: String? = null,
         val downloadUrl: String? = null,
-    )
+        val problem: PluginPackageProblem? = null,
+    ) {
+        fun toResult() = PluginInstallResult(
+            target = target,
+            state = when (state) {
+                State.INSTALLED -> PluginInstallResult.State.INSTALLED
+                State.FAILED -> PluginInstallResult.State.FAILED
+                State.CANCELLED -> PluginInstallResult.State.CANCELLED
+            },
+            detail = detail,
+            problem = problem,
+            launcherWarning = launcherWarning,
+        )
+    }
 
-    private class Downloaded(val index: Int, val item: PluginInstallWizardItem, val uri: Uri, val key: String?)
+    /** A package that passed its checks; [localFile] is the cache file of a local source, deleted once the target is done. */
+    private class Ready(val index: Int, val target: PluginInstallTarget, val uri: Uri, val key: String?, val localFile: File?)
 
     /** Starts the installation of the selectable [items]; [onFinished] runs once everything has ended. */
     fun start(context: Context, scope: CoroutineScope, items: List<PluginInstallWizardItem>, showLauncherIcons: Boolean = true, onFinished: () -> Unit = {}) {
@@ -86,36 +126,83 @@ object PluginInstallWizardInstaller {
             .mapTo(HashSet()) { it.packageName }
         scope.launch(Dispatchers.Main) {
             try {
-                run(context, items.filter { it.isSelectable }, showLauncherIcons, installedAtStart)
+                val targets = items.filter { it.isSelectable }.map { it.toInstallTarget() }
+                if (targets.isEmpty()) {
+                    ViewUtils.showToast(context, R.string.text_plugin_install_wizard_no_selection)
+                    return@launch
+                }
+                run(context, targets, showLauncherIcons, installedAtStart, packagesInCache = Int.MAX_VALUE, showSummary = true, askUnknownAppsFirst = true)
             } finally {
                 onFinished()
             }
         }
     }
 
-    private suspend fun run(context: Context, targets: List<PluginInstallWizardItem>, showLauncherIcons: Boolean, installedAtStart: Set<String>) {
-        if (targets.isEmpty()) {
-            ViewUtils.showToast(context, R.string.text_plugin_install_wizard_no_selection)
-            return
+    /**
+     * Installs [targets] in order with the progress dialog of the wizard and returns one result per target in the same
+     * order (companion P3.5). At most [PACKAGES_IN_CACHE] packages are in the cache at once. [showSummary] shows the
+     * snackbar or summary dialog of the wizard at the end. Must be called with an activity context; runs on the main
+     * thread. When the user declines a question before the start (possibly incompatible plugins, cache space), every
+     * target is [PluginInstallResult.State.CANCELLED]. Unlike the wizard, the "install unknown apps" access is asked
+     * for only right before the first package goes to the system installer, so a run whose packages are all refused
+     * or already installed shows no installation screen at all (R3).
+     *
+     * zh-CN: 按顺序安装 [targets], 使用向导的进度对话框, 按相同顺序返回每个目标的结果 (companion P3.5). 缓存中最多同时有 [PACKAGES_IN_CACHE] 个安装包.
+     * [showSummary] 为真时最后显示向导的 Snackbar 或汇总对话框. 须以活动的 Context 调用; 在主线程运行. 用户在开始前的询问 (可能不兼容的插件,
+     * 缓存空间) 中拒绝时, 全部目标为 [PluginInstallResult.State.CANCELLED]. 与向导不同, "安装未知应用" 权限只在第一个安装包交给系统安装器之前
+     * 才询问, 因此安装包全部被拒绝或均已安装时不会出现任何安装界面 (R3).
+     */
+    suspend fun install(
+        context: Context,
+        targets: List<PluginInstallTarget>,
+        showLauncherIcons: Boolean = true,
+        showSummary: Boolean = true,
+    ): List<PluginInstallResult> {
+        if (targets.isEmpty()) return emptyList()
+        return withContext(Dispatchers.Main) {
+            val installedAtStart = targets.filter { PackageChangeObserver.isPackageInstalled(context, it.packageName) }
+                .mapTo(HashSet()) { it.packageName }
+            run(context, targets, showLauncherIcons, installedAtStart, PACKAGES_IN_CACHE, showSummary, askUnknownAppsFirst = false)
         }
-        if (!confirmCompatibility(context, targets)) return
-        if (!ensureCacheSpace(context, targets)) return
+    }
+
+    private suspend fun run(
+        context: Context,
+        targets: List<PluginInstallTarget>,
+        showLauncherIcons: Boolean,
+        installedAtStart: Set<String>,
+        packagesInCache: Int,
+        showSummary: Boolean,
+        askUnknownAppsFirst: Boolean,
+    ): List<PluginInstallResult> {
+        if (!confirmCompatibility(context, targets) || !ensureCacheSpace(context, targets, packagesInCache)) {
+            return targets.map { PluginInstallResult(it, PluginInstallResult.State.CANCELLED) }
+        }
 
         val viaSystemInstaller = !InstallerPluginHost.isAvailable(context)
-        if (viaSystemInstaller) ensureUnknownAppsAllowed(context)
+        // The wizard asks before any download; other runs ask right before the first installation (see [install]).
+        // zh-CN: 插件安装向导在任何下载之前询问; 其他运行在第一次安装之前才询问 (见 [install]).
+        if (viaSystemInstaller && askUnknownAppsFirst) ensureUnknownAppsAllowed(context)
 
-        PluginCenterProcessLogger.i("Plugin install wizard starts: ${targets.size} plugin(s), systemInstaller=$viaSystemInstaller.")
-        val outcomes = downloadAndInstall(context, targets, viaSystemInstaller, showLauncherIcons, installedAtStart)
+        val localCount = targets.count { it.isLocal }
+        PluginCenterProcessLogger.i(
+            "Plugin install wizard starts: ${targets.size} plugin(s), systemInstaller=$viaSystemInstaller" +
+                    (if (localCount > 0) ", local=$localCount." else "."),
+        )
+        val outcomes = downloadAndInstall(context, targets, viaSystemInstaller, showLauncherIcons, installedAtStart, packagesInCache)
         PluginCenterProcessLogger.i(
             "Plugin install wizard finished: " +
                     "installed=${outcomes.count { it.state == State.INSTALLED }}, " +
                     "failed=${outcomes.count { it.state == State.FAILED }}, " +
                     "cancelled=${targets.size - outcomes.count { it.state != State.CANCELLED }}.",
         )
-        showResult(context, targets, outcomes)
+        val byPackage = outcomes.associateBy { it.target.packageName }
+        val ordered = targets.map { target -> byPackage[target.packageName] ?: Outcome(target, State.CANCELLED) }
+        if (showSummary) showResult(context, ordered)
+        return ordered.map { it.toResult() }
     }
 
-    private suspend fun confirmCompatibility(context: Context, targets: List<PluginInstallWizardItem>): Boolean {
+    private suspend fun confirmCompatibility(context: Context, targets: List<PluginInstallTarget>): Boolean {
         val flagged = targets.filter { it.isPossiblyIncompatible }
         if (flagged.isEmpty()) return true
         val action = MaterialDialog.Builder(context)
@@ -135,21 +222,22 @@ object PluginInstallWizardInstaller {
         return action == DialogAction.POSITIVE
     }
 
-    private suspend fun ensureCacheSpace(context: Context, targets: List<PluginInstallWizardItem>): Boolean {
+    private suspend fun ensureCacheSpace(context: Context, targets: List<PluginInstallTarget>, packagesInCache: Int): Boolean {
         // Packages already in the package store need no space for a download (plugin-center P1.3).
         // zh-CN: 安装包仓库中已有的安装包不需要下载空间 (plugin-center P1.3).
         val store = PluginPackageStores.store(context)
-        val toDownload = withContext(Dispatchers.IO) {
-            targets.filterNot { item ->
-                val url = item.apkUrl ?: return@filterNot false
-                store.hasFinishedPackage(PluginPackageKey.of(url, item.apkSha256), item.apkSizeBytes)
+        val toFetch = withContext(Dispatchers.IO) {
+            targets.filterNot { target ->
+                val source = target.source as? PluginInstallSource.Download ?: return@filterNot false
+                source.url.isNotEmpty() && store.hasFinishedPackage(PluginPackageKey.of(source.url, source.sha256), target.sizeBytes)
             }
         }
-        val knownSizes = toDownload.mapNotNull { it.apkSizeBytes?.takeIf { size -> size > 0 } }
+        val knownSizes = toFetch.mapNotNull { it.sizeBytes?.takeIf { size -> size > 0 } }
         if (knownSizes.isEmpty()) return true
-        // Downloads overlap installations and the package installer copies each APK once more.
-        // zh-CN: 下载与安装交叠进行, 且安装器在提交前会再复制一份 APK.
-        val required = knownSizes.sum() + knownSizes.max() + CACHE_RESERVE_BYTES
+        // Downloads overlap installations and the package installer copies each APK once more; the wizard downloads
+        // without a limit, other runs keep at most [packagesInCache] packages.
+        // zh-CN: 下载与安装交叠进行, 且安装器在提交前会再复制一份 APK; 插件安装向导不限下载个数, 其他运行最多保留 [packagesInCache] 个安装包.
+        val required = PluginInstallSteps.requiredCacheBytes(knownSizes, packagesInCache)
         val usable = context.cacheDir.usableSpace
         if (usable >= required) return true
         MaterialDialog.Builder(context)
@@ -183,115 +271,262 @@ object PluginInstallWizardInstaller {
 
     private suspend fun downloadAndInstall(
         context: Context,
-        targets: List<PluginInstallWizardItem>,
+        targets: List<PluginInstallTarget>,
         viaSystemInstaller: Boolean,
         showLauncherIcons: Boolean,
         installedAtStart: Set<String>,
+        packagesInCache: Int,
     ): List<Outcome> = coroutineScope {
         val cancelFlag = AtomicBoolean(false)
         var currentInstall: Job? = null
-        val progress = Progress(context, targets.size, viaSystemInstaller) {
+        val progress = Progress(context, targets.size, viaSystemInstaller, targets.any { it.isLocal }) {
             cancelFlag.set(true)
             currentInstall?.cancel()
         }
         // Both coroutines below run on the main thread, so the list needs no locking.
         // zh-CN: 下方两个协程均运行在主线程, 因此列表无需加锁.
         val outcomes = ArrayList<Outcome>(targets.size)
-        val downloads = Channel<Downloaded>(Channel.UNLIMITED)
+        val packages = Channel<Ready>(Channel.UNLIMITED)
+        // A permit per package in the cache: taken before a package is fetched, given back once its target is done.
+        // The wizard downloads without a limit (null).
+        // zh-CN: 缓存中每个安装包占一个许可: 获取安装包前取得, 该目标结束后归还. 插件安装向导不限个数 (null).
+        val slots = if (packagesInCache < targets.size) Semaphore(packagesInCache.coerceAtLeast(1)) else null
+        val localDir = if (targets.any { it.isLocal }) openLocalDir(context) else null
         try {
-            val downloader = launch(Dispatchers.Main) {
+            val fetcher = launch(Dispatchers.Main) {
                 try {
-                    for ((index, item) in targets.withIndex()) {
+                    for ((index, target) in targets.withIndex()) {
                         if (cancelFlag.get()) break
-                        progress.onDownloadStarted(index, item)
-                        val url = item.apkUrl
-                        if (url.isNullOrBlank()) {
-                            outcomes += Outcome(item, State.FAILED, context.getString(R.string.text_unavailable))
-                            continue
-                        }
-                        val expectation = item.expectation()
-                        val result = PluginInstaller.downloadToCache(
-                            context, url, item.apkSha256, cancelFlag, expectation,
-                            onRetry = { retry, delayMillis, reason ->
-                                withContext(Dispatchers.Main) { progress.onDownloadRetry(PluginInstaller.retryText(context, retry, delayMillis, reason)) }
-                            },
-                            onVerifying = { checked, size ->
-                                withContext(Dispatchers.Main) { progress.onVerifying(index, item, checked, size) }
-                            },
-                        ) { bytes, size ->
-                            withContext(Dispatchers.Main) { progress.onDownloadProgress(index, item, bytes, size) }
-                        }
-                        when (result) {
-                            is PluginInstaller.DownloadResult.Success -> {
-                                // Checked before any installer sees it (feedback-680 T3).
-                                // zh-CN: 交给任何安装器之前先检查 (feedback-680 T3).
-                                val problem = result.file?.let { PluginPackageVerifier.verify(context, it, expectation) }
-                                if (problem == null) {
-                                    downloads.send(Downloaded(index, item, result.uri, result.key))
-                                } else {
-                                    // A package that fails the check leaves the package store. zh-CN: 未通过检查的安装包移出安装包仓库.
-                                    withContext(Dispatchers.IO) { result.key?.let { PluginPackageStores.store(context).remove(it) } ?: result.file.delete() }
-                                    PluginCenterProcessLogger.i("Plugin install wizard package check failed: ${item.packageName}: ${problem.javaClass.simpleName}")
-                                    outcomes += Outcome(item, State.FAILED, PluginPackageVerifier.describe(context, problem))
+                        slots?.acquire()
+                        var handedOver = false
+                        try {
+                            if (cancelFlag.get()) break
+                            progress.onFetchStarted(index, target)
+                            val ready = when (val source = target.source) {
+                                is PluginInstallSource.Download -> download(context, index, target, source, cancelFlag, progress, outcomes)
+                                is PluginInstallSource.Local -> provide(context, index, target, source, localDir!!, cancelFlag, progress, outcomes)
+                            }
+                            when (ready) {
+                                FetchEnd.Cancelled -> break
+                                FetchEnd.Failed -> Unit
+                                is FetchEnd.Fetched -> {
+                                    packages.send(ready.ready)
+                                    handedOver = true
                                 }
                             }
-                            is PluginInstaller.DownloadResult.Cancelled -> break
-                            is PluginInstaller.DownloadResult.Failure -> {
-                                PluginCenterProcessLogger.i("Plugin install wizard download failed: ${item.packageName}: ${result.message}")
-                                outcomes += Outcome(item, State.FAILED, PluginInstaller.describeFailure(context, result, multiline = false), downloadUrl = url)
-                            }
+                        } finally {
+                            if (!handedOver) slots?.release()
                         }
                     }
                 } finally {
-                    downloads.close()
+                    packages.close()
                     progress.onDownloadsFinished()
                 }
             }
 
-            for (entry in downloads) {
-                // Packages not installed stay in the package store for the next attempt (plugin-center P1.3).
-                // zh-CN: 未安装的安装包保留在安装包仓库中, 供下次使用 (plugin-center P1.3).
-                if (cancelFlag.get()) continue
-                // 3-Setup Installer can become available during this batch.
-                val currentViaSystemInstaller = !InstallerPluginHost.isAvailable(context)
-                if (currentViaSystemInstaller) ensureUnknownAppsAllowed(context)
-                progress.onInstallStarted(entry.index, entry.item, currentViaSystemInstaller)
-                PluginCenterProcessLogger.i("Plugin install wizard installs ${entry.item.packageName} (${entry.index + 1}/${targets.size}).")
-                val installedBeforeAttempt = PackageChangeObserver.isPackageInstalled(context, entry.item.packageName)
-                val store = PluginPackageStores.store(context)
-                entry.key?.let { store.markInUse(it) }
-                var outcome = try {
-                    if (installedBeforeAttempt) Outcome(entry.item, State.INSTALLED)
-                    else install(context, entry, currentViaSystemInstaller) { job -> currentInstall = job }
+            for (entry in packages) {
+                try {
+                    // Packages not installed stay in the package store for the next attempt (plugin-center P1.3).
+                    // zh-CN: 未安装的安装包保留在安装包仓库中, 供下次使用 (plugin-center P1.3).
+                    if (cancelFlag.get()) continue
+                    outcomes += installReady(context, entry, targets.size, progress, showLauncherIcons, installedAtStart) { job -> currentInstall = job }
+                    progress.onInstallFinished(outcomes.count { it.state != State.CANCELLED })
                 } finally {
                     currentInstall = null
-                    entry.key?.let { store.releaseInUse(it) }
+                    // A local package is used once (R5). zh-CN: 本地安装包只用一次 (R5).
+                    entry.localFile?.delete()
+                    slots?.release()
                 }
-                // The store keeps a package until it is installed; a failure is noted for the "downloaded" state (D1, D3).
-                // zh-CN: 安装包在装上之前保留在仓库中; 失败原因记下供 "已下载" 状态使用 (D1, D3).
-                entry.key?.let { key ->
-                    withContext(Dispatchers.IO) {
-                        when {
-                            installedBeforeAttempt -> Unit
-                            outcome.state == State.INSTALLED -> store.remove(key)
-                            else -> store.recordInstallFailure(key, outcome.detail)
-                        }
-                    }
-                }
-                if (PluginLauncherIconPolicy.appliesToNewInstall(
-                        entry.item.packageName in installedAtStart, installedBeforeAttempt, outcome.state == State.INSTALLED,
-                    )) {
-                    val result = PluginLauncherIconController.setShown(context, entry.item.packageName, showLauncherIcons)
-                    if (!result.success) outcome = Outcome(entry.item, State.INSTALLED, launcherWarning = result.message)
-                }
-                outcomes += outcome
-                progress.onInstallFinished(outcomes.count { it.state != State.CANCELLED })
             }
-            downloader.join()
+            fetcher.join()
         } finally {
             progress.dismiss()
+            localDir?.let { closeLocalDir(it) }
         }
         outcomes
+    }
+
+    /** How fetching one package ended. zh-CN: 获取一个安装包的结果. */
+    private sealed interface FetchEnd {
+        class Fetched(val ready: Ready) : FetchEnd
+        /** An outcome is recorded. zh-CN: 已记录结果. */
+        data object Failed : FetchEnd
+        data object Cancelled : FetchEnd
+    }
+
+    private suspend fun download(
+        context: Context,
+        index: Int,
+        target: PluginInstallTarget,
+        source: PluginInstallSource.Download,
+        cancelFlag: AtomicBoolean,
+        progress: Progress,
+        outcomes: MutableList<Outcome>,
+    ): FetchEnd {
+        val url = source.url
+        if (url.isBlank()) {
+            outcomes += Outcome(target, State.FAILED, context.getString(R.string.text_unavailable))
+            return FetchEnd.Failed
+        }
+        val expectation = target.expectation
+        val result = PluginInstaller.downloadToCache(
+            context, url, source.sha256, cancelFlag, expectation,
+            onRetry = { retry, delayMillis, reason ->
+                withContext(Dispatchers.Main) { progress.onDownloadRetry(PluginInstaller.retryText(context, retry, delayMillis, reason)) }
+            },
+            onVerifying = { checked, size ->
+                withContext(Dispatchers.Main) { progress.onVerifying(index, target, checked, size) }
+            },
+        ) { bytes, size ->
+            withContext(Dispatchers.Main) { progress.onDownloadProgress(index, target, bytes, size) }
+        }
+        return when (result) {
+            is PluginInstaller.DownloadResult.Success -> {
+                // Checked before any installer sees it (feedback-680 T3).
+                // zh-CN: 交给任何安装器之前先检查 (feedback-680 T3).
+                val problem = result.file?.let { PluginPackageVerifier.verify(context, it, expectation) }
+                if (problem == null) {
+                    FetchEnd.Fetched(Ready(index, target, result.uri, result.key, null))
+                } else {
+                    // A package that fails the check leaves the package store. zh-CN: 未通过检查的安装包移出安装包仓库.
+                    withContext(Dispatchers.IO) { result.key?.let { PluginPackageStores.store(context).remove(it) } ?: result.file.delete() }
+                    PluginCenterProcessLogger.i("Plugin install wizard package check failed: ${target.packageName}: ${problem.javaClass.simpleName}")
+                    outcomes += Outcome(target, State.FAILED, PluginPackageVerifier.describe(context, problem), problem = problem)
+                    FetchEnd.Failed
+                }
+            }
+            is PluginInstaller.DownloadResult.Cancelled -> FetchEnd.Cancelled
+            is PluginInstaller.DownloadResult.Failure -> {
+                PluginCenterProcessLogger.i("Plugin install wizard download failed: ${target.packageName}: ${result.message}")
+                outcomes += Outcome(target, State.FAILED, PluginInstaller.describeFailure(context, result, multiline = false), downloadUrl = url)
+                FetchEnd.Failed
+            }
+        }
+    }
+
+    /**
+     * Gets the package of a local source into [localDir] and checks it (T6, R3): a package that fails never reaches an
+     * installer, and its file is gone.
+     * zh-CN: 把本地来源的安装包取到 [localDir] 并检查 (T6, R3): 未通过的安装包不会交给任何安装器, 其文件已删除.
+     */
+    private suspend fun provide(
+        context: Context,
+        index: Int,
+        target: PluginInstallTarget,
+        source: PluginInstallSource.Local,
+        localDir: File,
+        cancelFlag: AtomicBoolean,
+        progress: Progress,
+        outcomes: MutableList<Outcome>,
+    ): FetchEnd {
+        val file = File(localDir, "$index.apk")
+        val acquired = PluginInstallSteps.acquireLocal(
+            target, source, file, cancelFlag,
+            onProgress = progress.postingLocalProgress(index, target),
+            onVerifying = { checked, size -> withContext(Dispatchers.Main) { progress.onVerifying(index, target, checked, size) } },
+            verify = { f, expectation -> PluginPackageVerifier.verify(context, f, expectation) },
+        )
+        if (acquired !is PluginInstallSteps.Acquired.Ready && acquired !is PluginInstallSteps.Acquired.Cancelled) {
+            PluginCenterProcessLogger.i("Plugin install wizard local package failed: ${target.packageName}: ${acquired.javaClass.simpleName}")
+        }
+        return when (acquired) {
+            is PluginInstallSteps.Acquired.Ready -> {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", acquired.file)
+                FetchEnd.Fetched(Ready(index, target, uri, null, acquired.file))
+            }
+            is PluginInstallSteps.Acquired.ProviderFailed -> {
+                outcomes += Outcome(target, State.FAILED, acquired.message ?: context.getString(R.string.text_unavailable))
+                FetchEnd.Failed
+            }
+            is PluginInstallSteps.Acquired.HashMismatch -> {
+                outcomes += Outcome(target, State.FAILED, context.getString(R.string.text_sha256_mismatch_multiline_expected_actual, acquired.expected, acquired.actual))
+                FetchEnd.Failed
+            }
+            is PluginInstallSteps.Acquired.Refused -> {
+                outcomes += Outcome(target, State.FAILED, PluginPackageVerifier.describe(context, acquired.problem), problem = acquired.problem)
+                FetchEnd.Failed
+            }
+            PluginInstallSteps.Acquired.Cancelled -> FetchEnd.Cancelled
+        }
+    }
+
+    /**
+     * Installs one checked package unless the device already has what the target asks for, and keeps the package store
+     * and the launcher icon setting in step.
+     * zh-CN: 安装一个已检查的安装包 (设备上已满足目标时不安装), 并同步安装包仓库与启动器图标设置.
+     */
+    private suspend fun installReady(
+        context: Context,
+        entry: Ready,
+        total: Int,
+        progress: Progress,
+        showLauncherIcons: Boolean,
+        installedAtStart: Set<String>,
+        onJob: (Job) -> Unit,
+    ): Outcome {
+        val target = entry.target
+        // 3-Setup Installer can become available during this batch.
+        val currentViaSystemInstaller = !InstallerPluginHost.isAvailable(context)
+        if (currentViaSystemInstaller) ensureUnknownAppsAllowed(context)
+        progress.onInstallStarted(entry.index, target, currentViaSystemInstaller)
+        PluginCenterProcessLogger.i("Plugin install wizard installs ${target.packageName} (${entry.index + 1}/$total).")
+        val installedVersion = installedVersionCode(context, target.packageName)
+        val installedBeforeAttempt = installedVersion != null
+        // The wizard counts any installed package as done; an update target installs over a lower version (companion P3.5).
+        // zh-CN: 插件安装向导把已安装的同名包视为完成; 更新目标会覆盖更低的版本 (companion P3.5).
+        val satisfiedBeforeAttempt = target.isSatisfiedBy(installedVersion)
+        val store = PluginPackageStores.store(context)
+        entry.key?.let { store.markInUse(it) }
+        var outcome = try {
+            if (satisfiedBeforeAttempt) Outcome(target, State.INSTALLED)
+            else install(context, entry, currentViaSystemInstaller, onJob)
+        } finally {
+            entry.key?.let { store.releaseInUse(it) }
+        }
+        // The store keeps a package until it is installed; a failure is noted for the "downloaded" state (D1, D3).
+        // zh-CN: 安装包在装上之前保留在仓库中; 失败原因记下供 "已下载" 状态使用 (D1, D3).
+        entry.key?.let { key ->
+            withContext(Dispatchers.IO) {
+                when {
+                    satisfiedBeforeAttempt -> Unit
+                    outcome.state == State.INSTALLED -> store.remove(key)
+                    else -> store.recordInstallFailure(key, outcome.detail)
+                }
+            }
+        }
+        if (PluginLauncherIconPolicy.appliesToNewInstall(
+                target.packageName in installedAtStart, installedBeforeAttempt, outcome.state == State.INSTALLED,
+            )) {
+            val result = PluginLauncherIconController.setShown(context, target.packageName, showLauncherIcons)
+            if (!result.success) outcome = Outcome(target, State.INSTALLED, launcherWarning = result.message)
+        }
+        return outcome
+    }
+
+    private fun installedVersionCode(context: Context, packageName: String): Long? = runCatching {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(packageName, 0)
+        }
+        PackageInfoCompat.getLongVersionCode(info)
+    }.getOrNull()
+
+    /**
+     * A fresh directory for the local packages of one run; the first run of the process clears what a killed process
+     * left behind (R5).
+     * zh-CN: 一次运行的本地安装包目录; 进程内第一个运行先清除被结束的进程留下的内容 (R5).
+     */
+    private suspend fun openLocalDir(context: Context): File = withContext(Dispatchers.IO) {
+        val parent = File(context.cacheDir, LOCAL_PACKAGES_DIR)
+        if (activeLocalRuns.incrementAndGet() == 1) parent.deleteRecursively()
+        File(parent, UUID.randomUUID().toString()).apply { mkdirs() }
+    }
+
+    private fun closeLocalDir(dir: File) {
+        dir.deleteRecursively()
+        activeLocalRuns.decrementAndGet()
     }
 
     /**
@@ -301,13 +536,13 @@ object PluginInstallWizardInstaller {
      */
     private suspend fun install(
         context: Context,
-        entry: Downloaded,
+        entry: Ready,
         viaSystemInstaller: Boolean,
         onJob: (Job) -> Unit,
     ): Outcome = coroutineScope {
         val activity = context.findActivity() as? ComponentActivity
         val installJob = async(start = CoroutineStart.LAZY) {
-            PluginInstallWizardInstallAwaiter.install(context, entry.item.packageName, entry.uri)
+            PluginInstallWizardInstallAwaiter.install(context, entry.target.packageName, entry.uri)
         }
         onJob(installJob)
         var notConfirmed = false
@@ -339,23 +574,22 @@ object PluginInstallWizardInstaller {
             // zh-CN: 成功广播可能早于安装结果页面的关闭, 需等待返回后再启动下一次系统安装.
             if (result is PluginInstallWizardInstallAwaiter.Result.Success) watcher?.join()
             when (result) {
-                is PluginInstallWizardInstallAwaiter.Result.Success -> Outcome(entry.item, State.INSTALLED)
-                is PluginInstallWizardInstallAwaiter.Result.Failure -> Outcome(entry.item, State.FAILED, result.detail)
+                is PluginInstallWizardInstallAwaiter.Result.Success -> Outcome(entry.target, State.INSTALLED)
+                is PluginInstallWizardInstallAwaiter.Result.Failure -> Outcome(entry.target, State.FAILED, result.detail)
             }
         } catch (e: CancellationException) {
             ensureActive()
             when {
-                notConfirmed -> Outcome(entry.item, State.FAILED, context.getString(R.string.text_plugin_install_wizard_install_not_confirmed))
-                else -> Outcome(entry.item, State.CANCELLED)
+                notConfirmed -> Outcome(entry.target, State.FAILED, context.getString(R.string.text_plugin_install_wizard_install_not_confirmed))
+                else -> Outcome(entry.target, State.CANCELLED)
             }
         } finally {
             watcher?.cancel()
         }
     }
 
-    private suspend fun showResult(context: Context, targets: List<PluginInstallWizardItem>, outcomes: List<Outcome>) {
-        val byPackage = outcomes.associateBy { it.item.packageName }
-        val ordered = targets.map { item -> byPackage[item.packageName] ?: Outcome(item, State.CANCELLED) }
+    /** [ordered] has one outcome per target, in the order of the targets. zh-CN: [ordered] 按目标顺序, 每个目标一个结果. */
+    private suspend fun showResult(context: Context, ordered: List<Outcome>) {
         val installed = ordered.filter { it.state == State.INSTALLED }
         val failed = ordered.filter { it.state == State.FAILED }
         val cancelled = ordered.filter { it.state == State.CANCELLED }
@@ -368,24 +602,24 @@ object PluginInstallWizardInstaller {
 
         val content = buildString {
             appendLine(context.getString(R.string.text_plugin_install_wizard_summary_installed, installed.size))
-            installed.forEach { appendLine("- ${it.item.title}") }
+            installed.forEach { appendLine("- ${it.target.title}") }
             if (launcherWarnings.isNotEmpty()) {
                 appendLine()
                 appendLine(context.getString(R.string.text_plugin_install_wizard_launcher_icons_not_applied))
-                launcherWarnings.forEach { appendLine("- ${it.item.title}: ${it.launcherWarning}") }
+                launcherWarnings.forEach { appendLine("- ${it.target.title}: ${it.launcherWarning}") }
             }
             if (failed.isNotEmpty()) {
                 appendLine()
                 appendLine(context.getString(R.string.text_plugin_install_wizard_summary_failed, failed.size))
                 failed.forEach { outcome ->
                     val detail = outcome.detail?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
-                    appendLine("- ${outcome.item.title}$detail")
+                    appendLine("- ${outcome.target.title}$detail")
                 }
             }
             if (cancelled.isNotEmpty()) {
                 appendLine()
                 appendLine(context.getString(R.string.text_plugin_install_wizard_summary_cancelled, cancelled.size))
-                cancelled.forEach { appendLine("- ${it.item.title}") }
+                cancelled.forEach { appendLine("- ${it.target.title}") }
             }
         }.trimEnd()
 
@@ -415,18 +649,19 @@ object PluginInstallWizardInstaller {
         val target = failed.singleOrNull() ?: chooseIndex(
             context,
             context.getString(R.string.text_plugin_install_wizard_choose_failed_download),
-            failed.map { it.item.title },
+            failed.map { it.target.title },
         )?.let { failed[it] } ?: return
         val url = target.downloadUrl ?: return
-        val method = chooseIndex(context, target.item.title, PluginInstaller.alternativeDownloadLabels(context))
+        val method = chooseIndex(context, target.target.title, PluginInstaller.alternativeDownloadLabels(context))
             ?.let { PluginInstaller.AlternativeDownload.entries[it] } ?: return
-        PluginCenterProcessLogger.i("Plugin install wizard alternative download: ${target.item.packageName}: $method.")
+        PluginCenterProcessLogger.i("Plugin install wizard alternative download: ${target.target.packageName}: $method.")
         when (method) {
             PluginInstaller.AlternativeDownload.COPY_LINK -> PluginInstaller.copyDownloadLink(context, url)
             PluginInstaller.AlternativeDownload.BROWSER -> IntentUtils.browse(context, url)
             PluginInstaller.AlternativeDownload.SYSTEM_DOWNLOAD_MANAGER -> {
-                when (val result = PluginInstaller.downloadWithSystemManager(context, url, target.item.apkSha256, target.item.expectation())) {
-                    is PluginInstaller.DownloadResult.Success -> PluginInstaller.installDownloaded(context, result, target.item.expectation(), prompt = true)
+                val sha256 = (target.target.source as? PluginInstallSource.Download)?.sha256
+                when (val result = PluginInstaller.downloadWithSystemManager(context, url, sha256, target.target.expectation)) {
+                    is PluginInstaller.DownloadResult.Success -> PluginInstaller.installDownloaded(context, result, target.target.expectation, prompt = true)
                     is PluginInstaller.DownloadResult.Failure -> MaterialDialog.Builder(context)
                         .title(result.titleRes)
                         .content(PluginInstaller.describeFailure(context, result, multiline = true))
@@ -456,18 +691,6 @@ object PluginInstallWizardInstaller {
         continuation.invokeOnCancellation { runCatching { dialog.dismiss() } }
     }
 
-    /** What the index says this download is (feedback-680 T3). zh-CN: 索引对这个下载的预期 (feedback-680 T3). */
-    private fun PluginInstallWizardItem.expectation(): PluginPackageExpectation {
-        val release = indexEntry?.releases?.firstOrNull { it.apkUrl == apkUrl }
-        return PluginPackageExpectation(
-            packageName = packageName,
-            versionCode = release?.versionCode?.takeIf { it > 0 },
-            sizeBytes = apkSizeBytes?.takeIf { it > 0 },
-            sha256 = apkSha256,
-            signerSha256 = release?.apkSignerSha256.orEmpty().toSet(),
-        )
-    }
-
     /**
      * The single progress dialog of a run: one line for the download, one for the installation and,
      * on the system installer path, a hint to confirm there. The bar follows the current download,
@@ -477,6 +700,8 @@ object PluginInstallWizardInstaller {
         private val context: Context,
         private val total: Int,
         private var viaSystemInstaller: Boolean,
+        /** Some packages come from a local source, so the end of fetching is not only about downloads. */
+        private val hasLocalPackages: Boolean,
         onCancel: () -> Unit,
     ) {
 
@@ -503,8 +728,14 @@ object PluginInstallWizardInstaller {
 
         private var verifying = false
 
-        fun onDownloadStarted(index: Int, item: PluginInstallWizardItem) {
-            downloadLine = "${context.getString(R.string.text_plugin_install_wizard_downloading_with_progress, index + 1, total)}: ${item.title}"
+        /** "Downloading" or, for a local source, "Reading". zh-CN: "正在下载", 本地来源为 "正在读取". */
+        private var fetchLabelRes = R.string.text_plugin_install_wizard_downloading_with_progress
+        private var fetchIndex = -1
+
+        fun onFetchStarted(index: Int, target: PluginInstallTarget) {
+            fetchIndex = index
+            fetchLabelRes = if (target.isLocal) R.string.text_plugin_install_wizard_reading_with_progress else R.string.text_plugin_install_wizard_downloading_with_progress
+            downloadLine = "${context.getString(fetchLabelRes, index + 1, total)}: ${target.title}"
             retryLine = null
             verifying = false
             render()
@@ -512,12 +743,34 @@ object PluginInstallWizardInstaller {
             dialog.setProgress(0)
         }
 
+        /**
+         * Progress of a local provider, which may report from any thread: the latest value is posted to the main thread,
+         * at most one post pending at a time.
+         * zh-CN: 本地提供方的进度, 可能来自任意线程: 把最新值投递到主线程, 同一时间至多一个待处理的投递.
+         */
+        fun postingLocalProgress(index: Int, target: PluginInstallTarget): (Long, Long) -> Unit {
+            val handler = Handler(Looper.getMainLooper())
+            val done = AtomicLong()
+            val size = AtomicLong(-1L)
+            val pending = AtomicBoolean(false)
+            return { bytes, all ->
+                done.set(bytes)
+                size.set(all)
+                if (pending.compareAndSet(false, true)) {
+                    handler.post {
+                        pending.set(false)
+                        if (fetchIndex == index) onDownloadProgress(index, target, done.get(), size.get())
+                    }
+                }
+            }
+        }
+
         /** A package found in the package store is being checked (D12). zh-CN: 正在检查安装包仓库中找到的安装包 (D12). */
-        fun onVerifying(index: Int, item: PluginInstallWizardItem, checked: Long, size: Long) {
+        fun onVerifying(index: Int, target: PluginInstallTarget, checked: Long, size: Long) {
             if (downloadsFinished) return
             if (!verifying) {
                 verifying = true
-                downloadLine = "${context.getString(R.string.text_plugin_install_wizard_verifying_with_progress, index + 1, total)}: ${item.title}"
+                downloadLine = "${context.getString(R.string.text_plugin_install_wizard_verifying_with_progress, index + 1, total)}: ${target.title}"
                 render()
             }
             if (size > 0) {
@@ -535,11 +788,11 @@ object PluginInstallWizardInstaller {
         }
 
         /** The first progress after a retry or a check starts at the bytes already on disk (T3). zh-CN: 重试或检查之后的第一次进度从磁盘上已有的字节数起步 (T3). */
-        fun onDownloadProgress(index: Int, item: PluginInstallWizardItem, bytes: Long, size: Long) {
+        fun onDownloadProgress(index: Int, target: PluginInstallTarget, bytes: Long, size: Long) {
             if (downloadsFinished) return
             if (verifying) {
                 verifying = false
-                downloadLine = "${context.getString(R.string.text_plugin_install_wizard_downloading_with_progress, index + 1, total)}: ${item.title}"
+                downloadLine = "${context.getString(fetchLabelRes, index + 1, total)}: ${target.title}"
                 render()
             }
             if (retryLine != null) {
@@ -559,14 +812,16 @@ object PluginInstallWizardInstaller {
         fun onDownloadsFinished() {
             downloadsFinished = true
             retryLine = null
-            downloadLine = context.getString(R.string.text_plugin_install_wizard_downloads_finished)
+            downloadLine = context.getString(
+                if (hasLocalPackages) R.string.text_plugin_install_wizard_packages_ready else R.string.text_plugin_install_wizard_downloads_finished,
+            )
             render()
         }
 
-        fun onInstallStarted(index: Int, item: PluginInstallWizardItem, usesSystemInstaller: Boolean) {
+        fun onInstallStarted(index: Int, target: PluginInstallTarget, usesSystemInstaller: Boolean) {
             viaSystemInstaller = usesSystemInstaller
             installing = true
-            installLine = "${context.getString(R.string.text_plugin_install_wizard_installing_with_progress, index + 1, total)}: ${item.title}"
+            installLine = "${context.getString(R.string.text_plugin_install_wizard_installing_with_progress, index + 1, total)}: ${target.title}"
             render()
         }
 

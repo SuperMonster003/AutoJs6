@@ -46,6 +46,21 @@ object WizardSelectionPolicy {
         WizardProfileKind.CUSTOM -> candidate.id in profile.memberIds
     }
 
+    /** Id of [preselectionProfile], which is never stored. zh-CN: [preselectionProfile] 的 id, 从不保存. */
+    const val PRESELECTION_PROFILE_ID = "preselection"
+
+    /**
+     * The profile of a selection handed to a wizard for one run, such as the permissions of a companion pack
+     * (companion P3.4): a custom profile of [ids] that is never stored. Like any profile it ticks only its selectable
+     * members ([resolveSelection]), and its done members show a disabled tick ([checkBoxState]); ids unknown to the
+     * wizard tick nothing.
+     *
+     * zh-CN: 交给向导本次使用的选择 (例如伴生包的权限配置, companion P3.4) 所对应的配置: 成员为 [ids] 的自定义配置, 从不保存. 与其他配置
+     * 一样只勾选可选的成员 ([resolveSelection]), 已完成的成员显示为不可用且已勾选 ([checkBoxState]); 向导不认识的 id 不勾选任何条目.
+     */
+    fun preselectionProfile(ids: Collection<String>): WizardProfile =
+        WizardProfile(PRESELECTION_PROFILE_ID, WizardProfileKind.CUSTOM, memberIds = LinkedHashSet(ids))
+
     /** Members of [profile] among the selectable [candidates], in candidate order. */
     fun resolveSelection(profile: WizardProfile, candidates: List<Candidate>): Set<String> = candidates
         .asSequence()

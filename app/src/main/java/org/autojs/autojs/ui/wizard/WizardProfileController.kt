@@ -49,6 +49,7 @@ class WizardProfileController(
 
     private var suppressSpinnerCallback = false
     private var selectionModified = false
+    private var transientLabel: String? = null
 
     fun setUp() {
         reloadProfiles(store.getLastProfileId(context))
@@ -71,14 +72,18 @@ class WizardProfileController(
     /**
      * Shows a transient "Custom" entry while the selection differs from [current]. The source
      * profile stays available for save/update and can be selected again to restore its members.
-     * The transient entry is never persisted as the last profile or as a named custom profile.
+     * The transient entry is never persisted as the last profile or as a named custom profile. [label] names the
+     * transient entry instead of "Custom", for a selection handed to the wizard (companion P3.4).
      *
      * zh-CN: 选择偏离 [current] 时显示临时的 "自定义" 条目, 保留原配置供保存/更新,
      * 并允许重新选择原配置以恢复其成员. 临时条目不会保存为上次配置或命名自定义配置.
+     * [label] 代替 "自定义" 作为临时条目的名称, 用于交给向导的选择 (companion P3.4).
      */
-    fun setSelectionModified(modified: Boolean) {
-        if (selectionModified == modified) return
+    fun setSelectionModified(modified: Boolean, label: String? = null) {
+        val newLabel = label.takeIf { modified }
+        if (selectionModified == modified && transientLabel == newLabel) return
         selectionModified = modified
+        transientLabel = newLabel
         refreshSpinnerSelection()
     }
 
@@ -105,7 +110,7 @@ class WizardProfileController(
 
     private fun buildSpinnerAdapter(): ArrayAdapter<String> {
         val labels = profiles.map { displayName(it) }.let {
-            if (selectionModified) it + context.getString(R.string.text_custom) else it
+            if (selectionModified) it + (transientLabel ?: context.getString(R.string.text_custom)) else it
         }
         return object : ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, labels) {
             init {
@@ -127,6 +132,7 @@ class WizardProfileController(
     private fun refreshSpinner(selectedId: String) {
         reloadProfiles(selectedId)
         selectionModified = false
+        transientLabel = null
         refreshSpinnerSelection()
     }
 

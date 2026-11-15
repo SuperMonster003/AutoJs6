@@ -2870,6 +2870,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">جارٍ تحميل فهرس الإضافات...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">لا يحتوي الفهرس على أي إضافة قابلة للتثبيت</string>
     <string name="text_plugin_install_wizard_no_selection">لم يتم تحديد أي إضافة</string>
+    <string name="text_plugin_install_wizard_packages_ready">جميع الحزم جاهزة</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">جارٍ القراءة (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">عرض أوصاف الإضافات</string>
     <string name="text_plugin_install_wizard_show_installed">عرض الإضافات المثبتة</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">إظهار أيقونات الإضافات الجديدة</string>
@@ -2905,6 +2907,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">توقيع الحزمة مختلف عن %1$s المثبت. قم بإلغاء تثبيت الإصدار المثبت أولًا ثم ثبّت الحزمة (إلغاء التثبيت يمحو بياناته).</string>
     <string name="text_plugin_package_problem_size_mismatch">حجم الملف الذي تم تنزيله لا يطابق الفهرس (المتوقع %1$s, الفعلي %2$s). ربما لم يكتمل التنزيل أو تم استبدال الملف.</string>
     <string name="text_plugin_package_problem_undeclared_signer">الحزمة ليست موقعة بشهادة يعلنها الفهرس لـ %1$s. ربما تم استبدال الملف.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">حزمة %1$s ليست موقعة بالشهادة الرسمية. يمكن تثبيت المكونات الإضافية الرسمية فقط هنا.</string>
     <string name="text_plugin_package_problem_version_downgrade">إصدار الحزمة (%1$d) أقدم من الإصدار المثبت (%2$d). لا يسمح Android بتثبيت إصدار أقدم مباشرةً.</string>
     <string name="text_plugin_package_problem_version_mismatch">رمز إصدار الحزمة (versionCode) لا يطابق الفهرس (المتوقع %1$d, الفعلي %2$d).</string>
     <string name="text_plugin_show_launcher_icon">إظهار أيقونة المشغل</string>

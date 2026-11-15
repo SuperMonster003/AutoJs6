@@ -2870,6 +2870,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">플러그인 인덱스를 불러오는 중...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">인덱스에 설치할 수 있는 플러그인이 없습니다</string>
     <string name="text_plugin_install_wizard_no_selection">선택한 플러그인이 없습니다</string>
+    <string name="text_plugin_install_wizard_packages_ready">모든 패키지 준비 완료</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">읽는 중 (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">플러그인 설명 표시</string>
     <string name="text_plugin_install_wizard_show_installed">설치된 플러그인 표시</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">새로 설치할 플러그인의 아이콘 표시</string>
@@ -2905,6 +2907,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">패키지 서명이 설치된 %1$s의 서명과 다릅니다. 설치된 버전을 먼저 제거한 후 설치하십시오 (제거하면 데이터가 삭제됩니다).</string>
     <string name="text_plugin_package_problem_size_mismatch">다운로드한 파일 크기가 인덱스와 일치하지 않습니다 (예상 %1$s, 실제 %2$s). 다운로드가 완료되지 않았거나 파일이 교체되었을 수 있습니다.</string>
     <string name="text_plugin_package_problem_undeclared_signer">패키지 서명 인증서가 인덱스에서 %1$s에 대해 선언한 인증서에 포함되어 있지 않습니다. 파일이 교체되었을 수 있습니다.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">%1$s의 패키지가 공식 인증서로 서명되지 않았습니다. 여기서는 공식 플러그인만 설치할 수 있습니다.</string>
     <string name="text_plugin_package_problem_version_downgrade">패키지 버전 (%1$d)이 설치된 버전 (%2$d)보다 낮습니다. Android에서는 바로 다운그레이드 설치할 수 없습니다.</string>
     <string name="text_plugin_package_problem_version_mismatch">패키지 버전 코드 (versionCode)가 인덱스와 일치하지 않습니다 (예상 %1$d, 실제 %2$d).</string>
     <string name="text_plugin_show_launcher_icon">런처 아이콘 표시</string>

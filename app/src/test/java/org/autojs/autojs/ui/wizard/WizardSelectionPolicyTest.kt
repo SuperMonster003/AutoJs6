@@ -20,6 +20,24 @@ class WizardSelectionPolicyTest {
     )
 
     @Test
+    fun aPreselectionTicksItsSelectableMembersAndShowsItsDoneMembersAsDone() {
+        // companion P3.4: ids handed to the wizard for one run. zh-CN: companion P3.4: 交给向导本次使用的 id.
+        val profile = WizardSelectionPolicy.preselectionProfile(listOf("lua", "docs", "broken", "missing", "editor"))
+        assertEquals(WizardSelectionPolicy.PRESELECTION_PROFILE_ID, profile.id)
+        assertTrue(profile.isCustom)
+        // Candidate order, selectable members only. zh-CN: 按候选顺序, 只含可选的成员.
+        assertEquals(listOf("editor", "lua"), WizardSelectionPolicy.resolveSelection(profile, candidates).toList())
+        val docs = candidates.first { it.id == "docs" }
+        val player = candidates.first { it.id == "player" }
+        assertEquals(CheckBoxState.DONE_IN_PROFILE, WizardSelectionPolicy.checkBoxState(docs.done, docs.selectable, WizardSelectionPolicy.isMember(profile, docs)))
+        assertEquals(CheckBoxState.HIDDEN, WizardSelectionPolicy.checkBoxState(player.done, player.selectable, WizardSelectionPolicy.isMember(profile, player)))
+        // It is no profile a store could hold. zh-CN: 它不是存储里可能有的配置.
+        assertTrue(WizardProfile.builtIns.none { it.id == profile.id })
+        assertFalse(profile.id.startsWith("custom-"))
+        assertEquals(emptySet<String>(), WizardSelectionPolicy.resolveSelection(WizardSelectionPolicy.preselectionProfile(emptyList()), candidates))
+    }
+
+    @Test
     fun builtInProfilesResolveFromMarkersAndSkipUnselectable() {
         assertEquals(listOf("editor", "opencv"), WizardSelectionPolicy.resolveSelection(WizardProfile.STANDARD, candidates).toList())
         assertEquals(listOf("editor"), WizardSelectionPolicy.resolveSelection(WizardProfile.MINIMAL, candidates).toList())

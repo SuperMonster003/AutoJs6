@@ -2868,6 +2868,8 @@
     <string name="text_plugin_install_wizard_loading_index" tools:ignore="TypographyEllipsis">Chargement de l\'index des plugins...</string>
     <string name="text_plugin_install_wizard_no_plugins_available">L\'index ne contient aucun plugin installable</string>
     <string name="text_plugin_install_wizard_no_selection">Aucun plugin sélectionné</string>
+    <string name="text_plugin_install_wizard_packages_ready">Tous les paquets sont prêts</string>
+    <string name="text_plugin_install_wizard_reading_with_progress">Lecture (%1$d/%2$d)</string>
     <string name="text_plugin_install_wizard_show_descriptions">Afficher les descriptions des plugins</string>
     <string name="text_plugin_install_wizard_show_installed">Afficher les plugins installés</string>
     <string name="text_plugin_install_wizard_show_launcher_icons">Afficher les icônes des nouveaux plugins</string>
@@ -2903,6 +2905,7 @@
     <string name="text_plugin_package_problem_signature_mismatch">La signature du paquet diffère de celle de %1$s installé. Désinstallez d\'abord la version installée (la désinstallation efface ses données).</string>
     <string name="text_plugin_package_problem_size_mismatch">La taille du fichier téléchargé ne correspond pas à l\'index (attendu %1$s, obtenu %2$s). Le téléchargement est peut-être incomplet ou le fichier a été remplacé.</string>
     <string name="text_plugin_package_problem_undeclared_signer">Le paquet n\'est pas signé avec un certificat déclaré par l\'index pour %1$s. Le fichier a peut-être été remplacé.</string>
+    <string name="text_plugin_package_problem_unofficial_signer">Le paquet de %1$s n\'est pas signé avec le certificat officiel. Seuls les plugins officiels peuvent être installés ici.</string>
     <string name="text_plugin_package_problem_version_downgrade">La version du paquet (%1$d) est inférieure à la version installée (%2$d). Android n\'autorise pas l\'installation directe d\'une version antérieure.</string>
     <string name="text_plugin_package_problem_version_mismatch">Le code de version (versionCode) du paquet ne correspond pas à l\'index (attendu %1$d, obtenu %2$d).</string>
     <string name="text_plugin_show_launcher_icon">Afficher l\'icône du lanceur</string>

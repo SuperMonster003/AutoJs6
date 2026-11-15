@@ -26,6 +26,14 @@ data class PluginPackageExpectation(
     val sizeBytes: Long? = null,
     val sha256: String? = null,
     val signerSha256: Set<String> = emptySet(),
+    /**
+     * The package must be signed by the official certificate ([PluginTrustManager.OFFICIAL_SHA_256]); a package whose
+     * signers the system cannot read fails too (companion T6, D4). Packages without an index behind them, such as those of
+     * a companion pack, set it.
+     * zh-CN: 安装包必须由官方证书 ([PluginTrustManager.OFFICIAL_SHA_256]) 签名; 系统读不出签名时同样不通过 (companion T6, D4).
+     * 没有索引作保证的安装包 (例如伴生包里的) 设置此项.
+     */
+    val requireOfficialSigner: Boolean = false,
 ) {
     companion object {
 
@@ -83,6 +91,8 @@ sealed interface PluginPackageProblem {
     data class VersionMismatch(val expected: Long, val actual: Long) : PluginPackageProblem
     /** The package is not signed by a certificate the index declares (plugin-center T11). zh-CN: 安装包的签名证书不在索引声明之内 (plugin-center T11). */
     data class UndeclaredSigner(val packageName: String) : PluginPackageProblem
+    /** The package must be official but is not signed by the official certificate (companion T6, D4). zh-CN: 要求官方安装包, 但未由官方证书签名 (companion T6, D4). */
+    data class UnofficialSigner(val packageName: String) : PluginPackageProblem
     data class SignatureMismatch(val packageName: String) : PluginPackageProblem
     data class VersionDowngrade(val installed: Long, val archive: Long) : PluginPackageProblem
     data class AbiMismatch(val archiveAbis: Set<String>, val deviceAbis: List<String>) : PluginPackageProblem
@@ -92,11 +102,11 @@ sealed interface PluginPackageProblem {
 
 /**
  * Checks a downloaded package before any installer sees it, in the order of feedback-680 T3: size, then package name
- * and versionCode, then the certificates the index declares (plugin-center T11), then the signature and version against
- * the installed package, then ABI and API level.
+ * and versionCode, then the certificates the index declares (plugin-center T11) and the official certificate when it is
+ * required (companion T6), then the signature and version against the installed package, then ABI and API level.
  *
- * zh-CN: 在交给任何安装器之前检查下载的安装包, 顺序按 feedback-680 T3: 大小, 包名与 versionCode, 索引声明的证书 (plugin-center T11),
- * 与已安装版本比较签名与版本, 最后是 ABI 与 API 级别.
+ * zh-CN: 在交给任何安装器之前检查下载的安装包, 顺序按 feedback-680 T3: 大小, 包名与 versionCode, 索引声明的证书 (plugin-center T11)
+ * 与要求时的官方证书 (companion T6), 与已安装版本比较签名与版本, 最后是 ABI 与 API 级别.
  */
 object PluginPackageVerifier {
 
@@ -107,6 +117,7 @@ object PluginPackageVerifier {
         deviceAbis: List<String>,
         deviceSdk: Int,
         dataUsableBytes: Long? = null,
+        officialSignerSha256: Set<String> = PluginTrustManager.OFFICIAL_SHA_256,
     ): PluginPackageProblem? {
         expectation?.sizeBytes?.takeIf { it > 0 }?.let { expected ->
             if (archive.sizeBytes != expected) return PluginPackageProblem.SizeMismatch(expected, archive.sizeBytes)
@@ -125,6 +136,11 @@ object PluginPackageVerifier {
         val declared = expectation?.signerSha256.orEmpty().mapTo(HashSet()) { it.lowercase() }
         if (declared.isNotEmpty() && archive.signerSha256.isNotEmpty() && archive.signerSha256.none { it.lowercase() in declared }) {
             return PluginPackageProblem.UndeclaredSigner(packageName)
+        }
+        // Unlike the declared certificates, signers that cannot be read fail: nothing else vouches for such a package (companion T6).
+        // zh-CN: 与索引声明的证书不同, 读不出签名时不通过: 这类安装包没有其他来源保证 (companion T6).
+        if (expectation?.requireOfficialSigner == true && archive.signerSha256.none { it.lowercase() in officialSignerSha256 }) {
+            return PluginPackageProblem.UnofficialSigner(packageName)
         }
         if (installed != null) {
             // Unknown signers on either side skip the check and leave it to the installer.
@@ -160,6 +176,7 @@ object PluginPackageVerifier {
                 "Downloaded package check: package=${archive.packageName}, versionCode=${archive.versionCode}, " +
                         "size=${archive.sizeBytes}, expected=${expectation?.packageName}/${expectation?.versionCode}/${expectation?.sizeBytes}, " +
                         "signers=${archive.signerSha256.size}/${expectation?.signerSha256?.size ?: 0} declared, " +
+                        "officialRequired=${expectation?.requireOfficialSigner == true}, " +
                         "installed=${installed?.versionCode}, problem=${problem?.javaClass?.simpleName ?: "none"}.",
             )
         }
@@ -222,6 +239,7 @@ object PluginPackageVerifier {
         is PluginPackageProblem.PackageMismatch -> context.getString(R.string.text_plugin_package_problem_package_mismatch, problem.expected, problem.actual)
         is PluginPackageProblem.VersionMismatch -> context.getString(R.string.text_plugin_package_problem_version_mismatch, problem.expected, problem.actual)
         is PluginPackageProblem.UndeclaredSigner -> context.getString(R.string.text_plugin_package_problem_undeclared_signer, problem.packageName)
+        is PluginPackageProblem.UnofficialSigner -> context.getString(R.string.text_plugin_package_problem_unofficial_signer, problem.packageName)
         is PluginPackageProblem.SignatureMismatch -> context.getString(R.string.text_plugin_package_problem_signature_mismatch, problem.packageName)
         is PluginPackageProblem.VersionDowngrade -> context.getString(R.string.text_plugin_package_problem_version_downgrade, problem.archive, problem.installed)
         is PluginPackageProblem.AbiMismatch -> context.getString(
