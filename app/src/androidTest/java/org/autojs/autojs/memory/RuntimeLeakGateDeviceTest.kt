@@ -20,6 +20,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.gson.JsonObject
 import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.AutoJs
 import org.autojs.autojs.core.accessibility.AccessibilityService
@@ -31,6 +32,7 @@ import org.autojs.autojs.engine.ScriptEngine
 import org.autojs.autojs.engine.ScriptEngineManager
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
+import org.autojs.autojs.execution.ScriptExecutionListener
 import org.autojs.autojs.execution.SimpleScriptExecutionListener
 import org.autojs.autojs.memory.scenarios.GateEnvironment
 import org.autojs.autojs.memory.scenarios.GateMode
@@ -91,6 +93,10 @@ class RuntimeLeakGateDeviceTest {
     private val tracker = EngineTracker()
     private var loopback: GateLoopbackServer? = null
 
+    /** The global listener of the current S17 run (protocol run), removed when the run ends. */
+    @Volatile
+    private var protocolListener: ScriptExecutionListener? = null
+
     private val runId by lazy {
         (arguments.getString("memoryGateRunId") ?: "manual-${System.currentTimeMillis()}").also {
             require(it.matches(Regex("[A-Za-z0-9_-]{1,80}"))) { "memoryGateRunId must be a plain label" }
@@ -147,6 +153,7 @@ class RuntimeLeakGateDeviceTest {
     @Test fun s14ConsoleWindow() = gate("S14")
     @Test fun s15InjectableWebView() = gate("S15")
     @Test fun s16NestedUiScripts() = gate("S16")
+    @Test fun s17ProtocolRun() = gate("S17")
 
     private fun gate(id: String) {
         val scenario = GateScenarios.byId(id)
@@ -409,14 +416,14 @@ class RuntimeLeakGateDeviceTest {
         val outcome = RunOutcome()
         val errors = outcome.errors
         try {
-            launch(scenario, environment, mode, index, ready, started, outcome)
+            val marker = launch(scenario, environment, mode, index, ready, started, outcome)
             val startedInTime = started.await(START_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             var forceTriggered = false
             if (mode == GateMode.FORCE && startedInTime && errors.isEmpty()) {
                 awaitCondition(READY_TIMEOUT_MS) { ready.get() && window.created() >= scenario.expectedEngines }
                 SystemClock.sleep(forceDelayMs)
                 outcome.stopping.set(true)
-                window.forceStopAlive()
+                if (scenario.protocolRun) protocolStop(marker) else window.forceStopAlive()
                 forceTriggered = true
             }
             val timeout = if (mode == GateMode.FORCE) FORCE_END_TIMEOUT_MS else scenario.normalTimeoutMs
@@ -440,14 +447,16 @@ class RuntimeLeakGateDeviceTest {
             )
         } finally {
             tracker.window = null
+            protocolListener?.let { service.unregisterGlobalScriptExecutionListener(it) }
+            protocolListener = null
         }
     }
 
-    /** Kept in its own frame so that no local of the test method references the execution. */
+    /** Kept in its own frame so that no local of the test method references the execution. Returns the run's marker. */
     private fun launch(
         scenario: GateScenario, environment: GateEnvironment, mode: GateMode, index: Int,
         ready: AtomicBoolean, started: CountDownLatch, outcome: RunOutcome,
-    ) {
+    ): String {
         val marker = "memory-gate-${scenario.id}-${mode.label}-$index-${UUID.randomUUID()}"
         val listener = object : SimpleScriptExecutionListener() {
             override fun onStart(execution: ScriptExecution) {
@@ -471,11 +480,52 @@ class RuntimeLeakGateDeviceTest {
                 started.countDown()
             }
         }
+        if (scenario.protocolRun) {
+            // The handler starts the script itself (ExecutionConfig of a remote script), so the listener is global for the run
+            // and only follows this run's source. zh-CN: 处理器自行启动脚本 (远程脚本的执行配置), 因此监听器在本次运行期间为全局, 只跟随本次的源.
+            val relay = MarkerListener(marker, listener)
+            protocolListener = relay
+            service.registerGlobalScriptExecutionListener(relay)
+            AutoJs.instance.devPluginService.responseHandler.handle(protocolCommand("run", marker, scenario.source(environment, mode, marker)))
+            return marker
+        }
         val config = ExecutionConfig().apply {
             workingDirectory = environment.workDir
             if (scenario.ui) intentFlags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         service.execute(StringScriptSource(marker, scenario.source(environment, mode, marker)), listener, config)
+        return marker
+    }
+
+    /** A v1 command as the extension sends it; the file name carries the marker, which becomes the source name. */
+    private fun protocolCommand(command: String, marker: String, script: String? = null) = JsonObject().apply {
+        addProperty("type", "command")
+        add("data", JsonObject().apply {
+            addProperty("command", command)
+            addProperty("id", "memory-gate/$marker.js")
+            addProperty("name", "$marker.js")
+            if (script != null) addProperty("script", script)
+        })
+    }
+
+    private fun protocolStop(marker: String) {
+        AutoJs.instance.devPluginService.responseHandler.handle(protocolCommand("stop", marker))
+    }
+
+    private class MarkerListener(private val marker: String, private val delegate: ScriptExecutionListener) : ScriptExecutionListener {
+        private fun ours(execution: ScriptExecution) = runCatching { execution.source?.name }.getOrNull() == marker
+
+        override fun onStart(execution: ScriptExecution) {
+            if (ours(execution)) delegate.onStart(execution)
+        }
+
+        override fun onSuccess(execution: ScriptExecution, result: Any?) {
+            if (ours(execution)) delegate.onSuccess(execution, result)
+        }
+
+        override fun onException(execution: ScriptExecution, e: Throwable) {
+            if (ours(execution)) delegate.onException(execution, e)
+        }
     }
 
     private fun awaitCondition(timeoutMs: Long, condition: () -> Boolean): Boolean {

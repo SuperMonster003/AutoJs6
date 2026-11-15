@@ -12,12 +12,14 @@ import io.reactivex.Observable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import org.autojs.autojs.AutoJs;
+import org.autojs.autojs.engine.ScriptEngine;
 import org.autojs.autojs.execution.ScriptExecution;
 import org.autojs.autojs.io.Zip;
 import org.autojs.autojs.model.explorer.Explorers;
 import org.autojs.autojs.model.script.Scripts;
 import org.autojs.autojs.pio.PFiles;
 import org.autojs.autojs.project.ProjectLauncher;
+import org.autojs.autojs.script.ScriptSource;
 import org.autojs.autojs.script.StringScriptSource;
 import org.autojs.autojs.ui.error.ErrorDialogActivity;
 import org.autojs.autojs.util.MD5Utils;
@@ -32,12 +34,11 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 /**
  * Created by Stardust on May 11, 2017.
- * Modified by SuperMonster003 as of Sep 16, 2026.
+ * Modified by SuperMonster003 as of Nov 15, 2026.
  */
 public class DevPluginResponseHandler implements Handler {
 
@@ -49,7 +50,12 @@ public class DevPluginResponseHandler implements Handler {
 
     private final Router mRouter;
 
-    private final HashMap<String, ScriptExecution> mScriptExecutions = new HashMap<>();
+    // Execution ids by view id, never the executions: a finished script must not stay reachable from this process-wide
+    // handler (issue #597). zh-CN: 按 view id 记录执行 id, 从不持有执行本身: 已结束的脚本不能经这个进程级处理器保持可达 (issue #597).
+    private final RemoteScriptExecutions mScriptExecutions = new RemoteScriptExecutions(
+            id -> AutoJs.getInstance().getScriptEngineService().getScriptExecution(id) != null,
+            DevPluginResponseHandler::stopExecution
+    );
     private final File mCacheDir;
 
     // Single remote scripts that need a real file (Python, .auto, Java / Kotlin) are written here.
@@ -148,7 +154,7 @@ public class DevPluginResponseHandler implements Handler {
         // zh-CN: 按文件名路由 (TypeScript, Lua, Node.js / Bun / QuickJS 标记, 仅支持文件的语言), 而非一律按 Rhino JavaScript 处理.
         ScriptExecution execution = RemoteScriptRunner.run(mContext, mRemoteScriptDir, viewId, name, script);
         if (execution != null) {
-            mScriptExecutions.put(viewId, execution);
+            mScriptExecutions.started(viewId, execution.getId());
         }
     }
 
@@ -177,11 +183,24 @@ public class DevPluginResponseHandler implements Handler {
     }
 
     private void stopScript(String viewId) {
-        ScriptExecution execution = mScriptExecutions.get(viewId);
-        if (execution != null) {
-            execution.getEngine().forceStop();
-            mScriptExecutions.remove(viewId);
+        mScriptExecutions.stop(viewId);
+    }
+
+    /**
+     * Stops the execution with this id while it runs. ScriptEngineService forgets an execution when its engine is removed, so a
+     * finished script is not found. The engine is null until it is created (TypeScript preparation, a held debugging
+     * start); there is nothing to stop yet.
+     * zh-CN: 在该 id 的执行运行期间停止它. 引擎移除时 ScriptEngineService 会忘掉该执行, 因此找不到已结束的脚本.
+     * 引擎创建之前 (TypeScript 准备, 挂起的调试启动) 为 null, 此时没有可停止的对象.
+     */
+    private static boolean stopExecution(int id) {
+        ScriptExecution execution = AutoJs.getInstance().getScriptEngineService().getScriptExecution(id);
+        ScriptEngine<? extends ScriptSource> engine = execution == null ? null : execution.getEngine();
+        if (engine == null) {
+            return false;
         }
+        engine.forceStop();
+        return true;
     }
 
     private String getName(JsonObject data) {

@@ -62,6 +62,7 @@ SCENARIOS = {
     "S14": "s14ConsoleWindow",
     "S15": "s15InjectableWebView",
     "S16": "s16NestedUiScripts",
+    "S17": "s17ProtocolRun",
 }
 MODES = {"normal": "N", "force": "F"}
 CAPTURE_SCENARIOS = {"S4a", "S4f", "S4g", "S4h"}
@@ -770,7 +771,7 @@ def main():
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--package", type=physical_device.package_name, default="org.autojs.autojs6")
     parser.add_argument("--suite", choices=tuple(SUITES), default="runtime",
-                        help="runtime: the first gate S1-S16 (docs/memory); bridge: the bridge gate ND1-ND13 / BN1-BN5 / QJ1-QJ5 (docs/memory-phase2)")
+                        help="runtime: the first gate S1-S17 (docs/memory); bridge: the bridge gate ND1-ND13 / BN1-BN5 / QJ1-QJ5 (docs/memory-phase2)")
     parser.add_argument("--scenarios", help="Comma list, e.g. S1,S2 or ND1,ND7a (default all of the suite)")
     parser.add_argument("--plugin-commit",
                         help="Commit of the installed plugin builds, written to the bridge report header: one hash for every engine "

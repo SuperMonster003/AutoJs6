@@ -64,6 +64,14 @@ class GateScenario(
     val perRunCounterLimits: Map<String, Long> = emptyMap(),
     /** Script statistics (gateStat) that must stay 0 in every measured run: the script reports what it found wrong. */
     val failingStats: List<String> = emptyList(),
+    /**
+     * The runner sends the script with the v1 `run` command of the dev protocol (the handler the VSCode extension reaches,
+     * a new id per run) instead of starting it itself, and force mode ends it with the `stop` command of that id
+     * (docs/issues/ROADMAP.md P10.3, issue #597).
+     * zh-CN: 运行器经开发协议 v1 `run` 命令发送脚本 (VSCode 扩展到达的处理器, 每次运行一个新 id), 而不是自己启动; 强制停止模式用同一 id 的
+     * `stop` 命令结束它 (docs/issues/ROADMAP.md P10.3, issue #597).
+     */
+    val protocolRun: Boolean = false,
     private val body: (GateEnvironment, GateMode) -> String,
 ) {
     /**
@@ -91,11 +99,12 @@ class GateScenario(
 }
 
 /**
- * Scenario matrix S1-S16 (docs/memory/ROADMAP.md T2; S4 is split into S4a-S4h as in appendix A; S13 / S14 were added by P4.1 / P4.2,
- * S15 / S16 by P4.4, S4g by a group report of 2026-11-01, S4h by docs/screen-capture/ROADMAP.md P2.6). Scripts use ES5 syntax so that
- * every Rhino language level accepts them.
- * zh-CN: 场景矩阵 S1-S16 (docs/memory/ROADMAP.md T2; S4 按附录 A 拆为 S4a-S4h; S13 / S14 由 P4.1 / P4.2 新增, S15 / S16 由 P4.4 新增,
- * S4g 来自 2026-11-01 的群反馈, S4h 由 docs/screen-capture/ROADMAP.md P2.6 新增). 脚本使用 ES5 语法, 以便任何 Rhino 语言级别都能接受.
+ * Scenario matrix S1-S17 (docs/memory/ROADMAP.md T2; S4 is split into S4a-S4h as in appendix A; S13 / S14 were added by P4.1 / P4.2,
+ * S15 / S16 by P4.4, S4g by a group report of 2026-11-01, S4h by docs/screen-capture/ROADMAP.md P2.6, S17 by docs/issues/ROADMAP.md
+ * P10.3). Scripts use ES5 syntax so that every Rhino language level accepts them.
+ * zh-CN: 场景矩阵 S1-S17 (docs/memory/ROADMAP.md T2; S4 按附录 A 拆为 S4a-S4h; S13 / S14 由 P4.1 / P4.2 新增, S15 / S16 由 P4.4 新增,
+ * S4g 来自 2026-11-01 的群反馈, S4h 由 docs/screen-capture/ROADMAP.md P2.6 新增, S17 由 docs/issues/ROADMAP.md P10.3 新增). 脚本使用 ES5 语法,
+ * 以便任何 Rhino 语言级别都能接受.
  */
 object GateScenarios {
 
@@ -578,6 +587,15 @@ object GateScenarios {
             console.show();
             console.log('memory gate');
             sleep(300);
+            """
+        },
+        GateScenario(
+            "S17", "a script sent with the v1 run command of the dev protocol", "issue #597", protocolRun = true,
+            notes = "sent through the dev plugin service like the run of the VSCode extension, with a new id per run as a command " +
+                "line client would send; F ends it with the stop command of the same id (docs/issues/ROADMAP.md P10.3)",
+        ) { _, _ ->
+            """
+            var gate = 1;
             """
         },
     )
