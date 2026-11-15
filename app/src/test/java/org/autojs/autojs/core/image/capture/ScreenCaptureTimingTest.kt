@@ -155,6 +155,23 @@ class ScreenCaptureTimingTest {
     }
 
     @Test
+    fun theCopyRecordsTheLayoutOfTheFrameForTheSessionLog() {
+        val log = ScreenCaptureTiming()
+        ScreenCaptureTiming.setEnabled(false)
+        ScreenCaptureTiming.addCopy(ScreenCaptureTiming.mark(), 1800, 2880, 4, 7424, ScreenCaptureTiming.COPY_ROWS)
+        assertNull(log.frame())
+        ScreenCaptureTiming.setEnabled(true)
+        val shot = ScreenCaptureTiming.begin("runtime@2")
+        ScreenCaptureTiming.attempt(log)
+        ScreenCaptureTiming.addCopy(ScreenCaptureTiming.mark(), 1800, 2880, 4, 7424, ScreenCaptureTiming.COPY_ROWS)
+        ScreenCaptureTiming.end(shot)
+        assertEquals("1800x2880 pixelStride 4 rowStride 7424 padding 224 copy rows", log.frame())
+        assertTrue(log.shots().single().copyNanos >= 0L)
+        log.clear()
+        assertNull(log.frame())
+    }
+
+    @Test
     fun aSessionLogKeepsAtMostMaxShots() {
         val log = ScreenCaptureTiming()
         repeat(ScreenCaptureTiming.MAX_SHOTS + 3) { log.add(shot("a", 1.0)) }

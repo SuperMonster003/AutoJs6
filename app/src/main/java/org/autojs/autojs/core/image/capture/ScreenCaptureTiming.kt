@@ -41,6 +41,22 @@ class ScreenCaptureTiming {
     fun clear() = synchronized(shots) {
         shots.clear()
         dropped = 0
+        frame = null
+    }
+
+    @Volatile
+    private var frame: String? = null
+
+    /**
+     * The layout of the last frame a timed capture of this session copied and the way it was copied (P9.1), for example
+     * `1800x2880 pixelStride 4 rowStride 7424 padding 224 copy rows`; null before the first one. See [COPY_ROWS], [COPY_WHOLE], [COPY_CROP].
+     * zh-CN: 本会话最近一次计时截图所复制的帧的布局与复制方式 (P9.1), 例如 `1800x2880 pixelStride 4 rowStride 7424 padding 224 copy rows`; 第一次之前为 null.
+     * 见 [COPY_ROWS], [COPY_WHOLE], [COPY_CROP].
+     */
+    fun frame(): String? = frame
+
+    internal fun noteFrame(width: Int, height: Int, pixelStride: Int, rowStride: Int, way: String) {
+        frame = "${width}x$height pixelStride $pixelStride rowStride $rowStride padding ${rowStride - pixelStride * width} copy $way"
     }
 
     /**
@@ -222,6 +238,27 @@ class ScreenCaptureTiming {
         fun addCopy(since: Long) {
             shotSince(since)?.let { it.copyNanos += System.nanoTime() - since }
         }
+
+        /**
+         * The copy segment, plus the layout of the copied frame and the way it was copied ([COPY_ROWS], [COPY_WHOLE], [COPY_CROP]) for
+         * [frame] of the session's log.
+         * zh-CN: 复制段, 另把所复制帧的布局与复制方式 ([COPY_ROWS], [COPY_WHOLE], [COPY_CROP]) 记入会话日志的 [frame].
+         */
+        @JvmStatic
+        fun addCopy(since: Long, width: Int, height: Int, pixelStride: Int, rowStride: Int, way: String) {
+            val shot = shotSince(since) ?: return
+            shot.copyNanos += System.nanoTime() - since
+            shot.log?.noteFrame(width, height, pixelStride, rowStride, way)
+        }
+
+        /** Padded rows copied one by one into the bitmap (one copy, P9.1). zh-CN: 带填充的行逐行复制进位图 (一次复制, P9.1). */
+        const val COPY_ROWS = "rows"
+
+        /** Rows without padding copied in one block (one copy). zh-CN: 不带填充的行整块复制 (一次复制). */
+        const val COPY_WHOLE = "whole"
+
+        /** Padded plane copied whole and cropped (two copies; without the native library). zh-CN: 带填充的平面整块复制后裁剪 (两次复制; 原生库不可用时). */
+        const val COPY_CROP = "crop"
 
         @JvmStatic
         fun addWrap(since: Long) {

@@ -187,6 +187,13 @@
         var all = log.summaries(skipFirst, true);
         if (all.length) say('segments-all ' + all[0]);
         if (log.dropped() > 0) say('segments-dropped ' + log.dropped());
+        // The layout of the last copied frame and the way it was copied (P9.1); hosts before P9.1 have none.
+        try {
+            var frame = log.frame();
+            if (frame != null) say('frame ' + frame);
+        } catch (e) {
+            // No frame() on this host.
+        }
     }
 
     // throughput mode (scenario T): CFG.participants captures in all (the leader, the Rhino children it starts with

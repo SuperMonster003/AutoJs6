@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Bitmap.CompressFormat
 import android.graphics.Color
 import android.media.Image
+import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import org.autojs.autojs.annotation.ScriptInterface
@@ -510,12 +511,50 @@ open class ImageWrapper : Shootable<ImageWrapper> {
         @JvmStatic
         fun ofBitmap(bitmap: Bitmap) = ofBitmap(currentScriptRuntime(), bitmap)
 
+        /**
+         * Copies the pixels of [image] (RGBA_8888, as an ImageReader of the screen capture hands it out) into a new mutable ARGB_8888
+         * bitmap of the image's size; the image stays open. Rows without padding take one bulk copy; padded rows (a row stride wider
+         * than the image, for example 224 bytes per row on the devices of docs/screen-capture/ROADMAP.md P9.1) are copied row by row
+         * into the bitmap through [ImagePlaneCopyNative], so a frame costs one allocation and one copy either way; without the native
+         * library the padded plane is copied whole into a wider bitmap and cropped (two of each, the way before P9.1). All three ways
+         * give the same bytes.
+         * zh-CN: 把 [image] (RGBA_8888, 即截图的 ImageReader 交出的格式) 的像素复制进一张与图像同尺寸的新的可变 ARGB_8888 位图; 图像保持打开.
+         * 行不带填充时整块复制一次; 行带填充 (行跨度比图像宽, 例如 docs/screen-capture/ROADMAP.md P9.1 所测设备上每行 224 字节) 时经 [ImagePlaneCopyNative]
+         * 逐行复制进位图, 因此两种情况下一帧都只有一次分配与一次复制; 原生库不可用时把带填充的整个平面复制进更宽的位图再裁剪 (各两次, 即 P9.1 之前的做法).
+         * 三种做法得到的字节相同.
+         */
         @JvmStatic
         @ScriptInterface
         fun toBitmap(image: Image): Bitmap {
             // The "copy" segment of the screen capture timing (P6.1); the mark is 0 and nothing is recorded when timing is off.
             // zh-CN: 截图分段计时的 "复制" 段 (P6.1); 计时关闭时计时点为 0, 不记录.
             val copySince = ScreenCaptureTiming.mark()
+            val plane = image.planes[0]
+            val width = image.width
+            val height = image.height
+            val pixelStride = plane.pixelStride
+            val rowStride = plane.rowStride
+            if (rowStride != pixelStride * width) {
+                val bitmap = createBitmap(width, height)
+                if (ImagePlaneCopyNative.copyRows(plane.buffer, rowStride, pixelStride, bitmap)) {
+                    ScreenCaptureTiming.addCopy(copySince, width, height, pixelStride, rowStride, ScreenCaptureTiming.COPY_ROWS)
+                    return bitmap
+                }
+                bitmap.recycle()
+            }
+            return toBitmapWhole(image).also {
+                val way = if (rowStride == pixelStride * width) ScreenCaptureTiming.COPY_WHOLE else ScreenCaptureTiming.COPY_CROP
+                ScreenCaptureTiming.addCopy(copySince, width, height, pixelStride, rowStride, way)
+            }
+        }
+
+        /**
+         * The copy of [toBitmap] without the native library: the whole plane, padding included, into a bitmap as wide as a row of the
+         * plane, cropped to the image when the rows are padded. Visible for the equality test of the two ways (P9.1).
+         * zh-CN: 不使用原生库时 [toBitmap] 的复制: 把整个平面 (含填充) 复制进与平面一行同宽的位图, 行带填充时再裁剪为图像大小. 供两种做法的一致性测试使用 (P9.1).
+         */
+        @VisibleForTesting
+        internal fun toBitmapWhole(image: Image): Bitmap {
             val plane = image.planes[0]
             // A view of its own: participants of a shared session copy the same pinned frame in parallel, and the buffer of a plane
             // is one object with one position (docs/screen-capture/ROADMAP.md P8, Q18 (a)).
@@ -530,7 +569,7 @@ open class ImageWrapper : Shootable<ImageWrapper> {
                 else -> Bitmap.createBitmap(bitmap, 0, 0, image.width, image.height).also {
                     bitmap.recycle()
                 }
-            }.also { ScreenCaptureTiming.addCopy(copySince) }
+            }
         }
 
         private fun abgrToArgb(color: Int): Int {

@@ -28,6 +28,9 @@ checks), copy = ImageWrapper.toBitmap, wrap = the rest of reading the frame, sle
 retry pauses of captureScreen, other = what no segment covers. "p50 (share)" is the p50 of each segment and its mean
 over the mean capture time; coverage = the segment means (without other) over the mean capture time of the host, js =
 the same over the mean time the script measured (Rhino participants; must be 0.9 - 1.1 for PASS).
+"frame" (hosts with P9.1) is the layout of the last frame the session copied and how: "rows" = padded rows copied one
+by one into the bitmap (one copy), "whole" = rows without padding in one block, "crop" = the padded plane copied whole and
+cropped (two copies, the way before P9.1 and the fallback without the native library).
 
 Measures:
   consent  launches of the system consent activity (a component name containing "MediaProjectionPermissionActivity",
@@ -250,6 +253,12 @@ def segment_lines(lines, prefix="segments "):
     return [json.loads(line[len(prefix):]) for line in lines if line.startswith(prefix)]
 
 
+def frame_note(lines):
+    """"; frame <layout>" of the last frame a probe copied (ScreenCaptureTiming.frame(), P9.1), or ""."""
+    found = [l[len("frame "):] for l in lines if l.startswith("frame ")]
+    return f"; frame {found[-1]}" if found else ""
+
+
 def window(lines):
     """(start epoch ms, end offsets ms) of the timed captures of a throughput participant."""
     for line in lines:
@@ -428,7 +437,7 @@ def run_timing(device, args):
             js = js_coverage(found[0], ms)
             ok = ok and in_range(js)
             segments = (f"; {describe_segments(found[0])}; coverage {found[0]['coverage']:.2f}, js "
-                        + (f"{js:.2f}" if js is not None else "-"))
+                        + (f"{js:.2f}" if js is not None else "-")) + frame_note(lines.get("d", []))
         else:
             ok = False
             segments = "; no segments"
@@ -521,6 +530,7 @@ def evaluate_throughput(tier, args, lines, labels, node_label, consent, crashes)
             coverage_ok = coverage_ok and in_range(js)
             js_parts.append(f"{js:.2f}" if js is not None else "-")
         segments += ", js " + "/".join(js_parts)
+        segments += frame_note(leader)
     else:
         coverage_ok = False
     ok = full and coverage_ok and not errors and not notes and not crashes
