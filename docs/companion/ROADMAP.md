@@ -1,6 +1,6 @@
 # 伴生包路线图 (companion)
 
-更新日期: 2026-11-15 (P1.1 - P1.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
+更新日期: 2026-11-15 (P1.1 - P1.5, P3.4 / P3.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
 
 本文是 "伴生包 (Companion pack)" 的可执行状态表. 伴生包是用户提前做好的一个文件 (后缀 `.aj6pack`), 里面有选定的官方插件 (内嵌 APK 或仅清单), 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 以及选定的脚本与项目文件. 新装 AutoJs6 之后应用它, 就不用逐台在插件中心挑选, 下载, 安装. 应用有三条通道: 设备内向导 (无特权时每个插件一次系统确认), 设备内经 3-Setup Installer 的 Shizuku / Root / Dhizuku 静默安装, 以及电脑上一条命令经 adb 部署 (设备上零点按).
 
@@ -151,8 +151,10 @@
 
 #### P3a 安装链路泛化与权限预选 (批次 2, 与 P2 / P3b 并行; 设备: 模拟器 API 35)
 
-- [ ] P3.4 权限向导支持外部预选: `PermissionWizardDialog` 接受一组条目 id 作为本次预选 (不改用户保存的配置), 已授予的照常显示为完成. 验收: 现有权限向导行为与测试不变; 设备测试以一组 id 打开向导后预选正确.
-- [ ] P3.5 批量安装器泛化 (T7, T6, R8): 条目的来源抽象为 "下载 (url, sha256)" 或 "本地提供方 (挂起函数, 返回缓存里的文件)", 进度对话框与汇总照用; 交给安装器之前增加官方签名校验, 不通过的项计失败并说明. 验收: 插件安装向导的现有测试全部通过; 新增单测覆盖本地来源的成功, 提供方失败, 哈希不符, 非官方签名; 设备测试用本地 APK 来源装一个官方插件成功, 用重签名的同包名 APK 被拒绝且没有唤起任何安装界面.
+- [x] P3.4 权限向导支持外部预选: `PermissionWizardDialog` 接受一组条目 id 作为本次预选 (不改用户保存的配置), 已授予的照常显示为完成. 验收: 现有权限向导行为与测试不变; 设备测试以一组 id 打开向导后预选正确.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 c1b1266df): `PermissionWizardDialog.show(activity, isFollowedByAnotherWizard, preselectedIds, preselectionLabel, onFinished)`, 预选做成本次运行的临时自定义配置 (`WizardSelectionPolicy.preselectionProfile`), 下拉框显示临时条目 (默认 "自定义", 调用方可传标签), 不写上次配置与已保存的自定义配置; 不认识的 id 与本机无法申请的条目不勾选, 已授予的显示为完成. 单测: `WizardSelectionPolicyTest` 新增 1 个用例, 插件中心与向导两个包 66 个测试类 357 个用例全部通过. 设备: 临时 AVD (API 35) 上 `tools/companion/p3a_device_check.py wizard` 13 项 PASS (6 个 id 含 1 个已授予, 1 个本机不适用, 1 个不存在; 10 行逐行核对勾选与完成状态; 下拉框标签; 以已保存的自定义配置作上次配置时向导前后存储不变).
+- [x] P3.5 批量安装器泛化 (T7, T6, R8): 条目的来源抽象为 "下载 (url, sha256)" 或 "本地提供方 (挂起函数, 返回缓存里的文件)", 进度对话框与汇总照用; 交给安装器之前增加官方签名校验, 不通过的项计失败并说明. 验收: 插件安装向导的现有测试全部通过; 新增单测覆盖本地来源的成功, 提供方失败, 哈希不符, 非官方签名; 设备测试用本地 APK 来源装一个官方插件成功, 用重签名的同包名 APK 被拒绝且没有唤起任何安装界面.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 c1b1266df): 来源 `PluginInstallSource` (`Download(url, sha256)` / `Local(sha256, provide)`), 目标 `PluginInstallTarget`, 结果 `PluginInstallResult` (`PluginInstallSource.kt`); 新入口 `PluginInstallWizardInstaller.install(context, targets, ...)` 挂起并按目标顺序返回逐项结果, 缓存里最多同时 2 个安装包; 插件安装向导 `start` 改为把向导行转成下载目标 (R8), 行为不变. 本地来源与 `requireOfficialSigner` 的目标经 `PluginPackageVerifier` 要求官方证书 (T6, 读不出签名同样不通过, 失败为 `UnofficialSigner` 并附本地化说明), 每次安装前重新探测安装器插件 (T7). "安装未知应用" 权限在新入口里只在第一次交给系统安装器之前才问. 单测: 新增 `PluginInstallStepsTest` 8 个用例 (本地来源成功, 提供方失败, 哈希不符, 非官方签名与读不出签名, 取消, 缓存需求, 向导行转换, 已安装判定), `PluginPackageVerifierTest` 新增 1 个; 插件中心与向导两个包 66 个测试类 357 个用例全部通过 (含插件安装向导的现有测试). 设备: 同一临时 AVD 上 `p3a_device_check.py local` 用官方发布的 Pinyin4j 1.3.2 (versionCode 26, sha256 与官方发布清单一致) 作本地来源 3 项 PASS (INSTALLED, 安装后 versionCode 26, 提供方只调用 1 次且缓存清空; 系统安装确认由维护者点按); 用临时 keystore 重签名的同包名 APK 4 项 PASS (FAILED `UnofficialSigner`, 前台没有安装界面也没有 "安装未知应用" 设置页, logcat 中安装器启动 0 次, 未安装, 缓存清空).
 
 #### P3b 打开, 概览与发现入口 (批次 2, 与 P2 / P3a 并行; 设备: 模拟器 API 24 / 35 与一台真机)
 
@@ -351,8 +353,9 @@
 | 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPackTestKit`, `CompanionPackManifestTest`, `CompanionPackReaderTest`, `CompanionPackWriterTest`, `CompanionPackHeapTest`, `CompanionPackPlannerTest`, `CompanionPackSamplesTest`) |
 | 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` |
 | 无人值守契约 | `docs/dev/companion-unattended-contract-v1.md` |
-| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`) |
-| 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件) |
+| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查) |
+| 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件, P3.5 新增入口 `install`), 同目录 `PluginInstallSource.kt` (来源, 目标, 结果) 与 `PluginInstallSteps.kt` (本地来源的取得与校验, 缓存需求); 官方证书校验在 `core/plugin/center/PluginPackageVerifier.kt`; 单测 `app/src/test/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallStepsTest.kt` |
+| 权限向导预选 | `app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardDialog.kt` (P3.4 参数 `preselectedIds`), `ui/wizard/WizardSelectionPolicy.kt` (`preselectionProfile`), `ui/wizard/WizardProfileController.kt` (临时条目的标签) |
 | PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库) |
 | VSCode 集成 | `D:/idea-projects/AutoJs6-VSCode-Extension/src/` |
 
