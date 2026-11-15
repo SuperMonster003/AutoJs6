@@ -496,9 +496,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     fun onAttentionSessionEnded() {
         if (!attentionSessionActive) return
         attentionSessionActive = false
-        // Only a shown list resets its category (tab switch): after a rotation Plugin Center replaces the Fragment it
-        // restored, and that one ends here without a view while the new page keeps the choice (D14).
-        // zh-CN: 只有显示中的列表重置分类 (切换标签): 旋转后插件中心会替换它恢复的 Fragment, 该实例在此结束时已无视图, 新页面保留所选分类 (D14).
+        // Only a shown list resets its category (tab switch); a page closing ends here without a view (D14).
+        // zh-CN: 只有显示中的列表重置分类 (切换标签); 关闭的页面在此结束时已无视图 (D14).
         if (_binding != null) categoryController?.reset()
         val ctx = context ?: return
         if (PluginCenterAttentionStore.endSession(ctx) && _binding != null) renderList()

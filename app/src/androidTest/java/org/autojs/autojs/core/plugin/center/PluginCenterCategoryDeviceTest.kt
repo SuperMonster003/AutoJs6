@@ -1,13 +1,21 @@
 package org.autojs.autojs.core.plugin.center
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.view.View
 import android.widget.LinearLayout
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
@@ -76,8 +84,8 @@ class PluginCenterCategoryDeviceTest {
         withCenter { fixture ->
             fixture.click(TOOLS)
             fixture.awaitTitles("mcp")
-            // Plugin Center replaces its list Fragment when the Activity is recreated for a configuration change.
-            // zh-CN: Activity 因配置变化重建时, 插件中心会替换列表 Fragment.
+            // The recreated Activity restores its list Fragment (a new instance on the retained list model, Q32).
+            // zh-CN: 重建的 Activity 恢复其列表 Fragment (新的实例, 沿用保留下来的列表模型, Q32).
             val before = fixture.fragment
             fixture.scenario.recreate()
             val rotated = Fixture(fixture.scenario)
@@ -93,6 +101,88 @@ class PluginCenterCategoryDeviceTest {
         withCenter { fixture ->
             fixture.awaitSelected(null)
             fixture.awaitTitles(*ALL_TITLES)
+        }
+    }
+
+    /**
+     * Q32: a rotation recreates the page with one list Fragment, the one the FragmentManager restores. Plugin Center used
+     * to replace it with a new one, so the restored instance built its view, loaded once more and ended the pin session
+     * when it was removed, which consumed the pins shown before the rotation.
+     * zh-CN: Q32: 旋转后页面只有一个列表 Fragment, 即 FragmentManager 恢复的那个. 插件中心此前会用新实例替换它, 被恢复的实例因此建立视图,
+     * 多加载一次, 并在被移除时结束置顶会话, 消耗旋转前已显示的置顶.
+     */
+    @Test
+    fun aRotationBuildsOneListFragmentAndKeepsThePinsAndTheChoice() {
+        assumeTrue("Needs onActivityPreCreated (API 29)", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val application = context.applicationContext as Application
+        val pinned = PREFIX + "mcp.server"
+        val viewsCreated = mutableListOf<Int>()
+        val destroyed = mutableListOf<Int>()
+        val fragmentCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
+                if (f is PluginCenterFragment) synchronized(viewsCreated) { viewsCreated += System.identityHashCode(f) }
+            }
+
+            override fun onFragmentDestroyed(fm: FragmentManager, f: Fragment) {
+                if (f is PluginCenterFragment) synchronized(destroyed) { destroyed += System.identityHashCode(f) }
+            }
+        }
+        // Registered before the recreated Activity restores its Fragments. zh-CN: 在重建的 Activity 恢复其 Fragment 之前注册.
+        val activityCallbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
+                if (activity is PluginCenterActivity) (activity as FragmentActivity).supportFragmentManager.registerFragmentLifecycleCallbacks(fragmentCallbacks, true)
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        }
+        try {
+            withCenter { fixture ->
+                fixture.onMain {
+                    PluginCenterAttentionStore.recordFreshInstall(context, pinned)
+                    // Render again with the same rows, which shows the pin. zh-CN: 以相同的条目重新渲染, 置顶随之显示.
+                    it.fragment.setQuery(null)
+                }
+                fixture.awaitItems { rows -> rows.first().title == "mcp" && rows.first().attention == PluginCenterAttention.NEW_INSTALL }
+                fixture.click(TOOLS)
+                fixture.awaitTitles("mcp")
+                val before = fixture.fragment
+                val modelBefore = fixture.model
+                application.registerActivityLifecycleCallbacks(activityCallbacks)
+                fixture.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                try {
+                    val rotated = awaitRecreated(fixture.scenario, before)
+                    // Let a replacing transaction, if any, run its course. zh-CN: 若有替换事务, 等其执行完毕.
+                    instrumentation.waitForIdleSync()
+                    SystemClock.sleep(1_500L)
+                    instrumentation.waitForIdleSync()
+                    val created = synchronized(viewsCreated) { viewsCreated.toList() }
+                    val gone = synchronized(destroyed) { destroyed.toList() }
+                    android.util.Log.i(Q32_TAG, "Q32 views created after the rotation: ${created.size}, list Fragments destroyed: ${gone.size}, same list model: ${rotated.model === modelBefore}, pin kept: ${pinned in PluginCenterAttentionStore.pins(context)}")
+                    assertEquals("List Fragments that built a view after the rotation: $created", 1, created.size)
+                    assertEquals("The shown Fragment is the one that built its view", System.identityHashCode(rotated.fragment), created.single())
+                    assertTrue("A pin shown before the rotation must stay", pinned in PluginCenterAttentionStore.pins(context))
+                    assertTrue("The restored Fragment keeps the list model of the page", rotated.model === modelBefore)
+                    rotated.onMain {
+                        it.stopDiscovery()
+                        it.publish(rows())
+                    }
+                    rotated.awaitSelected(TOOLS)
+                    rotated.awaitItems { rows -> rows.map { it.title } == listOf("mcp") && rows.single().attention == PluginCenterAttention.NEW_INSTALL }
+                } finally {
+                    application.unregisterActivityLifecycleCallbacks(activityCallbacks)
+                    fixture.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+                }
+            }
+        } finally {
+            PluginCenterAttentionStore.forget(context, pinned)
         }
     }
 
@@ -390,6 +480,7 @@ class PluginCenterCategoryDeviceTest {
     private companion object {
 
         const val PREFIX = "io.github.supermonster003.autojs6.plugin."
+        const val Q32_TAG = "PluginCenterQ32"
 
         /** Titles in title order. zh-CN: 按标题排序的标题. */
         val ALL_TITLES = arrayOf("javalibs", "lua", "mcp", "mlkitocr", "nodejs", "opencv", "paddleocr", "thirdparty")

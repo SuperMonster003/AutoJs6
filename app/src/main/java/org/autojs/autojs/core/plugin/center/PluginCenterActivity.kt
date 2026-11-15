@@ -61,13 +61,19 @@ class PluginCenterActivity : BaseActivity() {
             setContentView(it.root)
         }
 
-        supportFragmentManager
-            .beginTransaction()
-            .replace(
-                R.id.fragment_plugin_center,
-                PluginCenterFragment.newInstance(sourceScope, variantDisplayMode, initialQuery),
-            )
-            .commit()
+        // A recreated page (rotation, a restored process) keeps the list Fragment its FragmentManager restored; replacing it
+        // would build that one's view, load once more and end its pin session when removed, which consumed the pins (Q32).
+        // zh-CN: 重建的页面 (旋转, 恢复的进程) 沿用 FragmentManager 恢复的列表 Fragment; 若替换它, 被恢复的实例会建立视图, 多加载一次,
+        // 并在被移除时结束其置顶会话, 从而消耗置顶 (Q32).
+        if (supportFragmentManager.findFragmentById(R.id.fragment_plugin_center) == null) {
+            supportFragmentManager
+                .beginTransaction()
+                .replace(
+                    R.id.fragment_plugin_center,
+                    PluginCenterFragment.newInstance(sourceScope, variantDisplayMode, initialQuery),
+                )
+                .commit()
+        }
 
         val titleRes = when {
             variantDisplayMode == PluginVariantDisplayMode.ADDITIONAL_ONLY -> R.string.text_plugin_additional_variants
