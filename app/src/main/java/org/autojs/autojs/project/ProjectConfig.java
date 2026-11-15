@@ -204,18 +204,6 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
     @DeserializedMethodName(method = "normalizeSignatureScheme", parameterTypes = {String.class})
     private String mSignatureScheme = "V1 + V2";
 
-    // @Commented by SuperMonster003 on Jan 20, 2025.
-    //  ! Unused config options: "scripts".
-    //  ! zh-CN: 未使用的配置选项: "scripts".
-    //  # @SerializedName("scriptConfigs")
-    //  # @SerializedNameCompatible(with = {
-    //  #         @With(value = "scriptsConfigs"),
-    //  #         @With(value = "scriptsConfig"),
-    //  #         @With(value = "scriptConfig"),
-    //  #         @With(value = "scripts", target = {"AutoJs4", "AutoX"}),
-    //  # })
-    //  # private final Map<String, ScriptConfig> mScriptConfigs = new HashMap<>();
-
     @Nullable
     private transient KeyStore mKeyStore = null;
 
@@ -914,13 +902,6 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         return this;
     }
 
-    // @Commented by SuperMonster003 on Jan 20, 2025.
-    //  ! Unused config options: "scripts".
-    //  ! zh-CN: 未使用的配置选项: "scripts".
-    //  # public Map<String, ScriptConfig> getScriptConfigs() {
-    //  #     return mScriptConfigs;
-    //  # }
-
     public ProjectConfig setMainScriptFileName(String mainScriptFileName) {
         mMainScriptFileName = mainScriptFileName;
         return this;
@@ -1108,21 +1089,6 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
     public List<String> getFeatures() {
         return mFeatures;
     }
-
-    // @Commented by SuperMonster003 on Jan 20, 2025.
-    //  ! Unused config options: "scripts".
-    //  ! zh-CN: 未使用的配置选项: "scripts".
-    //  # public ScriptConfig getScriptConfig(String scriptKeyName) {
-    //  #     ScriptConfig scriptConfig = Objects.requireNonNull(mScriptConfigs.getOrDefault(scriptKeyName, new ScriptConfig()));
-    //  #     List<String> combinedFeatures = new ArrayList<>(
-    //  #             new HashSet<>() {{
-    //  #                 addAll(scriptConfig.getFeatures());
-    //  #                 addAll(mFeatures);
-    //  #             }}
-    //  #     );
-    //  #     scriptConfig.setFeatures(combinedFeatures);
-    //  #     return scriptConfig;
-    //  # }
 
     public void setFeatures(@NonNull List<String> features) {
         mFeatures = features;

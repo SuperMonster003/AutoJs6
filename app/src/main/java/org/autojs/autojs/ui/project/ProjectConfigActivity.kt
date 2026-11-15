@@ -24,7 +24,6 @@ import org.autojs.autojs.model.explorer.Explorers
 import org.autojs.autojs.model.project.ProjectTemplate
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.project.ProjectConfig
-import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs.ui.error.ErrorDialogActivity
 import org.autojs.autojs.ui.shortcut.AppsIconSelectActivity
@@ -83,10 +82,6 @@ class ProjectConfigActivity : BaseActivity() {
         mVersionName = binding.versionName
         mVersionCode = binding.versionCode
         mMainFileName = binding.mainFileName
-
-        binding.defaultStableMode.apply {
-            ThemeColorHelper.setThemeColorPrimary(this, true)
-        }
 
         mIcon = binding.appIcon.apply {
             setOnClickListener { selectIcon() }
