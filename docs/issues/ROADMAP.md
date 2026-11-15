@@ -28,6 +28,7 @@
 | P7 Q8 其余缺权限入口 (D8) | B.3 中归入 Q8 的 5 个入口: Python 长时运行, Node 网页媒体, Node 录音, 截图在启动前台服务前查清单, 缺权限时以写明权限名的错误结束, 进程不崩溃; 开机运行缺 `RECEIVE_BOOT_COMPLETED` 时按维护者选定的方式提示 | P7.1-P7.5 勾选, 单测与设备测试, 临时 AVD (API 35) 与 XQ-AT72 (API 31) 实测, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q8) |
 | P8 正则兜底补齐顶层别名与 `build` 规范键, 匹配前剔除三段 (D9 / D10 / D11) | 正则兜底识别顶层缺的 18 个别名 (其中 5 个通用词只认顶层键) 与 `build` 段的规范键 `id`, `number`, `time` (只在 `build` / `buildInfo` 段内), 匹配前剔除 `node`, `bun`, `agent` 三段; 同一输入经兜底与 Gson 读取的结果一致 | P8.1-P8.4 勾选, 新增用例修前红修后绿, 原 124 例与 (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11; 2026-11-13 完成) |
 | P9 正则兜底保留段名原写法, 还原转义, 接受单引号 (D13 / D14 / D15) | 兜底读取用 `launch` / `buildInfo` 等写的段, 保存时保留原写法; 兜底读出的字符串与列表项按 JSON 规则反转义; 扫描器把单引号当作字符串, 兜底也接受单引号写的键与值; 同一输入经兜底与 Gson 读取与写回的结果一致 | P9.1-P9.4 勾选, 新增用例修前红修后绿, 原 177 例中只有写明原因的用例改变预期, (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11, 续 P8; 2026-11-13 完成) |
+| P16 3-Stone AI #1 在线服务自定义请求头的设计 (第二期, 只读调研) | 核实 OpenCode Go 的会话头要求与其他网关的同类需求, 读清插件现状, 写出设计与 10 项选择题, 起草 issue 回复; 实现交 3-stone 主题新一期 | P16.1-P16.4 勾选, 设计笔记 research-03 写成, 待决 Q65-Q74 登记 | 只读 `../AutoJs6-Plugin-Three-Stone-AI`, 本文 | 1 (issues-stone-headers, 2026-11-15 完成) |
 
 依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8.
 
@@ -126,6 +127,11 @@
 | T27 | D15 的匹配位置: 模式接受两种引号写的键, 键的开引号与闭引号须相同; 值也接受两种引号, 数值与布尔值两侧可有任一种引号 (同 P8 对双引号的宽容). (1) 开引号位于单引号字符串内部的键 (两种引号都算) 不计入, 扫描器为单引号字符串内部的每个字符标上新标签; (2) 单引号写的键还须位于扫描器认作键的位置 (后跟冒号, 不在双引号字符串或注释里), 所以双引号字符串或注释里写的 `'name': 'x'` 不读; (3) 双引号写的键维持 P8 的全文匹配 (Q14 = A), 不查是否在双引号字符串或注释里. 5 个通用词与 `build` 段规范键的段限定 (T21) 对两种引号相同 | P9.2 实现时 |
 | T28 | D13 的段名记录: 扫描器记下顶层键中按 Gson 方式清洗后为 `launchconfig` / `launch` 或 `build` / `buildinfo` 的键的原写法 (两种引号都算, 按 T25 反转义; 值不限类型, 因为值为 null 或不是对象时 Gson 同样记录原写法), 多处时取文本中最后一处 (同 Gson 的 `lastOrNull`); 兜底读完后以规范名 `launchConfig` / `build` 交给 `recordOriginalJsonKey`, 由既有的 `toJson` 改名写回 (与 Gson 路径相同, 被改名的键移到对象末尾). 段名不做冲突检测 (唯一调用处 `fromFilePath` 传 `detectConflicts = false`). 规范写法时记录的原写法等于规范名, `toJson` 跳过, 输出不变 | P9.2 实现时 |
 | T29 | P9 的测试仍放 `ProjectConfigFallbackCoverageTest`: 新增 j (D13), k (D14), l (D15), m (组合) 四组与性能组 2 例; 这四组的校验是全部关键字段与 Gson 相同, 加写回结构相同 (两条路径的 `toJson(true)` 递归按键排序后比较, 因为改名的键移到对象末尾, 多个键改名时键序可能不同), j 组与含段名别名的 m 组另断言顶层保留原段名. h 组的 `holderOf` 收紧为按原段名取 (此前兜底写回 `build` 时退而取 `build`). 驱动加 j / k / l / m 组与 `--expect p9-red` | P9.1 实现时 |
+| T70 | P16 (3-Stone AI #1) 请求头的限额与校验: 每个服务最多 16 条; 名称 1 - 64 字节, 只允许 RFC 9110 token 字符, 不区分大小写唯一; 值 1 - 1024 字节, 只允许 0x20 - 0x7E (去首尾空白, OkHttp 也拒绝非 ASCII 值), 禁止 CR / LF / NUL; 全部自定义头合计不超过 8 KiB. 依据: OpenCode Go 接受 1024 字符的值 (research-03 2.2). 供 3-stone 新一期使用 | 3-stone 新一期写 codec 之前 |
+| T71 | P16 profile schema 6 按需写: 没有服务用自定义头时仍写 schema 5 (降级到 1.7.0 照常读; 现有严格编码遇未知键整份拒绝, research-03 1.2), 有则写 schema 6, `headers` 键只出现在有请求头的服务上 | 同上 |
+| T72 | P16 保密值存储: 一个服务的全部保密值合成一条 Android Keystore 加密记录, 记录 ID `<profileId>.headers` (现有 ID 格式允许, 存储层不改); 删除服务, 复制, 导入, 改提供方或主机时与 API Key 同步清除; "清除 API Key" 不动请求头 | 3-stone 新一期实现 registry 之前 |
+| T73 | P16 会话号派生: `ses_` + SHA-256("3-stone/x-session/v1" NUL profileId NUL 对话键) 的前 32 位小写十六进制; 对话键: 聊天 = conversationId, 摘要检查点 = 所属 conversationId, 脚本持久会话 = persistentSessionId, 连接测试与一次性请求 = 每次随机 UUID; 经 `AiBackendSessionRequest` 新增的可选字段传到 `OnlineAiSession`. 依据: 聊天的后端会话会因压缩, 换模型, 重启而重建 (research-03 1.6), 按 `createSession` 生成做不到 "每个对话稳定"; Q69 选 B 时派生输入加 modelId | 3-stone 新一期实现会话贯通之前 |
+| T74 | P16 验收不用真实密钥: 单测用假 `Call.Factory` 截获请求头; 真机用无效占位密钥测试连接 OpenCode Go, 400 MissingSessionID 变 401 即证明头已送达 (2026-11-15 已用 curl 验证此法, research-03 2.2) | 3-stone 新一期实现之前 |
 
 ---
 
@@ -325,6 +331,22 @@
   - 克隆里改动的 5 个文件与提交后 HEAD 中的逐个相同 (去掉 CR 后 md5 相同); 克隆基线之后共享区只多了 1 笔其他提交 (`50f45c62dc`, 只改 `docs/feedback-680/ROADMAP.md`), 没有改 `project/`, `apkbuilder/`, `inrt/` 与 `androidTest/.../apkbuilder/`; 本主题的 3 笔提交除这 5 个文件外只含 changelog 与生成文件. 所以上面的设备结果适用于提交后的 HEAD.
   - 宿主检查: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py --check` `MARKDOWN_OK` (在 HEAD 加本主题改动的导出副本上运行; 共享工作区里另一个会话对 lang 文件的未提交改动让工作区的基线暂时不符, 由该会话 `--record-sync`); 宿主, 文档站, 离线文档插件的 `git diff --check` 均无输出. 文档检查见 P9.3.
   - 回填: 第 0 节 P9 一行, 第 2 节与附录 A 的 D13 - D15, B.1 (h / j / k / l / m / p 六行), B.6, 附录 C (Q16 / Q17), 附录 D. 本地提交 (均未推送): 宿主 `b44e11439a` (P9.1), `c2a09a84bf` (P9.2), `ed3a766e94` (changelog), 本文为其后一笔; 文档站 `6d1b230`, `33d488a`; 离线文档插件 `1c62b33`.
+
+### P16 3-Stone AI issue #1 在线服务自定义请求头: 调研与设计 (第二期; T70-T74; 只读插件仓库, 不写代码)
+
+背景: SuperMonster003/AutoJs6-Plugin-Three-Stone-AI#1 (2026-11-05, 报告者 759855630, 环境 AutoJs6 6.8.0 (6640) + 3-Stone AI 1.5.0): OpenCode Go 的 OpenAI 兼容接口要求每个对话稳定的 `x-opencode-session`, 在线服务 (代码里叫 profile) 配不了请求头, 请求返回 400. 维护者 2026-11-15 决定先在本主题出设计 (Q30), 实现归 3-stone 主题新一期 (看板 `../.claude/boards/3-stone.md`, 该主题新待决从 Q31, 新决策从 D160 起). 设计笔记 (结论摘要, 证据行号, 各分叉的选项表与工作量): `../.claude/boards/notes/issues/research-03-stone-ai-custom-headers.md` (下称 research-03). 插件基线 HEAD `0e6a1f5` (1.7.0, VERSION_BUILD 357).
+
+- [x] P16.1 现状 (research-03 第 1 节). 结果: `OnlineAiProfile` 没有请求头字段, 严格 JSON 编码遇未知键整份拒绝, 新字段要升 schema 6 且 1.7.0 及更早版本读不出 (`profile/OnlineAiProfileCodec.kt:150-172`); API Key 按服务存 Android Keystore 加密记录, 导出与复制都不带密钥; 全插件只有一处构造推理请求, 三种协议共用 (`backend/OpenAiCompatibleRequest.kt:56-97`), 但现有 `fixedHeaders` 无冲突检查, 能静默覆盖 Authorization 等内置头; 聊天的后端会话在上下文压缩, 换模型, 重启时会重建 (`ChatGenerationCoordinator.kt:495-545`, `:604`), 所以 issue 建议的 "在 `createSession` 生成" 做不到每个对话稳定; 插件不记录请求头, 错误详情已脱敏 API Key; 宿主协议只传 targetId 与生成选项, 脚本碰不到服务配置; 3-Stove Agent 经宿主按 targetId 调用, 每步都是一次性请求; 插件未接入宿主的设置迁移契约.
+- [x] P16.2 需求核实 (research-03 第 2 节). 结果: 官方文档 (Go 页与 Harnesses 页) 要求每个对话一个稳定的会话号, Go "requires it", 示例 `ses_...`, 不规定格式; 2026-11-15 不带密钥实测: OpenAI 兼容, Anthropic, Google 三种端点缺头或空值都返回 400 `MissingSessionID`, 带任意非空值 (含无前缀 UUID, 1024 字符) 即变 401 缺密钥, issue 评论里的 `/zen/go/v1` 相同. 其他网关: Helicone (`Helicone-Auth` 保密, `Helicone-Session-Id` 每对话), Cloudflare AI Gateway (`cf-aig-authorization` 保密), Portkey (`x-portkey-api-key` 保密, `x-portkey-provider` 固定), OpenRouter (`HTTP-Referer`, `X-OpenRouter-Title` 可选署名); 5 家中 4 家要发插件不认识的头, 结论是做通用机制并给 OpenCode Go 预设.
+- [x] P16.3 设计 (research-03 第 3 节). 结果: 10 个分叉各 2 - 4 个选项; 推荐方案: 每个服务最多 16 条请求头, 每条选 固定值 / 保密值 / 每个对话自动生成; 内置头一律不可自定义 (报错, 不覆盖); 保密值按 API Key 对待 (加密存储, 遮挡, 错误详情脱敏, 不随导出); 会话号按服务 ID 与对话 ID 派生 (T73), 同一对话换模型不换号; 三种协议都支持; 服务详情页加 "请求头" 行 + 二级页 + 居中对话框, 常用预设折叠, OpenCode Go 缺头时编辑页提示一键添加; 脚本侧不开放, 宿主协议与最低宿主不变; 3-stone 新一期单独发 1.8.0. 推荐方案约 5.5 - 6 个子会话工作日; 派生决策 T70 - T74.
+- [x] P16.4 汇总. 结果: research-03 写成 (开头为结论摘要与总工作量); 待决 Q65 - Q74 登记到附录 C 与看板 (均未先行, 建议分三轮出题: Q65 / Q67 / Q68 / Q70, Q66 / Q69 / Q71 / Q74, Q72 / Q73; 选项依赖见 research-03 4.2); issue 回复草稿 `stone-ai-1-reply.md` (第一期共享笔记目录, 说明已受理与计划, 不承诺版本与日期); 未在 GitHub 发言.
+
+交给 3-stone 新一期的实现条目建议 (Q65 - Q74 拍板后由该主题转写为自己的 D / 阶段编号, 本文不实施):
+
+1. 数据与存储: profile 增加请求头 (T70), codec schema 6 按需写 (T71), 保密值加密记录 (T72), 删除 / 复制 / 导入 / 改目的地的同步清理.
+2. 请求层: `OnlineAiRequestSupport.prepare` 合并自定义头并做冲突检查, 三个协议适配器传入; 错误详情脱敏扩展到保密值; 对话键经 `AiBackendSessionRequest` 贯通到聊天, 摘要检查点, 脚本会话与连接测试 (T73).
+3. 界面: 入口行, 二级页, 对话框, 常用预设, OpenCode Go 提示; 仓库已有的全部 values 语言目录同时写全; 标题唯一性检查.
+4. 收口: changelog 10 种语言, `.readme` 10 种语言, 单测 + 仪器测试 + 不用真实密钥的真机验收 (T74), 发布.
 
 ---
 
@@ -553,6 +575,16 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q17 | 正则兜底不读未加引号的键与字符串值: Gson 宽松模式接受 `name: abc` 这类未加引号的键与值, 兜底的模式只匹配加引号的键 (两种引号), 字符串值也须加引号 (数值与布尔值本来不要求引号, 不受影响); 未加引号的段名 (例如 `node: {...}`) 也不被剔除, 段内的同名键会被当成项目配置读取. 选项: A 保持现状 (推荐, 已先行; 未加引号的写法不是 JSON, 极少见); B 扫描器与模式也接受未加引号的键与值 (按 Gson 的字面量规则), 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
 | Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已决 (维护者 2026-11-12 16:06 在 issues-q8 的选择题, 17:40 在调度会话的选择题均选 A "保持现状", 推荐项, 已实施) |
 | Q21 | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` 的处理 (P7.3, B.3 第 8 行): 打包应用开启了 `launchConfig.runOnBoot`, 但自定义 `permissions` 不含该权限时, 开机不运行也没有提示. 选项: A 打包时 runOnBoot 为 true 就在打包请求里保留该权限 (同 T3, `project.json` 不改, 0 条字符串, 随宿主 APK 到达), 并在打包应用设置页清单缺该权限时停用 "开机时" 开关并说明原因 (1 条字符串 x 11 语言, 随模板插件的 Runtime Kit 到达), 约 3 小时 (推荐); B 只做打包时保留, 约 1 小时, 打包后在设置页打开开关的情况仍不生效也无提示; C 打包页弹窗确认 ("加上并打包 / 仍然打包 / 取消"), 约 3 条字符串 x 11 语言, 约半天, 不自动改清单, 设置页打开开关的情况仍无提示 | P7.3 | A -> B 删去设置页提示与 1 条字符串, 约 0.5 小时; A -> C 约半天 | 已决 (2026-11-12 16:06, 维护者选 A, 推荐项; 记为 D12, 由 P7.3 落实) |
+| Q65 | 3-Stone AI 服务上的请求头做成什么形态 (P16, research-03 (a)). 选项: A 有序列表, 每条选 固定值 / 保密值 / 每个对话自动生成, 每个服务最多 16 条 (推荐, 未先行); B issue 原案: 名称到值的映射 (只有固定值), 另把 OpenCode 会话头做成内置特例; C 一个多行文本框, 每行 `名称: 值`, 用占位符表示自动生成 | 3-stone 新一期的数据模型, codec, 界面, 导入导出 | 实现前改选无返工; 实现后 A 改 B 约 0.5 天, 改 C 约 1 天 | 待决 (2026-11-15 issues-stone-headers 登记) |
+| Q66 | 自定义头与插件自己发送的头同名时怎么办 (research-03 (a)). 选项: A 一律不允许, 保存时报错并写明 "由插件发送", 名单约 20 个 (含 Authorization, x-api-key, x-goog-api-key, Content-Type, User-Agent, anthropic-version / anthropic-beta) (推荐, 未先行); B 同 A, 但允许改 User-Agent, anthropic-beta 与插件的值合并; C 自定义的覆盖内置的 (现有 fixedHeaders 的行为) | 校验, 导入, 测试 | 约 0.2 - 0.3 天 | 待决 |
+| Q67 | 请求头的值要不要按密钥对待 (research-03 (b)). 选项: A 每条可选 "保密" (名称含 auth / key / token / secret 时默认选中): 保密值加密存储, 只显示 "已设置", 错误详情脱敏, 导出不带值, 导入后重填; 固定值明文并随导出带出 (推荐, 未先行); B 所有值都按密钥 (全部加密, 全部不导出); C 所有值都按普通配置 (明文, 随导出带出) | 存储, 导入导出, 复制, 脱敏, 界面 | A 改 B 约 0.3 天; 改 C 约 0.5 天 | 待决 |
+| Q68 | 每个对话的会话号怎么来 (research-03 (c)). 选项: A 通用的 "每个对话自动生成" 取值方式, 按聊天对话 ID 派生 (压缩, 重启, 后端重建后不变), 另给 OpenCode Go 预设 (推荐, 未先行); B issue 原案: 每次新建后端会话时随机生成 (上下文压缩 / 重启后会换号); C 只对 OpenCode Go 特例: Base URL 主机为 opencode.ai 时自动带上, 不开放通用方式; D 不做, 用户手填固定值 (所有对话共用一个号) | 会话贯通 (聊天, 摘要检查点, 脚本, 连接测试), 界面 | A 改 B 少约 1 天; 改 C 约 0.3 天; 改 D 少约 1.2 天 | 待决 |
+| Q69 | 同一对话里换成同一服务的另一个模型时会话号变不变 (research-03 (c)). 选项: A 不变, 按 服务 + 对话 派生, 与 OpenCode 自己的客户端一致 (推荐, 未先行); B 换新值, 按 服务 + 对话 + 模型 派生 (issue 原案) | T73 的派生公式 | 几乎为零 | 待决 |
+| Q70 | 哪些协议可以配请求头 (research-03 (d)). 选项: A 三种协议与全部 6 个提供方 (OpenCode Go 的 Anthropic / Google 端点同样要这个头) (推荐, 未先行); B 只 OpenAI 兼容协议 (openai, deepseek, openrouter, 兼容 OpenAI); C 只 "兼容 OpenAI" 一个提供方 | 冲突名单, 测试, 编辑页是否显示该行 | A 改 B / C 少约 0.3 天; 以后再放开约 0.5 天 | 待决 |
+| Q71 | 界面放在哪里 (research-03 (e)). 选项: A 服务详情页 "连接" 段加一行 "请求头" (摘要写出条数与取值方式), 点开进二级页, 键值对齐成块, 添加 / 编辑用居中对话框, 常用预设折叠 (推荐, 未先行); B 详情页内默认折叠的 "高级" 区, 展开后直接列出与添加; C 多行文本框 (随 Q65 C) | 界面, 字符串约 30 条, 标题唯一性检查, 仪器测试 | A 改 B 约 0.3 天 | 待决 |
+| Q72 | 脚本侧要不要开放 (research-03 (f)). 选项: A 不开放, 宿主协议不变, 请求头随服务配置自动生效 (推荐, 未先行); B 另立项: 宿主协议加调用方会话键, 让 3-Stove Agent 与脚本的多次请求共用会话号 (跨 5 个仓库, 约 3 - 4 天, 要新最低宿主); C 脚本可按请求传请求头 | 宿主, ai-provider-api, 文档站, 3-Stove Agent | A 改 B 为新增工作, 不返工 | 待决 |
+| Q73 | 版本与排期 (research-03 (g)). 选项: A 3-stone 新一期单独发 1.8.0 (约 5.5 - 6 天, 最低宿主不变) (推荐, 未先行); B 与 3-stone 下一期其他条目合并成一个 minor; C 1.7.1 补丁版 | 3-stone 新一期的范围与发布 | 只影响排期 | 待决 |
+| Q74 | OpenCode Go 怎样提示用户 (research-03 (c)). 选项: A Base URL 主机为 opencode.ai 且缺会话头时编辑页提示并给 "添加" 按钮, 收到 MissingSessionID 时错误说明给出同一入口, 对话框另有折叠的常用预设 (OpenCode Go, OpenRouter 署名, Helicone, Cloudflare) (推荐, 未先行); B 主机为 opencode.ai 时静默自动加上 (不显示条目); C 不识别, 只在预设里提供 | 编辑页, 错误说明, 字符串 | 约 0.2 - 0.3 天 | 待决 |
 
 ## 附录 D 文件地图
 
@@ -603,3 +635,4 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `app/src/main/java/org/autojs/autojs/project/ProjectConfigFallbackScanner.java` | 正则兜底的线性扫描器: 剔除顶层 `node`, `bun`, `agent` 三段, 标出键所在的段, `readStringList` 一遍读出列表 (新增, T20); P9 加单引号字符串, 键的候选判定, 段名记录, `unescape`, `closingQuoteOf` (T25 - T28) | P8.2 / P9.2 |
 | `app/src/test/java/org/autojs/autojs/project/ProjectConfigFallbackScannerTest.kt` | 上一行的 JVM 单测 (新增, 15 例; P9 加 10 例, 共 25 例) | P8.2 / P9.2 |
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigFallbackCoverageTest.kt` | 正则兜底与 Gson 的对照: 顶层 18 个别名, `build` 段规范键, 段的反例, 约 1 MB 的输入与耗时 (新增, T24, 53 例); P9 加 j / k / l / m 四组与性能组 2 例, 共 98 例 (T29) | P8.1 / P8.2 / P9.1 / P9.2 |
+| `../.claude/boards/notes/issues/research-03-stone-ai-custom-headers.md` (不在仓库内) | 3-Stone AI #1 的调研与设计笔记: 现状证据, OpenCode Go 实测, 各分叉选项与工作量, Q65 - Q74 | P16 |
