@@ -83,7 +83,7 @@
 | T14 | 分类数据: 向导目录是唯一来源 (`PluginInstallWizardCatalog` 按包名查分类), 第三方与目录不认识的归 "其他"; 标签按目录的固定顺序排列, 数量按当前搜索与筛选后的结果计. 索引增加分类字段留作以后 | P4.1 |
 | T15 | 可更新集合由纯函数给出 (输入: 列表条目与每插件 "检查更新" 开关), 供横幅, 菜单, 清单, 预下载共用: 排除需要先卸载再装的与关闭了检查更新的; ABI / 16 KB 不兼容的列出但默认不勾 | P5.2 |
 | T16 | 验证工具 `tools/plugin-center/pc_device_check.py`: 复用 `p1_device_check.py` 的 `serve` / `point` / `install-url`, 增加对请求序列的断言 (请求数, `Range` 头, 传输字节) 与输出每项 PASS / FAIL | P1.7 |
-| T17 | D5 的 "插件中心在前台" 由安装宿主登记表 `PluginInstallHosts` 判定: 插件中心列表 Fragment 在视图存在期间登记, 可用 = 已附着, 有视图, 所在 Activity 未结束, 生命周期 >= STARTED (不要求 RESUMED, 自家对话框或系统安装器盖住时仍算), 且仍在插件中心会话中 (主页切到其他标签即不可用); 发起安装的模态对话框在显示期间另持有其所在页面. 下载完成时没有可用宿主则停在 "已下载"; 协调器正忙时就绪的包照常排队, 轮到时再判定一次. P2.4 已在 `PluginCenterFragment` 接线 (过渡), P3 接入行内状态时沿用 (P2 新增) | P3.3 |
+| T17 | D5 的 "插件中心在前台" 由安装宿主登记表 `PluginInstallHosts` 判定: 插件中心列表 Fragment 在视图存在期间登记, 可用 = 已附着, 有视图, 所在 Activity 未结束, 生命周期 >= STARTED (不要求 RESUMED, 自家对话框或系统安装器盖住时仍算), 且仍在插件中心会话中 (主页切到其他标签即不可用); 发起安装的模态对话框在显示期间另持有其所在页面. 下载完成时没有可用宿主则停在 "已下载"; 协调器正忙时就绪的包照常排队, 轮到时再判定一次. P2.4 已在 `PluginCenterFragment` 接线 (过渡), P3 接入行内状态时沿用 (P2 新增; P3 起各入口直接 enqueue, 不再有持有页面的模态对话框, `hold` 保留但无调用方) | P3.3 |
 
 ## 4. 红线 (所有阶段必须遵守)
 
@@ -139,12 +139,12 @@
 
 文件边界: `res/layout/plugin_center_recycler_view_item.xml`, `C/PluginCenterItemViewHolder.kt`, `C/PluginCenterItemViewPreloader.kt`, `C/PluginCenterFragment.kt` (onInstall 与前台判定), `C/PluginInfoDialogManager.kt` (安装 / 更新按钮), 设备测试.
 
-- [ ] P3.1 行布局按状态显示 (D7): 未安装行隐藏操作行与其分隔线; 已安装行只显示适用的按钮; 预加载器与 `PluginCenterPresentationDeviceTest` 同步. 验收: 设备测试断言三种行 (未安装 / 已安装无更新无设置 / 已安装可更新有设置) 的可见按钮; 截图入证据.
-- [ ] P3.2 右侧按钮三态与行内进度 (T9): 安装 / 下载中 (进度环, 点击取消) / 已下载 (点击安装), 描述下方进度条与 "已下载 / 总大小", "校验中" 与 "安装中" 文案, "已下载" 徽标; 无障碍描述. 验收: 设备测试驱动状态流断言各状态的视图; 滚动复用后状态不串行.
-- [ ] P3.3 入口迁移与自动安装 (D5): 列表行, 详情对话框, 更新对话框经管理器下载, 不再弹模态下载框; 插件中心或主页插件页在前台时下载完成即安装, 否则停在 "已下载"; 失败改为行上状态, 点击打开 feedback-680 的失败详情框. 验收: AVD 上 旋转 / 离开再返回 / 同时下载两个 / 取消 / 中断后再点续传 五个场景 PASS.
-- [ ] P3.4 已下载待安装 (D1): 系统安装器取消或安装失败后行显示 "已下载" 并可查看原因; 点击直接安装 (0 个下载请求); 详情对话框提供 "重新下载" 与 "删除安装包". 可更新的已安装行同理 ("更新" 按钮标出已下载). 验收: P1.7 场景 a 在新界面上重跑 PASS.
-- [ ] P3.5 需要先卸载再装的版本 (降级重装): 用户确认后先下载并校验, 再调起卸载; 卸载完成且页面在前台时自动安装缓存的包. 复杂度超出预期时停下来登记待决, 不硬做. 验收: AVD 上用两个版本号的同签名测试包走通, 卸载后 0 个下载请求.
-- [ ] P3.6 changelog v6.8.1 (10 种语言): 后台下载与行内进度, 行内按钮按状态显示两条.
+- [x] P3.1 行布局按状态显示 (D7): 未安装行隐藏操作行与其分隔线; 已安装行只显示适用的按钮; 预加载器与 `PluginCenterPresentationDeviceTest` 同步. 验收: 设备测试断言三种行 (未安装 / 已安装无更新无设置 / 已安装可更新有设置) 的可见按钮; 截图入证据. 完成 (`46e78d9a6`): 未安装行隐藏操作行与分隔线 (`actions_divider`), 右侧按钮固定 44dp (`plugin_center_download_button_size`); 已安装行只显示 "卸载", "详情" 与适用的 "更新" / "设置" (连同其前的间隔), 不再有灰色按钮; 预加载 10 行, 视口就绪 8 行 (未安装行约 89 dp, 914 dp 竖屏约 9 行); `PluginCenterPresentationDeviceTest#rowsShowOnlyTheActionsThatApply` 断言三种行的可见按钮并保存渲染图, 行高 245 / 361 / 410 px (2.75x), 证据 `evidence/P3-pc_p3_api33-6640-20261115.md`.
+- [x] P3.2 右侧按钮三态与行内进度 (T9): 安装 / 下载中 (进度环, 点击取消) / 已下载 (点击安装), 描述下方进度条与 "已下载 / 总大小", "校验中" 与 "安装中" 文案, "已下载" 徽标; 无障碍描述. 验收: 设备测试驱动状态流断言各状态的视图; 滚动复用后状态不串行. 完成 (`46e78d9a6`): 纯函数 `C/PluginCenterRowDownloadPolicy.kt` (行的发布, 相关状态: 进行中的总显示, 静止的只在 key 等于行的发布时显示; 按钮 / 状态 / 进度 / 徽标; 点按动作), 行视图经 `C/PluginCenterRowDownloads.kt` 订阅管理器的按包状态流 (绑定时订阅, 同包重绑保留, 回收时关闭, 迟到回调按包名丢弃), 不进 `PluginCenterItem`, 不经 DiffUtil; 进度环与状态行是 ViewStub, 首次用到才 inflate (红线 9); 可更新行的 "更新" 按钮随下载显示 "取消下载" / "安装" / "安装中", "已下载" 复用可更新徽标; 7 条无障碍描述. 设备测试 `PluginCenterRowStateDeviceTest` 4 例 (未安装行的各状态, 更新按钮的各状态, 回收的行丢弃旧插件的状态, 滚动后各行只显示自己插件的状态), 单测 `PluginCenterRowDownloadPolicyTest` 5 例.
+- [x] P3.3 入口迁移与自动安装 (D5): 列表行, 详情对话框, 更新对话框经管理器下载, 不再弹模态下载框; 插件中心或主页插件页在前台时下载完成即安装, 否则停在 "已下载"; 失败改为行上状态, 点击打开 feedback-680 的失败详情框. 验收: AVD 上 旋转 / 离开再返回 / 同时下载两个 / 取消 / 中断后再点续传 五个场景 PASS. 完成 (`46e78d9a6`): 列表行, 详情对话框, 更新对话框经 `PluginInstaller.installFromUrlWithPrompt` 对索引收录的包直接 enqueue 后返回, 去掉 P2 的过渡接线 (`installThroughManager`, `awaitWithProgressDialog` 模态进度框) 与 `AndroidInstallRoute` 的拒绝框和 "安装失败" 框; 失败留在行上, 点按打开 `PluginInstaller.showDownloadFailure` (feedback-680 失败详情框: 重试与系统下载管理器都重新经过管理器, 放弃即 `dismissFailure`; 包问题显示问题框). T17 的 `PluginInstallHosts.hold` 不再有调用方 (保留). AVD 五个场景 PASS (`tools/plugin-center/p3_rows_check.py` rotate / leave / two / cancel / resume, 数字见附录 B, 证据 `evidence/P3-pc_p3_api33-6640-20261115.md`).
+- [x] P3.4 已下载待安装 (D1): 系统安装器取消或安装失败后行显示 "已下载" 并可查看原因; 点击直接安装 (0 个下载请求); 详情对话框提供 "重新下载" 与 "删除安装包". 可更新的已安装行同理 ("更新" 按钮标出已下载). 验收: P1.7 场景 a 在新界面上重跑 PASS. 完成 (`46e78d9a6`): 安装器取消或失败后行显示 "已下载" 徽标与原因, 点按直接安装; 详情对话框 (仓库有该发布的完整包或部分时) 选项菜单 "重新下载" / "删除安装包" (`PluginDownloads.downloadAgain` / `deletePackage`, 下载中, 活动状态或使用中拒绝), 状态行附加下载状态; 未安装时中性按钮按状态为 "安装" 或 "取消下载"; 可更新行的 "更新" 按钮在已下载时显示 "安装"; 管理器新增 `dismissFailure` / `settle` (单测 +2). P1.7 场景 a 在新界面上 = `p3_rows_check.py leave` 的后半段 PASS (0 个 GET, 命中校验 1 ms).
+- [x] P3.5 需要先卸载再装的版本 (降级重装): 用户确认后先下载并校验, 再调起卸载; 卸载完成且页面在前台时自动安装缓存的包. 复杂度超出预期时停下来登记待决, 不硬做. 验收: AVD 上用两个版本号的同签名测试包走通, 卸载后 0 个下载请求. 完成 (`46e78d9a6`), 未超出复杂度: `C/download/PluginReinstallPlans.kt` (确认后标记使用中并 enqueue `installWhenReady = false`; 下载完成且有显示中的页面才调起系统卸载; `PluginCenterFragment` 的包移除广播或页面 onStart 的 `resume()` 在插件已不在时 enqueue `installWhenReady = true`, 命中仓库即安装; 下载被取消或失败即结束计划); 降级提示与更新对话框的正按钮改为 "重新安装", 提示最后一段 11 种语言改写 (先下载校验, 再卸载, 卸载后自动安装). AVD 上官方 Pinyin4j 1.4.0 (40) -> 1.3.2 (26) (同一官方签名) PASS: 下载期间 40 仍在, 下载完 1.0 s 后才请求卸载, 卸载后命中 4 ms, 0 个 GET; 单测 `PluginReinstallPlansTest` 4 例. 计划只在进程内, 见附录 A Q33.
+- [x] P3.6 changelog v6.8.1 (10 种语言): 后台下载与行内进度, 行内按钮按状态显示两条. 完成 (`46e78d9a6`): improvement 中 P2.5 一条改写合并 (安装或更新时后台下载, 行内进度, 同时下载多个, 再点取消与续传, 旋转或离开不中断, "官方插件库" 省去确认, 已下载与原因, 下载失败在行上, 降级重装先下后卸), 其后新增行内按钮一条; `check_translations.py` (已 `--record-sync`), `generate_markdown.py --check`, `ascii_punctuation_check.py --since 6bc39c3e6` 通过.
 
 ### P4 分类标签 (批次 1, 与 P1 并行; 不改本文件, 结论写看板, 勾选由 P2 回填; 设备: 临时 AVD)
 
@@ -191,6 +191,8 @@
 - Q31 [已决 (2026-11-15 11:26, 维护者选 B, 非推荐项, 不要建议改回; 已由 pc-p2-manager 实施, `a43c8a2dc`)] (pc-p4-category, P4.1) 向导目录补录的 AutoJs4 Runtime, Bundled Libraries, Java Libraries 归哪个分类 | 选项: A (推荐, 曾先行) 三个都归 "脚本运行时" / B 新增 "脚本库" 分类放 Bundled Libraries 与 Java Libraries, AutoJs4 Runtime 仍在 "脚本运行时" | 影响 P4.1, 安装向导分组, changelog v6.8.1 分类筛选条目 | 结果: 新枚举值 `LIBRARY` 紧随 `RUNTIME`, 11 种语言文案, 向导多一组, changelog 措辞 10 种语言; 标签行与向导分组跟随枚举, 不写死分类数量
 - Q32 [已决 (2026-11-15 11:26, 维护者选 A 并入批次 2, 推荐项; 已由 pc-p2-manager 验证并修复, `287be689c`)] (pc-p4-category 的发现) `PluginCenterActivity` 旋转时先恢复旧列表 Fragment 再被 replace, 旧实例多跑一次 load 并可能提前消耗置顶 | 选项: A 并入批次 2 的 P2 卡 (推荐) / B 批次 3 / C P7 / D 不处理 | 影响 P2.4, P3.3 的旋转场景 | 结果: 属实 (修前旋转后建视图的列表 Fragment 2 个, 销毁 1 个, 模型换新, 置顶被消耗; 修后 1, 0, 同一模型, 置顶保留); Activity 只在 FragmentManager 中没有列表 Fragment 时才 replace; 设备用例 `PluginCenterCategoryDeviceTest#aRotationBuildsOneListFragmentAndKeepsThePinsAndTheChoice`, 证据 `evidence/Q32-pc_p2_api33-6640-20261115.md`
 - (pc-p2-manager 无新待决; 新编号从 Q33 起. 新增派生决策 T17 (D5 的前台判定) 见第 3 节.)
+- Q33 [待决, 推荐项已先行] (pc-p3-rows, P3.5) 降级重装计划的生命周期 | 选项: A (推荐, 已先行) 计划只在进程内: 系统卸载框被取消时计划保留, 之后无论从哪里卸载, 卸载后都自动装配套版本, 再点 "重新安装" 会重新发起 (命中仓库不再下载); 进程结束即丢弃计划, 卸载后行显示未安装, 由用户再点安装 / B 计划写入仓库 `meta.json` 跨进程恢复, 并改用带结果的卸载请求, 卸载框返回而插件仍在时结束计划 | 影响 P3.5 | 改选返工: B 约半天 (仓库元数据字段, 恢复, 卸载结果回调与单测)
+- (pc-p3-rows 新待决 Q33; 新编号从 Q34 起.)
 
 ## 附录 B 设备与数字 (各阶段回填)
 
@@ -203,15 +205,21 @@
 | 下载中旋转屏幕 | 临时 AVD `pc_p2_api33` (API 33 x86_64) | 6640 | 下载开始后 2.3 s 旋转 (整次 9.8 s, `/slow/` 16 KiB / 200 ms); 1 个 GET 传完 786779 B; 重建的页面装上版本 40, 仓库删包, `from_uri` 副本 0 | P2.4 g |
 | 下载中离开插件中心, 再安装 | 临时 AVD `pc_p2_api33` (API 33 x86_64) | 6640 | 离开于 2.5 s, 下载照常完成 (1 个 GET) 并停在 "已下载", 不弹安装器; 再装 0 个 GET, 命中校验 2 / 3 ms (786779 B) | P2.2 h |
 | 经管理器的续传字节 / 剩余字节 | 临时 AVD `pc_p2_api33` (API 33 x86_64) | 6640 | 472068 / 472068 (首个请求在 314711 B 处中断) | P2.4 b |
-| 装一个官方插件的点击次数 (修前 / 修后) | | | | P3.3 |
+| 装一个官方插件的点击次数 (修前 / 修后) | 临时 AVD `pc_p3_api33` (API 33 x86_64) | 6640 | 修前 (6.8.0) 3 次: 行上 "安装", 安装包信息对话框 "安装", 系统安装器 "安装"; 修后 2 次: 行右侧按钮, 系统安装器 "安装" (经 3-Setup Installer 时 1 次) | P3.3 |
+| 行高 (未安装 / 已安装 / 可更新有设置) 与预加载 | 临时 AVD `pc_p3_api33` (2.75x, sw 393dp) | 6640 | 245 / 361 / 410 px; 竖屏视口 1698 px 需 7 个未安装行, 预加载 10, 视口就绪 8 | P3.1 |
+| 列表行下载中旋转 | 临时 AVD `pc_p3_api33` | 6640 | 下载开始后 1.5 s 旋转 (整次 9.8 s); 重建页面的行接着显示进度 (45%); 1 个 GET 传完 786779 B, 自动交给安装器并装上 40 | P3.3 |
+| 列表行下载中离开再返回, 已下载再装 | 临时 AVD `pc_p3_api33` | 6640 | 离开于 2.2 s, 不在前台时不弹安装器; 返回同一页面实例, 行接着显示进度; 安装器取消后行显示 "Downloaded" 徽标与 "Installation not finished: The installation was not confirmed" (AVD 为英文); 再点 0 个 GET, 命中校验 1 ms, 装上 40 | P3.3 / P3.4 |
+| 同时下载两个 | 临时 AVD `pc_p3_api33` | 6640 | Java Libraries 1210067 B 与 Bundled Libraries 1125943 B 两个 GET 重叠 13.8 s, 两行同时显示进度, 依次装上 | P3.3 |
+| 行上取消 / 再点续传 | 临时 AVD `pc_p3_api33` | 6640 | 取消: GET 中止, 行显示 "Paused: 213 kB / 787 kB" (27%), 保留 `.part` 221184 B, 不弹安装器; 续传: 206 `Range: bytes=221184-` 传 565595 / 565595 B, 装上 40 | P3.3 |
+| 降级重装 (同签名两个版本) | 临时 AVD `pc_p3_api33` | 6640 | Pinyin4j 40 -> 26: 下载 389379 B 期间 40 仍在, 下载完 1.0 s 后请求卸载, 卸载后命中 4 ms, 卸载后 0 个 GET | P3.5 |
 
 ## 附录 C changelog 草稿 (v6.8.1, 简体中文; 各阶段写入时按 `AGENTS.md` 更新日志规范定稿并同时写全 10 种语言)
 
 - improvement: 插件中心下载的安装包经校验后保留, 未安装或安装失败后再次安装无需重新下载 (P1, 已写入)
 - improvement: 插件中心下载支持断点续传 (P1, 已并入下载重试一条)
 - improvement: 插件中心安装官方插件库中的插件时省去 "APK 信息" 确认步骤 (P2, 已写入: 插件中心安装 "官方插件库" 中的插件时省去安装包信息对话框的确认步骤, 下载并校验后直接交给 3-Setup Installer 或系统安装器 ("第三方插件库" 中的插件仍先显示该对话框); 旋转屏幕或离开插件中心不再中断下载, 下载完成时插件中心正在显示则随即安装, 否则保留安装包, 再次安装时无需重新下载. P3.6 的后台下载一条写入时与它合并)
-- improvement: 插件中心的下载在后台进行并在列表中显示进度, 支持同时下载多个插件 (P3)
-- improvement: 插件中心列表仅显示当前状态下可用的操作按钮 (P3)
+- improvement: 插件中心的下载在后台进行并在列表中显示进度, 支持同时下载多个插件 (P3, 已写入: 与 P2 一条合并为一条)
+- improvement: 插件中心列表仅显示当前状态下可用的操作按钮 (P3, 已写入)
 - feature: 插件中心列表支持按分类筛选 (P4, 已写入)
 - feature: 插件中心支持一次更新全部可更新的插件 (P5)
 - feature: 插件中心全局设置增加 "预下载更新包" 选项 (P6)
@@ -225,3 +233,4 @@
 - P1 实际 (7027b7280): `C/download/` 下 `PluginPackageKey.kt`, `PluginPackageMeta.kt`, `PluginPackageStore.kt`, `PluginPackageFetcher.kt`, `PluginPackageRetention.kt`, `PluginPackageStores.kt` (Android 侧入口: 目录, 单例, 清理节流); 改动 `C/PluginInstaller.kt`, `C/wizard/PluginInstallWizardInstaller.kt`, `C/PluginPackageVerifier.kt`, `C/PluginIndexRelease.kt`, `C/PluginIndexRepository.kt`, `C/PluginCenterCache.kt`, 以及 `C/PluginCenterViewModel.kt` 与 `C/PluginIndexSyncWorker.kt` 的清理调用各一行; 单测 `app/src/test/.../center/download/` (`PluginPackageStoreTest`, `PluginPackageFetcherTest`, `PluginPackageRetentionTest`, 测试用 `TinyHttpServer`); 工具 `tools/plugin-center/pc_device_check.py`, `github_range_probe.py`
 - P4 实际 (1692296f7f, Q31 `a43c8a2dc`, Q32 `287be689c`): `C/category/` (Resolver / Policy / Selection / Bar / Controller), 改动 `C/PluginCenterFragment.kt`, `C/PluginCenterActivity.kt` (Q32), `res/layout/fragment_plugin_center.xml`, `C/wizard/PluginInstallWizardCatalog.kt` 与 `PluginInstallWizardCategory.kt` (Q31); 单测 `app/src/test/.../center/category/`; 设备测试 `PluginCenterCategoryDeviceTest`; 工具 `tools/plugin-center/p4_category_check.py`
 - P2 实际 (7e64f86fe): `C/download/` 下 `PluginDownloadState.kt`, `PluginDownloadManager.kt`, `PluginInstallCoordinator.kt`, `PluginDirectInstallPolicy.kt`, `PluginDownloads.kt` (单例入口, `PluginInstallHosts`, `AndroidInstallRoute`); 改动 `C/PluginInstaller.kt` (`installThroughManager`, `awaitWithProgressDialog`), `C/PluginCenterFragment.kt` (安装宿主登记), `C/download/PluginPackageStore.kt`, `C/download/PluginPackageStores.kt`; 单测 `app/src/test/.../center/download/` (`ManualDispatcher`, `PluginDownloadManagerTest`, `PluginInstallCoordinatorTest`, `PluginDirectInstallPolicyTest`); 工具 `pc_device_check.py` 场景 g / h 与 `/slow/` 路由, `point --route`; 标点检查 `tools/plugin-center/ascii_punctuation_check.py`
+- P3 实际 (`46e78d9a6`): 新增 `C/PluginCenterRowDownloadPolicy.kt`, `C/PluginCenterRowDownloads.kt`, `C/download/PluginReinstallPlans.kt`, `res/layout/plugin_center_item_download_ring.xml`, `res/layout/plugin_center_item_download_status.xml`; 改动 `res/layout/plugin_center_recycler_view_item.xml`, `res/values/dimens.xml`, `C/PluginCenterItemViewHolder.kt`, `C/PluginCenterItemAdapter.kt`, `C/PluginCenterItemViewPreloader.kt`, `C/PluginCenterFragment.kt`, `C/PluginInfoDialogManager.kt`, `C/PluginInstallCompatibilityPrompt.kt`, `C/PluginInstaller.kt`, `C/download/PluginDownloadManager.kt`, `C/download/PluginDownloads.kt`, `C/download/PluginInstallCoordinator.kt` (注释), 11 个 values 目录的 strings.xml; 单测 `PluginCenterRowDownloadPolicyTest`, `PluginReinstallPlansTest`, `PluginDownloadManagerTest` (+2); 设备测试 `PluginCenterRowStateDeviceTest`, `PluginCenterPresentationDeviceTest#rowsShowOnlyTheActionsThatApply`; 工具 `tools/plugin-center/p3_rows_check.py`
