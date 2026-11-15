@@ -1,6 +1,6 @@
 # GitHub issue 处理路线图 (issues): #594 打包应用前台服务权限, #596 launchConfig 反向别名
 
-更新日期: 2026-11-15 (2026-11-12 立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6; 17:21 P5 / P6 完成, 新增待决 Q9-Q11 (issues-q6q7); 17:40 Q9-Q11 拍板为 D9-D11, 新增 P8 (issues-q9q11); 2026-11-13 00:53 P8 完成, 新增待决 Q12-Q15 (issues-q9q11); 08:10 Q12-Q15 拍板 (Q12 / Q13 / Q15 记为 D13-D15, Q14 保持现状), 新增 P9 (issues-q9q11); 09:30 P9 完成, 新增待决 Q16 / Q17 (issues-q9q11); 2026-11-15 第二期 P12 完成 (issues-598): Q31 / Q33 记为 D16 / D17, Q16 / Q17 拍板为 D18 / D19 (待 P15), 新增待决 Q40)
+更新日期: 2026-11-15 (2026-11-12 立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6; 17:21 P5 / P6 完成, 新增待决 Q9-Q11 (issues-q6q7); 17:40 Q9-Q11 拍板为 D9-D11, 新增 P8 (issues-q9q11); 2026-11-13 00:53 P8 完成, 新增待决 Q12-Q15 (issues-q9q11); 08:10 Q12-Q15 拍板 (Q12 / Q13 / Q15 记为 D13-D15, Q14 保持现状), 新增 P9 (issues-q9q11); 09:30 P9 完成, 新增待决 Q16 / Q17 (issues-q9q11); 2026-11-15 第二期 P12 完成 (issues-598): Q31 / Q33 记为 D16 / D17, Q16 / Q17 拍板为 D18 / D19 (待 P15), 新增待决 Q40; P10 (#597) 与 P11 (#600) 完成 (issues-remote), 新增 T33-T38 与待决 Q34)
 
 本文是 GitHub issue #594 "打包应用自定义 permissions 后开启前台服务即崩溃" 与 issue #596 "launchConfig 反向别名每保存一次翻转一次" 的可执行状态表. 它记录立项时在代码里核实的事实 (第 1 节), 维护者 2026-11-12 经两轮选择题确认的 5 项决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 证据, 待决事项, 文件地图). 主题名 `issues` 之后可以继续接收新的 GitHub issue: 新 issue 在第 1 节加一小节, 在第 5 节加一个阶段, 不另起文件.
 
@@ -28,6 +28,8 @@
 | P7 Q8 其余缺权限入口 (D8) | B.3 中归入 Q8 的 5 个入口: Python 长时运行, Node 网页媒体, Node 录音, 截图在启动前台服务前查清单, 缺权限时以写明权限名的错误结束, 进程不崩溃; 开机运行缺 `RECEIVE_BOOT_COMPLETED` 时按维护者选定的方式提示 | P7.1-P7.5 勾选, 单测与设备测试, 临时 AVD (API 35) 与 XQ-AT72 (API 31) 实测, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q8) |
 | P8 正则兜底补齐顶层别名与 `build` 规范键, 匹配前剔除三段 (D9 / D10 / D11) | 正则兜底识别顶层缺的 18 个别名 (其中 5 个通用词只认顶层键) 与 `build` 段的规范键 `id`, `number`, `time` (只在 `build` / `buildInfo` 段内), 匹配前剔除 `node`, `bun`, `agent` 三段; 同一输入经兜底与 Gson 读取的结果一致 | P8.1-P8.4 勾选, 新增用例修前红修后绿, 原 124 例与 (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11; 2026-11-13 完成) |
 | P9 正则兜底保留段名原写法, 还原转义, 接受单引号 (D13 / D14 / D15) | 兜底读取用 `launch` / `buildInfo` 等写的段, 保存时保留原写法; 兜底读出的字符串与列表项按 JSON 规则反转义; 扫描器把单引号当作字符串, 兜底也接受单引号写的键与值; 同一输入经兜底与 Gson 读取与写回的结果一致 | P9.1-P9.4 勾选, 新增用例修前红修后绿, 原 177 例中只有写明原因的用例改变预期, (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11, 续 P8; 2026-11-13 完成) |
+| P10 issue #597 协议 run 的脚本结束后误报 "runtime 未被回收" (第二期) | 经开发协议 v1 `run` / `rerun` 运行的脚本结束 (正常, 抛异常, 被停止) 后不再被强引用, 不再出现未回收警告; 运行中按 id `stop` 与同一 id 重复 `run` 的行为不变 | P10.1-P10.4 勾选, `tools/issue597` 修前按预期报警修后 0 条, 内存门禁 S17 修前红修后绿, JVM 单测, `StaticReferenceGuardTest`, changelog 10 语言, 回复草稿 | 宿主 | 1 (issues-remote, 与 P11 同一会话) |
+| P11 issue #600 服务端模式切换网络后重新注册 mDNS 并刷新面板地址 (第二期) | 服务端运行期间跟随默认网络变化重新注册 `_autojs6._tcp`, "服务端模式" 面板与抽屉的监听地址随之刷新; 停止服务端或关闭 "局域网发现" 时注销回调与注册; 无网络, 只有移动数据, 连续切换都不崩溃, 不重复注册, 不残留回调 | P11.1-P11.4 勾选, 真机切换两次 Wi-Fi 后电脑端按 mDNS 发现新地址, 面板显示新地址, JVM 单测, changelog 10 语言, 回复草稿 | 宿主 | 同上 |
 | P12 issue #598 与 PR #599: project.json 旧键与手动 "改用规范键名" (第二期) | 内置样例改用规范键, 去掉不起作用的 "稳定模式" 复选框与注释掉的代码 (采纳 PR #599 并署名, D17); 保存与打包仍保留用户写的键名 (D3 / D13 不变), 项目配置页新增手动 "改用规范键名" (D16) | P12.1-P12.4 勾选, 往返测试 u 组与页面 / 打包设备测试通过, 文档站一节, changelog 10 语言 (宿主与文档站), README 贡献表计入 PR #599, 回复草稿 4 份 | 宿主, 文档站, 离线文档插件 | 1 (issues-598) |
 | P13 较早条目的调查与回复草稿 (第二期, 只读调查) | 宿主 #581, #574, #566 / #568, #580 / #422, #592, #588, MCP Server #1, VSCode 扩展 #37, 文档站 #14 逐条给出结论, 证据与回复草稿; 要改代码的登记待决, 本阶段不改产品代码 | P13.1-P13.6 勾选, 调研笔记 research-02 写成, 11 份回复草稿, 待决 Q46-Q51 登记 | 只读宿主与关联仓库, 本文; 设备: 临时 AVD (API 33) | 1 (issues-triage, 2026-11-15 完成) |
 | P14 issue #575 RapidOCR JNI 结果转换的局部引用 (第二期) | 核实两个 Rapid OCR 插件 (v3 / v6) 结果转换在各 Android 版本上的局部引用影响, 修复 (已在插件 1.0.4 修复, 本期只核实与取证), 审计其他 OCR 插件, 回复草稿 | P14.1-P14.5 勾选, API 24 修前第 36 块溢出 / 修后 20000 块不溢出, 修前修后结果一致, 端到端 180 块, 附录 B.12 | 插件 `AutoJs6-Plugin-Rapid-OCR-PP-OCRv3` / `-v6` (本期无代码改动) | 1 (issues-rapidocr; 2026-11-15 完成) |
@@ -80,6 +82,27 @@
 - Node 网页媒体与录音 (B.3 第 3, 4 行): 发布版模板插件在独立仓库 `../AutoJs6-Plugin-APK-Builder-Template`, 它的 `RemoteApkManifestEditor.setPermissions` 有配套规则: 清单含 `RECORD_AUDIO` 时保留 `FOREGROUND_SERVICE_MICROPHONE` 与 `MODIFY_AUDIO_SETTINGS`, 含 `CAMERA` 时保留 `FOREGROUND_SERVICE_CAMERA`, 含任一 `FOREGROUND_SERVICE_*` 时保留 `FOREGROUND_SERVICE`. 宿主的 `RemoteApkBuildRequestPreparer` 并不按能力追加这两项, B.3 原文 "Node 项目由 preparer 按能力追加" 有误. 宿主仓库内的 `plugins/apk-builder-template` 是 2026-09 的旧副本, 没有这些配套规则, 不是发布版模板. 没有 `RECORD_AUDIO` / `CAMERA` 时, 录音与相机通常在运行时权限检查处就已失败, 走不到前台服务 (`NodeAudioRecorder.start` 先查 `RECORD_AUDIO`). 所以这两行只有旧版 Builder 或其他打包器打出的应用会遇到.
 - 截图 (B.3 第 2 行): `FOREGROUND_SERVICE_MEDIA_PROJECTION` 在默认 13 项内, 但 `permissions` 是替换语义 (R5), 自定义清单不写它时, 打包应用在 API 34+ 上缺这一项. 这是 4 个前台服务入口里唯一容易遇到的情况.
 - 开机运行 (B.3 第 8 行): `RECEIVE_BOOT_COMPLETED` 同在默认 13 项内, 自定义清单不写它时开机不运行, 没有提示.
+
+### 1.6 第二期 (2026-11-15 盘点)
+
+调度会话 2026-11-15 用 gh 盘点关联仓库的 issue 与 PR, 结论在 `D:/idea-projects/.claude/boards/notes/issues/research-01-triage-2026-11-15.md`; 维护者选定本期范围 (Q30 四项全选). 宿主 #597 与 #600 由 issues-remote 做 (P10 / P11, 都在 `pluginclient/` 目录), #598 / PR #599 由 issues-598 做 (P12), 较早条目的调查由 issues-triage 做 (P13). 第二期的基线: 宿主 HEAD `5f20e663c0` (2026-11-15 14:00), `VERSION_NAME=6.8.1`, `VERSION_BUILD=6640`.
+
+### 1.7 issue #597 (2026-11-13, open; 报告者 X-SCI-TECH; 2026-11-15 issues-remote 读码)
+
+- 现象 (issue): 服务端模式下经协议 v1 `run` 命令下发的任意脚本, 结束约 10 s 后全局控制台出现 W 级警告 "脚本 $remote/<名> 结束后 runtime 未被回收"; 经 v2 `script.run` 请求运行设备上的文件则没有. 报告者的引擎数恒为 3, 旧引擎在下一次 `run` 时被替换.
+- 强引用的来源: `pluginclient/DevPluginResponseHandler.java:52` 的 `HashMap<String, ScriptExecution> mScriptExecutions`, `runScript` 在第 149-152 行 `put(viewId, execution)`, 只有 `stopScript` (第 179-185 行, `stop` 与 `rerun` 命令) 才 `remove`. 处理器是 `DevPluginService` 的成员 (`DevPluginService.kt:57`), 而 `DevPluginService` 每个进程只有一个 (`AutoJs.kt:46`), 这张表因此是进程级的. 执行对象在脚本结束后仍持有引擎 (`RunnableScriptExecution.mScriptEngine` 不清空), 引擎持有 `ScriptRuntime`, 所以脚本自己结束后, 直到同一 id 的下一次 `run` (`put` 覆盖旧条目) 或 `stop` 之前, runtime 都可达. 报告者每次用同一个 id, 所以只看到 "被替换"; id 每次不同 (例如命令行客户端用随机 id) 时, 每个 id 各留一个 runtime 直至进程结束, 是真实的累积泄漏.
+- issue 的归因 (`ScriptEngineService.onFinish` 不销毁引擎) 不成立: 引擎在 `RunnableScriptExecution.execute` 的 finally 中销毁 (`RunnableScriptExecution.java:79-80`, `LoopedBasedJavaScriptExecution` 在主 Looper 退出后同样回到这里), 销毁触发 `ScriptEngineManager.removeEngine`, `ScriptEngineService` 的 `onEngineRemove` 随即把执行移出自己的表 (`ScriptEngineService.java:63`). `script.run` 走的是同一个 `onFinish` 却不报警, 报告者观察到的 `engines.all()` 恒为 3 (含当前脚本) 也说明旧引擎已从引擎表移除.
+- 范围: `JsonSocketClient.kt:348` (客户端模式, VSCode 的默认连接方式) 与 `JsonSocketServer.kt:100` (服务端模式) 都交给同一个处理器, 所以两种模式都受影响, 不止 issue 写的服务端模式. `run_project` (项目) 与 `save` 不入表, 不受影响. VSCode 扩展的 `stop` 只在运行中有意义 (`extension.ts` 的 `stop` 以文件路径为 id, `rerun` 为 `stop` + 300 ms 后 `run`), 不依赖结束后仍能按 id 操作.
+- 顺带: 执行已登记但引擎尚未创建时 (TypeScript 编译中, 调试请求挂起启动), `stopScript` 的 `execution.getEngine().forceStop()` 抛 NPE, 被 socket 读循环的 catch 吞掉 (`JsonSocketServer.kt:102-104`), 效果是这次 `stop` 不生效.
+- 修前实测见 B.8 (XQ-AT72 / API 31, 与报告环境同为 Android 12).
+
+### 1.8 issue #600 (2026-11-15, open; 报告者 X-SCI-TECH; 2026-11-15 issues-remote 读码)
+
+- 现象 (issue): 开启服务端模式后切换网络 (Wi-Fi A -> B, 或 Wi-Fi -> 移动数据), 电脑端按 `_autojs6._tcp` 浏览不到设备或拿到旧地址; "服务端模式" 面板仍显示旧 IP, 直到手动停止再启动或切换页面; 手动输入新 IP 能连上 (监听 socket 绑定 `0.0.0.0`).
+- 发现服务只在启动时注册: `DevPluginService.enableLocalServer` 在监听 socket 打开后调 `registerDiscovery()` (`DevPluginService.kt:375`, 受 "局域网发现" 开关 `ConnectionKeys.SERVER_MODE_LAN_DISCOVERY` 控制), accept 循环退出时在 finally 中 `discovery.unregister()` (第 426 行); 面板的开关在监听期间立即注册 / 注销 (`ServerModeManagerDialog.kt:91-96`). `DevPluginDiscovery.kt` 与 `ui/devplugin/` 下没有任何 `ConnectivityManager` / `NetworkCallback`; `DevPluginDiscovery.register` 已注册时直接返回 (`listener != null`), 没有重新注册的路径.
+- 地址显示: 面板的 `listeningAddress()` 在每次 `refresh()` 时现算 `NetworkUtils.getIpAddress()` (遍历网卡取第一个非回环 IPv4), 不缓存; `refresh()` 由 `JsonSocketServer.cxnState` 与连接数驱动 (`ServerModeManagerDialog.kt:106-110`), 面板显示期间基类 `ConnectionManagerDialog` 另外每秒刷新一次 (`REFRESH_INTERVAL_MILLIS`, `b3b0aba22` 起, 6.8.0 已含; 立项读码时漏看, B.9 实测面板会跟上新地址). 抽屉的 "服务端模式" 一行副标题同样只随这两者刷新 (`DrawerFragment.kt:408-427`), 切网后也停在旧地址, issue 没有提到这一处.
+- 可照用的写法: 同目录 `DevPluginClientReconnector.kt:211-231` (客户端模式重连) 用 `registerDefaultNetworkCallback`, 并以 1.5 s 的窗口忽略注册后立即报告的当前网络.
+- NSD 在切网后的实际表现与面板地址的修前实测见 B.9.
 
 ---
 
@@ -141,6 +164,15 @@
 | T27 | D15 的匹配位置: 模式接受两种引号写的键, 键的开引号与闭引号须相同; 值也接受两种引号, 数值与布尔值两侧可有任一种引号 (同 P8 对双引号的宽容). (1) 开引号位于单引号字符串内部的键 (两种引号都算) 不计入, 扫描器为单引号字符串内部的每个字符标上新标签; (2) 单引号写的键还须位于扫描器认作键的位置 (后跟冒号, 不在双引号字符串或注释里), 所以双引号字符串或注释里写的 `'name': 'x'` 不读; (3) 双引号写的键维持 P8 的全文匹配 (Q14 = A), 不查是否在双引号字符串或注释里. 5 个通用词与 `build` 段规范键的段限定 (T21) 对两种引号相同 | P9.2 实现时 |
 | T28 | D13 的段名记录: 扫描器记下顶层键中按 Gson 方式清洗后为 `launchconfig` / `launch` 或 `build` / `buildinfo` 的键的原写法 (两种引号都算, 按 T25 反转义; 值不限类型, 因为值为 null 或不是对象时 Gson 同样记录原写法), 多处时取文本中最后一处 (同 Gson 的 `lastOrNull`); 兜底读完后以规范名 `launchConfig` / `build` 交给 `recordOriginalJsonKey`, 由既有的 `toJson` 改名写回 (与 Gson 路径相同, 被改名的键移到对象末尾). 段名不做冲突检测 (唯一调用处 `fromFilePath` 传 `detectConflicts = false`). 规范写法时记录的原写法等于规范名, `toJson` 跳过, 输出不变 | P9.2 实现时 |
 | T29 | P9 的测试仍放 `ProjectConfigFallbackCoverageTest`: 新增 j (D13), k (D14), l (D15), m (组合) 四组与性能组 2 例; 这四组的校验是全部关键字段与 Gson 相同, 加写回结构相同 (两条路径的 `toJson(true)` 递归按键排序后比较, 因为改名的键移到对象末尾, 多个键改名时键序可能不同), j 组与含段名别名的 m 组另断言顶层保留原段名. h 组的 `holderOf` 收紧为按原段名取 (此前兜底写回 `build` 时退而取 `build`). 驱动加 j / k / l / m 组与 `--expect p9-red` | P9.1 实现时 |
+| T30 | #597 的修法: `DevPluginResponseHandler` 改为只记执行 id (新类 `pluginclient/RemoteScriptExecutions.kt`, 按 view id 存 `Int`, 不存执行对象), `stop` 到 `ScriptEngineService.getScriptExecution(id)` 查找 (引擎移除时已出表, 查不到即已结束, 什么都不停), 每次 `run` 先丢弃已结束的 id. 不改 `ScriptEngineService.onFinish` (1.7: 引擎已在 finally 中销毁), 不改 `MemoryDiagnostics` (不用 "跳过 `$remote` 来源" 之类只压掉警告的做法), 不改协议. 用 id 而不用弱引用: 结束与否由 `ScriptEngineService` 确定地给出, 不取决于 GC 时机 | P10.2 实现时 |
+| T31 | #597 保持不变的行为: 同一 id 在前一个仍运行时再次 `run` 替换条目, `stop` 只停最近一次 (前一个继续运行, 由 `stopAll` 或任务列表停止); `rerun` 仍为先停后跑. 执行已登记但引擎尚未创建时 `stop` 不再抛 NPE, 改为不做任何事并忘掉该 id (修前的 NPE 被 socket 读循环吞掉, 效果同样是不停止, 1.7 末条) | P10.2 实现时 |
+| T32 | #597 的验证分三层: (1) 设备脚本 `tools/issue597/protocol_run_check.py` 经 `adb forward` 连服务端模式, 逐例下发 `run` / `stop` / `rerun` / `stopAll` 与 `script.run`, 在脚本结束后 15 s 内统计 logcat 中点名该脚本的 `MemoryDiagnostics` 警告, `--expect issue` / `--expect fixed` 判定; (2) 内存门禁新增 S17: 经 `DevPluginService.responseHandler` 发送 v1 `run` (每次新 id, 与命令行客户端相同), F 模式用同一 id 的 `stop` 结束, 残留时门禁的 shark 分析给出强引用链 (修前即根因证据); (3) JVM 单测 `RemoteScriptExecutionsTest` (表里只有 id, 已结束的 id 不累积, 同一 id 替换后只停第二个). 设备用 XQ-AT72 (API 31, 与报告环境相同) | P10.1 实现时 |
+| T33 | #600 的修法: 服务端监听期间注册默认网络回调 (新类 `pluginclient/ServerNetworkMonitor.kt`, 写法同客户端重连器; 只跟随可用, 丢失与链路属性变化, 不跟随能力变化, 因为 Wi-Fi 每次信号强度变化都报告一次), 事件合并 1 s 后交给纯逻辑的 `ServerNetworkFollower` (JVM 可测): 以 (默认网络, 显示地址, 是否有 IPv4) 为快照, 地址变化即发布 (`DevPluginService.listeningAddress`), 换了网络或地址且有 IPv4 时重新广播; 无网络时只发布地址. 重新广播用 `DevPluginDiscovery.reregister`: 先注销, 等系统回调 (`onServiceUnregistered` / `onUnregistrationFailed`) 后再注册, 服务名不被加冲突后缀; 等待期间再来的请求只更新端口, 等待超过 5 s 时下一次请求直接注册; 没有记录 (开关关过, 或此前注册失败) 时直接注册. 不改协议与 TXT 记录 | P11.2 实现时 |
+| T34 | 网络回调随监听注册与注销, 不随 "局域网发现" 开关: 开关关闭时回调仍在, 只用于刷新显示的地址, 不注册发现服务 (`readvertiseDiscovery` 先查开关). 与 P11.2 原文 "关闭开关时注销回调" 不同, 登记为 Q34 | Q34 改选 B |
+| T35 | 服务端模式显示的地址 (面板, 复制地址, 抽屉, `listeningAddress`) 改为优先 Wi-Fi 或以太网网络的 IPv4 (先默认网络, 再其他网络, 跳过 VPN), 没有时沿用 `NetworkUtils.getIpAddress()` (第一个非回环 IPv4, 也覆盖设备热点与移动数据). 修前遍历网卡取第一个, Wi-Fi 与移动数据 (或 VPN) 同时在线时可能显示另一张网卡的地址. 脚本 API (`device.getIpAddress` 等) 不变 | 维护者要求保持修前取法时 |
+| T36 | 抽屉 "服务端模式" 一项显示服务端发布的地址 (`listeningAddress` 作为第三个 `combineLatest` 源, 取发布值而不在绑定时现算; 现算版在设备上出现过行内文本与模型不一致, B.9); 面板保留 6.8.0 起的每秒现算, 并订阅 `listeningAddress` 立即刷新. 启动时先发布地址再置已连接, 已连接状态不会配上次启动的地址 | - |
+| T37 | 面板的 "局域网发现" 开关改调 `DevPluginService.setLanDiscoveryEnabled(Boolean)`: 写入设置 (与面板开关自身的写入相同取值), 监听期间立即注册或注销. 修前的注册 / 注销逻辑原样移入 | - |
+| T38 | #600 的验证: `tools/issue600/mdns_browse.py` (只用标准库的 mDNS 浏览, 每张网卡发单播应答的查询并监听 5353, 不输出 TXT 中的设备 id) 与 `network_switch_check.py` (svc / flap / manual / none 四种换网, `--lan off`, `--peer`; 面板与抽屉由宿主脚本在主线程读 TextView, 抽屉先在主线程打开 (不点按); 观测期间设备地址变化时重测). `svc wifi enable` 后手机会加入它更优先的已保存网络, 常常不是关之前那个, 所以 svc 也产生真实的 Wi-Fi 换网 (B.9). 测试设备都没有 SIM 卡, "只有移动数据" 只由 `ServerNetworkFollowerTest` 覆盖 | 有带 SIM 的测试机时 |
 | T40 | D16 的入口形式: 项目配置页工具栏溢出菜单中的一项 "改用规范键名", 只在 `project.json` 不经修复与兜底即可读出且有别名键时显示 (新建项目不显示). 点按时重新读取磁盘上的文件, 对话框按段 (project.json / launchConfig / build) 列出要改名的键, 只在值随键名改变时 (反向别名) 写出前后取值, 下方附兼容说明; 宽度放得下时为三列表格, 放不下时每键两行, 不在单词中间折断. 确认后在 io 线程写回 `toJson(true)`, 页面的内存配置也改用规范键, 页面中未保存的编辑不写入 | Q40 改选 |
 | T41 | 只允许正常读取 (Gson 宽松模式) 能读出的文件改用规范键名 (`ProjectConfig.fromJsonForCanonicalKeys`): 经 `JsonUtils.repairJson` 或正则兜底才能读出的文件不显示入口, 点按时提示先修正. 修复会在读取前改文本 (在冒号后插入引号, 可能改变取值), 兜底只读它认识的键, 按它们的结果改写会改动键名以外的内容 | 维护者要求损坏文件也能改用 |
 | T42 | 什么算别名键: `mOriginalJsonKeys` (顶层, launchConfig, build) 中原键名与规范键不同的项, 含大小写与分隔符变体 (`version_code`, `Launch`) 与段名别名; node / bun / agent 段区分大小写且没有别名, 不受影响. 同一键多种写法同时出现时按读取生效的那个 (JSON 中最后出现的) 写出, 其余写法与正常保存一样消失; 未知键删除与默认值写出也与正常保存相同 | 需要保留未知键或重复写法时 |
@@ -357,6 +389,28 @@
   - 克隆里改动的 5 个文件与提交后 HEAD 中的逐个相同 (去掉 CR 后 md5 相同); 克隆基线之后共享区只多了 1 笔其他提交 (`50f45c62dc`, 只改 `docs/feedback-680/ROADMAP.md`), 没有改 `project/`, `apkbuilder/`, `inrt/` 与 `androidTest/.../apkbuilder/`; 本主题的 3 笔提交除这 5 个文件外只含 changelog 与生成文件. 所以上面的设备结果适用于提交后的 HEAD.
   - 宿主检查: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py --check` `MARKDOWN_OK` (在 HEAD 加本主题改动的导出副本上运行; 共享工作区里另一个会话对 lang 文件的未提交改动让工作区的基线暂时不符, 由该会话 `--record-sync`); 宿主, 文档站, 离线文档插件的 `git diff --check` 均无输出. 文档检查见 P9.3.
   - 回填: 第 0 节 P9 一行, 第 2 节与附录 A 的 D13 - D15, B.1 (h / j / k / l / m / p 六行), B.6, 附录 C (Q16 / Q17), 附录 D. 本地提交 (均未推送): 宿主 `b44e11439a` (P9.1), `c2a09a84bf` (P9.2), `ed3a766e94` (changelog), 本文为其后一笔; 文档站 `6d1b230`, `33d488a`; 离线文档插件 `1c62b33`.
+
+### P10 issue #597 协议 run 的脚本结束后误报 "runtime 未被回收" (第二期; T30-T32; 宿主; 设备 XQ-AT72 API 31)
+
+- [x] P10.1 复现与根因. 写一个按通信协议连接服务端模式 (默认端口 7347) 并下发 v1 `run` 命令的最小客户端, 放 `tools/issue597/` (Python, 可复用, 输出只保留每项通过 / 失败与关键数值); 在设备上复现 "run 后约 10 s 出现警告" 并与 `script.run` 请求对照; 核实根因 (调研笔记指向 `mScriptExecutions`, issue 正文归因于 `ScriptEngineService.onFinish`). 验收: 修前现象与根因写进 B.8.
+  - 完成 (2026-11-15, issues-remote): `tools/issue597/protocol_client.py` (最小协议客户端与服务端模式助手) 与 `protocol_run_check.py` (7 个用例, `--expect issue|fixed`). XQ-AT72 修前 ok / error 各 1 条, 5 个不同 id 5 条, stop / same-id / rerun / script.run 0 条; 门禁 S17 的 shark 强引用链确认根因是 `DevPluginResponseHandler.mScriptExecutions`, issue 对 `onFinish` 的归因不成立; 客户端模式同样受影响 (1.7, B.8).
+- [x] P10.2 修复. 脚本结束 (成功, 抛异常, 被停止) 后不再强引用其 execution / 引擎 / runtime; 运行中按 id `stop` 与同一 id 重复 `run` 的行为不变; 核对 VSCode 扩展是否依赖 "结束后仍能按 id 操作". 不采用 "内存诊断跳过 `$remote` 来源" 这类只压掉警告的做法; 认为需要改协议时登记待决, 不先行改协议; 遵守 `AGENTS.md` "脚本资源与静态引用" 一节.
+  - 完成 (宿主 `2c9eb1415`): 新类 `pluginclient/RemoteScriptExecutions.kt` 只记 view id -> 执行 id (T30), `stop` 经 `ScriptEngineService.getScriptExecution` 查找运行中的执行, 引擎尚未创建时不再 NPE (T31). VSCode 扩展的 `stop` / `rerun` 只作用于运行中的脚本 (以文件路径为 id, `rerun` 为 stop 后 300 ms 再 run), 不依赖结束后的条目; 未改协议, 未压警告. 不新增进程级静态字段 (表是 `DevPluginService` 实例的成员, 只存 `Int`).
+- [x] P10.3 验证. 设备上经协议 `run` 的三种脚本 (单行正常结束, 抛异常, 运行中被 `stop`) 结束后 15 s 内 0 条警告, `script.run` 对照不变; 内存门禁 (`docs/memory/ROADMAP.md` P2.3 与 `tools/memory`) 补一个协议 run 场景; 相关 JVM 与设备测试通过, `StaticReferenceGuardTest` 通过.
+  - 完成 (宿主 `2c9eb1415`): 设备三种脚本修后 0 条, 5 个不同 id 0 条, stop / same-id / rerun / script.run 行为与修前相同 (B.8). 门禁新增 S17 (`GateScenarios.protocolRun`, `RuntimeLeakGateDeviceTest#s17ProtocolRun`, `run_gate.py` 的 S17; F 模式用同一 id 的 `stop`): 修前 N 20/20 留存 (+8.03 MB), 修后两种模式 0/20, S1 回归通过; 证据 `docs/memory/evidence/gate-XQ-AT72-6640-issue597-before|after-20261115.*`, `tools/memory/README.md` 与 `docs/memory/ROADMAP.md` 主表补 S17. JVM: `RemoteScriptExecutionsTest` 5 / 5, `StaticReferenceGuardTest` 9 / 9, `pluginclient` 包其余测试类全部通过.
+- [x] P10.4 宿主 changelog (6.8.1 `fix`, 10 种语言, 带 `issue #597` 引用, 重新生成) 与回复草稿 `issue-597-reply.md` (第一期共享笔记目录).
+  - 完成: 6.8.1 `fix` 一条 (10 种语言, 放在 "通过 VSCode 插件运行项目" 一条之后), 与 P11.4 的一条同一提交 (见 P11.4); 回复草稿按 T46 放第二期共享笔记目录 `issue-597-reply.md` (根因, 修法, 前后对照, 6.8.1 之前的规避).
+
+### P11 issue #600 服务端模式切换网络后重新注册 mDNS 并刷新面板地址 (第二期; T33 起; 宿主; 设备: 切换两个 Wi-Fi 需维护者在手机上操作)
+
+- [x] P11.1 复现与根因. 开启服务端模式与 "局域网发现", 让设备换网 (两个 Wi-Fi 之间切换), 电脑端浏览 `_autojs6._tcp` (工具放 `tools/issue600/`), 核实切网后 NSD 注册的实际表现与 "服务端模式" 面板显示的地址. 验收: 修前现象写进 B.9.
+  - 完成: XQ-AT72 (API 31) 上 issue 的两个现象都没有复现 (系统 NSD 自行以新地址应答, 面板每秒刷新); 宿主侧确缺网络监听, 抽屉副标题刷新与按默认网络取地址三处 (B.9). 1.8 中 "面板只随连接状态刷新" 的读码有误, 已更正.
+- [x] P11.2 修复. 服务端运行期间跟随默认网络变化重新注册发现服务, 面板 (与抽屉) 的监听地址随之刷新; 停止服务端或关闭 "局域网发现" 开关时注销回调与注册; 无网络, 只有移动数据, 短时间内连续切换都不崩溃, 不重复注册, 不残留回调.
+  - 完成 (宿主 `48227e93d`): T33-T37. 新类 `pluginclient/ServerNetworkMonitor.kt` (默认网络回调与地址取法) 与 `ServerNetworkFollower.kt` (纯逻辑), `DevPluginDiscovery.reregister` (等系统撤下旧记录再注册), `DevPluginService.listeningAddress` / `serverAddress()` / `setLanDiscoveryEnabled`, 面板与抽屉改用新地址. 回调随监听注册, 停止服务端时注销; 关闭开关后不再注册, 但回调仍在 (只刷新地址), 与本条原文不同, 登记 Q34 (推荐保持, 已先行).
+- [x] P11.3 验证. 真机切换两次 Wi-Fi 后, 电脑端按 mDNS 能发现新地址, 面板显示新地址, 已建立连接的行为与修前一致; 关闭开关后不再注册; 相关 JVM 测试通过.
+  - 完成 (B.9): 最终构建上 svc 关开 Wi-Fi 时手机多次自行换到另一个已保存的 Wi-Fi (.131 <-> .212, 共 3 次以上), 每次换网后电脑端只发现一个实例且为新地址, 面板, 抽屉 (打开后读) 与 `listeningAddress` 都是新地址, 注销 / 注册各 1 次, 经 adb forward 的开发连接仍应答 `sys.info`; 3 秒内开关三次 (flap) 只重新注册一次; `--lan off` 换网后 0 次注册, mDNS 无实例. 维护者手动切换的一轮 (manual) 在 30 分钟内未操作, 改以 svc 引起的真实换网验收, 可选补跑. JVM: `ServerNetworkFollowerTest` 7 / 7, `StaticReferenceGuardTest` 9 / 9, `pluginclient` 包共 52 项全部通过.
+- [x] P11.4 宿主 changelog (10 种语言, 带 `issue #600` 引用), 文档 (文档站有服务端模式或局域网发现的说明时同步修改并同步离线文档插件), 回复草稿 `issue-600-reply.md`.
+  - 完成 (宿主 `2f331f280`): 6.8.1 `fix` 一条 (10 种语言, 放在 "局域网发现启动失败" 一条之后), 与 #597 一条同时写入, `translation_baseline.json` 已记录, CHANGELOG / README 重新生成; `check_translations.py` OK (10 种语言), `generate_markdown.py --check` OK. 文档站与离线文档没有服务端模式或局域网发现的说明 (检索 `AutoJs6-Documentation` 无相关页面), 不改. 回复草稿 `issue-600-reply.md` 在第二期共享笔记目录 (T46).
 
 ### P12 issue #598 与 PR #599: project.json 旧键与手动 "改用规范键名" (第二期; D16 / D17, T40-T46; 宿主, 文档站, 离线文档插件; 设备 bek749scrwv4wo8h)
 
@@ -617,6 +671,60 @@ P7 Q8 其余缺权限入口 (issues-q8, 2026-11-12). 构建: 隔离克隆 `E:/.c
 
 JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuardTest` 9 / 9. 摘要输出在调度会话共享笔记目录的 `issues-q8-evidence/`.
 
+### B.8 #597 设备结果 (P10)
+
+设备 XQ-AT72 (`QV710AF65F`, API 31), 隔离克隆 `E:/.cache/issues-remote` (宿主工作区 HEAD `5f20e663c0`) 构建的 debug 6640, "脚本结束后未回收时在控制台警告" 为开 (默认). `py -3.12 -I -u tools/issue597/protocol_run_check.py -s QV710AF65F --expect issue|fixed`: 经 `adb forward` 连服务端模式, 每例在脚本结束后 15 s 内统计 logcat 中点名该脚本的 `MemoryDiagnostics` 警告 (警告在结束 10 s 后的复查中发出, 一个 runtime 只报一次).
+
+| 用例 | 修前 (2026-11-15 14:1x) | 修后 (14:3x) |
+| --- | --- | --- |
+| ok: `run` 单行脚本, 正常结束 | 1 条 (exit=normal) | 0 条 |
+| error: `run` 抛 ReferenceError 的脚本 | 1 条 (exit=error) | 0 条 |
+| stop: `run` 保活脚本, 运行中 `stop` 同一 id | 0 条, exit 处理器报告结束 | 0 条, 同左 |
+| distinct: 5 个不同 id 依次 `run` 单行脚本 | 5 条 (5 个脚本各 1 条) | 0 条 |
+| same-id: 同一 id 两次 `run` 保活脚本, 再 `stop` | 0 条; `stop` 结束第二个, 第一个继续运行, `stopAll` 结束第一个 | 0 条, 行为同左 |
+| rerun: 保活脚本, `rerun` 同一 id, 再 `stop` | 0 条; `rerun` 结束旧的并启动新的, `stop` 结束新的 | 0 条, 行为同左 |
+| script-run: 同一单行脚本推到 `/sdcard/Download`, v2 `script.run` | 0 条 (对照) | 0 条 |
+
+修前判读: 警告只出现在脚本自己结束且之后没有同一 id 的 `run` / `stop` 的用例上 (ok, error, distinct), 与 1.7 的 "表里的条目只在 `put` 覆盖或 `stop` 时离开" 一致; `stop` 与 `rerun` 先把条目移出再停, same-id 的第一个条目被第二次 `run` 覆盖, 所以都不报. `script.run` 走同一个 `ScriptEngineService.onFinish` 而不报, 排除了 issue 正文的归因.
+
+内存门禁 S17 (`py -3.12 -I -u tools/memory/run_gate.py -s QV710AF65F --scenarios S17 --label issue597-before|after`, 每个模式预热 2 次 + 计数 20 次, 证据 `docs/memory/evidence/gate-XQ-AT72-6640-issue597-before-20261115.md` 与 `-after-20261115.md`):
+
+| 场景 | 修前 | 修后 |
+| --- | --- | --- |
+| S17 N (每次新 id 的 `run`, 脚本自行结束) | FAIL: 残留 20 / 20, Java 堆 +8.03 MB; 22 个 runtime 的最短强引用链 `AutoJs.instance -> AutoJs.devPluginService$delegate -> SynchronizedLazyImpl._value -> DevPluginService.responseHandler -> DevPluginResponseHandler.mScriptExecutions -> HashMap[] -> LoopedBasedJavaScriptExecution.mScriptEngine -> LoopBasedJavaScriptEngine.mRuntime -> ScriptRuntime` | PASS: 残留 0 / 20, Java 堆 +0.06 MB |
+| S17 F (同一 id 的 `stop` 结束) | PASS: 残留 0 / 20 | PASS: 残留 0 / 20 |
+| S1 N / F (回归, 确认运行器改动不影响普通场景) | - | PASS / PASS: 残留 0 / 20 |
+
+门禁的强引用链就是 1.7 所说的那张表, 根因由此确认. JVM (克隆): `RemoteScriptExecutionsTest` 5 / 5, `StaticReferenceGuardTest` 9 / 9, `pluginclient` 包其余 4 个测试类 31 / 31.
+
+### B.9 #600 设备结果 (P11)
+
+设备 XQ-AT72 (`QV710AF65F`, API 31), 隔离克隆构建的 debug 6640 (此时只含 P10 的修复, 与 #600 有关的代码同修前), "局域网发现" 为开. 电脑 (有线网卡 192.168.3.222, 与手机同一网段) 用 `tools/issue600/mdns_browse.py` 浏览 `_autojs6._tcp`. `py -3.12 -I -u tools/issue600/network_switch_check.py -s QV710AF65F --switch svc|manual`: 宿主脚本启动服务端并在 MainActivity 上打开 "服务端模式" 面板, 每轮读设备 Wi-Fi 地址, 宿主状态 (是否已注册, 宿主算出的地址), 面板窗口里 TextView 显示的 `<ip>:7347` 与 mDNS 的发现结果. 面板每秒刷新运行时长, uiautomator 等不到空闲窗口, 所以面板文本由宿主脚本在主线程读取.
+
+| 换网方式 (修前, 2026-11-15) | 换网前 | 换网后 (10 s 后) |
+| --- | --- | --- |
+| `svc wifi disable` 5 s 后 `enable` (同一 Wi-Fi, 两轮) | 192.168.3.131; 已注册; mDNS 找到 .131:7347 | 地址仍为 .131; 已注册; mDNS 仍找到 .131:7347 |
+| 维护者在手机上从 `..._5G` 切到 `..._2.4G` (14:4x) | 192.168.3.131; 面板 .131:7347; mDNS 找到 .131:7347 | 192.168.3.212; 已注册; 面板 .212:7347; mDNS 只找到 .212:7347 |
+
+修前判读:
+- 这台 Android 12 设备上, issue 说的两个现象都没有复现: 系统的 NSD (mdnsresponder) 在 Wi-Fi 换网后自己用新地址继续应答, 电脑端 10 s 内就只看到新地址; 面板从 6.8.0 起每秒刷新一次 (`ConnectionManagerDialog` 的定时刷新, b3b0aba22), 每次都重新计算地址, 所以面板也跟上了. 报告者的 Motorola (同为 Android 12) 上发现失效, 可能与厂商的 NSD 实现或电脑端缓存有关, 本地无法复现.
+- 宿主侧确实缺的部分 (读码, 与设备结果不矛盾): (1) 没有任何网络变化监听, 发现服务是否跟上完全取决于系统的 NSD 实现; (2) 地址取 `NetworkUtils.getIpAddress()`, 即遍历网卡得到的第一个非回环 IPv4, 不看默认网络, Wi-Fi 与移动数据 (或 VPN, 热点) 同时在线时可能显示另一张网卡的地址, issue 也提到了 Wi-Fi 与移动数据之间的切换; (3) 抽屉 "服务端模式" 一行的副标题只随连接状态与连接数刷新 (`DrawerFragment.kt:408-427`), 切网后停在旧地址, 直到有连接变化.
+
+修后 (2026-11-15 19:2x - 20:5x, 隔离克隆加 P10 / P11 的 debug 6640, 每次改动后重新安装; 下表为最终构建, md5 前缀 `d064bbeadfba`):
+
+| 场景 (`network_switch_check.py --expect fixed`) | 结果 |
+| --- | --- |
+| `--switch svc --rounds 6 --off 8 --peer` | 第 1 / 3 / 5 轮手机自行换到另一个已保存的 Wi-Fi (.131 -> .212 -> .131 ...), 换网后电脑端只发现 1 个实例且为新地址, 面板, 抽屉与 `listeningAddress` 均为新地址, 每轮注销 1 次注册 1 次, 进程不变, 开发连接仍应答; 第 2 轮的 "换网前" 观测恰逢手机自行换网 (该轮注销 / 注册各 2 次), 观测混了两个网络而判失败, 之后工具改为观测期间地址变化即重测 |
+| `--switch svc --rounds 4 --off 8 --peer` (改进后的工具) | 4 / 4 通过 (未触发重测): 第 3 轮手机自行换到另一个已保存的 Wi-Fi (.131 -> .212), 其余 3 轮重连到同一网络; 每轮注销 1 次注册 1 次, 进程不变, 换网后 1 个实例, 面板, 抽屉与 `listeningAddress` 均为当前地址, 开发连接仍应答 |
+| `--switch flap --rounds 2 --peer` (3 秒内关开三次) | 2 / 2 通过, 每轮注销 1 次注册 1 次, 进程不变 |
+| `--switch svc --lan off` | 通过: 换网前后都未注册, mDNS 无实例, 期间 0 次注销 / 注册; 结束时开关恢复为开并重新注册 |
+
+修后判读:
+- 换网后重新注册一次, 服务名不变 (logcat: `unregistered AutoJs6 XQ-AT72` 约 0.6 s 后 `registered as AutoJs6 XQ-AT72 on port 7347`); 连续切换合并为一次; Wi-Fi 关闭期间 (该机无 SIM, 无任何网络) 只发布 `0.0.0.0`, 不注册.
+- 抽屉: 第一版在绑定时现算地址, 关着的抽屉 (被脚本运行页盖住的 MainActivity) 曾出现行内文本停在旧地址而抽屉项持有的副标题已是新地址, 之后某次刷新才跟上; 改为显示发布的地址 (T36), 工具改为打开抽屉后读, 之后各轮均一致. 关着时的行是否已重绑不影响用户 (打开抽屉才看得到).
+- 中途修正: `setLanDiscoveryEnabled` 第一版只注册 / 注销不写设置, `--lan off` 因设置仍为开而在换网后重新注册 (判失败), 改为同时写入设置 (T37).
+- 未覆盖: 只有移动数据 (测试设备都没有 SIM 卡, 由 `ServerNetworkFollowerTest` 覆盖); Android 13 及以上的 NSD 新实现 (未在 API 33 / 35 设备上换网); 维护者手动切换的一轮未做 (可选).
+
 ### B.10 #598 设备结果 (P12)
 
 设备 bek749scrwv4wo8h (Redmi 22120RN86C, MIUI, Android 13, 720 x 1650), 2026-11-15 14:39 - 19:2x. XQ-AT72 当时由 issues-remote 占用. 宿主为本主题隔离克隆的 debug 6640 (与设备原装同版本号, 不降级); 原宿主, 测试包与模板插件 1.2.25 先备份, 用后 `device_common.py restore` 装回, md5 (`92f0eb09` / `ce520c9d` / `a7a71a07`) 一致.
@@ -680,6 +788,7 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q15 | 正则兜底只认双引号: 兜底的模式一向只匹配双引号写的键与值 (Gson 的宽松模式也接受单引号); P8 的扫描器同样不把单引号当作字符串, 单引号字符串里的括号会计入深度, 可能让其后的顶层键不再算作顶层 (只认顶层的 5 个通用词因此读不到), 或让三段提前结束 (B.6). 选项: A 保持现状 (推荐, 已先行; 单引号写的 `project.json` 在 Gson 宽松模式下通常能读, 很少走到兜底); B 扫描器把单引号也当作字符串 (含转义), 约 0.25 天; C 在 B 的基础上让兜底的模式也接受单引号写的键与值, 约 0.5 天 | P8.2 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改扫描器, `ProjectConfig.java` 与测试 | 已决 (2026-11-13 08:10, 维护者选: C 扫描器与兜底模式都接受单引号; 非推荐项, 记为 D15, 由 P9 落实) |
 | Q16 | 正则兜底不识别用转义写的键名: 键名按原文匹配 (T25), 例如 `"n\u0061me"` (Gson 解码为 `name`) 兜底读不到, 段名 `"l\u0061unch"` 也不被认作 `launch` 段 (T28). 只有损坏到无法修复且用转义写键名的 `project.json` 会遇到. 选项: A 保持现状 (推荐, 已先行; 键名几乎不会写成转义); B 扫描器为每个键记下反转义并清洗后的名称, 兜底改为按这个名称查找键, 不再用正则匹配键名, 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已决 (2026-11-15, 维护者选 B, 记为 D18, 待 P15 落实) |
 | Q17 | 正则兜底不读未加引号的键与字符串值: Gson 宽松模式接受 `name: abc` 这类未加引号的键与值, 兜底的模式只匹配加引号的键 (两种引号), 字符串值也须加引号 (数值与布尔值本来不要求引号, 不受影响); 未加引号的段名 (例如 `node: {...}`) 也不被剔除, 段内的同名键会被当成项目配置读取. 选项: A 保持现状 (推荐, 已先行; 未加引号的写法不是 JSON, 极少见); B 扫描器与模式也接受未加引号的键与值 (按 Gson 的字面量规则), 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已决 (2026-11-15, 维护者选 B, 记为 D19, 待 P15 落实) |
+| Q34 | #600 的网络回调随监听注册, "局域网发现" 开关关闭时不注销回调 (只刷新显示的地址, 不注册发现服务; T34), 与 P11.2 原文 "关闭开关时注销回调" 不同. 选项: A 保持现状, 回调随监听 (推荐, 已先行; 开关关闭期间抽屉与 `listeningAddress` 仍随换网刷新, 回调开销可忽略); B 开关关闭时也注销回调 (开关关闭期间抽屉停在旧地址, 回到 issue 的第 2 个现象; 面板仍每秒现算) | P11.2 | B 约 0.5 小时加复测 | 待拍板 (A 已先行) |
 | Q40 | "改用规范键名" 的入口形式 (D16 交由会话设计). 选项: A 项目配置页溢出菜单中的一项, 只在有别名键时显示, 确认对话框按段列出改名的键 (推荐, 已先行; T40); B 另在项目配置页顶部显示一行提示 (有别名键时), 点按打开同一对话框; C 打包页也提供同一入口 | P12.2 / P12.3 | A -> B 或 C 各约 0.5 天 (布局或打包页, 11 个目录的字符串, 页面测试与文档各改一处) | 已按推荐项先行待确认 (issues-598) |
 | Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已决 (维护者 2026-11-12 16:06 在 issues-q8 的选择题, 17:40 在调度会话的选择题均选 A "保持现状", 推荐项, 已实施) |
 | Q21 | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` 的处理 (P7.3, B.3 第 8 行): 打包应用开启了 `launchConfig.runOnBoot`, 但自定义 `permissions` 不含该权限时, 开机不运行也没有提示. 选项: A 打包时 runOnBoot 为 true 就在打包请求里保留该权限 (同 T3, `project.json` 不改, 0 条字符串, 随宿主 APK 到达), 并在打包应用设置页清单缺该权限时停用 "开机时" 开关并说明原因 (1 条字符串 x 11 语言, 随模板插件的 Runtime Kit 到达), 约 3 小时 (推荐); B 只做打包时保留, 约 1 小时, 打包后在设置页打开开关的情况仍不生效也无提示; C 打包页弹窗确认 ("加上并打包 / 仍然打包 / 取消"), 约 3 条字符串 x 11 语言, 约半天, 不自动改清单, 设置页打开开关的情况仍无提示 | P7.3 | A -> B 删去设置页提示与 1 条字符串, 约 0.5 小时; A -> C 约半天 | 已决 (2026-11-12 16:06, 维护者选 A, 推荐项; 记为 D12, 由 P7.3 落实) |
@@ -766,3 +875,14 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `tools/issue594/issue596_roundtrip_check.py` | 加 u 组 (只在 `--expect fixed` 时运行) | P12.2 |
 | `../AutoJs6-Documentation/api/projectConfig.md` ("改用规范键名" 一节), `.changelog/lang_*.json` 与生成产物 | P12.3 文档 | P12.3 |
 | `.utils/fetch-and-parse-autojs6-merged-pr-commits-statistics.mjs`, `.readme/template_readme.md`, `.readme/common.json` 与 README 生成产物 | 贡献表计入 PR #599 (D17, T45) | P12.3 |
+| `app/src/main/java/org/autojs/autojs/pluginclient/RemoteScriptExecutions.kt` (新增), `DevPluginResponseHandler.java` | #597: 只记执行 id 的表 (T30 / T31) | P10.2 |
+| `app/src/test/java/org/autojs/autojs/pluginclient/RemoteScriptExecutionsTest.kt` (新增) | #597 单测 (5 例) | P10.2 / P10.3 |
+| `app/src/androidTest/java/org/autojs/autojs/memory/scenarios/GateScenarios.kt`, `RuntimeLeakGateDeviceTest.kt`, `tools/memory/run_gate.py`, `tools/memory/README.md`, `docs/memory/ROADMAP.md` | 内存门禁 S17 (协议 run) | P10.3 |
+| `docs/memory/evidence/gate-XQ-AT72-6640-issue597-before-20261115.*`, `-after-20261115.*` | S17 修前 / 修后证据 | P10.3 |
+| `tools/issue597/protocol_client.py`, `protocol_run_check.py` (新增) | #597 设备脚本 (协议客户端, 7 个用例) | P10.1 / P10.3 |
+| `app/src/main/java/org/autojs/autojs/pluginclient/ServerNetworkMonitor.kt`, `ServerNetworkFollower.kt` (新增) | #600: 默认网络回调, 地址取法, 跟随逻辑 (T33 / T35) | P11.2 |
+| `app/src/main/java/org/autojs/autojs/pluginclient/DevPluginDiscovery.kt`, `DevPluginService.kt` | #600: `reregister`, `listeningAddress`, `serverAddress`, `setLanDiscoveryEnabled` (T33 / T37) | P11.2 |
+| `app/src/main/java/org/autojs/autojs/ui/devplugin/ServerModeManagerDialog.kt`, `ui/main/drawer/DrawerFragment.kt` | #600: 面板与抽屉的地址 (T36) | P11.2 |
+| `app/src/test/java/org/autojs/autojs/pluginclient/ServerNetworkFollowerTest.kt` (新增) | #600 单测 (7 例) | P11.2 / P11.3 |
+| `tools/issue600/mdns_browse.py`, `network_switch_check.py` (新增) | #600 设备脚本 (mDNS 浏览, 换网检查) | P11.1 / P11.3 |
+| `.changelog/lang_*.json`, `.changelog/translation_baseline.json` 与生成产物 | #597 / #600 的 6.8.1 fix 条目 | P10.4 / P11.4 |
