@@ -126,6 +126,8 @@ class UserService : IUserService.Stub {
     override fun launchUriOnDisplay(displayId: Int, uri: String?): Int =
         displays().launchUri(displayId, uri ?: "")
 
+    override fun setMediaMuted(muted: Boolean): Boolean = displays().setMediaMuted(muted)
+
     override fun attachHost(host: IBinder?) {
         if (host == null || !lifecycle.attachHost(host)) return
         try {

@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.Toast
 import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.virtualscreen.FloatingWindowGeometry
 import org.autojs.autojs.core.virtualscreen.VirtualScreenManager
@@ -54,6 +55,8 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     private var attached = false
     private var running = false
     private var collapsed = false
+    /** Virtual-screen audio is muted by default; the toolbar button toggles it. */
+    private var muted = true
     private var session: VirtualScreenSession? = null
     private var previewToken: Any? = null
     private var lastFrameCount = 0L
@@ -93,6 +96,7 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
         parent.addView(root, params)
         attached = true
         bindViews()
+        loadMutePreference()
         applyCollapsed()
     }
 
@@ -100,6 +104,9 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     fun resume() {
         if (!attached || running) return
         running = true
+        // The shell service may have restarted (or the preference may have changed in Settings):
+        // push the saved choice before the first frame is shown.
+        syncMutePreference()
         refresh()
         mainHandler.removeCallbacks(statusTask)
         mainHandler.postDelayed(statusTask, STATUS_INTERVAL_MILLIS)
@@ -108,6 +115,7 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     /** Stops previewing without removing the view (called from Activity.onStop). */
     fun pause() {
         running = false
+        root.visibility = View.GONE
         mainHandler.removeCallbacks(statusTask)
         dropObserver()
         // Force a fresh subscription when we come back: another page may have released the screen.
@@ -131,6 +139,7 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
         // The mini window is display-only; the full viewer is where taps and gestures are injected.
         binding.preview.interactionEnabled = false
         binding.frame.setOnClickListener { openViewer() }
+        binding.btnMute.setOnClickListener { toggleMute() }
         binding.btnOpen.setOnClickListener { openViewer() }
         binding.btnCollapse.setOnClickListener { setCollapsed(true) }
         binding.bubble.setOnClickListener { setCollapsed(false) }
@@ -185,6 +194,66 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
         binding.bubble.visibility = if (collapsed) View.VISIBLE else View.GONE
     }
 
+    // ---- Audio mute ----
+
+    private fun loadMutePreference() {
+        muted = runCatching { Pref.getBoolean(PREF_MEDIA_MUTED, true) }.getOrDefault(true)
+        applyMuteButton()
+    }
+
+    private fun syncMutePreference() {
+        loadMutePreference()
+        // Safe with no display alive: the shell only records the preference and leaves the volume
+        // untouched. It applies the mute on the next display creation.
+        VirtualScreenManager.setMediaMuted(muted)
+    }
+
+    private fun applyMuteButton() {
+        binding.btnMute.text = activity.getString(
+            if (muted) R.string.text_vs_float_mute_symbol else R.string.text_vs_float_unmute_symbol,
+        )
+        binding.btnMute.contentDescription = activity.getString(
+            if (muted) R.string.text_vs_float_mute else R.string.text_vs_float_unmute,
+        )
+        binding.btnMute.setTextColor(if (muted) 0xFFFFFFFF.toInt() else 0xFF66BB6A.toInt())
+    }
+
+    private fun toggleMute() {
+        val next = !muted
+        if (!VirtualScreenManager.setMediaMuted(next)) {
+            Toast.makeText(activity, R.string.text_vs_float_mute_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        muted = next
+        runCatching { Pref.putBoolean(PREF_MEDIA_MUTED, muted) }
+        applyMuteButton()
+    }
+
+    // ---- Visibility ----
+
+    /** No virtual display alive: close the whole window, including every control button. */
+    private fun hideOverlay() {
+        root.visibility = View.GONE
+        binding.titleBar.visibility = View.GONE
+        binding.btnMute.visibility = View.GONE
+        binding.btnOpen.visibility = View.GONE
+        binding.btnCollapse.visibility = View.GONE
+        binding.bubble.visibility = View.GONE
+        dropObserver()
+        session = null
+        binding.preview.attach(null)
+        lastFrameCount = 0L
+    }
+
+    private fun showOverlay() {
+        root.visibility = View.VISIBLE
+        binding.titleBar.visibility = View.VISIBLE
+        binding.btnMute.visibility = View.VISIBLE
+        binding.btnOpen.visibility = View.VISIBLE
+        binding.btnCollapse.visibility = View.VISIBLE
+        applyCollapsed()
+    }
+
     private fun openViewer() {
         val id = session?.takeIf { !it.isReleased() }?.getDisplayId() ?: 0
         runCatching { VirtualScreenViewerActivity.launch(activity, id) }
@@ -195,13 +264,14 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     private fun refresh() {
         if (!attached) return
         val enabled = runCatching { Pref.getBoolean(PREF_FLOATING_WINDOW, true) }.getOrDefault(true)
-        if (!enabled) {
-            root.visibility = View.GONE
-            dropObserver()
+        val candidate = currentSession()
+        // With no live virtual display there is nothing to preview or control: the whole window
+        // and its toolbar disappear (and reappear automatically as soon as a screen is created).
+        if (!FloatingWindowGeometry.shouldShowOverlay(enabled, candidate != null)) {
+            hideOverlay()
             return
         }
-        root.visibility = View.VISIBLE
-        val candidate = currentSession()
+        showOverlay()
         if (session?.isReleased() == true || candidate?.getDisplayId() != session?.getDisplayId()) {
             switchSession(candidate)
         }
@@ -242,7 +312,7 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
         if (!framePending.compareAndSet(false, true)) return
         mainHandler.post {
             framePending.set(false)
-            if (running && attached && !collapsed) binding.preview.renderFrame()
+            if (running && attached && !collapsed && root.visibility == View.VISIBLE) binding.preview.renderFrame()
         }
     }
 
@@ -278,6 +348,9 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
 
         /** Setting key of the home-screen mini preview switch (see fragment_preferences.xml). */
         const val PREF_FLOATING_WINDOW = "virtual_screen_floating_window"
+
+        /** Setting key of the default audio-mute switch; also written by the toolbar button. */
+        const val PREF_MEDIA_MUTED = "virtual_screen_muted"
 
         private const val STATUS_INTERVAL_MILLIS = 1_000L
         private const val END_MARGIN_DP = 16

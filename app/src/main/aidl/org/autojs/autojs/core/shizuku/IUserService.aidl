@@ -49,5 +49,8 @@ interface IUserService {
     // ACTION_VIEW app links (e.g. example://...) must also be launched on the virtual display;
     // app.openUrl() alone would resolve them on the default display.
     int launchUriOnDisplay(int displayId, String uri) = 61;
+    // VirtualDisplay shares STREAM_MUSIC with the physical display. Apps on it are muted by
+    // default; the shell remembers the original media volume and restores it on the last release.
+    boolean setMediaMuted(boolean muted) = 62;
 
 }

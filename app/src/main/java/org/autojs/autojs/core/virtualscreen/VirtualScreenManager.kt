@@ -103,6 +103,20 @@ object VirtualScreenManager {
     @JvmStatic
     fun screenCount(): Int = ids().size
 
+    /**
+     * Mutes (default) or unmutes the media stream used by apps on virtual displays. The shell
+     * remembers the original volume and restores it when the last screen is released. Returns
+     * false when Shizuku or the ROM does not allow changing the volume.
+     *
+     * zh-CN: 静音 (默认) 或取消静音虚拟屏上应用使用的媒体音量. shell 侧记录原音量, 最后一块屏释放时自动还原.
+     */
+    @JvmStatic
+    fun setMediaMuted(muted: Boolean): Boolean = runCatching {
+        WrappedShizuku.getServiceOrNull()?.setMediaMuted(muted) == true
+    }.onFailure { t ->
+        android.util.Log.w("VirtualScreenManager", "setMediaMuted($muted) failed", t)
+    }.getOrDefault(false)
+
     private const val MAX_SIDE = 4096
     private const val MAX_DPI = 1200
 

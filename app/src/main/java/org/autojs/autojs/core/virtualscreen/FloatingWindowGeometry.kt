@@ -12,7 +12,8 @@ import kotlin.math.roundToInt
  */
 internal object FloatingWindowGeometry {
 
-    const val CARD_WIDTH_DP = 148
+    /** Wide enough for the status line plus mute / open / collapse buttons in the title bar. */
+    const val CARD_WIDTH_DP = 176
     const val DEFAULT_PREVIEW_HEIGHT_DP = 220
     const val MIN_PREVIEW_HEIGHT_DP = 96
     const val MAX_PREVIEW_HEIGHT_DP = 260
@@ -23,5 +24,16 @@ internal object FloatingWindowGeometry {
             .roundToInt()
             .coerceIn(MIN_PREVIEW_HEIGHT_DP, MAX_PREVIEW_HEIGHT_DP)
     }
+
+    /**
+     * The whole mini window (including its toolbar) is visible only while a virtual display is
+     * actually alive and the user has not turned the preview off. With no display there is nothing
+     * to watch or control, so the idle card and its buttons must not linger on the home screen.
+     *
+     * zh-CN: 只有确实存在存活虚拟屏、且用户未关闭预览时, 整个小窗 (含标题栏按钮) 才可见; 无虚拟屏时
+     * 没有可看或可操作的内容, 空闲卡片与按钮都不应留在首页.
+     */
+    fun shouldShowOverlay(prefEnabled: Boolean, hasLiveSession: Boolean): Boolean =
+        prefEnabled && hasLiveSession
 
 }

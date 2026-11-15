@@ -15,7 +15,7 @@
 
     <LinearLayout
         android:id="@+id/card"
-        android:layout_width="148dp"
+        android:layout_width="176dp"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
@@ -39,6 +39,17 @@
                 android:text="@string/text_vs_float_idle"
                 android:textColor="#FFFFFFFF"
                 android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/btn_mute"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/text_vs_float_mute"
+                android:gravity="center"
+                android:text="@string/text_vs_float_mute_symbol"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/btn_open"

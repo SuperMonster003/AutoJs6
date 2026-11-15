@@ -84,6 +84,9 @@ class ShellVirtualDisplay(context: Context?) {
         if (Build.VERSION.SDK_INT >= 31) AttributedShellContext(base) else ShellContext(base)
     }
 
+    /** Keeps apps on virtual displays silent by default; restores media volume on release. */
+    private val audio = AudioMuteController(shellContext ?: context)
+
     private val entries = ConcurrentHashMap<Int, Entry>()
 
     /** App links are interpolated into a shell command: allow only URI-safe characters. */
@@ -135,6 +138,9 @@ class ShellVirtualDisplay(context: Context?) {
                 return INVALID_DISPLAY
             }
             entries[id] = Entry(vd, attemptFlags, width, height, dpi)
+            // Muted by default: the first display captures the current media volume and zeros it.
+            // A failure here is non-fatal, the display still works (see AudioMuteController).
+            audio.sync(entries.size)
             afterCreate(id, attemptFlags)
             Log.i(TAG, "created display $id: ${width}x$height@$dpi flags=0x${Integer.toHexString(attemptFlags)}")
             return id
@@ -164,6 +170,8 @@ class ShellVirtualDisplay(context: Context?) {
     fun release(displayId: Int): Boolean {
         val entry = entries.remove(displayId) ?: return false
         stopAwake(displayId)
+        // The last display going away restores the media volume we captured at creation time.
+        audio.sync(entries.size)
         return runCatching { entry.display.release() }.onFailure {
             Log.w(TAG, "release display $displayId failed", it)
         }.isSuccess
@@ -172,7 +180,18 @@ class ShellVirtualDisplay(context: Context?) {
     fun releaseAll() {
         entries.keys.toList().forEach(::release)
         awakeHandler?.removeCallbacks(awakeTask)
+        audio.sync(0)
     }
+
+    /**
+     * Mute/unmute apps running on virtual displays. Muted by default; the original media volume
+     * is restored when the last display is released or the user switches this off.
+     *
+     * zh-CN: 切换虚拟屏音频静音. 默认静音, 最后一块屏释放或用户取消静音时自动还原原先的媒体音量.
+     */
+    fun setMediaMuted(muted: Boolean): Boolean = audio.setMuted(muted, entries.size)
+
+    fun isMediaMuted(): Boolean = audio.isMuted()
 
     /** JSON array of the displays owned by this service. */
     fun list(): String {

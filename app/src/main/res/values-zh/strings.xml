@@ -3407,5 +3407,12 @@
     <string name="text_vs_float_expand">展开预览</string>
     <string name="text_vs_float_open_symbol">↗</string>
     <string name="text_vs_float_collapse_symbol">−</string>
+    <string name="text_vs_media_mute">虚拟屏默认静音</string>
+    <string name="summary_vs_media_mute">默认开启: 在虚拟屏打开的应用不发声; 最后一块虚拟屏关闭时自动还原原来的媒体音量.</string>
+    <string name="text_vs_float_mute">已静音 — 点击取消静音</string>
+    <string name="text_vs_float_unmute">有声 — 点击静音</string>
+    <string name="text_vs_float_mute_symbol">静</string>
+    <string name="text_vs_float_unmute_symbol">响</string>
+    <string name="text_vs_float_mute_failed">切换虚拟屏声音失败</string>
 
 </resources>

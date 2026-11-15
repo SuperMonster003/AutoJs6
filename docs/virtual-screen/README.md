@@ -34,7 +34,9 @@
 
 ### 首页悬浮小窗
 
-主界面右下角（避开主 FAB）常驻一个应用内悬浮预览：显示当前存活虚拟屏的实时画面、displayId、尺寸与 FPS；拖动标题可移动，点 `−` 收起成 `VS` 小浮标，点击画面打开完整查看器。它是加到 `android.R.id.content` 的普通 View，**不需要 `SYSTEM_ALERT_WINDOW` 权限**，也只在 AutoJs6 界面内可见；设置页 `virtual_screen_floating_window` 开关默认开启。
+主界面右下角（避开主 FAB）有一个应用内悬浮预览：显示当前存活虚拟屏的实时画面、displayId、尺寸与 FPS；拖动标题可移动，点 `−` 收起成 `VS` 小浮标，点击画面打开完整查看器。顶部工具栏从左到右是**静音切换**、打开完整查看器 `↗`、收起 `−`。它是加到 `android.R.id.content` 的普通 View，**不需要 `SYSTEM_ALERT_WINDOW` 权限**，也只在 AutoJs6 界面内可见；设置页 `virtual_screen_floating_window` 开关默认开启。
+
+**没有存活虚拟屏时，整个小窗连同静音/打开/收起按钮与 `VS` 浮标全部自动隐藏**，不再留一张「暂无虚拟屏」的空闲卡片占位置；脚本、定时任务或查看器一旦建屏，小窗会自动重新出现。Activity 进入后台时也停止订阅以免耗电。
 
 帧源与完整查看器共享：`VirtualScreenSession` 用 `PreviewObserverRegistry` 维护多个订阅者，第一个订阅者启动唯一的 `VirtualScreenFramePump`，最后一个离开时才停泵。因此打开/关闭查看器不会让小窗黑屏，反之亦然；脚本截图仍从帧泵的复用 Bitmap 复制。小窗跟随 `VirtualScreenManager.liveSessions()`，脚本、定时任务或查看器创建的屏出现/释放时自动切换，Activity 进入后台即停止订阅以免耗电。
 
@@ -45,7 +47,7 @@ ScriptRuntime.initPrologue()
   └─ DisplayRoute.apply(ExecutionConfig)   ← 任务级屏幕作用域
        ├─ VirtualScreenManager / Session   ← app 侧：ImageReader surface、截图、生命周期
        │    ├─ PreviewObserverRegistry → VirtualScreenFramePump ← 唯一取帧者，小窗 / 查看器共享
-       │    └─ Shizuku UserService (AIDL 51–61) ← shell 侧：建屏、输入、启动、释放
+       │    └─ Shizuku UserService (AIDL 51–62) ← shell 侧：建屏、输入、启动、音频静音、释放
        ├─ accessibilityBridge.setDisplayScope(displayId)
        └─ runtime property "virtualScreen.displayId"
 ```
@@ -72,14 +74,20 @@ ScriptRuntime.initPrologue()
 
 ### 接口版本
 
-`IUserService.aidl` 新增事务 51–61（建屏、释放、列举、信息、启动、点击、滑动、按键、文本、强停、applink），`WrappedShizuku` 的接口版本随之从 `VERSION_CODE + 6` 提升到 `+ 8`。后续改动 AIDL 时需同步递增，否则会连到旧版服务。
+`IUserService.aidl` 新增事务 51–62（建屏、释放、列举、信息、启动、点击、滑动、按键、文本、强停、applink、音频静音），`WrappedShizuku` 的接口版本随之从 `VERSION_CODE + 6` 提升到 `+ 9`。后续改动 AIDL 时需同步递增，否则会连到旧版服务。
+
+### 音频静音
+
+`VirtualDisplay` 不隔离音频：在虚拟屏打开的应用与物理主屏共用 `STREAM_MUSIC`。因此小窗工具栏提供静音切换，**默认静音**（设置页 `virtual_screen_muted` 可改）。
+
+`AudioMuteController` 在 shell 侧、`AudioMuteState`（不依赖 Android，可 JVM 单测）持有策略：第一块虚拟屏创建时记录当前媒体音量并把音量置 0；用户取消静音、或最后一块屏释放 / 服务销毁时，把原音量写回。多块屏只记录一次；读不到当前音量时一律不改设备音量，避免无法还原。`AudioManager.setStreamVolume` 需要 `MODIFY_AUDIO_SETTINGS`，部分 ROM 连 shell 身份都不授予，因此回退到 `cmd media_session volume` / `media volume`（运行在 system_server，不受调用方权限影响）。静音失败不影响虚拟屏本身，UI 会给提示。
 
 ## 验证状态
 
-- `:app:compileAppDebugKotlin` 与 `:app:assembleAppDebug` 通过；与本次改动相关的 9 个测试类（虚拟屏标志位、坐标映射、窗口作用域、悬浮窗几何、多预览观察者、模块顺序、API surface 门禁、静态引用白名单、Rhino 别名兼容）共 55 个用例全部通过。KSP/API surface baseline 与静态引用白名单均已同步更新。
+- `:app:compileAppDebugKotlin` 与 `:app:assembleAppDebug` 通过；与本次改动相关的 10 个测试类（虚拟屏标志位、坐标映射、窗口作用域、悬浮窗几何与可见性、多预览观察者、音频静音策略、模块顺序、API surface 门禁、静态引用白名单、Rhino 别名兼容）共 70 个用例全部通过。KSP/API surface baseline 与静态引用白名单均已同步更新（`static_audit.py --guard --check` 新增 0 行）。
 - 全量 `:app:testAppDebugUnitTest` 在本机另有 20 个与虚拟屏代码无关的既有基线失败：macOS 把 `/var` 规范化成 `/private/var` 引发的路径断言，以及中文 locale 下 Rhino 错误消息与英文断言不一致。Linux + 英文 locale 的 CI 上不会出现。
 - 任务级主链路（建屏、Settings 落到虚拟屏、截图、输入、释放、与主屏隔离）在一台 Android 17 / API 37 设备上验证通过。
-- **尚未在真机复验**：查看器预览与手势、定时任务建屏、applink 落到虚拟屏、截图与预览并发、控件查找修复后的完整链路，以及悬浮小窗的画面、拖动/折叠、与查看器同时打开时的双订阅共存。提交前请在目标设备上按上述清单补测。
+- **尚未在真机复验**：查看器预览与手势、定时任务建屏、applink 落到虚拟屏、截图与预览并发、控件查找修复后的完整链路，以及悬浮小窗的画面、拖动/折叠、静音切换与音量还原、无屏自动隐藏、与查看器同时打开时的双订阅共存。提交前请在目标设备上按上述清单补测，尤其要确认 `AudioManager.setStreamVolume` 或 `cmd media_session volume` 回退在目标 ROM 上确实可用。
 
 ## 已知限制
 
@@ -87,8 +95,9 @@ ScriptRuntime.initPrologue()
 - `IntentTask`（非定时任务的意图触发路径）尚未接入任务级虚拟屏配置。
 - 少数系统应用或使用了 `FLAG_ACTIVITY_NEW_TASK` 且强制主屏的 Activity 可能无法落到虚拟屏。
 - 同一时刻一个脚本只绑定一块屏；多屏并行需要额外的调度策略。
+- 静音作用于**全局媒体音量**（VirtualDisplay 不隔离音频）：虚拟屏存活期间主屏上的音乐/视频也会被静音，最后一块屏释放后自动还原。如果 ROM 同时拒绝了 `setStreamVolume` 和 shell 回退命令，静音按钮会提示失败而不改动音量。
 - 为保持 `com.stardust` Rhino 别名所承诺的 `ExecutionConfig.copy()` 签名不变，虚拟屏字段放在类体而不是 data class 主构造里；调用 `copy()` 的代码需要显式把这些选项带过去。
-- PR 体积较大（约 4000 行，含 UI 与文档）。如果维护者希望拆分，建议的顺序是：① `core/virtualscreen` + AIDL/Shizuku 底座，② `DisplayRoute` 与运行时 API 路由，③ 控件查找作用域，④ 设置/定时任务/菜单，⑤ 查看器与示例。
+- PR 体积较大（约 5200 行，含 UI 与文档）。如果维护者希望拆分，建议的顺序是：① `core/virtualscreen` + AIDL/Shizuku 底座，② `DisplayRoute` 与运行时 API 路由，③ 控件查找作用域，④ 设置/定时任务/菜单，⑤ 查看器与示例。
 
 ## 示例
 

@@ -3407,5 +3407,12 @@
     <string name="text_vs_float_expand">Expand preview</string>
     <string name="text_vs_float_open_symbol">↗</string>
     <string name="text_vs_float_collapse_symbol">−</string>
+    <string name="text_vs_media_mute">Mute virtual screen audio</string>
+    <string name="summary_vs_media_mute">On by default: apps opened on a virtual display start silent. Your original media volume is restored automatically when the last virtual screen is closed.</string>
+    <string name="text_vs_float_mute">Muted — tap to unmute</string>
+    <string name="text_vs_float_unmute">Sound on — tap to mute</string>
+    <string name="text_vs_float_mute_symbol">M</string>
+    <string name="text_vs_float_unmute_symbol">♪</string>
+    <string name="text_vs_float_mute_failed">Could not change virtual screen audio</string>
 
 </resources>
