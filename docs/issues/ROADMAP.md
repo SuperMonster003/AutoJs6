@@ -1,6 +1,6 @@
 # GitHub issue 处理路线图 (issues): #594 打包应用前台服务权限, #596 launchConfig 反向别名
 
-更新日期: 2026-11-13 (2026-11-12 立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6; 17:21 P5 / P6 完成, 新增待决 Q9-Q11 (issues-q6q7); 17:40 Q9-Q11 拍板为 D9-D11, 新增 P8 (issues-q9q11); 2026-11-13 00:53 P8 完成, 新增待决 Q12-Q15 (issues-q9q11); 08:10 Q12-Q15 拍板 (Q12 / Q13 / Q15 记为 D13-D15, Q14 保持现状), 新增 P9 (issues-q9q11); 09:30 P9 完成, 新增待决 Q16 / Q17 (issues-q9q11))
+更新日期: 2026-11-15 (2026-11-12 立项: 两轮选择题, Q1-Q5 拍板为 D1-D5; 15:27 Q6 / Q7 拍板为 D6 / D7, 新增 P5 / P6; 17:21 P5 / P6 完成, 新增待决 Q9-Q11 (issues-q6q7); 17:40 Q9-Q11 拍板为 D9-D11, 新增 P8 (issues-q9q11); 2026-11-13 00:53 P8 完成, 新增待决 Q12-Q15 (issues-q9q11); 08:10 Q12-Q15 拍板 (Q12 / Q13 / Q15 记为 D13-D15, Q14 保持现状), 新增 P9 (issues-q9q11); 09:30 P9 完成, 新增待决 Q16 / Q17 (issues-q9q11); 2026-11-15 第二期 P12 完成 (issues-598): Q31 / Q33 记为 D16 / D17, Q16 / Q17 拍板为 D18 / D19 (待 P15), 新增待决 Q40)
 
 本文是 GitHub issue #594 "打包应用自定义 permissions 后开启前台服务即崩溃" 与 issue #596 "launchConfig 反向别名每保存一次翻转一次" 的可执行状态表. 它记录立项时在代码里核实的事实 (第 1 节), 维护者 2026-11-12 经两轮选择题确认的 5 项决策 (第 2 节), 派生技术决策 (第 3 节), 红线 (第 4 节), 阶段任务 (第 5 节) 与附录 (决策记录, 证据, 待决事项, 文件地图). 主题名 `issues` 之后可以继续接收新的 GitHub issue: 新 issue 在第 1 节加一小节, 在第 5 节加一个阶段, 不另起文件.
 
@@ -28,6 +28,7 @@
 | P7 Q8 其余缺权限入口 (D8) | B.3 中归入 Q8 的 5 个入口: Python 长时运行, Node 网页媒体, Node 录音, 截图在启动前台服务前查清单, 缺权限时以写明权限名的错误结束, 进程不崩溃; 开机运行缺 `RECEIVE_BOOT_COMPLETED` 时按维护者选定的方式提示 | P7.1-P7.5 勾选, 单测与设备测试, 临时 AVD (API 35) 与 XQ-AT72 (API 31) 实测, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q8) |
 | P8 正则兜底补齐顶层别名与 `build` 规范键, 匹配前剔除三段 (D9 / D10 / D11) | 正则兜底识别顶层缺的 18 个别名 (其中 5 个通用词只认顶层键) 与 `build` 段的规范键 `id`, `number`, `time` (只在 `build` / `buildInfo` 段内), 匹配前剔除 `node`, `bun`, `agent` 三段; 同一输入经兜底与 Gson 读取的结果一致 | P8.1-P8.4 勾选, 新增用例修前红修后绿, 原 124 例与 (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11; 2026-11-13 完成) |
 | P9 正则兜底保留段名原写法, 还原转义, 接受单引号 (D13 / D14 / D15) | 兜底读取用 `launch` / `buildInfo` 等写的段, 保存时保留原写法; 兜底读出的字符串与列表项按 JSON 规则反转义; 扫描器把单引号当作字符串, 兜底也接受单引号写的键与值; 同一输入经兜底与 Gson 读取与写回的结果一致 | P9.1-P9.4 勾选, 新增用例修前红修后绿, 原 177 例中只有写明原因的用例改变预期, (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11, 续 P8; 2026-11-13 完成) |
+| P12 issue #598 与 PR #599: project.json 旧键与手动 "改用规范键名" (第二期) | 内置样例改用规范键, 去掉不起作用的 "稳定模式" 复选框与注释掉的代码 (采纳 PR #599 并署名, D17); 保存与打包仍保留用户写的键名 (D3 / D13 不变), 项目配置页新增手动 "改用规范键名" (D16) | P12.1-P12.4 勾选, 往返测试 u 组与页面 / 打包设备测试通过, 文档站一节, changelog 10 语言 (宿主与文档站), README 贡献表计入 PR #599, 回复草稿 4 份 | 宿主, 文档站, 离线文档插件 | 1 (issues-598) |
 | P13 较早条目的调查与回复草稿 (第二期, 只读调查) | 宿主 #581, #574, #566 / #568, #580 / #422, #592, #588, MCP Server #1, VSCode 扩展 #37, 文档站 #14 逐条给出结论, 证据与回复草稿; 要改代码的登记待决, 本阶段不改产品代码 | P13.1-P13.6 勾选, 调研笔记 research-02 写成, 11 份回复草稿, 待决 Q46-Q51 登记 | 只读宿主与关联仓库, 本文; 设备: 临时 AVD (API 33) | 1 (issues-triage, 2026-11-15 完成) |
 | P14 issue #575 RapidOCR JNI 结果转换的局部引用 (第二期) | 核实两个 Rapid OCR 插件 (v3 / v6) 结果转换在各 Android 版本上的局部引用影响, 修复 (已在插件 1.0.4 修复, 本期只核实与取证), 审计其他 OCR 插件, 回复草稿 | P14.1-P14.5 勾选, API 24 修前第 36 块溢出 / 修后 20000 块不溢出, 修前修后结果一致, 端到端 180 块, 附录 B.12 | 插件 `AutoJs6-Plugin-Rapid-OCR-PP-OCRv3` / `-v6` (本期无代码改动) | 1 (issues-rapidocr; 2026-11-15 完成) |
 | P16 3-Stone AI #1 在线服务自定义请求头的设计 (第二期, 只读调研) | 核实 OpenCode Go 的会话头要求与其他网关的同类需求, 读清插件现状, 写出设计与 10 项选择题, 起草 issue 回复; 实现交 3-stone 主题新一期 | P16.1-P16.4 勾选, 设计笔记 research-03 写成, 待决 Q65-Q74 登记 | 只读 `../AutoJs6-Plugin-Three-Stone-AI`, 本文 | 1 (issues-stone-headers, 2026-11-15 完成) |
@@ -82,6 +83,13 @@
 
 ---
 
+### 1.9 issue #598 与 PR #599 (2026-11-14, open; 报告者 X-SCI-TECH; 2026-11-15 issues-598 读码)
+
+- issue 四点, 本地核对全部属实: (1) `assets-app/sample/布局/` 下 3 个项目 (专注时光, Vue2 + Vant (SFC), 可交互 HTML) 的 `project.json` 用旧键 `hideLogs` / `displaySplash` / `splashText`, 另有没有任何类读取的 `stableMode` 与 `scripts`; (2) 项目配置页的 `default_stable_mode` 复选框没有绑定任何配置, 页面只给它设主题色; (3) `LaunchConfig.kt` 注释掉的 permissions 块与 `ProjectConfig.java` 三处注释掉的 scriptConfigs 块; (4) 保存时把键名写回源文件里的写法 (`applyOriginalJsonKeys`).
+- PR #599 (1 笔提交 af2ccf289, 2026-11-14T04:37:45Z, 基于 public master) 做了 (1) - (3), 并把 `toJson()` 改为 `sGson.toJson(this)` 一律写规范键. 第 (4) 点与 D3 / D13 相反, 本地 P1 / P6 / P8 / P9 已大改 `ProjectConfig.java` 并有往返测试守着 "保留原键名", PR 无法直接套用. 维护者 2026-11-15 拍板: Q31 选 "默认保留, 另加手动升级入口" (D16), Q33 选 "本地重做并署名" (D17).
+- 规范键可识别的起始版本: launchConfig 的规范键 (`logsVisible`, `slug` 等) 与 build 段的 `id` / `number` / `time` 自 6.6.2 (ede5db5af / 7069b5762); `excludeDirs` 自 6.7.0 (6.6.x 的规范键是 `excludedDirs`). PR 与文档站 PR #16 中 "6.8.0 起" 的说法不准确.
+- 检索别处的旧键 (P12.1): `assets-app` 下另有 "协程" 2 个项目用 `ignore`, `assets-inrt/project/project.json` 的 build 段用 `build_id` / `build_number` / `build_time`, 一并改为规范键 (T43); 文档站 `api/*.md` 的示例都已用规范键 (`qa.md:268` 正文有意提到 hideLogs); `../AutoJs6-Plugin-APK-Builder-Template` 只有 `KEY_BUILD_ID = "id"` (本身是规范键), 不需要改; `text_stable_mode` 仍被无障碍设置等处使用, 字符串资源不删.
+
 ## 2. 固定决策 (2026-11-12 两轮选择题, 维护者确认)
 
 | 编号 | 决策 | 备注 |
@@ -101,6 +109,10 @@
 | D13 | 正则兜底保留段名的原写法: 用 `launch`, `buildInfo` 等别名 (含大小写与下划线变体, 例如 `Launch`, `build_info`) 写的 `launchConfig` / `build` 段, 兜底读取后保存时保留原写法, 与 Gson 路径相同 | 维护者 2026-11-13 08:10 选 B (Q12), 非推荐项 (推荐项是 A: 保持现状, 保存时写为规范名). 由 P9 落实 (2026-11-13, 宿主 `c2a09a84bf`) |
 | D14 | 正则兜底读出的字符串值与列表项按 JSON 规则反转义 (`\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, `\u` 加 4 位十六进制数, 以及 Gson 宽松模式另接受的 `\'` 与反斜杠加换行), 写回后与 Gson 路径一致 | 维护者 2026-11-13 08:10 选 B (Q13), 非推荐项 (推荐项是 A: 保持现状, 转义原样保留). 由 P9 落实 (2026-11-13, 宿主 `c2a09a84bf`) |
 | D15 | 正则兜底的扫描器把单引号当作字符串 (含反斜杠转义), 单引号字符串里的括号不计入深度, 不影响三段剔除与通用词的顶层限定; 兜底的模式也接受单引号写的键与值 (含列表项) | 维护者 2026-11-13 08:10 选 C (Q15), 非推荐项 (推荐项是 A: 保持现状, 只认双引号). 由 P9 落实 (2026-11-13, 宿主 `c2a09a84bf`) |
+| D16 | (Q31) 保存与打包时仍保留用户写的键名 (D3 / D13 不变): 不采纳 PR #599 把 `toJson()` 改为一律写规范键的部分, `mOriginalJsonKeys` 机制保留. 项目配置页提供手动 "改用规范键名": 用户确认后把别名键 (含写法变体) 改写为规范键, 反向别名取反后写规范键, 段名别名改为规范段名, 此后的保存即写规范键. 入口形式见 T40 / Q40 | 维护者选非推荐项 "默认保留, 另加手动升级入口"; 由 P12.2 落实 |
+| D17 | (Q33) PR #599 中采纳的部分在本地 master 上重做, 不等作者 rebase; 提交带 `Co-authored-by: X-SCI-TECH <46757693+X-SCI-TECH@users.noreply.github.com>` 与 pr #599 引用; changelog 带 issue #598 / pr #599 引用与 `(by [X-SCI-TECH](https://github.com/X-SCI-TECH))` 署名; PR #599 计入 README "贡献参与" 表, 做法同 DeanTMaxim, djbclark (`CREDITED_PULL_REQUESTS`) | 推荐项加补充要求; 由 P12.1 / P12.3 落实 |
+| D18 | (Q16) 正则兜底识别用转义写的键名 (扫描器记下反转义并清洗后的键名, 兜底按它查找) | 维护者选 B (非推荐项); 待 P15 落实 |
+| D19 | (Q17) 正则兜底接受未加引号的键与字符串值 (按 Gson 的字面量规则) | 维护者选 B (非推荐项); 待 P15 落实 |
 
 ---
 
@@ -129,6 +141,13 @@
 | T27 | D15 的匹配位置: 模式接受两种引号写的键, 键的开引号与闭引号须相同; 值也接受两种引号, 数值与布尔值两侧可有任一种引号 (同 P8 对双引号的宽容). (1) 开引号位于单引号字符串内部的键 (两种引号都算) 不计入, 扫描器为单引号字符串内部的每个字符标上新标签; (2) 单引号写的键还须位于扫描器认作键的位置 (后跟冒号, 不在双引号字符串或注释里), 所以双引号字符串或注释里写的 `'name': 'x'` 不读; (3) 双引号写的键维持 P8 的全文匹配 (Q14 = A), 不查是否在双引号字符串或注释里. 5 个通用词与 `build` 段规范键的段限定 (T21) 对两种引号相同 | P9.2 实现时 |
 | T28 | D13 的段名记录: 扫描器记下顶层键中按 Gson 方式清洗后为 `launchconfig` / `launch` 或 `build` / `buildinfo` 的键的原写法 (两种引号都算, 按 T25 反转义; 值不限类型, 因为值为 null 或不是对象时 Gson 同样记录原写法), 多处时取文本中最后一处 (同 Gson 的 `lastOrNull`); 兜底读完后以规范名 `launchConfig` / `build` 交给 `recordOriginalJsonKey`, 由既有的 `toJson` 改名写回 (与 Gson 路径相同, 被改名的键移到对象末尾). 段名不做冲突检测 (唯一调用处 `fromFilePath` 传 `detectConflicts = false`). 规范写法时记录的原写法等于规范名, `toJson` 跳过, 输出不变 | P9.2 实现时 |
 | T29 | P9 的测试仍放 `ProjectConfigFallbackCoverageTest`: 新增 j (D13), k (D14), l (D15), m (组合) 四组与性能组 2 例; 这四组的校验是全部关键字段与 Gson 相同, 加写回结构相同 (两条路径的 `toJson(true)` 递归按键排序后比较, 因为改名的键移到对象末尾, 多个键改名时键序可能不同), j 组与含段名别名的 m 组另断言顶层保留原段名. h 组的 `holderOf` 收紧为按原段名取 (此前兜底写回 `build` 时退而取 `build`). 驱动加 j / k / l / m 组与 `--expect p9-red` | P9.1 实现时 |
+| T40 | D16 的入口形式: 项目配置页工具栏溢出菜单中的一项 "改用规范键名", 只在 `project.json` 不经修复与兜底即可读出且有别名键时显示 (新建项目不显示). 点按时重新读取磁盘上的文件, 对话框按段 (project.json / launchConfig / build) 列出要改名的键, 只在值随键名改变时 (反向别名) 写出前后取值, 下方附兼容说明; 宽度放得下时为三列表格, 放不下时每键两行, 不在单词中间折断. 确认后在 io 线程写回 `toJson(true)`, 页面的内存配置也改用规范键, 页面中未保存的编辑不写入 | Q40 改选 |
+| T41 | 只允许正常读取 (Gson 宽松模式) 能读出的文件改用规范键名 (`ProjectConfig.fromJsonForCanonicalKeys`): 经 `JsonUtils.repairJson` 或正则兜底才能读出的文件不显示入口, 点按时提示先修正. 修复会在读取前改文本 (在冒号后插入引号, 可能改变取值), 兜底只读它认识的键, 按它们的结果改写会改动键名以外的内容 | 维护者要求损坏文件也能改用 |
+| T42 | 什么算别名键: `mOriginalJsonKeys` (顶层, launchConfig, build) 中原键名与规范键不同的项, 含大小写与分隔符变体 (`version_code`, `Launch`) 与段名别名; node / bun / agent 段区分大小写且没有别名, 不受影响. 同一键多种写法同时出现时按读取生效的那个 (JSON 中最后出现的) 写出, 其余写法与正常保存一样消失; 未知键删除与默认值写出也与正常保存相同 | 需要保留未知键或重复写法时 |
+| T43 | P12.1 检索到的其他旧键一并改为规范键: "协程" 2 个样例的 `ignore` 改为 `excludeDirs`, `assets-inrt/project/project.json` 的 `build_id` / `build_number` / `build_time` 改为 `id` / `number` / `time`; 这两处不是 PR #599 的内容, 不写 changelog (内置文件, 用户不可见的写法变化) | 维护者要求另写 changelog |
+| T44 | 测试分工: `ProjectConfigCanonicalKeysTest` (androidTest, 参数化 99 例, 理由同 T2) 并入往返驱动 `tools/issue594/issue596_roundtrip_check.py` 的 u 组, 只在 `--expect fixed` 时运行; `Issue598ProjectConfigPageDeviceTest` 与驱动 `tools/issue594/issue598_page_check.py` 测样例读取, 菜单可见性, 页面改写 (截图, 确认按钮以编程方式点击: 这是本应用自己的对话框, 不是系统或权限对话框) 与打包对比 (`--package`, 需要官方签名的 release 模板插件, 用克隆中 `:plugins:apk-builder-template:assembleRelease` 的产物; 模板发布目录的 1.2.26 (为 6.8.0 构建) 打包返回状态 100) | 改为 JVM 测试时 |
+| T45 | 署名与贡献表 (D17): P12.1 的提交带 Co-authored-by; 宿主 changelog 的两条 improvement (样例, 稳定模式复选框) 带 `(by X-SCI-TECH)` 与 issue #598 / pr #599 引用, 新入口的 feature 只带 issue #598 (入口不是 PR 的内容); README 贡献表通过 `CREDITED_PULL_REQUESTS` 计入 #599 (1 笔提交, 2026-11-14T04:37:45Z, gh 只读核实), 不依赖 PR 在 GitHub 上的状态 | 维护者改为合并 PR 时去掉该项 |
+| T46 | 回复草稿放第二期共享笔记目录 `C:/Users/wu2du/AppData/Roaming/MultiDeskClaude-Profiles/by-z425-gmail/side-session-notes/local_d691762c-8df5-4842-9742-f2486e696ca0/` (T51 所指的第一期目录在本机找不到) | - |
 | T50 | P13 的打包对照不经界面: 6.8.0 由宿主脚本调用 `RemoteApkBuildClient.buildBlocking` (`@JvmStatic`, 与 issue594 的生产者同一入口), 6.7.0 照 `BuildActivity.callApkBuilder` 直接调 `ApkBuilder`; 宿主与插件一律用 GitHub 发布版, 在本会话新建的临时 AVD 上做, 不动维护者的真机. 脚本与结果留在本主题共享笔记目录 (看板头部) 的 `issues-triage-probes/`, 供后续修复卡片复用 | 后续卡片需要真机或 ColorOS 实测时 |
 | T51 | P13 的回复草稿按卡片放本主题共享笔记目录 (`AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_0497c609-.../`, 看板头部), 与 P14 / P16 / P17 的草稿同处. 该目录 2026-11-15 14:30 由 issues-stone-headers 重新建立, 第一期的 `issue-594-reply.md`, `issue-596-reply.md` 与 `docs-flow.md` 已不在其中, 本机其他位置也没有找到 | 调度会话另定目录时 |
 | T65 | #575 的问题在两个插件仓库已于 2026-09-15 修复 (v3 `f43de3d`, v6 `aef1f8c`, "fix(jni): bound local references and release UTF-8 conversion resources"): `OcrResultUtils.cpp` 的全部局部引用经 `include/JniUtils.h` 的 RAII `ocr::jni::LocalRef` 管理 (析构时 `DeleteLocalRef`, 异常路径也释放), ArrayList / Point / TextBlock 三个类与构造方法, `add` 每次转换只查一次 (`initJavaTypes`, 不做全局引用以免延长类加载器的生命周期), 返回给 Java 的结果经 `release()` 交给调用方. 调研笔记的 "0 处 `DeleteLocalRef`" 只 grep 了 `OcrResultUtils.cpp`, 释放在头文件里. 因此 P14.2 不再改代码, 验收改为对现行代码 (v3 `617d1c7` / v6 `e4bd546`, 均与 origin/master 同步) 取证. 修复首次公开于 1.0.5 (2026-09-20, GitHub Release 与官方索引 versionCode v3 30 / v6 32); 更新日志把它记在未单独发布的 v1.0.4 下, 已引用 `issue #575` | P14.1 核实时 |
@@ -339,6 +358,17 @@
   - 宿主检查: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK`, `generate_markdown.py --check` `MARKDOWN_OK` (在 HEAD 加本主题改动的导出副本上运行; 共享工作区里另一个会话对 lang 文件的未提交改动让工作区的基线暂时不符, 由该会话 `--record-sync`); 宿主, 文档站, 离线文档插件的 `git diff --check` 均无输出. 文档检查见 P9.3.
   - 回填: 第 0 节 P9 一行, 第 2 节与附录 A 的 D13 - D15, B.1 (h / j / k / l / m / p 六行), B.6, 附录 C (Q16 / Q17), 附录 D. 本地提交 (均未推送): 宿主 `b44e11439a` (P9.1), `c2a09a84bf` (P9.2), `ed3a766e94` (changelog), 本文为其后一笔; 文档站 `6d1b230`, `33d488a`; 离线文档插件 `1c62b33`.
 
+### P12 issue #598 与 PR #599: project.json 旧键与手动 "改用规范键名" (第二期; D16 / D17, T40-T46; 宿主, 文档站, 离线文档插件; 设备 bek749scrwv4wo8h)
+
+- [x] P12.1 样例与死代码 (PR #599 中采纳的部分, D17). 3 个布局样例改用规范键 (`"hideLogs": true` 改为 `"logsVisible": false`, `displaySplash` 改为 `splashVisible`, `splashText` 改为 `slug`, 去掉 `stableMode` 与 `scripts`); 删除 `default_stable_mode` 复选框及只给它设主题色的代码; 删除 `LaunchConfig.kt` 注释掉的 permissions 块与 `ProjectConfig.java` 三处注释掉的 scriptConfigs 块; 检索别处是否还用旧键并一并处理 (1.9, T43). 验收: 项目配置页在设备上显示正常; 三个样例打包后的启动配置与修改前一致; 相关 JVM 测试通过.
+  - 结果: 宿主 `a08241f6c` (带 `Co-authored-by: X-SCI-TECH`). 3 个样例改后与 PR #599 的文件逐字节一致. `text_stable_mode` 仍被无障碍设置等处使用, 字符串资源不删 (11 个目录都不动). 另改 "协程" 2 个样例 (`ignore` 改为 `excludeDirs`) 与 `assets-inrt/project/project.json` (`build_id` 等改为 `id` / `number` / `time`); 文档站与模板插件仓库无需改 (1.9). 设备: `samplesReadLikeBefore` (新旧样例读取的字段快照与打包请求的序列化结果都相同) 与 `packagedAppsKeepLaunchConfig` (3 对样例用真实模板插件打包, 打包进 APK 的 `project.json` 除 build 段外相同) 通过, 截图与打包摘要见 B.10.
+- [x] P12.2 手动 "改用规范键名" (D16, T40-T42, T44). 往返测试加一组: 各类别名键与段名别名, 执行后文件只含规范键, 值的语义不变, 反向别名已取反, 再保存逐字节稳定; 没有别名键的文件不显示入口或操作为无变化; 经正则兜底读出的损坏文件不允许改用 (T41); 字符串 11 个目录写全. 验收: 设备上对含 `hideLogs` / `displaySplash` / `splashText` / `launch` 段名的项目执行, 结果与预期一致, 打包出的应用行为不变.
+  - 结果: 宿主 `d4415cc98`. `ProjectConfig.fromJsonForCanonicalKeys` / `getAliasKeys` / `useCanonicalKeys` / `KeyAlias`, 项目配置页溢出菜单与确认对话框 (`TableOrStacked`: 放得下时三列表格, 窄屏每键两行; 第一版在 720 px 宽的设备上把 `displaySplash` 折成 `displaySpla` / `sh`, 已改), 6 条字符串 x 11 个目录. `ProjectConfigCanonicalKeysTest` 99 例 (每个别名与反向别名的 true / false, 5 种写法变体, 4 种段名别名含 `"launch": null`, 3 个旧样例, 全部反向别名, 设备项目, 规范键与别名混写, 5 个新样例与只含规范键的文件, 2 个损坏文件) 作为往返驱动的 u 组全部通过; 页面测试中设备项目 (`package`, `version`, `launch` 段, `hideLogs: true`, `displaySplash: false`, `splashText`) 改用后文件等于预期输出, 之后正常保存逐字节相同, 改用前后打包的 launchConfig 相同. 设备数字见 B.10. 在 `d4415cc98` 上重新编译 (`assembleAppDebug`, `compileAppDebugAndroidTestKotlin`) 与 JVM 单测 (project 包 3 类, `StaticReferenceGuardTest`) 通过.
+- [x] P12.3 文档与 changelog (T45).
+  - 结果: 文档站 `187fbf6` (`api/projectConfig.md` "保存时的行为" 下新增 "改用规范键名" 一节, "保存时的行为", "反向别名", "来自 AutoJs4 与 AutoX 的键" 与常见问题加链接; progress; 10 语言 changelog v6.8.0 第 15 条与 `api/changelog.md`), `6255c35` (重新生成的 HTML / JSON / 搜索索引), `59815fe` (versionCode 231); 离线文档插件 `9f949e9` (6 项资产, provenance 指向 `6255c35`, VERSION_BUILD 302). 检查: `normalize-markdown.py --check` changed=0, `generate_markdown.py --check` MARKDOWN_OK languages=10 artifacts=21, `auto-generate.py --check` 一致, `--dry-run` 后 `--verify-offline` 通过 (单测, debug / release APK 门禁, release APK 267 个文件, 20802566 字节). 宿主 `45e5721b2`: v6.8.1 feature 1 条 (放在 "打包应用支持 pdf 模块" 之后, 带 issue #598 与文档链接) 与 improvement 2 条 (放在 runOnBoot 一条之后, 都带 `(by X-SCI-TECH)` 与 issue #598 / pr #599), 10 种语言; `CREDITED_PULL_REQUESTS` 加 #599, 抓取脚本把 X-SCI-TECH (X.Tech, 1, 2026/11/14) 放进贡献表, 数据日期 2026/11/15. 检查: `check_translations.py` CHANGELOG_TRANSLATIONS_OK languages=10 (首次报 ru / ar 的 "3 个" 写成了单词, 已改为数字), `generate_markdown.py --check` MARKDOWN_OK languages=10 artifacts=22, `test_markdown*` 24 例 OK; 新增字符串无全角标点.
+  - 提交方式: 共享工作区的 `lang_*.json` 与生成文件当时有 issues-remote (#597 / #600) 未提交的条目, 本条的 changelog 在隔离克隆中生成后经临时索引只提交 "HEAD + 本条", 再把本条合进工作区并重新生成, 工作区相对新 HEAD 只剩对方的条目.
+- [x] P12.4 回复草稿 (T46, 简体中文, ASCII 标点): `issue-598-reply.md`, `pr-599-reply.md`, `pr-vscode-38-reply.md`, `pr-docs-16-reply.md`, 放第二期共享笔记目录.
+
 ### P13 较早条目的调查与回复草稿 (第二期; T50-T51; 只读调查, 不改产品代码; 设备: 临时 AVD `issues_triage_api33`, 已删)
 
 背景: 2026-08 至 11 月一批已打标签但本地没有处理记录的条目 (research-01 第三节). 每条的结论, 证据 (文件与行号), 实验数据, 未确认项与建议在 `D:/idea-projects/.claude/boards/notes/issues/research-02-older-items.md`; 回复草稿在本主题共享笔记目录 (T51).
@@ -397,6 +427,10 @@
 | D13 | 2026-11-13 08:10 (Q12) | 正则兜底不记录段名别名 | 维护者选 B "扫描器记录段名原写法" (非推荐项; 推荐项是 A: 保持现状); 由 P9 落实, 2026-11-13 完成 |
 | D14 | 2026-11-13 08:10 (Q13) | 正则兜底不还原转义 | 维护者选 B "按 JSON 规则反转义" (非推荐项; 推荐项是 A: 保持现状); 由 P9 落实, 2026-11-13 完成 |
 | D15 | 2026-11-13 08:10 (Q15) | 正则兜底只认双引号 | 维护者选 C "扫描器与兜底模式都接受单引号" (非推荐项; 推荐项是 A: 保持现状); 由 P9 落实, 2026-11-13 完成 |
+| D16 | 2026-11-15 (Q31) | 保存时保留用户键名与 PR #599 一律写规范键的取舍 | 维护者选 "默认保留, 另加手动升级入口" (非推荐项; 推荐项是保持现状, 不加入口); 由 P12.2 落实, 2026-11-15 完成 |
+| D17 | 2026-11-15 (Q33) | PR #599 采纳部分的落地方式 | 维护者选推荐项 "本地重做" 并补充: 提交带 Co-authored-by 与 pr 引用, changelog 署名, 计入 README 贡献表, 依赖 PR 状态的统计写进维护者待办; 由 P12.1 / P12.3 落实, 2026-11-15 完成 |
+| D18 | 2026-11-15 (Q16) | 正则兜底不识别用转义写的键名 | 维护者选 B "按反转义后的键名查找" (非推荐项); 待 P15 落实 |
+| D19 | 2026-11-15 (Q17) | 正则兜底不读未加引号的键与值 | 维护者选 B "也接受未加引号的键与值" (非推荐项); 待 P15 落实 |
 
 ## 附录 B 证据与数字 (各阶段回填)
 
@@ -583,6 +617,21 @@ P7 Q8 其余缺权限入口 (issues-q8, 2026-11-12). 构建: 隔离克隆 `E:/.c
 
 JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuardTest` 9 / 9. 摘要输出在调度会话共享笔记目录的 `issues-q8-evidence/`.
 
+### B.10 #598 设备结果 (P12)
+
+设备 bek749scrwv4wo8h (Redmi 22120RN86C, MIUI, Android 13, 720 x 1650), 2026-11-15 14:39 - 19:2x. XQ-AT72 当时由 issues-remote 占用. 宿主为本主题隔离克隆的 debug 6640 (与设备原装同版本号, 不降级); 原宿主, 测试包与模板插件 1.2.25 先备份, 用后 `device_common.py restore` 装回, md5 (`92f0eb09` / `ce520c9d` / `a7a71a07`) 一致.
+
+| 项目 | 命令 | 结果 |
+| --- | --- | --- |
+| 往返 (含 u 组) | `issue596_roundtrip_check.py --expect fixed` | 321 / 321; u 组 99 / 99. 首轮 320 / 321, 唯一失败 `u-section-launch-null` 是测试构造输入的 Gson 没开 `serializeNulls`, `"launch": null` 在写入前就被丢掉, 修测试后通过 |
+| 页面与打包 | `issue598_page_check.py --package` | 4 / 4: samplesReadLikeBefore, pageOffersCanonicalKeysOnlyForAliasKeys (别名 / 只含规范键 / 损坏三种项目), pageRewritesProjectJsonWithCanonicalKeys (截图 1-page, 2-menu, 3-dialog, 4-after), packagedAppsKeepLaunchConfig (3 个样例与设备项目各一对, 打包进 APK 的 launchConfig 相同) |
+| 回归 | `device_common.py instrument` | RemoteProjectConfigCompatibilityTest 1, SharedStorageBuildConfigDeviceTest 3, ApkBuilderCompatibilityFacadeTest 1, AgentProjectCompatibilityTest 3, 全部通过 |
+
+- 打包对比的模板插件: 模板发布目录的 `v1.2.26+autojs6-6.8.0` (官方签名) 被 6.8.1 宿主判为不可用, 打包返回状态 100; 改用克隆中 `:plugins:apk-builder-template:assembleRelease` 的产物 (versionCode 6640, 官方签名), 与 P5 的做法相同. 安装前先卸载设备上的模板 (版本号更高, 不能降级覆盖).
+- 打包摘要 (3 个样例改前改后相同): launcherVisible true, logShortcutVisible false, logsVisible false, runOnBoot false, settingsShortcutVisible false, splashVisible true, requiresSharedStorage false, slug "Powered by AutoJs6"; 设备项目改用前后相同: splashVisible false, slug "Issue 598 slug", 其余同上.
+- 对话框: 第一版三列表格在该设备上把列压窄, 键名在单词中间折断; 改为 `TableOrStacked` 后窄屏每键两行 (原键名, 再是 `-> 规范键名`), 反向别名两行都带值 (`hideLogs: true` / `-> logsVisible: false`).
+- 性能参考 (往返驱动的 p 组, 与本阶段无关): 1 MB 文件的兜底读取中位数 478 - 1998 ms, Gson 26 - 72 ms.
+
 ### B.12 #575 局部引用实测 (P14)
 
 环境: 只读 AVD (`-read-only -no-snapshot`, 关机即丢弃改动) AVD_API_24 (x86), AVD_API_25 (x86_64), AVD_API_27 (x86), AVD_API_35_16K (x86_64); NDK 28.2.13676358. 探针与驱动 (不入库) 保留在第二期共享笔记目录的 `issue-575-probe/` (T67). 修前 = 插件 v1.0.0 的 `libs/rapidocr/src/main/cpp`; 修后 = v3 HEAD `617d1c7` (v6 `e4bd546` 的 `OcrResultUtils.cpp` / `JniUtils.h` / `OcrResultUtils.h` 与之逐字节相同).
@@ -629,8 +678,9 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q13 | 正则兜底不还原字符串中的转义: 反斜杠转义 (例如 `\"`) 与 Unicode 转义原样保留, 例如 name 写作 `"a\"b"` 读成 `a\"b`, Gson 会还原. P8 之前的模式即如此 (B.6). 选项: A 保持现状 (推荐, 已先行; 文档已写明); B 兜底读出的字符串与列表项按 JSON 规则反转义, 往返测试加例, 约 0.25 天 | P8.3 / B.6 | A -> B 约 0.25 天, 改变所有字符串字段的兜底结果, 文档改一条子条目 | 已决 (2026-11-13 08:10, 维护者选: B 按 JSON 规则反转义; 非推荐项, 记为 D14, 由 P9 落实) |
 | Q14 | 正则兜底的全文匹配仍会命中非顶层位置的同名键: 除 5 个通用词与 `build` 段规范键外, 其余模式在全文中匹配 (T21), 写在未知段 (例如自定义的 `extra` 对象), `launchConfig` / `build` 段或注释里的 `name`, `main`, `type`, `icon`, `permissions` 等会被读取, 同名键取文本中最后一处 (B.6). 选项: A 保持现状 (推荐, 已先行; T21 的理由: 损坏文件的括号层次不可靠, 全部按段限定会在少一个右括号时丢掉其后的顶层键; 文档已写明); B 只把注释换成空格后再匹配 (扫描器已识别注释), 约 0.25 天; C 顶层键全部只认顶层, 约 0.5 天, 代价是括号不配对时其后的顶层键读不到 | P8.2 / P8.3 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已决 (2026-11-13 08:10, 维护者选: A 保持现状; 推荐项, 已实施) |
 | Q15 | 正则兜底只认双引号: 兜底的模式一向只匹配双引号写的键与值 (Gson 的宽松模式也接受单引号); P8 的扫描器同样不把单引号当作字符串, 单引号字符串里的括号会计入深度, 可能让其后的顶层键不再算作顶层 (只认顶层的 5 个通用词因此读不到), 或让三段提前结束 (B.6). 选项: A 保持现状 (推荐, 已先行; 单引号写的 `project.json` 在 Gson 宽松模式下通常能读, 很少走到兜底); B 扫描器把单引号也当作字符串 (含转义), 约 0.25 天; C 在 B 的基础上让兜底的模式也接受单引号写的键与值, 约 0.5 天 | P8.2 / B.6 | A -> B 约 0.25 天, A -> C 约 0.5 天; 只改扫描器, `ProjectConfig.java` 与测试 | 已决 (2026-11-13 08:10, 维护者选: C 扫描器与兜底模式都接受单引号; 非推荐项, 记为 D15, 由 P9 落实) |
-| Q16 | 正则兜底不识别用转义写的键名: 键名按原文匹配 (T25), 例如 `"n\u0061me"` (Gson 解码为 `name`) 兜底读不到, 段名 `"l\u0061unch"` 也不被认作 `launch` 段 (T28). 只有损坏到无法修复且用转义写键名的 `project.json` 会遇到. 选项: A 保持现状 (推荐, 已先行; 键名几乎不会写成转义); B 扫描器为每个键记下反转义并清洗后的名称, 兜底改为按这个名称查找键, 不再用正则匹配键名, 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
-| Q17 | 正则兜底不读未加引号的键与字符串值: Gson 宽松模式接受 `name: abc` 这类未加引号的键与值, 兜底的模式只匹配加引号的键 (两种引号), 字符串值也须加引号 (数值与布尔值本来不要求引号, 不受影响); 未加引号的段名 (例如 `node: {...}`) 也不被剔除, 段内的同名键会被当成项目配置读取. 选项: A 保持现状 (推荐, 已先行; 未加引号的写法不是 JSON, 极少见); B 扫描器与模式也接受未加引号的键与值 (按 Gson 的字面量规则), 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已按推荐项先行待确认 (issues-q9q11) |
+| Q16 | 正则兜底不识别用转义写的键名: 键名按原文匹配 (T25), 例如 `"n\u0061me"` (Gson 解码为 `name`) 兜底读不到, 段名 `"l\u0061unch"` 也不被认作 `launch` 段 (T28). 只有损坏到无法修复且用转义写键名的 `project.json` 会遇到. 选项: A 保持现状 (推荐, 已先行; 键名几乎不会写成转义); B 扫描器为每个键记下反转义并清洗后的名称, 兜底改为按这个名称查找键, 不再用正则匹配键名, 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已决 (2026-11-15, 维护者选 B, 记为 D18, 待 P15 落实) |
+| Q17 | 正则兜底不读未加引号的键与字符串值: Gson 宽松模式接受 `name: abc` 这类未加引号的键与值, 兜底的模式只匹配加引号的键 (两种引号), 字符串值也须加引号 (数值与布尔值本来不要求引号, 不受影响); 未加引号的段名 (例如 `node: {...}`) 也不被剔除, 段内的同名键会被当成项目配置读取. 选项: A 保持现状 (推荐, 已先行; 未加引号的写法不是 JSON, 极少见); B 扫描器与模式也接受未加引号的键与值 (按 Gson 的字面量规则), 约 0.5-1 天 | P9.2 / B.6 | A -> B 约 0.5-1 天, 只改 `ProjectConfig.java`, 扫描器与测试, 文档改一条子条目 | 已决 (2026-11-15, 维护者选 B, 记为 D19, 待 P15 落实) |
+| Q40 | "改用规范键名" 的入口形式 (D16 交由会话设计). 选项: A 项目配置页溢出菜单中的一项, 只在有别名键时显示, 确认对话框按段列出改名的键 (推荐, 已先行; T40); B 另在项目配置页顶部显示一行提示 (有别名键时), 点按打开同一对话框; C 打包页也提供同一入口 | P12.2 / P12.3 | A -> B 或 C 各约 0.5 天 (布局或打包页, 11 个目录的字符串, 页面测试与文档各改一处) | 已按推荐项先行待确认 (issues-598) |
 | Q20 | Python 长时运行一行的设备实测方式. 验收原要求用 "去掉对应权限的打包应用" 实测, 但打包应用不能运行 Python, 宿主清单又总有这 2 项 (1.5), 这一行在发布构建中碰不到缺权限. 选项: A 以 JVM 单测 + 宿主真实服务上的设备测试 (T10 的清单覆盖) 为准, 修前现象引用 B.3 的审读与 P2.4 探针 (推荐, 已先行); B 另外在隔离克隆中构建一个从清单去掉 `FOREGROUND_SERVICE_SPECIAL_USE` 的宿主 debug 包 (不提交), 在 API 35 临时 AVD 上做修前 (绕过检查的探针) 与修后对照 | P7.1 / P7.5 | A -> B 约 2-3 小时 (多一次构建与一轮设备运行), 不改代码 | 已决 (维护者 2026-11-12 16:06 在 issues-q8 的选择题, 17:40 在调度会话的选择题均选 A "保持现状", 推荐项, 已实施) |
 | Q21 | 开机运行缺少 `RECEIVE_BOOT_COMPLETED` 的处理 (P7.3, B.3 第 8 行): 打包应用开启了 `launchConfig.runOnBoot`, 但自定义 `permissions` 不含该权限时, 开机不运行也没有提示. 选项: A 打包时 runOnBoot 为 true 就在打包请求里保留该权限 (同 T3, `project.json` 不改, 0 条字符串, 随宿主 APK 到达), 并在打包应用设置页清单缺该权限时停用 "开机时" 开关并说明原因 (1 条字符串 x 11 语言, 随模板插件的 Runtime Kit 到达), 约 3 小时 (推荐); B 只做打包时保留, 约 1 小时, 打包后在设置页打开开关的情况仍不生效也无提示; C 打包页弹窗确认 ("加上并打包 / 仍然打包 / 取消"), 约 3 条字符串 x 11 语言, 约半天, 不自动改清单, 设置页打开开关的情况仍无提示 | P7.3 | A -> B 删去设置页提示与 1 条字符串, 约 0.5 小时; A -> C 约半天 | 已决 (2026-11-12 16:06, 维护者选 A, 推荐项; 记为 D12, 由 P7.3 落实) |
 | Q46 | #574 打包应用 targetSdk: 6.8.0 已从 29 升到 37 (P13.2). 选项: A 回复说明并关闭, 不改代码 (推荐, 未先行; 0 工作量); B 另做打包页 "目标 SDK" 选项, 允许 29 - 37 (不推荐: 6.8.0 起运行时代码只按 37 验证, Google Play 要求新应用 35 以上), 约 2 - 3 天加设备矩阵 | P13.2 | A -> B 是新增条目 | 需拍板 |
@@ -706,3 +756,13 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `../AutoJs6-Plugin-Rapid-OCR-PP-OCRv3/libs/rapidocr/src/main/cpp/src/OcrResultUtils.cpp`, `include/JniUtils.h` (v6 同路径) | Rapid OCR 结果转换与 RAII `LocalRef` (2026-09-15 已修复, 本期未改) | P14.1 / P14.2 |
 | `../AutoJs6-Plugin-Rapid-OCR-PP-OCRv3/tools/jni/` (v6 同路径) | 仓库自带的 JNI 引用测试 (`run_jni_tests.py`, `CheckedJniEnv.h`, `JniResultTest.java`) | P14.2 |
 | `../AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite/libs/paddleocr/src/main/cpp/native.cpp` | Paddle-Lite 版的 JNI (结果为单个 `float[]`, 无同类问题) | P14.3 |
+| `app/src/main/assets-app/sample/布局/` 下 3 个 `project.json`, `sample/协程/` 下 2 个 `project.json`, `app/src/main/assets-inrt/project/project.json` | 改用规范键 (P12.1, T43) | P12.1 |
+| `app/src/main/res/layout/activity_project_config.xml`, `app/src/main/res/menu/menu_project_config.xml` (新增) | 删去 "稳定模式" 复选框; "改用规范键名" 菜单项 | P12.1 / P12.2 |
+| `app/src/main/java/org/autojs/autojs/ui/project/ProjectConfigActivity.kt` | 菜单, 确认对话框 (`TableOrStacked`), 改写文件 (T40) | P12.1 / P12.2 |
+| `app/src/main/java/org/autojs/autojs/project/ProjectConfig.java`, `LaunchConfig.kt`, `BuildInfo.java` | `fromJsonForCanonicalKeys`, `getAliasKeys`, `useCanonicalKeys`, `KeyAlias`; 删去注释掉的代码 | P12.1 / P12.2 |
+| `app/src/main/res/values*/strings.xml` (11 个) | `text_use_canonical_keys` 等 6 条 | P12.2 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigCanonicalKeysTest.kt` (新增) | 改用规范键名的参数化测试 (99 例, 往返驱动 u 组) | P12.2 |
+| `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue598ProjectConfigPageDeviceTest.kt` (新增), `tools/issue594/issue598_page_check.py` (新增) | 页面与打包对比的设备测试及其驱动 | P12.1 / P12.2 |
+| `tools/issue594/issue596_roundtrip_check.py` | 加 u 组 (只在 `--expect fixed` 时运行) | P12.2 |
+| `../AutoJs6-Documentation/api/projectConfig.md` ("改用规范键名" 一节), `.changelog/lang_*.json` 与生成产物 | P12.3 文档 | P12.3 |
+| `.utils/fetch-and-parse-autojs6-merged-pr-commits-statistics.mjs`, `.readme/template_readme.md`, `.readme/common.json` 与 README 生成产物 | 贡献表计入 PR #599 (D17, T45) | P12.3 |
