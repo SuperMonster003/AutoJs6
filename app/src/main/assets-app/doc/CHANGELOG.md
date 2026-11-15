@@ -85,7 +85,9 @@
 * `修复` 日志页的 "复制" 在日志较多时 (如数千条长日志) 界面卡顿, 在部分设备 (如 Android 9) 上什么也没有复制且没有提示的问题; 现在从最新的日志往回复制剪贴板能容纳的部分 (约 256 KB), 未能全部复制时提示 "已复制最近 N 条日志 (共 M 条)", 并可改为 "分享" (以文件形式分享全部日志) 或 "导出为文件"
 * `修复` Android 17 及以上设备开启主页抽屉的服务端模式时, 开关立即自行关闭且没有任何提示的问题 (缺少 "本地网络" 权限时现在弹出说明, 点 "授权" 后按系统提示允许即可开启; 部分系统将该权限列在 "附近的设备" 下)
 * `修复` 服务端模式在局域网发现启动失败时随之无法开启的问题 (现在仅提示一次, 服务端照常监听)
+* `修复` 服务端模式运行期间设备切换网络 (如切换到另一个 Wi-Fi) 后, 主页抽屉中服务端模式一项显示的地址不随之更新的问题 (现在切换网络后也重新注册局域网发现, 服务端模式显示的地址优先取 Wi-Fi 或以太网地址) _[`issue #600`](http://issues.autojs6.com/600)_
 * `修复` 通过 VSCode 插件运行项目时, project.json 未填写 packageName, versionName 或 versionCode 的项目被判定为无效项目而无法运行的问题
+* `修复` 通过 VSCode 插件运行的脚本结束后 runtime 不能被回收, 日志随后提示 "runtime 未被回收" 的问题 (以不同文件运行的脚本各留下一份, 直至 AutoJs6 退出) _[`issue #597`](http://issues.autojs6.com/597)_
 * `修复` 多语言界面部分按钮, 权限, 日志及调试文案误译, 以及日志恢复, 服务端模式, 无障碍受限设置与插件指引等提示缺少翻译的问题
 * `修复` 调用 AI 插件 (如 3-Stone AI) 的脚本与 3-Stove Agent 任务, 在插件进程没有连上 AutoJs6 时 (如被系统的后台限制拦下) 要等满整个请求超时才以 TIMED_OUT 失败的问题 (3-Stove Agent 任务为 5 分钟, 并显示为模型超时); 现在连接与列出模型目录两步各自最多等 20 秒, 超过即失败, 3-Stove Agent 任务显示为模型来源不可用 (原因 PROVIDER_UNREACHABLE) 而不是模型超时 _[`issue #589`](http://issues.autojs6.com/589)_
 * `修复` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 写的选项, 在打包出的应用中与设置相反, 且每保存一次项目配置 (如打包或在项目配置页保存) project.json 中的值就反转一次 (如 "hideLogs": true 变成 false) 的问题; 已被反转的值不会自动改回, 请核对一次, 或改用 logsVisible 等写法 _[`issue #596`](http://issues.autojs6.com/596)_

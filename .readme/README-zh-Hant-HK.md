@@ -278,7 +278,9 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` 日誌頁的 "複製" 在日誌較多時 (如數千條長日誌) 介面卡頓, 在部分設備 (如 Android 9) 上沒有複製任何內容且沒有提示的問題; 現在從最新的日誌往回複製剪貼板能容納的部分 (約 256 KB), 未能全部複製時提示 "已複製最近 N 條日誌 (共 M 條)", 並可改為 "分享" (以文件形式分享全部日誌) 或 "導出為文件"
 * `修復` Android 17 及以上設備開啟主頁抽屜的服務端模式時, 開關立即自行關閉且沒有任何提示的問題 (缺少 "本地網絡" 權限時現在彈出說明, 點擊 "授權" 後按系統提示允許即可開啟; 部分系統將該權限列在 "附近的裝置" 下)
 * `修復` 服務端模式在局域網發現啟動失敗時隨之無法開啟的問題 (現在僅提示一次, 服務端照常監聽)
+* `修復` 服務端模式運行期間設備切換網絡 (如切換到另一個 Wi-Fi) 後, 主頁抽屜中服務端模式一項顯示的地址不隨之更新的問題 (現在切換網絡後亦重新註冊局域網發現, 服務端模式顯示的地址優先取 Wi-Fi 或以太網地址) _[`issue #600`](http://issues.autojs6.com/600)_
 * `修復` 通過 VSCode 插件運行項目時, project.json 未填寫 packageName, versionName 或 versionCode 的項目被判定為無效項目而無法運行的問題
+* `修復` 通過 VSCode 插件運行的腳本結束後 runtime 無法被回收, 日誌隨後提示 "runtime 未被回收" 的問題 (以不同文件運行的腳本各留下一份, 直至 AutoJs6 退出) _[`issue #597`](http://issues.autojs6.com/597)_
 * `修復` 多語言界面部分按鈕, 權限, 日誌及調試文案誤譯, 以及日誌恢復, 服務端模式, 無障礙受限制的設定與插件指引等提示缺少翻譯的問題
 * `修復` 呼叫 AI 插件 (如 3-Stone AI) 的指令碼與 3-Stove Agent 任務, 在插件進程沒有連上 AutoJs6 時 (如被系統的後台限制攔下) 要等滿整個請求超時才以 TIMED_OUT 失敗的問題 (3-Stove Agent 任務為 5 分鐘, 並顯示為模型超時); 現在連接與列出模型目錄兩步各自最多等 20 秒, 超過即失敗, 3-Stove Agent 任務顯示為模型來源不可用 (原因 PROVIDER_UNREACHABLE) 而不是模型超時 _[`issue #589`](http://issues.autojs6.com/589)_
 * `修復` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 寫的選項, 在打包出的應用中與設置相反, 且每保存一次項目配置 (如打包或在項目配置頁保存) project.json 中的值就反轉一次 (如 "hideLogs": true 變成 false) 的問題; 已被反轉的值不會自動改回, 請核對一次, 或改用 logsVisible 等寫法 _[`issue #596`](http://issues.autojs6.com/596)_
