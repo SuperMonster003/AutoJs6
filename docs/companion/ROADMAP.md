@@ -104,6 +104,8 @@
 | T22 | 不提供脚本 API | 与 settings 的 D12 一致, 脚本侧不开放应用伴生包; 导出也暂不开放 | 不可推翻 (另立主题再议) |
 | T23 | 计划器的输入与输出 (P1.4 定稿) | 输入: 清单, `Device` (API 级别, 按优先顺序的 ABI, 当前宿主包名与 versionCode, 本机权限向导提供的条目 id), 已装同名包 `Installed` (versionCode, 是否官方签名), `InstallCapability.silent`, 索引快照 `Index` (按包名的版本列表, 每个版本的 ABI, `minSdk`, `requiresHostVersion`, 大小; 离线为 null), `Choices` ("改用最新版", 同名策略, 取消勾选的插件, 三个部分的开关), 包内文件路径的现状, 已退役包名映射; 输出 `CompanionPlan` (插件步骤的处理与原因, 设置, 权限预选, 文件动作, 宿主说明, 系统确认次数, 所需缓存). 判定顺序见 `pack-format-v1.md` 第 7 节; 内嵌安装包 ABI 不符时取索引同版本, 否则适用的最新版; 下载版本不高于已装版本时改为跳过 | P3.2 结束 |
 | T24 | 只认位于文件末尾的结尾记录 | 安装包本身是 zip, 从后往前找结尾记录签名的 zip 库 (Python `zipfile`, 常见的 Node zip 库) 会把截断的包误读成内层安装包. 读取方, `pack_inspect.py` 与命令行 (P7.2) 都只认恰好位于文件末尾的结尾记录, 条目名用原始字节解码 (Windows 上 Python `zipfile` 会把反斜杠换成 `/`) | P7.2 结束 |
+| T25 | 命令行的退出码 (P7a 定稿) | 0 完成 (`inspect` 结构通过), 1 校验未通过, 2 用法错误, 3 本地文件读写失败, 10 找不到 adb, 11 无设备, 12 设备未授权 USB 调试, 13 设备未就绪 (offline, 无 USB 权限, recovery, bootloader), 14 设备选择 (多台设备未指定 `--serial` / `--all`, 或序列号不存在), 15 其他 adb 失败, 20 官方索引不可达或内容有误, 21 下载失败或与索引不符, 70 内部错误. 定义在命令行仓库 `src/cli/exit-codes.ts` 与 README; `inspect --index` 在索引不可达时仍给出结构结论, 只把退出码设为 20. P7.5 `deploy` 在多台设备上部分失败时的退出码 (例如单独一个 "部分设备失败" 的码) 由 P7.5 补充, 已有的码只增不改 | P7.8 结束 (发布后只增不改) |
+| T26 | 无人值守契约的返回格式 (建议, 交 P6.2 定稿) | `adb shell content call` 只把返回的 Bundle 按 `Bundle[{key=value, ...}]` 打印, 值里含 `, ` 或 `}` 时无法无歧义地拆分, 且 provider 抛异常时 adb 的退出码仍为 0. 建议 provider 把结果 JSON 放在 Bundle 的单个字符串键 (例如 `json`), 命令行只取这个键再解析 JSON; 错误也以 JSON 的结果码返回, 不靠异常. 传入参数不含 `:` (内容工具按 `:` 拆分 `--extra key:type:value`, 值里再含 `:` 的处理未验证, 命令行目前拒绝这类值), 路径用 `Android/data/<包名>/files/companion/inbox/` 下的固定文件名. 命令行的解析器 (`parseContentCall`) 已能处理单层 Bundle 与异常文本 | P6.2 结束 |
 
 ## 4. 红线 (所有阶段必须遵守)
 
@@ -179,7 +181,7 @@
 
 ### 第二期: adb 无人值守入口与 PC 命令行
 
-#### P6 宿主无人值守入口 (批次 5, 与 P7a 并行; 设备: 模拟器 API 24 / 30 / 35, OnePlus OPD2413, Redmi 22120RN86C)
+#### P6 宿主无人值守入口 (批次 5; P7a 已按 Q17 A 提前到批次 2; 设备: 模拟器 API 24 / 30 / 35, OnePlus OPD2413, Redmi 22120RN86C)
 
 - [ ] P6.1 平台行为验证与入口定稿 (T13 的推翻点): 用最小的 provider 骨架实测 (a) `adb shell content call` 时 `Binder.getCallingUid()` 的值, 以及设备上普通应用调用时被拒绝; (b) 全新安装且未启动过的宿主能否被 `content call` 拉起; (c) `adb push` 到 `Android/data/<包名>/files/companion/inbox/` 是否可写, 宿主是否可读. 验收: 证据文档列出每台设备每项的结果; 三项都成立则 T13 定稿, 否则登记待决并给出后备方案.
 - [ ] P6.2 `CompanionPackProvider` 与契约文档 `docs/dev/companion-unattended-contract-v1.md` (附录 G): `info` / `apply` / `status` / `cancel`, 调用方门控 (R2), 参数校验, 任务表 (同一时间只允许一个任务). 验收: 门控与参数校验的单测; 设备测试里普通应用的调用被拒绝, shell 调用 `info` 返回契约版本.
@@ -187,13 +189,18 @@
 - [ ] P6.4 口令文件 (T15, D9, R4): 读取后立即删除; 口令错误, 文件缺失的结果码; 日志与结果里没有口令. 验收: 单测与设备测试; 对 logcat 与结果文档做一次关键字检查.
 - [ ] P6.5 设备检查脚本 `tools/companion/device_unattended_check.py`: 只用 adb 完成 安装宿主与插件 -> 推瘦身包 -> `apply` -> 轮询 -> 核对结果. 验收: 模拟器 API 24 / 35 全部 PASS, 全程设备上零点按.
 
-#### P7a 命令行核心 (批次 5, 与 P6 并行; 新仓库 `D:/idea-projects/AutoJs6-Companion-CLI`, 本地 `git init`, 不推送; 不需要设备)
+#### P7a 命令行核心 (批次 2, 与 P2 / P3a / P3b 并行 (Q17 A); 新仓库 `D:/idea-projects/AutoJs6-Companion-CLI`, 本地 `git init`, 不推送; 不需要设备)
 
-- [ ] P7.1 仓库骨架 (T19): TypeScript, Node >= 22, 包名 `autojs6-companion`, bin 同名, 构建, lint, 单测, CI 配置, LICENSE, AGENTS.md, README 的多语言生成方式沿用 AutoJs6-MCP-Bridge. 验收: `npm test` 与构建通过.
-- [ ] P7.2 包读取与校验库: 读 `pack.json` 与条目, 与宿主相同的结构校验 (用 P1.5 的样本包副本做测试), sha256 校验, APK 签名块 v2 / v3 的证书提取与官方证书比对 (T6). 验收: 样本包的通过 / 失败与宿主 `pack_inspect.py` 一致; 对官方发布的 APK 提取出的证书摘要等于官方值, 对重签名 APK 不等.
-- [ ] P7.3 adb 层: 定位 adb, 列设备, 读设备事实 (ABI, API 级别, 已装包与版本), 安装并解析失败原因 (含 MIUI / HyperOS 的 USB 安装限制提示), 推送, `content call` 的调用与结果解析. 验收: 用录制的 adb 输出做单测; 找不到 adb, 无设备, 未授权设备各有明确的错误与退出码.
-- [ ] P7.4 `inspect` 命令: 摘要表, 校验结果, `--json`, 退出码; 从不打印设置值 (R4). 验收: 对样本包的输出快照测试.
-- [ ] P7.6 官方索引客户端: 按包名 + versionCode + ABI 取发布清单与附件 (地址规则与宿主一致, 含镜像), 本地缓存, sha256 校验, 断点续传; "最新版" 查询. 验收: 用本地假服务器单测; 对真实索引取一个小插件成功.
+- [x] P7.1 仓库骨架 (T19): TypeScript, Node >= 22, 包名 `autojs6-companion`, bin 同名, 构建, lint, 单测, CI 配置, LICENSE, AGENTS.md, README 的多语言生成方式沿用 AutoJs6-MCP-Bridge. 验收: `npm test` 与构建通过.
+  - 证据 (E1, 2026-11-15, 命令行仓库 53ae6ef): 包 `autojs6-companion` 1.0.0 (Q16 A), bin 同名, `engines` node >= 22, 没有运行时依赖; Node 24.15.0 上 `npm run build` (tsc), `npm run lint` (tsc --noEmit + ESLint / typescript-eslint) 与 `npm test` (7 个测试文件 99 个用例) 全部通过. CI `.github/workflows/ci.yml`: 文档检查 + Ubuntu / Windows 上 Node 22 / 24 / 26 的 lint, test, pack:check. LICENSE MPL-2.0. README 与 changelog 由 `.python/generate_markdown.py` 从 `.readme/` / `.changelog/` 的 10 种语言 JSON 生成 (与 AutoJs6-MCP-Bridge 同一套, `--check` 通过, 校验器单测 15 个通过). AGENTS.md (与 `CLAUDE.md`) 按 Bridge 惯例只在本地, 由 `.gitignore` 排除. `npm run pack:check` 69 个文件, 104.8 kB.
+- [x] P7.2 包读取与校验库: 读 `pack.json` 与条目, 与宿主相同的结构校验 (用 P1.5 的样本包副本做测试), sha256 校验, APK 签名块 v2 / v3 的证书提取与官方证书比对 (T6). 验收: 样本包的通过 / 失败与宿主 `pack_inspect.py` 一致; 对官方发布的 APK 提取出的证书摘要等于官方值, 对重签名 APK 不等.
+  - 证据 (E1, 2026-11-15, 命令行仓库 53ae6ef): `src/pack/` 移植 `pack_inspect.py` 与 `tools/settings/archive_inspect.py` (Q17 A: 读包与校验集中在这一个模块), zip 读取按 T24 只认文件末尾的结尾记录, 条目从 0 字节起连续, 名字按原始字节严格 UTF-8 解码. 样本副本取自宿主 8d0c9a19e 的 `tools/companion/samples/` (`npm run samples:sync` 复制并记录 `pack_inspect.py --json` 结果, `samples:check` 25 个文件一致): `samples.test.mjs` 26 个用例, 24 个样本的结论与 `pack_inspect.py` 逐个一致 (3 个通过, 其中 1 个 `NEWER_FORMAT` 警告; 21 个失败, 问题代码序列相同, 含 `bad-truncated` 的 `TRUNCATED`), zip 层以外的问题文字逐字相同; `format.test.mjs` 12 个 (清单编码与规范示例逐字节一致, T24 的截断 / 追加数据 / 注释 / 非 UTF-8 / 反斜杠, 数据描述符, CRC 与 deflate 损坏); `signing.test.mjs` 5 个 (v2, v3 优先, 无 v2 / v3 块与畸形块为 `unverifiable`); `extract.test.mjs` 4 个 (导出条目的大小与 sha256 校验, 写出的瘦身包 (T16) 复查通过; 同一个瘦身包另用 `pack_inspect.py` 复查为 PASS). 联网检查 `npm run test:online` (`scripts/online-check.mjs`): 官方索引的 Pinyin4j 1.4.0 证书摘要等于官方值 `31a681fc...c213` (v2), 用临时 keystore 经 apksigner 37.0.0 重签名后为 `3f7298ba...` (v3), 判定 `unofficial`.
+- [x] P7.3 adb 层: 定位 adb, 列设备, 读设备事实 (ABI, API 级别, 已装包与版本), 安装并解析失败原因 (含 MIUI / HyperOS 的 USB 安装限制提示), 推送, `content call` 的调用与结果解析. 验收: 用录制的 adb 输出做单测; 找不到 adb, 无设备, 未授权设备各有明确的错误与退出码.
+  - 证据 (E1, 2026-11-15, 命令行仓库 53ae6ef): `adb.test.mjs` 12 个用例, 输入是 `test/fixtures/adb/` 的 31 个文件 (2026-11-15 在五台真机与一个模拟器上只读录制: `adb devices -l`, `getprop`, `pm list packages --show-versioncode`, `dumpsys package`, `pm path`, `content call`; 状态与安装失败等无法按需产生的输出按 adb 与 Android 的原文构造, 来源表在其 README). 找不到 adb / 无设备 / 未授权 / 未就绪 / 多设备未指定分别为退出码 10 / 11 / 12 / 13 / 14 (T25), 错误文字附处理提示; ROM 识别 HyperOS / MIUI / ColorOS 等, 安装失败 `INSTALL_FAILED_USER_RESTRICTED` 在 MIUI / HyperOS 上提示开启 "USB 安装"; 已装 APK 的签名经 `exec-out` 分段读取签名块 (OnePlus OPD2413 上只读实测约 1.9 s, 官方插件得到官方摘要, `com.android.shell` 不是). 真机 `content call` 出错时退出码仍为 0, 只能解析输出 (见 T26).
+- [x] P7.4 `inspect` 命令: 摘要表, 校验结果, `--json`, 退出码; 从不打印设置值 (R4). 验收: 对样本包的输出快照测试.
+  - 证据 (E1, 2026-11-15, 命令行仓库 53ae6ef): `inspect.test.mjs` 27 个用例: 24 个样本的文本与 `--json` 快照 (`test/fixtures/inspect/` 48 个文件), 退出码 0 / 1 / 2 / 3; R4 用例把含秘密字符串的设置值写进分类与插件设置后检查文本与 JSON 输出都不含这些值. `--index` (与官方索引比对最新版本, 不在索引中的插件, 已退役包名的替代包名, Q18 A) 由 `extract.test.mjs` 覆盖, 索引不可达时结构结论不变, 退出码 20. 命令行输出用英语 (附录 C Q19, 已先行).
+- [x] P7.6 官方索引客户端: 按包名 + versionCode + ABI 取发布清单与附件 (地址规则与宿主一致, 含镜像), 本地缓存, sha256 校验, 断点续传; "最新版" 查询. 验收: 用本地假服务器单测; 对真实索引取一个小插件成功.
+  - 证据 (E1, 2026-11-15, 命令行仓库 53ae6ef): `index-client.test.mjs` 13 个用例 (本地假服务器): 三个镜像 (raw.githubusercontent.com, cdn / fastly.jsdelivr.net) 的地址与宿主一致, 整个主机失败时降到最后, 发布清单永久缓存, 聚合索引与退役名单缓存 1 小时并在断网时用旧副本; 下载按 sha256 存放, `Range` + `If-Range` 续传且比对 ETag (GitHub 不理会 `If-Range`), 416 与续传后摘要不符各重下一次, 503 重试, 摘要或大小不符的文件不保留, 取消后保留分段供下次续传. 联网检查 `npm run test:online`: 真实索引解析 Pinyin4j 最新版 1.4.0 (40, universal, 786779 字节), 中途取消后第二次调用续传成功 (`resumed=true`), 大小与 sha256 等于索引值, 未经任何镜像降级.
 
 #### P7b 部署命令与发布准备 (批次 6, 依赖 P6 / P7a; 设备: 模拟器 API 24 / 35)
 
@@ -292,6 +299,7 @@
 | Q16 | 命令行首发版本号 | A 1.0.0, 与宿主第二期入口同时发布 (推荐); B 先发 0.x 预览 | P7.8 | 只改版本号与 README | 已决 (2026-11-15, 维护者选 A): 命令行首发 1.0.0, 与宿主第二期入口同时发布, 不做 0.x 预发布 |
 | Q17 | 命令行核心 P7a (P7.1 - P7.4, P7.6) 的分配时机 | A 提前到与批次 2 并行 (推荐; 只依赖 P1 的格式文档与样本包, 新仓库, 不占设备与宿主构建); B 按原顺序放在批次 5 与 P6 并行 | 批次 2 的卡片数, P7.2 / P7.4 | 无代码返工; 选 A 时若第一期实现中改了包格式, P7.2 / P7.4 要跟着改 | 已决 (2026-11-15, 维护者选 A): 命令行核心 P7a = P7.1 - P7.4, P7.6 提前到与批次 2 并行; 接受的风险是第一期实现中若改了包格式, P7.2 / P7.4 要跟着改 |
 | Q18 | 伴生包里出现已退役的包名 (索引 `retired-packages.json`, 例如 opencc -> three.hanzi.cc) 时计划器怎么处理 | A 照常计划 (内嵌的照装, 仅清单的从索引下载, 索引已无则 "取不到"), 只在该插件上附替代包名的提示, 用户可在选择页自行取消 (推荐, 已先行, P1.4); B 默认不勾选 (计 "用户取消"), 用户可勾回; C 一律不装, 列为不适用并提示替代包名 | P1.4 计划器, P3.2 选择页文案, P7.5 `deploy` 的同一判定 | B / C: 计划器约 10 行与 2 个用例, 选择页文案随 P3.2 一起写 | 已决 (2026-11-15, 维护者选 A): 保持现状, 已退役包名照常计划, 只附替代包名提示 (P1.4 已实施) |
+| Q19 | 命令行 (`autojs6-companion`) 的输出语言 | A 只用英语 (推荐, 已先行, P7a; 与 AutoJs6-MCP-Bridge 一致, 错误文字便于搜索与在 issue 里引用, 脚本按退出码与 `--json` 判断不受影响); B 按系统语言输出 10 种语言 (文本输出与错误提示走资源文件, `--json` 的字段名仍为英语) | P7.4 `inspect`, P7.5 `deploy` 的汇总表与提示, P7.8 README | B: 约 80 条消息 x 10 种语言, 加语言检测与资源加载, 快照测试按语言重做; 在 P7.8 之前改选不影响发布 | 已按推荐先行待确认 (companion-p7a-cli-core) |
 
 维护者待办 (操作类, 不出题):
 
@@ -299,7 +307,7 @@
 - P9.5 之后 VSCode 扩展的上架.
 - 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权.
 
-新编号从 Q19 / T25 起.
+新编号从 Q20 / T27 起.
 
 ## 附录 D 设备矩阵与验收清单 (D16)
 
@@ -356,7 +364,7 @@
 | 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查) |
 | 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件, P3.5 新增入口 `install`), 同目录 `PluginInstallSource.kt` (来源, 目标, 结果) 与 `PluginInstallSteps.kt` (本地来源的取得与校验, 缓存需求); 官方证书校验在 `core/plugin/center/PluginPackageVerifier.kt`; 单测 `app/src/test/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallStepsTest.kt` |
 | 权限向导预选 | `app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardDialog.kt` (P3.4 参数 `preselectedIds`), `ui/wizard/WizardSelectionPolicy.kt` (`preselectionProfile`), `ui/wizard/WizardProfileController.kt` (临时条目的标签) |
-| PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库) |
+| PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库, 本地 `master`, 无远程; P7a 已建: `src/pack/` 读包与校验 (`zip.ts`, `manifest.ts`, `settings-archive.ts`, `inspector.ts`, `writer.ts`), `src/apk/signing.ts`, `src/adb/`, `src/index-client/` (`index-client.ts`, `download.ts`, `abi.ts`), `src/cli/` (`main.ts`, `inspect.ts`, `exit-codes.ts`); 测试 `test/*.test.mjs`, 样本副本 `test/fixtures/samples/` (`scripts/sync-samples.mjs`), 录制的 adb 输出 `test/fixtures/adb/`, 联网检查 `scripts/online-check.mjs`) |
 | VSCode 集成 | `D:/idea-projects/AutoJs6-VSCode-Extension/src/` |
 
 ## 附录 G 无人值守契约草案与权限预授对照 (P6.2 / P8.2 定稿)
