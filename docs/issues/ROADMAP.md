@@ -29,6 +29,7 @@
 | P8 正则兜底补齐顶层别名与 `build` 规范键, 匹配前剔除三段 (D9 / D10 / D11) | 正则兜底识别顶层缺的 18 个别名 (其中 5 个通用词只认顶层键) 与 `build` 段的规范键 `id`, `number`, `time` (只在 `build` / `buildInfo` 段内), 匹配前剔除 `node`, `bun`, `agent` 三段; 同一输入经兜底与 Gson 读取的结果一致 | P8.1-P8.4 勾选, 新增用例修前红修后绿, 原 124 例与 (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11; 2026-11-13 完成) |
 | P9 正则兜底保留段名原写法, 还原转义, 接受单引号 (D13 / D14 / D15) | 兜底读取用 `launch` / `buildInfo` 等写的段, 保存时保留原写法; 兜底读出的字符串与列表项按 JSON 规则反转义; 扫描器把单引号当作字符串, 兜底也接受单引号写的键与值; 同一输入经兜底与 Gson 读取与写回的结果一致 | P9.1-P9.4 勾选, 新增用例修前红修后绿, 原 177 例中只有写明原因的用例改变预期, (c) (d) 输出不变, 约 1 MB 输入的耗时, changelog 10 语言, 文档站与离线文档同步 | 宿主, 文档站, 离线文档插件 | 1 (issues-q9q11, 续 P8; 2026-11-13 完成) |
 | P13 较早条目的调查与回复草稿 (第二期, 只读调查) | 宿主 #581, #574, #566 / #568, #580 / #422, #592, #588, MCP Server #1, VSCode 扩展 #37, 文档站 #14 逐条给出结论, 证据与回复草稿; 要改代码的登记待决, 本阶段不改产品代码 | P13.1-P13.6 勾选, 调研笔记 research-02 写成, 11 份回复草稿, 待决 Q46-Q51 登记 | 只读宿主与关联仓库, 本文; 设备: 临时 AVD (API 33) | 1 (issues-triage, 2026-11-15 完成) |
+| P14 issue #575 RapidOCR JNI 结果转换的局部引用 (第二期) | 核实两个 Rapid OCR 插件 (v3 / v6) 结果转换在各 Android 版本上的局部引用影响, 修复 (已在插件 1.0.4 修复, 本期只核实与取证), 审计其他 OCR 插件, 回复草稿 | P14.1-P14.5 勾选, API 24 修前第 36 块溢出 / 修后 20000 块不溢出, 修前修后结果一致, 端到端 180 块, 附录 B.12 | 插件 `AutoJs6-Plugin-Rapid-OCR-PP-OCRv3` / `-v6` (本期无代码改动) | 1 (issues-rapidocr; 2026-11-15 完成) |
 | P16 3-Stone AI #1 在线服务自定义请求头的设计 (第二期, 只读调研) | 核实 OpenCode Go 的会话头要求与其他网关的同类需求, 读清插件现状, 写出设计与 10 项选择题, 起草 issue 回复; 实现交 3-stone 主题新一期 | P16.1-P16.4 勾选, 设计笔记 research-03 写成, 待决 Q65-Q74 登记 | 只读 `../AutoJs6-Plugin-Three-Stone-AI`, 本文 | 1 (issues-stone-headers, 2026-11-15 完成) |
 
 依赖: P1 -> P2 -> P4 在同一个宿主会话里顺序做 (都改 `ProjectConfig` 周边与 changelog, 分开会互相等待). P3.1-P3.3 只读宿主源码, 与宿主会话并行; P3.4 在 P1 / P2 落地后核对措辞. P5 / P6 (批次 2, issues-q6q7) 在同一会话做: 先 P6 (只改 `ProjectConfig.java` 与往返测试), 再 P5 (打包应用的启动器, 文档与 changelog), 共用一次隔离克隆构建与设备时段. P8 (批次 4, issues-q9q11) 只改正则兜底, 它的测试与文档, 不依赖 P7. P9 (issues-q9q11 续做) 在 P8 的扫描器与测试类上改, 只依赖 P8.
@@ -130,6 +131,9 @@
 | T29 | P9 的测试仍放 `ProjectConfigFallbackCoverageTest`: 新增 j (D13), k (D14), l (D15), m (组合) 四组与性能组 2 例; 这四组的校验是全部关键字段与 Gson 相同, 加写回结构相同 (两条路径的 `toJson(true)` 递归按键排序后比较, 因为改名的键移到对象末尾, 多个键改名时键序可能不同), j 组与含段名别名的 m 组另断言顶层保留原段名. h 组的 `holderOf` 收紧为按原段名取 (此前兜底写回 `build` 时退而取 `build`). 驱动加 j / k / l / m 组与 `--expect p9-red` | P9.1 实现时 |
 | T50 | P13 的打包对照不经界面: 6.8.0 由宿主脚本调用 `RemoteApkBuildClient.buildBlocking` (`@JvmStatic`, 与 issue594 的生产者同一入口), 6.7.0 照 `BuildActivity.callApkBuilder` 直接调 `ApkBuilder`; 宿主与插件一律用 GitHub 发布版, 在本会话新建的临时 AVD 上做, 不动维护者的真机. 脚本与结果留在本主题共享笔记目录 (看板头部) 的 `issues-triage-probes/`, 供后续修复卡片复用 | 后续卡片需要真机或 ColorOS 实测时 |
 | T51 | P13 的回复草稿按卡片放本主题共享笔记目录 (`AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_0497c609-.../`, 看板头部), 与 P14 / P16 / P17 的草稿同处. 该目录 2026-11-15 14:30 由 issues-stone-headers 重新建立, 第一期的 `issue-594-reply.md`, `issue-596-reply.md` 与 `docs-flow.md` 已不在其中, 本机其他位置也没有找到 | 调度会话另定目录时 |
+| T65 | #575 的问题在两个插件仓库已于 2026-09-15 修复 (v3 `f43de3d`, v6 `aef1f8c`, "fix(jni): bound local references and release UTF-8 conversion resources"): `OcrResultUtils.cpp` 的全部局部引用经 `include/JniUtils.h` 的 RAII `ocr::jni::LocalRef` 管理 (析构时 `DeleteLocalRef`, 异常路径也释放), ArrayList / Point / TextBlock 三个类与构造方法, `add` 每次转换只查一次 (`initJavaTypes`, 不做全局引用以免延长类加载器的生命周期), 返回给 Java 的结果经 `release()` 交给调用方. 调研笔记的 "0 处 `DeleteLocalRef`" 只 grep 了 `OcrResultUtils.cpp`, 释放在头文件里. 因此 P14.2 不再改代码, 验收改为对现行代码 (v3 `617d1c7` / v6 `e4bd546`, 均与 origin/master 同步) 取证. 修复首次公开于 1.0.5 (2026-09-20, GitHub Release 与官方索引 versionCode v3 30 / v6 32); 更新日志把它记在未单独发布的 v1.0.4 下, 已引用 `issue #575` | P14.1 核实时 |
+| T66 | P14.4 不备补丁版本, 不改版本号与 changelog: 没有可发的代码改动, 1.0.4 条目已写明 Android 7.x 与 `issue #575`. 卡片的 "是否现在发布" 不再适用, 改由 Q60 请维护者确认 | P14.4 |
+| T67 | 取证分三层: (1) scratchpad 临时探针 (不入库): 用真实 `JNIEnv` (不经代理) 驱动 v1.0.0 与 HEAD 的 `OcrResultUtils.cpp` (只编这一个文件与探针; 修前代码的 ONNX Runtime 头文件路径用 shim 补齐), `ramp` 逐块增加到溢出, `digest` 对结果的全部字段 (OcrResult 4 个字段, 每块的文本, 4 点坐标, boxScore, angleIndex, angleScore, angleTime, charScores, crnnTime, blockTime) 求 FNV-1a 64 比较修前修后, `capacity` 用 `NewLocalRef` 探各版本的表上限; (2) 仓库自带 `tools/jni/run_jni_tests.py` (CheckJNI 下代理计数并注入失败); (3) 宿主 6.8.0 发布包 + 插件 1.0.6 发布包经 `ocr.rapid.detect` 端到端. 设备只用只读 AVD (API 24 / 25 / 27 / 35), 不占真机 | P14.1 / P14.2 |
 | T70 | P16 (3-Stone AI #1) 请求头的限额与校验: 每个服务最多 16 条; 名称 1 - 64 字节, 只允许 RFC 9110 token 字符, 不区分大小写唯一; 值 1 - 1024 字节, 只允许 0x20 - 0x7E (去首尾空白, OkHttp 也拒绝非 ASCII 值), 禁止 CR / LF / NUL; 全部自定义头合计不超过 8 KiB. 依据: OpenCode Go 接受 1024 字符的值 (research-03 2.2). 供 3-stone 新一期使用 | 3-stone 新一期写 codec 之前 |
 | T71 | P16 profile schema 6 按需写: 没有服务用自定义头时仍写 schema 5 (降级到 1.7.0 照常读; 现有严格编码遇未知键整份拒绝, research-03 1.2), 有则写 schema 6, `headers` 键只出现在有请求头的服务上 | 同上 |
 | T72 | P16 保密值存储: 一个服务的全部保密值合成一条 Android Keystore 加密记录, 记录 ID `<profileId>.headers` (现有 ID 格式允许, 存储层不改); 删除服务, 复制, 导入, 改提供方或主机时与 API Key 同步清除; "清除 API Key" 不动请求头 | 3-stone 新一期实现 registry 之前 |
@@ -345,6 +349,16 @@
 - [x] P13.4 宿主 #580 / #422 (不支持 while 循环). 结果: #422 已由报告者查到原因 (自己的 `engines...forceStop()` 停掉了其他脚本), 不是缺陷; #580 无复现信息, 可能与 6.8.0 修复的循环体内 `const` 每轮不重新赋值 (`c814fb743`) 有关. 回复草稿 `issue-422-reply.md` (关闭), `issue-580-reply.md` (追问); 待决 Q50.
 - [x] P13.5 其他仓库与宿主 #592 / #588. 结果: MCP Server #1 (6.8.0 已发布, 插件 1.3.0 要求 6.8.0) 与 VSCode 扩展 #37 (扩展 1.1.0 的 `autojs6.save.keepRelativePath` + 宿主 6.8.0 `saveFile` 建父目录, 扩展 changelog 已引用 #37) 可以回复并关闭; 宿主 #592 是环境原因, 致谢关闭, 文档说明见 Q49; 宿主 #588 与 3-Stone AI 1.6.0 修复的 "表单下滑收起并丢失已填内容" 吻合, 请其更新到 1.7.0; 文档站 #14 信息不足, 追问并请其到宿主仓库提 issue (Q51). 没有发现缺功能. 回复草稿 `mcp-server-issue-1-reply.md` (中英), `vscode-issue-37-reply.md`, `issue-592-reply.md`, `issue-588-reply.md`, `docs-issue-14-reply.md`.
 - [x] P13.6 汇总. 结果: research-02 写成 (结论一览, 每条的证据与未确认项), 11 份回复草稿, 本节, 第 0 节一行, 第 3 节 T50 / T51, 附录 C (Q46 - Q51) 与附录 D 回填; 待决都未先行 (本阶段不改代码). 探针脚本与结果 JSON 在本主题共享笔记目录的 `issues-triage-probes/`.
+
+### P14 issue #575 RapidOCR JNI 结果转换的局部引用 (第二期; T65-T67; 插件 `../AutoJs6-Plugin-Rapid-OCR-PP-OCRv3` 与 `../AutoJs6-Plugin-Rapid-OCR-PP-OCRv6`; 只读 AVD API 24 / 25 / 27 / 35)
+
+结论: 问题属实 (修前 Android 7.x 在约 36 个文本块时进程中止), 但两个插件仓库已于 2026-09-15 修复 (T65), 本期没有代码改动, 也不出版本 (T66, Q60). 证据见 B.12.
+
+- [x] P14.1 核实与复现. 修前 (插件 v1.0.0; 宿主 6.8.0 之前内置的 `libs/rapidocr`, 例如 issue 引用的 `ed3eb10e88`, 逻辑相同, 只少了异常检查) 每个文本块留下 14 个局部引用: `newJBoxPoint` 的 FindClass ArrayList 与列表 2 个, 每点 FindClass Point 与点对象 2 个 (4 点共 8 个); `getTextBlock` 的文本, 置信度数组, FindClass TextBlock 与文本块对象 4 个; 循环里每点 / 每块都重复 `FindClass` / `GetMethodID`. 现行代码没有未释放的局部引用 (T65); 同目录其他 JNI 代码 (`main.cpp`, `BitmapUtils.cpp`, `OcrUtils.cpp`, `OcrLite.cpp`, `JniUtils.h`) 的循环里不创建局部引用, `BitmapUtils.cpp` 4 处 catch 内的 `FindClass` 未释放, 但每次调用至多 1 个且不在循环里, 不影响. 实测表上限: API 24 / 25 为 512 (溢出即 SIGABRT), API 27 为 8388608, API 35 为 33554432 (Android 8.0 起可扩容); 修前代码在 API 24 / 25 的第 36 块中止, 在 API 27 / 35 上 20000 块 (约 28 万个引用) 也不溢出, 只是占用增长. 插件 minSdk 24 (`version.properties` 的 `MIN_SDK_VERSION`). (issues-rapidocr, 2026-11-15)
+- [x] P14.2 修复与验收. 不改代码 (T65). 验收: 同一输入的结果摘要修前修后逐字节一致 (API 24 上 1 / 10 / 35 块, API 27 上 1 - 5000 块, API 35 上 100 - 20000 块); 现行代码在 API 24 / 25 / 27 / 35 上 20000 块不溢出; 端到端 API 24 + 宿主 6.8.0 + 插件 1.0.6 发布包识别 180 个文本块 (v3 / v6 各 180 / 180) 正常; 两个仓库的 `tools/jni` 测试在 API 24 (x86), 25 / 35 (x86_64) 都通过, 峰值 9 个引用; `prepush_check.py --no-gradle` 两个仓库都是 5 / 5. (同上)
+- [x] P14.3 审计其他 OCR 插件. 只有 Paddle-Lite 版 (`AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite`) 有自写 JNI: `forward` 把全部结果序列化为一个 `float[]` 返回, 引用数与文本块数无关, 初始化路径的临时引用已于 2026-09-15 修复 (`60cb756`), 无同类问题. Paddle v3 (ONNX Runtime 版 2.0.0), v4, v5, v6 与 ML Kit OCR 没有自写 JNI 代码 (结果在 Kotlin 中组装, 原生部分只有 OpenCV / ONNX Runtime 的官方 Java 绑定). 无需修复, 不登记 "是否一并修"; 非 OCR 的 10 个带自写 JNI 的插件是否做同类审计登记为 Q61. (同上)
+- [x] P14.4 版本与 changelog: 不适用 (T66, Q60). 两个仓库的 HEAD 与 origin/master 同步, 本期无本地提交; 已公开的 1.0.5 / 1.0.6 都含修复. (同上)
+- [x] P14.5 回复草稿 `issue-575-reply.md` (第二期共享笔记目录 `C:/Users/wu2du/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_0497c609-cfc6-4890-a7ce-1304adda2870/`): 结论, 各 Android 版本的影响, 修复做法与所在版本 (1.0.5 起), 验证. (同上)
 
 ### P16 3-Stone AI issue #1 在线服务自定义请求头: 调研与设计 (第二期; T70-T74; 只读插件仓库, 不写代码)
 
@@ -569,6 +583,36 @@ P7 Q8 其余缺权限入口 (issues-q8, 2026-11-12). 构建: 隔离克隆 `E:/.c
 
 JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuardTest` 9 / 9. 摘要输出在调度会话共享笔记目录的 `issues-q8-evidence/`.
 
+### B.12 #575 局部引用实测 (P14)
+
+环境: 只读 AVD (`-read-only -no-snapshot`, 关机即丢弃改动) AVD_API_24 (x86), AVD_API_25 (x86_64), AVD_API_27 (x86), AVD_API_35_16K (x86_64); NDK 28.2.13676358. 探针与驱动在本会话 scratchpad (已删, T67). 修前 = 插件 v1.0.0 的 `libs/rapidocr/src/main/cpp`; 修后 = v3 HEAD `617d1c7` (v6 `e4bd546` 的 `OcrResultUtils.cpp` / `JniUtils.h` / `OcrResultUtils.h` 与之逐字节相同).
+
+表上限 (`NewLocalRef` 填充到中止, 括号内为 logcat 原文):
+
+| API | 上限 | 说明 |
+| --- | --- | --- |
+| 24 (7.0) | 512 | 填 500 正常, 510 中止 (`local reference table overflow (max=512)`, exit 134) |
+| 25 (7.1) | 512 | 同上 |
+| 27 (8.1) | 8388608 | 8388000 正常, 8400000 中止 (`max=8388608`) |
+| 35 (15) | 33554432 | 33000000 正常, 40000000 中止 (`max=33554432`) |
+
+修前转换代码 (每块 4 点):
+
+| API | 结果 |
+| --- | --- |
+| 24 | 逐块增加: 35 块正常, 第 36 块中止 (`max=512`, exit 134) |
+| 25 | 同上 |
+| 27 | 逐块增加到 60 块正常; 1 / 35 / 36 / 100 / 1000 / 5000 块正常 |
+| 35 | 逐块增加到 60 块正常; 100 / 5000 / 20000 块正常 |
+
+修前修后一致 (结果全部字段的 FNV-1a 64): 1 块 `f8cac76a134d3883`, 35 块 `59f8c695a57f05ab`, 36 块 `64c0330a6512c9e0`, 100 块 `616f7d49ad2852d4`, 1000 块 `1cb2fa19ddefa88e`, 5000 块 `594b64f42478e9be`, 20000 块 `cdae8a14cf66cbf2`. 修前在每个能跑完的 API 上与修后相同; 修后在 API 24 / 25 / 27 / 35 上都相同, 20000 块都不溢出.
+
+仓库自带测试 (`py -I tools/jni/run_jni_tests.py --serial <AVD> --sdk E:/.android/sdk --jdk E:/.java/jdk-21.0.12.1`, CheckJNI): v3 与 v6 在 API 24 (x86), 25 (x86_64), 35 (x86_64) 上都是 `PASS UTF-8 conversion; injected failure paths=6` 与 `PASS result conversion; injected failure paths=39`. 计数 [峰值, 残留, FindClass 次数, 操作数, 违规, 钉住数组]: 0 块 [7, 1, 4, 12, 0, 0], 1 块 [9, 1, 4, 25, 0, 0], 100 块 [9, 1, 4, 1362, 0, 0], 5000 块 [9, 1, 4, 67512, 0, 0]. 报告在各仓库 `build/reports/jni/<ABI>/api-N.log` (构建目录, 不入库).
+
+端到端: AVD_API_24 只读实例装宿主 6.8.0 发布包 x86 (versionCode 6640, 宿主 `app/app/releases/autojs6-v6.8.0-x86-ed6b451c.apk`) 与两个插件的 1.0.6 发布包 x86 (v3 49, v6 56), 经 `RunIntentActivity` 运行脚本: 1200x2680 白底, 60 行 x 3 列 "Item NNN" (字号 30), `ocr.rapid.detect(image, {variant})`. v3 识别 180 / 180 块 (16.0 s), v6 180 / 180 块 (17.5 s), 全部有边界且文本匹配, logcat 无 `table overflow`, crash 缓冲区无记录. 按修前每块 14 个引用计, 180 块约 2520 个, 是 API 24 上限的 5 倍.
+
+发布时间线: 插件 1.0.0 (2026-07-17, 修前, GitHub Release 与官方索引), 1.0.4 (未单独发布, 更新日志记录修复), 1.0.5 (2026-09-20, 首个含修复的公开版本, 官方索引 v3 30 / v6 32), 1.0.6 (2026-11-04, 索引 49 / 56). 宿主 6.8.0 (2026-11-03) 起不再内置 RapidOCR.
+
 ## 附录 C 待决事项
 
 格式: `| 编号 | 问题与选项 (标出推荐项与是否已先行) | 影响条目 | 改选的返工量 | 状态 |`. 立项时的 Q1-Q5 已全部拍板 (附录 A); 子会话从 Q6 起登记新事项: 不阻塞的按推荐项先行并标明, 阻塞的停下来用选择题问维护者; 不自行采用默认值.
@@ -595,6 +639,8 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | Q49 | #592 是否在文档站加说明: 第三方启动管理 / 冻结工具 (Shizuku Next "禁止启动", 绿色守护, 冰箱, 小黑屋等) 让前台服务 10 s 内未调用 `startForeground`, 系统抛 `ForegroundServiceDidNotStartInTimeException`, 应用层拦不住 (P13.5). 选项: A `api/qa.md` 加一条原因与处理 (加入例外), 文档站 changelog 10 种语言, 同步离线文档插件, 约 1 小时 (推荐, 未先行); B 只回复并关闭 | P13.5 | B -> A 随时可补 | 需拍板 |
 | Q50 | #580 / #422 的关闭方式 (P13.4). 选项: A #422 回复结论后关闭; #580 追问并提示 6.8.0 的 `const` 修复, 14 天无回复按 #422 的重复关闭 (推荐, 未先行); B 两条现在都关闭, #580 标为 #422 的重复 | P13.4 | 只影响回复措辞 | 需拍板 |
 | Q51 | 文档站 #14 (运行一段时间后被关闭, 信息不足, 属宿主问题) (P13.5). 选项: A 回复追问与排查建议, 请其到宿主仓库提 issue, 14 天无回复关闭 (推荐, 未先行); B 维护者先 `gh issue transfer` 到宿主仓库再回复 | P13.5 | 只影响回复与 issue 位置 | 需拍板 |
+| Q60 | #575 已在插件 1.0.4 修复并随 1.0.5 公开 (T65), 卡片原定的 "修复两个仓库 + 各备一个补丁版本" 还做不做. 选项: A 保持现状: 不改代码不出版本, issue 用回复草稿说明修复所在版本 (推荐, 已先行) / B 不出版本, 但把本期 API 24 的溢出复现 (修前第 36 块中止) 并入两个仓库 `tools/jni` 的 baseline 模式 (现只许 Android 8+; 改为在 Android 7.x 上期望中止并核对 `max=512`), 只本地提交 / C 仍各出一个补丁版本 1.0.7 (无代码改动, 只为在 changelog 再写一次 #575) | P14.2 / P14.4 | B 约 40 行 x 2 仓库 + API 24 复跑, 约 0.5 小时; C 版本号, 10 语言 changelog, 生成与发布流程约 1 小时, 另需维护者发布 | 待决 (已按 A 先行) |
+| Q61 | 非 OCR 的 10 个带自写 JNI 代码的插件 (ImGui, Image-Quantization, Lua-Runtime, MediaInfo, NodeJs-Runtime (4 个文件), QuickJS-Runtime, R8-Compiler, Three-Hanzi-CC, TypeScript-Engine, Yolo-NCNN) 是否做同类审计. 粗扫 "循环体内直接创建局部引用且无释放" 为 0 处, 但粗扫看不到经辅助函数间接创建的情况 (修前的 Rapid 代码用同一粗扫也是 0 处), 结论要逐个读码. 选项: A 另发一张只读审计卡, 格式同 P14.3, 有问题再出题 (推荐, 未先行: 需调度会话发卡) / B 不做 | 新卡片 | A 约 1 个只读会话 | 待决 |
 | Q65 | 3-Stone AI 服务上的请求头做成什么形态 (P16, research-03 (a)). 选项: A 有序列表, 每条选 固定值 / 保密值 / 每个对话自动生成, 每个服务最多 16 条 (推荐, 未先行); B issue 原案: 名称到值的映射 (只有固定值), 另把 OpenCode 会话头做成内置特例; C 一个多行文本框, 每行 `名称: 值`, 用占位符表示自动生成 | 3-stone 新一期的数据模型, codec, 界面, 导入导出 | 实现前改选无返工; 实现后 A 改 B 约 0.5 天, 改 C 约 1 天 | 待决 (2026-11-15 issues-stone-headers 登记) |
 | Q66 | 自定义头与插件自己发送的头同名时怎么办 (research-03 (a)). 选项: A 一律不允许, 保存时报错并写明 "由插件发送", 名单约 20 个 (含 Authorization, x-api-key, x-goog-api-key, Content-Type, User-Agent, anthropic-version / anthropic-beta) (推荐, 未先行); B 同 A, 但允许改 User-Agent, anthropic-beta 与插件的值合并; C 自定义的覆盖内置的 (现有 fixedHeaders 的行为) | 校验, 导入, 测试 | 约 0.2 - 0.3 天 | 待决 |
 | Q67 | 请求头的值要不要按密钥对待 (research-03 (b)). 选项: A 每条可选 "保密" (名称含 auth / key / token / secret 时默认选中): 保密值加密存储, 只显示 "已设置", 错误详情脱敏, 导出不带值, 导入后重填; 固定值明文并随导出带出 (推荐, 未先行); B 所有值都按密钥 (全部加密, 全部不导出); C 所有值都按普通配置 (明文, 随导出带出) | 存储, 导入导出, 复制, 脱敏, 界面 | A 改 B 约 0.3 天; 改 C 约 0.5 天 | 待决 |
@@ -657,3 +703,6 @@ JVM (克隆): `ForegroundServicePermissionGuardTest` 9 / 9, `StaticReferenceGuar
 | `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/ProjectConfigFallbackCoverageTest.kt` | 正则兜底与 Gson 的对照: 顶层 18 个别名, `build` 段规范键, 段的反例, 约 1 MB 的输入与耗时 (新增, T24, 53 例); P9 加 j / k / l / m 四组与性能组 2 例, 共 98 例 (T29) | P8.1 / P8.2 / P9.1 / P9.2 |
 | `../.claude/boards/notes/issues/research-02-older-items.md` (不在仓库内) | P13 较早条目的调查: 结论一览, 每条的证据 (文件与行号), 实验数据, 未确认项, Q46 - Q51 | P13 |
 | `../.claude/boards/notes/issues/research-03-stone-ai-custom-headers.md` (不在仓库内) | 3-Stone AI #1 的调研与设计笔记: 现状证据, OpenCode Go 实测, 各分叉选项与工作量, Q65 - Q74 | P16 |
+| `../AutoJs6-Plugin-Rapid-OCR-PP-OCRv3/libs/rapidocr/src/main/cpp/src/OcrResultUtils.cpp`, `include/JniUtils.h` (v6 同路径) | Rapid OCR 结果转换与 RAII `LocalRef` (2026-09-15 已修复, 本期未改) | P14.1 / P14.2 |
+| `../AutoJs6-Plugin-Rapid-OCR-PP-OCRv3/tools/jni/` (v6 同路径) | 仓库自带的 JNI 引用测试 (`run_jni_tests.py`, `CheckedJniEnv.h`, `JniResultTest.java`) | P14.2 |
+| `../AutoJs6-Plugin-Paddle-OCR-PP-OCRv3-Paddle-Lite/libs/paddleocr/src/main/cpp/native.cpp` | Paddle-Lite 版的 JNI (结果为单个 `float[]`, 无同类问题) | P14.3 |
