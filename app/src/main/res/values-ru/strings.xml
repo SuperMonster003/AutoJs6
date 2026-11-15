@@ -2844,6 +2844,7 @@
     <string name="text_plugin_install_wizard_category_editor">Редактор кода</string>
     <string name="text_plugin_install_wizard_category_file_manager">Файловый менеджер</string>
     <string name="text_plugin_install_wizard_category_image">Изображения</string>
+    <string name="text_plugin_install_wizard_category_library">Библиотеки скриптов</string>
     <string name="text_plugin_install_wizard_category_player">Плееры</string>
     <string name="text_plugin_install_wizard_category_runtime">Среды выполнения скриптов</string>
     <string name="text_plugin_install_wizard_category_text_conversion">Преобразование текста</string>

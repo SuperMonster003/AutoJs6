@@ -2846,6 +2846,7 @@
     <string name="text_plugin_install_wizard_category_editor">محرر الشفرة</string>
     <string name="text_plugin_install_wizard_category_file_manager">مدير الملفات</string>
     <string name="text_plugin_install_wizard_category_image">الصور</string>
+    <string name="text_plugin_install_wizard_category_library">مكتبات السكربتات</string>
     <string name="text_plugin_install_wizard_category_player">المشغّلات</string>
     <string name="text_plugin_install_wizard_category_runtime">بيئات تشغيل السكربتات</string>
     <string name="text_plugin_install_wizard_category_text_conversion">تحويل النص</string>

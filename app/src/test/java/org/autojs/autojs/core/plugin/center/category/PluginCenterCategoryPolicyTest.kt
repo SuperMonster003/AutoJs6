@@ -6,6 +6,7 @@ import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginVariantDisplayMode
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.IMAGE
+import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.LIBRARY
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.OTHERS
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.RUNTIME
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.TOOLS
@@ -25,16 +26,17 @@ class PluginCenterCategoryPolicyTest {
         row("com.example.thirdparty", source = PluginIndexSource.THIRD_PARTY), // OTHERS
         row("lua.runtime"), // RUNTIME
         row("paddleocr.v5"), // IMAGE
+        row("java.libraries"), // LIBRARY
     )
 
     @Test
     fun chipsAreAllThenTheCategoriesWithRowsInCatalogOrderWithCounts() {
         val chips = PluginCenterCategoryPolicy.chips(rows, selected = null, hasRows = true)
         assertEquals(
-            listOf(null to 7, RUNTIME to 2, IMAGE to 3, TOOLS to 1, OTHERS to 1),
+            listOf(null to 8, RUNTIME to 2, LIBRARY to 1, IMAGE to 3, TOOLS to 1, OTHERS to 1),
             chips.map { it.category to it.count },
         )
-        assertEquals(listOf(true, false, false, false, false), chips.map { it.isSelected })
+        assertEquals(listOf(true, false, false, false, false, false), chips.map { it.isSelected })
     }
 
     @Test

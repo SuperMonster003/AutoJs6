@@ -22,9 +22,12 @@ class PluginCenterCategoryResolverTest {
     }
 
     @Test
-    fun theThreeFeaturedPluginsAddedToTheCatalogAreScriptRuntimes() {
-        for (suffix in listOf("autojs4.runtime", "bundled.libraries", "java.libraries")) {
-            assertEquals(suffix, PluginInstallWizardCategory.RUNTIME, categoryOf(OFFICIAL_PREFIX + suffix, PluginIndexSource.OFFICIAL))
+    fun theThreeFeaturedPluginsAddedToTheCatalogAreAScriptRuntimeAndScriptLibraries() {
+        // Q31 B: the two libraries form "Script libraries", AutoJs4 Runtime stays a script runtime.
+        // zh-CN: Q31 B: 两个库插件组成 "脚本库", AutoJs4 Runtime 仍为脚本运行时.
+        assertEquals(PluginInstallWizardCategory.RUNTIME, categoryOf(OFFICIAL_PREFIX + "autojs4.runtime", PluginIndexSource.OFFICIAL))
+        for (suffix in listOf("bundled.libraries", "java.libraries")) {
+            assertEquals(suffix, PluginInstallWizardCategory.LIBRARY, categoryOf(OFFICIAL_PREFIX + suffix, PluginIndexSource.OFFICIAL))
         }
     }
 

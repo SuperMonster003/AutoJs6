@@ -2841,6 +2841,7 @@
     <string name="text_plugin_install_wizard_category_editor">代码编辑器</string>
     <string name="text_plugin_install_wizard_category_file_manager">文件管理器</string>
     <string name="text_plugin_install_wizard_category_image">图像</string>
+    <string name="text_plugin_install_wizard_category_library">脚本库</string>
     <string name="text_plugin_install_wizard_category_player">播放器</string>
     <string name="text_plugin_install_wizard_category_runtime">脚本运行时</string>
     <string name="text_plugin_install_wizard_category_text_conversion">文本转换</string>

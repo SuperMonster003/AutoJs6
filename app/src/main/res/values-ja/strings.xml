@@ -2845,6 +2845,7 @@
     <string name="text_plugin_install_wizard_category_editor">コードエディタ</string>
     <string name="text_plugin_install_wizard_category_file_manager">ファイルマネージャー</string>
     <string name="text_plugin_install_wizard_category_image">画像</string>
+    <string name="text_plugin_install_wizard_category_library">スクリプトライブラリ</string>
     <string name="text_plugin_install_wizard_category_player">プレーヤー</string>
     <string name="text_plugin_install_wizard_category_runtime">スクリプトランタイム</string>
     <string name="text_plugin_install_wizard_category_text_conversion">テキスト変換</string>

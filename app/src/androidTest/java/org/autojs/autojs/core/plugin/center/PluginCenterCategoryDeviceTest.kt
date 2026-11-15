@@ -19,6 +19,7 @@ import org.autojs.autojs.core.plugin.center.PluginCenterFragment.Sort
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryChip
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.IMAGE
+import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.LIBRARY
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.OTHERS
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.RUNTIME
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.TOOLS
@@ -43,7 +44,7 @@ class PluginCenterCategoryDeviceTest {
 
     @Test
     fun choosingACategoryListsOnlyItsRowsAndAllListsThemAgain() = withCenter { fixture ->
-        fixture.awaitChips(null to 7, RUNTIME to 2, IMAGE to 3, TOOLS to 1, OTHERS to 1)
+        fixture.awaitChips(null to 8, RUNTIME to 2, LIBRARY to 1, IMAGE to 3, TOOLS to 1, OTHERS to 1)
         fixture.click(IMAGE)
         fixture.awaitTitles("mlkitocr", "opencv", "paddleocr")
         fixture.awaitSelected(IMAGE)
@@ -66,7 +67,7 @@ class PluginCenterCategoryDeviceTest {
         fixture.awaitChips(null to 2, IMAGE to 2)
         fixture.awaitTitles("mlkitocr", "paddleocr")
         fixture.onMain { it.fragment.setQuery(null) }
-        fixture.awaitChips(null to 7, RUNTIME to 2, IMAGE to 3, TOOLS to 1, OTHERS to 1)
+        fixture.awaitChips(null to 8, RUNTIME to 2, LIBRARY to 1, IMAGE to 3, TOOLS to 1, OTHERS to 1)
         fixture.awaitTitles("mlkitocr", "opencv", "paddleocr")
     }
 
@@ -122,7 +123,7 @@ class PluginCenterCategoryDeviceTest {
             })
         }
         fixture.awaitItems { rows -> rows.map { it.title } == listOf("mlkitocr", "opencv", "paddleocr") && rows[1].source == PluginIndexSource.THIRD_PARTY }
-        fixture.awaitChips(null to 7, RUNTIME to 2, IMAGE to 2, TOOLS to 1, OTHERS to 2)
+        fixture.awaitChips(null to 8, RUNTIME to 2, LIBRARY to 1, IMAGE to 2, TOOLS to 1, OTHERS to 2)
         fixture.click(IMAGE)
         fixture.awaitTitles("mlkitocr", "paddleocr")
     }
@@ -205,6 +206,9 @@ class PluginCenterCategoryDeviceTest {
             fixture.awaitItems { rows -> rows.isNotEmpty() && rows.all { "ocr" in it.title.lowercase() || "ocr" in it.packageName.lowercase() || "ocr" in (it.description ?: "").lowercase() } }
             shot("p4-official-image-search-ocr")
             fixture.onMain { it.fragment.setQuery(null) }
+            fixture.click(LIBRARY)
+            fixture.awaitSelected(LIBRARY)
+            shot("p4-official-library")
             fixture.click(RUNTIME)
             fixture.awaitSelected(RUNTIME)
             shot("p4-official-runtime")
@@ -388,7 +392,7 @@ class PluginCenterCategoryDeviceTest {
         const val PREFIX = "io.github.supermonster003.autojs6.plugin."
 
         /** Titles in title order. zh-CN: 按标题排序的标题. */
-        val ALL_TITLES = arrayOf("lua", "mcp", "mlkitocr", "nodejs", "opencv", "paddleocr", "thirdparty")
+        val ALL_TITLES = arrayOf("javalibs", "lua", "mcp", "mlkitocr", "nodejs", "opencv", "paddleocr", "thirdparty")
 
         fun rows() = listOf(
             row("mcp", PREFIX + "mcp.server"), // TOOLS
@@ -398,6 +402,7 @@ class PluginCenterCategoryDeviceTest {
             row("thirdparty", "org.autojs.autojs6.test.category.thirdparty", PluginIndexSource.THIRD_PARTY), // OTHERS
             row("lua", PREFIX + "lua.runtime"), // RUNTIME
             row("paddleocr", PREFIX + "paddleocr.v5"), // IMAGE
+            row("javalibs", PREFIX + "java.libraries"), // LIBRARY (Q31 B)
         )
 
         private fun row(title: String, packageName: String, source: PluginIndexSource = PluginIndexSource.OFFICIAL) = PluginCenterItem(

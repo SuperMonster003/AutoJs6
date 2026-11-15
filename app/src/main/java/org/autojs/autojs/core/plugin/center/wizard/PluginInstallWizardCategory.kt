@@ -15,6 +15,9 @@ enum class PluginInstallWizardCategory(@StringRes val titleRes: Int) {
     APK_BUILDER(R.string.text_plugin_install_wizard_category_apk_builder),
     FILE_MANAGER(R.string.text_plugin_install_wizard_category_file_manager),
     RUNTIME(R.string.text_plugin_install_wizard_category_runtime),
+
+    /** Libraries that scripts load at run time (require modules, Java classes). zh-CN: 脚本在运行时加载的库 (require 模块, Java 类). */
+    LIBRARY(R.string.text_plugin_install_wizard_category_library),
     IMAGE(R.string.text_plugin_install_wizard_category_image),
     COMPILER(R.string.text_plugin_install_wizard_category_compiler),
     TEXT_CONVERSION(R.string.text_plugin_install_wizard_category_text_conversion),

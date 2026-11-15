@@ -7,6 +7,7 @@ import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.D
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.EDITOR
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.FILE_MANAGER
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.IMAGE
+import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.LIBRARY
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.PLAYER
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.RUNTIME
 import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardCategory.TEXT_CONVERSION
@@ -96,10 +97,11 @@ object PluginInstallWizardCatalog {
         entry(official("python.runtime"), "Python Runtime", RUNTIME),
         entry(official("quickjs.runtime"), "QuickJS Runtime", RUNTIME),
         entry(official("typescript"), "TypeScript Engine", RUNTIME, standard = true),
-        // Libraries that scripts load at run time (require modules, Java classes).
-        // zh-CN: 脚本在运行时加载的库 (require 模块, Java 类).
-        entry(official("bundled.libraries"), "Bundled Libraries", RUNTIME),
-        entry(official("java.libraries"), "Java Libraries", RUNTIME),
+
+        // Script libraries: libraries that scripts load at run time (require modules, Java classes).
+        // zh-CN: 脚本库: 脚本在运行时加载的库 (require 模块, Java 类).
+        entry(official("bundled.libraries"), "Bundled Libraries", LIBRARY),
+        entry(official("java.libraries"), "Java Libraries", LIBRARY),
 
         // Images.
         entry(official("imagequant"), "Image Quantization", IMAGE),

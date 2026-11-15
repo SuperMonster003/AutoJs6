@@ -9,7 +9,7 @@
 ###### 2026/11/15
 
 * `新增` "需要外掛" 對話方塊, 用於在指令碼因缺少外掛而失敗時 (如未安裝 OpenCV 外掛時呼叫 images 模組的找色方法) 列出缺少的外掛, 點選 "安裝" 開啟外掛安裝精靈並預先勾選這些外掛; 沒有前景介面時 (如在背景執行指令碼) 改為傳送通知, 並在日誌中列印帶 "安裝" 連結的提示
-* `新增` 外掛中心與主頁外掛標籤頁的外掛清單支援按分類篩選, 清單上方的標籤列列出 "全部" 及有外掛的分類並顯示外掛數, 可與搜尋, 篩選及排序同時使用 (分類與外掛安裝精靈相同, AutoJs4 Runtime, Bundled Libraries 與 Java Libraries 由 "其他" 改列入 "指令碼執行環境"; 每次進入時為 "全部"; "第三方外掛庫" 與 "其他外掛變體" 頁面不顯示標籤列)
+* `新增` 外掛中心與主頁外掛標籤頁的外掛清單支援按分類篩選, 清單上方的標籤列列出 "全部" 及有外掛的分類並顯示外掛數, 可與搜尋, 篩選及排序同時使用 (分類與外掛安裝精靈相同, AutoJs4 Runtime 由 "其他" 改列入 "指令碼執行環境", Bundled Libraries 與 Java Libraries 改列入新增的 "指令碼程式庫"; 每次進入時為 "全部"; "第三方外掛庫" 與 "其他外掛變體" 頁面不顯示標籤列)
 * `新增` 指令碼可再次直接使用由官方外掛匯出的 Java 類別, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 外掛 1.4.0 或以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 外掛 1.0.0 或以上版本中的 Apache Commons Lang3, Commons IO 與 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `新增` 打包應用支援帶入指令碼用到的官方外掛 Java 套件 (目前為 Pinyin4j 與 Java Libraries 外掛匯出的套件), 執行打包應用的裝置無需再安裝這些外掛 (打包時依類別名稱掃描指令碼, 拼接類別名稱等掃描不到的寫法可勾選 Java Libraries 程式庫; 打包裝置須已安裝並啟用對應外掛, 未能帶入時 "打包成功" 對話方塊列出原因與做法)
 * `新增` alarms 模組, 用於新增, 修改, 刪除及查詢鬧鐘 (包括使用者在外掛介面建立的鬧鐘), 以及控制正在響鈴的鬧鐘 (需要 3-Chime Alarm 外掛, 各項功能是否可用取決於外掛版本)

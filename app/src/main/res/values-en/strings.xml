@@ -2841,6 +2841,7 @@
     <string name="text_plugin_install_wizard_category_editor">Code editor</string>
     <string name="text_plugin_install_wizard_category_file_manager">File manager</string>
     <string name="text_plugin_install_wizard_category_image">Images</string>
+    <string name="text_plugin_install_wizard_category_library">Script libraries</string>
     <string name="text_plugin_install_wizard_category_player">Players</string>
     <string name="text_plugin_install_wizard_category_runtime">Script runtimes</string>
     <string name="text_plugin_install_wizard_category_text_conversion">Text conversion</string>

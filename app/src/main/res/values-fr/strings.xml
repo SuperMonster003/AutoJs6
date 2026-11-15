@@ -2844,6 +2844,7 @@
     <string name="text_plugin_install_wizard_category_editor">Éditeur de code</string>
     <string name="text_plugin_install_wizard_category_file_manager">Gestionnaire de fichiers</string>
     <string name="text_plugin_install_wizard_category_image">Images</string>
+    <string name="text_plugin_install_wizard_category_library">Bibliothèques de scripts</string>
     <string name="text_plugin_install_wizard_category_player">Lecteurs</string>
     <string name="text_plugin_install_wizard_category_runtime">Environnements d\'exécution de scripts</string>
     <string name="text_plugin_install_wizard_category_text_conversion">Conversion de texte</string>

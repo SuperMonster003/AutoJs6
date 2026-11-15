@@ -2846,6 +2846,7 @@
     <string name="text_plugin_install_wizard_category_editor">코드 편집기</string>
     <string name="text_plugin_install_wizard_category_file_manager">파일 관리자</string>
     <string name="text_plugin_install_wizard_category_image">이미지</string>
+    <string name="text_plugin_install_wizard_category_library">스크립트 라이브러리</string>
     <string name="text_plugin_install_wizard_category_player">플레이어</string>
     <string name="text_plugin_install_wizard_category_runtime">스크립트 런타임</string>
     <string name="text_plugin_install_wizard_category_text_conversion">텍스트 변환</string>

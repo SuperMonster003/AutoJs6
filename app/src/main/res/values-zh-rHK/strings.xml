@@ -2841,6 +2841,7 @@
     <string name="text_plugin_install_wizard_category_editor">代碼編輯器</string>
     <string name="text_plugin_install_wizard_category_file_manager">檔案管理器</string>
     <string name="text_plugin_install_wizard_category_image">圖像</string>
+    <string name="text_plugin_install_wizard_category_library">指令碼庫</string>
     <string name="text_plugin_install_wizard_category_player">播放器</string>
     <string name="text_plugin_install_wizard_category_runtime">指令碼執行環境</string>
     <string name="text_plugin_install_wizard_category_text_conversion">文字轉換</string>

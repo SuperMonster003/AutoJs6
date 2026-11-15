@@ -70,6 +70,7 @@ class PluginInstallWizardCatalogTest {
                 PluginInstallWizardCategory.APK_BUILDER,
                 PluginInstallWizardCategory.FILE_MANAGER,
                 PluginInstallWizardCategory.RUNTIME,
+                PluginInstallWizardCategory.LIBRARY,
                 PluginInstallWizardCategory.IMAGE,
                 PluginInstallWizardCategory.COMPILER,
                 PluginInstallWizardCategory.TEXT_CONVERSION,
@@ -84,21 +85,26 @@ class PluginInstallWizardCatalogTest {
     }
 
     @Test
-    fun featuredOfficialPluginsOnceMissingFromTheCatalogAreScriptRuntimes() {
-        // Plugin Center's category chips read the catalog (plugin-center roadmap P4.1): these three were "Others" before.
-        // zh-CN: 插件中心的分类标签读取本目录 (plugin-center roadmap P4.1): 这三个插件此前归入 "其他".
+    fun featuredOfficialPluginsOnceMissingFromTheCatalogAreAScriptRuntimeAndScriptLibraries() {
+        // Plugin Center's category chips read the catalog (plugin-center roadmap P4.1): these three were "Others" before;
+        // the two libraries form "Script libraries" right after "Script runtimes" (Q31 B).
+        // zh-CN: 插件中心的分类标签读取本目录 (plugin-center roadmap P4.1): 这三个插件此前归入 "其他"; 两个库插件组成紧随 "脚本运行时" 的 "脚本库" (Q31 B).
         val prefix = "io.github.supermonster003.autojs6.plugin."
         mapOf(
-            "autojs4.runtime" to "AutoJs4 Runtime",
-            "bundled.libraries" to "Bundled Libraries",
-            "java.libraries" to "Java Libraries",
-        ).forEach { (suffix, title) ->
+            "autojs4.runtime" to ("AutoJs4 Runtime" to PluginInstallWizardCategory.RUNTIME),
+            "bundled.libraries" to ("Bundled Libraries" to PluginInstallWizardCategory.LIBRARY),
+            "java.libraries" to ("Java Libraries" to PluginInstallWizardCategory.LIBRARY),
+        ).forEach { (suffix, expected) ->
             val entry = PluginInstallWizardCatalog.find(prefix + suffix)
-            assertEquals(PluginInstallWizardCategory.RUNTIME, entry?.category)
-            assertEquals(title, entry?.fallbackTitle)
+            assertEquals(expected.second, entry?.category)
+            assertEquals(expected.first, entry?.fallbackTitle)
             assertEquals(false, entry?.inStandard)
             assertEquals(false, entry?.inMinimal)
         }
+        assertEquals(
+            listOf(prefix + "bundled.libraries", prefix + "java.libraries"),
+            PluginInstallWizardCatalog.entries.filter { it.category == PluginInstallWizardCategory.LIBRARY }.map { it.packageName },
+        )
     }
 
     @Test
