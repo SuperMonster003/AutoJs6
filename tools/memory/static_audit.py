@@ -69,7 +69,7 @@ PAIRS = [
 # engine/ and core/plugin/ hold the plugin engine bridges (docs/memory-phase2/ROADMAP.md T7; engine/Runtime before).
 SCRIPT_PATHS = ("runtime/", "execution/", "core/looper/", "core/image/", "core/ui/", "core/web/", "core/console/",
                 "core/record/", "core/automator/", "core/accessibility/", "core/eventloop/", "core/floaty/", "rhino/",
-                "engine/", "core/opencv/", "core/pref/Pref", "core/plugin/")
+                "engine/", "core/opencv/", "core/pref/Pref", "core/plugin/", "core/debug/")
 PAGE_PATHS = ("ui/", "theme/")
 
 

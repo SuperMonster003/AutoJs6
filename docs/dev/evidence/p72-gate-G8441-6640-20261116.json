@@ -1,0 +1,120 @@
+{
+  "meta": {
+    "date": "20261116",
+    "identity": {
+      "serial": "BH900ASK9E",
+      "model": "G8441",
+      "sdk": "28",
+      "versionCode": "6640",
+      "versionName": "6.8.1",
+      "debuggable": true
+    },
+    "baseline": {
+      "loop": 100.3,
+      "calls": 45.9,
+      "tolerance": 0.2
+    },
+    "pairTolerance": 0.15
+  },
+  "items": [
+    {
+      "name": "guard",
+      "pass": true,
+      "detail": "173 generated rows (127 fields, 46 calls), 12 manual; added 0, removed 0, TODO 0"
+    },
+    {
+      "name": "jvm DebugResidueTest",
+      "pass": true,
+      "detail": "2 tests, 0 failed, 0 skipped, run 2026-11-15T19:59:56.009Z"
+    },
+    {
+      "name": "jvm StaticReferenceGuardTest",
+      "pass": true,
+      "detail": "9 tests, 0 failed, 0 skipped, run 2026-11-15T20:00:04.992Z"
+    },
+    {
+      "name": "hooks",
+      "pass": true,
+      "detail": "hooked runs 0 / 10, the debugged run 2"
+    },
+    {
+      "name": "residue",
+      "pass": true,
+      "detail": "stops 1, enabled False, targets 0, listeners 3 -> 3, UI pause False, target collected True"
+    },
+    {
+      "name": "time",
+      "pass": true,
+      "detail": "loop 103.0 -> 104.9 ms (x1.02), calls 47.9 -> 46.8 ms (x0.98), tolerance 0.15; off 103.5 / 46.9 ms against the baseline 100.3 / 45.9 (x1.03 / x1.02, tolerance 0.20)"
+    },
+    {
+      "name": "memory S1 / S18",
+      "pass": true,
+      "detail": "S1 N PASS retained=0/20 java=+0.06MB native=+0.42MB threads=+0 contexts=+0 engines=0 peak=+0.38MB images=+0 media=0 mats=+0 | S1 F PASS retained=0/20 java=+0.07MB native=+0.98MB threads=+0 contexts=+0 engines=0 peak=+0.84MB images=+0 media=0 mats=+0 | S18 N PASS retained=0/20 java=+0.07MB native=+1.17MB threads=+0 contexts=+0 engines=0 peak=+0.60MB images=+0 media=0 mats=+0 | S18 F PASS retained=0/20 java=+0.09MB native=+1.47MB threads=+0 contexts=+0 engines=0 peak=+0.75MB images=+0 media=0 mats=+0 | Totals: {'pass': 4}, no report 0; evidence docs\\memory\\evidence\\gate-G8441-6640-p72-20261116.md/.json"
+    }
+  ],
+  "device": {
+    "device": "Sony G8441 API 28",
+    "hooks": {
+      "offRuns": 10,
+      "hookedRuns": 0,
+      "debuggedRunHooks": 2
+    },
+    "residue": {
+      "stops": 1,
+      "enabled": false,
+      "targets": 0,
+      "listenersBefore": 3,
+      "listenersAfter": 3,
+      "uiThreadPaused": false,
+      "targetCollected": true
+    },
+    "time": {
+      "rounds": 5,
+      "pairTolerance": 0.15,
+      "loopBefore": 102.980104,
+      "callsBefore": 47.949427,
+      "loopAfter": 104.870208,
+      "callsAfter": 46.767604,
+      "loopRatio": 1.0183540696365971,
+      "callsRatio": 0.9753527190220647,
+      "loopBeforeRuns": [
+        111.81526,
+        102.980104,
+        103.956197,
+        100.853177,
+        98.095052
+      ],
+      "callsBeforeRuns": [
+        49.698907,
+        48.696406,
+        47.949427,
+        46.450156,
+        45.973125
+      ],
+      "loopAfterRuns": [
+        106.824011,
+        104.870208,
+        101.952395,
+        101.585937,
+        112.357968
+      ],
+      "callsAfterRuns": [
+        46.767604,
+        46.429063,
+        49.707917,
+        44.92599,
+        47.009584
+      ],
+      "baselineLoop": 100.3,
+      "baselineCalls": 45.9,
+      "baselineTolerance": 0.2,
+      "loopOff": 103.46815050000001,
+      "callsOff": 46.888594,
+      "loopVsBaseline": 1.031586744765703,
+      "callsVsBaseline": 1.0215379956427015
+    },
+    "status": "pass",
+    "failures": []
+  }
+}

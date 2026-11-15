@@ -63,7 +63,7 @@ object StaticReferenceScanner {
     private val SCRIPT_PATHS = listOf(
         "runtime/", "execution/", "core/looper/", "core/image/", "core/ui/", "core/web/", "core/console/",
         "core/record/", "core/automator/", "core/accessibility/", "core/eventloop/", "core/floaty/", "rhino/",
-        "engine/", "core/opencv/", "core/pref/Pref", "core/plugin/",
+        "engine/", "core/opencv/", "core/pref/Pref", "core/plugin/", "core/debug/",
     )
     private val PAGE_PATHS = listOf("ui/", "theme/")
     private val KOTLIN_FACTORIES = linkedMapOf(

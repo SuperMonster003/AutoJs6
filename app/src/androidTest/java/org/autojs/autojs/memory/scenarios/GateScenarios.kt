@@ -72,6 +72,14 @@ class GateScenario(
      * `stop` 命令结束它 (docs/issues/ROADMAP.md P10.3, issue #597).
      */
     val protocolRun: Boolean = false,
+    /**
+     * The runner opens a lease of the debug core for the run and starts the script with the launch request of a frontend
+     * that inspects every stop (frames, scopes, variables, an evaluation) and resumes it; when the run has ended the lease
+     * closes and the runner reports what the core still holds as script statistics (3-Probe Debugger ROADMAP P7.2).
+     * zh-CN: 运行器在本次运行期间打开调试核心的租约, 用一个前端的 launch 请求启动脚本, 该前端检查每次停下 (帧, 作用域, 变量, 一次求值) 后继续;
+     * 运行结束后关闭租约, 并把核心仍持有的东西作为脚本统计报告 (3-Probe Debugger ROADMAP P7.2).
+     */
+    val debugged: Boolean = false,
     private val body: (GateEnvironment, GateMode) -> String,
 ) {
     /**
@@ -99,11 +107,12 @@ class GateScenario(
 }
 
 /**
- * Scenario matrix S1-S17 (docs/memory/ROADMAP.md T2; S4 is split into S4a-S4h as in appendix A; S13 / S14 were added by P4.1 / P4.2,
+ * Scenario matrix S1-S18 (docs/memory/ROADMAP.md T2; S4 is split into S4a-S4h as in appendix A; S13 / S14 were added by P4.1 / P4.2,
  * S15 / S16 by P4.4, S4g by a group report of 2026-11-01, S4h by docs/screen-capture/ROADMAP.md P2.6, S17 by docs/issues/ROADMAP.md
- * P10.3). Scripts use ES5 syntax so that every Rhino language level accepts them.
- * zh-CN: 场景矩阵 S1-S17 (docs/memory/ROADMAP.md T2; S4 按附录 A 拆为 S4a-S4h; S13 / S14 由 P4.1 / P4.2 新增, S15 / S16 由 P4.4 新增,
- * S4g 来自 2026-11-01 的群反馈, S4h 由 docs/screen-capture/ROADMAP.md P2.6 新增, S17 由 docs/issues/ROADMAP.md P10.3 新增). 脚本使用 ES5 语法,
+ * P10.3, S18 by 3-Probe Debugger ROADMAP P7.2). Scripts use ES5 syntax so that every Rhino language level accepts them.
+ * zh-CN: 场景矩阵 S1-S18 (docs/memory/ROADMAP.md T2; S4 按附录 A 拆为 S4a-S4h; S13 / S14 由 P4.1 / P4.2 新增, S15 / S16 由 P4.4 新增,
+ * S4g 来自 2026-11-01 的群反馈, S4h 由 docs/screen-capture/ROADMAP.md P2.6 新增, S17 由 docs/issues/ROADMAP.md P10.3 新增, S18 由 3-Probe Debugger
+ * ROADMAP P7.2 新增). 脚本使用 ES5 语法,
  * 以便任何 Rhino 语言级别都能接受.
  */
 object GateScenarios {
@@ -596,6 +605,27 @@ object GateScenarios {
         ) { _, _ ->
             """
             var gate = 1;
+            """
+        },
+        GateScenario(
+            "S18", "debugged once, then the debugging service closes", "3-Probe Debugger P7.2", debugged = true,
+            failingStats = listOf("debugTargetsLeft", "debugEnabled", "debugUiThreadPaused", "debugInspectFailures", "debugMissedStops"),
+            notes = "started with the launch request of a frontend of the debug core (a lease per run): four debugger statements of " +
+                "the script thread and one of a threads.start thread stop, each is inspected and resumed; after the run the lease " +
+                "closes and the runner reports the targets left, whether debugging is still on or a UI thread pause is reported, " +
+                "the failed inspections and, in normal mode, the stops that did not happen (all must be 0)",
+        ) { _, _ ->
+            """
+            var total = 0;
+            for (var i = 0; i < 4; i++) {
+                total += i;
+                debugger;
+            }
+            var worker = threads.start(function () {
+                var inThread = total;
+                debugger;
+            });
+            worker.join();
             """
         },
     )
