@@ -14,8 +14,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadFailure
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadManager
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadRequest
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
+import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.center.download.PluginPackageFetcher
 import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 import org.autojs.autojs.core.plugin.installer.PackageInstallRouter
@@ -104,9 +110,175 @@ object PluginInstaller {
         PackageInstallRouter.install(context, uri)
     }
 
+    /**
+     * Installs the package at [url]. An index release with [expectedSha256] (Plugin Center rows, the plugin info and update
+     * dialogs) goes through the download manager (plugin-center P2.4): the modal dialog shows the progress of its state
+     * flow, leaving the page or rotating the screen no longer stops the download, and the install coordinator installs the
+     * package once it is ready (D5, D11). Other URLs ("Install from URL") keep the modal download and the "APK information"
+     * confirmation (T10).
+     *
+     * zh-CN: 安装位于 [url] 的安装包. 带 [expectedSha256] 的索引发布 (插件中心列表行, 插件信息与更新对话框) 经下载管理器下载 (plugin-center P2.4):
+     * 模态对话框显示其状态流中的进度, 离开页面或旋转屏幕不再中断下载, 安装包就绪后由安装协调器安装 (D5, D11). 其他 URL ("从 URL 安装")
+     * 保留模态下载与 "APK 信息" 确认 (T10).
+     */
     suspend fun installFromUrlWithPrompt(context: Context, url: String, expectedSha256: String? = null) {
+        if (expectedSha256 != null) {
+            PluginDownloads.requestFor(context, url, expectedSha256)?.let { request ->
+                installThroughManager(context, request)
+                return
+            }
+        }
         installFromUrl(context, url, expectedSha256, prompt = true)
     }
+
+    /**
+     * The download of an index package through [PluginDownloads] with the modal dialog of before (the transitional wiring of
+     * plugin-center P2.4; P3 moves the progress into the list rows). The dialog follows the state flow until the download
+     * rests or the installation starts; a failure offers the retry and the other ways of feedback-680 T2, a refused package
+     * shows its problem. While the dialog shows, its page is an install host (D5); the request asks for the installation,
+     * so a download that goes on after the page was recreated installs as soon as a Plugin Center page shows again.
+     *
+     * zh-CN: 经 [PluginDownloads] 下载索引安装包, 沿用之前的模态对话框 (plugin-center P2.4 的过渡接线; P3 会把进度移到列表行中). 对话框跟随状态流,
+     * 直到下载停止或安装开始; 失败时提供 feedback-680 T2 的重试与其他方式, 未通过校验的安装包显示其问题. 对话框显示期间其所在页面是安装宿主 (D5);
+     * 请求要求安装, 因此页面重建后继续进行的下载在插件中心页面再次显示时即安装.
+     */
+    private suspend fun installThroughManager(context: Context, request: PluginDownloadRequest) {
+        val manager = PluginDownloads.manager(context)
+        val host = PluginDownloads.hosts(context).hold(context)
+        try {
+            var failure: DownloadResult.Failure? = null
+            while (true) {
+                if (failure == null) {
+                    manager.enqueue(request.copy(installWhenReady = true))
+                    val settled = awaitWithProgressDialog(context, manager, request)
+                    when (val reason = (settled as? PluginDownloadState.Failed)?.failure ?: return) {
+                        is PluginDownloadFailure.Fetch -> failure = toFailure(context, reason.failure)
+                        is PluginDownloadFailure.Package -> {
+                            showPackageProblemDialog(context, PluginPackageVerifier.describe(context, reason.problem))
+                            return
+                        }
+                    }
+                }
+                failure = when (showFailureDialogAndAwaitDecision(context, failure, request.url)) {
+                    FailureDecision.RETRY -> null
+                    FailureDecision.SYSTEM_DOWNLOAD_MANAGER -> when (val result = downloadWithSystemManager(context, request.url, request.sha256, request.expectation)) {
+                        // The imported package is checked again and installed through the manager. zh-CN: 导入的安装包经管理器重新校验并安装.
+                        is DownloadResult.Success -> null
+                        is DownloadResult.Failure -> result
+                        DownloadResult.Cancelled -> return
+                    }
+                    FailureDecision.ABANDON -> return
+                }
+            }
+        } finally {
+            host.close()
+        }
+    }
+
+    /**
+     * Shows the download dialog over the state of [request] in [manager] until it leaves queued / verifying / downloading,
+     * and returns that state. "Cancel download" cancels it in the manager; leaving the page dismisses only the dialog.
+     * zh-CN: 在 [manager] 中 [request] 的状态之上显示下载对话框, 直到状态离开 排队 / 校验中 / 下载中, 并返回该状态. "取消下载" 在管理器中取消下载;
+     * 离开页面只关闭对话框.
+     */
+    private suspend fun awaitWithProgressDialog(context: Context, manager: PluginDownloadManager, request: PluginDownloadRequest): PluginDownloadState {
+        val url = request.url
+        val dialog = withContext(Dispatchers.Main) {
+            MaterialDialog.Builder(context)
+                .title(R.string.text_downloading)
+                .content(url)
+                .progress(false, 100, true)
+                .neutralText(R.string.dialog_button_download_with_browser)
+                .neutralColorRes(R.color.dialog_button_hint)
+                .onNeutral { d, _ ->
+                    MaterialDialog.Builder(context)
+                        .title(R.string.text_prompt)
+                        .content(R.string.text_download_interruption_warning)
+                        .negativeText(R.string.dialog_button_back)
+                        .negativeColorRes(R.color.dialog_button_hint)
+                        .positiveText(R.string.dialog_button_continue)
+                        .positiveColorRes(R.color.dialog_button_caution)
+                        .onPositive { _, _ ->
+                            d.getActionButton(DialogAction.POSITIVE).performClick()
+                            IntentUtils.browse(context, url, SnackExceptionHolder(d.view))
+                        }
+                        .cancelable(false)
+                        .build()
+                        .show()
+                }
+                .positiveText(R.string.dialog_button_cancel_download)
+                .positiveColorRes(R.color.dialog_button_caution)
+                .onPositive { d, _ ->
+                    manager.cancel(request.packageName)
+                    d.getActionButton(DialogAction.POSITIVE).isEnabled = false
+                }
+                .cancelable(false)
+                .autoDismiss(false)
+                .show()
+                .also {
+                    it.contentView?.setTextIsSelectable(true)
+                    it.applyProgressThemeColorTintLists()
+                    it.setProgressNumberFormat(context.getString(R.string.text_half_ellipsis))
+                    it.setProgress(0)
+                }
+        }
+        try {
+            var verifying = false
+            var noted = false
+            var settled: PluginDownloadState = PluginDownloadState.Idle
+            withContext(Dispatchers.Main) {
+                manager.stateOf(request.packageName).takeWhile { state ->
+                    when (state) {
+                        is PluginDownloadState.Queued -> true
+                        is PluginDownloadState.Verifying -> {
+                            if (!verifying) {
+                                verifying = true
+                                dialog.setTitle(context.getString(R.string.text_verifying))
+                            }
+                            showBytes(dialog, state.checkedBytes, state.totalBytes)
+                            true
+                        }
+                        is PluginDownloadState.Downloading -> {
+                            if (verifying) {
+                                verifying = false
+                                dialog.setTitle(context.getString(R.string.text_downloading))
+                            }
+                            showBytes(dialog, state.downloadedBytes, state.totalBytes)
+                            val retry = state.retry
+                            if (retry != null) {
+                                dialog.setContent(url + "\n\n" + retryText(context, retry.retry, retry.delayMillis, toFailure(context, retry.failure).message))
+                                noted = true
+                            } else if (noted) {
+                                noted = false
+                                dialog.setContent(url)
+                            }
+                            true
+                        }
+                        else -> {
+                            settled = state
+                            false
+                        }
+                    }
+                }.collect {}
+            }
+            return settled
+        } finally {
+            withContext(NonCancellable + Dispatchers.Main) { runCatching { dialog.dismiss() } }
+        }
+    }
+
+    private fun showBytes(dialog: MaterialDialog, bytes: Long, total: Long) {
+        when {
+            total > 0 -> {
+                dialog.setProgressNumberFormatByBytes(bytes, total, true)
+                dialog.setProgress(((bytes * 100f) / total).coerceIn(0f, 100f).roundToInt())
+            }
+            bytes > 0 -> dialog.setProgress((dialog.currentProgress + 1).coerceAtMost(99))
+        }
+    }
+
+    /** The file name in [url] that the "APK information" dialog shows. zh-CN: "APK 信息" 对话框显示的 [url] 中的文件名. */
+    internal fun displayNameOf(url: String?): String? = url?.let { runCatching { guessFileName(it) }.getOrNull() }
 
     suspend fun installFromUrl(context: Context, url: String, expectedSha256: String? = null) {
         installFromUrl(context, url, expectedSha256, prompt = false)
@@ -346,7 +518,7 @@ object PluginInstaller {
      * The failure dialog text of feedback-680 T2 / T3 for a failure of the package fetcher.
      * zh-CN: 安装包下载器的失败对应 feedback-680 T2 / T3 的失败对话框文本.
      */
-    private fun toFailure(context: Context, failure: PluginPackageFetcher.Failure): DownloadResult.Failure {
+    internal fun toFailure(context: Context, failure: PluginPackageFetcher.Failure): DownloadResult.Failure {
         val (titleRes, message) = when (failure.kind) {
             PluginPackageFetcher.FailureKind.HTTP_STATUS,
             PluginPackageFetcher.FailureKind.NETWORK,
@@ -605,7 +777,7 @@ object PluginInstaller {
             ?: ViewUtils.showToast(context, R.string.text_already_copied_to_clip)
     }
 
-    private suspend fun showPackageProblemDialog(context: Context, reason: String) = withContext(Dispatchers.Main) {
+    internal suspend fun showPackageProblemDialog(context: Context, reason: String) = withContext(Dispatchers.Main) {
         val message = reason + "\n\n" + context.getString(R.string.text_plugin_package_check_install_not_started)
         MaterialDialog.Builder(context)
             .title(R.string.text_plugin_package_check_failed)

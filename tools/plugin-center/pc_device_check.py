@@ -1,4 +1,5 @@
-"""Device check for plugin-center P1 (T16): the package store, resumed downloads and conditional requests on a device.
+"""Device check for plugin-center P1 (T16) and P2: the package store, resumed downloads, conditional requests, and the
+download manager with its install coordinator on a device.
 
 Usage: py -3.12 -I -u tools/plugin-center/pc_device_check.py -s SERIAL --work DIR COMMAND [options]
 
@@ -9,11 +10,12 @@ Usage: py -3.12 -I -u tools/plugin-center/pc_device_check.py -s SERIAL --work DI
                           (method, route, Range, If-Range, If-None-Match, status, bytes sent). Every file has an ETag and a
                           Last-Modified. Routes per NAME: /ok/NAME (Range and If-Range honoured), /cut1/NAME (the first
                           request without Range is cut at 40 %, everything later is whole), /gh/NAME (If-Range ignored,
-                          like the release assets of GitHub), /plain/NAME (no ETag, no Last-Modified)
-  point NAME --apk APK [--fake-signer]
-                          points the cached index release of the package of APK at /ok/NAME (size and SHA-256 of APK,
-                          signers kept, or replaced by a made-up one with --fake-signer) and marks the cache fresh
-  scenario a|b|c|d|e|f [--name NAME ...]
+                          like the release assets of GitHub), /plain/NAME (no ETag, no Last-Modified), /slow/NAME (as /ok/,
+                          16 KiB every 200 ms, so a download lasts long enough to rotate the screen or leave the page)
+  point NAME --apk APK [--fake-signer] [--route ok|slow|cut1]
+                          points the cached index release of the package of APK at /ROUTE/NAME (size and SHA-256 of APK,
+                          signers read from APK, or replaced by a made-up one with --fake-signer) and marks the cache fresh
+  scenario a|b|c|d|e|f|g|h [--name NAME ...]
                           a: download, cancel the package dialog, install again: 0 GET requests the second time
                           b: /cut1/: the retry asks for Range: bytes=N- and receives exactly the remaining bytes
                           c: one byte of the cached package changed: detected, deleted and downloaded again whole
@@ -22,11 +24,19 @@ Usage: py -3.12 -I -u tools/plugin-center/pc_device_check.py -s SERIAL --work DI
                              conditional and answered 304; /plain/ (no validators) downloads whole both times
                           f: after point --fake-signer: the package is refused as signed by an undeclared certificate (T11)
                              and leaves the store
+                          g: after point --route slow (P2.4): the screen rotates in the middle of the download, the download
+                             goes on (one GET with every byte) and the recreated page installs the package (system installer
+                             confirmed here), the store deletes it and no copy appears in cache/from_uri (D11)
+                          h: after point --route slow (P2.2, D5): Plugin Center is closed in the middle of the download, the
+                             package rests as downloaded without an installer; installing again needs no request, and a
+                             cancelled installer leaves it downloaded with the reason
   cleanup                 removes the device directory, the adb reverse rule and the package store of the host
 
-Each scenario prints PASS / FAIL with its key numbers. The host must be a debuggable build (run-as); the package dialog is
-dismissed with the back key, which this tool only does on a temporary AVD (-s emulator-*).
-zh-CN: plugin-center P1 设备检查 (T16): 安装包仓库, 断点续传与条件请求. 安装包对话框用返回键关闭, 仅用于会话自建的临时 AVD.
+Each scenario prints PASS / FAIL with its key numbers. The host must be a debuggable build (run-as); the package dialog or
+the system installer is dismissed with the back key, scenario g presses "Install" of the system installer, and scenarios
+allow "install unknown apps" for the host with appops: only on a temporary AVD (-s emulator-*).
+zh-CN: plugin-center P1 / P2 设备检查: 安装包仓库, 断点续传, 条件请求, 下载管理器与安装协调器. 安装包对话框或系统安装器用返回键关闭, 场景 g 点按系统
+安装器的 "安装", 场景会用 appops 允许宿主安装未知应用: 仅用于会话自建的临时 AVD.
 """
 import argparse
 import email.utils
@@ -56,6 +66,9 @@ HOST = p1.HOST
 STORE = 'cache/plugin_dl'
 TAG = 'PluginPackageStore'
 CUT_FRACTION = 0.4
+SLOW_CHUNK = 16384
+SLOW_PAUSE = 0.2
+INSTALLER_PACKAGES = ('com.google.android.packageinstaller', 'com.android.packageinstaller')
 
 INSTALL_JS = p1.OPEN_JS + """
 var url = '%URL%';
@@ -159,7 +172,7 @@ def make_handler(files, log_path):
                 self.send_header('Content-Length', '0')
                 self.end_headers()
                 return
-            if len(parts) != 2 or parts[1] not in files or parts[0] not in ('ok', 'cut1', 'gh', 'plain'):
+            if len(parts) != 2 or parts[1] not in files or parts[0] not in ('ok', 'cut1', 'gh', 'plain', 'slow'):
                 self.send_error(404)
                 return
             route, name = parts
@@ -203,13 +216,16 @@ def make_handler(files, log_path):
                 if cut:
                     self.send_header('Connection', 'close')
                 self.end_headers()
-                step = 65536
+                step = SLOW_CHUNK if route == 'slow' else 65536
                 while not head and sent < limit:
                     chunk = body[first + sent:first + min(sent + step, limit)]
                     self.wfile.write(chunk)
                     sent += len(chunk)
                     if cut:
                         time.sleep(0.02)
+                    elif route == 'slow':
+                        self.wfile.flush()
+                        time.sleep(SLOW_PAUSE)
                 self.wfile.flush()
             except OSError:
                 aborted = True
@@ -295,10 +311,10 @@ def store_entries(serial):
     return listing
 
 
-def pointed(args, name, apk):
-    """True when the cached index still points the package of APK at /ok/NAME (an index refresh replaces it)."""
+def pointed(args, name, apk, route='ok'):
+    """True when the cached index still points the package of APK at /ROUTE/NAME (an index refresh replaces it)."""
     cache, _ = p1.read_cache(args.serial)
-    url = 'http://127.0.0.1:%d/ok/%s' % (args.port, name)
+    url = 'http://127.0.0.1:%d/%s/%s' % (args.port, route, name)
     sha = sha256_file(apk)
     return any(r.get('apkUrl') == url and r.get('apkSha256') == sha for item in (cache or {}).get('items') or [] for r in item.get('releases') or [])
 
@@ -339,12 +355,15 @@ def scenario_b(args):
     mark = log_mark(args.work)
     done = install(args, 'cut1', name, sha, r'Plugin package %s downloaded: (\d+) B \(resumed\)' % sha[:12])
     gets = [r for r in requests_since(args.work, mark) if r['method'] == 'GET']
+    # With point --route cut1 the index release goes through the download manager (P2), whose retry resumes it.
+    # zh-CN: 先执行 point --route cut1 时, 索引发布经下载管理器 (P2) 下载, 由其重试续传.
+    managed = any('goes to the installer' in line or 'no install host' in line for line in store_log(args.serial))
     ok = len(gets) == 2 and gets[0]['cut'] and gets[1]['status'] == 206
     first_sent = gets[0]['sent'] if gets else 0
     expected_range = 'bytes=%d-' % first_sent
     ok = ok and gets[1]['range'] == expected_range and gets[1]['sent'] == size - first_sent and bool(done)
-    return p1.report(ok, 'P1.7 b resume after a cut', 'requests %s; first sent %d of %d, retry Range %s If-Range %s sent %s (remaining %d)' % (
-        [(r['status'], r['sent']) for r in gets], first_sent, size, gets[1]['range'] if len(gets) > 1 else None,
+    return p1.report(ok, 'P1.7 b resume after a cut', 'download manager: %s; requests %s; first sent %d of %d, retry Range %s If-Range %s sent %s (remaining %d)' % (
+        managed, [(r['status'], r['sent']) for r in gets], first_sent, size, gets[1]['range'] if len(gets) > 1 else None,
         gets[1]['if_range'] if len(gets) > 1 else None, gets[1]['sent'] if len(gets) > 1 else None, size - first_sent))
 
 
@@ -433,9 +452,160 @@ def scenario_f(args):
     return p1.report(ok, 'P1.6 f undeclared signer', 'problem %s, package left in the store: %s' % (found.group(1) if found else None, left))
 
 
+def package_of(apk):
+    return subprocess.run([str(newest(sdk_dir() / 'build-tools') / 'aapt2.exe'), 'dump', 'packagename', str(apk)],
+                          capture_output=True, text=True).stdout.strip()
+
+
+def installed_version(serial, package):
+    out = p1.adb(serial, 'shell', 'pm', 'list', 'packages', '--show-versioncode', package).stdout.decode('utf-8', 'replace')
+    m = re.search(r'package:%s versionCode:(\d+)' % re.escape(package), out)
+    return int(m.group(1)) if m else None
+
+
+def wait_for(check, timeout, step=0.5):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        value = check()
+        if value:
+            return value
+        time.sleep(step)
+    return None
+
+
+def installer_on_top(serial):
+    return any(pkg in p1.top_activity(serial) for pkg in INSTALLER_PACKAGES)
+
+
+def press_install(serial, work):
+    """Presses the positive button of the system installer (temporary AVD only). zh-CN: 点按系统安装器的确认按钮 (仅临时 AVD)."""
+    p1.adb(serial, 'shell', 'uiautomator', 'dump', '/data/local/tmp/aj6-pc-ui.xml')
+    xml = p1.adb(serial, 'shell', 'cat', '/data/local/tmp/aj6-pc-ui.xml').stdout.decode('utf-8', 'replace')
+    p1.adb(serial, 'shell', 'rm', '-f', '/data/local/tmp/aj6-pc-ui.xml')
+    m = re.search(r'resource-id="android:id/button1"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if not m:
+        return False
+    x1, y1, x2, y2 = map(int, m.groups())
+    p1.adb(serial, 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    return True
+
+
+def from_uri_imports(serial):
+    out = p1.adb(serial, 'shell', 'run-as', HOST, 'ls', 'cache/from_uri').stdout.decode('utf-8', 'replace')
+    return sorted(line.strip() for line in out.splitlines() if line.strip().startswith('import-'))
+
+
+def start_slow_install(args, name, sha):
+    url = 'http://127.0.0.1:%d/slow/%s' % (args.port, name)
+    p1.run_js(args.serial, args.work, 'pc-install.js', INSTALL_JS.replace('%URL%', url).replace('%SHA%', "'%s'" % sha))
+
+
+def prepare_slow(args, name):
+    apk = files_of(args)[name]
+    sha = sha256_file(apk)
+    package = package_of(apk)
+    if not pointed(args, name, apk, route='slow'):
+        return None
+    p1.adb(args.serial, 'shell', 'pm', 'uninstall', package)
+    p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', '%s/%s' % (STORE, sha))
+    p1.start_host(args.serial)
+    p1.adb(args.serial, 'logcat', '-c')
+    return apk, sha, package
+
+
+def scenario_g(args):
+    name = args.name[0]
+    prepared = prepare_slow(args, name)
+    if prepared is None:
+        return p1.report(False, 'P2.4 g rotation', 'the index cache does not point at /slow/%s: run point --route slow first' % name)
+    apk, sha, package = prepared
+    size = apk.stat().st_size
+    imports_before = from_uri_imports(args.serial)
+    mark = log_mark(args.work)
+    start_slow_install(args, name, sha)
+    time.sleep(args.rotate_after)
+    p1.shot(args.serial, args.work, 'g-before-rotation')
+    p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
+    p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'user_rotation', '1')
+    rotated_at = time.time()
+    try:
+        downloaded = wait_log(args.serial, r'Plugin package %s downloaded: (\d+) B' % sha[:12], 180)
+        installer = wait_for(lambda: installer_on_top(args.serial), 30)
+        if installer:
+            time.sleep(1.5)
+            p1.shot(args.serial, args.work, 'g-installer-after-rotation')
+        pressed = bool(installer) and press_install(args.serial, args.work)
+        version = wait_for(lambda: installed_version(args.serial, package), 90)
+        # The installer's result screen goes with the back key; the coordinator waits for the page to come back.
+        # zh-CN: 安装器的结果页用返回键关闭; 协调器等待页面回到前台.
+        time.sleep(1.5)
+        if installer_on_top(args.serial):
+            p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+        done = wait_log(args.serial, r'Plugin %s installed at version (\d+)' % re.escape(package), 30)
+    finally:
+        p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'user_rotation', '0')
+    gets = [r for r in requests_since(args.work, mark) if r['method'] == 'GET' and r['route'] == 'slow']
+    left = p1.adb(args.serial, 'shell', 'run-as', HOST, 'ls', '%s/%s' % (STORE, sha)).returncode == 0
+    imports_after = from_uri_imports(args.serial)
+    during = bool(gets) and gets[0]['start'] < rotated_at < gets[0]['end']
+    ok = (bool(downloaded) and len(gets) == 1 and gets[0]['sent'] == size and not gets[0]['aborted'] and during and pressed
+          and version is not None and bool(done) and not left and imports_after == imports_before)
+    return p1.report(ok, 'P2.4 g rotation during the download', (
+        'GET=%d %s; rotated %.1f s after the request started (lasted %.1f s); installer after rotation: %s, pressed: %s; '
+        'installed version %s, coordinator: %s; store entry left: %s; from_uri copies %d -> %d') % (
+        len(gets), [(r['status'], r['sent'], r['aborted']) for r in gets], (rotated_at - gets[0]['start']) if gets else -1,
+        (gets[0]['end'] - gets[0]['start']) if gets else -1, bool(installer), pressed, version, bool(done), left,
+        len(imports_before), len(imports_after)))
+
+
+def scenario_h(args):
+    name = args.name[0]
+    prepared = prepare_slow(args, name)
+    if prepared is None:
+        return p1.report(False, 'P2.2 h left page', 'the index cache does not point at /slow/%s: run point --route slow first' % name)
+    apk, sha, package = prepared
+    size = apk.stat().st_size
+    mark = log_mark(args.work)
+    start_slow_install(args, name, sha)
+    time.sleep(args.rotate_after)
+    # Back twice: the download dialog cannot be cancelled, the first back reaches nothing; the page closes.
+    # zh-CN: 按两次返回键: 下载对话框不可取消, 第一次不起作用; 之后页面关闭.
+    p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+    time.sleep(0.5)
+    p1.adb(args.serial, 'shell', 'am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.HOME')
+    left_at = time.time()
+    rested = wait_log(args.serial, r'Plugin package of %s is downloaded, no install host is shown' % re.escape(package), 180)
+    installer_shown = installer_on_top(args.serial)
+    first = [r for r in requests_since(args.work, mark) if r['method'] == 'GET' and r['route'] == 'slow']
+    mark = log_mark(args.work)
+    # Installing again (Plugin Center in front) needs no request; the installer is cancelled with the back key.
+    # zh-CN: 再次安装 (插件中心在前台) 无需请求; 用返回键取消安装器.
+    p1.adb(args.serial, 'logcat', '-c')
+    start_slow_install(args, name, sha)
+    hit = wait_log(args.serial, r'hit %s \((\d+) B\) verified in (\d+) ms' % sha, 60)
+    installer = wait_for(lambda: installer_on_top(args.serial), 30)
+    time.sleep(1.5)
+    p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+    meta = wait_for(lambda: re.search(r'"lastInstallFailure":\s*"([^"]*)"', p1.adb(
+        args.serial, 'shell', 'run-as', HOST, 'cat', '%s/%s/meta.json' % (STORE, sha)).stdout.decode('utf-8', 'replace')), 20)
+    second = [r for r in requests_since(args.work, mark) if r['method'] == 'GET']
+    kept = p1.adb(args.serial, 'shell', 'run-as', HOST, 'ls', '%s/%s/package.apk' % (STORE, sha)).returncode == 0
+    during = bool(first) and first[0]['start'] < left_at < first[0]['end']
+    ok = (bool(rested) and not installer_shown and len(first) == 1 and first[0]['sent'] == size and during and bool(hit) and not second
+          and bool(installer) and bool(meta) and kept and installed_version(args.serial, package) is None)
+    return p1.report(ok, 'P2.2 h left page, downloaded, install again', (
+        'left %.1f s into the download; rested as downloaded: %s, installer while away: %s; GET=%d %s; again: GET=%d, hit %s ms, '
+        'installer: %s, cancelled -> reason "%s", package kept: %s') % (
+        (left_at - first[0]['start']) if first else -1, bool(rested), installer_shown, len(first), [(r['status'], r['sent']) for r in first],
+        len(second), hit.group(2) if hit else '?', bool(installer), meta.group(1) if meta else None, kept))
+
+
 def cmd_scenario(args):
     if not args.serial.startswith('emulator-'):
         sys.exit('scenarios press the back key and are meant for a temporary AVD (emulator-*)')
+    # The system installer path asks for "install unknown apps" first; allowed here so no settings page comes in between.
+    # zh-CN: 系统安装器路径会先请求 "安装未知应用"; 此处预先允许, 避免中途出现设置页.
+    p1.adb(args.serial, 'shell', 'appops', 'set', HOST, 'REQUEST_INSTALL_PACKAGES', 'allow')
     return 0 if globals()['scenario_' + args.which](args) else 1
 
 
@@ -450,9 +620,8 @@ def cmd_point(args):
     cache, raw = p1.read_cache(args.serial)
     if cache is None:
         sys.exit('no index cache on the device: open Plugin Center once with a working network first')
-    package = subprocess.run([str(newest(sdk_dir() / 'build-tools') / 'aapt2.exe'), 'dump', 'packagename', str(args.apk)],
-                             capture_output=True, text=True).stdout.strip()
-    url = 'http://127.0.0.1:%d/ok/%s' % (args.port, args.point_name)
+    package = package_of(args.apk)
+    url = 'http://127.0.0.1:%d/%s/%s' % (args.port, args.route, args.point_name)
     hits = 0
     for item in cache.get('items') or []:
         if item.get('packageName') == package and item.get('releases'):
@@ -475,14 +644,15 @@ def cmd_point(args):
     p1.stop_host(args.serial)
     p1.run_as_write(args.serial, p1.CACHE, json.dumps(cache, ensure_ascii=False).encode('utf-8'), args.work)
     signers = [r.get('apkSignerSha256') for item in cache.get('items') or [] if item.get('packageName') == package for r in item['releases']]
-    return 0 if p1.report(hits == 1, 'point', '%s -> /ok/%s, signers in the cache: %s, ABI gaps filled: %d' % (
-        package, args.point_name, [[x[:12] for x in s] for s in signers], gaps)) else 1
+    return 0 if p1.report(hits == 1, 'point', '%s -> /%s/%s, signers in the cache: %s, ABI gaps filled: %d' % (
+        package, args.route, args.point_name, [[x[:12] for x in s] for s in signers], gaps)) else 1
 
 
 def cmd_cleanup(args):
     p1.adb(args.serial, 'shell', 'rm', '-rf', p1.DEVICE_DIR, p1.TMP)
     p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', STORE)
     p1.adb(args.serial, 'reverse', '--remove', 'tcp:%d' % args.port)
+    p1.adb(args.serial, 'shell', 'appops', 'set', HOST, 'REQUEST_INSTALL_PACKAGES', 'default')
     print('cleanup done')
     return 0
 
@@ -504,11 +674,13 @@ def main():
     p.add_argument('point_name', metavar='NAME')
     p.add_argument('--apk', type=pathlib.Path, required=True)
     p.add_argument('--fake-signer', action='store_true')
+    p.add_argument('--route', choices=['ok', 'slow', 'cut1'], default='ok')
     p = sub.add_parser('scenario')
-    p.add_argument('which', choices=['a', 'b', 'c', 'd', 'e', 'f'])
+    p.add_argument('which', choices=['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'])
     p.add_argument('--name', action='append', required=True, help='a NAME given to serve')
     p.add_argument('--files', nargs='+', required=True, metavar='NAME=APK', help='the same NAME=APK pairs as serve')
     p.add_argument('--repeat', type=int, default=3)
+    p.add_argument('--rotate-after', type=float, default=3.0, help='g / h: seconds after the start before rotating or leaving')
     sub.add_parser('cleanup')
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)

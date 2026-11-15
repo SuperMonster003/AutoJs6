@@ -274,6 +274,9 @@ class PluginPackageStore(
         return dirs.map { dir -> entryInfo(dir.name) }
     }
 
+    /** The entry of [key], null when the store has no directory for it. zh-CN: [key] 的条目, 仓库中没有其目录时为 null. */
+    fun entry(key: String): EntryInfo? = if (PluginPackageKey.isValid(key) && entryDir(key).isDirectory) entryInfo(key) else null
+
     private fun entryInfo(key: String): EntryInfo {
         val pkg = packageFile(key)
         val part = partFile(key)

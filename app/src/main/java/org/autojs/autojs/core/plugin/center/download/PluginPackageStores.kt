@@ -80,6 +80,9 @@ object PluginPackageStores {
                 newestIndexVersionCode = { name -> newest[name]?.takeIf { it > 0 } },
             )
         }.onFailure { log("Plugin package store cleanup failed: ${PluginPackageFetcher.describe(it)}") }.getOrNull()
+            // The resting states of the download manager follow what the cleanup removed (T6).
+            // zh-CN: 下载管理器的静止状态随清理删除的内容更新 (T6).
+            ?.also { PluginDownloads.refresh(app) }
     }
 
     /** [cleanup] in the background. zh-CN: 在后台执行 [cleanup]. */

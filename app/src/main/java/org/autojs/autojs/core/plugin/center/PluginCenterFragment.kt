@@ -30,6 +30,7 @@ import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
+import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.epub.EpubPluginHost
@@ -112,6 +113,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     private val sortPolicy = PluginCenterSortPolicy()
     private val actionPositionPolicy = PluginCenterActionPositionPolicy()
     private var categoryController: PluginCenterCategoryController? = null
+
+    // This page carries the installations of finished downloads while its list is shown (plugin-center D5, P2.4).
+    // zh-CN: 列表显示期间本页面承载下载完成后的安装 (plugin-center D5, P2.4).
+    private var installHost: AutoCloseable? = null
 
     // Whether the user is in this Plugin Center session; pins shown meanwhile are consumed when it ends (tab switch,
     // closed page). Visiting another Activity or the background does not end it.
@@ -325,6 +330,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             renderList()
             binding.pluginCenterRecyclerView.scrollToPosition(0)
         }
+
+        installHost = PluginDownloads.hosts(context).register(this) { it.attentionSessionActive }
 
         isInitialViewportReady = false
         pendingInitialRenderItems = null
@@ -1315,6 +1322,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         actionPositionPolicy.clear()
         renderedSortSelection = null
         categoryController?.release()
+        installHost?.close()
+        installHost = null
         if (::listSubmitter.isInitialized) {
             listSubmitter.cancel()
         }
