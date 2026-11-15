@@ -58,6 +58,7 @@
 * `修復` 非同步截圖 (requestScreenCapture 的 isAsync 選項) 在停止截圖, 旋轉螢幕或被另一個截圖申請取代時偶發 AutoJs6 崩潰的問題
 * `修復` Shizuku 已執行並已授權時, shizuku.state 的 hasService 在執行第一條 shizuku 命令之前可能一直為 false 的問題 (如結束 AutoJs6 後重新開啟, 或 Shizuku 晚於 AutoJs6 啟動); 現在讀取 shizuku.state, hasService 或 isOperational 時即在背景繫結 Shizuku 使用者服務, 使用者服務行程啟動後 (通常約 2 秒) 變為 true
 * `修復` Shizuku 尚未與 AutoJs6 連線時 (如 AutoJs6 剛啟動或 Shizuku 未執行) 執行 shizuku 命令報 "缺少 Shizuku 訪問許可權" 的問題 (現在先等待連線最多 3 秒, 仍未連線時提示 "Shizuku 未執行或尚未連線"); 主頁抽屜的 "Shizuku 許可權" 項此時顯示 "未執行或尚未連線"
+* `修復` 已授予 "檢視使用情況許可權" 但其 app op 仍為預設狀態時 (如透過 adb 命令 pm grant 授予), 主頁抽屜與許可權申請精靈仍顯示未授予, auto.setFlags 啟用 useUsageStats 時仍報缺少該許可權並開啟設定頁的問題
 * `修復` http 模組在系統代理開啟, 關閉或更換後, 請求仍沿用先前建立的連線而繼續直連或經由原來的代理傳送的問題, 以及 client.proxy 設為 null 後不跟隨系統代理而直接連線的問題
 * `修復` Rhino 引擎在 async 函式中讀取 Error 物件的呼叫堆疊 (如 new Error().stack) 時可能丟擲 ArrayIndexOutOfBoundsException 例外的問題 (多見於第一個 await 之前)
 * `修復` Node.js 專案執行期間在編輯器中儲存的原始檔, 執行結束後被還原為執行開始時內容的問題 (現在執行結束時只寫回指令碼自己改動的檔案, 執行期間在外部修改過的檔案不寫回並在日誌中列出)

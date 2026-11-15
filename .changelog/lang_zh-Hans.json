@@ -55,6 +55,7 @@
         "异步截屏 (requestScreenCapture 的 isAsync 选项) 在停止截屏, 转屏或被另一个截屏申请替换时偶发 AutoJs6 崩溃的问题",
         "Shizuku 已运行并已授权时, shizuku.state 的 hasService 在执行第一条 shizuku 命令之前可能一直为 false 的问题 (如退出 AutoJs6 后重新打开, 或 Shizuku 晚于 AutoJs6 启动); 现在读取 shizuku.state, hasService 或 isOperational 时即在后台绑定 Shizuku 用户服务, 用户服务进程启动后 (通常约 2 秒) 变为 true",
         "Shizuku 尚未与 AutoJs6 连接时 (如 AutoJs6 刚启动或 Shizuku 未运行) 执行 shizuku 命令报 \"缺少 Shizuku 访问权限\" 的问题 (现在先等待连接最多 3 秒, 仍未连接时提示 \"Shizuku 未运行或尚未连接\"); 主页抽屉的 \"Shizuku 权限\" 项此时显示 \"未运行或尚未连接\"",
+        "已授予 \"查看使用情况权限\" 但其 app op 仍为默认状态时 (如通过 adb 命令 pm grant 授予), 主页抽屉与权限申请向导仍显示未授予, auto.setFlags 启用 useUsageStats 时仍报缺少该权限并打开设置页的问题",
         "http 模块在系统代理开启, 关闭或更换后, 请求仍沿用此前建立的连接而继续直连或经由原来的代理发送的问题, 以及 client.proxy 设为 null 后不跟随系统代理而直接连接的问题",
         "Rhino 引擎在 async 函数中读取 Error 对象的调用栈 (如 new Error().stack) 时可能抛出 ArrayIndexOutOfBoundsException 异常的问题 (多见于第一个 await 之前)",
         "Node.js 项目运行期间在编辑器中保存的源文件, 运行结束后被还原为运行开始时内容的问题 (现在运行结束时只写回脚本自己改动的文件, 运行期间在外部修改过的文件不写回并在日志中列出)",

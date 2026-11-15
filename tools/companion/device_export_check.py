@@ -183,11 +183,12 @@ def system_view(serial):
     for row, (op, permission) in APPOPS.items():
         mode = re.search(r":\s*(allow|ignore|deny|default|foreground|errored)", shell(serial, f"appops get {PACKAGE} {op}"))
         mode = mode.group(1) if mode else None
-        # With the default mode the system falls back to the permission grant; of the helpers of the drawer only the
-        # overlay one (Settings.canDrawOverlays) follows that, the others read the mode alone (AppOps.kt), so a default
-        # mode is left out of the comparison for them.
+        # With the default mode the system falls back to the permission grant; of the helpers of the drawer the overlay
+        # one (Settings.canDrawOverlays) and, since Q20, the usage stats one (AppOps.isUsageStatsPermissionGranted)
+        # follow that, the others read the mode alone (AppOps.kt), so a default mode is left out of the comparison for
+        # them.
         if mode == "default":
-            view[row] = granted(permission) if row == "display_over_other_apps" else None
+            view[row] = granted(permission) if row in ("display_over_other_apps", "usage_stats") else None
         else:
             view[row] = True if mode == "allow" else False if mode in ("ignore", "deny", "errored") else None
     if sdk < 30:
