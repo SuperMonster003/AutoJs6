@@ -43,6 +43,7 @@ const CREDITED_PULL_REQUESTS = [
     { number: 558, login: 'djbclark', commitCount: 2, latestCommitAt: '2026-07-14T04:42:23Z' },
     { number: 571, login: 'DeanTMaxim', commitCount: 1, latestCommitAt: '2026-08-21T06:07:45Z' },
     { number: 573, login: 'DeanTMaxim', commitCount: 1, latestCommitAt: '2026-08-21T15:29:20Z' },
+    { number: 599, login: 'X-SCI-TECH', commitCount: 1, latestCommitAt: '2026-11-14T04:37:45Z' },
 ];
 
 /** @type {import('http').OutgoingHttpHeaders} */

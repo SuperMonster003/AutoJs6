@@ -219,6 +219,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `新增` pdf 模块 (也可写作 $pdf), 用于读取 PDF 文件的信息, 文字与目录, 搜索关键词, 把页面渲染为图片, 导出其中的图片, 合并, 拆分, 提取, 删除, 重排与旋转页面, 由图片, 文字或 HTML 生成 PDF, 加密与解密, 以及在插件的查看器中打开文件, 翻到指定页并接收翻页与关闭事件 (没有文字层的扫描页可交给 OCR 插件识别文字; 各方法均有返回 Promise 的 Async 版本) (需要 3-Paper PDF 插件) (参阅 示例代码 > 3-Paper PDF)
 * `新增` 打包应用支持 xlsx 模块, 运行时需要 3-Tally Sheet 插件 (打包时自动加入所需权限; Node.js 项目需声明 files 能力, Bun 项目需在 hostCapabilities 中声明 xlsx.control)
 * `新增` 打包应用支持 pdf 模块, 运行时需要 3-Paper PDF 插件 (打包时自动加入所需权限; Node.js 项目需声明 files 能力, Bun 项目需在 hostCapabilities 中声明 pdf.control)
+* `新增` 项目配置页的菜单增加 "改用规范键名", 把 project.json 中用别名或其他写法写的键 (如 package, version_code, AutoX 的 splashText, 段名 launch) 一次改为规范键名, 反向别名改名时把值取反 (如 "hideLogs": true 改为 "logsVisible": false), 各项设置不变; 只在有这类键时显示, 平时保存与打包仍保留原键名 (参阅 项目文档 > [改用规范键名](https://docs.autojs6.com/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](http://issues.autojs6.com/598)_
 * `新增` 官方插件可把生成的代码在 AutoJs6 编辑器中打开为未保存的新脚本, 由用户确认后保存 (直接传递的代码不超过 512 KB 与 200000 个字符, 经插件共享的文件传递时不超过 4 MB; 与已有脚本重名时文件名自动加序号)
 * `新增` "管理 AutoJs6 设置" 页面的导出/导入支持官方插件的设置: 向导在应用设置分类之后列出已安装并启用的官方插件, 含密钥或令牌的插件默认不勾选, 勾选后与凭据一样加密保存; 导入的文件含本机未安装或未启用的插件时, 可在向导中经插件中心安装或启用后继续导入; 撤销上次导入同样恢复插件设置, 周期备份也包含插件设置 (含密钥或令牌的插件除外); 插件未运行且系统不允许直接启动时 (如 ColorOS) 先唤醒插件再读写设置, AutoJs6 在后台且未授予悬浮窗权限时无法唤醒, 周期备份不含该插件 (需要插件支持, 首批为 3-Macaw Speech 1.5.0, MCP Server 1.3.0 及 3-Stove Agent 1.4.0 及以上版本)
 * `新增` 开发者选项页面增加 "清理插件中心缓存" 选项, 用于清理在线索引, 已安装插件信息, 下载的安装包与图标缓存, 需要时重新获取 (清理前列出各项占用; 5 分钟内下载或修改过的安装包予以保留; 图标与图片缓存也用于脚本界面中的图片) (入口: 设置 > 开发者 > 开发者选项 > 缓存与重置)
@@ -330,6 +331,8 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `优化` 代码编辑器的调试功能可在子线程 (如 threads.start 启动的线程) 与定时器回调 (如 setTimeout, setInterval) 中的断点处停下; 同一脚本正由其他调试器 (如经 3-Probe Debugger 插件连接的 VS Code) 调试时, 在编辑器内开始调试前先给出提示, 可选择另外启动一次运行或取消
 * `优化` 打包应用前检查所需权限: 项目或输出位置在共享存储 (如 /storage/emulated/0) 中而 AutoJs6 未获得 "所有文件访问权限" 时, 不再只提示输入检查失败, 而是弹出说明对话框, 点 "授权" 打开系统授权页面, 授权前不开始打包
 * `优化` project.json 的 launchConfig.runOnBoot 为 true 时, 打包始终保留 RECEIVE_BOOT_COMPLETED 权限 (此前自定义的 permissions 未包含该权限时, 打包应用开机不运行且没有提示); 未声明该权限的打包应用, 设置页中的 "开机时" 开关不可用并说明原因
+* `优化` 示例代码中 "布局" 下 3 个项目的 project.json 改用规范键名 (如 "hideLogs": true 改为 "logsVisible": false, splashText 改为 slug), 并去掉不起作用的 stableMode 与 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
+* `优化` 项目配置页去掉不起作用的 "稳定模式" 复选框 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `优化` 默认脚本工作目录 (如 /storage/emulated/0/Scripts) 在已获得存储权限时自动创建 (启动时, 授予权限后, 以及文件管理器发现工作目录缺失时), 不再显示 "目录不存在"; 未获得权限时文件管理器说明所需权限并提供 "授予权限" 按钮, 授权返回后自动创建目录并显示列表, 不再需要反复打开 "目录访问权限" 对话框 (Android 11 及以上为所有文件访问权限, Android 10 及以下为存储权限)
 * `优化` 文件管理器的 "目录访问权限" 对话框改为带图标的选项列表, 每项附一行用途说明与状态 (如当前, 已授权, 未授权, 未安装 Shizuku, Shizuku 未运行, 未检测到 Root), 当前访问方式高亮显示, 不可用的选项灰显且点按时说明原因; 当前目录的路径单独一行, 点按即可复制
 * `优化` 文件管理器的路径菜单去掉 "存储空间" 与 "显示设置" 标题, Android/data, Android/obb 与特权编辑备份收入默认收起的 "更多" (记住展开状态, 展开时自动滚动到底部); "全部设置" 按钮改为 "更多" 中的 "文件管理器设置", 打开设置页后直接定位到 "文件管理器" 分类
@@ -956,6 +959,7 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 
 | <span style="word-break:keep-all;white-space:nowrap">贡献人员</span> | <span style="word-break:keep-all;white-space:nowrap">提交数</span> | <span style="word-break:keep-all;white-space:nowrap">最近提交</span> |
 |:------:|:------:|:------:|
+| <span style="word-break:keep-all;white-space:nowrap">[X&#x2011;SCI&#x2011;TECH](https://github.com/X-SCI-TECH) `(X.Tech)`</span> | <span style="word-break:keep-all;white-space:nowrap">[1](https://github.com/SuperMonster003/AutoJs6/pulls?q=is%3Apr+author%3AX-SCI-TECH)</span> | <span style="word-break:keep-all;white-space:nowrap">`2026/11/14`</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[DeanTMaxim](https://github.com/DeanTMaxim) `(DeanT.Maxim)`</span> | <span style="word-break:keep-all;white-space:nowrap">[2](https://github.com/SuperMonster003/AutoJs6/pulls?q=is%3Apr+author%3ADeanTMaxim)</span> | <span style="word-break:keep-all;white-space:nowrap">`2026/08/21`</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[djbclark](https://github.com/djbclark) `(Daniel JB Clark)`</span> | <span style="word-break:keep-all;white-space:nowrap">[5](https://github.com/SuperMonster003/AutoJs6/pulls?q=is%3Apr+author%3Adjbclark)</span> | <span style="word-break:keep-all;white-space:nowrap">`2026/07/14`</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[M17764017422](https://github.com/M17764017422)</span> | <span style="word-break:keep-all;white-space:nowrap">[1](https://github.com/SuperMonster003/AutoJs6/pulls?q=is%3Apr+is%3Amerged+author%3AM17764017422)</span> | <span style="word-break:keep-all;white-space:nowrap">`2026/03/16`</span> |
@@ -971,7 +975,7 @@ autojs6-v6.8.0-arm64-v8a-818d75bb.apk
 | <span style="word-break:keep-all;white-space:nowrap">[kojoe&#x2011;code](https://github.com/kojoe-code) `(抠脚本人)`</span> | <span style="word-break:keep-all;white-space:nowrap">[12](https://github.com/SuperMonster003/AutoJs6/pulls?q=is%3Apr+is%3Amerged+author%3Akojoe-code)</span> | <span style="word-break:keep-all;white-space:nowrap">`2023/07/12`</span> |
 | <span style="word-break:keep-all;white-space:nowrap">[aiselp](https://github.com/aiselp)</span> | <span style="word-break:keep-all;white-space:nowrap">[6](https://github.com/SuperMonster003/AutoJs6/pulls?q=is%3Apr+is%3Amerged+author%3Aaiselp)</span> | <span style="word-break:keep-all;white-space:nowrap">`2023/06/14`</span> |
 
-数据更新于 2026 年 11 月 3 日.
+数据更新于 2026 年 11 月 15 日.
 
 数据条目按 `最近提交` 降序排序.
 
