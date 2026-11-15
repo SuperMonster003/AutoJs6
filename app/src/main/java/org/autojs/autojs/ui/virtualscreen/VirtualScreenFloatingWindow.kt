@@ -23,9 +23,11 @@ import kotlin.math.abs
  *
  * It is an *in-app* overlay added to `android.R.id.content`, so it needs no
  * `SYSTEM_ALERT_WINDOW` permission and never leaks outside AutoJs6. It follows whichever virtual
- * display is alive (one created by a running script, by a scheduled task or by the viewer), shows
- * its display id, size and FPS, and can be dragged, collapsed into a bubble or tapped to open the
- * full [VirtualScreenViewerActivity] for interaction.
+ * display is alive (one created by a running script, by a scheduled task or by the viewer). The
+ * picture fills the whole card with no title bar: transparent mute / expand / minimize icon buttons
+ * float over its top edge. Dragging the picture moves the card; tapping it opens the full
+ * [VirtualScreenViewerActivity]; the diagnostic status (display id, size, FPS) is kept in the
+ * picture's content description instead of a visible bar.
  *
  * Frames come from the same [org.autojs.autojs.core.virtualscreen.VirtualScreenFramePump] as the
  * full viewer: the session keeps one ImageReader consumer and every surface is just a subscriber,
@@ -37,7 +39,8 @@ import kotlin.math.abs
  *
  * zh-CN: 固定在宿主界面右下角的实时小窗. 它是加到 `android.R.id.content` 的应用内浮层, 不需要
  * SYSTEM_ALERT_WINDOW 权限, 也不会出现在 AutoJs6 之外. 自动跟随当前存活的虚拟屏 (脚本、定时任务或查看器
- * 创建的均可), 显示 displayId、尺寸与帧率; 可拖动、收起成小浮标, 点击打开完整查看器进行操作.
+ * 创建的均可). 画面铺满卡片、无标题栏, 静音/展开/最小化三枚透明图标按钮浮在画面顶部; 拖动画面可移动,
+ * 点击打开完整查看器; displayId、尺寸与帧率等诊断信息放在 contentDescription 中, 不再占用可见标题栏.
  * 帧源与完整查看器共用同一个帧泵: 会话只有一个 ImageReader 消费者, 各界面只是订阅者, 打开或关闭其中
  * 一个不会让另一个黑屏; 脚本截图仍从帧泵的复用 Bitmap 复制, 互不抢帧.
  *
@@ -138,13 +141,14 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     private fun bindViews() {
         // The mini window is display-only; the full viewer is where taps and gestures are injected.
         binding.preview.interactionEnabled = false
+        // No title bar: the picture is both the drag handle and the tap target. dragListener calls
+        // performClick() on ACTION_UP when the finger did not move, which fires the click below.
         binding.frame.setOnClickListener { openViewer() }
+        binding.frame.setOnTouchListener(dragListener)
         binding.btnMute.setOnClickListener { toggleMute() }
         binding.btnOpen.setOnClickListener { openViewer() }
         binding.btnCollapse.setOnClickListener { setCollapsed(true) }
         binding.bubble.setOnClickListener { setCollapsed(false) }
-        binding.tvTitle.setOnClickListener { openViewer() }
-        binding.tvTitle.setOnTouchListener(dragListener)
     }
 
     private val dragListener = View.OnTouchListener { view, event ->
@@ -209,13 +213,15 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     }
 
     private fun applyMuteButton() {
-        binding.btnMute.text = activity.getString(
-            if (muted) R.string.text_vs_float_mute_symbol else R.string.text_vs_float_unmute_symbol,
+        // Two distinct vector icons (speaker with a cross / with waves) plus a subtle tint make the
+        // state readable without any text or solid button background.
+        binding.btnMute.setImageResource(
+            if (muted) R.drawable.ic_vs_float_mute else R.drawable.ic_vs_float_unmute,
         )
+        binding.btnMute.setColorFilter(if (muted) 0xFFFFFFFF.toInt() else 0xFF66BB6A.toInt())
         binding.btnMute.contentDescription = activity.getString(
             if (muted) R.string.text_vs_float_mute else R.string.text_vs_float_unmute,
         )
-        binding.btnMute.setTextColor(if (muted) 0xFFFFFFFF.toInt() else 0xFF66BB6A.toInt())
     }
 
     private fun toggleMute() {
@@ -233,12 +239,9 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
 
     /** No virtual display alive: close the whole window, including every control button. */
     private fun hideOverlay() {
+        // Hiding the root covers the picture, the scrim, all three icon buttons and the bubble at
+        // once, so no per-control toggling is needed.
         root.visibility = View.GONE
-        binding.titleBar.visibility = View.GONE
-        binding.btnMute.visibility = View.GONE
-        binding.btnOpen.visibility = View.GONE
-        binding.btnCollapse.visibility = View.GONE
-        binding.bubble.visibility = View.GONE
         dropObserver()
         session = null
         binding.preview.attach(null)
@@ -247,10 +250,6 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
 
     private fun showOverlay() {
         root.visibility = View.VISIBLE
-        binding.titleBar.visibility = View.VISIBLE
-        binding.btnMute.visibility = View.VISIBLE
-        binding.btnOpen.visibility = View.VISIBLE
-        binding.btnCollapse.visibility = View.VISIBLE
         applyCollapsed()
     }
 
@@ -319,7 +318,7 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
     private fun updateLabels() {
         val live = session?.takeIf { !it.isReleased() }
         if (live == null) {
-            binding.tvTitle.text = activity.getString(R.string.text_vs_float_idle)
+            binding.frame.contentDescription = activity.getString(R.string.text_vs_float_idle)
             binding.tvHint.text = activity.getString(R.string.text_vs_float_hint_idle)
             binding.tvHint.visibility = View.VISIBLE
             return
@@ -328,7 +327,9 @@ class VirtualScreenFloatingWindow(private val activity: Activity) {
         val fps = (frames - lastFrameCount).coerceAtLeast(0).toInt()
         lastFrameCount = frames
         val hasFrame = live.previewBitmap() != null
-        binding.tvTitle.text = if (hasFrame) {
+        // The picture has no title bar any more: keep diagnostics for accessibility / tooling but
+        // do not spend any visible space on them.
+        binding.frame.contentDescription = if (hasFrame) {
             activity.getString(
                 R.string.text_vs_float_status,
                 live.getDisplayId(), live.getWidth(), live.getHeight(), fps,

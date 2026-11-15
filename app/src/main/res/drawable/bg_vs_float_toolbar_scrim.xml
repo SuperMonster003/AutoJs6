@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Very light top-to-bottom gradient laid over the top edge of the preview. It is only a readability
+  scrim for the white icons on bright frames: no solid bar, no title text, no layout height. It is
+  drawn behind the transparent icon buttons, which have no background of their own.
+  zh-CN: 覆盖在画面顶部的极淡渐变, 仅用于亮色画面下让白色图标可读; 不是标题栏 (无实心底、无文字、
+  不占布局高度). 透明图标按钮叠在它之上.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="#00000000"
+        android:startColor="#59000000"
+        android:type="linear" />
+</shape>

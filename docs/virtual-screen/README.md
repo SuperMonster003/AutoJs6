@@ -34,9 +34,9 @@
 
 ### 首页悬浮小窗
 
-主界面右下角（避开主 FAB）有一个应用内悬浮预览：显示当前存活虚拟屏的实时画面、displayId、尺寸与 FPS；拖动标题可移动，点 `−` 收起成 `VS` 小浮标，点击画面打开完整查看器。顶部工具栏从左到右是**静音切换**、打开完整查看器 `↗`、收起 `−`。它是加到 `android.R.id.content` 的普通 View，**不需要 `SYSTEM_ALERT_WINDOW` 权限**，也只在 AutoJs6 界面内可见；设置页 `virtual_screen_floating_window` 开关默认开启。
+主界面右下角（避开主 FAB）有一个应用内悬浮预览：**没有标题栏**，虚拟屏画面铺满整个卡片，三枚透明背景的矢量图标按钮（静音 / 展开 / 最小化）直接浮在画面顶部。按钮之后只有一层极淡的渐变遮罩用于保证白色图标在亮色画面上可读——它不占布局高度、不显示文字、不是标题栏。拖动画面即可移动小窗，点击画面或「展开」打开完整查看器，「最小化」收起成 `VS` 小浮标。原来的 displayId / 尺寸 / FPS 状态文字改为画面的 `contentDescription`，不再占用可见空间。它是加到 `android.R.id.content` 的普通 View，**不需要 `SYSTEM_ALERT_WINDOW` 权限**，也只在 AutoJs6 界面内可见；设置页 `virtual_screen_floating_window` 开关默认开启。
 
-**没有存活虚拟屏时，整个小窗连同静音/打开/收起按钮与 `VS` 浮标全部自动隐藏**，不再留一张「暂无虚拟屏」的空闲卡片占位置；脚本、定时任务或查看器一旦建屏，小窗会自动重新出现。Activity 进入后台时也停止订阅以免耗电。
+**没有存活虚拟屏时，整个小窗连同三枚图标按钮与 `VS` 浮标全部自动隐藏**，不再留一张「暂无虚拟屏」的空闲卡片占位置；脚本、定时任务或查看器一旦建屏，小窗会自动重新出现。Activity 进入后台时也停止订阅以免耗电。
 
 帧源与完整查看器共享：`VirtualScreenSession` 用 `PreviewObserverRegistry` 维护多个订阅者，第一个订阅者启动唯一的 `VirtualScreenFramePump`，最后一个离开时才停泵。因此打开/关闭查看器不会让小窗黑屏，反之亦然；脚本截图仍从帧泵的复用 Bitmap 复制。小窗跟随 `VirtualScreenManager.liveSessions()`，脚本、定时任务或查看器创建的屏出现/释放时自动切换，Activity 进入后台即停止订阅以免耗电。
 
@@ -78,7 +78,7 @@ ScriptRuntime.initPrologue()
 
 ### 音频静音
 
-`VirtualDisplay` 不隔离音频：在虚拟屏打开的应用与物理主屏共用 `STREAM_MUSIC`。因此小窗工具栏提供静音切换，**默认静音**（设置页 `virtual_screen_muted` 可改）。
+`VirtualDisplay` 不隔离音频：在虚拟屏打开的应用与物理主屏共用 `STREAM_MUSIC`。因此小窗顶部的静音图标按钮提供切换，**默认静音**（设置页 `virtual_screen_muted` 可改）。图标用「喇叭+叉」/「喇叭+声波」区分状态，取消静音时染成绿色，不依赖文字。
 
 `AudioMuteController` 在 shell 侧、`AudioMuteState`（不依赖 Android，可 JVM 单测）持有策略：第一块虚拟屏创建时记录当前媒体音量并把音量置 0；用户取消静音、或最后一块屏释放 / 服务销毁时，把原音量写回。多块屏只记录一次；读不到当前音量时一律不改设备音量，避免无法还原。`AudioManager.setStreamVolume` 需要 `MODIFY_AUDIO_SETTINGS`，部分 ROM 连 shell 身份都不授予，因此回退到 `cmd media_session volume` / `media volume`（运行在 system_server，不受调用方权限影响）。静音失败不影响虚拟屏本身，UI 会给提示。
 
@@ -87,7 +87,7 @@ ScriptRuntime.initPrologue()
 - `:app:compileAppDebugKotlin` 与 `:app:assembleAppDebug` 通过；与本次改动相关的 10 个测试类（虚拟屏标志位、坐标映射、窗口作用域、悬浮窗几何与可见性、多预览观察者、音频静音策略、模块顺序、API surface 门禁、静态引用白名单、Rhino 别名兼容）共 70 个用例全部通过。KSP/API surface baseline 与静态引用白名单均已同步更新（`static_audit.py --guard --check` 新增 0 行）。
 - 全量 `:app:testAppDebugUnitTest` 在本机另有 20 个与虚拟屏代码无关的既有基线失败：macOS 把 `/var` 规范化成 `/private/var` 引发的路径断言，以及中文 locale 下 Rhino 错误消息与英文断言不一致。Linux + 英文 locale 的 CI 上不会出现。
 - 任务级主链路（建屏、Settings 落到虚拟屏、截图、输入、释放、与主屏隔离）在一台 Android 17 / API 37 设备上验证通过。
-- **尚未在真机复验**：查看器预览与手势、定时任务建屏、applink 落到虚拟屏、截图与预览并发、控件查找修复后的完整链路，以及悬浮小窗的画面、拖动/折叠、静音切换与音量还原、无屏自动隐藏、与查看器同时打开时的双订阅共存。提交前请在目标设备上按上述清单补测，尤其要确认 `AudioManager.setStreamVolume` 或 `cmd media_session volume` 回退在目标 ROM 上确实可用。
+- **尚未在真机复验**：查看器预览与手势、定时任务建屏、applink 落到虚拟屏、截图与预览并发、控件查找修复后的完整链路，以及悬浮小窗的画面、拖动画面移动、三枚透明图标按钮的点击与最小化/展开、静音切换与音量还原、无屏自动隐藏、与查看器同时打开时的双订阅共存。提交前请在目标设备上按上述清单补测，尤其要确认 `AudioManager.setStreamVolume` 或 `cmd media_session volume` 回退在目标 ROM 上确实可用。
 
 ## 已知限制
 

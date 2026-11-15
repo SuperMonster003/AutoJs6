@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Speaker with a cross: the virtual display audio is muted. Tint is applied at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,9 H7 L12,5 V19 L7,15 H3 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.5,9.5 L21,14.5 M21,9.5 L16.5,14.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+</vector>

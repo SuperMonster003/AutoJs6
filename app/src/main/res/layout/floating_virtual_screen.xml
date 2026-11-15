@@ -2,7 +2,15 @@
 <!--
   Home-screen floating preview of the background virtual display. Added to the Activity's
   android.R.id.content container by VirtualScreenFloatingWindow, so it needs no overlay permission.
-  zh-CN: 首页虚拟屏悬浮预览. 由 VirtualScreenFloatingWindow 添加到 Activity 的 content 容器, 无需悬浮窗权限.
+
+  There is no title bar: the preview fills the whole card and the three controls (mute / expand /
+  minimize) are transparent icon buttons layered over its top edge. Only a very light gradient scrim
+  sits behind them so the white icons stay readable on a bright frame; it draws no text, no solid
+  bar and takes no layout height. Dragging is handled on the picture itself, so the card stays
+  movable without a dedicated drag handle.
+
+  zh-CN: 首页虚拟屏悬浮预览, 无标题栏. 画面铺满卡片, 静音/展开/最小化三枚透明图标按钮叠在画面顶部;
+  其后仅有一层极淡渐变用于亮色画面下的可读性 (无文字、无实心底、不占布局高度). 拖动直接作用于画面.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/floating_root"
@@ -13,68 +21,12 @@
     android:elevation="8dp"
     android:focusable="false">
 
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/card"
         android:layout_width="176dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="wrap_content">
 
-        <LinearLayout
-            android:id="@+id/title_bar"
-            android:layout_width="match_parent"
-            android:layout_height="30dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="4dp">
-
-            <TextView
-                android:id="@+id/tv_title"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:text="@string/text_vs_float_idle"
-                android:textColor="#FFFFFFFF"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/btn_mute"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/text_vs_float_mute"
-                android:gravity="center"
-                android:text="@string/text_vs_float_mute_symbol"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/btn_open"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/text_vs_float_open"
-                android:gravity="center"
-                android:text="@string/text_vs_float_open_symbol"
-                android:textColor="#FFFFFFFF"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/btn_collapse"
-                android:layout_width="24dp"
-                android:layout_height="28dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/text_vs_float_collapse"
-                android:gravity="center"
-                android:text="@string/text_vs_float_collapse_symbol"
-                android:textColor="#FFFFFFFF"
-                android:textSize="16sp" />
-
-        </LinearLayout>
-
+        <!-- The picture itself. Its height is set from the virtual display aspect ratio at runtime. -->
         <FrameLayout
             android:id="@+id/frame"
             android:layout_width="match_parent"
@@ -101,7 +53,63 @@
 
         </FrameLayout>
 
-    </LinearLayout>
+        <!-- Decorative readability scrim only. It never consumes touches. -->
+        <View
+            android:id="@+id/top_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_gravity="top"
+            android:background="@drawable/bg_vs_float_toolbar_scrim"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+
+        <!-- Transparent icon buttons floating over the top edge of the picture. -->
+        <LinearLayout
+            android:id="@+id/toolbar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:background="@android:color/transparent"
+            android:clickable="false"
+            android:focusable="false"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <ImageButton
+                android:id="@+id/btn_mute"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/text_vs_float_mute"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vs_float_mute" />
+
+            <ImageButton
+                android:id="@+id/btn_open"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/text_vs_float_open"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vs_float_expand" />
+
+            <ImageButton
+                android:id="@+id/btn_collapse"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/text_vs_float_collapse"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vs_float_minimize" />
+
+        </LinearLayout>
+
+    </FrameLayout>
 
     <TextView
         android:id="@+id/bubble"
