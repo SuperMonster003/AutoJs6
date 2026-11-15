@@ -41,6 +41,9 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     @Volatile
     var childSessions: Boolean = options.childSessions
 
+    /** See [DebugAttachOptions.keepUiThreadRunning] (Q111 B). zh-CN: 见 [DebugAttachOptions.keepUiThreadRunning] (Q111 B). */
+    val keepUiThreadRunning: Boolean = options.keepUiThreadRunning
+
     /**
      * The session this one joined as a child script (P1.7, D19), with the same frontend; null for others.
      * zh-CN: 本会话作为子脚本所并入的会话 (P1.7, D19), 前端相同; 其他会话为 null.

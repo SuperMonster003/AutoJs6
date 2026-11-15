@@ -10,4 +10,5 @@
     <string name="text_debug_run_engine_unavailable">只有在 Rhino 引擎上运行的脚本可以调试运行.</string>
     <string name="text_debug_run_failed">调试运行失败: %1$s</string>
     <string name="text_editor_debug_remote_controlled">此脚本正由 \"%1$s\" 调试. 在编辑器内调试会另外启动一次运行, 断点互相独立. 是否继续?</string>
+    <string name="text_editor_debug_ui_thread_continued">UI 线程在 %1$s 第 %2$d 行停下, 已自动继续: 编辑器本身运行在 UI 线程上, 无法在这里查看变量. 调试 UI 线程上的代码请使用远程调试器 (3-Probe Debugger).</string>
 </resources>

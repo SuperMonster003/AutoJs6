@@ -390,6 +390,7 @@ class DebugCore internal constructor(private val host: DebugHost) {
                     uiThreadPauseTimeoutMs = parent.uiThreadPauseTimeoutMs,
                     debugChildScripts = parent.debugChildScripts,
                     childSessions = parent.childSessions,
+                    keepUiThreadRunning = parent.keepUiThreadRunning,
                 ),
             )
         } catch (e: DebugException) {

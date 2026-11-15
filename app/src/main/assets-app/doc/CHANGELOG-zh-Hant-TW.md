@@ -137,7 +137,7 @@
 * `最佳化` 日誌中 "runtime 未被回收" 警告註明記憶體診斷頁的位置 (設定 > 開發者 > 開發者選項 > 記憶體診斷), 點按該路徑可直接開啟
 * `最佳化` 服務端模式無法開啟時彈出說明對話方塊: 連接埠被佔用時給出連接埠號碼, 常見原因及 "重試" 按鈕, 其他情況顯示錯誤訊息; 伺服端模式管理器的狀態區顯示最近一次失敗的原因
 * `最佳化` 透過 VSCode 外掛執行專案時, AutoJs6 解壓縮專案失敗的原因會顯示在 VSCode 的輸出中
-* `最佳化` 程式碼編輯器的除錯功能可在子執行緒 (如 threads.start 啟動的執行緒) 與計時器回呼 (如 setTimeout, setInterval) 中的中斷點處停下; 同一指令碼正由其他除錯器 (如經 3-Probe Debugger 外掛連線的 VS Code) 除錯時, 在編輯器內開始除錯前先給出提示, 可選擇另外啟動一次執行或取消
+* `最佳化` 程式碼編輯器的除錯功能可在子執行緒 (如 threads.start 啟動的執行緒) 與計時器回呼 (如 setTimeout, setInterval) 中的中斷點處停下; UI 執行緒 (如 ui 指令碼及其介面事件回呼) 上的中斷點處自動繼續並給出提示, 以免編輯器卡住 (編輯器本身執行在 UI 執行緒上), 除錯這部分程式碼可使用 3-Probe Debugger 外掛; 同一指令碼正由其他除錯器 (如經 3-Probe Debugger 外掛連線的 VS Code) 除錯時, 在編輯器內開始除錯前先給出提示, 可選擇另外啟動一次執行或取消
 * `最佳化` 打包應用前檢查所需權限: 專案或輸出位置在共用儲存空間 (如 /storage/emulated/0) 中而 AutoJs6 未取得 "所有檔案存取權" 時, 不再只提示輸入檢查失敗, 而是跳出說明對話方塊, 點 "授權" 開啟系統授權頁面, 授權前不開始打包
 * `最佳化` project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自訂的 permissions 未包含該權限時, 打包應用開機不執行且沒有提示); 未宣告該權限的打包應用, 設定頁中的 "開機時" 開關不可用並說明原因
 * `最佳化` 範例程式碼中 "布局" 下 3 個專案的 project.json 改用規範鍵名 (如 "hideLogs": true 改為 "logsVisible": false, splashText 改為 slug), 並移除不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_

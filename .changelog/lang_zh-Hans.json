@@ -136,7 +136,7 @@
         "日志中 \"runtime 未被回收\" 警告注明内存诊断页的位置 (设置 > 开发者 > 开发者选项 > 内存诊断), 点按该路径可直接打开",
         "服务端模式无法开启时弹出说明对话框: 端口被占用时给出端口号, 常见原因及 \"重试\" 按钮, 其他情况显示错误信息; 服务端模式管理器的状态区显示最近一次失败的原因",
         "通过 VSCode 插件运行项目时, AutoJs6 解压项目失败的原因会显示在 VSCode 的输出中",
-        "代码编辑器的调试功能可在子线程 (如 threads.start 启动的线程) 与定时器回调 (如 setTimeout, setInterval) 中的断点处停下; 同一脚本正由其他调试器 (如经 3-Probe Debugger 插件连接的 VS Code) 调试时, 在编辑器内开始调试前先给出提示, 可选择另外启动一次运行或取消",
+        "代码编辑器的调试功能可在子线程 (如 threads.start 启动的线程) 与定时器回调 (如 setTimeout, setInterval) 中的断点处停下; UI 线程 (如 ui 脚本及其界面事件回调) 上的断点处自动继续并给出提示, 以免编辑器卡住 (编辑器本身运行在 UI 线程上), 调试这部分代码可使用 3-Probe Debugger 插件; 同一脚本正由其他调试器 (如经 3-Probe Debugger 插件连接的 VS Code) 调试时, 在编辑器内开始调试前先给出提示, 可选择另外启动一次运行或取消",
         "打包应用前检查所需权限: 项目或输出位置在共享存储 (如 /storage/emulated/0) 中而 AutoJs6 未获得 \"所有文件访问权限\" 时, 不再只提示输入检查失败, 而是弹出说明对话框, 点 \"授权\" 打开系统授权页面, 授权前不开始打包",
         "project.json 的 launchConfig.runOnBoot 为 true 时, 打包始终保留 RECEIVE_BOOT_COMPLETED 权限 (此前自定义的 permissions 未包含该权限时, 打包应用开机不运行且没有提示); 未声明该权限的打包应用, 设置页中的 \"开机时\" 开关不可用并说明原因",
         "示例代码中 \"布局\" 下 3 个项目的 project.json 改用规范键名 (如 \"hideLogs\": true 改为 \"logsVisible\": false, splashText 改为 slug), 并去掉不起作用的 stableMode 与 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_",

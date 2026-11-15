@@ -17,11 +17,12 @@ sealed class DebugEvent {
      * condition and hit count hold (also when a step or a pause ends there), and [conditionError] is the error of a condition
      * that could not be evaluated, which stops as a hit (P1.3). [exception] is the exception of a [StopReason.EXCEPTION] stop
      * (P1.4). [uiThread] is true when the stopped thread is the UI thread, and [uiThreadPauseRemainingMs] is then the time left
-     * before it goes on by itself (`uiThreadPauseTimeoutMs`, null when that is 0, P1.8).
+     * before it goes on by itself (`uiThreadPauseTimeoutMs`, null when that is 0, P1.8; 0 for a session that keeps the UI thread
+     * running, which goes on at once, Q111 B).
      * zh-CN: [threadId] 停在 [sourceName] 的第 [line] 行. "全部暂停" 模式下 [allThreadsStopped] 为 true, 其他线程在各自的下一行停下, 不另发事件.
      * [hitBreakpointIds] 为该行条件与命中次数都满足的断点 (单步或暂停恰好停在该行时同样给出), [conditionError] 为无法求值的条件的错误, 这样的断点按命中处理 (P1.3).
      * [exception] 为 [StopReason.EXCEPTION] 停下时的异常 (P1.4). 停下的是界面线程时 [uiThread] 为 true, [uiThreadPauseRemainingMs] 为它自行继续前的剩余时间
-     * (`uiThreadPauseTimeoutMs`, 为 0 时是 null, P1.8).
+     * (`uiThreadPauseTimeoutMs`, 为 0 时是 null, P1.8; 让界面线程保持运行的会话为 0, 界面线程立即继续, Q111 B).
      */
     data class Stopped(
         override val executionId: Int,

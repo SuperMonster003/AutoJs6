@@ -1,6 +1,8 @@
 package org.autojs.autojs.ui.edit.debug
 
+import android.os.Handler
 import android.os.Looper
+import android.view.View
 import androidx.test.platform.app.InstrumentationRegistry
 import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.debug.DebugEvent
@@ -9,6 +11,7 @@ import org.autojs.autojs.core.debug.DebugProgram
 import org.autojs.autojs.core.debug.DebugSourceNames
 import org.autojs.autojs.core.debug.DebugTargetState
 import org.autojs.autojs.core.debug.EvaluateContext
+import org.autojs.autojs.engine.RhinoJavaScriptEngine
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.model.script.Scripts
 import org.junit.After
@@ -24,6 +27,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -62,6 +66,24 @@ class EditorDebuggerDeviceTest {
         override fun onContinued() {
             if (Looper.myLooper() != Looper.getMainLooper()) offMainThread.set(true)
             events += CONTINUED
+        }
+
+        /** Stops of the UI thread that went on at once (Q111 B), apart from [events]. */
+        val uiThreadStops = LinkedBlockingQueue<EditorDebugger.Stop>()
+
+        override fun onUiThreadContinued(stop: EditorDebugger.Stop) {
+            if (Looper.myLooper() != Looper.getMainLooper()) offMainThread.set(true)
+            uiThreadStops += stop
+        }
+
+        fun awaitUiThreadStop(line: Int, timeoutMs: Long = 15_000): EditorDebugger.Stop {
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+            while (true) {
+                val left = deadline - System.nanoTime()
+                val stop = uiThreadStops.poll(left.coerceAtLeast(0), TimeUnit.NANOSECONDS)
+                    ?: throw AssertionError("no notice of the UI thread at line $line within $timeoutMs ms")
+                if (stop.line == line) return stop
+            }
         }
 
         fun awaitStop(timeoutMs: Long = 15_000): EditorDebugger.Stop {
@@ -151,6 +173,24 @@ class EditorDebuggerDeviceTest {
             Thread.sleep(50)
         }
         throw AssertionError("the script wrote no report")
+    }
+
+    private fun <T> awaitProperty(execution: ScriptExecution, key: String): T {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (System.currentTimeMillis() < deadline) {
+            @Suppress("UNCHECKED_CAST")
+            ((execution.engine as? RhinoJavaScriptEngine)?.runtime?.getProperty(key) as T?)?.let { return it }
+            Thread.sleep(20)
+        }
+        throw AssertionError("the script did not publish $key")
+    }
+
+    // The main thread takes a message within [timeoutMs]: it is not held by a stopped script.
+    // zh-CN: 主线程在 [timeoutMs] 内处理一条消息: 没有被停下的脚本占住.
+    private fun assertMainThreadFree(timeoutMs: Long = 5_000) {
+        val done = CountDownLatch(1)
+        Handler(Looper.getMainLooper()).post { done.countDown() }
+        assertTrue("the main thread is held", done.await(timeoutMs, TimeUnit.MILLISECONDS))
     }
 
     private fun awaitNoTarget(executionId: Int) {
@@ -273,6 +313,51 @@ class EditorDebuggerDeviceTest {
         }
     }
 
+    /**
+     * Q111 B: in a "ui" script a breakpoint of the UI thread (the thread of the editor), at the top level or in a click callback,
+     * goes on at once and is told; the UI thread does not follow a stopped worker; breakpoints of the worker stop as usual.
+     * zh-CN: Q111 B: "ui" 脚本中界面线程 (编辑器所在的线程) 上的断点, 无论在顶层还是点击回调里, 都立即继续并告知; 界面线程不跟随停下的工作线程;
+     * 工作线程的断点照常停下.
+     */
+    @Test
+    fun stopsOfTheUiThreadGoOnAtOnceAndAreTold() {
+        script.writeText(UI_SCRIPT.replace("REPORT", "'" + report.absolutePath + "'"))
+        val recorder = Recorder()
+        val (debugger, execution) = startDebugging(recorder, listOf(LINE_UI_TOP, LINE_UI_CALLBACK, LINE_UI_WORKER))
+        val name = DebugSourceNames.normalize(script.path)
+
+        val top = recorder.awaitUiThreadStop(LINE_UI_TOP)
+        assertEquals(name, top.sourceName)
+        assertNull(top.message)
+        val worker = recorder.awaitStop()
+        assertEquals(LINE_UI_WORKER, worker.line)
+        assertTrue(evaluate(debugger, "inThread", EvaluateContext.WATCH).orEmpty().contains("thread"))
+
+        // The worker is stopped: a click runs its callback on the UI thread, which neither follows nor stays at its breakpoint.
+        // zh-CN: 工作线程停着: 点击在界面线程上运行回调, 界面线程既不跟随, 也不停在回调的断点上.
+        val hits = awaitProperty<AtomicInteger>(execution, "q111.hits")
+        val button = awaitProperty<View>(execution, "q111.button")
+        Handler(Looper.getMainLooper()).post { button.performClick() }
+        recorder.awaitUiThreadStop(LINE_UI_CALLBACK)
+        val deadline = System.currentTimeMillis() + 5_000
+        while (hits.get() < 1) {
+            if (System.currentTimeMillis() > deadline) throw AssertionError("the click callback did not finish")
+            Thread.sleep(20)
+        }
+        assertMainThreadFree()
+        assertTrue("the UI thread is reported paused", !DebugCore.isUiThreadPaused)
+        // The editor still shows the worker. zh-CN: 编辑器仍显示工作线程.
+        assertTrue(evaluate(debugger, "inThread", EvaluateContext.WATCH).orEmpty().contains("thread"))
+
+        instrumentation.runOnMainSync { debugger.resume() }
+        recorder.awaitContinued()
+        awaitProperty<CountDownLatch>(execution, "q111.gate").countDown()
+        assertEquals("1|thread|1", awaitReport())
+        awaitNoTarget(execution.id)
+        assertTrue("a listener call came off the main thread", !recorder.offMainThread.get())
+        assertTrue("a stop of the UI thread was shown as a stop", recorder.events.none { it is EditorDebugger.Stop })
+    }
+
     private companion object {
         const val REMOTE_LABEL = "remote-ide"
         const val LINE_MAIN = 3
@@ -294,6 +379,40 @@ class EditorDebuggerDeviceTest {
                 log.push(inTimer);
                 files.write(REPORT, log.join('|') + '|' + y);
             }, 10);
+        """.trimIndent() + "\n"
+
+        const val LINE_UI_TOP = 3
+        const val LINE_UI_CALLBACK = 9
+        const val LINE_UI_WORKER = 16
+
+        // A "ui" script: its top level and the click callback run on the UI thread, the worker on its own thread.
+        // zh-CN: "ui" 脚本: 顶层与点击回调运行在界面线程上, 工作线程在自己的线程上.
+        val UI_SCRIPT = """
+            "ui";
+            var log = [];
+            var a = 1;
+            log.push(a);
+            var hits = new java.util.concurrent.atomic.AtomicInteger(0);
+            var button = new android.widget.Button(context);
+            button.setOnClickListener(new android.view.View.OnClickListener({
+                onClick: function (view) {
+                    hits.incrementAndGet();
+                }
+            }));
+            runtime.putProperty("q111.hits", hits);
+            runtime.putProperty("q111.button", button);
+            var worker = threads.start(function () {
+                var inThread = 'thread';
+                log.push(inThread);
+            });
+            var gate = new java.util.concurrent.CountDownLatch(1);
+            runtime.putProperty("q111.gate", gate);
+            threads.start(function () {
+                gate.await();
+                worker.join();
+                files.write(REPORT, log.join('|') + '|' + hits.get());
+                exit();
+            });
         """.trimIndent() + "\n"
     }
 }

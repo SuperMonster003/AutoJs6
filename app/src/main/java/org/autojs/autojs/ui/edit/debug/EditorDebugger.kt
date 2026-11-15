@@ -20,18 +20,22 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The debugger of the editor as a frontend of the debug core (3-Probe Debugger ROADMAP P1.9, D6): the script of the editor
  * starts held under this frontend ([prepare], [start]), with the breakpoints of the editor and a stop on every exception, as
- * the former debugger on Dim did. Breakpoints of child threads and timer callbacks stop like those of the main thread.
+ * the former debugger on Dim did. Breakpoints of child threads and timer callbacks stop like those of the main thread. The UI
+ * thread is the thread of the editor itself, so a stop there goes on at once and is only told ([Listener.onUiThreadContinued],
+ * 3-Probe Debugger Q111 B); to look into code on the UI thread, a remote debugger is the way.
  *
  * The core tells the events on the thread of the script; this class reads frames, sources and values on a worker thread
  * and gives [Listener] the results on the main thread, so that no call of the editor waits for a stopped script on the main
  * thread.
  *
  * zh-CN: 编辑器调试器, 作为调试核心的一个前端 (3-Probe Debugger ROADMAP P1.9, D6): 编辑器的脚本在本前端控制下以持有状态启动 ([prepare], [start]),
- * 带编辑器的断点, 并在每个异常处停下, 与原先基于 Dim 的调试器一致. 子线程与定时器回调里的断点与主线程的一样会停下.
+ * 带编辑器的断点, 并在每个异常处停下, 与原先基于 Dim 的调试器一致. 子线程与定时器回调里的断点与主线程的一样会停下. 界面线程就是编辑器自身所在的线程,
+ * 因此在那里的停下立即继续, 只做告知 ([Listener.onUiThreadContinued], 3-Probe Debugger Q111 B); 要查看界面线程上的代码, 请使用远程调试器.
  *
  * 调试核心在脚本线程上告知事件; 本类在工作线程上读取帧, 源与值, 再在主线程上把结果交给 [Listener], 因此编辑器的任何调用都不会在主线程上等待已停下的脚本.
  */
@@ -43,11 +47,20 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         fun onStopped(stop: Stop)
 
         /**
-         * The script runs again: a step or a resume of this debugger (told when asked, before the next stop), the automatic
-         * continue of the UI thread (D9), or the end of the target.
-         * zh-CN: 脚本重新运行: 本调试器的单步或继续 (在请求时告知, 先于下一次停顿), 主线程的自动继续 (D9), 或目标结束.
+         * The script runs again: a step or a resume of this debugger (told when asked, before the next stop), or the end of
+         * the target.
+         * zh-CN: 脚本重新运行: 本调试器的单步或继续 (在请求时告知, 先于下一次停顿), 或目标结束.
          */
         fun onContinued()
+
+        /**
+         * The UI thread stopped at [stop] (a breakpoint, a step, an exception or a `debugger` statement) and went on at once:
+         * the editor runs on that thread, so it cannot stay stopped (Q111 B). Stops that come while one is still to be told
+         * are told once, as the latest.
+         * zh-CN: 界面线程在 [stop] 处停下 (断点, 单步, 异常或 `debugger` 语句) 并已立即继续: 编辑器运行在该线程上, 它不能保持停下 (Q111 B).
+         * 前一次尚未告知时到来的停下合并为一次, 告知最近的那次.
+         */
+        fun onUiThreadContinued(stop: Stop)
 
     }
 
@@ -91,6 +104,10 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
 
     @Volatile
     private var initialSource: String? = null
+
+    // The latest stop of the UI thread still to be told; one message to the main thread at a time (Q111 B).
+    // zh-CN: 尚未告知的最近一次界面线程停下; 同一时间只向主线程投递一条消息 (Q111 B).
+    private val uiThreadStop = AtomicReference<Stop?>()
 
     /** The normalized name of the source the editor shows. zh-CN: 编辑器所显示源的规范化名称. */
     @Volatile
@@ -245,19 +262,23 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
 
     override fun onEvent(event: DebugEvent) {
         when (event) {
-            is DebugEvent.Stopped -> {
+            // The core lets a stop of the UI thread go on at once (keepUiThreadRunning, Q111 B): only told, on the main thread
+            // after the code of the UI thread returns.
+            // zh-CN: 调试核心让界面线程的停下立即继续 (keepUiThreadRunning, Q111 B): 只做告知, 在界面线程的代码返回后于主线程上告知.
+            is DebugEvent.Stopped -> if (event.uiThread) uiThreadContinued(event) else {
                 stoppedThreadId = event.threadId
                 frameId = null
                 submit { showStop(event) }
             }
-            // Continued of a request of this debugger was told when asked (see [continued]).
-            // zh-CN: 本调试器请求引起的 Continued 已在请求时告知 (见 [continued]).
+            // Continued of a request of this debugger was told when asked (see [continued]); the one that follows a stop of
+            // the UI thread concerns no thread this debugger shows.
+            // zh-CN: 本调试器请求引起的 Continued 已在请求时告知 (见 [continued]); 界面线程停下之后的 Continued 不涉及本调试器显示的线程.
             is DebugEvent.Continued -> if (event.reason == ContinueReason.UI_THREAD_TIMEOUT) submit {
                 if (stoppedThreadId == event.threadId || event.allThreadsContinued) {
                     stoppedThreadId = null
                     frameId = null
+                    main.post { listener.onContinued() }
                 }
-                main.post { listener.onContinued() }
             }
             is DebugEvent.TargetExited -> submit {
                 stoppedThreadId = null
@@ -266,6 +287,12 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
             }
             else -> Unit
         }
+    }
+
+    private fun uiThreadContinued(event: DebugEvent.Stopped) {
+        val message = event.exception?.description?.takeIf { event.reason == StopReason.EXCEPTION }
+        if (uiThreadStop.getAndSet(Stop(event.sourceName, event.line, null, message)) != null) return
+        main.post { uiThreadStop.getAndSet(null)?.let(listener::onUiThreadContinued) }
     }
 
     private fun showStop(event: DebugEvent.Stopped) {
@@ -310,10 +337,12 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         /** The label of this frontend, the controller of its targets. zh-CN: 本前端的标签, 即其目标的控制方. */
         const val LABEL = "editor"
 
-        // Only the execution of the editor, as before (child scripts run without it); the other options are the defaults of
-        // the core: all threads stop (D8), the UI thread goes on after 60 s (D9), just my code (D20).
-        // zh-CN: 只调试编辑器的执行, 与原先一致 (子脚本不带它运行); 其他选项沿用调试核心的默认值: 全部线程停下 (D8), 界面线程 60 秒后继续 (D9), 仅我的代码 (D20).
-        private val OPTIONS = DebugAttachOptions(debugChildScripts = false)
+        // Only the execution of the editor, as before (child scripts run without it). The UI thread, which is the thread of the
+        // editor, never stays stopped: its stops go on at once and it does not follow other threads (Q111 B; the remote
+        // frontends keep the 60 s of D9). The other options are the defaults of the core: all threads stop (D8), just my code (D20).
+        // zh-CN: 只调试编辑器的执行, 与原先一致 (子脚本不带它运行). 界面线程即编辑器所在的线程, 从不保持停下: 它的停下立即继续, 也不跟随其他线程 (Q111 B;
+        // 远程前端仍按 D9 的 60 秒). 其他选项沿用调试核心的默认值: 全部线程停下 (D8), 仅我的代码 (D20).
+        private val OPTIONS = DebugAttachOptions(debugChildScripts = false, keepUiThreadRunning = true)
 
         /**
          * The label of the frontend that controls an execution of the script at [path] other than this debugger, or null.

@@ -50,6 +50,16 @@ data class DebugAttachOptions(
     val uiThreadPauseTimeoutMs: Long = DebugCore.DEFAULT_UI_THREAD_PAUSE_TIMEOUT_MS,
     val debugChildScripts: Boolean = true,
     val childSessions: Boolean = false,
+    /**
+     * The UI thread never stays stopped (3-Probe Debugger Q111 B, the editor, which runs on that thread): a stop of its own
+     * is told and goes on at once, as with a pause time of zero ([DebugEvent.Stopped] with `uiThread` and
+     * `uiThreadPauseRemainingMs` 0, then [DebugEvent.Continued] with [ContinueReason.UI_THREAD_TIMEOUT]), and it does not
+     * follow the stops of other threads. Not an argument of the contract.
+     * zh-CN: 界面线程从不保持停下 (3-Probe Debugger Q111 B, 编辑器运行在该线程上): 它自身的停下照常告知并立即继续, 相当于暂停时长为零 (先发
+     * `uiThread` 为 true, `uiThreadPauseRemainingMs` 为 0 的 [DebugEvent.Stopped], 再发原因为 [ContinueReason.UI_THREAD_TIMEOUT] 的
+     * [DebugEvent.Continued]), 也不跟随其他线程停下. 不是契约的参数.
+     */
+    val keepUiThreadRunning: Boolean = false,
 ) {
     init {
         if (uiThreadPauseTimeoutMs < 0) throw DebugException(DebugError.INVALID_ARGUMENTS, "invalid_arguments: uiThreadPauseTimeoutMs")

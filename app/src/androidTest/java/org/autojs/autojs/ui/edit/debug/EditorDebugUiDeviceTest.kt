@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import org.autojs.autojs.core.debug.DebugCore
@@ -33,6 +34,8 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -165,6 +168,39 @@ class EditorDebugUiDeviceTest {
             waitUntil("the remote run ends") { DebugCore.instance.targets().none { it.executionId == remote.target.executionId } }
         } finally {
             lease.close()
+        }
+    }
+
+    /**
+     * Q111 B: a breakpoint of the UI thread (the thread of the editor) does not hold the editor: the script goes on and a toast
+     * says where it stopped. The script reads the count of its UI thread callback after 1.5 s, so a held UI thread shows as 0.
+     * zh-CN: Q111 B: 界面线程 (编辑器所在的线程) 上的断点不会占住编辑器: 脚本继续运行, Toast 说明停下的位置. 脚本在 1.5 s 后读取界面线程回调的计数,
+     * 界面线程被占住时为 0.
+     */
+    @Test
+    fun aStopOfTheUiThreadGoesOnWithAToast() {
+        script.writeText(UI_THREAD_SCRIPT.replace("REPORT", "'" + report.absolutePath + "'"))
+        val toasts = LinkedBlockingQueue<String>()
+        val automation = instrumentation.uiAutomation
+        automation.setOnAccessibilityEventListener { event ->
+            if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) toasts += event.text.joinToString("")
+        }
+        try {
+            val editorView = launchEditor()
+            addBreakpoints(editorView, LINE_UI_CALLBACK)
+            longClickRun()
+            waitUntil("the script writes its report", 30_000) { report.isFile && report.length() > 0 }
+            assertEquals("1", report.readText())
+            val expected = context.getString(R.string.text_editor_debug_ui_thread_continued, script.name, LINE_UI_CALLBACK)
+            val deadline = SystemClock.uptimeMillis() + 10_000
+            var shown = false
+            while (!shown && SystemClock.uptimeMillis() < deadline) {
+                shown = toasts.poll(200, TimeUnit.MILLISECONDS)?.contains(expected) == true
+            }
+            assertTrue("no toast: $expected", shown)
+            awaitDebuggingLeft(editorView)
+        } finally {
+            automation.setOnAccessibilityEventListener(null)
         }
     }
 
@@ -334,6 +370,18 @@ class EditorDebugUiDeviceTest {
             });
             worker.join();
             files.write(REPORT, log.join('|') + '|' + y);
+        """.trimIndent() + "\n"
+
+        const val LINE_UI_CALLBACK = 3
+
+        // Line 3 runs on the UI thread. zh-CN: 第 3 行运行在界面线程上.
+        val UI_THREAD_SCRIPT = """
+            var hits = new java.util.concurrent.atomic.AtomicInteger(0);
+            ui.post(function () {
+                hits.incrementAndGet();
+            });
+            sleep(1500);
+            files.write(REPORT, String(hits.get()));
         """.trimIndent() + "\n"
     }
 }

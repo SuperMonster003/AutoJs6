@@ -245,6 +245,73 @@ class DebugUiThreadPauseTest {
         waitCounting(1)
     }
 
+    // Q111 B: a session that keeps the UI thread running (the editor) tells a stop of the UI thread and lets it go on at once.
+    // zh-CN: Q111 B: 让界面线程保持运行的会话 (编辑器) 告知界面线程的停下并立即放行.
+    @Test(timeout = 30_000)
+    fun aSessionThatKeepsTheUiThreadRunningTellsItsStopsAndLetsThemGoOn() {
+        val target = target()
+        start(target, UI, "ui.js", 0)
+        waitCounting(0)
+        val recorder = Recorder()
+        val session = target.attach(recorder, DebugAttachOptions(keepUiThreadRunning = true)).also { sessions += it }
+        assertTrue(session.keepUiThreadRunning)
+        assertFalse(DebugAttachOptions().keepUiThreadRunning)
+        session.setBreakpoints("ui.js", listOf(BreakpointRequest(3)))
+        val stopped = recorder.next<DebugEvent.Stopped>()
+        assertTrue(stopped.uiThread)
+        assertEquals(StopReason.BREAKPOINT, stopped.reason)
+        assertEquals(0L, stopped.uiThreadPauseRemainingMs)
+        assertFalse(stopped.allThreadsStopped)
+        assertEquals("not reported to the watchdog", false, recorder.pausedWhenTold[stopped])
+        val continued = recorder.next<DebugEvent.Continued>()
+        assertEquals(ContinueReason.UI_THREAD_TIMEOUT, continued.reason)
+        assertEquals(stopped.threadId, continued.threadId)
+        assertFalse(continued.allThreadsContinued)
+        // It runs on with the breakpoint still set, telling each stop. zh-CN: 断点仍在, 它继续运行, 每次停下都告知.
+        waitCounting(0)
+        recorder.next<DebugEvent.Stopped> { it.uiThread }
+        assertFalse(DebugCore.isUiThreadPaused)
+        assertTrue(session.threads().none { it.state == DebugThreadState.STOPPED })
+        session.setBreakpoints("ui.js", emptyList())
+        waitCounting(0)
+    }
+
+    // Q111 B: the UI thread does not follow a stopped worker, and its own stop does not release the worker.
+    // zh-CN: Q111 B: 界面线程不跟随停下的工作线程, 它自身的停下也不放行工作线程.
+    @Test(timeout = 30_000)
+    fun aUiThreadKeptRunningNeitherFollowsNorReleasesAStoppedWorker() {
+        val target = target()
+        start(target, UI, "ui.js", 0)
+        start(target, "worker", "worker.js", 1)
+        waitCounting(0)
+        waitCounting(1)
+        val recorder = Recorder()
+        val session = target.attach(recorder, DebugAttachOptions(stopAllThreads = true, keepUiThreadRunning = true)).also { sessions += it }
+        session.setBreakpoints("worker.js", listOf(BreakpointRequest(3)))
+        val worker = recorder.next<DebugEvent.Stopped>()
+        assertFalse(worker.uiThread)
+        assertTrue(worker.allThreadsStopped)
+        session.setBreakpoints("worker.js", emptyList())
+        // The UI thread goes on counting while the worker stays stopped. zh-CN: 工作线程保持停下时界面线程继续计数.
+        waitCounting(0)
+        waitCounting(0)
+        val held = counts[1]
+
+        session.setBreakpoints("ui.js", listOf(BreakpointRequest(3)))
+        val ui = recorder.next<DebugEvent.Stopped> { it.uiThread }
+        assertEquals(0L, ui.uiThreadPauseRemainingMs)
+        assertFalse(recorder.next<DebugEvent.Continued>().allThreadsContinued)
+        session.setBreakpoints("ui.js", emptyList())
+        waitCounting(0)
+        Thread.sleep(300)
+        assertEquals("the worker stays at its breakpoint", held, counts[1])
+        assertEquals(DebugThreadState.STOPPED, session.threads().first { it.id == worker.threadId }.state)
+        assertFalse(DebugCore.isUiThreadPaused)
+
+        session.resume(worker.threadId)
+        waitCounting(1)
+    }
+
     private companion object {
         const val UI = "ui-thread"
     }

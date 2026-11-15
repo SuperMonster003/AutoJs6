@@ -656,6 +656,7 @@ class DebugTarget internal constructor(
         sourceName: String = frame?.source?.shownEntry(line)?.name ?: this.sourceName,
     ) {
         val event: DebugEvent.Stopped?
+        var passed: DebugEvent.Continued? = null
         val ui = thread.role == DebugThreadRole.UI
         // The line as the frontend sees it: the original line of mapped generated code (P1.6). zh-CN: 前端看到的行: 有映射的生成代码为原始行 (P1.6).
         val shownLine = frame?.source?.shownLine(line) ?: line
@@ -687,32 +688,48 @@ class DebugTarget internal constructor(
                 if (frame.source.shownEntry(line) === frame.source) return
                 if (depth == step.depth && step.fromLine == shownLine && step.fromSourceName == sourceName) return
             }
-            thread.stopped = true
-            thread.stopReason = reason ?: StopReason.PAUSE
-            thread.stopFrame = frame
-            thread.stopSourceName = sourceName
-            thread.stopLine = shownLine
-            thread.stopDepth = depth
-            thread.stopException = exception
-            thread.pending = null
-            thread.step = null
-            // The UI thread may stay stopped for uiThreadPauseTimeoutMs, then goes on by itself (P1.8, D9).
-            // zh-CN: 界面线程最多停留 uiThreadPauseTimeoutMs, 之后自行继续 (P1.8, D9).
-            val timeout = session.uiThreadPauseTimeoutMs
-            val remaining = if (ui && timeout > 0) timeout else null
-            thread.uiPauseDeadline = if (remaining != null) System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(remaining) else 0L
-            val stopAll = session.stopAllThreads
-            if (stopAll && !allStopped) {
-                allStopped = true
-                threads.values.forEach { if (it !== thread && !it.stopped) it.pending = PendingStop.FOLLOW }
-            }
-            // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
-            // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
-            event = reason?.let {
-                DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception, ui, remaining)
+            // A session that keeps the UI thread running (the editor, Q111 B) tells a stop of its own and lets it go on at
+            // once, as with a pause time of zero; the UI thread does not follow other threads and does not make them follow.
+            // zh-CN: 让界面线程保持运行的会话 (编辑器, Q111 B) 告知界面线程自身的停下并立即放行, 相当于暂停时长为零; 界面线程不跟随其他线程, 也不让其他线程跟随.
+            if (ui && session.keepUiThreadRunning) {
+                thread.pending = null
+                thread.step = null
+                if (reason == null) return
+                event = DebugEvent.Stopped(executionId, thread.id, reason, sourceName, shownLine, false, hits, conditionError, exception, true, 0L)
+                passed = DebugEvent.Continued(executionId, thread.id, allThreadsContinued = false, reason = ContinueReason.UI_THREAD_TIMEOUT)
+            } else {
+                thread.stopped = true
+                thread.stopReason = reason ?: StopReason.PAUSE
+                thread.stopFrame = frame
+                thread.stopSourceName = sourceName
+                thread.stopLine = shownLine
+                thread.stopDepth = depth
+                thread.stopException = exception
+                thread.pending = null
+                thread.step = null
+                // The UI thread may stay stopped for uiThreadPauseTimeoutMs, then goes on by itself (P1.8, D9).
+                // zh-CN: 界面线程最多停留 uiThreadPauseTimeoutMs, 之后自行继续 (P1.8, D9).
+                val timeout = session.uiThreadPauseTimeoutMs
+                val remaining = if (ui && timeout > 0) timeout else null
+                thread.uiPauseDeadline = if (remaining != null) System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(remaining) else 0L
+                val stopAll = session.stopAllThreads
+                if (stopAll && !allStopped) {
+                    allStopped = true
+                    threads.values.forEach { if (it !== thread && !it.stopped) it.pending = PendingStop.FOLLOW }
+                }
+                // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
+                // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
+                event = reason?.let {
+                    DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception, ui, remaining)
+                }
             }
         } finally {
             lock.unlock()
+        }
+        if (passed != null) {
+            event?.let(::emit)
+            emit(passed)
+            return
         }
         // A stopped UI thread is reported to the main thread watchdog before the event, so that a frontend told of the stop
         // finds it reported until the thread goes on (T112).

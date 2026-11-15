@@ -137,7 +137,7 @@
 * `優化` 日誌中 "runtime 未被回收" 警告註明記憶體診斷頁的位置 (設置 > 開發者 > 開發者選項 > 記憶體診斷), 點按該路徑可直接開啟
 * `優化` 服務端模式無法開啟時彈出說明對話框: 端口被佔用時給出端口號, 常見原因及 "重試" 按鈕, 其他情況顯示錯誤信息; 伺服端模式管理器的狀態區顯示最近一次失敗的原因
 * `優化` 通過 VSCode 插件運行項目時, AutoJs6 解壓項目失敗的原因會顯示在 VSCode 的輸出中
-* `優化` 代碼編輯器的調試功能可在子線程 (如 threads.start 啓動的線程) 與定時器回調 (如 setTimeout, setInterval) 中的斷點處停下; 同一腳本正由其他調試器 (如經 3-Probe Debugger 插件連線的 VS Code) 調試時, 在編輯器內開始調試前先給出提示, 可選擇另外啓動一次運行或取消
+* `優化` 代碼編輯器的調試功能可在子線程 (如 threads.start 啓動的線程) 與定時器回調 (如 setTimeout, setInterval) 中的斷點處停下; UI 線程 (如 ui 腳本及其界面事件回調) 上的斷點處自動繼續並給出提示, 以免編輯器卡住 (編輯器本身運行在 UI 線程上), 調試這部分代碼可使用 3-Probe Debugger 插件; 同一腳本正由其他調試器 (如經 3-Probe Debugger 插件連線的 VS Code) 調試時, 在編輯器內開始調試前先給出提示, 可選擇另外啓動一次運行或取消
 * `優化` 打包應用前檢查所需權限: 項目或輸出位置在共用儲存空間 (如 /storage/emulated/0) 中而 AutoJs6 未獲得 "所有檔案存取權" 時, 不再只提示輸入檢查失敗, 而是彈出說明對話框, 點 "授權" 打開系統授權頁面, 授權前不開始打包
 * `優化` project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自定義的 permissions 未包含該權限時, 打包應用開機不運行且沒有提示); 未聲明該權限的打包應用, 設置頁中的 "開機時" 開關不可用並說明原因
 * `優化` 示例代碼中 "布局" 下 3 個項目的 project.json 改用規範鍵名 (如 "hideLogs": true 改為 "logsVisible": false, splashText 改為 slug), 並去掉不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_

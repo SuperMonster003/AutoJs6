@@ -1,6 +1,7 @@
 package org.autojs.autojs.ui.edit.toolbar;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -44,6 +45,9 @@ import java.util.List;
 public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBinding> implements EditorDebugger.Listener, EditorCursorChangeListener, CodeEvaluator {
 
     private static final String LOG_TAG = "DebugToolbarFragment";
+    // A little longer than a long toast. zh-CN: 略长于一条长时间 Toast.
+    private static final long UI_THREAD_NOTICE_INTERVAL_MS = 4_000L;
+    private long mLastUiThreadNotice;
     private EditorView mEditorView;
     private boolean mCursorChangeFromUser = true;
     private EditorDebugger mDebugger;
@@ -227,6 +231,23 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
             return;
         }
         setInterrupted(false);
+    }
+
+    // A stop of the UI thread went on at once (3-Probe Debugger Q111 B): a long toast says where, at most one while the last
+    // one shows, so a breakpoint hit at every frame does not queue toasts.
+    // zh-CN: 界面线程的停下已立即继续 (3-Probe Debugger Q111 B): 用长时间的 Toast 说明位置, 上一条显示期间不再弹出, 以免每帧都命中的断点堆积 Toast.
+    @Override
+    public void onUiThreadContinued(@NonNull EditorDebugger.Stop stop) {
+        if (mEditorView == null || mDetached) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (mLastUiThreadNotice != 0L && now - mLastUiThreadNotice < UI_THREAD_NOTICE_INTERVAL_MS) {
+            return;
+        }
+        mLastUiThreadNotice = now;
+        String text = mEditorView.getContext().getString(R.string.text_editor_debug_ui_thread_continued, PFiles.getName(stop.getSourceName()), stop.getLine());
+        ViewUtils.showToast(mEditorView.getContext(), text, true);
     }
 
     private void updateWatchingVariables() {
