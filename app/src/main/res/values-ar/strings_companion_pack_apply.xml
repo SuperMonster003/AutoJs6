@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">اختر حزمة مرافقة (.aj6pack) وراجعها, ثم جهّز الإضافات والإعدادات والبرامج النصية دفعة واحدة</string>
+    <string name="companion_pack_apply_title">تطبيق حزمة مرافقة</string>
+    <string name="companion_pack_check_passed">تم التحقق: المحتوى يطابق البيان</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">جارٍ التحقق من السلامة... %1$d%%</string>
+    <string name="companion_pack_choose_other">اختيار ملف آخر</string>
+    <string name="companion_pack_empty">لا تحتوي هذه الحزمة على أي شيء لتطبيقه</string>
+    <string name="companion_pack_failure_changed">تم استبدال الملف أو تغييره أثناء قراءته. أعد المحاولة عندما يتوقف عن التغير.</string>
+    <string name="companion_pack_failure_code">رمز الخطأ</string>
+    <string name="companion_pack_failure_damaged">الملف تالف أو تم تغييره بعد التصدير: محتواه لا يطابق بيانه.</string>
+    <string name="companion_pack_failure_details">التفاصيل</string>
+    <string name="companion_pack_failure_incomplete">الملف غير مكتمل, ربما لم يكتمل تنزيله أو نسخه. احصل عليه مرة أخرى وأعد المحاولة.</string>
+    <string name="companion_pack_failure_invalid_manifest">بيان الحزمة (pack.json) غير صالح. ربما أُنشئ بأداة أخرى أو عُدّل يدويًا.</string>
+    <string name="companion_pack_failure_invalid_settings">تعذّرت قراءة أرشيف الإعدادات في الحزمة.</string>
+    <string name="companion_pack_failure_not_a_pack">الحزمة المرافقة ملف .aj6pack يصدّره AutoJs6. هذا الملف من نوع آخر.</string>
+    <string name="companion_pack_failure_title">تعذّر فتح هذه الحزمة المرافقة</string>
+    <string name="companion_pack_failure_too_large">جزء من الحزمة يتجاوز الحد الأقصى لحجمه.</string>
+    <string name="companion_pack_failure_unreadable">تعذّرت قراءة الملف. ربما نُقل أو حُذف, أو ليس لدى AutoJs6 إذن بالوصول إليه.</string>
+    <string name="companion_pack_files_value">عدد الملفات: %1$d</string>
+    <string name="companion_pack_folder_app">مجلد التطبيق</string>
+    <string name="companion_pack_folder_download">التنزيلات</string>
+    <string name="companion_pack_folder_storage_root">وحدة التخزين الداخلية</string>
+    <string name="companion_pack_folder_working_directory">دليل العمل</string>
+    <string name="companion_pack_found_content">تجهّز الحزمة المرافقة الإضافات والإعدادات والبرامج النصية دفعة واحدة. لا يُطبَّق أي شيء قبل أن تراجعها وتؤكدها.</string>
+    <string name="companion_pack_found_title">تم العثور على حزمة مرافقة</string>
+    <string name="companion_pack_found_welcome">تم العثور على حزمة مرافقة: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">ليست حزمة مرافقة</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" ليس حزمة مرافقة. لا يفتح AutoJs6 إلا الحزم المرافقة (.aj6pack).</string>
+    <string name="companion_pack_origin_device">الجهاز</string>
+    <string name="companion_pack_origin_host">إصدار AutoJs6</string>
+    <string name="companion_pack_origin_time">وقت التصدير</string>
+    <string name="companion_pack_other_file">ملف آخر</string>
+    <string name="companion_pack_part_files">البرامج النصية والمشاريع</string>
+    <string name="companion_pack_part_host">ملف APK لـ AutoJs6</string>
+    <string name="companion_pack_part_none">لا يوجد</string>
+    <string name="companion_pack_part_permissions">الأذونات</string>
+    <string name="companion_pack_part_plugins">الإضافات</string>
+    <string name="companion_pack_part_settings">الإعدادات</string>
+    <string name="companion_pack_permissions_value">عدد العناصر: %1$d</string>
+    <string name="companion_pack_permissions_value_a11y">عدد العناصر: %1$d, بالإضافة إلى خدمة إمكانية الوصول</string>
+    <string name="companion_pack_plugin_embedded">مضمّن</string>
+    <string name="companion_pack_plugin_list">قائمة الإضافات</string>
+    <string name="companion_pack_plugin_listed_only">مدرجة فقط, تُنزَّل عند التطبيق</string>
+    <string name="companion_pack_plugins_value">%1$d (مضمّنة: %2$d, مدرجة فقط: %3$d)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">جارٍ قراءة الحزمة المرافقة...</string>
+    <string name="companion_pack_section_contents">المحتويات</string>
+    <string name="companion_pack_section_origin">مصدر التصدير</string>
+    <string name="companion_pack_settings_categories">عدد الفئات: %1$d</string>
+    <string name="companion_pack_settings_device_only">أجزاء مشفّرة بلا كلمة مرور: لا يمكن فك تشفيرها إلا على الجهاز الذي صدّرها</string>
+    <string name="companion_pack_settings_password">أجزاء مشفّرة: يلزم إدخال كلمة المرور التي عُيّنت عند التصدير</string>
+    <string name="companion_pack_settings_value">عدد الفئات: %1$d, إعدادات الإضافات: %2$d</string>
+    <string name="companion_pack_warning_newer_format">تأتي هذه الحزمة من إصدار أحدث من AutoJs6 (إصدار التنسيق %1$d). يتم تجاهل ما لا يعرفه هذا الإصدار.</string>
+    <string name="companion_pack_warning_other_host">صدّر هذه الحزمة تطبيق AutoJs6 آخر (%1$s). قد لا تنطبق بعض الإعدادات هنا.</string>
+</resources>

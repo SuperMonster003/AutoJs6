@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">Choisir un pack compagnon (.aj6pack), l\'examiner, puis installer plugins, paramètres et scripts en une fois</string>
+    <string name="companion_pack_apply_title">Appliquer un pack compagnon</string>
+    <string name="companion_pack_check_passed">Vérifié: le contenu correspond à son manifeste</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">Vérification de l\'intégrité... %1$d%%</string>
+    <string name="companion_pack_choose_other">Choisir un autre fichier</string>
+    <string name="companion_pack_empty">Ce pack ne contient rien à appliquer</string>
+    <string name="companion_pack_failure_changed">Le fichier a été remplacé ou modifié pendant sa lecture. Réessayez quand il ne change plus.</string>
+    <string name="companion_pack_failure_code">Code d\'erreur</string>
+    <string name="companion_pack_failure_damaged">Le fichier est endommagé ou a été modifié après l\'exportation: son contenu ne correspond pas à son manifeste.</string>
+    <string name="companion_pack_failure_details">Détails</string>
+    <string name="companion_pack_failure_incomplete">Le fichier est incomplet, peut-être pas entièrement téléchargé ou copié. Récupérez-le à nouveau et réessayez.</string>
+    <string name="companion_pack_failure_invalid_manifest">Le manifeste du pack (pack.json) n\'est pas valide. Il a peut-être été créé par un autre outil ou modifié à la main.</string>
+    <string name="companion_pack_failure_invalid_settings">L\'archive des paramètres du pack ne peut pas être lue.</string>
+    <string name="companion_pack_failure_not_a_pack">Un pack compagnon est un fichier .aj6pack exporté par AutoJs6. Ce fichier est d\'un autre type.</string>
+    <string name="companion_pack_failure_title">Impossible d\'ouvrir ce pack compagnon</string>
+    <string name="companion_pack_failure_too_large">Une partie du pack dépasse sa taille maximale.</string>
+    <string name="companion_pack_failure_unreadable">Le fichier ne peut pas être lu. Il a peut-être été déplacé ou supprimé, ou AutoJs6 n\'y a pas accès.</string>
+    <string name="companion_pack_files_value">%1$d fichiers</string>
+    <string name="companion_pack_folder_app">Dossier de l\'application</string>
+    <string name="companion_pack_folder_download">Téléchargements</string>
+    <string name="companion_pack_folder_storage_root">Stockage interne</string>
+    <string name="companion_pack_folder_working_directory">Répertoire de travail</string>
+    <string name="companion_pack_found_content">Un pack compagnon installe plugins, paramètres et scripts en une fois. Rien n\'est appliqué avant que vous ne l\'ayez examiné et confirmé.</string>
+    <string name="companion_pack_found_title">Pack compagnon trouvé</string>
+    <string name="companion_pack_found_welcome">Pack compagnon trouvé: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">Ce n\'est pas un pack compagnon</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" n\'est pas un pack compagnon. AutoJs6 n\'ouvre que les packs compagnons (.aj6pack).</string>
+    <string name="companion_pack_origin_device">Appareil</string>
+    <string name="companion_pack_origin_host">Version d\'AutoJs6</string>
+    <string name="companion_pack_origin_time">Exporté le</string>
+    <string name="companion_pack_other_file">Autre fichier</string>
+    <string name="companion_pack_part_files">Scripts et projets</string>
+    <string name="companion_pack_part_host">APK d\'AutoJs6</string>
+    <string name="companion_pack_part_none">Aucun</string>
+    <string name="companion_pack_part_permissions">Permissions</string>
+    <string name="companion_pack_part_plugins">Plugins</string>
+    <string name="companion_pack_part_settings">Paramètres</string>
+    <string name="companion_pack_permissions_value">%1$d entrées</string>
+    <string name="companion_pack_permissions_value_a11y">%1$d entrées et le service d\'accessibilité</string>
+    <string name="companion_pack_plugin_embedded">Intégré</string>
+    <string name="companion_pack_plugin_list">Liste des plugins</string>
+    <string name="companion_pack_plugin_listed_only">Listé seulement, téléchargé à l\'application</string>
+    <string name="companion_pack_plugins_value">%1$d (%2$d intégrés, %3$d listés seulement)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">Lecture du pack compagnon...</string>
+    <string name="companion_pack_section_contents">Contenu</string>
+    <string name="companion_pack_section_origin">Exporté depuis</string>
+    <string name="companion_pack_settings_categories">%1$d catégories</string>
+    <string name="companion_pack_settings_device_only">Parties chiffrées sans mot de passe: seul l\'appareil d\'exportation peut les déchiffrer</string>
+    <string name="companion_pack_settings_password">Parties chiffrées: le mot de passe défini à l\'exportation est nécessaire</string>
+    <string name="companion_pack_settings_value">%1$d catégories, paramètres de %2$d plugins</string>
+    <string name="companion_pack_warning_newer_format">Ce pack provient d\'une version plus récente d\'AutoJs6 (version de format %1$d). Ce que cette version ne connaît pas est ignoré.</string>
+    <string name="companion_pack_warning_other_host">Ce pack a été exporté par un autre paquet AutoJs6 (%1$s). Certains paramètres peuvent ne pas s\'appliquer ici.</string>
+</resources>

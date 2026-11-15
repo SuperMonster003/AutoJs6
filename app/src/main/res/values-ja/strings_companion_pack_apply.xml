@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">コンパニオンパック (.aj6pack) を選択し, 内容を確認してからプラグイン, 設定, スクリプトをまとめてセットアップします</string>
+    <string name="companion_pack_apply_title">コンパニオンパックを適用</string>
+    <string name="companion_pack_check_passed">確認済み: 内容はマニフェストと一致しています</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">整合性を確認中... %1$d%%</string>
+    <string name="companion_pack_choose_other">別のファイルを選択</string>
+    <string name="companion_pack_empty">このパックには適用できる内容がありません</string>
+    <string name="companion_pack_failure_changed">読み込み中にファイルが置き換えられたか変更されました. 変更が止まってから再試行してください</string>
+    <string name="companion_pack_failure_code">エラーコード</string>
+    <string name="companion_pack_failure_damaged">ファイルが破損しているか, エクスポート後に変更されています. 内容がマニフェストと一致しません</string>
+    <string name="companion_pack_failure_details">詳細</string>
+    <string name="companion_pack_failure_incomplete">ファイルが不完全です. ダウンロードまたはコピーが完了していない可能性があります. もう一度取得してから再試行してください</string>
+    <string name="companion_pack_failure_invalid_manifest">パックのマニフェスト (pack.json) が無効です. 別のツールで作成されたか, 手作業で編集された可能性があります</string>
+    <string name="companion_pack_failure_invalid_settings">パック内の設定アーカイブを読み込めません</string>
+    <string name="companion_pack_failure_not_a_pack">コンパニオンパックは AutoJs6 がエクスポートした .aj6pack ファイルです. このファイルは別の種類のファイルです</string>
+    <string name="companion_pack_failure_title">このコンパニオンパックを開けません</string>
+    <string name="companion_pack_failure_too_large">パックの一部がサイズの上限を超えています</string>
+    <string name="companion_pack_failure_unreadable">このファイルを読み込めません. 移動または削除されたか, AutoJs6 に読み取り権限がない可能性があります</string>
+    <string name="companion_pack_files_value">%1$d 個のファイル</string>
+    <string name="companion_pack_folder_app">アプリ専用フォルダ</string>
+    <string name="companion_pack_folder_download">ダウンロード</string>
+    <string name="companion_pack_folder_storage_root">内部ストレージ</string>
+    <string name="companion_pack_folder_working_directory">作業ディレクトリ</string>
+    <string name="companion_pack_found_content">コンパニオンパックはプラグイン, 設定, スクリプトをまとめてセットアップします. 内容を確認して承認するまで何も適用されません</string>
+    <string name="companion_pack_found_title">コンパニオンパックが見つかりました</string>
+    <string name="companion_pack_found_welcome">コンパニオンパックが見つかりました: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">コンパニオンパックではありません</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" はコンパニオンパックではありません. AutoJs6 が開けるのはコンパニオンパック (.aj6pack) のみです</string>
+    <string name="companion_pack_origin_device">デバイス</string>
+    <string name="companion_pack_origin_host">AutoJs6 のバージョン</string>
+    <string name="companion_pack_origin_time">エクスポート日時</string>
+    <string name="companion_pack_other_file">別のファイル</string>
+    <string name="companion_pack_part_files">スクリプトとプロジェクト</string>
+    <string name="companion_pack_part_host">AutoJs6 の APK</string>
+    <string name="companion_pack_part_none">なし</string>
+    <string name="companion_pack_part_permissions">権限</string>
+    <string name="companion_pack_part_plugins">プラグイン</string>
+    <string name="companion_pack_part_settings">設定</string>
+    <string name="companion_pack_permissions_value">%1$d 項目</string>
+    <string name="companion_pack_permissions_value_a11y">%1$d 項目とアクセシビリティサービス</string>
+    <string name="companion_pack_plugin_embedded">同梱</string>
+    <string name="companion_pack_plugin_list">プラグイン一覧</string>
+    <string name="companion_pack_plugin_listed_only">一覧のみ, 適用時にダウンロード</string>
+    <string name="companion_pack_plugins_value">%1$d 個 (同梱 %2$d, 一覧のみ %3$d)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">コンパニオンパックを読み込み中...</string>
+    <string name="companion_pack_section_contents">内容</string>
+    <string name="companion_pack_section_origin">エクスポート元</string>
+    <string name="companion_pack_settings_categories">%1$d 個のカテゴリ</string>
+    <string name="companion_pack_settings_device_only">パスワードなしで暗号化された部分があります. 復号できるのはエクスポートしたデバイスのみです</string>
+    <string name="companion_pack_settings_password">暗号化された部分があります. エクスポート時に設定したパスワードが必要です</string>
+    <string name="companion_pack_settings_value">%1$d 個のカテゴリ, %2$d 個のプラグインの設定</string>
+    <string name="companion_pack_warning_newer_format">このパックは新しいバージョンの AutoJs6 から来ています (形式バージョン %1$d). このバージョンが認識しない内容は無視されます</string>
+    <string name="companion_pack_warning_other_host">このパックは別の AutoJs6 パッケージ (%1$s) からエクスポートされました. 一部の設定は適用されない場合があります</string>
+</resources>

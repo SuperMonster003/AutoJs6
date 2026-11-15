@@ -16,7 +16,7 @@
 | 设置页中不经字符串资源的字面量键 | 5 (developer_options 2, plugin_center_preferences 3) |
 | 不在设置页的 `key_*` 键 | 198 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
-| 源码字面量键 (不对应 `key_*` 资源) | 131 |
+| 源码字面量键 (不对应 `key_*` 资源) | 132 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
 | 绕过 `Pref` 读默认偏好的文件 | 0 |
 | 经 `Pref.` 读写的文件 (不含两个 `Pref.kt`) | 38 |
@@ -384,6 +384,7 @@ kind 统计 (`key_*` 资源): Setting 141, State 42, Cache 1, ValueConstant 91, 
 | `key_$_ace_semantic_python_enabled` | default | core/pref/keys/EditorKeys.kt:230, ui/edit/editor/ace/AceEditorLspPreferences.kt:13 | Setting | `editor_assistance` | 语义语言开关 |
 | `key_$_ace_semantic_typescript_enabled` | default | core/pref/keys/EditorKeys.kt:224, ui/edit/editor/ace/AceEditorLspPreferences.kt:12 | Setting | `editor_assistance` | 语义语言开关 |
 | `key_$_codegen_model_current_debug_` | default | core/pref/keys/LayoutInspectorKeys.kt:56 | Setting | `layout_inspector` | 前缀键: debug 包代码生成模型的当前选择, 按目录配置名派生 (ModelCatalogConfiguration.selectionPreferenceKey); P3.6 声明为 LayoutInspectorKeys 的键族 (附录 C Q15) |
+| `key_$_companion_pack_dismissed` | default | core/pref/keys/MiscStateKeys.kt:208 | State | `other` | 设置向导扫描到后用户已打开或关掉的伴生包, 每个文件一个 "路径\|大小\|修改时间" 键, 至多 50 个 (CompanionPackDiscovery); companion P4.2 声明为 MiscStateKeys |
 | `key_$_dialog_terminal_tips` | default | core/plugin/terminal/TerminalLegacyCleanup.kt:29 | Excluded |  | 已移除的宿主终端的旧键, TerminalLegacyCleanup 每次启动删除 (附录 A.2, Q13 已拍板) |
 | `key_$_editor_engine_selection_mode` | default | core/pref/keys/EditorKeys.kt:103, ui/edit/editor/engine/EditorEnginePreferences.kt:15 | Setting | `editor_general` | 与 `key_editor_engine` 一起由 EditorEnginePreferences.persist 写入 |
 | `key_$_editor_ui_preview_files` | default | core/pref/keys/MiscStateKeys.kt:73 | State | `other` | 编辑器布局预览面板保持开启的文件路径 (最近优先, 上限 100, EditorUiPreviewController); 3-Block Compose 路线图 P11.10 (D71) |
@@ -577,4 +578,4 @@ Setting 与 State 计入条目数; 默认偏好中的字面量键 (含前缀键,
 | `data_shortcuts` | 0 | 0 | 0 | 数据 |  |
 | `data_color_library` | 0 | 0 | 0 | 数据 |  |
 | `credentials` | 0 | 0 | 5 | 5 |  |
-| `other` | 43 | 33 | 3 | 79 |  |
+| `other` | 43 | 34 | 3 | 80 |  |

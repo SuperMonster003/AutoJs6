@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">Elija un paquete complementario (.aj6pack), revíselo y prepare plugins, configuración y scripts de una vez</string>
+    <string name="companion_pack_apply_title">Aplicar un paquete complementario</string>
+    <string name="companion_pack_check_passed">Comprobado: el contenido coincide con su manifiesto</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">Comprobando la integridad... %1$d%%</string>
+    <string name="companion_pack_choose_other">Elegir otro archivo</string>
+    <string name="companion_pack_empty">Este paquete no contiene nada que aplicar</string>
+    <string name="companion_pack_failure_changed">El archivo se reemplazó o cambió mientras se leía. Vuelva a intentarlo cuando ya no cambie.</string>
+    <string name="companion_pack_failure_code">Código de error</string>
+    <string name="companion_pack_failure_damaged">El archivo está dañado o se modificó después de exportarlo: su contenido no coincide con su manifiesto.</string>
+    <string name="companion_pack_failure_details">Detalles</string>
+    <string name="companion_pack_failure_incomplete">El archivo está incompleto, quizá no se descargó o copió por completo. Vuelva a obtenerlo e inténtelo de nuevo.</string>
+    <string name="companion_pack_failure_invalid_manifest">El manifiesto del paquete (pack.json) no es válido. Puede que lo haya creado otra herramienta o que se haya editado a mano.</string>
+    <string name="companion_pack_failure_invalid_settings">No se puede leer el archivo de configuración del paquete.</string>
+    <string name="companion_pack_failure_not_a_pack">Un paquete complementario es un archivo .aj6pack exportado por AutoJs6. Este archivo es de otro tipo.</string>
+    <string name="companion_pack_failure_title">No se puede abrir este paquete complementario</string>
+    <string name="companion_pack_failure_too_large">Una parte del paquete supera su tamaño máximo.</string>
+    <string name="companion_pack_failure_unreadable">No se puede leer el archivo. Puede que se haya movido o eliminado, o que AutoJs6 no tenga acceso a él.</string>
+    <string name="companion_pack_files_value">%1$d archivos</string>
+    <string name="companion_pack_folder_app">Carpeta de la aplicación</string>
+    <string name="companion_pack_folder_download">Descargas</string>
+    <string name="companion_pack_folder_storage_root">Almacenamiento interno</string>
+    <string name="companion_pack_folder_working_directory">Directorio de trabajo</string>
+    <string name="companion_pack_found_content">Un paquete complementario prepara plugins, configuración y scripts de una vez. No se aplica nada hasta que lo revise y lo confirme.</string>
+    <string name="companion_pack_found_title">Paquete complementario encontrado</string>
+    <string name="companion_pack_found_welcome">Paquete complementario encontrado: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">No es un paquete complementario</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" no es un paquete complementario. AutoJs6 solo abre paquetes complementarios (.aj6pack).</string>
+    <string name="companion_pack_origin_device">Dispositivo</string>
+    <string name="companion_pack_origin_host">Versión de AutoJs6</string>
+    <string name="companion_pack_origin_time">Exportado el</string>
+    <string name="companion_pack_other_file">Otro archivo</string>
+    <string name="companion_pack_part_files">Scripts y proyectos</string>
+    <string name="companion_pack_part_host">APK de AutoJs6</string>
+    <string name="companion_pack_part_none">Ninguno</string>
+    <string name="companion_pack_part_permissions">Permisos</string>
+    <string name="companion_pack_part_plugins">Plugins</string>
+    <string name="companion_pack_part_settings">Configuración</string>
+    <string name="companion_pack_permissions_value">%1$d elementos</string>
+    <string name="companion_pack_permissions_value_a11y">%1$d elementos y el servicio de accesibilidad</string>
+    <string name="companion_pack_plugin_embedded">Incluido</string>
+    <string name="companion_pack_plugin_list">Lista de plugins</string>
+    <string name="companion_pack_plugin_listed_only">Solo en la lista, se descarga al aplicar</string>
+    <string name="companion_pack_plugins_value">%1$d (%2$d incluidos, %3$d solo en la lista)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">Leyendo el paquete complementario...</string>
+    <string name="companion_pack_section_contents">Contenido</string>
+    <string name="companion_pack_section_origin">Exportado desde</string>
+    <string name="companion_pack_settings_categories">%1$d categorías</string>
+    <string name="companion_pack_settings_device_only">Partes cifradas sin contraseña: solo el dispositivo que exportó puede descifrarlas</string>
+    <string name="companion_pack_settings_password">Partes cifradas: se necesita la contraseña definida al exportar</string>
+    <string name="companion_pack_settings_value">%1$d categorías, configuración de %2$d plugins</string>
+    <string name="companion_pack_warning_newer_format">Este paquete procede de una versión más reciente de AutoJs6 (versión de formato %1$d). Lo que esta versión no conoce se ignora.</string>
+    <string name="companion_pack_warning_other_host">Este paquete se exportó desde otro paquete de AutoJs6 (%1$s). Es posible que algunos ajustes no se apliquen aquí.</string>
+</resources>

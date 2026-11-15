@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">컴패니언 팩 (.aj6pack) 을 선택하고 내용을 확인한 뒤 플러그인, 설정, 스크립트를 한 번에 준비합니다</string>
+    <string name="companion_pack_apply_title">컴패니언 팩 적용</string>
+    <string name="companion_pack_check_passed">확인 완료: 내용이 매니페스트와 일치합니다</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">무결성 확인 중... %1$d%%</string>
+    <string name="companion_pack_choose_other">다른 파일 선택</string>
+    <string name="companion_pack_empty">이 팩에는 적용할 내용이 없습니다</string>
+    <string name="companion_pack_failure_changed">읽는 동안 파일이 교체되거나 변경되었습니다. 더 이상 변경되지 않을 때 다시 시도하세요</string>
+    <string name="companion_pack_failure_code">오류 코드</string>
+    <string name="companion_pack_failure_damaged">파일이 손상되었거나 내보낸 후 변경되었습니다. 내용이 매니페스트와 일치하지 않습니다</string>
+    <string name="companion_pack_failure_details">세부 정보</string>
+    <string name="companion_pack_failure_incomplete">파일이 불완전합니다. 다운로드 또는 복사가 끝나지 않았을 수 있습니다. 다시 받은 후 시도하세요</string>
+    <string name="companion_pack_failure_invalid_manifest">팩의 매니페스트 (pack.json) 가 올바르지 않습니다. 다른 도구로 만들었거나 직접 수정했을 수 있습니다</string>
+    <string name="companion_pack_failure_invalid_settings">팩 안의 설정 아카이브를 읽을 수 없습니다</string>
+    <string name="companion_pack_failure_not_a_pack">컴패니언 팩은 AutoJs6 에서 내보낸 .aj6pack 파일입니다. 이 파일은 다른 종류의 파일입니다</string>
+    <string name="companion_pack_failure_title">이 컴패니언 팩을 열 수 없습니다</string>
+    <string name="companion_pack_failure_too_large">팩의 일부가 크기 상한을 넘었습니다</string>
+    <string name="companion_pack_failure_unreadable">이 파일을 읽을 수 없습니다. 이동 또는 삭제되었거나 AutoJs6 에 읽기 권한이 없을 수 있습니다</string>
+    <string name="companion_pack_files_value">파일 %1$d개</string>
+    <string name="companion_pack_folder_app">앱 전용 폴더</string>
+    <string name="companion_pack_folder_download">다운로드</string>
+    <string name="companion_pack_folder_storage_root">내부 저장공간</string>
+    <string name="companion_pack_folder_working_directory">작업 디렉터리</string>
+    <string name="companion_pack_found_content">컴패니언 팩은 플러그인, 설정, 스크립트를 한 번에 준비합니다. 내용을 확인하고 승인하기 전에는 아무것도 적용되지 않습니다</string>
+    <string name="companion_pack_found_title">컴패니언 팩을 찾았습니다</string>
+    <string name="companion_pack_found_welcome">컴패니언 팩을 찾았습니다: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">컴패니언 팩이 아닙니다</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" 은(는) 컴패니언 팩이 아닙니다. AutoJs6 는 컴패니언 팩 (.aj6pack) 만 열 수 있습니다</string>
+    <string name="companion_pack_origin_device">기기</string>
+    <string name="companion_pack_origin_host">AutoJs6 버전</string>
+    <string name="companion_pack_origin_time">내보낸 시간</string>
+    <string name="companion_pack_other_file">다른 파일</string>
+    <string name="companion_pack_part_files">스크립트와 프로젝트</string>
+    <string name="companion_pack_part_host">AutoJs6 APK</string>
+    <string name="companion_pack_part_none">없음</string>
+    <string name="companion_pack_part_permissions">권한</string>
+    <string name="companion_pack_part_plugins">플러그인</string>
+    <string name="companion_pack_part_settings">설정</string>
+    <string name="companion_pack_permissions_value">%1$d개 항목</string>
+    <string name="companion_pack_permissions_value_a11y">%1$d개 항목과 접근성 서비스</string>
+    <string name="companion_pack_plugin_embedded">포함됨</string>
+    <string name="companion_pack_plugin_list">플러그인 목록</string>
+    <string name="companion_pack_plugin_listed_only">목록만, 적용 시 다운로드</string>
+    <string name="companion_pack_plugins_value">%1$d개 (포함 %2$d, 목록만 %3$d)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">컴패니언 팩을 읽는 중...</string>
+    <string name="companion_pack_section_contents">내용</string>
+    <string name="companion_pack_section_origin">내보낸 곳</string>
+    <string name="companion_pack_settings_categories">카테고리 %1$d개</string>
+    <string name="companion_pack_settings_device_only">비밀번호 없이 암호화된 부분이 있습니다. 내보낸 기기에서만 복호화할 수 있습니다</string>
+    <string name="companion_pack_settings_password">암호화된 부분이 있습니다. 내보낼 때 설정한 비밀번호가 필요합니다</string>
+    <string name="companion_pack_settings_value">카테고리 %1$d개, 플러그인 %2$d개의 설정</string>
+    <string name="companion_pack_warning_newer_format">이 팩은 더 새로운 AutoJs6 에서 만들어졌습니다 (형식 버전 %1$d). 이 버전이 모르는 내용은 무시됩니다</string>
+    <string name="companion_pack_warning_other_host">이 팩은 다른 AutoJs6 패키지 (%1$s) 에서 내보냈습니다. 일부 설정은 적용되지 않을 수 있습니다</string>
+</resources>

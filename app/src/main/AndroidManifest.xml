@@ -753,6 +753,72 @@
             android:label="@string/settings_transfer_title"
             android:exported="false" />
 
+        <!-- "Apply companion pack" (docs/companion/ROADMAP.md P3.1): the overview of a pack; opened by the entry below, the setup wizards and the settings page. -->
+        <!-- zh-CN: "应用伴生包" (companion ROADMAP P3.1): 伴生包的概览; 由下方入口, 设置向导与设置页打开. -->
+        <activity
+            android:name="org.autojs.autojs.ui.companion.apply.CompanionPackApplyActivity"
+            android:exported="false"
+            android:label="@string/companion_pack_apply_title" />
+
+        <!-- "Open with AutoJs6" for companion packs (P4.1, T11): zip and unknown binary files, and the suffix .aj6pack whatever the type; -->
+        <!-- the entry reads pack.json only, notes any other file and ends, and never applies anything (R1). -->
+        <!-- zh-CN: 伴生包的 "用 AutoJs6 打开" (P4.1, T11): 接 zip 与未知二进制文件, 以及任何类型的 .aj6pack 后缀; 入口只读 pack.json, 其他文件提示后结束, 从不自行应用 (R1). -->
+        <activity
+            android:name="org.autojs.autojs.ui.companion.apply.CompanionPackOpenActivity"
+            android:exported="true"
+            android:label="@string/companion_pack_apply_title"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+
+            <!-- The suffix with any type, and without a type; pathSuffix needs Android 12, the patterns match up to four dots before it. -->
+            <!-- zh-CN: 任何类型以及无类型时按后缀匹配; pathSuffix 需要 Android 12, 之前的版本由各模式匹配后缀之前至多四个点. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathSuffix=".aj6pack" />
+                <data android:pathPattern=".*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.aj6pack" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathSuffix=".aj6pack" />
+                <data android:pathPattern=".*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.aj6pack" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name="org.autojs.autojs.external.shortcut.ShortcutPinnedReceiver"
             android:exported="false" />

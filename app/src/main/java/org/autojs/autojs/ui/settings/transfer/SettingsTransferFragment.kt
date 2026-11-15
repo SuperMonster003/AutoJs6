@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.theme.preference.MaterialPreference
+import org.autojs.autojs.ui.companion.apply.CompanionPackApplyActivity
 import org.autojs.autojs6.R
 
 /**
@@ -67,6 +68,9 @@ class SettingsTransferFragment : PreferenceFragmentCompat(), SettingsWizardHost 
             .setSummary(R.string.settings_transfer_import_summary)
         preference(preferenceScreen, R.string.settings_transfer_export) { startWizard(exportState()) }
             .setSummary(R.string.settings_transfer_export_summary)
+        // docs/companion/ROADMAP.md P4.3, T21: the system page "open document", then the overview of the pack.
+        preference(preferenceScreen, R.string.companion_pack_apply_title) { startActivity(CompanionPackApplyActivity.intent(requireContext())) }
+            .setSummary(R.string.companion_pack_apply_summary)
         preference(preferenceScreen, R.string.settings_transfer_reset) { startWizard(SettingsResetWizard.initialState()) }
             .setSummary(R.string.settings_transfer_reset_summary)
         undoPreference = preference(preferenceScreen, R.string.settings_transfer_undo_import) { startWizard(SettingsUndoWizard.initialState()) }.apply {

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">选择伴生包 (.aj6pack), 查看内容后一步装好插件, 设置与脚本</string>
+    <string name="companion_pack_apply_title">应用伴生包</string>
+    <string name="companion_pack_check_passed">已校验: 内容与清单一致</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">正在校验完整性... %1$d%%</string>
+    <string name="companion_pack_choose_other">选择其他文件</string>
+    <string name="companion_pack_empty">此伴生包不含任何可应用的内容</string>
+    <string name="companion_pack_failure_changed">读取期间文件被替换或改动, 请在文件不再变化后重试</string>
+    <string name="companion_pack_failure_code">错误码</string>
+    <string name="companion_pack_failure_damaged">文件已损坏或在导出后被改动, 内容与清单不符</string>
+    <string name="companion_pack_failure_details">详情</string>
+    <string name="companion_pack_failure_incomplete">文件不完整, 可能尚未下载或复制完成, 请重新获取后再试</string>
+    <string name="companion_pack_failure_invalid_manifest">伴生包的清单 (pack.json) 无效, 可能由其他工具生成或被手动修改过</string>
+    <string name="companion_pack_failure_invalid_settings">伴生包中的设置归档无法读取</string>
+    <string name="companion_pack_failure_not_a_pack">伴生包是由 AutoJs6 导出的 .aj6pack 文件, 此文件是其他类型的文件</string>
+    <string name="companion_pack_failure_title">无法打开此伴生包</string>
+    <string name="companion_pack_failure_too_large">伴生包的某一部分超过了大小上限</string>
+    <string name="companion_pack_failure_unreadable">无法读取此文件, 文件可能已被移动或删除, 或 AutoJs6 没有读取权限</string>
+    <string name="companion_pack_files_value">%1$d 个文件</string>
+    <string name="companion_pack_folder_app">应用专属目录</string>
+    <string name="companion_pack_folder_download">下载</string>
+    <string name="companion_pack_folder_storage_root">内部存储</string>
+    <string name="companion_pack_folder_working_directory">工作目录</string>
+    <string name="companion_pack_found_content">伴生包可一步装好插件, 设置与脚本; 查看内容并确认之前不会应用任何内容</string>
+    <string name="companion_pack_found_title">发现伴生包</string>
+    <string name="companion_pack_found_welcome">发现伴生包: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">不是伴生包</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" 不是伴生包, AutoJs6 只能打开伴生包 (.aj6pack)</string>
+    <string name="companion_pack_origin_device">设备</string>
+    <string name="companion_pack_origin_host">AutoJs6 版本</string>
+    <string name="companion_pack_origin_time">导出时间</string>
+    <string name="companion_pack_other_file">其他文件</string>
+    <string name="companion_pack_part_files">脚本与项目</string>
+    <string name="companion_pack_part_host">AutoJs6 安装包</string>
+    <string name="companion_pack_part_none">无</string>
+    <string name="companion_pack_part_permissions">权限</string>
+    <string name="companion_pack_part_plugins">插件</string>
+    <string name="companion_pack_part_settings">设置</string>
+    <string name="companion_pack_permissions_value">%1$d 项</string>
+    <string name="companion_pack_permissions_value_a11y">%1$d 项, 另含无障碍服务</string>
+    <string name="companion_pack_plugin_embedded">内嵌</string>
+    <string name="companion_pack_plugin_list">插件列表</string>
+    <string name="companion_pack_plugin_listed_only">仅清单, 应用时下载</string>
+    <string name="companion_pack_plugins_value">%1$d 个 (内嵌 %2$d 个, 仅清单 %3$d 个)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">正在读取伴生包...</string>
+    <string name="companion_pack_section_contents">包内容</string>
+    <string name="companion_pack_section_origin">导出来源</string>
+    <string name="companion_pack_settings_categories">%1$d 个分类</string>
+    <string name="companion_pack_settings_device_only">含加密内容但未设密码, 只有导出设备能解密</string>
+    <string name="companion_pack_settings_password">含加密内容, 需要导出时设置的密码</string>
+    <string name="companion_pack_settings_value">%1$d 个分类, %2$d 个插件的设置</string>
+    <string name="companion_pack_warning_newer_format">此伴生包来自更新版本的 AutoJs6 (格式版本 %1$d), 本版本不认识的内容将被忽略</string>
+    <string name="companion_pack_warning_other_host">此伴生包由其他 AutoJs6 包 (%1$s) 导出, 部分设置可能不适用</string>
+</resources>

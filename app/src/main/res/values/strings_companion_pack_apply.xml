@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">Choose a companion pack (.aj6pack), review it, then set up plugins, settings and scripts in one go</string>
+    <string name="companion_pack_apply_title">Apply companion pack</string>
+    <string name="companion_pack_check_passed">Checked: the content matches its manifest</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">Checking integrity... %1$d%%</string>
+    <string name="companion_pack_choose_other">Choose another file</string>
+    <string name="companion_pack_empty">This pack holds nothing to apply</string>
+    <string name="companion_pack_failure_changed">The file was replaced or changed while it was read. Try again once it no longer changes.</string>
+    <string name="companion_pack_failure_code">Error code</string>
+    <string name="companion_pack_failure_damaged">The file is damaged or was changed after export: its content does not match its manifest.</string>
+    <string name="companion_pack_failure_details">Details</string>
+    <string name="companion_pack_failure_incomplete">The file is incomplete, perhaps not completely downloaded or copied. Get it again and retry.</string>
+    <string name="companion_pack_failure_invalid_manifest">The manifest of the pack (pack.json) is not valid. It may have been made by another tool or edited by hand.</string>
+    <string name="companion_pack_failure_invalid_settings">The settings archive in the pack cannot be read.</string>
+    <string name="companion_pack_failure_not_a_pack">A companion pack is an .aj6pack file exported by AutoJs6. This file is of another kind.</string>
+    <string name="companion_pack_failure_title">Cannot open this companion pack</string>
+    <string name="companion_pack_failure_too_large">A part of the pack exceeds its size limit.</string>
+    <string name="companion_pack_failure_unreadable">The file cannot be read. It may have been moved or deleted, or AutoJs6 has no access to it.</string>
+    <string name="companion_pack_files_value">%1$d files</string>
+    <string name="companion_pack_folder_app">App folder</string>
+    <string name="companion_pack_folder_download">Download</string>
+    <string name="companion_pack_folder_storage_root">Internal storage</string>
+    <string name="companion_pack_folder_working_directory">Working directory</string>
+    <string name="companion_pack_found_content">A companion pack sets up plugins, settings and scripts in one go. Nothing is applied before you review a pack and confirm it.</string>
+    <string name="companion_pack_found_title">Companion pack found</string>
+    <string name="companion_pack_found_welcome">Companion pack found: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">Not a companion pack</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" is not a companion pack. AutoJs6 opens companion packs (.aj6pack) only.</string>
+    <string name="companion_pack_origin_device">Device</string>
+    <string name="companion_pack_origin_host">AutoJs6 version</string>
+    <string name="companion_pack_origin_time">Exported at</string>
+    <string name="companion_pack_other_file">Other file</string>
+    <string name="companion_pack_part_files">Scripts and projects</string>
+    <string name="companion_pack_part_host">AutoJs6 APK</string>
+    <string name="companion_pack_part_none">None</string>
+    <string name="companion_pack_part_permissions">Permissions</string>
+    <string name="companion_pack_part_plugins">Plugins</string>
+    <string name="companion_pack_part_settings">Settings</string>
+    <string name="companion_pack_permissions_value">%1$d entries</string>
+    <string name="companion_pack_permissions_value_a11y">%1$d entries, and the accessibility service</string>
+    <string name="companion_pack_plugin_embedded">Embedded</string>
+    <string name="companion_pack_plugin_list">Plugin list</string>
+    <string name="companion_pack_plugin_listed_only">Listed only, downloaded on apply</string>
+    <string name="companion_pack_plugins_value">%1$d (%2$d embedded, %3$d listed only)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">Reading the companion pack...</string>
+    <string name="companion_pack_section_contents">Contents</string>
+    <string name="companion_pack_section_origin">Exported from</string>
+    <string name="companion_pack_settings_categories">%1$d categories</string>
+    <string name="companion_pack_settings_device_only">Encrypted parts without a password: only the exporting device can decrypt them</string>
+    <string name="companion_pack_settings_password">Encrypted parts: the password set at export is needed</string>
+    <string name="companion_pack_settings_value">%1$d categories, settings of %2$d plugins</string>
+    <string name="companion_pack_warning_newer_format">This pack comes from a newer AutoJs6 (format version %1$d). What this version does not know is ignored.</string>
+    <string name="companion_pack_warning_other_host">This pack was exported by another AutoJs6 package (%1$s). Some settings may not apply here.</string>
+</resources>

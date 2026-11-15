@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Apply companion pack" and the discovery of companion packs (docs/companion/ROADMAP.md P3.1, P4.1 - P4.3). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="companion_pack_apply_summary">Выберите пакет-компаньон (.aj6pack), просмотрите его и настройте плагины, параметры и скрипты за один раз</string>
+    <string name="companion_pack_apply_title">Применить пакет-компаньон</string>
+    <string name="companion_pack_check_passed">Проверено: содержимое соответствует манифесту</string>
+    <string name="companion_pack_check_running" tools:ignore="TypographyEllipsis">Проверка целостности... %1$d%%</string>
+    <string name="companion_pack_choose_other">Выбрать другой файл</string>
+    <string name="companion_pack_empty">В этом пакете нечего применять</string>
+    <string name="companion_pack_failure_changed">Файл был заменен или изменен во время чтения. Повторите попытку, когда он перестанет меняться.</string>
+    <string name="companion_pack_failure_code">Код ошибки</string>
+    <string name="companion_pack_failure_damaged">Файл поврежден или изменен после экспорта: его содержимое не соответствует манифесту.</string>
+    <string name="companion_pack_failure_details">Подробности</string>
+    <string name="companion_pack_failure_incomplete">Файл неполный: возможно, он не был полностью скачан или скопирован. Получите его снова и повторите попытку.</string>
+    <string name="companion_pack_failure_invalid_manifest">Манифест пакета (pack.json) недействителен. Возможно, он создан другим инструментом или изменен вручную.</string>
+    <string name="companion_pack_failure_invalid_settings">Не удается прочитать архив настроек в пакете.</string>
+    <string name="companion_pack_failure_not_a_pack">Пакет-компаньон - это файл .aj6pack, экспортированный AutoJs6. Этот файл другого типа.</string>
+    <string name="companion_pack_failure_title">Не удается открыть этот пакет-компаньон</string>
+    <string name="companion_pack_failure_too_large">Часть пакета превышает допустимый размер.</string>
+    <string name="companion_pack_failure_unreadable">Не удается прочитать файл. Возможно, он перемещен или удален, либо у AutoJs6 нет к нему доступа.</string>
+    <string name="companion_pack_files_value">Файлов: %1$d</string>
+    <string name="companion_pack_folder_app">Папка приложения</string>
+    <string name="companion_pack_folder_download">Загрузки</string>
+    <string name="companion_pack_folder_storage_root">Внутренняя память</string>
+    <string name="companion_pack_folder_working_directory">Рабочий каталог</string>
+    <string name="companion_pack_found_content">Пакет-компаньон настраивает плагины, параметры и скрипты за один раз. Ничего не применяется, пока вы не просмотрите и не подтвердите его.</string>
+    <string name="companion_pack_found_title">Найден пакет-компаньон</string>
+    <string name="companion_pack_found_welcome">Найден пакет-компаньон: %1$s</string>
+    <string name="companion_pack_not_a_pack_title">Это не пакет-компаньон</string>
+    <string name="companion_pack_open_not_a_pack">\"%1$s\" не является пакетом-компаньоном. AutoJs6 открывает только пакеты-компаньоны (.aj6pack).</string>
+    <string name="companion_pack_origin_device">Устройство</string>
+    <string name="companion_pack_origin_host">Версия AutoJs6</string>
+    <string name="companion_pack_origin_time">Время экспорта</string>
+    <string name="companion_pack_other_file">Другой файл</string>
+    <string name="companion_pack_part_files">Скрипты и проекты</string>
+    <string name="companion_pack_part_host">APK AutoJs6</string>
+    <string name="companion_pack_part_none">Нет</string>
+    <string name="companion_pack_part_permissions">Разрешения</string>
+    <string name="companion_pack_part_plugins">Плагины</string>
+    <string name="companion_pack_part_settings">Настройки</string>
+    <string name="companion_pack_permissions_value">Пунктов: %1$d</string>
+    <string name="companion_pack_permissions_value_a11y">Пунктов: %1$d, а также служба доступности</string>
+    <string name="companion_pack_plugin_embedded">Встроен</string>
+    <string name="companion_pack_plugin_list">Список плагинов</string>
+    <string name="companion_pack_plugin_listed_only">Только в списке, скачивается при применении</string>
+    <string name="companion_pack_plugins_value">%1$d (встроено: %2$d, только в списке: %3$d)</string>
+    <string name="companion_pack_reading" tools:ignore="TypographyEllipsis">Чтение пакета-компаньона...</string>
+    <string name="companion_pack_section_contents">Содержимое</string>
+    <string name="companion_pack_section_origin">Источник экспорта</string>
+    <string name="companion_pack_settings_categories">Категорий: %1$d</string>
+    <string name="companion_pack_settings_device_only">Зашифрованные части без пароля: расшифровать их может только устройство, с которого выполнен экспорт</string>
+    <string name="companion_pack_settings_password">Зашифрованные части: нужен пароль, заданный при экспорте</string>
+    <string name="companion_pack_settings_value">Категорий: %1$d, настройки плагинов: %2$d</string>
+    <string name="companion_pack_warning_newer_format">Этот пакет создан более новой версией AutoJs6 (версия формата %1$d). То, что неизвестно этой версии, игнорируется.</string>
+    <string name="companion_pack_warning_other_host">Этот пакет экспортирован другим пакетом AutoJs6 (%1$s). Некоторые настройки могут здесь не применяться.</string>
+</resources>
