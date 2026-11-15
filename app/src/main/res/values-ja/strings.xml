@@ -2931,6 +2931,14 @@
     <string name="text_plugin_show_third_party_plugins">サードパーティ製のオンラインインストール可能プラグインを表示</string>
     <string name="text_plugin_third_party">サードパーティ</string>
     <string name="text_plugin_trusted">信頼済み</string>
+    <string name="text_plugin_update_all_all_updated">選択したプラグインをすべて更新しました (%1$d)</string>
+    <string name="text_plugin_update_all_confirm_in_system_installer">システムのインストーラーで更新を確認してください. 完了後に次のプラグインが自動的に始まります</string>
+    <string name="text_plugin_update_all_stop">更新を停止</string>
+    <string name="text_plugin_update_all_summary_title">プラグインの更新が完了しました</string>
+    <string name="text_plugin_update_all_summary_updated">更新済み: %1$d</string>
+    <string name="text_plugin_update_all_updating_plugins">プラグインを更新中</string>
+    <string name="text_plugin_update_all_updating_with_progress">更新中 (%1$d/%2$d)</string>
+    <string name="text_plugin_update_all_version_not_reached">インストール後のバージョンコードは %1$d です (期待値 %2$d)</string>
     <string name="text_plugin_variant_priority">バリアント優先度</string>
     <string name="text_plugin_variant_priority_manage">バリアント優先順を管理</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s 優先度</string>

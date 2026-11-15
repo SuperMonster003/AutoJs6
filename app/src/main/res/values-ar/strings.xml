@@ -2932,6 +2932,14 @@
     <string name="text_plugin_show_third_party_plugins">إظهار إضافات الجهات الخارجية القابلة للتثبيت عبر الإنترنت</string>
     <string name="text_plugin_third_party">تابع لجهة خارجية</string>
     <string name="text_plugin_trusted">موثوق</string>
+    <string name="text_plugin_update_all_all_updated">تم تحديث جميع الإضافات المحددة (%1$d)</string>
+    <string name="text_plugin_update_all_confirm_in_system_installer">أكّد التحديث في مثبّت النظام. ستبدأ الإضافة التالية تلقائيًا بعد ذلك</string>
+    <string name="text_plugin_update_all_stop">إيقاف التحديث</string>
+    <string name="text_plugin_update_all_summary_title">اكتمل تحديث الإضافات</string>
+    <string name="text_plugin_update_all_summary_updated">تم التحديث: %1$d</string>
+    <string name="text_plugin_update_all_updating_plugins">جارٍ تحديث الإضافات</string>
+    <string name="text_plugin_update_all_updating_with_progress">جارٍ التحديث (%1$d/%2$d)</string>
+    <string name="text_plugin_update_all_version_not_reached">رمز الإصدار المثبت %1$d, والمتوقع %2$d</string>
     <string name="text_plugin_variant_priority">أولوية المتغير</string>
     <string name="text_plugin_variant_priority_manage">إدارة ترتيب أولوية المتغيرات</string>
     <string name="text_plugin_variant_priority_title_with_plugin">أولوية %1$s</string>

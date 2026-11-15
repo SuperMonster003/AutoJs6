@@ -2927,6 +2927,14 @@
     <string name="text_plugin_show_third_party_plugins">显示第三方可在线安装插件</string>
     <string name="text_plugin_third_party">第三方</string>
     <string name="text_plugin_trusted">受信任</string>
+    <string name="text_plugin_update_all_all_updated">所选插件已全部更新 (%1$d)</string>
+    <string name="text_plugin_update_all_confirm_in_system_installer">请在系统安装界面中确认更新, 完成后将自动开始下一个插件</string>
+    <string name="text_plugin_update_all_stop">停止更新</string>
+    <string name="text_plugin_update_all_summary_title">插件更新完成</string>
+    <string name="text_plugin_update_all_summary_updated">已更新: %1$d</string>
+    <string name="text_plugin_update_all_updating_plugins">正在更新插件</string>
+    <string name="text_plugin_update_all_updating_with_progress">正在更新 (%1$d/%2$d)</string>
+    <string name="text_plugin_update_all_version_not_reached">安装后的版本号为 %1$d, 应为 %2$d</string>
     <string name="text_plugin_variant_priority">变体优先级</string>
     <string name="text_plugin_variant_priority_manage">管理变体优先级顺序</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s 优先级</string>

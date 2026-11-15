@@ -2932,6 +2932,14 @@
     <string name="text_plugin_show_third_party_plugins">서드파티 온라인 설치 가능 플러그인 표시</string>
     <string name="text_plugin_third_party">서드파티</string>
     <string name="text_plugin_trusted">신뢰됨</string>
+    <string name="text_plugin_update_all_all_updated">선택한 플러그인을 모두 업데이트했습니다 (%1$d)</string>
+    <string name="text_plugin_update_all_confirm_in_system_installer">시스템 설치 화면에서 업데이트를 확인하세요. 완료되면 다음 플러그인이 자동으로 시작됩니다</string>
+    <string name="text_plugin_update_all_stop">업데이트 중지</string>
+    <string name="text_plugin_update_all_summary_title">플러그인 업데이트 완료</string>
+    <string name="text_plugin_update_all_summary_updated">업데이트됨: %1$d</string>
+    <string name="text_plugin_update_all_updating_plugins">플러그인 업데이트 중</string>
+    <string name="text_plugin_update_all_updating_with_progress">업데이트 중 (%1$d/%2$d)</string>
+    <string name="text_plugin_update_all_version_not_reached">설치된 버전 코드는 %1$d이며, %2$d이어야 합니다</string>
     <string name="text_plugin_variant_priority">변형 우선순위</string>
     <string name="text_plugin_variant_priority_manage">변형 우선순위 순서 관리</string>
     <string name="text_plugin_variant_priority_title_with_plugin">%1$s 우선순위</string>

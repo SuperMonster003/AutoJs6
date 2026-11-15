@@ -2930,6 +2930,14 @@
     <string name="text_plugin_show_third_party_plugins">Mostrar plugins de terceros instalables en línea</string>
     <string name="text_plugin_third_party">De terceros</string>
     <string name="text_plugin_trusted">Confiable</string>
+    <string name="text_plugin_update_all_all_updated">Todos los plugins seleccionados están actualizados (%1$d)</string>
+    <string name="text_plugin_update_all_confirm_in_system_installer">Confirma la actualización en el instalador del sistema. El siguiente plugin comenzará automáticamente después</string>
+    <string name="text_plugin_update_all_stop">Detener la actualización</string>
+    <string name="text_plugin_update_all_summary_title">Actualización de plugins finalizada</string>
+    <string name="text_plugin_update_all_summary_updated">Actualizados: %1$d</string>
+    <string name="text_plugin_update_all_updating_plugins">Actualizando plugins</string>
+    <string name="text_plugin_update_all_updating_with_progress">Actualizando (%1$d/%2$d)</string>
+    <string name="text_plugin_update_all_version_not_reached">Código de versión instalado: %1$d, se esperaba %2$d</string>
     <string name="text_plugin_variant_priority">Prioridad de variante</string>
     <string name="text_plugin_variant_priority_manage">Administrar el orden de prioridad de variantes</string>
     <string name="text_plugin_variant_priority_title_with_plugin">Prioridad de %1$s</string>

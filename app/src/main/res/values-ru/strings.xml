@@ -2930,6 +2930,14 @@
     <string name="text_plugin_show_third_party_plugins">Показывать сторонние онлайн-устанавливаемые плагины</string>
     <string name="text_plugin_third_party">Сторонний</string>
     <string name="text_plugin_trusted">Доверенный</string>
+    <string name="text_plugin_update_all_all_updated">Все выбранные плагины обновлены (%1$d)</string>
+    <string name="text_plugin_update_all_confirm_in_system_installer">Подтвердите обновление в системном установщике. После этого автоматически начнётся следующий плагин</string>
+    <string name="text_plugin_update_all_stop">Остановить обновление</string>
+    <string name="text_plugin_update_all_summary_title">Обновление плагинов завершено</string>
+    <string name="text_plugin_update_all_summary_updated">Обновлено: %1$d</string>
+    <string name="text_plugin_update_all_updating_plugins">Обновление плагинов</string>
+    <string name="text_plugin_update_all_updating_with_progress">Обновление (%1$d/%2$d)</string>
+    <string name="text_plugin_update_all_version_not_reached">Установлен код версии %1$d, ожидался %2$d</string>
     <string name="text_plugin_variant_priority">Приоритет варианта</string>
     <string name="text_plugin_variant_priority_manage">Управление порядком приоритета вариантов</string>
     <string name="text_plugin_variant_priority_title_with_plugin">Приоритет %1$s</string>
