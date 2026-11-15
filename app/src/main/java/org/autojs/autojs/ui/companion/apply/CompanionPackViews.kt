@@ -218,6 +218,144 @@ internal class CompanionPackViews(private val context: Context, private val pare
         }
     }
 
+    /**
+     * A row with a box ([switch] false) or a switch at its end ([switch] true), a title and a secondary line; the whole
+     * row toggles. A disabled row keeps its texts readable and only dims the control.
+     * zh-CN: 带勾选框 ([switch] 为 false) 或行尾开关 ([switch] 为 true) 的一行, 含标题与次要行; 点整行即切换. 禁用时文字保持可读, 只淡化控件.
+     */
+    fun toggle(
+        title: CharSequence,
+        detail: CharSequence?,
+        checked: Boolean,
+        enabled: Boolean = true,
+        switch: Boolean = false,
+        onChange: (Boolean) -> Unit,
+    ): View {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(0, dp(4), 0, dp(4))
+            isClickable = enabled
+            isFocusable = enabled
+            if (enabled) {
+                val attrs = context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                background = attrs.getDrawable(0)
+                attrs.recycle()
+            }
+        }
+        val control: android.widget.CompoundButton = if (switch) androidx.appcompat.widget.SwitchCompat(context) else androidx.appcompat.widget.AppCompatCheckBox(context)
+        control.isChecked = checked
+        control.isEnabled = enabled
+        control.isClickable = false
+        control.isFocusable = false
+        control.buttonTintList = ColorStateList.valueOf(accent).takeIf { !switch }
+        if (!enabled) control.alpha = WizardUi.LOCKED_CHECK_BOX_ALPHA
+        val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(text(title, 16f, primaryText))
+        if (!detail.isNullOrEmpty()) texts.addView(text(detail, 14f, secondaryText).apply { setPadding(0, dp(2), 0, 0); setLineSpacing(dp(2).toFloat(), 1f) })
+        if (switch) {
+            row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
+            row.addView(control)
+        } else {
+            row.addView(control, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+            row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        if (enabled) {
+            row.setOnClickListener {
+                control.isChecked = !control.isChecked
+                onChange(control.isChecked)
+            }
+        }
+        return add(row, top = 0)
+    }
+
+    /**
+     * Mutually exclusive [options] in one row of radio buttons, [selected] checked.
+     * zh-CN: 一行单选按钮表示的互斥选项 [options], 选中 [selected].
+     */
+    fun choice(options: List<CharSequence>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit): View {
+        val group = android.widget.RadioGroup(context).apply { orientation = LinearLayout.HORIZONTAL }
+        options.forEachIndexed { index, label ->
+            group.addView(androidx.appcompat.widget.AppCompatRadioButton(context).apply {
+                id = View.generateViewId()
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(primaryText)
+                buttonTintList = ColorStateList.valueOf(accent)
+                isChecked = index == selected
+                isEnabled = enabled
+                setPadding(dp(4), 0, dp(16), 0)
+                setOnCheckedChangeListener { _, isChecked -> if (isChecked) onSelect(index) }
+            })
+        }
+        return add(group, top = 4)
+    }
+
+    /** A text button in the accent color, aligned with the content. zh-CN: 主题色的文字按钮, 与内容对齐. */
+    fun action(label: CharSequence, enabled: Boolean = true, onClick: () -> Unit): View {
+        val button = android.widget.Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+            text = label
+            isAllCaps = false
+            setTextColor(accent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            isEnabled = enabled
+            alpha = if (enabled) 1f else WizardUi.LOCKED_CHECK_BOX_ALPHA
+            setOnClickListener { onClick() }
+            minWidth = 0
+            setPadding(0, dp(4), dp(12), dp(4))
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        }
+        parent.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
+        return button
+    }
+
+    /**
+     * A step of a run: a spinner or an icon, the [title] and a secondary line; returns the views to update.
+     * zh-CN: 运行中的一个步骤: 转圈或图标, 标题 [title] 与次要行; 返回各视图供更新.
+     */
+    fun step(title: CharSequence): Step {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(52)
+        }
+        val progress = MaterialProgressBar(context).apply { WizardUi.tintLoadingProgress(this) }
+        val icon = ImageView(context)
+        val box = android.widget.FrameLayout(context)
+        box.addView(progress, android.widget.FrameLayout.LayoutParams(dp(22), dp(22)))
+        box.addView(icon, android.widget.FrameLayout.LayoutParams(dp(22), dp(22)))
+        row.addView(box, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(14) })
+        val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val label = text(title, 16f, primaryText)
+        val detail = text("", 14f, secondaryText).apply { setPadding(0, dp(2), 0, 0); isVisible = false }
+        texts.addView(label)
+        texts.addView(detail)
+        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        add(row, top = 4)
+        return Step(progress, icon, label, detail, secondaryText)
+    }
+
+    class Step(private val progress: View, private val icon: ImageView, private val label: TextView, private val detail: TextView, @ColorInt private val secondary: Int) {
+        fun waiting(text: CharSequence? = null) = show(busy = false, iconRes = null, color = secondary, text = text, dim = true)
+
+        fun busy(text: CharSequence? = null) = show(busy = true, iconRes = null, color = secondary, text = text, dim = false)
+
+        fun done(@DrawableRes iconRes: Int, @ColorInt color: Int, text: CharSequence? = null) = show(busy = false, iconRes = iconRes, color = color, text = text, dim = false)
+
+        private fun show(busy: Boolean, @DrawableRes iconRes: Int?, @ColorInt color: Int, text: CharSequence?, dim: Boolean) {
+            progress.isVisible = busy
+            icon.isVisible = iconRes != null
+            if (iconRes != null) {
+                icon.setImageResource(iconRes)
+                icon.imageTintList = ColorStateList.valueOf(color)
+            }
+            label.alpha = if (dim) 0.6f else 1f
+            detail.isVisible = !text.isNullOrEmpty()
+            detail.text = text
+        }
+    }
+
     private fun text(value: CharSequence, sizeSp: Float, @ColorInt color: Int) = TextView(context).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)

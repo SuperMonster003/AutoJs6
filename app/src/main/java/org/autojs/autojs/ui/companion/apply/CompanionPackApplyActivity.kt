@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.Formatter
+import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -13,17 +14,31 @@ import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import org.autojs.autojs.core.accessibility.AccessibilityTool
 import org.autojs.autojs.core.companion.CompanionPackManifest
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs.ui.companion.apply.CompanionPackApplyModel.Check
 import org.autojs.autojs.ui.companion.apply.CompanionPackApplyModel.Page
+import org.autojs.autojs.ui.settings.transfer.SettingsCategoryPickerStep
+import org.autojs.autojs.ui.settings.transfer.SettingsPasswords
+import org.autojs.autojs.ui.settings.transfer.SettingsTransferMessages
+import org.autojs.autojs.ui.settings.transfer.SettingsTransferOutcome
+import org.autojs.autojs.ui.settings.transfer.SettingsWizard
+import org.autojs.autojs.ui.settings.transfer.SettingsWizardHost
+import org.autojs.autojs.ui.settings.transfer.SettingsWizardState
+import org.autojs.autojs.ui.settings.transfer.SettingsWizardStep
 import org.autojs.autojs.ui.wizard.WizardUi
+import org.autojs.autojs.ui.wizard.permission.PermissionWizardDialog
 import org.autojs.autojs.util.ColorUtils
+import org.autojs.autojs.util.IntentUtils
+import org.autojs.autojs.util.LauncherIconComponents
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ActivityCompanionPackApplyBinding
@@ -61,6 +76,17 @@ class CompanionPackApplyActivity : BaseActivity() {
 
     private var status: CompanionPackViews.Status? = null
 
+    /** The steps after the overview (P3c). zh-CN: 概览之后的步骤 (P3c). */
+    private val flow: CompanionApplyFlowModel by viewModels()
+
+    /** The choices of a page whose process ended, applied once the pack is checked again. zh-CN: 进程结束前的选择, 重新校验后恢复. */
+    private var restoredChoices: CompanionApplyChoices? = null
+
+    /** Set when the result page sent the user to the accessibility settings. zh-CN: 结果页已打开无障碍设置. */
+    private var refreshOnResume = false
+
+    private val screens by lazy { CompanionApplyScreens(frame) }
+
     private val openDocument = registerForActivityResult(OpenPackDocument()) { uri ->
         documentRequested = false
         when {
@@ -77,7 +103,8 @@ class CompanionPackApplyActivity : BaseActivity() {
         setSupportActionBar(binding.toolbar)
         title = getString(R.string.companion_pack_apply_title)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        binding.toolbar.setNavigationOnClickListener { close() }
+        binding.toolbar.setNavigationOnClickListener { onUp() }
+        flow.pages.attach(this)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
@@ -86,10 +113,11 @@ class CompanionPackApplyActivity : BaseActivity() {
         ViewCompat.requestApplyInsets(binding.root)
         WizardUi.tintLoadingProgress(binding.companionLoadingProgress)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = close()
+            override fun handleOnBackPressed() = onBack()
         })
 
         documentRequested = savedInstanceState?.getBoolean(STATE_DOCUMENT_REQUESTED) ?: false
+        if (!flow.isActive) restoredChoices = CompanionApplyChoices.fromText(savedInstanceState?.getString(STATE_CHOICES))
         if (model.isIdle) {
             if (savedInstanceState == null) CompanionPackApplyModel.clearStale(application)
             val source = CompanionPackSource.fromText(savedInstanceState?.getString(STATE_SOURCE)) ?: sourceOf(intent)
@@ -102,7 +130,16 @@ class CompanionPackApplyActivity : BaseActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.page.collect { render(it) }
+                combine(model.page, flow.state) { page, state -> page to state }.collect { (page, state) ->
+                    if (state != null) {
+                        shownOverview = null
+                        status = null
+                        screens.render(state, handlers)
+                    } else {
+                        screens.reset()
+                        render(page)
+                    }
+                }
             }
         }
     }
@@ -111,6 +148,20 @@ class CompanionPackApplyActivity : BaseActivity() {
         super.onSaveInstanceState(outState)
         model.source?.let { outState.putString(STATE_SOURCE, it.toText()) }
         outState.putBoolean(STATE_DOCUMENT_REQUESTED, documentRequested)
+        (flow.choices ?: restoredChoices)?.let { outState.putString(STATE_CHOICES, it.toText()) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshOnResume) {
+            refreshOnResume = false
+            flow.refreshPermissions()
+        }
+    }
+
+    override fun onDestroy() {
+        flow.pages.detach(this)
+        super.onDestroy()
     }
 
     private fun requestDocument() {
@@ -151,6 +202,12 @@ class CompanionPackApplyActivity : BaseActivity() {
         }
         shownOverview = page
         val passed = page.check is Check.Passed
+        restoredChoices?.takeIf { passed }?.let { choices ->
+            // Back from an ended process: straight on to the page it was on.
+            restoredChoices = null
+            onContinue(page, choices)
+            return
+        }
         when (val check = page.check) {
             is Check.Running -> status?.busy(getString(R.string.companion_pack_check_running, check.percent))
             is Check.Passed -> status?.done(R.drawable.ic_companion_pack_checked, successColor(), getString(R.string.companion_pack_check_passed))
@@ -260,12 +317,143 @@ class CompanionPackApplyActivity : BaseActivity() {
     }
 
     /**
-     * Goes on with the steps that apply the checked pack (P3c: choices, confirmation, apply, result); the button is
-     * hidden until they exist ([CONTINUE_AVAILABLE]).
-     * zh-CN: 继续进入应用校验后伴生包的步骤 (P3c: 选择, 确认, 应用, 结果); 这些步骤完成前按钮隐藏 ([CONTINUE_AVAILABLE]).
+     * Goes on with the steps that apply the checked pack (P3c: choices, confirmation, apply, result), with the choices
+     * of a page whose process ended ([restored]).
+     * zh-CN: 继续进入应用校验后伴生包的步骤 (P3c: 选择, 确认, 应用, 结果); [restored] 为进程结束前的选择.
      */
-    @Suppress("UNUSED_PARAMETER")
-    private fun onContinue(page: Page.Overview) = Unit
+    private fun onContinue(page: Page.Overview, restored: CompanionApplyChoices? = null) {
+        val verified = (page.check as? Check.Passed)?.verified ?: return
+        flow.start(page.source, page.description.name, verified.manifest, verified.settingsArchive, restored)
+    }
+
+    /** The back key: one page back; while applying it only tells how to stop. zh-CN: 返回键: 回到上一页; 应用中只提示如何停止. */
+    private fun onBack() {
+        when (flow.state.value) {
+            null -> close()
+            is CompanionApplyFlowModel.State.Confirm -> flow.backToSelect()
+            is CompanionApplyFlowModel.State.Running -> ViewUtils.showToast(this, getString(R.string.companion_pack_apply_running_back))
+            is CompanionApplyFlowModel.State.Result -> finishFlow()
+            else -> flow.close()
+        }
+    }
+
+    /** The arrow of the toolbar leaves the page, but not while applying. zh-CN: 工具栏箭头离开页面, 应用中除外. */
+    private fun onUp() {
+        when (flow.state.value) {
+            is CompanionApplyFlowModel.State.Running -> ViewUtils.showToast(this, getString(R.string.companion_pack_apply_running_back))
+            is CompanionApplyFlowModel.State.Result -> finishFlow()
+            else -> close()
+        }
+    }
+
+    /**
+     * Leaves the result page; a launcher icon the imported settings changed is switched last (the system may close the
+     * task of this page once the alias it was started from is disabled).
+     * zh-CN: 离开结果页; 导入的设置改变了启动器图标时最后切换 (所启动的别名被禁用后系统可能关闭本页的任务).
+     */
+    private fun finishFlow() {
+        val outcome = (flow.state.value as? CompanionApplyFlowModel.State.Result)?.result?.settings?.report as? SettingsTransferOutcome
+        flow.forgetPasswords()
+        close()
+        if (outcome?.launcherIconPending == true) runCatching { LauncherIconComponents.applyStored(this) }
+    }
+
+    /**
+     * Opens the category step of the settings import, nested (T4: the same rows, passwords and checks as "Import
+     * settings"), and takes over its choice.
+     * zh-CN: 嵌套打开设置导入的分类步骤 (T4: 与 "导入设置" 相同的行, 口令与检查), 并采用其选择.
+     */
+    private fun chooseSettings(view: CompanionApplyFlowModel.View) {
+        val base = view.settings?.state ?: return
+        lifecycleScope.launch {
+            var current = base.copy(step = SettingsWizardState.Step.PICK_CATEGORIES)
+            val proxy = object : SettingsWizardHost {
+                override val hostActivity: FragmentActivity get() = this@CompanionPackApplyActivity
+                override var wizardState: SettingsWizardState?
+                    get() = current
+                    set(value) {
+                        if (value != null) current = value
+                    }
+
+                override fun requestDocument(fileName: String) = throw UnsupportedOperationException()
+                override fun requestOpenDocument() = throw UnsupportedOperationException()
+                override suspend fun awaitDocument(): Uri? = null
+            }
+            val wizard = object : SettingsWizard(proxy) {
+                override val titleRes: Int = R.string.companion_pack_apply_title
+                override val steps: List<SettingsWizardStep> = listOf(SettingsCategoryPickerStep(R.string.companion_pack_apply_settings_hint), SettingsChosen)
+            }
+            val next = wizard.steps.first().run(wizard, current)
+            when (next?.step) {
+                SettingsChosen.id -> flow.updateSettings(next.copy(step = SettingsWizardState.Step.PICK_CATEGORIES))
+                SettingsWizardState.Step.FAILED -> ViewUtils.showToast(
+                    this@CompanionPackApplyActivity,
+                    SettingsTransferMessages.failureText(this@CompanionPackApplyActivity, next.failure ?: SettingsWizardState.Failure.IO, next.failureDetail),
+                    true,
+                )
+                else -> if (current.password != base.password) SettingsPasswords.forget(current.password)
+            }
+        }
+    }
+
+    /** Marks the way out of the nested category step; never shown. */
+    private object SettingsChosen : SettingsWizardStep(SettingsWizardState.Step.DONE) {
+        override suspend fun run(wizard: SettingsWizard, state: SettingsWizardState): SettingsWizardState? = null
+    }
+
+    private val handlers = object : CompanionApplyScreens.Choices {
+        override fun update(change: (CompanionApplyChoices) -> CompanionApplyChoices) = flow.update(change)
+        override fun useLatest(on: Boolean) = flow.setUseLatest(on)
+        override fun next() = flow.toConfirm()
+        override fun confirmBack() = flow.backToSelect()
+        override fun apply() = flow.apply()
+        override fun stop() = flow.cancel()
+        override fun applyAgain() = flow.applyAgain()
+    }
+
+    private val frame = object : CompanionApplyScreens.Frame {
+        override val context: Context get() = this@CompanionPackApplyActivity
+        override val content: ViewGroup get() = binding.companionContent
+        override val successColor: Int get() = successColor()
+        override val warningColor: Int get() = warningColor()
+        override val errorColor: Int get() = errorColor()
+
+        override fun showContent(scrollToTop: Boolean) {
+            binding.companionLoading.isVisible = false
+            binding.companionScroll.isVisible = true
+            if (scrollToTop) binding.companionScroll.scrollTo(0, 0)
+        }
+
+        override fun showLoading(text: CharSequence) {
+            this@CompanionPackApplyActivity.showLoading(text)
+            buttons(negative = R.string.dialog_button_cancel to { flow.close() })
+        }
+
+        override fun buttons(neutral: Pair<Int, () -> Unit>?, negative: Pair<Int, () -> Unit>?, positive: Pair<Int, () -> Unit>?, positiveEnabled: Boolean) =
+            this@CompanionPackApplyActivity.buttons(neutral, negative, positive, positiveEnabled)
+
+        override fun back() = onBack()
+        override fun close() = finishFlow()
+        override fun chooseSettings(view: CompanionApplyFlowModel.View) = this@CompanionPackApplyActivity.chooseSettings(view)
+
+        override fun openPermissionWizard(ids: List<String>) = PermissionWizardDialog.show(
+            this@CompanionPackApplyActivity, false, ids, getString(R.string.companion_pack_apply_permissions_label),
+        ) { flow.refreshPermissions() }
+
+        override fun openAccessibilitySettings() {
+            refreshOnResume = true
+            runCatching { AccessibilityTool(this@CompanionPackApplyActivity).launchSettings() }
+        }
+
+        override fun restart() {
+            flow.forgetPasswords()
+            IntentUtils.App.restart(this@CompanionPackApplyActivity)
+        }
+
+        override fun authorize(authorizer: String) = flow.requestAuthorizer(authorizer) { granted, failure ->
+            if (!granted) ViewUtils.showToast(this@CompanionPackApplyActivity, getString(R.string.companion_pack_apply_authorize_failed, failure.orEmpty()), true)
+        }
+    }
 
     private fun buttons(
         neutral: Pair<Int, () -> Unit>? = null,
@@ -319,16 +507,17 @@ class CompanionPackApplyActivity : BaseActivity() {
     companion object {
 
         /**
-         * Whether the overview offers "Continue"; false until the steps of P3c exist.
-         * zh-CN: 概览页是否提供 "继续"; P3c 的步骤完成前为 false.
+         * Whether the overview offers "Continue" to the steps that apply the pack (P3c).
+         * zh-CN: 概览页是否提供进入应用步骤 (P3c) 的 "继续".
          */
-        const val CONTINUE_AVAILABLE = false
+        const val CONTINUE_AVAILABLE = true
 
         /** A file to open ([CompanionPackSource.of] a file), for the scan of the setup wizards. zh-CN: 要打开的文件路径 (设置向导扫描得到). */
         const val EXTRA_FILE = "org.autojs.autojs.companion.extra.FILE"
 
         private const val STATE_SOURCE = "companion_pack_source"
         private const val STATE_DOCUMENT_REQUESTED = "companion_pack_document_requested"
+        private const val STATE_CHOICES = "companion_pack_choices"
 
         /** `DocumentsContract.EXTRA_SHOW_ADVANCED`, not in the public SDK. */
         private const val EXTRA_SHOW_ADVANCED = "android.content.extra.SHOW_ADVANCED"
