@@ -215,4 +215,112 @@ class PluginCenterPresentationDeviceTest {
             }
         }
     }
+
+    /**
+     * plugin-center P3.1 (D7): a row that is not installed has no action row and no divider (its button is on the right);
+     * an installed one shows only the actions that apply: without an update and settings only "Uninstall" and "Details",
+     * with both all four. The cold viewport preload still fills a phone screen of the shorter rows. Rendered rows and the
+     * measured heights are saved for the evidence (files/pc-p3/).
+     * zh-CN: plugin-center P3.1 (D7): 未安装的行没有操作行与分隔线 (按钮在右侧); 已安装的行只显示适用的操作: 无更新无设置时只有 "卸载" 与 "详情",
+     * 二者都有时四个都在. 冷启动视口预加载仍能填满一屏较矮的行. 渲染的行与测得的高度保存为证据 (files/pc-p3/).
+     */
+    @Test
+    fun rowsShowOnlyTheActionsThatApply() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val report = StringBuilder()
+        val shots = mutableListOf<Bitmap>()
+        instrumentation.runOnMainSync {
+            val themed = ContextThemeWrapper(context, context.applicationInfo.theme)
+            val adapter = PluginCenterItemAdapter(object : PluginCenterItemAdapter.Listener {
+                override fun onInstall(item: PluginCenterItem) = Unit
+                override fun onToggleEnable(item: PluginCenterItem, enabled: Boolean) = Unit
+                override fun onUninstall(item: PluginCenterItem) = Unit
+                override fun onDetails(item: PluginCenterItem) = Unit
+                override fun onUpdate(item: PluginCenterItem) = Unit
+                override fun onSettings(item: PluginCenterItem) = Unit
+            })
+            val notInstalled = PluginCenterItem(
+                title = "Not installed", packageName = "org.example.p31.a", versionName = "1.0.0", versionCode = 1L, isInstalled = false,
+                author = "Fixture", description = "A plugin that is not installed",
+                installableApkUrl = "https://example.com/a.apk", installableApkSha256 = "a".repeat(64),
+            )
+            val installedPlain = PluginCenterItem(
+                title = "Installed, no update, no settings", packageName = "org.example.p31.b", versionName = "1.0.0", versionCode = 1L,
+                isInstalled = true, author = "Fixture", description = "An installed plugin",
+            )
+            val installedFull = installedPlain.copy(
+                title = "Installed, update and settings", packageName = "org.example.p31.c",
+                updatableVersionName = "1.1.0", updatableVersionCode = 2L, updatableApkUrl = "https://example.com/c.apk",
+                updatableApkSha256 = "c".repeat(64),
+                settings = PluginCenterItemSettings(),
+            )
+            val width = context.resources.displayMetrics.widthPixels
+            fun bindAndMeasure(item: PluginCenterItem): Pair<android.view.View, Int> {
+                val holder = adapter.onCreateViewHolder(FrameLayout(themed), 0)
+                holder.bind(item)
+                val view = holder.itemView
+                view.measure(
+                    android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+                )
+                view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                shots += Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888).also {
+                    android.graphics.Canvas(it).apply {
+                        drawColor(context.getColor(R.color.window_background))
+                        view.draw(this)
+                    }
+                }
+                return view to view.measuredHeight
+            }
+            fun android.view.View.shown(id: Int) = findViewById<android.view.View>(id).visibility == android.view.View.VISIBLE
+
+            val (a, heightA) = bindAndMeasure(notInstalled)
+            assertFalse("No action row for a plugin that is not installed", a.shown(R.id.ll_actions))
+            assertFalse("No divider either", a.shown(R.id.actions_divider))
+            assertTrue(a.shown(R.id.download_button))
+            assertFalse(a.shown(R.id.sw))
+
+            val (b, heightB) = bindAndMeasure(installedPlain)
+            assertTrue(b.shown(R.id.ll_actions) && b.shown(R.id.actions_divider) && b.shown(R.id.sw))
+            assertFalse(b.shown(R.id.download_button))
+            assertEquals(
+                listOf(true, false, false, true),
+                listOf(R.id.btn_delete, R.id.btn_update, R.id.btn_settings, R.id.btn_details).map { b.shown(it) },
+            )
+            assertFalse(b.shown(R.id.space_before_update) || b.shown(R.id.space_before_settings))
+
+            val (c, heightC) = bindAndMeasure(installedFull)
+            assertEquals(
+                listOf(true, true, true, true),
+                listOf(R.id.btn_delete, R.id.btn_update, R.id.btn_settings, R.id.btn_details).map { c.shown(it) },
+            )
+            assertTrue(c.findViewById<android.view.View>(R.id.btn_update).isEnabled && c.findViewById<android.view.View>(R.id.btn_settings).isEnabled)
+
+            val metrics = context.resources.displayMetrics
+            val config = context.resources.configuration
+            // A phone screen in portrait without the status, tool and category bars (about 160 dp).
+            // zh-CN: 竖屏手机屏幕减去状态栏, 工具栏与分类标签行 (约 160 dp).
+            val viewport = metrics.heightPixels - (160 * metrics.density).toInt()
+            val rowsToFill = (viewport + heightA - 1) / heightA
+            report.append("density=${metrics.density} width=${metrics.widthPixels} height=${metrics.heightPixels} sw=${config.smallestScreenWidthDp}dp\n")
+                .append("row heights px: not installed=$heightA, installed=$heightB, installed with update and settings=$heightC\n")
+                .append("viewport px=$viewport, rows of the shortest kind to fill it=$rowsToFill, preload=${PluginCenterItemViewPreloader.DEFAULT_PRELOAD_ITEM_COUNT}, ")
+                .append("viewport ready=${PluginCenterItemViewPreloader.DEFAULT_VIEWPORT_READY_ITEM_COUNT}\n")
+            assertTrue("The shorter row has no action row", heightA < heightB)
+            if (config.smallestScreenWidthDp < 600 && config.orientation == Configuration.ORIENTATION_PORTRAIT) {
+                assertTrue("The preload fills a screen of rows that are not installed: $report",
+                    PluginCenterItemViewPreloader.DEFAULT_PRELOAD_ITEM_COUNT >= rowsToFill)
+            }
+        }
+        val dir = java.io.File(context.filesDir, "pc-p3").apply { mkdirs() }
+        val sheet = Bitmap.createBitmap(shots.maxOf { it.width }, shots.sumOf { it.height + 6 }, Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(sheet).apply {
+            drawColor(Color.GRAY)
+            var y = 0
+            shots.forEach { drawBitmap(it, 0f, y.toFloat(), null); y += it.height + 6 }
+        }
+        java.io.FileOutputStream(java.io.File(dir, "p3.1-rows.png")).use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        java.io.File(dir, "p3.1-rows.txt").writeText(report.toString())
+    }
 }

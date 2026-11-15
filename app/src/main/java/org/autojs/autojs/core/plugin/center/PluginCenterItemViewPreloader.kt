@@ -59,8 +59,13 @@ internal class PluginCenterItemViewPreloader(
         active = false
     }
 
-    private companion object {
-        const val DEFAULT_PRELOAD_ITEM_COUNT = 8
-        const val DEFAULT_VIEWPORT_READY_ITEM_COUNT = 6
+    internal companion object {
+        // PluginCenterPresentationDeviceTest#rowsShowOnlyTheActionsThatApply checks that the preload fills a phone screen of
+        // the shorter rows without an action row (plugin-center P3.1).
+        // zh-CN: PluginCenterPresentationDeviceTest#rowsShowOnlyTheActionsThatApply 检查预加载能填满一屏没有操作行的较矮行 (plugin-center P3.1).
+        // A row without an action row is about 89 dp high, so a 914 dp phone screen shows about 9 of them.
+        // zh-CN: 没有操作行的行高约 89 dp, 914 dp 高的手机屏幕约显示 9 行.
+        const val DEFAULT_PRELOAD_ITEM_COUNT = 10
+        const val DEFAULT_VIEWPORT_READY_ITEM_COUNT = 8
     }
 }

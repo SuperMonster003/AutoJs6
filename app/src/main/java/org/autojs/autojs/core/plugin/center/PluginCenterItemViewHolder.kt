@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.PorterDuff
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.text.format.Formatter
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
@@ -21,6 +22,12 @@ import com.bumptech.glide.RequestBuilder
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import de.hdodenhof.circleimageview.CircleImageView
+import me.zhanghai.android.materialprogressbar.MaterialProgressBar
+import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Button
+import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Presentation
+import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Status
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadFailure
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.IntentUtils
@@ -33,6 +40,7 @@ import org.autojs.autojs6.databinding.PluginCenterRecyclerViewItemBinding
 class PluginCenterItemViewHolder(
     private val itemViewBinding: PluginCenterRecyclerViewItemBinding,
     private val listener: PluginCenterItemAdapter.Listener,
+    private val downloads: PluginCenterRowDownloads = PluginCenterRowDownloads.NONE,
 ) : RecyclerView.ViewHolder(itemViewBinding.root) {
 
     private val context = itemViewBinding.root.context
@@ -46,6 +54,8 @@ class PluginCenterItemViewHolder(
     private val colorPrimaryA50 = context.getColor(R.color.text_color_primary_alpha_50)
     private val colorPrimaryA30 = context.getColor(R.color.text_color_primary_alpha_30)
     private val colorPrimaryA20 = context.getColor(R.color.text_color_primary_alpha_20)
+    private val colorPrimaryA70 = context.getColor(R.color.text_color_primary_alpha_70)
+    private val colorCaution = context.getColor(R.color.dialog_button_caution)
 
     private val iconView: CircleImageView = itemViewBinding.icon
 
@@ -69,6 +79,21 @@ class PluginCenterItemViewHolder(
     private var lastBoundPackageName: String? = null
     private var hasRemoteIconRequest = false
     private lateinit var currentItem: PluginCenterItem
+
+    // The download state of the bound plugin, observed from bind to recycle (plugin-center T9).
+    // zh-CN: 已绑定插件的下载状态, 从绑定到回收期间观察 (plugin-center T9).
+    private var downloadObservation: AutoCloseable? = null
+    private var observedPackageName: String? = null
+    private var downloadState: PluginDownloadState = PluginDownloadState.Idle
+
+    /** What the row shows for its download now; tests read it. zh-CN: 行当前针对其下载显示的内容; 供测试读取. */
+    internal var downloadPresentation: Presentation = PluginCenterRowDownloadPolicy.IDLE
+        private set
+
+    private var downloadRing: MaterialProgressBar? = null
+    private var downloadStatusView: View? = null
+    private var downloadStatusProgress: MaterialProgressBar? = null
+    private var downloadStatusText: TextView? = null
 
     init {
         val actionIconSize = context.resources.getDimensionPixelSize(R.dimen.plugin_center_action_icon_size)
@@ -174,11 +199,10 @@ class PluginCenterItemViewHolder(
         switchView.isVisible = !showInstallAction
         downloadButton.isVisible = showInstallAction
         if (showInstallAction) {
+            // The tap acts on the download state at tap time (D7). zh-CN: 点按时按当时的下载状态执行 (D7).
             downloadButton.setOnClickListener { listener.onInstall(currentItem) }
-            ImageViewCompat.setImageTintList(downloadButton, ColorStateList.valueOf(adjustedImageContrastColor))
         } else {
             downloadButton.setOnClickListener(null)
-            ImageViewCompat.setImageTintList(downloadButton, ColorStateList.valueOf(context.getColor(R.color.text_color_primary_alpha_50)))
         }
 
         bindAttentionBadge(item.attention)
@@ -195,42 +219,43 @@ class PluginCenterItemViewHolder(
                 "[ ${context.getString(R.string.text_unknown_description_for_plugin)} ]"
             }
 
+        // D7: a plugin that is not installed has no action row (its button is on the right, the title and the description
+        // open the details); an installed one shows only the actions that apply to it.
+        // zh-CN: D7: 未安装插件没有操作行 (按钮在右侧, 点标题或描述看详情); 已安装插件只显示适用的操作.
+        val showUpdate = item.isInstalled && item.isUpdatable
+        val showSettings = item.isInstalled && item.settings != null
+        itemViewBinding.actionsDivider.isVisible = item.isInstalled
+        itemViewBinding.llActions.isVisible = item.isInstalled
+        itemViewBinding.spaceBeforeUpdate.isVisible = showUpdate
+        btnUpdateView.isVisible = showUpdate
+        itemViewBinding.spaceBeforeSettings.isVisible = showSettings
+        btnSettingsView.isVisible = showSettings
+        versionInfoForUpdateView.isVisible = showUpdate
         if (item.isInstalled) {
             btnDeleteView.setButtonState(true) {
                 listener.onUninstall(currentItem)
             }
-        } else {
-            btnDeleteView.setButtonState(false)
-        }
-
-        val showUpdate = item.isInstalled && item.isUpdatable
-        updatableBadgeView.isVisible = showUpdate
-        versionInfoForUpdateView.isVisible = showUpdate
-        updatableBadgeView.setText(
-            if (item.requiresDowngradeReinstall) R.string.text_reinstall_required else R.string.text_updatable,
-        )
-        btnUpdateView.setText(
-            if (item.requiresDowngradeReinstall) R.string.text_reinstall else R.string.text_update,
-        )
-        if (showUpdate) {
-            versionInfoForUpdateView.text = item.updatableVersionSummary
-            btnUpdateView.setButtonState(true) {
-                listener.onUpdate(currentItem)
+            if (showUpdate) {
+                versionInfoForUpdateView.text = item.updatableVersionSummary
+                // The tap acts on the download state at tap time (D7). zh-CN: 点按时按当时的下载状态执行 (D7).
+                btnUpdateView.setButtonState(true) {
+                    listener.onUpdate(currentItem)
+                }
+            } else {
+                btnUpdateView.setButtonState(false)
+            }
+            if (showSettings) {
+                btnSettingsView.setButtonState(true) {
+                    listener.onSettings(currentItem)
+                }
+            } else {
+                btnSettingsView.setButtonState(false)
+            }
+            btnDetailsView.setButtonState(true) {
+                listener.onDetails(currentItem)
             }
         } else {
-            btnUpdateView.setButtonState(false)
-        }
-
-        if (item.settings != null) {
-            btnSettingsView.setButtonState(true) {
-                listener.onSettings(currentItem)
-            }
-        } else {
-            btnSettingsView.setButtonState(false)
-        }
-
-        btnDetailsView.setButtonState(true) {
-            listener.onDetails(currentItem)
+            listOf(btnDeleteView, btnUpdateView, btnSettingsView, btnDetailsView).forEach { it.setButtonState(false) }
         }
 
         listOf(
@@ -242,6 +267,7 @@ class PluginCenterItemViewHolder(
         }
 
         val visualEnabled = if (item.isInstalled) switchView.isChecked else true
+        observeDownload(item)
         applyUiBySwitch(visualEnabled, item)
 
         if (item.isInstalled) {
@@ -258,7 +284,192 @@ class PluginCenterItemViewHolder(
         iconView.cancelPendingInputEvents()
         clearRemoteIconRequest()
         lastBoundPackageName = null
+        stopObservingDownload()
     }
+
+    /**
+     * Observes the download state of [item]'s plugin; a holder bound again to the same plugin keeps its observation and
+     * renders the new item with the state it has. A state of another plugin never reaches the row: the observation of the
+     * previous plugin is closed first and late callbacks of it are dropped.
+     * zh-CN: 观察 [item] 所属插件的下载状态; 再次绑定到同一插件时保留观察, 以已有的状态渲染新条目. 其他插件的状态不会到达本行: 先关闭前一个插件的观察,
+     * 其迟到的回调一律丢弃.
+     */
+    private fun observeDownload(item: PluginCenterItem) {
+        val packageName = item.packageName
+        if (observedPackageName == packageName && downloadObservation != null) {
+            renderDownload()
+            return
+        }
+        stopObservingDownload()
+        observedPackageName = packageName
+        renderDownload()
+        downloadObservation = downloads.observe(packageName) { state ->
+            if (observedPackageName != packageName) return@observe
+            downloadState = state
+            renderDownload()
+        }
+    }
+
+    private fun stopObservingDownload() {
+        downloadObservation?.close()
+        downloadObservation = null
+        observedPackageName = null
+        downloadState = PluginDownloadState.Idle
+    }
+
+    private fun renderDownload() {
+        val item = currentItem
+        val presentation = PluginCenterRowDownloadPolicy.presentationOf(item, downloadState)
+        downloadPresentation = presentation
+        renderBadge(item, presentation)
+        if (item.isInstalled) {
+            renderUpdateButton(item, presentation)
+            downloadRing?.isVisible = false
+        } else {
+            renderInstallButton(item, presentation)
+        }
+        renderStatus(presentation)
+    }
+
+    /**
+     * The badge slot after the title: "Downloaded" (D1) before "Updatable" / "Reinstall required".
+     * zh-CN: 标题后的徽标位置: "已下载" (D1) 优先于 "可更新" / "需要重新安装".
+     */
+    private fun renderBadge(item: PluginCenterItem, presentation: Presentation) {
+        val showUpdate = item.isInstalled && item.isUpdatable
+        updatableBadgeView.isVisible = presentation.downloaded || showUpdate
+        updatableBadgeView.setText(
+            when {
+                presentation.downloaded -> R.string.text_plugin_downloaded
+                item.requiresDowngradeReinstall -> R.string.text_reinstall_required
+                else -> R.string.text_updatable
+            },
+        )
+    }
+
+    private fun renderInstallButton(item: PluginCenterItem, presentation: Presentation) {
+        val (icon, paddingDp, descriptionRes) = when (presentation.button) {
+            Button.DOWNLOAD -> Triple(R.drawable.ic_download_thicker, 4, R.string.text_plugin_download_cd_download)
+            Button.CANCEL -> Triple(R.drawable.ic_stop_24dp, 14, R.string.text_plugin_download_cd_cancel)
+            Button.INSTALL -> Triple(R.drawable.ic_install, 8, R.string.text_plugin_download_cd_install)
+            Button.INSTALLING -> Triple(R.drawable.ic_install, 14, R.string.text_plugin_download_cd_installing)
+            Button.FAILURE -> Triple(R.drawable.ic_warning_black_48dp, 8, R.string.text_plugin_download_cd_failure)
+        }
+        if (downloadButton.tag != icon) {
+            downloadButton.setImageResource(icon)
+            downloadButton.tag = icon
+        }
+        val padding = (paddingDp * context.resources.displayMetrics.density).toInt()
+        downloadButton.setPadding(padding, padding, padding, padding)
+        val tint = when (presentation.button) {
+            Button.FAILURE -> colorCaution
+            Button.INSTALLING -> colorPrimaryA20
+            else -> adjustedImageContrastColor
+        }
+        ImageViewCompat.setImageTintList(downloadButton, ColorStateList.valueOf(tint))
+        downloadButton.isEnabled = presentation.button != Button.INSTALLING
+        downloadButton.contentDescription = context.getString(descriptionRes, item.displayTitle())
+        if (presentation.showsRing) {
+            val ring = ensureRing()
+            ring.isVisible = true
+            applyProgress(ring, presentation.progress)
+        } else {
+            downloadRing?.isVisible = false
+        }
+    }
+
+    private fun renderUpdateButton(item: PluginCenterItem, presentation: Presentation) {
+        if (!item.isUpdatable) return
+        btnUpdateView.setText(
+            when (presentation.button) {
+                Button.CANCEL -> R.string.dialog_button_cancel_download
+                // A downloaded downgrade still uninstalls first (P3.5). zh-CN: 已下载的降级仍需先卸载 (P3.5).
+                Button.INSTALL -> if (item.requiresDowngradeReinstall) R.string.text_reinstall else R.string.text_install
+                Button.INSTALLING -> R.string.text_plugin_download_installing
+                Button.DOWNLOAD, Button.FAILURE -> if (item.requiresDowngradeReinstall) R.string.text_reinstall else R.string.text_update
+            },
+        )
+        btnUpdateView.isEnabled = presentation.button != Button.INSTALLING
+        btnUpdateView.contentDescription = when (presentation.button) {
+            Button.CANCEL -> context.getString(R.string.text_plugin_download_cd_cancel, item.displayTitle())
+            Button.INSTALL -> context.getString(R.string.text_plugin_download_cd_install, item.displayTitle())
+            Button.INSTALLING -> context.getString(R.string.text_plugin_download_cd_installing, item.displayTitle())
+            Button.FAILURE -> context.getString(R.string.text_plugin_download_cd_failure, item.displayTitle())
+            Button.DOWNLOAD -> null
+        }
+        applyUpdateButtonColors(switchView.isChecked)
+    }
+
+    private fun renderStatus(presentation: Presentation) {
+        val status = presentation.status
+        if (status == null) {
+            downloadStatusView?.isVisible = false
+            return
+        }
+        ensureStatusViews()
+        downloadStatusView?.isVisible = true
+        downloadStatusProgress?.let { bar ->
+            bar.isVisible = presentation.showsBar
+            if (presentation.showsBar) applyProgress(bar, presentation.progress)
+        }
+        downloadStatusText?.let { text ->
+            text.text = statusText(status)
+            text.setTextColor(if (status is Status.Failed || status is Status.LastInstallFailure) colorCaution else colorPrimaryA70)
+        }
+    }
+
+    private fun statusText(status: Status): String = when (status) {
+        Status.Queued -> context.getString(R.string.text_plugin_download_queued)
+        is Status.Verifying -> context.getString(R.string.text_plugin_download_verifying_progress, bytes(status.checkedBytes), totalBytes(status.totalBytes))
+        is Status.Downloading -> status.retry?.let { retry ->
+            context.getString(R.string.text_download_retrying, (retry.delayMillis / 1000L).toInt(), retry.retry, retry.of)
+        } ?: if (status.totalBytes > 0) "${bytes(status.downloadedBytes)} / ${bytes(status.totalBytes)}" else bytes(status.downloadedBytes)
+        is Status.Paused -> context.getString(R.string.text_plugin_download_paused, bytes(status.downloadedBytes), totalBytes(status.totalBytes))
+        is Status.Installing -> context.getString(if (status.waiting) R.string.text_plugin_download_waiting_to_install else R.string.text_plugin_download_installing)
+        is Status.LastInstallFailure -> context.getString(R.string.text_plugin_download_not_installed_reason, status.reason)
+        is Status.Failed -> when (val failure = status.failure) {
+            is PluginDownloadFailure.Fetch -> context.getString(
+                R.string.text_plugin_download_failed_reason, PluginInstaller.toFailure(context, failure.failure).message.lineSequence().first(),
+            )
+            is PluginDownloadFailure.Package -> context.getString(R.string.text_plugin_package_check_failed)
+        }
+    }
+
+    private fun bytes(value: Long) = Formatter.formatFileSize(context, value.coerceAtLeast(0L))
+
+    private fun totalBytes(value: Long) = if (value > 0) bytes(value) else context.getString(R.string.text_unknown)
+
+    private fun applyProgress(bar: MaterialProgressBar, progress: Int?) {
+        if (progress == null) {
+            if (!bar.isIndeterminate) bar.isIndeterminate = true
+        } else {
+            if (bar.isIndeterminate) bar.isIndeterminate = false
+            bar.progress = progress
+        }
+    }
+
+    private fun ensureRing(): MaterialProgressBar = downloadRing ?: (itemViewBinding.downloadRingStub.inflate() as MaterialProgressBar).also { ring ->
+        ring.supportProgressTintList = ColorStateList.valueOf(adjustedImageContrastColor)
+        ring.supportIndeterminateTintList = ColorStateList.valueOf(adjustedImageContrastColor)
+        ring.supportProgressBackgroundTintList = ColorStateList.valueOf(colorPrimaryA20)
+        downloadRing = ring
+    }
+
+    private fun ensureStatusViews() {
+        if (downloadStatusView != null) return
+        val view = itemViewBinding.downloadStatusStub.inflate()
+        downloadStatusView = view
+        downloadStatusProgress = view.findViewById<MaterialProgressBar>(R.id.download_status_progress).also { bar ->
+            bar.supportProgressTintList = ColorStateList.valueOf(adjustedImageContrastColor)
+            bar.supportIndeterminateTintList = ColorStateList.valueOf(adjustedImageContrastColor)
+            bar.supportProgressBackgroundTintList = ColorStateList.valueOf(colorPrimaryA20)
+        }
+        downloadStatusText = view.findViewById(R.id.download_status_text)
+        // The line belongs to the description: a tap opens the details. zh-CN: 该行属于描述: 点按打开详情.
+        view.setOnClickListener { listener.onDetails(currentItem) }
+    }
+
+    private fun PluginCenterItem.displayTitle(): String = title.takeUnless { it.isBlank() } ?: packageName
 
     private fun clearRemoteIconRequest() {
         if (!hasRemoteIconRequest) return
@@ -272,31 +483,16 @@ class PluginCenterItemViewHolder(
     }
 
     private fun applyUiBySwitch(isOn: Boolean, item: PluginCenterItem) {
-        if (btnDeleteView.isEnabled) {
-            btnDeleteView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
-        } else {
-            btnDeleteView.setActionColors(iconColor = colorPrimaryA20, textColor = colorPrimaryA30)
-        }
-
-        if (btnUpdateView.isEnabled) {
-            if (isOn) {
-                btnUpdateView.setActionColors(iconColor = adjustedImageContrastColor, textColor = adjustedTextContrastColor)
-            } else {
-                btnUpdateView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
-            }
-        } else {
-            btnUpdateView.setActionColors(iconColor = colorPrimaryA20, textColor = colorPrimaryA30)
-        }
-
-        if (item.settings == null) {
-            btnSettingsView.setActionColors(iconColor = colorPrimaryA20, textColor = colorPrimaryA30)
-        } else {
-            btnSettingsView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
-        }
-
+        // Only the actions that apply are shown (D7), so the shown ones keep their normal colors.
+        // zh-CN: 只显示适用的操作 (D7), 显示的操作保持正常颜色.
+        btnDeleteView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
+        applyUpdateButtonColors(isOn)
+        btnSettingsView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
         btnDetailsView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
 
-        if (isOn) {
+        // A row that is not installed has no switch, its colors follow the theme.
+        // zh-CN: 未安装的行没有开关, 颜色跟随主题.
+        if (isOn || !item.isInstalled) {
             versionInfoForUpdateView.setTextColor(adjustedTextContrastColor)
             updatableBadgeView.setTextColor(adjustedTextContrastColor)
         } else {
@@ -305,6 +501,15 @@ class PluginCenterItemViewHolder(
         }
 
         iconView.colorFilterWithDesaturateOrNull(isOn, 0.5F)
+    }
+
+    private fun applyUpdateButtonColors(isOn: Boolean) {
+        when {
+            !btnUpdateView.isEnabled -> btnUpdateView.setActionColors(iconColor = colorPrimaryA20, textColor = colorPrimaryA30)
+            downloadPresentation.button == Button.FAILURE -> btnUpdateView.setActionColors(iconColor = colorCaution, textColor = colorCaution)
+            isOn -> btnUpdateView.setActionColors(iconColor = adjustedImageContrastColor, textColor = adjustedTextContrastColor)
+            else -> btnUpdateView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
+        }
     }
 
     private fun TextView.setActionColors(iconColor: Int, textColor: Int) {

@@ -10,6 +10,8 @@ import java.util.ArrayDeque
 
 class PluginCenterItemAdapter(
     private val listener: Listener,
+    // Download states of the rows, observed by each bound row (plugin-center T9). zh-CN: 各行的下载状态, 由绑定中的行各自观察 (plugin-center T9).
+    private val downloads: PluginCenterRowDownloads = PluginCenterRowDownloads.NONE,
 ) : ListAdapter<PluginCenterItem, PluginCenterItemViewHolder>(DIFF_CALLBACK) {
 
     private val preloadedHolders = ArrayDeque<PluginCenterItemViewHolder>()
@@ -17,7 +19,7 @@ class PluginCenterItemAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PluginCenterItemViewHolder {
         preloadedHolders.pollFirst()?.let { return it }
         val binding = PluginCenterRecyclerViewItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return PluginCenterItemViewHolder(binding, listener)
+        return PluginCenterItemViewHolder(binding, listener, downloads)
     }
 
     override fun onBindViewHolder(holder: PluginCenterItemViewHolder, position: Int) {
@@ -37,6 +39,7 @@ class PluginCenterItemAdapter(
             PluginCenterItemViewHolder(
                 PluginCenterRecyclerViewItemBinding.bind(view),
                 listener,
+                downloads,
             ),
         )
     }
@@ -62,6 +65,12 @@ class PluginCenterItemAdapter(
         }
     }
 
+    /**
+     * Row actions. [onInstall] is the button of a plugin that is not installed and [onUpdate] the update button of an
+     * installed one; both act on the download state at tap time (plugin-center D7, [PluginCenterRowDownloadPolicy.actionOf]).
+     * zh-CN: 行操作. [onInstall] 是未安装插件的按钮, [onUpdate] 是已安装插件的 "更新" 按钮; 二者都按点按时的下载状态执行
+     * (plugin-center D7, [PluginCenterRowDownloadPolicy.actionOf]).
+     */
     interface Listener {
         fun onInstall(item: PluginCenterItem)
         fun onToggleEnable(item: PluginCenterItem, enabled: Boolean)

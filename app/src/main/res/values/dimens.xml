@@ -3,6 +3,7 @@
     <dimen name="about_item_avatar_side_length">50dp</dimen>
     <dimen name="about_item_avatar_side_length_land">60dp</dimen>
     <dimen name="plugin_center_action_icon_size">18dp</dimen>
+    <dimen name="plugin_center_download_button_size">44dp</dimen>
     <dimen name="plugin_center_item_side_length">64dp</dimen>
     <dimen name="plugin_center_item_icon_border_width">1dp</dimen>
     <dimen name="content_inset">16dp</dimen>

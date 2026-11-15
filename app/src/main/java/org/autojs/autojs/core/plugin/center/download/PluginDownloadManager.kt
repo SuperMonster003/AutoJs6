@@ -148,6 +148,32 @@ class PluginDownloadManager(
 
     fun isRunning(packageName: String): Boolean = synchronized(lock) { tasks[packageName] != null }
 
+    /**
+     * Ends a failure the user has seen (plugin-center P3.3): the state rests on what the store holds for its package (a
+     * part to resume, a package, or nothing). False when [packageName] is not failed or a new download runs.
+     * zh-CN: 结束用户已查看的失败 (plugin-center P3.3): 状态回到仓库为该安装包保存的内容 (待续传的部分, 安装包, 或什么都没有). [packageName] 不处于失败,
+     * 或已开始新的下载时返回 false.
+     */
+    fun dismissFailure(packageName: String): Boolean = synchronized(lock) {
+        if (tasks[packageName] != null) return false
+        val failed = _states.value[packageName] as? PluginDownloadState.Failed ?: return false
+        setState(packageName, restingState(failed.target))
+        true
+    }
+
+    /**
+     * Reads again what the store holds for the resting state of [packageName], after its package or part was deleted
+     * (plugin-center P3.4). Running downloads and installations keep their states.
+     * zh-CN: 安装包或未完成部分被删除后, 按仓库内容重新得出 [packageName] 的静止状态 (plugin-center P3.4). 进行中的下载与安装保留其状态.
+     */
+    fun settle(packageName: String) = synchronized(lock) {
+        if (tasks[packageName] != null) return@synchronized
+        val state = _states.value[packageName] ?: return@synchronized
+        if (state.isActive) return@synchronized
+        val target = state.target ?: return@synchronized
+        setState(packageName, restingState(target))
+    }
+
     private suspend fun run(task: Task) {
         val request = task.request
         val packageName = request.packageName

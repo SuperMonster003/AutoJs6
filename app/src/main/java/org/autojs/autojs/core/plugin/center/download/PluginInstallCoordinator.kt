@@ -65,8 +65,9 @@ class PluginInstallCoordinator(
         suspend fun install(ready: ReadyPackage, host: InstallHost): RouteResult
 
         /**
-         * The package check refused [ready] while [host] was shown; the route tells the user (the dialog of before until P3
-         * shows the reason in the row). zh-CN: 安装包检查在 [host] 显示期间拒绝了 [ready]; 由安装路径告知用户 (P3 在列表行中显示原因之前沿用原对话框).
+         * The package check refused [ready] while [host] was shown. The plugin's row shows the failure (plugin-center P3.3),
+         * so the Android route adds nothing. zh-CN: 安装包检查在 [host] 显示期间拒绝了 [ready]. 插件所在的行会显示该失败 (plugin-center P3.3),
+         * 因此 Android 安装路径不再另行提示.
          */
         fun refused(ready: ReadyPackage, host: InstallHost, problem: PluginPackageProblem) = Unit
     }

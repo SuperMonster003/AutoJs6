@@ -9,6 +9,7 @@ import android.graphics.PorterDuff
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.text.format.Formatter
 import android.util.LruCache
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
@@ -30,6 +31,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.noties.markwon.Markwon
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadFailure
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
+import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.network.UpdateIgnoreStore
 import org.autojs.autojs.runtime.api.modules.cvt.core.Bytes
 import org.autojs.autojs.theme.ThemeColorManager
@@ -122,7 +126,12 @@ object PluginInfoDialogManager {
             .negativeText(R.string.dialog_button_dismiss)
             .onNegative { d, _ -> d.dismiss() }
             .autoDismiss(false)
-            .apply { if (!readOnly) applyNeutralAction(context, shown) }
+            .apply {
+                if (!readOnly) {
+                    applyNeutralAction(context, shown)
+                    applyPackageOptions(context, item)
+                }
+            }
             // The dismiss listener lives as long as the dialog and keeps [shown] reachable for the weak [current].
             // zh-CN: 关闭监听与对话框同生命周期, 使 [shown] 对弱引用 [current] 保持可达.
             .let { infoDialog.show(DialogInterface.OnDismissListener { if (current?.get() === shown) current = null }) }
@@ -176,18 +185,35 @@ object PluginInfoDialogManager {
     private fun MaterialDialog.Builder.applyNeutralAction(context: Context, shown: ShownInfo) {
         when (PluginInfoDialogRefreshPolicy.neutralActionOf(shown.item)) {
             PluginInfoDialogRefreshPolicy.NeutralAction.INSTALL -> {
-                neutralText(R.string.text_install)
-                neutralColorRes(R.color.dialog_button_attraction)
+                // A running download offers its cancel instead (plugin-center P3.3). zh-CN: 下载进行中时改为提供取消 (plugin-center P3.3).
+                val manager = PluginDownloads.manager(context)
+                val downloading = manager.state(shown.item.packageName).let { it.isActive && it !is PluginDownloadState.Installing }
+                neutralText(if (downloading) R.string.dialog_button_cancel_download else R.string.text_install)
+                neutralColorRes(if (downloading) R.color.dialog_button_caution else R.color.dialog_button_attraction)
                 onNeutral { d, _ ->
                     d.dismiss()
+                    val action = PluginCenterRowDownloadPolicy.actionOf(shown.item, manager.state(shown.item.packageName))
+                    when (action) {
+                        PluginCenterRowDownloadPolicy.Action.CANCEL -> {
+                            manager.cancel(shown.item.packageName)
+                            return@onNeutral
+                        }
+                        PluginCenterRowDownloadPolicy.Action.NONE -> return@onNeutral
+                        else -> Unit
+                    }
                     val info = infoFor(context, shown.item)
                     val url = info.validateApkUrlAndPrompt(context, d) ?: return@onNeutral
                     shown.onUserAction?.invoke(info.item)
-                    PluginInstallCompatibilityPrompt.runBeforeDownload(context, info.item) {
+                    val start = {
                         CoroutineScope(Dispatchers.Main).launch {
                             PluginInstaller.installFromUrlWithPrompt(context, url, info.sha256)
                         }
+                        Unit
                     }
+                    // A downloaded package installs without the prompts that come before a download (D1).
+                    // zh-CN: 已下载的安装包直接安装, 不再出现下载之前的提示 (D1).
+                    if (action == PluginCenterRowDownloadPolicy.Action.INSTALL_DOWNLOADED) start()
+                    else PluginInstallCompatibilityPrompt.runBeforeDownload(context, info.item) { start() }
                 }
             }
             PluginInfoDialogRefreshPolicy.NeutralAction.VIEW_UPDATE,
@@ -205,6 +231,70 @@ object PluginInfoDialogManager {
                 }
             }
             PluginInfoDialogRefreshPolicy.NeutralAction.NONE -> Unit
+        }
+    }
+
+    /**
+     * "Download again" and "Delete the package" in the options of the dialog while the package store holds the plugin's
+     * release (finished or partly downloaded, plugin-center P3.4, D1). Both close the dialog; the row follows the new state.
+     * zh-CN: 安装包仓库保存着插件的发布 (已下载或部分下载) 时, 对话框选项中提供 "重新下载" 与 "删除安装包" (plugin-center P3.4, D1). 两者都会关闭对话框;
+     * 列表行随新状态更新.
+     */
+    private fun MaterialDialog.Builder.applyPackageOptions(context: Context, item: PluginCenterItem) {
+        val release = PluginCenterRowDownloadPolicy.releaseOf(item) ?: return
+        val state = PluginCenterRowDownloadPolicy.relevantState(item, PluginDownloads.manager(context).state(item.packageName))
+        if (state !is PluginDownloadState.Downloaded && state !is PluginDownloadState.Partial) return
+        val key = state.target?.key ?: return
+        options(
+            listOf(
+                MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_download_again)) { dialog ->
+                    dialog.dismiss()
+                    CoroutineScope(Dispatchers.Main).launch {
+                        val request = PluginDownloads.requestFor(context, release.url, release.sha256)
+                        val started = request != null && PluginDownloads.downloadAgain(context, request)
+                        if (!started) ViewUtils.showToast(context, R.string.text_unavailable, true)
+                    }
+                },
+                MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_plugin_download_delete_package)) { dialog ->
+                    dialog.dismiss()
+                    CoroutineScope(Dispatchers.Main).launch {
+                        val deleted = PluginDownloads.deletePackage(context, item.packageName, key)
+                        ViewUtils.showToast(context, if (deleted) R.string.text_plugin_download_package_deleted else R.string.text_unavailable, !deleted)
+                    }
+                },
+            ),
+        )
+    }
+
+    /**
+     * The download state of [item]'s release for the state row (plugin-center P3.4): downloaded with the reason the last
+     * installation did not finish, a part, a running download or installation, or a failure.
+     * zh-CN: 状态行中 [item] 发布的下载状态 (plugin-center P3.4): 已下载及上次安装未完成的原因, 未下完的部分, 进行中的下载或安装, 或失败.
+     */
+    private fun downloadStates(context: Context, item: PluginCenterItem): List<String> {
+        val state = PluginCenterRowDownloadPolicy.relevantState(item, PluginDownloads.manager(context).state(item.packageName))
+        fun size(bytes: Long) = if (bytes > 0) Formatter.formatFileSize(context, bytes) else context.getString(R.string.text_unknown)
+        return when (state) {
+            PluginDownloadState.Idle -> emptyList()
+            is PluginDownloadState.Queued -> listOf(context.getString(R.string.text_plugin_download_queued))
+            is PluginDownloadState.Verifying -> listOf(context.getString(R.string.text_verifying))
+            is PluginDownloadState.Downloading -> listOf(context.getString(R.string.text_downloading))
+            is PluginDownloadState.Partial -> listOf(context.getString(R.string.text_plugin_download_paused, size(state.downloadedBytes), size(state.totalBytes)))
+            is PluginDownloadState.Downloaded -> listOfNotNull(
+                context.getString(R.string.text_plugin_downloaded),
+                state.lastInstallFailure?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.text_plugin_download_not_installed_reason, it) },
+            )
+            is PluginDownloadState.Installing -> listOf(
+                context.getString(if (state.waiting) R.string.text_plugin_download_waiting_to_install else R.string.text_plugin_download_installing),
+            )
+            is PluginDownloadState.Failed -> listOf(
+                when (val failure = state.failure) {
+                    is PluginDownloadFailure.Fetch -> context.getString(
+                        R.string.text_plugin_download_failed_reason, PluginInstaller.toFailure(context, failure.failure).message.lineSequence().first(),
+                    )
+                    is PluginDownloadFailure.Package -> context.getString(R.string.text_plugin_package_check_failed)
+                },
+            )
         }
     }
 
@@ -534,7 +624,7 @@ object PluginInfoDialogManager {
             .onNegative { d, _ -> d.dismiss() }
             .positiveText(
                 if (info.item.requiresDowngradeReinstall) {
-                    R.string.text_uninstall
+                    R.string.text_reinstall
                 } else {
                     R.string.dialog_button_update_now
                 },
@@ -543,7 +633,17 @@ object PluginInfoDialogManager {
             .onPositive { d, _ ->
                 d.dismiss()
                 onUserAction?.invoke(info.item)
-                PluginInstallCompatibilityPrompt.runBeforeDownload(context, info.item) {
+                PluginInstallCompatibilityPrompt.runBeforeDownload(
+                    context, info.item,
+                    // A lower matched version: download and check it, uninstall, then install it from the store (P3.5).
+                    // zh-CN: 较低的配套版本: 先下载并校验, 再卸载, 然后从仓库安装 (P3.5).
+                    onReinstall = {
+                        CoroutineScope(Dispatchers.Main).launch {
+                            val request = PluginDownloads.requestFor(context, url, info.sha256)
+                            if (request == null) info.item.uninstall(context) else PluginDownloads.reinstalls(context).start(request)
+                        }
+                    },
+                ) {
                     CoroutineScope(Dispatchers.Main).launch {
                         PluginInstaller.installFromUrlWithPrompt(context, url, info.sha256)
                     }
@@ -568,7 +668,7 @@ object PluginInfoDialogManager {
 
     private fun parseStates(context: Context, item: PluginCenterItem): List<String> {
         if (!item.isInstalled) {
-            return listOf(context.getString(R.string.text_not_installed))
+            return listOf(context.getString(R.string.text_not_installed)) + downloadStates(context, item)
         }
 
         val states = mutableListOf<String>()
@@ -592,6 +692,7 @@ object PluginInfoDialogManager {
 
         if (item.isUpdatable) {
             states += context.getString(R.string.text_updatable)
+            states += downloadStates(context, item)
         }
 
         when (item.activatedState) {

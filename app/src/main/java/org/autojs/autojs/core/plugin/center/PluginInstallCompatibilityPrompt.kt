@@ -15,9 +15,15 @@ import org.autojs.autojs6.R
  */
 object PluginInstallCompatibilityPrompt {
 
+    /**
+     * [onReinstall] takes over a matched-version downgrade once the user confirms it (plugin-center P3.5: download, then
+     * uninstall, then install); without it the confirmation only starts the uninstallation as before.
+     * zh-CN: 用户确认配套版本降级后由 [onReinstall] 接手 (plugin-center P3.5: 先下载, 再卸载, 再安装); 未提供时确认只像以前一样开始卸载.
+     */
     fun runBeforeDownload(
         context: Context,
         item: PluginCenterItem,
+        onReinstall: (() -> Unit)? = null,
         onContinue: () -> Unit,
     ) {
         if (!item.requiresDowngradeReinstall) {
@@ -40,11 +46,11 @@ object PluginInstallCompatibilityPrompt {
             )
             .negativeText(R.string.dialog_button_cancel)
             .negativeColorRes(R.color.dialog_button_default)
-            .positiveText(R.string.text_uninstall)
+            .positiveText(if (onReinstall != null) R.string.text_reinstall else R.string.text_uninstall)
             .positiveColorRes(R.color.dialog_button_caution)
             .onPositive { dialog, _ ->
                 dialog.dismiss()
-                item.uninstall(context)
+                onReinstall?.invoke() ?: item.uninstall(context)
             }
             .showAdaptive()
     }

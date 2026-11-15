@@ -140,6 +140,46 @@ class PluginDownloadManagerTest {
     }
 
     @Test
+    fun aSeenFailureRestsOnWhatTheStoreHolds() {
+        val request = request("a")
+        manager.enqueue(request)
+        dispatcher.runCurrent()
+        val failure = PluginPackageFetcher.Failure(PluginPackageFetcher.FailureKind.NETWORK, "reset", request.url, "example.com", downloadedBytes = 700L, totalBytes = 1000L)
+        fetcher.single().result.complete(PluginPackageFetcher.Outcome.Failed(failure))
+        dispatcher.runCurrent()
+        store.put(request.key, "a", partBytes = 700L)
+        // plugin-center P3.3: the row's failure ends once seen, the part waits for the next download. zh-CN: 行上的失败查看后结束, 部分等待下一次下载.
+        assertTrue(manager.dismissFailure("a"))
+        assertEquals(Partial(request.target, 700L, 1000L), manager.state("a"))
+        assertFalse("Only a failure ends", manager.dismissFailure("a"))
+        assertEquals(Partial(request.target, 700L, 1000L), manager.state("a"))
+        // A failure without anything stored goes back to idle. zh-CN: 仓库中没有内容的失败回到空闲.
+        val other = request("b")
+        manager.enqueue(other)
+        dispatcher.runCurrent()
+        fetcher.calls.last().result.complete(PluginPackageFetcher.Outcome.Failed(failure.copy(url = other.url, downloadedBytes = 0L)))
+        dispatcher.runCurrent()
+        assertTrue(manager.dismissFailure("b"))
+        assertEquals(Idle, manager.state("b"))
+    }
+
+    @Test
+    fun aDeletedPackageSettlesBackToIdleButARunningDownloadIsLeftAlone() {
+        val request = request("a")
+        store.put(request.key, "a", versionCode = 1L, packageBytes = 1000L)
+        manager.restore()
+        assertTrue(manager.state("a") is Downloaded)
+        // plugin-center P3.4 "Delete the package". zh-CN: plugin-center P3.4 "删除安装包".
+        store.remove(request.key)
+        manager.settle("a")
+        assertEquals(Idle, manager.state("a"))
+        manager.enqueue(request)
+        dispatcher.runCurrent()
+        manager.settle("a")
+        assertTrue("A running download keeps its state", manager.state("a") is Downloading)
+    }
+
+    @Test
     fun aRequestForTheSameReleaseJoinsAndCanAskForTheInstallation() {
         val request = request("a")
         assertEquals(Enqueued.STARTED, manager.enqueue(request))

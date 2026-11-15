@@ -11,8 +11,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -28,7 +26,6 @@ import org.autojs.autojs.core.plugin.center.PluginIndexRepository
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginInstaller
 import org.autojs.autojs.core.plugin.center.PluginPackageExpectation
-import org.autojs.autojs.core.plugin.center.PluginPackageProblem
 import org.autojs.autojs.core.plugin.center.PluginPackageVerifier
 import org.autojs.autojs.core.plugin.center.download.PluginInstallCoordinator.RouteResult
 import org.autojs.autojs.core.plugin.installer.InstallerPluginHost
@@ -54,7 +51,12 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object PluginDownloads {
 
-    private class Components(val manager: PluginDownloadManager, val coordinator: PluginInstallCoordinator, val hosts: PluginInstallHosts)
+    private class Components(
+        val manager: PluginDownloadManager,
+        val coordinator: PluginInstallCoordinator,
+        val hosts: PluginInstallHosts,
+        val reinstalls: PluginReinstallPlans,
+    )
 
     @Volatile
     private var components: Components? = null
@@ -67,6 +69,9 @@ object PluginDownloads {
 
     /** Where Plugin Center pages say whether they are shown (D5). zh-CN: 插件中心页面登记自己是否显示 (D5). */
     fun hosts(context: Context): PluginInstallHosts = components(context).hosts
+
+    /** Reinstalls that uninstall the installed version first (P3.5). zh-CN: 先卸载已安装版本的重新安装 (P3.5). */
+    fun reinstalls(context: Context): PluginReinstallPlans = components(context).reinstalls
 
     /** Whether the manager exists, so a store cleanup does not create it. zh-CN: 管理器是否已创建, 使仓库清理不会因此创建它. */
     internal val isStarted: Boolean get() = components != null
@@ -106,8 +111,25 @@ object PluginDownloads {
                 log = PluginPackageStores::log,
             )
             manager.readyHandler = coordinator
+            val reinstalls = PluginReinstallPlans(
+                manager = manager,
+                store = object : PluginReinstallPlans.Store {
+                    override fun markInUse(key: String) = store.markInUse(key)
+                    override fun releaseInUse(key: String) = store.releaseInUse(key)
+                    override fun hasPackage(key: String) = store.entry(key)?.hasPackage == true
+                },
+                device = { packageName -> installedVersionCode(app, packageName) != null },
+                uninstaller = { packageName ->
+                    val activity = hosts.currentHost()?.activity
+                    activity != null && withContext(Dispatchers.Main) {
+                        Intent(Intent.ACTION_DELETE, "package:$packageName".toUri()).startSafely(activity)
+                    }
+                },
+                scope = scope,
+                log = PluginPackageStores::log,
+            )
             scope.launch { manager.restore() }
-            Components(manager, coordinator, hosts)
+            Components(manager, coordinator, hosts, reinstalls)
         }.also { components = it }
     }
 
@@ -150,6 +172,33 @@ object PluginDownloads {
             )
         }
         null
+    }
+
+    /**
+     * Deletes the stored package (and part) of [key] for [packageName] (plugin-center P3.4, "Delete the package" of the
+     * plugin info dialog); false while a download or installation of the plugin runs.
+     * zh-CN: 删除 [packageName] 在仓库中键为 [key] 的安装包 (及未完成部分) (plugin-center P3.4, 插件信息对话框的 "删除安装包"); 该插件的下载或安装进行中时返回 false.
+     */
+    suspend fun deletePackage(context: Context, packageName: String, key: String): Boolean = withContext(Dispatchers.IO) {
+        val manager = manager(context)
+        if (manager.isRunning(packageName) || manager.state(packageName).isActive) return@withContext false
+        val store = PluginPackageStores.store(context)
+        if (store.isInUse(key)) return@withContext false
+        val bytes = store.remove(key)
+        PluginPackageStores.log("Plugin package of $packageName deleted by the user: key=${key.take(12)}, $bytes B.")
+        manager.settle(packageName)
+        true
+    }
+
+    /**
+     * Downloads [request] again from the start (plugin-center P3.4, "Download again"): the stored package and part are
+     * deleted first, then the download asks for the installation once ready (D5).
+     * zh-CN: 从头重新下载 [request] (plugin-center P3.4, "重新下载"): 先删除仓库中的安装包与未完成部分, 下载就绪后请求安装 (D5).
+     */
+    suspend fun downloadAgain(context: Context, request: PluginDownloadRequest): Boolean {
+        if (!deletePackage(context, request.packageName, request.key)) return false
+        manager(context).enqueue(request.copy(installWhenReady = true))
+        return true
     }
 
     internal fun installedVersionCode(context: Context, packageName: String): Long? = runCatching {
@@ -246,37 +295,13 @@ internal class AndroidInstallRoute(private val app: Context) : PluginInstallCoor
             return RouteResult.Handed
         }
         val viaSystemInstaller = !InstallerPluginHost.isAvailable(app)
+        // A failure rests in the plugin's row as "downloaded" with its reason (plugin-center P3.3, D1), a refused package as
+        // a failure there; no dialog is shown for either.
+        // zh-CN: 失败以带原因的 "已下载" 留在插件所在的行上 (plugin-center P3.3, D1), 未通过检查的安装包在该行显示为失败; 两者都不再弹出对话框.
         return withContext(Dispatchers.Main) {
             if (viaSystemInstaller) ensureUnknownAppsAllowed(activity)
-            awaitInstall(activity, ready, uri, viaSystemInstaller).also { result ->
-                if (result is RouteResult.Failure && result.detail !in quietFailures()) showInstallFailure(activity, result.detail)
-            }
+            awaitInstall(activity, ready, uri, viaSystemInstaller)
         }
-    }
-
-    override fun refused(ready: PluginDownloadManager.ReadyPackage, host: PluginInstallCoordinator.InstallHost, problem: PluginPackageProblem) {
-        val activity = (host as? PluginInstallHosts.Host)?.activity ?: return
-        activity.lifecycleScope.launch { PluginInstaller.showPackageProblemDialog(activity, PluginPackageVerifier.describe(activity, problem)) }
-    }
-
-    /**
-     * Failures the user caused (cancelled, or back from the system installer) only rest with the "downloaded" state; other
-     * failures of a direct installation are shown, since no confirmation dialog shows them (until P3 shows them in the row).
-     * zh-CN: 用户自己造成的失败 (取消, 或从系统安装器返回) 只随 "已下载" 状态保留; 直接安装的其他失败没有确认对话框可以显示, 因此在此显示 (直到 P3 在列表行中显示).
-     */
-    private fun quietFailures() = setOf(
-        app.getString(R.string.text_install_failure_user_cancelled),
-        app.getString(R.string.text_plugin_install_wizard_install_not_confirmed),
-    )
-
-    private fun showInstallFailure(activity: ComponentActivity, detail: String) {
-        if (activity.isFinishing || activity.isDestroyed) return
-        MaterialDialog.Builder(activity)
-            .title(R.string.text_failed_to_install)
-            .content(detail)
-            .positiveText(R.string.dialog_button_dismiss)
-            .positiveColorRes(R.color.dialog_button_default)
-            .show()
     }
 
     /**

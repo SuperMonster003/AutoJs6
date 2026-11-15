@@ -66,8 +66,9 @@
 
                 <android.widget.TextView
                     android:id="@+id/updatable_badge"
-                    android:layout_width="@dimen/plugin_center_item_side_length"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minWidth="@dimen/plugin_center_item_side_length"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
@@ -147,13 +148,22 @@
                         android:checked="true"
                         tools:visibility="gone" />
 
+                    <!-- The ring of an active download or installation, inflated on its first use (plugin-center T9). -->
+                    <ViewStub
+                        android:id="@+id/download_ring_stub"
+                        android:layout_width="@dimen/plugin_center_download_button_size"
+                        android:layout_height="@dimen/plugin_center_download_button_size"
+                        android:layout_gravity="center"
+                        android:inflatedId="@+id/download_ring"
+                        android:layout="@layout/plugin_center_item_download_ring" />
+
                     <android.widget.ImageButton
                         android:id="@+id/download_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="@dimen/plugin_center_download_button_size"
+                        android:layout_height="@dimen/plugin_center_download_button_size"
                         android:layout_gravity="center"
                         android:background="@drawable/transparent"
-                        android:contentDescription="@string/text_download"
+                        android:contentDescription="@string/text_install"
                         android:scaleType="fitCenter"
                         android:padding="4dp"
                         android:src="@drawable/ic_download_thicker"
@@ -174,10 +184,20 @@
                 android:textColor="@color/text_color_primary_alpha_70"
                 android:textSize="12sp"
                 tools:text="百度飞桨光学字符识别插件" />
+
+            <!-- Progress and state of the download under the description, inflated on its first use (plugin-center D7, T9). -->
+            <ViewStub
+                android:id="@+id/download_status_stub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/plugin_center_item_side_length"
+                android:inflatedId="@+id/download_status"
+                android:layout="@layout/plugin_center_item_download_status" />
         </LinearLayout>
     </LinearLayout>
 
     <View
+        android:id="@+id/actions_divider"
         android:layout_width="match_parent"
         android:layout_height="0.2dp"
         android:layout_marginVertical="8dp"
@@ -211,6 +231,7 @@
             android:translationY="-0.5dp" />
 
         <Space
+            android:id="@+id/space_before_update"
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
@@ -237,6 +258,7 @@
             tools:textColor="#03A5EF" />
 
         <Space
+            android:id="@+id/space_before_settings"
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
@@ -261,6 +283,7 @@
             android:translationY="-0.5dp" />
 
         <Space
+            android:id="@+id/space_before_details"
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />

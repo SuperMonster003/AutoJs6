@@ -30,6 +30,7 @@ import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
+import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
@@ -183,17 +184,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
         adapter = PluginCenterItemAdapter(object : PluginCenterItemAdapter.Listener {
             override fun onInstall(item: PluginCenterItem) {
-                val url = item.installableApkUrl
-                if (url.isNullOrBlank()) {
-                    ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
-                    return
-                }
                 retainActionPosition(item)
-                PluginInstallCompatibilityPrompt.runBeforeDownload(contextRef, item) {
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        PluginInstaller.installFromUrlWithPrompt(contextRef, url, item.installableApkSha256)
-                    }
-                }
+                actOnDownload(item, downloadStateOf(item))
             }
 
             override fun onToggleEnable(item: PluginCenterItem, enabled: Boolean) {
@@ -260,9 +252,20 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             }
 
             override fun onUpdate(item: PluginCenterItem) {
-                PluginInfoDialogManager.showUpdatablePluginInfoDialog(
-                    contextRef, PluginInfoDialogManager.PluginInfoUpdatable(item), onUserAction = ::retainActionPosition,
-                )
+                val state = downloadStateOf(item)
+                val action = PluginCenterRowDownloadPolicy.actionOf(item, state)
+                // A downgrade goes through the update dialog even when downloaded: it uninstalls first (P3.5).
+                // zh-CN: 降级即使已下载也经过更新对话框: 需要先卸载 (P3.5).
+                if (action == PluginCenterRowDownloadPolicy.Action.START ||
+                    (item.requiresDowngradeReinstall && action == PluginCenterRowDownloadPolicy.Action.INSTALL_DOWNLOADED)
+                ) {
+                    PluginInfoDialogManager.showUpdatablePluginInfoDialog(
+                        contextRef, PluginInfoDialogManager.PluginInfoUpdatable(item), onUserAction = ::retainActionPosition,
+                    )
+                    return
+                }
+                retainActionPosition(item)
+                actOnDownload(item, state)
             }
 
             override fun onSettings(item: PluginCenterItem) {
@@ -289,7 +292,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     } ?: 0
                 PluginSettingsActivity.launch(contextRef, item, installedCountForEngine)
             }
-        })
+        }, rowDownloads)
 
         binding.pluginCenterRecyclerView.apply {
             layoutManager = LinearLayoutManager(context)
@@ -508,6 +511,58 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         if (_binding != null) categoryController?.reset()
         val ctx = context ?: return
         if (PluginCenterAttentionStore.endSession(ctx) && _binding != null) renderList()
+    }
+
+    /**
+     * The download states of the rows (plugin-center T9): each bound row collects the state flow of its plugin on the main
+     * thread for as long as this page has a view.
+     * zh-CN: 各行的下载状态 (plugin-center T9): 每个绑定中的行在主线程收集其插件的状态流, 持续到本页面的视图销毁.
+     */
+    private val rowDownloads = PluginCenterRowDownloads { packageName, onState ->
+        val owner = viewLifecycleOwnerLiveData.value ?: return@PluginCenterRowDownloads AutoCloseable {}
+        val manager = PluginDownloads.manager(contextRef)
+        val job = owner.lifecycleScope.launch(Dispatchers.Main.immediate) {
+            manager.stateOf(packageName).collect { onState(it) }
+        }
+        AutoCloseable { job.cancel() }
+    }
+
+    private fun downloadStateOf(item: PluginCenterItem): PluginDownloadState = PluginDownloads.manager(contextRef).state(item.packageName)
+
+    /**
+     * The tap on a row's button (not installed) or update button (installed), on the download state at tap time (D5, D7):
+     * download through the download manager (installed once ready while this page is shown), cancel, install the
+     * downloaded package without a download (D1), or show why the download failed (feedback-680 T2).
+     * zh-CN: 按点按时的下载状态处理行按钮 (未安装) 或 "更新" 按钮 (已安装) 的点按 (D5, D7): 经下载管理器下载 (就绪后在本页面显示时安装), 取消,
+     * 无需下载直接安装已下载的安装包 (D1), 或显示下载失败的原因 (feedback-680 T2).
+     */
+    private fun actOnDownload(item: PluginCenterItem, state: PluginDownloadState) {
+        when (PluginCenterRowDownloadPolicy.actionOf(item, state)) {
+            PluginCenterRowDownloadPolicy.Action.START -> startDownload(item, withPrompts = true)
+            PluginCenterRowDownloadPolicy.Action.INSTALL_DOWNLOADED -> startDownload(item, withPrompts = false)
+            PluginCenterRowDownloadPolicy.Action.CANCEL -> PluginDownloads.manager(contextRef).cancel(item.packageName)
+            PluginCenterRowDownloadPolicy.Action.SHOW_FAILURE -> (state as? PluginDownloadState.Failed)?.let { failed ->
+                viewLifecycleOwner.lifecycleScope.launch { PluginInstaller.showDownloadFailure(contextRef, failed) }
+            }
+            PluginCenterRowDownloadPolicy.Action.NONE -> Unit
+        }
+    }
+
+    private fun startDownload(item: PluginCenterItem, withPrompts: Boolean) {
+        val release = PluginCenterRowDownloadPolicy.releaseOf(item)
+        if (release == null) {
+            ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
+            return
+        }
+        val start = {
+            viewLifecycleOwner.lifecycleScope.launch {
+                PluginInstaller.installFromUrlWithPrompt(contextRef, release.url, release.sha256)
+            }
+            Unit
+        }
+        // The compatibility prompts come before a download, not before installing a package already downloaded.
+        // zh-CN: 兼容性提示在下载之前出现, 安装已下载的安装包时不再出现.
+        if (withPrompts) PluginInstallCompatibilityPrompt.runBeforeDownload(contextRef, item) { start() } else start()
     }
 
     private fun followRowAboveTheTop(position: Int) {
@@ -1191,6 +1246,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             if (filterState != currentFilterState) actionPositionPolicy.clear()
             currentFilterState = filterState
             renderList()
+            // A plugin uninstalled for a planned reinstall while this page was stopped installs now that it is shown (P3.5);
+            // after onStart, so the page counts as shown (T17).
+            // zh-CN: 本页面停止期间为计划中的重装而卸载的插件, 在页面显示后开始安装 (P3.5); 放在 onStart 之后, 使页面已算作显示 (T17).
+            viewLifecycleOwner.lifecycleScope.launch { PluginDownloads.reinstalls(contextRef).resume() }
         }
 
         pkgReceiver ?: run registerPackageReceiver@{
@@ -1226,6 +1285,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                             // Package uninstallation (pre-update phase) does not record "Recently uninstalled" when replacing.
                             // zh-CN: 替换卸载 (更新前阶段) 不记录 "最近卸载".
                             if (!replacing) {
+                                // A planned reinstall of a lower matched version installs now (P3.5). zh-CN: 计划中的配套版本降级重装此时开始安装 (P3.5).
+                                PluginDownloads.reinstalls(context).onUninstalled(packageName)
                                 PluginRecentStore.setLastUninstalled(packageName)
                                 PluginCenterAttentionStore.forget(context, packageName)
                                 vm.load(context, forceRefreshIndex = false, sourceScope = sourceScope)

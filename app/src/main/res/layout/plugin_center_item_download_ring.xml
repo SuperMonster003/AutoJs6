@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring around the download button of a Plugin Center row while a download or installation runs (plugin-center D7, T9). -->
+<me.zhanghai.android.materialprogressbar.MaterialProgressBar
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MaterialProgressBar.ProgressBar"
+    android:layout_width="@dimen/plugin_center_download_button_size"
+    android:layout_height="@dimen/plugin_center_download_button_size"
+    android:layout_gravity="center"
+    android:importantForAccessibility="no"
+    android:indeterminate="true"
+    android:max="100"
+    app:mpb_progressStyle="circular"
+    app:mpb_setBothDrawables="true"
+    app:mpb_useIntrinsicPadding="false" />

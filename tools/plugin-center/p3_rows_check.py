@@ -1,0 +1,520 @@
+"""Device check for plugin-center P3 (list rows): downloads started from the button of a Plugin Center row, with the
+progress, the "Downloaded" state and the failure in the row (D1, D5, D7, T9).
+
+Usage: py -3.12 -I -u tools/plugin-center/p3_rows_check.py -s SERIAL --work DIR --files NAME=APK [NAME=APK ...] SCENARIO NAME [NAME]
+
+Needs pc_device_check.py serve running for the same NAME=APK pairs, and point NAME --apk APK --route slow for each NAME
+(the cached index release of the package of APK at /slow/NAME, 16 KiB every 200 ms).
+
+  rotate NAME      P3.3: tap the row's button; the row shows the progress; the screen rotates; the row of the recreated
+                   page shows the progress again; once downloaded the system installer comes (pressed here): installed,
+                   one GET with every byte
+  leave NAME       P3.3 / P3.4: tap the row's button, go to the home screen, come back: the row still shows the progress;
+                   the installer comes while the page is shown and is cancelled with the back key: the row shows
+                   "Downloaded" and why it did not install; the row's button installs it again without a request
+  two NAME NAME    P3.3: tap the buttons of two rows: both rows show their progress at the same time, the two GETs overlap,
+                   both plugins install, one after the other
+  cancel NAME      P3.3: tap the button, then the ring: the GET is aborted, the row shows "Paused" with the bytes kept, the
+                   part stays in the store, no installer comes
+  downgrade NEW OLD
+                   P3.5: NEW (installed here) and OLD (a lower version with the same signer, offered by the cached index
+                   as the matched release, so the row's update is a reinstall): tap the row's update, confirm "Reinstall"
+                   twice; OLD downloads while NEW stays installed; only then the system asks to uninstall (pressed here);
+                   once NEW is gone the stored OLD installs without a request
+  resume NAME      P3.3: after cancel: tap the button again: one GET asks for Range: bytes=N- and receives exactly the rest;
+                   installed
+  cleanup          removes the device directory
+
+The rows are read and tapped through a script in the host (RunIntentActivity), the system installer is pressed or
+cancelled with uiautomator / the back key: only on a temporary AVD (-s emulator-*). Each scenario prints PASS / FAIL with
+its key numbers and leaves screenshots in WORK.
+zh-CN: plugin-center P3 (列表行) 设备检查: 从插件中心列表行按钮开始的下载, 进度, "已下载" 与失败都显示在行上 (D1, D5, D7, T9). 行经宿主内的脚本读取与点按,
+系统安装器用 uiautomator / 返回键点按或取消: 仅用于会话自建的临时 AVD.
+"""
+import argparse
+import importlib.util
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location('pc', HERE / 'pc_device_check.py')
+pc = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pc)
+p1 = pc.p1
+p1.DEVICE_DIR = '/sdcard/Download/aj6-pc-p3'
+HOST = pc.HOST
+PROBE_OUT = p1.DEVICE_DIR + '/rows.json'
+
+OPEN_QUERY_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+var Center = ctx.getClassLoader().loadClass('org.autojs.autojs.core.plugin.center.PluginCenterActivity');
+var open = new android.content.Intent(ctx, Center);
+open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+open.putExtra('extra_initial_query', '%QUERY%');
+ctx.startActivity(open);
+"""
+
+# Brings the existing Plugin Center page back to the front (a new one only when it is gone).
+# zh-CN: 把已有的插件中心页面带回前台 (页面已不在时才新建).
+RETURN_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+var Center = ctx.getClassLoader().loadClass('org.autojs.autojs.core.plugin.center.PluginCenterActivity');
+var open = new android.content.Intent(ctx, Center);
+open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+ctx.startActivity(open);
+"""
+
+# Reads every shown row (title, the button's description, the progress line, the badge) and taps the buttons of the rows
+# whose titles are in TAP, on the UI thread of the shown Plugin Center page; writes JSON to PROBE_OUT.
+# zh-CN: 在显示中的插件中心页面的 UI 线程读取每个显示中的行 (标题, 按钮描述, 进度行, 徽标), 并点按标题在 TAP 中的行的按钮; 结果以 JSON 写入 PROBE_OUT.
+PROBE_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+var Center = ctx.getClassLoader().loadClass('org.autojs.autojs.core.plugin.center.PluginCenterActivity');
+var tap = %TAP%;
+var act = null;
+for (var i = 0; i < 100 && act == null; i++) {
+    var a = runtime.app.getCurrentActivity();
+    if (a != null && a.getClass() == Center) act = a; else sleep(100);
+}
+var result = { page: act != null ? java.lang.System.identityHashCode(act) : 0, rows: [], tapped: [] };
+function id(name) { return ctx.getResources().getIdentifier(name, 'id', ctx.getPackageName()); }
+function text(row, name) {
+    var v = row.findViewById(id(name));
+    if (v == null || !v.isShown()) return null;
+    return String(v.getText());
+}
+if (act != null) {
+    var latch = new java.util.concurrent.CountDownLatch(1);
+    act.runOnUiThread(new java.lang.Runnable({ run: function () {
+        try {
+            var list = act.findViewById(id('plugin_center_recycler_view'));
+            for (var i = 0; list != null && i < list.getChildCount(); i++) {
+                var row = list.getChildAt(i);
+                var button = row.findViewById(id('download_button'));
+                var update = row.findViewById(id('btn_update'));
+                var bar = row.findViewById(id('download_status_progress'));
+                var ring = row.findViewById(id('download_ring'));
+                var title = text(row, 'title');
+                result.rows.push({
+                    title: title,
+                    button: button != null && button.isShown() ? String(button.getContentDescription()) : null,
+                    enabled: button != null && button.isEnabled(),
+                    update: update != null && update.isShown() ? String(update.getText()) : null,
+                    status: text(row, 'download_status_text'),
+                    badge: text(row, 'updatable_badge'),
+                    bar: bar != null && bar.isShown() ? (bar.isIndeterminate() ? -1 : bar.getProgress()) : null,
+                    ring: ring != null && ring.isShown() ? (ring.isIndeterminate() ? -1 : ring.getProgress()) : null
+                });
+                var target = row.findViewById(id('%TAPID%'));
+                if (title != null && tap.indexOf(title) >= 0 && target != null && target.isShown()) {
+                    target.performClick();
+                    result.tapped.push(title);
+                }
+            }
+        } finally {
+            latch.countDown();
+        }
+    } }));
+    latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
+}
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(JSON.stringify(result)).getBytes('UTF-8'));
+out.close();
+"""
+
+
+def probe(args, tap=(), view='download_button'):
+    """The shown rows by title, after tapping VIEW (the button by default) of the rows titled in TAP."""
+    p1.adb(args.serial, 'shell', 'rm', '-f', PROBE_OUT)
+    source = PROBE_JS.replace('%TAP%', json.dumps(list(tap))).replace('%OUT%', PROBE_OUT).replace('%TAPID%', view)
+    p1.run_js(args.serial, args.work, 'p3-probe.js', source)
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        out = p1.adb(args.serial, 'shell', 'cat', PROBE_OUT)
+        if out.returncode == 0 and out.stdout.strip():
+            try:
+                data = json.loads(out.stdout.decode('utf-8'))
+                return {r['title']: r for r in data['rows'] if r.get('title')}, data
+            except ValueError:
+                pass
+        time.sleep(0.5)
+    return {}, {'page': 0, 'rows': [], 'tapped': []}
+
+
+def tap(args, *titles, view='download_button'):
+    rows, data = probe(args, titles, view)
+    missing = [t for t in titles if t not in data['tapped']]
+    if missing:
+        sys.exit('rows not found to tap: %s (shown: %s)' % (missing, list(rows)))
+    return rows
+
+
+def wait_row(args, title, check, timeout, label):
+    deadline = time.time() + timeout
+    row = None
+    while time.time() < deadline:
+        row = probe(args)[0].get(title)
+        if row is not None and check(row):
+            return row
+        time.sleep(1)
+    print('  (%s not reached; last row: %s)' % (label, row))
+    return None
+
+
+def downloading(row):
+    return bool(row) and (row.get('button') or '').startswith('Cancel the download') and ' / ' in (row.get('status') or '')
+
+
+class Target:
+    def __init__(self, args, name):
+        self.name = name
+        self.apk = pc.files_of(args)[name]
+        self.sha = pc.sha256_file(self.apk)
+        self.package = pc.package_of(self.apk)
+        self.size = self.apk.stat().st_size
+        self.title = None
+
+
+def title_of(args, target):
+    cache, _ = p1.read_cache(args.serial)
+    for item in (cache or {}).get('items') or []:
+        if item.get('packageName') == target.package:
+            return item.get('title')
+    sys.exit('the index cache does not list %s' % target.package)
+
+
+def prepare(args, names, query):
+    """Fresh host process, the plugins not installed, nothing stored for them, Plugin Center opened on QUERY."""
+    targets = [Target(args, n) for n in names]
+    for t in targets:
+        if not pc.pointed(args, t.name, t.apk, route='slow'):
+            sys.exit('the index cache does not point at /slow/%s: run pc_device_check.py point %s --route slow first' % (t.name, t.name))
+        t.title = title_of(args, t)
+        p1.adb(args.serial, 'shell', 'pm', 'uninstall', t.package)
+        p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', '%s/%s' % (pc.STORE, t.sha))
+    p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
+    p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'user_rotation', '0')
+    p1.start_host(args.serial)
+    p1.adb(args.serial, 'logcat', '-c')
+    p1.run_js(args.serial, args.work, 'p3-open.js', OPEN_QUERY_JS.replace('%QUERY%', query))
+    for t in targets:
+        if wait_row(args, t.title, lambda r: (r.get('button') or '').startswith('Install '), 30, 'row of %s' % t.title) is None:
+            sys.exit('Plugin Center does not show an installable row of %s' % t.title)
+    return targets
+
+
+def gets_since(args, mark, name=None):
+    return [r for r in pc.requests_since(args.work, mark) if r['method'] == 'GET' and (name is None or r['name'] == name)]
+
+
+def install_through_installer(args, target, press=True):
+    """Waits for the system installer; presses "Install" (or the back key) and waits for the result."""
+    installer = pc.wait_for(lambda: pc.installer_on_top(args.serial), 60)
+    if not installer:
+        return False, None
+    time.sleep(1.5)
+    if not press:
+        p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+        return True, None
+    pc.press_install(args.serial, args.work)
+    version = pc.wait_for(lambda: pc.installed_version(args.serial, target.package), 90)
+    time.sleep(1.5)
+    if pc.installer_on_top(args.serial):
+        p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+    return True, version
+
+
+def shot(args, name):
+    p1.shot(args.serial, args.work, 'p3-' + name)
+
+
+# ---- scenarios ----
+
+def scenario_rotate(args):
+    t, = prepare(args, args.names[:1], args.query or args.names[0])
+    mark = pc.log_mark(args.work)
+    tap(args, t.title)
+    before = wait_row(args, t.title, downloading, 15, 'progress before the rotation')
+    shot(args, 'rotate-before')
+    p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'user_rotation', '1')
+    rotated_at = time.time()
+    try:
+        time.sleep(2.5)
+        after = wait_row(args, t.title, downloading, 15, 'progress after the rotation')
+        shot(args, 'rotate-after')
+        downloaded = pc.wait_log(args.serial, r'Plugin package %s downloaded: (\d+) B' % t.sha[:12], 180)
+        installer, version = install_through_installer(args, t)
+        done = pc.wait_log(args.serial, r'Plugin %s installed at version (\d+)' % re.escape(t.package), 30)
+    finally:
+        p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'user_rotation', '0')
+    gets = gets_since(args, mark, t.name)
+    during = bool(gets) and gets[0]['start'] < rotated_at < gets[0]['end']
+    ok = (bool(before) and bool(after) and bool(downloaded) and len(gets) == 1 and gets[0]['sent'] == t.size and not gets[0]['aborted']
+          and during and installer and version is not None and bool(done))
+    return p1.report(ok, 'P3.3 rotation during a download started in the row', (
+        'row before: %s; row of the recreated page: %s; rotated %.1f s into the GET (lasted %.1f s); GET=%d %s; installer: %s, '
+        'installed version %s, coordinator: %s') % (
+        brief(before), brief(after), (rotated_at - gets[0]['start']) if gets else -1, (gets[0]['end'] - gets[0]['start']) if gets else -1,
+        len(gets), [(r['status'], r['sent'], r['aborted']) for r in gets], installer, version, bool(done)))
+
+
+def scenario_leave(args):
+    t, = prepare(args, args.names[:1], args.query or args.names[0])
+    mark = pc.log_mark(args.work)
+    tap(args, t.title)
+    started = wait_row(args, t.title, downloading, 15, 'progress')
+    page = probe(args)[1]['page']
+    p1.adb(args.serial, 'shell', 'input', 'keyevent', '3')
+    left_at = time.time()
+    time.sleep(2.0)
+    away_installer = pc.installer_on_top(args.serial)
+    p1.run_js(args.serial, args.work, 'p3-return.js', RETURN_JS)
+    time.sleep(1.0)
+    returned = wait_row(args, t.title, downloading, 10, 'progress after coming back')
+    same_page = probe(args)[1]['page'] == page
+    shot(args, 'leave-returned')
+    downloaded = pc.wait_log(args.serial, r'Plugin package %s downloaded: (\d+) B' % t.sha[:12], 180)
+    cancelled, _ = install_through_installer(args, t, press=False)
+    rested = wait_row(args, t.title, lambda r: (r.get('button') or '').startswith('Install the downloaded') and r.get('status'), 20, 'downloaded row')
+    shot(args, 'leave-downloaded')
+    first = gets_since(args, mark, t.name)
+    mark = pc.log_mark(args.work)
+    p1.adb(args.serial, 'logcat', '-c')
+    tap(args, t.title)
+    hit = pc.wait_log(args.serial, r'hit %s \((\d+) B\) verified in (\d+) ms' % t.sha, 60)
+    installer, version = install_through_installer(args, t)
+    second = gets_since(args, mark)
+    during = bool(first) and first[0]['start'] < left_at < first[0]['end']
+    ok = (bool(started) and during and not away_installer and bool(returned) and bool(downloaded) and cancelled and bool(rested)
+          and rested.get('badge') == 'Downloaded' and len(first) == 1 and first[0]['sent'] == t.size and bool(hit) and not second
+          and installer and version is not None)
+    return p1.report(ok, 'P3.3 / P3.4 left and back, downloaded, installed from the row', (
+        'left %.1f s into the GET; installer while away: %s; row after coming back (same page: %s): %s; installer cancelled: %s -> row: %s; '
+        'first GET=%d %s; again from the row: GET=%d, hit %s ms, installed version %s') % (
+        (left_at - first[0]['start']) if first else -1, away_installer, same_page, brief(returned), cancelled, brief(rested),
+        len(first), [(r['status'], r['sent']) for r in first], len(second), hit.group(2) if hit else '?', version))
+
+
+def scenario_two(args):
+    a, b = prepare(args, args.names[:2], args.query or 'Libraries')
+    mark = pc.log_mark(args.work)
+    tap(args, a.title, b.title)
+    both = None
+    deadline = time.time() + 15
+    while time.time() < deadline and both is None:
+        rows = probe(args)[0]
+        if downloading(rows.get(a.title)) and downloading(rows.get(b.title)):
+            both = rows
+        else:
+            time.sleep(1)
+    shot(args, 'two-both-downloading')
+    installed = {}
+    for _ in range(2):
+        installer = pc.wait_for(lambda: pc.installer_on_top(args.serial), 120)
+        if not installer:
+            break
+        time.sleep(1.5)
+        pc.press_install(args.serial, args.work)
+        pc.wait_for(lambda: any(pc.installed_version(args.serial, t.package) and t.package not in installed for t in (a, b)), 90)
+        for t in (a, b):
+            if t.package not in installed and pc.installed_version(args.serial, t.package):
+                installed[t.package] = time.time()
+        time.sleep(1.5)
+        if pc.installer_on_top(args.serial):
+            p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+    ga, gb = gets_since(args, mark, a.name), gets_since(args, mark, b.name)
+    overlap = bool(ga) and bool(gb) and ga[0]['start'] < gb[0]['end'] and gb[0]['start'] < ga[0]['end']
+    ok = (both is not None and len(ga) == 1 and len(gb) == 1 and ga[0]['sent'] == a.size and gb[0]['sent'] == b.size and overlap
+          and len(installed) == 2)
+    return p1.report(ok, 'P3.3 two downloads at once', (
+        'both rows downloading at once: %s (%s | %s); GETs %s %s, overlapping %.1f s; installed one after the other: %s') % (
+        both is not None, brief((both or {}).get(a.title)), brief((both or {}).get(b.title)),
+        [(r['status'], r['sent']) for r in ga], [(r['status'], r['sent']) for r in gb],
+        (min(ga[0]['end'], gb[0]['end']) - max(ga[0]['start'], gb[0]['start'])) if overlap else 0.0, sorted(installed)))
+
+
+def part_bytes(args, sha):
+    out = p1.adb(args.serial, 'shell', 'run-as', HOST, 'stat', '-c', '%s', '%s/%s/package.apk.part' % (pc.STORE, sha))
+    text = out.stdout.decode('utf-8', 'replace').strip()
+    return int(text) if out.returncode == 0 and text.isdigit() else None
+
+
+def scenario_cancel(args):
+    t, = prepare(args, args.names[:1], args.query or args.names[0])
+    mark = pc.log_mark(args.work)
+    tap(args, t.title)
+    running = wait_row(args, t.title, downloading, 15, 'progress')
+    time.sleep(1.0)
+    tap(args, t.title)
+    paused = wait_row(args, t.title, lambda r: (r.get('status') or '').startswith('Paused') and (r.get('button') or '').startswith('Install '), 15, 'paused row')
+    shot(args, 'cancel-paused')
+    time.sleep(4.0)
+    installer = pc.installer_on_top(args.serial)
+    part = part_bytes(args, t.sha)
+    gets = gets_since(args, mark, t.name)
+    ok = (bool(running) and bool(paused) and paused.get('bar') not in (None, -1) and len(gets) == 1 and gets[0]['aborted']
+          and 0 < gets[0]['sent'] < t.size and part is not None and part > 0 and not installer)
+    return p1.report(ok, 'P3.3 cancel from the row', 'row while downloading: %s; after the tap: %s; GET %s; part kept: %s B; installer: %s' % (
+        brief(running), brief(paused), [(r['status'], r['sent'], r['aborted']) for r in gets], part, installer))
+
+
+def scenario_resume(args):
+    t = Target(args, args.names[0])
+    t.title = title_of(args, t)
+    part = part_bytes(args, t.sha)
+    if not part:
+        return p1.report(False, 'P3.3 resume from the row', 'no part in the store: run cancel first')
+    p1.adb(args.serial, 'logcat', '-c')
+    mark = pc.log_mark(args.work)
+    tap(args, t.title)
+    row = wait_row(args, t.title, downloading, 15, 'progress')
+    downloaded = pc.wait_log(args.serial, r'Plugin package %s downloaded: (\d+) B' % t.sha[:12], 180)
+    installer, version = install_through_installer(args, t)
+    gets = gets_since(args, mark, t.name)
+    ranged = bool(gets) and gets[0]['range'] == 'bytes=%d-' % part and gets[0]['status'] == 206
+    ok = bool(row) and bool(downloaded) and len(gets) == 1 and ranged and gets[0]['sent'] == t.size - part and installer and version is not None
+    return p1.report(ok, 'P3.3 resume from the row after an interruption', (
+        'part %d B; row: %s; GET %s range=%s; sent %s of the remaining %d B; installed version %s') % (
+        part, brief(row), [(r['status'], r['sent']) for r in gets], gets[0]['range'] if gets else None,
+        gets[0]['sent'] if gets else None, t.size - part, version))
+
+
+def version_of(apk):
+    out = subprocess.run([str(pc.newest(pc.sdk_dir() / 'build-tools') / 'aapt2.exe'), 'dump', 'badging', str(apk)],
+                         capture_output=True, text=True).stdout
+    m = re.search(r"versionCode='(\d+)' versionName='([^']*)'", out)
+    return int(m.group(1)), m.group(2)
+
+
+def press_text(serial, pattern):
+    """Taps the node whose text matches PATTERN (temporary AVD only). zh-CN: 点按文字匹配 PATTERN 的节点 (仅临时 AVD)."""
+    p1.adb(serial, 'shell', 'uiautomator', 'dump', '/data/local/tmp/aj6-pc-ui.xml')
+    xml = p1.adb(serial, 'shell', 'cat', '/data/local/tmp/aj6-pc-ui.xml').stdout.decode('utf-8', 'replace')
+    p1.adb(serial, 'shell', 'rm', '-f', '/data/local/tmp/aj6-pc-ui.xml')
+    for node in re.finditer(r'<node [^>]*>', xml):
+        text = re.search(r' text="([^"]*)"', node.group(0))
+        bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node.group(0))
+        if text and bounds and re.fullmatch(pattern, text.group(1), re.I):
+            x1, y1, x2, y2 = map(int, bounds.groups())
+            p1.adb(serial, 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+            return True
+    return False
+
+
+def uninstaller_on_top(serial):
+    return 'Uninstall' in p1.top_activity(serial)
+
+
+def point_downgrade(args, new, old, old_code, old_name):
+    """The cached index offers OLD as the release the compatibility matrix matched (as after a host downgrade).
+    zh-CN: 缓存的索引把 OLD 作为兼容矩阵命中的发布提供 (如同宿主降级之后)."""
+    cache, _ = p1.read_cache(args.serial)
+    item = next(i for i in cache['items'] if i['packageName'] == new.package)
+    base = max(item['releases'], key=lambda r: r.get('versionCode') or 0)
+    lower = dict(base, versionName=old_name, versionCode=old_code, apkUrl='http://127.0.0.1:%d/slow/%s' % (args.port, old.name),
+                 apkSizeBytes=old.size, apkSha256=old.sha, apkSignerSha256=pc.signers_of(old.apk), compatibilityMatrixMatched=True,
+                 changelogText='%s %s' % (item.get('title'), old_name))
+    item['releases'] = [r for r in item['releases'] if r.get('versionCode') != old_code] + [lower]
+    now = int(time.time() * 1000)
+    for source in list((cache.get('fetchedAtMs') or {}).keys()):
+        cache['fetchedAtMs'][source] = now
+    for i in cache.get('items') or []:
+        if i.get('source') == 'OFFICIAL' and i.get('supportedAbis') is None:
+            i['supportedAbis'] = []
+    p1.stop_host(args.serial)
+    p1.run_as_write(args.serial, p1.CACHE, json.dumps(cache, ensure_ascii=False).encode('utf-8'), args.work)
+    return item.get('title')
+
+
+def scenario_downgrade(args):
+    new, old = Target(args, args.names[0]), Target(args, args.names[1])
+    if new.package != old.package:
+        sys.exit('NEW and OLD are not the same plugin')
+    (new_code, _), (old_code, old_name) = version_of(new.apk), version_of(old.apk)
+    if old_code >= new_code:
+        sys.exit('OLD is not lower than NEW')
+    p1.adb(args.serial, 'shell', 'pm', 'uninstall', new.package)
+    p1.adb(args.serial, 'install', str(new.apk), check=True)
+    for t in (new, old):
+        p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', '%s/%s' % (pc.STORE, t.sha))
+    new.title = point_downgrade(args, new, old, old_code, old_name)
+    p1.start_host(args.serial)
+    p1.adb(args.serial, 'logcat', '-c')
+    p1.run_js(args.serial, args.work, 'p3-open.js', OPEN_QUERY_JS.replace('%QUERY%', args.query or new.title))
+    row = wait_row(args, new.title, lambda r: r.get('update') is not None, 30, 'installed row with an update')
+    if row is None:
+        return p1.report(False, 'P3.5 downgrade reinstall', 'no update on the installed row')
+    shot(args, 'downgrade-row')
+    mark = pc.log_mark(args.work)
+    tap(args, new.title, view='btn_update')
+    confirmations = 0
+    for _ in range(2):
+        if pc.wait_for(lambda: press_text(args.serial, 'reinstall'), 15, step=1.5):
+            confirmations += 1
+            time.sleep(1.5)
+    downloading_row = wait_row(args, new.title, lambda r: ' / ' in (r.get('status') or ''), 10, 'progress of the downgrade')
+    still_installed = pc.installed_version(args.serial, new.package)
+    uninstaller = pc.wait_for(lambda: uninstaller_on_top(args.serial), 120)
+    asked_at = time.time()
+    time.sleep(1.5)
+    shot(args, 'downgrade-uninstall')
+    gets_before = gets_since(args, mark, old.name)
+    after_mark = pc.log_mark(args.work)
+    pressed = bool(uninstaller) and pc.press_install(args.serial, args.work)
+    gone = pc.wait_for(lambda: pc.installed_version(args.serial, new.package) is None, 30)
+    hit = pc.wait_log(args.serial, r'hit %s \((\d+) B\) verified in (\d+) ms' % old.sha, 60)
+    installer = pc.wait_for(lambda: pc.installer_on_top(args.serial) and not uninstaller_on_top(args.serial), 60)
+    time.sleep(1.5)
+    shot(args, 'downgrade-installer')
+    if installer:
+        pc.press_install(args.serial, args.work)
+    version = pc.wait_for(lambda: pc.installed_version(args.serial, old.package) == old_code and old_code, 90)
+    time.sleep(1.5)
+    if pc.installer_on_top(args.serial):
+        p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+    gets_after = gets_since(args, after_mark)
+    before_ask = bool(gets_before) and gets_before[0]['end'] <= asked_at
+    ok = (confirmations == 2 and still_installed == new_code and len(gets_before) == 1 and gets_before[0]['sent'] == old.size and before_ask
+          and pressed and bool(gone) and bool(hit) and bool(installer) and version == old_code and not gets_after)
+    return p1.report(ok, 'P3.5 downgrade reinstall', (
+        'row update: %r; confirmations: %d; row while downloading: %s, installed meanwhile: %s; GET before the uninstallation: %s, '
+        'finished %.1f s before it was asked; uninstalled: %s; stored package hit: %s ms; installer: %s; installed version %s -> %s; '
+        'GET after the uninstallation: %d') % (
+        row.get('update'), confirmations, brief(downloading_row), still_installed, [(r['status'], r['sent']) for r in gets_before],
+        (asked_at - gets_before[0]['end']) if gets_before else -1, bool(gone), hit.group(2) if hit else None, bool(installer),
+        new_code, version, len(gets_after)))
+
+
+def brief(row):
+    if not row:
+        return None
+    return '{button=%r, status=%r, bar=%r, ring=%r, badge=%r}' % (row.get('button'), row.get('status'), row.get('bar'), row.get('ring'), row.get('badge'))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('-s', '--serial', required=True)
+    parser.add_argument('--work', type=pathlib.Path, required=True)
+    parser.add_argument('--port', type=int, default=8766)
+    parser.add_argument('--files', nargs='+', default=[], metavar='NAME=APK', help='the same NAME=APK pairs as serve')
+    parser.add_argument('--query', help='the search text Plugin Center opens with (default: the first NAME, or "Libraries" for two)')
+    parser.add_argument('which', choices=['rotate', 'leave', 'two', 'cancel', 'resume', 'downgrade', 'cleanup'])
+    parser.add_argument('names', nargs='*', metavar='NAME')
+    args = parser.parse_args()
+    args.work.mkdir(parents=True, exist_ok=True)
+    if not args.serial.startswith('emulator-'):
+        sys.exit('the scenarios tap rows, the system installer and the back key: meant for a temporary AVD (emulator-*)')
+    if args.which == 'cleanup':
+        p1.adb(args.serial, 'shell', 'rm', '-rf', p1.DEVICE_DIR)
+        print('cleanup done')
+        return 0
+    p1.adb(args.serial, 'shell', 'appops', 'set', HOST, 'REQUEST_INSTALL_PACKAGES', 'allow')
+    return 0 if globals()['scenario_' + args.which](args) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
