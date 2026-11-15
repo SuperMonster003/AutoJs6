@@ -83,6 +83,7 @@
 | T14 | 分类数据: 向导目录是唯一来源 (`PluginInstallWizardCatalog` 按包名查分类), 第三方与目录不认识的归 "其他"; 标签按目录的固定顺序排列, 数量按当前搜索与筛选后的结果计. 索引增加分类字段留作以后 | P4.1 |
 | T15 | 可更新集合由纯函数给出 (输入: 列表条目与每插件 "检查更新" 开关), 供横幅, 菜单, 清单, 预下载共用: 排除需要先卸载再装的与关闭了检查更新的; ABI / 16 KB 不兼容的列出但默认不勾 | P5.2 |
 | T16 | 验证工具 `tools/plugin-center/pc_device_check.py`: 复用 `p1_device_check.py` 的 `serve` / `point` / `install-url`, 增加对请求序列的断言 (请求数, `Range` 头, 传输字节) 与输出每项 PASS / FAIL | P1.7 |
+| T17 | D5 的 "插件中心在前台" 由安装宿主登记表 `PluginInstallHosts` 判定: 插件中心列表 Fragment 在视图存在期间登记, 可用 = 已附着, 有视图, 所在 Activity 未结束, 生命周期 >= STARTED (不要求 RESUMED, 自家对话框或系统安装器盖住时仍算), 且仍在插件中心会话中 (主页切到其他标签即不可用); 发起安装的模态对话框在显示期间另持有其所在页面. 下载完成时没有可用宿主则停在 "已下载"; 协调器正忙时就绪的包照常排队, 轮到时再判定一次. P2.4 已在 `PluginCenterFragment` 接线 (过渡), P3 接入行内状态时沿用 (P2 新增) | P3.3 |
 
 ## 4. 红线 (所有阶段必须遵守)
 
@@ -98,7 +99,12 @@
 
 ## 5. 阶段任务
 
-每条的验收都包含: 相关 JVM 单测通过, `:app:assembleAppDebug` 通过, 新文案 11 种语言齐全且 `ApplicationTextPunctuationTest` 与 `.python/check_translations.py` 无新增问题. 设备证据写入 `docs/plugin-center/evidence/<条目>-<设备>-<构建号>-<日期>.md`, 数字回填附录 B.
+每条的验收都包含 (宿主没有 `ApplicationTextPunctuationTest`, 2026-11-15 由 P2 改写为下列可直接运行的检查):
+
+- 相关 JVM 单测通过: `:app:testAppDebugUnitTest --tests 'org.autojs.autojs.core.plugin.center.*' --tests 'org.autojs.autojs.memory.StaticReferenceGuardTest'`; `:app:assembleAppDebug` 通过 (改了设备测试时加 `:app:assembleAppDebugAndroidTest`).
+- 新文案 11 个 values 目录齐全; 改了 changelog 时 10 种语言齐全, 先 `py -3.12 -I .python/check_translations.py --record-sync` 再 `py -3.12 .python/generate_markdown.py`, 之后 `py -3.12 -I .python/check_translations.py` 与 `py -3.12 .python/generate_markdown.py --check` 通过 (`generate_markdown.py` 不加 `-I`, 它要导入同目录的 `check_translations`).
+- ASCII 标点: `py -3.12 -I tools/plugin-center/ascii_punctuation_check.py --since <本条目开工时的 HEAD>` 通过 (按 COMMON_AGENTS.md 的盘点范围检查新增行: 11 个 values 目录, changelog 源文件, 本主题文档与证据, 插件中心源码与测试, `tools/plugin-center/`; `--all` 查整个文件, 也可以给出其他路径).
+- 设备证据写入 `docs/plugin-center/evidence/<条目>-<设备>-<构建号>-<日期>.md`, 数字回填附录 B.
 
 ### P0 立项 (已完成 2026-11-14)
 
@@ -119,13 +125,15 @@
 
 ### P2 下载管理器与安装协调器 (批次 2, 依赖 P1; 核心逻辑, 暂不改列表界面; 本文件唯一写者, 回填 P4 的勾选)
 
-文件边界: 新文件在 `C/download/`; `C/PluginInstaller.kt` 增加直接安装路径; 不改行布局与 `PluginCenterItemViewHolder.kt`.
+文件边界: 新文件在 `C/download/`; `C/PluginInstaller.kt` 增加直接安装路径; 不改行布局与 `PluginCenterItemViewHolder.kt`. (实际另改: `C/PluginCenterFragment.kt` 登记安装宿主的 3 处 (P2.4 过渡接线), `C/download/PluginPackageStore.kt` 增加 `entry(key)`, `C/download/PluginPackageStores.kt` 清理后刷新管理器状态.)
 
-- [ ] P2.1 `PluginDownloadManager` 与状态模型 (T6): 入队, 合并同包请求, 并发 2, 取消, 失败保留 `.part`, 进程重启后的状态恢复. 验收: 单测 (虚拟时间) 覆盖状态迁移全路径, 取消后状态回到 "有未下完的部分", 第三个任务排队.
-- [ ] P2.2 安装协调器 (T7, D5, D10): `installAndAwait` + `auto`; "安装未知应用" 权限检查; 安装队列; 结果回写仓库; "插件中心在前台" 的判定接口 (由界面层在 P3 接入). 验收: 单测用假安装路由覆盖 成功删包 / 失败保留并记原因 / 更新按 versionCode 判定 / 不在前台时不自动安装.
-- [ ] P2.3 直接安装路径 (D11): 索引包校验通过后跳过 `toCacheFile` 复制与 APK 信息框; URL 与本地文件路径不变. 验收: 单测 + 代码走查确认 `from_uri/` 不再产生索引包的副本.
-- [ ] P2.4 把现有模态下载框改为经管理器下载 (行为不变的过渡接线: 入口仍弹框, 框里的进度来自状态流, 关闭页面不再中断下载). 验收: AVD 上旋转屏幕后下载继续并能完成安装.
-- [ ] P2.5 changelog v6.8.1 (10 种语言): 省去确认步骤一条.
+完成 (pc-p2-manager, `7e64f86fe`; 本批次另有 Q31 B `a43c8a2dc` 与 Q32 `287be689c`). 给 P3 的接口说明见看板笔记 `notes/plugin-center/progress-pc-p2-manager.md`.
+
+- [x] P2.1 `PluginDownloadManager` 与状态模型 (T6): 入队, 合并同包请求, 并发 2, 取消, 失败保留 `.part`, 进程重启后的状态恢复. 验收: 单测 (虚拟时间) 覆盖状态迁移全路径, 取消后状态回到 "有未下完的部分", 第三个任务排队. 完成 (`7e64f86fe`): `C/download/PluginDownloadState.kt` (请求 `PluginDownloadRequest`, 状态 `Idle` / `Queued` / `Verifying` / `Downloading` (可带当前的自动重试) / `Partial` / `Downloaded` (可带上次安装未完成的原因) / `Installing` (等待宿主或进行中) / `Failed` (下载失败带 feedback-680 详情, 或安装包检查不通过)) 与 `PluginDownloadManager.kt` (应用级 SupervisorJob + IO, `states` / `stateOf(packageName)` 状态流, 同包同 key 合并, 同包换 key 时取消旧任务, 信号量并发 2, 自动重试 2 次即续传, 取消回到 `Partial` 或 `Idle`, `restore()` 从仓库重建 "已下载" 与 "有未下完的部分"); 入口 `PluginDownloads` (单例, 接线真实仓库, 校验与安装路径). 单测在手动调度器上逐步推进 (未引入 kotlinx-coroutines-test): `PluginDownloadManagerTest` 9 例.
+- [x] P2.2 安装协调器 (T7, D5, D10): `installAndAwait` + `auto`; "安装未知应用" 权限检查; 安装队列; 结果回写仓库; "插件中心在前台" 的判定接口 (由界面层在 P3 接入). 验收: 单测用假安装路由覆盖 成功删包 / 失败保留并记原因 / 更新按 versionCode 判定 / 不在前台时不自动安装. 完成 (`7e64f86fe`): `C/download/PluginInstallCoordinator.kt` (互斥锁一次一个, 无宿主时停在 "已下载", 校验不通过移出仓库并转 `Failed`, 成功按 versionCode 判定后删包, 未完成记原因到 `meta.json`) 与 `PluginDownloads.kt` 里的 `AndroidInstallRoute` (FileProvider URI, 3-Setup Installer 用 `auto`, 否则先请求 "安装未知应用" 再走系统安装器, 沿用向导 "返回后 3 s 未装上即未确认") 和宿主登记表 `PluginInstallHosts` (T17, 新增). 单测 `PluginInstallCoordinatorTest` 7 例 (含一次一个与排队, 经管理器全程). 设备场景 h: 下载中离开插件中心, 下完停在 "已下载" 不弹安装器, 再装 0 请求, 取消后记 "The installation was not confirmed".
+- [x] P2.3 直接安装路径 (D11): 索引包校验通过后跳过 `toCacheFile` 复制与 APK 信息框; URL 与本地文件路径不变. 验收: 单测 + 代码走查确认 `from_uri/` 不再产生索引包的副本. 完成 (`7e64f86fe`): `PluginDirectInstallPolicy` 只对官方索引且大小, SHA-256, 包名, 版本号, 签名证书齐全的发布直接安装, 其他来源经 `installFromFileUriWithPrompt` 保留 APK 信息框; 直接安装从仓库文件经 FileProvider 交给安装器, 不调用 `toCacheFile`. 单测 `PluginDirectInstallPolicyTest` 3 例; 设备场景 g 核对 `cache/from_uri` 副本 0 -> 0. 校验拒绝由安装路径在页面上弹出原有的 "安装包检查未通过" 框, 直接安装的其他失败 (非取消 / 未确认) 弹 "Failed to install" 与原因 (后者设备上未触发).
+- [x] P2.4 把现有模态下载框改为经管理器下载 (行为不变的过渡接线: 入口仍弹框, 框里的进度来自状态流, 关闭页面不再中断下载). 验收: AVD 上旋转屏幕后下载继续并能完成安装. 完成 (`7e64f86fe`): `PluginInstaller.installFromUrlWithPrompt` 带 SHA-256 且索引收录时走 `installThroughManager` (请求即要求安装; 进度框跟随 `stateOf`, "取消下载" 取消管理器任务, 失败仍给重试 / 浏览器 / 系统下载管理器, 系统下载管理器下完导入仓库后再经管理器安装), 其余仍走原模态路径; 列表 Fragment 登记为安装宿主. 设备 (临时 AVD API 33, 构建 6640): 场景 g 旋转于下载开始后 2.3 s (整次 9.8 s), 1 个完整 GET, 重建的页面弹出系统安装器并装上版本 40, 仓库删包; 回归 b (经管理器续传 472068 / 472068 B), f (签名证书不符拒绝并弹框), 插件中心三组仪器测试通过. 证据 `docs/plugin-center/evidence/P2.4-pc_p2_api33-6640-20261115.md` (+3 张截图). 过渡状态留给 P3: 页面重建后不再显示进度框 (下载在后台继续, 完成即进入安装).
+- [x] P2.5 changelog v6.8.1 (10 种语言): 省去确认步骤一条. 完成 (`7e64f86fe`): improvement 紧接 "安装包保留" 一条, 写明 "官方插件库" 省去安装包信息对话框, "第三方插件库" 保留, 旋转或离开不中断下载, 完成时在前台即安装否则保留; `check_translations.py` (已 `--record-sync`) 与 `generate_markdown.py --check` 通过.
 
 ### P3 列表行: 按状态显示按钮, 行内进度, 已下载 (批次 3, 依赖 P2 与 P4; 本文件唯一写者; 设备: 临时 AVD + 一台真机走查, 安装确认由维护者点)
 
@@ -142,9 +150,9 @@
 
 文件边界: `C/PluginCenterFragment.kt` (渲染与筛选), `res/layout/fragment_plugin_center.xml`, 新文件 `C/category/`, `C/wizard/PluginInstallWizardCatalog.kt` (补条目), 设备测试. 不碰 `PluginInstaller.kt`, 行布局与 ViewHolder.
 
-- [ ] P4.1 分类查询 (T14): 按包名查目录, 其余归 "其他"; 目录补上 AutoJs4 Runtime, Bundled Libraries, Java Libraries (分类由实现者按用途定, 写进看板). 验收: 单测覆盖 目录内 / 目录外官方 / 第三方 / 旧 SDK 插件.
-- [ ] P4.2 标签行 (D6, D14): 全部 + 有条目的分类, 带数量, 横向滑动, 主题色; 与搜索, 筛选, 排序, 置顶, 操作位置保持叠加; 选择在同一次停留期间保持, 重新进入回到 "全部"; 第三方库页面与附加变体页面不显示标签行. 验收: 设备测试断言 选中后列表只含该分类 / 搜索后数量变化 / 旋转后选择保持 / 重新进入为全部; 截图入证据.
-- [ ] P4.3 文案与 changelog: 标签沿用向导已有的分类字符串, 新增文案 11 种语言; changelog v6.8.1 (10 种语言) 分类筛选一条.
+- [x] P4.1 分类查询 (T14): 按包名查目录, 其余归 "其他"; 目录补上 AutoJs4 Runtime, Bundled Libraries, Java Libraries (分类由实现者按用途定, 写进看板). 验收: 单测覆盖 目录内 / 目录外官方 / 第三方 / 旧 SDK 插件. 完成 (pc-p4-category, `1692296f7f`; P2 回填): `C/category/` 的 Resolver / Policy 按包名查向导目录, 目录外与第三方归 "其他"; 三个补录条目先按 Q31 A 归 "脚本运行时", 维护者改选 Q31 B 后由 pc-p2-manager 在 `a43c8a2dc` 新增 "脚本库" (`LIBRARY`, 紧随 "脚本运行时"): Bundled Libraries 与 Java Libraries 归 "脚本库", AutoJs4 Runtime 仍在 "脚本运行时"; 标签行与向导分组跟随分类枚举, 不写死分类数量 (3-cable 的 "硬件" 加入时自动出现). 单测 category 12 例 (Q31 后 `PluginCenterCategoryPolicyTest` 7 例, `PluginCenterCategoryResolverTest` 5 例), `PluginInstallWizardCatalogTest` 6 例.
+- [x] P4.2 标签行 (D6, D14): 全部 + 有条目的分类, 带数量, 横向滑动, 主题色; 与搜索, 筛选, 排序, 置顶, 操作位置保持叠加; 选择在同一次停留期间保持, 重新进入回到 "全部"; 第三方库页面与附加变体页面不显示标签行. 验收: 设备测试断言 选中后列表只含该分类 / 搜索后数量变化 / 旋转后选择保持 / 重新进入为全部; 截图入证据. 完成 (`1692296f7f`; P2 回填): `C/category/` 的 Selection / Bar / Controller, Fragment 只接线 (渲染时收窄, 空态提示, 离开时 reset); 布局根改为纵向 LinearLayout + 顶部 `ThemeColorHorizontalScrollView`; 选择存在 Activity 级 ViewModel (SavedStateHandle); 主页切到其他标签再回来回到 "全部" (Q30 A). 设备 `PluginCenterCategoryDeviceTest` (API 35 AVD 7 / 7, 证据 `evidence/P4-avd35-6640-20261115.md`; Q31 后 API 33 AVD 8 例 1 跳过, 证据 `evidence/P4-Q31-pc_p2_api33-6640-20261115.md`, 真实索引官方库: 全部 58, 脚本运行时 9, 脚本库 2, 图像 14, 工具 10); Q32 修复后旋转只建一个列表 Fragment (`287be689c`, 证据 `evidence/Q32-pc_p2_api33-6640-20261115.md`). 工具 `tools/plugin-center/p4_category_check.py`.
+- [x] P4.3 文案与 changelog: 标签沿用向导已有的分类字符串, 新增文案 11 种语言; changelog v6.8.1 (10 种语言) 分类筛选一条. 完成 (`1692296f7f`, `a43c8a2dc`; P2 回填): plurals `text_plugin_center_category_chip_description` 与 `text_plugin_install_wizard_category_library` ("脚本库") 11 个目录; changelog v6.8.1 feature "分类筛选" 10 种语言, Q31 B 后措辞改为 AutoJs4 Runtime 改列入 "脚本运行时", Bundled Libraries 与 Java Libraries 改列入新增的 "脚本库".
 
 ### P5 全部更新 (批次 4, 与 P6 并行, 依赖 P3; 本文件唯一写者; 设备: 临时 AVD + 一台真机)
 
@@ -178,7 +186,11 @@
 编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
 
 - (立项时无遗留待决; D1-D15 见第 2 节, 原始题目与选项见笔记 brief.md.)
-- Q1 [已按推荐先行待确认] (pc-p1-store, P1.2) GitHub 发布资产忽略 `If-Range` (验证器不符仍答 206, 证据 `evidence/P1.2-github-release-assets-20261115.md`), T3 原文只靠 `If-Range` 发现文件被替换 | 选项: A (推荐, 已先行) 仍发 `If-Range`, 并由客户端比对 206 响应的强 ETag (没有时比 Last-Modified) 与 `meta.json` 保存的值, 不同即丢弃 `.part` 从头下载; 索引包另有最终 SHA-256 兜底 / B 服务器忽略 `If-Range` 时不续传 (GitHub 上的官方插件失去续传) / C 只靠最终 SHA-256 (URL 包无法发现文件被替换) | 影响 P1.2, P1.4 | 改选返工: B 约半天, C 约 15 分钟
+- Q1 [已决 (2026-11-15 11:26, 维护者选 A 保持现状, 推荐项, 已实施)] (pc-p1-store, P1.2) GitHub 发布资产忽略 `If-Range` (验证器不符仍答 206, 证据 `evidence/P1.2-github-release-assets-20261115.md`), T3 原文只靠 `If-Range` 发现文件被替换 | 选项: A (推荐, 已先行) 仍发 `If-Range`, 并由客户端比对 206 响应的强 ETag (没有时比 Last-Modified) 与 `meta.json` 保存的值, 不同即丢弃 `.part` 从头下载; 索引包另有最终 SHA-256 兜底 / B 服务器忽略 `If-Range` 时不续传 (GitHub 上的官方插件失去续传) / C 只靠最终 SHA-256 (URL 包无法发现文件被替换) | 影响 P1.2, P1.4 | 改选返工: B 约半天, C 约 15 分钟
+- Q30 [已决 (2026-11-15 11:26, 维护者选 A 保持现状, 推荐项, 已实施)] (pc-p4-category, P4.2) 主页切到其他标签再回到插件标签, 算不算 D14 的 "重新进入" (分类回到 "全部") | 选项: A (推荐, 已先行) 算, 回到 "全部" (与切标签时搜索被清除一致, 沿用插件中心置顶 "会话" 的现有定义: 切标签或关闭页面即结束) / B 不算, 保持到主页 Activity 关闭 | 影响 P4.2 | 改选返工: 删 `PluginCenterFragment.onAttentionSessionEnded` 里的 1 行 reset 并改 1 个设备测试用例, 约 15 分钟
+- Q31 [已决 (2026-11-15 11:26, 维护者选 B, 非推荐项, 不要建议改回; 已由 pc-p2-manager 实施, `a43c8a2dc`)] (pc-p4-category, P4.1) 向导目录补录的 AutoJs4 Runtime, Bundled Libraries, Java Libraries 归哪个分类 | 选项: A (推荐, 曾先行) 三个都归 "脚本运行时" / B 新增 "脚本库" 分类放 Bundled Libraries 与 Java Libraries, AutoJs4 Runtime 仍在 "脚本运行时" | 影响 P4.1, 安装向导分组, changelog v6.8.1 分类筛选条目 | 结果: 新枚举值 `LIBRARY` 紧随 `RUNTIME`, 11 种语言文案, 向导多一组, changelog 措辞 10 种语言; 标签行与向导分组跟随枚举, 不写死分类数量
+- Q32 [已决 (2026-11-15 11:26, 维护者选 A 并入批次 2, 推荐项; 已由 pc-p2-manager 验证并修复, `287be689c`)] (pc-p4-category 的发现) `PluginCenterActivity` 旋转时先恢复旧列表 Fragment 再被 replace, 旧实例多跑一次 load 并可能提前消耗置顶 | 选项: A 并入批次 2 的 P2 卡 (推荐) / B 批次 3 / C P7 / D 不处理 | 影响 P2.4, P3.3 的旋转场景 | 结果: 属实 (修前旋转后建视图的列表 Fragment 2 个, 销毁 1 个, 模型换新, 置顶被消耗; 修后 1, 0, 同一模型, 置顶保留); Activity 只在 FragmentManager 中没有列表 Fragment 时才 replace; 设备用例 `PluginCenterCategoryDeviceTest#aRotationBuildsOneListFragmentAndKeepsThePinsAndTheChoice`, 证据 `evidence/Q32-pc_p2_api33-6640-20261115.md`
+- (pc-p2-manager 无新待决; 新编号从 Q33 起. 新增派生决策 T17 (D5 的前台判定) 见第 3 节.)
 
 ## 附录 B 设备与数字 (各阶段回填)
 
@@ -188,16 +200,19 @@
 | 命中校验耗时 (250 MB) | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 262152599 B: 791 / 984 / 753 ms (3 次) | P1.7 d |
 | 再次安装的下载请求数 | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 0 个 GET (首次 1 个); 命中校验 4 ms (786779 B) | P1.7 a |
 | 续传请求的传输字节 / 剩余字节 | 临时 AVD `pc_p1_api33` (API 33 x86_64, 3 GB) | 6640 | 472068 / 472068 (首个请求在 314711 B 处中断, 续传 206 带 `Range: bytes=314711-`) | P1.7 b |
+| 下载中旋转屏幕 | 临时 AVD `pc_p2_api33` (API 33 x86_64) | 6640 | 下载开始后 2.3 s 旋转 (整次 9.8 s, `/slow/` 16 KiB / 200 ms); 1 个 GET 传完 786779 B; 重建的页面装上版本 40, 仓库删包, `from_uri` 副本 0 | P2.4 g |
+| 下载中离开插件中心, 再安装 | 临时 AVD `pc_p2_api33` (API 33 x86_64) | 6640 | 离开于 2.5 s, 下载照常完成 (1 个 GET) 并停在 "已下载", 不弹安装器; 再装 0 个 GET, 命中校验 2 / 3 ms (786779 B) | P2.2 h |
+| 经管理器的续传字节 / 剩余字节 | 临时 AVD `pc_p2_api33` (API 33 x86_64) | 6640 | 472068 / 472068 (首个请求在 314711 B 处中断) | P2.4 b |
 | 装一个官方插件的点击次数 (修前 / 修后) | | | | P3.3 |
 
 ## 附录 C changelog 草稿 (v6.8.1, 简体中文; 各阶段写入时按 `AGENTS.md` 更新日志规范定稿并同时写全 10 种语言)
 
-- improvement: 插件中心下载的安装包经校验后保留, 未安装或安装失败后再次安装无需重新下载 (P1)
-- improvement: 插件中心下载支持断点续传 (P1)
-- improvement: 插件中心安装官方插件库中的插件时省去 "APK 信息" 确认步骤 (P2)
+- improvement: 插件中心下载的安装包经校验后保留, 未安装或安装失败后再次安装无需重新下载 (P1, 已写入)
+- improvement: 插件中心下载支持断点续传 (P1, 已并入下载重试一条)
+- improvement: 插件中心安装官方插件库中的插件时省去 "APK 信息" 确认步骤 (P2, 已写入: 插件中心安装 "官方插件库" 中的插件时省去安装包信息对话框的确认步骤, 下载并校验后直接交给 3-Setup Installer 或系统安装器 ("第三方插件库" 中的插件仍先显示该对话框); 旋转屏幕或离开插件中心不再中断下载, 下载完成时插件中心正在显示则随即安装, 否则保留安装包, 再次安装时无需重新下载. P3.6 的后台下载一条写入时与它合并)
 - improvement: 插件中心的下载在后台进行并在列表中显示进度, 支持同时下载多个插件 (P3)
 - improvement: 插件中心列表仅显示当前状态下可用的操作按钮 (P3)
-- feature: 插件中心列表支持按分类筛选 (P4)
+- feature: 插件中心列表支持按分类筛选 (P4, 已写入)
 - feature: 插件中心支持一次更新全部可更新的插件 (P5)
 - feature: 插件中心全局设置增加 "预下载更新包" 选项 (P6)
 - feature: 插件中心全局设置显示安装包缓存占用并支持清理 (P6)
@@ -208,3 +223,5 @@
 - 批量核心: `C/batch/`; 可更新集合与预下载任务: `C/update/`; 分类: `C/category/`
 - 设备工具: `tools/plugin-center/`; 证据: `docs/plugin-center/evidence/`
 - P1 实际 (7027b7280): `C/download/` 下 `PluginPackageKey.kt`, `PluginPackageMeta.kt`, `PluginPackageStore.kt`, `PluginPackageFetcher.kt`, `PluginPackageRetention.kt`, `PluginPackageStores.kt` (Android 侧入口: 目录, 单例, 清理节流); 改动 `C/PluginInstaller.kt`, `C/wizard/PluginInstallWizardInstaller.kt`, `C/PluginPackageVerifier.kt`, `C/PluginIndexRelease.kt`, `C/PluginIndexRepository.kt`, `C/PluginCenterCache.kt`, 以及 `C/PluginCenterViewModel.kt` 与 `C/PluginIndexSyncWorker.kt` 的清理调用各一行; 单测 `app/src/test/.../center/download/` (`PluginPackageStoreTest`, `PluginPackageFetcherTest`, `PluginPackageRetentionTest`, 测试用 `TinyHttpServer`); 工具 `tools/plugin-center/pc_device_check.py`, `github_range_probe.py`
+- P4 实际 (1692296f7f, Q31 `a43c8a2dc`, Q32 `287be689c`): `C/category/` (Resolver / Policy / Selection / Bar / Controller), 改动 `C/PluginCenterFragment.kt`, `C/PluginCenterActivity.kt` (Q32), `res/layout/fragment_plugin_center.xml`, `C/wizard/PluginInstallWizardCatalog.kt` 与 `PluginInstallWizardCategory.kt` (Q31); 单测 `app/src/test/.../center/category/`; 设备测试 `PluginCenterCategoryDeviceTest`; 工具 `tools/plugin-center/p4_category_check.py`
+- P2 实际 (7e64f86fe): `C/download/` 下 `PluginDownloadState.kt`, `PluginDownloadManager.kt`, `PluginInstallCoordinator.kt`, `PluginDirectInstallPolicy.kt`, `PluginDownloads.kt` (单例入口, `PluginInstallHosts`, `AndroidInstallRoute`); 改动 `C/PluginInstaller.kt` (`installThroughManager`, `awaitWithProgressDialog`), `C/PluginCenterFragment.kt` (安装宿主登记), `C/download/PluginPackageStore.kt`, `C/download/PluginPackageStores.kt`; 单测 `app/src/test/.../center/download/` (`ManualDispatcher`, `PluginDownloadManagerTest`, `PluginInstallCoordinatorTest`, `PluginDirectInstallPolicyTest`); 工具 `pc_device_check.py` 场景 g / h 与 `/slow/` 路由, `point --route`; 标点检查 `tools/plugin-center/ascii_punctuation_check.py`
