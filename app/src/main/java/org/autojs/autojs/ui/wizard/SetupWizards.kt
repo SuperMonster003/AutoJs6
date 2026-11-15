@@ -36,7 +36,7 @@ import org.autojs.autojs6.R
  * (docs/settings/ROADMAP.md P11.1), and the chosen wizards run one after another. Later launches
  * only remind of missing permissions of the "Minimal" profile.
  *
- * Companion packs (docs/companion/ROADMAP.md P4.2, T12, T21, T27, D8) are looked for in the agreed
+ * Companion packs (docs/companion/ROADMAP.md P4.2, T12, T21, T28, D8) are looked for in the agreed
  * folders ([CompanionPackDiscovery]) when the welcome shows (with storage access already there, or
  * in the app folder), when the chooser opens, and once the permission wizard or the reminder has
  * granted the all files access; ordinary launches do not look. A pack found and not dismissed is
@@ -48,7 +48,7 @@ import org.autojs.autojs6.R
  * zh-CN: 设置向导的入口. 首次启动后主页显示欢迎 Snackbar 而不主动申请任何内容, 使应用可立即使用;
  * 其 "开始向导" 操作打开权限申请向导, 插件安装向导与设置导入向导 (ROADMAP P11.1) 的选择对话框, 所选向导依次进行.
  * 之后的启动仅在缺少 "最小" 配置中的权限时给出提醒.
- * 伴生包 (companion ROADMAP P4.2, T12, T21, T27, D8) 在以下时机于约定目录中查找 ([CompanionPackDiscovery]): 显示欢迎时
+ * 伴生包 (companion ROADMAP P4.2, T12, T21, T28, D8) 在以下时机于约定目录中查找 ([CompanionPackDiscovery]): 显示欢迎时
  * (存储权限已就绪, 或在应用专属目录中), 打开选择对话框时, 以及权限向导或权限提醒授予 "所有文件访问" 之后; 普通启动不查找.
  * 找到且未被关掉的伴生包会在欢迎中提及, 在选择对话框中列为 "应用伴生包" ([Kind.COMPANION_PACK], 默认勾选), 或在权限向导之后
  * 以 "发现伴生包" 对话框提示, 该对话框作为下一个向导运行. 发现只提示: 伴生包只有在其概览之后才会应用 (R1).

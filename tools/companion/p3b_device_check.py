@@ -17,7 +17,7 @@ Checks, one line each (PASS / FAIL and the key values only):
            After closing the note or the page with the back key, no activity of the entry or of the page is left
            (no task residue, P4.1).
 
-The first launch of P4.2 (T12, T27) is checked in two steps around what the maintainer does on the device, and only
+The first launch of P4.2 (T12, T28) is checked in two steps around what the maintainer does on the device, and only
 with --only (neither runs by default):
   first-launch-prepare  (needs --allow-clear; emulators only unless --allow-real-device) clears the data of the host,
            takes storage access back, pushes valid-full.aj6pack as /sdcard/Download/companion-p3b-first.aj6pack and
@@ -108,8 +108,11 @@ def wait_texts(dev, wanted, seconds=12):
 
 
 def tasks_with(dev, package):
+    # Only activities still in a task ("Hist #" / "Run #" lines), not the "last paused" or "last no history" records
+    # that name a finished entry.
     out = dev.shell('dumpsys activity activities', check=False)
-    return sorted({m for m in re.findall(r'(CompanionPack(?:Open|Apply)Activity)', out)})
+    lines = (line for line in out.splitlines() if re.search(r'\b(?:Hist|Run) #\d+', line))
+    return sorted({m for line in lines for m in re.findall(r'(CompanionPack(?:Open|Apply)Activity)', line)})
 
 
 def check_resolve(dev, package):
