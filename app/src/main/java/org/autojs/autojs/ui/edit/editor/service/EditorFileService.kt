@@ -2,15 +2,14 @@ package org.autojs.autojs.ui.edit.editor.service
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
 import android.view.View
-import androidx.annotation.RequiresApi
 import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import com.google.android.material.snackbar.Snackbar
@@ -21,6 +20,7 @@ import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.core.pref.keys.HistoryKeys
 import org.autojs.autojs.model.explorer.PrivilegedEditSessions
 import org.autojs.autojs.model.explorer.Explorers
+import org.autojs.autojs.model.explorer.PrivilegedFileNative
 import org.autojs.autojs.storage.file.EmergencyDraftDirectoryGuard
 import org.autojs.autojs.storage.file.StableDraftFileHelper
 import org.autojs.autojs.storage.history.HistoryPaths
@@ -44,8 +44,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
-import java.nio.file.FileAlreadyExistsException
-import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -529,7 +527,13 @@ class EditorFileService(
             FileOutputStream(staged).use { output ->
                 output.write(bytes)
                 output.flush()
-                Os.fchmod(output.fd, originalMode and 0xFFF)
+                // Emulated storage derives permissions from the directory and may reject chmod
+                // even when the staged file already has exactly the original permissions.
+                // zh-CN: 模拟存储的权限由目录决定, 即使临时文件权限与原文件相同也可能拒绝 chmod.
+                val permissions = originalMode and 0xFFF
+                if (Os.fstat(output.fd).st_mode and 0xFFF != permissions) {
+                    Os.fchmod(output.fd, permissions)
+                }
                 output.fd.sync()
             }
             if (!sha256(staged).contentEquals(expectedNewHash)) {
@@ -841,8 +845,9 @@ class EditorFileService(
 
     /**
      * Creates a new, verified Save As target without ever truncating an existing file.
-     * A fully synced temporary file is hard-linked into place when the filesystem supports it;
-     * the fallback moves that already-complete file instead of exposing a partially copied target.
+     * A fully synced temporary file is hard-linked or renamed without replacement when supported.
+     * Older emulated storage needs an exclusive copy, which is verified before reporting success.
+     * That fallback is not atomic; on failure the recovery draft remains available to the user.
      */
     private fun writeSaveAsFileSafely(
         directory: File,
@@ -896,18 +901,24 @@ class EditorFileService(
     ): Boolean {
         if (target.exists()) return false
 
-        val expectedIdentity = regularFileIdentityOrNull(verifiedTemp)
+        var expectedIdentity = regularFileIdentityOrNull(verifiedTemp)
             ?: throw IOException("Save As temporary path is not a regular file: $verifiedTemp")
         try {
             Os.link(verifiedTemp.absolutePath, target.absolutePath)
         } catch (error: ErrnoException) {
             if (error.errno == OsConstants.EEXIST) return false
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                // No safe no-replacement move API exists here if the filesystem rejects hard links.
-                // Preserve the original instead of exposing a partial copy under the final name.
-                throw IOException("This filesystem cannot safely publish a new Save As file on Android 7: $target", error)
+            if (!canFallbackFromPublication(error.errno)) throw error
+            // Files.move without REPLACE_EXISTING can still race between its existence check
+            // and rename. Use the kernel's no-replace operation on every Android version.
+            // zh-CN: Files.move 的存在性检查与重命名之间仍有竞争窗口, 统一使用内核的禁止覆盖操作.
+            when (val errno = PrivilegedFileNative.renameNoReplace(verifiedTemp.absolutePath, target.absolutePath)) {
+                0 -> Unit
+                OsConstants.EEXIST -> return false
+                else -> {
+                    if (!canFallbackFromPublication(errno)) throw ErrnoException("renameat2", errno)
+                    expectedIdentity = copyNewSaveAsTarget(verifiedTemp, target) ?: return false
+                }
             }
-            if (!moveNewSaveAsTarget(verifiedTemp, target)) return false
         }
 
         val beforeVerification = regularFileIdentityOrNull(target)
@@ -926,17 +937,42 @@ class EditorFileService(
         return true
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    private fun moveNewSaveAsTarget(verifiedTemp: File, target: File): Boolean {
-        try {
-            // Publish the already-fsynced complete inode without requesting replacement.
-            Files.move(verifiedTemp.toPath(), target.toPath())
-        } catch (_: FileAlreadyExistsException) {
-            return false
-        } catch (error: Exception) {
-            throw IOException("Cannot publish Save As target: $target", error)
+    private fun canFallbackFromPublication(errno: Int): Boolean = when (errno) {
+        OsConstants.EPERM, OsConstants.EACCES, OsConstants.EOPNOTSUPP,
+        OsConstants.ENOSYS, OsConstants.EINVAL, OsConstants.EXDEV -> true
+        else -> false
+    }
+
+    /** O_EXCL also rejects dangling symlinks and files created after the initial exists check. */
+    private fun copyNewSaveAsTarget(verifiedTemp: File, target: File): FileIdentity? {
+        verifiedTemp.inputStream().use { input ->
+            val descriptor = try {
+                Os.open(
+                    target.absolutePath,
+                    OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_NOFOLLOW or OsConstants.O_CLOEXEC,
+                    0x180, // 0600; emulated storage supplies its own effective permissions.
+                )
+            } catch (error: ErrnoException) {
+                if (error.errno == OsConstants.EEXIST) return null
+                throw error
+            }
+            try {
+                // Give the stream explicit ownership of a duplicate, and always close the raw fd.
+                // zh-CN: 让流显式拥有复制的描述符, 原始描述符始终在 finally 中关闭.
+                ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.dup(descriptor)).use { output ->
+                    val identity = Os.fstat(output.fd).toFileIdentity()
+                    input.copyTo(output)
+                    output.flush()
+                    output.fd.sync()
+                    return identity
+                }
+            } catch (error: Exception) {
+                // Do not unlink by pathname: another process may already have replaced it.
+                throw IOException("Cannot finish Save As; a partial file may remain at $target", error)
+            } finally {
+                Os.close(descriptor)
+            }
         }
-        return true
     }
 
     private fun StructStat.toFileIdentity(): FileIdentity = FileIdentity(st_dev, st_ino)
