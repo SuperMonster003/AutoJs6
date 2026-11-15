@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -61,6 +62,8 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
  * (D25), which ask the D2 warning when ticked (once per plugin and wizard run, [SettingsWizardState.pluginsConfirmed]);
  * a plugin whose call failed is greyed out with the reason. "Next" waits for the plugin rows too and remembers the
  * unticked plugins that are not sensitive with the categories ([SettingsPluginSelection.toRemember], appendix C Q57).
+ * The export of a companion pack (docs/companion/ROADMAP.md P2.4) passes [optionalHintRes]: an empty selection is allowed
+ * there (the pack then carries no settings), the hint is that text, and the selection is not remembered.
  * "Select all" / "Deselect all" / "Invert selection" cover the plugin rows as well. The import lists the plugins of the
  * file the same way (P16.4, D19) with the entries of the manifest ([SettingsImporter.pluginChoices]): sensitive ones
  * start unticked like `credentials`, a plugin without a settings provider on this device now says so and can be ticked
@@ -79,11 +82,14 @@ import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Con
  * 导出在各分类之后的 "官方插件" 分组下列出官方插件 (T26, P16.3): [SettingsRegistry.pluginSettingsProviders] 发现的插件在本步骤加载时各导出
  * 一次 ([PluginSettingsCollector]), 每行显示应用 label 与文档的条目数. 默认勾选, sensitive 插件除外 (D25), 勾选时弹 D2 警告 (每个插件每次
  * 运行向导一次, [SettingsWizardState.pluginsConfirmed]); 调用失败的插件灰显并注明原因. "下一步" 同样等待插件行加载完成, 与分类一起
- * 记住取消勾选的非 sensitive 插件 ([SettingsPluginSelection.toRemember], 附录 C Q57). "全选" / "全不选" / "反选" 同样作用于插件行. 导入
+ * 记住取消勾选的非 sensitive 插件 ([SettingsPluginSelection.toRemember], 附录 C Q57). 伴生包导出 (docs/companion/ROADMAP.md P2.4) 传入
+ * [optionalHintRes]: 允许全不选 (伴生包随之不含设置), 提示文字为该文本, 且不记住勾选. "全选" / "全不选" / "反选" 同样作用于插件行. 导入
  * 以同样方式列出文件中的插件 (P16.4, D19), 条目数取自 manifest ([SettingsImporter.pluginChoices]): sensitive 插件与 `credentials` 一样默认
  * 不勾选, 本机当前没有设置提供方的插件注明这一点且仍可勾选 (导入时询问安装或启用, D29), 带口令槽的加密插件与凭据一样询问文件的口令.
  */
-class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.PICK_CATEGORIES) {
+class SettingsCategoryPickerStep @JvmOverloads constructor(
+    @StringRes private val optionalHintRes: Int? = null,
+) : SettingsWizardStep(SettingsWizardState.Step.PICK_CATEGORIES) {
 
     override suspend fun run(wizard: SettingsWizard, state: SettingsWizardState): SettingsWizardState? = coroutineScope {
         val activity = wizard.host.hostActivity
@@ -103,7 +109,7 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
         lateinit var adapter: CategoryAdapter
 
         fun canGo(): Boolean =
-            selectable != null && pluginChoices != null && (current.selected.isNotEmpty() || current.selectedPlugins.isNotEmpty())
+            selectable != null && pluginChoices != null && (optionalHintRes != null || current.selected.isNotEmpty() || current.selectedPlugins.isNotEmpty())
 
         // [plugins] stays null until the plugin rows are loaded (their initial selection is not known before).
         fun publish(selected: List<String>, plugins: List<String>? = current.plugins) {
@@ -331,7 +337,7 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
         adapter.setSelection(current.selected, current.selectedPlugins)
         adapter.setRefine(current.refine)
         binding.settingsCategoryPickerHint.setText(
-            when (state.kind) {
+            optionalHintRes ?: when (state.kind) {
                 Kind.IMPORT -> R.string.settings_transfer_pick_import
                 Kind.RESET -> R.string.settings_transfer_pick_reset
                 else -> R.string.settings_transfer_pick_export
@@ -378,7 +384,7 @@ class SettingsCategoryPickerStep : SettingsWizardStep(SettingsWizardState.Step.P
                 if (loadFailure != null) it.dismiss()
             }
         val next = navigate(wizard, state, builder) {
-            if (state.kind == Kind.EXPORT) {
+            if (state.kind == Kind.EXPORT && optionalHintRes == null) {
                 val key = MiscStateKeys.SETTINGS_EXPORT_CATEGORIES
                 key.set(SettingsPluginSelection.toRemember(current.selected, current.selectedPlugins, pluginChoices, key.storedOrNull()))
             }

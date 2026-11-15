@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A notice in the export wizard of a companion pack (the 3-Setup Installer hint, T7). -->
+<!-- zh-CN: 伴生包导出向导中的提示框 (3-Setup Installer 提示, T7). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="8dp" />
+    <solid android:color="#1FFFA000" />
+</shape>

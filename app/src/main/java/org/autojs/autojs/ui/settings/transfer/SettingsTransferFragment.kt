@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.theme.preference.MaterialPreference
 import org.autojs.autojs.ui.companion.apply.CompanionPackApplyActivity
+import org.autojs.autojs.ui.companion.export.CompanionPackExportFragment
 import org.autojs.autojs6.R
 
 /**
@@ -68,6 +69,10 @@ class SettingsTransferFragment : PreferenceFragmentCompat(), SettingsWizardHost 
             .setSummary(R.string.settings_transfer_import_summary)
         preference(preferenceScreen, R.string.settings_transfer_export) { startWizard(exportState()) }
             .setSummary(R.string.settings_transfer_export_summary)
+        // The export wizard of a companion pack runs over this page in a fragment of its own (docs/companion/ROADMAP.md T21, P2.4).
+        // zh-CN: 伴生包导出向导在本页面之上以独立的 fragment 运行 (docs/companion/ROADMAP.md T21, P2.4).
+        preference(preferenceScreen, R.string.companion_export_entry) { CompanionPackExportFragment.start(requireActivity().supportFragmentManager) }
+            .setSummary(R.string.companion_export_entry_summary)
         // docs/companion/ROADMAP.md P4.3, T21: the system page "open document", then the overview of the pack.
         preference(preferenceScreen, R.string.companion_pack_apply_title) { startActivity(CompanionPackApplyActivity.intent(requireContext())) }
             .setSummary(R.string.companion_pack_apply_summary)

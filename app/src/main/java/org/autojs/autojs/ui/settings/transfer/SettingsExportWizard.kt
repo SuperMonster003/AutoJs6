@@ -49,12 +49,14 @@ class SettingsExportWizard(host: SettingsWizardHost) : SettingsWizard(host) {
      * to the sealed credentials, so that another device imports them once it is entered there; both fields left empty
      * write the device slot only. "Next" stays disabled while the fields differ. The password stays in this process
      * ([SettingsPasswords]); without `credentials` the step forgets it and goes on. Ticked sensitive plugins
-     * ([SettingsWizardState.sealedPlugins], D25, P16.3) show the step as well, with the same password.
+     * ([SettingsWizardState.sealedPlugins], D25, P16.3) show the step as well, with the same password. The export of a
+     * companion pack (docs/companion/ROADMAP.md P2.4) reuses the step as it is.
      * zh-CN: 勾选 `credentials` 时的第 2 步 (P7.7, D23 / T21): 可选口令, 输入两次, 为加密的凭据另加口令槽, 在其他设备上输入该口令即可
      * 导入; 两栏都留空则只写设备槽. 两栏不一致时 "下一步" 不可用. 口令只保存在本进程中 ([SettingsPasswords]); 未勾选 `credentials` 时
      * 本步骤忘记口令并直接继续. 勾选了 sensitive 插件时 ([SettingsWizardState.sealedPlugins], D25, P16.3) 同样显示本步骤, 使用同一口令.
+     * 伴生包导出 (docs/companion/ROADMAP.md P2.4) 原样复用本步骤.
      */
-    private class PasswordStep : SettingsWizardStep(Step.SET_PASSWORD) {
+    internal class PasswordStep : SettingsWizardStep(Step.SET_PASSWORD) {
         override suspend fun run(wizard: SettingsWizard, state: SettingsWizardState): SettingsWizardState? {
             val credentials = SettingCategory.CREDENTIALS.id in state.selected
             if (!credentials && state.sealedPlugins.isEmpty()) {
