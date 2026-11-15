@@ -120,9 +120,14 @@ open class ConsoleImpl @JvmOverloads constructor(
      * for the global console and for executions that are not debugged, where printing reads only this field.
      * zh-CN: 拥有本控制台的执行的调试目标 (有目标期间, 3-Probe Debugger P3.3, D10): 在此打印的每一行也送给它. 随引擎的目标设置
      * ([org.autojs.autojs.engine.RhinoJavaScriptEngine]); 全局控制台与未被调试的执行为 null, 此时打印只多读这一个字段.
+     *
+     * Private, set through [setDebugTarget] of the companion: the accessors of a property would show on the `console` of
+     * scripts (Rhino lists the public methods of the console, ConsoleModuleTest.surfaceMatchesTheCurrentModule).
+     * zh-CN: 私有, 经伴生对象的 [setDebugTarget] 设置: 属性的访问器会出现在脚本的 `console` 上 (Rhino 列出控制台的公开方法,
+     * ConsoleModuleTest.surfaceMatchesTheCurrentModule).
      */
     @Volatile
-    internal var debugTarget: DebugTarget? = null
+    private var debugTarget: DebugTarget? = null
 
     val isGlobal: Boolean
         get() = parent == null
@@ -1370,6 +1375,14 @@ open class ConsoleImpl @JvmOverloads constructor(
         /** How many consoles show a window, for the memory gate (docs/memory/ROADMAP.md P4.2). zh-CN: 显示窗口的控制台数, 供内存门禁使用. */
         @JvmStatic
         fun showingConsoleCount() = sShowingConsoles.size
+
+        /**
+         * Sets the debug target of [console] (see [debugTarget], 3-Probe Debugger P3.3, D10).
+         * zh-CN: 设置 [console] 的调试目标 (见 [debugTarget], 3-Probe Debugger P3.3, D10).
+         */
+        internal fun setDebugTarget(console: ConsoleImpl, target: DebugTarget?) {
+            console.debugTarget = target
+        }
 
         /** Soft cap of retained log entries; older ones are dropped. zh-CN: 保留日志条目的软上限, 更早的条目被丢弃. */
         const val MAX_LOG_ENTRIES = 4096

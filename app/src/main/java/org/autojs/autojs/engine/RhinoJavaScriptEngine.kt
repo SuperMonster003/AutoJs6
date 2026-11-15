@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.os.Build
 import android.util.Log
 import android.view.View
+import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.debug.DebugTarget
 import org.autojs.autojs.core.debug.DebugTypeScriptSources
@@ -90,7 +91,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         set(value) {
             field = value
             val runtime: ScriptRuntime? = runtime
-            runtime?.console?.debugTarget = value
+            runtime?.console?.let { ConsoleImpl.setDebugTarget(it, value) }
         }
 
     val context: Context = enterContext()
@@ -122,7 +123,7 @@ open class RhinoJavaScriptEngine(private val androidContext: android.content.Con
         super.setRuntime(runtime)
         runtime.bridges.setup(this)
         runtime.topLevelScope = scriptable
-        debugTarget?.let { runtime.console.debugTarget = it }
+        debugTarget?.let { ConsoleImpl.setDebugTarget(runtime.console, it) }
     }
 
     public override fun doExecution(source: JavaScriptSource): Any? {
