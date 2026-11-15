@@ -44,6 +44,7 @@
         "File manager supports opening PDF files through the 3-Paper PDF plugin (tapping a PDF file opens it in the plugin's viewer, and PDF files of up to 512 MB inside archives open directly too; when the plugin is not installed or not enabled, a prompt offers to install it from the Plugin Center or to open the file by other apps; the plugin install wizard lists the plugin under \"File manager\")"
       ],
       "fix": [
+        "Issue where \"Shortcut backup\" took the place of \"Plugins\" in the app icon's shortcut menu; restored the Plugin Center entry with consistent icon and label styling",
         "RunIntentActivity failing to handle files when launching scripts from local paths without the file:// prefix _[`issue #587`](http://issues.autojs6.com/587)_",
         "The data, action, flags and extras options of app.startActivity / app.intent / app.intentToShell being ignored or throwing errors when given strings concatenated at runtime (such as \"mqqwpa://im/chat?uin=\" + uin), so that the target app could only be opened but not taken to the specified page _[`issue #587`](http://issues.autojs6.com/587)_",
         "Key / touch / gesture / notification / toast event listeners of the events module running on the UI thread instead of the main thread of the script, so that calling click in them made the app unresponsive and blocking methods such as findOne threw errors _[`issue #590`](http://issues.autojs6.com/590)_",

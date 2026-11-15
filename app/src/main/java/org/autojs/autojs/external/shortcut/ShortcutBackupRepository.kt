@@ -33,7 +33,6 @@ import org.autojs.autojs.external.ScriptIntents
 import org.autojs.autojs.ui.doc.DocumentationActivity
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.settings.PreferencesActivity
-import org.autojs.autojs.ui.shortcut.ShortcutBackupActivity
 import org.autojs.autojs6.R
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -97,21 +96,33 @@ internal class ShortcutBackupRepository private constructor(private val context:
             (marker == null || markerPresent)
         state = ShortcutBackupPolicy.reconcile(state, pinned, markerPresent, comparable)
 
-        if (!markerPresent || state.activity != owner) {
+        val renewMarker = !markerPresent || state.activity != owner
+        // The system resolves manifest labels in the launcher's locale, which can differ from the app's.
+        val pluginShortcut = manager.manifestShortcuts.firstOrNull { it.id == "id_launcher_shortcut_plugins" }
+        val shortLabel = pluginShortcut?.shortLabel?.toString() ?: context.getString(R.string.text_app_shortcut_plugin_center_short_label)
+        val longLabel = pluginShortcut?.longLabel?.toString() ?: context.getString(R.string.text_app_shortcut_plugin_center_long_label)
+        val updatePresentation = marker?.intent?.component?.className != PluginCenterActivity::class.java.name ||
+            marker.shortLabel?.toString() != shortLabel || marker.longLabel?.toString() != longLabel
+        if (renewMarker || updatePresentation) {
             // Never evict another app shortcut just to install our marker. A device without
             // a spare dynamic slot still supports manual backup/restore, without guessing.
-            val generation = UUID.randomUUID().toString()
+            // Launchers may reserve a visible slot for a dynamic shortcut. Match the static
+            // Plugins entry, and migrate the old Backup entry without changing its generation.
+            val generation = if (renewMarker) UUID.randomUUID().toString() else requireNotNull(state.markerToken)
             val armed = activity != null && runCatching {
                 manager.addDynamicShortcuts(listOf(ShortcutInfo.Builder(context, MARKER_ID)
                     .setActivity(activity)
-                    .setShortLabel(context.getString(R.string.shortcut_backup_title))
-                    .setIntent(Intent(context, ShortcutBackupActivity::class.java).setAction(Intent.ACTION_VIEW))
-                    .setIcon(Icon.createWithResource(context, R.drawable.ic_settings_backup_restore_black_48dp))
+                    .setShortLabel(shortLabel)
+                    .setLongLabel(longLabel)
+                    .setDisabledMessage(pluginShortcut?.disabledMessage ?: context.getString(R.string.text_app_shortcut_disabled))
+                    .setIntent(Intent(context, PluginCenterActivity::class.java).setAction(Intent.ACTION_VIEW))
+                    .setIcon(Icon.createWithResource(context, if (Build.VERSION.SDK_INT >= 33)
+                        R.drawable.ic_app_shortcut_plugin_center_green else R.mipmap.ic_app_shortcut_plugin_center_adaptive))
                     .setExtras(PersistableBundle().apply { putString("generation", generation) })
                     .setRank(4)
                     .build()))
             }.onFailure { Log.w(TAG, "Cannot publish shortcut recovery marker", it) }.getOrDefault(false)
-            state = state.copy(markerToken = generation.takeIf { armed })
+            state = state.copy(markerToken = if (armed) generation else state.markerToken.takeUnless { renewMarker })
         }
         state = state.copy(launcher = home, activity = owner)
         if (state != read()) save(state)

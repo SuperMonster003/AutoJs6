@@ -2,15 +2,18 @@ package org.autojs.autojs.external.shortcut
 
 import android.app.UiAutomation
 import android.content.Intent
+import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.graphics.drawable.IconCompat
 import androidx.test.platform.app.InstrumentationRegistry
+import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.ui.shortcut.ShortcutBackupActivity
 import org.autojs.autojs.util.ShortcutUtils
 import org.autojs.autojs6.R
@@ -55,7 +58,31 @@ class ShortcutBackupDeviceTest {
                 instrumentation.waitForIdleSync()
             }
             val manager = context.getSystemService(ShortcutManager::class.java)
-            assertTrue("Recovery marker must be present", manager.dynamicShortcuts.any { it.id == "autojs6.shortcut.backup.marker.v1" })
+            val markerId = "autojs6.shortcut.backup.marker.v1"
+            val staticPlugins = manager.manifestShortcuts.single { it.id == "id_launcher_shortcut_plugins" }
+            fun marker() = manager.dynamicShortcuts.single { it.id == markerId }
+            fun assertPluginsEntry(shortcut: ShortcutInfo) {
+                assertEquals(staticPlugins.shortLabel.toString(), shortcut.shortLabel.toString())
+                assertEquals(staticPlugins.longLabel.toString(), shortcut.longLabel.toString())
+                assertEquals(PluginCenterActivity::class.java.name, shortcut.intent?.component?.className)
+            }
+            val originalMarker = marker()
+            assertPluginsEntry(originalMarker)
+            val beforeMigration = repository.read()
+            // Simulate upgrading an installation that already published the old Backup entry.
+            assertTrue(manager.updateShortcuts(listOf(ShortcutInfo.Builder(context, markerId)
+                .setShortLabel(context.getString(R.string.shortcut_backup_title))
+                .setLongLabel(context.getString(R.string.shortcut_backup_title))
+                .setIntent(Intent(context, ShortcutBackupActivity::class.java).setAction(Intent.ACTION_VIEW))
+                .setIcon(Icon.createWithResource(context, R.drawable.ic_settings_backup_restore_black_48dp))
+                .build())))
+            assertEquals(ShortcutBackupActivity::class.java.name, marker().intent?.component?.className)
+            assertEquals("Presentation migration must preserve all backup decisions", beforeMigration, repository.reconcile())
+            val migratedMarker = marker()
+            assertPluginsEntry(migratedMarker)
+            assertEquals(originalMarker.extras?.getString("generation"), migratedMarker.extras?.getString("generation"))
+            repository.reconcile()
+            assertEquals("An up-to-date menu must not be republished", migratedMarker.lastChangedTimestamp, marker().lastChangedTimestamp)
             assertEquals(2, repository.reconcile().entries.count { it.status == ShortcutBackupEntry.Status.PINNED })
             val bytes = ByteArrayOutputStream().also(repository::export).toByteArray()
             File(context.filesDir, "shortcut-backup-export.zip").writeBytes(bytes)
