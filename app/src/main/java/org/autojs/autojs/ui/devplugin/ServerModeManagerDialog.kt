@@ -12,7 +12,6 @@ import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.pluginclient.DevPluginService
 import org.autojs.autojs.pluginclient.JsonSocket
 import org.autojs.autojs.pluginclient.JsonSocketServer
-import org.autojs.autojs.util.NetworkUtils
 import org.autojs.autojs6.R
 import java.util.Date
 
@@ -90,9 +89,7 @@ class ServerModeManagerDialog private constructor(
             ConnectionKeys.SERVER_MODE_LAN_DISCOVERY,
         ) { enabled ->
             // Take effect at once while listening. zh-CN: 监听期间立即生效.
-            if (service.isServerSocketConnected) {
-                if (enabled) service.registerDiscovery() else service.discovery.unregister()
-            }
+            service.setLanDiscoveryEnabled(enabled)
         }
         // The 3-Probe Debugger listener follows dev connections (3-Probe P2.4, T19); packaged apps have none (Q78).
         // zh-CN: 3-Probe Debugger 的监听随开发连接开启 (3-Probe P2.4, T19); 打包应用没有 (Q78).
@@ -107,9 +104,12 @@ class ServerModeManagerDialog private constructor(
         super.onShown()
         disposables.add(JsonSocketServer.cxnState.observeOn(AndroidSchedulers.mainThread()).subscribe({ refresh() }, {}))
         disposables.add(service.serverConnectionCount.observeOn(AndroidSchedulers.mainThread()).subscribe({ refresh() }, {}))
+        // The device changed networks (issue #600); the periodic refresh would catch up within a second as well.
+        // zh-CN: 设备换了网络 (issue #600); 定时刷新也会在一秒内跟上.
+        disposables.add(service.listeningAddress.observeOn(AndroidSchedulers.mainThread()).subscribe({ refresh() }, {}))
     }
 
-    private fun listeningAddress(): String = "${NetworkUtils.getIpAddress()}:${DevPluginService.Port.AJ_SERVER}"
+    private fun listeningAddress(): String = "${service.serverAddress()}:${DevPluginService.Port.AJ_SERVER}"
 
     override fun refresh() {
         val isListening = service.isServerSocketConnected

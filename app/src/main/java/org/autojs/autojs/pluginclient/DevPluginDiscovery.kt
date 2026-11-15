@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import org.autojs.autojs.runtime.api.Device
 import org.autojs.autojs6.BuildConfig
@@ -30,8 +31,17 @@ class DevPluginDiscovery(private val context: Context) {
     val isRegistered: Boolean
         get() = listener != null
 
+    /**
+     * Port of a re-registration waiting for the system to drop the previous record ([reregister]), null otherwise.
+     * zh-CN: 等待系统撤下上一条记录的重新注册所用的端口 ([reregister]), 否则为 null.
+     */
+    private var pendingPort: Int? = null
+
+    private var pendingSince = 0L
+
     @Synchronized
     fun register(port: Int) {
+        pendingPort = null
         if (listener != null) return
         val manager = nsdManager ?: run {
             Log.w(TAG, "NSD is not available on this device")
@@ -61,11 +71,15 @@ class DevPluginDiscovery(private val context: Context) {
 
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {
                 Log.i(TAG, "unregistered ${serviceInfo.serviceName}")
-                registeredName = null
+                synchronized(this@DevPluginDiscovery) {
+                    if (listener == null) registeredName = null
+                }
+                resumePending()
             }
 
             override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
                 Log.w(TAG, "unregistration failed: $errorCode")
+                resumePending()
             }
         }
         listener = registration
@@ -79,14 +93,51 @@ class DevPluginDiscovery(private val context: Context) {
 
     @Synchronized
     fun unregister() {
-        val registration = listener ?: return
+        pendingPort = null
+        release()
+    }
+
+    /**
+     * Announces the server again after the device changed networks or addresses (issue #600): the record is
+     * unregistered, and registered anew once the system reports it gone, so the new record keeps the service name
+     * instead of getting a conflict suffix. While such a re-registration waits, further calls only update its port;
+     * when the system has not answered within [PENDING_TIMEOUT_MILLIS], the next call registers at once. Without a
+     * record (LAN discovery was off, or the registration failed), this registers.
+     * zh-CN: 设备换网或换地址后重新广播服务端 (issue #600): 先注销记录, 待系统报告已撤下后再注册, 新记录因此保留原服务名, 不会因冲突被加后缀.
+     * 重新注册等待期间, 再次调用只更新端口; 系统超过 [PENDING_TIMEOUT_MILLIS] 未应答时, 下一次调用立即注册. 没有记录时 (局域网发现
+     * 关闭过, 或注册失败) 直接注册.
+     */
+    @Synchronized
+    fun reregister(port: Int) {
+        when {
+            pendingPort != null && SystemClock.elapsedRealtime() - pendingSince < PENDING_TIMEOUT_MILLIS -> pendingPort = port
+            listener != null -> {
+                pendingPort = port
+                pendingSince = SystemClock.elapsedRealtime()
+                if (!release()) resumePending()
+            }
+            else -> register(port)
+        }
+    }
+
+    /** Unregisters the current record; false when the system refused at once. zh-CN: 注销当前记录; 系统当场拒绝时返回 false. */
+    private fun release(): Boolean {
+        val registration = listener ?: return true
         listener = null
         registeredName = null
-        try {
+        return try {
             nsdManager?.unregisterService(registration)
+            true
         } catch (e: Exception) {
             Log.w(TAG, "unregisterService failed", e)
+            false
         }
+    }
+
+    @Synchronized
+    private fun resumePending() {
+        val port = pendingPort ?: return
+        if (listener == null) register(port) else pendingPort = null
     }
 
     companion object {
@@ -98,5 +149,7 @@ class DevPluginDiscovery(private val context: Context) {
 
         private const val MAX_SERVICE_NAME_LENGTH = 63
         private const val MAX_TXT_VALUE_LENGTH = 60
+
+        private const val PENDING_TIMEOUT_MILLIS = 5_000L
     }
 }

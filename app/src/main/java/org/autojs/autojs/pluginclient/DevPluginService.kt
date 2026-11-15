@@ -16,6 +16,7 @@ import org.autojs.autojs.permission.LocalNetworkPermission
 import org.autojs.autojs6.R
 import org.autojs.autojs.pluginclient.JsonSocket.HANDSHAKE_TIMEOUT
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.util.NetworkUtils
 import org.autojs.autojs.util.ThreadUtils
 import org.autojs.autojs.util.ViewUtils
 import java.io.File
@@ -66,6 +67,21 @@ class DevPluginService(val context: Context) {
 
     /** mDNS advertisement of the local server (roadmap 3.10). zh-CN: 本地服务端的 mDNS 广播 (roadmap 3.10). */
     val discovery = DevPluginDiscovery(context)
+
+    /**
+     * Address of the local server, published when it starts listening and whenever the network changes while it
+     * listens (issue #600); the drawer and the server mode manager refresh on it.
+     * zh-CN: 本地服务端的地址, 开始监听时以及监听期间网络变化时发布 (issue #600); 抽屉与服务端模式管理器据此刷新.
+     */
+    val listeningAddress: BehaviorSubject<String> = BehaviorSubject.createDefault(NetworkUtils.DEFAULT_IP_ADDRESS)
+
+    private val serverNetworkFollower = ServerNetworkFollower(
+        read = { ServerNetworkMonitor.read(context) },
+        publish = { listeningAddress.onNext(it) },
+        readvertise = { readvertiseDiscovery() },
+    )
+
+    private val serverNetworkMonitor = ServerNetworkMonitor(context) { serverNetworkFollower.onNetworkChanged() }
 
     // Publish current server-side connection count.
     // zh-CN: 发布当前服务端连接数量.
@@ -364,14 +380,18 @@ class DevPluginService(val context: Context) {
                 var listening = false
                 try {
                     JsonSocketServer(this, Port.AJ_SERVER).also {
-                        // Publish success only after the socket is open and visible to state readers.
-                        // zh-CN: 仅在监听 socket 已打开且状态查询可见后发布启动成功.
+                        // Publish success only after the socket is open and visible to state readers; the address first,
+                        // so the connected state is never shown with the address of an earlier start (issue #600).
+                        // zh-CN: 仅在监听 socket 已打开且状态查询可见后发布启动成功; 先发布地址, 已连接状态因此不会配上
+                        // 上次启动时的地址 (issue #600).
+                        serverNetworkFollower.start()
                         this.jsonSocketServer = it
                         mServerSocket = JsonSocketServer.serverSocket
                         it.setStateConnected()
                         serverStartedAt = System.currentTimeMillis()
                         lastServerStartFailure = null
                         listening = true
+                        serverNetworkMonitor.start()
                         if (ConnectionKeys.SERVER_MODE_LAN_DISCOVERY.get()) registerDiscovery()
                         emitter.onNext(it)
                     }
@@ -423,6 +443,8 @@ class DevPluginService(val context: Context) {
                     // zh-CN: 循环退出后允许再次启动.
                     mEnableLocalServerStarted.set(false)
                     serverStartedAt = 0L
+                    serverNetworkMonitor.stop()
+                    serverNetworkFollower.stop()
                     discovery.unregister()
                 }
             }
@@ -464,6 +486,33 @@ class DevPluginService(val context: Context) {
             ViewUtils.showToast(context, context.getString(R.string.text_lan_discovery_failed, e.message ?: e.javaClass.simpleName), true)
         }
         false
+    }
+
+    /**
+     * The server mode manager's "LAN discovery" switch: stores the setting, which takes effect at once while listening
+     * and otherwise at the next start; network changes register again only while it is on (issue #600).
+     * zh-CN: 服务端模式管理器的 "局域网发现" 开关: 写入设置, 监听期间立即生效, 否则在下次启动时生效; 只有开启时换网才重新注册 (issue #600).
+     */
+    fun setLanDiscoveryEnabled(enabled: Boolean) {
+        if (ConnectionKeys.SERVER_MODE_LAN_DISCOVERY.get() != enabled) ConnectionKeys.SERVER_MODE_LAN_DISCOVERY.set(enabled)
+        if (!isServerSocketConnected) return
+        if (enabled) registerDiscovery() else discovery.unregister()
+    }
+
+    /**
+     * Address the server mode shows: a Wi-Fi or Ethernet address first (see [ServerNetworkMonitor.read]).
+     * zh-CN: 服务端模式显示的地址: 优先 Wi-Fi 或以太网地址 (见 [ServerNetworkMonitor.read]).
+     */
+    fun serverAddress(): String = ServerNetworkMonitor.address(context)
+
+    /** The device changed networks while listening (issue #600). zh-CN: 监听期间设备换了网络 (issue #600). */
+    private fun readvertiseDiscovery() {
+        if (!isServerSocketConnected || !ConnectionKeys.SERVER_MODE_LAN_DISCOVERY.get()) return
+        try {
+            discovery.reregister(Port.AJ_SERVER)
+        } catch (e: Exception) {
+            Log.w(TAG, "LAN discovery failed to register again after a network change", e)
+        }
     }
 
     internal fun onServerClientDisconnected(conn: JsonSocketServer) {

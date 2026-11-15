@@ -88,7 +88,6 @@ import org.autojs.autojs.util.ActivityLaunchOptions
 import org.autojs.autojs.util.IntentUtils.App.exit
 import org.autojs.autojs.util.IntentUtils.App.restart
 import org.autojs.autojs.util.IntentUtils.startSafely
-import org.autojs.autojs.util.NetworkUtils
 import org.autojs.autojs.util.NotificationUtils
 import org.autojs.autojs.util.RomUtils
 import org.autojs.autojs.util.ViewUtils
@@ -405,18 +404,21 @@ open class DrawerFragment : Fragment() {
                 mServerModeItem = item
             }
 
+            // The address is the one the server publishes, which follows network changes while listening (issue #600).
+            // zh-CN: 地址取服务端发布的地址, 监听期间随网络变化更新 (issue #600).
             val disposable = Observable
                 .combineLatest(
                     JsonSocketServer.cxnState,
                     devPluginService.serverConnectionCount,
-                ) { state: DevPluginService.State, count: Int ->
-                    Pair(state, count)
+                    devPluginService.listeningAddress,
+                ) { state: DevPluginService.State, count: Int, address: String ->
+                    Triple(state, count, address)
                 }
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe { (state, count) ->
+                .subscribe { (state, count, address) ->
                     drawerItem.subtitle = when {
                         state.isDisconnected() -> null
-                        else -> NetworkUtils.getIpAddress().let { ip ->
+                        else -> address.let { ip ->
                             when {
                                 count > 0 -> "$ip  [ ${this.context.getString(R.string.text_connected_count_with_colon, count)} ]"
                                 else -> ip
