@@ -106,6 +106,7 @@
 | T24 | 只认位于文件末尾的结尾记录 | 安装包本身是 zip, 从后往前找结尾记录签名的 zip 库 (Python `zipfile`, 常见的 Node zip 库) 会把截断的包误读成内层安装包. 读取方, `pack_inspect.py` 与命令行 (P7.2) 都只认恰好位于文件末尾的结尾记录, 条目名用原始字节解码 (Windows 上 Python `zipfile` 会把反斜杠换成 `/`) | P7.2 结束 |
 | T25 | 命令行的退出码 (P7a 定稿) | 0 完成 (`inspect` 结构通过), 1 校验未通过, 2 用法错误, 3 本地文件读写失败, 10 找不到 adb, 11 无设备, 12 设备未授权 USB 调试, 13 设备未就绪 (offline, 无 USB 权限, recovery, bootloader), 14 设备选择 (多台设备未指定 `--serial` / `--all`, 或序列号不存在), 15 其他 adb 失败, 20 官方索引不可达或内容有误, 21 下载失败或与索引不符, 70 内部错误. 定义在命令行仓库 `src/cli/exit-codes.ts` 与 README; `inspect --index` 在索引不可达时仍给出结构结论, 只把退出码设为 20. P7.5 `deploy` 在多台设备上部分失败时的退出码 (例如单独一个 "部分设备失败" 的码) 由 P7.5 补充, 已有的码只增不改 | P7.8 结束 (发布后只增不改) |
 | T26 | 无人值守契约的返回格式 (建议, 交 P6.2 定稿) | `adb shell content call` 只把返回的 Bundle 按 `Bundle[{key=value, ...}]` 打印, 值里含 `, ` 或 `}` 时无法无歧义地拆分, 且 provider 抛异常时 adb 的退出码仍为 0. 建议 provider 把结果 JSON 放在 Bundle 的单个字符串键 (例如 `json`), 命令行只取这个键再解析 JSON; 错误也以 JSON 的结果码返回, 不靠异常. 传入参数不含 `:` (内容工具按 `:` 拆分 `--extra key:type:value`, 值里再含 `:` 的处理未验证, 命令行目前拒绝这类值), 路径用 `Android/data/<包名>/files/companion/inbox/` 下的固定文件名. 命令行的解析器 (`parseContentCall`) 已能处理单层 Bundle 与异常文本 | P6.2 结束 |
+| T27 | 导出向导的承载与限制 (P2.4 定稿) | 向导是挂在 "管理 AutoJs6 设置" 页上的无视图 fragment (`CompanionPackExportFragment`, 不新增活动与清单项), 每页一个对话框; 状态以 JSON 存入实例状态, 读出的插件, 安装包与权限行存在 ViewModel, 页面重建后从同一步继续. 设置步骤原样嵌套设置导出的分类与口令步骤, 分类步骤的可选提示参数允许全不选且不记忆勾选. 文件步骤最多 4000 个文件, 文件列表估算到约 896 KiB 即停止 (`pack.json` 上限 1 MiB). 预计大小把文件按未压缩大小计算, 只会偏大. 写出中页面重建时不删除文档, 由新页面重新写出; 页面关闭 (离开设置页) 时删除 | P5.2 结束 |
 
 ## 4. 红线 (所有阶段必须遵守)
 
@@ -145,11 +146,16 @@
 
 #### P2 导出 (批次 2, 与 P3a / P3b 并行; 设备: 模拟器 API 35 与一台真机)
 
-- [ ] P2.1 已安装官方插件采集 `CompanionPluginCollector`: 只取官方签名的已安装插件, 读出版本, ABI, minSdk, APK 路径与大小; 分包安装的插件只能记为仅清单. 验收: 纯逻辑部分单测; 设备测试在装有至少 3 个官方插件的设备上核对采集结果与 `pm list packages` 一致.
-- [ ] P2.2 权限配置采集 (D14): 权限向导 13 项的已授予状态与无障碍服务是否开启, 映射为清单的 `permissions`. 验收: 映射的单测; 设备上与抽屉里的开关状态一致.
-- [ ] P2.3 脚本与项目文件选择: 工作目录下勾选文件或文件夹 (文件夹递归), 显示数量与体积; 默认不选; 排除 `backups/settings/` 与以 `.` 开头的条目. 验收: 选择结果转成相对路径清单的单测 (含符号链接与超长路径的拒绝); 设备上勾选一个项目文件夹后数量与体积正确.
-- [ ] P2.4 导出向导 `CompanionPackExportWizard` 与入口 (T21 的 "导出伴生包"). 步骤: 插件 (逐个选内嵌或仅清单, 未勾选 3-Setup Installer 时提示, T7) -> 设置 (复用分类勾选与口令步骤, 经 `SettingsArchiveWriter` 写到缓存) -> 权限 (P2.2) -> 文件 (P2.3) -> AutoJs6 自身安装包 (T18) -> 名称与保存位置 (系统 "创建文档", 建议名 `autojs6-companion-<yyyyMMdd-HHmmss>.aj6pack`) -> 写出 -> 完成. 验收: 页面重建后步骤与选择保持; 每一步都可返回; 预计体积随选择更新.
-- [ ] P2.5 写出与进度: 哈希预计算与写出共用一个进度对话框, 可取消; 取消, 空间不足, 写出失败时删除所建文档并说明原因; 完成页显示文件大小与各部分数量. 验收: 设备上导出含 3 个内嵌插件 + 1 个仅清单 + 设置 + 权限 + 1 个项目文件夹的伴生包, `pack_inspect.py` 通过; 写出中途取消后目标位置没有残留文件.
+- [x] P2.1 已安装官方插件采集 `CompanionPluginCollector`: 只取官方签名的已安装插件, 读出版本, ABI, minSdk, APK 路径与大小; 分包安装的插件只能记为仅清单. 验收: 纯逻辑部分单测; 设备测试在装有至少 3 个官方插件的设备上核对采集结果与 `pm list packages` 一致.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 15f35fa47): `core/companion/CompanionPluginCollector.kt` (纯逻辑: 去重, 排除 AutoJs6 自身 / 非插件 / 非官方签名 / 包名或 versionCode 无效的包, 分包安装与读不出的 APK 只能仅清单, 3-Setup Installer 排首位其余按标题) 与 `CompanionExportSources.installedPlugins` (插件中心的已安装快照 + 签名证书 + 元数据缓存); `CompanionPluginCollectorTest` 7 个用例通过. 设备 `tools/companion/device_export_check.py plugins`: 临时 AVD API 35 (4 个官方插件) 与 XQ-AT72 (20 个官方插件) 上采集结果与 `pm list packages` 一致 (官方前缀下的包都已提供或注明排除原因), 每个插件的 versionCode, `pm path` 的路径数 (是否分包), base.apk 路径与大小都与 dumpsys / stat 一致 (20 / 20).
+- [x] P2.2 权限配置采集 (D14): 权限向导 13 项的已授予状态与无障碍服务是否开启, 映射为清单的 `permissions`. 验收: 映射的单测; 设备上与抽屉里的开关状态一致.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 15f35fa47): `core/companion/CompanionPermissionCollector.kt` (13 个 id 都是格式允许的 id; 初始勾选本机显示且已授予的条目; 按向导顺序转为 `permissions`; 全不选且无障碍服务未勾选时不带权限配置; 本机不显示的条目折叠, 仍可为其他设备勾选); `CompanionPermissionCollectorTest` 6 个用例通过. 设备 `device_export_check.py permissions`: AVD 与 XQ-AT72 上 13 行与抽屉开关所用的检查逐行一致 (0 行不同), adb 能判断的行 (AVD 4 行, XQ-AT72 5 行) 与系统一致, 无障碍服务与 `enabled_accessibility_services` 一致. 观察 (未改): 宿主 `AppOps.isOpPermissionGranted` 只认 app op 的 allow, app op 为 default 而权限已授予时 (XQ-AT72 的使用情况访问权限) 抽屉与导出都显示未授予, 系统实际允许.
+- [x] P2.3 脚本与项目文件选择: 工作目录下勾选文件或文件夹 (文件夹递归), 显示数量与体积; 默认不选; 排除 `backups/settings/` 与以 `.` 开头的条目. 验收: 选择结果转成相对路径清单的单测 (含符号链接与超长路径的拒绝); 设备上勾选一个项目文件夹后数量与体积正确.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 15f35fa47): `core/companion/CompanionFileSelection.kt` (勾选文件夹即递归包含; 在已勾选的文件夹下取消勾选改为勾选其余内容; `backups/settings` 与以点开头的条目不列出也不携带; 符号链接拒绝且不跟随; 超过 1024 字节的路径或 255 字节的段, 格式不接受的名称与只差大小写的路径拒绝; 超过 4000 个文件或文件列表约 896 KiB 时停止并提示); `CompanionFileSelectionTest` 10 个用例通过 (真实符号链接的用例在没有创建权限的 Windows 上跳过, 由构造节点的用例覆盖). 设备 `device_export_check.py files --real-folder`: AVD 与 XQ-AT72 上在工作目录建的项目文件夹 (含 `.git/` 与 `.nomedia`) 解析为 4 个文件 7993 字节; XQ-AT72 的真实项目 `Ant-Forest-003` 139 个文件 5475276 字节, `Node.js-Test` 3461 个文件 31599467 字节, 都与设备上 `find` (除去以点开头的条目) 一致.
+- [x] P2.4 导出向导 `CompanionPackExportWizard` 与入口 (T21 的 "导出伴生包"). 步骤: 插件 (逐个选内嵌或仅清单, 未勾选 3-Setup Installer 时提示, T7) -> 设置 (复用分类勾选与口令步骤, 经 `SettingsArchiveWriter` 写到缓存) -> 权限 (P2.2) -> 文件 (P2.3) -> AutoJs6 自身安装包 (T18) -> 名称与保存位置 (系统 "创建文档", 建议名 `autojs6-companion-<yyyyMMdd-HHmmss>.aj6pack`) -> 写出 -> 完成. 验收: 页面重建后步骤与选择保持; 每一步都可返回; 预计体积随选择更新.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 15f35fa47): `ui/companion/export/` (向导 `CompanionPackExportWizard`; 无视图的 `CompanionPackExportFragment` 挂在 "管理 AutoJs6 设置" 页上, 状态 `CompanionPackExportState` 以 JSON 存入实例状态, T27; 设置步骤原样嵌套 `SettingsCategoryPickerStep` 与 `SettingsExportWizard.PasswordStep`), 设置页加 "导出伴生包" 一行, 文案 11 种语言 (`strings_companion_export.xml` 83 条). 单测 `CompanionPackExportStateTest` 6 个, `CompanionPackExporterTest` 5 个, `CompanionExportMessagesTest` 2 个用例通过 (状态往返, 页码与返回, 预计大小, 由状态构造的待写内容写出后读回; 各语言名称与占位符一致, 只用 ASCII 标点, 每条都被使用). 设备 `CompanionPackExportWizardDeviceTest` 4 个用例在 AVD (41 s) 与 XQ-AT72 (20 s) 上全部通过: 六页逐页经对话框的视图点击, 每页在进程内重建与 "不保留活动" (经系统服务) 后步骤与选择不变, 每页 "上一步" 回到前一页 (设置页回到插件页), 取消勾选插件, 切换仅清单, 勾选文件夹后预计大小随之变化, 名称页打开系统 "创建文档" 后用返回键离开回到名称页, "取消" 结束向导并清空缓存.
+- [x] P2.5 写出与进度: 哈希预计算与写出共用一个进度对话框, 可取消; 取消, 空间不足, 写出失败时删除所建文档并说明原因; 完成页显示文件大小与各部分数量. 验收: 设备上导出含 3 个内嵌插件 + 1 个仅清单 + 设置 + 权限 + 1 个项目文件夹的伴生包, `pack_inspect.py` 通过; 写出中途取消后目标位置没有残留文件.
+  - 证据 (E1 + E2, 2026-11-15, 宿主 15f35fa47): `CompanionPackExporter.write` (能读出可用空间时先按预计大小核对, 截断后写入, 不完整时删除文档; 写入器的失败映射为取消 / 空间不足 / 达到 4 GiB / 来源变化 / 内容不合格式 / I/O, 失败页写明原因与文档是否已删除; 写出中页面重建时保留文档并重新写出). 设备 `device_export_check.py export`: AVD 与 XQ-AT72 上导出 3 个内嵌插件 + 1 个仅清单 + 设置 (29 个非敏感分类) + 权限配置 + 项目文件夹 (4 个文件) 的伴生包 (XQ-AT72 上 12967099 字节, 预计大小高出 11021 字节), 拉回后 `pack_inspect.py` 输出 `structure: PASS (0 problems)`; 写出约 1/4 时取消得到 CANCELLED 且文档已删除, 空间不足在写出前拒绝且文档已删除, 导出缓存为空. androidTest: 文档为文件的写出走到完成页 (显示大小与各部分数量, 包可读回); 写出中点 "取消" 后失败页说明已删除且文件不存在, "上一步" 回到名称页; 写出中重建页面后重新写出并完成.
 
 #### P3a 安装链路泛化与权限预选 (批次 2, 与 P2 / P3b 并行; 设备: 模拟器 API 35)
 
@@ -307,7 +313,7 @@
 - P9.5 之后 VSCode 扩展的上架.
 - 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权.
 
-新编号从 Q20 / T27 起.
+新编号从 Q20 / T28 起.
 
 ## 附录 D 设备矩阵与验收清单 (D16)
 
@@ -356,12 +362,12 @@
 | 内容 | 路径 |
 | --- | --- |
 | 清单, 读取, 写入, 计划 (纯逻辑) | `app/src/main/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPack.kt` 结构, 条目名, 上限, 错误码 `CompanionPackException`, 进度 `CompanionPackProgress`; `CompanionPackManifest.kt`; `CompanionPackReader.kt`; `CompanionPackWriter.kt`; `CompanionPackPlanner.kt`; `CompanionPlan.kt`) |
-| 导出与应用向导, 入口活动 | `app/src/main/java/org/autojs/autojs/ui/companion/` |
+| 导出与应用向导, 入口活动 | `app/src/main/java/org/autojs/autojs/ui/companion/` (P2 已建 `export/`: `CompanionPackExportWizard.kt` 向导, `CompanionPackExportFragment.kt` 承载与宿主接口, `CompanionPackExportState.kt` 状态, `CompanionExportSources.kt` 设备事实, `CompanionPackExporter.kt` 待写内容与写出, `CompanionPackExportViews.kt` 行与键值块; 采集与文件选择在 `core/companion/CompanionPluginCollector.kt`, `CompanionPermissionCollector.kt`, `CompanionFileSelection.kt`; 布局 `dialog_companion_export_page.xml`, `dialog_companion_export_form.xml`, `item_companion_export_row.xml`, 文案 `strings_companion_export.xml`; 设置页入口在 `ui/settings/transfer/SettingsTransferFragment.kt`) |
 | 无人值守 provider 与执行器 | `app/src/main/java/org/autojs/autojs/external/companion/` |
-| 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPackTestKit`, `CompanionPackManifestTest`, `CompanionPackReaderTest`, `CompanionPackWriterTest`, `CompanionPackHeapTest`, `CompanionPackPlannerTest`, `CompanionPackSamplesTest`) |
+| 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPackTestKit`, `CompanionPackManifestTest`, `CompanionPackReaderTest`, `CompanionPackWriterTest`, `CompanionPackHeapTest`, `CompanionPackPlannerTest`, `CompanionPackSamplesTest`; P2 已建: `CompanionPluginCollectorTest`, `CompanionPermissionCollectorTest`, `CompanionFileSelectionTest`), `app/src/test/java/org/autojs/autojs/ui/companion/export/` (P2: `CompanionPackExportStateTest`, `CompanionPackExporterTest`, `CompanionExportMessagesTest`); 设备测试 `app/src/androidTest/java/org/autojs/autojs/ui/companion/export/CompanionPackExportWizardDeviceTest.kt` (P2.4 / P2.5) |
 | 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` |
 | 无人值守契约 | `docs/dev/companion-unattended-contract-v1.md` |
-| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查) |
+| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查; P2 已建: `device_export_check.py` 与 `device/export_check.js` 导出的设备检查: 采集的插件, 权限行, 文件夹计数, 写出的包与取消后无残留) |
 | 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件, P3.5 新增入口 `install`), 同目录 `PluginInstallSource.kt` (来源, 目标, 结果) 与 `PluginInstallSteps.kt` (本地来源的取得与校验, 缓存需求); 官方证书校验在 `core/plugin/center/PluginPackageVerifier.kt`; 单测 `app/src/test/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallStepsTest.kt` |
 | 权限向导预选 | `app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardDialog.kt` (P3.4 参数 `preselectedIds`), `ui/wizard/WizardSelectionPolicy.kt` (`preselectionProfile`), `ui/wizard/WizardProfileController.kt` (临时条目的标签) |
 | PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库, 本地 `master`, 无远程; P7a 已建: `src/pack/` 读包与校验 (`zip.ts`, `manifest.ts`, `settings-archive.ts`, `inspector.ts`, `writer.ts`), `src/apk/signing.ts`, `src/adb/`, `src/index-client/` (`index-client.ts`, `download.ts`, `abi.ts`), `src/cli/` (`main.ts`, `inspect.ts`, `exit-codes.ts`); 测试 `test/*.test.mjs`, 样本副本 `test/fixtures/samples/` (`scripts/sync-samples.mjs`), 录制的 adb 输出 `test/fixtures/adb/`, 联网检查 `scripts/online-check.mjs`) |
