@@ -24,6 +24,10 @@ Needs pc_device_check.py serve running for the same NAME=APK pairs, and point NA
   resume NAME      P3.3: after cancel: tap the button again: one GET asks for Range: bytes=N- and receives exactly the rest;
                    installed
   cleanup          removes the device directory
+  open | rows | press TITLE [TITLE] | back | log | shot NAME
+                   walkthrough steps that are also allowed on a phone: open Plugin Center (--query), print the shown rows,
+                   tap the buttons of rows, go home and back to the same page (--away), print the store log, screenshot;
+                   they never touch the system installer or any permission dialog
 
 The rows are read and tapped through a script in the host (RunIntentActivity), the system installer is pressed or
 cancelled with uiautomator / the back key: only on a temporary AVD (-s emulator-*). Each scenario prints PASS / FAIL with
@@ -495,23 +499,84 @@ def brief(row):
     return '{button=%r, status=%r, bar=%r, ring=%r, badge=%r}' % (row.get('button'), row.get('status'), row.get('bar'), row.get('ring'), row.get('badge'))
 
 
+# ---- steps for a walkthrough on a phone: they only open Plugin Center, read rows, tap row buttons and read the store log;
+# the system installer, uninstallation and permission dialogs are left to the person holding the phone ----
+# zh-CN: 真机走查的步骤: 只打开插件中心, 读取行, 点按行内按钮与读取安装包仓库日志; 系统安装器, 卸载与权限对话框留给手持设备的人.
+
+def step_open(args):
+    p1.start_host(args.serial)
+    p1.adb(args.serial, 'logcat', '-c')
+    p1.run_js(args.serial, args.work, 'p3-open.js', OPEN_QUERY_JS.replace('%QUERY%', args.query or ''))
+    time.sleep(3)
+    return step_rows(args)
+
+
+def step_rows(args):
+    rows, data = probe(args)
+    print('page %s, top %s' % (bool(data['page']), p1.top_activity(args.serial)))
+    for title, row in rows.items():
+        if not args.names or title in args.names:
+            print('  %s: %s' % (title, brief(row)))
+    return 0 if data['page'] else 1
+
+
+def step_press(args):
+    rows = tap(args, *args.names)
+    print('pressed %s' % ', '.join(args.names))
+    return 0 if rows is not None else 1
+
+
+def step_back(args):
+    """Home screen, then back to the same Plugin Center page. zh-CN: 回到桌面, 再回到同一个插件中心页面."""
+    page = probe(args)[1]['page']
+    p1.adb(args.serial, 'shell', 'input', 'keyevent', '3')
+    time.sleep(args.away)
+    away = p1.top_activity(args.serial)
+    p1.run_js(args.serial, args.work, 'p3-return.js', RETURN_JS)
+    time.sleep(1.5)
+    rows, data = probe(args)
+    print('away %.1f s on %s; back on the same page: %s' % (args.away, away, data['page'] == page))
+    for title, row in rows.items():
+        if not args.names or title in args.names:
+            print('  %s: %s' % (title, brief(row)))
+    return 0
+
+
+def step_log(args):
+    """The store and coordinator lines since the last open (downloads, hits, installs). zh-CN: 自上次打开以来的仓库与协调器日志行."""
+    for line in pc.store_log(args.serial):
+        print('  ' + line.split(': ', 1)[-1].strip())
+    return 0
+
+
+def step_shot(args):
+    shot(args, 'phone-' + (args.names[0] if args.names else str(int(time.time()))))
+    return 0
+
+
+PHONE_STEPS = {'open': step_open, 'rows': step_rows, 'press': step_press, 'back': step_back, 'log': step_log, 'shot': step_shot}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--away', type=float, default=3.0, help='back: seconds on the home screen')
     parser.add_argument('-s', '--serial', required=True)
     parser.add_argument('--work', type=pathlib.Path, required=True)
     parser.add_argument('--port', type=int, default=8766)
     parser.add_argument('--files', nargs='+', default=[], metavar='NAME=APK', help='the same NAME=APK pairs as serve')
     parser.add_argument('--query', help='the search text Plugin Center opens with (default: the first NAME, or "Libraries" for two)')
-    parser.add_argument('which', choices=['rotate', 'leave', 'two', 'cancel', 'resume', 'downgrade', 'cleanup'])
+    parser.add_argument('which', choices=['rotate', 'leave', 'two', 'cancel', 'resume', 'downgrade', 'cleanup'] + list(PHONE_STEPS))
     parser.add_argument('names', nargs='*', metavar='NAME')
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    if not args.serial.startswith('emulator-'):
-        sys.exit('the scenarios tap rows, the system installer and the back key: meant for a temporary AVD (emulator-*)')
     if args.which == 'cleanup':
         p1.adb(args.serial, 'shell', 'rm', '-rf', p1.DEVICE_DIR)
         print('cleanup done')
         return 0
+    if args.which in PHONE_STEPS:
+        return PHONE_STEPS[args.which](args)
+    if not args.serial.startswith('emulator-'):
+        sys.exit('the scenarios tap rows, the system installer and the back key: meant for a temporary AVD (emulator-*)')
     p1.adb(args.serial, 'shell', 'appops', 'set', HOST, 'REQUEST_INSTALL_PACKAGES', 'allow')
     return 0 if globals()['scenario_' + args.which](args) else 1
 
