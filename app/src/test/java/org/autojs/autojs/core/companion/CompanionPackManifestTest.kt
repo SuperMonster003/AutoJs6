@@ -31,7 +31,8 @@ class CompanionPackManifestTest {
 
     @Test
     fun encodesTheExampleOfTheFormatDocument() {
-        val doc = repoFile("docs/companion/pack-format-v1.md").readText(Charsets.UTF_8)
+        // A checkout with core.autocrlf=true has the document with CRLF line ends; the example is compared with LF ones.
+        val doc = repoFile("docs/companion/pack-format-v1.md").readText(Charsets.UTF_8).replace("\r\n", "\n")
         val section = doc.substring(doc.indexOf("### 3.1"))
         val start = section.indexOf("```json\n") + "```json\n".length
         val example = section.substring(start, section.indexOf("\n```", start))
