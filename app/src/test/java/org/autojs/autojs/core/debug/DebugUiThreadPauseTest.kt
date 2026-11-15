@@ -9,6 +9,7 @@ import org.junit.Test
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.ContextFactory
 import org.mozilla.javascript.ScriptableObject
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -33,7 +34,16 @@ class DebugUiThreadPauseTest {
     private class Recorder : DebugFrontend {
         override val label = "recorder"
         val events = LinkedBlockingQueue<DebugEvent>()
+
+        // When each event was told and whether the core reported a pause of the UI thread then, both taken on the thread that
+        // tells it, so that a late test thread does not shift them (T112).
+        // zh-CN: 每个事件告知的时刻, 以及当时核心是否报告了界面线程暂停, 都在告知事件的线程上取得, 测试线程迟到不会使其偏移 (T112).
+        val toldAt = ConcurrentHashMap<DebugEvent, Long>()
+        val pausedWhenTold = ConcurrentHashMap<DebugEvent, Boolean>()
+
         override fun onEvent(event: DebugEvent) {
+            toldAt[event] = System.nanoTime()
+            pausedWhenTold[event] = DebugCore.isUiThreadPaused
             events += event
         }
 
@@ -131,6 +141,9 @@ class DebugUiThreadPauseTest {
         assertEquals(ContinueReason.REQUEST, recorder.next<DebugEvent.Continued>().reason)
     }
 
+    // T112: the pause is reported before the event (DebugTarget.stop), and the wait is measured between the moments the two
+    // events were told, not when this thread took them, so that the load of a parallel build cannot fail it.
+    // zh-CN: T112: 暂停在事件之前就已报告 (DebugTarget.stop), 等待时长按两个事件被告知的时刻计算, 而不是本线程取到它们的时刻, 因此并行构建的负载不会让它失败.
     @Test(timeout = 30_000)
     fun theUiThreadGoesOnByItselfWhenItsTimeRunsOut() {
         val target = target()
@@ -140,17 +153,16 @@ class DebugUiThreadPauseTest {
         val session = target.attach(recorder, DebugAttachOptions(uiThreadPauseTimeoutMs = 400)).also { sessions += it }
         session.setBreakpoints("ui.js", listOf(BreakpointRequest(3)))
         val stopped = recorder.next<DebugEvent.Stopped>()
-        val stoppedAt = System.nanoTime()
         assertTrue(stopped.uiThread)
         assertEquals(400L, stopped.uiThreadPauseRemainingMs)
-        assertTrue(DebugCore.isUiThreadPaused)
+        assertEquals("the pause was reported when the stop was told", true, recorder.pausedWhenTold[stopped])
         session.setBreakpoints("ui.js", emptyList())
 
-        val continued = recorder.next<DebugEvent.Continued>(3_000)
-        val waited = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - stoppedAt)
+        val continued = recorder.next<DebugEvent.Continued>(10_000)
+        val waited = TimeUnit.NANOSECONDS.toMillis(recorder.toldAt.getValue(continued) - recorder.toldAt.getValue(stopped))
         assertEquals(ContinueReason.UI_THREAD_TIMEOUT, continued.reason)
         assertEquals(stopped.threadId, continued.threadId)
-        assertTrue("continued after $waited ms", waited in 350..2_000)
+        assertTrue("continued after $waited ms", waited in 390..10_000)
         waitUntil(message = "the pause is still reported") { !DebugCore.isUiThreadPaused }
         waitCounting(0)
     }

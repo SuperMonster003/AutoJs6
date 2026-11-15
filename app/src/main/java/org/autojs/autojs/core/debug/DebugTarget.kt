@@ -656,6 +656,7 @@ class DebugTarget internal constructor(
         sourceName: String = frame?.source?.shownEntry(line)?.name ?: this.sourceName,
     ) {
         val event: DebugEvent.Stopped?
+        val ui = thread.role == DebugThreadRole.UI
         // The line as the frontend sees it: the original line of mapped generated code (P1.6). zh-CN: 前端看到的行: 有映射的生成代码为原始行 (P1.6).
         val shownLine = frame?.source?.shownLine(line) ?: line
         lock.lock()
@@ -697,7 +698,6 @@ class DebugTarget internal constructor(
             thread.step = null
             // The UI thread may stay stopped for uiThreadPauseTimeoutMs, then goes on by itself (P1.8, D9).
             // zh-CN: 界面线程最多停留 uiThreadPauseTimeoutMs, 之后自行继续 (P1.8, D9).
-            val ui = thread.role == DebugThreadRole.UI
             val timeout = session.uiThreadPauseTimeoutMs
             val remaining = if (ui && timeout > 0) timeout else null
             thread.uiPauseDeadline = if (remaining != null) System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(remaining) else 0L
@@ -714,17 +714,27 @@ class DebugTarget internal constructor(
         } finally {
             lock.unlock()
         }
-        event?.let(::emit)
+        // A stopped UI thread is reported to the main thread watchdog before the event, so that a frontend told of the stop
+        // finds it reported until the thread goes on (T112).
+        // zh-CN: 停下的界面线程在发出事件之前就向主线程看门狗报告暂停, 因此得知停下的前端在线程继续之前都能看到该报告 (T112).
+        if (ui) DebugCore.enterUiThreadPause()
+        try {
+            event?.let(::emit)
+        } catch (t: Throwable) {
+            if (ui) DebugCore.leaveUiThreadPause()
+            throw t
+        }
         awaitResume(thread)
     }
 
     // Waits until [thread] is released, running the work the frontend gives it meanwhile (variables, evaluation, P1.5). A
-    // stopped UI thread is reported to the main thread watchdog and goes on by itself at its deadline (P1.8).
-    // zh-CN: 等待 [thread] 被放行, 期间执行前端交给它的工作 (变量, 求值, P1.5). 停下的界面线程向主线程看门狗报告暂停, 到期后自行继续 (P1.8).
+    // stopped UI thread, whose pause [stop] reported to the main thread watchdog, ends the report when it is released and goes
+    // on by itself at its deadline (P1.8).
+    // zh-CN: 等待 [thread] 被放行, 期间执行前端交给它的工作 (变量, 求值, P1.5). 停下的界面线程 (由 [stop] 向主线程看门狗报告了暂停) 在被放行时撤销报告,
+    // 到期后自行继续 (P1.8).
     private fun awaitResume(thread: DebugThread) {
         val cx = Context.getCurrentContext()
         val ui = thread.role == DebugThreadRole.UI
-        if (ui) DebugCore.enterUiThreadPause()
         var timedOut: DebugEvent? = null
         lock.lock()
         try {

@@ -126,7 +126,10 @@ class BridgeDebugNodeLauncherTest {
         assertEquals(listOf("started:$id", "waiting"), order)
         assertEquals(DebugNodeWaiting(id, "127.0.0.1", 40123, "ws://127.0.0.1:40123/abc", "/data/user/0/x/w", 30_000, "fail"), waiting)
         assertEquals(DebugNodeOutcome(true, null, null, 0), outcome)
-        assertTrue(executions.running.isEmpty())
+        // The execution leaves the task list after the launch ends: as in RunnableScriptExecution, the engine thread tells
+        // the end first and is removed afterwards, so the end of run does not wait for the removal.
+        // zh-CN: 执行在启动结束之后离开任务列表: 与 RunnableScriptExecution 一致, 引擎线程先告知结束再被移除, 因此 run 结束时不必已移除.
+        awaitCondition("the execution leaves the task list") { executions.running.isEmpty() }
 
         launcher(executions).run(DebugBrokerProgram.Text("1", null), false, {}, {})
         assertFalse(executions.launches.last().inspector.breakOnStart)
@@ -210,6 +213,14 @@ class BridgeDebugNodeLauncherTest {
             override fun stop(id: Int) = false
         }
         assertEquals(DebugNodeOutcome(false, errorMessage = BridgeDebugNodeLauncher.MESSAGE_NOT_STARTED), launcher(dropping).run(DebugBrokerProgram.Text("1", null), false, {}, {}))
+    }
+
+    private fun awaitCondition(what: String, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!condition()) {
+            if (System.currentTimeMillis() > end) throw AssertionError("$what: not within 5 s")
+            Thread.sleep(10)
+        }
     }
 
     private fun nodeProject(name: String, main: String, source: String, timeoutMs: Long? = null): File {

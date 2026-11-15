@@ -60,7 +60,9 @@ class NodeDebugExecutionLinkTest {
         assertEquals("node:1", exited.targetId)
         assertTrue(JSONObject(exited.bodyJson).getString(F.ERROR).contains("cancelled"))
         awaitCondition { client.ok(C.METHOD_TARGETS_LIST).getJSONArray(F.TARGETS).length() == 0 }
-        assertTrue(executions.running.isEmpty())
+        // The engine thread is removed from the task list after it told the end (as RunnableScriptExecution).
+        // zh-CN: 引擎线程告知结束之后才从任务列表移除 (与 RunnableScriptExecution 一致).
+        awaitCondition { executions.running.isEmpty() }
         assertEquals(listOf(executionId), executions.bridgeCancels)
         assertEquals(1, executions.runtimeRuns.get())
     }
