@@ -3511,6 +3511,12 @@
     <string name="text_usage_stats_permission">使用統計へのアクセス</string>
     <string name="text_use_android_n_shortcut">Android 7.0 のショートカットを使用</string>
     <string name="text_use_builtin_template">組み込みテンプレートを使用</string>
+    <string name="text_use_canonical_keys">正規のキー名を使用</string>
+    <string name="text_use_canonical_keys_content">project.json の次のキーを正規のキー名に変更します. 設定内容は変わりません (反転キーは名前の変更に合わせて値も反転します).</string>
+    <string name="text_use_canonical_keys_done">正規のキー名に変更しました</string>
+    <string name="text_use_canonical_keys_note">以後, 保存とビルドでは正規のキー名のみを書き込みます. 以前のバージョンの AutoJs6, AutoJs4 および AutoX は一部の正規のキー名を認識しません.</string>
+    <string name="text_use_canonical_keys_unchanged">project.json はすでに正規のキー名のみを使用しています</string>
+    <string name="text_use_canonical_keys_unreadable">project.json を正常に読み込めません. 修正してから正規のキー名に変更してください</string>
     <string name="text_use_default_icon">デフォルトのアイコンを使用する</string>
     <string name="text_use_volume_control_record">\"Volume Down\" キーで録音を制御</string>
     <string name="text_use_volume_key_to_control_script_running">\"Volume Up\" キーでスクリプトの実行を制御します</string>

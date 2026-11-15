@@ -3507,6 +3507,12 @@
     <string name="text_usage_stats_permission">Usage stats access</string>
     <string name="text_use_android_n_shortcut">Use Android 7.0 shortcut</string>
     <string name="text_use_builtin_template">Use built-in template</string>
+    <string name="text_use_canonical_keys">Use canonical keys</string>
+    <string name="text_use_canonical_keys_content">These keys in project.json will be renamed to their canonical keys. The settings stay the same (a reversed key gets the opposite value).</string>
+    <string name="text_use_canonical_keys_done">Canonical keys are used now</string>
+    <string name="text_use_canonical_keys_note">From now on, saving and building write canonical keys only. Earlier versions of AutoJs6, AutoJs4 and AutoX do not recognize some canonical keys.</string>
+    <string name="text_use_canonical_keys_unchanged">project.json already uses canonical keys only</string>
+    <string name="text_use_canonical_keys_unreadable">project.json cannot be read normally. Fix it before using canonical keys</string>
     <string name="text_use_default_icon">Use default icon</string>
     <string name="text_use_volume_control_record">Use \"Volume Down\" key to control recording</string>
     <string name="text_use_volume_key_to_control_script_running">Use \"Volume Up\" key to control the script running</string>

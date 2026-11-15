@@ -3510,6 +3510,12 @@
     <string name="text_usage_stats_permission">Доступ к статистике использования</string>
     <string name="text_use_android_n_shortcut">Использовать ярлык Android 7.0</string>
     <string name="text_use_builtin_template">Использовать встроенный шаблон</string>
+    <string name="text_use_canonical_keys">Использовать канонические ключи</string>
+    <string name="text_use_canonical_keys_content">Эти ключи в project.json будут переименованы в канонические. Настройки не изменятся (инвертированный ключ получит противоположное значение).</string>
+    <string name="text_use_canonical_keys_done">Теперь используются канонические ключи</string>
+    <string name="text_use_canonical_keys_note">Отныне при сохранении и сборке записываются только канонические ключи. Более ранние версии AutoJs6, а также AutoJs4 и AutoX не распознают некоторые канонические ключи.</string>
+    <string name="text_use_canonical_keys_unchanged">project.json уже использует только канонические ключи</string>
+    <string name="text_use_canonical_keys_unreadable">Не удаётся нормально прочитать project.json. Исправьте его, прежде чем переходить на канонические ключи</string>
     <string name="text_use_default_icon">Использовать значок по умолчанию</string>
     <string name="text_use_volume_control_record">Используйте клавишу уменьшения громкости для управления записью</string>
     <string name="text_use_volume_key_to_control_script_running">Используйте клавишу \"Громкость вверх\" для управления запуском скрипта</string>

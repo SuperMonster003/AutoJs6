@@ -94,4 +94,26 @@ public class BuildInfo implements FuzzyDeserializer.OriginalJsonKeyAware {
             obj.add(originalKey, value);
         }
     }
+
+    /**
+     * The recorded keys written differently from their canonical keys (canonical key -> original key), see {@link ProjectConfig#getAliasKeys()} (D16).
+     * zh-CN: 写法与规范键不同的已记录键 (规范键 -> 原键), 见 {@link ProjectConfig#getAliasKeys()} (D16).
+     */
+    public Map<String, String> getAliasedJsonKeys() {
+        Map<String, String> aliased = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : mOriginalJsonKeys.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null && !entry.getKey().equals(entry.getValue())) {
+                aliased.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return aliased;
+    }
+
+    /**
+     * Forgets the recorded original keys, so that serialization writes canonical keys from now on (D16).
+     * zh-CN: 清除记录的原键名, 此后序列化只写规范键 (D16).
+     */
+    public void forgetOriginalJsonKeys() {
+        mOriginalJsonKeys.clear();
+    }
 }

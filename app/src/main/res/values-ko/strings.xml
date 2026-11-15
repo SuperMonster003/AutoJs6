@@ -3512,6 +3512,12 @@
     <string name="text_usage_stats_permission">사용 통계 액세스</string>
     <string name="text_use_android_n_shortcut">Android 7.0 바로 가기를 사용하십시오</string>
     <string name="text_use_builtin_template">기본 제공 템플릿 사용</string>
+    <string name="text_use_canonical_keys">정식 키 이름 사용</string>
+    <string name="text_use_canonical_keys_content">project.json의 다음 키를 정식 키 이름으로 바꿉니다. 설정은 그대로 유지됩니다 (반전 키는 이름이 바뀌면서 값도 반대로 바뀝니다).</string>
+    <string name="text_use_canonical_keys_done">정식 키 이름으로 바꿨습니다</string>
+    <string name="text_use_canonical_keys_note">이후 저장과 빌드에서는 정식 키 이름만 씁니다. 이전 버전의 AutoJs6, AutoJs4 및 AutoX는 일부 정식 키 이름을 인식하지 못합니다.</string>
+    <string name="text_use_canonical_keys_unchanged">project.json은 이미 정식 키 이름만 사용합니다</string>
+    <string name="text_use_canonical_keys_unreadable">project.json을 정상적으로 읽을 수 없습니다. 파일을 고친 뒤 정식 키 이름으로 바꾸세요</string>
     <string name="text_use_default_icon">기본 아이콘 사용</string>
     <string name="text_use_volume_control_record">레코드를 제어하려면 볼륨 다운 키를 사용하십시오</string>
     <string name="text_use_volume_key_to_control_script_running">실행 중인 스크립트를 제어하려면 \"볼륨 크게\" 키를 사용하십시오.</string>

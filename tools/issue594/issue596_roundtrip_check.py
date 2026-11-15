@@ -1,10 +1,12 @@
-"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2).
+"""Runs the issue #596 round trip tests on a device and counts the results by group (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2, P12.2).
 
-Tests: LaunchConfigReversedAliasRoundTripTest (groups a - f), RemoteProjectConfigCloneReversedAliasTest (clone) and
-ProjectConfigFallbackCoverageTest (groups g - m and p).
+Tests: LaunchConfigReversedAliasRoundTripTest (groups a - f), RemoteProjectConfigCloneReversedAliasTest (clone),
+ProjectConfigFallbackCoverageTest (groups g - m and p) and, with --expect fixed only, ProjectConfigCanonicalKeysTest
+(group u, "Use canonical keys" of issue #598, D16; builds before P12.2 do not have it).
 The outputs of groups c and d are written by the tests to `files/issue596-roundtrip/` of the host; --save-evidence keeps
 them in a local directory, --compare checks them byte by byte against a directory saved before.
-The times of group p are written to `files/issue596-p8-perf/` and printed.
+The times of group p are written to `files/issue596-p8-perf/` and printed. The outputs of the combo cases of group u are
+written to `files/issue598-canonical-keys/` and pulled into --work.
 
     py -3.12 -I tools/issue594/issue596_roundtrip_check.py -s SERIAL --work DIR
         [--host-apk APK --test-apk APK] [--save-evidence DIR] [--compare DIR] [--expect baseline|p6-red|p8-red|p9-red|fixed] [--why]
@@ -26,7 +28,9 @@ The originals are backed up into --work once and are not put back by this script
 
 zh-CN:
 
-在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2). c 组与 d 组的输出由测试写到宿主的
+在设备上运行 issue #596 的往返测试, 按分组统计结果 (docs/issues/ROADMAP.md P1.1 - P1.3, P6.1 - P6.2, P8.1 - P8.2, P9.1 - P9.2, P12.2).
+只在 --expect fixed 时另跑 ProjectConfigCanonicalKeysTest (u 组, issue #598 的 "改用规范键名", D16; P12.2 之前的构建没有这个类),
+其 combo 用例的输出写到 `files/issue598-canonical-keys/` 并拉取到 --work. c 组与 d 组的输出由测试写到宿主的
 `files/issue596-roundtrip/`; --save-evidence 把它们保存到本地目录, --compare 与此前保存的目录逐字节比对. p 组的耗时写到
 `files/issue596-p8-perf/` 并打印.
 --expect baseline (P1.2 之前): a, b 与 clone 组应失败 (缺陷所在), c, d 组应通过. --expect p6-red (P1.2 之后, P6.2 之前):
@@ -53,9 +57,14 @@ PACKAGE = "org.autojs.autojs.apkbuilder.template"
 ROUND_TRIP = f"{PACKAGE}.LaunchConfigReversedAliasRoundTripTest"
 CLONE = f"{PACKAGE}.RemoteProjectConfigCloneReversedAliasTest"
 FALLBACK = f"{PACKAGE}.ProjectConfigFallbackCoverageTest"
+CANONICAL = f"{PACKAGE}.ProjectConfigCanonicalKeysTest"
 EVIDENCE = f"{HOST_FILES}/issue596-roundtrip"
 PERF_EVIDENCE = f"{HOST_FILES}/issue596-p8-perf"
-GROUPS = ("a", "b", "c", "d", "e", "f", "clone", "g", "h", "i", "j", "k", "l", "m", "p")
+CANONICAL_EVIDENCE = f"{HOST_FILES}/issue598-canonical-keys"
+GROUPS = ("a", "b", "c", "d", "e", "f", "clone", "g", "h", "i", "j", "k", "l", "m", "p", "u")
+# Group u exists from P12.2 on and runs only with --expect fixed.
+# zh-CN: u 组自 P12.2 起才有, 只在 --expect fixed 时运行.
+FIXED_ONLY_GROUPS = {"u"}
 P8_GROUPS = {"g", "h", "i", "p"}
 P9_GROUPS = {"j", "k", "l", "m"}
 FAILING_IN_BASELINE = {"a", "b", "clone"}
@@ -180,14 +189,17 @@ def main():
     for apk in (args.host_apk, args.test_apk):
         if apk:
             install(serial, apk, "-d")
-    adb(serial, "shell", "rm", "-rf", EVIDENCE, PERF_EVIDENCE)
+    adb(serial, "shell", "rm", "-rf", EVIDENCE, PERF_EVIDENCE, CANONICAL_EVIDENCE)
 
-    results, out = instrument(serial, f"{ROUND_TRIP},{CLONE},{FALLBACK}")
+    classes = [ROUND_TRIP, CLONE, FALLBACK] + ([CANONICAL] if args.expect == "fixed" else [])
+    results, out = instrument(serial, ",".join(classes))
     if not results:
         sys.exit("instrument: no results; " + " | ".join(out.strip().splitlines()[-4:])[:600])
     messages = failure_messages(out)
     failures = []
     for group in GROUPS:
+        if group in FIXED_ONLY_GROUPS and args.expect != "fixed":
+            continue
         names = [n for n in results if group_of(n) == group]
         passed = sum(results[n] == "pass" for n in names)
         failed = {n for n in names if results[n] != "pass"}
@@ -222,6 +234,13 @@ def main():
     adb(serial, "shell", "rm", "-rf", PERF_EVIDENCE)
     for p in sorted(perf.iterdir()) if perf.is_dir() else []:
         print(f"info perf {p.stem}: {p.read_text(encoding='utf-8').strip()}")
+    if args.expect == "fixed":
+        canonical = work / "issue598-canonical-keys"
+        shutil.rmtree(canonical, ignore_errors=True)
+        adb(serial, "pull", CANONICAL_EVIDENCE, str(work))
+        adb(serial, "shell", "rm", "-rf", CANONICAL_EVIDENCE)
+        count = len(list(canonical.iterdir())) if canonical.is_dir() else 0
+        print(f"info canonical keys evidence: {count} files in {canonical}")
     if args.save_evidence:
         target = pathlib.Path(args.save_evidence).resolve()
         shutil.rmtree(target, ignore_errors=True)

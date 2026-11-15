@@ -3512,6 +3512,12 @@
     <string name="text_usage_stats_permission">الوصول إلى إحصاءات الاستخدام</string>
     <string name="text_use_android_n_shortcut">استخدم اختصار Android 7.0</string>
     <string name="text_use_builtin_template">استخدام القالب المضمن</string>
+    <string name="text_use_canonical_keys">استخدام المفاتيح القياسية</string>
+    <string name="text_use_canonical_keys_content">ستُعاد تسمية هذه المفاتيح في project.json إلى مفاتيحها القياسية. تبقى الإعدادات كما هي (يأخذ المفتاح المعكوس القيمة المعاكسة).</string>
+    <string name="text_use_canonical_keys_done">تُستخدم المفاتيح القياسية الآن</string>
+    <string name="text_use_canonical_keys_note">من الآن فصاعدًا, يكتب الحفظ والبناء المفاتيح القياسية فقط. لا تتعرف الإصدارات الأقدم من AutoJs6 و AutoJs4 و AutoX على بعض المفاتيح القياسية.</string>
+    <string name="text_use_canonical_keys_unchanged">يستخدم project.json المفاتيح القياسية فقط بالفعل</string>
+    <string name="text_use_canonical_keys_unreadable">تعذّرت قراءة project.json بشكل طبيعي. أصلحه قبل استخدام المفاتيح القياسية</string>
     <string name="text_use_default_icon">استخدام الرمز الافتراضي</string>
     <string name="text_use_volume_control_record">استخدم مفتاح خفض مستوى الصوت للتحكم في التسجيل</string>
     <string name="text_use_volume_key_to_control_script_running">استخدم مفتاح \"رفع الصوت\" للتحكم في تشغيل البرنامج النصي</string>

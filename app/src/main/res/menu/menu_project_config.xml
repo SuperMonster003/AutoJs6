@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Shown only when project.json has keys written as aliases (D16). -->
+    <!-- zh-CN: 只在 project.json 含有用别名写的键时显示 (D16). -->
+    <item
+        android:id="@+id/action_use_canonical_keys"
+        android:title="@string/text_use_canonical_keys"
+        android:visible="false"
+        app:showAsAction="never" />
+
+</menu>

@@ -3507,6 +3507,12 @@
     <string name="text_usage_stats_permission">檢視使用情況許可權</string>
     <string name="text_use_android_n_shortcut">使用安卓 7.0 快捷方式</string>
     <string name="text_use_builtin_template">改用內建範本</string>
+    <string name="text_use_canonical_keys">改用規範鍵名</string>
+    <string name="text_use_canonical_keys_content">project.json 中的下列鍵將改用規範鍵名, 各項設定不變 (反向的鍵改名後取值相反).</string>
+    <string name="text_use_canonical_keys_done">已改用規範鍵名</string>
+    <string name="text_use_canonical_keys_note">此後儲存與打包只寫入規範鍵名. 較早版本的 AutoJs6 以及 AutoJs4 與 AutoX 無法識別部分規範鍵名.</string>
+    <string name="text_use_canonical_keys_unchanged">project.json 已全部使用規範鍵名</string>
+    <string name="text_use_canonical_keys_unreadable">project.json 無法正常讀取, 請先修正後再改用規範鍵名</string>
     <string name="text_use_default_icon">使用預設圖示</string>
     <string name="text_use_volume_control_record">使用 \"音量減\" 鍵控制錄製</string>
     <string name="text_use_volume_key_to_control_script_running">使用 \"音量加\" 鍵控制指令碼執行</string>

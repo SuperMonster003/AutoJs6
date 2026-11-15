@@ -117,4 +117,19 @@ class LaunchConfig : FuzzyDeserializer.OriginalJsonKeyAware {
         }
     }
 
+    /**
+     * The recorded keys written differently from their canonical keys (canonical key -> original key), see [ProjectConfig.getAliasKeys] (D16).
+     * zh-CN: 写法与规范键不同的已记录键 (规范键 -> 原键), 见 [ProjectConfig.getAliasKeys] (D16).
+     */
+    fun aliasedJsonKeys(): Map<String, String> = mOriginalJsonKeys.filter { (canonicalKey, originalKey) -> canonicalKey != originalKey }
+
+    /**
+     * Forgets the recorded original keys, so that serialization writes canonical keys from now on (D16).
+     * zh-CN: 清除记录的原键名, 此后序列化只写规范键 (D16).
+     */
+    fun forgetOriginalJsonKeys() {
+        mOriginalJsonKeys.clear()
+        mReversedJsonKeys.clear()
+    }
+
 }

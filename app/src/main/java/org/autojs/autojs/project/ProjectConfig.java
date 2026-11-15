@@ -11,6 +11,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.Strictness;
 import com.google.gson.annotations.SerializedName;
 import org.autojs.autojs.annotation.DeserializedMethodName;
@@ -243,6 +244,30 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         }
         ProjectConfig config = sGson.fromJson(json, ProjectConfig.class);
         return isValidForExecution(config) ? config : null;
+    }
+
+    /**
+     * Reads a project.json to switch it to canonical keys ({@link #getAliasKeys()}, {@link #useCanonicalKeys()}, D16):
+     * only as normal reading does (Gson, lenient), never through {@code JsonUtils.repairJson} or the regex fallback
+     * {@link #tryReadCrucialData} (T41). Both recover a file that is not valid: the repair edits the text before reading
+     * (it inserts quotes after colons, which can change values), the fallback reads only the keys it knows; writing either result
+     * could change more than the key names. Packaging metadata is not validated. Returns {@code null} when the read fails.
+     * <p>
+     * zh-CN: 读取 project.json 以改用规范键名 ({@link #getAliasKeys()}, {@link #useCanonicalKeys()}, D16): 只按正常读取的方式
+     * (Gson 宽松模式), 不经 {@code JsonUtils.repairJson} 或正则兜底 {@link #tryReadCrucialData} (T41). 两者都是在还原不合法的文件:
+     * 修复会在读取前改动文本 (在冒号后插入引号, 可能改变取值), 兜底只读它认识的键; 写回它们的结果可能改动键名以外的内容.
+     * 不校验打包所需的字段. 读取失败时返回 {@code null}.
+     */
+    @Nullable
+    public static ProjectConfig fromJsonForCanonicalKeys(@Nullable String json) {
+        if (json == null) {
+            return null;
+        }
+        try {
+            return sGson.fromJson(json, ProjectConfig.class);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static boolean isValid(ProjectConfig config) {
@@ -1036,6 +1061,132 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
     private String resolveTopLevelJsonKey(@NonNull String canonicalKey) {
         String original = mOriginalJsonKeys.get(canonicalKey);
         return original == null || original.isBlank() ? canonicalKey : original;
+    }
+
+    /**
+     * The keys of this config that {@link #toJson(boolean)} writes differently from their canonical keys, because they were read
+     * from an alias or another spelling (D3 / D13): top-level keys first (section names included), then the keys of the
+     * {@code launchConfig} and {@code build} sections, each in the order they were read. Empty when the config writes canonical keys only.
+     * <p>
+     * zh-CN: 本配置中 {@link #toJson(boolean)} 写法与规范键不同的键, 因为读取时用的是别名或其他写法 (D3 / D13):
+     * 先列顶层键 (含段名), 再列 {@code launchConfig} 与 {@code build} 段内的键, 各按读取顺序. 只写规范键时为空.
+     */
+    @NonNull
+    public List<KeyAlias> getAliasKeys() {
+        List<KeyAlias> aliases = new ArrayList<>();
+        JsonElement canonicalTree = sGson.toJsonTree(this);
+        JsonElement savedTree = JsonParser.parseString(toJson(false));
+        if (!canonicalTree.isJsonObject() || !savedTree.isJsonObject()) {
+            return aliases;
+        }
+        JsonObject canonical = canonicalTree.getAsJsonObject();
+        JsonObject saved = savedTree.getAsJsonObject();
+        for (Map.Entry<String, String> entry : mOriginalJsonKeys.entrySet()) {
+            String canonicalKey = entry.getKey();
+            String originalKey = entry.getValue();
+            if (canonicalKey == null || originalKey == null || canonicalKey.equals(originalKey) || !canonical.has(canonicalKey)) {
+                continue;
+            }
+            boolean isSection = canonicalKey.equals("launchConfig") || canonicalKey.equals("build");
+            aliases.add(new KeyAlias(null, originalKey, canonicalKey,
+                    isSection ? null : saved.get(originalKey),
+                    isSection ? null : canonical.get(canonicalKey)));
+        }
+        if (mLaunchConfig != null) {
+            addSectionAliasKeys(aliases, "launchConfig", mLaunchConfig.aliasedJsonKeys(), canonical, saved);
+        }
+        if (mBuildInfo != null) {
+            addSectionAliasKeys(aliases, "build", mBuildInfo.getAliasedJsonKeys(), canonical, saved);
+        }
+        return aliases;
+    }
+
+    private void addSectionAliasKeys(@NonNull List<KeyAlias> aliases, @NonNull String section, @NonNull Map<String, String> aliasedKeys,
+                                     @NonNull JsonObject canonical, @NonNull JsonObject saved) {
+        JsonElement canonicalSection = canonical.get(section);
+        JsonElement savedSection = saved.get(resolveTopLevelJsonKey(section));
+        if (canonicalSection == null || !canonicalSection.isJsonObject()) {
+            return;
+        }
+        JsonObject canonicalObject = canonicalSection.getAsJsonObject();
+        JsonObject savedObject = savedSection != null && savedSection.isJsonObject() ? savedSection.getAsJsonObject() : null;
+        for (Map.Entry<String, String> entry : aliasedKeys.entrySet()) {
+            String canonicalKey = entry.getKey();
+            String originalKey = entry.getValue();
+            if (!canonicalObject.has(canonicalKey)) {
+                continue;
+            }
+            aliases.add(new KeyAlias(section, originalKey, canonicalKey,
+                    savedObject == null ? null : savedObject.get(originalKey),
+                    canonicalObject.get(canonicalKey)));
+        }
+    }
+
+    /**
+     * Switches this config to canonical keys: forgets the keys recorded on reading (top level, {@code launchConfig} and {@code build}),
+     * so that {@link #toJson(boolean)} writes every key as its canonical key from now on, the value of a reversed alias such as
+     * {@code hideLogs} negated, and a section alias such as {@code launch} as the canonical section name (D16). The values in memory do not change.
+     * <p>
+     * zh-CN: 改用规范键名: 清除读取时记录的键名 (顶层, {@code launchConfig} 与 {@code build}), 此后 {@link #toJson(boolean)}
+     * 把每个键写为规范键, {@code hideLogs} 等反向别名的值取反, {@code launch} 等段名别名写为规范段名 (D16). 内存中的取值不变.
+     */
+    public void useCanonicalKeys() {
+        mOriginalJsonKeys.clear();
+        if (mLaunchConfig != null) {
+            mLaunchConfig.forgetOriginalJsonKeys();
+        }
+        if (mBuildInfo != null) {
+            mBuildInfo.forgetOriginalJsonKeys();
+        }
+    }
+
+    /**
+     * A key that {@link ProjectConfig#toJson(boolean)} writes differently from its canonical key ({@link ProjectConfig#getAliasKeys()}, D16).
+     * {@code section} is {@code null} for a top-level key, otherwise the canonical name of its section ({@code launchConfig} or {@code build}).
+     * {@code originalValue} and {@code canonicalValue} are the values written under the original key and under the canonical key
+     * (both {@code null} for a section name); they differ for a reversed alias holding a boolean.
+     * <p>
+     * zh-CN: {@link ProjectConfig#toJson(boolean)} 写法与规范键不同的一个键 ({@link ProjectConfig#getAliasKeys()}, D16).
+     * 顶层键的 {@code section} 为 {@code null}, 否则为所在段的规范名 ({@code launchConfig} 或 {@code build}).
+     * {@code originalValue} 与 {@code canonicalValue} 是写在原键与规范键下的值 (段名两者都为 {@code null}); 布尔值的反向别名两者不同.
+     */
+    public static final class KeyAlias {
+
+        @Nullable
+        public final String section;
+        @NonNull
+        public final String originalKey;
+        @NonNull
+        public final String canonicalKey;
+        @Nullable
+        public final JsonElement originalValue;
+        @Nullable
+        public final JsonElement canonicalValue;
+
+        KeyAlias(@Nullable String section, @NonNull String originalKey, @NonNull String canonicalKey,
+                 @Nullable JsonElement originalValue, @Nullable JsonElement canonicalValue) {
+            this.section = section;
+            this.originalKey = originalKey;
+            this.canonicalKey = canonicalKey;
+            this.originalValue = originalValue;
+            this.canonicalValue = canonicalValue;
+        }
+
+        /**
+         * Whether the value changes with the key, as for a reversed alias (e.g. {@code "hideLogs": true} -> {@code "logsVisible": false}).
+         * zh-CN: 值是否随键名改变, 例如反向别名 ({@code "hideLogs": true} -> {@code "logsVisible": false}).
+         */
+        public boolean isValueChanged() {
+            return originalValue != null && canonicalValue != null && !originalValue.equals(canonicalValue);
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+            String prefix = section == null ? "" : section + ".";
+            String values = isValueChanged() ? " (" + originalValue + " -> " + canonicalValue + ")" : "";
+            return prefix + originalKey + " -> " + prefix + canonicalKey + values;
+        }
     }
 
     public String getIconPath() {

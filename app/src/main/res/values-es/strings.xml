@@ -3510,6 +3510,12 @@
     <string name="text_usage_stats_permission">Acceso a las estadísticas de uso</string>
     <string name="text_use_android_n_shortcut">Utiliza el acceso directo de Android 7.0</string>
     <string name="text_use_builtin_template">Usar plantilla integrada</string>
+    <string name="text_use_canonical_keys">Usar claves canónicas</string>
+    <string name="text_use_canonical_keys_content">Estas claves de project.json se cambiarán por sus claves canónicas. La configuración no cambia (una clave invertida recibe el valor opuesto).</string>
+    <string name="text_use_canonical_keys_done">Ahora se usan las claves canónicas</string>
+    <string name="text_use_canonical_keys_note">A partir de ahora, al guardar y al construir solo se escriben claves canónicas. Las versiones anteriores de AutoJs6, AutoJs4 y AutoX no reconocen algunas claves canónicas.</string>
+    <string name="text_use_canonical_keys_unchanged">project.json ya usa solo claves canónicas</string>
+    <string name="text_use_canonical_keys_unreadable">project.json no se puede leer con normalidad. Corríjalo antes de usar las claves canónicas</string>
     <string name="text_use_default_icon">Usar icono predeterminado</string>
     <string name="text_use_volume_control_record">Utilice la tecla de bajar el volumen para controlar la grabación</string>
     <string name="text_use_volume_key_to_control_script_running">Utilice la tecla \"Subir volumen\" para controlar la ejecución del script</string>
