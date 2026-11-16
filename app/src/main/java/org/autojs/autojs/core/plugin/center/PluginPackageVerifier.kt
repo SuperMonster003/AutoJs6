@@ -205,8 +205,9 @@ object PluginPackageVerifier {
         )
     }
 
+    /** The installed version and signers of [packageName], null when it is not installed. zh-CN: [packageName] 的已装版本与签名者, 未安装时为 null. */
     @Suppress("DEPRECATION")
-    private fun readInstalled(context: Context, packageName: String): PluginInstalledFacts? {
+    internal fun readInstalled(context: Context, packageName: String): PluginInstalledFacts? {
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val info = runCatching { context.packageManager.getPackageInfo(packageName, flags) }.getOrNull() ?: return null
         return PluginInstalledFacts(PackageInfoCompat.getLongVersionCode(info), signerSha256(info))

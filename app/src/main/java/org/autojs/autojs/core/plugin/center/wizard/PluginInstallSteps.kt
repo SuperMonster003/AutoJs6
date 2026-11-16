@@ -3,8 +3,10 @@ package org.autojs.autojs.core.plugin.center.wizard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.plugin.center.PluginInstalledFacts
 import org.autojs.autojs.core.plugin.center.PluginPackageExpectation
 import org.autojs.autojs.core.plugin.center.PluginPackageProblem
+import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
@@ -128,5 +130,23 @@ internal object PluginInstallSteps {
     fun requiredCacheBytes(sizes: List<Long>, packagesInCache: Int): Long {
         if (sizes.isEmpty()) return 0L
         return sizes.sortedDescending().take(packagesInCache.coerceAtLeast(1)).sum() + sizes.max() + CACHE_RESERVE_BYTES
+    }
+
+    /**
+     * Whether the cancelled installation of [target] landed anyway: "Stop installing" stops the wait for the result, so
+     * when it comes while the installation is finishing, the package is on the device although its wait was cancelled.
+     * It counts as installed when [installed], read after the stop, carries an official certificate and is at least at the
+     * version of the target; a target without a known version stays cancelled (companion Q21 B).
+     * zh-CN: [target] 被取消的安装是否仍已装上: "停止安装" 取消的是对安装结果的等待, 恰在安装收尾时按下, 安装包已在设备上而等待被取消.
+     * 停止后读取的 [installed] 带官方证书且不低于目标版本时记为已安装; 目标版本未知时仍记为已取消 (companion Q21 B).
+     */
+    fun installedDespiteCancel(
+        target: PluginInstallTarget,
+        installed: PluginInstalledFacts?,
+        officialSignerSha256: Set<String> = PluginTrustManager.OFFICIAL_SHA_256,
+    ): Boolean {
+        val version = target.versionCode ?: return false
+        if (installed == null) return false
+        return installed.signerSha256.any { it in officialSignerSha256 } && installed.versionCode >= version
     }
 }

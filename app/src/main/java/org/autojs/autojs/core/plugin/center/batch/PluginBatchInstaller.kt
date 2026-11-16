@@ -750,6 +750,10 @@ object PluginBatchInstaller {
             ensureActive()
             when {
                 notConfirmed -> Outcome(entry.target, State.FAILED, context.getString(R.string.text_plugin_install_wizard_install_not_confirmed))
+                // "Stop installing" while the installation was finishing: the package may be on the device anyway (companion Q21 B).
+                // zh-CN: 恰在安装收尾时 "停止安装": 安装包可能已在设备上 (companion Q21 B).
+                PluginInstallSteps.installedDespiteCancel(entry.target, PluginPackageVerifier.readInstalled(context, entry.target.packageName)) ->
+                    Outcome(entry.target, State.INSTALLED)
                 else -> Outcome(entry.target, State.CANCELLED)
             }
         } finally {

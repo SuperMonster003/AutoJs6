@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.core.plugin.center.PluginArchiveFacts
 import org.autojs.autojs.core.plugin.center.PluginIndexEntry
 import org.autojs.autojs.core.plugin.center.PluginIndexRelease
+import org.autojs.autojs.core.plugin.center.PluginInstalledFacts
 import org.autojs.autojs.core.plugin.center.PluginPackageExpectation
 import org.autojs.autojs.core.plugin.center.PluginPackageProblem
 import org.autojs.autojs.core.plugin.center.PluginPackageVerifier
@@ -193,5 +194,20 @@ class PluginInstallStepsTest {
         assertTrue(update.isSatisfiedBy(13L))
         assertNull(update.copy(versionCode = null).versionCode)
         assertTrue(update.copy(versionCode = null).isSatisfiedBy(1L))
+    }
+
+    /** companion Q21 B: a cancelled installation that landed anyway counts as installed only from the device facts. */
+    @Test fun aCancelledInstallationThatLandedAnywayCountsAsInstalledWhenOfficialAndNotLower() {
+        val update = target(writing())
+        assertTrue(PluginInstallSteps.installedDespiteCancel(update, PluginInstalledFacts(12L, official)))
+        assertTrue(PluginInstallSteps.installedDespiteCancel(update, PluginInstalledFacts(13L, official)))
+        // Not there, lower than the target, another certificate, or a target without a version: still cancelled.
+        // zh-CN: 不在设备上, 低于目标版本, 其他证书, 或目标版本未知: 仍为已取消.
+        assertFalse(PluginInstallSteps.installedDespiteCancel(update, null))
+        assertFalse(PluginInstallSteps.installedDespiteCancel(update, PluginInstalledFacts(11L, official)))
+        assertFalse(PluginInstallSteps.installedDespiteCancel(update, PluginInstalledFacts(12L, someoneElse)))
+        assertFalse(PluginInstallSteps.installedDespiteCancel(update.copy(versionCode = null), PluginInstalledFacts(12L, official)))
+        // A wizard target (no update) follows the same rule. zh-CN: 向导目标 (不更新) 规则相同.
+        assertTrue(PluginInstallSteps.installedDespiteCancel(update.copy(updatesInstalled = false), PluginInstalledFacts(12L, official)))
     }
 }
