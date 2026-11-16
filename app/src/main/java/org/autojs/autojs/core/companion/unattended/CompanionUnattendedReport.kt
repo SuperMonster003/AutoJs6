@@ -31,11 +31,11 @@ object CompanionUnattendedReport {
     /**
      * What the unattended import chose and found, besides the import's own [outcome]: the [categories] and [plugins]
      * it selected, the sealed ones still [locked] / [lockedPlugins] (no or another password, D9), the requested
-     * category ids it [ignored] (not in the archive or not selectable), the [password] use, and whether "Undo last
-     * import" can undo it now ([undoAvailable], T10).
+     * category ids it [ignored] (not in the archive or not selectable), the [password] use, whether "Undo last
+     * import" can undo it now ([undoAvailable], T10), and the requested plugins it [ignoredPlugins] (Q38 B).
      * zh-CN: 无人值守导入的选择与发现 (导入自身的结果为 [outcome]): 勾选的分类 [categories] 与插件 [plugins], 仍锁定的加密分类 [locked] 与插件
-     * [lockedPlugins] (没有口令或口令不对, D9), 被忽略的请求分类 [ignored] (归档中没有或不可勾选), 口令的使用情况, 以及现在能否 "撤销上次导入"
-     * ([undoAvailable], T10).
+     * [lockedPlugins] (没有口令或口令不对, D9), 被忽略的请求分类 [ignored] (归档中没有或不可勾选), 口令的使用情况, 现在能否 "撤销上次导入"
+     * ([undoAvailable], T10), 以及被忽略的请求插件 [ignoredPlugins] (Q38 B).
      */
     data class SettingsDetails @JvmOverloads constructor(
         val categories: List<String>,
@@ -48,6 +48,7 @@ object CompanionUnattendedReport {
         val password: PasswordUse = PasswordUse.NONE,
         val outcome: SettingsTransferOutcome? = null,
         val undoAvailable: Boolean = false,
+        val ignoredPlugins: List<String> = emptyList(),
     )
 
     /**
@@ -101,6 +102,7 @@ object CompanionUnattendedReport {
         put("locked", details.locked)
         put("lockedPlugins", details.lockedPlugins)
         put("ignoredCategories", details.ignored)
+        put("ignoredPlugins", details.ignoredPlugins)
         put("leftOut", details.leftOut)
         put("leftOutPlugins", details.leftOutPlugins)
         put("password", details.password.id)

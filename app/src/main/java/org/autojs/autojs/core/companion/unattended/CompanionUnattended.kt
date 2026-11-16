@@ -206,6 +206,9 @@ object CompanionUnattended {
             "inboxFiles" to inboxFiles(app, inbox),
             "caller" to linkedMapOf("uid" to uid),
             "task" to live?.let { linkedMapOf("id" to it.id, "state" to TaskState.RUNNING.id, "phase" to it.phase) },
+            // What this host adds to contract 1 (T44), e.g. the plugins extra of apply (Q38 B).
+            // zh-CN: 本宿主在契约 1 之上新增的能力 (T44), 例如 apply 的 plugins extra (Q38 B).
+            "features" to CompanionUnattendedContract.FEATURES,
         )
     }
 
@@ -350,7 +353,7 @@ object CompanionUnattended {
             // 4. The engine (T8): permissions, plugins, settings, files.
             val steps = CompanionUnattendedSteps(
                 app, pack, verified.manifest, workingDirectory, filePolicy,
-                archive?.let { CompanionUnattendedSteps.Settings(it, request.pack, request.categories, passwordToken.takeIf { use == PasswordUse.USED }, use) },
+                archive?.let { CompanionUnattendedSteps.Settings(it, request.pack, request.categories, passwordToken.takeIf { use == PasswordUse.USED }, use, request.plugins) },
                 live.cancelled,
             )
             var phases = emptyMap<String, Any?>()

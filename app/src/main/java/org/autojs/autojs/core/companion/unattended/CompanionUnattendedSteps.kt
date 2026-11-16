@@ -64,12 +64,20 @@ internal class CompanionUnattendedSteps(
 
     /**
      * The settings part of the apply: the [archive] copied out of the pack, the [fileName] shown for it, the requested
-     * [categories] (null: the import's selection), and the [passwordToken] of `SettingsPasswords` with the [password]
-     * use the preflight found.
-     * zh-CN: 应用的设置部分: 从伴生包复制出的归档 [archive], 显示用的 [fileName], 请求的分类 [categories] (null: 导入的默认勾选), 以及
-     * `SettingsPasswords` 中的口令令牌 [passwordToken] 与预检得出的口令使用情况 [password].
+     * [categories] (null: the import's selection), the [passwordToken] of `SettingsPasswords` with the [password] use
+     * the preflight found, and the requested [plugins] (null: the import's selection; empty: no plugin settings, Q38 B).
+     * zh-CN: 应用的设置部分: 从伴生包复制出的归档 [archive], 显示用的 [fileName], 请求的分类 [categories] (null: 导入的默认勾选),
+     * `SettingsPasswords` 中的口令令牌 [passwordToken] 与预检得出的口令使用情况 [password], 以及请求的插件 [plugins] (null: 导入的默认勾选;
+     * 空列表: 不导入插件设置, Q38 B).
      */
-    data class Settings(val archive: File, val fileName: String, val categories: List<String>?, val passwordToken: String?, val password: PasswordUse)
+    data class Settings @JvmOverloads constructor(
+        val archive: File,
+        val fileName: String,
+        val categories: List<String>?,
+        val passwordToken: String?,
+        val password: PasswordUse,
+        val plugins: List<String>? = null,
+    )
 
     /** The plugins the plan wanted installed (T33). zh-CN: 计划要安装的插件 (T33). */
     val notInstalled: MutableSet<String> = linkedSetOf()
@@ -137,9 +145,11 @@ internal class CompanionUnattendedSteps(
     private class Selection(val categories: List<String>, val plugins: List<String>, val sealedPlugins: List<String>, val details: SettingsDetails)
 
     /**
-     * The selection of the import wizard (T15): its default categories and plugins, or the requested categories that
-     * can be ticked; with a password that opened sealed parts, the sealed categories and plugins it opened as well.
-     * zh-CN: 导入向导的勾选 (T15): 其默认的分类与插件, 或请求中可勾选的分类; 口令打开了加密部分时, 一并勾选它打开的加密分类与插件.
+     * The selection of the import wizard (T15): its default categories and plugins, or the requested categories and
+     * plugins that can be ticked (Q38 B); with a password that opened sealed parts and no request, the sealed
+     * categories and plugins it opened as well.
+     * zh-CN: 导入向导的勾选 (T15): 其默认的分类与插件, 或请求中可勾选的分类与插件 (Q38 B); 口令打开了加密部分且没有请求时, 一并勾选它打开的
+     * 加密分类与插件.
      */
     private fun select(state: SettingsWizardState, settings: Settings): Selection {
         val inspection = SettingsImporter.inspect(app, state)
@@ -157,9 +167,8 @@ internal class CompanionUnattendedSteps(
         }.let { ids -> choices.map { it.category.id }.filter { it in ids } }
         val ignored = requested.orEmpty().filter { it !in selectable }
         val pluginChoices = SettingsImporter.pluginChoices(app, state)
-        val plugins = (SettingsPluginSelection.importSelection(pluginChoices) +
-            if (withPassword) pluginChoices.filter { it.isSelectable && it.sensitive }.map { it.packageName } else emptyList())
-            .let { SettingsPluginSelection.normalize(it, pluginChoices) }
+        val pluginSelection = CompanionUnattendedSelection.plugins(settings.plugins, pluginChoices, withPassword)
+        val plugins = pluginSelection.selected
         val details = SettingsDetails(
             categories = categories,
             plugins = plugins,
@@ -171,6 +180,7 @@ internal class CompanionUnattendedSteps(
             leftOut = choices.filter { it.isSelectable && it.category.id !in categories }.map { it.category.id },
             leftOutPlugins = pluginChoices.filter { it.isSelectable && it.packageName !in plugins }.map { it.packageName },
             password = settings.password,
+            ignoredPlugins = pluginSelection.ignored,
         )
         return Selection(categories, plugins, SettingsPluginSelection.sensitive(plugins, pluginChoices), details)
     }

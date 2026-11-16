@@ -21,6 +21,10 @@ files written.
                        to WORK and checked with pack_inspect.py (structure, 3 embedded + 1 manifest-only, settings,
                        permissions, 4 files); with --password the settings archive gets a password slot whose password
                        the test makes and keeps in its private directory, copied to WORK/password.txt (never printed)
+  use --pack FILE      P9.1: a pack made elsewhere (autojs6-companion build) instead of an export: copied to WORK,
+                       checked with pack_inspect.py, its facts written to WORK/export.json for fresh / apply / again
+                       (its manifest-only plugins must be installed at the same version beforehand; the working
+                       directory is taken from the first apply)
   fresh                emulators only: uninstalls the embedded plugins and installs them again by adb from the APKs in
                        the pulled pack (the manifest-only one stays as it is), clears the host (pm clear) and grants
                        storage and the permissions of the pack again
@@ -56,6 +60,7 @@ import hashlib
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -288,6 +293,40 @@ def cmd_export(args):
     return res
 
 
+def cmd_use(args):
+    """P9.1: the facts of a pack autojs6-companion build made, as export would give them. zh-CN: build 做出的包, 写成 export 的结果."""
+    serial, work = args.serial, pathlib.Path(args.work)
+    work.mkdir(parents=True, exist_ok=True)
+    local = work / PACK_NAME
+    shutil.copyfile(args.pack, local)
+    # A pack of an earlier run must not be applied instead (apply pushes only when the device has none).
+    adb(serial, 'shell', 'rm', '-f', '%s/%s' % (DEVICE_DIR, PACK_NAME))
+    r = subprocess.run([sys.executable, '-I', str(HERE / 'pack_inspect.py'), str(local)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    lines = r.stdout.splitlines()
+    report(r.returncode == 0 and lines and lines[-1].startswith('structure: PASS'), 'pack-inspect', lines[-1] if lines else 'no output')
+    with zipfile.ZipFile(local) as z:
+        m = json.loads(z.read('pack.json'))
+    plugins = m.get('plugins') or []
+    settings = m.get('settings') or {}
+    res = {
+        'bytes': local.stat().st_size, 'millis': 0, 'source': 'use', 'workingDirectory': None,
+        'embedded': sum(1 for p in plugins if p.get('apk')), 'manifestOnly': sum(1 for p in plugins if not p.get('apk')),
+        'plugins': [{'pkg': p['packageName'], 'versionCode': p['versionCode'], 'embedded': bool(p.get('apk'))} for p in plugins],
+        'categories': settings.get('categories', 0), 'pluginSettings': settings.get('plugins', 0),
+        'sealed': settings.get('sealed', False), 'passwordSlot': settings.get('passwordSlot', False),
+        'permissions': (m.get('permissions') or {}).get('entries', []),
+        'files': [{'path': f['path'], 'sha256': f['sha256'], 'size': f['sizeBytes']} for f in (m.get('files') or {}).get('entries', [])],
+    }
+    (work / 'export.json').write_text(json.dumps(res), encoding='utf-8')
+    info('pack %s: %d bytes, made by %s for %s; %d embedded, %d manifest-only, settings %s categories / %s plugins (sealed %s, password slot %s), %d permissions, %d files' % (
+        pathlib.Path(args.pack).name, res['bytes'], m['device']['model'], ', '.join(m['device']['abis']), res['embedded'], res['manifestOnly'],
+        res['categories'], res['pluginSettings'], res['sealed'], res['passwordSlot'], len(res['permissions']), len(res['files'])))
+    for p in res['plugins']:
+        if not p['embedded']:
+            v = version_code(serial, p['pkg'])
+            report(v == p['versionCode'], 'manifest-only-installed-%s' % short(p['pkg']), 'versionCode %s on the device, %s in the pack' % (v, p['versionCode']))
+
+
 def exported(args):
     path = pathlib.Path(args.work) / 'export.json'
     if not path.exists():
@@ -326,7 +365,8 @@ def cmd_fresh(args):
         elif pid == 'post_notifications' and level >= 33:
             adb(serial, 'shell', 'pm', 'grant', HOST, 'android.permission.POST_NOTIFICATIONS')
     adb(serial, 'shell', 'pm', 'grant', HOST, 'android.permission.WRITE_SECURE_SETTINGS')
-    adb(serial, 'shell', 'rm', '-rf', '%s/%s' % (res['workingDirectory'], FIXTURE))
+    if res.get('workingDirectory'):
+        adb(serial, 'shell', 'rm', '-rf', '%s/%s' % (res['workingDirectory'], FIXTURE))
 
 
 def cmd_conflicts(args):
@@ -365,6 +405,10 @@ def cmd_apply(args):
         report(False, 'apply-result', json.dumps(out)[:300] if out else 'no result file')
         return
     plan, result = out['plan'], out.get('result')
+    if not res.get('workingDirectory') and out.get('workingDirectory'):
+        # A pack of `use`: the working directory of the host, for cleanup. zh-CN: use 的包: 记下宿主的工作目录, 供 cleanup 使用.
+        res['workingDirectory'] = out['workingDirectory']
+        (work / 'export.json').write_text(json.dumps(res), encoding='utf-8')
     info('integrity check %.1f s, apply %.1f s, instrumentation %.1f s; settings ticked: %d categories, %d plugins' % (
         out['checkMillis'] / 1000, out.get('millis', 0) / 1000, elapsed, out['selected']['categories'], out['selected']['plugins']))
     info('plan: %s; installs %d, confirmations %d, settings %s, permissions %d, files %s' % (
@@ -551,7 +595,7 @@ def cmd_cleanup(args):
     (pathlib.Path(args.work) / 'password.txt').unlink(missing_ok=True)
     adb(serial, 'shell', 'run-as', HOST, 'rm', '-rf', OUT_DIR)
     work = pathlib.Path(args.work)
-    if (work / 'export.json').exists():
+    if (work / 'export.json').exists() and exported(args).get('workingDirectory'):
         adb(serial, 'shell', 'rm', '-rf', '%s/%s' % (exported(args)['workingDirectory'], FIXTURE))
     info('device directory, results and fixture removed')
 
@@ -560,7 +604,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('-s', '--serial', required=True)
     parser.add_argument('--work', required=True)
-    parser.add_argument('command', choices=['plugins', 'host', 'seed', 'export', 'fresh', 'conflicts', 'apply', 'again', 'all', 'cross', 'retired', 'cleanup'])
+    parser.add_argument('command', choices=['plugins', 'host', 'seed', 'export', 'use', 'fresh', 'conflicts', 'apply', 'again', 'all', 'cross', 'retired', 'cleanup'])
     parser.add_argument('--install')
     parser.add_argument('--index', default=str(DEFAULT_INDEX))
     parser.add_argument('--root', default=str(ROOT))
@@ -575,8 +619,9 @@ def main():
     parser.add_argument('--settings', choices=['all', 'default'], default='all')
     parser.add_argument('--password', action='store_true')
     parser.add_argument('--to')
+    parser.add_argument('--pack')
     args = parser.parse_args()
-    {'plugins': cmd_plugins, 'host': cmd_host, 'seed': cmd_seed, 'export': cmd_export, 'fresh': cmd_fresh, 'conflicts': cmd_conflicts,
+    {'plugins': cmd_plugins, 'host': cmd_host, 'seed': cmd_seed, 'export': cmd_export, 'use': cmd_use, 'fresh': cmd_fresh, 'conflicts': cmd_conflicts,
      'apply': cmd_apply, 'again': cmd_again, 'all': cmd_all, 'cross': cmd_cross, 'retired': cmd_retired, 'cleanup': cmd_cleanup}[args.command](args)
     print('%s: %s' % (args.command, 'PASS' if not failures else 'FAIL (%d)' % len(failures)))
     sys.exit(1 if failures else 0)

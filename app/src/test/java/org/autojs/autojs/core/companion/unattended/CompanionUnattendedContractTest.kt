@@ -73,6 +73,21 @@ class CompanionUnattendedContractTest {
         assertNull(r.categories)
         assertNull(r.filePolicy)
         assertNull(r.passwordFile)
+        assertNull(r.plugins)
+    }
+
+    @Test
+    fun applyChoosesPluginSettings() {
+        // Q38 B: a list of package names, or an empty string for none; absent keeps the default ticks.
+        val pinyin = "io.github.supermonster003.autojs6.plugin.pinyin4j"
+        val mcp = "io.github.supermonster003.autojs6.plugin.mcp.server"
+        assertEquals(listOf(pinyin, mcp), request("pack.aj6pack", "plugins" to "$pinyin, $mcp,$pinyin")!!.plugins)
+        assertEquals(emptyList<String>(), request("pack.aj6pack", "plugins" to "")!!.plugins)
+        assertEquals(emptyList<String>(), request("pack.aj6pack", "sections" to "settings", "categories" to "appearance", "plugins" to "")!!.plugins)
+        val json = SettingsJson.stringify(request("pack.aj6pack", "plugins" to mcp)!!.toJson())
+        assertTrue(json, json.contains("\"plugins\":[\"$mcp\"]"))
+        // The host lists what it adds to contract 1, so a client checks before it asks.
+        assertTrue(CompanionUnattendedContract.FEATURES.contains("plugins"))
     }
 
     @Test
@@ -108,6 +123,12 @@ class CompanionUnattendedContractTest {
             rejection("pack.aj6pack", "categories" to "Appearance") to "categories: not a category id",
             rejection("pack.aj6pack", "categories" to "a,,b") to "categories: empty item",
             rejection("pack.aj6pack", "sections" to "files", "categories" to "appearance") to "categories: the settings",
+            rejection("pack.aj6pack", "plugins" to "mcp server") to "plugins: not a package name",
+            rejection("pack.aj6pack", "plugins" to "pinyin4j") to "plugins: not a package name",
+            rejection("pack.aj6pack", "plugins" to "a.b,,c.d") to "plugins: empty item",
+            rejection("pack.aj6pack", "plugins" to ",") to "plugins: empty item",
+            rejection("pack.aj6pack", "plugins" to 1) to "plugins: not a string",
+            rejection("pack.aj6pack", "sections" to "files", "plugins" to "") to "plugins: the settings",
             rejection("pack.aj6pack", "filePolicy" to "replace") to "filePolicy",
             rejection("pack.aj6pack", "passwordFile" to "pack.aj6pack") to "passwordFile",
             rejection("pack.aj6pack", "passwordFile" to "../pw") to "passwordFile",

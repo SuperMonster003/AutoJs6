@@ -4,7 +4,7 @@
 
 - 源码路径相对 `app/src/main/java/org/autojs/autojs/`: provider 在 `external/companion/CompanionPackProvider.kt`; 执行器在 `core/companion/unattended/`: `CompanionUnattendedContract.kt` (常量, 结果码, 参数校验, JSON 写法), `CompanionUnattended.kt` (四个方法与任务运行), `CompanionUnattendedSteps.kt` (应用引擎各步骤的无界面实现), `CompanionUnattendedTasks.kt` (任务记录), `CompanionUnattendedReport.kt` (结果 JSON). 单测在 `app/src/test/java/org/autojs/autojs/core/companion/unattended/`.
 - 决策编号 (D / T / Q / R) 见 ROADMAP. 本文定稿 T13 (按 Q26 改为两条写入路线), T26, 以及派生决策 T32 - T35.
-- 版本规则: 契约版本 `contract` 为 1. v1 之内只增不改: 可以新增应答字段, 结果码与阶段名, 客户端忽略不认识的字段, 把不认识的结果码当作失败. 字段改名, 删除或含义改变时升到 v2.
+- 版本规则: 契约版本 `contract` 为 1. v1 之内只增不改: 可以新增应答字段, 结果码与阶段名, 客户端忽略不认识的字段, 把不认识的结果码当作失败. 字段改名, 删除或含义改变时升到 v2. 新增的 extra 由 `info` 的 `features` 声明 (T44): 旧宿主会以 `BAD_ARGUMENT` 拒绝不认识的 extra, 客户端用之前先查 `features`.
 
 ## 1. 入口与门控 (R2, T32)
 
@@ -79,16 +79,18 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 | `inboxUri` | 字符串 | 私有 inbox 的前缀 `content://<授权名>/inbox/`, 后接文件名即 `content write` 的地址 |
 | `inboxFiles` | 数组 | 两个 inbox 中已完整的文件 `{name, size, route}` (`route`: `write` 为私有 inbox, `push` 为外部 inbox), 按名称排序; 写入中的文件不列出 (第 4 节) |
 | `caller` | 对象 | `uid`: 调用方 uid (2000 或 0) |
+| `features` | 数组 | 本宿主在契约 1 之上新增的能力 (T44), 目前为 `["plugins"]`: `apply` 接受 extra `plugins` (附录 C Q38 B). 早于它的宿主没有这个字段; 客户端要用某项能力时先检查 (旧宿主要到 `apply` 时才拒绝不认识的 extra, 那时设备往往已被改动) |
 | `task` | 对象 / null | 正在运行的任务 `{id, state, phase}`, 没有为 null |
 
 ### 5.2 `apply`
 
-参数: `arg` 为 inbox 中伴生包的文件名 (必填). extras (都可省略, 只接受下列四个, 类型 `s`):
+参数: `arg` 为 inbox 中伴生包的文件名 (必填). extras (都可省略, 只接受下列五个, 类型 `s`):
 
 | extra | 值 | 省略时 |
 | --- | --- | --- |
 | `sections` | 逗号分隔的部分名: `settings`, `permissions`, `files` (插件不是可选部分: 插件由客户端经 adb 安装, 见 5.2.2) | 三部分都应用 |
-| `categories` | 逗号分隔的设置分类 id (`[a-z][a-z0-9_]{0,63}`, 例如 `appearance,developer`), 只在应用设置时有效; 只导入其中归档有且可以导入的分类, 其余列在 `settings.ignoredCategories`. 只筛设置分类: 归档中的插件设置按导入向导的默认勾选导入 (给了口令文件时另加能打开的), 与 `categories` 无关 (附录 C Q38) | 归档的默认勾选 (与设备内导入向导相同, 不含 `credentials`, `other`, `developer` 等默认不勾的分类); 给了口令文件时另加能打开的加密部分 (T34) |
+| `categories` | 逗号分隔的设置分类 id (`[a-z][a-z0-9_]{0,63}`, 例如 `appearance,developer`), 只在应用设置时有效; 只导入其中归档有且可以导入的分类, 其余列在 `settings.ignoredCategories`. 只筛设置分类, 插件设置由 `plugins` 选择 | 归档的默认勾选 (与设备内导入向导相同, 不含 `credentials`, `other`, `developer` 等默认不勾的分类); 给了口令文件时另加能打开的加密部分 (T34) |
+| `plugins` | 逗号分隔的插件包名 (完整包名, 每个至多 255 字符), 只在应用设置时有效 (否则 `BAD_ARGUMENT`); 空串表示不导入任何插件设置. 只导入其中归档有且可以勾选的插件设置 (加密的需要口令文件或本设备密钥能打开), 其余列在 `settings.ignoredPlugins`, 未列出的列在 `settings.leftOutPlugins`. 附录 C Q38 B; 宿主 `info` 的 `features` 含 `plugins` 时才接受 | 导入向导默认勾选的插件设置; 给了口令文件时另加能打开的加密插件设置 (T34) |
 | `filePolicy` | `skip` / `overwrite`: 工作目录中已有不同内容的同名文件时跳过还是覆盖 (覆盖的旧文件进回收站, R6) | 包内的 `files.policyHint`, 没有则 `skip` |
 | `passwordFile` | inbox 中口令文件的文件名 (不能与 `arg` 相同). 文件内容为 UTF-8 口令, 末尾的 CR / LF 会去掉, 至多 4096 字节. 给了口令文件即表示要导入加密部分: 口令能打开的, 以及本设备密钥能打开的 (在本机导出的包, 此时 `settings.password` 为 `unused`) | 不使用口令: 加密部分不导入, 需要口令的列在 `settings.locked` / `settings.lockedPlugins` (D9), 本设备密钥能打开的列在 `settings.leftOut` / `settings.leftOutPlugins` |
 
@@ -134,7 +136,7 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 | `code` | 字符串 / null | 结束时的结果码 (`OK`, `CANCELLED`, `INVALID_PACK`, `PASSWORD_WRONG`, `INTERRUPTED`, `INTERNAL_ERROR`), 运行中为 null |
 | `detail` | 字符串 / null | 结束原因的补充 (失败时的阶段或错误码名) |
 | `createdAt`, `updatedAt` | 整数 | 毫秒时间戳 |
-| `request` | 对象 | `pack`, `sections`, `categories`, `filePolicy`, `passwordFile` (只记是否给了口令文件, 布尔, 不记文件名与内容) |
+| `request` | 对象 | `pack`, `sections`, `categories`, `filePolicy`, `passwordFile` (只记是否给了口令文件, 布尔, 不记文件名与内容), `plugins` (`plugins` extra 的包名列表, 没给为 null) |
 | `progress` | 对象 | 引擎各部分的进度 `{<部分>: {phase, done, total}}` |
 | `result` | 对象 / null | 结束时的逐项结果 (第 7 节), `state` 为 `done` 或 `cancelled` 时有 |
 
@@ -149,7 +151,7 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 | `cancelled` | 引擎被取消 |
 | `plugins[]` | `packageName`, `action` / `reason` (计划, 见 pack-format-v1 第 7 节), `outcome` (`SKIPPED`, `NOT_INSTALLED`, `UNAVAILABLE`, `NOT_APPLICABLE`, `REJECTED`, `EXCLUDED`, `FAILED`, `CANCELLED`), `packVersionCode`, `installedVersionCode`, `ready`, `enabled`, `replacement` (已退役包名的替代包名) |
 | `permissions` | `state` (部分状态: `DONE`, `SKIPPED`, `NOT_IN_PACK`, `EXCLUDED`, `FAILED`, `CANCELLED`), `entries[] {id, before, after}`, `missing` (id 列表), `unsupported` (本设备没有的条目), `accessibility` (`NOT_WANTED` / `ALREADY_ON` / `TURNED_ON` / `NEEDS_USER`) |
-| `settings` | `state`; `categories` (导入的分类 id), `plugins` (导入了设置的插件包名), `locked` / `lockedPlugins` (需要口令而没有导入的), `ignoredCategories` (`categories` extra 里归档没有或不可选的 id), `leftOut` / `leftOutPlugins` (归档中有且可以导入, 但不在选择中: 默认不勾的分类, 不在 `categories` 中的分类, 没给口令文件时本设备密钥能打开的加密部分), `password` (`none` 没给口令文件 / `used` 口令打开了加密部分 / `unused` 给了口令文件但没有需要口令的部分, 例如本机导出的包由设备密钥打开), `imported` (导入结果的计数: `categories`, `written`, `restored`, `changed`, `skips`, `failedEffects`, `restartNeeded`, `languageChanged`, `credentialsLocked`, `backupFailed`, `deployments[] {kind, failure}`, `data[] {id, entries, added, failed}`, `plugins[] {packageName, written, skipped, failed}`), `undoAvailable` |
+| `settings` | `state`; `categories` (导入的分类 id), `plugins` (导入了设置的插件包名), `locked` / `lockedPlugins` (需要口令而没有导入的), `ignoredCategories` (`categories` extra 里归档没有或不可选的 id), `ignoredPlugins` (`plugins` extra 里归档没有或不可勾选的包名, 例如需要口令而没给口令文件; 没给 `plugins` 时为空), `leftOut` / `leftOutPlugins` (归档中有且可以导入, 但不在选择中: 默认不勾的分类, 不在 `categories` 中的分类, 没给口令文件时本设备密钥能打开的加密部分), `password` (`none` 没给口令文件 / `used` 口令打开了加密部分 / `unused` 给了口令文件但没有需要口令的部分, 例如本机导出的包由设备密钥打开), `imported` (导入结果的计数: `categories`, `written`, `restored`, `changed`, `skips`, `failedEffects`, `restartNeeded`, `languageChanged`, `credentialsLocked`, `backupFailed`, `deployments[] {kind, failure}`, `data[] {id, entries, added, failed}`, `plugins[] {packageName, written, skipped, failed}`), `undoAvailable` |
 | `files[]` | `path` (相对工作目录), `outcome` (`WRITTEN`, `OVERWRITTEN`, `UNCHANGED`, `SKIPPED`, `CONFLICT`, `REFUSED`, `EXCLUDED`, `FAILED`, `CANCELLED`), `failure` (`READ`, `WRITE`, `TRASH`, `ACCESS` 或 null), `trashed` (覆盖的旧文件已进回收站) |
 | `welcomeMarked` | 首次欢迎已标记为完成 |
 
@@ -161,7 +163,7 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 
 ## 9. 客户端流程 (供 P7.5 参考)
 
-1. `adb install` 宿主 (已有相同或更高版本时跳过) 与包内的插件; 按附录 G 预授权限.
+1. `adb install` 宿主 (已有相同或更高版本时跳过) 与包内的插件; 按附录 G 预授权限. 要用新增的 extra (如 `plugins`) 时, 装好宿主后先 `info` 查 `features`, 没有就在装插件与授权之前停下 (T44, 命令行 `--plugin-settings` 即如此).
 2. `info` (输出不是 `Result: Bundle[` 时重试, 见第 1 节): 确认 `contract` 为 1, 取 `inbox` / `inboxUri`, 有运行中的任务时等待或报 `BUSY`.
 3. 写入瘦身包 (T16) 与口令文件: `content` 工具有 `write` 时用私有 inbox (第 4 节的 `exec-in` + `head -c`, 连接保持到 `inboxFiles` 列出完整文件), 否则 `adb push` 到 `inbox`.
 4. `apply`, 拿到 `taskId`; 检查 `passwordFileDeleted`.
@@ -192,6 +194,6 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 
 ## 10. 测试
 
-- 单测: `CompanionUnattendedContractTest` (门控, 文件名, 私有 inbox 写入, apply 参数与默认值, wait, ASCII JSON, 结果码), `CompanionUnattendedTasksTest` (记录落盘, 保留 10 份, 中断改写), `CompanionUnattendedReportTest` (结果 JSON 的结构, 不含设置值).
-- 设备: `tools/companion/device_unattended_check.py` (`platform` = P6.1 三项, `deploy` / `verify` / `undo` = 全流程, `negative` = 结果码, `secrets` = R4 关键字检查), 设备端辅助脚本 `tools/companion/device/unattended_flow.js`. 证据见 `docs/companion/evidence/P6-2026-11-16.md`.
+- 单测: `CompanionUnattendedContractTest` (门控, 文件名, 私有 inbox 写入, apply 参数与默认值, wait, ASCII JSON, 结果码), `CompanionUnattendedTasksTest` (记录落盘, 保留 10 份, 中断改写), `CompanionUnattendedReportTest` (结果 JSON 的结构, 不含设置值), `CompanionUnattendedSelectionTest` (插件设置的选择: 默认勾选, 指定的插件, 空列表, 忽略的包名).
+- 设备: `tools/companion/device_unattended_check.py` (`platform` = P6.1 三项, `deploy` / `verify` / `undo` = 全流程, `negative` = 结果码, `secrets` = R4 关键字检查; `deploy --plugins` 检查 `features` 与按请求导入的插件设置, `negative` 含 `plugins` 的两项拒绝), 设备端辅助脚本 `tools/companion/device/unattended_flow.js`. 证据见 `docs/companion/evidence/P6-2026-11-16.md`.
 - 命令行部署的设备矩阵 (P8.1 / P8.2): `tools/companion/device_deploy_matrix.py` (`snapshot` / `deploy` / `check` / `secrets` / `reject` / `states` / `restore` / `diff`), 证据见 `docs/companion/evidence/P8-devices-2026-11-16.md`.

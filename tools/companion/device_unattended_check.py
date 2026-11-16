@@ -22,16 +22,20 @@ device/unattended_flow.js, run by AutoJs6 itself (RunIntentActivity).
         (c) both ways into the inbox (`content write`, `adb push`) where the device offers them: a small pack and a
         password file are written, `apply` reads them and deletes them. --a11y-restore puts the accessibility services
         back after the force-stop (it clears them).
-  deploy --host-apk APK [--fresh] [--password | --wrong-password] [--categories IDS] [--files skip|overwrite]
+  deploy --host-apk APK [--fresh] [--password | --wrong-password] [--categories IDS] [--plugins NAMES] [--files skip|overwrite]
         P6.3 - P6.5: installs the host and the plugins embedded in WORK/p3c-sample.aj6pack with adb (--fresh: emulators
         only, the host and those plugins are uninstalled first), grants the permissions of the pack as far as adb can,
         writes the slim pack (no APK, T16) and the password file into the inbox, `apply`, polls `status` and checks the
-        result. --wrong-password expects PASSWORD_WRONG and no change.
+        result. --wrong-password expects PASSWORD_WRONG and no change. --plugins (Q38 B) passes the plugins extra:
+        package names (short names get the plugin prefix) separated by commas, or an empty string for no plugin
+        settings; `info` must list the feature, and the task must import exactly the requested plugin settings that
+        can be ticked, the others ignored or left out.
   verify    the settings against WORK/digests-source.json (p3c_device_check.py compare), the plugin switches against
             WORK/source.json, the first welcome done, an operation for "Undo last import".
   undo      "Undo last import" (tools/settings/device_plugin_transfer_check.py undo), then no operation is left to undo.
   negative  P6.2 / P6.4: the codes of bad calls (BAD_ARGUMENT, NOT_FOUND, PASSWORD_FILE_MISSING, PASSWORD_EMPTY,
-            INVALID_PACK before and during the task, NO_TASK, UNKNOWN_METHOD, BUSY, cancel, INTERRUPTED).
+            INVALID_PACK before and during the task, NO_TASK, UNKNOWN_METHOD, BUSY, cancel, INTERRUPTED), and the
+            plugins extra of Q38 B (not a package name, without the settings section).
   secrets   R4: the password of WORK/password.txt is in none of: logcat since the deploy, the answers kept in WORK, the
             task records of the host.
   cleanup   removes what the checks left on the device (scripts, results, inbox files).
@@ -536,6 +540,12 @@ def cmd_deploy(args):
             extras.append(('passwordFile', 's', PASSWORD_NAME))
         if args.categories:
             extras.append(('categories', 's', args.categories))
+        requested = None
+        if args.plugins is not None:
+            # Q38 B: the host must say it takes the extra (T44) before a client asks for it.
+            report('plugins' in (answer.get('features') or []), 'info-features', 'features %s' % answer.get('features'))
+            requested = [PREFIX + n if n.count('.') < 3 else n for n in args.plugins.split(',') if n]
+            extras.append(('plugins', 's', ','.join(requested)))
         if args.files:
             extras.append(('filePolicy', 's', args.files))
     before = run_js(serial, work, 'states', packages=plugins) if args.wrong_password else None
@@ -589,6 +599,15 @@ def cmd_deploy(args):
     else:
         report(not sealed or 'credentials' in (st.get('locked') or []) + (st.get('leftOut') or []), 'sealed-left-out',
                'without a password the sealed parts are not imported: locked %s, left out %s (D9)' % (st.get('locked'), st.get('leftOut')))
+    if requested is not None:
+        got = st.get('plugins') or []
+        selectable = set(got) | set(st.get('leftOutPlugins') or [])
+        written = [x['packageName'] for x in imported.get('plugins') or []]
+        shown = lambda names: [n[len(PREFIX):] if n.startswith(PREFIX) else n for n in names]
+        report(set(got) == set(requested) & selectable and set(st.get('ignoredPlugins') or []) == set(requested) - set(got) and set(written) <= set(got),
+               'plugin-settings-as-requested', 'requested %d, imported %s, ignored %s, left out %d, plugin documents %d' % (
+                   len(requested), shown(got), shown(st.get('ignoredPlugins') or []),
+                   len(st.get('leftOutPlugins') or []), len(written)))
     info_line('left-out', 'categories %s, plugins %s' % (st.get('leftOut'), [n[len(PREFIX):] for n in st.get('leftOutPlugins') or []]))
     report(st.get('undoAvailable') is True, 'undo-available')
     files = result.get('files') or []
@@ -676,6 +695,8 @@ def cmd_negative(args):
     expect('apply-unknown-extra', call(serial, 'apply', 'x.aj6pack', [('section', 's', 'files')]), 'BAD_ARGUMENT')
     expect('apply-bad-policy', call(serial, 'apply', 'x.aj6pack', [('filePolicy', 's', 'replace')]), 'BAD_ARGUMENT')
     expect('apply-int-extra', call(serial, 'apply', 'x.aj6pack', [('sections', 'i', '1')]), 'BAD_ARGUMENT')
+    expect('apply-bad-plugins', call(serial, 'apply', 'x.aj6pack', [('plugins', 's', 'pinyin4j')]), 'BAD_ARGUMENT')
+    expect('apply-plugins-without-settings', call(serial, 'apply', 'x.aj6pack', [('sections', 's', 'files'), ('plugins', 's', '')]), 'BAD_ARGUMENT')
     expect('apply-missing-pack', call(serial, 'apply', 'p6-absent.aj6pack'), 'NOT_FOUND')
     expect('apply-missing-password-file', call(serial, 'apply', 'p6-absent.aj6pack', [('passwordFile', 's', 'p6-absent.txt')]), 'PASSWORD_FILE_MISSING')
     expect('unknown-method', call(serial, 'delete'), 'UNKNOWN_METHOD')
@@ -785,6 +806,7 @@ def main():
     g.add_argument('--password', action='store_true')
     g.add_argument('--wrong-password', action='store_true')
     s.add_argument('--categories')
+    s.add_argument('--plugins')
     s.add_argument('--files', choices=['skip', 'overwrite'])
     for name in ('verify', 'undo', 'negative', 'secrets', 'cleanup'):
         sub.add_parser(name)

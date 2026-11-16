@@ -108,7 +108,7 @@ class CompanionUnattendedReportTest {
         val details = CompanionUnattendedReport.SettingsDetails(
             categories = listOf("appearance", "credentials"), plugins = listOf(PINYIN), locked = emptyList(), lockedPlugins = listOf(ACE),
             ignored = listOf("unknown_one"), leftOut = listOf("developer"), leftOutPlugins = listOf(INSTALLER), password = PasswordUse.USED,
-            outcome = outcome(), undoAvailable = true,
+            outcome = outcome(), undoAvailable = true, ignoredPlugins = listOf("org.example.not.in.the.archive"),
         )
         val report = report(details)
         val text = CompanionUnattendedContract.json(report)
@@ -121,6 +121,7 @@ class CompanionUnattendedReportTest {
         assertEquals(listOf("unknown_one"), settings["ignoredCategories"])
         assertEquals(listOf("developer"), settings["leftOut"])
         assertEquals(listOf(INSTALLER), settings["leftOutPlugins"])
+        assertEquals(listOf("org.example.not.in.the.archive"), settings["ignoredPlugins"])
         val imported = settings["imported"] as Map<*, *>
         assertEquals(mapOf("DECLINED" to 2), imported["skips"])
         assertEquals(true, imported["backupFailed"])

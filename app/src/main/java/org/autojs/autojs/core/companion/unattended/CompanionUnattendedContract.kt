@@ -51,6 +51,28 @@ object CompanionUnattendedContract {
     const val EXTRA_FILE_POLICY = "filePolicy"
     const val EXTRA_PASSWORD_FILE = "passwordFile"
 
+    /**
+     * `apply`: the plugins whose settings to import, package names separated by commas; an empty string imports none
+     * (appendix C Q38 B). Added within contract 1: [FEATURE_PLUGINS] in `info` tells a client a host takes it.
+     * zh-CN: `apply`: 要导入设置的插件, 以逗号分隔的包名; 空串表示不导入插件设置 (附录 C Q38 B). 契约 1 之内新增: `info` 的
+     * [FEATURE_PLUGINS] 告诉客户端宿主接受它.
+     */
+    const val EXTRA_PLUGINS = "plugins"
+
+    /**
+     * The name of the [EXTRA_PLUGINS] extra in [FEATURES]. zh-CN: [FEATURES] 中表示接受 [EXTRA_PLUGINS] 的名称.
+     */
+    const val FEATURE_PLUGINS = "plugins"
+
+    /**
+     * What this host adds to contract 1, listed by `info` as `features` (T44): a client checks it before it asks for
+     * one, since an older host rejects an unknown extra with `BAD_ARGUMENT` only once the device was changed.
+     * zh-CN: 本宿主在契约 1 之上新增的能力, 由 `info` 的 `features` 列出 (T44): 客户端在使用前先检查, 因为旧宿主要到设备已被改动之后才以
+     * `BAD_ARGUMENT` 拒绝未知的 extra.
+     */
+    @JvmField
+    val FEATURES: List<String> = listOf(FEATURE_PLUGINS)
+
     /** `status`: how long to wait for the task to end, in milliseconds (long polling). zh-CN: `status` 等待任务结束的毫秒数 (长轮询). */
     const val EXTRA_WAIT = "wait"
 
@@ -70,6 +92,8 @@ object CompanionUnattendedContract {
     private val CATEGORY_ID = Regex("[a-z][a-z0-9_]{0,63}")
 
     private val TASK_ID = Regex("[a-z0-9-]{1,64}")
+
+    private val PACKAGE_NAME = Regex("""[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+""")
 
     /**
      * The codes of the answers and of the tasks; new codes may come in a later version of the contract, old ones keep
@@ -146,16 +170,19 @@ object CompanionUnattendedContract {
     /**
      * What `apply` asks for: the [pack] and the [passwordFile] are names in the inbox; [categories] null means the
      * selection of the import (plus the sealed parts a password opens, T15), [filePolicy] null the policy the pack
-     * suggests (D13).
+     * suggests (D13), [plugins] null the plugin settings the import ticks (plus the sealed ones a password opens), an
+     * empty list no plugin settings (Q38 B).
      * zh-CN: `apply` 的请求: [pack] 与 [passwordFile] 为 inbox 中的文件名; [categories] 为 null 时取导入的默认勾选 (另加口令打开的加密部分,
-     * T15), [filePolicy] 为 null 时取伴生包建议的策略 (D13).
+     * T15), [filePolicy] 为 null 时取伴生包建议的策略 (D13), [plugins] 为 null 时取导入默认勾选的插件设置 (另加口令打开的加密插件), 空列表表示
+     * 不导入插件设置 (Q38 B).
      */
-    data class ApplyRequest(
+    data class ApplyRequest @JvmOverloads constructor(
         val pack: String,
         val sections: Set<Section>,
         val categories: List<String>?,
         val filePolicy: FilePolicy?,
         val passwordFile: String?,
+        val plugins: List<String>? = null,
     ) {
         /** The request without anything secret, for the task record. zh-CN: 不含任何秘密的请求, 用于任务记录. */
         fun toJson(): Map<String, Any?> = linkedMapOf(
@@ -164,6 +191,7 @@ object CompanionUnattendedContract {
             "categories" to categories,
             "filePolicy" to filePolicy?.id,
             "passwordFile" to (passwordFile != null),
+            "plugins" to plugins,
         )
     }
 
@@ -218,15 +246,17 @@ object CompanionUnattendedContract {
 
     /**
      * Checks the argument and the extras of `apply` ([extras] holds the raw values of the bundle); every extra is a
-     * string, an unknown extra is rejected, so a typo never applies more than asked for.
+     * string, an unknown extra is rejected, so a typo never applies more than asked for. [EXTRA_PLUGINS] is the one
+     * extra whose empty value means something (no plugin settings, Q38 B).
      * zh-CN: 检查 `apply` 的参数与 extras ([extras] 为 Bundle 中的原始值); 每个 extra 都是字符串, 未知的 extra 被拒绝, 因此拼写错误不会导致应用超出请求的内容.
+     * 只有 [EXTRA_PLUGINS] 的空值有含义 (不导入插件设置, Q38 B).
      */
     @JvmStatic
     fun parseApply(arg: String?, extras: Map<String, Any?>): Parsed {
         fun bad(detail: String) = Parsed.Rejected(Rejection(Code.BAD_ARGUMENT, detail))
         if (arg.isNullOrEmpty()) return bad("arg: the file name of the pack in the inbox")
         if (!isFileName(arg)) return bad("arg: not a file name of the inbox")
-        val known = setOf(EXTRA_SECTIONS, EXTRA_CATEGORIES, EXTRA_FILE_POLICY, EXTRA_PASSWORD_FILE)
+        val known = setOf(EXTRA_SECTIONS, EXTRA_CATEGORIES, EXTRA_FILE_POLICY, EXTRA_PASSWORD_FILE, EXTRA_PLUGINS)
         extras.keys.firstOrNull { it !in known }?.let { return bad("$it: unknown extra") }
         extras.entries.firstOrNull { it.value !is String }?.let { return bad("${it.key}: not a string") }
         fun text(key: String): String? = extras[key] as String?
@@ -249,13 +279,24 @@ object CompanionUnattendedContract {
             }
         }
         if (categories != null && Section.SETTINGS !in sections) return bad("$EXTRA_CATEGORIES: the settings are not among the sections")
+        val plugins = when (val value = text(EXTRA_PLUGINS)) {
+            null -> null
+            "" -> emptyList()
+            else -> {
+                val names = value.split(',').map { it.trim() }
+                if (names.any { it.isEmpty() }) return bad("$EXTRA_PLUGINS: empty item")
+                names.firstOrNull { it.length > 255 || !PACKAGE_NAME.matches(it) }?.let { return bad("$EXTRA_PLUGINS: not a package name") }
+                names.distinct()
+            }
+        }
+        if (plugins != null && Section.SETTINGS !in sections) return bad("$EXTRA_PLUGINS: the settings are not among the sections")
         val policy = when (val value = text(EXTRA_FILE_POLICY)) {
             null -> null
             else -> FilePolicy.entries.firstOrNull { it.id == value } ?: return bad("$EXTRA_FILE_POLICY: skip or overwrite")
         }
         val password = text(EXTRA_PASSWORD_FILE)
         if (password != null && (!isFileName(password) || password == arg)) return bad("$EXTRA_PASSWORD_FILE: not another file name of the inbox")
-        return Parsed.Request(ApplyRequest(arg, sections, categories, policy, password))
+        return Parsed.Request(ApplyRequest(arg, sections, categories, policy, password, plugins))
     }
 
     /**
