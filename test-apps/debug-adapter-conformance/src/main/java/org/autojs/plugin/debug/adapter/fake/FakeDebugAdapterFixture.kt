@@ -68,6 +68,12 @@ object FakeDebugAdapterFixture {
     const val KEY_CALL_COUNT = "fakeCallCount"
     const val KEY_STATUS_CALLBACKS = "fakeStatusCallbacks"
 
+    /**
+     * `tunnelPeerAddress` of the last tunnel `open` frame the fixture received (Q137 A); empty when that frame had none,
+     * absent before the first one.
+     */
+    const val KEY_TUNNEL_PEER_ADDRESS = "fakeTunnelPeerAddress"
+
     fun contractVersion(scenario: FakeDebugAdapterScenario, newest: Int): Int =
         if (scenario == FakeDebugAdapterScenario.WRONG_CONTRACT_VERSION) newest + 1 else newest
 }

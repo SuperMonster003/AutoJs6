@@ -1604,6 +1604,9 @@ class DebugHostBroker(
             C.FEATURE_JUST_MY_CODE,
             C.FEATURE_TYPESCRIPT_SOURCE_MAPS,
             C.FEATURE_SOURCE_NAMES,
+            // Open frames of development connection tunnels carry the peer address (Q137 A, T179).
+            // zh-CN: 开发连接隧道的 open 帧携带对端地址 (Q137 A, T179).
+            C.FEATURE_TUNNEL_PEER_ADDRESS,
         )
 
         const val RHINO_LAUNCH_UNAVAILABLE = "Rhino target.launch is not available from this debug backend; attach to a running script instead"

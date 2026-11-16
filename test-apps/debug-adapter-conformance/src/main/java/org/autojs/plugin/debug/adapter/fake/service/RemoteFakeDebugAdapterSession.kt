@@ -52,6 +52,10 @@ internal class RemoteFakeDebugAdapterSession(
     @Volatile
     private var brokerInfo: Bundle? = null
 
+    // The address of the last tunnel open frame (Q137 A); "" when it had none. zh-CN: 最近一个隧道 open 帧的地址 (Q137 A); 没有时为 "".
+    @Volatile
+    private var tunnelPeerAddress: String? = null
+
     val isOpen: Boolean get() = open.get()
 
     private val sink = object : IDebugHostEventSink.Stub() {
@@ -87,6 +91,13 @@ internal class RemoteFakeDebugAdapterSession(
     override fun sendTunnelFrame(frame: Bundle?) {
         enforceOwner(ownerUid)
         val control = frame ?: return
+        if (control.getString(C.KEY_TUNNEL_FRAME_KIND) == C.TUNNEL_FRAME_OPEN) {
+            lane.execute {
+                tunnelPeerAddress = control.getString(C.KEY_TUNNEL_PEER_ADDRESS).orEmpty()
+                report()
+            }
+            return
+        }
         if (!control.containsKey(FakeDebugAdapterFixture.KEY_CALL_ID)) return
         val callId = control.getLong(FakeDebugAdapterFixture.KEY_CALL_ID)
         lane.execute { relay(callId, control) }
@@ -185,6 +196,7 @@ internal class RemoteFakeDebugAdapterSession(
             putString(FakeDebugAdapterFixture.KEY_EVENT_LOG_JSON, events.toJson())
             putInt(FakeDebugAdapterFixture.KEY_CALL_COUNT, calls.get())
             putInt(FakeDebugAdapterFixture.KEY_STATUS_CALLBACKS, statusCallbacks.get())
+            tunnelPeerAddress?.let { putString(FakeDebugAdapterFixture.KEY_TUNNEL_PEER_ADDRESS, it) }
         }
     }
 

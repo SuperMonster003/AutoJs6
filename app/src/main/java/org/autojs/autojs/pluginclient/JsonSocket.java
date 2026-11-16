@@ -609,6 +609,18 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
         return getPeerName();
     }
 
+    /**
+     * The IP address of the computer at the other end, for 3-Probe Debugger's Node.js relay (Q137 A); a loopback address
+     * when the connection came over adb forward.
+     * zh-CN: 对端电脑的 IP 地址, 供 3-Probe Debugger 的 Node.js 中继使用 (Q137 A); 经 adb forward 来的连接为回环地址.
+     */
+    @Nullable
+    @Override
+    public String dapPeerAddress() {
+        Socket socket = getSocket();
+        return socket == null ? null : DevDebugTunnels.addressText(socket.getInetAddress());
+    }
+
     private void writeEnvelope(String type, @Nullable JsonElement id, JsonObject data) {
         JsonObject json = new JsonObject();
         if (id != null) {

@@ -347,12 +347,14 @@ class DebugAdapterOwner private constructor(context: Context) {
         // zh-CN: 等待发给插件的隧道负载字符数, 对应插件的 24 MiB 积压上限 (T113).
         private const val MAX_TUNNEL_BACKLOG_CHARS = 24L * 1024 * 1024
 
-        private fun tunnelBundleOf(frame: DebugTunnelFrame) = Bundle().apply {
+        // Internal for the conformance test of the open frame (Q137 A). zh-CN: internal 供 open 帧的 conformance 测试使用 (Q137 A).
+        internal fun tunnelBundleOf(frame: DebugTunnelFrame) = Bundle().apply {
             putLong(C.KEY_TUNNEL_ID, frame.tunnelId)
             putString(C.KEY_TUNNEL_FRAME_KIND, frame.kind)
             frame.payload?.let { putString(C.KEY_TUNNEL_PAYLOAD, it) }
             if (frame.kind == C.TUNNEL_FRAME_MESSAGE) putBoolean(C.KEY_TUNNEL_MORE, frame.more)
             frame.clientName?.let { putString(C.KEY_TUNNEL_CLIENT_NAME, it) }
+            frame.peerAddress?.let { putString(C.KEY_TUNNEL_PEER_ADDRESS, it) }
         }
 
         private fun tunnelFrameOf(bundle: Bundle): DebugTunnelFrame? {

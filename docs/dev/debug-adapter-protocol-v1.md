@@ -33,6 +33,10 @@ source names (Q104 B, feature `source_names`) and Rhino child scripts of a Node.
 (Q99 B, feature `node_child_targets`) are optional JSON fields and one optional launch argument,
 announced by features. A plugin that finds a feature missing keeps the version 1 behaviour
 described next to it; a host never applies `nodeChildTargets` unless the launch asks for it.
+A later addition follows the same rule: the address of the development connection in tunnel
+`open` frames (Q137 A, T179: optional key `tunnelPeerAddress`, feature `tunnel_peer_address`). AIDL,
+transaction order and `contractVersion` stay unchanged; an old plugin ignores the extra key, and a
+new plugin on an older host sees no feature and no key.
 
 ## V1 Binder Surface
 
@@ -227,9 +231,24 @@ with `close`. A DAP message longer than `MAX_TUNNEL_FRAME_BYTES` is split into c
 | `KEY_TUNNEL_PAYLOAD` | `tunnelPayload` | String: DAP message JSON or a part of it |
 | `KEY_TUNNEL_MORE` | `tunnelMore` | Boolean: the message continues in the next frame; default false |
 | `KEY_TUNNEL_CLIENT_NAME` | `tunnelClientName` | String, open frames: development connection client name |
+| `KEY_TUNNEL_PEER_ADDRESS` | `tunnelPeerAddress` | String, open frames: IP address of the development connection's other end, when known (Q137 A) |
 | `TUNNEL_FRAME_OPEN` | `open` | Host -> plugin: a tunnel opened |
 | `TUNNEL_FRAME_MESSAGE` | `message` | Either direction: DAP message bytes |
 | `TUNNEL_FRAME_CLOSE` | `close` | Either direction: the tunnel ends; may carry `errorCode` / `errorMessage` |
+
+`tunnelPeerAddress` (Q137 A, T179, feature `tunnel_peer_address`) is the address the host sees
+for the computer at the other end of the development connection: the textual form of
+`InetAddress.getHostAddress()` without port or brackets, an IPv4-mapped IPv6 address in its IPv4
+form (an IPv6 address may carry a `%scope`). The host leaves it out when it does not know the
+address. It lets the plugin admit the computer of a tunnel session at its Node.js relay as it
+admits the address of a DAP session that passed pairing (the computer runs the DAP session in
+the tunnel and connects to the relay itself); the host already authenticated the connection, so
+the plugin needs no pairing for it. A loopback address (`127.0.0.0/8`, `::1`) means the
+connection came over `adb forward` (or from the phone itself): the computer reaches the relay
+the same way, through its own `adb forward` of the relay port, so the plugin does not record a
+loopback address as a local network address and applies its usual loopback rule. The address
+says where the connection came from; it is not a credential, and a plugin in token mode keeps
+asking for the token at the relay.
 
 ### Broker info (`getBrokerInfo`)
 
@@ -272,6 +291,7 @@ A feature is usable only when both `debugBrokerFeatures` and `debugAdapterFeatur
 | `FEATURE_NODE_LAUNCH` | `node_launch` | `target.launch` with engine `node` (roadmap T59) |
 | `FEATURE_SOURCE_NAMES` | `source_names` | `sourceName` on source objects and in `source` arguments (Q104 B) |
 | `FEATURE_NODE_CHILD_TARGETS` | `node_child_targets` | `nodeChildTargets` on a Node.js launch (Q99 B) |
+| `FEATURE_TUNNEL_PEER_ADDRESS` | `tunnel_peer_address` | Tunnel `open` frames carry `tunnelPeerAddress` when the host knows it (Q137 A); announced by the host only, the plugin need not list it |
 | `FEATURE_DATA_BREAKPOINTS` | `data_breakpoints` | Reserved slot; no version 1 host announces it |
 
 ### Engines and protocols
@@ -843,7 +863,11 @@ Tunnel frames travel as `{"type": "dap", "data": {"kind": "open" | "message" | "
 
 - `open` (editor -> host): starts the tunnel of this connection, that is one DAP session of the
   plugin. `clientName` is optional (default: the name from the connection's `hello`) and is cut
-  to `MAX_CLIENT_NAME_BYTES` of UTF-8. A connection carries at most one tunnel: a second `open`
+  to `MAX_CLIENT_NAME_BYTES` of UTF-8. The host adds the address of the connection's other end
+  as `tunnelPeerAddress` to the `open` frame it hands to the plugin (Q137 A); the editor does not
+  send it. In server mode (the computer connected to the phone) that is the computer's address;
+  in client mode (the phone connected to the computer) it is the address the phone dialled; over
+  `adb forward` it is a loopback address. A connection carries at most one tunnel: a second `open`
   closes the previous session in the plugin and starts a new one. A frame before the handshake
   is answered with `close` and `handshake_required`; an `open` while the listener does not run
   with `close` and `not_running` (start it with `debug.start` first, or rely on the automatic

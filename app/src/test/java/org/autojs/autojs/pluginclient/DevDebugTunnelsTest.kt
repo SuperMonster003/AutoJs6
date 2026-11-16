@@ -8,6 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.Inet6Address
+import java.net.InetAddress
 
 /**
  * The development connection tunnels of 3-Probe Debugger (ROADMAP P2.4, T105): forwarding in both directions, the parts
@@ -26,13 +28,15 @@ class DevDebugTunnelsTest {
         }
     }
 
-    private class FakePeer(private val name: String? = "VS Code") : DevDebugTunnels.Peer {
+    private class FakePeer(private val name: String? = "VS Code", private val address: () -> String? = { null }) : DevDebugTunnels.Peer {
         val frames = mutableListOf<DevDapFrame>()
         override fun writeDapFrame(frame: DevDapFrame) {
             frames += frame
         }
 
         override fun dapPeerName() = name
+
+        override fun dapPeerAddress() = address()
     }
 
     private val plugin = FakePlugin()
@@ -52,6 +56,38 @@ class DevDebugTunnelsTest {
         assertEquals(DebugAdapterContract.MAX_CLIENT_NAME_BYTES, DevDebugTunnels.MAX_CLIENT_NAME_BYTES)
         // Q103 (A): a part, carried as UTF-16 in a Bundle, stays far below one Binder transaction.
         assertTrue(DevDebugTunnels.PART_BYTES * 2 <= DebugAdapterContract.MAX_TUNNEL_FRAME_BYTES / 2)
+    }
+
+    @Test
+    fun anOpenCarriesTheAddressOfTheComputer() {
+        // Q137 A (T179): the plugin admits this computer at its Node.js relay; a loopback address is adb forward.
+        // zh-CN: Q137 A (T179): 插件据此在 Node.js 中继放行这台电脑; 回环地址表示 adb forward.
+        listening()
+        open(FakePeer(address = { "192.168.3.222" }))
+        open(FakePeer(address = { "127.0.0.1" }))
+        open(FakePeer())
+        open(FakePeer(address = { "" }))
+        open(FakePeer(address = { throw IllegalStateException("closed") }))
+        open(FakePeer(address = { "f".repeat(DevDebugTunnels.MAX_PEER_ADDRESS_CHARS + 1) }))
+        assertEquals(listOf("192.168.3.222", "127.0.0.1", null, null, null, null), plugin.frames.map { it.peerAddress })
+        assertTrue(plugin.frames.all { it.kind == KIND_OPEN })
+        // Only open frames carry it. zh-CN: 只有 open 帧携带它.
+        val peer = FakePeer(address = { "10.0.0.2" })
+        open(peer)
+        message(peer, "{}")
+        assertEquals("10.0.0.2", plugin.frames[plugin.frames.size - 2].peerAddress)
+        assertEquals(null, plugin.frames.last().peerAddress)
+    }
+
+    @Test
+    fun addressesAreTheirHostTextWithMappedIpv4InIpv4Form() {
+        assertEquals(null, DevDebugTunnels.addressText(null))
+        assertEquals("192.168.3.222", DevDebugTunnels.addressText(InetAddress.getByName("192.168.3.222")))
+        val mapped = ByteArray(16).also { it[10] = -1; it[11] = -1; it[12] = 10; it[13] = 0; it[14] = 0; it[15] = 7 }
+        assertEquals("10.0.0.7", DevDebugTunnels.addressText(Inet6Address.getByAddress(null, mapped, null as java.net.NetworkInterface?)))
+        assertEquals("127.0.0.1", DevDebugTunnels.addressText(InetAddress.getByName("127.0.0.1")))
+        assertEquals("fe80:0:0:0:0:0:0:1", DevDebugTunnels.addressText(InetAddress.getByName("fe80::1")))
+        assertEquals(DebugAdapterContract.KEY_TUNNEL_PEER_ADDRESS, "tunnelPeerAddress")
     }
 
     @Test

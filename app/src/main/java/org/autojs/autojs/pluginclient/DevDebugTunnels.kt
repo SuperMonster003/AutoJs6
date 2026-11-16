@@ -1,5 +1,7 @@
 package org.autojs.autojs.pluginclient
 
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -17,6 +19,8 @@ data class DebugTunnelFrame(
     val clientName: String? = null,
     val errorCode: String? = null,
     val errorMessage: String? = null,
+    /** Open frames: the IP address of the other end of the development connection (Q137 A). zh-CN: open 帧: 开发连接对端的 IP 地址 (Q137 A). */
+    val peerAddress: String? = null,
 )
 
 /**
@@ -69,6 +73,13 @@ class DevDebugTunnels(
 
         /** The name the connection gave in its hello, for the plugin's client name. zh-CN: 连接在 hello 中给出的名称. */
         fun dapPeerName(): String? = null
+
+        /**
+         * The IP address of the other end of the connection ([addressText]), for the plugin to admit the same computer at
+         * its Node.js relay (Q137 A); null when unknown. zh-CN: 连接对端的 IP 地址 ([addressText]), 供插件在 Node.js 中继放行同一台电脑
+         * (Q137 A); 未知时为 null.
+         */
+        fun dapPeerAddress(): String? = null
     }
 
     private class Tunnel(val id: Long, val peer: Peer) {
@@ -121,7 +132,9 @@ class DevDebugTunnels(
         byPeer[peer] = tunnel
         byId[tunnel.id] = tunnel
         val name = clientName?.takeIf { it.isNotEmpty() }?.let { splitUtf8(it, MAX_CLIENT_NAME_BYTES).first() }
-        plugin.send(DebugTunnelFrame(tunnel.id, KIND_OPEN, clientName = name))
+        // The address of the computer goes with the open frame (Q137 A, T179). zh-CN: 电脑的地址随 open 帧发出 (Q137 A, T179).
+        val address = runCatching { peer.dapPeerAddress() }.getOrNull()?.takeIf { it.isNotEmpty() && it.length <= MAX_PEER_ADDRESS_CHARS }
+        plugin.send(DebugTunnelFrame(tunnel.id, KIND_OPEN, clientName = name, peerAddress = address))
     }
 
     /** A tunnel frame from the plugin (a binder thread, in order). zh-CN: 来自插件的隧道帧 (binder 线程, 按序). */
@@ -233,6 +246,25 @@ class DevDebugTunnels(
 
         /** The largest DAP message in either direction, as in the plugin (T113). zh-CN: 任一方向最大的 DAP 消息, 与插件一致. */
         const val MAX_MESSAGE_BYTES = 16L * 1024 * 1024
+
+        /** The longest peer address sent (an IPv6 address with a scope). zh-CN: 发出的对端地址的最大长度 (带作用域的 IPv6 地址). */
+        const val MAX_PEER_ADDRESS_CHARS = 128
+
+        /**
+         * The text of [address] for `tunnelPeerAddress` (Q137 A): `InetAddress.getHostAddress()`, an IPv4-mapped IPv6
+         * address in its IPv4 form; null for null. zh-CN: [address] 用于 `tunnelPeerAddress` 的文本 (Q137 A): `InetAddress.getHostAddress()`,
+         * IPv4 映射的 IPv6 地址写成 IPv4 形式; null 时为 null.
+         */
+        @JvmStatic
+        fun addressText(address: InetAddress?): String? {
+            if (address == null) return null
+            if (address is Inet6Address) {
+                val bytes = address.address
+                val mapped = (0 until 10).all { bytes[it].toInt() == 0 } && bytes[10].toInt() == -1 && bytes[11].toInt() == -1
+                if (mapped) return InetAddress.getByAddress(bytes.copyOfRange(12, 16)).hostAddress
+            }
+            return address.hostAddress
+        }
 
         const val MESSAGE_NOT_RUNNING = "the debug service of 3-Probe Debugger is not running; start it with the debug.start request or the switch in the AutoJs6 drawer"
         const val MESSAGE_STOPPED = "the debug service of 3-Probe Debugger stopped"

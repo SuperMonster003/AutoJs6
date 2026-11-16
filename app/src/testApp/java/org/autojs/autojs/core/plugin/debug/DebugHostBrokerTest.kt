@@ -689,6 +689,13 @@ class DebugHostBrokerTest {
     }
 
     @Test
+    fun theBrokerAnnouncesTheAddressOfTunnelPeers() {
+        // Q137 A (T179): open frames carry tunnelPeerAddress. zh-CN: open 帧携带 tunnelPeerAddress.
+        assertTrue(C.FEATURE_TUNNEL_PEER_ADDRESS in broker().broker.info().features)
+        assertEquals("tunnelPeerAddress", C.KEY_TUNNEL_PEER_ADDRESS)
+    }
+
+    @Test
     fun longOutputIsSplit() {
         val client = broker()
         client.subscribe()

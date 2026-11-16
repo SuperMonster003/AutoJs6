@@ -231,6 +231,14 @@ object DebugAdapterContract {
     /** String: client name of the development connection, open frames only, at most [MAX_CLIENT_NAME_BYTES]. */
     const val KEY_TUNNEL_CLIENT_NAME = "tunnelClientName"
 
+    /**
+     * String: IP address of the other end of the development connection that opened the tunnel, open frames only, when the
+     * host knows it (feature [FEATURE_TUNNEL_PEER_ADDRESS]; appended in version 1, Q137 A, T179). Textual form of
+     * `InetAddress.getHostAddress()` without port or brackets, an IPv4-mapped IPv6 address in IPv4 form. A loopback address
+     * means the connection came over `adb forward` (or from the phone itself), not from the local network.
+     */
+    const val KEY_TUNNEL_PEER_ADDRESS = "tunnelPeerAddress"
+
     /** Host -> plugin: a development connection opened a DAP tunnel; it is already authenticated by the host. */
     const val TUNNEL_FRAME_OPEN = "open"
 
@@ -303,6 +311,9 @@ object DebugAdapterContract {
     /** Rhino child scripts of a Node.js launch with `nodeChildTargets` name the Node.js target as parent (Q99 B). */
     const val FEATURE_NODE_CHILD_TARGETS = "node_child_targets"
 
+    /** Open frames of development connection tunnels carry [KEY_TUNNEL_PEER_ADDRESS] when the host knows it (Q137 A). */
+    const val FEATURE_TUNNEL_PEER_ADDRESS = "tunnel_peer_address"
+
     /** Reserved slot (roadmap P10, Q34): no version 1 host announces it. */
     const val FEATURE_DATA_BREAKPOINTS = "data_breakpoints"
 
@@ -323,6 +334,7 @@ object DebugAdapterContract {
         FEATURE_NODE_LAUNCH,
         FEATURE_SOURCE_NAMES,
         FEATURE_NODE_CHILD_TARGETS,
+        FEATURE_TUNNEL_PEER_ADDRESS,
         FEATURE_DATA_BREAKPOINTS,
     )
 

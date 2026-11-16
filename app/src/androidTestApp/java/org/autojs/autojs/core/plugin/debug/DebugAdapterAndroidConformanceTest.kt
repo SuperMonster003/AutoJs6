@@ -11,9 +11,11 @@ import android.os.Bundle
 import android.os.IBinder
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import org.autojs.autojs.app.tool.DebugAdapterOwner
 import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.ServiceBindingLease
+import org.autojs.autojs.pluginclient.DebugTunnelFrame
 import org.autojs.plugin.debug.adapter.api.DebugAdapterActions
 import org.autojs.plugin.debug.adapter.api.IDebugAdapterPlugin
 import org.autojs.plugin.debug.adapter.api.IDebugAdapterSession
@@ -91,6 +93,16 @@ class DebugAdapterAndroidConformanceTest {
         val features = raw.getStringArray(KEY_FAKE_BROKER_FEATURES).orEmpty().toSet()
         assertTrue("the broker must announce source_names", C.FEATURE_SOURCE_NAMES in features)
         assertEquals("node_child_targets goes with node_launch", C.FEATURE_NODE_LAUNCH in features, C.FEATURE_NODE_CHILD_TARGETS in features)
+        // Q137 A (T179): tunnel open frames carry the address of the development connection; the plugin reads the key.
+        // zh-CN: Q137 A (T179): 隧道 open 帧携带开发连接的地址; 插件读取该键.
+        assertTrue("the broker must announce tunnel_peer_address", C.FEATURE_TUNNEL_PEER_ADDRESS in features)
+        for (address in listOf("192.0.2.7", null)) {
+            val open = DebugAdapterOwner.tunnelBundleOf(DebugTunnelFrame(TUNNEL_ID, C.TUNNEL_FRAME_OPEN, clientName = "conformance", peerAddress = address))
+            runBlocking { harness.controller.sendTunnelFrame(open) }
+            harness.awaitCondition(CALL_TIMEOUT_MILLIS, "tunnelPeerAddress ${address ?: "absent"} read by the fixture") {
+                harness.rawStatus().getString(KEY_FAKE_TUNNEL_PEER_ADDRESS) == address.orEmpty()
+            }
+        }
 
         val script = File(dir, "roundtrip.js").apply {
             writeText(
@@ -478,6 +490,8 @@ class DebugAdapterAndroidConformanceTest {
         const val KEY_FAKE_BROKER_CONTRACT_VERSION = "fakeBrokerContractVersion"
         const val KEY_FAKE_BROKER_METHOD_COUNT = "fakeBrokerMethodCount"
         const val KEY_FAKE_BROKER_FEATURES = "fakeBrokerFeatures"
+        const val KEY_FAKE_TUNNEL_PEER_ADDRESS = "fakeTunnelPeerAddress"
+        const val TUNNEL_ID = 7L
         const val KEY_FAKE_EVENT_LOG_JSON = "fakeEventLogJson"
 
         const val BIND_TIMEOUT_MILLIS = 10_000L
