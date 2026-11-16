@@ -24,8 +24,10 @@ class TinyHttpServer : Closeable {
     }
 
     /**
-     * [cutAfter] closes the connection after that many body bytes; [pauseMillis] waits after each 16 KiB chunk.
-     * zh-CN: [cutAfter] 在发送这么多正文字节后断开连接; [pauseMillis] 在每个 16 KiB 块之后等待.
+     * [cutAfter] closes the connection after that many body bytes; [pauseMillis] waits after each 16 KiB chunk;
+     * [withoutLength] sends no Content-Length, so the body ends when the connection closes.
+     * zh-CN: [cutAfter] 在发送这么多正文字节后断开连接; [pauseMillis] 在每个 16 KiB 块之后等待; [withoutLength] 不发送 Content-Length,
+     * 正文在连接关闭时结束.
      */
     class Response(
         val status: Int,
@@ -33,6 +35,7 @@ class TinyHttpServer : Closeable {
         val headers: Map<String, String> = emptyMap(),
         val cutAfter: Int? = null,
         val pauseMillis: Long = 0L,
+        val withoutLength: Boolean = false,
     )
 
     /** [seq] counts requests in the order they arrived. zh-CN: [seq] 按到达顺序为请求计数. */
@@ -103,7 +106,7 @@ class TinyHttpServer : Closeable {
         val out = s.getOutputStream()
         val head = StringBuilder("HTTP/1.1 ${response.status} ${reason(response.status)}\r\n")
         val bodyAllowed = request.method != "HEAD" && response.status != 304 && response.status != 204
-        head.append("Content-Length: ${if (bodyAllowed) response.body.size else 0}\r\n")
+        if (!response.withoutLength) head.append("Content-Length: ${if (bodyAllowed) response.body.size else 0}\r\n")
         head.append("Connection: close\r\n")
         response.headers.forEach { (name, value) -> head.append("$name: $value\r\n") }
         head.append("\r\n")

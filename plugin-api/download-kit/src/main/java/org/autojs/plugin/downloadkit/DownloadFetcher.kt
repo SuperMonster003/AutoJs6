@@ -32,7 +32,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   `Content-Range` starts at N with the expected total and its validator is the stored one (release assets on GitHub
  *   ignore `If-Range`); a 200 starts over, a 416 drops the `.part`. A file without SHA-256 and validators is not
  *   resumed. A resumed file that fails its size or SHA-256 check is deleted and downloaded whole once more, only once.
- *   The finished file appears by an atomic rename.
+ *   The finished file appears by an atomic rename. No byte past the expected size is read: a whole response declaring
+ *   more is refused before its body, a body running past it is cut there and fails its size check (P12).
  * - Failures retry automatically after [retryDelaysMillis] (2 s, 5 s), each retry continuing the `.part` (T4).
  * - Mirrors (T19): when the retries of one URL are used up, or it fails in a way a retry cannot fix, the next URL of the
  *   request takes over. The `.part` stays: with a known SHA-256 it continues on the next mirror with `Range` but without
@@ -44,7 +45,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * zh-CN: 把文件下载进 [DownloadStore] (plugin-center T3, T4, T5, D12, D13, T18, T19). 已知 SHA-256 的文件先查仓库: 哈希等于键的已完成文件直接复用, 不发任何请求
  * ("校验中", D12); 没有 SHA-256 的文件仅在条件请求得到 304 时复用 (D13), 没有验证头时重新下载. 下载写入 `.part`, 以 `Range: bytes=N-` 与 `If-Range` 续传:
  * 206 仅在 `Content-Range` 起点为 N, 总长相符且验证头与保存的相同时追加 (GitHub 的发布资产忽略 `If-Range`); 200 从头开始, 416 丢弃 `.part`. 既无 SHA-256 也无
- * 验证头的文件不续传. 续传得到的文件大小或 SHA-256 不符时删除并整包重下一次, 且只一次. 已完成的文件经原子改名出现. 失败后按 [retryDelaysMillis] (2 s, 5 s)
+ * 验证头的文件不续传. 续传得到的文件大小或 SHA-256 不符时删除并整包重下一次, 且只一次. 已完成的文件经原子改名出现. 不读取超过预期大小的字节:
+ * 声明更多字节的完整应答在读取正文之前被拒绝, 超出预期大小的正文在该处截断并通不过大小检查 (P12). 失败后按 [retryDelaysMillis] (2 s, 5 s)
  * 自动重试, 每次重试都续传 `.part` (T4). 镜像 (T19): 一个 URL 的重试用尽或失败无法靠重试解决时, 由请求中的下一个 URL 接手. `.part` 保留: 已知 SHA-256 时在下一个
  * 镜像上带 `Range` 续传, 不带 `If-Range` 也不比较验证头 (它们属于另一台服务器), 由最终 SHA-256 判定; 没有 SHA-256 时从头开始. 最后一个镜像的失败列出每个镜像的
  * 原因. 同一个键同时只有一个下载: 对同一个键的并发请求共享同一个任务及其进度, 只有全部调用方都取消或离开时任务才停止 (T5).
@@ -435,6 +437,17 @@ class DownloadFetcher @JvmOverloads constructor(
                             total = range!!.total ?: expectedTotal ?: -1L
                         }
                         code in 200..299 && code != HttpURLConnection.HTTP_PARTIAL -> {
+                            val declared = conn.contentLengthLong
+                            if (expectedSize != null && declared > expectedSize) {
+                                // No byte past the expected size is read (P12): a whole response declaring more is another
+                                // file, refused before its body; the bytes on disk stay as they are.
+                                // zh-CN: 不读取超过预期大小的字节 (P12): 声明更多字节的完整应答是另一个文件, 在读取正文之前拒绝, 磁盘上的字节保持不变.
+                                facts.total = declared
+                                return AttemptResult.Failed(
+                                    facts.failure(DownloadFailureKind.SIZE_MISMATCH, "Content-Length $declared instead of $expectedSize", retryable = false)
+                                        .copy(expectedSize = expectedSize, actualSize = declared)
+                                )
+                            }
                             if (file.isFile) store.discardFile(key)
                             if (offset > 0) log("$logName ${key.take(12)}: the server sent the whole file ($code), starting over.")
                             offset = 0L
@@ -449,6 +462,7 @@ class DownloadFetcher @JvmOverloads constructor(
                     val digest = MessageDigest.getInstance("SHA-256")
                     if (append) DownloadStore.digestInto(digest, part, offset, flight::isAbandoned)
                     flight.emit(Event.Progress(offset, total))
+                    var overrun = false
                     conn.inputStream.use { input ->
                         FileOutputStream(part, append).use { out ->
                             val buffer = ByteArray(COPY_BUFFER_BYTES)
@@ -460,6 +474,13 @@ class DownloadFetcher @JvmOverloads constructor(
                                 out.write(buffer, 0, read)
                                 digest.update(buffer, 0, read)
                                 facts.downloaded += read
+                                if (expectedSize != null && facts.downloaded > expectedSize) {
+                                    // A body running past the expected size (e.g. one without Content-Length) is not read to its
+                                    // end (P12); the size check below rejects the file.
+                                    // zh-CN: 超出预期大小的正文 (例如没有 Content-Length 的) 不读到末尾 (P12); 下面的大小检查拒绝该文件.
+                                    overrun = true
+                                    break
+                                }
                                 val now = System.currentTimeMillis()
                                 if ((total > 0 && now - lastReport > PROGRESS_INTERVAL_MILLIS) || (total <= 0 && now - lastReport > PROGRESS_INTERVAL_UNKNOWN_MILLIS)) {
                                     flight.emit(Event.Progress(facts.downloaded, total))
@@ -469,7 +490,7 @@ class DownloadFetcher @JvmOverloads constructor(
                             out.flush()
                         }
                     }
-                    if (total > 0 && facts.downloaded < total) {
+                    if (!overrun && total > 0 && facts.downloaded < total) {
                         throw EOFException("connection closed after ${facts.downloaded} of $total bytes")
                     }
                     flight.emit(Event.Progress(facts.downloaded, total))
