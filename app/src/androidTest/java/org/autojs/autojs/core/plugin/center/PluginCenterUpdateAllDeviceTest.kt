@@ -15,10 +15,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.autojs.autojs.core.plugin.center.update.PluginUpdateAllDialog
+import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs6.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -52,6 +55,17 @@ class PluginCenterUpdateAllDeviceTest {
         fixture.awaitCounts(0)
     }
 
+    // The "check for updates" switch of the test plugins is a stored setting: an apply() still pending when the
+    // instrumentation process ends is lost, which left alpha switched off for the next run of the class (P8.5, appendix B).
+    // Each test starts and ends with the switches of the fixture removed, written at once.
+    // zh-CN: 测试插件的 "检查更新" 开关是已保存的设置: 仪器进程结束时尚未落盘的 apply() 会丢失, 曾使 alpha 在下一次运行整类时保持关闭
+    // (P8.5, 附录 B). 每个用例开始与结束时都同步删除测试插件的开关.
+    @Before
+    @After
+    fun removeTheUpdateChecksOfTheFixture() {
+        rows().forEach { PluginCenterKeys.UPDATE_CHECK.key(it.packageName).remove(commit = true) }
+    }
+
     @Test
     fun aSearchDoesNotChangeTheCountButASwitchedOffUpdateCheckDoes() {
         val packageName = PREFIX + "alpha"
@@ -67,7 +81,7 @@ class PluginCenterUpdateAllDeviceTest {
                 fixture.awaitCounts(2)
             }
         } finally {
-            PluginUpdateCheckStore.setEnabled(packageName, true)
+            PluginCenterKeys.UPDATE_CHECK.key(packageName).remove(commit = true)
         }
     }
 
