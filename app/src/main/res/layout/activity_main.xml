@@ -47,6 +47,15 @@
             android:clipToPadding="false"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
+        <!--
+            Not anchored to the pager: the button dodges snackbars (dodgeInsetEdges of FloatingActionButton.Behavior),
+            and an anchored view that dodges is moved back to its anchor and up again in every pre-draw of
+            CoordinatorLayout, so the home screen kept drawing frames while a snackbar such as the welcome was shown.
+            The pager always reaches the bottom of the layout, so the gravity and margins give the same position.
+            zh-CN: 不锚定在分页上: 按钮会躲避提示条 (FloatingActionButton.Behavior 的 dodgeInsetEdges), 而锚定且躲避的视图
+            在 CoordinatorLayout 每次 pre-draw 中都会被移回锚点再上移, 使主页在显示提示条 (如欢迎提示) 期间持续出帧.
+            分页总是延伸到布局底部, 因此按 gravity 与外边距放置的位置不变.
+        -->
         <org.autojs.autojs.theme.widget.ThemeColorFloatingActionButton
             android:id="@+id/fab"
             android:layout_width="wrap_content"
@@ -54,8 +63,6 @@
             android:layout_gravity="end|bottom"
             android:layout_margin="16dp"
             android:src="@drawable/ic_add_white_48dp"
-            app:layout_anchor="@id/viewpager"
-            app:layout_anchorGravity="bottom|end"
             app:layout_behavior="org.autojs.autojs.ui.widget.ScrollAwareFABBehavior"
             android:alpha="0.9" />
 
