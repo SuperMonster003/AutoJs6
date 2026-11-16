@@ -3,19 +3,27 @@ package org.autojs.autojs.core.accessibility.codegen.store
 import org.autojs.autojs.core.accessibility.codegen.model.ModelManifest
 import org.autojs.autojs.core.accessibility.codegen.model.ModelMetricSummary
 import org.autojs.autojs.core.accessibility.codegen.model.ModelMetrics
-import org.autojs.autojs.ui.edit.editor.ace.font.FontDownloadConnection
 import org.autojs.autojs.ui.edit.editor.ace.font.FontDownloadSource
+import org.autojs.autojs.ui.edit.editor.ace.font.FontSourceConnections
 import org.autojs.autojs.ui.edit.editor.ace.font.OkHttpFontDownloadSource
+import org.autojs.plugin.downloadkit.DownloadFailure
+import org.autojs.plugin.downloadkit.DownloadFailureKind
+import org.autojs.plugin.downloadkit.DownloadFetcher
+import org.autojs.plugin.downloadkit.DownloadListener
+import org.autojs.plugin.downloadkit.DownloadOutcome
+import org.autojs.plugin.downloadkit.DownloadRequest
+import org.autojs.plugin.downloadkit.DownloadStore
 import java.io.Closeable
 import java.io.File
-import java.io.FileOutputStream
-import java.security.MessageDigest
+import java.io.IOException
 import java.util.ArrayDeque
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
 
 sealed class ModelDownloadEvent {
     data object Queued : ModelDownloadEvent()
@@ -46,7 +54,16 @@ class ModelMirrorsExhaustedException(failures: List<Throwable>) :
 /** One subscription/transfer per model version. Cancellation is shared by its observers.
  * Terminal events follow staging cleanup; future cancellation may signal the request earlier.
  * zh-CN: 同一模型版本共享一个订阅和传输, 任一观察者取消即取消该传输.
- * 终止事件在临时文件清理后发出; future 取消可以先表明取消请求已接受. */
+ * 终止事件在临时文件清理后发出; future 取消可以先表明取消请求已接受.
+ *
+ * The transfer is the shared download kit (plugin-center P12, T19, T24): the catalog mirrors are tried in order, a cut
+ * transfer is retried (2 s, 5 s) and continued with `Range`, the next mirror continues the bytes already on disk, and a
+ * cancelled download leaves them in [downloadDirectory] for the next request. The kit is only a staging area (T20): the
+ * verified package is moved into a staging lease of [store] and installed through [ModelStore.installStaged] with the
+ * catalog checks as before; the entry of the kit is then removed. The download dialog is unchanged (D24).
+ * zh-CN: 传输由共用下载库完成 (plugin-center P12, T19, T24): 按顺序尝试目录中的镜像, 中断的传输自动重试 (2 s, 5 s) 并以 `Range` 续传, 下一个镜像接着
+ * 磁盘上已有的字节继续, 取消的下载把字节留在 [downloadDirectory] 供下次请求使用. 共用库只作暂存 (T20): 校验通过的模型包移入 [store] 的暂存租约,
+ * 照旧经 [ModelStore.installStaged] 与目录校验后落库, 随后删除共用库中的条目. 下载对话框不变 (D24). */
 class ModelDownloader(
     private val store: ModelStore,
     private val catalogRepository: ModelCatalogRepository,
@@ -56,10 +73,28 @@ class ModelDownloader(
     },
     private val callbackExecutor: Executor = Executor(Runnable::run),
     private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 },
+    downloadDirectory: File = File(store.rootDirectory, DOWNLOADS_DIRECTORY_NAME),
+    retryDelaysMillis: LongArray = DownloadFetcher.DEFAULT_RETRY_DELAYS_MILLIS,
+    log: (String) -> Unit = {},
 ) : Closeable {
     private val lock = Any()
     private val active = HashMap<String, Transfer>()
     private var closed = false
+    private val connections = FontSourceConnections(source, ::isWanted)
+
+    /** One store and one fetcher per download directory (download-kit.md 4.5). zh-CN: 每个下载目录一个仓库与一个取包器. */
+    internal val downloads = DownloadStore(downloadDirectory, DOWNLOAD_FILE_NAME, log = log, logName = "Codegen model store")
+    private val fetcher = DownloadFetcher(downloads, retryDelaysMillis, connections::open, log = log, logName = "Codegen model")
+
+    init {
+        // Bytes of cancelled or failed downloads expire with the default limits (`.part` after 3 days).
+        // zh-CN: 取消或失败的下载留下的字节按默认期限过期 (`.part` 3 天).
+        try {
+            workerExecutor.execute { runCatching { downloads.cleanup() } }
+        } catch (_: RejectedExecutionException) {
+            // Cleaned up by the next downloader. zh-CN: 由下一个下载器清理.
+        }
+    }
 
     fun enqueue(
         modelId: String,
@@ -120,30 +155,24 @@ class ModelDownloader(
         try {
             checkCancelled(task)
             catalogRepository.withDownloadAuthorization(task.modelId, task.version) { _, _ -> }
-            stage = store.beginStaging()
-            val failures = ArrayList<Throwable>()
-            var downloaded = false
-            for (url in task.version.artifact.urls) {
-                checkCancelled(task)
+            val ready = fetch(task)
+            checkCancelled(task)
+            val staging = store.beginStaging()
+            stage = staging
+            downloads.usingKey(ready.key) {
                 try {
-                    stream(task, url, stage.file)
-                    downloaded = true
-                    break
-                } catch (error: Exception) {
-                    checkCancelled(task)
-                    if (error is CancellationException) throw error
-                    failures += error
+                    FontSourceConnections.moveInto(ready.file, staging.file)
+                } finally {
+                    // The download store is only a staging area (T20). zh-CN: 下载仓库只作暂存 (T20).
+                    downloads.remove(ready.key)
                 }
             }
-            if (!downloaded) throw ModelMirrorsExhaustedException(failures)
-            checkCancelled(task)
-            val downloadedStage = requireNotNull(stage)
             val installed = catalogRepository.withDownloadAuthorization(task.modelId, task.version) { catalogVersion, version ->
                 synchronized(lock) {
                     checkCancelled(task)
                     task.committing = true
                 }
-                store.installStaged(downloadedStage, "catalog:$catalogVersion", replaceKey = task.replaceKey,
+                store.installStaged(staging, "catalog:$catalogVersion", replaceKey = task.replaceKey,
                     expectedSha256 = version.artifact.sha256, expectedSizeBytes = version.artifact.size,
                     validateManifest = { validateManifest(it, task.modelId, version) })
             }
@@ -152,8 +181,6 @@ class ModelDownloader(
             terminal = ModelDownloadEvent.Cancelled
         } catch (error: Throwable) {
             terminal = if (synchronized(lock) { task.cancelled }) ModelDownloadEvent.Cancelled else ModelDownloadEvent.Failure(error)
-        } finally {
-            synchronized(lock) { task.connection = null }
         }
         try { stage?.close() }
         catch (error: Throwable) {
@@ -164,43 +191,30 @@ class ModelDownloader(
         finish(task, terminal)
     }
 
-    private fun stream(task: Transfer, url: String, file: File) {
+    /**
+     * Fetches the package through the shared download kit: Ready (size and SHA-256 of the catalog verified), or a
+     * [CancellationException], or a [ModelMirrorsExhaustedException] listing the reason of every mirror.
+     * zh-CN: 经共用下载库获取模型包: 返回 Ready (已按目录校验大小与 SHA-256), 或抛出 [CancellationException], 或抛出列出每个镜像原因的
+     * [ModelMirrorsExhaustedException].
+     */
+    private fun fetch(task: Transfer): DownloadOutcome.Ready {
         val artifact = task.version.artifact
-        val connection = source.open(url)
-        synchronized(lock) { task.connection = connection }
-        try {
-            connection.use {
-                checkCancelled(task)
-                val declared = connection.contentLength
-                if (declared >= 0 && declared != artifact.size) throw ModelDownloadIntegrityException("Model Content-Length differs from catalog")
-                val digest = MessageDigest.getInstance("SHA-256")
-                var total = 0L
-                val input = connection.inputStream
-                reportProgress(task, 0)
-                FileOutputStream(file).use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        checkCancelled(task)
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        if (read == 0) continue
-                        checkCancelled(task)
-                        total += read
-                        if (total > artifact.size) throw ModelDownloadIntegrityException("Model exceeds catalog size")
-                        output.write(buffer, 0, read)
-                        digest.update(buffer, 0, read)
-                        if (total < artifact.size) reportProgress(task, total)
-                    }
-                    output.flush()
-                    output.fd.sync()
-                }
-                val sha256 = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-                if (total != artifact.size || sha256 != artifact.sha256) throw ModelDownloadIntegrityException("Model size or SHA-256 differs from catalog")
-                reportProgress(task, total, complete = true)
+        val request = DownloadRequest(artifact.urls, artifact.sha256, artifact.size)
+        val listener = object : DownloadListener {
+            override suspend fun onProgress(downloadedBytes: Long, totalBytes: Long) {
+                // The last bytes are reported once the package is verified. zh-CN: 最后的字节在模型包校验之后报告.
+                if (downloadedBytes < artifact.size) reportProgress(task, downloadedBytes)
             }
-        } finally {
-            synchronized(lock) { if (task.connection === connection) task.connection = null }
         }
+        return when (val outcome = fetcher.fetchBlocking(request, task.cancelFlag, listener)) {
+            is DownloadOutcome.Ready -> outcome.also { reportProgress(task, artifact.size, complete = true) }
+            is DownloadOutcome.Failed -> throw ModelMirrorsExhaustedException(mirrorFailures(outcome.failure))
+            DownloadOutcome.Cancelled -> throw CancellationException()
+        }
+    }
+
+    private fun isWanted(url: String): Boolean = synchronized(lock) {
+        active.values.any { !it.cancelled && !it.finished && url in it.version.artifact.urls }
     }
 
     private fun reportProgress(task: Transfer, received: Long, complete: Boolean = false) {
@@ -223,15 +237,14 @@ class ModelDownloader(
     }
 
     private fun cancel(task: Transfer): Boolean {
-        val connection: FontDownloadConnection?
         val started: Boolean
         synchronized(lock) {
             if (task.finished || task.committing || task.cancelled) return false
             task.cancelled = true
-            connection = task.connection
+            task.cancelFlag.set(true)
             started = task.started
         }
-        runCatching { connection?.cancel() }
+        connections.cancel(task.version.artifact.urls)
         task.future.cancelFromDownloader()
         if (!started) finish(task, ModelDownloadEvent.Cancelled)
         return true
@@ -273,7 +286,9 @@ class ModelDownloader(
         val subscription = ModelDownloadSubscription(future) { cancel(this) }
         val deliveries = Deliveries()
         val listeners = ArrayList<ModelDownloadListener>()
-        var connection: FontDownloadConnection? = null
+
+        /** Leaves the transfer of the download kit. zh-CN: 离开共用下载库的传输. */
+        val cancelFlag = AtomicBoolean(false)
         var started = false
         var cancelled = false
         var committing = false
@@ -317,6 +332,30 @@ class ModelDownloader(
     }
 
     companion object {
+        /** The download store under the model store root; the leading dot keeps it apart from the model directories. */
+        internal const val DOWNLOADS_DIRECTORY_NAME = ".downloads"
+        private const val DOWNLOAD_FILE_NAME = "model.ajcgm"
+
+        /**
+         * The reason of every mirror, in order, as the exceptions of the former downloader: a size or SHA-256 mismatch is a
+         * [ModelDownloadIntegrityException] ("invalid package" on the model page), an HTTP error or a network error an
+         * [IOException] ("network").
+         * zh-CN: 按顺序给出每个镜像的原因, 用原下载器的异常表示: 大小或 SHA-256 不符为 [ModelDownloadIntegrityException] (模型页显示 "模型包无效"),
+         * HTTP 错误与网络错误为 [IOException] ("网络").
+         */
+        private fun mirrorFailures(failure: DownloadFailure): List<Throwable> =
+            failure.mirrors.ifEmpty { listOf(failure.toMirror()) }.map { mirror ->
+                val where = mirror.host ?: mirror.url
+                when (mirror.kind) {
+                    DownloadFailureKind.SIZE_MISMATCH -> ModelDownloadIntegrityException("Model size differs from catalog at $where: ${mirror.message}")
+                    DownloadFailureKind.CHECKSUM_MISMATCH -> ModelDownloadIntegrityException("Model SHA-256 differs from catalog at $where")
+                    DownloadFailureKind.HTTP_STATUS -> IOException("HTTP ${mirror.httpStatus} while downloading model from ${mirror.url}")
+                    DownloadFailureKind.SECURITY -> SecurityException("${mirror.message} (model from ${mirror.url})")
+                    DownloadFailureKind.NETWORK -> IOException("${mirror.message} (model from ${mirror.url}, ${mirror.retries} retries)")
+                    DownloadFailureKind.OTHER -> ModelDownloadException("${mirror.message} (model from ${mirror.url})")
+                }
+            }
+
         private fun validateManifest(manifest: ModelManifest, modelId: String, version: CatalogModelVersion) {
             if (manifest.modelId != modelId || manifest.versionCode != version.versionCode || manifest.versionName != version.versionName ||
                 manifest.featureSchemaVersion != version.featureSchemaVersion || manifest.featureNamesHash != version.featureNamesHash ||

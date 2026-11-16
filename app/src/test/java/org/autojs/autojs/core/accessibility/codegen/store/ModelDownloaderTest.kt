@@ -6,7 +6,10 @@ import com.google.gson.JsonParser
 import org.autojs.autojs.core.accessibility.codegen.model.ModelPackageReader
 import org.autojs.autojs.ui.edit.editor.ace.font.FontCatalogFetcher
 import org.autojs.autojs.ui.edit.editor.ace.font.FontDownloadConnection
+import org.autojs.autojs.core.plugin.center.download.TinyHttpServer
 import org.autojs.autojs.ui.edit.editor.ace.font.FontDownloadSource
+import org.autojs.autojs.ui.edit.editor.ace.font.OkHttpFontDownloadSource
+import org.autojs.plugin.downloadkit.DownloadFetcher
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -68,15 +71,19 @@ class ModelDownloaderTest {
             artifact.getAsJsonArray("urls").add(artifact["url"].asString.replace("codegen-models-v1/", "codegen-models-v2/"))
         }
         val opened = CopyOnWriteArrayList<String>()
+        val urls = fixture.version().artifact.urls
+        // P12 (T19): the first mirror keeps cutting the package in half, so the second one takes over after its two
+        // automatic retries (immediate here), not after the first cut.
+        // zh-CN: P12 (T19): 第一个镜像总是只给出一半, 因此第二个镜像在它的两次自动重试 (此处不等待) 之后接手, 而不是第一次中断后.
         val download = downloader(fixture, FontDownloadSource { url ->
             opened += url
-            BytesConnection(if (opened.size == 1) fixture.bytes.copyOf(fixture.bytes.size / 2) else fixture.bytes,
+            BytesConnection(if (url == urls.first()) fixture.bytes.copyOf(fixture.bytes.size / 2) else fixture.bytes,
                 declared = -1, chunk = 157)
-        })
+        }, retryDelays = longArrayOf(0L, 0L))
         val events = Events()
         download.enqueue(fixture.modelId, fixture.version(), events).future.get(5, TimeUnit.SECONDS)
         events.await()
-        assertEquals(fixture.version().artifact.urls, opened)
+        assertEquals(listOf(urls[0], urls[0], urls[0], urls[1]), opened)
         val progress = events.values.filterIsInstance<ModelDownloadEvent.Progress>().map { it.bytesDownloaded }
         assertEquals(progress.sorted(), progress)
         assertEquals(fixture.bytes.size.toLong(), progress.last())
@@ -245,9 +252,165 @@ class ModelDownloaderTest {
         fixture.assertNoStaging()
     }
 
-    private fun downloader(fixture: Fixture, source: FontDownloadSource, callbacks: Executor = Executor(Runnable::run)): ModelDownloader {
+    // ---- plugin-center P12.1: the transfer of the shared download kit over HTTP (OkHttp source, server in the test process) ----
+    // ---- zh-CN: plugin-center P12.1: 经 HTTP 的共用下载库传输 (OkHttp 来源, 测试进程内的服务器) ----
+
+    @Test fun p12_aCutTransferIsRetriedAndAsksOnlyForTheRemainingBytes(): Unit = TinyHttpServer().use { server ->
+        val fixture = Fixture()
+        val cut = fixture.bytes.size / 3
+        val first = AtomicBoolean(true)
+        server.handler = { r -> TinyHttpServer.file(r, fixture.bytes, etag = "\"m1\"", cutAfter = if (first.getAndSet(false)) cut else null) }
+        val events = Events()
+        val download = downloader(fixture, mirrored(server), retryDelays = longArrayOf(0L, 0L))
+
+        val installed = download.enqueue(fixture.modelId, fixture.version(), events).future.get(5, TimeUnit.SECONDS)
+
+        events.await()
+        assertArrayEquals(fixture.bytes, requireNotNull(fixture.store.installedFile(installed.key)).readBytes())
+        val gets = server.gets
+        assertEquals(2, gets.size)
+        assertNull(gets[0].request.header("Range"))
+        assertEquals(cut, gets[0].sentBytes)
+        assertEquals("bytes=$cut-", gets[1].request.header("Range"))
+        assertEquals("\"m1\"", gets[1].request.header("If-Range"))
+        assertEquals(206, gets[1].status)
+        assertEquals(fixture.bytes.size - cut, gets[1].sentBytes)
+        val progress = events.values.filterIsInstance<ModelDownloadEvent.Progress>().map { it.bytesDownloaded }
+        assertEquals(progress.sorted(), progress)
+        assertEquals(fixture.bytes.size.toLong(), progress.last())
+        fixture.assertNoStaging()
+        assertTrue(download.downloads.entries().isEmpty())
+    }
+
+    @Test fun p12_aServerErrorIsRetriedOnTheSameMirror(): Unit = TinyHttpServer().use { server ->
+        val fixture = Fixture()
+        val count = AtomicInteger()
+        server.handler = { r -> if (count.getAndIncrement() == 0) TinyHttpServer.Response(503) else TinyHttpServer.file(r, fixture.bytes) }
+
+        val installed = downloader(fixture, mirrored(server), retryDelays = longArrayOf(0L, 0L))
+            .enqueue(fixture.modelId, fixture.version()).future.get(5, TimeUnit.SECONDS)
+
+        assertEquals(fixture.version().artifact.sha256, installed.sha256)
+        assertEquals(listOf(503, 200), server.gets.map { it.status })
+        assertEquals(1, server.gets.map { it.request.path }.distinct().size)
+    }
+
+    @Test fun p12_theNextMirrorContinuesTheBytesTheFirstOneSent(): Unit = TinyHttpServer().use { server ->
+        val fixture = Fixture(mutate = ::addSecondMirror)
+        val cut = fixture.bytes.size / 2
+        val first = AtomicBoolean(true)
+        server.handler = { r ->
+            when {
+                !r.path.startsWith("/m1/") -> TinyHttpServer.file(r, fixture.bytes, etag = "\"m2\"")
+                first.getAndSet(false) -> TinyHttpServer.file(r, fixture.bytes, etag = "\"m1\"", cutAfter = cut)
+                else -> TinyHttpServer.Response(503)
+            }
+        }
+        val events = Events()
+
+        downloader(fixture, mirrored(server), retryDelays = longArrayOf(0L, 0L))
+            .enqueue(fixture.modelId, fixture.version(), events).future.get(5, TimeUnit.SECONDS)
+
+        events.await()
+        val gets = server.gets
+        assertEquals(listOf("m1" to 200, "m1" to 503, "m1" to 503, "m2" to 206), gets.map { it.request.path.split('/')[1] to it.status })
+        assertEquals(cut, gets[0].sentBytes)
+        // Another server: Range without If-Range, the final SHA-256 decides. zh-CN: 另一台服务器: 带 Range 不带 If-Range, 由最终 SHA-256 判定.
+        assertEquals("bytes=$cut-", gets[3].request.header("Range"))
+        assertNull(gets[3].request.header("If-Range"))
+        assertEquals(fixture.bytes.size - cut, gets[3].sentBytes)
+        val progress = events.values.filterIsInstance<ModelDownloadEvent.Progress>().map { it.bytesDownloaded }
+        assertEquals(progress.sorted(), progress)
+        fixture.assertNoStaging()
+    }
+
+    @Test fun p12_aCancelledDownloadContinuesFromWhereItStopped(): Unit = TinyHttpServer().use { server ->
+        val fixture = Fixture()
+        val sha = fixture.version().artifact.sha256
+        val cut = fixture.bytes.size / 4
+        val first = AtomicBoolean(true)
+        server.handler = { r -> TinyHttpServer.file(r, fixture.bytes, etag = "\"m1\"", cutAfter = if (first.getAndSet(false)) cut else null) }
+        // The cut transfer waits a minute for its retry; it is cancelled while it waits.
+        // zh-CN: 中断的传输等待一分钟后才重试; 在等待期间取消它.
+        val download = downloader(fixture, mirrored(server), retryDelays = longArrayOf(60_000L))
+        val cancelledEvents = Events()
+        val cancelled = download.enqueue(fixture.modelId, fixture.version(), cancelledEvents)
+        waitUntil("the part holds the bytes before the cut") { download.downloads.partFile(sha).length() == cut.toLong() }
+
+        assertTrue(cancelled.cancel())
+        cancelledEvents.await()
+        assertTrue(cancelledEvents.values.last() is ModelDownloadEvent.Cancelled)
+        waitUntil("the transfer has stopped") { !download.downloads.isInUse(sha) }
+        assertEquals(cut.toLong(), download.downloads.partFile(sha).length())
+        val events = Events()
+        val installed = download.enqueue(fixture.modelId, fixture.version(), events).future.get(5, TimeUnit.SECONDS)
+
+        events.await()
+        assertArrayEquals(fixture.bytes, requireNotNull(fixture.store.installedFile(installed.key)).readBytes())
+        val gets = server.gets
+        assertEquals(2, gets.size)
+        assertEquals("bytes=$cut-", gets[1].request.header("Range"))
+        assertEquals(206, gets[1].status)
+        assertEquals(fixture.bytes.size - cut, gets[1].sentBytes)
+        // The new download starts at the bytes already on disk. zh-CN: 新的下载从磁盘上已有的字节数起步.
+        assertEquals(cut.toLong(), events.values.filterIsInstance<ModelDownloadEvent.Progress>().first().bytesDownloaded)
+        fixture.assertNoStaging()
+        assertTrue(download.downloads.entries().isEmpty())
+    }
+
+    @Test fun p12_aPackageWithAnotherHashIsRejectedAndNothingIsInstalled(): Unit = TinyHttpServer().use { server ->
+        val fixture = Fixture()
+        val sha = fixture.version().artifact.sha256
+        val other = fixture.bytes.clone().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+        server.handler = { r -> TinyHttpServer.file(r, other) }
+        val download = downloader(fixture, mirrored(server), retryDelays = longArrayOf(0L, 0L))
+
+        val failure = assertThrows(ExecutionException::class.java) {
+            download.enqueue(fixture.modelId, fixture.version()).future.get(5, TimeUnit.SECONDS)
+        }.cause
+
+        assertTrue("$failure", failure is ModelMirrorsExhaustedException)
+        assertTrue("${failure?.cause}", failure?.cause is ModelDownloadIntegrityException)
+        // A wrong SHA-256 is not retried. zh-CN: SHA-256 不符不重试.
+        assertEquals(1, server.gets.size)
+        assertTrue(fixture.store.listInstalled().isEmpty())
+        fixture.assertNoStaging()
+        assertFalse(download.downloads.partFile(sha).exists())
+        assertFalse(download.downloads.file(sha).exists())
+    }
+
+    /** Sends the GitHub URLs of the catalog to the test server: release tag v1 -> /m1/, v2 -> /m2/. */
+    private fun mirrored(server: TinyHttpServer) = object : FontDownloadSource {
+        private val http = OkHttpFontDownloadSource()
+        override fun open(url: String): FontDownloadConnection = open(url, emptyMap())
+        override fun open(url: String, headers: Map<String, String>): FontDownloadConnection =
+            http.open(server.url("/${if ("codegen-models-v2/" in url) "m2" else "m1"}/${url.substringAfterLast('/')}"), headers)
+    }
+
+    private fun addSecondMirror(root: JsonObject) {
+        root.addProperty("catalogVersion", 2)
+        root.addProperty("releaseTag", "codegen-models-v2")
+        val artifact = jsonVersion(root).getAsJsonObject("artifact")
+        artifact.getAsJsonArray("urls").add(artifact["url"].asString.replace("codegen-models-v1/", "codegen-models-v2/"))
+    }
+
+    private fun waitUntil(what: String, check: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!check()) {
+            if (System.currentTimeMillis() > deadline) fail("Timed out: $what")
+            Thread.sleep(10)
+        }
+    }
+
+    private fun downloader(
+        fixture: Fixture,
+        source: FontDownloadSource,
+        callbacks: Executor = Executor(Runnable::run),
+        retryDelays: LongArray = DownloadFetcher.DEFAULT_RETRY_DELAYS_MILLIS,
+    ): ModelDownloader {
         val worker = Executors.newSingleThreadExecutor().also(workers::add)
-        return ModelDownloader(fixture.store, fixture.repository, source, worker, callbacks, clockMillis = { 0L }).also(downloaders::add)
+        return ModelDownloader(fixture.store, fixture.repository, source, worker, callbacks, clockMillis = { 0L },
+            retryDelaysMillis = retryDelays).also(downloaders::add)
     }
 
     private inner class Fixture(activate: Boolean = true, packageTransform: (ByteArray) -> ByteArray = { it }, mutate: (JsonObject) -> Unit = {}) {
