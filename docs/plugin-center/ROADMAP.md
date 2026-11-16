@@ -3,7 +3,7 @@
 - 立项: 2026-11-14, 立项会话 local_88f5d4a6-2f6e-4fd2-b7ab-fbd95b00da73
 - 看板: `D:/idea-projects/.claude/boards/plugin-center.md`; 调研笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/` (brief.md, research-01 / 02 / 03)
 - 目标版本: 6.8.1 (基线 `master@dc5c4010b0`, `VERSION_BUILD=6640`)
-- 完成: 2026-11-16, P1 - P7 共 36 / 36 条 (收口 pc-p7-closing); 待决 Q40 待维护者拍板 (A 已先行, 无改动); 提交均只在本地, 未推送清单见看板
+- 完成: 2026-11-16, P1 - P7 共 36 / 36 条 (收口 pc-p7-closing); Q40 已决 (2026-11-16 17:10, 维护者选 A 保持现状, 无改动), 没有遗留的待决; 提交均只在本地, 未推送清单见看板
 - 路径缩写: `J/` = `app/src/main/java/org/autojs/autojs/`, `C/` = `J/core/plugin/center/`
 
 核心目标一句话: 在插件中心装一个插件, 下载过的安装包不再重复下载 (校验后复用, 中断可续传), 下载不再锁住页面, 点一次 "安装" 就能装完; 更新可以一键全部完成, 也可以提前下载好; 85 个插件的列表能按用途筛选, 每一行只显示当前能用的操作.
@@ -199,9 +199,9 @@
 - (pc-p5-update-all 新待决 Q34, Q35, 未用 Q36, Q37; pc-p6-prefetch 在看板登记的 Q38, Q39 由 P7 回填本附录; 新编号从 Q40 起.)
 - Q38 [已决 (2026-11-16 13:42, 维护者选 A 保持现状, 推荐项, 已实施于 `6e6f43cff`)] (pc-p6-prefetch, P6.2) 每天一次的后台索引同步从未被安排 (`PluginIndexSyncScheduler.schedulePeriodicSync` 自 6.7.0 Alpha12 起没有调用方, `PluginIndexSyncWorker` 实际不运行; "自动检查插件更新" 只在打开插件中心时按 1 小时间隔检查), 而 T13 要求预下载在索引同步成功后入队, 何时安排这个同步 | 选项: A (推荐, 已先行) 只在 "预下载更新包" 打开时安排每天的同步 (唯一任务 KEEP, 沿用同步任务原有约束), 关闭时取消同步与预下载; 同步成功后入队预下载. 不开预下载的用户没有新增后台请求 / B "自动检查插件更新" 打开 (默认开) 就安排每天的同步, 预下载开关只决定同步后是否入队 (所有用户每天多一次后台索引请求, 打开插件中心时的列表更新) / C 在 A 的基础上, 打开插件中心时前台刷新成功也入队预下载 (开关打开时更早拿到更新包) | 影响 P6.2 (`PluginUpdatePrefetchWorker.onSwitchChanged`, `PluginIndexSyncWorker`), 开关摘要 "随每天的更新检查" 的措辞 | 改选返工: B 约 30 分钟 (同步的安排挪到应用启动与自动检查开关, 改 switch 场景与开关摘要 11 种语言); C 约 30 分钟 (插件中心刷新成功处加一行入队, 补单测与设备断言)
 - Q39 [已决 (2026-11-16 13:42, 维护者选 A 保持现状, 推荐项, 已实施于 `6e6f43cff`)] (pc-p6-prefetch, Q33 B) 进程重启后恢复的降级重装计划 (Q33 B) 要不要自动弹出系统卸载框 | 选项: A (推荐, 已先行) 不自动弹: 行显示 "已下载" 与 "重新安装", 用户再点 "重新安装" 才弹卸载框 (不再下载); 重启前已弹出的卸载框照常收取结果, 插件已在别处卸载的随即装上配套版本 / B 打开插件中心时对恢复的计划自动弹出卸载框 (重启后用户未操作就出现系统对话框) | 影响 Q33 B 实施 (`PluginReinstallPlans.resume`) | 改选返工: B 约 1 小时 (resume 里对已恢复且未请求过卸载的计划调用 askToUninstall, 改 2 个单测与 downgrade-restart 场景)
-- Q40 [待决, A 已先行 (保持现状, 无改动)] (pc-p7-closing, P7.3 OPD2413) 下载前的 ABI 提示 (6.7.1 起, `prompt_plugin_abi_mismatch_before_download`) 允许 "继续下载", 而下载后的包检查 (`52b378ff0` feedback-680 P1 起, `PluginPackageVerifier` 的 `AbiMismatch`) 在安装包确实不含本机 ABI 时必然拒绝: OPD2413 (只有 arm64-v8a) 上 Pytorch-AjPlugin (索引声明 armeabi-v7a / x86) 选继续后下载完 73 MB 才被拒绝, 安装包删除 | 选项: A (推荐, 已先行) 保持现状: 索引声明的 ABI 可能不准, 以安装包实际内容为准, 提示已说明没有交集 / B 提示改写为 "安装包确实不含本机 ABI 时将无法安装", 仍可继续 (1 条文案 11 种语言) / C 索引 ABI 与本机没有交集时不提供继续, 只能取消 (索引声明有误时无法绕过) | 影响 下载前 ABI 提示 (非本主题条目, 本主题已完成的条目不受影响) | 改选返工: B 约 30 分钟, C 约 30 分钟 (提示改为只告知并补单测)
+- Q40 [已决 (2026-11-16 17:10, 维护者选 A 保持现状, 推荐项, 无改动)] (pc-p7-closing, P7.3 OPD2413) 下载前的 ABI 提示 (6.7.1 起, `prompt_plugin_abi_mismatch_before_download`) 允许 "继续下载", 而下载后的包检查 (`52b378ff0` feedback-680 P1 起, `PluginPackageVerifier` 的 `AbiMismatch`) 在安装包确实不含本机 ABI 时必然拒绝: OPD2413 (只有 arm64-v8a) 上 Pytorch-AjPlugin (索引声明 armeabi-v7a / x86) 选继续后下载完 73 MB 才被拒绝, 安装包删除 | 选项: A (推荐, 已先行) 保持现状: 索引声明的 ABI 可能不准, 以安装包实际内容为准, 提示已说明没有交集 / B 提示改写为 "安装包确实不含本机 ABI 时将无法安装", 仍可继续 (1 条文案 11 种语言) / C 索引 ABI 与本机没有交集时不提供继续, 只能取消 (索引声明有误时无法绕过) | 影响 下载前 ABI 提示 (非本主题条目, 本主题已完成的条目不受影响) | 改选返工: B 约 30 分钟, C 约 30 分钟 (提示改为只告知并补单测)
 - (P7.4 记录, 既有问题, 不修, 不设待决) `PluginWizardSelectionDeviceTest#manualSelectionShowsTransientCustomAndTheSamePresetCanBeReapplied` 卡在 `waitForIdleSync` (420 s 超时): 当前构建与主题开工前的 `dc5c4010b0` 上都复现, 卡住时 MainActivity 在前台持续出帧, 主线程等不到空闲; 证据 `evidence/P7-pc_p7_api33-6640-20261116.md`.
-- (pc-p7-closing 新待决 Q40; 新编号从 Q41 起.)
+- (pc-p7-closing 新待决 Q40, 已于 2026-11-16 拍板, 由调度会话写入; 新编号从 Q41 起.)
 
 ## 附录 B 设备与数字 (各阶段回填)
 
