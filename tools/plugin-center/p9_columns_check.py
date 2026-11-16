@@ -12,7 +12,8 @@ host only read views):
                             settings give for this size, the cells shown per column, and the place of "More" and of the
                             main action inside each cell. PASS when the grid has the columns of the settings (or
                             --expect), the cells of one grid row start at the same top, and every cell has its two
-                            cells at the same place relative to its own left edge
+                            cells at the same place relative to its own left edge (within 1 px: cells of a list width
+                            the columns do not divide evenly differ by one pixel)
   shot NAME                 screenshot WORK/NAME.png
 
 On a temporary AVD (-s emulator-*), as the steps change device settings or open pages:
@@ -202,7 +203,11 @@ def judge(grid, expect=None):
         by_row.setdefault(c['top'], []).append(c)
     rows_aligned = all(len({c['textTop'] for c in row}) == 1 and len({c['height'] for c in row}) == 1 for row in by_row.values())
     inner = {tuple(c['inner']) for c in cells if c.get('inner')}
-    ok = bool(cells) and grid.get('columns') == expected and len(lefts) == min(expected or 0, len(cells)) and rows_aligned and len(inner) <= 1
+    # A list width the columns do not divide evenly gives cells one pixel apart in width (800 / 801 px), and the two
+    # cells on the right of a row follow the right edge: one pixel is rounding. zh-CN: 列表宽度不能被列数整除时单元格宽度差 1 px
+    # (800 / 801 px), 行右侧的两格跟随右边缘: 1 px 属于取整.
+    spread = max((max(v[i] for v in inner) - min(v[i] for v in inner) for i in range(3)), default=0) if inner else 0
+    ok = bool(cells) and grid.get('columns') == expected and len(lefts) == min(expected or 0, len(cells)) and rows_aligned and spread <= 1
     return ok, lefts, by_row, inner, rows_aligned
 
 
