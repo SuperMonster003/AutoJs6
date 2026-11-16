@@ -1,6 +1,6 @@
 # 伴生包路线图 (companion)
 
-更新日期: 2026-11-16 (P9.3 - P9.6 完成, VSCode 扩展 1.3.0, `ide-integration.md`; Q39, Q40 已决 (A), 新登记 Q41 (维护者选 A); 派生决策 T47 / T48; 附录 F 回填); 2026-11-16 (P9.1 / P9.2 完成, 命令行 1.1.0; Q38 已决 (B, 已实施); 派生决策 T44 - T46; 附录 F / G 回填); 2026-11-16 (P8.1 - P8.3 完成, 第二期 16 条全部完成并写收口结论; Q34, Q37 已决, 新登记待决 Q38 (A 已先行) 与派生决策 T43; 附录 A / G 回填实测); 2026-11-16 (P5.1 - P5.3 完成, 第一期 24 条全部完成并写收口结论; Q21 已决 (B, 已实施); 新登记待决 Q22 - Q24 与派生决策 T29 - T31; 附录 A 回填实测); 2026-11-15 (P3.2 / P3.3 / P3.6 - P3.8 完成, 待决 Q20 已决, 新登记 Q21; P1.1 - P1.5, P3.4 / P3.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
+更新日期: 2026-11-17 (P10.1 / P10.2 完成, 第三期与整个主题收口, 49 / 49; 没有新待决与派生决策; 附录 A / C / F 回填); 2026-11-16 (P9.3 - P9.6 完成, VSCode 扩展 1.3.0, `ide-integration.md`; Q39, Q40 已决 (A), 新登记 Q41 (维护者选 A); 派生决策 T47 / T48; 附录 F 回填); 2026-11-16 (P9.1 / P9.2 完成, 命令行 1.1.0; Q38 已决 (B, 已实施); 派生决策 T44 - T46; 附录 F / G 回填); 2026-11-16 (P8.1 - P8.3 完成, 第二期 16 条全部完成并写收口结论; Q34, Q37 已决, 新登记待决 Q38 (A 已先行) 与派生决策 T43; 附录 A / G 回填实测); 2026-11-16 (P5.1 - P5.3 完成, 第一期 24 条全部完成并写收口结论; Q21 已决 (B, 已实施); 新登记待决 Q22 - Q24 与派生决策 T29 - T31; 附录 A 回填实测); 2026-11-15 (P3.2 / P3.3 / P3.6 - P3.8 完成, 待决 Q20 已决, 新登记 Q21; P1.1 - P1.5, P3.4 / P3.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
 
 本文是 "伴生包 (Companion pack)" 的可执行状态表. 伴生包是用户提前做好的一个文件 (后缀 `.aj6pack`), 里面有选定的官方插件 (内嵌 APK 或仅清单), 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 以及选定的脚本与项目文件. 新装 AutoJs6 之后应用它, 就不用逐台在插件中心挑选, 下载, 安装. 应用有三条通道: 设备内向导 (无特权时每个插件一次系统确认), 设备内经 3-Setup Installer 的 Shizuku / Root / Dhizuku 静默安装, 以及电脑上一条命令经 adb 部署 (设备上通常零点按; ColorOS 每个新装的插件确认一次, P8.1 实测).
 
@@ -307,7 +307,56 @@
 
 - [x] P10.1 全链路回归: 设备导出 -> 命令行部署到两台设备; 命令行制作 -> 设备内向导应用. 证据 `docs/companion/evidence/P10-regression-<日期>.md`.
   - 完成 (E2 / E3, 2026-11-17, companion-p10-close; 证据 `docs/companion/evidence/P10-regression-2026-11-17.md`): 被测宿主为 master `9f290c3c0` 的 debug 构建 (克隆内 6643), 命令行 `788ef49` (1.1.0). 链路一: 临时模拟器 API 35 上由导出向导导出 5.9 MB 的包 (3 内嵌 + 1 仅清单, 29 个分类与 MCP Server 插件设置加密带口令槽, 9 项权限与无障碍, 4 个文件), `deploy` 同时部署到全新模拟器 API 35, Redmi (MIUI 14) 与 OnePlus (ColorOS 15): 38 s 三台 done, 宿主安装或 6641 -> 6643 升级, ABI 不符改下载 arm64, 同版本跳过, 仅清单从索引装, 10 项授予与设备读数一致, 真机只导入 console 且不带插件设置; 模拟器再做全量设置 (28 个分类 + 插件设置); 再次部署三台全部跳过 (16 s); 输出与 logcat 无口令; 普通应用调用被拒; "撤销上次导入" 可用 (真机由维护者撤销). 真机点按: OnePlus 3 次 (ColorOS 安装界面), Redmi 与模拟器 0 次; 两台真机测后装回原 APK (md5 一致) 并与测前快照逐项相同. 链路二: `build` 制作的 4.4 MB 包 (`inspect` 与 `pack_inspect.py` 0 问题) 由设备内向导应用 19 / 19, 冲突后覆盖 9 / 9. 反向检查: 用 629 MB 的包让任务持续数秒, `negative` 22 / 22 (脚本共 22 项, P9.1 记的 "23" 有误), 补上 busy / info-shows-task / cancel / interrupted. 没有发现伴生包代码的缺陷; 修正 `PasswordUse.USED` 的 KDoc (与契约一致: 口令能打开加密部分, 与是否勾选无关); 设备脚本三处修正 (`--test-dir`, 包大小不同时重推, `fresh` 补授全部 adb 条目与无障碍, `conflicts` 用包内路径).
-- [ ] P10.2 文档站, 离线文档, 各仓库 changelog 与 README 的最终核对; 本文收口结论与未推送清单.
+- [x] P10.2 文档站, 离线文档, 各仓库 changelog 与 README 的最终核对; 本文收口结论与未推送清单.
+  - 完成 (E1, 2026-11-17, companion-p10-close):
+    - 宿主: changelog 6.8.1 的两条伴生包 feature 在 10 种语言中位置一致; 无人值守条目写 "设备上的密码文件在导入结束后删除", 与契约 (`apply` 读取口令文件时立即删除) 不符, 10 种语言更正并生成 (`b84918f42`; `check_translations.py` 为 `CHANGELOG_TRANSLATIONS_OK languages=10`, `generate_markdown.py --check` 为 `MARKDOWN_OK languages=10 artifacts=22`). `docs/companion/` 的格式规范, 契约, `ide-integration.md` 与最终行为一致, 未改.
+    - 命令行: README, changelog (1.0.0 / 1.1.0 两块), `docs/library.md`, `docs/release-checklist.md` 与最终行为一致; `npm run docs:check` 为 `MARKDOWN_OK languages=10 artifacts=21`, `docs:test` 15 个通过. 工作区有发布步骤的未提交改动 (见附录 C 维护者待办), 本条未改该仓库.
+    - 文档站: "伴生包" 页新增 "在 VSCode 中使用" 一节 (扩展 1.3.0 的三条命令与命令行 `deploy` / `inspect` / `build` 的对应, 右键菜单, 不显示的密码输入, 进度与输出面板, 读取官方插件索引需要 VS Code 1.82, 同一时间一个任务, "取消" 只停止等待), "制作伴生包" 与 "从电脑部署" 加指向它的链接, "安全" 的密码文件一句同样更正; 文档 changelog 10 种语言, `api/changelog.md` 与 `progress.md` (`8ed1c76`), 生成物 (`49988d3`, 离线锚点 `companionpack_vscode`), versionCode 240 (`3fe8dea`). `normalize-markdown.py --check` changed=0, `auto-generate.py --check` 通过, `generate_markdown.py --check` 为 `MARKDOWN_OK languages=10 artifacts=21`, `.python/tests` 通过.
+    - 离线文档: 与文档站 `49988d3` 同步 (`c86c60b`, VERSION_BUILD 311); `--verify-offline` 的样式检查, `:app:testDebugUnitTest` 与 debug / release 安装包门禁通过, 没有留下守护进程.
+    - VSCode 扩展: README 十语言与发行历史 1.3.0 与最终行为一致, `generate_markdown.py --check` 为 `MARKDOWN_OK languages=10 artifacts=22`. 工作区有发布步骤的未提交改动, 本条未改该仓库. 小问题 (未改): 1.3.0 的 `hint` 排在两条 `feature` 之后 (宿主的约定是 `hint` 在前).
+
+#### 第三期收口结论 (2026-11-17, companion-p10-close)
+
+- 范围: P9.1 - P9.6, P10.1, P10.2 共 8 条全部完成. 命令行 1.1.0 (`build`, 库接口与进度事件, `deploy --plugin-settings`) 与 VSCode 扩展 1.3.0 (三条伴生包命令) 可以在 AutoJs6 6.8.1 公开后发布; 宿主的 `plugins` 能力 (Q38 B, T44) 进 6.8.1.
+- 回归 (P10.1): 宿主 `9f290c3c0` 的 debug 构建与命令行 `788ef49` 走通两条链路, 设备导出 -> 命令行三台同时部署 (全新模拟器, MIUI 14, ColorOS 15) 与命令行制作 -> 设备内向导应用都通过, 再次部署全部跳过, 输出与 logcat 无口令, 真机测后与测前快照逐项相同; 无人值守入口的反向检查 22 项全部有通过的结果. 没有发现伴生包代码的缺陷 (只更正一处 KDoc 与三处设备脚本).
+- 决策核对: D15 (PC 上制作在第三期: `build` 与扩展的 "制作"); D7 (核心模块供 VSCode 复用: 库打进扩展 bundle, Q41 A, T47); Q37 A (`build` 进 1.1.0); Q38 B (非推荐项, 已实施: `--plugin-settings` / `--no-plugin-settings`, 契约 v1 只增 `plugins` extra 与 `info.features`, T44); Q39 A / Q40 A / Q41 A; T45 - T48 实测与文档一致.
+
+#### 主题收口结论 (2026-11-17, companion-p10-close)
+
+- 范围: P0 - P10 共 49 条全部完成 (P0 1 条, 第一期 24 条, 第二期 16 条, 第三期 8 条). 宿主功能 (导出, 设备内应用, 发现入口, 无人值守入口契约 v1 与 `plugins` 能力) 进 6.8.1 (Q15 A); 命令行 `autojs6-companion` 1.0.0 / 1.1.0 与 VSCode 扩展 1.3.0 等维护者发布.
+- 固定决策 D1 - D17 核对:
+  - D1 / D6: 伴生包是一个 `.aj6pack` 文件 (格式 v1, `pack-format-v1.md`), 不做伴生 APK, 不重签宿主; 名称, 后缀, 仓库与 npm 包名如定.
+  - D2 / D15: 三期都完成, PC 上制作在第三期.
+  - D3 / D11: 内嵌与仅清单两种插件来源在 P10.1 两条链路中都走通; 默认装包内版本, 已有相同或更高版本跳过, 不降级; "改用最新版" / `--latest` 在 P5 / P8 实测.
+  - D4 / D17 (2): 只收官方签名插件; 安装前校验官方签名与 SHA-256 (导出, 制作, 部署, 设备内应用四处); `build` 只取官方索引.
+  - D5: 插件, 设置 (含插件设置), 权限配置, 可选的宿主安装包与文件 (Q4 的 "脚本与项目文件" 为非推荐项) 都在包内并经回归.
+  - D7: 独立 Node 命令行仓库 `AutoJs6-Companion-CLI`, 库被 VSCode 扩展复用.
+  - D8 / D17 (4): 三种发现方式并存, 只提示, 应用前必经概览与确认页 (P3b, P5).
+  - D9 / D17 (3): 口令只经隐藏输入或环境变量, 设备上的口令文件读取即删, 凭据只经口令槽; P6.4, P8, P9, P10.1 的输出, logcat 与证据中都没有口令.
+  - D10: 不用无障碍代点系统安装确认; ColorOS 15 上每个新插件仍要点 1 次 (P8, P10.1), 确认页如实说明.
+  - D12 (Q11 非推荐项): 两条通道都照导入插件启用状态.
+  - D13 (Q10 非推荐项): 同名文件默认跳过, 覆盖时旧文件进回收站 (P5, P10.1).
+  - D14: 导出的权限档案预选源设备已授予的项 (P10.1 导出 9 项).
+  - D16 (Q12 非推荐项): 四台真机与模拟器 API 24 / 35 在 P5 / P8 全部覆盖 (P6 另加 API 30, P8 另加 Sony Z5); P10 按 roadmap 用模拟器 API 35 与维护者选的两台真机.
+  - D17 (1): 无人值守入口只接受 shell / root, 普通应用调用得到 SecurityException (P6, P8, P10.1).
+- 待决 Q1 - Q41: 全部已决, 没有待决或已先行未确认的事项. 非推荐项 Q4 (脚本与项目文件), Q8, Q10, Q11, Q12, Q21 B, Q23 B, Q38 B 都已按维护者的选择实施并保留. Q25, Q28 - Q33, Q35, Q36 预留未用.
+- 派生决策 T1 - T48: 共 46 条 (T41 / T42 未用); 推翻点为 "P10 结束" 的各条至此定稿; T44 (契约 v1 之内只增) 与 T46 (库 1.x 之内只增) 作为以后改动的约束保留.
+- 未推送清单 (都只在本地; 本主题的提交与其他主题交错, 按提交说明里的 `companion` 归属统计):
+
+  | 仓库 | 本主题提交 | 首 ... 末 | 备注 |
+  | --- | --- | --- | --- |
+  | 宿主 `AutoJs6` (`master`, 收口前领先 `public/master` 570 笔) | 36 笔 | `8670c2c3f` (立项) ... 本条目所在的提交 | 含其他作用域下的本主题修复: `635cd5379` (Q20), `17b83038c` (Q21 B), `7a5929ce9` / `49d692181` (Q22); 不含 feedback-680 与 plugin-center 中提到 "companion" 的提交 |
+  | 命令行 `AutoJs6-Companion-CLI` (`master`, 无远程) | 7 笔 (全部) | `53ae6ef` ... `788ef49` | 1.0.0 发布点 `7be6cde`, 1.1.0 发布点 `788ef49`; 工作区有发布步骤的未提交改动 |
+  | 文档站 `AutoJs6-Documentation` (领先 `origin/master` 152 笔) | 18 笔 | `48a734d` ... `3fe8dea` | 每次增补为三笔 (正文, 生成物, versionCode); 现为 versionCode 240 |
+  | 离线文档 `AutoJs6-Plugin-Offline-Docs` (领先 `origin/master` 51 笔) | 6 笔 | `0baa456` ... `c86c60b` | VERSION_BUILD 311 |
+  | VSCode 扩展 `AutoJs6-VSCode-Extension` (领先 `origin/master` 11 笔) | 2 笔 | `150f699`, `05e7e9a` | 在 3-probe 的 1.2.0 提交之后; 工作区有发布步骤的未提交改动 |
+
+- 维护者待办: 见附录 C "维护者待办" (建仓并发布命令行 1.0.0 / 1.1.0, 扩展依赖改 `^1.1.0` 后重打 vsix 并上架 1.3.0, 各仓库推送).
+- 遗留事项 (不属于本主题的条目, 不阻塞发版):
+  - JetBrains 侧的伴生包命令未实现: Q40 A, 已由调度会话登记到 jetbrains 看板, 对接点见 `docs/companion/ide-integration.md` 第 4 节.
+  - VSCode 扩展的选择器与菜单未人工点按 (集成测试从选择之后的同一代码开始); 维护者上架前可在命令面板走一遍.
+  - 命令行 `--offline` 在没有插件需要索引时也打印说明 (P8 记录, 未改).
+  - 扩展 1.3.0 发行历史的 `hint` 排在 `feature` 之后 (见 P10.2), 发布时可顺手调整.
 
 ## 附录 A 三条通道的点按次数 (设计目标, P5.2 / P8.1 回填实测)
 
@@ -317,7 +366,7 @@
 | 设备内 + 3-Setup Installer + Shizuku / Root / Dhizuku 已授权 | 特权就绪 | 打开伴生包 1 次 + 确认 1 次; 3-Setup Installer 自己未装时另加 1 次系统确认与 1 次授权 | 页面 3 次 (概览 "继续", 选择页 "下一步", 确认页 "应用") + 打开文件, 0 次系统确认: 平板 (HyperOS) 4 个插件下载后约 4 s 装完, Redmi (MIUI 14) 3 个约 21 s |
 | 设备内, 无特权 | 无 | 打开 1 次 + 确认 1 次 + N 次系统安装确认 (首次另有 "允许安装未知应用") | 页面 3 次 + 打开文件 + N 次系统确认, 与设计一致: XQ-AT72 3 次, 安装段 18 s (该机另装有第二个安装器, 当时每个插件多一次安装器选择; Q22 A 之后直接进入系统安装器, 复测 3 / 3 无选择); 平板 3 次 + 首次 "允许安装未知应用", 24.5 s; OnePlus (ColorOS 15) 3 次, 约 14 s, 未出现安装验证; Redmi (MIUI 14) 的 "允许安装未知应用" 打不开, 该机只能走特权通道 |
 
-"打开文件" 的点按因文件管理器而异: 系统 Files 弹选择器 (点文件 + 选 AutoJs6 + "仅此一次"), Files by Google 点文件直接进入, MT 管理器要先在菜单选 "全部", MIUI 文件管理先选类型; 设置页入口为 设置 > 管理 AutoJs6 设置 > 应用伴生包 + 选文件. 结果页 "完成" 不计. 明细见 `docs/companion/evidence/P5-devices-2026-11-16.md`.
+"打开文件" 的点按因文件管理器而异: 系统 Files 弹选择器 (点文件 + 选 AutoJs6 + "仅此一次"), Files by Google 点文件直接进入, MT 管理器要先在菜单选 "全部", MIUI 文件管理先选类型; 设置页入口为 设置 > 管理 AutoJs6 设置 > 应用伴生包 + 选文件. 结果页 "完成" 不计. 明细见 `docs/companion/evidence/P5-devices-2026-11-16.md`. P10.1 回归 (2026-11-17, 宿主 6643, 命令行 1.1.0) 复测 PC 命令行通道: 全新模拟器 API 35 与 Redmi (MIUI 14) 0 次, OnePlus (ColorOS 15) 3 个新插件 3 次 "安装", 与上表一致; 设备内向导 (制作的包, 插件已由 adb 装好) 0 次系统确认.
 
 ## 附录 B `pack.json` 字段草案 (P1.1 定稿到 `pack-format-v1.md`)
 
@@ -397,11 +446,13 @@
 
 维护者待办 (操作类, 不出题):
 
-- 建 GitHub 仓库 `AutoJs6-Companion-CLI` (公开), 并在 P7.8 之后执行 npm 发布.
-- P9.5 之后 VSCode 扩展的上架: 先把命令行 1.1.0 发布到 npm, 再把扩展 `package.json` 的 `file:../AutoJs6-Companion-CLI` 改为版本号, 重新 `npm install` 与 `npm run package` 后上架 1.3.0 (vsix 本地已有, 见 P9.5).
-- 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权.
+- 建 GitHub 仓库 `AutoJs6-Companion-CLI` (公开), 按命令行 `docs/release-checklist.md` 依次发布 npm 1.0.0 (发布点 `7be6cde`) 与 1.1.0 (发布点 `788ef49`), 打标签并推送.
+- P9.5 之后 VSCode 扩展的上架: 先把命令行 1.1.0 发布到 npm, 再把扩展 `package.json` 的 `"autojs6-companion": "file:../AutoJs6-Companion-CLI"` 改为 `"^1.1.0"`, 重新 `npm install` 与 `npm run package` 后上架 1.3.0 (vsix 本地已有, 见 P9.5).
+- 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权 (P10.1 已完成: OnePlus 3 次 "安装", 两台真机 "撤销上次导入").
+- 推送 (P10.2 的未推送清单, 见第三期收口结论): 宿主, 文档站, 离线文档, VSCode 扩展; 命令行仓库建好后推送 `master`.
+- 2026-11-17 01:09 - 01:14 命令行与扩展的工作区里已有上述发布步骤的未提交改动 (命令行 1.1.0 与扩展 1.3.0 的 `released_date` 改为 2026/11/17, 命令行 README 的安装说明改为从 npm 安装, 扩展依赖改为 `^1.1.0`), 不是 companion-p10-close 所改; 发布与提交以维护者的实际操作为准.
 
-新编号从 Q42 / T49 起 (companion-p9-vscode 用了 Q41 与 T47 / T48, Q39 / Q40 是调度会话为批次 9 登记的拍板项; companion-p9-build 用了 T44 - T46, 未登记新待决; Q37 是调度会话为批次 7 登记的拍板项; companion-p8-accept 用了 Q38 与 T43; Q30 - Q33 为 companion-p7b-deploy 预留, 未用; companion-host-fixes 用了 Q34 与 T40, 预留的 Q35 / Q36 与 T41 / T42 未用; 此前批次 4 预留的 Q25 未用, Q28 / Q29 为 companion-p6-host 预留).
+编号到此为止: 主题已收口 (2026-11-17), companion-p10-close 未用 Q42 / T49; 以后的新问题另立主题或新一期, 从 Q42 / T49 起. 此前 (companion-p9-vscode 用了 Q41 与 T47 / T48, Q39 / Q40 是调度会话为批次 9 登记的拍板项; companion-p9-build 用了 T44 - T46, 未登记新待决; Q37 是调度会话为批次 7 登记的拍板项; companion-p8-accept 用了 Q38 与 T43; Q30 - Q33 为 companion-p7b-deploy 预留, 未用; companion-host-fixes 用了 Q34 与 T40, 预留的 Q35 / Q36 与 T41 / T42 未用; 此前批次 4 预留的 Q25 未用, Q28 / Q29 为 companion-p6-host 预留).
 
 ## 附录 D 设备矩阵与验收清单 (D16)
 
@@ -453,8 +504,8 @@
 | 导出与应用向导, 入口活动 | `app/src/main/java/org/autojs/autojs/ui/companion/` (P2 已建 `export/`: `CompanionPackExportWizard.kt` 向导, `CompanionPackExportFragment.kt` 承载与宿主接口, `CompanionPackExportState.kt` 状态, `CompanionExportSources.kt` 设备事实, `CompanionPackExporter.kt` 待写内容与写出, `CompanionPackExportViews.kt` 行与键值块; 采集与文件选择在 `core/companion/CompanionPluginCollector.kt`, `CompanionPermissionCollector.kt`, `CompanionFileSelection.kt`; 布局 `dialog_companion_export_page.xml`, `dialog_companion_export_form.xml`, `item_companion_export_row.xml`, 文案 `strings_companion_export.xml`; 设置页入口在 `ui/settings/transfer/SettingsTransferFragment.kt`; P3b 已建 `apply/`: `CompanionPackOpenActivity.kt` "用 AutoJs6 打开" 的入口, `CompanionPackApplyActivity.kt` 概览页与失败页, `CompanionPackApplyModel.kt` 读取与第一遍校验, `CompanionPackSource.kt` 来源, `CompanionPackOverview.kt` 概览数据, `CompanionPackFailure.kt` 失败类别, `CompanionPackViews.kt` 页面构件, `CompanionPackScanner.kt` 扫描, `CompanionPackDiscovery.kt` 发现与 "不再提示"; 布局 `activity_companion_pack_apply.xml`, 图标 `ic_companion_pack*.xml`, 文案 `strings_companion_pack_apply.xml`; 向导链在 `ui/wizard/SetupWizards.kt`, 状态键在 `core/pref/keys/MiscStateKeys.kt`; P3c 已建 `apply/` 的 `CompanionApplyFlowModel.kt` 页面状态与运行, `CompanionApplyScreens.kt` 选择 / 确认 / 运行 / 结果页, `CompanionApplyChoices.kt` 选择 (以文本存入实例状态), `CompanionApplyFacts.kt` 设备事实与安装能力, `CompanionApplyAndroidSteps.kt` 引擎各步骤的 Android 实现) |
 | 无人值守 provider 与执行器 | P6 已建: provider `app/src/main/java/org/autojs/autojs/external/companion/CompanionPackProvider.kt` (清单只在 app 风味: `app/src/app/AndroidManifest.xml`, `app/src/appTarget37/AndroidManifest.xml`, T32); 执行器 `core/companion/unattended/`: `CompanionUnattendedContract.kt` 常量, 结果码, 参数校验, ASCII JSON; `CompanionUnattended.kt` 四个方法, inbox 与任务运行; `CompanionUnattendedSteps.kt` 引擎步骤的无界面实现; `CompanionUnattendedTasks.kt` 任务记录; `CompanionUnattendedReport.kt` 结果 JSON; Q38 B 增: `CompanionUnattendedSelection.kt` 按 extra `plugins` 选择插件设置 |
 | 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPackTestKit`, `CompanionPackManifestTest`, `CompanionPackReaderTest`, `CompanionPackWriterTest`, `CompanionPackHeapTest`, `CompanionPackPlannerTest`, `CompanionPackSamplesTest`; P2 已建: `CompanionPluginCollectorTest`, `CompanionPermissionCollectorTest`, `CompanionFileSelectionTest`), `app/src/test/java/org/autojs/autojs/ui/companion/export/` (P2: `CompanionPackExportStateTest`, `CompanionPackExporterTest`, `CompanionExportMessagesTest`); 设备测试 `app/src/androidTest/java/org/autojs/autojs/ui/companion/export/CompanionPackExportWizardDeviceTest.kt` (P2.4 / P2.5), `app/src/androidTest/java/org/autojs/autojs/ui/companion/apply/CompanionPackDeviceTest.kt` (P5.1: 设备上导出样本包, 不经系统确认的完整应用流程); `app/src/test/java/org/autojs/autojs/ui/companion/apply/` (P3b: `CompanionPackOverviewTest`, `CompanionPackScannerTest`, `CompanionPackApplyStringsTest`); P3c 已建: `core/companion/CompanionApplyEngineTest`, `core/companion/CompanionFileWriterTest`, `app/AppOpsTest` (Q20); P6 已建: `core/companion/unattended/` 的 `CompanionUnattendedContractTest`, `CompanionUnattendedTasksTest`, `CompanionUnattendedReportTest`; Q38 B 增: `CompanionUnattendedSelectionTest` |
-| 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` (P5: `P5-devices-2026-11-16.md`; P6: `P6-2026-11-16.md`; Q22 / Q23: `host-fixes-2026-11-16.md`; P8: `P8-devices-2026-11-16.md`; P9.1 / P9.2 / Q38 B: `P9-build-2026-11-16.md`; P9.3 - P9.5: `P9-vscode-2026-11-16.md`) |
-| 用户文档 | 文档站 `D:/idea-projects/AutoJs6-Documentation/api/companionPack.md` ("伴生包", P5.3 已建; 侧栏 `sidebar.md`, 目录 `toc.md`), 离线文档 `D:/idea-projects/AutoJs6-Plugin-Offline-Docs` 由生成脚本同步 |
+| 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` (P5: `P5-devices-2026-11-16.md`; P6: `P6-2026-11-16.md`; Q22 / Q23: `host-fixes-2026-11-16.md`; P8: `P8-devices-2026-11-16.md`; P9.1 / P9.2 / Q38 B: `P9-build-2026-11-16.md`; P9.3 - P9.5: `P9-vscode-2026-11-16.md`; P10.1: `P10-regression-2026-11-17.md`) |
+| 用户文档 | 文档站 `D:/idea-projects/AutoJs6-Documentation/api/companionPack.md` ("伴生包", P5.3 已建; 侧栏 `sidebar.md`, 目录 `toc.md`; P7.8 / P8 "从电脑部署", P9.1 "在电脑上制作", P10.2 "在 VSCode 中使用"), 离线文档 `D:/idea-projects/AutoJs6-Plugin-Offline-Docs` 由生成脚本同步 |
 | 无人值守契约 | `docs/dev/companion-unattended-contract-v1.md` (P6.2 已建) |
 | 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查; P2 已建: `device_export_check.py` 与 `device/export_check.js` 导出的设备检查: 采集的插件, 权限行, 文件夹计数, 写出的包与取消后无残留; P3b 已建: `p3b_device_check.py` 打开入口的匹配, 样本的概览与失败页, 无残留, 以及首次启动的准备与核对; P3c 已建: `p3c_device_check.py` 与 `device/p3c_flow.js` 应用向导的设备检查: 选择页, 重建与进程重建后的选择, 口令, 确认页三种安装能力, 应用与设置摘要比对, 文件的跳过 / 覆盖与回收站, 取消后再次应用; P6 已建: `device_unattended_check.py` 与 `device/unattended_flow.js` 无人值守入口的设备检查: P6.1 三项, 只用 adb 的部署与核对, 撤销, 结果码, 口令关键字检查; P5 已建: `device_pack_check.py` 一期验收的设备检查: 导出并用 `pack_inspect.py` 校验, 清除数据后应用并逐项比对设置分类, 插件设置叶子与文件, 冲突与覆盖, 跨设备口令, 已退役包名快照与索引的核对 `retired --index`; P8 已建: `device_deploy_matrix.py` 命令行部署的设备矩阵: 测前快照与备份, 多台同时 `deploy` 并计数到前台的确认窗口, 逐项核对授予与设备读数, logcat 口令检查, 普通应用调用被拒, 撤销状态, 还原与比较; P9 增: `device_pack_check.py` 的 `use --pack` (用电脑上制作的包代替设备导出的包), `device_unattended_check.py` 的 `deploy --plugins` 与拒绝项 `apply-bad-plugins` / `apply-plugins-without-settings`) |
 | 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件, P3.5 新增入口 `install`; plugin-center 114a55ed9 起它只保留 `start` 与 `install` 两个入口, 主体在 `core/plugin/center/batch/PluginBatchInstaller.kt`, Q21 B 的取消分支在其私有 `install` 中), 同目录 `PluginInstallSource.kt` (来源, 目标, 结果) 与 `PluginInstallSteps.kt` (本地来源的取得与校验, 缓存需求); 官方证书校验在 `core/plugin/center/PluginPackageVerifier.kt`; 单测 `app/src/test/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallStepsTest.kt` |
