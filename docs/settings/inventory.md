@@ -2,7 +2,7 @@
 
 由 `tools/settings/inventory.py` 生成, 不要手工编辑; kind / 分类 id / 备注来自 `tools/settings/classification.json`. 路线图见 [ROADMAP.md](ROADMAP.md) (P0.2 / P0.3).
 
-- 生成日期: 2026-11-16, 扫描基线: `master@a768d2ac8` (扫描范围内未提交文件 25 个)
+- 生成日期: 2026-11-17, 扫描基线: `master@01a5ee7be` (扫描范围内未提交文件 0 个)
 - 源码路径相对 `app/src/main/java/org/autojs/autojs/` (其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.
 - 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.
 - kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, 列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).
@@ -11,10 +11,10 @@
 
 | 指标 | 数值 |
 | --- | --- |
-| `key_*` 字符串资源 | 308 (`strings_donottranslate.xml` 306, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
+| `key_*` 字符串资源 | 310 (`strings_donottranslate.xml` 308, 其他文件 2: `key_ace_language_support_matrix`, `key_ace_semantic_languages`) |
 | 出现在设置页 XML 的 `key_*` 键 (各页之和去重) | 110 (preferences 49, code_editor_settings 40, developer_options 10, trash_and_version_history_settings 9, plugin_center_preferences 5) |
-| 设置页中不经字符串资源的字面量键 | 6 (developer_options 2, plugin_center_preferences 4) |
-| 不在设置页的 `key_*` 键 | 198 |
+| 设置页中不经字符串资源的字面量键 | 7 (developer_options 2, plugin_center_preferences 5) |
+| 不在设置页的 `key_*` 键 | 200 |
 | 源码 (`app/src/main/java`) 没有引用的键 | 4 (其中设置页, 数组与其他资源也没有引用的 0 个: 无) |
 | 源码字面量键 (不对应 `key_*` 资源) | 132 |
 | 命名 SharedPreferences / 调用文件 / 已登记 `StoreId` | 30 / 10 / 30 |
@@ -23,7 +23,7 @@
 | filesDir / noBackupFilesDir 旁出现 JSON 文件名的源文件 | 15 |
 | `JsonFileStores` 声明的 JSON 文件存储 (P5.1) | 15 |
 
-kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, Excluded 32
+kind 统计 (`key_*` 资源): Setting 144, State 42, Cache 1, ValueConstant 91, Excluded 32
 
 ## 2. `key_*` 字符串资源
 
@@ -96,7 +96,7 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `key_app_language_zh_hant_hk` | 候选值 `keys_app_language` (`key_app_language`) | core/pref/Language.kt:14, core/pref/keys/AppearanceKeys.kt:30 | ValueConstant |  | Language 枚举候选值 |
 | `key_app_language_zh_hant_tw` | 候选值 `keys_app_language` (`key_app_language`) | core/pref/Language.kt:15, core/pref/keys/AppearanceKeys.kt:31 | ValueConstant |  | Language 枚举候选值 |
 | `key_auto_check_for_updates` | 设置 > 更新 | core/pref/keys/UpdatesKeys.kt:26 | Setting | `updates` | 开关 |
-| `key_auto_night_mode_enabled` |  | core/plugin/center/PluginCenterFragment.kt:1112, core/pref/keys/AppearanceKeys.kt:75, ui/main/plugin/PluginFragment.kt:66 | Setting | `appearance` | 与 `key_night_mode` 一起由 NightModePreference 与抽屉写入 |
+| `key_auto_night_mode_enabled` |  | core/plugin/center/PluginCenterFragment.kt:1189, core/pref/keys/AppearanceKeys.kt:75, ui/main/plugin/PluginFragment.kt:67 | Setting | `appearance` | 与 `key_night_mode` 一起由 NightModePreference 与抽屉写入 |
 | `key_batch_rename_history_retention` |  | core/pref/keys/ExplorerKeys.kt:102 | Setting | `explorer` | 批量重命名历史保留批数 (BatchRenameHistoryPrefs) |
 | `key_change_working_dir` | 设置 > 文件管理器 | core/pref/keys/ExplorerKeys.kt:234, ui/settings/PreferencesActivity.kt:56 | Excluded |  | 动作条目, 工作目录存于 `key_working_directory` |
 | `key_check_for_updates` | 设置 > 更新 | core/pref/keys/UpdatesKeys.kt:52 | Excluded |  | 动作条目 (立即检查更新) |
@@ -172,11 +172,11 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `key_enable_a11y_service_with_shizuku` | 设置 > 无障碍服务 | core/pref/keys/A11yKeys.kt:33 | Setting | `a11y` | 开关 |
 | `key_enable_observe_key` |  | core/pref/keys/MiscStateKeys.kt:322 | State | `other` | 按键观察, 源码与资源均无读写方, 不作为可导入设置 (Q12 已拍板); P4.2 声明为 MiscStateKeys, 只登记不使用 |
 | `key_explorer_columns` | 设置 > 文件管理器 |  | Excluded |  | 动作条目 (设置页 "列数" 打开列数对话框, 值存于 key_explorer_columns_portrait / _landscape; docs/explorer/ROADMAP.md D13) |
-| `key_explorer_columns_1` |  | core/pref/keys/ExplorerKeys.kt:49 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_2` |  | core/pref/keys/ExplorerKeys.kt:50 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_3` |  | core/pref/keys/ExplorerKeys.kt:51 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_4` |  | core/pref/keys/ExplorerKeys.kt:52 | ValueConstant |  | 候选值 |
-| `key_explorer_columns_auto` | 默认值 `default_key_explorer_columns` | core/pref/keys/ExplorerKeys.kt:48 | ValueConstant |  | 候选值 (默认) |
+| `key_explorer_columns_1` |  | core/pref/keys/ExplorerKeys.kt:49, core/pref/keys/PluginCenterKeys.kt:46 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_2` |  | core/pref/keys/ExplorerKeys.kt:50, core/pref/keys/PluginCenterKeys.kt:47 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_3` |  | core/pref/keys/ExplorerKeys.kt:51, core/pref/keys/PluginCenterKeys.kt:48 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_4` |  | core/pref/keys/ExplorerKeys.kt:52, core/pref/keys/PluginCenterKeys.kt:49 | ValueConstant |  | 候选值 |
+| `key_explorer_columns_auto` | 默认值 `default_key_explorer_columns` | core/pref/keys/ExplorerKeys.kt:48, core/pref/keys/PluginCenterKeys.kt:45 | ValueConstant |  | 候选值 (默认) |
 | `key_explorer_columns_landscape` |  | core/pref/keys/ExplorerKeys.kt:175 | Setting | `explorer` | 文件列表横屏 (列表宽大于高) 列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
 | `key_explorer_columns_portrait` |  | core/pref/keys/ExplorerKeys.kt:165 | Setting | `explorer` | 文件列表竖屏列数: 自动或 1 - 4, 默认自动; 仅主界面文件页读取 (docs/explorer/ROADMAP.md D13 / T17) |
 | `key_explorer_favorites` |  | core/pref/keys/ExplorerKeys.kt:131 | Setting | `explorer` | 文件管理器收藏 (JSON 数组, ExplorerFavoriteList, 最多 50 条; docs/explorer/ROADMAP.md D4 / T5) |
@@ -253,21 +253,23 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `key_mcp_server_normally_closed` |  | core/pref/keys/MiscStateKeys.kt:136 | State | `other` | 上次是否正常关闭, 用于启动时恢复; P4.2 声明为 MiscStateKeys |
 | `key_memory_script_heap_dump` | 开发者选项 > 内存诊断 | core/pref/keys/DeveloperKeys.kt:60 | Setting | `developer` | 开发者选项 > 内存诊断: 允许脚本导出 hprof (release 构建的 memory.dumpHeap, debug 构建始终允许), 默认 false (内存路线图 P5.1, 附录 C Q8); 按 key_memory_unreclaimed_warning 的先例登记, DeveloperKeys 声明 |
 | `key_memory_unreclaimed_warning` | 开发者选项 > 内存诊断 | core/pref/keys/DeveloperKeys.kt:51, runtime/memory/MemoryDiagnostics.kt:120 | Setting | `developer` | 开发者选项 > 内存诊断: 已结束的脚本未被回收时在控制台警告, 默认 true (内存路线图 P2.3, 6b09b7d8e); 按 Q16 先例登记 (附录 C Q21), DeveloperKeys 声明 |
-| `key_night_mode` | 设置 > 外观 | core/plugin/center/PluginCenterFragment.kt:1110, core/pref/keys/AppearanceKeys.kt:64, ui/main/plugin/PluginFragment.kt:64 | Setting | `appearance` | 列表项 (ViewUtils.MODE) |
+| `key_night_mode` | 设置 > 外观 | core/plugin/center/PluginCenterFragment.kt:1187, core/pref/keys/AppearanceKeys.kt:64, ui/main/plugin/PluginFragment.kt:65 | Setting | `appearance` | 列表项 (ViewUtils.MODE) |
 | `key_night_mode_always_off` | 候选值 `keys_night_mode` (`key_night_mode`) | core/pref/keys/AppearanceKeys.kt:44, ui/settings/NightModePreference.kt:54, util/ViewUtils.kt:1675 | ValueConstant |  | 候选值 (MODE.DAY) |
 | `key_night_mode_always_on` | 候选值 `keys_night_mode` (`key_night_mode`) | core/pref/keys/AppearanceKeys.kt:43, util/ViewUtils.kt:1676 | ValueConstant |  | 候选值 (MODE.NIGHT) |
-| `key_night_mode_enabled` |  | core/plugin/center/PluginCenterFragment.kt:1111, core/pref/keys/AppearanceKeys.kt:70, ui/main/plugin/PluginFragment.kt:65 | Setting | `appearance` | 与 `key_night_mode` 一起由 NightModePreference 与抽屉写入 |
+| `key_night_mode_enabled` |  | core/plugin/center/PluginCenterFragment.kt:1188, core/pref/keys/AppearanceKeys.kt:70, ui/main/plugin/PluginFragment.kt:66 | Setting | `appearance` | 与 `key_night_mode` 一起由 NightModePreference 与抽屉写入 |
 | `key_night_mode_follow_system` | 候选值 `keys_night_mode` (`key_night_mode`); 默认值 `default_key_night_mode` | core/pref/keys/AppearanceKeys.kt:42, ui/settings/NightModePreference.kt:55, util/ViewUtils.kt:1677 | ValueConstant |  | 候选值 (MODE.FOLLOW), 默认值 |
 | `key_night_mode_null` |  | core/pref/keys/AppearanceKeys.kt:45, util/ViewUtils.kt:1678 | ValueConstant |  | ViewUtils.MODE.NULL, 不在列表候选中 |
 | `key_nodejs_doctor_report` | 开发者选项 > 诊断报告 | core/pref/keys/DeveloperKeys.kt:87 | Excluded |  | 动作条目 (生成 Node.js 诊断报告) |
 | `key_nodejs_inspector_enabled` | 开发者选项 > 脚本调试 | core/pref/keys/DeveloperKeys.kt:35 | Setting | `developer` | 开关 |
 | `key_not_showing_main_activity` | 其他资源 res/xml/fragment_preferences_inrt.xml:72 | inrt/Pref.kt:44, inrt/Pref.kt:70, runtime/api/modules/settings/Settings.kt:37 | Excluded |  | inrt 运行配置 (打包时由 launchConfig 写入); 主应用只经脚本 API settings 读写, 无消费方 (附录 A.2, Q13 已拍板) |
 | `key_pc_server_address_history` |  | core/pref/keys/MiscStateKeys.kt:149 | State | `other` | 地址历史 (Gson LinkedHashSet); P4.2 声明为 MiscStateKeys |
-| `key_plugin_center_auto_check_updates` | 插件中心设置 > 更新 | core/plugin/center/PluginCenterFragment.kt:149, core/pref/keys/PluginCenterKeys.kt:58 | Setting | `plugin_center` | 开关 |
+| `key_plugin_center_auto_check_updates` | 插件中心设置 > 更新 | core/plugin/center/PluginCenterFragment.kt:166, core/pref/keys/PluginCenterKeys.kt:68 | Setting | `plugin_center` | 开关 |
+| `key_plugin_center_columns_landscape` |  | core/pref/keys/PluginCenterKeys.kt:101 | Setting | `plugin_center` | 插件列表横屏 (列表宽大于高) 列数: 自动或 1 - 4, 默认自动; 插件中心独立页, 主页插件标签与安装向导共用 (docs/plugin-center/ROADMAP.md D19 / D25, T28) |
+| `key_plugin_center_columns_portrait` |  | core/pref/keys/PluginCenterKeys.kt:91 | Setting | `plugin_center` | 插件列表竖屏列数: 自动或 1 - 4, 默认自动; 插件中心独立页, 主页插件标签与安装向导共用 (docs/plugin-center/ROADMAP.md D19 / D25, T28) |
 | `key_plugin_center_last_online_check_ts` |  | core/pref/keys/MiscStateKeys.kt:170 | State | `other` | 时间戳; P4.2 声明为 MiscStateKeys |
-| `key_plugin_center_prefetch_updates` | 插件中心设置 > 更新 | core/plugin/center/PluginCenterSettingsFragment.kt:49, core/pref/keys/PluginCenterKeys.kt:65 | Setting | `plugin_center` | 开关 (预下载更新包, plugin-center P6.1) |
-| `key_plugin_center_show_official_plugins` | 插件中心设置 > 在线插件来源 | core/plugin/center/PluginCenterFragment.kt:147, core/pref/keys/PluginCenterKeys.kt:46 | Setting | `plugin_center` | 开关 |
-| `key_plugin_center_show_third_party_plugins` | 插件中心设置 > 在线插件来源 | core/plugin/center/PluginCenterFragment.kt:148, core/pref/keys/PluginCenterKeys.kt:52 | Setting | `plugin_center` | 开关 |
+| `key_plugin_center_prefetch_updates` | 插件中心设置 > 更新 | core/plugin/center/PluginCenterSettingsFragment.kt:49, core/pref/keys/PluginCenterKeys.kt:75 | Setting | `plugin_center` | 开关 (预下载更新包, plugin-center P6.1) |
+| `key_plugin_center_show_official_plugins` | 插件中心设置 > 在线插件来源 | core/plugin/center/PluginCenterFragment.kt:164, core/pref/keys/PluginCenterKeys.kt:56 | Setting | `plugin_center` | 开关 |
+| `key_plugin_center_show_third_party_plugins` | 插件中心设置 > 在线插件来源 | core/plugin/center/PluginCenterFragment.kt:165, core/pref/keys/PluginCenterKeys.kt:62 | Setting | `plugin_center` | 开关 |
 | `key_post_notifications_permission` | 其他资源 res/xml/fragment_preferences_inrt.xml:30 | inrt/SettingsActivity.kt:55 | Excluded |  | inrt 设置页的权限开关, 反映系统授权状态 (附录 A.2, Q13 已拍板) |
 | `key_post_notifications_permission_request_attempted` |  | core/pref/keys/MiscStateKeys.kt:176 | State | `other` | 是否已请求过通知权限; P4.2 声明为 MiscStateKeys |
 | `key_pref_bundle_default_item` |  | theme/preference/MaterialListPreference.kt:75, ui/settings/LauncherIconPreference.kt:156, ui/settings/NightModePreference.kt:54 | Excluded |  | MaterialListPreference 的 Bundle 参数名, 不是偏好键 (附录 A.2) |
@@ -366,11 +368,11 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `dex_compiler_experimental_component` | default | core/pref/keys/DeveloperKeys.kt:68 | Setting | `developer` | 选择的 dex 编译器组件; 导入时插件未安装则与开关一起跳过 (P7.3); P3.6 声明为 DeveloperKeys (附录 C Q15) |
 | `dex_compiler_experimental_enabled` | default | core/pref/keys/DeveloperKeys.kt:64 | Setting | `developer` | 开发者选项选择的实验性 dex 编译器插件开关 (DexCompilerOptInStore); P3.6 声明为 DeveloperKeys (附录 C Q15) |
 | `editor.debug.long_click_hint` | default | core/pref/keys/DialogStateKeys.kt:85 | State | `other` | 代码编辑器 "启动调试器" 菜单的不再提示 (EditorMenu); P0 清单未识别, P4.1 声明为 DialogStateKeys (附录 C Q22) |
-| `exact_component` | jvm_source_provider_selection | core/pref/keys/PluginCenterKeys.kt:232 | Setting | `plugin_center` | Java 的 JVM 源码提供方组件 (JvmSourceProviderSelection, 原键只用于 Java); P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数 |
-| `exact_component_kotlin` | jvm_source_provider_selection | core/pref/keys/PluginCenterKeys.kt:238 | Setting | `plugin_center` | Kotlin 的 JVM 源码提供方组件; P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数 |
+| `exact_component` | jvm_source_provider_selection | core/pref/keys/PluginCenterKeys.kt:268 | Setting | `plugin_center` | Java 的 JVM 源码提供方组件 (JvmSourceProviderSelection, 原键只用于 Java); P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数 |
+| `exact_component_kotlin` | jvm_source_provider_selection | core/pref/keys/PluginCenterKeys.kt:274 | Setting | `plugin_center` | Kotlin 的 JVM 源码提供方组件; P3.3 声明为 PluginCenterKeys; 属于命名存储, 随整份计数 |
 | `find_or_replace_using_regex` | default | core/pref/keys/MiscStateKeys.kt:39 | State | `other` | 查找 / 替换对话框的正则开关 (FindOrReplaceDialogBuilder); P2.6 声明为 MiscStateKeys (附录 C Q15) |
 | `github_token` | github_auth | core/pref/keys/CredentialKeys.kt:31 | Setting | `credentials` | GitHub 令牌 (GitHubTokenStore); P3.4 声明为 CredentialKeys.GITHUB_TOKEN, sensitive, 属于命名存储, 随整份计数 |
-| `initialized_sources` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:318 | State | `other` | 已比对过一次的索引来源 (PluginCenterAttentionStore); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
+| `initialized_sources` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:354 | State | `other` | 已比对过一次的索引来源 (PluginCenterAttentionStore); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
 | `key_$_a11y_restricted_settings_guide_period` | default | core/pref/keys/MiscStateKeys.kt:329 | State | `other` | 无障碍开关 "受限设置" 引导上次显示时的受限期 (A11yRestrictedSettingsGuide); feedback-680 P8.2 声明为 MiscStateKeys |
 | `key_$_ace_editor_font_name_sort_type_locked` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:64 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
 | `key_$_ace_editor_font_preview_excluded_features` | ace_editor_font_ui_preferences | core/pref/keys/EditorKeyboardKeys.kt:78 | Setting | `editor_keyboard` | 属于命名存储, 随整份计数 |
@@ -389,58 +391,58 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `key_$_dialog_terminal_tips` | default | core/plugin/terminal/TerminalLegacyCleanup.kt:29 | Excluded |  | 已移除的宿主终端的旧键, TerminalLegacyCleanup 每次启动删除 (附录 A.2, Q13 已拍板) |
 | `key_$_editor_engine_selection_mode` | default | core/pref/keys/EditorKeys.kt:103, ui/edit/editor/engine/EditorEnginePreferences.kt:15 | Setting | `editor_general` | 与 `key_editor_engine` 一起由 EditorEnginePreferences.persist 写入 |
 | `key_$_editor_ui_preview_files` | default | core/pref/keys/MiscStateKeys.kt:73 | State | `other` | 编辑器布局预览面板保持开启的文件路径 (最近优先, 上限 100, EditorUiPreviewController); 3-Block Compose 路线图 P11.10 (D71) |
-| `key_$_enabled_plugin_$_` | plugin_center_enable_state | core/pref/keys/PluginCenterKeys.kt:285 | Setting | `plugin_enable_state` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.PLUGIN_ENABLED; 属于命名存储, 随整份计数 |
+| `key_$_enabled_plugin_$_` | plugin_center_enable_state | core/pref/keys/PluginCenterKeys.kt:321 | Setting | `plugin_enable_state` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.PLUGIN_ENABLED; 属于命名存储, 随整份计数 |
 | `key_$_ignored_plugin_$_` | key_$_ignored_updates | core/pref/keys/UpdatesKeys.kt:42 | Setting | `updates` | UpdateIgnoreStore 中每个插件忽略的版本, 前缀键族 (后接包名); P3.3 声明为 UpdatesKeys.IGNORED_PLUGIN_VERSIONS; 属于命名存储, 随整份计数 |
 | `key_$_ip_address_may_be_invalid_for_server_connection_prompt` | default | core/pref/keys/DialogStateKeys.kt:97 | State | `other` | 连接服务端时 "IP 地址可能无效" 的不再提示 (JsonSocketClientTool); 附录 C Q23 起用固定键, 声明为 DialogStateKeys; 旧版按调用栈 MD5 命名的键残留归 other (P14.1) |
-| `key_$_last_install_time_$_` | plugin_center_recent | core/pref/keys/PluginCenterKeys.kt:299 | State | `other` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.LAST_INSTALL_TIME; 属于命名存储, 随整份计数 |
+| `key_$_last_install_time_$_` | plugin_center_recent | core/pref/keys/PluginCenterKeys.kt:335 | State | `other` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.LAST_INSTALL_TIME; 属于命名存储, 随整份计数 |
 | `key_$_last_orientation` | default | core/pref/keys/MiscStateKeys.kt:269 | State | `other` | CircularMenuWindow 悬浮按钮上次的屏幕方向; P4.2 声明为 MiscStateKeys |
-| `key_$_last_uninstall_time_$_` | plugin_center_recent | core/pref/keys/PluginCenterKeys.kt:305 | State | `other` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.LAST_UNINSTALL_TIME; 属于命名存储, 随整份计数 |
+| `key_$_last_uninstall_time_$_` | plugin_center_recent | core/pref/keys/PluginCenterKeys.kt:341 | State | `other` | 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.LAST_UNINSTALL_TIME; 属于命名存储, 随整份计数 |
 | `key_$_permission_wizard_custom_profiles` | permission_wizard | core/pref/keys/WizardKeys.kt:58 | Setting | `wizards` | 向导的自定义配置档, JSON 数组文本 (WizardProfileCodec); P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |
 | `key_$_permission_wizard_last_profile_id` | permission_wizard | core/pref/keys/WizardKeys.kt:59 | State | `other` | 上次选择的配置档 id, 状态 (附录 A wizards 备注); P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |
 | `key_$_permission_wizard_show_done` | permission_wizard | core/pref/keys/WizardKeys.kt:60 | Setting | `wizards` | "显示已完成条目" 选项; P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |
 | `key_$_plugin_abi_mismatch_download_prompt` | default | core/pref/keys/DialogStateKeys.kt:73 | State | `other` | 不再提示 (PluginAbiCompatibilityPrompt); P4.1 声明为 DialogStateKeys |
 | `key_$_plugin_abi_mismatch_enable_prompt` | default | core/pref/keys/DialogStateKeys.kt:77 | State | `other` | 不再提示 (PluginAbiCompatibilityPrompt); P4.1 声明为 DialogStateKeys |
 | `key_$_plugin_auth_$_` | plugin_center_authorization | core/pref/keys/CredentialKeys.kt:36 | Setting | `credentials` | 前缀键族: 后接 <包名>$_<签名指纹>; P3.4 声明为 CredentialKeys.PLUGIN_AUTHORIZATION, sensitive, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_filter_enabled_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:83 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_filter_install_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:77 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_filter_mechanism_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:89 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_filter_source_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:95 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_filter_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:73 | Setting | `plugin_center` | 旧版序号键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_filter_updatable_only` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:101 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_hidden_packages` | plugin_center_visibility_state | core/pref/keys/PluginCenterKeys.kt:195 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_hidden_source_` | plugin_center_visibility_state | core/pref/keys/PluginCenterKeys.kt:207 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_hidden_title_` | plugin_center_visibility_state | core/pref/keys/PluginCenterKeys.kt:201 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:163 | Setting | `plugin_center` | PluginSortStore, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_ascending_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:164 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_mechanism_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:166 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_official` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:173 | Setting | `plugin_center` | PluginSortStoreOfficial, 与另两个类共用同一份存储 |
-| `key_$_plugin_center_sort_state_official_ascending_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:174 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_official_mechanism_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:176 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_official_secondary_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:175 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_official_source_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:177 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_secondary_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:165 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_source_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:167 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_third_party` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:183 | Setting | `plugin_center` | PluginSortStoreThirdParty, 与另两个类共用同一份存储 |
-| `key_$_plugin_center_sort_state_third_party_ascending_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:184 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_third_party_mechanism_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:186 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_third_party_secondary_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:185 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
-| `key_$_plugin_center_sort_state_third_party_source_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:187 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_filter_enabled_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:119 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_filter_install_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:113 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_filter_mechanism_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:125 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_filter_source_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:131 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_filter_state` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:109 | Setting | `plugin_center` | 旧版序号键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_filter_updatable_only` | plugin_center_filter_state | core/pref/keys/PluginCenterKeys.kt:137 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_hidden_packages` | plugin_center_visibility_state | core/pref/keys/PluginCenterKeys.kt:231 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_hidden_source_` | plugin_center_visibility_state | core/pref/keys/PluginCenterKeys.kt:243 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_hidden_title_` | plugin_center_visibility_state | core/pref/keys/PluginCenterKeys.kt:237 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:199 | Setting | `plugin_center` | PluginSortStore, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_ascending_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:200 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_mechanism_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:202 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_official` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:209 | Setting | `plugin_center` | PluginSortStoreOfficial, 与另两个类共用同一份存储 |
+| `key_$_plugin_center_sort_state_official_ascending_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:210 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_official_mechanism_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:212 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_official_secondary_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:211 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_official_source_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:213 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_secondary_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:201 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_source_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:203 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_third_party` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:219 | Setting | `plugin_center` | PluginSortStoreThirdParty, 与另两个类共用同一份存储 |
+| `key_$_plugin_center_sort_state_third_party_ascending_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:220 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_third_party_mechanism_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:222 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_third_party_secondary_` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:221 | Setting | `plugin_center` | 前缀键, 属于命名存储, 随整份计数 |
+| `key_$_plugin_center_sort_state_third_party_source_secondary` | plugin_center_sort_state | core/pref/keys/PluginCenterKeys.kt:223 | Setting | `plugin_center` | 属于命名存储, 随整份计数 |
 | `key_$_plugin_hide_confirm_prompt` | default | core/pref/keys/DialogStateKeys.kt:81 | State | `other` | 隐藏插件确认的不再提示 (PluginSettingsFragment); P4.1 声明为 DialogStateKeys |
 | `key_$_plugin_install_wizard_custom_profiles` | plugin_install_wizard | core/pref/keys/WizardKeys.kt:67 | Setting | `wizards` | 向导的自定义配置档, JSON 数组文本 (WizardProfileCodec); P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |
 | `key_$_plugin_install_wizard_first_run_shown` | plugin_install_wizard | core/pref/keys/WizardKeys.kt:91 | Excluded |  | 插件安装向导的首次运行提示, 2d7c72b33 起不再读写, 旧安装中残留; 按已移除终端遗留键的先例排除 (附录 C Q13 / Q20), P3.3 在 WizardKeys 登记 |
 | `key_$_plugin_install_wizard_last_profile_id` | plugin_install_wizard | core/pref/keys/WizardKeys.kt:68 | State | `other` | 上次选择的配置档 id, 状态 (附录 A wizards 备注); P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |
 | `key_$_plugin_install_wizard_show_done` | plugin_install_wizard | core/pref/keys/WizardKeys.kt:69 | Setting | `wizards` | "显示已完成条目" 选项; P3.3 声明为 WizardKeys; 属于命名存储, 随整份计数 |
-| `key_$_plugin_mount_enabled_$_` | default | core/pref/keys/PluginCenterKeys.kt:249 | Setting | `plugin_center` | PluginMountStore 前缀键 (挂载开关), P3.1 登记为 Json 键集合 |
-| `key_$_plugin_mount_object_name_$_` | default | core/pref/keys/PluginCenterKeys.kt:255 | Setting | `plugin_center` | PluginMountStore 前缀键 (挂载对象名) |
-| `key_$_plugin_mount_packages` | default | core/pref/keys/PluginCenterKeys.kt:245 | Setting | `plugin_center` | PluginMountStore 已配置包名列表 |
-| `key_$_plugin_mount_point_$_` | default | core/pref/keys/PluginCenterKeys.kt:261 | Setting | `plugin_center` | PluginMountStore 前缀键 (挂载点) |
-| `key_$_plugin_update_check_$_` | default | core/pref/keys/PluginCenterKeys.kt:267 | Setting | `plugin_center` | PluginUpdateCheckStore 每个插件的 "检查更新" 开关, 是用户设置 (Q13 (c) 已拍板, P3.1) |
-| `key_$_plugin_variant_priority_$_` | default | core/pref/keys/PluginCenterKeys.kt:277 | Setting | `plugin_center` | PluginVariantPriorityStore 每个引擎的变体优先级 (JSON 数组) |
+| `key_$_plugin_mount_enabled_$_` | default | core/pref/keys/PluginCenterKeys.kt:285 | Setting | `plugin_center` | PluginMountStore 前缀键 (挂载开关), P3.1 登记为 Json 键集合 |
+| `key_$_plugin_mount_object_name_$_` | default | core/pref/keys/PluginCenterKeys.kt:291 | Setting | `plugin_center` | PluginMountStore 前缀键 (挂载对象名) |
+| `key_$_plugin_mount_packages` | default | core/pref/keys/PluginCenterKeys.kt:281 | Setting | `plugin_center` | PluginMountStore 已配置包名列表 |
+| `key_$_plugin_mount_point_$_` | default | core/pref/keys/PluginCenterKeys.kt:297 | Setting | `plugin_center` | PluginMountStore 前缀键 (挂载点) |
+| `key_$_plugin_update_check_$_` | default | core/pref/keys/PluginCenterKeys.kt:303 | Setting | `plugin_center` | PluginUpdateCheckStore 每个插件的 "检查更新" 开关, 是用户设置 (Q13 (c) 已拍板, P3.1) |
+| `key_$_plugin_variant_priority_$_` | default | core/pref/keys/PluginCenterKeys.kt:313 | Setting | `plugin_center` | PluginVariantPriorityStore 每个引擎的变体优先级 (JSON 数组) |
 | `key_$_seen_ace_fallback_notice` | default | core/pref/keys/MiscStateKeys.kt:62 | State | `other` | 一次性提示已展示 (EditorEnginePreferences); P4.2 声明为 MiscStateKeys |
 | `key_$_seen_ace_large_file_notice` | default | core/pref/keys/MiscStateKeys.kt:65 | State | `other` | 一次性提示已展示; P4.2 声明为 MiscStateKeys |
 | `key_$_seen_editor_switch_undo_notice` | default | core/pref/keys/MiscStateKeys.kt:59 | State | `other` | 一次性提示已展示; P4.2 声明为 MiscStateKeys |
 | `key_$_settings_transfer_export_categories` | default | core/pref/keys/MiscStateKeys.kt:198 | State | `other` | 导出向导上次选择的分类 (不含凭据, SettingsCategoryPickerStep); P6.3 声明为 MiscStateKeys (附录 C Q28) |
-| `key_$_suspended_plugin_$_` | plugin_center_enable_state | core/pref/keys/PluginCenterKeys.kt:291 | Setting | `plugin_enable_state` | 挂起标记, 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.PLUGIN_SUSPENDED; 属于命名存储, 随整份计数 |
+| `key_$_suspended_plugin_$_` | plugin_center_enable_state | core/pref/keys/PluginCenterKeys.kt:327 | Setting | `plugin_enable_state` | 挂起标记, 前缀键族 (后接包名), P3.1 声明为 PluginCenterKeys.PLUGIN_SUSPENDED; 属于命名存储, 随整份计数 |
 | `key_$_terminal_` | default | core/plugin/terminal/TerminalLegacyCleanup.kt:26 | Excluded |  | 已移除的宿主终端的旧键前缀, TerminalLegacyCleanup 每次启动删除 (附录 A.2, Q13 已拍板) |
 | `key_dont_show_main_activity` | default | runtime/api/modules/settings/Settings.kt:50 | Excluded |  | 脚本 API settings 模块的别名字符串, 不是偏好键 |
 | `key_down` | default | core/ui/nativeview/ViewPrototype.kt:111, core/ui/nativeview/ViewPrototype.kt:115, execution/ScriptExecuteActivity.kt:344, runtime/api/Events.java:441 | Excluded |  | 按键事件名, 不是偏好键 |
@@ -453,7 +455,7 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `key_stable_mode` | default | runtime/api/modules/settings/Settings.kt:43 | Excluded |  | 脚本 API settings 模块的别名字符串 (资源名形式), 不是偏好键 |
 | `key_up` | default | core/ui/nativeview/ViewPrototype.kt:111, core/ui/nativeview/ViewPrototype.kt:117, runtime/api/Events.java:444 | Excluded |  | 按键事件名, 不是偏好键 |
 | `key_use_volume_control_running` | default | runtime/api/modules/settings/Settings.kt:48 | Excluded |  | 脚本 API settings 模块的别名字符串 (资源名形式), 不是偏好键 |
-| `known_first_install_times` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:312 | State | `other` | 已见过的包的首次安装时间, JSON 对象文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
+| `known_first_install_times` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:348 | State | `other` | 已见过的包的首次安装时间, JSON 对象文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
 | `org.autojs.autojs.engine.RootAutomatorEngine.touch_device` | default | core/pref/keys/MiscStateKeys.kt:47 | Cache |  | Root 自动化探测到的触摸设备 id, 本机才有效 (RootAutomatorEngine); P2.6 声明为 MiscStateKeys (附录 C Q15) |
 | `org.autojs.autojs.theme.app.ColorSettingRecyclerView.COLOR_SETTING_CUSTOM_COLOR` | default | core/pref/keys/MiscStateKeys.kt:230 | State | `other` | 颜色选择页的自定义颜色 (ColorSelectBaseActivity.KEY_CUSTOM_COLOR); 声明随 P4.2 (附录 C Q15); P4.2 声明为 MiscStateKeys |
 | `org.autojs.autojs.theme.app.ColorSettingRecyclerView.SELECTED_COLOR_INDEX` | default | core/pref/keys/MiscStateKeys.kt:234 | State | `other` | 旧布局选中的颜色序号 (ColorSelectBaseActivity.KEY_LEGACY_SELECTED_COLOR_INDEX); 声明随 P4.2 (附录 C Q15); P4.2 声明为 MiscStateKeys |
@@ -466,7 +468,7 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.dir_sort_type` | default | core/pref/keys/ExplorerKeys.kt:112 | Setting | `explorer` | 文件管理器中目录的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_ascending` | default | core/pref/keys/ExplorerKeys.kt:115 | Setting | `explorer` | 文件管理器中文件是否升序 (ExplorerItemManager.SortConfig); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
 | `org.autojs.autojs.ui.viewmodel.ExplorerItemManager$SortConfig.file_sort_type` | default | core/pref/keys/ExplorerKeys.kt:109 | Setting | `explorer` | 文件管理器中文件的排序类型 (ExplorerItemManager.SortConfig, 0x10 为按名称); P0 清单未识别 (附录 C Q18), P4.2 声明为 ExplorerKeys |
-| `pins` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:323 | State | `other` | 当前的临时置顶, JSON 数组文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
+| `pins` | plugin_center_attention | core/pref/keys/PluginCenterKeys.kt:359 | State | `other` | 当前的临时置顶, JSON 数组文本 (PluginCenterAttentionStore, 经 SettingsJson, 附录 C Q40); P3.1 声明为 PluginCenterKeys 的 State; 属于命名存储, 随整份计数 |
 | `profiles_json` | editor_symbols_config, build_apk_config_profiles | core/pref/keys/ApkBuildKeys.kt:32, core/pref/keys/EditorKeyboardKeys.kt:48 | Setting | `editor_keyboard` | 两份命名存储共用的键名: 符号配置档 (editor_keyboard) 与 APK 构建配置档 (apk_build), org.json 对象文本; P3.2 / P3.3 声明为 EditorKeyboardKeys / ApkBuildKeys; 各随整份计数 |
 | `prompt_$_` | default | core/pref/keys/DialogStateKeys.kt:102 | State | `other` | 前缀键族 (后接列表偏好的键): 列表偏好确认提示的不再提示 (MaterialListPreference.showPrompt); P0 清单未识别, P4.1 声明为 DialogStateKeys.LIST_PREFERENCE_PROMPT (附录 C Q22) |
 | `r8_compiler_explicit_component` | default | core/pref/keys/DeveloperKeys.kt:76 | Setting | `developer` | 选择的 R8 编译器组件; 导入时插件未安装则与开关一起跳过 (P7.3); P3.6 声明为 DeveloperKeys (附录 C Q15) |
@@ -477,7 +479,7 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `state_json` | ace_action_history | core/pref/keys/EditorKeyboardKeys.kt:110 | State | `other` | Ace 动作使用历史, org.json 对象文本 (AceActionHistoryStore); P3.2 声明为 EditorKeyboardKeys 的 State; 属于命名存储, 随整份计数 |
 | `three_stove_agent_script_root_configuration` | default | core/pref/keys/ExtensibilityKeys.kt:42 | Setting | `extensibility` | 3-Stove Agent 的脚本根目录配置, JSON 对象 (ThreeStoveAgentConnectionOwner); P3.6 声明为 ExtensibilityKeys (附录 C Q15) |
 
-设置页中不经字符串资源的键: `process_exit_history` (fragment_developer_options.xml:69, kind Excluded), `hang_reports` (fragment_developer_options.xml:75, kind Excluded), `plugin_center_package_cache` (fragment_plugin_center_preferences.xml:51, kind Excluded), `plugin_center_hidden_plugin_management` (fragment_plugin_center_preferences.xml:62, kind Excluded), `plugin_center_auto_mount_management` (fragment_plugin_center_preferences.xml:74, kind Excluded), `agent_runtime_access` (fragment_plugin_center_preferences.xml:82, kind Excluded)
+设置页中不经字符串资源的键: `process_exit_history` (fragment_developer_options.xml:69, kind Excluded), `hang_reports` (fragment_developer_options.xml:75, kind Excluded), `plugin_center_package_cache` (fragment_plugin_center_preferences.xml:51, kind Excluded), `plugin_center_hidden_plugin_management` (fragment_plugin_center_preferences.xml:62, kind Excluded), `plugin_center_columns` (fragment_plugin_center_preferences.xml:68, kind Excluded), `plugin_center_auto_mount_management` (fragment_plugin_center_preferences.xml:79, kind Excluded), `agent_runtime_access` (fragment_plugin_center_preferences.xml:87, kind Excluded)
 
 ## 4. 命名 SharedPreferences
 
@@ -496,20 +498,20 @@ kind 统计 (`key_*` 资源): Setting 142, State 42, Cache 1, ValueConstant 91, 
 | `editor_symbols_config` | 登记 `NamedStores.EDITOR_SYMBOLS_CONFIG` (core/pref/keys/NamedStores.kt:29) | core/pref/keys/EditorKeyboardKeys.kt:42, core/pref/keys/EditorKeyboardKeys.kt:49 | Setting | `editor_keyboard` | 符号键盘配置 (附录 A); P3.2 登记为 NamedStores, 键声明在 EditorKeyboardKeys |
 | `explorer_playback_history` | 排除登记 `NamedStores.EXPLORER_PLAYBACK_HISTORY` (core/pref/keys/NamedStores.kt:160); 常量 PREFERENCES_NAME (core/plugin/explorer/session/ExplorerPlaybackHistoryStore.kt:79) | core/plugin/explorer/session/ExplorerPlaybackHistoryStore.kt:13, core/plugin/explorer/session/ExplorerPlaybackHistoryStore.kt:84, core/plugin/explorer/session/ExplorerPlaybackHistoryStore.kt:96 | Excluded |  | 媒体回放进度, 指向本机文件 (P3.5 永久排除) |
 | `github_auth` | 登记 `NamedStores.GITHUB_AUTH` (core/pref/keys/NamedStores.kt:105) | core/pref/keys/CredentialKeys.kt:31 | Setting | `credentials` | GitHub 令牌, sensitive; P3.4 登记为 NamedStores, 键声明在 CredentialKeys |
-| `jvm_source_provider_selection` | 登记 `NamedStores.JVM_SOURCE_PROVIDER_SELECTION` (core/pref/keys/NamedStores.kt:60) | core/plugin/jvm/JvmSourceProviderSelection.kt:39, core/pref/keys/PluginCenterKeys.kt:232, core/pref/keys/PluginCenterKeys.kt:238 | Setting | `plugin_center` | JVM 源码提供方选择 (附录 A); P3.3 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `jvm_source_provider_selection` | 登记 `NamedStores.JVM_SOURCE_PROVIDER_SELECTION` (core/pref/keys/NamedStores.kt:60) | core/plugin/jvm/JvmSourceProviderSelection.kt:39, core/pref/keys/PluginCenterKeys.kt:268, core/pref/keys/PluginCenterKeys.kt:274 | Setting | `plugin_center` | JVM 源码提供方选择 (附录 A); P3.3 登记为 NamedStores, 键声明在 PluginCenterKeys |
 | `key_$_ignored_updates` | 登记 `NamedStores.IGNORED_UPDATES` (core/pref/keys/NamedStores.kt:67) | core/pref/keys/UpdatesKeys.kt:43 | Setting | `updates` | UpdateIgnoreStore (文件名取自 `R.string.key_ignored_updates`), 忽略的插件更新; P3.3 登记为 NamedStores, 键声明在 UpdatesKeys |
 | `lua-runtime-storage-v1-*` | 排除登记 `NamedStores.LUA_SCRIPT_STORAGES` (core/pref/keys/NamedStores.kt:140); 拼接 | engine/LuaHostStorage.kt:166 | Excluded |  | 脚本自己的数据 (附录 A.2) |
 | `mcp_server_trust_confirmation` | 登记 `NamedStores.MCP_SERVER_TRUST_CONFIRMATION` (core/pref/keys/NamedStores.kt:113) | core/pref/keys/CredentialKeys.kt:43 | Setting | `credentials` | MCP Server 签名信任确认, sensitive; P3.4 登记为 NamedStores, 键声明在 CredentialKeys |
 | `permission_wizard` | 登记 `NamedStores.PERMISSION_WIZARD` (core/pref/keys/NamedStores.kt:52) | core/pref/keys/WizardKeys.kt:57 | Setting | `wizards` | 权限向导自定义配置档; 其中 `_last_profile_id` 是状态 (附录 A), 整份随 wizards; P3.3 登记为 NamedStores, 键声明在 WizardKeys |
-| `plugin_center_attention` | 登记 `NamedStores.PLUGIN_CENTER_ATTENTION` (core/pref/keys/NamedStores.kt:98) | core/plugin/center/PluginCenterAttentionStore.kt:117, core/pref/keys/PluginCenterKeys.kt:313, core/pref/keys/PluginCenterKeys.kt:318, core/pref/keys/PluginCenterKeys.kt:323 | State | `other` | 插件中心临时置顶 (P4.2); P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_center_attention` | 登记 `NamedStores.PLUGIN_CENTER_ATTENTION` (core/pref/keys/NamedStores.kt:98) | core/plugin/center/PluginCenterAttentionStore.kt:117, core/pref/keys/PluginCenterKeys.kt:349, core/pref/keys/PluginCenterKeys.kt:354, core/pref/keys/PluginCenterKeys.kt:359 | State | `other` | 插件中心临时置顶 (P4.2); P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
 | `plugin_center_authorization` | 登记 `NamedStores.PLUGIN_CENTER_AUTHORIZATION` (core/pref/keys/NamedStores.kt:109) | core/pref/keys/CredentialKeys.kt:37 | Setting | `credentials` | 插件授权记录, sensitive; P3.4 登记为 NamedStores, 键声明在 CredentialKeys |
-| `plugin_center_enable_state` | 登记 `NamedStores.PLUGIN_CENTER_ENABLE_STATE` (core/pref/keys/NamedStores.kt:90) | core/plugin/center/PluginEnableStore.kt:82, core/plugin/center/PluginEnableStore.kt:110, core/pref/keys/PluginCenterKeys.kt:286, core/pref/keys/PluginCenterKeys.kt:292 | Setting | `plugin_enable_state` | 插件启用与挂起状态; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
-| `plugin_center_filter_state` | 登记 `NamedStores.PLUGIN_CENTER_FILTER_STATE` (core/pref/keys/NamedStores.kt:74) | core/plugin/center/PluginFilterStore.kt:79, core/pref/keys/PluginCenterKeys.kt:102, core/pref/keys/PluginCenterKeys.kt:342 | Setting | `plugin_center` | 筛选; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
-| `plugin_center_recent` | 登记 `NamedStores.PLUGIN_CENTER_RECENT` (core/pref/keys/NamedStores.kt:94) | core/pref/keys/PluginCenterKeys.kt:300, core/pref/keys/PluginCenterKeys.kt:306 | State | `other` | 最近安装 / 卸载时间 (P4.2); P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
-| `plugin_center_sort_state` | 登记 `NamedStores.PLUGIN_CENTER_SORT_STATE` (core/pref/keys/NamedStores.kt:78) | core/plugin/center/PluginSortStore.kt:21, core/plugin/center/PluginSortStoreOfficial.kt:23, core/plugin/center/PluginSortStoreThirdParty.kt:23, core/pref/keys/PluginCenterKeys.kt:125 等 8 处 | Setting | `plugin_center` | 排序, PluginSortStore / Official / ThirdParty 三个类共用一份; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
-| `plugin_center_visibility_state` | 登记 `NamedStores.PLUGIN_CENTER_VISIBILITY_STATE` (core/pref/keys/NamedStores.kt:82) | core/plugin/center/PluginVisibilityStore.kt:23, core/pref/keys/PluginCenterKeys.kt:196, core/pref/keys/PluginCenterKeys.kt:202, core/pref/keys/PluginCenterKeys.kt:208 | Setting | `plugin_center` | 隐藏的插件; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_center_enable_state` | 登记 `NamedStores.PLUGIN_CENTER_ENABLE_STATE` (core/pref/keys/NamedStores.kt:90) | core/plugin/center/PluginEnableStore.kt:82, core/plugin/center/PluginEnableStore.kt:110, core/pref/keys/PluginCenterKeys.kt:322, core/pref/keys/PluginCenterKeys.kt:328 | Setting | `plugin_enable_state` | 插件启用与挂起状态; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_center_filter_state` | 登记 `NamedStores.PLUGIN_CENTER_FILTER_STATE` (core/pref/keys/NamedStores.kt:74) | core/plugin/center/PluginFilterStore.kt:79, core/pref/keys/PluginCenterKeys.kt:138, core/pref/keys/PluginCenterKeys.kt:406 | Setting | `plugin_center` | 筛选; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_center_recent` | 登记 `NamedStores.PLUGIN_CENTER_RECENT` (core/pref/keys/NamedStores.kt:94) | core/pref/keys/PluginCenterKeys.kt:336, core/pref/keys/PluginCenterKeys.kt:342 | State | `other` | 最近安装 / 卸载时间 (P4.2); P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_center_sort_state` | 登记 `NamedStores.PLUGIN_CENTER_SORT_STATE` (core/pref/keys/NamedStores.kt:78) | core/plugin/center/PluginSortStore.kt:21, core/plugin/center/PluginSortStoreOfficial.kt:23, core/plugin/center/PluginSortStoreThirdParty.kt:23, core/pref/keys/PluginCenterKeys.kt:161 等 8 处 | Setting | `plugin_center` | 排序, PluginSortStore / Official / ThirdParty 三个类共用一份; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_center_visibility_state` | 登记 `NamedStores.PLUGIN_CENTER_VISIBILITY_STATE` (core/pref/keys/NamedStores.kt:82) | core/plugin/center/PluginVisibilityStore.kt:23, core/pref/keys/PluginCenterKeys.kt:232, core/pref/keys/PluginCenterKeys.kt:238, core/pref/keys/PluginCenterKeys.kt:244 | Setting | `plugin_center` | 隐藏的插件; P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
 | `plugin_install_wizard` | 登记 `NamedStores.PLUGIN_INSTALL_WIZARD` (core/pref/keys/NamedStores.kt:56) | core/pref/keys/WizardKeys.kt:66, core/pref/keys/WizardKeys.kt:75, core/pref/keys/WizardKeys.kt:80, core/pref/keys/WizardKeys.kt:91 | Setting | `wizards` | 插件安装向导自定义配置档; 其中 `_last_profile_id` 是状态, 整份随 wizards; P3.3 登记为 NamedStores, 键声明在 WizardKeys |
-| `plugin_launcher_icons` | 登记 `NamedStores.PLUGIN_LAUNCHER_ICONS` (core/pref/keys/NamedStores.kt:86) | core/pref/keys/PluginCenterKeys.kt:223 | Setting | `plugin_center` | 插件启动图标显示状态 (PluginLauncherIconController); P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
+| `plugin_launcher_icons` | 登记 `NamedStores.PLUGIN_LAUNCHER_ICONS` (core/pref/keys/NamedStores.kt:86) | core/pref/keys/PluginCenterKeys.kt:259 | Setting | `plugin_center` | 插件启动图标显示状态 (PluginLauncherIconController); P3.1 登记为 NamedStores, 键声明在 PluginCenterKeys |
 | `privileged_edit_backups` | 排除登记 `NamedStores.PRIVILEGED_EDIT_BACKUPS` (core/pref/keys/NamedStores.kt:144); 常量 PREFERENCES (model/explorer/PrivilegedBackupManager.kt:39) | model/explorer/PrivilegedBackupManager.kt:47, model/explorer/PrivilegedBackupManager.kt:53, model/explorer/PrivilegedBackupManager.kt:89, model/explorer/PrivilegedBackupManager.kt:92 等 5 处 | Excluded |  | 指向本机文件的操作日志 (附录 A.2) |
 | `runtime_task_intents` | 排除登记 `NamedStores.RUNTIME_TASK_INTENTS` (core/pref/keys/NamedStores.kt:148); 字面量 | engine/RuntimeTasksBridge.kt:155 | Excluded |  | 运行时状态 (附录 A.2) |
 | `three_stove_agent_trust_confirmation` | 登记 `NamedStores.THREE_STOVE_AGENT_TRUST_CONFIRMATION` (core/pref/keys/NamedStores.kt:117) | core/pref/keys/CredentialKeys.kt:49 | Setting | `credentials` | 3-Stove Agent 签名信任确认, sensitive; P3.4 登记为 NamedStores, 键声明在 CredentialKeys |
@@ -572,7 +574,7 @@ Setting 与 State 计入条目数; 默认偏好中的字面量键 (含前缀键,
 | `layout_inspector` | 5 | 1 | 0 | 6 |  |
 | `floating` | 0 | 4 | 0 | 4 |  |
 | `developer` | 6 | 4 | 0 | 10 |  |
-| `plugin_center` | 4 | 6 | 5 | 15 |  |
+| `plugin_center` | 6 | 6 | 5 | 17 |  |
 | `plugin_enable_state` | 0 | 0 | 1 | 1 |  |
 | `apk_build` | 0 | 0 | 1 | 1 |  |
 | `wizards` | 0 | 0 | 2 | 2 |  |
