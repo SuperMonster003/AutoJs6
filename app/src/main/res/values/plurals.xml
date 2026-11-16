@@ -105,6 +105,16 @@
         <item quantity="other">%1$s, %2$d plugins</item>
     </plurals>
 
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="one">%1$d plugin can be updated, %2$s in total</item>
+        <item quantity="other">%1$d plugins can be updated, %2$s in total</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="one">%1$d plugin can be updated</item>
+        <item quantity="other">%1$d plugins can be updated</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="one">%d batch</item>
         <item quantity="other">%d batches</item>

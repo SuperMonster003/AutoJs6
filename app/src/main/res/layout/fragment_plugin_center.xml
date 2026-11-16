@@ -7,6 +7,17 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
+    <!-- "Update all" banner (plugin-center P5.3, D8), inflated when an update shows up. zh-CN: "全部更新" 横幅 (plugin-center P5.3, D8), 出现更新时才展开. -->
+    <ViewStub
+        android:id="@+id/plugin_center_update_all_banner_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="2dp"
+        android:inflatedId="@+id/plugin_center_update_all_banner"
+        android:layout="@layout/plugin_center_update_all_banner" />
+
     <org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView
         android:id="@+id/plugin_center_category_bar"
         android:layout_width="match_parent"

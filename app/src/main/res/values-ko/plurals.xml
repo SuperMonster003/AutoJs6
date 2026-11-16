@@ -84,6 +84,14 @@
         <item quantity="other">%1$s, 플러그인 %2$d개</item>
     </plurals>
 
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="other">업데이트할 수 있는 플러그인 %1$d개, 총 %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="other">업데이트할 수 있는 플러그인 %1$d개</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="other">%d개</item>
     </plurals>

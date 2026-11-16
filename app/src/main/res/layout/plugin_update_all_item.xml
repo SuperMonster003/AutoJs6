@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:paddingStart="24dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
+
+    <org.autojs.autojs.core.plugin.center.PluginIconView
+        android:id="@+id/plugin_update_all_item_icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_plugin_center_default"
+        app:civ_border_color="@color/plugin_center_item_icon_border"
+        app:civ_border_width="@dimen/plugin_center_item_icon_border_width" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/plugin_update_all_item_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:textColor="@color/text_color_primary"
+            android:textSize="15sp"
+            tools:text="Paddle OCR (PP-OCRv5 Mobile)" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/plugin_update_all_item_versions"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/text_color_secondary"
+                android:textSize="13sp"
+                tools:text="1.2.0 -> 1.3.0  Off" />
+
+            <TextView
+                android:id="@+id/plugin_update_all_item_size"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:gravity="end"
+                android:maxLines="1"
+                android:minWidth="64dp"
+                android:textColor="@color/text_color_secondary"
+                android:textSize="13sp"
+                tools:text="12.3 MB" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/plugin_update_all_item_reason"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/text_color_secondary"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="@string/text_plugin_update_all_reason_abi"
+            tools:visibility="visible" />
+
+    </LinearLayout>
+
+    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+        android:id="@+id/plugin_update_all_item_checkbox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:clickable="false"
+        android:focusable="false" />
+
+</LinearLayout>

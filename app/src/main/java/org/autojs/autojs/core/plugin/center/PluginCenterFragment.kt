@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -32,6 +33,11 @@ import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
+import org.autojs.autojs.core.plugin.center.update.PluginUpdatableSet
+import org.autojs.autojs.core.plugin.center.update.PluginUpdateAll
+import org.autojs.autojs.core.plugin.center.update.PluginUpdateAllBanner
+import org.autojs.autojs.core.plugin.center.update.PluginUpdateAllDialog
+import org.autojs.autojs.core.plugin.nativealign.NativePageSize
 import org.autojs.autojs.core.plugin.docs.OfflineDocsPluginHost
 import org.autojs.autojs.core.plugin.batchrename.BatchRenamePluginHost
 import org.autojs.autojs.core.plugin.epub.EpubPluginHost
@@ -53,6 +59,7 @@ import org.autojs.autojs.core.plugin.text.Pinyin4jPluginHost
 import org.autojs.autojs.core.plugin.text.PinyinPluginHost
 import org.autojs.autojs.core.plugin.tool.PluginToolProviderHost
 import org.autojs.autojs.core.plugin.yolo.YoloPluginHost
+import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
@@ -118,6 +125,16 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     // This page carries the installations of finished downloads while its list is shown (plugin-center D5, P2.4).
     // zh-CN: 列表显示期间本页面承载下载完成后的安装 (plugin-center D5, P2.4).
     private var installHost: AutoCloseable? = null
+
+    // "Update all" (plugin-center P5.3, D8): the plugins it offers, counted by the banner on top of the list and by the menu
+    // item of Plugin Center; the open checklist is dismissed with the view.
+    // zh-CN: "全部更新" (plugin-center P5.3, D8): 它提供的插件, 由列表顶部的横幅与插件中心的菜单项计数; 打开的清单随视图关闭.
+    private var updateAllBanner: PluginUpdateAllBanner? = null
+    private var updatableEntries: List<PluginUpdatableSet.Entry> = emptyList()
+    private var updateAllChecklist: PluginUpdateAllDialog? = null
+
+    /** How many plugins "Update all" offers now (the banner and the menu item). zh-CN: "全部更新" 当前提供的插件数 (横幅与菜单项). */
+    val updatableCount: Int get() = updatableEntries.size
 
     // Whether the user is in this Plugin Center session; pins shown meanwhile are consumed when it ends (tab switch,
     // closed page). Visiting another Activity or the background does not end it.
@@ -335,6 +352,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }
 
         installHost = PluginDownloads.hosts(context).register(this) { it.attentionSessionActive }
+        updateAllBanner = PluginUpdateAllBanner(binding.pluginCenterUpdateAllBannerStub) { showUpdateAll() }
 
         isInitialViewportReady = false
         pendingInitialRenderItems = null
@@ -649,6 +667,33 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             fullItems = visibleItems,
             query = currentQuery,
         )
+        renderUpdateAll(visibleItems)
+    }
+
+    /**
+     * The banner and the menu item count the updates of the shown plugins, whatever the search, the filter or the category
+     * (D8, T15); a page of one library (scoped) has neither.
+     * zh-CN: 横幅与菜单项统计所显示插件的更新, 与搜索, 过滤及分类无关 (D8, T15); 单个插件库的页面 (限定范围) 两者都没有.
+     */
+    private fun renderUpdateAll(visibleItems: List<PluginCenterItem>) {
+        val entries = when {
+            isScopedLibraryMode -> emptyList()
+            else -> PluginUpdatableSet.of(
+                visibleItems, { PluginUpdateCheckStore.isEnabled(it, defaultEnabled = true) },
+                AndroidUtils.deviceFilteredAbiList, NativePageSize.current(),
+            )
+        }
+        val countChanged = entries.size != updatableEntries.size
+        updatableEntries = entries
+        updateAllBanner?.render(PluginUpdatableSet.Summary.of(entries))
+        if (countChanged) (activity as? PluginCenterActivity)?.renderUpdateAllMenuItem(entries.size)
+    }
+
+    /** Opens the checklist of "Update all" (the banner and the menu item). zh-CN: 打开 "全部更新" 的清单 (横幅与菜单项). */
+    fun showUpdateAll() {
+        val activity = activity as? AppCompatActivity ?: return
+        if (updateAllChecklist?.isShowing == true) return
+        updateAllChecklist = PluginUpdateAll.showChecklist(activity, updatableEntries)
     }
 
     private fun scheduleSwipeRefreshIndicatorTimeout() {
@@ -1385,6 +1430,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         categoryController?.release()
         installHost?.close()
         installHost = null
+        updateAllChecklist?.dismiss()
+        updateAllChecklist = null
+        updateAllBanner = null
+        updatableEntries = emptyList()
         if (::listSubmitter.isInitialized) {
             listSubmitter.cancel()
         }

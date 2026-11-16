@@ -84,6 +84,14 @@
         <item quantity="other">%1$s, %2$d 个插件</item>
     </plurals>
 
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="other">%1$d 个插件可更新, 共 %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="other">%1$d 个插件可更新</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="other">%d 批</item>
     </plurals>

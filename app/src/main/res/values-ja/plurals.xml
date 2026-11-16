@@ -84,6 +84,14 @@
         <item quantity="other">%1$s, %2$d 個のプラグイン</item>
     </plurals>
 
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="other">%1$d 個のプラグインを更新できます, 合計 %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="other">%1$d 個のプラグインを更新できます</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="other">%d 件</item>
     </plurals>

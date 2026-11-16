@@ -149,6 +149,20 @@
         <item quantity="other">%1$s, %2$d плагина</item>
     </plurals>
 
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="one">%1$d плагин можно обновить, всего %2$s</item>
+        <item quantity="few">%1$d плагина можно обновить, всего %2$s</item>
+        <item quantity="many">%1$d плагинов можно обновить, всего %2$s</item>
+        <item quantity="other">%1$d плагина можно обновить, всего %2$s</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="one">%1$d плагин можно обновить</item>
+        <item quantity="few">%1$d плагина можно обновить</item>
+        <item quantity="many">%1$d плагинов можно обновить</item>
+        <item quantity="other">%1$d плагина можно обновить</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="one">%d пакет</item>
         <item quantity="few">%d пакета</item>

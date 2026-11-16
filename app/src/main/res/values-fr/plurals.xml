@@ -112,6 +112,18 @@
         <item quantity="other">%1$s, %2$d plugins</item>
     </plurals>
 
+    <plurals name="text_plugin_update_all_banner">
+        <item quantity="one">%1$d plugin peut être mis à jour, %2$s au total</item>
+        <item quantity="many">%1$d plugins peuvent être mis à jour, %2$s au total</item>
+        <item quantity="other">%1$d plugins peuvent être mis à jour, %2$s au total</item>
+    </plurals>
+
+    <plurals name="text_plugin_update_all_banner_without_size">
+        <item quantity="one">%1$d plugin peut être mis à jour</item>
+        <item quantity="many">%1$d plugins peuvent être mis à jour</item>
+        <item quantity="other">%1$d plugins peuvent être mis à jour</item>
+    </plurals>
+
     <plurals name="text_rename_history_batches">
         <item quantity="one">%d lot</item>
         <item quantity="many">%d lots</item>

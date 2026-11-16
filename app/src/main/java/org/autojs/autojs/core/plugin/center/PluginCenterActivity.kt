@@ -34,6 +34,10 @@ class PluginCenterActivity : BaseActivity() {
     private var sourceScope: PluginIndexSource? = null
     private var variantDisplayMode: PluginVariantDisplayMode = PluginVariantDisplayMode.STANDARD
 
+    // "Update all (N)" of the overflow menu (plugin-center P5.3, D8), kept in step with the banner by the list Fragment.
+    // zh-CN: 溢出菜单的 "全部更新 (N)" (plugin-center P5.3, D8), 由列表 Fragment 与横幅保持一致.
+    private var updateAllMenuItem: MenuItem? = null
+
     private val pickApkLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
         lifecycleScope.launch {
@@ -97,6 +101,8 @@ class PluginCenterActivity : BaseActivity() {
         menu?.findItem(R.id.action_add)?.isVisible = !scopedMode
         menu?.findItem(R.id.action_filter)?.isVisible = !scopedMode
         menu?.findItem(R.id.action_global_settings)?.isVisible = !scopedMode
+        updateAllMenuItem = menu?.findItem(R.id.action_update_all)?.also { it.isVisible = !scopedMode }
+        renderUpdateAllMenuItem(centerFragment()?.updatableCount ?: 0)
         menu?.findItem(R.id.action_additional_plugin_variants)?.isVisible =
             variantDisplayMode != PluginVariantDisplayMode.ADDITIONAL_ONLY &&
                     sourceScope != PluginIndexSource.THIRD_PARTY
@@ -134,6 +140,10 @@ class PluginCenterActivity : BaseActivity() {
                 // zh-CN: 由 SearchViewItem 处理.
                 super.onOptionsItemSelected(item)
             }
+            R.id.action_update_all -> {
+                center?.showUpdateAll()
+                true
+            }
             R.id.action_sort -> {
                 PluginCenterDialogs(this, sourceScope).showSortDialog(center)
                 true
@@ -161,6 +171,18 @@ class PluginCenterActivity : BaseActivity() {
             else -> super.onOptionsItemSelected(item)
         }
     }
+
+    /**
+     * "Update all (N)", disabled while nothing can be updated (D8); the menu is not rebuilt, so an open search stays open.
+     * zh-CN: "全部更新 (N)", 没有可更新的插件时禁用 (D8); 不重建菜单, 因此展开的搜索保持展开.
+     */
+    fun renderUpdateAllMenuItem(count: Int) {
+        val item = updateAllMenuItem ?: return
+        item.title = getString(R.string.text_plugin_update_all_with_count, count)
+        item.isEnabled = count > 0
+    }
+
+    private fun centerFragment(): PluginCenterFragment? = supportFragmentManager.findFragmentById(R.id.fragment_plugin_center) as? PluginCenterFragment
 
     private fun setUpSearchMenuItem(menu: Menu?) {
         val m = menu ?: return
