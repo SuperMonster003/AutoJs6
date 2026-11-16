@@ -1,7 +1,9 @@
 package org.autojs.autojs.core.plugin.center
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.SystemClock
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
@@ -20,7 +22,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Exercises the real Fragment collector, row action and adapter without changing installed plugins. */
+/**
+ * Exercises the real Fragment collector, row action and adapter without changing installed plugins; and, in the real
+ * list, the two cells of the rows (plugin-center P8.1, P8.4, P8.5): "More" and the main action cell are at the same place
+ * in every kind of row, and "More" shows the items that apply and runs them through the page.
+ * zh-CN: 在不改动已安装插件的前提下验证真实的 Fragment 收集器, 行操作与适配器; 并在真实列表中验证行的两格 (plugin-center P8.1, P8.4, P8.5):
+ * "更多" 与主操作格在每一种行中位置相同, "更多" 只显示适用的项并经由页面执行.
+ */
 @RunWith(AndroidJUnit4::class)
 class PluginCenterActionPositionDeviceTest {
 
@@ -140,6 +148,70 @@ class PluginCenterActionPositionDeviceTest {
         fixture.awaitOrder("third")
     }
 
+    @Test
+    fun everyKindOfRowKeepsTheTwoCellsInPlaceAndMoreShowsWhatApplies() = withCenter { fixture ->
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val updatable = item("second", 200).copy(
+            updatableVersionName = "1.1", updatableVersionCode = 2L, updatableApkUrl = "https://example.com/second.apk",
+            updatableApkSha256 = "e".repeat(64), settings = PluginCenterItemSettings(),
+        )
+        val notInstalled = item("third", 100).copy(
+            isInstalled = false, isEnabled = false, installableApkUrl = "https://example.com/third.apk", installableApkSha256 = "f".repeat(64),
+        )
+        fixture.onMain { it.publish(listOf(item("first", 300), updatable, notInstalled)) }
+        fixture.awaitItems { rows -> rows.size == 3 && rows.any { !it.isInstalled } && rows.any { it.isUpdatable } }
+        instrumentation.waitForIdleSync()
+        val expected = mapOf(
+            "first" to listOf(R.id.action_plugin_center_item_details, R.id.action_plugin_center_item_uninstall),
+            "second" to listOf(R.id.action_plugin_center_item_settings, R.id.action_plugin_center_item_details, R.id.action_plugin_center_item_uninstall),
+            "third" to listOf(R.id.action_plugin_center_item_details),
+        )
+        fixture.onMain {
+            val list = it.list
+            assertEquals("The three rows are laid out", 3, list.childCount)
+            val cells = (0 until list.childCount).associate { index ->
+                val row = list.getChildAt(index)
+                val holder = list.getChildViewHolder(row) as PluginCenterItemViewHolder
+                val title = it.adapter.items()[holder.bindingAdapterPosition].title
+                fun rect(id: Int): Rect = row.findViewById<View>(id).let { child ->
+                    Rect(0, 0, child.width, child.height).also { r -> list.offsetDescendantRectToMyCoords(child, r) }
+                }
+                assertTrue("$title: More shows", row.findViewById<View>(R.id.more).isShown)
+                // The menu of the row, as shown on the screen. zh-CN: 行的菜单, 与屏幕上显示的一致.
+                assertTrue(row.findViewById<View>(R.id.more).performClick())
+                val menu = requireNotNull(holder.shownMoreMenu) { "$title: the menu shows" }.menu
+                assertEquals(title, expected.getValue(title), (0 until menu.size()).map { i -> menu.getItem(i).itemId })
+                holder.shownMoreMenu?.dismiss()
+                title to Triple(rect(R.id.more).left, rect(R.id.more).right, rect(R.id.primary_action).centerX())
+            }
+            assertEquals("More and the main action cell are at the same x in every row: $cells", 1, cells.values.toSet().size)
+            assertEquals("The action row is gone", 0, it.fragment.resources.getIdentifier("ll_actions", "id", it.fragment.requireContext().packageName))
+        }
+
+        // "Settings" in More opens the settings page of that plugin. zh-CN: "更多" 中的 "设置" 打开该插件的设置页.
+        val monitor = instrumentation.addMonitor(PluginSettingsActivity::class.java.name, null, false)
+        try {
+            fixture.onMain {
+                val list = it.list
+                val row = (0 until list.childCount).map { i -> list.getChildAt(i) }.first { row ->
+                    it.adapter.items()[(list.getChildViewHolder(row)).bindingAdapterPosition].title == "second"
+                }
+                val holder = list.getChildViewHolder(row) as PluginCenterItemViewHolder
+                row.findViewById<View>(R.id.more).performClick()
+                assertTrue(requireNotNull(holder.shownMoreMenu).menu.performIdentifierAction(R.id.action_plugin_center_item_settings, 0))
+            }
+            val opened = instrumentation.waitForMonitorWithTimeout(monitor, 10_000) as? PluginSettingsActivity
+                ?: throw AssertionError("Plugin settings did not open from More")
+            instrumentation.runOnMainSync {
+                assertEquals("${PACKAGE_PREFIX}second", opened.intent.getStringExtra(PluginSettingsActivity.EXTRA_PACKAGE_NAME))
+                opened.finish()
+            }
+            instrumentation.waitForIdleSync()
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
+    }
+
     private fun withCenter(block: (Fixture) -> Unit) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val sortPreferences = context.getSharedPreferences("plugin_center_sort_state", Context.MODE_PRIVATE)
@@ -186,8 +258,10 @@ class PluginCenterActionPositionDeviceTest {
     private class Fixture(val scenario: ActivityScenario<PluginCenterActivity>) {
         lateinit var fragment: PluginCenterFragment
         lateinit var model: PluginCenterViewModel
+        val list: RecyclerView
+            get() = fragment.requireView().findViewById(R.id.plugin_center_recycler_view)
         val adapter: PluginCenterItemAdapter
-            get() = fragment.requireView().findViewById<RecyclerView>(R.id.plugin_center_recycler_view).adapter as PluginCenterItemAdapter
+            get() = list.adapter as PluginCenterItemAdapter
 
         init {
             scenario.onActivity { activity ->

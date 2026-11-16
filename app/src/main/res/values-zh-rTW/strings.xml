@@ -2905,6 +2905,7 @@
     <string name="text_plugin_legacy_sdk_not_in_index">舊版 SDK 插件</string>
     <string name="text_plugin_library_official">官方外掛庫</string>
     <string name="text_plugin_library_third_party">第三方外掛庫</string>
+    <string name="text_plugin_more_cd">%1$s 的更多操作</string>
     <string name="text_plugin_mount_object_name">掛載物件名稱</string>
     <string name="text_plugin_mount_point">掛載點</string>
     <string name="text_plugin_mount_point_global_display">global (全域性)</string>

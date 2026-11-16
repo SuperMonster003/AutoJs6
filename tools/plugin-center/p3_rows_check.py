@@ -111,7 +111,23 @@ if (act != null) {
                 var update = row.findViewById(id('btn_update'));
                 var bar = row.findViewById(id('download_status_progress'));
                 var ring = row.findViewById(id('download_ring'));
+                var more = row.findViewById(id('more'));
+                var main = row.findViewById(id('primary_action'));
                 var title = text(row, 'title');
+                // P8: the two cells on the screen (left and right of More, center x of the main action) and whether the
+                // ring is whole (its visible rect is its size). zh-CN: P8: 两格在屏幕上的位置与进度环是否完整.
+                var cells = null, ringWhole = null;
+                if (more != null && main != null && more.isShown()) {
+                    var a = java.lang.reflect.Array.newInstance(java.lang.Integer.TYPE, 2);
+                    var b = java.lang.reflect.Array.newInstance(java.lang.Integer.TYPE, 2);
+                    more.getLocationOnScreen(a);
+                    main.getLocationOnScreen(b);
+                    cells = [a[0], a[0] + more.getWidth(), b[0] + Math.floor(main.getWidth() / 2)];
+                }
+                if (ring != null && ring.isShown()) {
+                    var r = new android.graphics.Rect();
+                    ringWhole = ring.getGlobalVisibleRect(r) && r.width() == ring.getWidth() && r.height() == ring.getHeight();
+                }
                 result.rows.push({
                     title: title,
                     button: button != null && button.isShown() ? String(button.getContentDescription()) : null,
@@ -120,7 +136,10 @@ if (act != null) {
                     status: text(row, 'download_status_text'),
                     badge: text(row, 'updatable_badge'),
                     bar: bar != null && bar.isShown() ? (bar.isIndeterminate() ? -1 : bar.getProgress()) : null,
-                    ring: ring != null && ring.isShown() ? (ring.isIndeterminate() ? -1 : ring.getProgress()) : null
+                    ring: ring != null && ring.isShown() ? (ring.isIndeterminate() ? -1 : ring.getProgress()) : null,
+                    more: more != null && more.isShown() ? String(more.getContentDescription()) : null,
+                    cells: cells,
+                    ringWhole: ringWhole
                 });
                 var target = row.findViewById(id('%TAPID%'));
                 if (title != null && tap.indexOf(title) >= 0 && target != null && target.isShown()) {
@@ -634,7 +653,9 @@ def scenario_downgrade_cancel(args):
 def brief(row):
     if not row:
         return None
-    return '{button=%r, status=%r, bar=%r, ring=%r, badge=%r}' % (row.get('button'), row.get('status'), row.get('bar'), row.get('ring'), row.get('badge'))
+    return '{button=%r, update=%r, status=%r, bar=%r, ring=%r, badge=%r, cells=%r, ringWhole=%r}' % (
+        row.get('button'), row.get('update'), row.get('status'), row.get('bar'), row.get('ring'), row.get('badge'), row.get('cells'),
+        row.get('ringWhole'))
 
 
 # ---- steps for a walkthrough on a phone: they only open Plugin Center, read rows, tap row buttons and read the store log;

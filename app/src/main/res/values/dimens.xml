@@ -2,8 +2,12 @@
     <!-- Default screen margins, per the Android Design guidelines. -->
     <dimen name="about_item_avatar_side_length">50dp</dimen>
     <dimen name="about_item_avatar_side_length_land">60dp</dimen>
-    <dimen name="plugin_center_action_icon_size">18dp</dimen>
-    <dimen name="plugin_center_download_button_size">44dp</dimen>
+    <!-- The cells of a Plugin Center row: 36dp buttons with 24dp icons, the ring no wider than the button (plugin-center T25). -->
+    <dimen name="plugin_center_download_button_size">36dp</dimen>
+    <dimen name="plugin_center_more_button_size">36dp</dimen>
+    <dimen name="plugin_center_row_icon_padding">6dp</dimen>
+    <dimen name="plugin_center_update_button_height">32dp</dimen>
+    <dimen name="plugin_center_update_button_min_width">48dp</dimen>
     <dimen name="plugin_center_item_side_length">64dp</dimen>
     <dimen name="plugin_center_item_icon_border_width">1dp</dimen>
     <dimen name="content_inset">16dp</dimen>

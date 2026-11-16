@@ -735,14 +735,30 @@ def walk_docs_activity(w):
     w.back_to("MainActivity")
 
 
+def open_settings_from_more(w):
+    """Opens the settings page of the first row whose "more" menu offers it (plugin-center P8: rows have no settings
+    button, settings is an entry of the "more" menu of plugins that have a settings page)."""
+    for index in range(len(w.dev.find_all(rid="more"))):
+        mores = w.dev.find_all(rid="more")
+        if index >= len(mores):
+            break
+        w.dev.tap_node(mores[index], pause=0.8)
+        item = w.dev.wait(3, text=label("text_settings"))
+        if item is not None:
+            w.dev.tap_node(item)
+            return
+        w.dev.back(pause=0.5)
+    raise WalkError("no shown row offers settings in its more menu")
+
+
 @page("plugins","plugins tab: details dialog and settings page of the first plugin")
 def walk_plugins(w):
     w.main()
     w.tab("text_plugins")
-    w.dev.tap_any(rid="btn_details")
+    w.dev.tap_any(rid="text_area")  # plugin-center P8: the text of a row opens the details, no details button
     time.sleep(1.5)
     w.dev.back()
-    w.dev.tap_any(rid="btn_settings")
+    open_settings_from_more(w)
     w.wait_left("MainActivity")
     w.back_to("MainActivity")
     w.tab("text_file")
@@ -751,7 +767,7 @@ def walk_plugins(w):
 @page("plugin-center", "plugin center from the drawer: details dialog of the first plugin, then back")
 def walk_plugin_center(w):
     w.open_from_drawer("plugin_center", "PluginCenterActivity")
-    w.dev.tap_any(rid="btn_details")
+    w.dev.tap_any(rid="text_area")
     time.sleep(1.5)
     w.dev.back()
     w.back_to("MainActivity")

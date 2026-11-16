@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ic_plugin_install_wizard scaled by 1.1 for the floating action menu of the home "Plugins" tab, so its glyph (16.6dp
+  high) matches the other icons of the menu (plugin-center P8.6, T30); the drawer keeps ic_plugin_install_wizard.
+  zh-CN: ic_plugin_install_wizard 放大 1.1 倍用于主页 "插件" 标签页的浮动按钮菜单, 使其图形 (高 16.6dp) 与菜单的其他图标一致 (plugin-center P8.6, T30);
+  抽屉仍用 ic_plugin_install_wizard.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:scaleX="1.1"
+        android:scaleY="1.1">
+        <path
+            android:fillColor="@android:color/black"
+            android:pathData="M22,7h-9v2h9V7z M22,15h-9v2h9V15z M5.54,11L2,7.46l1.41,-1.41l2.12,2.12l4.24,-4.24l1.41,1.41L5.54,11z M5.54,19L2,15.46l1.41,-1.41l2.12,2.12l4.24,-4.24l1.41,1.41L5.54,19z" />
+    </group>
+</vector>

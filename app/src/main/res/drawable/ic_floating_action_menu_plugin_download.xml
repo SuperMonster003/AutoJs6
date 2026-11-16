@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ic_download_thicker inset to 23dp inside a 24dp icon, so its glyph (17dp high) matches the other icons of the floating
+  action menu of the home "Plugins" tab (plugin-center P8.6, T30).
+  zh-CN: ic_download_thicker 缩进为 24dp 图标内的 23dp, 使其图形 (高 17dp) 与主页 "插件" 标签页浮动按钮菜单的其他图标一致 (plugin-center P8.6, T30).
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="24dp"
+        android:height="24dp"
+        android:drawable="@android:color/transparent" />
+    <item
+        android:width="23dp"
+        android:height="23dp"
+        android:drawable="@drawable/ic_download_thicker"
+        android:gravity="center" />
+</layer-list>

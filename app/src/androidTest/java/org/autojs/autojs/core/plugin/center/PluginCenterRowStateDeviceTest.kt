@@ -2,10 +2,11 @@ package org.autojs.autojs.core.plugin.center
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.RectF
 import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.TextView
@@ -15,9 +16,12 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import me.zhanghai.android.materialprogressbar.MaterialProgressBar
 import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Button
+import org.autojs.autojs.core.plugin.center.PluginCenterRowMoreMenu.Entry
+import org.autojs.autojs.core.plugin.center.PluginCenterRowSheets.FakeDownloads
+import org.autojs.autojs.core.plugin.center.PluginCenterRowSheets.Look
+import org.autojs.autojs.core.plugin.center.PluginCenterRowSheets.RecordingListener
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadFailure
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
-import org.autojs.autojs.core.plugin.center.download.PluginDownloadTarget
 import org.autojs.autojs.core.plugin.center.download.PluginPackageFetcher
 import org.autojs.autojs6.R
 import org.junit.Assert.assertEquals
@@ -25,53 +29,32 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.io.FileOutputStream
+import java.util.Locale
+import kotlin.math.abs
 
 /**
- * plugin-center P3.2 (D1, D7, T9): a Plugin Center row driven through every download state by a fake state source shows
- * the button, ring, progress line and "Downloaded" badge of that state, for a plugin that is not installed and for the
- * update of an installed one; a recycled row drops the observation of its old plugin, and rows scrolled through a real
- * RecyclerView never show the state of another plugin. Rendered rows are saved for the evidence (files/pc-p3/).
+ * plugin-center P3.2, P8.1 - P8.4 (D1, D7, D17, D18, T9, T25): a Plugin Center row driven through every download state by
+ * a fake state source shows the button, ring, progress line and "Downloaded" badge of that state, for a plugin that is not
+ * installed and for the update of an installed one, while its two cells (main action, "More") stay at the same place, the
+ * ring is never clipped and the four state icons are drawn at the same size; "More" offers what applies and calls the row
+ * callbacks; a recycled row drops the observation of its old plugin, and rows scrolled through a real RecyclerView never
+ * show the state of another plugin. Rendered rows are saved for the evidence (files/pc2-p8/).
  *
- * zh-CN: plugin-center P3.2 (D1, D7, T9): 用假的状态来源驱动插件中心列表行经过每一种下载状态, 未安装插件与已安装插件的更新都显示该状态的按钮, 进度环,
- * 进度行与 "已下载" 徽标; 被回收的行放弃对旧插件的观察, 在真实 RecyclerView 中滚动的行从不显示其他插件的状态. 渲染后的行保存为证据 (files/pc-p3/).
+ * zh-CN: plugin-center P3.2, P8.1 - P8.4 (D1, D7, D17, D18, T9, T25): 用假的状态来源驱动插件中心列表行经过每一种下载状态, 未安装插件与已安装插件的更新
+ * 都显示该状态的按钮, 进度环, 进度行与 "已下载" 徽标, 同时两格 (主操作, "更多") 位置不变, 进度环从不被裁切, 四种状态图标的绘制尺寸相同; "更多" 只提供适用的项并调用行回调;
+ * 被回收的行放弃对旧插件的观察, 在真实 RecyclerView 中滚动的行从不显示其他插件的状态. 渲染后的行保存为证据 (files/pc2-p8/).
  *
  * Created by Claude (Opus 5.5) on Nov 15, 2026.
+ * Modified by Claude (Opus 5.5) on Nov 16, 2026.
  */
 class PluginCenterRowStateDeviceTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val themed = ContextThemeWrapper(context, context.applicationInfo.theme)
+    private val density = context.resources.displayMetrics.density
 
-    /** A state source the test drives. zh-CN: 由测试驱动的状态来源. */
-    private class FakeDownloads : PluginCenterRowDownloads {
-        val states = HashMap<String, PluginDownloadState>()
-        val observers = HashMap<String, MutableList<(PluginDownloadState) -> Unit>>()
-
-        override fun observe(packageName: String, onState: (PluginDownloadState) -> Unit): AutoCloseable {
-            observers.getOrPut(packageName) { mutableListOf() } += onState
-            onState(states[packageName] ?: PluginDownloadState.Idle)
-            return AutoCloseable { observers[packageName]?.remove(onState) }
-        }
-
-        fun push(packageName: String, state: PluginDownloadState) {
-            states[packageName] = state
-            observers[packageName]?.toList()?.forEach { it(state) }
-        }
-
-        fun observerCount(packageName: String) = observers[packageName]?.size ?: 0
-    }
-
-    private val listener = object : PluginCenterItemAdapter.Listener {
-        override fun onInstall(item: PluginCenterItem) = Unit
-        override fun onToggleEnable(item: PluginCenterItem, enabled: Boolean) = Unit
-        override fun onUninstall(item: PluginCenterItem) = Unit
-        override fun onDetails(item: PluginCenterItem) = Unit
-        override fun onUpdate(item: PluginCenterItem) = Unit
-        override fun onSettings(item: PluginCenterItem) = Unit
-    }
+    private val listener = RecordingListener()
 
     private fun sha(c: Char) = c.toString().repeat(64)
 
@@ -86,11 +69,10 @@ class PluginCenterRowStateDeviceTest {
         description = "An installed plugin with an update", author = "Fixture",
         updatableVersionName = "2.0.0", updatableVersionCode = 20L,
         updatableApkUrl = "https://example.com/$name-20.apk", updatableApkSha256 = sha('u'), updatableApkSizeBytes = 3_000_000L,
+        settings = PluginCenterItemSettings(),
     )
 
-    private fun target(item: PluginCenterItem) = PluginCenterRowDownloadPolicy.releaseOf(item)!!.let {
-        PluginDownloadTarget(item.packageName, it.key, it.versionCode, it.sizeBytes, it.url)
-    }
+    private fun target(item: PluginCenterItem) = PluginCenterRowSheets.target(item)
 
     private val View.downloadButton get() = findViewById<ImageButton>(R.id.download_button)
     private val View.ring get() = findViewById<MaterialProgressBar>(R.id.download_ring)
@@ -100,8 +82,42 @@ class PluginCenterRowStateDeviceTest {
     private val View.badge get() = findViewById<TextView>(R.id.updatable_badge)
     private val View.updateButton get() = findViewById<TextView>(R.id.btn_update)
 
-    private fun holderFor(downloads: PluginCenterRowDownloads): PluginCenterItemViewHolder =
+    private fun holderFor(downloads: PluginCenterRowDownloads, listener: PluginCenterItemAdapter.Listener = this.listener): PluginCenterItemViewHolder =
         PluginCenterItemAdapter(listener, downloads).onCreateViewHolder(FrameLayout(themed), 0)
+
+    private val width get() = context.resources.displayMetrics.widthPixels
+
+    private fun layout(row: View) = PluginCenterRowSheets.layout(row, width)
+
+    private fun rectIn(root: View, child: View) = Rect(0, 0, child.width, child.height).also { (root as ViewGroup).offsetDescendantRectToMyCoords(child, it) }
+
+    /** The left and right of "More" and the center x of the main action cell. zh-CN: "更多" 的左右边界与主操作格的中心 x. */
+    private fun cellsOf(row: View): Triple<Int, Int, Int> {
+        layout(row)
+        val more = rectIn(row, row.findViewById(R.id.more))
+        return Triple(more.left, more.right, rectIn(row, row.findViewById(R.id.primary_action)).centerX())
+    }
+
+    /** P8.2: the visible rect of the ring equals its bounds, so no parent clips it. zh-CN: P8.2: 进度环的可见矩形等于其边界, 即没有父容器裁切它. */
+    private fun assertRingWhole(row: View, label: String) {
+        layout(row)
+        val ring = row.ring
+        assertTrue("$label: the ring shows", ring.isVisible && ring.width > 0)
+        assertTrue("$label: the ring is not wider than 36dp", ring.width <= (36 * density).toInt() + 1)
+        val visible = Rect()
+        assertTrue("$label: the ring is visible", ring.getGlobalVisibleRect(visible))
+        assertEquals("$label: the ring is not clipped", rectIn(row, ring), visible)
+    }
+
+    /** P8.2: the size the state icon is drawn at. zh-CN: P8.2: 状态图标的绘制尺寸. */
+    private fun drawnIconSize(row: View): Pair<Float, Float> {
+        layout(row)
+        val button = row.downloadButton
+        val drawable = requireNotNull(button.drawable) { "an icon" }
+        val drawn = RectF(0f, 0f, drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat())
+        button.imageMatrix.mapRect(drawn)
+        return drawn.width() to drawn.height()
+    }
 
     @Test
     fun aRowThatIsNotInstalledShowsEachDownloadState() {
@@ -113,8 +129,11 @@ class PluginCenterRowStateDeviceTest {
             val target = target(item)
             val row = holder.itemView
             holder.bind(item)
+            val cells = cellsOf(row)
+            val iconSizes = linkedMapOf<String, Pair<Float, Float>>()
             fun shot(label: String) {
-                shots += label to render(row)
+                assertEquals("$label: the two cells stay in place", cells, cellsOf(row))
+                shots += label to PluginCenterRowSheets.render(context, row, width)
             }
 
             // Idle: the download button, no ring, no line, no badge. zh-CN: 空闲: 下载按钮, 无进度环, 无进度行, 无徽标.
@@ -124,6 +143,7 @@ class PluginCenterRowStateDeviceTest {
             assertNull("The ring is inflated on its first use only", row.ring)
             assertNull("The progress line is inflated on its first use only", row.status)
             assertFalse(row.badge.isVisible)
+            iconSizes["download"] = drawnIconSize(row)
             shot("idle")
 
             downloads.push(item.packageName, PluginDownloadState.Queued(target))
@@ -132,6 +152,9 @@ class PluginCenterRowStateDeviceTest {
             assertEquals(context.getString(R.string.text_plugin_download_queued), row.statusText.text.toString())
             assertFalse("Queued has no bar", row.statusBar.isVisible)
             assertEquals(context.getString(R.string.text_plugin_download_cd_cancel, item.title), row.downloadButton.contentDescription)
+            assertRingWhole(row, "queued")
+            iconSizes["cancel"] = drawnIconSize(row)
+            shot("queued")
 
             downloads.push(item.packageName, PluginDownloadState.Downloading(target, 1_200_000L, 3_000_000L))
             assertTrue(row.ring.isVisible && !row.ring.isIndeterminate)
@@ -139,6 +162,7 @@ class PluginCenterRowStateDeviceTest {
             assertTrue(row.statusBar.isVisible)
             assertEquals(40, row.statusBar.progress)
             assertTrue("The line shows downloaded / total", row.statusText.text.contains(" / "))
+            assertRingWhole(row, "downloading")
             shot("downloading-40")
 
             val failure = PluginPackageFetcher.Failure(PluginPackageFetcher.FailureKind.NETWORK, "Connection reset", target.url!!, "example.com")
@@ -149,6 +173,7 @@ class PluginCenterRowStateDeviceTest {
             assertEquals(Button.CANCEL, holder.downloadPresentation.button)
             assertEquals(50, row.statusBar.progress)
             assertTrue(row.statusText.text.startsWith(context.getString(R.string.text_plugin_download_verifying_progress, "", "").substringBefore(":")))
+            assertRingWhole(row, "verifying")
             shot("verifying-50")
 
             downloads.push(item.packageName, PluginDownloadState.Partial(target, 900_000L, 3_000_000L))
@@ -165,6 +190,7 @@ class PluginCenterRowStateDeviceTest {
             assertTrue(row.badge.isVisible)
             assertEquals(context.getString(R.string.text_plugin_downloaded), row.badge.text.toString())
             assertEquals(context.getString(R.string.text_plugin_download_cd_install, item.title), row.downloadButton.contentDescription)
+            iconSizes["install"] = drawnIconSize(row)
             shot("downloaded")
 
             val reason = context.getString(R.string.text_install_failure_user_cancelled)
@@ -178,8 +204,10 @@ class PluginCenterRowStateDeviceTest {
             downloads.push(item.packageName, PluginDownloadState.Installing(target, waiting = false))
             assertEquals(Button.INSTALLING, holder.downloadPresentation.button)
             assertFalse("Nothing to tap while installing", row.downloadButton.isEnabled)
+            assertNull("Only the ring shows while installing", row.downloadButton.drawable)
             assertTrue(row.ring.isVisible && row.ring.isIndeterminate)
             assertEquals(context.getString(R.string.text_plugin_download_installing), row.statusText.text.toString())
+            assertRingWhole(row, "installing")
             shot("installing")
 
             downloads.push(item.packageName, PluginDownloadState.Failed(target, PluginDownloadFailure.Fetch(failure.copy(httpStatus = 503, message = "HTTP 503"))))
@@ -188,6 +216,7 @@ class PluginCenterRowStateDeviceTest {
             assertFalse(row.ring.isVisible)
             assertEquals(context.getString(R.string.text_plugin_download_failed_reason, "HTTP 503"), row.statusText.text.toString())
             assertEquals(context.getString(R.string.text_plugin_download_cd_failure, item.title), row.downloadButton.contentDescription)
+            iconSizes["failure"] = drawnIconSize(row)
             shot("failed")
 
             downloads.push(item.packageName, PluginDownloadState.Failed(target, PluginDownloadFailure.Package(PluginPackageProblem.NotAnApk)))
@@ -198,53 +227,139 @@ class PluginCenterRowStateDeviceTest {
             assertFalse(row.status.isVisible)
             assertFalse(row.ring.isVisible)
             assertFalse(row.badge.isVisible)
+
+            // P8.2: the four state icons are drawn at the same size, 24dp. zh-CN: P8.2: 四种状态图标的绘制尺寸相同, 均为 24dp.
+            val expected = 24 * density
+            iconSizes.forEach { (state, size) ->
+                assertTrue("$state icon drawn at $size, expected $expected", abs(size.first - expected) <= 1.5f && abs(size.second - expected) <= 1.5f)
+            }
             holder.recycle()
         }
-        save("p3.2-not-installed-states", shots)
+        PluginCenterRowSheets.save(context, "p8.2-not-installed-states", shots)
     }
 
     @Test
     fun theUpdateButtonOfAnInstalledRowFollowsTheDownloadOfItsUpdate() {
         val shots = mutableListOf<Pair<String, Bitmap>>()
+        val listener = RecordingListener()
         instrumentation.runOnMainSync {
             val downloads = FakeDownloads()
-            val holder = holderFor(downloads)
+            val holder = holderFor(downloads, listener)
             val item = updatable("update")
             val target = target(item)
             val row = holder.itemView
             holder.bind(item)
+            val cells = cellsOf(row)
+            assertEquals("The cells are where they are in a row that is not installed",
+                cells, cellsOf(holderFor(FakeDownloads()).also { it.bind(notInstalled("other")) }.itemView))
             assertTrue(row.updateButton.isVisible)
+            assertTrue("The touch height of the Update button is at least 32dp", row.updateButton.height >= (32 * density).toInt())
             assertEquals(context.getString(R.string.text_update), row.updateButton.text.toString())
             assertEquals(context.getString(R.string.text_updatable), row.badge.text.toString())
             assertFalse("An installed row keeps its switch on the right", row.downloadButton.isVisible)
+            shots += "update" to PluginCenterRowSheets.render(context, row, width)
 
             downloads.push(item.packageName, PluginDownloadState.Downloading(target, 600_000L, 3_000_000L))
             assertEquals(context.getString(R.string.dialog_button_cancel_download), row.updateButton.text.toString())
             assertEquals(20, row.statusBar.progress)
             assertNull("No ring next to the switch", row.ring)
-            shots += "update-downloading-20" to render(row)
+            assertEquals(cells, cellsOf(row))
+            shots += "update-downloading-20" to PluginCenterRowSheets.render(context, row, width)
 
             downloads.push(item.packageName, PluginDownloadState.Downloaded(target))
             assertEquals(context.getString(R.string.text_install), row.updateButton.text.toString())
             assertEquals("The update marks itself downloaded", context.getString(R.string.text_plugin_downloaded), row.badge.text.toString())
-            shots += "update-downloaded" to render(row)
+            shots += "update-downloaded" to PluginCenterRowSheets.render(context, row, width)
 
             downloads.push(item.packageName, PluginDownloadState.Installing(target))
             assertFalse(row.updateButton.isEnabled)
             assertEquals(context.getString(R.string.text_plugin_download_installing), row.updateButton.text.toString())
+            shots += "update-installing" to PluginCenterRowSheets.render(context, row, width)
 
             downloads.push(item.packageName, PluginDownloadState.Failed(target, PluginDownloadFailure.Package(PluginPackageProblem.NotAnApk)))
             assertEquals(context.getString(R.string.text_update), row.updateButton.text.toString())
             assertEquals(context.getColor(R.color.dialog_button_caution), row.updateButton.currentTextColor)
+            assertEquals(context.getString(R.string.text_plugin_download_cd_failure, item.title), row.updateButton.contentDescription)
+            // A tap reaches the page, which shows the failure details (actOnDownload). zh-CN: 点按交给页面, 由页面显示失败详情 (actOnDownload).
+            assertTrue(row.updateButton.performClick())
+            assertEquals(listOf("update ${item.packageName}"), listener.calls)
+            assertEquals(cells, cellsOf(row))
+            shots += "update-failed" to PluginCenterRowSheets.render(context, row, width)
 
             // A downloaded downgrade still says "Reinstall": it uninstalls first (P3.5). zh-CN: 已下载的降级仍显示 "重新安装": 需要先卸载 (P3.5).
             val downgrade = item.copy(requiresDowngradeReinstall = true)
             holder.bind(downgrade)
             downloads.push(item.packageName, PluginDownloadState.Downloaded(target))
             assertEquals(context.getString(R.string.text_reinstall), row.updateButton.text.toString())
+            shots += "downgrade-downloaded" to PluginCenterRowSheets.render(context, row, width)
             holder.recycle()
         }
-        save("p3.2-update-states", shots)
+        PluginCenterRowSheets.save(context, "p8.3-update-states", shots)
+    }
+
+    /**
+     * P8.4: "More" offers Settings (with a settings page), Details and Uninstall (installed), Details only for a plugin that
+     * is not installed (Q49 A); each item calls its row callback; the text column opens the details; the accessibility
+     * stops come in the order text column, (Update,) main action, "More", and "More" names the plugin.
+     * zh-CN: P8.4: "更多" 提供 设置 (有设置页时), 详情与卸载 (已安装时), 未安装的插件只有 详情 (Q49 A); 每一项调用其行回调; 文字列打开详情;
+     * 无障碍焦点顺序为 文字列, (更新,) 主操作, "更多", 且 "更多" 的描述含插件名.
+     */
+    @Test
+    fun moreOffersWhatAppliesAndTheStopsComeInOrder() {
+        instrumentation.runOnMainSync {
+            val plain = updatable("plain").copy(
+                updatableVersionName = null, updatableVersionCode = null, updatableApkUrl = null, updatableApkSha256 = null, settings = null,
+            )
+            val cases = listOf(
+                notInstalled("menu-a") to listOf(Entry.DETAILS),
+                plain to listOf(Entry.DETAILS, Entry.UNINSTALL),
+                updatable("menu-c") to listOf(Entry.SETTINGS, Entry.DETAILS, Entry.UNINSTALL),
+            )
+            cases.forEach { (item, expected) ->
+                assertEquals(item.title, expected, PluginCenterRowMoreMenu.entriesOf(item))
+                val listener = RecordingListener()
+                val holder = holderFor(FakeDownloads(), listener)
+                holder.bind(item)
+                val row = holder.itemView
+                layout(row)
+                val more = row.findViewById<View>(R.id.more)
+                assertTrue(more.isVisible)
+                assertEquals(context.getString(R.string.text_plugin_more_cd, item.title), more.contentDescription)
+                expected.forEach { PluginCenterRowMoreMenu.dispatch(it, item, listener) }
+                assertEquals(
+                    expected.map {
+                        when (it) {
+                            Entry.SETTINGS -> "settings"
+                            Entry.DETAILS -> "details"
+                            Entry.UNINSTALL -> "uninstall"
+                        } + " ${item.packageName}"
+                    },
+                    listener.calls,
+                )
+                listener.calls.clear()
+                assertTrue(row.findViewById<View>(R.id.text_area).performClick())
+                assertEquals(listOf("details ${item.packageName}"), listener.calls)
+
+                val stops = accessibilityStops(row).map { it.id }
+                val main = if (item.isInstalled) R.id.sw else R.id.download_button
+                val order = listOfNotNull(R.id.text_area, R.id.btn_update.takeIf { item.isInstalled && item.isUpdatable }, main, R.id.more)
+                assertEquals("${item.title}: stops ${stops.map { context.resources.getResourceEntryName(it) }}", order, stops.filter { it in order })
+                assertEquals("No other stop between the text column and More", order, stops.dropWhile { it != R.id.text_area })
+                holder.recycle()
+            }
+        }
+    }
+
+    /** The views TalkBack stops at, in tree order (the row has no traversal overrides). zh-CN: TalkBack 会停留的视图, 按树的顺序 (行没有遍历顺序的覆盖). */
+    private fun accessibilityStops(root: View): List<View> {
+        val stops = mutableListOf<View>()
+        fun walk(view: View) {
+            if (view.visibility != View.VISIBLE || view.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS) return
+            if (view.importantForAccessibility != View.IMPORTANT_FOR_ACCESSIBILITY_NO && (view.isClickable || view.isFocusable)) stops += view
+            if (view is ViewGroup) (0 until view.childCount).forEach { walk(view.getChildAt(it)) }
+        }
+        walk(root)
+        return stops
     }
 
     @Test
@@ -329,35 +444,51 @@ class PluginCenterRowStateDeviceTest {
         }
     }
 
-    private fun render(view: View): Bitmap {
-        val width = context.resources.displayMetrics.widthPixels
-        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-        return Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).apply {
-                drawColor(context.getColor(R.color.window_background))
-                view.draw(this)
+    /**
+     * Evidence of P8.1 / P8.2 (no assertion): the three kinds of rows and the download states at a phone width of 360dp,
+     * light and dark, and at the font scales 0.85, 1.0 and 1.3 (files/pc2-p8/p8-rows-*.png).
+     * zh-CN: P8.1 / P8.2 的证据 (不做断言): 三种行与下载各状态, 手机宽度 360dp, 浅色与深色, 以及字体缩放 0.85, 1.0, 1.3 (files/pc2-p8/p8-rows-*.png).
+     */
+    @Test
+    fun captureEvidenceSheets() {
+        val zh = Locale.SIMPLIFIED_CHINESE
+        val looks = listOf(
+            Look(locale = zh), Look(night = true, locale = zh), Look(locale = Locale.US),
+            Look(fontScale = 0.85f, locale = zh), Look(fontScale = 1.3f, locale = zh),
+        )
+        instrumentation.runOnMainSync {
+            looks.forEach { look ->
+                val looked = PluginCenterRowSheets.themed(context, look)
+                val width = PluginCenterRowSheets.widthPx(looked, 360)
+                val downloads = FakeDownloads()
+                val shots = mutableListOf<Pair<String, Bitmap>>()
+                fun row(label: String, item: PluginCenterItem, state: PluginDownloadState? = null) {
+                    state?.let { downloads.push(item.packageName, it) }
+                    val holder = PluginCenterRowSheets.holder(looked, downloads)
+                    holder.bind(item)
+                    shots += label to PluginCenterRowSheets.render(looked, holder.itemView, width)
+                    holder.recycle()
+                }
+                val a = { name: String, c: Char -> PluginCenterRowSheets.notInstalled(name, c) }
+                val c = { name: String -> PluginCenterRowSheets.installedFull(name) }
+                row("not installed", a("a1", 'a'))
+                row("installed, no update, no settings", PluginCenterRowSheets.installedPlain("b1"))
+                row("installed, off", PluginCenterRowSheets.installedPlain("b2").copy(isEnabled = false))
+                row("installed, update and settings", c("c1"))
+                a("a2", 'b').let { row("queued", it, PluginDownloadState.Queued(target(it))) }
+                a("a3", 'c').let { row("downloading 40%", it, PluginDownloadState.Downloading(target(it), 16_720_058L, 41_800_144L)) }
+                a("a4", 'd').let { row("paused 30%", it, PluginDownloadState.Partial(target(it), 12_540_043L, 41_800_144L)) }
+                a("a5", 'e').let { row("downloaded", it, PluginDownloadState.Downloaded(target(it))) }
+                a("a6", 'f').let { row("installing", it, PluginDownloadState.Installing(target(it), waiting = false)) }
+                a("a7", 'g').let { row("failed", it, PluginDownloadState.Failed(target(it), PluginDownloadFailure.Package(PluginPackageProblem.NotAnApk))) }
+                c("c2").let { row("update: downloading 40%", it, PluginDownloadState.Downloading(target(it), 4_920_000L, 12_300_000L)) }
+                c("c3").let { row("update: downloaded", it, PluginDownloadState.Downloaded(target(it))) }
+                c("c4").let { row("update: installing", it, PluginDownloadState.Installing(target(it), waiting = false)) }
+                c("c5").let { row("update: failed", it, PluginDownloadState.Failed(target(it), PluginDownloadFailure.Package(PluginPackageProblem.NotAnApk))) }
+                c("c6").copy(requiresDowngradeReinstall = true).let { row("downgrade", it) }
+                val name = "p8-rows-" + listOfNotNull(if (look.night) "dark" else "light", "font${look.fontScale}", look.locale?.toLanguageTag()).joinToString("-")
+                PluginCenterRowSheets.save(context, name, shots, "look: ${look.label}, width 360dp = $width px")
             }
         }
-    }
-
-    /** Stacks the rendered rows into one PNG under files/pc-p3/ for the evidence. zh-CN: 把渲染的行竖排成一张 PNG 存到 files/pc-p3/ 作为证据. */
-    private fun save(name: String, shots: List<Pair<String, Bitmap>>) {
-        if (shots.isEmpty()) return
-        val gap = 6
-        val width = shots.maxOf { it.second.width }
-        val height = shots.sumOf { it.second.height + gap }
-        val sheet = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(sheet).apply {
-            drawColor(Color.GRAY)
-            var y = 0
-            shots.forEach { (_, bitmap) ->
-                drawBitmap(bitmap, 0f, y.toFloat(), null)
-                y += bitmap.height + gap
-            }
-        }
-        val dir = File(context.filesDir, "pc-p3").apply { mkdirs() }
-        FileOutputStream(File(dir, "$name.png")).use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        File(dir, "$name.txt").writeText(shots.joinToString("\n") { it.first })
     }
 }

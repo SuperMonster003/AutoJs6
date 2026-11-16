@@ -217,15 +217,17 @@ class PluginCenterPresentationDeviceTest {
     }
 
     /**
-     * plugin-center P3.1 (D7): a row that is not installed has no action row and no divider (its button is on the right);
-     * an installed one shows only the actions that apply: without an update and settings only "Uninstall" and "Details",
-     * with both all four. The cold viewport preload still fills a phone screen of the shorter rows. Rendered rows and the
-     * measured heights are saved for the evidence (files/pc-p3/).
-     * zh-CN: plugin-center P3.1 (D7): 未安装的行没有操作行与分隔线 (按钮在右侧); 已安装的行只显示适用的操作: 无更新无设置时只有 "卸载" 与 "详情",
-     * 二者都有时四个都在. 冷启动视口预加载仍能填满一屏较矮的行. 渲染的行与测得的高度保存为证据 (files/pc-p3/).
+     * plugin-center P8.1 / P8.5 (D17, T25): every row has the same two cells on the right, the main action (the download
+     * button of a plugin that is not installed, the switch of an installed one) and "More", and no action row; the update
+     * of an installed plugin is the "Update" button on its new version line. Without the action row an installed row is
+     * as high as one that is not installed, and the cold viewport preload still fills a phone screen of the shortest rows.
+     * Rendered rows and the measured heights are saved for the evidence (files/pc2-p8/).
+     * zh-CN: plugin-center P8.1 / P8.5 (D17, T25): 每行右侧都是同样的两格, 主操作 (未安装为下载按钮, 已安装为开关) 与 "更多", 不再有操作行;
+     * 已安装插件的更新是新版本行上的 "更新" 按钮. 没有操作行后已安装的行与未安装的行同高, 冷启动视口预加载仍能填满一屏最矮的行.
+     * 渲染的行与测得的高度保存为证据 (files/pc2-p8/).
      */
     @Test
-    fun rowsShowOnlyTheActionsThatApply() {
+    fun rowsHaveTheSameTwoCellsAndOnlyTheActionsThatApply() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val report = StringBuilder()
@@ -274,53 +276,60 @@ class PluginCenterPresentationDeviceTest {
                 return view to view.measuredHeight
             }
             fun android.view.View.shown(id: Int) = findViewById<android.view.View>(id).visibility == android.view.View.VISIBLE
+            fun android.view.View.rectOf(id: Int): android.graphics.Rect {
+                val child = findViewById<android.view.View>(id)
+                return android.graphics.Rect(0, 0, child.width, child.height).also { (this as android.view.ViewGroup).offsetDescendantRectToMyCoords(child, it) }
+            }
+            // The left and right of "More" and the center x of the main action cell. zh-CN: "更多" 的左右边界与主操作格的中心 x.
+            fun android.view.View.cells() = Triple(rectOf(R.id.more).left, rectOf(R.id.more).right, rectOf(R.id.primary_action).centerX())
+
+            assertEquals("The action row is gone from the layout", 0, context.resources.getIdentifier("ll_actions", "id", context.packageName))
 
             val (a, heightA) = bindAndMeasure(notInstalled)
-            assertFalse("No action row for a plugin that is not installed", a.shown(R.id.ll_actions))
-            assertFalse("No divider either", a.shown(R.id.actions_divider))
-            assertTrue(a.shown(R.id.download_button))
+            assertTrue(a.shown(R.id.download_button) && a.shown(R.id.more))
             assertFalse(a.shown(R.id.sw))
+            assertFalse("No update line for a plugin that is not installed", a.shown(R.id.update_line))
 
             val (b, heightB) = bindAndMeasure(installedPlain)
-            assertTrue(b.shown(R.id.ll_actions) && b.shown(R.id.actions_divider) && b.shown(R.id.sw))
+            assertTrue(b.shown(R.id.sw) && b.shown(R.id.more))
             assertFalse(b.shown(R.id.download_button))
-            assertEquals(
-                listOf(true, false, false, true),
-                listOf(R.id.btn_delete, R.id.btn_update, R.id.btn_settings, R.id.btn_details).map { b.shown(it) },
-            )
-            assertFalse(b.shown(R.id.space_before_update) || b.shown(R.id.space_before_settings))
+            assertFalse("No update, no update line", b.shown(R.id.update_line))
 
             val (c, heightC) = bindAndMeasure(installedFull)
-            assertEquals(
-                listOf(true, true, true, true),
-                listOf(R.id.btn_delete, R.id.btn_update, R.id.btn_settings, R.id.btn_details).map { c.shown(it) },
-            )
-            assertTrue(c.findViewById<android.view.View>(R.id.btn_update).isEnabled && c.findViewById<android.view.View>(R.id.btn_settings).isEnabled)
+            assertTrue(c.shown(R.id.sw) && c.shown(R.id.more) && c.shown(R.id.update_line) && c.shown(R.id.btn_update))
+            assertTrue(c.findViewById<android.view.View>(R.id.btn_update).isEnabled)
+
+            assertEquals("The two cells are at the same place in the three kinds of rows", a.cells(), b.cells())
+            assertEquals(a.cells(), c.cells())
 
             val metrics = context.resources.displayMetrics
             val config = context.resources.configuration
             // A phone screen in portrait without the status, tool and category bars (about 160 dp).
             // zh-CN: 竖屏手机屏幕减去状态栏, 工具栏与分类标签行 (约 160 dp).
             val viewport = metrics.heightPixels - (160 * metrics.density).toInt()
-            val rowsToFill = (viewport + heightA - 1) / heightA
-            report.append("density=${metrics.density} width=${metrics.widthPixels} height=${metrics.heightPixels} sw=${config.smallestScreenWidthDp}dp\n")
+            val shortest = minOf(heightA, heightB)
+            val rowsToFill = (viewport + shortest - 1) / shortest
+            report.append("density=${metrics.density} width=${metrics.widthPixels} height=${metrics.heightPixels} sw=${config.smallestScreenWidthDp}dp fontScale=${config.fontScale}\n")
                 .append("row heights px: not installed=$heightA, installed=$heightB, installed with update and settings=$heightC\n")
+                .append("row heights dp: not installed=${heightA / metrics.density}, installed=${heightB / metrics.density}, installed with update and settings=${heightC / metrics.density}\n")
+                .append("cells (more left, more right, main center x) px: ${a.cells()}\n")
                 .append("viewport px=$viewport, rows of the shortest kind to fill it=$rowsToFill, preload=${PluginCenterItemViewPreloader.DEFAULT_PRELOAD_ITEM_COUNT}, ")
                 .append("viewport ready=${PluginCenterItemViewPreloader.DEFAULT_VIEWPORT_READY_ITEM_COUNT}\n")
-            assertTrue("The shorter row has no action row", heightA < heightB)
+            assertTrue("Without the action row an installed row is as high as one that is not installed: $report", kotlin.math.abs(heightA - heightB) <= metrics.density * 2)
+            assertTrue("The update line makes the row higher: $report", heightC > heightB)
             if (config.smallestScreenWidthDp < 600 && config.orientation == Configuration.ORIENTATION_PORTRAIT) {
-                assertTrue("The preload fills a screen of rows that are not installed: $report",
+                assertTrue("The preload fills a screen of the shortest rows: $report",
                     PluginCenterItemViewPreloader.DEFAULT_PRELOAD_ITEM_COUNT >= rowsToFill)
             }
         }
-        val dir = java.io.File(context.filesDir, "pc-p3").apply { mkdirs() }
+        val dir = java.io.File(context.filesDir, "pc2-p8").apply { mkdirs() }
         val sheet = Bitmap.createBitmap(shots.maxOf { it.width }, shots.sumOf { it.height + 6 }, Bitmap.Config.ARGB_8888)
         android.graphics.Canvas(sheet).apply {
             drawColor(Color.GRAY)
             var y = 0
             shots.forEach { drawBitmap(it, 0f, y.toFloat(), null); y += it.height + 6 }
         }
-        java.io.FileOutputStream(java.io.File(dir, "p3.1-rows.png")).use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        java.io.File(dir, "p3.1-rows.txt").writeText(report.toString())
+        java.io.FileOutputStream(java.io.File(dir, "p8.1-rows.png")).use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        java.io.File(dir, "p8.1-rows.txt").writeText(report.toString())
     }
 }

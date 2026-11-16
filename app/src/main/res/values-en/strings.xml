@@ -2905,6 +2905,7 @@
     <string name="text_plugin_legacy_sdk_not_in_index">Legacy SDK Plugin</string>
     <string name="text_plugin_library_official">Official plugin library</string>
     <string name="text_plugin_library_third_party">Third-party plugin library</string>
+    <string name="text_plugin_more_cd">More options for %1$s</string>
     <string name="text_plugin_mount_object_name">Mount object name</string>
     <string name="text_plugin_mount_point">Mount point</string>
     <string name="text_plugin_mount_point_global_display">global</string>

@@ -1,310 +1,242 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  A Plugin Center row (plugin-center P8, D17, T25): the icon, the texts and, on the right of the version lines, two fixed
+  cells: the main action (the switch of an installed plugin, the download button of one that is not installed) and "More".
+  The title and the description span the whole text column; the two cells are centered on the version lines and never
+  clipped by them. The text column is one accessibility stop that opens the details.
+  zh-CN: 插件中心列表行 (plugin-center P8, D17, T25): 图标, 文字, 以及版本行右侧固定的两格: 主操作 (已安装为开关, 未安装为下载按钮) 与 "更多".
+  标题与描述占满整个文字列; 两格相对版本行垂直居中, 不会被文字高度裁切. 文字列是一个无障碍焦点, 点按打开详情.
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?selectableItemBackground"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
     android:padding="8dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
+    <org.autojs.autojs.core.plugin.center.PluginIconView
+        android:id="@+id/icon"
+        android:layout_width="@dimen/plugin_center_item_side_length"
+        android:layout_height="@dimen/plugin_center_item_side_length"
+        android:layout_gravity="center_vertical"
+        android:src="@drawable/ic_app_shortcut_plugin_center_adaptive_foreground"
+        app:civ_border_color="@color/plugin_center_item_icon_border"
+        app:civ_border_width="@dimen/plugin_center_item_icon_border_width"
+        tools:src="@drawable/ic_plugin_paddle_ocr" />
 
-        <org.autojs.autojs.core.plugin.center.PluginIconView
-            android:id="@+id/icon"
-            android:layout_width="@dimen/plugin_center_item_side_length"
-            android:layout_height="@dimen/plugin_center_item_side_length"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_app_shortcut_plugin_center_adaptive_foreground"
-            app:civ_border_color="@color/plugin_center_item_icon_border"
-            app:civ_border_width="@dimen/plugin_center_item_icon_border_width"
-            tools:src="@drawable/ic_plugin_paddle_ocr" />
+    <LinearLayout
+        android:id="@+id/text_area"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:background="?selectableItemBackground"
+        android:orientation="vertical"
+        android:paddingStart="8dp"
+        tools:ignore="RtlSymmetry">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
             android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <android.widget.TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:textColor="@color/text_color_primary"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="Paddle OCR (PP-OCRv5)" />
 
-                <android.widget.TextView
-                    android:id="@+id/title"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="middle"
-                    android:maxLines="1"
-                    android:textColor="@color/text_color_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    tools:text="Paddle OCR (PP-OCRv5)" />
-
-                <android.widget.TextView
-                    android:id="@+id/attention_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:maxLines="1"
-                    android:padding="2sp"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone"
-                    tools:text="@string/text_plugin_attention_new_install"
-                    tools:visibility="visible" />
-
-                <android.widget.TextView
-                    android:id="@+id/updatable_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minWidth="@dimen/plugin_center_item_side_length"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:padding="2sp"
-                    android:text="@string/text_updatable"
-                    android:textColor="#03A5EF"
-                    android:textSize="12sp"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/native_alignment_badge"
+            <android.widget.TextView
+                android:id="@+id/attention_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/text_plugin_native_page_alignment_incompatible"
-                android:textColor="@color/dialog_button_caution"
+                android:layout_marginStart="6dp"
+                android:maxLines="1"
+                android:padding="2sp"
                 android:textSize="12sp"
-                android:visibility="gone" />
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="@string/text_plugin_attention_new_install"
+                tools:visibility="visible" />
+
+            <android.widget.TextView
+                android:id="@+id/updatable_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:padding="2sp"
+                android:text="@string/text_updatable"
+                android:textColor="#03A5EF"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/native_alignment_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/text_plugin_native_page_alignment_incompatible"
+            android:textColor="@color/dialog_button_caution"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/info_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/item_middle_area"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/item_middle_area"
-                    android:layout_width="0dp"
+                <android.widget.TextView
+                    android:id="@+id/version_info"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_color_primary"
+                    android:textSize="13sp"
+                    tools:text="v0.1.0 (17) | 2025/11/21" />
 
-                    <android.widget.TextView
-                        android:id="@+id/version_info"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/text_color_primary"
-                        android:textSize="13sp"
-                        tools:text="v0.1.0 (17) | 2025/11/21" />
+                <!-- The new version and, at its end, the "Update" button; the button wraps to its own line when the row is narrow. -->
+                <!-- zh-CN: 新版本与其末尾的 "更新" 按钮; 行较窄时按钮换到下一行. -->
+                <com.google.android.flexbox.FlexboxLayout
+                    android:id="@+id/update_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:alignItems="center"
+                    app:flexWrap="wrap"
+                    tools:visibility="visible">
 
                     <android.widget.TextView
                         android:id="@+id/version_info_for_update"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="4dp"
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="#03A5EF"
                         android:textSize="13sp"
-                        android:visibility="gone"
-                        tools:text="v0.1.1 (22) | 2025/11/23"
-                        tools:visibility="visible" />
+                        tools:text="v0.1.1 (22) | 2025/11/23" />
 
                     <android.widget.TextView
-                        android:id="@+id/author"
+                        android:id="@+id/btn_update"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
+                        android:layout_height="@dimen/plugin_center_update_button_height"
+                        android:background="@drawable/plugin_center_update_button_background"
+                        android:gravity="center"
                         android:maxLines="1"
-                        android:textColor="@color/text_color_primary"
-                        android:textSize="13sp"
-                        tools:text="SuperMonster003" />
-                </LinearLayout>
+                        android:minWidth="@dimen/plugin_center_update_button_min_width"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/text_update"
+                        android:textColor="#03A5EF"
+                        android:textSize="12sp" />
+                </com.google.android.flexbox.FlexboxLayout>
 
-                <FrameLayout
-                    android:layout_width="@dimen/plugin_center_item_side_length"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="center">
-
-                    <org.autojs.autojs.theme.widget.ThemeColorSwitch
-                        android:id="@+id/sw"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:checked="true"
-                        tools:visibility="gone" />
-
-                    <!-- The ring of an active download or installation, inflated on its first use (plugin-center T9). -->
-                    <ViewStub
-                        android:id="@+id/download_ring_stub"
-                        android:layout_width="@dimen/plugin_center_download_button_size"
-                        android:layout_height="@dimen/plugin_center_download_button_size"
-                        android:layout_gravity="center"
-                        android:inflatedId="@+id/download_ring"
-                        android:layout="@layout/plugin_center_item_download_ring" />
-
-                    <android.widget.ImageButton
-                        android:id="@+id/download_button"
-                        android:layout_width="@dimen/plugin_center_download_button_size"
-                        android:layout_height="@dimen/plugin_center_download_button_size"
-                        android:layout_gravity="center"
-                        android:background="@drawable/transparent"
-                        android:contentDescription="@string/text_install"
-                        android:scaleType="fitCenter"
-                        android:padding="4dp"
-                        android:src="@drawable/ic_download_thicker"
-                        android:visibility="gone"
-                        tools:tint="#03A5EF"
-                        tools:visibility="visible" />
-                </FrameLayout>
+                <android.widget.TextView
+                    android:id="@+id/author"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_color_primary"
+                    android:textSize="13sp"
+                    tools:text="SuperMonster003" />
             </LinearLayout>
 
-            <android.widget.TextView
-                android:id="@+id/description"
-                android:layout_width="match_parent"
+            <!-- The main action cell: its width is fixed in code to the wider of the switch and the download button (T25). -->
+            <!-- zh-CN: 主操作格: 宽度在代码中固定为开关与下载按钮中较宽者 (T25). -->
+            <FrameLayout
+                android:id="@+id/primary_action"
+                android:layout_width="@dimen/plugin_center_download_button_size"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/plugin_center_item_side_length"
-                android:breakStrategy="simple"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textColor="@color/text_color_primary_alpha_70"
-                android:textSize="12sp"
-                tools:text="百度飞桨光学字符识别插件" />
+                android:layout_marginStart="4dp"
+                android:minHeight="@dimen/plugin_center_download_button_size">
 
-            <!-- Progress and state of the download under the description, inflated on its first use (plugin-center D7, T9). -->
-            <ViewStub
-                android:id="@+id/download_status_stub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/plugin_center_item_side_length"
-                android:inflatedId="@+id/download_status"
-                android:layout="@layout/plugin_center_item_download_status" />
+                <org.autojs.autojs.theme.widget.ThemeColorSwitch
+                    android:id="@+id/sw"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:checked="true"
+                    tools:visibility="gone" />
+
+                <!-- The ring of an active download or installation, inflated on its first use (plugin-center T9). -->
+                <ViewStub
+                    android:id="@+id/download_ring_stub"
+                    android:layout_width="@dimen/plugin_center_download_button_size"
+                    android:layout_height="@dimen/plugin_center_download_button_size"
+                    android:layout_gravity="center"
+                    android:inflatedId="@+id/download_ring"
+                    android:layout="@layout/plugin_center_item_download_ring" />
+
+                <android.widget.ImageButton
+                    android:id="@+id/download_button"
+                    android:layout_width="@dimen/plugin_center_download_button_size"
+                    android:layout_height="@dimen/plugin_center_download_button_size"
+                    android:layout_gravity="center"
+                    android:background="?selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/text_install"
+                    android:padding="@dimen/plugin_center_row_icon_padding"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_download_thicker"
+                    android:visibility="gone"
+                    tools:tint="#03A5EF"
+                    tools:visibility="visible" />
+            </FrameLayout>
+
+            <android.widget.ImageButton
+                android:id="@+id/more"
+                android:layout_width="@dimen/plugin_center_more_button_size"
+                android:layout_height="@dimen/plugin_center_more_button_size"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/text_more"
+                android:padding="@dimen/plugin_center_row_icon_padding"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_more_vert_24dp"
+                android:tint="@color/explorer_file_operation_button" />
         </LinearLayout>
-    </LinearLayout>
-
-    <View
-        android:id="@+id/actions_divider"
-        android:layout_width="match_parent"
-        android:layout_height="0.2dp"
-        android:layout_marginVertical="8dp"
-        android:background="@color/divider_app_settings_list" />
-
-    <LinearLayout
-        android:id="@+id/ll_actions"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:gravity="center"
-        android:orientation="horizontal">
 
         <android.widget.TextView
-            android:id="@+id/btn_delete"
-            android:layout_width="wrap_content"
+            android:id="@+id/description"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?selectableItemBackground"
-            android:drawablePadding="4dp"
-            android:drawableStart="@drawable/ic_delete_forever_black_48dp"
-            android:drawableTint="@color/text_color_primary_alpha_50"
+            android:breakStrategy="simple"
             android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minWidth="@dimen/plugin_center_item_side_length"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="4dp"
-            android:text="@string/text_uninstall"
-            android:textColor="@color/text_color_primary"
-            android:textSize="13sp"
-            android:translationY="-0.5dp" />
+            android:maxLines="2"
+            android:textColor="@color/text_color_primary_alpha_70"
+            android:textSize="12sp"
+            tools:text="百度飞桨光学字符识别插件" />
 
-        <Space
-            android:id="@+id/space_before_update"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <android.widget.TextView
-            android:id="@+id/btn_update"
-            android:layout_width="wrap_content"
+        <!-- Progress and state of the download under the description, inflated on its first use (plugin-center D7, T9). -->
+        <ViewStub
+            android:id="@+id/download_status_stub"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?selectableItemBackground"
-            android:drawablePadding="4dp"
-            android:drawableStart="@drawable/ic_cloud_download_black_48dp"
-            android:drawableTint="@color/text_color_primary_alpha_20"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minWidth="@dimen/plugin_center_item_side_length"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="4dp"
-            android:text="@string/text_update"
-            android:textColor="@color/text_color_primary_alpha_30"
-            android:textSize="13sp"
-            android:translationY="-0.5dp"
-            tools:backgroundTint="#03A5EF"
-            tools:textColor="#03A5EF" />
-
-        <Space
-            android:id="@+id/space_before_settings"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <android.widget.TextView
-            android:id="@+id/btn_settings"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?selectableItemBackground"
-            android:drawablePadding="4dp"
-            android:drawableStart="@drawable/ic_circular_menu_settings"
-            android:drawableTint="@color/text_color_primary_alpha_20"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minWidth="@dimen/plugin_center_item_side_length"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="4dp"
-            android:text="@string/text_settings"
-            android:textColor="@color/text_color_primary_alpha_30"
-            android:textSize="13sp"
-            android:translationY="-0.5dp" />
-
-        <Space
-            android:id="@+id/space_before_details"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <android.widget.TextView
-            android:id="@+id/btn_details"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?selectableItemBackground"
-            android:drawablePadding="4dp"
-            android:drawableStart="@drawable/ic_info_black_48dp"
-            android:drawableTint="@color/text_color_primary_alpha_50"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minWidth="@dimen/plugin_center_item_side_length"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="4dp"
-            android:text="@string/text_details"
-            android:textColor="@color/text_color_primary"
-            android:textSize="13sp"
-            android:translationY="-0.5dp" />
+            android:inflatedId="@+id/download_status"
+            android:layout="@layout/plugin_center_item_download_status" />
     </LinearLayout>
 </LinearLayout>

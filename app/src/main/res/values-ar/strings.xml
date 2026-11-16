@@ -2910,6 +2910,7 @@
     <string name="text_plugin_legacy_sdk_not_in_index">إضافة تستخدم SDK القديم</string>
     <string name="text_plugin_library_official">مكتبة الإضافات الرسمية</string>
     <string name="text_plugin_library_third_party">مكتبة إضافات الطرف الثالث</string>
+    <string name="text_plugin_more_cd">مزيد من الخيارات لـ %1$s</string>
     <string name="text_plugin_mount_object_name">اسم كائن الربط</string>
     <string name="text_plugin_mount_point">نقطة الربط</string>
     <string name="text_plugin_mount_point_global_display">global</string>

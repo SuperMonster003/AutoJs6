@@ -2908,6 +2908,7 @@
     <string name="text_plugin_legacy_sdk_not_in_index">Plugin utilisant l\'ancien SDK</string>
     <string name="text_plugin_library_official">Bibliothèque officielle de plugins</string>
     <string name="text_plugin_library_third_party">Bibliothèque de plugins tierce</string>
+    <string name="text_plugin_more_cd">Plus d\'options pour %1$s</string>
     <string name="text_plugin_mount_object_name">Nom de l\'objet monte</string>
     <string name="text_plugin_mount_point">Point de montage</string>
     <string name="text_plugin_mount_point_global_display">global</string>

@@ -2909,6 +2909,7 @@
     <string name="text_plugin_legacy_sdk_not_in_index">旧 SDK プラグイン</string>
     <string name="text_plugin_library_official">公式プラグインライブラリ</string>
     <string name="text_plugin_library_third_party">サードパーティープラグインライブラリ</string>
+    <string name="text_plugin_more_cd">%1$s のその他の操作</string>
     <string name="text_plugin_mount_object_name">マウントオブジェクト名</string>
     <string name="text_plugin_mount_point">マウントポイント</string>
     <string name="text_plugin_mount_point_global_display">global</string>

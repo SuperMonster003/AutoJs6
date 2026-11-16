@@ -5,15 +5,19 @@ import android.graphics.Bitmap
 import android.graphics.PorterDuff
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.format.Formatter
+import android.view.Gravity
 import android.view.View
+import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.ImageViewCompat
-import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -36,6 +40,7 @@ import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.ViewUtils.colorFilterWithDesaturateOrNull
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.PluginCenterRecyclerViewItemBinding
+import kotlin.math.roundToInt
 
 class PluginCenterItemViewHolder(
     private val itemViewBinding: PluginCenterRecyclerViewItemBinding,
@@ -51,7 +56,6 @@ class PluginCenterItemViewHolder(
     private val adjustedImageContrastColor =
         ColorUtils.adjustColorForContrast(context.getColor(R.color.window_background), themeColor, 2.3)
     private val colorPrimary = context.getColor(R.color.text_color_primary)
-    private val colorPrimaryA50 = context.getColor(R.color.text_color_primary_alpha_50)
     private val colorPrimaryA30 = context.getColor(R.color.text_color_primary_alpha_30)
     private val colorPrimaryA20 = context.getColor(R.color.text_color_primary_alpha_20)
     private val colorPrimaryA70 = context.getColor(R.color.text_color_primary_alpha_70)
@@ -66,15 +70,17 @@ class PluginCenterItemViewHolder(
 
     private val switchView = itemViewBinding.sw
     private val downloadButton = itemViewBinding.downloadButton
+    private val moreButton = itemViewBinding.more
 
     private val updatableBadgeView = itemViewBinding.updatableBadge
     private val attentionBadgeView = itemViewBinding.attentionBadge
     private val versionInfoForUpdateView = itemViewBinding.versionInfoForUpdate
-
-    private val btnDeleteView = itemViewBinding.btnDelete
+    private val updateLineView = itemViewBinding.updateLine
     private val btnUpdateView = itemViewBinding.btnUpdate
-    private val btnSettingsView = itemViewBinding.btnSettings
-    private val btnDetailsView = itemViewBinding.btnDetails
+
+    /** The "More" menu while it shows; tests read it. zh-CN: 正在显示的 "更多" 菜单; 供测试读取. */
+    internal var shownMoreMenu: PopupMenu? = null
+        private set
 
     private var lastBoundPackageName: String? = null
     private var hasRemoteIconRequest = false
@@ -96,10 +102,15 @@ class PluginCenterItemViewHolder(
     private var downloadStatusText: TextView? = null
 
     init {
-        val actionIconSize = context.resources.getDimensionPixelSize(R.dimen.plugin_center_action_icon_size)
-        listOf(btnDeleteView, btnUpdateView, btnSettingsView, btnDetailsView).forEach { actionView ->
-            actionView.resizeStartCompoundDrawable(actionIconSize)
-        }
+        // The main action cell is as wide as the wider of the switch and the download button in every row, so its center and
+        // the "More" cell stay at the same x whichever of the two a row shows (plugin-center T25).
+        // zh-CN: 主操作格在每一行都取开关与下载按钮中较宽者的宽度, 因此无论行显示哪一个, 其中心与 "更多" 格的 x 都相同 (plugin-center T25).
+        itemViewBinding.primaryAction.updateLayoutParams { width = primaryActionWidth(switchView) }
+        // The text column is one accessibility stop and opens the details (D17); the buttons inside keep their own taps.
+        // zh-CN: 文字列是一个无障碍焦点, 点按打开详情 (D17); 其中的按钮仍各自响应点按.
+        itemViewBinding.textArea.setOnClickListener { listener.onDetails(currentItem) }
+        btnUpdateView.setOnClickListener { listener.onUpdate(currentItem) }
+        moreButton.setOnClickListener { showMoreMenu() }
     }
 
     private fun bindAttentionBadge(attention: PluginCenterAttention?) {
@@ -219,52 +230,16 @@ class PluginCenterItemViewHolder(
                 "[ ${context.getString(R.string.text_unknown_description_for_plugin)} ]"
             }
 
-        // D7: a plugin that is not installed has no action row (its button is on the right, the title and the description
-        // open the details); an installed one shows only the actions that apply to it.
-        // zh-CN: D7: 未安装插件没有操作行 (按钮在右侧, 点标题或描述看详情); 已安装插件只显示适用的操作.
+        // D17: every row has the same two cells on the right, [main action][More]; the update of an installed plugin is the
+        // "Update" button at the end of its new version line, the other actions are in "More" (T25, appendix A Q49).
+        // zh-CN: D17: 每行右侧都是同样的两格 [主操作][更多]; 已安装插件的更新是新版本行末尾的 "更新" 按钮, 其余操作在 "更多" 中 (T25, 附录 A Q49).
         val showUpdate = item.isInstalled && item.isUpdatable
-        val showSettings = item.isInstalled && item.settings != null
-        itemViewBinding.actionsDivider.isVisible = item.isInstalled
-        itemViewBinding.llActions.isVisible = item.isInstalled
-        itemViewBinding.spaceBeforeUpdate.isVisible = showUpdate
-        btnUpdateView.isVisible = showUpdate
-        itemViewBinding.spaceBeforeSettings.isVisible = showSettings
-        btnSettingsView.isVisible = showSettings
-        versionInfoForUpdateView.isVisible = showUpdate
-        if (item.isInstalled) {
-            btnDeleteView.setButtonState(true) {
-                listener.onUninstall(currentItem)
-            }
-            if (showUpdate) {
-                versionInfoForUpdateView.text = item.updatableVersionSummary
-                // The tap acts on the download state at tap time (D7). zh-CN: 点按时按当时的下载状态执行 (D7).
-                btnUpdateView.setButtonState(true) {
-                    listener.onUpdate(currentItem)
-                }
-            } else {
-                btnUpdateView.setButtonState(false)
-            }
-            if (showSettings) {
-                btnSettingsView.setButtonState(true) {
-                    listener.onSettings(currentItem)
-                }
-            } else {
-                btnSettingsView.setButtonState(false)
-            }
-            btnDetailsView.setButtonState(true) {
-                listener.onDetails(currentItem)
-            }
-        } else {
-            listOf(btnDeleteView, btnUpdateView, btnSettingsView, btnDetailsView).forEach { it.setButtonState(false) }
+        updateLineView.isVisible = showUpdate
+        if (showUpdate) {
+            versionInfoForUpdateView.text = item.updatableVersionSummary
         }
-
-        listOf(
-            itemViewBinding.title,
-            itemViewBinding.itemMiddleArea,
-            itemViewBinding.description,
-        ).forEach {
-            it.setOnClickListener { listener.onDetails(currentItem) }
-        }
+        moreButton.contentDescription = context.getString(R.string.text_plugin_more_cd, item.displayTitle())
+        if (previousPackageName != item.packageName) shownMoreMenu?.dismiss()
 
         val visualEnabled = if (item.isInstalled) switchView.isChecked else true
         observeDownload(item)
@@ -285,6 +260,30 @@ class PluginCenterItemViewHolder(
         clearRemoteIconRequest()
         lastBoundPackageName = null
         stopObservingDownload()
+        shownMoreMenu?.dismiss()
+    }
+
+    /**
+     * Shows the "More" menu of the bound plugin: Settings (with a settings page), Details, Uninstall (installed); the items
+     * are read again at tap time from the item bound then (P8.4, [PluginCenterRowMoreMenu]).
+     * zh-CN: 显示已绑定插件的 "更多" 菜单: 设置 (有设置页时), 详情, 卸载 (已安装时); 菜单项在点按时按当时绑定的条目重新读取 (P8.4, [PluginCenterRowMoreMenu]).
+     */
+    private fun showMoreMenu() {
+        val item = currentItem
+        shownMoreMenu?.dismiss()
+        val popup = PopupMenu(moreButton.context, moreButton, Gravity.END)
+        popup.inflate(R.menu.menu_plugin_center_item)
+        val entries = PluginCenterRowMoreMenu.entriesOf(item)
+        PluginCenterRowMoreMenu.Entry.entries.filterNot { it in entries }.forEach { popup.menu.removeItem(it.menuItemId) }
+        popup.setOnMenuItemClickListener { menuItem ->
+            PluginCenterRowMoreMenu.Entry.entries.firstOrNull { it.menuItemId == menuItem.itemId }?.let { entry ->
+                PluginCenterRowMoreMenu.dispatch(entry, currentItem, listener)
+                true
+            } ?: false
+        }
+        popup.setOnDismissListener { if (shownMoreMenu === popup) shownMoreMenu = null }
+        shownMoreMenu = popup
+        popup.show()
     }
 
     /**
@@ -348,19 +347,19 @@ class PluginCenterItemViewHolder(
     }
 
     private fun renderInstallButton(item: PluginCenterItem, presentation: Presentation) {
-        val (icon, paddingDp, descriptionRes) = when (presentation.button) {
-            Button.DOWNLOAD -> Triple(R.drawable.ic_download_thicker, 4, R.string.text_plugin_download_cd_download)
-            Button.CANCEL -> Triple(R.drawable.ic_stop_24dp, 14, R.string.text_plugin_download_cd_cancel)
-            Button.INSTALL -> Triple(R.drawable.ic_install, 8, R.string.text_plugin_download_cd_install)
-            Button.INSTALLING -> Triple(R.drawable.ic_install, 14, R.string.text_plugin_download_cd_installing)
-            Button.FAILURE -> Triple(R.drawable.ic_warning_black_48dp, 8, R.string.text_plugin_download_cd_failure)
+        // All the icons are drawn in the same 24dp box of the 36dp button (T25); while installing only the ring shows.
+        // zh-CN: 所有图标都绘制在 36dp 按钮内同一个 24dp 的框中 (T25); 安装期间只显示进度环.
+        val (icon, descriptionRes) = when (presentation.button) {
+            Button.DOWNLOAD -> R.drawable.ic_download_thicker to R.string.text_plugin_download_cd_download
+            Button.CANCEL -> R.drawable.ic_stop_24dp to R.string.text_plugin_download_cd_cancel
+            Button.INSTALL -> R.drawable.ic_install to R.string.text_plugin_download_cd_install
+            Button.INSTALLING -> NO_ICON to R.string.text_plugin_download_cd_installing
+            Button.FAILURE -> R.drawable.ic_warning_black_48dp to R.string.text_plugin_download_cd_failure
         }
         if (downloadButton.tag != icon) {
-            downloadButton.setImageResource(icon)
+            if (icon == NO_ICON) downloadButton.setImageDrawable(null) else downloadButton.setImageResource(icon)
             downloadButton.tag = icon
         }
-        val padding = (paddingDp * context.resources.displayMetrics.density).toInt()
-        downloadButton.setPadding(padding, padding, padding, padding)
         val tint = when (presentation.button) {
             Button.FAILURE -> colorCaution
             Button.INSTALLING -> colorPrimaryA20
@@ -464,9 +463,8 @@ class PluginCenterItemViewHolder(
             bar.supportIndeterminateTintList = ColorStateList.valueOf(adjustedImageContrastColor)
             bar.supportProgressBackgroundTintList = ColorStateList.valueOf(colorPrimaryA20)
         }
+        // The line belongs to the text column, whose tap opens the details. zh-CN: 该行属于文字列, 点按文字列打开详情.
         downloadStatusText = view.findViewById(R.id.download_status_text)
-        // The line belongs to the description: a tap opens the details. zh-CN: 该行属于描述: 点按打开详情.
-        view.setOnClickListener { listener.onDetails(currentItem) }
     }
 
     private fun PluginCenterItem.displayTitle(): String = title.takeUnless { it.isBlank() } ?: packageName
@@ -477,18 +475,8 @@ class PluginCenterItemViewHolder(
         hasRemoteIconRequest = false
     }
 
-    private fun TextView.setButtonState(enabled: Boolean, onClickListener: View.OnClickListener? = null) {
-        this.isEnabled = enabled
-        this.setOnClickListener(onClickListener)
-    }
-
     private fun applyUiBySwitch(isOn: Boolean, item: PluginCenterItem) {
-        // Only the actions that apply are shown (D7), so the shown ones keep their normal colors.
-        // zh-CN: 只显示适用的操作 (D7), 显示的操作保持正常颜色.
-        btnDeleteView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
         applyUpdateButtonColors(isOn)
-        btnSettingsView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
-        btnDetailsView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
 
         // A row that is not installed has no switch, its colors follow the theme.
         // zh-CN: 未安装的行没有开关, 颜色跟随主题.
@@ -503,30 +491,27 @@ class PluginCenterItemViewHolder(
         iconView.colorFilterWithDesaturateOrNull(isOn, 0.5F)
     }
 
+    /**
+     * The "Update" button takes the color of its state: the theme color (gray when the plugin is off), the caution color
+     * after a failure (a tap shows its details), faded while installing; its outline follows the text (P8.3).
+     * zh-CN: "更新" 按钮按状态取色: 主题色 (插件关闭时为灰色), 失败后为警告色 (点按查看详情), 安装中变淡; 描边与文字同色 (P8.3).
+     */
     private fun applyUpdateButtonColors(isOn: Boolean) {
-        when {
-            !btnUpdateView.isEnabled -> btnUpdateView.setActionColors(iconColor = colorPrimaryA20, textColor = colorPrimaryA30)
-            downloadPresentation.button == Button.FAILURE -> btnUpdateView.setActionColors(iconColor = colorCaution, textColor = colorCaution)
-            isOn -> btnUpdateView.setActionColors(iconColor = adjustedImageContrastColor, textColor = adjustedTextContrastColor)
-            else -> btnUpdateView.setActionColors(iconColor = colorPrimaryA50, textColor = colorPrimary)
+        val color = when {
+            !btnUpdateView.isEnabled -> colorPrimaryA30
+            downloadPresentation.button == Button.FAILURE -> colorCaution
+            isOn -> adjustedTextContrastColor
+            else -> colorPrimary
         }
+        btnUpdateView.setTextColor(color)
+        updateButtonPill?.setStroke(updateButtonStrokeWidth, color)
     }
 
-    private fun TextView.setActionColors(iconColor: Int, textColor: Int) {
-        TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(iconColor))
-        setTextColor(textColor)
-    }
+    private val updateButtonStrokeWidth = (context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
 
-    private fun TextView.resizeStartCompoundDrawable(size: Int) {
-        val drawables = compoundDrawablesRelative
-        // Bounds belong to the Drawable instance, so mutating its shared ConstantState is
-        // unnecessary. BitmapDrawable.mutate() allocates a Paint-backed state for every
-        // action icon and is especially costly while the cold viewport is being created.
-        // zh-CN: bounds 属于 Drawable 实例, 无需复制其共享 ConstantState.
-        // BitmapDrawable.mutate() 会为每个操作图标分配含 Paint 的状态,
-        // 在冷启动首屏集中创建时开销尤为明显.
-        val start = drawables[0]?.apply { setBounds(0, 0, size, size) }
-        setCompoundDrawablesRelative(start, drawables[1], drawables[2], drawables[3])
+    private val updateButtonPill: GradientDrawable? by lazy {
+        (btnUpdateView.background?.mutate() as? LayerDrawable)
+            ?.findDrawableByLayerId(R.id.plugin_center_update_button_pill) as? GradientDrawable
     }
 
     private fun buildFallbackIconDrawable() =
@@ -638,6 +623,21 @@ class PluginCenterItemViewHolder(
 
     companion object {
         private const val REMOTE_ICON_CACHE_SIZE_KB = 32 * 1024
+
+        /** The download button shows no icon while installing (only the ring). zh-CN: 安装期间下载按钮不显示图标 (只显示进度环). */
+        private const val NO_ICON = 0
+
+        /**
+         * The width of the main action cell: the wider of the switch (measured once per holder, without text it does not
+         * depend on the font scale) and the download button (T25).
+         * zh-CN: 主操作格的宽度: 开关 (每个 holder 测量一次, 没有文字, 与字体缩放无关) 与下载按钮中较宽者 (T25).
+         */
+        internal fun primaryActionWidth(switchView: View): Int {
+            val buttonSize = switchView.resources.getDimensionPixelSize(R.dimen.plugin_center_download_button_size)
+            val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            switchView.measure(unspecified, unspecified)
+            return maxOf(buttonSize, switchView.measuredWidth)
+        }
 
         private val remoteItemIconCache = object : android.util.LruCache<String, Bitmap>(REMOTE_ICON_CACHE_SIZE_KB) {
             override fun sizeOf(key: String, value: Bitmap): Int =

@@ -29,14 +29,15 @@ import org.jetbrains.annotations.NotNull;
  */
 public class PluginFloatingActionMenu extends FrameLayout implements View.OnClickListener {
 
-    // Index 0 sits next to the toggle fab; the last index is the farthest from it.
-    // zh-CN: 索引 0 紧邻主 fab, 末尾索引距离最远.
-    private static final int[] ICONS = {
+    // Index 0 sits next to the toggle fab; the last index is the farthest from it. The glyphs of the five icons are
+    // 16 - 17.5dp high, so they look the same size (plugin-center P8.6, T30).
+    // zh-CN: 索引 0 紧邻主 fab, 末尾索引距离最远. 五个图标的图形高 16 - 17.5dp, 视觉大小一致 (plugin-center P8.6, T30).
+    static final int[] ICONS = {
             R.drawable.ic_more_vert_24dp,
-            R.drawable.ic_plugin_center_default,
-            R.drawable.ic_download_thicker,
-            R.drawable.ic_download_thicker,
-            R.drawable.ic_plugin_install_wizard};
+            R.drawable.ic_floating_action_menu_plugin_center,
+            R.drawable.ic_floating_action_menu_plugin_download,
+            R.drawable.ic_floating_action_menu_plugin_download,
+            R.drawable.ic_floating_action_menu_plugin_install_wizard};
 
     private static final int[] LABELS = {
             R.string.text_more,

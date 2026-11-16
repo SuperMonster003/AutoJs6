@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "More" menu of a Plugin Center row; items that do not apply are removed in code (plugin-center P8.4, T25). -->
+<!-- zh-CN: 插件中心列表行的 "更多" 菜单; 不适用的项在代码中移除 (plugin-center P8.4, T25). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_plugin_center_item_settings"
+        android:title="@string/text_settings" />
+    <item
+        android:id="@+id/action_plugin_center_item_details"
+        android:title="@string/text_details" />
+    <item
+        android:id="@+id/action_plugin_center_item_uninstall"
+        android:title="@string/text_uninstall" />
+</menu>
