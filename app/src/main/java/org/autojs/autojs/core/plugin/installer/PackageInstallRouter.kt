@@ -1,7 +1,10 @@
 package org.autojs.autojs.core.plugin.installer
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
@@ -211,14 +214,48 @@ object PackageInstallRouter {
         }
     }
 
-    /** Hands an APK to the system installer. */
+    /**
+     * Hands an APK to the system installer. Another app registered for APKs (an app freezer, a file manager, an
+     * installer plugin) would make the system ask which app installs each package, so the intent names the package of
+     * the system installer when there is exactly one ([SystemInstaller.pick], companion Q22 A); otherwise the system
+     * still chooses.
+     * zh-CN: 把 APK 交给系统安装器. 另有应用登记处理 APK (冻结工具, 文件管理器, 安装器插件) 时, 系统会在每次安装前让用户选择,
+     * 因此在系统安装器唯一时直接指定其包名 (companion Q22 A); 否则仍由系统选择.
+     */
     fun launchSystemInstaller(context: Context, packageUri: Uri): Boolean {
-        val launched = Intent(Intent.ACTION_VIEW)
+        val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(packageUri, Mime.APPLICATION_VND_ANDROID_PACKAGE_ARCHIVE)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            .startSafely(context, true) {
-                Toast.makeText(context, R.string.error_no_applications_available_for_installing_this_file, Toast.LENGTH_LONG).show()
-            }
+        SystemInstaller.find(context, intent)?.let { intent.setPackage(it) }
+        val launched = intent.startSafely(context, true) {
+            Toast.makeText(context, R.string.error_no_applications_available_for_installing_this_file, Toast.LENGTH_LONG).show()
+        }
         return launched
+    }
+
+    /** Finds the installer of the system among the apps that take an install intent. zh-CN: 在能处理安装意图的应用中找出系统安装器. */
+    object SystemInstaller {
+
+        /** An app that takes the intent: a system app, and whether it holds `INSTALL_PACKAGES`. zh-CN: 能处理该意图的应用: 是否系统应用, 是否持有 `INSTALL_PACKAGES`. */
+        data class Candidate(val packageName: String, val system: Boolean, val installs: Boolean)
+
+        /**
+         * The only system app among [candidates], or among several the only one holding `INSTALL_PACKAGES`; null
+         * otherwise. zh-CN: [candidates] 中唯一的系统应用, 有多个时取其中唯一持有 `INSTALL_PACKAGES` 的; 否则为 null.
+         */
+        fun pick(candidates: List<Candidate>): String? {
+            val system = candidates.filter { it.system }.distinctBy { it.packageName }
+            return (system.singleOrNull() ?: system.filter { it.installs }.singleOrNull())?.packageName
+        }
+
+        @Suppress("DEPRECATION")
+        internal fun find(context: Context, intent: Intent): String? = runCatching {
+            val pm = context.packageManager
+            pick(pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map { info ->
+                val app = info.activityInfo.applicationInfo
+                val system = app.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                Candidate(app.packageName, system, system && pm.checkPermission(Manifest.permission.INSTALL_PACKAGES, app.packageName) == PackageManager.PERMISSION_GRANTED)
+            })
+        }.onFailure { Log.w(TAG, "could not look up the system installer", it) }.getOrNull()
     }
 }
