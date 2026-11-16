@@ -160,6 +160,7 @@
     <string name="description_night_mode_preference_more">启用安卓系统的夜间模式:\n- API 级别 29 (安卓 10) [Q] 及以上: 通过 [ 设置 -> 显示 -> 主题 ] 开启.\n- API 级别 28 (安卓 9) [P]: 通过 [ 开发者选项 -> 夜间模式 ] 开启.\n\n对于基于 WebView 组件的内容 (如 AutoJs6 的文档页面), 夜间模式支持需要满足以下条件:\n1. WebView (或 Google Chrome 等浏览器) 版本要求:\n- API 级别 29 (安卓 10) [Q] 及以上: 版本不低于 76\n- API 级别 28 (安卓 9) [P]: 版本不低于 105\n2. WebView 组件页面内容可适配夜间模式 (通过 CSS 或 安卓 XML 资源等方式实现)</string>
     <string name="description_nodejs_doctor_report_preference">导出外部 Node.js 运行时插件的发现及探测状态, 合约及 Node 版本, ABI, 宿主策略标志, 能力配置和最近错误状态. 不包含用户脚本内容及敏感环境变量值.</string>
     <string name="description_notification_access">\"通知使用权\" (或 \"通知读取权限\") 允许 AutoJs6 读取系统通知内容, 使脚本可以监听通知或获取通知文本等.</string>
+    <string name="description_plugin_center_columns_preference">用于分别设置竖屏与横屏时插件列表的列数. 插件中心, 主页 \"插件\" 标签页与插件安装向导共用此设置.\n\n自动: 列表宽度达到 %1$ddp 时每 %2$ddp 一列, 最多 %3$d 列, 否则为单列.\n列表宽度大于高度时按横屏处理, 分屏时同样适用.\n安装向导按对话框中列表的宽度计算, 对话框较窄时仍为单列.</string>
     <string name="description_pointer_location">\"指针位置\" 是安卓开发者选项中的调试功能.\n开启后, 系统会在屏幕上显示触摸点的 [坐标/移动轨迹/数量/大小/移动速度/压力] 等信息, 便于相关脚本的 [编写/调试/校对] 等.</string>
     <string name="description_post_notifications">\"发送通知\" 权限允许 AutoJs6 向系统发布通知, 使脚本可以在通知栏发布并管理自定义通知等.\n\n注: 在 Android 13+ 设备上未授予该权限时, 部分通知可能无法显示, 并可能影响前台服务的启动与稳定性.</string>
     <string name="description_project_media_access">被授予 \"投影媒体权限\" 后, 录制屏幕的安全提示窗口将不再弹出.</string>

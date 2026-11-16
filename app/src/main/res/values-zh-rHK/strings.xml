@@ -161,6 +161,7 @@
     <string name="description_night_mode_preference_more">啓用安卓系統的夜間模式:\n- API 級別 29 (安卓 10) [Q] 及以上: 通過 [ 設置 -> 顯示 -> 主題 ] 開啓.\n- API 級別 28 (安卓 9) [P]: 通過 [ 開發者選項 -> 夜間模式 ] 開啓.\n\n對於基於 WebView 組件的內容 (如 AutoJs6 的文檔頁面), 夜間模式支持需要滿足以下條件:\n1. WebView (或 Google Chrome 等瀏覽器) 版本要求:\n- API 級別 29 (安卓 10) [Q] 及以上: 版本不低於 76\n- API 級別 28 (安卓 9) [P]: 版本不低於 105\n2. WebView 組件頁面內容可適配夜間模式 (通過 CSS 或 安卓 XML 資源等方式實現)</string>
     <string name="description_nodejs_doctor_report_preference">匯出外部 Node.js 執行階段插件的探索及探測狀態, 合約與 Node 版本, ABI, 宿主策略標誌, 能力設定檔及最近錯誤狀態. 不包含用戶指令碼內容及敏感環境變數值.</string>
     <string name="description_notification_access">\"通知使用權\" (或 \"通知讀取權限\") 允許 AutoJs6 讀取系統通知內容, 使腳本可以監聽通知或獲取通知文本等.</string>
+    <string name="description_plugin_center_columns_preference">用於分別設置豎屏與橫屏時插件列表的欄數. 插件中心, 主頁 \"插件\" 分頁與插件安裝精靈共用此設置.\n\n自動: 列表寬度達到 %1$ddp 時每 %2$ddp 一欄, 最多 %3$d 欄, 否則為單欄.\n列表寬度大於高度時按橫屏處理, 分屏時同樣適用.\n安裝精靈按對話框中列表的寬度計算, 對話框較窄時仍為單欄.</string>
     <string name="description_pointer_location">\"指針位置\" 是安卓開發者選項中的調試功能.\n開啓後, 系統會在屏幕上顯示觸摸點的 [座標/移動軌跡/數量/大小/移動速度/壓力] 等信息, 便於相關腳本的 [編寫/調試/校對] 等.</string>
     <string name="description_post_notifications">\"發送通知\" 權限允許 AutoJs6 向系統發佈通知, 使腳本可以在通知欄發佈並管理自定義通知等.\n\n注: 在 Android 13+ 設備上未授予該權限時, 部分通知可能無法顯示, 並可能影響前台服務的啓動與穩定性.</string>
     <string name="description_project_media_access">被授予 \"投影媒體權限\" 後, 錄製屏幕的安全提示窗口將不再彈出.</string>

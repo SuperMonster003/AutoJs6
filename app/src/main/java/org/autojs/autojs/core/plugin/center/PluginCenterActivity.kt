@@ -152,6 +152,10 @@ class PluginCenterActivity : BaseActivity() {
                 PluginCenterDialogs(this, sourceScope).showFilterDialog(center)
                 true
             }
+            R.id.action_columns -> {
+                center?.showColumnsDialog() ?: PluginCenterColumns.showDialog(this) {}
+                true
+            }
             R.id.action_additional_plugin_variants -> {
                 launchAdditionalVariants(this)
                 true

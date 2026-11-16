@@ -161,6 +161,7 @@
     <string name="description_night_mode_preference_more">啟用安卓系統的夜間模式:\n- API 級別 29 (安卓 10) [Q] 及以上: 透過 [ 設定 -> 顯示 -> 主題 ] 開啟.\n- API 級別 28 (安卓 9) [P]: 透過 [ 開發者選項 -> 夜間模式 ] 開啟.\n\n對於基於 WebView 元件的內容 (如 AutoJs6 的文件頁面), 夜間模式支援需要滿足以下條件:\n1. WebView (或 Google Chrome 等瀏覽器) 版本要求:\n- API 級別 29 (安卓 10) [Q] 及以上: 版本不低於 76\n- API 級別 28 (安卓 9) [P]: 版本不低於 105\n2. WebView 元件頁面內容可適配夜間模式 (透過 CSS 或 安卓 XML 資源等方式實現)</string>
     <string name="description_nodejs_doctor_report_preference">匯出外部 Node.js 執行階段外掛的探索及探測狀態, 合約與 Node 版本, ABI, 宿主策略旗標, 功能設定檔及最近錯誤狀態. 不包含使用者指令碼內容及敏感環境變數值.</string>
     <string name="description_notification_access">\"通知使用權\" (或 \"通知讀取許可權\") 允許 AutoJs6 讀取系統通知內容, 使指令碼可以監聽通知或獲取通知文字等.</string>
+    <string name="description_plugin_center_columns_preference">用於分別設定直向與橫向時外掛清單的欄數. 外掛中心, 主頁 \"外掛\" 分頁與外掛安裝精靈共用此設定.\n\n自動: 清單寬度達到 %1$ddp 時每 %2$ddp 一欄, 最多 %3$d 欄, 否則為單欄.\n清單寬度大於高度時視為橫向, 分割畫面時同樣適用.\n安裝精靈依對話方塊中清單的寬度計算, 對話方塊較窄時仍為單欄.</string>
     <string name="description_pointer_location">\"指標位置\" 是安卓開發者選項中的除錯功能.\n開啟後, 系統會在螢幕上顯示觸控點的 [座標/移動軌跡/數量/大小/移動速度/壓力] 等資訊, 便於相關指令碼的 [編寫/除錯/校對] 等.</string>
     <string name="description_post_notifications">\"傳送通知\" 許可權允許 AutoJs6 向系統釋出通知, 使指令碼可以在通知欄釋出並管理自定義通知等.\n\n注: 在 Android 13+ 裝置上未授予該許可權時, 部分通知可能無法顯示, 並可能影響前臺服務的啟動與穩定性.</string>
     <string name="description_project_media_access">被授予 \"投影媒體許可權\" 後, 錄製螢幕的安全提示視窗將不再彈出.</string>

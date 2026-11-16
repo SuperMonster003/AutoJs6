@@ -61,6 +61,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_columns"
+        android:title="@string/text_explorer_columns"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_additional_plugin_variants"
         android:title="@string/text_plugin_additional_variants"
         app:showAsAction="never" />

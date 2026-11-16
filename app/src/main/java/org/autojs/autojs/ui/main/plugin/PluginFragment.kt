@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity
+import org.autojs.autojs.core.plugin.center.PluginCenterColumns
 import org.autojs.autojs.core.plugin.center.PluginCenterDialogs
 import org.autojs.autojs.core.plugin.center.PluginCenterFragment
 import org.autojs.autojs.core.plugin.center.PluginCenterSettingsActivity
@@ -315,6 +316,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
             R.string.text_install_from_local_file,
             R.string.text_sort,
             R.string.text_filter,
+            R.string.text_explorer_columns,
             R.string.text_plugin_additional_variants,
             R.string.text_process_log,
             R.string.text_global_settings,
@@ -329,6 +331,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
                     R.string.text_install_from_local_file -> PluginInstallActions.installFromLocalFile(mPickApkLauncher)
                     R.string.text_sort -> PluginCenterDialogs(requireActivity()).showSortDialog(findPluginCenterFragment())
                     R.string.text_filter -> PluginCenterDialogs(requireActivity()).showFilterDialog(findPluginCenterFragment())
+                    R.string.text_explorer_columns -> findPluginCenterFragment()?.showColumnsDialog() ?: PluginCenterColumns.showDialog(context) {}
                     R.string.text_plugin_additional_variants -> PluginCenterActivity.launchAdditionalVariants(context)
                     R.string.text_process_log -> PluginCenterDialogs(requireActivity()).showProcessLogs()
                     R.string.text_global_settings -> PluginCenterSettingsActivity.launch(context)

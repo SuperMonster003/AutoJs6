@@ -10,13 +10,17 @@ import android.view.ViewGroup
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import de.hdodenhof.circleimageview.CircleImageView
+import org.autojs.autojs.core.plugin.center.PluginCenterColumns
 import org.autojs.autojs.core.plugin.center.PluginIconUrlResolver
 import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
+import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs.ui.wizard.WizardUi
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
@@ -122,6 +126,26 @@ class PluginInstallWizardAdapter(
     }
 
     override fun getItemCount(): Int = rows.size
+
+    /**
+     * Whether the row at [position] is a category header, which takes a whole grid row (D25 / T29); a stale position
+     * counts as a header.
+     * zh-CN: [position] 处是否为分类标题 (占满整个网格行, D25 / T29); 过期的位置按标题处理.
+     */
+    fun isHeader(position: Int): Boolean = rows.getOrNull(position) !is PluginInstallWizardRow.Plugin
+
+    /**
+     * The grid of the wizard list (D25 / T29): the columns of the plugin lists ([PluginCenterColumns]), counted with the
+     * width of the list itself, so a narrow dialog keeps a single column under "Auto"; a header takes the whole grid row.
+     * zh-CN: 向导列表的网格 (D25 / T29): 插件列表的列数 ([PluginCenterColumns]), 按列表自身的宽度计算, 因此 "自动" 下窄对话框仍为
+     * 单列; 分类标题占满整个网格行.
+     */
+    internal fun gridLayoutManager(context: Context): ColumnGridLayoutManager =
+        ColumnGridLayoutManager(context, PluginCenterColumns.policy, PluginCenterKeys::columnsSetting).also { grid ->
+            grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) = if (isHeader(position)) grid.spanCount else 1
+            }
+        }
 
     override fun getItemViewType(position: Int): Int = when (rows[position]) {
         is PluginInstallWizardRow.Header -> TYPE_HEADER

@@ -3,7 +3,6 @@ package org.autojs.autojs.core.plugin.center.wizard
 import android.content.Context
 import android.view.LayoutInflater
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +20,7 @@ import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogWizardBinding
+import kotlin.math.roundToInt
 
 /**
  * The plugin install wizard dialog: a categorized, checkable plugin list with
@@ -79,7 +79,10 @@ object PluginInstallWizardDialog {
             binding.wizardHint.setText(R.string.text_plugin_install_wizard_hint)
             WizardUi.tintLoadingProgress(binding.wizardProgress)
             binding.wizardList.apply {
-                layoutManager = LinearLayoutManager(context)
+                // The columns of the plugin lists, counted with the width of this list (D25 / T29): a narrow dialog keeps a
+                // single column under "Auto"; a category header takes the whole grid row.
+                // zh-CN: 插件列表的列数, 按本列表的宽度计算 (D25 / T29): "自动" 下窄对话框仍为单列; 分类标题占满整个网格行.
+                layoutManager = this@Session.adapter.gridLayoutManager(context)
                 adapter = this@Session.adapter
                 itemAnimator = null
             }
@@ -109,9 +112,43 @@ object PluginInstallWizardDialog {
                     if (!handedOver) onFinished()
                 }
                 .show()
+                .also(::followTheScreenWidth)
 
             updateInstallButton(0)
             load()
+        }
+
+        /**
+         * On a wide screen the wizard takes [PluginInstallWizardWidth.widthDp], so its list gets columns under "Auto"
+         * (Q59 A); after a rotation to a narrow screen (the home page keeps its dialogs) it returns to the width of
+         * MaterialDialog. The width follows each layout of the window, since the configuration it depends on may change.
+         *
+         * zh-CN: 宽屏上向导取 [PluginInstallWizardWidth.widthDp] 的宽度, 使其列表在 "自动" 下也能分列 (Q59 A); 旋转到窄屏后 (主页
+         * 会保留其对话框) 恢复 MaterialDialog 的宽度. 所依据的配置可能变化, 因此宽度在窗口每次布局时重新核对.
+         */
+        private fun followTheScreenWidth(dialog: MaterialDialog) {
+            val window = dialog.window ?: return
+            var widened = false
+            fun apply() {
+                val resources = context.resources
+                val configuration = resources.configuration
+                val density = resources.displayMetrics.density
+                val wide = PluginInstallWizardWidth.widthDp(configuration.screenWidthDp)
+                val width = when {
+                    wide != null -> (wide * density).roundToInt()
+                    widened -> {
+                        // The width MaterialDialog gives a dialog (DialogInit). zh-CN: MaterialDialog 给对话框的宽度 (DialogInit).
+                        val maxWidth = resources.getDimensionPixelSize(com.afollestad.materialdialogs.R.dimen.md_dialog_max_width)
+                        val margin = resources.getDimensionPixelSize(com.afollestad.materialdialogs.R.dimen.md_dialog_horizontal_margin)
+                        minOf(maxWidth, (configuration.screenWidthDp * density).roundToInt() - 2 * margin)
+                    }
+                    else -> return
+                }
+                widened = wide != null
+                if (window.attributes.width != width) window.setLayout(width, window.attributes.height)
+            }
+            apply()
+            window.decorView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> apply() }
         }
 
         // ---- Loading ----
@@ -275,4 +312,27 @@ object PluginInstallWizardDialog {
 
     }
 
+}
+
+/**
+ * Width of the plugin install wizard on a wide screen (plugin-center Q59 A): from [WIDE_SCREEN_DP] (the expanded window
+ * class) the wizard takes [SCREEN_SHARE] of the screen width up to [MAX_WIDTH_DP], so a 1280dp landscape tablet shows
+ * about 3 columns and a 914dp portrait one 2 under "Auto"; narrower screens keep the width of MaterialDialog.
+ *
+ * zh-CN: 宽屏上插件安装向导的宽度 (plugin-center Q59 A): 屏幕宽度达到 [WIDE_SCREEN_DP] (expanded 窗口级别) 时向导取屏宽的
+ * [SCREEN_SHARE], 上限 [MAX_WIDTH_DP], 因此 "自动" 下 1280dp 横屏平板约 3 列, 914dp 竖屏约 2 列; 更窄的屏幕保留 MaterialDialog 的宽度.
+ */
+internal object PluginInstallWizardWidth {
+
+    const val WIDE_SCREEN_DP = 840
+
+    const val SCREEN_SHARE = 0.9f
+
+    const val MAX_WIDTH_DP = 1200
+
+    /** The wizard width in dp for [screenWidthDp], or null to keep the width of MaterialDialog. zh-CN: 向导宽度 (dp), null 表示保留. */
+    fun widthDp(screenWidthDp: Int): Int? = when {
+        screenWidthDp < WIDE_SCREEN_DP -> null
+        else -> minOf((screenWidthDp * SCREEN_SHARE).toInt(), MAX_WIDTH_DP)
+    }
 }

@@ -13,9 +13,6 @@ import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.DividerItemDecoration
-import androidx.recyclerview.widget.DividerItemDecoration.VERTICAL
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CancellationException
@@ -59,6 +56,9 @@ import org.autojs.autojs.core.plugin.text.Pinyin4jPluginHost
 import org.autojs.autojs.core.plugin.text.PinyinPluginHost
 import org.autojs.autojs.core.plugin.tool.PluginToolProviderHost
 import org.autojs.autojs.core.plugin.yolo.YoloPluginHost
+import org.autojs.autojs.core.pref.keys.PluginCenterKeys
+import org.autojs.autojs.ui.widget.ColumnGridDividers
+import org.autojs.autojs.ui.widget.ColumnGridLayoutManager
 import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
@@ -312,9 +312,19 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }, rowDownloads)
 
         binding.pluginCenterRecyclerView.apply {
-            layoutManager = LinearLayoutManager(context)
+            // One column per PluginCenterColumns.COLUMN_MIN_WIDTH_DP on a wide list, or as set for portrait and landscape
+            // (D19 / T27); the count follows the width, the settings, rotation and split screen without binding again.
+            // zh-CN: 宽列表每 PluginCenterColumns.COLUMN_MIN_WIDTH_DP 一列, 或按竖屏与横屏的设置 (D19 / T27); 列数随宽度, 设置,
+            // 旋转与分屏更新, 不重新绑定.
+            layoutManager = ColumnGridLayoutManager(context, PluginCenterColumns.policy, PluginCenterKeys::columnsSetting).also { grid ->
+                grid.onColumnsChanged = { columns ->
+                    recycledViewPool.setMaxRecycledViews(0, maxOf(RECYCLED_ROWS_PER_COLUMN * columns, RECYCLED_ROWS_SINGLE_COLUMN))
+                }
+            }
             adapter = this@PluginCenterFragment.adapter
-            addItemDecoration(DividerItemDecoration(context, VERTICAL))
+            // The lines of the home "Plugins" tab on the standalone page too, whose settings theme has no visible divider (Q58 A).
+            // zh-CN: 独立页也画主页 "插件" 标签的线, 其设置页主题没有可见的分隔线 (Q58 A).
+            addItemDecoration(ColumnGridDividers(context, R.style.AppTheme))
             // Data snapshots can arrive exactly when the user starts dragging. RecyclerView's
             // structural animations retain and relayout both old and new holders in that frame,
             // so keep snapshot publication visually stable and leave motion to page/scroll UI.
@@ -356,9 +366,14 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
         isInitialViewportReady = false
         pendingInitialRenderItems = null
+        // The first rows of the viewport times the columns the list is expected to get (T27).
+        // zh-CN: 视口首批行数乘以列表预计的列数 (T27).
+        val preload = PluginCenterItemViewPreloader.counts(context.resources.configuration.screenHeightDp, PluginCenterColumns.expectedColumns(context))
         itemViewPreloader = PluginCenterItemViewPreloader(
             context = context,
             parent = binding.pluginCenterRecyclerView,
+            preloadItemCount = preload.preload,
+            viewportReadyItemCount = preload.viewportReady,
             onItemViewReady = adapter::offerPreloadedItemView,
             onViewportReady = {
                 if (_binding != null) {
@@ -688,6 +703,23 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         updateAllBanner?.render(PluginUpdatableSet.Summary.of(entries))
         if (countChanged) (activity as? PluginCenterActivity)?.renderUpdateAllMenuItem(entries.size)
     }
+
+    /**
+     * Reads the column settings again (the menu item "Columns" or the settings page changed them) and lays the list out
+     * with the resulting count (D19).
+     *
+     * zh-CN: 重新读取列数设置 (菜单 "列数" 或设置页修改之后), 并按所得列数重新排列列表 (D19).
+     */
+    fun reloadColumnSettings() {
+        (_binding?.pluginCenterRecyclerView?.layoutManager as? ColumnGridLayoutManager)?.reload()
+    }
+
+    /**
+     * Opens the dialog of the column settings shared by the Plugin Center page, the Plugins tab and the install wizard.
+     *
+     * zh-CN: 打开插件中心独立页, 主页插件标签与安装向导共用的列数设置对话框.
+     */
+    fun showColumnsDialog(): MaterialDialog = PluginCenterColumns.showDialog(requireContext()) { reloadColumnSettings() }
 
     /** Opens the checklist of "Update all" (the banner and the menu item). zh-CN: 打开 "全部更新" 的清单 (横幅与菜单项). */
     fun showUpdateAll() {
@@ -1382,6 +1414,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
     override fun onResume() {
         super.onResume()
+        // The settings page may have changed the column settings meanwhile. zh-CN: 设置页可能已修改列数设置.
+        reloadColumnSettings()
         var shouldReloadForNightMode = false
         if (::contextRef.isInitialized) {
             val currentNightModeEnabled = isNightModeEnabled()
@@ -1513,6 +1547,11 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         private const val NIGHT_MODE_ICON_REFRESH_DELAY_MS = 120L
         private const val SWIPE_REFRESH_MAX_VISIBLE_MS = 8_000L
         private const val AUTO_ENABLE_DISCOVERY_TIMEOUT_MS = 20_000L
+
+        // Rows kept for reuse: RecyclerView's default for one column, three grid rows' worth with several.
+        // zh-CN: 留作复用的行: 单列时为 RecyclerView 的默认值, 多列时为三个网格行的数量.
+        private const val RECYCLED_ROWS_SINGLE_COLUMN = 5
+        private const val RECYCLED_ROWS_PER_COLUMN = 3
         private val OCR_SERVICE_ENGINES = setOf("mlkit-ocr", "paddle-ocr", "rapid-ocr")
         private val BARCODE_SERVICE_ENGINES = setOf("mlkit-barcode")
         private val AUTO_ENABLE_RETRYABLE_ERROR_CODES = setOf(

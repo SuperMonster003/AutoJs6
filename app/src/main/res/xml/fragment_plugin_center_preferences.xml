@@ -65,6 +65,11 @@
             app:title="@string/text_plugin_hidden_manage"
             app:summary="@string/summary_plugin_hidden_manage" />
 
+        <org.autojs.autojs.ui.settings.PluginCenterColumnsPreference
+            app:layout="@layout/preference_custom"
+            app:key="plugin_center_columns"
+            app:title="@string/text_explorer_columns" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory

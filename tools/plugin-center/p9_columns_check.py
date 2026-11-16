@@ -1,0 +1,296 @@
+"""Device checks for plugin-center P9 (columns of the plugin lists): the grid of the shown Plugin Center page or of the
+home "Plugins" tab against the column settings, screenshots at phone and tablet sizes, light and dark (D19 / D25,
+T26 - T29).
+
+Usage: py -3.12 -I -u tools/plugin-center/p9_columns_check.py -s SERIAL --work DIR COMMAND [ARG ...]
+
+Read-only steps, also for a phone (no taps: the person holding the phone opens pages and dialogs; the scripts in the
+host only read views):
+
+  grid [--expect N]         the plugin list of the shown page (Plugin Center or the "Plugins" tab of the home page): its
+                            size in dp and orientation, the stored settings, the columns of the grid and the columns the
+                            settings give for this size, the cells shown per column, and the place of "More" and of the
+                            main action inside each cell. PASS when the grid has the columns of the settings (or
+                            --expect), the cells of one grid row start at the same top, and every cell has its two
+                            cells at the same place relative to its own left edge
+  shot NAME                 screenshot WORK/NAME.png
+
+On a temporary AVD (-s emulator-*), as the steps change device settings or open pages:
+
+  open [--query Q]          Plugin Center (the real list)
+  tab                       the home page on the "Plugins" tab
+  columns PORTRAIT LANDSCAPE
+                            stores the column settings (auto or 1 - 4 each) and reloads the shown plugin list
+  size WIDTHxHEIGHT DPI | size reset
+                            wm size and density of the display (a tablet on a phone AVD)
+  rotate land|port|auto     fixed landscape or portrait (accelerometer off), or back to auto rotation
+  night yes|no              dark or light mode of the system
+  wizard                    opens the plugin install wizard from the shown Plugin Center (its "Install" menu)
+
+zh-CN: plugin-center P9 (插件列表多列) 设备检查: 显示中的插件中心或主页 "插件" 标签页的网格与列数设置是否一致, 手机与平板尺寸,
+浅色与深色截图 (D19 / D25, T26 - T29). grid / shot 只读, 可用于真机 (不点按, 页面与对话框由手持设备的人打开); 其余命令会改设备设置
+或打开页面, 只用于会话自建的临时 AVD.
+"""
+
+import argparse
+import importlib.util
+import json
+import pathlib
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location('p8', HERE / 'p8_rows_check.py')
+p8 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(p8)
+p3 = p8.p3
+pc = p8.pc
+p1 = p8.p1
+p1.DEVICE_DIR = '/sdcard/Download/aj6-pc2-p9'
+p3.PROBE_OUT = p1.DEVICE_DIR + '/rows.json'
+
+FIND_LIST_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+function id(name) { return ctx.getResources().getIdentifier(name, 'id', ctx.getPackageName()); }
+var act = null, list = null;
+for (var i = 0; i < 100 && list == null; i++) {
+    act = runtime.app.getCurrentActivity();
+    list = act != null ? act.findViewById(id('plugin_center_recycler_view')) : null;
+    if (list == null || !list.isShown()) { list = null; sleep(100); }
+}
+"""
+
+GRID_JS = FIND_LIST_JS + """
+var result = { found: list != null };
+if (list != null) {
+    var latch = new java.util.concurrent.CountDownLatch(1);
+    act.runOnUiThread(new java.lang.Runnable({ run: function () {
+        try {
+            var keys = Packages.org.autojs.autojs.core.pref.keys.PluginCenterKeys;
+            var policy = Packages.org.autojs.autojs.core.plugin.center.PluginCenterColumns.INSTANCE.getPolicy();
+            var density = ctx.getResources().getDisplayMetrics().density;
+            var manager = list.getLayoutManager();
+            var w = list.getWidth(), h = list.getHeight();
+            var landscape = w - list.getPaddingLeft() - list.getPaddingRight() > h - list.getPaddingTop() - list.getPaddingBottom();
+            var setting = keys.columnsSetting(landscape);
+            result.activity = String(act.getClass().getSimpleName());
+            result.widthDp = w / density;
+            result.heightDp = h / density;
+            result.density = density;
+            result.landscape = landscape;
+            result.settings = [keys.columnsSetting(false), keys.columnsSetting(true)];
+            result.manager = String(manager.getClass().getSimpleName());
+            result.spanCount = manager.getSpanCount ? manager.getSpanCount() : 1;
+            result.columns = manager.getColumns ? manager.getColumns() : 1;
+            result.expected = policy.columns(w, list.getPaddingLeft(), list.getPaddingRight(), density, setting);
+            result.rtl = list.getLayoutDirection() == 1;
+            result.cells = [];
+            for (var i = 0; i < list.getChildCount(); i++) {
+                var cell = list.getChildAt(i);
+                var more = cell.findViewById(id('more'));
+                var main = cell.findViewById(id('primary_action'));
+                var text = cell.findViewById(id('text_area'));
+                var title = cell.findViewById(id('title'));
+                var entry = {
+                    position: list.getChildAdapterPosition(cell),
+                    left: cell.getLeft(), top: cell.getTop(), width: cell.getWidth(), height: cell.getHeight(),
+                    title: title != null ? String(title.getText()) : null,
+                    textTop: text != null ? text.getTop() : null
+                };
+                if (more != null && main != null && more.isShown()) {
+                    var a = new android.graphics.Rect(0, 0, more.getWidth(), more.getHeight());
+                    var b = new android.graphics.Rect(0, 0, main.getWidth(), main.getHeight());
+                    cell.offsetDescendantRectToMyCoords(more, a);
+                    cell.offsetDescendantRectToMyCoords(main, b);
+                    entry.inner = [a.left, a.right, b.centerX()];
+                }
+                result.cells.push(entry);
+            }
+        } catch (e) {
+            result.error = String(e);
+        } finally {
+            latch.countDown();
+        }
+    } }));
+    latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
+}
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(JSON.stringify(result)).getBytes('UTF-8'));
+out.close();
+"""
+
+COLUMNS_JS = FIND_LIST_JS + """
+var keys = Packages.org.autojs.autojs.core.pref.keys.PluginCenterKeys;
+keys.setColumnsSetting(false, %PORTRAIT%);
+keys.setColumnsSetting(true, %LANDSCAPE%);
+var result = { found: list != null, settings: [keys.columnsSetting(false), keys.columnsSetting(true)] };
+if (list != null) {
+    act.runOnUiThread(new java.lang.Runnable({ run: function () { list.getLayoutManager().reload(); list.requestLayout(); } }));
+    sleep(800);
+}
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(JSON.stringify(result)).getBytes('UTF-8'));
+out.close();
+"""
+
+TAB_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+var Main = ctx.getClassLoader().loadClass('org.autojs.autojs.ui.main.MainActivity');
+function id(name) { return ctx.getResources().getIdentifier(name, 'id', ctx.getPackageName()); }
+var act = null;
+for (var i = 0; i < 100 && act == null; i++) {
+    var a = runtime.app.getCurrentActivity();
+    if (a != null && a.getClass() == Main) act = a; else sleep(100);
+}
+if (act != null) {
+    act.runOnUiThread(new java.lang.Runnable({ run: function () { act.findViewById(id('viewpager')).setCurrentItem(2, false); } }));
+    sleep(2500);
+}
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(JSON.stringify({ main: act != null })).getBytes('UTF-8'));
+out.close();
+"""
+
+WIZARD_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+function id(name) { return ctx.getResources().getIdentifier(name, 'id', ctx.getPackageName()); }
+var act = runtime.app.getCurrentActivity();
+var result = { activity: act != null ? String(act.getClass().getSimpleName()) : null, opened: false };
+if (act != null) {
+    var latch = new java.util.concurrent.CountDownLatch(1);
+    act.runOnUiThread(new java.lang.Runnable({ run: function () {
+        try {
+            var item = act.findViewById(id('toolbar')).getMenu().findItem(id('action_plugin_install_wizard'));
+            result.opened = item != null && act.onOptionsItemSelected(item);
+        } catch (e) {
+            result.error = String(e);
+        } finally {
+            latch.countDown();
+        }
+    } }));
+    latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
+}
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(JSON.stringify(result)).getBytes('UTF-8'));
+out.close();
+"""
+
+
+def run_json(args, name, source, timeout=30.0):
+    out = p1.DEVICE_DIR + '/' + name + '.json'
+    p1.adb(args.serial, 'shell', 'rm', '-f', out)
+    p1.run_js(args.serial, args.work, name + '.js', source.replace('%OUT%', out))
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        got = p1.adb(args.serial, 'shell', 'cat', out)
+        if got.returncode == 0 and got.stdout.strip():
+            return json.loads(got.stdout.decode('utf-8'))
+        time.sleep(0.5)
+    return {}
+
+
+def setting_value(text):
+    return 0 if text == 'auto' else int(text)
+
+
+def judge(grid, expect=None):
+    cells = grid.get('cells') or []
+    expected = expect if expect is not None else grid.get('expected')
+    lefts = sorted({c['left'] for c in cells})
+    by_row = {}
+    for c in cells:
+        by_row.setdefault(c['top'], []).append(c)
+    rows_aligned = all(len({c['textTop'] for c in row}) == 1 and len({c['height'] for c in row}) == 1 for row in by_row.values())
+    inner = {tuple(c['inner']) for c in cells if c.get('inner')}
+    ok = bool(cells) and grid.get('columns') == expected and len(lefts) == min(expected or 0, len(cells)) and rows_aligned and len(inner) <= 1
+    return ok, lefts, by_row, inner, rows_aligned
+
+
+def cmd_grid(args):
+    grid = run_json(args, 'p9-grid', GRID_JS)
+    if not grid.get('found'):
+        return 0 if p1.report(False, 'P9 grid', 'no plugin list shown (%s)' % p1.top_activity(args.serial)) else 1
+    if grid.get('error'):
+        print('  error: %s' % grid['error'])
+    ok, lefts, by_row, inner, rows_aligned = judge(grid, args.expect)
+    (args.work / 'p9-grid-last.json').write_text(json.dumps(grid, ensure_ascii=False, indent=1), encoding='utf-8')
+    heights = [sorted({c['height'] for c in row})[0] for _, row in sorted(by_row.items())]
+    p1.report(ok, 'P9 grid', '%s %.0f x %.0f dp (%s, %s), settings portrait %s landscape %s; columns %s (spans %s, expected %s), shown at %d lefts %s; '
+              'grid rows %d, row heights px %s, cells of a row start at one top: %s; "More" / main inside each cell %s%s' % (
+                  grid.get('activity'), grid['widthDp'], grid['heightDp'], 'landscape' if grid['landscape'] else 'portrait',
+                  'rtl' if grid.get('rtl') else 'ltr', grid['settings'][0] or 'auto', grid['settings'][1] or 'auto',
+                  grid['columns'], grid['spanCount'], args.expect if args.expect is not None else grid['expected'],
+                  len(lefts), lefts, len(by_row), heights[:6], rows_aligned, sorted(inner), '' if not grid.get('error') else ' (error)'))
+    return 0 if ok else 1
+
+
+def cmd_columns(args):
+    portrait, landscape = (setting_value(v) for v in args.names[:2])
+    result = run_json(args, 'p9-columns', COLUMNS_JS.replace('%PORTRAIT%', str(portrait)).replace('%LANDSCAPE%', str(landscape)))
+    ok = result.get('settings') == [portrait, landscape]
+    return 0 if p1.report(ok, 'columns', 'stored %s, list reloaded: %s' % (result.get('settings'), result.get('found'))) else 1
+
+
+def cmd_size(args):
+    if args.names[0] == 'reset':
+        p1.adb(args.serial, 'shell', 'wm', 'size', 'reset')
+        p1.adb(args.serial, 'shell', 'wm', 'density', 'reset')
+    else:
+        p1.adb(args.serial, 'shell', 'wm', 'size', args.names[0])
+        p1.adb(args.serial, 'shell', 'wm', 'density', args.names[1])
+    time.sleep(2)
+    print('size: %s; density: %s' % (p1.shell(args.serial, 'wm size').strip().replace('\n', ', '), p1.shell(args.serial, 'wm density').strip().replace('\n', ', ')))
+    return 0
+
+
+def cmd_rotate(args):
+    which = args.names[0]
+    if which == 'auto':
+        p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'accelerometer_rotation', '1')
+    else:
+        p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
+        p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'user_rotation', '1' if which == 'land' else '0')
+    time.sleep(3)
+    print('rotation %s: user_rotation %s' % (which, p1.shell(args.serial, 'settings get system user_rotation').strip()))
+    return 0
+
+
+def cmd_tab(args):
+    p1.start_host(args.serial)
+    result = run_json(args, 'p9-tab', TAB_JS)
+    return 0 if p1.report(bool(result.get('main')), 'tab', 'home page on the "Plugins" tab: %s' % result.get('main')) else 1
+
+
+def cmd_wizard(args):
+    result = run_json(args, 'p9-wizard', WIZARD_JS)
+    time.sleep(6)
+    return 0 if p1.report(bool(result.get('opened')), 'wizard', 'opened from %s: %s %s' % (result.get('activity'), result.get('opened'), result.get('error') or '')) else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('-s', '--serial', required=True)
+    parser.add_argument('--work', type=pathlib.Path, required=True)
+    parser.add_argument('--query', help='open: the search text')
+    parser.add_argument('--expect', type=int, help='grid: the expected column count (default: what the settings give)')
+    parser.add_argument('which', choices=['grid', 'shot', 'open', 'tab', 'columns', 'size', 'rotate', 'night', 'wizard'])
+    parser.add_argument('names', nargs='*', metavar='ARG')
+    args = parser.parse_args()
+    args.work.mkdir(parents=True, exist_ok=True)
+    args.away = 2.0
+    if args.which not in ('grid', 'shot') and not args.serial.startswith('emulator-'):
+        sys.exit('%s changes device settings or opens pages: meant for a temporary AVD (emulator-*)' % args.which)
+    needed = {'shot': 1, 'columns': 2, 'size': 1, 'rotate': 1, 'night': 1}.get(args.which, 0)
+    if len(args.names) < needed or (args.which == 'size' and args.names[0] != 'reset' and len(args.names) < 2):
+        sys.exit('missing arguments for %s' % args.which)
+    if args.which == 'shot':
+        return p8.cmd_shot(args)
+    if args.which == 'open':
+        return p8.cmd_open(args)
+    if args.which == 'night':
+        return p8.cmd_night(args)
+    return globals()['cmd_' + args.which](args)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

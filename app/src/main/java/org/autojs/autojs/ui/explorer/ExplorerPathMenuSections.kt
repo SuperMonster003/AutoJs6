@@ -2,6 +2,7 @@ package org.autojs.autojs.ui.explorer
 
 import org.autojs.autojs.model.explorer.ExplorerFavoriteList
 import org.autojs.autojs.model.explorer.ExplorerRecentList
+import org.autojs.autojs.ui.widget.ColumnPolicy
 import java.util.Locale
 
 /**
@@ -133,14 +134,8 @@ internal object ExplorerPathMenuSections {
      * zh-CN: "列数" 行的副标题 (D13, 附录 B Q13 (a)): 两个方向都为 "自动" 时显示 "自动 (竖 2, 横 3)" 及实际列数, 否则显示两个设置,
      * 例如 "竖 2, 横 4", 其中为 "自动" 的方向显示为 "自动 (3)". 数字按 [locale] 格式化.
      */
-    fun columnsSummary(settings: ExplorerColumnPolicy.Settings, counts: ExplorerColumnPolicy.Counts, texts: ColumnsTexts, locale: Locale): String {
-        if (settings.isAuto) return String.format(locale, texts.auto, counts.portrait, counts.landscape)
-        fun value(landscape: Boolean, count: Int): String = when (val setting = settings.forOrientation(landscape)) {
-            ExplorerColumnPolicy.AUTO -> String.format(locale, texts.autoValue, count)
-            else -> String.format(locale, "%d", setting)
-        }
-        return String.format(locale, texts.fixed, value(false, counts.portrait), value(true, counts.landscape))
-    }
+    fun columnsSummary(settings: ExplorerColumnPolicy.Settings, counts: ExplorerColumnPolicy.Counts, texts: ColumnsTexts, locale: Locale): String =
+        ColumnPolicy.summary(settings, counts, texts.auto, texts.fixed, texts.autoValue, locale)
 
     /**
      * The state of "Favorite the current directory" for the page at [pagePath]; [plainDirectory] is false for archive

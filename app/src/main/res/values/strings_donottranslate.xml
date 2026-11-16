@@ -316,6 +316,8 @@
     <string name="key_not_showing_main_activity" translatable="false">key_$_not_showing_main_activity</string>
     <string name="key_pc_server_address_history" translatable="false">key_$_pc_server_address_histories</string>
     <string name="key_plugin_center_auto_check_updates" translatable="false">key_$_plugin_center_auto_check_updates</string>
+    <string name="key_plugin_center_columns_landscape" translatable="false">key_$_plugin_center_columns_landscape</string>
+    <string name="key_plugin_center_columns_portrait" translatable="false">key_$_plugin_center_columns_portrait</string>
     <string name="key_plugin_center_last_online_check_ts" translatable="false">key_$_plugin_center_last_online_check_ts</string>
     <string name="key_plugin_center_prefetch_updates" translatable="false">key_$_plugin_center_prefetch_updates</string>
     <string name="key_plugin_center_show_official_plugins" translatable="false">key_$_plugin_center_show_official_plugins</string>

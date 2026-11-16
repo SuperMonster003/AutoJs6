@@ -18,7 +18,7 @@ import org.autojs.autojs6.R
  * Plugin center (docs/settings/ROADMAP.md P2.6 / P3.1, appendix A.1 `plugin_center` and `plugin_enable_state`).
  *
  * - Settings page (P2.6): the online sources shown, the automatic update check and the prefetch of update packages
- *   (plugin-center P6.1).
+ *   (plugin-center P6.1), the column settings of the plugin lists for portrait and landscape (plugin-center P9.2).
  * - Named stores (P3.1, [NamedStores]): the filters, the sort memory of the three plugin lists (one file shared by
  *   `PluginSortStore`, `PluginSortStoreOfficial` and `PluginSortStoreThirdParty`), the hidden plugins and the launcher
  *   icon choices; the enable and suspension state per plugin is its own category `plugin_enable_state` (an import
@@ -32,12 +32,22 @@ import org.autojs.autojs6.R
  * written by the same code ([PrefKey.storedText]).
  *
  * zh-CN: 插件中心 (ROADMAP P2.6 / P3.1, 附录 A.1 `plugin_center` 与 `plugin_enable_state`). 设置页 (P2.6): 显示的在线来源, 自动检查
- * 更新与预下载更新包 (plugin-center P6.1). 命名存储 (P3.1): 筛选, 三个插件列表的排序记忆 (三个类共用一个文件), 隐藏的插件, 启动图标; 每个插件的启用与挂起状态单独
+ * 更新与预下载更新包 (plugin-center P6.1), 插件列表的竖屏 / 横屏列数 (plugin-center P9.2). 命名存储 (P3.1): 筛选, 三个插件列表的排序记忆 (三个类共用一个文件), 隐藏的插件, 启动图标; 每个插件的启用与挂起状态单独
  * 分类 `plugin_enable_state` (导入只写偏好, 唤醒 / 重绑由插件中心下次刷新处理, 附录 C Q11); 最近安装 / 卸载时间与临时置顶为状态.
  * 默认偏好 (P3.1): 自动挂载, 每个插件的 "检查更新" 开关 (设置, 附录 C Q13 c), 每个引擎的变体优先级. 名称不变 (R1); 以包名, 引擎或
  * 排序列命名的键为键族, 原先自带回退值的读取方保留其回退值 (R2); 原先以 org.json 文本写入的值仍由原代码读写文本.
  */
 object PluginCenterKeys : SettingsDomain {
+
+    // The choices of the column settings by index: 0 = auto, then 1 to 4 columns (the values of the file list).
+    // zh-CN: 列数设置的候选项, 下标即取值: 0 = 自动, 其后为 1 到 4 列 (与文件列表相同的值).
+    private val COLUMNS_VALUES = intArrayOf(
+        R.string.key_explorer_columns_auto,
+        R.string.key_explorer_columns_1,
+        R.string.key_explorer_columns_2,
+        R.string.key_explorer_columns_3,
+        R.string.key_explorer_columns_4,
+    )
 
     // ------------------------------------------------------------------------------------- settings page (P2.6)
 
@@ -64,6 +74,32 @@ object PluginCenterKeys : SettingsDomain {
     val PLUGIN_CENTER_PREFETCH_UPDATES = SettingKey.Bool(
         R.string.key_plugin_center_prefetch_updates, PLUGIN_CENTER,
         boolResource(R.bool.pref_plugin_center_prefetch_updates, "pref_plugin_center_prefetch_updates"),
+    )
+
+    // The column settings of the plugin lists (docs/plugin-center/ROADMAP.md D19 / D25, T28): the Plugin Center page,
+    // the Plugins tab and the plugin install wizard share them; read and written through columnsSetting() /
+    // setColumnsSetting() below. Choices and default are those of the file list (ExplorerKeys, which registers them).
+    // zh-CN: 插件列表的列数设置 (docs/plugin-center/ROADMAP.md D19 / D25, T28): 插件中心独立页, 主页插件标签与插件安装向导共用,
+    // 经下方的 columnsSetting() / setColumnsSetting() 读写. 候选项与默认值同文件列表 (由 ExplorerKeys 登记).
+
+    /**
+     * Columns of the plugin lists in portrait: "auto" (the default) or 1 to 4.
+     * zh-CN: 竖屏时插件列表的列数: "自动" (默认) 或 1 到 4.
+     */
+    @JvmField
+    val PLUGIN_CENTER_COLUMNS_PORTRAIT = SettingKey.Enum(
+        R.string.key_plugin_center_columns_portrait, PLUGIN_CENTER, keyChoices(*COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
+    )
+
+    /**
+     * Columns of the plugin lists in landscape (the list wider than high): "auto" (the default) or 1 to 4.
+     * zh-CN: 横屏 (列表宽大于高) 时插件列表的列数: "自动" (默认) 或 1 到 4.
+     */
+    @JvmField
+    val PLUGIN_CENTER_COLUMNS_LANDSCAPE = SettingKey.Enum(
+        R.string.key_plugin_center_columns_landscape, PLUGIN_CENTER, keyChoices(*COLUMNS_VALUES),
+        keyResource(R.string.default_key_explorer_columns, "default_key_explorer_columns"),
     )
 
     // --------------------------------------------------------------------- plugin_center_filter_state (P3.1)
@@ -325,6 +361,7 @@ object PluginCenterKeys : SettingsDomain {
 
     override val keys: List<PrefKey<*>> = listOf(
         PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS, PLUGIN_CENTER_AUTO_CHECK_UPDATES, PLUGIN_CENTER_PREFETCH_UPDATES,
+        PLUGIN_CENTER_COLUMNS_PORTRAIT, PLUGIN_CENTER_COLUMNS_LANDSCAPE,
         FILTER_LEGACY_ORDINAL, FILTER_INSTALL_STATE, FILTER_ENABLED_STATE, FILTER_MECHANISM_STATE, FILTER_SOURCE_STATE, FILTER_UPDATABLE_ONLY,
     ) + SORT_ALL.keys + SORT_OFFICIAL.keys + SORT_THIRD_PARTY.keys + listOf(
         HIDDEN_PACKAGES, MOUNT_PACKAGES, JVM_SOURCE_EXACT_COMPONENT_JAVA, JVM_SOURCE_EXACT_COMPONENT_KOTLIN,
@@ -337,6 +374,33 @@ object PluginCenterKeys : SettingsDomain {
         PLUGIN_ENABLED, PLUGIN_SUSPENDED,
         LAST_INSTALL_TIME, LAST_UNINSTALL_TIME,
     )
+
+    /**
+     * The column setting of the plugin lists for [landscape] or portrait: 0 for "auto", else 1 to 4. A stored key that
+     * is no choice (an old or hand-written value) reads as "auto".
+     * zh-CN: 插件列表横屏或竖屏的列数设置: "自动" 为 0, 否则为 1 到 4. 存储的键不在候选项中 (旧值或手工写入) 时读作 "自动".
+     */
+    @JvmStatic
+    fun columnsSetting(landscape: Boolean): Int {
+        val stored = try {
+            columnsKey(landscape).storedKeyOrDefault()
+        } catch (_: ClassCastException) {
+            return 0
+        }
+        return COLUMNS_VALUES.indexOfFirst { keyOf(it) == stored }.coerceAtLeast(0)
+    }
+
+    /**
+     * Stores the column setting [columns] (0 for "auto", 1 to 4) of the plugin lists for [landscape] or portrait.
+     * zh-CN: 为插件列表的横屏或竖屏写入列数设置 [columns] ("自动" 为 0, 或 1 到 4).
+     */
+    @JvmStatic
+    fun setColumnsSetting(landscape: Boolean, columns: Int) {
+        require(columns in COLUMNS_VALUES.indices) { "Unsupported column setting $columns" }
+        columnsKey(landscape).set(keyOf(COLUMNS_VALUES[columns]))
+    }
+
+    private fun columnsKey(landscape: Boolean) = if (landscape) PLUGIN_CENTER_COLUMNS_LANDSCAPE else PLUGIN_CENTER_COLUMNS_PORTRAIT
 
     private fun filterInt(name: String, default: SettingDefault<Int>) =
         SettingKey.Int(name = name, category = PLUGIN_CENTER, default = default, store = NamedStores.PLUGIN_CENTER_FILTER_STATE)

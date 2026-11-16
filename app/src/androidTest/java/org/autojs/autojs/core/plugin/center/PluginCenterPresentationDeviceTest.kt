@@ -309,17 +309,20 @@ class PluginCenterPresentationDeviceTest {
             val viewport = metrics.heightPixels - (160 * metrics.density).toInt()
             val shortest = minOf(heightA, heightB)
             val rowsToFill = (viewport + shortest - 1) / shortest
+            // The preload of a single column on this screen (P9.3: rows of the screen times the columns).
+            // zh-CN: 本屏幕上单列的预加载 (P9.3: 屏幕行数乘以列数).
+            val preload = PluginCenterItemViewPreloader.counts(config.screenHeightDp, 1)
             report.append("density=${metrics.density} width=${metrics.widthPixels} height=${metrics.heightPixels} sw=${config.smallestScreenWidthDp}dp fontScale=${config.fontScale}\n")
                 .append("row heights px: not installed=$heightA, installed=$heightB, installed with update and settings=$heightC\n")
                 .append("row heights dp: not installed=${heightA / metrics.density}, installed=${heightB / metrics.density}, installed with update and settings=${heightC / metrics.density}\n")
                 .append("cells (more left, more right, main center x) px: ${a.cells()}\n")
-                .append("viewport px=$viewport, rows of the shortest kind to fill it=$rowsToFill, preload=${PluginCenterItemViewPreloader.DEFAULT_PRELOAD_ITEM_COUNT}, ")
-                .append("viewport ready=${PluginCenterItemViewPreloader.DEFAULT_VIEWPORT_READY_ITEM_COUNT}\n")
+                .append("viewport px=$viewport, rows of the shortest kind to fill it=$rowsToFill, preload=${preload.preload}, ")
+                .append("viewport ready=${preload.viewportReady}\n")
             assertTrue("Without the action row an installed row is as high as one that is not installed: $report", kotlin.math.abs(heightA - heightB) <= metrics.density * 2)
             assertTrue("The update line makes the row higher: $report", heightC > heightB)
             if (config.smallestScreenWidthDp < 600 && config.orientation == Configuration.ORIENTATION_PORTRAIT) {
                 assertTrue("The preload fills a screen of the shortest rows: $report",
-                    PluginCenterItemViewPreloader.DEFAULT_PRELOAD_ITEM_COUNT >= rowsToFill)
+                    preload.preload >= rowsToFill)
             }
         }
         val dir = java.io.File(context.filesDir, "pc2-p8").apply { mkdirs() }
