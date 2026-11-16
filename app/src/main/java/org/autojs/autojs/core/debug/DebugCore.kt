@@ -16,6 +16,7 @@ import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
 import org.autojs.autojs.script.ScriptSource
 import org.autojs.autojs.script.StringScriptSource
+import org.autojs.autojs.script.TypeScriptStringSource
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.debug.Debugger
 import java.io.File
@@ -549,6 +550,19 @@ class DebugCore internal constructor(private val host: DebugHost) {
         override fun onSuccess(execution: ScriptExecution, result: Any?) = Unit
 
         override fun onException(execution: ScriptExecution, e: Throwable) {
+            // A held start that fails before onStart (a TypeScript entry that does not compile, no TypeScript Engine plugin,
+            // an engine that cannot be made) never gets there: its start goes and its target exits with the error (T177).
+            // zh-CN: 在 onStart 之前失败的被持有启动 (未能编译的 TypeScript 入口, 未安装 TypeScript Engine 插件, 无法创建引擎) 不会到达那里:
+            // 移除其启动, 目标以该错误退出 (T177).
+            val pending = pendingStarts[execution.id]
+            if (pending != null) {
+                if (pendingStarts.remove(execution.id, pending)) {
+                    synchronized(leaseLock) { releaseListenerLocked() }
+                    pending.target.exitError = e
+                    unregister(pending.target)
+                }
+                return
+            }
             debuggableEngineOf(execution)?.debugTarget?.exitError = e
         }
 
@@ -782,9 +796,24 @@ internal object ScriptEngineServiceHost : DebugHost {
      * The source of a text program: a named one keeps the name the client gave as its full source name
      * (no ".js" appended), so breakpoints set for that name bind (roadmap T129); an unnamed one stays "launch.js".
      * zh-CN: 文本程序的源: 有名字时完整源名就是客户端给的名字 (不再追加 ".js"), 按该名字设的断点才能绑定 (路线图 T129); 无名字时仍是 "launch.js".
+     *
+     * A name that ends with `.ts` / `.tsx` (not a declaration file) makes a TypeScript text: the execution compiles it through
+     * the TypeScript Engine plugin like a `.ts` file and registers its source map under that name, so breakpoints bind on
+     * the `.ts` lines; compiler errors and a missing plugin end the execution as they do for a `.ts` file (Q139 A, T177).
+     * Such a name has to be one plain file name (no separator), else the launch fails with launch_failed.
+     * zh-CN: 名字以 `.ts` / `.tsx` 结尾 (非声明文件) 时是 TypeScript 文本: 执行像 `.ts` 文件一样经 TypeScript Engine 插件编译, 并以该名字登记源映射,
+     * 断点按 `.ts` 的行绑定; 编译错误与未安装插件时, 执行以与 `.ts` 文件相同的方式结束 (Q139 A, T177). 这种名字必须是单个普通文件名 (无分隔符),
+     * 否则启动以 launch_failed 失败.
      */
     internal fun textSource(program: DebugProgram.Text): ScriptSource {
         val name = program.name?.takeIf { it.isNotBlank() } ?: return StringScriptSource(TEXT_PROGRAM_NAME, program.content)
+        if (JavaScriptSource.isRhinoTypeScriptFileName(name)) {
+            return try {
+                TypeScriptStringSource(name, program.content)
+            } catch (e: IllegalArgumentException) {
+                throw DebugException(DebugError.LAUNCH_FAILED, "${DebugError.LAUNCH_FAILED.code}: ${e.message}: $name")
+            }
+        }
         return NamedTextSource(name, program.content)
     }
 

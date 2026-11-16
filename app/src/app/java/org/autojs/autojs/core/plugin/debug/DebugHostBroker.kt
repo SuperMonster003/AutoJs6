@@ -21,6 +21,7 @@ import org.autojs.autojs.core.debug.EvaluateContext
 import org.autojs.autojs.core.debug.ExceptionFilter
 import org.autojs.autojs.core.debug.StepKind
 import org.autojs.autojs.core.debug.VariablesFilter
+import org.autojs.autojs.runtime.exception.ScriptCompilationException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -1147,8 +1148,17 @@ class DebugHostBroker(
             owner?.forgetTarget(executionId)
             owner?.id
         }
-        val text = error?.let { e -> e.message?.let { "${e.javaClass.simpleName}: $it" } ?: e.javaClass.simpleName }
+        val text = error?.let(::exitTextOf)
         offer(Pending.Exited(executionId, sessionId, text?.let { DebugBrokerErrors.clip(it, C.MAX_EVENT_TEXT_BYTES) }))
+    }
+
+    // A script that does not compile (a TypeScript launch, Q139 A) ends with its diagnostics, one per line, as the console
+    // shows them and as a Node.js launch answers launch_failed. zh-CN: 不能编译的脚本 (TypeScript 启动, Q139 A) 以诊断结束, 每行一条,
+    // 与控制台显示的一致, 也与 Node.js 启动答 launch_failed 时一致.
+    private fun exitTextOf(e: Throwable): String {
+        val compilation = generateSequence(e) { it.cause }.take(8).filterIsInstance<ScriptCompilationException>().firstOrNull()
+        if (compilation != null) return "${compilation.javaClass.simpleName}: ${compilation.consoleMessage}"
+        return e.message?.let { "${e.javaClass.simpleName}: $it" } ?: e.javaClass.simpleName
     }
 
     // ---------------------------------------------------------------- events

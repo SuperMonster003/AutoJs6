@@ -5,7 +5,10 @@ import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.ScriptExecutionListener
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
+import org.autojs.autojs.core.plugin.typescript.TypeScriptExecutionCompiler
+import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.ScriptSource
+import org.autojs.autojs.script.TypeScriptStringSource
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -91,6 +94,12 @@ class DebugLaunchTest {
         fun arrive(executionId: Int) {
             val execution = executions.getValue(executionId)
             synchronized(listeners) { listeners.toList() }.forEach { it.onStart(execution) }
+        }
+
+        /** The execution fails before onStart, as a TypeScript entry that does not compile. zh-CN: 执行在 onStart 之前失败, 如未能编译的 TypeScript 入口. */
+        fun failBeforeStart(executionId: Int, e: Throwable) {
+            val execution = executions.getValue(executionId)
+            synchronized(listeners) { listeners.toList() }.forEach { it.onException(execution, e) }
         }
     }
 
@@ -260,6 +269,30 @@ class DebugLaunchTest {
     }
 
     @Test
+    fun anExecutionThatFailsBeforeOnStartEndsItsTarget() {
+        // T177: a TypeScript entry that does not compile fails in the engine thread before onStart; the frontend hears the
+        // error and the listener goes. zh-CN: T177: 未能编译的 TypeScript 入口在引擎线程上于 onStart 之前失败; 前端得知错误, 监听器随之移除.
+        val host = FakeHost()
+        val core = DebugCore(host)
+        val lease = core.enableDebugging()
+        val frontend = Recorder()
+        val session = core.launch(DebugProgram.Text("const a: number = ;", "typed.ts"), frontend, DebugLaunchOptions(DebugAttachOptions(), false))
+        session.configurationDone()
+        assertEquals(1, host.started.get())
+
+        val failure = IllegalStateException("TS1109: Expression expected.")
+        host.failBeforeStart(session.target.executionId, failure)
+        assertSame(failure, frontend.next<DebugEvent.TargetExited>().error)
+        assertTrue(session.target.isClosed)
+        assertTrue(core.targets().isEmpty())
+        lease.close()
+        assertEquals(0, host.listenerCount)
+        // A failure of an execution that already started leaves the start alone. zh-CN: 已开始执行的失败不影响启动表.
+        host.failBeforeStart(session.target.executionId, failure)
+        assertEquals(0, host.listenerCount)
+    }
+
+    @Test
     fun theListenerStaysForAStartOnItsWayToOnStart() {
         val host = FakeHost()
         val core = DebugCore(host)
@@ -321,6 +354,27 @@ class DebugLaunchTest {
         assertEquals("lib/util.mjs", ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "lib/util.mjs")).fullPath)
         assertEquals("launch.js", ScriptEngineServiceHost.textSource(DebugProgram.Text("1")).fullPath)
         assertEquals("launch.js", ScriptEngineServiceHost.textSource(DebugProgram.Text("1", " ")).fullPath)
+    }
+
+    @Test
+    fun aTypeScriptTextProgramCompilesUnderItsName() {
+        // Q139 A (T177): a text named .ts / .tsx is a TypeScript entry the execution compiles, its source map under that
+        // name; a declaration name stays a plain text, a name with a separator fails the launch.
+        // zh-CN: Q139 A (T177): 名为 .ts / .tsx 的文本是执行时编译的 TypeScript 入口, 源映射以该名字登记; 声明文件名仍是普通文本, 带分隔符的名字使启动失败.
+        for (name in listOf("typed.ts", "view.tsx")) {
+            val source = ScriptEngineServiceHost.textSource(DebugProgram.Text("const a: number = 1;\n", name))
+            assertTrue(name, source is TypeScriptStringSource)
+            assertEquals(name, source.fullPath)
+            assertEquals(name, (source as TypeScriptStringSource).compilationSourceName)
+            assertEquals(JavaScriptSource.ENGINE, source.engineName)
+            assertTrue(name, TypeScriptExecutionCompiler.requiresPreparation(source))
+            assertEquals(DebugTarget.ENGINE_RHINO, ScriptEngineServiceHost.engineKey(source.engineName))
+        }
+        assertFalse(ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "types.d.ts")) is TypeScriptStringSource)
+        assertFalse(ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "cond.js")) is TypeScriptStringSource)
+        val refused = assertThrows(DebugException::class.java) { ScriptEngineServiceHost.textSource(DebugProgram.Text("1", "lib/typed.ts")) }
+        assertEquals(DebugError.LAUNCH_FAILED, refused.error)
+        assertTrue(refused.message, refused.message!!.endsWith("lib/typed.ts"))
     }
 
     @Test

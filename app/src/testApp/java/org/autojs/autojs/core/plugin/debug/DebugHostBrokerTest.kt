@@ -9,6 +9,9 @@ import org.autojs.autojs.core.debug.ExceptionFilter
 import org.autojs.autojs.core.debug.OutputCategory
 import org.autojs.autojs.core.debug.OutputLevel
 import org.autojs.autojs.core.debug.StopReason
+import org.autojs.autojs.runtime.exception.ScriptCompilationDiagnostic
+import org.autojs.autojs.runtime.exception.ScriptCompilationDiagnosticSeverity
+import org.autojs.autojs.runtime.exception.ScriptCompilationException
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -671,6 +674,18 @@ class DebugHostBrokerTest {
         val continued = JSONObject(client.eventsOf(C.DEBUG_EVENT_CONTINUED).single().bodyJson)
         assertEquals(C.CONTINUE_REASON_UI_THREAD_TIMEOUT, continued.getString(F.REASON))
         assertFalse(continued.getBoolean(F.ALL_THREADS_CONTINUED))
+    }
+
+    @Test
+    fun aTargetThatDoesNotCompileEndsWithItsDiagnostics() {
+        // Q139 A (T177): the diagnostics reach the frontend as the console shows them. zh-CN: 诊断按控制台的样子到达前端.
+        val client = broker()
+        client.subscribe()
+        attached(client, 1)
+        val diagnostic = ScriptCompilationDiagnostic("q139.ts", 1, 19, ScriptCompilationDiagnosticSeverity.ERROR, "TS1109", "Expression expected.")
+        backend.exit(backend.all[1]!!, RuntimeException("wrapped", ScriptCompilationException("compilation failed", listOf(diagnostic))))
+        val error = JSONObject(client.eventsOf(C.DEBUG_EVENT_TARGET_EXITED).single().bodyJson).getString(F.ERROR)
+        assertEquals("ScriptCompilationException: compilation failed\nq139.ts:1:19 - error TS1109: Expression expected.", error)
     }
 
     @Test
