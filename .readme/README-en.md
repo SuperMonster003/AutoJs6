@@ -265,6 +265,7 @@ Compared to the final open-source version `4.1.1 Alpha2` of Auto.js, the main up
 * `Fix` Issue where source files saved in the editor while a Node.js project was running were restored to their content from the start of the run once it ended (only files changed by the script itself are now written back when the run ends; files changed elsewhere during the run are not written back and are listed in the log)
 * `Fix` Unintended long-press actions when scrolling lists or switching home tabs starting on a plugin icon in Plugin Center and its subpages
 * `Fix` "Plugin center" icon in the floating button menu on the home Plugins tab appearing much smaller than the other icons
+* `Fix` Home page redrawing continuously (about 60 frames per second) while the welcome prompt was shown, increasing battery drain
 * `Fix` A plugin newly installed in Plugin Center showing its switch as off until automatic enabling finished, and staying off afterwards if AutoJs6 was terminated at that moment (such as by a force stop or by the system reclaiming it)
 * `Fix` Issue where a plugin's enabled state was not saved when AutoJs6 was ended by the system right after the plugin switch was turned on in Plugin Center
 * `Fix` Issue where Plugin Center permanently switched off an enabled plugin when its signature could not be read for a moment (for example during a reinstall)
