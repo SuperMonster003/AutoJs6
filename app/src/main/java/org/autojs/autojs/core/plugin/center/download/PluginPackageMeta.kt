@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center.download
 
 import org.autojs.autojs.core.pref.SettingsJson
+import org.autojs.plugin.downloadkit.DownloadMeta
 
 /**
  * The `meta.json` of one entry of the plugin package store (plugin-center P1.1). It indexes the entry and drives the
@@ -12,7 +13,14 @@ import org.autojs.autojs.core.pref.SettingsJson
  * 每次复用都重新计算哈希 (D12, T2). [etag] 与 [lastModified] 是磁盘上字节 (已完成的安装包或正在下载的 `.part`) 的验证头; [sizeBytes] 是索引中的预期大小,
  * URL 安装包则为服务器报告的大小.
  *
+ * Since plugin-center P10.1 it is a view of the [DownloadMeta] of the shared download kit: the generic fields map one to
+ * one, the plugin fields ([packageName], [versionCode], [lastInstallFailure], [reinstall]) are its extras, and the JSON
+ * layout of `meta.json` is the same as before.
+ * zh-CN: plugin-center P10.1 起它是共用下载库 [DownloadMeta] 的视图: 通用字段一一对应, 插件字段 ([packageName], [versionCode], [lastInstallFailure],
+ * [reinstall]) 是其 extras, `meta.json` 的 JSON 布局与此前相同.
+ *
  * Created by Claude (Opus 5.5) on Nov 15, 2026.
+ * Modified by Claude (Opus 5.5) as of Nov 16, 2026.
  */
 data class PluginPackageMeta(
     val key: String,
@@ -94,55 +102,72 @@ data class PluginPackageMeta(
 
     val hasValidator: Boolean get() = etag != null || lastModified != null
 
-    fun encode(): String = SettingsJson.stringify(
-        LinkedHashMap<String, Any?>().apply {
-            put("version", FORMAT_VERSION)
-            put("key", key)
-            url?.let { put("url", it) }
-            packageName?.let { put("packageName", it) }
-            versionCode?.let { put("versionCode", it) }
-            sizeBytes?.let { put("sizeBytes", it) }
-            sha256?.let { put("sha256", it) }
-            etag?.let { put("etag", it) }
-            lastModified?.let { put("lastModified", it) }
-            completedAt?.let { put("completedAt", it) }
-            put("lastUsedAt", lastUsedAt)
-            put("origin", origin.name)
-            lastInstallFailure?.let { put("lastInstallFailure", it) }
-            reinstall?.let { put("reinstall", it.toMap()) }
-        },
-        indent = 2,
-    )
+    fun encode(): String = toDownloadMeta().encode()
+
+    /**
+     * The [DownloadMeta] of this metadata; members of [base] that this class does not know (e.g. the source URL of the
+     * bytes on disk) are kept.
+     * zh-CN: 本元数据对应的 [DownloadMeta]; 保留 [base] 中本类不认识的成员 (例如磁盘上字节的来源 URL).
+     */
+    fun toDownloadMeta(base: DownloadMeta? = null): DownloadMeta {
+        val extras = LinkedHashMap(base?.extras.orEmpty())
+        fun put(name: String, value: Any?) {
+            if (value == null) extras.remove(name) else extras[name] = value
+        }
+        put(PACKAGE_NAME, packageName)
+        put(VERSION_CODE, versionCode)
+        put(LAST_INSTALL_FAILURE, lastInstallFailure)
+        put(REINSTALL, reinstall?.toMap())
+        return (base ?: DownloadMeta(key = key)).copy(
+            key = key,
+            url = url,
+            sizeBytes = sizeBytes,
+            sha256 = sha256,
+            etag = etag,
+            lastModified = lastModified,
+            completedAt = completedAt,
+            lastUsedAt = lastUsedAt,
+            origin = DownloadMeta.Origin.valueOf(origin.name),
+            extras = extras,
+        )
+    }
 
     companion object {
 
-        const val FORMAT_VERSION = 1
+        const val FORMAT_VERSION = DownloadMeta.FORMAT_VERSION
 
         /**
          * Reads [text] written by [encode]; throws [IllegalArgumentException] for anything else, which the store treats as
          * a damaged entry (a miss, P1.1).
          * zh-CN: 读取 [encode] 写出的 [text]; 其他内容抛出 [IllegalArgumentException], 仓库将其视为损坏的条目 (未命中, P1.1).
          */
-        fun decode(text: String): PluginPackageMeta {
-            val map = runCatching { SettingsJson.parseMap(text) }.getOrElse { throw IllegalArgumentException("meta.json is not a JSON object", it) }
-            val version = SettingsJson.toLong(map["version"])
-            require(version == FORMAT_VERSION.toLong()) { "Unsupported meta.json version: ${map["version"]}" }
-            val key = string(map, "key")
-            require(key != null && PluginPackageKey.isValid(key)) { "meta.json has no valid key" }
+        fun decode(text: String): PluginPackageMeta = from(DownloadMeta.decode(text))
+
+        internal const val PACKAGE_NAME = "packageName"
+        internal const val VERSION_CODE = "versionCode"
+        internal const val LAST_INSTALL_FAILURE = "lastInstallFailure"
+        internal const val REINSTALL = "reinstall"
+
+        /**
+         * Reads the plugin fields of [meta]; throws [IllegalArgumentException] when one of them is malformed (damaged metadata).
+         * zh-CN: 读取 [meta] 的插件字段; 其中任一字段格式不对时抛出 [IllegalArgumentException] (损坏的元数据).
+         */
+        fun from(meta: DownloadMeta): PluginPackageMeta {
+            val map = meta.extras
             return PluginPackageMeta(
-                key = key,
-                url = string(map, "url"),
-                packageName = string(map, "packageName"),
-                versionCode = long(map, "versionCode"),
-                sizeBytes = long(map, "sizeBytes")?.takeIf { it > 0 },
-                sha256 = PluginPackageKey.normalizeSha256(string(map, "sha256")),
-                etag = string(map, "etag"),
-                lastModified = string(map, "lastModified"),
-                completedAt = long(map, "completedAt"),
-                lastUsedAt = long(map, "lastUsedAt") ?: 0L,
-                origin = string(map, "origin")?.let { name -> Origin.entries.firstOrNull { it.name == name } } ?: Origin.USER,
-                lastInstallFailure = string(map, "lastInstallFailure"),
-                reinstall = when (val value = map["reinstall"]) {
+                key = meta.key,
+                url = meta.url,
+                packageName = string(map, PACKAGE_NAME),
+                versionCode = long(map, VERSION_CODE),
+                sizeBytes = meta.sizeBytes,
+                sha256 = meta.sha256,
+                etag = meta.etag,
+                lastModified = meta.lastModified,
+                completedAt = meta.completedAt,
+                lastUsedAt = meta.lastUsedAt,
+                origin = Origin.valueOf(meta.origin.name),
+                lastInstallFailure = string(map, LAST_INSTALL_FAILURE),
+                reinstall = when (val value = map[REINSTALL]) {
                     null -> null
                     is Map<*, *> -> ReinstallPlan.fromMap(value)
                     else -> if (SettingsJson.isNull(value)) null else throw IllegalArgumentException("meta.json member reinstall is not an object")

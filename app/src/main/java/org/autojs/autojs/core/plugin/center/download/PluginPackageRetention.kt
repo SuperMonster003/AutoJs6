@@ -1,5 +1,7 @@
 package org.autojs.autojs.core.plugin.center.download
 
+import org.autojs.plugin.downloadkit.DownloadRetention
+
 /**
  * The retention rules of the plugin package store (plugin-center D3, P1.5), as a pure function of the entries, the clock,
  * the installed versions and the newest versions in the index:
@@ -15,18 +17,26 @@ package org.autojs.autojs.core.plugin.center.download
  * `.part` 也删除; 总量超过 [Limits.maxTotalBytes] (2 GiB) 时驱逐安装包, 先驱逐预下载的, 再按最久未使用; 正在使用 (下载, 校验, 安装) 的条目从不动,
  * 最近使用过的 ([Limits.recentUseMillis]) 不因超限或被取代而删除, 安装器可能仍在读取. 损坏的条目与旧平铺布局的文件在未使用时删除.
  *
+ * Since plugin-center P10.1 (T18, T20) the generic rules are those of [DownloadRetention] of the shared download kit; this
+ * object adds the plugin rules (INSTALLED, SUPERSEDED) as a [DownloadRetention.Rule] and the limits of D3.
+ * zh-CN: plugin-center P10.1 (T18, T20) 起通用规则即共用下载库的 [DownloadRetention]; 本对象以一条 [DownloadRetention.Rule] 加上插件规则 (INSTALLED,
+ * SUPERSEDED) 与 D3 的上限.
+ *
  * Created by Claude (Opus 5.5) on Nov 15, 2026.
+ * Modified by Claude (Opus 5.5) as of Nov 16, 2026.
  */
 object PluginPackageRetention {
 
-    const val DAY_MILLIS = 24L * 60L * 60L * 1000L
+    const val DAY_MILLIS = DownloadRetention.DAY_MILLIS
 
     data class Limits(
         val maxIdleMillis: Long = 7 * DAY_MILLIS,
         val partMaxAgeMillis: Long = 3 * DAY_MILLIS,
         val maxTotalBytes: Long = 2L * 1024L * 1024L * 1024L,
         val recentUseMillis: Long = 5L * 60L * 1000L,
-    )
+    ) {
+        internal fun toCore() = DownloadRetention.Limits(maxIdleMillis, partMaxAgeMillis, maxTotalBytes, recentUseMillis)
+    }
 
     enum class Reason { DAMAGED, INSTALLED, SUPERSEDED, IDLE, PART_EXPIRED, OVER_LIMIT }
 
@@ -40,51 +50,37 @@ object PluginPackageRetention {
         installedVersionCode: (String) -> Long?,
         newestIndexVersionCode: (String) -> Long?,
         limits: Limits = Limits(),
-    ): List<Decision> {
-        val decisions = ArrayList<Decision>()
-        val remaining = ArrayList<PluginPackageStore.EntryInfo>()
-        for (entry in entries) {
-            if (isInUse(entry.key)) {
-                remaining += entry
-                continue
-            }
-            val meta = entry.meta
-            val recent = now - entry.lastUsedAt < limits.recentUseMillis
-            val packageName = meta?.packageName
-            val versionCode = meta?.versionCode?.takeIf { it > 0 }
-            val reason = when {
-                meta == null -> Reason.DAMAGED
-                packageName != null && versionCode != null && installedVersionCode(packageName) == versionCode -> Reason.INSTALLED
-                !recent && packageName != null && versionCode != null && (newestIndexVersionCode(packageName) ?: Long.MIN_VALUE) > versionCode -> Reason.SUPERSEDED
-                entry.hasPackage && now - entry.lastUsedAt > limits.maxIdleMillis -> Reason.IDLE
-                !entry.hasPackage && entry.hasPart && now - entry.partModified > limits.partMaxAgeMillis -> Reason.PART_EXPIRED
-                else -> null
-            }
-            if (reason != null) {
-                decisions += Decision(entry.key, reason, bytes = entry.totalBytes)
-                continue
-            }
-            if (entry.hasPackage && entry.hasPart && now - entry.partModified > limits.partMaxAgeMillis) {
-                // A stale download of a newer copy next to a finished package (a URL package whose server changed).
-                // zh-CN: 已完成的安装包旁边过期的新副本下载 (服务器内容已变化的 URL 安装包).
-                decisions += Decision(entry.key, Reason.PART_EXPIRED, partOnly = true, bytes = entry.partBytes)
-                remaining += entry.copy(partBytes = 0L)
-                continue
-            }
-            remaining += entry
+    ): List<Decision> = DownloadRetention.plan(entries.map { it.toCore() }, now, isInUse, limits.toCore(), rule(installedVersionCode, newestIndexVersionCode))
+        .map(::decisionOf)
+
+    /**
+     * The plugin rules, checked after DAMAGED and before IDLE as in P1: a package whose exact version is installed, or (when
+     * not used recently) whose plugin has a newer release in the index.
+     * zh-CN: 插件规则, 与 P1 相同地在 DAMAGED 之后, IDLE 之前检查: 精确版本已安装的安装包, 或 (最近未使用时) 插件在索引中有更新版本的安装包.
+     */
+    internal fun rule(installedVersionCode: (String) -> Long?, newestIndexVersionCode: (String) -> Long?) = DownloadRetention.Rule { entry, recent ->
+        val meta = entry.meta
+        val packageName = meta?.string(PluginPackageMeta.PACKAGE_NAME)
+        val versionCode = meta?.long(PluginPackageMeta.VERSION_CODE)?.takeIf { it > 0 }
+        when {
+            packageName == null || versionCode == null -> null
+            installedVersionCode(packageName) == versionCode -> Reason.INSTALLED.name
+            !recent && (newestIndexVersionCode(packageName) ?: Long.MIN_VALUE) > versionCode -> Reason.SUPERSEDED.name
+            else -> null
         }
-        var total = remaining.sumOf { it.totalBytes }
-        if (total > limits.maxTotalBytes) {
-            val candidates = remaining
-                .filter { !isInUse(it.key) && now - it.lastUsedAt >= limits.recentUseMillis }
-                .sortedWith(compareBy<PluginPackageStore.EntryInfo> { if (it.meta?.origin == PluginPackageMeta.Origin.PREFETCH) 0 else 1 }.thenBy { it.lastUsedAt })
-            for (entry in candidates) {
-                if (total <= limits.maxTotalBytes) break
-                decisions += Decision(entry.key, Reason.OVER_LIMIT, bytes = entry.totalBytes)
-                total -= entry.totalBytes
-            }
-        }
-        return decisions
     }
+
+    internal fun decisionOf(decision: DownloadRetention.Decision) = Decision(
+        key = decision.key,
+        reason = when (decision.reason) {
+            DownloadRetention.Reason.DAMAGED -> Reason.DAMAGED
+            DownloadRetention.Reason.RULE -> Reason.valueOf(decision.rule!!)
+            DownloadRetention.Reason.IDLE -> Reason.IDLE
+            DownloadRetention.Reason.PART_EXPIRED -> Reason.PART_EXPIRED
+            DownloadRetention.Reason.OVER_LIMIT -> Reason.OVER_LIMIT
+        },
+        partOnly = decision.partOnly,
+        bytes = decision.bytes,
+    )
 
 }

@@ -838,6 +838,10 @@ dependencies /* Unclassified */ {
     // zh-CN: 宿主与 3-Setup Installer 插件共用的安装包解析器.
     implementation(project(":plugin-api:package-archive-parser"))
 
+    // Shared download kit (host app + Ace Editor, 3-Macaw Speech and 3-Stone AI; plugin-center D22, docs/plugin-center/download-kit.md).
+    // zh-CN: 共用下载库 (宿主与 Ace Editor, 3-Macaw Speech, 3-Stone AI 共用; plugin-center D22).
+    implementation(project(":plugin-api:download-kit"))
+
     // Plugin API: Installer API (3-Setup Installer)
     implementation(project(":plugin-api:installer-api"))
 

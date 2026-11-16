@@ -134,6 +134,7 @@ private val pluginApi = listOf(
     "mail-api",
     "epub-api",
     "package-archive-parser",
+    "download-kit",
     "installer-api",
     "terminal-api",
     "batch-rename-api",
