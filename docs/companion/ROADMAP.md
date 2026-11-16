@@ -1,8 +1,8 @@
 # 伴生包路线图 (companion)
 
-更新日期: 2026-11-16 (P5.1 - P5.3 完成, 第一期 24 条全部完成并写收口结论; Q21 已决 (B, 已实施); 新登记待决 Q22 - Q24 与派生决策 T29 - T31; 附录 A 回填实测); 2026-11-15 (P3.2 / P3.3 / P3.6 - P3.8 完成, 待决 Q20 已决, 新登记 Q21; P1.1 - P1.5, P3.4 / P3.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
+更新日期: 2026-11-16 (P8.1 - P8.3 完成, 第二期 16 条全部完成并写收口结论; Q34, Q37 已决, 新登记待决 Q38 (A 已先行) 与派生决策 T43; 附录 A / G 回填实测); 2026-11-16 (P5.1 - P5.3 完成, 第一期 24 条全部完成并写收口结论; Q21 已决 (B, 已实施); 新登记待决 Q22 - Q24 与派生决策 T29 - T31; 附录 A 回填实测); 2026-11-15 (P3.2 / P3.3 / P3.6 - P3.8 完成, 待决 Q20 已决, 新登记 Q21; P1.1 - P1.5, P3.4 / P3.5 完成, 新增 T23 / T24 与待决 Q18; 立项 2026-11-14: 第 1 - 4 节, 第 5 节 P0 - P10 共 49 条, 附录 A - G)
 
-本文是 "伴生包 (Companion pack)" 的可执行状态表. 伴生包是用户提前做好的一个文件 (后缀 `.aj6pack`), 里面有选定的官方插件 (内嵌 APK 或仅清单), 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 以及选定的脚本与项目文件. 新装 AutoJs6 之后应用它, 就不用逐台在插件中心挑选, 下载, 安装. 应用有三条通道: 设备内向导 (无特权时每个插件一次系统确认), 设备内经 3-Setup Installer 的 Shizuku / Root / Dhizuku 静默安装, 以及电脑上一条命令经 adb 部署 (设备上零点按).
+本文是 "伴生包 (Companion pack)" 的可执行状态表. 伴生包是用户提前做好的一个文件 (后缀 `.aj6pack`), 里面有选定的官方插件 (内嵌 APK 或仅清单), 设置 (含插件设置), 权限配置, 可选的 AutoJs6 自身安装包, 以及选定的脚本与项目文件. 新装 AutoJs6 之后应用它, 就不用逐台在插件中心挑选, 下载, 安装. 应用有三条通道: 设备内向导 (无特权时每个插件一次系统确认), 设备内经 3-Setup Installer 的 Shizuku / Root / Dhizuku 静默安装, 以及电脑上一条命令经 adb 部署 (设备上通常零点按; ColorOS 每个新装的插件确认一次, P8.1 实测).
 
 - 任务说明原文与四轮选择题的结果: `D:/idea-projects/.claude/boards/notes/companion/brief.md`.
 - 调研笔记 (立项时读过的代码与结论, 实现前先读): 同目录 `research-01-settings-archive.md`, `research-02-wizards-plugin-center.md`, `research-03-install-routes.md`, `research-04-discovery-adb-pc.md`.
@@ -120,6 +120,7 @@
 | T38 | `deploy` 的口令与 inbox 写入 (P7.5 / P7.7 定稿) | 口令只经 `--password` 的不回显输入或环境变量 `AUTOJS6_COMPANION_PASSWORD`, 不进命令行参数, 输出, 日志与证据. write 路线 (`content` 有 `write`) 经 `adb exec-in "head -c <字节数> | content write ..."` 的标准输入; push 路线把口令写进本机 `mkdtemp` 下 0600 的临时文件再 `adb push`, 推完清零删除, 外部 inbox 中本次的文件在任务结束后由 PC 删除 (T35). 实测: API 24 上 `adb exec-in` 收不到标准输入 (文件建出但 0 字节), 所以 push 路线不用 `exec-in`. 瘦身包与口令文件名为 `aj6c-<随机>.aj6pack` / `.pw` | P7.8 结束 |
 | T39 | `deploy` 的索引, 安装与选择细节 (P7.5 定稿) | 官方索引按需使用: 只在有仅清单的插件, 内嵌包 ABI 不符或 `--latest` 时才取; 不可达时记一条说明, 相关插件 `UNAVAILABLE` (退出码 31); `--offline` 从不联网. 退役包名用命令行内置的快照 (与宿主 `CompanionRetiredPackages` 相同, Q18 A 照常计划只附替代提示). 下载的插件安装前核对官方签名与 APK 清单 (包名, versionCode), 不符记 `REJECTED`. 安装超时 = max(5 min, 2 min + 5 s/MiB) (API 24 模拟器刚开机时装 53 MB 的宿主超过 300 s). 提供 `--categories` (Q27 A), 汇总列出 `leftOut` / `leftOutPlugins` | P7.8 结束 |
 | T40 | 伴生包结果页 "受限设置" 提示的判断 (Q23 B 定稿) | 普通应用读不到其他应用的 appop `ACCESS_RESTRICTED_SETTINGS` 与 Android 15 的 ECM 状态 (`core/accessibility/control/RestrictedSettings`), 所以按条件判断: API 33+, 本次装上或更新, 有无障碍服务且不在 `enabled_accessibility_services` 中, `getInstallSourceInfo().packageSource` 为本地文件 (3) 或下载文件 (4) (`RestrictedSettings.assess` 为 LIKELY); 来源不明 (0, 例如 ColorOS 系统安装器) 不提示, 与 P5.2 实测一致; 不经 Shizuku / Root 精确读取. 判断在界面层 (`ui/companion/apply/CompanionRestrictedA11y`, `State.Result.restricted`), 从系统页面返回时重算. 宿主 `5e741b65a` | P10 结束 |
+| T43 | `deploy` 在改动设备之前检查入口 (P8.1) | 设备上的 AutoJs6 保留 (KEEP) 或跳过 (SKIP) 且有部分要应用时, 宿主一步先用 `dumpsys package <宿主包名>` 看是否声明了授权名 `<宿主包名>.companion` (API 24 - 35 都列为 `[授权名]:`); 没有时该设备以 "nothing was changed" 失败并提示 `--host-apk` (退出码 30), 演练同样报出; dumpsys 读不到该包时不拦, 留给 `info`. 此前要先装插件, 授予权限, 到 `info` 才失败. 命令行 `7be6cde`, Sony Z5 (AutoJs6 6.0.4) 实测 | P10 结束 |
 
 ## 4. 红线 (所有阶段必须遵守)
 
@@ -265,9 +266,20 @@
 
 #### P8 二期验收 (批次 7, 依赖 P7b; 设备: D16 全部)
 
-- [ ] P8.1 真机矩阵无人值守验收 (附录 D 的 二期-1 至 二期-8), 证据 `docs/companion/evidence/P8-devices-<日期>.md`: 每台设备的点按次数 (目标为零; MIUI / HyperOS / ColorOS 的额外确认如实记录), 耗时, 失败项.
-- [ ] P8.2 权限预授对照表定稿 (T17): 每个条目在各 API 级别与 ROM 上的命令与实测结果, 写进契约文档与文档站; 命令行里不可靠的条目改为提示.
-- [ ] P8.3 宿主 changelog (无人值守入口) 10 种语言, 文档站与离线文档同步, 本文第二期收口结论.
+- [x] P8.1 真机矩阵无人值守验收 (附录 D 的 二期-1 至 二期-8), 证据 `docs/companion/evidence/P8-devices-<日期>.md`: 每台设备的点按次数 (目标为零; MIUI / HyperOS / ColorOS 的额外确认如实记录), 耗时, 失败项.
+  - 证据 (E2 / E3, 2026-11-16, companion-p8-accept; 宿主 `71c756af0` 的 debug 构建 (克隆内 VERSION_BUILD 6642, 本卡未改宿主代码), 命令行 `22f1bdb` -> `7be6cde`; 证据 `docs/companion/evidence/P8-devices-2026-11-16.md`, 脚本 `tools/companion/device_deploy_matrix.py`): 七台设备 (全新模拟器 API 24 / 35, Sony Z5 E6683 API 25, XQ-AT72 API 31, Redmi 22120RN86C MIUI 14 API 33, 小米平板 HyperOS 2 API 35, OnePlus OPD2413 ColorOS 15 API 35) 上 二期-1 至 二期-8 全部通过. 点按: 模拟器, Z5, XQ-AT72, Redmi, 平板 0 次 (MIUI / HyperOS 已开 "USB 安装", 未出现确认); OnePlus 3 次 (ColorOS 为每个设备上原本没有的插件显示一组系统安装界面, 维护者各点 1 次 "安装"; 宿主升级不显示). 耗时: 两台全新模拟器同时 39 s, 再次 15 s; 四台真机同时 37 s (每台 16.5 - 36.3 s, 宿主升级 1.8 - 2.5 s), 再次 (`--no-settings`) 10.0 - 20.4 s 全部跳过或不变; Z5 卸载原宿主后一条命令 82 s (宿主安装 43.2 s). 失败项: 无; 构造的失败 (未装宿主且不带安装包, 旧宿主 6.0.4, `--offline` 缺仅清单插件) 分别以 30 / 30 / 31 结束, 失败的设备未被改动, 同批其他设备照常完成. 不降级: 包内 3-Macaw Speech 1.1.0 在装有 191 / 177 的三台上跳过. 口令: 隐藏输入不回显, logcat (最大约 12.8 M 字符), 输出与 JSON 中都没有口令. 普通应用 (AutoJs6 运行的脚本, 四个 uid) 调用入口得到 SecurityException; 四台真机部署后由维护者 "撤销上次导入" 成功. 发现: T43 (已改), Q38 (A 已先行). 真机全部还原 (宿主 md5, 插件, 权限, 无障碍设置, 测试目录与测前相同; Z5 的原宿主与私有数据恢复). 命令行端到端改动后重跑 63 项通过 (命令行 `docs/evidence/e2e-2026-11-16-api24-35-p8.md`).
+- [x] P8.2 权限预授对照表定稿 (T17): 每个条目在各 API 级别与 ROM 上的命令与实测结果, 写进契约文档与文档站; 命令行里不可靠的条目改为提示.
+  - 证据 (E2 / E3, 2026-11-16, companion-p8-accept): 13 项权限与无障碍服务在 API 24 / 25 / 31 / 33 / 35 (含 MIUI 14, HyperOS 2, ColorOS 15) 七台上逐项实测: 有 adb 途径的条目授予后, 设备读数 (`appops`, `dumpsys package`, `deviceidle`, `settings`) 与宿主自己的读取都为已授予; `post_notifications` 在 API 33 以下不需要, `notification_access` 在 API 27 以下没有 adb 途径, 两项后台弹出界面, Shizuku 与本地网络只能在设备上开启; 无障碍服务在 HyperOS 与 ColorOS 上几分钟后仍开启. 没有不可靠的条目, 命令行 `src/deploy/grants.ts` 只更新注释 (`7be6cde`). 对照表写进契约第 9.1 节, 附录 G 与文档站 "从电脑部署" 的 "预先授予的权限" 一节 (文档站 `b4d94f4`, 离线文档 `80c9fb7`).
+- [x] P8.3 宿主 changelog (无人值守入口) 10 种语言, 文档站与离线文档同步, 本文第二期收口结论.
+  - 完成 (2026-11-16, companion-p8-accept): 宿主 changelog 6.8.1 feature "伴生包的无人值守入口" 10 种语言, 紧跟伴生包条目 (`cfee6dc96`; generate_markdown 22 个文件, `check_translations.py --record-sync` 后 OK, `generate_markdown.py --check` OK). 文档站 `b4d94f4` / `7ebda20` / `1310bd4` (预先授予的权限, 实测, 点按次数表与开头改为 "通常不需要点按", T43 与 `--categories` 的说明, Q34 一句, 文档 changelog 10 种语言) 与 `d30012f` / `60384af` / `d41c9e3` (Q34 一句补全); normalize, generate_markdown 与 `auto-generate.py --check` 通过, 两次 `--verify-offline` 通过 (离线文档 `80c9fb7` / `c75cb9d`). 命令行 README 与 changelog v1.0.0 的 10 种语言 (ColorOS 的确认, T43) 在 `7be6cde`. 收口结论见下.
+
+#### 第二期收口结论 (2026-11-16, companion-p8-accept)
+
+- 范围: P6.1 - P6.5, P7.1 - P7.8, P8.1 - P8.3 共 16 条全部完成. 宿主的无人值守入口 (契约 v1) 与命令行 `autojs6-companion` 1.0.0 (`inspect`, `deploy`) 可以随 AutoJs6 6.8.1 一同发布.
+- 决策核对: D9 (口令只经隐藏输入或环境变量, 不进参数, 输出, 日志与证据; 二期-4 与 P6.4 的关键字检查通过); D16 (附录 D 的四台真机与模拟器 API 24 / 35 全部覆盖, 另加 Sony Z5 (API 25) 做全新设备; API 30 在 P6 覆盖); T17 / T37 (adb 预授对照表 P8.2 实测定稿, 没有条目改为提示); T36 (退出码 30 / 31 与设备状态实测相符); T38 (push 路线在 API 24 / 25, write 路线在 API 31 起); T39 (索引按需, ABI 不符与仅清单的下载, `--offline`, 安装超时实测未触发); Q26 A (两条 inbox 路线); Q27 A (默认勾选, `--categories`; 插件设置不受其限制, 见 Q38); Q16 A (命令行首发 1.0.0, 发布点为命令行 `7be6cde`, 版本号不变, Q37 A); Q15 A (宿主 changelog 写在 6.8.1); Q19 A (命令行输出英语, README 与 changelog 10 种语言); R4 (证据, 日志与输出里没有口令与设置值, 设备脚本只输出 PASS / FAIL 与数值). 与设计不同之处: ColorOS 的 adb 安装每个新插件需确认一次 (附录 A), 文档与 README 已改为 "通常不需要点按".
+- 待决: Q34, Q37 已决 (A); Q38 A 已先行, 待维护者确认.
+- 未推送: 宿主本主题的全部提交只在本地 (本卡 `cfee6dc96` 与本条目所在的提交); 命令行仓库没有远程, 5 个提交 (`53ae6ef` ... `7be6cde`) 待维护者建仓推送; 文档站 (`f9dd7a8` ... `d41c9e3`) 与离线文档 (`8274835`, `80c9fb7`, `c75cb9d`) 只在本地. npm 发布, GitHub 建仓与推送按命令行 `docs/release-checklist.md` 由维护者执行 (前提: AutoJs6 6.8.1 公开).
+- 留给 P9 / P10: P9.1 `build` 与 P9.2 库接口在 1.0.0 之后做, 进命令行 1.1.0 (Q37 A); Q38 若改选 B, 契约加 `plugins` extra (v1 之内只增) 与命令行选项, 可并入 P9.2; P10.1 全链路回归的 "命令行部署到两台设备" 可直接用 `tools/companion/device_deploy_matrix.py` (用法见 P8 证据); 小问题: `--offline` 在没有插件需要索引时也打印说明 (未改). 交接明细在 `notes/companion/p8-progress.md` 的 "留给 P9 / P10 的接口".
 
 ### 第三期: 在 PC 上制作与 IDE 集成
 
@@ -287,9 +299,9 @@
 
 ## 附录 A 三条通道的点按次数 (设计目标, P5.2 / P8.1 回填实测)
 
-| 通道 | 前提 | 设备上的点按 (N 个插件) | 实测 (P5.2, 2026-11-16; P8.1 回填 adb) |
+| 通道 | 前提 | 设备上的点按 (N 个插件) | 实测 (P5.2 / P8.1, 2026-11-16) |
 | --- | --- | --- | --- |
-| PC 命令行 (adb) | USB 调试已开并已授权电脑 | 0 (MIUI / HyperOS 的 "USB 安装" 确认, ColorOS 的安装验证除外, 实测后回填) | P8.1 回填 |
+| PC 命令行 (adb) | USB 调试已开并已授权电脑 | 0 (MIUI / HyperOS 的 "USB 安装" 确认, ColorOS 的安装验证除外) | 0 次: 模拟器 API 24 / 35, Sony Z5 (Android 7.1, 全新安装宿主), XQ-AT72, Redmi (MIUI 14), 平板 (HyperOS 2); MIUI 与 HyperOS 已开启 "USB 安装", 未出现确认. OnePlus (ColorOS 15): 每个设备上原本没有的插件 1 次 "安装" (本次 3 个插件 3 次), 宿主升级与已装插件不弹. 耗时: 四台真机同时 37 s, 两台全新模拟器同时 39 s, Z5 全新 82 s. 明细见 `docs/companion/evidence/P8-devices-2026-11-16.md` |
 | 设备内 + 3-Setup Installer + Shizuku / Root / Dhizuku 已授权 | 特权就绪 | 打开伴生包 1 次 + 确认 1 次; 3-Setup Installer 自己未装时另加 1 次系统确认与 1 次授权 | 页面 3 次 (概览 "继续", 选择页 "下一步", 确认页 "应用") + 打开文件, 0 次系统确认: 平板 (HyperOS) 4 个插件下载后约 4 s 装完, Redmi (MIUI 14) 3 个约 21 s |
 | 设备内, 无特权 | 无 | 打开 1 次 + 确认 1 次 + N 次系统安装确认 (首次另有 "允许安装未知应用") | 页面 3 次 + 打开文件 + N 次系统确认, 与设计一致: XQ-AT72 3 次, 安装段 18 s (该机另装有第二个安装器, 当时每个插件多一次安装器选择; Q22 A 之后直接进入系统安装器, 复测 3 / 3 无选择); 平板 3 次 + 首次 "允许安装未知应用", 24.5 s; OnePlus (ColorOS 15) 3 次, 约 14 s, 未出现安装验证; Redmi (MIUI 14) 的 "允许安装未知应用" 打不开, 该机只能走特权通道 |
 
@@ -348,7 +360,7 @@
 
 已决 (2026-11-14, 四轮选择题, 明细在 brief.md): Q1 - Q14, 对应 D2 - D16. 非推荐项: Q4 的 "脚本与项目文件", Q8, Q10, Q11, Q12.
 
-待决与拍板结果 (Q15 - Q20 于 2026-11-15 拍板, 均选推荐项 A; Q21 于 2026-11-15 13:40 拍板, 维护者选 B (非推荐项), P5 已实施; Q22, Q23, Q26, Q27 于 2026-11-16 13:45 拍板, Q24 于 13:47 拍板, Q23 选 B (非推荐项), 其余选 A, companion-host-fixes 已落实; 新登记的待决接在表末):
+待决与拍板结果 (Q15 - Q20 于 2026-11-15 拍板, 均选推荐项 A; Q21 于 2026-11-15 13:40 拍板, 维护者选 B (非推荐项), P5 已实施; Q22, Q23, Q26, Q27 于 2026-11-16 13:45 拍板, Q24 于 13:47 拍板, Q23 选 B (非推荐项), 其余选 A, companion-host-fixes 已落实; Q34, Q37 于 2026-11-16 16:30 拍板, 均选 A, companion-p8-accept 写入; 新登记的待决接在表末):
 
 | 编号 | 问题 | 选项 (推荐项在前) | 影响 | 改选返工 | 状态 |
 | --- | --- | --- | --- | --- | --- |
@@ -364,7 +376,9 @@
 | Q22 | 设备上另有应用登记为 APK 安装器时 (XQ-AT72 的小黑屋 `web1n.stopapp`), 无特权安装每个插件之前系统先弹一次安装器选择 (3 个插件多 3 次点按; P5.2 发现). 原因: `core/plugin/installer/PackageInstallRouter.kt` 的 `launchSystemInstaller` 发出的 `ACTION_VIEW` 没有指定包名; 插件安装向导, 插件中心的本地安装与伴生包共用它 | A 发出前找到系统自带的安装器 (能处理该意图且为系统应用) 并指定包名, 找不到时照旧弹选择 (推荐; 宿主约 15 行与 1 个用例, 需在 XQ-AT72 复测); B 改用 `PackageInstaller` 会话安装, 由系统直接弹确认 (改动整条无特权安装链路, 与插件中心的安装器结构一起改); C 不改, 只在文档里说明 (文档站 "伴生包" 页的点按次数一节已写) | P3.5 / P3.7 的无特权安装, 插件安装向导, 插件中心的本地安装, 附录 A 的点按次数 | A: 宿主约 15 行; B: 约 200 行, 需与 plugin-center 协调; C: 无 | 已决 (2026-11-16 13:45, 维护者选 A): companion-host-fixes 已实施 (宿主 `7a5929ce9`): `launchSystemInstaller` 发出前查询能处理该意图的活动, 系统应用中只有一个时用 `setPackage` 指定它 (有多个时取其中唯一持有 `INSTALL_PACKAGES` 的), 否则照旧由系统选择 (纯函数 `PackageInstallRouter.SystemInstaller.pick`, 单测 `PackageInstallRouterSystemInstallerTest`); 宿主所有不经 3-Setup Installer 的安装都经过它 (插件安装向导, 插件中心, 文件管理器, APK 信息, 打包后安装, 版本更新, 伴生包). D16 四台真机的系统安装器都唯一 (`tools/companion/device_installer_check.py candidates`); XQ-AT72 复测 3 / 3 直接进入 `com.google.android.packageinstaller` (文件页 APK, 插件安装向导, 伴生包; 证据 `docs/companion/evidence/host-fixes-2026-11-16.md`). 该现象在 6.8.0 中存在, changelog 6.8.1 fix 10 种语言 (`49d692181`) |
 | Q23 | 3-Adapt A11y 等提供无障碍服务的插件经伴生包安装后, 在 Android 13 起的多数设备上 "由受限设置控制": HyperOS 系统安装器, 以及经 Shizuku 的 3-Setup Installer (安装来源记为 `packageSource=3` 本地文件, 平板与 Redmi 实测) 都受限, 只有 ColorOS 系统安装器 (`packageSource=0`) 不受限; 用户要先在应用信息页的菜单中 "允许受限设置" 才能开启服务 (P5.2 发现) | A 保持现状, 文档站 "伴生包" 页写明原因与解除方法 (推荐, 已先行: `api/companionPack.md` "无障碍插件与受限设置" 一节); B 另在结果页的权限部分, 对处于受限状态的无障碍插件给出说明与 "打开应用信息" 入口 (宿主约 40 行, 文案 11 种语言, 真机复测); C 3-Setup Installer 静默安装时把安装来源设为应用商店 (`SessionParams.setPackageSource`, API 33+), 受限设置不再生效 (改插件仓库并发版, 未实测; 把来源报为商店等于绕开系统的这道防护, 不推荐) | P3.8 结果页, 文档站 "伴生包" 页, 3-Setup Installer | B: 宿主约 40 行与 11 种语言; C: 插件约 5 行与一次发版 | 已决 (2026-11-16 13:45, 维护者选 B, 非推荐项): companion-host-fixes 已实施 (宿主 `5e741b65a`): 结果页权限部分列出本次装上或更新, 无障碍服务未开且安装来源为本地 / 下载文件的插件 (判断见 T40), 每个附 "去应用信息", 下方一行解除方法与 "打开无障碍设置", 从系统页面返回后重算; 文案 2 条 x 11 种语言 (按钮复用已有文案), 单测 `CompanionRestrictedA11yTest`; `CompanionApplyResult` 与无人值守结果 JSON 不变 (无人值守入口不装插件, 命令行经 adb 安装的插件不受限, 不登记待决). 平板 968e9f18 复测: 经伴生包静默装回 3-Adapt A11y 后结果页显示该项与两个入口, 维护者按入口完成 "允许受限设置" (appop 变为 allow); 开启服务另被 HyperOS 安全中心拦截 (Q34). 文档站 "无障碍插件与受限设置" 一节保留, 待补结果页入口 (`notes/companion/host-fixes-progress.md` 的 "文档站待改") |
 | Q24 | 伴生包页面底部按钮的配色: 沿用宿主对话框的 `dialog_button_attraction` (主操作) 与 `dialog_button_default`, 不跟随主题色; 维护者验收时指出开关未跟随主题色 (已按 T29 改), 按钮是否也改未答复 | A 保持现状, 与宿主其他对话框的按钮一致 (推荐, 现状即 A); B 伴生包页面的按钮改用主题色 (与宿主其他对话框不一致) | P3b / P3c 的概览, 选择, 确认, 运行与结果页 | B: 宿主约 5 行, 真机看一眼 | 已决 (2026-11-16 13:47, 维护者选 A): 保持现状, 底部按钮沿用宿主对话框的配色 |
-| Q34 | HyperOS (小米平板 968e9f18, Android 15) 上, 经伴生包装上的 3-Adapt A11y 在 "允许受限设置" 之后 (appop 已为 allow) 开启无障碍服务仍被系统安全中心拦下: `com.miui.securitycenter/...SpecialPermissionInterceptActivity` 倒计时确认后开关仍关闭; adb 写入 `enabled_accessibility_services` 2 - 4 s 内被撤回, 改为 adb 安装 (来源 1) 后同样被撤回; 同机另两个插件的服务 (来源 1) 能保持开启. 结果页的受限提示因服务未开而保留, 其解除方法对该机不够 (companion-host-fixes 复测 Q23 时发现) | A 宿主不改, 文档站 "无障碍插件与受限设置" 一节写明 HyperOS 安全中心可能另行拦截 (与受限设置无关) (推荐, 已先行: 宿主现状, 文档站内容记在 `notes/companion/host-fixes-progress.md` 的 "文档站待改"); B 结果页在 HyperOS / MIUI 上另加一行说明安全中心可能拦截 (宿主约 10 行, 1 条文案 x 11 种语言); C 另做一次真机调查 (安全中心的拦截条件与设置项), 有结论后再定文档与结果页 | Q23 B 的结果页, 文档站 "伴生包" 页, P8.1 真机矩阵 | B: 宿主约 10 行与 11 种语言; C: 一次真机调查 | 已按推荐先行待确认 (companion-host-fixes) |
+| Q34 | HyperOS (小米平板 968e9f18, Android 15) 上, 经伴生包装上的 3-Adapt A11y 在 "允许受限设置" 之后 (appop 已为 allow) 开启无障碍服务仍被系统安全中心拦下: `com.miui.securitycenter/...SpecialPermissionInterceptActivity` 倒计时确认后开关仍关闭; adb 写入 `enabled_accessibility_services` 2 - 4 s 内被撤回, 改为 adb 安装 (来源 1) 后同样被撤回; 同机另两个插件的服务 (来源 1) 能保持开启. 结果页的受限提示因服务未开而保留, 其解除方法对该机不够 (companion-host-fixes 复测 Q23 时发现) | A 宿主不改, 文档站 "无障碍插件与受限设置" 一节写明 HyperOS 安全中心可能另行拦截 (与受限设置无关) (推荐, 已先行: 宿主现状, 文档站内容记在 `notes/companion/host-fixes-progress.md` 的 "文档站待改"); B 结果页在 HyperOS / MIUI 上另加一行说明安全中心可能拦截 (宿主约 10 行, 1 条文案 x 11 种语言); C 另做一次真机调查 (安全中心的拦截条件与设置项), 有结论后再定文档与结果页 | Q23 B 的结果页, 文档站 "伴生包" 页, P8.1 真机矩阵 | B: 宿主约 10 行与 11 种语言; C: 一次真机调查 | 已决 (2026-11-16 16:30, 维护者选 A): 宿主不改; 文档站 "无障碍插件与受限设置" 一节已写 (HyperOS 上允许受限设置之后开启插件的无障碍服务仍可能被安全中心拦下, 倒计时确认后开关仍关闭, 与受限设置无关, 结果页那一项不会消失; 文档站 `b4d94f4` / `d30012f`, 离线文档 `80c9fb7` / `c75cb9d`, companion-p8-accept) |
+| Q37 | P9.1 / P9.2 (`build` 命令与库接口) 与 P8 的先后与版本归属: 两者只依赖 P7b, 可与 P8 并行, 但都改命令行仓库 | A P8 之后再做, `build` 进 1.1.0 (推荐); B 并行, `build` 并入 1.0.0 首发; C 并行, 仍分两个版本, `build` 的提交排在 P8 之后 | 批次 7 / 8 的卡片, 命令行 1.0.0 的范围与发布点 | B: 1.0.0 推迟到 `build` 完成, README 与 changelog 重写; C: 只调整提交顺序 | 已决 (2026-11-16 16:30, 维护者选 A): 批次 7 只有 P8; 命令行版本保持 1.0.0, 不加 `build`, P8 在命令行仓库的最后一个提交 `7be6cde` 即 1.0.0 的发布点; P9.1 / P9.2 在 P8 之后做, 进 1.1.0 |
+| Q38 | 无人值守 `apply` 的 `categories` (命令行 `--categories`) 只筛设置分类, 包内的插件设置仍按导入向导的默认勾选导入 (`CompanionUnattendedSteps.select`; 给了口令文件时另加能打开的), 只想导入部分分类时也会导入插件设置 (P8.1 发现) | A 保持现状, 契约与文档站写明 (推荐, 已先行: 契约第 5.2 节 `categories` 一行, 文档站 `b4d94f4` 的选项表); B 契约加 extra `plugins` (逗号分隔的包名, 空串表示不导入插件设置; v1 之内只增), 命令行加对应选项 (例如 `--plugin-settings <包名>` / `--no-plugin-settings`); C 给了 `categories` 时不导入插件设置, 除非另行列出 (改变已定稿的含义, 要升契约 v2 或另议) | 契约第 5.2 节, 命令行 `deploy` 的选项与 README, 文档站 "从电脑部署" | B: 宿主约 15 行与单测, 命令行约 20 行与 10 种语言 README, 可并入 P9.2; C: 宿主约 5 行, 契约升版 | 已按推荐先行待确认 (companion-p8-accept) |
 
 维护者待办 (操作类, 不出题):
 
@@ -372,7 +386,7 @@
 - P9.5 之后 VSCode 扩展的上架.
 - 验收阶段在真机上点按系统安装确认, 权限授权与 Shizuku / Root 授权.
 
-新编号从 Q37 / T43 起 (Q30 - Q33 为 companion-p7b-deploy 预留, 未用; companion-host-fixes 用了 Q34 与 T40, 预留的 Q35 / Q36 与 T41 / T42 未用; 此前批次 4 预留的 Q25 未用, Q28 / Q29 为 companion-p6-host 预留).
+新编号从 Q39 / T44 起 (Q37 是调度会话为批次 7 登记的拍板项; companion-p8-accept 用了 Q38 与 T43; Q30 - Q33 为 companion-p7b-deploy 预留, 未用; companion-host-fixes 用了 Q34 与 T40, 预留的 Q35 / Q36 与 T41 / T42 未用; 此前批次 4 预留的 Q25 未用, Q28 / Q29 为 companion-p6-host 预留).
 
 ## 附录 D 设备矩阵与验收清单 (D16)
 
@@ -424,10 +438,10 @@
 | 导出与应用向导, 入口活动 | `app/src/main/java/org/autojs/autojs/ui/companion/` (P2 已建 `export/`: `CompanionPackExportWizard.kt` 向导, `CompanionPackExportFragment.kt` 承载与宿主接口, `CompanionPackExportState.kt` 状态, `CompanionExportSources.kt` 设备事实, `CompanionPackExporter.kt` 待写内容与写出, `CompanionPackExportViews.kt` 行与键值块; 采集与文件选择在 `core/companion/CompanionPluginCollector.kt`, `CompanionPermissionCollector.kt`, `CompanionFileSelection.kt`; 布局 `dialog_companion_export_page.xml`, `dialog_companion_export_form.xml`, `item_companion_export_row.xml`, 文案 `strings_companion_export.xml`; 设置页入口在 `ui/settings/transfer/SettingsTransferFragment.kt`; P3b 已建 `apply/`: `CompanionPackOpenActivity.kt` "用 AutoJs6 打开" 的入口, `CompanionPackApplyActivity.kt` 概览页与失败页, `CompanionPackApplyModel.kt` 读取与第一遍校验, `CompanionPackSource.kt` 来源, `CompanionPackOverview.kt` 概览数据, `CompanionPackFailure.kt` 失败类别, `CompanionPackViews.kt` 页面构件, `CompanionPackScanner.kt` 扫描, `CompanionPackDiscovery.kt` 发现与 "不再提示"; 布局 `activity_companion_pack_apply.xml`, 图标 `ic_companion_pack*.xml`, 文案 `strings_companion_pack_apply.xml`; 向导链在 `ui/wizard/SetupWizards.kt`, 状态键在 `core/pref/keys/MiscStateKeys.kt`; P3c 已建 `apply/` 的 `CompanionApplyFlowModel.kt` 页面状态与运行, `CompanionApplyScreens.kt` 选择 / 确认 / 运行 / 结果页, `CompanionApplyChoices.kt` 选择 (以文本存入实例状态), `CompanionApplyFacts.kt` 设备事实与安装能力, `CompanionApplyAndroidSteps.kt` 引擎各步骤的 Android 实现) |
 | 无人值守 provider 与执行器 | P6 已建: provider `app/src/main/java/org/autojs/autojs/external/companion/CompanionPackProvider.kt` (清单只在 app 风味: `app/src/app/AndroidManifest.xml`, `app/src/appTarget37/AndroidManifest.xml`, T32); 执行器 `core/companion/unattended/`: `CompanionUnattendedContract.kt` 常量, 结果码, 参数校验, ASCII JSON; `CompanionUnattended.kt` 四个方法, inbox 与任务运行; `CompanionUnattendedSteps.kt` 引擎步骤的无界面实现; `CompanionUnattendedTasks.kt` 任务记录; `CompanionUnattendedReport.kt` 结果 JSON |
 | 单测 | `app/src/test/java/org/autojs/autojs/core/companion/` (P1 已建: `CompanionPackTestKit`, `CompanionPackManifestTest`, `CompanionPackReaderTest`, `CompanionPackWriterTest`, `CompanionPackHeapTest`, `CompanionPackPlannerTest`, `CompanionPackSamplesTest`; P2 已建: `CompanionPluginCollectorTest`, `CompanionPermissionCollectorTest`, `CompanionFileSelectionTest`), `app/src/test/java/org/autojs/autojs/ui/companion/export/` (P2: `CompanionPackExportStateTest`, `CompanionPackExporterTest`, `CompanionExportMessagesTest`); 设备测试 `app/src/androidTest/java/org/autojs/autojs/ui/companion/export/CompanionPackExportWizardDeviceTest.kt` (P2.4 / P2.5), `app/src/androidTest/java/org/autojs/autojs/ui/companion/apply/CompanionPackDeviceTest.kt` (P5.1: 设备上导出样本包, 不经系统确认的完整应用流程); `app/src/test/java/org/autojs/autojs/ui/companion/apply/` (P3b: `CompanionPackOverviewTest`, `CompanionPackScannerTest`, `CompanionPackApplyStringsTest`); P3c 已建: `core/companion/CompanionApplyEngineTest`, `core/companion/CompanionFileWriterTest`, `app/AppOpsTest` (Q20); P6 已建: `core/companion/unattended/` 的 `CompanionUnattendedContractTest`, `CompanionUnattendedTasksTest`, `CompanionUnattendedReportTest` |
-| 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` (P5: `P5-devices-2026-11-16.md`) |
+| 格式规范, 证据 | `docs/companion/pack-format-v1.md` (P1.1 已建), `docs/companion/evidence/` (P5: `P5-devices-2026-11-16.md`; P6: `P6-2026-11-16.md`; Q22 / Q23: `host-fixes-2026-11-16.md`; P8: `P8-devices-2026-11-16.md`) |
 | 用户文档 | 文档站 `D:/idea-projects/AutoJs6-Documentation/api/companionPack.md` ("伴生包", P5.3 已建; 侧栏 `sidebar.md`, 目录 `toc.md`), 离线文档 `D:/idea-projects/AutoJs6-Plugin-Offline-Docs` 由生成脚本同步 |
 | 无人值守契约 | `docs/dev/companion-unattended-contract-v1.md` (P6.2 已建) |
-| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查; P2 已建: `device_export_check.py` 与 `device/export_check.js` 导出的设备检查: 采集的插件, 权限行, 文件夹计数, 写出的包与取消后无残留; P3b 已建: `p3b_device_check.py` 打开入口的匹配, 样本的概览与失败页, 无残留, 以及首次启动的准备与核对; P3c 已建: `p3c_device_check.py` 与 `device/p3c_flow.js` 应用向导的设备检查: 选择页, 重建与进程重建后的选择, 口令, 确认页三种安装能力, 应用与设置摘要比对, 文件的跳过 / 覆盖与回收站, 取消后再次应用; P6 已建: `device_unattended_check.py` 与 `device/unattended_flow.js` 无人值守入口的设备检查: P6.1 三项, 只用 adb 的部署与核对, 撤销, 结果码, 口令关键字检查; P5 已建: `device_pack_check.py` 一期验收的设备检查: 导出并用 `pack_inspect.py` 校验, 清除数据后应用并逐项比对设置分类, 插件设置叶子与文件, 冲突与覆盖, 跨设备口令, 已退役包名快照与索引的核对 `retired --index`) |
+| 校验工具, 样本, 设备脚本 | `tools/companion/` (P1.5 已建: `pack_inspect.py`, `make_samples.py`, `samples/` 24 个样本与 `expected.json`; P3a 已建: `p3a_device_check.py` 权限预选与本地来源安装的设备检查; P2 已建: `device_export_check.py` 与 `device/export_check.js` 导出的设备检查: 采集的插件, 权限行, 文件夹计数, 写出的包与取消后无残留; P3b 已建: `p3b_device_check.py` 打开入口的匹配, 样本的概览与失败页, 无残留, 以及首次启动的准备与核对; P3c 已建: `p3c_device_check.py` 与 `device/p3c_flow.js` 应用向导的设备检查: 选择页, 重建与进程重建后的选择, 口令, 确认页三种安装能力, 应用与设置摘要比对, 文件的跳过 / 覆盖与回收站, 取消后再次应用; P6 已建: `device_unattended_check.py` 与 `device/unattended_flow.js` 无人值守入口的设备检查: P6.1 三项, 只用 adb 的部署与核对, 撤销, 结果码, 口令关键字检查; P5 已建: `device_pack_check.py` 一期验收的设备检查: 导出并用 `pack_inspect.py` 校验, 清除数据后应用并逐项比对设置分类, 插件设置叶子与文件, 冲突与覆盖, 跨设备口令, 已退役包名快照与索引的核对 `retired --index`; P8 已建: `device_deploy_matrix.py` 命令行部署的设备矩阵: 测前快照与备份, 多台同时 `deploy` 并计数到前台的确认窗口, 逐项核对授予与设备读数, logcat 口令检查, 普通应用调用被拒, 撤销状态, 还原与比较) |
 | 泛化的批量安装器 | `app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardInstaller.kt` (现有文件, P3.5 新增入口 `install`; plugin-center 114a55ed9 起它只保留 `start` 与 `install` 两个入口, 主体在 `core/plugin/center/batch/PluginBatchInstaller.kt`, Q21 B 的取消分支在其私有 `install` 中), 同目录 `PluginInstallSource.kt` (来源, 目标, 结果) 与 `PluginInstallSteps.kt` (本地来源的取得与校验, 缓存需求); 官方证书校验在 `core/plugin/center/PluginPackageVerifier.kt`; 单测 `app/src/test/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallStepsTest.kt` |
 | 权限向导预选 | `app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardDialog.kt` (P3.4 参数 `preselectedIds`), `ui/wizard/WizardSelectionPolicy.kt` (`preselectionProfile`), `ui/wizard/WizardProfileController.kt` (临时条目的标签) |
 | PC 命令行 | `D:/idea-projects/AutoJs6-Companion-CLI/` (新仓库, 本地 `master`, 无远程; P7a 已建: `src/pack/` 读包与校验 (`zip.ts`, `manifest.ts`, `settings-archive.ts`, `inspector.ts`, `writer.ts`), `src/apk/signing.ts`, `src/adb/`, `src/index-client/` (`index-client.ts`, `download.ts`, `abi.ts`), `src/cli/` (`main.ts`, `inspect.ts`, `exit-codes.ts`); P7b 增: `src/apk/manifest.ts`, `src/deploy/` (`entry.ts`, `plan.ts`, `grants.ts`, `inbox.ts`, `retired.ts`, `deploy.ts`, `render.ts`), `src/cli/deploy.ts`, `src/cli/password.ts`, `scripts/e2e.mjs` 与证据 `docs/evidence/`, 发布检查单 `docs/release-checklist.md`, 测试 `test/deploy.test.mjs` 与 `test/helpers/` (假 adb, 带二进制清单的测试 APK), 官方公开证书夹具 `test/fixtures/official-certificate.der`; 测试 `test/*.test.mjs`, 样本副本 `test/fixtures/samples/` (`scripts/sync-samples.mjs`), 录制的 adb 输出 `test/fixtures/adb/`, 联网检查 `scripts/online-check.mjs`) |
@@ -441,18 +455,20 @@ PC 端调用形式: `adb shell content call --uri content://<授权名> --method
 
 权限: 无人值守入口只读取权限状态 (逐项 before / after / missing), 不弹任何界面; 无障碍服务在宿主自己能开时开启. 预授由 PC 按下表经 adb 完成 (T17); `tools/companion/device_unattended_check.py` 的 `GRANTS` 是下表的一个实现, 模拟器 API 24 / 30 / 35 上 `all_files_access` 与 `post_notifications` 等已用于 P6.5.
 
-权限预授对照 (凭平台知识列出, 逐条待 P8.2 实测; `<pkg>` 为宿主包名):
+权限预授对照 (P8.2 实测定稿, 2026-11-16; 逐设备的表格在契约第 9.1 节, 证据 `docs/companion/evidence/P8-devices-2026-11-16.md`; `<pkg>` 为宿主包名):
 
-| 权限向导条目 | 命令 |
-| --- | --- |
-| `post_notifications` | `pm grant <pkg> android.permission.POST_NOTIFICATIONS` (API 33 起) |
-| `all_files_access` | `appops set <pkg> MANAGE_EXTERNAL_STORAGE allow` (API 30 起); 更低版本 `pm grant` 读写存储权限 |
-| `ignore_battery_optimizations` | `dumpsys deviceidle whitelist +<pkg>` |
-| `display_over_other_apps` | `appops set <pkg> SYSTEM_ALERT_WINDOW allow` |
-| `usage_stats` | `appops set <pkg> GET_USAGE_STATS allow` |
-| `write_system_settings` | `appops set <pkg> WRITE_SETTINGS allow` |
-| `write_secure_settings` | `pm grant <pkg> android.permission.WRITE_SECURE_SETTINGS` |
-| `project_media` | `appops set <pkg> PROJECT_MEDIA allow` |
-| `notification_access` | `cmd notification allow_listener <组件>` |
-| 无障碍服务 | `settings put secure enabled_accessibility_services <组件>` 与 `accessibility_enabled 1`, 或授予 `write_secure_settings` 后由宿主自己开启 |
-| `xiaomi_background_popup`, `vivo_background_popup`, `shizuku`, `local_network` | 没有可靠的 adb 途径, 列为 "需在设备上操作" |
+| 权限向导条目 | 命令 | 实测 (API 24 / 25 / 31 / 33 / 35, MIUI 14, HyperOS 2, ColorOS 15) |
+| --- | --- | --- |
+| `post_notifications` | `pm grant <pkg> android.permission.POST_NOTIFICATIONS` (API 33 起) | API 33 起生效; 更低不需要 |
+| `all_files_access` | `appops set <pkg> MANAGE_EXTERNAL_STORAGE allow` (API 30 起); 更低版本 `pm grant` 读写存储权限 | 全部生效 |
+| `ignore_battery_optimizations` | `dumpsys deviceidle whitelist +<pkg>` | 全部生效 |
+| `display_over_other_apps` | `appops set <pkg> SYSTEM_ALERT_WINDOW allow` | 全部生效 |
+| `usage_stats` | `appops set <pkg> GET_USAGE_STATS allow` | 全部生效 |
+| `write_system_settings` | `appops set <pkg> WRITE_SETTINGS allow` | 全部生效 |
+| `write_secure_settings` | `pm grant <pkg> android.permission.WRITE_SECURE_SETTINGS` | 全部生效 |
+| `project_media` | `appops set <pkg> PROJECT_MEDIA allow` | 全部生效 |
+| `notification_access` | `cmd notification allow_listener <组件>` (API 27 起) | API 31 起的设备生效; API 24 / 25 没有该命令, 列为 "需在设备上操作" |
+| 无障碍服务 | `settings put secure enabled_accessibility_services` (在已有值末尾加宿主的服务) 与 `accessibility_enabled 1` | 全部生效, 10 s 后仍开启, HyperOS 与 ColorOS 上几分钟后仍开启 |
+| `xiaomi_background_popup`, `vivo_background_popup`, `shizuku`, `local_network` | 没有可靠的 adb 途径, 列为 "需在设备上操作" | 同左 |
+
+"生效" 指授予后设备读数与宿主自己的读取都为已授予. 没有授予后被撤回或读数不一致的条目, 命令行没有条目改为提示.

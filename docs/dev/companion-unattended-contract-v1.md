@@ -88,7 +88,7 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 | extra | 值 | 省略时 |
 | --- | --- | --- |
 | `sections` | 逗号分隔的部分名: `settings`, `permissions`, `files` (插件不是可选部分: 插件由客户端经 adb 安装, 见 5.2.2) | 三部分都应用 |
-| `categories` | 逗号分隔的设置分类 id (`[a-z][a-z0-9_]{0,63}`, 例如 `appearance,developer`), 只在应用设置时有效; 只导入其中归档有且可以导入的分类, 其余列在 `settings.ignoredCategories` | 归档的默认勾选 (与设备内导入向导相同, 不含 `credentials`, `other`, `developer` 等默认不勾的分类); 给了口令文件时另加能打开的加密部分 (T34) |
+| `categories` | 逗号分隔的设置分类 id (`[a-z][a-z0-9_]{0,63}`, 例如 `appearance,developer`), 只在应用设置时有效; 只导入其中归档有且可以导入的分类, 其余列在 `settings.ignoredCategories`. 只筛设置分类: 归档中的插件设置按导入向导的默认勾选导入 (给了口令文件时另加能打开的), 与 `categories` 无关 (附录 C Q38) | 归档的默认勾选 (与设备内导入向导相同, 不含 `credentials`, `other`, `developer` 等默认不勾的分类); 给了口令文件时另加能打开的加密部分 (T34) |
 | `filePolicy` | `skip` / `overwrite`: 工作目录中已有不同内容的同名文件时跳过还是覆盖 (覆盖的旧文件进回收站, R6) | 包内的 `files.policyHint`, 没有则 `skip` |
 | `passwordFile` | inbox 中口令文件的文件名 (不能与 `arg` 相同). 文件内容为 UTF-8 口令, 末尾的 CR / LF 会去掉, 至多 4096 字节. 给了口令文件即表示要导入加密部分: 口令能打开的, 以及本设备密钥能打开的 (在本机导出的包, 此时 `settings.password` 为 `unused`) | 不使用口令: 加密部分不导入, 需要口令的列在 `settings.locked` / `settings.lockedPlugins` (D9), 本设备密钥能打开的列在 `settings.leftOut` / `settings.leftOutPlugins` |
 
@@ -107,7 +107,7 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 #### 5.2.2 各部分在无人值守时的做法 (T14, T33, T34)
 
 - 插件: 入口不安装, 不下载插件 (T33). 客户端在 `apply` 之前用 `adb install` 装好包内的插件; 计划为 "已安装相同 / 更新的版本" 的插件记 `SKIPPED`, 设备上没有的插件记 `NOT_INSTALLED` (内嵌包, 计划为安装) 或计划器给出的 `UNAVAILABLE` (瘦身包, 只有清单, 离线). 每个插件附 `ready` (插件可用) 与 `enabled` (插件中心开关, 设置导入之后的状态).
-- 权限: 只读取, 不弹任何界面; 每个条目给出应用前后的授予状态, 未授予的列在 `missing`. 唯一的例外是无障碍服务: 包内要求开启且宿主自己能开 (已授予 `WRITE_SECURE_SETTINGS`, Root 或 Shizuku) 时由宿主开启 (`TURNED_ON`), 否则 `NEEDS_USER`. 客户端在 `apply` 之前按附录 G 的对照表经 adb 预授 (T17, P8.2 定稿).
+- 权限: 只读取, 不弹任何界面; 每个条目给出应用前后的授予状态, 未授予的列在 `missing`. 唯一的例外是无障碍服务: 包内要求开启且宿主自己能开 (已授予 `WRITE_SECURE_SETTINGS`, Root 或 Shizuku) 时由宿主开启 (`TURNED_ON`), 否则 `NEEDS_USER`. 客户端在 `apply` 之前按 9.1 的对照表经 adb 预授 (T17, P8.2 定稿).
 - 设置: 先等归档里有设置的插件被发现并可用 (每个至多 30 s, D12), 再按选择 (5.2 的 `categories` 与 `passwordFile`) 导入, 与设备内导入相同: 导入前做内部备份, 结束后设备上的 "撤销上次导入" 可以撤回本次导入 (`settings.undoAvailable`). 导入后的部署项只执行 "建目录" 与 "下载编辑器字体"; "安装插件" 与 "启用插件" 由客户端负责, 记为拒绝 (T14). 插件中心开关按归档的 `plugin_enable_state` 分类导入 (Q11).
 - 文件: 需要 "所有文件访问" (API 30 起) 或存储权限 (API 29 及以下), 没有时整个部分失败, 每个文件 `failure` 为 `ACCESS`. 写入宿主的工作目录, 冲突按 `filePolicy` 处理, 覆盖的旧文件进回收站 (R6, D13).
 
@@ -168,7 +168,30 @@ adb shell content call --uri content://org.autojs.autojs6.companion --method <�
 5. `status <taskId>` 带 `wait` 轮询到 `state` 不是 `running`; 按 `code` 与 `result` 汇总. `INTERRUPTED` 时可重新推送并 apply (已完成的项会跳过或不变).
 6. 外部 inbox 中未被用到的文件由客户端删除.
 
+### 9.1 权限预授对照 (T17, P8.2 实测定稿)
+
+入口只读取权限 (5.2.2), 预授由客户端经 `adb shell` 完成. `<pkg>` 为宿主包名, 监听服务为 `org.autojs.autojs.core.notification.NotificationListenerService`, 无障碍服务为 `org.autojs.autojs.core.accessibility.AccessibilityServiceUsher`. 实测 (2026-11-16, 证据 `docs/companion/evidence/P8-devices-2026-11-16.md`): G = 授予后设备读数 (`appops get`, `dumpsys package`, `dumpsys deviceidle whitelist`, `settings get secure`) 与宿主自己的读取都为已授予; N = 该 API 级别不需要; D = 没有 adb 途径, 客户端列为 "需在设备上操作".
+
+| 条目 | 命令 | API 24 模拟器 | API 25 Sony | API 31 Sony | API 33 MIUI 14 | API 35 模拟器 | API 35 HyperOS 2 | API 35 ColorOS 15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `post_notifications` | API 33 起 `pm grant <pkg> android.permission.POST_NOTIFICATIONS`; 更低不需要 | N | N | N | G | G | G | G |
+| `all_files_access` | API 30 起 `appops set <pkg> MANAGE_EXTERNAL_STORAGE allow`; 更低 `pm grant` `READ_EXTERNAL_STORAGE` 与 `WRITE_EXTERNAL_STORAGE` | G | G | G | G | G | G | G |
+| `ignore_battery_optimizations` | `dumpsys deviceidle whitelist +<pkg>` | G | G | G | G | G | G | G |
+| `display_over_other_apps` | `appops set <pkg> SYSTEM_ALERT_WINDOW allow` | G | G | G | G | G | G | G |
+| `usage_stats` | `appops set <pkg> GET_USAGE_STATS allow` | G | G | G | G | G | G | G |
+| `write_system_settings` | `appops set <pkg> WRITE_SETTINGS allow` | G | G | G | G | G | G | G |
+| `write_secure_settings` | `pm grant <pkg> android.permission.WRITE_SECURE_SETTINGS` | G | G | G | G | G | G | G |
+| `project_media` | `appops set <pkg> PROJECT_MEDIA allow` | G | G | G | G | G | G | G |
+| `notification_access` | API 27 起 `cmd notification allow_listener <pkg>/<监听服务>`; 更低没有 adb 途径 | D | D | G | G | G | G | G |
+| 无障碍服务 | `settings put secure enabled_accessibility_services` (在已有值末尾加 `<pkg>/<无障碍服务>`, 不替换) 与 `settings put secure accessibility_enabled 1` | G | G | G | G | G | G | G |
+| `xiaomi_background_popup`, `vivo_background_popup`, `shizuku`, `local_network` | 无 | D | D | D | D | D | D | D |
+
+- 无障碍服务在授予 10 s 后仍开启 (七台), HyperOS 与 ColorOS 上几分钟后仍开启; 入口任务结果中为 `ALREADY_ON`.
+- 包里有文件时, 即使权限配置里没有 `all_files_access`, 客户端也授予存储权限 (第 5.2.2 节 "文件", T37).
+- 实测中没有授予后被系统撤回或读数不一致的条目, 所以没有条目从 adb 授予改为 "需在设备上操作". 插件自己的无障碍服务不在预授之列 (HyperOS 的安全中心会撤回 adb 写入的插件服务, 见附录 C Q34).
+
 ## 10. 测试
 
 - 单测: `CompanionUnattendedContractTest` (门控, 文件名, 私有 inbox 写入, apply 参数与默认值, wait, ASCII JSON, 结果码), `CompanionUnattendedTasksTest` (记录落盘, 保留 10 份, 中断改写), `CompanionUnattendedReportTest` (结果 JSON 的结构, 不含设置值).
 - 设备: `tools/companion/device_unattended_check.py` (`platform` = P6.1 三项, `deploy` / `verify` / `undo` = 全流程, `negative` = 结果码, `secrets` = R4 关键字检查), 设备端辅助脚本 `tools/companion/device/unattended_flow.js`. 证据见 `docs/companion/evidence/P6-2026-11-16.md`.
+- 命令行部署的设备矩阵 (P8.1 / P8.2): `tools/companion/device_deploy_matrix.py` (`snapshot` / `deploy` / `check` / `secrets` / `reject` / `states` / `restore` / `diff`), 证据见 `docs/companion/evidence/P8-devices-2026-11-16.md`.
