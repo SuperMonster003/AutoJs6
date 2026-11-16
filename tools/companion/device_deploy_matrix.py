@@ -582,6 +582,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('-s', '--serial', action='append', required=True)
     p.add_argument('--work', required=True)
+    p.add_argument('--test-dir', default=TEST_DIR,
+                   help='name of the folder the files of the pack are written to (default %s; P10.1 uses p5-fixture, the folder of an export by CompanionPackDeviceTest)' % TEST_DIR)
     sub = p.add_subparsers(dest='command', required=True)
     s = sub.add_parser('snapshot')
     s.add_argument('--label', default='before')
@@ -614,6 +616,7 @@ def main():
     args = p.parse_args()
     if getattr(args, 'extra', None) and args.extra[0] == '--':
         args.extra = args.extra[1:]
+    globals()['TEST_DIR'] = args.test_dir
     pathlib.Path(args.work).mkdir(parents=True, exist_ok=True)
     {'snapshot': cmd_snapshot, 'deploy': cmd_deploy, 'check': cmd_check, 'secrets': cmd_secrets, 'reject': cmd_reject,
      'states': cmd_states, 'restore': cmd_restore, 'diff': cmd_diff}[args.command](args)

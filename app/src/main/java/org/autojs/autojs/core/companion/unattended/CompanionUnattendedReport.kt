@@ -21,7 +21,10 @@ object CompanionUnattendedReport {
         /** No password file was given. zh-CN: 未提供口令文件. */
         NONE("none"),
 
-        /** The password opened sealed parts, which were selected. zh-CN: 口令打开了加密部分, 并已勾选. */
+        /**
+         * The password opens the sealed parts of the archive, whether or not they were selected (P10.1).
+         * zh-CN: 口令能打开归档中的加密部分, 与这些部分是否被勾选无关 (P10.1).
+         */
         USED("used"),
 
         /** Nothing of the settings needs a password (or the settings were left out). zh-CN: 设置中没有需要口令的部分 (或未选设置). */

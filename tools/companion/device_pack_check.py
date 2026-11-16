@@ -74,6 +74,8 @@ HOST = 'org.autojs.autojs6'
 RUNNER = 'org.autojs.autojs6.test/androidx.test.runner.AndroidJUnitRunner'
 TEST = 'org.autojs.autojs.ui.companion.apply.CompanionPackDeviceTest'
 PREFIX = 'io.github.supermonster003.autojs6.plugin.'
+ACCESSIBILITY_SERVICE = 'org.autojs.autojs.core.accessibility.AccessibilityServiceUsher'
+NOTIFICATION_LISTENER = 'org.autojs.autojs.core.notification.NotificationListenerService'
 DEVICE_DIR = '/sdcard/Download/aj6-companion-p5'
 PACK_NAME = 'p5-sample.aj6pack'
 OUT_DIR = 'files/companion-p5'
@@ -358,13 +360,29 @@ def cmd_fresh(args):
     grant(serial, level)
     # The other permissions of the pack, so the permission step asks for nothing (no system page; P3.4 has the wizard).
     # zh-CN: 包内的其他权限照原样授予, 权限步骤不弹系统页面 (带预选的向导见 P3.4).
-    ops = {'usage_stats': 'GET_USAGE_STATS', 'display_over_other_apps': 'SYSTEM_ALERT_WINDOW'}
+    # Every entry adb can grant (the table of P8.2, as `autojs6-companion deploy` grants them; P10.1 packs carry nine).
+    # zh-CN: adb 能授予的条目都授予 (P8.2 的表, 与 autojs6-companion deploy 相同; P10.1 的包有九项).
+    ops = {'usage_stats': 'GET_USAGE_STATS', 'display_over_other_apps': 'SYSTEM_ALERT_WINDOW',
+           'write_system_settings': 'WRITE_SETTINGS', 'project_media': 'PROJECT_MEDIA'}
     for pid in res['permissions']:
         if pid in ops:
             adb(serial, 'shell', 'appops', 'set', HOST, ops[pid], 'allow')
         elif pid == 'post_notifications' and level >= 33:
             adb(serial, 'shell', 'pm', 'grant', HOST, 'android.permission.POST_NOTIFICATIONS')
+        elif pid == 'ignore_battery_optimizations':
+            adb(serial, 'shell', 'dumpsys', 'deviceidle', 'whitelist', '+' + HOST)
+        elif pid == 'notification_access' and level >= 27:
+            adb(serial, 'shell', 'cmd', 'notification', 'allow_listener', HOST + '/' + NOTIFICATION_LISTENER)
     adb(serial, 'shell', 'pm', 'grant', HOST, 'android.permission.WRITE_SECURE_SETTINGS')
+    with zipfile.ZipFile(work / PACK_NAME) as z:
+        wants_a11y = bool((json.loads(z.read('pack.json')).get('permissions') or {}).get('accessibilityService'))
+    if wants_a11y:
+        current = shell(serial, 'settings get secure enabled_accessibility_services').strip()
+        service = HOST + '/' + ACCESSIBILITY_SERVICE
+        if service not in current.split(':'):
+            value = service if current in ('', 'null') else current + ':' + service
+            adb(serial, 'shell', 'settings', 'put', 'secure', 'enabled_accessibility_services', value)
+        adb(serial, 'shell', 'settings', 'put', 'secure', 'accessibility_enabled', '1')
     if res.get('workingDirectory'):
         adb(serial, 'shell', 'rm', '-rf', '%s/%s' % (res['workingDirectory'], FIXTURE))
 
@@ -373,11 +391,15 @@ def cmd_conflicts(args):
     serial, work = args.serial, pathlib.Path(args.work)
     res = exported(args)
     made = {}
+    # A path of the pack as it is (a pack of `use` has its own folders, P10.1); else one inside the export fixture.
+    # zh-CN: 包内已有的路径原样使用 (use 的包有自己的目录, P10.1); 否则视为导出夹具目录下的路径.
+    pack_paths = {f['path'] for f in res.get('files') or []}
     for path in args.paths.split(','):
         text = 'p5 old content of %s %d\n' % (path, time.time_ns())
         local = work / 'conflict.tmp'
         local.write_bytes(text.encode('utf-8'))
-        target = '%s/%s/%s' % (res['workingDirectory'], FIXTURE, path) if not path.startswith(FIXTURE + '/') else '%s/%s' % (res['workingDirectory'], path)
+        inside = path in pack_paths or path.startswith(FIXTURE + '/')
+        target = '%s/%s' % (res['workingDirectory'], path) if inside else '%s/%s/%s' % (res['workingDirectory'], FIXTURE, path)
         adb(serial, 'shell', 'mkdir', '-p', target.rsplit('/', 1)[0])
         adb(serial, 'push', str(local), target, check=True)
         local.unlink()
@@ -390,7 +412,10 @@ def cmd_apply(args):
     serial, work = args.serial, pathlib.Path(args.work)
     res = exported(args)
     remote = '%s/%s' % (DEVICE_DIR, PACK_NAME)
-    if shell(serial, 'ls %s 2>/dev/null' % remote).strip() != remote:
+    # Pushed again when the size differs too: an emulator killed right after the export can come back with that file
+    # empty, and the removal in `use` finds no storage yet right after the boot (P10.1). zh-CN: 大小不同时也重新推送:
+    # 导出后立即被强关的模拟器重启后该文件可能为空, 刚开机时 use 的删除也可能因外部存储未就绪而落空 (P10.1).
+    if shell(serial, 'stat -c %%s %s 2>/dev/null' % remote).strip() != str((work / PACK_NAME).stat().st_size):
         adb(serial, 'shell', 'mkdir', '-p', DEVICE_DIR)
         adb(serial, 'push', str(work / PACK_NAME), remote, check=True)
     conflicts_file = work / 'conflicts.json'
