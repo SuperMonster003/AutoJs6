@@ -29,10 +29,62 @@ data class PluginPackageMeta(
     val origin: Origin = Origin.USER,
     /** Why the last installation of this package did not finish, for the "downloaded" state (D1). zh-CN: 上次安装未完成的原因, 用于 "已下载" 状态 (D1). */
     val lastInstallFailure: String? = null,
+    /** The planned reinstall that holds this package, kept across processes (Q33 B). zh-CN: 持有本安装包的重装计划, 跨进程保留 (Q33 B). */
+    val reinstall: ReinstallPlan? = null,
 ) {
 
     /** Who asked for the package; prefetched ones are evicted first (T13). zh-CN: 下载的发起方; 预下载的包优先被驱逐 (T13). */
     enum class Origin { USER, PREFETCH }
+
+    /**
+     * A reinstall of this package below the installed version (plugin-center P3.5), written into the metadata so it
+     * outlives the process (Q33 B): the store holds the package for it in every process, as [PluginPackageStore.markInUse]
+     * does within one, and [PluginReinstallPlans] picks the plan up again after a process start. It carries what the
+     * metadata does not, so the request can be rebuilt without the index: [title], [signerSha256] and
+     * [confirmBeforeInstall]; [replacesVersionCode] is the version installed when the plan started, and
+     * [uninstallAskedAt] the time the system was last asked to uninstall the plugin for it.
+     *
+     * zh-CN: 本安装包低于已安装版本的重新安装 (plugin-center P3.5), 写入元数据从而跨进程保留 (Q33 B): 每个进程中仓库都为它持有安装包, 与进程内的
+     * [PluginPackageStore.markInUse] 相同, 进程启动后由 [PluginReinstallPlans] 重新接管. 它记录元数据没有的信息, 使请求无需索引即可重建: [title],
+     * [signerSha256] 与 [confirmBeforeInstall]; [replacesVersionCode] 是计划开始时已安装的版本, [uninstallAskedAt] 是最近一次为它请求系统卸载插件的时间.
+     */
+    data class ReinstallPlan(
+        val plannedAt: Long,
+        val title: String,
+        val signerSha256: List<String> = emptyList(),
+        val confirmBeforeInstall: Boolean = true,
+        val replacesVersionCode: Long? = null,
+        val uninstallAskedAt: Long? = null,
+    ) {
+        internal fun toMap(): Map<String, Any?> = LinkedHashMap<String, Any?>().apply {
+            put("plannedAt", plannedAt)
+            put("title", title)
+            if (signerSha256.isNotEmpty()) put("signerSha256", signerSha256)
+            put("confirmBeforeInstall", confirmBeforeInstall)
+            replacesVersionCode?.let { put("replacesVersionCode", it) }
+            uninstallAskedAt?.let { put("uninstallAskedAt", it) }
+        }
+
+        internal companion object {
+            fun fromMap(map: Map<*, *>): ReinstallPlan {
+                val plannedAt = SettingsJson.toLong(map["plannedAt"]) ?: throw IllegalArgumentException("reinstall plan has no plannedAt")
+                val title = map["title"] as? String ?: throw IllegalArgumentException("reinstall plan has no title")
+                val signers = when (val value = map["signerSha256"]) {
+                    null -> emptyList()
+                    is List<*> -> value.map { (it as? String)?.let(PluginPackageKey::normalizeSha256) ?: throw IllegalArgumentException("reinstall plan has a bad signer") }
+                    else -> if (SettingsJson.isNull(value)) emptyList() else throw IllegalArgumentException("reinstall plan signers are not a list")
+                }
+                return ReinstallPlan(
+                    plannedAt = plannedAt,
+                    title = title,
+                    signerSha256 = signers,
+                    confirmBeforeInstall = map["confirmBeforeInstall"] as? Boolean ?: true,
+                    replacesVersionCode = SettingsJson.toLong(map["replacesVersionCode"]),
+                    uninstallAskedAt = SettingsJson.toLong(map["uninstallAskedAt"]),
+                )
+            }
+        }
+    }
 
     /** A strong ETag, the only kind `If-Range` may carry. zh-CN: 强 ETag, `If-Range` 只能携带这种. */
     val strongEtag: String? get() = etag?.takeUnless { it.startsWith("W/") }
@@ -57,6 +109,7 @@ data class PluginPackageMeta(
             put("lastUsedAt", lastUsedAt)
             put("origin", origin.name)
             lastInstallFailure?.let { put("lastInstallFailure", it) }
+            reinstall?.let { put("reinstall", it.toMap()) }
         },
         indent = 2,
     )
@@ -89,6 +142,11 @@ data class PluginPackageMeta(
                 lastUsedAt = long(map, "lastUsedAt") ?: 0L,
                 origin = string(map, "origin")?.let { name -> Origin.entries.firstOrNull { it.name == name } } ?: Origin.USER,
                 lastInstallFailure = string(map, "lastInstallFailure"),
+                reinstall = when (val value = map["reinstall"]) {
+                    null -> null
+                    is Map<*, *> -> ReinstallPlan.fromMap(value)
+                    else -> if (SettingsJson.isNull(value)) null else throw IllegalArgumentException("meta.json member reinstall is not an object")
+                },
             )
         }
 

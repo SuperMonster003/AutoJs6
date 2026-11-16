@@ -80,6 +80,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">테마 색상에 대한 색상 라이브러리를 찾을 수 없습니다</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">현재 표시 언어에 해당하는 변경 로그를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.\n\n현재는 임시로 \"중국어 간체 (zh-Hans)\" 릴리스 노트를 표시합니다.</string>
     <string name="content_github_feedback">문제를보고하기 위해 웹 페이지가 시작됩니다.\nGitHub 에 대한 계정이 필요할 수 있습니다.</string>
+    <string name="content_plugin_package_cache_clear">플러그인 센터가 보관 중인 패키지 (%1$s)를 삭제할까요? 필요할 때 다시 다운로드합니다.</string>
     <string name="content_way_of_output_for_recorded_script">재설계된 스크립트의 출력 방법 선택</string>
     <string name="crash_feedback">디버깅 로그를 복사하거나 직접 종료하십시오</string>
     <string name="current_available_abi_options">현재 사용 가능한 \"abi\" 옵션 목록</string>
@@ -777,7 +778,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">플러그인 ABI 목록과 현재 기기 ABI 목록의 교집합이 없습니다.\n\n플러그인 ABI: %1$s\n기기 ABI: %2$s\n\n그래도 다운로드를 계속하시겠습니까?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">플러그인 ABI 목록과 현재 기기 ABI 목록의 교집합이 없습니다.\n\n플러그인 ABI: %1$s\n기기 ABI: %2$s\n\n그래도 활성화를 계속하시겠습니까?</string>
     <string name="prompt_plugin_hide_from_center">숨기면 이 플러그인은 더 이상 플러그인 센터 목록에 표시되지 않습니다. 숨겨진 모든 플러그인은 플러그인 센터 \"전역 설정\"에서 관리할 수 있습니다.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">이 AutoJs6 빌드에 맞는 플러그인 버전이 설치된 버전보다 낮습니다. Android에서는 기존 앱 위에 낮은 버전을 설치할 수 없습니다.\n\n설치됨: %1$s\n호환 버전: %2$s\n\n먼저 호환 버전을 다운로드하고 확인한 다음 플러그인을 제거합니다. 제거가 끝나면 플러그인 센터가 표시되어 있는 동안 호환 버전을 자동으로 설치합니다. 플러그인 앱 데이터가 삭제됩니다.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">이 AutoJs6 빌드에 맞는 플러그인 버전이 설치된 버전보다 낮습니다. Android에서는 기존 앱 위에 낮은 버전을 설치할 수 없습니다.\n\n설치됨: %1$s\n호환 버전: %2$s\n\n먼저 호환 버전을 다운로드하고 확인한 다음 플러그인을 제거합니다. 제거가 끝나면 플러그인 센터가 표시되어 있는 동안 호환 버전을 자동으로 설치합니다. AutoJs6를 다시 시작한 뒤에도 유지됩니다. 제거를 취소하면 이번 재설치가 끝납니다. 플러그인 앱 데이터가 삭제됩니다.</string>
     <string name="prompt_plugin_mount_conflict_override">대상 \"%1$s\" 이(가) 이미 존재합니다 (유형: %2$s). 계속하면 이 객체를 덮어씁니다. 계속할까요?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">대상 \"%1$s\" 이(가) 이미 플러그인 \"%2$s\" (%3$s) 에 의해 사용 중입니다. 먼저 해당 플러그인의 자동 마운트를 끄거나 현재 마운트 대상을 변경하세요.</string>
     <string name="prompt_plugin_native_page_alignment">플러그인 %1$s의 네이티브 라이브러리가 16 KB 페이지에 맞게 정렬되지 않아 이 기기에서 작동하지 않을 수 있습니다. 사용 전에 플러그인을 업데이트하세요. 계속하시겠습니까?</string>
@@ -1111,6 +1112,8 @@
     <string name="summary_plugin_launcher_icon_hidden">런처에서 이 플러그인 숨기기</string>
     <string name="summary_plugin_launcher_icon_shown">이 플러그인이 런처에 표시되도록 허용</string>
     <string name="summary_plugin_no_launch_page">현재 플러그인에는 시작 페이지가 없습니다</string>
+    <string name="summary_plugin_package_cache">사용량 %1$s. 7일 동안 사용하지 않은 패키지는 자동으로 삭제되며 전체 최대 2 GiB입니다</string>
+    <string name="summary_plugin_prefetch_updates">데이터 요금이 부과되지 않는 네트워크에서 배터리와 저장 공간이 부족하지 않을 때, 매일 업데이트 확인에 맞춰 설치된 플러그인의 새 버전을 다운로드합니다. 업데이트할 때 다운로드를 기다리지 않아도 됩니다</string>
     <string name="summary_plugin_settings_page_default">이 플러그인 자체의 설정 페이지를 엽니다</string>
     <string name="summary_plugin_settings_page_mcp_server">포트, 네트워크 접근, 토큰, 도구 그룹</string>
     <string name="summary_plugin_settings_page_terminal">글자 크기, 터미널 색상과 글꼴, Node.js 연동, 명령 완료 알림</string>
@@ -2914,6 +2917,10 @@
     <string name="text_plugin_official">공식</string>
     <string name="text_plugin_online_source">온라인 플러그인 소스</string>
     <string name="text_plugin_open_settings_page">플러그인 설정 페이지 열기</string>
+    <string name="text_plugin_package_cache">패키지 캐시</string>
+    <string name="text_plugin_package_cache_cleared">패키지를 삭제했습니다 (%1$s 확보)</string>
+    <string name="text_plugin_package_cache_empty">삭제할 패키지가 없습니다</string>
+    <string name="text_plugin_package_cache_kept">다운로드 중, 설치 중이거나 재설치를 기다리는 패키지와 5분 이내에 사용된 패키지는 유지합니다: %1$s</string>
     <string name="text_plugin_package_check_failed">패키지 검사를 통과하지 못했습니다</string>
     <string name="text_plugin_package_check_install_not_started">설치를 시작하지 않았습니다.</string>
     <string name="text_plugin_package_problem_abi_mismatch">이 패키지는 %1$s만 지원하지만 이 기기는 %2$s를 지원합니다.</string>
@@ -2927,6 +2934,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">%1$s의 패키지가 공식 인증서로 서명되지 않았습니다. 여기서는 공식 플러그인만 설치할 수 있습니다.</string>
     <string name="text_plugin_package_problem_version_downgrade">패키지 버전 (%1$d)이 설치된 버전 (%2$d)보다 낮습니다. Android에서는 바로 다운그레이드 설치할 수 없습니다.</string>
     <string name="text_plugin_package_problem_version_mismatch">패키지 버전 코드 (versionCode)가 인덱스와 일치하지 않습니다 (예상 %1$d, 실제 %2$d).</string>
+    <string name="text_plugin_prefetch_updates">업데이트 패키지 미리 다운로드</string>
     <string name="text_plugin_show_launcher_icon">런처 아이콘 표시</string>
     <string name="text_plugin_show_official_plugins">공식 온라인 설치 가능 플러그인 표시</string>
     <string name="text_plugin_show_third_party_plugins">서드파티 온라인 설치 가능 플러그인 표시</string>

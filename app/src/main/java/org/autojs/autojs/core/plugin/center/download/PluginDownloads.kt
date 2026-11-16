@@ -87,6 +87,7 @@ object PluginDownloads {
                     override fun entries() = store.entries()
                     override fun entry(key: String) = store.entry(key)
                     override fun installedVersionCode(packageName: String) = installedVersionCode(app, packageName)
+                    override fun claimForUser(key: String) = store.claimForUser(key)
                 },
                 scope = scope,
                 log = PluginPackageStores::log,
@@ -117,18 +118,20 @@ object PluginDownloads {
                     override fun markInUse(key: String) = store.markInUse(key)
                     override fun releaseInUse(key: String) = store.releaseInUse(key)
                     override fun hasPackage(key: String) = store.entry(key)?.hasPackage == true
-                },
-                device = { packageName -> installedVersionCode(app, packageName) != null },
-                uninstaller = { packageName ->
-                    val activity = hosts.currentHost()?.activity
-                    activity != null && withContext(Dispatchers.Main) {
-                        Intent(Intent.ACTION_DELETE, "package:$packageName".toUri()).startSafely(activity)
+                    override fun savePlan(request: PluginDownloadRequest, plan: PluginPackageMeta.ReinstallPlan?) {
+                        store.setReinstallPlan(PluginReinstallPlans.baseMetaOf(request), plan)
                     }
+
+                    override fun savedPlans() = store.reinstallPlans().mapNotNull(PluginReinstallPlans::savedPlanOf)
                 },
+                device = { packageName -> installedVersionCode(app, packageName) },
+                uninstaller = AndroidReinstallUninstaller(hosts),
                 scope = scope,
                 log = PluginPackageStores::log,
             )
             scope.launch { manager.restore() }
+            // Plans kept from an earlier process (Q33 B). zh-CN: 之前进程保留的计划 (Q33 B).
+            scope.launch { reinstalls.restore() }
             Components(manager, coordinator, hosts, reinstalls)
         }.also { components = it }
     }

@@ -213,7 +213,11 @@ class PluginPackageFetcher(
                     // Events come before the result, so the caller sees the last progress first.
                     // zh-CN: 事件先于结果产生, 因此调用方先看到最后的进度.
                     deliverPending(subscriber)
-                    return flight.result.await()
+                    val outcome = flight.result.await()
+                    // A user who asks for a prefetched package (a hit, or joining the prefetch) makes it a user package (T13).
+                    // zh-CN: 用户请求预下载的安装包 (命中, 或并入预下载) 后, 它成为用户来源的安装包 (T13).
+                    if (outcome is Outcome.Ready && request.origin == PluginPackageMeta.Origin.USER) store.claimForUser(outcome.key)
+                    return outcome
                 }
                 if (cancelFlag.get()) return Outcome.Cancelled
                 withTimeoutOrNull(CANCEL_POLL_MILLIS) {

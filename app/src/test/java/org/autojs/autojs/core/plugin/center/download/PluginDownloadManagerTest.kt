@@ -241,6 +241,65 @@ class PluginDownloadManagerTest {
         assertEquals(Idle, manager.state("part"))
     }
 
+    @Test
+    fun aPlannedPackageBelowTheInstalledVersionRestoresAsDownloaded() {
+        // P3.5 / Q33 B: a reinstall plan kept in the metadata keeps its package below the installed version for the row.
+        // zh-CN: P3.5 / Q33 B: 元数据中保留的重装计划使其低于已安装版本的安装包仍显示在行上.
+        val planned = request("planned", version = 3)
+        val plain = request("plain", version = 3)
+        store.put(planned.key, "planned", versionCode = 3, packageBytes = 1000L, reinstall = PluginPackageMeta.ReinstallPlan(1L, "planned", replacesVersionCode = 5L))
+        store.put(plain.key, "plain", versionCode = 3, packageBytes = 1000L)
+        store.installed["planned"] = 5L
+        store.installed["plain"] = 5L
+        manager.restore()
+        assertEquals(Downloaded(planned.target.copy(url = null)), manager.state("planned"))
+        assertEquals("Without a plan a lower version is not offered", Idle, manager.state("plain"))
+    }
+
+    @Test
+    fun aPrefetchNeverReplacesOrJoinsWhatTheUserStarted() {
+        // T13: a prefetch only starts where nothing runs for the plugin. zh-CN: T13: 预下载只在该插件没有进行中的任务时开始.
+        val user = request("a", version = 1)
+        val prefetch = request("a", version = 2).copy(origin = PluginPackageMeta.Origin.PREFETCH)
+        manager.enqueue(user)
+        dispatcher.runCurrent()
+        assertFalse(manager.enqueuePrefetch(prefetch))
+        assertEquals(1, fetcher.calls.size)
+        assertFalse(fetcher.single().cancelFlag.get())
+        fetcher.single().ready()
+        dispatcher.runCurrent()
+        assertTrue("A resting state does not stop a prefetch", manager.enqueuePrefetch(prefetch))
+        dispatcher.runCurrent()
+        assertEquals(PluginPackageMeta.Origin.PREFETCH, fetcher.calls.last().request.origin)
+        assertFalse("A second prefetch of a running one is skipped", manager.enqueuePrefetch(prefetch))
+        fetcher.calls.last().ready()
+        dispatcher.runCurrent()
+        assertEquals(Downloaded(prefetch.target), manager.state("a"))
+        assertTrue("A prefetched package is not installed", handed.isEmpty())
+    }
+
+    @Test
+    fun aStoppedPrefetchLeavesItsDownloadUnlessTheUserJoinedIt() {
+        val alone = request("a").copy(origin = PluginPackageMeta.Origin.PREFETCH)
+        val joined = request("b").copy(origin = PluginPackageMeta.Origin.PREFETCH)
+        assertTrue(manager.enqueuePrefetch(alone))
+        assertTrue(manager.enqueuePrefetch(joined))
+        dispatcher.runCurrent()
+        fetcher.calls[0].progress(300L, 1000L)
+        // The user taps the row's update of b while it is prefetched. zh-CN: 预下载 b 期间用户点了行上的更新.
+        assertEquals(Enqueued.JOINED, manager.enqueue(request("b").copy(installWhenReady = true)))
+        assertFalse("Another key is not this prefetch", manager.cancelPrefetch("a", request("a", version = 9).key))
+        assertTrue(manager.cancelPrefetch("a", alone.key))
+        assertFalse(manager.cancelPrefetch("b", joined.key))
+        dispatcher.runCurrent()
+        assertTrue(fetcher.calls[0].cancelFlag.get())
+        assertFalse(fetcher.calls[1].cancelFlag.get())
+        fetcher.calls[1].ready()
+        dispatcher.runCurrent()
+        assertEquals("The joined prefetch installs as the user asked", listOf("b"), handed.map { it.request.packageName })
+        assertEquals("and its package becomes a user package", listOf(joined.key), store.claimed)
+    }
+
     // ---- fakes ----
 
     private fun request(name: String, version: Long = 1L) = PluginDownloadRequest(
@@ -282,8 +341,16 @@ class PluginDownloadManagerTest {
         private val entries = LinkedHashMap<String, PluginPackageStore.EntryInfo>()
         val installed = HashMap<String, Long>()
 
-        fun put(key: String, packageName: String, versionCode: Long? = null, packageBytes: Long = 0L, partBytes: Long = 0L, lastInstallFailure: String? = null) {
-            val meta = PluginPackageMeta(key = key, packageName = packageName, versionCode = versionCode, sizeBytes = 1000L, lastInstallFailure = lastInstallFailure, lastUsedAt = 1L)
+        val claimed = mutableListOf<String>()
+
+        fun put(
+            key: String, packageName: String, versionCode: Long? = null, packageBytes: Long = 0L, partBytes: Long = 0L, lastInstallFailure: String? = null,
+            reinstall: PluginPackageMeta.ReinstallPlan? = null,
+        ) {
+            val meta = PluginPackageMeta(
+                key = key, packageName = packageName, versionCode = versionCode, sizeBytes = 1000L, lastInstallFailure = lastInstallFailure, lastUsedAt = 1L,
+                reinstall = reinstall,
+            )
             entries[key] = PluginPackageStore.EntryInfo(
                 key, meta, packageBytes, partBytes,
                 packageModified = if (packageBytes > 0) 1L else 0L,
@@ -300,5 +367,9 @@ class PluginDownloadManagerTest {
         override fun entry(key: String) = entries[key]
 
         override fun installedVersionCode(packageName: String) = installed[packageName]
+
+        override fun claimForUser(key: String) {
+            claimed += key
+        }
     }
 }

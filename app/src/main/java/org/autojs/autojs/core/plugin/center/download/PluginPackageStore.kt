@@ -10,11 +10,13 @@ import java.security.MessageDigest
  * named by its [PluginPackageKey], holding the finished package [PACKAGE_FILE], the unfinished download [PART_FILE] and
  * [META_FILE]. A finished package appears only by an atomic rename of its `.part`. Keys in use (downloading, verifying,
  * installing) are never deleted by [cleanup], [clear] or [measure]'s clearable part; the lock of this object orders
- * those against [markInUse].
+ * those against [markInUse]. A package whose metadata carries a reinstall plan ([PluginPackageMeta.reinstall]) counts as
+ * in use in every process (Q33 B).
  *
  * zh-CN: 插件安装包仓库 (plugin-center T1, T2, P1.1): [root] (`cacheDir/plugin_dl/`) 下每个安装包一个以 [PluginPackageKey] 命名的目录,
  * 内含已完成的安装包 [PACKAGE_FILE], 未完成的下载 [PART_FILE] 与 [META_FILE]. 已完成的安装包只经 `.part` 的原子改名出现. 正在使用 (下载, 校验, 安装)
- * 的键不会被 [cleanup], [clear] 删除, 也不计入 [measure] 的可清理部分; 本对象的锁保证这些操作与 [markInUse] 的先后.
+ * 的键不会被 [cleanup], [clear] 删除, 也不计入 [measure] 的可清理部分; 本对象的锁保证这些操作与 [markInUse] 的先后. 元数据带有重装计划
+ * ([PluginPackageMeta.reinstall]) 的安装包在每个进程中都算作使用中 (Q33 B).
  *
  * Created by Claude (Opus 5.5) on Nov 15, 2026.
  */
@@ -86,7 +88,13 @@ class PluginPackageStore(
         Unit
     }
 
-    fun isInUse(key: String): Boolean = synchronized(lock) { key in inUse }
+    /**
+     * Whether [key] is held: by a holder in this process, or by a reinstall plan in its metadata (Q33 B).
+     * zh-CN: [key] 是否被持有: 本进程中的持有者, 或其元数据中的重装计划 (Q33 B).
+     */
+    fun isInUse(key: String): Boolean = synchronized(lock) { key in inUse || metaOrNull(key)?.reinstall != null }
+
+    private fun isHeld(entry: EntryInfo): Boolean = entry.key in inUse || entry.meta?.reinstall != null
 
     inline fun <T> usingKey(key: String, block: () -> T): T {
         markInUse(key)
@@ -136,6 +144,41 @@ class PluginPackageStore(
     fun recordInstallFailure(key: String, reason: String?) {
         updateMeta(key) { it.copy(lastInstallFailure = reason, lastUsedAt = clock()) }
     }
+
+    /**
+     * Turns a prefetched entry into a user one once the user asks for its package (T13): prefetched packages are evicted
+     * first. zh-CN: 用户请求某个预下载的安装包后将其条目改为用户来源 (T13): 预下载的安装包优先被驱逐.
+     */
+    fun claimForUser(key: String) = synchronized(lock) {
+        val meta = metaOrNull(key) ?: return@synchronized
+        if (meta.origin == PluginPackageMeta.Origin.USER) return@synchronized
+        runCatching { writeMeta(meta.copy(origin = PluginPackageMeta.Origin.USER)) }.onFailure { e -> log("Plugin package store: cannot update $key: $e") }
+        log("Plugin package store: prefetched ${key.take(12)} is now a user package.")
+    }
+
+    /**
+     * Writes the reinstall plan [plan] into the metadata of [base]'s entry, creating the metadata from [base] when the entry
+     * has none yet (the download has not started), or removes the plan with null (Q33 B). False when nothing was written.
+     * zh-CN: 把重装计划 [plan] 写入 [base] 所在条目的元数据, 条目尚无元数据 (下载尚未开始) 时以 [base] 创建; [plan] 为 null 时移除计划 (Q33 B).
+     * 没有写入任何内容时返回 false.
+     */
+    fun setReinstallPlan(base: PluginPackageMeta, plan: PluginPackageMeta.ReinstallPlan?): Boolean = synchronized(lock) {
+        val key = base.key
+        val next = when (val state = readMeta(key)) {
+            is MetaState.Present -> if (state.meta.reinstall == plan) return@synchronized false else state.meta.copy(reinstall = plan)
+            MetaState.Damaged, MetaState.Missing -> {
+                if (plan == null) return@synchronized false
+                // As in [prepare]: files without readable metadata did not come from this store version.
+                // zh-CN: 与 [prepare] 相同: 没有可读元数据的文件不是本仓库版本写下的.
+                if (entryDir(key).exists()) deleteEntryFiles(key)
+                base.copy(reinstall = plan, lastUsedAt = clock())
+            }
+        }
+        runCatching { writeMeta(next) }.onFailure { e -> log("Plugin package store: cannot write the reinstall plan of $key: $e") }.isSuccess
+    }
+
+    /** The metadata of the entries that carry a reinstall plan (Q33 B). zh-CN: 带有重装计划的条目的元数据 (Q33 B). */
+    fun reinstallPlans(): List<PluginPackageMeta> = entries().mapNotNull { entry -> entry.meta?.takeIf { it.reinstall != null } }
 
     /** Adds what the package itself says to a URL package, for the retention rules. zh-CN: 为 URL 安装包补上包自身的信息, 供保留规则使用. */
     fun annotate(key: String, packageName: String?, versionCode: Long?) {
@@ -310,7 +353,9 @@ class PluginPackageStore(
     ): CleanupReport = synchronized(lock) {
         val now = clock()
         val legacy = foreignFiles().sumOf { deleteRecursively(it) }
-        val decisions = PluginPackageRetention.plan(entries(), now, { it in inUse }, installedVersionCode, newestIndexVersionCode, limits)
+        val entries = entries()
+        val planned = entries.filter { it.meta?.reinstall != null }.mapTo(HashSet()) { it.key }
+        val decisions = PluginPackageRetention.plan(entries, now, { it in inUse || it in planned }, installedVersionCode, newestIndexVersionCode, limits)
         var freed = legacy
         for (decision in decisions) {
             freed += if (decision.partOnly) deleteRecursively(partFile(decision.key)) else deleteEntryFiles(decision.key)
@@ -346,7 +391,7 @@ class PluginPackageStore(
     }
 
     private fun isProtected(entry: EntryInfo, now: Long, keepRecentMillis: Long) =
-        entry.key in inUse || now - entry.lastUsedAt < keepRecentMillis
+        isHeld(entry) || now - entry.lastUsedAt < keepRecentMillis
 
     private fun deleteEntryFiles(key: String): Long = deleteRecursively(entryDir(key))
 

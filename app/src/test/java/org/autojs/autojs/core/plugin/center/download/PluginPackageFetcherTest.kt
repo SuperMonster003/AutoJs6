@@ -217,6 +217,24 @@ class PluginPackageFetcherTest {
     }
 
     @Test
+    fun aUserRequestForAPrefetchedPackageMakesItAUserPackage() {
+        // T13: prefetched packages are evicted first, until the user asks for one (a hit here).
+        // zh-CN: T13: 预下载的安装包优先被驱逐, 直到用户请求它 (此处为命中).
+        server.handler = { r -> TinyHttpServer.file(r, body) }
+        val prefetch = indexRequest().copy(origin = PluginPackageMeta.Origin.PREFETCH)
+        ready(fetch(prefetch))
+        assertEquals(PluginPackageMeta.Origin.PREFETCH, store.metaOrNull(sha)!!.origin)
+        ready(fetch(prefetch))
+        assertEquals(PluginPackageMeta.Origin.PREFETCH, store.metaOrNull(sha)!!.origin)
+
+        val hit = ready(fetch(indexRequest()))
+
+        assertTrue(hit.reused)
+        assertEquals(1, server.gets.size)
+        assertEquals(PluginPackageMeta.Origin.USER, store.metaOrNull(sha)!!.origin)
+    }
+
+    @Test
     fun aUrlPackageIsReusedOnlyAfterA304() {
         val request = PluginPackageFetcher.Request(server.url("/u.apk"))
         server.handler = { r -> TinyHttpServer.file(r, body, etag = "\"v1\"", lastModified = "Wed, 04 Nov 2026 05:18:55 GMT") }

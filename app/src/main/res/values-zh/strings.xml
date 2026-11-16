@@ -74,6 +74,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">无法定位主题色所在颜色库</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">获取当前显示语言对应的更新日志失败, 可稍后再次尝试.\n\n目前将临时显示 \"简体中文 (zh-Hans)\" 语言的发行说明.</string>
     <string name="content_github_feedback">即将跳转到项目议题反馈 WEB 页面.\n可能需要 GitHub 账户以完成问题反馈.</string>
+    <string name="content_plugin_package_cache_clear">删除插件中心保留的安装包 (%1$s)? 需要时会重新下载.</string>
     <string name="content_way_of_output_for_recorded_script">选择一个已录制脚本的输出方式</string>
     <string name="crash_feedback">可复制调试信息到剪贴板或直接退出应用</string>
     <string name="current_available_abi_options">当前可用的 \"abi\" 选项</string>
@@ -771,7 +772,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">插件 ABI 列表与当前设备 ABI 列表没有交集.\n\n插件 ABI: %1$s\n设备 ABI: %2$s\n\n是否仍继续下载?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">插件 ABI 列表与当前设备 ABI 列表没有交集.\n\n插件 ABI: %1$s\n设备 ABI: %2$s\n\n是否仍继续开启?</string>
     <string name="prompt_plugin_hide_from_center">插件隐藏后将不再出现在插件中心列表中. 可在插件中心 \"全局设置\" 中管理所有隐藏插件.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">与当前 AutoJs6 版本配套的插件版本低于已安装版本. Android 不允许用较低版本覆盖已安装应用.\n\n已安装: %1$s\n配套版本: %2$s\n\n将先下载并校验配套版本, 再卸载插件. 卸载完成后, 插件中心在显示时自动安装配套版本. 插件应用数据将被删除.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">与当前 AutoJs6 版本配套的插件版本低于已安装版本. Android 不允许用较低版本覆盖已安装应用.\n\n已安装: %1$s\n配套版本: %2$s\n\n将先下载并校验配套版本, 再卸载插件. 卸载完成后, 插件中心在显示时自动安装配套版本. AutoJs6 重新启动后同样有效; 取消卸载即结束本次重新安装. 插件应用数据将被删除.</string>
     <string name="prompt_plugin_mount_conflict_override">目标 \"%1$s\" 已存在 (类型: %2$s). 继续将覆盖该对象, 是否继续.</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">目标 \"%1$s\" 已被插件 \"%2$s\" (%3$s) 占用. 请先关闭该插件的自动挂载, 或修改当前挂载目标.</string>
     <string name="prompt_plugin_native_page_alignment">插件 %1$s 的原生库未按 16 KB 页大小对齐, 可能无法在此设备上运行. 请升级插件后再使用. 是否仍要继续?</string>
@@ -1105,6 +1106,8 @@
     <string name="summary_plugin_launcher_icon_hidden">在启动器中隐藏此插件</string>
     <string name="summary_plugin_launcher_icon_shown">允许此插件显示在启动器中</string>
     <string name="summary_plugin_no_launch_page">当前插件没有启动页</string>
+    <string name="summary_plugin_package_cache">已占用 %1$s. 超过 7 天未用的安装包自动删除, 总量最多 2 GiB</string>
+    <string name="summary_plugin_prefetch_updates">在不计流量的网络上, 且电量与存储空间都不低时, 随每天的更新检查下载已安装插件的新版本, 更新时无需等待下载</string>
     <string name="summary_plugin_settings_page_default">打开此插件自身的设置页</string>
     <string name="summary_plugin_settings_page_mcp_server">端口, 网络访问, 令牌, 工具分组</string>
     <string name="summary_plugin_settings_page_terminal">字体大小, 终端配色与字体, Node.js 集成, 命令完成通知</string>
@@ -2909,6 +2912,10 @@
     <string name="text_plugin_official">官方</string>
     <string name="text_plugin_online_source">在线插件来源</string>
     <string name="text_plugin_open_settings_page">打开插件设置页</string>
+    <string name="text_plugin_package_cache">安装包缓存</string>
+    <string name="text_plugin_package_cache_cleared">已删除安装包, 释放 %1$s</string>
+    <string name="text_plugin_package_cache_empty">没有可删除的安装包</string>
+    <string name="text_plugin_package_cache_kept">正在下载, 安装或等待重新安装的安装包, 以及 5 分钟内用过的安装包将保留: %1$s</string>
     <string name="text_plugin_package_check_failed">安装包检查未通过</string>
     <string name="text_plugin_package_check_install_not_started">未开始安装.</string>
     <string name="text_plugin_package_problem_abi_mismatch">安装包只支持 %1$s, 本设备支持 %2$s.</string>
@@ -2922,6 +2929,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">%1$s 的安装包未使用官方证书签名. 此处只能安装官方插件.</string>
     <string name="text_plugin_package_problem_version_downgrade">安装包的版本 (%1$d) 低于已安装的版本 (%2$d), Android 不允许直接降级安装.</string>
     <string name="text_plugin_package_problem_version_mismatch">安装包的版本号 (versionCode) 与索引不符 (应为 %1$d, 实际 %2$d).</string>
+    <string name="text_plugin_prefetch_updates">预下载更新包</string>
     <string name="text_plugin_show_launcher_icon">显示启动器图标</string>
     <string name="text_plugin_show_official_plugins">显示官方可在线安装插件</string>
     <string name="text_plugin_show_third_party_plugins">显示第三方可在线安装插件</string>

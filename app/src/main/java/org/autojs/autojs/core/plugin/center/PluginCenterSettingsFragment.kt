@@ -2,14 +2,23 @@ package org.autojs.autojs.core.plugin.center
 
 import android.content.Context
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.View
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.afollestad.materialdialogs.MaterialDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.plugin.center.download.PluginDownloads
+import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
+import org.autojs.autojs.core.plugin.center.update.PluginUpdatePrefetchWorker
 import org.autojs.autojs.theme.preference.MaterialPreference
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DialogUtils.toggleContentViewByItems
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
+import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNavigationBar
 import org.autojs.autojs6.R
 
@@ -17,6 +26,7 @@ class PluginCenterSettingsFragment : PreferenceFragmentCompat() {
 
     private var autoMountManagePreference: MaterialPreference? = null
     private var hiddenPluginManagePreference: MaterialPreference? = null
+    private var packageCachePreference: MaterialPreference? = null
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.fragment_plugin_center_preferences, rootKey)
@@ -33,6 +43,19 @@ class PluginCenterSettingsFragment : PreferenceFragmentCompat() {
             showHiddenPluginManagementDialog()
             true
         }
+        // Prefetch update packages (plugin-center P6.1 / P6.2, D9): on schedules the daily index sync that enqueues the
+        // prefetch, off cancels both.
+        // zh-CN: 预下载更新包 (plugin-center P6.1 / P6.2, D9): 打开时安排每天一次的索引同步 (同步后入队预下载), 关闭时两者都取消.
+        findPreference<Preference>(getString(R.string.key_plugin_center_prefetch_updates))?.onPreferenceChangeListener =
+            Preference.OnPreferenceChangeListener { preference, newValue ->
+                PluginUpdatePrefetchWorker.onSwitchChanged(preference.context, newValue == true)
+                true
+            }
+        packageCachePreference = findPreference(KEY_PLUGIN_CENTER_PACKAGE_CACHE)
+        packageCachePreference?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            onPackageCacheClicked()
+            true
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -46,6 +69,69 @@ class PluginCenterSettingsFragment : PreferenceFragmentCompat() {
         super.onResume()
         refreshAutoMountSummary()
         refreshHiddenPluginSummary()
+        refreshPackageCacheSummary()
+    }
+
+    /**
+     * The usage of the package store (plugin-center P6.1, D3): everything it holds, in use or not.
+     * zh-CN: 安装包仓库的占用 (plugin-center P6.1, D3): 其中的全部内容, 无论是否在用.
+     */
+    private fun refreshPackageCacheSummary() {
+        val preference = packageCachePreference ?: return
+        val app = context?.applicationContext ?: return
+        lifecycleScope.launch {
+            val usage = withContext(Dispatchers.IO) { PluginCenterCache.measureDownloads(PluginPackageStores.store(app)) }
+            preference.summary = app.getString(R.string.summary_plugin_package_cache, Formatter.formatFileSize(app, usage.bytes + usage.keptBytes))
+        }
+    }
+
+    /**
+     * Clears the package store after a confirmation (plugin-center P6.1, D3). Packages that are downloading, installing,
+     * held by a planned reinstall or used within the last minutes stay, as in Developer options > Clear Plugin Center cache.
+     * zh-CN: 确认后清理安装包仓库 (plugin-center P6.1, D3). 正在下载, 安装, 被计划中的重新安装持有或最近几分钟内用过的安装包保留, 与 开发者选项 > 清理插件中心缓存 相同.
+     */
+    private fun onPackageCacheClicked() {
+        val context = requireContext()
+        val app = context.applicationContext
+        lifecycleScope.launch {
+            val usage = withContext(Dispatchers.IO) { PluginCenterCache.measureDownloads(PluginPackageStores.store(app)) }
+            if (!isAdded) return@launch
+            val kept = Formatter.formatFileSize(app, usage.keptBytes)
+            if (usage.bytes <= 0L) {
+                val text = if (usage.keptBytes > 0L) app.getString(R.string.text_plugin_package_cache_kept, kept) else app.getString(R.string.text_plugin_package_cache_empty)
+                ViewUtils.showToast(context, text, true)
+                refreshPackageCacheSummary()
+                return@launch
+            }
+            val content = buildString {
+                append(app.getString(R.string.content_plugin_package_cache_clear, Formatter.formatFileSize(app, usage.bytes)))
+                if (usage.keptBytes > 0L) append("\n\n").append(app.getString(R.string.text_plugin_package_cache_kept, kept))
+            }
+            MaterialDialog.Builder(context)
+                .title(R.string.text_plugin_package_cache)
+                .content(content)
+                .negativeText(R.string.dialog_button_cancel)
+                .negativeColorRes(R.color.dialog_button_default)
+                .positiveText(R.string.dialog_button_clear)
+                .positiveColorRes(R.color.dialog_button_caution)
+                .onPositive { _, _ -> clearPackageCache(app) }
+                .widgetThemeColor()
+                .showAdaptive()
+        }
+    }
+
+    private fun clearPackageCache(app: Context) {
+        lifecycleScope.launch {
+            val freed = withContext(Dispatchers.IO) {
+                PluginCenterCache.clearDownloads(PluginPackageStores.store(app)).also {
+                    PluginPackageStores.log("Plugin package store cleared from the settings page: $it B.")
+                }
+            }
+            // The rows follow what is left (T6). zh-CN: 列表行随剩余内容更新 (T6).
+            PluginDownloads.refresh(app)
+            ViewUtils.showToast(app, app.getString(R.string.text_plugin_package_cache_cleared, Formatter.formatFileSize(app, freed)))
+            if (isAdded) refreshPackageCacheSummary()
+        }
     }
 
     private fun refreshAutoMountSummary() {
@@ -239,5 +325,6 @@ class PluginCenterSettingsFragment : PreferenceFragmentCompat() {
     companion object {
         private const val KEY_PLUGIN_CENTER_AUTO_MOUNT_MANAGEMENT = "plugin_center_auto_mount_management"
         private const val KEY_PLUGIN_CENTER_HIDDEN_PLUGIN_MANAGEMENT = "plugin_center_hidden_plugin_management"
+        private const val KEY_PLUGIN_CENTER_PACKAGE_CACHE = "plugin_center_package_cache"
     }
 }

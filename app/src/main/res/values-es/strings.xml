@@ -78,6 +78,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">No se pudo localizar la biblioteca de colores para el color del tema</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">No se pudo obtener el registro de cambios correspondiente al idioma mostrado actualmente. Puedes intentarlo de nuevo más tarde.\n\nPor ahora se mostrarán temporalmente las notas de la versión en \"chino simplificado (zh-Hans)\".</string>
     <string name="content_github_feedback">Se lanzará una página web para informar de un problema.\nPuede ser necesaria una cuenta de GitHub.</string>
+    <string name="content_plugin_package_cache_clear">Eliminar los paquetes que conserva el centro de plugins (%1$s)? Se descargarán de nuevo cuando haga falta.</string>
     <string name="content_way_of_output_for_recorded_script">Seleccione una forma de salida para el script recortado</string>
     <string name="crash_feedback">Copiar el registro de depuración o salir directamente</string>
     <string name="current_available_abi_options">Lista actual de opciones de \"abi\" disponibles</string>
@@ -775,7 +776,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">La lista de ABI del plugin no tiene intersección con la lista de ABI del dispositivo actual.\n\nABI del plugin: %1$s\nABI del dispositivo: %2$s\n\n¿Continuar con la descarga de todos modos?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">La lista de ABI del plugin no tiene intersección con la lista de ABI del dispositivo actual.\n\nABI del plugin: %1$s\nABI del dispositivo: %2$s\n\n¿Continuar con la activación de todos modos?</string>
     <string name="prompt_plugin_hide_from_center">Después de ocultarlo, este plugin ya no aparecerá en la lista del Centro de plugins. Puedes gestionar todos los plugins ocultos en la \"Configuración global\" del Centro de plugins.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">La versión del plugin compatible con esta compilación de AutoJs6 es anterior a la instalada. Android no puede instalar una versión anterior sobre una aplicación existente.\n\nInstalada: %1$s\nCompatible: %2$s\n\nPrimero se descarga y verifica la versión compatible y después se desinstala el plugin. Cuando termine la desinstalación, el Centro de plugins instalará la versión compatible si está en pantalla. Se eliminarán los datos de la aplicación del plugin.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">La versión del plugin compatible con esta compilación de AutoJs6 es anterior a la instalada. Android no puede instalar una versión anterior sobre una aplicación existente.\n\nInstalada: %1$s\nCompatible: %2$s\n\nPrimero se descarga y verifica la versión compatible y después se desinstala el plugin. Cuando termine la desinstalación, el Centro de plugins instalará la versión compatible si está en pantalla. Esto se mantiene también tras reiniciar AutoJs6; cancelar la desinstalación pone fin a la reinstalación. Se eliminarán los datos de la aplicación del plugin.</string>
     <string name="prompt_plugin_mount_conflict_override">El destino \"%1$s\" ya existe (tipo: %2$s). Si continúas, se sobrescribirá este objeto. ¿Continuar?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">El destino \"%1$s\" ya está ocupado por el plugin \"%2$s\" (%3$s). Desactiva primero el montaje automático de ese plugin o cambia este destino de montaje.</string>
     <string name="prompt_plugin_native_page_alignment">Las bibliotecas nativas del complemento %1$s no están alineadas para páginas de 16 KB. El complemento puede fallar en este dispositivo. Actualícelo antes de usarlo. Continuar de todos modos?</string>
@@ -1109,6 +1110,8 @@
     <string name="summary_plugin_launcher_icon_hidden">Ocultar este plugin en el lanzador</string>
     <string name="summary_plugin_launcher_icon_shown">Permitir que este plugin aparezca en el lanzador</string>
     <string name="summary_plugin_no_launch_page">El plugin actual no tiene página de inicio</string>
+    <string name="summary_plugin_package_cache">%1$s en uso. Los paquetes sin usar durante 7 días se eliminan automáticamente; se conservan 2 GiB como máximo</string>
+    <string name="summary_plugin_prefetch_updates">En una red sin límite de datos, cuando ni la batería ni el almacenamiento están bajos, descargar las nuevas versiones de los plugins instalados tras la comprobación diaria de actualizaciones, para actualizar sin esperar</string>
     <string name="summary_plugin_settings_page_default">Abrir la página de configuración propia de este plugin</string>
     <string name="summary_plugin_settings_page_mcp_server">Puerto, acceso a la red, token, grupos de herramientas</string>
     <string name="summary_plugin_settings_page_terminal">Tamaño del texto, colores y fuente de la terminal, integración de Node.js, notificaciones de fin de comando</string>
@@ -2912,6 +2915,10 @@
     <string name="text_plugin_official">Oficial</string>
     <string name="text_plugin_online_source">Fuente de plugins en línea</string>
     <string name="text_plugin_open_settings_page">Abrir la configuración del plugin</string>
+    <string name="text_plugin_package_cache">Caché de paquetes</string>
+    <string name="text_plugin_package_cache_cleared">Paquetes eliminados, %1$s liberados</string>
+    <string name="text_plugin_package_cache_empty">No hay paquetes que eliminar</string>
+    <string name="text_plugin_package_cache_kept">Se conservan los paquetes que se están descargando, instalando o que esperan una reinstalación, y los usados en los últimos 5 minutos: %1$s</string>
     <string name="text_plugin_package_check_failed">La comprobación del paquete falló</string>
     <string name="text_plugin_package_check_install_not_started">No se inició la instalación.</string>
     <string name="text_plugin_package_problem_abi_mismatch">El paquete solo admite %1$s, mientras que este dispositivo admite %2$s.</string>
@@ -2925,6 +2932,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">El paquete de %1$s no está firmado con el certificado oficial. Aquí solo se pueden instalar plugins oficiales.</string>
     <string name="text_plugin_package_problem_version_downgrade">La versión del paquete (%1$d) es inferior a la versión instalada (%2$d). Android no permite instalar directamente una versión anterior.</string>
     <string name="text_plugin_package_problem_version_mismatch">El código de versión (versionCode) del paquete no coincide con el índice (se esperaba %1$d, se obtuvo %2$d).</string>
+    <string name="text_plugin_prefetch_updates">Descargar de antemano los paquetes de actualización</string>
     <string name="text_plugin_show_launcher_icon">Mostrar icono en el lanzador</string>
     <string name="text_plugin_show_official_plugins">Mostrar plugins oficiales instalables en línea</string>
     <string name="text_plugin_show_third_party_plugins">Mostrar plugins de terceros instalables en línea</string>

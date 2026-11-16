@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
+import org.autojs.autojs.core.plugin.center.update.PluginUpdatePrefetchWorker
 
 class PluginIndexSyncWorker(
     appContext: Context,
@@ -34,6 +35,9 @@ class PluginIndexSyncWorker(
             )
             PluginOnlineSettingsStore.markCheckedNow()
             Log.i(TAG, "Index sync succeeded.")
+            // The prefetch of update packages follows a successful sync (plugin-center P6.2, T13).
+            // zh-CN: 同步成功后进行更新包预下载 (plugin-center P6.2, T13).
+            if (PluginUpdatePrefetchWorker.isEnabled()) PluginUpdatePrefetchWorker.enqueue(applicationContext)
             Result.success()
         } catch (e: Exception) {
             Log.w(TAG, "Index sync failed: ${e.message}")

@@ -17,7 +17,8 @@ import org.autojs.autojs6.R
 /**
  * Plugin center (docs/settings/ROADMAP.md P2.6 / P3.1, appendix A.1 `plugin_center` and `plugin_enable_state`).
  *
- * - Settings page (P2.6): the online sources shown and the automatic update check.
+ * - Settings page (P2.6): the online sources shown, the automatic update check and the prefetch of update packages
+ *   (plugin-center P6.1).
  * - Named stores (P3.1, [NamedStores]): the filters, the sort memory of the three plugin lists (one file shared by
  *   `PluginSortStore`, `PluginSortStoreOfficial` and `PluginSortStoreThirdParty`), the hidden plugins and the launcher
  *   icon choices; the enable and suspension state per plugin is its own category `plugin_enable_state` (an import
@@ -30,8 +31,8 @@ import org.autojs.autojs6.R
  * keep their own fallbacks where the old code passed one (R2). Values the old code wrote as org.json text stay text
  * written by the same code ([PrefKey.storedText]).
  *
- * zh-CN: 插件中心 (ROADMAP P2.6 / P3.1, 附录 A.1 `plugin_center` 与 `plugin_enable_state`). 设置页 (P2.6): 显示的在线来源与自动检查
- * 更新. 命名存储 (P3.1): 筛选, 三个插件列表的排序记忆 (三个类共用一个文件), 隐藏的插件, 启动图标; 每个插件的启用与挂起状态单独
+ * zh-CN: 插件中心 (ROADMAP P2.6 / P3.1, 附录 A.1 `plugin_center` 与 `plugin_enable_state`). 设置页 (P2.6): 显示的在线来源, 自动检查
+ * 更新与预下载更新包 (plugin-center P6.1). 命名存储 (P3.1): 筛选, 三个插件列表的排序记忆 (三个类共用一个文件), 隐藏的插件, 启动图标; 每个插件的启用与挂起状态单独
  * 分类 `plugin_enable_state` (导入只写偏好, 唤醒 / 重绑由插件中心下次刷新处理, 附录 C Q11); 最近安装 / 卸载时间与临时置顶为状态.
  * 默认偏好 (P3.1): 自动挂载, 每个插件的 "检查更新" 开关 (设置, 附录 C Q13 c), 每个引擎的变体优先级. 名称不变 (R1); 以包名, 引擎或
  * 排序列命名的键为键族, 原先自带回退值的读取方保留其回退值 (R2); 原先以 org.json 文本写入的值仍由原代码读写文本.
@@ -56,6 +57,13 @@ object PluginCenterKeys : SettingsDomain {
     val PLUGIN_CENTER_AUTO_CHECK_UPDATES = SettingKey.Bool(
         R.string.key_plugin_center_auto_check_updates, PLUGIN_CENTER,
         boolResource(R.bool.pref_plugin_center_auto_check_updates, "pref_plugin_center_auto_check_updates"),
+    )
+
+    /** Settings page > Updates > Prefetch update packages, off by default (docs/plugin-center/ROADMAP.md P6.1, D9). */
+    @JvmField
+    val PLUGIN_CENTER_PREFETCH_UPDATES = SettingKey.Bool(
+        R.string.key_plugin_center_prefetch_updates, PLUGIN_CENTER,
+        boolResource(R.bool.pref_plugin_center_prefetch_updates, "pref_plugin_center_prefetch_updates"),
     )
 
     // --------------------------------------------------------------------- plugin_center_filter_state (P3.1)
@@ -316,7 +324,7 @@ object PluginCenterKeys : SettingsDomain {
     )
 
     override val keys: List<PrefKey<*>> = listOf(
-        PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS, PLUGIN_CENTER_AUTO_CHECK_UPDATES,
+        PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS, PLUGIN_CENTER_AUTO_CHECK_UPDATES, PLUGIN_CENTER_PREFETCH_UPDATES,
         FILTER_LEGACY_ORDINAL, FILTER_INSTALL_STATE, FILTER_ENABLED_STATE, FILTER_MECHANISM_STATE, FILTER_SOURCE_STATE, FILTER_UPDATABLE_ONLY,
     ) + SORT_ALL.keys + SORT_OFFICIAL.keys + SORT_THIRD_PARTY.keys + listOf(
         HIDDEN_PACKAGES, MOUNT_PACKAGES, JVM_SOURCE_EXACT_COMPONENT_JAVA, JVM_SOURCE_EXACT_COMPONENT_KOTLIN,

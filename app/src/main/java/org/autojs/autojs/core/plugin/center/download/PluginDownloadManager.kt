@@ -61,6 +61,9 @@ class PluginDownloadManager(
         fun entry(key: String): PluginPackageStore.EntryInfo?
 
         fun installedVersionCode(packageName: String): Long?
+
+        /** A user request joined a prefetch whose package is ready (T13). zh-CN: 用户请求并入了安装包已就绪的预下载 (T13). */
+        fun claimForUser(key: String) {}
     }
 
     /** A package that is ready to install, freshly fetched or checked again. zh-CN: 可以安装的安装包, 刚获取或刚重新校验. */
@@ -89,6 +92,9 @@ class PluginDownloadManager(
     private class Task(val request: PluginDownloadRequest) {
         val cancelFlag = AtomicBoolean(false)
         @Volatile var installWhenReady = request.installWhenReady
+
+        /** A user request joined this prefetch: [cancelPrefetch] leaves it alone (T13). zh-CN: 用户请求并入了本预下载: [cancelPrefetch] 不再结束它 (T13). */
+        @Volatile var userJoined = false
         var job: Job? = null
     }
 
@@ -113,6 +119,7 @@ class PluginDownloadManager(
         val running = tasks[packageName]
         if (running != null && running.request.key == request.key && !running.cancelFlag.get()) {
             if (request.installWhenReady) running.installWhenReady = true
+            if (request.origin == PluginPackageMeta.Origin.USER) running.userJoined = true
             log("Plugin download of $packageName joins the running one (${request.key.take(12)}).")
             return Enqueued.JOINED
         }
@@ -147,6 +154,30 @@ class PluginDownloadManager(
     }
 
     fun isRunning(packageName: String): Boolean = synchronized(lock) { tasks[packageName] != null }
+
+    /**
+     * Starts the prefetch of [request] (plugin-center P6.2, T13: origin [PluginPackageMeta.Origin.PREFETCH], no installation
+     * asked for), unless the package already has a download or an installation in hand: a prefetch never replaces or joins
+     * what the user started. False when skipped.
+     * zh-CN: 开始 [request] 的预下载 (plugin-center P6.2, T13: 来源为 [PluginPackageMeta.Origin.PREFETCH], 不要求安装), 除非该包已有进行中的下载或安装:
+     * 预下载从不替换或并入用户发起的任务. 跳过时返回 false.
+     */
+    fun enqueuePrefetch(request: PluginDownloadRequest): Boolean = synchronized(lock) {
+        require(request.origin == PluginPackageMeta.Origin.PREFETCH && !request.installWhenReady) { "Not a prefetch request: $request" }
+        if (tasks[request.packageName] != null || state(request.packageName).isActive) return false
+        enqueue(request) == Enqueued.STARTED
+    }
+
+    /**
+     * Leaves the prefetch of [packageName] for [key] (the prefetch task was stopped, T13), unless a user request joined it.
+     * The `.part` stays for the next download to resume. False when nothing was cancelled.
+     * zh-CN: 离开 [packageName] 键为 [key] 的预下载 (预下载任务被停止, T13), 除非有用户请求并入. `.part` 保留, 供下一次下载续传. 没有取消任何内容时返回 false.
+     */
+    fun cancelPrefetch(packageName: String, key: String): Boolean = synchronized(lock) {
+        val task = tasks[packageName] ?: return false
+        if (task.request.key != key || task.request.origin != PluginPackageMeta.Origin.PREFETCH || task.userJoined || task.installWhenReady) return false
+        cancel(packageName)
+    }
 
     /**
      * Ends a failure the user has seen (plugin-center P3.3): the state rests on what the store holds for its package (a
@@ -200,6 +231,7 @@ class PluginDownloadManager(
             updateIfCurrent(task) { restingState(request.target) }
             throw e
         } finally {
+            if (ready != null && task.userJoined && request.origin == PluginPackageMeta.Origin.PREFETCH) runCatching { store.claimForUser(request.key) }
             val handoff = ready?.takeIf { task.installWhenReady && !task.cancelFlag.get() }
             synchronized(lock) {
                 if (tasks[packageName] === task) {
@@ -251,7 +283,9 @@ class PluginDownloadManager(
             val packageName = meta.packageName ?: continue
             val versionCode = meta.versionCode
             val installedVersion = installed.getOrPut(packageName) { store.installedVersionCode(packageName) }
-            if (installedVersion != null && versionCode != null && installedVersion >= versionCode) continue
+            // A package below the installed version rests only while a reinstall plan holds it (P3.5, Q33 B).
+            // zh-CN: 低于已安装版本的安装包只在重装计划持有时保留状态 (P3.5, Q33 B).
+            if (installedVersion != null && versionCode != null && installedVersion >= versionCode && meta.reinstall == null) continue
             val target = PluginDownloadTarget(packageName, entry.key, versionCode, meta.sizeBytes, meta.url)
             val state = when {
                 entry.hasPackage -> PluginDownloadState.Downloaded(target, meta.lastInstallFailure)

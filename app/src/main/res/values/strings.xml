@@ -73,6 +73,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">Failed to locate the color library for the theme color</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">Failed to retrieve the changelog for the currently displayed language. You can try again later.\n\nFor now, the release notes for \"Simplified Chinese (zh-Hans)\" will be shown temporarily.</string>
     <string name="content_github_feedback">A web page will be launched to report an issue.\nAn account for GitHub may be needed.</string>
+    <string name="content_plugin_package_cache_clear">Delete the packages Plugin Center keeps (%1$s)? They are downloaded again when needed.</string>
     <string name="content_way_of_output_for_recorded_script">Select a way of output for recorded script</string>
     <string name="crash_feedback">Copy debugging log or exit directly</string>
     <string name="current_available_abi_options">Current available \"abi\" options</string>
@@ -770,7 +771,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue downloading anyway?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue enabling anyway?</string>
     <string name="prompt_plugin_hide_from_center">After hiding, this plugin will no longer appear in Plugin Center list. You can manage hidden plugins in Plugin Center global settings.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">The plugin version matched to this AutoJs6 build is lower than the installed version. Android cannot install a lower version over an existing app.\n\nInstalled: %1$s\nMatched: %2$s\n\nThe matched version is downloaded and checked first, then the plugin is uninstalled. Once the uninstallation is done, Plugin Center installs the matched version while it is shown. Plugin app data will be removed.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">The plugin version matched to this AutoJs6 build is lower than the installed version. Android cannot install a lower version over an existing app.\n\nInstalled: %1$s\nMatched: %2$s\n\nThe matched version is downloaded and checked first, then the plugin is uninstalled. Once the uninstallation is done, Plugin Center installs the matched version while it is shown. This also holds after AutoJs6 restarts; cancelling the uninstallation ends the reinstall. Plugin app data will be removed.</string>
     <string name="prompt_plugin_mount_conflict_override">Target \"%1$s\" already exists (type: %2$s). Continue to override it?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">Target \"%1$s\" is already occupied by plugin \"%2$s\" (%3$s). Disable that plugin\'s auto mount or change this mount target.</string>
     <string name="prompt_plugin_native_page_alignment">The native libraries in plugin %1$s are not aligned for 16 KB pages. This plugin may fail on this device. Upgrade the plugin before using it. Continue anyway?</string>
@@ -1104,6 +1105,8 @@
     <string name="summary_plugin_launcher_icon_hidden">Hide this plugin from the launcher</string>
     <string name="summary_plugin_launcher_icon_shown">Allow this plugin to appear in the launcher</string>
     <string name="summary_plugin_no_launch_page">No launch page for current plugin</string>
+    <string name="summary_plugin_package_cache">Uses %1$s. Packages unused for 7 days are deleted automatically; at most 2 GiB is kept</string>
+    <string name="summary_plugin_prefetch_updates">On an unmetered network, while neither the battery nor the storage is low, download new versions of installed plugins after the daily update check, so updating needs no waiting</string>
     <string name="summary_plugin_settings_page_default">Open the settings page provided by this plugin</string>
     <string name="summary_plugin_settings_page_mcp_server">Port, network access, token, tool groups</string>
     <string name="summary_plugin_settings_page_terminal">Text size, terminal colors and font, Node.js integration, command completion notifications</string>
@@ -2908,6 +2911,10 @@
     <string name="text_plugin_official">Official</string>
     <string name="text_plugin_online_source">Online plugin source</string>
     <string name="text_plugin_open_settings_page">Open plugin settings</string>
+    <string name="text_plugin_package_cache">Package cache</string>
+    <string name="text_plugin_package_cache_cleared">Packages deleted, %1$s freed</string>
+    <string name="text_plugin_package_cache_empty">No packages to delete</string>
+    <string name="text_plugin_package_cache_kept">Packages being downloaded, installed or held for a reinstall, and those used within the last 5 minutes, are kept: %1$s</string>
     <string name="text_plugin_package_check_failed">Package check failed</string>
     <string name="text_plugin_package_check_install_not_started">Installation was not started.</string>
     <string name="text_plugin_package_problem_abi_mismatch">The package supports only %1$s, while this device supports %2$s.</string>
@@ -2921,6 +2928,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">The package of %1$s is not signed with the official certificate. Only official plugins can be installed here.</string>
     <string name="text_plugin_package_problem_version_downgrade">The package version (%1$d) is lower than the installed version (%2$d). Android does not allow installing a downgrade directly.</string>
     <string name="text_plugin_package_problem_version_mismatch">The package versionCode does not match the index (expected %1$d, got %2$d).</string>
+    <string name="text_plugin_prefetch_updates">Prefetch update packages</string>
     <string name="text_plugin_show_launcher_icon">Show launcher icon</string>
     <string name="text_plugin_show_official_plugins">Show official online-installable plugins</string>
     <string name="text_plugin_show_third_party_plugins">Show third-party online-installable plugins</string>

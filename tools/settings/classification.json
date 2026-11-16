@@ -236,6 +236,7 @@
   "key_not_showing_main_activity": {"kind": "Excluded", "note": "inrt 运行配置 (打包时由 launchConfig 写入); 主应用只经脚本 API settings 读写, 无消费方 (附录 A.2, Q13 已拍板)"},
   "key_pc_server_address_history": {"kind": "State", "category": "other", "note": "地址历史 (Gson LinkedHashSet); P4.2 声明为 MiscStateKeys"},
   "key_plugin_center_auto_check_updates": {"kind": "Setting", "category": "plugin_center", "note": "开关"},
+  "key_plugin_center_prefetch_updates": {"kind": "Setting", "category": "plugin_center", "note": "开关 (预下载更新包, plugin-center P6.1)"},
   "key_plugin_center_last_online_check_ts": {"kind": "State", "category": "other", "note": "时间戳; P4.2 声明为 MiscStateKeys"},
   "key_plugin_center_show_official_plugins": {"kind": "Setting", "category": "plugin_center", "note": "开关"},
   "key_plugin_center_show_third_party_plugins": {"kind": "Setting", "category": "plugin_center", "note": "开关"},
@@ -497,6 +498,7 @@
   "hang_reports": {"kind": "Excluded", "note": "开发者选项动作条目 (无响应报告, feedback-680 P14.4)"},
   "plugin_center_hidden_plugin_management": {"kind": "Excluded", "note": "插件中心设置动作条目 (隐藏插件管理)"},
   "plugin_center_auto_mount_management": {"kind": "Excluded", "note": "插件中心设置动作条目 (自动挂载管理)"},
+  "plugin_center_package_cache": {"kind": "Excluded", "note": "插件中心设置动作条目 (安装包缓存的占用与清理, plugin-center P6.1)"},
   "agent_runtime_access": {"kind": "Excluded", "note": "插件中心设置动作条目 (Agent 运行时访问管理), 授权本身在同名命名存储, 不导出"}
  },
  "extraDefaults": {

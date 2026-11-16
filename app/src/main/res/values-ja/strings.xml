@@ -79,6 +79,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">テーマカラーのカラーパレットが見つかりません</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">現在表示している言語に対応する更新ログの取得に失敗しました. しばらくしてからもう一度お試しください. \n\n現在は一時的に \"簡体字中国語 (zh-Hans)\" のリリースノートを表示します.</string>
     <string name="content_github_feedback">問題を報告するためのウェブページが起動します.\nGitHub のアカウントが必要な場合があります</string>
+    <string name="content_plugin_package_cache_clear">プラグインセンターが保持しているパッケージ (%1$s) を削除しますか? 必要なときに再ダウンロードされます.</string>
     <string name="content_way_of_output_for_recorded_script">回収したスクリプトの出力方法を選択する</string>
     <string name="crash_feedback">デバッグログをコピーするか, 直接終了する</string>
     <string name="current_available_abi_options">現在利用可能な \"abi\" オプション一覧</string>
@@ -776,7 +777,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">プラグインの ABI リストと現在の端末の ABI リストに共通項目がありません.\n\nプラグイン ABI: %1$s\n端末 ABI: %2$s\n\nこのままダウンロードを続行しますか?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">プラグインの ABI リストと現在の端末の ABI リストに共通項目がありません.\n\nプラグイン ABI: %1$s\n端末 ABI: %2$s\n\nこのまま有効化を続行しますか?</string>
     <string name="prompt_plugin_hide_from_center">非表示にすると, このプラグインはプラグインセンターの一覧に表示されなくなります. 非表示のプラグインは, プラグインセンターの \"グローバル設定\" で管理できます.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">この AutoJs6 ビルドに対応するプラグインバージョンは, インストール済みバージョンより低いものです. Android では既存アプリに低いバージョンを上書きインストールできません.\n\nインストール済み: %1$s\n対応バージョン: %2$s\n\n先に対応バージョンをダウンロードして検証し, その後プラグインをアンインストールします. アンインストールが完了すると, プラグインセンターの表示中に対応バージョンが自動でインストールされます. プラグインのアプリデータは削除されます.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">この AutoJs6 ビルドに対応するプラグインバージョンは, インストール済みバージョンより低いものです. Android では既存アプリに低いバージョンを上書きインストールできません.\n\nインストール済み: %1$s\n対応バージョン: %2$s\n\n先に対応バージョンをダウンロードして検証し, その後プラグインをアンインストールします. アンインストールが完了すると, プラグインセンターの表示中に対応バージョンが自動でインストールされます. AutoJs6 を再起動した後も有効です. アンインストールをキャンセルすると, この再インストールは終了します. プラグインのアプリデータは削除されます.</string>
     <string name="prompt_plugin_mount_conflict_override">対象 \"%1$s\" は既に存在します (種類: %2$s). 続行するとこのオブジェクトは上書きされます. 続行しますか?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">対象 \"%1$s\" は既にプラグイン \"%2$s\" (%3$s) に使用されています. 先にそのプラグインの自動マウントを無効にするか, 現在のマウント対象を変更してください.</string>
     <string name="prompt_plugin_native_page_alignment">プラグイン %1$s のネイティブライブラリは 16 KB ページに対応していないため, このデバイスで動作しない可能性があります. 使用前にプラグインを更新してください. 続行しますか?</string>
@@ -1110,6 +1111,8 @@
     <string name="summary_plugin_launcher_icon_hidden">このプラグインをランチャーから非表示にする</string>
     <string name="summary_plugin_launcher_icon_shown">このプラグインをランチャーに表示する</string>
     <string name="summary_plugin_no_launch_page">現在のプラグインには起動ページがありません</string>
+    <string name="summary_plugin_package_cache">使用量 %1$s. 7 日間使われていないパッケージは自動で削除され, 合計は最大 2 GiB です</string>
+    <string name="summary_plugin_prefetch_updates">従量制でないネットワークで, 電池と空き容量が少なくないときに, 毎日の更新確認に合わせてインストール済みプラグインの新しいバージョンをダウンロードします. 更新時にダウンロードを待つ必要がありません</string>
     <string name="summary_plugin_settings_page_default">このプラグイン自身の設定ページを開きます</string>
     <string name="summary_plugin_settings_page_mcp_server">ポート, ネットワークアクセス, トークン, ツールグループ</string>
     <string name="summary_plugin_settings_page_terminal">文字サイズ, 端末の配色とフォント, Node.js 連携, コマンド完了の通知</string>
@@ -2913,6 +2916,10 @@
     <string name="text_plugin_official">公式</string>
     <string name="text_plugin_online_source">オンラインプラグインソース</string>
     <string name="text_plugin_open_settings_page">プラグインの設定ページを開く</string>
+    <string name="text_plugin_package_cache">パッケージキャッシュ</string>
+    <string name="text_plugin_package_cache_cleared">パッケージを削除しました (%1$s 解放)</string>
+    <string name="text_plugin_package_cache_empty">削除できるパッケージはありません</string>
+    <string name="text_plugin_package_cache_kept">ダウンロード中, インストール中, 再インストール待ちのパッケージと, 5 分以内に使われたパッケージは残します: %1$s</string>
     <string name="text_plugin_package_check_failed">パッケージの検査に失敗しました</string>
     <string name="text_plugin_package_check_install_not_started">インストールは開始されていません.</string>
     <string name="text_plugin_package_problem_abi_mismatch">このパッケージは %1$s のみに対応しています. このデバイスは %2$s に対応しています.</string>
@@ -2926,6 +2933,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">%1$s のパッケージは公式証明書で署名されていません. ここでは公式プラグインのみインストールできます.</string>
     <string name="text_plugin_package_problem_version_downgrade">パッケージのバージョン (%1$d) がインストール済みのバージョン (%2$d) より低いです. Android ではそのままダウングレードしてインストールすることはできません.</string>
     <string name="text_plugin_package_problem_version_mismatch">パッケージのバージョンコード (versionCode) がインデックスと一致しません (想定 %1$d, 実際 %2$d).</string>
+    <string name="text_plugin_prefetch_updates">更新パッケージを事前にダウンロード</string>
     <string name="text_plugin_show_launcher_icon">ランチャーアイコンを表示</string>
     <string name="text_plugin_show_official_plugins">公式のオンラインインストール可能プラグインを表示</string>
     <string name="text_plugin_show_third_party_plugins">サードパーティ製のオンラインインストール可能プラグインを表示</string>

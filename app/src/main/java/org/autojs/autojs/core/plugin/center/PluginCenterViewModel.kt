@@ -437,6 +437,27 @@ class PluginCenterViewModel : ViewModel() {
         }
     }
 
+    /**
+     * The list items from the cached index and the installed plugins the package manager declares (no plugin is bound),
+     * without touching the state of this model: for work outside the page, such as the prefetch of update packages
+     * (plugin-center P6.2). Hidden plugins are left out and updates follow the global update check, as on the page.
+     * zh-CN: 由缓存索引与 PackageManager 声明的已安装插件 (不绑定任何插件) 得到的列表条目, 不改变本模型的状态: 供页面之外的工作使用, 例如更新包预下载
+     * (plugin-center P6.2). 与页面一致, 排除隐藏的插件, 更新信息遵循全局的检查更新开关.
+     */
+    internal suspend fun snapshotItems(context: Context): List<PluginCenterItem> {
+        val app = context.applicationContext
+        val index = indexRepo.getCachedIndex(context = app, enabledSources = PluginOnlineSettingsStore.selectedSources())
+        val installed = installedRepo.discoverInstalledSnapshot(app)
+        return buildMergedItemsInBackground(
+            context = app,
+            indexEntries = index,
+            installed = installed,
+            legacyInstalled = emptyList(),
+            allowGlobalUpdateCheck = PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled(),
+            sourceScope = null,
+        )
+    }
+
     private fun PluginIndexSource.labelForMessage(context: Context): String = when (this) {
         PluginIndexSource.OFFICIAL -> context.getString(R.string.text_plugin_official)
         PluginIndexSource.THIRD_PARTY -> context.getString(R.string.text_plugin_third_party)

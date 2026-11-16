@@ -244,10 +244,22 @@ class MiscStateKeysTest : DomainKeysTestBase() {
     @Test
     fun pluginCenterSettingsPage() {
         // The settings page keys; the named stores of the plugin center follow (P3.1, PluginCenterStoresTest).
-        assertEquals(PluginCenterKeys.keys.take(3), listOf(PluginCenterKeys.PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PluginCenterKeys.PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS, PluginCenterKeys.PLUGIN_CENTER_AUTO_CHECK_UPDATES))
+        assertEquals(
+            PluginCenterKeys.keys.take(4),
+            listOf(
+                PluginCenterKeys.PLUGIN_CENTER_SHOW_OFFICIAL_PLUGINS, PluginCenterKeys.PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS,
+                PluginCenterKeys.PLUGIN_CENTER_AUTO_CHECK_UPDATES, PluginCenterKeys.PLUGIN_CENTER_PREFETCH_UPDATES,
+            ),
+        )
         assertTrue(PluginOnlineSettingsStore.isOfficialEnabled())
         assertTrue(PluginOnlineSettingsStore.isThirdPartyEnabled())
         assertTrue(PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled())
+        // Prefetch update packages: off by default, a setting of the plugin_center category (plugin-center P6.1, D9).
+        assertFalse(PluginCenterKeys.PLUGIN_CENTER_PREFETCH_UPDATES.get())
+        assertEquals("key_\$_plugin_center_prefetch_updates", PluginCenterKeys.PLUGIN_CENTER_PREFETCH_UPDATES.name)
+        assertEquals(SettingCategory.PLUGIN_CENTER, PluginCenterKeys.PLUGIN_CENTER_PREFETCH_UPDATES.category)
+        PluginCenterKeys.PLUGIN_CENTER_PREFETCH_UPDATES.set(true)
+        assertTrue(store.getBoolean(key("key_plugin_center_prefetch_updates"), false))
         PluginCenterKeys.PLUGIN_CENTER_SHOW_THIRD_PARTY_PLUGINS.set(false)
         assertFalse(PluginOnlineSettingsStore.isThirdPartyEnabled())
         assertFalse(store.getBoolean(key("key_plugin_center_show_third_party_plugins"), true))

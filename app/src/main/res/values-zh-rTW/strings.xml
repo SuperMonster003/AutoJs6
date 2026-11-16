@@ -75,6 +75,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">無法定位主題色所在顏色庫</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">獲取當前顯示語言對應的更新日誌失敗, 可稍後再次嘗試.\n\n目前將臨時顯示 \"簡體中文 (zh-Hans)\" 語言的發行說明.</string>
     <string name="content_github_feedback">即將跳轉到專案議題反饋 WEB 頁面.\n可能需要 GitHub 賬戶以完成問題反饋.</string>
+    <string name="content_plugin_package_cache_clear">刪除外掛中心保留的安裝包 (%1$s)? 需要時會重新下載.</string>
     <string name="content_way_of_output_for_recorded_script">選擇一個已錄製指令碼的輸出方式</string>
     <string name="crash_feedback">可複製除錯資訊到剪貼簿或直接退出應用</string>
     <string name="current_available_abi_options">當前可用的 \"abi\" 選項</string>
@@ -772,7 +773,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">外掛 ABI 列表與當前裝置 ABI 列表沒有交集.\n\n外掛 ABI: %1$s\n裝置 ABI: %2$s\n\n是否仍繼續下載?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">外掛 ABI 列表與當前裝置 ABI 列表沒有交集.\n\n外掛 ABI: %1$s\n裝置 ABI: %2$s\n\n是否仍繼續開啟?</string>
     <string name="prompt_plugin_hide_from_center">外掛隱藏後將不再出現在外掛中心列表中. 可在外掛中心 \"全域性設定\" 中管理所有隱藏外掛.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">與目前 AutoJs6 版本搭配的外掛版本低於已安裝版本. Android 不允許以較低版本覆蓋已安裝的應用程式.\n\n已安裝: %1$s\n搭配版本: %2$s\n\n將先下載並驗證搭配版本, 再解除安裝外掛. 解除安裝完成後, 外掛中心在顯示時自動安裝搭配版本. 外掛應用程式資料將被刪除.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">與目前 AutoJs6 版本搭配的外掛版本低於已安裝版本. Android 不允許以較低版本覆蓋已安裝的應用程式.\n\n已安裝: %1$s\n搭配版本: %2$s\n\n將先下載並驗證搭配版本, 再解除安裝外掛. 解除安裝完成後, 外掛中心在顯示時自動安裝搭配版本. AutoJs6 重新啟動後同樣有效; 取消解除安裝即結束本次重新安裝. 外掛應用程式資料將被刪除.</string>
     <string name="prompt_plugin_mount_conflict_override">目標 \"%1$s\" 已存在 (型別: %2$s). 繼續將覆蓋該物件, 是否繼續.</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">目標 \"%1$s\" 已被外掛 \"%2$s\" (%3$s) 佔用. 請先關閉該外掛的自動掛載, 或修改當前掛載目標.</string>
     <string name="prompt_plugin_native_page_alignment">外掛程式 %1$s 的原生函式庫未按 16 KB 頁面大小對齊, 可能無法在此裝置上執行. 請升級外掛程式後再使用. 是否仍要繼續?</string>
@@ -1106,6 +1107,8 @@
     <string name="summary_plugin_launcher_icon_hidden">在啟動器中隱藏此插件</string>
     <string name="summary_plugin_launcher_icon_shown">允許此插件顯示在啟動器中</string>
     <string name="summary_plugin_no_launch_page">當前外掛沒有啟動頁</string>
+    <string name="summary_plugin_package_cache">已佔用 %1$s. 超過 7 天未使用的安裝包自動刪除, 總量最多 2 GiB</string>
+    <string name="summary_plugin_prefetch_updates">在不計流量的網路上, 且電量與儲存空間都不低時, 隨每天的更新檢查下載已安裝外掛的新版本, 更新時無須等待下載</string>
     <string name="summary_plugin_settings_page_default">開啟此外掛本身的設定頁</string>
     <string name="summary_plugin_settings_page_mcp_server">連接埠, 網路存取, 權杖, 工具群組</string>
     <string name="summary_plugin_settings_page_terminal">文字大小, 終端機配色與字型, Node.js 整合, 指令完成通知</string>
@@ -2909,6 +2912,10 @@
     <string name="text_plugin_official">官方</string>
     <string name="text_plugin_online_source">線上外掛來源</string>
     <string name="text_plugin_open_settings_page">開啟外掛設定頁</string>
+    <string name="text_plugin_package_cache">安裝包快取</string>
+    <string name="text_plugin_package_cache_cleared">已刪除安裝包, 釋放 %1$s</string>
+    <string name="text_plugin_package_cache_empty">沒有可刪除的安裝包</string>
+    <string name="text_plugin_package_cache_kept">正在下載, 安裝或等待重新安裝的安裝包, 以及 5 分鐘內用過的安裝包將保留: %1$s</string>
     <string name="text_plugin_package_check_failed">安裝包檢查未通過</string>
     <string name="text_plugin_package_check_install_not_started">未開始安裝.</string>
     <string name="text_plugin_package_problem_abi_mismatch">安裝包只支援 %1$s, 本裝置支援 %2$s.</string>
@@ -2922,6 +2929,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">%1$s 的安裝包未使用官方憑證簽章. 此處只能安裝官方外掛.</string>
     <string name="text_plugin_package_problem_version_downgrade">安裝包的版本 (%1$d) 低於已安裝的版本 (%2$d), Android 不允許直接降級安裝.</string>
     <string name="text_plugin_package_problem_version_mismatch">安裝包的版本號 (versionCode) 與索引不符 (應為 %1$d, 實際 %2$d).</string>
+    <string name="text_plugin_prefetch_updates">預下載更新包</string>
     <string name="text_plugin_show_launcher_icon">顯示啟動器圖示</string>
     <string name="text_plugin_show_official_plugins">顯示官方可線上安裝外掛</string>
     <string name="text_plugin_show_third_party_plugins">顯示第三方可線上安裝外掛</string>

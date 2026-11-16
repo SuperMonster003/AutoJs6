@@ -21,6 +21,15 @@ Needs pc_device_check.py serve running for the same NAME=APK pairs, and point NA
                    as the matched release, so the row's update is a reinstall): tap the row's update, confirm "Reinstall"
                    twice; OLD downloads while NEW stays installed; only then the system asks to uninstall (pressed here);
                    once NEW is gone the stored OLD installs without a request
+  downgrade-restart NEW OLD
+                   Q33 B: as downgrade, but Plugin Center is left while OLD downloads, so the plan waits with OLD downloaded
+                   and kept in its meta.json; the host process ends (force-stop) and Plugin Center opens again: the row
+                   shows OLD as downloaded; NEW is uninstalled from outside (pm uninstall, as from the system settings)
+                   while the page is shown, and the stored OLD installs without a request
+  downgrade-cancel NEW OLD
+                   Q33 B: as downgrade, but the system uninstall dialog is cancelled: the plan ends (log line, no plan in
+                   meta.json), NEW stays, the row shows OLD as downloaded; "Reinstall" again asks for the uninstallation
+                   without a request (pressed here) and the stored OLD installs
   resume NAME      P3.3: after cancel: tap the button again: one GET asks for Range: bytes=N- and receives exactly the rest;
                    installed
   cleanup          removes the device directory
@@ -434,32 +443,66 @@ def point_downgrade(args, new, old, old_code, old_name):
     return item.get('title')
 
 
+class Downgrade:
+    """NEW installed, OLD offered as the matched release at /slow/OLD, Plugin Center open on the row (begin)."""
+
+    def __init__(self, args):
+        self.new, self.old = Target(args, args.names[0]), Target(args, args.names[1])
+        if self.new.package != self.old.package:
+            sys.exit('NEW and OLD are not the same plugin')
+        (self.new_code, _), (self.old_code, self.old_name) = version_of(self.new.apk), version_of(self.old.apk)
+        if self.old_code >= self.new_code:
+            sys.exit('OLD is not lower than NEW')
+        self.row = None
+
+    def begin(self, args, label):
+        p1.adb(args.serial, 'shell', 'pm', 'uninstall', self.new.package)
+        p1.adb(args.serial, 'install', str(self.new.apk), check=True)
+        for t in (self.new, self.old):
+            p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', '%s/%s' % (pc.STORE, t.sha))
+        self.new.title = point_downgrade(args, self.new, self.old, self.old_code, self.old_name)
+        p1.start_host(args.serial)
+        p1.adb(args.serial, 'logcat', '-c')
+        p1.run_js(args.serial, args.work, 'p3-open.js', OPEN_QUERY_JS.replace('%QUERY%', args.query or self.new.title))
+        self.row = wait_row(args, self.new.title, lambda r: r.get('update') is not None, 30, 'installed row with an update')
+        if self.row is None:
+            return False
+        shot(args, label + '-row')
+        return True
+
+    def confirm(self, args):
+        """Taps the row's update and confirms "Reinstall" twice (update dialog, compatibility prompt); the confirmations."""
+        tap(args, self.new.title, view='btn_update')
+        confirmations = 0
+        for _ in range(2):
+            if pc.wait_for(lambda: press_text(args.serial, 'reinstall'), 15, step=1.5):
+                confirmations += 1
+                time.sleep(1.5)
+        return confirmations
+
+
+def plan_of(args, sha):
+    """The reinstall plan in the meta.json of SHA in the store (Q33 B), None without one."""
+    raw = p1.run_as_read(args.serial, '%s/%s/meta.json' % (pc.STORE, sha))
+    try:
+        return json.loads(raw.decode('utf-8')).get('reinstall') if raw else None
+    except ValueError:
+        return None
+
+
+def has_package(args, sha):
+    out = p1.adb(args.serial, 'shell', 'run-as', HOST, 'ls', '%s/%s' % (pc.STORE, sha)).stdout.decode('utf-8', 'replace')
+    return 'package.apk' in out.split()
+
+
 def scenario_downgrade(args):
-    new, old = Target(args, args.names[0]), Target(args, args.names[1])
-    if new.package != old.package:
-        sys.exit('NEW and OLD are not the same plugin')
-    (new_code, _), (old_code, old_name) = version_of(new.apk), version_of(old.apk)
-    if old_code >= new_code:
-        sys.exit('OLD is not lower than NEW')
-    p1.adb(args.serial, 'shell', 'pm', 'uninstall', new.package)
-    p1.adb(args.serial, 'install', str(new.apk), check=True)
-    for t in (new, old):
-        p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', '%s/%s' % (pc.STORE, t.sha))
-    new.title = point_downgrade(args, new, old, old_code, old_name)
-    p1.start_host(args.serial)
-    p1.adb(args.serial, 'logcat', '-c')
-    p1.run_js(args.serial, args.work, 'p3-open.js', OPEN_QUERY_JS.replace('%QUERY%', args.query or new.title))
-    row = wait_row(args, new.title, lambda r: r.get('update') is not None, 30, 'installed row with an update')
-    if row is None:
+    d = Downgrade(args)
+    new, old, new_code, old_code = d.new, d.old, d.new_code, d.old_code
+    if not d.begin(args, 'downgrade'):
         return p1.report(False, 'P3.5 downgrade reinstall', 'no update on the installed row')
-    shot(args, 'downgrade-row')
+    row = d.row
     mark = pc.log_mark(args.work)
-    tap(args, new.title, view='btn_update')
-    confirmations = 0
-    for _ in range(2):
-        if pc.wait_for(lambda: press_text(args.serial, 'reinstall'), 15, step=1.5):
-            confirmations += 1
-            time.sleep(1.5)
+    confirmations = d.confirm(args)
     downloading_row = wait_row(args, new.title, lambda r: ' / ' in (r.get('status') or ''), 10, 'progress of the downgrade')
     still_installed = pc.installed_version(args.serial, new.package)
     uninstaller = pc.wait_for(lambda: uninstaller_on_top(args.serial), 120)
@@ -491,6 +534,101 @@ def scenario_downgrade(args):
         row.get('update'), confirmations, brief(downloading_row), still_installed, [(r['status'], r['sent']) for r in gets_before],
         (asked_at - gets_before[0]['end']) if gets_before else -1, bool(gone), hit.group(2) if hit else None, bool(installer),
         new_code, version, len(gets_after)))
+
+
+def install_stored(args, d, after_mark):
+    """After NEW left: the stored OLD is hit and installed through the system installer (pressed here)."""
+    hit = pc.wait_log(args.serial, r'hit %s \((\d+) B\) verified in (\d+) ms' % d.old.sha, 60)
+    installer = pc.wait_for(lambda: pc.installer_on_top(args.serial) and not uninstaller_on_top(args.serial), 60)
+    time.sleep(1.5)
+    if installer:
+        pc.press_install(args.serial, args.work)
+    version = pc.wait_for(lambda: pc.installed_version(args.serial, d.old.package) == d.old_code and d.old_code, 90)
+    time.sleep(1.5)
+    if pc.installer_on_top(args.serial):
+        p1.adb(args.serial, 'shell', 'input', 'keyevent', '4')
+    return hit, bool(installer), version, gets_since(args, after_mark)
+
+
+def scenario_downgrade_restart(args):
+    """Q33 B: the plan outlives the host process (meta.json) and installs once NEW is gone."""
+    d = Downgrade(args)
+    name = 'Q33 B downgrade plan after a process restart'
+    if not d.begin(args, 'restart'):
+        return p1.report(False, name, 'no update on the installed row')
+    mark = pc.log_mark(args.work)
+    confirmations = d.confirm(args)
+    downloading_row = wait_row(args, d.new.title, lambda r: ' / ' in (r.get('status') or ''), 10, 'progress of the downgrade')
+    # Leave while OLD downloads: no page is shown when it is ready, so the plan waits with OLD downloaded.
+    # zh-CN: OLD 下载期间离开: 就绪时没有显示中的页面, 计划带着已下载的 OLD 等待.
+    p1.adb(args.serial, 'shell', 'input', 'keyevent', '3')
+    stored = pc.wait_for(lambda: has_package(args, d.old.sha), 120)
+    waits = pc.wait_log(args.serial, r'Plugin reinstall of %s waits' % re.escape(d.new.package), 15)
+    plan = plan_of(args, d.old.sha)
+    no_dialog = not uninstaller_on_top(args.serial)
+    gets_before = gets_since(args, mark, d.old.name)
+    # The host process ends; Plugin Center opens again in a new process. zh-CN: 宿主进程结束; 插件中心在新进程中再次打开.
+    p1.stop_host(args.serial)
+    after_mark = pc.log_mark(args.work)
+    p1.start_host(args.serial)
+    p1.adb(args.serial, 'logcat', '-c')
+    p1.run_js(args.serial, args.work, 'p3-open.js', OPEN_QUERY_JS.replace('%QUERY%', args.query or d.new.title))
+    row_after = wait_row(args, d.new.title, lambda r: 'Downloaded' in (r.get('badge') or ''), 30, 'row with OLD downloaded after the restart')
+    restored = pc.wait_log(args.serial, r'Plugin reinstall of %s restored' % re.escape(d.new.package), 15)
+    shot(args, 'restart-row')
+    # NEW leaves from outside while the page is shown. zh-CN: 页面显示期间 NEW 在外部被卸载.
+    p1.adb(args.serial, 'shell', 'pm', 'uninstall', d.new.package)
+    gone = pc.wait_for(lambda: pc.installed_version(args.serial, d.new.package) is None, 30)
+    hit, installer, version, gets_after = install_stored(args, d, after_mark)
+    ok = (confirmations == 2 and bool(stored) and bool(waits) and bool(plan) and no_dialog and len(gets_before) == 1
+          and gets_before[0]['sent'] == d.old.size and row_after is not None and bool(restored) and bool(gone) and bool(hit)
+          and installer and version == d.old_code and not gets_after)
+    return p1.report(ok, name, (
+        'confirmations: %d; row while downloading: %s; OLD stored while away: %s, plan waits: %s, plan in meta.json: %s, '
+        'uninstall dialog: %s; GET before the restart: %s; after the restart: row %s, plan restored: %s; NEW uninstalled: %s; '
+        'stored package hit: %s ms; installer: %s; installed version %s -> %s; GET after the restart: %d') % (
+        confirmations, brief(downloading_row), bool(stored), bool(waits), plan, not no_dialog,
+        [(r['status'], r['sent']) for r in gets_before], brief(row_after), bool(restored), bool(gone), hit.group(2) if hit else None,
+        installer, d.new_code, version, len(gets_after)))
+
+
+def scenario_downgrade_cancel(args):
+    """Q33 B: an uninstall dialog that returns with NEW still installed ends the plan; "Reinstall" again needs no download."""
+    d = Downgrade(args)
+    name = 'Q33 B cancelled uninstallation ends the plan'
+    if not d.begin(args, 'cancel'):
+        return p1.report(False, name, 'no update on the installed row')
+    mark = pc.log_mark(args.work)
+    confirmations = d.confirm(args)
+    dialog = pc.wait_for(lambda: uninstaller_on_top(args.serial), 120)
+    time.sleep(1.5)
+    shot(args, 'cancel-uninstall')
+    cancelled = bool(dialog) and press_text(args.serial, 'cancel')
+    ended = pc.wait_log(args.serial, r'Plugin reinstall of %s ends: the uninstall dialog returned' % re.escape(d.new.package), 15)
+    still = pc.installed_version(args.serial, d.new.package)
+    plan_left = plan_of(args, d.old.sha)
+    row = wait_row(args, d.new.title, lambda r: 'Downloaded' in (r.get('badge') or ''), 15, 'row with OLD downloaded after the cancel')
+    shot(args, 'cancel-row')
+    gets_first = gets_since(args, mark, d.old.name)
+    # "Reinstall" again: the stored OLD is checked, the uninstallation asked for again and confirmed here.
+    # zh-CN: 再次 "重新安装": 只校验仓库中的 OLD, 再次请求卸载并在此确认.
+    after_mark = pc.log_mark(args.work)
+    p1.adb(args.serial, 'logcat', '-c')
+    again = d.confirm(args)
+    dialog_again = pc.wait_for(lambda: uninstaller_on_top(args.serial), 60)
+    time.sleep(1.5)
+    pressed = bool(dialog_again) and pc.press_install(args.serial, args.work)
+    gone = pc.wait_for(lambda: pc.installed_version(args.serial, d.new.package) is None, 30)
+    hit, installer, version, gets_after = install_stored(args, d, after_mark)
+    ok = (confirmations == 2 and cancelled and bool(ended) and still == d.new_code and plan_left is None and row is not None
+          and len(gets_first) == 1 and again == 2 and pressed and bool(gone) and bool(hit) and installer and version == d.old_code
+          and not gets_after)
+    return p1.report(ok, name, (
+        'confirmations: %d; uninstall dialog cancelled: %s; plan ended: %s; NEW still installed: %s; plan in meta.json afterwards: %s; '
+        'row: %s; GET: %s; reinstall again: %d confirmations, dialog confirmed: %s, NEW uninstalled: %s, stored package hit: %s ms, '
+        'installer: %s; installed version %s -> %s; GET after the cancel: %d') % (
+        confirmations, cancelled, bool(ended), still, plan_left, brief(row), [(r['status'], r['sent']) for r in gets_first], again,
+        pressed, bool(gone), hit.group(2) if hit else None, installer, d.new_code, version, len(gets_after)))
 
 
 def brief(row):
@@ -565,7 +703,8 @@ def main():
     parser.add_argument('--port', type=int, default=8766)
     parser.add_argument('--files', nargs='+', default=[], metavar='NAME=APK', help='the same NAME=APK pairs as serve')
     parser.add_argument('--query', help='the search text Plugin Center opens with (default: the first NAME, or "Libraries" for two)')
-    parser.add_argument('which', choices=['rotate', 'leave', 'two', 'cancel', 'resume', 'downgrade', 'cleanup'] + list(PHONE_STEPS))
+    parser.add_argument('which', choices=['rotate', 'leave', 'two', 'cancel', 'resume', 'downgrade', 'downgrade-restart', 'downgrade-cancel',
+                                          'cleanup'] + list(PHONE_STEPS))
     parser.add_argument('names', nargs='*', metavar='NAME')
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
@@ -578,7 +717,7 @@ def main():
     if not args.serial.startswith('emulator-'):
         sys.exit('the scenarios tap rows, the system installer and the back key: meant for a temporary AVD (emulator-*)')
     p1.adb(args.serial, 'shell', 'appops', 'set', HOST, 'REQUEST_INSTALL_PACKAGES', 'allow')
-    return 0 if globals()['scenario_' + args.which](args) else 1
+    return 0 if globals()['scenario_' + args.which.replace('-', '_')](args) else 1
 
 
 if __name__ == '__main__':

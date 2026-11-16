@@ -78,6 +78,7 @@
     <string name="content_failed_to_locate_library_for_theme_color">Не удалось найти цветовую библиотеку для темы</string>
     <string name="content_failed_to_retrieve_changelog_of_current_language_with_zh_hans_release_notes_fallback">Не удалось получить список изменений для текущего отображаемого языка. Попробуйте снова позже.\n\nПока что временно будут показаны примечания к выпуску на \"упрощённом китайском (zh-Hans)\".</string>
     <string name="content_github_feedback">Для сообщения о проблеме будет открыта веб-страница.\nМожет потребоваться учетная запись на GitHub.</string>
+    <string name="content_plugin_package_cache_clear">Удалить пакеты, сохранённые центром плагинов (%1$s)? При необходимости они будут загружены заново.</string>
     <string name="content_way_of_output_for_recorded_script">Выберите способ вывода для переработанных сценариев</string>
     <string name="crash_feedback">Скопируйте журнал отладки или выйдите напрямую</string>
     <string name="current_available_abi_options">Текущий доступный список параметров \"abi\"</string>
@@ -775,7 +776,7 @@
     <string name="prompt_plugin_abi_mismatch_before_download">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить загрузку?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить включение?</string>
     <string name="prompt_plugin_hide_from_center">После скрытия этот плагин больше не будет отображаться в списке Центра плагинов. Управлять всеми скрытыми плагинами можно в \"Глобальных настройках\" Центра плагинов.</string>
-    <string name="prompt_plugin_matched_version_requires_reinstall">Версия плагина, совместимая с этой сборкой AutoJs6, ниже установленной. Android не позволяет установить более низкую версию поверх существующего приложения.\n\nУстановлена: %1$s\nСовместимая: %2$s\n\nСначала совместимая версия будет скачана и проверена, затем плагин будет удалён. После удаления Центр плагинов установит совместимую версию, если он открыт. Данные приложения плагина будут удалены.</string>
+    <string name="prompt_plugin_matched_version_requires_reinstall">Версия плагина, совместимая с этой сборкой AutoJs6, ниже установленной. Android не позволяет установить более низкую версию поверх существующего приложения.\n\nУстановлена: %1$s\nСовместимая: %2$s\n\nСначала совместимая версия будет скачана и проверена, затем плагин будет удалён. После удаления Центр плагинов установит совместимую версию, если он открыт. Это сохраняется и после перезапуска AutoJs6; отмена удаления завершает переустановку. Данные приложения плагина будут удалены.</string>
     <string name="prompt_plugin_mount_conflict_override">Цель \"%1$s\" уже существует (тип: %2$s). При продолжении этот объект будет перезаписан. Продолжить?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">Цель \"%1$s\" уже занята плагином \"%2$s\" (%3$s). Сначала отключите автомонтирование этого плагина или измените текущую цель монтирования.</string>
     <string name="prompt_plugin_native_page_alignment">Нативные библиотеки плагина %1$s не выровнены для страниц 16 KB. Плагин может не работать на этом устройстве. Обновите его перед использованием. Все равно продолжить?</string>
@@ -1109,6 +1110,8 @@
     <string name="summary_plugin_launcher_icon_hidden">Скрыть плагин из лаунчера</string>
     <string name="summary_plugin_launcher_icon_shown">Разрешить отображение плагина в лаунчере</string>
     <string name="summary_plugin_no_launch_page">У текущего плагина нет страницы запуска</string>
+    <string name="summary_plugin_package_cache">Занято %1$s. Пакеты, не использовавшиеся 7 дней, удаляются автоматически; хранится не более 2 ГиБ</string>
+    <string name="summary_plugin_prefetch_updates">В безлимитной сети, когда ни заряд батареи, ни свободное место не на исходе, загружать новые версии установленных плагинов после ежедневной проверки обновлений, чтобы обновлять без ожидания</string>
     <string name="summary_plugin_settings_page_default">Открыть собственную страницу настроек этого плагина</string>
     <string name="summary_plugin_settings_page_mcp_server">Порт, доступ к сети, токен, группы инструментов</string>
     <string name="summary_plugin_settings_page_terminal">Размер текста, цвета и шрифт терминала, интеграция Node.js, уведомления о завершении команд</string>
@@ -2912,6 +2915,10 @@
     <string name="text_plugin_official">Официальный</string>
     <string name="text_plugin_online_source">Источник онлайн-плагинов</string>
     <string name="text_plugin_open_settings_page">Открыть настройки плагина</string>
+    <string name="text_plugin_package_cache">Кэш пакетов</string>
+    <string name="text_plugin_package_cache_cleared">Пакеты удалены, освобождено %1$s</string>
+    <string name="text_plugin_package_cache_empty">Нет пакетов для удаления</string>
+    <string name="text_plugin_package_cache_kept">Пакеты, которые загружаются, устанавливаются или ждут переустановки, а также использованные за последние 5 минут, сохраняются: %1$s</string>
     <string name="text_plugin_package_check_failed">Проверка пакета не пройдена</string>
     <string name="text_plugin_package_check_install_not_started">Установка не начата.</string>
     <string name="text_plugin_package_problem_abi_mismatch">Пакет поддерживает только %1$s, а это устройство поддерживает %2$s.</string>
@@ -2925,6 +2932,7 @@
     <string name="text_plugin_package_problem_unofficial_signer">Пакет %1$s не подписан официальным сертификатом. Здесь можно устанавливать только официальные плагины.</string>
     <string name="text_plugin_package_problem_version_downgrade">Версия пакета (%1$d) ниже установленной версии (%2$d). Android не позволяет напрямую установить более старую версию.</string>
     <string name="text_plugin_package_problem_version_mismatch">Код версии (versionCode) пакета не совпадает с индексом (ожидалось %1$d, получено %2$d).</string>
+    <string name="text_plugin_prefetch_updates">Заранее загружать пакеты обновлений</string>
     <string name="text_plugin_show_launcher_icon">Показывать значок в лаунчере</string>
     <string name="text_plugin_show_official_plugins">Показывать официальные онлайн-устанавливаемые плагины</string>
     <string name="text_plugin_show_third_party_plugins">Показывать сторонние онлайн-устанавливаемые плагины</string>
