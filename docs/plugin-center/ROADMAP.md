@@ -3,6 +3,7 @@
 - 立项: 2026-11-14, 立项会话 local_88f5d4a6-2f6e-4fd2-b7ab-fbd95b00da73
 - 看板: `D:/idea-projects/.claude/boards/plugin-center.md`; 调研笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/` (brief.md, research-01 / 02 / 03)
 - 目标版本: 6.8.1 (基线 `master@dc5c4010b0`, `VERSION_BUILD=6640`)
+- 完成: 2026-11-16, P1 - P7 共 36 / 36 条 (收口 pc-p7-closing); 待决 Q40 待维护者拍板 (A 已先行, 无改动); 提交均只在本地, 未推送清单见看板
 - 路径缩写: `J/` = `app/src/main/java/org/autojs/autojs/`, `C/` = `J/core/plugin/center/`
 
 核心目标一句话: 在插件中心装一个插件, 下载过的安装包不再重复下载 (校验后复用, 中断可续传), 下载不再锁住页面, 点一次 "安装" 就能装完; 更新可以一键全部完成, 也可以提前下载好; 85 个插件的列表能按用途筛选, 每一行只显示当前能用的操作.
@@ -175,11 +176,11 @@
 
 ### P7 收口 (批次 5, 依赖 P5 与 P6; 本文件唯一写者; 设备: Redmi 22120RN86C + 63751f63 (OPD2413) + API 24 AVD, 安装确认由维护者点)
 
-- [ ] P7.1 changelog 合并校对: 同一功能的多条合并为最终行为, 10 种语言一致, 运行 `.python/generate_markdown.py`.
-- [ ] P7.2 文档: 检查 `AutoJs6-Documentation` 与离线文档里介绍插件中心操作的页面, 有则按仓库语言集合同步并生成.
-- [ ] P7.3 真机全链路: 每台设备走 安装 (含取消后再装) / 中断续传 / 全部更新 / 分类筛选; API 24 AVD 上确认宿主能从 GitHub 下载安装包 (不能则登记, 不算本主题回归). 证据入库, 数字回填附录 B.
-- [ ] P7.4 性能与回归: `PluginCenterPresentationDeviceTest` 与 `PluginCenterActionPositionDeviceTest` 通过; 下载进行中滚动列表无整表刷新 (日志或计数证明).
-- [ ] P7.5 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单写入看板.
+- [x] P7.1 changelog 合并校对: 同一功能的多条合并为最终行为, 10 种语言一致, 运行 `.python/generate_markdown.py`. 完成于 `0635d217e`: 本主题的 v6.8.1 条目 (feature: 分类筛选, 全部更新, 预下载更新包, 安装包缓存; improvement: 下载重试与续传, 安装前检查, 安装包保留, 后台下载与行内进度, 行上按钮) 写入时已按最终行为合并, 只改两处: 安装包保留上限写为 2 GiB (原 2 GB, 与 "安装包缓存" 一行一致), 预下载一条补 "需要开启 "自动检查插件更新""; 10 种语言, `.python/check_translations.py --record-sync`, `generate_markdown.py` 与 `--check`, 标点检查通过. 开发者选项清理缓存一条属 settings 主题, 未动.
+- [x] P7.2 文档: 检查 `AutoJs6-Documentation` 与离线文档里介绍插件中心操作的页面, 有则按仓库语言集合同步并生成. 完成: 文档站只有 `api/upgradeTo68.md` 的 "插件安装失败怎么办" 一节介绍插件中心操作, 按最终行为改写 (下载失败的自动重试与续传, 列表行显示的失败原因, 版本低于已安装版本时的 "重新安装", 保留的安装包 7 天与 "安装包缓存"), `api/changelog.md` 与 `api/progress.md` 各记一笔, 文档站 changelog 10 种语言加一条并链接到该节; 文档站 `6e91db2` (内容与 changelog), `c9b4e78` (生成), `bd0c9c8` (versionCode 234), 离线文档 `50894fa` (同步, VERSION_BUILD 305), `--verify-offline` 通过. 没有 "全部更新", 分类筛选或插件中心设置项的专页, 未新增.
+- [x] P7.3 真机全链路: 每台设备走 安装 (含取消后再装) / 中断续传 / 全部更新 / 分类筛选; API 24 AVD 上确认宿主能从 GitHub 下载安装包 (不能则登记, 不算本主题回归). 证据入库, 数字回填附录 B. 完成于 `59bef1757`: Redmi 22120RN86C 与 OPD2413 (真实官方索引, 点按由维护者完成) 的分类筛选, 安装与取消安装器后再装 (命中 216 / 37 ms, 0 次下载), 飞行模式中断后续传 (停在 15998784 / 23661696 B, 日志 "(resumed)"), 全部更新 (只留本机没有的两个旧版官方插件, Redmi 经 3-Setup Installer 静默安装, OPD2413 经系统安装器; 已关闭的仍关闭) 全部 PASS; API 24 AVD 从 GitHub 下载 PASS (宿主自 6.7.1 Alpha2 起自带 ISRG Root X1, 无需登记); P6.3 遗留的 "全部更新" 0 请求断言在 API 33 AVD 上 PASS. OPD2413 上只含 32 位 ABI 的 Pytorch-AjPlugin 下载后被包检查拒绝是正确行为, 下载前提示与包检查的配合登记为 Q40. 证据 `evidence/P7.3-bek749scrwv4wo8h-6640-20261116.md`, `P7.3-63751f63-6640-20261116.md`, `P7.3-pc_p7_api24-6640-20261116.md`, `P7-pc_p7_api33-6640-20261116.md`; 数字见附录 B.
+- [x] P7.4 性能与回归: `PluginCenterPresentationDeviceTest` 与 `PluginCenterActionPositionDeviceTest` 通过; 下载进行中滚动列表无整表刷新 (日志或计数证明). 完成于 `59bef1757`: 单测 (`plugin.center.*` 与 `StaticReferenceGuardTest`) 73 类 404 例 0 失败; `PluginCenterPresentationDeviceTest` 6 例, `PluginCenterActionPositionDeviceTest` 4 例, `PluginCenterCategoryDeviceTest` 8 例 (1 例跳过) 通过; 下载中滚动 28 次, 宿主内计数适配器整表刷新 0 次, 行变更 0 次; `PluginWizardSelectionDeviceTest` 卡住在主题开工前的 `dc5c4010b0` 上同样复现, 记为既有问题 (附录 A), 不修. 证据 `evidence/P7-pc_p7_api33-6640-20261116.md`.
+- [x] P7.5 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单写入看板. 完成 (pc-p7-closing): 两台手机装回原宿主 (md5 与备份一致, 数据保留), 无障碍设置与测前相同, 本会话装的插件, 宿主缓存里的测试安装包与手机测试目录已删; 临时 AVD `pc_p7_api33` / `pc_p7_api24`, 隔离克隆与工作目录在会话结束时删除; 本主题宿主提交与文档类仓库提交均只在本地, 未推送清单写入看板 "子会话结果".
 
 ## 附录 A 待决事项与拍板结果
 
@@ -198,6 +199,9 @@
 - (pc-p5-update-all 新待决 Q34, Q35, 未用 Q36, Q37; pc-p6-prefetch 在看板登记的 Q38, Q39 由 P7 回填本附录; 新编号从 Q40 起.)
 - Q38 [已决 (2026-11-16 13:42, 维护者选 A 保持现状, 推荐项, 已实施于 `6e6f43cff`)] (pc-p6-prefetch, P6.2) 每天一次的后台索引同步从未被安排 (`PluginIndexSyncScheduler.schedulePeriodicSync` 自 6.7.0 Alpha12 起没有调用方, `PluginIndexSyncWorker` 实际不运行; "自动检查插件更新" 只在打开插件中心时按 1 小时间隔检查), 而 T13 要求预下载在索引同步成功后入队, 何时安排这个同步 | 选项: A (推荐, 已先行) 只在 "预下载更新包" 打开时安排每天的同步 (唯一任务 KEEP, 沿用同步任务原有约束), 关闭时取消同步与预下载; 同步成功后入队预下载. 不开预下载的用户没有新增后台请求 / B "自动检查插件更新" 打开 (默认开) 就安排每天的同步, 预下载开关只决定同步后是否入队 (所有用户每天多一次后台索引请求, 打开插件中心时的列表更新) / C 在 A 的基础上, 打开插件中心时前台刷新成功也入队预下载 (开关打开时更早拿到更新包) | 影响 P6.2 (`PluginUpdatePrefetchWorker.onSwitchChanged`, `PluginIndexSyncWorker`), 开关摘要 "随每天的更新检查" 的措辞 | 改选返工: B 约 30 分钟 (同步的安排挪到应用启动与自动检查开关, 改 switch 场景与开关摘要 11 种语言); C 约 30 分钟 (插件中心刷新成功处加一行入队, 补单测与设备断言)
 - Q39 [已决 (2026-11-16 13:42, 维护者选 A 保持现状, 推荐项, 已实施于 `6e6f43cff`)] (pc-p6-prefetch, Q33 B) 进程重启后恢复的降级重装计划 (Q33 B) 要不要自动弹出系统卸载框 | 选项: A (推荐, 已先行) 不自动弹: 行显示 "已下载" 与 "重新安装", 用户再点 "重新安装" 才弹卸载框 (不再下载); 重启前已弹出的卸载框照常收取结果, 插件已在别处卸载的随即装上配套版本 / B 打开插件中心时对恢复的计划自动弹出卸载框 (重启后用户未操作就出现系统对话框) | 影响 Q33 B 实施 (`PluginReinstallPlans.resume`) | 改选返工: B 约 1 小时 (resume 里对已恢复且未请求过卸载的计划调用 askToUninstall, 改 2 个单测与 downgrade-restart 场景)
+- Q40 [待决, A 已先行 (保持现状, 无改动)] (pc-p7-closing, P7.3 OPD2413) 下载前的 ABI 提示 (6.7.1 起, `prompt_plugin_abi_mismatch_before_download`) 允许 "继续下载", 而下载后的包检查 (`52b378ff0` feedback-680 P1 起, `PluginPackageVerifier` 的 `AbiMismatch`) 在安装包确实不含本机 ABI 时必然拒绝: OPD2413 (只有 arm64-v8a) 上 Pytorch-AjPlugin (索引声明 armeabi-v7a / x86) 选继续后下载完 73 MB 才被拒绝, 安装包删除 | 选项: A (推荐, 已先行) 保持现状: 索引声明的 ABI 可能不准, 以安装包实际内容为准, 提示已说明没有交集 / B 提示改写为 "安装包确实不含本机 ABI 时将无法安装", 仍可继续 (1 条文案 11 种语言) / C 索引 ABI 与本机没有交集时不提供继续, 只能取消 (索引声明有误时无法绕过) | 影响 下载前 ABI 提示 (非本主题条目, 本主题已完成的条目不受影响) | 改选返工: B 约 30 分钟, C 约 30 分钟 (提示改为只告知并补单测)
+- (P7.4 记录, 既有问题, 不修, 不设待决) `PluginWizardSelectionDeviceTest#manualSelectionShowsTransientCustomAndTheSamePresetCanBeReapplied` 卡在 `waitForIdleSync` (420 s 超时): 当前构建与主题开工前的 `dc5c4010b0` 上都复现, 卡住时 MainActivity 在前台持续出帧, 主线程等不到空闲; 证据 `evidence/P7-pc_p7_api33-6640-20261116.md`.
+- (pc-p7-closing 新待决 Q40; 新编号从 Q41 起.)
 
 ## 附录 B 设备与数字 (各阶段回填)
 
@@ -222,6 +226,11 @@
 | 全部更新 3 个旧版官方插件 | 临时 AVD `pc_p5_api33` (API 33 x86_64, 3 GB) | 6640 | 横幅 "3 plugins can be updated, 4.7 MB in total" 与菜单 "Update all (3)" 一致; 21 -> 58, 31 -> 32, 26 -> 40, 各 1 个 GET (1690628 / 2247364 / 786779 B); 关闭的 File Inspector 仍关闭; 之后无横幅, "Update all (0)" 不可用 | P5.4 |
 | 全部更新中途停止 | 临时 AVD `pc_p5_api33` (API 33 x86_64, 3 GB) | 6640 | 安装器出现 11.4 s 后停止: 汇总 "Updated: 0, Cancelled: 3"; 两个 "Downloaded" (包完整保留), Pinyin4j "Paused: 303 kB / 787 kB" (服务端发出 360448 / 786779 B 后中止); 都未安装, 横幅仍为 3 | P5.4 |
 | 全部更新真机走查 (真实官方索引, 点按由维护者完成) | 63751f63 OPD2413 (Android 15) | 6640 (走查后恢复 6641) | 横幅与菜单 21 / 21 (323 MB); 清单 21 行默认全勾, 8 个 "Off"; 留 2 个时 "Selected: 2, 3.9 MB in total"; 21 -> 58, 31 -> 32, 关闭的仍关闭; 之后 19 / 19 (319 MB) | P5.4 |
+| 下载中滚动列表 | 临时 AVD `pc_p7_api33` (API 33 x86_64, 3 GB) | 6640 | 列表 63 行, 32.9 s 内滚动 28 次, 进度环 29 个不同值; 适配器整表刷新 0 次, 行变更 / 增 / 删 / 移 0 次; 行附着 317 / 回收 263; 1 个 GET 786779 B | P7.4 |
+| 预下载的更新经 "全部更新" | 临时 AVD `pc_p7_api33` (API 33 x86_64, 3 GB) | 6640 | 横幅与菜单 1 (787 kB), 清单 "Pinyin4j 1.3.2 -> 1.4.0 Downloaded" 已勾; 命中 3 ms, 26 -> 40, "全部更新" 期间 0 个 GET | P6.3 / P7.3 |
+| API 24 从 GitHub 下载 | 临时 AVD `pc_p7_api24` (API 24 x86, 3 GB) | 6640 | Pinyin4j 786779 B 下载并校验; 取消安装器后再点命中 9 ms, 0 次下载, 装上 40 | P7.3 |
+| 真机全链路 (真实官方索引, 点按由维护者完成) | bek749scrwv4wo8h Redmi 22120RN86C (Android 13, MIUI 14) | 6640 (走查后恢复 6641) | 分类 "图像 14" -> 14 行, "全部 76" -> 76 行; Pytorch-AjPlugin 73049812 B: 飞行模式时停在 15998784 B, 自动重试 2 次后停下, 点重试续传 57051028 B; 取消安装器后再装命中 216 ms, 0 次下载; 全部更新 40 项留 2 项 (4.3 MB), 经 3-Setup Installer 静默安装, 21 -> 58, 76 -> 162 (仍关), 之后 38 | P7.3 |
+| 真机全链路 (真实官方索引, 点按由维护者完成) | 63751f63 OPD2413 (Android 15, ColorOS 15) | 6640 (走查后恢复 6641) | 分类 "Images 14" -> 14 行, "All 70" -> 70 行; Pytorch-AjPlugin: 飞行模式时停在 23661696 B, 续传完成后包检查 AbiMismatch 拒绝 (本机只有 arm64-v8a, Q40); Paddle OCR (PP-OCRv6 Small) 41800144 B 取消安装器后再装命中 37 ms, 0 次下载; 全部更新 21 项留 2 项 (4.3 MB), 系统安装器两次, 21 -> 58, 76 -> 162 (仍关), 之后 19 | P7.3 |
 
 ## 附录 C changelog 草稿 (v6.8.1, 简体中文; 各阶段写入时按 `AGENTS.md` 更新日志规范定稿并同时写全 10 种语言)
 
@@ -234,6 +243,7 @@
 - feature: 插件中心支持一次更新全部可更新的插件 (P5, 已写入: 列表上方横幅与插件中心菜单 "全部更新 (N)" 打开清单, 列出版本变化与大小; 可能不适用本机的单列且不勾选, 已关闭的勾选并标出, 更新后仍关闭; 中途可停止, 已下载的保留; 关闭了自动检查更新的与需要卸载后改装的不列入)
 - feature: 插件中心全局设置增加 "预下载更新包" 选项 (P6, 已写入)
 - feature: 插件中心全局设置显示安装包缓存占用并支持清理 (P6, 已写入)
+- (P7.1 合并校对, `0635d217e`: 以上各条写入时已按最终行为合并; 安装包保留上限写为 2 GiB, 预下载一条补 "需要开启 "自动检查插件更新"", 10 种语言一致.)
 
 ## 附录 D 文件地图 (计划, 阶段完成后回填实际路径)
 
@@ -246,3 +256,4 @@
 - P3 实际 (`46e78d9a6`): 新增 `C/PluginCenterRowDownloadPolicy.kt`, `C/PluginCenterRowDownloads.kt`, `C/download/PluginReinstallPlans.kt`, `res/layout/plugin_center_item_download_ring.xml`, `res/layout/plugin_center_item_download_status.xml`; 改动 `res/layout/plugin_center_recycler_view_item.xml`, `res/values/dimens.xml`, `C/PluginCenterItemViewHolder.kt`, `C/PluginCenterItemAdapter.kt`, `C/PluginCenterItemViewPreloader.kt`, `C/PluginCenterFragment.kt`, `C/PluginInfoDialogManager.kt`, `C/PluginInstallCompatibilityPrompt.kt`, `C/PluginInstaller.kt`, `C/download/PluginDownloadManager.kt`, `C/download/PluginDownloads.kt`, `C/download/PluginInstallCoordinator.kt` (注释), 11 个 values 目录的 strings.xml; 单测 `PluginCenterRowDownloadPolicyTest`, `PluginReinstallPlansTest`, `PluginDownloadManagerTest` (+2); 设备测试 `PluginCenterRowStateDeviceTest`, `PluginCenterPresentationDeviceTest#rowsShowOnlyTheActionsThatApply`; 工具 `tools/plugin-center/p3_rows_check.py`
 - P5 实际 (`ce173d636`, `114a55ed9`, `e2a4c19a4`, `e68ff7042`, `e0dcdd36f`): `C/update/` 下 `PluginUpdatableSet.kt`, `PluginUpdateAll.kt`, `PluginUpdateAllDialog.kt`, `PluginUpdateAllBanner.kt`, `PluginUpdateAllSelection.kt`; `C/batch/` 下 `PluginBatchInstaller.kt`, `PluginBatchMode.kt`, `PluginBatchProgress.kt`, `PluginBatchDownloads.kt`; 改动 `C/wizard/PluginInstallWizardInstaller.kt` (门面), `C/PluginCenterFragment.kt`, `C/PluginCenterActivity.kt`, `res/layout/fragment_plugin_center.xml`, `res/menu/menu_plugin_center.xml`, 新布局 `dialog_plugin_update_all.xml`, `plugin_update_all_item.xml`, `plugin_update_all_group.xml`, `plugin_center_update_all_banner.xml`, 11 个 values 目录的 strings.xml 与 plurals.xml; 单测 `PluginUpdatableSetTest`, `PluginUpdateAllSelectionTest`, `PluginBatchDownloadsTest`; 设备测试 `PluginCenterUpdateAllDeviceTest`; 工具 `tools/plugin-center/p5_update_all_check.py`
 - P6 实际 (`6e6f43cff`, 证据 `0ac3150f3`; 由 P7 回填): 新增 `C/update/PluginUpdatePrefetchWorker.kt` (含 `PluginUpdatePrefetchPlan`); 改动 `C/download/PluginPackageMeta.kt` (新增 `reinstall`), `C/download/PluginPackageStore.kt` (`setReinstallPlan`, `reinstallPlans`, `claimForUser`, 计划算使用中), `C/download/PluginPackageFetcher.kt`, `C/download/PluginDownloadManager.kt` (`enqueuePrefetch`, `cancelPrefetch`, `userJoined`), `C/download/PluginReinstallPlans.kt` (含 `AndroidReinstallUninstaller`), `C/download/PluginDownloads.kt`, `C/PluginIndexSyncWorker.kt`, `C/PluginCenterSettingsFragment.kt`, `C/PluginCenterViewModel.kt` (`snapshotItems`, 文件边界外), `J/core/pref/keys/PluginCenterKeys.kt`, `res/xml/fragment_plugin_center_preferences.xml`, 11 个 values 目录的 strings.xml, `res/values/bools.xml`, `res/values/strings_donottranslate.xml`, `tools/settings/classification.json`, `docs/settings/inventory.md` / `defaults.md`; 单测 `PluginUpdatePrefetchPlanTest`, `PluginPackageStoreTest`, `PluginPackageFetcherTest`, `PluginDownloadManagerTest`, `PluginReinstallPlansTest`, `SettingsDomainsTest`, `MiscStateKeysTest`; 工具 `tools/plugin-center/p6_prefetch_check.py`, `p3_rows_check.py` (downgrade-restart / downgrade-cancel)
+- P7 实际 (`2fd26ace0` 回填 P6, `0635d217e` changelog, `59bef1757` 工具与证据, 本文件的勾选另一提交; 文档站 `6e91db2` / `c9b4e78` / `bd0c9c8`, 离线文档 `50894fa`): `.changelog/lang_*.json` 10 种语言与生成的 README / CHANGELOG; 文档站 `api/upgradeTo68.md`, `api/changelog.md`, `api/progress.md`, `.changelog/lang_*.json`; 工具 `tools/plugin-center/p7_closing_check.py` (scroll / github, 真机只读的 store / watch / chips / rows), `p6_prefetch_check.py` (prefetch-all); 证据 `docs/plugin-center/evidence/P7-pc_p7_api33-6640-20261116.md`, `P7.3-pc_p7_api24-6640-20261116.md`, `P7.3-bek749scrwv4wo8h-6640-20261116.md`, `P7.3-63751f63-6640-20261116.md` 与截图
