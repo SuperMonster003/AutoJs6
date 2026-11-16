@@ -31,8 +31,25 @@ the package of APK at /ROUTE/NAME).
 
 Dialogs and the system installer are read with uiautomator and pressed with input tap or the back key: only on a temporary
 AVD (-s emulator-*). Each scenario prints PASS / FAIL with its key numbers and leaves screenshots in WORK.
+
+Steps for a walkthrough on a phone with the real official index (no taps, no uninstallation of plugins the phone had: the
+person holding the phone taps "Update all", the checklist and the installer):
+
+  phone-host backup | install --apk HOST.apk | restore
+                                    p1_device_check.py backup / install-host / restore-host (the host the phone had is
+                                    pulled into WORK and installed back afterwards, md5 compared)
+  phone-prepare OLD.apk [OLD.apk ...] [--off PACKAGE ...]
+                                    installs old versions of plugins the phone does not have (refuses a plugin that is
+                                    installed), opens Plugin Center and switches the plugins of --off off, the others on
+  phone-read [--label L] [--expect N]
+                                    reads the banner, the menu item and an open checklist from the views of the host (no
+                                    uiautomator), with a screenshot; --expect N: the banner and the menu item show N, the
+                                    banner is hidden and the item disabled at 0
+  phone-result                      versionCodes and switches of the plugins phone-prepare installed
+  phone-cleanup                     uninstalls exactly the plugins phone-prepare installed and removes the device directory
+
 zh-CN: plugin-center P5 ("全部更新", 插件安装向导的批量核心) 设备检查. 对话框与系统安装器经 uiautomator 读取, 用 input tap 或返回键点按: 仅用于会话自建的
-临时 AVD.
+临时 AVD. phone-* 为真机走查步骤: 不点按, 不卸载设备原有的插件, "全部更新", 清单与安装器由手持设备的人点按.
 """
 import argparse
 import importlib.util
@@ -513,6 +530,186 @@ def cmd_cleanup(args):
     return 0
 
 
+# ---- steps for a walkthrough on a phone ----
+# The host is started without a force-stop (that would clear its accessibility service) and everything is read from the
+# views of the host; the person holding the phone does every tap.
+# zh-CN: 真机走查的步骤: 启动宿主不用 force-stop (否则会清掉其无障碍服务), 一切经宿主的视图读取; 所有点按由手持设备的人完成.
+
+PHONE_STATE = 'phone-state.json'
+
+READ_JS = """
+var ctx = org.autojs.autojs.app.GlobalAppContext.get();
+var res = ctx.getResources(), pkg = ctx.getPackageName();
+function id(name) { return res.getIdentifier(name, 'id', pkg); }
+function text(v) { return v == null ? null : String(v.getText()); }
+var result = { page: false, banner: null, bannerShown: false, menu: null, menuEnabled: null, rows: [], total: null, note: null, positive: null };
+var a = runtime.app.getCurrentActivity();
+if (a != null && a.getClass().getName() == 'org.autojs.autojs.core.plugin.center.PluginCenterActivity') {
+    result.page = true;
+    var f = a.getClass().getDeclaredField('updateAllMenuItem');
+    f.setAccessible(true);
+    var item = f.get(a);
+    if (item != null) { result.menu = String(item.getTitle()); result.menuEnabled = item.isEnabled() == true; }
+}
+var views = android.view.inspector.WindowInspector.getGlobalWindowViews();
+for (var i = 0; i < views.size(); i++) {
+    var root = views.get(i);
+    if (!root.isShown()) continue;
+    var banner = root.findViewById(id('plugin_center_update_all_banner_text'));
+    if (banner != null) { result.banner = text(banner); result.bannerShown = banner.isShown() == true; }
+    var rows = root.findViewById(id('plugin_update_all_rows'));
+    if (rows != null) {
+        for (var j = 0; j < rows.getChildCount(); j++) {
+            var r = rows.getChildAt(j);
+            var title = r.findViewById(id('plugin_update_all_item_title'));
+            if (title == null) { result.rows.push({ group: true, shown: r.isShown() == true }); continue; }
+            var box = r.findViewById(id('plugin_update_all_item_checkbox'));
+            result.rows.push({ title: text(title), versions: text(r.findViewById(id('plugin_update_all_item_versions'))),
+                size: text(r.findViewById(id('plugin_update_all_item_size'))), ticked: box != null && box.isChecked() == true,
+                shown: r.isShown() == true });
+        }
+        result.total = text(root.findViewById(id('plugin_update_all_total')));
+        var note = root.findViewById(id('plugin_update_all_note'));
+        result.note = note != null && note.isShown() ? text(note) : null;
+        var positive = root.findViewById(id('md_buttonDefaultPositive'));
+        if (positive != null) result.positive = text(positive) + (positive.isEnabled() ? '' : ' (disabled)');
+    }
+}
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(JSON.stringify(result)).getBytes('UTF-8'));
+out.close();
+"""
+
+
+def phone_state(args):
+    path = args.work / PHONE_STATE
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'installed': {}}
+
+
+def save_phone_state(args, state):
+    (args.work / PHONE_STATE).write_text(json.dumps(state, indent=1), encoding='utf-8')
+
+
+def launch_host(serial):
+    """p1_device_check.start_host without its force-stop. zh-CN: 不带 force-stop 的 start_host."""
+    listing = p1.shell(serial, 'cmd package query-activities --brief -a android.intent.action.MAIN '
+                               '-c android.intent.category.LAUNCHER %s' % HOST)
+    activity = next(l.strip() for l in listing.splitlines() if l.strip().startswith(HOST + '/') and 'leakcanary' not in l)
+    p1.adb(serial, 'shell', 'am', 'start', '-n', activity, check=True)
+    time.sleep(4)
+
+
+def phone_open(args):
+    launch_host(args.serial)
+    p1.run_js(args.serial, args.work, 'p5-open.js', p1.OPEN_JS)
+    return pc.wait_for(lambda: 'PluginCenterActivity' in p1.top_activity(args.serial), 30)
+
+
+CLOSE_JS = """
+var a = runtime.app.getCurrentActivity();
+var closed = a != null && a.getClass().getName() == 'org.autojs.autojs.core.plugin.center.PluginCenterActivity';
+if (closed) a.finish();
+var out = new java.io.FileOutputStream('%OUT%');
+out.write(new java.lang.String(closed ? 'closed' : 'none').getBytes('UTF-8'));
+out.close();
+"""
+
+
+def phone_reopen(args):
+    """Finishes Plugin Center and opens it again, so the list reads switches a script changed. zh-CN: 关闭并重新打开插件中心, 让列表读到脚本改过的开关."""
+    run_js_result(args, 'p5-close', CLOSE_JS)
+    time.sleep(2)
+    return phone_open(args)
+
+
+def first_number(text, pattern=r'\d+'):
+    m = re.findall(pattern, text or '')
+    return int(m[0]) if m else None
+
+
+def cmd_phone_host(args):
+    if args.action == 'backup':
+        return p1.cmd_backup(args)
+    if args.action == 'install':
+        if args.apk is None:
+            sys.exit('phone-host install needs --apk')
+        if not (args.work / 'host-backup.json').exists():
+            sys.exit('run phone-host backup first')
+        return p1.cmd_install_host(args)
+    return p1.cmd_restore_host(args)
+
+
+def cmd_phone_prepare(args):
+    state = phone_state(args)
+    packages = [pc.package_of(apk) for apk in args.apks]
+    for apk, package in zip(args.apks, packages):
+        if package in state['installed']:
+            continue
+        if pc.installed_version(args.serial, package) is not None:
+            sys.exit('%s is installed on the phone: this step only installs plugins the phone does not have' % package)
+        result = p1.adb(args.serial, 'install', str(apk), timeout=300)
+        version = pc.installed_version(args.serial, package)
+        print('install %s: %s, versionCode %s' % (apk.name, (result.stdout + result.stderr).decode('utf-8', 'replace').strip().splitlines()[-1:], version))
+        if version is None:
+            return 1
+        state['installed'][package] = version
+        save_phone_state(args, state)
+    # Plugin Center forgets an earlier "off" of plugins installed while it was closed: switch them only after it saw them.
+    # zh-CN: 插件中心会忘掉其关闭期间装入的插件此前的 "关闭": 在它看到这些插件之后再设置开关.
+    if not phone_open(args):
+        return p1.report(False, 'phone-prepare', 'Plugin Center did not open') and 0 or 1
+    time.sleep(args.settle)
+    done = run_js_result(args, 'p5-switch', SWITCH_JS.replace('%PACKAGES%', json.dumps(packages)).replace('%OFF%', json.dumps(args.off or [])))
+    states = enabled_states(args, packages)
+    # The open list keeps the switches it read; it shows the new ones once opened again.
+    # zh-CN: 已打开的列表保留它读到的开关; 重新打开后才显示新的开关.
+    reopened = phone_reopen(args)
+    return 0 if p1.report(done == 'done' and reopened and all(states.get(p) is (p not in (args.off or [])) for p in packages), 'phone-prepare',
+                          'installed %s, enabled %s' % (state['installed'], states)) else 1
+
+
+def cmd_phone_read(args):
+    out = run_js_result(args, 'p5-read', READ_JS)
+    if out is None:
+        return p1.report(False, 'phone-read', 'no result from the host') and 0 or 1
+    data = json.loads(out)
+    p1.shot(args.serial, args.work, 'phone-%s' % (args.label or int(time.time())))
+    banner = first_number(data['banner']) if data['bannerShown'] else 0
+    menu = first_number(data['menu'], r'\((\d+)\)')
+    print('page %s; banner %r (shown %s); menu item %r (enabled %s)' % (data['page'], data['banner'], data['bannerShown'], data['menu'], data['menuEnabled']))
+    for row in data['rows']:
+        print('  row %s' % ('(group, shown %s)' % row['shown'] if row.get('group') else
+                            '%s | %s | %s | ticked %s%s' % (row['title'], row['versions'], row['size'], row['ticked'], '' if row['shown'] else ' (folded)')))
+    if data['rows']:
+        print('  total %r, note %r, positive %r' % (data['total'], data['note'], data['positive']))
+    if args.expect is None:
+        return 0
+    ok = data['page'] and banner == args.expect and menu == args.expect and data['menuEnabled'] == (args.expect > 0)
+    return 0 if p1.report(ok, 'phone-read %s' % (args.label or ''), 'banner %s, menu item %s (enabled %s), expected %d' % (
+        banner, menu, data['menuEnabled'], args.expect)) else 1
+
+
+def cmd_phone_result(args):
+    state = phone_state(args)
+    versions = {p: pc.installed_version(args.serial, p) for p in state['installed']}
+    states = enabled_states(args, list(state['installed']))
+    print('before %s' % state['installed'])
+    print('now    %s, enabled %s' % (versions, states))
+    return 0
+
+
+def cmd_phone_cleanup(args):
+    state = phone_state(args)
+    for package in list(state['installed']):
+        result = p1.adb(args.serial, 'uninstall', package)
+        print('uninstall %s: %s' % (package, result.stdout.decode('utf-8', 'replace').strip()))
+        if pc.installed_version(args.serial, package) is None:
+            del state['installed'][package]
+    save_phone_state(args, state)
+    p1.adb(args.serial, 'shell', 'rm', '-rf', p1.DEVICE_DIR)
+    return 0 if not state['installed'] else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('-s', '--serial', required=True)
@@ -541,9 +738,21 @@ def main():
             p.add_argument('--slow', action='append', required=True, metavar='NAME',
                            help='a NAME pointed at /slow/: the first and the last in title order')
     sub.add_parser('cleanup')
+    p = sub.add_parser('phone-host')
+    p.add_argument('action', choices=['backup', 'install', 'restore'])
+    p.add_argument('--apk', type=pathlib.Path)
+    p = sub.add_parser('phone-prepare')
+    p.add_argument('apks', nargs='+', type=pathlib.Path, metavar='OLD.apk')
+    p.add_argument('--off', action='append', metavar='PACKAGE')
+    p.add_argument('--settle', type=float, default=10.0, help='seconds Plugin Center gets to take in the installations')
+    p = sub.add_parser('phone-read')
+    p.add_argument('--label')
+    p.add_argument('--expect', type=int)
+    sub.add_parser('phone-result')
+    sub.add_parser('phone-cleanup')
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    if args.command in ('cleanup', 'serve', 'point', 'install-old'):
+    if args.command in ('cleanup', 'serve', 'point', 'install-old') or args.command.startswith('phone-'):
         return globals()['cmd_' + args.command.replace('-', '_')](args)
     return cmd_scenario(args)
 
