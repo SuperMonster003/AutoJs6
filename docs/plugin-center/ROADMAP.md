@@ -4,6 +4,7 @@
 - 看板: `D:/idea-projects/.claude/boards/plugin-center.md`; 调研笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/` (brief.md, research-01 / 02 / 03)
 - 目标版本: 6.8.1 (基线 `master@dc5c4010b0`, `VERSION_BUILD=6640`)
 - 完成: 2026-11-16, P1 - P7 共 36 / 36 条 (收口 pc-p7-closing); Q40 已决 (2026-11-16 17:10, 维护者选 A 保持现状, 无改动), 没有遗留的待决; 提交均只在本地, 未推送清单见看板
+- 第二期: 2026-11-16 立项 (立项会话 local_46030312-3364-425b-94bf-623be54eb80f), 下载机制推广, 行重新设计, 多列, P8 - P14 共 36 条, 见第 6 节; 调研笔记 research-04 / 05 / 06 / 07, 选择题原文在笔记 brief.md "第二期" 各节; 目标版本仍为 6.8.1
 - 路径缩写: `J/` = `app/src/main/java/org/autojs/autojs/`, `C/` = `J/core/plugin/center/`
 
 核心目标一句话: 在插件中心装一个插件, 下载过的安装包不再重复下载 (校验后复用, 中断可续传), 下载不再锁住页面, 点一次 "安装" 就能装完; 更新可以一键全部完成, 也可以提前下载好; 85 个插件的列表能按用途筛选, 每一行只显示当前能用的操作.
@@ -182,6 +183,147 @@
 - [x] P7.4 性能与回归: `PluginCenterPresentationDeviceTest` 与 `PluginCenterActionPositionDeviceTest` 通过; 下载进行中滚动列表无整表刷新 (日志或计数证明). 完成于 `59bef1757`: 单测 (`plugin.center.*` 与 `StaticReferenceGuardTest`) 73 类 404 例 0 失败; `PluginCenterPresentationDeviceTest` 6 例, `PluginCenterActionPositionDeviceTest` 4 例, `PluginCenterCategoryDeviceTest` 8 例 (1 例跳过) 通过; 下载中滚动 28 次, 宿主内计数适配器整表刷新 0 次, 行变更 0 次; `PluginWizardSelectionDeviceTest` 卡住在主题开工前的 `dc5c4010b0` 上同样复现, 记为既有问题 (附录 A), 不修. 证据 `evidence/P7-pc_p7_api33-6640-20261116.md`.
 - [x] P7.5 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单写入看板. 完成 (pc-p7-closing): 两台手机装回原宿主 (md5 与备份一致, 数据保留), 无障碍设置与测前相同, 本会话装的插件, 宿主缓存里的测试安装包与手机测试目录已删; 临时 AVD `pc_p7_api33` / `pc_p7_api24`, 隔离克隆与工作目录在会话结束时删除; 本主题宿主提交与文档类仓库提交均只在本地, 未推送清单写入看板 "子会话结果".
 
+## 6. 第二期: 下载机制推广, 行重新设计, 多列 (2026-11-16 立项)
+
+第 1 - 5 节与各附录继续有效, 本节的编号接着排: 决策 D16 起, 派生决策 T18 起, 阶段 P8 起, 待决 Q49 起. 每条的验收同样包含第 5 节开头的四条; 改到插件仓库的条目另按该仓库的检查 (单测, `prepush_check.py`, changelog 的翻译与生成检查). 设备证据的文件名前缀用 P8 - P14.
+
+一句话: 插件中心的每一行右侧固定为 "主操作 + 更多" 两格, 不再有单独的操作行, 进度环完整显示, 宽屏上可以多列; 插件中心的取包器与安装包仓库抽成共用库, 宿主的应用更新, 代码生成模型, Ace 字体以及三个官方插件的下载都改用它.
+
+### 6.1 需求 (维护者 2026-11-16; 原话与三轮选择题在笔记 brief.md "第二期" 各节)
+
+- R1 把插件中心的下载机制用到 AutoJs6 的其他下载功能.
+- R2 改版后的行内按钮过大, 圆圈进度图标显示不全, 部分超出范围.
+- R3 重新设计行内按钮: 不单独占一行, 并解决不同插件可用按钮数量不同的问题.
+- R4 插件中心像文件管理器那样支持多列显示.
+- R5 主页 "插件" 标签页点 FAB 弹出的菜单里, "插件中心" 选项的图标非常小 (选择题中追加).
+
+### 6.2 现状与证据 (细节与行号见 research-04 / 05 / 06 / 07)
+
+- 宿主另有三处独立下载, 都没有断点续传: 应用更新 (`J/network/UpdateChecker.java` -> `J/network/download/DownloadManager.java`: 不可关闭的模态框, 不发 Range, 不校验哈希, 失败即删, 存到 `/sdcard/Download`); 代码生成模型 (`J/core/accessibility/codegen/store/ModelDownloader.kt`) 与 Ace 字体 (`J/ui/edit/editor/ace/font/FontDownloader.kt`) 各有下载器, 有 SHA-256 与多镜像, 每个镜像从 0 开始写. `J/ui/common/ScriptOperations.java` 的 `download` / `temporarilyDownload` 没有调用方.
+- `C/download/` 的 `PluginPackageKey` / `Meta` / `Store` / `Fetcher` / `Retention` 五个文件没有 Android 依赖, 宿主依赖只有 `SettingsJson`; 取包器只支持单个 URL (没有多镜像). 在插件中心之外没有使用者.
+- 插件仓库里真正的文件下载只有三个: Ace Editor (字体, 与宿主的 `FontDownloader.kt` 几乎逐行相同), 3-Macaw Speech (`core/model/Downloader.kt`, 已有续传与校验), 3-Stone AI (`download/ModelDownload*`, 已有续传与校验). 插件以复制进各自 `libs/` 的宿主 release AAR 引用 `plugin-api/` 的模块 (Macaw 以 `locks/host-api-aars.lock` 锁定 SHA-256).
+- 进度环被裁切的根因: 环与下载按钮固定 44dp, 所在的 `FrameLayout` 高度跟随右侧两行 13sp 文字 (约 35dp), 上下各被切约 4.5dp; 与设备无关 (证据截图 `evidence/P3.2-not-installed-states-*.png`, `P3-63751f63-*-two-downloading.png`). 四种状态图标的大小不一 (16 - 36dp).
+- 已安装行的操作行 (卸载 / 更新 / 设置 / 详情) 有 2 - 4 个按钮, 位置随数量变化; 操作行与分隔线约占已安装行高的三分之一.
+- 文件管理器的多列: `J/ui/explorer/ExplorerColumnPolicy.kt` (自动: 列表宽 >= 600dp 时每 300dp 一列, 最多 4 列; 竖屏与横屏各一项设置, 自动或 1 - 4), `GridLayoutManager`, `ExplorerColumnsDialog`, `ExplorerKeys.EXPLORER_COLUMNS_PORTRAIT / _LANDSCAPE`. 插件中心列表是 `LinearLayoutManager`, 安装向导的列表也是.
+- FAB 菜单 (`J/ui/main/plugin/PluginFloatingActionMenu.java`) 的 "插件中心" 用 `ic_plugin_center_default` (108dp 的自适应图标前景, 图形只占画布约一半), 被 FAB 缩到 24dp 后图形只有约 12dp.
+
+### 6.3 固定决策 (2026-11-16 维护者拍板, 不再重新讨论)
+
+| 编号 | 决定 | 备注 |
+|---|---|---|
+| D16 | R1 的范围: 宿主的应用更新, 代码生成模型, Ace 编辑器字体; 插件仓库的 Ace Editor (字体), 3-Macaw Speech 与 3-Stone AI (模型). 不动: 脚本 API 的下载 (`http`, `web.download`, 邮件附件等), AutoJs4 Runtime 里的旧下载代码, 各插件的检查更新与小数据请求; "从 URL 安装插件" 第一期已接入 | 第一轮, 四项全选 (后两项非推荐, 维护者选了做全, 不要建议缩减) |
+| D17 | 行方案 A "固定两格": 每行右侧永远是 [主操作][更多]. 主操作 = 未安装: 下载按钮 (下载中为进度环, 点击取消; 已下载为安装); 已安装: 启用开关. "更多" 菜单 = 设置 (有设置页时) / 详情 / 卸载. 可更新时新版本号旁出现 "更新" 小按钮. 取消底部操作行与其分隔线 | 第一轮, 推荐项 |
+| D18 | R2 (进度环被裁切, 按钮过大) 并入行重新设计, 不单独出一版; 环完整可见写成设备断言 | 第一轮, 推荐项 |
+| D19 | 多列与文件管理器一致: 竖屏与横屏各一项设置, "自动" (默认) 或 1 - 4 列; 入口 = 插件中心设置页一行 + 列表溢出菜单一项; 独立页与主页插件标签共用同一组设置 | 第一轮, 推荐项 |
+| D20 | 应用更新: 进度框可以关闭 ("后台下载"), 关闭后在应用进程内继续; 下载完成时应用在前台就进入安装, 否则停在 "已下载", 各入口再点即安装 (0 次请求); 进程被结束则下次从断点续传. 不加前台服务与通知 (红线 4 对应用更新同样成立) | 第二轮 Q41, 推荐项 |
+| D21 | 应用更新的安装包进应用私有缓存的仓库 (独立根目录, 不占插件的 2 GiB 上限), 并在 "已下载" 状态与失败框里提供 "保存到 Download" (复制一份) | 第二轮 Q42, 非推荐项 (推荐是只放缓存), 不要建议改回 |
+| D22 | 插件侧: 取包器抽成共用库 (宿主 `plugin-api/` 下的新模块), 宿主与三个插件都改用同一份 | 第二轮 Q43, 非推荐项 (推荐是审计后各自补齐), 不要建议改回 |
+| D23 | 五项需求都留在 plugin-center 主题 (本文件, 同一个看板与调度会话), 都进 6.8.1 | 第二轮 Q44, 推荐项 |
+| D24 | 代码生成模型的下载界面不变 (可取消的模态进度框), 只换内核 | 第三轮 Q45, 推荐项 |
+| D25 | 安装向导的插件列表也支持多列, 用同一组列数设置; 分组标题占满整行 | 第三轮 Q46, 非推荐项 (推荐是不动), 不要建议改回 |
+| D26 | 共用库只给官方插件用: 以 AAR 进各插件的 `libs/`, 不发布到 Maven Central, 不背兼容承诺 | 第三轮 Q47, 推荐项 |
+| D27 | 三个插件做到发版并登记官方索引. 3-Macaw Speech 有常设推送授权; Ace Editor 与 3-Stone AI 推送前逐次向维护者确认 | 第三轮 Q48, 推荐项 |
+
+### 6.4 派生技术决策 (可在推翻点之前推翻; 推翻要登记到附录 A 并说明理由)
+
+| 编号 | 决定 | 推翻点 |
+|---|---|---|
+| T18 | 共用库 = 新模块 `plugin-api/download-kit` (Android library, 与其他 API 模块同样的构建约定; 核心类不用 Android 框架类; 依赖 kotlinx-coroutines-core; 元数据 JSON 用平台的 `org.json`, 单测加 `org.json` 测试依赖). 内容 = `C/download/` 里与插件无关的部分: 键, 元数据的通用字段, 已校验文件仓库, 可续传取包器, 保留规则的通用部分; 类名去掉 Plugin 前缀. 宿主 `C/download/` 的 `PluginPackage*` 改为建立在它之上的薄封装 (插件专有的 `packageName` / `versionCode` / `lastInstallFailure` / `reinstall` 与 INSTALLED / SUPERSEDED 规则留在宿主), 对外行为与第一期相同 | P10.1 |
+| T19 | 多镜像: 请求接受有序的 URL 列表; 一个 URL 的自动重试用尽, 或遇到不可重试的 HTTP 错误时换下一个; `.part` 在镜像之间保留并续传 (键是 SHA-256 时跨镜像不带 `If-Range`, 由最终 SHA-256 兜底, 不符则删除并整包重下一次且只一次); 进度不回退; 失败详情列出每个镜像的原因 | P10.2 |
+| T20 | 仓库分域: 根目录与保留规则由调用方给. 插件安装包仍是 `cacheDir/plugin_dl/` 与 D3 的规则; 应用更新用独立根目录 (装上的版本不低于包的版本, 或出现更新的版本即删; `.part` 3 天; 7 天没用过即删); 模型与字体只把仓库当暂存, 校验通过后交给各自的 `ModelStore` / `FontStore` 落库并删除暂存; 各插件用自己的目录 | P10.3 |
+| T21 | 应用更新的校验: 期望值来自 GitHub 资产的 `size` 与 `digest` (`sha256:`, 有则作为键与校验; 没有时以 URL 为键, 靠强 ETag 续传, 同第一期 Q1 A); 下载后自检: 包名 = 宿主包名, 签名证书 = 当前安装的宿主的证书, versionCode 高于当前; 不符即拒绝并删除, 失败详情写明原因 | P11.1 |
+| T22 | 应用更新的状态由进程级单例给出 (空闲 / 下载中 / 校验中 / 已下载 / 失败, 状态流); 进度框, 关于页, 主页提示条, 更新对话框都跟随它; "应用在前台" = 进程生命周期不低于 STARTED; 安装仍经 `PackageInstallRouter.install`; 失败用 feedback-680 的失败详情形式 (重试即续传, 用浏览器下载, 保存到 Download 仅在已有完整文件时) | P11.2 |
+| T23 | "保存到 Download": 从仓库复制到公共 Download 目录, 文件名用资产名; API 29 及以上经 MediaStore (不需要存储权限, 重名由系统加序号), 以下直接写文件 (没有权限时按现有方式申请) | P11.4 |
+| T24 | 模型与字体下载器保留各自的对外模型 (`ModelDownloadEvent` / `FontDownloadEvent`, 订阅与取消, 授权与提交校验, store), 只把内部 "逐镜像从 0 流式下载" 换成共用库的多镜像取包; 得到的文件仍经原有的 `installStaged` / `installVerifiedPart` 校验后落库 | P12.1 |
+| T25 | 行布局: 右侧两格相对整行垂直居中, 不再受文字高度限制; 主操作格的宽度取开关与下载按钮中较宽者并固定, "更多" 36dp; 进度环直径不超过 36dp 且完全落在父容器内; 下载 / 取消 / 安装 / 警告四种图标同为 24dp 视觉尺寸; "更新" 小按钮在新版本行末尾, 文字随状态为 更新 / 取消下载 / 安装 / 安装中 (降级为 重新安装), 触摸高度不小于 32dp; 点标题, 中间区域, 描述 = 详情, 图标的点按与长按行为不变; "更多" 的菜单项顺序 设置, 详情, 卸载; 未安装行的 "更多" 只有详情 (附录 A Q49) | P8.1 |
+| T26 | 列策略共用: 把 `ExplorerColumnPolicy` 里与文件无关的部分 (自动规则, 归一化, 横竖判定, 两个方向的列数) 与 `ExplorerColumnsDialog` 提成共用, 文件管理器保留与行模型相关的部分, 行为不变. 插件列表的每列最小宽度是独立常量 (初值 320dp, 附录 A Q50), 自动规则仍是宽度不小于 600dp 才分列, 最多 4 列 | P9.1 |
+| T27 | 多列下单元格顶对齐, 沿用细分隔线 (行间与列间), 不做卡片; 下载状态展开只影响所在的网格行; 进度更新仍不触发整表刷新 (红线 9) | P9.3 |
+| T28 | 列数设置键 `PLUGIN_CENTER_COLUMNS_PORTRAIT` / `_LANDSCAPE` (取值与默认同文件管理器), 按 settings 主题的登记方式加入 `PluginCenterKeys.kt`, `classification.json` 与 inventory; 对话框与文案尽量复用文件管理器已有的 | P9.2 |
+| T29 | 安装向导的列表用同一列策略与同一组设置, 按对话框内列表的实际宽度计算 (自动规则下窄对话框仍是单列), 分组标题占满整行 | P9.5 |
+| T30 | FAB 菜单新增 24dp 视口的插头图标 (图形占 18 - 20dp), 只在 `PluginFloatingActionMenu.ICONS` 换用; `ic_plugin_center_default` 的其他使用处不动; 同一菜单的 5 个图标视觉大小对齐 | P8.6 |
+| T31 | 插件接入: 共用库的 release AAR 由宿主 `:plugin-api:download-kit:assembleRelease` 产出, 复制进各插件的 `libs/` (有锁文件的登记 SHA-256); 没有协程依赖的插件 (Ace Editor) 自行声明; 插件不依赖宿主 6.8.1 的运行时改动, 可以先于宿主发版 | P13.1 |
+| T32 | 三个插件保留各自的对外行为 (Macaw `Downloader.fetch` 的签名与错误码, Stone AI 的状态机与协调器, Ace 的 `FontDownloadEvent`), 只把传输与暂存换成共用库; 旧格式未完成文件的处理见附录 A Q51 | P13.2 |
+
+### 6.5 红线补充 (第 4 节的 9 条继续有效)
+
+10. 第一期的行为不回退: P10 抽取后插件中心的全部单测与 P1.7 / P2.4 / P3.3 的设备场景口径不变.
+11. 不动脚本 API 的下载行为与 AutoJs4 Runtime 的旧下载代码 (D16).
+12. 插件仓库: 只提交自己的文件; 推送, 打 tag, 发布与索引登记按 D27 的授权进行, 没有授权的先停下来问.
+13. 应用更新安装包的自检 (包名, 签名证书, 版本) 不得省略; 调试用的更新源覆盖入口不得进入 release 构建.
+
+### 6.6 阶段任务
+
+批次划分 (批次号接第一期): 批次 6 = P8 与 P10 并行 (文件不重叠); 批次 7 = P9 (依赖 P8), P11 与 P12 (依赖 P10) 三张卡并行; 批次 8 = P13 的三张卡并行 (三个仓库; 依赖 P10, Ace Editor 另依赖 P12.2); 批次 9 = P14. 同一批里只有一张卡改本文件, 其余把结论写看板, 由下一批指定的卡回填勾选.
+
+### P8 行重新设计, 进度环与 FAB 图标 (批次 6, 与 P10 并行; 批次 6 里本文件的唯一写者; 设备: 临时 AVD + Redmi 22120RN86C 与 63751f63 走查, 点按由维护者完成)
+
+文件边界: `res/layout/plugin_center_recycler_view_item.xml`, `plugin_center_item_download_ring.xml`, `plugin_center_item_download_status.xml`, `res/values/dimens.xml`, 新的 "更多" 菜单资源, `C/PluginCenterItemViewHolder.kt`, `C/PluginCenterItemViewPreloader.kt`, `C/PluginCenterRowDownloadPolicy.kt` (需要时), `C/PluginCenterFragment.kt` (只接 "更多" 的回调), `J/ui/main/plugin/PluginFloatingActionMenu.java` 与新图标, 四个设备测试类, `tools/plugin-center/` 里按视图 id 找按钮的步骤. 不碰 `C/download/` (P10 的范围) 与列表的布局管理器 (P9).
+
+- [ ] P8.1 新行布局 (D17, T25): 取消操作行与分隔线, 右侧固定 [主操作][更多], 新版本行末尾的 "更新" 小按钮. 验收: 设备测试断言未安装 / 已安装无更新无设置 / 已安装可更新有设置三种行以及下载中各状态下, "更多" 的左右边界与主操作格的中心 x 在所有行相同, 且行内不再有 `ll_actions`; 三种行的行高回填附录 B (预期已安装行比第一期少约 44dp); Redmi (720 px 宽) 与 AVD 的截图入证据.
+- [ ] P8.2 进度环与图标尺寸 (D18, T25). 验收: 设备测试断言环显示时其可见矩形等于自身边界 (不被父容器裁切), 四种状态图标的绘制尺寸相同; 字体缩放 0.85 / 1.0 / 1.3 三档各一张截图.
+- [ ] P8.3 "更新" 小按钮与下载状态: 文字随状态变化 (更新 / 取消下载 / 安装 / 安装中 / 重新安装), 失败时为警告色并可点开失败详情, "已下载" 徽标保留. 验收: `PluginCenterRowStateDeviceTest` 改写后通过 (未安装行各状态, 更新按钮各状态, 回收的行丢弃旧状态, 滚动后不串行); `PluginCenterRowDownloadPolicyTest` 通过.
+- [ ] P8.4 "更多" 菜单 (T25): 设置 (有设置页时) / 详情 / 卸载, 各项触发原有回调; 无障碍描述含插件名; 未安装行按 Q49 的先行项只有详情. 验收: 设备测试断言三种行的菜单项集合与点按结果; TalkBack 焦点顺序为 标题区, 主操作, 更多.
+- [ ] P8.5 测试与工具同步: `PluginCenterActionPositionDeviceTest` 改为断言两格位置一致, `PluginCenterPresentationDeviceTest` 的冷启动与滚动口径不回退并按新行高重算预加载数量, `rowsShowOnlyTheActionsThatApply` 按新行改写, `tools/plugin-center/*.py` 的相关步骤更新. 验收: 插件中心的设备测试类全部通过; P7.4 的 "下载中滚动" 场景重跑, 整表刷新 0 次.
+- [ ] P8.6 FAB 菜单图标 (R5, T30). 验收: 截图里 5 个菜单图标的图形外接框高度相差不超过 2dp, 浅色与深色主题各一张; `ic_plugin_center_default` 的其他使用处截图无变化.
+- [ ] P8.7 changelog v6.8.1 (10 种语言): 把第一期 "行内按钮按状态显示" 一条改写为最终行为 (同一版本内不出现前后冲突的描述); FAB 图标过小若在已发布的 6.8.0 中存在则写一条 fix (用 `git blame` 与 v6.8.0 标签核对), 否则不写.
+
+### P9 多列显示 (批次 7, 依赖 P8; 不改本文件, 结论写看板, 勾选由 P14 回填; 设备: 临时 AVD (手机与平板两种尺寸) + 63751f63 平板横竖屏与 Redmi 走查)
+
+文件边界: 共用列策略的新文件与 `J/ui/explorer/ExplorerColumnPolicy.kt`, `ExplorerColumnsDialog.kt` (只做提取), `C/PluginCenterFragment.kt` (布局管理器, 分隔线, 列数更新), `C/PluginCenterItemViewPreloader.kt`, 行布局的窄宽度适配, `C/wizard/PluginInstallWizardDialog.kt` 与 `PluginInstallWizardAdapter.kt`, `J/core/pref/keys/PluginCenterKeys.kt`, 插件中心设置页与溢出菜单, settings 的登记文件.
+
+- [ ] P9.1 共用列策略 (T26): 提取后文件管理器行为不变. 验收: 文件管理器既有的列相关单测与设备测试原样通过; 共用策略的单测覆盖 自动 (599dp 为 1 列, 600dp 起按最小列宽取整, 上限 4), 固定 1 - 4, 越界值按自动, 横竖判定与软键盘可见时沿用之前的判定.
+- [ ] P9.2 设置键与入口 (D19, T28): 两个设置键, 插件中心设置页一行 (副标题显示两个方向的实际列数), 列表溢出菜单 "列数", 两处打开同一个对话框. 验收: settings 的 `inventory.py --check` 通过, `SettingsDomainsTest` 通过; 新文案 11 个目录齐全 (能复用的不新增); 设备测试断言改设置后列表立即按新列数排列.
+- [ ] P9.3 列表改为网格 (T27): 独立页与主页插件标签; 列数随宽度, 设置, 旋转, 分屏更新且不重新绑定; 行间与列间分隔线, 单元格顶对齐; 预加载数量按 "视口行数 x 列数"; "新安装" 置顶后的滚动定位正确. 验收: 设备测试在手机与平板两种窗口尺寸上断言 自动与固定 1 - 4 列的实际列数, 旋转后按另一方向的设置; 多列下下载一个插件, 整表刷新 0 次, 只有所在网格行的高度变化; `PluginCenterPresentationDeviceTest` 的冷启动口径在 1 列下不回退, 多列的数字回填附录 B.
+- [ ] P9.4 窄单元格适配与最小列宽 (Q50): 标题, 徽标, "更新" 小按钮, 两格在窄宽度下不重叠不截断控件. 验收: 300 / 320 / 360dp 三种列宽下中文与英文长标题各一张截图, 连同 Q50 的选择题提交维护者 (先按 320dp 实施); 阿拉伯语 (RTL) 多列截图一张.
+- [ ] P9.5 安装向导多列 (D25, T29). 验收: 平板尺寸上向导列表按设置分列, 分组标题占满整行, 勾选与预设功能不变; `PluginWizardSelectionDeviceTest` 中不受既有卡死影响的用例通过, 卡死的用例照附录 A 的记录处理 (不算本条目的失败).
+- [ ] P9.6 changelog v6.8.1 (10 种语言): 多列显示一条 (草稿见附录 C).
+
+### P10 共用下载库 (批次 6, 与 P8 并行; 不改本文件, 结论写看板, 勾选与 T18 - T20 的实际情况由 P11 回填; 设备: 临时 AVD)
+
+文件边界: 新模块 `plugin-api/download-kit/`, `settings.gradle.kts` 与 `app/build.gradle.kts` 的模块接入, `C/download/PluginPackage{Key,Meta,Store,Fetcher,Retention,Stores}.kt` 及其单测, `tools/plugin-center/`. 不改 `PluginDownloadManager` / `PluginInstallCoordinator` / `PluginDownloads` 的对外接口, 不碰行布局与 `PluginCenterFragment.kt`.
+
+- [ ] P10.1 抽取 (D22, T18). 验收: 插件中心单测与 `StaticReferenceGuardTest` 全部原样通过 (只允许改 import 与类名); 共用库自带的单测覆盖 仓库命中与损坏, 续传 (206 校验, 200 从头, 416), 同键合并与取消, 保留规则; `:plugin-api:download-kit:assembleRelease` 产出 AAR, 其中不引用 `org.autojs.autojs.*`; `:app:assembleAppDebug` 通过.
+- [ ] P10.2 多镜像 (T19). 验收: 单测用进程内 HTTP 服务覆盖 第一个镜像 404 即换第二个 / 第一个镜像中途断开且重试用尽后第二个镜像带 Range 续传且传输字节等于剩余部分 / 换镜像续传后哈希不符则整包重下一次且只一次 / 全部镜像失败时失败详情列出每个镜像 / 进度不回退.
+- [ ] P10.3 仓库分域 (T20): 根目录与保留规则参数化. 验收: 单测覆盖两个根目录互不影响 (清理, 上限, 统计); 插件安装包仓库的保留行为与第一期相同 (`PluginPackageRetentionTest` 原样通过).
+- [ ] P10.4 设备回归 (红线 10): `pc_device_check.py` 场景 a (再装 0 个 GET), b (续传字节等于剩余), c (改 1 字节检出), `p3_rows_check.py` 的 leave 与 resume 在临时 AVD 上 PASS. 证据入库.
+- [ ] P10.5 接入说明 `docs/plugin-center/download-kit.md`: 公开的类与用法 (单 URL, 多镜像, 仓库分域, 取消, 进度与失败详情), 插件接入步骤 (AAR 复制, 锁文件, 协程依赖), 与第一期类名的对照. 验收: P11 - P13 的卡片只读这份说明与代码即可接入 (由 P11 的子会话在结论里确认或列出缺的内容).
+
+### P11 应用更新改用共用库 (批次 7, 依赖 P10; 批次 7 里本文件的唯一写者, 回填 P10 的勾选; 设备: 临时 AVD API 33 与 API 24 或 28, 真机一台走查)
+
+文件边界: `J/network/` (`UpdateChecker.java`, `github/`, `entity/VersionInfo.kt`, 新的应用更新下载类), 关于页与主页提示条里与更新有关的接线, 更新对话框, `J/network/download/DownloadManager.java` 与 `J/network/api/DownloadApi.java` (删除), `J/ui/common/ScriptOperations.java` (只删两个死方法), 应用更新的单测与设备工具. 不碰代码生成模型, 字体与插件中心的行.
+
+- [ ] P11.1 资产摘要与期望值 (T21): 解析 GitHub 资产的 `digest`. 验收: 单测用保存在测试资源里的真实 API 响应 (含有 digest 与没有 digest 的各一份) 覆盖两条路径; 实测 AutoJs6 最新发布的响应并把结论写进附录 B.
+- [ ] P11.2 下载, 状态与自检 (D20, T20, T22): 进程级状态流, 独立根目录的仓库与保留规则, 下载后自检 (包名, 签名证书, 版本). 验收: 单测覆盖 状态迁移全路径 / 同一版本并发请求合并 / 自检三项各自拒绝并删包 / 装上后清理 / 出现更新的版本后旧包被删.
+- [ ] P11.3 界面 (D20): 进度框增加 "后台下载"; 关于页的检查更新, 主页提示条, 更新对话框在 "已下载" 时显示安装而不是下载; 下载完成时应用在前台即进入安装, 否则停在已下载; 失败详情 (重试即续传, 用浏览器下载). 新文案 11 个目录. 验收: 设备场景 (见 P11.6) PASS; 旋转屏幕后进度框重新挂上状态.
+- [ ] P11.4 保存到 Download (D21, T23). 验收: API 29 及以上与以下各一台 AVD 上保存成功, 保存的文件与仓库里的 SHA-256 相同; 重名时不覆盖已有文件.
+- [ ] P11.5 删除旧下载代码: `DownloadManager.java`, `DownloadApi.java`, `ScriptOperations` 的 `download` / `temporarilyDownload`, 以及只为它们服务的资源与测试; Retrofit 依赖保留 (更新说明仍用). 验收: 仓库内 grep 无残留引用; `:app:assembleAppDebug` 与相关单测通过.
+- [ ] P11.6 设备工具与证据 (红线 13): 仅 debug 构建可用的更新源覆盖入口, 指向 `tools/plugin-center` 的本机 HTTP 服务; 场景: 中断后续传 (传输字节等于剩余) / 关闭进度框后下载继续并在前台时进入安装 / 下完时不在前台则停在已下载, 再点 0 个 GET / 缓存文件改 1 字节被检出并重下 / 证书不同的包被拒绝. 验收: 五个场景 PASS, 证据入库; 单测或构建检查证明 release 构建不含覆盖入口.
+- [ ] P11.7 changelog v6.8.1 (10 种语言): 应用更新下载一条 (草稿见附录 C).
+
+### P12 代码生成模型与 Ace 字体改用共用库 (批次 7, 依赖 P10; 不改本文件, 结论写看板, 勾选由 P14 回填; 设备: 临时 AVD)
+
+文件边界: `J/core/accessibility/codegen/store/ModelDownloader.kt` 及其测试, `J/ui/edit/editor/ace/font/FontDownloader.kt` 及其测试, 必要时两者共用的 `FontDownloadSource` 抽象. 不改 `CodeGenModelsActivity`, 字体对话框, 编辑器与设置部署的界面逻辑 (D24).
+
+- [ ] P12.1 模型下载器换内核 (T24). 验收: 既有 `ModelDownloader` 单测通过; 新增单测覆盖 中断后只请求剩余字节 / 换镜像保留已下载部分 / 自动重试 / 取消后再下从断点继续 / 哈希不符拒绝落库; 模型页的安装, 更新, 切换逻辑不变 (既有测试通过).
+- [ ] P12.2 字体下载器换内核 (T24). 验收: 既有 `FontDownloader` 单测通过; 新增单测同 P12.1; 三个入口 (字体对话框含 "全部下载", 编辑器, 设置部署) 行为不变.
+- [ ] P12.3 设备场景: 本机 HTTP 服务作镜像 (用现有的目录注入点或 debug 入口), 模型与字体各走 中断续传 / 第一个镜像失败换第二个. 验收: PASS, 请求序列 (Range 与传输字节) 写入证据.
+- [ ] P12.4 changelog v6.8.1 (10 种语言): 模型与字体下载一条 (草稿见附录 C).
+
+### P13 三个插件改用共用库并发版 (批次 8, 三张卡并行, 各在自己的仓库; 依赖 P10, Ace Editor 另依赖 P12.2; 宿主文件不改, 结论写看板, 勾选由 P14 回填)
+
+每张卡的共同验收 (D27, T31, T32): 共用库 AAR 进 `libs/` (有锁文件的登记 SHA-256); 既有单测通过并新增续传与换镜像的用例; 设备上走通 中断续传 与 哈希不符被拒绝; changelog 10 种语言; 版本号按该仓库惯例加一; `prepush_check.py` 通过; 推送, tag, release 与官方索引登记完成 (授权见 D27), 发布的 versionCode 与索引提交 hash 写进看板.
+
+- [ ] P13.1 Ace Editor 插件的字体下载: 与 P12.2 保持同源 (两处的差异只在包名与导入).
+- [ ] P13.2 3-Macaw Speech 的模型下载: `Downloader` 内部改用共用库, `fetch` 的签名与错误码不变; 旧的未完成文件按 Q51 处理.
+- [ ] P13.3 3-Stone AI 的模型下载: 传输与暂存改用共用库, 状态机与协调器的对外行为不变; 旧的未完成文件按 Q51 处理; 设备验证用小模型或本机 HTTP 服务, 不要求下完 GB 级模型.
+
+### P14 收口 (批次 9, 依赖 P9, P11, P12, P13; 本文件唯一写者, 回填 P9, P12, P13 的勾选; 设备: Redmi 22120RN86C + 63751f63, 点按由维护者完成)
+
+- [ ] P14.1 changelog 合并校对: v6.8.1 中本主题的条目按最终行为合并, 10 种语言一致, 重新生成并通过检查.
+- [ ] P14.2 文档: 文档站与离线文档里介绍插件中心与应用更新的页面, changelog 同步 (按各仓库的语言集合), 生成并本地提交.
+- [ ] P14.3 回归与真机走查: 插件中心的全部设备测试类通过; 两台真机上走 新行与 "更多" 菜单 / 多列 (平板横竖屏, 手机固定 2 列) / FAB 菜单图标 / 应用更新的进度框与后台下载 (用 debug 覆盖入口) / 安装一个插件 (取消后再装 0 次下载). 证据入库.
+- [ ] P14.4 清理与交接: 临时 AVD 与设备上的测试文件清理; 未推送提交清单 (宿主, 文档类仓库, 三个插件的发布情况) 写入看板; 本文件头部写明第二期完成.
+
 ## 附录 A 待决事项与拍板结果
 
 编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
@@ -202,6 +344,10 @@
 - Q40 [已决 (2026-11-16 17:10, 维护者选 A 保持现状, 推荐项, 无改动)] (pc-p7-closing, P7.3 OPD2413) 下载前的 ABI 提示 (6.7.1 起, `prompt_plugin_abi_mismatch_before_download`) 允许 "继续下载", 而下载后的包检查 (`52b378ff0` feedback-680 P1 起, `PluginPackageVerifier` 的 `AbiMismatch`) 在安装包确实不含本机 ABI 时必然拒绝: OPD2413 (只有 arm64-v8a) 上 Pytorch-AjPlugin (索引声明 armeabi-v7a / x86) 选继续后下载完 73 MB 才被拒绝, 安装包删除 | 选项: A (推荐, 已先行) 保持现状: 索引声明的 ABI 可能不准, 以安装包实际内容为准, 提示已说明没有交集 / B 提示改写为 "安装包确实不含本机 ABI 时将无法安装", 仍可继续 (1 条文案 11 种语言) / C 索引 ABI 与本机没有交集时不提供继续, 只能取消 (索引声明有误时无法绕过) | 影响 下载前 ABI 提示 (非本主题条目, 本主题已完成的条目不受影响) | 改选返工: B 约 30 分钟, C 约 30 分钟 (提示改为只告知并补单测)
 - (P7.4 记录, 既有问题, 不修, 不设待决) `PluginWizardSelectionDeviceTest#manualSelectionShowsTransientCustomAndTheSamePresetCanBeReapplied` 卡在 `waitForIdleSync` (420 s 超时): 当前构建与主题开工前的 `dc5c4010b0` 上都复现, 卡住时 MainActivity 在前台持续出帧, 主线程等不到空闲; 证据 `evidence/P7-pc_p7_api33-6640-20261116.md`.
 - (pc-p7-closing 新待决 Q40, 已于 2026-11-16 拍板, 由调度会话写入; 新编号从 Q41 起.)
+- (第二期立项 2026-11-16: 三轮选择题的结果编为 D16 - D27, 见第 6.3 节. 第二, 三轮提问时用过的题号 Q41 - Q48 依次对应 D20 - D27, 都已拍板, 不作为待决; 新编号从 Q49 起.)
+- Q49 [需拍板, 不阻塞, P8 按推荐项先行] (第二期立项, T25) 未安装行的 "更多" 菜单只有 "详情" 一项时还要不要显示 | 选项: A (推荐) 仍显示 "更多", 每行都是两格, 位置一致 / B 未安装行不显示 "更多" (点标题或描述即详情), 右侧只有下载按钮 | 影响 P8.1, P8.4 | 改选返工: 约 30 分钟 (一处可见性与两个设备断言)
+- Q50 [需拍板, 不阻塞, P9 按推荐项先行, 由 P9.4 带截图提出] (第二期立项, T26) 插件列表自动分列时每列的最小宽度 | 选项: A (推荐初值) 320dp (1356dp 宽的平板横屏为 4 列) / B 300dp, 与文件管理器相同 / C 360dp (同一平板为 3 列) | 影响 P9.3, P9.4 | 改选返工: 改一个常量与两个断言, 约 15 分钟; 提问时附 300 / 320 / 360dp 三种列宽下的截图
+- Q51 [需拍板, 不阻塞, P13 按推荐项先行] (第二期立项, T32) 3-Macaw Speech 与 3-Stone AI 改用共用库后, 用户设备上旧格式的未完成文件 (`<sha256>.part` 等) 怎么处理 | 选项: A (推荐) 适配层识别旧的未完成文件并导入共用库的仓库继续续传 (Stone AI 的模型可达 GB 级, 重下代价大) / B 不迁移, 升级后清掉旧的未完成文件并重新下载 | 影响 P13.2, P13.3 | 改选返工: A 改 B 删适配代码约 30 分钟; B 改 A 每个插件约 2 小时
 
 ## 附录 B 设备与数字 (各阶段回填)
 
@@ -244,6 +390,13 @@
 - feature: 插件中心全局设置增加 "预下载更新包" 选项 (P6, 已写入)
 - feature: 插件中心全局设置显示安装包缓存占用并支持清理 (P6, 已写入)
 - (P7.1 合并校对, `0635d217e`: 以上各条写入时已按最终行为合并; 安装包保留上限写为 2 GiB, 预下载一条补 "需要开启 "自动检查插件更新"", 10 种语言一致.)
+- (以下为第二期的草稿, 写入时与上面的条目按最终行为合并.)
+- improvement: 插件中心列表每行右侧固定为主操作 (未安装时为下载, 已安装时为启用开关) 与 "更多" 菜单 (设置 / 详情 / 卸载), 可更新时在新版本号旁显示 "更新" (P8; 改写上面 "仅显示当前状态下可用的操作按钮" 一条, 不另加)
+- fix: 主页 "插件" 标签页浮动按钮菜单中 "插件中心" 的图标过小的问题 (P8.6; 仅当该问题存在于已发布的 6.8.0 时写)
+- feature: 插件中心与插件安装向导的列表支持多列显示, 竖屏与横屏可分别设置为自动或 1 - 4 列 (P9)
+- improvement: 应用更新的下载支持断点续传与校验, 下载时可关闭进度框在后台继续, 已下载的安装包再次安装时无需重新下载并可保存到 Download 目录 (P11)
+- improvement: 代码生成模型与 Ace 编辑器字体的下载支持断点续传与自动重试 (P12)
+- (三个插件的 changelog 写在各自仓库, P13.)
 
 ## 附录 D 文件地图 (计划, 阶段完成后回填实际路径)
 
@@ -257,3 +410,4 @@
 - P5 实际 (`ce173d636`, `114a55ed9`, `e2a4c19a4`, `e68ff7042`, `e0dcdd36f`): `C/update/` 下 `PluginUpdatableSet.kt`, `PluginUpdateAll.kt`, `PluginUpdateAllDialog.kt`, `PluginUpdateAllBanner.kt`, `PluginUpdateAllSelection.kt`; `C/batch/` 下 `PluginBatchInstaller.kt`, `PluginBatchMode.kt`, `PluginBatchProgress.kt`, `PluginBatchDownloads.kt`; 改动 `C/wizard/PluginInstallWizardInstaller.kt` (门面), `C/PluginCenterFragment.kt`, `C/PluginCenterActivity.kt`, `res/layout/fragment_plugin_center.xml`, `res/menu/menu_plugin_center.xml`, 新布局 `dialog_plugin_update_all.xml`, `plugin_update_all_item.xml`, `plugin_update_all_group.xml`, `plugin_center_update_all_banner.xml`, 11 个 values 目录的 strings.xml 与 plurals.xml; 单测 `PluginUpdatableSetTest`, `PluginUpdateAllSelectionTest`, `PluginBatchDownloadsTest`; 设备测试 `PluginCenterUpdateAllDeviceTest`; 工具 `tools/plugin-center/p5_update_all_check.py`
 - P6 实际 (`6e6f43cff`, 证据 `0ac3150f3`; 由 P7 回填): 新增 `C/update/PluginUpdatePrefetchWorker.kt` (含 `PluginUpdatePrefetchPlan`); 改动 `C/download/PluginPackageMeta.kt` (新增 `reinstall`), `C/download/PluginPackageStore.kt` (`setReinstallPlan`, `reinstallPlans`, `claimForUser`, 计划算使用中), `C/download/PluginPackageFetcher.kt`, `C/download/PluginDownloadManager.kt` (`enqueuePrefetch`, `cancelPrefetch`, `userJoined`), `C/download/PluginReinstallPlans.kt` (含 `AndroidReinstallUninstaller`), `C/download/PluginDownloads.kt`, `C/PluginIndexSyncWorker.kt`, `C/PluginCenterSettingsFragment.kt`, `C/PluginCenterViewModel.kt` (`snapshotItems`, 文件边界外), `J/core/pref/keys/PluginCenterKeys.kt`, `res/xml/fragment_plugin_center_preferences.xml`, 11 个 values 目录的 strings.xml, `res/values/bools.xml`, `res/values/strings_donottranslate.xml`, `tools/settings/classification.json`, `docs/settings/inventory.md` / `defaults.md`; 单测 `PluginUpdatePrefetchPlanTest`, `PluginPackageStoreTest`, `PluginPackageFetcherTest`, `PluginDownloadManagerTest`, `PluginReinstallPlansTest`, `SettingsDomainsTest`, `MiscStateKeysTest`; 工具 `tools/plugin-center/p6_prefetch_check.py`, `p3_rows_check.py` (downgrade-restart / downgrade-cancel)
 - P7 实际 (`2fd26ace0` 回填 P6, `0635d217e` changelog, `59bef1757` 工具与证据, 本文件的勾选另一提交; 文档站 `6e91db2` / `c9b4e78` / `bd0c9c8`, 离线文档 `50894fa`): `.changelog/lang_*.json` 10 种语言与生成的 README / CHANGELOG; 文档站 `api/upgradeTo68.md`, `api/changelog.md`, `api/progress.md`, `.changelog/lang_*.json`; 工具 `tools/plugin-center/p7_closing_check.py` (scroll / github, 真机只读的 store / watch / chips / rows), `p6_prefetch_check.py` (prefetch-all); 证据 `docs/plugin-center/evidence/P7-pc_p7_api33-6640-20261116.md`, `P7.3-pc_p7_api24-6640-20261116.md`, `P7.3-bek749scrwv4wo8h-6640-20261116.md`, `P7.3-63751f63-6640-20261116.md` 与截图
+- 第二期计划 (各阶段完成后回填实际路径): 共用下载库 `plugin-api/download-kit/` 与说明 `docs/plugin-center/download-kit.md` (P10); 行布局与 "更多" 菜单仍在 `res/layout/plugin_center_*.xml` 与 `C/PluginCenterItemViewHolder.kt`, FAB 菜单图标在 `J/ui/main/plugin/PluginFloatingActionMenu.java` 与新 drawable (P8); 共用列策略从 `J/ui/explorer/ExplorerColumnPolicy.kt` 提出 (位置由 P9.1 定), 列数设置键在 `J/core/pref/keys/PluginCenterKeys.kt` (P9); 应用更新的下载在 `J/network/` (P11, 删除 `J/network/download/DownloadManager.java` 与 `J/network/api/DownloadApi.java`); 模型与字体下载器原地改 (P12); 插件仓库 `AutoJs6-Plugin-Ace-Editor`, `AutoJs6-Plugin-Three-Macaw-Speech`, `AutoJs6-Plugin-Three-Stone-AI` (P13); 工具与证据仍在 `tools/plugin-center/` 与 `docs/plugin-center/evidence/`
