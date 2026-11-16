@@ -135,6 +135,12 @@ class DebugLaunchTest {
             while (last !in seen) seen += next(timeoutMillis)
             return seen
         }
+
+        fun untilAll(vararg expected: DebugWaitState, timeoutMillis: Long = 5_000): Set<DebugWaitState> {
+            val seen = LinkedHashSet<DebugWaitState>()
+            while (!seen.containsAll(expected.toList())) seen += next(timeoutMillis)
+            return seen
+        }
     }
 
     private fun lease(core: DebugCore) = core.enableDebugging().also { leases += it }
@@ -429,7 +435,9 @@ class DebugLaunchTest {
         assertEquals(0L, handle.remainingMs())
 
         session.detach()
-        assertEquals(setOf(DebugWaitState.WAITING, DebugWaitState.TIMED_OUT), states.until(DebugWaitState.TIMED_OUT))
+        // The detaching thread tells WAITING and the watch thread TIMED_OUT, so either may come first.
+        // zh-CN: WAITING 由分离的线程告知, TIMED_OUT 由计时线程告知, 两者先后不定.
+        assertEquals(setOf(DebugWaitState.WAITING, DebugWaitState.TIMED_OUT), states.untilAll(DebugWaitState.WAITING, DebugWaitState.TIMED_OUT))
         assertEquals(DebugWaitState.TIMED_OUT, handle.state)
         assertEquals(1, host.started.get())
         assertFalse(core.isEnabled)
