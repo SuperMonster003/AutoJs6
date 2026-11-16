@@ -134,6 +134,10 @@ def cmd_fontscale(args):
     p1.adb(args.serial, 'shell', 'settings', 'put', 'system', 'font_scale', scale)
     if cmd_open(args):
         return 1
+    # After a font change the page is recreated and its list may arrive a few seconds later. zh-CN: 字体改变后页面重建, 列表可能晚几秒才到.
+    deadline = time.time() + 15
+    while time.time() < deadline and not read_rows(args)[0]:
+        time.sleep(1)
     status = cmd_rows(args)
     p1.shot(args.serial, args.work, name)
     return status

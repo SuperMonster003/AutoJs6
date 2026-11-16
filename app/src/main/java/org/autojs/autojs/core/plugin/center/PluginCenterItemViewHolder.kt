@@ -3,12 +3,14 @@ package org.autojs.autojs.core.plugin.center
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.PorterDuff
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.text.format.Formatter
 import android.view.Gravity
+import android.view.TouchDelegate
 import android.view.View
 import android.widget.PopupMenu
 import android.widget.TextView
@@ -77,6 +79,9 @@ class PluginCenterItemViewHolder(
     private val versionInfoForUpdateView = itemViewBinding.versionInfoForUpdate
     private val updateLineView = itemViewBinding.updateLine
     private val btnUpdateView = itemViewBinding.btnUpdate
+    private val middleAreaView = itemViewBinding.itemMiddleArea
+    private val updateButtonTouchHeight = itemViewBinding.root.resources.getDimensionPixelSize(R.dimen.plugin_center_update_button_touch_height)
+    private val updateButtonTouchRect = Rect()
 
     /** The "More" menu while it shows; tests read it. zh-CN: 正在显示的 "更多" 菜单; 供测试读取. */
     internal var shownMoreMenu: PopupMenu? = null
@@ -111,6 +116,29 @@ class PluginCenterItemViewHolder(
         itemViewBinding.textArea.setOnClickListener { listener.onDetails(currentItem) }
         btnUpdateView.setOnClickListener { listener.onUpdate(currentItem) }
         moreButton.setOnClickListener { showMoreMenu() }
+        // The "Update" pill is only as high as its text line, so the version lines keep one spacing; a touch delegate on the
+        // middle area gives it a touch height of 32dp (appendix A Q55).
+        // zh-CN: "更新" 胶囊只与其文字行同高, 版本各行保持同一间距; 中间区域上的触摸代理使其可点高度为 32dp (附录 A Q55).
+        val relayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateUpdateButtonTouchArea() }
+        middleAreaView.addOnLayoutChangeListener(relayout)
+        btnUpdateView.addOnLayoutChangeListener(relayout)
+    }
+
+    private fun updateUpdateButtonTouchArea() {
+        if (!updateLineView.isVisible || !btnUpdateView.isVisible || btnUpdateView.height == 0) {
+            if (middleAreaView.touchDelegate != null) middleAreaView.touchDelegate = null
+            updateButtonTouchRect.setEmpty()
+            return
+        }
+        val rect = Rect()
+        btnUpdateView.getHitRect(rect)
+        rect.offset(updateLineView.left, updateLineView.top)
+        val extra = (updateButtonTouchHeight - rect.height()).coerceAtLeast(0)
+        rect.top -= extra / 2
+        rect.bottom += extra - extra / 2
+        if (rect == updateButtonTouchRect && middleAreaView.touchDelegate != null) return
+        updateButtonTouchRect.set(rect)
+        middleAreaView.touchDelegate = TouchDelegate(rect, btnUpdateView)
     }
 
     private fun bindAttentionBadge(attention: PluginCenterAttention?) {

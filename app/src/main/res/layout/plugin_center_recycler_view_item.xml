@@ -43,7 +43,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingEnd="@dimen/plugin_center_row_badge_end_inset"
+            tools:ignore="RtlSymmetry">
 
             <android.widget.TextView
                 android:id="@+id/title"
@@ -120,8 +122,9 @@
                     android:textSize="13sp"
                     tools:text="v0.1.0 (17) | 2025/11/21" />
 
-                <!-- The new version and, at its end, the "Update" button; the button wraps to its own line when the row is narrow. -->
-                <!-- zh-CN: 新版本与其末尾的 "更新" 按钮; 行较窄时按钮换到下一行. -->
+                <!-- The new version and, at its end, the "Update" button; the button wraps to its own line when the row is narrow.
+                     The pill is as high as the text line, so the lines keep one spacing; its touch area is 32dp high (appendix A Q55). -->
+                <!-- zh-CN: 新版本与其末尾的 "更新" 按钮; 行较窄时按钮换到下一行. 胶囊与文字行同高, 各行间距一致; 可点范围 32dp 高 (附录 A Q55). -->
                 <com.google.android.flexbox.FlexboxLayout
                     android:id="@+id/update_line"
                     android:layout_width="match_parent"
@@ -145,12 +148,13 @@
                     <android.widget.TextView
                         android:id="@+id/btn_update"
                         android:layout_width="wrap_content"
-                        android:layout_height="@dimen/plugin_center_update_button_height"
+                        android:layout_height="wrap_content"
                         android:background="@drawable/plugin_center_update_button_background"
                         android:gravity="center"
                         android:maxLines="1"
                         android:minWidth="@dimen/plugin_center_update_button_min_width"
                         android:paddingHorizontal="8dp"
+                        android:paddingVertical="@dimen/plugin_center_update_button_padding_vertical"
                         android:text="@string/text_update"
                         android:textColor="#03A5EF"
                         android:textSize="12sp" />
@@ -224,6 +228,7 @@
             android:id="@+id/description"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/plugin_center_row_text_end_inset"
             android:breakStrategy="simple"
             android:ellipsize="end"
             android:maxLines="2"
@@ -236,6 +241,7 @@
             android:id="@+id/download_status_stub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/plugin_center_row_text_end_inset"
             android:inflatedId="@+id/download_status"
             android:layout="@layout/plugin_center_item_download_status" />
     </LinearLayout>

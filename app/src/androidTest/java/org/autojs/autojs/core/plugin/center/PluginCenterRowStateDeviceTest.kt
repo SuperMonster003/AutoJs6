@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
@@ -107,6 +109,33 @@ class PluginCenterRowStateDeviceTest {
         val visible = Rect()
         assertTrue("$label: the ring is visible", ring.getGlobalVisibleRect(visible))
         assertEquals("$label: the ring is not clipped", rectIn(row, ring), visible)
+    }
+
+    /**
+     * Q55: the "Update" pill is no higher than its text line plus 2dp, so the version lines keep one spacing, and the touch
+     * delegate of the middle area takes taps up to 16dp from the center of the pill (a 32dp touch height), not further.
+     * zh-CN: Q55: "更新" 胶囊不高于其文字行加 2dp, 版本各行间距一致; 中间区域的触摸代理接收距胶囊中心 16dp 以内的点按 (可点高度 32dp), 更远的不接收.
+     */
+    private fun assertUpdateTouchArea(row: View) {
+        layout(row)
+        val button = row.updateButton
+        val line = row.findViewById<TextView>(R.id.version_info_for_update)
+        val slack = (2 * density).toInt() + 1
+        assertTrue("The pill (${button.height} px) is no higher than its text line (${line.height} px) + 2dp", button.height <= line.height + slack)
+        val middle = row.findViewById<ViewGroup>(R.id.item_middle_area)
+        val delegate = middle.touchDelegate
+        assertTrue("The middle area has a touch delegate for the Update button", delegate != null)
+        val pill = rectIn(middle, button)
+        val half = (16 * density).toInt()
+        fun down(y: Int): Boolean {
+            val time = SystemClock.uptimeMillis()
+            val event = MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN, pill.exactCenterX(), y.toFloat(), 0)
+            val cancel = MotionEvent.obtain(time, time, MotionEvent.ACTION_CANCEL, pill.exactCenterX(), y.toFloat(), 0)
+            return delegate!!.onTouchEvent(event).also { delegate.onTouchEvent(cancel); event.recycle(); cancel.recycle() }
+        }
+        assertTrue("A tap 15dp above the center of the pill reaches it", down(pill.centerY() - half + 2))
+        assertTrue("A tap 15dp below the center of the pill reaches it", down(pill.centerY() + half - 2))
+        assertFalse("A tap 18dp above the center of the pill does not", down(pill.centerY() - half - (2 * density).toInt()))
     }
 
     /** P8.2: the size the state icon is drawn at. zh-CN: P8.2: 状态图标的绘制尺寸. */
@@ -253,7 +282,7 @@ class PluginCenterRowStateDeviceTest {
             assertEquals("The cells are where they are in a row that is not installed",
                 cells, cellsOf(holderFor(FakeDownloads()).also { it.bind(notInstalled("other")) }.itemView))
             assertTrue(row.updateButton.isVisible)
-            assertTrue("The touch height of the Update button is at least 32dp", row.updateButton.height >= (32 * density).toInt())
+            assertUpdateTouchArea(row)
             assertEquals(context.getString(R.string.text_update), row.updateButton.text.toString())
             assertEquals(context.getString(R.string.text_updatable), row.badge.text.toString())
             assertFalse("An installed row keeps its switch on the right", row.downloadButton.isVisible)

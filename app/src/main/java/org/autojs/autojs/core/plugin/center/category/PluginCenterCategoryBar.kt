@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -122,13 +123,17 @@ internal class PluginCenterCategoryBar(
         private val ripple: Int,
         private val radius: Float,
         private val strokeWidth: Int,
+        private val pillInset: Int,
     ) {
         fun background() = withRipple(shape().apply { setColor(Color.TRANSPARENT); setStroke(strokeWidth, stroke) })
         fun selectedBackground() = withRipple(shape().apply { setColor(selectedFill) })
 
         private fun shape() = GradientDrawable().apply { cornerRadius = radius }
+
+        // The pill is drawn [pillInset] inside the top and the bottom of the 32dp chip, which stays the touch area (Q56).
+        // zh-CN: 胶囊绘制在 32dp 标签上下各内缩 [pillInset] 处, 标签本身仍是可点范围 (Q56).
         private fun withRipple(content: GradientDrawable) =
-            RippleDrawable(ColorStateList.valueOf(ripple), content, shape().apply { setColor(Color.WHITE) })
+            InsetDrawable(RippleDrawable(ColorStateList.valueOf(ripple), content, shape().apply { setColor(Color.WHITE) }), 0, pillInset, 0, pillInset)
 
         companion object {
             private fun withAlpha(color: Int, alpha: Int) = (alpha shl 24) or (color and 0x00FFFFFF)
@@ -150,14 +155,17 @@ internal class PluginCenterCategoryBar(
                     ripple = context.getColor(R.color.text_color_primary_alpha_20),
                     radius = CHIP_MIN_HEIGHT_DP * density / 2f,
                     strokeWidth = (density + 0.5f).toInt().coerceAtLeast(1),
+                    pillInset = ((CHIP_MIN_HEIGHT_DP - CHIP_PILL_HEIGHT_DP) * density / 2f + 0.5f).toInt(),
                 )
             }
         }
     }
 
     private companion object {
+        /** The touch height of a chip; the pill drawn inside is [CHIP_PILL_HEIGHT_DP] high (plugin-center P8, appendix A Q56). */
         const val CHIP_MIN_HEIGHT_DP = 32
-        const val CHIP_PADDING_HORIZONTAL_DP = 12
+        const val CHIP_PILL_HEIGHT_DP = 24
+        const val CHIP_PADDING_HORIZONTAL_DP = 10
         const val CHIP_SPACING_DP = 8
         const val CHIP_TEXT_SIZE_SP = 13f
         const val SELECTED_FILL_MIN_CONTRAST = 1.6

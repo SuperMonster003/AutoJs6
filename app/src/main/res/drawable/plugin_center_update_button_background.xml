@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The "Update" button at the end of the new version line of a Plugin Center row: a 24dp pill inside a 32dp touch area,
-  its outline colored in code with the text (plugin-center P8.3, T25).
-  zh-CN: 插件中心列表行新版本行末尾的 "更新" 按钮: 32dp 触摸区内的 24dp 胶囊, 描边在代码中与文字同色 (plugin-center P8.3, T25).
+  The "Update" button at the end of the new version line of a Plugin Center row: a pill as high as its text line, its
+  touch area 32dp high through a touch delegate, its outline colored in code with the text (plugin-center P8.3, T25, Q55).
+  zh-CN: 插件中心列表行新版本行末尾的 "更新" 按钮: 与文字行同高的胶囊, 经触摸代理可点高度 32dp, 描边在代码中与文字同色 (plugin-center P8.3, T25, Q55).
 -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="?android:attr/colorControlHighlight">
-    <item
-        android:id="@+id/plugin_center_update_button_pill"
-        android:bottom="4dp"
-        android:top="4dp">
+    <item android:id="@+id/plugin_center_update_button_pill">
         <shape android:shape="rectangle">
-            <corners android:radius="12dp" />
+            <corners android:radius="100dp" />
             <stroke
                 android:width="1dp"
                 android:color="#03A5EF" />
