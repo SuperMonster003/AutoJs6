@@ -17,6 +17,10 @@ Needs pc_device_check.py serve running for the same NAME=APK pairs.
                    enqueued as a successful index sync does: no request while metered and the task waits; Wi-Fi on: one
                    GET, NEW stored as a prefetched package; Plugin Center shows the row of the plugin as downloaded; the
                    row's update installs NEW without a request (system installer pressed here)
+  prefetch-all OLD NEW
+                   P6.3 through "Update all" (P7.3): the same preparation as prefetch up to NEW stored as a prefetched
+                   package; then the banner and the menu item show 1, the checklist marks the row as downloaded, and
+                   "Update (1)" installs NEW (system installer pressed here) with 0 GET requests and a cache hit
   switch           P6.1 / P6.2: the switch of the settings page is tapped on: the daily index sync is scheduled (and,
                    once it succeeds on the real index, the prefetch is enqueued); tapped off: both are cancelled. Run it
                    last: the sync replaces the pointed index cache
@@ -25,7 +29,8 @@ Needs pc_device_check.py serve running for the same NAME=APK pairs.
 Only on a temporary AVD (-s emulator-*): the scenarios press the system installer, dialogs and switches through
 uiautomator. Each scenario prints PASS / FAIL with its key numbers and leaves screenshots in WORK.
 zh-CN: plugin-center P6 (更新包预下载, 安装包缓存设置项) 设备检查: 插件中心设置的 "安装包缓存" 行与清理 (P6.1, D3), "预下载更新包" 开关及其安排的每天索引同步
-(P6.1, P6.2), 按流量计费与不计流量网络下的预下载任务 (P6.2, D9, T13), 预下载好的更新在行上的显示与无需请求的更新 (P6.3). 仅用于会话自建的临时 AVD.
+(P6.1, P6.2), 按流量计费与不计流量网络下的预下载任务 (P6.2, D9, T13), 预下载好的更新在行上的显示与无需请求的更新 (P6.3), 以及经 "全部更新" 时同样无需请求
+(prefetch-all, P7.3). 仅用于会话自建的临时 AVD.
 """
 import argparse
 import importlib.util
@@ -41,6 +46,9 @@ p3 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(p3)
 pc = p3.pc
 p1 = p3.p1
+_spec = importlib.util.spec_from_file_location('p5', HERE / 'p5_update_all_check.py')
+p5 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(p5)
 HOST = pc.HOST
 SYNC_WORK = 'plugin_index_auto_sync'
 PREFETCH_WORK = 'plugin_update_prefetch'
@@ -265,6 +273,77 @@ def metered(serial):
     return caps is not None and 'NOT_METERED' not in caps.group(0)
 
 
+def prefetch_stage(args):
+    """OLD installed, NEW offered at /ok/NEW, the prefetch task run on a metered and then an unmetered network.
+    zh-CN: 安装 OLD, 索引在 /ok/NEW 提供 NEW, 预下载任务先在按流量计费再在不计流量的网络上运行."""
+    old, new = p3.Target(args, args.names[0]), p3.Target(args, args.names[1])
+    (old_code, _), (new_code, new_name) = p3.version_of(old.apk), p3.version_of(new.apk)
+    if old.package != new.package or new_code <= old_code:
+        sys.exit('NEW is not a higher version of the plugin of OLD')
+    p1.adb(args.serial, 'shell', 'pm', 'uninstall', old.package)
+    p1.adb(args.serial, 'install', str(old.apk), check=True)
+    p1.adb(args.serial, 'shell', 'run-as', HOST, 'rm', '-rf', pc.STORE)
+    new.title = point_update(args, old, new, new_code, new_name)
+    new.version = new_code
+    p1.start_host(args.serial)
+    p1.adb(args.serial, 'logcat', '-c')
+    switched = script(args, 'p6-switch.js', SET_PREFETCH_JS.replace('%ON%', 'true'))
+    p1.wifi(args.serial, False)
+    p1.adb(args.serial, 'shell', 'svc', 'data', 'enable')
+    is_metered = pc.wait_for(lambda: metered(args.serial), 30)
+    mark = pc.log_mark(args.work)
+    script(args, 'p6-enqueue.js', ENQUEUE_JS)
+    time.sleep(args.metered_wait)
+    states_metered = work_states(args).get(PREFETCH_WORK)
+    gets_metered = p3.gets_since(args, mark, new.name)
+    p1.wifi(args.serial, True)
+    unmetered = pc.wait_for(lambda: metered(args.serial) is False, 60)
+    finished = pc.wait_log(args.serial, r'Plugin update prefetch finished: (\d+) of (\d+) ready', 180)
+    gets_prefetch = p3.gets_since(args, mark, new.name)
+    meta = meta_of(args, new.sha)
+    ok = (switched.get('prefetch') is True and bool(is_metered) and states_metered == ['ENQUEUED'] and not gets_metered
+          and bool(unmetered) and bool(finished) and finished.group(1) == '1' and len(gets_prefetch) == 1
+          and gets_prefetch[0]['sent'] == new.size and meta is not None and meta.get('origin') == 'PREFETCH')
+    detail = 'metered: task %s, GET %d; unmetered: prefetch GET %s, stored origin %s' % (
+        states_metered, len(gets_metered), [(r['status'], r['sent']) for r in gets_prefetch], meta and meta.get('origin'))
+    return ok, detail, old_code, new
+
+
+def scenario_prefetch_all(args):
+    name = 'P6.3 (P7.3) a prefetched update through "Update all"'
+    stage_ok, stage, old_code, new = prefetch_stage(args)
+    if not stage_ok:
+        return p1.report(False, name, 'prefetch stage: %s' % stage)
+    after_mark = pc.log_mark(args.work)
+    p1.adb(args.serial, 'logcat', '-c')
+    p5.open_center(args)
+    counts = p5.check_counts(args, 1, 'prefetched')
+    positive = p5.open_checklist(args)
+    nodes = p5.ui_nodes(args.serial)
+    rows = p5.checklist_rows(nodes)
+    shot(args, 'prefetch-all-checklist')
+    marked = len(rows) == 1 and rows[0][0] == new.title and 'Downloaded' in rows[0][1] and rows[0][2]
+    if positive is not None:
+        p5.tap_node(args.serial, positive)
+    installer = pc.wait_for(lambda: pc.installer_on_top(args.serial), 60)
+    hit = pc.wait_log(args.serial, r'hit %s \((\d+) B\) verified in (\d+) ms' % new.sha, 5)
+    time.sleep(1.5)
+    shot(args, 'prefetch-all-installer')
+    reached = bool(installer) and p5.install_with_installer(args, new)
+    pc.wait_for(lambda: not pc.installer_on_top(args.serial), 30)
+    version = pc.installed_version(args.serial, new.package)
+    gets_update = p3.gets_since(args, after_mark)
+    p5.open_center(args)
+    counts_after = p5.check_counts(args, 0, 'prefetched-after')
+    ok = counts and marked and positive is not None and bool(installer) and bool(hit) and bool(reached) and version == new.version \
+        and not gets_update and counts_after
+    return p1.report(ok, name, (
+        '%s; banner / menu 1: %s; checklist %s (button %r); hit: %s; installer: %s; installed version %s -> %s; '
+        'GET for "Update all": %d; afterwards 0: %s') % (
+        stage, counts, rows, positive and positive['text'], '%s B in %s ms' % hit.groups() if hit else None, bool(installer),
+        old_code, version, len(gets_update), counts_after))
+
+
 def scenario_prefetch(args):
     name = 'P6.2 / P6.3 prefetch of an update package'
     old, new = p3.Target(args, args.names[0]), p3.Target(args, args.names[1])
@@ -369,7 +448,7 @@ def main():
     parser.add_argument('--query', help='the search text Plugin Center opens with (default: the title of NAME)')
     parser.add_argument('--metered-wait', type=float, default=30.0, help='prefetch: seconds on the metered network')
     parser.add_argument('--sync-wait', type=int, default=90, help='switch: seconds to wait for the sync to enqueue the prefetch')
-    parser.add_argument('which', choices=['cache', 'prefetch', 'switch', 'cleanup'])
+    parser.add_argument('which', choices=['cache', 'prefetch', 'prefetch-all', 'switch', 'cleanup'])
     parser.add_argument('names', nargs='*', metavar='NAME')
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
@@ -382,7 +461,7 @@ def main():
         print('cleanup done')
         return 0
     p1.adb(args.serial, 'shell', 'appops', 'set', HOST, 'REQUEST_INSTALL_PACKAGES', 'allow')
-    return 0 if globals()['scenario_' + args.which](args) else 1
+    return 0 if globals()['scenario_' + args.which.replace('-', '_')](args) else 1
 
 
 if __name__ == '__main__':
