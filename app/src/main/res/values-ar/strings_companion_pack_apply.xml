@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">التحديث من %2$s إلى %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">يجب تشغيل خدمة إمكانية الوصول يدويا</string>
     <string name="companion_pack_apply_result_a11y_on">تم تشغيل خدمة إمكانية الوصول</string>
+    <string name="companion_pack_apply_result_a11y_restricted">مفتاح إمكانية الوصول مقيد بـ \"الإعدادات المحظورة\"</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">اضغط على الخدمة مرة واحدة في إعدادات إمكانية الوصول, ثم في معلومات التطبيق اختر \"المزيد\" في الأعلى &gt; \"السماح بالإعدادات المحظورة\", ثم قم بتشغيل الخدمة</string>
     <string name="companion_pack_apply_result_all_plugins">كل الإضافات (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">معطّلة في مركز الإضافات</string>
     <string name="companion_pack_apply_result_enabled">مفعّلة</string>

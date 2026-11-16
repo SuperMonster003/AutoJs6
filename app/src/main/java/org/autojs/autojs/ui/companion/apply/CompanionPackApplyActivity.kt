@@ -445,6 +445,11 @@ class CompanionPackApplyActivity : BaseActivity() {
             runCatching { AccessibilityTool(this@CompanionPackApplyActivity).launchSettings() }
         }
 
+        override fun openAppInfo(packageName: String) {
+            refreshOnResume = true
+            IntentUtils.launchAppDetailsSettings(this@CompanionPackApplyActivity, packageName)
+        }
+
         override fun restart() {
             flow.forgetPasswords()
             IntentUtils.App.restart(this@CompanionPackApplyActivity)

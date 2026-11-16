@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">Обновить с %2$s до %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">Службу специальных возможностей нужно включить вручную</string>
     <string name="companion_pack_apply_result_a11y_on">Служба специальных возможностей включена</string>
+    <string name="companion_pack_apply_result_a11y_restricted">Переключатель службы специальных возможностей заблокирован (\"Доступ к настройке ограничен\")</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">Нажмите на службу один раз в настройках специальных возможностей, затем в сведениях о приложении выберите \"Ещё\" справа вверху &gt; \"Разрешить доступ к настройкам\" и включите службу</string>
     <string name="companion_pack_apply_result_all_plugins">Все плагины (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">Отключён в центре плагинов</string>
     <string name="companion_pack_apply_result_enabled">Включён</string>

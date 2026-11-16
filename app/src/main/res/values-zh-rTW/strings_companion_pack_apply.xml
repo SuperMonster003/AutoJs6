@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">由 %2$s 更新至 %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">無障礙服務需要手動開啟</string>
     <string name="companion_pack_apply_result_a11y_on">已開啟無障礙服務</string>
+    <string name="companion_pack_apply_result_a11y_restricted">無障礙開關受 \"受限制的設定\" 限制</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">先在無障礙設定中點選一次該服務, 再在應用程式資訊頁面右上角 \"更多\" 中選擇 \"解除受限制的設定\", 然後開啟服務</string>
     <string name="companion_pack_apply_result_all_plugins">全部外掛 (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">在外掛中心中處於關閉狀態</string>
     <string name="companion_pack_apply_result_enabled">已啟用</string>

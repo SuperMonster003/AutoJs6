@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">%2$s から %1$s に更新</string>
     <string name="companion_pack_apply_result_a11y_needed">ユーザー補助サービスは手動でオンにする必要があります</string>
     <string name="companion_pack_apply_result_a11y_on">ユーザー補助サービスをオンにしました</string>
+    <string name="companion_pack_apply_result_a11y_restricted">ユーザー補助スイッチが \"制限付き設定\" で制限されています</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">ユーザー補助の設定でこのサービスを一度タップしてから, アプリ情報の右上にある \"その他\" &gt; \"制限付き設定を許可\" を選び, サービスをオンにしてください</string>
     <string name="companion_pack_apply_result_all_plugins">すべてのプラグイン (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">プラグインセンターで無効になっています</string>
     <string name="companion_pack_apply_result_enabled">有効</string>

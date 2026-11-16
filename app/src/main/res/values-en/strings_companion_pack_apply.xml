@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">Update %2$s to %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">The accessibility service has to be turned on by hand</string>
     <string name="companion_pack_apply_result_a11y_on">The accessibility service was turned on</string>
+    <string name="companion_pack_apply_result_a11y_restricted">Accessibility switch blocked by \"Restricted settings\"</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">Tap the service once in accessibility settings, then in its app info choose \"More\" at the top right &gt; \"Allow restricted settings\", and turn the service on</string>
     <string name="companion_pack_apply_result_all_plugins">All plugins (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">Disabled in the plugin center</string>
     <string name="companion_pack_apply_result_enabled">Enabled</string>

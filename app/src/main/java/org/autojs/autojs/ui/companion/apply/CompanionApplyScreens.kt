@@ -64,6 +64,7 @@ internal class CompanionApplyScreens(private val frame: Frame) {
         fun chooseSettings(view: View)
         fun openPermissionWizard(ids: List<String>)
         fun openAccessibilitySettings()
+        fun openAppInfo(packageName: String)
         fun restart()
         fun authorize(authorizer: String)
     }
@@ -399,9 +400,10 @@ internal class CompanionApplyScreens(private val frame: Frame) {
         }
 
         val permissions = r.permissions
-        if (permissions.state != SectionState.EXCLUDED && permissions.state != SectionState.SKIPPED || permissions.accessibility == CompanionApplyResult.Accessibility.NEEDS_USER) {
+        val permissionsShown = permissions.state != SectionState.EXCLUDED && permissions.state != SectionState.SKIPPED || permissions.accessibility == CompanionApplyResult.Accessibility.NEEDS_USER
+        if (permissionsShown || state.restricted.isNotEmpty()) {
             v.section(s(R.string.companion_pack_part_permissions))
-            when (permissions.state) {
+            if (permissionsShown) when (permissions.state) {
                 SectionState.FAILED -> v.paragraph(s(R.string.companion_pack_apply_result_failed_detail, permissions.detail.orEmpty()))
                 SectionState.CANCELLED -> v.paragraph(s(R.string.companion_pack_apply_phase_cancelled))
                 else -> {
@@ -423,6 +425,7 @@ internal class CompanionApplyScreens(private val frame: Frame) {
                 }
                 else -> Unit
             }
+            restrictedA11y(v, state.restricted, a11yActionShown = permissions.accessibility == CompanionApplyResult.Accessibility.NEEDS_USER)
         }
 
         val settings = r.settings
@@ -474,6 +477,21 @@ internal class CompanionApplyScreens(private val frame: Frame) {
             positive = R.string.text_done to { frame.close() },
             positiveEnabled = true,
         )
+    }
+
+    /**
+     * Plugins whose accessibility switch is likely held by "restricted settings" (Q23 B): each with "Open app info", one
+     * line on how to allow it, and the accessibility settings unless they are offered just above.
+     * zh-CN: 无障碍开关很可能被 "受限设置" 拦住的插件 (Q23 B): 每个附 "去应用信息", 一行解除方法, 上方未提供时附无障碍设置入口.
+     */
+    private fun restrictedA11y(v: CompanionPackViews, restricted: List<CompanionRestrictedA11y.Plugin>, a11yActionShown: Boolean) {
+        if (restricted.isEmpty()) return
+        restricted.forEach { p ->
+            v.item(p.title, s(R.string.companion_pack_apply_result_a11y_restricted))
+            v.action(s(R.string.dialog_button_a11y_restricted_settings_app_info)) { frame.openAppInfo(p.packageName) }
+        }
+        v.paragraph(s(R.string.companion_pack_apply_result_a11y_restricted_steps), secondary = true)
+        if (!a11yActionShown) v.action(s(R.string.companion_pack_apply_result_open_a11y)) { frame.openAccessibilitySettings() }
     }
 
     private fun pluginResult(p: CompanionApplyResult.Plugin): String {

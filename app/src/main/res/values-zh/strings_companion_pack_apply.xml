@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">由 %2$s 更新到 %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">无障碍服务需要手动开启</string>
     <string name="companion_pack_apply_result_a11y_on">已开启无障碍服务</string>
+    <string name="companion_pack_apply_result_a11y_restricted">无障碍开关受 \"受限设置\" 限制</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">先在无障碍设置中点一次该服务, 再在应用信息页右上角 \"更多\" 中选择 \"允许受限设置\", 然后开启服务</string>
     <string name="companion_pack_apply_result_all_plugins">全部插件 (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">在插件中心中处于关闭状态</string>
     <string name="companion_pack_apply_result_enabled">已启用</string>

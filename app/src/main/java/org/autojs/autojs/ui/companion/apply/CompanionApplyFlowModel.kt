@@ -84,7 +84,8 @@ internal class CompanionApplyFlowModel(application: Application) : AndroidViewMo
             val cancelling: Boolean = false,
         ) : State
 
-        data class Result(val view: View, val result: CompanionApplyResult) : State
+        /** [restricted]: plugins installed now whose accessibility switch is likely restricted (Q23 B). zh-CN: 本次装上且无障碍开关很可能受限的插件 (Q23 B). */
+        data class Result(val view: View, val result: CompanionApplyResult, val restricted: List<CompanionRestrictedA11y.Plugin> = emptyList()) : State
         data class Failed(val message: String) : State
     }
 
@@ -235,7 +236,8 @@ internal class CompanionApplyFlowModel(application: Application) : AndroidViewMo
                     progress = progress + (p.section to p)
                     (_state.value as? State.Running)?.let { _state.value = it.copy(progress = progress) }
                 }
-                _state.value = State.Result(view, result)
+                val restricted = withContext(Dispatchers.IO) { CompanionRestrictedA11y.find(getApplication(), result) }
+                _state.value = State.Result(view, result, restricted)
             } finally {
                 follower.cancel()
                 this@CompanionApplyFlowModel.steps = null
@@ -267,9 +269,9 @@ internal class CompanionApplyFlowModel(application: Application) : AndroidViewMo
     }
 
     /**
-     * Reads the permissions of the result again after the user went to the permission wizard or the accessibility
-     * settings from the result page.
-     * zh-CN: 用户从结果页去过权限向导或无障碍设置后, 重新读取结果中的权限状态.
+     * Reads the permissions of the result again after the user went to the permission wizard, the accessibility
+     * settings or the app info of a restricted plugin from the result page.
+     * zh-CN: 用户从结果页去过权限向导, 无障碍设置或受限插件的应用信息后, 重新读取结果中的权限状态.
      */
     fun refreshPermissions() {
         val state = _state.value as? State.Result ?: return
@@ -283,6 +285,10 @@ internal class CompanionApplyFlowModel(application: Application) : AndroidViewMo
             CompanionApplyResult.Accessibility.TURNED_ON
         } else permissions.accessibility
         _state.value = state.copy(result = state.result.copy(permissions = permissions.copy(entries = entries, accessibility = accessibility)))
+        if (state.restricted.isNotEmpty()) launch {
+            val restricted = withContext(Dispatchers.IO) { CompanionRestrictedA11y.find(app, state.result) }
+            (_state.value as? State.Result)?.let { _state.value = it.copy(restricted = restricted) }
+        }
     }
 
     private suspend fun load(name: String, manifest: CompanionPackManifest, choices: CompanionApplyChoices, online: Boolean): View {

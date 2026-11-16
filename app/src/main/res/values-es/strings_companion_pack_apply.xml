@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">Actualizar de %2$s a %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">El servicio de accesibilidad debe activarse a mano</string>
     <string name="companion_pack_apply_result_a11y_on">Se activó el servicio de accesibilidad</string>
+    <string name="companion_pack_apply_result_a11y_restricted">Interruptor de accesibilidad bloqueado por los \"Ajustes restringidos\"</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">Toca el servicio una vez en los ajustes de accesibilidad, luego en la info. de la app elige \"Más\" en la esquina superior derecha &gt; \"Permitir ajustes restringidos\" y activa el servicio</string>
     <string name="companion_pack_apply_result_all_plugins">Todos los plugins (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">Desactivado en el centro de plugins</string>
     <string name="companion_pack_apply_result_enabled">Activado</string>

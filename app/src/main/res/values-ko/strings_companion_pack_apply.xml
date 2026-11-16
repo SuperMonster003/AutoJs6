@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">%2$s 에서 %1$s (으)로 업데이트</string>
     <string name="companion_pack_apply_result_a11y_needed">접근성 서비스는 직접 켜야 합니다</string>
     <string name="companion_pack_apply_result_a11y_on">접근성 서비스를 켰습니다</string>
+    <string name="companion_pack_apply_result_a11y_restricted">접근성 스위치가 \"제한된 설정\"으로 제한되어 있습니다</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">접근성 설정에서 이 서비스를 한 번 누른 다음, 앱 정보 오른쪽 위의 \"더보기\" &gt; \"제한된 설정 허용\"을 선택하고 서비스를 켜세요</string>
     <string name="companion_pack_apply_result_all_plugins">모든 플러그인 (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">플러그인 센터에서 꺼져 있습니다</string>
     <string name="companion_pack_apply_result_enabled">사용 중</string>

@@ -74,6 +74,8 @@
     <string name="companion_pack_apply_plugin_update">Mettre à jour de %2$s vers %1$s</string>
     <string name="companion_pack_apply_result_a11y_needed">Le service d\'accessibilité doit être activé à la main</string>
     <string name="companion_pack_apply_result_a11y_on">Le service d\'accessibilité a été activé</string>
+    <string name="companion_pack_apply_result_a11y_restricted">Commutateur d\'accessibilité bloqué par les \"Paramètres restreints\"</string>
+    <string name="companion_pack_apply_result_a11y_restricted_steps">Appuyez une fois sur le service dans les réglages d\'accessibilité, puis dans les infos de l\'application choisissez \"Plus\" en haut à droite &gt; \"Autoriser les paramètres restreints\", et activez le service</string>
     <string name="companion_pack_apply_result_all_plugins">Tous les plugins (%1$d)</string>
     <string name="companion_pack_apply_result_disabled">Désactivé dans le centre de plugins</string>
     <string name="companion_pack_apply_result_enabled">Activé</string>
