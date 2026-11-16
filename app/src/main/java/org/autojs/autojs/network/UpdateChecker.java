@@ -16,7 +16,6 @@ import com.afollestad.materialdialogs.internal.MDButton;
 import com.google.android.material.snackbar.BaseTransientBottomBar;
 import io.reactivex.Observable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.functions.Consumer;
 import io.reactivex.schedulers.Schedulers;
 import okhttp3.ResponseBody;
 import org.autojs.autojs.core.pref.Language;
@@ -30,11 +29,15 @@ import org.autojs.autojs.network.github.GitHubReleaseAssetPicker;
 import org.autojs.autojs.network.github.GitHubReleaseClient;
 import org.autojs.autojs.network.github.GitHubRepositoryNotFoundException;
 import org.autojs.autojs.network.github.GitHubResponseFormatException;
-import org.autojs.autojs.network.download.DownloadManager;
 import org.autojs.autojs.network.entity.ExtendedVersionInfo;
 import org.autojs.autojs.network.entity.VersionInfo;
+import org.autojs.autojs.network.update.AppUpdateSource;
+import org.autojs.autojs.network.update.AppUpdateSourceOverride;
+import org.autojs.autojs.network.update.AppUpdateState;
+import org.autojs.autojs.network.update.AppUpdateTarget;
+import org.autojs.autojs.network.update.AppUpdateUi;
+import org.autojs.autojs.network.update.AppUpdates;
 import org.autojs.autojs.tool.SimpleObserver;
-import org.autojs.autojs.core.plugin.installer.PackageInstallRouter;
 import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity;
 import org.autojs.autojs.util.AndroidUtils;
 import org.autojs.autojs.util.IntentUtils;
@@ -52,7 +55,6 @@ import org.jsoup.nodes.Element;
 import retrofit2.Retrofit;
 import retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -90,6 +92,8 @@ public class UpdateChecker {
 
     private final String mGitHubUser;
     private final String mGitHubRepo;
+    @Nullable
+    private final AppUpdateSource mSourceOverride;
     private final String mGitHubMainBranch;
     private final String mGitHubVersionProperties;
 
@@ -115,14 +119,23 @@ public class UpdateChecker {
         mPromptMode = promptMode;
         mCallback = callback;
 
-        mGitHubUser = gitHubUser;
-        mGitHubRepo = gitHubRepo;
+        // Debug builds only: a local update source set by the device tool (plugin-center P11.6); the release build has none (red line 13).
+        // zh-CN: 仅 debug 构建: 设备工具设置的本机更新源 (plugin-center P11.6); release 构建没有 (红线 13).
+        mSourceOverride = AppUpdateSourceOverride.read(context.getFilesDir());
+
+        mGitHubUser = mSourceOverride != null ? mSourceOverride.getOwner() : gitHubUser;
+        mGitHubRepo = mSourceOverride != null ? mSourceOverride.getRepo() : gitHubRepo;
         mGitHubMainBranch = gitHubMainBranch;
         mGitHubVersionProperties = gitHubVersionProperties;
         mGitHubChangelogFileProvider = gitHubChangelogFileProvider;
 
-        mUrlVersionPropsRaw = URL_BASE_GITHUB_RAW + gitHubUser + "/" + gitHubRepo + "/" + gitHubMainBranch + "/" + gitHubVersionProperties;
-        mRrlVersionPropsBlob = URL_BASE_GITHUB_HOME + gitHubUser + "/" + gitHubRepo + "/" + "blob" + "/" + gitHubMainBranch + "/" + gitHubVersionProperties;
+        if (mSourceOverride != null) {
+            mUrlVersionPropsRaw = mSourceOverride.getVersionPropertiesUrl();
+            mRrlVersionPropsBlob = mSourceOverride.getVersionPropertiesUrl();
+        } else {
+            mUrlVersionPropsRaw = URL_BASE_GITHUB_RAW + gitHubUser + "/" + gitHubRepo + "/" + gitHubMainBranch + "/" + gitHubVersionProperties;
+            mRrlVersionPropsBlob = URL_BASE_GITHUB_HOME + gitHubUser + "/" + gitHubRepo + "/" + "blob" + "/" + gitHubMainBranch + "/" + gitHubVersionProperties;
+        }
     }
 
     // Release notes are GitHub-flavored Markdown; render them locally with the bundled CommonMark parser
@@ -176,7 +189,7 @@ public class UpdateChecker {
                     return Observable.empty();
                 });
 
-        Observable.amb(Arrays.asList(obsBlobSafe, obsRawSafe))
+        Observable.amb(mSourceOverride != null ? List.of(obsRawSafe) : Arrays.asList(obsBlobSafe, obsRawSafe))
                 .observeOn(AndroidSchedulers.mainThread())
                 .switchIfEmpty(Observable.error(new ObservableEmptyException()))
                 .subscribe(new SimpleObserver<>() {
@@ -195,6 +208,11 @@ public class UpdateChecker {
 
                         mGitHubExecutor.execute(() -> {
                             VersionInfo versionInfo = getVersionInfo(responseBody);
+                            if (versionInfo != null && versionInfo.getVersionCode() > 0) {
+                                // A package of an older version than the one just found goes (T20: superseded); one already installed goes too.
+                                // zh-CN: 比刚发现的版本旧的安装包被删除 (T20: 已被取代); 已安装的同样删除.
+                                AppUpdates.cleanupInBackground(mContext, versionInfo.getVersionName(), versionInfo.getVersionCode());
+                            }
 
                             switch (mPromptMode) {
                                 case DIALOG -> {
@@ -276,65 +294,6 @@ public class UpdateChecker {
         return null;
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    @SuppressLint("CheckResult")
-    private void download(Context context, VersionInfo versionInfo) {
-        Consumer<File> onNext = file -> {
-            mUpdateDialog = null;
-            PackageInstallRouter.install(context, file);
-        };
-
-        Consumer<Throwable> onError = e -> {
-            e.printStackTrace();
-
-            String msg = e.getMessage();
-            msg = msg == null ? context.getString(R.string.error_unknown) : msg;
-
-            MaterialDialog d = new Dialog.Builder.Prompt(context, R.string.text_failed_to_download, msg)
-                    .neutralText("")
-                    .negativeText(R.string.text_cancel)
-                    .negativeColor(context.getColor(R.color.dialog_button_default))
-                    .onNegative((dialog, which) -> {
-                        dialog.dismiss();
-                        mUpdateDialog = null;
-                    })
-                    .positiveText("")
-                    .positiveColor(context.getColor(R.color.dialog_button_failure))
-                    .autoDismiss(false)
-                    .cancelable(false)
-                    .build();
-
-            if (mPendingDialog != null) {
-                mPendingDialog.dismiss();
-            }
-
-            if (mUpdateDialog != null) {
-                d.getActionButton(DialogAction.NEGATIVE).setText(R.string.dialog_button_abandon);
-                d.getActionButton(DialogAction.NEGATIVE).setTextColor(context.getColor(R.color.dialog_button_caution));
-                d.getActionButton(DialogAction.POSITIVE).setText(R.string.dialog_button_retry);
-                d.getActionButton(DialogAction.POSITIVE).setOnClickListener(v -> {
-                    d.dismiss();
-                    mUpdateDialog.show();
-                });
-            }
-
-            if (versionInfo.getDownloadUrl() != null) {
-                d.getActionButton(DialogAction.NEUTRAL).setText(R.string.dialog_button_download_with_browser);
-                d.getActionButton(DialogAction.NEUTRAL).setTextColor(context.getColor(R.color.dialog_button_hint));
-                d.getActionButton(DialogAction.NEUTRAL).setOnClickListener(v -> {
-                    d.dismiss();
-                    IntentUtils.browse(context, versionInfo.getDownloadUrl(), new SnackExceptionHolder(d.getView()));
-                });
-            }
-
-            d.show();
-        };
-
-        DownloadManager.getInstance().downloadWithProgress(context, versionInfo)
-                .subscribeOn(AndroidSchedulers.mainThread())
-                .subscribe(onNext, onError);
-    }
-
     @NonNull
     private StreamingUrlApi getStreamingApi() {
         return getStreamingApi(UpdateChecker.URL_BASE_GITHUB_HOME);
@@ -351,11 +310,20 @@ public class UpdateChecker {
 
     private void showSnackBar(@NonNull VersionInfo versionInfo) {
         String ver = versionInfo.getVersionName();
-        String content = mContext.getString(R.string.text_new_version_found) + ": " + ver;
+        // A package of this version that rests downloaded is installed from the snackbar without a request (plugin-center D20).
+        // zh-CN: 该版本的安装包已下载时, 提示条直接安装, 不发请求 (plugin-center D20).
+        AppUpdateState.Downloaded downloaded = AppUpdates.downloadedOf(mContext, ver);
+        String content = mContext.getString(downloaded != null ? R.string.text_new_version_downloaded : R.string.text_new_version_found) + ": " + ver;
 
         SnackbarUtils.coverNavigationBar(CustomSnackbar.make(mView, content, BaseTransientBottomBar.LENGTH_INDEFINITE)
                         .setAnimationMode(BaseTransientBottomBar.ANIMATION_MODE_SLIDE)
-                        .setActionOne(R.string.text_updates_snack_bar_act_view, v -> showUpdateInfoDialog(versionInfo, mView.getContext()))
+                        .setActionOne(downloaded != null ? R.string.text_install : R.string.text_updates_snack_bar_act_view, v -> {
+                            if (downloaded != null) {
+                                AppUpdateUi.install(mView.getContext(), downloaded);
+                            } else {
+                                showUpdateInfoDialog(versionInfo, mView.getContext());
+                            }
+                        })
                         .setActionTwo(R.string.text_updates_snack_bar_act_later, v -> MiscStateKeys.markNow(MiscStateKeys.LAST_UPDATES_POSTPONED)))
                 .show();
     }
@@ -372,7 +340,12 @@ public class UpdateChecker {
             return;
         }
 
-        mUpdateDialog = new Dialog.Builder.Update(context, versionInfo).build();
+        // The state of this version's package decides the main button: "Install" when it rests downloaded (D20, no request),
+        // the progress dialog when it is on its way, "Update" otherwise.
+        // zh-CN: 该版本安装包的状态决定主按钮: 已下载时为 "安装" (D20, 不发请求), 正在下载时打开进度框, 否则为 "立即更新".
+        AppUpdateState.Downloaded downloaded = AppUpdates.downloadedOf(context, propVersion);
+
+        mUpdateDialog = new Dialog.Builder.Update(context, versionInfo, downloaded).build();
         mPendingDialog = new Dialog.Builder.Pending(context, R.string.text_preparing).build();
 
         MDButton neutralButton = mUpdateDialog.getActionButton(DialogAction.NEUTRAL);
@@ -383,13 +356,19 @@ public class UpdateChecker {
 
         MDButton positiveButton = mUpdateDialog.getActionButton(DialogAction.POSITIVE);
         positiveButton.setOnClickListener(null);
+        if (downloaded != null) {
+            setUpdateDialogButtonInstall(context, downloaded);
+        }
 
         mUpdateDialog.show();
 
         mGitHubExecutor.execute(() -> {
             GitHubRelease release;
             try {
-                release = GitHubReleaseClient.create(context).getLatestRelease(mGitHubUser, mGitHubRepo);
+                GitHubReleaseClient client = mSourceOverride != null
+                        ? GitHubReleaseClient.create(context, mSourceOverride.getApiBaseUrl())
+                        : GitHubReleaseClient.create(context);
+                release = client.getLatestRelease(mGitHubUser, mGitHubRepo);
             } catch (GitHubRepositoryNotFoundException e) {
                 e.printStackTrace();
                 Dialog.setDialogContent(mUpdateDialog, context.getString(R.string.error_invalid_github_repo, mGitHubRepo));
@@ -415,6 +394,9 @@ public class UpdateChecker {
             }
 
             fetchLatestChangelog(context, versionInfo, release, releaseTag);
+            if (downloaded != null) {
+                return;
+            }
             List<GitHubReleaseAsset> assets = release.getAssets();
             if (assets.isEmpty()) {
                 mHandler.post(() -> new Dialog.Builder
@@ -429,7 +411,9 @@ public class UpdateChecker {
     private void fetchLatestChangelog(Context context, VersionInfo versionInfo, GitHubRelease release, String releaseTag) {
         Language language = Objects.requireNonNullElse(Language.getPrefLanguageOrNull(), Language.EN);
         String languageTag = language.getLocalCompatibleLanguageTag();
-        String urlSuffix = mGitHubChangelogFileProvider.with(languageTag);
+        // A local update source (debug, P11.6) has no changelog files: its release notes are shown.
+        // zh-CN: 本机更新源 (debug, P11.6) 没有 changelog 文件: 显示其发布说明.
+        String urlSuffix = mSourceOverride != null ? null : mGitHubChangelogFileProvider.with(languageTag);
 
         if (urlSuffix == null) {
             Spanned fallbackLatestReleaseNotes = getFallbackLatestReleaseNotes(release);
@@ -654,6 +638,19 @@ public class UpdateChecker {
         });
     }
 
+    private void setUpdateDialogButtonInstall(@NonNull Context ctx, @NonNull AppUpdateState.Downloaded downloaded) {
+        MDButton positiveButton = mUpdateDialog.getActionButton(DialogAction.POSITIVE);
+        positiveButton.setText(R.string.text_install);
+        positiveButton.setTextColor(ctx.getColor(R.color.dialog_button_attraction));
+        positiveButton.setOnClickListener(v -> {
+            if (!mUpdateDialog.isShowing()) {
+                return;
+            }
+            mUpdateDialog.dismiss();
+            AppUpdateUi.install(ctx, downloaded);
+        });
+    }
+
     private void setUpdateDialogButtonPositive(@NonNull Context ctx, List<GitHubReleaseAsset> assets, VersionInfo versionInfo) {
         MDButton positiveButton = mUpdateDialog.getActionButton(DialogAction.POSITIVE);
         positiveButton.setTextColor(ctx.getColor(R.color.dialog_button_attraction));
@@ -662,6 +659,14 @@ public class UpdateChecker {
                 return;
             }
             mUpdateDialog.dismiss();
+            // The same version on its way (the dialog was closed with "Background") or failed: show it again, a retry resumes.
+            // zh-CN: 同一版本正在下载 (进度框经 "后台下载" 关闭) 或已失败: 重新显示, 重试即续传.
+            AppUpdateState current = AppUpdates.state(ctx).getValue();
+            AppUpdateTarget running = current.getTarget();
+            if (running != null && running.getVersionName().equals(versionInfo.getVersionName()) && (current.isActive() || current instanceof AppUpdateState.Failed)) {
+                AppUpdateUi.showState(ctx, current);
+                return;
+            }
             mPendingDialog.show();
 
             mGitHubExecutor.execute(() -> {
@@ -685,7 +690,18 @@ public class UpdateChecker {
                 versionInfo.setSize(targetAsset.getAsset().getSize());
                 versionInfo.setDownloadUrl(targetAsset.getAsset().getBrowserDownloadUrl());
 
-                mHandler.post(() -> download(ctx, versionInfo));
+                // Expected size and SHA-256 come from the asset (T21: the digest, when GitHub gives one, is the key and the check).
+                // zh-CN: 预期大小与 SHA-256 来自资产 (T21: GitHub 提供 digest 时作为键与校验依据).
+                AppUpdateTarget target = new AppUpdateTarget(
+                        versionInfo.getVersionName(),
+                        versionInfo.getVersionCode(),
+                        targetAsset.getAbi(),
+                        targetAsset.getAsset().getName(),
+                        targetAsset.getAsset().getBrowserDownloadUrl(),
+                        targetAsset.getAsset().getSha256(),
+                        targetAsset.getAsset().getSize());
+
+                mHandler.post(() -> AppUpdateUi.download(ctx, target));
             });
         });
     }
@@ -832,29 +848,38 @@ public class UpdateChecker {
 
             public static class Update extends MaterialDialog.Builder {
 
-                public Update(Context context, VersionInfo versionInfo) {
+                public Update(Context context, VersionInfo versionInfo, @Nullable AppUpdateState.Downloaded downloaded) {
                     super(context);
+                    List<MaterialDialog.OptionMenuItemSpec> options = new ArrayList<>();
+                    if (downloaded != null) {
+                        // D21: a copy of the downloaded package in the public Download directory.
+                        // zh-CN: D21: 把已下载的安装包复制一份到公共 Download 目录.
+                        options.add(new MaterialDialog.OptionMenuItemSpec(context.getString(R.string.text_save_to_download), parentDialog -> {
+                            AppUpdateUi.saveToDownload(context, downloaded.getTarget(), downloaded.getKey());
+                        }));
+                    }
+                    options.addAll(List.of(
+                            new MaterialDialog.OptionMenuItemSpec(context.getString(R.string.dialog_button_ignore_current_update), parentDialog -> {
+                                new MaterialDialog.Builder(context)
+                                        .title(R.string.text_prompt)
+                                        .content(R.string.prompt_add_ignored_app_version)
+                                        .negativeText(R.string.dialog_button_cancel)
+                                        .positiveText(R.string.dialog_button_confirm)
+                                        .positiveColorRes(R.color.dialog_button_caution)
+                                        .onPositive((tmpDialog, which) -> {
+                                            UpdateUtils.addIgnoredVersion(versionInfo);
+                                            ViewUtils.showToast(context, R.string.text_done);
+                                            parentDialog.dismiss();
+                                        })
+                                        .show();
+                            }),
+                            new MaterialDialog.OptionMenuItemSpec(context.getString(R.string.dialog_button_release_history), parentDialog -> {
+                                DisplayReleaseHistoryActivity.launch(context);
+                            })
+                    ));
                     this
                             .title(versionInfo.getVersionName())
-                            .options(List.of(
-                                    new MaterialDialog.OptionMenuItemSpec(context.getString(R.string.dialog_button_ignore_current_update), parentDialog -> {
-                                        new MaterialDialog.Builder(context)
-                                                .title(R.string.text_prompt)
-                                                .content(R.string.prompt_add_ignored_app_version)
-                                                .negativeText(R.string.dialog_button_cancel)
-                                                .positiveText(R.string.dialog_button_confirm)
-                                                .positiveColorRes(R.color.dialog_button_caution)
-                                                .onPositive((tmpDialog, which) -> {
-                                                    UpdateUtils.addIgnoredVersion(versionInfo);
-                                                    ViewUtils.showToast(context, R.string.text_done);
-                                                    parentDialog.dismiss();
-                                                })
-                                                .show();
-                                    }),
-                                    new MaterialDialog.OptionMenuItemSpec(context.getString(R.string.dialog_button_release_history), parentDialog -> {
-                                        DisplayReleaseHistoryActivity.launch(context);
-                                    })
-                            ))
+                            .options(options)
                             .content(R.string.text_retrieving_changelog)
                             .neutralText(R.string.dialog_button_view_with_browser)
                             .neutralColor(context.getColor(R.color.dialog_button_unavailable))

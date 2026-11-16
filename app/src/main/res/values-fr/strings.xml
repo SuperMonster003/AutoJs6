@@ -216,6 +216,7 @@
     <string name="dialog_button_disable">Désactiver</string>
     <string name="dialog_button_discard_changes">Ignorer</string>
     <string name="dialog_button_dismiss">Fermer</string>
+    <string name="dialog_button_download_in_background">Arrière-plan</string>
     <string name="dialog_button_download_with_browser">Navigateur</string>
     <string name="dialog_button_enable">Activer</string>
     <string name="dialog_button_exception_details">Détails</string>
@@ -1128,6 +1129,9 @@
     <string name="summary_script_module_debug_print_modules">Modules dont les exceptions Java affichent une entrée de débogage lorsque l\'affichage de débogage est activé. Les modules non cochés n\'affichent rien</string>
     <string name="summary_setup_wizard_welcome_reset">Afficher à nouveau le message de bienvenue des assistants de configuration sur la page d\'accueil au prochain lancement</string>
     <string name="summary_setup_wizards">Accorder les permissions courantes et installer les plugins officiels</string>
+    <string name="text_about_functions_update_downloading">En cours %1$d%%</string>
+    <string name="text_about_functions_update_failed">Échec de la mise à jour</string>
+    <string name="text_about_functions_update_install">Installer la mise à jour</string>
     <string name="text_accent_and_dark">Accent / sombre</string>
     <string name="text_accent_color">Accent</string>
     <string name="text_ace_custom_scrollbar_enabled">Barres de défilement de l\'éditeur</string>
@@ -1159,6 +1163,9 @@
     <string name="text_app_launch_failed_start_rejected">Impossible de lancer %1$s: le système a refusé la demande (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">Si elle est installée, cette application ne peut peut-être pas la voir (depuis Android 11, la visibilité des paquets masque par défaut les applications sans icône de lanceur). Cochez QUERY_ALL_PACKAGES sur la page Construire un APK, puis reconstruisez</string>
     <string name="text_app_launch_may_be_blocked_in_background">Lancement de %1$s demandé, mais cette application est en arrière-plan: le système peut bloquer la demande (depuis Android 10, l\'ouverture d\'écrans depuis l\'arrière-plan est limitée). Accorder la permission \"afficher par-dessus d\'autres applications\" ou activer le service d\'accessibilité permet de lancer depuis l\'arrière-plan; sur MIUI / HyperOS, autorisez aussi \"Afficher les fenêtres pop-up lors de l\'exécution en arrière-plan\"</string>
+    <string name="text_app_update_problem_not_newer">La version du paquet (%1$d) n\'est pas supérieure à la version installée (%2$d).</string>
+    <string name="text_app_update_problem_package_mismatch">Le nom du paquet n\'est pas %1$s (obtenu : %2$s). Le fichier a peut-être été remplacé.</string>
+    <string name="text_app_update_problem_signer_mismatch">Le paquet n\'est pas signé avec un certificat de %1$s installé. Le fichier a peut-être été remplacé.</string>
     <string name="text_apply_as_theme_color">Appliquer comme couleur du thème</string>
     <string name="text_auto_fill">Remplir automatiquement les autres états</string>
     <string name="text_auto_reconnect">Reconnexion automatique</string>
@@ -1847,6 +1854,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">Téléchargez et installez la version d\'AutoJs6 qui inclut l\'ABI ci-dessus (le nom du fichier contient \"%s\")</string>
     <string name="text_download_and_install_autojs6_including_all_abis">Télécharger et installer la version d\'AutoJs6 qui inclut tous les ABI (le nom du fichier contient \"universal\")</string>
     <string name="text_download_cancelled">Téléchargement annulé</string>
+    <string name="text_download_continues_in_background">Le téléchargement continue en arrière-plan</string>
     <string name="text_download_failure_downloaded">Téléchargé : %1$s / %2$s</string>
     <string name="text_download_failure_host">Domaine : %1$s</string>
     <string name="text_download_failure_http_status">Statut HTTP : %1$d</string>
@@ -2117,6 +2125,7 @@
     <string name="text_failed_to_save_layout">Échec de l\'enregistrement de la mise en page</string>
     <string name="text_failed_to_save_project_json">Échec de l\'enregistrement de project.json</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">Échec de l\'enregistrement du projet distant dans le stockage local</string>
+    <string name="text_failed_to_save_to_download">Échec de l\'enregistrement dans Download : %1$s</string>
     <string name="text_failed_to_send_log_entries">Échec de l\'envoi des entrées de journal</string>
     <string name="text_failed_to_update">Échec de la mise à jour</string>
     <string name="text_failed_to_write_file">Fail to write file</string>
@@ -2585,6 +2594,7 @@
     <string name="text_new_path">Nouveau chemin</string>
     <string name="text_new_path_is_same_as_old_path">Le nouveau chemin est identique à l\'ancien</string>
     <string name="text_new_project">Nouveau projet</string>
+    <string name="text_new_version_downloaded">Nouvelle version téléchargée</string>
     <string name="text_new_version_found">Nouvelle version trouvée</string>
     <string name="text_new_watching_variables">Nouvelles variables de surveillance</string>
     <string name="text_next_retry">Prochaine tentative</string>
@@ -3222,6 +3232,8 @@
     <string name="text_save_layout_to_file">Enregistrer la mise en page dans un fichier</string>
     <string name="text_save_simplified">Enreg</string>
     <string name="text_save_to">Enregistrer dans</string>
+    <string name="text_save_to_download">Enregistrer dans Download</string>
+    <string name="text_saved_to_download">Enregistré dans Download : %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">Enregistrement...</string>
     <string name="text_scan_qr_code">Scanner le code QR</string>
     <string name="text_scan_qr_code_to_connect_hint">Pointez la caméra vers le code QR affiché par l\'extension AutoJs6 pour VSCode</string>

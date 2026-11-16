@@ -21,15 +21,31 @@ data class GitHubRelease(
 )
 
 /**
- * One release asset; only the fields needed to pick and download an APK.
+ * One release asset; only the fields needed to pick, download and verify an APK. [digest] is GitHub's `digest` field
+ * (`sha256:<hex>`), present on assets uploaded since mid 2025 and null on older ones (plugin-center T21).
  *
- * zh-CN: 单个 release 资产, 只保留选包与下载需要的字段.
+ * zh-CN: 单个 release 资产, 只保留选包, 下载与校验需要的字段. [digest] 是 GitHub 的 `digest` 字段 (`sha256:<十六进制>`),
+ * 2025 年中以后上传的资产才有, 更早的资产为 null (plugin-center T21).
  */
 data class GitHubReleaseAsset(
     val name: String,
     val size: Long,
     val browserDownloadUrl: String?,
-)
+    val digest: String? = null,
+) {
+    /**
+     * The SHA-256 of [digest] in lower case, or null when there is no digest or it names another algorithm or is malformed:
+     * the download then falls back to the URL as its key and the ETag for resuming (T21).
+     *
+     * zh-CN: [digest] 中的 SHA-256 (小写); 没有 digest, 算法不是 SHA-256 或格式不对时为 null: 此时下载以 URL 为键, 靠 ETag 续传 (T21).
+     */
+    val sha256: String?
+        get() = digest?.trim()?.let { SHA256_DIGEST.matchEntire(it) }?.groupValues?.get(1)?.lowercase()
+
+    private companion object {
+        val SHA256_DIGEST = Regex("(?i)sha256:([0-9a-f]{64})")
+    }
+}
 
 /**
  * Parses GitHub REST JSON without reflection so that the shape is explicit and testable on the JVM.
@@ -70,6 +86,7 @@ object GitHubReleaseParser {
                 name = name,
                 size = obj.long("size"),
                 browserDownloadUrl = obj.string("browser_download_url"),
+                digest = obj.string("digest")?.takeIf { it.isNotBlank() },
             )
         }
     }

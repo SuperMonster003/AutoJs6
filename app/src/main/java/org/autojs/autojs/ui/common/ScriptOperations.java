@@ -33,12 +33,10 @@ import org.autojs.autojs.model.explorer.Explorers;
 import org.autojs.autojs.model.sample.SampleFile;
 import org.autojs.autojs.model.script.ScriptFile;
 import org.autojs.autojs.model.script.Scripts;
-import org.autojs.autojs.network.download.DownloadManager;
 import org.autojs.autojs.pio.PFile;
 import org.autojs.autojs.pio.PFiles;
 import org.autojs.autojs.pio.UncheckedIOException;
 import org.autojs.autojs.project.ProjectConfig;
-import org.autojs.autojs.storage.file.TmpScriptFiles;
 import org.autojs.autojs.storage.history.HistoryPaths;
 import org.autojs.autojs.storage.history.HistoryRepository;
 import org.autojs.autojs.storage.history.TrashEntities;
@@ -1722,41 +1720,6 @@ public class ScriptOperations {
         WorkingDirectoryUtils.setAbsolutePath(scriptFile.getPath());
         WorkingDirectoryUtils.addAbsoluteIntoHistory(scriptFile.getPath());
         showMessage(R.string.text_done);
-    }
-
-    public Observable<ScriptFile> download(String url) {
-        Log.i(LOG_TAG, "dir = " + WorkingDirectoryUtils.getPath() + ", sdcard = " + Environment.getExternalStorageDirectory() + ", url = " + url);
-        String fileName = DownloadManager.parseFileNameLocally(url);
-        return new FileChooserDialogBuilder(mContext)
-                .title(R.string.text_save_to)
-                .dir(WorkingDirectoryUtils.getPath())
-                .chooseDir()
-                .singleChoice()
-                .map(saveDir -> new File(saveDir, fileName).getPath())
-                .flatMap(savePath -> {
-                    if (!new File(savePath).exists()) {
-                        return Observable.just(savePath);
-                    }
-                    return RxDialogs.confirm(mContext, R.string.confirm_overwrite_file, R.color.dialog_button_caution)
-                            .flatMap(yes -> {
-                                if (!yes) {
-                                    return Observable.empty();
-                                }
-                                if (!new File(savePath).delete()) {
-                                    Log.e(LOG_TAG, "download: delete failed");
-                                }
-                                return Observable.just(savePath);
-                            });
-                })
-                .flatMap(savePath -> DownloadManager.getInstance().downloadWithProgress(mContext, url, savePath))
-                .map(ScriptFile::new);
-    }
-
-    public Observable<ScriptFile> temporarilyDownload(String url) {
-        return Observable.fromCallable(() -> TmpScriptFiles.create(mContext))
-                .flatMap(tmpFile ->
-                        DownloadManager.getInstance().downloadWithProgress(mContext, url, tmpFile.getPath()))
-                .map(ScriptFile::new);
     }
 
     public void importFile() {

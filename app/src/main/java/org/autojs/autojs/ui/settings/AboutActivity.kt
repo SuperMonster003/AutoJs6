@@ -7,6 +7,9 @@ import android.os.Handler
 import android.view.View
 import android.view.animation.AlphaAnimation
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.afollestad.materialdialogs.MaterialDialog
 import com.jaredrummler.android.widget.AnimatedSvgView
 import de.psdev.licensesdialog.LicenseResolver
@@ -14,6 +17,10 @@ import de.psdev.licensesdialog.LicensesDialog
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
 import org.autojs.autojs.network.UpdateChecker
 import org.autojs.autojs.network.UpdateChecker.PromptMode
+import org.autojs.autojs.network.update.AppUpdateState
+import org.autojs.autojs.network.update.AppUpdateUi
+import org.autojs.autojs.network.update.AppUpdates
+import kotlinx.coroutines.launch
 import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
 import org.autojs.autojs.ui.common.NotAskAgainDialog
@@ -47,6 +54,34 @@ open class AboutActivity : BaseActivity() {
         }
         setToolbarAsBack(R.string.text_about)
         setupBindingListeners()
+        followAppUpdate()
+    }
+
+    /**
+     * The "Update" button follows the app update download (plugin-center P11.3, D20): it shows the progress while a download
+     * goes on in the background, "Install update" when a package rests downloaded (installed without a request) and the
+     * failure when one failed; otherwise it checks for updates as before.
+     * zh-CN: "检查更新" 按钮跟随应用更新的下载 (plugin-center P11.3, D20): 后台下载时显示进度, 安装包已下载时显示 "安装更新" (安装时不发请求), 失败时显示失败;
+     * 其余情况照旧检查更新.
+     */
+    private fun followAppUpdate() {
+        AppUpdates.restoreInBackground(this)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AppUpdates.state(this@AboutActivity).collect { state ->
+                    functionsButtonsBinding.aboutFunctionsButtonUpdateText.text = when (state) {
+                        is AppUpdateState.Downloading -> getString(
+                            R.string.text_about_functions_update_downloading,
+                            if (state.totalBytes > 0) (state.downloadedBytes * 100 / state.totalBytes).toInt().coerceIn(0, 100) else 0,
+                        )
+                        is AppUpdateState.Verifying -> getString(R.string.text_verifying)
+                        is AppUpdateState.Downloaded -> getString(R.string.text_about_functions_update_install)
+                        is AppUpdateState.Failed -> getString(R.string.text_about_functions_update_failed)
+                        AppUpdateState.Idle -> getString(R.string.text_about_functions_update)
+                    }
+                }
+            }
+        }
     }
 
     private fun setupBindingListeners() {
@@ -66,7 +101,12 @@ open class AboutActivity : BaseActivity() {
         activityBinding.iconAboutApp.setOnLongClickListener { true.also { launchDeveloperOptions() } }
 
         functionsButtonsBinding.aboutFunctionsButtonLicenses.setOnClickListener { showLicensesDialog() }
-        functionsButtonsBinding.aboutFunctionsButtonUpdate.setOnClickListener { checkForUpdates() }
+        functionsButtonsBinding.aboutFunctionsButtonUpdate.setOnClickListener {
+            when (val state = AppUpdates.state(this).value) {
+                AppUpdateState.Idle -> checkForUpdates()
+                else -> AppUpdateUi.showState(this, state)
+            }
+        }
         functionsButtonsBinding.aboutFunctionsButtonReleaseHistory.setOnClickListener { showReleaseHistory() }
         functionsButtonsBinding.aboutFunctionsButtonFeedback.setOnClickListener { startFeedbackActivity() }
     }

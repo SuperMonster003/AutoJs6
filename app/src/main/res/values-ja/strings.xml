@@ -217,6 +217,7 @@
     <string name="dialog_button_disable">無効化</string>
     <string name="dialog_button_discard_changes">破棄</string>
     <string name="dialog_button_dismiss">閉じる</string>
+    <string name="dialog_button_download_in_background">バックグラウンド</string>
     <string name="dialog_button_download_with_browser">ブラウザ</string>
     <string name="dialog_button_enable">有効化</string>
     <string name="dialog_button_exception_details">詳細</string>
@@ -1129,6 +1130,9 @@
     <string name="summary_script_module_debug_print_modules">デバッグ出力がオンのとき, Java 例外でデバッグ項目を出力するモジュールです. チェックしていないモジュールは何も出力しません</string>
     <string name="summary_setup_wizard_welcome_reset">次回起動時にホームでセットアップウィザードのウェルカム表示を再表示します</string>
     <string name="summary_setup_wizards">よく使う権限の付与と公式プラグインのインストール</string>
+    <string name="text_about_functions_update_downloading">取得中 %1$d%%</string>
+    <string name="text_about_functions_update_failed">更新に失敗</string>
+    <string name="text_about_functions_update_install">今すぐ更新</string>
     <string name="text_accent_and_dark">アクセント / ダーク</string>
     <string name="text_accent_color">アクセント</string>
     <string name="text_ace_custom_scrollbar_enabled">エディターのスクロールバー</string>
@@ -1160,6 +1164,9 @@
     <string name="text_app_launch_failed_start_rejected">%1$s を起動できません: システムが起動要求を拒否しました (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">インストール済みの場合, このアプリから見えていない可能性があります (Android 11 以降のパッケージの公開設定により, ランチャーアイコンのないアプリは既定で見えません). APK のビルド画面で QUERY_ALL_PACKAGES にチェックを入れて再ビルドしてください</string>
     <string name="text_app_launch_may_be_blocked_in_background">%1$s の起動を要求しましたが, このアプリはバックグラウンドにあるため, システムに要求をブロックされる可能性があります (Android 10 以降はバックグラウンドから画面を開くことが制限されています). \"他のアプリの上に表示\" 権限を付与するかアクセシビリティサービスをオンにすると, バックグラウンドから起動できます. MIUI / HyperOS では \"バックグラウンドで実行中にポップアップウィンドウを表示\" も許可してください</string>
+    <string name="text_app_update_problem_not_newer">パッケージのバージョン (%1$d) がインストール済みのバージョン (%2$d) より新しくありません.</string>
+    <string name="text_app_update_problem_package_mismatch">パッケージ名が %1$s ではありません (実際は %2$s). ファイルが置き換えられた可能性があります.</string>
+    <string name="text_app_update_problem_signer_mismatch">パッケージの署名証明書がインストール済みの %1$s と異なります. ファイルが置き換えられた可能性があります.</string>
     <string name="text_apply_as_theme_color">テーマカラーに適用</string>
     <string name="text_auto_fill">他の状態を自動入力</string>
     <string name="text_auto_reconnect">自動再接続</string>
@@ -1848,6 +1855,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">上記の ABI を含むバージョンの AutoJs6 をダウンロードしてインストールします (ファイル名に \"%s\" が含まれています)</string>
     <string name="text_download_and_install_autojs6_including_all_abis">すべての ABI を含むバージョンの AutoJs6 をダウンロードしてインストールする (ファイル名に \"universal\" が含まれている)</string>
     <string name="text_download_cancelled">ダウンロード中止</string>
+    <string name="text_download_continues_in_background">ダウンロードはバックグラウンドで続行します</string>
     <string name="text_download_failure_downloaded">ダウンロード済み: %1$s / %2$s</string>
     <string name="text_download_failure_host">ドメイン: %1$s</string>
     <string name="text_download_failure_http_status">HTTP ステータス: %1$d</string>
@@ -2118,6 +2126,7 @@
     <string name="text_failed_to_save_layout">レイアウトの保存に失敗しました</string>
     <string name="text_failed_to_save_project_json">project.json の保存に失敗しました</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">リモートプロジェクトをローカルストレージに保存できませんでした</string>
+    <string name="text_failed_to_save_to_download">Download への保存に失敗しました: %1$s</string>
     <string name="text_failed_to_send_log_entries">ログエントリの送信に失敗しました</string>
     <string name="text_failed_to_update">更新に失敗しました</string>
     <string name="text_failed_to_write_file">ファイルの書き込みに失敗しました</string>
@@ -2586,6 +2595,7 @@
     <string name="text_new_path">新しいパス</string>
     <string name="text_new_path_is_same_as_old_path">新しいパスが古いパスと同じ</string>
     <string name="text_new_project">新しいプロジェクト</string>
+    <string name="text_new_version_downloaded">新しいバージョンをダウンロードしました</string>
     <string name="text_new_version_found">新しいバージョンが見つかりました</string>
     <string name="text_new_watching_variables">監視する変数や式を追加</string>
     <string name="text_next_retry">次回の再試行</string>
@@ -3223,6 +3233,8 @@
     <string name="text_save_layout_to_file">レイアウトをファイルに保存</string>
     <string name="text_save_simplified">保存</string>
     <string name="text_save_to">保存先</string>
+    <string name="text_save_to_download">Download に保存</string>
+    <string name="text_saved_to_download">Download に保存しました: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">保存中...</string>
     <string name="text_scan_qr_code">QR コードをスキャン</string>
     <string name="text_scan_qr_code_to_connect_hint">AutoJs6 VSCode 拡張機能に表示された QR コードにカメラを向けてください</string>

@@ -95,14 +95,20 @@ class GitHubReleaseClient(
                 .build()
         }
 
-        /** Builds a client that uses the stored GitHub token (if any) and the host's user agent. */
+        /**
+         * Builds a client that uses the stored GitHub token (if any) and the host's user agent; an [apiBaseUrl] other than
+         * GitHub's (the debug update source of plugin-center P11.6) gets no token.
+         * zh-CN: 构建使用已保存的 GitHub 令牌 (若有) 与宿主 User-Agent 的客户端; [apiBaseUrl] 不是 GitHub 时 (plugin-center P11.6 的 debug 更新源) 不带令牌.
+         */
         @JvmStatic
-        fun create(context: Context): GitHubReleaseClient {
+        @JvmOverloads
+        fun create(context: Context, apiBaseUrl: String = DEFAULT_API_BASE_URL): GitHubReleaseClient {
             val appContext = context.applicationContext ?: context
             return GitHubReleaseClient(
                 client = sharedClient,
                 userAgent = "${appContext.getString(R.string.app_name)}/${BuildConfig.VERSION_NAME} (UpdateChecker)",
-                token = GitHubTokenStore.getToken(appContext),
+                token = GitHubTokenStore.getToken(appContext).takeIf { apiBaseUrl == DEFAULT_API_BASE_URL },
+                apiBaseUrl = apiBaseUrl,
             )
         }
     }

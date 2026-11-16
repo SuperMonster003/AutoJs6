@@ -213,6 +213,7 @@
     <string name="dialog_button_disable">禁用</string>
     <string name="dialog_button_discard_changes">放棄更改</string>
     <string name="dialog_button_dismiss">關閉</string>
+    <string name="dialog_button_download_in_background">後台下載</string>
     <string name="dialog_button_download_with_browser">瀏覽器下載</string>
     <string name="dialog_button_enable">啟用</string>
     <string name="dialog_button_exception_details">異常詳情</string>
@@ -1125,6 +1126,9 @@
     <string name="summary_script_module_debug_print_modules">調試打印打開時, 其 Java 異常會打印調試條目的模組. 未勾選的模組不打印</string>
     <string name="summary_setup_wizard_welcome_reset">下次啟動時在主頁再次顯示設定精靈的歡迎提示</string>
     <string name="summary_setup_wizards">授予常用權限及安裝官方插件</string>
+    <string name="text_about_functions_update_downloading">下載中 %1$d%%</string>
+    <string name="text_about_functions_update_failed">更新失敗</string>
+    <string name="text_about_functions_update_install">安裝更新</string>
     <string name="text_accent_and_dark">強調色 / 深色</string>
     <string name="text_accent_color">強調色</string>
     <string name="text_ace_custom_scrollbar_enabled">編輯器滾動條</string>
@@ -1156,6 +1160,9 @@
     <string name="text_app_launch_failed_start_rejected">無法啓動 %1$s: 系統拒絕了啓動請求 (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">如已安裝, 可能是當前應用看不到它 (Android 11 起的軟件包可見性限制, 沒有桌面圖標的應用默認不可見). 在打包頁面勾選 QUERY_ALL_PACKAGES 後重新打包</string>
     <string name="text_app_launch_may_be_blocked_in_background">已請求啓動 %1$s, 但當前應用在後台, 請求可能被系統攔截 (Android 10 起限制從後台開啓界面). 授予 \"顯示在其他應用上層\" 權限或開啓無障礙服務後可從後台啓動; MIUI / HyperOS 還需允許 \"後台彈出界面\"</string>
+    <string name="text_app_update_problem_not_newer">安裝包的版本 (%1$d) 不高於已安裝的版本 (%2$d).</string>
+    <string name="text_app_update_problem_package_mismatch">安裝包的包名不是 %1$s (實際為 %2$s), 文件可能已被替換.</string>
+    <string name="text_app_update_problem_signer_mismatch">安裝包的簽名證書與已安裝的 %1$s 不同, 文件可能已被替換.</string>
     <string name="text_apply_as_theme_color">應用為主題色</string>
     <string name="text_auto_fill">自動填充其餘狀態</string>
     <string name="text_auto_reconnect">自動重連</string>
@@ -1844,6 +1851,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">下載安裝包含上述 ABI 架構的 AutoJs6 版本 (文件名包含 \"%s\" 字樣)</string>
     <string name="text_download_and_install_autojs6_including_all_abis">下載安裝包含全部 ABI 架構的 AutoJs6 版本 (文件名包含 \"universal\" 字樣)</string>
     <string name="text_download_cancelled">下載已取消</string>
+    <string name="text_download_continues_in_background">下載在後台繼續</string>
     <string name="text_download_failure_downloaded">已下載: %1$s / %2$s</string>
     <string name="text_download_failure_host">域名: %1$s</string>
     <string name="text_download_failure_http_status">HTTP 狀態: %1$d</string>
@@ -2114,6 +2122,7 @@
     <string name="text_failed_to_save_layout">儲存佈局失敗</string>
     <string name="text_failed_to_save_project_json">保存 project.json 失敗</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">無法保存遠程項目至本地</string>
+    <string name="text_failed_to_save_to_download">保存到 Download 失敗: %1$s</string>
     <string name="text_failed_to_send_log_entries">日誌條目發送失敗</string>
     <string name="text_failed_to_update">更新失敗</string>
     <string name="text_failed_to_write_file">文件寫入失敗</string>
@@ -2582,6 +2591,7 @@
     <string name="text_new_path">新路徑</string>
     <string name="text_new_path_is_same_as_old_path">新舊路徑相同</string>
     <string name="text_new_project">新建項目</string>
+    <string name="text_new_version_downloaded">新版本已下載</string>
     <string name="text_new_version_found">檢測到新版本</string>
     <string name="text_new_watching_variables">增加監視的變量或表達式</string>
     <string name="text_next_retry">下次重試</string>
@@ -3219,6 +3229,8 @@
     <string name="text_save_layout_to_file">儲存佈局為檔案</string>
     <string name="text_save_simplified">保存</string>
     <string name="text_save_to">保存到</string>
+    <string name="text_save_to_download">保存到 Download</string>
+    <string name="text_saved_to_download">已保存到 Download: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">正在保存...</string>
     <string name="text_scan_qr_code">掃描二維碼</string>
     <string name="text_scan_qr_code_to_connect_hint">將鏡頭對準 AutoJs6 VSCode 插件顯示的二維碼</string>

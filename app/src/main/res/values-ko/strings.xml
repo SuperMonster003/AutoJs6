@@ -218,6 +218,7 @@
     <string name="dialog_button_disable">비활성화</string>
     <string name="dialog_button_discard_changes">버리기</string>
     <string name="dialog_button_dismiss">닫기</string>
+    <string name="dialog_button_download_in_background">백그라운드</string>
     <string name="dialog_button_download_with_browser">브라우저</string>
     <string name="dialog_button_enable">활성화</string>
     <string name="dialog_button_exception_details">자세히</string>
@@ -1130,6 +1131,9 @@
     <string name="summary_script_module_debug_print_modules">디버그 출력이 켜져 있을 때 Java 예외로 디버그 항목을 출력하는 모듈입니다. 선택하지 않은 모듈은 아무것도 출력하지 않습니다</string>
     <string name="summary_setup_wizard_welcome_reset">다음 실행 시 홈에서 설정 마법사 환영 안내를 다시 표시합니다</string>
     <string name="summary_setup_wizards">자주 쓰는 권한 부여 및 공식 플러그인 설치</string>
+    <string name="text_about_functions_update_downloading">다운로드 중 %1$d%%</string>
+    <string name="text_about_functions_update_failed">업데이트\n실패</string>
+    <string name="text_about_functions_update_install">업데이트\n설치</string>
     <string name="text_accent_and_dark">강조 / 어두운 색</string>
     <string name="text_accent_color">강조 색</string>
     <string name="text_ace_custom_scrollbar_enabled">편집기 스크롤 막대</string>
@@ -1161,6 +1165,9 @@
     <string name="text_app_launch_failed_start_rejected">%1$s을(를) 실행할 수 없습니다: 시스템이 실행 요청을 거부했습니다 (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">설치되어 있다면 현재 앱에서 보이지 않는 것일 수 있습니다 (Android 11 이상의 패키지 공개 상태 제한으로 런처 아이콘이 없는 앱은 기본적으로 보이지 않습니다). APK 빌드 페이지에서 QUERY_ALL_PACKAGES를 선택한 뒤 다시 빌드하세요</string>
     <string name="text_app_launch_may_be_blocked_in_background">%1$s 실행을 요청했지만 현재 앱이 백그라운드에 있어 시스템이 요청을 차단할 수 있습니다 (Android 10 이상에서는 백그라운드에서 화면을 여는 것이 제한됩니다). \"다른 앱 위에 표시\" 권한을 허용하거나 접근성 서비스를 켜면 백그라운드에서 실행할 수 있습니다. MIUI / HyperOS에서는 \"백그라운드에서 실행 중 팝업 창 표시\"도 허용해야 합니다</string>
+    <string name="text_app_update_problem_not_newer">패키지 버전 (%1$d)이 설치된 버전 (%2$d)보다 높지 않습니다.</string>
+    <string name="text_app_update_problem_package_mismatch">패키지 이름이 %1$s이(가) 아닙니다 (실제 %2$s). 파일이 교체되었을 수 있습니다.</string>
+    <string name="text_app_update_problem_signer_mismatch">패키지 서명 인증서가 설치된 %1$s와(과) 다릅니다. 파일이 교체되었을 수 있습니다.</string>
     <string name="text_apply_as_theme_color">테마 색상으로 적용</string>
     <string name="text_auto_fill">나머지 상태 자동 채우기</string>
     <string name="text_auto_reconnect">자동 재연결</string>
@@ -1849,6 +1856,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">위의 ABI 가 포함된 AutoJs6 버전을 다운로드하여 설치합니다(파일 이름에 \"%s\" 포함)</string>
     <string name="text_download_and_install_autojs6_including_all_abis">모든 ABI 가 포함된 AutoJs6 버전을 다운로드하여 설치합니다(파일 이름에 \"universal\" 포함)</string>
     <string name="text_download_cancelled">다운로드 취소</string>
+    <string name="text_download_continues_in_background">다운로드가 백그라운드에서 계속됩니다</string>
     <string name="text_download_failure_downloaded">다운로드됨: %1$s / %2$s</string>
     <string name="text_download_failure_host">도메인: %1$s</string>
     <string name="text_download_failure_http_status">HTTP 상태: %1$d</string>
@@ -2119,6 +2127,7 @@
     <string name="text_failed_to_save_layout">레이아웃 저장 실패</string>
     <string name="text_failed_to_save_project_json">project.json 저장에 실패했습니다</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">원격 프로젝트를 로컬 저장소에 저장하지 못했습니다</string>
+    <string name="text_failed_to_save_to_download">Download에 저장하지 못했습니다: %1$s</string>
     <string name="text_failed_to_send_log_entries">로그 항목을 보내지 못했습니다</string>
     <string name="text_failed_to_update">업데이트 실패</string>
     <string name="text_failed_to_write_file">파일을 쓰지 못했습니다</string>
@@ -2587,6 +2596,7 @@
     <string name="text_new_path">새 경로</string>
     <string name="text_new_path_is_same_as_old_path">새로운 경로는 오래된 경로와 동일합니다</string>
     <string name="text_new_project">새 프로젝트</string>
+    <string name="text_new_version_downloaded">새 버전이 다운로드되었습니다</string>
     <string name="text_new_version_found">새 버전이 발견되었습니다</string>
     <string name="text_new_watching_variables">감시할 변수 또는 식 추가</string>
     <string name="text_next_retry">다음 재시도</string>
@@ -3224,6 +3234,8 @@
     <string name="text_save_layout_to_file">레이아웃을 파일로 저장</string>
     <string name="text_save_simplified">저장</string>
     <string name="text_save_to">저장</string>
+    <string name="text_save_to_download">Download에 저장</string>
+    <string name="text_saved_to_download">Download에 저장했습니다: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">저장 중...</string>
     <string name="text_scan_qr_code">QR 코드 스캔</string>
     <string name="text_scan_qr_code_to_connect_hint">AutoJs6 VSCode 확장에 표시된 QR 코드에 카메라를 맞추세요</string>

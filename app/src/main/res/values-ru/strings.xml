@@ -216,6 +216,7 @@
     <string name="dialog_button_disable">Отключить</string>
     <string name="dialog_button_discard_changes">Отменить</string>
     <string name="dialog_button_dismiss">Закрыть</string>
+    <string name="dialog_button_download_in_background">В фоне</string>
     <string name="dialog_button_download_with_browser">Браузер</string>
     <string name="dialog_button_enable">Включить</string>
     <string name="dialog_button_exception_details">Детали</string>
@@ -1128,6 +1129,9 @@
     <string name="summary_script_module_debug_print_modules">Модули, исключения Java которых выводят отладочную запись при включенном отладочном выводе. Модули без отметки ничего не выводят</string>
     <string name="summary_setup_wizard_welcome_reset">Снова показать приветствие мастеров настройки на главной странице при следующем запуске</string>
     <string name="summary_setup_wizards">Предоставление основных разрешений и установка официальных плагинов</string>
+    <string name="text_about_functions_update_downloading">Загрузка %1$d%%</string>
+    <string name="text_about_functions_update_failed">Ошибка обновления</string>
+    <string name="text_about_functions_update_install">Установить обновление</string>
     <string name="text_accent_and_dark">Акцент / тёмный</string>
     <string name="text_accent_color">Акцент</string>
     <string name="text_ace_custom_scrollbar_enabled">Полосы прокрутки редактора</string>
@@ -1159,6 +1163,9 @@
     <string name="text_app_launch_failed_start_rejected">Не удалось запустить %1$s: система отклонила запрос (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">Если оно установлено, возможно, это приложение его не видит (начиная с Android 11 ограничения видимости пакетов по умолчанию скрывают приложения без значка на рабочем столе). Отметьте QUERY_ALL_PACKAGES на странице сборки APK и соберите заново</string>
     <string name="text_app_launch_may_be_blocked_in_background">Запрошен запуск %1$s, но это приложение работает в фоне, поэтому система может заблокировать запрос (начиная с Android 10 открытие экранов из фона ограничено). Разрешение \"отображать поверх других приложений\" или включённая служба доступности позволяют запускать из фона; в MIUI / HyperOS нужно также разрешить \"Отображать всплывающие окна при работе в фоне\"</string>
+    <string name="text_app_update_problem_not_newer">Версия пакета (%1$d) не выше установленной версии (%2$d).</string>
+    <string name="text_app_update_problem_package_mismatch">Имя пакета не %1$s (получено %2$s). Возможно, файл был подменён.</string>
+    <string name="text_app_update_problem_signer_mismatch">Пакет не подписан сертификатом установленного %1$s. Возможно, файл был подменён.</string>
     <string name="text_apply_as_theme_color">Применить как цвет темы</string>
     <string name="text_auto_fill">Заполнить остальные состояния</string>
     <string name="text_auto_reconnect">Автоматическое переподключение</string>
@@ -1847,6 +1854,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">Загрузите и установите версию AutoJs6, включающую вышеуказанный ABI (в имени файла содержится \"%s\")</string>
     <string name="text_download_and_install_autojs6_including_all_abis">Загрузить и установить версию AutoJs6, включающую все ABI (имя файла содержит \"universal\")</string>
     <string name="text_download_cancelled">Загрузка отменена</string>
+    <string name="text_download_continues_in_background">Загрузка продолжается в фоне</string>
     <string name="text_download_failure_downloaded">Загружено: %1$s / %2$s</string>
     <string name="text_download_failure_host">Домен: %1$s</string>
     <string name="text_download_failure_http_status">Статус HTTP: %1$d</string>
@@ -2117,6 +2125,7 @@
     <string name="text_failed_to_save_layout">Не удалось сохранить компоновку</string>
     <string name="text_failed_to_save_project_json">Не удалось сохранить project.json</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">Не удалось сохранить удаленный проект в локальное хранилище</string>
+    <string name="text_failed_to_save_to_download">Не удалось сохранить в Download: %1$s</string>
     <string name="text_failed_to_send_log_entries">Не удалось отправить записи журнала</string>
     <string name="text_failed_to_update">Не удалось обновить</string>
     <string name="text_failed_to_write_file">Не удалось записать файл</string>
@@ -2585,6 +2594,7 @@
     <string name="text_new_path">Новый путь</string>
     <string name="text_new_path_is_same_as_old_path">Новый путь совпадает со старым путем</string>
     <string name="text_new_project">Новый проект</string>
+    <string name="text_new_version_downloaded">Новая версия загружена</string>
     <string name="text_new_version_found">Найдена новая версия</string>
     <string name="text_new_watching_variables">Добавить переменные или выражения для наблюдения</string>
     <string name="text_next_retry">Следующая попытка</string>
@@ -3222,6 +3232,8 @@
     <string name="text_save_layout_to_file">Сохранить компоновку в файл</string>
     <string name="text_save_simplified">Сохран</string>
     <string name="text_save_to">Сохранить в</string>
+    <string name="text_save_to_download">Сохранить в Download</string>
+    <string name="text_saved_to_download">Сохранено в Download: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">Сохранение...</string>
     <string name="text_scan_qr_code">Сканировать QR-код</string>
     <string name="text_scan_qr_code_to_connect_hint">Наведите камеру на QR-код, показанный расширением AutoJs6 для VSCode</string>

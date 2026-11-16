@@ -106,6 +106,7 @@
             app:layout_constraintBottom_toTopOf="@id/guideline_50_update" />
 
         <TextView
+            android:id="@+id/about_functions_button_update_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"

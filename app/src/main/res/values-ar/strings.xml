@@ -218,6 +218,7 @@
     <string name="dialog_button_disable">تعطيل</string>
     <string name="dialog_button_discard_changes">تجاهل</string>
     <string name="dialog_button_dismiss">إغلاق</string>
+    <string name="dialog_button_download_in_background">في الخلفية</string>
     <string name="dialog_button_download_with_browser">متصفح</string>
     <string name="dialog_button_enable">تفعيل</string>
     <string name="dialog_button_exception_details">تفاصيل</string>
@@ -1130,6 +1131,9 @@
     <string name="summary_script_module_debug_print_modules">الوحدات التي تطبع استثناءات Java الخاصة بها إدخال تصحيح عند تشغيل طباعة التصحيح. الوحدات غير المحددة لا تطبع شيئا</string>
     <string name="summary_setup_wizard_welcome_reset">إظهار رسالة ترحيب معالجات الإعداد في الصفحة الرئيسية مرة أخرى عند التشغيل التالي</string>
     <string name="summary_setup_wizards">منح الأذونات الشائعة وتثبيت الإضافات الرسمية</string>
+    <string name="text_about_functions_update_downloading">جار التنزيل %1$d%%</string>
+    <string name="text_about_functions_update_failed">فشل التحديث</string>
+    <string name="text_about_functions_update_install">تثبيت التحديث</string>
     <string name="text_accent_and_dark">التمييز / الداكن</string>
     <string name="text_accent_color">لون التمييز</string>
     <string name="text_ace_custom_scrollbar_enabled">أشرطة تمرير المحرر</string>
@@ -1161,6 +1165,9 @@
     <string name="text_app_launch_failed_start_rejected">تعذر تشغيل %1$s: رفض النظام طلب التشغيل (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">إذا كان مثبتا, فقد لا يتمكن هذا التطبيق من رؤيته (منذ Android 11 تخفي قيود رؤية الحزم التطبيقات التي ليس لها أيقونة في المشغل افتراضيا). حدد QUERY_ALL_PACKAGES في صفحة بناء APK ثم أعد البناء</string>
     <string name="text_app_launch_may_be_blocked_in_background">تم طلب تشغيل %1$s, لكن هذا التطبيق يعمل في الخلفية, لذا قد يحظر النظام الطلب (منذ Android 10 يقيد فتح الشاشات من الخلفية). منح إذن \"عرض عبر التطبيقات الأخرى\" أو تشغيل خدمة إمكانية الوصول يتيح التشغيل من الخلفية; في MIUI / HyperOS يجب أيضا السماح بـ \"عرض النوافذ المنبثقة أثناء التشغيل في الخلفية\"</string>
+    <string name="text_app_update_problem_not_newer">إصدار الحزمة (%1$d) ليس أحدث من الإصدار المثبت (%2$d).</string>
+    <string name="text_app_update_problem_package_mismatch">اسم الحزمة ليس %1$s (الفعلي %2$s). ربما تم استبدال الملف.</string>
+    <string name="text_app_update_problem_signer_mismatch">الحزمة ليست موقعة بشهادة %1$s المثبت. ربما تم استبدال الملف.</string>
     <string name="text_apply_as_theme_color">تطبيق كلون للموضوع</string>
     <string name="text_auto_fill">تعبئة الحالات الأخرى تلقائيا</string>
     <string name="text_auto_reconnect">إعادة الاتصال تلقائيا</string>
@@ -1849,6 +1856,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">قم بتنزيل وتثبيت إصدار AutoJs6 الذي يتضمن ABI أعلاه (يحتوي اسم الملف على \"%s\")</string>
     <string name="text_download_and_install_autojs6_including_all_abis">قم بتنزيل وتثبيت إصدار AutoJs6 الذي يتضمن كافة واجهات برمجة التطبيقات (يحتوي اسم الملف على \"universal\")</string>
     <string name="text_download_cancelled">تم إلغاء التنزيل</string>
+    <string name="text_download_continues_in_background">يستمر التحميل في الخلفية</string>
     <string name="text_download_failure_downloaded">تم تنزيل: %1$s / %2$s</string>
     <string name="text_download_failure_host">النطاق: %1$s</string>
     <string name="text_download_failure_http_status">حالة HTTP: %1$d</string>
@@ -2119,6 +2127,7 @@
     <string name="text_failed_to_save_layout">فشل حفظ التخطيط</string>
     <string name="text_failed_to_save_project_json">فشل حفظ project.json</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">فشل حفظ المشروع البعيد في التخزين المحلي</string>
+    <string name="text_failed_to_save_to_download">فشل الحفظ في Download: %1$s</string>
     <string name="text_failed_to_send_log_entries">فشل في إرسال إدخالات السجل</string>
     <string name="text_failed_to_update">فشل التحديث</string>
     <string name="text_failed_to_write_file">فشل في كتابة الملف</string>
@@ -2587,6 +2596,7 @@
     <string name="text_new_path">مسار جديد</string>
     <string name="text_new_path_is_same_as_old_path">المسار الجديد هو نفس المسار القديم</string>
     <string name="text_new_project">مشروع جديد</string>
+    <string name="text_new_version_downloaded">تم تحميل النسخة الجديدة</string>
     <string name="text_new_version_found">تم العثور على نسخة جديدة</string>
     <string name="text_new_watching_variables">إضافة متغيرات أو تعبيرات للمراقبة</string>
     <string name="text_next_retry">المحاولة التالية</string>
@@ -3224,6 +3234,8 @@
     <string name="text_save_layout_to_file">حفظ التخطيط في ملف</string>
     <string name="text_save_simplified">احفظ</string>
     <string name="text_save_to">حفظ في</string>
+    <string name="text_save_to_download">حفظ في Download</string>
+    <string name="text_saved_to_download">تم الحفظ في Download: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">جارٍ الحفظ...</string>
     <string name="text_scan_qr_code">مسح رمز QR</string>
     <string name="text_scan_qr_code_to_connect_hint">وجّه الكاميرا نحو رمز QR المعروض في إضافة AutoJs6 لبرنامج VSCode</string>

@@ -9,6 +9,7 @@ import org.autojs.autojs.core.pref.keys.UpdatesKeys
 import org.autojs.autojs.network.UpdateChecker
 import org.autojs.autojs.network.UpdateChecker.PromptMode
 import org.autojs.autojs.network.entity.VersionInfo
+import org.autojs.autojs.network.update.AppUpdates
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DialogUtils.toggleActionButtonAbilityByItems
@@ -142,6 +143,11 @@ object UpdateUtils {
     @JvmStatic
     @JvmOverloads
     fun autoCheckForUpdatesIfNeededWithSnackbar(activity: AppCompatActivity, snackbarViewIdRes: Int = android.R.id.content) {
+        // The update package of an installed version and old unfinished parts leave the store (plugin-center T20), whether or
+        // not updates are checked automatically.
+        // zh-CN: 已安装版本的更新安装包与过期的未完成部分从仓库删除 (plugin-center T20), 与是否自动检查更新无关.
+        AppUpdates.cleanupInBackground(activity)
+
         if (!UpdatesKeys.AUTO_CHECK_FOR_UPDATES.get()) return
 
         val checker = IntervalChecker()

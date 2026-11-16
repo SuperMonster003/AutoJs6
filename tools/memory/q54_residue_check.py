@@ -1,17 +1,17 @@
-"""Checks on a device the two bounded Activity residues of docs/memory/ROADMAP.md Q54 (server mode, cancelled download).
+"""Checks on a device the bounded Activity residue of docs/memory/ROADMAP.md Q54 for the server mode.
 
-Usage: py -3.12 -I -u tools/memory/q54_residue_check.py -s SERIAL [--cases server,download] [--tag TAG]
-    [--evidence DIR] [--analysis-wait 300] [--port 18354]
+Usage: py -3.12 -I -u tools/memory/q54_residue_check.py -s SERIAL [--cases server] [--tag TAG]
+    [--evidence DIR] [--analysis-wait 300]
 
 Each case runs a "ui" script in the host (pushed to /sdcard/Download/aj6-q54 and started through RunIntentActivity, as
 ui_leak_walk.py does); its Activity (ScriptExecuteActivity) plays the caller, then the script finishes it:
 - server: builds the server mode tool (JsonSocketServerTool) with the script Activity and starts the server through it, the
   way the drawer does with MainActivity. Skipped when the server already runs (the start would reuse it). After the leak
   check a second script stops the server and restores its "normally closed" state.
-- download: shows a download with progress dialog for the script Activity (DownloadManager.downloadWithProgress) from a
-  local server on this computer (adb reverse; the server sends the headers and part of the body, then stalls), and cancels
-  it with the "Cancel download" button of the progress dialog (performClick on the host's own dialog from the script).
-  The script reports the active download tasks of the process-level manager before and after the cancel.
+- download (removed): the second residue, the caller Activity of a cancelled download of
+  network/download/DownloadManager, went away with that class (plugin-center P11.5). The app update now downloads
+  through network/update/AppUpdates, a process-level object without any Activity, and shows its progress in a
+  DialogFragment of the caller.
 
 No window of another app is tapped. After each case the script forces collections in the app and reads the LeakCanary log:
 the script Activity must be watched and nothing may stay retained. When an object stays retained, the app is sent to the
@@ -28,9 +28,7 @@ import datetime
 import json
 import pathlib
 import re
-import socket
 import sys
-import threading
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -40,10 +38,9 @@ import ui_leak_walk as walk  # noqa: E402
 
 DEVICE_DIR = "/sdcard/Download/aj6-q54"
 RESULT = "files/q54-{}.json"
-CASES = ("server", "download")
+CASES = ("server",)
 MARKERS = {
     "server": ("JsonSocketServerTool", "enableLocalServer"),
-    "download": ("DownloadManager",),
 }
 
 SERVER_SCRIPT = r'''"ui";
@@ -77,89 +74,8 @@ sleep(1000);
 files.write(out, JSON.stringify({ running: tool.isConnected(), normallyClosed: tool.isNormallyClosed() }));
 '''
 
-DOWNLOAD_SCRIPT = r'''"ui";
-ui.layout(<frame><text text="Q54 download check" gravity="center"/></frame>);
-let DialogAction = com.afollestad.materialdialogs.DialogAction;
-let Consumer = io.reactivex.functions.Consumer;
-let app = context.getApplicationContext();
-let out = new java.io.File(app.getFilesDir(), "q54-download.json").getPath();
-let target = new java.io.File(app.getCacheDir(), "q54-download.bin").getPath();
-let dm = org.autojs.autojs.network.download.DownloadManager.getInstance();
-let tasks = dm.getClass().getDeclaredField("mActiveTasks");
-tasks.setAccessible(true);
-let dialogField = dm.getClass().getDeclaredField("mProgressDialog");
-dialogField.setAccessible(true);
-let state = { events: [] };
-let caller = activity;
-dm.downloadWithProgress(caller, "__URL__", target).subscribe(
-    new Consumer({ accept: (f) => state.events.push("next " + caller) }),
-    new Consumer({ accept: (e) => state.events.push("error " + caller) })
-);
-setTimeout(() => {
-    state.activeBefore = tasks.get(dm).size();
-    let dialog = dialogField.get(dm);
-    state.dialogShown = dialog != null && dialog.isShowing();
-    if (dialog != null) dialog.getActionButton(DialogAction.POSITIVE).performClick();
-    setTimeout(() => {
-        state.activeAfter = tasks.get(dm).size();
-        state.dialogAfter = dialogField.get(dm) != null;
-        files.write(out, JSON.stringify(state));
-        ui.finish();
-    }, 1500);
-}, 3000);
-'''
-
-
 def log(text=""):
     print(text, flush=True)
-
-
-class StallingServer:
-    """Answers each request with headers and part of a large body, then sends nothing more until the client goes away."""
-
-    def __init__(self, port):
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.bind(("127.0.0.1", port))
-        self.sock.listen(8)
-        self.requests = 0
-        self.clients = []
-        threading.Thread(target=self._accept, daemon=True).start()
-
-    def _accept(self):
-        while True:
-            try:
-                conn, _ = self.sock.accept()
-            except OSError:
-                return
-            self.clients.append(conn)
-            threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
-
-    def _serve(self, conn):
-        try:
-            conn.settimeout(10)
-            data = b""
-            while b"\r\n\r\n" not in data:
-                chunk = conn.recv(4096)
-                if not chunk:
-                    return
-                data += chunk
-            self.requests += 1
-            conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
-                         b"Content-Length: 104857600\r\n\r\n" + b"\0" * 65536)
-            conn.settimeout(None)
-            while conn.recv(4096):
-                pass
-        except OSError:
-            pass
-
-    def close(self):
-        self.sock.close()
-        for conn in self.clients:
-            try:
-                conn.close()
-            except OSError:
-                pass
 
 
 class CaseResult:
@@ -226,15 +142,8 @@ def run_case(name, dev, app, leaklog, args):
     app.run_as(f"rm -f {RESULT.format(name)}")
     start = leaklog.mark()
     since_ms = walk.device_epoch_ms(dev)
-    server = None
     try:
-        if name == "server":
-            push_and_run(dev, "q54-server.js", SERVER_SCRIPT)
-        else:
-            server = StallingServer(args.port)
-            dev.adb("reverse", f"tcp:{args.port}", f"tcp:{args.port}", check=True)
-            url = f"http://127.0.0.1:{args.port}/q54.bin"
-            push_and_run(dev, "q54-download.js", DOWNLOAD_SCRIPT.replace("__URL__", url))
+        push_and_run(dev, "q54-server.js", SERVER_SCRIPT)
         app.check_foreign_window()
         result.state = read_result(app, name)
         if name == "server" and result.state.get("wasRunning"):
@@ -242,18 +151,10 @@ def run_case(name, dev, app, leaklog, args):
             return result
         if name == "server" and not result.state.get("running"):
             result.errors.append("the server did not start")
-        if name == "download":
-            result.state["requests"] = server.requests
-            if result.state.get("activeBefore") != 1 or not result.state.get("dialogShown"):
-                result.errors.append("the download was not pending with its progress dialog before the cancel")
         wait_script_gone(dev)
     except walk.WalkError as e:
         result.errors.append(str(e))
         return result
-    finally:
-        if server is not None:
-            dev.adb("reverse", "--remove", f"tcp:{args.port}")
-            server.close()
     lines = walk.settle(app, leaklog, start)
     result.watched = [m.group(1).rsplit(".", 1)[-1] for l in lines for m in [walk.WATCH_RE.search(l)] if m]
     result.retained = walk.retained_now(lines)
@@ -276,10 +177,7 @@ def stop_server(dev, app):
 
 def describe_state(result):
     s = result.state
-    if result.name == "server":
-        return f"server started {s.get('running')}, normally closed before {s.get('normallyClosed')}"
-    return (f"requests {s.get('requests')}, dialog shown {s.get('dialogShown')}, active tasks "
-            f"{s.get('activeBefore')} -> {s.get('activeAfter')} after the cancel, events {len(s.get('events', []))}")
+    return f"server started {s.get('running')}, normally closed before {s.get('normallyClosed')}"
 
 
 def write_evidence(path, header, results):
@@ -311,7 +209,6 @@ def main():
     ap.add_argument("--tag", default="")
     ap.add_argument("--evidence", default=str(walk.ROOT / "docs" / "memory" / "evidence"))
     ap.add_argument("--analysis-wait", type=float, default=300.0, help="seconds to wait for a LeakCanary analysis")
-    ap.add_argument("--port", type=int, default=18354, help="port of the stalling download server (adb reverse)")
     args = ap.parse_args()
     cases = [c.strip() for c in args.cases.split(",") if c.strip()]
     if any(c not in CASES for c in cases):
@@ -364,8 +261,7 @@ def main():
                 if stopped.get("running") or stopped.get("normallyClosed") != result.state.get("normallyClosed"):
                     result.errors.append("the server state could not be restored")
     finally:
-        app.run_as("rm -f files/q54-server.json files/q54-server-stop.json files/q54-download.json "
-                   "cache/q54-download.bin")
+        app.run_as("rm -f files/q54-server.json files/q54-server-stop.json")
         dev.shell(f"rm -rf {DEVICE_DIR}")
         if original != "true":
             restored = app.set_dump_setting(original)

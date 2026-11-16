@@ -211,6 +211,7 @@
     <string name="dialog_button_disable">Disable</string>
     <string name="dialog_button_discard_changes">Discard changes</string>
     <string name="dialog_button_dismiss">Dismiss</string>
+    <string name="dialog_button_download_in_background">Background</string>
     <string name="dialog_button_download_with_browser">Browser</string>
     <string name="dialog_button_enable">Enable</string>
     <string name="dialog_button_exception_details">Details</string>
@@ -1123,6 +1124,9 @@
     <string name="summary_script_module_debug_print_modules">Modules whose Java exceptions print a debug entry while debug printing is on. Unchecked modules print nothing</string>
     <string name="summary_setup_wizard_welcome_reset">Show the welcome prompt of the setup wizards on the home page again on the next launch</string>
     <string name="summary_setup_wizards">Grant common permissions and install official plugins</string>
+    <string name="text_about_functions_update_downloading">Download %1$d%%</string>
+    <string name="text_about_functions_update_failed">Update failed</string>
+    <string name="text_about_functions_update_install">Install update</string>
     <string name="text_accent_and_dark">Accent / dark</string>
     <string name="text_accent_color">Accent</string>
     <string name="text_ace_custom_scrollbar_enabled">Editor scrollbars</string>
@@ -1154,6 +1158,9 @@
     <string name="text_app_launch_failed_start_rejected">Cannot launch %1$s: the system rejected the request (%2$s)</string>
     <string name="text_app_launch_hint_package_visibility">If it is installed, this app may not be able to see it (package visibility on Android 11 and later hides apps without a launcher icon by default). Check QUERY_ALL_PACKAGES on the Build APK page and build again</string>
     <string name="text_app_launch_may_be_blocked_in_background">Requested to launch %1$s, but this app is in the background, so the system may block the request (Android 10 and later restrict opening screens from the background). Granting the \"display over other apps\" permission or turning on the accessibility service allows launching from the background; MIUI / HyperOS also needs \"Display pop-up windows while running in the background\"</string>
+    <string name="text_app_update_problem_not_newer">The package version (%1$d) is not higher than the installed version (%2$d).</string>
+    <string name="text_app_update_problem_package_mismatch">The package name is not %1$s (got %2$s). The file may have been replaced.</string>
+    <string name="text_app_update_problem_signer_mismatch">The package is not signed with a certificate of the installed %1$s. The file may have been replaced.</string>
     <string name="text_apply_as_theme_color">Apply as theme color</string>
     <string name="text_auto_fill">Auto fill the other states</string>
     <string name="text_auto_reconnect">Auto reconnect</string>
@@ -1843,6 +1850,7 @@
     <string name="text_download_and_install_autojs6_including_above_abi">Download and install the version of AutoJs6 that includes the above ABI (the file name contains \"%s\")</string>
     <string name="text_download_and_install_autojs6_including_all_abis">Download and install the version of AutoJs6 that includes all ABIs (the file name contains \"universal\")</string>
     <string name="text_download_cancelled">Download cancelled</string>
+    <string name="text_download_continues_in_background">The download continues in the background</string>
     <string name="text_download_failure_downloaded">Downloaded: %1$s / %2$s</string>
     <string name="text_download_failure_host">Domain: %1$s</string>
     <string name="text_download_failure_http_status">HTTP status: %1$d</string>
@@ -2113,6 +2121,7 @@
     <string name="text_failed_to_save_layout">Failed to save layout</string>
     <string name="text_failed_to_save_project_json">Failed to save project.json</string>
     <string name="text_failed_to_save_remote_project_to_local_storage">Failed to save remote project to local storage</string>
+    <string name="text_failed_to_save_to_download">Failed to save to Download: %1$s</string>
     <string name="text_failed_to_send_log_entries">Failed to send log entries</string>
     <string name="text_failed_to_update">Failed to update</string>
     <string name="text_failed_to_write_file">Failed to write file</string>
@@ -2581,6 +2590,7 @@
     <string name="text_new_path">New path</string>
     <string name="text_new_path_is_same_as_old_path">New path is same as old path</string>
     <string name="text_new_project">New project</string>
+    <string name="text_new_version_downloaded">New version downloaded</string>
     <string name="text_new_version_found">New version found</string>
     <string name="text_new_watching_variables">New watching variables</string>
     <string name="text_next_retry">Next retry</string>
@@ -3218,6 +3228,8 @@
     <string name="text_save_layout_to_file">Save layout to file</string>
     <string name="text_save_simplified">Save</string>
     <string name="text_save_to">Save to</string>
+    <string name="text_save_to_download">Save to Download</string>
+    <string name="text_saved_to_download">Saved to Download: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">Saving...</string>
     <string name="text_scan_qr_code">Scan QR code</string>
     <string name="text_scan_qr_code_to_connect_hint">Point the camera at the QR code shown by the AutoJs6 VSCode extension</string>
