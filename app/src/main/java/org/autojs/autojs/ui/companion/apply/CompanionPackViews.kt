@@ -18,6 +18,7 @@ import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import me.zhanghai.android.materialprogressbar.MaterialProgressBar
 import org.autojs.autojs.theme.ThemeColorManager
+import org.autojs.autojs.theme.widget.ThemeColorSwitch
 import org.autojs.autojs.ui.wizard.WizardUi
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs6.R
@@ -244,7 +245,9 @@ internal class CompanionPackViews(private val context: Context, private val pare
                 attrs.recycle()
             }
         }
-        val control: android.widget.CompoundButton = if (switch) androidx.appcompat.widget.SwitchCompat(context) else androidx.appcompat.widget.AppCompatCheckBox(context)
+        // A switch takes the theme color like the other switches of AutoJs6 (P5.2: it kept the default color).
+        // zh-CN: 开关与 AutoJs6 其他开关一样跟随主题色 (P5.2: 此前是默认颜色).
+        val control: android.widget.CompoundButton = if (switch) ThemeColorSwitch(context) else androidx.appcompat.widget.AppCompatCheckBox(context)
         control.isChecked = checked
         control.isEnabled = enabled
         control.isClickable = false

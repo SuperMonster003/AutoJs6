@@ -121,13 +121,16 @@ internal class CompanionApplyScreens(private val frame: Frame) {
 
         if (plan.plugins.isNotEmpty()) {
             v.section(s(R.string.companion_pack_apply_section_plugins, plan.plugins.size))
+            // While the index is fetched the switch stays on and a spinner says so (P5.2: it looked stuck when the switch fell back to off).
+            // zh-CN: 获取索引期间开关保持打开, 并以转圈说明 (P5.2: 此前开关退回关闭, 看起来像卡住).
             v.toggle(
                 s(R.string.companion_pack_apply_use_latest),
-                if (view.indexBusy) s(R.string.companion_pack_apply_index_loading) else s(R.string.companion_pack_apply_use_latest_detail),
-                view.choices.useLatest,
+                s(R.string.companion_pack_apply_use_latest_detail),
+                view.choices.useLatest || view.indexBusy,
                 enabled = !view.indexBusy,
                 switch = true,
             ) { choices.useLatest(it) }
+            if (view.indexBusy) v.status().busy(s(R.string.companion_pack_apply_index_loading))
             view.indexFailure?.let { v.note(R.drawable.ic_companion_pack_warning, frame.warningColor, s(R.string.companion_pack_apply_index_failed, it)) }
             plan.plugins.forEach { step ->
                 val toggleable = step.action.installs || step.action == PluginAction.EXCLUDED
