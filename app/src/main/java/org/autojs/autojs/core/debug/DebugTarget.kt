@@ -696,7 +696,7 @@ class DebugTarget internal constructor(
                 thread.step = null
                 if (reason == null) return
                 event = DebugEvent.Stopped(executionId, thread.id, reason, sourceName, shownLine, false, hits, conditionError, exception, true, 0L)
-                passed = DebugEvent.Continued(executionId, thread.id, allThreadsContinued = false, reason = ContinueReason.UI_THREAD_TIMEOUT)
+                passed = DebugEvent.Continued(executionId, thread.id, allThreadsContinued = false, reason = ContinueReason.UI_THREAD_KEPT_RUNNING)
             } else {
                 thread.stopped = true
                 thread.stopReason = reason ?: StopReason.PAUSE

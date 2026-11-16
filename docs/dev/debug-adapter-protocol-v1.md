@@ -33,10 +33,11 @@ source names (Q104 B, feature `source_names`) and Rhino child scripts of a Node.
 (Q99 B, feature `node_child_targets`) are optional JSON fields and one optional launch argument,
 announced by features. A plugin that finds a feature missing keeps the version 1 behaviour
 described next to it; a host never applies `nodeChildTargets` unless the launch asks for it.
-A later addition follows the same rule: the address of the development connection in tunnel
-`open` frames (Q137 A, T179: optional key `tunnelPeerAddress`, feature `tunnel_peer_address`). AIDL,
-transaction order and `contractVersion` stay unchanged; an old plugin ignores the extra key, and a
-new plugin on an older host sees no feature and no key.
+Two later additions follow the same rule: the address of the development connection in tunnel
+`open` frames (Q137 A, T179: optional key `tunnelPeerAddress`, feature `tunnel_peer_address`) and
+the continue reason `ui_thread_kept_running` (Q143 B, T178), a vocabulary value that an older plugin
+treats like any other continue. AIDL, transaction order and `contractVersion` stay unchanged; an old
+plugin ignores the extra key, and a new plugin on an older host sees no feature and no key.
 
 ## V1 Binder Surface
 
@@ -523,7 +524,11 @@ With `stopAllThreads` (default, roadmap D8) one stop pauses every thread of the 
 next JS line and `allThreadsStopped` is true; otherwise only the hitting thread stops. A stop on
 the UI thread sets `uiThread` and `uiThreadPauseRemainingMs`; after `uiThreadPauseTimeoutMs`
 (default `DEFAULT_UI_THREAD_PAUSE_TIMEOUT_MS`, 0 = never) the host continues it with reason
-`ui_thread_timeout` (roadmap D9).
+`ui_thread_timeout` (roadmap D9). A frontend that keeps the UI thread running (the AutoJs6
+editor, Q111 B; not a contract argument) gets each stop of that thread with
+`uiThreadPauseRemainingMs` 0 and `allThreadsStopped` false, followed at once by `continued` with
+reason `ui_thread_kept_running` (Q143 B, T178), so `ui_thread_timeout` only reports that the time
+of D9 ran out.
 
 ## JSON Fields
 
@@ -672,6 +677,7 @@ the UI thread sets `uiThread` and `uiThreadPauseRemainingMs`; after `uiThreadPau
 | `STOP_REASON_DATA_BREAKPOINT` | `data_breakpoint` | Reserved: a data breakpoint was hit |
 | `CONTINUE_REASON_REQUEST` | `request` | Continue, step, or detach |
 | `CONTINUE_REASON_UI_THREAD_TIMEOUT` | `ui_thread_timeout` | Automatic continue of the UI thread (roadmap D9) |
+| `CONTINUE_REASON_UI_THREAD_KEPT_RUNNING` | `ui_thread_kept_running` | A stop of the UI thread let go at once by a frontend that keeps it running (Q111 B, Q143 B) |
 | `EXCEPTION_FILTER_ALL` | `all` | Stop on every throw |
 | `EXCEPTION_FILTER_UNCAUGHT` | `uncaught` | Stop on throws no script code catches |
 | `BREAK_MODE_ALWAYS` | `always` | Stopped through the `all` filter |

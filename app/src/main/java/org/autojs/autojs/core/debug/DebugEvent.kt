@@ -39,9 +39,11 @@ sealed class DebugEvent {
     ) : DebugEvent()
 
     /**
-     * [threadId] runs again, with all threads when [allThreadsContinued], for [reason]: a request of the frontend, or the
-     * end of the time the UI thread may stay stopped (P1.8).
-     * zh-CN: [threadId] 恢复运行, [allThreadsContinued] 时全部线程一起恢复, 原因为 [reason]: 前端的请求, 或界面线程可停留的时间已到 (P1.8).
+     * [threadId] runs again, with all threads when [allThreadsContinued], for [reason]: a request of the frontend, the end
+     * of the time the UI thread may stay stopped (P1.8), or a stop of the UI thread let go at once by a session that keeps
+     * it running (Q111 B, Q143 B).
+     * zh-CN: [threadId] 恢复运行, [allThreadsContinued] 时全部线程一起恢复, 原因为 [reason]: 前端的请求, 界面线程可停留的时间已到 (P1.8),
+     * 或让界面线程保持运行的会话立即放行了界面线程的停下 (Q111 B, Q143 B).
      */
     data class Continued(
         override val executionId: Int,
@@ -139,6 +141,14 @@ enum class ContinueReason(val key: String) {
 
     /** The UI thread went on by itself after `uiThreadPauseTimeoutMs` (D9). zh-CN: 界面线程在 `uiThreadPauseTimeoutMs` 后自行继续 (D9). */
     UI_THREAD_TIMEOUT("ui_thread_timeout"),
+
+    /**
+     * A stop of the UI thread went on at once because the session keeps that thread running ([DebugAttachOptions.keepUiThreadRunning],
+     * the editor, Q111 B); added by Q143 B (T178), so `ui_thread_timeout` only means the time of D9 ran out.
+     * zh-CN: 会话让界面线程保持运行 ([DebugAttachOptions.keepUiThreadRunning], 编辑器, Q111 B), 界面线程的停下因此立即继续; 由 Q143 B 新增 (T178),
+     * 此后 `ui_thread_timeout` 只表示 D9 的时间已到.
+     */
+    UI_THREAD_KEPT_RUNNING("ui_thread_kept_running"),
 }
 
 enum class OutputCategory {

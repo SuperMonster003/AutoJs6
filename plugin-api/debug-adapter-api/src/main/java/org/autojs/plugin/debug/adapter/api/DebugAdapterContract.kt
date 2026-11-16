@@ -658,8 +658,15 @@ object DebugAdapterContract {
     /** The UI thread was resumed automatically after `uiThreadPauseTimeoutMs` (roadmap D9). */
     const val CONTINUE_REASON_UI_THREAD_TIMEOUT = "ui_thread_timeout"
 
+    /**
+     * A stop of the UI thread was resumed at once because the controlling frontend keeps that thread running (the AutoJs6
+     * editor, Q111 B); appended in version 1 (Q143 B, T178). A plugin that does not know it treats it like any other
+     * continue.
+     */
+    const val CONTINUE_REASON_UI_THREAD_KEPT_RUNNING = "ui_thread_kept_running"
+
     @JvmField
-    val CONTINUE_REASONS: Set<String> = setOf(CONTINUE_REASON_REQUEST, CONTINUE_REASON_UI_THREAD_TIMEOUT)
+    val CONTINUE_REASONS: Set<String> = setOf(CONTINUE_REASON_REQUEST, CONTINUE_REASON_UI_THREAD_TIMEOUT, CONTINUE_REASON_UI_THREAD_KEPT_RUNNING)
 
     const val EXCEPTION_FILTER_ALL = "all"
     const val EXCEPTION_FILTER_UNCAUGHT = "uncaught"

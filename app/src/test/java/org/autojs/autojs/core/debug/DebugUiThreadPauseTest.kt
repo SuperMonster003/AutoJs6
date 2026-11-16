@@ -264,7 +264,8 @@ class DebugUiThreadPauseTest {
         assertFalse(stopped.allThreadsStopped)
         assertEquals("not reported to the watchdog", false, recorder.pausedWhenTold[stopped])
         val continued = recorder.next<DebugEvent.Continued>()
-        assertEquals(ContinueReason.UI_THREAD_TIMEOUT, continued.reason)
+        // Its own reason, not the one of the D9 time (Q143 B, T178). zh-CN: 用自己的原因, 不是 D9 时间到的原因 (Q143 B, T178).
+        assertEquals(ContinueReason.UI_THREAD_KEPT_RUNNING, continued.reason)
         assertEquals(stopped.threadId, continued.threadId)
         assertFalse(continued.allThreadsContinued)
         // It runs on with the breakpoint still set, telling each stop. zh-CN: 断点仍在, 它继续运行, 每次停下都告知.

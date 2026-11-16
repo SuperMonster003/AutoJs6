@@ -677,6 +677,24 @@ class DebugHostBrokerTest {
     }
 
     @Test
+    fun aStopOfTheUiThreadKeptRunningGoesOnWithItsOwnReason() {
+        // Q143 B (T178): ui_thread_timeout only for the time of D9; a session that keeps the UI thread running says so.
+        // zh-CN: Q143 B (T178): ui_thread_timeout 只用于 D9 的时间到; 让界面线程保持运行的会话用自己的原因.
+        backend.supportsUiThreadPause = true
+        val client = broker()
+        assertEquals("ui_thread_kept_running", C.CONTINUE_REASON_UI_THREAD_KEPT_RUNNING)
+        assertTrue(C.CONTINUE_REASON_UI_THREAD_KEPT_RUNNING in C.CONTINUE_REASONS)
+        client.subscribe()
+        attached(client, 1)
+        val target = backend.all[1]!!
+        target.emit(DebugEvent.Stopped(1, 1, StopReason.BREAKPOINT, main, 3, false, uiThread = true, uiThreadPauseRemainingMs = 0L))
+        target.emit(DebugEvent.Continued(1, 1, false, org.autojs.autojs.core.debug.ContinueReason.UI_THREAD_KEPT_RUNNING))
+        val continued = JSONObject(client.eventsOf(C.DEBUG_EVENT_CONTINUED).single().bodyJson)
+        assertEquals(C.CONTINUE_REASON_UI_THREAD_KEPT_RUNNING, continued.getString(F.REASON))
+        assertFalse(continued.getBoolean(F.ALL_THREADS_CONTINUED))
+    }
+
+    @Test
     fun aTargetThatDoesNotCompileEndsWithItsDiagnostics() {
         // Q139 A (T177): the diagnostics reach the frontend as the console shows them. zh-CN: 诊断按控制台的样子到达前端.
         val client = broker()

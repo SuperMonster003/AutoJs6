@@ -62,6 +62,7 @@ internal object DebugBrokerWords {
     fun continueReason(reason: ContinueReason): String = when (reason) {
         ContinueReason.REQUEST -> DebugAdapterContract.CONTINUE_REASON_REQUEST
         ContinueReason.UI_THREAD_TIMEOUT -> DebugAdapterContract.CONTINUE_REASON_UI_THREAD_TIMEOUT
+        ContinueReason.UI_THREAD_KEPT_RUNNING -> DebugAdapterContract.CONTINUE_REASON_UI_THREAD_KEPT_RUNNING
     }
 
     /** Log point output is console output (the contract has no own category). zh-CN: 日志点输出归为 console (契约没有单独的类别). */

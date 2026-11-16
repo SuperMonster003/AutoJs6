@@ -271,9 +271,10 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
                 submit { showStop(event) }
             }
             // Continued of a request of this debugger was told when asked (see [continued]); the one that follows a stop of
-            // the UI thread concerns no thread this debugger shows.
-            // zh-CN: 本调试器请求引起的 Continued 已在请求时告知 (见 [continued]); 界面线程停下之后的 Continued 不涉及本调试器显示的线程.
-            is DebugEvent.Continued -> if (event.reason == ContinueReason.UI_THREAD_TIMEOUT) submit {
+            // the UI thread (ui_thread_kept_running since Q143 B) concerns no thread this debugger shows.
+            // zh-CN: 本调试器请求引起的 Continued 已在请求时告知 (见 [continued]); 界面线程停下之后的 Continued (自 Q143 B 起原因为 ui_thread_kept_running)
+            // 不涉及本调试器显示的线程.
+            is DebugEvent.Continued -> if (event.reason != ContinueReason.REQUEST) submit {
                 if (stoppedThreadId == event.threadId || event.allThreadsContinued) {
                     stoppedThreadId = null
                     frameId = null
