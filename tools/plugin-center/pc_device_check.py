@@ -334,6 +334,11 @@ def scenario_a(args):
     mark = log_mark(args.work)
     first = install(args, 'ok', name, sha, r'Plugin package %s downloaded: (\d+) B' % sha[:12])
     first_gets = [r for r in requests_since(args.work, mark) if r['method'] == 'GET']
+    if any('goes to the installer' in line for line in store_log(args.serial)):
+        # After point the index release goes through the download manager (P2) to the system installer, which reports a
+        # cancelled installer 3 s after the page returns (AndroidInstallRoute); an earlier request joins that installation.
+        # zh-CN: point 之后索引发布经下载管理器 (P2) 交给系统安装器, 页面返回 3 s 后才判定安装器被取消 (AndroidInstallRoute); 更早的请求会并入那次安装.
+        time.sleep(5)
     mark = log_mark(args.work)
     second = install(args, 'ok', name, sha, r'hit %s \((\d+) B\) verified in (\d+) ms' % sha)
     second_gets = [r for r in requests_since(args.work, mark) if r['method'] == 'GET']
