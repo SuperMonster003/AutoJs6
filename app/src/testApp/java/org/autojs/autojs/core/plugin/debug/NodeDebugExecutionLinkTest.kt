@@ -52,7 +52,11 @@ class NodeDebugExecutionLinkTest {
         // Listed among the running scripts while it waits for a frontend. zh-CN: 等待前端期间列在运行中脚本里.
         val listed = executions.running.values.single()
         assertEquals(executionId, listed.launch.executionId)
-        assertEquals(BridgeDebugNodeLauncher.Start.Text("probe.js", "debugger\n", folder.root.canonicalFile), executions.starts.single())
+        // The text runs as a file of its name (Q138 A). zh-CN: 文本以同名文件运行 (Q138 A).
+        val start = executions.starts.single() as BridgeDebugNodeLauncher.Start.Script
+        assertEquals("probe.js", start.file.name)
+        assertEquals(folder.root.canonicalFile, start.workingDirectory.parentFile)
+        assertTrue(start.temporary)
 
         assertTrue(executions.stop(listed.id))
         awaitCondition { client.eventsOf(C.DEBUG_EVENT_TARGET_EXITED).isNotEmpty() }

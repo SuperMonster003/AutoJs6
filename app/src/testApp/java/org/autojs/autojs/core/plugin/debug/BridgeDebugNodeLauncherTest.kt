@@ -56,11 +56,28 @@ class BridgeDebugNodeLauncherTest {
     }
 
     @Test
-    fun aTextRunsInTheScratchDirectoryUnderASafeName() {
-        assertEquals(Start.Text("probe.mjs", "let a = 1\n", folder.root.canonicalFile), launcher().startOf(DebugBrokerProgram.Text("let a = 1\n", "probe.mjs")))
-        assertEquals(BridgeDebugNodeLauncher.DEFAULT_TEXT_NAME, (launcher().startOf(DebugBrokerProgram.Text("1", "a/b.js")) as Start.Text).name)
-        assertEquals(BridgeDebugNodeLauncher.DEFAULT_TEXT_NAME, (launcher().startOf(DebugBrokerProgram.Text("1", " ")) as Start.Text).name)
-        assertEquals(BridgeDebugNodeLauncher.DEFAULT_TEXT_NAME, (launcher().startOf(DebugBrokerProgram.Text("1", null)) as Start.Text).name)
+    fun aTextBecomesAFileUnderASafeName() {
+        // Q138 A: a plain Node.js text is a file too, so the Inspector reports a file: URL. zh-CN: 普通 Node.js 文本同样写成文件, Inspector 因此报告 file: URL.
+        for (name in listOf("probe.node.js", "probe.mjs", "probe.cjs", "probe.js")) {
+            val start = launcher().startOf(DebugBrokerProgram.Text("let a = 1\n", name)) as Start.Script
+            assertTrue(start.temporary)
+            assertEquals(name, start.file.name)
+            assertEquals("let a = 1\n", start.file.readText())
+            assertEquals(start.file.parentFile, start.workingDirectory)
+            assertEquals(folder.root.canonicalFile, start.workingDirectory.parentFile)
+            assertTrue(start.workingDirectory.name.startsWith(BridgeDebugNodeLauncher.TEXT_DIRECTORY_PREFIX))
+        }
+        for (name in listOf("a/b.js", "a\\b.js", " ", "", ".", "..", "a\u0000.js", null)) {
+            val start = launcher().startOf(DebugBrokerProgram.Text("1", name)) as Start.Script
+            assertEquals(BridgeDebugNodeLauncher.DEFAULT_TEXT_NAME, start.file.name)
+            assertEquals(start.file.parentFile, start.workingDirectory)
+        }
+        assertEquals("x.mjs", BridgeDebugNodeLauncher.textFileNameOf("  x.mjs "))
+        // Every launch gets a directory of its own. zh-CN: 每次启动各用一个目录.
+        val one = launcher().startOf(DebugBrokerProgram.Text("1", "same.js")) as Start.Script
+        val two = launcher().startOf(DebugBrokerProgram.Text("2", "same.js")) as Start.Script
+        assertFalse(one.workingDirectory == two.workingDirectory)
+        assertEquals("1", one.file.readText())
     }
 
     @Test
@@ -74,14 +91,28 @@ class BridgeDebugNodeLauncherTest {
         assertTrue(start.workingDirectory.name.startsWith(BridgeDebugNodeLauncher.TEXT_DIRECTORY_PREFIX))
         assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.TS")) is Start.Script)
         assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.cts")) is Start.Script)
-        assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.mjs")) is Start.Text)
-        assertTrue(launcher().startOf(DebugBrokerProgram.Text("1", "a.tsx")) is Start.Text)
-        // The directory goes when the launch ends. zh-CN: 启动结束时目录随之删除.
-        val executions = SimulatedNodeExecutions()
-        launcher(executions).run(DebugBrokerProgram.Text("let b = 2\n", "b.cts"), false, {}, {})
-        val ran = executions.starts.single() as Start.Script
-        assertEquals("b.cts", ran.file.name)
-        assertFalse(ran.workingDirectory.exists())
+        // The directory goes when the launch ends, for TypeScript and plain texts alike (Q138 A).
+        // zh-CN: 启动结束时目录随之删除, TypeScript 与普通文本都如此 (Q138 A).
+        for (name in listOf("b.cts", "b.node.js", "b.mjs")) {
+            val executions = SimulatedNodeExecutions()
+            launcher(executions).run(DebugBrokerProgram.Text("let b = 2\n", name), false, {}, {})
+            val ran = executions.starts.single() as Start.Script
+            assertEquals(name, ran.file.name)
+            assertFalse(ran.workingDirectory.exists())
+        }
+        // And when the execution never started. zh-CN: 执行从未开始时也删除.
+        val failing = object : BridgeDebugNodeLauncher.Executions {
+            var start: Start? = null
+            override fun execute(start: Start, launch: NodeDebugLaunch, listener: ScriptExecutionListener): Int {
+                this.start = start
+                throw IllegalStateException("no script service")
+            }
+
+            override fun isRegistered(id: Int) = false
+            override fun stop(id: Int) = false
+        }
+        assertFalse(launcher(failing).run(DebugBrokerProgram.Text("1", "c.mjs"), false, {}, {}).ok)
+        assertFalse((failing.start as Start.Script).workingDirectory.exists())
     }
 
     @Test

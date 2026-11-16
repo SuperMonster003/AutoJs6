@@ -30,6 +30,13 @@ that step must leave the source line of the pause. `ts_syntax` also expects a te
 single `.ts` file. `node_child` releases a text launched with `nodeChildTargets` that starts a Rhino script through the
 engines bridge and expects that child's target to name the Node.js target as its parent (Q99 B).
 
+Texts as files (Q138 A): every text (`text`, `text_mts`, `text_cts`, and `text_node` / `text_mjs` / `text_cjs`, a text
+named `.node.js`, `.mjs` or `.cjs`) runs as a file in a directory of its own in the cache of AutoJs6, which must be gone
+after the launch ended. The plain texts must enter by a `file:` URL inside the remote root (the sandbox in which the
+Node.js runtime plugin mirrors that directory), and the client sets its breakpoint by that URL with
+`Debugger.setBreakpointByUrl` before it releases the launch, as js-debug does, instead of by script id; the TypeScript
+texts enter by their compiled entry and map back through the source map as before.
+
 Needs the debug host and its androidTest APK installed. `too_old` needs a Node.js runtime plugin without debug
 launches (before 2.2.0), the other cases one with them (2.2.0 or later), the TypeScript programs, `ts_throw` and `ts_syntax` also the
 TypeScript compiler plugin. Exit status: 0 = every case passed, 1 = otherwise.
@@ -53,6 +60,10 @@ targetExited 为准 (远程脚本结束时 node inspect 不打印任何内容). 
 源映射的源就是该名字. 每次 `port` 运行都从入口暂停单步一次并打印落点; TypeScript 程序这一步必须离开暂停所在的源行.
 `ts_syntax` 还期望名为 `.ts` 的文本像单个 `.ts` 文件一样被拒绝. `node_child` 放行一个带 `nodeChildTargets` 启动并经 engines 桥
 启动 Rhino 脚本的文本, 期望该子目标以 Node.js 目标为父 (Q99 B).
+文本写成文件 (Q138 A): 每段文本 (`text`, `text_mts`, `text_cts`, 以及名为 `.node.js`, `.mjs`, `.cjs` 的文本 `text_node` / `text_mjs` /
+`text_cjs`) 都以 AutoJs6 缓存中单独目录里的文件运行, 启动结束后该目录必须已删除. 普通文本的入口必须是远程根目录 (Node.js 运行时插件
+镜像该目录的沙箱) 内的 `file:` URL, 断点由客户端在放行之前以 `Debugger.setBreakpointByUrl` 按该 URL 设置 (与 js-debug 相同), 不按脚本 id;
+TypeScript 文本仍以编译后的入口运行, 经源映射对应回源.
 需要已安装 debug 宿主与其 androidTest APK. `too_old` 需要不支持调试启动的 Node.js 运行时插件 (2.2.0 之前), 其他用例需要支持的版本
 (2.2.0 及以后), TypeScript 程序, `ts_throw` 与 `ts_syntax` 还需要 TypeScript 编译插件. 退出码: 0 = 全部通过, 1 = 其他.
 
@@ -60,6 +71,7 @@ targetExited 为准 (远程脚本结束时 node inspect 不打印任何内容). 
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --program cjs --program esm --program ts --program cts --program mts --case ts_throw --case ts_syntax --case tasklist
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --program js --program jsproj --program text_mts --program text_cts --case node_child
+  py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --program text --program text_node --program text_mjs --program text_cjs
   py -3.12 -I tools/debug/node_debug_launch_check.py --serial <serial> --case port --frontend node-inspect --wsl-distro Ubuntu-24.04 --node /home/<user>/.local/node-v26/bin/node
   py -3.12 -I -m unittest discover -s tools/debug -p "test_*.py"
 """
@@ -88,7 +100,7 @@ METHODS = {
     "node_child": "aRhinoChildOfANodeLaunchNamesItAsItsParent",
 }
 DEFAULT_RESULTS = {"too_old": "engine_unavailable", "ts_syntax": "launch_failed", "tasklist": "stopped"}
-PROGRAMS = ["text", "cjs", "esm", "ts", "cts", "mts", "js", "jsproj", "text_mts", "text_cts"]
+PROGRAMS = ["text", "cjs", "esm", "ts", "cts", "mts", "js", "jsproj", "text_mts", "text_cts", "text_node", "text_mjs", "text_cjs"]
 ARG_EXPECT = "autojs.debugNode.expect"
 ARG_PROGRAM = "autojs.debugNode.program"
 # "ts" is the entry of a Node.js project (a single .ts file is refused like in a normal run); "cts" and "mts" are single files.
@@ -96,12 +108,19 @@ ARG_PROGRAM = "autojs.debugNode.program"
 TS_NAMES = {"ts": "probe-node-launch.ts", "cts": "probe-node-launch.cts", "mts": "probe-node-launch.mts",
             "text_mts": "probe-node-launch.mts", "text_cts": "probe-node-launch.cts"}
 TEXT_TS_PROGRAMS = {"text_mts", "text_cts"}
+# Plain texts: written as a file (Q138 A), broken by URL. zh-CN: 普通文本: 写成文件 (Q138 A), 按 URL 下断点.
+URL_PROGRAMS = {"text", "text_node", "text_mjs", "text_cjs"}
+TEXT_PROGRAMS = URL_PROGRAMS | TEXT_TS_PROGRAMS
+TEXT_DIRECTORY_PREFIX = "probe-text-"
 THROW_PROGRAMS = ["ts", "cts"]
 DATA_URL_PREFIX = "data:application/json;charset=utf-8;base64,"
 BASE64_DIGITS = {c: i for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")}
 EXPECTED_B = 42
 LOG_LINE = 2
 PORT_STATUS = re.compile(r"debugNodePort=(\d+)")
+ENTRY_STATUS = re.compile(r"debugNodeEntry=scheme=(\S+) inRoot=(\S+) name=(\S*)")
+ENTRY_URL_STATUS = re.compile(r"debugNodeEntryUrl=(\S+)")
+TEMP_STATUS = re.compile(r"debugNodeTemp=(\S+)")
 ANSWERED_STATUS = re.compile(r"debugNodeAnsweredMs=(\d+)")
 RESULT_STATUS = re.compile(r"debugNodeResult=(.+)$")
 STACK_STATUS = re.compile(r"debugNodeStack=(.+)$")
@@ -338,15 +357,16 @@ class CdpClient:
             self.sock = None
 
 
-def run_client(local_port, timeout, mode="plain"):
+def run_client(local_port, timeout, mode="plain", entry_url=None):
     """Attaches and releases the launch; at the first pause sets a breakpoint on the line that logs (line 2), at that
     breakpoint reads `b` on the call frame, resumes every pause and leaves when the execution context goes away. The
     plugin's console does not go through the inspector, so the value is read on the frame instead. Mode "typescript"
-    maps the first pause and the breakpoint through the inline source map of the paused script (Q80 B); mode "release"
-    only resumes. Pauses and breakpoints are (reason, file name or hit count, generated line, source line).
+    maps the first pause and the breakpoint through the inline source map of the paused script (Q80 B); mode "url" sets
+    the breakpoint by [entry_url] before it releases the launch, as js-debug does (Q138 A); mode "release" only resumes.
+    Pauses and breakpoints are (reason, file name or hit count, generated line, source line).
     zh-CN: 附加并放行启动; 第一次暂停时在打印那一行 (第 2 行) 设断点, 停在该断点时在调用帧上读取 `b`, 每次暂停都继续, 执行上下文销毁后离开.
     插件的 console 不经过 Inspector, 所以改为在帧上读值. 模式 "typescript" 经被暂停脚本的内联源映射换算第一次暂停与断点 (Q80 B); 模式
-    "release" 只继续运行. 暂停与断点记为 (原因, 文件名或命中数, 生成行, 源行)."""
+    "url" 在放行之前按 [entry_url] 下断点, 与 js-debug 相同 (Q138 A); 模式 "release" 只继续运行. 暂停与断点记为 (原因, 文件名或命中数, 生成行, 源行)."""
     client = CdpClient(local_port, timeout)
     summary = {"pause": None, "step": None, "step2": None, "breakpoint": None, "value": "missing", "ended": False, "map": None}
     scripts = {}
@@ -358,6 +378,8 @@ def run_client(local_port, timeout, mode="plain"):
         client.connect()
         client.send("Runtime.enable")
         client.send("Debugger.enable")
+        if mode == "url":
+            client.send("Debugger.setBreakpointByUrl", {"lineNumber": LOG_LINE, "url": entry_url})
         client.send("Runtime.runIfWaitingForDebugger")
         for message in client.messages():
             method = message.get("method")
@@ -383,7 +405,7 @@ def run_client(local_port, timeout, mode="plain"):
                         source_line = original_line(mapping, line, column) if mapping is not None else None
                         breakpoint_line = generated_line_for(mapping, LOG_LINE) if mapping is not None else None
                     summary["pause"] = (params.get("reason"), url.rsplit("/", 1)[-1], line, source_line)
-                    if mode != "release" and breakpoint_line is not None:
+                    if mode not in ("release", "url") and breakpoint_line is not None:
                         client.send("Debugger.setBreakpoint", {"location": {"scriptId": location["scriptId"], "lineNumber": breakpoint_line}})
                     # One step from the pause on entry (Q101 C): where it lands. zh-CN: 从入口暂停单步一次 (Q101 C): 落在哪里.
                     client.send("Debugger.stepOver" if mode != "release" else "Debugger.resume")
@@ -540,7 +562,14 @@ def check_port(serial, frontend=None, program="text"):
         if frontend is not None:
             return check_node_inspect(instrument, lines, frontend, local_port, device_port, attach_at, started)
         typescript = program in TS_NAMES
-        summary = run_client(local_port, 20, "typescript" if typescript else "plain")
+        entry = lines.find(ENTRY_STATUS)
+        entry_url = lines.find(ENTRY_URL_STATUS)
+        if program in URL_PROGRAMS and (entry is None or entry.group(1) != "file" or entry.group(2) != "yes"):
+            return False, "expected the text to run as a file: URL inside the remote root, got %s" % (entry.groups() if entry else None,)
+        if program in URL_PROGRAMS and entry_url is None:
+            return False, "no entry URL to break by"
+        mode = "typescript" if typescript else "url" if program in URL_PROGRAMS else "plain"
+        summary = run_client(local_port, 20, mode, entry_url.group(1) if entry_url else None)
         client_ms = int((time.time() - attach_at) * 1000)
         try:
             instrument.wait(150)
@@ -572,10 +601,15 @@ def check_port(serial, frontend=None, program="text"):
             return False, "the breakpoint on %s %d was not hit (%s)" % (where, LOG_LINE, hit)
         if summary["value"] != "match":
             return False, "b on the call frame: %s" % summary["value"]
+        temp = lines.find(TEMP_STATUS)
+        if program in TEXT_PROGRAMS and (temp is None or temp.group(1) != "gone"):
+            return False, "the directory of the text is not gone after the launch (%s)" % (temp.group(1) if temp else "no status")
+        texts = ' entry="%s %s" by=%s temp=%s' % (entry.group(1), entry.group(3), "url" if mode == "url" else "script",
+                                                   temp.group(1)) if program in TEXT_PROGRAMS else ""
         mapped = ' map="%s" source_pause=line%d source_breakpoint=line%d' % (summary["map"], pause[3], hit[3]) if typescript else ""
-        return True, 'program=%s device_port=%d answered_ms=%s pause="%s %s:%d" step=line%d/source%s extra_stop=%s breakpoint=line%d%s value=match client_ms=%d total_ms=%d' % (
+        return True, 'program=%s device_port=%d answered_ms=%s pause="%s %s:%d" step=line%d/source%s extra_stop=%s breakpoint=line%d%s value=match%s client_ms=%d total_ms=%d' % (
             program, device_port, answered.group(1) if answered else "?", pause[0], pause[1], pause[2], step[1], step[2],
-            "yes" if extra else "no", hit[2], mapped, client_ms, int((time.time() - started) * 1000))
+            "yes" if extra else "no", hit[2], mapped, texts, client_ms, int((time.time() - started) * 1000))
     except (OSError, RuntimeError) as error:
         return False, "client: %s" % error
     finally:

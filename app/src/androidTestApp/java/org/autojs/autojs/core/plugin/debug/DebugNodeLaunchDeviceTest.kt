@@ -34,6 +34,10 @@ import org.autojs.plugin.debug.adapter.api.DebugAdapterFields as F
  * - `port`: the launch answers with the inspector port, published as an instrumentation status; the test waits until a CDP
  *   client on the computer (over `adb forward`) has released the launch and the script has ended. `text` launches a script
  *   text, `cjs` / `esm` / `ts` a `.cjs` / `.mjs` / `.ts` file (the TypeScript one compiled like a normal run, Q80 B).
+ *   Every text runs as a file in a directory of its own (Q98 B, Q138 A): the entry URL is a `file:` URL inside the remote
+ *   root (the sandbox in which the Node.js runtime plugin mirrors that directory), reported as `debugNodeEntry`
+ *   (`debugNodeEntryUrl` for the client to break by URL), and the directory in the cache of AutoJs6 is gone once the target
+ *   exited (`debugNodeTemp`).
  * - `ts_throw`: a `.ts` file that throws on its line 2; the stack the host maps for the run names that line.
  * - `ts_syntax`: a `.ts` file that does not compile answers launch_failed with the compiler errors.
  * - `tasklist`: the launch is listed among the running scripts, and a stop there ends the target (Q79 B).
@@ -44,6 +48,8 @@ import org.autojs.plugin.debug.adapter.api.DebugAdapterFields as F
  * - `too_old`: 旧版插件答 engine_unavailable "版本过低".
  * - `port`: 启动应答带 Inspector 端口, 作为 instrumentation 状态发布; 测试等电脑上的 CDP 客户端 (经 `adb forward`) 放行启动并等脚本结束.
  *   `text` 启动脚本文本, `cjs` / `esm` / `ts` 启动 `.cjs` / `.mjs` / `.ts` 文件 (TypeScript 文件与普通运行一样编译, Q80 B).
+ *   每段文本都以单独目录里的文件运行 (Q98 B, Q138 A): 入口 URL 是远程根目录 (Node.js 运行时插件镜像该目录的沙箱) 内的 `file:` URL,
+ *   报告为 `debugNodeEntry` (`debugNodeEntryUrl` 供客户端按 URL 下断点), 目标结束后 AutoJs6 缓存中的该目录已删除 (`debugNodeTemp`).
  * - `ts_throw`: 在第 2 行抛出的 `.ts` 文件; 宿主为该次运行换算的堆栈指向这一行.
  * - `ts_syntax`: 不能编译的 `.ts` 文件答 launch_failed, 带编译错误.
  * - `tasklist`: 启动列在运行中脚本里, 从那里停止使目标结束 (Q79 B).
@@ -58,6 +64,7 @@ class DebugNodeLaunchDeviceTest {
     private val events = CopyOnWriteArrayList<DebugBrokerEvent>()
     private val requestIds = AtomicLong()
     private var programDirectory: File? = null
+    private var remoteRoot: String? = null
     private var globalListener: ScriptExecutionListener? = null
 
     @After
@@ -66,6 +73,11 @@ class DebugNodeLaunchDeviceTest {
         globalListener?.let { ScriptEngineService.getInstance()?.unregisterGlobalScriptExecutionListener(it) }
         programDirectory?.deleteRecursively()
     }
+
+    // The text directories of the launcher in the cache of AutoJs6. zh-CN: 启动器在 AutoJs6 缓存中的文本目录.
+    private fun textDirectories(): Set<String> = context.cacheDir.listFiles()
+        ?.filter { it.isDirectory && it.name.startsWith(BridgeDebugNodeLauncher.TEXT_DIRECTORY_PREFIX) }
+        ?.map { it.name }?.toSet() ?: emptySet()
 
     @Test
     fun anOlderPluginAnswersEngineUnavailableTooOld() {
@@ -86,6 +98,7 @@ class DebugNodeLaunchDeviceTest {
         val program = InstrumentationRegistry.getArguments().getString(ARG_PROGRAM) ?: PROGRAM_TEXT
         assertTrue("program $program", program == PROGRAM_TEXT || program in PORT_PROGRAMS)
         val broker = openBroker()
+        val textDirectoriesBefore = textDirectories()
         val startedAt = System.currentTimeMillis()
         val (targetId, _) = launchAndAnnounce(broker, program, startedAt)
 
@@ -100,7 +113,17 @@ class DebugNodeLaunchDeviceTest {
         assertFalse("an ended Node.js launch is not listed", list.toString().contains(targetId))
         val sequences = events.map { it.sequence }
         assertEquals((1L..sequences.size).toList(), sequences)
-        report("debugNodeResult", "ended program=$program exitCode=0 elapsedMs=${System.currentTimeMillis() - startedAt}")
+        // A text ran as a file in a directory of its own under the cache of AutoJs6, gone with the launch (Q98 B, Q138 A);
+        // the remote root is the sandbox of the Node.js runtime plugin that mirrors it. zh-CN: 文本以 AutoJs6 缓存下单独目录里的文件运行,
+        // 该目录随启动结束删除 (Q98 B, Q138 A); 远程根目录是 Node.js 运行时插件镜像它的沙箱.
+        val temp = if (program == PROGRAM_TEXT || program in TEXT_PROGRAMS) {
+            assertNotNull("no remote root", remoteRoot)
+            val left = textDirectories() - textDirectoriesBefore
+            assertTrue("the text directory is left after the launch: ${left.size}", left.isEmpty())
+            "gone"
+        } else "none"
+        report("debugNodeTemp", temp)
+        report("debugNodeResult", "ended program=$program exitCode=0 temp=$temp elapsedMs=${System.currentTimeMillis() - startedAt}")
     }
 
     @Test
@@ -220,6 +243,14 @@ class DebugNodeLaunchDeviceTest {
         assertEquals("127.0.0.1", node.getString(F.INSPECTOR_HOST))
         assertTrue(node.getString(F.EXECUTION_ID).startsWith(BridgeDebugNodeLauncher.EXECUTION_PREFIX))
         assertTrue(node.getLong(F.INSPECTOR_WAIT_FOR_FRONTEND_TIMEOUT_MS) > 0)
+        // The entry: scheme, whether it lies inside the remote root, file name; the full URL only for the client.
+        // zh-CN: 入口: 协议, 是否位于远程根目录内, 文件名; 完整 URL 只给客户端用.
+        val entryUrl = node.optString(F.INSPECTOR_ENTRY_URL)
+        remoteRoot = node.optString(F.INSPECTOR_REMOTE_ROOT).takeIf { it.isNotEmpty() }
+        val entryPath = runCatching { java.net.URI(entryUrl).path }.getOrNull()
+        val inRoot = remoteRoot != null && entryPath != null && File(entryPath).parentFile?.canonicalPath == File(remoteRoot!!).canonicalPath
+        report("debugNodeEntry", "scheme=${entryUrl.substringBefore(':', "none")} inRoot=${if (inRoot) "yes" else "no"} name=${entryUrl.substringAfterLast('/')}")
+        report("debugNodeEntryUrl", entryUrl)
         // The computer side reads this status, forwards the port and attaches.
         // zh-CN: 电脑端读取这条状态, 转发端口并附加.
         report("debugNodePort", port.toString())
@@ -401,14 +432,18 @@ class DebugNodeLaunchDeviceTest {
             "jsproj" to (SCRIPT_NAME to SCRIPT),
         )
 
-        // Texts launched under a TypeScript name (Q98 B). zh-CN: 以 TypeScript 名字启动的文本 (Q98 B).
+        // Texts launched under a TypeScript name (Q98 B) or a Node.js script name (Q138 A).
+        // zh-CN: 以 TypeScript 名字 (Q98 B) 或 Node.js 脚本名 (Q138 A) 启动的文本.
         val TEXT_PROGRAMS = mapOf(
             "text_mts" to ("probe-node-launch.mts" to TS_SCRIPT),
             "text_cts" to ("probe-node-launch.cts" to TS_SCRIPT),
             PROGRAM_TEXT_TS to (TS_NAME to TS_SCRIPT),
+            "text_node" to ("probe-node-launch.node.js" to SCRIPT),
+            "text_mjs" to ("probe-node-launch.mjs" to SCRIPT),
+            "text_cjs" to ("probe-node-launch.cjs" to SCRIPT),
         )
         val PROJECT_PROGRAMS = setOf(PROGRAM_TS, "ts_throw", PROGRAM_TS_SYNTAX, "jsproj")
-        val PORT_PROGRAMS = setOf("cjs", "esm", PROGRAM_TS, "cts", "mts", "js", "jsproj", "text_mts", "text_cts")
+        val PORT_PROGRAMS = setOf("cjs", "esm", PROGRAM_TS, "cts", "mts", "js", "jsproj", "text_mts", "text_cts", "text_node", "text_mjs", "text_cjs")
         val THROW_PROGRAMS = setOf(PROGRAM_TS, "cts")
     }
 }
