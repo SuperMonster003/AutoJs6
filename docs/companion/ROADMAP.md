@@ -305,7 +305,8 @@
 
 #### P10 收口 (批次 10; 设备: 模拟器 API 35 与一台真机)
 
-- [ ] P10.1 全链路回归: 设备导出 -> 命令行部署到两台设备; 命令行制作 -> 设备内向导应用. 证据 `docs/companion/evidence/P10-regression-<日期>.md`.
+- [x] P10.1 全链路回归: 设备导出 -> 命令行部署到两台设备; 命令行制作 -> 设备内向导应用. 证据 `docs/companion/evidence/P10-regression-<日期>.md`.
+  - 完成 (E2 / E3, 2026-11-17, companion-p10-close; 证据 `docs/companion/evidence/P10-regression-2026-11-17.md`): 被测宿主为 master `9f290c3c0` 的 debug 构建 (克隆内 6643), 命令行 `788ef49` (1.1.0). 链路一: 临时模拟器 API 35 上由导出向导导出 5.9 MB 的包 (3 内嵌 + 1 仅清单, 29 个分类与 MCP Server 插件设置加密带口令槽, 9 项权限与无障碍, 4 个文件), `deploy` 同时部署到全新模拟器 API 35, Redmi (MIUI 14) 与 OnePlus (ColorOS 15): 38 s 三台 done, 宿主安装或 6641 -> 6643 升级, ABI 不符改下载 arm64, 同版本跳过, 仅清单从索引装, 10 项授予与设备读数一致, 真机只导入 console 且不带插件设置; 模拟器再做全量设置 (28 个分类 + 插件设置); 再次部署三台全部跳过 (16 s); 输出与 logcat 无口令; 普通应用调用被拒; "撤销上次导入" 可用 (真机由维护者撤销). 真机点按: OnePlus 3 次 (ColorOS 安装界面), Redmi 与模拟器 0 次; 两台真机测后装回原 APK (md5 一致) 并与测前快照逐项相同. 链路二: `build` 制作的 4.4 MB 包 (`inspect` 与 `pack_inspect.py` 0 问题) 由设备内向导应用 19 / 19, 冲突后覆盖 9 / 9. 反向检查: 用 629 MB 的包让任务持续数秒, `negative` 22 / 22 (脚本共 22 项, P9.1 记的 "23" 有误), 补上 busy / info-shows-task / cancel / interrupted. 没有发现伴生包代码的缺陷; 修正 `PasswordUse.USED` 的 KDoc (与契约一致: 口令能打开加密部分, 与是否勾选无关); 设备脚本三处修正 (`--test-dir`, 包大小不同时重推, `fresh` 补授全部 adb 条目与无障碍, `conflicts` 用包内路径).
 - [ ] P10.2 文档站, 离线文档, 各仓库 changelog 与 README 的最终核对; 本文收口结论与未推送清单.
 
 ## 附录 A 三条通道的点按次数 (设计目标, P5.2 / P8.1 回填实测)
