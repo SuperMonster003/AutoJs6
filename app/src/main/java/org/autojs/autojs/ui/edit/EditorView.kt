@@ -97,6 +97,7 @@ import org.autojs.autojs.ui.edit.debug.EditorBreakpointStore
 import org.autojs.autojs.ui.edit.debug.EditorDebugPanel
 import org.autojs.autojs.ui.edit.debug.EditorDebugger
 import org.autojs.autojs.ui.edit.editor.EditorDisplayPreferences
+import org.autojs.autojs.ui.edit.editor.EditorEdgeDrawerGuard
 import org.autojs.autojs.ui.edit.editor.JavaScriptHighlighter
 import org.autojs.autojs.ui.edit.editor.ace.AceEditorFontDialog
 import org.autojs.autojs.ui.edit.editor.ace.AceEditorFontManager
@@ -821,6 +822,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     private var mAceShortcutLastObservedSelection: EditorSelection? = null
     private var mAceShortcutReturnJumpInProgress = false
     private var mDrawerGestureGuardDepth = 0
+    private val mEdgeDrawerGuard = EditorEdgeDrawerGuard(android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat())
     private var mAceShortcutBottomBarDrawerGuardInstalled = false
     private var mEditorUiPaletteChangedListener: ((EditorChromePalette.Colors) -> Unit)? = null
     private val mFullscreenModeSupported = activity is EditActivity
@@ -3290,6 +3292,42 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             }
             false
         }
+    }
+
+    // A finger resting at the left edge of the code (on the line numbers) stays with the editor, so that long presses
+    // there reach it; a move to the right still opens the drawer (3-Probe Debugger P8.6, Q198 A; see EditorEdgeDrawerGuard).
+    // The drawer is a child of this view: a down is handled after the drawer saw it (its peek is then removed), a move
+    // before the drawer sees it (so that it can take the swipe).
+    // zh-CN: 停在代码左缘 (行号上) 的手指留给编辑器, 使那里的长按能到达编辑器; 向右移动仍打开抽屉 (3-Probe Debugger P8.6, Q198 A; 见
+    // EditorEdgeDrawerGuard). 抽屉是本视图的子视图: 按下在抽屉处理之后处理 (随即撤掉它的探出), 移动在抽屉处理之前处理 (使它能接手滑动).
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val handled = super.dispatchTouchEvent(ev)
+                if (mEdgeDrawerGuard.onDown(ev.rawX, ev.rawY, isNearEditorLeftEdge(ev.rawX, ev.rawY))) {
+                    mDrawerLayout.requestDisallowInterceptTouchEvent(true)
+                }
+                return handled
+            }
+            MotionEvent.ACTION_MOVE -> if (mEdgeDrawerGuard.onMove(ev.rawX, ev.rawY)) {
+                mDrawerLayout.requestDisallowInterceptTouchEvent(false)
+            }
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL,
+                -> mEdgeDrawerGuard.onEnd()
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun isNearEditorLeftEdge(rawX: Float, rawY: Float): Boolean {
+        if (mDrawerLayout.isDrawerOpen(GravityCompat.START)) return false
+        if (mDrawerLayout.getDrawerLockMode(GravityCompat.START) != DrawerLayout.LOCK_MODE_UNLOCKED) return false
+        val code = editor.view
+        if (!code.isShown) return false
+        val location = IntArray(2).also(code::getLocationOnScreen)
+        val guardWidth = EditorEdgeDrawerGuard.GUARD_WIDTH_DP * resources.displayMetrics.density
+        return rawX >= location[0] && rawX < location[0] + minOf(guardWidth, code.width.toFloat()) &&
+            rawY >= location[1] && rawY < location[1] + code.height
     }
 
     private fun beginDrawerGestureGuard() {
