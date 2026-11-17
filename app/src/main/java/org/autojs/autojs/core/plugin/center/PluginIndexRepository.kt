@@ -190,6 +190,7 @@ class PluginIndexRepository {
             putOrRemove("instructionMarkdownUrl", entry.instructionMarkdownUrl)
             putOrRemove("author", entry.author)
             put("collaborators", ArrayList(entry.collaborators))
+            putOrRemove("repository", entry.repository?.let { linkedMapOf("owner" to it.owner, "name" to it.name) })
             putOrRemove("engine", entry.engine)
             putOrRemove("variant", entry.variant)
             putOrRemove("engineId", entry.engineId)
@@ -245,6 +246,7 @@ class PluginIndexRepository {
                 instructionMarkdownUrl = cachedText(item, "instructionMarkdownUrl"),
                 author = cachedName(item, "author"),
                 collaborators = cachedStrings(item.optArray("collaborators")),
+                repository = PluginGitHubRepository.parse(item["repository"]),
                 engine = cachedName(item, "engine"),
                 variant = cachedName(item, "variant"),
                 engineId = cachedName(item, "engineId"),
@@ -336,6 +338,31 @@ class PluginIndexRepository {
             return@withContext emptyList()
         }
         return@withContext filterBySource(cacheSnapshot.entries, enabledSources)
+    }
+
+    /**
+     * The cached index entry of [packageName], for pages opened with only a package name (the about page and the release
+     * history of a plugin, plugin-center T56): the entry of [source] when the cache has the package in both indexes,
+     * otherwise the official one, otherwise the one the cache has. Unlike [getCachedIndex] it neither filters by the
+     * enabled sources (an index fetched before its source was turned off still names the developers and the repository
+     * of an installed plugin) nor skips a cache fetched in another language, since the members these pages use
+     * (repository, author, collaborators, release addresses) do not depend on it; the texts of such an entry are in the
+     * language of the cache. Null when the cache does not have the package.
+     *
+     * zh-CN: [packageName] 的缓存索引条目, 供只带包名打开的页面使用 (插件的关于页与发行历史, plugin-center T56): 缓存中两个索引都有该包时取 [source]
+     * 的条目, 否则取官方的, 再否则取缓存中有的那一个. 与 [getCachedIndex] 不同, 既不按启用的来源过滤 (来源关闭前取得的索引仍能给出已装插件的开发者与仓库),
+     * 缓存的语言与当前语言不同时也不跳过, 因为这些页面用到的成员 (仓库, 开发者, 合作者, 发行地址) 与语言无关; 这种条目的文本是缓存的语言. 缓存中没有该包时为 null.
+     */
+    suspend fun getCachedEntry(
+        context: Context,
+        packageName: String,
+        source: PluginIndexSource? = null,
+    ): PluginIndexEntry? = withContext(Dispatchers.IO) {
+        val snapshot = cachedSnapshot(resolveCacheFile(context), cacheGeneration) ?: return@withContext null
+        val candidates = snapshot.entries.filter { it.packageName == packageName }
+        candidates.firstOrNull { it.source == source }
+            ?: candidates.firstOrNull { it.source == PluginIndexSource.OFFICIAL }
+            ?: candidates.firstOrNull()
     }
 
     suspend fun fetchOnlineIndex(
@@ -998,6 +1025,7 @@ class PluginIndexRepository {
                 instructionMarkdownUrl = instructionMarkdownUrl,
                 author = author,
                 collaborators = collaborators,
+                repository = PluginGitHubRepository.parse(obj.opt("repository")),
                 engine = engine,
                 variant = variant,
                 engineId = engineId,

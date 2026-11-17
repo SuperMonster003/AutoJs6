@@ -64,6 +64,10 @@
         <item quantity="other">%d 個無效值將被略過</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="other">%d 行</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="other">覆蓋 %d</item>
     </plurals>

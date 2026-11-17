@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:descendantFocusability="blocksDescendants"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/md_dialog_frame_margin"
+    android:paddingTop="6dp"
+    android:paddingEnd="@dimen/md_dialog_frame_margin"
+    android:paddingBottom="6dp">
+
+    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+        android:id="@+id/code_block_checkbox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/code_block_first_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:textColor="@color/text_color_primary"
+            android:textDirection="ltr"
+            android:textSize="14sp"
+            tools:text="const result = ocr.detect(img);" />
+
+        <TextView
+            android:id="@+id/code_block_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text_color_secondary"
+            android:textSize="12sp"
+            tools:text="javascript   12 lines" />
+
+    </LinearLayout>
+
+</LinearLayout>

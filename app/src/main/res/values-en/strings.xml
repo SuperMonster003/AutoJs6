@@ -1132,6 +1132,7 @@
     <string name="text_about_functions_update_downloading">Download %1$d%%</string>
     <string name="text_about_functions_update_failed">Update failed</string>
     <string name="text_about_functions_update_install">Install update</string>
+    <string name="text_about_plugin_and_developer">About plugin and developer</string>
     <string name="text_accent_and_dark">Accent / dark</string>
     <string name="text_accent_color">Accent</string>
     <string name="text_ace_custom_scrollbar_enabled">Editor scrollbars</string>
@@ -1493,6 +1494,7 @@
     <string name="text_close_session">Close session</string>
     <string name="text_code">Code</string>
     <string name="text_code_beautify">Beautify code</string>
+    <string name="text_code_block_no_language">No language</string>
     <string name="text_code_editor">Code editor</string>
     <string name="text_code_editor_settings">Code editor settings</string>
     <string name="text_code_folding">Folding</string>
@@ -1716,6 +1718,8 @@
     <string name="text_copy_address">Copy address</string>
     <string name="text_copy_all">Copy all</string>
     <string name="text_copy_as_issue_template">Copy as issue template</string>
+    <string name="text_copy_code">Copy code</string>
+    <string name="text_copy_content">Copy content</string>
     <string name="text_copy_download_link">Copy download link</string>
     <string name="text_copy_info">Copy information</string>
     <string name="text_copy_all_files_to_new_directory">Copy all files to new directory</string>
@@ -1725,6 +1729,7 @@
     <string name="text_copy_file">Copy file</string>
     <string name="text_copy_folder">Copy folder</string>
     <string name="text_copy_line">Copy line</string>
+    <string name="text_copy_markdown">Copy Markdown</string>
     <string name="text_copy_object_selector">Copy object selector</string>
     <string name="text_copy_path">Copy path</string>
     <string name="text_copy_same_path_confirm">Source path is the same as destination path. Continue copying?\n\nNew name: \"%1$s\".</string>
@@ -2619,7 +2624,6 @@
     <string name="text_no_ignored_updates">No ignored updates</string>
     <string name="text_no_instruction_available">No instruction available</string>
     <string name="text_no_intelligent_libraries">No intelligent color libraries yet\n\nCreate one with \"New intelligent color library\" in the menu, or clone a preset</string>
-    <string name="text_no_js_code_to_copy">No JavaScript code to copy</string>
     <string name="text_no_log_entries_to_copy">No log entries to copy</string>
     <string name="text_no_log_entries_to_export">No log entries to export</string>
     <string name="text_no_log_entries_to_send">No log entries to send</string>
@@ -2824,6 +2828,10 @@
     <string name="text_please_input_name">Input name</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Please wait...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">Please wait a moment before trying again...</string>
+    <string name="text_plugin_about_collaborator">Collaborator</string>
+    <string name="text_plugin_about_details">Details</string>
+    <string name="text_plugin_about_github_project_page">GitHub project</string>
+    <string name="text_plugin_about_report_issue">Report issue</string>
     <string name="text_plugin_activated">Activated</string>
     <string name="text_plugin_activation_recommended">Activation recommended</string>
     <string name="text_plugin_additional_variants">Other plugin variants</string>
@@ -2944,6 +2952,7 @@
     <string name="text_plugin_package_problem_version_downgrade">The package version (%1$d) is lower than the installed version (%2$d). Android does not allow installing a downgrade directly.</string>
     <string name="text_plugin_package_problem_version_mismatch">The package versionCode does not match the index (expected %1$d, got %2$d).</string>
     <string name="text_plugin_prefetch_updates">Prefetch update packages</string>
+    <string name="text_plugin_release_history_unavailable">This plugin has no release history to show</string>
     <string name="text_plugin_show_launcher_icon">Show launcher icon</string>
     <string name="text_plugin_show_official_plugins">Show official online-installable plugins</string>
     <string name="text_plugin_show_third_party_plugins">Show third-party online-installable plugins</string>

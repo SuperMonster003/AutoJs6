@@ -77,9 +77,20 @@ class ReleaseHistoryRepository(
         context: Context,
         url: String,
         languageTag: String,
+    ): Flow<ReleaseHistoryItem> = loadPluginReleaseHistoryFlow(context, pluginChangelogContentUrls(url, languageTag))
+
+    /**
+     * Emits the versions of the first of [contentUrls] that has any (plugin-center T55: the addresses of
+     * [PluginReleaseHistorySources.Source.onlineUrls] or of a changelog address of the index).
+     * zh-CN: 发送 [contentUrls] 中第一个含有版本的地址里的各版本 (plugin-center T55: [PluginReleaseHistorySources.Source.onlineUrls]
+     * 或由索引的更新日志地址得到的地址).
+     */
+    fun loadPluginReleaseHistoryFlow(
+        context: Context,
+        contentUrls: List<String>,
     ): Flow<ReleaseHistoryItem> = channelFlow {
         var lastError: Throwable? = null
-        for (contentUrl in pluginChangelogContentUrls(url, languageTag)) {
+        for (contentUrl in contentUrls) {
             val result = runCatching {
                 ProcessLogger.i(context.getString(R.string.logger_ver_history_start_raw_thread))
                 ProcessLogger.i("URL: $contentUrl")
@@ -146,6 +157,10 @@ class ReleaseHistoryRepository(
         private val regexFence = Regex("""^\s*(`{3,}|~{3,}).*$""")
         private val regexChangelogFile = Regex("""CHANGELOG(?:-[^/]+)?\.md$""", RegexOption.IGNORE_CASE)
         private val regexReleaseDate = Regex("""\d{4}[-/]\d{1,2}[-/]\d{1,2}.*""")
+
+        // `_2026/11/17_`: the date line of the older changelogs of four plugins (plugin-center T54).
+        // zh-CN: `_2026/11/17_`: 四个插件较早的更新日志中的日期行 (plugin-center T54).
+        private val regexEmphasizedReleaseDate = Regex("""^([_*])(\d{4}[-/]\d{1,2}[-/]\d{1,2})\1$""")
         private val regexGitHubReleaseUrl = Regex(
             """^https://github\.com/([^/]+)/([^/]+)/releases(?:/.*)?$""",
             RegexOption.IGNORE_CASE,
@@ -161,6 +176,31 @@ class ReleaseHistoryRepository(
             }
             "en", "fr", "es", "ja", "ko", "ru", "ar" -> locale.language
             else -> FALLBACK_LANGUAGE_TAG
+        }
+
+        /**
+         * The changelog files bundled in an installed plugin, in the order they are tried: [languageTag], en, and the file
+         * without a suffix (plugin-center T55).
+         * zh-CN: 已安装插件内置的更新日志文件, 按尝试顺序: [languageTag], en, 以及无后缀的文件 (plugin-center T55).
+         */
+        internal fun pluginBundledChangelogPaths(languageTag: String): List<String> =
+            listOf("doc/CHANGELOG-$languageTag.md", "doc/CHANGELOG-$FALLBACK_LANGUAGE_TAG.md", "doc/CHANGELOG.md").distinct()
+
+        /**
+         * The versions of the first of [pluginBundledChangelogPaths] that [read] finds with any version, with the path;
+         * null when none has one. [read] returns null for a missing file.
+         * zh-CN: [pluginBundledChangelogPaths] 中 [read] 读到且含有版本的第一个文件里的各版本, 以及其路径; 都没有时为 null. 文件不存在时 [read] 返回 null.
+         */
+        internal suspend fun readPluginBundledReleaseHistory(
+            languageTag: String,
+            read: (String) -> String?,
+        ): Pair<String, List<ReleaseHistoryItem>>? {
+            for (path in pluginBundledChangelogPaths(languageTag)) {
+                val markdown = runCatching { read(path) }.getOrNull()?.takeIf { it.isNotBlank() } ?: continue
+                val items = parseMarkdownFlow(markdown).toList()
+                if (items.any { item -> item.lines.any(String::isNotBlank) }) return path to items
+            }
+            return null
         }
 
         internal fun pluginChangelogContentUrls(url: String, languageTag: String): List<String> {
@@ -353,6 +393,12 @@ class ReleaseHistoryRepository(
                     trimmed.startsWith("###### ") && curTitle.isNotBlank() &&
                         trimmed.removePrefix("###### ").matches(regexReleaseDate) -> {
                         curDate = trimmed.removePrefix("###### ").trim()
+                    }
+                    // Only before the first line of the body, so a date quoted in an entry stays in the entry.
+                    // zh-CN: 只在正文第一行之前识别, 条目中出现的日期仍留在条目里.
+                    curTitle.isNotBlank() && curDate.isEmpty() && bodyLines.all(String::isBlank) &&
+                        regexEmphasizedReleaseDate.matches(trimmed) -> {
+                        curDate = regexEmphasizedReleaseDate.matchEntire(trimmed)!!.groupValues[2]
                     }
                     curTitle.isNotBlank() -> {
                         bodyLines += line

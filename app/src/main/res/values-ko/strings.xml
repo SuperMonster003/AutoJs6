@@ -1137,6 +1137,7 @@
     <string name="text_about_functions_update_downloading">다운로드 중 %1$d%%</string>
     <string name="text_about_functions_update_failed">업데이트\n실패</string>
     <string name="text_about_functions_update_install">업데이트\n설치</string>
+    <string name="text_about_plugin_and_developer">플러그인과 개발자에 대해</string>
     <string name="text_accent_and_dark">강조 / 어두운 색</string>
     <string name="text_accent_color">강조 색</string>
     <string name="text_ace_custom_scrollbar_enabled">편집기 스크롤 막대</string>
@@ -1498,6 +1499,7 @@
     <string name="text_close_session">세션 닫기</string>
     <string name="text_code">코드</string>
     <string name="text_code_beautify">코드 서식 정리</string>
+    <string name="text_code_block_no_language">언어 표시 없음</string>
     <string name="text_code_editor">코드 편집기</string>
     <string name="text_code_editor_settings">코드 편집기 설정</string>
     <string name="text_code_folding">접기</string>
@@ -1721,6 +1723,8 @@
     <string name="text_copy_address">주소 복사</string>
     <string name="text_copy_all">모두 복사하십시오</string>
     <string name="text_copy_as_issue_template">issue 템플릿으로 복사</string>
+    <string name="text_copy_code">코드 복사</string>
+    <string name="text_copy_content">내용 복사</string>
     <string name="text_copy_download_link">다운로드 링크 복사</string>
     <string name="text_copy_info">정보 복사</string>
     <string name="text_copy_all_files_to_new_directory">모든 파일을 새 디렉토리로 복사하십시오</string>
@@ -1730,6 +1734,7 @@
     <string name="text_copy_file">파일 복사</string>
     <string name="text_copy_folder">폴더 복사</string>
     <string name="text_copy_line">줄 복사</string>
+    <string name="text_copy_markdown">Markdown 복사</string>
     <string name="text_copy_object_selector">객체 선택자 복사</string>
     <string name="text_copy_path">경로 복사</string>
     <string name="text_copy_same_path_confirm">원본 경로와 대상 경로가 같습니다. 계속 복사하시겠습니까?\n\n새 이름: \"%1$s\".</string>
@@ -2624,7 +2629,6 @@
     <string name="text_no_ignored_updates">무시한 업데이트가 없습니다</string>
     <string name="text_no_instruction_available">사용 가능한 설명이 없습니다</string>
     <string name="text_no_intelligent_libraries">아직 인텔리전트 색상 라이브러리가 없습니다\n\n메뉴의 \"새 인텔리전트 색상 라이브러리\"로 만들거나 프리셋을 복제하세요</string>
-    <string name="text_no_js_code_to_copy">복사할 JavaScript 코드가 없습니다</string>
     <string name="text_no_log_entries_to_copy">복사할 로그 항목이 없습니다</string>
     <string name="text_no_log_entries_to_export">내보낼 로그 항목이 없습니다</string>
     <string name="text_no_log_entries_to_send">보낼 로그 항목이 없습니다</string>
@@ -2829,6 +2833,10 @@
     <string name="text_please_input_name">이름을 입력하세요</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">잠시만 기다려주세요...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">잠시 후 다시 시도해 주세요...</string>
+    <string name="text_plugin_about_collaborator">협력자</string>
+    <string name="text_plugin_about_details">세부 정보</string>
+    <string name="text_plugin_about_github_project_page">GitHub 프로젝트</string>
+    <string name="text_plugin_about_report_issue">문제 신고</string>
     <string name="text_plugin_activated">활성화됨</string>
     <string name="text_plugin_activation_recommended">활성화 권장</string>
     <string name="text_plugin_additional_variants">기타 플러그인 변형</string>
@@ -2949,6 +2957,7 @@
     <string name="text_plugin_package_problem_version_downgrade">패키지 버전 (%1$d)이 설치된 버전 (%2$d)보다 낮습니다. Android에서는 바로 다운그레이드 설치할 수 없습니다.</string>
     <string name="text_plugin_package_problem_version_mismatch">패키지 버전 코드 (versionCode)가 인덱스와 일치하지 않습니다 (예상 %1$d, 실제 %2$d).</string>
     <string name="text_plugin_prefetch_updates">업데이트 패키지 미리 다운로드</string>
+    <string name="text_plugin_release_history_unavailable">이 플러그인에는 표시할 릴리스 기록이 없습니다</string>
     <string name="text_plugin_show_launcher_icon">런처 아이콘 표시</string>
     <string name="text_plugin_show_official_plugins">공식 온라인 설치 가능 플러그인 표시</string>
     <string name="text_plugin_show_third_party_plugins">서드파티 온라인 설치 가능 플러그인 표시</string>

@@ -64,6 +64,10 @@
         <item quantity="other">%d 個の無効な値はスキップされます</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="other">%d 行</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="other">上書き %d</item>
     </plurals>

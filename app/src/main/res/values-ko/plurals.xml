@@ -64,6 +64,10 @@
         <item quantity="other">잘못된 값 %d개는 건너뜁니다</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="other">%d줄</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="other">재정의 %d</item>
     </plurals>

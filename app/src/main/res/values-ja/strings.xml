@@ -1136,6 +1136,7 @@
     <string name="text_about_functions_update_downloading">取得中 %1$d%%</string>
     <string name="text_about_functions_update_failed">更新に失敗</string>
     <string name="text_about_functions_update_install">今すぐ更新</string>
+    <string name="text_about_plugin_and_developer">プラグインと開発者について</string>
     <string name="text_accent_and_dark">アクセント / ダーク</string>
     <string name="text_accent_color">アクセント</string>
     <string name="text_ace_custom_scrollbar_enabled">エディターのスクロールバー</string>
@@ -1497,6 +1498,7 @@
     <string name="text_close_session">セッションを閉じる</string>
     <string name="text_code">コード</string>
     <string name="text_code_beautify">コードを整形</string>
+    <string name="text_code_block_no_language">言語指定なし</string>
     <string name="text_code_editor">コードエディタ</string>
     <string name="text_code_editor_settings">コードエディター設定</string>
     <string name="text_code_folding">折りたたみ</string>
@@ -1720,6 +1722,8 @@
     <string name="text_copy_address">アドレスをコピー</string>
     <string name="text_copy_all">すべてコピー</string>
     <string name="text_copy_as_issue_template">issue テンプレートとしてコピー</string>
+    <string name="text_copy_code">コードをコピー</string>
+    <string name="text_copy_content">内容をコピー</string>
     <string name="text_copy_download_link">ダウンロードリンクをコピー</string>
     <string name="text_copy_info">情報をコピー</string>
     <string name="text_copy_all_files_to_new_directory">すべてのファイルを新しいディレクトリにコピーします</string>
@@ -1729,6 +1733,7 @@
     <string name="text_copy_file">ファイルをコピー</string>
     <string name="text_copy_folder">フォルダーをコピー</string>
     <string name="text_copy_line">行をコピー</string>
+    <string name="text_copy_markdown">Markdown をコピー</string>
     <string name="text_copy_object_selector">オブジェクト形式セレクタをコピー</string>
     <string name="text_copy_path">パスをコピー</string>
     <string name="text_copy_same_path_confirm">ソースパスと宛先パスが同じです. コピーを続行しますか?\n\n新しい名前: \"%1$s\".</string>
@@ -2623,7 +2628,6 @@
     <string name="text_no_ignored_updates">無視された更新がない</string>
     <string name="text_no_instruction_available">利用可能な説明はありません</string>
     <string name="text_no_intelligent_libraries">インテリジェントカラーライブラリはまだありません\n\nメニューの \"新しいインテリジェントカラーパレット\" で作成するか, プリセットを複製してください</string>
-    <string name="text_no_js_code_to_copy">コピー可能な JavaScript コードがありません</string>
     <string name="text_no_log_entries_to_copy">コピーするログエントリがありません</string>
     <string name="text_no_log_entries_to_export">エクスポートするログエントリがありません</string>
     <string name="text_no_log_entries_to_send">送信するログエントリがありません</string>
@@ -2828,6 +2832,10 @@
     <string name="text_please_input_name">名前を入力してください</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">しばらくお待ちください...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">しばらくしてからもう一度お試しください...</string>
+    <string name="text_plugin_about_collaborator">協力者</string>
+    <string name="text_plugin_about_details">詳細情報</string>
+    <string name="text_plugin_about_github_project_page">GitHub プロジェクト</string>
+    <string name="text_plugin_about_report_issue">問題を報告</string>
     <string name="text_plugin_activated">有効</string>
     <string name="text_plugin_activation_recommended">有効化を推奨</string>
     <string name="text_plugin_additional_variants">その他のプラグインバリアント</string>
@@ -2948,6 +2956,7 @@
     <string name="text_plugin_package_problem_version_downgrade">パッケージのバージョン (%1$d) がインストール済みのバージョン (%2$d) より低いです. Android ではそのままダウングレードしてインストールすることはできません.</string>
     <string name="text_plugin_package_problem_version_mismatch">パッケージのバージョンコード (versionCode) がインデックスと一致しません (想定 %1$d, 実際 %2$d).</string>
     <string name="text_plugin_prefetch_updates">更新パッケージを事前にダウンロード</string>
+    <string name="text_plugin_release_history_unavailable">このプラグインには表示できるリリース履歴がありません</string>
     <string name="text_plugin_show_launcher_icon">ランチャーアイコンを表示</string>
     <string name="text_plugin_show_official_plugins">公式のオンラインインストール可能プラグインを表示</string>
     <string name="text_plugin_show_third_party_plugins">サードパーティ製のオンラインインストール可能プラグインを表示</string>

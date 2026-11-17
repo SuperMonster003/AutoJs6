@@ -114,6 +114,13 @@
         <item quantity="other">%d недопустимого значения будут пропущены</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="one">%d строка</item>
+        <item quantity="few">%d строки</item>
+        <item quantity="many">%d строк</item>
+        <item quantity="other">%d строки</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="one">%d замена</item>
         <item quantity="few">%d замены</item>

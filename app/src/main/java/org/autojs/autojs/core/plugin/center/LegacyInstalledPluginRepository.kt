@@ -55,12 +55,9 @@ class LegacyInstalledPluginRepository {
             val author = PluginResourceResolver.resolveStringValue(context, packageName, meta.get(KEY_AUTHOR))
             val instructionHardCoded = PluginResourceResolver.resolveStringValue(context, packageName, meta.get(KEY_INSTRUCTION))
                 ?.truncateForSafeBinder()
-            val forceIgnoreLocalIcon = meta.getBoolean(KEY_FORCE_IGNORE_LOCAL_ICON, false)
 
             val label = appInfo.loadLabel(pm).takeUnless { it.isBlank() }?.toString()
-            val icon = if (forceIgnoreLocalIcon) null else PluginInstalledIconResolver.load(context, appInfo).takeUnless {
-                isDefaultAndroidAppIcon(pm, appInfo, it)
-            }
+            val icon = localIcon(context, appInfo)
             val isStopped = (appInfo.flags and ApplicationInfo.FLAG_STOPPED) != 0
 
             val pkgInfo = runCatching { pm.getPackageInfo(packageName, 0) }.getOrNull()
@@ -100,6 +97,20 @@ class LegacyInstalledPluginRepository {
             else -> 0L
         }
         return baseApkSize?.let { it + splitApkTotalSize } ?: 0L
+    }
+
+    /**
+     * The icon of a legacy SDK plugin from its own package as Plugin Center shows it: null when the plugin declares
+     * FORCE_IGNORE_LOCAL_ICON or the icon is the default Android one, so that the icon of the index (or the default
+     * plugin icon) is shown instead. Shared with the about page of a plugin (plugin-center P16.5).
+     * zh-CN: 插件中心显示的旧版 SDK 插件自身安装包中的图标: 插件声明 FORCE_IGNORE_LOCAL_ICON 或图标为安卓默认图标时为 null, 改为显示索引的图标
+     * (或默认插件图标). 插件的关于页也用它 (plugin-center P16.5).
+     */
+    fun localIcon(context: Context, appInfo: ApplicationInfo): Drawable? {
+        if (appInfo.metaData?.getBoolean(KEY_FORCE_IGNORE_LOCAL_ICON, false) == true) return null
+        return PluginInstalledIconResolver.load(context, appInfo).takeUnless {
+            isDefaultAndroidAppIcon(context.packageManager, appInfo, it)
+        }
     }
 
     private fun isDefaultAndroidAppIcon(
@@ -151,6 +162,12 @@ class LegacyInstalledPluginRepository {
     }
 
     companion object {
+
+        /**
+         * Whether [appInfo] (read with its meta-data) is a legacy SDK plugin. zh-CN: [appInfo] (连同 meta-data 读取) 是否为旧版 SDK 插件.
+         */
+        fun isLegacyPlugin(appInfo: ApplicationInfo): Boolean = appInfo.metaData?.getString(KEY_REGISTRY) != null
+
         private const val DEFAULT_ICON_COMPARE_SIZE_PX = 48
         private const val KEY_REGISTRY = "org.autojs.plugin.sdk.registry"
         private const val KEY_AUTHOR = "org.autojs.plugin.info.AUTHOR"

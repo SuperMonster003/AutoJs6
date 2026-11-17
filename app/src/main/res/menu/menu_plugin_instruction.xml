@@ -4,9 +4,21 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/action_copy_instruction"
-        android:title="@string/text_copy"
-        android:icon="@drawable/ic_content_copy_small_black_48dp"
-        app:showAsAction="always" />
+        android:id="@+id/action_copy_content"
+        android:enabled="false"
+        android:title="@string/text_copy_content"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_copy_markdown"
+        android:enabled="false"
+        android:title="@string/text_copy_markdown"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_copy_code"
+        android:enabled="false"
+        android:title="@string/text_copy_code"
+        app:showAsAction="never" />
 
 </menu>

@@ -440,21 +440,28 @@ class PluginCenterViewModel : ViewModel() {
     /**
      * The list items from the cached index and the installed plugins the package manager declares (no plugin is bound),
      * without touching the state of this model: for work outside the page, such as the prefetch of update packages
-     * (plugin-center P6.2). Hidden plugins are left out and updates follow the global update check, as on the page.
+     * (plugin-center P6.2). Hidden plugins are left out unless [includeHidden], legacy SDK plugins are left out unless
+     * [includeLegacy] (both for the details of the about page, plugin-center P16.5), and updates follow the global update
+     * check, as on the page.
      * zh-CN: 由缓存索引与 PackageManager 声明的已安装插件 (不绑定任何插件) 得到的列表条目, 不改变本模型的状态: 供页面之外的工作使用, 例如更新包预下载
-     * (plugin-center P6.2). 与页面一致, 排除隐藏的插件, 更新信息遵循全局的检查更新开关.
+     * (plugin-center P6.2). 与页面一致, 排除隐藏的插件 ([includeHidden] 时保留), 不含旧版 SDK 插件 ([includeLegacy] 时包含; 两者用于关于页的详细信息,
+     * plugin-center P16.5), 更新信息遵循全局的检查更新开关.
      */
-    internal suspend fun snapshotItems(context: Context): List<PluginCenterItem> {
+    internal suspend fun snapshotItems(context: Context, includeHidden: Boolean = false, includeLegacy: Boolean = false): List<PluginCenterItem> {
         val app = context.applicationContext
         val index = indexRepo.getCachedIndex(context = app, enabledSources = PluginOnlineSettingsStore.selectedSources())
         val installed = installedRepo.discoverInstalledSnapshot(app)
+        // The legacy discovery reads the meta-data the package manager declares, no plugin is bound.
+        // zh-CN: 旧版插件的发现只读 PackageManager 声明的 meta-data, 不绑定插件.
+        val legacyInstalled = if (includeLegacy) legacyRepo.discoverInstalled(app) else emptyList()
         return buildMergedItemsInBackground(
             context = app,
             indexEntries = index,
             installed = installed,
-            legacyInstalled = emptyList(),
+            legacyInstalled = legacyInstalled,
             allowGlobalUpdateCheck = PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled(),
             sourceScope = null,
+            includeHidden = includeHidden,
         )
     }
 
@@ -475,6 +482,7 @@ class PluginCenterViewModel : ViewModel() {
         legacyInstalled: List<LegacyInstalledPluginRepository.LegacyInstalledPlugin>,
         allowGlobalUpdateCheck: Boolean,
         sourceScope: PluginIndexSource?,
+        includeHidden: Boolean = false,
     ): List<PluginCenterItem> = withContext(Dispatchers.Default) {
         buildMergedItems(
             context = context,
@@ -483,6 +491,7 @@ class PluginCenterViewModel : ViewModel() {
             legacyInstalled = legacyInstalled,
             allowGlobalUpdateCheck = allowGlobalUpdateCheck,
             sourceScope = sourceScope,
+            includeHidden = includeHidden,
         )
     }
 
@@ -493,6 +502,7 @@ class PluginCenterViewModel : ViewModel() {
         legacyInstalled: List<LegacyInstalledPluginRepository.LegacyInstalledPlugin>,
         allowGlobalUpdateCheck: Boolean,
         sourceScope: PluginIndexSource?,
+        includeHidden: Boolean = false,
     ): List<PluginCenterItem> {
         val installedByPackage = installed.associateBy { it.packageName }
         val installedByNormalizedTitle = installed.groupBy { normalizeTitle(it.title) }
@@ -550,7 +560,8 @@ class PluginCenterViewModel : ViewModel() {
             emptyList()
         }
 
-        return filterHidden(context, dedupeByPackagePreferInstalled(fromIndex + extraLocals))
+        val merged = dedupeByPackagePreferInstalled(fromIndex + extraLocals)
+        return if (includeHidden) merged else filterHidden(context, merged)
     }
 
     private fun toPluginCenterItemSafely(

@@ -150,6 +150,15 @@
         <item quantity="other">سيتم تخطي %d قيمة غير صالحة</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="zero">%d سطر</item>
+        <item quantity="one">سطر واحد</item>
+        <item quantity="two">سطران</item>
+        <item quantity="few">%d أسطر</item>
+        <item quantity="many">%d سطراً</item>
+        <item quantity="other">%d سطر</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="zero">%d استثناء</item>
         <item quantity="one">استثناء واحد</item>

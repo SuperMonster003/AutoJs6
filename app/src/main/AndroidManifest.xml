@@ -1322,6 +1322,10 @@
             android:theme="@style/AppTheme.Settings" />
 
         <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginAboutActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
             android:name="org.autojs.autojs.core.plugin.center.PluginVariantPriorityActivity"
             android:theme="@style/AppTheme.Settings" />
 

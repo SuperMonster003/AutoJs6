@@ -23,6 +23,14 @@ data class PluginIndexEntry(
     val author: String? = null,
     val collaborators: List<String> = emptyList(),
 
+    /**
+     * The `repository {owner, name}` of the entry (plugin-center T56); null when the index does not say. Use
+     * [PluginGitHubRepository.resolve] for the repository inferred from the releases as well.
+     * zh-CN: 条目的 `repository {owner, name}` (plugin-center T56); 索引未提供时为 null. 需要连同由发行条目推断的仓库时用
+     * [PluginGitHubRepository.resolve].
+     */
+    val repository: PluginGitHubRepository? = null,
+
     /** @sample "paddle-ocr" */
     val engine: String? = null,
     /** @sample "v5" */

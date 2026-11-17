@@ -1135,6 +1135,7 @@
     <string name="text_about_functions_update_downloading">Descarga %1$d%%</string>
     <string name="text_about_functions_update_failed">Error al actualizar</string>
     <string name="text_about_functions_update_install">Instalar ahora</string>
+    <string name="text_about_plugin_and_developer">Sobre el plugin y el desarrollador</string>
     <string name="text_accent_and_dark">Acento / oscuro</string>
     <string name="text_accent_color">Acento</string>
     <string name="text_ace_custom_scrollbar_enabled">Barras de desplazamiento del editor</string>
@@ -1496,6 +1497,7 @@
     <string name="text_close_session">Cerrar sesión</string>
     <string name="text_code">Código</string>
     <string name="text_code_beautify">Embellecer el código</string>
+    <string name="text_code_block_no_language">Sin lenguaje indicado</string>
     <string name="text_code_editor">Editor de código</string>
     <string name="text_code_editor_settings">Ajustes del editor de código</string>
     <string name="text_code_folding">Plegado</string>
@@ -1719,6 +1721,8 @@
     <string name="text_copy_address">Copiar dirección</string>
     <string name="text_copy_all">Copiar todo</string>
     <string name="text_copy_as_issue_template">Copiar como plantilla de issue</string>
+    <string name="text_copy_code">Copiar código</string>
+    <string name="text_copy_content">Copiar contenido</string>
     <string name="text_copy_download_link">Copiar enlace de descarga</string>
     <string name="text_copy_info">Copiar información</string>
     <string name="text_copy_all_files_to_new_directory">Copiar todos los archivos en el nuevo directorio</string>
@@ -1728,6 +1732,7 @@
     <string name="text_copy_file">Copiar archivo</string>
     <string name="text_copy_folder">Copiar carpeta</string>
     <string name="text_copy_line">Copiar línea</string>
+    <string name="text_copy_markdown">Copiar Markdown</string>
     <string name="text_copy_object_selector">Copiar selector de objeto</string>
     <string name="text_copy_path">Copiar ruta</string>
     <string name="text_copy_same_path_confirm">La ruta de origen es la misma que la de destino. ¿Continuar copiando?\n\nNuevo nombre: \"%1$s\".</string>
@@ -2622,7 +2627,6 @@
     <string name="text_no_ignored_updates">No hay actualizaciones ignoradas</string>
     <string name="text_no_instruction_available">No hay instrucciones disponibles</string>
     <string name="text_no_intelligent_libraries">Todavía no hay bibliotecas de colores inteligentes\n\nCrea una con \"Nueva biblioteca de colores inteligente\" en el menú o clona una predefinida</string>
-    <string name="text_no_js_code_to_copy">No hay código JavaScript para copiar</string>
     <string name="text_no_log_entries_to_copy">No hay entradas de registro para copiar</string>
     <string name="text_no_log_entries_to_export">No hay entradas de registro para exportar</string>
     <string name="text_no_log_entries_to_send">No hay entradas de registro para enviar</string>
@@ -2827,6 +2831,10 @@
     <string name="text_please_input_name">Introduce un nombre</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Por favor, espere...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">Por favor, inténtalo de nuevo más tarde...</string>
+    <string name="text_plugin_about_collaborator">Colaborador</string>
+    <string name="text_plugin_about_details">Detalles</string>
+    <string name="text_plugin_about_github_project_page">Proyecto en GitHub</string>
+    <string name="text_plugin_about_report_issue">Reportar un problema</string>
     <string name="text_plugin_activated">Activado</string>
     <string name="text_plugin_activation_recommended">Activación recomendada</string>
     <string name="text_plugin_additional_variants">Otras variantes de plugins</string>
@@ -2947,6 +2955,7 @@
     <string name="text_plugin_package_problem_version_downgrade">La versión del paquete (%1$d) es inferior a la versión instalada (%2$d). Android no permite instalar directamente una versión anterior.</string>
     <string name="text_plugin_package_problem_version_mismatch">El código de versión (versionCode) del paquete no coincide con el índice (se esperaba %1$d, se obtuvo %2$d).</string>
     <string name="text_plugin_prefetch_updates">Descargar de antemano los paquetes de actualización</string>
+    <string name="text_plugin_release_history_unavailable">Este plugin no tiene historial de lanzamientos para mostrar</string>
     <string name="text_plugin_show_launcher_icon">Mostrar icono en el lanzador</string>
     <string name="text_plugin_show_official_plugins">Mostrar plugins oficiales instalables en línea</string>
     <string name="text_plugin_show_third_party_plugins">Mostrar plugins de terceros instalables en línea</string>

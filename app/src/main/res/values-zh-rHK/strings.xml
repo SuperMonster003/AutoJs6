@@ -1132,6 +1132,7 @@
     <string name="text_about_functions_update_downloading">下載中 %1$d%%</string>
     <string name="text_about_functions_update_failed">更新失敗</string>
     <string name="text_about_functions_update_install">安裝更新</string>
+    <string name="text_about_plugin_and_developer">關於插件與開發者</string>
     <string name="text_accent_and_dark">強調色 / 深色</string>
     <string name="text_accent_color">強調色</string>
     <string name="text_ace_custom_scrollbar_enabled">編輯器滾動條</string>
@@ -1493,6 +1494,7 @@
     <string name="text_close_session">關閉工作階段</string>
     <string name="text_code">代碼</string>
     <string name="text_code_beautify">格式化代碼</string>
+    <string name="text_code_block_no_language">未標註語言</string>
     <string name="text_code_editor">代碼編輯器</string>
     <string name="text_code_editor_settings">代碼編輯器設置</string>
     <string name="text_code_folding">折疊</string>
@@ -1716,6 +1718,8 @@
     <string name="text_copy_address">複製位址</string>
     <string name="text_copy_all">複製全部</string>
     <string name="text_copy_as_issue_template">複製為 issue 模板</string>
+    <string name="text_copy_code">複製代碼</string>
+    <string name="text_copy_content">複製內容</string>
     <string name="text_copy_download_link">複製下載連結</string>
     <string name="text_copy_info">複製信息</string>
     <string name="text_copy_all_files_to_new_directory">複製原目錄文件到新目錄</string>
@@ -1725,6 +1729,7 @@
     <string name="text_copy_file">複製文件</string>
     <string name="text_copy_folder">複製文件夾</string>
     <string name="text_copy_line">複製行</string>
+    <string name="text_copy_markdown">複製 Markdown</string>
     <string name="text_copy_object_selector">複製物件選擇器</string>
     <string name="text_copy_path">複製路徑</string>
     <string name="text_copy_same_path_confirm">源路徑與目標路徑相同, 是否繼續複製.\n\n新名稱: \"%1$s\"</string>
@@ -2619,7 +2624,6 @@
     <string name="text_no_ignored_updates">暫無已忽略更新</string>
     <string name="text_no_instruction_available">暫無可用説明</string>
     <string name="text_no_intelligent_libraries">暫無智能顏色庫\n\n可通過選單中的 \"新建智能顏色庫\" 建立, 或克隆一個預設</string>
-    <string name="text_no_js_code_to_copy">無可複製的 JavaScript 代碼</string>
     <string name="text_no_log_entries_to_copy">無可複製的日誌條目</string>
     <string name="text_no_log_entries_to_export">無可導出的日誌條目</string>
     <string name="text_no_log_entries_to_send">無可發送的日誌條目</string>
@@ -2824,6 +2828,10 @@
     <string name="text_please_input_name">請輸入名稱</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">請稍候...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">請稍後再嘗試此操作...</string>
+    <string name="text_plugin_about_collaborator">合作者</string>
+    <string name="text_plugin_about_details">詳細信息</string>
+    <string name="text_plugin_about_github_project_page">GitHub 項目頁</string>
+    <string name="text_plugin_about_report_issue">反饋問題</string>
     <string name="text_plugin_activated">已激活</string>
     <string name="text_plugin_activation_recommended">建議激活</string>
     <string name="text_plugin_additional_variants">其他插件變體</string>
@@ -2944,6 +2952,7 @@
     <string name="text_plugin_package_problem_version_downgrade">安裝包的版本 (%1$d) 低於已安裝的版本 (%2$d), Android 不允許直接降級安裝.</string>
     <string name="text_plugin_package_problem_version_mismatch">安裝包的版本號 (versionCode) 與索引不符 (應為 %1$d, 實際 %2$d).</string>
     <string name="text_plugin_prefetch_updates">預下載更新包</string>
+    <string name="text_plugin_release_history_unavailable">此插件沒有可顯示的發行歷史</string>
     <string name="text_plugin_show_launcher_icon">顯示啟動器圖示</string>
     <string name="text_plugin_show_official_plugins">顯示官方可在線安裝插件</string>
     <string name="text_plugin_show_third_party_plugins">顯示第三方可在線安裝插件</string>

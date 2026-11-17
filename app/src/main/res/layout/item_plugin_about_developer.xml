@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="8dp">
+
+    <FrameLayout
+        android:layout_width="@dimen/about_item_avatar_side_length"
+        android:layout_height="@dimen/about_item_avatar_side_length">
+
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/avatar_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone"
+            app:civ_border_color="@color/github_avatar_border"
+            app:civ_border_width="@dimen/github_avatar_border_width"
+            tools:ignore="ContentDescription"
+            tools:src="@drawable/avatar_developer"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/avatar_letter"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_plugin_about_avatar_letter"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:textColor="@android:color/white"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            tools:text="S" />
+
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/github_color_fg_default"
+            android:textSize="@dimen/github_font_size_full_name"
+            android:textStyle="bold"
+            tools:text="SuperMonster003" />
+
+        <TextView
+            android:id="@+id/role"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/github_color_fg_muted"
+            android:textSize="@dimen/github_font_size_nickname"
+            tools:text="Developer" />
+
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/open_profile"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_open_in_new_black_48dp"
+        app:tint="@color/github_color_fg_muted" />
+
+</LinearLayout>

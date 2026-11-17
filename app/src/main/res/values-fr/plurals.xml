@@ -86,6 +86,11 @@
         <item quantity="other">%d valeurs invalides seront ignorées</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="one">%d ligne</item>
+        <item quantity="other">%d lignes</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="one">%d remplacement</item>
         <item quantity="other">%d remplacements</item>

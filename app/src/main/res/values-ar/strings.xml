@@ -1137,6 +1137,7 @@
     <string name="text_about_functions_update_downloading">جار التنزيل %1$d%%</string>
     <string name="text_about_functions_update_failed">فشل التحديث</string>
     <string name="text_about_functions_update_install">تثبيت التحديث</string>
+    <string name="text_about_plugin_and_developer">حول الإضافة والمطور</string>
     <string name="text_accent_and_dark">التمييز / الداكن</string>
     <string name="text_accent_color">لون التمييز</string>
     <string name="text_ace_custom_scrollbar_enabled">أشرطة تمرير المحرر</string>
@@ -1498,6 +1499,7 @@
     <string name="text_close_session">إغلاق الجلسة</string>
     <string name="text_code">شفرة</string>
     <string name="text_code_beautify">تنسيق الشيفرة</string>
+    <string name="text_code_block_no_language">بدون لغة محددة</string>
     <string name="text_code_editor">محرر الشفرة</string>
     <string name="text_code_editor_settings">إعدادات محرر الشفرة</string>
     <string name="text_code_folding">طي</string>
@@ -1721,6 +1723,8 @@
     <string name="text_copy_address">نسخ العنوان</string>
     <string name="text_copy_all">نسخ الكل</string>
     <string name="text_copy_as_issue_template">نسخ كقالب issue</string>
+    <string name="text_copy_code">نسخ الكود</string>
+    <string name="text_copy_content">نسخ المحتوى</string>
     <string name="text_copy_download_link">نسخ رابط التنزيل</string>
     <string name="text_copy_info">نسخ المعلومات</string>
     <string name="text_copy_all_files_to_new_directory">انسخ جميع الملفات إلى دليل جديد</string>
@@ -1730,6 +1734,7 @@
     <string name="text_copy_file">نسخ الملف</string>
     <string name="text_copy_folder">نسخ المجلد</string>
     <string name="text_copy_line">نسخ السطر</string>
+    <string name="text_copy_markdown">نسخ Markdown</string>
     <string name="text_copy_object_selector">نسخ محدد الكائن</string>
     <string name="text_copy_path">نسخ المسار</string>
     <string name="text_copy_same_path_confirm">مسار المصدر هو نفسه مسار الوجهة. هل تريد متابعة النسخ?\n\nالاسم الجديد: \"%1$s\".</string>
@@ -2624,7 +2629,6 @@
     <string name="text_no_ignored_updates">لا تحديثات تم تجاهلها</string>
     <string name="text_no_instruction_available">لا توجد تعليمات متاحة</string>
     <string name="text_no_intelligent_libraries">لا توجد مكتبات ألوان ذكية بعد\n\nأنشئ واحدة عبر \"مكتبة ألوان ذكية جديدة\" في القائمة, أو استنسخ إعدادا مسبقا</string>
-    <string name="text_no_js_code_to_copy">لا يوجد كود JavaScript قابل للنسخ</string>
     <string name="text_no_log_entries_to_copy">لا توجد إدخالات سجل لنسخها</string>
     <string name="text_no_log_entries_to_export">لا توجد إدخالات سجل للتصدير</string>
     <string name="text_no_log_entries_to_send">لا توجد إدخالات سجل لإرسالها</string>
@@ -2829,6 +2833,10 @@
     <string name="text_please_input_name">أدخل اسما</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">الرجاء الانتظار...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">يرجى المحاولة مرة أخرى لاحقًا...</string>
+    <string name="text_plugin_about_collaborator">متعاون</string>
+    <string name="text_plugin_about_details">التفاصيل</string>
+    <string name="text_plugin_about_github_project_page">مشروع GitHub</string>
+    <string name="text_plugin_about_report_issue">الإبلاغ عن مشكلة</string>
     <string name="text_plugin_activated">مفعّل</string>
     <string name="text_plugin_activation_recommended">يوصى بالتفعيل</string>
     <string name="text_plugin_additional_variants">متغيرات الإضافات الأخرى</string>
@@ -2949,6 +2957,7 @@
     <string name="text_plugin_package_problem_version_downgrade">إصدار الحزمة (%1$d) أقدم من الإصدار المثبت (%2$d). لا يسمح Android بتثبيت إصدار أقدم مباشرةً.</string>
     <string name="text_plugin_package_problem_version_mismatch">رمز إصدار الحزمة (versionCode) لا يطابق الفهرس (المتوقع %1$d, الفعلي %2$d).</string>
     <string name="text_plugin_prefetch_updates">تنزيل حزم التحديث مسبقا</string>
+    <string name="text_plugin_release_history_unavailable">لا يوجد سجل إصدارات لعرضه لهذه الإضافة</string>
     <string name="text_plugin_show_launcher_icon">إظهار أيقونة المشغل</string>
     <string name="text_plugin_show_official_plugins">إظهار الإضافات الرسمية القابلة للتثبيت عبر الإنترنت</string>
     <string name="text_plugin_show_third_party_plugins">إظهار إضافات الجهات الخارجية القابلة للتثبيت عبر الإنترنت</string>

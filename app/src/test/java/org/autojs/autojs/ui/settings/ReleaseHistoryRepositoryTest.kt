@@ -201,6 +201,66 @@ class ReleaseHistoryRepositoryTest {
         assertNull(repo.loadPluginReleaseNotes(null, "en", "1.2.4", null))
     }
 
+    @Test
+    fun `emphasized date lines of older plugin changelogs become the release date`() = runBlocking {
+        // APK Inspector, File Inspector, 3-Color Picker and 3-Stack Archive (plugin-center T54).
+        val markdown = """
+            # 版本记录
+
+            ## v1.2.4
+
+            _2026/11/17_
+
+            - `优化` 插件图标重新设计
+
+            ## v1.2.3
+
+            *2026-11-07*
+            - `修复` 菜单文字
+            - `修复` 日期 _2026/01/01_ 写在条目里
+
+            ## v1.2.2
+
+            - `优化` 没有日期
+            _2026/10/05_
+        """.trimIndent()
+        val items = ReleaseHistoryRepository.parseMarkdownFlow(markdown).toList()
+        assertEquals(listOf("v1.2.4", "v1.2.3", "v1.2.2"), items.map { it.version })
+        assertEquals(listOf("2026/11/17", "2026-11-07", ""), items.map { it.date })
+        assertEquals(listOf("- `优化` 插件图标重新设计"), items[0].lines)
+        assertEquals(listOf("- `修复` 菜单文字", "- `修复` 日期 _2026/01/01_ 写在条目里"), items[1].lines)
+        // A date line after the first entry stays in the body. zh-CN: 第一个条目之后的日期行仍属正文.
+        assertEquals(listOf("- `优化` 没有日期", "_2026/10/05_"), items[2].lines)
+        // Mismatched marks are not a date. zh-CN: 首尾标记不一致时不是日期.
+        val mixed = ReleaseHistoryRepository.parseMarkdownFlow("## v1.0.0\n_2026/01/01*\n- entry").toList().single()
+        assertEquals("", mixed.date)
+        assertEquals(listOf("_2026/01/01*", "- entry"), mixed.lines)
+    }
+
+    @Test
+    fun `bundled plugin changelogs are tried in the current language then en then without a suffix`() = runBlocking {
+        assertEquals(
+            listOf("doc/CHANGELOG-zh-Hans.md", "doc/CHANGELOG-en.md", "doc/CHANGELOG.md"),
+            ReleaseHistoryRepository.pluginBundledChangelogPaths("zh-Hans"),
+        )
+        assertEquals(listOf("doc/CHANGELOG-en.md", "doc/CHANGELOG.md"), ReleaseHistoryRepository.pluginBundledChangelogPaths("en"))
+
+        val files = mapOf(
+            "doc/CHANGELOG-ja.md" to "# リリース履歴\n\n(no versions)",
+            "doc/CHANGELOG-en.md" to "## v2.0.0\n\n###### 2026/11/01\n\n* `Feature` Everything",
+        )
+        val read = mutableListOf<String>()
+        val (path, items) = checkNotNull(ReleaseHistoryRepository.readPluginBundledReleaseHistory("ja") { read += it; files[it] })
+        // A file without any version falls through to the next one. zh-CN: 没有版本的文件让位于下一个文件.
+        assertEquals("doc/CHANGELOG-en.md", path)
+        assertEquals(listOf("doc/CHANGELOG-ja.md", "doc/CHANGELOG-en.md"), read)
+        assertEquals("v2.0.0", items.single().version)
+        assertEquals("2026/11/01", items.single().date)
+
+        assertNull(ReleaseHistoryRepository.readPluginBundledReleaseHistory("fr") { null })
+        assertNull(ReleaseHistoryRepository.readPluginBundledReleaseHistory("fr") { error("not installed") })
+    }
+
     @Test(expected = CancellationException::class)
     fun `closing a dialog cancels loading instead of continuing through fallbacks`() {
         runBlocking {

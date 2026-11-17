@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.pref.Language
 import org.autojs.autojs.core.pref.Language.Companion.getPrefLanguageOrNull
 import org.autojs.autojs.theme.widget.ThemeColorToolbar
@@ -79,6 +80,15 @@ class DisplayReleaseHistoryActivity : BaseActivity() {
         }
 
         lifecycleScope.launch {
+            val pluginPackageName = intent.getStringExtra(EXTRA_PLUGIN_PACKAGE_NAME)
+            if (!pluginPackageName.isNullOrBlank()) {
+                loadInstalledPluginReleaseHistory(
+                    packageName = pluginPackageName,
+                    source = intent.getStringExtra(EXTRA_PLUGIN_SOURCE)
+                        ?.let { name -> PluginIndexSource.entries.firstOrNull { it.name == name } },
+                )
+                return@launch
+            }
             val pluginTitle = intent.getStringExtra(EXTRA_PLUGIN_TITLE)
             if (!pluginTitle.isNullOrBlank()) {
                 loadPluginReleaseHistory(
@@ -137,13 +147,51 @@ class DisplayReleaseHistoryActivity : BaseActivity() {
             mAllDataHandled = true
         }
 
-        val pluginTitle = intent.getStringExtra(EXTRA_PLUGIN_TITLE)
-        setToolbarAsBack(
-            pluginTitle
-                ?.takeIf(String::isNotBlank)
-                ?.let { "$it - ${getString(R.string.text_release_history)}" }
-                ?: getString(R.string.text_release_history),
-        )
+        // Plugin mode: "Release history" with the plugin name below, as the usage instruction page (T54);
+        // the release history of AutoJs6 itself keeps its title.
+        // zh-CN: 插件模式: 标题 "发行历史", 子标题为插件名, 与使用说明页一致 (T54); AutoJs6 自己的发行历史标题不变.
+        intent.getStringExtra(EXTRA_PLUGIN_TITLE)?.takeIf(String::isNotBlank)?.let { mToolbar.subtitle = it }
+        setToolbarAsBack(getString(R.string.text_release_history))
+    }
+
+    /**
+     * The release history of an installed plugin opened by its package name (T55): the changelog bundled in its APK is
+     * shown at once (offline too), then the online changelog adds the versions the APK does not have; a version both
+     * have is updated in place, never listed twice.
+     * zh-CN: 按包名打开的已安装插件的发行历史 (T55): 先立即显示其 APK 内置的更新日志 (离线可用), 再由在线更新日志补上 APK 中没有的版本; 两者都有的版本
+     * 原地更新, 不会重复列出.
+     */
+    private suspend fun loadInstalledPluginReleaseHistory(packageName: String, source: PluginIndexSource?) {
+        val languageTag = ReleaseHistoryRepository.pluginLanguageTag(this)
+        val bundled = withContext(Dispatchers.IO) {
+            ReleaseHistoryRepository.readPluginBundledReleaseHistory(languageTag) { path ->
+                PluginReleaseHistorySources.readBundled(this@DisplayReleaseHistoryActivity, packageName, path)
+            }
+        }
+        if (bundled != null) {
+            ProcessLogger.i("${getString(R.string.logger_ver_history_load_local_data)}: $packageName/assets/${bundled.first}")
+            hideLoadingTextContainerIfNeeded()
+            mAdapter.submit(bundled.second.toMutableList())
+        } else {
+            ProcessLogger.i(getString(R.string.logger_ver_history_local_data_empty))
+        }
+        val onlineUrls = PluginReleaseHistorySources.resolve(this, packageName, source).onlineUrls
+        if (onlineUrls.isNotEmpty()) {
+            repo.loadPluginReleaseHistoryFlow(this, onlineUrls).collect { item ->
+                hideLoadingTextContainerIfNeeded()
+                mAdapter.addOrUpdate(item)
+            }
+        }
+        showEmptyTextIfNeeded()
+        ProcessLogger.i(getString(R.string.logger_ver_history_data_loaded))
+        mAllDataHandled = true
+    }
+
+    /** Keeps the loading text area with a note when nothing could be loaded. zh-CN: 什么都没有加载到时, 保留加载文本区并显示说明. */
+    private fun showEmptyTextIfNeeded() {
+        if (mAdapter.itemCount > 0) return
+        binding.loadingText.setText(R.string.text_plugin_release_history_unavailable)
+        binding.loadingContainer.isVisible = true
     }
 
     private suspend fun loadPluginReleaseHistory(
@@ -172,9 +220,7 @@ class DisplayReleaseHistoryActivity : BaseActivity() {
             hideLoadingTextContainerIfNeeded()
             mAdapter.addOrUpdate(ReleaseHistoryRepository.inlinePluginRelease(version, changelogText))
         }
-        if (mAdapter.itemCount == 0) {
-            hideLoadingTextContainerIfNeeded()
-        }
+        showEmptyTextIfNeeded()
         ProcessLogger.i(getString(R.string.logger_ver_history_data_loaded))
         mAllDataHandled = true
     }
@@ -322,6 +368,33 @@ class DisplayReleaseHistoryActivity : BaseActivity() {
                 .startSafely(context)
         }
 
+        /**
+         * Opens the release history of the plugin [packageName] (plugin-center T55, the "Release history" entries of the
+         * plugin settings page and the about page): the changelog bundled in the installed APK, then the online one.
+         * [title] is the plugin name shown below the page title; [source] picks the index entry when the package is in
+         * both indexes. Check [PluginReleaseHistorySources.isAvailable] first to grey an entry out.
+         *
+         * zh-CN: 打开插件 [packageName] 的发行历史 (plugin-center T55, 插件设置页与关于页的 "发行历史" 入口): 先内置后在线. [title] 为页面标题下方显示的插件名;
+         * 该包同时在两个索引中时由 [source] 选择索引条目. 置灰入口前先用 [PluginReleaseHistorySources.isAvailable] 查询.
+         */
+        @JvmStatic
+        fun launchPluginPackage(
+            context: Context,
+            packageName: String,
+            title: String,
+            source: PluginIndexSource?,
+        ) {
+            Intent(context, DisplayReleaseHistoryActivity::class.java)
+                .putExtra(EXTRA_PLUGIN_PACKAGE_NAME, packageName)
+                .putExtra(EXTRA_PLUGIN_TITLE, title.ifBlank { packageName })
+                .putExtra(EXTRA_PLUGIN_SOURCE, source?.name)
+                .startSafely(context)
+        }
+
+        private const val EXTRA_PLUGIN_PACKAGE_NAME =
+            "org.autojs.autojs.ui.settings.extra.PLUGIN_PACKAGE_NAME"
+        private const val EXTRA_PLUGIN_SOURCE =
+            "org.autojs.autojs.ui.settings.extra.PLUGIN_SOURCE"
         private const val EXTRA_PLUGIN_TITLE =
             "org.autojs.autojs.ui.settings.extra.PLUGIN_TITLE"
         private const val EXTRA_PLUGIN_VERSION =

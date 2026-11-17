@@ -80,6 +80,11 @@
         <item quantity="other">%d invalid values will be skipped</item>
     </plurals>
 
+    <plurals name="text_n_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+
     <plurals name="text_n_overrides">
         <item quantity="one">%d override</item>
         <item quantity="other">%d overrides</item>

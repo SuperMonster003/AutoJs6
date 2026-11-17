@@ -1135,6 +1135,7 @@
     <string name="text_about_functions_update_downloading">Загрузка %1$d%%</string>
     <string name="text_about_functions_update_failed">Ошибка обновления</string>
     <string name="text_about_functions_update_install">Установить обновление</string>
+    <string name="text_about_plugin_and_developer">О плагине и разработчике</string>
     <string name="text_accent_and_dark">Акцент / тёмный</string>
     <string name="text_accent_color">Акцент</string>
     <string name="text_ace_custom_scrollbar_enabled">Полосы прокрутки редактора</string>
@@ -1496,6 +1497,7 @@
     <string name="text_close_session">Закрыть сеанс</string>
     <string name="text_code">Код</string>
     <string name="text_code_beautify">Форматировать код</string>
+    <string name="text_code_block_no_language">Язык не указан</string>
     <string name="text_code_editor">Редактор кода</string>
     <string name="text_code_editor_settings">Настройки редактора кода</string>
     <string name="text_code_folding">Сворачивание</string>
@@ -1719,6 +1721,8 @@
     <string name="text_copy_address">Копировать адрес</string>
     <string name="text_copy_all">Скопировать все</string>
     <string name="text_copy_as_issue_template">Копировать как шаблон issue</string>
+    <string name="text_copy_code">Скопировать код</string>
+    <string name="text_copy_content">Скопировать содержимое</string>
     <string name="text_copy_download_link">Копировать ссылку для загрузки</string>
     <string name="text_copy_info">Копировать информацию</string>
     <string name="text_copy_all_files_to_new_directory">Скопировать все файлы в новый каталог</string>
@@ -1728,6 +1732,7 @@
     <string name="text_copy_file">Копировать файл</string>
     <string name="text_copy_folder">Копировать папку</string>
     <string name="text_copy_line">Копировать строку</string>
+    <string name="text_copy_markdown">Скопировать Markdown</string>
     <string name="text_copy_object_selector">Копировать объектный селектор</string>
     <string name="text_copy_path">Копировать путь</string>
     <string name="text_copy_same_path_confirm">Исходный путь совпадает с путем назначения. Продолжить копирование?\n\nНовое имя: \"%1$s\".</string>
@@ -2622,7 +2627,6 @@
     <string name="text_no_ignored_updates">Нет проигнорированных обновлений</string>
     <string name="text_no_instruction_available">Инструкции недоступны</string>
     <string name="text_no_intelligent_libraries">Интеллектуальных цветовых библиотек пока нет\n\nСоздайте её через пункт меню \"Новая интеллектуальная цветовая библиотека\" или клонируйте предустановку</string>
-    <string name="text_no_js_code_to_copy">Нет JavaScript-кода для копирования</string>
     <string name="text_no_log_entries_to_copy">Нет записей журнала для копирования</string>
     <string name="text_no_log_entries_to_export">Нет записей журнала для экспорта</string>
     <string name="text_no_log_entries_to_send">Нет записей журнала для отправки</string>
@@ -2827,6 +2831,10 @@
     <string name="text_please_input_name">Введите имя</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Пожалуйста, подождите...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">Пожалуйста, повторите попытку позже...</string>
+    <string name="text_plugin_about_collaborator">Соавтор</string>
+    <string name="text_plugin_about_details">Подробности</string>
+    <string name="text_plugin_about_github_project_page">Проект на GitHub</string>
+    <string name="text_plugin_about_report_issue">Сообщить о проблеме</string>
     <string name="text_plugin_activated">Активирован</string>
     <string name="text_plugin_activation_recommended">Рекомендуется активация</string>
     <string name="text_plugin_additional_variants">Другие варианты плагинов</string>
@@ -2947,6 +2955,7 @@
     <string name="text_plugin_package_problem_version_downgrade">Версия пакета (%1$d) ниже установленной версии (%2$d). Android не позволяет напрямую установить более старую версию.</string>
     <string name="text_plugin_package_problem_version_mismatch">Код версии (versionCode) пакета не совпадает с индексом (ожидалось %1$d, получено %2$d).</string>
     <string name="text_plugin_prefetch_updates">Заранее загружать пакеты обновлений</string>
+    <string name="text_plugin_release_history_unavailable">У этого плагина нет истории релизов для отображения</string>
     <string name="text_plugin_show_launcher_icon">Показывать значок в лаунчере</string>
     <string name="text_plugin_show_official_plugins">Показывать официальные онлайн-устанавливаемые плагины</string>
     <string name="text_plugin_show_third_party_plugins">Показывать сторонние онлайн-устанавливаемые плагины</string>

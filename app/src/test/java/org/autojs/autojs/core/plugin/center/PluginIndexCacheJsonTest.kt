@@ -189,6 +189,29 @@ class PluginIndexCacheJsonTest {
     }
 
     @Test
+    fun repositoriesRoundTripAndOlderCachesHaveNone() {
+        // plugin-center P16.4 (T56): the cache keeps the `repository {owner, name}` of an entry after its collaborators;
+        // caches written before have none, and the index parser reads the cache the same way.
+        // zh-CN: plugin-center P16.4 (T56): 缓存在合作者之后保存条目的 `repository {owner, name}`; 此前写下的缓存没有该字段, 索引解析器读缓存的结果相同.
+        val repository = PluginGitHubRepository("SuperMonster003", "AutoJs6-Plugin-APK-Inspector")
+        val snapshot = PluginIndexRepository.CacheSnapshot(
+            entries = listOf(
+                PluginIndexEntry(packageName = "example.repo", title = "Repo", author = "SuperMonster003", repository = repository, supportedAbis = listOf("x86_64")),
+                PluginIndexEntry(packageName = "example.none", title = "None", supportedAbis = listOf("x86_64")),
+            ),
+            fetchedSources = setOf(PluginIndexSource.OFFICIAL),
+            languageTag = "en",
+            fetchedAtMs = emptyMap(),
+        )
+        val text = PluginIndexRepository.encodeCache(snapshot)
+        assertTrue(text.contains(""""collaborators":[],"repository":{"owner":"SuperMonster003","name":"AutoJs6-Plugin-APK-Inspector"},"featured":true"""))
+        assertFalse(text.substringAfter("example.none").contains("repository"))
+        assertEquals(snapshot, PluginIndexRepository.decodeCache(text))
+        assertEquals(snapshot.entries, indexParserEntries(text))
+        assertTrue(PluginIndexRepository.decodeCache(oldCache).entries.all { it.repository == null })
+    }
+
+    @Test
     fun malformedCachesAreRejected() {
         for (text in listOf("{}", """{"items":null}""", """{"items":{}}""", """{"items":[{}]}""", """{"items":[42]}""",
             """{"items":[{"packageName":"  "}]}""", "[]", "not json")) {

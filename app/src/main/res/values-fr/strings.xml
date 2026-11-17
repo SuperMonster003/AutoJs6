@@ -1135,6 +1135,7 @@
     <string name="text_about_functions_update_downloading">En cours %1$d%%</string>
     <string name="text_about_functions_update_failed">Échec de la mise à jour</string>
     <string name="text_about_functions_update_install">Installer la mise à jour</string>
+    <string name="text_about_plugin_and_developer">A propos du plugin et du développeur</string>
     <string name="text_accent_and_dark">Accent / sombre</string>
     <string name="text_accent_color">Accent</string>
     <string name="text_ace_custom_scrollbar_enabled">Barres de défilement de l\'éditeur</string>
@@ -1496,6 +1497,7 @@
     <string name="text_close_session">Fermer la session</string>
     <string name="text_code">Code</string>
     <string name="text_code_beautify">Formater le code</string>
+    <string name="text_code_block_no_language">Langage non indiqué</string>
     <string name="text_code_editor">Éditeur de code</string>
     <string name="text_code_editor_settings">Paramètres de l\'éditeur de code</string>
     <string name="text_code_folding">Pliage</string>
@@ -1719,6 +1721,8 @@
     <string name="text_copy_address">Copier l\'adresse</string>
     <string name="text_copy_all">Copier tout</string>
     <string name="text_copy_as_issue_template">Copier comme modèle d\'issue</string>
+    <string name="text_copy_code">Copier le code</string>
+    <string name="text_copy_content">Copier le contenu</string>
     <string name="text_copy_download_link">Copier le lien de téléchargement</string>
     <string name="text_copy_info">Copier les informations</string>
     <string name="text_copy_all_files_to_new_directory">Copier tous les fichiers dans un nouveau répertoire</string>
@@ -1728,6 +1732,7 @@
     <string name="text_copy_file">Copier le fichier</string>
     <string name="text_copy_folder">Copier le dossier</string>
     <string name="text_copy_line">Copier la ligne</string>
+    <string name="text_copy_markdown">Copier le Markdown</string>
     <string name="text_copy_object_selector">Copier le sélecteur objet</string>
     <string name="text_copy_path">Copier le chemin</string>
     <string name="text_copy_same_path_confirm">Le chemin source est identique au chemin de destination. Continuer la copie?\n\nNouveau nom : \"%1$s\".</string>
@@ -2622,7 +2627,6 @@
     <string name="text_no_ignored_updates">Aucune mise à jour ignorée</string>
     <string name="text_no_instruction_available">Aucune instruction disponible</string>
     <string name="text_no_intelligent_libraries">Aucune bibliothèque de couleurs intelligente pour le moment\n\nCréez-en une avec \"Nouvelle bibliothèque de couleurs intelligente\" dans le menu, ou clonez un préréglage</string>
-    <string name="text_no_js_code_to_copy">Aucun code JavaScript à copier</string>
     <string name="text_no_log_entries_to_copy">Aucune entrée de journal à copier</string>
     <string name="text_no_log_entries_to_export">Aucune entrée de journal à exporter</string>
     <string name="text_no_log_entries_to_send">Aucune entrée de journal à envoyer</string>
@@ -2827,6 +2831,10 @@
     <string name="text_please_input_name">Saisissez un nom</string>
     <string name="text_please_wait" tools:ignore="TypographyEllipsis">Veuillez patienter...</string>
     <string name="text_please_wait_a_moment_before_trying_again" tools:ignore="TypographyEllipsis">Veuillez réessayer cette opération plus tard...</string>
+    <string name="text_plugin_about_collaborator">Collaborateur</string>
+    <string name="text_plugin_about_details">Détails</string>
+    <string name="text_plugin_about_github_project_page">Projet GitHub</string>
+    <string name="text_plugin_about_report_issue">Signaler un problème</string>
     <string name="text_plugin_activated">Activé</string>
     <string name="text_plugin_activation_recommended">Activation recommandée</string>
     <string name="text_plugin_additional_variants">Autres variantes de plugins</string>
@@ -2947,6 +2955,7 @@
     <string name="text_plugin_package_problem_version_downgrade">La version du paquet (%1$d) est inférieure à la version installée (%2$d). Android n\'autorise pas l\'installation directe d\'une version antérieure.</string>
     <string name="text_plugin_package_problem_version_mismatch">Le code de version (versionCode) du paquet ne correspond pas à l\'index (attendu %1$d, obtenu %2$d).</string>
     <string name="text_plugin_prefetch_updates">Précharger les paquets de mise à jour</string>
+    <string name="text_plugin_release_history_unavailable">Ce plugin n\'a pas d\'historique des versions à afficher</string>
     <string name="text_plugin_show_launcher_icon">Afficher l\'icône du lanceur</string>
     <string name="text_plugin_show_official_plugins">Afficher les plugins officiels installables en ligne</string>
     <string name="text_plugin_show_third_party_plugins">Afficher les plugins tiers installables en ligne</string>
