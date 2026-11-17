@@ -1,11 +1,15 @@
 package org.autojs.autojs.app.tool
 
+import android.app.AppOpsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
@@ -24,11 +28,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.autojs.autojs.core.plugin.PluginAutoWake
+import org.autojs.autojs.core.plugin.PluginStopRecovery
 import org.autojs.autojs.core.plugin.RemoteDebugEntry
 import org.autojs.autojs.core.plugin.center.PluginStateChangeRegistry
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.pluginclient.DebugTunnelFrame
 import org.autojs.autojs.pluginclient.DevDebugTunnels
+import org.autojs.autojs.util.ViewUtils
+import org.autojs.autojs6.R
 import org.autojs.plugin.debug.adapter.api.DebugAdapterCapabilityKeys
 import org.autojs.plugin.debug.adapter.api.DebugAdapterIds
 import java.util.concurrent.Executors
@@ -37,8 +44,13 @@ import kotlin.coroutines.EmptyCoroutineContext
 import org.autojs.plugin.debug.adapter.api.DebugAdapterContract as C
 
 /**
- * What the debug service entry shows: the [state], and the ports and last error of the listener.
- * zh-CN: 调试服务入口显示的内容: [state], 以及监听的端口与最近的错误.
+ * What the debug service entry shows: the [state], and the ports and last error of the listener. [stoppedBySystem] marks
+ * an [DebugAdapterUiState.ACTIVATION_REQUIRED] plugin that was force-stopped while the switch was on and could not be
+ * recovered automatically, as MCP Server does (docs/feedback-680/ROADMAP.md D20); [warnings] are the lasting warnings the
+ * running listener reported (3-Probe Q148 A).
+ * zh-CN: 调试服务入口显示的内容: [state], 以及监听的端口与最近的错误. [stoppedBySystem] 标记开关为开时被强行停止且未能自动恢复的
+ * [DebugAdapterUiState.ACTIVATION_REQUIRED] 插件, 与 MCP Server 相同 (docs/feedback-680/ROADMAP.md D20); [warnings] 是运行中的监听报告的
+ * 持续警告 (3-Probe Q148 A).
  */
 data class DebugAdapterToolState(
     val state: DebugAdapterUiState,
@@ -46,6 +58,8 @@ data class DebugAdapterToolState(
     val relayPort: Int = 0,
     val lastErrorCode: String? = null,
     val lastError: String? = null,
+    val stoppedBySystem: Boolean = false,
+    val warnings: List<DebugAdapterWarning> = emptyList(),
 )
 
 /**
@@ -78,6 +92,26 @@ class DebugAdapterOwner private constructor(context: Context) {
     @Volatile private var wanted = false
     private var startJob: Job? = null
 
+    /** Recovery of a plugin force-stopped while the switch was on (D20 of MCP Server). zh-CN: 开关为开时被强行停止的插件的恢复 (MCP Server 的 D20). */
+    private val stopRecovery = PluginStopRecovery(SystemClock::elapsedRealtime)
+
+    /** A [connect] started by [recoverStopped] is running and settles its own failure. zh-CN: 由 [recoverStopped] 发起的 [connect] 正在进行, 其失败由它自己处理. */
+    private var recovering = false
+
+    /** Which warnings got a toast (Q148 A). zh-CN: 哪些警告已经提示过 (Q148 A). */
+    private val warningAnnouncer = DebugAdapterWarningAnnouncer()
+
+    /**
+     * The background restriction of the plugin as AutoJs6 reads it agreed with a warning of the plugin, so a later reading
+     * that finds no restriction clears that warning. zh-CN: AutoJs6 读到的插件后台限制与插件的警告一致, 之后读到不再受限时可清除该警告.
+     */
+    private var backgroundReadingAgrees = false
+
+    /** Toasts shown for warnings, for device tests. zh-CN: 为警告显示的 toast 数, 供设备测试读取. */
+    @VisibleForTesting
+    internal var warningToastCount = 0
+        private set
+
     var isNormallyClosed: Boolean
         get() = MiscStateKeys.DEBUG_ADAPTER_NORMALLY_CLOSED.get()
         set(value) { MiscStateKeys.DEBUG_ADAPTER_NORMALLY_CLOSED.set(value) }
@@ -99,7 +133,7 @@ class DebugAdapterOwner private constructor(context: Context) {
             onControllerStatus(view)
         }
 
-        override fun onEvent(event: Bundle) = Unit
+        override fun onEvent(event: Bundle) = onAdapterEvent(event)
 
         override fun onTunnelFrame(frame: Bundle) {
             tunnelFrameOf(frame)?.let { tunnels.onPluginFrame(it) }
@@ -171,9 +205,13 @@ class DebugAdapterOwner private constructor(context: Context) {
             return
         }
         val ui = DebugAdapterUiPolicy.state(status.state, status.hostAvailable)
-        mutableState.value = status.toToolState(ui)
+        // A running listener keeps the warnings it reported; a listener that starts again reports them anew (Q148 A).
+        // zh-CN: 运行中的监听保留其报告的警告; 重新启动的监听会重新报告 (Q148 A).
+        val warnings = mutableState.value.warnings.takeIf { DebugAdapterWarnings.keptIn(ui) }.orEmpty()
+        mutableState.value = status.toToolState(ui).copy(warnings = warnings)
         if (ui == DebugAdapterUiState.RUNNING && wanted) isNormallyClosed = false
-        if (ui !in setOf(DebugAdapterUiState.STOPPED, DebugAdapterUiState.FAILED) || !wanted) return
+        // A failed recovery attempt is settled by the connect that started it. zh-CN: 恢复尝试的失败由发起它的 connect 处理.
+        if (ui !in setOf(DebugAdapterUiState.STOPPED, DebugAdapterUiState.FAILED) || !wanted || recovering) return
         // The stop button of the plugin notification and exhausted rebinds turn the switch off.
         // zh-CN: 插件通知上的停止按钮与重绑用尽都会关闭开关.
         wanted = false
@@ -182,11 +220,93 @@ class DebugAdapterOwner private constructor(context: Context) {
             // The user stopped it on the plugin notification: release the session as the switch would.
             // zh-CN: 用户在插件通知上停止了它: 与开关一样释放会话.
             C.REASON_USER_REQUEST -> closeSessionPreservingState(C.REASON_USER_REQUEST)
-            // A plugin that died and is no longer available shows what the user has to do next.
-            // zh-CN: 死亡后不再可用的插件显示用户下一步要做什么.
-            C.REASON_PLUGIN_DIED -> inspect()?.state?.takeIf { it != DebugAdapterUiState.AVAILABLE }?.let { showAvailability(it) }
+            // A plugin that died and is no longer available is recovered when it was force-stopped while the switch was
+            // on (D20 of MCP Server); otherwise it shows what the user has to do next.
+            // zh-CN: 死亡后不再可用的插件, 若是开关为开时被强行停止则自动恢复 (MCP Server 的 D20); 否则显示用户下一步要做什么.
+            C.REASON_PLUGIN_DIED -> {
+                val inspected = inspect()?.state
+                if (inspected != null && !recoverStopped(inspected) && inspected != DebugAdapterUiState.AVAILABLE) showAvailability(inspected)
+            }
         }
     }
+
+    /**
+     * An event of the listener: a warning shows on the debug service entry while the listener runs and gets a toast once
+     * (Q148 A); other events are for the debug clients and not shown here.
+     * zh-CN: 监听的事件: 警告在监听运行期间显示在调试服务入口上, 并提示一次 (Q148 A); 其他事件属于调试客户端, 此处不显示.
+     */
+    @VisibleForTesting
+    internal fun onAdapterEvent(event: Bundle) {
+        if (event.getString(C.KEY_EVENT_TYPE) != C.EVENT_WARNING) return
+        val warnings = DebugAdapterWarnings.parse(event.getString(C.KEY_EVENT_TEXT)).takeIf { it.isNotEmpty() } ?: return
+        scope.launch { onWarnings(warnings) }
+    }
+
+    private suspend fun onWarnings(warnings: List<DebugAdapterWarning>) {
+        val current = mutableState.value
+        if (current.state !in LISTENER_UP) return
+        if (warnings.any { it.kind == DebugAdapterWarning.Kind.BACKGROUND_RESTRICTED }) {
+            backgroundReadingAgrees = withContext(Dispatchers.IO) { readBackgroundRestriction() } == true
+        }
+        val latest = mutableState.value
+        if (latest.state in LISTENER_UP) mutableState.value = latest.copy(warnings = DebugAdapterWarnings.merge(latest.warnings, warnings))
+        warningAnnouncer.announce(warnings).forEach { warning ->
+            Log.i(TAG, "warning of 3-Probe Debugger: ${warning.kind}")
+            warningToastCount++
+            ViewUtils.showToast(context, context.getString(R.string.debug_adapter_warning_toast, DebugAdapterTool.warningLine(context, warning)), true)
+        }
+    }
+
+    /**
+     * Reads the background restriction of the plugin again while its listener runs (Q148 A), when the drawer is shown and
+     * when AutoJs6 adopts a running listener. The plugin reports the restriction only when its listener starts, so a
+     * restriction applied later (HyperOS restricts a new app about a minute after it leaves the screen) or a listener
+     * adopted after AutoJs6 restarted gets the warning here. A warning is cleared once the user lifted the restriction;
+     * only a reading that agreed with the warning before is trusted for that, as a reading that cannot see the restriction
+     * would always report none.
+     * zh-CN: 监听运行期间重新读取插件的后台限制 (Q148 A), 时机为抽屉显示时与 AutoJs6 接管运行中的监听时. 插件只在监听启动时报告限制, 因此之后
+     * 才生效的限制 (HyperOS 在新应用离开屏幕约一分钟后限制它) 或 AutoJs6 重启后接管的监听在这里得到警告. 用户解除限制后清除警告; 清除只信任
+     * 先前与警告一致的读取, 因为看不到限制的读取总是报告不受限.
+     */
+    fun refreshWarnings() {
+        val current = mutableState.value
+        if (!DebugAdapterWarnings.keptIn(current.state)) return
+        val restricted = current.warnings.firstOrNull { it.kind == DebugAdapterWarning.Kind.BACKGROUND_RESTRICTED }
+        if (restricted != null && !backgroundReadingAgrees) return
+        scope.launch {
+            val reading = withContext(Dispatchers.IO) { readBackgroundRestriction() } ?: return@launch
+            if (restricted == null) {
+                if (reading) onWarnings(listOf(DebugAdapterWarning(DebugAdapterWarning.Kind.BACKGROUND_RESTRICTED)))
+                return@launch
+            }
+            if (reading) return@launch
+            Log.i(TAG, "the background restriction of 3-Probe Debugger was lifted")
+            warningAnnouncer.forget(restricted)
+            backgroundReadingAgrees = false
+            val latest = mutableState.value
+            mutableState.value = latest.copy(warnings = latest.warnings.filter { it.kind != DebugAdapterWarning.Kind.BACKGROUND_RESTRICTED })
+        }
+    }
+
+    /**
+     * Whether Android restricts the background activity of the plugin, as `ActivityManager.isBackgroundRestricted` reads it
+     * inside the plugin (the `RUN_ANY_IN_BACKGROUND` app op); null when AutoJs6 cannot read it.
+     * zh-CN: Android 是否限制插件的后台活动, 与插件内 `ActivityManager.isBackgroundRestricted` 的读取相同 (`RUN_ANY_IN_BACKGROUND` 应用操作);
+     * AutoJs6 无法读取时为 null.
+     */
+    @WorkerThread
+    private fun readBackgroundRestriction(): Boolean? = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return@runCatching false
+        val uid = context.packageManager.getApplicationInfo(DebugAdapterIds.DEFAULT_PACKAGE_NAME, 0).uid
+        val appOps = context.getSystemService(AppOpsManager::class.java) ?: return@runCatching null
+        @Suppress("DEPRECATION")
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(OPSTR_RUN_ANY_IN_BACKGROUND, uid, DebugAdapterIds.DEFAULT_PACKAGE_NAME)
+        } else {
+            appOps.checkOpNoThrow(OPSTR_RUN_ANY_IN_BACKGROUND, uid, DebugAdapterIds.DEFAULT_PACKAGE_NAME)
+        }
+        mode != AppOpsManager.MODE_ALLOWED
+    }.onFailure { Log.w(TAG, "the background restriction of 3-Probe Debugger could not be read: ${it.message}") }.getOrNull()
 
     private suspend fun onPluginChanged() = if (wanted) validateActivePlugin() else refreshGuidance()
 
@@ -211,23 +331,65 @@ class DebugAdapterOwner private constructor(context: Context) {
     /** Shows the availability of an inspection while the switch is off. zh-CN: 开关关闭时显示检查得到的可用性. */
     fun showAvailability(state: DebugAdapterUiState) {
         if (wanted || controller?.isOpen == true) return
-        mutableState.value = DebugAdapterToolState(state)
+        // A repeated inspection keeps the reason of a plugin stopped by the system. zh-CN: 再次检查时保留插件被系统停止的原因.
+        val current = mutableState.value
+        val stoppedBySystem = state == DebugAdapterUiState.ACTIVATION_REQUIRED &&
+                current.state == DebugAdapterUiState.ACTIVATION_REQUIRED && current.stoppedBySystem
+        mutableState.value = DebugAdapterToolState(state, stoppedBySystem = stoppedBySystem)
     }
 
     suspend fun inspect(): DebugAdapterInspection? =
         withContext(Dispatchers.IO) { runCatching { DebugAdapterInspector.inspect(context) }.getOrNull() }
 
     /**
+     * Handles a plugin found in state [inspected] while the switch is on and was not turned off in AutoJs6, as MCP Server
+     * does (docs/feedback-680/ROADMAP.md D20, through the shared [PluginStopRecovery]): a force-stopped plugin is woken
+     * and reconnected once; while the attempts back off, or while AutoJs6 could not start the wake activity (in the
+     * background without the overlay permission), it is shown as stopped by the system with the switch intent kept, so
+     * that a later check (the drawer resuming, the next start) recovers it. Returns false for any other state.
+     * zh-CN: 处理开关为开且未在 AutoJs6 中关闭时处于 [inspected] 状态的插件, 与 MCP Server 相同 (docs/feedback-680/ROADMAP.md D20,
+     * 经共用的 [PluginStopRecovery]): 被强行停止的插件会被唤醒并重新连接一次; 退避期间, 或 AutoJs6 无法启动唤醒 Activity 时 (位于后台且
+     * 没有悬浮窗权限), 显示为被系统停止并保留开关意图, 以便之后的检查 (抽屉恢复显示, 下次启动) 恢复它. 其他状态返回 false.
+     */
+    suspend fun recoverStopped(inspected: DebugAdapterUiState): Boolean {
+        if (wanted) return true
+        if (controller == null) return false
+        val action = stopRecovery.decide(stopped = inspected == DebugAdapterUiState.ACTIVATION_REQUIRED, switchOn = true)
+        if (action == PluginStopRecovery.Action.NONE) return false
+        isNormallyClosed = false
+        if (action == PluginStopRecovery.Action.RECOVER && PluginStopRecovery.canStartWake(context)) {
+            stopRecovery.onAttempt()
+            Log.i(TAG, "3-Probe Debugger was force-stopped while switched on; recovering (attempt ${stopRecovery.attemptCount})")
+            connect(automatic = true, recovery = true)
+        } else {
+            mutableState.value = DebugAdapterToolState(DebugAdapterUiState.ACTIVATION_REQUIRED, stoppedBySystem = true)
+        }
+        return true
+    }
+
+    /**
      * Turns the switch on. An [automatic] start (the switch restored when the drawer opens) wakes the plugin only on demand
      * and skips a plugin the user stopped (T97).
      * zh-CN: 打开开关. [automatic] 的开启 (打开抽屉时恢复开关) 只按需唤醒插件, 并跳过用户停止的插件 (T97).
      */
-    fun connect(automatic: Boolean) {
+    fun connect(automatic: Boolean) = connect(automatic, recovery = false)
+
+    private fun connect(automatic: Boolean, recovery: Boolean) {
         val controller = controller ?: return
         if (wanted || startJob?.isActive == true) return
+        if (!automatic) stopRecovery.reset()
         wanted = true
+        recovering = recovery
         mutableState.value = DebugAdapterToolState(DebugAdapterUiState.CHECKING)
-        startJob = scope.launch(if (automatic) EmptyCoroutineContext else PluginAutoWake.UserRequest) {
+        // Switching the service on wakes the plugin even while an earlier wake that did not help backs it off (ColorOS);
+        // restoring it on start only wakes on demand, and recovering a force-stopped plugin wakes it as a rebind does.
+        // zh-CN: 手动打开开关时即使先前的唤醒无效处于退避期也会唤醒插件 (ColorOS); 启动时的自动恢复只按需唤醒, 恢复被强行停止的插件时按重绑方式唤醒.
+        val wake = when {
+            recovery -> PluginAutoWake.Rebind
+            automatic -> EmptyCoroutineContext
+            else -> PluginAutoWake.UserRequest
+        }
+        startJob = scope.launch(wake) {
             try {
                 if (automatic && withContext(Dispatchers.IO) { controller.capabilities() }.getBoolean(DebugAdapterCapabilityKeys.USER_STOPPED, true)) {
                     wanted = false
@@ -241,25 +403,38 @@ class DebugAdapterOwner private constructor(context: Context) {
                 if (mutableState.value.state == DebugAdapterUiState.CHECKING) {
                     statusSequence.incrementAndGet()
                     applyStatus(StatusView.of(opened))
+                    // Its warnings went to an earlier AutoJs6; the background restriction can be read again (Q148 A).
+                    // zh-CN: 它的警告发给了先前的 AutoJs6; 后台限制可以重新读取 (Q148 A).
+                    refreshWarnings()
                 }
+                if (recovery) Log.i(TAG, "3-Probe Debugger recovered after it was force-stopped")
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Log.w(TAG, "the debug service could not be started: ${error.message}")
                 wanted = false
-                isNormallyClosed = true
                 statusSequence.incrementAndGet()
+                if (recovery && inspect()?.state == DebugAdapterUiState.ACTIVATION_REQUIRED) {
+                    // Still stopped: explain it and keep the switch intent for the next check.
+                    // zh-CN: 仍处于停止状态: 说明原因并保留开关意图, 留待下一次检查.
+                    mutableState.value = DebugAdapterToolState(DebugAdapterUiState.ACTIVATION_REQUIRED, stoppedBySystem = true)
+                    return@launch
+                }
+                isNormallyClosed = true
                 mutableState.value = DebugAdapterToolState(
                     DebugAdapterUiState.FAILED,
                     lastErrorCode = error.message?.substringBefore(':')?.takeIf { it in C.ERRORS },
                     lastError = error.message,
                 )
+            } finally {
+                recovering = false
             }
         }
     }
 
     /** Turns the switch off: the plugin records the user's stop (T97). zh-CN: 关闭开关: 插件记录用户的停止 (T97). */
     fun disconnect() {
+        stopRecovery.reset()
         wanted = false
         statusSequence.incrementAndGet()
         isNormallyClosed = true
@@ -342,6 +517,12 @@ class DebugAdapterOwner private constructor(context: Context) {
 
     companion object {
         private const val TAG = "DebugAdapterOwner"
+
+        /** `AppOpsManager.OPSTR_RUN_ANY_IN_BACKGROUND`, hidden from apps. zh-CN: `AppOpsManager.OPSTR_RUN_ANY_IN_BACKGROUND`, 对应用隐藏. */
+        private const val OPSTR_RUN_ANY_IN_BACKGROUND = "android:run_any_in_background"
+
+        /** States in which the listener is up and its warnings count. zh-CN: 监听已启动, 其警告有效的状态. */
+        private val LISTENER_UP = setOf(DebugAdapterUiState.STARTING, DebugAdapterUiState.RUNNING, DebugAdapterUiState.HOST_UNAVAILABLE)
 
         // Characters of tunnel payloads waiting for the plugin, as the plugin's 24 MiB backlog (T113).
         // zh-CN: 等待发给插件的隧道负载字符数, 对应插件的 24 MiB 积压上限 (T113).

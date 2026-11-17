@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">يعمل</string>
     <string name="debug_adapter_state_running_port">يعمل, المنفذ %1$d</string>
     <string name="debug_adapter_state_starting">جار البدء</string>
+    <string name="debug_adapter_state_stopped_by_system">تم إيقافه قسرا, يلزم التنشيط</string>
     <string name="debug_adapter_state_stopping">جار الإيقاف</string>
+    <string name="debug_adapter_warning_address_blocked">تم حظر %1$s لمدة %2$d ثانية بعد محاولات فاشلة متكررة</string>
+    <string name="debug_adapter_warning_background_restricted">النشاط في الخلفية مقيد</string>
+    <string name="debug_adapter_warning_foreground_service">تعذر بدء الخدمة في المقدمة</string>
+    <string name="debug_adapter_warning_relay_port">لا يمكن لترحيل Node.js الاستماع على المنفذ %1$d, ولا يزال بالإمكان تصحيح برامج Rhino النصية</string>
+    <string name="debug_adapter_warning_toast">خدمة التصحيح: %1$s</string>
     <string name="description_debug_adapter">يسمح لمصححات الأخطاء مثل VS Code بالاتصال بالبرامج النصية على هذا الجهاز عبر إضافة ⁨3-Probe Debugger⁩. افتح الإعدادات لإدارة الإضافة.</string>
     <string name="prompt_debug_adapter_activate">⁨3-Probe Debugger⁩ مثبت لكن Android لم ينشطه بعد. نشطه الآن للسماح باتصال AutoJs6.</string>
     <string name="prompt_debug_adapter_application_disabled">عطّل Android إضافة ⁨3-Probe Debugger⁩. فعّل التطبيق من إعدادات النظام ثم أعد المحاولة.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">تعذر بدء خدمة التصحيح. تحقق من الإضافة في مركز الإضافات ثم أعد المحاولة.</string>
     <string name="prompt_debug_adapter_incompatible">تتطلب هذه الإضافة إصدار AutoJs6 رقم %1$d أو أحدث. ثبت إصدارات متوافقة من AutoJs6 و⁨3-Probe Debugger⁩.</string>
     <string name="prompt_debug_adapter_install">ثبت ⁨3-Probe Debugger⁩ عبر معالج تثبيت الإضافات وفعله لاستخدام هذا المفتاح.</string>
+    <string name="prompt_debug_adapter_keep_running">قد يوقف Android خدمة التصحيح عندما تكون الشاشة مطفأة أو تكون الإضافة في الخلفية. لإبقائها قيد التشغيل, اسمح لـ ⁨3-Probe Debugger⁩ بالعمل في الخلفية من \"الإعدادات\" (مثلا اضبط استخدام البطارية على \"غير مقيد\"). يشرح قسم \"إبقاؤه قيد التشغيل\" في الصفحة الرئيسية لـ ⁨3-Probe Debugger⁩ إعدادات كل نظام.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">تم إيقاف ⁨3-Probe Debugger⁩ قسرا (مثلا عندما مسح النظام التطبيقات في الخلفية أو المهام الحديثة), ولم يتمكن AutoJs6 من استعادته تلقائيا. نشطه الآن للسماح باتصال AutoJs6. لإبقائه قيد التشغيل, اسمح لـ ⁨3-Probe Debugger⁩ و AutoJs6 بالتشغيل التلقائي والعمل في الخلفية من إعدادات النظام.</string>
     <string name="summary_debug_adapter_auto_start">بدء خدمة التصحيح عند إنشاء اتصال تطوير, ما لم توقفها يدويا. يعمل فقط عند تثبيت ⁨3-Probe Debugger⁩ وتفعيله</string>
     <string name="text_debug_adapter">خدمة التصحيح</string>
     <string name="text_debug_adapter_auto_start">بدء خدمة التصحيح تلقائيا مع اتصالات التطوير</string>

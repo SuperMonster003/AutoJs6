@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">Работает</string>
     <string name="debug_adapter_state_running_port">Работает, порт %1$d</string>
     <string name="debug_adapter_state_starting">Запуск</string>
+    <string name="debug_adapter_state_stopped_by_system">Принудительно остановлен, требуется активация</string>
     <string name="debug_adapter_state_stopping">Остановка</string>
+    <string name="debug_adapter_warning_address_blocked">%1$s заблокирован на %2$d с после нескольких неудачных попыток</string>
+    <string name="debug_adapter_warning_background_restricted">Работа в фоне ограничена</string>
+    <string name="debug_adapter_warning_foreground_service">Не удалось запустить службу переднего плана</string>
+    <string name="debug_adapter_warning_relay_port">Ретрансляция Node.js не может слушать порт %1$d; скрипты Rhino по-прежнему можно отлаживать</string>
+    <string name="debug_adapter_warning_toast">Служба отладки: %1$s</string>
     <string name="description_debug_adapter">Позволяет отладчикам, например VS Code, подключаться к скриптам на этом устройстве через плагин 3-Probe Debugger. Откройте настройки, чтобы управлять плагином.</string>
     <string name="prompt_debug_adapter_activate">3-Probe Debugger установлен, но еще не активирован Android. Активируйте его для подключения AutoJs6.</string>
     <string name="prompt_debug_adapter_application_disabled">Android отключил 3-Probe Debugger. Включите приложение в системных настройках и повторите попытку.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">Не удалось запустить службу отладки. Проверьте плагин в Центре плагинов и повторите попытку.</string>
     <string name="prompt_debug_adapter_incompatible">Этому плагину нужна сборка AutoJs6 %1$d или новее. Установите совместимые версии AutoJs6 и 3-Probe Debugger.</string>
     <string name="prompt_debug_adapter_install">Установите 3-Probe Debugger с помощью мастера установки плагинов и включите его, чтобы пользоваться переключателем.</string>
+    <string name="prompt_debug_adapter_keep_running">Android может остановить службу отладки, когда экран выключен или плагин работает в фоне. Чтобы она продолжала работать, разрешите 3-Probe Debugger работу в фоне в \"Настройках\" (например, задайте расходу батареи значение \"Без ограничений\"). Раздел \"Не давать остановить\" на главной странице 3-Probe Debugger описывает настройки каждой системы.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger был принудительно остановлен (например, когда система очистила фоновые приложения или недавние задачи), и AutoJs6 не удалось автоматически восстановить его. Активируйте его для подключения AutoJs6. Чтобы он продолжал работать, разрешите 3-Probe Debugger и AutoJs6 автозапуск и работу в фоне в настройках системы.</string>
     <string name="summary_debug_adapter_auto_start">Запускать службу отладки при установлении подключения для разработки, если вы не остановили ее вручную. Работает, только если 3-Probe Debugger установлен и включен</string>
     <string name="text_debug_adapter">Служба отладки</string>
     <string name="text_debug_adapter_auto_start">Запускать службу отладки с подключениями для разработки</string>

@@ -476,7 +476,9 @@ open class DrawerFragment : Fragment() {
                 title = R.string.text_debug_adapter,
                 descriptionRes = R.string.description_debug_adapter,
             ) {
-                neutralText(R.string.text_settings)
+                // The warnings of the running listener and "Go to Settings" join the description (3-Probe Q148 A).
+                // zh-CN: 运行中的监听的警告与 "去设置" 接在说明之后 (3-Probe Q148 A).
+                tool.describe(this)
             }
             mDebugAdapterItem.isHidden = !RemoteDebugEntry.isSupported
             mDebugAdapterItem.setOnLaunchManagerListener { d -> d?.dismiss(); DebugAdapterTool.openSettings(mActivity) }

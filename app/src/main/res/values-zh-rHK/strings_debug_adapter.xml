@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">運行中</string>
     <string name="debug_adapter_state_running_port">運行中, 連接埠 %1$d</string>
     <string name="debug_adapter_state_starting">正在啓動</string>
+    <string name="debug_adapter_state_stopped_by_system">已被強行停止, 需要啟用</string>
     <string name="debug_adapter_state_stopping">正在停止</string>
+    <string name="debug_adapter_warning_address_blocked">%1$s 多次嘗試失敗, 已封鎖 %2$d 秒</string>
+    <string name="debug_adapter_warning_background_restricted">背景活動受限</string>
+    <string name="debug_adapter_warning_foreground_service">前台服務未能啓動</string>
+    <string name="debug_adapter_warning_relay_port">Node.js 中繼無法監聽連接埠 %1$d, Rhino 腳本仍可調試</string>
+    <string name="debug_adapter_warning_toast">調試服務: %1$s</string>
     <string name="description_debug_adapter">透過 3-Probe Debugger 插件允許 VS Code 等調試器連接此裝置上的腳本. 開啓設定可管理插件.</string>
     <string name="prompt_debug_adapter_activate">3-Probe Debugger 已安裝, 但尚未被 Android 啟用. 立即啟用以允許 AutoJs6 連線.</string>
     <string name="prompt_debug_adapter_application_disabled">Android 已停用 3-Probe Debugger. 請在系統應用程式設定中啟用後重試.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">無法開啓調試服務. 請在插件中心檢查插件後重試.</string>
     <string name="prompt_debug_adapter_incompatible">此插件需要 AutoJs6 組建 %1$d 或更新版本. 請安裝相容的 AutoJs6 與 3-Probe Debugger.</string>
     <string name="prompt_debug_adapter_install">請透過插件安裝精靈安裝 3-Probe Debugger 並啟用, 然後使用此開關.</string>
+    <string name="prompt_debug_adapter_keep_running">熄屏或插件在背景時, Android 可能停止調試服務. 如需保持運行, 請在 \"設置\" 中允許 3-Probe Debugger 在背景運行 (例如把電池用量設為 \"不受限制\"). 3-Probe Debugger 首頁的 \"保持運行\" 一欄有各系統的說明.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger 已被強行停止 (例如系統清理背景程式或最近任務時), AutoJs6 未能自動恢復它. 立即啟用以允許 AutoJs6 連線. 如需保持運行, 請在系統設定中允許 3-Probe Debugger 與 AutoJs6 自動啟動及在背景運行.</string>
     <string name="summary_debug_adapter_auto_start">建立開發連線時開啓調試服務, 除非你曾手動停止它. 僅在已安裝並啟用 3-Probe Debugger 時生效</string>
     <string name="text_debug_adapter">調試服務</string>
     <string name="text_debug_adapter_auto_start">隨開發連線自動開啓調試服務</string>

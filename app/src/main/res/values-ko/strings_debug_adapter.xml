@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">실행 중</string>
     <string name="debug_adapter_state_running_port">실행 중, 포트 %1$d</string>
     <string name="debug_adapter_state_starting">시작 중</string>
+    <string name="debug_adapter_state_stopped_by_system">강제 중지됨, 활성화 필요</string>
     <string name="debug_adapter_state_stopping">중지 중</string>
+    <string name="debug_adapter_warning_address_blocked">%1$s 주소가 여러 번 실패하여 %2$d초 동안 차단되었습니다</string>
+    <string name="debug_adapter_warning_background_restricted">백그라운드 활동이 제한되어 있습니다</string>
+    <string name="debug_adapter_warning_foreground_service">포그라운드 서비스를 시작하지 못했습니다</string>
+    <string name="debug_adapter_warning_relay_port">Node.js 중계가 포트 %1$d에서 수신 대기할 수 없습니다. Rhino 스크립트는 계속 디버그할 수 있습니다</string>
+    <string name="debug_adapter_warning_toast">디버그 서비스: %1$s</string>
     <string name="description_debug_adapter">3-Probe Debugger 플러그인을 통해 VS Code 등의 디버거가 이 기기의 스크립트에 연결할 수 있게 합니다. 설정에서 플러그인을 관리하세요.</string>
     <string name="prompt_debug_adapter_activate">3-Probe Debugger가 설치되었지만 아직 활성화되지 않았습니다. AutoJs6 연결을 허용하려면 활성화하세요.</string>
     <string name="prompt_debug_adapter_application_disabled">Android에서 3-Probe Debugger가 비활성화되었습니다. 시스템 설정에서 앱을 활성화한 뒤 다시 시도하세요.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">디버그 서비스를 시작할 수 없습니다. 플러그인 센터에서 플러그인을 확인한 뒤 다시 시도하세요.</string>
     <string name="prompt_debug_adapter_incompatible">이 플러그인에는 AutoJs6 빌드 %1$d 이상이 필요합니다. 호환되는 AutoJs6와 3-Probe Debugger를 설치하세요.</string>
     <string name="prompt_debug_adapter_install">플러그인 설치 마법사로 3-Probe Debugger를 설치하고 활성화한 뒤 이 스위치를 사용하세요.</string>
+    <string name="prompt_debug_adapter_keep_running">화면이 꺼져 있거나 플러그인이 백그라운드에 있을 때 Android가 디버그 서비스를 중지할 수 있습니다. 계속 실행하려면 \"설정\"에서 3-Probe Debugger의 백그라운드 실행을 허용하세요 (예: 배터리 사용을 \"제한 없음\"으로 설정). 시스템별 설정은 3-Probe Debugger 홈 화면의 \"계속 실행되게 하기\" 항목에 있습니다.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger가 강제 중지되었고 (예: 시스템이 백그라운드 앱이나 최근 작업을 정리할 때) AutoJs6가 자동으로 복구하지 못했습니다. AutoJs6 연결을 허용하려면 지금 활성화하세요. 계속 실행하려면 시스템 설정에서 3-Probe Debugger와 AutoJs6의 자동 시작과 백그라운드 실행을 허용하세요.</string>
     <string name="summary_debug_adapter_auto_start">개발 연결이 성립되면 디버그 서비스를 시작합니다. 직접 중지한 경우에는 시작하지 않습니다. 3-Probe Debugger가 설치되고 활성화된 경우에만 동작합니다</string>
     <string name="text_debug_adapter">디버그 서비스</string>
     <string name="text_debug_adapter_auto_start">개발 연결 시 디버그 서비스 자동 시작</string>

@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">Running</string>
     <string name="debug_adapter_state_running_port">Running on port %1$d</string>
     <string name="debug_adapter_state_starting">Starting</string>
+    <string name="debug_adapter_state_stopped_by_system">Force-stopped, activation required</string>
     <string name="debug_adapter_state_stopping">Stopping</string>
+    <string name="debug_adapter_warning_address_blocked">%1$s is blocked for %2$d s after repeated failed attempts</string>
+    <string name="debug_adapter_warning_background_restricted">Background activity is restricted</string>
+    <string name="debug_adapter_warning_foreground_service">The foreground service could not start</string>
+    <string name="debug_adapter_warning_relay_port">The Node.js relay cannot listen on port %1$d; Rhino scripts can still be debugged</string>
+    <string name="debug_adapter_warning_toast">Debug service: %1$s</string>
     <string name="description_debug_adapter">Let debuggers such as VS Code connect to scripts on this device through the 3-Probe Debugger plugin. Open Settings to manage the plugin.</string>
     <string name="prompt_debug_adapter_activate">3-Probe Debugger is installed but Android has not activated it yet. Activate it now to allow AutoJs6 to connect.</string>
     <string name="prompt_debug_adapter_application_disabled">Android has disabled 3-Probe Debugger. Enable the app in its system settings, then try again.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">Cannot start the debug service. Check the plugin in the Plugin Center and try again.</string>
     <string name="prompt_debug_adapter_incompatible">This plugin requires AutoJs6 build %1$d or later. Install compatible versions of AutoJs6 and 3-Probe Debugger.</string>
     <string name="prompt_debug_adapter_install">Install 3-Probe Debugger with the plugin install wizard, then enable it to use this switch.</string>
+    <string name="prompt_debug_adapter_keep_running">Android may stop the debug service when the screen is off or the plugin is in the background. To keep it running, allow 3-Probe Debugger to run in the background in \"Settings\" (for example, set its battery usage to \"Unrestricted\"). The \"Keep it running\" section on the home page of 3-Probe Debugger explains the settings of each system.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger was force-stopped (for example when the system cleared background apps or recent tasks), and AutoJs6 could not bring it back automatically. Activate it now to allow AutoJs6 to connect. To keep it running, allow 3-Probe Debugger and AutoJs6 to start automatically and run in the background in the system settings.</string>
     <string name="summary_debug_adapter_auto_start">Start the debug service when a dev connection is established, unless you stopped it. Works only when 3-Probe Debugger is installed and enabled</string>
     <string name="text_debug_adapter">Debug service</string>
     <string name="text_debug_adapter_auto_start">Start debug service with dev connections</string>

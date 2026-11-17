@@ -54,9 +54,14 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
 
     override fun connect() = requestConnect(automatic = false)
 
-    /** Restores a switch the user left on; never shows a dialog. zh-CN: 恢复用户留为开的开关; 从不弹出对话框. */
+    /**
+     * Restores a switch the user left on and reads the warnings of the listener again (Q148 A); never shows a dialog.
+     * zh-CN: 恢复用户留为开的开关, 并重新读取监听的警告 (Q148 A); 从不弹出对话框.
+     */
     fun connectIfNotNormallyClosed() {
-        if (owner.isSupported && !isNormallyClosed && !isConnected) requestConnect(automatic = true)
+        if (!owner.isSupported) return
+        owner.refreshWarnings()
+        if (!isNormallyClosed && !isConnected) requestConnect(automatic = true)
     }
 
     private fun requestConnect(automatic: Boolean) {
@@ -70,19 +75,23 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
                     val result = state.first { it.state in SETTLED }
                     if (!automatic && result.state == DebugAdapterUiState.FAILED) showGuide(inspection.copy(state = result.state), result.lastError)
                 }
-                // A restored switch never prompts: it stays off until the user turns it on.
-                // zh-CN: 恢复的开关从不提示: 保持关闭, 直到用户打开.
-                automatic -> owner.isNormallyClosed = true
+                // A plugin force-stopped while the switch was on (D20 of MCP Server) is recovered or explained; a restored
+                // switch never prompts otherwise: it stays off until the user turns it on.
+                // zh-CN: 开关为开时被强行停止的插件 (MCP Server 的 D20) 会被恢复或说明原因; 除此之外恢复的开关从不提示: 保持关闭, 直到用户打开.
+                automatic -> if (!owner.recoverStopped(inspection.state)) owner.isNormallyClosed = true
                 else -> showGuide(inspection, null)
             }
         }
     }
 
     private fun showGuide(inspection: DebugAdapterInspection, detail: String?) {
+        val stoppedBySystem = inspection.state == DebugAdapterUiState.ACTIVATION_REQUIRED && state.value.stoppedBySystem
         val body = when (inspection.state) {
             DebugAdapterUiState.NOT_INSTALLED -> context.getString(R.string.prompt_debug_adapter_install)
             DebugAdapterUiState.APPLICATION_DISABLED -> context.getString(R.string.prompt_debug_adapter_application_disabled)
-            DebugAdapterUiState.ACTIVATION_REQUIRED -> context.getString(R.string.prompt_debug_adapter_activate)
+            DebugAdapterUiState.ACTIVATION_REQUIRED -> context.getString(
+                if (stoppedBySystem) R.string.prompt_debug_adapter_stopped_by_system else R.string.prompt_debug_adapter_activate,
+            )
             DebugAdapterUiState.PLUGIN_DISABLED -> context.getString(R.string.prompt_debug_adapter_enable)
             DebugAdapterUiState.AUTHORIZATION_REQUIRED -> context.getString(R.string.prompt_debug_adapter_authorize)
             DebugAdapterUiState.INCOMPATIBLE -> if (inspection.requiredHostVersion > BuildConfig.VERSION_CODE)
@@ -101,6 +110,14 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
             .title(R.string.text_debug_adapter).content(body)
             .negativeText(R.string.dialog_button_cancel)
             .positiveText(positive)
+            .apply {
+                if (stoppedBySystem) {
+                    // The plugin's app info page leads to the auto-launch and background settings of most systems.
+                    // zh-CN: 插件的应用信息页可通往多数系统的自启动与后台运行设置.
+                    neutralText(R.string.text_go_to_settings)
+                    onNeutral { _, _ -> IntentUtils.launchAppDetailsSettings(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME) }
+                }
+            }
             .onPositive { _, _ ->
                 when (inspection.state) {
                     DebugAdapterUiState.NOT_INSTALLED -> PluginCenterActivity.launchInstallWizard(context, listOf(DebugAdapterIds.DEFAULT_PACKAGE_NAME))
@@ -125,6 +142,41 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
             .show()
     }
 
+    /**
+     * The description dialog of the drawer item (a tap on its title, built by the item): the warnings of the running
+     * listener follow the description, and a warning about the background adds "Go to Settings" for the app info of the
+     * plugin (Q148 A).
+     * zh-CN: 抽屉项的说明对话框 (点按其标题, 由抽屉项构建): 运行中的监听的警告接在说明之后, 有关于后台的警告时增加 "去设置",
+     * 打开插件的应用信息 (Q148 A).
+     */
+    fun describe(builder: MaterialDialog.Builder) {
+        builder.neutralText(R.string.text_settings)
+        val current = state.value
+        val warnings = current.warnings.takeIf { DebugAdapterWarnings.keptIn(current.state) }.orEmpty()
+        if (warnings.isNotEmpty()) {
+            val background = warnings.any { it.aboutBackground }
+            val paragraphs = listOfNotNull(
+                context.getString(R.string.description_debug_adapter),
+                warnings.joinToString("\n") { warningLine(context, it, full = true) },
+                context.getString(R.string.prompt_debug_adapter_keep_running).takeIf { background },
+            )
+            builder.content(paragraphs.joinToString("\n\n"))
+            if (background) {
+                builder.positiveText(R.string.text_go_to_settings)
+                builder.onPositive { d, _ ->
+                    d.dismiss()
+                    IntentUtils.launchAppDetailsSettings(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME)
+                }
+            }
+        }
+        builder.showListener { descriptionDialog = it as? MaterialDialog }
+    }
+
+    /** The description dialog last shown, for device tests. zh-CN: 最近显示的说明对话框, 供设备测试读取. */
+    @VisibleForTesting
+    internal var descriptionDialog: MaterialDialog? = null
+        private set
+
     override fun disconnect() {
         inspectionJob?.cancel()
         dialog?.dismiss()
@@ -138,6 +190,9 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
 
     companion object {
         const val PLUGIN_TITLE = "3-Probe Debugger"
+
+        /** Longest text of an unknown warning in the subtitle and the toast. zh-CN: 副标题与 toast 中未知警告文本的最大长度. */
+        private const val SHORT_TEXT_MAX = 120
 
         private val SETTLED = setOf(
             DebugAdapterUiState.RUNNING, DebugAdapterUiState.HOST_UNAVAILABLE, DebugAdapterUiState.INCOMPATIBLE,
@@ -167,10 +222,16 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
             PluginSettingsActivity.launch(context, DebugAdapterIds.DEFAULT_PACKAGE_NAME, PLUGIN_TITLE, source = PluginIndexSource.OFFICIAL)
         }
 
+        /**
+         * The subtitle of the drawer item: the state, followed by one line per warning of the running listener (Q148 A).
+         * zh-CN: 抽屉项的副标题: 状态, 之后每条运行中监听的警告一行 (Q148 A).
+         */
         fun subtitle(context: Context, value: DebugAdapterToolState): String? = when (value.state) {
             DebugAdapterUiState.NOT_INSTALLED -> context.getString(R.string.debug_adapter_state_not_installed)
             DebugAdapterUiState.APPLICATION_DISABLED, DebugAdapterUiState.PLUGIN_DISABLED -> context.getString(R.string.debug_adapter_state_disabled)
-            DebugAdapterUiState.ACTIVATION_REQUIRED -> context.getString(R.string.debug_adapter_state_activation)
+            DebugAdapterUiState.ACTIVATION_REQUIRED -> context.getString(
+                if (value.stoppedBySystem) R.string.debug_adapter_state_stopped_by_system else R.string.debug_adapter_state_activation,
+            )
             DebugAdapterUiState.AUTHORIZATION_REQUIRED -> context.getString(R.string.debug_adapter_state_authorization)
             DebugAdapterUiState.INCOMPATIBLE -> context.getString(R.string.debug_adapter_state_incompatible)
             DebugAdapterUiState.CHECKING, DebugAdapterUiState.STARTING -> context.getString(R.string.debug_adapter_state_starting)
@@ -180,6 +241,23 @@ class DebugAdapterTool(override val context: Context) : SocketItemHelper {
             DebugAdapterUiState.STOPPING -> context.getString(R.string.debug_adapter_state_stopping)
             DebugAdapterUiState.FAILED -> context.getString(R.string.debug_adapter_state_failed)
             else -> null
+        }?.let { text ->
+            val warnings = value.warnings.takeIf { DebugAdapterWarnings.keptIn(value.state) }.orEmpty()
+            (listOf(text) + warnings.map { warningLine(context, it) }).joinToString("\n")
+        }
+
+        /**
+         * One warning in the language of the app; an unknown one as the plugin wrote it, shortened unless [full].
+         * zh-CN: 以应用的语言显示一条警告; 未知的警告按插件原文显示, 除非 [full] 否则截短.
+         */
+        fun warningLine(context: Context, warning: DebugAdapterWarning, full: Boolean = false): String = when (warning.kind) {
+            DebugAdapterWarning.Kind.BACKGROUND_RESTRICTED -> context.getString(R.string.debug_adapter_warning_background_restricted)
+            DebugAdapterWarning.Kind.FOREGROUND_SERVICE_NOT_STARTED -> context.getString(R.string.debug_adapter_warning_foreground_service)
+            DebugAdapterWarning.Kind.RELAY_PORT_UNAVAILABLE -> context.getString(R.string.debug_adapter_warning_relay_port, warning.port)
+            DebugAdapterWarning.Kind.ADDRESS_BLOCKED -> context.getString(R.string.debug_adapter_warning_address_blocked, warning.address, warning.seconds)
+            DebugAdapterWarning.Kind.OTHER -> warning.text.orEmpty().let { text ->
+                if (full || text.length <= SHORT_TEXT_MAX) text else text.take(SHORT_TEXT_MAX - 3).trimEnd() + "..."
+            }
         }
     }
 }

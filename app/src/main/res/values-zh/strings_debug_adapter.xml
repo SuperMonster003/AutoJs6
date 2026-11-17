@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">运行中</string>
     <string name="debug_adapter_state_running_port">运行中, 端口 %1$d</string>
     <string name="debug_adapter_state_starting">正在启动</string>
+    <string name="debug_adapter_state_stopped_by_system">已被强行停止, 需要激活</string>
     <string name="debug_adapter_state_stopping">正在停止</string>
+    <string name="debug_adapter_warning_address_blocked">%1$s 多次尝试失败, 已封锁 %2$d 秒</string>
+    <string name="debug_adapter_warning_background_restricted">后台活动受限</string>
+    <string name="debug_adapter_warning_foreground_service">前台服务未能启动</string>
+    <string name="debug_adapter_warning_relay_port">Node.js 中继无法监听端口 %1$d, Rhino 脚本仍可调试</string>
+    <string name="debug_adapter_warning_toast">调试服务: %1$s</string>
     <string name="description_debug_adapter">通过 3-Probe Debugger 插件允许 VS Code 等调试器连接此设备上的脚本. 打开设置可管理插件.</string>
     <string name="prompt_debug_adapter_activate">3-Probe Debugger 已安装, 但尚未被 Android 激活. 立即激活以允许 AutoJs6 连接.</string>
     <string name="prompt_debug_adapter_application_disabled">Android 已停用 3-Probe Debugger. 请在系统应用设置中启用后重试.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">无法开启调试服务. 请在插件中心检查插件后重试.</string>
     <string name="prompt_debug_adapter_incompatible">此插件需要 AutoJs6 构建 %1$d 或更高版本. 请安装兼容的 AutoJs6 和 3-Probe Debugger.</string>
     <string name="prompt_debug_adapter_install">请通过插件安装向导安装 3-Probe Debugger 并启用, 然后使用此开关.</string>
+    <string name="prompt_debug_adapter_keep_running">熄屏或插件在后台时, Android 可能停止调试服务. 如需保持运行, 请在 \"设置\" 中允许 3-Probe Debugger 在后台运行 (例如把电池用量设为 \"不受限制\"). 3-Probe Debugger 首页的 \"保持运行\" 一栏有各系统的说明.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger 已被强行停止 (例如系统清理后台或最近任务时), AutoJs6 未能自动恢复它. 立即激活以允许 AutoJs6 连接. 如需保持运行, 请在系统设置中允许 3-Probe Debugger 与 AutoJs6 自启动和后台运行.</string>
     <string name="summary_debug_adapter_auto_start">建立开发连接时开启调试服务, 除非你曾手动停止它. 仅在已安装并启用 3-Probe Debugger 时生效</string>
     <string name="text_debug_adapter">调试服务</string>
     <string name="text_debug_adapter_auto_start">随开发连接自动开启调试服务</string>

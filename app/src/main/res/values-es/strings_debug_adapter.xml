@@ -10,7 +10,13 @@
     <string name="debug_adapter_state_running">En ejecución</string>
     <string name="debug_adapter_state_running_port">En ejecución, puerto %1$d</string>
     <string name="debug_adapter_state_starting">Iniciando</string>
+    <string name="debug_adapter_state_stopped_by_system">Detenido a la fuerza, se requiere activación</string>
     <string name="debug_adapter_state_stopping">Deteniendo</string>
+    <string name="debug_adapter_warning_address_blocked">%1$s queda bloqueado durante %2$d s tras varios intentos fallidos</string>
+    <string name="debug_adapter_warning_background_restricted">La actividad en segundo plano está restringida</string>
+    <string name="debug_adapter_warning_foreground_service">No se pudo iniciar el servicio en primer plano</string>
+    <string name="debug_adapter_warning_relay_port">La retransmisión de Node.js no puede escuchar en el puerto %1$d; los scripts de Rhino se pueden seguir depurando</string>
+    <string name="debug_adapter_warning_toast">Servicio de depuración: %1$s</string>
     <string name="description_debug_adapter">Permite que depuradores como VS Code se conecten a los scripts de este dispositivo mediante el complemento 3-Probe Debugger. Abre Ajustes para gestionar el complemento.</string>
     <string name="prompt_debug_adapter_activate">3-Probe Debugger está instalado, pero Android aún no lo ha activado. Actívalo para permitir la conexión de AutoJs6.</string>
     <string name="prompt_debug_adapter_application_disabled">Android ha desactivado 3-Probe Debugger. Habilita la aplicación en sus ajustes del sistema y vuelve a intentarlo.</string>
@@ -19,6 +25,8 @@
     <string name="prompt_debug_adapter_failed">No se puede iniciar el servicio de depuración. Comprueba el complemento en el Centro de complementos y vuelve a intentarlo.</string>
     <string name="prompt_debug_adapter_incompatible">Este complemento requiere AutoJs6 build %1$d o posterior. Instala versiones compatibles de AutoJs6 y 3-Probe Debugger.</string>
     <string name="prompt_debug_adapter_install">Instala 3-Probe Debugger con el asistente de instalación de plugins y actívalo para usar este interruptor.</string>
+    <string name="prompt_debug_adapter_keep_running">Android puede detener el servicio de depuración cuando la pantalla está apagada o el complemento está en segundo plano. Para mantenerlo en ejecución, permite en \"Configuración\" que 3-Probe Debugger se ejecute en segundo plano (por ejemplo, pon el uso de batería en \"Sin restricciones\"). La sección \"Mantenerlo en marcha\" de la página de inicio de 3-Probe Debugger explica los ajustes de cada sistema.</string>
+    <string name="prompt_debug_adapter_stopped_by_system">3-Probe Debugger se detuvo a la fuerza (por ejemplo, cuando el sistema cerró las apps en segundo plano o las tareas recientes) y AutoJs6 no pudo reanudarlo automáticamente. Actívalo para permitir la conexión de AutoJs6. Para mantenerlo en ejecución, permite que 3-Probe Debugger y AutoJs6 se inicien automáticamente y se ejecuten en segundo plano en los ajustes del sistema.</string>
     <string name="summary_debug_adapter_auto_start">Iniciar el servicio de depuración al establecer una conexión de desarrollo, salvo que lo hayas detenido. Solo funciona si 3-Probe Debugger está instalado y habilitado</string>
     <string name="text_debug_adapter">Servicio de depuración</string>
     <string name="text_debug_adapter_auto_start">Iniciar el servicio de depuración con las conexiones de desarrollo</string>
