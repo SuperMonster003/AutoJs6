@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">Add breakpoint</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">Add conditional breakpoint...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">Add logpoint...</string>
+    <string name="text_editor_breakpoint_condition">Condition</string>
+    <string name="text_editor_breakpoint_condition_hint">Stops only when this expression is true, e.g. i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">Condition: %1$s</string>
+    <string name="text_editor_breakpoint_disable">Disable</string>
+    <string name="text_editor_breakpoint_disabled">Disabled</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">Edit...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">Edit breakpoint...</string>
+    <string name="text_editor_breakpoint_enable">Enable</string>
+    <string name="text_editor_breakpoint_enabled">Enabled</string>
+    <string name="text_editor_breakpoint_hit_condition">Hit count</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">Use N, &gt;= N, &gt; N, == N, &lt; N, &lt;= N or % N, where N is a whole number</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">e.g. &gt;= 5 (from the 5th hit on) or % 10 (every 10th hit)</string>
+    <string name="text_editor_breakpoint_hit_value">Hit count: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_condition">Invalid condition: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">Invalid hit count</string>
+    <string name="text_editor_breakpoint_invalid_log_message">Invalid log message: %1$s</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">Breakpoint</string>
+    <string name="text_editor_breakpoint_kind_logpoint">Logpoint</string>
+    <string name="text_editor_breakpoint_line">Line %1$d</string>
+    <string name="text_editor_breakpoint_log_message">Log message</string>
+    <string name="text_editor_breakpoint_log_message_empty">Enter the message to log</string>
+    <string name="text_editor_breakpoint_log_message_hint">e.g. i = {i}. A logpoint prints to the console without stopping</string>
+    <string name="text_editor_breakpoint_log_value">Log: %1$s</string>
+    <string name="text_editor_breakpoint_moved">Stops at line %1$d</string>
+    <string name="text_editor_breakpoint_needs_file">Breakpoints can only be set in a file on the device</string>
+    <string name="text_editor_breakpoint_no_code">No code at or after this line</string>
+    <string name="text_editor_breakpoint_not_set">Not set</string>
+    <string name="text_editor_breakpoint_pending">Checked when the file loads</string>
+    <string name="text_editor_breakpoint_remove">Remove</string>
+    <string name="text_editor_breakpoint_title">%1$s, line %2$d</string>
+    <string name="text_editor_debug_panel_add_to_watch">Add to watch</string>
+    <string name="text_editor_debug_panel_add_watch">Add watch expression</string>
+    <string name="text_editor_debug_panel_collapse">Collapse debug panel</string>
+    <string name="text_editor_debug_panel_condition_error">The breakpoint condition failed, so it stopped as a hit: %1$s</string>
+    <string name="text_editor_debug_panel_copy_expression">Copy expression</string>
+    <string name="text_editor_debug_panel_edit_watch">Edit watch expression</string>
+    <string name="text_editor_debug_panel_ended">Debugging ended</string>
+    <string name="text_editor_debug_panel_expand">Expand debug panel</string>
+    <string name="text_editor_debug_panel_load_more">Load more</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">Loading...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">No breakpoints. Tap a line number to add one. For a conditional breakpoint or a logpoint, use \"Edit breakpoint...\" in the debug menu</string>
+    <string name="text_editor_debug_panel_no_threads">No threads</string>
+    <string name="text_editor_debug_panel_no_watches">No watch expressions yet</string>
+    <string name="text_editor_debug_panel_not_paused">Variables show while the script is paused</string>
+    <string name="text_editor_debug_panel_pause">Pause</string>
+    <string name="text_editor_debug_panel_paused_at">Paused at %1$s, line %2$d</string>
+    <string name="text_editor_debug_panel_remove_watch">Remove watch expression</string>
+    <string name="text_editor_debug_panel_running">Running</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">Change value...</string>
+    <string name="text_editor_debug_panel_set_value_failed">Could not change the value: %1$s</string>
+    <string name="text_editor_debug_panel_set_value_hint">JavaScript expression</string>
+    <string name="text_editor_debug_panel_set_value_of">Change %1$s</string>
+    <string name="text_editor_debug_panel_showing_source">Showing %1$s read-only</string>
+    <string name="text_editor_debug_panel_source_unavailable">The source of %1$s is not available</string>
+    <string name="text_editor_debug_panel_stop_detail">Thread: %1$s, reason: %2$s</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">Breakpoints</string>
+    <string name="text_editor_debug_panel_tab_call_stack">Call Stack</string>
+    <string name="text_editor_debug_panel_tab_variables">Variables</string>
+    <string name="text_editor_debug_panel_tab_watch">Watch</string>
+    <string name="text_editor_debug_reason_breakpoint">breakpoint</string>
+    <string name="text_editor_debug_reason_debugger_statement">debugger statement</string>
+    <string name="text_editor_debug_reason_entry">entry</string>
+    <string name="text_editor_debug_reason_exception">exception</string>
+    <string name="text_editor_debug_reason_pause">pause</string>
+    <string name="text_editor_debug_reason_step">step</string>
+    <string name="text_editor_debug_scope_closure">Closure</string>
+    <string name="text_editor_debug_scope_global">Global</string>
+    <string name="text_editor_debug_scope_locals">Local</string>
+    <string name="text_editor_debug_thread_role_main">main</string>
+    <string name="text_editor_debug_thread_role_other">other</string>
+    <string name="text_editor_debug_thread_role_ui">UI</string>
+    <string name="text_editor_debug_thread_role_worker">worker</string>
+    <string name="text_editor_debug_thread_state_blocked">Blocked</string>
+    <string name="text_editor_debug_thread_state_paused">Paused</string>
+    <string name="text_editor_debug_thread_state_running">Running</string>
+</resources>

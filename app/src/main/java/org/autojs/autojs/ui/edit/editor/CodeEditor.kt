@@ -756,6 +756,19 @@ class CodeEditor : HVScrollView {
         codeEditText.removeAllBreakpoints()
     }
 
+    /** Shows or takes away the breakpoint mark of [line] (0-based). zh-CN: 显示或撤下第 [line] 行 (从 0 开始) 的断点标记. */
+    fun setBreakpoint(line: Int, enabled: Boolean) {
+        if (enabled) {
+            if (!codeEditText.breakpoints.containsKey(line)) codeEditText.addBreakpoint(line)
+        } else {
+            codeEditText.removeBreakpoint(line)
+        }
+    }
+
+    fun setGutterLongPressListener(listener: org.autojs.autojs.ui.edit.editor.engine.EditorGutterLongPressListener?) {
+        codeEditText.gutterLongPressListener = listener
+    }
+
     fun destroy() {
         mJavaScriptHighlighter.shutdown()
         mJsBeautifier.shutdown()

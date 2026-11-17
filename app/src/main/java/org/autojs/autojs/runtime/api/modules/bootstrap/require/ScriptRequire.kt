@@ -281,7 +281,7 @@ internal class ScriptRequire(
         // The header shares the first line with the source, so that line numbers are those of the file.
         // zh-CN: 函数头与源码第一行同行, 因此行号与文件一致.
         return try {
-            cx.compileFunction(scope, "$WRAPPER_HEAD$body\n}", file, 1, null)
+            cx.compileFunction(scope, "$WRAPPER_HEAD$body$WRAPPER_TAIL", file, 1, null)
         } catch (e: EvaluatorException) {
             // A SyntaxError (or TypeError) as from `new Function` in jvm-npm, not the InternalError of a Java exception.
             // zh-CN: 同 jvm-npm 中 new Function 的 SyntaxError (或 TypeError), 而不是 Java 异常的 InternalError.
@@ -506,7 +506,9 @@ internal class ScriptRequire(
         private const val NODE_PATH = "NODE_PATH"
         private const val NODE_PROTOCOL = "node:"
         private const val EXPORTS_FIELD = "_exports"
-        private const val WRAPPER_HEAD = "function (exports, require, module, __filename, __dirname) {"
+        // The wrapper of a module (the editor shows a module without it, 3-Probe P8.3). zh-CN: 模块的包装 (编辑器显示模块时去掉它, 3-Probe P8.3).
+        internal const val WRAPPER_HEAD = "function (exports, require, module, __filename, __dirname) {"
+        internal const val WRAPPER_TAIL = "\n}"
         private const val TYPE_ERROR_PREFIX = "TypeError: "
 
         private const val RUNNER_NAME = "<require>"

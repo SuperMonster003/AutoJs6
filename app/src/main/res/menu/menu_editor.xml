@@ -116,6 +116,11 @@
                 app:showAsAction="never" />
 
             <item
+                android:id="@+id/action_edit_breakpoint"
+                android:title="@string/text_editor_breakpoint_edit_menu"
+                app:showAsAction="never" />
+
+            <item
                 android:id="@+id/action_launch_debugger"
                 android:title="@string/text_launch_debugger"
                 app:showAsAction="never" />

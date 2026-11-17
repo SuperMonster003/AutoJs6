@@ -458,10 +458,11 @@
 
             </LinearLayout>
 
-            <org.autojs.autojs.ui.edit.debug.DebugBar
-                android:id="@+id/debug_bar"
+            <!-- The debug panel (3-Probe Debugger ROADMAP P8.1); its height is set by its levels. -->
+            <org.autojs.autojs.ui.edit.debug.EditorDebugPanel
+                android:id="@+id/debug_panel"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
                 android:visibility="gone" />
 
         </LinearLayout>

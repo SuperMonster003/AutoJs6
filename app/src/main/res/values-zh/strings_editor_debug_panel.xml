@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">添加断点</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">添加条件断点...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">添加日志点...</string>
+    <string name="text_editor_breakpoint_condition">条件</string>
+    <string name="text_editor_breakpoint_condition_hint">仅当此表达式为真时停下, 例如 i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">条件: %1$s</string>
+    <string name="text_editor_breakpoint_disable">停用</string>
+    <string name="text_editor_breakpoint_disabled">已停用</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">编辑...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">编辑断点...</string>
+    <string name="text_editor_breakpoint_enable">启用</string>
+    <string name="text_editor_breakpoint_enabled">已启用</string>
+    <string name="text_editor_breakpoint_hit_condition">命中次数</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">请使用 N, &gt;= N, &gt; N, == N, &lt; N, &lt;= N 或 % N, 其中 N 为整数</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">例如 &gt;= 5 (第 5 次起) 或 % 10 (每 10 次)</string>
+    <string name="text_editor_breakpoint_hit_value">命中次数: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_condition">条件无效: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">命中次数无效</string>
+    <string name="text_editor_breakpoint_invalid_log_message">日志消息无效: %1$s</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">断点</string>
+    <string name="text_editor_breakpoint_kind_logpoint">日志点</string>
+    <string name="text_editor_breakpoint_line">第 %1$d 行</string>
+    <string name="text_editor_breakpoint_log_message">日志消息</string>
+    <string name="text_editor_breakpoint_log_message_empty">请输入要输出的消息</string>
+    <string name="text_editor_breakpoint_log_message_hint">例如 i = {i}. 日志点只输出到控制台, 不会停下</string>
+    <string name="text_editor_breakpoint_log_value">日志: %1$s</string>
+    <string name="text_editor_breakpoint_moved">实际停在第 %1$d 行</string>
+    <string name="text_editor_breakpoint_needs_file">只能在设备上的文件中设置断点</string>
+    <string name="text_editor_breakpoint_no_code">此行及之后没有代码</string>
+    <string name="text_editor_breakpoint_not_set">未设置</string>
+    <string name="text_editor_breakpoint_pending">文件加载时再校验</string>
+    <string name="text_editor_breakpoint_remove">移除</string>
+    <string name="text_editor_breakpoint_title">%1$s 第 %2$d 行</string>
+    <string name="text_editor_debug_panel_add_to_watch">添加到监视</string>
+    <string name="text_editor_debug_panel_add_watch">添加监视表达式</string>
+    <string name="text_editor_debug_panel_collapse">收起调试面板</string>
+    <string name="text_editor_debug_panel_condition_error">断点条件求值出错, 已按命中停下: %1$s</string>
+    <string name="text_editor_debug_panel_copy_expression">复制表达式</string>
+    <string name="text_editor_debug_panel_edit_watch">编辑监视表达式</string>
+    <string name="text_editor_debug_panel_ended">调试已结束</string>
+    <string name="text_editor_debug_panel_expand">展开调试面板</string>
+    <string name="text_editor_debug_panel_load_more">加载更多</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">加载中...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">没有断点. 点按行号即可添加; 条件断点与日志点请使用调试菜单中的 \"编辑断点...\"</string>
+    <string name="text_editor_debug_panel_no_threads">没有线程</string>
+    <string name="text_editor_debug_panel_no_watches">还没有监视表达式</string>
+    <string name="text_editor_debug_panel_not_paused">脚本暂停时显示变量</string>
+    <string name="text_editor_debug_panel_pause">暂停</string>
+    <string name="text_editor_debug_panel_paused_at">暂停于 %1$s 第 %2$d 行</string>
+    <string name="text_editor_debug_panel_remove_watch">移除监视表达式</string>
+    <string name="text_editor_debug_panel_running">运行中</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">修改值...</string>
+    <string name="text_editor_debug_panel_set_value_failed">无法修改值: %1$s</string>
+    <string name="text_editor_debug_panel_set_value_hint">JavaScript 表达式</string>
+    <string name="text_editor_debug_panel_set_value_of">修改 %1$s</string>
+    <string name="text_editor_debug_panel_showing_source">正在只读显示 %1$s</string>
+    <string name="text_editor_debug_panel_source_unavailable">无法获取 %1$s 的源码</string>
+    <string name="text_editor_debug_panel_stop_detail">线程: %1$s, 原因: %2$s</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">断点</string>
+    <string name="text_editor_debug_panel_tab_call_stack">调用栈</string>
+    <string name="text_editor_debug_panel_tab_variables">变量</string>
+    <string name="text_editor_debug_panel_tab_watch">监视</string>
+    <string name="text_editor_debug_reason_breakpoint">断点</string>
+    <string name="text_editor_debug_reason_debugger_statement">debugger 语句</string>
+    <string name="text_editor_debug_reason_entry">入口</string>
+    <string name="text_editor_debug_reason_exception">异常</string>
+    <string name="text_editor_debug_reason_pause">暂停</string>
+    <string name="text_editor_debug_reason_step">单步</string>
+    <string name="text_editor_debug_scope_closure">闭包</string>
+    <string name="text_editor_debug_scope_global">全局</string>
+    <string name="text_editor_debug_scope_locals">局部</string>
+    <string name="text_editor_debug_thread_role_main">主线程</string>
+    <string name="text_editor_debug_thread_role_other">其他</string>
+    <string name="text_editor_debug_thread_role_ui">UI 线程</string>
+    <string name="text_editor_debug_thread_role_worker">工作线程</string>
+    <string name="text_editor_debug_thread_state_blocked">阻塞</string>
+    <string name="text_editor_debug_thread_state_paused">已暂停</string>
+    <string name="text_editor_debug_thread_state_running">运行中</string>
+</resources>

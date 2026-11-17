@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">Añadir punto de interrupción</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">Añadir punto de interrupción condicional...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">Añadir punto de registro...</string>
+    <string name="text_editor_breakpoint_condition">Condición</string>
+    <string name="text_editor_breakpoint_condition_hint">Se detiene solo cuando esta expresión es verdadera, p. ej. i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">Condición: %1$s</string>
+    <string name="text_editor_breakpoint_disable">Desactivar</string>
+    <string name="text_editor_breakpoint_disabled">Desactivado</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">Editar...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">Editar punto de interrupción...</string>
+    <string name="text_editor_breakpoint_enable">Activar</string>
+    <string name="text_editor_breakpoint_enabled">Activado</string>
+    <string name="text_editor_breakpoint_hit_condition">Número de aciertos</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">Use N, &gt;= N, &gt; N, == N, &lt; N, &lt;= N o % N, donde N es un número entero</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">p. ej. &gt;= 5 (desde la 5.ª vez) o % 10 (cada 10 veces)</string>
+    <string name="text_editor_breakpoint_hit_value">Aciertos: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_condition">Condición no válida: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">Número de aciertos no válido</string>
+    <string name="text_editor_breakpoint_invalid_log_message">Mensaje de registro no válido: %1$s</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">Punto de interrupción</string>
+    <string name="text_editor_breakpoint_kind_logpoint">Punto de registro</string>
+    <string name="text_editor_breakpoint_line">Línea %1$d</string>
+    <string name="text_editor_breakpoint_log_message">Mensaje de registro</string>
+    <string name="text_editor_breakpoint_log_message_empty">Escriba el mensaje que se registrará</string>
+    <string name="text_editor_breakpoint_log_message_hint">p. ej. i = {i}. Un punto de registro escribe en la consola sin detenerse</string>
+    <string name="text_editor_breakpoint_log_value">Registro: %1$s</string>
+    <string name="text_editor_breakpoint_moved">Se detiene en la línea %1$d</string>
+    <string name="text_editor_breakpoint_needs_file">Solo se pueden establecer puntos de interrupción en un archivo del dispositivo</string>
+    <string name="text_editor_breakpoint_no_code">No hay código en esta línea ni después</string>
+    <string name="text_editor_breakpoint_not_set">No definido</string>
+    <string name="text_editor_breakpoint_pending">Se comprueba al cargar el archivo</string>
+    <string name="text_editor_breakpoint_remove">Eliminar</string>
+    <string name="text_editor_breakpoint_title">%1$s, línea %2$d</string>
+    <string name="text_editor_debug_panel_add_to_watch">Añadir a observación</string>
+    <string name="text_editor_debug_panel_add_watch">Añadir expresión de observación</string>
+    <string name="text_editor_debug_panel_collapse">Contraer el panel de depuración</string>
+    <string name="text_editor_debug_panel_condition_error">La condición del punto de interrupción falló, así que se detuvo como un acierto: %1$s</string>
+    <string name="text_editor_debug_panel_copy_expression">Copiar expresión</string>
+    <string name="text_editor_debug_panel_edit_watch">Editar expresión de observación</string>
+    <string name="text_editor_debug_panel_ended">Depuración finalizada</string>
+    <string name="text_editor_debug_panel_expand">Expandir el panel de depuración</string>
+    <string name="text_editor_debug_panel_load_more">Cargar más</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">Cargando...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">No hay puntos de interrupción. Toque un número de línea para añadir uno. Para un punto condicional o de registro, use \"Editar punto de interrupción...\" en el menú de depuración</string>
+    <string name="text_editor_debug_panel_no_threads">No hay hilos</string>
+    <string name="text_editor_debug_panel_no_watches">Aún no hay expresiones de observación</string>
+    <string name="text_editor_debug_panel_not_paused">Las variables se muestran cuando el script está en pausa</string>
+    <string name="text_editor_debug_panel_pause">Pausar</string>
+    <string name="text_editor_debug_panel_paused_at">En pausa en %1$s, línea %2$d</string>
+    <string name="text_editor_debug_panel_remove_watch">Eliminar expresión de observación</string>
+    <string name="text_editor_debug_panel_running">En ejecución</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">Cambiar valor...</string>
+    <string name="text_editor_debug_panel_set_value_failed">No se pudo cambiar el valor: %1$s</string>
+    <string name="text_editor_debug_panel_set_value_hint">Expresión de JavaScript</string>
+    <string name="text_editor_debug_panel_set_value_of">Cambiar %1$s</string>
+    <string name="text_editor_debug_panel_showing_source">Mostrando %1$s en modo de solo lectura</string>
+    <string name="text_editor_debug_panel_source_unavailable">El código fuente de %1$s no está disponible</string>
+    <string name="text_editor_debug_panel_stop_detail">Hilo: %1$s, motivo: %2$s</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">Puntos de interrupción</string>
+    <string name="text_editor_debug_panel_tab_call_stack">Pila de llamadas</string>
+    <string name="text_editor_debug_panel_tab_variables">Variables</string>
+    <string name="text_editor_debug_panel_tab_watch">Observación</string>
+    <string name="text_editor_debug_reason_breakpoint">punto de interrupción</string>
+    <string name="text_editor_debug_reason_debugger_statement">sentencia debugger</string>
+    <string name="text_editor_debug_reason_entry">entrada</string>
+    <string name="text_editor_debug_reason_exception">excepción</string>
+    <string name="text_editor_debug_reason_pause">pausa</string>
+    <string name="text_editor_debug_reason_step">paso a paso</string>
+    <string name="text_editor_debug_scope_closure">Clausura</string>
+    <string name="text_editor_debug_scope_global">Globales</string>
+    <string name="text_editor_debug_scope_locals">Locales</string>
+    <string name="text_editor_debug_thread_role_main">principal</string>
+    <string name="text_editor_debug_thread_role_other">otro</string>
+    <string name="text_editor_debug_thread_role_ui">interfaz</string>
+    <string name="text_editor_debug_thread_role_worker">trabajo</string>
+    <string name="text_editor_debug_thread_state_blocked">Bloqueado</string>
+    <string name="text_editor_debug_thread_state_paused">En pausa</string>
+    <string name="text_editor_debug_thread_state_running">En ejecución</string>
+</resources>

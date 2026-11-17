@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">新增中斷點</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">新增條件中斷點...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">新增記錄點...</string>
+    <string name="text_editor_breakpoint_condition">條件</string>
+    <string name="text_editor_breakpoint_condition_hint">僅當此表示式為真時停下, 例如 i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">條件: %1$s</string>
+    <string name="text_editor_breakpoint_disable">停用</string>
+    <string name="text_editor_breakpoint_disabled">已停用</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">編輯...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">編輯中斷點...</string>
+    <string name="text_editor_breakpoint_enable">啟用</string>
+    <string name="text_editor_breakpoint_enabled">已啟用</string>
+    <string name="text_editor_breakpoint_hit_condition">命中次數</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">請使用 N, &gt;= N, &gt; N, == N, &lt; N, &lt;= N 或 % N, 其中 N 為整數</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">例如 &gt;= 5 (第 5 次起) 或 % 10 (每 10 次)</string>
+    <string name="text_editor_breakpoint_hit_value">命中次數: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_condition">條件無效: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">命中次數無效</string>
+    <string name="text_editor_breakpoint_invalid_log_message">記錄訊息無效: %1$s</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">中斷點</string>
+    <string name="text_editor_breakpoint_kind_logpoint">記錄點</string>
+    <string name="text_editor_breakpoint_line">第 %1$d 行</string>
+    <string name="text_editor_breakpoint_log_message">記錄訊息</string>
+    <string name="text_editor_breakpoint_log_message_empty">請輸入要輸出的訊息</string>
+    <string name="text_editor_breakpoint_log_message_hint">例如 i = {i}. 記錄點只輸出到控制檯, 不會停下</string>
+    <string name="text_editor_breakpoint_log_value">記錄: %1$s</string>
+    <string name="text_editor_breakpoint_moved">實際停在第 %1$d 行</string>
+    <string name="text_editor_breakpoint_needs_file">只能在裝置上的檔案中設定中斷點</string>
+    <string name="text_editor_breakpoint_no_code">此行及之後沒有程式碼</string>
+    <string name="text_editor_breakpoint_not_set">未設定</string>
+    <string name="text_editor_breakpoint_pending">檔案載入時再驗證</string>
+    <string name="text_editor_breakpoint_remove">移除</string>
+    <string name="text_editor_breakpoint_title">%1$s 第 %2$d 行</string>
+    <string name="text_editor_debug_panel_add_to_watch">新增到監視</string>
+    <string name="text_editor_debug_panel_add_watch">新增監視表示式</string>
+    <string name="text_editor_debug_panel_collapse">收合除錯面板</string>
+    <string name="text_editor_debug_panel_condition_error">中斷點條件求值出錯, 已視為命中而停下: %1$s</string>
+    <string name="text_editor_debug_panel_copy_expression">複製表示式</string>
+    <string name="text_editor_debug_panel_edit_watch">編輯監視表示式</string>
+    <string name="text_editor_debug_panel_ended">除錯已結束</string>
+    <string name="text_editor_debug_panel_expand">展開除錯面板</string>
+    <string name="text_editor_debug_panel_load_more">載入更多</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">載入中...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">沒有中斷點. 點按行號即可新增; 條件中斷點與記錄點請使用除錯選單中的 \"編輯中斷點...\"</string>
+    <string name="text_editor_debug_panel_no_threads">沒有執行緒</string>
+    <string name="text_editor_debug_panel_no_watches">還沒有監視表示式</string>
+    <string name="text_editor_debug_panel_not_paused">指令碼暫停時顯示變數</string>
+    <string name="text_editor_debug_panel_pause">暫停</string>
+    <string name="text_editor_debug_panel_paused_at">暫停於 %1$s 第 %2$d 行</string>
+    <string name="text_editor_debug_panel_remove_watch">移除監視表示式</string>
+    <string name="text_editor_debug_panel_running">執行中</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">修改值...</string>
+    <string name="text_editor_debug_panel_set_value_failed">無法修改值: %1$s</string>
+    <string name="text_editor_debug_panel_set_value_hint">JavaScript 表示式</string>
+    <string name="text_editor_debug_panel_set_value_of">修改 %1$s</string>
+    <string name="text_editor_debug_panel_showing_source">正在唯讀顯示 %1$s</string>
+    <string name="text_editor_debug_panel_source_unavailable">無法取得 %1$s 的原始碼</string>
+    <string name="text_editor_debug_panel_stop_detail">執行緒: %1$s, 原因: %2$s</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">中斷點</string>
+    <string name="text_editor_debug_panel_tab_call_stack">呼叫堆疊</string>
+    <string name="text_editor_debug_panel_tab_variables">變數</string>
+    <string name="text_editor_debug_panel_tab_watch">監視</string>
+    <string name="text_editor_debug_reason_breakpoint">中斷點</string>
+    <string name="text_editor_debug_reason_debugger_statement">debugger 陳述式</string>
+    <string name="text_editor_debug_reason_entry">進入點</string>
+    <string name="text_editor_debug_reason_exception">例外</string>
+    <string name="text_editor_debug_reason_pause">暫停</string>
+    <string name="text_editor_debug_reason_step">逐步</string>
+    <string name="text_editor_debug_scope_closure">閉包</string>
+    <string name="text_editor_debug_scope_global">全域</string>
+    <string name="text_editor_debug_scope_locals">區域</string>
+    <string name="text_editor_debug_thread_role_main">主執行緒</string>
+    <string name="text_editor_debug_thread_role_other">其他</string>
+    <string name="text_editor_debug_thread_role_ui">UI 執行緒</string>
+    <string name="text_editor_debug_thread_role_worker">工作執行緒</string>
+    <string name="text_editor_debug_thread_state_blocked">阻塞</string>
+    <string name="text_editor_debug_thread_state_paused">已暫停</string>
+    <string name="text_editor_debug_thread_state_running">執行中</string>
+</resources>

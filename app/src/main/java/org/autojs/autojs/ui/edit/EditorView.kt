@@ -90,7 +90,11 @@ import org.autojs.autojs.tool.Callback
 import org.autojs.autojs.ui.doc.ManualDialog
 import org.autojs.autojs.ui.edit.completion.CodeCompletionBar
 import org.autojs.autojs.ui.edit.completion.CodeCompletionBar.OnHintClickListener
-import org.autojs.autojs.ui.edit.debug.DebugBar
+import org.autojs.autojs.core.debug.DebugSourceNames
+import org.autojs.autojs.ui.edit.debug.EditorBreakpointDialogs
+import org.autojs.autojs.ui.edit.debug.EditorBreakpointGutter
+import org.autojs.autojs.ui.edit.debug.EditorBreakpointStore
+import org.autojs.autojs.ui.edit.debug.EditorDebugPanel
 import org.autojs.autojs.ui.edit.debug.EditorDebugger
 import org.autojs.autojs.ui.edit.editor.EditorDisplayPreferences
 import org.autojs.autojs.ui.edit.editor.JavaScriptHighlighter
@@ -315,8 +319,23 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         extensionWithDotProvider = ::temporaryScriptExtensionWithDot,
     )
 
+    /** The debug panel at the bottom while the editor debugs (3-Probe Debugger ROADMAP P8.1). zh-CN: 编辑器调试时底部的调试面板 (3-Probe Debugger ROADMAP P8.1). */
     @JvmField
-    val debugBar: DebugBar = binding.debugBar
+    val debugPanel: EditorDebugPanel = binding.debugPanel
+
+    /** The breakpoints of the editor, kept with their files (P8.4). zh-CN: 编辑器的断点, 随文件保存 (P8.4). */
+    val breakpointStore: EditorBreakpointStore = EditorBreakpointStore.get(context)
+
+    // The gutter shows the breakpoints of the store for the source on screen (the document, or another file while debugging).
+    // zh-CN: 行号栏显示存储中屏幕上那个源 (文档, 或调试时的另一个文件) 的断点.
+    private val mBreakpointGutter = EditorBreakpointGutter(
+        store = breakpointStore,
+        marks = { editor.breakpointsSnapshot.filter { it.enabled }.mapTo(HashSet()) { it.line } },
+        setMark = { line, enabled -> breakpointModelStore.setBreakpoint(line, enabled) },
+        ready = { !mDestroyed && editor.isReady && !mEditorLoading },
+        schedule = { delay, task -> postDelayed({ if (!mDestroyed) task() }, delay) },
+    )
+    private var mDebugSource: String? = null
 
     private var _name: String? = null
 
@@ -535,6 +554,55 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
 
     private fun syncEditorDocumentPath() {
         editor.setDocumentPath(currentDocumentPathOrName())
+        syncBreakpointSource()
+    }
+
+    /**
+     * The normalized source name of the document (the key of its breakpoints, the name the debugger gives it), null when the
+     * document is not a file on the device (3-Probe Debugger ROADMAP P8.4).
+     * zh-CN: 文档的规范化源名 (其断点的键, 也是调试器给它的名称); 文档不是设备上的文件时为 null (3-Probe Debugger ROADMAP P8.4).
+     */
+    val breakpointSource: String?
+        get() = runCatching { runPath }.getOrNull()?.takeIf { it.isNotEmpty() }?.let(DebugSourceNames::normalize)
+
+    private fun syncBreakpointSource() {
+        mBreakpointGutter.source = mDebugSource ?: breakpointSource
+    }
+
+    /**
+     * While debugging, shows [source] read-only in the gutter and the editor (another file of a frame, P8.3), or the document
+     * again for null. The caller sets the text.
+     * zh-CN: 调试时在行号栏与编辑器中只读显示 [source] (帧所在的另一个文件, P8.3), 为 null 时恢复显示文档. 文本由调用方设置.
+     */
+    fun showDebugSource(source: String?) {
+        mDebugSource = source
+        editor.setReadOnly(source != null || mReadOnly)
+        syncBreakpointSource()
+        mBreakpointGutter.apply()
+        postDelayed({ if (!mDestroyed && mDebugSource == source) mBreakpointGutter.apply() }, BREAKPOINT_REAPPLY_DELAY_MS)
+    }
+
+    /** The source the editor shows while debugging, null for the document. zh-CN: 调试时编辑器显示的源, 为文档时为 null. */
+    val debugSource: String?
+        get() = mDebugSource
+
+    /**
+     * The breakpoint menu of [line] (1-based) of the source on screen: a long press on its line number, or "Edit breakpoint..."
+     * for the line of the cursor (P8.4).
+     * zh-CN: 屏幕上那个源第 [line] 行 (从 1 开始) 的断点菜单: 长按行号, 或对光标所在行使用 "编辑断点..." (P8.4).
+     */
+    fun showBreakpointMenu(line: Int) {
+        val source = mDebugSource ?: breakpointSource
+        if (source == null) {
+            showSnack(this, R.string.text_editor_breakpoint_needs_file)
+            return
+        }
+        EditorBreakpointDialogs.showMenu(context, breakpointStore, source, line)
+    }
+
+    /** The breakpoint menu of the line of the cursor. zh-CN: 光标所在行的断点菜单. */
+    fun showBreakpointMenuAtCursor() {
+        showBreakpointMenu(editor.selection.startLine + 1)
     }
 
     var scriptExecutionId = ScriptExecution.NO_ID
@@ -972,6 +1040,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         setUpFunctionsKeyboard()
         setUpEditorPreviewer()
         setUpImeInsetsHandling()
+        setUpBreakpoints()
         mEditorFileNameStatus.setOnClickListener {
             if (!uri?.path.isNullOrEmpty()) showFileDetailsDialog()
         }
@@ -1704,6 +1773,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                 bottomInset = imeBottomInset,
                 editorBottomOverlap = editorBottomOverlap,
             )
+            debugPanel.onKeyboardVisibilityChanged(imeVisible)
             if (imeJustHidden && mFullscreenMode) {
                 postOnAnimation {
                     if (mFullscreenMode && !mLastImeVisible && isAttachedToWindow) {
@@ -2820,6 +2890,8 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         tryFinalizeCompletedSaveAsAdoption()
         scheduleCursorStatusAfterInitialLoad(preserveCurrentCursor)
         mUiPreviewController.onTextLoaded()
+        syncBreakpointSource()
+        mBreakpointGutter.apply()
     }
 
     private fun preserveUnsavedNewDocument() {
@@ -4321,6 +4393,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             editor = newEditor
             mEncodingHistoryEntries.clear()
             breakpointModelStore.onEditorChanged()
+            post { mBreakpointGutter.apply() }
             mViewportPolicy = EditorViewportPolicyFactory.create(editor, this)
             attachEditorEngineView()
             setUpEditor(resetInitialState = false)
@@ -6533,6 +6606,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         editor = rescueEditor
         mEncodingHistoryEntries.clear()
         breakpointModelStore.onEditorChanged()
+        post { mBreakpointGutter.apply() }
         mViewportPolicy = EditorViewportPolicyFactory.create(editor, this)
         attachEditorEngineView()
         setUpEditor(resetInitialState = false)
@@ -7383,7 +7457,6 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         activity.supportFragmentManager.beginTransaction()
             .replace(R.id.toolbar_menu, DebugToolbarFragment())
             .commit()
-        debugBar.visibility = VISIBLE
         if (!mReadOnly) {
             mInputMethodEnhanceBar.visibility = GONE
         }
@@ -7402,7 +7475,8 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         }
         showNormalToolbar()
         editor.setDebuggingLine(-1)
-        debugBar.visibility = GONE
+        debugPanel.hidePanel()
+        if (mDebugSource != null) showDebugSource(null)
         if (!mReadOnly) {
             mInputMethodEnhanceBar.visibility = VISIBLE
         }
@@ -7648,6 +7722,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
             ACTION_JUMP_TO_LINE_START -> true.also { mCommandDispatcher.jumpToLineStart() }
             ACTION_JUMP_TO_LINE_END -> true.also { mCommandDispatcher.jumpToLineEnd() }
             ACTION_TOGGLE_BREAKPOINT -> true.also { mCommandDispatcher.addOrRemoveBreakpointAtCurrentLine() }
+            ACTION_EDIT_BREAKPOINT -> true.also { showBreakpointMenuAtCursor() }
             ACTION_DEBUG -> true.also { debug() }
             ACTION_DEBUG_RUN -> true.also { debugRun() }
             ACTION_REMOVE_ALL_BREAKPOINTS -> true.also { mCommandDispatcher.removeAllBreakpoints() }
@@ -7809,6 +7884,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         R.id.action_jump_to_line_end -> historyAction(ACTION_JUMP_TO_LINE_END, R.string.text_jump_to_line_end, mutatesText = false)
         R.id.action_jump_to_previous_cursor -> historyAction(ACTION_JUMP_TO_PREVIOUS_CURSOR, R.string.text_jump_to_previous_cursor, mutatesText = false)
         R.id.action_breakpoint -> historyAction(ACTION_TOGGLE_BREAKPOINT, R.string.text_set_breakpoint, mutatesText = false)
+        R.id.action_edit_breakpoint -> historyAction(ACTION_EDIT_BREAKPOINT, R.string.text_editor_breakpoint_edit_menu, mutatesText = false)
         R.id.action_launch_debugger -> historyAction(ACTION_DEBUG, R.string.text_launch_debugger, mutatesText = false)
         R.id.action_debug_run -> historyAction(ACTION_DEBUG_RUN, R.string.text_debug_run, mutatesText = false)
         R.id.action_remove_all_breakpoints -> historyAction(ACTION_REMOVE_ALL_BREAKPOINTS, R.string.text_remove_all_breakpoints, mutatesText = false)
@@ -8173,8 +8249,18 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         notifyScriptRunningStateChanged()
     }
 
+    // The gutter follows the breakpoint store and a long press on a line number opens the breakpoint menu (P8.4).
+    // zh-CN: 行号栏跟随断点存储, 长按行号打开断点菜单 (P8.4).
+    private fun setUpBreakpoints() {
+        breakpointModelStore.setChangeListener(mBreakpointGutter)
+        breakpointModelStore.setGutterLongPressListener { line -> showBreakpointMenu(line + 1) }
+        breakpointStore.addListener(mBreakpointGutter)
+    }
+
     fun destroy() {
         mDestroyed = true
+        breakpointStore.removeListener(mBreakpointGutter)
+        breakpointModelStore.setGutterLongPressListener(null)
         abandonAceProjectRenameOnDestroy()
         mFullscreenHintSnackbar?.dismiss()
         mFullscreenHintSnackbar = null
@@ -8397,6 +8483,8 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         private const val ACTION_JUMP_TO_LINE_START = "editor:jump_to_line_start"
         private const val ACTION_JUMP_TO_LINE_END = "editor:jump_to_line_end"
         private const val ACTION_TOGGLE_BREAKPOINT = "editor:toggle_breakpoint"
+        private const val ACTION_EDIT_BREAKPOINT = "editor:edit_breakpoint"
+        private const val BREAKPOINT_REAPPLY_DELAY_MS = 500L
         private const val ACTION_DEBUG = "editor:debug"
         private const val ACTION_DEBUG_RUN = "editor:debug_run"
         private const val ACTION_REMOVE_ALL_BREAKPOINTS = "editor:remove_all_breakpoints"

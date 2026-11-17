@@ -597,7 +597,7 @@
 
         <activity
             android:name="org.autojs.autojs.ui.edit.EditActivity"
-            android:configChanges="orientation|keyboardHidden|screenSize|locale"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|locale"
             android:launchMode="standard"
             android:multiprocess="true"
             android:windowSoftInputMode="stateHidden|adjustResize"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Styles of the debug panel of the editor (3-Probe Debugger ROADMAP P8). -->
+<resources>
+    <style name="TextAppearanceEditorDebugPanelTab" parent="TextAppearance.Design.Tab">
+        <item name="android:textSize">13sp</item>
+        <item name="textAllCaps">false</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>

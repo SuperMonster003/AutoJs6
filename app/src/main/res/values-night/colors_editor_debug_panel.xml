@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colors of the debug panel of the editor in the dark theme (3-Probe Debugger ROADMAP P8). -->
+<resources>
+    <color name="editor_debug_panel_background">#FF1E1F22</color>
+    <color name="editor_debug_breakpoint">#EF5350</color>
+    <color name="editor_debug_error">#EF9A9A</color>
+    <color name="editor_debug_selected_row">#3342A5F5</color>
+    <color name="editor_debug_state_paused">#FFB74D</color>
+    <color name="editor_debug_state_running">#81C784</color>
+    <color name="editor_debug_scope">#90CAF9</color>
+    <color name="editor_debug_name">#CE93D8</color>
+</resources>

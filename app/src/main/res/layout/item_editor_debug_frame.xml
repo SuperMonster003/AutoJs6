@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A frame of a thread on the call stack page of the debug panel (3-Probe Debugger ROADMAP P8.3); internal frames are dimmed (D20). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="34dp"
+    android:orientation="horizontal"
+    android:paddingStart="38dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="3dp">
+
+    <TextView
+        android:id="@+id/frame_function"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="monospace"
+        android:singleLine="true"
+        android:textColor="@color/text_color_primary"
+        android:textSize="13sp"
+        tools:text="update" />
+
+    <TextView
+        android:id="@+id/frame_location"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:ellipsize="start"
+        android:maxWidth="220dp"
+        android:singleLine="true"
+        android:textColor="@color/text_color_secondary"
+        android:textSize="12sp"
+        tools:text="main.js:12" />
+
+</LinearLayout>

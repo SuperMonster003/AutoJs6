@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">중단점 추가</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">조건부 중단점 추가...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">로그 포인트 추가...</string>
+    <string name="text_editor_breakpoint_condition">조건</string>
+    <string name="text_editor_breakpoint_condition_hint">이 식이 참일 때만 멈춥니다. 예: i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">조건: %1$s</string>
+    <string name="text_editor_breakpoint_disable">비활성화</string>
+    <string name="text_editor_breakpoint_disabled">비활성화됨</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">편집...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">중단점 편집...</string>
+    <string name="text_editor_breakpoint_enable">활성화</string>
+    <string name="text_editor_breakpoint_enabled">활성화됨</string>
+    <string name="text_editor_breakpoint_hit_condition">적중 횟수</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">N, &gt;= N, &gt; N, == N, &lt; N, &lt;= N 또는 % N 형식을 사용하세요 (N은 정수)</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">예: &gt;= 5 (5번째부터), % 10 (10번마다)</string>
+    <string name="text_editor_breakpoint_hit_value">적중 횟수: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_condition">잘못된 조건: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">잘못된 적중 횟수</string>
+    <string name="text_editor_breakpoint_invalid_log_message">잘못된 로그 메시지: %1$s</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">중단점</string>
+    <string name="text_editor_breakpoint_kind_logpoint">로그 포인트</string>
+    <string name="text_editor_breakpoint_line">%1$d번째 줄</string>
+    <string name="text_editor_breakpoint_log_message">로그 메시지</string>
+    <string name="text_editor_breakpoint_log_message_empty">출력할 메시지를 입력하세요</string>
+    <string name="text_editor_breakpoint_log_message_hint">예: i = {i}. 로그 포인트는 멈추지 않고 콘솔에 출력합니다</string>
+    <string name="text_editor_breakpoint_log_value">로그: %1$s</string>
+    <string name="text_editor_breakpoint_moved">%1$d번째 줄에서 멈춤</string>
+    <string name="text_editor_breakpoint_needs_file">중단점은 기기의 파일에만 설정할 수 있습니다</string>
+    <string name="text_editor_breakpoint_no_code">이 줄 이후에 코드가 없습니다</string>
+    <string name="text_editor_breakpoint_not_set">설정 안 됨</string>
+    <string name="text_editor_breakpoint_pending">파일을 불러올 때 확인합니다</string>
+    <string name="text_editor_breakpoint_remove">제거</string>
+    <string name="text_editor_breakpoint_title">%1$s의 %2$d번째 줄</string>
+    <string name="text_editor_debug_panel_add_to_watch">감시에 추가</string>
+    <string name="text_editor_debug_panel_add_watch">감시 식 추가</string>
+    <string name="text_editor_debug_panel_collapse">디버그 패널 접기</string>
+    <string name="text_editor_debug_panel_condition_error">중단점 조건을 평가하다 오류가 발생해 적중으로 처리하고 멈췄습니다: %1$s</string>
+    <string name="text_editor_debug_panel_copy_expression">식 복사</string>
+    <string name="text_editor_debug_panel_edit_watch">감시 식 편집</string>
+    <string name="text_editor_debug_panel_ended">디버그가 끝났습니다</string>
+    <string name="text_editor_debug_panel_expand">디버그 패널 펼치기</string>
+    <string name="text_editor_debug_panel_load_more">더 불러오기</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">불러오는 중...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">중단점이 없습니다. 줄 번호를 탭하면 추가됩니다. 조건부 중단점과 로그 포인트는 디버그 메뉴의 \"중단점 편집...\"을 사용하세요</string>
+    <string name="text_editor_debug_panel_no_threads">스레드가 없습니다</string>
+    <string name="text_editor_debug_panel_no_watches">감시 식이 아직 없습니다</string>
+    <string name="text_editor_debug_panel_not_paused">스크립트가 일시 중지되면 변수가 표시됩니다</string>
+    <string name="text_editor_debug_panel_pause">일시 중지</string>
+    <string name="text_editor_debug_panel_paused_at">%1$s의 %2$d번째 줄에서 일시 중지됨</string>
+    <string name="text_editor_debug_panel_remove_watch">감시 식 제거</string>
+    <string name="text_editor_debug_panel_running">실행 중</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">값 변경...</string>
+    <string name="text_editor_debug_panel_set_value_failed">값을 변경하지 못했습니다: %1$s</string>
+    <string name="text_editor_debug_panel_set_value_hint">JavaScript 식</string>
+    <string name="text_editor_debug_panel_set_value_of">%1$s 변경</string>
+    <string name="text_editor_debug_panel_showing_source">%1$s을(를) 읽기 전용으로 표시합니다</string>
+    <string name="text_editor_debug_panel_source_unavailable">%1$s의 소스를 가져올 수 없습니다</string>
+    <string name="text_editor_debug_panel_stop_detail">스레드: %1$s, 이유: %2$s</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">중단점</string>
+    <string name="text_editor_debug_panel_tab_call_stack">호출 스택</string>
+    <string name="text_editor_debug_panel_tab_variables">변수</string>
+    <string name="text_editor_debug_panel_tab_watch">감시</string>
+    <string name="text_editor_debug_reason_breakpoint">중단점</string>
+    <string name="text_editor_debug_reason_debugger_statement">debugger 문</string>
+    <string name="text_editor_debug_reason_entry">진입점</string>
+    <string name="text_editor_debug_reason_exception">예외</string>
+    <string name="text_editor_debug_reason_pause">일시 중지</string>
+    <string name="text_editor_debug_reason_step">단계 실행</string>
+    <string name="text_editor_debug_scope_closure">클로저</string>
+    <string name="text_editor_debug_scope_global">전역</string>
+    <string name="text_editor_debug_scope_locals">지역</string>
+    <string name="text_editor_debug_thread_role_main">메인</string>
+    <string name="text_editor_debug_thread_role_other">기타</string>
+    <string name="text_editor_debug_thread_role_ui">UI</string>
+    <string name="text_editor_debug_thread_role_worker">작업자</string>
+    <string name="text_editor_debug_thread_state_blocked">차단됨</string>
+    <string name="text_editor_debug_thread_state_paused">일시 중지됨</string>
+    <string name="text_editor_debug_thread_state_running">실행 중</string>
+</resources>

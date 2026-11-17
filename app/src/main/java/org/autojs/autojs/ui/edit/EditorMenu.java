@@ -152,6 +152,10 @@ public class EditorMenu {
             commandDispatcher().addOrRemoveBreakpointAtCurrentLine();
             return true;
         }
+        if (itemId == R.id.action_edit_breakpoint) {
+            mEditorView.showBreakpointMenuAtCursor();
+            return true;
+        }
         if (itemId == R.id.action_launch_debugger) {
             var builder = new NotAskAgainDialog.Builder(mEditorView.getContext(), DialogStateKeys.EDITOR_DEBUG_LONG_CLICK_HINT)
                     .title(R.string.text_prompt)

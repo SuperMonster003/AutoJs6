@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The drag handle of the debug panel of the editor (3-Probe Debugger ROADMAP P8.1). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="2dp" />
+    <solid android:color="@color/day_night_alpha_30" />
+</shape>

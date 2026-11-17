@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A log point in the breakpoint list of the debug panel (3-Probe Debugger ROADMAP P8.4): a diamond. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="12dp" android:height="12dp">
+        <rotate
+            android:fromDegrees="45"
+            android:pivotX="50%"
+            android:pivotY="50%">
+            <shape android:shape="rectangle">
+                <size android:width="9dp" android:height="9dp" />
+                <solid android:color="@color/editor_debug_breakpoint" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

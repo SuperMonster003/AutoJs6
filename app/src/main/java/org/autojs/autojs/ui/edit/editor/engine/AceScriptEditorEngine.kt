@@ -536,6 +536,8 @@ class AceScriptEditorEngine private constructor(
 
     override fun removeAllBreakpoints() = session.removeAllBreakpoints()
 
+    override fun setBreakpoint(line: Int, enabled: Boolean) = session.setBreakpoint(line, enabled)
+
     override fun setBreakpointChangeListener(listener: EditorBreakpointChangeListener?) {
         breakpointChangeListener = listener
     }

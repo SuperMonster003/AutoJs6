@@ -40,10 +40,10 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Device acceptance of the debugging flow of the editor through its own views (3-Probe Debugger ROADMAP P1.9): a long click on
- * "run" starts debugging, the toolbar steps, resumes and force stops, the debug bar shows watches and the variable under the
- * cursor, a breakpoint of a child thread stops, and a run controlled by another frontend is told in a dialog first.
+ * "run" starts debugging, the toolbar steps, resumes and force stops, the debug panel (P8, before it the debug bar) shows
+ * watches and the variable under the cursor, a breakpoint of a child thread stops, and a run controlled by another frontend is told in a dialog first.
  * zh-CN: 通过编辑器自身界面验收调试流程 (3-Probe Debugger ROADMAP P1.9): 长按 "运行" 开始调试, 工具栏单步, 继续与强制停止,
- * 调试栏显示监视值与光标处的变量, 子线程断点会停下, 由其他前端控制的运行先以对话框提示.
+ * 调试面板 (P8, 此前为调试栏) 显示监视值与光标处的变量, 子线程断点会停下, 由其他前端控制的运行先以对话框提示.
  */
 class EditorDebugUiDeviceTest {
 
@@ -87,6 +87,11 @@ class EditorDebugUiDeviceTest {
         originalEnginePreference.restore(editor, EditorEnginePreferences.KEY_EDITOR_ENGINE)
         originalSelectionModePreference.restore(editor, EditorEnginePreferences.KEY_EDITOR_ENGINE_SELECTION_MODE)
         editor.commit()
+        // Breakpoints and watches are kept with the file since P8.4. zh-CN: 自 P8.4 起断点与监视随文件保存.
+        onMain {
+            EditorBreakpointStore.get(context).clear(DebugSourceNames.normalize(script.path))
+            EditorBreakpointStore.get(context).setWatches(DebugSourceNames.normalize(script.path), emptyList())
+        }
         directory.deleteRecursively()
     }
 
@@ -103,13 +108,13 @@ class EditorDebugUiDeviceTest {
         longClickRun()
         awaitDebugStop(editorView, LINE_MAIN)
         assertEquals(
-            context.getString(R.string.format_debug_bar_title, script.name),
-            onMain { editorView.debugBar.findViewById<TextView>(R.id.title).text.toString() },
+            context.getString(R.string.text_editor_debug_panel_paused_at, script.name, LINE_MAIN),
+            onMain { editorView.debugPanel.title.text.toString() },
         )
 
         onMain {
-            editorView.debugBar.addWatchingVariable("x")
-            editorView.debugBar.addWatchingVariable("log.length")
+            panel().addWatch("x")
+            panel().addWatch("log.length")
         }
         awaitWatch(editorView, "x", "41")
         awaitWatch(editorView, "log.length", "0")
@@ -124,7 +129,7 @@ class EditorDebugUiDeviceTest {
         onMain { editorView.editor.jumpTo(LINE_THREAD - 1, 16) }
         waitUntil("the variable under the cursor is shown") {
             onMain {
-                val current = editorView.debugBar.watchingVariables.firstOrNull()
+                val current = panel().cursorRow
                 current?.name == "inThread" && current.value?.contains("thread") == true
             }
         }
@@ -153,7 +158,7 @@ class EditorDebugUiDeviceTest {
             clickDialogButton("md_buttonDefaultNegative")
             SystemClock.sleep(1_000)
             assertTrue(onMain { toolbar() is NormalToolbarFragment })
-            assertEquals(View.GONE, onMain { editorView.debugBar.visibility })
+            assertEquals(View.GONE, onMain { editorView.debugPanel.visibility })
             assertTrue(ownTargets().isEmpty())
 
             longClickRun()
@@ -245,6 +250,8 @@ class EditorDebugUiDeviceTest {
 
     private fun toolbar() = activity!!.supportFragmentManager.findFragmentById(R.id.toolbar_menu)
 
+    private fun panel() = (toolbar() as DebugToolbarFragment).panel!!
+
     private fun longClickRun() {
         assertTrue("run did not take the long click", onMain { activity!!.findViewById<View>(R.id.run).performLongClick() })
     }
@@ -258,7 +265,7 @@ class EditorDebugUiDeviceTest {
         waitUntil("debugging stops at line $line", 20_000) {
             onMain {
                 toolbar() is DebugToolbarFragment &&
-                    editorView.debugBar.visibility == View.VISIBLE &&
+                    editorView.debugPanel.visibility == View.VISIBLE &&
                     editorView.editor.createStateSnapshot().debuggingLine == line - 1 &&
                     activity!!.findViewById<View>(R.id.step_over).isEnabled
             }
@@ -267,7 +274,7 @@ class EditorDebugUiDeviceTest {
 
     private fun awaitWatch(editorView: EditorView, name: String, value: String) {
         waitUntil("the watch shows the value") {
-            onMain { editorView.debugBar.watchingVariables.any { it.name == name && it.value == value } }
+            onMain { panel().watchesAdapter.rows.any { it.depth == 0 && it.name == name && it.value == value } }
         }
     }
 
@@ -275,7 +282,7 @@ class EditorDebugUiDeviceTest {
         waitUntil("the editor leaves debugging", 20_000) {
             onMain {
                 toolbar() is NormalToolbarFragment &&
-                    editorView.debugBar.visibility == View.GONE &&
+                    editorView.debugPanel.visibility == View.GONE &&
                     !editorView.isScriptRunning() &&
                     editorView.editor.createStateSnapshot().debuggingLine == -1
             }

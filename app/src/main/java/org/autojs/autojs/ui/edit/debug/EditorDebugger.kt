@@ -3,23 +3,35 @@ package org.autojs.autojs.ui.edit.debug
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import org.autojs.autojs.AutoJs
+import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointRequest
 import org.autojs.autojs.core.debug.ContinueReason
 import org.autojs.autojs.core.debug.DebugAttachOptions
 import org.autojs.autojs.core.debug.DebugCore
+import org.autojs.autojs.core.debug.DebugEvaluation
 import org.autojs.autojs.core.debug.DebugEvent
+import org.autojs.autojs.core.debug.DebugException
 import org.autojs.autojs.core.debug.DebugFrontend
+import org.autojs.autojs.core.debug.DebugScopeInfo
 import org.autojs.autojs.core.debug.DebugSession
 import org.autojs.autojs.core.debug.DebugSourceNames
+import org.autojs.autojs.core.debug.DebugStackPage
 import org.autojs.autojs.core.debug.DebugStartRequest
+import org.autojs.autojs.core.debug.DebugThreadInfo
+import org.autojs.autojs.core.debug.DebugVariable
 import org.autojs.autojs.core.debug.EvaluateContext
 import org.autojs.autojs.core.debug.ExceptionFilter
+import org.autojs.autojs.core.debug.OutputCategory
 import org.autojs.autojs.core.debug.StepKind
 import org.autojs.autojs.core.debug.StopReason
+import org.autojs.autojs.runtime.api.modules.bootstrap.require.ScriptRequire
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -29,15 +41,24 @@ import java.util.concurrent.atomic.AtomicReference
  * thread is the thread of the editor itself, so a stop there goes on at once and is only told ([Listener.onUiThreadContinued],
  * 3-Probe Debugger Q111 B); to look into code on the UI thread, a remote debugger is the way.
  *
+ * Since P8 it also serves the debug panel of the editor: threads, frames, scopes, variables (with paging and changes of
+ * values), watches, breakpoints with conditions, hit counts and log points by source, and a pause. The text of a log point
+ * goes to the global console (the log page of the app), as a line of `console.log` would.
+ *
  * The core tells the events on the thread of the script; this class reads frames, sources and values on a worker thread
- * and gives [Listener] the results on the main thread, so that no call of the editor waits for a stopped script on the main
- * thread.
+ * and gives [Listener] and the callbacks the results on the main thread, so that no call of the editor waits for a stopped
+ * script on the main thread. Results that concern a stop the script has left (the handles of the core end when a thread goes
+ * on) are dropped.
  *
  * zh-CN: 编辑器调试器, 作为调试核心的一个前端 (3-Probe Debugger ROADMAP P1.9, D6): 编辑器的脚本在本前端控制下以持有状态启动 ([prepare], [start]),
  * 带编辑器的断点, 并在每个异常处停下, 与原先基于 Dim 的调试器一致. 子线程与定时器回调里的断点与主线程的一样会停下. 界面线程就是编辑器自身所在的线程,
  * 因此在那里的停下立即继续, 只做告知 ([Listener.onUiThreadContinued], 3-Probe Debugger Q111 B); 要查看界面线程上的代码, 请使用远程调试器.
  *
- * 调试核心在脚本线程上告知事件; 本类在工作线程上读取帧, 源与值, 再在主线程上把结果交给 [Listener], 因此编辑器的任何调用都不会在主线程上等待已停下的脚本.
+ * 自 P8 起它也服务于编辑器的调试面板: 线程, 帧, 作用域, 变量 (分页与改值), 监视, 按源下发的断点 (条件, 命中次数, 日志点) 与暂停. 日志点的文本写到全局控制台
+ * (应用的日志页), 与 `console.log` 的一行相同.
+ *
+ * 调试核心在脚本线程上告知事件; 本类在工作线程上读取帧, 源与值, 再在主线程上把结果交给 [Listener] 与回调, 因此编辑器的任何调用都不会在主线程上等待已停下的脚本.
+ * 涉及脚本已经离开的停顿的结果 (线程继续后调试核心的句柄作废) 被丢弃.
  */
 class EditorDebugger(private val listener: Listener) : DebugFrontend {
 
@@ -62,10 +83,19 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
          */
         fun onUiThreadContinued(stop: Stop)
 
+        /** Threads started or ended (told once for a burst). zh-CN: 有线程开始或结束 (连续的变化合并告知一次). */
+        fun onThreadsChanged() = Unit
+
+        /** The state of the breakpoints of [source] changed ([breakpointInfos]). zh-CN: [source] 断点的状态有变化 ([breakpointInfos]). */
+        fun onBreakpointsVerified(source: String) = Unit
+
+        /** The target ended. zh-CN: 目标已结束. */
+        fun onTargetExited() = Unit
+
     }
 
     /** A stop to show. zh-CN: 一次要显示的停顿. */
-    class Stop(
+    class Stop @JvmOverloads constructor(
         /** The normalized name of the source. zh-CN: 源的规范化名称. */
         val sourceName: String,
         /** 1-based. zh-CN: 从 1 开始. */
@@ -74,11 +104,23 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         val sourceText: String?,
         /** The description of the exception of an exception stop, else null. zh-CN: 异常停顿时为异常的描述, 否则为 null. */
         val message: String?,
+        /** The thread that stopped, 0 when not known. zh-CN: 停下的线程, 未知时为 0. */
+        val threadId: Int = 0,
+        val reason: StopReason? = null,
+        /** The error of a breakpoint condition that failed (the stop then counts as a hit). zh-CN: 断点条件求值出错时的错误 (此时按命中停下). */
+        val conditionError: String? = null,
+        /** The frame shown first (the innermost), 0 when not known. zh-CN: 首先显示的帧 (最内层), 未知时为 0. */
+        val frameId: Int = 0,
     )
 
     /** A result of [evaluate], on the main thread. zh-CN: [evaluate] 的结果, 在主线程上给出. */
     fun interface ResultCallback {
         fun onResult(result: String?)
+    }
+
+    /** A result or its error, on the main thread. zh-CN: 结果或其错误, 在主线程上给出. */
+    fun interface Callback<T> {
+        fun onResult(value: T?, error: String?)
     }
 
     override val label: String get() = LABEL
@@ -88,7 +130,10 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         Thread(runnable, "editor-debugger").apply { isDaemon = true }
     }
 
-    private val breakpoints = ConcurrentHashMap<String, MutableSet<Int>>()
+    // The breakpoint requests by source and the last state the core gave for them.
+    // zh-CN: 按源的断点请求, 以及调试核心对它们给出的最新状态.
+    private val requests = ConcurrentHashMap<String, List<BreakpointRequest>>()
+    private val infos = ConcurrentHashMap<String, List<BreakpointInfo>>()
 
     @Volatile
     private var lease: AutoCloseable? = null
@@ -99,26 +144,57 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
     @Volatile
     private var stoppedThreadId: Int? = null
 
+    // The thread and frame the panel shows (steps and evaluations use them); the stopped thread and its top frame by default.
+    // zh-CN: 面板所显示的线程与帧 (单步与求值使用它们); 默认为停下的线程及其顶层帧.
+    @Volatile
+    private var selectedThreadId: Int? = null
+
     @Volatile
     private var frameId: Int? = null
 
     @Volatile
     private var initialSource: String? = null
 
+    // Counts stops and continues: a result asked for under another count concerns handles that ended.
+    // zh-CN: 对停顿与继续计数: 在另一计数下请求的结果涉及已作废的句柄.
+    private val generation = AtomicInteger()
+
     // The latest stop of the UI thread still to be told; one message to the main thread at a time (Q111 B).
     // zh-CN: 尚未告知的最近一次界面线程停下; 同一时间只向主线程投递一条消息 (Q111 B).
     private val uiThreadStop = AtomicReference<Stop?>()
+
+    private val threadsChangePending = AtomicBoolean()
 
     /** The normalized name of the source the editor shows. zh-CN: 编辑器所显示源的规范化名称. */
     @Volatile
     var currentSource: String? = null
         private set
 
+    /** The normalized name of the started source. zh-CN: 所启动源的规范化名称. */
+    val startedSource: String? get() = initialSource
+
     /** A session controls the target. zh-CN: 有会话控制目标. */
     val isAttached: Boolean get() = session?.isActive == true
 
     /** The editor shows a source other than the one it started. zh-CN: 编辑器显示的源不是它启动的那一个. */
     val isSourceChanged: Boolean get() = currentSource != initialSource
+
+    /** The thread a step goes to, null while nothing is stopped. zh-CN: 单步作用的线程, 没有停下时为 null. */
+    val selectedThread: Int? get() = selectedThreadId ?: stoppedThreadId
+
+    /** The frame evaluations use, null for the top frame of the stopped thread. zh-CN: 求值所用的帧, 为 null 时用停下线程的顶层帧. */
+    val selectedFrame: Int? get() = frameId
+
+    /** The count of stops and continues so far (see [Callback]). zh-CN: 目前为止停顿与继续的计数 (见 [Callback]). */
+    val stopGeneration: Int get() = generation.get()
+
+    /** Only user code (D20); the panel may turn it off for this session. zh-CN: 只调试用户代码 (D20); 面板可为本次会话关闭. */
+    var justMyCode: Boolean
+        get() = session?.justMyCode ?: OPTIONS.justMyCode
+        set(value) {
+            val session = session ?: return
+            submit { session.justMyCode = value }
+        }
 
     /**
      * Turns debugging on for this debugger (a lease of the core until [detach]) and returns the request to put into the
@@ -143,14 +219,27 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
      * zh-CN: 设置所启动源的断点 [lines] (从 1 开始) 与异常停顿, 然后放行被持有的执行. 执行没有接受请求时为 false (此时它不带本调试器运行).
      */
     fun start(request: DebugStartRequest, lines: Collection<Int>): Boolean {
+        val source = request.session?.target?.sourceName ?: return start(request, emptyMap())
+        return start(request, mapOf(source to lines.sorted().map { BreakpointRequest(it) }))
+    }
+
+    /**
+     * Like [start] with lines, with the breakpoint requests of every source in [breakpoints] (sources not loaded yet are
+     * checked when they load; P8.4).
+     * zh-CN: 与带行号的 [start] 相同, 但带 [breakpoints] 中每个源的断点请求 (尚未加载的源在加载时校验; P8.4).
+     */
+    fun start(request: DebugStartRequest, breakpoints: Map<String, List<BreakpointRequest>>): Boolean {
         val session = request.session ?: return false
         this.session = session
         val source = session.target.sourceName
         initialSource = source
         currentSource = source
-        breakpoints[source] = lines.toCollection(ConcurrentHashMap.newKeySet())
         try {
-            session.setBreakpoints(source, lines.sorted().map { BreakpointRequest(it) })
+            breakpoints.forEach { (name, list) ->
+                val key = DebugSourceNames.normalize(name)
+                requests[key] = list
+                infos[key] = session.setBreakpoints(key, list)
+            }
             session.setExceptionBreakpoints(setOf(ExceptionFilter.ALL))
         } catch (e: Exception) {
             Log.w(TAG, "configure: ${e.javaClass.simpleName}")
@@ -168,24 +257,37 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
     /** Adds or removes the breakpoint at [line] (1-based) of the source the editor shows. zh-CN: 在编辑器所显示源的第 [line] 行 (从 1 开始) 添加或移除断点. */
     fun setBreakpoint(line: Int, enabled: Boolean) {
         val source = currentSource ?: return
-        val lines = breakpoints.getOrPut(source) { ConcurrentHashMap.newKeySet() }
-        if (enabled) lines += line else lines -= line
-        sendBreakpoints(source, lines)
+        val current = requests[source].orEmpty().filter { it.line != line }
+        setBreakpoints(source, if (enabled) current + BreakpointRequest(line) else current)
     }
 
     /** Removes the breakpoints of the source the editor shows. zh-CN: 移除编辑器所显示源的断点. */
     fun clearBreakpoints() {
         val source = currentSource ?: return
-        val lines = breakpoints[source] ?: return
-        lines.clear()
-        sendBreakpoints(source, lines)
+        setBreakpoints(source, emptyList())
     }
 
-    private fun sendBreakpoints(source: String, lines: Set<Int>) {
+    /**
+     * Replaces the breakpoints of [source] by [list] (P8.4); the state the core gives comes with
+     * [Listener.onBreakpointsVerified].
+     * zh-CN: 以 [list] 替换 [source] 的断点 (P8.4); 调试核心给出的状态经 [Listener.onBreakpointsVerified] 告知.
+     */
+    fun setBreakpoints(source: String, list: List<BreakpointRequest>) {
+        val key = DebugSourceNames.normalize(source)
+        val sorted = list.sortedBy { it.line }
+        requests[key] = sorted
         val session = session ?: return
-        val requests = lines.sorted().map { BreakpointRequest(it) }
-        submit { session.setBreakpoints(source, requests) }
+        submit {
+            infos[key] = session.setBreakpoints(key, sorted)
+            main.post { listener.onBreakpointsVerified(key) }
+        }
     }
+
+    /** The state the core gave for the breakpoints of [source], in the order of the requests. zh-CN: 调试核心对 [source] 断点给出的状态, 顺序同请求. */
+    fun breakpointInfos(source: String): List<BreakpointInfo> = infos[DebugSourceNames.normalize(source)].orEmpty()
+
+    /** The requests of [source] as last sent. zh-CN: [source] 最近一次下发的请求. */
+    fun breakpointRequests(source: String): List<BreakpointRequest> = requests[DebugSourceNames.normalize(source)].orEmpty()
 
     fun stepOver() = step(StepKind.OVER)
 
@@ -195,7 +297,7 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
 
     private fun step(kind: StepKind) {
         val session = session ?: return
-        val threadId = stoppedThreadId ?: return
+        val threadId = selectedThread ?: return
         continued()
         submit { session.step(threadId, kind) }
     }
@@ -206,13 +308,30 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         submit { session.resume() }
     }
 
+    /** Asks [threadId] (all threads in the "pause all" mode, D8) to stop at its next line. zh-CN: 要求 [threadId] ("全部暂停" 模式下为全部线程, D8) 在下一行停下. */
+    fun pause(threadId: Int?) {
+        val session = session ?: return
+        submit { session.pause(threadId) }
+    }
+
     // The state of a step or a resume changes when it is asked, not when the core tells Continued: that event comes on the
     // thread that asked, and may come after the next Stopped of the script thread.
     // zh-CN: 单步或继续的状态在请求时改变, 而不是在调试核心告知 Continued 时: 该事件在发起请求的线程上告知, 可能晚于脚本线程的下一次 Stopped.
     private fun continued() {
+        generation.incrementAndGet()
         stoppedThreadId = null
+        selectedThreadId = null
         frameId = null
         main.post { listener.onContinued() }
+    }
+
+    /**
+     * Shows [threadId] and its frame [frameId] (P8.3): steps go to that thread, evaluations run in that frame.
+     * zh-CN: 显示 [threadId] 及其帧 [frameId] (P8.3): 单步作用于该线程, 求值在该帧中进行.
+     */
+    fun select(threadId: Int, frameId: Int?) {
+        selectedThreadId = threadId
+        this.frameId = frameId
     }
 
     /**
@@ -222,7 +341,7 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
      */
     fun evaluate(expression: String?, context: EvaluateContext, callback: ResultCallback) {
         val session = session
-        if (expression.isNullOrBlank() || session == null || stoppedThreadId == null) {
+        if (expression.isNullOrBlank() || session == null || stoppedThreadId == null && selectedThreadId == null) {
             main.post { callback.onResult(null) }
             return
         }
@@ -237,12 +356,75 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         }
     }
 
+    /**
+     * Evaluates [expression] in the selected frame with the whole result (expandable; P8.2).
+     * zh-CN: 在所选帧中对 [expression] 求值, 给出完整结果 (可展开; P8.2).
+     */
+    fun evaluateValue(expression: String, context: EvaluateContext, callback: Callback<DebugEvaluation>) {
+        val frame = frameId
+        call(callback) { session -> session.evaluate(expression, frame, context) }
+    }
+
+    /** The threads of the target (P8.3). zh-CN: 目标的线程 (P8.3). */
+    fun threads(callback: Callback<List<DebugThreadInfo>>) = call(callback, stale = false) { it.threads() }
+
+    /** The frames of the stopped [threadId] (P8.3). zh-CN: 已停下的 [threadId] 的帧 (P8.3). */
+    fun frames(threadId: Int, callback: Callback<DebugStackPage>) = call(callback) { it.stackFrames(threadId) }
+
+    /** The scopes of [frameId] (P8.2). zh-CN: [frameId] 的作用域 (P8.2). */
+    fun scopes(frameId: Int, callback: Callback<List<DebugScopeInfo>>) = call(callback) { it.scopes(frameId) }
+
+    /** The children [load] asks for (P8.2). zh-CN: [load] 所要的子项 (P8.2). */
+    fun variables(load: DebugTreeLoad, callback: Callback<List<DebugVariable>>) =
+        call(callback) { it.variables(load.reference, load.filter, load.start, load.count) }
+
+    /** Sets [name] of [reference] to the value of the expression [value] (P8.2). zh-CN: 把 [reference] 的 [name] 设为表达式 [value] 的值 (P8.2). */
+    fun setVariable(reference: Int, name: String, value: String, callback: Callback<DebugVariable>) =
+        call(callback) { it.setVariable(reference, name, value) }
+
+    /**
+     * The text of [source] as the core has it (P8.3, a frame of another file); null on failure.
+     * zh-CN: 调试核心所持有的 [source] 文本 (P8.3, 其他文件的帧); 失败时为 null.
+     */
+    fun sourceText(source: String, callback: Callback<String>) = call(callback, stale = false) { shownText(it.sourceContent(source).content) }
+
+    /** The editor now shows [source]. zh-CN: 编辑器现在显示 [source]. */
+    fun showing(source: String) {
+        currentSource = source
+    }
+
+    // Runs [block] with the session on the worker and gives its result on the main thread; with [stale], a result asked for
+    // before the latest stop or continue is dropped.
+    // zh-CN: 在工作线程上以会话运行 [block], 并在主线程上给出结果; [stale] 时, 在最近一次停顿或继续之前请求的结果被丢弃.
+    private fun <T> call(callback: Callback<T>, stale: Boolean = true, block: (DebugSession) -> T) {
+        val session = session
+        if (session == null) {
+            main.post { callback.onResult(null, DETACHED) }
+            return
+        }
+        val asked = generation.get()
+        submit {
+            val (value, error) = try {
+                block(session) to null
+            } catch (e: DebugException) {
+                null to (e.message ?: e.error.code)
+            } catch (e: RuntimeException) {
+                null to (e.message ?: e.javaClass.simpleName)
+            }
+            main.post {
+                if (!stale || asked == generation.get()) callback.onResult(value, error)
+            }
+        }
+    }
+
     /** Ends the session (the script goes on without a debugger) and the lease. zh-CN: 结束会话 (脚本不带调试器继续运行) 与租约. */
     fun detach() {
         val session = session
         this.session = null
         stoppedThreadId = null
+        selectedThreadId = null
         frameId = null
+        generation.incrementAndGet()
         if (session != null) {
             try {
                 if (session.isActive) session.detach()
@@ -266,7 +448,9 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
             // after the code of the UI thread returns.
             // zh-CN: 调试核心让界面线程的停下立即继续 (keepUiThreadRunning, Q111 B): 只做告知, 在界面线程的代码返回后于主线程上告知.
             is DebugEvent.Stopped -> if (event.uiThread) uiThreadContinued(event) else {
+                generation.incrementAndGet()
                 stoppedThreadId = event.threadId
+                selectedThreadId = event.threadId
                 frameId = null
                 submit { showStop(event) }
             }
@@ -276,45 +460,82 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
             // 不涉及本调试器显示的线程.
             is DebugEvent.Continued -> if (event.reason != ContinueReason.REQUEST) submit {
                 if (stoppedThreadId == event.threadId || event.allThreadsContinued) {
+                    generation.incrementAndGet()
                     stoppedThreadId = null
+                    selectedThreadId = null
                     frameId = null
                     main.post { listener.onContinued() }
                 }
             }
             is DebugEvent.TargetExited -> submit {
+                generation.incrementAndGet()
                 stoppedThreadId = null
+                selectedThreadId = null
                 frameId = null
-                main.post { listener.onContinued() }
+                main.post {
+                    listener.onContinued()
+                    listener.onTargetExited()
+                }
+            }
+            is DebugEvent.ThreadStarted, is DebugEvent.ThreadExited -> threadsChanged()
+            is DebugEvent.BreakpointChanged -> breakpointChanged(event.breakpoint)
+            // The text of a log point goes where `console.log` goes (the log page), the line as written (P8.4).
+            // zh-CN: 日志点的文本去往 `console.log` 所去之处 (日志页), 原样一行 (P8.4).
+            is DebugEvent.Output -> if (event.category == OutputCategory.LOGPOINT) {
+                try {
+                    AutoJs.instance.globalConsole.println(Log.DEBUG, event.text)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "log point: ${e.javaClass.simpleName}")
+                }
             }
             else -> Unit
         }
     }
 
+    private fun threadsChanged() {
+        if (!threadsChangePending.compareAndSet(false, true)) return
+        main.postDelayed({
+            threadsChangePending.set(false)
+            listener.onThreadsChanged()
+        }, THREADS_CHANGE_DELAY_MS)
+    }
+
+    private fun breakpointChanged(info: BreakpointInfo) {
+        val key = info.sourceName
+        val list = infos[key] ?: return
+        val at = list.indexOfFirst { it.id == info.id }
+        if (at < 0) return
+        infos[key] = list.toMutableList().also { it[at] = info }
+        main.post { listener.onBreakpointsVerified(key) }
+    }
+
     private fun uiThreadContinued(event: DebugEvent.Stopped) {
         val message = event.exception?.description?.takeIf { event.reason == StopReason.EXCEPTION }
-        if (uiThreadStop.getAndSet(Stop(event.sourceName, event.line, null, message)) != null) return
+        if (uiThreadStop.getAndSet(Stop(event.sourceName, event.line, null, message, event.threadId, event.reason)) != null) return
         main.post { uiThreadStop.getAndSet(null)?.let(listener::onUiThreadContinued) }
     }
 
     private fun showStop(event: DebugEvent.Stopped) {
         val session = session ?: return
         if (stoppedThreadId != event.threadId) return
-        frameId = try {
+        val asked = generation.get()
+        val top = try {
             session.stackFrames(event.threadId, 0, 1).frames.firstOrNull()?.id
         } catch (e: Exception) {
             null
         }
+        if (asked == generation.get()) frameId = top
         val source = event.sourceName
         val text = if (source == currentSource) null else try {
-            session.sourceContent(source).content
+            shownText(session.sourceContent(source).content)
         } catch (e: Exception) {
             Log.w(TAG, "source content: ${e.javaClass.simpleName}")
             null
         }
         if (text != null) currentSource = source
         val message = event.exception?.description?.takeIf { event.reason == StopReason.EXCEPTION }
-        val stop = Stop(source, event.line, text, message)
-        main.post { listener.onStopped(stop) }
+        val stop = Stop(source, event.line, text, message, event.threadId, event.reason, event.conditionError, top ?: 0)
+        main.post { if (asked == generation.get()) listener.onStopped(stop) }
     }
 
     private fun submit(task: () -> Unit) {
@@ -334,6 +555,23 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
     companion object {
 
         private const val TAG = "EditorDebugger"
+
+        /**
+         * The text the editor shows for [content] of a source: a module that `require` ran, without the function wrapper of
+         * [ScriptRequire] (the wrapper shares the first line, so the line numbers stay those of the file).
+         * zh-CN: 编辑器为源的 [content] 显示的文本: 经 `require` 运行的模块去掉 [ScriptRequire] 的函数包装 (包装与第一行同行, 行号仍与文件一致).
+         */
+        internal fun shownText(content: String): String {
+            val head = ScriptRequire.WRAPPER_HEAD
+            val tail = ScriptRequire.WRAPPER_TAIL
+            return if (content.length >= head.length + tail.length && content.startsWith(head) && content.endsWith(tail)) {
+                content.substring(head.length, content.length - tail.length)
+            } else content
+        }
+
+        private const val DETACHED = "detached"
+
+        private const val THREADS_CHANGE_DELAY_MS = 150L
 
         /** The label of this frontend, the controller of its targets. zh-CN: 本前端的标签, 即其目标的控制方. */
         const val LABEL = "editor"

@@ -106,6 +106,19 @@ interface ScriptEditorEngine {
     fun removeAllBreakpoints()
     fun setBreakpointChangeListener(listener: EditorBreakpointChangeListener?)
 
+    /**
+     * Shows or takes away the mark of a breakpoint at [line] (0-based) of the gutter, telling the breakpoint change listener
+     * as a tap would (3-Probe Debugger ROADMAP P8.4).
+     * zh-CN: 在行号栏第 [line] 行 (从 0 开始) 显示或撤下断点标记, 与点击一样告知断点变化监听器 (3-Probe Debugger ROADMAP P8.4).
+     */
+    fun setBreakpoint(line: Int, enabled: Boolean)
+
+    /**
+     * Listens to long presses on the line numbers of the gutter (P8.4); an engine that cannot tell them ignores the listener.
+     * zh-CN: 监听行号栏行号上的长按 (P8.4); 无法得知长按的引擎忽略该监听器.
+     */
+    fun setGutterLongPressListener(listener: EditorGutterLongPressListener?) = Unit
+
     fun setTheme(theme: Theme)
     fun setTextSizeSp(size: Float)
     fun getTextSizeSp(): Float

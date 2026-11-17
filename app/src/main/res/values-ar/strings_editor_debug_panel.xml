@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">إضافة نقطة توقف</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">إضافة نقطة توقف شرطية...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">إضافة نقطة تسجيل...</string>
+    <string name="text_editor_breakpoint_condition">الشرط</string>
+    <string name="text_editor_breakpoint_condition_hint">يتوقف فقط عندما يكون هذا التعبير صحيحا, مثل i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">الشرط: ⁨%1$s⁩</string>
+    <string name="text_editor_breakpoint_disable">تعطيل</string>
+    <string name="text_editor_breakpoint_disabled">معطلة</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">تحرير...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">تحرير نقطة التوقف...</string>
+    <string name="text_editor_breakpoint_enable">تفعيل</string>
+    <string name="text_editor_breakpoint_enabled">مفعلة</string>
+    <string name="text_editor_breakpoint_hit_condition">عدد مرات الإصابة</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">استخدم N أو &gt;= N أو &gt; N أو == N أو &lt; N أو &lt;= N أو % N, حيث N عدد صحيح</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">مثل &gt;= 5 (من المرة 5 فصاعدا) أو % 10 (كل 10 مرات)</string>
+    <string name="text_editor_breakpoint_hit_value">عدد مرات الإصابة: ⁨%1$s⁩</string>
+    <string name="text_editor_breakpoint_invalid_condition">شرط غير صالح: ⁨%1$s⁩</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">عدد مرات إصابة غير صالح</string>
+    <string name="text_editor_breakpoint_invalid_log_message">رسالة تسجيل غير صالحة: ⁨%1$s⁩</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">نقطة توقف</string>
+    <string name="text_editor_breakpoint_kind_logpoint">نقطة تسجيل</string>
+    <string name="text_editor_breakpoint_line">السطر %1$d</string>
+    <string name="text_editor_breakpoint_log_message">رسالة التسجيل</string>
+    <string name="text_editor_breakpoint_log_message_empty">أدخل الرسالة المراد تسجيلها</string>
+    <string name="text_editor_breakpoint_log_message_hint">مثل i = {i}. تكتب نقطة التسجيل في وحدة التحكم دون توقف</string>
+    <string name="text_editor_breakpoint_log_value">التسجيل: ⁨%1$s⁩</string>
+    <string name="text_editor_breakpoint_moved">يتوقف عند السطر %1$d</string>
+    <string name="text_editor_breakpoint_needs_file">يمكن ضبط نقاط التوقف في ملف على الجهاز فقط</string>
+    <string name="text_editor_breakpoint_no_code">لا يوجد رمز في هذا السطر أو بعده</string>
+    <string name="text_editor_breakpoint_not_set">غير مضبوط</string>
+    <string name="text_editor_breakpoint_pending">يتم التحقق عند تحميل الملف</string>
+    <string name="text_editor_breakpoint_remove">إزالة</string>
+    <string name="text_editor_breakpoint_title">⁨%1$s⁩, السطر %2$d</string>
+    <string name="text_editor_debug_panel_add_to_watch">إضافة إلى المراقبة</string>
+    <string name="text_editor_debug_panel_add_watch">إضافة تعبير للمراقبة</string>
+    <string name="text_editor_debug_panel_collapse">طي لوحة التصحيح</string>
+    <string name="text_editor_debug_panel_condition_error">فشل تقييم شرط نقطة التوقف, لذا تم التوقف كإصابة: ⁨%1$s⁩</string>
+    <string name="text_editor_debug_panel_copy_expression">نسخ التعبير</string>
+    <string name="text_editor_debug_panel_edit_watch">تحرير تعبير المراقبة</string>
+    <string name="text_editor_debug_panel_ended">انتهى التصحيح</string>
+    <string name="text_editor_debug_panel_expand">توسيع لوحة التصحيح</string>
+    <string name="text_editor_debug_panel_load_more">تحميل المزيد</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">جار التحميل...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">لا توجد نقاط توقف. انقر على رقم السطر لإضافة واحدة. لنقطة توقف شرطية أو نقطة تسجيل استخدم \"تحرير نقطة التوقف...\" في قائمة التصحيح</string>
+    <string name="text_editor_debug_panel_no_threads">لا توجد مؤشرات ترابط</string>
+    <string name="text_editor_debug_panel_no_watches">لا توجد تعبيرات مراقبة بعد</string>
+    <string name="text_editor_debug_panel_not_paused">تظهر المتغيرات عندما يكون البرنامج النصي متوقفا مؤقتا</string>
+    <string name="text_editor_debug_panel_pause">إيقاف مؤقت</string>
+    <string name="text_editor_debug_panel_paused_at">متوقف مؤقتا عند ⁨%1$s⁩ السطر %2$d</string>
+    <string name="text_editor_debug_panel_remove_watch">إزالة تعبير المراقبة</string>
+    <string name="text_editor_debug_panel_running">قيد التشغيل</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">تغيير القيمة...</string>
+    <string name="text_editor_debug_panel_set_value_failed">تعذر تغيير القيمة: ⁨%1$s⁩</string>
+    <string name="text_editor_debug_panel_set_value_hint">تعبير JavaScript</string>
+    <string name="text_editor_debug_panel_set_value_of">تغيير ⁨%1$s⁩</string>
+    <string name="text_editor_debug_panel_showing_source">عرض ⁨%1$s⁩ للقراءة فقط</string>
+    <string name="text_editor_debug_panel_source_unavailable">مصدر ⁨%1$s⁩ غير متاح</string>
+    <string name="text_editor_debug_panel_stop_detail">مؤشر الترابط: ⁨%1$s⁩, السبب: ⁨%2$s⁩</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">نقاط التوقف</string>
+    <string name="text_editor_debug_panel_tab_call_stack">مكدس الاستدعاءات</string>
+    <string name="text_editor_debug_panel_tab_variables">المتغيرات</string>
+    <string name="text_editor_debug_panel_tab_watch">المراقبة</string>
+    <string name="text_editor_debug_reason_breakpoint">نقطة توقف</string>
+    <string name="text_editor_debug_reason_debugger_statement">عبارة debugger</string>
+    <string name="text_editor_debug_reason_entry">الدخول</string>
+    <string name="text_editor_debug_reason_exception">استثناء</string>
+    <string name="text_editor_debug_reason_pause">إيقاف مؤقت</string>
+    <string name="text_editor_debug_reason_step">خطوة</string>
+    <string name="text_editor_debug_scope_closure">إغلاق</string>
+    <string name="text_editor_debug_scope_global">عامة</string>
+    <string name="text_editor_debug_scope_locals">محلية</string>
+    <string name="text_editor_debug_thread_role_main">الرئيسي</string>
+    <string name="text_editor_debug_thread_role_other">آخر</string>
+    <string name="text_editor_debug_thread_role_ui">واجهة المستخدم</string>
+    <string name="text_editor_debug_thread_role_worker">عامل</string>
+    <string name="text_editor_debug_thread_state_blocked">محظور</string>
+    <string name="text_editor_debug_thread_state_paused">متوقف مؤقتا</string>
+    <string name="text_editor_debug_thread_state_running">قيد التشغيل</string>
+</resources>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A breakpoint of the breakpoint page of the debug panel (3-Probe Debugger ROADMAP P8.4): enabled, kind, line, details, edit and remove. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp">
+
+    <CheckBox
+        android:id="@+id/breakpoint_enabled"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/text_editor_breakpoint_enabled" />
+
+    <ImageView
+        android:id="@+id/breakpoint_kind"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_marginEnd="10dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_editor_breakpoint" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/breakpoint_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:textColor="@color/text_color_primary"
+            android:textSize="13sp"
+            tools:text="Line 12" />
+
+        <TextView
+            android:id="@+id/breakpoint_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/text_color_secondary"
+            android:textSize="12sp"
+            tools:text="Condition: i > 3" />
+
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/breakpoint_edit"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?selectableItemBackgroundBorderless"
+        android:contentDescription="@string/text_editor_breakpoint_edit"
+        android:padding="10dp"
+        android:src="@drawable/ic_edit_black_48dp"
+        app:tint="@color/day_night_alpha_70" />
+
+    <ImageView
+        android:id="@+id/breakpoint_remove"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?selectableItemBackgroundBorderless"
+        android:contentDescription="@string/text_editor_breakpoint_remove"
+        android:padding="10dp"
+        android:src="@drawable/ic_delete_black_48dp"
+        app:tint="@color/day_night_alpha_70" />
+
+</LinearLayout>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A row of the variable tree or the watch list of the debug panel (3-Probe Debugger ROADMAP P8.2); the start padding follows the depth. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="34dp"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="3dp">
+
+    <ImageView
+        android:id="@+id/tree_arrow"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginEnd="4dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_keyboard_arrow_right_black_48dp"
+        app:tint="@color/text_color_secondary" />
+
+    <TextView
+        android:id="@+id/tree_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="monospace"
+        android:maxWidth="200dp"
+        android:singleLine="true"
+        android:textColor="@color/editor_debug_name"
+        android:textSize="13sp"
+        tools:text="count" />
+
+    <TextView
+        android:id="@+id/tree_value"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="monospace"
+        android:singleLine="true"
+        android:textColor="@color/text_color_primary"
+        android:textSize="13sp"
+        tools:text="42" />
+
+</LinearLayout>

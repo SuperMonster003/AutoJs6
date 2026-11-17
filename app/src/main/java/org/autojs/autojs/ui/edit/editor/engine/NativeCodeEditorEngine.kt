@@ -349,6 +349,14 @@ class NativeCodeEditorEngine(
         codeEditor.removeAllBreakpoints()
     }
 
+    override fun setBreakpoint(line: Int, enabled: Boolean) {
+        codeEditor.setBreakpoint(line, enabled)
+    }
+
+    override fun setGutterLongPressListener(listener: EditorGutterLongPressListener?) {
+        codeEditor.setGutterLongPressListener(listener)
+    }
+
     override fun setBreakpointChangeListener(listener: EditorBreakpointChangeListener?) {
         breakpointChangeListener = listener?.let {
             object : CodeEditor.BreakpointChangeListener {

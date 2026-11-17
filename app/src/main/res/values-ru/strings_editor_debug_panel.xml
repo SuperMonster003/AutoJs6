@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="text_editor_breakpoint_add">Добавить точку останова</string>
+    <string name="text_editor_breakpoint_add_conditional" tools:ignore="TypographyEllipsis">Добавить условную точку останова...</string>
+    <string name="text_editor_breakpoint_add_logpoint" tools:ignore="TypographyEllipsis">Добавить точку логирования...</string>
+    <string name="text_editor_breakpoint_condition">Условие</string>
+    <string name="text_editor_breakpoint_condition_hint">Остановка, только если выражение истинно, например i &gt; 10</string>
+    <string name="text_editor_breakpoint_condition_value">Условие: %1$s</string>
+    <string name="text_editor_breakpoint_disable">Отключить</string>
+    <string name="text_editor_breakpoint_disabled">Отключена</string>
+    <string name="text_editor_breakpoint_edit" tools:ignore="TypographyEllipsis">Изменить...</string>
+    <string name="text_editor_breakpoint_edit_menu" tools:ignore="TypographyEllipsis">Изменить точку останова...</string>
+    <string name="text_editor_breakpoint_enable">Включить</string>
+    <string name="text_editor_breakpoint_enabled">Включена</string>
+    <string name="text_editor_breakpoint_hit_condition">Число срабатываний</string>
+    <string name="text_editor_breakpoint_hit_condition_error" formatted="false">Используйте N, &gt;= N, &gt; N, == N, &lt; N, &lt;= N или % N, где N - целое число</string>
+    <string name="text_editor_breakpoint_hit_condition_hint" formatted="false">например &gt;= 5 (с 5-го раза) или % 10 (каждый 10-й раз)</string>
+    <string name="text_editor_breakpoint_hit_value">Срабатывания: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_condition">Недопустимое условие: %1$s</string>
+    <string name="text_editor_breakpoint_invalid_hit_condition">Недопустимое число срабатываний</string>
+    <string name="text_editor_breakpoint_invalid_log_message">Недопустимое сообщение: %1$s</string>
+    <string name="text_editor_breakpoint_kind_breakpoint">Точка останова</string>
+    <string name="text_editor_breakpoint_kind_logpoint">Точка логирования</string>
+    <string name="text_editor_breakpoint_line">Строка %1$d</string>
+    <string name="text_editor_breakpoint_log_message">Сообщение</string>
+    <string name="text_editor_breakpoint_log_message_empty">Введите сообщение для вывода</string>
+    <string name="text_editor_breakpoint_log_message_hint">например i = {i}. Точка логирования пишет в консоль без остановки</string>
+    <string name="text_editor_breakpoint_log_value">Лог: %1$s</string>
+    <string name="text_editor_breakpoint_moved">Остановка на строке %1$d</string>
+    <string name="text_editor_breakpoint_needs_file">Точки останова можно ставить только в файле на устройстве</string>
+    <string name="text_editor_breakpoint_no_code">На этой строке и ниже нет кода</string>
+    <string name="text_editor_breakpoint_not_set">Не задано</string>
+    <string name="text_editor_breakpoint_pending">Проверяется при загрузке файла</string>
+    <string name="text_editor_breakpoint_remove">Удалить</string>
+    <string name="text_editor_breakpoint_title">%1$s, строка %2$d</string>
+    <string name="text_editor_debug_panel_add_to_watch">Добавить в наблюдение</string>
+    <string name="text_editor_debug_panel_add_watch">Добавить выражение для наблюдения</string>
+    <string name="text_editor_debug_panel_collapse">Свернуть панель отладки</string>
+    <string name="text_editor_debug_panel_condition_error">Ошибка в условии точки останова, остановка засчитана как срабатывание: %1$s</string>
+    <string name="text_editor_debug_panel_copy_expression">Копировать выражение</string>
+    <string name="text_editor_debug_panel_edit_watch">Изменить выражение наблюдения</string>
+    <string name="text_editor_debug_panel_ended">Отладка завершена</string>
+    <string name="text_editor_debug_panel_expand">Развернуть панель отладки</string>
+    <string name="text_editor_debug_panel_load_more">Загрузить ещё</string>
+    <string name="text_editor_debug_panel_loading" tools:ignore="TypographyEllipsis">Загрузка...</string>
+    <string name="text_editor_debug_panel_no_breakpoints" tools:ignore="TypographyEllipsis">Точек останова нет. Нажмите на номер строки, чтобы добавить. Для условной точки или точки логирования используйте \"Изменить точку останова...\" в меню отладки</string>
+    <string name="text_editor_debug_panel_no_threads">Нет потоков</string>
+    <string name="text_editor_debug_panel_no_watches">Выражений для наблюдения пока нет</string>
+    <string name="text_editor_debug_panel_not_paused">Переменные отображаются, когда скрипт приостановлен</string>
+    <string name="text_editor_debug_panel_pause">Приостановить</string>
+    <string name="text_editor_debug_panel_paused_at">Пауза: %1$s, строка %2$d</string>
+    <string name="text_editor_debug_panel_remove_watch">Удалить выражение наблюдения</string>
+    <string name="text_editor_debug_panel_running">Выполняется</string>
+    <string name="text_editor_debug_panel_set_value" tools:ignore="TypographyEllipsis">Изменить значение...</string>
+    <string name="text_editor_debug_panel_set_value_failed">Не удалось изменить значение: %1$s</string>
+    <string name="text_editor_debug_panel_set_value_hint">Выражение JavaScript</string>
+    <string name="text_editor_debug_panel_set_value_of">Изменить %1$s</string>
+    <string name="text_editor_debug_panel_showing_source">%1$s показан только для чтения</string>
+    <string name="text_editor_debug_panel_source_unavailable">Исходный код %1$s недоступен</string>
+    <string name="text_editor_debug_panel_stop_detail">Поток: %1$s, причина: %2$s</string>
+    <string name="text_editor_debug_panel_tab_breakpoints">Точки останова</string>
+    <string name="text_editor_debug_panel_tab_call_stack">Стек вызовов</string>
+    <string name="text_editor_debug_panel_tab_variables">Переменные</string>
+    <string name="text_editor_debug_panel_tab_watch">Наблюдение</string>
+    <string name="text_editor_debug_reason_breakpoint">точка останова</string>
+    <string name="text_editor_debug_reason_debugger_statement">оператор debugger</string>
+    <string name="text_editor_debug_reason_entry">вход</string>
+    <string name="text_editor_debug_reason_exception">исключение</string>
+    <string name="text_editor_debug_reason_pause">пауза</string>
+    <string name="text_editor_debug_reason_step">шаг</string>
+    <string name="text_editor_debug_scope_closure">Замыкание</string>
+    <string name="text_editor_debug_scope_global">Глобальные</string>
+    <string name="text_editor_debug_scope_locals">Локальные</string>
+    <string name="text_editor_debug_thread_role_main">основной</string>
+    <string name="text_editor_debug_thread_role_other">другой</string>
+    <string name="text_editor_debug_thread_role_ui">UI</string>
+    <string name="text_editor_debug_thread_role_worker">рабочий</string>
+    <string name="text_editor_debug_thread_state_blocked">Заблокирован</string>
+    <string name="text_editor_debug_thread_state_paused">Приостановлен</string>
+    <string name="text_editor_debug_thread_state_running">Выполняется</string>
+</resources>

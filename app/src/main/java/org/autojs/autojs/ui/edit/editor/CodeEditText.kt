@@ -122,6 +122,9 @@ class CodeEditText : AppCompatEditText {
 
     var breakpointChangeListener: BreakpointChangeListener? = null
 
+    /** Told with the 0-based line when a line number is long pressed (P8.4). zh-CN: 行号被长按时以从 0 开始的行号告知 (P8.4). */
+    var gutterLongPressListener: org.autojs.autojs.ui.edit.editor.engine.EditorGutterLongPressListener? = null
+
     var debuggingLine: Int
         get() = mDebuggingLine
         set(debuggingLine) {
@@ -922,6 +925,20 @@ class CodeEditText : AppCompatEditText {
 
     private var mTouchedLine = -1
     private var mTouchValid = true
+    private var mGutterLongPressed = false
+
+    // A long press on a line number opens the breakpoint menu instead of toggling the breakpoint (3-Probe Debugger P8.4).
+    // zh-CN: 长按行号打开断点菜单, 不再切换断点 (3-Probe Debugger P8.4).
+    private val mGutterLongPress = Runnable {
+        val line = mTouchedLine
+        val listener = gutterLongPressListener
+        if (line >= 0 && mTouchValid && listener != null) {
+            mGutterLongPressed = true
+            mTouchValid = false
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            listener.onGutterLongPress(line)
+        }
+    }
 
     // Whether the current gesture stopped being a tap (a long press, or a parent took the gesture over).
     // zh-CN: 当前手势是否已不再是点按 (发生了长按, 或父布局接管了手势).
@@ -971,6 +988,11 @@ class CodeEditText : AppCompatEditText {
             if (visualLine >= 0) {
                 mTouchedLine = getLogicalLineForVisualLine(visualLine)
                 mTouchValid = true
+                mGutterLongPressed = false
+                removeCallbacks(mGutterLongPress)
+                if (gutterLongPressListener != null) {
+                    postDelayed(mGutterLongPress, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+                }
                 return true
             }
         } else if (mTouchedLine >= 0) {
@@ -979,10 +1001,17 @@ class CodeEditText : AppCompatEditText {
             val currentLogicalLine = getLogicalLineForVisualLine(layout.getLineForVertical(event.y.toInt()))
             if (event.x >= paddingLeft || currentLogicalLine != mTouchedLine) {
                 mTouchValid = false
+                removeCallbacks(mGutterLongPress)
+            }
+            if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                removeCallbacks(mGutterLongPress)
+                mTouchedLine = -1
+                return true
             }
             if (event.action == MotionEvent.ACTION_UP) {
+                removeCallbacks(mGutterLongPress)
                 // 当触摸有效时, 对那一行设置断点或取消断点
-                if (mTouchValid) {
+                if (mTouchValid && !mGutterLongPressed) {
                     if (!removeBreakpoint(mTouchedLine)) {
                         addBreakpoint(mTouchedLine)
                     }
