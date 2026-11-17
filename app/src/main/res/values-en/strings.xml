@@ -7,7 +7,9 @@
     <string name="a11y_advanced_protection_explanation">Android 17 Advanced Protection can restrict accessibility services that are not accessibility tools, including this compatibility service. The global mode alone does not establish whether this service is blocked. Check the actual service state and Android accessibility settings. Granting secure settings access does not bypass system restrictions.</string>
     <string name="a11y_advanced_protection_off">Off</string>
     <string name="a11y_advanced_protection_on">On</string>
+    <string name="a11y_advanced_protection_status">Current status: %1$s</string>
     <string name="a11y_advanced_protection_title">Advanced Protection</string>
+    <string name="a11y_advanced_protection_title_android_17">Advanced Protection (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">Unavailable</string>
     <string name="apk_builder_build">Building</string>
     <string name="apk_builder_clean">Cleaning</string>
@@ -1108,6 +1110,7 @@
     <string name="summary_plugin_jump_to_launch_page">Open this plugin launch activity</string>
     <string name="summary_plugin_launcher_icon_hidden">Hide this plugin from the launcher</string>
     <string name="summary_plugin_launcher_icon_shown">Allow this plugin to appear in the launcher</string>
+    <string name="summary_plugin_launcher_icon_unavailable">This plugin has no launcher icon</string>
     <string name="summary_plugin_no_launch_page">No launch page for current plugin</string>
     <string name="summary_plugin_package_cache">Uses %1$s. Packages unused for 7 days are deleted automatically; at most 2 GiB is kept</string>
     <string name="summary_plugin_prefetch_updates">On an unmetered network, while neither the battery nor the storage is low, download new versions of installed plugins after the daily update check, so updating needs no waiting</string>
@@ -2224,7 +2227,6 @@
     <string name="text_hide">Hide</string>
     <string name="text_hide_button">Hide button</string>
     <string name="text_hide_node">Hide this node</string>
-    <string name="text_hide_plugin">Hide plugin</string>
     <string name="text_hide_same_frame_nodes">Hide same frame nodes</string>
     <string name="text_hint">Hint</string>
     <string name="text_hint_groups_without_color">Some enabled groups have no color and will be skipped</string>
@@ -3269,6 +3271,7 @@
     <string name="text_season_spring">Spring</string>
     <string name="text_season_summer">Summer</string>
     <string name="text_season_winter">Winter</string>
+    <string name="text_security">Security</string>
     <string name="text_seed_color">Seed</string>
     <string name="text_seed_current_theme_color">Current theme color %1$s</string>
     <string name="text_seed_favorite_color">Favorite %1$s</string>
@@ -3321,6 +3324,7 @@
     <string name="text_show_layout_hierarchy">View in layout hierarchy</string>
     <string name="text_show_less">Show less</string>
     <string name="text_show_more">Show more</string>
+    <string name="text_show_plugin">Show plugin</string>
     <string name="text_show_widget_information">Show widget information</string>
     <string name="text_sign">Sign</string>
     <string name="text_sign_completed">Sign completed</string>

@@ -17,6 +17,21 @@ internal object PluginLauncherIconPolicy {
         else -> current.mapValues { DEFAULT }
     }
 
+    /** What the "Show launcher icon" row of the plugin settings page shows (T51). */
+    enum class RowSummary { SHOWN, HIDDEN, NO_ENTRY }
+
+    data class Row(val enabled: Boolean, val checked: Boolean, val summary: RowSummary)
+
+    /**
+     * [hasEntry]: the plugin declares a launcher activity, disabled ones included (a hidden icon is still an entry).
+     * Without one the switch is off and unavailable; with one it follows the stored choice as before.
+     */
+    fun row(hasEntry: Boolean, shown: Boolean): Row = when {
+        !hasEntry -> Row(enabled = false, checked = false, summary = RowSummary.NO_ENTRY)
+        shown -> Row(enabled = true, checked = true, summary = RowSummary.SHOWN)
+        else -> Row(enabled = true, checked = false, summary = RowSummary.HIDDEN)
+    }
+
     fun appliesToNewInstall(installedAtStart: Boolean, installedBeforeAttempt: Boolean, succeeded: Boolean): Boolean =
         succeeded && !installedAtStart && !installedBeforeAttempt
 

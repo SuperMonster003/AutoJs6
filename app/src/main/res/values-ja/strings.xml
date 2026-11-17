@@ -11,7 +11,9 @@
     <string name="a11y_advanced_protection_explanation">Android 17 の高度な保護は, この互換サービスを含む支援ツール以外のユーザー補助サービスを制限する場合があります. 全体のモードだけではサービスがブロックされたか判断できません. 実際のサービス状態と Android のユーザー補助設定を確認してください. 安全な設定へのアクセス権限はシステム制限を回避しません.</string>
     <string name="a11y_advanced_protection_off">無効</string>
     <string name="a11y_advanced_protection_on">有効</string>
+    <string name="a11y_advanced_protection_status">現在の状態: %1$s</string>
     <string name="a11y_advanced_protection_title">高度な保護</string>
+    <string name="a11y_advanced_protection_title_android_17">高度な保護 (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">取得不可</string>
     <string name="apk_builder_build">建築</string>
     <string name="apk_builder_clean">洗浄</string>
@@ -1112,6 +1114,7 @@
     <string name="summary_plugin_jump_to_launch_page">このプラグインの起動 Activity を開きます</string>
     <string name="summary_plugin_launcher_icon_hidden">このプラグインをランチャーから非表示にする</string>
     <string name="summary_plugin_launcher_icon_shown">このプラグインをランチャーに表示する</string>
+    <string name="summary_plugin_launcher_icon_unavailable">このプラグインにはランチャーアイコンがありません</string>
     <string name="summary_plugin_no_launch_page">現在のプラグインには起動ページがありません</string>
     <string name="summary_plugin_package_cache">使用量 %1$s. 7 日間使われていないパッケージは自動で削除され, 合計は最大 2 GiB です</string>
     <string name="summary_plugin_prefetch_updates">従量制でないネットワークで, 電池と空き容量が少なくないときに, 毎日の更新確認に合わせてインストール済みプラグインの新しいバージョンをダウンロードします. 更新時にダウンロードを待つ必要がありません</string>
@@ -2228,7 +2231,6 @@
     <string name="text_hide">隠す</string>
     <string name="text_hide_button">隠しボタン</string>
     <string name="text_hide_node">このノードを隠す</string>
-    <string name="text_hide_plugin">プラグインを非表示</string>
     <string name="text_hide_same_frame_nodes">同じフレームのノードを隠す</string>
     <string name="text_hint">ヒント</string>
     <string name="text_hint_groups_without_color">有効なグループの一部に色がなく, スキップされます</string>
@@ -3273,6 +3275,7 @@
     <string name="text_season_spring">春</string>
     <string name="text_season_summer">夏</string>
     <string name="text_season_winter">冬</string>
+    <string name="text_security">セキュリティ</string>
     <string name="text_seed_color">シード</string>
     <string name="text_seed_current_theme_color">現在のテーマカラー %1$s</string>
     <string name="text_seed_favorite_color">お気に入り %1$s</string>
@@ -3325,6 +3328,7 @@
     <string name="text_show_layout_hierarchy">レイアウト階層内の表示</string>
     <string name="text_show_less">表示を減らす</string>
     <string name="text_show_more">もっと見る</string>
+    <string name="text_show_plugin">プラグインを表示</string>
     <string name="text_show_widget_information">ウィジェット情報を表示する</string>
     <string name="text_sign">署名</string>
     <string name="text_sign_completed">署名完了</string>

@@ -10,7 +10,9 @@
     <string name="a11y_advanced_protection_explanation">La protection avancée Android 17 peut restreindre les services qui ne sont pas des outils d\'accessibilité, y compris ce service de compatibilité. Le mode global ne suffit pas à établir si ce service est bloqué. Vérifiez son état réel et les paramètres d\'accessibilité Android. Le droit de modifier les paramètres sécurisés ne contourne pas les restrictions système.</string>
     <string name="a11y_advanced_protection_off">Désactivée</string>
     <string name="a11y_advanced_protection_on">Activée</string>
+    <string name="a11y_advanced_protection_status">État actuel: %1$s</string>
     <string name="a11y_advanced_protection_title">Protection avancée</string>
+    <string name="a11y_advanced_protection_title_android_17">Protection avancée (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">Indisponible</string>
     <string name="apk_builder_build">Construire</string>
     <string name="apk_builder_clean">Nettoyage</string>
@@ -1111,6 +1113,7 @@
     <string name="summary_plugin_jump_to_launch_page">Ouvrir l\'Activity de lancement de ce plugin</string>
     <string name="summary_plugin_launcher_icon_hidden">Masquer ce plugin dans le lanceur</string>
     <string name="summary_plugin_launcher_icon_shown">Autoriser ce plugin à apparaître dans le lanceur</string>
+    <string name="summary_plugin_launcher_icon_unavailable">Ce plugin n\'a pas d\'icône dans le lanceur</string>
     <string name="summary_plugin_no_launch_page">Le plugin actuel n\'a pas de page de lancement</string>
     <string name="summary_plugin_package_cache">%1$s utilisés. Les paquets inutilisés depuis 7 jours sont supprimés automatiquement; 2 Gio au maximum sont conservés</string>
     <string name="summary_plugin_prefetch_updates">Sur un réseau non limité, quand ni la batterie ni le stockage ne sont faibles, télécharger les nouvelles versions des plugins installés après la vérification quotidienne des mises à jour, pour mettre à jour sans attendre</string>
@@ -2227,7 +2230,6 @@
     <string name="text_hide">Cacher</string>
     <string name="text_hide_button">Bouton de cacher</string>
     <string name="text_hide_node">Masquer ce nœud</string>
-    <string name="text_hide_plugin">Masquer le plugin</string>
     <string name="text_hide_same_frame_nodes">Masquer le nœud du même cadre</string>
     <string name="text_hint">Astuce</string>
     <string name="text_hint_groups_without_color">Certains groupes activés n\'ont pas de couleur et seront ignorés</string>
@@ -3272,6 +3274,7 @@
     <string name="text_season_spring">Printemps</string>
     <string name="text_season_summer">Été</string>
     <string name="text_season_winter">Hiver</string>
+    <string name="text_security">Sécurité</string>
     <string name="text_seed_color">Départ</string>
     <string name="text_seed_current_theme_color">Couleur du thème actuelle %1$s</string>
     <string name="text_seed_favorite_color">Favori %1$s</string>
@@ -3324,6 +3327,7 @@
     <string name="text_show_layout_hierarchy">Afficher la hiérarchie de la disposition</string>
     <string name="text_show_less">Afficher moins</string>
     <string name="text_show_more">Afficher plus</string>
+    <string name="text_show_plugin">Afficher le plugin</string>
     <string name="text_show_widget_information">Afficher les informations du widget</string>
     <string name="text_sign">Signer</string>
     <string name="text_sign_completed">Signature terminée</string>

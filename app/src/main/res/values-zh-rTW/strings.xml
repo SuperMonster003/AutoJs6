@@ -7,7 +7,9 @@
     <string name="a11y_advanced_protection_explanation">Android 17 進階保護可能限制非輔助工具的無障礙服務, 包括此相容服務. 僅憑全域模式無法判斷此服務是否遭到封鎖. 請檢查實際服務狀態及 Android 無障礙設定. 授予安全設定權限不會繞過系統限制.</string>
     <string name="a11y_advanced_protection_off">已關閉</string>
     <string name="a11y_advanced_protection_on">已開啟</string>
+    <string name="a11y_advanced_protection_status">目前狀態: %1$s</string>
     <string name="a11y_advanced_protection_title">進階保護</string>
+    <string name="a11y_advanced_protection_title_android_17">進階保護 (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">無法讀取</string>
     <string name="apk_builder_build">構建中</string>
     <string name="apk_builder_clean">清理臨時檔案</string>
@@ -1108,6 +1110,7 @@
     <string name="summary_plugin_jump_to_launch_page">開啟此外掛的啟動 Activity</string>
     <string name="summary_plugin_launcher_icon_hidden">在啟動器中隱藏此插件</string>
     <string name="summary_plugin_launcher_icon_shown">允許此插件顯示在啟動器中</string>
+    <string name="summary_plugin_launcher_icon_unavailable">此外掛沒有啟動器圖示</string>
     <string name="summary_plugin_no_launch_page">當前外掛沒有啟動頁</string>
     <string name="summary_plugin_package_cache">已佔用 %1$s. 超過 7 天未使用的安裝包自動刪除, 總量最多 2 GiB</string>
     <string name="summary_plugin_prefetch_updates">在不計流量的網路上, 且電量與儲存空間都不低時, 隨每天的更新檢查下載已安裝外掛的新版本, 更新時無須等待下載</string>
@@ -2224,7 +2227,6 @@
     <string name="text_hide">隱藏</string>
     <string name="text_hide_button">隱藏按鈕</string>
     <string name="text_hide_node">隱藏此節點</string>
-    <string name="text_hide_plugin">隱藏外掛</string>
     <string name="text_hide_same_frame_nodes">隱藏同框節點</string>
     <string name="text_hint">提示</string>
     <string name="text_hint_groups_without_color">部分啟用的群組沒有顏色, 將被略過</string>
@@ -3269,6 +3271,7 @@
     <string name="text_season_spring">春</string>
     <string name="text_season_summer">夏</string>
     <string name="text_season_winter">冬</string>
+    <string name="text_security">安全</string>
     <string name="text_seed_color">種子色</string>
     <string name="text_seed_current_theme_color">目前主題色 %1$s</string>
     <string name="text_seed_favorite_color">收藏 %1$s</string>
@@ -3321,6 +3324,7 @@
     <string name="text_show_layout_hierarchy">在佈局層次中檢視</string>
     <string name="text_show_less">顯示更少</string>
     <string name="text_show_more">顯示更多</string>
+    <string name="text_show_plugin">顯示外掛</string>
     <string name="text_show_widget_information">顯示控制元件資訊</string>
     <string name="text_sign">簽名</string>
     <string name="text_sign_completed">簽名完成</string>

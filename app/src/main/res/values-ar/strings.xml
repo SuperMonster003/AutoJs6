@@ -12,7 +12,9 @@
     <string name="a11y_advanced_protection_explanation">قد تقيد الحماية المتقدمة في Android 17 خدمات تسهيل الاستخدام التي ليست أدوات مساعدة, بما فيها خدمة التوافق هذه. الوضع العام وحده لا يثبت حظر الخدمة. تحقق من حالة الخدمة الفعلية وإعدادات تسهيل الاستخدام في Android. منح إذن الإعدادات الآمنة لا يتجاوز قيود النظام.</string>
     <string name="a11y_advanced_protection_off">معطلة</string>
     <string name="a11y_advanced_protection_on">مفعلة</string>
+    <string name="a11y_advanced_protection_status">الحالة الحالية: %1$s</string>
     <string name="a11y_advanced_protection_title">الحماية المتقدمة</string>
+    <string name="a11y_advanced_protection_title_android_17">الحماية المتقدمة (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">غير متاح</string>
     <string name="apk_builder_build">مبنى</string>
     <string name="apk_builder_clean">تنظيف</string>
@@ -1113,6 +1115,7 @@
     <string name="summary_plugin_jump_to_launch_page">فتح Activity تشغيل هذه الإضافة</string>
     <string name="summary_plugin_launcher_icon_hidden">إخفاء هذه الإضافة من المشغل</string>
     <string name="summary_plugin_launcher_icon_shown">السماح بظهور هذه الإضافة في المشغل</string>
+    <string name="summary_plugin_launcher_icon_unavailable">لا تحتوي هذه الإضافة على أيقونة في المشغل</string>
     <string name="summary_plugin_no_launch_page">لا توجد صفحة تشغيل للإضافة الحالية</string>
     <string name="summary_plugin_package_cache">المساحة المستخدمة %1$s. تحذف الحزم غير المستخدمة لمدة 7 أيام تلقائيا, ويحتفظ بما لا يزيد عن 2 GiB</string>
     <string name="summary_plugin_prefetch_updates">على شبكة غير محدودة, وعندما لا تكون البطارية ولا مساحة التخزين منخفضة, نزل الإصدارات الجديدة من الإضافات المثبتة بعد التحقق اليومي من التحديثات, لتحديثها دون انتظار</string>
@@ -2229,7 +2232,6 @@
     <string name="text_hide">إخفاء</string>
     <string name="text_hide_button">زر الإخفاء</string>
     <string name="text_hide_node">إخفاء هذه العقدة</string>
-    <string name="text_hide_plugin">إخفاء المكون الإضافي</string>
     <string name="text_hide_same_frame_nodes">إخفاء العقدة ذات الإطار المماثل</string>
     <string name="text_hint">تلميح</string>
     <string name="text_hint_groups_without_color">بعض المجموعات المفعلة بلا لون وسيتم تخطيها</string>
@@ -3274,6 +3276,7 @@
     <string name="text_season_spring">الربيع</string>
     <string name="text_season_summer">الصيف</string>
     <string name="text_season_winter">الشتاء</string>
+    <string name="text_security">الأمان</string>
     <string name="text_seed_color">الأساسي</string>
     <string name="text_seed_current_theme_color">لون الموضوع الحالي %1$s</string>
     <string name="text_seed_favorite_color">مفضل %1$s</string>
@@ -3326,6 +3329,7 @@
     <string name="text_show_layout_hierarchy">عرض في التسلسل الهرمي للتخطيط</string>
     <string name="text_show_less">عرض أقل</string>
     <string name="text_show_more">عرض المزيد</string>
+    <string name="text_show_plugin">إظهار المكون الإضافي</string>
     <string name="text_show_widget_information">إظهار معلومات القطعة</string>
     <string name="text_sign">توقيع</string>
     <string name="text_sign_completed">اكتمل التوقيع</string>

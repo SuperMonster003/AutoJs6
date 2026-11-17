@@ -10,7 +10,9 @@
     <string name="a11y_advanced_protection_explanation">La protección avanzada de Android 17 puede restringir los servicios que no son herramientas de accesibilidad, incluido este servicio de compatibilidad. El modo global por sí solo no indica si el servicio está bloqueado. Comprueba su estado real y los ajustes de accesibilidad de Android. El permiso de ajustes seguros no elude las restricciones del sistema.</string>
     <string name="a11y_advanced_protection_off">Desactivada</string>
     <string name="a11y_advanced_protection_on">Activada</string>
+    <string name="a11y_advanced_protection_status">Estado actual: %1$s</string>
     <string name="a11y_advanced_protection_title">Protección avanzada</string>
+    <string name="a11y_advanced_protection_title_android_17">Protección avanzada (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">No disponible</string>
     <string name="apk_builder_build">Construir</string>
     <string name="apk_builder_clean">Limpieza</string>
@@ -1111,6 +1113,7 @@
     <string name="summary_plugin_jump_to_launch_page">Abrir la Activity de inicio de este plugin</string>
     <string name="summary_plugin_launcher_icon_hidden">Ocultar este plugin en el lanzador</string>
     <string name="summary_plugin_launcher_icon_shown">Permitir que este plugin aparezca en el lanzador</string>
+    <string name="summary_plugin_launcher_icon_unavailable">Este plugin no tiene icono en el lanzador</string>
     <string name="summary_plugin_no_launch_page">El plugin actual no tiene página de inicio</string>
     <string name="summary_plugin_package_cache">%1$s en uso. Los paquetes sin usar durante 7 días se eliminan automáticamente; se conservan 2 GiB como máximo</string>
     <string name="summary_plugin_prefetch_updates">En una red sin límite de datos, cuando ni la batería ni el almacenamiento están bajos, descargar las nuevas versiones de los plugins instalados tras la comprobación diaria de actualizaciones, para actualizar sin esperar</string>
@@ -2227,7 +2230,6 @@
     <string name="text_hide">Ocultar</string>
     <string name="text_hide_button">Botón de ocultar</string>
     <string name="text_hide_node">Ocultar este nodo</string>
-    <string name="text_hide_plugin">Ocultar plugin</string>
     <string name="text_hide_same_frame_nodes">Ocultar nodo del mismo marco</string>
     <string name="text_hint">Sugerencia</string>
     <string name="text_hint_groups_without_color">Algunos grupos activados no tienen color y se omitirán</string>
@@ -3272,6 +3274,7 @@
     <string name="text_season_spring">Primavera</string>
     <string name="text_season_summer">Verano</string>
     <string name="text_season_winter">Invierno</string>
+    <string name="text_security">Seguridad</string>
     <string name="text_seed_color">Base</string>
     <string name="text_seed_current_theme_color">Color del tema actual %1$s</string>
     <string name="text_seed_favorite_color">Favorito %1$s</string>
@@ -3324,6 +3327,7 @@
     <string name="text_show_layout_hierarchy">Vista en la jerarquía del diseño</string>
     <string name="text_show_less">Mostrar menos</string>
     <string name="text_show_more">Mostrar más</string>
+    <string name="text_show_plugin">Mostrar plugin</string>
     <string name="text_show_widget_information">Mostrar información del widget</string>
     <string name="text_sign">Firmar</string>
     <string name="text_sign_completed">Firma completada</string>

@@ -64,6 +64,10 @@ object PluginLauncherIconController {
 
     fun isShown(context: Context, packageName: String): Boolean = saved(context, packageName)?.show ?: true
 
+    /** Whether [packageName] declares any launcher activity, disabled ones included: false means it has no icon to show (T51). */
+    fun hasLauncherEntry(context: Context, packageName: String): Boolean =
+        runCatching { components(context, packageName, includeDisabled = true).isNotEmpty() }.getOrDefault(false)
+
     @Suppress("DEPRECATION")
     private fun components(context: Context, packageName: String, includeDisabled: Boolean): List<ComponentName> {
         val flags = if (includeDisabled) PackageManager.MATCH_DISABLED_COMPONENTS else 0

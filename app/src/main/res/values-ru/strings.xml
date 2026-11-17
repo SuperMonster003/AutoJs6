@@ -10,7 +10,9 @@
     <string name="a11y_advanced_protection_explanation">Расширенная защита Android 17 может ограничивать службы, не являющиеся средствами специальных возможностей, включая эту службу совместимости. Глобальный режим сам по себе не означает блокировку службы. Проверьте фактическое состояние службы и настройки специальных возможностей Android. Разрешение изменения защищенных настроек не обходит системные ограничения.</string>
     <string name="a11y_advanced_protection_off">Выключена</string>
     <string name="a11y_advanced_protection_on">Включена</string>
+    <string name="a11y_advanced_protection_status">Текущее состояние: %1$s</string>
     <string name="a11y_advanced_protection_title">Расширенная защита</string>
+    <string name="a11y_advanced_protection_title_android_17">Расширенная защита (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">Недоступно</string>
     <string name="apk_builder_build">Строительство</string>
     <string name="apk_builder_clean">Очистка</string>
@@ -1111,6 +1113,7 @@
     <string name="summary_plugin_jump_to_launch_page">Открыть Activity запуска этого плагина</string>
     <string name="summary_plugin_launcher_icon_hidden">Скрыть плагин из лаунчера</string>
     <string name="summary_plugin_launcher_icon_shown">Разрешить отображение плагина в лаунчере</string>
+    <string name="summary_plugin_launcher_icon_unavailable">У этого плагина нет значка в лаунчере</string>
     <string name="summary_plugin_no_launch_page">У текущего плагина нет страницы запуска</string>
     <string name="summary_plugin_package_cache">Занято %1$s. Пакеты, не использовавшиеся 7 дней, удаляются автоматически; хранится не более 2 ГиБ</string>
     <string name="summary_plugin_prefetch_updates">В безлимитной сети, когда ни заряд батареи, ни свободное место не на исходе, загружать новые версии установленных плагинов после ежедневной проверки обновлений, чтобы обновлять без ожидания</string>
@@ -2227,7 +2230,6 @@
     <string name="text_hide">Скрыть</string>
     <string name="text_hide_button">Кнопка скрытия</string>
     <string name="text_hide_node">Скрыть этот узел</string>
-    <string name="text_hide_plugin">Скрыть плагин</string>
     <string name="text_hide_same_frame_nodes">Скрыть узел того же фрейма</string>
     <string name="text_hint">Подсказка</string>
     <string name="text_hint_groups_without_color">У некоторых включённых групп нет цвета, они будут пропущены</string>
@@ -3272,6 +3274,7 @@
     <string name="text_season_spring">Весна</string>
     <string name="text_season_summer">Лето</string>
     <string name="text_season_winter">Зима</string>
+    <string name="text_security">Безопасность</string>
     <string name="text_seed_color">Исходный</string>
     <string name="text_seed_current_theme_color">Текущий цвет темы %1$s</string>
     <string name="text_seed_favorite_color">Избранное %1$s</string>
@@ -3324,6 +3327,7 @@
     <string name="text_show_layout_hierarchy">Вид в иерархии макета</string>
     <string name="text_show_less">Показать меньше</string>
     <string name="text_show_more">Показать больше</string>
+    <string name="text_show_plugin">Показывать плагин</string>
     <string name="text_show_widget_information">Показать информацию о виджете</string>
     <string name="text_sign">Подписать</string>
     <string name="text_sign_completed">Подпись завершена</string>

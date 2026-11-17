@@ -76,6 +76,8 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
 
     private var variantPreference: MaterialPreference? = null
 
+    private var launcherIconBusy = false
+
     /** Bun capability bridge grants (plugin ROADMAP M7); only shown for the package that hosts the Bun runtime service. */
     private var bunHostInfoGrantPreference: ThemeColorSwitchPreference? = null
     private var bunUiToastGrantPreference: ThemeColorSwitchPreference? = null
@@ -182,20 +184,19 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
             })
         }
 
-        if (packageName == "io.github.supermonster003.autojs6.plugin.three.adapt.a11y") {
-            preferenceScreen.addPreference(MaterialPreference(requireContext()).apply {
-                key = "accessibility_advanced_protection"
-                setTitle(R.string.a11y_advanced_protection_title)
-                summary = AdvancedProtectionNotice.summary(requireContext())
-                setOnPreferenceClickListener {
-                    MaterialDialog.Builder(requireContext())
-                        .title(R.string.a11y_advanced_protection_title)
-                        .content(AdvancedProtectionNotice.summary(requireContext()))
-                        .positiveText(android.R.string.ok)
-                        .showAdaptive()
-                    true
-                }
-            })
+        // "Security" holds only the Advanced Protection row of 3-Adapt A11y, from Android 17 on (T53); otherwise it is gone.
+        if (AdvancedProtectionNotice.appliesTo(packageName)) {
+            findPreference<MaterialPreference>(KEY_ADVANCED_PROTECTION)?.setOnPreferenceClickListener {
+                MaterialDialog.Builder(requireContext())
+                    .title(R.string.a11y_advanced_protection_title)
+                    .content(AdvancedProtectionNotice.details(requireContext()))
+                    .positiveText(R.string.dialog_button_dismiss)
+                    .positiveColorRes(R.color.dialog_button_default)
+                    .showAdaptive()
+                true
+            }
+        } else {
+            findPreference<PreferenceCategory>(KEY_CATEGORY_SECURITY)?.let(preferenceScreen::removePreference)
         }
 
         if (source == PluginIndexSource.OFFICIAL && !shouldShowVariantPriority()) {
@@ -226,8 +227,6 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
         refreshAllSummaries()
-        findPreference<MaterialPreference>("accessibility_advanced_protection")?.summary =
-            AdvancedProtectionNotice.summary(requireContext())
         refreshLocalNetworkPermission()
     }
 
@@ -324,14 +323,15 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         launcherIconPreference.setOnPreferenceChangeListener { _, value ->
             val context = requireContext().applicationContext
             val show = value as? Boolean ?: true
+            launcherIconBusy = true
             launcherIconPreference.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
                     val result = PluginLauncherIconController.setShown(context, packageName, show)
                     if (!result.success) ViewUtils.showToast(context, result.message.orEmpty(), true)
-                    if (isAdded) refreshAllSummaries()
                 } finally {
-                    if (isAdded) launcherIconPreference.isEnabled = true
+                    launcherIconBusy = false
+                    if (isAdded) refreshAllSummaries()
                 }
             }
             false
@@ -361,9 +361,10 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
             true
         }
 
+        // "Show plugin" (T52): on = not hidden; the store still keeps the hidden packages.
         visibilityPreference.setOnPreferenceChangeListener { _, newValue ->
-            val shouldHide = newValue as? Boolean ?: false
-            if (shouldHide) {
+            val shouldShow = newValue as? Boolean ?: true
+            if (!shouldShow) {
                 showHidePluginConfirmDialog()
                 return@setOnPreferenceChangeListener false
             }
@@ -680,12 +681,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         }
 
         refreshVisibilitySummary()
-
-        launcherIconPreference.isChecked = PluginLauncherIconController.isShown(context, packageName)
-        launcherIconPreference.setSummary(
-            if (launcherIconPreference.isChecked) R.string.summary_plugin_launcher_icon_shown
-            else R.string.summary_plugin_launcher_icon_hidden,
-        )
+        refreshLauncherIconRow(context)
 
         val globalAutoCheckEnabled = PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled()
         autoCheckPreference.isChecked = PluginUpdateCheckStore.isEnabled(packageName, defaultEnabled = true)
@@ -766,9 +762,30 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         refreshVariantSummary()
     }
 
+    /** T51: without a launcher entry the switch is off and unavailable, colored as such, with its own summary. */
+    private fun refreshLauncherIconRow(context: Context) {
+        val row = PluginLauncherIconPolicy.row(
+            hasEntry = PluginLauncherIconController.hasLauncherEntry(context, packageName),
+            shown = PluginLauncherIconController.isShown(context, packageName),
+        )
+        launcherIconPreference.isChecked = row.checked
+        // A change in progress (Root may ask and pause the page) keeps the switch unavailable until it ends.
+        launcherIconPreference.isEnabled = row.enabled && !launcherIconBusy
+        launcherIconPreference.setTitleColorVisualEnabledWith { row.enabled }
+        launcherIconPreference.setSummaryColorVisualEnabledWith { row.enabled }
+        launcherIconPreference.setButtonColorVisualEnabledWith { row.enabled }
+        launcherIconPreference.setSummary(
+            when (row.summary) {
+                PluginLauncherIconPolicy.RowSummary.SHOWN -> R.string.summary_plugin_launcher_icon_shown
+                PluginLauncherIconPolicy.RowSummary.HIDDEN -> R.string.summary_plugin_launcher_icon_hidden
+                PluginLauncherIconPolicy.RowSummary.NO_ENTRY -> R.string.summary_plugin_launcher_icon_unavailable
+            },
+        )
+    }
+
     private fun refreshVisibilitySummary() {
         val hidden = PluginVisibilityStore.isHidden(requireContext(), packageName)
-        visibilityPreference.isChecked = hidden
+        visibilityPreference.isChecked = !hidden
         visibilityPreference.summary = getString(
             if (hidden) R.string.summary_plugin_visibility_hidden else R.string.summary_plugin_visibility_shown,
         )
@@ -1287,6 +1304,14 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
     )
 
     companion object {
+        // Sections in the order of T50 (P15.1); the XMLs keep that order, the code only removes sections.
+        internal const val KEY_CATEGORY_LAUNCH = "category_launch"
+        internal const val KEY_CATEGORY_SHOW = "category_show"
+        internal const val KEY_CATEGORY_SECURITY = "category_security"
+        internal const val KEY_CATEGORY_UPDATES = "category_updates"
+        internal const val KEY_CATEGORY_ABOUT = "category_about"
+        internal const val KEY_ADVANCED_PROTECTION = "accessibility_advanced_protection"
+
         private const val KEY_PLUGIN_SETTINGS_PAGE = "plugin_settings_page"
         private const val KEY_PLUGIN_LAUNCH_PAGE = "plugin_launch_page"
         private const val KEY_PLUGIN_VISIBILITY = "plugin_visibility"

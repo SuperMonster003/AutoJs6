@@ -27,6 +27,31 @@ class PluginLauncherIconPolicyTest {
         assertEquals(emptyMap<String, Int>(), PluginLauncherIconPolicy.plan(false, emptyMap(), null, false))
     }
 
+    @Test fun aPluginWithoutLauncherEntryHasAnUnavailableSwitchThatIsOff() {
+        // No entry: off and unavailable whatever was stored (T51), with the "no launcher icon" summary.
+        for (shown in listOf(true, false)) {
+            val row = PluginLauncherIconPolicy.row(hasEntry = false, shown = shown)
+            assertFalse(row.enabled)
+            assertFalse(row.checked)
+            assertEquals(PluginLauncherIconPolicy.RowSummary.NO_ENTRY, row.summary)
+        }
+    }
+
+    @Test fun aPluginWithAShownLauncherEntryKeepsItsSwitch() {
+        assertEquals(
+            PluginLauncherIconPolicy.Row(enabled = true, checked = true, summary = PluginLauncherIconPolicy.RowSummary.SHOWN),
+            PluginLauncherIconPolicy.row(hasEntry = true, shown = true),
+        )
+    }
+
+    @Test fun aPluginWithAHiddenLauncherEntryStaysAvailableToShowItAgain() {
+        // A hidden icon is still an entry: the switch stays usable, only off.
+        assertEquals(
+            PluginLauncherIconPolicy.Row(enabled = true, checked = false, summary = PluginLauncherIconPolicy.RowSummary.HIDDEN),
+            PluginLauncherIconPolicy.row(hasEntry = true, shown = false),
+        )
+    }
+
     @Test fun aBatchNeverChangesExistingPluginsOrFailedInstallations() {
         for (atStart in listOf(false, true)) for (beforeAttempt in listOf(false, true)) for (success in listOf(false, true)) {
             assertEquals(success && !atStart && !beforeAttempt,

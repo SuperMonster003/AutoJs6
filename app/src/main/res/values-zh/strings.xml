@@ -6,7 +6,9 @@
     <string name="a11y_advanced_protection_explanation">Android 17 高级保护可能限制非辅助工具的无障碍服务, 包括此兼容服务. 仅凭全局模式不能判断此服务是否被阻止. 请检查实际服务状态和 Android 无障碍设置. 授予安全设置权限不会绕过系统限制.</string>
     <string name="a11y_advanced_protection_off">已关闭</string>
     <string name="a11y_advanced_protection_on">已开启</string>
+    <string name="a11y_advanced_protection_status">当前状态: %1$s</string>
     <string name="a11y_advanced_protection_title">高级保护</string>
+    <string name="a11y_advanced_protection_title_android_17">高级保护 (Android 17+)</string>
     <string name="a11y_advanced_protection_unknown">无法读取</string>
     <string name="apk_builder_build">构建中</string>
     <string name="apk_builder_clean">清理临时文件</string>
@@ -1107,6 +1109,7 @@
     <string name="summary_plugin_jump_to_launch_page">打开此插件的启动 Activity</string>
     <string name="summary_plugin_launcher_icon_hidden">在启动器中隐藏此插件</string>
     <string name="summary_plugin_launcher_icon_shown">允许此插件显示在启动器中</string>
+    <string name="summary_plugin_launcher_icon_unavailable">此插件没有启动器图标</string>
     <string name="summary_plugin_no_launch_page">当前插件没有启动页</string>
     <string name="summary_plugin_package_cache">已占用 %1$s. 超过 7 天未用的安装包自动删除, 总量最多 2 GiB</string>
     <string name="summary_plugin_prefetch_updates">在不计流量的网络上, 且电量与存储空间都不低时, 随每天的更新检查下载已安装插件的新版本, 更新时无需等待下载</string>
@@ -2224,7 +2227,6 @@
     <string name="text_hide">隐藏</string>
     <string name="text_hide_button">隐藏按钮</string>
     <string name="text_hide_node">隐藏此节点</string>
-    <string name="text_hide_plugin">隐藏插件</string>
     <string name="text_hide_same_frame_nodes">隐藏同框节点</string>
     <string name="text_hint">提示</string>
     <string name="text_hint_groups_without_color">部分启用的组没有颜色, 将被跳过</string>
@@ -3269,6 +3271,7 @@
     <string name="text_season_spring">春</string>
     <string name="text_season_summer">夏</string>
     <string name="text_season_winter">冬</string>
+    <string name="text_security">安全</string>
     <string name="text_seed_color">种子色</string>
     <string name="text_seed_current_theme_color">当前主题色 %1$s</string>
     <string name="text_seed_favorite_color">收藏 %1$s</string>
@@ -3321,6 +3324,7 @@
     <string name="text_show_layout_hierarchy">在布局层次中查看</string>
     <string name="text_show_less">显示更少</string>
     <string name="text_show_more">显示更多</string>
+    <string name="text_show_plugin">显示插件</string>
     <string name="text_show_widget_information">显示控件信息</string>
     <string name="text_sign">签名</string>
     <string name="text_sign_completed">签名完成</string>
