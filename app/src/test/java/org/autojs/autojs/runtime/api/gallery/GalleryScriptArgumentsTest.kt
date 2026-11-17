@@ -130,7 +130,9 @@ class GalleryScriptArgumentsTest {
         assertEquals(204_800L, target.targetBytes)
         assertEquals(9_000_000_000L, GalleryScriptArguments.convert(json("""{"targetBytes":9000000000}""")).options.targetBytes)
         refused { GalleryScriptArguments.convert(json("""{"format":"png","lossless":true}""")) }
-        refused { GalleryScriptArguments.convert(json("""{"format":"png","targetBytes":1000}""")) }
+        // A target size makes PNG output lossy (3-Maple Image 3.5.0 and later), so the host lets it through. zh-CN: 目标大小使 PNG 输出变为有损 (3-Maple Image 3.5.0 及以上), 因此宿主放行.
+        assertEquals(1000L, GalleryScriptArguments.convert(json("""{"format":"png","targetBytes":1000}""")).options.targetBytes)
+        assertEquals(GalleryContract.FORMAT_PNG, GalleryScriptArguments.convert(json("""{"format":"PNG","quality":60}""")).options.encode.format)
         refused { GalleryScriptArguments.convert(json("""{"format":"webp","lossless":true,"targetBytes":1000}""")) }
         refused { GalleryScriptArguments.convert(json("""{"quality":80,"targetBytes":1000}""")) }
         refused { GalleryScriptArguments.convert(json("""{"targetBytes":0}""")) }

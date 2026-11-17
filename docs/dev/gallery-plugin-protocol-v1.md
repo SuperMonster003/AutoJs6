@@ -119,7 +119,7 @@ oneway interface IGalleryCallback {
 `format` is one of `jpeg`, `png` and `webp`; absent, the output keeps the source format when the
 plugin can write it and is JPEG otherwise. `sizeMode` is one of `original` (default), `percent`
 (1 to 1000), `longEdge` (images already smaller are not enlarged) and `custom` (`width` and/or
-`height`, `keepAspectRatio` default true). `quality` is 1 to 100 (default 92). `keepLocation`
+`height`, `keepAspectRatio` default true). `quality` is 1 to 100 (default 92); given for PNG output it asks for lossy PNG (3-Maple Image 3.5.0 and later, ignored by earlier plugins), and without it PNG stays lossless. `keepLocation`
 only counts together with `keepExif`; both default to false, so outputs carry no location unless
 the script asks for it.
 
@@ -256,7 +256,7 @@ form that returns a Promise:
 - Arguments are checked before anything reaches the plugin (`GalleryScriptArguments`): unknown
   option keys, out-of-range values and URIs instead of paths fail with `INVALID_ARGUMENT`;
   `sizeMode` is inferred from `percent`, `longEdge` or `width` / `height` when absent;
-  `targetBytes` excludes `quality`, PNG and lossless WebP; `background` is an ARGB number or a
+  `targetBytes` excludes `quality` and lossless WebP (with PNG output it makes the PNG lossy and needs 3-Maple Image 3.5.0 or later; the host refused that combination before 6.8.1); `background` is an ARGB number or a
   `#RGB`, `#RRGGBB` or `#AARRGGBB` string. Paths resolve against the script's working directory.
 - The synchronous `pick`, `edit` and `convert` refuse to block the UI thread
   (`INVALID_ARGUMENT`); their `Async` forms work there.

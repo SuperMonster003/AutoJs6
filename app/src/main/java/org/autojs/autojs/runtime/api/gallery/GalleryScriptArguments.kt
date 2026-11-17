@@ -129,11 +129,11 @@ internal object GalleryScriptArguments {
 
     /**
      * `gallery.convert(path, options?)`: the options of [edit] plus the converter's: `lossless`
-     * (WebP), `targetBytes` (JPEG or lossy WebP, instead of `quality`), the size (`sizeMode`
+     * (WebP), `targetBytes` (lossy output: JPEG, lossy WebP or PNG; instead of `quality`), the size (`sizeMode`
      * `original`, `percent`, `longEdge` or `custom`, inferred from `percent`, `longEdge` or
      * `width` / `height` when absent) and `background` (the JPEG fill of transparent pixels, an ARGB
      * number or a `#RGB`, `#RRGGBB` or `#AARRGGBB` string).
-     * zh-CN: `gallery.convert(path, options?)`: [edit] 的选项加上转换器的选项: `lossless` (WebP), `targetBytes` (JPEG 或有损 WebP, 代替 `quality`),
+     * zh-CN: `gallery.convert(path, options?)`: [edit] 的选项加上转换器的选项: `lossless` (WebP), `targetBytes` (有损输出: JPEG, 有损 WebP 或 PNG; 代替 `quality`),
      * 尺寸 (`sizeMode` 为 `original`, `percent`, `longEdge` 或 `custom`, 省略时由 `percent`, `longEdge` 或 `width` / `height` 推断) 与 `background`
      * (JPEG 中透明像素的填充色, ARGB 数字或 `#RGB`, `#RRGGBB`, `#AARRGGBB` 字符串).
      */
@@ -148,7 +148,8 @@ internal object GalleryScriptArguments {
         val targetBytes = given.longOrNull("options", TARGET_BYTES)
         if (targetBytes != null) {
             if (targetBytes < 1) throw invalid("'options.targetBytes' must be a positive integer, got $targetBytes")
-            if (encode.format == GalleryContract.FORMAT_PNG || lossless) throw invalid("'options.targetBytes' applies to JPEG and lossy WebP output")
+            // PNG is allowed: a target size makes PNG output lossy (3-Maple Image 3.5.0 and later; earlier plugins refuse it themselves). zh-CN: 允许 PNG: 目标大小使 PNG 输出变为有损 (3-Maple Image 3.5.0 及以上; 更早的插件自行拒绝).
+            if (lossless) throw invalid("'options.targetBytes' does not apply to lossless WebP output")
             if (encode.quality != null) throw invalid("'options.targetBytes' chooses the quality itself; leave out 'options.quality'")
         }
         val percent = given.intOrNull("options", PERCENT)

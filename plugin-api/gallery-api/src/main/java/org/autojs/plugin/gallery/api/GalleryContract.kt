@@ -77,13 +77,19 @@ object GalleryContract {
     /** String: output format, one of the FORMAT_* names (absent: the source format when writable, else JPEG). */
     const val KEY_FORMAT = "format"
 
-    /** Int: quality of JPEG and lossy WebP output, 1 to 100 (default [DEFAULT_QUALITY]). */
+    /**
+     * Int: quality of lossy output, 1 to 100 (default [DEFAULT_QUALITY]). Given for PNG output it asks for lossy
+     * PNG (3-Maple Image 3.5.0 and later; earlier plugins ignore it); absent, PNG stays lossless.
+     */
     const val KEY_QUALITY = "quality"
 
     /** Boolean: lossless WebP (Android 11 and later). */
     const val KEY_LOSSLESS = "lossless"
 
-    /** Long: target file size in bytes for JPEG and lossy WebP; the quality is searched below it. */
+    /**
+     * Long: target file size in bytes for lossy output (JPEG, lossy WebP, and PNG with 3-Maple Image 3.5.0 and
+     * later); the quality is searched below it.
+     */
     const val KEY_TARGET_BYTES = "targetBytes"
 
     /** String: one of the SIZE_* names (conversion; default [SIZE_ORIGINAL]). */
