@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.gallery
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.platform.app.InstrumentationRegistry
@@ -10,6 +11,7 @@ import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.execution.ScriptExecution
 import org.autojs.autojs.execution.SimpleScriptExecutionListener
 import org.autojs.autojs.script.StringScriptSource
+import org.autojs.plugin.gallery.api.GalleryActions
 import org.autojs.plugin.gallery.api.GalleryErrorCodes
 import org.json.JSONObject
 import org.junit.After
@@ -20,9 +22,11 @@ import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.util.Random
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 
 /**
  * The `gallery` script API end to end (3-Maple Image roadmap M6, 10.4): scripts run through the production Rhino
@@ -116,6 +120,50 @@ class GalleryScriptApiTest {
         assertFalse("no staging file is left behind", root.list()!!.any { it.startsWith(".gallery-") })
     }
 
+    /**
+     * PNG output is lossless unless the script names a quality or a target size (3-Maple Image roadmap M7, 11.5);
+     * the plugin writes lossy PNG from 3.5.0, and the host lets `format: "png"` with `targetBytes` through from 6.8.1.
+     * zh-CN: PNG 输出默认无损, 脚本指定质量或目标大小时才有损 (3-Maple Image 路线图 M7, 11.5); 插件 3.5.0 起写出有损 PNG,
+     * 宿主 6.8.1 起放行 `format: "png"` 加 `targetBytes`.
+     */
+    @Test
+    fun scriptsCompressPngLossilyWithAQualityOrATargetSize() {
+        assumeTrue("No gallery plugin is installed", installed())
+        assumeTrue("Lossy PNG output needs 3-Maple Image 3.5.0 or later", pluginVersion() >= 3_005)
+        val source = photoLike("photo.png", 480, 360)
+
+        val result = runScript(
+            """
+            var result = {};
+            var plain = gallery.convert("photo.png", { output: "plain.png" });
+            var best = gallery.convert("photo.png", { output: "q100.png", quality: 100 });
+            var lossy = gallery.convert("photo.png", { output: "q50.png", quality: 50 });
+            var target = Math.floor((plain.size + lossy.size) / 2);
+            var sized = gallery.convert("photo.png", { output: "sized.png", format: "png", targetBytes: target });
+            result.mimeTypes = [plain.mimeType, best.mimeType, lossy.mimeType, sized.mimeType];
+            result.sizes = [plain.size, best.size, lossy.size, sized.size];
+            result.target = target;
+            files.write(MARKER, JSON.stringify(result));
+            """,
+            timeoutSeconds = 120,
+        )
+
+        assertEquals("""["image/png","image/png","image/png","image/png"]""", result.getJSONArray("mimeTypes").plain())
+        val sizes = result.getJSONArray("sizes").let { array -> List(array.length()) { array.getLong(it) } }
+        val (plain, best, lossy, sized) = sizes
+        val target = result.getLong("target")
+        assertEquals("quality 100 stays lossless", plain, best)
+        assertTrue("quality 50 is clearly smaller: $lossy of $plain bytes", lossy < plain * 8 / 10)
+        assertTrue("the target size is kept: $sized of $target bytes", sized <= target)
+        assertEquals("no quality: every pixel is kept", 0, largestDifference(source, "plain.png"))
+        assertEquals("quality 100: every pixel is kept", 0, largestDifference(source, "q100.png"))
+        // Quality 50 to 59 allows a channel to move by at most 4 levels. zh-CN: 质量 50 到 59 允许每个通道最多偏差 4 级.
+        val difference = largestDifference(source, "q50.png")
+        assertTrue("quality 50 changes pixels within its level: $difference", difference in 1..4)
+        // No quality allows more than 16 levels. zh-CN: 任何质量都不允许超过 16 级.
+        assertTrue(largestDifference(source, "sized.png") <= 16)
+    }
+
     @Test
     fun scriptsFollowAndCloseTheViewer() {
         assumeTrue("No gallery plugin is installed", installed())
@@ -204,6 +252,49 @@ class GalleryScriptApiTest {
         assertTrue(result.getString("message").isNotBlank())
         assertTrue(result.getBoolean("isGalleryError"))
         assertEquals(GalleryErrorCodes.PLUGIN_UNAVAILABLE, result.getString("asyncCode"))
+    }
+
+    /** Version of the installed gallery plugin as major * 1000 + minor, -1 when there is none or it cannot be read. */
+    private fun pluginVersion(): Int {
+        val packageManager = context.packageManager
+        val service = packageManager.queryIntentServices(Intent(GalleryActions.SERVICE_ACTION), 0).firstOrNull()?.serviceInfo ?: return -1
+        val name = runCatching { packageManager.getPackageInfo(service.packageName, 0).versionName }.getOrNull() ?: return -1
+        val parts = name.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: return -1 }
+        return parts[0] * 1000 + (parts.getOrNull(1) ?: 0)
+    }
+
+    /** An opaque gradient with noise, the kind of content lossy PNG is made for; returns its pixels. */
+    private fun photoLike(name: String, width: Int, height: Int): IntArray {
+        val random = Random(7)
+        fun channel(base: Int) = (base + random.nextInt(13) - 6).coerceIn(0, 255)
+        val pixels = IntArray(width * height) { index ->
+            val x = index % width
+            val y = index / width
+            (0xFF shl 24) or (channel(x * 255 / width) shl 16) or (channel(y * 255 / height) shl 8) or channel((x + y) * 255 / (width + height))
+        }
+        val bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+        File(root, name).outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        bitmap.recycle()
+        return pixels
+    }
+
+    /** The largest difference of any channel between [source] and the decoded image [name]. */
+    private fun largestDifference(source: IntArray, name: String): Int {
+        val bitmap = BitmapFactory.decodeFile(File(root, name).path) ?: throw AssertionError("$name does not decode")
+        try {
+            val decoded = IntArray(bitmap.width * bitmap.height)
+            assertEquals("$name keeps the size of the source", source.size, decoded.size)
+            bitmap.getPixels(decoded, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            var largest = 0
+            for (index in source.indices) {
+                for (shift in intArrayOf(24, 16, 8, 0)) {
+                    largest = maxOf(largest, abs((source[index] ushr shift and 0xFF) - (decoded[index] ushr shift and 0xFF)))
+                }
+            }
+            return largest
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     /** `JSONArray.toString` escapes `/`; the scripts wrote plain strings. */
