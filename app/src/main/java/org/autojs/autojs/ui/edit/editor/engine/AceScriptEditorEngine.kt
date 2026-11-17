@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.View
 import org.autojs.autojs.core.plugin.editor.AceEditorPluginHost
 import org.autojs.autojs.core.plugin.typescript.TypeScriptEditorProjectSnapshotProvider
@@ -21,6 +22,7 @@ import org.autojs.autojs6.BuildConfig
 import org.autojs.plugin.editor.api.EditorPluginBooleanCallback
 import org.autojs.plugin.editor.api.EditorPluginBreakpoint
 import org.autojs.plugin.editor.api.EditorPluginCallback
+import org.autojs.plugin.editor.api.EditorPluginContract
 import org.autojs.plugin.editor.api.EditorPluginCurrentDocumentCodeAction
 import org.autojs.plugin.editor.api.EditorPluginDiagnostics
 import org.autojs.plugin.editor.api.EditorPluginDefinitionTarget
@@ -63,6 +65,7 @@ class AceScriptEditorEngine private constructor(
     private val cursorCallbacks = LinkedHashSet<EditorCursorChangeListener>()
     private val textChangeCallbacks = LinkedHashSet<EditorTextChangeListener>()
     private var breakpointChangeListener: EditorBreakpointChangeListener? = null
+    private var gutterLongPressListener: EditorGutterLongPressListener? = null
     private var historyOperationListener: EditorHistoryOperationListener? = null
     private var suppressProgrammaticTextChange = false
     @Volatile
@@ -234,6 +237,16 @@ class AceScriptEditorEngine private constructor(
         override fun onBreakpointChanged(line: Int, enabled: Boolean, state: EditorPluginState) {
             cacheState(state)
             breakpointChangeListener?.onBreakpointChange(line, enabled)
+        }
+
+        // A long press on a line number of the Ace gutter (3-Probe Debugger P8.6): as the native editor does, the haptic
+        // feedback and the line (0-based) go to the listener, which opens the breakpoint menu.
+        // zh-CN: Ace 行号栏上的行号被长按 (3-Probe Debugger P8.6): 与原生编辑器一样给出触感反馈, 并把行号 (从 0 开始) 交给监听器打开断点菜单.
+        override fun onGutterLongPress(line: Int, state: EditorPluginState) {
+            cacheState(state)
+            val listener = gutterLongPressListener ?: return
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            listener.onGutterLongPress(line)
         }
 
         override fun onHistoryOperation(token: String, direction: EditorPluginHistoryDirection) {
@@ -542,6 +555,15 @@ class AceScriptEditorEngine private constructor(
         breakpointChangeListener = listener
     }
 
+    /**
+     * Ace editor plugins from 2.51.0 report long presses on line numbers to hosts that list the callback (see
+     * [AceEditorPluginMappings.hostCallbacks]); earlier plugins never do, their gutter keeps the menu entries only.
+     * zh-CN: Ace 编辑器插件 2.51.0 起向列出该回调的宿主上报行号长按 (见 [AceEditorPluginMappings.hostCallbacks]); 更早的插件不会上报, 只能用菜单入口.
+     */
+    override fun setGutterLongPressListener(listener: EditorGutterLongPressListener?) {
+        gutterLongPressListener = listener
+    }
+
     override fun setTheme(theme: Theme) {
         cachedThemeKey = theme.name
         session.setTheme(AceEditorPluginMappings.toPlugin(theme))
@@ -733,6 +755,9 @@ class AceScriptEditorEngine private constructor(
                     hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
                     storageDirectoryPath = File(applicationContext.noBackupFilesDir, "ace_fonts").absolutePath,
                     projectSnapshotProvider = TypeScriptEditorProjectSnapshotProvider,
+                    extras = Bundle().apply {
+                        putStringArrayList(EditorPluginContract.EXTRA_HOST_CALLBACKS, AceEditorPluginMappings.hostCallbacks())
+                    },
                 ),
                 callback = callbackRelay,
             )
@@ -791,6 +816,9 @@ class AceScriptEditorEngine private constructor(
         override fun onBreakpointChanged(line: Int, enabled: Boolean, state: EditorPluginState) =
             dispatch { it.onBreakpointChanged(line, enabled, state) }
 
+        override fun onGutterLongPress(line: Int, state: EditorPluginState) =
+            dispatch { it.onGutterLongPress(line, state) }
+
         override fun onHistoryOperation(token: String, direction: EditorPluginHistoryDirection) =
             dispatch { it.onHistoryOperation(token, direction) }
 
@@ -821,6 +849,14 @@ class AceScriptEditorEngine private constructor(
 }
 
 internal object AceEditorPluginMappings {
+
+    /**
+     * Optional callbacks of the editor API that this host handles, given to the plugin in
+     * `EditorPluginSessionConfig.extras` under [EditorPluginContract.EXTRA_HOST_CALLBACKS] (3-Probe Debugger P8.6).
+     * zh-CN: 本宿主处理的编辑器 API 可选回调, 经 `EditorPluginSessionConfig.extras` 的 [EditorPluginContract.EXTRA_HOST_CALLBACKS] 交给插件 (3-Probe Debugger P8.6).
+     */
+    fun hostCallbacks(): ArrayList<String> = arrayListOf(EditorPluginContract.HOST_CALLBACK_GUTTER_LONG_PRESS)
+
     fun toHost(selection: EditorPluginSelection): EditorSelection = EditorSelection(
         startOffset = selection.startOffset,
         endOffset = selection.endOffset,
