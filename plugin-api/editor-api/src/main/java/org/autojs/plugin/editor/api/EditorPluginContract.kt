@@ -35,4 +35,17 @@ object EditorPluginContract {
     const val CAPABILITY_THEMES = "themes"
     const val CAPABILITY_FONTS = "fonts"
     const val CAPABILITY_SETTINGS = "settings"
+
+    /** Plugin capability: the plugin reports gutter long presses through [EditorPluginCallback.onGutterLongPress]. */
+    const val CAPABILITY_GUTTER_LONG_PRESS = "gutterLongPress"
+
+    /**
+     * Key of [EditorPluginSessionConfig.extras]: an `ArrayList<String>` naming the optional callbacks that the host
+     * implements and handles. Such callbacks are added without a new [VERSION], because a plugin declaring a newer
+     * version is refused by every earlier host; a plugin calls one only when its name is listed here.
+     */
+    const val EXTRA_HOST_CALLBACKS = "org.autojs.plugin.editor.HOST_CALLBACKS"
+
+    /** [EXTRA_HOST_CALLBACKS] entry for [EditorPluginCallback.onGutterLongPress]. */
+    const val HOST_CALLBACK_GUTTER_LONG_PRESS = "gutterLongPress"
 }

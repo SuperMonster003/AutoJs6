@@ -18,6 +18,18 @@ interface EditorPluginCallback {
 
     fun onBreakpointChanged(line: Int, enabled: Boolean, state: EditorPluginState) = Unit
 
+    /**
+     * A line number of the gutter was long pressed; [line] is 0-based, as in [onBreakpointChanged]. The host opens its
+     * breakpoint menu for that line and gives the haptic feedback; the plugin does neither, and the touch no longer
+     * toggles the breakpoint.
+     *
+     * Added without a new [EditorPluginContract.VERSION], so that plugins calling it still load on earlier hosts, whose
+     * callback lacks this method (calling it there fails with [NoSuchMethodError]). A plugin calls it only when
+     * [EditorPluginSessionConfig.extras] lists [EditorPluginContract.HOST_CALLBACK_GUTTER_LONG_PRESS] under
+     * [EditorPluginContract.EXTRA_HOST_CALLBACKS].
+     */
+    fun onGutterLongPress(line: Int, state: EditorPluginState) = Unit
+
     fun onHistoryOperation(token: String, direction: EditorPluginHistoryDirection) = Unit
 
     fun onSelectionAction(action: EditorPluginSelectionAction) = Unit
