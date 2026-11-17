@@ -34,6 +34,12 @@ internal class TypeScriptCompilerException(
     message: String,
     val outcome: String? = null,
     cause: Throwable? = null,
+    /**
+     * The message the plugin itself gave for the error (`KEY_ERROR_MESSAGE`), already in the language of the device;
+     * null when AutoJs6 made the error up (no plugin to bind, a broken binding, a timeout).
+     * zh-CN: 插件自己为该错误给出的消息 (`KEY_ERROR_MESSAGE`), 已是设备语言; 错误由 AutoJs6 生成时为 null (没有可绑定的插件, 绑定中断, 超时).
+     */
+    val pluginMessage: String? = null,
 ) : Exception("$code: $message", cause)
 
 internal class TypeScriptCompilerPluginClient(
@@ -535,6 +541,7 @@ internal class TypeScriptCompilerPluginClient(
                         terminal.errorMessage
                             ?: "TypeScript compilation did not produce output.",
                         terminal.outcome,
+                        pluginMessage = terminal.errorMessage,
                     )
                 }
                 if (ready.projectSessionRevision != null) {
@@ -1097,11 +1104,12 @@ internal class TypeScriptCompilerPluginClient(
         )
         requireBundleString(ticket, TypeScriptCompilerContract.KEY_REQUEST_ID, requestId)
         if (!ticket.accepted()) {
+            val message = ticket.getString(TypeScriptCompilerContract.KEY_ERROR_MESSAGE)
             throw TypeScriptCompilerException(
                 ticket.getString(TypeScriptCompilerContract.KEY_ERROR_CODE)
                     ?: TypeScriptCompilerContract.ERROR_COMPILER_UNAVAILABLE,
-                ticket.getString(TypeScriptCompilerContract.KEY_ERROR_MESSAGE)
-                    ?: "The TypeScript compiler rejected the request.",
+                message ?: "The TypeScript compiler rejected the request.",
+                pluginMessage = message,
             )
         }
         require(
@@ -1165,10 +1173,11 @@ internal class TypeScriptCompilerPluginClient(
 
     private fun Bundle.throwCompilerErrorIfPresent() {
         val code = getString(TypeScriptCompilerContract.KEY_ERROR_CODE) ?: return
+        val message = getString(TypeScriptCompilerContract.KEY_ERROR_MESSAGE)
         throw TypeScriptCompilerException(
             code,
-            getString(TypeScriptCompilerContract.KEY_ERROR_MESSAGE)
-                ?: "The TypeScript compiler reported an error.",
+            message ?: "The TypeScript compiler reported an error.",
+            pluginMessage = message,
         )
     }
 

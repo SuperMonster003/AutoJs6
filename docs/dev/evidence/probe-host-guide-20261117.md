@@ -30,3 +30,21 @@
 | `probe-host-guide-63751f63-6641-20261117-stopped-settings.png` | "GO TO "SETTINGS"" 打开的 3-Probe Debugger 应用信息 |
 
 两台设备测前 pull 备份现装宿主 (6641, md5 c0af6dde / 91844af8), 测后装回并核对 md5 一致, 卸载本次安装的宿主测试包与 3-Probe Debugger debug 包, `/data/local/tmp` 无残留. 安装确认与平板的电池设置由维护者在设备上操作.
+
+## Q173 A: TypeScript Engine 拒绝编译时的控制台首行与 toast (AVD_API_24)
+
+3-Probe Debugger ROADMAP 附录 F Q173 A (维护者 2026-11-17 决定): TypeScript Engine 插件已安装并启用, 拒绝编译且给出原因时, 控制台首行与 toast 显示插件给的原因; 插件未安装或被禁用时仍用宿主原句 "TypeScript Compiler plugin is unavailable. Install or enable it in Plugin Center, then try again.". 错误码 `ERR_AUTOJS6_TYPESCRIPT_COMPILER_UNAVAILABLE` 留在 `Caused by:` 一行.
+
+- 宿主: 隔离克隆构建 (提交 de0f183cd 的代码), debug 6.8.1 (6641), x86. 插件: TypeScript Engine 0.7.1 release x86 (versionCode 127, `app/releases/0.7.1/`).
+- 设备: AVD_API_24 只读实例 (emulator-5622, `-read-only -no-snapshot -no-window`, 系统 WebView 为 com.android.chrome 69.0.3497.100, 英文), 用完即关.
+- 驱动: TypeScript Engine 仓库的 `tools/check-device-ts-scripts.py --expect-old-webview` (只读使用), 之后读 logcat 的 `GlobalConsole` 与 `ScriptEngineService` 行.
+- JVM: `TypeScriptCompilerUnavailableMessageTest` (4) 与 `org.autojs.autojs.core.plugin.typescript.*` 共 96 个用例, 0 失败 (1 个按设计跳过).
+
+| 情形 | 结论 | 控制台首行 (`GlobalConsole` 的 `/E:` 行) 与 toast |
+| --- | --- | --- |
+| 插件已安装并启用, 系统 WebView 69 | PASS | "TypeScript compilation needs Android System WebView 119 or later; the current one is 69.0.3497.100 (com.android.chrome). Update Android System WebView or Chrome, then try again."; toast 同句; 脚本不运行; `Caused by:` 行为 `ERR_AUTOJS6_TYPESCRIPT_COMPILER_UNAVAILABLE: <同句>` |
+| 卸载插件后再运行同一脚本 | PASS | 宿主原句 "TypeScript Compiler plugin is unavailable. Install or enable it in Plugin Center, then try again."; 同时弹出 "Plugin Required" 对话框 (未改) |
+
+| 文件 | 内容 |
+| --- | --- |
+| `probe-host-guide-avd24-6641-20261117-q173-toast.png` | 插件已安装并启用时的 toast: 插件给出的 WebView 119 原因 |
