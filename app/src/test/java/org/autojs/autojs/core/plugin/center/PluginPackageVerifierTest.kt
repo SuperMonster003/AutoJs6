@@ -2,6 +2,7 @@ package org.autojs.autojs.core.plugin.center
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -100,6 +101,51 @@ class PluginPackageVerifierTest {
         assertEquals(PluginPackageProblem.UnofficialSigner(pkg), check(archive(signers = theirs), expectation = required, installed = PluginInstalledFacts(30L, ours)))
         // The official set can be given. zh-CN: 官方证书集合可以传入.
         assertNull(PluginPackageVerifier.check(archive(signers = theirs), required, null, arm64, 33, officialSignerSha256 = theirs))
+    }
+
+    @Test fun anArchiveWithoutSigningInfoIsReadAgainWithGetSignatures() {
+        // Q65: Android 9 and 10 (API 28, 29) give no signingInfo for an archive; from API 28 on GET_SIGNATURES is read once more.
+        // zh-CN: Q65: Android 9 与 10 (API 28, 29) 读安装包时不给 signingInfo; API 28 起再用 GET_SIGNATURES 读一次.
+        var reads = 0
+        val legacy = { reads++; ours }
+        val levels = listOf(28, 29, 30, 31, 32, 33, 36)
+        for (sdk in levels) assertEquals("API $sdk", ours, PluginPackageVerifier.archiveSignerSha256(sdk, emptySet(), legacy))
+        assertEquals(levels.size, reads)
+    }
+
+    @Test fun signersOfTheFirstReadNeedNoSecondRead() {
+        val legacy = { fail("GET_SIGNATURES must not be read again"); emptySet<String>() }
+        assertEquals(theirs, PluginPackageVerifier.archiveSignerSha256(28, theirs, legacy))
+        assertEquals(theirs, PluginPackageVerifier.archiveSignerSha256(33, theirs, legacy))
+        // Below API 28 the first read already was GET_SIGNATURES. zh-CN: API 28 以下第一次读取已经是 GET_SIGNATURES.
+        assertEquals(theirs, PluginPackageVerifier.archiveSignerSha256(27, theirs, legacy))
+        assertEquals(emptySet<String>(), PluginPackageVerifier.archiveSignerSha256(24, emptySet(), legacy))
+    }
+
+    @Test fun signersOfTheFallbackRunTheChecksThatUsedToBeSkipped() {
+        // Q65: with the signer read by GET_SIGNATURES, the declared certificates and the installed package are compared again,
+        // and the official certificate of a companion pack passes.
+        // zh-CN: Q65: 用 GET_SIGNATURES 读出签名者后, 索引声明的证书与已安装的包重新参与比较, 伴生包的官方证书检查通过.
+        val fallback = PluginPackageVerifier.archiveSignerSha256(28, emptySet()) { theirs }
+        val declared = PluginPackageExpectation(pkg, 20L, 1_000L, signerSha256 = ours)
+        assertEquals(PluginPackageProblem.UndeclaredSigner(pkg), check(archive(signers = fallback), expectation = declared))
+        assertEquals(PluginPackageProblem.SignatureMismatch(pkg), check(archive(signers = fallback), installed = PluginInstalledFacts(19L, ours)))
+        assertNull(check(archive(signers = fallback), expectation = declared.copy(signerSha256 = theirs), installed = PluginInstalledFacts(19L, theirs)))
+        val official = PluginTrustManager.OFFICIAL_SHA_256
+        val companion = PluginPackageExpectation(pkg, 20L, 1_000L, signerSha256 = official, requireOfficialSigner = true)
+        assertNull(check(archive(signers = PluginPackageVerifier.archiveSignerSha256(28, emptySet()) { official }), expectation = companion))
+        assertEquals(PluginPackageProblem.UndeclaredSigner(pkg), check(archive(signers = fallback), expectation = companion))
+    }
+
+    @Test fun signersUnreadableEitherWayKeepTheirMeaning() {
+        // Q65 does not loosen anything: the checks that skip unknown signers still skip, the official one still refuses.
+        // zh-CN: Q65 不放宽检查: 对未知签名跳过的检查仍然跳过, 官方证书检查仍然拒绝.
+        val none = PluginPackageVerifier.archiveSignerSha256(28, emptySet()) { emptySet() }
+        assertEquals(emptySet<String>(), none)
+        val declared = PluginPackageExpectation(pkg, 20L, 1_000L, signerSha256 = ours)
+        assertNull(check(archive(signers = none), expectation = declared))
+        assertNull(check(archive(signers = none), installed = PluginInstalledFacts(19L, theirs)))
+        assertEquals(PluginPackageProblem.UnofficialSigner(pkg), check(archive(signers = none), expectation = declared.copy(requireOfficialSigner = true)))
     }
 
     @Test fun deviceLimitsComeLast() {

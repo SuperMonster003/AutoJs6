@@ -1,5 +1,7 @@
 package org.autojs.autojs.network.update
 
+import org.autojs.autojs.core.plugin.center.PluginArchiveFacts
+
 /**
  * What a downloaded update package says about itself. [packageName] is null when the system cannot parse the file;
  * [signerSha256] holds the SHA-256 of its signing certificates, rotation history included.
@@ -10,7 +12,19 @@ data class AppUpdateArchive(
     val packageName: String?,
     val versionCode: Long?,
     val signerSha256: Set<String>,
-)
+) {
+    companion object {
+
+        /**
+         * What the plugin check read from the package ([org.autojs.autojs.core.plugin.center.PluginPackageVerifier.readArchive]): one reader,
+         * with the `GET_SIGNATURES` fallback for Android 9 and 10 archives (Q65). Empty signers stay empty and fail [AppUpdatePackageCheck].
+         * zh-CN: 插件检查从安装包读到的信息 ([org.autojs.autojs.core.plugin.center.PluginPackageVerifier.readArchive]): 只有一处读取, 含 Android 9 与 10 安装包的
+         * `GET_SIGNATURES` 回退 (Q65). 签名者为空时仍为空, [AppUpdatePackageCheck] 不通过.
+         */
+        @JvmStatic
+        fun of(facts: PluginArchiveFacts) = AppUpdateArchive(facts.packageName, facts.versionCode, facts.signerSha256)
+    }
+}
 
 /**
  * Why a downloaded update package must not be installed (red line 13, T21).

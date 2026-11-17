@@ -1,7 +1,6 @@
 package org.autojs.autojs.network.update
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -18,7 +17,6 @@ import org.autojs.autojs.core.plugin.installer.PackageInstallRouter
 import org.autojs.plugin.downloadkit.DownloadFetcher
 import org.autojs.plugin.downloadkit.DownloadStore
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * The process-level app update download (plugin-center P11, D20, D21, T20 - T23): the [AppUpdateDownloader] on its own root
@@ -112,21 +110,12 @@ object AppUpdates {
 
         override fun installedSignerSha256(): Set<String> = PluginPackageVerifier.readInstalled(app, app.packageName)?.signerSha256.orEmpty()
 
-        override fun readArchive(file: File): AppUpdateArchive =
-            PluginPackageVerifier.readArchive(app, file).let { AppUpdateArchive(it.packageName, it.versionCode, it.signerSha256.ifEmpty { archiveSignatures(file) }) }
-
         /**
-         * Android 9 gives no `signingInfo` for an archive read with `GET_SIGNING_CERTIFICATES` (seen on an API 28 AVD with the host's
-         * own package), while `GET_SIGNATURES` still names the signer; without this fallback every update would fail the signer
-         * check there (T36).
-         * zh-CN: Android 9 用 `GET_SIGNING_CERTIFICATES` 读安装包时没有 `signingInfo` (在 API 28 AVD 上用宿主自己的安装包验证), 而 `GET_SIGNATURES`
-         * 仍能读出签名者; 没有这个回退时, 那里的每次更新都会在证书检查上失败 (T36).
+         * The reader of the plugin check, whose `GET_SIGNATURES` fallback for Android 9 and 10 archives (T36, moved there by Q65) the update
+         * relies on: without it every update would fail the signer check there.
+         * zh-CN: 使用插件检查的读取方法, 应用更新依赖其中针对 Android 9 与 10 安装包的 `GET_SIGNATURES` 回退 (T36, 由 Q65 移到那里): 没有它, 那里的每次更新都会在证书检查上失败.
          */
-        @Suppress("DEPRECATION")
-        private fun archiveSignatures(file: File): Set<String> = runCatching {
-            app.packageManager.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNATURES)?.signatures.orEmpty()
-                .mapTo(linkedSetOf()) { signature -> MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) } }
-        }.getOrDefault(emptySet())
+        override fun readArchive(file: File): AppUpdateArchive = AppUpdateArchive.of(PluginPackageVerifier.readArchive(app, file))
 
         /**
          * An activity of the host is resumed, by the host's own tracker (set on resume, cleared on pause). Process importance is not

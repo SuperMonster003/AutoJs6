@@ -7,6 +7,7 @@ import android.content.pm.Signature
 import android.os.Build
 import android.os.Environment
 import android.text.format.Formatter
+import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -110,6 +111,8 @@ sealed interface PluginPackageProblem {
  */
 object PluginPackageVerifier {
 
+    private const val TAG = "PluginPackageVerifier"
+
     fun check(
         archive: PluginArchiveFacts,
         expectation: PluginPackageExpectation?,
@@ -182,10 +185,19 @@ object PluginPackageVerifier {
         }
     }
 
+    /**
+     * Reads [file] as an archive. The signers come from `signingInfo` from API 28 on; when it is empty, `GET_SIGNATURES` is read
+     * once more ([archiveSignerSha256], Q65). The plugin checks, the companion packs and the app update ([AppUpdates][org.autojs.autojs.network.update.AppUpdates])
+     * all read archives here.
+     * zh-CN: 读取安装包 [file]. API 28 起签名者取自 `signingInfo`; 为空时再用 `GET_SIGNATURES` 读一次 ([archiveSignerSha256], Q65). 插件检查, 伴生包与应用更新
+     * ([AppUpdates][org.autojs.autojs.network.update.AppUpdates]) 都在这里读取安装包.
+     */
     @Suppress("DEPRECATION")
     fun readArchive(context: Context, file: File): PluginArchiveFacts {
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val info = runCatching { context.packageManager.getPackageArchiveInfo(file.path, flags) }.getOrNull()
+        val sdkInt = Build.VERSION.SDK_INT
+        val flags = if (sdkInt >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val manager = context.packageManager
+        val info = runCatching { manager.getPackageArchiveInfo(file.path, flags) }.getOrNull()
         val nativeAbis = if (info == null) emptySet() else runCatching {
             ZipFile(file).use { zip ->
                 zip.entries().asSequence()
@@ -199,10 +211,36 @@ object PluginPackageVerifier {
             sizeBytes = file.length(),
             packageName = info?.packageName,
             versionCode = info?.let { PackageInfoCompat.getLongVersionCode(it) },
-            signerSha256 = info?.let(::signerSha256).orEmpty(),
+            signerSha256 = info?.let { read ->
+                archiveSignerSha256(sdkInt, signerSha256(read)) {
+                    val legacy = runCatching { manager.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNATURES) }.getOrNull()
+                        ?.takeIf { it.packageName == read.packageName }?.let(::signerSha256).orEmpty()
+                    runCatching { Log.i(TAG, "Archive ${read.packageName}: no signingInfo on API $sdkInt, ${legacy.size} signer(s) read with GET_SIGNATURES.") }
+                    legacy
+                }
+            }.orEmpty(),
             nativeAbis = nativeAbis,
             minSdk = info?.applicationInfo?.minSdkVersion,
         )
+    }
+
+    /**
+     * The signers of an archive (Q65). [read] holds what the first read gave: `signingInfo` (`GET_SIGNING_CERTIFICATES`) from API 28
+     * on, `signatures` below. Android 9 and 10 give no `signingInfo` for an archive at all (AVDs of API 28 and 29; API 30 - 33 give
+     * it), while `GET_SIGNATURES` still names its signers; so from API 28 on an empty [read] is followed by one read of [legacy].
+     * Below API 28 the first read already was `GET_SIGNATURES`. When both are empty nothing is assumed:
+     * the checks that skip unknown signers still skip, and those that require them ([PluginPackageExpectation.requireOfficialSigner],
+     * the app update) still fail. With a rotated key `GET_SIGNATURES` names only the oldest certificate (T42).
+     *
+     * zh-CN: 安装包的签名者 (Q65). [read] 是第一次读取得到的: API 28 起为 `signingInfo` (`GET_SIGNING_CERTIFICATES`), 以下为 `signatures`.
+     * Android 9 与 10 读安装包时完全不给 `signingInfo` (API 28 与 29 的 AVD; API 30 - 33 会给), 而 `GET_SIGNATURES` 仍能读出签名者;
+     * 因此 API 28 起 [read] 为空时再读一次 [legacy]. API 28 以下第一次读取已经是 `GET_SIGNATURES`. 两者都为空时不作任何假定: 对未知签名跳过的检查仍然跳过,
+     * 要求签名的检查 ([PluginPackageExpectation.requireOfficialSigner], 应用更新) 仍然不通过. 密钥轮换过的安装包, `GET_SIGNATURES` 只给出最早的证书 (T42).
+     */
+    internal fun archiveSignerSha256(sdkInt: Int, read: Set<String>, legacy: () -> Set<String>): Set<String> = when {
+        read.isNotEmpty() -> read
+        sdkInt >= Build.VERSION_CODES.P -> legacy()
+        else -> emptySet()
     }
 
     /** The installed version and signers of [packageName], null when it is not installed. zh-CN: [packageName] 的已装版本与签名者, 未安装时为 null. */
