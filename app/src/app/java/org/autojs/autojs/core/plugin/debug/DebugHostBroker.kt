@@ -3,6 +3,10 @@ package org.autojs.autojs.core.plugin.debug
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointProblem
 import org.autojs.autojs.core.debug.BreakpointRequest
+import org.autojs.autojs.core.debug.DataAccessType
+import org.autojs.autojs.core.debug.DataBreakpointInfo
+import org.autojs.autojs.core.debug.DataBreakpointProblem
+import org.autojs.autojs.core.debug.DataBreakpointRequest
 import org.autojs.autojs.core.debug.DebugChildEvent
 import org.autojs.autojs.core.debug.DebugEvent
 import org.autojs.autojs.core.debug.DebugEventListener
@@ -110,19 +114,26 @@ class DebugHostBroker(
     /** `target.attach` calls waiting for a target, for tests. zh-CN: 正在等待目标的 `target.attach` 数目, 供测试使用. */
     internal val waitingAttachCount: Int get() = synchronized(lock) { waits.size }
 
+    /**
+     * The methods this broker serves: [METHODS], and [DATA_METHODS] when the backend supports data breakpoints (3-Probe
+     * P10.2c). zh-CN: 本 broker 提供的方法: [METHODS], 后端支持数据断点时再加 [DATA_METHODS] (3-Probe P10.2c).
+     */
+    private val methods: List<String> = if (backend.supportsDataBreakpoints) METHODS + DATA_METHODS else METHODS
+
     // ---------------------------------------------------------------- public surface
 
     fun info(): DebugBrokerInfo = DebugBrokerInfo(
         brokerId = brokerId,
         hostVersionCode = hostVersionCode,
         hostVersionName = hostVersionName,
-        methods = METHODS,
+        methods = methods,
         engines = if (nodeLauncher != null) listOf(C.ENGINE_RHINO, C.ENGINE_NODE) else listOf(C.ENGINE_RHINO),
         features = FEATURES + listOfNotNull(
             C.FEATURE_UI_THREAD_PAUSE.takeIf { backend.supportsUiThreadPause },
             C.FEATURE_CHILD_SESSIONS.takeIf { backend.supportsChildSessions },
             C.FEATURE_NODE_LAUNCH.takeIf { nodeLauncher != null },
             C.FEATURE_NODE_CHILD_TARGETS.takeIf { nodeLauncher != null && backend.supportsNodeChildTargets },
+            C.FEATURE_DATA_BREAKPOINTS.takeIf { backend.supportsDataBreakpoints },
         ),
         exceptionFilters = ExceptionFilter.entries.map { it.key },
         evaluateContexts = EvaluateContext.entries.map { it.key },
@@ -144,7 +155,7 @@ class DebugHostBroker(
      */
     fun dispatch(request: DebugBrokerRequest, callback: (DebugBrokerResponse) -> Unit) {
         val method = request.method
-        if (method !in METHODS) {
+        if (method !in methods) {
             answer(callback, DebugBrokerResponse.failure(request.requestId, C.DEBUG_ERROR_UNSUPPORTED_METHOD, DebugBrokerErrors.clip("method not served: $method")))
             return
         }
@@ -272,6 +283,8 @@ class DebugHostBroker(
         C.METHOD_SESSION_CLOSE -> closeSession(s)
         C.METHOD_BREAKPOINTS_SET -> setBreakpoints(s, args)
         C.METHOD_BREAKPOINTS_LOCATIONS -> breakpointLocations(s, args)
+        C.METHOD_BREAKPOINTS_DATA_INFO -> dataBreakpointInfo(s, args)
+        C.METHOD_BREAKPOINTS_SET_DATA -> setDataBreakpoints(s, args)
         C.METHOD_EXCEPTIONS_SET_FILTERS -> setExceptionFilters(s, args)
         C.METHOD_THREADS_LIST -> threadsList(s)
         C.METHOD_THREAD_PAUSE -> threadOf(s, args).let { (control, thread) -> control.pause(thread); JSONObject() }
@@ -684,6 +697,80 @@ class DebugHostBroker(
             o.put(F.MESSAGE, DebugBrokerErrors.clip(info.detail ?: problem?.code ?: NOT_LOADED, C.MAX_EVENT_TEXT_BYTES))
         }
         return o
+    }
+
+    // Data breakpoints (3-Probe P10.2c, T229). The dataId of the contract is "<executionId>/<dataId of the core>", opaque to
+    // the plugin; the ids share the numbering of the line breakpoints of the session.
+    // zh-CN: 数据断点 (3-Probe P10.2c, T229). 契约的 dataId 为 "<executionId>/<核心的 dataId>", 对插件不透明; 编号与会话的行断点共用.
+
+    private fun dataBreakpointInfo(s: Session, args: JSONObject): JSONObject {
+        val reference = DebugBrokerArgs.requireInt(args, F.VARIABLES_REFERENCE)
+        val name = DebugBrokerArgs.requireString(args, F.NAME)
+        if (name.isEmpty()) throw DebugBrokerErrors.invalid("${F.NAME} must not be empty")
+        val (control, handle) = referenceOf(s, reference)
+        val target = control.dataBreakpointInfo(handle.coreId, name)
+        val dataId = target.dataId
+        if (dataId == null) {
+            val problem = target.problem ?: DataBreakpointProblem.NOT_SUPPORTED
+            val description = "Cannot watch ${target.description}: ${DebugBrokerWords.dataProblem(problem)}"
+            return JSONObject().put(F.DATA_ID, JSONObject.NULL).put(F.DESCRIPTION, DebugBrokerErrors.clip(description, C.MAX_EVENT_TEXT_BYTES))
+                .put(F.ACCESS_TYPES, JSONArray()).put(F.REASON, problem.code)
+        }
+        return JSONObject().put(F.DATA_ID, "${handle.executionId}$DATA_ID_SEPARATOR$dataId")
+            .put(F.DESCRIPTION, DebugBrokerErrors.clip(target.description, C.MAX_EVENT_TEXT_BYTES))
+            .put(F.ACCESS_TYPES, JSONArray(target.accessTypes.map { it.key }))
+    }
+
+    private fun setDataBreakpoints(s: Session, args: JSONObject): JSONObject {
+        val list = DebugBrokerArgs.array(args, F.BREAKPOINTS) ?: JSONArray()
+        // The target of each item (null for a dataId of no target) and its request. zh-CN: 每项的目标 (dataId 不属于任何目标时为 null) 与请求.
+        val items = (0 until list.length()).map { i ->
+            val item = list.opt(i) as? JSONObject ?: throw DebugBrokerErrors.invalid("${F.BREAKPOINTS}[$i] must be an object")
+            val dataId = DebugBrokerArgs.requireString(item, F.DATA_ID)
+            val accessType = DebugBrokerArgs.string(item, F.ACCESS_TYPE)?.let { key ->
+                DataAccessType.ofKey(key) ?: throw DebugBrokerErrors.invalid("unknown ${F.ACCESS_TYPE}: $key")
+            }
+            val executionId = dataId.substringBefore(DATA_ID_SEPARATOR, "").toIntOrNull()
+            val request = DataBreakpointRequest(
+                dataId = dataId.substringAfter(DATA_ID_SEPARATOR),
+                accessType = accessType,
+                condition = DebugBrokerArgs.string(item, F.CONDITION)?.takeIf { it.isNotBlank() },
+                hitCondition = DebugBrokerArgs.string(item, F.HIT_CONDITION)?.takeIf { it.isNotBlank() },
+            )
+            executionId to request
+        }
+        val (ids, controls) = synchronized(lock) { items.map { ++s.breakpointCounter } to s.controls.values.toList() }
+        val infos = arrayOfNulls<DataBreakpointInfo>(items.size)
+        val failures = arrayOfNulls<String>(items.size)
+        controls.forEach { control ->
+            val executionId = control.executionId
+            val indices = items.indices.filter { items[it].first == executionId }
+            // A target that never had data breakpoints of the session is left alone. zh-CN: 从未有过本会话数据断点的目标不去触动.
+            if (indices.isEmpty() && synchronized(lock) { executionId !in s.coreDataBreakpoints }) return@forEach
+            val result = runCatching { control.setDataBreakpoints(indices.map { items[it].second }) }
+            synchronized(lock) {
+                s.coreDataBreakpoints.remove(executionId)?.forEach { s.breakpointIds.remove(pack(executionId, it)) }
+                val states = result.getOrNull().orEmpty()
+                states.forEachIndexed { k, state ->
+                    val index = indices.getOrNull(k) ?: return@forEachIndexed
+                    infos[index] = state
+                    s.breakpointIds[pack(executionId, state.id)] = ids[index]
+                }
+                if (states.isNotEmpty()) s.coreDataBreakpoints[executionId] = states.map { it.id }
+            }
+            result.exceptionOrNull()?.let { t -> indices.forEach { failures[it] = t.message ?: t.javaClass.simpleName } }
+        }
+        val array = JSONArray()
+        items.indices.forEach { i -> array.put(dataBreakpointJson(ids[i], infos[i], failures[i])) }
+        return JSONObject().put(F.BREAKPOINTS, array)
+    }
+
+    private fun dataBreakpointJson(id: Int, info: DataBreakpointInfo?, failure: String?): JSONObject {
+        val verified = info?.verified == true
+        val o = JSONObject().put(F.ID, id).put(F.VERIFIED, verified)
+        if (verified) return o
+        val message = info?.detail ?: info?.problem?.code ?: failure ?: DataBreakpointProblem.UNKNOWN_DATA_ID.code
+        return o.put(F.REASON, C.BREAKPOINT_REASON_FAILED).put(F.MESSAGE, DebugBrokerErrors.clip(message, C.MAX_EVENT_TEXT_BYTES))
     }
 
     private fun breakpointLocations(s: Session, args: JSONObject): JSONObject {
@@ -1249,8 +1336,12 @@ class DebugHostBroker(
                 val threadId = threadIdOf(executionId, event.threadId)
                 val body = JSONObject().put(F.THREAD_ID, threadId)
                 val conditionError = event.conditionError
+                val data = event.dataBreakpoint
                 if (conditionError != null) {
                     body.put(F.REASON, C.STOP_REASON_CONDITION_ERROR).put(F.TEXT, DebugBrokerErrors.clip(conditionError, C.MAX_EVENT_TEXT_BYTES))
+                } else if (data != null) {
+                    body.put(F.REASON, C.STOP_REASON_DATA_BREAKPOINT).put(F.TEXT, DebugBrokerErrors.clip(data.description, C.MAX_EVENT_TEXT_BYTES))
+                    body.put(F.DESCRIPTION, DebugBrokerErrors.clip(DebugBrokerWords.dataStop(data, event.sourceName), C.MAX_EVENT_TEXT_BYTES))
                 } else {
                     body.put(F.REASON, DebugBrokerWords.stopReason(event.reason))
                 }
@@ -1312,8 +1403,11 @@ class DebugHostBroker(
                 val json = breakpointJson(id, breakpoint, breakpoint.requestedLine, sourceJsonByName(s, breakpoint.sourceName))
                 one(C.DEBUG_EVENT_BREAKPOINT_CHANGED, JSONObject().put(F.REASON, C.CHANGE_REASON_CHANGED).put(F.BREAKPOINT, json))
             }
-            // Mapped by the contract from P10.2c on. zh-CN: 自 P10.2c 起由契约映射.
-            is DebugEvent.DataBreakpointChanged -> emptyList()
+            is DebugEvent.DataBreakpointChanged -> {
+                val breakpoint = event.breakpoint
+                val id = synchronized(lock) { s.breakpointIds[pack(executionId, breakpoint.id)] } ?: return emptyList()
+                one(C.DEBUG_EVENT_BREAKPOINT_CHANGED, JSONObject().put(F.REASON, C.CHANGE_REASON_CHANGED).put(F.BREAKPOINT, dataBreakpointJson(id, breakpoint, null)))
+            }
             is DebugEvent.TargetExited -> emptyList()
         }
     }
@@ -1406,6 +1500,9 @@ class DebugHostBroker(
         val breakpointIds = HashMap<Long, Int>()
         val coreBreakpoints = HashMap<Pair<Int, String>, List<Int>>()
 
+        /** The core ids of the data breakpoints per target (3-Probe P10.2c). zh-CN: 各目标的数据断点核心 id (3-Probe P10.2c). */
+        val coreDataBreakpoints = HashMap<Int, List<Int>>()
+
         /** Null until `exceptions.setFilters`, so the core keeps its defaults (Q45). zh-CN: 调用 `exceptions.setFilters` 之前为 null, 核心保持默认 (Q45). */
         var filters: Set<ExceptionFilter>? = null
         val frames = HashMap<Int, Handle>()
@@ -1492,6 +1589,7 @@ class DebugHostBroker(
             sourceRefs.entries.removeAll { entry -> (executionOf(entry.value) == executionId).also { if (it) sourceIndex.remove(entry.value) } }
             sourceInfos.remove(executionId)
             coreBreakpoints.keys.removeAll { it.first == executionId }
+            coreDataBreakpoints.remove(executionId)
             breakpointIds.keys.removeAll { executionOf(it) == executionId }
             childParents.remove(executionId)
             nodeChildren.remove(executionId)
@@ -1528,6 +1626,7 @@ class DebugHostBroker(
             breakpoints.clear()
             breakpointIds.clear()
             coreBreakpoints.clear()
+            coreDataBreakpoints.clear()
             filters = null
             frames.clear()
             frameIndex.clear()
@@ -1559,7 +1658,10 @@ class DebugHostBroker(
         const val RHINO_PREFIX = "rhino:"
         const val NODE_PREFIX = "node:"
 
-        /** Every method a version 1 host serves (the two data breakpoint methods are reserved). zh-CN: v1 宿主服务的全部方法 (两个数据断点方法为预留). */
+        /**
+         * Every method a version 1 host serves; [DATA_METHODS] are added with a backend that supports data breakpoints.
+         * zh-CN: v1 宿主服务的全部方法; 后端支持数据断点时另加 [DATA_METHODS].
+         */
         val METHODS: List<String> = listOf(
             C.METHOD_TARGETS_LIST,
             C.METHOD_TARGET_LAUNCH,
@@ -1588,11 +1690,16 @@ class DebugHostBroker(
             C.METHOD_SOURCES_CONTENT,
         )
 
+        /** The methods of feature `data_breakpoints` (3-Probe P10.2c). zh-CN: 特性 `data_breakpoints` 的方法 (3-Probe P10.2c). */
+        val DATA_METHODS: List<String> = listOf(C.METHOD_BREAKPOINTS_DATA_INFO, C.METHOD_BREAKPOINTS_SET_DATA)
+
+        private const val DATA_ID_SEPARATOR = '/'
+
         /**
-         * Features announced with every backend; ui_thread_pause, child_sessions, node_launch and node_child_targets are added
-         * when available, data_breakpoints waits for roadmap P10.
-         * zh-CN: 任何后端都宣告的特性; ui_thread_pause, child_sessions, node_launch 与 node_child_targets 在可用时追加, data_breakpoints
-         * 等路线图 P10.
+         * Features announced with every backend; ui_thread_pause, child_sessions, node_launch, node_child_targets and
+         * data_breakpoints (3-Probe P10.2c) are added when available.
+         * zh-CN: 任何后端都宣告的特性; ui_thread_pause, child_sessions, node_launch, node_child_targets 与 data_breakpoints (3-Probe P10.2c)
+         * 在可用时追加.
          */
         val FEATURES: List<String> = listOf(
             C.FEATURE_CONDITIONAL_BREAKPOINTS,

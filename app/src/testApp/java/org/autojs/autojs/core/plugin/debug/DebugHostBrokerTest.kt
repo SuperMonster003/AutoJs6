@@ -1,5 +1,8 @@
 package org.autojs.autojs.core.plugin.debug
 
+import org.autojs.autojs.core.debug.DataBreakpointHit
+import org.autojs.autojs.core.debug.DataBreakpointInfo
+import org.autojs.autojs.core.debug.DataBreakpointProblem
 import org.autojs.autojs.core.debug.DebugEvent
 import org.autojs.autojs.core.debug.DebugExternalParent
 import org.autojs.autojs.core.debug.DebugSourceInfo
@@ -299,6 +302,81 @@ class DebugHostBrokerTest {
         val locations = client.ok(C.METHOD_BREAKPOINTS_LOCATIONS, json(F.SOURCE to main, F.LINE to 19, F.END_LINE to 22)).getJSONArray(F.BREAKPOINTS)
         assertEquals(2, locations.length())
         assertEquals(C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_BREAKPOINTS_LOCATIONS, json(F.SOURCE to main, F.LINE to 5, F.END_LINE to 4)))
+    }
+
+    @Test
+    fun dataBreakpointsAreServedWhenTheBackendSupportsThem() {
+        backend.supportsDataBreakpoints = true
+        val client = broker()
+        val info = client.broker.info()
+        assertEquals(C.METHODS, info.methods.toSet())
+        assertTrue(C.FEATURE_DATA_BREAKPOINTS in info.features)
+        val control = attached(client, 1)
+        val threadId = client.ok(C.METHOD_THREADS_LIST).getJSONArray(F.THREADS).getJSONObject(0).getInt(F.THREAD_ID)
+        val frameId = client.ok(C.METHOD_STACK_FRAMES, json(F.THREAD_ID to threadId)).getJSONArray(F.STACK_FRAMES).getJSONObject(0).getInt(F.ID)
+        val locals = client.ok(C.METHOD_STACK_SCOPES, json(F.FRAME_ID to frameId)).getJSONArray(F.SCOPES).getJSONObject(0).getInt(F.VARIABLES_REFERENCE)
+        val o = client.ok(C.METHOD_VARIABLES_LIST, json(F.VARIABLES_REFERENCE to locals)).getJSONArray(F.VARIABLES).getJSONObject(1).getInt(F.VARIABLES_REFERENCE)
+
+        val x = client.ok(C.METHOD_BREAKPOINTS_DATA_INFO, json(F.VARIABLES_REFERENCE to o, F.NAME to "x"))
+        val dataId = x.getString(F.DATA_ID)
+        assertEquals("1/data-1", dataId)
+        assertEquals("o.x", x.getString(F.DESCRIPTION))
+        assertEquals(JSONArray().put(C.DATA_ACCESS_TYPE_WRITE).toString(), x.getJSONArray(F.ACCESS_TYPES).toString())
+        assertFalse(x.has(F.REASON))
+        val g = client.ok(C.METHOD_BREAKPOINTS_DATA_INFO, json(F.VARIABLES_REFERENCE to o, F.NAME to "g"))
+        assertTrue(g.isNull(F.DATA_ID))
+        assertEquals("Cannot watch o.g: it is an accessor property", g.getString(F.DESCRIPTION))
+        assertEquals(0, g.getJSONArray(F.ACCESS_TYPES).length())
+        assertEquals("accessor", g.getString(F.REASON))
+        assertEquals(C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_BREAKPOINTS_DATA_INFO, json(F.VARIABLES_REFERENCE to o)))
+        assertEquals(C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_BREAKPOINTS_DATA_INFO, json(F.VARIABLES_REFERENCE to o, F.NAME to "")))
+        assertEquals(C.DEBUG_ERROR_NO_SUCH_REFERENCE, client.error(C.METHOD_BREAKPOINTS_DATA_INFO, json(F.VARIABLES_REFERENCE to 4040, F.NAME to "x")))
+
+        fun item(dataId: String, accessType: String? = null) = JSONObject().put(F.DATA_ID, dataId).putOpt(F.ACCESS_TYPE, accessType)
+        val list = JSONArray().put(item(dataId).put(F.CONDITION, "\$newValue > 1").put(F.HIT_CONDITION, " ")).put(item(dataId, C.DATA_ACCESS_TYPE_READ)).put(item("9/data-1")).put(item("junk"))
+        val set = client.ok(C.METHOD_BREAKPOINTS_SET_DATA, json(F.BREAKPOINTS to list)).getJSONArray(F.BREAKPOINTS)
+        assertEquals(listOf(1, 2, 3, 4), (0 until set.length()).map { set.getJSONObject(it).getInt(F.ID) })
+        assertTrue(set.getJSONObject(0).getBoolean(F.VERIFIED))
+        assertFalse(set.getJSONObject(0).has(F.REASON))
+        assertEquals(listOf("unsupported_access_type", "unknown_data_id", "unknown_data_id"), (1..3).map { set.getJSONObject(it).getString(F.MESSAGE) })
+        assertTrue((1..3).all { !set.getJSONObject(it).getBoolean(F.VERIFIED) && set.getJSONObject(it).getString(F.REASON) == C.BREAKPOINT_REASON_FAILED })
+        // Only the items of this target reach it, with the dataId of the core. zh-CN: 只有本目标的项到达它, 带核心的 dataId.
+        val requests = control.dataRequests.single()
+        assertEquals(listOf("data-1", "data-1"), requests.map { it.dataId })
+        assertEquals("\$newValue > 1", requests[0].condition)
+        assertNull(requests[0].hitCondition)
+        assertEquals(C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_BREAKPOINTS_SET_DATA, json(F.BREAKPOINTS to JSONArray().put(item(dataId, "always")))))
+        assertEquals(C.DEBUG_ERROR_INVALID_ARGUMENTS, client.error(C.METHOD_BREAKPOINTS_SET_DATA, json(F.BREAKPOINTS to JSONArray().put(JSONObject()))))
+
+        client.subscribe()
+        val coreId = control.nextBreakpointId - 2
+        val target = backend.all[1]!!
+        target.emit(DebugEvent.Stopped(1, 1, StopReason.BREAKPOINT, main, 5, true, listOf(coreId), dataBreakpoint = DataBreakpointHit(listOf(coreId), "o.x", "7", main, 4, 1)))
+        target.emit(DebugEvent.Stopped(1, 1, StopReason.BREAKPOINT, main, 5, true, listOf(coreId), dataBreakpoint = DataBreakpointHit(listOf(coreId), "o.x", "9", "/sdcard/lib.js", 2, 3)))
+        val stops = client.eventsOf(C.DEBUG_EVENT_STOPPED).map { JSONObject(it.bodyJson) }
+        assertEquals(C.STOP_REASON_DATA_BREAKPOINT, stops[0].getString(F.REASON))
+        assertEquals("o.x", stops[0].getString(F.TEXT))
+        assertEquals("Paused on data breakpoint: o.x was set to 7 at line 4", stops[0].getString(F.DESCRIPTION))
+        assertEquals(JSONArray().put(1).toString(), stops[0].getJSONArray(F.HIT_BREAKPOINT_IDS).toString())
+        assertEquals("Paused on data breakpoint: o.x was set to 9 at line 2 of lib.js (written 3 times)", stops[1].getString(F.DESCRIPTION))
+
+        target.emit(DebugEvent.DataBreakpointChanged(1, DataBreakpointInfo(coreId, "data-1", "o.x", false, DataBreakpointProblem.GONE)))
+        val changed = JSONObject(client.eventsOf(C.DEBUG_EVENT_BREAKPOINT_CHANGED).single().bodyJson)
+        assertEquals(C.CHANGE_REASON_CHANGED, changed.getString(F.REASON))
+        val gone = changed.getJSONObject(F.BREAKPOINT)
+        assertEquals(1, gone.getInt(F.ID))
+        assertFalse(gone.getBoolean(F.VERIFIED))
+        assertEquals(C.BREAKPOINT_REASON_FAILED, gone.getString(F.REASON))
+        assertEquals("gone", gone.getString(F.MESSAGE))
+
+        // An empty list clears the target once; a target without data breakpoints is not called.
+        // zh-CN: 空列表清除一次; 没有数据断点的目标不会被调用.
+        client.ok(C.METHOD_BREAKPOINTS_SET_DATA, json(F.BREAKPOINTS to JSONArray()))
+        assertEquals(emptyList<Any>(), control.dataRequests.last())
+        client.ok(C.METHOD_BREAKPOINTS_SET_DATA, json(F.BREAKPOINTS to JSONArray()))
+        assertEquals(2, control.dataRequests.size)
+        target.emit(DebugEvent.DataBreakpointChanged(1, DataBreakpointInfo(coreId, "data-1", "o.x", false, DataBreakpointProblem.GONE)))
+        assertEquals(1, client.eventsOf(C.DEBUG_EVENT_BREAKPOINT_CHANGED).size)
     }
 
     @Test

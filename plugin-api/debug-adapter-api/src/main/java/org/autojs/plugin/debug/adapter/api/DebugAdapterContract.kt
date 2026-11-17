@@ -314,7 +314,10 @@ object DebugAdapterContract {
     /** Open frames of development connection tunnels carry [KEY_TUNNEL_PEER_ADDRESS] when the host knows it (Q137 A). */
     const val FEATURE_TUNNEL_PEER_ADDRESS = "tunnel_peer_address"
 
-    /** Reserved slot (roadmap P10, Q34): no version 1 host announces it. */
+    /**
+     * Data breakpoints (3-Probe P10.2c, T229): [METHOD_BREAKPOINTS_DATA_INFO], [METHOD_BREAKPOINTS_SET_DATA], stop reason
+     * [STOP_REASON_DATA_BREAKPOINT]. An optional slot of version 1: hosts before 3-Probe P10.2c do not announce it.
+     */
     const val FEATURE_DATA_BREAKPOINTS = "data_breakpoints"
 
     @JvmField
@@ -338,6 +341,7 @@ object DebugAdapterContract {
         FEATURE_DATA_BREAKPOINTS,
     )
 
+    /** Features that a version 1 host may lack although it knows the contract (the data breakpoint slot, 3-Probe P10.2c). */
     @JvmField
     val RESERVED_FEATURES: Set<String> = setOf(FEATURE_DATA_BREAKPOINTS)
 
@@ -425,10 +429,18 @@ object DebugAdapterContract {
     const val METHOD_BREAKPOINTS_SET = "breakpoints.set"
     const val METHOD_BREAKPOINTS_LOCATIONS = "breakpoints.locations"
 
-    /** Reserved slot: answered with [DEBUG_ERROR_UNSUPPORTED_METHOD] unless [FEATURE_DATA_BREAKPOINTS]. */
+    /**
+     * What a variable can be watched as: `{variablesReference, name}` -> `{dataId, description, accessTypes}` (`dataId` null
+     * with the reason in `description` and `reason`). Answered with [DEBUG_ERROR_UNSUPPORTED_METHOD] unless
+     * [FEATURE_DATA_BREAKPOINTS].
+     */
     const val METHOD_BREAKPOINTS_DATA_INFO = "breakpoints.dataInfo"
 
-    /** Reserved slot: answered with [DEBUG_ERROR_UNSUPPORTED_METHOD] unless [FEATURE_DATA_BREAKPOINTS]. */
+    /**
+     * Replaces the data breakpoints of the session: `{breakpoints: [{dataId, accessType?, condition?, hitCondition?}]}` ->
+     * `{breakpoints: [{id, verified, reason?, message?}]}`. Answered with [DEBUG_ERROR_UNSUPPORTED_METHOD] unless
+     * [FEATURE_DATA_BREAKPOINTS].
+     */
     const val METHOD_BREAKPOINTS_SET_DATA = "breakpoints.setData"
 
     const val METHOD_EXCEPTIONS_SET_FILTERS = "exceptions.setFilters"
@@ -479,6 +491,7 @@ object DebugAdapterContract {
         METHOD_SOURCES_CONTENT,
     )
 
+    /** Methods served only with [FEATURE_DATA_BREAKPOINTS] (3-Probe P10.2c). */
     @JvmField
     val RESERVED_METHODS: Set<String> = setOf(METHOD_BREAKPOINTS_DATA_INFO, METHOD_BREAKPOINTS_SET_DATA)
 
@@ -637,7 +650,10 @@ object DebugAdapterContract {
     /** A breakpoint condition threw or did not finish within [MAX_EVALUATE_TIMEOUT_MS]; the thread stops there. */
     const val STOP_REASON_CONDITION_ERROR = "condition_error"
 
-    /** Reserved slot: only with [FEATURE_DATA_BREAKPOINTS]. */
+    /**
+     * A watched location was written (only with [FEATURE_DATA_BREAKPOINTS]); the thread stops at its next line, `text` is the
+     * watched location and `description` gives the new value and the line of the write.
+     */
     const val STOP_REASON_DATA_BREAKPOINT = "data_breakpoint"
 
     @JvmField
@@ -789,7 +805,7 @@ object DebugAdapterContract {
     @JvmField
     val BREAKPOINT_REASONS: Set<String> = setOf(BREAKPOINT_REASON_PENDING, BREAKPOINT_REASON_FAILED)
 
-    /** Reserved slot: data breakpoint access types, only with [FEATURE_DATA_BREAKPOINTS]. */
+    /** Data breakpoint access types, only with [FEATURE_DATA_BREAKPOINTS]; hosts serve [DATA_ACCESS_TYPE_WRITE] only (3-Probe Q34). */
     const val DATA_ACCESS_TYPE_READ = "read"
     const val DATA_ACCESS_TYPE_WRITE = "write"
     const val DATA_ACCESS_TYPE_READ_WRITE = "readWrite"

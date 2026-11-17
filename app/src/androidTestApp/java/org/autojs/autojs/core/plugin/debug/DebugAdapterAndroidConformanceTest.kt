@@ -44,14 +44,15 @@ import org.autojs.plugin.debug.adapter.api.DebugAdapterFields as F
  * Binder conformance of the host side of the debug adapter contract (3-Probe Debugger ROADMAP P2.7) against the
  * `test-apps/debug-adapter-conformance` fixture: the real [DebugAdapterSessionController] opens the fixture, hands it a real
  * [DebugHostBroker] over the real debug core, and the fixture relays broker requests sent as tunnel frames. Covers a launch ->
- * breakpoint -> stopped -> variables -> continue -> exited round trip (one request with piped arguments), the wrong contract
- * version, the plugin death with its rebind, and the "debug run" server host hook. Opt-in with
+ * breakpoint -> stopped -> variables -> continue -> exited round trip (one request with piped arguments), a data breakpoint
+ * round trip (3-Probe P10.2c), the wrong contract version, the plugin death with its rebind, and the "debug run" server host
+ * hook. Opt-in with
  * `-e autojs.debugAdapter.conformance.enabled true`; the fixture must be installed (`adb install -r -t`). The script reports
  * nothing to the log; only method names and result shapes appear in failures.
  * zh-CN: 调试适配器契约宿主侧的 Binder 一致性测试 (3-Probe Debugger ROADMAP P2.7), 对象是 `test-apps/debug-adapter-conformance` 测试夹具:
  * 真实的 [DebugAdapterSessionController] 打开夹具, 把基于真实调试核心的 [DebugHostBroker] 交给它, 夹具把以隧道帧发来的请求转给 broker.
- * 覆盖 启动 -> 断点 -> 停下 -> 变量 -> 继续 -> 退出 的往返 (其中一个请求的参数走管道), 契约版本不符, 插件死亡与重绑, 以及 "调试运行" 的
- * 监听宿主钩子. 需要 `-e autojs.debugAdapter.conformance.enabled true` 才运行, 并且先安装夹具 (`adb install -r -t`). 脚本不向日志输出内容,
+ * 覆盖 启动 -> 断点 -> 停下 -> 变量 -> 继续 -> 退出 的往返 (其中一个请求的参数走管道), 数据断点的往返 (3-Probe P10.2c), 契约版本不符,
+ * 插件死亡与重绑, 以及 "调试运行" 的监听宿主钩子. 需要 `-e autojs.debugAdapter.conformance.enabled true` 才运行, 并且先安装夹具 (`adb install -r -t`). 脚本不向日志输出内容,
  * 失败信息里只有方法名与结果结构.
  */
 class DebugAdapterAndroidConformanceTest {
@@ -198,6 +199,81 @@ class DebugAdapterAndroidConformanceTest {
         harness.closeController()
         assertEquals(C.STATE_STOPPED, harness.awaitState(C.STATE_STOPPED).state)
         assertTrue("closing must destroy the session broker", harness.brokers.single().broker.isDestroyed)
+    }
+
+    /**
+     * Feature `data_breakpoints` (3-Probe P10.2c, T229): `breakpoints.dataInfo` on a property of a local object, then
+     * `breakpoints.setData`, and the write stops at the next line with reason `data_breakpoint`.
+     * zh-CN: 特性 `data_breakpoints` (3-Probe P10.2c, T229): 对局部对象的属性调用 `breakpoints.dataInfo`, 再 `breakpoints.setData`, 写入后在下一行以
+     * `data_breakpoint` 停下.
+     */
+    @Test
+    fun relayRoundTripsADataBreakpoint() {
+        requireConformanceEnvironment()
+        val harness = harness(RELAY_SERVICE)
+        harness.open()
+        assertEquals(C.STATE_RUNNING, harness.awaitState(C.STATE_RUNNING).state)
+        val features = harness.rawStatus().getStringArray(KEY_FAKE_BROKER_FEATURES).orEmpty().toSet()
+        assertTrue("the broker must announce data_breakpoints", C.FEATURE_DATA_BREAKPOINTS in features)
+
+        val script = File(dir, "data-breakpoint.js").apply {
+            writeText(
+                """
+                function f(a) {
+                    var b = { x: 1 };
+                    var c = a + b.x;
+                    b.x = 5;
+                    c = c + b.x;
+                    return c;
+                }
+                f(41);
+                """.trimIndent() + "\n",
+            )
+        }
+        val launched = harness.call(C.METHOD_TARGET_LAUNCH, JSONObject().put(F.PROGRAM, script.absolutePath).put(F.STOP_ON_ENTRY, false))
+        val targetId = launched.getJSONObject(F.TARGET).getString(F.TARGET_ID)
+        val breakpoints = harness.call(
+            C.METHOD_BREAKPOINTS_SET,
+            JSONObject().put(F.SOURCE, JSONObject().put(F.PATH, script.absolutePath)).put(F.BREAKPOINTS, JSONArray().put(JSONObject().put(F.LINE, BREAKPOINT_LINE))),
+        ).getJSONArray(F.BREAKPOINTS)
+        assertEquals(1, breakpoints.length())
+        harness.call(C.METHOD_TARGET_CONFIGURATION_DONE, JSONObject())
+        val stopped = harness.awaitEvent(C.DEBUG_EVENT_STOPPED) { it.target == targetId }
+        assertEquals(C.STOP_REASON_BREAKPOINT, stopped.body.getString(F.REASON))
+        val threadId = stopped.body.getInt(F.THREAD_ID)
+
+        val top = harness.call(C.METHOD_STACK_FRAMES, JSONObject().put(F.THREAD_ID, threadId)).getJSONArray(F.STACK_FRAMES).getJSONObject(0)
+        val scopes = harness.call(C.METHOD_STACK_SCOPES, JSONObject().put(F.FRAME_ID, top.getInt(F.ID))).getJSONArray(F.SCOPES)
+        val locals = (0 until scopes.length()).map { scopes.getJSONObject(it) }.first { it.getString(F.KIND) == C.SCOPE_KIND_LOCALS }
+        val variables = harness.call(C.METHOD_VARIABLES_LIST, JSONObject().put(F.VARIABLES_REFERENCE, locals.getInt(F.VARIABLES_REFERENCE))).getJSONArray(F.VARIABLES)
+        val b = (0 until variables.length()).map { variables.getJSONObject(it) }.first { it.getString(F.NAME) == "b" }
+        val info = harness.call(C.METHOD_BREAKPOINTS_DATA_INFO, JSONObject().put(F.VARIABLES_REFERENCE, b.getInt(F.VARIABLES_REFERENCE)).put(F.NAME, "x"))
+        assertFalse("b.x must be watchable", info.isNull(F.DATA_ID))
+        assertEquals("b.x", info.getString(F.DESCRIPTION))
+        assertEquals(JSONArray().put(C.DATA_ACCESS_TYPE_WRITE).toString(), info.getJSONArray(F.ACCESS_TYPES).toString())
+        val set = harness.call(
+            C.METHOD_BREAKPOINTS_SET_DATA,
+            JSONObject().put(F.BREAKPOINTS, JSONArray().put(JSONObject().put(F.DATA_ID, info.getString(F.DATA_ID)).put(F.ACCESS_TYPE, C.DATA_ACCESS_TYPE_WRITE))),
+        ).getJSONArray(F.BREAKPOINTS)
+        assertEquals(1, set.length())
+        assertTrue("the data breakpoint must be verified", set.getJSONObject(0).getBoolean(F.VERIFIED))
+        val dataBreakpointId = set.getJSONObject(0).getInt(F.ID)
+
+        harness.call(C.METHOD_THREAD_CONTINUE, JSONObject().put(F.THREAD_ID, threadId))
+        val hit = harness.awaitEvent(C.DEBUG_EVENT_STOPPED) { it.target == targetId && it.body.optString(F.REASON) == C.STOP_REASON_DATA_BREAKPOINT }
+        assertEquals("b.x", hit.body.getString(F.TEXT))
+        assertTrue("the description must give the value and the line of the write", hit.body.getString(F.DESCRIPTION).endsWith("b.x was set to 5 at line $DATA_WRITE_LINE"))
+        val ids = hit.body.getJSONArray(F.HIT_BREAKPOINT_IDS)
+        assertEquals(listOf(dataBreakpointId), (0 until ids.length()).map { ids.getInt(it) })
+        val at = harness.call(C.METHOD_STACK_FRAMES, JSONObject().put(F.THREAD_ID, hit.body.getInt(F.THREAD_ID))).getJSONArray(F.STACK_FRAMES).getJSONObject(0)
+        assertEquals(DATA_WRITE_LINE + 1, at.getInt(F.LINE))
+
+        harness.call(C.METHOD_BREAKPOINTS_SET_DATA, JSONObject().put(F.BREAKPOINTS, JSONArray()))
+        harness.call(C.METHOD_THREAD_CONTINUE, JSONObject().put(F.THREAD_ID, hit.body.getInt(F.THREAD_ID)))
+        harness.awaitEvent(C.DEBUG_EVENT_TARGET_EXITED) { it.target == targetId }
+        harness.call(C.METHOD_SESSION_CLOSE, JSONObject())
+        harness.closeController()
+        assertEquals(C.STATE_STOPPED, harness.awaitState(C.STATE_STOPPED).state)
     }
 
     @Test
@@ -474,6 +550,7 @@ class DebugAdapterAndroidConformanceTest {
         const val RELAY_PORT = 9672
         const val SESSION_ID = 1
         const val BREAKPOINT_LINE = 3
+        const val DATA_WRITE_LINE = 4
         const val MIN_BROKER_METHODS = 20
 
         // Fixture vocabulary, documented in test-apps/debug-adapter-conformance/README.md.

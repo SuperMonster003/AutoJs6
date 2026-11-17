@@ -49,7 +49,7 @@ Every status bundle also carries what the session observed:
 
 ## Host-side test
 
-`app/src/androidTestApp/java/org/autojs/autojs/core/plugin/debug/DebugAdapterAndroidConformanceTest.kt` binds each component directly (the strict `DebugAdapterPluginHost` pins the production package and must keep the fixture invisible) and drives the real `DebugAdapterSessionController`, the `DebugHostBroker` and the debug core: a round trip launch -> breakpoint -> stopped -> variables -> continue -> exited, an fd-argument call, the wrong contract version and the plugin death with its rebind. It is opt-in:
+`app/src/androidTestApp/java/org/autojs/autojs/core/plugin/debug/DebugAdapterAndroidConformanceTest.kt` binds each component directly (the strict `DebugAdapterPluginHost` pins the production package and must keep the fixture invisible) and drives the real `DebugAdapterSessionController`, the `DebugHostBroker` and the debug core: a round trip launch -> breakpoint -> stopped -> variables -> continue -> exited, an fd-argument call, a data breakpoint round trip (`breakpoints.dataInfo`, `breakpoints.setData`, a stop with reason `data_breakpoint`), the wrong contract version and the plugin death with its rebind. It is opt-in:
 
 ```
 adb shell am instrument -w -r -e class org.autojs.autojs.core.plugin.debug.DebugAdapterAndroidConformanceTest \

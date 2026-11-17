@@ -2,6 +2,9 @@ package org.autojs.autojs.core.plugin.debug
 
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointRequest
+import org.autojs.autojs.core.debug.DataBreakpointInfo
+import org.autojs.autojs.core.debug.DataBreakpointRequest
+import org.autojs.autojs.core.debug.DataBreakpointTarget
 import org.autojs.autojs.core.debug.DebugAttachOptions
 import org.autojs.autojs.core.debug.DebugCompletionItem
 import org.autojs.autojs.core.debug.DebugCore
@@ -91,6 +94,14 @@ interface DebugBrokerBackend {
      */
     fun externalParent(targetId: String, frontend: DebugFrontend, options: DebugBrokerAttachOptions, isOpen: () -> Boolean): DebugExternalParent? = null
 
+    /**
+     * Whether controls serve data breakpoints ([Control.dataBreakpointInfo], [Control.setDataBreakpoints]); the broker then
+     * announces feature `data_breakpoints` and serves its two methods (3-Probe P10.2c, T229).
+     * zh-CN: 控制是否提供数据断点 ([Control.dataBreakpointInfo], [Control.setDataBreakpoints]); 是则 broker 宣告特性 `data_breakpoints` 并提供其两个方法
+     * (3-Probe P10.2c, T229).
+     */
+    val supportsDataBreakpoints: Boolean get() = false
+
     interface Listener {
         fun onTargetRegistered(target: Target)
         fun onTargetUnregistered(target: Target)
@@ -146,6 +157,12 @@ interface DebugBrokerBackend {
         fun evaluate(expression: String, frameId: Int?, context: EvaluateContext, timeoutMs: Long?): DebugEvaluation
         fun completions(text: String, column: Int, line: Int?, frameId: Int?): List<DebugCompletionItem>
 
+        /** Only with [DebugBrokerBackend.supportsDataBreakpoints] (3-Probe P10.2c). zh-CN: 仅当 [DebugBrokerBackend.supportsDataBreakpoints] (3-Probe P10.2c). */
+        fun dataBreakpointInfo(variablesReference: Int, name: String): DataBreakpointTarget = throw UnsupportedOperationException("data breakpoints")
+
+        /** Only with [DebugBrokerBackend.supportsDataBreakpoints] (3-Probe P10.2c). zh-CN: 仅当 [DebugBrokerBackend.supportsDataBreakpoints] (3-Probe P10.2c). */
+        fun setDataBreakpoints(breakpoints: List<DataBreakpointRequest>): List<DataBreakpointInfo> = throw UnsupportedOperationException("data breakpoints")
+
         /** Releases what this control holds (debug-core-interfaces 9.3). zh-CN: 放行本控制持有的目标 (9.3). */
         fun configurationDone()
         fun detach()
@@ -174,6 +191,8 @@ class CoreDebugBrokerBackend(
     override fun childControl(child: DebugSession): DebugBrokerBackend.Control = CoreControl(child)
 
     override val supportsNodeChildTargets: Boolean get() = true
+
+    override val supportsDataBreakpoints: Boolean get() = true
 
     override fun externalParent(targetId: String, frontend: DebugFrontend, options: DebugBrokerAttachOptions, isOpen: () -> Boolean): DebugExternalParent =
         DebugExternalParent(core, targetId, frontend, options.toCore(), isOpen)
@@ -246,6 +265,8 @@ class CoreDebugBrokerBackend(
         override fun setVariable(variablesReference: Int, name: String, value: String) = session.setVariable(variablesReference, name, value)
         override fun evaluate(expression: String, frameId: Int?, context: EvaluateContext, timeoutMs: Long?) = session.evaluate(expression, frameId, context, timeoutMs)
         override fun completions(text: String, column: Int, line: Int?, frameId: Int?) = session.completions(text, column, line, frameId)
+        override fun dataBreakpointInfo(variablesReference: Int, name: String) = session.dataBreakpointInfo(variablesReference, name)
+        override fun setDataBreakpoints(breakpoints: List<DataBreakpointRequest>) = session.setDataBreakpoints(breakpoints)
         override fun configurationDone() = session.configurationDone()
         override fun detach() = session.detach()
     }

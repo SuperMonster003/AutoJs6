@@ -26,13 +26,15 @@ pushes debug events through its own oneway event sink (roadmap T3), because the 
 Version 1 defines every method and key that plugin releases 1.0.0 - 1.1.0 need (roadmap T2).
 Optional behaviour is announced by feature bits: the plugin reads `debugBrokerFeatures` and
 the host reads `debugAdapterFeatures`; neither side calls a method the other did not announce.
-Data breakpoints only reserve their slot (roadmap P10, Q34).
+Data breakpoints are such an optional slot, announced from 3-Probe P10.2c on (see "Data Breakpoints").
 
 Additions to version 1 stay inside that rule and keep `contractVersion` at 1 (roadmap T127): full
 source names (Q104 B, feature `source_names`) and Rhino child scripts of a Node.js launch
 (Q99 B, feature `node_child_targets`) are optional JSON fields and one optional launch argument,
 announced by features. A plugin that finds a feature missing keeps the version 1 behaviour
 described next to it; a host never applies `nodeChildTargets` unless the launch asks for it.
+Data breakpoints (3-Probe P10.2c, T229, feature `data_breakpoints`) fill the slot version 1 kept
+for them: the constants were in the contract from the start, so the plugin needs no new AAR.
 Two later additions follow the same rule: the address of the development connection in tunnel
 `open` frames (Q137 A, T179: optional key `tunnelPeerAddress`, feature `tunnel_peer_address`) and
 the continue reason `ui_thread_kept_running` (Q143 B, T178), a vocabulary value that an older plugin
@@ -293,7 +295,7 @@ A feature is usable only when both `debugBrokerFeatures` and `debugAdapterFeatur
 | `FEATURE_SOURCE_NAMES` | `source_names` | `sourceName` on source objects and in `source` arguments (Q104 B) |
 | `FEATURE_NODE_CHILD_TARGETS` | `node_child_targets` | `nodeChildTargets` on a Node.js launch (Q99 B) |
 | `FEATURE_TUNNEL_PEER_ADDRESS` | `tunnel_peer_address` | Tunnel `open` frames carry `tunnelPeerAddress` when the host knows it (Q137 A); announced by the host only, the plugin need not list it |
-| `FEATURE_DATA_BREAKPOINTS` | `data_breakpoints` | Reserved slot; no version 1 host announces it |
+| `FEATURE_DATA_BREAKPOINTS` | `data_breakpoints` | Data breakpoints (3-Probe P10.2c); hosts before it do not announce it |
 
 ### Engines and protocols
 
@@ -362,8 +364,8 @@ session: they apply to every target the session controls, including child target
 | `METHOD_SESSION_CLOSE` | `session.close` | End the session id and free its slot |
 | `METHOD_BREAKPOINTS_SET` | `breakpoints.set` | Replace the breakpoints of one source |
 | `METHOD_BREAKPOINTS_LOCATIONS` | `breakpoints.locations` | Breakable positions in a line range |
-| `METHOD_BREAKPOINTS_DATA_INFO` | `breakpoints.dataInfo` | Reserved: data breakpoint info for a variable |
-| `METHOD_BREAKPOINTS_SET_DATA` | `breakpoints.setData` | Reserved: replace data breakpoints |
+| `METHOD_BREAKPOINTS_DATA_INFO` | `breakpoints.dataInfo` | With `data_breakpoints`: what a variable can be watched as |
+| `METHOD_BREAKPOINTS_SET_DATA` | `breakpoints.setData` | With `data_breakpoints`: replace the data breakpoints |
 | `METHOD_EXCEPTIONS_SET_FILTERS` | `exceptions.setFilters` | Replace exception filters |
 | `METHOD_THREADS_LIST` | `threads.list` | Threads of the session's targets |
 | `METHOD_THREAD_PAUSE` | `thread.pause` | Pause a thread |
@@ -466,9 +468,10 @@ Arguments and results (JSON field names from `DebugAdapterFields`; `?` marks opt
   `sourceName`, then `path`, then `name`, so a plugin can name a source without a path that it
   never received a `sourceReference` for. Without the feature a plugin matches by `name` only.
 - `sources.content` `{sourceReference}` or `{source}` -> `{content, mimeType}`.
-- `breakpoints.dataInfo` `{variablesReference, name}` -> `{dataId, description, accessTypes}` and
-  `breakpoints.setData` `{breakpoints: [{dataId, accessType, condition?, hitCondition?}]}` ->
-  `{breakpoints: [...]}` are reserved: version 1 hosts answer `unsupported_method`.
+- `breakpoints.dataInfo` `{variablesReference, name}` -> `{dataId, description, accessTypes,
+  reason?}` and `breakpoints.setData` `{breakpoints: [{dataId, accessType?, condition?,
+  hitCondition?}]}` -> `{breakpoints: [{id, verified, reason?, message?}]}` are served only with
+  feature `data_breakpoints` (see "Data Breakpoints"); other hosts answer `unsupported_method`.
 
 ## Broker Errors
 
@@ -484,7 +487,7 @@ A failed response has `responseOk` false, `errorCode` from this table and `error
 | `DEBUG_ERROR_NO_SUCH_FRAME` | `no_such_frame` | Unknown or expired `frameId` |
 | `DEBUG_ERROR_NO_SUCH_REFERENCE` | `no_such_reference` | Unknown or expired `variablesReference` |
 | `DEBUG_ERROR_NO_SUCH_SOURCE` | `no_such_source` | Unknown `sourceReference` or path |
-| `DEBUG_ERROR_UNSUPPORTED_METHOD` | `unsupported_method` | Method not served (not announced, or reserved) |
+| `DEBUG_ERROR_UNSUPPORTED_METHOD` | `unsupported_method` | Method not served (not announced, or its feature is missing) |
 | `DEBUG_ERROR_INVALID_ARGUMENTS` | `invalid_arguments` | Missing or malformed argument |
 | `DEBUG_ERROR_EVALUATION_FAILED` | `evaluation_failed` | The expression threw or did not compile |
 | `DEBUG_ERROR_EVALUATION_TIMEOUT` | `evaluation_timeout` | The expression ran past its timeout |
@@ -509,12 +512,12 @@ are never dropped.
 
 | DebugAdapterContract | Value | Meaning |
 |---|---|---|
-| `DEBUG_EVENT_STOPPED` | `stopped` | `{threadId, reason, description?, text?, allThreadsStopped, hitBreakpointIds?, uiThread, uiThreadPauseRemainingMs?}` |
+| `DEBUG_EVENT_STOPPED` | `stopped` | `{threadId, reason, description?, text?, allThreadsStopped, hitBreakpointIds?, uiThread, uiThreadPauseRemainingMs?}`; for `data_breakpoint` see "Data Breakpoints" |
 | `DEBUG_EVENT_CONTINUED` | `continued` | `{threadId, allThreadsContinued, reason}` |
 | `DEBUG_EVENT_THREAD_STARTED` | `threadStarted` | `{thread}` |
 | `DEBUG_EVENT_THREAD_EXITED` | `threadExited` | `{threadId}` |
 | `DEBUG_EVENT_OUTPUT` | `output` | `{category, output, level?, source?, line?, column?}`, split at `MAX_OUTPUT_EVENT_BYTES` |
-| `DEBUG_EVENT_BREAKPOINT_CHANGED` | `breakpointChanged` | `{reason, breakpoint}` |
+| `DEBUG_EVENT_BREAKPOINT_CHANGED` | `breakpointChanged` | `{reason, breakpoint}`, also when a data breakpoint stops watching |
 | `DEBUG_EVENT_SOURCE_LOADED` | `sourceLoaded` | `{reason, source}` |
 | `DEBUG_EVENT_TARGET_STARTED` | `targetStarted` | `{target}`, also for targets no session controls |
 | `DEBUG_EVENT_TARGET_EXITED` | `targetExited` | `{exitCode?, error?}` |
@@ -593,9 +596,9 @@ of D9 ran out.
 | `MESSAGE` | `message` | String: explanation of a breakpoint state or an exception message |
 | `REASON` | `reason` | String: stop, continue, change or breakpoint reason |
 | `FILTERS` | `filters` | Array of exception filters |
-| `DATA_ID` | `dataId` | String, reserved: data breakpoint id |
-| `ACCESS_TYPE` | `accessType` | String, reserved: data access type |
-| `ACCESS_TYPES` | `accessTypes` | Array, reserved: supported data access types |
+| `DATA_ID` | `dataId` | String or null: what a data breakpoint watches (opaque, valid in its session) |
+| `ACCESS_TYPE` | `accessType` | String: data access type of a data breakpoint |
+| `ACCESS_TYPES` | `accessTypes` | Array: data access types a location can be watched for |
 | `THREADS` | `threads` | Array of thread objects |
 | `THREAD` | `thread` | Thread object |
 | `THREAD_ID` | `threadId` | Int: thread id, unique per broker |
@@ -674,7 +677,7 @@ of D9 ran out.
 | `STOP_REASON_EXCEPTION` | `exception` | An exception filter matched |
 | `STOP_REASON_DEBUGGER_STATEMENT` | `debugger_statement` | `debugger` statement or `debugging.breakpoint()` |
 | `STOP_REASON_CONDITION_ERROR` | `condition_error` | A breakpoint condition threw or timed out |
-| `STOP_REASON_DATA_BREAKPOINT` | `data_breakpoint` | Reserved: a data breakpoint was hit |
+| `STOP_REASON_DATA_BREAKPOINT` | `data_breakpoint` | A data breakpoint was hit (feature `data_breakpoints`) |
 | `CONTINUE_REASON_REQUEST` | `request` | Continue, step, or detach |
 | `CONTINUE_REASON_UI_THREAD_TIMEOUT` | `ui_thread_timeout` | Automatic continue of the UI thread (roadmap D9) |
 | `CONTINUE_REASON_UI_THREAD_KEPT_RUNNING` | `ui_thread_kept_running` | A stop of the UI thread let go at once by a frontend that keeps it running (Q111 B, Q143 B) |
@@ -714,9 +717,9 @@ of D9 ran out.
 | `CHANGE_REASON_REMOVED` | `removed` | Object removed |
 | `BREAKPOINT_REASON_PENDING` | `pending` | Source not loaded yet |
 | `BREAKPOINT_REASON_FAILED` | `failed` | No breakable position |
-| `DATA_ACCESS_TYPE_READ` | `read` | Reserved: data read |
-| `DATA_ACCESS_TYPE_WRITE` | `write` | Reserved: data write |
-| `DATA_ACCESS_TYPE_READ_WRITE` | `readWrite` | Reserved: read or write |
+| `DATA_ACCESS_TYPE_READ` | `read` | Data read; not served (3-Probe Q34) |
+| `DATA_ACCESS_TYPE_WRITE` | `write` | Data write, the only type hosts serve |
+| `DATA_ACCESS_TYPE_READ_WRITE` | `readWrite` | Read or write; not served (3-Probe Q34) |
 | `NODE_WAIT_ACTION_FAIL` | `fail` | Node.js execution fails when no front end arrives (default, Q50) |
 | `NODE_WAIT_ACTION_CONTINUE` | `continue` | Node.js execution runs without a front end |
 
@@ -913,12 +916,74 @@ Lifetime and automatic start:
 - `debug.start` is not tied to the connection: the service keeps running after it drops, until
   the user turns the drawer switch off.
 
-## Data Breakpoint Slot
+## Data Breakpoints
 
-Version 1 reserves `breakpoints.dataInfo`, `breakpoints.setData`, feature `data_breakpoints`,
-stop reason `data_breakpoint`, the fields `dataId`, `accessType`, `accessTypes` and the
-`DATA_ACCESS_TYPE_*` values. No version 1 host announces the feature, and both methods answer
-`unsupported_method` (roadmap P10, Q34).
+A data breakpoint stops a thread after it writes a watched location (3-Probe P10.2a - P10.2c,
+T226 - T229; evaluation in `docs/dev/debug-data-breakpoint-evaluation.md`). A host that serves them
+announces feature `data_breakpoints` and lists both methods in `debugBrokerMethods`; without the
+feature both methods answer `unsupported_method` and nothing below happens. The slot was part of
+version 1 from the start, so `contractVersion` stays 1 and the AIDL is unchanged. Only Rhino
+targets have data breakpoints; Node.js targets are debugged through the inspector.
+
+What can be watched:
+
+- An own data property of a JS object (`o.x`, a symbol key) and an element of a JS array (`a[1]`),
+  from a `variables.list` entry of an object or array.
+- Every JS variable from a scope: a local variable of the frame (also one kept in a register by
+  the optimizer), a closure variable, a global variable, a top level or block `let`.
+- Not watched: accessor properties (`accessor`), built-in properties such as `length` (`built_in`),
+  `const` bindings and other read-only places (`read_only`), Java objects, proxies and prototype
+  entries (`not_supported`), and names that do not exist (`not_found`).
+
+`breakpoints.dataInfo` `{variablesReference, name}`, with a reference of the current stop and the
+`name` of one of its entries, answers `{dataId, description, accessTypes}`: `dataId` is an opaque
+string valid in the session, `description` names the location (for example `o.x`, `a[1]`, `g`),
+`accessTypes` is `["write"]`. A location that cannot be watched answers `dataId` null,
+`description` `Cannot watch <location>: <why>`, `accessTypes` `[]` and `reason` with one of the
+codes above. The same location gives the same `dataId` again. A reference of an earlier stop
+answers `no_such_reference`.
+
+`breakpoints.setData` `{breakpoints: [{dataId, accessType?, condition?, hitCondition?}]}` replaces
+every data breakpoint of the session and answers `{breakpoints: [{id, verified, reason?,
+message?}]}` in request order; an empty list removes them. `accessType` defaults to `write`;
+`read` and `readWrite` give `verified` false. An unknown `accessType` string answers
+`invalid_arguments`. `id` shares the numbering of the session's line breakpoints and appears in
+`hitBreakpointIds`. An entry that does not hold has `verified` false, `reason` `failed` and a
+`message`:
+
+| `message` | Meaning |
+|---|---|
+| `unknown_data_id` | The `dataId` is not one of this session, or its target is gone |
+| `unsupported_access_type` | `accessType` is `read` or `readWrite` |
+| the parser message | `condition` does not parse |
+| `invalid_hit_condition` | `hitCondition` is not one of the forms of `breakpoints.set` |
+| `limit` | More than 32 data breakpoints of the session in one target |
+| `not_stopped` | A new array element watch needs a stopped thread; set it again while one is stopped |
+| `gone` | The location stopped existing before the request (see below) |
+
+Hitting:
+
+- A write by a thread of the target is noted during the write; the thread stops at its next line
+  event (or when its outermost frame ends), so the stop is on the statement after the write,
+  never inside a built-in such as `Array.prototype.sort`. Several writes before that line count as
+  hits one by one; the stop names the last one.
+- `condition` is evaluated in the frame of the stop, with the read-only name `$newValue` holding
+  the new value; an error stops with reason `condition_error`. `hitCondition` counts writes.
+- Writes by other threads (Java threads, other scripts) do not stop: the session gets at most one
+  `output` line per data breakpoint every 5 seconds saying so. Writes made by the debugger itself
+  (`variables.set`, `evaluate`, conditions) never hit.
+- The `stopped` event has reason `data_breakpoint`, `text` the watched location, `description`
+  `Paused on data breakpoint: <location> was set to <value> at line <n>` (with ` of <file>` when the
+  write was in another file and `(written <k> times)` for several writes) and `hitBreakpointIds`.
+  When a line breakpoint holds on the same line its id is listed too. Writing a value equal to the
+  old one still counts as a write; `Object.defineProperty` counts only when the value changes.
+
+A data breakpoint stops watching when its location ends: the function of a local variable
+returns, the property is deleted or turned into an accessor, an array is shortened past the
+element, or the object is collected. The host then sends `breakpointChanged` `{reason: changed,
+breakpoint: {id, verified: false, reason: failed, message: gone}}`. Detaching the session or
+closing it removes every data breakpoint; data breakpoints never persist (`canPersist` is false
+in DAP terms).
 
 ## Lifecycle And Death Handling
 

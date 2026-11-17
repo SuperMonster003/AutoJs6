@@ -86,7 +86,7 @@ object DebugAdapterFields {
     const val REASON = "reason"
     const val FILTERS = "filters"
 
-    /** Reserved slot: data breakpoints, only with [DebugAdapterContract.FEATURE_DATA_BREAKPOINTS]. */
+    /** Data breakpoints, only with [DebugAdapterContract.FEATURE_DATA_BREAKPOINTS]. */
     const val DATA_ID = "dataId"
     const val ACCESS_TYPE = "accessType"
     const val ACCESS_TYPES = "accessTypes"

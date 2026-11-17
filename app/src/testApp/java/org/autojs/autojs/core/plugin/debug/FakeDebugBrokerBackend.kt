@@ -3,6 +3,11 @@ package org.autojs.autojs.core.plugin.debug
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointProblem
 import org.autojs.autojs.core.debug.BreakpointRequest
+import org.autojs.autojs.core.debug.DataAccessType
+import org.autojs.autojs.core.debug.DataBreakpointInfo
+import org.autojs.autojs.core.debug.DataBreakpointProblem
+import org.autojs.autojs.core.debug.DataBreakpointRequest
+import org.autojs.autojs.core.debug.DataBreakpointTarget
 import org.autojs.autojs.core.debug.DebugAttachOptions
 import org.autojs.autojs.core.debug.DebugChildEvent
 import org.autojs.autojs.core.debug.DebugCompletionItem
@@ -52,6 +57,7 @@ class FakeDebugBrokerBackend : DebugBrokerBackend {
     override var supportsChildSessions = false
     override var supportsUiThreadPause = false
     override var supportsNodeChildTargets = false
+    override var supportsDataBreakpoints = false
     var launched: FakeTarget? = null
 
     /** Parents the broker made for Node.js launches (Q99 B), oldest first. zh-CN: broker 为 Node.js 启动创建的父方 (Q99 B), 按先后. */
@@ -342,6 +348,33 @@ class FakeControl(val target: FakeTarget, val frontend: DebugFrontend, val optio
     override fun completions(text: String, column: Int, line: Int?, frameId: Int?): List<DebugCompletionItem> {
         check()
         return (1..300).map { DebugCompletionItem("item$it", "property", if (it == 1) 0 else -1, if (it == 1) 2 else -1) }
+    }
+
+    /** Every list [setDataBreakpoints] got, in order (3-Probe P10.2c). zh-CN: [setDataBreakpoints] 收到的每个列表, 按先后 (3-Probe P10.2c). */
+    val dataRequests = CopyOnWriteArrayList<List<DataBreakpointRequest>>()
+
+    /** `x` of the object entry `o` (reference 31) can be watched, its getter `g` cannot. zh-CN: 对象条目 `o` (引用 31) 的 `x` 可监视, 其 getter `g` 不可. */
+    override fun dataBreakpointInfo(variablesReference: Int, name: String): DataBreakpointTarget {
+        check()
+        if (variablesReference != 31) throw DebugException(DebugError.NO_SUCH_REFERENCE)
+        return when (name) {
+            "x" -> DataBreakpointTarget("data-1", "o.x", listOf(DataAccessType.WRITE))
+            "g" -> DataBreakpointTarget(null, "o.g", emptyList(), DataBreakpointProblem.ACCESSOR)
+            else -> DataBreakpointTarget(null, "o.$name", emptyList(), DataBreakpointProblem.NOT_FOUND)
+        }
+    }
+
+    override fun setDataBreakpoints(breakpoints: List<DataBreakpointRequest>): List<DataBreakpointInfo> {
+        check()
+        dataRequests += breakpoints
+        return breakpoints.map {
+            val problem = when {
+                it.dataId != "data-1" -> DataBreakpointProblem.UNKNOWN_DATA_ID
+                it.accessType != null && it.accessType != DataAccessType.WRITE -> DataBreakpointProblem.UNSUPPORTED_ACCESS_TYPE
+                else -> null
+            }
+            DataBreakpointInfo(nextBreakpointId++, it.dataId, "o.x", problem == null, problem)
+        }
     }
 
     override fun configurationDone() {
