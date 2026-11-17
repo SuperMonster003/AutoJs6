@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/11/16
+###### 2026/11/17
 
 * `新增` "需要外掛" 對話方塊, 用於在指令碼因缺少外掛而失敗時 (如未安裝 OpenCV 外掛時呼叫 images 模組的找色方法) 列出缺少的外掛, 點選 "安裝" 開啟外掛安裝精靈並預先勾選這些外掛; 沒有前景介面時 (如在背景執行指令碼) 改為傳送通知, 並在日誌中列印帶 "安裝" 連結的提示
 * `新增` 外掛中心與主頁外掛標籤頁的外掛清單支援按分類篩選, 清單上方的標籤列列出 "全部" 及有外掛的分類並顯示外掛數, 可與搜尋, 篩選及排序同時使用 (分類與外掛安裝精靈相同, AutoJs4 Runtime 由 "其他" 改列入 "指令碼執行環境", Bundled Libraries 與 Java Libraries 改列入新增的 "指令碼程式庫"; 每次進入時為 "全部"; "第三方外掛庫" 與 "其他外掛變體" 頁面不顯示標籤列)
@@ -124,6 +124,7 @@
 * `最佳化` auto.registerEvent 的監聽器中呼叫 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的視窗事件 (先前為上一筆事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_
 * `最佳化` app.launch / launchPackage / launchApp 啟動失敗或可能被系統攔截時在主控台輸出警告, 說明原因 (未安裝, 目前應用看不到該應用, 沒有啟動入口, 啟動被系統拒絕, 從背景啟動可能被攔截) 與處理方法, 傳回值不變; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖示的應用時勾選) (參閱 專案文件 > [啟動失敗或介面未開啟](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))
 * `最佳化` http 模組的 client.proxy 除 java.net.Proxy 物件外還接受 "host:port", "socks5://host:port", "direct" 等字串及 { host, port, type } 物件, 設為 null 時恢復跟隨系統代理; 請求選項增加僅對目前請求生效的 proxy, 不改變 client 中儲存的代理; 代理取值有誤時請求不會送出, 錯誤訊息列出可用寫法 (參閱 專案文件 > [HttpRequestBuilderOptions](https://docs.autojs6.com/#/httpRequestBuilderOptionsType?id=p-proxy))
+* `最佳化` gallery.convert 的 targetBytes 選項可用於 PNG 輸出 (此前 format 為 "png" 時回報錯誤); 輸出為 PNG 時指定 quality 或 targetBytes 會得到有損壓縮的 PNG, 兩者皆未指定時仍為無損 (需要 3-Maple Image 3.5.0 以上版本, 更早版本的外掛會忽略 PNG 的 quality 並拒絕 targetBytes)
 * `最佳化` 外掛中心與外掛安裝精靈取得外掛清單時, 若無法連線 raw.githubusercontent.com 則改從 jsDelivr 鏡像取得; 所有來源都失敗時保留上次取得的外掛清單, 並列出每個來源的錯誤
 * `最佳化` 外掛下載中斷時自動重試, 重試及之後再次下載都從中斷處繼續 (續傳), 仍失敗時顯示 HTTP 狀態碼等失敗詳情, 並提供 "複製下載連結", "用瀏覽器下載" 與 "用系統下載管理器下載" (下載完成後自動繼續安裝); 外掛安裝精靈的結果摘要中同樣提供這些選項
 * `最佳化` 外掛下載進度對話方塊顯示可選取及複製的完整下載網址, 自動重試及改用系統下載管理員時同樣可檢視

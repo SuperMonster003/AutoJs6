@@ -1,7 +1,7 @@
 {
   "$data": {
     "v6.8.1": {
-      "released_date": "2026/11/16",
+      "released_date": "2026/11/17",
       "feature": [
         "\"需要插件\" 對話框, 用於在腳本因缺少插件而失敗時 (如未安裝 OpenCV 插件時調用 images 模塊的找色方法) 列出缺少的插件, 點擊 \"安裝\" 開啟插件安裝精靈並預先選中這些插件; 沒有前台界面時 (如在後台運行腳本) 改為發送通知, 並在日誌中打印帶 \"安裝\" 連結的提示",
         "插件中心與主頁插件標籤頁的插件列表支持按分類篩選, 列表上方的標籤行列出 \"全部\" 及有插件的分類並顯示插件數, 可與搜尋, 篩選及排序同時使用 (分類與插件安裝精靈相同, AutoJs4 Runtime 由 \"其他\" 改列入 \"指令碼執行環境\", Bundled Libraries 與 Java Libraries 改列入新增的 \"指令碼庫\"; 每次進入時為 \"全部\"; \"第三方插件庫\" 與 \"其他插件變體\" 頁面不顯示標籤行)",
@@ -123,6 +123,7 @@
         "auto.registerEvent 的監聽器中調用 currentPackage / currentActivity 時, 結果已包含觸發該監聽器的窗口事件 (此前為上一條事件的結果) _[`issue #585`](http://issues.autojs6.com/585)_",
         "app.launch / launchPackage / launchApp 啓動失敗或可能被系統攔截時在控制台輸出警告, 說明原因 (未安裝, 當前應用看不到該應用, 沒有啓動入口, 啓動被系統拒絕, 從後台啓動可能被攔截) 與處理辦法, 返回值不變; 打包頁 QUERY_ALL_PACKAGES 權限的說明補充用途 (需要操作沒有桌面圖標的應用時勾選) (參閲 項目文檔 > [啓動失敗或界面未打開](https://docs.autojs6.com/#/app?id=%e5%90%af%e5%8a%a8%e5%a4%b1%e8%b4%a5%e6%88%96%e7%95%8c%e9%9d%a2%e6%9c%aa%e6%89%93%e5%bc%80-launch-failures))",
         "http 模塊的 client.proxy 除 java.net.Proxy 對象外還接受 \"host:port\", \"socks5://host:port\", \"direct\" 等字符串及 { host, port, type } 對象, 設為 null 時恢復跟隨系統代理; 請求選項增加僅對當前請求生效的 proxy, 不改變 client 中保存的代理; 代理取值有誤時請求不會發出, 報錯列出可用寫法 (參閲 項目文檔 > [HttpRequestBuilderOptions](https://docs.autojs6.com/#/httpRequestBuilderOptionsType?id=p-proxy))",
+        "gallery.convert 的 targetBytes 選項可用於 PNG 輸出 (此前 format 為 \"png\" 時報錯); 輸出為 PNG 時指定 quality 或 targetBytes 得到有損壓縮的 PNG, 均未指定時仍為無損 (需要 3-Maple Image 3.5.0 或以上版本, 更早版本的插件忽略 PNG 的 quality 並拒絕 targetBytes)",
         "插件中心與插件安裝精靈獲取插件列表時, 若無法連接 raw.githubusercontent.com 則改從 jsDelivr 鏡像獲取; 所有來源都失敗時保留上次獲取的插件列表, 並列出每個來源的錯誤",
         "插件下載中斷時自動重試, 重試及之後再次下載都從中斷處繼續 (斷點續傳), 仍失敗時顯示 HTTP 狀態碼等失敗詳情, 並提供 \"複製下載連結\", \"用瀏覽器下載\" 與 \"用系統下載管理器下載\" (下載完成後自動繼續安裝); 插件安裝精靈的結果匯總中同樣提供這些選項",
         "插件下載進度對話框顯示可選取及複製的完整下載網址, 自動重試及改用系統下載管理員時同樣可查看",
