@@ -130,7 +130,7 @@ class PluginSettingsPageDeviceTest {
         shot("third-party")
     }
 
-    /** API 37 and later: "Security" with one row and no summary, the dialog has the status and the explanation; before: none. */
+    /** API 37 and later: "Security" with one row whose summary is the current status, the dialog has the status and the explanation; before: none. */
     @Test
     fun securityAppearsFor3AdaptA11yFromAndroid17Only() = onPage(intent(AdvancedProtectionNotice.PACKAGE_NAME, PluginIndexSource.OFFICIAL)) { scenario ->
         if (Build.VERSION.SDK_INT < 37) {
@@ -141,7 +141,8 @@ class PluginSettingsPageDeviceTest {
         assertEquals(official + PluginSettingsFragment.KEY_CATEGORY_SECURITY + last, sections(scenario))
         val row = preference<Preference>(scenario, PluginSettingsFragment.KEY_ADVANCED_PROTECTION)
         assertEquals(context.getString(R.string.a11y_advanced_protection_title_android_17), row.title.toString())
-        assertTrue(row.summary.isNullOrEmpty())
+        // The summary is the status itself ("On", "Off" or "Unavailable"), read again on every refresh (maintainer 2026-11-18).
+        assertEquals(AdvancedProtectionNotice.statusText(context), row.summary.toString())
         shot("a11y-security")
         clickRow(scenario, PluginSettingsFragment.KEY_ADVANCED_PROTECTION)
         val explanation = context.getString(R.string.a11y_advanced_protection_explanation)

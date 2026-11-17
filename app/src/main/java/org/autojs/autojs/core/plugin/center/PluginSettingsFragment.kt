@@ -78,6 +78,9 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
 
     private var launcherIconBusy = false
 
+    /** Live updates of the Advanced Protection summary while the page is started (null when the row is absent). */
+    private var advancedProtectionWatch: AutoCloseable? = null
+
     /** Bun capability bridge grants (plugin ROADMAP M7); only shown for the package that hosts the Bun runtime service. */
     private var bunHostInfoGrantPreference: ThemeColorSwitchPreference? = null
     private var bunUiToastGrantPreference: ThemeColorSwitchPreference? = null
@@ -185,8 +188,10 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         }
 
         // "Security" holds only the Advanced Protection row of 3-Adapt A11y, from Android 17 on (T53); otherwise it is gone.
+        // The summary is the current global status (maintainer 2026-11-18); the dialog has the status line and the explanation.
         if (AdvancedProtectionNotice.appliesTo(packageName)) {
             findPreference<MaterialPreference>(KEY_ADVANCED_PROTECTION)?.setOnPreferenceClickListener {
+                refreshAdvancedProtectionSummary()
                 MaterialDialog.Builder(requireContext())
                     .title(R.string.a11y_advanced_protection_title)
                     .content(AdvancedProtectionNotice.details(requireContext()))
@@ -228,6 +233,26 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         super.onResume()
         refreshAllSummaries()
         refreshLocalNetworkPermission()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (AdvancedProtectionNotice.appliesTo(packageName) && findPreference<MaterialPreference>(KEY_ADVANCED_PROTECTION) != null) {
+            advancedProtectionWatch = AdvancedProtectionNotice.watch(requireContext()) { enabled ->
+                if (isAdded) refreshAdvancedProtectionSummary(enabled)
+            }
+        }
+    }
+
+    override fun onStop() {
+        advancedProtectionWatch?.close()
+        advancedProtectionWatch = null
+        super.onStop()
+    }
+
+    private fun refreshAdvancedProtectionSummary(enabled: Boolean? = AdvancedProtectionNotice.isEnabled(requireContext())) {
+        if (!AdvancedProtectionNotice.appliesTo(packageName)) return
+        findPreference<MaterialPreference>(KEY_ADVANCED_PROTECTION)?.summary = AdvancedProtectionNotice.statusText(requireContext(), enabled)
     }
 
     private fun refreshLocalNetworkPermission() {
@@ -682,6 +707,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
 
         refreshVisibilitySummary()
         refreshLauncherIconRow(context)
+        refreshAdvancedProtectionSummary()
 
         val globalAutoCheckEnabled = PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled()
         autoCheckPreference.isChecked = PluginUpdateCheckStore.isEnabled(packageName, defaultEnabled = true)

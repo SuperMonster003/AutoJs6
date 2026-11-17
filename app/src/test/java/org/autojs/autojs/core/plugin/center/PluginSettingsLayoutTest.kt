@@ -64,7 +64,8 @@ class PluginSettingsLayoutTest {
     }
 
     @Test
-    fun theSecuritySectionHoldsOnlyTheAdvancedProtectionRowWithoutSummary() {
+    fun theSecuritySectionHoldsOnlyTheAdvancedProtectionRowWithoutStaticSummary() {
+        // The summary is the current status, set by the fragment (maintainer 2026-11-18), never a fixed text in the XML.
         for (name in listOf("fragment_plugin_settings_preferences_official.xml", "fragment_plugin_settings_preferences_third_party.xml")) {
             val security = categories(name).single { it.attr("key") == PluginSettingsFragment.KEY_CATEGORY_SECURITY }
             assertEquals("@string/text_security", security.attr("title"))

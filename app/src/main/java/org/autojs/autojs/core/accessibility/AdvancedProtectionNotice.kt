@@ -3,6 +3,7 @@ package org.autojs.autojs.core.accessibility
 import android.content.Context
 import android.os.Build
 import android.security.advancedprotection.AdvancedProtectionManager
+import androidx.core.content.ContextCompat
 import org.autojs.autojs6.R
 
 /** Reports the global mode, never a claim that a particular service is restricted. */
@@ -23,14 +24,31 @@ object AdvancedProtectionNotice {
         context.getSystemService(AdvancedProtectionManager::class.java)?.isAdvancedProtectionEnabled
     }.getOrNull() else null
 
-    /** The status line and the explanation, shown in the dialog of the row (the row itself has no summary). */
-    fun details(context: Context): String {
-        val status = when (isEnabled(context)) {
+    /** "On", "Off" or "Unavailable": the summary of the row on the plugin settings page (maintainer 2026-11-18). */
+    fun statusText(context: Context, enabled: Boolean? = isEnabled(context)): String = context.getString(
+        when (enabled) {
             true -> R.string.a11y_advanced_protection_on
             false -> R.string.a11y_advanced_protection_off
             null -> R.string.a11y_advanced_protection_unknown
-        }
-        return context.getString(R.string.a11y_advanced_protection_status, context.getString(status)) +
+        },
+    )
+
+    /** The status line and the explanation, shown in the dialog of the row. */
+    fun details(context: Context): String =
+        context.getString(R.string.a11y_advanced_protection_status, statusText(context)) +
                 "\n\n" + context.getString(R.string.a11y_advanced_protection_explanation)
+
+    /**
+     * Calls [onChange] on the main thread whenever the global mode changes, until the returned handle is closed.
+     * Null when the platform has no manager or the registration is refused.
+     */
+    fun watch(context: Context, onChange: (Boolean) -> Unit): AutoCloseable? {
+        if (Build.VERSION.SDK_INT < 36) return null
+        return runCatching {
+            val manager = context.getSystemService(AdvancedProtectionManager::class.java) ?: return null
+            val callback = AdvancedProtectionManager.Callback { enabled -> onChange(enabled) }
+            manager.registerAdvancedProtectionCallback(ContextCompat.getMainExecutor(context), callback)
+            AutoCloseable { runCatching { manager.unregisterAdvancedProtectionCallback(callback) } }
+        }.getOrNull()
     }
 }
