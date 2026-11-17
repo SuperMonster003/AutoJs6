@@ -2,6 +2,7 @@ package org.autojs.autojs.core.debug
 
 import org.mozilla.javascript.CompilerEnvirons
 import org.mozilla.javascript.Context
+import org.mozilla.javascript.DataWatches
 import org.mozilla.javascript.ErrorReporter
 import org.mozilla.javascript.EvaluatorException
 import org.mozilla.javascript.NativeArray
@@ -483,6 +484,25 @@ internal class DebugInspector(private val cx: Context, private val target: Debug
             for (i in 0 until script.paramAndVarCount) if (script.getParamOrVarName(i) == name) return true
             return false
         }
+
+        // Where [name] of these scopes lives, for a data breakpoint (P10.2b), found as [assign] finds it.
+        // zh-CN: [name] 在这些作用域中的位置, 用于数据断点 (P10.2b), 查找方式与 [assign] 相同.
+        fun locate(kind: DebugScopeKind, name: String): DataResolution? {
+            when (kind) {
+                DebugScopeKind.LOCALS -> {
+                    for (s in locals) locateIn(s, name, null)?.let { return it }
+                    view?.let { v -> locateIn(v, name, frame)?.let { return it } }
+                    val top = top
+                    if (!isFunction && top != null && (name in topOwn || isDeclared(name))) return variableAt(top, name, null)
+                }
+                DebugScopeKind.CLOSURE -> for (s in closure) locateIn(s, name, null)?.let { return it }
+                DebugScopeKind.GLOBAL -> {
+                    val top = top ?: return null
+                    if (name in topOwn || ScriptableObject.hasProperty(top.globalThis, name)) return variableAt(top, name, null)
+                }
+            }
+            return null
+        }
     }
 
     private fun addScope(s: VarScope, seen: MutableSet<String>, out: MutableList<DebugEntry>, function: Boolean) {
@@ -500,6 +520,29 @@ internal class DebugInspector(private val cx: Context, private val target: Debug
             if (id !is String || (function && isTemporary(id)) || !seen.add(id)) continue
             out += DebugEntry(id, id, { s.get(id, s) }, { s.isConst(cx, id) })
         }
+    }
+
+    // [registers] is the frame of a register view (its locals end with the frame). zh-CN: [registers] 为寄存器视图所属的帧 (其局部变量随帧结束).
+    private fun locateIn(s: VarScope, name: String, registers: DebugStackFrame?): DataResolution? {
+        if (s is WithScope) {
+            val obj = s.getObject()
+            if (DebugValueFormatter.isProxy(obj) || !ScriptableObject.hasProperty(obj, name)) return null
+            return propertyAt(obj, name, name)
+        }
+        if (!s.has(name, s)) return null
+        return variableAt(s, name, registers)
+    }
+
+    private fun variableAt(s: VarScope, name: String, registers: DebugStackFrame?): DataResolution {
+        val problem = dataProblemOf(DataWatches.checkVariable(s, name))
+        if (problem != null) return DataResolution(null, name, problem)
+        return DataResolution(DataLocation(s, name, true, registers, thread, name), name, null)
+    }
+
+    private fun propertyAt(obj: Scriptable, key: Any, description: String): DataResolution {
+        val problem = dataProblemOf(DataWatches.checkProperty(obj, key))
+        if (problem != null) return DataResolution(null, description, problem)
+        return DataResolution(DataLocation(obj, key, false, null, thread, description), description, null)
     }
 
     private fun assignIn(s: VarScope, name: String, value: Any?): Boolean {
@@ -772,6 +815,35 @@ internal class DebugInspector(private val cx: Context, private val target: Debug
             ?: (DebugValueFormatter.normalizeId(name) as? Int)?.let { children.indexedPage(it, 1).firstOrNull() }
             ?: throw noVariable(name)
         return variable(entry, handle.frame)
+    }
+
+    /**
+     * Where child [name] of a scope or a value lives, for a data breakpoint (3-Probe P10.2b, T228): a variable of a scope or an
+     * own data property (or element) of a script object, found as [setVariable] finds what it changes. Runs no script code;
+     * `this`, Java objects, proxies and the prototype entry cannot be watched.
+     * zh-CN: 作用域或值的子项 [name] 所在的位置, 用于数据断点 (3-Probe P10.2b, T228): 作用域的变量, 或脚本对象的自有数据属性 (或元素), 查找方式与 [setVariable]
+     * 查找修改对象的方式相同. 不运行脚本代码; `this`, Java 对象, Proxy 与原型项不能监视.
+     */
+    fun dataLocation(handle: DebugHandle, name: String): DataResolution = when (handle) {
+        is DebugHandle.Scope -> if (name == THIS) {
+            DataResolution(null, name, DataBreakpointProblem.READ_ONLY)
+        } else {
+            ScopeLayout(handle.frame!!).locate(handle.kind, name) ?: DataResolution(null, name, DataBreakpointProblem.NOT_FOUND)
+        }
+        is DebugHandle.Value -> childLocation(handle.value, name, handle.evaluateName)
+        is DebugHandle.Frame -> throw DebugException(DebugError.NO_SUCH_REFERENCE)
+    }
+
+    private fun childLocation(owner: Any, name: String, path: String?): DataResolution {
+        if (owner !is Scriptable || owner is Wrapper || DebugValueFormatter.isProxy(owner) || name == PROTOTYPE) {
+            return DataResolution(null, name, DataBreakpointProblem.NOT_SUPPORTED)
+        }
+        var key = DebugValueFormatter.normalizeId(name)
+        // A symbol key is listed by its text. zh-CN: 符号键按其文本列出.
+        if (key is String && owner is ScriptableObject && !owner.has(key, owner)) {
+            idsOf(owner).firstOrNull { it is Symbol && DebugValueFormatter.normalizeId(it).toString() == name }?.let { key = it }
+        }
+        return propertyAt(owner, key, childPath(path, key) ?: name)
     }
 
     private fun assignChild(owner: Any, name: String, value: Any?) {

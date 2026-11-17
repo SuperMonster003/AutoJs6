@@ -18,11 +18,15 @@ sealed class DebugEvent {
      * that could not be evaluated, which stops as a hit (P1.3). [exception] is the exception of a [StopReason.EXCEPTION] stop
      * (P1.4). [uiThread] is true when the stopped thread is the UI thread, and [uiThreadPauseRemainingMs] is then the time left
      * before it goes on by itself (`uiThreadPauseTimeoutMs`, null when that is 0, P1.8; 0 for a session that keeps the UI thread
-     * running, which goes on at once, Q111 B).
+     * running, which goes on at once, Q111 B). [dataBreakpoint] is set when data breakpoints were hit (3-Probe P10.2b): the
+     * reason stays [StopReason.BREAKPOINT] (or the step or pause that ends here), [hitBreakpointIds] also lists them, and the
+     * thread stops at the line after the write (T227), so [dataBreakpoint] names where the write was and the new value.
      * zh-CN: [threadId] 停在 [sourceName] 的第 [line] 行. "全部暂停" 模式下 [allThreadsStopped] 为 true, 其他线程在各自的下一行停下, 不另发事件.
      * [hitBreakpointIds] 为该行条件与命中次数都满足的断点 (单步或暂停恰好停在该行时同样给出), [conditionError] 为无法求值的条件的错误, 这样的断点按命中处理 (P1.3).
      * [exception] 为 [StopReason.EXCEPTION] 停下时的异常 (P1.4). 停下的是界面线程时 [uiThread] 为 true, [uiThreadPauseRemainingMs] 为它自行继续前的剩余时间
-     * (`uiThreadPauseTimeoutMs`, 为 0 时是 null, P1.8; 让界面线程保持运行的会话为 0, 界面线程立即继续, Q111 B).
+     * (`uiThreadPauseTimeoutMs`, 为 0 时是 null, P1.8; 让界面线程保持运行的会话为 0, 界面线程立即继续, Q111 B). 命中数据断点时 [dataBreakpoint] 不为 null
+     * (3-Probe P10.2b): 原因仍为 [StopReason.BREAKPOINT] (或恰好在此结束的单步与暂停), [hitBreakpointIds] 同样列出它们; 线程停在写入之后的一行 (T227),
+     * 因此由 [dataBreakpoint] 写明写入的位置与新值.
      */
     data class Stopped(
         override val executionId: Int,
@@ -36,6 +40,7 @@ sealed class DebugEvent {
         val exception: DebugExceptionDetails? = null,
         val uiThread: Boolean = false,
         val uiThreadPauseRemainingMs: Long? = null,
+        val dataBreakpoint: DataBreakpointHit? = null,
     ) : DebugEvent()
 
     /**
@@ -80,6 +85,15 @@ sealed class DebugEvent {
      * zh-CN: 源加载后断点的状态发生变化 (通过校验, 移到有代码的行, 或没有代码). [DebugSession.setBreakpoints] 的返回值则带有当时的状态.
      */
     data class BreakpointChanged(override val executionId: Int, val breakpoint: BreakpointInfo) : DebugEvent()
+
+    /**
+     * A data breakpoint stopped watching (3-Probe P10.2b, T228): the frame of its local variable exited, its property was
+     * deleted or became an accessor, or its object was collected. It stays in the list of the session, unverified, with
+     * [DataBreakpointProblem.GONE], until the frontend sets the list again.
+     * zh-CN: 某个数据断点不再监视 (3-Probe P10.2b, T228): 其局部变量所在的帧已退出, 属性被删除或改成访问器, 或对象已被回收. 它仍留在会话的列表中,
+     * 未通过校验, 原因为 [DataBreakpointProblem.GONE], 直到前端重新设置列表.
+     */
+    data class DataBreakpointChanged(override val executionId: Int, val breakpoint: DataBreakpointInfo) : DebugEvent()
 
     /** The execution ended, with [error] when it failed. zh-CN: 执行已结束, 失败时带 [error]. */
     data class TargetExited(override val executionId: Int, val error: Throwable?) : DebugEvent()

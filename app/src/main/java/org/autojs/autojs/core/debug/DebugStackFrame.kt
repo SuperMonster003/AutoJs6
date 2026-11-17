@@ -45,6 +45,11 @@ class DebugStackFrame internal constructor(
     @JvmField
     internal var thisObj: Any? = null
 
+    // Whether a data breakpoint watches a register local of this frame (P10.2b): its exit ends that watch.
+    // zh-CN: 是否有数据断点监视本帧的寄存器局部变量 (P10.2b): 帧退出时结束该监视.
+    @JvmField
+    internal var dataWatched = false
+
     // The thread of the frame, set on each entry (a resumed generator may enter it again). zh-CN: 帧所在线程, 每次进入时设置 (恢复的生成器可能再次进入).
     private var owner: DebugThread? = null
 
@@ -86,14 +91,18 @@ class DebugStackFrame internal constructor(
         if (frames.lastOrNull() === this) reentries++ else frames.add(this)
     }
 
-    // The fast path reads two fields: nothing to do unless the thread has a pause or a step, or the source has breakpoints
-    // (none of them without a frontend). zh-CN: 快速路径只读两个字段: 线程没有暂停或单步, 源也没有断点时什么都不做 (没有前端时都没有).
+    // The fast path reads three fields: nothing to do unless the thread has a pause or a step or writes seen by data
+    // breakpoints (P10.2b), or the source has breakpoints (none of them without a frontend).
+    // zh-CN: 快速路径只读三个字段: 线程没有暂停或单步, 也没有数据断点遇到的写入 (P10.2b), 源也没有断点时什么都不做 (没有前端时都没有).
     override fun onLineChange(cx: Context, lineNumber: Int) {
         val entry = line < 0
         line = lineNumber
         val thread = owner ?: return
-        if (!thread.attention && source.breakpoints == null) return
-        if (target.session == null) return
+        if (!thread.attention && thread.dataWrites == null && source.breakpoints == null) return
+        if (target.session == null) {
+            thread.dataWrites = null
+            return
+        }
         target.onLine(cx, thread, this, lineNumber, entry)
     }
 
@@ -119,6 +128,14 @@ class DebugStackFrame internal constructor(
         val frames = thread.frames
         val index = frames.lastIndexOf(this)
         if (index < 0) return
+        // Writes seen by data breakpoints stop before the last frame of the thread leaves (T227); the watches of the register
+        // locals of this frame end with it (T228).
+        // zh-CN: 数据断点遇到的写入在线程的最后一帧离开之前停下 (T227); 本帧寄存器局部变量的监视随帧结束 (T228).
+        if (index == 0 && thread.dataWrites != null) target.onDataExit(cx, thread, this)
+        if (dataWatched) {
+            dataWatched = false
+            target.dataBreakpoints.frameExited(this)
+        }
         if (byThrow && target.session != null) target.onThrowExit(cx, thread, this, index, resultOrException as? Throwable)
         while (frames.size > index) frames.removeAt(frames.lastIndex)
         scope = null

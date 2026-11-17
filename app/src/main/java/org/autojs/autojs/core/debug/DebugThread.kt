@@ -100,6 +100,12 @@ class DebugThread internal constructor(val target: DebugTarget, val id: Int, val
     @Volatile
     internal var exited = false
 
+    // The writes data breakpoints saw since the last line event (3-Probe P10.2b, T227): this thread notes them during the
+    // write and checks them at its next line event or when its last frame exits. Only this thread uses it.
+    // zh-CN: 数据断点自上一个行事件以来遇到的写入 (3-Probe P10.2b, T227): 本线程在写入时记下, 在下一个行事件或最后一帧退出时检查. 只有本线程使用.
+    @JvmField
+    internal var dataWrites: DataWrites? = null
+
     // An exception of an internal source that stops when it leaves for user code (justMyCode, P1.4). Only this thread uses it.
     // zh-CN: 离开到用户代码时才停的内部源异常 (justMyCode, P1.4). 只有本线程使用.
     internal var deferredException: DeferredException? = null

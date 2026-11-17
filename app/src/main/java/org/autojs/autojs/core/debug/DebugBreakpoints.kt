@@ -67,6 +67,20 @@ internal class HitCondition private constructor(private val operator: String, pr
         else -> false
     }
 
+    /**
+     * Whether a count in [from]..[to] matches: a data breakpoint counts the writes since the last line at once (P10.2b, T227).
+     * zh-CN: [from]..[to] 中是否有计数满足条件: 数据断点一次计入自上一行以来的全部写入 (P10.2b, T227).
+     */
+    fun matchesAny(from: Int, to: Int) = when (operator) {
+        ">=" -> to >= value
+        ">" -> to > value
+        "==" -> value in from..to
+        "<" -> from < value
+        "<=" -> from <= value
+        "%" -> to / value * value >= from
+        else -> false
+    }
+
     override fun toString() = "$operator $value"
 
     companion object {

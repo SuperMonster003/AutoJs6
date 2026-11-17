@@ -1312,6 +1312,8 @@ class DebugHostBroker(
                 val json = breakpointJson(id, breakpoint, breakpoint.requestedLine, sourceJsonByName(s, breakpoint.sourceName))
                 one(C.DEBUG_EVENT_BREAKPOINT_CHANGED, JSONObject().put(F.REASON, C.CHANGE_REASON_CHANGED).put(F.BREAKPOINT, json))
             }
+            // Mapped by the contract from P10.2c on. zh-CN: 自 P10.2c 起由契约映射.
+            is DebugEvent.DataBreakpointChanged -> emptyList()
             is DebugEvent.TargetExited -> emptyList()
         }
     }

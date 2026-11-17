@@ -75,6 +75,10 @@ class DebugTarget internal constructor(
     private val breakpoints = HashMap<String, List<Breakpoint>>()
     private val nextBreakpointId = AtomicInteger(1)
 
+    // The data breakpoints of the session (3-Probe P10.2b); their ids share the numbering of the breakpoints.
+    // zh-CN: 会话的数据断点 (3-Probe P10.2b); 其 id 与断点共用编号.
+    internal val dataBreakpoints = DebugDataBreakpoints(this)
+
     // The exceptions seen by the exception breakpoints, the newest last, guarded by lock (P1.4).
     // zh-CN: 异常断点见过的异常, 最新的在最后, 由 lock 保护 (P1.4).
     private val seenExceptions = ArrayList<SeenException>()
@@ -526,6 +530,7 @@ class DebugTarget internal constructor(
     private fun clearBreakpointsLocked() {
         breakpoints.clear()
         sourcesByName.values.forEach { it.breakpoints = null }
+        dataBreakpoints.clear()
     }
 
     /** [javaThread] left the Context bound to this target. zh-CN: [javaThread] 离开了绑定到本目标的 Context. */
@@ -543,9 +548,18 @@ class DebugTarget internal constructor(
     // zh-CN: 附加前端期间, 线程有暂停或单步, 或源有断点时的一行. 只在线程可能停下时取锁. [entry]: 帧的第一个行事件, 单步与暂停在此越过函数体块的行
     // ([DebugStackFrame.isBodyEntry]); 该行的断点照常停下.
     internal fun onLine(cx: Context, thread: DebugThread, frame: DebugStackFrame, line: Int, entry: Boolean) {
+        // Writes seen by data breakpoints since the last line stop here, after the write (P10.2b, T227).
+        // zh-CN: 数据断点自上一行以来遇到的写入在此停下, 即写入之后 (P10.2b, T227).
+        val data = thread.dataWrites?.let {
+            thread.dataWrites = null
+            dataBreakpoints.check(cx, frame, it)
+        }
         val here = frame.source.breakpoints?.at(line)
         val check = if (here == null) null else checkBreakpoints(cx, frame, line, here)
-        if (check != null) {
+        if (data != null) {
+            val hits = if (check == null) data.ids else check.hits + data.ids
+            stop(thread, frame, line, forced = null, hits, check?.conditionError ?: data.conditionError, data = data.hit)
+        } else if (check != null) {
             stop(thread, frame, line, forced = null, check.hits, check.conditionError)
         } else if (thread.attention && (thread.pending != null || thread.step?.reached(thread.frames.size) == true)) {
             if (entry && frame.isBodyEntry(line)) return
@@ -631,6 +645,19 @@ class DebugTarget internal constructor(
         return sb.toString()
     }
 
+    /**
+     * The last frame of [thread] exits with writes seen by data breakpoints (P10.2b, T227): no line follows on this thread, so
+     * it stops at the frame's line before the frame leaves.
+     * zh-CN: [thread] 的最后一帧带着数据断点遇到的写入退出 (P10.2b, T227): 本线程之后没有行事件, 因此在帧离开之前停在帧的当前行.
+     */
+    internal fun onDataExit(cx: Context, thread: DebugThread, frame: DebugStackFrame) {
+        val writes = thread.dataWrites ?: return
+        thread.dataWrites = null
+        if (session == null) return
+        val data = dataBreakpoints.check(cx, frame, writes) ?: return
+        stop(thread, frame, frame.line, forced = null, data.ids, data.conditionError, data = data.hit)
+    }
+
     internal fun onDebuggerStatement(thread: DebugThread, frame: DebugStackFrame) {
         stop(thread, frame, frame.line, forced = StopReason.DEBUGGER_STATEMENT)
     }
@@ -654,6 +681,7 @@ class DebugTarget internal constructor(
         conditionError: String? = null,
         exception: DebugExceptionDetails? = null,
         sourceName: String = frame?.source?.shownEntry(line)?.name ?: this.sourceName,
+        data: DataBreakpointHit? = null,
     ) {
         val event: DebugEvent.Stopped?
         var passed: DebugEvent.Continued? = null
@@ -695,7 +723,7 @@ class DebugTarget internal constructor(
                 thread.pending = null
                 thread.step = null
                 if (reason == null) return
-                event = DebugEvent.Stopped(executionId, thread.id, reason, sourceName, shownLine, false, hits, conditionError, exception, true, 0L)
+                event = DebugEvent.Stopped(executionId, thread.id, reason, sourceName, shownLine, false, hits, conditionError, exception, true, 0L, data)
                 passed = DebugEvent.Continued(executionId, thread.id, allThreadsContinued = false, reason = ContinueReason.UI_THREAD_KEPT_RUNNING)
             } else {
                 thread.stopped = true
@@ -720,12 +748,14 @@ class DebugTarget internal constructor(
                 // A step or a pause that ends on a breakpoint also names it (DAP hitBreakpointIds).
                 // zh-CN: 停在断点上的单步或暂停同样带上该断点 (DAP hitBreakpointIds).
                 event = reason?.let {
-                    DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception, ui, remaining)
+                    DebugEvent.Stopped(executionId, thread.id, it, sourceName, shownLine, stopAll, hits, conditionError, exception, ui, remaining, data)
                 }
             }
         } finally {
             lock.unlock()
         }
+        // Data breakpoints that no longer watch are told before the stop (P10.2b, T228). zh-CN: 不再监视的数据断点在停下之前告知 (P10.2b, T228).
+        dataBreakpoints.revalidate()
         if (passed != null) {
             event?.let(::emit)
             emit(passed)
@@ -1114,6 +1144,32 @@ class DebugTarget internal constructor(
             throw DebugException(DebugError.EVALUATION_FAILED, DebugEvaluator.messageOf(e))
         }
     }
+
+    /**
+     * Whether child [name] of a scope or a value can be watched for writes (3-Probe P10.2b): resolved on the stopped thread of
+     * [reference] as [setVariable] finds what it changes, then given a dataId of this session.
+     * zh-CN: 作用域或值的子项 [name] 能否被监视写入 (3-Probe P10.2b): 在 [reference] 所属的已停下线程上解析 (与 [setVariable] 查找修改对象的方式相同),
+     * 然后分配本会话的 dataId.
+     */
+    internal fun dataBreakpointInfo(session: DebugSession, reference: Int, name: String): DataBreakpointTarget {
+        val handle = lock.withLock { handleLocked(session, reference) }
+        val resolution = runOn(session, handle.thread, DebugInspector.MAX_EVALUATE_MILLIS) { it.dataLocation(handle, name) }
+        lock.withLock { checkLocked(session) }
+        return dataBreakpoints.register(resolution)
+    }
+
+    internal fun setDataBreakpoints(session: DebugSession, requests: List<DataBreakpointRequest>): List<DataBreakpointInfo> {
+        lock.withLock { checkLocked(session) }
+        return dataBreakpoints.set(session, requests) { nextBreakpointId.getAndIncrement() }
+    }
+
+    // A stopped thread to install watches on, [preferred] when it is stopped. zh-CN: 用于安装监视的已停下线程, [preferred] 已停下时取它.
+    internal fun stoppedThread(preferred: DebugThread?): DebugThread? = lock.withLock {
+        if (preferred != null && preferred.stopped && !preferred.exited && threads[preferred.thread] === preferred) return preferred
+        threads.values.firstOrNull { it.stopped && !it.exited }
+    }
+
+    internal fun dataBreakpointChanged(info: DataBreakpointInfo) = emit(DebugEvent.DataBreakpointChanged(executionId, info))
 
     internal fun newHandle(handle: DebugHandle): Int = lock.withLock { newHandleLocked(handle) }
 

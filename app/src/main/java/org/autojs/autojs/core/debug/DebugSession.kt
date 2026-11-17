@@ -216,6 +216,30 @@ class DebugSession internal constructor(val target: DebugTarget, val frontend: D
     fun setVariable(variablesReference: Int, name: String, value: String): DebugVariable = target.setVariable(this, variablesReference, name, value)
 
     /**
+     * Whether child [name] of a scope or a value can be watched for writes (DAP `dataBreakpointInfo`, 3-Probe P10.2b, T228):
+     * its dataId, or null with the reason; the thread of [variablesReference] must be stopped. Watchable are own data
+     * properties of script objects, array elements and the variables of the scopes (register locals until their frame exits,
+     * closure variables, globals, top-level and block `let`); not Java objects or fields, typed arrays, Map / Set entries,
+     * accessors, built-in properties, constants. A dataId holds for this session.
+     * zh-CN: 作用域或值的子项 [name] 能否被监视写入 (DAP `dataBreakpointInfo`, 3-Probe P10.2b, T228): 返回其 dataId, 不能时为 null 并给出原因; [variablesReference]
+     * 所属的线程必须已停下. 可监视的有: 脚本对象的自有数据属性, 数组元素, 各作用域的变量 (寄存器局部变量在其帧退出前, 闭包变量, 全局变量, 顶层与块级 `let`);
+     * 不能监视 Java 对象或字段, 类型化数组, Map / Set 条目, 访问器, 内建属性与常量. dataId 在本会话内有效.
+     */
+    fun dataBreakpointInfo(variablesReference: Int, name: String): DataBreakpointTarget = target.dataBreakpointInfo(this, variablesReference, name)
+
+    /**
+     * Replaces the data breakpoints of the session (DAP `setDataBreakpoints`, 3-Probe P10.2b); an empty list removes them.
+     * Returns their state in the order of [breakpoints]. A thread that writes a watched location stops at its next line
+     * (T227), with [DebugEvent.Stopped.dataBreakpoint]; writes of other threads only send a note, and the debugger's own
+     * writes do not count. At most [DebugDataBreakpoints.MAX_DATA_BREAKPOINTS] are verified; one that stops watching is told
+     * by [DebugEvent.DataBreakpointChanged]. Call it while a thread is stopped, as watching an array element needs one.
+     * zh-CN: 替换会话的全部数据断点 (DAP `setDataBreakpoints`, 3-Probe P10.2b); 空列表即删除. 按 [breakpoints] 的顺序返回其状态. 写入被监视位置的线程在其下一行停下
+     * (T227), 带 [DebugEvent.Stopped.dataBreakpoint]; 其他线程的写入只发出一条说明, 调试器自己的写入不计入. 至多 [DebugDataBreakpoints.MAX_DATA_BREAKPOINTS]
+     * 个通过校验; 不再监视的由 [DebugEvent.DataBreakpointChanged] 告知. 请在有线程停下时调用, 因为监视数组元素需要它.
+     */
+    fun setDataBreakpoints(breakpoints: List<DataBreakpointRequest>): List<DataBreakpointInfo> = target.setDataBreakpoints(this, breakpoints)
+
+    /**
      * Evaluates [expression] in a frame, or at the top level of the first stopped thread when [frameId] is null (DAP
      * `evaluate`), within [timeoutMs] (at most [DebugInspector.MAX_EVALUATE_MILLIS], also the default).
      * zh-CN: 在帧中求 [expression] 的值, [frameId] 为 null 时在第一个已停下线程的顶层求值 (DAP `evaluate`), 时限 [timeoutMs] (最多且默认 [DebugInspector.MAX_EVALUATE_MILLIS]).
