@@ -66,7 +66,7 @@
 | 写法 | 槽 | 寄存器 | 结论 |
 |---|---|---|---|
 | B: 子类替换 | 设监视时把 `StandardSlot` 换成 `WatchSlot` (覆写 `setValue` 与 `copySlot`) | 帧字段 `ACallFrame.dataWatches`, 三条写变量指令写完后 `if (frame.varSource.dataWatches != null)` | 淘汰: `WatchSlot` 类加载后, 即使没设任何监视, 属性写入也慢 18% - 24% (三次独立测量, 第 3.3 节); 原因没有查清 (推测是 ART 对 `StandardSlot` 的类层次分析或内联判断变了) |
-| C: 隐藏属性位 | `StandardSlot.attributes` 的 0x4000 位 `WATCHED` (对外的 `getAttributes` 去掉它), `setValue` 开头的 `READONLY` 判断改为 `READONLY | WATCHED`, 命中分支内联在 `setValue` 里 | 同 B | 淘汰: 没用过时与原 jar 持平, 用过 (命中 20 万次) 之后属性写入慢约 24% |
+| C: 隐藏属性位 | `StandardSlot.attributes` 的 0x4000 位 `WATCHED` (对外的 `getAttributes` 去掉它), `setValue` 开头的 `READONLY` 判断改为同时判断 `READONLY` 与 `WATCHED` 两位, 命中分支内联在 `setValue` 里 | 同 B | 淘汰: 没用过时与原 jar 持平, 用过 (命中 20 万次) 之后属性写入慢约 24% |
 | C2: 同 C, 慢路径移出 | `setValue` 只多一个合并的位测试, 命中与只读都转到单独的 `setValueSpecial` | 同 B | 推荐: 没用过, 用过之后, 开调试时都测不出差别 |
 
 C2 的监视登记: 槽到监视项的弱键表 (`WeakHashMap`, 只在命中时查); 复制槽 (`copySlot`, `copyScope`, 槽表扩容) 时复制构造函数看到 `WATCHED` 就把新槽也登记到同一监视项. 帧字段只在设了寄存器监视的帧上非空 (`Entry[]`, 长度为寄存器数).
