@@ -64,6 +64,7 @@ when (val outcome = fetcher.fetch(request, cancelFlag, listener)) {
 - 有 SHA-256 时: 先查仓库, 命中只重算哈希不发请求 (`reused = true`); `.part` 无论来自哪个镜像都可续传, 最终哈希兜底.
 - 没有 SHA-256 时: 已完成的文件只在服务器对条件请求 (`If-None-Match` / `If-Modified-Since`) 答 304 时复用; 没有验证头就重新下载; `.part` 只在有验证头且来自同一 URL 时续传. GitHub 发布资产有强 ETag, 但忽略 `If-Range` 仍答 206, 库会比对 206 响应的 ETag, 变了就从头 (第一期 Q1).
 - `extras` 写进 `meta.json`, 名字不能与通用字段重名 (`DownloadMeta.RESERVED_NAMES`); 非 null 的值覆盖已保存的值, 没给的保留.
+- 没有 SHA-256 而又要求再次使用时不发请求 (例如应用更新的 "再点即安装, 0 次请求", D20): 调用方在 `fetch` 之前自己核对. `store.hasFinishedFile(key)` 为真时取 `store.metaOrNull(key)?.sha256` (下载完成时库记下的实际 SHA-256), 用 `DownloadStore.sha256Of(file, isAbandoned, onProgress)` 重算, 相同就直接使用 (`store.touch(key)` 记一次使用), 不同就 `store.discardFile(key)` 再 `fetch` (P11 的 `AppUpdateDownloader.localHit`).
 
 ### 4.2 多镜像 (T19)
 
@@ -91,6 +92,7 @@ val outcome = fetcher.fetchBlocking(request, cancel, DownloadListener.ofProgress
 
 - 每类下载用自己的根目录与自己的 `fileName`, 互不影响 (清理, 上限, 统计, 持有都只看自己的根目录): 插件安装包 `cacheDir/plugin_dl/` (`package.apk`), 应用更新建议 `cacheDir/app_update/` (`update.apk`), 模型与字体用各自的暂存目录, 各插件用自己的目录.
 - 同一根目录只建一个 `DownloadStore` 与一个 `DownloadFetcher` (进程级单例); 同一目录上建两个对象会各自持有锁与合并表, 互相看不到对方的下载.
+- 根目录必须专用: `cleanup` 与 `clear` 会删除根目录下所有不属于条目的文件与目录 (`foreignFiles()`, 报告里的 `foreignBytes`), 调用方不要在同一目录放自己的文件.
 - 清理: `store.cleanup(limits, rule)`, 调用时机由调用方决定 (例如页面打开时, 安装成功后). `Limits` 默认 7 天没用过的已完成文件删除, `.part` 3 天, 不限总量, 5 分钟内用过的不因超限驱逐; 插件中心传 2 GiB (D3).
 - `rule` 在 "元数据损坏" 之后, "闲置" 之前判定, 返回原因名就删除整个条目. 例如应用更新 (T20):
 
@@ -105,7 +107,7 @@ store.cleanup(DownloadRetention.Limits()) { entry, recentlyUsed ->
 }
 ```
 
-- 正在用的条目不会被清理: 取包期间库自己持有键; 调用方在 "拿到文件到装完" 期间用 `store.usingKey(key) { ... }` 或 `markInUse` / `releaseInUse` 持有; 跨进程的持有用 `MetaPolicy.holds` (插件中心: 计划中的降级重装).
+- 正在用的条目不会被清理: 取包期间库自己持有键; 调用方在 "拿到文件到装完" 期间用 `store.usingKey(key) { ... }` 或 `markInUse` / `releaseInUse` 持有; 跨进程的持有用 `MetaPolicy.holds` (插件中心: 计划中的降级重装). `usingKey` 是 inline 函数, 块内可以调用挂起函数 (例如 `withContext(Dispatchers.IO) { 读安装包 }`).
 - `measure(keepRecentMillis)` 返回 (可清理, 保留) 字节数, `clear(keepRecentMillis)` 删除可清理的部分, 供设置页的 "缓存" 一行使用.
 
 ### 4.5 进程级单例与取消
@@ -113,6 +115,8 @@ store.cleanup(DownloadRetention.Limits()) { entry, recentlyUsed ->
 - 同键合并只在同一个 `DownloadFetcher` 对象内有效, 所以每个根目录一个进程级单例 (宿主: 放在 `object` 里懒加载; 插件: 放在 Application 或已有的单例里). 这是 `AGENTS.md` "脚本资源与静态引用" 意义上的进程级静态对象: 它不持有 Context, Activity 或脚本对象, 宿主里放在 `core/` 下的 `object` 中即可通过 `StaticReferenceGuardTest`; 不要把监听器或页面存进它.
 - 取消: 每个调用方一个 `AtomicBoolean`; 置位后该调用方立即得到 `Cancelled`; 没有其他调用方时任务在约 100 ms 内停止, 已下载的字节留在 `.part`, 下次续传.
 - `isFetching(key)`: 是否有该键的任务在跑 (例如决定按钮显示 "取消" 还是 "下载").
+- 进程重启后恢复状态: 库不保存 "已下载" 之类的界面状态. 调用方用 `store.entries()` (或 `entry(key)`) 遍历条目, 按 `hasFinishedFile(key)` 与 `metaOrNull(key)` 的 extras 还原 (P11 的 `AppUpdateDownloader.restore` 只读元数据不算哈希, 安装前再经命中检查核对).
+- 单例放在 `core/` 之外也可以 (P11 的 `J/network/update/AppUpdates`), 只要它持有的是仓库, 取包器与状态, 不是 Context 或页面.
 
 ### 4.6 进度与失败详情
 
@@ -181,7 +185,7 @@ when (result) {
 
 ## 6. 给各接入卡的要点
 
-- P11 应用更新: 根目录与文件名独立 (例如 `cacheDir/app_update/` + `update.apk`), 键优先用 GitHub 资产的 `digest` (sha256), 没有时以 URL 为键 (`expectedSha256 = null`), 强 ETag 续传 (库已处理 GitHub 忽略 `If-Range`); `extras` 记 `versionCode` 供保留规则; 自检 (包名, 签名证书, 版本) 在 `Ready.file` 上做, 不符就 `store.remove(key)`; 状态流 (T22) 由宿主的单例自己维护, 库只提供 `fetch` 的回调与 `isFetching`.
+- P11 应用更新: 根目录与文件名独立 (例如 `cacheDir/app_update/` + `update.apk`), 键优先用 GitHub 资产的 `digest` (sha256), 没有时以 URL 为键 (`expectedSha256 = null`), 强 ETag 续传 (库已处理 GitHub 忽略 `If-Range`); `extras` 记 `versionCode` 供保留规则; 自检 (包名, 签名证书, 版本) 在 `Ready.file` 上做, 不符就 `store.remove(key)`; 状态流 (T22) 由宿主的单例自己维护, 库只提供 `fetch` 的回调与 `isFetching`. 实际做法 (P11, `J/network/update/`): 没有 digest 时按 4.1 末条本地核对, 不发条件请求; 自检通过后把从安装包读到的 versionCode 写回 extras (`version.properties` 的 `VERSION_BUILD` 可能高于发布包), SUPERSEDED 按版本名不同且 versionCode 更高判定.
 - P12 模型与字体: 见 4.7; `urls[]` 直接作镜像列表; 已有的 "同一模型版本共享一个传输" 由同键合并取代或保留在外层均可 (同一 `DownloadFetcher` 对同键只下载一次); 取消沿用原有的取消对象, 映射到 `AtomicBoolean`.
 - P13 插件: 见第 5 节与 4.3 / 4.9; 3-Macaw Speech 的 `Downloader.fetch` 签名与错误码不变, 内部换成 `fetchBlocking` (DownloadFailureKind -> 原错误码的映射写在适配层); 3-Stone AI 的状态机与协调器不变, 只把传输与暂存换成库; Ace Editor 的字体下载与宿主 P12.2 同源.
 
