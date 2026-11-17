@@ -188,7 +188,7 @@ public class ScriptOperations {
                 .negativeText(R.string.dialog_button_cancel)
                 .onNegative((d, which) -> d.dismiss())
                 .neutralText(R.string.dialog_button_default_prefix)
-                .neutralColor(mContext.getColor(R.color.dialog_button_hint))
+                .neutralColorRes(R.color.dialog_button_hint)
                 .onNeutral((d, which) -> {
                     // TODO Activity 或富 Dialog 形式
                     //  ! [Aa] 大小写切换图标支持点击循环切换

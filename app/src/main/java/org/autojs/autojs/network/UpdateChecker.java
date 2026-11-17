@@ -882,11 +882,11 @@ public class UpdateChecker {
                             .options(options)
                             .content(R.string.text_retrieving_changelog)
                             .neutralText(R.string.dialog_button_view_with_browser)
-                            .neutralColor(context.getColor(R.color.dialog_button_unavailable))
+                            .neutralColorRes(R.color.dialog_button_unavailable)
                             .negativeText(R.string.dialog_button_cancel)
-                            .negativeColor(context.getColor(R.color.dialog_button_default))
+                            .negativeColorRes(R.color.dialog_button_default)
                             .positiveText(R.string.dialog_button_update_now)
-                            .positiveColor(context.getColor(R.color.dialog_button_unavailable))
+                            .positiveColorRes(R.color.dialog_button_unavailable)
                             .autoDismiss(false)
                             .cancelable(false);
                 }

@@ -597,14 +597,12 @@ object PluginInfoDialogManager {
             }
             .content(R.string.text_retrieving_release_notes)
             .neutralText(R.string.dialog_button_release_history)
-            .neutralColor(
-                context.getColor(
-                    if (info.changelogUrl.isNullOrBlank() && info.changelogText.isNullOrBlank()) {
-                        R.color.dialog_button_unavailable
-                    } else {
-                        R.color.dialog_button_hint
-                    },
-                ),
+            .neutralColorRes(
+                if (info.changelogUrl.isNullOrBlank() && info.changelogText.isNullOrBlank()) {
+                    R.color.dialog_button_unavailable
+                } else {
+                    R.color.dialog_button_hint
+                },
             )
             .onNeutral { d, _ ->
                 if (info.changelogUrl.isNullOrBlank() && info.changelogText.isNullOrBlank()) {
@@ -620,7 +618,7 @@ object PluginInfoDialogManager {
                 }
             }
             .negativeText(R.string.dialog_button_cancel)
-            .negativeColor(context.getColor(R.color.dialog_button_default))
+            .negativeColorRes(R.color.dialog_button_default)
             .onNegative { d, _ -> d.dismiss() }
             .positiveText(
                 if (info.item.requiresDowngradeReinstall) {
@@ -629,7 +627,7 @@ object PluginInfoDialogManager {
                     R.string.dialog_button_update_now
                 },
             )
-            .positiveColor(context.getColor(R.color.dialog_button_attraction))
+            .positiveColorRes(R.color.dialog_button_attraction)
             .onPositive { d, _ ->
                 d.dismiss()
                 onUserAction?.invoke(info.item)

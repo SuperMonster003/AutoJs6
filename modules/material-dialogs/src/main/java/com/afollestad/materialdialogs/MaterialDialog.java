@@ -144,6 +144,7 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         } finally {
             builder.applyingThemeDelegate = false;
         }
+        DialogInit.updateActionButtonContrast(this);
     }
 
     public final void setTypeface(TextView target, Typeface t) {
@@ -1292,6 +1293,11 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         protected boolean positiveColorSet = false;
         protected boolean neutralColorSet = false;
         protected boolean negativeColorSet = false;
+        // Literal colors remain exact (including script-supplied colors). Theme/resource colors
+        // adapt to the actual dialog surface, which can differ from the Context's night mode.
+        protected boolean positiveColorAutoContrast = true;
+        protected boolean negativeColorAutoContrast = true;
+        protected boolean neutralColorAutoContrast = true;
         protected boolean widgetColorSet = false;
         protected boolean dividerColorSet = false;
 
@@ -1793,17 +1799,22 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         }
 
         public Builder positiveColorRes(@ColorRes int colorRes) {
-            return positiveColor(DialogUtils.getActionTextColorStateList(this.context, colorRes));
+            positiveColor(DialogUtils.getActionTextColorStateList(this.context, colorRes));
+            this.positiveColorAutoContrast = true;
+            return this;
         }
 
         public Builder positiveColorAttr(@AttrRes int colorAttr) {
-            return positiveColor(
+            positiveColor(
                     DialogUtils.resolveActionTextColorStateList(this.context, colorAttr, null));
+            this.positiveColorAutoContrast = true;
+            return this;
         }
 
         public Builder positiveColor(@NonNull ColorStateList colorStateList) {
             this.positiveColor = colorStateList;
             this.positiveColorSet = true;
+            this.positiveColorAutoContrast = false;
             if (!applyingThemeDelegate) {
                 this.explicitPositiveColor = colorStateList;
             }
@@ -1837,17 +1848,22 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         }
 
         public Builder negativeColorRes(@ColorRes int colorRes) {
-            return negativeColor(DialogUtils.getActionTextColorStateList(this.context, colorRes));
+            negativeColor(DialogUtils.getActionTextColorStateList(this.context, colorRes));
+            this.negativeColorAutoContrast = true;
+            return this;
         }
 
         public Builder negativeColorAttr(@AttrRes int colorAttr) {
-            return negativeColor(
+            negativeColor(
                     DialogUtils.resolveActionTextColorStateList(this.context, colorAttr, null));
+            this.negativeColorAutoContrast = true;
+            return this;
         }
 
         public Builder negativeColor(@NonNull ColorStateList colorStateList) {
             this.negativeColor = colorStateList;
             this.negativeColorSet = true;
+            this.negativeColorAutoContrast = false;
             if (!applyingThemeDelegate) {
                 this.explicitNegativeColor = colorStateList;
             }
@@ -1881,17 +1897,22 @@ public class MaterialDialog extends DialogBase implements View.OnClickListener, 
         }
 
         public Builder neutralColorRes(@ColorRes int colorRes) {
-            return neutralColor(DialogUtils.getActionTextColorStateList(this.context, colorRes));
+            neutralColor(DialogUtils.getActionTextColorStateList(this.context, colorRes));
+            this.neutralColorAutoContrast = true;
+            return this;
         }
 
         public Builder neutralColorAttr(@AttrRes int colorAttr) {
-            return neutralColor(
+            neutralColor(
                     DialogUtils.resolveActionTextColorStateList(this.context, colorAttr, null));
+            this.neutralColorAutoContrast = true;
+            return this;
         }
 
         public Builder neutralColor(@NonNull ColorStateList colorStateList) {
             this.neutralColor = colorStateList;
             this.neutralColorSet = true;
+            this.neutralColorAutoContrast = false;
             if (!applyingThemeDelegate) {
                 this.explicitNeutralColor = colorStateList;
             }

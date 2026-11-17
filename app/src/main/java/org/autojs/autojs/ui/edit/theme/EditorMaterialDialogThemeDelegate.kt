@@ -255,7 +255,7 @@ class EditorMaterialDialogThemeDelegate : MaterialDialogThemeDelegate {
     }
 
     private companion object {
-        const val SEMANTIC_COLOR_MINIMUM_CONTRAST = 3.0
+        const val SEMANTIC_COLOR_MINIMUM_CONTRAST = 4.5
         const val SECONDARY_ALPHA = 0.68f
         const val DISABLED_ALPHA = 0.38f
         const val DIVIDER_ALPHA = 0.20f

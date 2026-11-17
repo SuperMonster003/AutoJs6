@@ -2,6 +2,8 @@ package com.afollestad.materialdialogs.internal;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.AttributeSet;
@@ -22,6 +24,9 @@ public class MDButton extends TextView {
     private Drawable stackedBackground;
     private Drawable defaultBackground;
 
+    private int contrastBackground;
+    private ColorStateList sourceTextColors;
+
     public MDButton(Context context, AttributeSet attrs) {
         super(context, attrs);
         init(context);
@@ -36,6 +41,25 @@ public class MDButton extends TextView {
         stackedEndPadding =
                 context.getResources().getDimensionPixelSize(R.dimen.md_dialog_frame_margin);
         stackedGravity = GravityEnum.END;
+    }
+
+    /** Called only for default/resource action colors, after the dialog background is resolved. */
+    public void setContrastBackground(int background) {
+        contrastBackground = background;
+        setTextColor(sourceTextColors != null ? sourceTextColors : getTextColors());
+    }
+
+    @Override
+    public void setTextColor(int color) {
+        setTextColor(ColorStateList.valueOf(color));
+    }
+
+    @Override
+    public void setTextColor(ColorStateList colors) {
+        sourceTextColors = colors;
+        // A translucent dialog has no single known backdrop against which to calculate contrast.
+        super.setTextColor(Color.alpha(contrastBackground) == 255
+                ? new ActionButtonColorStateList(colors, contrastBackground) : colors);
     }
 
     /**

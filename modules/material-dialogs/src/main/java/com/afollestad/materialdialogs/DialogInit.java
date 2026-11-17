@@ -53,6 +53,13 @@ import java.util.List;
  */
 class DialogInit {
 
+    static void updateActionButtonContrast(MaterialDialog dialog) {
+        MaterialDialog.Builder builder = dialog.builder;
+        dialog.positiveButton.setContrastBackground(builder.positiveColorAutoContrast ? builder.backgroundColor : 0);
+        dialog.negativeButton.setContrastBackground(builder.negativeColorAutoContrast ? builder.backgroundColor : 0);
+        dialog.neutralButton.setContrastBackground(builder.neutralColorAutoContrast ? builder.backgroundColor : 0);
+    }
+
     @StyleRes
     static int getTheme(@NonNull MaterialDialog.Builder builder) {
         boolean darkTheme = builder.themeSet
@@ -166,6 +173,7 @@ class DialogInit {
         dialog.positiveButton = dialog.view.findViewById(R.id.md_buttonDefaultPositive);
         dialog.neutralButton = dialog.view.findViewById(R.id.md_buttonDefaultNeutral);
         dialog.negativeButton = dialog.view.findViewById(R.id.md_buttonDefaultNegative);
+        updateActionButtonContrast(dialog);
 
         // Don't allow the submit button to not be shown for input dialogs
         if (builder.inputCallback != null && builder.positiveText == null) {
