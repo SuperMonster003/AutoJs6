@@ -724,8 +724,8 @@ dependencies /* Unclassified */ {
     // Material Date Time Picker
     implementation(project(":modules:material-date-time-picker"))
 
-    // R8
-    implementation(libs.r8)
+    // R8: added per flavor in the "Flavored" dependencies below the android block (docs/inrt-slim/ROADMAP.md P2.3).
+    // zh-CN: R8 按风味添加, 见 android 块之后的 "Flavored" 依赖 (docs/inrt-slim/ROADMAP.md P2.3).
 
     // Restricted Unsafe atomics used by dynamically loaded JVM libraries on Android 9+.
     implementation(libs.hiddenapibypass)
@@ -1345,6 +1345,18 @@ android {
         lintConfig = file("lint.xml")
         abortOnError = sdkLintVerification
     }
+
+}
+
+dependencies /* Flavored (after the android block, which creates the flavor configurations) */ {
+
+    // R8 (D8): packaged with the host only. The inrt template compiles against it (rhino/D8Compiler.kt) but leaves it out,
+    // about 5.4 MiB with resources/new_api_database.ser; packaged apps get it back through the "Runtime DEX compilation"
+    // add-on of the Runtime Kit (docs/inrt-slim/ROADMAP.md D3, P2.3, P2.4).
+    // zh-CN: R8 (D8): 只随宿主打包. inrt 模板编译时引用 (rhino/D8Compiler.kt) 但不打包, 约 5.4 MiB (含 resources/new_api_database.ser);
+    // 打包应用经 Runtime Kit 的 "运行时 DEX 编译" 附加件取回 (docs/inrt-slim/ROADMAP.md D3, P2.3, P2.4).
+    "appImplementation"(libs.r8)
+    "inrtCompileOnly"(libs.r8)
 
 }
 

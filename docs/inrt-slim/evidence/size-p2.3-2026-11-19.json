@@ -1,0 +1,3686 @@
+{
+ "schema": "autojs.inrt-size-baseline/v1",
+ "generatedAt": "2026-11-19T00:50:54",
+ "source": "host clone slim-p2-runtime (f753a2e21 + P2.2 / P2.5 / P2.3, 6.8.1, VERSION_BUILD 6642) inrtRelease",
+ "templates": [
+  {
+   "key": "inrt-v*-arm64-v*a.apk",
+   "name": "inrt-v6.8.1-arm64-v8a.apk",
+   "path": "E:/.cache/slim-p2-runtime-host/app/build/outputs/apk/inrt/release/inrt-v6.8.1-arm64-v8a.apk",
+   "bytes": 32559785,
+   "sha256": "8af58faee4ef449001e7ba6f28590fb727da5792d53eed30887e8a43003141ac",
+   "entries": 3796,
+   "compressed_sum": 32110683,
+   "raw_sum": 75491475,
+   "groups": {
+    "dex": {
+     "compressed": 23656811,
+     "raw": 63956604,
+     "count": 8
+    },
+    "resources.arsc": {
+     "compressed": 5317420,
+     "raw": 5317420,
+     "count": 1
+    },
+    "res": {
+     "compressed": 2150722,
+     "raw": 3386864,
+     "count": 3021
+    },
+    "lib/arm64-v8a": {
+     "compressed": 411847,
+     "raw": 1289736,
+     "count": 6
+    },
+    "other/org/mozilla/javascript": {
+     "compressed": 124183,
+     "raw": 450013,
+     "count": 13
+    },
+    "other/org/joda/time": {
+     "compressed": 120697,
+     "raw": 201660,
+     "count": 484
+    },
+    "assets/(root files)": {
+     "compressed": 93141,
+     "raw": 177224,
+     "count": 3
+    },
+    "META-INF": {
+     "compressed": 42348,
+     "raw": 101937,
+     "count": 206
+    },
+    "other/okhttp3/internal": {
+     "compressed": 41543,
+     "raw": 41612,
+     "count": 2
+    },
+    "other/(root files)": {
+     "compressed": 30399,
+     "raw": 98282,
+     "count": 3
+    },
+    "assets/ui": {
+     "compressed": 19478,
+     "raw": 101456,
+     "count": 1
+    },
+    "other/org/eclipse/paho": {
+     "compressed": 17004,
+     "raw": 43649,
+     "count": 17
+    },
+    "other/eu/medsea": {
+     "compressed": 16177,
+     "raw": 56683,
+     "count": 2
+    },
+    "manifest": {
+     "compressed": 16085,
+     "raw": 93420,
+     "count": 1
+    },
+    "other/org/commonmark/internal": {
+     "compressed": 10865,
+     "raw": 24470,
+     "count": 1
+    },
+    "assets/binary": {
+     "compressed": 7342,
+     "raw": 13672,
+     "count": 1
+    },
+    "assets/modules": {
+     "compressed": 5942,
+     "raw": 16614,
+     "count": 6
+    },
+    "assets/db-schemas": {
+     "compressed": 5537,
+     "raw": 42561,
+     "count": 6
+    },
+    "other/kotlin": {
+     "compressed": 5503,
+     "raw": 30920,
+     "count": 1
+    },
+    "assets/dexopt": {
+     "compressed": 4390,
+     "raw": 4390,
+     "count": 2
+    },
+    "assets/web": {
+     "compressed": 3480,
+     "raw": 10870,
+     "count": 2
+    },
+    "assets/runtime-web": {
+     "compressed": 2922,
+     "raw": 8942,
+     "count": 2
+    },
+    "other/kotlin/collections": {
+     "compressed": 1890,
+     "raw": 8625,
+     "count": 1
+    },
+    "other/kotlin/reflect": {
+     "compressed": 1447,
+     "raw": 4859,
+     "count": 1
+    },
+    "other/kotlin/ranges": {
+     "compressed": 1380,
+     "raw": 4353,
+     "count": 1
+    },
+    "other/kotlin/concurrent": {
+     "compressed": 1111,
+     "raw": 2882,
+     "count": 1
+    },
+    "other/kotlin/annotation": {
+     "compressed": 542,
+     "raw": 1022,
+     "count": 1
+    },
+    "other/kotlin/internal": {
+     "compressed": 359,
+     "raw": 596,
+     "count": 1
+    },
+    "other/kotlin/coroutines": {
+     "compressed": 118,
+     "raw": 139,
+     "count": 1
+    }
+   },
+   "extensions": {
+    ".dex": {
+     "compressed": 23656811,
+     "raw": 63956604,
+     "count": 8
+    },
+    ".arsc": {
+     "compressed": 5317420,
+     "raw": 5317420,
+     "count": 1
+    },
+    ".webp": {
+     "compressed": 874768,
+     "raw": 874768,
+     "count": 1258
+    },
+    ".xml": {
+     "compressed": 609694,
+     "raw": 1649803,
+     "count": 1432
+    },
+    ".png": {
+     "compressed": 514496,
+     "raw": 514496,
+     "count": 281
+    },
+    ".so": {
+     "compressed": 411847,
+     "raw": 1289736,
+     "count": 6
+    },
+    ".properties": {
+     "compressed": 154522,
+     "raw": 534354,
+     "count": 66
+    },
+    "(none)": {
+     "compressed": 121794,
+     "raw": 189046,
+     "count": 453
+    },
+    ".txt": {
+     "compressed": 107812,
+     "raw": 299023,
+     "count": 42
+    },
+    ".ttf": {
+     "compressed": 91166,
+     "raw": 172064,
+     "count": 1
+    },
+    ".gz": {
+     "compressed": 41394,
+     "raw": 41394,
+     "count": 1
+    },
+    ".json": {
+     "compressed": 36213,
+     "raw": 251184,
+     "count": 10
+    },
+    ".cache": {
+     "compressed": 27777,
+     "raw": 92296,
+     "count": 1
+    },
+    ".mp4": {
+     "compressed": 26913,
+     "raw": 26913,
+     "count": 1
+    },
+    ".jpg": {
+     "compressed": 23601,
+     "raw": 23601,
+     "count": 1
+    },
+    ".kotlin_module": {
+     "compressed": 18131,
+     "raw": 36376,
+     "count": 115
+    },
+    ".md": {
+     "compressed": 14915,
+     "raw": 44078,
+     "count": 11
+    },
+    ".js": {
+     "compressed": 14263,
+     "raw": 41520,
+     "count": 11
+    },
+    ".kotlin_builtins": {
+     "compressed": 12350,
+     "raw": 53396,
+     "count": 8
+    },
+    ".mime": {
+     "compressed": 10654,
+     "raw": 35860,
+     "count": 1
+    },
+    ".bak": {
+     "compressed": 7590,
+     "raw": 23194,
+     "count": 1
+    },
+    ".ogg": {
+     "compressed": 6401,
+     "raw": 6401,
+     "count": 1
+    },
+    ".prof": {
+     "compressed": 4103,
+     "raw": 4103,
+     "count": 1
+    },
+    ".html": {
+     "compressed": 2856,
+     "raw": 9742,
+     "count": 1
+    },
+    ".pem": {
+     "compressed": 1493,
+     "raw": 1970,
+     "count": 1
+    },
+    ".version": {
+     "compressed": 478,
+     "raw": 484,
+     "count": 69
+    },
+    ".profm": {
+     "compressed": 287,
+     "raw": 287,
+     "count": 1
+    },
+    ".der": {
+     "compressed": 182,
+     "raw": 182,
+     "count": 2
+    },
+    ".textproto": {
+     "compressed": 118,
+     "raw": 120,
+     "count": 1
+    },
+    ".NetworkModuleFactory": {
+     "compressed": 113,
+     "raw": 320,
+     "count": 1
+    },
+    ".ExternalOverridabilityCondition": {
+     "compressed": 99,
+     "raw": 235,
+     "count": 1
+    },
+    ".BuiltInsLoader": {
+     "compressed": 72,
+     "raw": 90,
+     "count": 1
+    },
+    ".ConsoleProvider": {
+     "compressed": 68,
+     "raw": 111,
+     "count": 1
+    },
+    ".MetadataExtensions": {
+     "compressed": 60,
+     "raw": 70,
+     "count": 1
+    },
+    ".CoroutineExceptionHandler": {
+     "compressed": 50,
+     "raw": 54,
+     "count": 1
+    },
+    ".MainDispatcherFactory": {
+     "compressed": 49,
+     "raw": 52,
+     "count": 1
+    },
+    ".RegExpLoader": {
+     "compressed": 46,
+     "raw": 46,
+     "count": 1
+    },
+    ".XMLLoader": {
+     "compressed": 44,
+     "raw": 44,
+     "count": 1
+    },
+    ".Processor": {
+     "compressed": 33,
+     "raw": 38,
+     "count": 1
+    }
+   },
+   "largest": [
+    {
+     "compressed": 5317420,
+     "raw": 5317420,
+     "name": "resources.arsc"
+    },
+    {
+     "compressed": 4268090,
+     "raw": 11847376,
+     "name": "classes6.dex"
+    },
+    {
+     "compressed": 4144348,
+     "raw": 11399996,
+     "name": "classes5.dex"
+    },
+    {
+     "compressed": 3935208,
+     "raw": 10425112,
+     "name": "classes4.dex"
+    },
+    {
+     "compressed": 3901428,
+     "raw": 10773276,
+     "name": "classes7.dex"
+    },
+    {
+     "compressed": 3738785,
+     "raw": 9600548,
+     "name": "classes.dex"
+    },
+    {
+     "compressed": 3464320,
+     "raw": 9432544,
+     "name": "classes3.dex"
+    },
+    {
+     "compressed": 397503,
+     "raw": 1253544,
+     "name": "lib/arm64-v8a/libc++_shared.so"
+    },
+    {
+     "compressed": 203370,
+     "raw": 474548,
+     "name": "classes8.dex"
+    },
+    {
+     "compressed": 91166,
+     "raw": 172064,
+     "name": "assets/roboto_medium.ttf"
+    },
+    {
+     "compressed": 45145,
+     "raw": 45145,
+     "name": "res/GX.png"
+    },
+    {
+     "compressed": 41394,
+     "raw": 41394,
+     "name": "okhttp3/internal/publicsuffix/publicsuffixes.gz"
+    },
+    {
+     "compressed": 32857,
+     "raw": 32857,
+     "name": "res/Y5.png"
+    },
+    {
+     "compressed": 28192,
+     "raw": 28192,
+     "name": "res/ru.png"
+    },
+    {
+     "compressed": 27777,
+     "raw": 92296,
+     "name": "mime.cache"
+    },
+    {
+     "compressed": 26913,
+     "raw": 26913,
+     "name": "res/2A.mp4"
+    },
+    {
+     "compressed": 23601,
+     "raw": 23601,
+     "name": "res/lD.jpg"
+    },
+    {
+     "compressed": 22548,
+     "raw": 22548,
+     "name": "res/7f.webp"
+    },
+    {
+     "compressed": 22126,
+     "raw": 22126,
+     "name": "res/Ao.webp"
+    },
+    {
+     "compressed": 20664,
+     "raw": 20664,
+     "name": "res/N31.webp"
+    },
+    {
+     "compressed": 19478,
+     "raw": 101456,
+     "name": "assets/ui/android-attrs.json"
+    },
+    {
+     "compressed": 17917,
+     "raw": 17917,
+     "name": "res/K3.png"
+    },
+    {
+     "compressed": 16085,
+     "raw": 93420,
+     "name": "AndroidManifest.xml"
+    },
+    {
+     "compressed": 14312,
+     "raw": 14312,
+     "name": "res/iL.png"
+    },
+    {
+     "compressed": 13024,
+     "raw": 13024,
+     "name": "res/5V.png"
+    },
+    {
+     "compressed": 12933,
+     "raw": 54627,
+     "name": "org/mozilla/javascript/resources/Messages_ru.properties"
+    },
+    {
+     "compressed": 12692,
+     "raw": 37696,
+     "name": "res/4u.txt"
+    },
+    {
+     "compressed": 12196,
+     "raw": 47319,
+     "name": "org/mozilla/javascript/resources/Messages_ja.properties"
+    },
+    {
+     "compressed": 12059,
+     "raw": 46321,
+     "name": "org/mozilla/javascript/resources/Messages_ar.properties"
+    },
+    {
+     "compressed": 11734,
+     "raw": 11734,
+     "name": "res/0K.png"
+    }
+   ],
+   "dex": {
+    "files": 8,
+    "total": {
+     "defined": 335955,
+     "referenced": 365915,
+     "bytes": 34780998
+    },
+    "packages": {
+     "org": {
+      "defined": 208213,
+      "referenced": 216083,
+      "bytes": 21969601
+     },
+     "org.autojs": {
+      "defined": 176654,
+      "referenced": 182118,
+      "bytes": 19249398
+     },
+     "org.autojs.autojs": {
+      "defined": 160600,
+      "referenced": 165108,
+      "bytes": 17334983
+     },
+     "org.autojs.autojs.core": {
+      "defined": 63364,
+      "referenced": 64851,
+      "bytes": 6806042
+     },
+     "org.autojs.autojs.core.plugin": {
+      "defined": 36253,
+      "referenced": 36786,
+      "bytes": 4127595
+     },
+     "org.autojs.autojs.core.plugin.center": {
+      "defined": 7475,
+      "referenced": 7662,
+      "bytes": 869836
+     },
+     "org.autojs.autojs.core.plugin.center.download": {
+      "defined": 1123,
+      "referenced": 1129,
+      "bytes": 106197
+     },
+     "org.autojs.autojs.core.plugin.center.wizard": {
+      "defined": 488,
+      "referenced": 494,
+      "bytes": 53737
+     },
+     "org.autojs.autojs.core.plugin.center.batch": {
+      "defined": 303,
+      "referenced": 304,
+      "bytes": 49144
+     },
+     "org.autojs.autojs.core.plugin.ai": {
+      "defined": 2830,
+      "referenced": 2881,
+      "bytes": 276055
+     },
+     "org.autojs.autojs.core.plugin.explorer": {
+      "defined": 2783,
+      "referenced": 2841,
+      "bytes": 347750
+     },
+     "org.autojs.autojs.core.plugin.explorer.session": {
+      "defined": 1012,
+      "referenced": 1026,
+      "bytes": 138751
+     },
+     "org.autojs.autojs.core.plugin.explorer.archive": {
+      "defined": 697,
+      "referenced": 721,
+      "bytes": 74368
+     },
+     "org.autojs.autojs.core.plugin.explorer.output": {
+      "defined": 641,
+      "referenced": 660,
+      "bytes": 79124
+     },
+     "org.autojs.autojs.core.plugin.python": {
+      "defined": 2128,
+      "referenced": 2142,
+      "bytes": 222927
+     },
+     "org.autojs.autojs.core.plugin.dex": {
+      "defined": 2024,
+      "referenced": 2050,
+      "bytes": 202187
+     },
+     "org.autojs.autojs.core.plugin.typescript": {
+      "defined": 1939,
+      "referenced": 1944,
+      "bytes": 262629
+     },
+     "org.autojs.autojs.core.plugin.jvm": {
+      "defined": 1233,
+      "referenced": 1255,
+      "bytes": 142445
+     },
+     "org.autojs.autojs.core.plugin.speech": {
+      "defined": 1034,
+      "referenced": 1043,
+      "bytes": 111179
+     },
+     "org.autojs.autojs.core.plugin.r8": {
+      "defined": 957,
+      "referenced": 967,
+      "bytes": 104459
+     },
+     "org.autojs.autojs.core.plugin.alarm": {
+      "defined": 930,
+      "referenced": 935,
+      "bytes": 98561
+     },
+     "org.autojs.autojs.core.plugin.installer": {
+      "defined": 823,
+      "referenced": 826,
+      "bytes": 93976
+     },
+     "org.autojs.autojs.core.plugin.agent": {
+      "defined": 810,
+      "referenced": 817,
+      "bytes": 105211
+     },
+     "org.autojs.autojs.core.plugin.camera": {
+      "defined": 766,
+      "referenced": 768,
+      "bytes": 83758
+     },
+     "org.autojs.autojs.core.plugin.batchrename": {
+      "defined": 703,
+      "referenced": 709,
+      "bytes": 86621
+     },
+     "org.autojs.autojs.core.plugin.xlsx": {
+      "defined": 671,
+      "referenced": 705,
+      "bytes": 73363
+     },
+     "org.autojs.autojs.core.plugin.mediastudio": {
+      "defined": 688,
+      "referenced": 693,
+      "bytes": 96240
+     },
+     "org.autojs.autojs.core.plugin.mail": {
+      "defined": 639,
+      "referenced": 642,
+      "bytes": 67272
+     },
+     "org.autojs.autojs.core.plugin.compose": {
+      "defined": 575,
+      "referenced": 589,
+      "bytes": 61453
+     },
+     "org.autojs.autojs.core.plugin.pdf": {
+      "defined": 528,
+      "referenced": 531,
+      "bytes": 60990
+     },
+     "org.autojs.autojs.core.plugin.terminal": {
+      "defined": 524,
+      "referenced": 530,
+      "bytes": 51541
+     },
+     "org.autojs.autojs.core.plugin.lua": {
+      "defined": 463,
+      "referenced": 471,
+      "bytes": 48333
+     },
+     "org.autojs.autojs.core.plugin.gallery": {
+      "defined": 468,
+      "referenced": 469,
+      "bytes": 49085
+     },
+     "org.autojs.autojs.core.plugin.epub": {
+      "defined": 412,
+      "referenced": 413,
+      "bytes": 43282
+     },
+     "org.autojs.autojs.core.plugin.tool": {
+      "defined": 368,
+      "referenced": 372,
+      "bytes": 48607
+     },
+     "org.autojs.autojs.core.plugin.yolo": {
+      "defined": 365,
+      "referenced": 365,
+      "bytes": 38888
+     },
+     "org.autojs.autojs.core.plugin.mcp": {
+      "defined": 356,
+      "referenced": 358,
+      "bytes": 36817
+     },
+     "org.autojs.autojs.core.plugin.docs": {
+      "defined": 332,
+      "referenced": 341,
+      "bytes": 36488
+     },
+     "org.autojs.autojs.core.plugin.ocr": {
+      "defined": 276,
+      "referenced": 276,
+      "bytes": 39488
+     },
+     "org.autojs.autojs.core.ui": {
+      "defined": 6241,
+      "referenced": 6605,
+      "bytes": 594793
+     },
+     "org.autojs.autojs.core.ui.attribute": {
+      "defined": 2893,
+      "referenced": 3027,
+      "bytes": 245672
+     },
+     "org.autojs.autojs.core.ui.inflater": {
+      "defined": 1632,
+      "referenced": 1656,
+      "bytes": 188943
+     },
+     "org.autojs.autojs.core.ui.inflater.inflaters": {
+      "defined": 584,
+      "referenced": 590,
+      "bytes": 51422
+     },
+     "org.autojs.autojs.core.ui.preview": {
+      "defined": 660,
+      "referenced": 699,
+      "bytes": 78964
+     },
+     "org.autojs.autojs.core.ui.widget": {
+      "defined": 439,
+      "referenced": 581,
+      "bytes": 36463
+     },
+     "org.autojs.autojs.core.accessibility": {
+      "defined": 4866,
+      "referenced": 4955,
+      "bytes": 498155
+     },
+     "org.autojs.autojs.core.accessibility.codegen": {
+      "defined": 2209,
+      "referenced": 2246,
+      "bytes": 262881
+     },
+     "org.autojs.autojs.core.accessibility.codegen.store": {
+      "defined": 989,
+      "referenced": 1003,
+      "bytes": 111714
+     },
+     "org.autojs.autojs.core.accessibility.inspector": {
+      "defined": 528,
+      "referenced": 544,
+      "bytes": 52945
+     },
+     "org.autojs.autojs.core.automator": {
+      "defined": 4644,
+      "referenced": 4736,
+      "bytes": 423336
+     },
+     "org.autojs.autojs.core.automator.filter": {
+      "defined": 664,
+      "referenced": 679,
+      "bytes": 61112
+     },
+     "org.autojs.autojs.core.automator.toolkit": {
+      "defined": 654,
+      "referenced": 662,
+      "bytes": 58094
+     },
+     "org.autojs.autojs.core.automator.flow": {
+      "defined": 604,
+      "referenced": 616,
+      "bytes": 57695
+     },
+     "org.autojs.autojs.core.automator.selector": {
+      "defined": 607,
+      "referenced": 610,
+      "bytes": 52809
+     },
+     "org.autojs.autojs.core.automator.diagnostics": {
+      "defined": 451,
+      "referenced": 464,
+      "bytes": 51995
+     },
+     "org.autojs.autojs.core.automator.pick": {
+      "defined": 440,
+      "referenced": 444,
+      "bytes": 46343
+     },
+     "org.autojs.autojs.core.pref": {
+      "defined": 3123,
+      "referenced": 3219,
+      "bytes": 325228
+     },
+     "org.autojs.autojs.core.pref.archive": {
+      "defined": 1048,
+      "referenced": 1064,
+      "bytes": 113999
+     },
+     "org.autojs.autojs.core.pref.keys": {
+      "defined": 374,
+      "referenced": 374,
+      "bytes": 53405
+     },
+     "org.autojs.autojs.core.debug": {
+      "defined": 1970,
+      "referenced": 2007,
+      "bytes": 192642
+     },
+     "org.autojs.autojs.core.companion": {
+      "defined": 1755,
+      "referenced": 1805,
+      "bytes": 195800
+     },
+     "org.autojs.autojs.core.companion.unattended": {
+      "defined": 445,
+      "referenced": 449,
+      "bytes": 60654
+     },
+     "org.autojs.autojs.core.console": {
+      "defined": 1215,
+      "referenced": 1297,
+      "bytes": 103868
+     },
+     "org.autojs.autojs.core.image": {
+      "defined": 945,
+      "referenced": 984,
+      "bytes": 124152
+     },
+     "org.autojs.autojs.core.image.capture": {
+      "defined": 647,
+      "referenced": 654,
+      "bytes": 56980
+     },
+     "org.autojs.autojs.core.record": {
+      "defined": 729,
+      "referenced": 750,
+      "bytes": 72510
+     },
+     "org.autojs.autojs.runtime": {
+      "defined": 36651,
+      "referenced": 36822,
+      "bytes": 3729996
+     },
+     "org.autojs.autojs.runtime.api": {
+      "defined": 35837,
+      "referenced": 35986,
+      "bytes": 3656460
+     },
+     "org.autojs.autojs.runtime.api.modules": {
+      "defined": 29060,
+      "referenced": 29152,
+      "bytes": 2841017
+     },
+     "org.autojs.autojs.runtime.api.modules.generated": {
+      "defined": 3376,
+      "referenced": 3376,
+      "bytes": 351763
+     },
+     "org.autojs.autojs.runtime.api.modules.compose": {
+      "defined": 1430,
+      "referenced": 1445,
+      "bytes": 157252
+     },
+     "org.autojs.autojs.runtime.api.modules.speech": {
+      "defined": 1299,
+      "referenced": 1301,
+      "bytes": 110572
+     },
+     "org.autojs.autojs.runtime.api.modules.images": {
+      "defined": 1281,
+      "referenced": 1281,
+      "bytes": 137193
+     },
+     "org.autojs.autojs.runtime.api.modules.alarms": {
+      "defined": 1186,
+      "referenced": 1186,
+      "bytes": 124342
+     },
+     "org.autojs.autojs.runtime.api.modules.util": {
+      "defined": 954,
+      "referenced": 957,
+      "bytes": 98001
+     },
+     "org.autojs.autojs.runtime.api.modules.colors": {
+      "defined": 928,
+      "referenced": 929,
+      "bytes": 92498
+     },
+     "org.autojs.autojs.runtime.api.modules.mediastudio": {
+      "defined": 910,
+      "referenced": 910,
+      "bytes": 78670
+     },
+     "org.autojs.autojs.runtime.api.modules.mail": {
+      "defined": 863,
+      "referenced": 866,
+      "bytes": 76450
+     },
+     "org.autojs.autojs.runtime.api.modules.flow": {
+      "defined": 859,
+      "referenced": 866,
+      "bytes": 92725
+     },
+     "org.autojs.autojs.runtime.api.modules.automator": {
+      "defined": 828,
+      "referenced": 829,
+      "bytes": 82121
+     },
+     "org.autojs.autojs.runtime.api.modules.global": {
+      "defined": 816,
+      "referenced": 818,
+      "bytes": 70646
+     },
+     "org.autojs.autojs.runtime.api.modules.pdf": {
+      "defined": 777,
+      "referenced": 780,
+      "bytes": 61586
+     },
+     "org.autojs.autojs.runtime.api.modules.epub": {
+      "defined": 772,
+      "referenced": 775,
+      "bytes": 62896
+     },
+     "org.autojs.autojs.runtime.api.modules.camera": {
+      "defined": 717,
+      "referenced": 722,
+      "bytes": 74462
+     },
+     "org.autojs.autojs.runtime.api.modules.jsox": {
+      "defined": 684,
+      "referenced": 684,
+      "bytes": 70009
+     },
+     "org.autojs.autojs.runtime.api.modules.terminal": {
+      "defined": 638,
+      "referenced": 640,
+      "bytes": 53843
+     },
+     "org.autojs.autojs.runtime.api.modules.ui": {
+      "defined": 575,
+      "referenced": 577,
+      "bytes": 55608
+     },
+     "org.autojs.autojs.runtime.api.modules.http": {
+      "defined": 494,
+      "referenced": 496,
+      "bytes": 46020
+     },
+     "org.autojs.autojs.runtime.api.modules.ocr": {
+      "defined": 451,
+      "referenced": 452,
+      "bytes": 43350
+     },
+     "org.autojs.autojs.runtime.api.modules.toolkit": {
+      "defined": 451,
+      "referenced": 451,
+      "bytes": 51465
+     },
+     "org.autojs.autojs.runtime.api.modules.shell": {
+      "defined": 445,
+      "referenced": 447,
+      "bytes": 40019
+     },
+     "org.autojs.autojs.runtime.api.modules.xlsx": {
+      "defined": 437,
+      "referenced": 443,
+      "bytes": 39213
+     },
+     "org.autojs.autojs.runtime.api.modules.ai": {
+      "defined": 432,
+      "referenced": 438,
+      "bytes": 41199
+     },
+     "org.autojs.autojs.runtime.api.modules.installer": {
+      "defined": 415,
+      "referenced": 418,
+      "bytes": 41451
+     },
+     "org.autojs.autojs.runtime.api.modules.files": {
+      "defined": 398,
+      "referenced": 398,
+      "bytes": 34002
+     },
+     "org.autojs.autojs.runtime.api.modules.app": {
+      "defined": 395,
+      "referenced": 396,
+      "bytes": 39598
+     },
+     "org.autojs.autojs.runtime.api.modules.console": {
+      "defined": 389,
+      "referenced": 389,
+      "bytes": 33526
+     },
+     "org.autojs.autojs.runtime.api.modules.gallery": {
+      "defined": 385,
+      "referenced": 386,
+      "bytes": 34031
+     },
+     "org.autojs.autojs.runtime.api.modules.bootstrap": {
+      "defined": 316,
+      "referenced": 321,
+      "bytes": 34068
+     },
+     "org.autojs.autojs.runtime.api.modules.dialogs": {
+      "defined": 295,
+      "referenced": 295,
+      "bytes": 37113
+     },
+     "org.autojs.autojs.runtime.api.tts": {
+      "defined": 1224,
+      "referenced": 1240,
+      "bytes": 124075
+     },
+     "org.autojs.autojs.runtime.api.xlsx": {
+      "defined": 1165,
+      "referenced": 1179,
+      "bytes": 154462
+     },
+     "org.autojs.autojs.runtime.api.pdf": {
+      "defined": 631,
+      "referenced": 632,
+      "bytes": 86506
+     },
+     "org.autojs.autojs.runtime.api.ai": {
+      "defined": 420,
+      "referenced": 423,
+      "bytes": 49944
+     },
+     "org.autojs.autojs.runtime.api.installer": {
+      "defined": 322,
+      "referenced": 324,
+      "bytes": 40706
+     },
+     "org.autojs.autojs.runtime.api.terminal": {
+      "defined": 316,
+      "referenced": 317,
+      "bytes": 41489
+     },
+     "org.autojs.autojs.ui": {
+      "defined": 27770,
+      "referenced": 29555,
+      "bytes": 2861237
+     },
+     "org.autojs.autojs.ui.edit": {
+      "defined": 8608,
+      "referenced": 8945,
+      "bytes": 868342
+     },
+     "org.autojs.autojs.ui.edit.editor": {
+      "defined": 3856,
+      "referenced": 4015,
+      "bytes": 389811
+     },
+     "org.autojs.autojs.ui.edit.editor.ace": {
+      "defined": 1686,
+      "referenced": 1713,
+      "bytes": 185431
+     },
+     "org.autojs.autojs.ui.edit.editor.ace.font": {
+      "defined": 805,
+      "referenced": 815,
+      "bytes": 86126
+     },
+     "org.autojs.autojs.ui.edit.editor.engine": {
+      "defined": 787,
+      "referenced": 794,
+      "bytes": 57118
+     },
+     "org.autojs.autojs.ui.edit.editor.service": {
+      "defined": 568,
+      "referenced": 572,
+      "bytes": 59901
+     },
+     "org.autojs.autojs.ui.edit.debug": {
+      "defined": 1096,
+      "referenced": 1128,
+      "bytes": 109222
+     },
+     "org.autojs.autojs.ui.edit.keyboard": {
+      "defined": 726,
+      "referenced": 753,
+      "bytes": 71273
+     },
+     "org.autojs.autojs.ui.edit.theme": {
+      "defined": 403,
+      "referenced": 423,
+      "bytes": 42374
+     },
+     "org.autojs.autojs.ui.settings": {
+      "defined": 3866,
+      "referenced": 4209,
+      "bytes": 443143
+     },
+     "org.autojs.autojs.ui.settings.transfer": {
+      "defined": 1253,
+      "referenced": 1294,
+      "bytes": 172083
+     },
+     "org.autojs.autojs.ui.settings.codegen": {
+      "defined": 573,
+      "referenced": 589,
+      "bytes": 56230
+     },
+     "org.autojs.autojs.ui.explorer": {
+      "defined": 3589,
+      "referenced": 3693,
+      "bytes": 354582
+     },
+     "org.autojs.autojs.ui.companion": {
+      "defined": 2073,
+      "referenced": 2119,
+      "bytes": 245098
+     },
+     "org.autojs.autojs.ui.companion.apply": {
+      "defined": 1415,
+      "referenced": 1446,
+      "bytes": 158349
+     },
+     "org.autojs.autojs.ui.companion.export": {
+      "defined": 658,
+      "referenced": 673,
+      "bytes": 86749
+     },
+     "org.autojs.autojs.ui.main": {
+      "defined": 1874,
+      "referenced": 2055,
+      "bytes": 178134
+     },
+     "org.autojs.autojs.ui.main.drawer": {
+      "defined": 860,
+      "referenced": 938,
+      "bytes": 67927
+     },
+     "org.autojs.autojs.ui.main.scripts": {
+      "defined": 598,
+      "referenced": 627,
+      "bytes": 71614
+     },
+     "org.autojs.autojs.ui.floating": {
+      "defined": 1863,
+      "referenced": 2049,
+      "bytes": 183284
+     },
+     "org.autojs.autojs.ui.floating.layoutinspector": {
+      "defined": 797,
+      "referenced": 908,
+      "bytes": 84015
+     },
+     "org.autojs.autojs.ui.floating.layoutinspector.search": {
+      "defined": 392,
+      "referenced": 412,
+      "bytes": 41316
+     },
+     "org.autojs.autojs.ui.floating.codegen": {
+      "defined": 561,
+      "referenced": 603,
+      "bytes": 57572
+     },
+     "org.autojs.autojs.ui.storage": {
+      "defined": 851,
+      "referenced": 931,
+      "bytes": 82933
+     },
+     "org.autojs.autojs.ui.project": {
+      "defined": 783,
+      "referenced": 828,
+      "bytes": 88159
+     },
+     "org.autojs.autojs.ui.widget": {
+      "defined": 505,
+      "referenced": 681,
+      "bytes": 44131
+     },
+     "org.autojs.autojs.ui.wizard": {
+      "defined": 567,
+      "referenced": 576,
+      "bytes": 59215
+     },
+     "org.autojs.autojs.ui.common": {
+      "defined": 510,
+      "referenced": 529,
+      "bytes": 46753
+     },
+     "org.autojs.autojs.ui.accessibility": {
+      "defined": 504,
+      "referenced": 515,
+      "bytes": 49363
+     },
+     "org.autojs.autojs.ui.shortcut": {
+      "defined": 336,
+      "referenced": 369,
+      "bytes": 35589
+     },
+     "org.autojs.autojs.engine": {
+      "defined": 12478,
+      "referenced": 12700,
+      "bytes": 1734389
+     },
+     "org.autojs.autojs.theme": {
+      "defined": 5696,
+      "referenced": 6045,
+      "bytes": 603983
+     },
+     "org.autojs.autojs.theme.app": {
+      "defined": 3106,
+      "referenced": 3274,
+      "bytes": 331719
+     },
+     "org.autojs.autojs.theme.intelligent": {
+      "defined": 1017,
+      "referenced": 1027,
+      "bytes": 112278
+     },
+     "org.autojs.autojs.theme.library": {
+      "defined": 582,
+      "referenced": 583,
+      "bytes": 69638
+     },
+     "org.autojs.autojs.util": {
+      "defined": 2257,
+      "referenced": 2272,
+      "bytes": 289496
+     },
+     "org.autojs.autojs.model": {
+      "defined": 1808,
+      "referenced": 1875,
+      "bytes": 219363
+     },
+     "org.autojs.autojs.model.explorer": {
+      "defined": 1513,
+      "referenced": 1562,
+      "bytes": 195633
+     },
+     "org.autojs.autojs.storage": {
+      "defined": 1486,
+      "referenced": 1518,
+      "bytes": 154420
+     },
+     "org.autojs.autojs.storage.history": {
+      "defined": 1208,
+      "referenced": 1217,
+      "bytes": 121898
+     },
+     "org.autojs.autojs.app": {
+      "defined": 1231,
+      "referenced": 1261,
+      "bytes": 113548
+     },
+     "org.autojs.autojs.app.tool": {
+      "defined": 1010,
+      "referenced": 1024,
+      "bytes": 99541
+     },
+     "org.autojs.autojs.apkbuilder": {
+      "defined": 1156,
+      "referenced": 1171,
+      "bytes": 147192
+     },
+     "org.autojs.autojs.apkbuilder.template": {
+      "defined": 783,
+      "referenced": 793,
+      "bytes": 113223
+     },
+     "org.autojs.autojs.pluginclient": {
+      "defined": 816,
+      "referenced": 858,
+      "bytes": 83986
+     },
+     "org.autojs.autojs.network": {
+      "defined": 781,
+      "referenced": 798,
+      "bytes": 76155
+     },
+     "org.autojs.autojs.network.update": {
+      "defined": 444,
+      "referenced": 451,
+      "bytes": 44359
+     },
+     "org.autojs.autojs.rhino": {
+      "defined": 741,
+      "referenced": 761,
+      "bytes": 87235
+     },
+     "org.autojs.autojs.external": {
+      "defined": 689,
+      "referenced": 756,
+      "bytes": 79613
+     },
+     "org.autojs.autojs.script": {
+      "defined": 690,
+      "referenced": 755,
+      "bytes": 73213
+     },
+     "org.autojs.autojs.project": {
+      "defined": 522,
+      "referenced": 523,
+      "bytes": 61754
+     },
+     "org.autojs.autojs.tool": {
+      "defined": 479,
+      "referenced": 490,
+      "bytes": 47255
+     },
+     "org.autojs.plugin": {
+      "defined": 14801,
+      "referenced": 15757,
+      "bytes": 1615598
+     },
+     "org.autojs.plugin.r8compiler": {
+      "defined": 1113,
+      "referenced": 1152,
+      "bytes": 132337
+     },
+     "org.autojs.plugin.r8compiler.api": {
+      "defined": 1113,
+      "referenced": 1152,
+      "bytes": 132337
+     },
+     "org.autojs.plugin.packagearchive": {
+      "defined": 1035,
+      "referenced": 1045,
+      "bytes": 131933
+     },
+     "org.autojs.plugin.compose": {
+      "defined": 983,
+      "referenced": 995,
+      "bytes": 113398
+     },
+     "org.autojs.plugin.compose.api": {
+      "defined": 983,
+      "referenced": 995,
+      "bytes": 113398
+     },
+     "org.autojs.plugin.compose.api.model": {
+      "defined": 706,
+      "referenced": 716,
+      "bytes": 65049
+     },
+     "org.autojs.plugin.ai": {
+      "defined": 961,
+      "referenced": 984,
+      "bytes": 112822
+     },
+     "org.autojs.plugin.ai.provider": {
+      "defined": 792,
+      "referenced": 815,
+      "bytes": 93880
+     },
+     "org.autojs.plugin.ai.provider.api": {
+      "defined": 792,
+      "referenced": 815,
+      "bytes": 93880
+     },
+     "org.autojs.plugin.jvmsource": {
+      "defined": 889,
+      "referenced": 932,
+      "bytes": 112821
+     },
+     "org.autojs.plugin.jvmsource.api": {
+      "defined": 889,
+      "referenced": 932,
+      "bytes": 112821
+     },
+     "org.autojs.plugin.python": {
+      "defined": 831,
+      "referenced": 879,
+      "bytes": 100595
+     },
+     "org.autojs.plugin.python.runtime": {
+      "defined": 831,
+      "referenced": 879,
+      "bytes": 100595
+     },
+     "org.autojs.plugin.python.runtime.api": {
+      "defined": 831,
+      "referenced": 879,
+      "bytes": 100595
+     },
+     "org.autojs.plugin.downloadkit": {
+      "defined": 730,
+      "referenced": 739,
+      "bytes": 85055
+     },
+     "org.autojs.plugin.dexcompiler": {
+      "defined": 688,
+      "referenced": 724,
+      "bytes": 78995
+     },
+     "org.autojs.plugin.dexcompiler.api": {
+      "defined": 688,
+      "referenced": 724,
+      "bytes": 78995
+     },
+     "org.autojs.plugin.alarm": {
+      "defined": 672,
+      "referenced": 712,
+      "bytes": 68314
+     },
+     "org.autojs.plugin.alarm.api": {
+      "defined": 672,
+      "referenced": 712,
+      "bytes": 68314
+     },
+     "org.autojs.plugin.lua": {
+      "defined": 581,
+      "referenced": 609,
+      "bytes": 61662
+     },
+     "org.autojs.plugin.lua.runtime": {
+      "defined": 581,
+      "referenced": 609,
+      "bytes": 61662
+     },
+     "org.autojs.plugin.lua.runtime.api": {
+      "defined": 581,
+      "referenced": 609,
+      "bytes": 61662
+     },
+     "org.autojs.plugin.yolo": {
+      "defined": 571,
+      "referenced": 598,
+      "bytes": 60440
+     },
+     "org.autojs.plugin.yolo.api": {
+      "defined": 571,
+      "referenced": 598,
+      "bytes": 60440
+     },
+     "org.autojs.plugin.editor": {
+      "defined": 578,
+      "referenced": 587,
+      "bytes": 41914
+     },
+     "org.autojs.plugin.editor.api": {
+      "defined": 578,
+      "referenced": 587,
+      "bytes": 41914
+     },
+     "org.autojs.plugin.apkbuilder": {
+      "defined": 540,
+      "referenced": 560,
+      "bytes": 43422
+     },
+     "org.autojs.plugin.apkbuilder.template": {
+      "defined": 540,
+      "referenced": 560,
+      "bytes": 43422
+     },
+     "org.autojs.plugin.paddle": {
+      "defined": 524,
+      "referenced": 529,
+      "bytes": 58637
+     },
+     "org.autojs.plugin.paddle.ocr": {
+      "defined": 524,
+      "referenced": 529,
+      "bytes": 58637
+     },
+     "org.autojs.plugin.paddle.ocr.onnx": {
+      "defined": 462,
+      "referenced": 462,
+      "bytes": 52671
+     },
+     "org.autojs.autojs6": {
+      "defined": 1253,
+      "referenced": 1253,
+      "bytes": 298817
+     },
+     "org.autojs.autojs6.databinding": {
+      "defined": 1231,
+      "referenced": 1231,
+      "bytes": 124105
+     },
+     "org.mozilla": {
+      "defined": 14477,
+      "referenced": 15863,
+      "bytes": 1540519
+     },
+     "org.mozilla.javascript": {
+      "defined": 13923,
+      "referenced": 15275,
+      "bytes": 1339838
+     },
+     "org.mozilla.javascript.ast": {
+      "defined": 1048,
+      "referenced": 1598,
+      "bytes": 77497
+     },
+     "org.mozilla.javascript.interpreterv2": {
+      "defined": 1036,
+      "referenced": 1076,
+      "bytes": 81662
+     },
+     "org.mozilla.javascript.interpreterv2.instruction": {
+      "defined": 796,
+      "referenced": 834,
+      "bytes": 65908
+     },
+     "org.mozilla.javascript.tools": {
+      "defined": 721,
+      "referenced": 917,
+      "bytes": 79733
+     },
+     "org.mozilla.javascript.tools.debugger": {
+      "defined": 399,
+      "referenced": 547,
+      "bytes": 43750
+     },
+     "org.mozilla.javascript.xmlimpl": {
+      "defined": 842,
+      "referenced": 883,
+      "bytes": 65437
+     },
+     "org.mozilla.javascript.typedarrays": {
+      "defined": 776,
+      "referenced": 820,
+      "bytes": 63570
+     },
+     "org.mozilla.javascript.regexp": {
+      "defined": 320,
+      "referenced": 322,
+      "bytes": 55732
+     },
+     "org.mozilla.universalchardet": {
+      "defined": 303,
+      "referenced": 337,
+      "bytes": 157813
+     },
+     "org.mozilla.universalchardet.prober": {
+      "defined": 240,
+      "referenced": 273,
+      "bytes": 151111
+     },
+     "org.mozilla.universalchardet.prober.distributionanalysis": {
+      "defined": 26,
+      "referenced": 48,
+      "bytes": 87727
+     },
+     "org.mozilla.classfile": {
+      "defined": 251,
+      "referenced": 251,
+      "bytes": 42868
+     },
+     "org.opencv": {
+      "defined": 6649,
+      "referenced": 6768,
+      "bytes": 328528
+     },
+     "org.opencv.core": {
+      "defined": 1103,
+      "referenced": 1192,
+      "bytes": 65887
+     },
+     "org.opencv.imgproc": {
+      "defined": 903,
+      "referenced": 903,
+      "bytes": 45625
+     },
+     "org.opencv.calib3d": {
+      "defined": 658,
+      "referenced": 658,
+      "bytes": 35933
+     },
+     "org.opencv.android": {
+      "defined": 253,
+      "referenced": 277,
+      "bytes": 32844
+     },
+     "org.joda": {
+      "defined": 4501,
+      "referenced": 4805,
+      "bytes": 342439
+     },
+     "org.joda.time": {
+      "defined": 4501,
+      "referenced": 4805,
+      "bytes": 342439
+     },
+     "org.joda.time.chrono": {
+      "defined": 766,
+      "referenced": 887,
+      "bytes": 62980
+     },
+     "org.joda.time.format": {
+      "defined": 700,
+      "referenced": 709,
+      "bytes": 63273
+     },
+     "org.jsoup": {
+      "defined": 2609,
+      "referenced": 2790,
+      "bytes": 237530
+     },
+     "org.jsoup.parser": {
+      "defined": 816,
+      "referenced": 869,
+      "bytes": 100055
+     },
+     "org.jsoup.nodes": {
+      "defined": 676,
+      "referenced": 766,
+      "bytes": 49956
+     },
+     "org.jsoup.select": {
+      "defined": 444,
+      "referenced": 467,
+      "bytes": 35795
+     },
+     "org.eclipse": {
+      "defined": 1369,
+      "referenced": 1427,
+      "bytes": 127053
+     },
+     "org.eclipse.paho": {
+      "defined": 1369,
+      "referenced": 1427,
+      "bytes": 127053
+     },
+     "org.eclipse.paho.client": {
+      "defined": 1084,
+      "referenced": 1123,
+      "bytes": 100001
+     },
+     "org.eclipse.paho.client.mqttv3": {
+      "defined": 1084,
+      "referenced": 1123,
+      "bytes": 100001
+     },
+     "org.eclipse.paho.client.mqttv3.internal": {
+      "defined": 567,
+      "referenced": 600,
+      "bytes": 68691
+     },
+     "org.commonmark": {
+      "defined": 663,
+      "referenced": 677,
+      "bytes": 50924
+     },
+     "org.jline": {
+      "defined": 0,
+      "referenced": 16,
+      "bytes": 128
+     },
+     "org.apache.commons.io": {
+      "defined": 0,
+      "referenced": 2,
+      "bytes": 16
+     },
+     "androidx": {
+      "defined": 40779,
+      "referenced": 44046,
+      "bytes": 4097281
+     },
+     "androidx.core": {
+      "defined": 7251,
+      "referenced": 7459,
+      "bytes": 590010
+     },
+     "androidx.core.view": {
+      "defined": 2337,
+      "referenced": 2364,
+      "bytes": 163411
+     },
+     "androidx.core.view.accessibility": {
+      "defined": 469,
+      "referenced": 469,
+      "bytes": 32988
+     },
+     "androidx.core.app": {
+      "defined": 1409,
+      "referenced": 1455,
+      "bytes": 118513
+     },
+     "androidx.core.graphics": {
+      "defined": 647,
+      "referenced": 667,
+      "bytes": 63206
+     },
+     "androidx.core.content": {
+      "defined": 643,
+      "referenced": 644,
+      "bytes": 62590
+     },
+     "androidx.core.widget": {
+      "defined": 440,
+      "referenced": 481,
+      "bytes": 35846
+     },
+     "androidx.appcompat": {
+      "defined": 4545,
+      "referenced": 5495,
+      "bytes": 405918
+     },
+     "androidx.appcompat.widget": {
+      "defined": 2472,
+      "referenced": 3245,
+      "bytes": 222022
+     },
+     "androidx.appcompat.app": {
+      "defined": 965,
+      "referenced": 1052,
+      "bytes": 78247
+     },
+     "androidx.appcompat.view": {
+      "defined": 835,
+      "referenced": 891,
+      "bytes": 58412
+     },
+     "androidx.appcompat.view.menu": {
+      "defined": 674,
+      "referenced": 728,
+      "bytes": 46751
+     },
+     "androidx.constraintlayout": {
+      "defined": 4723,
+      "referenced": 5279,
+      "bytes": 688192
+     },
+     "androidx.constraintlayout.core": {
+      "defined": 2787,
+      "referenced": 3067,
+      "bytes": 373540
+     },
+     "androidx.constraintlayout.core.widgets": {
+      "defined": 617,
+      "referenced": 741,
+      "bytes": 111006
+     },
+     "androidx.constraintlayout.core.widgets.analyzer": {
+      "defined": 171,
+      "referenced": 194,
+      "bytes": 46988
+     },
+     "androidx.constraintlayout.core.motion": {
+      "defined": 649,
+      "referenced": 659,
+      "bytes": 99769
+     },
+     "androidx.constraintlayout.core.motion.utils": {
+      "defined": 313,
+      "referenced": 318,
+      "bytes": 47929
+     },
+     "androidx.constraintlayout.core.state": {
+      "defined": 605,
+      "referenced": 641,
+      "bytes": 74103
+     },
+     "androidx.constraintlayout.core.dsl": {
+      "defined": 474,
+      "referenced": 524,
+      "bytes": 37228
+     },
+     "androidx.constraintlayout.motion": {
+      "defined": 1030,
+      "referenced": 1132,
+      "bytes": 148382
+     },
+     "androidx.constraintlayout.motion.widget": {
+      "defined": 910,
+      "referenced": 959,
+      "bytes": 133746
+     },
+     "androidx.constraintlayout.widget": {
+      "defined": 562,
+      "referenced": 644,
+      "bytes": 123088
+     },
+     "androidx.collection": {
+      "defined": 3335,
+      "referenced": 3404,
+      "bytes": 382309
+     },
+     "androidx.work": {
+      "defined": 2736,
+      "referenced": 2828,
+      "bytes": 277982
+     },
+     "androidx.work.impl": {
+      "defined": 1856,
+      "referenced": 1895,
+      "bytes": 208972
+     },
+     "androidx.work.impl.model": {
+      "defined": 660,
+      "referenced": 660,
+      "bytes": 80007
+     },
+     "androidx.work.impl.utils": {
+      "defined": 304,
+      "referenced": 306,
+      "bytes": 33429
+     },
+     "androidx.recyclerview": {
+      "defined": 2160,
+      "referenced": 2437,
+      "bytes": 222009
+     },
+     "androidx.recyclerview.widget": {
+      "defined": 2154,
+      "referenced": 2431,
+      "bytes": 220933
+     },
+     "androidx.window": {
+      "defined": 2015,
+      "referenced": 2228,
+      "bytes": 186877
+     },
+     "androidx.window.embedding": {
+      "defined": 1155,
+      "referenced": 1184,
+      "bytes": 107415
+     },
+     "androidx.window.layout": {
+      "defined": 438,
+      "referenced": 444,
+      "bytes": 40279
+     },
+     "androidx.room": {
+      "defined": 2193,
+      "referenced": 2218,
+      "bytes": 215129
+     },
+     "androidx.room.util": {
+      "defined": 304,
+      "referenced": 304,
+      "bytes": 35863
+     },
+     "androidx.fragment": {
+      "defined": 1445,
+      "referenced": 1551,
+      "bytes": 151566
+     },
+     "androidx.fragment.app": {
+      "defined": 1438,
+      "referenced": 1544,
+      "bytes": 150622
+     },
+     "androidx.emoji2": {
+      "defined": 1000,
+      "referenced": 1049,
+      "bytes": 78455
+     },
+     "androidx.emoji2.text": {
+      "defined": 888,
+      "referenced": 937,
+      "bytes": 70602
+     },
+     "androidx.emoji2.text.flatbuffer": {
+      "defined": 518,
+      "referenced": 562,
+      "bytes": 39323
+     },
+     "androidx.transition": {
+      "defined": 971,
+      "referenced": 1033,
+      "bytes": 86399
+     },
+     "androidx.preference": {
+      "defined": 828,
+      "referenced": 997,
+      "bytes": 74686
+     },
+     "androidx.webkit": {
+      "defined": 939,
+      "referenced": 951,
+      "bytes": 72627
+     },
+     "androidx.webkit.internal": {
+      "defined": 524,
+      "referenced": 534,
+      "bytes": 40282
+     },
+     "androidx.lifecycle": {
+      "defined": 914,
+      "referenced": 930,
+      "bytes": 87828
+     },
+     "androidx.activity": {
+      "defined": 860,
+      "referenced": 897,
+      "bytes": 65665
+     },
+     "androidx.sqlite": {
+      "defined": 466,
+      "referenced": 513,
+      "bytes": 32864
+     },
+     "androidx.savedstate": {
+      "defined": 508,
+      "referenced": 513,
+      "bytes": 44985
+     },
+     "androidx.vectordrawable": {
+      "defined": 329,
+      "referenced": 346,
+      "bytes": 39516
+     },
+     "androidx.graphics": {
+      "defined": 309,
+      "referenced": 314,
+      "bytes": 34962
+     },
+     "androidx.graphics.shapes": {
+      "defined": 309,
+      "referenced": 314,
+      "bytes": 34962
+     },
+     "androidx.exifinterface": {
+      "defined": 179,
+      "referenced": 194,
+      "bytes": 48442
+     },
+     "androidx.exifinterface.media": {
+      "defined": 178,
+      "referenced": 193,
+      "bytes": 48360
+     },
+     "com": {
+      "defined": 29880,
+      "referenced": 32840,
+      "bytes": 3075499
+     },
+     "com.google": {
+      "defined": 15289,
+      "referenced": 16924,
+      "bytes": 1540232
+     },
+     "com.google.android": {
+      "defined": 12110,
+      "referenced": 13518,
+      "bytes": 1099626
+     },
+     "com.google.android.material": {
+      "defined": 11597,
+      "referenced": 12956,
+      "bytes": 1043453
+     },
+     "com.google.android.material.color": {
+      "defined": 1192,
+      "referenced": 1196,
+      "bytes": 105946
+     },
+     "com.google.android.material.color.utilities": {
+      "defined": 965,
+      "referenced": 969,
+      "bytes": 84475
+     },
+     "com.google.android.material.internal": {
+      "defined": 657,
+      "referenced": 832,
+      "bytes": 54848
+     },
+     "com.google.android.material.textfield": {
+      "defined": 717,
+      "referenced": 796,
+      "bytes": 60072
+     },
+     "com.google.android.material.transition": {
+      "defined": 673,
+      "referenced": 686,
+      "bytes": 54052
+     },
+     "com.google.android.material.navigation": {
+      "defined": 559,
+      "referenced": 642,
+      "bytes": 42074
+     },
+     "com.google.android.material.slider": {
+      "defined": 555,
+      "referenced": 602,
+      "bytes": 42189
+     },
+     "com.google.android.material.datepicker": {
+      "defined": 553,
+      "referenced": 594,
+      "bytes": 46896
+     },
+     "com.google.android.material.shape": {
+      "defined": 582,
+      "referenced": 591,
+      "bytes": 52904
+     },
+     "com.google.android.material.appbar": {
+      "defined": 470,
+      "referenced": 584,
+      "bytes": 39806
+     },
+     "com.google.android.material.floatingactionbutton": {
+      "defined": 452,
+      "referenced": 536,
+      "bytes": 33896
+     },
+     "com.google.android.material.progressindicator": {
+      "defined": 455,
+      "referenced": 527,
+      "bytes": 42780
+     },
+     "com.google.android.material.search": {
+      "defined": 422,
+      "referenced": 466,
+      "bytes": 34720
+     },
+     "com.google.android.flexbox": {
+      "defined": 513,
+      "referenced": 562,
+      "bytes": 56173
+     },
+     "com.google.zxing": {
+      "defined": 1907,
+      "referenced": 2091,
+      "bytes": 316564
+     },
+     "com.google.zxing.oned": {
+      "defined": 342,
+      "referenced": 419,
+      "bytes": 61578
+     },
+     "com.google.zxing.client": {
+      "defined": 327,
+      "referenced": 378,
+      "bytes": 39483
+     },
+     "com.google.zxing.pdf417": {
+      "defined": 261,
+      "referenced": 269,
+      "bytes": 70307
+     },
+     "com.google.zxing.qrcode": {
+      "defined": 254,
+      "referenced": 264,
+      "bytes": 46831
+     },
+     "com.google.gson": {
+      "defined": 1246,
+      "referenced": 1281,
+      "bytes": 120790
+     },
+     "com.google.gson.internal": {
+      "defined": 762,
+      "referenced": 776,
+      "bytes": 74075
+     },
+     "com.google.gson.internal.bind": {
+      "defined": 389,
+      "referenced": 398,
+      "bytes": 41837
+     },
+     "com.google.common": {
+      "defined": 1,
+      "referenced": 5,
+      "bytes": 116
+     },
+     "com.legacy": {
+      "defined": 4399,
+      "referenced": 5021,
+      "bytes": 485000
+     },
+     "com.legacy.android": {
+      "defined": 4399,
+      "referenced": 5021,
+      "bytes": 485000
+     },
+     "com.legacy.android.dx": {
+      "defined": 4044,
+      "referenced": 4665,
+      "bytes": 451713
+     },
+     "com.legacy.android.dx.dex": {
+      "defined": 1108,
+      "referenced": 1389,
+      "bytes": 130141
+     },
+     "com.legacy.android.dx.dex.code": {
+      "defined": 565,
+      "referenced": 752,
+      "bytes": 65227
+     },
+     "com.legacy.android.dx.dex.file": {
+      "defined": 509,
+      "referenced": 603,
+      "bytes": 59418
+     },
+     "com.legacy.android.dx.rop": {
+      "defined": 729,
+      "referenced": 854,
+      "bytes": 70297
+     },
+     "com.legacy.android.dx.rop.code": {
+      "defined": 376,
+      "referenced": 426,
+      "bytes": 41412
+     },
+     "com.legacy.android.dx.cf": {
+      "defined": 708,
+      "referenced": 801,
+      "bytes": 80697
+     },
+     "com.legacy.android.dx.cf.code": {
+      "defined": 428,
+      "referenced": 475,
+      "bytes": 51742
+     },
+     "com.legacy.android.dx.ssa": {
+      "defined": 523,
+      "referenced": 543,
+      "bytes": 59716
+     },
+     "com.legacy.android.dx.io": {
+      "defined": 330,
+      "referenced": 380,
+      "bytes": 40576
+     },
+     "com.bumptech": {
+      "defined": 3672,
+      "referenced": 3779,
+      "bytes": 318769
+     },
+     "com.bumptech.glide": {
+      "defined": 3672,
+      "referenced": 3779,
+      "bytes": 318769
+     },
+     "com.bumptech.glide.load": {
+      "defined": 2205,
+      "referenced": 2241,
+      "bytes": 192258
+     },
+     "com.bumptech.glide.load.engine": {
+      "defined": 754,
+      "referenced": 773,
+      "bytes": 70134
+     },
+     "com.bumptech.glide.load.resource": {
+      "defined": 722,
+      "referenced": 728,
+      "bytes": 64933
+     },
+     "com.bumptech.glide.load.resource.bitmap": {
+      "defined": 449,
+      "referenced": 451,
+      "bytes": 43072
+     },
+     "com.bumptech.glide.load.model": {
+      "defined": 448,
+      "referenced": 448,
+      "bytes": 34610
+     },
+     "com.bumptech.glide.request": {
+      "defined": 506,
+      "referenced": 544,
+      "bytes": 40413
+     },
+     "com.android": {
+      "defined": 1633,
+      "referenced": 1669,
+      "bytes": 211183
+     },
+     "com.android.apksig": {
+      "defined": 1632,
+      "referenced": 1659,
+      "bytes": 211009
+     },
+     "com.android.apksig.internal": {
+      "defined": 937,
+      "referenced": 952,
+      "bytes": 130849
+     },
+     "com.android.apksig.internal.apk": {
+      "defined": 471,
+      "referenced": 479,
+      "bytes": 71930
+     },
+     "com.android.tools.r8": {
+      "defined": 1,
+      "referenced": 10,
+      "bytes": 174
+     },
+     "com.afollestad": {
+      "defined": 814,
+      "referenced": 1027,
+      "bytes": 86390
+     },
+     "com.afollestad.materialdialogs": {
+      "defined": 814,
+      "referenced": 1027,
+      "bytes": 86390
+     },
+     "com.wdullaer": {
+      "defined": 655,
+      "referenced": 781,
+      "bytes": 77114
+     },
+     "com.wdullaer.materialdatetimepicker": {
+      "defined": 655,
+      "referenced": 781,
+      "bytes": 77114
+     },
+     "com.wdullaer.materialdatetimepicker.time": {
+      "defined": 282,
+      "referenced": 315,
+      "bytes": 39162
+     },
+     "com.evernote": {
+      "defined": 653,
+      "referenced": 677,
+      "bytes": 67055
+     },
+     "com.evernote.android": {
+      "defined": 653,
+      "referenced": 677,
+      "bytes": 67055
+     },
+     "com.evernote.android.job": {
+      "defined": 653,
+      "referenced": 677,
+      "bytes": 67055
+     },
+     "com.journeyapps": {
+      "defined": 576,
+      "referenced": 609,
+      "bytes": 49244
+     },
+     "com.journeyapps.barcodescanner": {
+      "defined": 576,
+      "referenced": 609,
+      "bytes": 49244
+     },
+     "com.hjq": {
+      "defined": 498,
+      "referenced": 512,
+      "bytes": 33189
+     },
+     "com.jaredrummler": {
+      "defined": 313,
+      "referenced": 377,
+      "bytes": 43280
+     },
+     "com.jaredrummler.android": {
+      "defined": 313,
+      "referenced": 377,
+      "bytes": 43280
+     },
+     "com.twofortyfouram": {
+      "defined": 298,
+      "referenced": 314,
+      "bytes": 57523
+     },
+     "com.twofortyfouram.locale": {
+      "defined": 79,
+      "referenced": 93,
+      "bytes": 34815
+     },
+     "com.twofortyfouram.locale.sdk": {
+      "defined": 79,
+      "referenced": 93,
+      "bytes": 34815
+     },
+     "com.twofortyfouram.locale.sdk.client": {
+      "defined": 79,
+      "referenced": 93,
+      "bytes": 34815
+     },
+     "com.mcal.apksigner": {
+      "defined": 53,
+      "referenced": 54,
+      "bytes": 6304
+     },
+     "kotlin": {
+      "defined": 26845,
+      "referenced": 29247,
+      "bytes": 2476838
+     },
+     "kotlin.reflect": {
+      "defined": 16440,
+      "referenced": 17561,
+      "bytes": 1506996
+     },
+     "kotlin.reflect.jvm": {
+      "defined": 16117,
+      "referenced": 17194,
+      "bytes": 1480250
+     },
+     "kotlin.reflect.jvm.internal": {
+      "defined": 16085,
+      "referenced": 17162,
+      "bytes": 1475277
+     },
+     "kotlin.reflect.jvm.internal.impl": {
+      "defined": 13257,
+      "referenced": 14166,
+      "bytes": 1219880
+     },
+     "kotlin.reflect.jvm.internal.impl.metadata": {
+      "defined": 2779,
+      "referenced": 3042,
+      "bytes": 234107
+     },
+     "kotlin.reflect.jvm.internal.impl.metadata.jvm": {
+      "defined": 378,
+      "referenced": 405,
+      "bytes": 34419
+     },
+     "kotlin.reflect.jvm.internal.impl.load": {
+      "defined": 2105,
+      "referenced": 2230,
+      "bytes": 208532
+     },
+     "kotlin.reflect.jvm.internal.impl.load.java": {
+      "defined": 1649,
+      "referenced": 1762,
+      "bytes": 165240
+     },
+     "kotlin.reflect.jvm.internal.impl.load.java.lazy": {
+      "defined": 645,
+      "referenced": 672,
+      "bytes": 65931
+     },
+     "kotlin.reflect.jvm.internal.impl.load.java.lazy.descriptors": {
+      "defined": 457,
+      "referenced": 478,
+      "bytes": 47570
+     },
+     "kotlin.reflect.jvm.internal.impl.load.java.typeEnhancement": {
+      "defined": 422,
+      "referenced": 427,
+      "bytes": 37295
+     },
+     "kotlin.reflect.jvm.internal.impl.load.kotlin": {
+      "defined": 456,
+      "referenced": 468,
+      "bytes": 43292
+     },
+     "kotlin.reflect.jvm.internal.impl.descriptors": {
+      "defined": 1807,
+      "referenced": 2047,
+      "bytes": 151637
+     },
+     "kotlin.reflect.jvm.internal.impl.descriptors.impl": {
+      "defined": 873,
+      "referenced": 963,
+      "bytes": 76265
+     },
+     "kotlin.reflect.jvm.internal.impl.types": {
+      "defined": 1655,
+      "referenced": 1733,
+      "bytes": 144330
+     },
+     "kotlin.reflect.jvm.internal.impl.types.checker": {
+      "defined": 390,
+      "referenced": 397,
+      "bytes": 34617
+     },
+     "kotlin.reflect.jvm.internal.impl.resolve": {
+      "defined": 940,
+      "referenced": 973,
+      "bytes": 88736
+     },
+     "kotlin.reflect.jvm.internal.impl.km": {
+      "defined": 878,
+      "referenced": 893,
+      "bytes": 86941
+     },
+     "kotlin.reflect.jvm.internal.impl.serialization": {
+      "defined": 742,
+      "referenced": 807,
+      "bytes": 77765
+     },
+     "kotlin.reflect.jvm.internal.impl.serialization.deserialization": {
+      "defined": 725,
+      "referenced": 790,
+      "bytes": 76536
+     },
+     "kotlin.reflect.jvm.internal.impl.serialization.deserialization.descriptors": {
+      "defined": 376,
+      "referenced": 421,
+      "bytes": 35229
+     },
+     "kotlin.reflect.jvm.internal.impl.protobuf": {
+      "defined": 625,
+      "referenced": 654,
+      "bytes": 51156
+     },
+     "kotlin.reflect.jvm.internal.impl.builtins": {
+      "defined": 531,
+      "referenced": 571,
+      "bytes": 63293
+     },
+     "kotlin.reflect.jvm.internal.impl.renderer": {
+      "defined": 515,
+      "referenced": 519,
+      "bytes": 46368
+     },
+     "kotlin.collections": {
+      "defined": 4476,
+      "referenced": 5201,
+      "bytes": 458267
+     },
+     "kotlin.collections.unsigned": {
+      "defined": 827,
+      "referenced": 907,
+      "bytes": 93693
+     },
+     "kotlin.text": {
+      "defined": 1086,
+      "referenced": 1269,
+      "bytes": 109362
+     },
+     "kotlin.jvm": {
+      "defined": 694,
+      "referenced": 774,
+      "bytes": 57460
+     },
+     "kotlin.jvm.internal": {
+      "defined": 639,
+      "referenced": 719,
+      "bytes": 50737
+     },
+     "kotlin.io": {
+      "defined": 620,
+      "referenced": 690,
+      "bytes": 63708
+     },
+     "kotlin.sequences": {
+      "defined": 600,
+      "referenced": 664,
+      "bytes": 55003
+     },
+     "kotlin.ranges": {
+      "defined": 495,
+      "referenced": 559,
+      "bytes": 38337
+     },
+     "kotlin.time": {
+      "defined": 493,
+      "referenced": 502,
+      "bytes": 45101
+     },
+     "io": {
+      "defined": 10873,
+      "referenced": 11917,
+      "bytes": 1032504
+     },
+     "io.reactivex": {
+      "defined": 9827,
+      "referenced": 10853,
+      "bytes": 900490
+     },
+     "io.reactivex.internal": {
+      "defined": 7221,
+      "referenced": 8153,
+      "bytes": 705263
+     },
+     "io.reactivex.internal.operators": {
+      "defined": 6096,
+      "referenced": 6867,
+      "bytes": 613349
+     },
+     "io.reactivex.internal.operators.flowable": {
+      "defined": 2208,
+      "referenced": 2556,
+      "bytes": 239535
+     },
+     "io.reactivex.internal.operators.observable": {
+      "defined": 1922,
+      "referenced": 2140,
+      "bytes": 189515
+     },
+     "io.reactivex.internal.operators.maybe": {
+      "defined": 722,
+      "referenced": 788,
+      "bytes": 61543
+     },
+     "io.reactivex.internal.operators.single": {
+      "defined": 424,
+      "referenced": 462,
+      "bytes": 38704
+     },
+     "io.noties": {
+      "defined": 958,
+      "referenced": 971,
+      "bytes": 124444
+     },
+     "io.noties.markwon": {
+      "defined": 748,
+      "referenced": 761,
+      "bytes": 106409
+     },
+     "android": {
+      "defined": 103,
+      "referenced": 7600,
+      "bytes": 115630
+     },
+     "kotlinx": {
+      "defined": 6922,
+      "referenced": 7224,
+      "bytes": 621379
+     },
+     "kotlinx.coroutines": {
+      "defined": 5259,
+      "referenced": 5526,
+      "bytes": 495699
+     },
+     "kotlinx.coroutines.flow": {
+      "defined": 1476,
+      "referenced": 1493,
+      "bytes": 150917
+     },
+     "kotlinx.coroutines.channels": {
+      "defined": 900,
+      "referenced": 977,
+      "bytes": 95781
+     },
+     "kotlinx.coroutines.internal": {
+      "defined": 456,
+      "referenced": 469,
+      "bytes": 40600
+     },
+     "kotlinx.serialization": {
+      "defined": 1650,
+      "referenced": 1685,
+      "bytes": 123586
+     },
+     "kotlinx.serialization.internal": {
+      "defined": 1017,
+      "referenced": 1049,
+      "bytes": 75351
+     },
+     "java": {
+      "defined": 18,
+      "referenced": 3687,
+      "bytes": 79440
+     },
+     "j$": {
+      "defined": 3302,
+      "referenced": 3337,
+      "bytes": 337654
+     },
+     "j$.time": {
+      "defined": 1907,
+      "referenced": 1927,
+      "bytes": 233866
+     },
+     "j$.time.chrono": {
+      "defined": 606,
+      "referenced": 610,
+      "bytes": 71603
+     },
+     "j$.time.format": {
+      "defined": 343,
+      "referenced": 348,
+      "bytes": 71566
+     },
+     "j$.nio": {
+      "defined": 1062,
+      "referenced": 1072,
+      "bytes": 69279
+     },
+     "j$.nio.file": {
+      "defined": 999,
+      "referenced": 1009,
+      "bytes": 66154
+     },
+     "okhttp3": {
+      "defined": 2759,
+      "referenced": 2777,
+      "bytes": 284981
+     },
+     "okhttp3.internal": {
+      "defined": 1539,
+      "referenced": 1555,
+      "bytes": 178610
+     },
+     "okhttp3.internal.http2": {
+      "defined": 415,
+      "referenced": 417,
+      "bytes": 47228
+     },
+     "okio": {
+      "defined": 1476,
+      "referenced": 1496,
+      "bytes": 160492
+     },
+     "okio.internal": {
+      "defined": 328,
+      "referenced": 328,
+      "bytes": 51202
+     },
+     "net": {
+      "defined": 1048,
+      "referenced": 1197,
+      "bytes": 100197
+     },
+     "net.lingala": {
+      "defined": 1048,
+      "referenced": 1197,
+      "bytes": 100197
+     },
+     "net.lingala.zip4j": {
+      "defined": 1048,
+      "referenced": 1197,
+      "bytes": 100197
+     },
+     "jackpal": {
+      "defined": 1044,
+      "referenced": 1189,
+      "bytes": 122311
+     },
+     "jackpal.androidterm": {
+      "defined": 1044,
+      "referenced": 1189,
+      "bytes": 122311
+     },
+     "jackpal.androidterm.emulatorview": {
+      "defined": 473,
+      "referenced": 486,
+      "bytes": 55733
+     },
+     "ai": {
+      "defined": 706,
+      "referenced": 736,
+      "bytes": 64207
+     },
+     "ai.onnxruntime": {
+      "defined": 706,
+      "referenced": 736,
+      "bytes": 64207
+     },
+     "retrofit2": {
+      "defined": 471,
+      "referenced": 490,
+      "bytes": 51311
+     },
+     "me": {
+      "defined": 417,
+      "referenced": 481,
+      "bytes": 60269
+     },
+     "me.zhanghai": {
+      "defined": 417,
+      "referenced": 481,
+      "bytes": 60269
+     },
+     "me.zhanghai.android": {
+      "defined": 417,
+      "referenced": 481,
+      "bytes": 60269
+     },
+     "me.zhanghai.android.materialprogressbar": {
+      "defined": 417,
+      "referenced": 481,
+      "bytes": 60269
+     },
+     "eu": {
+      "defined": 340,
+      "referenced": 352,
+      "bytes": 38780
+     },
+     "eu.medsea": {
+      "defined": 340,
+      "referenced": 352,
+      "bytes": 38780
+     },
+     "eu.medsea.mimeutil": {
+      "defined": 313,
+      "referenced": 325,
+      "bytes": 35806
+     },
+     "de": {
+      "defined": 291,
+      "referenced": 325,
+      "bytes": 48811
+     },
+     "de.psdev": {
+      "defined": 244,
+      "referenced": 265,
+      "bytes": 43941
+     },
+     "de.psdev.licensesdialog": {
+      "defined": 244,
+      "referenced": 265,
+      "bytes": 43941
+     }
+    }
+   },
+   "arsc": {
+    "arscBytes": 5317420,
+    "globalStringPoolBytes": 2765728,
+    "sharedStringBytes": 310515,
+    "locales": {
+     "(default)": {
+      "typeChunkBytes": 800672,
+      "exclusiveStringBytes": 96766,
+      "exclusiveStrings": 3967,
+      "removableBytes": 897438,
+      "entries": 17760,
+      "types": 19,
+      "exclusiveFileBytes": 2136845,
+      "exclusiveFiles": 3011,
+      "host": false
+     },
+     "ru": {
+      "typeChunkBytes": 114784,
+      "exclusiveStringBytes": 427108,
+      "exclusiveStrings": 4994,
+      "removableBytes": 541892,
+      "entries": 5374,
+      "types": 4,
+      "exclusiveFileBytes": 1696,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "ar": {
+      "typeChunkBytes": 111844,
+      "exclusiveStringBytes": 345343,
+      "exclusiveStrings": 4890,
+      "removableBytes": 457187,
+      "entries": 5235,
+      "types": 3,
+      "exclusiveFileBytes": 1449,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "ja": {
+      "typeChunkBytes": 113272,
+      "exclusiveStringBytes": 320338,
+      "exclusiveStrings": 4687,
+      "removableBytes": 433610,
+      "entries": 5344,
+      "types": 4,
+      "exclusiveFileBytes": 1419,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "ko": {
+      "typeChunkBytes": 113392,
+      "exclusiveStringBytes": 284257,
+      "exclusiveStrings": 4843,
+      "removableBytes": 397649,
+      "entries": 5350,
+      "types": 4,
+      "exclusiveFileBytes": 1366,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "fr": {
+      "typeChunkBytes": 113604,
+      "exclusiveStringBytes": 278923,
+      "exclusiveStrings": 4707,
+      "removableBytes": 392527,
+      "entries": 5352,
+      "types": 4,
+      "exclusiveFileBytes": 1419,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "es": {
+      "typeChunkBytes": 114308,
+      "exclusiveStringBytes": 272098,
+      "exclusiveStrings": 4837,
+      "removableBytes": 386406,
+      "entries": 5378,
+      "types": 4,
+      "exclusiveFileBytes": 1353,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "zh": {
+      "typeChunkBytes": 108088,
+      "exclusiveStringBytes": 182921,
+      "exclusiveStrings": 3833,
+      "removableBytes": 291009,
+      "entries": 5106,
+      "types": 3,
+      "exclusiveFileBytes": 1379,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "zh-TW": {
+      "typeChunkBytes": 112520,
+      "exclusiveStringBytes": 125464,
+      "exclusiveStrings": 2022,
+      "removableBytes": 237984,
+      "entries": 5297,
+      "types": 4,
+      "exclusiveFileBytes": 1378,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "zh-HK": {
+      "typeChunkBytes": 110160,
+      "exclusiveStringBytes": 119340,
+      "exclusiveStrings": 1856,
+      "removableBytes": 229500,
+      "entries": 5234,
+      "types": 3,
+      "exclusiveFileBytes": 1380,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "en": {
+      "typeChunkBytes": 111052,
+      "exclusiveStringBytes": 2624,
+      "exclusiveStrings": 78,
+      "removableBytes": 113676,
+      "entries": 5271,
+      "types": 3,
+      "exclusiveFileBytes": 1038,
+      "exclusiveFiles": 1,
+      "host": true
+     }
+    },
+    "summary": {
+     "hostLocales": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh",
+      "zh-HK",
+      "zh-TW"
+     ],
+     "libraryLocales": 0,
+     "hostLocaleRemovableBytes": 3481440,
+     "libraryLocaleRemovableBytes": 0,
+     "defaultBytes": 897438
+    },
+    "arscStored": true,
+    "arscZipBytes": 5317420
+   }
+  },
+  {
+   "key": "inrt-v*-universal.apk",
+   "name": "inrt-v6.8.1-universal.apk",
+   "path": "E:/.cache/slim-p2-runtime-host/app/build/outputs/apk/inrt/release/inrt-v6.8.1-universal.apk",
+   "bytes": 33779535,
+   "sha256": "0f34ef167d910a183bf32e3047c4d6d0dfa9e0912a36ccb4a3e382a695214dcc",
+   "entries": 3814,
+   "compressed_sum": 33327876,
+   "raw_sum": 78804835,
+   "groups": {
+    "dex": {
+     "compressed": 23656811,
+     "raw": 63956604,
+     "count": 8
+    },
+    "resources.arsc": {
+     "compressed": 5317420,
+     "raw": 5317420,
+     "count": 1
+    },
+    "res": {
+     "compressed": 2150722,
+     "raw": 3386864,
+     "count": 3021
+    },
+    "lib/x86": {
+     "compressed": 431351,
+     "raw": 1172312,
+     "count": 6
+    },
+    "lib/x86_64": {
+     "compressed": 427667,
+     "raw": 1265592,
+     "count": 6
+    },
+    "lib/arm64-v8a": {
+     "compressed": 411847,
+     "raw": 1289736,
+     "count": 6
+    },
+    "lib/armeabi-v7a": {
+     "compressed": 358175,
+     "raw": 875456,
+     "count": 6
+    },
+    "other/org/mozilla/javascript": {
+     "compressed": 124183,
+     "raw": 450013,
+     "count": 13
+    },
+    "other/org/joda/time": {
+     "compressed": 120697,
+     "raw": 201660,
+     "count": 484
+    },
+    "assets/(root files)": {
+     "compressed": 93141,
+     "raw": 177224,
+     "count": 3
+    },
+    "META-INF": {
+     "compressed": 42348,
+     "raw": 101937,
+     "count": 206
+    },
+    "other/okhttp3/internal": {
+     "compressed": 41543,
+     "raw": 41612,
+     "count": 2
+    },
+    "other/(root files)": {
+     "compressed": 30399,
+     "raw": 98282,
+     "count": 3
+    },
+    "assets/ui": {
+     "compressed": 19478,
+     "raw": 101456,
+     "count": 1
+    },
+    "other/org/eclipse/paho": {
+     "compressed": 17004,
+     "raw": 43649,
+     "count": 17
+    },
+    "other/eu/medsea": {
+     "compressed": 16177,
+     "raw": 56683,
+     "count": 2
+    },
+    "manifest": {
+     "compressed": 16085,
+     "raw": 93420,
+     "count": 1
+    },
+    "other/org/commonmark/internal": {
+     "compressed": 10865,
+     "raw": 24470,
+     "count": 1
+    },
+    "assets/binary": {
+     "compressed": 7342,
+     "raw": 13672,
+     "count": 1
+    },
+    "assets/modules": {
+     "compressed": 5942,
+     "raw": 16614,
+     "count": 6
+    },
+    "assets/db-schemas": {
+     "compressed": 5537,
+     "raw": 42561,
+     "count": 6
+    },
+    "other/kotlin": {
+     "compressed": 5503,
+     "raw": 30920,
+     "count": 1
+    },
+    "assets/dexopt": {
+     "compressed": 4390,
+     "raw": 4390,
+     "count": 2
+    },
+    "assets/web": {
+     "compressed": 3480,
+     "raw": 10870,
+     "count": 2
+    },
+    "assets/runtime-web": {
+     "compressed": 2922,
+     "raw": 8942,
+     "count": 2
+    },
+    "other/kotlin/collections": {
+     "compressed": 1890,
+     "raw": 8625,
+     "count": 1
+    },
+    "other/kotlin/reflect": {
+     "compressed": 1447,
+     "raw": 4859,
+     "count": 1
+    },
+    "other/kotlin/ranges": {
+     "compressed": 1380,
+     "raw": 4353,
+     "count": 1
+    },
+    "other/kotlin/concurrent": {
+     "compressed": 1111,
+     "raw": 2882,
+     "count": 1
+    },
+    "other/kotlin/annotation": {
+     "compressed": 542,
+     "raw": 1022,
+     "count": 1
+    },
+    "other/kotlin/internal": {
+     "compressed": 359,
+     "raw": 596,
+     "count": 1
+    },
+    "other/kotlin/coroutines": {
+     "compressed": 118,
+     "raw": 139,
+     "count": 1
+    }
+   },
+   "extensions": {
+    ".dex": {
+     "compressed": 23656811,
+     "raw": 63956604,
+     "count": 8
+    },
+    ".arsc": {
+     "compressed": 5317420,
+     "raw": 5317420,
+     "count": 1
+    },
+    ".so": {
+     "compressed": 1629040,
+     "raw": 4603096,
+     "count": 24
+    },
+    ".webp": {
+     "compressed": 874768,
+     "raw": 874768,
+     "count": 1258
+    },
+    ".xml": {
+     "compressed": 609694,
+     "raw": 1649803,
+     "count": 1432
+    },
+    ".png": {
+     "compressed": 514496,
+     "raw": 514496,
+     "count": 281
+    },
+    ".properties": {
+     "compressed": 154522,
+     "raw": 534354,
+     "count": 66
+    },
+    "(none)": {
+     "compressed": 121794,
+     "raw": 189046,
+     "count": 453
+    },
+    ".txt": {
+     "compressed": 107812,
+     "raw": 299023,
+     "count": 42
+    },
+    ".ttf": {
+     "compressed": 91166,
+     "raw": 172064,
+     "count": 1
+    },
+    ".gz": {
+     "compressed": 41394,
+     "raw": 41394,
+     "count": 1
+    },
+    ".json": {
+     "compressed": 36213,
+     "raw": 251184,
+     "count": 10
+    },
+    ".cache": {
+     "compressed": 27777,
+     "raw": 92296,
+     "count": 1
+    },
+    ".mp4": {
+     "compressed": 26913,
+     "raw": 26913,
+     "count": 1
+    },
+    ".jpg": {
+     "compressed": 23601,
+     "raw": 23601,
+     "count": 1
+    },
+    ".kotlin_module": {
+     "compressed": 18131,
+     "raw": 36376,
+     "count": 115
+    },
+    ".md": {
+     "compressed": 14915,
+     "raw": 44078,
+     "count": 11
+    },
+    ".js": {
+     "compressed": 14263,
+     "raw": 41520,
+     "count": 11
+    },
+    ".kotlin_builtins": {
+     "compressed": 12350,
+     "raw": 53396,
+     "count": 8
+    },
+    ".mime": {
+     "compressed": 10654,
+     "raw": 35860,
+     "count": 1
+    },
+    ".bak": {
+     "compressed": 7590,
+     "raw": 23194,
+     "count": 1
+    },
+    ".ogg": {
+     "compressed": 6401,
+     "raw": 6401,
+     "count": 1
+    },
+    ".prof": {
+     "compressed": 4103,
+     "raw": 4103,
+     "count": 1
+    },
+    ".html": {
+     "compressed": 2856,
+     "raw": 9742,
+     "count": 1
+    },
+    ".pem": {
+     "compressed": 1493,
+     "raw": 1970,
+     "count": 1
+    },
+    ".version": {
+     "compressed": 478,
+     "raw": 484,
+     "count": 69
+    },
+    ".profm": {
+     "compressed": 287,
+     "raw": 287,
+     "count": 1
+    },
+    ".der": {
+     "compressed": 182,
+     "raw": 182,
+     "count": 2
+    },
+    ".textproto": {
+     "compressed": 118,
+     "raw": 120,
+     "count": 1
+    },
+    ".NetworkModuleFactory": {
+     "compressed": 113,
+     "raw": 320,
+     "count": 1
+    },
+    ".ExternalOverridabilityCondition": {
+     "compressed": 99,
+     "raw": 235,
+     "count": 1
+    },
+    ".BuiltInsLoader": {
+     "compressed": 72,
+     "raw": 90,
+     "count": 1
+    },
+    ".ConsoleProvider": {
+     "compressed": 68,
+     "raw": 111,
+     "count": 1
+    },
+    ".MetadataExtensions": {
+     "compressed": 60,
+     "raw": 70,
+     "count": 1
+    },
+    ".CoroutineExceptionHandler": {
+     "compressed": 50,
+     "raw": 54,
+     "count": 1
+    },
+    ".MainDispatcherFactory": {
+     "compressed": 49,
+     "raw": 52,
+     "count": 1
+    },
+    ".RegExpLoader": {
+     "compressed": 46,
+     "raw": 46,
+     "count": 1
+    },
+    ".XMLLoader": {
+     "compressed": 44,
+     "raw": 44,
+     "count": 1
+    },
+    ".Processor": {
+     "compressed": 33,
+     "raw": 38,
+     "count": 1
+    }
+   },
+   "largest": [
+    {
+     "compressed": 5317420,
+     "raw": 5317420,
+     "name": "resources.arsc"
+    },
+    {
+     "compressed": 4268090,
+     "raw": 11847376,
+     "name": "classes6.dex"
+    },
+    {
+     "compressed": 4144348,
+     "raw": 11399996,
+     "name": "classes5.dex"
+    },
+    {
+     "compressed": 3935208,
+     "raw": 10425112,
+     "name": "classes4.dex"
+    },
+    {
+     "compressed": 3901428,
+     "raw": 10773276,
+     "name": "classes7.dex"
+    },
+    {
+     "compressed": 3738785,
+     "raw": 9600548,
+     "name": "classes.dex"
+    },
+    {
+     "compressed": 3464320,
+     "raw": 9432544,
+     "name": "classes3.dex"
+    },
+    {
+     "compressed": 417524,
+     "raw": 1143240,
+     "name": "lib/x86/libc++_shared.so"
+    },
+    {
+     "compressed": 413399,
+     "raw": 1229808,
+     "name": "lib/x86_64/libc++_shared.so"
+    },
+    {
+     "compressed": 397503,
+     "raw": 1253544,
+     "name": "lib/arm64-v8a/libc++_shared.so"
+    },
+    {
+     "compressed": 345923,
+     "raw": 850380,
+     "name": "lib/armeabi-v7a/libc++_shared.so"
+    },
+    {
+     "compressed": 203370,
+     "raw": 474548,
+     "name": "classes8.dex"
+    },
+    {
+     "compressed": 91166,
+     "raw": 172064,
+     "name": "assets/roboto_medium.ttf"
+    },
+    {
+     "compressed": 45145,
+     "raw": 45145,
+     "name": "res/GX.png"
+    },
+    {
+     "compressed": 41394,
+     "raw": 41394,
+     "name": "okhttp3/internal/publicsuffix/publicsuffixes.gz"
+    },
+    {
+     "compressed": 32857,
+     "raw": 32857,
+     "name": "res/Y5.png"
+    },
+    {
+     "compressed": 28192,
+     "raw": 28192,
+     "name": "res/ru.png"
+    },
+    {
+     "compressed": 27777,
+     "raw": 92296,
+     "name": "mime.cache"
+    },
+    {
+     "compressed": 26913,
+     "raw": 26913,
+     "name": "res/2A.mp4"
+    },
+    {
+     "compressed": 23601,
+     "raw": 23601,
+     "name": "res/lD.jpg"
+    },
+    {
+     "compressed": 22548,
+     "raw": 22548,
+     "name": "res/7f.webp"
+    },
+    {
+     "compressed": 22126,
+     "raw": 22126,
+     "name": "res/Ao.webp"
+    },
+    {
+     "compressed": 20664,
+     "raw": 20664,
+     "name": "res/N31.webp"
+    },
+    {
+     "compressed": 19478,
+     "raw": 101456,
+     "name": "assets/ui/android-attrs.json"
+    },
+    {
+     "compressed": 17917,
+     "raw": 17917,
+     "name": "res/K3.png"
+    },
+    {
+     "compressed": 16085,
+     "raw": 93420,
+     "name": "AndroidManifest.xml"
+    },
+    {
+     "compressed": 14312,
+     "raw": 14312,
+     "name": "res/iL.png"
+    },
+    {
+     "compressed": 13024,
+     "raw": 13024,
+     "name": "res/5V.png"
+    },
+    {
+     "compressed": 12933,
+     "raw": 54627,
+     "name": "org/mozilla/javascript/resources/Messages_ru.properties"
+    },
+    {
+     "compressed": 12692,
+     "raw": 37696,
+     "name": "res/4u.txt"
+    }
+   ],
+   "dex": {
+    "files": 8,
+    "total": {
+     "defined": 335955,
+     "referenced": 365915,
+     "bytes": 34780998
+    },
+    "packagesSameAs": "inrt-v6.8.1-arm64-v8a.apk"
+   },
+   "arsc": {
+    "arscBytes": 5317420,
+    "globalStringPoolBytes": 2765728,
+    "sharedStringBytes": 310515,
+    "locales": {
+     "(default)": {
+      "typeChunkBytes": 800672,
+      "exclusiveStringBytes": 96766,
+      "exclusiveStrings": 3967,
+      "removableBytes": 897438,
+      "entries": 17760,
+      "types": 19,
+      "exclusiveFileBytes": 2136845,
+      "exclusiveFiles": 3011,
+      "host": false
+     },
+     "ru": {
+      "typeChunkBytes": 114784,
+      "exclusiveStringBytes": 427108,
+      "exclusiveStrings": 4994,
+      "removableBytes": 541892,
+      "entries": 5374,
+      "types": 4,
+      "exclusiveFileBytes": 1696,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "ar": {
+      "typeChunkBytes": 111844,
+      "exclusiveStringBytes": 345343,
+      "exclusiveStrings": 4890,
+      "removableBytes": 457187,
+      "entries": 5235,
+      "types": 3,
+      "exclusiveFileBytes": 1449,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "ja": {
+      "typeChunkBytes": 113272,
+      "exclusiveStringBytes": 320338,
+      "exclusiveStrings": 4687,
+      "removableBytes": 433610,
+      "entries": 5344,
+      "types": 4,
+      "exclusiveFileBytes": 1419,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "ko": {
+      "typeChunkBytes": 113392,
+      "exclusiveStringBytes": 284257,
+      "exclusiveStrings": 4843,
+      "removableBytes": 397649,
+      "entries": 5350,
+      "types": 4,
+      "exclusiveFileBytes": 1366,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "fr": {
+      "typeChunkBytes": 113604,
+      "exclusiveStringBytes": 278923,
+      "exclusiveStrings": 4707,
+      "removableBytes": 392527,
+      "entries": 5352,
+      "types": 4,
+      "exclusiveFileBytes": 1419,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "es": {
+      "typeChunkBytes": 114308,
+      "exclusiveStringBytes": 272098,
+      "exclusiveStrings": 4837,
+      "removableBytes": 386406,
+      "entries": 5378,
+      "types": 4,
+      "exclusiveFileBytes": 1353,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "zh": {
+      "typeChunkBytes": 108088,
+      "exclusiveStringBytes": 182921,
+      "exclusiveStrings": 3833,
+      "removableBytes": 291009,
+      "entries": 5106,
+      "types": 3,
+      "exclusiveFileBytes": 1379,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "zh-TW": {
+      "typeChunkBytes": 112520,
+      "exclusiveStringBytes": 125464,
+      "exclusiveStrings": 2022,
+      "removableBytes": 237984,
+      "entries": 5297,
+      "types": 4,
+      "exclusiveFileBytes": 1378,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "zh-HK": {
+      "typeChunkBytes": 110160,
+      "exclusiveStringBytes": 119340,
+      "exclusiveStrings": 1856,
+      "removableBytes": 229500,
+      "entries": 5234,
+      "types": 3,
+      "exclusiveFileBytes": 1380,
+      "exclusiveFiles": 1,
+      "host": true
+     },
+     "en": {
+      "typeChunkBytes": 111052,
+      "exclusiveStringBytes": 2624,
+      "exclusiveStrings": 78,
+      "removableBytes": 113676,
+      "entries": 5271,
+      "types": 3,
+      "exclusiveFileBytes": 1038,
+      "exclusiveFiles": 1,
+      "host": true
+     }
+    },
+    "summary": {
+     "hostLocales": [
+      "ar",
+      "en",
+      "es",
+      "fr",
+      "ja",
+      "ko",
+      "ru",
+      "zh",
+      "zh-HK",
+      "zh-TW"
+     ],
+     "libraryLocales": 0,
+     "hostLocaleRemovableBytes": 3481440,
+     "libraryLocaleRemovableBytes": 0,
+     "defaultBytes": 897438
+    },
+    "arscStored": true,
+    "arscZipBytes": 5317420
+   }
+  }
+ ],
+ "samples": [],
+ "comparison": {
+  "baseline": "size-baseline-2026-11-18.json",
+  "rows": [
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk",
+    "before": 39262046,
+    "after": 32559785,
+    "delta": -6702261
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk resources.arsc",
+    "before": 5310152,
+    "after": 5317420,
+    "delta": 7268
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc (default)",
+    "before": 897238,
+    "after": 897438,
+    "delta": 200
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc ru",
+    "before": 540903,
+    "after": 541892,
+    "delta": 989
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc ar",
+    "before": 456425,
+    "after": 457187,
+    "delta": 762
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc ja",
+    "before": 432829,
+    "after": 433610,
+    "delta": 781
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc ko",
+    "before": 396996,
+    "after": 397649,
+    "delta": 653
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc fr",
+    "before": 391785,
+    "after": 392527,
+    "delta": 742
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc es",
+    "before": 385727,
+    "after": 386406,
+    "delta": 679
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc zh",
+    "before": 290505,
+    "after": 291009,
+    "delta": 504
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc zh-TW",
+    "before": 237492,
+    "after": 237984,
+    "delta": 492
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc zh-HK",
+    "before": 229029,
+    "after": 229500,
+    "delta": 471
+   },
+   {
+    "item": "inrt-v6.8.1-arm64-v8a.apk arsc en",
+    "before": 113576,
+    "after": 113676,
+    "delta": 100
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk",
+    "before": 40481800,
+    "after": 33779535,
+    "delta": -6702265
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk resources.arsc",
+    "before": 5310152,
+    "after": 5317420,
+    "delta": 7268
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc (default)",
+    "before": 897238,
+    "after": 897438,
+    "delta": 200
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc ru",
+    "before": 540903,
+    "after": 541892,
+    "delta": 989
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc ar",
+    "before": 456425,
+    "after": 457187,
+    "delta": 762
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc ja",
+    "before": 432829,
+    "after": 433610,
+    "delta": 781
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc ko",
+    "before": 396996,
+    "after": 397649,
+    "delta": 653
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc fr",
+    "before": 391785,
+    "after": 392527,
+    "delta": 742
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc es",
+    "before": 385727,
+    "after": 386406,
+    "delta": 679
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc zh",
+    "before": 290505,
+    "after": 291009,
+    "delta": 504
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc zh-TW",
+    "before": 237492,
+    "after": 237984,
+    "delta": 492
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc zh-HK",
+    "before": 229029,
+    "after": 229500,
+    "delta": 471
+   },
+   {
+    "item": "inrt-v6.8.1-universal.apk arsc en",
+    "before": 113576,
+    "after": 113676,
+    "delta": 100
+   }
+  ]
+ }
+}
