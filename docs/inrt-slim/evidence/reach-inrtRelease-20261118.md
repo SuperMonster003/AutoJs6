@@ -1,0 +1,830 @@
+# inrt 宿主专用包可达性报告
+
+生成时间: 2026-11-18T19:09:01; 来源: host 7b2a899a4 (6.8.1, 6642) inrtRelease classes, isolated clone, jdeps 21.0.1
+
+名单分组: host-ui 23 个包; host-logic 10 个包; script-backend 2 个包. 按顶层类统计, 类字节为 .class 文件大小 (只作比例). 引用方分 保留 (名单外), 名单内其他包, ViewBinding (`org.autojs.autojs6.databinding.*`, 不作为可达性起点) 三类.
+
+## 可达性 (research-03 口径)
+
+- 顶层类 5412 个, 类字节 86444 KiB; 名单内 1561 个, 27962 KiB (32.3%)
+- 被保留代码直接引用: 272 个类, 7663 KiB
+- 传递可达: 1436 个类, 26473 KiB; 不可达: 125 个类, 1489 KiB
+
+## 每个包 (可达性与单独移走的引用数, research-06 move_cost 口径)
+
+| 包 | 组 | 类 | KiB | 可达 KiB | 被保留代码直接引用的类 | 包外引用类: 保留 | ViewBinding | 名单内其他包 | 名单内来源 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| core.plugin.settings | host-ui | 4 | 23 | 0 | 0 | 0 | 0 | 0 | - |
+| external.tasker | host-ui | 3 | 16 | 0 | 0 | 0 | 0 | 0 | - |
+| external.tile | host-ui | 3 | 12 | 0 | 0 | 0 | 0 | 0 | - |
+| external.widget | host-ui | 3 | 13 | 0 | 0 | 0 | 0 | 0 | - |
+| ui.splash | host-ui | 1 | 6 | 0 | 0 | 0 | 0 | 0 | - |
+| ui.keystore | host-ui | 4 | 102 | 102 | 0 | 0 | 0 | 1 | ui.project:1 |
+| ui.qrcode | host-ui | 1 | 13 | 13 | 1 | 1 | 0 | 0 | - |
+| external.open | host-ui | 9 | 144 | 0 | 0 | 0 | 0 | 2 | external.tasker:1, external.widget:1 |
+| ui.storage | host-ui | 21 | 401 | 401 | 0 | 0 | 0 | 3 | storage:1, ui.explorer:1, ui.main:1 |
+| ui.timing | host-ui | 1 | 69 | 69 | 1 | 1 | 0 | 2 | ui.main:2 |
+| core.plugin.dex | host-logic | 112 | 1063 | 1062 | 16 | 3 | 0 | 1 | ui.settings:1 |
+| core.plugin.r8 | host-logic | 77 | 649 | 649 | 12 | 3 | 0 | 1 | ui.settings:1 |
+| ui.shortcut | host-ui | 6 | 208 | 207 | 1 | 1 | 0 | 4 | ui.project:2, ui.main:1, ui.settings:1 |
+| core.plugin.jvm | host-logic | 73 | 714 | 714 | 18 | 5 | 0 | 1 | ui.edit:1 |
+| ui.autojs4 | host-ui | 2 | 30 | 30 | 2 | 2 | 0 | 4 | ui.explorer:3, core.plugin.explorer:1 |
+| ui.project | host-ui | 5 | 246 | 246 | 1 | 1 | 0 | 6 | ui.explorer:3, ui.edit:2, ui.main:1 |
+| network | host-logic | 28 | 403 | 403 | 4 | 1 | 0 | 8 | core.plugin.center:4, ui.settings:4 |
+| ui.doc | host-ui | 6 | 92 | 92 | 1 | 3 | 1 | 5 | ui.edit:2, external.shortcut:1, ui.main:1, ui.settings:1 |
+| ui.log | host-ui | 6 | 120 | 120 | 1 | 3 | 0 | 6 | ui.edit:2, external.shortcut:1, ui.floating:1, ui.main:1, ui.settings:1 |
+| apkbuilder | host-logic | 38 | 775 | 746 | 3 | 6 | 0 | 4 | ui.keystore:3, ui.project:1 |
+| core.plugin.batchrename | script-backend | 35 | 481 | 481 | 16 | 4 | 0 | 6 | ui.storage:3, core.plugin.center:2, core.plugin.explorer:1 |
+| external.shortcut | host-ui | 14 | 150 | 140 | 6 | 7 | 0 | 3 | ui.shortcut:3 |
+| theme.app | host-ui | 46 | 1911 | 1836 | 8 | 8 | 1 | 3 | ui.settings:2, ui.main:1 |
+| core.plugin.typescript | host-logic | 77 | 1348 | 1348 | 27 | 10 | 0 | 5 | ui.edit:3, apkbuilder:1, ui.log:1 |
+| ui.floating | host-ui | 44 | 823 | 755 | 5 | 5 | 2 | 9 | external.tile:3, ui.explorer:2, ui.main:2, ui.settings:1, ui.splash:1 |
+| ui.explorer | host-ui | 88 | 1669 | 1668 | 4 | 7 | 6 | 10 | ui.main:2, ui.settings:2, external.widget:1, ui.floating:1, core.plugin.center:1, core.plugin.explorer:1, external.tasker:1, ui.edit:1 |
+| core.plugin.explorer | host-logic | 135 | 1785 | 1785 | 1 | 1 | 0 | 26 | ui.explorer:20, core.plugin.center:2, ui.main:2, ui.settings:2 |
+| ui.wizard | host-ui | 14 | 318 | 318 | 4 | 9 | 0 | 18 | ui.settings:10, core.plugin.center:6, ui.main:2 |
+| core.plugin.installer | script-backend | 22 | 564 | 562 | 13 | 20 | 0 | 10 | core.plugin.center:6, model.explorer:1, ui.project:1, network:1, ui.main:1 |
+| ui.settings | host-ui | 129 | 2701 | 1898 | 22 | 17 | 0 | 20 | core.plugin.center:6, ui.edit:4, ui.explorer:3, ui.main:2, ui.storage:2, network:1, external.shortcut:1, ui.wizard:1 |
+| storage | host-logic | 56 | 674 | 596 | 13 | 7 | 0 | 31 | ui.storage:15, ui.edit:4, ui.settings:3, ui.main:2, core.plugin.explorer:2, external.open:1, apkbuilder:1, core.plugin.batchrename:1, theme.app:1, ui.explorer:1 |
+| ui.edit | host-ui | 210 | 3620 | 3459 | 26 | 12 | 4 | 25 | ui.settings:15, storage:3, external.open:2, ui.explorer:2, external.tasker:1, ui.doc:1, ui.log:1 |
+| ui.main | host-ui | 49 | 903 | 897 | 8 | 28 | 2 | 11 | ui.edit:3, ui.floating:1, ui.project:1, core.plugin.center:1, theme.app:1, ui.doc:1, ui.explorer:1, ui.settings:1, ui.splash:1 |
+| model.explorer | host-logic | 48 | 912 | 897 | 21 | 10 | 0 | 57 | ui.explorer:32, core.plugin.explorer:8, ui.edit:3, ui.main:3, ui.floating:2, ui.project:2, storage:2, external.widget:1, core.plugin.batchrename:1, external.open:1, external.tasker:1, ui.wizard:1 |
+| core.plugin.center | host-logic | 191 | 5004 | 4979 | 37 | 81 | 4 | 42 | ui.settings:10, core.plugin.explorer:5, ui.explorer:5, apkbuilder:4, core.plugin.installer:3, ui.main:3, network:2, ui.project:1, core.plugin.batchrename:1, core.plugin.dex:1, core.plugin.jvm:1, core.plugin.r8:1, core.plugin.settings:1, external.shortcut:1, ui.autojs4:1, ui.doc:1, ui.wizard:1 |
+
+## 分组整体移走 (research-06 cluster_cut 口径)
+
+| 集合 | 包 | 类 | KiB | 组外引用类 | 其中 保留 / ViewBinding / 名单内其他组 | 被引类 |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| host-ui | 23 | 669 | 13591 | 118 | 83 / 16 / 19 | 122 |
+| host-logic | 10 | 835 | 13326 | 231 | 113 / 4 / 114 | 257 |
+| script-backend | 2 | 57 | 1045 | 39 | 24 / 0 / 15 | 39 |
+| (all) | 35 | 1561 | 27962 | 221 | 201 / 20 / 0 | 288 |
+
+### host-ui: 组外引用类的来源包
+
+- 16 org.autojs.autojs6.databinding
+- 12 ~.permission
+- 8 ~.core.plugin.center
+- 7 ~.app.tool
+- 7 ~.ui.companion.apply
+- 6 ~.util
+- 4 ~.ui.filechooser
+- 4 ~.core.accessibility.codegen.store
+- 4 ~.core.companion.unattended
+- 4 ~.core.plugin.center.wizard
+- 4 ~.core.pref.data
+- 4 ~.ui.companion.export
+- 3 ~.core.pref.keys
+- 3 ~.service
+- 3 ~.storage.history
+- 3 ~.theme.library
+- 2 org.autojs.autojs
+- 2 ~.external.foreground
+- 2 ~.ui.accessibility
+- 1 ~.network
+- 1 ~.ui.common
+- 1 ~.core.accessibility
+- 1 ~.core.console
+- 1 ~.core.plugin.autojs4
+- 1 ~.core.plugin.center.batch
+- 1 ~.core.plugin.center.download
+- 1 ~.core.plugin.explorer
+- 1 ~.core.plugin.guide
+- 1 ~.core.pref.archive
+- 1 ~.core.pref.deploy
+- 1 ~.engine
+- 1 ~.model.script
+- 1 ~.runtime.api
+- 1 ~.runtime.api.modules.colors
+- 1 ~.runtime.api.modules.settings
+- 1 ~.runtime.memory
+- 1 ~.theme.intelligent
+- 1 ~.ui.error
+- 1 ~.ui.widget
+
+### host-logic: 组外引用类的来源包
+
+- 40 ~.ui.explorer
+- 20 ~.ui.settings
+- 15 ~.ui.storage
+- 13 ~.engine
+- 5 ~.app.tool
+- 5 ~.ui.edit.editor.service
+- 4 org.autojs.autojs6.databinding
+- 4 ~.core.plugin.agent
+- 4 ~.core.plugin.terminal
+- 3 ~.timing
+- 3 ~.ui.filechooser
+- 3 ~.core.plugin.docs
+- 3 ~.core.plugin.editor
+- 3 ~.core.plugin.installer
+- 3 ~.core.plugin.python
+- 3 ~.core.plugin.tool
+- 3 ~.runtime.api.modules.ocr
+- 3 ~.ui.companion.apply
+- 3 ~.ui.keystore
+- 3 ~.ui.main.scripts
+- 2 ~.execution
+- 2 ~.external.open
+- 2 ~.ui.floating
+- 2 ~.ui.project
+- 2 org.autojs.autojs
+- 2 ~.core.plugin
+- 2 ~.core.plugin.ai
+- 2 ~.core.plugin.batchrename
+- 2 ~.core.plugin.guide
+- 2 ~.core.plugin.imagequant
+- 2 ~.core.plugin.mcp
+- 2 ~.core.plugin.mediastudio
+- 2 ~.core.plugin.ocr
+- 2 ~.core.plugin.opencv
+- 2 ~.core.pref.keys
+- 2 ~.core.ui.preview
+- 2 ~.ui.edit
+- 2 ~.ui.viewmodel
+- 1 ~.external.widget
+- 1 ~.pluginclient
+
+### script-backend: 组外引用类的来源包
+
+- 8 ~.runtime.api.installer
+- 6 ~.runtime.api.modules.installer
+- 3 ~.core.plugin.center
+- 3 ~.ui.companion.apply
+- 3 ~.ui.storage
+- 2 ~.core.plugin.center.wizard
+- 2 ~.engine
+- 2 ~.runtime.api.modules.files
+- 1 ~.model.explorer
+- 1 ~.ui.project
+- 1 ~.core.companion.unattended
+- 1 ~.core.plugin.center.batch
+- 1 ~.core.plugin.center.download
+- 1 ~.core.plugin.explorer.session
+- 1 ~.core.pref.deploy
+- 1 ~.core.pref.keys
+- 1 ~.network.update
+- 1 ~.ui.main.scripts
+
+### (all): 组外引用类的来源包
+
+- 20 org.autojs.autojs6.databinding
+- 16 ~.engine
+- 12 ~.permission
+- 10 ~.app.tool
+- 8 ~.runtime.api.installer
+- 8 ~.ui.companion.apply
+- 7 ~.util
+- 6 ~.runtime.api.modules.installer
+- 4 ~.ui.filechooser
+- 4 ~.core.accessibility.codegen.store
+- 4 ~.core.companion.unattended
+- 4 ~.core.plugin.agent
+- 4 ~.core.plugin.terminal
+- 4 ~.core.pref.data
+- 4 ~.core.pref.keys
+- 4 ~.ui.companion.export
+- 3 ~.timing
+- 3 org.autojs.autojs
+- 3 ~.core.plugin.docs
+- 3 ~.core.plugin.editor
+- 3 ~.core.plugin.guide
+- 3 ~.core.plugin.python
+- 3 ~.core.plugin.tool
+- 3 ~.runtime.api.modules.ocr
+- 3 ~.service
+- 3 ~.theme.library
+- 2 ~.execution
+- 2 ~.core.plugin
+- 2 ~.core.plugin.ai
+- 2 ~.core.plugin.autojs4
+- 2 ~.core.plugin.imagequant
+- 2 ~.core.plugin.mcp
+- 2 ~.core.plugin.mediastudio
+- 2 ~.core.plugin.ocr
+- 2 ~.core.plugin.opencv
+- 2 ~.core.pref.archive
+- 2 ~.core.pref.deploy
+- 2 ~.core.ui.preview
+- 2 ~.external.foreground
+- 2 ~.runtime.api
+
+### host-ui: 引用明细 (组外引用类 -> 组内被引类)
+
+- `~.App` -> `~.theme.app.ScriptThemeChanges`, `~.ui.edit.editor.engine.EditorEnginePreferences`, `~.ui.floating.CircularMenu`, `~.ui.floating.FloatyWindowManger`
+- `~.AutoJs` -> `~.ui.floating.FloatyWindowManger`, `~.ui.floating.FullScreenFloatyWindow`, `~.ui.floating.layoutinspector.LayoutBoundsFloatyWindow`, `~.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow`
+- `~.app.tool.AbstractJsonSocketTool` -> `~.ui.main.drawer.SocketItemHelper`
+- `~.app.tool.DebugAdapterTool` -> `~.ui.main.drawer.SocketItemHelper`
+- `~.app.tool.FloatingButtonTool` -> `~.ui.floating.FloatyWindowManger`, `~.ui.main.drawer.ShowableItemHelper`
+- `~.app.tool.JsonSocketClientTool` -> `~.ui.qrcode.QrCodeScanActivity`
+- `~.app.tool.McpServerTool` -> `~.ui.main.drawer.SocketItemHelper`
+- `~.app.tool.PointerLocationTool` -> `~.ui.main.drawer.ShowableItemHelper`
+- `~.app.tool.ScreenColorPickerTool` -> `~.ui.main.drawer.ShowableItemHelper`
+- `~.core.accessibility.AccessibilityService` -> `~.ui.main.drawer.DrawerFragment`
+- `~.core.accessibility.codegen.store.ModelCatalogConfiguration` -> `~.ui.edit.editor.ace.font.EcdsaP256CatalogSignatureVerifier`, `~.ui.edit.editor.ace.font.FontCatalogFetcher`, `~.ui.edit.editor.ace.font.FontCatalogSignatureVerifier`, `~.ui.edit.editor.ace.font.OkHttpFontCatalogFetcher`
+- `~.core.accessibility.codegen.store.ModelCatalogRepository` -> `~.ui.edit.editor.ace.font.FontCatalogFetcher`, `~.ui.edit.editor.ace.font.FontCatalogSignatureVerifier`, `~.ui.edit.editor.ace.font.FontIo`, `~.ui.edit.editor.ace.font.OkHttpFontCatalogFetcher`
+- `~.core.accessibility.codegen.store.ModelDownloader` -> `~.ui.edit.editor.ace.font.FontDownloadSource`, `~.ui.edit.editor.ace.font.FontSourceConnections`, `~.ui.edit.editor.ace.font.OkHttpFontDownloadSource`
+- `~.core.accessibility.codegen.store.ModelStore` -> `~.ui.edit.editor.ace.font.FontIo`
+- `~.core.companion.unattended.CompanionUnattended` -> `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`
+- `~.core.companion.unattended.CompanionUnattendedReport` -> `~.ui.settings.transfer.SettingsTransferOutcome`
+- `~.core.companion.unattended.CompanionUnattendedSelection` -> `~.ui.settings.transfer.SettingsPluginChoice`, `~.ui.settings.transfer.SettingsPluginSelection`
+- `~.core.companion.unattended.CompanionUnattendedSteps` -> `~.ui.settings.transfer.SettingsCategoryChoice`, `~.ui.settings.transfer.SettingsCategoryChoices`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsPluginChoice`, `~.ui.settings.transfer.SettingsPluginSelection`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.core.console.ConsoleView` -> `~.ui.log.LogActivity`, `~.ui.settings.memory.MemoryDiagnosticsEntry`
+- `~.core.plugin.autojs4.AutoJs4Comparison` -> `~.ui.autojs4.AutoJs4ComparisonActivity`, `~.ui.autojs4.AutoJs4RuntimePluginUi`
+- `~.core.plugin.center.PluginAboutActivity` -> `~.ui.settings.DisplayReleaseHistoryActivity`, `~.ui.settings.PluginReleaseHistorySources`
+- `~.core.plugin.center.PluginCenterActivity` -> `~.ui.settings.ThreeStoveAgentGuide`
+- `~.core.plugin.center.PluginCenterColumns` -> `~.ui.explorer.ExplorerDialogWidth`
+- `~.core.plugin.center.PluginCenterFragment` -> `~.ui.settings.McpServerSettingsLauncher`, `~.ui.settings.TerminalPluginSettingsLauncher`, `~.ui.settings.ThreeStoveAgentLauncher`
+- `~.core.plugin.center.PluginInfoDialogManager` -> `~.ui.settings.DisplayReleaseHistoryActivity`, `~.ui.settings.PluginReleaseHistorySources`, `~.ui.settings.ReleaseHistoryRepository`
+- `~.core.plugin.center.PluginInstaller` -> `~.ui.main.scripts.ApkInfoDialogManager`
+- `~.core.plugin.center.PluginSettingsActivity` -> `~.ui.settings.AceEditorPluginUi`
+- `~.core.plugin.center.PluginSettingsFragment` -> `~.ui.settings.DisplayReleaseHistoryActivity`, `~.ui.settings.PluginReleaseHistorySources`
+- `~.core.plugin.center.batch.PluginBatchInstaller` -> `~.ui.wizard.WizardUi`
+- `~.core.plugin.center.download.AndroidInstallRoute` -> `~.ui.wizard.WizardUi`
+- `~.core.plugin.center.wizard.PluginInstallWizardDialog` -> `~.ui.wizard.WizardProfile`, `~.ui.wizard.WizardProfileController`, `~.ui.wizard.WizardProfileStore`, `~.ui.wizard.WizardSelectionPolicy`, `~.ui.wizard.WizardUi`
+- `~.core.plugin.center.wizard.PluginInstallWizardItem` -> `~.ui.wizard.WizardSelectionPolicy`
+- `~.core.plugin.center.wizard.PluginInstallWizardProfileStore` -> `~.ui.wizard.WizardProfileStore`
+- `~.core.plugin.center.wizard.PluginInstallWizardRow` -> `~.ui.wizard.WizardSelectionPolicy`
+- `~.core.plugin.explorer.ExplorerActionRegistry` -> `~.ui.autojs4.AutoJs4RuntimePluginUi`, `~.ui.explorer.ExplorerPluginActionProvider`
+- `~.core.plugin.guide.UpgradeGuideDocs` -> `~.ui.doc.DocumentationActivity`
+- `~.core.pref.archive.AndroidSettingsAutoBackup` -> `~.ui.settings.transfer.SettingsTransferActivity`
+- `~.core.pref.data.SettingsDataCapture` -> `~.external.shortcut.ShortcutBackupRepository`, `~.external.shortcut.ShortcutBackupState`, `~.theme.app.ColorEntities`
+- `~.core.pref.data.SettingsDataEntries` -> `~.external.shortcut.ShortcutBackupEntry`, `~.external.shortcut.ShortcutBackupState`
+- `~.core.pref.data.SettingsDataImport` -> `~.external.shortcut.ShortcutBackupEntry`, `~.external.shortcut.ShortcutBackupRepository`, `~.external.shortcut.ShortcutBackupState`, `~.theme.app.ColorEntities`, `~.theme.app.ColorLibraryExchange`, `~.theme.app.ColorSelectBaseActivity`
+- `~.core.pref.data.ShortcutDataCodec` -> `~.external.shortcut.ShortcutBackupArchive`, `~.external.shortcut.ShortcutBackupState`
+- `~.core.pref.deploy.AndroidEditorFontInstaller` -> `~.ui.edit.editor.ace.AceEditorFont`, `~.ui.edit.editor.ace.AceEditorFontManager`, `~.ui.edit.editor.ace.AceFontCatalogRefreshSubscription`, `~.ui.edit.editor.ace.font.FontArtifact`, `~.ui.edit.editor.ace.font.FontCatalog`, `~.ui.edit.editor.ace.font.FontDownloadEvent`, `~.ui.edit.editor.ace.font.FontDownloadListener`, `~.ui.edit.editor.ace.font.FontDownloadSubscription`, `~.ui.edit.editor.ace.font.FontStore`, `~.ui.edit.editor.ace.font.InstalledFont`, `~.ui.edit.editor.ace.font.RemoteFont`
+- `~.core.pref.keys.EditorKeyboardKeys` -> `~.ui.edit.editor.ace.AceEditorFontSortField`
+- `~.core.pref.keys.EditorKeys` -> `~.ui.edit.editor.ace.AceEditorFont`, `~.ui.edit.editor.ace.AceEditorLspPreferences`
+- `~.core.pref.keys.ExplorerKeys` -> `~.ui.explorer.ExplorerMenuCustomization`
+- `~.engine.AndroidNodeBridgeCapabilityProvider` -> `~.ui.edit.EditActivity`
+- `~.external.foreground.AppForegroundService` -> `~.ui.main.MainActivity`
+- `~.external.foreground.PythonLongRunningForegroundService` -> `~.ui.main.MainActivity`
+- `~.model.script.Scripts` -> `~.external.shortcut.ScriptShortcutIntentFactory`, `~.external.shortcut.ShortcutActivity`, `~.ui.autojs4.AutoJs4RuntimePluginUi`, `~.ui.edit.EditActivity`
+- `~.network.UpdateChecker` -> `~.ui.settings.DisplayReleaseHistoryActivity`
+- `~.permission.AllFilesAccessPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.DisplayOverOtherAppsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.IgnoreBatteryOptimizationsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.LocalNetworkPermission` -> `~.ui.main.MainActivity`, `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.MediaProjectionPermission` -> `~.ui.main.drawer.CommandBasedPermissionItemHelper`, `~.ui.main.drawer.IPermissionItem`
+- `~.permission.PostNotificationsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.ShizukuPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.UsageStatsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.VivoBackgroundPopupPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.WriteSecureSettingsPermission` -> `~.ui.main.drawer.CommandBasedPermissionItemHelper`, `~.ui.main.drawer.IPermissionItem`
+- `~.permission.WriteSystemSettingsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.XiaomiBackgroundPopupPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.runtime.api.AppUtils` -> `~.ui.doc.DocumentationActivity`, `~.ui.floating.layoutinspector.LayoutBoundsFloatyWindow`, `~.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow`, `~.ui.log.LogActivity`, `~.ui.main.MainActivity`, `~.ui.project.BuildActivity`, `~.ui.settings.AboutActivity`, `~.ui.settings.PreferencesActivity`
+- `~.runtime.api.modules.colors.ColorsThemeValues` -> `~.theme.app.ColorEntities`, `~.theme.app.ColorLibrariesActivity`, `~.theme.app.ColorSelectBaseActivity`, `~.theme.app.IntelligentSummaryFormatter`, `~.theme.app.ScriptThemeChanges`
+- `~.runtime.api.modules.settings.Settings` -> `~.ui.settings.transfer.SettingsExporter`
+- `~.runtime.memory.MemoryDiagnostics` -> `~.ui.settings.memory.MemoryDiagnosticsEntry`
+- `~.service.AccessibilityServiceItemHelper` -> `~.ui.main.drawer.ServiceItemHelper`
+- `~.service.ForegroundService` -> `~.ui.main.drawer.ServiceItemHelper`
+- `~.service.NotificationService` -> `~.ui.main.drawer.ServiceItemHelper`
+- `~.storage.history.HistoryRepository` -> `~.ui.edit.editor.encoding.EditorEncodingDetection`, `~.ui.edit.editor.encoding.EditorEncodingDetector`
+- `~.storage.history.TrashPreviewController` -> `~.ui.edit.EditActivity`
+- `~.storage.history.VersionHistoryController` -> `~.ui.edit.EditActivity`, `~.ui.storage.RevisionListActivity`
+- `~.theme.intelligent.IntelligentColorEngine` -> `~.theme.app.ColorSelectBaseActivity`
+- `~.theme.library.ColorLibraryDao` -> `~.theme.app.ColorEntities`
+- `~.theme.library.ColorLibraryDao_Impl` -> `~.theme.app.ColorEntities`
+- `~.theme.library.ColorLibraryRepository` -> `~.theme.app.ColorEntities`, `~.theme.app.ColorHistoryDao`, `~.theme.app.ColorHistoryDatabase`
+- `~.ui.accessibility.A11yRestrictedSettingsGuide` -> `~.ui.doc.DocumentationActivity`, `~.ui.main.drawer.IPermissionItem`
+- `~.ui.accessibility.A11yServiceManagerDialog` -> `~.ui.main.drawer.IPermissionItem`
+- `~.ui.common.ScriptOperations` -> `~.ui.explorer.ExplorerRenameDialogMenu`, `~.ui.shortcut.ShortcutCreateActivity`, `~.ui.timing.TimedTaskSettingActivity`
+- `~.ui.companion.apply.CompanionApplyAndroidSteps` -> `~.ui.settings.transfer.DeploymentConfirmStep`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsOperations`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizard`, `~.ui.settings.transfer.SettingsWizardHost`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.settings.transfer.SettingsWizardStep`, `~.ui.wizard.permission.PermissionWizardDialog`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.apply.CompanionApplyChoices` -> `~.ui.settings.transfer.SettingsWizardState`
+- `~.ui.companion.apply.CompanionApplyFlowModel` -> `~.ui.settings.transfer.DeploymentRun`, `~.ui.settings.transfer.SettingsCategoryChoices`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsOperations`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsPluginChoice`, `~.ui.settings.transfer.SettingsPluginSelection`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.apply.CompanionApplyScreens` -> `~.ui.settings.transfer.DeploymentRun`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsTransferMessages`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.wizard.permission.PermissionWizardEntry`
+- `~.ui.companion.apply.CompanionPackApplyActivity` -> `~.ui.settings.transfer.SettingsCategoryPickerStep`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsTransferMessages`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizard`, `~.ui.settings.transfer.SettingsWizardHost`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.settings.transfer.SettingsWizardStep`, `~.ui.wizard.WizardUi`, `~.ui.wizard.permission.PermissionWizardDialog`
+- `~.ui.companion.apply.CompanionPackDiscovery` -> `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.apply.CompanionPackViews` -> `~.ui.wizard.WizardUi`
+- `~.ui.companion.export.CompanionExportSources` -> `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.export.CompanionPackExportState` -> `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`
+- `~.ui.companion.export.CompanionPackExportWizard` -> `~.ui.settings.transfer.SettingsCategoryPickerStep`, `~.ui.settings.transfer.SettingsExportWizard`, `~.ui.settings.transfer.SettingsExporter`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsTransferMessages`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizard`, `~.ui.settings.transfer.SettingsWizardHost`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.settings.transfer.SettingsWizardStep`, `~.ui.wizard.WizardUi`, `~.ui.wizard.permission.PermissionWizardEntry`
+- `~.ui.companion.export.CompanionPackExporter` -> `~.ui.settings.transfer.SettingsExporter`
+- `~.ui.error.CrashReportActivity` -> `~.ui.main.MainActivity`
+- `~.ui.filechooser.ExplorerItemViewHolder` -> `~.ui.explorer.ExplorerViewHelper`
+- `~.ui.filechooser.ExplorerPageViewHolder` -> `~.ui.explorer.ExplorerViewHelper`
+- `~.ui.filechooser.FileChooseListView` -> `~.ui.explorer.ExplorerView`
+- `~.ui.filechooser.FileChooserDialogBuilder` -> `~.ui.explorer.ExplorerView`
+- `~.ui.widget.ToolbarMenuItem` -> `~.ui.edit.theme.EditorChromePalette`
+- `~.util.ConsoleUtils` -> `~.ui.log.LogActivity`
+- `~.util.DialogUtils` -> `~.ui.explorer.ExplorerView`
+- `~.util.IntentUtils` -> `~.ui.floating.FloatyWindowManger`
+- `~.util.LauncherIconComponents` -> `~.external.shortcut.ShortcutActivity`
+- `~.util.ShortcutUtils` -> `~.external.shortcut.ShortcutBackupEntry`, `~.external.shortcut.ShortcutBackupRepository`
+- `~.util.StringUtils` -> `~.ui.edit.editor.encoding.EditorEncodingDetection`, `~.ui.edit.editor.encoding.EditorEncodingDetector`
+- `org.autojs.autojs6.databinding.ActivityEditBinding` -> `~.ui.edit.EditorView`
+- `org.autojs.autojs6.databinding.ActivityMainBinding` -> `~.ui.main.FloatingActionMenu`, `~.ui.main.plugin.PluginFloatingActionMenu`
+- `org.autojs.autojs6.databinding.ActivityScriptWidgetSettingsBinding` -> `~.ui.explorer.ExplorerView`
+- `org.autojs.autojs6.databinding.ActivityTaskerEditBinding` -> `~.ui.explorer.ExplorerView`
+- `org.autojs.autojs6.databinding.ActivityTaskerScriptEditBinding` -> `~.ui.edit.EditorView`
+- `org.autojs.autojs6.databinding.CircularActionMenuBinding` -> `~.ui.floating.CircularActionMenu`
+- `org.autojs.autojs6.databinding.CircularActionViewBinding` -> `~.ui.floating.CircularActionView`
+- `org.autojs.autojs6.databinding.CodeEditorBinding` -> `~.ui.edit.editor.CodeEditText`
+- `org.autojs.autojs6.databinding.EditorViewBinding` -> `~.ui.edit.completion.CodeCompletionBar`, `~.ui.edit.debug.EditorDebugPanel`, `~.ui.edit.keyboard.FunctionsKeyboardView`
+- `org.autojs.autojs6.databinding.ExplorerDirectoryBinding` -> `~.ui.explorer.ExplorerRowLayout`
+- `org.autojs.autojs6.databinding.ExplorerFileBinding` -> `~.ui.explorer.ExplorerRowLayout`
+- `org.autojs.autojs6.databinding.ExplorerViewBinding` -> `~.ui.explorer.ExplorerPathBar`, `~.ui.explorer.ExplorerProjectToolbar`
+- `org.autojs.autojs6.databinding.FragmentExplorerBinding` -> `~.ui.explorer.ExplorerView`
+- `org.autojs.autojs6.databinding.FragmentTaskManagerBinding` -> `~.ui.main.task.TaskListRecyclerView`
+- `org.autojs.autojs6.databinding.MtActivityColorSelectBinding` -> `~.theme.app.ColorSettingRecyclerView`
+- `org.autojs.autojs6.databinding.ViewOfflineDocsUnavailableBinding` -> `~.ui.doc.OfflineDocsUnavailableView`
+
+### host-logic: 引用明细 (组外引用类 -> 组内被引类)
+
+- `~.AbstractAutoJs` -> `~.core.plugin.dex.AndroidDexCompilerRuntime`, `~.core.plugin.jvm.RemoteJvmSourceHost`
+- `~.App` -> `~.core.plugin.center.PluginLauncherIconController`, `~.core.plugin.explorer.output.ExplorerActionOutputCoordinator`, `~.core.plugin.typescript.TypeScriptCompilerStartupPrewarm`, `~.storage.file.TmpScriptFilesCleanupScheduler`, `~.storage.history.HistoryCleanupScheduler`
+- `~.app.tool.DebugAdapterInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.app.tool.DebugAdapterOwner` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.app.tool.DebugAdapterTool` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginLocalNetworkPermission`, `~.core.plugin.center.PluginSettingsActivity`, `~.core.plugin.center.PluginWakeManager`
+- `~.app.tool.McpServerOwner` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.app.tool.McpServerTool` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginLocalNetworkPermission`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.accessibility.companion.AccessibilityCompanionSync` -> `~.core.plugin.center.PluginInfoServiceHost`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.companion.unattended.CompanionUnattendedSteps` -> `~.core.plugin.center.InstalledPluginRepository`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`, `~.storage.history.TrashEntities`, `~.storage.history.TrashRepository`
+- `~.core.debug.DebugTypeScriptSources` -> `~.core.plugin.typescript.CompiledTypeScriptSource`, `~.core.plugin.typescript.TypeScriptEmittedModule`, `~.core.plugin.typescript.TypeScriptExecutableSource`, `~.core.plugin.typescript.TypeScriptPreparedSource`, `~.core.plugin.typescript.TypeScriptSourceMapBinding`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.core.plugin.AidlPluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginEnableSuspension`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginVariantPriorityStore`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.PluginAutoWake` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.agent.ThreeStoveAgentAttachRequestReceiver` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.agent.ThreeStoveAgentConnectionOwner` -> `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.agent.ThreeStoveAgentPluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginInfoServiceHost`
+- `~.core.plugin.agent.ThreeStoveAgentPluginInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.ai.AndroidAiProviderDiscovery` -> `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.ai.ProcessAiPluginAskRunner` -> `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.alarm.AlarmPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.autojs4.AutoJs4RuntimePluginClient` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.barcode.BarcodePluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginVariantPriorityStore`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.batchrename.AndroidBatchRenameEnvironment` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`, `~.storage.history.HistoryRepository`, `~.storage.history.TrashEntities`, `~.storage.history.TrashRepository`
+- `~.core.plugin.batchrename.BatchRenamePluginHost` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.bun.BunRuntimePluginClient` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.camera.CameraPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.compose.ComposeUiPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.docs.OfflineDocsPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.docs.OfflineDocsPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.docs.OfflineDocsPluginStateMonitor` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.editor.AceEditorPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.editor.AceEditorPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.editor.AceEditorPluginStateMonitor` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.epub.EpubPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.gallery.GalleryPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.guide.MissingPluginConsoleLink` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.wizard.PluginInstallWizardCatalog`, `~.core.plugin.center.wizard.PluginInstallWizardCatalogEntry`
+- `~.core.plugin.guide.MissingPluginGuide` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.wizard.PluginInstallWizardCatalog`, `~.core.plugin.center.wizard.PluginInstallWizardCatalogEntry`
+- `~.core.plugin.imagequant.ImageQuantPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.imagequant.ImageQuantPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.installer.InstallerBundles` -> `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.installer.InstallerPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`
+- `~.core.plugin.installer.InstallerPluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.javapackage.PluginJavaPackages` -> `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.lua.AndroidLuaRuntimeProviderTransport` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.mail.MailPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`
+- `~.core.plugin.mcp.McpServerPluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`
+- `~.core.plugin.mcp.McpServerPluginInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.mediastudio.MediaStudioBundles` -> `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.mediastudio.MediaStudioPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.ocr.OcrPluginHost` -> `~.core.plugin.center.InstalledPluginMetadataStore`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginServicePreflight`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginVariantPriorityStore`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.ocr.OcrPluginSelection` -> `~.core.plugin.center.PluginVariantPriorityStore`
+- `~.core.plugin.opencv.OpenCvPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.opencv.OpenCvPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.pdf.PdfPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.python.PythonRuntimeClient` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.python.PythonRuntimeOfficialTransport` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.python.PythonRuntimeOfficialTransportKt` -> `~.core.plugin.center.PluginAuthorizedState`
+- `~.core.plugin.quickjs.QuickJsRuntimePluginClient` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.screencolorpicker.ScreenColorPickerPluginStateMonitor` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.scriptmodule.ScriptModulePlugins` -> `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.settings.OfficialPluginSettingsProvider` -> `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.speech.SpeechPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.terminal.TerminalLauncher` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginSettingsActivity`
+- `~.core.plugin.terminal.TerminalPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.terminal.TerminalPluginInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.terminal.TerminalPluginStateMonitor` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.tool.PluginToolProvider` -> `~.core.plugin.center.PluginAuthorizedState`
+- `~.core.plugin.tool.PluginToolProviderHost` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.tool.PluginToolRegistry` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.xlsx.XlsxPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.yolo.YoloPluginHost` -> `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginSignatureUtils`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.pref.archive.SettingsImportTargets` -> `~.core.plugin.dex.DexCompilerComponent`, `~.core.plugin.dex.DexCompilerComponentCodec`, `~.core.plugin.r8.R8CompilerComponent`, `~.core.plugin.r8.R8CompilerComponentCodec`
+- `~.core.pref.deploy.AndroidPluginDeployer` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexList`, `~.core.plugin.center.PluginIndexRepository`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.pref.keys.ExplorerKeys` -> `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerRecentList`, `~.model.explorer.ExplorerShortcutClickAction`
+- `~.core.pref.keys.PluginCenterKeys` -> `~.core.plugin.center.PluginCenterFragment`, `~.core.plugin.center.PluginFilterStore`
+- `~.core.pref.plugin.PluginSettingsDiscovery` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.shizuku.UserService` -> `~.model.explorer.PrivilegedExplorerDirectoryService`, `~.model.explorer.PrivilegedExplorerProcess`, `~.model.explorer.PrivilegedFileBackupEngine`, `~.model.explorer.PrivilegedFileCommand`, `~.model.explorer.PrivilegedFileEngine`, `~.model.explorer.PrivilegedFileNative`, `~.model.explorer.PrivilegedFileSaveEngine`
+- `~.core.ui.preview.UiPreviewScriptRun` -> `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptDiagnosticRange`, `~.core.plugin.typescript.TypeScriptDiagnosticsException`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptOriginalSourcePosition`, `~.core.plugin.typescript.TypeScriptSourceMapBinding`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.core.ui.preview.UiPreviewService` -> `~.core.plugin.typescript.TypeScriptCompilationPerformanceReporter`, `~.core.plugin.typescript.TypeScriptCompilerPluginClient`
+- `~.engine.BunPluginScriptEngine` -> `~.core.plugin.center.PluginStorageAccess`
+- `~.engine.NodeBridgeFilesBridge` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.engine.NodeBridgePluginFamilyStatus` -> `~.core.plugin.center.InstalledPluginMetadataStore`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.engine.NodeBridgePluginToolsBridge` -> `~.core.plugin.center.PluginAuthorizedState`
+- `~.engine.NodeJsRuntimePluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.engine.NodeJsTypeScriptModuleSourceProvider` -> `~.core.plugin.typescript.TypeScriptCompilationOutput`, `~.core.plugin.typescript.TypeScriptCompilationPerformanceReporter`, `~.core.plugin.typescript.TypeScriptCompilerException`, `~.core.plugin.typescript.TypeScriptCompilerPluginClient`, `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptEmittedModule`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptGeneratedModuleMapping`, `~.core.plugin.typescript.TypeScriptPreparedSource`, `~.core.plugin.typescript.TypeScriptProjectArchive`, `~.core.plugin.typescript.TypeScriptSourceContentReader`, `~.core.plugin.typescript.TypeScriptSourceMapBinding`, `~.core.plugin.typescript.TypeScriptUtf8`
+- `~.engine.NodePluginJavaScriptEngine` -> `~.core.plugin.center.PluginStorageAccess`, `~.core.plugin.typescript.CompiledTypeScriptSource`, `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptEmittedModule`, `~.core.plugin.typescript.TypeScriptExecutableSource`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptNodeRuntimeProject`, `~.core.plugin.typescript.TypeScriptNodeRuntimeProjectBuilder`, `~.core.plugin.typescript.TypeScriptNodeStackTraceFormatter`, `~.core.plugin.typescript.TypeScriptPreparedSource`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.engine.RemoteJvmScriptEngine` -> `~.core.plugin.jvm.JvmSourceExecutionControl`, `~.core.plugin.jvm.JvmSourceExecutionSink`, `~.core.plugin.jvm.JvmSourcePublicDiagnostic`, `~.core.plugin.jvm.JvmSourcePublicDiagnosticFormatter`, `~.core.plugin.jvm.JvmSourcePublicDiagnosticPolicy`, `~.core.plugin.jvm.JvmSourcePublicObservation`, `~.core.plugin.jvm.JvmSourcePublicObservationFormatter`, `~.core.plugin.jvm.JvmSourcePublicObservationPolicy`, `~.core.plugin.jvm.JvmSourceUserExperiencePolicy`, `~.core.plugin.jvm.JvmSourceUserFacingException`, `~.core.plugin.jvm.JvmSourceUserFailure`, `~.core.plugin.jvm.RemoteJvmScriptResult`, `~.core.plugin.jvm.RemoteJvmSourceException`, `~.core.plugin.jvm.RemoteJvmSourceHost`
+- `~.engine.RhinoJavaScriptEngine` -> `~.core.plugin.typescript.CompiledTypeScriptSource`, `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptExecutableSource`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptMaterializedRhinoProject`, `~.core.plugin.typescript.TypeScriptRhinoCommonJsRequire`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.engine.RuntimeAgentRemote` -> `~.core.plugin.center.PluginTrustManager`
+- `~.engine.RuntimeAiBridge` -> `~.core.plugin.center.PluginTrustManager`
+- `~.engine.RuntimeWebActionActivity` -> `~.core.plugin.center.PluginTrustManager`
+- `~.engine.ScriptEngineService` -> `~.core.plugin.jvm.JvmSourceUserFacingException`, `~.core.plugin.typescript.TypeScriptRuntimeStackTraceFormatter`
+- `~.execution.RunnableScriptExecution` -> `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptExecutionPerformance`
+- `~.execution.ScriptExecuteActivity` -> `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptExecutionPerformance`
+- `~.external.open.ImportProjectIntentActivity` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerPage`, `~.model.explorer.Explorers`
+- `~.external.open.RunIntentActivity` -> `~.storage.file.TmpScriptFiles`
+- `~.external.shortcut.ShortcutBackupRepository` -> `~.core.plugin.center.PluginCenterActivity`
+- `~.external.tasker.TaskPrefEditActivity` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.Explorers`
+- `~.external.widget.ScriptWidgetSettingsActivity` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFileProvider`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProvider`
+- `~.model.script.Scripts` -> `~.core.plugin.jvm.JvmSourceExplicitRunner`
+- `~.pluginclient.DevPluginResponseHandler` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.project.ProjectConfig` -> `~.apkbuilder.keystore.KeyStore`, `~.model.explorer.ExplorerPage`
+- `~.rhino.AndroidClassLoader` -> `~.core.plugin.dex.AndroidDexCompilerJarLoadCoordinator`, `~.core.plugin.dex.AndroidDexCompilerRuntime`, `~.core.plugin.dex.DexCompilerClasspathDecisionRunner`, `~.core.plugin.dex.DexCompilerExperimentalFailure`, `~.core.plugin.dex.DexCompilerExperimentalOutcome`, `~.core.plugin.dex.DexCompilerLocalD8Plan`, `~.core.plugin.dex.DexCompilerLocalReason`, `~.core.plugin.dex.DexCompilerLocalRuntimeLibraryFingerprint`, `~.core.plugin.dex.DexCompilerResolvedInputSet`, `~.core.plugin.dex.DexCompilerRetainedInput`, `~.core.plugin.dex.DexCompilerRuntimeAndroidTestInstrumentation`, `~.core.plugin.dex.DexCompilerRuntimeDecision`, `~.core.plugin.dex.DexCompilerRuntimeDiagnostics`, `~.core.plugin.dex.DexCompilerVerifiedArtifact`, `~.core.plugin.r8.R8CompilerLoadableDexZip`
+- `~.runtime.ScriptRuntime` -> `~.core.plugin.center.PluginAutoMountManager`, `~.core.plugin.r8.AndroidR8CompilerHost`, `~.core.plugin.r8.R8CompilerExplicitRuntimeRoute`, `~.core.plugin.r8.R8CompilerHostCompileSpec`, `~.core.plugin.r8.R8CompilerHostDispatchOutcome`, `~.core.plugin.r8.R8CompilerHostDispatcher`, `~.core.plugin.r8.R8CompilerLoadableDexZip`, `~.core.plugin.r8.R8RetraceExplicitRuntimeRoute`, `~.core.plugin.r8.R8RetraceHostDispatchOutcome`, `~.core.plugin.r8.R8RetraceHostDispatcher`, `~.core.plugin.r8.R8RetraceHostSpec`
+- `~.runtime.api.Plugins` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.runtime.api.modules.global.GlobalJavaClasses` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.ocr.Ocr` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.ocr.OcrMLKit` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.ocr.OcrPaddle` -> `~.apkbuilder.ApkBuilder`
+- `~.theme.app.ColorHistoryDatabase` -> `~.storage.database.RoomDowngrade`
+- `~.timing.IntentTask` -> `~.storage.database.BaseModel`
+- `~.timing.TimedTask` -> `~.storage.database.BaseModel`
+- `~.timing.TimedTaskManager` -> `~.storage.database.BaseModel`, `~.storage.database.DatabaseRecovery`, `~.storage.database.IntentTaskDatabase`, `~.storage.database.ModelChange`, `~.storage.database.TimedTaskDatabase`
+- `~.ui.autojs4.AutoJs4RuntimePluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`
+- `~.ui.common.ScriptOperations` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProjectPage`, `~.model.explorer.Explorers`, `~.storage.history.HistoryEntities`, `~.storage.history.HistoryPaths`, `~.storage.history.HistoryRepository`, `~.storage.history.TrashEntities`, `~.storage.history.TrashQuotaHint`, `~.storage.history.TrashRepository`
+- `~.ui.companion.apply.CompanionApplyAndroidSteps` -> `~.core.plugin.center.InstalledPluginRepository`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexRelease`, `~.core.plugin.center.PluginNativeAlignmentPolicy`, `~.core.plugin.center.PluginPackageProblem`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.wizard.PluginInstallResult`, `~.core.plugin.center.wizard.PluginInstallSource`, `~.core.plugin.center.wizard.PluginInstallTarget`, `~.core.plugin.center.wizard.PluginInstallWizardInstaller`, `~.storage.history.TrashEntities`, `~.storage.history.TrashRepository`
+- `~.ui.companion.apply.CompanionApplyFacts` -> `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexList`, `~.core.plugin.center.PluginIndexRelease`, `~.core.plugin.center.PluginIndexRepository`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`
+- `~.ui.companion.apply.CompanionApplyFlowModel` -> `~.core.plugin.center.wizard.PluginInstallSteps`
+- `~.ui.companion.export.CompanionExportSources` -> `~.core.plugin.center.InstalledPluginMetadataStore`, `~.core.plugin.center.InstalledPluginRepository`, `~.core.plugin.center.PluginAbiUtils`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.wizard.PluginInstallWizardCatalog`
+- `~.ui.doc.DocumentationPageController` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.edit.EditActivity` -> `~.model.explorer.PrivilegedEditSessions`
+- `~.ui.edit.EditorView` -> `~.core.plugin.typescript.TypeScriptEditorDefinitionTargetResolver`, `~.core.plugin.typescript.TypeScriptEditorProjectRenameException`, `~.core.plugin.typescript.TypeScriptEditorProjectRenameFailureReason`, `~.core.plugin.typescript.TypeScriptEditorProjectRenameTransaction`, `~.model.explorer.PrivilegedAccessMode`, `~.model.explorer.PrivilegedEditSessions`
+- `~.ui.edit.editor.engine.AceScriptEditorEngine` -> `~.core.plugin.typescript.TypeScriptEditorProjectSnapshotProvider`
+- `~.ui.edit.editor.service.EditorDefinitionNavigationDispatcher` -> `~.core.plugin.typescript.TypeScriptEditorDefinitionTargetResolver`
+- `~.ui.edit.editor.service.EditorDraftService` -> `~.storage.file.StableDraftFileHelper`
+- `~.ui.edit.editor.service.EditorFileService` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedAccessMode`, `~.model.explorer.PrivilegedEditSessions`, `~.model.explorer.PrivilegedFileNative`, `~.storage.file.EmergencyDraftDirectoryGuard`, `~.storage.file.StableDraftFileHelper`, `~.storage.history.HistoryPaths`
+- `~.ui.edit.editor.service.EditorVersionHistoryService` -> `~.storage.history.HistoryEntities`, `~.storage.history.HistoryRepository`, `~.storage.history.HistoryRetentionPolicy`, `~.storage.history.HistoryUriUtils`, `~.storage.history.VersionHistoryController`, `~.storage.history.VersionHistoryEditorBridge`
+- `~.ui.edit.editor.service.RunScriptTextProvider` -> `~.core.plugin.jvm.JvmSourceR1Policy`, `~.storage.file.TmpScriptFiles`
+- `~.ui.explorer.ArchiveNavigationState` -> `~.core.plugin.explorer.archive.ArchiveExplorerProvider`, `~.model.explorer.Explorer`
+- `~.ui.explorer.DirectoryAccessOptionState` -> `~.model.explorer.PrivilegedAccessMode`
+- `~.ui.explorer.ExplorerAdapter` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`
+- `~.ui.explorer.ExplorerArchiveCoordinator` -> `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveEntryTooLargeException`, `~.core.plugin.explorer.archive.ArchiveExplorerFileItem`, `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.core.plugin.explorer.archive.ArchiveExplorerPage`, `~.core.plugin.explorer.archive.ArchiveExplorerProvider`, `~.core.plugin.explorer.archive.ExplorerArchiveExtractionFailure`, `~.core.plugin.explorer.archive.ExplorerArchiveExtractionListener`, `~.core.plugin.explorer.archive.ExplorerArchiveExtractionProgress`, `~.core.plugin.explorer.archive.ExplorerArchiveExtractionRequestOptions`, `~.core.plugin.explorer.archive.ExplorerArchiveExtractionResult`, `~.core.plugin.explorer.archive.ExplorerArchiveMutationFailure`, `~.core.plugin.explorer.archive.ExplorerArchiveMutationListener`, `~.core.plugin.explorer.archive.ExplorerArchiveMutationProgress`, `~.core.plugin.explorer.archive.ExplorerArchiveMutationResult`, `~.core.plugin.explorer.archive.ExplorerArchiveOpenInteractionException`, `~.core.plugin.explorer.archive.ExplorerArchiveOpenRequestOptions`, `~.core.plugin.explorer.archive.ExplorerArchiveSessionConnection`, `~.core.plugin.explorer.archive.ExplorerArchiveSessionInfo`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerArchiveCoordinatorHost` -> `~.core.plugin.explorer.archive.ArchiveExplorerProvider`, `~.core.plugin.explorer.archive.ExplorerArchiveSessionConnection`
+- `~.ui.explorer.ExplorerArchiveReindexResult` -> `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.core.plugin.explorer.archive.ArchiveExplorerPage`
+- `~.ui.explorer.ExplorerBatchRenameAvailabilityPolicy` -> `~.core.plugin.center.PluginCapabilityResolver`
+- `~.ui.explorer.ExplorerBatchRenamePluginUi` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`
+- `~.ui.explorer.ExplorerBuiltInActionHandler` -> `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.Explorers`, `~.model.explorer.WorkspaceFileProvider`, `~.storage.history.VersionHistoryController`
+- `~.ui.explorer.ExplorerBuiltInActionHost` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`
+- `~.ui.explorer.ExplorerDirectoryAccessUi` -> `~.model.explorer.ExplorerDirectoryAccessException`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.PrivilegedAccessMode`
+- `~.ui.explorer.ExplorerDocumentPreviewerPluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerItemActionPolicy` -> `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveExplorerFileItem`, `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.PrivilegedExplorerItem`
+- `~.ui.explorer.ExplorerItemActionState` -> `~.core.plugin.explorer.ResolvedExplorerAction`
+- `~.ui.explorer.ExplorerItemHighlighter` -> `~.model.explorer.ExplorerFavoriteList`
+- `~.ui.explorer.ExplorerItemViewHolder` -> `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerActionExecution`, `~.core.plugin.explorer.ExplorerHostEngineActionPolicy`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveExplorerFileItem`, `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.PrivilegedExplorerItem`
+- `~.ui.explorer.ExplorerItemViewHolderKt` -> `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerActionExecution`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveExplorerFileItem`, `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.PrivilegedExplorerItem`
+- `~.ui.explorer.ExplorerItemViewHost` -> `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveExplorerFileItem`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerM3uPlaylistPlayerUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.explorer.ExplorerOptionsMenu` -> `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ExplorerActionRegistry`, `~.core.plugin.explorer.ExplorerHostEngineActionPolicy`, `~.core.plugin.explorer.ResolvedExplorerAction`
+- `~.ui.explorer.ExplorerPageViewHolder` -> `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerHostEngineActionPolicy`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveExplorerPage`, `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerSamplePage`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedExplorerItem`, `~.model.explorer.WorkspaceFileProvider`
+- `~.ui.explorer.ExplorerPageViewHost` -> `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`
+- `~.ui.explorer.ExplorerPathMenu` -> `~.core.plugin.explorer.archive.ArchiveExplorerPage`, `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerRecentList`, `~.model.explorer.PrivilegedAccessMode`
+- `~.ui.explorer.ExplorerPathMenuSections` -> `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerRecentList`
+- `~.ui.explorer.ExplorerPluginActionController` -> `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerM3uPlaylistPolicy`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerPluginActionProvider` -> `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ExplorerArchiveOpenRequestOptions`, `~.core.plugin.explorer.archive.ExplorerArchiveSessionConnection`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerPrimaryActionResolver` -> `~.core.plugin.explorer.ExplorerM3uPlaylistPolicy`
+- `~.ui.explorer.ExplorerProjectToolbar` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerChangeEvent`, `~.model.explorer.ExplorerItem`, `~.model.explorer.Explorers`
+- `~.ui.explorer.ExplorerRecentRecordPolicy` -> `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.PrivilegedExplorerItem`
+- `~.ui.explorer.ExplorerRefreshDiffer` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`
+- `~.ui.explorer.ExplorerRenameDialogMenu` -> `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerActionPolicy`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerSelectionController` -> `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerShortcutClickPolicy` -> `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerShortcutClickAction`
+- `~.ui.explorer.ExplorerShortcutPageView` -> `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerRecentList`, `~.model.explorer.ExplorerShortcutClickAction`
+- `~.ui.explorer.ExplorerVideoPlayerPluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.model.explorer.ExplorerItem`
+- `~.ui.explorer.ExplorerView` -> `~.core.plugin.explorer.ExplorerActionDescriptor`, `~.core.plugin.explorer.ExplorerActionEntryPoint`, `~.core.plugin.explorer.ExplorerSurface`, `~.core.plugin.explorer.ResolvedExplorerAction`, `~.core.plugin.explorer.archive.ArchiveExplorerFileItem`, `~.core.plugin.explorer.archive.ArchiveExplorerItem`, `~.core.plugin.explorer.archive.ArchiveExplorerPage`, `~.core.plugin.explorer.archive.ArchiveExplorerProvider`, `~.core.plugin.explorer.archive.ExplorerArchiveSessionClient`, `~.core.plugin.explorer.archive.ExplorerArchiveSessionConnection`, `~.model.explorer.Explorer`, `~.model.explorer.ExplorerChangeEvent`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProvider`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedAccessMode`, `~.model.explorer.PrivilegedExplorerAccess`, `~.model.explorer.PrivilegedExplorerItem`, `~.model.explorer.WorkspaceFileProvider`
+- `~.ui.explorer.ExplorerViewHelper` -> `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProjectPage`, `~.model.explorer.ExplorerSamplePage`
+- `~.ui.explorer.PrivilegedBackupUi` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedAccessMode`, `~.model.explorer.PrivilegedBackupManager`
+- `~.ui.explorer.PrivilegedExplorerOperationsController` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedAccessMode`, `~.model.explorer.PrivilegedEditSessions`, `~.model.explorer.PrivilegedExplorerItem`, `~.model.explorer.PrivilegedExternalFiles`, `~.model.explorer.PrivilegedFileOperationException`, `~.model.explorer.PrivilegedFileOperationJournal`, `~.model.explorer.PrivilegedFileOperations`
+- `~.ui.explorer.PrivilegedExternalOpenAccess` -> `~.model.explorer.PrivilegedAccessMode`, `~.model.explorer.PrivilegedExternalFiles`
+- `~.ui.filechooser.ExplorerItemViewHolder` -> `~.model.explorer.ExplorerItem`
+- `~.ui.filechooser.ExplorerPageViewHolder` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`
+- `~.ui.filechooser.FileChooserDialogBuilder` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFileProvider`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProvider`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedAccessMode`
+- `~.ui.floating.CircularMenu` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.Explorers`
+- `~.ui.floating.LayoutFloatyWindow` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.ui.jvm.JvmSourcePluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.jvm.AndroidJvmSourceTransport`, `~.core.plugin.jvm.JvmSourceProviderLanguagePolicy`, `~.core.plugin.jvm.JvmSourceServiceCandidate`
+- `~.ui.keystore.KeyStoreAdaptor` -> `~.apkbuilder.keystore.KeyStore`
+- `~.ui.keystore.ManageKeyStoreActivity` -> `~.apkbuilder.keystore.AESUtils`, `~.apkbuilder.keystore.KeyStore`, `~.apkbuilder.template.ApkBuilderKeyStoreClient`
+- `~.ui.keystore.VerifyKeyStoreDialog` -> `~.apkbuilder.keystore.AESUtils`, `~.apkbuilder.keystore.KeyStore`
+- `~.ui.log.TypeScriptConsoleAvailability` -> `~.core.plugin.typescript.TypeScriptCompilationPerformanceReporter`, `~.core.plugin.typescript.TypeScriptCompilerPluginClient`
+- `~.ui.main.MainActivity` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.ui.main.drawer.DrawerFragment` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`, `~.storage.history.HistoryDao`, `~.storage.history.HistoryDatabase`, `~.storage.history.HistoryRetentionPolicy`, `~.storage.history.TrashStatsRow`, `~.storage.history.VersionHistoryStatsRow`
+- `~.ui.main.plugin.PluginFragment` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginCenterColumns`, `~.core.plugin.center.PluginCenterDialogs`, `~.core.plugin.center.PluginCenterFragment`, `~.core.plugin.center.PluginCenterSettingsActivity`, `~.core.plugin.center.PluginDeferredPage`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginInstallActions`, `~.core.plugin.center.PluginInstaller`, `~.core.plugin.center.wizard.PluginInstallWizardDialog`
+- `~.ui.main.scripts.ApkInfoDialogManager` -> `~.core.plugin.explorer.ExplorerActionHostFileInfo`, `~.core.plugin.explorer.ExplorerActionHostFileInfoLoader`
+- `~.ui.main.scripts.ExplorerFragment` -> `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.explorer.ExplorerActionRegistry`, `~.core.plugin.explorer.ExplorerSurface`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`
+- `~.ui.main.scripts.MediaInfoDialogManager` -> `~.model.explorer.ExplorerItem`
+- `~.ui.main.task.TaskListRecyclerView` -> `~.storage.database.ModelChange`
+- `~.ui.project.BuildActivity` -> `~.apkbuilder.ApkBuildLibrary`, `~.apkbuilder.keystore.KeyStore`, `~.apkbuilder.template.RemoteApkBuildClient`, `~.apkbuilder.template.RemoteApkBuildRequestPreparer`, `~.apkbuilder.template.RemoteProjectConfigUpdater`, `~.apkbuilder.template.TemplateApkResolver`, `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`, `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.ui.project.ProjectConfigActivity` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.Explorers`
+- `~.ui.python.PythonRuntimePluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.settings.AboutActivity` -> `~.network.UpdateChecker`, `~.network.update.AppUpdateState`, `~.network.update.AppUpdateUi`, `~.network.update.AppUpdates`
+- `~.ui.settings.AceEditorPluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.settings.CheckForUpdatesPreference` -> `~.network.UpdateChecker`
+- `~.ui.settings.CheckForUpdatesWithLocalVersionIgnoredPreference` -> `~.network.UpdateChecker`
+- `~.ui.settings.ClearExplorerPlaybackHistoryPreference` -> `~.core.plugin.explorer.session.ExplorerPlaybackHistoryStore`
+- `~.ui.settings.ClearPluginCenterCachePreference` -> `~.core.plugin.center.PluginCenterCache`
+- `~.ui.settings.DexCompilerPreference` -> `~.core.plugin.dex.AndroidDexCompilerExperimentalTransport`, `~.core.plugin.dex.DexCompilerComponent`, `~.core.plugin.dex.DexCompilerLastRoute`, `~.core.plugin.dex.DexCompilerOptInDecision`, `~.core.plugin.dex.DexCompilerOptInOptions`, `~.core.plugin.dex.DexCompilerOptInPolicy`, `~.core.plugin.dex.DexCompilerOptInStore`, `~.core.plugin.dex.DexCompilerRuntimeDiagnostics`, `~.core.plugin.dex.DexCompilerRuntimeHint`, `~.core.plugin.dex.DexCompilerRuntimePath`, `~.core.plugin.dex.DexCompilerServiceCandidate`
+- `~.ui.settings.DisplayReleaseHistoryActivity` -> `~.core.plugin.center.PluginIndexSource`
+- `~.ui.settings.ExplorerMenuCustomizationFragment` -> `~.core.plugin.explorer.ExplorerActionRegistry`, `~.core.plugin.explorer.ResolvedExplorerAction`
+- `~.ui.settings.GitHubTokenPreference` -> `~.network.GitHubTokenStore`
+- `~.ui.settings.LauncherShortcutsPreference` -> `~.core.plugin.center.PluginCenterActivity`
+- `~.ui.settings.McpServerSettingsLauncher` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginSettingsActivity`, `~.core.plugin.center.PluginTrustManager`
+- `~.ui.settings.OfficialPluginSettingsLauncher` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginSettingsActivity`, `~.core.plugin.center.PluginTrustManager`
+- `~.ui.settings.PluginCenterColumnsPreference` -> `~.core.plugin.center.PluginCenterColumns`
+- `~.ui.settings.PluginReleaseHistorySources` -> `~.core.plugin.center.PluginGitHubRepository`, `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexRelease`, `~.core.plugin.center.PluginIndexRepository`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.settings.R8CompilerPreference` -> `~.core.plugin.r8.AndroidR8CompilerTransport`, `~.core.plugin.r8.R8CompilerComponent`, `~.core.plugin.r8.R8CompilerOptInStore`, `~.core.plugin.r8.R8CompilerSelectionDecision`, `~.core.plugin.r8.R8CompilerSelectionOptions`, `~.core.plugin.r8.R8CompilerSelectionPolicy`, `~.core.plugin.r8.R8CompilerServiceCandidate`
+- `~.ui.settings.RetentionLimitDialogBuilder` -> `~.storage.history.HistoryCleanupScheduler`, `~.storage.history.RetentionLimitUnits`
+- `~.ui.settings.RetentionLimitSettings` -> `~.storage.history.RetentionLimitUnits`
+- `~.ui.settings.ThreeStoveAgentGuide` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.settings.WorkingDirectoryPreference` -> `~.storage.file.FileObservable`
+- `~.ui.settings.transfer.DeploymentConfirmStep` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.storage.DiffActivity` -> `~.storage.history.HistoryDao`, `~.storage.history.HistoryDatabase`, `~.storage.history.HistoryEntities`, `~.storage.history.HistoryRepository`, `~.storage.history.HistoryTextCodec`, `~.storage.history.LineDiff`
+- `~.ui.storage.DiffLineAdapter` -> `~.storage.history.LineDiff`
+- `~.ui.storage.DiffRow` -> `~.storage.history.LineDiff`
+- `~.ui.storage.RevisionAdapter` -> `~.storage.history.HistoryEntities`
+- `~.ui.storage.RevisionListActivity` -> `~.storage.history.HistoryDao`, `~.storage.history.HistoryDatabase`, `~.storage.history.HistoryEntities`, `~.storage.history.HistoryRetentionPolicy`, `~.storage.history.VersionHistoryController`, `~.storage.history.VersionHistoryEditorBridge`
+- `~.ui.storage.RevisionRow` -> `~.storage.history.HistoryEntities`
+- `~.ui.storage.RevisionViewHolder` -> `~.storage.history.HistoryEntities`, `~.storage.history.VersionHistoryController`
+- `~.ui.storage.TrashActivity` -> `~.storage.history.HistoryCleanupUi`, `~.storage.history.HistoryDao`, `~.storage.history.HistoryDatabase`, `~.storage.history.TrashEntities`, `~.storage.history.TrashExpiry`, `~.storage.history.TrashPreviewController`, `~.storage.history.TrashRepository`, `~.storage.history.TrashRestoreController`, `~.storage.history.TrashStatsRow`
+- `~.ui.storage.TrashAdapter` -> `~.storage.history.TrashEntities`
+- `~.ui.storage.TrashRow` -> `~.storage.history.TrashEntities`, `~.storage.history.TrashExpiry`
+- `~.ui.storage.TrashViewHolder` -> `~.storage.history.TrashEntities`, `~.storage.history.TrashExpiry`, `~.storage.history.TrashPreviewController`
+- `~.ui.storage.VersionHistoryActivity` -> `~.storage.history.FileAggStatsRow`, `~.storage.history.HistoryCleanupUi`, `~.storage.history.HistoryDao`, `~.storage.history.HistoryDatabase`, `~.storage.history.HistoryEntities`, `~.storage.history.HistoryRepository`, `~.storage.history.VersionHistoryController`, `~.storage.history.VersionHistoryStatsRow`
+- `~.ui.storage.VersionHistoryFileAdapter` -> `~.storage.history.HistoryEntities`
+- `~.ui.storage.VersionHistoryFileRow` -> `~.storage.history.HistoryEntities`
+- `~.ui.storage.VersionHistoryFileViewHolder` -> `~.storage.history.HistoryEntities`
+- `~.ui.viewmodel.ExplorerItemManager` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerSorter`
+- `~.ui.viewmodel.KeyStoreViewModel` -> `~.apkbuilder.keystore.KeyStore`, `~.apkbuilder.keystore.KeyStoreRepository`
+- `~.ui.wizard.SetupWizards` -> `~.core.plugin.center.wizard.PluginInstallWizardDialog`, `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.util.UpdateUtils` -> `~.network.UpdateChecker`, `~.network.entity.SimpleVersionInfo`, `~.network.entity.VersionInfo`, `~.network.update.AppUpdates`
+- `org.autojs.autojs6.databinding.ActivityPluginAboutBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.PluginCenterRecyclerViewItemBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.PluginInstallWizardPluginItemBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.PluginUpdateAllItemBinding` -> `~.core.plugin.center.PluginIconView`
+
+### script-backend: 引用明细 (组外引用类 -> 组内被引类)
+
+- `~.core.companion.unattended.CompanionUnattendedSteps` -> `~.core.plugin.installer.PackageChangeObserver`
+- `~.core.plugin.center.InstalledPluginRepository` -> `~.core.plugin.batchrename.BatchRenamePluginHost`, `~.core.plugin.installer.InstallerPluginHost`
+- `~.core.plugin.center.PluginCenterFragment` -> `~.core.plugin.batchrename.BatchRenamePluginHost`
+- `~.core.plugin.center.PluginInstaller` -> `~.core.plugin.installer.PackageInstallRouter`
+- `~.core.plugin.center.batch.PluginBatchInstaller` -> `~.core.plugin.installer.InstallerPluginHost`, `~.core.plugin.installer.PackageChangeObserver`
+- `~.core.plugin.center.download.AndroidInstallRoute` -> `~.core.plugin.installer.InstallerPluginHost`, `~.core.plugin.installer.PackageInstallRouter`
+- `~.core.plugin.center.wizard.PluginInstallWizardInstallAwaiter` -> `~.core.plugin.installer.PackageInstallRouter`
+- `~.core.plugin.center.wizard.PluginInstallWizardInstaller` -> `~.core.plugin.installer.PackageChangeObserver`
+- `~.core.plugin.explorer.session.ExplorerActionHostSession` -> `~.core.plugin.batchrename.BatchRenameBatchState`, `~.core.plugin.batchrename.BatchRenameEntryState`, `~.core.plugin.batchrename.BatchRenameExecutor`, `~.core.plugin.batchrename.BatchRenameHostServices`, `~.core.plugin.batchrename.BatchRenameJournalEntry`, `~.core.plugin.batchrename.BatchRenameJournalRecord`, `~.core.plugin.batchrename.BatchRenameJournalStore`, `~.core.plugin.batchrename.BatchRenameMetadataReader`, `~.core.plugin.batchrename.BatchRenameOperation`, `~.core.plugin.batchrename.BatchRenamePathMap`, `~.core.plugin.batchrename.BatchRenameProgress`, `~.core.plugin.batchrename.BatchRenameSource`, `~.core.plugin.batchrename.BatchRenameVolumeTraits`
+- `~.core.pref.deploy.AndroidPluginDeployer` -> `~.core.plugin.installer.PackageChangeObserver`
+- `~.core.pref.keys.ExplorerKeys` -> `~.core.plugin.batchrename.BatchRenameJournalStore`
+- `~.engine.RuntimeBatchRenameBridge` -> `~.core.plugin.batchrename.BatchRenameExecutor`, `~.core.plugin.batchrename.BatchRenameHostServices`, `~.core.plugin.batchrename.BatchRenamePlanAnswer`, `~.core.plugin.batchrename.BatchRenamePlanRequest`, `~.core.plugin.batchrename.BatchRenamePluginHost`, `~.core.plugin.batchrename.BatchRenamePreset`, `~.core.plugin.batchrename.BatchRenamePresetImport`, `~.core.plugin.batchrename.BatchRenameRegExp`, `~.core.plugin.batchrename.BatchRenameScriptArguments`, `~.core.plugin.batchrename.BatchRenameScriptException`, `~.core.plugin.batchrename.BatchRenameScriptProgress`, `~.core.plugin.batchrename.BatchRenameScriptService`, `~.core.plugin.batchrename.BatchRenameSource`, `~.core.plugin.batchrename.BatchRenameTargetCollector`
+- `~.engine.RuntimeSystemBridge` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerSessionListener`
+- `~.model.explorer.ExplorerItem` -> `~.core.plugin.installer.PackageInstallRouter`
+- `~.network.update.AppUpdates` -> `~.core.plugin.installer.PackageInstallRouter`
+- `~.runtime.api.installer.InstallerOperation` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerSessionListener`, `~.core.plugin.installer.InstallerSessionOutcome`
+- `~.runtime.api.installer.InstallerOperationBackend` -> `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerSessionListener`
+- `~.runtime.api.installer.InstallerOperationSession` -> `~.core.plugin.installer.InstallerSessionOutcome`
+- `~.runtime.api.installer.InstallerScriptArguments` -> `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.installer.InstallerScriptOptions` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.installer.InstallerScriptValues` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.installer.InstallerService` -> `~.core.plugin.installer.InstallerBundles`, `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPeer`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerPluginHost`, `~.core.plugin.installer.InstallerSessionHandle`, `~.core.plugin.installer.InstallerSessionListener`, `~.core.plugin.installer.InstallerSessionOutcome`, `~.core.plugin.installer.InstallerSource`, `~.core.plugin.installer.InstallerSourceDeletion`
+- `~.runtime.api.installer.InstallerTaskScope` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.files.BatchRename` -> `~.core.plugin.batchrename.BatchRenameExecutor`, `~.core.plugin.batchrename.BatchRenameHostServices`, `~.core.plugin.batchrename.BatchRenamePlanAnswer`, `~.core.plugin.batchrename.BatchRenamePlanRequest`, `~.core.plugin.batchrename.BatchRenamePluginHost`, `~.core.plugin.batchrename.BatchRenamePreset`, `~.core.plugin.batchrename.BatchRenamePresetImport`, `~.core.plugin.batchrename.BatchRenamePreviewItem`, `~.core.plugin.batchrename.BatchRenameRegExp`, `~.core.plugin.batchrename.BatchRenameScriptArguments`, `~.core.plugin.batchrename.BatchRenameScriptException`, `~.core.plugin.batchrename.BatchRenameScriptProgress`, `~.core.plugin.batchrename.BatchRenameScriptService`, `~.core.plugin.batchrename.BatchRenameSource`, `~.core.plugin.batchrename.BatchRenameTargetCollector`
+- `~.runtime.api.modules.files.BatchRenameJsErrors` -> `~.core.plugin.batchrename.BatchRenameScriptException`
+- `~.runtime.api.modules.installer.InstallSessionNativeObject` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerSessionListener`
+- `~.runtime.api.modules.installer.Installer` -> `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.installer.InstallerJsArguments` -> `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.installer.InstallerJsErrors` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.installer.InstallerJsResults` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`
+- `~.runtime.api.modules.installer.InstallerPromises` -> `~.core.plugin.installer.InstallerPluginException`
+- `~.ui.companion.apply.CompanionApplyAndroidSteps` -> `~.core.plugin.installer.PackageChangeObserver`
+- `~.ui.companion.apply.CompanionApplyFacts` -> `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginHost`
+- `~.ui.companion.apply.CompanionApplyFlowModel` -> `~.core.plugin.installer.InstallerPluginHost`
+- `~.ui.main.scripts.ApkInfoDialogManager` -> `~.core.plugin.installer.PackageInstallRouter`
+- `~.ui.project.BuildActivity` -> `~.core.plugin.installer.PackageInstallRouter`
+- `~.ui.storage.BatchRenameHistoryActivity` -> `~.core.plugin.batchrename.BatchRenameBatchState`, `~.core.plugin.batchrename.BatchRenameExecutor`, `~.core.plugin.batchrename.BatchRenameHostServices`, `~.core.plugin.batchrename.BatchRenameJournalEntry`, `~.core.plugin.batchrename.BatchRenameJournalRecord`, `~.core.plugin.batchrename.BatchRenameJournalStore`, `~.core.plugin.batchrename.BatchRenameProgress`, `~.core.plugin.batchrename.BatchRenameSource`
+- `~.ui.storage.BatchRenameHistoryAdapter` -> `~.core.plugin.batchrename.BatchRenameBatchState`, `~.core.plugin.batchrename.BatchRenameJournalEntry`, `~.core.plugin.batchrename.BatchRenameJournalRecord`
+- `~.ui.storage.BatchRenameHistoryTexts` -> `~.core.plugin.batchrename.BatchRenameBatchState`, `~.core.plugin.batchrename.BatchRenameEntryState`, `~.core.plugin.batchrename.BatchRenameJournalEntry`, `~.core.plugin.batchrename.BatchRenameJournalRecord`, `~.core.plugin.batchrename.BatchRenameSource`
+
+### (all): 引用明细 (组外引用类 -> 组内被引类)
+
+- `~.AbstractAutoJs` -> `~.core.plugin.dex.AndroidDexCompilerRuntime`, `~.core.plugin.jvm.RemoteJvmSourceHost`
+- `~.App` -> `~.core.plugin.center.PluginLauncherIconController`, `~.core.plugin.explorer.output.ExplorerActionOutputCoordinator`, `~.core.plugin.typescript.TypeScriptCompilerStartupPrewarm`, `~.storage.file.TmpScriptFilesCleanupScheduler`, `~.storage.history.HistoryCleanupScheduler`, `~.theme.app.ScriptThemeChanges`, `~.ui.edit.editor.engine.EditorEnginePreferences`, `~.ui.floating.CircularMenu`, `~.ui.floating.FloatyWindowManger`
+- `~.AutoJs` -> `~.ui.floating.FloatyWindowManger`, `~.ui.floating.FullScreenFloatyWindow`, `~.ui.floating.layoutinspector.LayoutBoundsFloatyWindow`, `~.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow`
+- `~.app.tool.AbstractJsonSocketTool` -> `~.ui.main.drawer.SocketItemHelper`
+- `~.app.tool.DebugAdapterInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.app.tool.DebugAdapterOwner` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.app.tool.DebugAdapterTool` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginLocalNetworkPermission`, `~.core.plugin.center.PluginSettingsActivity`, `~.core.plugin.center.PluginWakeManager`, `~.ui.main.drawer.SocketItemHelper`
+- `~.app.tool.FloatingButtonTool` -> `~.ui.floating.FloatyWindowManger`, `~.ui.main.drawer.ShowableItemHelper`
+- `~.app.tool.JsonSocketClientTool` -> `~.ui.qrcode.QrCodeScanActivity`
+- `~.app.tool.McpServerOwner` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.app.tool.McpServerTool` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginLocalNetworkPermission`, `~.core.plugin.center.PluginWakeManager`, `~.ui.main.drawer.SocketItemHelper`
+- `~.app.tool.PointerLocationTool` -> `~.ui.main.drawer.ShowableItemHelper`
+- `~.app.tool.ScreenColorPickerTool` -> `~.ui.main.drawer.ShowableItemHelper`
+- `~.core.accessibility.AccessibilityService` -> `~.ui.main.drawer.DrawerFragment`
+- `~.core.accessibility.codegen.store.ModelCatalogConfiguration` -> `~.ui.edit.editor.ace.font.EcdsaP256CatalogSignatureVerifier`, `~.ui.edit.editor.ace.font.FontCatalogFetcher`, `~.ui.edit.editor.ace.font.FontCatalogSignatureVerifier`, `~.ui.edit.editor.ace.font.OkHttpFontCatalogFetcher`
+- `~.core.accessibility.codegen.store.ModelCatalogRepository` -> `~.ui.edit.editor.ace.font.FontCatalogFetcher`, `~.ui.edit.editor.ace.font.FontCatalogSignatureVerifier`, `~.ui.edit.editor.ace.font.FontIo`, `~.ui.edit.editor.ace.font.OkHttpFontCatalogFetcher`
+- `~.core.accessibility.codegen.store.ModelDownloader` -> `~.ui.edit.editor.ace.font.FontDownloadSource`, `~.ui.edit.editor.ace.font.FontSourceConnections`, `~.ui.edit.editor.ace.font.OkHttpFontDownloadSource`
+- `~.core.accessibility.codegen.store.ModelStore` -> `~.ui.edit.editor.ace.font.FontIo`
+- `~.core.accessibility.companion.AccessibilityCompanionSync` -> `~.core.plugin.center.PluginInfoServiceHost`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.companion.unattended.CompanionUnattended` -> `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`
+- `~.core.companion.unattended.CompanionUnattendedReport` -> `~.ui.settings.transfer.SettingsTransferOutcome`
+- `~.core.companion.unattended.CompanionUnattendedSelection` -> `~.ui.settings.transfer.SettingsPluginChoice`, `~.ui.settings.transfer.SettingsPluginSelection`
+- `~.core.companion.unattended.CompanionUnattendedSteps` -> `~.core.plugin.center.InstalledPluginRepository`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.installer.PackageChangeObserver`, `~.storage.history.TrashEntities`, `~.storage.history.TrashRepository`, `~.ui.settings.transfer.SettingsCategoryChoice`, `~.ui.settings.transfer.SettingsCategoryChoices`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsPluginChoice`, `~.ui.settings.transfer.SettingsPluginSelection`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.core.console.ConsoleView` -> `~.ui.log.LogActivity`, `~.ui.settings.memory.MemoryDiagnosticsEntry`
+- `~.core.debug.DebugTypeScriptSources` -> `~.core.plugin.typescript.CompiledTypeScriptSource`, `~.core.plugin.typescript.TypeScriptEmittedModule`, `~.core.plugin.typescript.TypeScriptExecutableSource`, `~.core.plugin.typescript.TypeScriptPreparedSource`, `~.core.plugin.typescript.TypeScriptSourceMapBinding`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.core.plugin.AidlPluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginEnableSuspension`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginVariantPriorityStore`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.PluginAutoWake` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.agent.ThreeStoveAgentAttachRequestReceiver` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.agent.ThreeStoveAgentConnectionOwner` -> `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.agent.ThreeStoveAgentPluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginInfoServiceHost`
+- `~.core.plugin.agent.ThreeStoveAgentPluginInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.ai.AndroidAiProviderDiscovery` -> `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.ai.ProcessAiPluginAskRunner` -> `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.alarm.AlarmPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.autojs4.AutoJs4Comparison` -> `~.ui.autojs4.AutoJs4ComparisonActivity`, `~.ui.autojs4.AutoJs4RuntimePluginUi`
+- `~.core.plugin.autojs4.AutoJs4RuntimePluginClient` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.barcode.BarcodePluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginVariantPriorityStore`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.bun.BunRuntimePluginClient` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.camera.CameraPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.compose.ComposeUiPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.docs.OfflineDocsPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.docs.OfflineDocsPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.docs.OfflineDocsPluginStateMonitor` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.editor.AceEditorPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.editor.AceEditorPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.editor.AceEditorPluginStateMonitor` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.epub.EpubPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.gallery.GalleryPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.guide.MissingPluginConsoleLink` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.wizard.PluginInstallWizardCatalog`, `~.core.plugin.center.wizard.PluginInstallWizardCatalogEntry`
+- `~.core.plugin.guide.MissingPluginGuide` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.wizard.PluginInstallWizardCatalog`, `~.core.plugin.center.wizard.PluginInstallWizardCatalogEntry`
+- `~.core.plugin.guide.UpgradeGuideDocs` -> `~.ui.doc.DocumentationActivity`
+- `~.core.plugin.imagequant.ImageQuantPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.imagequant.ImageQuantPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.javapackage.PluginJavaPackages` -> `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.lua.AndroidLuaRuntimeProviderTransport` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.mail.MailPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`
+- `~.core.plugin.mcp.McpServerPluginHost` -> `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`
+- `~.core.plugin.mcp.McpServerPluginInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.mediastudio.MediaStudioBundles` -> `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.mediastudio.MediaStudioPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.ocr.OcrPluginHost` -> `~.core.plugin.center.InstalledPluginMetadataStore`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginServicePreflight`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.PluginVariantPriorityStore`, `~.core.plugin.center.PluginWakeManager`
+- `~.core.plugin.ocr.OcrPluginSelection` -> `~.core.plugin.center.PluginVariantPriorityStore`
+- `~.core.plugin.opencv.OpenCvPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.opencv.OpenCvPluginPolicy` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`
+- `~.core.plugin.pdf.PdfPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.python.PythonRuntimeClient` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.python.PythonRuntimeOfficialTransport` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.python.PythonRuntimeOfficialTransportKt` -> `~.core.plugin.center.PluginAuthorizedState`
+- `~.core.plugin.quickjs.QuickJsRuntimePluginClient` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.screencolorpicker.ScreenColorPickerPluginStateMonitor` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.scriptmodule.ScriptModulePlugins` -> `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.speech.SpeechPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.terminal.TerminalLauncher` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginSettingsActivity`
+- `~.core.plugin.terminal.TerminalPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.terminal.TerminalPluginInspector` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.terminal.TerminalPluginStateMonitor` -> `~.core.plugin.center.PluginStateChangeRegistry`
+- `~.core.plugin.tool.PluginToolProvider` -> `~.core.plugin.center.PluginAuthorizedState`
+- `~.core.plugin.tool.PluginToolProviderHost` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.tool.PluginToolRegistry` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.plugin.xlsx.XlsxPluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`
+- `~.core.plugin.yolo.YoloPluginHost` -> `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginSignatureUtils`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.pref.archive.AndroidSettingsAutoBackup` -> `~.ui.settings.transfer.SettingsTransferActivity`
+- `~.core.pref.archive.SettingsImportTargets` -> `~.core.plugin.dex.DexCompilerComponent`, `~.core.plugin.dex.DexCompilerComponentCodec`, `~.core.plugin.r8.R8CompilerComponent`, `~.core.plugin.r8.R8CompilerComponentCodec`
+- `~.core.pref.data.SettingsDataCapture` -> `~.external.shortcut.ShortcutBackupRepository`, `~.external.shortcut.ShortcutBackupState`, `~.theme.app.ColorEntities`
+- `~.core.pref.data.SettingsDataEntries` -> `~.external.shortcut.ShortcutBackupEntry`, `~.external.shortcut.ShortcutBackupState`
+- `~.core.pref.data.SettingsDataImport` -> `~.external.shortcut.ShortcutBackupEntry`, `~.external.shortcut.ShortcutBackupRepository`, `~.external.shortcut.ShortcutBackupState`, `~.theme.app.ColorEntities`, `~.theme.app.ColorLibraryExchange`, `~.theme.app.ColorSelectBaseActivity`
+- `~.core.pref.data.ShortcutDataCodec` -> `~.external.shortcut.ShortcutBackupArchive`, `~.external.shortcut.ShortcutBackupState`
+- `~.core.pref.deploy.AndroidEditorFontInstaller` -> `~.ui.edit.editor.ace.AceEditorFont`, `~.ui.edit.editor.ace.AceEditorFontManager`, `~.ui.edit.editor.ace.AceFontCatalogRefreshSubscription`, `~.ui.edit.editor.ace.font.FontArtifact`, `~.ui.edit.editor.ace.font.FontCatalog`, `~.ui.edit.editor.ace.font.FontDownloadEvent`, `~.ui.edit.editor.ace.font.FontDownloadListener`, `~.ui.edit.editor.ace.font.FontDownloadSubscription`, `~.ui.edit.editor.ace.font.FontStore`, `~.ui.edit.editor.ace.font.InstalledFont`, `~.ui.edit.editor.ace.font.RemoteFont`
+- `~.core.pref.deploy.AndroidPluginDeployer` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexList`, `~.core.plugin.center.PluginIndexRepository`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.installer.PackageChangeObserver`
+- `~.core.pref.keys.EditorKeyboardKeys` -> `~.ui.edit.editor.ace.AceEditorFontSortField`
+- `~.core.pref.keys.EditorKeys` -> `~.ui.edit.editor.ace.AceEditorFont`, `~.ui.edit.editor.ace.AceEditorLspPreferences`
+- `~.core.pref.keys.ExplorerKeys` -> `~.core.plugin.batchrename.BatchRenameJournalStore`, `~.model.explorer.ExplorerFavoriteList`, `~.model.explorer.ExplorerRecentList`, `~.model.explorer.ExplorerShortcutClickAction`, `~.ui.explorer.ExplorerMenuCustomization`
+- `~.core.pref.keys.PluginCenterKeys` -> `~.core.plugin.center.PluginCenterFragment`, `~.core.plugin.center.PluginFilterStore`
+- `~.core.pref.plugin.PluginSettingsDiscovery` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.core.shizuku.UserService` -> `~.model.explorer.PrivilegedExplorerDirectoryService`, `~.model.explorer.PrivilegedExplorerProcess`, `~.model.explorer.PrivilegedFileBackupEngine`, `~.model.explorer.PrivilegedFileCommand`, `~.model.explorer.PrivilegedFileEngine`, `~.model.explorer.PrivilegedFileNative`, `~.model.explorer.PrivilegedFileSaveEngine`
+- `~.core.ui.preview.UiPreviewScriptRun` -> `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptDiagnosticRange`, `~.core.plugin.typescript.TypeScriptDiagnosticsException`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptOriginalSourcePosition`, `~.core.plugin.typescript.TypeScriptSourceMapBinding`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.core.ui.preview.UiPreviewService` -> `~.core.plugin.typescript.TypeScriptCompilationPerformanceReporter`, `~.core.plugin.typescript.TypeScriptCompilerPluginClient`
+- `~.engine.AndroidNodeBridgeCapabilityProvider` -> `~.ui.edit.EditActivity`
+- `~.engine.BunPluginScriptEngine` -> `~.core.plugin.center.PluginStorageAccess`
+- `~.engine.NodeBridgeFilesBridge` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.engine.NodeBridgePluginFamilyStatus` -> `~.core.plugin.center.InstalledPluginMetadataStore`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.engine.NodeBridgePluginToolsBridge` -> `~.core.plugin.center.PluginAuthorizedState`
+- `~.engine.NodeJsRuntimePluginHost` -> `~.core.plugin.center.PluginAuthorizedState`, `~.core.plugin.center.PluginCapabilityResolver`, `~.core.plugin.center.PluginStateChangeRegistry`, `~.core.plugin.center.PluginTrustManager`
+- `~.engine.NodeJsTypeScriptModuleSourceProvider` -> `~.core.plugin.typescript.TypeScriptCompilationOutput`, `~.core.plugin.typescript.TypeScriptCompilationPerformanceReporter`, `~.core.plugin.typescript.TypeScriptCompilerException`, `~.core.plugin.typescript.TypeScriptCompilerPluginClient`, `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptEmittedModule`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptGeneratedModuleMapping`, `~.core.plugin.typescript.TypeScriptPreparedSource`, `~.core.plugin.typescript.TypeScriptProjectArchive`, `~.core.plugin.typescript.TypeScriptSourceContentReader`, `~.core.plugin.typescript.TypeScriptSourceMapBinding`, `~.core.plugin.typescript.TypeScriptUtf8`
+- `~.engine.NodePluginJavaScriptEngine` -> `~.core.plugin.center.PluginStorageAccess`, `~.core.plugin.typescript.CompiledTypeScriptSource`, `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptEmittedModule`, `~.core.plugin.typescript.TypeScriptExecutableSource`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptNodeRuntimeProject`, `~.core.plugin.typescript.TypeScriptNodeRuntimeProjectBuilder`, `~.core.plugin.typescript.TypeScriptNodeStackTraceFormatter`, `~.core.plugin.typescript.TypeScriptPreparedSource`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.engine.RemoteJvmScriptEngine` -> `~.core.plugin.jvm.JvmSourceExecutionControl`, `~.core.plugin.jvm.JvmSourceExecutionSink`, `~.core.plugin.jvm.JvmSourcePublicDiagnostic`, `~.core.plugin.jvm.JvmSourcePublicDiagnosticFormatter`, `~.core.plugin.jvm.JvmSourcePublicDiagnosticPolicy`, `~.core.plugin.jvm.JvmSourcePublicObservation`, `~.core.plugin.jvm.JvmSourcePublicObservationFormatter`, `~.core.plugin.jvm.JvmSourcePublicObservationPolicy`, `~.core.plugin.jvm.JvmSourceUserExperiencePolicy`, `~.core.plugin.jvm.JvmSourceUserFacingException`, `~.core.plugin.jvm.JvmSourceUserFailure`, `~.core.plugin.jvm.RemoteJvmScriptResult`, `~.core.plugin.jvm.RemoteJvmSourceException`, `~.core.plugin.jvm.RemoteJvmSourceHost`
+- `~.engine.RhinoJavaScriptEngine` -> `~.core.plugin.typescript.CompiledTypeScriptSource`, `~.core.plugin.typescript.TypeScriptDiagnostic`, `~.core.plugin.typescript.TypeScriptExecutableSource`, `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptMaterializedRhinoProject`, `~.core.plugin.typescript.TypeScriptRhinoCommonJsRequire`, `~.core.plugin.typescript.TypeScriptSourceMapBindings`
+- `~.engine.RuntimeAgentRemote` -> `~.core.plugin.center.PluginTrustManager`
+- `~.engine.RuntimeAiBridge` -> `~.core.plugin.center.PluginTrustManager`
+- `~.engine.RuntimeBatchRenameBridge` -> `~.core.plugin.batchrename.BatchRenameExecutor`, `~.core.plugin.batchrename.BatchRenameHostServices`, `~.core.plugin.batchrename.BatchRenamePlanAnswer`, `~.core.plugin.batchrename.BatchRenamePlanRequest`, `~.core.plugin.batchrename.BatchRenamePluginHost`, `~.core.plugin.batchrename.BatchRenamePreset`, `~.core.plugin.batchrename.BatchRenamePresetImport`, `~.core.plugin.batchrename.BatchRenameRegExp`, `~.core.plugin.batchrename.BatchRenameScriptArguments`, `~.core.plugin.batchrename.BatchRenameScriptException`, `~.core.plugin.batchrename.BatchRenameScriptProgress`, `~.core.plugin.batchrename.BatchRenameScriptService`, `~.core.plugin.batchrename.BatchRenameSource`, `~.core.plugin.batchrename.BatchRenameTargetCollector`
+- `~.engine.RuntimeSystemBridge` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerSessionListener`
+- `~.engine.RuntimeWebActionActivity` -> `~.core.plugin.center.PluginTrustManager`
+- `~.engine.ScriptEngineService` -> `~.core.plugin.jvm.JvmSourceUserFacingException`, `~.core.plugin.typescript.TypeScriptRuntimeStackTraceFormatter`
+- `~.execution.RunnableScriptExecution` -> `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptExecutionPerformance`
+- `~.execution.ScriptExecuteActivity` -> `~.core.plugin.typescript.TypeScriptExecutionCompiler`, `~.core.plugin.typescript.TypeScriptExecutionPerformance`
+- `~.external.foreground.AppForegroundService` -> `~.ui.main.MainActivity`
+- `~.external.foreground.PythonLongRunningForegroundService` -> `~.ui.main.MainActivity`
+- `~.model.script.Scripts` -> `~.core.plugin.jvm.JvmSourceExplicitRunner`, `~.external.shortcut.ScriptShortcutIntentFactory`, `~.external.shortcut.ShortcutActivity`, `~.ui.autojs4.AutoJs4RuntimePluginUi`, `~.ui.edit.EditActivity`
+- `~.permission.AllFilesAccessPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.DisplayOverOtherAppsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.IgnoreBatteryOptimizationsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.LocalNetworkPermission` -> `~.ui.main.MainActivity`, `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.MediaProjectionPermission` -> `~.ui.main.drawer.CommandBasedPermissionItemHelper`, `~.ui.main.drawer.IPermissionItem`
+- `~.permission.PostNotificationsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.ShizukuPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.UsageStatsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.VivoBackgroundPopupPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.WriteSecureSettingsPermission` -> `~.ui.main.drawer.CommandBasedPermissionItemHelper`, `~.ui.main.drawer.IPermissionItem`
+- `~.permission.WriteSystemSettingsPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.permission.XiaomiBackgroundPopupPermission` -> `~.ui.main.drawer.PermissionItemHelper`
+- `~.pluginclient.DevPluginResponseHandler` -> `~.model.explorer.Explorer`, `~.model.explorer.Explorers`
+- `~.project.ProjectConfig` -> `~.apkbuilder.keystore.KeyStore`, `~.model.explorer.ExplorerPage`
+- `~.rhino.AndroidClassLoader` -> `~.core.plugin.dex.AndroidDexCompilerJarLoadCoordinator`, `~.core.plugin.dex.AndroidDexCompilerRuntime`, `~.core.plugin.dex.DexCompilerClasspathDecisionRunner`, `~.core.plugin.dex.DexCompilerExperimentalFailure`, `~.core.plugin.dex.DexCompilerExperimentalOutcome`, `~.core.plugin.dex.DexCompilerLocalD8Plan`, `~.core.plugin.dex.DexCompilerLocalReason`, `~.core.plugin.dex.DexCompilerLocalRuntimeLibraryFingerprint`, `~.core.plugin.dex.DexCompilerResolvedInputSet`, `~.core.plugin.dex.DexCompilerRetainedInput`, `~.core.plugin.dex.DexCompilerRuntimeAndroidTestInstrumentation`, `~.core.plugin.dex.DexCompilerRuntimeDecision`, `~.core.plugin.dex.DexCompilerRuntimeDiagnostics`, `~.core.plugin.dex.DexCompilerVerifiedArtifact`, `~.core.plugin.r8.R8CompilerLoadableDexZip`
+- `~.runtime.ScriptRuntime` -> `~.core.plugin.center.PluginAutoMountManager`, `~.core.plugin.r8.AndroidR8CompilerHost`, `~.core.plugin.r8.R8CompilerExplicitRuntimeRoute`, `~.core.plugin.r8.R8CompilerHostCompileSpec`, `~.core.plugin.r8.R8CompilerHostDispatchOutcome`, `~.core.plugin.r8.R8CompilerHostDispatcher`, `~.core.plugin.r8.R8CompilerLoadableDexZip`, `~.core.plugin.r8.R8RetraceExplicitRuntimeRoute`, `~.core.plugin.r8.R8RetraceHostDispatchOutcome`, `~.core.plugin.r8.R8RetraceHostDispatcher`, `~.core.plugin.r8.R8RetraceHostSpec`
+- `~.runtime.api.AppUtils` -> `~.ui.doc.DocumentationActivity`, `~.ui.floating.layoutinspector.LayoutBoundsFloatyWindow`, `~.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow`, `~.ui.log.LogActivity`, `~.ui.main.MainActivity`, `~.ui.project.BuildActivity`, `~.ui.settings.AboutActivity`, `~.ui.settings.PreferencesActivity`
+- `~.runtime.api.Plugins` -> `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginTrustManager`
+- `~.runtime.api.installer.InstallerOperation` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerSessionListener`, `~.core.plugin.installer.InstallerSessionOutcome`
+- `~.runtime.api.installer.InstallerOperationBackend` -> `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerSessionListener`
+- `~.runtime.api.installer.InstallerOperationSession` -> `~.core.plugin.installer.InstallerSessionOutcome`
+- `~.runtime.api.installer.InstallerScriptArguments` -> `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.installer.InstallerScriptOptions` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.installer.InstallerScriptValues` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.installer.InstallerService` -> `~.core.plugin.installer.InstallerBundles`, `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPeer`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerPluginHost`, `~.core.plugin.installer.InstallerSessionHandle`, `~.core.plugin.installer.InstallerSessionListener`, `~.core.plugin.installer.InstallerSessionOutcome`, `~.core.plugin.installer.InstallerSource`, `~.core.plugin.installer.InstallerSourceDeletion`
+- `~.runtime.api.installer.InstallerTaskScope` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.colors.ColorsThemeValues` -> `~.theme.app.ColorEntities`, `~.theme.app.ColorLibrariesActivity`, `~.theme.app.ColorSelectBaseActivity`, `~.theme.app.IntelligentSummaryFormatter`, `~.theme.app.ScriptThemeChanges`
+- `~.runtime.api.modules.files.BatchRename` -> `~.core.plugin.batchrename.BatchRenameExecutor`, `~.core.plugin.batchrename.BatchRenameHostServices`, `~.core.plugin.batchrename.BatchRenamePlanAnswer`, `~.core.plugin.batchrename.BatchRenamePlanRequest`, `~.core.plugin.batchrename.BatchRenamePluginHost`, `~.core.plugin.batchrename.BatchRenamePreset`, `~.core.plugin.batchrename.BatchRenamePresetImport`, `~.core.plugin.batchrename.BatchRenamePreviewItem`, `~.core.plugin.batchrename.BatchRenameRegExp`, `~.core.plugin.batchrename.BatchRenameScriptArguments`, `~.core.plugin.batchrename.BatchRenameScriptException`, `~.core.plugin.batchrename.BatchRenameScriptProgress`, `~.core.plugin.batchrename.BatchRenameScriptService`, `~.core.plugin.batchrename.BatchRenameSource`, `~.core.plugin.batchrename.BatchRenameTargetCollector`
+- `~.runtime.api.modules.files.BatchRenameJsErrors` -> `~.core.plugin.batchrename.BatchRenameScriptException`
+- `~.runtime.api.modules.global.GlobalJavaClasses` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.installer.InstallSessionNativeObject` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`, `~.core.plugin.installer.InstallerSessionListener`
+- `~.runtime.api.modules.installer.Installer` -> `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.installer.InstallerJsArguments` -> `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.installer.InstallerJsErrors` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`, `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.installer.InstallerJsResults` -> `~.core.plugin.installer.InstallerError`, `~.core.plugin.installer.InstallerErrorMapper`
+- `~.runtime.api.modules.installer.InstallerPromises` -> `~.core.plugin.installer.InstallerPluginException`
+- `~.runtime.api.modules.ocr.Ocr` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.ocr.OcrMLKit` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.ocr.OcrPaddle` -> `~.apkbuilder.ApkBuilder`
+- `~.runtime.api.modules.settings.Settings` -> `~.ui.settings.transfer.SettingsExporter`
+- `~.runtime.memory.MemoryDiagnostics` -> `~.ui.settings.memory.MemoryDiagnosticsEntry`
+- `~.service.AccessibilityServiceItemHelper` -> `~.ui.main.drawer.ServiceItemHelper`
+- `~.service.ForegroundService` -> `~.ui.main.drawer.ServiceItemHelper`
+- `~.service.NotificationService` -> `~.ui.main.drawer.ServiceItemHelper`
+- `~.theme.intelligent.IntelligentColorEngine` -> `~.theme.app.ColorSelectBaseActivity`
+- `~.theme.library.ColorLibraryDao` -> `~.theme.app.ColorEntities`
+- `~.theme.library.ColorLibraryDao_Impl` -> `~.theme.app.ColorEntities`
+- `~.theme.library.ColorLibraryRepository` -> `~.theme.app.ColorEntities`, `~.theme.app.ColorHistoryDao`, `~.theme.app.ColorHistoryDatabase`
+- `~.timing.IntentTask` -> `~.storage.database.BaseModel`
+- `~.timing.TimedTask` -> `~.storage.database.BaseModel`
+- `~.timing.TimedTaskManager` -> `~.storage.database.BaseModel`, `~.storage.database.DatabaseRecovery`, `~.storage.database.IntentTaskDatabase`, `~.storage.database.ModelChange`, `~.storage.database.TimedTaskDatabase`
+- `~.ui.accessibility.A11yRestrictedSettingsGuide` -> `~.ui.doc.DocumentationActivity`, `~.ui.main.drawer.IPermissionItem`
+- `~.ui.accessibility.A11yServiceManagerDialog` -> `~.ui.main.drawer.IPermissionItem`
+- `~.ui.common.ScriptOperations` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFileItem`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProjectPage`, `~.model.explorer.Explorers`, `~.storage.history.HistoryEntities`, `~.storage.history.HistoryPaths`, `~.storage.history.HistoryRepository`, `~.storage.history.TrashEntities`, `~.storage.history.TrashQuotaHint`, `~.storage.history.TrashRepository`, `~.ui.explorer.ExplorerRenameDialogMenu`, `~.ui.shortcut.ShortcutCreateActivity`, `~.ui.timing.TimedTaskSettingActivity`
+- `~.ui.companion.apply.CompanionApplyAndroidSteps` -> `~.core.plugin.center.InstalledPluginRepository`, `~.core.plugin.center.PluginDefaultEnabledPolicy`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexRelease`, `~.core.plugin.center.PluginNativeAlignmentPolicy`, `~.core.plugin.center.PluginPackageProblem`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.wizard.PluginInstallResult`, `~.core.plugin.center.wizard.PluginInstallSource`, `~.core.plugin.center.wizard.PluginInstallTarget`, `~.core.plugin.center.wizard.PluginInstallWizardInstaller`, `~.core.plugin.installer.PackageChangeObserver`, `~.storage.history.TrashEntities`, `~.storage.history.TrashRepository`, `~.ui.settings.transfer.DeploymentConfirmStep`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsOperations`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizard`, `~.ui.settings.transfer.SettingsWizardHost`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.settings.transfer.SettingsWizardStep`, `~.ui.wizard.permission.PermissionWizardDialog`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.apply.CompanionApplyChoices` -> `~.ui.settings.transfer.SettingsWizardState`
+- `~.ui.companion.apply.CompanionApplyFacts` -> `~.core.plugin.center.PluginIndexEntry`, `~.core.plugin.center.PluginIndexList`, `~.core.plugin.center.PluginIndexRelease`, `~.core.plugin.center.PluginIndexRepository`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.installer.InstallerJson`, `~.core.plugin.installer.InstallerPluginHost`
+- `~.ui.companion.apply.CompanionApplyFlowModel` -> `~.core.plugin.center.wizard.PluginInstallSteps`, `~.core.plugin.installer.InstallerPluginHost`, `~.ui.settings.transfer.DeploymentRun`, `~.ui.settings.transfer.SettingsCategoryChoices`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsOperations`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsPluginChoice`, `~.ui.settings.transfer.SettingsPluginSelection`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.apply.CompanionApplyScreens` -> `~.ui.settings.transfer.DeploymentRun`, `~.ui.settings.transfer.SettingsImporter`, `~.ui.settings.transfer.SettingsTransferMessages`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.wizard.permission.PermissionWizardEntry`
+- `~.ui.companion.apply.CompanionPackApplyActivity` -> `~.ui.settings.transfer.SettingsCategoryPickerStep`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsTransferMessages`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizard`, `~.ui.settings.transfer.SettingsWizardHost`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.settings.transfer.SettingsWizardStep`, `~.ui.wizard.WizardUi`, `~.ui.wizard.permission.PermissionWizardDialog`
+- `~.ui.companion.apply.CompanionPackDiscovery` -> `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.apply.CompanionPackViews` -> `~.ui.wizard.WizardUi`
+- `~.ui.companion.export.CompanionExportSources` -> `~.core.plugin.center.InstalledPluginMetadataStore`, `~.core.plugin.center.InstalledPluginRepository`, `~.core.plugin.center.PluginAbiUtils`, `~.core.plugin.center.PluginTrustManager`, `~.core.plugin.center.wizard.PluginInstallWizardCatalog`, `~.ui.wizard.permission.PermissionWizardEntry`, `~.ui.wizard.permission.PermissionWizardStates`
+- `~.ui.companion.export.CompanionPackExportState` -> `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizardState`
+- `~.ui.companion.export.CompanionPackExportWizard` -> `~.ui.settings.transfer.SettingsCategoryPickerStep`, `~.ui.settings.transfer.SettingsExportWizard`, `~.ui.settings.transfer.SettingsExporter`, `~.ui.settings.transfer.SettingsPasswords`, `~.ui.settings.transfer.SettingsTransferMessages`, `~.ui.settings.transfer.SettingsTransferOutcome`, `~.ui.settings.transfer.SettingsWizard`, `~.ui.settings.transfer.SettingsWizardHost`, `~.ui.settings.transfer.SettingsWizardState`, `~.ui.settings.transfer.SettingsWizardStep`, `~.ui.wizard.WizardUi`, `~.ui.wizard.permission.PermissionWizardEntry`
+- `~.ui.companion.export.CompanionPackExporter` -> `~.ui.settings.transfer.SettingsExporter`
+- `~.ui.error.CrashReportActivity` -> `~.ui.main.MainActivity`
+- `~.ui.filechooser.ExplorerItemViewHolder` -> `~.model.explorer.ExplorerItem`, `~.ui.explorer.ExplorerViewHelper`
+- `~.ui.filechooser.ExplorerPageViewHolder` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.ui.explorer.ExplorerViewHelper`
+- `~.ui.filechooser.FileChooseListView` -> `~.ui.explorer.ExplorerView`
+- `~.ui.filechooser.FileChooserDialogBuilder` -> `~.model.explorer.Explorer`, `~.model.explorer.ExplorerDirPage`, `~.model.explorer.ExplorerFileProvider`, `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerProvider`, `~.model.explorer.Explorers`, `~.model.explorer.PrivilegedAccessMode`, `~.ui.explorer.ExplorerView`
+- `~.ui.jvm.JvmSourcePluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginIndexSource`, `~.core.plugin.jvm.AndroidJvmSourceTransport`, `~.core.plugin.jvm.JvmSourceProviderLanguagePolicy`, `~.core.plugin.jvm.JvmSourceServiceCandidate`
+- `~.ui.python.PythonRuntimePluginUi` -> `~.core.plugin.center.PluginCenterActivity`, `~.core.plugin.center.PluginEnableStore`, `~.core.plugin.center.PluginIndexSource`
+- `~.ui.viewmodel.ExplorerItemManager` -> `~.model.explorer.ExplorerItem`, `~.model.explorer.ExplorerPage`, `~.model.explorer.ExplorerSorter`
+- `~.ui.viewmodel.KeyStoreViewModel` -> `~.apkbuilder.keystore.KeyStore`, `~.apkbuilder.keystore.KeyStoreRepository`
+- `~.ui.widget.ToolbarMenuItem` -> `~.ui.edit.theme.EditorChromePalette`
+- `~.util.ConsoleUtils` -> `~.ui.log.LogActivity`
+- `~.util.DialogUtils` -> `~.ui.explorer.ExplorerView`
+- `~.util.IntentUtils` -> `~.ui.floating.FloatyWindowManger`
+- `~.util.LauncherIconComponents` -> `~.external.shortcut.ShortcutActivity`
+- `~.util.ShortcutUtils` -> `~.external.shortcut.ShortcutBackupEntry`, `~.external.shortcut.ShortcutBackupRepository`
+- `~.util.StringUtils` -> `~.ui.edit.editor.encoding.EditorEncodingDetection`, `~.ui.edit.editor.encoding.EditorEncodingDetector`
+- `~.util.UpdateUtils` -> `~.network.UpdateChecker`, `~.network.entity.SimpleVersionInfo`, `~.network.entity.VersionInfo`, `~.network.update.AppUpdates`
+- `org.autojs.autojs6.databinding.ActivityEditBinding` -> `~.ui.edit.EditorView`
+- `org.autojs.autojs6.databinding.ActivityMainBinding` -> `~.ui.main.FloatingActionMenu`, `~.ui.main.plugin.PluginFloatingActionMenu`
+- `org.autojs.autojs6.databinding.ActivityPluginAboutBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.ActivityScriptWidgetSettingsBinding` -> `~.ui.explorer.ExplorerView`
+- `org.autojs.autojs6.databinding.ActivityTaskerEditBinding` -> `~.ui.explorer.ExplorerView`
+- `org.autojs.autojs6.databinding.ActivityTaskerScriptEditBinding` -> `~.ui.edit.EditorView`
+- `org.autojs.autojs6.databinding.CircularActionMenuBinding` -> `~.ui.floating.CircularActionMenu`
+- `org.autojs.autojs6.databinding.CircularActionViewBinding` -> `~.ui.floating.CircularActionView`
+- `org.autojs.autojs6.databinding.CodeEditorBinding` -> `~.ui.edit.editor.CodeEditText`
+- `org.autojs.autojs6.databinding.EditorViewBinding` -> `~.ui.edit.completion.CodeCompletionBar`, `~.ui.edit.debug.EditorDebugPanel`, `~.ui.edit.keyboard.FunctionsKeyboardView`
+- `org.autojs.autojs6.databinding.ExplorerDirectoryBinding` -> `~.ui.explorer.ExplorerRowLayout`
+- `org.autojs.autojs6.databinding.ExplorerFileBinding` -> `~.ui.explorer.ExplorerRowLayout`
+- `org.autojs.autojs6.databinding.ExplorerViewBinding` -> `~.ui.explorer.ExplorerPathBar`, `~.ui.explorer.ExplorerProjectToolbar`
+- `org.autojs.autojs6.databinding.FragmentExplorerBinding` -> `~.ui.explorer.ExplorerView`
+- `org.autojs.autojs6.databinding.FragmentTaskManagerBinding` -> `~.ui.main.task.TaskListRecyclerView`
+- `org.autojs.autojs6.databinding.MtActivityColorSelectBinding` -> `~.theme.app.ColorSettingRecyclerView`
+- `org.autojs.autojs6.databinding.PluginCenterRecyclerViewItemBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.PluginInstallWizardPluginItemBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.PluginUpdateAllItemBinding` -> `~.core.plugin.center.PluginIconView`
+- `org.autojs.autojs6.databinding.ViewOfflineDocsUnavailableBinding` -> `~.ui.doc.OfflineDocsUnavailableView`

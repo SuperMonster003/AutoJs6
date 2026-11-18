@@ -1,0 +1,279 @@
+"""Self-test of the inrt-slim size tools (docs/inrt-slim/ROADMAP.md P0.1 - P0.3).
+
+    py -3.12 -I tools/size/test_inrt_tools.py
+
+Covers inrt_reach_report.py (graph on a synthetic jdeps output, and end to end with javac + jdeps when a JDK is found),
+inrt_manifest_audit.py (audit, conditional declarations, --compare) and the resources.arsc locale parser of
+inrt_size_baseline.py (a synthetic table with a default and a French configuration).
+
+zh-CN: inrt-slim 体积工具的自测. 覆盖可达性报告 (合成的 jdeps 输出, 以及找到 JDK 时用 javac + jdeps 端到端), 清单审计
+(审计, 条件声明, --compare) 与 inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表).
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import inrt_manifest_audit as audit  # noqa: E402
+import inrt_reach_report as reach  # noqa: E402
+import inrt_size_baseline as baseline  # noqa: E402
+
+P = "org.autojs.autojs."
+
+
+def quiet(function, *args):
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        status = function(*args)
+    return status, out.getvalue()
+
+
+class ReachReportTest(unittest.TestCase):
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.classes = self.root / "classes"
+        # Kept code, a listed UI package with an inner class, a listed logic package and a ViewBinding class.
+        # zh-CN: 保留代码, 带内部类的名单内界面包, 名单内逻辑包与一个 ViewBinding 类.
+        for name, size in (("runtime/Kept", 100), ("ui/main/Screen", 40), ("ui/main/Screen$Inner", 10),
+                           ("ui/main/Lonely", 7), ("core/plugin/center/Store", 30)):
+            path = self.classes / ("org/autojs/autojs/%s.class" % name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\0" * size)
+        binding = self.classes / "org/autojs/autojs6/databinding/ScreenBinding.class"
+        binding.parent.mkdir(parents=True, exist_ok=True)
+        binding.write_bytes(b"\0" * 5)
+        self.deps = self.root / "deps.txt"
+        self.deps.write_text("\n".join([
+            "classes -> classes",
+            "   %sruntime.Kept -> %score.plugin.center.Store  classes" % (P, P),
+            "   %score.plugin.center.Store -> %sui.main.Screen$Inner  classes" % (P, P),
+            "   %sui.main.Screen -> %sruntime.Kept  classes" % (P, P),
+            "   org.autojs.autojs6.databinding.ScreenBinding -> %sui.main.Screen  classes" % P,
+        ]) + "\n", encoding="utf-8")
+        self.list = self.root / "list.txt"
+        self.list.write_text("[ui]\nui.main\n[logic]  # comment\ncore.plugin.center\n[later] optional\nruntime\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def model(self, groups=None):
+        size = reach.class_sizes([self.classes])
+        return reach.Model(size, reach.parse_edges(self.deps.read_text(encoding="utf-8")), reach.load_packages(self.list, groups))
+
+    def test_packages_and_optional_groups(self):
+        self.assertEqual(reach.load_packages(self.list), [("ui.main", "ui"), ("core.plugin.center", "logic")])
+        self.assertEqual(len(reach.load_packages(self.list, ["all"])), 3)
+        with self.assertRaises(SystemExit):
+            reach.load_packages(self.list, ["missing"])
+
+    def test_reachability_and_move_cost(self):
+        model = self.model()
+        self.assertEqual(model.size[P + "ui.main.Screen"], 50)
+        result = model.reachability()
+        self.assertEqual((result["listedClasses"], result["directClasses"], result["reachableClasses"]), (3, 1, 2))
+        self.assertEqual(result["unreachableBytes"], 7)
+        cost = model.move_cost()
+        self.assertEqual((cost["ui.main"]["kept"], cost["ui.main"]["binding"], cost["ui.main"]["listed"]), (0, 1, 1))
+        self.assertEqual(cost["core.plugin.center"]["kept"], 1)
+
+    def test_cut_and_gate(self):
+        cut = self.model().cut_summary(["ui.main"])
+        self.assertEqual((cut["referrers"], cut["bindingReferrers"], cut["listedReferrers"]), (2, 1, 1))
+        ui_only = self.root / "ui-only.txt"
+        ui_only.write_text("ui.main\n", encoding="utf-8")
+        common = ["--classes", str(self.classes), "--deps", str(self.deps), "--packages", str(self.list)]
+        self.assertEqual(quiet(reach.main, common + ["--assert-no-refs", str(ui_only)])[0], 1)
+        # Every group (the optional one included): only the ViewBinding class refers in, which --allow-databinding ignores.
+        # zh-CN: 全部分组 (含 optional): 只有 ViewBinding 类从外部引用, --allow-databinding 时忽略.
+        gate = ["--assert-no-refs", str(self.list), "--assert-groups", "all"]
+        self.assertEqual(quiet(reach.main, common + gate)[0], 1)
+        status, out = quiet(reach.main, common + gate + ["--allow-databinding"])
+        self.assertEqual(status, 0, out)
+        status, out = quiet(reach.main, common + ["--assert-no-refs", str(self.list), "--allow-databinding"])
+        self.assertEqual(status, 1, out)  # runtime.Kept -> core.plugin.center.Store
+
+    def test_report_files(self):
+        markdown, report = self.root / "r.md", self.root / "r.json"
+        status, _ = quiet(reach.main, ["--classes", str(self.classes), "--deps", str(self.deps), "--packages", str(self.list),
+                                       "--markdown", str(markdown), "--json", str(report)])
+        self.assertEqual(status, 0)
+        self.assertIn("`~.core.plugin.center.Store` -> `~.ui.main.Screen`", markdown.read_text(encoding="utf-8"))
+
+
+class ReachEndToEndTest(unittest.TestCase):
+    """Real javac + jdeps on a few classes; skipped without a JDK. zh-CN: 真实的 javac + jdeps; 没有 JDK 时跳过."""
+
+    def test_javac_and_jdeps(self):
+        jdeps = reach.find_jdeps(None)
+        javac = str(Path(jdeps).with_name(Path(jdeps).name.replace("jdeps", "javac"))) if jdeps else None
+        if not jdeps or not javac or not Path(javac).is_file():
+            self.skipTest("no JDK (set JAVA_HOME)")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sources = {
+                "org/autojs/autojs/runtime/Kept.java": "package org.autojs.autojs.runtime; public class Kept { "
+                                                       "public Object open() { return new org.autojs.autojs.ui.main.Screen(); } }",
+                "org/autojs/autojs/ui/main/Screen.java": "package org.autojs.autojs.ui.main; public class Screen { "
+                                                         "class Inner {} Object kept = new org.autojs.autojs.runtime.Kept(); }",
+            }
+            for name, text in sources.items():
+                path = root / "src" / name
+                path.parent.mkdir(parents=True)
+                path.write_text(text, encoding="utf-8")
+            out = root / "classes"
+            subprocess.run([javac, "-d", str(out), *[str(root / "src" / n) for n in sources]], check=True, capture_output=True)
+            listed = root / "list.txt"
+            listed.write_text("[ui]\nui.main\n", encoding="utf-8")
+            args = ["--classes", str(out), "--jdeps", jdeps, "--packages", str(listed)]
+            status, text = quiet(reach.main, args + ["--assert-no-refs", str(listed)])
+            self.assertEqual(status, 1, text)
+            self.assertIn("~.runtime.Kept -> ~.ui.main.Screen", text)
+            listed.write_text("[ui]\nui.main\nruntime\n", encoding="utf-8")
+            self.assertEqual(quiet(reach.main, args + ["--assert-no-refs", str(listed)])[0], 0)
+
+
+MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.autojs.autojs6.inrt">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="x">
+    <activity android:name="org.autojs.autojs.inrt.SplashActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/></intent-filter>
+    </activity>
+    <service android:name="org.autojs.autojs.core.accessibility.AccessibilityServiceUsher" android:exported="true">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+    </service>
+    <receiver android:name="org.autojs.autojs.external.widget.ScriptWidget" android:exported="false">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+    </receiver>
+    <activity android:name=".ui.Unknown"/>
+    <receiver android:name="org.autojs.autojs.timing.TaskReceiver">
+      <intent-filter><action android:name="org.autojs.autojs.action.task"/><action android:name="x.NEW"/></intent-filter>
+    </receiver>
+  </application>
+</manifest>"""
+
+ALLOWLIST = """[keep]
+activity org.autojs.autojs.inrt.SplashActivity actions=android.intent.action.MAIN
+receiver org.autojs.autojs.timing.TaskReceiver actions=org.autojs.autojs.action.task
+activity org.autojs.autojs.inrt.LogActivity
+[conditional]
+service org.autojs.autojs.core.accessibility.AccessibilityServiceUsher actions=android.accessibilityservice.AccessibilityService if=accessibility
+service org.autojs.autojs.core.notification.NotificationListenerService if=notification-listener
+[extra: labels]
+receiver org.autojs.autojs.external.widget.ScriptWidget ref=A1
+activity org.autojs.autojs.external.tile.Gone ref=A3
+"""
+
+
+class ManifestAuditTest(unittest.TestCase):
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.allowlist = self.root / "allow.txt"
+        self.allowlist.write_text(ALLOWLIST, encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_audit(self):
+        report = audit.audit(ET.fromstring(MANIFEST), audit.load_allowlist(self.allowlist))
+        names = {row["name"]: row for row in report["extras"]}
+        self.assertEqual(set(names), {"org.autojs.autojs.external.widget.ScriptWidget", "org.autojs.autojs6.inrt.ui.Unknown"})
+        self.assertEqual(names["org.autojs.autojs.external.widget.ScriptWidget"]["ref"], "A1")
+        self.assertEqual(names["org.autojs.autojs6.inrt.ui.Unknown"]["exported"], "implicit-false")
+        self.assertEqual([r["unexpectedActions"] for r in report["unexpectedActions"]], [["x.NEW"]])
+        self.assertEqual(report["goneLabels"], ["~.external.tile.Gone"])
+        self.assertEqual(report["missingAllowed"], ["~.inrt.LogActivity"])
+        self.assertEqual(len(report["failures"]), 2)
+
+    def test_conditional_expectations(self):
+        root = ET.fromstring(MANIFEST)
+        allow = audit.load_allowlist(self.allowlist)
+        failures = audit.audit(root, allow, expect_absent=["accessibility"], expect_present=["notification-listener"])["failures"]
+        self.assertTrue(any("AccessibilityServiceUsher" in f and "expected absent" in f for f in failures))
+        self.assertTrue(any("NotificationListenerService" in f and "expected present" in f for f in failures))
+
+    def test_main_status_and_compare(self):
+        before, after = self.root / "before.xml", self.root / "after.xml"
+        before.write_text(MANIFEST, encoding="utf-8")
+        after.write_text(MANIFEST.replace(' android:exported="false">', ' android:exported="true">', 1), encoding="utf-8")
+        self.assertEqual(quiet(audit.main, [str(before), "--allowlist", str(self.allowlist)])[0], 1)
+        clean = self.root / "clean.xml"
+        clean.write_text(MANIFEST.replace('<activity android:name=".ui.Unknown"/>', "")
+                         .replace('<action android:name="x.NEW"/>', ""), encoding="utf-8")
+        self.assertEqual(quiet(audit.main, [str(clean), "--allowlist", str(self.allowlist)])[0], 1)  # the A1 label still fails
+        self.assertEqual(quiet(audit.main, [str(before), "--compare", str(before)])[0], 0)
+        status, out = quiet(audit.main, [str(after), "--compare", str(before)])
+        self.assertEqual(status, 1, out)
+        diff = audit.compare(ET.fromstring(after.read_text(encoding="utf-8")), ET.fromstring(MANIFEST))
+        self.assertEqual(list(diff["changedComponents"]), ["receiver org.autojs.autojs.external.widget.ScriptWidget"])
+        reordered = MANIFEST.replace('<action android:name="org.autojs.autojs.action.task"/><action android:name="x.NEW"/>',
+                                     '<action android:name="x.NEW"/><action android:name="org.autojs.autojs.action.task"/>')
+        self.assertTrue(audit.compare(ET.fromstring(reordered), ET.fromstring(MANIFEST))["equal"])
+
+
+def string_pool(strings):
+    data, offsets = b"", []
+    for text in strings:
+        encoded = text.encode("utf-8")
+        offsets.append(len(data))
+        data += bytes([len(text), len(encoded)]) + encoded + b"\0"
+    while len(data) % 4:
+        data += b"\0"
+    start = 28 + 4 * len(strings)
+    return struct.pack("<HHIIIIII", 0x0001, 28, start + len(data), len(strings), 0, 0x100, start, 0) \
+        + struct.pack("<%dI" % len(strings), *offsets) + data
+
+
+def type_chunk(language, values):
+    config = bytearray(64)
+    struct.pack_into("<I", config, 0, 64)
+    config[8:10] = language
+    offsets, entries = [], b""
+    for value in values:
+        if value is None:
+            offsets.append(0xFFFFFFFF)
+            continue
+        offsets.append(len(entries))
+        entries += struct.pack("<HHI", 8, 0, 0) + struct.pack("<HBBI", 8, 0, 0x03, value)
+    start = 84 + 4 * len(values)
+    return struct.pack("<HHIBBHII", 0x0201, 84, start + len(entries), 1, 0, 0, len(values), start) + bytes(config) \
+        + struct.pack("<%dI" % len(values), *offsets) + entries
+
+
+class ArscLocaleTest(unittest.TestCase):
+
+    def test_synthetic_table(self):
+        pool = string_pool(["Hello", "Bonjour", "shared"])
+        chunks = type_chunk(b"\0\0", [0, 2, None]) + type_chunk(b"fr", [1, 2, None])
+        package = struct.pack("<HHII", 0x0200, 288, 288 + len(chunks), 0x7F) + b"\0" * 276 + chunks
+        table = struct.pack("<HHII", 0x0002, 12, 12 + len(pool) + len(package), 1) + pool + package
+        result = baseline.arsc_locales(table)
+        default, french = result["locales"][baseline.DEFAULT_LOCALE], result["locales"]["fr"]
+        self.assertEqual((default["typeChunkBytes"], default["exclusiveStringBytes"], default["entries"]), (128, 12, 2))
+        self.assertEqual((french["typeChunkBytes"], french["exclusiveStringBytes"], french["removableBytes"]), (128, 14, 142))
+        self.assertTrue(french["host"])
+        self.assertEqual(result["sharedStringBytes"], 13)
+        self.assertEqual(result["summary"]["hostLocaleRemovableBytes"], 142)
+
+    def test_packed_language(self):
+        self.assertEqual(baseline._unpack_code(bytes([0xAD, 0x05]), ord("a")), "fil")
+        self.assertEqual(baseline._unpack_code(b"zh", ord("a")), "zh")
+        self.assertEqual(baseline._unpack_code(b"\0\0", ord("0")), "")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

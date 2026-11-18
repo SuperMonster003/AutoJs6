@@ -1,0 +1,194 @@
+"ui";
+
+// Packaged app smoke of docs/inrt-slim/ROADMAP.md P0.4, driven by tools/inrt-slim/smoke/smoke_check.py.
+// Every item is written to <external files>/inrt-slim-smoke-result.json as soon as it is known; `done` ends the run.
+// The driver grants the overlay, notification and accessibility access before the launch and checks the activity
+// that app.startActivity('console') opens.
+// zh-CN: docs/inrt-slim/ROADMAP.md P0.4 的打包应用冒烟, 由 tools/inrt-slim/smoke/smoke_check.py 驱动. 每一项一有结果就写入
+// <外部文件目录>/inrt-slim-smoke-result.json, `done` 表示结束. 驱动脚本在启动前授予悬浮窗, 通知与无障碍权限,
+// 并核对 app.startActivity('console') 打开的活动.
+
+var MARKER = 'inrt-slim-smoke-marker';
+var NOTICE = 'inrt-slim-smoke-notice-' + Date.now();
+var resultFile = new java.io.File(context.getExternalFilesDir(null), 'inrt-slim-smoke-result.json');
+var timedFile = new java.io.File(context.getExternalFilesDir(null), 'inrt-slim-smoke-timed.json');
+var result = {
+    sdk: android.os.Build.VERSION.SDK_INT,
+    packageName: String(context.getPackageName()),
+    started: Date.now(),
+    items: {},
+    done: false,
+};
+
+function save() {
+    var writer = new java.io.OutputStreamWriter(new java.io.FileOutputStream(resultFile), 'UTF-8');
+    try {
+        writer.write(JSON.stringify(result));
+    } finally {
+        writer.close();
+    }
+}
+
+function record(name, ok, detail) {
+    result.items[name] = { ok: !!ok, detail: String(detail === undefined ? '' : detail).slice(0, 300) };
+    save();
+}
+
+function attempt(name, body) {
+    try {
+        body();
+    } catch (e) {
+        record(name, false, 'throws ' + e);
+    }
+}
+
+function waitUntil(test, timeout) {
+    var deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+        if (test()) {
+            return true;
+        }
+        sleep(250);
+    }
+    return test();
+}
+
+timedFile.delete();
+save();
+
+ui.layout(
+    <vertical padding="16">
+        <text id="marker" text="inrt-slim-smoke-marker" textSize="18sp"/>
+        <img id="icon" src="@drawable/ic_android_black_48dp" w="48" h="48"/>
+        <webview id="web" w="*" h="160"/>
+    </vertical>
+);
+
+// Layout from XML and a drawable referenced by name (the package of the resource table is the packaged app's).
+// zh-CN: XML 布局与按名字引用的 drawable (资源表的包名是打包应用自己的).
+attempt('uiDrawable', function () {
+    var id = context.getResources().getIdentifier('ic_android_black_48dp', 'drawable', context.getPackageName());
+    var drawable = ui.icon.getDrawable();
+    record('uiDrawable', id !== 0 && drawable != null && String(ui.marker.getText()) === MARKER,
+        'id 0x' + java.lang.Integer.toHexString(id) + ', drawable ' + (drawable != null));
+});
+
+// A JavaAdapter subclass of android.webkit.WebViewClient (class generated and dexed at runtime).
+// zh-CN: 继承 android.webkit.WebViewClient 的 JavaAdapter (运行时生成类并转换为 dex).
+var pageFinished = null;
+attempt('webViewClient', function () {
+    var client = new JavaAdapter(android.webkit.WebViewClient, {
+        onPageFinished: function (view, url) {
+            pageFinished = String(url);
+        },
+    });
+    result.webViewClientClass = String(client.getClass().getName());
+    ui.web.setWebViewClient(client);
+    ui.web.loadData('<html><body>' + MARKER + '</body></html>', 'text/html', 'utf-8');
+});
+
+threads.start(function () {
+    // A disposable timed task running timed.js of the project about 20 s later.
+    // zh-CN: 约 20 秒后运行项目内 timed.js 的一次性定时任务.
+    attempt('timedTask', function () {
+        var task = tasks.addDisposableTask({ path: files.path('./timed.js'), date: Date.now() + 20000 });
+        result.timedTaskId = String(task && task.id);
+        save();
+    });
+
+    // JavaAdapter over an abstract class. zh-CN: 抽象类的 JavaAdapter.
+    attempt('javaAdapterAbstract', function () {
+        var ran = false;
+        var task = new JavaAdapter(java.util.TimerTask, {
+            run: function () {
+                ran = true;
+            },
+        });
+        task.run();
+        record('javaAdapterAbstract', ran, String(task.getClass().getName()));
+    });
+
+    // runtime.loadJar of a jar inside the project (converted to dex at runtime).
+    // zh-CN: runtime.loadJar 加载项目内的 jar (运行时转换为 dex).
+    attempt('loadJar', function () {
+        // At the project root: MIUI refuses `adb push` into nested directories below Android/data.
+        // zh-CN: 放在项目根目录: MIUI 拒绝 `adb push` 到 Android/data 下的多级目录.
+        var jar = files.path('./inrt-slim-smoke.jar');
+        runtime.loadJar(jar);
+        var value = String(new Packages.org.autojs.inrtslim.SmokeJar().echo('ok'));
+        record('loadJar', value === 'smoke-jar:ok', value);
+    });
+
+    attempt('webViewClient', function () {
+        var finished = waitUntil(function () {
+            return pageFinished !== null;
+        }, 15000);
+        record('webViewClient', finished, result.webViewClientClass + ', onPageFinished ' + pageFinished);
+    });
+
+    // Accessibility selector on the marker of this layout. zh-CN: 用无障碍选择器找到本布局的标记文本.
+    attempt('accessibilitySelector', function () {
+        var since = Date.now();
+        var running = waitUntil(function () {
+            return auto.service != null;
+        }, 30000);
+        if (!running) {
+            record('accessibilitySelector', false, 'accessibility service not running after 30 s');
+            return;
+        }
+        var found = text(MARKER).findOne(8000);
+        record('accessibilitySelector', found != null, (found ? 'found ' + found.className() : 'not found')
+            + ', service after ' + (Date.now() - since) + ' ms');
+    });
+
+    // Floating window. zh-CN: 悬浮窗.
+    attempt('floaty', function () {
+        if (!floaty.checkPermission()) {
+            record('floaty', false, 'no overlay permission');
+            return;
+        }
+        var window = floaty.rawWindow(<frame><text id="label" text="inrt-slim-smoke-floaty"/></frame>);
+        sleep(800);
+        var shown = String(window.label.getText()) === 'inrt-slim-smoke-floaty' && window.getWidth() > 0;
+        var size = window.getWidth() + 'x' + window.getHeight();
+        window.close();
+        record('floaty', shown, 'window ' + size);
+    });
+
+    // Notification listener: the app posts a notice and reads it back. zh-CN: 通知监听: 应用发出通知并读回.
+    attempt('notificationListener', function () {
+        var seen = null;
+        events.observeNotification();
+        events.onNotification(function (notification) {
+            var content = String(notification.getText());
+            if (content.indexOf(NOTICE) >= 0) {
+                seen = String(notification.getPackageName());
+            }
+        });
+        sleep(500);
+        notice('inrt-slim smoke', NOTICE);
+        var received = waitUntil(function () {
+            return seen !== null;
+        }, 15000);
+        record('notificationListener', received, received ? 'from ' + seen : 'not received');
+    });
+
+    attempt('timedTask', function () {
+        if (!result.timedTaskId) {
+            return;
+        }
+        var ran = waitUntil(function () {
+            return timedFile.exists();
+        }, 45000);
+        record('timedTask', ran, ran ? files.read(timedFile.getAbsolutePath()) : 'timed.js did not run (task ' + result.timedTaskId + ')');
+    });
+
+    // Last: it leaves this activity. The driver checks the activity on top. zh-CN: 最后一项, 会离开本页面; 由驱动脚本核对顶层活动.
+    attempt('startActivityConsole', function () {
+        app.startActivity('console');
+        record('startActivityConsole', true, 'returned');
+    });
+    result.done = true;
+    result.finished = Date.now();
+    save();
+});

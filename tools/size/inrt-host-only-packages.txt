@@ -1,0 +1,56 @@
+# Host-only package list of the inrt template (docs/inrt-slim/ROADMAP.md P0.2), read by tools/size/inrt_reach_report.py.
+# One package per line, relative to org.autojs.autojs (a class belongs to the longest listed package it starts with);
+# `[group]` starts a group (`[group] optional` leaves it out unless --groups names it or is `all`), text after `#` is a
+# comment. Without --groups the report takes the groups not marked optional, which is the candidate set of research-03
+# (35 packages); a stage that moves a group passes --groups.
+#
+# zh-CN: inrt 模板的宿主专用包名单 (docs/inrt-slim/ROADMAP.md P0.2), 由 tools/size/inrt_reach_report.py 读取.
+# 每行一个包, 相对 org.autojs.autojs (类归入它所匹配的最长的包); `[组名]` 开始一个分组 (`[组名] optional` 只在 --groups
+# 点名或为 `all` 时计入), `#` 之后为注释. 不带 --groups 时报告取未标 optional 的分组, 即 research-03 的 35 个候选包;
+# 移走某一组的阶段用 --groups 指定.
+
+[host-ui]  # research-06: the host UI cluster, moved as a whole (D8, roadmap P4). zh-CN: 宿主界面簇, 整簇移走 (D8, P4)
+ui.edit
+ui.main
+ui.explorer
+ui.settings
+ui.project
+ui.storage
+ui.wizard
+ui.shortcut
+ui.doc
+ui.keystore
+ui.timing
+ui.qrcode
+ui.autojs4
+ui.splash
+ui.floating
+ui.log
+external.tasker
+external.tile
+external.widget
+external.open
+external.shortcut
+theme.app
+core.plugin.settings
+
+[host-logic]  # research-03 / 06: host logic outside the cluster, assessed block by block in step two (P6). zh-CN: 簇外的宿主逻辑, 第二步逐块评估 (P6)
+core.plugin.center
+core.plugin.explorer
+core.plugin.typescript
+core.plugin.dex
+core.plugin.jvm
+core.plugin.r8
+model.explorer
+storage
+apkbuilder
+network
+
+[script-backend]  # research-03 item 9: backends of the script APIs installer and files, not host-only; kept to reproduce the research-03 figures. zh-CN: 脚本 API 的后端, 不算宿主专用; 保留以复现 research-03 的口径
+core.plugin.installer
+core.plugin.batchrename
+
+[review-new] optional  # Packages added after research-03 / 06 (2026-11-14), not classified yet; left out unless --groups names them or `all`. zh-CN: research-03 / 06 之后新增的包, 尚未归类; 只有 --groups 点名或用 all 时计入
+ui.companion
+core.companion
+core.debug

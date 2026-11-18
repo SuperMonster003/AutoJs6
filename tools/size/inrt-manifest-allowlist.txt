@@ -1,0 +1,168 @@
+# Manifest allowlist of the inrt template (docs/inrt-slim/ROADMAP.md P0.3), read by tools/size/inrt_manifest_audit.py.
+# Line: `<kind> <fully qualified name> [actions=a,b] [if=<tag>] [ref=<label>]`; `[section]` starts a section, text after `#`
+# is a comment. kind is activity, activity-alias, service, receiver or provider; actions lists the intent-filter actions the
+# component may declare (none when omitted); if=<tag> marks a conditional declaration (a build option, D7).
+# Sections whose name starts with `extra` only label the known surplus components (research-04 A / B): they are reported
+# and fail the audit until they leave the template; remove the line in the same change that removes the declaration.
+# Every other section allows its components. A new component of main or of a library fails the audit until it gets a line.
+#
+# zh-CN: inrt 模板的清单允许名单 (docs/inrt-slim/ROADMAP.md P0.3), 由 tools/size/inrt_manifest_audit.py 读取.
+# 每行 `<类型> <完整类名> [actions=a,b] [if=<标记>] [ref=<标注>]`; `[段名]` 开始一段, `#` 之后为注释. actions 是组件可以
+# 声明的 intent-filter action (省略即不允许任何 action); if=<标记> 表示条件声明 (打包选项, D7). 段名以 `extra` 开头的段
+# 只给已知的多余组件 (research-04 A / B) 加标注: 它们照样列出并判失败, 直到离开模板; 移走声明的同一个改动里删掉对应行.
+# 其余各段的组件都允许. main 或依赖库新增的组件在加入本名单之前审计不通过.
+
+[keep: script backends (research-04 C)]
+activity org.autojs.autojs.execution.ScriptExecuteActivity
+activity org.autojs.autojs.core.permission.PermissionRequestActivity
+activity org.autojs.autojs.core.activity.StartForResultActivity
+service org.autojs.autojs.ui.enhancedfloaty.FloatyService
+service org.autojs.autojs.external.foreground.AppForegroundService
+service org.autojs.autojs.core.media.ScriptMusicService
+service org.autojs.autojs.core.image.capture.ScreenCapturerForegroundService
+service org.autojs.autojs.engine.NodeAudioRecordingService
+service org.autojs.autojs.engine.NodeBridgeEngineDispatchService
+service org.autojs.autojs.engine.NodeBridgeRhinoExecutionService
+service org.autojs.autojs.engine.NodeBridgeUiDispatchService
+service org.autojs.autojs.engine.RuntimeWebMediaService
+activity org.autojs.autojs.engine.NodeBridgeUiActivity
+activity org.autojs.autojs.engine.NodeDialogActivity
+activity org.autojs.autojs.engine.RuntimeComposeActivity
+activity org.autojs.autojs.engine.RuntimeInteropActivity
+activity org.autojs.autojs.engine.RuntimeWebActionActivity
+provider org.autojs.autojs.deviceid.DeviceIdProvider
+receiver org.autojs.autojs.timing.TaskReceiver actions=org.autojs.autojs.action.task
+receiver org.autojs.autojs.timing.TimedTaskAlarmReceiver
+receiver org.autojs.autojs.timing.BootCompletedReceiver actions=android.intent.action.BOOT_COMPLETED,android.intent.action.LOCKED_BOOT_COMPLETED
+receiver org.autojs.autojs.external.receiver.StaticBroadcastReceiver actions=android.intent.action.ACTION_BATTERY_CHANGED,android.intent.action.ACTION_POWER_CONNECTED,android.intent.action.ACTION_POWER_DISCONNECTED,android.intent.action.ACTION_SHUTDOWN,android.intent.action.BOOT_COMPLETED,android.intent.action.DATE_CHANGED,android.intent.action.DREAMING_STARTED,android.intent.action.DREAMING_STOPPED,android.intent.action.HEADSET_PLUG,android.intent.action.INPUT_METHOD_CHANGED,android.intent.action.LOCALE_CHANGED,android.intent.action.MEDIA_BUTTON,android.intent.action.MEDIA_CHECKING,android.intent.action.MEDIA_MOUNTED,android.intent.action.PACKAGE_ADDED,android.intent.action.PACKAGE_CHANGED,android.intent.action.PACKAGE_DATA_CLEARED,android.intent.action.PACKAGE_FIRST_LAUNCH,android.intent.action.PACKAGE_REMOVED,android.intent.action.PACKAGE_RESTARTED,android.intent.action.PROVIDER_CHANGED,android.intent.action.QUICKBOOT_POWERON,android.intent.action.TIMEZONE_CHANGED,android.intent.action.TIME_SET,android.intent.action.UID_REMOVED,android.intent.action.USER_PRESENT,android.intent.action.USER_UNLOCKED,android.intent.action.WALLPAPER_CHANGED,android.net.conn.CONNECTIVITY_CHANGE
+
+[keep: packaged app entries (research-04 C)]
+activity org.autojs.autojs.inrt.SplashActivity actions=android.intent.action.MAIN
+activity org.autojs.autojs.inrt.LogActivity
+activity org.autojs.autojs.inrt.SettingsActivity
+receiver org.autojs.autojs.inrt.InrtBootCompletedReceiver actions=android.intent.action.BOOT_COMPLETED,android.intent.action.LOCKED_BOOT_COMPLETED,android.intent.action.USER_UNLOCKED
+receiver org.autojs.autojs.inrt.InrtPackageReplacedReceiver actions=android.intent.action.MY_PACKAGE_REPLACED
+
+[conditional: services the build page can leave out (D7, roadmap P1.5)]
+service org.autojs.autojs.core.accessibility.AccessibilityServiceUsher actions=android.accessibilityservice.AccessibilityService if=accessibility
+service org.autojs.autojs.core.notification.NotificationListenerService actions=android.service.notification.NotificationListenerService if=notification-listener
+
+[review: research-04 D, classified in roadmap P1.3]
+receiver org.autojs.autojs.core.plugin.mail.MailTriggerReceiver actions=org.autojs.autojs6.action.MAIL_TRIGGER
+receiver org.autojs.autojs.core.plugin.alarm.AlarmTriggerReceiver actions=org.autojs.autojs6.action.ALARM_TRIGGER
+receiver org.autojs.autojs.core.plugin.speech.SpeechResidentRunReceiver actions=org.autojs.autojs6.action.SPEECH_RESIDENT_RUN
+service org.autojs.autojs.external.ScriptExecutionIntentService
+activity org.autojs.autojs.ui.error.CrashReportActivity
+activity org.autojs.autojs.ui.error.ErrorDialogActivity
+activity org.autojs.autojs.ui.error.HangReportActivity
+activity org.autojs.autojs.ui.error.ProcessExitHistoryActivity
+receiver org.autojs.autojs.tool.hang.HangRelaunchReceiver
+
+[library: components merged from dependencies]
+service androidx.appcompat.app.AppLocalesMetadataHolderService
+provider androidx.core.content.FileProvider
+provider androidx.startup.InitializationProvider
+receiver androidx.profileinstaller.ProfileInstallReceiver actions=androidx.profileinstaller.action.BENCHMARK_OPERATION,androidx.profileinstaller.action.INSTALL_PROFILE,androidx.profileinstaller.action.SAVE_PROFILE,androidx.profileinstaller.action.SKIP_FILE
+service androidx.room.MultiInstanceInvalidationService
+receiver androidx.work.impl.background.systemalarm.RescheduleReceiver actions=android.intent.action.BOOT_COMPLETED
+service androidx.work.impl.background.systemjob.SystemJobService
+receiver androidx.work.impl.diagnostics.DiagnosticsReceiver actions=androidx.work.diagnostics.REQUEST_DIAGNOSTICS
+service androidx.work.impl.foreground.SystemForegroundService
+receiver androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver
+receiver com.evernote.android.job.JobBootReceiver actions=android.intent.action.BOOT_COMPLETED,android.intent.action.MY_PACKAGE_REPLACED,android.intent.action.QUICKBOOT_POWERON,com.htc.intent.action.QUICKBOOT_POWERON
+service com.evernote.android.job.JobRescheduleService
+receiver com.evernote.android.job.v14.PlatformAlarmReceiver actions=com.evernote.android.job.v14.RUN_JOB,net.vrallev.android.job.v14.RUN_JOB
+service com.evernote.android.job.v14.PlatformAlarmService
+service com.evernote.android.job.v14.PlatformAlarmServiceExact
+service com.evernote.android.job.v21.PlatformJobService
+service org.eclipse.paho.android.service.MqttService
+provider rikka.shizuku.ShizukuProvider
+
+[review: library components that look host-only (found by P0.3, not in research-04)]
+activity com.journeyapps.barcodescanner.CaptureActivity  # zxing-android-embedded, the scanner of ui.qrcode. zh-CN: 宿主 ui.qrcode 的扫码页
+provider com.twofortyfouram.spackle.internal.DefaultProcessNameContentProvider  # Locale / Tasker plugin library (A2). zh-CN: Tasker 插件库
+
+[extra: research-04 A, entries users see in system UI]
+receiver org.autojs.autojs.external.widget.ScriptWidget actions=android.appwidget.action.APPWIDGET_UPDATE ref=A1
+activity org.autojs.autojs.external.widget.ScriptWidgetSettingsActivity ref=A1
+activity-alias org.autojs.autojs.external.tasker.PluginActivity ref=A2
+activity org.autojs.autojs.external.tasker.TaskPrefEditActivity ref=A2
+activity org.autojs.autojs.external.tasker.TaskerScriptEditActivity ref=A2
+receiver org.autojs.autojs.external.tasker.FireSettingReceiver ref=A2
+activity org.autojs.autojs.external.open.EditIntentActivity ref=A3
+activity org.autojs.autojs.external.open.RunIntentActivity ref=A3
+activity org.autojs.autojs.external.open.ImportIntentActivity ref=A3
+service org.autojs.autojs.external.tile.LayoutBoundsTile ref=A3
+service org.autojs.autojs.external.tile.LayoutHierarchyTile ref=A3
+# New after research-04 (e9fc4b923, 2026-11-15): exported VIEW for content / file zip and octet-stream, so every packaged
+# app is offered to open such files. zh-CN: research-04 之后新增: 打开 zip / octet-stream 文件时每个打包应用都出现在打开方式里.
+activity org.autojs.autojs.ui.companion.apply.CompanionPackOpenActivity ref=A5
+
+[extra: research-04 B, host-only declarations]
+activity org.autojs.autojs.ui.splash.SplashActivity ref=B-launch
+activity-alias org.autojs.autojs.launcher.AdaptiveIconAlias ref=B-launch
+activity-alias org.autojs.autojs.launcher.TransparentBackgroundIconAlias ref=B-launch
+activity org.autojs.autojs.ui.main.MainActivity ref=B-launch
+activity org.autojs.autojs.external.open.RunProjectIntentActivity ref=B-open
+activity org.autojs.autojs.external.open.ImportProjectIntentActivity ref=B-open
+activity org.autojs.autojs.external.open.CreateScriptActivity ref=B-open
+activity org.autojs.autojs.external.shortcut.ShortcutActivity ref=B-shortcut
+receiver org.autojs.autojs.external.shortcut.ShortcutPinnedReceiver ref=B-shortcut
+service org.autojs.autojs.external.foreground.PythonLongRunningForegroundService ref=B-python
+service org.autojs.autojs.core.ui.preview.UiPreviewService ref=B-plugin
+receiver org.autojs.autojs.core.plugin.agent.ThreeStoveAgentAttachRequestReceiver ref=B-plugin
+provider org.autojs.autojs.core.plugin.settings.OfficialPluginSettingsProvider ref=B-plugin
+provider org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputProvider ref=B-plugin
+activity org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputProxyActivity ref=B-plugin
+provider org.autojs.autojs.model.explorer.PrivilegedEditProvider ref=B-plugin
+provider org.autojs.autojs.model.explorer.PrivilegedViewProvider ref=B-plugin
+activity org.autojs.autojs.ui.main.scripts.DisplayManifestActivity ref=B-ui
+activity org.autojs.autojs.ui.main.scripts.DisplayMediaInfoActivity ref=B-ui
+activity org.autojs.autojs.ui.main.scripts.DisplayExifInfoActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.AboutActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.PreferencesActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.CodeEditorSettingsActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.TrashAndVersionHistorySettingsActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.ExplorerMenuCustomizationActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.DeveloperOptionsActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.codegen.CodeGenModelsActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsActivity ref=B-ui
+activity org.autojs.autojs.ui.settings.transfer.SettingsTransferActivity ref=B-ui
+activity org.autojs.autojs.ui.edit.EditActivity ref=B-ui
+activity org.autojs.autojs.ui.edit.keyboard.SymbolsSettingsActivity ref=B-ui
+activity org.autojs.autojs.ui.autojs4.AutoJs4ComparisonActivity ref=B-ui
+activity org.autojs.autojs.ui.project.BuildActivity ref=B-ui
+activity org.autojs.autojs.ui.project.ProjectConfigActivity ref=B-ui
+activity org.autojs.autojs.ui.keystore.ManageKeyStoreActivity ref=B-ui
+activity org.autojs.autojs.ui.storage.TrashActivity ref=B-ui
+activity org.autojs.autojs.ui.storage.BatchRenameHistoryActivity ref=B-ui
+activity org.autojs.autojs.ui.storage.VersionHistoryActivity ref=B-ui
+activity org.autojs.autojs.ui.storage.RevisionListActivity ref=B-ui
+activity org.autojs.autojs.ui.storage.DiffActivity ref=B-ui
+activity org.autojs.autojs.ui.log.LogActivity ref=B-ui
+activity org.autojs.autojs.ui.doc.DocumentationActivity ref=B-ui
+activity org.autojs.autojs.ui.qrcode.QrCodeScanActivity ref=B-ui
+activity org.autojs.autojs.ui.shortcut.AppsIconSelectActivity ref=B-ui
+activity org.autojs.autojs.ui.shortcut.ShortcutBackupActivity ref=B-ui
+activity org.autojs.autojs.ui.shortcut.ShortcutCreateActivity ref=B-ui
+activity org.autojs.autojs.ui.timing.TimedTaskSettingActivity ref=B-ui
+activity org.autojs.autojs.theme.app.ColorItemsActivity ref=B-ui
+activity org.autojs.autojs.theme.app.ColorLibrariesActivity ref=B-ui
+activity org.autojs.autojs.theme.app.ColorSearchHelpActivity ref=B-ui
+activity org.autojs.autojs.theme.app.ColorSelectActivity ref=B-ui
+activity org.autojs.autojs.theme.app.IntelligentLibrariesActivity ref=B-ui
+activity org.autojs.autojs.theme.app.IntelligentLibraryActivity ref=B-ui
+activity org.autojs.autojs.theme.app.IntelligentLibraryEditorActivity ref=B-ui
+activity org.autojs.autojs.theme.app.UserColorLibraryActivity ref=B-ui
+activity org.autojs.autojs.theme.app.VirtualColorLibraryActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginCenterActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginCenterSettingsActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginInstructionActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginStorageAccessActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginVariantPriorityActivity ref=B-ui
+# New after research-04 (plugin-center P17 and companion, 2026-11-15 - 18). zh-CN: research-04 之后新增 (plugin-center P17 与 companion).
+activity org.autojs.autojs.core.plugin.center.PluginAboutActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginSettingsActivity ref=B-ui
+activity org.autojs.autojs.core.plugin.center.PluginSettingsBridgeActivity ref=B-plugin
+activity org.autojs.autojs.ui.companion.apply.CompanionPackApplyActivity ref=B-ui

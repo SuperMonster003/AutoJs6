@@ -1,0 +1,372 @@
+"""Packaged app smoke of the inrt template (docs/inrt-slim/ROADMAP.md P0.4).
+
+Chain: host `:app:generateRuntimeKit` -> template plugin built with that Runtime Kit -> install host, host test APK and
+template plugin -> the host builds the sample project through the remote build (InrtSlimSmokeProducerDeviceTest, the real
+APK Builder template plugin) -> install and run the packaged app -> judge by the receipt file the app writes into its
+external files directory (not by logcat). One PASS / FAIL line per item with key values only.
+
+Variants (directories next to this script, `project.json` plus files):
+- `smoke` (project/): XML layout with a drawable referenced by name, WebView with a JavaAdapter WebViewClient, JavaAdapter
+  over an abstract class, runtime.loadJar of a jar in the project (built here from jar-src/ with javac), a disposable timed
+  task, a floating window, accessibility selector, notification listener, app.startActivity('console');
+- `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric.
+`--set VARIANT.KEY=JSON` overrides a project.json field of a variant (for example the build options of P1.5 / P2.6 / P3.3).
+
+Before launching the smoke app the script grants what a user would grant by hand: overlay (`appops`), notifications on
+API 33+ (`pm grant`), the accessibility service and the notification listener (secure settings; the original values are
+saved in --work and put back after the run, also by `restore`). The device must be unlocked. A package whose accessibility
+service was uninstalled while bound may not bind again until a reboot (G8441 API 28); use `--set smoke.packageName="..."`.
+
+Usage:
+  py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
+      [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
+      [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--keep-app]
+  py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
+
+The originals of the host, test and template packages are pulled once into --work (tools/issue594/device_common.py) and
+installed back by `restore`, which also puts the secure settings back and uninstalls the packaged apps. The packaged APKs
+and a summary JSON per variant stay in --work (`<serial>-<variant>.apk` / `.json`) for tools/size/inrt_size_baseline.py.
+
+zh-CN:
+
+inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿主 `:app:generateRuntimeKit` -> 用该 Runtime Kit 构建的模板插件
+-> 安装宿主, 宿主测试包与模板插件 -> 宿主经远程构建打包样例项目 (InrtSlimSmokeProducerDeviceTest, 真实的模板插件) -> 安装并运行
+打包应用 -> 按应用写入其外部文件目录的回执文件判定 (不依赖 logcat). 每项输出一行 PASS / FAIL 与关键数值.
+变体: `smoke` (project/, 覆盖 roadmap P0.4 列出的场景) 与 `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标);
+`--set 变体.键=JSON` 覆盖某个变体 project.json 的字段 (例如 P1.5 / P2.6 / P3.3 的打包选项).
+启动冒烟应用前, 脚本授予用户本会手动授予的权限: 悬浮窗 (`appops`), API 33 起的通知 (`pm grant`), 无障碍服务与通知监听
+(secure 设置; 原值存于 --work, 运行后与 `restore` 时写回). 设备须处于解锁状态. 无障碍服务仍绑定时被卸载的包, 在重启前可能
+无法再绑定 (G8441 API 28), 此时用 `--set smoke.packageName="..."` 换包名.
+宿主, 测试包与模板插件的原包只备份一次到 --work (tools/issue594/device_common.py), 由 `restore` 装回; `restore` 同时写回 secure
+设置并卸载打包应用. 打包产物与每个变体的摘要 JSON 留在 --work (`<序列号>-<变体>.apk` / `.json`), 供 tools/size/inrt_size_baseline.py 使用.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent.parent / "issue594"))
+
+from device_common import HOST_FILES, TEMPLATE, adb, backup, enable_template, install, installed, instrument, restore  # noqa: E402
+
+PRODUCER = "org.autojs.autojs.apkbuilder.template.InrtSlimSmokeProducerDeviceTest#producesPackagedApp"
+REMOTE_SOURCE = f"{HOST_FILES}/inrt-slim-smoke-src"
+REMOTE_OUTPUT = f"{HOST_FILES}/inrt-slim"
+RESULT = "inrt-slim-smoke-result.json"
+VARIANTS = {"smoke": HERE / "project", "minimal": HERE / "minimal"}
+EXPECTED = {
+    "smoke": ["uiDrawable", "webViewClient", "javaAdapterAbstract", "loadJar", "accessibilitySelector", "floaty",
+              "notificationListener", "timedTask", "startActivityConsole"],
+    "minimal": ["launch"],
+}
+A11Y_SERVICE = "org.autojs.autojs.core.accessibility.AccessibilityServiceUsher"
+LISTENER_SERVICE = "org.autojs.autojs.core.notification.NotificationListenerService"
+SETTINGS = (("secure", "enabled_accessibility_services"), ("secure", "accessibility_enabled"),
+            ("secure", "enabled_notification_listeners"))
+RESULT_TIMEOUT = 150
+
+
+def sh(serial, command):
+    return adb(serial, "shell", command).stdout.strip()
+
+
+def check(failures, ok, label, detail):
+    print(f"{'PASS' if ok else 'FAIL'} {label}: {detail}")
+    if not ok:
+        failures.append(label)
+
+
+def first_lines(out, count=4):
+    stack = out.split("stack=", 1)[-1].strip().splitlines()[:count] if "stack=" in out else out.strip().splitlines()[-count:]
+    return " | ".join(line.strip() for line in stack)[:600]
+
+
+def build_jar(target):
+    """Compiles jar-src/ with the JDK of $JAVA_HOME (or PATH) into [target]."""
+    javac = None
+    home = os.environ.get("JAVA_HOME")
+    for name in ("javac.exe", "javac"):
+        if home and (Path(home) / "bin" / name).is_file():
+            javac = str(Path(home) / "bin" / name)
+            break
+    javac = javac or shutil.which("javac")
+    if not javac:
+        sys.exit("javac not found; set JAVA_HOME")
+    sources = sorted((HERE / "jar-src").rglob("*.java"))
+    with tempfile.TemporaryDirectory() as temp:
+        out = subprocess.run([javac, "--release", "8", "-Xlint:-options", "-d", temp, *map(str, sources)],
+                             capture_output=True, text=True)
+        if out.returncode != 0:
+            sys.exit("javac: " + (out.stdout + out.stderr).strip()[-400:])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(Path(temp).rglob("*.class")):
+                archive.write(path, path.relative_to(temp).as_posix())
+
+
+def stage(variant, work, overrides):
+    """Copies the variant project into [work], applies the overrides and returns the directory."""
+    target = work / "stage" / variant
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(VARIANTS[variant], target)
+    if variant == "smoke":
+        build_jar(target / "inrt-slim-smoke.jar")
+    config = json.loads((target / "project.json").read_text(encoding="utf-8"))
+    config.update(overrides.get(variant, {}))
+    (target / "project.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    return target, config
+
+
+def produce(serial, work, variant, local, abi):
+    """Pushes the project, builds it on the device with the producer and pulls the APK and its summary."""
+    name = f"inrt-slim-{variant}"
+    remote = f"{REMOTE_SOURCE}/{variant}"
+    sh(serial, f"rm -rf {REMOTE_SOURCE} {REMOTE_OUTPUT}/{name}.apk {REMOTE_OUTPUT}/{name}.json")
+    # Directories first, then one push per file: a directory push below Android/data fails on MIUI (secure_mkdirs).
+    # zh-CN: 先建目录, 再逐个文件推送: MIUI 上整目录推送到 Android/data 下会失败 (secure_mkdirs).
+    files = sorted(p for p in local.rglob("*") if p.is_file())
+    folders = sorted({remote + ("/" + p.parent.relative_to(local).as_posix() if p.parent != local else "") for p in files})
+    sh(serial, "mkdir -p " + " ".join(folders))
+    for path in files:
+        out = adb(serial, "push", str(path), f"{remote}/{path.relative_to(local).as_posix()}")
+        if out.returncode != 0:
+            sys.exit(f"push {path.name}: {(out.stdout + out.stderr).strip()[-300:]}")
+    extras = ["-e", "autojs.inrtSlim.produce", "true", "-e", "autojs.inrtSlim.source", remote, "-e", "autojs.inrtSlim.name", name]
+    if abi:
+        extras += ["-e", "autojs.inrtSlim.abi", abi]
+    started = time.monotonic()
+    results, out = instrument(serial, PRODUCER, *extras)
+    if not results and "Process crashed" in out:
+        # A cold start right after the host is installed can die before the test runs (G8441, 2026-11-18: killed for
+        # "timeout publishing content providers"); one retry.
+        # zh-CN: 宿主刚安装后的冷启动可能在测试开始前被结束 (G8441, 2026-11-18: "timeout publishing content providers"); 重试一次.
+        print(f"note: {variant} producer: the host process died before the test ran, retrying once")
+        time.sleep(5)
+        started = time.monotonic()
+        results, out = instrument(serial, PRODUCER, *extras)
+    elapsed = time.monotonic() - started
+    summary_path = work / f"{serial}-{variant}.json"
+    apk_path = work / f"{serial}-{variant}.apk"
+    pulled = adb(serial, "pull", f"{REMOTE_OUTPUT}/{name}.json", str(summary_path))
+    summary = json.loads(summary_path.read_text(encoding="utf-8")) if pulled.returncode == 0 else {}
+    ok = list(results.values()) == ["pass"] and summary.get("success") is True
+    if ok:
+        adb(serial, "pull", f"{REMOTE_OUTPUT}/{name}.apk", str(apk_path), check=True)
+    sh(serial, f"rm -rf {REMOTE_SOURCE} {REMOTE_OUTPUT}/{name}.apk {REMOTE_OUTPUT}/{name}.json")
+    detail = (f"status {summary.get('status')}, {summary.get('bytes')} bytes, {summary.get('packageName')}, "
+              f"abis {summary.get('abis')}, built in {elapsed:.0f} s")
+    if not ok:
+        hint = " (status 100: the host does not trust the template signature)" if "but was:<100>" in out else ""
+        detail += f"; {results or 'no result'}; {summary.get('errors') or ''} {first_lines(out)}{hint}"
+    return ok, detail[:900], summary, apk_path
+
+
+def save_settings(serial, work):
+    record = work / f"{serial}-settings.json"
+    if not record.exists():
+        record.write_text(json.dumps({f"{ns}/{key}": sh(serial, f"settings get {ns} {key}") for ns, key in SETTINGS}, indent=2),
+                          encoding="utf-8")
+    return json.loads(record.read_text(encoding="utf-8"))
+
+
+def restore_settings(serial, work):
+    record = work / f"{serial}-settings.json"
+    if not record.exists():
+        return []
+    saved = json.loads(record.read_text(encoding="utf-8"))
+    for item, value in saved.items():
+        ns, key = item.split("/", 1)
+        sh(serial, f"settings delete {ns} {key}" if value in ("null", "") else f"settings put {ns} {key} {value}")
+    changed = [item for item, value in saved.items() if sh(serial, f"settings get {item.replace('/', ' ', 1)}") != value]
+    if not changed:
+        record.unlink()
+    return changed
+
+
+def grant(serial, package, sdk, saved):
+    """Grants overlay, notifications, accessibility and notification listener access to [package]."""
+    notes = []
+    sh(serial, f"appops set {package} SYSTEM_ALERT_WINDOW allow")
+    if sdk >= 33:
+        sh(serial, f"pm grant {package} android.permission.POST_NOTIFICATIONS")
+    a11y = f"{package}/{A11Y_SERVICE}"
+    services = [s for s in saved["secure/enabled_accessibility_services"].split(":") if s and s != "null"]
+    sh(serial, f"settings put secure enabled_accessibility_services {':'.join(services + [a11y])}")
+    sh(serial, "settings put secure accessibility_enabled 1")
+    listener = f"{package}/{LISTENER_SERVICE}"
+    sh(serial, f"cmd notification allow_listener {listener}")
+    if listener not in sh(serial, "settings get secure enabled_notification_listeners"):
+        listeners = [s for s in saved["secure/enabled_notification_listeners"].split(":") if s and s != "null"]
+        sh(serial, f"settings put secure enabled_notification_listeners {':'.join(listeners + [listener])}")
+        notes.append("listener via settings")
+    time.sleep(2)
+    if a11y not in sh(serial, "settings get secure enabled_accessibility_services"):
+        notes.append("accessibility setting reverted by the system")
+    return notes
+
+
+def resumed_activity(serial):
+    text = adb(serial, "shell", "dumpsys", "activity", "activities").stdout
+    for pattern in (r"topResumedActivity=ActivityRecord\{\S+ \S+ ([^\s}]+)", r"mResumedActivity: ActivityRecord\{\S+ \S+ ([^\s}]+)",
+                    r"ResumedActivity: ActivityRecord\{\S+ \S+ ([^\s}]+)"):
+        match = re.search(pattern, text)
+        if match:
+            return match.group(1)
+    return ""
+
+
+def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep):
+    package = summary["packageName"]
+    result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
+    if installed(serial, package):
+        adb(serial, "uninstall", package)
+    install(serial, apk)
+    notes = grant(serial, package, sdk, save_settings(serial, work)) if variant == "smoke" else []
+    adb(serial, "logcat", "-b", "crash", "-c")
+    sh(serial, "input keyevent KEYCODE_WAKEUP")
+    started = time.monotonic()
+    adb(serial, "shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+    result = {}
+    deadline = time.monotonic() + RESULT_TIMEOUT
+    while time.monotonic() < deadline:
+        text = sh(serial, f"cat {result_path}")
+        if text.startswith("{"):
+            try:
+                result = json.loads(text)
+            except ValueError:
+                pass
+        if result.get("done"):
+            break
+        time.sleep(1)
+    elapsed = time.monotonic() - started
+    top = ""
+    if variant == "smoke" and result.get("done"):
+        for _ in range(16):
+            top = resumed_activity(serial)
+            if top.startswith(package + "/") and re.search(console_pattern, top):
+                break
+            time.sleep(0.5)
+    crashed = f"Process: {package}" in adb(serial, "logcat", "-b", "crash", "-d").stdout
+    print(f"info app {variant}: API {result.get('sdk', '?')}, receipt {'done' if result.get('done') else 'incomplete'} "
+          f"in {elapsed:.0f} s, crash buffer {'has ' + package if crashed else 'clean'}{', ' + ', '.join(notes) if notes else ''}")
+    items = result.get("items", {})
+    for name in EXPECTED[variant]:
+        item = items.get(name)
+        check(failures, bool(item and item.get("ok")), f"{variant} {name}", item.get("detail", "") if item else "missing")
+    if variant == "smoke" and not (items.get("accessibilitySelector") or {}).get("ok"):
+        bound = re.findall(r"Service\[label=([^,]+)", adb(serial, "shell", "dumpsys", "accessibility").stdout)
+        print(f"info accessibility: setting {sh(serial, 'settings get secure enabled_accessibility_services')[:200]}; bound {bound}")
+    if variant == "smoke":
+        activity = top.split("/", 1)[-1] if top.startswith(package + "/") else top
+        ok = top.startswith(package + "/") and re.search(console_pattern, top) is not None
+        check(failures, ok, "smoke console activity", f"{activity or 'none'} (expected /{console_pattern}/ in {package})")
+    (work / f"{serial}-{variant}-receipt.json").write_text(json.dumps(dict(result, topActivity=top), indent=2), encoding="utf-8")
+    if variant == "smoke":
+        # Settings first, so that the services are unbound before the app stops: uninstalling while the accessibility
+        # service is bound left that component unbindable until a reboot (G8441 API 28, 2026-11-18).
+        # zh-CN: 先写回设置, 让服务在应用停止前解绑: 无障碍服务仍绑定时卸载, 该组件在重启前都无法再绑定 (G8441 API 28, 2026-11-18).
+        changed = restore_settings(serial, work)
+        if changed:
+            print(f"note: settings not restored yet: {', '.join(changed)} (run restore)")
+        time.sleep(3)
+    adb(serial, "shell", "am", "force-stop", package)
+    if not keep:
+        adb(serial, "uninstall", package)
+
+
+def install_template(serial, apk):
+    out = adb(serial, "install", "-r", "-t", "-d", str(apk))
+    if "Success" in out.stdout:
+        return
+    if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" not in out.stdout + out.stderr or not installed(serial, TEMPLATE):
+        sys.exit(f"install {Path(apk).name}: {(out.stdout + out.stderr).strip()[-300:]}")
+    adb(serial, "uninstall", TEMPLATE)
+    print("note: the template plugin had another signature, uninstalled before the install")
+    install(serial, apk, "-d")
+
+
+def parse_overrides(items):
+    overrides = {}
+    for item in items:
+        target, _, value = item.partition("=")
+        variant, _, key = target.partition(".")
+        if variant not in VARIANTS or not key or not value:
+            sys.exit(f"--set expects VARIANT.KEY=JSON with VARIANT in {sorted(VARIANTS)}: {item}")
+        overrides.setdefault(variant, {})[key] = json.loads(value)
+    return overrides
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("command", nargs="?", choices=["run", "restore"], default="run")
+    parser.add_argument("-s", "--serial", required=True)
+    parser.add_argument("--work", required=True)
+    parser.add_argument("--host-apk")
+    parser.add_argument("--test-apk")
+    parser.add_argument("--template-apk")
+    parser.add_argument("--variants", default="smoke,minimal")
+    parser.add_argument("--abi", help="packaged ABI (default: the abis of project.json, arm64-v8a)")
+    parser.add_argument("--set", action="append", default=[], metavar="VARIANT.KEY=JSON")
+    parser.add_argument("--console-activity", default=r"(^|[./])LogActivity$",
+                        help="regex the activity opened by app.startActivity('console') must match")
+    parser.add_argument("--keep-app", action="store_true")
+    args = parser.parse_args()
+
+    serial = args.serial
+    work = Path(args.work).resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    if args.command == "restore":
+        for variant in VARIANTS:
+            config = json.loads((VARIANTS[variant] / "project.json").read_text(encoding="utf-8"))
+            if installed(serial, config["packageName"]):
+                adb(serial, "uninstall", config["packageName"])
+        changed = restore_settings(serial, work)
+        failures = restore(serial, work)
+        sh(serial, f"rm -rf {REMOTE_SOURCE} {REMOTE_OUTPUT}")
+        print("settings: " + ("restored" if not changed else "NOT restored: " + ", ".join(changed)))
+        sys.exit(1 if failures or changed else 0)
+
+    variants = [v.strip() for v in args.variants.split(",") if v.strip()]
+    unknown = [v for v in variants if v not in VARIANTS]
+    if unknown:
+        parser.error(f"unknown variants {unknown}; known: {sorted(VARIANTS)}")
+    overrides = parse_overrides(args.set)
+    model = sh(serial, "getprop ro.product.model")
+    sdk = int(sh(serial, "getprop ro.build.version.sdk") or 0)
+    print(f"device: {model} API {sdk} ({serial})")
+    saved = backup(serial, work)
+    print("backup: " + ", ".join(f"{p.rsplit('.', 1)[-1]} {e['md5'][:8] if e else '-'}" for p, e in saved.items()))
+    for apk in (args.host_apk, args.test_apk):
+        if apk:
+            install(serial, apk, "-d")
+    if args.template_apk:
+        install_template(serial, args.template_apk)
+    enable_template(serial, work)
+
+    failures = []
+    for variant in variants:
+        local, _ = stage(variant, work, overrides)
+        ok, detail, summary, apk = produce(serial, work, variant, local, args.abi)
+        check(failures, ok, f"{variant} build", detail)
+        if ok:
+            run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app)
+    shutil.rmtree(work / "stage", ignore_errors=True)
+    print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
+          + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))
+    print(f"note: originals are not restored; run: py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s {serial} --work {work}")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()
