@@ -50,7 +50,9 @@ network
 core.plugin.installer
 core.plugin.batchrename
 
-[review-new] optional  # Packages added after research-03 / 06 (2026-11-14), not classified yet; left out unless --groups names them or `all`. zh-CN: research-03 / 06 之后新增的包, 尚未归类; 只有 --groups 点名或用 all 时计入
+[host-ui-candidate] optional  # D15 (Q9, 2026-11-18): added after research-03 / 06, a candidate of the host UI cluster for P4.1 (the declaration of its exported CompanionPackOpenActivity moves in P1.1, the rest in P1.3). zh-CN: research-03 / 06 之后新增, P4.1 的界面簇候选 (声明在 P1.1 / P1.3 移走)
 ui.companion
+
+[host-logic-new] optional  # D15 (Q9, 2026-11-18): added after research-03 / 06, assessed in P6.8; core.debug has 27 referrers outside the list and may be the backend of remote debugging in packaged apps, confirm that first. zh-CN: research-03 / 06 之后新增, P6.8 逐块评估; core.debug 先确认是否为打包应用远程调试的后端
 core.companion
 core.debug
