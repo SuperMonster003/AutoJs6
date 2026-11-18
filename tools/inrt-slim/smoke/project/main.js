@@ -119,6 +119,34 @@ threads.start(function () {
         record('loadJar', value === 'smoke-jar:ok', value);
     });
 
+    // runtime.loadAar of an AAR inside the project (packaging converts its classes.jar to DEX, P2.5).
+    // zh-CN: runtime.loadAar 加载项目内的 AAR (打包时把其中的 classes.jar 转换为 DEX, P2.5).
+    attempt('loadAar', function () {
+        runtime.loadAar(files.path('./inrt-slim-smoke.aar'));
+        var value = String(new Packages.org.autojs.inrtslim.SmokeAar().echo('ok'));
+        record('loadAar', value === 'smoke-aar:ok', value);
+    });
+
+    // runtime.loadJar of a jar of class files that only appears at runtime: loaded where the app has D8 ("Runtime DEX
+    // compilation"), refused with the error that names the file where it has not (docs/inrt-slim/ROADMAP.md P2.2).
+    // zh-CN: runtime.loadJar 加载运行时才出现的含 class 文件的 jar: 应用带 D8 ("运行时 DEX 编译") 时加载成功, 不带时以给出该文件的错误拒绝.
+    attempt('loadJarRuntime', function () {
+        var d8 = Packages.org.autojs.autojs.rhino.ClassFileDexer.isD8Available();
+        var jar = new java.io.File(context.getCacheDir(), 'inrt-slim-smoke-runtime.jar');
+        files.copy(files.path('./inrt-slim-smoke-runtime.bin'), jar.getAbsolutePath());
+        try {
+            runtime.loadJar(jar.getAbsolutePath());
+        } catch (e) {
+            var cause = e.javaException && e.javaException.getCause();
+            var refused = cause instanceof Packages.org.autojs.autojs.rhino.RuntimeDexCompilationUnavailableException
+                && String(cause.getMessage()).indexOf(String(jar.getAbsolutePath())) >= 0;
+            record('loadJarRuntime', !d8 && refused, 'D8 ' + (d8 ? 'present' : 'absent') + ', refused: ' + (cause ? cause.getMessage() : e));
+            return;
+        }
+        var loaded = String(new Packages.org.autojs.inrtslim.SmokeRuntimeJar().echo('ok'));
+        record('loadJarRuntime', d8 && loaded === 'smoke-runtime-jar:ok', 'D8 ' + (d8 ? 'present' : 'absent') + ', loaded: ' + loaded);
+    });
+
     attempt('webViewClient', function () {
         var finished = waitUntil(function () {
             return pageFinished !== null;

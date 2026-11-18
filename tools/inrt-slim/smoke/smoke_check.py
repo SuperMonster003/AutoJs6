@@ -7,7 +7,9 @@ external files directory (not by logcat). One PASS / FAIL line per item with key
 
 Variants (directories next to this script, `project.json` plus files):
 - `smoke` (project/): XML layout with a drawable referenced by name, WebView with a JavaAdapter WebViewClient, JavaAdapter
-  over an abstract class, runtime.loadJar of a jar in the project (built here from jar-src/ with javac), a disposable timed
+  over an abstract class, runtime.loadJar of a jar in the project and runtime.loadAar of an AAR in the project (both built
+  here from jar-src/ with javac; packaging converts them to DEX, P2.5), runtime.loadJar of a jar of class files written at
+  runtime (loaded where the app has D8, refused with the error that names it where not, P2.2), a disposable timed
   task, a floating window, accessibility selector, notification listener, app.startActivity('console');
 - `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric.
 `--set VARIANT.KEY=JSON` overrides a project.json field of a variant (for example the build options of P1.5 / P2.6 / P3.3).
@@ -65,8 +67,8 @@ REMOTE_OUTPUT = f"{HOST_FILES}/inrt-slim"
 RESULT = "inrt-slim-smoke-result.json"
 VARIANTS = {"smoke": HERE / "project", "minimal": HERE / "minimal"}
 EXPECTED = {
-    "smoke": ["uiDrawable", "webViewClient", "javaAdapterAbstract", "loadJar", "accessibilitySelector", "floaty",
-              "notificationListener", "timedTask", "startActivityConsole"],
+    "smoke": ["uiDrawable", "webViewClient", "javaAdapterAbstract", "loadJar", "loadAar", "loadJarRuntime",
+              "accessibilitySelector", "floaty", "notificationListener", "timedTask", "startActivityConsole"],
     "minimal": ["launch"],
 }
 A11Y_SERVICE = "org.autojs.autojs.core.accessibility.AccessibilityServiceUsher"
@@ -91,8 +93,10 @@ def first_lines(out, count=4):
     return " | ".join(line.strip() for line in stack)[:600]
 
 
-def build_jar(target):
-    """Compiles jar-src/ with the JDK of $JAVA_HOME (or PATH) into [target]."""
+def build_jars(project):
+    """Compiles jar-src/ with the JDK of $JAVA_HOME (or PATH) into three files of [project]: inrt-slim-smoke.jar (SmokeJar),
+    inrt-slim-smoke.aar (SmokeAar in its classes.jar) and inrt-slim-smoke-runtime.bin (a jar of SmokeRuntimeJar that the
+    app copies to a .jar at runtime; the extension keeps packaging from converting it)."""
     javac = None
     home = os.environ.get("JAVA_HOME")
     for name in ("javac.exe", "javac"):
@@ -108,10 +112,20 @@ def build_jar(target):
                              capture_output=True, text=True)
         if out.returncode != 0:
             sys.exit("javac: " + (out.stdout + out.stderr).strip()[-400:])
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-            for path in sorted(Path(temp).rglob("*.class")):
-                archive.write(path, path.relative_to(temp).as_posix())
+        project.mkdir(parents=True, exist_ok=True)
+        classes = {path.stem: path for path in Path(temp).rglob("*.class")}
+
+        def class_jar(target, name):
+            with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.write(classes[name], classes[name].relative_to(temp).as_posix())
+
+        class_jar(project / "inrt-slim-smoke.jar", "SmokeJar")
+        class_jar(project / "inrt-slim-smoke-runtime.bin", "SmokeRuntimeJar")
+        class_jar(Path(temp) / "classes.jar", "SmokeAar")
+        with zipfile.ZipFile(project / "inrt-slim-smoke.aar", "w", zipfile.ZIP_DEFLATED) as aar:
+            aar.writestr("AndroidManifest.xml", '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
+                                                'package="org.autojs.inrtslim" />\n')
+            aar.write(Path(temp) / "classes.jar", "classes.jar")
 
 
 def stage(variant, work, overrides):
@@ -121,7 +135,7 @@ def stage(variant, work, overrides):
         shutil.rmtree(target)
     shutil.copytree(VARIANTS[variant], target)
     if variant == "smoke":
-        build_jar(target / "inrt-slim-smoke.jar")
+        build_jars(target)
     config = json.loads((target / "project.json").read_text(encoding="utf-8"))
     config.update(overrides.get(variant, {}))
     (target / "project.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")

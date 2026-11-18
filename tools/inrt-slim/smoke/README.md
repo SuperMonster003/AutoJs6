@@ -4,9 +4,9 @@
 
 ## 目录
 
-- `project/`: 冒烟样例 (`smoke` 变体). `main.js` 覆盖 XML 布局与按名字引用 drawable, JavaAdapter 继承 WebViewClient 与抽象类, `runtime.loadJar` (项目内 jar), 一次性定时任务 (`timed.js`), 悬浮窗, 无障碍选择器, 通知监听, `app.startActivity('console')`.
+- `project/`: 冒烟样例 (`smoke` 变体). `main.js` 覆盖 XML 布局与按名字引用 drawable, JavaAdapter 继承 WebViewClient 与抽象类, `runtime.loadJar` (项目内 jar) 与 `runtime.loadAar` (项目内 AAR; 两者打包时转换为 DEX, P2.5), `runtime.loadJar` 加载运行时写出的含 class 文件的 jar (`loadJarRuntime`: 应用带 D8 时加载, 不带时以给出该文件的错误拒绝, P2.2), 一次性定时任务 (`timed.js`), 悬浮窗, 无障碍选择器, 通知监听, `app.startActivity('console')`.
 - `minimal/`: 最小样例 (`minimal` 变体): 一个脚本, 无附加库, 默认选项; 其 arm64 产物字节是 roadmap S6 的样例指标.
-- `jar-src/`: `runtime.loadJar` 用的 jar 源码, 运行时用 `$JAVA_HOME` 的 javac 编成 `inrt-slim-smoke.jar` 放进项目根目录.
+- `jar-src/`: 上述加载用例的类, 运行时用 `$JAVA_HOME` 的 javac 编译后放进项目根目录: `inrt-slim-smoke.jar` (SmokeJar), `inrt-slim-smoke.aar` (classes.jar 内为 SmokeAar), `inrt-slim-smoke-runtime.bin` (SmokeRuntimeJar 的 jar, 扩展名不是 .jar, 打包时不转换, 应用运行时复制为 .jar 再加载).
 - 生产者: `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/InrtSlimSmokeProducerDeviceTest.kt` (宿主测试包内, 按 `source` 目录原样读取 project.json 与文件, 经远程构建交给模板插件).
 
 ## 准备构建 (建议在隔离克隆里, 不占共享工作区)

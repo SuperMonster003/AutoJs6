@@ -34,6 +34,7 @@ import org.autojs.autojs.apkbuilder.keystore.AESUtils
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.project.ProjectConfig
 import org.autojs.autojs.project.RuntimeRequiredPermissions
+import org.autojs.autojs.rhino.ClassFileDexer
 import org.autojs.autojs.script.EncryptedScriptFileHeader
 import org.autojs.autojs.script.JavaScriptSource
 import org.autojs.autojs.script.ScriptFileEncoding
@@ -294,15 +295,21 @@ object RemoteApkBuildRequestPreparer {
             }
             typeScriptStagingEncryption = TypeScriptStagingEncryption.forPlan(typeScriptPlan)
             notifyProgress(progressListener, "Archiving project files", source.path)
-            val archivedSource = writeProjectArchive(
-                archiveFile,
-                source,
-                projectConfig,
-                remoteConfig,
-                typeScriptPlan,
-                typeScriptStagingEncryption,
-                cancelSignal,
-            )
+            val projectDexDir = File(cacheDir, "project-dex-${System.nanoTime()}")
+            val archivedSource = try {
+                writeProjectArchive(
+                    archiveFile,
+                    source,
+                    projectConfig,
+                    remoteConfig,
+                    typeScriptPlan,
+                    typeScriptStagingEncryption,
+                    cancelSignal,
+                    projectJarDexer(appContext, projectDexDir),
+                )
+            } finally {
+                PFiles.deleteRecursively(projectDexDir)
+            }
             typeScriptPlan?.close()
             typeScriptPlan = null
             ensureNotCancelled(cancelSignal)
@@ -657,6 +664,7 @@ object RemoteApkBuildRequestPreparer {
         typeScriptPlan: TypeScriptApkBuildPlan?,
         typeScriptStagingEncryption: TypeScriptStagingEncryption?,
         cancelSignal: AtomicBoolean?,
+        projectJarDexer: ProjectJarDexer?,
     ): ArchivedProjectSource {
         val useDirectorySource = source.isDirectory || typeScriptPlan?.forceDirectorySource == true
         var sourcePathInArchive = SOURCE_ROOT_ENTRY
@@ -673,6 +681,7 @@ object RemoteApkBuildRequestPreparer {
                         },
                         typeScriptPlan = typeScriptPlan,
                         cancelSignal = cancelSignal,
+                        projectJarDexer = projectJarDexer,
                     )
                 } else {
                     addDirectoryEntry(zip, "$SOURCE_ROOT_ENTRY/")
@@ -726,6 +735,7 @@ object RemoteApkBuildRequestPreparer {
         excludedDirs: List<File>,
         typeScriptPlan: TypeScriptApkBuildPlan?,
         cancelSignal: AtomicBoolean?,
+        projectJarDexer: ProjectJarDexer?,
     ) {
         addDirectoryEntry(zip, "$entryRoot/")
         val generatedPaths = typeScriptPlan?.generatedPaths.orEmpty()
@@ -749,9 +759,29 @@ object RemoteApkBuildRequestPreparer {
                 if (file.isDirectory) {
                     addDirectoryEntry(zip, "$entryName/")
                 } else if (file.isFile) {
-                    addFile(zip, file, entryName, cancelSignal)
+                    // Jars and AARs with class files are archived as DEX (P2.5); the copy is deleted with the work directory.
+                    // zh-CN: 含 class 文件的 jar 与 AAR 以 DEX 形式归档 (P2.5); 副本随工作目录删除.
+                    val converted = projectJarDexer?.convertedOrNull(file, relative)
+                    ensureNotCancelled(cancelSignal)
+                    addFile(zip, converted ?: file, entryName, cancelSignal)
                 }
             }
+    }
+
+    /**
+     * The converter of the project jars and AARs (docs/inrt-slim/ROADMAP.md P2.5), targeting the minimum SDK of the packaged
+     * app (that of the host, both are built from the same source); null where the host has no D8 to convert with.
+     * zh-CN: 项目内 jar 与 AAR 的转换器 (docs/inrt-slim/ROADMAP.md P2.5), 目标为打包应用的最低 SDK (与宿主相同, 两者由同一份源码构建);
+     * 宿主没有 D8 时为 null.
+     */
+    private fun projectJarDexer(context: Context, workDir: File): ProjectJarDexer? {
+        if (!ClassFileDexer.isD8Available) return null
+        return ProjectJarDexer(
+            workDir = workDir.apply { mkdirs() },
+            minApi = context.applicationInfo.minSdkVersion,
+        ) { relativePath, cause ->
+            context.getString(R.string.error_apk_project_jar_dex_conversion_failed, relativePath, cause.message ?: cause.javaClass.name)
+        }
     }
 
     private fun writeIconEntryIfAvailable(

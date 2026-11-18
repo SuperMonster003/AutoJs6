@@ -348,6 +348,7 @@
     <string name="error_apk_native_opencv_runtime_conflict">%2$s 自帶的 %1$s 與 OpenCV 插件提供的不同. 請將 %2$s 升級到私有連結 OpenCV 的版本, 或取消勾選其中一個庫.</string>
     <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">打包 Paddle OCR (ONNX Runtime) 還需要 OpenCV 插件提供原生運行庫. 請安裝並啟用 OpenCV 插件後重試. (%1$s)</string>
     <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">打包應用僅支援 Paddle OCR (PP-OCRv3) 插件. PP-OCRv4 / PP-OCRv5 / PP-OCRv6 插件只能在 AutoJs6 中使用. 請安裝並啓用 PP-OCRv3 插件後重試.</string>
+    <string name="error_apk_project_jar_dex_conversion_failed">無法把項目中的 %1$s 轉換為 DEX: %2$s</string>
     <string name="error_app_not_installed">應用未安裝</string>
     <string name="error_app_not_installed_with_name">應用未安裝: \"%s\"</string>
     <string name="error_archive_extraction_failed">無法解壓縮檔案: %1$s</string>

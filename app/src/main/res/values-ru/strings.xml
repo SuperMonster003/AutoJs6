@@ -351,6 +351,7 @@
     <string name="error_apk_native_opencv_runtime_conflict">%2$s содержит собственную %1$s, которая отличается от копии плагина OpenCV. Обновите %2$s до версии с приватно связанной OpenCV или снимите выбор с одной из библиотек.</string>
     <string name="error_apk_paddle_ocr_onnx_runtime_requires_opencv_plugin">Для упаковки Paddle OCR (ONNX Runtime) также нужен плагин OpenCV, предоставляющий нативную среду выполнения. Установите и включите плагин OpenCV и повторите попытку. (%1$s)</string>
     <string name="error_apk_paddle_ocr_requires_pp_ocrv3_plugin">Упакованные приложения поддерживают только плагин Paddle OCR (PP-OCRv3). Плагины PP-OCRv4 / PP-OCRv5 / PP-OCRv6 можно использовать только в самом AutoJs6. Установите и включите плагин PP-OCRv3 и повторите попытку.</string>
+    <string name="error_apk_project_jar_dex_conversion_failed">Не удаётся преобразовать %1$s из проекта в DEX: %2$s</string>
     <string name="error_app_not_installed">Приложение не установлено</string>
     <string name="error_app_not_installed_with_name">Приложение не установлено: \"%s\"</string>
     <string name="error_archive_extraction_failed">Не удалось извлечь архив: %1$s</string>
