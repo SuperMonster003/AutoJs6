@@ -1415,6 +1415,7 @@
     <string name="text_built_apk_file_path">打包应用文件路径</string>
     <string name="text_cache_and_reset">缓存与重置</string>
     <string name="text_cancel">取消</string>
+    <string name="text_cancel_download">取消下载</string>
     <string name="text_cancel_simplified">取消</string>
     <string name="text_cancelling_archive_extraction">正在取消档案解压</string>
     <string name="text_cannot_delete_default">默认配置不可删除</string>
@@ -2871,6 +2872,7 @@
     <string name="text_plugin_download_cd_installing">正在安装 %1$s</string>
     <string name="text_plugin_download_delete_package">删除安装包</string>
     <string name="text_plugin_download_failed_reason">下载失败: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">下载失败, 查看原因</string>
     <string name="text_plugin_download_installing">安装中</string>
     <string name="text_plugin_download_not_installed_reason">上次安装未完成: %1$s</string>
     <string name="text_plugin_download_package_deleted">安装包已删除</string>

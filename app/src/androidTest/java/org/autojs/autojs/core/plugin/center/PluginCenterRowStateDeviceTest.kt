@@ -327,11 +327,13 @@ class PluginCenterRowStateDeviceTest {
     }
 
     /**
-     * P8.4: "More" offers Settings (with a settings page), Details and Uninstall (installed), Details only for a plugin that
-     * is not installed (Q49 A); each item calls its row callback; the text column opens the details; the accessibility
-     * stops come in the order text column, (Update,) main action, "More", and "More" names the plugin.
-     * zh-CN: P8.4: "更多" 提供 设置 (有设置页时), 详情与卸载 (已安装时), 未安装的插件只有 详情 (Q49 A); 每一项调用其行回调; 文字列打开详情;
-     * 无障碍焦点顺序为 文字列, (更新,) 主操作, "更多", 且 "更多" 的描述含插件名.
+     * P8.4: "More" offers Settings (with a settings page), Update (with an update, appendix A Q92 / T49), Details and
+     * Uninstall (installed), Details only for a plugin that is not installed (Q49 A); each item calls its row callback; the
+     * text column opens the details; the accessibility stops come in the order text column, (with an update: the badge, the
+     * version lines and the Update button where it shows,) main action, "More", and "More" names the plugin.
+     * zh-CN: P8.4: "更多" 提供 设置 (有设置页时), 更新 (有更新时, 附录 A Q92 / T49), 详情与卸载 (已安装时), 未安装的插件只有 详情 (Q49 A);
+     * 每一项调用其行回调; 文字列打开详情; 无障碍焦点顺序为 文字列, (有更新时: 提示文字, 版本两行与显示中的更新按钮,) 主操作, "更多", 且 "更多"
+     * 的描述含插件名.
      */
     @Test
     fun moreOffersWhatAppliesAndTheStopsComeInOrder() {
@@ -342,7 +344,7 @@ class PluginCenterRowStateDeviceTest {
             val cases = listOf(
                 notInstalled("menu-a") to listOf(Entry.DETAILS),
                 plain to listOf(Entry.DETAILS, Entry.UNINSTALL),
-                updatable("menu-c") to listOf(Entry.SETTINGS, Entry.DETAILS, Entry.UNINSTALL),
+                updatable("menu-c") to listOf(Entry.SETTINGS, Entry.UPDATE, Entry.DETAILS, Entry.UNINSTALL),
             )
             cases.forEach { (item, expected) ->
                 assertEquals(item.title, expected, PluginCenterRowMoreMenu.entriesOf(item))
@@ -354,11 +356,13 @@ class PluginCenterRowStateDeviceTest {
                 val more = row.findViewById<View>(R.id.more)
                 assertTrue(more.isVisible)
                 assertEquals(context.getString(R.string.text_plugin_more_cd, item.title), more.contentDescription)
-                expected.forEach { PluginCenterRowMoreMenu.dispatch(it, item, listener) }
+                expected.forEach { PluginCenterRowMoreMenu.dispatch(it, item, listener) { error("Only a narrow cell has Enabled") } }
                 assertEquals(
                     expected.map {
                         when (it) {
+                            Entry.ENABLE, Entry.INSTALL -> error("Only a narrow cell has $it")
                             Entry.SETTINGS -> "settings"
+                            Entry.UPDATE -> "update"
                             Entry.DETAILS -> "details"
                             Entry.UNINSTALL -> "uninstall"
                         } + " ${item.packageName}"
@@ -371,7 +375,15 @@ class PluginCenterRowStateDeviceTest {
 
                 val stops = accessibilityStops(row).map { it.id }
                 val main = if (item.isInstalled) R.id.sw else R.id.download_button
-                val order = listOfNotNull(R.id.text_area, R.id.btn_update.takeIf { item.isInstalled && item.isUpdatable }, main, R.id.more)
+                val update = item.isInstalled && item.isUpdatable
+                val order = listOfNotNull(
+                    R.id.text_area,
+                    R.id.updatable_badge.takeIf { update },
+                    R.id.version_lines.takeIf { update },
+                    R.id.btn_update.takeIf { update && row.findViewById<View>(R.id.btn_update).isVisible },
+                    main,
+                    R.id.more,
+                )
                 assertEquals("${item.title}: stops ${stops.map { context.resources.getResourceEntryName(it) }}", order, stops.filter { it in order })
                 assertEquals("No other stop between the text column and More", order, stops.dropWhile { it != R.id.text_area })
                 holder.recycle()

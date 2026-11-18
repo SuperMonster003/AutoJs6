@@ -1421,6 +1421,7 @@
     <string name="text_built_apk_file_path">مسار APK المبني</string>
     <string name="text_cache_and_reset">ذاكرة التخزين المؤقت وإعادة الضبط</string>
     <string name="text_cancel">إلغاء</string>
+    <string name="text_cancel_download">إلغاء التنزيل</string>
     <string name="text_cancel_simplified">إلغاء</string>
     <string name="text_cancelling_archive_extraction">جار إلغاء استخراج الأرشيف</string>
     <string name="text_cannot_delete_default">لا يمكن حذف ملف التعريف الافتراضي</string>
@@ -2876,6 +2877,7 @@
     <string name="text_plugin_download_cd_installing">جارٍ تثبيت %1$s</string>
     <string name="text_plugin_download_delete_package">حذف الحزمة</string>
     <string name="text_plugin_download_failed_reason">فشل التنزيل: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">فشل التنزيل, عرض السبب</string>
     <string name="text_plugin_download_installing">جارٍ التثبيت</string>
     <string name="text_plugin_download_not_installed_reason">لم يكتمل التثبيت: %1$s</string>
     <string name="text_plugin_download_package_deleted">تم حذف الحزمة</string>

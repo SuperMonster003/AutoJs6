@@ -1416,6 +1416,7 @@
     <string name="text_built_apk_file_path">Built APK file path</string>
     <string name="text_cache_and_reset">Cache and reset</string>
     <string name="text_cancel">Cancel</string>
+    <string name="text_cancel_download">Cancel download</string>
     <string name="text_cancel_simplified">Cancel</string>
     <string name="text_cancelling_archive_extraction">Cancelling archive extraction</string>
     <string name="text_cannot_delete_default">Default profile cannot be deleted</string>
@@ -2871,6 +2872,7 @@
     <string name="text_plugin_download_cd_installing">Installing %1$s</string>
     <string name="text_plugin_download_delete_package">Delete the package</string>
     <string name="text_plugin_download_failed_reason">Download failed: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">Download failed, show the reason</string>
     <string name="text_plugin_download_installing">Installing</string>
     <string name="text_plugin_download_not_installed_reason">Installation not finished: %1$s</string>
     <string name="text_plugin_download_package_deleted">Package deleted</string>

@@ -1419,6 +1419,7 @@
     <string name="text_built_apk_file_path">Ruta del APK generado</string>
     <string name="text_cache_and_reset">Caché y restablecimiento</string>
     <string name="text_cancel">Cancelar</string>
+    <string name="text_cancel_download">Cancelar la descarga</string>
     <string name="text_cancel_simplified">Cancelar</string>
     <string name="text_cancelling_archive_extraction">Cancelando la extracción del archivo</string>
     <string name="text_cannot_delete_default">No se puede eliminar el perfil predeterminado</string>
@@ -2874,6 +2875,7 @@
     <string name="text_plugin_download_cd_installing">Instalando %1$s</string>
     <string name="text_plugin_download_delete_package">Eliminar el paquete</string>
     <string name="text_plugin_download_failed_reason">Error en la descarga: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">Error en la descarga, ver el motivo</string>
     <string name="text_plugin_download_installing">Instalando</string>
     <string name="text_plugin_download_not_installed_reason">Instalación no completada: %1$s</string>
     <string name="text_plugin_download_package_deleted">Paquete eliminado</string>

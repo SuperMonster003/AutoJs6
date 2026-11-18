@@ -4,10 +4,13 @@
   cells: the main action (the switch of an installed plugin, the download button of one that is not installed) and "More".
   The title and the description span the whole text column; the two cells are centered on the version lines and never
   clipped by them. The text column is one accessibility stop that opens the details. In a grid (P9, T27) a cell is as high
-  as the highest one of its grid row; the root keeps the content at the top of it, laid out as in a single column.
+  as the highest one of its grid row; the root keeps the content at the top of it, laid out as in a single column. A cell
+  narrower than 260dp hides the icon and the main action cell, whose action moves into "More", and lets the title stand for
+  the badges (appendix A Q92, T49).
   zh-CN: 插件中心列表行 (plugin-center P8, D17, T25): 图标, 文字, 以及版本行右侧固定的两格: 主操作 (已安装为开关, 未安装为下载按钮) 与 "更多".
   标题与描述占满整个文字列; 两格相对版本行垂直居中, 不会被文字高度裁切. 文字列是一个无障碍焦点, 点按打开详情. 网格中 (P9, T27)
-  单元格与同一网格行最高者等高, 根布局把内容按单列时的排法放在单元格顶部.
+  单元格与同一网格行最高者等高, 根布局把内容按单列时的排法放在单元格顶部. 单元格窄于 260dp 时隐藏图标与主操作格 (其操作移入 "更多"),
+  并由标题代替提示文字 (附录 A Q92, T49).
 -->
 <org.autojs.autojs.ui.widget.TopAlignedRowLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -114,53 +117,62 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <android.widget.TextView
-                    android:id="@+id/version_info"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/text_color_primary"
-                    android:textSize="13sp"
-                    tools:text="v0.1.0 (17) | 2025/11/21" />
-
-                <!-- The new version and, at its end, the "Update" button; the button wraps to its own line when the row is narrow.
-                     The pill is as high as the text line, so the lines keep one spacing; its touch area is 32dp high (appendix A Q55). -->
-                <!-- zh-CN: 新版本与其末尾的 "更新" 按钮; 行较窄时按钮换到下一行. 胶囊与文字行同高, 各行间距一致; 可点范围 32dp 高 (附录 A Q55). -->
-                <com.google.android.flexbox.FlexboxLayout
-                    android:id="@+id/update_line"
+                <!-- The current and the new version; while there is an update the two lines together are one entry of it, with the
+                     effect of the "Update" button (appendix A Q92, T49), and other taps on the text column open the details. -->
+                <!-- zh-CN: 当前版本与新版本; 有更新时这两行合起来是更新的一个入口, 效果同 "更新" 按钮 (附录 A Q92, T49), 文字列的其他位置仍打开详情. -->
+                <LinearLayout
+                    android:id="@+id/version_lines"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    app:alignItems="center"
-                    app:flexWrap="wrap"
-                    tools:visibility="visible">
+                    android:orientation="vertical">
 
                     <android.widget.TextView
-                        android:id="@+id/version_info_for_update"
+                        android:id="@+id/version_info"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="#03A5EF"
+                        android:textColor="@color/text_color_primary"
                         android:textSize="13sp"
-                        tools:text="v0.1.1 (22) | 2025/11/23" />
+                        tools:text="v0.1.0 (17) | 2025/11/21" />
 
-                    <android.widget.TextView
-                        android:id="@+id/btn_update"
-                        android:layout_width="wrap_content"
+                    <!-- The new version and, at its end, the "Update" button, which is left out when it does not fit beside the whole
+                         text (T49). The pill is as high as the text line, so the lines keep one spacing; its touch area is 32dp high
+                         (appendix A Q55). -->
+                    <!-- zh-CN: 新版本与其末尾的 "更新" 按钮, 放不进完整文字之后时不显示 (T49). 胶囊与文字行同高, 各行间距一致; 可点范围 32dp 高 (附录 A Q55). -->
+                    <org.autojs.autojs.core.plugin.center.PluginCenterUpdateLine
+                        android:id="@+id/update_line"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/plugin_center_update_button_background"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:minWidth="@dimen/plugin_center_update_button_min_width"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="@dimen/plugin_center_update_button_padding_vertical"
-                        android:text="@string/text_update"
-                        android:textColor="#03A5EF"
-                        android:textSize="12sp" />
-                </com.google.android.flexbox.FlexboxLayout>
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <android.widget.TextView
+                            android:id="@+id/version_info_for_update"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="4dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="#03A5EF"
+                            android:textSize="13sp"
+                            tools:text="v0.1.1 (22) | 2025/11/23" />
+
+                        <android.widget.TextView
+                            android:id="@+id/btn_update"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/plugin_center_update_button_background"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:minWidth="@dimen/plugin_center_update_button_min_width"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="@dimen/plugin_center_update_button_padding_vertical"
+                            android:text="@string/text_update"
+                            android:textColor="#03A5EF"
+                            android:textSize="12sp" />
+                    </org.autojs.autojs.core.plugin.center.PluginCenterUpdateLine>
+                </LinearLayout>
 
                 <android.widget.TextView
                     android:id="@+id/author"

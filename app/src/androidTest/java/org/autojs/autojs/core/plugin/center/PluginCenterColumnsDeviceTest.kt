@@ -250,9 +250,14 @@ class PluginCenterColumnsDeviceTest {
     /**
      * P9.4 and appendix A Q50: rows of 300, 320 and 360dp with long titles in Chinese and English keep the title line,
      * the badges, the "Update" pill and the two cells inside the cell without overlapping; the sheets go to
-     * files/pc2-p9/p9-cells-*.png, and an Arabic grid of 3 columns (RTL) to p9-grid-ar-rtl.png.
+     * files/pc2-p9/p9-cells-*.png, and an Arabic grid of 3 columns (RTL) to p9-grid-ar-rtl.png. Appendix A Q92 A (T49):
+     * a cell of 180dp (a phone of 360dp with 2 fixed columns) hides the icon, its texts start at the inset of the row, the
+     * version and author lines show shortened, the "Update" button is left out and the version lines and the badge of an
+     * update still start it; the cells of 300dp and wider keep the icon.
      * zh-CN: P9.4 与附录 A Q50: 300, 320, 360dp 宽, 中文与英文长标题的行, 标题行, 角标, "更新" 胶囊与两格都在单元格内且不重叠; 证据图
-     * 存到 files/pc2-p9/p9-cells-*.png, 另有阿拉伯语 3 列网格 (RTL) p9-grid-ar-rtl.png.
+     * 存到 files/pc2-p9/p9-cells-*.png, 另有阿拉伯语 3 列网格 (RTL) p9-grid-ar-rtl.png. 附录 A Q92 A (T49): 180dp 的单元格 (360dp 宽的手机
+     * 固定 2 列) 隐藏图标, 文字从行的内边距处开始, 版本行与作者行截断显示, "更新" 按钮不显示, 有更新时版本两行与提示文字仍可发起更新; 300dp 及
+     * 以上的单元格保留图标.
      */
     @Test
     fun narrowCellsKeepEveryControlAndTheEvidenceSheets() {
@@ -262,24 +267,29 @@ class PluginCenterColumnsDeviceTest {
             listOf(zh to "zh", Locale.US to "en").forEach { (locale, tag) ->
                 val looked = PluginCenterRowSheets.themed(context, Look(locale = locale))
                 val downloads = FakeDownloads()
+                val listener = RecordingListener()
                 val long = if (tag == "zh") "3-Macaw Speech 语音识别与合成 (离线模型)" else "3-Macaw Speech Recognition and Synthesis"
                 val rows = listOf(
                     "not installed" to PluginCenterRowSheets.notInstalled("narrow-a").copy(title = "Paddle OCR (PP-OCRv6 Medium) " + if (tag == "zh") "文字识别" else "Text Recognition"),
                     "downloading" to PluginCenterRowSheets.notInstalled("narrow-b", 'b').copy(title = "Pytorch-AjPlugin (YOLOv8 " + if (tag == "zh") "目标检测)" else "Object Detection)"),
                     "installed" to PluginCenterRowSheets.installedPlain("narrow-c").copy(title = if (tag == "zh") "Pinyin4j 汉字转拼音工具库" else "Pinyin4j Chinese to Pinyin Library"),
                     "updatable with settings" to PluginCenterRowSheets.installedFull("narrow-d").copy(title = long),
+                    "new installation" to PluginCenterRowSheets.installedPlain("narrow-e").copy(title = "3-Chime Alarm", attention = PluginCenterAttention.NEW_INSTALL),
+                    "enabling failed" to PluginCenterRowSheets.installedPlain("narrow-f").copy(title = "Lua Runtime", isEnabled = false, attention = PluginCenterAttention.ENABLE_FAILED),
+                    "off" to PluginCenterRowSheets.installedPlain("narrow-g").copy(title = "Java Libraries", isEnabled = false),
                 )
                 downloads.push(rows[1].second.packageName, PluginDownloadState.Downloading(PluginCenterRowSheets.target(rows[1].second), 12_300_000L, 41_800_144L))
                 val shots = mutableListOf<Pair<String, Bitmap>>()
-                listOf(300, 320, 360).forEach { widthDp ->
+                listOf(180, 300, 320, 360).forEach { widthDp ->
                     rows.forEach { (kind, item) ->
-                        val holder = PluginCenterRowSheets.holder(looked, downloads)
+                        val holder = PluginCenterRowSheets.holder(looked, downloads, listener)
                         holder.bind(item)
                         val view = holder.itemView
                         val width = (widthDp * looked.resources.displayMetrics.density).toInt()
                         val bitmap = PluginCenterRowSheets.render(looked, view, width)
                         val label = "$tag ${widthDp}dp $kind"
                         assertControlsInside(label, view)
+                        assertNarrowCell(label, holder, widthDp, item, listener)
                         val title = view.findViewById<TextView>(R.id.title)
                         val ellipsized = (title.layout?.getEllipsisCount(0) ?: 0) > 0
                         report.append("$label: ${bitmap.width} x ${bitmap.height} px, title ${if (ellipsized) "shortened" else "whole"}\n")
@@ -324,10 +334,15 @@ class PluginCenterColumnsDeviceTest {
         listOf(R.id.icon, R.id.text_area, R.id.title, R.id.attention_badge, R.id.updatable_badge, R.id.primary_action, R.id.more, R.id.btn_update, R.id.version_info, R.id.author, R.id.description)
             .forEach { id -> rectOf(id)?.let { assertTrue("$label: ${root.resources.getResourceEntryName(id)} $it inside $cell", cell.contains(it)) } }
         val middle = rectOf(R.id.item_middle_area)!!
-        val primary = rectOf(R.id.primary_action)!!
+        val primary = rectOf(R.id.primary_action)
         val more = rectOf(R.id.more)!!
-        assertTrue("$label: the texts end before the main action ($middle, $primary)", middle.right <= primary.left)
-        assertTrue("$label: the main action ends before \"More\" ($primary, $more)", primary.right <= more.left)
+        if (primary != null) {
+            assertTrue("$label: the texts end before the main action ($middle, $primary)", middle.right <= primary.left)
+            assertTrue("$label: the main action ends before \"More\" ($primary, $more)", primary.right <= more.left)
+        } else {
+            // A narrow cell (T49). zh-CN: 窄单元格 (T49).
+            assertTrue("$label: the texts end before \"More\" ($middle, $more)", middle.right <= more.left)
+        }
         assertTrue("$label: \"More\" is 36dp wide", kotlin.math.abs(more.width() - 36 * root.resources.displayMetrics.density) <= 1.5f)
         rectOf(R.id.btn_update)?.let { update ->
             val line = rectOf(R.id.update_line)!!
@@ -339,6 +354,89 @@ class PluginCenterColumnsDeviceTest {
             val badge = root.findViewById<TextView>(id)
             if (shown(badge)) assertEquals("$label: badge text whole", 0, badge.layout?.getEllipsisCount(0) ?: 0)
         }
+    }
+
+    /**
+     * Appendix A Q92 (T49): what a cell of [widthDp] shows of [item]: a narrow one leaves out the icon, the main action cell
+     * and the "Updatable", "New" and "Enabling failed" badges, colors its title instead (theme color or caution color at a
+     * contrast of at least 4.5, dimmed while off) and still offers the update through its version lines.
+     * zh-CN: 附录 A Q92 (T49): 宽 [widthDp] 的单元格显示 [item] 的哪些部分: 窄单元格省略图标, 主操作格与 "可更新", "新安装", "启用失败" 提示,
+     * 改为给标题着色 (主题色或警示色, 对比度至少 4.5; 关闭时变淡), 仍可通过版本两行发起更新.
+     */
+    private fun assertNarrowCell(label: String, holder: PluginCenterItemViewHolder, widthDp: Int, item: PluginCenterItem, listener: RecordingListener) {
+        val row = holder.itemView
+        val icon = row.findViewById<View>(R.id.icon)
+        val textArea = row.findViewById<View>(R.id.text_area)
+        val narrow = widthDp < PluginCenterRowCompaction.NARROW_BELOW_DP
+        assertEquals("$label: narrow", narrow, holder.isNarrow)
+        assertEquals("$label: icon shown", !narrow, icon.visibility == View.VISIBLE)
+        assertEquals("$label: main action cell shown", !narrow, row.findViewById<View>(R.id.primary_action).visibility == View.VISIBLE)
+        if (narrow) assertEquals("$label: the texts start at the inset of the row", row.paddingStart, textArea.left)
+        val attention = row.findViewById<View>(R.id.attention_badge)
+        assertEquals("$label: attention badge shown", item.attention != null && !narrow, attention.visibility == View.VISIBLE)
+        // The title says the state in every cell (T49); the badge of a wider cell takes its color.
+        // zh-CN: 标题在每种单元格中都表达状态 (T49); 较宽单元格的提示文字取同样的颜色.
+        val title = row.findViewById<TextView>(R.id.title).currentTextColor
+        val windowBackground = row.context.getColor(R.color.window_background)
+        fun adjusted(color: Int) = org.autojs.autojs.util.ColorUtils.adjustColorForContrast(windowBackground, color, 4.5)
+        val newInstall = adjusted(org.autojs.autojs.theme.ThemeColorManager.colorPrimary)
+        val caution = PluginCenterTitleColors.caution(
+            newInstall, (listOf(row.context.getColor(R.color.dialog_button_caution)) + PluginCenterTitleColors.CAUTION_ALTERNATIVES.toList()).map(::adjusted),
+        )
+        val expectedTitle = when {
+            item.attention == PluginCenterAttention.NEW_INSTALL -> newInstall
+            item.attention == PluginCenterAttention.ENABLE_FAILED -> caution
+            item.isInstalled && !item.isEnabled -> row.context.getColor(R.color.text_color_primary_alpha_60)
+            else -> row.context.getColor(R.color.text_color_primary)
+        }
+        assertEquals("$label: title color", Integer.toHexString(expectedTitle), Integer.toHexString(title))
+        if (item.attention != null) {
+            val contrast = androidx.core.graphics.ColorUtils.calculateContrast(title, windowBackground)
+            assertTrue("$label: title contrast $contrast >= 4.5", contrast >= 4.5)
+            assertTrue("$label: the two title colors stay apart", PluginCenterTitleColors.distance(newInstall, caution) >= PluginCenterTitleColors.MIN_DISTANCE)
+            if (!narrow) assertEquals("$label: the badge takes the title color", title, (attention as TextView).currentTextColor)
+        }
+        // Appendix A Q95: a plugin that is not installed shows a small download mark before its version in a narrow cell,
+        // which keeps the height of the line. zh-CN: 附录 A Q95: 窄单元格中未安装的插件在版本号前显示小的下载标记, 不改变行高.
+        val version = row.findViewById<TextView>(R.id.version_info)
+        val mark = version.compoundDrawablesRelative[0]
+        assertEquals("$label: not installed mark", narrow && !item.isInstalled, mark != null)
+        if (mark != null) {
+            val metrics = version.paint.fontMetricsInt
+            assertTrue("$label: the mark (${mark.bounds.height()} px) within the text line (${metrics.descent - metrics.ascent} px)", mark.bounds.height() <= metrics.descent - metrics.ascent)
+            assertTrue("$label: the mark is at least 10dp (${mark.bounds.width()} px)", mark.bounds.width() >= px(10))
+            assertEquals("$label: the line keeps its height", version.layout.height + version.paddingTop + version.paddingBottom, version.height)
+        }
+        // Without the main action cell the version lines of a 180dp cell get about 125dp instead of about 70dp.
+        // zh-CN: 没有主操作格后, 180dp 单元格的版本行由约 70dp 增至约 125dp.
+        val middle = row.findViewById<View>(R.id.item_middle_area)
+        if (widthDp == 180) assertTrue("$label: the version lines have room (${middle.width / density} dp)", middle.width >= px(100))
+        listOf(R.id.version_info, R.id.author).forEach { id ->
+            val line = row.findViewById<TextView>(id)
+            val name = row.resources.getResourceEntryName(id)
+            assertEquals("$label: $name shown", View.VISIBLE, line.visibility)
+            assertTrue("$label: $name has room (${line.width} px)", line.width >= px(40))
+            val needed = kotlin.math.ceil(line.paint.measureText(line.text.toString())).toInt() + line.compoundPaddingLeft + line.compoundPaddingRight
+            val ellipsized = (line.layout?.getEllipsisCount(0) ?: 0) > 0
+            assertEquals("$label: $name shortened exactly when it does not fit ($needed px in ${middle.width} px)", needed > middle.width, ellipsized)
+        }
+        if (!item.isInstalled || !item.isUpdatable) return
+        val update = row.findViewById<View>(R.id.btn_update)
+        val line = row.findViewById<PluginCenterUpdateLine>(R.id.update_line)
+        assertEquals("$label: the button shows where it fits", line.buttonFits, update.visibility == View.VISIBLE)
+        if (widthDp == 180) assertFalse("$label: no Update button in 180dp", line.buttonFits)
+        assertEquals("$label: Updatable badge shown", !narrow, row.findViewById<View>(R.id.updatable_badge).visibility == View.VISIBLE)
+        val entries = if (narrow) listOf(R.id.version_lines) else listOf(R.id.version_lines, R.id.updatable_badge)
+        listener.calls.clear()
+        entries.forEach { id ->
+            val entry = row.findViewById<View>(id)
+            val name = row.resources.getResourceEntryName(id)
+            assertTrue("$label: $name can be tapped", entry.isClickable && entry.isEnabled)
+            assertNotNull("$label: $name shows its press", entry.background)
+            assertTrue(entry.performClick())
+        }
+        assertEquals("$label: the version lines (and the badge) start the update", List(entries.size) { "update ${item.packageName}" }, listener.calls)
+        listener.calls.clear()
     }
 
     private fun move(file: File, name: String) {

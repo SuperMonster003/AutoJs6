@@ -1421,6 +1421,7 @@
     <string name="text_built_apk_file_path">생성된 APK 경로</string>
     <string name="text_cache_and_reset">캐시와 초기화</string>
     <string name="text_cancel">취소</string>
+    <string name="text_cancel_download">다운로드 취소</string>
     <string name="text_cancel_simplified">취소</string>
     <string name="text_cancelling_archive_extraction">압축 풀기를 취소하는 중</string>
     <string name="text_cannot_delete_default">기본 프로필은 삭제할 수 없습니다</string>
@@ -2876,6 +2877,7 @@
     <string name="text_plugin_download_cd_installing">%1$s 설치 중</string>
     <string name="text_plugin_download_delete_package">패키지 삭제</string>
     <string name="text_plugin_download_failed_reason">다운로드 실패: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">다운로드 실패, 원인 보기</string>
     <string name="text_plugin_download_installing">설치 중</string>
     <string name="text_plugin_download_not_installed_reason">지난 설치가 완료되지 않음: %1$s</string>
     <string name="text_plugin_download_package_deleted">패키지를 삭제했습니다</string>

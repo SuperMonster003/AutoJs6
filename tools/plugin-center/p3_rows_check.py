@@ -132,7 +132,10 @@ if (act != null) {
                     title: title,
                     button: button != null && button.isShown() ? String(button.getContentDescription()) : null,
                     enabled: button != null && button.isEnabled(),
-                    update: update != null && update.isShown() ? String(update.getText()) : null,
+                    // The "Update" button may be left out where it does not fit (appendix A Q92, T49); its text still names the
+                    // state of the update. zh-CN: "更新" 按钮放不下时不显示 (附录 A Q92, T49); 其文字仍表示更新的状态.
+                    update: update != null && row.findViewById(id('update_line')).isShown() ? String(update.getText()) : null,
+                    updateShown: update != null && update.isShown(),
                     status: text(row, 'download_status_text'),
                     badge: text(row, 'updatable_badge'),
                     bar: bar != null && bar.isShown() ? (bar.isIndeterminate() ? -1 : bar.getProgress()) : null,
@@ -142,6 +145,9 @@ if (act != null) {
                     ringWhole: ringWhole
                 });
                 var target = row.findViewById(id('%TAPID%'));
+                // Where the "Update" button is left out, its version lines start the update the same way (T49).
+                // zh-CN: "更新" 按钮不显示时, 版本两行以同样方式发起更新 (T49).
+                if ('%TAPID%' == 'btn_update' && target != null && !target.isShown()) target = row.findViewById(id('version_lines'));
                 if (title != null && tap.indexOf(title) >= 0 && target != null && target.isShown()) {
                     target.performClick();
                     result.tapped.push(title);

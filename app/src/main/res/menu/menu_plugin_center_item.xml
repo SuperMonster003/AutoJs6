@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The "More" menu of a Plugin Center row; items that do not apply are removed in code (plugin-center P8.4, T25). -->
-<!-- zh-CN: 插件中心列表行的 "更多" 菜单; 不适用的项在代码中移除 (plugin-center P8.4, T25). -->
+<!-- The "More" menu of a Plugin Center row; items that do not apply are removed in code, the update item takes the text of
+     the "Update" button of the row (plugin-center P8.4, T25, T49). The first two items stand for the main action cell of a
+     narrow cell (T49): the switch of an installed plugin and the download button of one that is not installed. -->
+<!-- zh-CN: 插件中心列表行的 "更多" 菜单; 不适用的项在代码中移除, 更新项取行内 "更新" 按钮的文字 (plugin-center P8.4, T25, T49).
+     前两项在窄单元格中代替主操作格 (T49): 已安装插件的开关与未安装插件的下载按钮. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_plugin_center_item_enable"
+        android:checkable="true"
+        android:title="@string/text_enabled" />
+    <item
+        android:id="@+id/action_plugin_center_item_install"
+        android:title="@string/text_install" />
     <item
         android:id="@+id/action_plugin_center_item_settings"
         android:title="@string/text_settings" />
+    <item
+        android:id="@+id/action_plugin_center_item_update"
+        android:title="@string/text_update" />
     <item
         android:id="@+id/action_plugin_center_item_details"
         android:title="@string/text_details" />

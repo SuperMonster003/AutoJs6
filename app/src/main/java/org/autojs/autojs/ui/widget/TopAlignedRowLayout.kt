@@ -10,11 +10,13 @@ import android.widget.LinearLayout
  * cells (their children are centered vertically). Given an exact height above its own, this layout keeps that height
  * as its size but lays the children out in a band of its own height at the top, so the content of every cell starts
  * at the top and stays as it is in a single column; the rest of the cell stays empty. Any other height is measured as
- * by [LinearLayout].
+ * by [LinearLayout]. Before each measure it can tell its owner the width it got ([beforeMeasure]), so a narrow cell can
+ * hide parts of itself first (plugin-center T49), as the rows of the file explorer do.
  *
  * zh-CN: 可能按网格排列的列表行的根布局 (docs/plugin-center/ROADMAP.md T27): `GridLayoutManager` 把同一网格行的每个单元格量成
  * 最高者的高度, 较矮单元格的内容会因子项垂直居中而居中. 本布局在得到高于自身的精确高度时, 尺寸采用该高度, 但子项按自身高度排在
- * 顶部的一段内, 因此每个单元格的内容都从顶部开始, 与单列时相同, 其余部分留空. 其他情况与 [LinearLayout] 相同.
+ * 顶部的一段内, 因此每个单元格的内容都从顶部开始, 与单列时相同, 其余部分留空. 其他情况与 [LinearLayout] 相同. 每次测量前可把得到的
+ * 宽度告诉持有者 ([beforeMeasure]), 使较窄的单元格先隐藏部分内容 (plugin-center T49), 与文件管理器的行相同.
  */
 class TopAlignedRowLayout @JvmOverloads constructor(
     context: Context,
@@ -26,8 +28,18 @@ class TopAlignedRowLayout @JvmOverloads constructor(
     // zh-CN: 子项排列所在顶部区段的高度, -1 表示使用整个高度.
     private var contentHeight = -1
 
+    /**
+     * Called with the width (px) before each measure that has one; it may change the visibility or the layout parameters
+     * of descendants, which this measure then takes into account.
+     * zh-CN: 每次带宽度的测量之前以该宽度 (px) 调用; 可以改变子孙视图的可见性或布局参数, 本次测量随即生效.
+     */
+    var beforeMeasure: ((width: Int) -> Unit)? = null
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         contentHeight = -1
+        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            beforeMeasure?.invoke(MeasureSpec.getSize(widthMeasureSpec))
+        }
         if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             return

@@ -163,7 +163,11 @@ class PluginCenterActionPositionDeviceTest {
         instrumentation.waitForIdleSync()
         val expected = mapOf(
             "first" to listOf(R.id.action_plugin_center_item_details, R.id.action_plugin_center_item_uninstall),
-            "second" to listOf(R.id.action_plugin_center_item_settings, R.id.action_plugin_center_item_details, R.id.action_plugin_center_item_uninstall),
+            // An update is the second item, between Settings and Details (appendix A Q92, T49). zh-CN: 更新是第二项, 在设置与详情之间 (附录 A Q92, T49).
+            "second" to listOf(
+                R.id.action_plugin_center_item_settings, R.id.action_plugin_center_item_update,
+                R.id.action_plugin_center_item_details, R.id.action_plugin_center_item_uninstall,
+            ),
             "third" to listOf(R.id.action_plugin_center_item_details),
         )
         fixture.onMain {

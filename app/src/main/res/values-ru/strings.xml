@@ -1419,6 +1419,7 @@
     <string name="text_built_apk_file_path">Путь к собранному APK</string>
     <string name="text_cache_and_reset">Кэш и сброс</string>
     <string name="text_cancel">Отменить</string>
+    <string name="text_cancel_download">Отменить загрузку</string>
     <string name="text_cancel_simplified">Отмен</string>
     <string name="text_cancelling_archive_extraction">Отмена извлечения архива</string>
     <string name="text_cannot_delete_default">Профиль по умолчанию нельзя удалить</string>
@@ -2874,6 +2875,7 @@
     <string name="text_plugin_download_cd_installing">Установка %1$s</string>
     <string name="text_plugin_download_delete_package">Удалить пакет</string>
     <string name="text_plugin_download_failed_reason">Ошибка загрузки: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">Ошибка загрузки, показать причину</string>
     <string name="text_plugin_download_installing">Установка</string>
     <string name="text_plugin_download_not_installed_reason">Установка не завершена: %1$s</string>
     <string name="text_plugin_download_package_deleted">Пакет удалён</string>

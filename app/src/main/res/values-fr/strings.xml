@@ -1419,6 +1419,7 @@
     <string name="text_built_apk_file_path">Chemin de l\'APK généré</string>
     <string name="text_cache_and_reset">Cache et réinitialisation</string>
     <string name="text_cancel">Annuler</string>
+    <string name="text_cancel_download">Annuler le téléchargement</string>
     <string name="text_cancel_simplified">Annuler</string>
     <string name="text_cancelling_archive_extraction">Annulation de l\'extraction de l\'archive</string>
     <string name="text_cannot_delete_default">Le profil par défaut ne peut pas être supprimé</string>
@@ -2874,6 +2875,7 @@
     <string name="text_plugin_download_cd_installing">Installation de %1$s en cours</string>
     <string name="text_plugin_download_delete_package">Supprimer le paquet</string>
     <string name="text_plugin_download_failed_reason">Échec du téléchargement: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">Échec du téléchargement, afficher la raison</string>
     <string name="text_plugin_download_installing">Installation en cours</string>
     <string name="text_plugin_download_not_installed_reason">Installation non terminée: %1$s</string>
     <string name="text_plugin_download_package_deleted">Paquet supprimé</string>

@@ -1420,6 +1420,7 @@
     <string name="text_built_apk_file_path">生成された APK のパス</string>
     <string name="text_cache_and_reset">キャッシュとリセット</string>
     <string name="text_cancel">取消</string>
+    <string name="text_cancel_download">ダウンロードをキャンセル</string>
     <string name="text_cancel_simplified">取消</string>
     <string name="text_cancelling_archive_extraction">アーカイブの展開をキャンセル中</string>
     <string name="text_cannot_delete_default">デフォルトは削除できません</string>
@@ -2875,6 +2876,7 @@
     <string name="text_plugin_download_cd_installing">%1$s をインストール中</string>
     <string name="text_plugin_download_delete_package">パッケージを削除</string>
     <string name="text_plugin_download_failed_reason">ダウンロード失敗: %1$s</string>
+    <string name="text_plugin_download_failed_show_reason">ダウンロード失敗, 原因を表示</string>
     <string name="text_plugin_download_installing">インストール中</string>
     <string name="text_plugin_download_not_installed_reason">前回のインストールは完了していません: %1$s</string>
     <string name="text_plugin_download_package_deleted">パッケージを削除しました</string>

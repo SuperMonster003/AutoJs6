@@ -13,7 +13,13 @@ host only read views):
                             main action inside each cell. PASS when the grid has the columns of the settings (or
                             --expect), the cells of one grid row start at the same top, and every cell has its two
                             cells at the same place relative to its own left edge (within 1 px: cells of a list width
-                            the columns do not divide evenly differ by one pixel)
+                            the columns do not divide evenly differ by one pixel). Appendix A Q92 (T49): a cell
+                            narrower than 260dp is narrow: no icon, no main action cell (its action is in "More"), no
+                            "Updatable" or attention badge (the title is colored instead); cells of 260dp and wider show
+                            them; every cell shows its version and author lines (180dp cells: shortened); a cell with an
+                            update offers it on the version lines (and on the badge where it shows), and shows the
+                            "Update" button only where it fits; a narrow cell of a plugin that is not installed shows
+                            a download mark before its version (Q95)
   shot NAME                 screenshot WORK/NAME.png
 
 On a temporary AVD (-s emulator-*), as the steps change device settings or open pages:
@@ -41,6 +47,9 @@ import sys
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
+# A cell narrower than this is narrow (PluginCenterRowCompaction.NARROW_BELOW_DP, appendix A Q92, T49).
+# zh-CN: 窄于此值的单元格为窄单元格 (PluginCenterRowCompaction.NARROW_BELOW_DP, 附录 A Q92, T49).
+NARROW_BELOW_DP = 260
 _spec = importlib.util.spec_from_file_location('p8', HERE / 'p8_rows_check.py')
 p8 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(p8)
@@ -86,24 +95,62 @@ if (list != null) {
             result.expected = policy.columns(w, list.getPaddingLeft(), list.getPaddingRight(), density, setting);
             result.rtl = list.getLayoutDirection() == 1;
             result.cells = [];
+            // Whether the plugin of a position is installed, from the list of the adapter (null when not readable).
+            // zh-CN: 某位置的插件是否已安装, 取自适配器的列表 (读不到时为 null).
+            var installedAt = function (l, position) {
+                try { return !!l.getAdapter().getCurrentList().get(position).isInstalled(); } catch (e) { return null; }
+            };
             for (var i = 0; i < list.getChildCount(); i++) {
                 var cell = list.getChildAt(i);
                 var more = cell.findViewById(id('more'));
                 var main = cell.findViewById(id('primary_action'));
                 var text = cell.findViewById(id('text_area'));
                 var title = cell.findViewById(id('title'));
+                var icon = cell.findViewById(id('icon'));
+                var version = cell.findViewById(id('version_info'));
+                var author = cell.findViewById(id('author'));
+                var lines = cell.findViewById(id('version_lines'));
+                var badge = cell.findViewById(id('updatable_badge'));
+                var attention = cell.findViewById(id('attention_badge'));
+                var update = cell.findViewById(id('btn_update'));
+                var updateLine = cell.findViewById(id('update_line'));
+                var ellipsized = function (v) { return v != null && v.getLayout() != null && v.getLayout().getEllipsisCount(0) > 0; };
                 var entry = {
                     position: list.getChildAdapterPosition(cell),
                     left: cell.getLeft(), top: cell.getTop(), width: cell.getWidth(), height: cell.getHeight(),
                     title: title != null ? String(title.getText()) : null,
-                    textTop: text != null ? text.getTop() : null
+                    textTop: text != null ? text.getTop() : null,
+                    // Appendix A Q92 (T49). zh-CN: 附录 A Q92 (T49).
+                    widthDp: cell.getWidth() / density,
+                    icon: icon != null && icon.isShown(),
+                    version: version != null && version.isShown() && version.getWidth() > 0,
+                    versionShort: ellipsized(version),
+                    author: author != null && author.isShown() && author.getWidth() > 0,
+                    authorShort: ellipsized(author),
+                    updatable: updateLine != null && updateLine.isShown(),
+                    main: main != null && main.isShown(),
+                    updatableBadge: badge != null && badge.isShown() && String(badge.getText()) == String(ctx.getString(ctx.getResources().getIdentifier('text_updatable', 'string', ctx.getPackageName()))),
+                    attention: attention != null && attention.isShown(),
+                    titleColor: title != null ? (title.getCurrentTextColor() >>> 0).toString(16) : null,
+                    // Appendix A Q95. zh-CN: 附录 A Q95.
+                    mark: version != null && version.getCompoundDrawablesRelative()[0] != null,
+                    installed: installedAt(list, list.getChildAdapterPosition(cell)),
+                    linesEntry: lines != null && lines.isClickable(),
+                    badgeEntry: badge != null && badge.isShown() && badge.isClickable(),
+                    button: update != null && update.isShown(),
+                    buttonFits: updateLine != null && updateLine.isShown() ? updateLine.getButtonFits() : null
                 };
                 if (more != null && main != null && more.isShown()) {
                     var a = new android.graphics.Rect(0, 0, more.getWidth(), more.getHeight());
-                    var b = new android.graphics.Rect(0, 0, main.getWidth(), main.getHeight());
                     cell.offsetDescendantRectToMyCoords(more, a);
-                    cell.offsetDescendantRectToMyCoords(main, b);
-                    entry.inner = [a.left, a.right, b.centerX()];
+                    // A narrow cell has no main action cell (T49). zh-CN: 窄单元格没有主操作格 (T49).
+                    var center = -1;
+                    if (main.isShown()) {
+                        var b = new android.graphics.Rect(0, 0, main.getWidth(), main.getHeight());
+                        cell.offsetDescendantRectToMyCoords(main, b);
+                        center = b.centerX();
+                    }
+                    entry.inner = [a.left, a.right, center];
                 }
                 result.cells.push(entry);
             }
@@ -207,8 +254,34 @@ def judge(grid, expect=None):
     # cells on the right of a row follow the right edge: one pixel is rounding. zh-CN: 列表宽度不能被列数整除时单元格宽度差 1 px
     # (800 / 801 px), 行右侧的两格跟随右边缘: 1 px 属于取整.
     spread = max((max(v[i] for v in inner) - min(v[i] for v in inner) for i in range(3)), default=0) if inner else 0
-    ok = bool(cells) and grid.get('columns') == expected and len(lefts) == min(expected or 0, len(cells)) and rows_aligned and spread <= 1
+    narrow = narrow_problems(cells)
+    ok = bool(cells) and grid.get('columns') == expected and len(lefts) == min(expected or 0, len(cells)) and rows_aligned and spread <= 1 and not narrow
     return ok, lefts, by_row, inner, rows_aligned
+
+
+def narrow_problems(cells):
+    """Appendix A Q92 (T49): what each cell shows for its width. zh-CN: 附录 A Q92 (T49): 各单元格按宽度显示的内容."""
+    problems = []
+    for c in cells:
+        if 'icon' not in c:
+            continue
+        where = 'position %s (%.0fdp)' % (c['position'], c['widthDp'])
+        narrow = c['widthDp'] < NARROW_BELOW_DP
+        if c['icon'] == narrow:
+            problems.append('%s: icon %s' % (where, 'shown' if c['icon'] else 'hidden'))
+        if c['main'] == narrow:
+            problems.append('%s: main action cell %s' % (where, 'shown' if c['main'] else 'hidden'))
+        if narrow and (c['updatableBadge'] or c['attention']):
+            problems.append('%s: a badge shows in a narrow cell (the title stands for it)' % where)
+        if c.get('installed') is not None and c['mark'] != (narrow and not c['installed']):
+            problems.append('%s: not installed mark %s (Q95)' % (where, 'shown' if c['mark'] else 'missing'))
+        if not (c['version'] and c['author']):
+            problems.append('%s: version or author line missing' % where)
+        if c['updatable'] and not (c['linesEntry'] and (narrow or c['badgeEntry'])):
+            problems.append('%s: the version lines (and the badge) do not offer the update' % where)
+        if c['updatable'] and c['button'] != bool(c['buttonFits']):
+            problems.append('%s: the Update button shows where it does not fit (or not where it does)' % where)
+    return problems
 
 
 def cmd_grid(args):
@@ -220,6 +293,22 @@ def cmd_grid(args):
     ok, lefts, by_row, inner, rows_aligned = judge(grid, args.expect)
     (args.work / 'p9-grid-last.json').write_text(json.dumps(grid, ensure_ascii=False, indent=1), encoding='utf-8')
     heights = [sorted({c['height'] for c in row})[0] for _, row in sorted(by_row.items())]
+    cells = grid.get('cells') or []
+    widths = sorted({round(c['widthDp']) for c in cells if 'widthDp' in c})
+    narrow = [c for c in cells if c.get('widthDp', 999) < NARROW_BELOW_DP]
+    print('  cells %s dp: %d narrow, icon / main action cell hidden in %d / %d of them, badges shown in %d; version / author '
+          'shortened in %d / %d; with an update %d, Update button shown in %d, version lines as entry in %d, badge as entry in %d; '
+          'not installed marks %d (not installed %d); title colors %s' % (
+              widths, len(narrow), sum(1 for c in narrow if not c['icon']), sum(1 for c in narrow if not c['main']),
+              sum(1 for c in narrow if c['updatableBadge'] or c['attention']),
+              sum(1 for c in narrow if c['versionShort']), sum(1 for c in narrow if c['authorShort']),
+              sum(1 for c in cells if c.get('updatable')), sum(1 for c in cells if c.get('updatable') and c.get('button')),
+              sum(1 for c in cells if c.get('updatable') and c.get('linesEntry')),
+              sum(1 for c in cells if c.get('updatable') and c.get('badgeEntry')),
+              sum(1 for c in cells if c.get('mark')), sum(1 for c in cells if c.get('installed') is False),
+              sorted({c.get('titleColor') for c in cells if c.get('titleColor')})))
+    for problem in narrow_problems(cells):
+        print('  Q92: %s' % problem)
     p1.report(ok, 'P9 grid', '%s %.0f x %.0f dp (%s, %s), settings portrait %s landscape %s; columns %s (spans %s, expected %s), shown at %d lefts %s; '
               'grid rows %d, row heights px %s, cells of a row start at one top: %s; "More" / main inside each cell %s%s' % (
                   grid.get('activity'), grid['widthDp'], grid['heightDp'], 'landscape' if grid['landscape'] else 'portrait',
