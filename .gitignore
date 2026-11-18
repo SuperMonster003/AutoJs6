@@ -78,6 +78,9 @@ CLAUDE.md
 !/tools/size/
 !/tools/size/**
 /tools/size/__pycache__/
+!/tools/inrt-slim/
+!/tools/inrt-slim/**
+/tools/inrt-slim/**/__pycache__/
 !/tools/lint_audit/
 !/tools/lint_audit/**
 /tools/lint_audit/__pycache__/
