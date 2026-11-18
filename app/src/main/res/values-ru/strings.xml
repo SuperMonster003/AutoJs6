@@ -340,6 +340,7 @@
     <string name="error_action_cannot_be_completed_with_negative_coordinate">Операция \"%1$s\" не может быть завершена, так как параметр содержит отрицательные значения координат (%2$d, %3$d)</string>
     <string name="error_active_window_root_unavailable">Корневой узел активного окна пока недоступен, повторите попытку чуть позже</string>
     <string name="error_activity_is_required_for_ui_exec_mode">Требуется объект Activity, который можно получить, запустив скрипт в режиме \"ui\"</string>
+    <string name="error_activity_short_form_unavailable_in_packaged_app">Краткое имя страницы \"%s\" недоступно в упакованных приложениях (доступны: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">Произошла ошибка</string>
     <string name="error_an_operation_is_not_implemented">Операция не выполняется</string>
     <string name="error_android_package_archive_invalid">Недопустимый пакет Android: %1$s</string>

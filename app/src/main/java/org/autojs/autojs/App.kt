@@ -102,6 +102,9 @@ class App : Application(), WorkManagerConfiguration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // Flavor registrations first, in every process, before any script can run (docs/inrt-slim/ROADMAP.md S2).
+        // zh-CN: 先做风味注册, 每个进程都做, 早于任何脚本运行 (docs/inrt-slim/ROADMAP.md S2).
+        FlavorRegistrations.install(this)
 
         when {
             ":crash_report".matchesProcessNameSuffix() -> {

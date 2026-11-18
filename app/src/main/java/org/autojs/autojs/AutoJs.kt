@@ -20,6 +20,7 @@ import org.autojs.autojs.ipc.LayoutInspectEventBus
 import org.autojs.autojs.pluginclient.DevPluginService
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.AppUtils
+import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.AppUtils.Companion.ActivityShortForm
 import org.autojs.autojs.runtime.api.AppUtils.Companion.BroadcastShortForm
 import org.autojs.autojs.ui.floating.FloatyWindowManger
@@ -150,14 +151,9 @@ open class AutoJs(appContext: Application) : AbstractAutoJs(appContext) {
 
         /* Activities. */
 
-        listOf(
-            ActivityShortForm.SETTINGS, ActivityShortForm.PREFERENCES, ActivityShortForm.PREF,
-            ActivityShortForm.DOCUMENTATION, ActivityShortForm.DOC, ActivityShortForm.DOCS,
-            ActivityShortForm.HOMEPAGE, ActivityShortForm.HOME,
-            ActivityShortForm.CONSOLE, ActivityShortForm.LOG,
-            ActivityShortForm.ABOUT,
-            ActivityShortForm.BUILD,
-        ).forEach { putProperty(it.fullName, it.classType) }
+        // Only the short forms with a page in this flavor (docs/inrt-slim/ROADMAP.md D6).
+        // zh-CN: 只放入在本风味中有页面的简称 (docs/inrt-slim/ROADMAP.md D6).
+        ActivityShortForm.entries.forEach { form -> ActivityShortForms.targetOf(form)?.let { putProperty(form.fullName, it) } }
 
         /* Broadcasts. */
 

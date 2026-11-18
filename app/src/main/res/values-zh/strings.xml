@@ -336,6 +336,7 @@
     <string name="error_action_cannot_be_completed_with_negative_coordinate">无法完成 \"%1$s\" 操作, 因为参数中包含负数坐标值 (%2$d,%3$d)</string>
     <string name="error_active_window_root_unavailable">活动窗口根节点尚不可用, 请稍后重试</string>
     <string name="error_activity_is_required_for_ui_exec_mode">缺少必要的 activity 对象, 可通过 \"ui\" 执行模式来提供</string>
+    <string name="error_activity_short_form_unavailable_in_packaged_app">打包应用不支持页面简称 \"%s\" (可用: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">发生错误</string>
     <string name="error_an_operation_is_not_implemented">操作尚未实现</string>
     <string name="error_android_package_archive_invalid">Android 安装包无效: %1$s</string>

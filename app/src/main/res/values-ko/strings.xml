@@ -342,6 +342,7 @@
     <string name="error_action_cannot_be_completed_with_negative_coordinate">매개 변수에 음수 좌표 값 (%2$d, %3$d)이 포함되어 있으므로 \"%1$s\" 작업을 완료할 수 없습니다</string>
     <string name="error_active_window_root_unavailable">활성 창의 루트 노드를 아직 사용할 수 없습니다. 잠시 후 다시 시도하세요</string>
     <string name="error_activity_is_required_for_ui_exec_mode">필요한 Activity 객체가 없습니다. \"ui\" 실행 모드로 스크립트를 실행하면 사용할 수 있습니다</string>
+    <string name="error_activity_short_form_unavailable_in_packaged_app">패키징된 앱에서는 페이지 약칭 \"%s\"을(를) 사용할 수 없습니다 (사용 가능: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">오류가 발생했습니다</string>
     <string name="error_an_operation_is_not_implemented">작업이 구현되지 않았습니다</string>
     <string name="error_android_package_archive_invalid">잘못된 Android 패키지: %1$s</string>

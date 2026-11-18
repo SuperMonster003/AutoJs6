@@ -21,15 +21,9 @@ import org.autojs.autojs.annotation.ScriptInterface
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.accessibility.AccessibilityService as A11yService
 import org.autojs.autojs.external.fileprovider.AppFileProvider
-import org.autojs.autojs.ui.doc.DocumentationActivity
 import org.autojs.autojs.ui.enhancedfloaty.FloatyWindow
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow
-import org.autojs.autojs.ui.log.LogActivity
-import org.autojs.autojs.ui.main.MainActivity
-import org.autojs.autojs.ui.project.BuildActivity
-import org.autojs.autojs.ui.settings.AboutActivity
-import org.autojs.autojs.ui.settings.PreferencesActivity
 import org.autojs.autojs.util.App
 import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.start
@@ -300,25 +294,32 @@ class AppUtils(context: Context, @get:ScriptInterface val fileProviderAuthority:
             GlobalAppContext.get().packageManager
         }
 
-        enum class ActivityShortForm(val shortName: String, val classType: Class<out Activity>) {
+        /**
+         * Activity short forms of app.startActivity and related APIs. Their pages depend on the flavor and are given by
+         * [ActivityShortForms] (docs/inrt-slim/ROADMAP.md D6, S2): the host opens its own pages, a packaged application
+         * only its settings and log pages.
+         * zh-CN: app.startActivity 等 API 的页面简称. 对应的页面随风味而定, 由 [ActivityShortForms] 给出 (docs/inrt-slim/ROADMAP.md D6, S2):
+         * 宿主打开自己的页面, 打包应用只有其设置页与日志页.
+         */
+        enum class ActivityShortForm(val shortName: String) {
 
-            SETTINGS("settings", PreferencesActivity::class.java),
-            PREFERENCES("preferences", PreferencesActivity::class.java),
-            PREF("pref", PreferencesActivity::class.java),
+            SETTINGS("settings"),
+            PREFERENCES("preferences"),
+            PREF("pref"),
 
-            DOCUMENTATION("documentation", DocumentationActivity::class.java),
-            DOCS("docs", DocumentationActivity::class.java),
-            DOC("doc", DocumentationActivity::class.java),
+            DOCUMENTATION("documentation"),
+            DOCS("docs"),
+            DOC("doc"),
 
-            CONSOLE("console", LogActivity::class.java),
-            LOG("log", LogActivity::class.java),
+            CONSOLE("console"),
+            LOG("log"),
 
-            HOMEPAGE("homepage", MainActivity::class.java),
-            HOME("home", MainActivity::class.java),
+            HOMEPAGE("homepage"),
+            HOME("home"),
 
-            ABOUT("about", AboutActivity::class.java),
+            ABOUT("about"),
 
-            BUILD("build", BuildActivity::class.java),
+            BUILD("build"),
             ;
 
             val fullName

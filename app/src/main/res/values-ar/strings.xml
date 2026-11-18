@@ -342,6 +342,7 @@
     <string name="error_action_cannot_be_completed_with_negative_coordinate">يتعذر إكمال العملية \"%1$s\" لأن المعلمة تحتوي على قيم إحداثيات سالبة (%2$d, %3$d)</string>
     <string name="error_active_window_root_unavailable">جذر النافذة النشطة غير متاح بعد, يرجى المحاولة مرة أخرى بعد قليل</string>
     <string name="error_activity_is_required_for_ui_exec_mode">يلزم كائن Activity, ويمكن توفيره بتشغيل السكربت في وضع التنفيذ \"ui\"</string>
+    <string name="error_activity_short_form_unavailable_in_packaged_app">الاسم المختصر للصفحة \"%s\" غير متاح في التطبيقات المحزّمة (المتاح: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">حدث خطأ</string>
     <string name="error_an_operation_is_not_implemented">لم يتم تنفيذ العملية</string>
     <string name="error_android_package_archive_invalid">حزمة Android غير صالحة: %1$s</string>

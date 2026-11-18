@@ -13,6 +13,7 @@ import org.autojs.autojs.rhino.extension.AnyExtensions.jsBrief
 import org.autojs.autojs.rhino.extension.ScriptableExtensions.prop
 import org.autojs.autojs.rhino.extension.ScriptableExtensions.defineProp
 import org.autojs.autojs.runtime.ScriptRuntime
+import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.AppUtils
 import org.autojs.autojs.runtime.api.modules.app.App
 import org.autojs.autojs.runtime.api.modules.util.Util
@@ -305,9 +306,7 @@ class Notice(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                 is Intent -> intent
                 is String -> when {
                     AppUtils.isActivityShortForm(intent) -> {
-                        val prop = scriptRuntime.getProperty("class.$intent") as Class<*>?
-                        checkNotNull(prop) { "Activity short form $intent not found" }
-                        Intent(GlobalAppContext.get(), prop).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        Intent(GlobalAppContext.get(), ActivityShortForms.resolve(intent)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     else -> {
                         val rexWebSiteWithoutProtocol = Regex("^(www\\.)?[a-z0-9]+(\\.[a-z]{2,}){1,3}(#?/?.*)?$")

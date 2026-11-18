@@ -31,7 +31,7 @@ import org.autojs.autojs.rhino.extension.ScriptableExtensions.prop
 import org.autojs.autojs.rhino.extension.ScriptableObjectExtensions.inquire
 import org.autojs.autojs.runtime.ScriptRuntime
 import org.autojs.autojs.runtime.api.AbstractShell
-import org.autojs.autojs.runtime.api.AppUtils.Companion.ActivityShortForm
+import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.AppUtils.Companion.BroadcastShortForm
 import org.autojs.autojs.runtime.api.WrappedShizuku
 import org.autojs.autojs.runtime.api.modules.app.App.Companion.ShellAction.Companion.toFallbackShellAction
@@ -103,14 +103,7 @@ class App(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                     !options.isJsNullish() -> throw IllegalArgumentException("Method app.startActivity can only have one argument when argument[0] is String")
                     obj.contains("://") -> openUrlRhino(obj)
                     rexWebSiteWithoutProtocol.matches(obj) -> openUrlRhino("http://$obj")
-                    else -> runCatching {
-                        startActivityWithGlobalContext(Intent(GlobalAppContext.get(), ActivityShortForm.valueOf(obj.uppercase()).classType))
-                    }.getOrElse {
-                        when (it) {
-                            is WrappedIllegalArgumentException -> throw WrappedIllegalArgumentException("Activity short form $obj cannot be found")
-                            else -> throw it
-                        }
-                    }
+                    else -> startActivityWithGlobalContext(Intent(GlobalAppContext.get(), ActivityShortForms.resolve(obj)))
                 }
                 is Intent -> when {
                     options.isJsNullish() -> startActivityWithGlobalContext(obj)
@@ -169,14 +162,7 @@ class App(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                     !options.isJsNullish() -> throw IllegalArgumentException("Method app.startDualActivity can only have one argument when argument[0] is String")
                     obj.contains("://") -> openDualUrlRhino(scriptRuntime, obj)
                     rexWebSiteWithoutProtocol.matches(obj) -> openDualUrlRhino(scriptRuntime, "http://$obj")
-                    else -> runCatching {
-                        startActivityForDualUser(scriptRuntime, Intent(GlobalAppContext.get(), ActivityShortForm.valueOf(obj.uppercase()).classType))
-                    }.getOrElse {
-                        when (it) {
-                            is WrappedIllegalArgumentException -> throw WrappedIllegalArgumentException("Activity short form $obj cannot be found")
-                            else -> throw it
-                        }
-                    }
+                    else -> startActivityForDualUser(scriptRuntime, Intent(GlobalAppContext.get(), ActivityShortForms.resolve(obj)))
                 }
                 is Intent -> when {
                     options.isJsNullish() -> startActivityForDualUser(scriptRuntime, obj)

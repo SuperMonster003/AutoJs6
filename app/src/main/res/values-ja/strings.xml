@@ -341,6 +341,7 @@
     <string name="error_action_cannot_be_completed_with_negative_coordinate">\"%1$s\" 操作はパラメータに負の座標値 (%2$d, %3$d) が含まれているため, 完了できません</string>
     <string name="error_active_window_root_unavailable">アクティブウィンドウのルートノードはまだ利用できません. しばらくしてから再試行してください</string>
     <string name="error_activity_is_required_for_ui_exec_mode">必要な Activity オブジェクトがありません. \"ui\" 実行モードでスクリプトを実行すると提供されます</string>
+    <string name="error_activity_short_form_unavailable_in_packaged_app">パッケージ化されたアプリではページ略称 \"%s\" を使用できません (使用可能: settings / preferences / pref / console / log)</string>
     <string name="error_an_error_occurred">エラーが発生しました</string>
     <string name="error_an_operation_is_not_implemented">操作が実装されていません</string>
     <string name="error_android_package_archive_invalid">無効な Android パッケージ: %1$s</string>
