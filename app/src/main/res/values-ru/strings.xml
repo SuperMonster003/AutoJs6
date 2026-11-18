@@ -567,6 +567,7 @@
     <string name="error_repeated_dot_symbol">Повторяющийся символ точки</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">Требуемое свойство \"%1$s\" пусто или не существует</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">Разрешённый путь для \"%1$s\" не может быть равен null</string>
+    <string name="error_runtime_dex_compilation_unavailable">Не удаётся преобразовать в DEX во время выполнения class-файлы из \"%1$s\": при упаковке этого приложения не был выбран пункт \"Компиляция DEX во время выполнения\". Выберите его на странице \"Сборка APK\" и упакуйте приложение заново или поместите jar в проект, чтобы он был упакован вместе с приложением.</string>
     <string name="error_save_failed">Не удалось сохранить</string>
     <string name="error_script_argument_cannot_be">Аргумент \"%1$s\" не может быть %2$s</string>
     <string name="error_script_argument_has_no_valid_number">Аргумент \"%1$s\" не содержит допустимых чисел</string>

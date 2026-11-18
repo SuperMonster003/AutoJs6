@@ -569,6 +569,7 @@
     <string name="error_repeated_dot_symbol">تكرار رمز النقطة</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">الخاصية المطلوبة \"%1$s\" خالية أو غير موجودة</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">المسار المُحلّ لـ \"%1$s\" لا يمكن أن يكون null</string>
+    <string name="error_runtime_dex_compilation_unavailable">تعذّر تحويل ملفات class في \"%1$s\" إلى DEX وقت التشغيل, لأن \"ترجمة DEX وقت التشغيل\" لم يكن محدداً عند تحزيم هذا التطبيق. حدّده في صفحة \"بناء APK\" ثم أعد تحزيم التطبيق, أو ضع ملف jar في المشروع ليُحزَّم مع التطبيق.</string>
     <string name="error_save_failed">فشل الحفظ</string>
     <string name="error_script_argument_cannot_be">الوسيطة \"%1$s\" لا يمكن أن تكون %2$s</string>
     <string name="error_script_argument_has_no_valid_number">الوسيطة \"%1$s\" لا تحتوي على أي رقم صالح</string>

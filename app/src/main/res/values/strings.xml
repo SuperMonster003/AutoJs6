@@ -562,6 +562,7 @@
     <string name="error_repeated_dot_symbol">Repeated dot symbol</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">Required property \"%1$s\" is nullish or does not exist</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">Resolved path for \"%1$s\" cannot be null</string>
+    <string name="error_runtime_dex_compilation_unavailable">Cannot convert the class files in \"%1$s\" to DEX at runtime, because \"Runtime DEX compilation\" was not selected when this app was packaged. Select it on the \"Build APK\" page and package the app again, or put the jar in the project so that it is packaged with the app.</string>
     <string name="error_save_failed">Save failed</string>
     <string name="error_script_argument_cannot_be">Argument \"%1$s\" cannot be %2$s</string>
     <string name="error_script_argument_has_no_valid_number">Argument \"%1$s\" contains no valid number</string>

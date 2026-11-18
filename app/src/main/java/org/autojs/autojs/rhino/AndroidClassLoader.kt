@@ -3,10 +3,6 @@ package org.autojs.autojs.rhino
 import android.os.Build
 import android.system.Os
 import android.util.Log
-import com.android.tools.r8.CompilationMode
-import com.android.tools.r8.D8
-import com.android.tools.r8.D8Command
-import com.android.tools.r8.OutputMode
 import dalvik.system.DexClassLoader
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
@@ -204,6 +200,7 @@ class AndroidClassLoader internal constructor(
         val classpath = orderedClasspath.toList()
         require(classpath.isNotEmpty()) { "Ordered classpath must not be empty" }
         throwIfInterrupted()
+        if (!ClassFileDexer.isD8Available) return loadJarWithoutD8(jar, jar)
         val coordinator = AndroidDexCompilerRuntime.coordinatorOrNull()
             ?: throw IOException("DEX compiler input snapshot store is unavailable")
         val decision = coordinator.compileWithClasspath(jar, classpath)
@@ -246,6 +243,7 @@ class AndroidClassLoader internal constructor(
         if (!jar.exists() || !jar.canRead()) {
             throw FileNotFoundException(str(R.string.file_not_exist_or_readable_with_path, jar.path))
         }
+        if (!ClassFileDexer.isD8Available) return loadJarWithoutD8(jar, jar)
 
         val testDecision = if (allowExperimentalCompiler) {
             DexCompilerRuntimeAndroidTestInstrumentation.compileDecisionOverrideOrNull(jar)
@@ -304,6 +302,29 @@ class AndroidClassLoader internal constructor(
             }
             DexCompilerRuntimeDecision.Cancelled -> throw ScriptInterruptedException()
         }
+    }
+
+    /**
+     * [loadJar] in an app without D8, a packaged app that did not select "Runtime DEX compilation" (docs/inrt-slim/ROADMAP.md
+     * D3 / P2.2): a jar that already holds `classes*.dex` (such as a project jar that packaging converted, P2.5) is loaded as
+     * it is; class files cannot be converted, which [ClassFileDexer.dexCompilationUnavailable] explains, naming [reported]
+     * (the file the script asked for). The DEX compiler provider ([AndroidDexCompilerRuntime]) is skipped: its opt-in lives
+     * in the developer settings of the host, a packaged app does not hold the plugin permission, and its fallback is local D8.
+     *
+     * zh-CN: 不带 D8 的应用 (未勾选 "运行时 DEX 编译" 的打包应用, docs/inrt-slim/ROADMAP.md D3 / P2.2) 中的 [loadJar]: 已含
+     * `classes*.dex` 的 jar (例如打包时已转换的项目内 jar, P2.5) 直接加载; class 文件无法转换, 由
+     * [ClassFileDexer.dexCompilationUnavailable] 说明原因并给出 [reported] (脚本请求的文件). 跳过 DEX 编译器 provider
+     * ([AndroidDexCompilerRuntime]): 它的选择加入位于宿主的开发者设置, 打包应用没有插件权限, 其回退也是本地 D8.
+     */
+    @Throws(IOException::class)
+    private fun loadJarWithoutD8(jar: File, reported: File): DexClassLoader {
+        if (!jar.exists() || !jar.canRead()) {
+            throw FileNotFoundException(str(R.string.file_not_exist_or_readable_with_path, reported.path))
+        }
+        if (ClassFileDexer.jarContent(jar) != ClassFileDexer.JarContent.DEX) {
+            throw ClassFileDexer.dexCompilationUnavailable(reported)
+        }
+        return loadDex(jar)
     }
 
     private fun loadRetainedSnapshotLocally(input: DexCompilerRetainedInput): DexClassLoader {
@@ -561,7 +582,9 @@ class AndroidClassLoader internal constructor(
             if (!mergedJar.exists()) {
                 mergeAarToJar(aar, mergedJar)
             }
-            loadJar(mergedJar)
+            // Without D8 only an AAR whose jars packaging converted (P2.5) loads; the error names the AAR.
+            // zh-CN: 没有 D8 时只有打包时已转换其中 jar 的 AAR (P2.5) 能加载; 错误信息给出 AAR 本身.
+            if (!ClassFileDexer.isD8Available) loadJarWithoutD8(mergedJar, aar) else loadJar(mergedJar)
         }
     }
 
@@ -815,18 +838,14 @@ class AndroidClassLoader internal constructor(
         }
 
         try {
-            val builder = D8Command.builder()
-                .addProgramFiles(plan.program.toPath())
-                .setOutput(tmpOut.toPath(), OutputMode.DexIndexed)
-                .setMode(CompilationMode.RELEASE)
-                .setMinApiLevel(plan.minimumApi)
-            plan.orderedClasspath.forEach { classpathJar ->
-                builder.addClasspathFiles(classpathJar.toPath())
-            }
-            plan.orderedRuntimeLibraries.forEach { library ->
-                builder.addLibraryFiles(library.toPath())
-            }
-            D8.run(builder.build())
+            if (!ClassFileDexer.isD8Available) throw ClassFileDexer.dexCompilationUnavailable(plan.program)
+            D8Compiler.compile(
+                program = plan.program,
+                outputDir = tmpOut,
+                minApi = plan.minimumApi,
+                runtimeLibraries = plan.orderedRuntimeLibraries,
+                classpath = plan.orderedClasspath,
+            )
             throwIfInterrupted()
 
             val dexFiles = tmpOut.listFiles { _, name ->

@@ -664,10 +664,11 @@ dependencies /* Unclassified */ {
     implementation(project(":libs:jackpal-androidterm-emulatorview-1_0_42"))
     implementation(project(":libs:jackpal-androidterm-1_0_70"))
 
-    // Legacy dx, API 24 / 25 only: the fallback of D8 (libs.r8) and the first converter of generated classes there; see
+    // Legacy dx: the first converter of generated classes on every API level (docs/inrt-slim/ROADMAP.md D12), the only one
+    // of the packaged apps without R8 (D3), and on API 24 / 25 also the fallback of D8 (libs.r8) for jars; see
     // docs/dev/evidence/loadjar-d8-api24-20261101.md.
-    // zh-CN: 仅供 API 24 / 25 的旧版 dx: 这两个 API 级别上 D8 (libs.r8) 的回退与生成类的首选转换器; 见
-    // docs/dev/evidence/loadjar-d8-api24-20261101.md.
+    // zh-CN: 旧版 dx: 所有 API 级别上生成类的首选转换器 (docs/inrt-slim/ROADMAP.md D12), 不带 R8 的打包应用里唯一的转换器 (D3),
+    // API 24 / 25 上也是 jar 转换时 D8 (libs.r8) 的回退; 见 docs/dev/evidence/loadjar-d8-api24-20261101.md.
     implementation(files("$rootDir/libs/com-legacy-android-dx-1_7_0.jar"))
 
     // OpenCV Java API. The native runtime is supplied by the official OpenCV plugin.

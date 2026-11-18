@@ -563,6 +563,7 @@
     <string name="error_repeated_dot_symbol">重复的句点符号</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">必需属性 \"%1$s\" 为空或不存在</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">解析后的路径 \"%1$s\" 不可为 null</string>
+    <string name="error_runtime_dex_compilation_unavailable">无法在运行时把 \"%1$s\" 中的 class 文件转换为 DEX, 因为本应用打包时未勾选 \"运行时 DEX 编译\". 请在 \"打包应用\" 页面勾选该项后重新打包, 或把该 jar 放进项目, 随应用一起打包.</string>
     <string name="error_save_failed">保存失败</string>
     <string name="error_script_argument_cannot_be">参数 \"%1$s\" 不能为 %2$s</string>
     <string name="error_script_argument_has_no_valid_number">参数 \"%1$s\" 不包含有效的数字</string>

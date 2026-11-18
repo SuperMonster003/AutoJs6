@@ -123,6 +123,7 @@
 * `優化` 腳本使用由官方插件提供的 Java 類而該插件未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引
 * `優化` 腳本使用 6.8.0 起不再內置的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類時, 錯誤訊息之後說明該程式庫已不再內置, 有替代模組時一併列出模組與所需插件
 * `優化` runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印異常堆疊, 首次存取 Java 套件與類的耗時明顯降低
+* `優化` JavaAdapter 與繼承 Java 類的 class 等運行時生成的 Java 類在所有 Android 版本上都先由內置的舊版 dx 轉換為 DEX (此前 Android 8.0 及以上使用 D8; 舊版 dx 不支持的類文件仍由 D8 轉換), 進程內首次創建這類對象的耗時明顯降低
 * `優化` Node.js 及 Bun 腳本的 recorder 模塊在停止錄音後才把文件保存到目標位置, 取消或出錯時不再留下不完整的文件; 出錯時的停止原因統一為 recorder-error
 * `優化` 屏幕捕獲會話在 AutoJs6 進程內共享: 腳本, 子腳本, Node.js 及 Bun 腳本, 網頁與 MCP Server / 3-Stove Agent 的截屏共用一次授權, 參數兼容的後續申請直接加入, 最後一個使用者退出後立即釋放; 明確指定了不同方向或尺寸, 或使用 isAsync 的申請者另建會話並在控制台說明原因, 原會話隨即被系統停止, 其使用者下次截圖時自動重新申請; Node.js 及 Bun 腳本的 requireExistingPermission 也可加入其他腳本已有的兼容會話 (可在設置中關閉, 默認開啟) (入口: 設置 > 腳本運行 > 屏幕捕獲會話共享)
 * `優化` 多個腳本共用屏幕捕獲會話時同一時刻只允許一個屏幕錄製 (video.record 及 Node.js / Bun 腳本的 screen_recorder.start), 其他腳本開始錄製時報錯並註明正在錄製的一方 (video.record 的錯誤碼為 LIMIT_EXCEEDED), 不排隊等候; 錄製期間其他腳本的 captureScreen 返回錄製中的畫面

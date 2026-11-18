@@ -122,6 +122,7 @@
         "脚本使用由官方插件提供的 Java 类而该插件未安装, 未授权, 已禁用或版本不支持导出时, 错误消息之后附带对应的安装或启用指引",
         "脚本使用 6.8.0 起不再内置的 Java 库 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的类时, 错误消息之后说明该库已不再内置, 有替代模块时一并给出模块与所需插件",
         "runtime.loadDex / loadJar / loadAar 加载文件后, Java 包名查找不再为每个未找到的名字打印异常栈, 首次访问 Java 包与类的耗时明显降低",
+        "JavaAdapter 与继承 Java 类的 class 等运行时生成的 Java 类在所有 Android 版本上都先由内置的旧版 dx 转换为 DEX (此前 Android 8.0 及以上使用 D8; 旧版 dx 不支持的类文件仍由 D8 转换), 进程内首次创建这类对象的耗时明显降低",
         "Node.js 及 Bun 脚本的 recorder 模块在停止录音后才把文件保存到目标位置, 取消或出错时不再留下不完整的文件; 出错时的停止原因统一为 recorder-error",
         "屏幕捕获会话在 AutoJs6 进程内共享: 脚本, 子脚本, Node.js 及 Bun 脚本, 网页与 MCP Server / 3-Stove Agent 的截屏共用一次授权, 参数兼容的后续申请直接加入, 最后一个使用者退出后立即释放; 显式指定了不同方向或尺寸, 或使用 isAsync 的申请者另建会话并在控制台说明原因, 原会话随即被系统停止, 其使用者下次截图时自动重新申请; Node.js 及 Bun 脚本的 requireExistingPermission 也可加入其他脚本已有的兼容会话 (可在设置中关闭, 默认开启) (入口: 设置 > 脚本运行 > 屏幕捕获会话共享)",
         "多个脚本共用屏幕捕获会话时同一时刻只允许一个屏幕录制 (video.record 及 Node.js / Bun 脚本的 screen_recorder.start), 其他脚本开始录制时报错并注明正在录制的一方 (video.record 的错误码为 LIMIT_EXCEEDED), 不排队等待; 录制期间其他脚本的 captureScreen 返回录制中的画面",

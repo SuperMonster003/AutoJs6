@@ -568,6 +568,7 @@
     <string name="error_repeated_dot_symbol">ドット記号の繰り返し</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">必要なプロパティ \"%1$s\" が null か存在しません</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">\"%1$s\" の解決済みパスは null にできません</string>
+    <string name="error_runtime_dex_compilation_unavailable">実行時に \"%1$s\" の class ファイルを DEX に変換できません. このアプリのパッケージ化の際に \"実行時 DEX コンパイル\" が選択されていませんでした. \"APK のビルド\" ページでこの項目を選択して再度パッケージ化するか, jar をプロジェクトに入れてアプリと一緒にパッケージ化してください.</string>
     <string name="error_save_failed">保存に失敗しました</string>
     <string name="error_script_argument_cannot_be">引数 \"%1$s\" は %2$s にできません</string>
     <string name="error_script_argument_has_no_valid_number">引数 \"%1$s\" に有効な数値が含まれていません</string>

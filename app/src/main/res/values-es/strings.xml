@@ -567,6 +567,7 @@
     <string name="error_repeated_dot_symbol">Símbolo de punto repetido</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">La propiedad requerida \"%1$s\" es nula o no existe</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">La ruta resuelta para \"%1$s\" no puede ser nula</string>
+    <string name="error_runtime_dex_compilation_unavailable">No se pueden convertir a DEX en tiempo de ejecución los archivos class de \"%1$s\", porque \"Compilación DEX en tiempo de ejecución\" no se seleccionó al empaquetar esta aplicación. Selecciónela en la página \"Construir APK\" y vuelva a empaquetar la aplicación, o coloque el jar en el proyecto para que se empaquete con la aplicación.</string>
     <string name="error_save_failed">Error al guardar</string>
     <string name="error_script_argument_cannot_be">El argumento \"%1$s\" no puede ser %2$s</string>
     <string name="error_script_argument_has_no_valid_number">El argumento \"%1$s\" no contiene ningún número válido</string>

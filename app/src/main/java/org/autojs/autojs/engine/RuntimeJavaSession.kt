@@ -165,7 +165,11 @@ internal class RuntimeJavaSession(
                 val path=File(input.getString(index)).let { if(it.isAbsolute)it else File(cwd.ifEmpty { context.filesDir.path },it.path) }.canonicalFile
                 require(path.isFile && path.canRead()) { "Code file is not readable: $path" }
                 val program=File(directory,"program-$index.jar")
-                if(method=="loadJar") {
+                // Without D8 (a packaged app that did not select "Runtime DEX compilation") a jar of classes*.dex is used as it is.
+                // zh-CN: 没有 D8 时 (未勾选 "运行时 DEX 编译" 的打包应用) 含 classes*.dex 的 jar 原样使用.
+                if(method=="loadJar" && !ClassFileDexer.isD8Available && ClassFileDexer.jarContent(path)==ClassFileDexer.JarContent.DEX) {
+                    readonly(path,File(directory,"code-$index.jar"))
+                } else if(method=="loadJar") {
                     ClassFileDexer.convertToDexJar(path,program,directory)
                     readonly(program,File(directory,"code-$index.jar")).also { check(program.delete()) }
                 } else {validateDex(path);readonly(path,File(directory,"code-$index.dex"))}

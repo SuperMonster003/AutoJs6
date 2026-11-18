@@ -122,6 +122,7 @@
         "指令碼使用由官方外掛提供的 Java 類別而該外掛未安裝, 未獲授權, 已停用或版本不支援匯出時, 錯誤訊息之後附帶對應的安裝或啟用指引",
         "指令碼使用 6.8.0 起不再內建的 Java 程式庫 (如 JavaMail, OpenCC, ML Kit, Jieba Analysis, ICU4J) 中的類別時, 錯誤訊息之後說明該程式庫已不再內建, 有替代模組時一併列出模組與所需外掛",
         "runtime.loadDex / loadJar / loadAar 載入檔案後, Java 套件名稱查找不再為每個未找到的名稱列印例外堆疊, 首次存取 Java 套件與類別的耗時明顯降低",
+        "JavaAdapter 與繼承 Java 類別的 class 等執行時產生的 Java 類別在所有 Android 版本上都先由內建的舊版 dx 轉換為 DEX (先前 Android 8.0 及以上使用 D8; 舊版 dx 不支援的類別檔案仍由 D8 轉換), 行程內首次建立這類物件的耗時明顯降低",
         "Node.js 及 Bun 指令碼的 recorder 模組在停止錄音後才把檔案儲存到目標位置, 取消或出錯時不再留下不完整的檔案; 出錯時的停止原因統一為 recorder-error",
         "螢幕捕獲工作階段在 AutoJs6 程序內共用: 指令碼, 子指令碼, Node.js 及 Bun 指令碼, 網頁與 MCP Server / 3-Stove Agent 的截圖共用一次授權, 參數相容的後續申請直接加入, 最後一個使用者結束後立即釋放; 明確指定了不同方向或尺寸, 或使用 isAsync 的申請者另建工作階段並在主控台說明原因, 原工作階段隨即被系統停止, 其使用者下次截圖時自動重新申請; Node.js 及 Bun 指令碼的 requireExistingPermission 也可加入其他指令碼已有的相容工作階段 (可在設定中關閉, 預設開啟) (入口: 設定 > 指令碼執行 > 螢幕捕獲工作階段共用)",
         "多個指令碼共用螢幕捕獲工作階段時同一時間只允許一個螢幕錄製 (video.record 及 Node.js / Bun 指令碼的 screen_recorder.start), 其他指令碼開始錄製時報錯並註明正在錄製的一方 (video.record 的錯誤碼為 LIMIT_EXCEEDED), 不排隊等候; 錄製期間其他指令碼的 captureScreen 傳回錄製中的畫面",

@@ -1,8 +1,10 @@
 // The cases of RhinoClassSyntaxDeviceTest (Rhino class syntax in the production engine). The same file runs in the app,
 // from the instrumented test, and in an inrt APK, from tools/rhino/device_rhino_check.py --inrt: the adapter classes of
-// the classes that extend Java classes go through the D8 of the host on both paths.
+// the classes that extend Java classes go through legacy dx on both paths (docs/inrt-slim/ROADMAP.md D12). The inrt APK has
+// no D8 (P2.3), so there the loadJar cases expect the refusal of a jar of class files (P2.2).
 // zh-CN: RhinoClassSyntaxDeviceTest 的用例 (生产引擎中的 Rhino class 语法). 同一份文件在 app 中由设备测试运行, 在 inrt APK 中由
-// tools/rhino/device_rhino_check.py --inrt 运行: 继承 Java 类的 class, 其适配器类在两条路径上都经宿主的 D8 转换.
+// tools/rhino/device_rhino_check.py --inrt 运行: 继承 Java 类的 class, 其适配器类在两条路径上都经旧版 dx 转换
+// (docs/inrt-slim/ROADMAP.md D12). inrt APK 不带 D8 (P2.3), 因此 loadJar 用例在那里期望含 class 文件的 jar 被拒绝 (P2.2).
 
 var rhinoClassCases = (function () {
     var all = [];
@@ -266,21 +268,38 @@ var rhinoClassCases = (function () {
         }
     });
 
-    add('extendsClassFromLoadJar', '[hello jar!]|guarded jar|true|true', function () {
-        var file = fixture(FIXTURE_JAR, '.jar');
+    // Without D8 (an app packaged without "Runtime DEX compilation") runtime.loadJar refuses a jar of class files with the
+    // error that names it. zh-CN: 没有 D8 时 (未勾选 "运行时 DEX 编译" 的打包应用) runtime.loadJar 拒绝含 class 文件的 jar, 错误中给出该文件.
+    var D8 = Packages.org.autojs.autojs.rhino.ClassFileDexer.isD8Available();
+    var REFUSED = 'refused: no runtime DEX compilation';
+
+    function loadJarOrRefusal(file, base, name) {
         try {
             runtime.loadJar(file.getPath());
-            return greeter(Packages.org.autojs.rhino.fixture.RhinoClassJarFixture, 'jar');
+        } catch (e) {
+            var cause = e.javaException && e.javaException.getCause();
+            if (!D8 && cause instanceof Packages.org.autojs.autojs.rhino.RuntimeDexCompilationUnavailableException
+                && String(cause.getMessage()).indexOf(String(file.getPath())) >= 0) {
+                return REFUSED;
+            }
+            throw e;
+        }
+        return greeter(base(), name);
+    }
+
+    add('extendsClassFromLoadJar', D8 ? '[hello jar!]|guarded jar|true|true' : REFUSED, function () {
+        var file = fixture(FIXTURE_JAR, '.jar');
+        try {
+            return loadJarOrRefusal(file, function () { return Packages.org.autojs.rhino.fixture.RhinoClassJarFixture; }, 'jar');
         } finally {
             file.delete();
         }
     });
 
-    add('extendsJava8ClassFromLoadJar', '[hello java8!]|guarded java8|true|true', function () {
+    add('extendsJava8ClassFromLoadJar', D8 ? '[hello java8!]|guarded java8|true|true' : REFUSED, function () {
         var file = fixture(FIXTURE_JAR_JAVA8, '.jar');
         try {
-            runtime.loadJar(file.getPath());
-            return greeter(Packages.org.autojs.rhino.fixture.RhinoClassJava8Fixture, 'java8');
+            return loadJarOrRefusal(file, function () { return Packages.org.autojs.rhino.fixture.RhinoClassJava8Fixture; }, 'java8');
         } finally {
             file.delete();
         }

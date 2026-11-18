@@ -569,6 +569,7 @@
     <string name="error_repeated_dot_symbol">반복되는 점 기호</string>
     <string name="error_required_property_is_nullish_or_does_not_exist">필수 속성 \"%1$s\" 가 null 이거나 존재하지 않습니다</string>
     <string name="error_resolved_path_for_a_relative_path_cannot_be_null">\"%1$s\" 에 대한 해결된 경로는 null 일 수 없습니다</string>
+    <string name="error_runtime_dex_compilation_unavailable">런타임에 \"%1$s\"의 class 파일을 DEX로 변환할 수 없습니다. 이 앱을 패키징할 때 \"런타임 DEX 컴파일\"을 선택하지 않았습니다. \"APK 빌드\" 페이지에서 이 항목을 선택한 뒤 다시 패키징하거나, jar를 프로젝트에 넣어 앱과 함께 패키징하세요.</string>
     <string name="error_save_failed">저장에 실패했습니다</string>
     <string name="error_script_argument_cannot_be">인수 \"%1$s\" 는 %2$s 일 수 없습니다</string>
     <string name="error_script_argument_has_no_valid_number">인수 \"%1$s\" 에 유효한 숫자가 없습니다</string>
