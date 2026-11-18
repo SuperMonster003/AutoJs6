@@ -18,7 +18,8 @@ Items, one PASS / FAIL line each with the key numbers:
   hooks    DebugOffGateDeviceTest: no debug hook (target, Context debugger or debugger data) in any run with the service off
   residue  one session stops once, is inspected and ends; then no lease, no target, the same global execution listeners,
            no reported UI thread pause, the target collected
-  time     medians of the off runs before and after the session (--pair-tolerance), and against the baseline of the
+  time     medians of the off runs before and after the session (5 each, after 3 warm-up runs: on the XQ-AT72 the
+           debug host needs a few runs to settle, 3-Probe Q214 A) (--pair-tolerance), and against the baseline of the
            device when given (--baseline-loop / --baseline-calls, --tolerance)
   memory   with --memory-gate: `tools/memory/run_gate.py --scenarios S1,S18 --merge` (S18 debugged once, then exit; S1 the
            reference of the same build), normal and force mode; its evidence goes to docs/memory/evidence as usual
@@ -150,7 +151,9 @@ def device_items(report):
          f"{residue['listenersBefore']} -> {residue['listenersAfter']}, UI pause {residue['uiThreadPaused']}, "
          f"target collected {residue['targetCollected']}"),
     ]
-    detail = (f"loop {time['loopBefore']:.1f} -> {time['loopAfter']:.1f} ms (x{time['loopRatio']:.2f}), calls "
+    # Reports of test packages before Q214 A carry no warmUp: they warmed up once. zh-CN: Q214 A 之前的测试包的报告没有 warmUp, 当时热身一次.
+    detail = (f"{time.get('warmUp', 1)} warm-up + {time['rounds']} runs each; "
+              f"loop {time['loopBefore']:.1f} -> {time['loopAfter']:.1f} ms (x{time['loopRatio']:.2f}), calls "
               f"{time['callsBefore']:.1f} -> {time['callsAfter']:.1f} ms (x{time['callsRatio']:.2f}), tolerance {time['pairTolerance']:.2f}")
     if 'baselineLoop' in time:
         detail += (f"; off {time['loopOff']:.1f} / {time['callsOff']:.1f} ms against the baseline {time['baselineLoop']:.1f} / "
@@ -536,7 +539,7 @@ def markdown(meta, items, report, dbp=None):
         lines.append(f"| {name} | {'PASS' if ok else 'FAIL'} | {detail.replace('|', '/')} |")
     if report:
         time = report['time']
-        lines += ['', '## Off runs (ms)', '', '| | loop(200000) | fib(20) |', '| --- | --- | --- |',
+        lines += ['', f"## Off runs (ms, after {time.get('warmUp', 1)} warm-up runs)", '', '| | loop(200000) | fib(20) |', '| --- | --- | --- |',
                   f"| before | {', '.join(f'{v:.1f}' for v in time['loopBeforeRuns'])} | {', '.join(f'{v:.1f}' for v in time['callsBeforeRuns'])} |",
                   f"| after | {', '.join(f'{v:.1f}' for v in time['loopAfterRuns'])} | {', '.join(f'{v:.1f}' for v in time['callsAfterRuns'])} |"]
         if report.get('failures'):

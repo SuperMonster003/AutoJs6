@@ -31,8 +31,8 @@ import java.util.concurrent.atomic.AtomicReference
  * stops, is inspected and ends, and afterwards nothing of it is left (no lease, no target, the same global listeners, no
  * reported pause of the UI thread, the target collected) and the off state is as before (no hooks, the same time).
  *
- * The workload is the one of P0.2 / P1.3 (`loop(200000)` and `fib(20)`, `debug-perf-baseline.md`). The off state runs once to
- * warm up and [ROUNDS] times before and after the session; the medians are compared with each other (`p72PairTolerance`,
+ * The workload is the one of P0.2 / P1.3 (`loop(200000)` and `fib(20)`, `debug-perf-baseline.md`). The off state runs [WARM_UP]
+ * times to warm up and [ROUNDS] times before and after the session; the medians are compared with each other (`p72PairTolerance`,
  * default 0.15) and, when the driver passes them, with the recorded baseline of the device (`p72BaselineLoopMs`,
  * `p72BaselineCallsMs`, `p72BaselineTolerance`, default 0.20). The report goes out as the instrumentation status `p72_json`.
  *
@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Context 上没有调试器与调试器数据, 核心没有全局执行监听器), 计算耗时与基线之差在测量噪声内; 然后一次会话停下, 被检查并结束, 之后不留下任何东西
  * (无租约, 无目标, 全局监听器数不变, 没有报告中的界面线程暂停, 目标已被回收), 关闭状态与之前相同 (无钩子, 耗时相同).
  *
- * 负载与 P0.2 / P1.3 相同 (`loop(200000)` 与 `fib(20)`, `debug-perf-baseline.md`). 关闭状态先热身一次, 会话前后各跑 [ROUNDS] 次; 两组中位数相互比较
+ * 负载与 P0.2 / P1.3 相同 (`loop(200000)` 与 `fib(20)`, `debug-perf-baseline.md`). 关闭状态先热身 [WARM_UP] 次, 会话前后各跑 [ROUNDS] 次; 两组中位数相互比较
  * (`p72PairTolerance`, 默认 0.15), 驱动传入时再与设备记录的基线比较 (`p72BaselineLoopMs`, `p72BaselineCallsMs`, `p72BaselineTolerance`, 默认 0.20).
  * 报告以 instrumentation 状态 `p72_json` 送出.
  */
@@ -199,7 +199,7 @@ class DebugOffGateDeviceTest {
         if (DebugCore.instance.isEnabled) failures += "debugging is on before the gate (a lease is open)"
         val listenersBefore = service.globalScriptExecutionListenerCount
 
-        runOff()
+        repeat(WARM_UP) { runOff() }
         val before = (1..ROUNDS).map { runOff() }
         val session = debugOnce()
         val enabledAfter = DebugCore.instance.isEnabled
@@ -239,7 +239,7 @@ class DebugOffGateDeviceTest {
         val loopAfter = median(after.map { it.loopMs })
         val callsAfter = median(after.map { it.callsMs })
         val time = JSONObject()
-            .put("rounds", ROUNDS).put("pairTolerance", pairTolerance)
+            .put("warmUp", WARM_UP).put("rounds", ROUNDS).put("pairTolerance", pairTolerance)
             .put("loopBefore", loopBefore).put("callsBefore", callsBefore).put("loopAfter", loopAfter).put("callsAfter", callsAfter)
             .put("loopRatio", loopAfter / loopBefore).put("callsRatio", callsAfter / callsBefore)
             .put("loopBeforeRuns", JSONArray(before.map { it.loopMs })).put("callsBeforeRuns", JSONArray(before.map { it.callsMs }))
@@ -274,6 +274,12 @@ class DebugOffGateDeviceTest {
         const val STATUS_KEY = "p72_json"
         const val STATUS_CODE = 2
         const val ROUNDS = 5
+
+        // Off runs before the first counted one: on the XQ-AT72 the debug host's fib(20) settles only after a few runs (73 -> 22 ms),
+        // one warm-up run left the before group slower than the after group (x0.79 against the tolerance 0.15; 3-Probe Q214 A).
+        // zh-CN: 第一次计数之前的关闭状态运行: XQ-AT72 上 debug 宿主的 fib(20) 要跑几次才稳定 (73 -> 22 ms), 只热身一次时会话前一组比后一组慢
+        // (x0.79, 容差 0.15; 3-Probe Q214 A).
+        const val WARM_UP = 3
 
         // The top level line `var r1 = loop(200000);`, where the session stops once. zh-CN: 顶层行 `var r1 = loop(200000);`, 会话在此停下一次.
         const val BREAKPOINT_LINE = 19

@@ -11,7 +11,7 @@ import p72_gate
 
 
 def report(failures=(), baseline=True):
-    time = {'rounds': 5, 'pairTolerance': 0.15, 'loopBefore': 101.0, 'callsBefore': 46.0, 'loopAfter': 99.0, 'callsAfter': 47.0,
+    time = {'warmUp': 3, 'rounds': 5, 'pairTolerance': 0.15, 'loopBefore': 101.0, 'callsBefore': 46.0, 'loopAfter': 99.0, 'callsAfter': 47.0,
             'loopRatio': 0.98, 'callsRatio': 1.02, 'loopBeforeRuns': [101.0] * 5, 'callsBeforeRuns': [46.0] * 5,
             'loopAfterRuns': [99.0] * 5, 'callsAfterRuns': [47.0] * 5}
     if baseline:
@@ -58,6 +58,14 @@ class DeviceItemsTest(unittest.TestCase):
         self.assertIn('baseline 100.3 / 45.9', details['time'])
         details = {name: detail for name, _, detail in p72_gate.device_items(report(baseline=False))}
         self.assertNotIn('baseline', details['time'])
+
+    def test_the_time_detail_names_the_warm_up_runs(self):
+        details = {name: detail for name, _, detail in p72_gate.device_items(report())}
+        self.assertTrue(details['time'].startswith('3 warm-up + 5 runs each; '))
+        old = report()
+        del old['time']['warmUp']
+        details = {name: detail for name, _, detail in p72_gate.device_items(old)}
+        self.assertTrue(details['time'].startswith('1 warm-up + 5 runs each; '))
 
 
 class JunitSummaryTest(unittest.TestCase):
