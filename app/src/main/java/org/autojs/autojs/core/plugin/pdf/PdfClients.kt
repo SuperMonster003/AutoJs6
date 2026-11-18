@@ -13,6 +13,7 @@ import org.autojs.plugin.pdf.api.IPdfViewerCallback
 import org.autojs.plugin.pdf.api.IPdfViewerSession
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
+import org.autojs.plugin.pdf.api.PdfOps
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -125,12 +126,16 @@ class PdfOperation internal constructor(private val listener: PdfOperationListen
  * [PdfErrorMapper] and checks the answer envelope; a death of the plugin process releases the lease, ends the
  * document's operations with `SESSION_CLOSED`, and later calls answer `SESSION_CLOSED`; [close] closes the remote
  * document and releases the lease exactly once. Requests are built with [request], stamped with the negotiated version.
+ * Methods of contract version 2 ([formFields]) check the negotiated version first: with a version-1 plugin they end
+ * with `UNSUPPORTED` and [upgradeHint] before any request is built (roadmap D58).
  * zh-CN: 持有专用绑定租约的 `IPdfDocument` (3-Paper PDF 路线图 P1.2): 每次调用经 [PdfErrorMapper] 映射失败并检查应答外层; 插件进程死亡时释放租约, 以
  * `SESSION_CLOSED` 结束该文档的操作, 之后的调用返回 `SESSION_CLOSED`; [close] 关闭远端文档并只释放一次租约. 请求用 [request] 构造, 写入协商版本.
+ * 契约版本 2 的方法 ([formFields]) 先检查协商版本: 插件为版本 1 时, 在构造任何请求之前以 `UNSUPPORTED` 加 [upgradeHint] 结束 (路线图 D58).
  */
 class PdfDocumentClient internal constructor(
     private val leased: AidlPluginHost.LeasedCall<PdfOpened<IPdfDocument>>,
     val peer: PdfPeer = PdfPeer.BASELINE,
+    private val upgradeHint: (contractVersion: Int) -> String = PdfPeer::defaultUpgradeHint,
 ) : Closeable {
 
     private val closed = AtomicBoolean(false)
@@ -182,6 +187,21 @@ class PdfDocumentClient internal constructor(
 
     fun save(request: Bundle, output: ParcelFileDescriptor, listener: PdfOperationListener): PdfOperation =
         start("save", listener) { callback -> document.save(request, output, callback) }
+
+    /** Whether this document's negotiated version may use [op] (`PdfOps.isAvailable`). zh-CN: 本文档协商出的版本能否使用 [op]. */
+    fun supports(op: String): Boolean = peer.supports(op)
+
+    /**
+     * `getFormFields` (contract version 2, roadmap D62): one page of the AcroForm fields; [build] adds `offset` and
+     * `limit` to the request. The answer carries `items`, `hasMore` and `nextOffset`. With a version-1 plugin it ends with
+     * `UNSUPPORTED` before the request is built, so the plugin receives nothing.
+     * zh-CN: `getFormFields` (契约版本 2, 路线图 D62): 一页 AcroForm 字段; [build] 向请求追加 `offset` 与 `limit`. 应答带 `items`, `hasMore` 与
+     * `nextOffset`. 插件为版本 1 时在构造请求之前以 `UNSUPPORTED` 结束, 插件收不到任何请求.
+     */
+    fun formFields(build: Bundle.() -> Unit = {}): Bundle {
+        peer.requireSupported(PdfOps.FORM_FIELDS, upgradeHint)
+        return answer("getFormFields") { document.getFormFields(request(build)) }
+    }
 
     override fun close() {
         if (closed.compareAndSet(false, true)) {

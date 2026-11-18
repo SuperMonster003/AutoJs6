@@ -1,25 +1,44 @@
 package org.autojs.plugin.pdf.api
 
 /**
- * Frozen vocabulary of PDF contract version 1 (3-Paper PDF roadmap D27, D28, appendix C): Bundle keys, JSON field
- * names of the documents carried under [KEY_ITEMS], closed value sets and the ceilings both sides enforce. The request
- * and answer keys of every method are listed in `docs/dev/pdf-plugin-protocol-v1.md`.
+ * Vocabulary of PDF contract versions 1 and 2 (3-Paper PDF roadmap D27, D28, D58, D59, appendix C): Bundle keys, JSON
+ * field names of the documents carried under [KEY_ITEMS] and in the version-2 payload input, closed value sets and the
+ * ceilings both sides enforce. Version 1 is frozen; version 2 only appends (roadmap D58). The request and answer keys
+ * of every method are listed in `docs/dev/pdf-plugin-protocol-v1.md` (section "Version 2" for the appended ones).
  *
- * Contract version 1 sets no default operation timeout (appendix D Q7): long operations end through
- * `IPdfPlugin.cancel`, a stopped script or the death of the callback Binder; [VIEWER_CLAIM_TIMEOUT_MS] only bounds an
- * unclaimed viewer session and [KEY_TIMEOUT] is an explicit option of `fromHtml`.
+ * The contract sets no default operation timeout (appendix D Q7): long operations end through `IPdfPlugin.cancel`, a
+ * stopped script or the death of the callback Binder; [VIEWER_CLAIM_TIMEOUT_MS] only bounds an unclaimed viewer
+ * session and [KEY_TIMEOUT] is an explicit option of `fromHtml`.
  *
- * zh-CN: PDF 契约版本 1 的冻结词汇 (3-Paper PDF 路线图 D27, D28, 附录 C): Bundle 键, [KEY_ITEMS] 所载 JSON 文档的字段名, 封闭取值集合与
- * 双方都执行的上限. 各方法的请求与应答键见 `docs/dev/pdf-plugin-protocol-v1.md`. 契约版本 1 不设默认操作超时 (附录 D Q7): 长操作只经
- * `IPdfPlugin.cancel`, 脚本停止或回调 Binder 死亡结束; [VIEWER_CLAIM_TIMEOUT_MS] 只限制未被认领的查看器会话, [KEY_TIMEOUT] 是
- * `fromHtml` 的显式选项.
+ * zh-CN: PDF 契约版本 1 与 2 的词汇 (3-Paper PDF 路线图 D27, D28, D58, D59, 附录 C): Bundle 键, [KEY_ITEMS] 与版本 2 的 payload 输入所载
+ * JSON 文档的字段名, 封闭取值集合与双方都执行的上限. 版本 1 已冻结, 版本 2 只追加 (路线图 D58). 各方法的请求与应答键见
+ * `docs/dev/pdf-plugin-protocol-v1.md` (追加部分在 "Version 2" 一节). 契约不设默认操作超时 (附录 D Q7): 长操作只经 `IPdfPlugin.cancel`,
+ * 脚本停止或回调 Binder 死亡结束; [VIEWER_CLAIM_TIMEOUT_MS] 只限制未被认领的查看器会话, [KEY_TIMEOUT] 是 `fromHtml` 的显式选项.
  */
 object PdfContract {
 
-    /** The newest version this vocabulary describes. */
+    /**
+     * The baseline version: what a plugin declares as `pdfContractVersion` and what its `getCapabilities` answer
+     * carries. It stays 1 when a plugin implements later versions, which it declares through `pdfMaxContractVersion`
+     * instead, so a version-2 plugin stays usable by version-1 hosts (roadmap D58). Requests carry the negotiated
+     * version, not this constant.
+     * zh-CN: 基线版本: 插件声明为 `pdfContractVersion` 的值, 也是其 `getCapabilities` 应答所带的版本. 插件实现更高版本时它仍为 1, 更高版本经
+     * `pdfMaxContractVersion` 声明, 这样实现版本 2 的插件仍可被版本 1 的宿主使用 (路线图 D58). 请求带的是协商出的版本, 不是这个常量.
+     */
     const val CONTRACT_VERSION = 1
-    const val MIN_CONTRACT_VERSION = 1
-    const val MAX_CONTRACT_VERSION = 1
+
+    /** The first release (3-Paper PDF 1.0.0). zh-CN: 首个发行版 (3-Paper PDF 1.0.0). */
+    const val CONTRACT_VERSION_1 = 1
+
+    /**
+     * Forms, stamps, text layers, compression, document information and outline editing (3-Paper PDF 1.1.0, roadmap
+     * D58; see `PdfOps.V2`).
+     * zh-CN: 表单, 印章, 文本层, 压缩, 文档信息与大纲编辑 (3-Paper PDF 1.1.0, 路线图 D58; 见 `PdfOps.V2`).
+     */
+    const val CONTRACT_VERSION_2 = 2
+
+    const val MIN_CONTRACT_VERSION = CONTRACT_VERSION_1
+    const val MAX_CONTRACT_VERSION = CONTRACT_VERSION_2
 
     fun supportsContractVersion(version: Int): Boolean = version in MIN_CONTRACT_VERSION..MAX_CONTRACT_VERSION
 
@@ -48,7 +67,10 @@ object PdfContract {
 
     // Opening.
 
-    /** String: file name of the document as the host knows it (`open`, `openViewer`, `run` options; diagnostics only). */
+    /**
+     * String: file name of the document as the host knows it (`open`, `openViewer`, `run` options; diagnostics, and
+     * since version 2 the [PLACEHOLDER_NAME] of `stamp`).
+     */
     const val KEY_DISPLAY_NAME = "displayName"
 
     /** String: password that opens an encrypted input (at most [MAX_PASSWORD_LENGTH] characters). */
@@ -145,7 +167,10 @@ object PdfContract {
     /** Int: [KEY_OFFSET] to ask for next when [KEY_HAS_MORE] is true (`getText`: into [KEY_NEXT_PAGE]; paged lists: entry offset). */
     const val KEY_NEXT_OFFSET = "nextOffset"
 
-    /** String: a JSON array of objects whose fields are the FIELD_* names (outline, search hits, image and split manifests). */
+    /**
+     * String: a JSON array of objects whose fields are the FIELD_* names (outline, search hits, image and split
+     * manifests; since version 2 the form fields of `getFormFields`).
+     */
     const val KEY_ITEMS = "items"
 
     // Page operations (roadmap D32).
@@ -290,6 +315,72 @@ object PdfContract {
     /** Boolean: whether the viewer Activity of the session is resumed (`getState`). */
     const val KEY_VISIBLE = "visible"
 
+    // Version 2 (roadmap D58, D59, appendix C.4). Absent Boolean keys mean false unless noted.
+
+    /**
+     * Int, optional `getInfo` answer key of version 2: terminal AcroForm fields, the entries `getFormFields` lists (0
+     * without a form).
+     * zh-CN: 整数, 版本 2 的 `getInfo` 可选应答键: AcroForm 终端字段数, 即 `getFormFields` 列出的条目数 (没有表单时为 0).
+     */
+    const val KEY_FORM_FIELD_COUNT = "formFieldCount"
+
+    /** String, optional `getInfo` answer key of version 2: [XFA_STATIC] or [XFA_DYNAMIC]; absent without XFA. */
+    const val KEY_XFA = "xfa"
+
+    /** Boolean (`fillForm`): skip names the form does not have and list them in [KEY_WARNINGS] instead of failing (roadmap D56). */
+    const val KEY_IGNORE_MISSING = "ignoreMissing"
+
+    /** Boolean (`addTextLayer`): also write layers on pages that already carry text (roadmap D63). */
+    const val KEY_FORCE = "force"
+
+    /** Int (`compress`): resolution images are resampled down to, [MIN_IMAGE_DPI] to [MAX_IMAGE_DPI]; absent: [DEFAULT_IMAGE_DPI]. */
+    const val KEY_IMAGE_DPI = "imageDpi"
+
+    /** Int (`compress`): JPEG quality of recompressed images, [MIN_QUALITY] to [MAX_QUALITY]; absent: [DEFAULT_IMAGE_QUALITY]. */
+    const val KEY_IMAGE_QUALITY = "imageQuality"
+
+    /** Boolean (`compress`): drop XMP metadata, the document information except `producer`, and page thumbnails. */
+    const val KEY_REMOVE_METADATA = "removeMetadata"
+
+    /**
+     * Boolean: `compress` request, write object streams and a cross-reference stream (absent: [DEFAULT_OBJECT_STREAMS]);
+     * `compress` completion, whether the output was written that way (false after the fallback to the classic writer,
+     * roadmap D65).
+     * zh-CN: 布尔: `compress` 请求中表示写对象流与交叉引用流 (缺省为 [DEFAULT_OBJECT_STREAMS]); `compress` 完成包中表示输出是否以此写出
+     * (回落到经典写法后为 false, 路线图 D65).
+     */
+    const val KEY_OBJECT_STREAMS = "objectStreams"
+
+    /** Int (`stamp`): image inputs that follow the payload, at most [MAX_STAMP_IMAGES]; absent: 0. */
+    const val KEY_IMAGE_COUNT = "imageCount"
+
+    /** Boolean (`stamp`): the last input is a TrueType or OpenType font for every text stamp. */
+    const val KEY_HAS_FONT = "hasFont"
+
+    /** Int, `fillForm` completion: fields whose value was set. */
+    const val KEY_FILLED = "filled"
+
+    /** Int, `addTextLayer` completion: pages that received a text layer. */
+    const val KEY_LAYER_PAGES = "layerPages"
+
+    /** Int, `addTextLayer` completion: pages of the payload left alone because they already carry text and [KEY_FORCE] was false. */
+    const val KEY_SKIPPED_PAGES = "skippedPages"
+
+    /** Int, `addTextLayer` completion: lines written. */
+    const val KEY_LINES = "lines"
+
+    /** Long, `compress` completion: size of the source file in bytes (compare with [KEY_SIZE_BYTES], roadmap D57). */
+    const val KEY_SOURCE_BYTES = "sourceBytes"
+
+    /** Int, `compress` completion: distinct image XObjects found on the pages. */
+    const val KEY_IMAGES_TOTAL = "imagesTotal"
+
+    /** Int, `compress` completion: images resampled or re-encoded into a smaller stream. */
+    const val KEY_IMAGES_RECOMPRESSED = "imagesRecompressed"
+
+    /** Int, `compress` completion: images kept as they were (not above `imageDpi`, not smaller once re-encoded, or not decodable). */
+    const val KEY_IMAGES_SKIPPED = "imagesSkipped"
+
     // JSON field names of the [KEY_ITEMS] documents.
 
     /** Outline: entry title. */
@@ -324,6 +415,126 @@ object PdfContract {
 
     /** Split result: bytes written to the part. */
     const val FIELD_SIZE_BYTES = "sizeBytes"
+
+    // Version 2: form field entries of `getFormFields` (roadmap D62).
+
+    /** Form field: fully qualified name, the key of the `fillForm` [FIELD_VALUES] object. */
+    const val FIELD_NAME = "name"
+
+    /** Form field: one of [FORM_FIELD_TYPES]; stamp item: one of [STAMP_TYPES]. */
+    const val FIELD_TYPE = "type"
+
+    /**
+     * Form field: current value; String or null for `text`, `radio` (export value) and `combo`, Boolean for `checkbox`,
+     * String array for `list`, null for `button` and `signature`.
+     */
+    const val FIELD_VALUE = "value"
+
+    /** Form field: default value, typed like [FIELD_VALUE]. */
+    const val FIELD_DEFAULT_VALUE = "defaultValue"
+
+    /** Form field: choices of `radio`, `combo` and `list`, an array of `{ value, label }` objects (export value, shown text). */
+    const val FIELD_OPTIONS = "options"
+
+    /** Form field: alternate (user-facing) name, absent when there is none; option: shown text. */
+    const val FIELD_LABEL = "label"
+
+    const val FIELD_READ_ONLY = "readOnly"
+    const val FIELD_REQUIRED = "required"
+
+    /** Form field (`text`): multi-line input. */
+    const val FIELD_MULTILINE = "multiline"
+
+    /** Form field (`text`): password input (a flag of the field, not [KEY_PASSWORD]). */
+    const val FIELD_PASSWORD = "password"
+
+    /** Form field (`text`): maximum length, absent when unbounded. */
+    const val FIELD_MAX_LENGTH = "maxLength"
+
+    /** Form field (`list`): several values may be selected. */
+    const val FIELD_MULTI_SELECT = "multiSelect"
+
+    /** Form field: rectangle of its first widget (`[left, top, right, bottom]` in points, displayed page); widget: its rectangle. */
+    const val FIELD_RECT = "rect"
+
+    /** Form field: every widget as `{ page, rect }`. */
+    const val FIELD_WIDGETS = "widgets"
+
+    /** Form field (`signature`): whether it holds a signature. */
+    const val FIELD_SIGNED = "signed"
+
+    // Version 2: the payload input (roadmap D59, D61 - D63, D66).
+
+    /** fillForm payload: object from field name to value (String, Boolean, String array, or null for the default value). */
+    const val FIELD_VALUES = "values"
+
+    /** fillForm payload: true (every field), false, or an array of field names to flatten after filling. */
+    const val FIELD_FLATTEN = "flatten"
+
+    /** stamp and setOutline payloads: the array of stamp items or of top-level outline entries. */
+    const val FIELD_ITEMS = "items"
+
+    /** Stamp item (`text`): text with the PLACEHOLDER_* tokens; text layer line: recognized text. */
+    const val FIELD_TEXT = "text"
+
+    /** Stamp item (`image`): index of the image input counted from 0 (below [KEY_IMAGE_COUNT]). */
+    const val FIELD_IMAGE = "image"
+
+    /** Stamp item: a POSITION_* name, or `[x, y]` in points from the top-left corner of the displayed page. */
+    const val FIELD_POSITION = "position"
+
+    const val FIELD_OFFSET_X = "offsetX"
+    const val FIELD_OFFSET_Y = "offsetY"
+
+    /** Stamp item: degrees, counterclockwise on the displayed page. */
+    const val FIELD_ROTATION = "rotation"
+
+    /** Stamp item: 0 to 1. */
+    const val FIELD_OPACITY = "opacity"
+
+    /** Stamp item: points. */
+    const val FIELD_FONT_SIZE = "fontSize"
+
+    /** Stamp item: `#RRGGBB` or `#AARRGGBB`. */
+    const val FIELD_COLOR = "color"
+
+    const val FIELD_BOLD = "bold"
+    const val FIELD_ITALIC = "italic"
+
+    /** Stamp item: repeat over the whole page. */
+    const val FIELD_TILE = "tile"
+
+    const val FIELD_GAP_X = "gapX"
+    const val FIELD_GAP_Y = "gapY"
+
+    /** Stamp item: [LAYER_OVER] or [LAYER_UNDER]. */
+    const val FIELD_LAYER = "layer"
+
+    /** Stamp item (`image`): factor on the image size at 72 dpi (one pixel per point). */
+    const val FIELD_SCALE = "scale"
+
+    /** Stamp item: distance in points from the page edge for the POSITION_* names. */
+    const val FIELD_MARGIN = "margin"
+
+    /** addTextLayer payload: array of `{ page, width, height, lines }`. */
+    const val FIELD_LAYERS = "layers"
+
+    /** Text layer: array of `{ text, bounds }`. */
+    const val FIELD_LINES = "lines"
+
+    /** Text layer line: `[left, top, right, bottom]` in pixels of the `width` x `height` image of the displayed page. */
+    const val FIELD_BOUNDS = "bounds"
+
+    /** setInfo payload: object with the keys title, author, subject, keywords and creator (null clears, absent keeps). */
+    const val FIELD_INFO = "info"
+
+    const val FIELD_AUTHOR = "author"
+    const val FIELD_SUBJECT = "subject"
+    const val FIELD_KEYWORDS = "keywords"
+    const val FIELD_CREATOR = "creator"
+
+    /** Outline entry of setOutline: nested entries. */
+    const val FIELD_CHILDREN = "children"
 
     // Closed value sets.
 
@@ -398,7 +609,10 @@ object PdfContract {
     const val STAGE_OPENING = "opening"
     const val STAGE_PROCESSING = "processing"
     const val STAGE_WRITING = "writing"
-    val STAGES: Set<String> = setOf(STAGE_OPENING, STAGE_PROCESSING, STAGE_WRITING)
+
+    /** Version 2: `compress` reloads and renders the object stream output before it completes (roadmap D65). */
+    const val STAGE_VERIFYING = "verifying"
+    val STAGES: Set<String> = setOf(STAGE_OPENING, STAGE_PROCESSING, STAGE_WRITING, STAGE_VERIFYING)
 
     /** The user or the system closed the viewer. */
     const val REASON_CLOSED = "closed"
@@ -425,6 +639,119 @@ object PdfContract {
     /** `openViewer` and the viewer Activity are available. */
     const val FEATURE_VIEWER = "viewer"
     val FEATURES: Set<String> = setOf(FEATURE_RENDER_SHARED_MEMORY, FEATURE_GENERATE_HTML, FEATURE_CRYPTO_AES256, FEATURE_VIEWER)
+
+    // Version 2 value sets (roadmap D55, D61, D62).
+
+    const val FORM_FIELD_TEXT = "text"
+    const val FORM_FIELD_CHECKBOX = "checkbox"
+    const val FORM_FIELD_RADIO = "radio"
+    const val FORM_FIELD_COMBO = "combo"
+    const val FORM_FIELD_LIST = "list"
+    const val FORM_FIELD_BUTTON = "button"
+    const val FORM_FIELD_SIGNATURE = "signature"
+    val FORM_FIELD_TYPES: Set<String> = setOf(
+        FORM_FIELD_TEXT,
+        FORM_FIELD_CHECKBOX,
+        FORM_FIELD_RADIO,
+        FORM_FIELD_COMBO,
+        FORM_FIELD_LIST,
+        FORM_FIELD_BUTTON,
+        FORM_FIELD_SIGNATURE,
+    )
+
+    /** Form field types `fillForm` accepts values for (`button` and `signature` are `INVALID_ARGUMENT`). */
+    val FILLABLE_FORM_FIELD_TYPES: Set<String> = setOf(FORM_FIELD_TEXT, FORM_FIELD_CHECKBOX, FORM_FIELD_RADIO, FORM_FIELD_COMBO, FORM_FIELD_LIST)
+
+    /** XFA that has an AcroForm equivalent: `fillForm` fills the AcroForm and removes the XFA. */
+    const val XFA_STATIC = "static"
+
+    /** XFA without a reliable AcroForm equivalent: `fillForm` is `UNSUPPORTED`. */
+    const val XFA_DYNAMIC = "dynamic"
+    val XFA_KINDS: Set<String> = setOf(XFA_STATIC, XFA_DYNAMIC)
+
+    const val STAMP_TEXT = "text"
+    const val STAMP_IMAGE = "image"
+    val STAMP_TYPES: Set<String> = setOf(STAMP_TEXT, STAMP_IMAGE)
+
+    /** Above the page content (default). */
+    const val LAYER_OVER = "over"
+
+    /** Below the page content: invisible behind opaque content such as a full-page scan. */
+    const val LAYER_UNDER = "under"
+    val LAYERS: Set<String> = setOf(LAYER_OVER, LAYER_UNDER)
+
+    const val POSITION_TOP_LEFT = "top-left"
+    const val POSITION_TOP_CENTER = "top-center"
+    const val POSITION_TOP_RIGHT = "top-right"
+    const val POSITION_CENTER_LEFT = "center-left"
+    const val POSITION_CENTER = "center"
+    const val POSITION_CENTER_RIGHT = "center-right"
+    const val POSITION_BOTTOM_LEFT = "bottom-left"
+    const val POSITION_BOTTOM_CENTER = "bottom-center"
+    const val POSITION_BOTTOM_RIGHT = "bottom-right"
+
+    /** The nine named stamp positions, row by row from the top-left corner of the displayed page. */
+    val POSITIONS: Set<String> = linkedSetOf(
+        POSITION_TOP_LEFT,
+        POSITION_TOP_CENTER,
+        POSITION_TOP_RIGHT,
+        POSITION_CENTER_LEFT,
+        POSITION_CENTER,
+        POSITION_CENTER_RIGHT,
+        POSITION_BOTTOM_LEFT,
+        POSITION_BOTTOM_CENTER,
+        POSITION_BOTTOM_RIGHT,
+    )
+
+    /** Page number counted from 1. */
+    const val PLACEHOLDER_PAGE = "{page}"
+
+    /** Page count of the document. */
+    const val PLACEHOLDER_TOTAL = "{total}"
+
+    /** ISO date (`yyyy-MM-dd`) in the device time zone when the operation starts. */
+    const val PLACEHOLDER_DATE = "{date}"
+
+    /** [KEY_DISPLAY_NAME] without a trailing `.pdf` (any case); empty when the request has none. */
+    const val PLACEHOLDER_NAME = "{name}"
+    val PLACEHOLDERS: Set<String> = setOf(PLACEHOLDER_PAGE, PLACEHOLDER_TOTAL, PLACEHOLDER_DATE, PLACEHOLDER_NAME)
+
+    /**
+     * One `compress` preset (roadmap D55): a script and interface shortcut for a pair of [KEY_IMAGE_DPI] and
+     * [KEY_IMAGE_QUALITY]; the contract itself only carries the numbers, and explicit numbers override a preset.
+     * zh-CN: 一个 `compress` 预设 (路线图 D55): 脚本与界面层对 [KEY_IMAGE_DPI] 与 [KEY_IMAGE_QUALITY] 一组取值的简写; 契约本身只带数值,
+     * 显式给出的数值覆盖预设.
+     */
+    data class CompressPreset(val name: String, val imageDpi: Int, val imageQuality: Int)
+
+    const val COMPRESS_PRESET_LOW = "low"
+    const val COMPRESS_PRESET_MEDIUM = "medium"
+    const val COMPRESS_PRESET_HIGH = "high"
+    const val DEFAULT_COMPRESS_PRESET = COMPRESS_PRESET_MEDIUM
+
+    const val COMPRESS_LOW_IMAGE_DPI = 96
+    const val COMPRESS_LOW_IMAGE_QUALITY = 60
+    const val COMPRESS_HIGH_IMAGE_DPI = 220
+    const val COMPRESS_HIGH_IMAGE_QUALITY = 85
+
+    /** Value of an absent [KEY_IMAGE_DPI], the `medium` preset. */
+    const val DEFAULT_IMAGE_DPI = 150
+
+    /** Value of an absent [KEY_IMAGE_QUALITY], the `medium` preset. */
+    const val DEFAULT_IMAGE_QUALITY = 75
+
+    /** Value of an absent [KEY_OBJECT_STREAMS] in a `compress` request. */
+    const val DEFAULT_OBJECT_STREAMS = true
+
+    /** The three presets from the smallest output to the best images. zh-CN: 三档预设, 从输出最小到图片最好. */
+    val COMPRESS_PRESETS: List<CompressPreset> = listOf(
+        CompressPreset(COMPRESS_PRESET_LOW, COMPRESS_LOW_IMAGE_DPI, COMPRESS_LOW_IMAGE_QUALITY),
+        CompressPreset(COMPRESS_PRESET_MEDIUM, DEFAULT_IMAGE_DPI, DEFAULT_IMAGE_QUALITY),
+        CompressPreset(COMPRESS_PRESET_HIGH, COMPRESS_HIGH_IMAGE_DPI, COMPRESS_HIGH_IMAGE_QUALITY),
+    )
+
+    /** The preset named [name], or null for an unknown name. zh-CN: 名为 [name] 的预设; 未知名称为 null. */
+    fun compressPreset(name: String?): CompressPreset? = COMPRESS_PRESETS.firstOrNull { it.name == name }
 
     fun isKnownTransport(value: String?): Boolean = value != null && value in TRANSPORTS
 
@@ -496,4 +823,51 @@ object PdfContract {
 
     /** Time the plugin keeps an unclaimed viewer session before closing it with [REASON_TIMEOUT]. */
     const val VIEWER_CLAIM_TIMEOUT_MS = 60_000L
+
+    // Version 2 defaults and ceilings (roadmap D55, D56, D59, D61 - D66, appendix C.4).
+
+    /** Position of the UTF-8 JSON payload among the inputs of a `PdfOps.PAYLOAD_OPS` operation (after the source). */
+    const val PAYLOAD_INPUT_INDEX = 1
+
+    /** Largest payload input (roadmap D59); a larger one is `LIMIT_EXCEEDED`. */
+    const val MAX_PAYLOAD_BYTES = 16L * 1024 * 1024
+
+    /** Entries of one `getFormFields` page when the request omits [KEY_LIMIT] (or gives 0). */
+    const val DEFAULT_FORM_FIELD_LIMIT = 500
+
+    /** Entries of one `getFormFields` page at most; the plugin may answer fewer to stay below [MAX_ANSWER_BYTES]. */
+    const val MAX_FORM_FIELD_ITEMS = 500
+
+    /** Unknown field names one `fillForm` error message or warning lists at most (roadmap D56). */
+    const val MAX_LISTED_UNKNOWN_FIELDS = 5
+
+    /** Items of one `stamp` payload. */
+    const val MAX_STAMP_ITEMS = 64
+
+    /** Image inputs of one `stamp` request. */
+    const val MAX_STAMP_IMAGES = 16
+
+    /** Characters of one text stamp before the placeholders are replaced. */
+    const val MAX_STAMP_TEXT_LENGTH = 4096
+
+    /** Value of an absent stamp [FIELD_MARGIN], in points (half an inch). */
+    const val DEFAULT_STAMP_MARGIN = 36f
+
+    /** Value of an absent stamp [FIELD_GAP_X] or [FIELD_GAP_Y] of a tiled stamp, in points (one inch). */
+    const val DEFAULT_STAMP_TILE_GAP = 72f
+
+    /** Lines of one `addTextLayer` payload, summed over its pages (roadmap D63). */
+    const val MAX_TEXT_LAYER_LINES = 200_000
+
+    /** Entries of one `setOutline` payload, counted over every level (roadmap D66). */
+    const val MAX_OUTLINE_ITEMS = 10_000
+
+    /** Depth of one `setOutline` payload, top-level entries counting as depth 1 (roadmap D66). */
+    const val MAX_OUTLINE_DEPTH = 32
+
+    /** Characters of one `setInfo` value (the PDF 1.7 implementation limit of a string, 32,767 bytes). */
+    const val MAX_INFO_VALUE_LENGTH = 32_767
+
+    const val MIN_IMAGE_DPI = 36
+    const val MAX_IMAGE_DPI = 1200
 }

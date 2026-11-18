@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_pdf_plugin_unavailable">3-Paper PDF plugin is unavailable. Install, enable or update it in Plugin Center, then try again.</string>
+    <string name="error_pdf_plugin_version_required">Requires 3-Paper PDF %1$s or later. Update it in Plugin Center, then try again.</string>
     <string name="plugin_three_paper_pdf_name">3-Paper PDF</string>
     <string name="summary_bun_pdf_control_grant">Allow PDF reading, page rendering, page editing, conversion and viewer controls through the PDF plugin.</string>
     <string name="text_bun_pdf_control_grant">Bun PDF documents and viewer</string>

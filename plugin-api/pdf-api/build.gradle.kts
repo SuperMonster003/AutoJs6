@@ -37,7 +37,7 @@ android {
 extra["mavenArtifactId"] = "autojs6-pdf-api"
 extra["mavenName"] = "AutoJs6 PDF API"
 extra["mavenDescription"] = "Contract of AutoJs6 PDF plugins that read, render, edit, generate and encrypt PDF files for the pdf script module."
-extra["mavenVersion"] = "1.0.0"
+extra["mavenVersion"] = "1.1.0"
 apply(from = "../maven-central.gradle.kts")
 
 // Published like plugin-tool-api: Java 17 bytecode and the Kotlin 2.2 language, API and standard library, so that

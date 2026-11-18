@@ -9,8 +9,8 @@ import org.autojs.plugin.pdf.api.IPdfViewerCallback;
 import org.autojs.plugin.pdf.api.IPdfViewerSession;
 
 /**
- * Entry point of the PDF plugin (contract version 1, 3-Paper PDF roadmap D27, D28, appendix C). Transaction codes
- * follow the declaration order, so methods may only ever be appended (PdfAidlOrderTest).
+ * Entry point of the PDF plugin (contract versions 1 and 2, 3-Paper PDF roadmap D27, D28, D58, appendix C). Transaction
+ * codes follow the declaration order, so methods may only ever be appended (PdfAidlOrderTest).
  *
  * Requests and answers are Bundles keyed by PdfContract; every request and answer carries
  * PdfContract.KEY_CONTRACT_VERSION, and a reader ignores keys it does not know, so later contract versions can append
@@ -39,11 +39,13 @@ interface IPdfPlugin {
     IPdfDocument open(in ParcelFileDescriptor source, in Bundle options);
 
     /**
-     * Starts one operation of PdfOps.RUN_OPS (PdfContract.KEY_OP: merge, fromImages, fromText, fromHtml, encrypt,
-     * decrypt) and returns its id (> 0). The plugin duplicates the inputs and the output before returning; the callback
-     * then receives zero or more onProgress and exactly one onComplete or onError. A request the plugin refuses up front
-     * throws instead (INVALID_ARGUMENT, LIMIT_EXCEEDED). When the callback Binder dies the plugin cancels the operation
-     * (roadmap D28). There is no default timeout (appendix D Q7).
+     * Starts one operation of PdfOps.RUN_OPS (PdfContract.KEY_OP; version 1: merge, fromImages, fromText, fromHtml,
+     * encrypt, decrypt; version 2 appends fillForm, stamp, addTextLayer, compress, setInfo, setOutline, whose second
+     * input is the JSON payload except for compress) and returns its id (> 0). An operation of a version above the one
+     * the request carries is UNSUPPORTED (PdfOps.isAvailable). The plugin duplicates the inputs and the output before
+     * returning; the callback then receives zero or more onProgress and exactly one onComplete or onError. A request
+     * the plugin refuses up front throws instead (INVALID_ARGUMENT, LIMIT_EXCEEDED, UNSUPPORTED). When the callback
+     * Binder dies the plugin cancels the operation (roadmap D28). There is no default timeout (appendix D Q7).
      */
     int run(in Bundle request, in ParcelFileDescriptor[] inputs, in ParcelFileDescriptor output, IPdfProgressCallback callback);
 

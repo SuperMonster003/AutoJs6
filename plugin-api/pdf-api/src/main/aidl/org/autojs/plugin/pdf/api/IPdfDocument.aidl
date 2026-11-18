@@ -5,10 +5,10 @@ import android.os.ParcelFileDescriptor;
 import org.autojs.plugin.pdf.api.IPdfProgressCallback;
 
 /**
- * One open document (contract version 1). Calls on one document run one at a time in the plugin (roadmap D10); close
- * releases the document, cancels its running split and save operations and makes every later call fail with
- * SESSION_CLOSED. A synchronous call in flight when the document closes ends with SESSION_CLOSED, which is how the host
- * aborts it when the script stops (there is no default timeout, appendix D Q7).
+ * One open document (contract version 1; version 2 appends getFormFields). Calls on one document run one at a time in
+ * the plugin (roadmap D10); close releases the document, cancels its running split and save operations and makes every
+ * later call fail with SESSION_CLOSED. A synchronous call in flight when the document closes ends with SESSION_CLOSED,
+ * which is how the host aborts it when the script stops (there is no default timeout, appendix D Q7).
  *
  * Every Bundle answer carries PdfContract.KEY_CONTRACT_VERSION and, on failure, KEY_ERROR_CODE and KEY_ERROR_MESSAGE;
  * the request and answer keys of each method are listed in docs/dev/pdf-plugin-protocol-v1.md.
@@ -59,4 +59,14 @@ interface IPdfDocument {
 
     /** Releases the document; calling it again does nothing. */
     void close();
+
+    // Contract version 2 (3-Paper PDF 1.1.0, roadmap D58). A host calls these only with a negotiated version of 2 or
+    // more (PdfOps.isAvailable); a plugin answers UNSUPPORTED to a request of a lower version.
+
+    /**
+     * One page of the AcroForm fields (KEY_OFFSET, KEY_LIMIT up to PdfContract.MAX_FORM_FIELD_ITEMS; KEY_ITEMS: name,
+     * type, value, defaultValue, options, label, readOnly, required, multiline, password, maxLength, multiSelect, page,
+     * rect, widgets, signed; KEY_HAS_MORE, KEY_NEXT_OFFSET). A document without a form answers an empty page.
+     */
+    Bundle getFormFields(in Bundle request);
 }

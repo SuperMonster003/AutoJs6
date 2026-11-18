@@ -1,7 +1,8 @@
 # PDF Plugin Protocol V1
 
 Status: contract version 1, frozen with the host contract module `plugin-api/pdf-api` (3-Paper PDF roadmap P1.1,
-decisions D27, D28, appendix C). The implementation is the 3-Paper PDF plugin (package
+decisions D27, D28, appendix C); contract version 2 (3-Paper PDF 1.1.0, roadmap P6.1, D58, D59) appends to it, see
+"Version 2". The implementation is the 3-Paper PDF plugin (package
 `io.github.supermonster003.autojs6.plugin.three.paper.pdf`, plugin id `three-paper-pdf`, repository
 `AutoJs6-Plugin-Three-Paper-PDF`). The module carries five AIDL interfaces and the constant tables `PdfActions`,
 `PdfIds`, `PdfContract`, `PdfCapabilityKeys`, `PdfErrorCodes` and `PdfOps`; `PdfAidlOrderTest` freezes the
@@ -110,6 +111,8 @@ IPdfViewerCallback (oneway)
     void onClosed(String token, String reason)
 ```
 
+Contract version 2 appends `Bundle getFormFields(in Bundle request)` to `IPdfDocument` (see "Version 2").
+
 ## Conventions
 
 - Every Bundle the host writes carries `contractVersion` (the negotiated version, see Versioning); every Bundle answer,
@@ -202,7 +205,8 @@ owner password; with the user password `save` and `split` are refused with `PERM
 
 ### Run operations
 
-`run` starts one of `PdfOps.RUN_OPS`, named by `op`; inputs and keys per operation:
+`run` starts one of `PdfOps.RUN_OPS`, named by `op`; the version-1 operations (`PdfOps.RUN_OPS_V1`) take these
+inputs and keys (version 2 appends `PdfOps.RUN_OPS_V2`, see "Version 2"):
 
 | `op` | Inputs | Keys | Notes |
 | --- | --- | --- | --- |
@@ -266,7 +270,7 @@ a closed session fail with `SESSION_CLOSED`.
 | `STORAGE_PERMISSION_DENIED` | plugin | standalone plugin screens only (D7), never a script call |
 | `CANCELLED` | both | the operation was cancelled |
 | `TIMEOUT` | both | an explicit `timeout` elapsed (`fromHtml`); there is no default timeout |
-| `UNSUPPORTED` | plugin | the feature is not available on this device or plugin build |
+| `UNSUPPORTED` | both | the feature is not available on this device or plugin build; the host raises it for a call of a contract version the plugin did not negotiate ("Version 2") |
 | `IO_ERROR` | both | reading an input or writing an output failed |
 | `INTERNAL` | both | anything else, including a message without a known code |
 
@@ -306,11 +310,13 @@ a closed session fail with `SESSION_CLOSED`.
 
 ## Versioning
 
-`PdfContract.CONTRACT_VERSION`, `MIN_CONTRACT_VERSION` and `MAX_CONTRACT_VERSION` are 1. The host accepts a plugin
-whose `pdfContractVersion` lies in its own range, negotiates the smaller of `pdfMaxContractVersion` (or the baseline)
-and its own maximum, and writes that version into every request. A later version only appends AIDL methods at the end
-of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
-negotiate. The Maven library version (`autojs6-pdf-api` 1.0.0) is independent of the contract version.
+`PdfContract.CONTRACT_VERSION` (the baseline a plugin declares as `pdfContractVersion`) and `MIN_CONTRACT_VERSION`
+are 1; `MAX_CONTRACT_VERSION` is 2 since `autojs6-pdf-api` 1.1.0 (it was 1 in 1.0.0). The host accepts a plugin whose
+`pdfContractVersion` lies in its own range, negotiates the smaller of `pdfMaxContractVersion` (or the baseline) and its
+own maximum, and writes that version into every request. A later version only appends AIDL methods at the end of an
+interface, optional keys and values of open sets; a host must not call a method of a version it did not negotiate
+(`PdfOps.isAvailable`). The Maven library version (`autojs6-pdf-api` 1.0.0 for version 1, 1.1.0 for version 2) is
+independent of the contract version.
 
 Before the first release, `displayNames` (merge) and `javaScript` with `DEFAULT_JAVA_SCRIPT` (fromHtml) were added to
 version 1 in place (plugin roadmap appendix D Q60): no plugin or host with the earlier keys was published, so there is
@@ -318,6 +324,261 @@ no version 2 and no negotiation branch for them; the re-issued `pdf-api.aar` car
 know them ignores them like any unknown key. The packaged entry literals `PACKAGED_SERVICE_ACTION`,
 `PACKAGED_PERMISSION` and `PACKAGED_VIEWER_ACTIVITY_ACTION` were appended to version 1 the same way (roadmap Q145 (b),
 D43); a host binds the packaged entry only from a packaged app, so no negotiation is involved.
+
+Once 3-Paper PDF 1.0.0 was public, changes in place stopped: forms, stamps, text layers, compression, document
+information and outline editing are contract version 2 ("Version 2").
+
+## Version 2
+
+Status: contract version 2 (3-Paper PDF 1.1.0, plugin roadmap P6.1, decisions D58, D59, appendix C.4), published with
+`autojs6-pdf-api` 1.1.0. 3-Paper PDF 1.0.0 is public, so version 2 does not change version 1 in place (the rule of
+appendix D Q60 no longer applies): it only appends a method at the end of `IPdfDocument`, operation names, optional
+keys, JSON fields and the stage `verifying`. Every method, key, value and ceiling of version 1 keeps its meaning, and
+version 2 adds no error code, no `pdfFeatures` value and no capability key.
+
+### What version 2 appends
+
+- `IPdfDocument.getFormFields(in Bundle request)` after `close()` (`PdfAidlOrderTest` keeps the version-1 methods as a
+  prefix of every interface).
+- `PdfOps.V2`: `formFields` (the method) and the six run operations `PdfOps.RUN_OPS_V2`: `fillForm`, `stamp`,
+  `addTextLayer`, `compress`, `setInfo`, `setOutline`. `PdfOps.ALL`, `RUN_OPS` and `CANCELLABLE` now span both versions
+  (`V1` and `RUN_OPS_V1` keep the version-1 lists); `PAYLOAD_OPS` are the five run operations whose second input is
+  the payload (all but `compress`). `PdfOps.versionOf(op)` answers the version that introduced a name (0 for an
+  unknown name), `isAvailable(op, version)` whether a negotiated version may use it, `availableIn(version)` the names
+  of a version.
+- `getInfo` answer keys, written by version-2 plugins for documents opened with a version-2 request and absent
+  otherwise: `formFieldCount` (Int, the terminal fields `getFormFields` lists, 0 without a form) and `xfa` (`static`
+  or `dynamic`, absent without XFA).
+- Request keys `ignoreMissing`, `force`, `imageDpi`, `imageQuality`, `removeMetadata`, `objectStreams`, `imageCount`,
+  `hasFont`; completion keys `filled`, `layerPages`, `skippedPages`, `lines`, `sourceBytes`, `imagesTotal`,
+  `imagesRecompressed`, `imagesSkipped`, `objectStreams`. Absent Boolean keys mean false unless a default is named.
+- `PdfContract.CONTRACT_VERSION_1` (1), `CONTRACT_VERSION_2` (2); `MAX_CONTRACT_VERSION` is 2, `MIN_CONTRACT_VERSION`
+  and the baseline `CONTRACT_VERSION` stay 1.
+
+### Declaring and negotiating
+
+A plugin that implements version 2 declares `pdfContractVersion` 1 (`PdfContract.CONTRACT_VERSION`) and
+`pdfMaxContractVersion` 2 (`CONTRACT_VERSION_2`); its `getCapabilities` answer carries `contractVersion` 1 as before.
+The host negotiates as in "Versioning" and stamps every request with the result; the plugin answers each request,
+progress, completion and event with the version of the request.
+
+| Plugin | Host before P6.1 (maximum 1, 6.8.0 and earlier 6.8.1 builds) | Host with P6.1 (maximum 2) |
+| --- | --- | --- |
+| 3-Paper PDF 1.0.0 (`pdfContractVersion` 1, no maximum) | version 1 | version 1: the version-1 calls work as before; every version-2 call ends with `UNSUPPORTED` and the upgrade hint, and the plugin receives nothing |
+| 3-Paper PDF 1.1.0 (`pdfContractVersion` 1, `pdfMaxContractVersion` 2) | version 1: the host only knows version 1, so the plugin behaves as 1.0.0; its tool screens and file manager tools work without the host (roadmap D70) | version 2 |
+
+The host decides before anything reaches the Binder (`PdfPeer.supports`, `PdfPeer.refusal`): a version-2 call with a
+version-1 peer ends with `UNSUPPORTED` whose message starts with the localized hint `error_pdf_plugin_version_required`
+("Requires 3-Paper PDF 1.1.0 or later. Update it in Plugin Center, then try again." in the eleven `values` directories,
+the version filled in from `PdfPeer.pluginVersionFor`) followed by `(<op> needs PDF contract version 2, the PDF plugin
+speaks version 1)`; `getFormFields` is not called and `run` is not bound. A name no version knows is `INVALID_ARGUMENT`.
+A plugin that receives an operation of a version above the one its request carries answers `UNSUPPORTED` (a host
+following this document never sends one).
+
+### getFormFields
+
+| Request keys | Answer keys | Notes |
+| --- | --- | --- |
+| `offset`, `limit` | `items`, `hasMore`, `nextOffset` | `offset` counts entries from 0; `limit` 0 or absent means `DEFAULT_FORM_FIELD_LIMIT` (500), at most `MAX_FORM_FIELD_ITEMS` (500); the plugin may answer fewer entries to stay below `MAX_ANSWER_BYTES` (always at least one), and an entry that alone exceeds it is `LIMIT_EXCEEDED` naming the field; a document without a form answers an empty `items` with `hasMore` false |
+
+`items` lists the terminal fields of the AcroForm field tree depth-first in document order; a document opened with any
+password that opens it may be read. Each entry (`FIELD_*` names, roadmap D62):
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `name` | String | fully qualified name, the key of the `fillForm` values |
+| `type` | String | `text`, `checkbox`, `radio`, `combo`, `list`, `button`, `signature` (`FORM_FIELD_TYPES`) |
+| `value` | per type | `text`, `radio` (export value) and `combo`: String or null; `checkbox`: Boolean; `list`: String array (empty when nothing is selected); `button`, `signature`: null |
+| `defaultValue` | per type | typed like `value` |
+| `options` | array of `{ value, label }` | `radio` (export values), `combo` and `list` (export value and shown text; the label repeats the value when the field has no separate text); absent for the other types |
+| `label` | String, optional | alternate (user-facing) name |
+| `readOnly`, `required` | Boolean | field flags |
+| `multiline`, `password` | Boolean, `text` only | field flags (`password` is a flag of the field, not the `password` request key) |
+| `maxLength` | Int, optional | `text` with a maximum length |
+| `multiSelect` | Boolean, `list` only | several values may be selected |
+| `page` | Int | page of the first widget, 0 when no widget lies on a page |
+| `rect` | `[left, top, right, bottom]` | rectangle of the first widget in points on the displayed page (the search rectangle convention); absent when `page` is 0 |
+| `widgets` | array of `{ page, rect }` | every widget on a page, in document order |
+| `signed` | Boolean, `signature` only | whether the field holds a signature |
+
+### Run operations of version 2
+
+| `op` | Inputs (in order) | Keys | Payload | Completion keys |
+| --- | --- | --- | --- | --- |
+| `fillForm` | source PDF, payload | `password`, `ignoreMissing` | `{ "values": {...}, "flatten": ... }` | `filled` |
+| `stamp` | source PDF, payload, `imageCount` images, a font when `hasFont` | `password`, `displayName`, `imageCount`, `hasFont` | `{ "items": [...] }` | - |
+| `addTextLayer` | source PDF, payload | `password`, `force` | `{ "layers": [...] }` | `layerPages`, `skippedPages`, `lines` |
+| `compress` | source PDF | `password`, `imageDpi`, `imageQuality`, `removeMetadata`, `objectStreams` | - | `sourceBytes`, `imagesTotal`, `imagesRecompressed`, `imagesSkipped`, `objectStreams` |
+| `setInfo` | source PDF, payload | `password` | `{ "info": {...} }` | - |
+| `setOutline` | source PDF, payload | `password` | `{ "items": [...] }` | - |
+
+Every completion also carries `pageCount`, `sizeBytes` and, when something was skipped or substituted, `warnings`, as
+in version 1. All six are cancellable and report `opening`, `processing` and `writing` (and, for `compress`,
+`verifying`), with `current` / `total` counting pages. Their outputs are unencrypted: an encrypted source must be
+opened with its owner password, else the operation ends with `PERMISSION_DENIED` (appendix D Q30); use `encrypt` on
+the result to protect it again. The host helper `PdfPluginHost.startPayloadRun` lays out the inputs of the payload
+operations in this order and writes `imageCount` and `hasFont` for `stamp`; `compress` goes through `startRun` with
+its source alone.
+
+- `fillForm` (D56, D62): fills the named fields, then flattens the fields `flatten` names. A name the form does not
+  have is `INVALID_ARGUMENT` listing at most `MAX_LISTED_UNKNOWN_FIELDS` (5) unknown names; with `ignoreMissing` they
+  are skipped and listed in `warnings` instead. A value of the wrong type, a text longer than `maxLength`, a `radio`
+  or `list` value that is not among its `options` (an editable `combo` takes any text), several values for a `list`
+  without `multiSelect`, a read-only field, a `button` or a `signature` is `INVALID_ARGUMENT`. Appearances come from
+  PDFBox with the form's own fonts; a value the field font cannot encode (Chinese, Japanese, Korean, emoji) gets the
+  Canvas appearance of D60 and `NeedAppearances`. Static XFA is filled through the AcroForm and removed; dynamic XFA
+  is `UNSUPPORTED`. Field JavaScript (calculation, validation, formatting) does not run, and changing a signed
+  document invalidates its signatures: each gives one warning. `filled` counts the fields whose value was set.
+- `stamp` (D60, D61): draws every item on the pages of its `pages` range; see "Stamp items". `displayName` feeds
+  `{name}`. Items beyond `MAX_STAMP_ITEMS` (64) or images beyond `MAX_STAMP_IMAGES` (16) are `LIMIT_EXCEEDED`, an
+  empty `items` array, an unknown `type`, `layer` or position name, an `image` index outside `0..imageCount-1` or an
+  input count unlike `2 + imageCount + (hasFont ? 1 : 0)` is `INVALID_ARGUMENT`; an image the plugin cannot decode is
+  `INVALID_ARGUMENT`, one above `MAX_RENDER_PIXELS` pixels `LIMIT_EXCEEDED`.
+- `addTextLayer` (D54, D63): writes one invisible text layer per payload layer; a page that already carries text is
+  left alone unless `force` is true (`skippedPages` counts those, `layerPages` the pages written, `lines` the lines
+  written). More than `MAX_TEXT_LAYER_LINES` (200,000) lines in total is `LIMIT_EXCEEDED`, a page listed twice or a
+  non-positive `width` / `height` is `INVALID_ARGUMENT`, a page outside the document `PAGE_OUT_OF_RANGE`.
+- `compress` (D55, D57, D64, D65): resamples images above `imageDpi` (`MIN_IMAGE_DPI` 36 to `MAX_IMAGE_DPI` 1200,
+  default `DEFAULT_IMAGE_DPI` 150) and re-encodes them as JPEG with `imageQuality` (`MIN_QUALITY` to `MAX_QUALITY`,
+  default `DEFAULT_IMAGE_QUALITY` 75); values outside those ranges are `INVALID_ARGUMENT`. `removeMetadata` drops
+  XMP, the document information except `producer`, and page thumbnails. `objectStreams` (default
+  `DEFAULT_OBJECT_STREAMS`, true) writes object streams and a cross-reference stream; when the reload or the render
+  check of `verifying` fails, the plugin writes the classic way instead, adds a warning and answers `objectStreams`
+  false. The output may be larger than the source: it is written anyway with a warning, and the script compares
+  `sizeBytes` with `sourceBytes` (D57). The presets of D55 are script and interface shortcuts; the request carries
+  only the numbers, explicit numbers win over a preset, and both sides read the pairs from `PdfContract`
+  (`COMPRESS_PRESETS`, `compressPreset(name)`):
+
+  | Preset | `imageDpi` | `imageQuality` |
+  | --- | --- | --- |
+  | `low` | 96 (`COMPRESS_LOW_IMAGE_DPI`) | 60 (`COMPRESS_LOW_IMAGE_QUALITY`) |
+  | `medium` (`DEFAULT_COMPRESS_PRESET`) | 150 (`DEFAULT_IMAGE_DPI`) | 75 (`DEFAULT_IMAGE_QUALITY`) |
+  | `high` | 220 (`COMPRESS_HIGH_IMAGE_DPI`) | 85 (`COMPRESS_HIGH_IMAGE_QUALITY`) |
+
+- `setInfo` (D66): sets each key given, clears each key given as null and keeps the others; `producer` and
+  `modificationDate` stay the plugin's. Values longer than `MAX_INFO_VALUE_LENGTH` (32,767 characters) are
+  `INVALID_ARGUMENT`. A document with XMP metadata gets the matching XMP properties updated; when the XMP cannot be
+  parsed it is removed with a warning.
+- `setOutline` (D66): replaces the whole outline; an empty or null `items` removes it. More than
+  `MAX_OUTLINE_ITEMS` (10,000) entries over every level or a depth above `MAX_OUTLINE_DEPTH` (32, top-level entries
+  being depth 1) is `LIMIT_EXCEEDED`, a page outside the document `PAGE_OUT_OF_RANGE`.
+
+### Payload
+
+The payload is the second input (`PAYLOAD_INPUT_INDEX` 1) of the `PAYLOAD_OPS`: one UTF-8 JSON object without a byte
+order mark, at most `MAX_PAYLOAD_BYTES` (16 MiB). The host writes it to a private temporary file, checks the size
+before the call (`LIMIT_EXCEEDED`) and passes a read-only descriptor; ownership is that of every input (the host
+closes its copy after `run` returned and deletes the file once the operation ended, the plugin duplicates it before it
+returns the operation id). The plugin checks the size again (`LIMIT_EXCEEDED`); text that is not JSON, a top-level
+value that is not an object, a missing required field or a field of the wrong type is `INVALID_ARGUMENT`. Readers
+ignore payload fields they do not know, as they ignore Bundle keys. Structured data never travels in the Bundle,
+which keeps only scalar options (D59).
+
+```json
+{ "values": { "name": "Zhang San", "agree": true, "city": "Shanghai", "langs": ["en", "zh"], "note": null }, "flatten": ["name"] }
+```
+
+- `fillForm`: `values` (required) maps fully qualified names to a String (`text`, `radio`, `combo`, a one-value
+  `list`), a Boolean (`checkbox`), a String array (`list`) or null (back to the default value, or empty without one).
+  `flatten` is true (every field), false or absent (none) or an array of names (unknown names as in `values`).
+
+```json
+{ "items": [
+  { "type": "text", "text": "{page} / {total}", "position": "bottom-center", "fontSize": 10 },
+  { "type": "image", "image": 0, "position": "top-right", "width": 72, "opacity": 0.5 }
+] }
+```
+
+- `stamp`: `items` (required, 1 to `MAX_STAMP_ITEMS`), see "Stamp items".
+
+```json
+{ "layers": [ { "page": 1, "width": 2480, "height": 3508, "lines": [ { "text": "Line one", "bounds": [180, 240, 1460, 300] } ] } ] }
+```
+
+- `addTextLayer`: `layers` (required): `page` (from 1), `width` and `height` (pixels of an image that covers the
+  whole displayed page, as rendered for OCR), `lines` with `text` and `bounds` (`[left, top, right, bottom]` in those
+  pixels). The plugin maps the pixels onto the displayed page (rotation and crop box) and writes each line as one
+  invisible text object (rendering mode 3, font size from the line height, horizontal scaling to the line width) in a
+  glyphless Type 0 font embedded once per document. Bounds are clipped to the image; a line with empty text or an
+  empty box after clipping is skipped.
+
+```json
+{ "info": { "title": "Guide", "author": "AutoJs6", "keywords": null } }
+```
+
+- `setInfo`: `info` (required) with any of `title`, `author`, `subject`, `keywords`, `creator`, each a String or null.
+
+```json
+{ "items": [ { "title": "Chapter 1", "page": 1, "children": [ { "title": "1.1", "page": 3 } ] }, { "title": "Appendix" } ] }
+```
+
+- `setOutline`: `items` (required, may be empty or null): entries with `title` (required), `page` (from 1; absent or 0
+  for an entry without a destination, as `getOutline` reports it) and `children`; the flat `level` field of
+  `getOutline` is ignored, so a script can pass a rebuilt tree back.
+
+### Stamp items
+
+Positions and sizes refer to the displayed page (after `/Rotate`, inside the crop box), points from its top-left
+corner, x to the right and y downwards.
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `type` | String | required | `text` or `image` (`STAMP_TYPES`) |
+| `text` | String | required for `text` | at most `MAX_STAMP_TEXT_LENGTH` (4096) characters; `\n` breaks lines; placeholders `{page}`, `{total}`, `{date}` (`yyyy-MM-dd` in the device time zone when the operation starts), `{name}` (`displayName` without a trailing `.pdf` in any case, empty without one); other braces stay as they are |
+| `image` | Int | required for `image` | index of the image input from 0 (PNG, JPEG or WebP; transparency is kept) |
+| `pages` | String | every page | page range |
+| `position` | String or `[x, y]` | `center` | one of `POSITIONS` (`top-left`, `top-center`, `top-right`, `center-left`, `center`, `center-right`, `bottom-left`, `bottom-center`, `bottom-right`): the stamp box, before rotation, is aligned to that spot inset by `margin` (edges only; `center` uses none); `[x, y]`: the top-left corner of the box |
+| `offsetX`, `offsetY` | Number | 0 | points added after positioning |
+| `rotation` | Number | 0 | degrees counterclockwise around the center of the box |
+| `opacity` | Number | 1 | 0 to 1 |
+| `fontSize` | Number | fit | points; absent: the size that makes the text as wide as half the displayed page width |
+| `color` | String | `#000000` | `#RRGGBB` or `#AARRGGBB` |
+| `bold`, `italic` | Boolean | false | text style |
+| `tile` | Boolean | false | repeat the rotated box over the whole page in a grid, one copy at the position |
+| `gapX`, `gapY` | Number | `DEFAULT_STAMP_TILE_GAP` (72) | points between tiles |
+| `layer` | String | `over` | `over` the page content or `under` it (`LAYERS`; under is hidden by opaque content such as a scanned page) |
+| `width`, `height` | Number | - | image size in points; one of them keeps the aspect ratio |
+| `scale` | Number | - | image only: factor on its size at 72 dpi (one pixel per point), when neither `width` nor `height` is given |
+| `margin` | Number | `DEFAULT_STAMP_MARGIN` (36) | points from the page edges for the named positions |
+
+Text lines align to the column of the position (left, center, right; `[x, y]` aligns left). An image without `width`,
+`height` or `scale` keeps its size at 72 dpi, scaled down (never up) to fit the displayed page. The text of every text
+item is drawn with the font input when `hasFont`, else with the system fonts and their fallback chain (D60).
+
+### Version 2 ceilings
+
+| Constant | Value | Enforced by |
+| --- | --- | --- |
+| `MAX_PAYLOAD_BYTES` | 16 MiB | both |
+| `DEFAULT_FORM_FIELD_LIMIT` / `MAX_FORM_FIELD_ITEMS` | 500 / 500 entries per page | plugin |
+| `MAX_LISTED_UNKNOWN_FIELDS` | 5 names | plugin |
+| `MAX_STAMP_ITEMS` / `MAX_STAMP_IMAGES` | 64 / 16 | both |
+| `MAX_STAMP_TEXT_LENGTH` | 4096 characters | plugin |
+| `DEFAULT_STAMP_MARGIN` / `DEFAULT_STAMP_TILE_GAP` | 36 / 72 points | plugin |
+| `MAX_TEXT_LAYER_LINES` | 200,000 lines | plugin |
+| `MAX_OUTLINE_ITEMS` / `MAX_OUTLINE_DEPTH` | 10,000 / 32 | plugin |
+| `MAX_INFO_VALUE_LENGTH` | 32,767 characters | plugin |
+| `MIN_IMAGE_DPI` / `MAX_IMAGE_DPI` / `DEFAULT_IMAGE_DPI` | 36 / 1200 / 150 | both |
+| `DEFAULT_IMAGE_QUALITY` | 75 (range `MIN_QUALITY` to `MAX_QUALITY`) | both |
+
+### Differences From The Roadmap Appendix C.4 Draft
+
+- `CONTRACT_VERSION` stays 1 as the baseline a plugin declares; the draft named only `MIN_CONTRACT_VERSION` and
+  `MAX_CONTRACT_VERSION`. Raising it would have made a plugin built against `pdf-api` 1.1.0 declare
+  `pdfContractVersion` 2, which version-1 hosts refuse. `CONTRACT_VERSION_1` and `CONTRACT_VERSION_2` were added.
+- The `flatten` (Boolean) and `flattenFields` (String array) keys of `fillForm` became the payload field `flatten`
+  (true, false or an array of names), so the field names travel with the values (D59: the Bundle keeps only scalar
+  options).
+- The `addTextLayer` completion key `pages` became `layerPages` (Int) next to the new `skippedPages` (Int): `pages`
+  is the String page range of the requests, and a list of page numbers could exceed `MAX_EVENT_BYTES`.
+- Added: the stamp item field `margin`, `DEFAULT_STAMP_MARGIN`, `DEFAULT_STAMP_TILE_GAP`, `MAX_STAMP_TEXT_LENGTH`,
+  `MAX_LISTED_UNKNOWN_FIELDS`, `MAX_INFO_VALUE_LENGTH`, `DEFAULT_FORM_FIELD_LIMIT`, the form field entry `signed`, the
+  value sets (`FORM_FIELD_TYPES`, `FILLABLE_FORM_FIELD_TYPES`, `XFA_KINDS`, `STAMP_TYPES`, `LAYERS`, `POSITIONS`,
+  `PLACEHOLDERS`), `COMPRESS_PRESETS`, `DEFAULT_OBJECT_STREAMS`, `PAYLOAD_INPUT_INDEX`, `PdfOps.V1`, `V2`,
+  `RUN_OPS_V1`, `RUN_OPS_V2`, `PAYLOAD_OPS`, `versionOf`, `isAvailable` and `availableIn`.
+- The draft's "at most 500 form fields per answer" is `MAX_FORM_FIELD_ITEMS`; the other initial ceilings were kept as
+  drafted. Stamp items and images beyond their ceilings are `LIMIT_EXCEEDED`, as every count ceiling of version 1,
+  `addTextLayer` and `setOutline` (plugin roadmap appendix D Q185 records that P6.3 drafted `INVALID_ARGUMENT`).
 
 ## Host Client (P1.2)
 
@@ -327,7 +588,8 @@ The host side lives in `org.autojs.autojs.core.plugin.pdf`.
   (`preBindValidator` for the service, `validatePluginInfo` for engine, variant, contract version and minimum host),
   the binding flags of `EpubPluginHost` plus `allowActivityStarts` (D29: on API 34 and newer a visible host lets the
   plugin raise its own screens, such as a permission page; appendix D Q21). It offers `discover`, `probe`,
-  `queryServiceCount`, `getCapabilities`, `peer`, `openDocument`, `startRun` and `openViewer`. It keeps one
+  `queryServiceCount`, `getCapabilities`, `peer`, `openDocument`, `startRun`, `startPayloadRun` (version 2) and
+  `openViewer`. It keeps one
   `AidlPluginHost` per entry and picks it with `PdfEntry` ("Packaged apps (P5.5)"). `open`, `run` and
   `openViewer` bind on a dedicated lease without the `RemoteException` retry; a document or operation that answers
   after its caller gave up is closed or cancelled at once. `peer` negotiates the contract version
@@ -335,9 +597,14 @@ The host side lives in `org.autojs.autojs.core.plugin.pdf`.
   passes `PdfBundles.answer` (missing answer `INTERNAL`, carried error code as it is, unspoken version
   `PLUGIN_INCOMPATIBLE`).
 - `PdfDocumentClient` holds one `IPdfDocument` and its lease: `info`, `outline`, `text`, `search`, `render`,
-  `renderToFile`, `planImages`, `extractImage`, `planSplit`, `split`, `save`, `close`. A death of the plugin process
+  `renderToFile`, `planImages`, `extractImage`, `planSplit`, `split`, `save`, `close`, and `formFields` of version 2
+  (`supports(op)` asks the negotiated version). A death of the plugin process
   releases the lease and ends the document's running operations with `SESSION_CLOSED`; `close` closes the remote
   document (unless it died) and releases the lease once.
+- `PdfPeer` is the negotiated version with the plugin's features: `supports(op)` and `refusal(op, hint)` (P6.1) gate
+  the version-2 calls, `pluginVersionFor(version)` names the release the upgrade hint asks for. `PdfRuns.launch`
+  checks a `run` operation against the peer before it binds, and `PdfRuns.arrange` lays out the inputs of the payload
+  operations (see "Version 2").
 - `PdfOperation` is one cancellable `run`, `split` or `save`: progress reaches the listener until the end, the end
   (`onComplete` or `onError`) is delivered once, and `cancel` passes the answered operation id to `IPdfPlugin.cancel`.
   A `run` keeps its own lease until it ends; a plugin death ends it locally with `SESSION_CLOSED`.
@@ -378,7 +645,9 @@ registered with `RuntimeResourceScope` together with the `pdf` module (P1.3); th
 `PdfOcr`); the Node and Bun bridges declare their `pdf` module through `PdfScriptCapabilities.requiredFor` (P1.5,
 `RuntimePdfBridge`, see `runtime-pdf-2026-11-12.md`). JVM tests: `PdfErrorMapperTest`,
 `PdfBindersTest`, `PdfBitmapReceiverTest` (both receiving paths), `PdfPeerTest`, `PdfOperationTest`,
-`PdfViewerLauncherTest`, `PdfScriptCapabilitiesTest`. The cross-process check of the binding runs on a device
+`PdfViewerLauncherTest`, `PdfScriptCapabilitiesTest`, and for version 2 `PdfContractVersion2Test` (negotiation, the
+`UNSUPPORTED` refusal with the hint while fake Binder objects record no call, the payload input order) and
+`PdfRuntimeMessagesTest` (the hint in eleven languages). The cross-process check of the binding runs on a device
 (`PdfPluginBindingDeviceTest`, driven by `tools/paper-pdf/device_check.py`): with the plugin's debug build (e1b9e8c) and a
 debug host of build 6641 on AVD_API_33, `pdf.isAvailable()` is true and `getInfo` answers 3 pages for the 3-page
 fixture over the real Binder (contract 1, 2026-11-13); without the plugin `isAvailable()` is false.

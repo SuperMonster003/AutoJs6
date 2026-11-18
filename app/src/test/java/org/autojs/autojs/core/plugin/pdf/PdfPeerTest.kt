@@ -27,13 +27,17 @@ class PdfPeerTest {
 
     @Test
     fun theNegotiatedVersionIsBoundedByTheHostAndNeverBelowTheBase() {
-        assertEquals(1, PdfContract.MAX_CONTRACT_VERSION)
+        assertEquals(2, PdfContract.MAX_CONTRACT_VERSION)
+        // 3-Paper PDF 1.0.0 declares only pdfContractVersion 1. zh-CN: 3-Paper PDF 1.0.0 只声明 pdfContractVersion 1.
         assertEquals(1, PdfPeer.negotiate(1, null))
         assertEquals(1, PdfPeer.negotiate(1, 1))
+        // 3-Paper PDF 1.1.0 declares pdfContractVersion 1 and pdfMaxContractVersion 2 (D58). zh-CN: 1.1.0 声明 1 加最大 2.
+        assertEquals(2, PdfPeer.negotiate(1, 2))
         // A newer plugin speaks the host's newest version. zh-CN: 更新的插件使用宿主的最新版本.
         assertEquals(PdfContract.MAX_CONTRACT_VERSION, PdfPeer.negotiate(1, 5))
         // A max below the base is ignored. zh-CN: 低于 base 的 max 被忽略.
         assertEquals(1, PdfPeer.negotiate(1, 0))
+        assertEquals(2, PdfPeer.negotiate(2, null))
     }
 
     @Test
@@ -61,13 +65,14 @@ class PdfPeerTest {
     @Test
     fun anUnspokenContractVersionIsPluginIncompatible() {
         expectCode(PdfErrorCodes.PLUGIN_INCOMPATIBLE) { PdfBundles.checkAnswer(true, 0, null, null, "search") }
-        val error = expectCode(PdfErrorCodes.PLUGIN_INCOMPATIBLE) { PdfBundles.checkAnswer(true, 2, null, null, "search") }
-        assertEquals("search answered with contract version 2", error.error.message)
+        val error = expectCode(PdfErrorCodes.PLUGIN_INCOMPATIBLE) { PdfBundles.checkAnswer(true, 3, null, null, "search") }
+        assertEquals("search answered with contract version 3", error.error.message)
     }
 
     @Test
     fun aWellFormedAnswerPasses() {
         PdfBundles.checkAnswer(true, 1, null, null, "getInfo")
         PdfBundles.checkAnswer(true, 1, null, "a message without a code is ignored", "getInfo")
+        PdfBundles.checkAnswer(true, 2, null, null, "getFormFields")
     }
 }

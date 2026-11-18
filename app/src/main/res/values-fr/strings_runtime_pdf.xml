@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_pdf_plugin_unavailable">Le plugin 3-Paper PDF n\'est pas disponible. Installez-le, activez-le ou mettez-le à jour dans le Centre des plugins, puis réessayez.</string>
+    <string name="error_pdf_plugin_version_required">Nécessite 3-Paper PDF %1$s ou une version ultérieure. Mettez-le à jour dans le Centre des plugins, puis réessayez.</string>
     <string name="plugin_three_paper_pdf_name">3-Paper PDF</string>
     <string name="summary_bun_pdf_control_grant">Autoriser la lecture, le rendu et la modification des pages, la conversion et les commandes de la visionneuse via le module PDF.</string>
     <string name="text_bun_pdf_control_grant">Documents et visionneuse PDF Bun</string>

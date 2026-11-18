@@ -3,10 +3,11 @@ package org.autojs.plugin.pdf.api
 /**
  * Error codes of Bundle answers ([PdfContract.KEY_ERROR_CODE]), of [IPdfProgressCallback.onError], of the exceptions
  * thrown by calls that do not answer with a Bundle and of the host-side `PdfError` (roadmap appendix C.3, D38). The set
- * is closed for contract version 1; a code the host does not know is reported as [INTERNAL].
+ * is closed for contract versions 1 and 2 (version 2 adds no code); a code the host does not know is reported as
+ * [INTERNAL].
  *
  * zh-CN: Bundle 应答 ([PdfContract.KEY_ERROR_CODE]), [IPdfProgressCallback.onError], 非 Bundle 方法所抛异常与宿主 `PdfError` 共用的
- * 错误码 (路线图附录 C.3, D38). 契约版本 1 内为封闭集合; 宿主不认识的码按 [INTERNAL] 报告.
+ * 错误码 (路线图附录 C.3, D38). 契约版本 1 与 2 内为封闭集合 (版本 2 没有新增); 宿主不认识的码按 [INTERNAL] 报告.
  */
 object PdfErrorCodes {
 
@@ -60,14 +61,17 @@ object PdfErrorCodes {
     /** A timeout the caller asked for expired (contract version 1 sets no default operation timeout, appendix D Q7). */
     const val TIMEOUT = "TIMEOUT"
 
-    /** The plugin cannot do this on the device (for example `fromHtml` without a usable print adapter, Q5). */
+    /**
+     * The plugin cannot do this on the device (for example `fromHtml` without a usable print adapter, Q5), or the
+     * operation needs a contract version the peer did not negotiate (a version-1 plugin asked for `formFields`).
+     */
     const val UNSUPPORTED = "UNSUPPORTED"
 
     const val IO_ERROR = "IO_ERROR"
 
     const val INTERNAL = "INTERNAL"
 
-    /** Every code of contract version 1, in the order of roadmap appendix C.3. */
+    /** Every code of contract versions 1 and 2, in the order of roadmap appendix C.3. */
     val ALL: List<String> = listOf(
         PLUGIN_UNAVAILABLE,
         PLUGIN_DISABLED,

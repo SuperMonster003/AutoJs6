@@ -23,7 +23,8 @@ object PdfCapabilityKeys {
     /**
      * Int, optional: the newest contract version the plugin implements (absent means the value of [CONTRACT_VERSION]).
      * The host negotiates the smaller of this and its own [PdfContract.MAX_CONTRACT_VERSION] and writes it into every
-     * request.
+     * request. A plugin implementing version 2 declares [CONTRACT_VERSION] 1 ([PdfContract.CONTRACT_VERSION]) and this
+     * key 2 ([PdfContract.CONTRACT_VERSION_2]), so version-1 hosts keep accepting it (roadmap D58).
      */
     const val MAX_CONTRACT_VERSION = "pdfMaxContractVersion"
 

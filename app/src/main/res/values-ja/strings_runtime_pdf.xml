@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_pdf_plugin_unavailable">3-Paper PDF プラグインを利用できません. プラグインセンターでインストール, 有効化または更新してから再試行してください.</string>
+    <string name="error_pdf_plugin_version_required">3-Paper PDF %1$s 以降が必要です. プラグインセンターで更新してから再試行してください.</string>
     <string name="plugin_three_paper_pdf_name">3-Paper PDF</string>
     <string name="summary_bun_pdf_control_grant">PDF プラグインによる文書の読み込み, ページの描画と編集, 形式の変換とビューアーの操作を許可します.</string>
     <string name="text_bun_pdf_control_grant">Bun PDF 文書とビューアー</string>

@@ -9,8 +9,9 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Freezes the transaction order of contract version 1: Binder transaction codes follow the declaration order, so a
- * method may only ever be appended, never inserted, removed, or renamed.
+ * Freezes the transaction order of contract versions 1 and 2: Binder transaction codes follow the declaration order, so a
+ * method may only ever be appended, never inserted, removed, or renamed. Version 2 (roadmap D58) appends
+ * `getFormFields` to `IPdfDocument` and leaves the version-1 methods as they were.
  */
 class PdfAidlOrderTest {
 
@@ -31,6 +32,17 @@ class PdfAidlOrderTest {
             val declaration = parse(source)
             assertEquals("oneway flag of $fileName", expected.oneway, declaration.oneway)
             assertEquals("method order of $fileName", expected.methods, declaration.methods)
+            val v1 = FROZEN_V1.getValue(fileName)
+            assertEquals("version-1 methods of $fileName stay a prefix", v1, declaration.methods.take(v1.size))
+        }
+    }
+
+    @Test
+    fun version2OnlyAppendsGetFormFieldsToTheDocument() {
+        FROZEN.forEach { (fileName, expected) ->
+            val appended = expected.methods.drop(FROZEN_V1.getValue(fileName).size)
+            val wanted = if (fileName == "IPdfDocument.aidl") listOf("Bundle getFormFields(in Bundle request)") else emptyList()
+            assertEquals("methods version 2 appends to $fileName", wanted, appended)
         }
     }
 
@@ -88,6 +100,8 @@ class PdfAidlOrderTest {
                     "int split(in Bundle request, in ParcelFileDescriptor[] outputs, IPdfProgressCallback callback)",
                     "int save(in Bundle request, in ParcelFileDescriptor output, IPdfProgressCallback callback)",
                     "void close()",
+                    // Contract version 2.
+                    "Bundle getFormFields(in Bundle request)",
                 ),
             ),
             "IPdfViewerSession.aidl" to Declaration(
@@ -114,5 +128,18 @@ class PdfAidlOrderTest {
                 ),
             ),
         )
+
+        /** Method counts of contract version 1 (3-Paper PDF 1.0.0), the prefix every later version keeps. */
+        val FROZEN_V1_COUNTS = mapOf(
+            "IPdfPlugin.aidl" to 6,
+            "IPdfDocument.aidl" to 12,
+            "IPdfViewerSession.aidl" to 3,
+            "IPdfProgressCallback.aidl" to 3,
+            "IPdfViewerCallback.aidl" to 2,
+        )
+
+        val FROZEN_V1: Map<String, List<String>> = FROZEN.mapValues { (fileName, declaration) ->
+            declaration.methods.take(FROZEN_V1_COUNTS.getValue(fileName))
+        }
     }
 }

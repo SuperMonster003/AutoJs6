@@ -16,6 +16,7 @@ import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
+import org.autojs.autojs6.R
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.pdf.api.IPdfPlugin
 import org.autojs.plugin.pdf.api.PdfActions
@@ -109,16 +110,18 @@ object PdfPluginHost {
                 ?: throw PdfErrorMapper.failure(PdfErrorCodes.INTERNAL, "open returned no document")
             PdfOpened(proxy, document)
         }
-        PdfDocumentClient(leased, peer)
+        PdfDocumentClient(leased, peer, upgradeHint(context))
     }
 
     /**
      * Starts the `run` operation [op] (one of `PdfOps.RUN_OPS`) with [inputs] and [output] (descriptors the caller owns
      * and closes after the call; it deletes [output] after `onError`); [request] adds the operation keys. The operation
      * holds a dedicated binding lease until it ends; an operation started after the caller was cancelled is cancelled
-     * again.
+     * again. An operation of a contract version the plugin did not negotiate (a version-2 operation with 3-Paper PDF
+     * 1.0.0) ends with `UNSUPPORTED` and the localized upgrade hint before the plugin is bound (roadmap D58).
      * zh-CN: 以 [inputs] 与 [output] 启动 `run` 操作 [op] (`PdfOps.RUN_OPS` 之一; 描述符归调用方所有, 调用后由调用方关闭, `onError` 后由调用方删除
-     * [output]); [request] 追加操作的键. 操作持有专用绑定租约直到结束; 调用方被取消后才启动的操作会被再次取消.
+     * [output]); [request] 追加操作的键. 操作持有专用绑定租约直到结束; 调用方被取消后才启动的操作会被再次取消. 插件未协商到该操作所属的契约版本时
+     * (3-Paper PDF 1.0.0 遇到版本 2 的操作), 在绑定插件之前以 `UNSUPPORTED` 加本地化升级提示结束 (路线图 D58).
      */
     suspend fun startRun(
         context: Context,
@@ -130,15 +133,55 @@ object PdfPluginHost {
     ): PdfOperation = closingLate({ it.cancel() }) {
         if (op !in PdfOps.RUN_OPS) throw PdfErrorMapper.failure(PdfErrorCodes.INVALID_ARGUMENT, "not a run operation: $op")
         val target = selectForCall(context)
-        val peer = peerOf(target)
-        val operation = PdfOperation(listener)
-        val bundle = PdfBundles.request(peer.contractVersion) {
-            putString(PdfContract.KEY_OP, op)
-            request()
+        PdfRuns.launch(peerOf(target), op, upgradeHint(context), listener, request) { bundle, callback ->
+            lease(context, target) { proxy -> PdfOpened(proxy, proxy.run(bundle, inputs, output, callback)) }
         }
-        val leased = lease(context, target) { proxy -> PdfOpened(proxy, proxy.run(bundle, inputs, output, operation.callback)) }
-        PdfRunBinding(leased, operation).start()
     }
+
+    /**
+     * Starts a run operation of contract version 2 that takes the JSON payload (`PdfOps.PAYLOAD_OPS`: `fillForm`,
+     * `stamp`, `addTextLayer`, `setInfo`, `setOutline`; roadmap D59): the inputs go in the order of appendix C.4,
+     * `[source, payload, images..., font]`, and for `stamp` the host writes `imageCount` and `hasFont` from [images] and
+     * [font]. [payload] is the UTF-8 JSON file the caller wrote (at most `MAX_PAYLOAD_BYTES`, else `LIMIT_EXCEEDED`);
+     * descriptors and [request] as in [startRun], whose version check applies too.
+     * zh-CN: 启动带 JSON payload 的契约版本 2 run 操作 (`PdfOps.PAYLOAD_OPS`: `fillForm`, `stamp`, `addTextLayer`, `setInfo`, `setOutline`;
+     * 路线图 D59): 输入按附录 C.4 的顺序 `[源, payload, 图片..., 字体]` 排列, `stamp` 的 `imageCount` 与 `hasFont` 由宿主按 [images] 与 [font]
+     * 写入. [payload] 是调用方写好的 UTF-8 JSON 文件 (至多 `MAX_PAYLOAD_BYTES`, 否则为 `LIMIT_EXCEEDED`); 描述符与 [request] 同 [startRun],
+     * 其版本检查同样适用.
+     */
+    suspend fun startPayloadRun(
+        context: Context,
+        op: String,
+        source: ParcelFileDescriptor,
+        payload: ParcelFileDescriptor,
+        output: ParcelFileDescriptor,
+        listener: PdfOperationListener,
+        images: List<ParcelFileDescriptor> = emptyList(),
+        font: ParcelFileDescriptor? = null,
+        request: Bundle.() -> Unit = {},
+    ): PdfOperation {
+        val layout = PdfRuns.arrange(op, source, payload, payloadSize(payload), images, font)
+        return startRun(context, op, layout.inputs.toTypedArray(), output, listener) {
+            request()
+            layout.writeTo(this)
+        }
+    }
+
+    /**
+     * The localized upgrade hint for a contract version (roadmap D58): "Requires 3-Paper PDF 1.1.0 or later. Update it
+     * in Plugin Center, then try again." in the host's language.
+     * zh-CN: 某个契约版本的本地化升级提示 (路线图 D58): 宿主语言的 "需要 3-Paper PDF 1.1.0 或更高版本. 请在插件中心更新后重试.".
+     */
+    internal fun upgradeHint(context: Context): (Int) -> String {
+        val appContext = context.applicationContext ?: context
+        return { version ->
+            PdfPeer.pluginVersionFor(version)?.let { appContext.getString(R.string.error_pdf_plugin_version_required, it) }
+                ?: PdfPeer.defaultUpgradeHint(version)
+        }
+    }
+
+    /** Size of [payload] in bytes, or -1 when the descriptor cannot tell (a pipe). zh-CN: [payload] 的字节数; 描述符无法给出时 (管道) 为 -1. */
+    private fun payloadSize(payload: ParcelFileDescriptor): Long = runCatching { payload.statSize }.getOrDefault(-1L)
 
     /**
      * Opens a viewer session for [source] and starts the plugin's viewer Activity with the session token (two-step
