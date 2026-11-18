@@ -130,6 +130,22 @@ class PluginCenterViewModel : ViewModel() {
     private val _freshInstalls = MutableSharedFlow<List<String>>(extraBufferCapacity = 8)
     val freshInstalls: SharedFlow<List<String>> = _freshInstalls
 
+    /**
+     * Whether this model lists the deferred entries of the official index (the "Deferred plugins" page, plugin-center P23.2)
+     * instead of Plugin Center's list; set by the page before its first load.
+     * zh-CN: 本模型是否列出官方索引的暂缓条目 ("暂缓的插件" 页面, plugin-center P23.2), 而不是插件中心的列表; 由页面在首次加载前设置.
+     */
+    var listsDeferred: Boolean = false
+
+    // The page state beyond the rows while [listsDeferred] (plugin-center P23.2). zh-CN: [listsDeferred] 时行之外的页面状态 (plugin-center P23.2).
+    private val _deferredPage = MutableStateFlow(PluginDeferredPage.State())
+    val deferredPage: StateFlow<PluginDeferredPage.State> = _deferredPage
+
+    // How many deferred plugins the menu item of Plugin Center counts, null while unknown (plugin-center P23.2).
+    // zh-CN: 插件中心菜单项统计的暂缓插件数, 未知时为 null (plugin-center P23.2).
+    private val _deferredCount = MutableStateFlow<Int?>(null)
+    val deferredCount: StateFlow<Int?> = _deferredCount
+
     private var loadGeneration: Long = 0L
     private var loadJob: Job? = null
 
@@ -154,6 +170,10 @@ class PluginCenterViewModel : ViewModel() {
         showRefreshErrors: Boolean = false,
     ) {
         Log.d(TAG, "load: forceRefreshIndex = $forceRefreshIndex, sourceScope = $sourceScope")
+        if (listsDeferred) {
+            loadDeferred(context, forceRefreshIndex, forceRender, showRefreshErrors)
+            return
+        }
         PluginCenterProcessLogger.i("Start plugin center load: forceRefreshIndex=$forceRefreshIndex, sourceScope=${sourceScope?.name ?: "ALL"}.")
         // Opening Plugin Center applies the retention rules of the package store (plugin-center P1.5, throttled).
         // zh-CN: 打开插件中心时执行安装包仓库的保留规则 (plugin-center P1.5, 有节流).
@@ -368,8 +388,103 @@ class PluginCenterViewModel : ViewModel() {
             if (!isLatestLoad()) return@load
 
             PluginCenterProcessLogger.i("Plugin center load finished: visible entries=${_items.value.size}.")
+            refreshDeferredCount(context)
             _indexLoaded.value = true
 
+        }
+        loadJob?.invokeOnCompletion {
+            if (generation == loadGeneration && !_indexLoaded.value) {
+                _indexLoaded.value = true
+            }
+        }
+    }
+
+    /**
+     * Counts the deferred plugins for the menu item of Plugin Center from the cache, which the load just refreshed when the
+     * official index is among the sources shown (plugin-center P23.2).
+     * zh-CN: 由缓存统计插件中心菜单项的暂缓插件数; 显示的来源包含官方索引时, 缓存刚由本次加载刷新 (plugin-center P23.2).
+     */
+    private suspend fun refreshDeferredCount(context: Context) {
+        val cached = runCatching { indexRepo.getCachedDeferred(context, PluginIndexSource.OFFICIAL) }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
+        _deferredCount.value = PluginDeferredPage.countOf(cached) { PluginVisibilityStore.isHidden(context, it) }
+    }
+
+    /**
+     * Loads the "Deferred plugins" page (plugin-center P23.2): the deferred entries of the official index from the cache,
+     * then online like the other pages (pull to refresh forces it). Each row is built from its entry alone, as if the plugin
+     * were not installed, so neither the switch of an installed plugin nor its stored state is touched; the installed
+     * versions come from the package manager snapshot and only annotate the rows. No plugin is bound.
+     * zh-CN: 加载 "暂缓的插件" 页面 (plugin-center P23.2): 先由缓存读取官方索引的暂缓条目, 再与其他页面一样在线获取 (下拉刷新时强制). 每一行只由其条目构建,
+     * 如同插件未安装, 因此既不涉及已安装插件的开关, 也不改动其存储的状态; 已安装的版本来自 PackageManager 快照, 只用于注明. 不绑定任何插件.
+     */
+    private fun loadDeferred(context: Context, forceRefreshIndex: Boolean, forceRender: Boolean, showRefreshErrors: Boolean) {
+        PluginCenterProcessLogger.i("Start deferred plugins load: forceRefreshIndex=$forceRefreshIndex.")
+        val iconNightModeEnabled = ViewUtils.isNightModeEnabled
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch load@{
+            fun isLatestLoad() = generation == loadGeneration
+            val sources = setOf(PluginIndexSource.OFFICIAL)
+            _indexLoaded.value = false
+
+            suspend fun publish(entries: List<PluginIndexEntry>) {
+                if (!isLatestLoad()) return
+                val installed = runCatching { installedRepo.discoverInstalledSnapshot(context) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull().orEmpty()
+                    .associateBy { it.packageName }
+                val (items, rows) = withContext(Dispatchers.Default) {
+                    val items = entries.mapNotNull { entry ->
+                        toPluginCenterItemSafely(context = context, index = entry, local = null, allowGlobalUpdateCheck = false)
+                    }.let(::dedupeByPackagePreferInstalled).let { filterHidden(context, it) }
+                    items to PluginDeferredPage.rowsOf(entries) { packageName ->
+                        installed[packageName]?.let { PluginVersionSummaryFormatter.format(it.versionName, it.versionCode, it.versionDate) }
+                    }
+                }
+                val cached = runCatching { indexRepo.getCachedDeferred(context, PluginIndexSource.OFFICIAL) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull()
+                if (!isLatestLoad()) return
+                _deferredPage.value = PluginDeferredPage.State(cached?.publishedHost, rows)
+                val force = forceRender || iconRenderModeTracker.shouldForceRender(iconNightModeEnabled)
+                if (updateItemsIfChanged(items, force)) iconRenderModeTracker.markRendered(iconNightModeEnabled)
+            }
+
+            val cachedEntries = runCatching { indexRepo.getCachedIndex(context, sources, PluginIndexList.DEFERRED) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrElse { emptyList() }
+            publish(cachedEntries)
+            val onlineEntries = runCatching {
+                indexRepo.fetchOnlineIndex(
+                    context = context,
+                    forceRefresh = forceRefreshIndex,
+                    enabledSources = sources,
+                    onIssue = { issue ->
+                        if (showRefreshErrors && isLatestLoad()) {
+                            _toastMessage.tryEmit(
+                                context.getString(
+                                    R.string.error_plugin_index_source_fetch_failed_with_reason,
+                                    issue.source.labelForMessage(context),
+                                    issue.message,
+                                ),
+                            )
+                        }
+                    },
+                    list = PluginIndexList.DEFERRED,
+                )
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "fetchOnlineIndex (deferred) failed: ${error.message}")
+                if (showRefreshErrors && isLatestLoad()) {
+                    _toastMessage.tryEmit(context.getString(R.string.error_plugin_index_fetch_failed_with_reason, error.message ?: error.toString()))
+                }
+            }.getOrElse { cachedEntries }
+            publish(onlineEntries)
+            if (!isLatestLoad()) return@load
+            PluginCenterProcessLogger.i("Deferred plugins load finished: entries=${_items.value.size}.")
+            _indexLoaded.value = true
         }
         loadJob?.invokeOnCompletion {
             if (generation == loadGeneration && !_indexLoaded.value) {

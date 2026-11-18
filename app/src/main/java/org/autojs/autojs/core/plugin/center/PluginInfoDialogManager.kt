@@ -40,6 +40,7 @@ import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.dialog.InfoDialog
 import org.autojs.autojs.ui.dialog.InfoDialogItems
 import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity
+import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.ui.settings.ReleaseHistoryRepository
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DialogUtils.makeSettingsLaunchable
@@ -73,6 +74,8 @@ object PluginInfoDialogManager {
         var item: PluginCenterItem,
         val onUserAction: ((PluginCenterItem) -> Unit)?,
         val readOnly: Boolean,
+        // A row of the "Deferred plugins" page (plugin-center P23.2). zh-CN: "暂缓的插件" 页面的行 (plugin-center P23.2).
+        val deferred: PluginDeferredPage.Row? = null,
     ) {
         val dialog: MaterialDialog get() = infoDialog.dialog
     }
@@ -89,6 +92,9 @@ object PluginInfoDialogManager {
     fun refreshIfShowing(context: Context, allItems: List<PluginCenterItem>) {
         val shown = current?.get() ?: return
         if (!shown.dialog.isShowing) return
+        // The details of a deferred release are not those of the list of Plugin Center, even for the same package (P23.2).
+        // zh-CN: 暂缓发行的详情与插件中心列表的条目无关, 即使包名相同 (P23.2).
+        if (shown.deferred != null) return
         val target = allItems.firstOrNull { it.packageName == shown.item.packageName } ?: return
         val refresh = PluginInfoDialogRefreshPolicy.decide(shown.item, target).let {
             if (shown.readOnly && it == PluginInfoDialogRefreshPolicy.Refresh.REBUILD) PluginInfoDialogRefreshPolicy.Refresh.IN_PLACE else it
@@ -159,7 +165,62 @@ object PluginInfoDialogManager {
         return infoDialog
     }
 
-    private fun infoFor(context: Context, item: PluginCenterItem): PluginInfoBase = if (item.isInstalled) {
+    /**
+     * The details of a row of the "Deferred plugins" page (plugin-center P23.2): the dialog of a plugin that is not installed,
+     * without "Install" and without the options of downloaded packages. Its state names the installed version, if any, and
+     * the AutoJs6 versionCode the release needs; the neutral button opens the release history of the plugin (greyed out when
+     * there is none).
+     * zh-CN: "暂缓的插件" 页面中一行的详情 (plugin-center P23.2): 未安装插件的对话框, 没有 "安装", 也没有已下载安装包的选项. 状态一行注明已安装的版本
+     * (若有) 与发行所需的 AutoJs6 versionCode; 中性按钮打开插件的发行历史 (没有时置灰).
+     */
+    fun showDeferredPluginInfoDialog(context: Context, item: PluginCenterItem, row: PluginDeferredPage.Row?): InfoDialog {
+        val deferred = row ?: PluginDeferredPage.Row(item.requiresHostVersion)
+        val infoDialog = InfoDialog(context)
+        val shown = ShownInfo(infoDialog, item, onUserAction = null, readOnly = true, deferred = deferred)
+        val info = infoFor(context, item, deferred)
+        addRows(infoDialog.items)
+
+        infoDialog.builder
+            .limitIconToDefaultSize()
+            .title(info.title)
+            .negativeText(R.string.dialog_button_dismiss)
+            .onNegative { d, _ -> d.dismiss() }
+            .neutralText(R.string.dialog_button_release_history)
+            .neutralColorRes(R.color.dialog_button_hint)
+            .onNeutral { d, _ ->
+                infoDialog.scope.launch {
+                    if (PluginReleaseHistorySources.isAvailable(context, item.packageName, item.source)) {
+                        DisplayReleaseHistoryActivity.launchPluginPackage(context, item.packageName, item.title, item.source)
+                    } else {
+                        ViewUtils.showSnack(d.view, R.string.text_unavailable, false)
+                    }
+                }
+            }
+            .autoDismiss(false)
+            .let { infoDialog.show(DialogInterface.OnDismissListener { if (current?.get() === shown) current = null }) }
+
+        current = WeakReference(shown)
+        bindInfo(context, infoDialog, info, rebindIcon = true)
+        infoDialog.scope.launch {
+            if (!PluginReleaseHistorySources.isAvailable(context, item.packageName, item.source) && current?.get() === shown) {
+                infoDialog.dialog.getActionButton(DialogAction.NEUTRAL)?.setTextColor(context.getColor(R.color.dialog_button_unavailable))
+            }
+        }
+        return infoDialog
+    }
+
+    private fun infoFor(context: Context, item: PluginCenterItem, deferred: PluginDeferredPage.Row? = null): PluginInfoBase = if (deferred != null) {
+        PluginInfoInstallable(
+            item = item,
+            states = listOfNotNull(
+                deferred.installedVersion?.let { context.getString(R.string.text_plugin_deferred_installed_version, it) }
+                    ?: context.getString(R.string.text_not_installed),
+                deferred.requiresHostVersion?.let { context.getString(R.string.text_plugin_deferred_requires_host_version, it) },
+            ),
+            lastInstallTime = item.lastInstallTime,
+            lastUninstallTime = item.lastUninstallTime,
+        )
+    } else if (item.isInstalled) {
         PluginInfoInstalled(
             item = item,
             states = parseStates(context, item),

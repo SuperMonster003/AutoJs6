@@ -2856,9 +2856,17 @@
     <string name="text_plugin_center_cache_installed_metadata">Сведения об установленных плагинах</string>
     <string name="text_plugin_center_cache_online_index">Онлайн-индекс</string>
     <string name="text_plugin_center_settings">Настройки центра плагинов</string>
+    <string name="text_plugin_deferred_empty_hint">Сейчас нет отложенных плагинов</string>
+    <string name="text_plugin_deferred_installed_version">Установлено: %1$s</string>
+    <string name="text_plugin_deferred_notice">Последним выпускам этих плагинов нужна более новая версия AutoJs6, поэтому их пока нельзя установить из Центра плагинов. Они вернутся в список плагинов после выхода новой версии AutoJs6.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">Последним выпускам этих плагинов нужна более новая версия AutoJs6, чем опубликованная %1$s (versionCode: %2$d), поэтому их пока нельзя установить из Центра плагинов. Они вернутся в список плагинов после выхода новой версии AutoJs6.</string>
+    <string name="text_plugin_deferred_plugins">Отложенные плагины</string>
+    <string name="text_plugin_deferred_plugins_with_count">Отложенные плагины (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">Требуемый versionCode AutoJs6: %1$d</string>
     <string name="text_plugin_details">Сведения о плагине</string>
     <string name="text_plugin_download_again">Скачать заново</string>
     <string name="text_plugin_download_cd_cancel">Отменить загрузку %1$s</string>
+    <string name="text_plugin_download_cd_deferred">%1$s пока нельзя установить</string>
     <string name="text_plugin_download_cd_download">Установить %1$s</string>
     <string name="text_plugin_download_cd_failure">Не удалось скачать %1$s, показать причину</string>
     <string name="text_plugin_download_cd_install">Установить скачанный %1$s</string>

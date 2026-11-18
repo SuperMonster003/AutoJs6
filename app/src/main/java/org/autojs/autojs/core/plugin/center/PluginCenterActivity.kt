@@ -38,6 +38,10 @@ class PluginCenterActivity : BaseActivity() {
     // zh-CN: 溢出菜单的 "全部更新 (N)" (plugin-center P5.3, D8), 由列表 Fragment 与横幅保持一致.
     private var updateAllMenuItem: MenuItem? = null
 
+    // "Deferred plugins (N)" of the overflow menu (plugin-center P23.2), kept in step by the list Fragment.
+    // zh-CN: 溢出菜单的 "暂缓的插件 (N)" (plugin-center P23.2), 由列表 Fragment 保持同步.
+    private var deferredMenuItem: MenuItem? = null
+
     private val pickApkLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
         lifecycleScope.launch {
@@ -57,7 +61,7 @@ class PluginCenterActivity : BaseActivity() {
         sourceScope = intent.getStringExtra(EXTRA_SOURCE_SCOPE)
             ?.runCatching { PluginIndexSource.valueOf(this) }
             ?.getOrNull()
-        if (variantDisplayMode == PluginVariantDisplayMode.ADDITIONAL_ONLY) {
+        if (variantDisplayMode == PluginVariantDisplayMode.ADDITIONAL_ONLY || variantDisplayMode == PluginVariantDisplayMode.DEFERRED) {
             sourceScope = PluginIndexSource.OFFICIAL
         }
 
@@ -81,6 +85,7 @@ class PluginCenterActivity : BaseActivity() {
 
         val titleRes = when {
             variantDisplayMode == PluginVariantDisplayMode.ADDITIONAL_ONLY -> R.string.text_plugin_additional_variants
+            variantDisplayMode == PluginVariantDisplayMode.DEFERRED -> R.string.text_plugin_deferred_plugins
             sourceScope == PluginIndexSource.OFFICIAL -> R.string.text_plugin_library_official
             sourceScope == PluginIndexSource.THIRD_PARTY -> R.string.text_plugin_library_third_party
             else -> R.string.text_plugin_center
@@ -103,9 +108,13 @@ class PluginCenterActivity : BaseActivity() {
         menu?.findItem(R.id.action_global_settings)?.isVisible = !scopedMode
         updateAllMenuItem = menu?.findItem(R.id.action_update_all)?.also { it.isVisible = !scopedMode }
         renderUpdateAllMenuItem(centerFragment()?.updatableCount ?: 0)
-        menu?.findItem(R.id.action_additional_plugin_variants)?.isVisible =
-            variantDisplayMode != PluginVariantDisplayMode.ADDITIONAL_ONLY &&
-                    sourceScope != PluginIndexSource.THIRD_PARTY
+        // "Other plugin variants" and "Deferred plugins" on the pages of the whole list and of the official library, not on
+        // the pages they open themselves (plugin-center P23.2).
+        // zh-CN: "其他插件变体" 与 "暂缓的插件" 显示在完整列表与官方插件库的页面上, 不显示在它们各自打开的页面上 (plugin-center P23.2).
+        val showsSubPages = variantDisplayMode == PluginVariantDisplayMode.STANDARD && sourceScope != PluginIndexSource.THIRD_PARTY
+        menu?.findItem(R.id.action_additional_plugin_variants)?.isVisible = showsSubPages
+        deferredMenuItem = menu?.findItem(R.id.action_deferred_plugins)?.also { it.isVisible = showsSubPages }
+        renderDeferredMenuItem(centerFragment()?.deferredCount)
         setUpSearchMenuItem(menu)
         setUpToolbarColors()
         return true
@@ -160,6 +169,10 @@ class PluginCenterActivity : BaseActivity() {
                 launchAdditionalVariants(this)
                 true
             }
+            R.id.action_deferred_plugins -> {
+                launchDeferred(this)
+                true
+            }
             R.id.action_show_logs -> {
                 PluginCenterDialogs(this, sourceScope).showProcessLogs()
                 true
@@ -184,6 +197,16 @@ class PluginCenterActivity : BaseActivity() {
         val item = updateAllMenuItem ?: return
         item.title = getString(R.string.text_plugin_update_all_with_count, count)
         item.isEnabled = count > 0
+    }
+
+    /**
+     * "Deferred plugins (N)", disabled while there are none, without a number while unknown (plugin-center P23.2, Q205).
+     * zh-CN: "暂缓的插件 (N)", 没有暂缓插件时禁用, 数量未知时不带数字 (plugin-center P23.2, Q205).
+     */
+    fun renderDeferredMenuItem(count: Int?) {
+        val item = deferredMenuItem ?: return
+        item.title = PluginDeferredPage.menuTitle(this, count)
+        item.isEnabled = PluginDeferredPage.isMenuEnabled(count)
     }
 
     private fun centerFragment(): PluginCenterFragment? = supportFragmentManager.findFragmentById(R.id.fragment_plugin_center) as? PluginCenterFragment
@@ -268,5 +291,21 @@ class PluginCenterActivity : BaseActivity() {
                 .putExtra(EXTRA_VARIANT_DISPLAY_MODE, PluginVariantDisplayMode.ADDITIONAL_ONLY.name)
                 .startSafely(context)
         }
+
+        /**
+         * Opens the "Deferred plugins" page (plugin-center P23.2): the deferred entries of the official index, which cannot
+         * be installed.
+         * zh-CN: 打开 "暂缓的插件" 页面 (plugin-center P23.2): 官方索引的暂缓条目, 不能安装.
+         */
+        fun launchDeferred(context: Context) {
+            deferredIntent(context).startSafely(context)
+        }
+
+        /** The intent of [launchDeferred]; tests start it. zh-CN: [launchDeferred] 的 Intent; 测试用它启动. */
+        @JvmStatic
+        fun deferredIntent(context: Context): Intent =
+            Intent(context, PluginCenterActivity::class.java)
+                .putExtra(EXTRA_SOURCE_SCOPE, PluginIndexSource.OFFICIAL.name)
+                .putExtra(EXTRA_VARIANT_DISPLAY_MODE, PluginVariantDisplayMode.DEFERRED.name)
     }
 }

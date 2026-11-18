@@ -2856,9 +2856,17 @@
     <string name="text_plugin_center_cache_installed_metadata">Información de los plugins instalados</string>
     <string name="text_plugin_center_cache_online_index">Índice en línea</string>
     <string name="text_plugin_center_settings">Configuración del centro de plugins</string>
+    <string name="text_plugin_deferred_empty_hint">No hay plugins aplazados por ahora</string>
+    <string name="text_plugin_deferred_installed_version">Instalado: %1$s</string>
+    <string name="text_plugin_deferred_notice">Las últimas versiones de estos plugins requieren una versión más alta de AutoJs6, por lo que aún no se pueden instalar desde el Centro de plugins. Volverán a la lista de plugins cuando se publique una nueva versión de AutoJs6.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">Las últimas versiones de estos plugins requieren una versión de AutoJs6 más alta que la publicada %1$s (versionCode: %2$d), por lo que aún no se pueden instalar desde el Centro de plugins. Volverán a la lista de plugins cuando se publique una nueva versión de AutoJs6.</string>
+    <string name="text_plugin_deferred_plugins">Plugins aplazados</string>
+    <string name="text_plugin_deferred_plugins_with_count">Plugins aplazados (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">versionCode de AutoJs6 requerido: %1$d</string>
     <string name="text_plugin_details">Detalles del complemento</string>
     <string name="text_plugin_download_again">Volver a descargar</string>
     <string name="text_plugin_download_cd_cancel">Cancelar la descarga de %1$s</string>
+    <string name="text_plugin_download_cd_deferred">%1$s aún no se puede instalar</string>
     <string name="text_plugin_download_cd_download">Instalar %1$s</string>
     <string name="text_plugin_download_cd_failure">Falló la descarga de %1$s, ver el motivo</string>
     <string name="text_plugin_download_cd_install">Instalar %1$s descargado</string>

@@ -2858,9 +2858,17 @@
     <string name="text_plugin_center_cache_installed_metadata">معلومات الإضافات المثبتة</string>
     <string name="text_plugin_center_cache_online_index">الفهرس عبر الإنترنت</string>
     <string name="text_plugin_center_settings">إعدادات مركز الإضافات</string>
+    <string name="text_plugin_deferred_empty_hint">لا توجد إضافات مؤجلة حاليا</string>
+    <string name="text_plugin_deferred_installed_version">مثبّت: %1$s</string>
+    <string name="text_plugin_deferred_notice">تتطلب أحدث إصدارات هذه الإضافات إصدارا أعلى من AutoJs6, لذا لا يمكن تثبيتها من مركز الإضافات بعد. ستعود إلى قائمة الإضافات عند نشر إصدار جديد من AutoJs6.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">تتطلب أحدث إصدارات هذه الإضافات إصدارا من AutoJs6 أعلى من الإصدار المنشور %1$s (versionCode: %2$d), لذا لا يمكن تثبيتها من مركز الإضافات بعد. ستعود إلى قائمة الإضافات عند نشر إصدار جديد من AutoJs6.</string>
+    <string name="text_plugin_deferred_plugins">الإضافات المؤجلة</string>
+    <string name="text_plugin_deferred_plugins_with_count">الإضافات المؤجلة (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">versionCode المطلوب لـ AutoJs6: %1$d</string>
     <string name="text_plugin_details">تفاصيل الملحق</string>
     <string name="text_plugin_download_again">إعادة التنزيل</string>
     <string name="text_plugin_download_cd_cancel">إلغاء تنزيل %1$s</string>
+    <string name="text_plugin_download_cd_deferred">لا يمكن تثبيت %1$s بعد</string>
     <string name="text_plugin_download_cd_download">تثبيت %1$s</string>
     <string name="text_plugin_download_cd_failure">فشل تنزيل %1$s, عرض السبب</string>
     <string name="text_plugin_download_cd_install">تثبيت %1$s الذي تم تنزيله</string>

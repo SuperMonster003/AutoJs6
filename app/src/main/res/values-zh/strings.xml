@@ -2853,9 +2853,17 @@
     <string name="text_plugin_center_cache_installed_metadata">已安装插件信息</string>
     <string name="text_plugin_center_cache_online_index">在线索引</string>
     <string name="text_plugin_center_settings">插件中心设置</string>
+    <string name="text_plugin_deferred_empty_hint">目前没有暂缓的插件</string>
+    <string name="text_plugin_deferred_installed_version">已安装: %1$s</string>
+    <string name="text_plugin_deferred_notice">以下插件的最新版本需要更高版本的 AutoJs6, 暂不能在插件中心安装. AutoJs6 新版本发布后, 它们将回到插件列表.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">以下插件的最新版本需要比已发布的 AutoJs6 %1$s (versionCode: %2$d) 更高的版本, 暂不能在插件中心安装. AutoJs6 新版本发布后, 它们将回到插件列表.</string>
+    <string name="text_plugin_deferred_plugins">暂缓的插件</string>
+    <string name="text_plugin_deferred_plugins_with_count">暂缓的插件 (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">要求 AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_details">插件详情</string>
     <string name="text_plugin_download_again">重新下载</string>
     <string name="text_plugin_download_cd_cancel">取消下载 %1$s</string>
+    <string name="text_plugin_download_cd_deferred">%1$s 暂不能安装</string>
     <string name="text_plugin_download_cd_download">安装 %1$s</string>
     <string name="text_plugin_download_cd_failure">%1$s 下载失败, 查看原因</string>
     <string name="text_plugin_download_cd_install">安装已下载的 %1$s</string>

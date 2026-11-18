@@ -48,6 +48,8 @@ class PluginCenterItemViewHolder(
     private val itemViewBinding: PluginCenterRecyclerViewItemBinding,
     private val listener: PluginCenterItemAdapter.Listener,
     private val downloads: PluginCenterRowDownloads = PluginCenterRowDownloads.NONE,
+    // Set on a page whose rows cannot install (plugin-center P23.2). zh-CN: 行不能安装的页面设置此项 (plugin-center P23.2).
+    private val lock: PluginCenterRowLock? = null,
 ) : RecyclerView.ViewHolder(itemViewBinding.root) {
 
     private val context = itemViewBinding.root.context
@@ -226,6 +228,8 @@ class PluginCenterItemViewHolder(
                         ViewUtils.showToast(context, error.message ?: context.getString(R.string.text_unavailable), true)
                     }
                 }
+            } else if (lock != null) {
+                listener.onDetails(currentItem)
             } else {
                 listener.onInstall(currentItem)
             }
@@ -388,14 +392,18 @@ class PluginCenterItemViewHolder(
             if (icon == NO_ICON) downloadButton.setImageDrawable(null) else downloadButton.setImageResource(icon)
             downloadButton.tag = icon
         }
-        val tint = when (presentation.button) {
-            Button.FAILURE -> colorCaution
-            Button.INSTALLING -> colorPrimaryA20
+        val tint = when {
+            lock != null -> colorPrimaryA30
+            presentation.button == Button.FAILURE -> colorCaution
+            presentation.button == Button.INSTALLING -> colorPrimaryA20
             else -> adjustedImageContrastColor
         }
         ImageViewCompat.setImageTintList(downloadButton, ColorStateList.valueOf(tint))
-        downloadButton.isEnabled = presentation.button != Button.INSTALLING
-        downloadButton.contentDescription = context.getString(descriptionRes, item.displayTitle())
+        downloadButton.isEnabled = lock == null && presentation.button != Button.INSTALLING
+        downloadButton.contentDescription = when (lock) {
+            null -> context.getString(descriptionRes, item.displayTitle())
+            else -> context.getString(R.string.text_plugin_download_cd_deferred, item.displayTitle())
+        }
         if (presentation.showsRing) {
             val ring = ensureRing()
             ring.isVisible = true
@@ -428,6 +436,10 @@ class PluginCenterItemViewHolder(
     }
 
     private fun renderStatus(presentation: Presentation) {
+        if (lock != null) {
+            renderLockNote()
+            return
+        }
         val status = presentation.status
         if (status == null) {
             downloadStatusView?.isVisible = false
@@ -442,6 +454,22 @@ class PluginCenterItemViewHolder(
         downloadStatusText?.let { text ->
             text.text = statusText(status)
             text.setTextColor(if (status is Status.Failed || status is Status.LastInstallFailure) colorCaution else colorPrimaryA70)
+        }
+    }
+
+    /** The note of a row that cannot install, in place of the download state (P23.2). zh-CN: 不能安装的行的说明, 取代下载状态 (P23.2). */
+    private fun renderLockNote() {
+        val note = lock?.noteOf(currentItem)
+        if (note.isNullOrEmpty()) {
+            downloadStatusView?.isVisible = false
+            return
+        }
+        ensureStatusViews()
+        downloadStatusView?.isVisible = true
+        downloadStatusProgress?.isVisible = false
+        downloadStatusText?.let { text ->
+            text.text = note
+            text.setTextColor(colorPrimaryA70)
         }
     }
 

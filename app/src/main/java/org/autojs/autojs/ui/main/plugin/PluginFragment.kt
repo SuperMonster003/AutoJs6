@@ -26,6 +26,7 @@ import org.autojs.autojs.core.plugin.center.PluginCenterColumns
 import org.autojs.autojs.core.plugin.center.PluginCenterDialogs
 import org.autojs.autojs.core.plugin.center.PluginCenterFragment
 import org.autojs.autojs.core.plugin.center.PluginCenterSettingsActivity
+import org.autojs.autojs.core.plugin.center.PluginDeferredPage
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginInstallActions
 import org.autojs.autojs.core.plugin.center.PluginInstaller
@@ -318,12 +319,19 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
             R.string.text_filter,
             R.string.text_explorer_columns,
             R.string.text_plugin_additional_variants,
+            R.string.text_plugin_deferred_plugins,
             R.string.text_process_log,
             R.string.text_global_settings,
         )
+        // "Deferred plugins (N)" as in the menu of Plugin Center, disabled while there are none (plugin-center P23.2).
+        // zh-CN: "暂缓的插件 (N)" 与插件中心的菜单项相同, 没有暂缓插件时禁用 (plugin-center P23.2).
+        val deferredCount = findPluginCenterFragment()?.deferredCount
         MaterialDialog.Builder(context)
             .title(R.string.text_more)
-            .items(actions.map(::getString))
+            .items(actions.map { if (it == R.string.text_plugin_deferred_plugins) PluginDeferredPage.menuTitle(context, deferredCount) else getString(it) })
+            .apply {
+                if (!PluginDeferredPage.isMenuEnabled(deferredCount)) itemsDisabledIndices(actions.indexOf(R.string.text_plugin_deferred_plugins))
+            }
             .itemsCallback { dialog, _, which, _ ->
                 dialog.dismiss()
                 when (actions[which]) {
@@ -333,6 +341,7 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
                     R.string.text_filter -> PluginCenterDialogs(requireActivity()).showFilterDialog(findPluginCenterFragment())
                     R.string.text_explorer_columns -> findPluginCenterFragment()?.showColumnsDialog() ?: PluginCenterColumns.showDialog(context) {}
                     R.string.text_plugin_additional_variants -> PluginCenterActivity.launchAdditionalVariants(context)
+                    R.string.text_plugin_deferred_plugins -> PluginCenterActivity.launchDeferred(context)
                     R.string.text_process_log -> PluginCenterDialogs(requireActivity()).showProcessLogs()
                     R.string.text_global_settings -> PluginCenterSettingsActivity.launch(context)
                 }

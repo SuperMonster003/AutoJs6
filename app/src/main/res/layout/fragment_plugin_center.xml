@@ -18,6 +18,14 @@
         android:inflatedId="@+id/plugin_center_update_all_banner"
         android:layout="@layout/plugin_center_update_all_banner" />
 
+    <!-- The notice of the "Deferred plugins" page (plugin-center P23.2), inflated on that page only. zh-CN: "暂缓的插件" 页面的说明 (plugin-center P23.2), 只在该页面展开. -->
+    <ViewStub
+        android:id="@+id/plugin_center_deferred_notice_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inflatedId="@+id/plugin_center_deferred_notice"
+        android:layout="@layout/plugin_center_deferred_notice" />
+
     <org.autojs.autojs.theme.widget.ThemeColorHorizontalScrollView
         android:id="@+id/plugin_center_category_bar"
         android:layout_width="match_parent"

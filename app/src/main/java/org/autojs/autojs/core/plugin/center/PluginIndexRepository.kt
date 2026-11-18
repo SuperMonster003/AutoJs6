@@ -136,7 +136,21 @@ class PluginIndexRepository {
                 "languageTag" to snapshot.languageTag,
                 "items" to snapshot.entries.map { cacheItem(it) },
                 "fetchedSources" to snapshot.fetchedSources.map { it.name }.sorted(),
-            ),
+            ).apply {
+                // The deferred lists (plugin-center P23.1) follow, once a source has been fetched by a host that reads them; a
+                // cache without them reads as one that does not know the deferred entries of any source yet.
+                // zh-CN: 暂缓列表 (plugin-center P23.1) 写在其后, 前提是某个来源已由能读取它的宿主获取过; 没有这些成员的缓存视为尚不知道任何来源的暂缓条目.
+                if (snapshot.deferredSources.isNotEmpty()) {
+                    put("deferredSources", snapshot.deferredSources.map { it.name }.sorted())
+                    put("deferredItems", snapshot.deferredEntries.map { cacheItem(it) })
+                    put("publishedHost", snapshot.publishedHosts.entries.sortedBy { it.key.name }.associateTo(linkedMapOf()) { (source, host) ->
+                        source.name to LinkedHashMap<String, Any?>().apply {
+                            putOrRemove("versionName", host.versionName)
+                            put("versionCode", host.versionCode)
+                        }
+                    })
+                }
+            },
         )
 
         /**
@@ -163,6 +177,19 @@ class PluginIndexRepository {
                 ?.mapNotNullTo(linkedSetOf<PluginIndexSource>()) { name -> PluginIndexSource.entries.firstOrNull { it.name == name } }
                 ?.takeIf { it.isNotEmpty() }
                 ?: entries.mapTo(linkedSetOf()) { it.source }
+            // The deferred lists are not authoritative for the list of Plugin Center: an entry that cannot be read is skipped
+            // instead of failing the whole cache (plugin-center P23.1).
+            // zh-CN: 暂缓列表不影响插件中心列表的可信度: 无法读取的条目被跳过, 而不使整个缓存失效 (plugin-center P23.1).
+            val deferredSources = root.optArray("deferredSources")
+                ?.mapNotNullTo(linkedSetOf<PluginIndexSource>()) { name -> PluginIndexSource.entries.firstOrNull { it.name == name } }
+                .orEmpty()
+            val deferredEntries = if (deferredSources.isEmpty()) emptyList() else root.optArray("deferredItems").orEmpty()
+                .mapNotNull { item -> cacheObject(item)?.takeIf { it.optString("packageName").isNotBlank() } }
+                .map { cachedEntry(it, uri) }
+                .filter { it.source in deferredSources }
+            val publishedHosts = if (deferredSources.isEmpty()) emptyMap() else root.optObject("publishedHost")?.let { hosts ->
+                deferredSources.mapNotNull { source -> PluginIndexPublishedHost.parse(hosts[source.name])?.let { source to it } }.toMap()
+            }.orEmpty()
             return CacheSnapshot(
                 entries = entries,
                 fetchedSources = fetchedSources,
@@ -174,6 +201,9 @@ class PluginIndexRepository {
                         times.optLong(source.name, 0L).takeIf { it > 0 }?.let { source to it }
                     }.toMap()
                 }.orEmpty(),
+                deferredEntries = deferredEntries,
+                deferredSources = deferredSources,
+                publishedHosts = publishedHosts,
             )
         }
 
@@ -217,6 +247,36 @@ class PluginIndexRepository {
             put("compatibilityMatrixMatched", release.compatibilityMatrixMatched)
             putOrRemove("nativePageAlignment", release.nativePageAlignment)
             putOrRemove("nativePageAlignmentSource", release.nativePageAlignmentSource)
+        }
+
+        /**
+         * The cache after an online refresh: only successful responses ([fresh]) replace a source, in both lists. Removed
+         * entries are not appended back from [cached]; failed or disabled sources keep their snapshot. A fresh index
+         * without `publishedHost` drops the cached one; its source counts as one whose deferred entries are known
+         * (plugin-center P23.1). The deferred entries never join [CacheSnapshot.entries].
+         * zh-CN: 在线刷新后的缓存: 两个列表都只由成功的响应 ([fresh]) 替换对应来源. 已移除的条目不会从 [cached] 补回; 失败或未启用的来源保留其快照.
+         * 新获取的索引没有 `publishedHost` 时丢弃缓存中的值; 其来源视为已知暂缓条目的来源 (plugin-center P23.1). 暂缓条目从不并入 [CacheSnapshot.entries].
+         */
+        internal fun mergeFetched(
+            cached: CacheSnapshot?,
+            fresh: Map<PluginIndexSource, PluginIndexDocument>,
+            fetchedSources: Set<PluginIndexSource>,
+            languageTag: String?,
+            fetchedAtMs: Map<PluginIndexSource, Long>,
+        ): CacheSnapshot {
+            fun merge(list: List<PluginIndexEntry>?, of: (PluginIndexDocument) -> List<PluginIndexEntry>) =
+                PluginIndexCachePolicy.replaceSuccessfulSources(list.orEmpty(), fresh.mapValues { (_, document) -> of(document) }, PluginIndexEntry::source)
+                    .distinctBy { "${it.source}:${it.packageName}" }
+            return CacheSnapshot(
+                entries = merge(cached?.entries) { it.items },
+                fetchedSources = fetchedSources,
+                languageTag = languageTag,
+                fetchedAtMs = fetchedAtMs,
+                deferredEntries = merge(cached?.deferredEntries) { it.deferred },
+                deferredSources = cached?.deferredSources.orEmpty() + fresh.keys,
+                publishedHosts = (cached?.publishedHosts.orEmpty() - fresh.keys) +
+                        fresh.mapNotNull { (source, document) -> document.publishedHost?.let { source to it } },
+            )
         }
 
         // Each member is read as `parseIndexEntries` reads it with no language: the same defaults, trimming and checks.
@@ -322,9 +382,16 @@ class PluginIndexRepository {
         memorySnapshot?.takeIf { it.generation == generation }?.snapshot
             ?: readCacheSafely(cacheFile)?.also { memorySnapshot = MemorySnapshot(generation, it) }
 
+    /**
+     * The cached entries of [list] from [enabledSources]; [PluginIndexList.ITEMS] (the default) for Plugin Center and
+     * everything that installs or updates, [PluginIndexList.DEFERRED] only for the "Deferred plugins" page (P23.1).
+     * zh-CN: [enabledSources] 中 [list] 的缓存条目; [PluginIndexList.ITEMS] (默认) 供插件中心及所有安装或更新使用,
+     * [PluginIndexList.DEFERRED] 只供 "暂缓的插件" 页面使用 (P23.1).
+     */
     suspend fun getCachedIndex(
         context: Context,
         enabledSources: Set<PluginIndexSource>,
+        list: PluginIndexList = PluginIndexList.ITEMS,
     ): List<PluginIndexEntry> = withContext(Dispatchers.IO) {
         if (enabledSources.isEmpty()) {
             return@withContext emptyList()
@@ -337,8 +404,27 @@ class PluginIndexRepository {
             Log.i(TAG, "Plugin index cache language changed: ${cacheSnapshot.languageTag} -> $currentLanguageTag, skip cached index.")
             return@withContext emptyList()
         }
-        return@withContext filterBySource(cacheSnapshot.entries, enabledSources)
+        return@withContext filterBySource(cacheSnapshot.entriesOf(list), enabledSources)
     }
+
+    /**
+     * What the cache knows about the deferred entries of [source] (plugin-center P23.1): their number (hidden plugins left
+     * out by the caller) and the `publishedHost` of the index; null while the cache does not know them (nothing cached, or
+     * cached by a host that did not read `deferredItems`). The language of the cache does not matter here.
+     * zh-CN: 缓存所知的 [source] 的暂缓条目 (plugin-center P23.1): 条目 (隐藏的插件由调用方排除) 与索引的 `publishedHost`; 缓存尚不知道时为 null
+     * (没有缓存, 或由不读取 `deferredItems` 的宿主写入). 这里与缓存的语言无关.
+     */
+    suspend fun getCachedDeferred(context: Context, source: PluginIndexSource): CachedDeferred? = withContext(Dispatchers.IO) {
+        val snapshot = cachedSnapshot(resolveCacheFile(context), cacheGeneration) ?: return@withContext null
+        if (source !in snapshot.deferredSources) return@withContext null
+        CachedDeferred(
+            entries = snapshot.deferredEntries.filter { it.source == source },
+            publishedHost = snapshot.publishedHosts[source],
+        )
+    }
+
+    /** See [getCachedDeferred]. zh-CN: 见 [getCachedDeferred]. */
+    data class CachedDeferred(val entries: List<PluginIndexEntry>, val publishedHost: PluginIndexPublishedHost?)
 
     /**
      * The cached index entry of [packageName], for pages opened with only a package name (the about page and the release
@@ -347,11 +433,13 @@ class PluginIndexRepository {
      * enabled sources (an index fetched before its source was turned off still names the developers and the repository
      * of an installed plugin) nor skips a cache fetched in another language, since the members these pages use
      * (repository, author, collaborators, release addresses) do not depend on it; the texts of such an entry are in the
-     * language of the cache. Null when the cache does not have the package.
+     * language of the cache. Null when the cache does not have the package. A package that only the deferred entries list
+     * (installed although its release needs a newer AutoJs6, plugin-center P23.1) is looked up there.
      *
      * zh-CN: [packageName] 的缓存索引条目, 供只带包名打开的页面使用 (插件的关于页与发行历史, plugin-center T56): 缓存中两个索引都有该包时取 [source]
      * 的条目, 否则取官方的, 再否则取缓存中有的那一个. 与 [getCachedIndex] 不同, 既不按启用的来源过滤 (来源关闭前取得的索引仍能给出已装插件的开发者与仓库),
      * 缓存的语言与当前语言不同时也不跳过, 因为这些页面用到的成员 (仓库, 开发者, 合作者, 发行地址) 与语言无关; 这种条目的文本是缓存的语言. 缓存中没有该包时为 null.
+     * 只有暂缓条目列出的包 (发行需要更新的 AutoJs6 却已安装, plugin-center P23.1) 从暂缓条目中查找.
      */
     suspend fun getCachedEntry(
         context: Context,
@@ -360,22 +448,33 @@ class PluginIndexRepository {
     ): PluginIndexEntry? = withContext(Dispatchers.IO) {
         val snapshot = cachedSnapshot(resolveCacheFile(context), cacheGeneration) ?: return@withContext null
         val candidates = snapshot.entries.filter { it.packageName == packageName }
+            .ifEmpty { snapshot.deferredEntries.filter { it.packageName == packageName } }
         candidates.firstOrNull { it.source == source }
             ?: candidates.firstOrNull { it.source == PluginIndexSource.OFFICIAL }
             ?: candidates.firstOrNull()
     }
 
+    /**
+     * The entries of [list] from [enabledSources], fetched online unless the cache is fresh; every fetch refreshes both
+     * lists of the sources it reaches. For [PluginIndexList.DEFERRED] a source whose deferred entries the cache does not
+     * know yet (cached by a host that did not read them) counts as missing (plugin-center P23.1).
+     * zh-CN: [enabledSources] 中 [list] 的条目, 缓存不新鲜时在线获取; 每次获取都会刷新所到达来源的两个列表. 对 [PluginIndexList.DEFERRED] 而言,
+     * 缓存尚不知道其暂缓条目的来源 (由不读取它的宿主写入) 视为缺失 (plugin-center P23.1).
+     */
     suspend fun fetchOnlineIndex(
         context: Context,
         forceRefresh: Boolean,
         enabledSources: Set<PluginIndexSource>,
         onIssue: ((PluginIndexFetchIssue) -> Unit)? = null,
+        list: PluginIndexList = PluginIndexList.ITEMS,
     ): List<PluginIndexEntry> = withContext(Dispatchers.IO) {
         val currentLanguageTag = normalizeLanguageTag(Language.getPrefLanguage().getLocalCompatibleLanguageTag()) ?: "en"
         val generation = cacheGeneration
         val cacheFile = resolveCacheFile(context)
         val cacheSnapshot = cachedSnapshot(cacheFile, generation)
         val cachedAll = cacheSnapshot?.entries
+        val cachedList = cacheSnapshot?.entriesOf(list)
+        val cachedDeferredSources = cacheSnapshot?.deferredSources.orEmpty()
         val cachedFetchedSources = cacheSnapshot?.fetchedSources.orEmpty()
         val cachedLanguageTag = cacheSnapshot?.languageTag
         val cachedFetchedAtMs = cacheSnapshot?.fetchedAtMs.orEmpty()
@@ -401,16 +500,18 @@ class PluginIndexRepository {
 
         if (!forceRefresh) {
             cachedAll?.let {
-                val missingSources = enabledSources - cachedFetchedSources
+                val missingSources = (enabledSources - cachedFetchedSources).let { missing ->
+                    if (list == PluginIndexList.DEFERRED) missing + (enabledSources - cachedDeferredSources) else missing
+                }
                 val hasOfficialAbiGaps = hasOfficialAbiGaps(it, enabledSources)
                 val sourcesFresh = enabledSources.all { source -> PluginIndexCachePolicy.isFresh(cachedFetchedAtMs[source], now) }
                 if (missingSources.isEmpty() && !hasOfficialAbiGaps && !hasLanguageMismatch && sourcesFresh) {
-                    return@withContext filterBySource(it, enabledSources)
+                    return@withContext filterBySource(cachedList.orEmpty(), enabledSources)
                 }
                 if (missingSources.isEmpty() && !hasLanguageMismatch &&
                     PluginIndexCachePolicy.wasAttemptRecent(lastNetworkFetchAttemptMs, now, officialAbiGapRetryIntervalMs)) {
                     Log.i(TAG, "Index cache needs refresh, but a refresh was attempted recently. Use the last good snapshot.")
-                    return@withContext filterBySource(it, enabledSources)
+                    return@withContext filterBySource(cachedList.orEmpty(), enabledSources)
                 }
                 Log.i(TAG, "Cache missing sources $missingSources, try online fetch once.")
                 if (missingSources.isEmpty() && hasOfficialAbiGaps) {
@@ -426,7 +527,7 @@ class PluginIndexRepository {
             PluginIndexCachePolicy.wasAttemptRecent(lastNetworkFetchAttemptMs, now, forceRefreshMinIntervalMs)) {
             Log.i(TAG, "Skip too-frequent force refresh (<${forceRefreshMinIntervalMs / 1000}s), use cache.")
             PluginCenterProcessLogger.i("Skip online plugin index refresh: refresh interval is too short.")
-            return@withContext filterBySource(cachedAll, enabledSources)
+            return@withContext filterBySource(cachedList.orEmpty(), enabledSources)
         }
 
         if (enabledSources.isEmpty()) {
@@ -437,7 +538,7 @@ class PluginIndexRepository {
         lastNetworkFetchAttemptMs = now
         PluginCenterProcessLogger.i("Start online plugin index refresh: sources=${enabledSources.joinToString { it.name }}.")
 
-        val freshBySource = linkedMapOf<PluginIndexSource, List<PluginIndexEntry>>()
+        val freshDocuments = linkedMapOf<PluginIndexSource, PluginIndexDocument>()
         val fetchedFromNetworkBySource = linkedMapOf<PluginIndexSource, Boolean>()
         val mirrors = PluginIndexMirrorSession { failed, nextUrl ->
             val next = PluginIndexFetchAttempt.hostOf(nextUrl)
@@ -456,7 +557,7 @@ class PluginIndexRepository {
                 onIssue?.invoke(PluginIndexFetchIssue(PluginIndexSource.OFFICIAL, message, e.fetchAttempts()))
             }
             fetchedFromNetworkBySource[PluginIndexSource.OFFICIAL] = fetchResult.isSuccess
-            fetchResult.onSuccess { entries -> freshBySource[PluginIndexSource.OFFICIAL] = entries }
+            fetchResult.onSuccess { document -> freshDocuments[PluginIndexSource.OFFICIAL] = document }
         }
 
         if (PluginIndexSource.THIRD_PARTY in enabledSources) {
@@ -470,15 +571,10 @@ class PluginIndexRepository {
                 onIssue?.invoke(PluginIndexFetchIssue(PluginIndexSource.THIRD_PARTY, message, e.fetchAttempts()))
             }
             fetchedFromNetworkBySource[PluginIndexSource.THIRD_PARTY] = fetchResult.isSuccess
-            fetchResult.onSuccess { entries -> freshBySource[PluginIndexSource.THIRD_PARTY] = entries }
+            fetchResult.onSuccess { document -> freshDocuments[PluginIndexSource.THIRD_PARTY] = document }
         }
 
-        // Only successful responses replace a source. Removed entries must not be
-        // appended back from cache; failed/disabled sources retain their snapshot.
-        val finalAll = PluginIndexCachePolicy.replaceSuccessfulSources(
-            cachedAll.orEmpty(), freshBySource, PluginIndexEntry::source,
-        ).distinctBy { "${it.source}:${it.packageName}" }
-        val finalFetchedAtMs = cachedFetchedAtMs + freshBySource.keys.associateWith { now }
+        val finalFetchedAtMs = cachedFetchedAtMs + freshDocuments.keys.associateWith { now }
         val fetchedThisRound = enabledSources.filterTo(linkedSetOf()) { source ->
             fetchedFromNetworkBySource[source] == true || source in cachedFetchedSources
         }
@@ -490,18 +586,24 @@ class PluginIndexRepository {
             else -> cachedLanguageTag
         }
 
+        val finalSnapshot = mergeFetched(cacheSnapshot, freshDocuments, finalFetchedSources, finalLanguageTag, finalFetchedAtMs)
+        val finalAll = finalSnapshot.entries
+        val finalDeferred = finalSnapshot.deferredEntries
         if (generation == cacheGeneration) {
-            memorySnapshot = MemorySnapshot(generation, CacheSnapshot(finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs))
-            writeCache(cacheFile, finalAll, finalFetchedSources, finalLanguageTag, finalFetchedAtMs)
+            memorySnapshot = MemorySnapshot(generation, finalSnapshot)
+            writeCache(cacheFile, finalSnapshot)
             // Packages superseded by the refreshed index leave the package store (plugin-center D3, P1.5).
             // zh-CN: 被刷新后的索引取代的安装包移出安装包仓库 (plugin-center D3, P1.5).
             PluginPackageStores.cleanupInBackground(context)
         } else {
             Log.i(TAG, "Plugin index cache was cleared during the refresh, skip writing it back.")
         }
-        PluginCenterProcessLogger.i("Online plugin index refresh finished: entries=${filterBySource(finalAll, enabledSources).size}.")
+        PluginCenterProcessLogger.i(
+            "Online plugin index refresh finished: entries=${filterBySource(finalAll, enabledSources).size}, " +
+                    "deferred=${filterBySource(finalDeferred, enabledSources).size}.",
+        )
 
-        return@withContext filterBySource(finalAll, enabledSources)
+        return@withContext filterBySource(if (list == PluginIndexList.DEFERRED) finalDeferred else finalAll, enabledSources)
     }
 
     private fun filterBySource(
@@ -533,14 +635,14 @@ class PluginIndexRepository {
         context: Context,
         languageTag: String,
         mirrors: PluginIndexMirrorSession,
-    ): List<PluginIndexEntry> {
+    ): PluginIndexDocument {
         val location = GitHubFileLocation(
             owner = OFFICIAL_OWNER,
             repo = OFFICIAL_INDEX_REPO,
             branch = OFFICIAL_INDEX_BRANCH,
             path = OFFICIAL_GENERATED_INDEX_PATH,
         )
-        val entries = mirrors.fetch(location) { indexUrl ->
+        val document = mirrors.fetch(location) { indexUrl ->
             PluginCenterProcessLogger.i("Fetch official generated plugin index: $indexUrl")
             fetchGeneratedEntries(
                 context = context,
@@ -550,7 +652,9 @@ class PluginIndexRepository {
                 fallbackTag = "official",
             )
         }.value
-        return overlayApkBuilderCompatibilityMatrix(context, entries, mirrors)
+        // The compatibility matrix picks what the current AutoJs6 installs, so it applies to the items only.
+        // zh-CN: 兼容矩阵选取当前 AutoJs6 可安装的版本, 因此只作用于 items.
+        return document.copy(items = overlayApkBuilderCompatibilityMatrix(context, document.items, mirrors))
     }
 
     private fun overlayApkBuilderCompatibilityMatrix(
@@ -626,7 +730,7 @@ class PluginIndexRepository {
         context: Context,
         languageTag: String,
         mirrors: PluginIndexMirrorSession,
-    ): List<PluginIndexEntry> {
+    ): PluginIndexDocument {
         val location = GitHubFileLocation(
             owner = THIRD_PARTY_OWNER,
             repo = THIRD_PARTY_REPO,
@@ -651,23 +755,28 @@ class PluginIndexRepository {
         indexUrl: String,
         source: PluginIndexSource,
         fallbackTag: String,
-    ): List<PluginIndexEntry> {
+    ): PluginIndexDocument {
         val content = getText(
             context = context,
             url = indexUrl,
             accept = "application/json",
         )
-        return parseIndexEntriesJson(
-            json = content,
-            defaultSource = source,
-            languageTag = languageTag,
-        ).map { entry ->
+        fun List<PluginIndexEntry>.ofSource() = map { entry ->
             entry.copy(
                 source = source,
                 tags = entry.tags.ifEmpty { listOf(fallbackTag) },
             )
-        }.also {
-            PluginCenterProcessLogger.i("Parsed ${source.name.lowercase()} generated plugin index: entries=${it.size}.")
+        }
+        val document = parseIndexEntriesJson(
+            json = content,
+            defaultSource = source,
+            languageTag = languageTag,
+        )
+        return document.copy(items = document.items.ofSource(), deferred = document.deferred.ofSource()).also {
+            PluginCenterProcessLogger.i(
+                "Parsed ${source.name.lowercase()} generated plugin index: entries=${it.items.size}, deferred=${it.deferred.size}, " +
+                        "publishedHost=${it.publishedHost?.versionCode ?: "none"}.",
+            )
         }
     }
 
@@ -868,15 +977,9 @@ class PluginIndexRepository {
             decodeCache(text)
         }.getOrNull()
 
-    private fun writeCache(
-        file: File,
-        entries: List<PluginIndexEntry>,
-        fetchedSources: Set<PluginIndexSource>,
-        languageTag: String?,
-        fetchedAtMs: Map<PluginIndexSource, Long>,
-    ) {
+    private fun writeCache(file: File, snapshot: CacheSnapshot) {
         runCatching {
-            val text = encodeCache(CacheSnapshot(entries, fetchedSources, languageTag, fetchedAtMs))
+            val text = encodeCache(snapshot)
             val atomic = AtomicFile(file)
             val stream = atomic.startWrite()
             try {
@@ -895,11 +998,33 @@ class PluginIndexRepository {
         json: String,
         defaultSource: PluginIndexSource,
         languageTag: String? = null,
-    ): List<PluginIndexEntry> {
-        return parseIndexEntries(
-            root = JSONObject(json),
-            defaultSource = defaultSource,
-            languageTag = languageTag,
+    ): PluginIndexDocument = parseIndexDocument(
+        root = JSONObject(json),
+        defaultSource = defaultSource,
+        languageTag = languageTag,
+    )
+
+    /**
+     * Reads an index response: `items` (or `plugins`) strictly, as before; `deferredItems` and `publishedHost` leniently
+     * (plugin-center P23.1): a missing or malformed `deferredItems` is an empty list and an element that is not an entry
+     * is skipped, so an index the host cannot fully read still lists its items. Indexes without the two members (older
+     * official indexes, third-party indexes) read as before.
+     * zh-CN: 读取一次索引响应: `items` (或 `plugins`) 与以往一样严格读取; `deferredItems` 与 `publishedHost` 宽松读取 (plugin-center P23.1):
+     * `deferredItems` 缺失或格式错误时为空列表, 不是条目的元素被跳过, 因此宿主无法完全读取的索引仍能列出其 items. 没有这两个成员的索引
+     * (旧的官方索引, 第三方索引) 照旧读取.
+     */
+    private fun parseIndexDocument(
+        root: JSONObject,
+        defaultSource: PluginIndexSource,
+        languageTag: String?,
+    ): PluginIndexDocument {
+        val deferredArray = root.optJSONArray("deferredItems")
+        val deferredObjects = if (deferredArray == null) emptyList() else (0 until deferredArray.length())
+            .mapNotNull { deferredArray.optJSONObject(it)?.takeIf { obj -> obj.optString("packageName").isNotBlank() } }
+        return PluginIndexDocument(
+            items = parseIndexEntries(root, defaultSource, languageTag),
+            deferred = parseEntryObjects(deferredObjects, defaultSource, languageTag),
+            publishedHost = PluginIndexPublishedHost.parse(root.opt("publishedHost")),
         )
     }
 
@@ -916,10 +1041,17 @@ class PluginIndexRepository {
                 ?: throw IllegalArgumentException("Plugin index item $i is not an object")
             require(item.optString("packageName").isNotBlank()) { "Plugin index item $i has no package name" }
         }
+        return parseEntryObjects((0 until arr.length()).mapNotNull { arr.optJSONObject(it) }, defaultSource, languageTag)
+    }
+
+    private fun parseEntryObjects(
+        objects: List<JSONObject>,
+        defaultSource: PluginIndexSource,
+        languageTag: String?,
+    ): List<PluginIndexEntry> {
         val list = mutableListOf<PluginIndexEntry>()
 
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
+        for (obj in objects) {
             val packageName = obj.optString("packageName").takeIf { it.isNotBlank() } ?: continue
             val title = obj.optString("title").takeIf { it.isNotBlank() } ?: packageName
             val description = selectLocalizedString(
@@ -1100,10 +1232,24 @@ class PluginIndexRepository {
         val signerSha256: List<String> = emptyList(),
     )
 
+    /**
+     * The cached index. [deferredEntries] are the `deferredItems` of the sources in [deferredSources], the sources fetched
+     * by a host that reads them (plugin-center P23.1); [publishedHosts] are their `publishedHost`.
+     * zh-CN: 缓存的索引. [deferredEntries] 是 [deferredSources] 中各来源的 `deferredItems`, 这些来源由能读取它的宿主获取过 (plugin-center P23.1);
+     * [publishedHosts] 是它们的 `publishedHost`.
+     */
     internal data class CacheSnapshot(
         val entries: List<PluginIndexEntry>,
         val fetchedSources: Set<PluginIndexSource>,
         val languageTag: String?,
         val fetchedAtMs: Map<PluginIndexSource, Long>,
-    )
+        val deferredEntries: List<PluginIndexEntry> = emptyList(),
+        val deferredSources: Set<PluginIndexSource> = emptySet(),
+        val publishedHosts: Map<PluginIndexSource, PluginIndexPublishedHost> = emptyMap(),
+    ) {
+        fun entriesOf(list: PluginIndexList): List<PluginIndexEntry> = when (list) {
+            PluginIndexList.ITEMS -> entries
+            PluginIndexList.DEFERRED -> deferredEntries
+        }
+    }
 }

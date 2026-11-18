@@ -2858,9 +2858,17 @@
     <string name="text_plugin_center_cache_installed_metadata">설치된 플러그인 정보</string>
     <string name="text_plugin_center_cache_online_index">온라인 색인</string>
     <string name="text_plugin_center_settings">플러그인 센터 설정</string>
+    <string name="text_plugin_deferred_empty_hint">현재 보류된 플러그인이 없습니다</string>
+    <string name="text_plugin_deferred_installed_version">설치됨: %1$s</string>
+    <string name="text_plugin_deferred_notice">이 플러그인들의 최신 릴리스에는 더 높은 버전의 AutoJs6가 필요하여 아직 플러그인 센터에서 설치할 수 없습니다. AutoJs6 새 버전이 배포되면 플러그인 목록으로 돌아갑니다.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">이 플러그인들의 최신 릴리스에는 배포된 AutoJs6 %1$s (versionCode: %2$d)보다 높은 버전이 필요하여 아직 플러그인 센터에서 설치할 수 없습니다. AutoJs6 새 버전이 배포되면 플러그인 목록으로 돌아갑니다.</string>
+    <string name="text_plugin_deferred_plugins">보류된 플러그인</string>
+    <string name="text_plugin_deferred_plugins_with_count">보류된 플러그인 (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">필요한 AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_details">플러그인 상세</string>
     <string name="text_plugin_download_again">다시 다운로드</string>
     <string name="text_plugin_download_cd_cancel">%1$s 다운로드 취소</string>
+    <string name="text_plugin_download_cd_deferred">%1$s은(는) 아직 설치할 수 없습니다</string>
     <string name="text_plugin_download_cd_download">%1$s 설치</string>
     <string name="text_plugin_download_cd_failure">%1$s 다운로드 실패, 원인 보기</string>
     <string name="text_plugin_download_cd_install">다운로드된 %1$s 설치</string>

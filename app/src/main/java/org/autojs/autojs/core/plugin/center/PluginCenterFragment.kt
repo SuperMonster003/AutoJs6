@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
@@ -116,6 +117,17 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     private val isScopedLibraryMode: Boolean
         get() = sourceScope != null
 
+    // The "Deferred plugins" page (plugin-center P23.2): rows that cannot install, a notice on top, no pins.
+    // zh-CN: "暂缓的插件" 页面 (plugin-center P23.2): 行不能安装, 顶部有说明, 没有置顶.
+    private val isDeferredPage: Boolean
+        get() = variantDisplayMode == PluginVariantDisplayMode.DEFERRED
+
+    /**
+     * How many deferred plugins the menu item "Deferred plugins (N)" counts, null while unknown (plugin-center P23.2).
+     * zh-CN: 菜单项 "暂缓的插件 (N)" 统计的暂缓插件数, 未知时为 null (plugin-center P23.2).
+     */
+    val deferredCount: Int? get() = vm.deferredCount.value
+
     private lateinit var currentSort: Sort
     private var currentFilterState = PluginFilterStore.defaultFilterState()
     private val sortPolicy = PluginCenterSortPolicy()
@@ -186,6 +198,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             ?.runCatching { PluginVariantDisplayMode.valueOf(this) }
             ?.getOrNull()
             ?: PluginVariantDisplayMode.STANDARD
+        vm.listsDeferred = isDeferredPage
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -201,6 +214,8 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
         adapter = PluginCenterItemAdapter(object : PluginCenterItemAdapter.Listener {
             override fun onInstall(item: PluginCenterItem) {
+                // Nothing on the "Deferred plugins" page installs (P23.2). zh-CN: "暂缓的插件" 页面上的任何操作都不安装 (P23.2).
+                if (isDeferredPage) return
                 retainActionPosition(item)
                 actOnDownload(item, downloadStateOf(item))
             }
@@ -265,6 +280,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             }
 
             override fun onDetails(item: PluginCenterItem) {
+                if (isDeferredPage) {
+                    PluginInfoDialogManager.showDeferredPluginInfoDialog(contextRef, item, vm.deferredPage.value.rows[item.packageName])
+                    return
+                }
                 PluginInfoDialogManager.showPluginInfoDialog(contextRef, item, ::retainActionPosition)
             }
 
@@ -309,7 +328,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     } ?: 0
                 PluginSettingsActivity.launch(contextRef, item, installedCountForEngine)
             }
-        }, rowDownloads)
+        }, if (isDeferredPage) PluginCenterRowDownloads.NONE else rowDownloads, deferredRowLock.takeIf { isDeferredPage })
 
         binding.pluginCenterRecyclerView.apply {
             // One column per PluginCenterColumns.COLUMN_MIN_WIDTH_DP on a wide list, or as set for portrait and landscape
@@ -448,6 +467,30 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 ViewUtils.showToast(contextRef, msg, true)
             }
         }
+
+        if (isDeferredPage) {
+            // The notice and the notes of the rows follow the page state, which may change while the rows stay the same
+            // (a plugin installed meanwhile, P23.2).
+            // zh-CN: 说明与各行的注明跟随页面状态; 行不变时页面状态也可能变化 (例如期间安装了插件, P23.2).
+            val notice = binding.pluginCenterDeferredNoticeStub.inflate() as TextView
+            viewLifecycleOwner.lifecycleScope.launch {
+                vm.deferredPage.collectLatest { state ->
+                    notice.text = PluginDeferredPage.noticeOf(contextRef, state.publishedHost)
+                    if (adapter.itemCount > 0) adapter.notifyItemRangeChanged(0, adapter.itemCount)
+                }
+            }
+        } else {
+            viewLifecycleOwner.lifecycleScope.launch {
+                vm.deferredCount.collectLatest { count ->
+                    (activity as? PluginCenterActivity)?.renderDeferredMenuItem(count)
+                }
+            }
+        }
+    }
+
+    // The notes of the rows of the "Deferred plugins" page (P23.2). zh-CN: "暂缓的插件" 页面各行的注明 (P23.2).
+    private val deferredRowLock = PluginCenterRowLock { item ->
+        PluginDeferredPage.noteOf(contextRef, vm.deferredPage.value.rows[item.packageName])
     }
 
     /**
@@ -662,8 +705,9 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         val filtered = categoryController?.narrow(filteredByState, visibleItems.isNotEmpty(), actionPositionPolicy::isRetained)
             ?: filteredByState
 
-        val pins = PluginCenterAttentionStore.pins(contextRef)
-        if (attentionSessionActive) {
+        // Pins belong to the lists that manage plugins, not to the deferred releases (P23.2). zh-CN: 置顶属于管理插件的列表, 与暂缓的发行无关 (P23.2).
+        val pins = if (isDeferredPage) emptyMap() else PluginCenterAttentionStore.pins(contextRef)
+        if (attentionSessionActive && !isDeferredPage) {
             PluginCenterAttentionStore.markSeen(contextRef, PluginCenterAttentionPolicy.presentPins(visibleItems, pins))
         }
         val sorted = actionPositionPolicy.apply(
@@ -819,12 +863,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 emptyHintJob?.cancel()
                 emptyHintJob = null
                 hintView.visibility = View.VISIBLE
-                when (sourceScope) {
-                    PluginIndexSource.OFFICIAL,
-                    PluginIndexSource.THIRD_PARTY,
-                        -> hintView.setText(R.string.text_no_available_plugins_found_hint)
-                    else
-                        -> hintView.setText(R.string.text_no_plugins_installed_hint)
+                when {
+                    isDeferredPage -> hintView.setText(R.string.text_plugin_deferred_empty_hint)
+                    sourceScope != null -> hintView.setText(R.string.text_no_available_plugins_found_hint)
+                    else -> hintView.setText(R.string.text_no_plugins_installed_hint)
                 }
                 isFirstEnter = false
             }

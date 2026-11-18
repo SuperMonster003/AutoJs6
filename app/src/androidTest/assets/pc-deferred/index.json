@@ -1,0 +1,892 @@
+{
+ "schemaVersion": 2,
+ "source": "OFFICIAL",
+ "repository": {
+  "owner": "SuperMonster003",
+  "repo": "AutoJs6-Official-Plugins-Index",
+  "branch": "main"
+ },
+ "publishedHost": {
+  "versionName": "6.8.0",
+  "versionCode": 6640
+ },
+ "items": [
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.three.chime.alarm",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Three-Chime-Alarm"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.chime.alarm/98c3045503906a596bf8ceb302c9cec3d4b9d497d72c057ce9703f3cc009b62e.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.chime.alarm/a814c40248847fa1456f7dce3f8f69f26d168eae613d7001b67ae7a571dd2227.png",
+   "title": "3-Chime Alarm",
+   "description": "Alarm clock, timers and stopwatch with calendar recurrence rules, holidays, dismiss challenges, spoken ringing and script hooks when an alarm rings",
+   "localizedDescriptions": {
+    "values": "Alarm clock, timers and stopwatch with calendar recurrence rules, holidays, dismiss challenges, spoken ringing and script hooks when an alarm rings",
+    "values-ar": "منبه ومؤقتات وساعة إيقاف بقواعد تكرار تقويمية ومراعاة العطلات وتحديات الإيقاف وقراءة صوتية وتشغيل السكربتات عند الرنين",
+    "values-en": "Alarm clock, timers and stopwatch with calendar recurrence rules, holidays, dismiss challenges, spoken ringing and script hooks when an alarm rings",
+    "values-es": "Alarma, temporizadores y cronómetro con reglas de repetición de calendario, festivos, desafíos para descartar, lectura en voz alta y scripts al sonar la alarma",
+    "values-fr": "Réveil, minuteurs et chronomètre avec règles de répétition de calendrier, jours fériés, défis d\\'arrêt, sonnerie parlée et scripts déclenchés à la sonnerie",
+    "values-ja": "カレンダー形式の繰り返しルール, 祝日, 停止チャレンジ, 読み上げ付きの鳴動, 鳴動時のスクリプト連携に対応したアラーム, タイマー, ストップウォッチ",
+    "values-ko": "달력 반복 규칙, 공휴일, 해제 챌린지, 음성 읽기 알람, 알람이 울릴 때 스크립트 연동을 지원하는 알람, 타이머, 스톱워치 앱",
+    "values-ru": "Будильник, таймеры и секундомер с календарными правилами повтора, праздниками, заданиями для выключения, озвучиванием и запуском скриптов при звонке",
+    "values-zh": "闹钟, 计时器与秒表, 支持日历重复规则, 节假日与关闭挑战, 朗读响铃与响铃时联动脚本",
+    "values-zh-rHK": "鬧鐘, 計時器與秒錶, 支援日曆重複規則, 節假日與關閉挑戰, 朗讀響鈴與響鈴時聯動腳本",
+    "values-zh-rTW": "鬧鐘, 計時器與碼錶, 支援日曆重複規則, 節假日與關閉挑戰, 朗讀響鈴與響鈴時連動指令碼"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "alarm",
+   "variant": "default",
+   "engineId": "three-chime-alarm",
+   "requiresHostVersion": 6640,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.2.0",
+     "versionCode": 80,
+     "versionDate": "2026-11-01",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/releases/tag/v1.3.0",
+     "assets": [
+      {
+       "name": "autojs6-plugin-three-chime-alarm-v1.3.0-026daa91.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/releases/download/v1.3.0/autojs6-plugin-three-chime-alarm-v1.3.0-026daa91.apk",
+       "size": 3078762,
+       "digest": "sha256:ce8973f512a33ee8f452eb1681fd863ced23fc114376b5f957adad1f843fe7c2",
+       "sha256": "ce8973f512a33ee8f452eb1681fd863ced23fc114376b5f957adad1f843fe7c2",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.3.0",
+       "versionCode": 90,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.chime.alarm",
+       "sourceCommit": "1a6892a5c65663d3f59f56c8f636967ff09a604e"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 16384,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 16384,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "#fafafa",
+   "nightIconBackgroundColor": "#212121",
+   "supportedAbis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64",
+    "x86"
+   ]
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.pinyin",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Pinyin"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.pinyin/86227a5f746795e562b3dea3b147e89d9d7d61b41f99e4f3fcd5d31bae1b0018.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.pinyin/0336504c5a4ce535d12970c96da87e1c92c52dce0a7e88f7cfd3abf22b8178bf.png",
+   "title": "Pinyin",
+   "description": "Pinyin plugin for Chinese pronunciation conversion",
+   "localizedDescriptions": {
+    "values": "Pinyin plugin for Chinese pronunciation conversion",
+    "values-ar": "ملحق Pinyin لتحويل النص الصيني الى بينيين",
+    "values-en": "Pinyin plugin for Chinese pronunciation conversion",
+    "values-es": "Complemento Pinyin para la conversion fonetica del chino",
+    "values-fr": "Extension Pinyin pour la conversion phonetique du chinois",
+    "values-ja": "中国語ピンイン変換用の Pinyin プラグイン",
+    "values-ko": "중국어 병음 변환용 Pinyin 플러그인",
+    "values-ru": "Плагин Pinyin для преобразования китайского текста в пиньинь",
+    "values-zh": "用于汉语拼音转换的 Pinyin 插件",
+    "values-zh-rHK": "用於漢語拼音轉換的 Pinyin 外掛",
+    "values-zh-rTW": "用於漢語拼音轉換的 Pinyin 外掛"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Pinyin/refs/tags/v1.0.5/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "pinyin",
+   "variant": "default",
+   "engineId": "pinyin",
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.0.5",
+     "versionCode": 37,
+     "versionDate": "2026-11-18",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Pinyin/releases/tag/v1.0.5",
+     "changelogText": "Pinyin 1.0.5\n\nOfficial APKs signed with the AutoJs6 release certificate.\n\nSource: `2168bb0681836f581328552e6b3b032e90939176`\n\nPublished release.\n\n- Improvement: Removed the colored background of the plugin icon and kept its original \"拼\" glyph, which now follows the light and dark themes\n\nAPK checksums are in `SHA256SUMS`.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-pinyin-v1.0.5-universal-F7AE2C18.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Pinyin/releases/download/v1.0.5/autojs6-plugin-pinyin-v1.0.5-universal-F7AE2C18.apk",
+       "size": 6291345,
+       "digest": "sha256:ffc9954718e441827365052d66ab1938e905d9c36e10009d5c4df0a9e9c52da2",
+       "sha256": "ffc9954718e441827365052d66ab1938e905d9c36e10009d5c4df0a9e9c52da2",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.5",
+       "versionCode": 37,
+       "packageName": "io.github.supermonster003.autojs6.plugin.pinyin",
+       "sourceCommit": "2168bb0681836f581328552e6b3b032e90939176"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 0,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 0,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "transparent",
+   "nightIconBackgroundColor": "transparent"
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.markdownpreviewer",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Markdown-Previewer"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.markdownpreviewer/04d441e891e24be6c90aed6e4b43d6249ffc1ca908c898d9a92ede8dbaa85b43.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.markdownpreviewer/932e4e2ec3bd6a55cfa4c546309916a0f294c2f84a9f71ec1670c1358505cd79.png",
+   "title": "Markdown Previewer",
+   "description": "Preview Markdown documents",
+   "localizedDescriptions": {
+    "values": "Preview Markdown documents",
+    "values-ar": "معاينة مستندات Markdown",
+    "values-en": "Preview Markdown documents",
+    "values-es": "Previsualiza documentos Markdown",
+    "values-fr": "Affiche un aperçu des documents Markdown",
+    "values-ja": "Markdown ドキュメントをプレビュー",
+    "values-ko": "Markdown 문서 미리보기",
+    "values-ru": "Предпросмотр документов Markdown",
+    "values-zh": "预览 Markdown 文档",
+    "values-zh-rHK": "預覽 Markdown 文件",
+    "values-zh-rTW": "預覽 Markdown 文件"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/refs/tags/v1.2.7/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.2.7",
+     "versionCode": 41,
+     "versionDate": "2026-11-18",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/releases/tag/v1.2.7",
+     "changelogText": "Markdown Previewer 1.2.7\n\nOfficial APKs signed with the AutoJs6 release certificate.\n\nSource: `e8d311ec6fd53ec8a4396222279e0627d8fe7fb1`\n\nPublished release.\n\n- Improvement: Redesigned the plugin icon as a single-color glyph on a transparent background that stays clear in both light and dark themes\n\nAPK checksums are in `SHA256SUMS`.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-markdown-previewer-v1.2.7-1da0f957.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Markdown-Previewer/releases/download/v1.2.7/autojs6-plugin-markdown-previewer-v1.2.7-1da0f957.apk",
+       "size": 2737708,
+       "digest": "sha256:33db849bb51eb925484363aac35058741873e2094325f5592570656130dd1ea0",
+       "sha256": "33db849bb51eb925484363aac35058741873e2094325f5592570656130dd1ea0",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.2.7",
+       "versionCode": 41,
+       "packageName": "io.github.supermonster003.autojs6.plugin.markdownpreviewer",
+       "sourceCommit": "e8d311ec6fd53ec8a4396222279e0627d8fe7fb1"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 0,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 0,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "transparent",
+   "nightIconBackgroundColor": "transparent"
+  }
+ ],
+ "deferredItems": [
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.java.libraries",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Java-Libraries"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.java.libraries/f3809b8fc216672115c61df2bd9847459ea17dc0d75e658725203b0a2aaf7948.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.java.libraries/f3809b8fc216672115c61df2bd9847459ea17dc0d75e658725203b0a2aaf7948.png",
+   "title": "Java Libraries",
+   "description": "Apache Commons Lang3, Commons IO and Jackson for direct use as Java classes in AutoJs6 scripts",
+   "localizedDescriptions": {
+    "values": "Apache Commons Lang3, Commons IO and Jackson for direct use as Java classes in AutoJs6 scripts",
+    "values-ar": "مكتبات Java من Apache Commons Lang3 وCommons IO وJackson للاستخدام المباشر في سكربتات AutoJs6",
+    "values-en": "Apache Commons Lang3, Commons IO and Jackson for direct use as Java classes in AutoJs6 scripts",
+    "values-es": "Apache Commons Lang3, Commons IO y Jackson para usar directamente como clases Java en scripts de AutoJs6",
+    "values-fr": "Apache Commons Lang3, Commons IO et Jackson à utiliser directement comme classes Java dans les scripts AutoJs6",
+    "values-ja": "AutoJs6 スクリプトから Java クラスとして直接使える Apache Commons Lang3, Commons IO, Jackson",
+    "values-ko": "AutoJs6 스크립트에서 Java 클래스로 바로 쓸 수 있는 Apache Commons Lang3, Commons IO, Jackson",
+    "values-ru": "Apache Commons Lang3, Commons IO и Jackson для прямого использования Java-классов в скриптах AutoJs6",
+    "values-zh": "供 AutoJs6 脚本以 Java 类直接调用的 Apache Commons Lang3, Commons IO 与 Jackson",
+    "values-zh-rHK": "供 AutoJs6 腳本以 Java 類直接調用的 Apache Commons Lang3, Commons IO 與 Jackson",
+    "values-zh-rTW": "供 AutoJs6 腳本以 Java 類別直接呼叫的 Apache Commons Lang3, Commons IO 與 Jackson"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "java-libraries",
+   "variant": "default",
+   "engineId": "java-libraries",
+   "requiresHostVersion": 6641,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.0.0",
+     "versionCode": 14,
+     "versionDate": "2026-11-05",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/releases/tag/v1.0.0",
+     "changelogText": "Java Libraries 1.0.0: AutoJs6 6.8.0 不再内置的 Java 库 Apache Commons Lang3, Commons IO 与 Jackson 改由本插件提供, 脚本可以像以前一样直接使用 `org.apache.commons.lang3.StringUtils`, `com.fasterxml.jackson.databind.ObjectMapper` 等类.\n\n* `提示` 需要 AutoJs6 6.8.1 (构建 6641) 或更高版本\n* `提示` AutoJs6 6.8.0 起不再内置 Apache Commons Lang3, Commons IO 与 Jackson; 安装并启用本插件后, 脚本照常以全名使用这些库的类, 写法与 AutoJs6 6.7.0 相同, 原有脚本无需修改\n* `新增` Apache Commons Lang3 3.18.0, Apache Commons IO 2.8.0 与 Jackson 2.13.4.2 (core 与 annotations 为 2.13.4), 版本与 AutoJs6 6.7.0 内置的相同\n* `新增` 插件只是一个资源包: AutoJs6 直接从插件加载这些类, 脚本运行时不启动插件进程, 插件不申请任何权限\n* `新增` 用 AutoJs6 打包应用时可以带入这些类 (自动扫描脚本, 也可以在库列表中勾选), 打包后的应用在没有本插件的设备上也能使用\n* `新增` 插件页面显示各库的版本, 许可证, Java 包, 使用示例, NOTICE 文件与发行历史\n* `新增` 插件页面跟随 AutoJs6 的语言, 夜间模式与主题色, 未安装 AutoJs6 或无法读取其设置时跟随系统\n* `依赖` 附加 AutoJs6 Common Plugin API\n* `依赖` 附加 desugar_jdk_libs_nio 2.1.5\n\n要求: 构建号 6641 或更高的 AutoJs6, 即 6.8.1 及以后的版本 (发布时 6.8.1 尚未正式发布; AutoJs6 6.8.0 的构建号是 6640, 插件中心会提示需要更新 AutoJs6). 插件不含原生库, 不申请运行时权限, 不访问网络.\n\nJava Libraries 1.0.0: the Java libraries AutoJs6 6.8.0 no longer includes, Apache Commons Lang3, Commons IO and Jackson, now come with this plugin, so scripts can use classes such as `org.apache.commons.lang3.StringUtils` and `com.fasterxml.jackson.databind.ObjectMapper` directly as before.\n\n* `Hint` Requires AutoJs6 6.8.1 (build 6641) or later\n* `Hint` Starting with AutoJs6 6.8.0, Apache Commons Lang3, Commons IO and Jackson are no longer built in; with this plugin installed and enabled, scripts use the classes of these libraries by their full names as with AutoJs6 6.7.0, and existing scripts need no change\n* `Feature` Apache Commons Lang3 3.18.0, Apache Commons IO 2.8.0 and Jackson 2.13.4.2 (core and annotations 2.13.4), the versions AutoJs6 6.7.0 included\n* `Feature` The plugin is only a resource package: AutoJs6 loads the classes straight from the plugin, running scripts never starts the plugin process, and the plugin asks for no permission\n* `Feature` Apps packaged with AutoJs6 can carry these classes (found by scanning the scripts, or ticked in the list of libraries) and then use them on devices without the plugin\n* `Feature` The plugin page shows the version, license and Java package of each library, an example, the NOTICE files and the release history\n* `Feature` The plugin page follows the language, night mode and theme color of AutoJs6, and the system when AutoJs6 is not installed or its settings cannot be read\n* `Dependency` Attach AutoJs6 Common Plugin API\n* `Dependency` Attach desugar_jdk_libs_nio 2.1.5\n\nRequirements: an AutoJs6 build 6641 or later, that is 6.8.1 and later versions (6.8.1 was not yet officially released at publication; AutoJs6 6.8.0 is build 6640, and its Plugin Center says that AutoJs6 needs an update). The plugin has no native libraries, requests no runtime permission and has no network access.\n\nVersion: **v1.0.0 (14)**. Checksums: `SHA256SUMS`.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-java-libraries-v1.0.0-universal-2b9f53e3.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Java-Libraries/releases/download/v1.0.0/autojs6-plugin-java-libraries-v1.0.0-universal-2b9f53e3.apk",
+       "size": 1210067,
+       "digest": "sha256:cb4e5efebef05273865aa15b6dee0b6a71aba3220e76b1047520b479a8d299b0",
+       "sha256": "cb4e5efebef05273865aa15b6dee0b6a71aba3220e76b1047520b479a8d299b0",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 14,
+       "packageName": "io.github.supermonster003.autojs6.plugin.java.libraries",
+       "sourceCommit": "4798a897711cdc5834d1c9190c5d961cabab6920"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 0,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 0,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "transparent",
+   "nightIconBackgroundColor": "transparent"
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.three.chime.alarm",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Three-Chime-Alarm"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.chime.alarm/98c3045503906a596bf8ceb302c9cec3d4b9d497d72c057ce9703f3cc009b62e.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.chime.alarm/a814c40248847fa1456f7dce3f8f69f26d168eae613d7001b67ae7a571dd2227.png",
+   "title": "3-Chime Alarm",
+   "description": "Alarm clock, timers and stopwatch with calendar recurrence rules, holidays, dismiss challenges, spoken ringing and script hooks when an alarm rings",
+   "localizedDescriptions": {
+    "values": "Alarm clock, timers and stopwatch with calendar recurrence rules, holidays, dismiss challenges, spoken ringing and script hooks when an alarm rings",
+    "values-ar": "منبه ومؤقتات وساعة إيقاف بقواعد تكرار تقويمية ومراعاة العطلات وتحديات الإيقاف وقراءة صوتية وتشغيل السكربتات عند الرنين",
+    "values-en": "Alarm clock, timers and stopwatch with calendar recurrence rules, holidays, dismiss challenges, spoken ringing and script hooks when an alarm rings",
+    "values-es": "Alarma, temporizadores y cronómetro con reglas de repetición de calendario, festivos, desafíos para descartar, lectura en voz alta y scripts al sonar la alarma",
+    "values-fr": "Réveil, minuteurs et chronomètre avec règles de répétition de calendrier, jours fériés, défis d\\'arrêt, sonnerie parlée et scripts déclenchés à la sonnerie",
+    "values-ja": "カレンダー形式の繰り返しルール, 祝日, 停止チャレンジ, 読み上げ付きの鳴動, 鳴動時のスクリプト連携に対応したアラーム, タイマー, ストップウォッチ",
+    "values-ko": "달력 반복 규칙, 공휴일, 해제 챌린지, 음성 읽기 알람, 알람이 울릴 때 스크립트 연동을 지원하는 알람, 타이머, 스톱워치 앱",
+    "values-ru": "Будильник, таймеры и секундомер с календарными правилами повтора, праздниками, заданиями для выключения, озвучиванием и запуском скриптов при звонке",
+    "values-zh": "闹钟, 计时器与秒表, 支持日历重复规则, 节假日与关闭挑战, 朗读响铃与响铃时联动脚本",
+    "values-zh-rHK": "鬧鐘, 計時器與秒錶, 支援日曆重複規則, 節假日與關閉挑戰, 朗讀響鈴與響鈴時聯動腳本",
+    "values-zh-rTW": "鬧鐘, 計時器與碼錶, 支援日曆重複規則, 節假日與關閉挑戰, 朗讀響鈴與響鈴時連動指令碼"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/refs/tags/v1.3.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "alarm",
+   "variant": "default",
+   "engineId": "three-chime-alarm",
+   "requiresHostVersion": 6641,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.3.0",
+     "versionCode": 90,
+     "versionDate": "2026-11-14",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/releases/tag/v1.3.0",
+     "changelogText": "3-Chime Alarm 1.3.0\n\nOfficial APK signed with the AutoJs6 release certificate.\n\nSource: `1a6892a5c65663d3f59f56c8f636967ff09a604e`\n\nHint\n\n- Dismiss challenges set on the plugin screens need no AutoJs6; setting them in scripts (the `dismiss` option of alarms) and the script condition need AutoJs6 6.8.1 (internal build 6641) or later and this plugin 1.3.0 or later; with plugin 1.2.x or earlier, a call with the `dismiss` option fails with a message asking to update the plugin.\n- An alarm with a dismiss challenge can always be ended: auto stop (at least 30 minutes when not set on the alarm) and emergency dismiss (5 presses of a volume key within 4 seconds on the ringing screen) are always available; emergency dismiss can be turned off on the settings screen, and then only auto stop ends the ringing until the challenge is done.\n\nFeature\n\n- Dismiss challenges: an alarm can require solving math problems (easy, medium or hard, 3 problems by default), shaking the phone (30 shakes by default) or typing a sentence (your own, or a random built-in one) before it can be dismissed, and can allow or forbid snoozing during the challenge; set it in the \"Dismiss challenge\" row of the edit screen, and the challenge takes the place of the dismiss slider on the ringing screen.\n- While a challenge is in effect, the \"Dismiss\" button of the notification and dismiss requests from other apps no longer dismiss the alarm directly but open the challenge on the ringing screen; when snoozing is not allowed the notification shows no \"Snooze\" button; on a device without an accelerometer the shake challenge becomes math problems.\n- Safety valves: when an alarm with a challenge does not set auto stop, auto stop takes the longer of the default on the settings screen and 30 minutes, and the ringing screen shows the time left; 5 presses of a volume key within 4 seconds while the ringing screen is in front (also on the lock screen) dismiss the alarm in an emergency, and during a challenge the volume keys only count presses and do not change the volume; the new \"Dismiss challenges\" group of the settings screen can turn emergency dismiss off (on by default).\n- Script condition: set by an AutoJs6 script, the alarm rings until a script dismisses it; when the device has not been unlocked since a reboot, there is no script, AutoJs6 is unavailable, or the scripts failed to start or have ended, the alarm falls back at once to the chosen challenge (a normal dismiss by default), and the reason is recorded in the plugin log.\n- New in the AutoJs6 script module: the `dismiss` option of alarms (the kind of challenge, the difficulty and number of math problems, the number of shakes, the text to type, the challenge used when no script can run, and whether snoozing is allowed), the `challenge` in `alarms.ringing()` and in the `ring` / `dismiss` events, and `by: 'challenge'` in the `dismiss` event (needs AutoJs6 6.8.1; see the [AutoJs6 documentation](https://docs.autojs6.com/#/alarms)).\n- The plugin tools `alarm_add` and `alarm_update` accept the `dismiss` option and can set the math, shake and type challenges (the script condition excepted).\n\nRequirements: Android 7.0 or later. Enabling the plugin in the Plugin Center, the plugin tools and the `alarms` module need AutoJs6 6.8.1 (internal build 6641) or later; with AutoJs6 6.8.0 the plugin works only as a standalone alarm clock app.\n\nHoliday data: generated from the open source project python-holidays (MIT License); its full license text and list of contributors are published together with the data.\n\n`SHA256SUMS` lists the SHA-256 hash of the APK.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-three-chime-alarm-v1.3.0-026daa91.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Chime-Alarm/releases/download/v1.3.0/autojs6-plugin-three-chime-alarm-v1.3.0-026daa91.apk",
+       "size": 3078762,
+       "digest": "sha256:ce8973f512a33ee8f452eb1681fd863ced23fc114376b5f957adad1f843fe7c2",
+       "sha256": "ce8973f512a33ee8f452eb1681fd863ced23fc114376b5f957adad1f843fe7c2",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.3.0",
+       "versionCode": 90,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.chime.alarm",
+       "sourceCommit": "1a6892a5c65663d3f59f56c8f636967ff09a604e"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 16384,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 16384,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "#fafafa",
+   "nightIconBackgroundColor": "#212121"
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.three.paper.pdf",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Three-Paper-PDF"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.paper.pdf/6d75c58b912d71af4d0e5a756d4f73c44ac386baf02d717858205ee156e9bede.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.paper.pdf/af61dfa6a425ede2ee24e4e7ad92a7d67d493cad3c00920c73c058b1f3ee843b.png",
+   "title": "3-Paper PDF",
+   "description": "Read, render, merge, split, generate and encrypt PDF files, with a built-in viewer and file manager entries",
+   "localizedDescriptions": {
+    "values": "Read, render, merge, split, generate and encrypt PDF files, with a built-in viewer and file manager entries",
+    "values-ar": "قراءة ملفات PDF وعرضها ودمجها وتقسيمها وإنشاؤها وتشفيرها, مع عارض مدمج ومداخل في مدير الملفات",
+    "values-en": "Read, render, merge, split, generate and encrypt PDF files, with a built-in viewer and file manager entries",
+    "values-es": "Lectura, renderizado, combinación, división, generación y cifrado de archivos PDF, con visor integrado y entradas en el gestor de archivos",
+    "values-fr": "Lecture, rendu, fusion, découpage, génération et chiffrement de fichiers PDF, avec une visionneuse intégrée et des entrées dans le gestionnaire de fichiers",
+    "values-ja": "PDF ファイルの読み込み, レンダリング, 結合, 分割, 生成と暗号化, ビューアーとファイルマネージャーの入口を内蔵",
+    "values-ko": "PDF 파일 읽기, 렌더링, 병합, 분할, 생성과 암호화, 뷰어와 파일 관리자 진입점 내장",
+    "values-ru": "Чтение, отрисовка, объединение, разделение, создание и шифрование PDF-файлов, встроенный просмотрщик и пункты в файловом менеджере",
+    "values-zh": "读取, 渲染, 合并, 拆分, 生成与加密 PDF 文件, 内置查看器与文件管理器入口",
+    "values-zh-rHK": "讀取, 渲染, 合併, 拆分, 生成與加密 PDF 檔案, 內置檢視器與檔案管理器入口",
+    "values-zh-rTW": "讀取, 算繪, 合併, 分割, 產生與加密 PDF 檔案, 內建檢視器與檔案管理員入口"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "pdf",
+   "variant": "default",
+   "engineId": "three-paper-pdf",
+   "requiresHostVersion": 6641,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.0.0",
+     "versionCode": 41,
+     "versionDate": "2026-11-14",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/releases/tag/v1.0.0",
+     "changelogText": "3-Paper PDF 1.0.0\n\nOfficial APK signed with the AutoJs6 release certificate.\n\nSource: `9f61b3e8c9c19d5d5d818311363ea76e942696b0`\n\nFirst release.\n\n- AutoJs6 script module `pdf` (also `$pdf`): read the information, text, outline and images of PDF files, search text, render pages to images, merge, split, extract, delete, reorder and rotate pages, generate PDF files from images, text or HTML, and encrypt and decrypt; every method has a blocking form and an `xxxAsync` form that can report progress and be cancelled.\n- The `ocr` option of `pdf.text` recognizes scanned pages without a text layer with an installed OCR plugin (ML Kit OCR, Paddle OCR or Rapid OCR).\n- `pdf.view` opens a PDF in the plugin viewer; scripts receive page change and close events and can go to a page or close the viewer.\n- Node.js and Bun scripts can use the `pdf` module too; its methods return Promises, and calls can be aborted with `signal` or `timeoutMs`.\n- Apps packaged by AutoJs6 6.8.1 or later can use the `pdf` module too, with the needed permission added when packaging; documents and viewer sessions they open answer only the app that created them.\n- Viewer: continuous scrolling, pinch zoom, thumbnails, outline, search highlights, go to page, password prompt and night mode; it opens from the launcher, and other apps can hand PDF files to it with \"Open with\" or sharing.\n- AutoJs6 file manager: tapping a PDF opens it in the plugin viewer, and PDF files of up to 512 MiB inside archives open directly too; the menu offers merge, split, convert to images, extract text, encrypt and remove the password.\n- Toolbox with 8 tools: merge, split, PDF to images, images to PDF, encrypt, remove the password, extract text, and rotating, deleting and reordering pages with thumbnails; tasks run one after another in a foreground service with a progress notification that can cancel them.\n- Home screen with the tools, task progress and recent files (files opened with the system file picker still open directly after a restart), a built-in file browser, and a settings screen (default output folder, resolution, language, night mode, theme color, launcher icon, update check).\n- A single APK for every ABI: PDF processing contains no native library; the only native library comes from Jetpack Compose and is aligned to 16 KB memory pages.\n- Screens, README, Plugin Center instructions and changelog in 10 languages.\n\nRequirements: Android 7.0 or later. The `pdf` module of AutoJs6 scripts and the file manager entries need AutoJs6 6.8.1 (internal build 6641) or later (not released yet); on older AutoJs6 versions the Plugin Center shows the plugin as incompatible, and the toolbox and the viewer still work on their own. Node.js scripts need Node.js Runtime 2.2.0 or later and Bun scripts need Bun Runtime 0.23.0 or later (Android 13 and later); neither version is released yet. The script API is described in the \"Script API\" section of the README and in the `pdf` chapter of the AutoJs6 documentation, which comes with AutoJs6 6.8.1.\n\nPermissions: all files access (the storage permissions on Android 10 and earlier) only for the files you choose in the toolbox and the viewer (script files arrive as file descriptors), notifications for the task progress notification (Android 13+), and the network only for the update check (the official plugin index, at most once every 12 hours). Document passwords are only used for the current operation and are never stored. See \"Permissions and security\" in the README.\n\nSee the [changelog](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/blob/v1.0.0/app/src/main/assets/doc/CHANGELOG-en.md) and the [README](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/blob/v1.0.0/.readme/README-en.md).\n\nLicense: MPL-2.0. Third-party components (PDFBox-Android 2.0.27.0, Bouncy Castle, Jetpack Compose, AndroidX, Kotlin and others) are listed in [THIRD_PARTY_NOTICES.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/blob/v1.0.0/THIRD_PARTY_NOTICES.md).\n\n`SHA256SUMS` lists the SHA-256 hash of the APK.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-three-paper-pdf-v1.0.0-2bf2221b.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Paper-PDF/releases/download/v1.0.0/autojs6-plugin-three-paper-pdf-v1.0.0-2bf2221b.apk",
+       "size": 8231848,
+       "digest": "sha256:44e6c96b915837ca7c47d6f8f9fb8f73210e8ecc561431fbf46cc31bf27d9d58",
+       "sha256": "44e6c96b915837ca7c47d6f8f9fb8f73210e8ecc561431fbf46cc31bf27d9d58",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 41,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.paper.pdf",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "9f61b3e8c9c19d5d5d818311363ea76e942696b0"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 16384,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "supportedAbis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64",
+    "x86"
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 16384,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "#fafafa",
+   "nightIconBackgroundColor": "#212121"
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.three.prism.camera",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Three-Prism-Camera"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.prism.camera/5f3d69a8149ca74bd0a2247339a5df185bacc3bf899122be4270dde27b0ff8df.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.prism.camera/c77de67c1bdfcbd18056fc0e3b58f2b4988942dc5a667fc85ba79bc5b4e3adab.png",
+   "title": "3-Prism Camera",
+   "description": "Photo capture, continuous frame analysis and viewfinder preview through CameraX, with frames ready for OCR, barcode, YOLO and other recognition modules",
+   "localizedDescriptions": {
+    "values": "Photo capture, continuous frame analysis and viewfinder preview through CameraX, with frames ready for OCR, barcode, YOLO and other recognition modules",
+    "values-ar": "التقاط الصور وتحليل الإطارات المتتابعة ومعاينة العدسة عبر CameraX مع تمرير الإطارات مباشرة إلى وحدات التعرف مثل OCR والرموز الشريطية و YOLO",
+    "values-en": "Photo capture, continuous frame analysis and viewfinder preview through CameraX, with frames ready for OCR, barcode, YOLO and other recognition modules",
+    "values-es": "Captura de fotos, análisis continuo de fotogramas y vista previa del visor con CameraX, con fotogramas listos para módulos de reconocimiento OCR, de códigos de barras, YOLO y otros",
+    "values-fr": "Prise de photos, analyse continue des images et aperçu du viseur via CameraX, avec des images prêtes pour les modules de reconnaissance OCR, codes-barres, YOLO et autres",
+    "values-ja": "CameraX による写真撮影, 連続フレーム解析, ファインダープレビューを提供し, フレームを OCR, バーコード, YOLO などの認識モジュールへ直接渡せます",
+    "values-ko": "CameraX 기반 사진 촬영, 연속 프레임 분석, 뷰파인더 미리보기, 프레임을 OCR, 바코드, YOLO 등 인식 모듈에 바로 전달 가능",
+    "values-ru": "Фотосъёмка, непрерывный анализ кадров и предпросмотр видоискателя через CameraX, кадры можно сразу передавать модулям распознавания OCR, штрихкодов, YOLO и другим",
+    "values-zh": "通过 CameraX 拍照, 连续取帧与取景预览, 帧可直接交给 OCR, 条码与 YOLO 等识别模块",
+    "values-zh-rHK": "透過 CameraX 拍照, 連續取幀與取景預覽, 幀可直接交給 OCR, 條碼與 YOLO 等識別模組",
+    "values-zh-rTW": "透過 CameraX 拍照, 連續擷取影格與取景預覽, 影格可直接交給 OCR, 條碼與 YOLO 等辨識模組"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "camera",
+   "variant": "default",
+   "engineId": "three-prism-camera",
+   "requiresHostVersion": 6641,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.0.0",
+     "versionCode": 40,
+     "versionDate": "2026-11-08",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/releases/tag/v1.0.0",
+     "changelogText": "3-Prism Camera 1.0.0\n\nOfficial APKs signed with the AutoJs6 release certificate.\n\nSource: `c0e8c613c65b4e9c52a6c1885a4beb880a8baef5`\n\nFirst release.\n\n- Camera for AutoJs6 scripts through Jetpack CameraX 1.6.2: the `camera` module lists the lenses and opens one session at a time (a busy camera names its holder); the camera is released when the script or AutoJs6 exits.\n- Live frames: RGBA frames at the chosen resolution and frame rate reach the script through shared memory (Android 8.1 or later) or temporary files (Android 7.0 - 8.0), already turned upright for the screen; a frame is valid during its callback, use `img.clone()` to keep it.\n- Photos: `camera.capture()` returns an image or writes the JPEG to a file, with quality, resolution and flash mode; the EXIF orientation is set, and a mirrored photo only gets its orientation rewritten.\n- Preview in a `SurfaceView` of a script UI, plus torch, flash mode, zoom, exposure compensation and tap to focus.\n- Viewfinder screen from the launcher, also used by `camera.capture({ ui: true })`: lens switching, flashlight, zoom and tap to focus; cancelling returns `null`.\n- Settings page: appearance, permissions, the default lens, analysis size and frame rate (used when a script leaves them out), diagnostics, version history and the update check.\n- A foreground notification shows while the camera is in use, and a session opened in the foreground keeps delivering frames in the background and with the screen off. Android 11 and later do not let an app in the background open the camera: `open` then reports `CAMERA_DISABLED`.\n- Choose the APK of your device's processor (most phones: `arm64-v8a`), or `universal` for every device. The native libraries that come with CameraX and Compose are aligned to 16 KB memory pages.\n- Screens, README, Plugin Center instructions and changelog in 10 languages.\n\nRequirements: Android 7.0 or later. The `camera` script module needs AutoJs6 6.8.1 (internal build 6641) or later (not released yet); the viewfinder and the settings page do not depend on AutoJs6. See the camera chapter (https://docs.autojs6.com/#/camera) of the AutoJs6 documentation for the script API.\n\nPermissions: the camera, notifications for the camera-in-use notification (Android 13 or later), and the network only for the update check (the official plugin index, automatically at most once every 12 hours); the plugin never uploads frames or photos.\n\nSee the [changelog](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/blob/v1.0.0/app/src/main/assets/doc/CHANGELOG-en.md) and the [README](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/blob/v1.0.0/.readme/README-en.md).\n\nLicense: MPL-2.0. Third-party components (Jetpack CameraX 1.6.2, Jetpack Compose, AndroidX, Kotlin and others) are listed in [THIRD_PARTY_NOTICES.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/blob/v1.0.0/THIRD_PARTY_NOTICES.md).\n\n`SHA256SUMS` lists the SHA-256 hashes of the APKs.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-three-prism-camera-v1.0.0-arm64-v8a-42c6fe90.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/releases/download/v1.0.0/autojs6-plugin-three-prism-camera-v1.0.0-arm64-v8a-42c6fe90.apk",
+       "size": 2238580,
+       "digest": "sha256:d30842d64070e11802123f1e6dffdb826b161af2e08e1cfe5d1429ef576b0adf",
+       "sha256": "d30842d64070e11802123f1e6dffdb826b161af2e08e1cfe5d1429ef576b0adf",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 40,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.prism.camera",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "c0e8c613c65b4e9c52a6c1885a4beb880a8baef5"
+      },
+      {
+       "name": "autojs6-plugin-three-prism-camera-v1.0.0-armeabi-v7a-ff362846.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/releases/download/v1.0.0/autojs6-plugin-three-prism-camera-v1.0.0-armeabi-v7a-ff362846.apk",
+       "size": 2237150,
+       "digest": "sha256:fa45523b2cd593e833fb0dbb6cc8c8fe609d9f2e30a41e6138b3a0c16c6e04ca",
+       "sha256": "fa45523b2cd593e833fb0dbb6cc8c8fe609d9f2e30a41e6138b3a0c16c6e04ca",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 40,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.prism.camera",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "c0e8c613c65b4e9c52a6c1885a4beb880a8baef5"
+      },
+      {
+       "name": "autojs6-plugin-three-prism-camera-v1.0.0-universal-9ea313a8.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/releases/download/v1.0.0/autojs6-plugin-three-prism-camera-v1.0.0-universal-9ea313a8.apk",
+       "size": 2485118,
+       "digest": "sha256:e2067ddb18a4fd8c23fb21716c693ae55b0651057f35cfcb1a3c5dd69eefe123",
+       "sha256": "e2067ddb18a4fd8c23fb21716c693ae55b0651057f35cfcb1a3c5dd69eefe123",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 40,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.prism.camera",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "c0e8c613c65b4e9c52a6c1885a4beb880a8baef5"
+      },
+      {
+       "name": "autojs6-plugin-three-prism-camera-v1.0.0-x86-87d3ced7.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/releases/download/v1.0.0/autojs6-plugin-three-prism-camera-v1.0.0-x86-87d3ced7.apk",
+       "size": 2253862,
+       "digest": "sha256:4875799b3153d5d95bb1c493a730777f555be96d3ea660948fcae97cfa1a5496",
+       "sha256": "4875799b3153d5d95bb1c493a730777f555be96d3ea660948fcae97cfa1a5496",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 40,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.prism.camera",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "c0e8c613c65b4e9c52a6c1885a4beb880a8baef5"
+      },
+      {
+       "name": "autojs6-plugin-three-prism-camera-v1.0.0-x86_64-e30e2d6b.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Prism-Camera/releases/download/v1.0.0/autojs6-plugin-three-prism-camera-v1.0.0-x86_64-e30e2d6b.apk",
+       "size": 2271355,
+       "digest": "sha256:0935cb8baa05f619b632bcab5984c2b652e28402db625713df1392cd746ea4f7",
+       "sha256": "0935cb8baa05f619b632bcab5984c2b652e28402db625713df1392cd746ea4f7",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 40,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.prism.camera",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "c0e8c613c65b4e9c52a6c1885a4beb880a8baef5"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 16384,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "supportedAbis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64",
+    "x86"
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 16384,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "#fafafa",
+   "nightIconBackgroundColor": "#212121"
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.three.slate.studio",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Three-Slate-Studio"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.slate.studio/b577573f1d097a83b4277c4134540df5b5ac3bdfc3dcc78bd0145c64e8e73f87.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.slate.studio/818bfaff24169d0d5ad413325d9d5a1888db32c2efc597c99565c4a895e2174d.png",
+   "title": "3-Slate Studio",
+   "description": "Video and audio processing, multi-track timeline editing, transitions and subtitles, with script code generated from the app screens",
+   "localizedDescriptions": {
+    "values": "Video and audio processing, multi-track timeline editing, transitions and subtitles, with script code generated from the app screens",
+    "values-ar": "معالجة الفيديو والصوت, تحرير متعدد المسارات على خط زمني, انتقالات وترجمات, مع توليد شيفرة السكربت من شاشات التطبيق",
+    "values-en": "Video and audio processing, multi-track timeline editing, transitions and subtitles, with script code generated from the app screens",
+    "values-es": "Procesamiento de vídeo y audio, edición multipista con línea de tiempo, transiciones y subtítulos, con código de script generado desde las pantallas",
+    "values-fr": "Traitement vidéo et audio, montage multipiste sur une timeline, transitions et sous-titres, avec du code de script généré depuis les écrans",
+    "values-ja": "動画と音声の加工, マルチトラックのタイムライン編集, トランジションと字幕, 画面の操作からスクリプトコードを生成",
+    "values-ko": "동영상과 오디오 가공, 멀티트랙 타임라인 편집, 전환 효과와 자막, 화면 조작으로 스크립트 코드 생성",
+    "values-ru": "Обработка видео и аудио, многодорожечный монтаж на таймлайне, переходы и субтитры, генерация кода скриптов из действий в интерфейсе",
+    "values-zh": "视频与音频加工, 多轨时间线剪辑, 转场与字幕, 界面操作可生成脚本代码",
+    "values-zh-rHK": "影片與音訊處理, 多軌時間線剪輯, 轉場與字幕, 介面操作可生成腳本程式碼",
+    "values-zh-rTW": "影片與音訊處理, 多軌時間軸剪輯, 轉場與字幕, 介面操作可產生指令碼"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "media-studio",
+   "variant": "default",
+   "engineId": "three-slate-studio",
+   "requiresHostVersion": 6641,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.0.0",
+     "versionCode": 33,
+     "versionDate": "2026-11-08",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/releases/tag/v1.0.0",
+     "changelogText": "3-Slate Studio 1.0.0\n\nOfficial APK signed with the AutoJs6 release certificate.\n\nSource: `96c8bfecdb76eb39af28f5ec6972142e6b24cecd`\n\nFirst release.\n\n- Video processing: trim, join, speed (0.25x - 8x), scale, rotate, crop and flip, text or image watermarks, audio track extraction or removal, and transcoding (H.264, or H.265 where the device supports it).\n- Frames, thumbnails and GIF: PNG / JPG files or Image objects, and a built-in GIF encoder (palette, dithering, looping).\n- Audio processing: trim, join, mix (scaled down automatically when it would clip), volume and fades, speed, and conversion to M4A / WAV / FLAC / OGG (OGG needs Android 10+).\n- Multi-track composition with `video.compose`: up to 8 video tracks and 16 audio tracks, 7 transitions, text / image overlays and subtitles.\n- Subtitles: SRT reading and writing and a basic subset of ASS, burned into the picture with `video.burnSubtitles`, and `video.subtitles.parse` / `write` for subtitle files.\n- AutoJs6 script modules `video` / `audio` (Rhino, Node.js and Bun): every processing method has an `xxxAsync` form and a progress callback, and stopping the script cancels its tasks.\n- Studio screens: media library, toolbox, task queue and settings; the appearance follows AutoJs6 or uses its own language, night mode and theme color.\n- Toolbox wizards, one per processing feature, and a timeline editor (multi-track editing, transitions, overlays and subtitles, live preview, undo / redo, `.slate.json` projects); the wizards, the timeline and the recorder show the equivalent complete script, ready to copy or to open in AutoJs6.\n- Studio recorder: microphone, device audio (Android 10+) or both, M4A / WAV, pause / resume, recording with the screen off and controls in the notification.\n- Long tasks run in a foreground service with a progress notification; outputs without a path go to the 3-Slate Studio folders under Movies, Music and Pictures.\n- A single APK for every ABI: the only native library comes from Jetpack Compose and is aligned to 16 KB memory pages.\n- Screens, README, Plugin Center instructions and changelog in 10 languages.\n\nRequirements: Android 7.0 or later. Processing media with `video` / `audio` in scripts needs AutoJs6 6.8.1 (internal build 6641) or later (not released yet); the plugin screens, the timeline editor and the Studio recorder do not depend on AutoJs6. See the [video](https://docs.autojs6.com/#/video) and [audio](https://docs.autojs6.com/#/audio) chapters of the AutoJs6 documentation for the script API.\n\nPermissions: all files access (the storage permissions on Android 10 and earlier) for the paths that scripts and screens choose, media access for the media library (Android 13+), the microphone for the Studio recorder only, the system screen sharing consent when the recorder captures device audio, notifications for the progress and recording notifications (Android 13+), and the network only for the update check (the official plugin index, at most once every 12 hours). See \"Permissions and their purposes\" in the README.\n\nSee the [changelog](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/blob/v1.0.0/app/src/main/assets/doc/CHANGELOG-en.md) and the [README](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/blob/v1.0.0/.readme/README-en.md).\n\nLicense: MPL-2.0. Third-party components (Jetpack Media3 1.10.1, Jetpack Compose, AndroidX, Kotlin, Guava and others) are listed in [THIRD_PARTY_NOTICES.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/blob/v1.0.0/THIRD_PARTY_NOTICES.md).\n\n`SHA256SUMS` lists the SHA-256 hash of the APK.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-three-slate-studio-v1.0.0-c2db405c.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Slate-Studio/releases/download/v1.0.0/autojs6-plugin-three-slate-studio-v1.0.0-c2db405c.apk",
+       "size": 4350440,
+       "digest": "sha256:748caeb400ca1192c6f88a83b79fc746d86624b1b492500fd0f19ae67d7655a4",
+       "sha256": "748caeb400ca1192c6f88a83b79fc746d86624b1b492500fd0f19ae67d7655a4",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 33,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.slate.studio",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "96c8bfecdb76eb39af28f5ec6972142e6b24cecd"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 16384,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "supportedAbis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64",
+    "x86"
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 16384,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "#fafafa",
+   "nightIconBackgroundColor": "#212121"
+  },
+  {
+   "packageName": "io.github.supermonster003.autojs6.plugin.three.tally.sheet",
+   "repository": {
+    "owner": "SuperMonster003",
+    "name": "AutoJs6-Plugin-Three-Tally-Sheet"
+   },
+   "iconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.tally.sheet/43bd4c97c2072a7a8a619753b2062caec3b5e55df469e2a157d7729dc250e0f5.png",
+   "nightIconUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Official-Plugins-Index/main/icons/io.github.supermonster003.autojs6.plugin.three.tally.sheet/cc4775b58626069b18fc905523e916c89222dac88b6afe69a3595a07e67c19ce.png",
+   "title": "3-Tally Sheet",
+   "description": "Read, write, convert and edit XLSX / XLS / CSV spreadsheet files, with a built-in viewer and file manager entries",
+   "localizedDescriptions": {
+    "values": "Read, write, convert and edit XLSX / XLS / CSV spreadsheet files, with a built-in viewer and file manager entries",
+    "values-ar": "قراءة جداول البيانات XLSX / XLS / CSV وكتابتها وتحويلها وتحريرها, مع عارض مدمج ومداخل في مدير الملفات",
+    "values-en": "Read, write, convert and edit XLSX / XLS / CSV spreadsheet files, with a built-in viewer and file manager entries",
+    "values-es": "Lectura, escritura, conversión y edición de hojas de cálculo XLSX / XLS / CSV, con visor integrado y entradas en el gestor de archivos",
+    "values-fr": "Lecture, écriture, conversion et modification de feuilles de calcul XLSX / XLS / CSV, avec une visionneuse intégrée et des entrées dans le gestionnaire de fichiers",
+    "values-ja": "XLSX / XLS / CSV 表計算ファイルの読み込み, 書き込み, 変換と編集, ビューアーとファイルマネージャーの入口を内蔵",
+    "values-ko": "XLSX / XLS / CSV 스프레드시트 파일 읽기, 쓰기, 변환과 편집, 뷰어와 파일 관리자 진입점 내장",
+    "values-ru": "Чтение, запись, преобразование и редактирование таблиц XLSX / XLS / CSV, встроенный просмотрщик и пункты в файловом менеджере",
+    "values-zh": "读取, 写入, 转换与编辑 XLSX / XLS / CSV 表格文件, 内置查看器与文件管理器入口",
+    "values-zh-rHK": "讀取, 寫入, 轉換與編輯 XLSX / XLS / CSV 表格檔案, 內置檢視器與檔案管理器入口",
+    "values-zh-rTW": "讀取, 寫入, 轉換與編輯 XLSX / XLS / CSV 試算表檔案, 內建檢視器與檔案管理員入口"
+   },
+   "localizedInstructionHardCoded": {},
+   "instructionMarkdownUrl": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md",
+   "localizedInstructionMarkdownUrls": {
+    "raw-ar": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-ar/plugin_instruction.md",
+    "raw-en": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-en/plugin_instruction.md",
+    "raw-es": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-es/plugin_instruction.md",
+    "raw-fr": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-fr/plugin_instruction.md",
+    "raw-ja": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-ja/plugin_instruction.md",
+    "raw-ko": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-ko/plugin_instruction.md",
+    "raw-ru": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-ru/plugin_instruction.md",
+    "raw-zh-rHK": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-zh-rHK/plugin_instruction.md",
+    "raw-zh-rTW": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-zh-rTW/plugin_instruction.md",
+    "raw-zh": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw-zh/plugin_instruction.md",
+    "raw": "https://raw.githubusercontent.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/refs/tags/v1.0.0/app/src/main/res/raw/plugin_instruction.md"
+   },
+   "author": "SuperMonster003",
+   "collaborators": [],
+   "engine": "xlsx",
+   "variant": "default",
+   "engineId": "three-tally-sheet",
+   "requiresHostVersion": 6641,
+   "featured": true,
+   "releases": [
+    {
+     "versionName": "1.0.0",
+     "versionCode": 68,
+     "versionDate": "2026-11-14",
+     "changelogUrl": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/releases/tag/v1.0.0",
+     "changelogText": "3-Tally Sheet 1.0.0\n\nOfficial APK signed with the AutoJs6 release certificate.\n\nSource: `3c50add39959f5d02d0b8a52f30fe0922d46f84d`\n\nFirst release.\n\n- AutoJs6 script module `xlsx` (also `$xlsx`): reads and writes xlsx, xlsm, xls, csv and tsv files, edits cells through workbook and sheet objects, and sets styles, column widths, frozen panes, merged cells, hyperlinks and comments; it can also show data in the viewer and return the rows the user selects.\n- Also available in Node.js and Bun scripts: `require('autojs6:xlsx')` in Node.js Runtime 2.2.0 or later, and `host.xlsx` in Bun Runtime 0.23.0 or later (Android 13+); apps packaged by AutoJs6 can use the module too when this plugin is installed on the device that runs them.\n- Large sheets: streaming reads in batches (up to 1000 rows each) and streaming writes without loading the whole sheet into memory; long operations have `xxxAsync` forms and can be canceled midway.\n- CSV: detects the encoding (including GBK / GB18030 and UTF-16) and the delimiter automatically; writes UTF-8 with a BOM by default, so Excel opens the file without garbled text.\n- Formulas recalculated on save or on demand (unsupported functions only produce warnings), conditional formatting and data validation, and password-protected xlsx (AES-256) and xls (RC4) files.\n- Viewer: styles, merged cells, conditional formatting, hyperlinks and comments, frozen header row and first column, sheet switching, sorting and search; opens from the AutoJs6 file manager, \"Open with\" in other apps or the plugin home screen.\n- Editor: values and formulas with a live preview, rows, columns and sheets, style editing, copy and paste with styles, and up to 50 undo steps; files over 20 MB can only be viewed.\n- Toolbox: five wizards to convert the format, merge files, split a file, change the CSV encoding and remove duplicate rows; tasks run in the background with their progress in a notification.\n- AutoJs6 file manager entries: open spreadsheets with the plugin and convert to xlsx or csv, merge the selected files, split sheets and re-encode CSV.\n- A single APK for every ABI: the only native library comes from Jetpack Compose and is aligned to 16 KB memory pages.\n- Screens, README, Plugin Center instructions and changelog in 10 languages.\n\nRequirements: Android 7.0 or later. The `xlsx` script module and the AutoJs6 file manager entries need AutoJs6 6.8.1 (internal build 6641) or later (not released yet); the viewer, the editor and the toolbox do not depend on AutoJs6. See the [xlsx chapter](https://docs.autojs6.com/#/xlsx) of the AutoJs6 documentation for the script API.\n\nPermissions: all files access (the storage permissions on Android 10 and earlier) only for the files you open or save in the plugin screens (scripts hand files to the plugin through AutoJs6 and do not need it), notifications for the toolbox progress notification (Android 13+), and the network only for the update check (the official plugin index, at most once every 12 hours). VBA macros are never executed and external links are never refreshed. See \"Permissions and security\" in the README.\n\nSee the [changelog](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/blob/v1.0.0/app/src/main/assets/doc/CHANGELOG-en.md) and the [README](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/blob/v1.0.0/.readme/README-en.md).\n\nLicense: MPL-2.0. Third-party components (Apache POI 5.5.1 with XMLBeans, Apache Commons and aalto-xml, juniversalchardet, Jetpack Compose, AndroidX, Kotlin and others) are listed in [THIRD_PARTY_NOTICES.md](https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/blob/v1.0.0/THIRD_PARTY_NOTICES.md).\n\n`SHA256SUMS` lists the SHA-256 hash of the APK.",
+     "assets": [
+      {
+       "name": "autojs6-plugin-three-tally-sheet-v1.0.0-90e4523b.apk",
+       "browser_download_url": "https://github.com/SuperMonster003/AutoJs6-Plugin-Three-Tally-Sheet/releases/download/v1.0.0/autojs6-plugin-three-tally-sheet-v1.0.0-90e4523b.apk",
+       "size": 6531506,
+       "digest": "sha256:6349acf11a29329a57362a07c414bbbf4708204e4bb4b66157ed9a176d728438",
+       "sha256": "6349acf11a29329a57362a07c414bbbf4708204e4bb4b66157ed9a176d728438",
+       "signerSha256": [
+        "31a681fcfffb3e428420cae280ded89292b12a3b0f59e19b7a73e32a8ae4c213"
+       ],
+       "versionName": "1.0.0",
+       "versionCode": 68,
+       "packageName": "io.github.supermonster003.autojs6.plugin.three.tally.sheet",
+       "supportedAbis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64",
+        "x86"
+       ],
+       "sourceCommit": "3c50add39959f5d02d0b8a52f30fe0922d46f84d"
+      }
+     ],
+     "prerelease": false,
+     "nativePageAlignment": 16384,
+     "nativePageAlignmentSource": "measured"
+    }
+   ],
+   "supportedAbis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64",
+    "x86"
+   ],
+   "tags": [
+    "official"
+   ],
+   "source": "OFFICIAL",
+   "nativePageAlignment": 16384,
+   "nativePageAlignmentSource": "measured",
+   "forceIgnoreLocalIcon": true,
+   "iconBackgroundColor": "#fafafa",
+   "nightIconBackgroundColor": "#212121"
+  }
+ ]
+}

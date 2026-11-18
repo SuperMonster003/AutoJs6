@@ -12,6 +12,8 @@ class PluginCenterItemAdapter(
     private val listener: Listener,
     // Download states of the rows, observed by each bound row (plugin-center T9). zh-CN: 各行的下载状态, 由绑定中的行各自观察 (plugin-center T9).
     private val downloads: PluginCenterRowDownloads = PluginCenterRowDownloads.NONE,
+    // Rows that cannot install (the "Deferred plugins" page, plugin-center P23.2). zh-CN: 不能安装的行 ("暂缓的插件" 页面, plugin-center P23.2).
+    private val lock: PluginCenterRowLock? = null,
 ) : ListAdapter<PluginCenterItem, PluginCenterItemViewHolder>(DIFF_CALLBACK) {
 
     private val preloadedHolders = ArrayDeque<PluginCenterItemViewHolder>()
@@ -19,7 +21,7 @@ class PluginCenterItemAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PluginCenterItemViewHolder {
         preloadedHolders.pollFirst()?.let { return it }
         val binding = PluginCenterRecyclerViewItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return PluginCenterItemViewHolder(binding, listener, downloads)
+        return PluginCenterItemViewHolder(binding, listener, downloads, lock)
     }
 
     override fun onBindViewHolder(holder: PluginCenterItemViewHolder, position: Int) {
@@ -40,6 +42,7 @@ class PluginCenterItemAdapter(
                 PluginCenterRecyclerViewItemBinding.bind(view),
                 listener,
                 downloads,
+                lock,
             ),
         )
     }

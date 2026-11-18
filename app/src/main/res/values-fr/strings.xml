@@ -2856,9 +2856,17 @@
     <string name="text_plugin_center_cache_installed_metadata">Informations des plugins installés</string>
     <string name="text_plugin_center_cache_online_index">Index en ligne</string>
     <string name="text_plugin_center_settings">Paramètres du centre des plugins</string>
+    <string name="text_plugin_deferred_empty_hint">Aucun plugin différé pour le moment</string>
+    <string name="text_plugin_deferred_installed_version">Installé: %1$s</string>
+    <string name="text_plugin_deferred_notice">Les dernières versions de ces plugins nécessitent une version plus élevée d\'AutoJs6, elles ne peuvent donc pas encore être installées depuis le Centre des plugins. Elles reviendront dans la liste des plugins dès qu\'une nouvelle version d\'AutoJs6 sera publiée.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">Les dernières versions de ces plugins nécessitent une version d\'AutoJs6 plus élevée que la version publiée %1$s (versionCode: %2$d), elles ne peuvent donc pas encore être installées depuis le Centre des plugins. Elles reviendront dans la liste des plugins dès qu\'une nouvelle version d\'AutoJs6 sera publiée.</string>
+    <string name="text_plugin_deferred_plugins">Plugins différés</string>
+    <string name="text_plugin_deferred_plugins_with_count">Plugins différés (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">versionCode d\'AutoJs6 requis: %1$d</string>
     <string name="text_plugin_details">Détails du plugin</string>
     <string name="text_plugin_download_again">Retélécharger</string>
     <string name="text_plugin_download_cd_cancel">Annuler le téléchargement de %1$s</string>
+    <string name="text_plugin_download_cd_deferred">%1$s ne peut pas encore être installé</string>
     <string name="text_plugin_download_cd_download">Installer %1$s</string>
     <string name="text_plugin_download_cd_failure">Échec du téléchargement de %1$s, afficher la raison</string>
     <string name="text_plugin_download_cd_install">Installer %1$s téléchargé</string>

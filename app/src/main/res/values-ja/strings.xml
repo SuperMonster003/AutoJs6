@@ -2857,9 +2857,17 @@
     <string name="text_plugin_center_cache_installed_metadata">インストール済みプラグインの情報</string>
     <string name="text_plugin_center_cache_online_index">オンラインインデックス</string>
     <string name="text_plugin_center_settings">プラグインセンター設定</string>
+    <string name="text_plugin_deferred_empty_hint">現在, 保留中のプラグインはありません</string>
+    <string name="text_plugin_deferred_installed_version">インストール済み: %1$s</string>
+    <string name="text_plugin_deferred_notice">これらのプラグインの最新リリースには, より新しいバージョンの AutoJs6 が必要なため, まだプラグインセンターからインストールできません. AutoJs6 の新しいバージョンが公開されると, プラグイン一覧に戻ります.</string>
+    <string name="text_plugin_deferred_notice_with_published_host">これらのプラグインの最新リリースには, 公開済みの AutoJs6 %1$s (versionCode: %2$d) より新しいバージョンが必要なため, まだプラグインセンターからインストールできません. AutoJs6 の新しいバージョンが公開されると, プラグイン一覧に戻ります.</string>
+    <string name="text_plugin_deferred_plugins">保留中のプラグイン</string>
+    <string name="text_plugin_deferred_plugins_with_count">保留中のプラグイン (%1$d)</string>
+    <string name="text_plugin_deferred_requires_host_version">必要な AutoJs6 versionCode: %1$d</string>
     <string name="text_plugin_details">プラグイン詳細</string>
     <string name="text_plugin_download_again">再ダウンロード</string>
     <string name="text_plugin_download_cd_cancel">%1$s のダウンロードをキャンセル</string>
+    <string name="text_plugin_download_cd_deferred">%1$s はまだインストールできません</string>
     <string name="text_plugin_download_cd_download">%1$s をインストール</string>
     <string name="text_plugin_download_cd_failure">%1$s のダウンロードに失敗しました, 原因を表示</string>
     <string name="text_plugin_download_cd_install">ダウンロード済みの %1$s をインストール</string>

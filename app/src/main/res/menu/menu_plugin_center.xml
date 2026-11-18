@@ -70,6 +70,12 @@
         android:title="@string/text_plugin_additional_variants"
         app:showAsAction="never" />
 
+    <!-- "Deferred plugins (N)", its title and state set in code (plugin-center P23.2). zh-CN: "暂缓的插件 (N)", 标题与状态在代码中设置 (plugin-center P23.2). -->
+    <item
+        android:id="@+id/action_deferred_plugins"
+        android:title="@string/text_plugin_deferred_plugins"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_show_logs"
         android:title="@string/text_process_log"

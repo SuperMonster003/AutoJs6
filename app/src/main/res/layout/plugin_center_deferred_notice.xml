@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notice on top of the "Deferred plugins" page: why its plugins cannot be installed (plugin-center P23.2). -->
+<!-- zh-CN: "暂缓的插件" 页面顶部的说明: 页面中的插件为何不能安装 (plugin-center P23.2). -->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/plugin_center_deferred_notice"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:lineSpacingMultiplier="1.2"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="8dp"
+    android:textColor="@color/text_color_primary_alpha_70"
+    android:textSize="13sp"
+    tools:text="The latest releases of these plugins need a newer AutoJs6 than the published 6.8.0 (6640), so they cannot be installed yet. They return to the plugin list once a newer AutoJs6 is published." />
