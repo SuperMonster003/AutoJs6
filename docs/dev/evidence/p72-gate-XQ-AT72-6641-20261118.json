@@ -1,0 +1,426 @@
+{
+  "meta": {
+    "date": "20261118",
+    "identity": {
+      "serial": "QV710AF65F",
+      "model": "XQ-AT72",
+      "sdk": "31",
+      "versionCode": "6641",
+      "versionName": "6.8.1",
+      "debuggable": true
+    },
+    "baseline": {
+      "loop": null,
+      "calls": null,
+      "tolerance": 0.2
+    },
+    "pairTolerance": 0.15
+  },
+  "items": [
+    {
+      "name": "guard",
+      "pass": true,
+      "detail": "173 generated rows (127 fields, 46 calls), 12 manual; added 0, removed 0, TODO 0"
+    },
+    {
+      "name": "jvm DebugResidueTest",
+      "pass": true,
+      "detail": "2 tests, 0 failed, 0 skipped, run 2026-11-18T05:08:49.048Z"
+    },
+    {
+      "name": "jvm StaticReferenceGuardTest",
+      "pass": true,
+      "detail": "9 tests, 0 failed, 0 skipped, run 2026-11-18T05:08:50.111Z"
+    },
+    {
+      "name": "hooks",
+      "pass": true,
+      "detail": "hooked runs 0 / 10, the debugged run 2"
+    },
+    {
+      "name": "residue",
+      "pass": true,
+      "detail": "stops 1, enabled False, targets 0, listeners 3 -> 3, UI pause False, target collected True"
+    },
+    {
+      "name": "time",
+      "pass": true,
+      "detail": "loop 44.7 -> 43.7 ms (x0.98), calls 47.9 -> 42.2 ms (x0.88), tolerance 0.15"
+    },
+    {
+      "name": "memory S1 / S18",
+      "pass": true,
+      "detail": "S1 N PASS retained=0/20 java=+0.05MB native=+0.03MB threads=+0 contexts=+0 engines=0 peak=+0.09MB images=+0 media=0 mats=+0 | S1 F PASS retained=0/20 java=+0.07MB native=-0.03MB threads=+0 contexts=+0 engines=0 peak=+4.46MB images=+0 media=0 mats=+0 | S18 N PASS retained=0/20 java=+0.08MB native=-0.03MB threads=+0 contexts=+0 engines=0 peak=+4.51MB images=+0 media=0 mats=+0 | S18 F PASS retained=0/20 java=+0.09MB native=-0.10MB threads=+0 contexts=+0 engines=0 peak=+4.54MB images=+0 media=0 mats=+0 | Totals: {'pass': 4}, no report 0; evidence docs\\memory\\evidence\\gate-XQ-AT72-6641-p72-20261118.md/.json"
+    },
+    {
+      "name": "dbp",
+      "pass": true,
+      "detail": "no debugger B/A local / prop / elem 1.007 / 0.997 / 1.006 (A / A 1.000 / 1.003 / 1.000), closure / fib 0.307 / 0.267; debugger without data breakpoints B/A 1.006 / 0.998 / 0.994 / 0.331 / 0.300; 8 processes per jar x 8 rounds, tolerance 0.05"
+    },
+    {
+      "name": "dbp hits",
+      "pass": true,
+      "detail": "us per write: register local 0.04, property 0.07, closure variable 0.17, each write to a watched array 0.07 (recorded only; 3 processes, hits per run local / prop / elem / closure 200001/200000/196/100001)"
+    }
+  ],
+  "device": {
+    "device": "Sony XQ-AT72 API 31",
+    "hooks": {
+      "offRuns": 10,
+      "hookedRuns": 0,
+      "debuggedRunHooks": 2
+    },
+    "residue": {
+      "stops": 1,
+      "enabled": false,
+      "targets": 0,
+      "listenersBefore": 3,
+      "listenersAfter": 3,
+      "uiThreadPaused": false,
+      "targetCollected": true
+    },
+    "time": {
+      "rounds": 5,
+      "pairTolerance": 0.15,
+      "loopBefore": 44.66552,
+      "callsBefore": 47.939896,
+      "loopAfter": 43.749844,
+      "callsAfter": 42.182708,
+      "loopRatio": 0.9794992647572446,
+      "callsRatio": 0.8799082083949452,
+      "loopBeforeRuns": [
+        44.174219,
+        44.737969,
+        44.860521,
+        43.719011,
+        44.66552
+      ],
+      "callsBeforeRuns": [
+        83.418854,
+        52.441979,
+        47.939896,
+        46.747344,
+        42.82099
+      ],
+      "loopAfterRuns": [
+        43.425781,
+        44.234271,
+        43.881511,
+        43.555521,
+        43.749844
+      ],
+      "callsAfterRuns": [
+        41.619011,
+        42.706563,
+        42.182708,
+        41.379011,
+        42.395521
+      ]
+    },
+    "status": "pass",
+    "failures": []
+  },
+  "dbp": {
+    "original": {
+      "source": "git blob 66c53fc060 (libs/ jar of ac71b91fd^, fork 4a33ad867)",
+      "sha256": "cc9bdd7ad8bcc679426880825445487280468752e12c637f253221f877dab8c5"
+    },
+    "hooked": {
+      "path": "libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar",
+      "sha256": "af6eb5bbeac672ad24f85d61d0e12e98247c8cb761194d6c3ebead1e3f5886b2"
+    },
+    "processes": 8,
+    "hitProcesses": 3,
+    "warmup": 3,
+    "rounds": 8,
+    "tolerance": 0.05,
+    "cpuMask": "f0",
+    "values": {
+      "A": {
+        "m0": {
+          "local": 53.492,
+          "prop": 64.78775,
+          "elem": 71.70975,
+          "closure": 354.81075,
+          "fib": 72.96725
+        },
+        "m1": {
+          "local": 56.8,
+          "prop": 67.59875,
+          "elem": 75.58224999999999,
+          "closure": 371.53325,
+          "fib": 76.45824999999999
+        }
+      },
+      "B": {
+        "m0": {
+          "local": 53.845,
+          "prop": 64.612,
+          "elem": 72.1445,
+          "closure": 108.94975,
+          "fib": 19.455
+        },
+        "m1": {
+          "local": 57.16374999999999,
+          "prop": 67.436,
+          "elem": 75.11574999999999,
+          "closure": 123.14075,
+          "fib": 22.9135
+        }
+      },
+      "A2": {
+        "m0": {
+          "local": 53.469,
+          "prop": 64.993,
+          "elem": 71.698,
+          "closure": 354.57174999999995,
+          "fib": 73.003
+        },
+        "m1": {
+          "local": 56.69475,
+          "prop": 67.9765,
+          "elem": 75.4175,
+          "closure": 370.67775,
+          "fib": 76.43350000000001
+        }
+      }
+    },
+    "ratios": {
+      "m0": {
+        "local": 1.0065991176250655,
+        "prop": 0.9972872958236703,
+        "elem": 1.0060626344395287,
+        "closure": 0.3070643998244134,
+        "fib": 0.2666264659830266
+      },
+      "m1": {
+        "local": 1.0064040492957746,
+        "prop": 0.9975924111022765,
+        "elem": 0.9938279159458736,
+        "closure": 0.3314393799209088,
+        "fib": 0.2996864301759457
+      }
+    },
+    "aa": {
+      "m0": {
+        "local": 0.9995700291632394,
+        "prop": 1.00316803716752,
+        "elem": 0.9998361450151478,
+        "closure": 0.999326401468952,
+        "fib": 1.0004899458318628
+      },
+      "m1": {
+        "local": 0.9981470070422536,
+        "prop": 1.0055881210821207,
+        "elem": 0.9978202554171121,
+        "closure": 0.9976973797096222,
+        "fib": 0.9996762939251163
+      }
+    },
+    "perProcess": {
+      "A": [
+        {
+          "local": 52.065,
+          "prop": 64.747,
+          "elem": 71.47,
+          "closure": 354.971,
+          "fib": 73.21950000000001
+        },
+        {
+          "local": 53.5205,
+          "prop": 65.4185,
+          "elem": 71.74600000000001,
+          "closure": 353.533,
+          "fib": 73.10050000000001
+        },
+        {
+          "local": 53.6485,
+          "prop": 65.0985,
+          "elem": 71.57050000000001,
+          "closure": 352.4765,
+          "fib": 72.81649999999999
+        },
+        {
+          "local": 53.2355,
+          "prop": 64.608,
+          "elem": 71.672,
+          "closure": 349.40999999999997,
+          "fib": 72.583
+        },
+        {
+          "local": 53.623999999999995,
+          "prop": 63.6315,
+          "elem": 72.2355,
+          "closure": 358.3935,
+          "fib": 73.95349999999999
+        },
+        {
+          "local": 53.463499999999996,
+          "prop": 64.86699999999999,
+          "elem": 72.1635,
+          "closure": 355.4595,
+          "fib": 72.834
+        },
+        {
+          "local": 53.603,
+          "prop": 64.8285,
+          "elem": 71.67349999999999,
+          "closure": 354.65049999999997,
+          "fib": 72.5195
+        },
+        {
+          "local": 52.224000000000004,
+          "prop": 62.821,
+          "elem": 76.7465,
+          "closure": 364.775,
+          "fib": 74.562
+        }
+      ],
+      "B": [
+        {
+          "local": 53.876999999999995,
+          "prop": 64.599,
+          "elem": 71.803,
+          "closure": 109.49350000000001,
+          "fib": 18.8325
+        },
+        {
+          "local": 53.706999999999994,
+          "prop": 65.15299999999999,
+          "elem": 72.0485,
+          "closure": 108.3165,
+          "fib": 19.4585
+        },
+        {
+          "local": 53.8365,
+          "prop": 64.1995,
+          "elem": 72.3815,
+          "closure": 109.78999999999999,
+          "fib": 20.052500000000002
+        },
+        {
+          "local": 52.4375,
+          "prop": 64.625,
+          "elem": 72.2405,
+          "closure": 109.356,
+          "fib": 19.4515
+        },
+        {
+          "local": 54.2325,
+          "prop": 64.54249999999999,
+          "elem": 72.667,
+          "closure": 111.25649999999999,
+          "fib": 19.679000000000002
+        },
+        {
+          "local": 53.8535,
+          "prop": 64.702,
+          "elem": 72.291,
+          "closure": 108.3055,
+          "fib": 20.2145
+        },
+        {
+          "local": 53.8595,
+          "prop": 64.5745,
+          "elem": 71.62049999999999,
+          "closure": 107.60849999999999,
+          "fib": 18.9985
+        },
+        {
+          "local": 53.7225,
+          "prop": 64.7585,
+          "elem": 71.712,
+          "closure": 108.5435,
+          "fib": 18.740000000000002
+        }
+      ],
+      "A2": [
+        {
+          "local": 53.201499999999996,
+          "prop": 65.188,
+          "elem": 71.5915,
+          "closure": 354.126,
+          "fib": 73.0505
+        },
+        {
+          "local": 53.7315,
+          "prop": 65.03049999999999,
+          "elem": 71.80449999999999,
+          "closure": 356.69449999999995,
+          "fib": 73.043
+        },
+        {
+          "local": 52.7765,
+          "prop": 63.809,
+          "elem": 72.013,
+          "closure": 356.02,
+          "fib": 72.787
+        },
+        {
+          "local": 52.078,
+          "prop": 65.104,
+          "elem": 71.566,
+          "closure": 353.519,
+          "fib": 72.8665
+        },
+        {
+          "local": 53.7525,
+          "prop": 65.1375,
+          "elem": 71.45750000000001,
+          "closure": 360.3845,
+          "fib": 74.84049999999999
+        },
+        {
+          "local": 53.4065,
+          "prop": 64.8615,
+          "elem": 70.82650000000001,
+          "closure": 354.205,
+          "fib": 72.938
+        },
+        {
+          "local": 53.5315,
+          "prop": 64.8425,
+          "elem": 72.5295,
+          "closure": 352.34900000000005,
+          "fib": 72.963
+        },
+        {
+          "local": 53.692499999999995,
+          "prop": 64.9555,
+          "elem": 72.4435,
+          "closure": 354.9385,
+          "fib": 73.13900000000001
+        }
+      ]
+    },
+    "hits": {
+      "local": 0.04271500000000004,
+      "prop": 0.06837250000000004,
+      "elem": 0.0741024999999999,
+      "closure": 0.17468500000000006
+    },
+    "hitsPerProcess": [
+      {
+        "local": 0.04330500000000001,
+        "prop": 0.06837250000000004,
+        "elem": 0.07877499999999998,
+        "closure": 0.13878500000000002
+      },
+      {
+        "local": 0.04271500000000004,
+        "prop": 0.071755,
+        "elem": 0.0741024999999999,
+        "closure": 0.21836
+      },
+      {
+        "local": 0.04232999999999997,
+        "prop": 0.05342000000000006,
+        "elem": 0.07284250000000007,
+        "closure": 0.17468500000000006
+      }
+    ],
+    "hitCounts": "200001/200000/196/100001",
+    "problems": [],
+    "watchProblems": []
+  }
+}

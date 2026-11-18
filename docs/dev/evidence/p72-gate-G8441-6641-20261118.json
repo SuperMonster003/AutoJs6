@@ -1,0 +1,433 @@
+{
+  "meta": {
+    "date": "20261118",
+    "identity": {
+      "serial": "BH900ASK9E",
+      "model": "G8441",
+      "sdk": "28",
+      "versionCode": "6641",
+      "versionName": "6.8.1",
+      "debuggable": true
+    },
+    "baseline": {
+      "loop": 100.3,
+      "calls": 45.9,
+      "tolerance": 0.2
+    },
+    "pairTolerance": 0.15
+  },
+  "items": [
+    {
+      "name": "guard",
+      "pass": true,
+      "detail": "173 generated rows (127 fields, 46 calls), 12 manual; added 0, removed 0, TODO 0"
+    },
+    {
+      "name": "jvm DebugResidueTest",
+      "pass": true,
+      "detail": "2 tests, 0 failed, 0 skipped, run 2026-11-18T05:08:49.048Z"
+    },
+    {
+      "name": "jvm StaticReferenceGuardTest",
+      "pass": true,
+      "detail": "9 tests, 0 failed, 0 skipped, run 2026-11-18T05:08:50.111Z"
+    },
+    {
+      "name": "hooks",
+      "pass": true,
+      "detail": "hooked runs 0 / 10, the debugged run 2"
+    },
+    {
+      "name": "residue",
+      "pass": true,
+      "detail": "stops 1, enabled False, targets 0, listeners 3 -> 3, UI pause False, target collected True"
+    },
+    {
+      "name": "time",
+      "pass": true,
+      "detail": "loop 103.9 -> 106.0 ms (x1.02), calls 46.5 -> 45.8 ms (x0.99), tolerance 0.15; off 105.2 / 46.2 ms against the baseline 100.3 / 45.9 (x1.05 / x1.01, tolerance 0.20)"
+    },
+    {
+      "name": "memory S1 / S18",
+      "pass": true,
+      "detail": "S1 N PASS retained=0/20 java=+0.07MB native=+0.37MB threads=+0 contexts=+0 engines=0 peak=+0.38MB images=+0 media=0 mats=+0 | S1 F PASS retained=0/20 java=+0.08MB native=+1.05MB threads=+0 contexts=+0 engines=0 peak=+1.10MB images=+0 media=0 mats=+0 | S18 N PASS retained=0/20 java=+0.11MB native=+1.23MB threads=+0 contexts=+0 engines=0 peak=+0.60MB images=+0 media=0 mats=+0 | S18 F PASS retained=0/20 java=+0.10MB native=+1.48MB threads=+0 contexts=+0 engines=0 peak=+0.81MB images=+0 media=0 mats=+0 | Totals: {'pass': 4}, no report 0; evidence docs\\memory\\evidence\\gate-G8441-6641-p72-20261118.md/.json"
+    },
+    {
+      "name": "dbp",
+      "pass": true,
+      "detail": "no debugger B/A local / prop / elem 1.021 / 0.981 / 1.009 (A / A 1.000 / 0.992 / 1.003), closure / fib 1.006 / 1.016; debugger without data breakpoints B/A 1.021 / 0.996 / 1.007 / 1.011 / 1.013; 8 processes per jar x 8 rounds, tolerance 0.05"
+    },
+    {
+      "name": "dbp hits",
+      "pass": true,
+      "detail": "us per write: register local 0.10, property 0.43, closure variable 0.64, each write to a watched array 0.36 (recorded only; 3 processes, hits per run local / prop / elem / closure 200001/200000/196/100001)"
+    }
+  ],
+  "device": {
+    "device": "Sony G8441 API 28",
+    "hooks": {
+      "offRuns": 10,
+      "hookedRuns": 0,
+      "debuggedRunHooks": 2
+    },
+    "residue": {
+      "stops": 1,
+      "enabled": false,
+      "targets": 0,
+      "listenersBefore": 3,
+      "listenersAfter": 3,
+      "uiThreadPaused": false,
+      "targetCollected": true
+    },
+    "time": {
+      "rounds": 5,
+      "pairTolerance": 0.15,
+      "loopBefore": 103.930886,
+      "callsBefore": 46.514219,
+      "loopAfter": 106.028594,
+      "callsAfter": 45.819688,
+      "loopRatio": 1.020183682452202,
+      "callsRatio": 0.9850684153161854,
+      "loopBeforeRuns": [
+        116.578698,
+        104.607291,
+        103.930886,
+        103.510208,
+        98.267969
+      ],
+      "callsBeforeRuns": [
+        50.200625,
+        46.514219,
+        45.97526,
+        46.940937,
+        45.01625
+      ],
+      "loopAfterRuns": [
+        105.075989,
+        106.146302,
+        105.327031,
+        111.633854,
+        106.028594
+      ],
+      "callsAfterRuns": [
+        45.04375,
+        45.482344,
+        46.456511,
+        45.819688,
+        47.004479
+      ],
+      "baselineLoop": 100.3,
+      "baselineCalls": 45.9,
+      "baselineTolerance": 0.2,
+      "loopOff": 105.20151000000001,
+      "callsOff": 46.2158855,
+      "loopVsBaseline": 1.0488684945164508,
+      "callsVsBaseline": 1.006882037037037
+    },
+    "status": "pass",
+    "failures": []
+  },
+  "dbp": {
+    "original": {
+      "source": "git blob 66c53fc060 (libs/ jar of ac71b91fd^, fork 4a33ad867)",
+      "sha256": "cc9bdd7ad8bcc679426880825445487280468752e12c637f253221f877dab8c5"
+    },
+    "hooked": {
+      "path": "libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar",
+      "sha256": "af6eb5bbeac672ad24f85d61d0e12e98247c8cb761194d6c3ebead1e3f5886b2"
+    },
+    "processes": 8,
+    "hitProcesses": 3,
+    "warmup": 3,
+    "rounds": 8,
+    "tolerance": 0.05,
+    "cpuMask": "f0",
+    "values": {
+      "A": {
+        "m0": {
+          "local": 125.26124999999999,
+          "prop": 213.328,
+          "elem": 192.8065,
+          "closure": 395.0995,
+          "fib": 54.084250000000004
+        },
+        "m1": {
+          "local": 136.69425,
+          "prop": 223.91875,
+          "elem": 206.63150000000002,
+          "closure": 481.2875,
+          "fib": 77.33875
+        }
+      },
+      "B": {
+        "m0": {
+          "local": 127.84125,
+          "prop": 209.192,
+          "elem": 194.563,
+          "closure": 397.45025,
+          "fib": 54.942499999999995
+        },
+        "m1": {
+          "local": 139.52,
+          "prop": 223.01500000000001,
+          "elem": 207.99400000000003,
+          "closure": 486.56949999999995,
+          "fib": 78.33025
+        }
+      },
+      "A2": {
+        "m0": {
+          "local": 125.23725,
+          "prop": 211.66125,
+          "elem": 193.42875,
+          "closure": 399.23025,
+          "fib": 54.3665
+        },
+        "m1": {
+          "local": 136.6055,
+          "prop": 224.05599999999998,
+          "elem": 207.6675,
+          "closure": 486.86025,
+          "fib": 79.58775
+        }
+      }
+    },
+    "ratios": {
+      "m0": {
+        "local": 1.0205969523695477,
+        "prop": 0.9806120153003826,
+        "elem": 1.0091101700409477,
+        "closure": 1.0059497670839876,
+        "fib": 1.0158687603137695
+      },
+      "m1": {
+        "local": 1.0206720472880169,
+        "prop": 0.9959639378122646,
+        "elem": 1.006593863955883,
+        "closure": 1.0109747292418771,
+        "fib": 1.0128202227214689
+      }
+    },
+    "aa": {
+      "m0": {
+        "local": 0.9998084004430741,
+        "prop": 0.9921869140478512,
+        "elem": 1.0032273289541587,
+        "closure": 1.0104549613451803,
+        "fib": 1.0052187096982947
+      },
+      "m1": {
+        "local": 0.9993507407956077,
+        "prop": 1.0006129455438635,
+        "elem": 1.0050137563730601,
+        "closure": 1.0115788380126223,
+        "fib": 1.0290798597081023
+      }
+    },
+    "perProcess": {
+      "A": [
+        {
+          "local": 126.501,
+          "prop": 209.1385,
+          "elem": 193.65949999999998,
+          "closure": 388.1825,
+          "fib": 53.434
+        },
+        {
+          "local": 124.805,
+          "prop": 214.90550000000002,
+          "elem": 191.50799999999998,
+          "closure": 392.9145,
+          "fib": 53.817
+        },
+        {
+          "local": 124.6195,
+          "prop": 205.68099999999998,
+          "elem": 191.91500000000002,
+          "closure": 389.7145,
+          "fib": 54.3435
+        },
+        {
+          "local": 124.1675,
+          "prop": 207.7405,
+          "elem": 191.5745,
+          "closure": 397.16949999999997,
+          "fib": 54.6205
+        },
+        {
+          "local": 124.8175,
+          "prop": 213.344,
+          "elem": 191.95350000000002,
+          "closure": 398.34000000000003,
+          "fib": 53.953500000000005
+        },
+        {
+          "local": 125.705,
+          "prop": 214.3795,
+          "elem": 195.54399999999998,
+          "closure": 399.827,
+          "fib": 53.769
+        },
+        {
+          "local": 128.075,
+          "prop": 213.312,
+          "elem": 195.25,
+          "closure": 393.0295,
+          "fib": 54.215
+        },
+        {
+          "local": 130.985,
+          "prop": 220.4,
+          "elem": 199.453,
+          "closure": 406.03049999999996,
+          "fib": 55.591499999999996
+        }
+      ],
+      "B": [
+        {
+          "local": 127.76400000000001,
+          "prop": 209.031,
+          "elem": 194.27749999999997,
+          "closure": 395.4915,
+          "fib": 54.6215
+        },
+        {
+          "local": 127.4265,
+          "prop": 208.947,
+          "elem": 195.324,
+          "closure": 394.2525,
+          "fib": 54.455
+        },
+        {
+          "local": 127.83,
+          "prop": 206.493,
+          "elem": 193.95800000000003,
+          "closure": 393.1625,
+          "fib": 54.4915
+        },
+        {
+          "local": 128.4925,
+          "prop": 206.4075,
+          "elem": 194.0135,
+          "closure": 390.85699999999997,
+          "fib": 54.216499999999996
+        },
+        {
+          "local": 127.737,
+          "prop": 209.353,
+          "elem": 194.4275,
+          "closure": 399.409,
+          "fib": 55.448
+        },
+        {
+          "local": 127.85249999999999,
+          "prop": 209.873,
+          "elem": 194.6985,
+          "closure": 405.33349999999996,
+          "fib": 55.2635
+        },
+        {
+          "local": 133.67849999999999,
+          "prop": 220.142,
+          "elem": 200.1315,
+          "closure": 410.3325,
+          "fib": 57.66
+        },
+        {
+          "local": 132.9545,
+          "prop": 216.05,
+          "elem": 200.375,
+          "closure": 411.5855,
+          "fib": 57.072500000000005
+        }
+      ],
+      "A2": [
+        {
+          "local": 124.7055,
+          "prop": 205.281,
+          "elem": 191.78050000000002,
+          "closure": 388.358,
+          "fib": 54.446
+        },
+        {
+          "local": 125.186,
+          "prop": 206.594,
+          "elem": 194.9925,
+          "closure": 393.96,
+          "fib": 53.496
+        },
+        {
+          "local": 124.8305,
+          "prop": 214.5585,
+          "elem": 192.076,
+          "closure": 398.86400000000003,
+          "fib": 54.287
+        },
+        {
+          "local": 124.848,
+          "prop": 210.201,
+          "elem": 193.911,
+          "closure": 406.1155,
+          "fib": 54.823
+        },
+        {
+          "local": 125.62899999999999,
+          "prop": 213.1215,
+          "elem": 192.6235,
+          "closure": 396.64,
+          "fib": 53.86
+        },
+        {
+          "local": 125.2885,
+          "prop": 208.961,
+          "elem": 192.94650000000001,
+          "closure": 399.5965,
+          "fib": 54.2565
+        },
+        {
+          "local": 130.71300000000002,
+          "prop": 219.5685,
+          "elem": 198.692,
+          "closure": 418.48199999999997,
+          "fib": 55.295500000000004
+        },
+        {
+          "local": 130.1905,
+          "prop": 217.3675,
+          "elem": 199.293,
+          "closure": 405.928,
+          "fib": 56.1375
+        }
+      ]
+    },
+    "hits": {
+      "local": 0.10012500000000003,
+      "prop": 0.43459999999999976,
+      "elem": 0.3595149999999998,
+      "closure": 0.6416899999999999
+    },
+    "hitsPerProcess": [
+      {
+        "local": 0.10012500000000003,
+        "prop": 0.4312875,
+        "elem": 0.39129250000000015,
+        "closure": 0.6695849999999995
+      },
+      {
+        "local": 0.0922999999999999,
+        "prop": 0.43459999999999976,
+        "elem": 0.3595149999999998,
+        "closure": 0.6408149999999995
+      },
+      {
+        "local": 0.10619750000000011,
+        "prop": 0.46177999999999986,
+        "elem": 0.3568325,
+        "closure": 0.6416899999999999
+      }
+    ],
+    "hitCounts": "200001/200000/196/100001",
+    "problems": [],
+    "watchProblems": []
+  }
+}
