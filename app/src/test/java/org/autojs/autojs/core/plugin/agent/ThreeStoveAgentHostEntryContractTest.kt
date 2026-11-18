@@ -16,7 +16,9 @@ class ThreeStoveAgentHostEntryContractTest {
 
     @Test fun exportedAttachReceiverRequiresPluginPermissionAndCannotReceiveBoot() {
         val document = parse(File(main, "AndroidManifest.xml"))
-        val receivers = document.getElementsByTagName("receiver")
+        // The receiver is host-only and declared in the app flavor manifest (docs/inrt-slim/ROADMAP.md P1.3); the queries stay in main.
+        // zh-CN: 该接收器只服务宿主, 声明在 app 风味清单中 (docs/inrt-slim/ROADMAP.md P1.3); 查询仍在 main.
+        val receivers = parse(File(main.parentFile, "app/AndroidManifest.xml")).getElementsByTagName("receiver")
         val receiver = (0 until receivers.length).map { receivers.item(it) as Element }
             .single { it.android("name").endsWith(".ThreeStoveAgentAttachRequestReceiver") }
         assertEquals("true", receiver.android("exported"))

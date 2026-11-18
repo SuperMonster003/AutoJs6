@@ -8587,6 +8587,13 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
          */
         const val EXTRA_CONTENT_FILE = "contentFile"
 
+        /**
+         * Subdirectory of the cache directory holding the private copies of [EXTRA_CONTENT_FILE] (CREATE_SCRIPT URI mode). It lives
+         * here rather than with the CREATE_SCRIPT entry, which is declared in the app flavor only (inrt-slim P1.1).
+         * zh-CN: 缓存目录中存放 [EXTRA_CONTENT_FILE] 私有副本的子目录 (CREATE_SCRIPT URI 模式). 放在这里而不是 CREATE_SCRIPT 入口旁, 因为该入口只在 app 风味中声明 (inrt-slim P1.1).
+         */
+        const val CREATE_SCRIPT_CONTENT_DIRECTORY = "create-script"
+
         private const val ACTION_RUN = "editor:run"
         private const val ACTION_FORCE_STOP = "editor:force_stop"
         private const val ACTION_SAVE = "editor:save"

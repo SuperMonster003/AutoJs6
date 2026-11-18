@@ -47,16 +47,9 @@ receiver org.autojs.autojs.inrt.InrtPackageReplacedReceiver actions=android.inte
 service org.autojs.autojs.core.accessibility.AccessibilityServiceUsher actions=android.accessibilityservice.AccessibilityService if=accessibility
 service org.autojs.autojs.core.notification.NotificationListenerService actions=android.service.notification.NotificationListenerService if=notification-listener
 
-[review: research-04 D, classified in roadmap P1.3]
-receiver org.autojs.autojs.core.plugin.mail.MailTriggerReceiver actions=org.autojs.autojs6.action.MAIL_TRIGGER
-receiver org.autojs.autojs.core.plugin.alarm.AlarmTriggerReceiver actions=org.autojs.autojs6.action.ALARM_TRIGGER
-receiver org.autojs.autojs.core.plugin.speech.SpeechResidentRunReceiver actions=org.autojs.autojs6.action.SPEECH_RESIDENT_RUN
-service org.autojs.autojs.external.ScriptExecutionIntentService
+[keep: research-04 D kept after the review of roadmap P1.4 (evidence p1.4-component-review-20261118.md)]
 activity org.autojs.autojs.ui.error.CrashReportActivity
 activity org.autojs.autojs.ui.error.ErrorDialogActivity
-activity org.autojs.autojs.ui.error.HangReportActivity
-activity org.autojs.autojs.ui.error.ProcessExitHistoryActivity
-receiver org.autojs.autojs.tool.hang.HangRelaunchReceiver
 
 [library: components merged from dependencies]
 service androidx.appcompat.app.AppLocalesMetadataHolderService
@@ -78,91 +71,5 @@ service com.evernote.android.job.v21.PlatformJobService
 service org.eclipse.paho.android.service.MqttService
 provider rikka.shizuku.ShizukuProvider
 
-[review: library components that look host-only (found by P0.3, not in research-04)]
+[review: library components that look host-only (found by P0.3, not in research-04; P1.4: kept until roadmap P6.6)]
 activity com.journeyapps.barcodescanner.CaptureActivity  # zxing-android-embedded, the scanner of ui.qrcode. zh-CN: 宿主 ui.qrcode 的扫码页
-provider com.twofortyfouram.spackle.internal.DefaultProcessNameContentProvider  # Locale / Tasker plugin library (A2). zh-CN: Tasker 插件库
-
-[extra: research-04 A, entries users see in system UI]
-receiver org.autojs.autojs.external.widget.ScriptWidget actions=android.appwidget.action.APPWIDGET_UPDATE ref=A1
-activity org.autojs.autojs.external.widget.ScriptWidgetSettingsActivity ref=A1
-activity-alias org.autojs.autojs.external.tasker.PluginActivity ref=A2
-activity org.autojs.autojs.external.tasker.TaskPrefEditActivity ref=A2
-activity org.autojs.autojs.external.tasker.TaskerScriptEditActivity ref=A2
-receiver org.autojs.autojs.external.tasker.FireSettingReceiver ref=A2
-activity org.autojs.autojs.external.open.EditIntentActivity ref=A3
-activity org.autojs.autojs.external.open.RunIntentActivity ref=A3
-activity org.autojs.autojs.external.open.ImportIntentActivity ref=A3
-service org.autojs.autojs.external.tile.LayoutBoundsTile ref=A3
-service org.autojs.autojs.external.tile.LayoutHierarchyTile ref=A3
-# New after research-04 (e9fc4b923, 2026-11-15): exported VIEW for content / file zip and octet-stream, so every packaged
-# app is offered to open such files. zh-CN: research-04 之后新增: 打开 zip / octet-stream 文件时每个打包应用都出现在打开方式里.
-activity org.autojs.autojs.ui.companion.apply.CompanionPackOpenActivity ref=A5
-
-[extra: research-04 B, host-only declarations]
-activity org.autojs.autojs.ui.splash.SplashActivity ref=B-launch
-activity-alias org.autojs.autojs.launcher.AdaptiveIconAlias ref=B-launch
-activity-alias org.autojs.autojs.launcher.TransparentBackgroundIconAlias ref=B-launch
-activity org.autojs.autojs.ui.main.MainActivity ref=B-launch
-activity org.autojs.autojs.external.open.RunProjectIntentActivity ref=B-open
-activity org.autojs.autojs.external.open.ImportProjectIntentActivity ref=B-open
-activity org.autojs.autojs.external.open.CreateScriptActivity ref=B-open
-activity org.autojs.autojs.external.shortcut.ShortcutActivity ref=B-shortcut
-receiver org.autojs.autojs.external.shortcut.ShortcutPinnedReceiver ref=B-shortcut
-service org.autojs.autojs.external.foreground.PythonLongRunningForegroundService ref=B-python
-service org.autojs.autojs.core.ui.preview.UiPreviewService ref=B-plugin
-receiver org.autojs.autojs.core.plugin.agent.ThreeStoveAgentAttachRequestReceiver ref=B-plugin
-provider org.autojs.autojs.core.plugin.settings.OfficialPluginSettingsProvider ref=B-plugin
-provider org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputProvider ref=B-plugin
-activity org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputProxyActivity ref=B-plugin
-provider org.autojs.autojs.model.explorer.PrivilegedEditProvider ref=B-plugin
-provider org.autojs.autojs.model.explorer.PrivilegedViewProvider ref=B-plugin
-activity org.autojs.autojs.ui.main.scripts.DisplayManifestActivity ref=B-ui
-activity org.autojs.autojs.ui.main.scripts.DisplayMediaInfoActivity ref=B-ui
-activity org.autojs.autojs.ui.main.scripts.DisplayExifInfoActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.AboutActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.PreferencesActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.CodeEditorSettingsActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.TrashAndVersionHistorySettingsActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.ExplorerMenuCustomizationActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.DeveloperOptionsActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.codegen.CodeGenModelsActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsActivity ref=B-ui
-activity org.autojs.autojs.ui.settings.transfer.SettingsTransferActivity ref=B-ui
-activity org.autojs.autojs.ui.edit.EditActivity ref=B-ui
-activity org.autojs.autojs.ui.edit.keyboard.SymbolsSettingsActivity ref=B-ui
-activity org.autojs.autojs.ui.autojs4.AutoJs4ComparisonActivity ref=B-ui
-activity org.autojs.autojs.ui.project.BuildActivity ref=B-ui
-activity org.autojs.autojs.ui.project.ProjectConfigActivity ref=B-ui
-activity org.autojs.autojs.ui.keystore.ManageKeyStoreActivity ref=B-ui
-activity org.autojs.autojs.ui.storage.TrashActivity ref=B-ui
-activity org.autojs.autojs.ui.storage.BatchRenameHistoryActivity ref=B-ui
-activity org.autojs.autojs.ui.storage.VersionHistoryActivity ref=B-ui
-activity org.autojs.autojs.ui.storage.RevisionListActivity ref=B-ui
-activity org.autojs.autojs.ui.storage.DiffActivity ref=B-ui
-activity org.autojs.autojs.ui.log.LogActivity ref=B-ui
-activity org.autojs.autojs.ui.doc.DocumentationActivity ref=B-ui
-activity org.autojs.autojs.ui.qrcode.QrCodeScanActivity ref=B-ui
-activity org.autojs.autojs.ui.shortcut.AppsIconSelectActivity ref=B-ui
-activity org.autojs.autojs.ui.shortcut.ShortcutBackupActivity ref=B-ui
-activity org.autojs.autojs.ui.shortcut.ShortcutCreateActivity ref=B-ui
-activity org.autojs.autojs.ui.timing.TimedTaskSettingActivity ref=B-ui
-activity org.autojs.autojs.theme.app.ColorItemsActivity ref=B-ui
-activity org.autojs.autojs.theme.app.ColorLibrariesActivity ref=B-ui
-activity org.autojs.autojs.theme.app.ColorSearchHelpActivity ref=B-ui
-activity org.autojs.autojs.theme.app.ColorSelectActivity ref=B-ui
-activity org.autojs.autojs.theme.app.IntelligentLibrariesActivity ref=B-ui
-activity org.autojs.autojs.theme.app.IntelligentLibraryActivity ref=B-ui
-activity org.autojs.autojs.theme.app.IntelligentLibraryEditorActivity ref=B-ui
-activity org.autojs.autojs.theme.app.UserColorLibraryActivity ref=B-ui
-activity org.autojs.autojs.theme.app.VirtualColorLibraryActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginCenterActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginCenterSettingsActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginInstructionActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginStorageAccessActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginVariantPriorityActivity ref=B-ui
-# New after research-04 (plugin-center P17 and companion, 2026-11-15 - 18). zh-CN: research-04 之后新增 (plugin-center P17 与 companion).
-activity org.autojs.autojs.core.plugin.center.PluginAboutActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginSettingsActivity ref=B-ui
-activity org.autojs.autojs.core.plugin.center.PluginSettingsBridgeActivity ref=B-plugin
-activity org.autojs.autojs.ui.companion.apply.CompanionPackApplyActivity ref=B-ui

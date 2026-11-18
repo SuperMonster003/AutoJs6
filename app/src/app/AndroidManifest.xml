@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <permission android:name="org.autojs.permission.AGENT_RUNTIME"
         android:protectionLevel="normal" android:label="@string/agent_runtime_access_title"
         android:description="@string/agent_runtime_description" />
@@ -25,5 +26,690 @@
         <!-- zh-CN: 只在 app 风味中声明: 打包应用没有该入口 (T32). -->
         <provider android:name="org.autojs.autojs.external.companion.CompanionPackProvider"
             android:authorities="${applicationId}.companion" android:exported="true" />
+
+        <!-- Host-only entries moved from the main manifest (docs/inrt-slim/ROADMAP.md P1.1, D15): launcher, widget, Tasker, open-with, tiles, plugin settings, companion pack opening. -->
+        <!-- zh-CN: 从主清单移来的宿主专用入口 (docs/inrt-slim/ROADMAP.md P1.1, D15): 启动器, 桌面小组件, Tasker, 打开方式, 磁贴, 插件设置, 伴生包打开. -->
+
+        <activity
+            android:name="org.autojs.autojs.ui.splash.SplashActivity"
+            android:exported="true"
+            android:theme="@style/AppTheme.Splash">
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/app_shortcuts" />
+        </activity>
+
+        <activity-alias
+            android:name="org.autojs.autojs.launcher.AdaptiveIconAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="${icon}"
+            android:targetActivity="org.autojs.autojs.ui.splash.SplashActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="${intentCategory}" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/app_shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name="org.autojs.autojs.launcher.TransparentBackgroundIconAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/autojs6_material"
+            android:targetActivity="org.autojs.autojs.ui.splash.SplashActivity">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="${intentCategory}" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/app_shortcuts" />
+        </activity-alias>
+
+        <provider
+            android:name="org.autojs.autojs.core.plugin.settings.OfficialPluginSettingsProvider"
+            android:authorities="${applicationId}.plugin.settings"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN" />
+
+        <activity
+            android:name="org.autojs.autojs.external.tasker.TaskerScriptEditActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|locale" />
+
+        <!-- "Open with AutoJs6" for companion packs (P4.1, T11): zip and unknown binary files, and the suffix .aj6pack whatever the type; -->
+        <!-- the entry reads pack.json only, notes any other file and ends, and never applies anything (R1). -->
+        <!-- zh-CN: 伴生包的 "用 AutoJs6 打开" (P4.1, T11): 接 zip 与未知二进制文件, 以及任何类型的 .aj6pack 后缀; 入口只读 pack.json, 其他文件提示后结束, 从不自行应用 (R1). -->
+        <activity
+            android:name="org.autojs.autojs.ui.companion.apply.CompanionPackOpenActivity"
+            android:exported="true"
+            android:label="@string/companion_pack_apply_title"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+
+            <!-- The suffix with any type, and without a type; pathSuffix needs Android 12, the patterns match up to four dots before it. -->
+            <!-- zh-CN: 任何类型以及无类型时按后缀匹配; pathSuffix 需要 Android 12, 之前的版本由各模式匹配后缀之前至多四个点. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathSuffix=".aj6pack" />
+                <data android:pathPattern=".*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.aj6pack" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathSuffix=".aj6pack" />
+                <data android:pathPattern=".*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.aj6pack" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.aj6pack" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="org.autojs.autojs.external.widget.ScriptWidgetSettingsActivity"
+            android:exported="false">
+
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name="org.autojs.autojs.external.tasker.TaskPrefEditActivity" />
+
+        <service
+            android:name="org.autojs.autojs.external.tile.LayoutBoundsTile"
+            android:exported="true"
+            android:icon="@drawable/ic_circular_menu_bounds"
+            android:label="@string/text_inspect_layout_bounds"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="false" />
+
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name="org.autojs.autojs.external.tile.LayoutHierarchyTile"
+            android:exported="true"
+            android:icon="@drawable/ic_circular_menu_hierarchy"
+            android:label="@string/text_inspect_layout_hierarchy"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="false" />
+
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <activity-alias
+            android:name="org.autojs.autojs.external.tasker.PluginActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:targetActivity="org.autojs.autojs.external.tasker.TaskPrefEditActivity"
+            tools:ignore="ExportedActivity">
+
+            <intent-filter>
+                <action android:name="com.twofortyfouram.locale.intent.action.EDIT_SETTING" />
+            </intent-filter>
+        </activity-alias>
+
+        <receiver
+            android:name="org.autojs.autojs.external.tasker.FireSettingReceiver"
+            android:exported="true"
+            android:process=":background"
+            tools:ignore="ExportedReceiver">
+
+            <!-- this Intent filter allows the plug-in to be discovered by the host. -->
+
+            <intent-filter>
+                <action android:name="com.twofortyfouram.locale.intent.action.FIRE_SETTING" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name="org.autojs.autojs.external.open.EditIntentActivity"
+            android:exported="true"
+            android:label="@string/text_edit_script">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-javascript" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="org.autojs.autojs.external.open.RunIntentActivity"
+            android:exported="true"
+            android:label="@string/text_run_script"
+            android:taskAffinity="org.autojs.autojs.external.open.RunIntentActivity"
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-javascript" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="org.autojs.autojs.external.open.ImportIntentActivity"
+            android:exported="true"
+            android:label="@string/text_import_script"
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-javascript" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Project zips handed over by plugins (3-Block Compose folder projects): explicit intents only. -->
+        <!-- zh-CN: 插件交来的工程 zip (3-Block Compose 文件夹工程), 只接受显式 Intent. -->
+        <activity
+            android:name="org.autojs.autojs.external.open.RunProjectIntentActivity"
+            android:exported="true"
+            android:label="@string/text_run_script"
+            android:taskAffinity="org.autojs.autojs.external.open.RunIntentActivity"
+            android:theme="@style/AppTheme.Transparent" />
+
+        <activity
+            android:name="org.autojs.autojs.external.open.ImportProjectIntentActivity"
+            android:exported="true"
+            android:label="@string/text_import_script"
+            android:theme="@style/AppTheme.Transparent" />
+
+        <!-- "New script" entry for official plugins (3-Slate Studio D19, AutoJs6CreateScriptContract). -->
+        <!-- zh-CN: 官方插件的 "新建脚本" 入口 (3-Slate Studio D19, AutoJs6CreateScriptContract). -->
+        <!-- configChanges: the URI mode (P1.7) reads in the background, a recreation would drop the request. -->
+        <!-- zh-CN: configChanges: URI 模式 (P1.7) 在后台读取, 重建会丢失请求. -->
+        <activity
+            android:name="org.autojs.autojs.external.open.CreateScriptActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|locale|layoutDirection|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs.action.CREATE_SCRIPT" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name="org.autojs.autojs.external.widget.ScriptWidget"
+            android:exported="false">
+
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/script_widget_config" />
+        </receiver>
+
+        <!-- Host-only declarations moved from the main manifest (docs/inrt-slim/ROADMAP.md P1.3, P1.4, D15): host pages, plugin entries of the host, triggers and receivers packaged apps have no caller for. The classes stay in main until P4 / P6. -->
+        <!-- zh-CN: 从主清单移来的宿主专用声明 (docs/inrt-slim/ROADMAP.md P1.3, P1.4, D15): 宿主页面, 宿主面向插件的入口, 打包应用中没有调用方的触发与接收器. 类暂留 main, 随 P4 / P6 移走. -->
+
+        <activity
+            android:name="org.autojs.autojs.ui.main.MainActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|locale"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/AppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.main.scripts.DisplayManifestActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.main.scripts.DisplayMediaInfoActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.main.scripts.DisplayExifInfoActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.external.shortcut.ShortcutActivity"
+            android:exported="true"
+            android:taskAffinity="org.autojs.autojs.external.shortcut.ShortcutActivity"
+            android:theme="@android:style/Theme.NoDisplay">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputProvider"
+            android:authorities="${applicationId}.explorer_action_output"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <provider
+            android:name="org.autojs.autojs.model.explorer.PrivilegedEditProvider"
+            android:authorities="${applicationId}.privileged-editor"
+            android:exported="false"
+            android:grantUriPermissions="false" />
+
+        <provider
+            android:name="org.autojs.autojs.model.explorer.PrivilegedViewProvider"
+            android:authorities="${applicationId}.privileged-view"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.explorer.output.ExplorerActionOutputProxyActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/AppTheme.Transparent" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.edit.EditActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|locale"
+            android:launchMode="standard"
+            android:multiprocess="true"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:taskAffinity="org.autojs.autojs.edit"
+            android:theme="@style/EditorTheme" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.edit.keyboard.SymbolsSettingsActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.AboutActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.autojs4.AutoJs4ComparisonActivity"
+            android:exported="false"
+            android:label="@string/text_autojs4_comparison" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.PreferencesActivity"
+            android:exported="true"
+            android:label="@string/text_app_shortcut_settings_long_label"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.CodeEditorSettingsActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.TrashAndVersionHistorySettingsActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.ExplorerMenuCustomizationActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.codegen.CodeGenModelsActivity"
+            android:exported="false"
+            android:label="@string/text_codegen_models"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.DeveloperOptionsActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.error.ProcessExitHistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.error.HangReportActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.project.BuildActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|locale" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.qrcode.QrCodeScanActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity android:name="org.autojs.autojs.ui.project.ProjectConfigActivity" />
+
+        <activity android:name="org.autojs.autojs.ui.keystore.ManageKeyStoreActivity" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.storage.TrashActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <!-- Opened by the Batch Rename plugin as well (BatchRenamePluginActions.RENAME_HISTORY). -->
+        <!-- zh-CN: Batch Rename 插件也会打开此页面 (BatchRenamePluginActions.RENAME_HISTORY). -->
+        <activity
+            android:name="org.autojs.autojs.ui.storage.BatchRenameHistoryActivity"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@style/AppTheme.Settings">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.RENAME_HISTORY" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="org.autojs.autojs.ui.storage.VersionHistoryActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.storage.RevisionListActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.storage.DiffActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.log.LogActivity"
+            android:exported="true"
+            android:label="@string/text_app_shortcut_log_long_label"
+            android:taskAffinity="org.autojs.autojs.ui.log.LogActivity"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/AppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.doc.DocumentationActivity"
+            android:exported="true"
+            android:label="@string/text_app_shortcut_docs_long_label"
+            android:taskAffinity="org.autojs.autojs.ui.doc.DocumentationActivity"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.ColorSearchHelpActivity"
+            android:theme="@style/AppTheme.FullScreen" />
+
+        <activity android:name="org.autojs.autojs.ui.shortcut.AppsIconSelectActivity" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.shortcut.ShortcutBackupActivity"
+            android:label="@string/shortcut_backup_title"
+            android:exported="false" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.settings.transfer.SettingsTransferActivity"
+            android:label="@string/settings_transfer_title"
+            android:exported="false" />
+
+        <!-- "Apply companion pack" (docs/companion/ROADMAP.md P3.1): the overview of a pack; opened by the entry below, the setup wizards and the settings page. -->
+        <!-- zh-CN: "应用伴生包" (companion ROADMAP P3.1): 伴生包的概览; 由下方入口, 设置向导与设置页打开. -->
+        <activity
+            android:name="org.autojs.autojs.ui.companion.apply.CompanionPackApplyActivity"
+            android:exported="false"
+            android:label="@string/companion_pack_apply_title" />
+
+        <receiver
+            android:name="org.autojs.autojs.external.shortcut.ShortcutPinnedReceiver"
+            android:exported="false" />
+
+        <activity android:name="org.autojs.autojs.ui.timing.TimedTaskSettingActivity" />
+
+        <activity
+            android:name="org.autojs.autojs.ui.shortcut.ShortcutCreateActivity"
+            android:theme="@style/AppTheme.Transparent" />
+
+        <service
+            android:name="org.autojs.autojs.external.foreground.PythonLongRunningForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs a user-started Python automation project with a persistent stop action and a bounded heartbeat lease" />
+        </service>
+
+        <service android:name="org.autojs.autojs.external.ScriptExecutionIntentService" />
+
+        <!-- The mail plugin's background watches wake "mail arrived" tasks through this receiver (mail roadmap P8). -->
+        <!-- Exported behind the host's signature permission: only a package signed like the host can send it. -->
+        <!-- zh-CN: 邮件插件的后台守望经此接收器唤醒 "邮件到达" 任务 (邮件路线图 P8). 以宿主签名权限导出: 只有与宿主同签名的包能发送. -->
+        <receiver
+            android:name="org.autojs.autojs.core.plugin.mail.MailTriggerReceiver"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.MAIL_TRIGGER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The alarm plugin starts the scripts bound to an alarm through this receiver (3-Chime Alarm roadmap T11). -->
+        <!-- Exported behind the host's signature permission: only a package signed like the host can send it. -->
+        <!-- Never registered dynamically; not direct boot aware, so the plugin records "locked" when no answer arrives. -->
+        <!-- zh-CN: 闹钟插件经此接收器启动绑定到闹钟的脚本 (3-Chime Alarm 路线图 T11). 以宿主签名权限导出: 只有与宿主同签名的包能发送. -->
+        <!-- zh-CN: 不做动态注册; 不支持直接启动模式, 收不到应答时由插件记为 "locked". -->
+        <receiver
+            android:name="org.autojs.autojs.core.plugin.alarm.AlarmTriggerReceiver"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.ALARM_TRIGGER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 3-Macaw Speech runs the script of a resident wake word through this receiver (its roadmap P11.3.2, D220). -->
+        <!-- Exported behind the host's signature permission: only a package signed like the host can send it. -->
+        <!-- zh-CN: 3-Macaw Speech 经此接收器运行常驻唤醒词的脚本 (其路线图 P11.3.2, D220). 以宿主签名权限导出: 只有与宿主同签名的包能发送. -->
+        <receiver
+            android:name="org.autojs.autojs.core.plugin.speech.SpeechResidentRunReceiver"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.SPEECH_RESIDENT_RUN" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Started by the alarm of the main thread watchdog to bring the process back (feedback-680 P14.3).
+             zh-CN: 由主线程看门狗的闹钟启动, 用于重新拉起进程 (feedback-680 P14.3). -->
+        <receiver
+            android:name="org.autojs.autojs.tool.hang.HangRelaunchReceiver"
+            android:exported="false" />
+
+        <!-- ui-mode layout preview for the 3-Block Compose designer (plugin roadmap P10.2): the host inflates a
+             "ui" layout with its own inflater and embeds it (API 30+) or snapshots it for the designer canvas.
+             zh-CN: 供 3-Block Compose 设计器使用的 ui 模式布局预览 (插件路线图 P10.2): 宿主用自己的布局器 inflate "ui" 布局并嵌入 (API 30+) 或快照到设计器画布. -->
+        <service
+            android:name="org.autojs.autojs.core.ui.preview.UiPreviewService"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="org.autojs.plugin.ui.PREVIEW" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="org.autojs.autojs.core.plugin.agent.ThreeStoveAgentAttachRequestReceiver"
+            android:exported="true"
+            android:permission="org.autojs.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.THREE_STOVE_AGENT_ATTACH" />
+            </intent-filter>
+            <!-- Answers ordered attach requests (ThreeStoveAgentActions.META_ATTACH_REPLY, feedback-680 P3.2). -->
+            <meta-data
+                android:name="org.autojs.autojs6.meta.THREE_STOVE_AGENT_ATTACH_REPLY"
+                android:value="1" />
+        </receiver>
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.ColorSelectActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.ColorLibrariesActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.ColorItemsActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.UserColorLibraryActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.VirtualColorLibraryActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.IntelligentLibrariesActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.IntelligentLibraryActivity"
+            android:theme="@style/MtAppTheme.FullScreen" />
+
+        <activity
+            android:name="org.autojs.autojs.theme.app.IntelligentLibraryEditorActivity"
+            android:theme="@style/MtAppTheme.FullScreen"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginCenterActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginCenterSettingsActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginSettingsActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <!-- Exported entry of the plugin settings page for official plugins (plugin-center T58, AutoJs6PluginSettingsPageContract). -->
+        <!-- Only a package that Plugin Center lists as an installed plugin is opened; PluginSettingsActivity stays private. -->
+        <!-- zh-CN: 官方插件打开插件通用设置页的导出入口 (plugin-center T58, AutoJs6PluginSettingsPageContract). -->
+        <!-- zh-CN: 只打开插件中心列为已安装插件的包; PluginSettingsActivity 本身仍不导出. -->
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginSettingsBridgeActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|locale|layoutDirection|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.PLUGIN_SETTINGS" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginInstructionActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginAboutActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginVariantPriorityActivity"
+            android:theme="@style/AppTheme.Settings" />
+
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginStorageAccessActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="org.autojs.autojs.core.plugin.center.PluginStorageAccessActivity"
+            android:theme="@style/ScriptTheme.Transparent" />
     </application>
 </manifest>

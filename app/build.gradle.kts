@@ -693,10 +693,8 @@ dependencies /* Unclassified */ {
     compileOnly(files(rhinoJar))
     runtimeOnly(files(slimRhinoJar.map { it.archiveFile }))
 
-    // Tasker Plugin
-    implementation(project(":libs:android-spackle-9_0_0"))
-    implementation(project(":libs:android-assertion-9_0_0"))
-    implementation(project(":libs:android-plugin-client-sdk-for-locale-9_0_0"))
+    // Tasker Plugin: app flavor only, see the dependencies block after android.
+    // zh-CN: Tasker 插件: 只用于 app 风味, 见 android 块之后的 dependencies 块.
 
     // Shizuku
     implementation(libs.shizuku.api)
@@ -1250,7 +1248,16 @@ android {
         }
         getByName(flavorNameApp) {
             assets.directories.add("src/main/assets-$flavorNameApp")
-            manifest.srcFile(if (versions.sdkVersionTarget >= 37) "src/appTarget37/AndroidManifest.xml" else "src/app/AndroidManifest.xml")
+            // Host-only declarations (docs/inrt-slim/ROADMAP.md S1, P1.1): one app flavor manifest for every target SDK;
+            // ACCESS_LOCAL_NETWORK comes from the variant source sets below, the same file the inrt flavor uses.
+            // zh-CN: 宿主专用声明 (docs/inrt-slim/ROADMAP.md S1, P1.1): 不论目标 SDK 都只用一份 app 风味清单;
+            // zh-CN: ACCESS_LOCAL_NETWORK 由下方的变体源集加入, 与 inrt 风味用同一个文件.
+            manifest.srcFile("src/app/AndroidManifest.xml")
+        }
+        if (versions.sdkVersionTarget >= 37) {
+            buildTypeNames.forEach { buildType ->
+                maybeCreate(flavorNameApp + buildType.replaceFirstChar(Char::titlecase)).manifest.srcFile("src/target37/AndroidManifest.xml")
+            }
         }
         getByName(flavorNameInrt) {
             assets.directories.add("src/main/assets-$flavorNameInrt")
@@ -1357,6 +1364,13 @@ dependencies /* Flavored (after the android block, which creates the flavor conf
     // 打包应用经 Runtime Kit 的 "运行时 DEX 编译" 附加件取回 (docs/inrt-slim/ROADMAP.md D3, P2.3, P2.4).
     "appImplementation"(libs.r8)
     "inrtCompileOnly"(libs.r8)
+
+    // Tasker Plugin: only the app flavor declares the Tasker / Locale entries (external.tasker, docs/inrt-slim/ROADMAP.md P1.1),
+    // so the packaged app template no longer carries these libraries.
+    // zh-CN: Tasker 插件: 只有 app 风味声明 Tasker / Locale 入口 (external.tasker, docs/inrt-slim/ROADMAP.md P1.1), 打包应用模板不再带这些库.
+    "appImplementation"(project(":libs:android-spackle-9_0_0"))
+    "appImplementation"(project(":libs:android-assertion-9_0_0"))
+    "appImplementation"(project(":libs:android-plugin-client-sdk-for-locale-9_0_0"))
 
 }
 

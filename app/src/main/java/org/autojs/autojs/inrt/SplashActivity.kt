@@ -17,9 +17,15 @@ import kotlinx.coroutines.withContext
 import org.autojs.autojs.inrt.autojs.AutoJs
 import org.autojs.autojs.inrt.launch.GlobalProjectLauncher
 import org.autojs.autojs.project.ProjectConfig
-import org.autojs.autojs.ui.splash.SplashActivity.Companion.INIT_TIMEOUT
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ActivitySplashInrtBinding
+
+/**
+ * Delay before the first check of the launch state; the host splash screen (`ui.splash.SplashActivity`, app flavor
+ * only since inrt-slim P1.1) uses the same value.
+ * zh-CN: 首次检查启动状态前的延迟; 宿主启动页 (`ui.splash.SplashActivity`, inrt-slim P1.1 起只在 app 风味中) 用同一个值.
+ */
+private const val INIT_TIMEOUT = 1000L
 
 /**
  * Created by Stardust on Feb 2, 2018.

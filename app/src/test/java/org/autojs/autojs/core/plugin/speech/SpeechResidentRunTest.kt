@@ -47,7 +47,9 @@ class SpeechResidentRunTest {
 
     @Test
     fun `the receiver is exported behind the plugin permission for its action only`() {
-        val manifest = listOf(File("src/main/AndroidManifest.xml"), File("app/src/main/AndroidManifest.xml")).first { it.isFile }.readText()
+        // Declared in the app flavor manifest: packaged apps have no caller for it (docs/inrt-slim/ROADMAP.md P1.3, P1.4).
+        // zh-CN: 声明在 app 风味清单中: 打包应用中没有它的调用方 (docs/inrt-slim/ROADMAP.md P1.3, P1.4).
+        val manifest = listOf(File("src/app/AndroidManifest.xml"), File("app/src/app/AndroidManifest.xml")).first { it.isFile }.readText()
         val entry = Regex("""<receiver\s+android:name="org\.autojs\.autojs\.core\.plugin\.speech\.SpeechResidentRunReceiver"(.*?)</receiver>""", RegexOption.DOT_MATCHES_ALL)
             .find(manifest)?.groupValues?.get(1) ?: error("SpeechResidentRunReceiver is not in the manifest")
         assertEquals(true, entry.contains("""android:exported="true""""))

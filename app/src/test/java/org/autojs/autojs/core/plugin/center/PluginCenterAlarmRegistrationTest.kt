@@ -78,7 +78,10 @@ class PluginCenterAlarmRegistrationTest {
 
     @Test
     fun theTriggerReceiverIsExportedOnlyBehindThePluginPermission() {
-        val lines = manifestLines()
+        // Packaged apps have no caller for it, so it is declared in the app flavor manifest (docs/inrt-slim/ROADMAP.md P1.3, P1.4).
+        // zh-CN: 打包应用中没有它的调用方, 因此声明在 app 风味清单中 (docs/inrt-slim/ROADMAP.md P1.3, P1.4).
+        assertFalse("not in the main manifest", manifestLines().any { it.contains("AlarmTriggerReceiver") })
+        val lines = locate("src/app/AndroidManifest.xml").readLines().map { it.trim() }
         val name = lines.indexOf("android:name=\"org.autojs.autojs.core.plugin.alarm.AlarmTriggerReceiver\"")
         assertTrue("the receiver is declared", name > 0)
         assertEquals("<receiver", lines[name - 1])

@@ -34,7 +34,6 @@ import org.autojs.autojs.core.permission.PermissionRequestProxyActivity
 import org.autojs.autojs.core.permission.RequestPermissionCallbacks
 import org.autojs.autojs.core.plugin.typescript.TypeScriptCompilerStartupPrewarm
 import org.autojs.autojs.core.plugin.typescript.TypeScriptProjectSessionPolicy
-import org.autojs.autojs.external.open.CreateScriptRequest
 import org.autojs.autojs.model.explorer.PrivilegedEditSessions
 import org.autojs.autojs.theme.widget.ThemeColorToolbar
 import org.autojs.autojs.ui.BaseActivity
@@ -237,7 +236,7 @@ open class EditActivity :
     private fun deleteUnsavedContentFile() {
         val path = intent.getStringExtra(EditorView.EXTRA_CONTENT_FILE) ?: return
         intent = Intent(intent).apply { removeExtra(EditorView.EXTRA_CONTENT_FILE) }
-        val directory = File(cacheDir, CreateScriptRequest.CONTENT_DIRECTORY)
+        val directory = File(cacheDir, EditorView.CREATE_SCRIPT_CONTENT_DIRECTORY)
         Schedulers.io().scheduleDirect {
             val file = File(path)
             val inCache = runCatching { file.canonicalFile.parentFile == directory.canonicalFile }.getOrDefault(false)

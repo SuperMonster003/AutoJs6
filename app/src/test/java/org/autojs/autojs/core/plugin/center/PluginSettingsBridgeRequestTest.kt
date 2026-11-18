@@ -78,7 +78,9 @@ class PluginSettingsBridgeRequestTest {
     fun onlyTheBridgeIsExportedAndItIsProtected() {
         val android = "http://schemas.android.com/apk/res/android"
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        val root = factory.newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).documentElement
+        // Host pages are declared in the app flavor manifest (docs/inrt-slim/ROADMAP.md P1.3, D15).
+        // zh-CN: 宿主页面声明在 app 风味清单中 (docs/inrt-slim/ROADMAP.md P1.3, D15).
+        val root = factory.newDocumentBuilder().parse(File("src/app/AndroidManifest.xml")).documentElement
         val activities = root.getElementsByTagName("activity").let { list -> (0 until list.length).map { list.item(it) as Element } }
             .associateBy { it.getAttributeNS(android, "name") }
         val center = "org.autojs.autojs.core.plugin.center"

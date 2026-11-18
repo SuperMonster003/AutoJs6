@@ -1,5 +1,6 @@
 package org.autojs.autojs.external.open
 
+import org.autojs.autojs.ui.edit.EditorView
 import org.autojs.plugin.common.api.AutoJs6CreateScriptContract
 import java.io.File
 import java.io.IOException
@@ -29,7 +30,7 @@ object CreateScriptRequest {
     private const val MAX_SEQUENCE = 9999
 
     /** Subdirectory of the cache directory holding the copies of URI mode. zh-CN: 缓存目录中存放 URI 模式副本的子目录. */
-    const val CONTENT_DIRECTORY = "create-script"
+    const val CONTENT_DIRECTORY = EditorView.CREATE_SCRIPT_CONTENT_DIRECTORY
 
     /** Copies older than this are left over by an editor that never closed normally. zh-CN: 早于此时长的副本是未正常关闭的编辑器遗留的. */
     const val STALE_CONTENT_MILLIS = 7L * 24 * 60 * 60 * 1000
