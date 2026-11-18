@@ -150,7 +150,6 @@ class PdfEditArgumentsTest {
         invalid("'options.header' needs left, center or right") { PdfEditArguments.stamp(json("""{ "header": { "fontSize": 9 } }""")) }
         invalid("'options.items[0].type' is required") { PdfEditArguments.stamp(json("""{ "items": [ { "text": "a" } ] }""")) }
         invalid("unknown option 'options.items[0].txt'") { PdfEditArguments.stamp(json("""{ "items": [ { "type": "text", "text": "a", "txt": "b" } ] }""")) }
-        invalid("unknown option 'options.pageNumbers.start'") { PdfEditArguments.stamp(json("""{ "pageNumbers": { "start": 3 } }""")) }
         invalid("'options.items[0].image' is required for an image item") { PdfEditArguments.stamp(json("""{ "items": [ { "type": "image" } ] }""")) }
         val texts = JsonArray().apply { repeat(PdfContract.MAX_STAMP_ITEMS + 1) { add(json("""{ "type": "text", "text": "t$it" }""")) } }
         limit("makes 65 stamp items, at most 64") { PdfEditArguments.stamp(JsonObject().apply { add("items", texts) }) }
@@ -159,6 +158,43 @@ class PdfEditArgumentsTest {
         // Equal paths share one input, so 64 items of one image pass. zh-CN: 相同路径共用一个输入, 因此同一图片的 64 个条目可以通过.
         val same = JsonArray().apply { repeat(PdfContract.MAX_STAMP_ITEMS) { add(json("""{ "type": "image", "image": "same.png" }""")) } }
         assertEquals(listOf("same.png"), PdfEditArguments.stamp(JsonObject().apply { add("items", same) }).images)
+    }
+
+    @Test
+    fun pageNumbersStartBecomesThePageOffsetOfTheFirstSelectedPage() {
+        fun offset(options: String): Int? = payload(PdfEditArguments.stamp(json(options))).asJsonObject.getAsJsonArray("items")[0].asJsonObject.get("pageOffset")?.asInt
+        // Without start {page} is the physical page number, so no field is written (appendix D Q211).
+        // zh-CN: 没有 start 时 {page} 是物理页码, 不写该字段 (附录 D Q211).
+        assertNull(offset("""{ "pageNumbers": { "pages": "3-" } }"""))
+        assertNull(offset("""{ "pageNumbers": { "start": 1 } }"""))
+        assertEquals(4, offset("""{ "pageNumbers": { "start": 5 } }"""))
+        // The first page drawn on shows start: the smallest page of their own pages, else of the top-level pages.
+        // zh-CN: 绘制的第一页显示 start: 取自身 pages 的最小页, 没有时取顶层 pages.
+        assertEquals(-2, offset("""{ "pageNumbers": { "start": 1, "pages": "3-" } }"""))
+        assertEquals(-4, offset("""{ "pageNumbers": { "start": 1 }, "pages": "9,5-7" }"""))
+        assertEquals(6, offset("""{ "pageNumbers": { "start": 10, "pages": [4, 6] }, "pages": "1-" }"""))
+        assertEquals(1, PdfPageRanges.first(null))
+        assertEquals(5, PdfPageRanges.first("9,5-7"))
+        assertEquals(
+            json("""{ "items": [ { "type": "text", "text": "- {page} -", "position": "bottom-center", "pages": "3-", "fontSize": 10.0, "pageOffset": -2 } ] }"""),
+            payload(PdfEditArguments.stamp(json("""{ "pageNumbers": { "format": "- {page} -", "start": 1, "pages": "3-" } }"""))),
+        )
+        invalid("'options.pageNumbers.start' must be 1 to 1000000, got 0") { PdfEditArguments.stamp(json("""{ "pageNumbers": { "start": 0 } }""")) }
+        invalid("'options.pageNumbers.start' must be an integer, got 1.5") { PdfEditArguments.stamp(json("""{ "pageNumbers": { "start": 1.5 } }""")) }
+        invalid("'options.pageNumbers.start' 1 on page 1000002 needs a page offset of -1000001") {
+            PdfEditArguments.stamp(json("""{ "pageNumbers": { "start": 1, "pages": "1000002-" } }"""))
+        }
+        // Text items take the contract field as it is; image items refuse it. zh-CN: 文字条目直接收契约字段; 图片条目拒绝.
+        assertEquals(
+            json("""{ "items": [ { "type": "text", "text": "{page}", "pages": "3-", "pageOffset": -2 } ] }"""),
+            payload(PdfEditArguments.stamp(json("""{ "items": [ { "type": "text", "text": "{page}", "pages": "3-", "pageOffset": -2 } ] }"""))),
+        )
+        invalid("'options.items[0].pageOffset' applies to text items only") {
+            PdfEditArguments.stamp(json("""{ "items": [ { "type": "image", "image": "a.png", "pageOffset": 1 } ] }"""))
+        }
+        invalid("'options.items[0].pageOffset' must be -1000000 to 1000000, got 1000001") {
+            PdfEditArguments.stamp(json("""{ "items": [ { "type": "text", "text": "{page}", "pageOffset": 1000001 } ] }"""))
+        }
     }
 
     @Test

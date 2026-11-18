@@ -123,6 +123,8 @@ class PdfContractTest {
                 "values", "flatten", "items", "text", "image", "position", "offsetX", "offsetY", "rotation", "opacity", "fontSize",
                 "color", "bold", "italic", "tile", "gapX", "gapY", "layer", "scale", "margin", "layers", "lines", "bounds", "info",
                 "author", "subject", "keywords", "creator", "children",
+                // Version 2: the page offset of text stamps (appendix D Q211).
+                "pageOffset",
             ),
             fields.values.toSet(),
         )
@@ -343,6 +345,7 @@ class PdfContractTest {
         assertEquals(4096, PdfContract.MAX_STAMP_TEXT_LENGTH)
         assertEquals(36f, PdfContract.DEFAULT_STAMP_MARGIN)
         assertEquals(72f, PdfContract.DEFAULT_STAMP_TILE_GAP)
+        assertEquals(1_000_000, PdfContract.MAX_PAGE_OFFSET)
         assertEquals(200_000, PdfContract.MAX_TEXT_LAYER_LINES)
         assertEquals(10_000, PdfContract.MAX_OUTLINE_ITEMS)
         assertEquals(32, PdfContract.MAX_OUTLINE_DEPTH)

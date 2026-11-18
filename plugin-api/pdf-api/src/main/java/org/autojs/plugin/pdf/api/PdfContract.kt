@@ -516,6 +516,14 @@ object PdfContract {
     /** Stamp item: distance in points from the page edge for the POSITION_* names. */
     const val FIELD_MARGIN = "margin"
 
+    /**
+     * Stamp item (`text`, plugin roadmap appendix D Q211): integer added to the physical page number that
+     * [PLACEHOLDER_PAGE] shows, from -[MAX_PAGE_OFFSET] to [MAX_PAGE_OFFSET]; absent: 0. [PLACEHOLDER_TOTAL] stays the
+     * page count, and a sum below 1 is shown as it is (`0`, `-1`). A value that is not an integer in that range is
+     * `INVALID_ARGUMENT` on any item; image items carry no placeholders, so the value does nothing there.
+     */
+    const val FIELD_PAGE_OFFSET = "pageOffset"
+
     /** addTextLayer payload: array of `{ page, width, height, lines }`. */
     const val FIELD_LAYERS = "layers"
 
@@ -703,7 +711,7 @@ object PdfContract {
         POSITION_BOTTOM_RIGHT,
     )
 
-    /** Page number counted from 1. */
+    /** Page number counted from 1, plus the item's [FIELD_PAGE_OFFSET]. */
     const val PLACEHOLDER_PAGE = "{page}"
 
     /** Page count of the document. */
@@ -855,6 +863,9 @@ object PdfContract {
 
     /** Value of an absent stamp [FIELD_GAP_X] or [FIELD_GAP_Y] of a tiled stamp, in points (one inch). */
     const val DEFAULT_STAMP_TILE_GAP = 72f
+
+    /** Absolute value of a stamp [FIELD_PAGE_OFFSET] at most (appendix D Q211). */
+    const val MAX_PAGE_OFFSET = 1_000_000
 
     /** Lines of one `addTextLayer` payload, summed over its pages (roadmap D63). */
     const val MAX_TEXT_LAYER_LINES = 200_000

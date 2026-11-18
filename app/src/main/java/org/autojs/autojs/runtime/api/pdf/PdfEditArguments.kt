@@ -13,6 +13,7 @@ import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments.invalid
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
 import org.autojs.plugin.pdf.api.PdfOps
+import kotlin.math.abs
 
 /**
  * One parsed call of a write method of contract version 2 (3-Paper PDF roadmap P6.9, D59, appendix B.6): the run
@@ -168,11 +169,13 @@ object PdfEditArguments {
 
     /**
      * `stamp(path, output?, { pageNumbers, header, footer, items, fontSize, color, fontPath, margin, pages, password })`
-     * (D61): `pageNumbers` is `true` or `{ format, position, ... }` (format `{page} / {total}`, position `bottom-center`),
+     * (D61): `pageNumbers` is `true` or `{ format, position, start, ... }` (format `{page} / {total}`, position
+     * `bottom-center`; `start` makes the first page they are drawn on show that number, appendix D Q211),
      * `header` / `footer` a string (centered) or `{ left, center, right, ... }`; the top-level `fontSize` (default 10),
      * `color`, `margin` and `pages` are the defaults of those entries, `items` are complete stamp items of their own (an
      * item's `image` is a path; equal paths share one image input), and `fontPath` draws every text.
-     * zh-CN: `pageNumbers` 为 `true` 或 `{ format, position, ... }` (格式 `{page} / {total}`, 位置 `bottom-center`), `header` / `footer` 为字符串 (居中)
+     * zh-CN: `pageNumbers` 为 `true` 或 `{ format, position, start, ... }` (格式 `{page} / {total}`, 位置 `bottom-center`; `start` 使绘制页码的第一页显示该数,
+     * 附录 D Q211), `header` / `footer` 为字符串 (居中)
      * 或 `{ left, center, right, ... }`; 顶层的 `fontSize` (缺省 10), `color`, `margin` 与 `pages` 是这些条目的缺省值, `items` 是各自完整的印章条目 (条目的
      * `image` 是路径, 相同路径共用一个图片输入), `fontPath` 用于全部文字.
      */
@@ -212,14 +215,33 @@ object PdfEditArguments {
             if (!value.asBoolean) return emptyList()
             return listOf(textItem(PAGE_NUMBER_FORMAT, JsonPrimitive(PAGE_NUMBER_POSITION), JsonObject(), shared))
         }
-        if (!value.isJsonObject) throw invalid("'$label' must be true or an object { format, position, ... }, got ${brief(value)}")
+        if (!value.isJsonObject) throw invalid("'$label' must be true or an object { format, position, start, ... }, got ${brief(value)}")
         return PdfOptions.of(value, label).run {
             val format = element("format")?.let { stampText(it, "$label.format") } ?: PAGE_NUMBER_FORMAT
             val position = element("position")?.let { position(it, "$label.position") } ?: JsonPrimitive(PAGE_NUMBER_POSITION)
+            val start = int("start", 1..PdfContract.MAX_PAGE_OFFSET)
             val own = textStyle(this)
             finish()
-            listOf(textItem(format, position, own, shared))
+            val item = textItem(format, position, own, shared)
+            start?.let { pageOffset(it, item.get(PdfContract.FIELD_PAGES)?.asString, "$label.start") }?.let { item.add(PdfContract.FIELD_PAGE_OFFSET, JsonPrimitive(it)) }
+            listOf(item)
         }
+    }
+
+    /**
+     * The `pageOffset` (appendix D Q211) that makes the first page of [pages] (page 1 without a range) show [start]: later
+     * pages count on by their physical distance, pages left out of the range included; null when it is 0. `{total}`
+     * stays the page count. Without `start` no offset is written and `{page}` is the physical page number.
+     * zh-CN: 使 [pages] 的第一页 (没有范围时为第 1 页) 显示 [start] 的 `pageOffset` (附录 D Q211): 之后的页按物理距离递增, 范围外跳过的页也计数; 为 0 时返回 null.
+     * `{total}` 仍是总页数. 没有 `start` 时不写偏移, `{page}` 即物理页码.
+     */
+    internal fun pageOffset(start: Int, pages: String?, label: String): Int? {
+        val first = PdfPageRanges.first(pages)
+        val offset = start.toLong() - first
+        if (abs(offset) > PdfContract.MAX_PAGE_OFFSET) {
+            throw invalid("'$label' $start on page $first needs a page offset of $offset, beyond ${PdfContract.MAX_PAGE_OFFSET} either way")
+        }
+        return offset.toInt().takeIf { it != 0 }
     }
 
     /** `header` (top row) or `footer` (bottom row): a string is the center, an object names `left`, `center`, `right`. zh-CN: 字符串即居中, 对象写 `left`, `center`, `right`. */
@@ -275,7 +297,7 @@ object PdfEditArguments {
     private fun item(options: PdfOptions, type: String, images: StampImages, rotation: Double? = null): JsonObject = options.run {
         val item = JsonObject()
         item.add(PdfContract.FIELD_TYPE, JsonPrimitive(type))
-        val textKeys = listOf("text", "fontSize", "color", "bold", "italic")
+        val textKeys = listOf("text", "fontSize", "color", "bold", "italic", "pageOffset")
         val imageKeys = listOf("image", "width", "height", "scale")
         (if (type == PdfContract.STAMP_TEXT) imageKeys else textKeys).firstOrNull { has(it) }?.let { key ->
             throw invalid("'$label.$key' applies to ${if (type == PdfContract.STAMP_TEXT) "image" else "text"} items only")
@@ -286,6 +308,7 @@ object PdfEditArguments {
             string("color")?.let { item.add(PdfContract.FIELD_COLOR, JsonPrimitive(color(it, "$label.color"))) }
             bool("bold")?.let { item.add(PdfContract.FIELD_BOLD, JsonPrimitive(it)) }
             bool("italic")?.let { item.add(PdfContract.FIELD_ITALIC, JsonPrimitive(it)) }
+            int("pageOffset", -PdfContract.MAX_PAGE_OFFSET..PdfContract.MAX_PAGE_OFFSET)?.let { item.add(PdfContract.FIELD_PAGE_OFFSET, JsonPrimitive(it)) }
         } else {
             val path = element("image")?.let { PdfScriptArguments.path(it, "$label.image") } ?: throw invalid("'$label.image' is required for an image item")
             item.add(PdfContract.FIELD_IMAGE, JsonPrimitive(images.indexOf(path)))

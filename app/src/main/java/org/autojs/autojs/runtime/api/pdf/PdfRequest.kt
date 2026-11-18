@@ -168,6 +168,12 @@ object PdfPageRanges {
         return pages.toList()
     }
 
+    /**
+     * The first page [range] selects (its smallest start), without knowing the page count; null selects from page 1.
+     * zh-CN: [range] 选中的第一页 (各项起点的最小值), 不需要知道总页数; null 从第 1 页起.
+     */
+    fun first(range: String?): Int = range?.let { normalize(it, "pages").split(',').minOf { item -> item.substringBefore('-').toInt() } } ?: 1
+
     /** Joins consecutive single pages into ranges: `1,2,3,5` -> `1-3,5`. zh-CN: 把连续的单页合并成范围: `1,2,3,5` -> `1-3,5`. */
     fun compact(range: String): String {
         val items = range.split(',')

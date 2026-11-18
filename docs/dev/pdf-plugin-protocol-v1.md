@@ -534,16 +534,27 @@ corner, x to the right and y downwards.
 | `fontSize` | Number | fit | points; absent: the size that makes the text as wide as half the displayed page width |
 | `color` | String | `#000000` | `#RRGGBB` or `#AARRGGBB` |
 | `bold`, `italic` | Boolean | false | text style |
-| `tile` | Boolean | false | repeat the rotated box over the whole page in a grid, one copy at the position |
+| `tile` | Boolean | false | repeat the rotated box over the whole page in a grid, one copy at the position; at most 4096 copies of one item on one page, more is `LIMIT_EXCEEDED` |
 | `gapX`, `gapY` | Number | `DEFAULT_STAMP_TILE_GAP` (72) | points between tiles |
 | `layer` | String | `over` | `over` the page content or `under` it (`LAYERS`; under is hidden by opaque content such as a scanned page) |
 | `width`, `height` | Number | - | image size in points; one of them keeps the aspect ratio |
 | `scale` | Number | - | image only: factor on its size at 72 dpi (one pixel per point), when neither `width` nor `height` is given |
 | `margin` | Number | `DEFAULT_STAMP_MARGIN` (36) | points from the page edges for the named positions |
+| `pageOffset` | Int | 0 | text only: added to the physical page number that `{page}` shows, from -`MAX_PAGE_OFFSET` to `MAX_PAGE_OFFSET` (1,000,000); `{total}` stays the page count, and a sum below 1 is shown as it is (`0`, `-1`). Not an integer in that range: `INVALID_ARGUMENT`, on image items too (where it does nothing) |
 
 Text lines align to the column of the position (left, center, right; `[x, y]` aligns left). An image without `width`,
 `height` or `scale` keeps its size at 72 dpi, scaled down (never up) to fit the displayed page. The text of every text
 item is drawn with the font input when `hasFont`, else with the system fonts and their fallback chain (D60).
+
+Tiling is bounded per item and page: a `tile` item whose grid needs more than 4096 copies on one page (a small font
+with `gapX` and `gapY` near 0) is `LIMIT_EXCEEDED` with the field path `payload.items[i]` (plugin roadmap appendix D
+Q200; the plugin's `StampGeometry.MAX_TILES`, not a contract constant). At the default gaps a 10-point text on A4 makes
+about 100 copies.
+
+`pageOffset` lets a script number pages from another start (plugin roadmap appendix D Q211): the host maps
+`pdf.stamp({ pageNumbers: { start } })` to `start` minus the first page the item is drawn on, so the first selected
+page shows `start`; `{ "type": "text", "text": "{page}", "pages": "3-", "pageOffset": -2 }` shows 1 on page 3, 2 on
+page 4 and so on.
 
 ### Version 2 ceilings
 
@@ -555,6 +566,7 @@ item is drawn with the font input when `hasFont`, else with the system fonts and
 | `MAX_STAMP_ITEMS` / `MAX_STAMP_IMAGES` | 64 / 16 | both |
 | `MAX_STAMP_TEXT_LENGTH` | 4096 characters | plugin |
 | `DEFAULT_STAMP_MARGIN` / `DEFAULT_STAMP_TILE_GAP` | 36 / 72 points | plugin |
+| `MAX_PAGE_OFFSET` | 1,000,000 (stamp `pageOffset` from -1,000,000 to 1,000,000) | both |
 | `MAX_TEXT_LAYER_LINES` | 200,000 lines | plugin |
 | `MAX_OUTLINE_ITEMS` / `MAX_OUTLINE_DEPTH` | 10,000 / 32 | plugin |
 | `MAX_INFO_VALUE_LENGTH` | 32,767 characters | plugin |
@@ -576,6 +588,9 @@ item is drawn with the font input when `hasFont`, else with the system fonts and
   value sets (`FORM_FIELD_TYPES`, `FILLABLE_FORM_FIELD_TYPES`, `XFA_KINDS`, `STAMP_TYPES`, `LAYERS`, `POSITIONS`,
   `PLACEHOLDERS`), `COMPRESS_PRESETS`, `DEFAULT_OBJECT_STREAMS`, `PAYLOAD_INPUT_INDEX`, `PdfOps.V1`, `V2`,
   `RUN_OPS_V1`, `RUN_OPS_V2`, `PAYLOAD_OPS`, `versionOf`, `isAvailable` and `availableIn`.
+- Added after P6.1, before the plugin published version 2 (plugin roadmap appendix D Q211 = A, 2026-11-19): the stamp
+  item field `pageOffset` and `MAX_PAGE_OFFSET`, so the script option `pageNumbers.start` (and the start number of the
+  toolbox page numbers) can be expressed; `pdf-api` stays 1.1.0 and the contract version stays 2.
 - The draft's "at most 500 form fields per answer" is `MAX_FORM_FIELD_ITEMS`; the other initial ceilings were kept as
   drafted. Stamp items and images beyond their ceilings are `LIMIT_EXCEEDED`, as every count ceiling of version 1,
   `addTextLayer` and `setOutline` (plugin roadmap appendix D Q185 records that P6.3 drafted `INVALID_ARGUMENT`).
