@@ -893,6 +893,8 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         ),
         invalidateHost = { invalidate() },
         onPaletteChanged = { background, foreground ->
+            // The debug panel is light or dark like the editor (P8.5, E4, T288). zh-CN: 调试面板的亮暗跟随编辑器 (P8.5, E4, T288).
+            debugPanel.setDark(org.autojs.autojs.util.ColorUtils.isLuminanceDark(background))
             mEditorUiPaletteChangedListener?.invoke(
                 EditorChromePalette.Colors(background, foreground),
             )
@@ -7492,6 +7494,9 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     }
 
     private fun enterDebugging() {
+        themeFontService.currentEditorChromeColors()?.let {
+            debugPanel.setDark(org.autojs.autojs.util.ColorUtils.isLuminanceDark(it.background))
+        }
         activity.supportFragmentManager.beginTransaction()
             .replace(R.id.toolbar_menu, DebugToolbarFragment())
             .commit()

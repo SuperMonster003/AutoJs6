@@ -100,15 +100,24 @@ class EditorDebugPanelController(
     private val startedSource: String? get() = debugger.startedSource
 
     init {
+        bindViews()
+        // The panel builds its views again when the editor turns light or dark (T288). zh-CN: 编辑器在亮暗之间切换时面板重建视图 (T288).
+        panel.onRebuilt = {
+            bindViews()
+            renderSummary()
+        }
+        panel.openLevel = store.panelLevel
+        panel.onLevelSettled = { if (it != DebugPanelLevel.SUMMARY) store.panelLevel = it }
+        panel.onTabSelected = { tab -> if (tab == EditorDebugPanel.Tab.CALL_STACK) loadThreads() }
+    }
+
+    private fun bindViews() {
         panel.variablesView.adapter = variablesAdapter
         panel.watchesView.adapter = watchesAdapter
         panel.threadsView.adapter = threadsAdapter
         panel.breakpointsView.adapter = breakpointsAdapter
         panel.addWatchButton.setOnClickListener { askWatch(null) }
         panel.executeButton.setOnClickListener { host.openExecuteDialog() }
-        panel.openLevel = store.panelLevel
-        panel.onLevelSettled = { if (it != DebugPanelLevel.SUMMARY) store.panelLevel = it }
-        panel.onTabSelected = { tab -> if (tab == EditorDebugPanel.Tab.CALL_STACK) loadThreads() }
     }
 
     /** Debugging started: the panel shows at the last open height. zh-CN: 调试已开始: 面板以上次展开的高度显示. */
@@ -126,6 +135,7 @@ class EditorDebugPanelController(
     /** Debugging ended: the panel hides. zh-CN: 调试已结束: 面板隐藏. */
     fun stop() {
         store.removeListener(this)
+        panel.onRebuilt = null
         panel.hidePanel()
     }
 
@@ -227,7 +237,7 @@ class EditorDebugPanelController(
                 color = R.color.editor_debug_state_paused
             }
         }
-        panel.stateIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, color))
+        panel.stateIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(panel.uiContext, color))
     }
 
     private fun text(id: Int, args: Array<out Any>): String = context.getString(id, *args)
@@ -368,10 +378,10 @@ class EditorDebugPanelController(
                 .title(node.name)
                 .content(value)
                 .neutralText(R.string.text_copy_value)
-                .neutralColorRes(R.color.dialog_button_hint)
+                .neutralColor(EditorDebugDialogColors.button())
                 .onNeutral { _, _ -> copyValue(node) }
                 .positiveText(R.string.dialog_button_dismiss)
-                .positiveColorRes(R.color.dialog_button_default)
+                .positiveColor(EditorDebugDialogColors.button())
                 .build()
         }
     }
@@ -436,9 +446,9 @@ class EditorDebugPanelController(
                     setValue(tree, node, input.toString())
                 }
                 .negativeText(R.string.dialog_button_cancel)
-                .negativeColorRes(R.color.dialog_button_default)
+                .negativeColor(EditorDebugDialogColors.button())
                 .positiveText(R.string.dialog_button_confirm)
-                .positiveColorRes(R.color.dialog_button_attraction)
+                .positiveColor(EditorDebugDialogColors.button())
                 .build()
         }
     }
@@ -477,9 +487,9 @@ class EditorDebugPanelController(
                     if (old == null) addWatch(expression) else replaceWatch(old, expression)
                 }
                 .negativeText(R.string.dialog_button_cancel)
-                .negativeColorRes(R.color.dialog_button_default)
+                .negativeColor(EditorDebugDialogColors.button())
                 .positiveText(R.string.dialog_button_confirm)
-                .positiveColorRes(R.color.dialog_button_attraction)
+                .positiveColor(EditorDebugDialogColors.button())
                 .build()
         }
     }
@@ -760,7 +770,7 @@ class EditorDebugPanelController(
                 .title(context.getString(R.string.text_editor_data_breakpoint_unwatchable, description))
                 .content(EditorDataBreakpointTexts.unwatchable(target.problem))
                 .positiveText(R.string.dialog_button_dismiss)
-                .positiveColorRes(R.color.dialog_button_default)
+                .positiveColor(EditorDebugDialogColors.button())
                 .build()
         }
     }

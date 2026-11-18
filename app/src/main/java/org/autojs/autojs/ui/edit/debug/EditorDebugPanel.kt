@@ -3,11 +3,13 @@ package org.autojs.autojs.ui.edit.debug
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
+import android.view.ContextThemeWrapper
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -35,21 +37,48 @@ class EditorDebugPanel @JvmOverloads constructor(context: Context, attrs: Attrib
 
     enum class Tab { VARIABLES, WATCH, CALL_STACK, BREAKPOINTS }
 
-    val header: View
-    val title: TextView
-    val subtitle: TextView
-    val stateIcon: ImageView
-    val executeButton: ImageView
-    private val toggleButton: ImageView
-    val tabs: TabLayout
-    val variablesView: RecyclerView
-    val watchPage: View
-    val addWatchButton: View
-    val watchesView: RecyclerView
-    val threadsView: RecyclerView
-    val breakpointsView: RecyclerView
-    private val emptyView: TextView
-    private val divider: Int
+    // The views are built again when the editor turns light or dark (P8.5, E4, T288). zh-CN: 编辑器在亮暗之间切换时重建视图 (P8.5, E4, T288).
+    lateinit var header: View
+        private set
+    lateinit var title: TextView
+        private set
+    lateinit var subtitle: TextView
+        private set
+    lateinit var stateIcon: ImageView
+        private set
+    lateinit var executeButton: ImageView
+        private set
+    private lateinit var toggleButton: ImageView
+    lateinit var tabs: TabLayout
+        private set
+    lateinit var variablesView: RecyclerView
+        private set
+    lateinit var watchPage: View
+        private set
+    lateinit var addWatchButton: View
+        private set
+    lateinit var watchesView: RecyclerView
+        private set
+    lateinit var threadsView: RecyclerView
+        private set
+    lateinit var breakpointsView: RecyclerView
+        private set
+    private lateinit var emptyView: TextView
+    private val divider: Int = resources.displayMetrics.density.toInt().coerceAtLeast(1)
+
+    /**
+     * The context the content of the panel is built with: light or dark like the editor, not like the app (P8.5, E4, T288).
+     * Colors of the panel come from it.
+     * zh-CN: 构建面板内容所用的上下文: 亮暗跟随编辑器而不是应用 (P8.5, E4, T288). 面板的颜色从它取得.
+     */
+    var uiContext: Context = context
+        private set
+
+    // Null until the editor tells its look. zh-CN: 编辑器告知其外观之前为 null.
+    private var dark: Boolean? = null
+
+    /** Told after the views were built again: the caller sets its adapters and listeners again. zh-CN: 视图重建之后告知: 调用方重新设置适配器与监听器. */
+    var onRebuilt: (() -> Unit)? = null
 
     /** The current height level. zh-CN: 当前的高度档位. */
     var level: DebugPanelLevel = DebugPanelLevel.SUMMARY
@@ -81,9 +110,38 @@ class EditorDebugPanel @JvmOverloads constructor(context: Context, attrs: Attrib
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(ContextCompat.getColor(context, R.color.editor_debug_panel_background))
         isClickable = true
-        LayoutInflater.from(context).inflate(R.layout.view_editor_debug_panel, this, true)
+        build()
+        selectTab(Tab.VARIABLES, fromUser = false)
+        updateToggle()
+    }
+
+    /**
+     * The editor is [dark] or light now: the panel takes the same look, whatever the theme of the app (P8.5, E4, T288).
+     * zh-CN: 编辑器现在是暗色 ([dark]) 或亮色: 面板采用同样的外观, 与应用的主题无关 (P8.5, E4, T288).
+     */
+    fun setDark(dark: Boolean) {
+        if (this.dark == dark) return
+        this.dark = dark
+        uiContext = themed(dark)
+        removeAllViews()
+        build()
+        selectTab(currentTab, fromUser = false)
+        updateToggle()
+        if (visibility == VISIBLE) applyLevel(level, animate = false)
+        onRebuilt?.invoke()
+    }
+
+    private fun themed(dark: Boolean): Context {
+        val configuration = Configuration(context.resources.configuration)
+        val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        return ContextThemeWrapper(context, R.style.EditorTheme).apply { applyOverrideConfiguration(configuration) }
+    }
+
+    private fun build() {
+        setBackgroundColor(ContextCompat.getColor(uiContext, R.color.editor_debug_panel_background))
+        LayoutInflater.from(uiContext).inflate(R.layout.view_editor_debug_panel, this, true)
         header = findViewById(R.id.debug_panel_header)
         title = findViewById(R.id.debug_panel_title)
         subtitle = findViewById(R.id.debug_panel_subtitle)
@@ -98,9 +156,8 @@ class EditorDebugPanel @JvmOverloads constructor(context: Context, attrs: Attrib
         threadsView = findViewById(R.id.debug_panel_threads)
         breakpointsView = findViewById(R.id.debug_panel_breakpoints)
         emptyView = findViewById(R.id.debug_panel_empty)
-        divider = resources.displayMetrics.density.toInt().coerceAtLeast(1)
         listOf(variablesView, watchesView, threadsView, breakpointsView).forEach {
-            it.layoutManager = LinearLayoutManager(context)
+            it.layoutManager = LinearLayoutManager(uiContext)
             it.itemAnimator = null
         }
         listOf(
@@ -109,6 +166,7 @@ class EditorDebugPanel @JvmOverloads constructor(context: Context, attrs: Attrib
             R.string.text_editor_debug_panel_tab_call_stack,
             R.string.text_editor_debug_panel_tab_breakpoints,
         ).forEach { tabs.addTab(tabs.newTab().setText(it)) }
+        tabs.getTabAt(currentTab.ordinal)?.select()
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) = selectTab(Tab.entries[tab.position], fromUser = true)
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -119,8 +177,6 @@ class EditorDebugPanel @JvmOverloads constructor(context: Context, attrs: Attrib
         header.setOnClickListener { toggle() }
         toggleButton.setOnClickListener { toggle() }
         setUpDrag()
-        selectTab(Tab.VARIABLES, fromUser = false)
-        updateToggle()
     }
 
     /** Shows the panel at [initial] (the summary row by default). zh-CN: 以 [initial] 档 (默认摘要行) 显示面板. */

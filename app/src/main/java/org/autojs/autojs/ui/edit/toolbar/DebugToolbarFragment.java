@@ -20,6 +20,7 @@ import org.autojs.autojs.ui.edit.debug.CodeEvaluateDialogBuilder;
 import org.autojs.autojs.ui.edit.debug.CodeEvaluator;
 import org.autojs.autojs.ui.edit.debug.EditorBreakpointSpec;
 import org.autojs.autojs.ui.edit.debug.EditorBreakpointStore;
+import org.autojs.autojs.ui.edit.debug.EditorDebugDialogColors;
 import org.autojs.autojs.ui.edit.debug.EditorDebugPanelController;
 import org.autojs.autojs.ui.edit.debug.EditorDebugger;
 import org.autojs.autojs.ui.edit.editor.engine.EditorBreakpoint;
@@ -341,6 +342,8 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
         new CodeEvaluateDialogBuilder(mEditorView.getContext())
                 .codeEvaluator(this)
                 .title(R.string.text_execute_code)
+                .positiveColor(EditorDebugDialogColors.button())
+                .negativeColor(EditorDebugDialogColors.button())
                 .show();
     }
 

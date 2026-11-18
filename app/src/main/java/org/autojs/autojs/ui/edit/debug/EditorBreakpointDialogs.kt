@@ -60,7 +60,7 @@ object EditorBreakpointDialogs {
                     actions.getOrNull(position)?.second?.invoke()
                 }
                 .negativeText(R.string.dialog_button_cancel)
-                .negativeColorRes(R.color.dialog_button_default)
+                .negativeColor(EditorDebugDialogColors.button())
                 .build()
         }
     }
@@ -126,9 +126,9 @@ object EditorBreakpointDialogs {
             .customView(view, true)
             .autoDismiss(false)
             .positiveText(R.string.dialog_button_confirm)
-            .positiveColorRes(R.color.dialog_button_attraction)
+            .positiveColor(EditorDebugDialogColors.button())
             .negativeText(R.string.dialog_button_cancel)
-            .negativeColorRes(R.color.dialog_button_default)
+            .negativeColor(EditorDebugDialogColors.button())
             .onNegative { dialog, _ -> dialog.dismiss() }
             .onPositive { dialog, _ ->
                 val isLog = logpointKind.isChecked
@@ -230,9 +230,9 @@ object EditorBreakpointDialogs {
             .customView(view, true)
             .autoDismiss(false)
             .positiveText(R.string.dialog_button_confirm)
-            .positiveColorRes(R.color.dialog_button_attraction)
+            .positiveColor(EditorDebugDialogColors.button())
             .negativeText(R.string.dialog_button_cancel)
-            .negativeColorRes(R.color.dialog_button_default)
+            .negativeColor(EditorDebugDialogColors.button())
             .onNegative { dialog, _ -> dialog.dismiss() }
             .onPositive { dialog, _ ->
                 val hit = hitCondition.text?.toString()?.trim().orEmpty()
