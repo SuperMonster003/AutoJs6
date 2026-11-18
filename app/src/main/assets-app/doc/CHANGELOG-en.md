@@ -6,7 +6,7 @@
 
 # v6.8.1
 
-###### 2026/11/17
+###### 2026/11/18
 
 * `Feature` "Plugin Required" dialog, for listing the missing plugins when a script fails because plugins are missing (such as calling the color-finding methods of the images module without the OpenCV plugin installed); tapping "Install" opens the plugin installation wizard with these plugins preselected; when there is no foreground interface (such as when a script runs in the background), a notification is sent instead and a message with an "Install" link is printed in the log
 * `Feature` The plugin lists of the Plugin Center and the home Plugins tab support filtering by category: the chip row above the list shows "All" and each category that has plugins, with the number of plugins in it, and works together with search, filter and sort (categories match the plugin installation wizard, where AutoJs4 Runtime moves from "Others" to "Script runtimes" and Bundled Libraries and Java Libraries to the new "Script libraries"; every visit starts from "All"; the "Third-party plugin library" and "Other plugin variants" pages have no chip row)
@@ -81,6 +81,7 @@
 * `Fix` Issue where a plugin's enabled state was not saved when AutoJs6 was ended by the system right after the plugin switch was turned on in Plugin Center
 * `Fix` Issue where Plugin Center permanently switched off an enabled plugin when its signature could not be read for a moment (for example during a reinstall)
 * `Fix` Issue where after Plugin Center briefly failed to connect to a plugin (for example when the system ended a plugin process started in the background), script calls to that plugin kept reporting that it was not enabled in Plugin Center until Plugin Center was opened again (script calls now reconnect to the plugin first and enable it again once it answers; if it still cannot be connected, the error says Plugin Center has switched it off for the time being and how to fix it)
+* `Fix` Issue where Plugin Center offered plugin updates that need a higher version of AutoJs6, leaving the plugin impossible to enable after the update (such updates are no longer offered until AutoJs6 meets the requirement, and "Update all" and the prefetch of update packages leave them out; installing such a plugin first states the required version and asks for confirmation, and the plugin install wizard does not let it be ticked)
 * `Fix` Issue where modules such as pinyin and opencc reported a missing plugin when the plugin was installed and enabled but could not be connected (the error now says that no available enabled plugin was found and includes the connection error)
 * `Fix` Plugin install wizard recorded a plugin as cancelled although it had been installed when "Stop installing" was tapped just as its installation was finishing
 * `Fix` When another app was registered to install APKs (such as an app freezer or MT Manager), every APK installed through the system installer from the plugin install wizard, Plugin Center, the file manager and other places first showed an app chooser (APKs now go straight to the installer of the system)
