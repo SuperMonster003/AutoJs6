@@ -456,6 +456,14 @@ object PdfScriptArguments {
 
         fun positive(key: String): Double? = element(key)?.let { positiveOf(it, "$label.$key") }
 
+        /** A finite number within [min]..[max]. zh-CN: [min]..[max] 内的有限数. */
+        fun number(key: String, min: Double = -Double.MAX_VALUE, max: Double = Double.MAX_VALUE): Double? = element(key)?.let { value ->
+            number(value, "$label.$key", min, max).also { if (it.isInfinite()) throw invalid("'$label.$key' must be a finite number") }
+        }
+
+        /** Whether the options object holds [key] (null and `undefined` count as absent); does not mark it read. zh-CN: 选项对象是否含 [key] (null 与 `undefined` 视为缺失); 不标记为已读. */
+        fun has(key: String): Boolean = obj?.get(key)?.isJsonNull == false
+
         fun choice(key: String, choices: Set<String>): String? = string(key)?.also { value ->
             if (value !in choices) throw invalid("'$label.$key' must be one of ${choices.joinToString()}, got \"${value.take(40)}\"")
         }
@@ -525,27 +533,27 @@ object PdfScriptArguments {
         return number
     }
 
-    private fun number(value: JsonElement, label: String, min: Double, max: Double): Double {
+    internal fun number(value: JsonElement, label: String, min: Double, max: Double): Double {
         val number = value.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.takeIf { it.isNumber }?.asDouble
             ?: throw invalid("'$label' must be a number, got ${brief(value)}")
         if (number.isNaN() || number < min || number > max) throw invalid("'$label' must be $min to $max, got ${value.asJsonPrimitive.asString}")
         return number
     }
 
-    private fun positiveOf(value: JsonElement, label: String): Double {
+    internal fun positiveOf(value: JsonElement, label: String): Double {
         val number = value.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.takeIf { it.isNumber }?.asDouble
             ?: throw invalid("'$label' must be a number, got ${brief(value)}")
         if (number.isNaN() || number.isInfinite() || number <= 0.0) throw invalid("'$label' must be a positive number, got ${value.asJsonPrimitive.asString}")
         return number
     }
 
-    private fun string(value: JsonElement?, label: String): String {
+    internal fun string(value: JsonElement?, label: String): String {
         if (value == null || value.isJsonNull) throw invalid("'$label' is required")
         if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) throw invalid("'$label' must be a string, got ${brief(value)}")
         return value.asString
     }
 
-    private fun passwordOf(value: JsonElement, label: String): String {
+    internal fun passwordOf(value: JsonElement, label: String): String {
         val password = string(value, label)
         if (password.length > PdfContract.MAX_PASSWORD_LENGTH) throw invalid("'$label' must have at most ${PdfContract.MAX_PASSWORD_LENGTH} characters")
         return password

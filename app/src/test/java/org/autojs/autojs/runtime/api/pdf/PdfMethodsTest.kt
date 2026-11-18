@@ -113,6 +113,15 @@ class PdfMethodsTest {
             "fromHtml" to """["<p>hi</p>"]""",
             "encrypt" to """["a.pdf", null, { "userPassword": "u" }]""",
             "decrypt" to """["a.pdf"]""",
+            // Contract version 2 (P6.9). zh-CN: 契约版本 2 (P6.9).
+            "forms" to """["a.pdf"]""",
+            "fillForm" to """["a.pdf", { "a": "b" }]""",
+            "watermark" to """["a.pdf", { "text": "W" }]""",
+            "stamp" to """["a.pdf", { "pageNumbers": true }]""",
+            "addTextLayer" to """["a.pdf", []]""",
+            "compress" to """["a.pdf"]""",
+            "setInfo" to """["a.pdf", { "title": "t" }]""",
+            "setOutline" to """["a.pdf", null]""",
         )
         calls.forEach { (name, json) -> assertNotNull(name, methods.module(name, args(json))) }
         // The engines own render, open, view and isAvailable. zh-CN: render, open, view 与 isAvailable 归各引擎.

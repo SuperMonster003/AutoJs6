@@ -33,6 +33,11 @@ class PdfDocumentHandle internal constructor(
     private val client: PdfDocumentClient,
     /** The file the document was opened from. zh-CN: 打开文档所用的文件. */
     val file: File,
+    /**
+     * The password the document was opened with: the write methods of version 2 run on [file] again and open it with it
+     * (D70). Never shown to the script. zh-CN: 打开文档所用的密码: 版本 2 的写出方法对 [file] 重新执行, 以它打开 (D70). 不向脚本展示.
+     */
+    internal val password: String? = null,
 ) : Closeable {
 
     private val closed = AtomicBoolean(false)
@@ -62,6 +67,22 @@ class PdfDocumentHandle internal constructor(
     }
 
     suspend fun outline(): List<Map<String, Any?>> = io { PdfScriptValues.outline(PdfAnswer.of(client.outline())) }
+
+    /**
+     * The form fields (contract version 2, D62), read over the pages of `getFormFields`; a version-1 plugin ends with
+     * `UNSUPPORTED` and the upgrade hint before the request is sent (D58).
+     * zh-CN: 表单字段 (契约版本 2, D62), 逐页读取 `getFormFields`; 版本 1 的插件在请求发出之前以 `UNSUPPORTED` 加升级提示结束 (D58).
+     */
+    suspend fun forms(): List<Map<String, Any?>> = io {
+        PdfScriptValues.collectFormFields { offset ->
+            PdfAnswer.of(
+                client.formFields {
+                    putInt(PdfContract.KEY_OFFSET, offset)
+                    putInt(PdfContract.KEY_LIMIT, PdfContract.MAX_FORM_FIELD_ITEMS)
+                },
+            )
+        }
+    }
 
     /** Hits of [search] up to its `limit`, reading the plugin's pages. zh-CN: [search] 的命中, 至多 `limit` 条, 逐页读取插件结果. */
     suspend fun search(search: PdfScriptArguments.Search): List<Map<String, Any?>> = io {

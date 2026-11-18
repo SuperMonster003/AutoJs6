@@ -30,6 +30,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.util.Date
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.cancellation.CancellationException
@@ -37,6 +38,36 @@ import kotlin.coroutines.cancellation.CancellationException
 /** Receives the progress objects of one call (any thread). zh-CN: 接收一次调用的进度对象 (任意线程). */
 fun interface PdfProgressSink {
     fun onProgress(progress: Map<String, Any?>)
+}
+
+/**
+ * Runs the `run` operations of [PdfService] against the plugin (descriptors, part file, the version gate of
+ * `PdfPluginHost.startRun`); the JVM tests put a fake plugin in its place, which sees the files in protocol order, the
+ * request keys and the payload file while the call lasts (3-Paper PDF roadmap P6.9).
+ * zh-CN: 让插件执行 [PdfService] 的 `run` 操作 (描述符, 分段文件, `PdfPluginHost.startRun` 的版本门); JVM 测试以假插件替换它, 假插件在调用期间看到按协议顺序
+ * 排列的文件, 请求键与 payload 文件 (3-Paper PDF 路线图 P6.9).
+ */
+interface PdfRunner {
+
+    /** `IPdfPlugin.run` of [op] with [inputs] into [output]; answers the completion bundle. zh-CN: 以 [inputs] 把 [op] 写入 [output]; 返回完成包. */
+    suspend fun run(op: String, inputs: List<File>, output: File, request: PdfRequest, progress: PdfProgressSink?): PdfAnswer
+
+    /**
+     * A payload operation (`PdfOps.PAYLOAD_OPS`, D59): [source], the [payload] file, then for `stamp` the [images] and
+     * the [font]; the order, `imageCount` and `hasFont` are those of `PdfPluginHost.startPayloadRun`.
+     * zh-CN: payload 操作 (`PdfOps.PAYLOAD_OPS`, D59): [source], [payload] 文件, `stamp` 另有 [images] 与 [font]; 顺序, `imageCount` 与 `hasFont` 同
+     * `PdfPluginHost.startPayloadRun`.
+     */
+    suspend fun runPayload(
+        op: String,
+        source: File,
+        payload: File,
+        images: List<File>,
+        font: File?,
+        output: File,
+        request: PdfRequest,
+        progress: PdfProgressSink?,
+    ): PdfAnswer
 }
 
 /**
@@ -59,6 +90,8 @@ class PdfService(
     private val now: () -> Date = ::Date,
     /** The OCR engine `pdf.text` prefers when `ocrOptions` names none (Rhino: the engine of `ocr.mode`). zh-CN: `ocrOptions` 未指定时 `pdf.text` 优先的 OCR 引擎 (Rhino: `ocr.mode` 对应的引擎). */
     private val defaultOcrEngine: () -> String? = { null },
+    /** Runs the `run` operations; null for the plugin ([PluginRunner]). zh-CN: 执行 `run` 操作; null 表示插件 ([PluginRunner]). */
+    runner: PdfRunner? = null,
 ) : Closeable {
 
     val appContext: Context = context.applicationContext
@@ -66,6 +99,11 @@ class PdfService(
     val binders = PdfBinders()
 
     private val closed = AtomicBoolean(false)
+
+    private val runner: PdfRunner = runner ?: PluginRunner()
+
+    /** Temporary inputs in the cache (texts, HTML, payloads) not yet deleted; [close] deletes them too. zh-CN: 缓存中尚未删除的临时输入; [close] 也会删除. */
+    private val temporaries: MutableSet<File> = ConcurrentHashMap.newKeySet()
 
     val isClosed: Boolean get() = closed.get()
 
@@ -82,7 +120,11 @@ class PdfService(
         false
     }
 
-    /** Opens [path] in the plugin and registers the document (at most 8 per script, D10). zh-CN: 在插件中打开 [path] 并登记该文档 (每脚本至多 8 个, D10). */
+    /**
+     * Opens [path] in the plugin and registers the document (at most 8 per script, D10); the handle keeps [password] for
+     * the write methods of version 2, which run on the file again (D70).
+     * zh-CN: 在插件中打开 [path] 并登记该文档 (每脚本至多 8 个, D10); 句柄记住 [password], 供版本 2 的写出方法对文件重新执行时使用 (D70).
+     */
     suspend fun openDocument(path: String, password: String?): PdfDocumentHandle = guard {
         ensureOpen()
         val file = file(path)
@@ -94,7 +136,7 @@ class PdfService(
                     password?.let { putString(PdfContract.KEY_PASSWORD, it) }
                 }
             }
-            slot.attach(PdfDocumentHandle(this, client, file))
+            slot.attach(PdfDocumentHandle(this, client, file, password))
         } catch (t: Throwable) {
             slot.close()
             throw t
@@ -118,23 +160,30 @@ class PdfService(
      */
     suspend fun run(op: String, inputs: List<File>, output: File, request: PdfRequest, progress: PdfProgressSink?): Map<String, Any?> = guard {
         ensureOpen()
-        val target = PdfOutputFile(output)
-        val sources = ArrayList<ParcelFileDescriptor>()
-        try {
-            inputs.forEach { sources += openInput(it) }
-            val answer = target.open().use { sink ->
-                awaitOperation(progress) { listener ->
-                    PdfPluginHost.startRun(appContext, op, sources.toTypedArray(), sink, listener) { request.writeTo(this) }
-                }
+        PdfScriptValues.result(output.path, runner.run(op, inputs, output, request, progress))
+    }
+
+    /**
+     * Runs the version-2 write operation [edit] on [source] into [output] (3-Paper PDF roadmap P6.9, D59): [password]
+     * opens the source (the `password` option, or the one a `PdfDocument` was opened with, D70), `stamp` gets
+     * `displayName` (the source's file name, for `{name}`), and the payload goes to the plugin as a temporary file of the
+     * cache, deleted when the call ends (also when it fails or is cancelled, and at script exit). A version-1 plugin ends
+     * the call with `UNSUPPORTED` and the upgrade hint before it receives anything (D58).
+     * zh-CN: 把版本 2 的写出操作 [edit] 作用于 [source] 并写入 [output] (3-Paper PDF 路线图 P6.9, D59): [password] 用于打开源文件 (`password` 选项, 或
+     * `PdfDocument` 打开时的密码, D70), `stamp` 另带 `displayName` (源文件名, 供 `{name}`), payload 以缓存中的临时文件交给插件, 调用结束时删除 (失败,
+     * 取消与脚本退出时同样删除). 版本 1 的插件在收到任何内容之前以 `UNSUPPORTED` 加升级提示结束调用 (D58).
+     */
+    suspend fun edit(edit: PdfEdit, source: File, password: String?, output: File, progress: PdfProgressSink?): Map<String, Any?> = guard {
+        ensureOpen()
+        val request = PdfRequest().putIfNotNull(PdfContract.KEY_PASSWORD, password).plus(edit.request)
+        if (edit.op == PdfOps.STAMP) request.put(PdfContract.KEY_DISPLAY_NAME, source.name)
+        val answer = when (val payload = edit.payload) {
+            null -> runner.run(edit.op, listOf(source), output, request, progress)
+            else -> withTemporary("payload", ".json", payload) { file ->
+                runner.runPayload(edit.op, source, file, edit.images.map(::file), edit.fontPath?.let(::file), output, request, progress)
             }
-            target.commit()
-            PdfScriptValues.result(output.path, answer)
-        } catch (t: Throwable) {
-            target.abort()
-            throw t
-        } finally {
-            sources.forEach { runCatching { it.close() } }
         }
+        PdfScriptValues.edited(edit.op, output.path, answer)
     }
 
     /**
@@ -147,14 +196,7 @@ class PdfService(
         if (bytes.size > PdfContract.MAX_TEXT_INPUT_BYTES) {
             throw PdfErrorMapper.failure(PdfErrorCodes.LIMIT_EXCEEDED, "fromText takes at most ${PdfContract.MAX_TEXT_INPUT_BYTES} bytes of UTF-8 text, got ${bytes.size}")
         }
-        val input = withContext(Dispatchers.IO) {
-            File(appContext.cacheDir, INPUT_DIRECTORY).apply { mkdirs() }.let { File(it, "text-${UUID.randomUUID()}.txt") }.apply { writeBytes(bytes) }
-        }
-        try {
-            return run(PdfOps.FROM_TEXT, listOfNotNull(input, fontPath?.let(::file)), output, request, progress)
-        } finally {
-            input.delete()
-        }
+        return withTemporary("text", ".txt", bytes) { input -> run(PdfOps.FROM_TEXT, listOfNotNull(input, fontPath?.let(::file)), output, request, progress) }
     }
 
     /**
@@ -167,15 +209,32 @@ class PdfService(
         if (bytes.size > PdfContract.MAX_TEXT_INPUT_BYTES) {
             throw PdfErrorMapper.failure(PdfErrorCodes.LIMIT_EXCEEDED, "fromHtml takes at most ${PdfContract.MAX_TEXT_INPUT_BYTES} bytes of HTML, got ${bytes.size}")
         }
-        val input = withContext(Dispatchers.IO) {
-            File(appContext.cacheDir, INPUT_DIRECTORY).apply { mkdirs() }.let { File(it, "page-${UUID.randomUUID()}.html") }.apply { writeBytes(bytes) }
-        }
+        return withTemporary("page", ".html", bytes) { input -> run(PdfOps.FROM_HTML, listOf(input), output, request, progress) }
+    }
+
+    /**
+     * Writes [bytes] to a new file of the cache's [INPUT_DIRECTORY], runs [block] with it and deletes it again, whether
+     * [block] returns, fails or is cancelled; [close] deletes a file still listed (the script stopped while it ran).
+     * zh-CN: 把 [bytes] 写入缓存 [INPUT_DIRECTORY] 中的新文件, 以它运行 [block] 后删除, 无论 [block] 返回, 失败还是被取消; [close] 删除仍在登记中的文件
+     * (脚本在运行期间停止).
+     */
+    internal suspend fun <T> withTemporary(prefix: String, suffix: String, bytes: ByteArray, block: suspend (File) -> T): T {
+        val file = File(File(appContext.cacheDir, INPUT_DIRECTORY), "$prefix-${UUID.randomUUID()}$suffix")
+        temporaries += file
         try {
-            return run(PdfOps.FROM_HTML, listOf(input), output, request, progress)
+            withContext(Dispatchers.IO) {
+                file.parentFile?.mkdirs()
+                file.writeBytes(bytes)
+            }
+            return block(file)
         } finally {
-            input.delete()
+            file.delete()
+            temporaries -= file
         }
     }
+
+    /** Temporary inputs not yet deleted (tests). zh-CN: 尚未删除的临时输入 (测试用). */
+    internal val pendingTemporaries: Set<File> get() = temporaries.toSet()
 
     /**
      * Opens the viewer for [path] (D21); events reach [sink] until the session ends. The session replaces the script's
@@ -297,11 +356,71 @@ class PdfService(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         binders.close()
+        temporaries.toList().forEach { file ->
+            runCatching { file.delete() }
+            temporaries -= file
+        }
+    }
+
+    /**
+     * The plugin side of [PdfRunner]: input descriptors, the output through a part file (deleted on failure), the
+     * operation awaited with [awaitOperation]; `PdfPluginHost.startRun` / `startPayloadRun` check the negotiated version.
+     * zh-CN: [PdfRunner] 的插件侧实现: 输入描述符, 经分段文件写出的输出 (失败时删除), 用 [awaitOperation] 等待操作; `PdfPluginHost.startRun` /
+     * `startPayloadRun` 检查协商版本.
+     */
+    private inner class PluginRunner : PdfRunner {
+
+        override suspend fun run(op: String, inputs: List<File>, output: File, request: PdfRequest, progress: PdfProgressSink?): PdfAnswer =
+            write(inputs, output) { sources, sink ->
+                awaitOperation(progress) { listener ->
+                    PdfPluginHost.startRun(appContext, op, sources.toTypedArray(), sink, listener) { request.writeTo(this) }
+                }
+            }
+
+        override suspend fun runPayload(
+            op: String,
+            source: File,
+            payload: File,
+            images: List<File>,
+            font: File?,
+            output: File,
+            request: PdfRequest,
+            progress: PdfProgressSink?,
+        ): PdfAnswer = write(listOf(source, payload) + images + listOfNotNull(font), output) { sources, sink ->
+            awaitOperation(progress) { listener ->
+                PdfPluginHost.startPayloadRun(
+                    context = appContext,
+                    op = op,
+                    source = sources[0],
+                    payload = sources[1],
+                    output = sink,
+                    listener = listener,
+                    images = sources.subList(2, 2 + images.size),
+                    font = if (font != null) sources.last() else null,
+                ) { request.writeTo(this) }
+            }
+        }
+
+        private suspend fun write(inputs: List<File>, output: File, start: suspend (List<ParcelFileDescriptor>, ParcelFileDescriptor) -> PdfAnswer): PdfAnswer {
+            val target = PdfOutputFile(output)
+            val sources = ArrayList<ParcelFileDescriptor>()
+            try {
+                inputs.forEach { sources += openInput(it) }
+                val answer = target.open().use { sink -> start(sources, sink) }
+                target.commit()
+                return answer
+            } catch (t: Throwable) {
+                target.abort()
+                throw t
+            } finally {
+                sources.forEach { runCatching { it.close() } }
+            }
+        }
     }
 
     companion object {
 
-        /** Cache folder of the `fromText` / `fromHtml` inputs. zh-CN: `fromText` / `fromHtml` 输入的缓存文件夹. */
+        /** Cache folder of the temporary inputs (`fromText`, `fromHtml`, the payloads of version 2). zh-CN: 临时输入的缓存文件夹 (`fromText`, `fromHtml`, 版本 2 的 payload). */
         const val INPUT_DIRECTORY = "pdf-input"
 
         val AVAILABILITY_CODES = setOf(PdfErrorCodes.PLUGIN_UNAVAILABLE, PdfErrorCodes.PLUGIN_DISABLED, PdfErrorCodes.PLUGIN_INCOMPATIBLE)

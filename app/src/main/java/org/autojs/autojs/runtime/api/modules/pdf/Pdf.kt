@@ -17,7 +17,8 @@ import java.util.concurrent.ConcurrentHashMap
  * The global `pdf` object (3-Paper PDF roadmap P1.3, appendix B.1): the convenience layer (`info`, `text`, `outline`,
  * `search`, `render`, `renderToFile`, `images`, `extractImages`, `merge`, `split`, `extract`, `delete`, `reorder`,
  * `rotate`, `fromImages`, `fromText`, `fromHtml`, `encrypt`, `decrypt`; each opens the document, answers and closes it),
- * `open(path, options?)` -> `PdfDocument`, `view(path, options?)` -> `PdfViewSession`, `isAvailable()`, every one with
+ * the methods of contract version 2 (appendix B.6, P6.9: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`,
+ * `compress`, `setInfo`, `setOutline`; they need 3-Paper PDF 1.1.0), `open(path, options?)` -> `PdfDocument`, `view(path, options?)` -> `PdfViewSession`, `isAvailable()`, every one with
  * its `xxxAsync` form (D4), and the `PdfError` constructor. Paths follow the script's working-directory rules
  * (`files.path`); default outputs go to `Documents/3-Paper PDF` and the result carries the real path. Arguments of the
  * table methods are parsed by [PdfMethods] (shared with the Node / Bun bridge); `render`, `open`, `view` and
@@ -27,7 +28,8 @@ import java.util.concurrent.ConcurrentHashMap
  * none (P1.4).
  * zh-CN: 全局 `pdf` 对象 (3-Paper PDF 路线图 P1.3, 附录 B.1): 便捷层 (`info`, `text`, `outline`, `search`, `render`, `renderToFile`, `images`,
  * `extractImages`, `merge`, `split`, `extract`, `delete`, `reorder`, `rotate`, `fromImages`, `fromText`, `fromHtml`, `encrypt`, `decrypt`; 各自打开文档,
- * 应答后关闭), `open(path, options?)` -> `PdfDocument`, `view(path, options?)` -> `PdfViewSession`, `isAvailable()`, 每个都带 `xxxAsync` 形态 (D4),
+ * 应答后关闭), 契约版本 2 的方法 (附录 B.6, P6.9: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`, `compress`, `setInfo`, `setOutline`; 需要
+ * 3-Paper PDF 1.1.0), `open(path, options?)` -> `PdfDocument`, `view(path, options?)` -> `PdfViewSession`, `isAvailable()`, 每个都带 `xxxAsync` 形态 (D4),
  * 以及 `PdfError` 构造器. 路径遵循脚本工作目录规则 (`files.path`); 默认输出写到 `Documents/3-Paper PDF`, 结果带实际路径. 表内方法的参数由 [PdfMethods] 解析
  * (与 Node / Bun 桥接共用); `render`, `open`, `view` 与 `isAvailable` 在这里构建. 每脚本的 [PdfService] 在首次使用时创建, 并登记到运行时资源作用域
  * ([Stage.PDF]): 脚本退出时静默结束查看会话, 取消操作 (删除其未完成的输出) 并关闭文档. 带 `ocr` 的 `text` 在 `ocrOptions` 未指定引擎时优先使用
@@ -257,6 +259,88 @@ class Pdf(private val scriptRuntime: ScriptRuntime) : ArgumentGuards() {
     @RhinoRuntimeFunctionInterface
     fun decryptAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
         ensureArgumentsLengthInRange(args, 1..3) { a -> async("decrypt", a) }
+    }
+
+    // Appendix B.6 (contract version 2, 3-Paper PDF 1.1.0, P6.9), in table order. zh-CN: 附录 B.6 (契约版本 2, 3-Paper PDF 1.1.0, P6.9), 按表序.
+
+    @RhinoRuntimeFunctionInterface
+    fun forms(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 1..2) { a -> sync("forms", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun formsAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 1..2) { a -> async("forms", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun fillForm(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> sync("fillForm", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun fillFormAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> async("fillForm", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun watermark(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 2..3) { a -> sync("watermark", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun watermarkAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 2..3) { a -> async("watermark", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun stamp(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 2..3) { a -> sync("stamp", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun stampAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 2..3) { a -> async("stamp", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun addTextLayer(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> sync("addTextLayer", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun addTextLayerAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> async("addTextLayer", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun compress(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 1..3) { a -> sync("compress", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun compressAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 1..3) { a -> async("compress", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun setInfo(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> sync("setInfo", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun setInfoAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> async("setInfo", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun setOutline(runtime: ScriptRuntime, args: Array<out Any?>): Any? = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> sync("setOutline", a) }
+    }
+
+    @RhinoRuntimeFunctionInterface
+    fun setOutlineAsync(runtime: ScriptRuntime, args: Array<out Any?>): Any = guarded {
+        ensureArgumentsLengthInRange(args, 2..4) { a -> async("setOutline", a) }
     }
 
     @RhinoRuntimeFunctionInterface

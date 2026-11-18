@@ -50,9 +50,12 @@ class RuntimePdfBridgeTest {
     fun theOperationsAreTheRhinoMethods() {
         assertEquals("pdf", NodeBridgeModules.PDF)
         // Every Rhino method has its operation; `PdfViewSession.on` stays in the JS runtime, fed by the view events.
+        // The methods of contract version 2 (3-Paper PDF P6.9) reach the bridge with roadmap P6.10, which drops this exclusion.
         // zh-CN: 每个 Rhino 方法都有对应操作; `PdfViewSession.on` 留在 JS 运行时, 由查看器事件驱动.
+        // 契约版本 2 的方法 (3-Paper PDF P6.9) 随路线图 P6.10 进入桥接, 届时去掉这项排除.
+        val pendingBridge = PdfScriptCapabilities.VERSION_2_METHODS.flatMap { listOf("${PdfScriptCapabilities.MODULE}.$it", "${PdfScriptCapabilities.DOCUMENT}.$it") }
         assertEquals(
-            PdfScriptCapabilities.ALL_METHODS.toSet() - "${PdfScriptCapabilities.VIEW_SESSION}.on",
+            PdfScriptCapabilities.ALL_METHODS.toSet() - "${PdfScriptCapabilities.VIEW_SESSION}.on" - pendingBridge.toSet(),
             RuntimePdfBridge.OPERATIONS.map(RuntimePdfBridge::scriptMethodOf).toSet(),
         )
         assertEquals(RuntimePdfBridge.OPERATIONS.size, RuntimePdfBridge.OPERATIONS.toSet().size)

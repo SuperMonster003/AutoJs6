@@ -12,6 +12,7 @@ import org.autojs.autojs.core.plugin.pdf.PdfProgress
 import org.autojs.autojs.core.plugin.pdf.PdfViewerState
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
+import org.autojs.plugin.pdf.api.PdfOps
 
 /**
  * Read access to one plugin answer (3-Paper PDF roadmap P1.3): a `Bundle` on the device, a map in the JVM tests. Number
@@ -120,6 +121,10 @@ object PdfScriptValues {
             put("encrypted", answer.boolean(PdfContract.KEY_ENCRYPTED))
             put("permissions", PERMISSION_NAMES.associateWithTo(linkedMapOf<String, Any?>()) { it in granted })
             put("sizeBytes", answer.long(PdfContract.KEY_SIZE_BYTES)?.let(::number))
+            // Contract version 2 (3-Paper PDF 1.1.0, D62): absent with 1.0.0; `xfa` only for a document with XFA.
+            // zh-CN: 契约版本 2 (3-Paper PDF 1.1.0, D62): 1.0.0 不带; `xfa` 只在文档带 XFA 时出现.
+            if (answer.has(PdfContract.KEY_FORM_FIELD_COUNT)) put("formFieldCount", answer.int(PdfContract.KEY_FORM_FIELD_COUNT))
+            answer.string(PdfContract.KEY_XFA)?.let { put("xfa", it) }
         }
     }
 
@@ -204,6 +209,92 @@ object PdfScriptValues {
         "warnings" to answer.strings(PdfContract.KEY_WARNINGS).orEmpty(),
     )
 
+    /**
+     * `PdfResult` of a version-2 write operation (appendix B.6): `fillForm` adds `filled`, `addTextLayer` adds
+     * `layerPages`, `skippedPages` and `lines`, `compress` adds `sourceBytes`, `images: { total, recompressed, skipped }`
+     * and `objectStreams` (D57: `sizeBytes` may exceed `sourceBytes`); the other operations answer the plain `PdfResult`.
+     * zh-CN: 版本 2 写出操作的 `PdfResult` (附录 B.6): `fillForm` 加 `filled`, `addTextLayer` 加 `layerPages`, `skippedPages` 与 `lines`, `compress` 加
+     * `sourceBytes`, `images: { total, recompressed, skipped }` 与 `objectStreams` (D57: `sizeBytes` 可能大于 `sourceBytes`); 其他操作为普通 `PdfResult`.
+     */
+    fun edited(op: String, path: String, answer: PdfAnswer): Map<String, Any?> = LinkedHashMap(result(path, answer)).apply {
+        when (op) {
+            PdfOps.FILL_FORM -> put("filled", answer.int(PdfContract.KEY_FILLED))
+            PdfOps.ADD_TEXT_LAYER -> {
+                put("layerPages", answer.int(PdfContract.KEY_LAYER_PAGES))
+                put("skippedPages", answer.int(PdfContract.KEY_SKIPPED_PAGES))
+                put("lines", answer.int(PdfContract.KEY_LINES))
+            }
+            PdfOps.COMPRESS -> {
+                put("sourceBytes", answer.long(PdfContract.KEY_SOURCE_BYTES)?.let(::number))
+                put(
+                    "images",
+                    linkedMapOf<String, Any?>(
+                        "total" to answer.int(PdfContract.KEY_IMAGES_TOTAL),
+                        "recompressed" to answer.int(PdfContract.KEY_IMAGES_RECOMPRESSED),
+                        "skipped" to answer.int(PdfContract.KEY_IMAGES_SKIPPED),
+                    ),
+                )
+                put("objectStreams", answer.boolean(PdfContract.KEY_OBJECT_STREAMS))
+            }
+        }
+    }
+
+    /**
+     * `PdfFormField` entries of a `getFormFields` answer (D62): `{ name, type, value, defaultValue, label, readOnly,
+     * required, page, rect, widgets }` for every field, plus `options` (radio, combo, list), `multiline`, `password` and
+     * `maxLength` (text), `multiSelect` (list) and `signed` (signature). `page` and `rect` are null for a field without a
+     * widget on a page; `label` and `maxLength` are null when the field has none; rectangles are `[left, top, right,
+     * bottom]` in points on the displayed page, like search hits.
+     * zh-CN: `getFormFields` 应答的 `PdfFormField` 条目 (D62): 每个字段都有 `{ name, type, value, defaultValue, label, readOnly, required, page, rect,
+     * widgets }`, 另有 `options` (radio, combo, list), `multiline`, `password` 与 `maxLength` (text), `multiSelect` (list), `signed` (signature). 字段在页面上
+     * 没有控件时 `page` 与 `rect` 为 null; 没有替代名称或最大长度时 `label` 与 `maxLength` 为 null; 矩形为显示页面上以点为单位的 `[left, top, right, bottom]`,
+     * 与搜索命中相同.
+     */
+    fun formFields(answer: PdfAnswer): List<Map<String, Any?>> = items(answer).mapNotNull { item ->
+        val entry = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+        val type = entry.stringOf(PdfContract.FIELD_TYPE)
+        val page = entry.intOf(PdfContract.FIELD_PAGE).takeIf { it > 0 }
+        linkedMapOf<String, Any?>().apply {
+            put("name", entry.stringOf(PdfContract.FIELD_NAME).orEmpty())
+            put("type", type)
+            put("value", plain(entry.get(PdfContract.FIELD_VALUE)))
+            put("defaultValue", plain(entry.get(PdfContract.FIELD_DEFAULT_VALUE)))
+            if (type in OPTION_FIELD_TYPES) put("options", optionsOf(entry.get(PdfContract.FIELD_OPTIONS)))
+            put("label", entry.stringOf(PdfContract.FIELD_LABEL))
+            put("readOnly", entry.booleanOf(PdfContract.FIELD_READ_ONLY))
+            put("required", entry.booleanOf(PdfContract.FIELD_REQUIRED))
+            if (type == PdfContract.FORM_FIELD_TEXT) {
+                put("multiline", entry.booleanOf(PdfContract.FIELD_MULTILINE))
+                put("password", entry.booleanOf(PdfContract.FIELD_PASSWORD))
+                put("maxLength", entry.intOf(PdfContract.FIELD_MAX_LENGTH).takeIf { it > 0 })
+            }
+            if (type == PdfContract.FORM_FIELD_LIST) put("multiSelect", entry.booleanOf(PdfContract.FIELD_MULTI_SELECT))
+            if (type == PdfContract.FORM_FIELD_SIGNATURE) put("signed", entry.booleanOf(PdfContract.FIELD_SIGNED))
+            put("page", page)
+            put("rect", if (page == null) null else rectOf(entry.get(PdfContract.FIELD_RECT)))
+            put("widgets", widgetsOf(entry.get(PdfContract.FIELD_WIDGETS)))
+        }
+    }
+
+    /**
+     * Every form field over the pages of `getFormFields` ([fetch] answers the page at an offset), read to the end; an
+     * answer that does not move forward is `INTERNAL`.
+     * zh-CN: 逐页读完 `getFormFields` 的全部表单字段 ([fetch] 返回某个偏移处的一页); 不向前推进的应答为 `INTERNAL`.
+     */
+    fun collectFormFields(fetch: (offset: Int) -> PdfAnswer): List<Map<String, Any?>> {
+        val fields = ArrayList<Map<String, Any?>>()
+        var offset = 0
+        while (true) {
+            val answer = fetch(offset)
+            val found = formFields(answer)
+            fields += found
+            if (!answer.boolean(PdfContract.KEY_HAS_MORE) || found.isEmpty()) return fields
+            val next = answer.int(PdfContract.KEY_NEXT_OFFSET, -1)
+            if (next <= offset) throw PdfErrorMapper.failure(PdfErrorCodes.INTERNAL, "getFormFields did not move forward (offset $next)")
+            offset = next
+        }
+    }
+
     /** `renderToFile`: `{ path, width, height, format, sizeBytes }`. zh-CN: `renderToFile` 的结果. */
     fun rendered(path: String, answer: PdfAnswer): Map<String, Any?> = linkedMapOf(
         "path" to path,
@@ -255,6 +346,40 @@ object PdfScriptValues {
 
     /** A Long that stays an `Int` when it fits, else a `Double` (script numbers). zh-CN: 能放进 `Int` 时保持 `Int`, 否则为 `Double` (脚本数值). */
     fun number(value: Long): Number = if (value in Int.MIN_VALUE..Int.MAX_VALUE) value.toInt() else value.toDouble()
+
+    /** Field types whose entries carry `options` (D62). zh-CN: 条目带 `options` 的字段类型 (D62). */
+    private val OPTION_FIELD_TYPES = setOf(PdfContract.FORM_FIELD_RADIO, PdfContract.FORM_FIELD_COMBO, PdfContract.FORM_FIELD_LIST)
+
+    /** A JSON value as a script value (strings, booleans, numbers, lists, maps, null). zh-CN: JSON 值转为脚本值. */
+    fun plain(value: JsonElement?): Any? = when {
+        value == null || value.isJsonNull -> null
+        value.isJsonArray -> value.asJsonArray.map(::plain)
+        value.isJsonObject -> value.asJsonObject.entrySet().associateTo(linkedMapOf<String, Any?>()) { (key, element) -> key to plain(element) }
+        value.asJsonPrimitive.isBoolean -> value.asBoolean
+        value.asJsonPrimitive.isNumber -> value.asDouble.let { if (it == Math.rint(it) && it >= Int.MIN_VALUE && it <= Int.MAX_VALUE) it.toInt() else it }
+        else -> value.asString
+    }
+
+    private fun optionsOf(value: JsonElement?): List<Map<String, Any?>> =
+        value?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { option ->
+            option.takeIf { it.isJsonObject }?.asJsonObject?.let { choice ->
+                val text = choice.stringOf(PdfContract.FIELD_VALUE).orEmpty()
+                linkedMapOf<String, Any?>("value" to text, "label" to (choice.stringOf(PdfContract.FIELD_LABEL) ?: text))
+            }
+        }.orEmpty()
+
+    private fun widgetsOf(value: JsonElement?): List<Map<String, Any?>> =
+        value?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { widget ->
+            widget.takeIf { it.isJsonObject }?.asJsonObject?.let { at ->
+                linkedMapOf<String, Any?>("page" to at.intOf(PdfContract.FIELD_PAGE), "rect" to rectOf(at.get(PdfContract.FIELD_RECT)))
+            }
+        }.orEmpty()
+
+    private fun rectOf(value: JsonElement?): List<Double>? =
+        value?.takeIf { it.isJsonArray }?.asJsonArray?.takeIf { it.size() == 4 }?.map { it.asDouble }
+
+    private fun com.google.gson.JsonObject.booleanOf(key: String): Boolean =
+        get(key)?.takeIf { it is JsonPrimitive && it.isBoolean }?.asBoolean ?: false
 
     private fun com.google.gson.JsonObject.intOf(key: String): Int =
         get(key)?.takeIf { it is JsonPrimitive && it.isNumber }?.asInt ?: 0

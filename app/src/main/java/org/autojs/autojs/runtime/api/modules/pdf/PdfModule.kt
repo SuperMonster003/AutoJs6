@@ -145,6 +145,54 @@ class PdfModule(private val runtime: ScriptRuntime) {
     fun decryptAsync(vararg args: Any?): Any? = impl.decryptAsync(runtime, args)
 
     @ScriptFunction(arity = [1, 2])
+    fun forms(vararg args: Any?): Any? = impl.forms(runtime, args)
+
+    @ScriptFunction(arity = [1, 2])
+    fun formsAsync(vararg args: Any?): Any? = impl.formsAsync(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun fillForm(vararg args: Any?): Any? = impl.fillForm(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun fillFormAsync(vararg args: Any?): Any? = impl.fillFormAsync(runtime, args)
+
+    @ScriptFunction(arity = [2, 3])
+    fun watermark(vararg args: Any?): Any? = impl.watermark(runtime, args)
+
+    @ScriptFunction(arity = [2, 3])
+    fun watermarkAsync(vararg args: Any?): Any? = impl.watermarkAsync(runtime, args)
+
+    @ScriptFunction(arity = [2, 3])
+    fun stamp(vararg args: Any?): Any? = impl.stamp(runtime, args)
+
+    @ScriptFunction(arity = [2, 3])
+    fun stampAsync(vararg args: Any?): Any? = impl.stampAsync(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun addTextLayer(vararg args: Any?): Any? = impl.addTextLayer(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun addTextLayerAsync(vararg args: Any?): Any? = impl.addTextLayerAsync(runtime, args)
+
+    @ScriptFunction(arity = [1, 3])
+    fun compress(vararg args: Any?): Any? = impl.compress(runtime, args)
+
+    @ScriptFunction(arity = [1, 3])
+    fun compressAsync(vararg args: Any?): Any? = impl.compressAsync(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun setInfo(vararg args: Any?): Any? = impl.setInfo(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun setInfoAsync(vararg args: Any?): Any? = impl.setInfoAsync(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun setOutline(vararg args: Any?): Any? = impl.setOutline(runtime, args)
+
+    @ScriptFunction(arity = [2, 4])
+    fun setOutlineAsync(vararg args: Any?): Any? = impl.setOutlineAsync(runtime, args)
+
+    @ScriptFunction(arity = [1, 2])
     fun open(vararg args: Any?): Any? = impl.open(runtime, args)
 
     @ScriptFunction(arity = [1, 2])

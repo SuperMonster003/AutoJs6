@@ -81,6 +81,25 @@ class PdfScriptCapabilitiesTest {
     }
 
     @Test
+    fun theMethodsOfContractVersion2ReadFormsAndWriteTheRest() {
+        // 3-Paper PDF roadmap P6.9: forms only reads; the seven write methods need files.write (Q20), on pdf and PdfDocument.
+        // zh-CN: 3-Paper PDF 路线图 P6.9: forms 只读; 七个写出方法需要 files.write (Q20), pdf 与 PdfDocument 相同.
+        assertEquals(listOf("forms", "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline"), PdfScriptCapabilities.VERSION_2_METHODS)
+        listOf("pdf.forms", "pdf.formsAsync", "PdfDocument.forms", "PdfDocument.formsAsync").forEach {
+            assertEquals(it, listOf(files), PdfScriptCapabilities.requiredFor(it))
+        }
+        (PdfScriptCapabilities.VERSION_2_METHODS - "forms").forEach { name ->
+            listOf("pdf.$name", "pdf.${name}Async", "PdfDocument.$name", "PdfDocument.${name}Async").forEach {
+                assertEquals(it, listOf(files, write), PdfScriptCapabilities.requiredFor(it))
+            }
+        }
+        PdfScriptCapabilities.VERSION_2_METHODS.forEach { name ->
+            assertTrue(name, "pdf.$name" in PdfScriptCapabilities.ALL_METHODS)
+            assertTrue(name, "PdfDocument.$name" in PdfScriptCapabilities.ALL_METHODS)
+        }
+    }
+
+    @Test
     fun everyListedMethodResolves() {
         assertEquals(
             PdfScriptCapabilities.MODULE_READ_METHODS.size + PdfScriptCapabilities.MODULE_WRITE_METHODS.size + 1 +

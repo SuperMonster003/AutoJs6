@@ -18,13 +18,19 @@ import java.io.Closeable
  * The script-visible `PdfDocument` of `pdf.open` (3-Paper PDF roadmap P1.3, D10, appendix B.2): the properties `path`,
  * `pageCount` (read when the document opened) and `isClosed`; the methods `info()`, `pageSize(page)`, `text(options?)`,
  * `outline()`, `search(keyword, options?)`, `render(page, options?)` (an `Image`), `renderToFile(page, output?,
- * options?)`, `images(options?)`, `extractImages(outputDir?, options?)` and `save(output?, options?)`, each with its
- * `xxxAsync` form (D4); and `close()`. The document is already open, so no method takes a `password`. Arguments are
+ * options?)`, `images(options?)`, `extractImages(outputDir?, options?)`, `save(output?, options?)` and the methods of
+ * contract version 2 (appendix B.6: `forms()`, `fillForm(output?, values, options?)`, `watermark(output?, options)`,
+ * `stamp(output?, options)`, `addTextLayer(output?, layers, options?)`, `compress(output?, options?)`, `setInfo(output?,
+ * info)`, `setOutline(output?, items)`; the write methods run on the file again with the password it was opened with,
+ * D70), each with its `xxxAsync` form (D4); and `close()`. The document is already open, so no method takes a `password`. Arguments are
  * parsed by [PdfMethods] (shared with the Node / Bun bridge); a call on a closed document is `SESSION_CLOSED`. The
  * script's exit closes a document that is still open (`PdfBinders`).
  * zh-CN: `pdf.open` 返回的脚本可见 `PdfDocument` (3-Paper PDF 路线图 P1.3, D10, 附录 B.2): 属性 `path`, `pageCount` (打开文档时读取) 与 `isClosed`; 方法
  * `info()`, `pageSize(page)`, `text(options?)`, `outline()`, `search(keyword, options?)`, `render(page, options?)` (返回 `Image`), `renderToFile(page,
- * output?, options?)`, `images(options?)`, `extractImages(outputDir?, options?)` 与 `save(output?, options?)`, 各带 `xxxAsync` 形态 (D4); 以及 `close()`.
+ * output?, options?)`, `images(options?)`, `extractImages(outputDir?, options?)`, `save(output?, options?)` 与契约版本 2 的方法 (附录 B.6: `forms()`,
+ * `fillForm(output?, values, options?)`, `watermark(output?, options)`, `stamp(output?, options)`, `addTextLayer(output?, layers, options?)`,
+ * `compress(output?, options?)`, `setInfo(output?, info)`, `setOutline(output?, items)`; 写出方法以打开时的密码对文件重新执行, D70), 各带 `xxxAsync`
+ * 形态 (D4); 以及 `close()`.
  * 文档已经打开, 因此没有方法接受 `password`. 参数由 [PdfMethods] 解析 (与 Node / Bun 桥接共用); 在已关闭的文档上调用为 `SESSION_CLOSED`. 脚本退出时
  * 关闭仍打开的文档 (`PdfBinders`).
  */
@@ -53,6 +59,16 @@ class PdfDocumentNativeObject internal constructor(
         defineOp("images", 0..1)
         defineOp("extractImages", 0..2)
         defineOp("save", 0..2)
+        // Appendix B.6 (contract version 2, P6.9; D70: the write methods run on the file with the opening password).
+        // zh-CN: 附录 B.6 (契约版本 2, P6.9; D70: 写出方法以打开时的密码对文件重新执行).
+        defineOp("forms", 0..0)
+        defineOp("fillForm", 1..3)
+        defineOp("watermark", 1..2)
+        defineOp("stamp", 1..2)
+        defineOp("addTextLayer", 1..3)
+        defineOp("compress", 0..2)
+        defineOp("setInfo", 1..2)
+        defineOp("setOutline", 1..2)
         defineFunction("close") { args ->
             ensureArgumentsIsEmpty(args) {
                 close()

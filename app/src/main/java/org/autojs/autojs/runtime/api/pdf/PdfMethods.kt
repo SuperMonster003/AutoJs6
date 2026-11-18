@@ -16,14 +16,25 @@ import org.autojs.plugin.pdf.api.PdfOps
  * The optional output argument (`output`, `outputDir`) follows one rule: a string is the output, `null` / `undefined`
  * asks for the default, and any other value means the output was left out and the value belongs to the next
  * parameter. `extract` and `delete`, whose next parameter (`pages`) may itself be a string, read a string there as the
- * output only when a page range follows it.
+ * output only when a page range follows it; `setOutline`, whose `items` may be null (clear the outline), reads a null
+ * there as the default output only when another argument follows it.
+ *
+ * The methods of contract version 2 (P6.9, appendix B.6: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`,
+ * `compress`, `setInfo`, `setOutline`) need 3-Paper PDF 1.1.0; with 1.0.0 they end with `UNSUPPORTED` and the upgrade
+ * hint (D58). Their `PdfDocument` forms take no `password`: `forms` asks the open document, the write methods run on
+ * its file again with the password it was opened with (D70).
  *
  * zh-CN: `pdf` 脚本 API 的方法表, 由 Rhino 模块与 Node / Bun 桥接共用 (3-Paper PDF 路线图 P1.3, P1.5, 附录 B): 调用立即从 JSON 参数解析 (参数错误因此先于任何工作
  * 出现, 在 Rhino 中同步抛出), 返回稍后在调用方协程中运行的 [Work], 结果为普通脚本值 (`text` 返回 [PdfTexts], 由各引擎自行整理). `render` (位图), `open`, `view`,
  * `isAvailable` 与 `close` 归各引擎处理.
  *
  * 可选的输出参数 (`output`, `outputDir`) 遵循同一规则: 字符串即输出, `null` / `undefined` 表示使用默认输出, 其他值表示省略了输出, 该值属于下一个参数.
- * `extract` 与 `delete` 的下一个参数 (`pages`) 本身可能是字符串, 因此只有其后还跟着页码范围时, 才把该处的字符串视为输出.
+ * `extract` 与 `delete` 的下一个参数 (`pages`) 本身可能是字符串, 因此只有其后还跟着页码范围时, 才把该处的字符串视为输出; `setOutline` 的 `items` 可以是
+ * null (清除大纲), 因此只有其后还有参数时, 才把该处的 null 视为默认输出.
+ *
+ * 契约版本 2 的方法 (P6.9, 附录 B.6: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`, `compress`, `setInfo`, `setOutline`) 需要 3-Paper PDF
+ * 1.1.0; 遇到 1.0.0 时以 `UNSUPPORTED` 加升级提示结束 (D58). 它们的 `PdfDocument` 形态不接受 `password`: `forms` 询问已打开的文档, 写出方法以文档打开时的
+ * 密码对其文件重新执行 (D70).
  */
 class PdfMethods(private val service: PdfService) {
 
@@ -167,6 +178,55 @@ class PdfMethods(private val service: PdfService) {
                 a.done(3)
                 Work { progress -> service.run(options.op, listOf(service.file(path)), service.output(output, path, name, PdfOutputPaths.EXTENSION_PDF), options.request, progress) }
             }
+            // Contract version 2 (P6.9, appendix B.6). zh-CN: 契约版本 2 (P6.9, 附录 B.6).
+            "forms" -> {
+                val path = a.path("path")
+                val options = PdfScriptArguments.open(a.next())
+                a.done(2)
+                Work { service.withDocument(path, options.password) { it.forms() } }
+            }
+            "fillForm" -> {
+                val path = a.path("path")
+                val output = a.output("output")
+                val edit = PdfEditArguments.fillForm(a.next(), a.next())
+                a.done(4)
+                editWork(path, output, edit)
+            }
+            "watermark", "stamp" -> {
+                val path = a.path("path")
+                val output = a.output("output")
+                val edit = if (name == "watermark") PdfEditArguments.watermark(a.next()) else PdfEditArguments.stamp(a.next())
+                a.done(3)
+                editWork(path, output, edit)
+            }
+            "addTextLayer" -> {
+                val path = a.path("path")
+                val output = a.output("output")
+                val edit = PdfEditArguments.addTextLayer(a.next(), a.next())
+                a.done(4)
+                editWork(path, output, edit)
+            }
+            "compress" -> {
+                val path = a.path("path")
+                val output = a.output("output")
+                val edit = PdfEditArguments.compress(a.next())
+                a.done(3)
+                editWork(path, output, edit)
+            }
+            "setInfo" -> {
+                val path = a.path("path")
+                val output = a.output("output")
+                val edit = PdfEditArguments.setInfo(a.next(), a.next())
+                a.done(4)
+                editWork(path, output, edit)
+            }
+            "setOutline" -> {
+                val path = a.path("path")
+                val output = a.outputBeforeNullable("output")
+                val edit = PdfEditArguments.setOutline(a.next(), a.next())
+                a.done(4)
+                editWork(path, output, edit)
+            }
             else -> null
         }
     }
@@ -228,7 +288,58 @@ class PdfMethods(private val service: PdfService) {
                 a.done(2)
                 Work { progress -> document.save(options, service.output(output, document.file.name, "save", PdfOutputPaths.EXTENSION_PDF), progress) }
             }
+            // Contract version 2 (P6.9, appendix B.6; D70). zh-CN: 契约版本 2 (P6.9, 附录 B.6; D70).
+            "forms" -> a.done(0).let { Work { document.forms() } }
+            "fillForm" -> {
+                val output = a.output("output")
+                val edit = PdfEditArguments.fillForm(a.next(), a.next())
+                a.done(3)
+                editWork(document, name, output, edit)
+            }
+            "watermark", "stamp" -> {
+                val output = a.output("output")
+                val edit = if (name == "watermark") PdfEditArguments.watermark(a.next()) else PdfEditArguments.stamp(a.next())
+                a.done(2)
+                editWork(document, name, output, edit)
+            }
+            "addTextLayer" -> {
+                val output = a.output("output")
+                val edit = PdfEditArguments.addTextLayer(a.next(), a.next())
+                a.done(3)
+                editWork(document, name, output, edit)
+            }
+            "compress" -> {
+                val output = a.output("output")
+                val edit = PdfEditArguments.compress(a.next())
+                a.done(2)
+                editWork(document, name, output, edit)
+            }
+            "setInfo" -> {
+                val output = a.output("output")
+                val edit = PdfEditArguments.setInfo(a.next(), null)
+                a.done(2)
+                editWork(document, name, output, edit)
+            }
+            "setOutline" -> {
+                val output = a.outputBeforeNullable("output")
+                val edit = PdfEditArguments.setOutline(a.next(), null)
+                a.done(2)
+                editWork(document, name, output, edit)
+            }
             else -> null
+        }
+    }
+
+    /** A version-2 write method of the convenience layer: [path] opened with the `password` option. zh-CN: 便捷层的版本 2 写出方法: 以 `password` 选项打开 [path]. */
+    private fun editWork(path: String, output: String?, edit: PdfEdit) = Work { progress ->
+        service.edit(edit, service.file(path), edit.password, service.output(output, path, edit.method, PdfOutputPaths.EXTENSION_PDF), progress)
+    }
+
+    /** The same method on an open document: its file and the password it was opened with (D70). zh-CN: 已打开文档上的同一方法: 其文件与打开时的密码 (D70). */
+    private fun editWork(document: PdfDocumentHandle, name: String, output: String?, edit: PdfEdit): Work {
+        noPassword(name, edit.password)
+        return Work { progress ->
+            service.edit(edit, document.file, document.password, service.output(output, document.file.name, edit.method, PdfOutputPaths.EXTENSION_PDF), progress)
         }
     }
 
@@ -284,6 +395,17 @@ class PdfMethods(private val service: PdfService) {
                 val following = values.getOrNull(position + 1)
                 if (following == null || following.isJsonNull || following.isJsonObject) return null
             }
+            return output(label)
+        }
+
+        /**
+         * [output] before a parameter that may be null itself (`setOutline`'s `items`): a null there is the default output
+         * only when another argument follows, else it is that parameter.
+         * zh-CN: 位于自身也可能为 null 的参数 (`setOutline` 的 `items`) 之前的输出: 只有其后还有参数时, 该处的 null 才是默认输出, 否则它属于该参数.
+         */
+        fun outputBeforeNullable(label: String): String? {
+            val value = values.getOrNull(position)
+            if ((value == null || value.isJsonNull) && position + 1 >= values.size) return null
             return output(label)
         }
 

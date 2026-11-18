@@ -8615,6 +8615,22 @@ pdf.PdfError.arity	--C	number '3'
 pdf.PdfError.length	--C	number '3'
 pdf.PdfError.name	--C	string 'PdfError'
 pdf.PdfError.prototype	-W-	object [object Object] proto=[object Object] ctor=Error > [object Object] ctor=Object Object.prototype
+pdf.addTextLayer	EW-	function name='addTextLayer' length=0
+pdf.addTextLayer.arity	--C	number '0'
+pdf.addTextLayer.length	--C	number '0'
+pdf.addTextLayer.name	--C	string 'addTextLayer'
+pdf.addTextLayerAsync	EW-	function name='addTextLayerAsync' length=0
+pdf.addTextLayerAsync.arity	--C	number '0'
+pdf.addTextLayerAsync.length	--C	number '0'
+pdf.addTextLayerAsync.name	--C	string 'addTextLayerAsync'
+pdf.compress	EW-	function name='compress' length=0
+pdf.compress.arity	--C	number '0'
+pdf.compress.length	--C	number '0'
+pdf.compress.name	--C	string 'compress'
+pdf.compressAsync	EW-	function name='compressAsync' length=0
+pdf.compressAsync.arity	--C	number '0'
+pdf.compressAsync.length	--C	number '0'
+pdf.compressAsync.name	--C	string 'compressAsync'
 pdf.decrypt	EW-	function name='decrypt' length=0
 pdf.decrypt.arity	--C	number '0'
 pdf.decrypt.length	--C	number '0'
@@ -8655,6 +8671,22 @@ pdf.extractImagesAsync	EW-	function name='extractImagesAsync' length=0
 pdf.extractImagesAsync.arity	--C	number '0'
 pdf.extractImagesAsync.length	--C	number '0'
 pdf.extractImagesAsync.name	--C	string 'extractImagesAsync'
+pdf.fillForm	EW-	function name='fillForm' length=0
+pdf.fillForm.arity	--C	number '0'
+pdf.fillForm.length	--C	number '0'
+pdf.fillForm.name	--C	string 'fillForm'
+pdf.fillFormAsync	EW-	function name='fillFormAsync' length=0
+pdf.fillFormAsync.arity	--C	number '0'
+pdf.fillFormAsync.length	--C	number '0'
+pdf.fillFormAsync.name	--C	string 'fillFormAsync'
+pdf.forms	EW-	function name='forms' length=0
+pdf.forms.arity	--C	number '0'
+pdf.forms.length	--C	number '0'
+pdf.forms.name	--C	string 'forms'
+pdf.formsAsync	EW-	function name='formsAsync' length=0
+pdf.formsAsync.arity	--C	number '0'
+pdf.formsAsync.length	--C	number '0'
+pdf.formsAsync.name	--C	string 'formsAsync'
 pdf.fromHtml	EW-	function name='fromHtml' length=0
 pdf.fromHtml.arity	--C	number '0'
 pdf.fromHtml.length	--C	number '0'
@@ -8767,6 +8799,22 @@ pdf.searchAsync	EW-	function name='searchAsync' length=0
 pdf.searchAsync.arity	--C	number '0'
 pdf.searchAsync.length	--C	number '0'
 pdf.searchAsync.name	--C	string 'searchAsync'
+pdf.setInfo	EW-	function name='setInfo' length=0
+pdf.setInfo.arity	--C	number '0'
+pdf.setInfo.length	--C	number '0'
+pdf.setInfo.name	--C	string 'setInfo'
+pdf.setInfoAsync	EW-	function name='setInfoAsync' length=0
+pdf.setInfoAsync.arity	--C	number '0'
+pdf.setInfoAsync.length	--C	number '0'
+pdf.setInfoAsync.name	--C	string 'setInfoAsync'
+pdf.setOutline	EW-	function name='setOutline' length=0
+pdf.setOutline.arity	--C	number '0'
+pdf.setOutline.length	--C	number '0'
+pdf.setOutline.name	--C	string 'setOutline'
+pdf.setOutlineAsync	EW-	function name='setOutlineAsync' length=0
+pdf.setOutlineAsync.arity	--C	number '0'
+pdf.setOutlineAsync.length	--C	number '0'
+pdf.setOutlineAsync.name	--C	string 'setOutlineAsync'
 pdf.split	EW-	function name='split' length=0
 pdf.split.arity	--C	number '0'
 pdf.split.length	--C	number '0'
@@ -8775,6 +8823,14 @@ pdf.splitAsync	EW-	function name='splitAsync' length=0
 pdf.splitAsync.arity	--C	number '0'
 pdf.splitAsync.length	--C	number '0'
 pdf.splitAsync.name	--C	string 'splitAsync'
+pdf.stamp	EW-	function name='stamp' length=0
+pdf.stamp.arity	--C	number '0'
+pdf.stamp.length	--C	number '0'
+pdf.stamp.name	--C	string 'stamp'
+pdf.stampAsync	EW-	function name='stampAsync' length=0
+pdf.stampAsync.arity	--C	number '0'
+pdf.stampAsync.length	--C	number '0'
+pdf.stampAsync.name	--C	string 'stampAsync'
 pdf.text	EW-	function name='text' length=0
 pdf.text.arity	--C	number '0'
 pdf.text.length	--C	number '0'
@@ -8791,6 +8847,14 @@ pdf.viewAsync	EW-	function name='viewAsync' length=0
 pdf.viewAsync.arity	--C	number '0'
 pdf.viewAsync.length	--C	number '0'
 pdf.viewAsync.name	--C	string 'viewAsync'
+pdf.watermark	EW-	function name='watermark' length=0
+pdf.watermark.arity	--C	number '0'
+pdf.watermark.length	--C	number '0'
+pdf.watermark.name	--C	string 'watermark'
+pdf.watermarkAsync	EW-	function name='watermarkAsync' length=0
+pdf.watermarkAsync.arity	--C	number '0'
+pdf.watermarkAsync.length	--C	number '0'
+pdf.watermarkAsync.name	--C	string 'watermarkAsync'
 performAction	EWC	function name='performAction' length=0
 performAction.arity	--C	number '0'
 performAction.length	--C	number '0'
