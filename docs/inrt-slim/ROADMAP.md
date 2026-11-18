@@ -83,6 +83,11 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | D9 | 脚本表面的底线 | 除 D3 / D6 / D7 明示的变化外, 文档记载的脚本 API 在打包应用里行为不变. 第三方库默认不动 (`org.joda.time` 等文档记载的不移除; 其余在 P6.6 逐个评估). drawable 图标集与 `res/anim` AOSP 动画集保留 (旧 roadmap D15 / D19). kotlin-reflect 与 `libc++_shared.so` 不动. |
 | D10 | "保留语言" 的默认值 | 全部保留. 新旧项目的行为与体积都不变, 想精简的用户自己在打包页取消语言; project.json 不写 `locales` 或写空数组即全部保留. 附录 B Q6, 2026-11-18. |
 | D11 | 预检与 "运行时 DEX 编译" | 打包预检发现项目源码用到 `loadJar` / `loadAar` / `loadDex` 而未勾选 "运行时 DEX 编译" 时只给出提示, 由用户决定是否勾选, 不自动勾选 (项目内的 jar 打包时已预编译, 多数情况不需要勾选). 附录 B Q7, 2026-11-18. |
+| D15 | research-04 之后新增的组件与包 | `ui.companion.apply.CompanionPackOpenActivity` (exported, VIEW zip / octet-stream) 的声明并入 P1.1, 只把声明移到 app 风味清单, 类随 P4 / P6 移走; `CompanionPackApplyActivity` 与插件中心的 `PluginAboutActivity` / `PluginSettingsActivity` / `PluginSettingsBridgeActivity` 的声明并入 P1.3; 包 `ui.companion` 作为 P4.1 的界面簇候选; `core.companion` 与 `core.debug` 并入 P6 逐块评估 (P6.8; `core.debug` 有 27 个名单外引用方, 可能是打包应用远程调试的后端, 评估时先确认). 之后再新增的宿主专用组件按同一口径归入 P1.3. 附录 B Q9, 2026-11-18. |
+| D16 | 打包页默认签名方案 | 保持 "V1 + V2", 不改默认值, 不加条目. 附录 B Q8, 2026-11-18. |
+| D12 | 生成类的转换顺序 | 有 R8 时 (宿主, 以及勾选了 "运行时 DEX 编译" 的打包应用) 所有 API 级别的生成类也先走旧版 dx, D8 只作回退 (旧版 dx 转换失败时). 打包应用勾选与不勾选时走同一路径; 依据是 P2.1 实测首次创建适配器快 2.8 - 8.2 倍. 在 P2.2 实施. 附录 B Q13, 2026-11-18. |
+| D13 | 模板插件的版本号 | 这一版为 1.3.0 (插件提交 `1e27fab` 已实施), 同批插件侧条目 P1.6 / P2.4 并入同一个 1.3.0. 附录 B Q17, 2026-11-18. |
+| D14 | `locales` 里有模板没有的语言 | 语法正确而模板没有的语言 (例如 `pt`) 由插件忽略, 在构建结果 warnings 里列出, 其余照常 (插件已实施). 附录 B Q18, 2026-11-18. |
 
 ---
 
@@ -147,8 +152,8 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 
 ### P2 R8 可选 (宿主 + 插件; 依赖 P0; P2.1 的结论决定后续)
 
-- [x] P2.1 实测旧版 dx 在 API 26+ 转换 Rhino 生成的类. 设备用例 (androidTest 或设备脚本, 只新增测试文件): 直接调用 `ClassFileDexer.convertWithLegacyDx` 路径转换 `JavaAdapter` 继承抽象类, 实现多个接口, 继承 `WebViewClient` / `BroadcastReceiver`, `defineClass` 的产物, 并加载执行; 记录 class 文件版本与首次转换耗时 (对比 D8). 设备: API 28, 31, 33 真机各一, AVD API 35 (16 KB), AVD API 37. 验收: 证据文件给出每台设备的通过 / 失败与耗时; 全部通过则 S4 成立; 有失败则停下, 把失败形态与备选方案的估算 (只含 D8 的精简包的体积与做法) 写进附录 B Q5 请维护者拍板. 结果 (2026-11-18, slim-p2-dx): 全部通过, S4 成立, Q5 关闭. 工具 `tools/inrt-slim/legacy-dx/legacy_dx_check.py` (app_process, 不安装), 14 个用例 15 个生成类 (含 ES6 class 继承 Java 类与 `RuntimeJavaSubclassGenerator` 的子类), 5 台设备每轮全部通过; class 版本都是 48, dx 产物 dex 035; 首次转换 dx 比 D8 快 2.8 - 8.2 倍 (例如 XQ-AT72 71 / 461 ms, Redmi 191 / 1567 ms). 证据 `evidence/p2.1-legacy-dx-generated-classes-20261118.md`. 有 R8 时 API 26+ 的生成类是否也先走旧版 dx 见附录 B Q13.
-- [ ] P2.2 `ClassFileDexer` / `AndroidClassLoader` 的无 R8 路径. R8 类不在场时 (启动时探测一次): 生成类走旧版 dx; `loadJar` / `loadAar` 遇到已含 `classes*.dex` 的 jar 直接加载; 遇到 class jar 时抛出明确错误, 提示在打包页勾选 "运行时 DEX 编译" 或把 jar 放进项目随应用打包 (新字符串 11 语言). 对 D8 的调用集中到独立的类里, 使缺少 R8 时其余类的校验不受影响. `AndroidClassLoader` 对 `core.plugin.dex` / `core.plugin.r8` 协调器的调用在打包应用里的行为一并确定 (不可用时跳过). 验收: JVM 单测 (探测与分支); inrtDebug 设备用例覆盖三种输入; 宿主 (有 R8) 行为不变 (现有 loadJar / 生成类设备用例通过; 生成类的转换顺序按附录 B Q13 的决定).
+- [x] P2.1 实测旧版 dx 在 API 26+ 转换 Rhino 生成的类. 设备用例 (androidTest 或设备脚本, 只新增测试文件): 直接调用 `ClassFileDexer.convertWithLegacyDx` 路径转换 `JavaAdapter` 继承抽象类, 实现多个接口, 继承 `WebViewClient` / `BroadcastReceiver`, `defineClass` 的产物, 并加载执行; 记录 class 文件版本与首次转换耗时 (对比 D8). 设备: API 28, 31, 33 真机各一, AVD API 35 (16 KB), AVD API 37. 验收: 证据文件给出每台设备的通过 / 失败与耗时; 全部通过则 S4 成立; 有失败则停下, 把失败形态与备选方案的估算 (只含 D8 的精简包的体积与做法) 写进附录 B Q5 请维护者拍板. 结果 (2026-11-18, slim-p2-dx): 全部通过, S4 成立, Q5 关闭. 工具 `tools/inrt-slim/legacy-dx/legacy_dx_check.py` (app_process, 不安装), 14 个用例 15 个生成类 (含 ES6 class 继承 Java 类与 `RuntimeJavaSubclassGenerator` 的子类), 5 台设备每轮全部通过; class 版本都是 48, dx 产物 dex 035; 首次转换 dx 比 D8 快 2.8 - 8.2 倍 (例如 XQ-AT72 71 / 461 ms, Redmi 191 / 1567 ms). 证据 `evidence/p2.1-legacy-dx-generated-classes-20261118.md`. 有 R8 时 API 26+ 的生成类也先走旧版 dx (附录 B Q13, 已决为 D12).
+- [ ] P2.2 `ClassFileDexer` / `AndroidClassLoader` 的无 R8 路径. R8 类不在场时 (启动时探测一次): 生成类走旧版 dx; `loadJar` / `loadAar` 遇到已含 `classes*.dex` 的 jar 直接加载; 遇到 class jar 时抛出明确错误, 提示在打包页勾选 "运行时 DEX 编译" 或把 jar 放进项目随应用打包 (新字符串 11 语言). 对 D8 的调用集中到独立的类里, 使缺少 R8 时其余类的校验不受影响. `AndroidClassLoader` 对 `core.plugin.dex` / `core.plugin.r8` 协调器的调用在打包应用里的行为一并确定 (不可用时跳过). 验收: JVM 单测 (探测与分支); inrtDebug 设备用例覆盖三种输入; 宿主 (有 R8) 行为不变 (现有 loadJar / 生成类设备用例通过); 生成类的转换顺序按 D12: 有 R8 时所有 API 级别也先走旧版 dx, D8 只作回退, 回退条件有用例覆盖, 并更新 `docs/dev/evidence/loadjar-d8-api24-20261101.md` 的转换路径表.
 - [ ] P2.3 inrt 不带 R8. `libs.r8` 改为 app 风味 `implementation` + inrt 风味 `compileOnly` (或等价做法). 验收: 模板 DEX 中 `com.android.tools.r8` 为 0, APK 里没有 `resources/new_api_database.ser`; 体积报告 (预期约 -5.4 MiB: DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 `.ser` 2.93; P0.1 基线); P0.4 冒烟全过 (此时 loadJar 样例依赖 P2.5, 未完成前该样例标记为预期失败并写明).
 - [ ] P2.4 Runtime Kit 附加件与插件并入 (S3). 宿主 `generateRuntimeKit` 产出 `addons/dex-compiler/` (只含 `com.android.tools.r8.**` 的 dex 与 `new_api_database.ser`, 带摘要), `runtime-kit.json` 增加附加件描述; 做法三选一并在条目里记录取舍: (a) 从 app 风味 release 的 dex 按包前缀重分 (D8 按类输出再合并, 字节码与宿主一致且已脱糖), (b) 对 r8 jar 单独跑 D8 并套用同一份核心库脱糖配置, (c) 另建只含 R8 的库模块. 插件侧: 读取附加件, 项目选中该库条目时把 dex 以连续序号并入 APK, 放入 `.ser`, 校验摘要. 验收: 勾选后打出的应用在 API 24 AVD, API 33 真机, API 35 16 KB AVD 上 `runtime.loadJar(运行时生成的 class jar)` 成功; 未勾选时得到 P2.2 的错误; dex 序号连续, 16 KB 对齐检查通过; Runtime Kit 与插件的契约文档更新.
 - [ ] P2.5 打包时预编译项目 jar. 宿主写项目归档时, 把项目内含 class 条目且不含 `classes.dex` 的 `.jar` 用 `ClassFileDexer.convertToDexJar` 转成同名的 dex jar (路径不变, 脚本不用改); `.aar` 的处理给出结论 (预处理其中的 classes.jar, 或要求勾选); 转换失败时构建失败并报出文件名; 加密项目与 TypeScript 项目的归档流程不受影响. 验收: JVM 单测 (识别规则); 设备: 未勾选 "运行时 DEX 编译" 的打包应用加载项目内 jar 成功并调用其中的类; 归档大小限制复核.
@@ -212,6 +217,11 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | 3 | Q4 宿主界面簇 | 排进第一步末尾, 不卡发版; 先切引用点, 再在指定时段搬迁 | D8 |
 | 4 | Q6 "保留语言" 的默认值 (2026-11-18) | 全部保留 | D10 |
 | 4 | Q7 预检发现 `loadJar` / `loadAar` / `loadDex` 而未勾选 "运行时 DEX 编译" (2026-11-18) | 只提示, 由用户决定 | D11 |
+| 6 | Q9 research-04 之后新增的清单组件与包归入哪些条目 (2026-11-18) | A: 打开方式活动并入 P1.1, 其余 B 类组件并入 P1.3, `ui.companion` 进 P4.1 候选, `core.companion` / `core.debug` 进 P6 | D15 |
+| 6 | Q8 打包页默认签名方案 (2026-11-18) | A: 保持 "V1 + V2" | D16 |
+| 5 | Q13 有 R8 时生成类是否也先走旧版 dx (2026-11-18) | A 是, 所有 API 级别都先走旧版 dx, D8 只作回退 | D12 |
+| 5 | Q17 模板插件这次的版本号 (2026-11-18) | A 1.3.0, P1.6 / P2.4 并入同一版本 | D13 |
+| 5 | Q18 `locales` 里有模板没有的语言 (2026-11-18) | A 忽略该项并在 warnings 里列出 | D14 |
 
 全部为推荐项.
 
@@ -226,9 +236,9 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | Q7 | 预检发现项目源码用到 `loadJar` / `loadAar` / `loadDex` 而未勾选 "运行时 DEX 编译" 时? | A 只提示, 由用户决定 (推荐: 项目内的 jar 已被预编译, 多数情况不需要勾选); B 自动勾选并提示; C 不预检 | P2.6 | 只改预检逻辑, 很小 | 已决 (2026-11-18, A, 见 D11) |
 | Q8 | 打包页默认签名方案 "V1 + V2" 是否改为只用 V2? (P0.1 发现: 最小样例比模板大约 215 KiB, 主要是 V1 签名的 MANIFEST.MF / CERT.SF, 压缩约 238 KB; minSdk 24 的设备都支持 V2) | A 保持现状 (推荐, 未先行也无需先行: 不属于本路线图的条目, 改默认值可能影响仍按 V1 校验的分发渠道或工具, 每个应用只省约 0.23 MiB); B 新项目默认只用 V2, 旧项目不变 (省约 0.23 MiB / 个); C 默认改为 V2 并在打包页说明 V1 的用途 | 不影响现有条目; 选 B / C 时另加一条 (打包页默认值, 11 语言文案, 宿主 changelog 10 语言) | 很小: 一个默认值与文案 | 需拍板 (不阻塞, 按推荐保持现状) |
 | Q9 | research-04 之后新增的清单组件与包归入哪些条目? (P0.2 / P0.3 发现: A5 `ui.companion.apply.CompanionPackOpenActivity` exported 并声明 VIEW zip / octet-stream, 每个打包应用都出现在这类文件的打开方式里; B 类新增 `CompanionPackApplyActivity` 与插件中心 P17 的 `PluginAboutActivity` / `PluginSettingsActivity` / `PluginSettingsBridgeActivity`; 包 `ui.companion` 1,477 KiB, `core.companion` 1,060 KiB, `core.debug` 899 KiB, 见 1.3 / 1.4) | A (推荐, 未先行) `CompanionPackOpenActivity` 的声明并入 P1.1 (只把声明移到 app 风味清单, 类随 P4 / P6 移), 其余 B 类组件并入 P1.3; `ui.companion` 作为 P4.1 的界面簇候选, `core.companion` 与 `core.debug` 并入 P6 逐块评估 (`core.debug` 有 27 个名单外引用方, 可能是打包应用远程调试的后端, 先确认); B 组件同 A, 三个包都留到 P6 再评估; C 全部留到 P6 (6.8.1 的打包应用仍会出现在 zip 文件的打开方式里) | P1.1, P1.3, P4.1, P6; 名单 `inrt-manifest-allowlist.txt` 与 `inrt-host-only-packages.txt` 的分组 | 小: 条目文字与名单分组; A5 的声明移走是 P1.1 内一处清单改动 | 需拍板 (进入 P1.1 前), 未先行 |
-| Q13 | 有 R8 时 (宿主, 以及勾选了 "运行时 DEX 编译" 的打包应用), API 26+ 的生成类是否也先走旧版 dx, D8 只作回退? | A 是, 所有 API 级别都先走旧版 dx (推荐: P2.1 实测首次创建适配器快 2.8 - 8.2 倍, 例如 XQ-AT72 71 / 461 ms, Redmi API 33 191 / 1567 ms, 其后每个类快 2.4 - 4.8 倍; 打包应用勾选与不勾选时走同一路径; 生成类都是 class 48, D8 回退很少用到); B 保持现状, 只在 R8 不在场时走旧版 dx (宿主行为完全不变) | P2.2 (`convertGeneratedToDexJar` 的门槛与相应单测 / 设备用例), `docs/dev/evidence/loadjar-d8-api24-20261101.md` 的转换路径表 | 很小: 一个条件与相应用例, A 与 B 互改都只是改回条件 | 需拍板 (进入 P2.2 前), 未先行 |
-| Q17 | 模板插件这次的版本号? | A 1.3.0 (推荐, 已先行: 新增能力标志与打包选项, 按 SemVer 升 minor; 同批插件侧条目 P1.6 / P2.4 并入同一版本) / B 1.2.28 | P3.2, P1.6, P2.4, 插件发版 | 改 version.properties 两个版本名与 10 语言 changelog 的版本键, 很小 | 已按推荐先行待确认 |
-| Q18 | `locales` 里有模板没有的语言 (语法正确, 例如 `pt`) 时? | A 忽略该项, 在构建结果 warnings 里列出, 其余照常 (推荐, 已先行: 打包页只列宿主语言, 出现时多半是手改 project.json 或新旧模板错配, 不值得让打包失败) / B 构建失败并提示 | P3.2, P3.3 | 插件一处判断与单测, 很小 | 已按推荐先行待确认 |
+| Q13 | 有 R8 时 (宿主, 以及勾选了 "运行时 DEX 编译" 的打包应用), API 26+ 的生成类是否也先走旧版 dx, D8 只作回退? | A 是, 所有 API 级别都先走旧版 dx (推荐: P2.1 实测首次创建适配器快 2.8 - 8.2 倍, 例如 XQ-AT72 71 / 461 ms, Redmi API 33 191 / 1567 ms, 其后每个类快 2.4 - 4.8 倍; 打包应用勾选与不勾选时走同一路径; 生成类都是 class 48, D8 回退很少用到); B 保持现状, 只在 R8 不在场时走旧版 dx (宿主行为完全不变) | P2.2 (`convertGeneratedToDexJar` 的门槛与相应单测 / 设备用例), `docs/dev/evidence/loadjar-d8-api24-20261101.md` 的转换路径表 | 很小: 一个条件与相应用例, A 与 B 互改都只是改回条件 | 已决 (2026-11-18, A, 推荐项, 记为 D12) |
+| Q17 | 模板插件这次的版本号? | A 1.3.0 (推荐, 已先行: 新增能力标志与打包选项, 按 SemVer 升 minor; 同批插件侧条目 P1.6 / P2.4 并入同一版本) / B 1.2.28 | P3.2, P1.6, P2.4, 插件发版 | 改 version.properties 两个版本名与 10 语言 changelog 的版本键, 很小 | 已决 (2026-11-18, A, 推荐项, 已实施, 记为 D13) |
+| Q18 | `locales` 里有模板没有的语言 (语法正确, 例如 `pt`) 时? | A 忽略该项, 在构建结果 warnings 里列出, 其余照常 (推荐, 已先行: 打包页只列宿主语言, 出现时多半是手改 project.json 或新旧模板错配, 不值得让打包失败) / B 构建失败并提示 | P3.2, P3.3 | 插件一处判断与单测, 很小 | 已决 (2026-11-18, A, 推荐项, 已实施, 记为 D14) |
 
 维护者待办 (操作类, 不出题):
 
