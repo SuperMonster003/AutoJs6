@@ -85,7 +85,7 @@ R8 合计约 5.5 MiB (16%). 完整报告: `notes/inrt-slim/data/inrt-v6.8.0-arm6
 | S1 | 宿主专用的清单声明放 app 风味清单. 目标 SDK >= 37 时 app 风味用 `src/appTarget37/AndroidManifest.xml` 取代 `src/app/AndroidManifest.xml`, 两份都要有同样的声明 (或改成单份清单加条件权限) | 模板里不存在声明, 比插件打包时删声明可靠; 已有先例 (RuntimeAgentProvider) | P1.1 开始前 |
 | S2 | main 需要调用宿主专用功能时, 在 main 定义接口或注册点, 由 app 风味在初始化时注册实现; inrt 不注册, 调用点走打包应用分支. 只有静态入口必须同名时才用风味副本 (`src/app/java` 与 `src/inrt/java` 各一份同名类, 先例 `RemoteDebugEntry`) | 接口只有一份签名, 不会两边漂移 | P1.2 开始前 |
 | S3 | R8 作为 Runtime Kit 的 "附加件" 随模板插件分发 (独立的 dex 与 `new_api_database.ser`), 勾选时由插件并入 APK; 不经宿主的构建输入归档传递 | 模板插件 APK 的总大小基本不变 (模板减约 5.5 MiB, 附加件加约 5.5 MiB); 宿主 APK 里的 R8 与其他类混在同一批 dex 里, 运行期拆不出来 | P2.4 开始前 |
-| S4 | 模板不带 R8 时, 运行时生成类的转换器是旧版 dx (放开到全部 API 级别) | 已在模板里 (0.43 MiB 归属 DEX), 不引入新依赖 | P2.1 的实测结论; 不成立时见附录 B Q5 |
+| S4 | 模板不带 R8 时, 运行时生成类的转换器是旧版 dx (放开到全部 API 级别) | 已在模板里 (0.43 MiB 归属 DEX), 不引入新依赖 | 成立 (2026-11-18 P2.1 实测: API 28 / 31 / 33 真机与 API 35 / 37 的 16 KB AVD 全部通过, 生成类的 class 版本都是 48; 证据 `evidence/p2.1-legacy-dx-generated-classes-20261118.md`); 附录 B Q5 已关闭 |
 | S5 | 新的打包选项落在 project.json: "运行时 DEX 编译" 是 `libs` 里的一个库条目 (沿用 `ApkBuildLibrary` 目录); "保留语言" 是新字段 `locales` (缺省 = 全部保留); 两个服务声明是新字段 (缺省 = 声明). 字段名在 P1.5 / P3.3 定稿并写进协议文档, 宿主与插件同一批次落地; 旧插件忽略未知字段, 宿主按插件能力决定是否显示选项 | 与现有 `libs` / `abis` / `permissions` 的做法一致, 旧项目文件不用改 | P1.5 开始前 |
 | S6 | 度量口径: 主指标是 inrt arm64-v8a 模板 APK 字节; 副指标是 universal 模板, 以及 "最小样例" 打包产物 (单 ABI arm64, 无附加库) 在默认选项与最小选项下的字节 | 用户拿到的是打包产物, 模板是其上限 | P0.1 开始前 |
 | S7 | 插件的 `shouldIgnoreComponentNode` 名单保留 | 兼容旧模板 | 不推翻 |
@@ -135,8 +135,8 @@ R8 合计约 5.5 MiB (16%). 完整报告: `notes/inrt-slim/data/inrt-v6.8.0-arm6
 
 ### P2 R8 可选 (宿主 + 插件; 依赖 P0; P2.1 的结论决定后续)
 
-- [ ] P2.1 实测旧版 dx 在 API 26+ 转换 Rhino 生成的类. 设备用例 (androidTest 或设备脚本, 只新增测试文件): 直接调用 `ClassFileDexer.convertWithLegacyDx` 路径转换 `JavaAdapter` 继承抽象类, 实现多个接口, 继承 `WebViewClient` / `BroadcastReceiver`, `defineClass` 的产物, 并加载执行; 记录 class 文件版本与首次转换耗时 (对比 D8). 设备: API 28, 31, 33 真机各一, AVD API 35 (16 KB), AVD API 37. 验收: 证据文件给出每台设备的通过 / 失败与耗时; 全部通过则 S4 成立; 有失败则停下, 把失败形态与备选方案的估算 (只含 D8 的精简包的体积与做法) 写进附录 B Q5 请维护者拍板.
-- [ ] P2.2 `ClassFileDexer` / `AndroidClassLoader` 的无 R8 路径. R8 类不在场时 (启动时探测一次): 生成类走旧版 dx; `loadJar` / `loadAar` 遇到已含 `classes*.dex` 的 jar 直接加载; 遇到 class jar 时抛出明确错误, 提示在打包页勾选 "运行时 DEX 编译" 或把 jar 放进项目随应用打包 (新字符串 11 语言). 对 D8 的调用集中到独立的类里, 使缺少 R8 时其余类的校验不受影响. `AndroidClassLoader` 对 `core.plugin.dex` / `core.plugin.r8` 协调器的调用在打包应用里的行为一并确定 (不可用时跳过). 验收: JVM 单测 (探测与分支); inrtDebug 设备用例覆盖三种输入; 宿主 (有 R8) 行为不变 (现有 loadJar / 生成类设备用例通过).
+- [x] P2.1 实测旧版 dx 在 API 26+ 转换 Rhino 生成的类. 设备用例 (androidTest 或设备脚本, 只新增测试文件): 直接调用 `ClassFileDexer.convertWithLegacyDx` 路径转换 `JavaAdapter` 继承抽象类, 实现多个接口, 继承 `WebViewClient` / `BroadcastReceiver`, `defineClass` 的产物, 并加载执行; 记录 class 文件版本与首次转换耗时 (对比 D8). 设备: API 28, 31, 33 真机各一, AVD API 35 (16 KB), AVD API 37. 验收: 证据文件给出每台设备的通过 / 失败与耗时; 全部通过则 S4 成立; 有失败则停下, 把失败形态与备选方案的估算 (只含 D8 的精简包的体积与做法) 写进附录 B Q5 请维护者拍板. 结果 (2026-11-18, slim-p2-dx): 全部通过, S4 成立, Q5 关闭. 工具 `tools/inrt-slim/legacy-dx/legacy_dx_check.py` (app_process, 不安装), 14 个用例 15 个生成类 (含 ES6 class 继承 Java 类与 `RuntimeJavaSubclassGenerator` 的子类), 5 台设备每轮全部通过; class 版本都是 48, dx 产物 dex 035; 首次转换 dx 比 D8 快 2.8 - 8.2 倍 (例如 XQ-AT72 71 / 461 ms, Redmi 191 / 1567 ms). 证据 `evidence/p2.1-legacy-dx-generated-classes-20261118.md`. 有 R8 时 API 26+ 的生成类是否也先走旧版 dx 见附录 B Q13.
+- [ ] P2.2 `ClassFileDexer` / `AndroidClassLoader` 的无 R8 路径. R8 类不在场时 (启动时探测一次): 生成类走旧版 dx; `loadJar` / `loadAar` 遇到已含 `classes*.dex` 的 jar 直接加载; 遇到 class jar 时抛出明确错误, 提示在打包页勾选 "运行时 DEX 编译" 或把 jar 放进项目随应用打包 (新字符串 11 语言). 对 D8 的调用集中到独立的类里, 使缺少 R8 时其余类的校验不受影响. `AndroidClassLoader` 对 `core.plugin.dex` / `core.plugin.r8` 协调器的调用在打包应用里的行为一并确定 (不可用时跳过). 验收: JVM 单测 (探测与分支); inrtDebug 设备用例覆盖三种输入; 宿主 (有 R8) 行为不变 (现有 loadJar / 生成类设备用例通过; 生成类的转换顺序按附录 B Q13 的决定).
 - [ ] P2.3 inrt 不带 R8. `libs.r8` 改为 app 风味 `implementation` + inrt 风味 `compileOnly` (或等价做法). 验收: 模板 DEX 中 `com.android.tools.r8` 为 0, APK 里没有 `resources/new_api_database.ser`; 体积报告 (预期约 -5.5 MiB); P0.4 冒烟全过 (此时 loadJar 样例依赖 P2.5, 未完成前该样例标记为预期失败并写明).
 - [ ] P2.4 Runtime Kit 附加件与插件并入 (S3). 宿主 `generateRuntimeKit` 产出 `addons/dex-compiler/` (只含 `com.android.tools.r8.**` 的 dex 与 `new_api_database.ser`, 带摘要), `runtime-kit.json` 增加附加件描述; 做法三选一并在条目里记录取舍: (a) 从 app 风味 release 的 dex 按包前缀重分 (D8 按类输出再合并, 字节码与宿主一致且已脱糖), (b) 对 r8 jar 单独跑 D8 并套用同一份核心库脱糖配置, (c) 另建只含 R8 的库模块. 插件侧: 读取附加件, 项目选中该库条目时把 dex 以连续序号并入 APK, 放入 `.ser`, 校验摘要. 验收: 勾选后打出的应用在 API 24 AVD, API 33 真机, API 35 16 KB AVD 上 `runtime.loadJar(运行时生成的 class jar)` 成功; 未勾选时得到 P2.2 的错误; dex 序号连续, 16 KB 对齐检查通过; Runtime Kit 与插件的契约文档更新.
 - [ ] P2.5 打包时预编译项目 jar. 宿主写项目归档时, 把项目内含 class 条目且不含 `classes.dex` 的 `.jar` 用 `ClassFileDexer.convertToDexJar` 转成同名的 dex jar (路径不变, 脚本不用改); `.aar` 的处理给出结论 (预处理其中的 classes.jar, 或要求勾选); 转换失败时构建失败并报出文件名; 加密项目与 TypeScript 项目的归档流程不受影响. 验收: JVM 单测 (识别规则); 设备: 未勾选 "运行时 DEX 编译" 的打包应用加载项目内 jar 成功并调用其中的类; 归档大小限制复核.
@@ -206,9 +206,10 @@ R8 合计约 5.5 MiB (16%). 完整报告: `notes/inrt-slim/data/inrt-v6.8.0-arm6
 
 | 编号 | 问题 | 选项 | 影响 | 改选返工 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| Q5 | P2.1 实测发现旧版 dx 在某些 API 级别不能转换生成类时, 模板靠什么转换? | 等 P2.1 的数据再出题. 预想选项: A 从 r8 jar 派生只含 D8 的精简包放进模板 (体积待估); B 模板保留完整 R8, 放弃 D3 的默认不带; C 仅在失败的 API 级别上要求勾选 | P2.2 - P2.7 | 取决于结论 | 条件待决 (P2.1 全部通过则关闭) |
+| Q5 | P2.1 实测发现旧版 dx 在某些 API 级别不能转换生成类时, 模板靠什么转换? | 等 P2.1 的数据再出题. 预想选项: A 从 r8 jar 派生只含 D8 的精简包放进模板 (体积待估); B 模板保留完整 R8, 放弃 D3 的默认不带; C 仅在失败的 API 级别上要求勾选 | P2.2 - P2.7 | 取决于结论 | 已关闭 (2026-11-18: P2.1 全部通过, S4 成立, 不需要备选) |
 | Q6 | "保留语言" 的默认值? | A 全部保留 (推荐, 旧项目与新项目行为都不变, 体积不变); B 新项目默认只留默认英文加中文 (约省 2.9 MiB, P3.1 实测后更新数字), 旧项目不变; C 新项目默认跟随打包时宿主的界面语言加英文 | P3.3 | 只改默认值与文案, 很小 | 需拍板 (进入 P3.3 前) |
 | Q7 | 预检发现项目源码用到 `loadJar` / `loadAar` / `loadDex` 而未勾选 "运行时 DEX 编译" 时? | A 只提示, 由用户决定 (推荐: 项目内的 jar 已被预编译, 多数情况不需要勾选); B 自动勾选并提示; C 不预检 | P2.6 | 只改预检逻辑, 很小 | 已决 (2026-11-18, A, 见 D11) |
+| Q13 | 有 R8 时 (宿主, 以及勾选了 "运行时 DEX 编译" 的打包应用), API 26+ 的生成类是否也先走旧版 dx, D8 只作回退? | A 是, 所有 API 级别都先走旧版 dx (推荐: P2.1 实测首次创建适配器快 2.8 - 8.2 倍, 例如 XQ-AT72 71 / 461 ms, Redmi API 33 191 / 1567 ms, 其后每个类快 2.4 - 4.8 倍; 打包应用勾选与不勾选时走同一路径; 生成类都是 class 48, D8 回退很少用到); B 保持现状, 只在 R8 不在场时走旧版 dx (宿主行为完全不变) | P2.2 (`convertGeneratedToDexJar` 的门槛与相应单测 / 设备用例), `docs/dev/evidence/loadjar-d8-api24-20261101.md` 的转换路径表 | 很小: 一个条件与相应用例, A 与 B 互改都只是改回条件 | 需拍板 (进入 P2.2 前), 未先行 |
 
 维护者待办 (操作类, 不出题):
 
