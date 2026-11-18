@@ -1,7 +1,9 @@
 # XLSX Plugin Contract V1
 
-Status: contract version 1, frozen with the host contract module `plugin-api/xlsx-api` (3-Tally Sheet roadmap P1.1,
-decisions D29 to D35, D47, appendix C). The implementation is the 3-Tally Sheet plugin (package
+Status: contract version 2 (3-Tally Sheet 1.1.0, roadmap P6.1, decisions D234 and D243), which only appends to
+version 1; everything up to "Versioning" describes version 1 as published with 3-Tally Sheet 1.0.0, and "Contract
+Version 2" below lists what version 2 adds. Version 1 was frozen with the host contract module `plugin-api/xlsx-api`
+(3-Tally Sheet roadmap P1.1, decisions D29 to D35, D47, appendix C). The implementation is the 3-Tally Sheet plugin (package
 `io.github.supermonster003.autojs6.plugin.three.tally.sheet`, plugin id `three-tally-sheet`, repository
 `AutoJs6-Plugin-Three-Tally-Sheet`). The module carries seven AIDL interfaces and the constant tables `XlsxActions`,
 `XlsxIds`, `XlsxContract`, `XlsxCapabilityKeys`, `XlsxErrorCodes` and `XlsxOps`; `XlsxAidlOrderTest` freezes the
@@ -498,7 +500,8 @@ method of `Workbook`, `Sheet` and `Writer` needs `files`; `xlsx.view`, `xlsx.vie
 
 ## Versioning
 
-`XlsxContract.CONTRACT_VERSION`, `MIN_CONTRACT_VERSION` and `MAX_CONTRACT_VERSION` are 1. The host accepts a plugin
+`XlsxContract.CONTRACT_VERSION` and `MAX_CONTRACT_VERSION` are 2 since contract version 2 (see "Contract Version 2";
+they were 1 for 3-Tally Sheet 1.0.0), `MIN_CONTRACT_VERSION` stays 1. The host accepts a plugin
 whose `xlsxContractVersion` lies in its own range, negotiates the smaller of `xlsxMaxContractVersion` (or the baseline)
 and its own maximum, and writes that version into every request. A later version only appends AIDL methods at the end
 of an interface, optional keys and values of open sets; a host must not call a method of a version it did not
@@ -509,7 +512,316 @@ string values of `selectable` (Q35 (a)), `header` of `planSplit` (Q30 (b)), `out
 viewer takeover (`replaceToken` with the feature `viewerReplace`, Q36 (b)). A plugin built before Q12 ignores the key and
 still writes the header row, so the host needs no new version for it; the takeover is gated by its feature, so a plugin
 without it keeps the ordinary viewer launch. A contract 1
-plugin must apply the layout keys: the host no longer turns them into `setStyles` / `setSheetProps` calls. The Maven library version (`autojs6-xlsx-api` 1.0.0) is independent of the contract version.
+plugin must apply the layout keys: the host no longer turns them into `setStyles` / `setSheetProps` calls. The Maven library version (`autojs6-xlsx-api` 1.1.0 since contract version 2, 1.0.0 before) is independent of the contract version.
+
+## Contract Version 2
+
+Contract version 2 (3-Tally Sheet 1.1.0, roadmap D234, D243, appendix C.4) adds the OpenDocument spreadsheet format,
+template filling, rendering a sheet to an image and charts. It only appends: every constant of version 1 keeps its name
+and value (`XlsxContractV1Snapshot`, checked by `XlsxContractV1FreezeTest`), the AIDL methods of version 1 keep their
+transaction codes (`XlsxAidlOrderTest`), and every constant listed in the tables of this section is checked against the
+code by `XlsxContractDocTest`. The host changes ship in AutoJs6 6.8.1, the first public build carrying the xlsx contract
+at all, so the pair that has users is the published plugin 1.0.0 (contract 1) on a contract 2 host.
+
+### Negotiation And Downgrade
+
+Negotiation is unchanged (see Versioning): a plugin advertising `xlsxContractVersion` 1 and no `xlsxMaxContractVersion`
+(3-Tally Sheet 1.0.0) negotiates version 1, a plugin advertising `xlsxMaxContractVersion` 2 negotiates version 2. The host
+sends a version 2 operation, key or format only when all of these hold, and otherwise fails the script call with
+`UNSUPPORTED` before calling the plugin (D243):
+
+1. the negotiated version is at least `XlsxOps.contractVersionOf(op)`;
+2. `xlsxFeatures` contains `XlsxOps.featureOf(op, onWriter)` (the writer `addChart` needs `writerCharts`, the workbook
+   chart methods `charts`, `fill` needs `fill`, both render operations `renderImage`);
+3. for an ods source, template or target: the negotiated version is 2 and `ods` is listed in `xlsxFormatsRead` or
+   `xlsxFormatsWrite`; a `password` for an ods file also needs `odsEncryption`.
+
+The message names what is missing: for a plugin that negotiated version 1 it names the plugin version that brings
+version 2, `XlsxIds.CONTRACT_2_PLUGIN_VERSION_NAME` (for example "xlsx.fill needs 3-Tally Sheet 1.1.0 or later (xlsx
+contract version 2), the installed plugin speaks contract version 1"); for a version 2 plugin without the feature or
+format it names the feature or format. Explorer does not hand ods files to a version 1 plugin either. A plugin of
+contract 1 answers a transaction code it does not know with an empty reply (a null Bundle, operation id 0) instead of an
+error, so the host must decide before the call, never after it. A version 2 plugin answers a version 2 operation whose
+request carries `contractVersion` 1 with `INVALID_ARGUMENT`, and stamps every answer with the version of its request.
+
+### Binder Surface Additions
+
+```text
+IXlsxWorkbook (appended after close, transaction codes 23 to 28)
+  Bundle addChart(in Bundle request)
+  Bundle getCharts(in Bundle request)
+  Bundle removeChart(in Bundle request)
+  Bundle updateChart(in Bundle request)
+  Bundle planRenderImage(in Bundle request)
+  long renderImage(in Bundle request, in ParcelFileDescriptor[] outputs, IXlsxProgressCallback callback)
+
+IXlsxWriter (appended after abort, transaction code 5)
+  Bundle addChart(in Bundle request)
+
+IXlsxPlugin.run (no new method): op fill, planRenderImage, renderImage
+```
+
+`IXlsxPlugin`, `IXlsxViewerSession` and the three callbacks are unchanged.
+
+### Operations
+
+| `XlsxOps` | `value` | Where | Feature |
+| --- | --- | --- | --- |
+| `FILL` | `fill` | `run` | `fill` |
+| `ADD_CHART` | `addChart` | workbook, writer | `charts` (workbook), `writerCharts` (writer) |
+| `GET_CHARTS` | `getCharts` | workbook | `charts` |
+| `REMOVE_CHART` | `removeChart` | workbook | `charts` |
+| `UPDATE_CHART` | `updateChart` | workbook | `charts` |
+| `PLAN_RENDER_IMAGE` | `planRenderImage` | `run`, workbook | `renderImage` |
+| `RENDER_IMAGE` | `renderImage` | `run`, workbook | `renderImage` |
+
+`XlsxOps.CONTRACT_1` keeps the 31 names of version 1 (the former `ALL`), `CONTRACT_2` lists the seven above in this
+order and `ALL` is both; `RUN` appends `fill`, `planRenderImage` and `renderImage` after the eight run operations of
+version 1. `XlsxOps.contractVersionOf(op)` answers 1, 2, or 0 for an unknown name.
+
+### Versions, Formats And Features
+
+| `XlsxContract` | `value` | Meaning |
+| --- | --- | --- |
+| `CONTRACT_VERSION` | `2` | newest version of the vocabulary (1 in 3-Tally Sheet 1.0.0) |
+| `MAX_CONTRACT_VERSION` | `2` | newest version the host negotiates (1 before); `MIN_CONTRACT_VERSION` stays 1 |
+| `FORMAT_ODS` | `ods` | OpenDocument spreadsheet, appended to `FORMATS`; never a `createWriter` target |
+| `FEATURE_FILL` | `fill` | the `fill` run operation |
+| `FEATURE_RENDER_IMAGE` | `renderImage` | `planRenderImage` and `renderImage`, as run operations and on a workbook |
+| `FEATURE_CHARTS` | `charts` | the four chart methods of a workbook |
+| `FEATURE_WRITER_CHARTS` | `writerCharts` | `addChart` of a streaming writer (D251) |
+| `FEATURE_ODS_ENCRYPTION` | `odsEncryption` | opening and writing password-protected ods files (D247) |
+
+| `XlsxIds` | `value` | Meaning |
+| --- | --- | --- |
+| `CONTRACT_2_PLUGIN_VERSION_NAME` | `1.1.0` | first official plugin version that speaks contract 2, named in the host's `UNSUPPORTED` messages |
+
+`FORMATS` and `FEATURES` keep the values of version 1 first and in the same order. `xlsxFeatures` of a version 2
+plugin lists only the features it implements; the host trusts nothing else.
+
+### ODS
+
+- `ods` works wherever a workbook format works (`open`, `create`, `save`, `convert`, `merge`, `dedupe`, `encrypt`,
+  `decrypt`, `recalc`, `planSplit` / `split`, `openViewer`, `fill` templates and outputs), once the plugin lists it in
+  `xlsxFormatsRead` / `xlsxFormatsWrite`. The plugin recognizes ods by the zip entry `mimetype` holding
+  `application/vnd.oasis.opendocument.spreadsheet`; templates (`.ots`) are not accepted (D245). `info.format` and
+  `result.format` report `ods`.
+- `createWriter` with `format` `ods` fails with `UNSUPPORTED` and a hint to write xlsx and `convert` it (D241).
+- The plugin carries an ods file in an in-memory POI workbook (D233, D245). Reading or writing one that drops content
+  puts `ODS_LOSSY` (counted by kind) and `ODS_FORMULA_KEPT_VALUE` into `warnings`; a `save` over an ods source is not
+  refused (D240).
+- `mode` `stream` and the automatic switch to streaming apply to ods as to xlsx (D246): the streamed workbook gives
+  values only.
+- Encrypted ods (D247): without `odsEncryption` the plugin answers `UNSUPPORTED`; with it an algorithm Android lacks
+  fails with `UNSUPPORTED` naming the algorithm; a missing or wrong password is `PASSWORD_REQUIRED` /
+  `WRONG_PASSWORD` as for xlsx.
+
+### Template Fill
+
+`fill` is a `run` operation (D253) that expands a template with a data document into one output.
+
+| Inputs (in order) | Outputs | Request keys | Completion |
+| --- | --- | --- | --- |
+| the template (xlsx, xlsm, xls or ods); the data document unless `data` is present; one input per `images` entry | the target | `displayNames` (the template first), `format` (target), `data`, `images`, `missing`, `password`, `outputPassword`, `evaluate`, `dateFormat` | `result` |
+
+| `XlsxContract` | `value` | Meaning |
+| --- | --- | --- |
+| `KEY_DATA` | `data` | String: the data as a JSON object, inline when its UTF-8 form is at most `MAX_DOCUMENT_BYTES`; absent: the data is the second input, a UTF-8 JSON object read from offset 0 to the end, at most `MAX_INPUT_DOCUMENT_BYTES` |
+| `KEY_IMAGES` | `images` | String array: the image references, one per image input and in input order |
+| `KEY_MISSING` | `missing` | String, one of `MISSINGS`: what a path the data lacks becomes (default `blank`) |
+| `MISSING_BLANK` | `blank` | write nothing (a lone placeholder leaves the cell blank), with `TEMPLATE_MISSING_VALUE` |
+| `MISSING_KEEP` | `keep` | keep the placeholder text, with `TEMPLATE_MISSING_VALUE` |
+| `MISSING_ERROR` | `error` | fail with `INVALID_ARGUMENT`, `errorSheet` and `errorRef` naming the cell |
+| `IMAGE_FIT_CONTAIN` | `contain` | `fit` of an image object: scale into the cell (or merged region) rectangle keeping the ratio |
+| `IMAGE_FIT_COVER` | `cover` | `fit`: cover the rectangle keeping the ratio, cropping the overflow |
+| `IMAGE_FIT_STRETCH` | `stretch` | `fit`: stretch to the rectangle |
+| `MAX_INPUT_DOCUMENT_BYTES` | `67108864` | 64 MiB, the largest data input (and rows source of a render) |
+| `MAX_FILL_IMAGES` | `64` | image inputs of one `fill` |
+| `MAX_FILL_DEPTH` | `4` | nesting of the blocks of a template |
+
+- Syntax: roadmap appendix B.10 (`{{path}}`, row blocks `{{#path}}` ... `{{/path}}`, column blocks `{{>path}}`,
+  conditional blocks `{{?path}}` / `{{^path}}`, a sheet per item, `{{image:path}}`, loop variables, `\{{`), expanded in
+  the order of D253; a lone placeholder writes the value by type, mixed text writes text (dates in mixed text follow
+  `dateFormat`).
+- Data values use the encoding of Row Chunks (`{"$d": epochMillis}` for dates, `null` blank); a formula is
+  `{"f": "SUM(A1:A3)"}`; an image is a path string or `{"path", "width", "height", "fit"}` (`IMAGE_FITS`, default
+  `contain`).
+- Image references: the host collects every string of the data, a plain value or the `path` of an object, that ends
+  with an image extension (`.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.webp`, `.heic`, `.heif`, case-insensitive) and
+  names an existing regular file resolved against the script directory; it sends each distinct string once, exactly as
+  written in the data, in `images`, and opens the files read-only as the image inputs in the same order. More than
+  `MAX_FILL_IMAGES` fails with `LIMIT_EXCEEDED` on the host. The plugin matches the value of an image placeholder to an
+  entry by exact string equality; a value without an entry, or an input it cannot decode, gives
+  `TEMPLATE_IMAGE_FAILED` and is then handled as `missing` says.
+- Formats: the template is xlsx, xlsm, xls or ods (an ods template goes through the bridge and is lossy); csv and tsv
+  templates and targets fail with `UNSUPPORTED_FORMAT`. `format` is the target format the host takes from the output
+  extension.
+- `password` opens the template; `outputPassword` absent keeps the template's encryption, a non-empty string encrypts
+  the output (agile for xlsx and xlsm, RC4 for xls, ods per `odsEncryption`), a present key with a null value or an
+  empty string writes a plain output. `evaluate` defaults to true.
+- Errors: a syntax error, a nesting deeper than `MAX_FILL_DEPTH` or `missing` `error` fail with `INVALID_ARGUMENT`
+  naming the sheet and cell (`errorSheet`, `errorRef`); a data input above `MAX_INPUT_DOCUMENT_BYTES` fails with
+  `LIMIT_EXCEEDED`. Cancellation and failure delete the output like every run operation.
+- `result`: `{"format", "sheets": [{"name", "rows", "cols"}], "sizeBytes", "warnings"}`, the shape of `save`.
+
+### Render To Image
+
+Rendering draws cells as the viewer does (D252, `GridPainter` without selection, guides, scroll bars or freeze lines)
+into png, jpg or webp images. Three sources, each with a plan step and a render step:
+
+| Source | Plan | Render |
+| --- | --- | --- |
+| a file | `run` `planRenderImage`: one input (the workbook), no output; the completion carries `renderPlan` and `planId` | `run` `renderImage`: one input, the outputs |
+| rows of the script | `run` `planRenderImage` with `sourceKind` `rows`: one input, the rows document | `run` `renderImage` with `sourceKind` `rows` |
+| an open workbook | `IXlsxWorkbook.planRenderImage(request)`: answers `renderPlan` and `planId` | `IXlsxWorkbook.renderImage(request, outputs, callback)` |
+
+| `XlsxContract` | `value` | Meaning |
+| --- | --- | --- |
+| `KEY_SCALE` | `scale` | Double: pixels per dp, `MIN_RENDER_SCALE` to `MAX_RENDER_SCALE`, default 1 |
+| `KEY_HEADINGS` | `headings` | Boolean: draw the column letters and row numbers (script option `headers`), default false |
+| `KEY_GRID_LINES` | `gridLines` | Boolean: draw the grid lines, default true |
+| `KEY_BACKGROUND` | `background` | String: `#RRGGBB` or `#AARRGGBB`, default `#FFFFFF` |
+| `KEY_IMAGE_FORMAT` | `imageFormat` | String, one of `IMAGE_FORMATS` (script option `format`), default `png` |
+| `KEY_QUALITY` | `quality` | Int: 0 to 100, jpg and webp quality, default `DEFAULT_RENDER_QUALITY` |
+| `KEY_PAGES` | `pages` | Boolean: cut a render beyond the ceilings into pages by rows |
+| `KEY_MAX_ROWS` | `maxRows` | Int: largest number of rows per page, the repeated rows not counted |
+| `KEY_MAX_HEIGHT` | `maxHeight` | Int: largest page height in pixels (never above `MAX_RENDER_SIDE`) |
+| `KEY_REPEAT_ROWS` | `repeatRows` | Int: the first rows of the range repeated atop every page after the first; absent: the frozen rows inside the range |
+| `KEY_OUTPUT_NAME` | `outputName` | String: file name of the output the script named, the stem of the page names |
+| `KEY_RENDER_PLAN` | `renderPlan` | String: JSON array of the pages, `[{"index", "name", "range", "width", "height"}]` in output order |
+| `KEY_MAX_SCALE` | `maxScale` | Double: in a `LIMIT_EXCEEDED` error, the largest scale at which the render fits one image |
+| `IMAGE_FORMAT_PNG` | `png` | lossless; the format of the `Image` channel |
+| `IMAGE_FORMAT_JPG` | `jpg` | lossy at `quality`, no alpha (the background shows through) |
+| `IMAGE_FORMAT_WEBP` | `webp` | lossy at `quality` (`WEBP_LOSSY` on API 30+, the older `WEBP` format before) |
+| `MAX_RENDER_PIXELS` | `16000000` | pixels of one image (16 M, an ARGB_8888 bitmap of 64 MB) |
+| `MAX_RENDER_SIDE` | `16384` | width or height of one image in pixels |
+| `MAX_RENDER_PAGES` | `200` | pages of one paged render |
+| `MIN_RENDER_SCALE` | `0.25` | smallest `scale` |
+| `MAX_RENDER_SCALE` | `4.0` | largest `scale` |
+| `DEFAULT_RENDER_QUALITY` | `90` | default `quality` |
+
+- Request keys: `sheet` / `sheetIndex` and `range` (default the used range; hidden rows and columns are skipped), the
+  keys above, `password` and `displayNames` for a file source. A rows source carries `sourceKind` `rows`, `header`,
+  `columns` or `columnSpecs` and `title` as `openViewer` does; its one input is a UTF-8 JSON array of rows (arrays or
+  objects, the encoding of Row Chunks) read from offset 0 to the end, at most `MAX_INPUT_DOCUMENT_BYTES`; `title`, when
+  given, is drawn as a caption line above the table. A workbook handle renders its current in-memory state, unsaved
+  changes included; a workbook opened in `stream` mode, a csv or tsv source and a rows source draw values without
+  styles. Floating images and charts are drawn on top of the cells (D250); objects the plugin cannot draw become
+  placeholder boxes with `RENDER_PLACEHOLDER`.
+- `XlsxContract.RENDER_LAYOUT_KEYS` (`sheet`, `sheetIndex`, `range`, `scale`, `headings`, `pages`, `maxRows`,
+  `maxHeight`, `repeatRows`, `outputName`, `sourceKind`, `header`, `columns`, `columnSpecs`, `title`) fix the pages: a
+  `renderImage` with `planId` must carry the same values as the `planRenderImage` that answered it. The style keys
+  (`gridLines`, `background`, `imageFormat`, `quality`) may differ.
+- Plan: without `pages` the plan has exactly one page, and a render beyond `MAX_RENDER_PIXELS` or `MAX_RENDER_SIDE`
+  fails with `LIMIT_EXCEEDED` carrying `maxScale` (absent when even `MIN_RENDER_SCALE` does not fit). With `pages` the
+  plugin cuts by rows only, never through a merged region, repeats `repeatRows` atop every page after the first and
+  keeps each page within the ceilings, `maxRows` and `maxHeight`; more than `MAX_RENDER_PAGES` pages, a single row too
+  tall for a page or a width beyond the ceilings fail with `LIMIT_EXCEEDED` (with `maxScale` where a smaller scale
+  helps). `index` counts from 1; `name` is the stem of `outputName` plus `-<index>` plus its extension
+  (`report.png` gives `report-1.png`, `report-2.png`), the extension of `imageFormat` when `outputName` has none; the
+  host may rename pages to avoid collisions (roadmap D147). `range` and the pixel `width` / `height` describe each page.
+- `planId`, as for `planSplit`: a workbook plan is valid until the next `planRenderImage`, any write or the workbook
+  closing; a run plan is a digest of the plan, and the plugin recomputes the plan from the inputs of the render and
+  fails with `INVALID_ARGUMENT` when it differs (the file changed in between). A stale or unknown `planId` fails with
+  `INVALID_ARGUMENT`.
+- Render: the workbook `renderImage` returns an operation id and reports progress, completion and cancellation like
+  `split` (it throws instead of answering a Bundle when refused up front); without `planId` it takes exactly one
+  output, else exactly one output per plan entry in plan order, else `INVALID_ARGUMENT`. The host passes `pages` only with outputs the script named (D252); a render without `pages` may
+  skip the plan step. A bitmap the plugin cannot allocate fails with `LIMIT_EXCEEDED` like the ceilings. The completion
+  carries `result`: `{"format", "pages": [{"index", "range", "width", "height", "sizeBytes"}], "warnings"}`, one entry
+  for a single image.
+- The `Image` channel (D252): when the script names no output (`xlsx.renderImage(source, options)`,
+  `sheet.renderImage(options)`), the host creates an empty temporary file in its cache directory, sends
+  `renderImage` with `imageFormat` `png` and that file as the only output (no `pages`, no `planId`; a script asking
+  for both fails with `INVALID_ARGUMENT` on the host), decodes the PNG after `onComplete` into the script `Image`
+  (registered with the script's `RuntimeResourceScope`) and deletes the file after the completion, an error or a
+  cancellation alike. Every API level takes this path; shared memory is deferred until a 16 M pixel round trip
+  measures above 3 s (roadmap appendix G).
+- Other errors: a `scale`, `quality`, `background`, `imageFormat`, `maxRows`, `maxHeight` or `repeatRows` out of its
+  range fails with `INVALID_ARGUMENT`; addressing fails with `SHEET_NOT_FOUND` / `RANGE_INVALID`.
+
+### Charts
+
+| Method | Request keys | Answer keys | Notes |
+| --- | --- | --- | --- |
+| `addChart` | `sheet` / `sheetIndex`, `chart` | `index`, `name` | the new chart goes last in drawing order |
+| `getCharts` | `sheet` / `sheetIndex` | `charts` | `ChartInfo` documents in drawing order |
+| `removeChart` | `sheet` / `sheetIndex`, `index` | - | the charts after it move up by one |
+| `updateChart` | `sheet` / `sheetIndex`, `index`, `chart` | `index`, `name` | the keys of `chart` overlay the current spec; a chart with `supported` false fails with `UNSUPPORTED` |
+| writer `addChart` | `chart` | `index`, `name` | the current sheet of the writer (D251) |
+
+| `XlsxContract` | `value` | Meaning |
+| --- | --- | --- |
+| `KEY_CHART` | `chart` | String: JSON chart spec (roadmap appendix B.9); on `updateChart` the keys to change |
+| `KEY_CHARTS` | `charts` | String: JSON array of `ChartInfo` documents |
+| `CHART_TYPE_COLUMN` | `column` | vertical columns |
+| `CHART_TYPE_BAR` | `bar` | horizontal bars |
+| `CHART_TYPE_LINE` | `line` | lines, optionally `smooth` |
+| `CHART_TYPE_PIE` | `pie` | pie |
+| `CHART_TYPE_DOUGHNUT` | `doughnut` | doughnut, `holeSize` in percent |
+| `CHART_TYPE_AREA` | `area` | areas |
+| `CHART_TYPE_SCATTER` | `scatter` | XY scatter, series take `x` instead of `categories` |
+| `CHART_TYPE_RADAR` | `radar` | radar |
+| `CHART_TYPE_BUBBLE` | `bubble` | bubbles, series take `x`, `values` and `size` |
+| `CHART_TYPE_OTHER` | `other` | `ChartInfo.type` of a chart outside `CHART_TYPES` (stock, surface and so on); never valid in a spec |
+| `CHART_LEGEND_RIGHT` | `right` | legend position, the default |
+| `CHART_LEGEND_TOP` | `top` | legend position |
+| `CHART_LEGEND_BOTTOM` | `bottom` | legend position |
+| `CHART_LEGEND_LEFT` | `left` | legend position; `false` hides the legend |
+| `CHART_STACKED_PERCENT` | `percent` | `stacked` besides `false` and `true` (column, bar, area, line) |
+| `MAX_CHART_SERIES` | `255` | series of one chart (the Excel limit) |
+
+- `index` (the existing `KEY_INDEX`) counts charts from 1 per sheet in drawing order; `name` (`KEY_NAME`) is the name
+  of the drawing object, for example `Chart 1`.
+- The spec carries the script values of appendix B.9 with the same field names: `type` (one of `CHART_TYPES`),
+  `title`, `categories`, `series` (`[{"name", "values", "x", "size", "color"}]`, 1 to `MAX_CHART_SERIES` entries),
+  `anchor` (an A1 range, or `{"from": "E2", "width", "height"}` in pixels), `stacked`, `legend` (one of
+  `CHART_LEGENDS` or `false`), `dataLabels`, `axes` (`{"x": {"title", "min", "max"}, "y": {...}}`), `smooth`,
+  `holeSize`, `varyColors`. References are A1 ranges and may name another sheet (`'Sheet 2'!B2:B13`); `name` of a
+  series is a cell reference or literal text; `color` is `#RRGGBB` (default the six colors of the Office palette in
+  turn, D248). A spec the plugin cannot accept fails with `INVALID_ARGUMENT` naming the field.
+- `ChartInfo`: `{"index", "name", "type", "threeD", "title", "anchor", "categories", "series": [{"name", "values",
+  "x", "size"}], "supported"}`; `anchor` is the A1 range of the cells the chart covers, `threeD` marks a 3-D chart
+  read (and drawn) as its 2-D type, `supported` is false for `other` and charts the model cannot carry (they are
+  kept as they are and drawn as placeholders, with `CHART_UNSUPPORTED_TYPE`).
+- Formats: xlsx and xlsm (and ods through the bridge) carry charts; an xls, csv or tsv workbook answers every chart
+  method with `UNSUPPORTED`. A workbook opened in `stream` mode answers `getCharts` with `UNSUPPORTED` and the three
+  changes with `READ_ONLY`. The writer `addChart` needs an xlsx or xlsm writer (`UNSUPPORTED` for csv and tsv); its
+  series may reference rows already written, the cached values stay empty for the reader to compute (D251).
+
+### Warnings
+
+`warnings` of a `result` stays an array of strings. Contract 2 adds coded warnings of the form `CODE: detail`
+(`XlsxWarningCodes.encode`, the shape of `XlsxErrorCodes.encode`), so a contract 1 host shows them as the sentences it
+expects and a contract 2 host can pick the code with `XlsxWarningCodes.decode` (null for the uncoded English sentences
+of version 1, which stay as they are). Details are short English text.
+
+| `XlsxWarningCodes` | `value` | Raised when |
+| --- | --- | --- |
+| `ODS_LOSSY` | `ODS_LOSSY` | reading or writing an ods file dropped content, counted by kind (D240, D245) |
+| `ODS_FORMULA_KEPT_VALUE` | `ODS_FORMULA_KEPT_VALUE` | a formula could not be translated between ods and Excel; the cell keeps its cached value |
+| `CHART_UNSUPPORTED_TYPE` | `CHART_UNSUPPORTED_TYPE` | a chart outside `CHART_TYPES` was kept, read as `other` or drawn as a placeholder |
+| `TEMPLATE_MISSING_VALUE` | `TEMPLATE_MISSING_VALUE` | a template path the data lacks, handled by `missing` `blank` or `keep` |
+| `TEMPLATE_IMAGE_FAILED` | `TEMPLATE_IMAGE_FAILED` | a template image without an input or that could not be decoded |
+| `RENDER_PLACEHOLDER` | `RENDER_PLACEHOLDER` | a render drew placeholders for objects it cannot draw (emf / wmf images, unsupported charts) |
+
+### Script Options And Contract Keys
+
+The contract keys follow the `KEY_*` naming of version 1; where they differ from the script options of roadmap appendix
+B.9 the host translates:
+
+| Script option (B.9) | Contract | Why |
+| --- | --- | --- |
+| `headers` (render) | `headings` | `header` already means "the first row holds column names" |
+| `format` (render) | `imageFormat` | `format` is the spreadsheet format of every other operation |
+| `pages: true` / `{ maxRows, maxHeight, repeatRows }` | `pages` (Boolean) plus `maxRows`, `maxHeight`, `repeatRows` | Bundle keys stay flat |
+| the output path of a paged render | `outputName` (its file name) | the plugin never sees paths |
+| `data` (third argument of `xlsx.fill`) | `data`, or the second input | 256 KiB inline, larger through a descriptor (D253) |
+| image paths inside `data` | `images` plus one input each | the plugin never sees paths |
+| `index` of `removeChart` / `updateChart` | `index` (1-based) | same name |
+
+The other options keep their names: `scale`, `gridLines`, `background`, `quality`, `password`, `outputPassword`,
+`missing`, `evaluate`, `dateFormat`, `sheet`, `range`, `title`, `columns`, `header`, and every field of the chart spec.
 
 ## Differences From The Roadmap Appendix C Draft
 

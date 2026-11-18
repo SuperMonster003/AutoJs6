@@ -1,9 +1,12 @@
 package org.autojs.plugin.xlsx.api
 
 /**
- * Frozen vocabulary of the spreadsheet contract (version 1): Bundle keys, JSON field names, closed value sets and the
- * ceilings both sides enforce (3-Tally Sheet roadmap D29-D35, D47, appendix C). The JSON documents and the row-chunk
- * encoding are described in `docs/dev/plugin-xlsx-contract.md`.
+ * Frozen vocabulary of the spreadsheet contract (versions 1 and 2): Bundle keys, JSON field names, closed value sets and
+ * the ceilings both sides enforce (3-Tally Sheet roadmap D29-D35, D47, appendix C; version 2: D243, appendix C.4). The
+ * JSON documents and the row-chunk encoding are described in `docs/dev/plugin-xlsx-contract.md`, whose "Contract Version
+ * 2" section lists every constant version 2 added. Version 2 only adds: every constant of version 1 keeps its name and
+ * value (`XlsxContractV1Snapshot` in the tests), and the host sends no version 2 key or operation to a plugin it
+ * negotiated version 1 with.
  *
  * Every request carries [KEY_CONTRACT_VERSION] with the negotiated version (the smaller of the host's [MAX_CONTRACT_VERSION]
  * and the plugin's `XlsxCapabilityKeys.MAX_CONTRACT_VERSION`). A Bundle answer that failed carries [KEY_ERROR_CODE] and
@@ -11,18 +14,23 @@ package org.autojs.plugin.xlsx.api
  * whose message is `XlsxErrorCodes.encode(code, detail)`. There is no default operation timeout (roadmap Q6): an operation
  * ends only by completing, by [IXlsxPlugin.cancel], by the script stopping or by the death of the host callback Binder.
  *
- * zh-CN: 表格契约 (版本 1) 的冻结词汇: Bundle 键, JSON 字段名, 闭集合, 双方都执行的上限 (3-Tally Sheet 路线图 D29-D35, D47, 附录 C). JSON 文档与行块编码见
- * `docs/dev/plugin-xlsx-contract.md`. 每个请求都带 [KEY_CONTRACT_VERSION], 值为协商版本 (宿主 [MAX_CONTRACT_VERSION] 与插件
+ * zh-CN: 表格契约 (版本 1 与 2) 的冻结词汇: Bundle 键, JSON 字段名, 闭集合, 双方都执行的上限 (3-Tally Sheet 路线图 D29-D35, D47, 附录 C; 版本 2: D243,
+ * 附录 C.4). JSON 文档与行块编码见 `docs/dev/plugin-xlsx-contract.md`, 其 "Contract Version 2" 一节列出版本 2 新增的全部常量. 版本 2 只做新增: 版本 1
+ * 的每个常量名称与值都不变 (测试里的 `XlsxContractV1Snapshot`), 宿主不向协商为版本 1 的插件发送任何版本 2 的键或操作. 每个请求都带 [KEY_CONTRACT_VERSION], 值为协商版本 (宿主 [MAX_CONTRACT_VERSION] 与插件
  * `XlsxCapabilityKeys.MAX_CONTRACT_VERSION` 的较小值). 失败的 Bundle 应答带 [KEY_ERROR_CODE] 与 [KEY_ERROR_MESSAGE]; 不以 Bundle 应答的调用抛出
  * `IllegalArgumentException` 或 `IllegalStateException`, 消息为 `XlsxErrorCodes.encode(code, detail)`. 契约没有默认操作超时 (路线图 Q6): 操作只因完成,
  * [IXlsxPlugin.cancel], 脚本停止或宿主回调 Binder 死亡而结束.
  */
 object XlsxContract {
 
-    /** The newest version this vocabulary describes. zh-CN: 本词汇描述的最新版本. */
-    const val CONTRACT_VERSION = 1
+    /**
+     * The newest version this vocabulary describes: 2 since 3-Tally Sheet 1.1.0 (roadmap D234, D243). A host still accepts a
+     * plugin of version 1 ([MIN_CONTRACT_VERSION]) and keeps to version 1 with it.
+     * zh-CN: 本词汇描述的最新版本: 自 3-Tally Sheet 1.1.0 起为 2 (路线图 D234, D243). 宿主仍接受版本 1 ([MIN_CONTRACT_VERSION]) 的插件, 并与其按版本 1 工作.
+     */
+    const val CONTRACT_VERSION = 2
     const val MIN_CONTRACT_VERSION = 1
-    const val MAX_CONTRACT_VERSION = 1
+    const val MAX_CONTRACT_VERSION = 2
 
     fun supportsContractVersion(version: Int): Boolean = version in MIN_CONTRACT_VERSION..MAX_CONTRACT_VERSION
 
@@ -467,6 +475,92 @@ object XlsxContract {
     /** Long: units in total, or -1 when unknown. zh-CN: 总数量, 未知时为 -1. */
     const val KEY_TOTAL = "total"
 
+    // Contract version 2: template fill (roadmap D238, D253). zh-CN: 契约版本 2: 模板填充 (路线图 D238, D253).
+
+    /**
+     * String: the data of a `fill` as a JSON object (script values as in row chunks, dates as `{"$d": epochMillis}`), inline
+     * when its UTF-8 form is at most [MAX_DOCUMENT_BYTES]. Absent: the data travels as the second input of the run, a UTF-8
+     * JSON object read from offset 0 to the end, at most [MAX_INPUT_DOCUMENT_BYTES].
+     * zh-CN: `fill` 的数据, JSON 对象 (脚本值的编码同行块, 日期为 `{"$d": epochMillis}`), UTF-8 形式不超过 [MAX_DOCUMENT_BYTES] 时随请求发送. 缺省时数据作为
+     * run 的第二个输入, 是从偏移 0 读到末尾的 UTF-8 JSON 对象, 不超过 [MAX_INPUT_DOCUMENT_BYTES].
+     */
+    const val KEY_DATA = "data"
+
+    /**
+     * String array: the image references of a `fill` (each string exactly as it appears in the data, as a plain value or
+     * as the `path` of an image object), one per image input and in input order; the image inputs follow the template and
+     * the data input. At most [MAX_FILL_IMAGES] entries.
+     * zh-CN: `fill` 的图片引用 (每个字符串与数据中的写法完全一致, 可以是普通值, 也可以是图片对象的 `path`), 每个图片输入一项, 与输入顺序一致; 图片输入排在模板与数据输入之后.
+     * 至多 [MAX_FILL_IMAGES] 项.
+     */
+    const val KEY_IMAGES = "images"
+
+    /** String: one of [MISSINGS], what a `fill` does with a path the data lacks (default [MISSING_BLANK]). zh-CN: [MISSINGS] 之一, `fill` 遇到数据中缺失的路径时的处理 (默认 [MISSING_BLANK]). */
+    const val KEY_MISSING = "missing"
+
+    // Contract version 2: render to image (roadmap D237, D252). zh-CN: 契约版本 2: 表格转图片 (路线图 D237, D252).
+
+    /**
+     * Double: pixels per dp of the rendered sheet, [MIN_RENDER_SCALE] to [MAX_RENDER_SCALE] (default 1). zh-CN: 渲染时每 dp 的像素数, [MIN_RENDER_SCALE] 到
+     * [MAX_RENDER_SCALE] (默认 1).
+     */
+    const val KEY_SCALE = "scale"
+
+    /** Boolean: draw the column letters and row numbers (script option `headers`, default false). zh-CN: 绘制列字母与行号 (脚本选项 `headers`, 默认 false). */
+    const val KEY_HEADINGS = "headings"
+
+    /** Boolean: draw the grid lines (default true). zh-CN: 绘制网格线 (默认 true). */
+    const val KEY_GRID_LINES = "gridLines"
+
+    /** String: background color `#RRGGBB` or `#AARRGGBB` (default `#FFFFFF`). zh-CN: 背景色 `#RRGGBB` 或 `#AARRGGBB` (默认 `#FFFFFF`). */
+    const val KEY_BACKGROUND = "background"
+
+    /** String: one of [IMAGE_FORMATS] (script option `format`, default [IMAGE_FORMAT_PNG]). zh-CN: [IMAGE_FORMATS] 之一 (脚本选项 `format`, 默认 [IMAGE_FORMAT_PNG]). */
+    const val KEY_IMAGE_FORMAT = "imageFormat"
+
+    /** Int: 0-100, quality of a jpg or webp image (default [DEFAULT_RENDER_QUALITY]). zh-CN: 0-100, jpg 或 webp 图片的质量 (默认 [DEFAULT_RENDER_QUALITY]). */
+    const val KEY_QUALITY = "quality"
+
+    /** Boolean: cut a render that exceeds the ceilings into pages by rows (script option `pages`). zh-CN: 超出上限的渲染按行切成多页 (脚本选项 `pages`). */
+    const val KEY_PAGES = "pages"
+
+    /** Int: largest number of data rows per page (with [KEY_PAGES]). zh-CN: 每页最多的数据行数 (配合 [KEY_PAGES]). */
+    const val KEY_MAX_ROWS = "maxRows"
+
+    /** Int: largest page height in pixels (with [KEY_PAGES]; never above [MAX_RENDER_SIDE]). zh-CN: 每页的最大像素高度 (配合 [KEY_PAGES]; 不超过 [MAX_RENDER_SIDE]). */
+    const val KEY_MAX_HEIGHT = "maxHeight"
+
+    /**
+     * Int: the first rows of the range repeated atop every page after the first (with [KEY_PAGES]); absent means the frozen
+     * rows that lie in the range, 0 none.
+     * zh-CN: 区域开头在第一页之后的每页顶部重复的行数 (配合 [KEY_PAGES]); 缺省为位于区域内的冻结行数, 0 表示不重复.
+     */
+    const val KEY_REPEAT_ROWS = "repeatRows"
+
+    /** String: file name of the output the script named, the stem of the page names of a plan (`report.png` -> `report-1.png`). zh-CN: 脚本给出的输出文件名, 分页清单页名的主名. */
+    const val KEY_OUTPUT_NAME = "outputName"
+
+    /**
+     * String: JSON array of the pages of a render plan, `[{"index", "name", "range", "width", "height"}]` in output order
+     * (`planRenderImage` answer). zh-CN: 渲染清单各页的 JSON 数组 `[{"index", "name", "range", "width", "height"}]`, 与输出顺序一致 (`planRenderImage` 应答).
+     */
+    const val KEY_RENDER_PLAN = "renderPlan"
+
+    /**
+     * Double: in a `LIMIT_EXCEEDED` error of `planRenderImage` or `renderImage`, the largest scale at which the render fits
+     * one image (absent when even [MIN_RENDER_SCALE] does not fit).
+     * zh-CN: 在 `planRenderImage` 或 `renderImage` 的 `LIMIT_EXCEEDED` 错误中, 渲染能放进单张图片的最大 scale (连 [MIN_RENDER_SCALE] 都放不下时缺省).
+     */
+    const val KEY_MAX_SCALE = "maxScale"
+
+    // Contract version 2: charts (roadmap D236, D248). zh-CN: 契约版本 2: 图表 (路线图 D236, D248).
+
+    /** String: JSON chart spec (roadmap appendix B.9; on `updateChart` the keys to change). zh-CN: JSON 图表规格 (路线图附录 B.9; 在 `updateChart` 上为要修改的键). */
+    const val KEY_CHART = "chart"
+
+    /** String: JSON array of `ChartInfo` documents of a sheet (`getCharts` answer). zh-CN: sheet 的 `ChartInfo` 文档的 JSON 数组 (`getCharts` 应答). */
+    const val KEY_CHARTS = "charts"
+
     // Closed value sets. zh-CN: 闭集合.
 
     const val FORMAT_XLSX = "xlsx"
@@ -475,7 +569,15 @@ object XlsxContract {
     const val FORMAT_CSV = "csv"
     const val FORMAT_TSV = "tsv"
 
-    val FORMATS: Set<String> = linkedSetOf(FORMAT_XLSX, FORMAT_XLSM, FORMAT_XLS, FORMAT_CSV, FORMAT_TSV)
+    /**
+     * OpenDocument spreadsheet (contract version 2, roadmap D233, D245): readable and writable when the plugin lists it in
+     * `xlsxFormatsRead` / `xlsxFormatsWrite`; never a target of `createWriter`.
+     * zh-CN: OpenDocument 电子表格 (契约版本 2, 路线图 D233, D245): 插件在 `xlsxFormatsRead` / `xlsxFormatsWrite` 中列出时可读可写; 不能作为 `createWriter` 的目标.
+     */
+    const val FORMAT_ODS = "ods"
+
+    /** Formats of contract version 1 first, then [FORMAT_ODS]. zh-CN: 先是契约版本 1 的格式, 然后是 [FORMAT_ODS]. */
+    val FORMATS: Set<String> = linkedSetOf(FORMAT_XLSX, FORMAT_XLSM, FORMAT_XLS, FORMAT_CSV, FORMAT_TSV, FORMAT_ODS)
 
     /** Let the plugin pick [MODE_FULL] or [MODE_STREAM] by size (roadmap D7). zh-CN: 由插件按大小选择 [MODE_FULL] 或 [MODE_STREAM] (路线图 D7). */
     const val MODE_AUTO = "auto"
@@ -603,6 +705,105 @@ object XlsxContract {
      */
     val WRITE_LAYOUT_KEYS: Set<String> = linkedSetOf(KEY_STYLES, KEY_COLUMN_WIDTHS, KEY_ROW_HEIGHTS, KEY_MERGES, KEY_FREEZE, KEY_AUTO_FILTER)
 
+    // Closed value sets of contract version 2. zh-CN: 契约版本 2 的闭集合.
+
+    /** [KEY_MISSING]: write nothing (a lone placeholder leaves the cell blank). zh-CN: [KEY_MISSING]: 不写内容 (单独的占位符使单元格为空). */
+    const val MISSING_BLANK = "blank"
+
+    /** [KEY_MISSING]: keep the placeholder text. zh-CN: [KEY_MISSING]: 保留占位符原文. */
+    const val MISSING_KEEP = "keep"
+
+    /** [KEY_MISSING]: fail with `INVALID_ARGUMENT` naming the sheet and cell. zh-CN: [KEY_MISSING]: 以 `INVALID_ARGUMENT` 失败并指出 sheet 与单元格. */
+    const val MISSING_ERROR = "error"
+
+    val MISSINGS: Set<String> = linkedSetOf(MISSING_BLANK, MISSING_KEEP, MISSING_ERROR)
+
+    /** `fit` of a template image object (roadmap appendix B.10): scale into the cell rectangle keeping the ratio. zh-CN: 模板图片对象的 `fit`: 保持比例缩放进单元格矩形. */
+    const val IMAGE_FIT_CONTAIN = "contain"
+
+    /** `fit`: cover the cell rectangle keeping the ratio, cropping the overflow. zh-CN: `fit`: 保持比例铺满单元格矩形, 裁去溢出部分. */
+    const val IMAGE_FIT_COVER = "cover"
+
+    /** `fit`: stretch to the cell rectangle. zh-CN: `fit`: 拉伸到单元格矩形. */
+    const val IMAGE_FIT_STRETCH = "stretch"
+
+    val IMAGE_FITS: Set<String> = linkedSetOf(IMAGE_FIT_CONTAIN, IMAGE_FIT_COVER, IMAGE_FIT_STRETCH)
+
+    const val IMAGE_FORMAT_PNG = "png"
+    const val IMAGE_FORMAT_JPG = "jpg"
+    const val IMAGE_FORMAT_WEBP = "webp"
+
+    val IMAGE_FORMATS: Set<String> = linkedSetOf(IMAGE_FORMAT_PNG, IMAGE_FORMAT_JPG, IMAGE_FORMAT_WEBP)
+
+    /**
+     * Keys that fix the pages of a render (roadmap D252): a `renderImage` with [KEY_PLAN_ID] carries the same values of them
+     * as the `planRenderImage` that answered the plan, else it fails with `INVALID_ARGUMENT`. [KEY_SOURCE_KIND],
+     * [KEY_HEADER], [KEY_COLUMNS], [KEY_COLUMN_SPECS] and [KEY_TITLE] only apply to a rows source.
+     * zh-CN: 决定渲染分页的键 (路线图 D252): 带 [KEY_PLAN_ID] 的 `renderImage` 须带有与给出该清单的 `planRenderImage` 相同的取值, 否则以 `INVALID_ARGUMENT` 失败.
+     * [KEY_SOURCE_KIND], [KEY_HEADER], [KEY_COLUMNS], [KEY_COLUMN_SPECS] 与 [KEY_TITLE] 只用于行数组来源.
+     */
+    val RENDER_LAYOUT_KEYS: Set<String> = linkedSetOf(
+        KEY_SHEET,
+        KEY_SHEET_INDEX,
+        KEY_RANGE,
+        KEY_SCALE,
+        KEY_HEADINGS,
+        KEY_PAGES,
+        KEY_MAX_ROWS,
+        KEY_MAX_HEIGHT,
+        KEY_REPEAT_ROWS,
+        KEY_OUTPUT_NAME,
+        KEY_SOURCE_KIND,
+        KEY_HEADER,
+        KEY_COLUMNS,
+        KEY_COLUMN_SPECS,
+        KEY_TITLE,
+    )
+
+    /** Vertical columns (script `column`, Excel "column"). zh-CN: 纵向柱形图 (脚本 `column`, Excel 的 "柱形图"). */
+    const val CHART_TYPE_COLUMN = "column"
+
+    /** Horizontal bars (script `bar`, Excel "bar"). zh-CN: 横向条形图 (脚本 `bar`, Excel 的 "条形图"). */
+    const val CHART_TYPE_BAR = "bar"
+    const val CHART_TYPE_LINE = "line"
+    const val CHART_TYPE_PIE = "pie"
+    const val CHART_TYPE_DOUGHNUT = "doughnut"
+    const val CHART_TYPE_AREA = "area"
+    const val CHART_TYPE_SCATTER = "scatter"
+    const val CHART_TYPE_RADAR = "radar"
+    const val CHART_TYPE_BUBBLE = "bubble"
+
+    /** Chart types a spec may name (roadmap D235, D248). zh-CN: 图表规格可用的类型 (路线图 D235, D248). */
+    val CHART_TYPES: Set<String> = linkedSetOf(
+        CHART_TYPE_COLUMN,
+        CHART_TYPE_BAR,
+        CHART_TYPE_LINE,
+        CHART_TYPE_PIE,
+        CHART_TYPE_DOUGHNUT,
+        CHART_TYPE_AREA,
+        CHART_TYPE_SCATTER,
+        CHART_TYPE_RADAR,
+        CHART_TYPE_BUBBLE,
+    )
+
+    /**
+     * `type` of a `ChartInfo` for a chart outside [CHART_TYPES] (stock, surface, a combination the model cannot carry and so
+     * on), with `supported` false; never valid in a spec.
+     * zh-CN: [CHART_TYPES] 之外的图表 (股价图, 曲面图, 模型无法表达的组合等) 在 `ChartInfo` 中的 `type`, 此时 `supported` 为 false; 不能用于规格.
+     */
+    const val CHART_TYPE_OTHER = "other"
+
+    const val CHART_LEGEND_RIGHT = "right"
+    const val CHART_LEGEND_TOP = "top"
+    const val CHART_LEGEND_BOTTOM = "bottom"
+    const val CHART_LEGEND_LEFT = "left"
+
+    /** Legend positions of a spec; `false` hides the legend. zh-CN: 规格的图例位置; `false` 隐藏图例. */
+    val CHART_LEGENDS: Set<String> = linkedSetOf(CHART_LEGEND_RIGHT, CHART_LEGEND_TOP, CHART_LEGEND_BOTTOM, CHART_LEGEND_LEFT)
+
+    /** `stacked` of a spec besides `false` and `true`: percent stacking. zh-CN: 规格的 `stacked` 在 `false` 与 `true` 之外的取值: 百分比堆叠. */
+    const val CHART_STACKED_PERCENT = "percent"
+
     // Cell types of `CellDetail.t` (roadmap appendix B.6). zh-CN: `CellDetail.t` 的单元格类型.
 
     const val CELL_TYPE_NUMBER = "n"
@@ -632,6 +833,29 @@ object XlsxContract {
      */
     const val FEATURE_VIEWER_REPLACE = "viewerReplace"
 
+    /** The `fill` run operation (contract version 2, roadmap D238, D253). zh-CN: `fill` run 操作 (契约版本 2, 路线图 D238, D253). */
+    const val FEATURE_FILL = "fill"
+
+    /**
+     * `planRenderImage` and `renderImage`, both as run operations and on a workbook (contract version 2, roadmap D237, D252).
+     * zh-CN: `planRenderImage` 与 `renderImage`, 包括 run 操作与工作簿上的方法 (契约版本 2, 路线图 D237, D252).
+     */
+    const val FEATURE_RENDER_IMAGE = "renderImage"
+
+    /** `addChart`, `getCharts`, `removeChart` and `updateChart` of a workbook (contract version 2, roadmap D236). zh-CN: 工作簿的四个图表方法 (契约版本 2, 路线图 D236). */
+    const val FEATURE_CHARTS = "charts"
+
+    /** `addChart` of a streaming writer (contract version 2, roadmap D236, D251). zh-CN: 流式写入器的 `addChart` (契约版本 2, 路线图 D236, D251). */
+    const val FEATURE_WRITER_CHARTS = "writerCharts"
+
+    /**
+     * Opening and writing password-protected ods files (contract version 2, roadmap D241, D247); without it an encrypted ods
+     * fails with `UNSUPPORTED`.
+     * zh-CN: 打开与写出带密码的 ods 文件 (契约版本 2, 路线图 D241, D247); 不具备时加密的 ods 报 `UNSUPPORTED`.
+     */
+    const val FEATURE_ODS_ENCRYPTION = "odsEncryption"
+
+    /** Features of contract version 1 first, then those of version 2. zh-CN: 先是契约版本 1 的特性, 然后是版本 2 的. */
     val FEATURES: Set<String> = linkedSetOf(
         FEATURE_ENCRYPTION_AGILE,
         FEATURE_ENCRYPTION_RC4,
@@ -642,6 +866,11 @@ object XlsxContract {
         FEATURE_VIEWER,
         FEATURE_STREAM_WRITE,
         FEATURE_VIEWER_REPLACE,
+        FEATURE_FILL,
+        FEATURE_RENDER_IMAGE,
+        FEATURE_CHARTS,
+        FEATURE_WRITER_CHARTS,
+        FEATURE_ODS_ENCRYPTION,
     )
 
     // JSON fields of row chunks and cell documents. zh-CN: 行块与单元格文档的 JSON 字段.
@@ -719,4 +948,35 @@ object XlsxContract {
 
     /** Smallest interval between two progress callbacks of one operation. zh-CN: 同一操作两次进度回调的最小间隔. */
     const val PROGRESS_THROTTLE_MS = 100L
+
+    // Ceilings of contract version 2. zh-CN: 契约版本 2 的上限.
+
+    /**
+     * Largest JSON document carried in an input descriptor: the data of a `fill` beyond [MAX_DOCUMENT_BYTES] and the rows of
+     * a render from a rows source (roadmap D253).
+     * zh-CN: 经输入描述符传递的 JSON 文档上限: 超过 [MAX_DOCUMENT_BYTES] 的 `fill` 数据, 以及行数组来源渲染的行 (路线图 D253).
+     */
+    const val MAX_INPUT_DOCUMENT_BYTES = 64 * 1024 * 1024
+
+    /** Image inputs of one `fill`. zh-CN: 单次 `fill` 的图片输入数上限. */
+    const val MAX_FILL_IMAGES = 64
+
+    /** Nesting of the blocks of a template. zh-CN: 模板中块的嵌套层数上限. */
+    const val MAX_FILL_DEPTH = 4
+
+    /** Pixels of one rendered image. zh-CN: 单张渲染图片的像素数上限. */
+    const val MAX_RENDER_PIXELS = 16_000_000L
+
+    /** Width or height of one rendered image in pixels. zh-CN: 单张渲染图片的宽或高的像素上限. */
+    const val MAX_RENDER_SIDE = 16_384
+
+    /** Pages of one paged render. zh-CN: 单次分页渲染的页数上限. */
+    const val MAX_RENDER_PAGES = 200
+
+    const val MIN_RENDER_SCALE = 0.25
+    const val MAX_RENDER_SCALE = 4.0
+    const val DEFAULT_RENDER_QUALITY = 90
+
+    /** Series of one chart (the Excel limit). zh-CN: 单个图表的系列数上限 (Excel 的上限). */
+    const val MAX_CHART_SERIES = 255
 }

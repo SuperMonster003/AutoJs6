@@ -48,7 +48,8 @@ class XlsxPluginProbeDeviceTest {
         val requiredHost = PluginCapabilityResolver.resolveRequiresHostVersion(capabilities) ?: 0L
         assertTrue("requiresHostVersion $requiredHost", requiredHost >= XlsxIds.REQUIRED_HOST_VERSION_CODE)
         val peer = XlsxPluginHost.peerOf(capabilities)
-        assertEquals(XlsxContract.CONTRACT_VERSION, peer.contractVersion)
+        // Contract version 2 (3-Tally Sheet roadmap D243): the published plugin 1.0.0 still negotiates version 1.
+        assertTrue("contract ${peer.contractVersion}", XlsxContract.supportsContractVersion(peer.contractVersion))
         assertTrue("formatsRead ${peer.formatsRead}", peer.formatsRead.containsAll(listOf(XlsxContract.FORMAT_XLSX, XlsxContract.FORMAT_CSV)))
 
         val live = XlsxPluginHost.getCapabilities(context)

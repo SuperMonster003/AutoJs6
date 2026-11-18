@@ -36,8 +36,8 @@ android {
 
 extra["mavenArtifactId"] = "autojs6-xlsx-api"
 extra["mavenName"] = "AutoJs6 Xlsx API"
-extra["mavenDescription"] = "Contract of AutoJs6 spreadsheet plugins that read, write and view xlsx, xlsm, xls, csv and tsv files for the xlsx script module."
-extra["mavenVersion"] = "1.0.0"
+extra["mavenDescription"] = "Contract of AutoJs6 spreadsheet plugins that read, write, fill, render, chart and view xlsx, xlsm, xls, ods, csv and tsv files for the xlsx script module."
+extra["mavenVersion"] = "1.1.0"
 apply(from = "../maven-central.gradle.kts")
 
 // Published like plugin-tool-api: Java 17 bytecode and the Kotlin 2.2 language, API and standard library, so that

@@ -84,4 +84,34 @@ interface IXlsxWorkbook {
 
     /** Releases the workbook; running operations of it end with CANCELLED. */
     void close();
+
+    // Contract version 2 (3-Tally Sheet roadmap D243): appended only, in this order. A contract 1 plugin answers these
+    // transactions with an empty reply (a null Bundle, operation id 0), so the host calls them only with a plugin it
+    // negotiated version 2 with and that reports the feature of XlsxOps.featureOf.
+
+    /** Adds the chart of KEY_CHART to the sheet (feature charts); answers KEY_INDEX (1-based, drawing order) and KEY_NAME. */
+    Bundle addChart(in Bundle request);
+
+    /** KEY_CHARTS: the ChartInfo documents of the sheet in drawing order. */
+    Bundle getCharts(in Bundle request);
+
+    /** Removes the chart KEY_INDEX of the sheet; the charts after it move up by one. */
+    Bundle removeChart(in Bundle request);
+
+    /** Overlays the keys of KEY_CHART on the chart KEY_INDEX of the sheet; answers KEY_INDEX and KEY_NAME. */
+    Bundle updateChart(in Bundle request);
+
+    /**
+     * Plans a render of the current workbook state (XlsxContract.RENDER_LAYOUT_KEYS, feature renderImage) and answers
+     * KEY_RENDER_PLAN and KEY_PLAN_ID; a render that exceeds the ceilings without KEY_PAGES fails with LIMIT_EXCEEDED and
+     * KEY_MAX_SCALE.
+     */
+    Bundle planRenderImage(in Bundle request);
+
+    /**
+     * Renders the current workbook state into the outputs: one output without KEY_PLAN_ID, else one per KEY_RENDER_PLAN
+     * entry and in the same order (KEY_IMAGE_FORMAT, KEY_QUALITY, KEY_BACKGROUND, KEY_GRID_LINES); the callback result
+     * carries KEY_RESULT.
+     */
+    long renderImage(in Bundle request, in ParcelFileDescriptor[] outputs, IXlsxProgressCallback callback);
 }

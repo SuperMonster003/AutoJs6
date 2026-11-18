@@ -26,4 +26,10 @@ interface IXlsxWriter {
 
     /** Discards the output and releases the writer. */
     void abort();
+
+    // Contract version 2 (3-Tally Sheet roadmap D243, D251): appended only. A contract 1 plugin answers it with an empty
+    // reply, so the host calls it only with a version 2 plugin that reports the feature writerCharts.
+
+    /** Adds the chart of KEY_CHART to the current sheet; answers KEY_INDEX and KEY_NAME. */
+    Bundle addChart(in Bundle request);
 }

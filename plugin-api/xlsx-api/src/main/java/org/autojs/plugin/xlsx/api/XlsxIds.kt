@@ -26,4 +26,13 @@ object XlsxIds {
      * 路线图 P1.5 / D45 回填为含插件全部宿主改动的构建.
      */
     const val REQUIRED_HOST_VERSION_CODE = 6641L
+
+    /**
+     * Version name of the first official plugin that speaks contract version 2 (roadmap D234, D243). The host names it in
+     * the `UNSUPPORTED` message of a version 2 operation refused for a version 1 plugin ("needs 3-Tally Sheet 1.1.0 or
+     * later"); a plugin that negotiated version 2 but lacks a feature gets a message naming the feature instead.
+     * zh-CN: 首个支持契约版本 2 的官方插件的版本名 (路线图 D234, D243). 宿主因插件只支持版本 1 而拒绝版本 2 的操作时, 在 `UNSUPPORTED` 消息中写明它
+     * ("需要 3-Tally Sheet 1.1.0 或更高版本"); 已协商为版本 2 但缺少特性的插件, 消息改为写明所缺的特性.
+     */
+    const val CONTRACT_2_PLUGIN_VERSION_NAME = "1.1.0"
 }

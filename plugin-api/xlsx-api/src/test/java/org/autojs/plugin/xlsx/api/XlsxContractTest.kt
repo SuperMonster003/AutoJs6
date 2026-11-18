@@ -33,6 +33,7 @@ class XlsxContractTest {
         assertEquals("default", XlsxIds.VARIANT_DEFAULT)
         assertEquals("io.github.supermonster003.autojs6.plugin.three.tally.sheet", XlsxIds.DEFAULT_PACKAGE_NAME)
         assertEquals(6641L, XlsxIds.REQUIRED_HOST_VERSION_CODE)
+        assertEquals("1.1.0", XlsxIds.CONTRACT_2_PLUGIN_VERSION_NAME)
 
         assertEquals(PluginCapabilityKeys.REQUIRES_HOST_VERSION, XlsxCapabilityKeys.REQUIRES_HOST_VERSION)
         assertEquals("xlsxContractVersion", XlsxCapabilityKeys.CONTRACT_VERSION)
@@ -49,9 +50,11 @@ class XlsxContractTest {
 
     @Test
     fun contractVersionRangeIncludesItsBoundsAndRejectsNeighbours() {
-        assertEquals(1, XlsxContract.CONTRACT_VERSION)
+        assertEquals(2, XlsxContract.CONTRACT_VERSION)
         assertEquals(1, XlsxContract.MIN_CONTRACT_VERSION)
-        assertEquals(1, XlsxContract.MAX_CONTRACT_VERSION)
+        assertEquals(2, XlsxContract.MAX_CONTRACT_VERSION)
+        assertTrue(XlsxContract.supportsContractVersion(1))
+        assertTrue(XlsxContract.supportsContractVersion(2))
         assertTrue(XlsxContract.supportsContractVersion(XlsxContract.MIN_CONTRACT_VERSION))
         assertTrue(XlsxContract.supportsContractVersion(XlsxContract.CONTRACT_VERSION))
         assertTrue(XlsxContract.supportsContractVersion(XlsxContract.MAX_CONTRACT_VERSION))
@@ -85,6 +88,11 @@ class XlsxContractTest {
                 "by", "namePattern", "plan", "planId", "mergeMode", "sheetNames", "keep", "removed",
                 "title", "selectable", "replaceToken", "columnSpecs", "sourceKind", "token", "finish", "visible", "row", "col", "values", "reason",
                 "percent", "stage", "current", "total",
+                // Contract version 2.
+                "data", "images", "missing",
+                "scale", "headings", "gridLines", "background", "imageFormat", "quality", "pages", "maxRows", "maxHeight",
+                "repeatRows", "outputName", "renderPlan", "maxScale",
+                "chart", "charts",
             ).sorted(),
             keys.values.sorted(),
         )
@@ -98,7 +106,7 @@ class XlsxContractTest {
 
     @Test
     fun closedValueSetsAreFrozen() {
-        assertEquals(listOf("xlsx", "xlsm", "xls", "csv", "tsv"), XlsxContract.FORMATS.toList())
+        assertEquals(listOf("xlsx", "xlsm", "xls", "csv", "tsv", "ods"), XlsxContract.FORMATS.toList())
         assertEquals(listOf("auto", "full", "stream"), XlsxContract.MODES.toList())
         assertEquals(listOf("closed", "replaced", "timeout", "finished"), XlsxContract.REASONS.toList())
         assertEquals(listOf("file", "rows"), XlsxContract.SOURCE_KINDS.toList())
@@ -121,9 +129,29 @@ class XlsxContractTest {
             listOf(
                 "encryptionAgile", "encryptionRc4", "formulaEvaluation", "conditionalFormats", "validations", "images",
                 "viewer", "streamWrite", "viewerReplace",
+                "fill", "renderImage", "charts", "writerCharts", "odsEncryption",
             ),
             XlsxContract.FEATURES.toList(),
         )
+        assertEquals(listOf("blank", "keep", "error"), XlsxContract.MISSINGS.toList())
+        assertEquals(listOf("contain", "cover", "stretch"), XlsxContract.IMAGE_FITS.toList())
+        assertEquals(listOf("png", "jpg", "webp"), XlsxContract.IMAGE_FORMATS.toList())
+        assertEquals(
+            listOf("column", "bar", "line", "pie", "doughnut", "area", "scatter", "radar", "bubble"),
+            XlsxContract.CHART_TYPES.toList(),
+        )
+        assertEquals("other", XlsxContract.CHART_TYPE_OTHER)
+        assertFalse(XlsxContract.CHART_TYPE_OTHER in XlsxContract.CHART_TYPES)
+        assertEquals(listOf("right", "top", "bottom", "left"), XlsxContract.CHART_LEGENDS.toList())
+        assertEquals("percent", XlsxContract.CHART_STACKED_PERCENT)
+        assertEquals(
+            listOf(
+                "sheet", "sheetIndex", "range", "scale", "headings", "pages", "maxRows", "maxHeight", "repeatRows", "outputName",
+                "sourceKind", "header", "columns", "columnSpecs", "title",
+            ),
+            XlsxContract.RENDER_LAYOUT_KEYS.toList(),
+        )
+        assertTrue(constants("KEY_").values.containsAll(XlsxContract.RENDER_LAYOUT_KEYS))
 
         assertEquals(constants("FORMAT_").values.toSet(), XlsxContract.FORMATS)
         assertEquals(constants("MODE_").values.toSet(), XlsxContract.MODES)
@@ -139,6 +167,11 @@ class XlsxContractTest {
         assertEquals(constants("SELECTABLE_").values.toSet(), XlsxContract.SELECTABLES)
         assertEquals(constants("CELL_TYPE_").values.toSet(), XlsxContract.CELL_TYPES)
         assertEquals(constants("FEATURE_").values.toSet(), XlsxContract.FEATURES)
+        assertEquals(constants("MISSING_").values.toSet(), XlsxContract.MISSINGS)
+        assertEquals(constants("IMAGE_FIT_").values.toSet(), XlsxContract.IMAGE_FITS)
+        assertEquals(constants("IMAGE_FORMAT_").values.toSet(), XlsxContract.IMAGE_FORMATS)
+        assertEquals(constants("CHART_TYPE_").values.toSet(), XlsxContract.CHART_TYPES + XlsxContract.CHART_TYPE_OTHER)
+        assertEquals(constants("CHART_LEGEND_").values.toSet(), XlsxContract.CHART_LEGENDS)
         assertEquals("*", XlsxContract.AUTO_FILTER_USED_RANGE)
         assertEquals("*", XlsxContract.WRITTEN_COLUMNS)
         assertEquals(
@@ -184,6 +217,22 @@ class XlsxContractTest {
         assertTrue(XlsxContract.ROW_STREAM_WINDOW >= 1)
         assertTrue(XlsxContract.MAX_ROWS_XLS < XlsxContract.MAX_ROWS_XLSX)
         assertTrue(XlsxContract.MAX_COLUMNS_XLS < XlsxContract.MAX_COLUMNS_XLSX)
+
+        // Contract version 2 (roadmap D237, D252, D253).
+        assertEquals(64 * 1024 * 1024, XlsxContract.MAX_INPUT_DOCUMENT_BYTES)
+        assertEquals(64, XlsxContract.MAX_FILL_IMAGES)
+        assertEquals(4, XlsxContract.MAX_FILL_DEPTH)
+        assertEquals(16_000_000L, XlsxContract.MAX_RENDER_PIXELS)
+        assertEquals(16_384, XlsxContract.MAX_RENDER_SIDE)
+        assertEquals(200, XlsxContract.MAX_RENDER_PAGES)
+        assertEquals(0.25, XlsxContract.MIN_RENDER_SCALE, 0.0)
+        assertEquals(4.0, XlsxContract.MAX_RENDER_SCALE, 0.0)
+        assertEquals(90, XlsxContract.DEFAULT_RENDER_QUALITY)
+        assertEquals(255, XlsxContract.MAX_CHART_SERIES)
+        assertTrue(XlsxContract.MAX_DOCUMENT_BYTES < XlsxContract.MAX_INPUT_DOCUMENT_BYTES)
+        assertTrue(XlsxContract.MIN_RENDER_SCALE < 1.0 && 1.0 < XlsxContract.MAX_RENDER_SCALE)
+        assertTrue(XlsxContract.MAX_RENDER_SIDE.toLong() * XlsxContract.MAX_RENDER_SIDE > XlsxContract.MAX_RENDER_PIXELS)
+        assertTrue(XlsxContract.DEFAULT_RENDER_QUALITY in 0..100)
     }
 
     @Test
@@ -200,12 +249,66 @@ class XlsxContractTest {
     fun operationNamesAreUniqueAndRunIsASubset() {
         assertEquals(XlsxOps.ALL.size, XlsxOps.ALL.toSet().size)
         assertEquals(constantsOf(XlsxOps::class.java, "").values.toSet(), XlsxOps.ALL.toSet())
+        assertEquals(31, XlsxOps.CONTRACT_1.size)
+        assertEquals(
+            listOf("fill", "addChart", "getCharts", "removeChart", "updateChart", "planRenderImage", "renderImage"),
+            XlsxOps.CONTRACT_2,
+        )
+        assertEquals(XlsxOps.CONTRACT_1 + XlsxOps.CONTRACT_2, XlsxOps.ALL)
         assertTrue(XlsxOps.ALL.containsAll(XlsxOps.RUN))
         assertEquals(
-            listOf("convert", "merge", "dedupe", "encrypt", "decrypt", "csvRecode", "sniff", "recalc"),
+            listOf(
+                "convert", "merge", "dedupe", "encrypt", "decrypt", "csvRecode", "sniff", "recalc",
+                "fill", "planRenderImage", "renderImage",
+            ),
             XlsxOps.RUN.toList(),
         )
         assertFalse(XlsxOps.SPLIT in XlsxOps.RUN)
+        assertFalse(XlsxOps.ADD_CHART in XlsxOps.RUN)
+    }
+
+    @Test
+    fun operationsOfContract2NameTheirVersionAndFeature() {
+        XlsxOps.CONTRACT_1.forEach { op ->
+            assertEquals(op, 1, XlsxOps.contractVersionOf(op))
+            assertNull(op, XlsxOps.featureOf(op))
+            assertNull(op, XlsxOps.featureOf(op, onWriter = true))
+        }
+        XlsxOps.CONTRACT_2.forEach { op ->
+            assertEquals(op, 2, XlsxOps.contractVersionOf(op))
+            val feature = XlsxOps.featureOf(op)
+            assertTrue(op, feature != null && feature in XlsxContract.FEATURES)
+        }
+        assertEquals(0, XlsxOps.contractVersionOf("notAnOperation"))
+        assertEquals(XlsxContract.FEATURE_FILL, XlsxOps.featureOf(XlsxOps.FILL))
+        assertEquals(XlsxContract.FEATURE_RENDER_IMAGE, XlsxOps.featureOf(XlsxOps.PLAN_RENDER_IMAGE))
+        assertEquals(XlsxContract.FEATURE_RENDER_IMAGE, XlsxOps.featureOf(XlsxOps.RENDER_IMAGE))
+        listOf(XlsxOps.ADD_CHART, XlsxOps.GET_CHARTS, XlsxOps.REMOVE_CHART, XlsxOps.UPDATE_CHART).forEach { op ->
+            assertEquals(op, XlsxContract.FEATURE_CHARTS, XlsxOps.featureOf(op))
+        }
+        assertEquals(XlsxContract.FEATURE_WRITER_CHARTS, XlsxOps.featureOf(XlsxOps.ADD_CHART, onWriter = true))
+    }
+
+    @Test
+    fun warningCodesAreFrozenAndRoundTrip() {
+        assertEquals(
+            listOf(
+                "ODS_LOSSY", "ODS_FORMULA_KEPT_VALUE", "CHART_UNSUPPORTED_TYPE", "TEMPLATE_MISSING_VALUE", "TEMPLATE_IMAGE_FAILED",
+                "RENDER_PLACEHOLDER",
+            ),
+            XlsxWarningCodes.ALL,
+        )
+        assertEquals(constantsOf(XlsxWarningCodes::class.java, "").values.toSet(), XlsxWarningCodes.ALL.toSet())
+        assertTrue(XlsxWarningCodes.ALL.none(XlsxErrorCodes::isKnown))
+        assertEquals("ODS_LOSSY: 3 hyperlinks", XlsxWarningCodes.encode(XlsxWarningCodes.ODS_LOSSY, " 3 hyperlinks "))
+        assertEquals("RENDER_PLACEHOLDER", XlsxWarningCodes.encode(XlsxWarningCodes.RENDER_PLACEHOLDER, ""))
+        assertEquals("ODS_LOSSY" to "3 hyperlinks: A1", XlsxWarningCodes.decode("ODS_LOSSY: 3 hyperlinks: A1"))
+        assertEquals("RENDER_PLACEHOLDER" to "", XlsxWarningCodes.decode("RENDER_PLACEHOLDER"))
+        assertNull(XlsxWarningCodes.decode("Sheet1: a style was mapped to the nearest xls palette color"))
+        assertNull(XlsxWarningCodes.decode(null))
+        assertNull(XlsxWarningCodes.decode("ODS_LOSSY_LATER: x"))
+        val failure = runCatching { XlsxWarningCodes.encode("NOT_A_CODE", "x") }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
     }
 
     @Test
