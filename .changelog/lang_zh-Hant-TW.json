@@ -170,6 +170,8 @@
         "程式碼編輯器的除錯功能可在子執行緒 (如 threads.start 啟動的執行緒) 與計時器回呼 (如 setTimeout, setInterval) 中的中斷點處停下; UI 執行緒 (如 ui 指令碼及其介面事件回呼) 上的中斷點處自動繼續並給出提示, 以免編輯器卡住 (編輯器本身執行在 UI 執行緒上), 除錯這部分程式碼可使用 3-Probe Debugger 外掛; 同一指令碼正由其他除錯器 (如經 3-Probe Debugger 外掛連線的 VS Code) 除錯時, 在編輯器內開始除錯前先給出提示, 可選擇另外啟動一次執行或取消",
         "打包應用前檢查所需權限: 專案或輸出位置在共用儲存空間 (如 /storage/emulated/0) 中而 AutoJs6 未取得 \"所有檔案存取權\" 時, 不再只提示輸入檢查失敗, 而是跳出說明對話方塊, 點 \"授權\" 開啟系統授權頁面, 授權前不開始打包",
         "project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自訂的 permissions 未包含該權限時, 打包應用開機不執行且沒有提示); 未宣告該權限的打包應用, 設定頁中的 \"開機時\" 開關不可用並說明原因",
+        "打包應用不再出現在桌面小工具清單, Tasker 外掛清單與 zip 檔案的 \"開啟方式\" 中, 也不再宣告 AutoJs6 自身的頁面與入口 (首頁, 設定, 編輯器, 外掛中心, 快捷方式等), 不再包含 Tasker 外掛程式庫",
+        "打包應用中 app.startActivity, app.startDualActivity 與通知的 intent 選項只支援 settings / preferences / pref 與 console / log 兩組頁面簡稱, 分別開啟打包應用自己的設定頁與日誌頁, 其餘簡稱 (homepage, documentation, about, build 等) 拋出含該簡稱的錯誤 (此前會嘗試開啟 AutoJs6 自身的頁面)",
         "範例程式碼中 \"布局\" 下 3 個專案的 project.json 改用規範鍵名 (如 \"hideLogs\": true 改為 \"logsVisible\": false, splashText 改為 slug), 並移除不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_",
         "專案配置頁移除不起作用的 \"穩定模式\" 核取方塊 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_",
         "預設指令碼工作目錄 (如 /storage/emulated/0/Scripts) 在已取得儲存空間權限時自動建立 (啟動時, 授予權限後, 以及檔案管理器發現工作目錄缺失時), 不再顯示 \"目錄不存在\"; 未取得權限時檔案管理器說明所需權限並提供 \"授予權限\" 按鈕, 授權返回後自動建立目錄並顯示清單, 不再需要反覆開啟 \"目錄存取權限\" 對話方塊 (Android 11 及以上為所有檔案存取權, Android 10 及以下為儲存空間權限)",

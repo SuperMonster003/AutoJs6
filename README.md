@@ -364,6 +364,8 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `优化` 代码编辑器的调试功能可在子线程 (如 threads.start 启动的线程) 与定时器回调 (如 setTimeout, setInterval) 中的断点处停下; UI 线程 (如 ui 脚本及其界面事件回调) 上的断点处自动继续并给出提示, 以免编辑器卡住 (编辑器本身运行在 UI 线程上), 调试这部分代码可使用 3-Probe Debugger 插件; 同一脚本正由其他调试器 (如经 3-Probe Debugger 插件连接的 VS Code) 调试时, 在编辑器内开始调试前先给出提示, 可选择另外启动一次运行或取消
 * `优化` 打包应用前检查所需权限: 项目或输出位置在共享存储 (如 /storage/emulated/0) 中而 AutoJs6 未获得 "所有文件访问权限" 时, 不再只提示输入检查失败, 而是弹出说明对话框, 点 "授权" 打开系统授权页面, 授权前不开始打包
 * `优化` project.json 的 launchConfig.runOnBoot 为 true 时, 打包始终保留 RECEIVE_BOOT_COMPLETED 权限 (此前自定义的 permissions 未包含该权限时, 打包应用开机不运行且没有提示); 未声明该权限的打包应用, 设置页中的 "开机时" 开关不可用并说明原因
+* `优化` 打包应用不再出现在桌面小组件列表, Tasker 插件列表与 zip 文件的 "打开方式" 中, 也不再声明 AutoJs6 自身的页面与入口 (主页, 设置, 编辑器, 插件中心, 快捷方式等), 不再包含 Tasker 插件库
+* `优化` 打包应用中 app.startActivity, app.startDualActivity 与通知的 intent 选项只支持 settings / preferences / pref 与 console / log 两组页面简称, 分别打开打包应用自己的设置页与日志页, 其余简称 (homepage, documentation, about, build 等) 抛出含该简称的错误 (此前会尝试打开 AutoJs6 自身的页面)
 * `优化` 示例代码中 "布局" 下 3 个项目的 project.json 改用规范键名 (如 "hideLogs": true 改为 "logsVisible": false, splashText 改为 slug), 并去掉不起作用的 stableMode 与 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `优化` 项目配置页去掉不起作用的 "稳定模式" 复选框 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `优化` 默认脚本工作目录 (如 /storage/emulated/0/Scripts) 在已获得存储权限时自动创建 (启动时, 授予权限后, 以及文件管理器发现工作目录缺失时), 不再显示 "目录不存在"; 未获得权限时文件管理器说明所需权限并提供 "授予权限" 按钮, 授权返回后自动创建目录并显示列表, 不再需要反复打开 "目录访问权限" 对话框 (Android 11 及以上为所有文件访问权限, Android 10 及以下为存储权限)
