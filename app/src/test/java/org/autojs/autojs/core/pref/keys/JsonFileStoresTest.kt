@@ -29,7 +29,7 @@ class JsonFileStoresTest {
             "runtime-web-downloads/*.json",
             "nodejs/checkpoints/*.json", "nodejs-work-manager/tasks/*.json", "../no_backup/python-runtime-preview/host-capabilities-*.json",
             "privileged-edit-sessions/*/session.json", "privileged-file-operations/*.json", "privileged-edit-backups/*.json",
-            "node-doctor/node-doctor-report.json", "alarm/bindings.json",
+            "node-doctor/node-doctor-report.json", "alarm/bindings.json", "editor-debug/state.json",
         )
         assertEquals(paths, SettingsRegistry.fileStores.map { it.name })
         SettingsRegistry.fileStores.forEach {

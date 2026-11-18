@@ -379,6 +379,7 @@ D1-D18 来自 2026-10-20 四轮选择题, D19-D22 来自同日附录 C 的拍板
 | `runtime_task_intents`, `NodeLifecycleCheckpointStore`, `NodeWorkManagerBridgeScheduler`, `PythonPrivateExecutionSnapshot` | 运行时状态, 进程重启即失效 |
 | `ScriptWidgets` | 桌面小部件 id 由启动器分配, 仅本机有效 |
 | `AlarmBindingStore` (`files/alarm/bindings.json`, 3-Chime Alarm 的闹钟与脚本绑定表) | 闹钟 id 属于本机插件, 脚本为本机绝对路径, 仅本机有效; `JsonFileStores.ALARM_BINDINGS` 排除项 (3-Chime P1.2 ba52b806a0 引入, 子会话 settings-p16b 登记) |
+| `EditorBreakpointStore` (`files/editor-debug/state.json`, 代码编辑器调试的断点与监视表达式) | 以本机文件的绝对路径为键, 仅本机有效; 数据断点是运行时对象, 不写盘; `JsonFileStores.EDITOR_DEBUG_STATE` 排除项 (3-Probe P8.4 2208c8c59 引入, 3-Probe 子会话 probe-dbp-panel 登记) |
 | `key_root_manager_apps_cache`, `InstalledPluginMetadataStore`, `PluginIndexRepository`, `FontCatalogRepository`, `FontStore` (字体文件), `ModelStore` (模型文件), `RuntimeWebLocalDownloads` | 缓存或可重新下载的资源 (字体经部署项按需重新下载) |
 | `key_pref_bundle_default_item` / `key_pref_bundle_disabled_items` | `MaterialListPreference` 的 Bundle 参数名, 不是偏好键 |
 | `KeyStoreDatabase`, `TimedTaskDatabase`, `IntentTaskDatabase`, `HistoryDatabase` | D1, 第二期候选 (Q5 / Q6) |

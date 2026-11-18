@@ -490,6 +490,7 @@
   "model/explorer/PrivilegedBackupManager.kt": {"kind": "Excluded", "stores": ["privileged-edit-backups/*.json"], "note": "指向本机文件的备份记录 (附录 A.2)"},
   "model/explorer/PrivilegedEditSessions.kt": {"kind": "Excluded", "stores": ["privileged-edit-sessions/*/session.json"], "note": "指向本机文件的编辑会话 (附录 A.2)"},
   "model/explorer/PrivilegedFileOperationJournal.kt": {"kind": "Excluded", "stores": ["privileged-file-operations/*.json"], "note": "指向本机文件的操作日志 (附录 A.2)"},
+  "ui/edit/debug/EditorBreakpointStore.kt": {"kind": "Excluded", "stores": ["editor-debug/state.json"], "note": "代码编辑器调试的断点与监视表达式, 以本机文件的绝对路径为键, 只在本机有效 (附录 A.2); 3-Probe P8.4 2208c8c59 引入, 数据断点不写盘"},
   "ui/edit/editor/ace/font/FontCatalogRepository.kt": {"kind": "Cache", "stores": ["../no_backup/ace_fonts/catalog-v1.json", "../no_backup/ace_fonts/catalog-v1.sig.json"], "note": "字体目录缓存与签名 (附录 A.2)"},
   "ui/edit/editor/ace/font/FontStore.kt": {"kind": "Cache", "stores": ["../no_backup/ace_fonts/fonts/*/installed.json"], "note": "已安装字体清单与字体文件 (附录 A.2)"},
   "ui/project/BuildActivity.java": {"kind": "Excluded", "stores": [], "otherJsonNames": [".json"], "note": "`.json` 是 SAF 导出配置档的建议文件名, 不是内部存储"},

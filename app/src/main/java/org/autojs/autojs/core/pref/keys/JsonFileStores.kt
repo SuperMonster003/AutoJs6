@@ -96,6 +96,13 @@ object JsonFileStores {
     @JvmField
     val ALARM_BINDINGS = excluded("alarm/bindings.json")
 
+    /**
+     * The breakpoints and watch expressions of the debugger of the code editor (`EditorBreakpointStore`, 3-Probe Debugger
+     * P8.4): the keys are absolute paths of files of this device. Data breakpoints are never saved (P10.2e).
+     */
+    @JvmField
+    val EDITOR_DEBUG_STATE = excluded("editor-debug/state.json")
+
     /** Every declared JSON file store, in declaration order. */
     @JvmField
     val ALL: List<StoreId> = listOf(
@@ -103,5 +110,6 @@ object JsonFileStores {
         RUNTIME_WEB_DOWNLOADS,
         NODE_LIFECYCLE_CHECKPOINTS, NODE_WORK_MANAGER_TASKS, PYTHON_EXECUTION_SNAPSHOTS, PRIVILEGED_EDIT_SESSIONS,
         PRIVILEGED_FILE_OPERATIONS, PRIVILEGED_EDIT_BACKUP_RECORDS, NODE_DOCTOR_REPORT, ALARM_BINDINGS,
+        EDITOR_DEBUG_STATE,
     )
 }
