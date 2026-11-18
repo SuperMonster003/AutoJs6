@@ -211,6 +211,47 @@ threads.start(function () {
         record('timedTask', ran, ran ? files.read(timedFile.getAbsolutePath()) : 'timed.js did not run (task ' + result.timedTaskId + ')');
     });
 
+    // Activity short forms of a packaged app (docs/inrt-slim/ROADMAP.md D6, P1.2): the four groups of host pages throw an
+    // error that names the short form. The driver expects it with --packaged-short-forms (templates from P1.2 on).
+    // zh-CN: 打包应用的页面简称 (docs/inrt-slim/ROADMAP.md D6, P1.2): 四组宿主页面抛出含该简称的错误. 驱动脚本在
+    // --packaged-short-forms 时 (P1.2 起的模板) 要求通过.
+    attempt('startActivityHostOnly', function () {
+        var names = ['homepage', 'home', 'documentation', 'docs', 'doc', 'about', 'build'];
+        var wrong = [];
+        names.forEach(function (name) {
+            try {
+                app.startActivity(name);
+                wrong.push(name + ' opened');
+            } catch (e) {
+                if (String(e).indexOf('"' + name + '"') < 0) {
+                    wrong.push(name + ': ' + e);
+                }
+            }
+        });
+        record('startActivityHostOnly', wrong.length === 0, wrong.length ? wrong.join('; ') : 'all ' + names.length + ' threw with the name');
+    });
+
+    // settings opens the packaged app's own settings page (D6). zh-CN: settings 打开打包应用自己的设置页 (D6).
+    attempt('startActivitySettings', function () {
+        app.startActivity('settings');
+        var manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+        var top = 'none';
+        var opened = waitUntil(function () {
+            var tasks = manager.getAppTasks();
+            for (var i = 0; i < tasks.size(); i++) {
+                var activity = tasks.get(i).getTaskInfo().topActivity;
+                if (activity) {
+                    top = String(activity.getClassName());
+                    if (/\.SettingsActivity$/.test(top)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }, 8000);
+        record('startActivitySettings', opened && top === 'org.autojs.autojs.inrt.SettingsActivity', 'top ' + top);
+    });
+
     // Last: it leaves this activity. The driver checks the activity on top. zh-CN: 最后一项, 会离开本页面; 由驱动脚本核对顶层活动.
     attempt('startActivityConsole', function () {
         app.startActivity('console');

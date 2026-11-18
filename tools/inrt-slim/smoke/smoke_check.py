@@ -22,7 +22,7 @@ service was uninstalled while bound may not bind again until a reboot (G8441 API
 Usage:
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
       [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
-      [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--keep-app]
+      [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--keep-app]
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
 
 The originals of the host, test and template packages are pulled once into --work (tools/issue594/device_common.py) and
@@ -71,6 +71,9 @@ EXPECTED = {
               "accessibilitySelector", "floaty", "notificationListener", "timedTask", "startActivityConsole"],
     "minimal": ["launch"],
 }
+# Items of templates from docs/inrt-slim/ROADMAP.md P1.2 on (--packaged-short-forms); reported as info otherwise.
+# zh-CN: P1.2 起的模板才有的项 (--packaged-short-forms); 否则只作信息输出.
+SHORT_FORM_ITEMS = ["startActivityHostOnly", "startActivitySettings"]
 A11Y_SERVICE = "org.autojs.autojs.core.accessibility.AccessibilityServiceUsher"
 LISTENER_SERVICE = "org.autojs.autojs.core.notification.NotificationListenerService"
 SETTINGS = (("secure", "enabled_accessibility_services"), ("secure", "accessibility_enabled"),
@@ -240,7 +243,7 @@ def resumed_activity(serial):
     return ""
 
 
-def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep):
+def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False):
     package = summary["packageName"]
     result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
     if installed(serial, package):
@@ -275,9 +278,13 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
     print(f"info app {variant}: API {result.get('sdk', '?')}, receipt {'done' if result.get('done') else 'incomplete'} "
           f"in {elapsed:.0f} s, crash buffer {'has ' + package if crashed else 'clean'}{', ' + ', '.join(notes) if notes else ''}")
     items = result.get("items", {})
-    for name in EXPECTED[variant]:
+    for name in EXPECTED[variant] + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else []):
         item = items.get(name)
         check(failures, bool(item and item.get("ok")), f"{variant} {name}", item.get("detail", "") if item else "missing")
+    if variant == "smoke" and not short_forms:
+        for name in SHORT_FORM_ITEMS:
+            item = items.get(name) or {}
+            print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
     if variant == "smoke" and not (items.get("accessibilitySelector") or {}).get("ok"):
         bound = re.findall(r"Service\[label=([^,]+)", adb(serial, "shell", "dumpsys", "accessibility").stdout)
         print(f"info accessibility: setting {sh(serial, 'settings get secure enabled_accessibility_services')[:200]}; bound {bound}")
@@ -334,6 +341,8 @@ def main():
     parser.add_argument("--set", action="append", default=[], metavar="VARIANT.KEY=JSON")
     parser.add_argument("--console-activity", default=r"(^|[./])LogActivity$",
                         help="regex the activity opened by app.startActivity('console') must match")
+    parser.add_argument("--packaged-short-forms", action="store_true",
+                        help="also require the short form items of P1.2 (settings opens inrt.SettingsActivity, host pages throw)")
     parser.add_argument("--keep-app", action="store_true")
     args = parser.parse_args()
 
@@ -374,7 +383,8 @@ def main():
         ok, detail, summary, apk = produce(serial, work, variant, local, args.abi)
         check(failures, ok, f"{variant} build", detail)
         if ok:
-            run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app)
+            run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
+                    args.packaged_short_forms)
     shutil.rmtree(work / "stage", ignore_errors=True)
     print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
           + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))

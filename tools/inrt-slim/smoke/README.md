@@ -30,9 +30,21 @@ py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work E:/.cache/<名
 ```
 
 - 首次运行把设备上原有的宿主, 测试包与模板插件备份到 `--work` (带 md5), 之后的运行共用这份备份, 可以省略三个 APK 参数.
-- `--variants smoke,minimal` 选变体; `--set smoke.packageName="..."` 或 `--set minimal.<字段>=<JSON>` 覆盖 project.json 的字段 (打包选项落地后用来出 "最小选项" 的样例); `--abi` 替换 abis; `--console-activity` 收紧 console 页的期望 (默认任意 `LogActivity`); `--keep-app` 保留打包应用.
+- `--variants smoke,minimal` 选变体; `--set smoke.packageName="..."` 或 `--set minimal.<字段>=<JSON>` 覆盖 project.json 的字段 (打包选项落地后用来出 "最小选项" 的样例); `--abi` 替换 abis; `--console-activity` 收紧 console 页的期望 (默认任意 `LogActivity`); `--keep-app` 保留打包应用; `--packaged-short-forms` 把 P1.2 起的两项 (`startActivityHostOnly`: 宿主页面简称在打包应用里抛出含该简称的错误, `startActivitySettings`: `settings` 打开 `inrt.SettingsActivity`) 计入判定, 不带时只作信息输出 (旧模板没有这两项的行为).
 - 冒烟前脚本会授予悬浮窗 (`appops`), API 33 起的通知 (`pm grant`), 无障碍服务与通知监听 (secure 设置, 原值存在 `--work`, 跑完写回). 设备须解锁; 不会点按任何对话框.
 - 输出每项一行 PASS / FAIL 与关键数值, 最后一行是总结; 打包产物与摘要留在 `--work` (`<序列号>-<变体>.apk`, `.json`, `-receipt.json`), 体积报告用 `tools/size/inrt_size_baseline.py --sample LABEL=APK`.
+
+## 宿主侧的设备检查 (P1.1 / P1.3)
+
+带 `--keep-app` 跑完冒烟后, 在 `restore` 之前 (宿主与测试包还是被测的构建):
+
+```bash
+py -3.12 -I tools/inrt-slim/entry_points_check.py -s SERIAL --packaged org.autojs.autojs6.inrtslim.smoke,org.autojs.autojs6.inrtslim.minimal
+py -3.12 -I tools/inrt-slim/host_pages_check.py -s SERIAL --work E:/.cache/<名称>-work/SERIAL-pages
+```
+
+- `entry_points_check.py`: 小组件 (`dumpsys appwidget` 与 APPWIDGET_UPDATE), 磁贴 (QS_TILE), Tasker (EDIT_SETTING), 打开脚本 / 打开 zip (VIEW) 这几类系统入口里, 宿主至少有一个组件且给定的打包应用都没有时通过; 每类输出宿主的组件数, 改动前先用旧宿主跑一次作对照.
+- `host_pages_check.py`: 运行测试包里的 `org.autojs.autojs.ui.HostPagesSmokeDeviceTest`, 逐页打开 13 个宿主页面 (主页, 设置, 关于, 编辑器, 打包页, 插件中心及其设置, 主题色, 颜色库, 回收站及其设置, 文档, 日志), 每页输出到达 RESUMED 的耗时. 不带源文件, 不打开用户文档, 不留下内容. 也可以用 `--host-apk` / `--test-apk` 单独安装 (原包备份到 `--work`, `restore` 子命令装回).
 
 ## 恢复
 
