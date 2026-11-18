@@ -929,7 +929,9 @@ class CodeEditText : AppCompatEditText {
 
     // A long press on a line number opens the breakpoint menu instead of toggling the breakpoint (3-Probe Debugger P8.4).
     // zh-CN: 长按行号打开断点菜单, 不再切换断点 (3-Probe Debugger P8.4).
-    private val mGutterLongPress = Runnable {
+    private val mGutterLongPress = Runnable { performGutterLongPress() }
+
+    private fun performGutterLongPress() {
         val line = mTouchedLine
         val listener = gutterLongPressListener
         if (line >= 0 && mTouchValid && listener != null) {
@@ -1010,6 +1012,14 @@ class CodeEditText : AppCompatEditText {
             }
             if (event.action == MotionEvent.ACTION_UP) {
                 removeCallbacks(mGutterLongPress)
+                // A touch held for the long press time whose events arrive only with the lift, keeping their times, is a
+                // long press as well (ColorOS under gesture navigation holds touches that start near a side edge until
+                // they end; Q199).
+                // zh-CN: 按住满长按时限, 但事件到抬起时才连同抬起一起送达 (保留原来的时间) 的触摸也算长按 (ColorOS 手势导航下
+                // 从屏幕侧边附近开始的触摸会被扣住直到结束; Q199).
+                if (mTouchValid && !mGutterLongPressed && event.eventTime - event.downTime >= android.view.ViewConfiguration.getLongPressTimeout()) {
+                    performGutterLongPress()
+                }
                 // 当触摸有效时, 对那一行设置断点或取消断点
                 if (mTouchValid && !mGutterLongPressed) {
                     if (!removeBreakpoint(mTouchedLine)) {
