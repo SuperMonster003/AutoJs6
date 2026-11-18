@@ -521,6 +521,66 @@ T18 - T20 的实际情况与出入 (P10 完成, 由 P11 回填):
 - 笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/` 的 research-08 - 11, `instruction-rollout.md` (P18.4), batch-10-cards.md.
 - P15 实际: `core/plugin/center/PluginSettingsFragment.kt`, `PluginLauncherIconController.kt` (`hasLauncherEntry`), `PluginLauncherIconPolicy.kt` (`row`), `core/accessibility/AdvancedProtectionNotice.kt`; 两份设置页 XML; 11 个 values 目录的 `strings.xml`; `.changelog/lang_*.json` 10 个, `translation_baseline.json` 与生成的 README / CHANGELOG; 单测 `app/src/test/.../core/plugin/center/PluginLauncherIconPolicyTest.kt`, `PluginSettingsLayoutTest.kt` (新); 设备测试 `app/src/androidTest/.../core/plugin/center/PluginSettingsPageDeviceTest.kt` (新, 参数 `p15NoEntry`, `p15WithEntry`, `p15Shots`); 证据 `docs/plugin-center/evidence/P15-pc3_p15-6642-20261117.md` 与 5 张截图. 进度笔记 `progress-pc3-p15-settings.md`.
 
+## 8. 追加需求: "暂缓的插件" 页面 (2026-11-18)
+
+第 1 - 7 节与各附录继续有效, 本节的编号接着排: 阶段 P23 起, 派生决策 T105 起, 待决 Q205 起. 本节自带阶段任务, 待决, 数字, changelog 与文件地图 (8.4 - 8.8), 本需求的写者只改第 8 节.
+
+一句话: 索引把最新发行需要比已发布的 AutoJs6 更高版本的插件移到顶层的 `deferredItems` (索引仓库 `11fb82c` / `cde9970`, 2026-11-18 已推送), 插件中心的更多菜单在 "其他插件变体" 之后增加 "暂缓的插件", 打开与 "官方插件库" 相似的独立页面列出这些插件, 可以查看详情与发行历史, 但不能安装.
+
+### 8.1 需求 (维护者 2026-11-18)
+
+> 移到顶层新数组, 在插件中心右上角更多菜单中, "其他插件变体" 下方增加菜单项读取并展示这些数据 (新的独立页面, 类似 "官方插件库" 页面), 但不能安装 (按钮灰色).
+
+- 文案 (选择题 2026-11-18, 维护者选的不是推荐项, 不要建议改回): 菜单项与页面标题用 "暂缓的插件" (英文 "Deferred plugins"); 推荐项曾是 "需要更高版本 AutoJs6 的插件". 菜单项带数量 "暂缓的插件 (N)", 页面标题不带.
+
+### 8.2 现状与证据
+
+- 索引: `plugins.official.generated.json` 顶层新增 `deferredItems` (条目结构与 `items` 相同) 与 `publishedHost` (`versionName`, `versionCode`); 本地样本 `cde9970` 的 `publishedHost` 为 6.8.0 / 6640, `items` 79 个, `deferredItems` 6 个 (Java Libraries 1.0.0, 3-Chime Alarm 1.3.0, 3-Paper PDF 1.0.0, 3-Prism Camera 1.0.0, 3-Slate Studio 1.0.0, 3-Tally Sheet 1.0.0, 都要求 6641). 同一个包可以同时在 `items` (较旧的发行版) 与 `deferredItems` (最新发行版) 中.
+- 宿主 6.8.1 起已按 `requiresHostVersion` 过滤更新并在安装前询问 (`712a23856`, 见记忆 "插件所需宿主版本的处理"); 本节不改这套规则, 只增加读取与展示.
+
+### 8.3 派生技术决策 (可推翻; 推翻要登记到 8.5 并说明理由)
+
+- T105 页面复用 `PluginCenterActivity` + `PluginCenterFragment`, 新增页面模式 `PluginVariantDisplayMode.DEFERRED` (来源范围固定为官方), 与 "其他插件变体" 同一做法. 复用搜索, 排序与多列 (列数设置与其他插件列表共用); 不显示分类标签行, 置顶与 "全部更新", 也不再提供自身与 "其他插件变体" 的入口; 页面顶部一行说明写明已发布的 AutoJs6 版本 (`publishedHost`).
+- T106 行: 每个暂缓条目按未安装的目录行构建 (`local = null`, 不读写插件开关, 不触发任何下载), 行只多一个 "安装锁定" (`PluginCenterRowLock`, 适配器与 ViewHolder 的构造参数): 主操作置灰且不可用 (无障碍说明 "x 暂不能安装"), 图标长按打开详情而不是安装, 下载状态行显示 "已安装: x | 要求 AutoJs6 versionCode: N". 不改行布局文件, 与第二期 Q92 (窄格小卡) 改动的位置不重叠.
+- T107 索引与缓存: 解析顶层 `deferredItems` (宽松: 不是数组视为空, 跳过不是对象或没有 `packageName` 的元素, 不让整份索引失败) 与 `publishedHost`; 缓存 JSON 在原有成员之后追加 `deferredSources`, `deferredItems` 与 `publishedHost`, 只在已知时写 (旧快照的写法逐字不变); `deferredSources` 区分 "旧缓存, 还不知道" 与 "已知为空". 主列表, 更新检查, 全部更新与预下载只读 `items`, 暂缓条目从不并入; 只带包名打开的页面 (关于页, 发行历史) 在 `items` 没有该包时回退到暂缓条目.
+- T108 详情: `PluginInfoDialogManager.showDeferredPluginInfoDialog`, 只读; 状态为 "未安装" 或 "已安装: x" 以及要求的 versionCode; 中性按钮 "发行历史" (插件页的发行历史, 不可用时置灰并提示), 没有安装按钮; 列表刷新不替换该对话框.
+- T109 菜单项: 插件中心与官方插件库页面的溢出菜单紧接 "其他插件变体", 主页插件标签页的 "更多" 列表同一位置; 标题与可用状态见 Q205. 数量取缓存中官方来源的暂缓条目 (按包名去重, 不计已隐藏的插件).
+
+### 8.4 阶段任务
+
+### P23 暂缓的插件 (子会话 pc-deferred-page; 本节唯一写者; 文件: `PluginIndexRepository`, 新的 `PluginIndexDeferred.kt` / `PluginDeferredPage.kt` / `PluginCenterRowLock.kt`, `PluginCenterViewModel` / `Fragment` / `Activity`, `PluginCenterItemAdapter` / `ViewHolder` (只加锁定), `PluginInfoDialogManager`, `PluginVariantDisplayPolicy`, 主页 `PluginFragment`; 设备: 临时 AVD)
+
+- [x] P23.1 索引与缓存 (T107): 解析顶层 `deferredItems` 与 `publishedHost`, 缓存读写, 旧缓存与没有新字段的索引照常可用, 同一个包可以同时在两个列表中; 主列表, 更新检查, 全部更新与预下载不读暂缓条目. 验收: 单测覆盖有 / 无 `deferredItems`, 空数组, 同包两边, 字段缺失或类型不对, 缓存读写与旧缓存兼容, 刷新按来源替换且暂缓条目不并入主列表. 完成于 `25ad05911`: `PluginIndexDeferred.kt` (`PluginIndexList`, `PluginIndexPublishedHost`, `PluginIndexDocument`), `PluginIndexRepository` (`parseIndexDocument`, `encodeCache` / `decodeCache` 的三个新成员, `mergeFetched`, `getCachedDeferred`, `fetchOnlineIndex(list = DEFERRED)`, `getCachedEntry` 回退到暂缓条目); 单测 `PluginIndexDeferredItemsTest` 8 例, 原有 `PluginIndexCacheJsonTest` 不改 (旧格式逐字不变).
+- [x] P23.2 菜单项, 页面与详情 (T105, T106, T108, T109): 溢出菜单与主页 "更多" 列表在 "其他插件变体" 之后增加 "暂缓的插件 (N)"; 页面 `PluginVariantDisplayMode.DEFERRED`; 行的安装锁定; 只读详情. 验收: 设备测试覆盖菜单位置与数量, 页面列表 (6 个, 标题, 说明行, 没有分类标签行), 主操作不可用, 详情没有安装按钮 (点文字列与长按图标两种打开方式), 已安装插件的注明, 已知为空时菜单项不可用与页面空状态, 旧缓存时菜单项不带数量. 完成于 `25ad05911`: `PluginDeferredPage.kt`, `PluginCenterRowLock.kt`, `PluginCenterViewModel.loadDeferred` / `refreshDeferredCount`, `PluginCenterFragment` / `PluginCenterActivity` 的 DEFERRED 模式与 `renderDeferredMenuItem`, `PluginCenterItemAdapter` / `PluginCenterItemViewHolder` 的锁定 (构造参数, 图标长按, `renderInstallButton`, `renderLockNote`), `PluginInfoDialogManager.showDeferredPluginInfoDialog`, `PluginVariantDisplayPolicy`, 主页 `PluginFragment`, 布局 `plugin_center_deferred_notice.xml` 与 `fragment_plugin_center.xml` 的 ViewStub, `menu_plugin_center.xml`; 单测 `PluginDeferredPageTest` 3 例; 设备测试 `PluginCenterDeferredPageDeviceTest` 7 例 (临时 AVD `pc_deferred_api33` 上 7 例通过, 页面涉及的 6 个回归类 37 例通过).
+- [x] P23.3 文案, changelog 与文档: 8 条文案写全 11 个 values 目录; changelog v6.8.1 `feature` 一条写全 10 种语言 (见 8.7); 文档站 `upgradeTo68` 新增 "插件列表中找不到某个官方插件" 一节. 完成于 `25ad05911` (文案) 与 `5187ff947` (changelog, `translation_baseline.json` 与生成的 README / CHANGELOG), 文档站 `74620ee` (源文件, progress, 文档 changelog 10 种语言) 与 `01de5a9` (重新生成 HTML / JSON / 搜索索引); 离线文档插件的同步与版本号随下一次文档同步一起做 (P17 会话, 已告知).
+- [x] P23.4 检查脚本与证据: `tools/plugin-center/pc_deferred_check.py` (安装, 设备测试与回归类, 多语言 / 主题 / 尺寸截图, 只输出 PASS / FAIL 与关键数值); 证据 `docs/plugin-center/evidence/P23-pc_deferred_api33-6642-20261118.md` (10 张截图: 中 / 英, 亮 / 暗, 手机单列 / 平板两列). 脚本随 `25ad05911`, 证据与本节随本节的提交.
+
+### 8.5 待决事项与拍板结果 (Q205 起; 都不阻塞, 已按推荐项先行, 带截图请维护者确认)
+
+- Q205 [已决 A, 维护者 2026-11-18 13:5x, 推荐项, 已实施] "暂缓的插件" 菜单项在没有暂缓插件或尚不知道时怎么显示 | 选项: **A (推荐) 始终显示, 已知为 0 时 "暂缓的插件 (0)" 并禁用 (同 "全部更新 (0)"), 旧缓存不知道时不带数量且可用 (打开页面联网获取)** / B 为 0 时隐藏 / C 始终可用且不带数量 | 影响: P23.2 | 改选返工: 约 30 分钟 | 来源: pc-deferred-page. 注: 禁用项暂不显示置灰是 Q107, 由 P17 全局修复.
+- Q206 [已决 A, 维护者 2026-11-18 13:5x, 推荐项, 已实施] 本机 AutoJs6 已满足要求的 versionCode (未发布的开发构建, 例如 6642 >= 6641) 时能否在本页面安装 | 选项: **A (推荐) 仍不能安装, 页面只展示索引的暂缓列表** / B 满足时允许安装 | 影响: P23.2 | 改选返工: 约 1 小时 | 来源: pc-deferred-page.
+- Q207 [已决 A, 维护者 2026-11-18 13:5x, 推荐项, 已实施] 已安装的插件 (例如装着 1.2.0, 暂缓的是 1.3.0) 在本页面怎么显示 | 选项: **A (推荐) 仍按目录行显示暂缓的版本, 行上注明 "已安装: x"** / B 显示成已安装行 (开关与 "更多") / C 不列出 | 影响: P23.2 | 改选返工: 0.5 - 2 小时 | 来源: pc-deferred-page.
+- Q208 [已决 A, 维护者 2026-11-18 13:5x, 推荐项, 已实施] 主页 "插件" 标签页的 "更多" 列表也加 "暂缓的插件" | 选项: **A (推荐) 加, 位置与规则同插件中心菜单** / B 只在插件中心菜单 | 影响: P23.2 | 改选返工: 约 15 分钟 | 来源: pc-deferred-page.
+
+### 8.6 设备与数字
+
+- 构建 6642 (debug x86_64, 隔离克隆, 基于共享 master `e53187c2e`); 临时 AVD `pc_deferred_api33` (API 33 google_apis, 1080x2280 440dpi; 平板尺寸 `wm size 1800x2880` + `wm density 320`), 用完即关并已删除.
+- 单测: 插件中心 83 个类 459 例全部通过 (新增 11 例). 设备测试: `PluginCenterDeferredPageDeviceTest` 7 例, 回归 `PluginCenterActionPositionDeviceTest` 5, `PluginCenterPresentationDeviceTest` 6, `PluginCenterRowStateDeviceTest` 6, `PluginCenterCategoryDeviceTest` 8 (1 跳过), `PluginIconGestureDeviceTest` 10, `PluginInfoDialogIconDeviceTest` 2, 全部通过.
+- 截图 6 组 36 张 (zh / en, 亮 / 暗, 手机 / 平板), 入库 10 张; 文案 8 条 x 11 个 values 目录; changelog 1 条 x 10 种语言 (`feature` 第 4 条); `generate_markdown.py --check`, `check_translations.py`, `ascii_punctuation_check.py` 通过.
+- 索引 (`cde9970`, 2026-11-18 已推送): `items` 79, `deferredItems` 6, `publishedHost` 6.8.0 / 6640. 3-Chime Alarm 1.3.0 的条目没有 ABI 信息而带原生库 (详情显示 "支持 ABI: 未知"), 属索引数据.
+
+### 8.7 changelog (v6.8.1, 已写入 10 种语言, 位于 "插件列表支持多列显示" 一条之后)
+
+- `feature` "暂缓的插件" 页面, 用于列出最新版本需要比已发布的 AutoJs6 更高版本而暂不能安装的官方插件, AutoJs6 新版本发布后它们会回到插件列表 (页面与 "官方插件库" 相似, 显示各插件要求的 AutoJs6 versionCode 与本机已安装的版本, 可查看详情与发行历史, 安装按钮置灰; 菜单项显示插件数, 没有暂缓的插件时不可用) (入口: 插件中心菜单 > 暂缓的插件)
+
+### 8.8 文件地图
+
+- 宿主新文件: `core/plugin/center/PluginIndexDeferred.kt`, `PluginDeferredPage.kt`, `PluginCenterRowLock.kt`, `res/layout/plugin_center_deferred_notice.xml`.
+- 宿主改动: `core/plugin/center/PluginIndexRepository.kt`, `PluginCenterViewModel.kt`, `PluginCenterFragment.kt`, `PluginCenterActivity.kt`, `PluginCenterItemAdapter.kt`, `PluginCenterItemViewHolder.kt` (只加锁定, 未改行布局), `PluginInfoDialogManager.kt`, `PluginVariantDisplayPolicy.kt`, `ui/main/plugin/PluginFragment.kt`, `res/layout/fragment_plugin_center.xml`, `res/menu/menu_plugin_center.xml`, 11 个 `values*/strings.xml`; `.changelog/lang_*.json` 10 个, `translation_baseline.json` 与生成的 README / CHANGELOG.
+- 测试与工具: `app/src/test/.../core/plugin/center/PluginIndexDeferredItemsTest.kt`, `PluginDeferredPageTest.kt`; `app/src/androidTest/.../core/plugin/center/PluginCenterDeferredPageDeviceTest.kt` 与 `app/src/androidTest/assets/pc-deferred/index.json`; `tools/plugin-center/pc_deferred_check.py`; `docs/plugin-center/evidence/P23-pc_deferred_api33-6642-20261118*`.
+- 文档站: `api/upgradeTo68.md` ("插件列表中找不到某个官方插件"), `api/progress.md`, `api/changelog.md` 与 `.changelog/lang_*.json` 10 个 (`74620ee`), 生成的 HTML / JSON / 搜索索引 (`01de5a9`).
+- 笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/progress-pc-deferred-page.md`.
+
 ## 附录 A 待决事项与拍板结果
 
 编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
