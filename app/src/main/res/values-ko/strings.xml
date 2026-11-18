@@ -1120,6 +1120,7 @@
     <string name="summary_plugin_no_launch_page">현재 플러그인에는 시작 페이지가 없습니다</string>
     <string name="summary_plugin_package_cache">사용량 %1$s. 7일 동안 사용하지 않은 패키지는 자동으로 삭제되며 전체 최대 2 GiB입니다</string>
     <string name="summary_plugin_prefetch_updates">데이터 요금이 부과되지 않는 네트워크에서 배터리와 저장 공간이 부족하지 않을 때, 매일 업데이트 확인에 맞춰 설치된 플러그인의 새 버전을 다운로드합니다. 업데이트할 때 다운로드를 기다리지 않아도 됩니다</string>
+    <string name="summary_plugin_release_history">이 플러그인의 버전별 변경 내용을 표시합니다</string>
     <string name="summary_plugin_settings_page_default">이 플러그인 자체의 설정 페이지를 엽니다</string>
     <string name="summary_plugin_settings_page_mcp_server">포트, 네트워크 접근, 토큰, 도구 그룹</string>
     <string name="summary_plugin_settings_page_terminal">글자 크기, 터미널 색상과 글꼴, Node.js 연동, 명령 완료 알림</string>
@@ -2968,6 +2969,7 @@
     <string name="text_plugin_package_problem_version_mismatch">패키지 버전 코드 (versionCode)가 인덱스와 일치하지 않습니다 (예상 %1$d, 실제 %2$d).</string>
     <string name="text_plugin_prefetch_updates">업데이트 패키지 미리 다운로드</string>
     <string name="text_plugin_release_history_unavailable">이 플러그인에는 표시할 릴리스 기록이 없습니다</string>
+    <string name="text_plugin_settings_request_refused">플러그인 설정 페이지를 열 수 없습니다: 해당하는 설치된 플러그인을 찾을 수 없습니다</string>
     <string name="text_plugin_show_launcher_icon">런처 아이콘 표시</string>
     <string name="text_plugin_show_official_plugins">공식 온라인 설치 가능 플러그인 표시</string>
     <string name="text_plugin_show_third_party_plugins">서드파티 온라인 설치 가능 플러그인 표시</string>

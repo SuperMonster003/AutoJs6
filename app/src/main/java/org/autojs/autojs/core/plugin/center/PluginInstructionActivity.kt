@@ -3,15 +3,9 @@ package org.autojs.autojs.core.plugin.center
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.view.ContextThemeWrapper
 import android.view.Menu
 import android.view.MenuItem
-import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.autojs.autojs.ui.BaseActivity
@@ -96,38 +90,13 @@ class PluginInstructionActivity : BaseActivity() {
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val loaded = contentLoaded && markdownContent.isNotBlank()
-        menu.findItem(R.id.action_copy_content)?.setEnabledAndGreyed(loaded)
-        menu.findItem(R.id.action_copy_markdown)?.setEnabledAndGreyed(loaded)
+        // Disabled items are greyed by the popup theme (AppTheme.PopupOverlay, plugin-center Q107).
+        // zh-CN: 禁用项由弹出主题置灰 (AppTheme.PopupOverlay, plugin-center Q107).
+        menu.findItem(R.id.action_copy_content)?.isEnabled = loaded
+        menu.findItem(R.id.action_copy_markdown)?.isEnabled = loaded
         // Greyed when there is no fenced code block (D35). zh-CN: 没有围栏代码块时置灰 (D35).
-        menu.findItem(R.id.action_copy_code)?.setEnabledAndGreyed(loaded && codeBlocks.isNotEmpty())
+        menu.findItem(R.id.action_copy_code)?.isEnabled = loaded && codeBlocks.isNotEmpty()
         return super.onPrepareOptionsMenu(menu)
-    }
-
-    /**
-     * Enables the item, or disables it and greys its title. The popup theme of the toolbar gives the overflow menu a
-     * text color without a disabled state, so a disabled item would otherwise look the same as an enabled one.
-     * zh-CN: 启用菜单项, 或禁用并把标题置灰. 工具栏的弹出主题给溢出菜单的文字颜色没有禁用状态, 不置灰时禁用项与可用项看起来一样.
-     */
-    private fun MenuItem.setEnabledAndGreyed(enabled: Boolean) {
-        isEnabled = enabled
-        val plain = title?.toString() ?: return
-        title = when {
-            enabled -> plain
-            else -> SpannableString(plain).apply {
-                setSpan(ForegroundColorSpan(disabledMenuTextColor), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-    }
-
-    private val disabledMenuTextColor: Int by lazy {
-        val popup = ContextThemeWrapper(this, R.style.AppTheme_PopupOverlay)
-        val attrs = popup.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary))
-        val color = try {
-            attrs.getColor(0, Color.GRAY)
-        } finally {
-            attrs.recycle()
-        }
-        ColorUtils.setAlphaComponent(color, DISABLED_TEXT_ALPHA)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -166,9 +135,6 @@ class PluginInstructionActivity : BaseActivity() {
         private const val EXTRA_INSTRUCTION_MARKDOWN_URL = "extra_instruction_markdown_url"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_SOURCE = "extra_source"
-
-        // The alpha of disabled text in Material (38 %). zh-CN: Material 禁用文字的透明度 (38 %).
-        private const val DISABLED_TEXT_ALPHA = 0x61
 
         fun launch(
             context: Context,

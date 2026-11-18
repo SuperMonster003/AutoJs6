@@ -1115,6 +1115,7 @@
     <string name="summary_plugin_no_launch_page">當前插件沒有啓動頁</string>
     <string name="summary_plugin_package_cache">已佔用 %1$s. 超過 7 天未用的安裝包自動刪除, 總量最多 2 GiB</string>
     <string name="summary_plugin_prefetch_updates">在不計流量的網絡上, 且電量與儲存空間都不低時, 隨每天的更新檢查下載已安裝插件的新版本, 更新時無需等待下載</string>
+    <string name="summary_plugin_release_history">查看此插件各版本的更新內容</string>
     <string name="summary_plugin_settings_page_default">開啟此插件本身的設定頁</string>
     <string name="summary_plugin_settings_page_mcp_server">連接埠, 網絡存取, 權杖, 工具群組</string>
     <string name="summary_plugin_settings_page_terminal">字型大小, 終端配色與字型, Node.js 整合, 指令完成通知</string>
@@ -2963,6 +2964,7 @@
     <string name="text_plugin_package_problem_version_mismatch">安裝包的版本號 (versionCode) 與索引不符 (應為 %1$d, 實際 %2$d).</string>
     <string name="text_plugin_prefetch_updates">預下載更新包</string>
     <string name="text_plugin_release_history_unavailable">此插件沒有可顯示的發行歷史</string>
+    <string name="text_plugin_settings_request_refused">無法開啟插件設定頁: 找不到對應的已安裝插件</string>
     <string name="text_plugin_show_launcher_icon">顯示啟動器圖示</string>
     <string name="text_plugin_show_official_plugins">顯示官方可在線安裝插件</string>
     <string name="text_plugin_show_third_party_plugins">顯示第三方可在線安裝插件</string>

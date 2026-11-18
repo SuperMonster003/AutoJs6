@@ -1118,6 +1118,7 @@
     <string name="summary_plugin_no_launch_page">Le plugin actuel n\'a pas de page de lancement</string>
     <string name="summary_plugin_package_cache">%1$s utilisés. Les paquets inutilisés depuis 7 jours sont supprimés automatiquement; 2 Gio au maximum sont conservés</string>
     <string name="summary_plugin_prefetch_updates">Sur un réseau non limité, quand ni la batterie ni le stockage ne sont faibles, télécharger les nouvelles versions des plugins installés après la vérification quotidienne des mises à jour, pour mettre à jour sans attendre</string>
+    <string name="summary_plugin_release_history">Afficher les changements de chaque version de ce plugin</string>
     <string name="summary_plugin_settings_page_default">Ouvrir la page de paramètres fournie par ce plugin</string>
     <string name="summary_plugin_settings_page_mcp_server">Port, accès réseau, jeton, groupes d\'outils</string>
     <string name="summary_plugin_settings_page_terminal">Taille du texte, couleurs et police du terminal, intégration Node.js, notifications de fin de commande</string>
@@ -2966,6 +2967,7 @@
     <string name="text_plugin_package_problem_version_mismatch">Le code de version (versionCode) du paquet ne correspond pas à l\'index (attendu %1$d, obtenu %2$d).</string>
     <string name="text_plugin_prefetch_updates">Précharger les paquets de mise à jour</string>
     <string name="text_plugin_release_history_unavailable">Ce plugin n\'a pas d\'historique des versions à afficher</string>
+    <string name="text_plugin_settings_request_refused">Impossible d\'ouvrir les paramètres du plugin: aucun plugin installé correspondant</string>
     <string name="text_plugin_show_launcher_icon">Afficher l\'icône du lanceur</string>
     <string name="text_plugin_show_official_plugins">Afficher les plugins officiels installables en ligne</string>
     <string name="text_plugin_show_third_party_plugins">Afficher les plugins tiers installables en ligne</string>

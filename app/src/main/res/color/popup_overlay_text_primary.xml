@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the toolbar overflow menus in the light theme (AppTheme.PopupOverlay): disabled items are greyed out -->
+<!-- with the Material alpha of disabled text (38 %), plugin-center Q107. -->
+<!-- zh-CN: 亮色主题下工具栏溢出菜单的文字颜色 (AppTheme.PopupOverlay): 禁用项按 Material 禁用文字的透明度 (38 %) 置灰, plugin-center Q107. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="@color/day_full" android:state_enabled="false" />
+    <item android:color="@color/day_full" />
+</selector>

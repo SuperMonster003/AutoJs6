@@ -27,13 +27,14 @@ import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.theme.preference.MaterialPreference
 import org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
 import org.autojs.autojs.ui.common.NotAskAgainDialog
+import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity
+import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.util.DialogUtils.buildAndShowAdaptiveOrNull
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DialogUtils.toggleActionButtonAbilityByItems
 import org.autojs.autojs.util.DialogUtils.toggleContentViewByItems
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
-import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.PreferenceUtils.setButtonColorVisualEnabledWith
 import org.autojs.autojs.util.PreferenceUtils.setSummaryColorVisualEnabledWith
 import org.autojs.autojs.util.PreferenceUtils.setTitleColorVisualEnabledWith
@@ -68,6 +69,11 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
     private lateinit var autoCheckPreference: ThemeColorSwitchPreference
     private lateinit var ignoredVersionsPreference: MaterialPreference
     private lateinit var instructionPreference: MaterialPreference
+    private lateinit var releaseHistoryPreference: MaterialPreference
+    private lateinit var aboutPreference: MaterialPreference
+
+    /** Whether the plugin has a release history to show (P17.1): null until checked. */
+    private var releaseHistoryAvailable: Boolean? = null
 
     private var autoMountSwitchPreference: ThemeColorSwitchPreference? = null
     private var mountObjectPreference: MaterialPreference? = null
@@ -77,6 +83,9 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
     private var variantPreference: MaterialPreference? = null
 
     private var launcherIconBusy = false
+
+    /** T51: the plugin has a launcher entry. zh-CN: 插件有启动器入口. */
+    private var launcherIconAvailable = true
 
     /** Live updates of the Advanced Protection summary while the page is started (null when the row is absent). */
     private var advancedProtectionWatch: AutoCloseable? = null
@@ -280,6 +289,8 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         autoCheckPreference = requireNotNull(findPreference(KEY_PLUGIN_AUTO_CHECK))
         ignoredVersionsPreference = requireNotNull(findPreference(KEY_PLUGIN_IGNORED_VERSIONS))
         instructionPreference = requireNotNull(findPreference(KEY_PLUGIN_INSTRUCTION_VIEW))
+        releaseHistoryPreference = requireNotNull(findPreference(KEY_PLUGIN_RELEASE_HISTORY))
+        aboutPreference = requireNotNull(findPreference(KEY_PLUGIN_ABOUT))
         variantPreference = findPreference(KEY_PLUGIN_VARIANT_PRIORITY_MANAGE)
         bunHostInfoGrantPreference = findPreference(KEY_PLUGIN_BUN_HOST_INFO_GRANT)
         bunUiToastGrantPreference = findPreference(KEY_PLUGIN_BUN_UI_TOAST_GRANT)
@@ -346,6 +357,12 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         bunUiComposeGrantPreference = findPreference("plugin_bun_ui_compose_grant")
 
         launcherIconPreference.setOnPreferenceChangeListener { _, value ->
+            // T68 (Q120): without a launcher entry the switch keeps its state and only says why, like "Jump to launch page".
+            // zh-CN: T68 (Q120): 没有启动器入口时开关保持原状, 只提示原因, 与 "跳转到启动页" 一致.
+            if (!launcherIconAvailable) {
+                ViewUtils.showToast(requireContext(), R.string.summary_plugin_launcher_icon_unavailable, true)
+                return@setOnPreferenceChangeListener false
+            }
             val context = requireContext().applicationContext
             val show = value as? Boolean ?: true
             launcherIconBusy = true
@@ -362,16 +379,10 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
             false
         }
 
+        // T66: an instance of the plugin page in this task comes back instead of a new one (no overflow menu item, Q119).
         settingsPagePreference.setOnPreferenceClickListener {
-            val context = requireContext()
-            val entry = PluginSettingsEntryResolver.resolve(packageName, AndroidPluginEntryQueries(context)).settings
-            if (entry == null) {
-                ViewUtils.showToast(context, R.string.text_unavailable, true)
+            if (!PluginSettingsNavigation.openOwnSettingsPage(requireContext(), packageName)) {
                 refreshAllSummaries()
-                return@setOnPreferenceClickListener true
-            }
-            entry.toIntent().startSafely(context, true) { error ->
-                ViewUtils.showToast(context, error.message ?: context.getString(R.string.text_unavailable), true)
             }
             true
         }
@@ -399,12 +410,28 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         }
 
         autoCheckPreference.setOnPreferenceChangeListener { _, newValue ->
+            // T68 (Q120): while the global switch is off the row looks unavailable and only says why.
+            // zh-CN: T68 (Q120): 全局开关关闭时该行显示为不可用, 点按只提示原因.
+            if (!PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled()) {
+                ViewUtils.showToast(requireContext(), R.string.summary_plugin_auto_check_updates_disabled_by_global, true)
+                return@setOnPreferenceChangeListener false
+            }
             PluginUpdateCheckStore.setEnabled(packageName, newValue as? Boolean ?: true)
             true
         }
 
         ignoredVersionsPreference.setOnPreferenceClickListener {
             showIgnoredVersionsDialog()
+            true
+        }
+
+        // P17.1 (R6, T55): the classic release history page of this plugin; without data the row is greyed and says why.
+        releaseHistoryPreference.setOnPreferenceClickListener {
+            if (releaseHistoryAvailable == false) {
+                ViewUtils.showToast(requireContext(), R.string.text_plugin_release_history_unavailable)
+            } else {
+                DisplayReleaseHistoryActivity.launchPluginPackage(requireContext(), packageName, title, source)
+            }
             true
         }
 
@@ -668,6 +695,12 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
             true
         }
 
+        // P17.2 (R10, D34): the about page of the plugin and its developers.
+        aboutPreference.setOnPreferenceClickListener {
+            PluginAboutActivity.launch(requireContext(), packageName, title, source)
+            true
+        }
+
         if (source == PluginIndexSource.THIRD_PARTY) {
             autoMountSwitchPreference = requireNotNull(findPreference(KEY_PLUGIN_AUTO_MOUNT_ENABLED))
             mountObjectPreference = requireNotNull(findPreference(KEY_PLUGIN_MOUNT_OBJECT_NAME))
@@ -774,7 +807,9 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         bunConsoleControlGrantPreference?.isChecked = BunHostCapabilityGrants.isConsoleControlGranted(requireContext())
         bunUiLayoutGrantPreference?.isChecked = BunHostCapabilityGrants.isUiLayoutGranted(requireContext())
         bunUiComposeGrantPreference?.isChecked = BunHostCapabilityGrants.isUiComposeGranted(requireContext())
-        autoCheckPreference.isEnabled = globalAutoCheckEnabled
+        // T68 (Q120): unavailable rows are only colored as such (as "Jump to launch page"), not disabled, which would dim
+        // the colored row a second time; the change listener refuses the change.
+        // zh-CN: T68 (Q120): 不可用的行只按不可用着色 (同 "跳转到启动页"), 不设为禁用, 否则着色后的行会再被调暗一次; 由变更监听拒绝改动.
         autoCheckPreference.setTitleColorVisualEnabledWith { globalAutoCheckEnabled }
         autoCheckPreference.setSummaryColorVisualEnabledWith { globalAutoCheckEnabled }
         autoCheckPreference.setButtonColorVisualEnabledWith { globalAutoCheckEnabled }
@@ -784,19 +819,44 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         }
 
         refreshIgnoredVersionSummary()
+        refreshReleaseHistoryRow()
         refreshMountSection()
         refreshVariantSummary()
     }
 
-    /** T51: without a launcher entry the switch is off and unavailable, colored as such, with its own summary. */
+    /**
+     * P17.1: the bundled changelog and the index cache say whether there is a release history (nothing online); until the
+     * check ends the row stays as it was.
+     * zh-CN: P17.1: 由内置更新日志与索引缓存判断有没有发行历史 (不联网); 判断结束前该行保持原状.
+     */
+    private fun refreshReleaseHistoryRow() {
+        val context = requireContext().applicationContext
+        viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
+            val available = runCatching { PluginReleaseHistorySources.isAvailable(context, packageName, source) }.getOrDefault(false)
+            if (!isAdded) return@launch
+            releaseHistoryAvailable = available
+            releaseHistoryPreference.setTitleColorVisualEnabledWith { available }
+            releaseHistoryPreference.setSummaryColorVisualEnabledWith { available }
+            releaseHistoryPreference.setSummary(
+                if (available) R.string.summary_plugin_release_history else R.string.text_plugin_release_history_unavailable,
+            )
+        }
+    }
+
+    /**
+     * T51: without a launcher entry the switch is off and unavailable, colored as such, with its own summary; T68 (Q120):
+     * it stays enabled so that it looks like the other unavailable rows, and the change listener refuses the change.
+     * zh-CN: T51: 没有启动器入口时开关关闭且不可用, 按不可用着色, 摘要单独说明; T68 (Q120): 不设为禁用, 与其他不可用的行观感一致, 由变更监听拒绝改动.
+     */
     private fun refreshLauncherIconRow(context: Context) {
         val row = PluginLauncherIconPolicy.row(
             hasEntry = PluginLauncherIconController.hasLauncherEntry(context, packageName),
             shown = PluginLauncherIconController.isShown(context, packageName),
         )
+        launcherIconAvailable = row.enabled
         launcherIconPreference.isChecked = row.checked
         // A change in progress (Root may ask and pause the page) keeps the switch unavailable until it ends.
-        launcherIconPreference.isEnabled = row.enabled && !launcherIconBusy
+        launcherIconPreference.isEnabled = !launcherIconBusy
         launcherIconPreference.setTitleColorVisualEnabledWith { row.enabled }
         launcherIconPreference.setSummaryColorVisualEnabledWith { row.enabled }
         launcherIconPreference.setButtonColorVisualEnabledWith { row.enabled }
@@ -1351,6 +1411,8 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
         private const val KEY_PLUGIN_MOUNT_OBJECT_NAME = "plugin_mount_object_name"
         private const val KEY_PLUGIN_MOUNT_POINT = "plugin_mount_point"
         private const val KEY_PLUGIN_INSTRUCTION_VIEW = "plugin_instruction_view"
+        internal const val KEY_PLUGIN_RELEASE_HISTORY = "plugin_release_history"
+        internal const val KEY_PLUGIN_ABOUT = "plugin_about"
         private const val KEY_CATEGORY_BUN_HOST_CAPABILITIES = "category_bun_host_capabilities"
         private const val KEY_PLUGIN_BUN_HOST_INFO_GRANT = "plugin_bun_host_info_grant"
         private const val KEY_PLUGIN_BUN_UI_TOAST_GRANT = "plugin_bun_ui_toast_grant"

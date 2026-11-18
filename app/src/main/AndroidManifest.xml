@@ -1317,6 +1317,26 @@
             android:name="org.autojs.autojs.core.plugin.center.PluginSettingsActivity"
             android:theme="@style/AppTheme.Settings" />
 
+        <!-- Exported entry of the plugin settings page for official plugins (plugin-center T58, AutoJs6PluginSettingsPageContract). -->
+        <!-- Only a package that Plugin Center lists as an installed plugin is opened; PluginSettingsActivity stays private. -->
+        <!-- zh-CN: 官方插件打开插件通用设置页的导出入口 (plugin-center T58, AutoJs6PluginSettingsPageContract). -->
+        <!-- zh-CN: 只打开插件中心列为已安装插件的包; PluginSettingsActivity 本身仍不导出. -->
+        <activity
+            android:name="org.autojs.autojs.core.plugin.center.PluginSettingsBridgeActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|locale|layoutDirection|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:permission="org.autojs.permission.PLUGIN"
+            android:theme="@style/AppTheme.Transparent">
+
+            <intent-filter>
+                <action android:name="org.autojs.autojs6.action.PLUGIN_SETTINGS" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name="org.autojs.autojs.core.plugin.center.PluginInstructionActivity"
             android:theme="@style/AppTheme.Settings" />

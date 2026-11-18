@@ -121,8 +121,10 @@
         <item name="actionOverflowMenuStyle">@style/OverflowMenu</item>
     </style>
 
+    <!-- textColorPrimary has a disabled state so that disabled overflow menu items look disabled (plugin-center Q107). -->
+    <!-- zh-CN: textColorPrimary 带禁用状态, 使溢出菜单的禁用项显示为置灰 (plugin-center Q107). -->
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
-        <item name="android:textColorPrimary">@color/day_full</item>
+        <item name="android:textColorPrimary">@color/popup_overlay_text_primary</item>
         <item name="android:textColorSecondary">@color/day_full</item>
         <item name="actionOverflowMenuStyle">@style/OverflowMenu</item>
     </style>

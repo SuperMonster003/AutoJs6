@@ -160,7 +160,10 @@ class PluginSettingsPageDeviceTest {
         assertFalse(PluginLauncherIconController.hasLauncherEntry(context, noEntry))
         onPage(intent(noEntry, PluginIndexSource.OFFICIAL)) { scenario ->
             val row = preference<TwoStatePreference>(scenario, "plugin_launcher_icon")
-            assertFalse(row.isEnabled)
+            // T68 (Q120): colored as unavailable like "Jump to launch page" rather than disabled; a change is refused.
+            var refused = false
+            scenario.onActivity { refused = !row.callChangeListener(true) }
+            assertTrue(refused)
             assertFalse(row.isChecked)
             assertEquals(context.getString(R.string.summary_plugin_launcher_icon_unavailable), row.summary.toString())
             shot("launcher-no-entry")

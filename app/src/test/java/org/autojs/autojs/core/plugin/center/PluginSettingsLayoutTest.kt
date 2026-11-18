@@ -77,6 +77,33 @@ class PluginSettingsLayoutTest {
     }
 
     @Test
+    fun theUpdatesSectionEndsWithTheReleaseHistoryRowAfterTheIgnoredUpdates() {
+        // P17.1 (R6): "Release history" right below "Manage ignored updates".
+        for (name in listOf("fragment_plugin_settings_preferences_official.xml", "fragment_plugin_settings_preferences_third_party.xml")) {
+            val updates = categories(name).single { it.attr("key") == PluginSettingsFragment.KEY_CATEGORY_UPDATES }
+            val rows = updates.rows()
+            assertEquals(
+                listOf("plugin_auto_check_updates", "plugin_ignored_versions", PluginSettingsFragment.KEY_PLUGIN_RELEASE_HISTORY),
+                rows.map { it.attr("key") },
+            )
+            assertEquals("@string/text_release_history", rows[2].attr("title"))
+            assertEquals("@string/summary_plugin_release_history", rows[2].attr("summary"))
+        }
+    }
+
+    @Test
+    fun theAboutSectionHasTheInstructionThenTheAboutPluginRow() {
+        // P17.2 (R10): "About plugin and developer" after "Plugin instruction", without a summary like the host's own row.
+        for (name in listOf("fragment_plugin_settings_preferences_official.xml", "fragment_plugin_settings_preferences_third_party.xml")) {
+            val about = categories(name).single { it.attr("key") == PluginSettingsFragment.KEY_CATEGORY_ABOUT }
+            val rows = about.rows()
+            assertEquals(listOf("plugin_instruction_view", PluginSettingsFragment.KEY_PLUGIN_ABOUT), rows.map { it.attr("key") })
+            assertEquals("@string/text_about_plugin_and_developer", rows[1].attr("title"))
+            assertNull(rows[1].attr("summary"))
+        }
+    }
+
+    @Test
     fun advancedProtectionAppliesOnlyTo3AdaptA11yFromAndroid17() {
         val a11y = AdvancedProtectionNotice.PACKAGE_NAME
         assertEquals("io.github.supermonster003.autojs6.plugin.three.adapt.a11y", a11y)

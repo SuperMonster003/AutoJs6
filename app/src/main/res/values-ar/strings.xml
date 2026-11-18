@@ -1120,6 +1120,7 @@
     <string name="summary_plugin_no_launch_page">لا توجد صفحة تشغيل للإضافة الحالية</string>
     <string name="summary_plugin_package_cache">المساحة المستخدمة %1$s. تحذف الحزم غير المستخدمة لمدة 7 أيام تلقائيا, ويحتفظ بما لا يزيد عن 2 GiB</string>
     <string name="summary_plugin_prefetch_updates">على شبكة غير محدودة, وعندما لا تكون البطارية ولا مساحة التخزين منخفضة, نزل الإصدارات الجديدة من الإضافات المثبتة بعد التحقق اليومي من التحديثات, لتحديثها دون انتظار</string>
+    <string name="summary_plugin_release_history">عرض التغييرات في كل إصدار من هذه الإضافة</string>
     <string name="summary_plugin_settings_page_default">فتح صفحة الإعدادات الخاصة بهذه الإضافة</string>
     <string name="summary_plugin_settings_page_mcp_server">المنفذ, الوصول إلى الشبكة, الرمز, مجموعات الأدوات</string>
     <string name="summary_plugin_settings_page_terminal">حجم النص, ألوان الطرفية وخطها, تكامل Node.js, إشعارات اكتمال الأوامر</string>
@@ -2968,6 +2969,7 @@
     <string name="text_plugin_package_problem_version_mismatch">رمز إصدار الحزمة (versionCode) لا يطابق الفهرس (المتوقع %1$d, الفعلي %2$d).</string>
     <string name="text_plugin_prefetch_updates">تنزيل حزم التحديث مسبقا</string>
     <string name="text_plugin_release_history_unavailable">لا يوجد سجل إصدارات لعرضه لهذه الإضافة</string>
+    <string name="text_plugin_settings_request_refused">تعذر فتح صفحة إعدادات الإضافة: لم يتم العثور على إضافة مثبتة مطابقة</string>
     <string name="text_plugin_show_launcher_icon">إظهار أيقونة المشغل</string>
     <string name="text_plugin_show_official_plugins">إظهار الإضافات الرسمية القابلة للتثبيت عبر الإنترنت</string>
     <string name="text_plugin_show_third_party_plugins">إظهار إضافات الجهات الخارجية القابلة للتثبيت عبر الإنترنت</string>

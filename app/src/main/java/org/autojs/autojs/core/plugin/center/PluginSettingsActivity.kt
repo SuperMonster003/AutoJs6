@@ -36,16 +36,16 @@ class PluginSettingsActivity : BaseActivity() {
     private val isAcePluginSettings: Boolean
         get() = intent.getStringExtra(EXTRA_PACKAGE_NAME) == EditorPluginContract.DEFAULT_PACKAGE_NAME
 
+    private val pluginPackageName: String
+        get() = intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityPluginSettingsBinding.inflate(layoutInflater).also {
             setContentView(it.root)
         }
 
-        val title = intent.getStringExtra(EXTRA_TITLE)
-            ?.takeIf { it.isNotBlank() }
-            ?: intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
-        setToolbarAsBack(this, title)
+        setToolbarAsBack(this, titleOf(intent))
         binding.toolbar.setNavigationOnClickListener { requestClose() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -59,12 +59,42 @@ class PluginSettingsActivity : BaseActivity() {
                 .disallowAddToBackStack()
                 .commit()
         }
+        PluginSettingsNavigation.onPageCreated(this, pluginPackageName)
+    }
+
+    /**
+     * A request that came back to this page (T66: from the plugin's own settings page through the bridge entry, with
+     * [PluginSettingsNavigation.RETURN_FLAGS]). It is for the same plugin by construction; another plugin replaces the page.
+     * The page has no overflow menu: "Launch > Open plugin settings" is the only way to the plugin's own page (Q119).
+     * zh-CN: 回到本页的请求 (T66: 经桥接入口从插件自定义设置页返回, 带 [PluginSettingsNavigation.RETURN_FLAGS]). 按构造它属于同一插件; 若是另一插件则替换页面.
+     * 本页没有溢出菜单: "启动 > 打开插件设置页" 是去插件自定义设置页的唯一入口 (Q119).
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
+        if (packageName.isEmpty() || packageName == pluginPackageName) return
+        setIntent(intent)
+        supportActionBar?.title = titleOf(intent)
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_plugin_settings, PluginSettingsFragment.newInstance(intent.extras ?: Bundle()))
+            .disallowAddToBackStack()
+            .commit()
+        PluginSettingsNavigation.onPageCreated(this, packageName)
+    }
+
+    override fun onDestroy() {
+        PluginSettingsNavigation.onPageDestroyed(this)
+        super.onDestroy()
     }
 
     override fun onSupportNavigateUp(): Boolean {
         requestClose()
         return true
     }
+
+    private fun titleOf(intent: Intent): String = intent.getStringExtra(EXTRA_TITLE)
+        ?.takeIf { it.isNotBlank() }
+        ?: intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
 
     override fun onStart() {
         super.onStart()
@@ -113,6 +143,11 @@ class PluginSettingsActivity : BaseActivity() {
         const val EXTRA_ENGINE_INSTALLED_COUNT = "extra_engine_installed_count"
 
         fun launch(context: Context, item: PluginCenterItem, engineInstalledCount: Int = 0) {
+            intentFor(context, item, engineInstalledCount).startSafely(context)
+        }
+
+        /** The page of [item] with everything the Plugin Center row gives it (also used by the bridge entry, T58). */
+        internal fun intentFor(context: Context, item: PluginCenterItem, engineInstalledCount: Int = 0): Intent =
             Intent(context, PluginSettingsActivity::class.java)
                 .putExtra(EXTRA_PACKAGE_NAME, item.packageName)
                 .putExtra(EXTRA_INSTUCTION_HARD_CODED, item.instructionHardCoded)
@@ -124,8 +159,6 @@ class PluginSettingsActivity : BaseActivity() {
                 .putExtra(EXTRA_ENGINE_ID, item.engineId)
                 .putExtra(EXTRA_IS_INSTALLED, item.isInstalled)
                 .putExtra(EXTRA_ENGINE_INSTALLED_COUNT, engineInstalledCount)
-                .startSafely(context)
-        }
 
         fun launch(
             context: Context,

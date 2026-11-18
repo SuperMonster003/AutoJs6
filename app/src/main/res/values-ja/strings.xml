@@ -1119,6 +1119,7 @@
     <string name="summary_plugin_no_launch_page">現在のプラグインには起動ページがありません</string>
     <string name="summary_plugin_package_cache">使用量 %1$s. 7 日間使われていないパッケージは自動で削除され, 合計は最大 2 GiB です</string>
     <string name="summary_plugin_prefetch_updates">従量制でないネットワークで, 電池と空き容量が少なくないときに, 毎日の更新確認に合わせてインストール済みプラグインの新しいバージョンをダウンロードします. 更新時にダウンロードを待つ必要がありません</string>
+    <string name="summary_plugin_release_history">このプラグインの各バージョンの変更内容を表示します</string>
     <string name="summary_plugin_settings_page_default">このプラグイン自身の設定ページを開きます</string>
     <string name="summary_plugin_settings_page_mcp_server">ポート, ネットワークアクセス, トークン, ツールグループ</string>
     <string name="summary_plugin_settings_page_terminal">文字サイズ, 端末の配色とフォント, Node.js 連携, コマンド完了の通知</string>
@@ -2967,6 +2968,7 @@
     <string name="text_plugin_package_problem_version_mismatch">パッケージのバージョンコード (versionCode) がインデックスと一致しません (想定 %1$d, 実際 %2$d).</string>
     <string name="text_plugin_prefetch_updates">更新パッケージを事前にダウンロード</string>
     <string name="text_plugin_release_history_unavailable">このプラグインには表示できるリリース履歴がありません</string>
+    <string name="text_plugin_settings_request_refused">プラグインの設定ページを開けません: 該当するインストール済みのプラグインが見つかりません</string>
     <string name="text_plugin_show_launcher_icon">ランチャーアイコンを表示</string>
     <string name="text_plugin_show_official_plugins">公式のオンラインインストール可能プラグインを表示</string>
     <string name="text_plugin_show_third_party_plugins">サードパーティ製のオンラインインストール可能プラグインを表示</string>

@@ -1113,6 +1113,7 @@
     <string name="summary_plugin_no_launch_page">No launch page for current plugin</string>
     <string name="summary_plugin_package_cache">Uses %1$s. Packages unused for 7 days are deleted automatically; at most 2 GiB is kept</string>
     <string name="summary_plugin_prefetch_updates">On an unmetered network, while neither the battery nor the storage is low, download new versions of installed plugins after the daily update check, so updating needs no waiting</string>
+    <string name="summary_plugin_release_history">View what changed in each version of this plugin</string>
     <string name="summary_plugin_settings_page_default">Open the settings page provided by this plugin</string>
     <string name="summary_plugin_settings_page_mcp_server">Port, network access, token, tool groups</string>
     <string name="summary_plugin_settings_page_terminal">Text size, terminal colors and font, Node.js integration, command completion notifications</string>
@@ -2962,6 +2963,7 @@
     <string name="text_plugin_package_problem_version_mismatch">The package versionCode does not match the index (expected %1$d, got %2$d).</string>
     <string name="text_plugin_prefetch_updates">Prefetch update packages</string>
     <string name="text_plugin_release_history_unavailable">This plugin has no release history to show</string>
+    <string name="text_plugin_settings_request_refused">Unable to open plugin settings: no matching installed plugin</string>
     <string name="text_plugin_show_launcher_icon">Show launcher icon</string>
     <string name="text_plugin_show_official_plugins">Show official online-installable plugins</string>
     <string name="text_plugin_show_third_party_plugins">Show third-party online-installable plugins</string>

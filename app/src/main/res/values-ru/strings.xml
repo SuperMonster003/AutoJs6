@@ -1118,6 +1118,7 @@
     <string name="summary_plugin_no_launch_page">У текущего плагина нет страницы запуска</string>
     <string name="summary_plugin_package_cache">Занято %1$s. Пакеты, не использовавшиеся 7 дней, удаляются автоматически; хранится не более 2 ГиБ</string>
     <string name="summary_plugin_prefetch_updates">В безлимитной сети, когда ни заряд батареи, ни свободное место не на исходе, загружать новые версии установленных плагинов после ежедневной проверки обновлений, чтобы обновлять без ожидания</string>
+    <string name="summary_plugin_release_history">Показать изменения в каждой версии этого плагина</string>
     <string name="summary_plugin_settings_page_default">Открыть собственную страницу настроек этого плагина</string>
     <string name="summary_plugin_settings_page_mcp_server">Порт, доступ к сети, токен, группы инструментов</string>
     <string name="summary_plugin_settings_page_terminal">Размер текста, цвета и шрифт терминала, интеграция Node.js, уведомления о завершении команд</string>
@@ -2966,6 +2967,7 @@
     <string name="text_plugin_package_problem_version_mismatch">Код версии (versionCode) пакета не совпадает с индексом (ожидалось %1$d, получено %2$d).</string>
     <string name="text_plugin_prefetch_updates">Заранее загружать пакеты обновлений</string>
     <string name="text_plugin_release_history_unavailable">У этого плагина нет истории релизов для отображения</string>
+    <string name="text_plugin_settings_request_refused">Не удалось открыть настройки плагина: соответствующий установленный плагин не найден</string>
     <string name="text_plugin_show_launcher_icon">Показывать значок в лаунчере</string>
     <string name="text_plugin_show_official_plugins">Показывать официальные онлайн-устанавливаемые плагины</string>
     <string name="text_plugin_show_third_party_plugins">Показывать сторонние онлайн-устанавливаемые плагины</string>

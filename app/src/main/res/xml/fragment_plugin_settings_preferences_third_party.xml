@@ -93,6 +93,12 @@
             app:layout="@layout/preference_custom"
             app:title="@string/text_manage_ignored_updates" />
 
+        <org.autojs.autojs.theme.preference.MaterialPreference
+            app:key="plugin_release_history"
+            app:layout="@layout/preference_custom"
+            app:title="@string/text_release_history"
+            app:summary="@string/summary_plugin_release_history" />
+
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 
     <org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory
@@ -105,6 +111,11 @@
             app:layout="@layout/preference_custom"
             app:title="@string/text_plugin_instruction"
             app:summary="@string/summary_plugin_instruction_view" />
+
+        <org.autojs.autojs.theme.preference.MaterialPreference
+            app:key="plugin_about"
+            app:layout="@layout/preference_custom"
+            app:title="@string/text_about_plugin_and_developer" />
 
     </org.autojs.autojs.theme.preference.ThemeColorPreferenceCategory>
 

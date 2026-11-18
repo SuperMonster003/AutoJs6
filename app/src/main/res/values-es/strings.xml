@@ -1118,6 +1118,7 @@
     <string name="summary_plugin_no_launch_page">El plugin actual no tiene página de inicio</string>
     <string name="summary_plugin_package_cache">%1$s en uso. Los paquetes sin usar durante 7 días se eliminan automáticamente; se conservan 2 GiB como máximo</string>
     <string name="summary_plugin_prefetch_updates">En una red sin límite de datos, cuando ni la batería ni el almacenamiento están bajos, descargar las nuevas versiones de los plugins instalados tras la comprobación diaria de actualizaciones, para actualizar sin esperar</string>
+    <string name="summary_plugin_release_history">Ver los cambios de cada versión de este plugin</string>
     <string name="summary_plugin_settings_page_default">Abrir la página de configuración propia de este plugin</string>
     <string name="summary_plugin_settings_page_mcp_server">Puerto, acceso a la red, token, grupos de herramientas</string>
     <string name="summary_plugin_settings_page_terminal">Tamaño del texto, colores y fuente de la terminal, integración de Node.js, notificaciones de fin de comando</string>
@@ -2966,6 +2967,7 @@
     <string name="text_plugin_package_problem_version_mismatch">El código de versión (versionCode) del paquete no coincide con el índice (se esperaba %1$d, se obtuvo %2$d).</string>
     <string name="text_plugin_prefetch_updates">Descargar de antemano los paquetes de actualización</string>
     <string name="text_plugin_release_history_unavailable">Este plugin no tiene historial de lanzamientos para mostrar</string>
+    <string name="text_plugin_settings_request_refused">No se puede abrir la configuración del plugin: no se encontró el plugin instalado correspondiente</string>
     <string name="text_plugin_show_launcher_icon">Mostrar icono en el lanzador</string>
     <string name="text_plugin_show_official_plugins">Mostrar plugins oficiales instalables en línea</string>
     <string name="text_plugin_show_third_party_plugins">Mostrar plugins de terceros instalables en línea</string>
