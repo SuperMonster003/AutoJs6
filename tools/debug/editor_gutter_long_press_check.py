@@ -11,7 +11,9 @@ Usage:
 backup   pulls the installed AutoJs6 and Ace Editor plugin APKs (base and splits) into WORK/backup and records their
          versionCodes, base MD5 and the enabled accessibility services in WORK/backup.json; changes nothing on the device.
 install  installs the given APKs with install -r -t -d (default host and host test: the newest arm64-v8a debug APK and
-         the newest androidTest APK under app/build/outputs/apk); the plugin only when --plugin is given.
+         the newest androidTest APK under app/build/outputs/apk); the plugin only when --plugin is given, and only the
+         plugin when it is given alone. Android 14 and later refuse to downgrade a release plugin even with -d: uninstall
+         it first (its data is lost); a failed install prints the reason adb gives.
 run      starts the launcher activity of AutoJs6 (no force-stop: it would turn off its accessibility service), runs the
          test class and prints PASS / FAIL per test with the case lines of the tag AutoJs6GutterLongPress; --shots saves
          the screenshots of the test, pulls them into WORK/shots and deletes them from the device.
@@ -22,7 +24,7 @@ restore  reinstalls the saved APKs (install -r -d, install-multiple for splits),
 For test devices only: the host and the plugin are replaced while the check runs. Never taps dialogs or settings.
 zh-CN: 3-Probe Debugger P8.6 的设备检查: 原生与 Ace 编辑器的行号长按, 由仪器测试 EditorGutterLongPressDeviceTest 驱动 (Ace 的预期随已装的
 Ace Editor 插件而定: 2.51.0 起打开断点菜单, 更早的保持原有行为). backup 备份现装宿主与插件并记录 versionCode, md5 与已启用的无障碍服务; install
-安装; run 运行测试并输出 PASS / FAIL (不 force-stop, 以免关掉无障碍服务), 可拉取截图; restore 装回并核对, 卸载测试包, 删除设备上的截图, 只报告无障碍
+安装 (只给 --plugin 时只装插件; Android 14 起 release 插件不能用 -d 降级, 要先卸载, 其数据随之清空; 失败时打印 adb 给出的原因); run 运行测试并输出 PASS / FAIL (不 force-stop, 以免关掉无障碍服务), 可拉取截图; restore 装回并核对, 卸载测试包, 删除设备上的截图, 只报告无障碍
 服务是否与之前相同 (不改设置). 只用于测试设备, 不代点对话框或设置.
 """
 import argparse
@@ -108,15 +110,22 @@ def cmd_backup(args):
 
 
 def cmd_install(args):
-    host = args.host or newest('app/build/outputs/apk/app/debug/*arm64-v8a*.apk')
-    host_test = args.host_test or newest('app/build/outputs/apk/androidTest/app/debug/*.apk')
-    apks = [('host', host), ('host test', host_test)] + ([('plugin', args.plugin)] if args.plugin else [])
+    if args.plugin and not args.host and not args.host_test:
+        # Only the plugin (each install asks for a confirmation on some devices). zh-CN: 只装插件 (有的设备每次安装都要确认).
+        apks = [('plugin', args.plugin)]
+    else:
+        host = args.host or newest('app/build/outputs/apk/app/debug/*arm64-v8a*.apk')
+        host_test = args.host_test or newest('app/build/outputs/apk/androidTest/app/debug/*.apk')
+        apks = [('host', host), ('host test', host_test)] + ([('plugin', args.plugin)] if args.plugin else [])
     ok = True
     for label, path in apks:
         if path is None:
             sys.exit('No %s APK; build :app:assembleAppDebug :app:assembleAppDebugAndroidTest first' % label)
         out = adb(args.serial, 'install', '-r', '-t', '-d', str(path))
-        ok &= report('Success' in out, 'install %s' % label, '%s, md5 %s' % (pathlib.Path(path).name, md5(path)[:8]))
+        detail = '%s, md5 %s' % (pathlib.Path(path).name, md5(path)[:8])
+        if 'Success' not in out:
+            detail += ' (%s)' % (out.strip().splitlines()[-1] if out.strip() else 'no output')
+        ok &= report('Success' in out, 'install %s' % label, detail)
     for package in (HOST, PLUGIN):
         print('%s versionCode %s' % (package, installed(args.serial, package)[0]), flush=True)
     return 0 if ok else 1
@@ -175,7 +184,10 @@ def cmd_restore(args):
         files = [item['local'] for item in entry['files']]
         command = ['install', '-r', '-d'] + files if len(files) == 1 else ['install-multiple', '-r', '-d'] + files
         out = adb(args.serial, *command)
-        ok &= report('Success' in out, 'reinstall %s' % package, 'versionCode %s' % entry['versionCode'])
+        detail = 'versionCode %s' % entry['versionCode']
+        if 'Success' not in out:
+            detail += ' (%s)' % (out.strip().splitlines()[-1] if out.strip() else 'no output')
+        ok &= report('Success' in out, 'reinstall %s' % package, detail)
         version, paths = installed(args.serial, package)
         base = remote_md5(args.serial, paths[0]) if paths else ''
         ok &= report(version == entry['versionCode'] and base == entry['files'][0]['md5'], 'installed again %s' % package,
