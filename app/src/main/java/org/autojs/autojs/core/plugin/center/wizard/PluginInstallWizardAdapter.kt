@@ -284,6 +284,9 @@ class PluginInstallWizardAdapter(
             if (item.isPossiblyIncompatible) {
                 parts += context.getString(R.string.text_plugin_install_wizard_incompatible_hint)
             }
+            if (item.isHostVersionTooLow) {
+                parts += context.getString(R.string.text_plugin_install_wizard_incompatible_host_hint)
+            }
             return parts.joinToString(" | ")
         }
 

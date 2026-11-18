@@ -26,6 +26,12 @@ data class PluginInstallWizardItem(
     val isAbiMismatch: Boolean = false,
     /** Native libraries are aligned below the page size of a 16 KB device. */
     val isNativeAlignmentMismatch: Boolean = false,
+    /**
+     * The selected release needs a higher AutoJs6 version, so the plugin could not be enabled once installed
+     * (PluginHostRequirementPolicy); only set for plugins that are not installed.
+     * zh-CN: 所选发行需要更高的 AutoJs6 版本, 安装后无法启用 (PluginHostRequirementPolicy); 仅对未安装的插件设置.
+     */
+    val isHostVersionTooLow: Boolean = false,
     /** Icon of the installed package, prepared off the UI thread; null when not installed. */
     val installedIcon: Drawable? = null,
     val iconBackgroundColor: String? = null,
@@ -38,9 +44,13 @@ data class PluginInstallWizardItem(
     val hasInstallableApk: Boolean
         get() = !apkUrl.isNullOrBlank()
 
-    /** Installed plugins and index entries without an APK cannot be ticked. */
+    /**
+     * Installed plugins, index entries without an APK and plugins that need a higher AutoJs6 version cannot be ticked;
+     * the last can still be installed from their row or details in Plugin Center, which ask first.
+     * zh-CN: 已安装的插件, 没有 APK 的索引条目以及需要更高 AutoJs6 版本的插件不能勾选; 后者仍可在插件中心的列表行或详情中安装, 安装前会先询问.
+     */
     val isSelectable: Boolean
-        get() = !isInstalled && hasInstallableApk
+        get() = !isInstalled && hasInstallableApk && !isHostVersionTooLow
 
     val isPossiblyIncompatible: Boolean
         get() = isAbiMismatch || isNativeAlignmentMismatch

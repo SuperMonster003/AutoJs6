@@ -627,7 +627,7 @@ class PluginCenterViewModel : ViewModel() {
             lastError = mappedError,
             signingFingerprintSha256 = trustInfo?.primaryFingerprintSha256,
             isOfficialVerified = trustInfo?.isOfficial == true,
-            requiresHostVersion = index?.requiresHostVersion,
+            requiresHostVersion = PluginHostRequirementPolicy.ofInstalled(null, index?.requiresHostVersion, index?.releases.orEmpty(), local.versionCode),
             hostVersionCode = currentHostVersionCode(),
         )
     }
@@ -702,7 +702,11 @@ class PluginCenterViewModel : ViewModel() {
             signingFingerprintSha256 = trustInfo?.primaryFingerprintSha256,
             isOfficialVerified = trustInfo?.isOfficial == true,
             canActivate = false,
-            requiresHostVersion = local?.requiresHostVersion ?: index?.requiresHostVersion,
+            requiresHostVersion = if (local != null) {
+                PluginHostRequirementPolicy.ofInstalled(local.requiresHostVersion, index?.requiresHostVersion, index?.releases.orEmpty(), local.versionCode)
+            } else {
+                PluginHostRequirementPolicy.ofRelease(index?.requiresHostVersion, latestRelease)
+            },
             hostVersionCode = currentHostVersionCode(),
         )
     }
@@ -794,7 +798,6 @@ class PluginCenterViewModel : ViewModel() {
         val isOcrService = local?.isOcrService == true || engine in OCR_SERVICE_ENGINES
         val isBarcodeService = local?.isBarcodeService == true || engine in BARCODE_SERVICE_ENGINES
         val serviceAction = local?.serviceAction ?: serviceActionFromEngine(engine)
-        val requiresHostVersion = local?.requiresHostVersion ?: index?.requiresHostVersion
         val hostVersionCode = currentHostVersionCode()
 
         val versionNameLocal = local?.versionName ?: index?.releases?.firstOrNull()?.versionName ?: context.getString(R.string.text_unknown)
@@ -812,16 +815,30 @@ class PluginCenterViewModel : ViewModel() {
         // zh-CN: 未安装时: installable 取 releases 最新 (第一个).
         val latestRelease = index?.releases?.maxByOrNull { it.versionCode }
 
+        // What the index says about the AutoJs6 version describes the releases it lists: an installed plugin is held to
+        // its own declaration, or to the index for the very version listed; a plugin that is not installed is held to
+        // the release it would install (PluginHostRequirementPolicy).
+        // zh-CN: 索引对 AutoJs6 版本的要求描述的是它列出的发行: 已安装的插件按自身声明判断, 索引只用于所列出的那个版本;
+        // 未安装的插件按将要安装的发行判断 (PluginHostRequirementPolicy).
+        val requiresHostVersion = if (local != null) {
+            PluginHostRequirementPolicy.ofInstalled(local.requiresHostVersion, index?.requiresHostVersion, index?.releases.orEmpty(), local.versionCode)
+        } else {
+            PluginHostRequirementPolicy.ofRelease(index?.requiresHostVersion, latestRelease)
+        }
+
         // Normal releases only surface versions newer than the installed one. A compatibility-
         // matrix match may intentionally be lower after the host is downgraded; expose it as a
         // destructive uninstall/reinstall action instead of an Android in-place update.
+        // An update that needs a higher AutoJs6 version is not surfaced at all.
         // zh-CN: 普通版本仅展示高于已安装版本的更新. 宿主降级后, 兼容矩阵可能命中更低的
         // 配套版本; 此时展示卸载重装动作, 不将其作为 Android 覆盖更新处理.
+        // 需要更高 AutoJs6 版本的更新完全不展示.
         val targetAction = PluginReleaseTargetPolicy.resolve(
             releases = index?.releases.orEmpty(),
             installedVersionCode = versionCodeLocal.takeIf { isInstalled },
             allowUpdateCheck = allowUpdateCheck,
             isIgnored = { versionCode -> UpdateIgnoreStore.isIgnored(packageName, versionCode) },
+            isSupportedByHost = { release -> PluginHostRequirementPolicy.isSupported(hostVersionCode, index?.requiresHostVersion, release) },
         )
         val targetUpdate = targetAction?.release
 
@@ -993,15 +1010,19 @@ class PluginCenterViewModel : ViewModel() {
                 localVersionName = local.versionName,
             )
         val latestRelease = index?.releases?.maxByOrNull { it.versionCode }
+        val hostVersionCode = currentHostVersionCode()
+        // As for AIDL plugins above: the index describes the releases it lists, and an update that needs a higher
+        // AutoJs6 version is not surfaced.
+        // zh-CN: 与上方 AIDL 插件相同: 索引描述的是它列出的发行, 需要更高 AutoJs6 版本的更新不展示.
+        val requiresHostVersion = PluginHostRequirementPolicy.ofInstalled(null, index?.requiresHostVersion, index?.releases.orEmpty(), local.versionCode)
         val targetAction = PluginReleaseTargetPolicy.resolve(
             releases = index?.releases.orEmpty(),
             installedVersionCode = local.versionCode,
             allowUpdateCheck = allowUpdateCheck,
             isIgnored = { versionCode -> UpdateIgnoreStore.isIgnored(packageName, versionCode) },
+            isSupportedByHost = { release -> PluginHostRequirementPolicy.isSupported(hostVersionCode, index?.requiresHostVersion, release) },
         )
         val targetUpdate = targetAction?.release
-        val requiresHostVersion = index?.requiresHostVersion
-        val hostVersionCode = currentHostVersionCode()
         val forceIgnoreLocalIcon = index?.forceIgnoreLocalIcon == true
         val supportedAbis = index?.supportedAbis
 

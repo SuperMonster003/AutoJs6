@@ -781,6 +781,7 @@
     <string name="prompt_plugin_mount_conflict_override">目標 \"%1$s\" 已存在 (型別: %2$s). 繼續將覆蓋該物件, 是否繼續.</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">目標 \"%1$s\" 已被外掛 \"%2$s\" (%3$s) 佔用. 請先關閉該外掛的自動掛載, 或修改當前掛載目標.</string>
     <string name="prompt_plugin_native_page_alignment">外掛程式 %1$s 的原生函式庫未按 16 KB 頁面大小對齊, 可能無法在此裝置上執行. 請升級外掛程式後再使用. 是否仍要繼續?</string>
+    <string name="prompt_plugin_requires_higher_host_version_before_install">外掛 %1$s 需要更高版本的 AutoJs6 (要求 versionCode: %2$d, 目前 versionCode: %3$d), 安裝後須升級 AutoJs6 才能啟用.\n\n是否仍要安裝?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">需要重啟應用才能完成文件源切換</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">部分內容可能需要重啟應用才能完成語言切換</string>
     <string name="prompt_terminal_plugin_application_disabled">Android 已停用 3-Shell Terminal. 請在系統應用程式設定中啟用後重試.</string>
@@ -2894,6 +2895,7 @@
     <string name="text_plugin_install_wizard_hint">勾選需要的外掛後一次性批次安裝, 之後仍可隨時在外掛中心安裝</string>
     <string name="text_plugin_install_wizard_incompatible_confirm">以下外掛可能與目前裝置不相容 (ABI 或原生分頁大小), 是否繼續?\n\n%1$s</string>
     <string name="text_plugin_install_wizard_incompatible_hint">可能與目前裝置不相容</string>
+    <string name="text_plugin_install_wizard_incompatible_host_hint">需要更高版本的 AutoJs6</string>
     <string name="text_plugin_install_wizard_index_unavailable">外掛索引載入失敗: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">外掛索引載入失敗. 已嘗試的網域:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">未確認安裝</string>

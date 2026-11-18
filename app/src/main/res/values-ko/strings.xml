@@ -786,6 +786,7 @@
     <string name="prompt_plugin_mount_conflict_override">대상 \"%1$s\" 이(가) 이미 존재합니다 (유형: %2$s). 계속하면 이 객체를 덮어씁니다. 계속할까요?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">대상 \"%1$s\" 이(가) 이미 플러그인 \"%2$s\" (%3$s) 에 의해 사용 중입니다. 먼저 해당 플러그인의 자동 마운트를 끄거나 현재 마운트 대상을 변경하세요.</string>
     <string name="prompt_plugin_native_page_alignment">플러그인 %1$s의 네이티브 라이브러리가 16 KB 페이지에 맞게 정렬되지 않아 이 기기에서 작동하지 않을 수 있습니다. 사용 전에 플러그인을 업데이트하세요. 계속하시겠습니까?</string>
+    <string name="prompt_plugin_requires_higher_host_version_before_install">플러그인 %1$s에는 더 높은 버전의 AutoJs6가 필요합니다 (필요한 versionCode: %2$d, 현재 versionCode: %3$d). 설치하더라도 AutoJs6를 업그레이드하기 전에는 활성화할 수 없습니다.\n\n그래도 설치하시겠습니까?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">새로운 설정을 적용하려면 앱 재시작이 필요합니다</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">예상대로 언어를 적용하려면 앱 재시작이 필요할 수 있습니다.</string>
     <string name="prompt_terminal_plugin_application_disabled">Android 가 3-Shell Terminal 을 사용 중지했습니다. 시스템 앱 설정에서 사용 설정한 뒤 다시 시도하세요.</string>
@@ -2899,6 +2900,7 @@
     <string name="text_plugin_install_wizard_hint">필요한 플러그인을 선택하여 한 번에 설치합니다. 모든 플러그인은 나중에도 플러그인 센터에서 설치할 수 있습니다</string>
     <string name="text_plugin_install_wizard_incompatible_confirm">다음 플러그인은 이 기기와 호환되지 않을 수 있습니다 (ABI 또는 네이티브 페이지 크기). 계속할까요?\n\n%1$s</string>
     <string name="text_plugin_install_wizard_incompatible_hint">이 기기와 호환되지 않을 수 있습니다</string>
+    <string name="text_plugin_install_wizard_incompatible_host_hint">더 높은 버전의 AutoJs6가 필요합니다</string>
     <string name="text_plugin_install_wizard_index_unavailable">플러그인 인덱스를 불러올 수 없습니다: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">플러그인 인덱스를 불러올 수 없습니다. 시도한 도메인:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">설치가 확인되지 않았습니다</string>

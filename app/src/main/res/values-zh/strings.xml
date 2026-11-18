@@ -780,6 +780,7 @@
     <string name="prompt_plugin_mount_conflict_override">目标 \"%1$s\" 已存在 (类型: %2$s). 继续将覆盖该对象, 是否继续.</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">目标 \"%1$s\" 已被插件 \"%2$s\" (%3$s) 占用. 请先关闭该插件的自动挂载, 或修改当前挂载目标.</string>
     <string name="prompt_plugin_native_page_alignment">插件 %1$s 的原生库未按 16 KB 页大小对齐, 可能无法在此设备上运行. 请升级插件后再使用. 是否仍要继续?</string>
+    <string name="prompt_plugin_requires_higher_host_version_before_install">插件 %1$s 需要更高版本的 AutoJs6 (要求 versionCode: %2$d, 当前 versionCode: %3$d), 安装后需升级 AutoJs6 才能启用.\n\n是否仍要安装?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">需要重启应用才能完成文档源切换</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">部分内容可能需要重启应用才能完成语言切换</string>
     <string name="prompt_terminal_plugin_application_disabled">Android 已停用 3-Shell Terminal. 请在系统应用设置中启用后重试.</string>
@@ -2894,6 +2895,7 @@
     <string name="text_plugin_install_wizard_hint">勾选需要的插件后一次性批量安装, 之后仍可随时在插件中心安装</string>
     <string name="text_plugin_install_wizard_incompatible_confirm">以下插件可能与当前设备不兼容 (ABI 或原生页大小), 是否继续?\n\n%1$s</string>
     <string name="text_plugin_install_wizard_incompatible_hint">可能与当前设备不兼容</string>
+    <string name="text_plugin_install_wizard_incompatible_host_hint">需要更高版本的 AutoJs6</string>
     <string name="text_plugin_install_wizard_index_unavailable">插件索引加载失败: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">插件索引加载失败. 已尝试的域名:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">未确认安装</string>

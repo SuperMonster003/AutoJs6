@@ -786,6 +786,7 @@
     <string name="prompt_plugin_mount_conflict_override">الهدف \"%1$s\" موجود بالفعل (النوع: %2$s). المتابعة ستؤدي إلى استبدال هذا الكائن، هل تريد المتابعة?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">الهدف \"%1$s\" مشغول بالفعل بواسطة الإضافة \"%2$s\" (%3$s). يرجى تعطيل الربط التلقائي لتلك الإضافة أولا، أو تغيير هدف الربط الحالي.</string>
     <string name="prompt_plugin_native_page_alignment">المكتبات الأصلية في الملحق %1$s غير محاذاة لصفحات 16 KB. قد لا يعمل الملحق على هذا الجهاز. قم بترقيته قبل الاستخدام. هل تريد المتابعة رغم ذلك?</string>
+    <string name="prompt_plugin_requires_higher_host_version_before_install">يتطلب المكون الإضافي %1$s إصدارا أعلى من AutoJs6 (versionCode المطلوب: %2$d, versionCode الحالي: %3$d). بعد التثبيت لا يمكن تمكينه حتى تتم ترقية AutoJs6.\n\nهل تريد التثبيت رغم ذلك?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">هناك حاجة إلى إعادة تشغيل التطبيق لتطبيق إعدادات جديدة</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">قد تكون هناك حاجة إلى إعادة تشغيل التطبيق لجعل اللغة مطبقًا كما هو متوقع</string>
     <string name="prompt_terminal_plugin_application_disabled">قام Android بتعطيل ⁨3-Shell Terminal⁩. فعّل التطبيق من إعدادات تطبيقات النظام ثم أعد المحاولة.</string>
@@ -2899,6 +2900,7 @@
     <string name="text_plugin_install_wizard_hint">حدد الإضافات التي تحتاجها وثبّتها دفعة واحدة. تبقى كل الإضافات متاحة لاحقًا في مركز الإضافات</string>
     <string name="text_plugin_install_wizard_incompatible_confirm">قد لا تكون الإضافات التالية متوافقة مع هذا الجهاز (ABI أو حجم الصفحة الأصلي). هل تريد المتابعة على أي حال؟\n\n%1$s</string>
     <string name="text_plugin_install_wizard_incompatible_hint">قد لا يكون متوافقًا مع هذا الجهاز</string>
+    <string name="text_plugin_install_wizard_incompatible_host_hint">يتطلب إصدارا أعلى من AutoJs6</string>
     <string name="text_plugin_install_wizard_index_unavailable">تعذر تحميل فهرس الإضافات: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">تعذر تحميل فهرس الإضافات. النطاقات التي تمت تجربتها:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">لم يتم تأكيد التثبيت</string>

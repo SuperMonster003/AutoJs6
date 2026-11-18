@@ -781,6 +781,7 @@
     <string name="prompt_plugin_mount_conflict_override">Target \"%1$s\" already exists (type: %2$s). Continue to override it?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">Target \"%1$s\" is already occupied by plugin \"%2$s\" (%3$s). Disable that plugin\'s auto mount or change this mount target.</string>
     <string name="prompt_plugin_native_page_alignment">The native libraries in plugin %1$s are not aligned for 16 KB pages. This plugin may fail on this device. Upgrade the plugin before using it. Continue anyway?</string>
+    <string name="prompt_plugin_requires_higher_host_version_before_install">Plugin %1$s requires a higher version of AutoJs6 (required versionCode: %2$d, current versionCode: %3$d). Once installed, it cannot be enabled until AutoJs6 is upgraded.\n\nInstall anyway?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">An app restart is needed to apply new settings</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">An app restart may be needed to make language applied as expected</string>
     <string name="prompt_terminal_plugin_application_disabled">Android has disabled 3-Shell Terminal. Enable the app in its system settings, then try again.</string>
@@ -2894,6 +2895,7 @@
     <string name="text_plugin_install_wizard_hint">Tick the plugins you need and install them in one batch. Every plugin stays available in the Plugin Center later</string>
     <string name="text_plugin_install_wizard_incompatible_confirm">The following plugins may be incompatible with this device (ABI or native page size). Continue anyway?\n\n%1$s</string>
     <string name="text_plugin_install_wizard_incompatible_hint">May be incompatible with this device</string>
+    <string name="text_plugin_install_wizard_incompatible_host_hint">Requires a higher version of AutoJs6</string>
     <string name="text_plugin_install_wizard_index_unavailable">The plugin index could not be loaded: %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">The plugin index could not be loaded. Domains tried:\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">The installation was not confirmed</string>

@@ -784,6 +784,7 @@
     <string name="prompt_plugin_mount_conflict_override">La cible \"%1$s\" existe déjà (type: %2$s). Si vous continuez, cet objet sera écrasé. Continuer?</string>
     <string name="prompt_plugin_mount_occupied_by_plugin">La cible \"%1$s\" est déjà occupée par le plugin \"%2$s\" (%3$s). Désactivez d\'abord le montage automatique de ce plugin ou modifiez cette cible de montage.</string>
     <string name="prompt_plugin_native_page_alignment">Les bibliothèques natives du plugin %1$s ne sont pas alignées pour des pages de 16 KB. Ce plugin peut échouer sur cet appareil. Mettez-le à jour avant utilisation. Continuer quand même?</string>
+    <string name="prompt_plugin_requires_higher_host_version_before_install">Le plugin %1$s nécessite une version plus élevée d\'AutoJs6 (versionCode requis: %2$d, versionCode actuel: %3$d). Une fois installé, il ne pourra pas être activé tant qu\'AutoJs6 n\'aura pas été mis à niveau.\n\nInstaller quand même?</string>
     <string name="prompt_restart_is_needed_for_docs_source_switch">Un redémarrage de l\'application est nécessaire pour appliquer les nouveaux paramètres.</string>
     <string name="prompt_restart_may_be_needed_for_language_switch">Un redémarrage de l\'appli peut être nécessaire pour que la langue soit appliquée comme prévu.</string>
     <string name="prompt_terminal_plugin_application_disabled">Android a désactivé 3-Shell Terminal. Activez l\'application dans ses paramètres système, puis réessayez.</string>
@@ -2897,6 +2898,7 @@
     <string name="text_plugin_install_wizard_hint">Cochez les plugins nécessaires et installez-les en une seule fois. Ils resteront disponibles dans le Centre des plugins</string>
     <string name="text_plugin_install_wizard_incompatible_confirm">Les plugins suivants peuvent être incompatibles avec cet appareil (ABI ou taille de page native). Continuer quand même ?\n\n%1$s</string>
     <string name="text_plugin_install_wizard_incompatible_hint">Peut être incompatible avec cet appareil</string>
+    <string name="text_plugin_install_wizard_incompatible_host_hint">Nécessite une version plus élevée d\'AutoJs6</string>
     <string name="text_plugin_install_wizard_index_unavailable">Impossible de charger l\'index des plugins : %1$s</string>
     <string name="text_plugin_install_wizard_index_unavailable_hosts_tried">Impossible de charger l\'index des plugins. Domaines essayés :\n%1$s</string>
     <string name="text_plugin_install_wizard_install_not_confirmed">L\'installation n\'a pas été confirmée</string>

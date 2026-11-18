@@ -13,6 +13,7 @@ import org.autojs.autojs.core.plugin.center.PluginAuthorizedState
 import org.autojs.autojs.core.plugin.center.PluginCenterItem
 import org.autojs.autojs.core.plugin.center.PluginDefaultEnabledPolicy
 import org.autojs.autojs.core.plugin.center.PluginEnabledState
+import org.autojs.autojs.core.plugin.center.PluginHostRequirementPolicy
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.core.plugin.center.PluginCenterProcessLogger
@@ -25,6 +26,7 @@ import org.autojs.autojs.core.plugin.center.PluginInstalledIconResolver
 import org.autojs.autojs.core.plugin.center.PluginNativeAlignmentPolicy
 import org.autojs.autojs.core.plugin.nativealign.NativePageSize
 import org.autojs.autojs.util.AndroidUtils
+import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import java.io.File
 
@@ -97,6 +99,7 @@ object PluginInstallWizardLoader {
             isInstalled = { packageName -> packageManager.isPackageInstalled(packageName) },
             deviceAbis = AndroidUtils.deviceFilteredAbiList,
             pageSize = NativePageSize.current(),
+            hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
             loadInstalledIcon = { packageName -> packageManager.loadInstalledIcon(appContext, packageName) },
         )
         PluginCenterProcessLogger.i("Plugin install wizard rows built: count=${items.size}.")
@@ -113,12 +116,15 @@ object PluginInstallWizardLoader {
     /**
      * Catalog entries first (catalog order), then any featured official entry the
      * catalog does not know, sorted by title under [PluginInstallWizardCategory.OTHERS].
+     * [hostVersionCode] is the versionCode of this AutoJs6; null leaves the AutoJs6 version a plugin needs unchecked.
+     * zh-CN: [hostVersionCode] 为当前 AutoJs6 的 versionCode; 为 null 时不检查插件所需的 AutoJs6 版本.
      */
     fun buildItems(
         entries: List<PluginIndexEntry>,
         isInstalled: (String) -> Boolean,
         deviceAbis: Collection<String>,
         pageSize: Long,
+        hostVersionCode: Long? = null,
         loadInstalledIcon: (String) -> Drawable? = { null },
     ): List<PluginInstallWizardItem> {
         val entriesByPackage = entries
@@ -136,6 +142,7 @@ object PluginInstallWizardLoader {
                 isInstalled = isInstalled,
                 deviceAbis = deviceAbis,
                 pageSize = pageSize,
+                hostVersionCode = hostVersionCode,
                 loadInstalledIcon = loadInstalledIcon,
             )
         }
@@ -152,6 +159,7 @@ object PluginInstallWizardLoader {
                     isInstalled = isInstalled,
                     deviceAbis = deviceAbis,
                     pageSize = pageSize,
+                    hostVersionCode = hostVersionCode,
                     loadInstalledIcon = loadInstalledIcon,
                 )
             }
@@ -169,6 +177,7 @@ object PluginInstallWizardLoader {
         isInstalled: (String) -> Boolean,
         deviceAbis: Collection<String>,
         pageSize: Long,
+        hostVersionCode: Long?,
         loadInstalledIcon: (String) -> Drawable?,
     ): PluginInstallWizardItem {
         val latestRelease = indexEntry.releases.maxByOrNull { it.versionCode }
@@ -192,6 +201,9 @@ object PluginInstallWizardLoader {
             indexEntry = indexEntry,
             isAbiMismatch = PluginAbiUtils.hasMismatchWithDevice(indexEntry.supportedAbis, deviceAbis),
             isNativeAlignmentMismatch = PluginNativeAlignmentPolicy.needsWarning(alignment, pageSize),
+            isHostVersionTooLow = hostVersionCode != null && PluginHostRequirementPolicy.asksBeforeInstall(
+                installed, hostVersionCode, PluginHostRequirementPolicy.ofRelease(indexEntry.requiresHostVersion, latestRelease),
+            ),
         )
     }
 
@@ -241,6 +253,14 @@ object PluginInstallWizardLoader {
             firstInstallTime = installed?.firstInstallTime,
             lastUpdateTime = installed?.lastUpdateTime,
             source = entry?.source ?: PluginIndexSource.OFFICIAL,
+            // So that installing from the details asks first when the plugin needs a higher AutoJs6 version.
+            // zh-CN: 使得插件需要更高 AutoJs6 版本时, 从详情安装前会先询问.
+            requiresHostVersion = if (installed != null) {
+                PluginHostRequirementPolicy.ofInstalled(null, entry?.requiresHostVersion, entry?.releases.orEmpty(), versionCode)
+            } else {
+                PluginHostRequirementPolicy.ofRelease(entry?.requiresHostVersion, latest)
+            },
+            hostVersionCode = BuildConfig.VERSION_CODE.toLong(),
         )
     }
 

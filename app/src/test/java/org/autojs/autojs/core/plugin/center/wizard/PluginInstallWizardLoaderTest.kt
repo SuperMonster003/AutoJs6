@@ -129,6 +129,38 @@ class PluginInstallWizardLoaderTest {
         assertFalse(ace.isPossiblyIncompatible)
     }
 
+    // A plugin that needs a higher AutoJs6 version could not be enabled once installed: its row says so and cannot be
+    // ticked; installed plugins, satisfied requirements and an unknown AutoJs6 version change nothing (maintainer 2026-11-18).
+    // zh-CN: 需要更高 AutoJs6 版本的插件安装后无法启用: 其所在行给出说明且不能勾选; 已安装的插件, 已满足的要求以及未知的 AutoJs6 版本不改变任何行为.
+    @Test
+    fun pluginsThatNeedAHigherHostVersionCannotBeTicked() {
+        val entries = listOf(
+            entry(opencv, release = release("https://example.com/a.apk")).copy(requiresHostVersion = 6641L),
+            entry(aceEditor, release = release("https://example.com/b.apk")).copy(requiresHostVersion = 6640L),
+            entry(unknownFeatured, release = release("https://example.com/c.apk")),
+        )
+        fun build(hostVersionCode: Long?, installed: Set<String> = emptySet()) = PluginInstallWizardLoader.buildItems(
+            entries = entries,
+            isInstalled = { it in installed },
+            deviceAbis = listOf("arm64-v8a"),
+            pageSize = 4096L,
+            hostVersionCode = hostVersionCode,
+        ).associateBy { it.packageName }
+
+        val onOlderHost = build(6640L)
+        assertTrue(onOlderHost.getValue(opencv).isHostVersionTooLow)
+        assertFalse(onOlderHost.getValue(opencv).isSelectable)
+        assertFalse(onOlderHost.getValue(opencv).isPossiblyIncompatible)
+        assertFalse(onOlderHost.getValue(aceEditor).isHostVersionTooLow)
+        assertTrue(onOlderHost.getValue(aceEditor).isSelectable)
+        assertFalse(onOlderHost.getValue(unknownFeatured).isHostVersionTooLow)
+        assertTrue(onOlderHost.getValue(unknownFeatured).isSelectable)
+
+        assertTrue(build(6641L).getValue(opencv).isSelectable)
+        assertFalse(build(6640L, installed = setOf(opencv)).getValue(opencv).isHostVersionTooLow)
+        assertTrue(build(null).getValue(opencv).isSelectable)
+    }
+
     private fun entry(
         packageName: String,
         title: String = packageName,
