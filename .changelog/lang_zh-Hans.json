@@ -27,6 +27,7 @@
         "Node.js 及 Bun 脚本支持 video 与 audio 模块, 用法与 AutoJs6 脚本相同 (Bun 脚本需在 Bun Runtime 插件设置中开启 \"Bun 视频与音频\", 录制还需相应的屏幕截图与录屏授权)",
         "xlsx 模块 (也可写作 $xlsx), 用于读取, 写入, 追加, 转换, 合并, 拆分, 去重及加密 xlsx/xlsm/xls/csv/tsv 表格文件, 逐行读写大表格, 按单元格编辑工作表 (样式, 合并单元格, 公式等) 及在查看器中显示表格, 各方法均有返回 Promise 的 Async 版本 (需要 3-Tally Sheet 插件) (参阅 示例代码 > 3-Tally Sheet)",
         "pdf 模块 (也可写作 $pdf), 用于读取 PDF 文件的信息, 文字与目录, 搜索关键词, 把页面渲染为图片, 导出其中的图片, 合并, 拆分, 提取, 删除, 重排与旋转页面, 由图片, 文字或 HTML 生成 PDF, 加密与解密, 以及在插件的查看器中打开文件, 翻到指定页并接收翻页与关闭事件 (没有文字层的扫描页可交给 OCR 插件识别文字; 各方法均有返回 Promise 的 Async 版本) (需要 3-Paper PDF 插件) (参阅 示例代码 > 3-Paper PDF)",
+        "pdf.forms/fillForm/watermark/stamp/addTextLayer/compress/setInfo/setOutline 方法, 用于读取与填写 PDF 表单, 添加文字或图片水印, 页码及页眉页脚, 把文字识别结果写成不可见的文字层 (使扫描件可以搜索与复制文字), 压缩 PDF 文件 (可选三档压缩强度), 以及修改标题, 作者等文档属性与目录 (已打开的 PdfDocument 对象也有这些方法; 各方法均有返回 Promise 的 Async 版本) (需要 3-Paper PDF 插件 1.1.0 或更高版本, 旧版插件会提示更新)",
         "打包应用支持 xlsx 模块, 运行时需要 3-Tally Sheet 插件 (打包时自动加入所需权限; Node.js 项目需声明 files 能力, Bun 项目需在 hostCapabilities 中声明 xlsx.control)",
         "打包应用支持 pdf 模块, 运行时需要 3-Paper PDF 插件 (打包时自动加入所需权限; Node.js 项目需声明 files 能力, Bun 项目需在 hostCapabilities 中声明 pdf.control)",
         "项目配置页的菜单增加 \"改用规范键名\", 把 project.json 中用别名或其他写法写的键 (如 package, version_code, AutoX 的 splashText, 段名 launch) 一次改为规范键名, 反向别名改名时把值取反 (如 \"hideLogs\": true 改为 \"logsVisible\": false), 各项设置不变; 只在有这类键时显示, 平时保存与打包仍保留原键名 (参阅 项目文档 > [改用规范键名](https://docs.autojs6.com/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](http://issues.autojs6.com/598)_",
