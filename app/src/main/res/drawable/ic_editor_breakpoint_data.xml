@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A data breakpoint in the breakpoint list of the debug panel (3-Probe Debugger ROADMAP P10.2e): a rounded square. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size android:width="11dp" android:height="11dp" />
+    <corners android:radius="2dp" />
+    <solid android:color="@color/editor_debug_breakpoint" />
+</shape>

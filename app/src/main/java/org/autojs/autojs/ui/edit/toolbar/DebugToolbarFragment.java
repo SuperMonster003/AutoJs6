@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import org.autojs.autojs.core.debug.BreakpointRequest;
+import org.autojs.autojs.core.debug.DataBreakpointInfo;
 import org.autojs.autojs.core.debug.DebugSourceNames;
 import org.autojs.autojs.core.debug.DebugStartRequest;
 import org.autojs.autojs.core.debug.EvaluateContext;
@@ -279,6 +280,13 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
     public void onTargetExited() {
         if (mPanel != null && !mDetached) {
             mPanel.onTargetExited();
+        }
+    }
+
+    @Override
+    public void onDataBreakpointChanged(@NonNull DataBreakpointInfo info) {
+        if (mPanel != null && !mDetached) {
+            mPanel.onDataBreakpointChanged(info);
         }
     }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A data breakpoint with a condition or a hit count in the breakpoint list of the debug panel (3-Probe Debugger ROADMAP P10.2e). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="11dp" android:height="11dp" />
+            <corners android:radius="2dp" />
+            <solid android:color="@color/editor_debug_breakpoint" />
+        </shape>
+    </item>
+    <item android:bottom="6.5dp" android:left="2.5dp" android:right="2.5dp" android:top="2.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <item android:bottom="2.5dp" android:left="2.5dp" android:right="2.5dp" android:top="6.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+</layer-list>

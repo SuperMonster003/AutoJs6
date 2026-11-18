@@ -7,6 +7,8 @@ import androidx.core.content.ContextCompat
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointProblem
+import org.autojs.autojs.core.debug.DataBreakpointInfo
+import org.autojs.autojs.core.debug.DataBreakpointTarget
 import org.autojs.autojs.core.debug.DebugFrameInfo
 import org.autojs.autojs.core.debug.DebugScopeKind
 import org.autojs.autojs.core.debug.DebugThreadInfo
@@ -26,8 +28,16 @@ import java.io.File
  * variable tree of the selected frame (P8.2), the watch expressions with the value under the cursor first (P8.2), the threads
  * with the frames of stopped ones (P8.3), and the breakpoints of [EditorBreakpointStore] with what the debugger made of them
  * (P8.4). It keeps the state on the main thread; every read of the script goes through the debugger, off the main thread.
+ *
+ * Data breakpoints (P10.2e) start from the menu of a variable ("Pause when value changes..."), live in [dataBreakpoints] for
+ * this session only (never in the store), show as a group of their own on the breakpoint page, and a stop for one names the
+ * location, its new value and the line of the write in the summary row.
+ *
  * zh-CN: 根据 [EditorDebugger] 填充编辑器调试面板 (3-Probe Debugger ROADMAP P8.1 - P8.4): 摘要行, 所选帧的变量树 (P8.2), 监视表达式 (光标处的值在最前, P8.2),
  * 线程及已停下线程的帧 (P8.3), 以及 [EditorBreakpointStore] 中的断点与调试器的校验结果 (P8.4). 状态保存在主线程上; 对脚本的每次读取都经由调试器, 不在主线程上进行.
+ *
+ * 数据断点 (P10.2e) 从变量的菜单 ("值改变时暂停...") 添加, 只在本次会话的 [dataBreakpoints] 中 (不进存储), 在断点页单独成组; 因数据断点停下时摘要行写明
+ * 被写入的位置, 新值与写入所在的行.
  */
 class EditorDebugPanelController(
     private val context: Context,
@@ -78,7 +88,13 @@ class EditorDebugPanelController(
     val variablesAdapter = DebugTreeAdapter(::onTreeClick, { onTreeLongClick(variables, it) }, ::labelOf)
     val watchesAdapter = DebugTreeAdapter(::onWatchClick, { onTreeLongClick(watches, it) }, ::labelOf)
     val threadsAdapter = DebugThreadsAdapter(::onThreadClick, ::onPauseClick, ::onFrameClick, ::threadLabel, ::stateLabel)
-    val breakpointsAdapter = DebugBreakpointsAdapter(::openBreakpoint, ::enableBreakpoint, ::editBreakpoint, ::removeBreakpoint)
+    val breakpointsAdapter = DebugBreakpointsAdapter(
+        ::openBreakpoint, ::enableBreakpoint, ::editBreakpoint, ::removeBreakpoint,
+        ::enableDataBreakpoint, ::editDataBreakpoint, ::removeDataBreakpoint,
+    )
+
+    /** The data breakpoints of this session (P10.2e). zh-CN: 本次会话的数据断点 (P10.2e). */
+    val dataBreakpoints = EditorDataBreakpoints()
 
     /** The started source, the key of the watch expressions. zh-CN: 所启动的源, 监视表达式的键. */
     private val startedSource: String? get() = debugger.startedSource
@@ -129,7 +145,8 @@ class EditorDebugPanelController(
         selectedThread?.let { loadFrames(it) }
         loadVariables()
         refreshWatches()
-        renderBreakpoints()
+        // An array element waits for a stopped thread to be watched (P10.2e). zh-CN: 数组元素要等到有线程停下才能监视 (P10.2e).
+        if (dataBreakpoints.waitsForStop) sendDataBreakpoints() else renderBreakpoints()
         host.onSelectionStopped(true)
     }
 
@@ -161,6 +178,11 @@ class EditorDebugPanelController(
     }
 
     fun onBreakpointsVerified(@Suppress("UNUSED_PARAMETER") source: String) = renderBreakpoints()
+
+    /** The data breakpoint [info] no longer watches (P10.2e). zh-CN: 数据断点 [info] 不再监视 (P10.2e). */
+    fun onDataBreakpointChanged(info: DataBreakpointInfo) {
+        if (dataBreakpoints.changed(info)) renderBreakpoints()
+    }
 
     /** Breakpoints of [source] changed in the store: the debugger gets them, the list shows them. zh-CN: 存储中 [source] 的断点有变化: 下发给调试器, 并在列表中显示. */
     override fun onBreakpointsChanged(source: String) {
@@ -195,12 +217,20 @@ class EditorDebugPanelController(
             else -> {
                 panel.title.text = context.getString(R.string.text_editor_debug_panel_paused_at, PFiles.getName(stop.sourceName), stop.line)
                 val thread = threads.firstOrNull { it.id == stop.threadId }?.let(::threadLabel) ?: "#${stop.threadId}"
-                panel.subtitle.text = context.getString(R.string.text_editor_debug_panel_stop_detail, thread, reasonLabel(stop.reason))
+                val data = stop.dataBreakpoint
+                panel.subtitle.text = if (data == null) {
+                    context.getString(R.string.text_editor_debug_panel_stop_detail, thread, reasonLabel(stop.reason))
+                } else {
+                    // The change first: the row has one line (P10.2e). zh-CN: 改变的内容在前: 该行只有一行 (P10.2e).
+                    context.getString(R.string.text_editor_debug_panel_data_stop_detail, EditorDataBreakpointTexts.reason(data, stop.sourceName, ::text), thread)
+                }
                 color = R.color.editor_debug_state_paused
             }
         }
         panel.stateIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, color))
     }
+
+    private fun text(id: Int, args: Array<out Any>): String = context.getString(id, *args)
 
     private fun reasonLabel(reason: StopReason?): String = context.getString(
         when (reason) {
@@ -352,6 +382,11 @@ class EditorDebugPanelController(
         actions += R.string.text_copy_value to { copyValue(node) }
         if (node.kind == DebugTreeNode.Kind.VARIABLE && !node.readOnly && node.parentReference > 0 && stop != null) {
             actions += R.string.text_editor_debug_panel_set_value to { askValue(tree, node) }
+        }
+        // Any variable of a container may be asked; the debugger says when it cannot be watched (P10.2e).
+        // zh-CN: 容器中的任何变量都可以询问; 不能监视时由调试器说明原因 (P10.2e).
+        if (node.kind == DebugTreeNode.Kind.VARIABLE && node.parentReference > 0 && stop != null) {
+            actions += R.string.text_editor_data_breakpoint_add to { askDataBreakpoint(node) }
         }
         val expression = node.evaluateName
         if (tree === watches && node.depth == 0 && node.key != CURSOR_KEY) {
@@ -626,6 +661,19 @@ class EditorDebugPanelController(
 
     private fun renderBreakpoints() {
         val items = ArrayList<DebugBreakpointsAdapter.Item>()
+        // The data breakpoints of the session first, in a group of their own (P10.2e). zh-CN: 本次会话的数据断点单独成组, 排在最前 (P10.2e).
+        if (!dataBreakpoints.isEmpty) {
+            items += DebugBreakpointsAdapter.Item.DataGroup(
+                context.getString(R.string.text_editor_data_breakpoints),
+                context.getString(R.string.text_editor_data_breakpoints_hint),
+            )
+            val hitIds = stop?.dataBreakpoint?.breakpointIds.orEmpty()
+            dataBreakpoints.list.forEach { entry ->
+                val (detail, error) = dataDetailOf(entry)
+                val hit = entry.info?.id?.let { it in hitIds } == true
+                items += DebugBreakpointsAdapter.Item.DataBreakpoint(entry.spec, detail, error, hit)
+            }
+        }
         store.sources(startedSource).forEach { source ->
             val specs = store.breakpoints(source)
             if (specs.isEmpty()) return@forEach
@@ -676,6 +724,102 @@ class EditorDebugPanelController(
         EditorBreakpointDialogs.showEditor(context, store, source, spec.line, EditorBreakpointDialogs.Kind.BREAKPOINT, spec)
 
     private fun removeBreakpoint(source: String, spec: EditorBreakpointSpec) = store.remove(source, spec.line)
+
+    // endregion
+
+    // region Data breakpoints (P10.2e). zh-CN: 数据断点 (P10.2e).
+
+    /**
+     * Asks the debugger whether the variable [node] can be watched for writes, then opens the dialog of its data breakpoint
+     * (a new one, or the one already set at that location), or says why it cannot be watched.
+     * zh-CN: 询问调试器变量 [node] 能否被监视写入, 然后打开其数据断点的对话框 (新建, 或该位置已有的那个), 或说明不能监视的原因.
+     */
+    fun askDataBreakpoint(node: DebugTreeNode) {
+        debugger.dataBreakpointInfo(node.parentReference, node.name) { target, error ->
+            if (target == null) {
+                ViewUtils.showToast(context, context.getString(R.string.text_editor_data_breakpoint_failed, error.orEmpty()), true)
+                return@dataBreakpointInfo
+            }
+            val dataId = target.dataId
+            if (dataId == null) {
+                showUnwatchable(node.evaluateName ?: target.description, target)
+                return@dataBreakpointInfo
+            }
+            val existing = dataBreakpoints.find(dataId)
+            if (existing == null && dataBreakpoints.isFull) {
+                ViewUtils.showToast(context, context.getString(R.string.text_editor_data_breakpoint_limit_reached, EditorDataBreakpoints.MAX), true)
+                return@dataBreakpointInfo
+            }
+            openDataEditor(dataId, target.description, existing?.spec)
+        }
+    }
+
+    private fun showUnwatchable(description: String, target: DataBreakpointTarget) {
+        DialogUtils.buildAndShowAdaptive {
+            MaterialDialog.Builder(context)
+                .title(context.getString(R.string.text_editor_data_breakpoint_unwatchable, description))
+                .content(EditorDataBreakpointTexts.unwatchable(target.problem))
+                .positiveText(R.string.dialog_button_dismiss)
+                .positiveColorRes(R.color.dialog_button_default)
+                .build()
+        }
+    }
+
+    private fun openDataEditor(dataId: String, description: String, existing: EditorDataBreakpointSpec?) {
+        EditorBreakpointDialogs.showDataEditor(
+            context, dataId, description, existing,
+            onSave = { spec ->
+                if (!dataBreakpoints.put(spec)) {
+                    ViewUtils.showToast(context, context.getString(R.string.text_editor_data_breakpoint_limit_reached, EditorDataBreakpoints.MAX), true)
+                } else {
+                    if (existing == null) ViewUtils.showToast(context, context.getString(R.string.text_editor_data_breakpoint_added, spec.description))
+                    sendDataBreakpoints()
+                }
+            },
+            onRemove = existing?.let { { removeDataBreakpoint(it) } },
+        )
+    }
+
+    private fun editDataBreakpoint(spec: EditorDataBreakpointSpec) = openDataEditor(spec.dataId, spec.description, spec)
+
+    private fun enableDataBreakpoint(spec: EditorDataBreakpointSpec, enabled: Boolean) {
+        if (dataBreakpoints.setEnabled(spec.dataId, enabled)) sendDataBreakpoints()
+    }
+
+    private fun removeDataBreakpoint(spec: EditorDataBreakpointSpec) {
+        if (dataBreakpoints.remove(spec.dataId)) sendDataBreakpoints()
+    }
+
+    // The whole table goes to the debugger; only the answer of the latest table is taken (T262). zh-CN: 整张表下发给调试器; 只采用最新一张表的答复 (T262).
+    private fun sendDataBreakpoints() {
+        renderBreakpoints()
+        if (ended) return
+        val (version, requests) = dataBreakpoints.snapshot()
+        debugger.setDataBreakpoints(requests) { infos, error ->
+            if (infos == null) {
+                if (!ended) ViewUtils.showToast(context, context.getString(R.string.text_editor_data_breakpoint_failed, error.orEmpty()), true)
+                return@setDataBreakpoints
+            }
+            if (dataBreakpoints.applied(version, infos)) renderBreakpoints()
+        }
+    }
+
+    private fun dataDetailOf(entry: EditorDataBreakpoints.Entry): Pair<String?, Boolean> {
+        val spec = entry.spec
+        val parts = ArrayList<String>()
+        if (!spec.enabled) parts += context.getString(R.string.text_editor_breakpoint_disabled)
+        spec.condition?.let { parts += context.getString(R.string.text_editor_breakpoint_condition_value, it) }
+        spec.hitCondition?.let { parts += context.getString(R.string.text_editor_breakpoint_hit_value, it) }
+        var error = false
+        val info = entry.info
+        if (spec.enabled && info != null) {
+            EditorDataBreakpointTexts.problem(info, ::text)?.let { (problem, isError) ->
+                parts += problem
+                error = isError
+            }
+        }
+        return parts.joinToString("; ").ifEmpty { null } to error
+    }
 
     // endregion
 

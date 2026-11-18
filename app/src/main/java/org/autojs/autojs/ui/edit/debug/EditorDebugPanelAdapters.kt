@@ -213,19 +213,31 @@ class DebugThreadsAdapter(
 
 /**
  * The breakpoint page of the debug panel (3-Probe Debugger ROADMAP P8.4): the breakpoints by file, each with enabled, its
- * kind, the line, its condition, hit count or log message and what the debugger made of it.
+ * kind, the line, its condition, hit count or log message and what the debugger made of it. The data breakpoints of the
+ * session come first in a group of their own (P10.2e): each with enabled, where it watches, its condition and hit count and
+ * what the debugger made of it; a tap edits it.
  * zh-CN: 调试面板的断点页 (3-Probe Debugger ROADMAP P8.4): 按文件列出断点, 每个断点带启用状态, 类别, 行号, 条件, 命中次数或日志消息, 以及调试器的校验结果.
+ * 本次会话的数据断点单独成组排在最前 (P10.2e): 每个带启用状态, 监视位置, 条件与命中次数, 以及调试器的校验结果; 点按即编辑.
  */
 class DebugBreakpointsAdapter(
     private val onOpen: (String, EditorBreakpointSpec) -> Unit,
     private val onEnabled: (String, EditorBreakpointSpec, Boolean) -> Unit,
     private val onEdit: (String, EditorBreakpointSpec) -> Unit,
     private val onRemove: (String, EditorBreakpointSpec) -> Unit,
+    private val onDataEnabled: (EditorDataBreakpointSpec, Boolean) -> Unit = { _, _ -> },
+    private val onDataEdit: (EditorDataBreakpointSpec) -> Unit = {},
+    private val onDataRemove: (EditorDataBreakpointSpec) -> Unit = {},
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     sealed class Item {
         data class File(val source: String, val title: String) : Item()
         data class Breakpoint(val source: String, val spec: EditorBreakpointSpec, val title: CharSequence, val detail: CharSequence?, val error: Boolean, val hit: Boolean) : Item()
+
+        /** The title of the data breakpoints (P10.2e). zh-CN: 数据断点组的标题 (P10.2e). */
+        data class DataGroup(val title: String, val subtitle: String) : Item()
+
+        /** A data breakpoint (P10.2e). zh-CN: 一个数据断点 (P10.2e). */
+        data class DataBreakpoint(val spec: EditorDataBreakpointSpec, val detail: CharSequence?, val error: Boolean, val hit: Boolean) : Item()
     }
 
     var items: List<Item> = emptyList()
@@ -239,7 +251,10 @@ class DebugBreakpointsAdapter(
 
     override fun getItemCount() = items.size
 
-    override fun getItemViewType(position: Int) = if (items[position] is Item.File) 0 else 1
+    override fun getItemViewType(position: Int) = when (items[position]) {
+        is Item.File, is Item.DataGroup -> 0
+        is Item.Breakpoint, is Item.DataBreakpoint -> 1
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
@@ -249,8 +264,10 @@ class DebugBreakpointsAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = items[position]) {
-            is Item.File -> (holder as FileHolder).bind(item)
+            is Item.File -> (holder as FileHolder).bind(item.title, item.source)
+            is Item.DataGroup -> (holder as FileHolder).bind(item.title, item.subtitle)
             is Item.Breakpoint -> (holder as BreakpointHolder).bind(item)
+            is Item.DataBreakpoint -> (holder as BreakpointHolder).bind(item)
         }
     }
 
@@ -258,9 +275,9 @@ class DebugBreakpointsAdapter(
         private val title: TextView = view.findViewById(R.id.header_title)
         private val subtitle: TextView = view.findViewById(R.id.header_subtitle)
 
-        fun bind(item: Item.File) {
-            title.text = item.title
-            subtitle.text = item.source
+        fun bind(titleText: String, subtitleText: String) {
+            title.text = titleText
+            subtitle.text = subtitleText
             itemView.isClickable = false
         }
     }
@@ -272,34 +289,73 @@ class DebugBreakpointsAdapter(
         private val detail: TextView = view.findViewById(R.id.breakpoint_detail)
         private var binding = false
 
-        private fun item() = items.getOrNull(bindingAdapterPosition) as? Item.Breakpoint
+        private fun item() = items.getOrNull(bindingAdapterPosition)
 
         init {
-            view.setOnClickListener { item()?.let { onOpen(it.source, it.spec) } }
-            view.findViewById<View>(R.id.breakpoint_edit).setOnClickListener { item()?.let { onEdit(it.source, it.spec) } }
-            view.findViewById<View>(R.id.breakpoint_remove).setOnClickListener { item()?.let { onRemove(it.source, it.spec) } }
-            enabled.setOnCheckedChangeListener { _, checked -> if (!binding) item()?.let { onEnabled(it.source, it.spec, checked) } }
+            view.setOnClickListener {
+                when (val item = item()) {
+                    is Item.Breakpoint -> onOpen(item.source, item.spec)
+                    is Item.DataBreakpoint -> onDataEdit(item.spec)
+                    else -> Unit
+                }
+            }
+            view.findViewById<View>(R.id.breakpoint_edit).setOnClickListener {
+                when (val item = item()) {
+                    is Item.Breakpoint -> onEdit(item.source, item.spec)
+                    is Item.DataBreakpoint -> onDataEdit(item.spec)
+                    else -> Unit
+                }
+            }
+            view.findViewById<View>(R.id.breakpoint_remove).setOnClickListener {
+                when (val item = item()) {
+                    is Item.Breakpoint -> onRemove(item.source, item.spec)
+                    is Item.DataBreakpoint -> onDataRemove(item.spec)
+                    else -> Unit
+                }
+            }
+            enabled.setOnCheckedChangeListener { _, checked ->
+                if (binding) return@setOnCheckedChangeListener
+                when (val item = item()) {
+                    is Item.Breakpoint -> onEnabled(item.source, item.spec, checked)
+                    is Item.DataBreakpoint -> onDataEnabled(item.spec, checked)
+                    else -> Unit
+                }
+            }
         }
 
         fun bind(item: Item.Breakpoint) {
-            val context = itemView.context
-            binding = true
-            enabled.isChecked = item.spec.enabled
-            binding = false
-            kind.setImageResource(
+            bindRow(
+                item.spec.enabled,
                 when {
                     item.spec.isLogpoint -> R.drawable.ic_editor_breakpoint_logpoint
                     item.spec.isConditional -> R.drawable.ic_editor_breakpoint_conditional
                     else -> R.drawable.ic_editor_breakpoint
                 },
+                item.title, Typeface.DEFAULT, item.detail, item.error, item.hit,
             )
-            kind.alpha = if (item.spec.enabled) 1f else 0.35f
-            title.text = item.title
-            title.setTypeface(Typeface.DEFAULT, if (item.hit) Typeface.BOLD else Typeface.NORMAL)
-            detail.text = item.detail
-            detail.visibility = if (item.detail.isNullOrEmpty()) View.GONE else View.VISIBLE
-            detail.setTextColor(ContextCompat.getColor(context, if (item.error) R.color.editor_debug_error else R.color.text_color_secondary))
-            itemView.setBackgroundColor(if (item.hit) ContextCompat.getColor(context, R.color.editor_debug_selected_row) else 0)
+        }
+
+        fun bind(item: Item.DataBreakpoint) {
+            bindRow(
+                item.spec.enabled,
+                if (item.spec.isConditional) R.drawable.ic_editor_breakpoint_data_conditional else R.drawable.ic_editor_breakpoint_data,
+                item.spec.description, Typeface.MONOSPACE, item.detail, item.error, item.hit,
+            )
+        }
+
+        private fun bindRow(isEnabled: Boolean, icon: Int, titleText: CharSequence, face: Typeface, detailText: CharSequence?, error: Boolean, hit: Boolean) {
+            val context = itemView.context
+            binding = true
+            enabled.isChecked = isEnabled
+            binding = false
+            kind.setImageResource(icon)
+            kind.alpha = if (isEnabled) 1f else 0.35f
+            title.text = titleText
+            title.setTypeface(face, if (hit) Typeface.BOLD else Typeface.NORMAL)
+            detail.text = detailText
+            detail.visibility = if (detailText.isNullOrEmpty()) View.GONE else View.VISIBLE
+            detail.setTextColor(ContextCompat.getColor(context, if (error) R.color.editor_debug_error else R.color.text_color_secondary))
+            itemView.setBackgroundColor(if (hit) ContextCompat.getColor(context, R.color.editor_debug_selected_row) else 0)
         }
     }
 

@@ -7,6 +7,10 @@ import org.autojs.autojs.AutoJs
 import org.autojs.autojs.core.debug.BreakpointInfo
 import org.autojs.autojs.core.debug.BreakpointRequest
 import org.autojs.autojs.core.debug.ContinueReason
+import org.autojs.autojs.core.debug.DataBreakpointHit
+import org.autojs.autojs.core.debug.DataBreakpointInfo
+import org.autojs.autojs.core.debug.DataBreakpointRequest
+import org.autojs.autojs.core.debug.DataBreakpointTarget
 import org.autojs.autojs.core.debug.DebugAttachOptions
 import org.autojs.autojs.core.debug.DebugCore
 import org.autojs.autojs.core.debug.DebugEvaluation
@@ -43,7 +47,9 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * Since P8 it also serves the debug panel of the editor: threads, frames, scopes, variables (with paging and changes of
  * values), watches, breakpoints with conditions, hit counts and log points by source, and a pause. The text of a log point
- * goes to the global console (the log page of the app), as a line of `console.log` would.
+ * goes to the global console (the log page of the app), as a line of `console.log` would. Since P10.2e it also sets the
+ * data breakpoints of the panel ([dataBreakpointInfo], [setDataBreakpoints]) and tells what became of them
+ * ([Listener.onDataBreakpointChanged], [Stop.dataBreakpoint]).
  *
  * The core tells the events on the thread of the script; this class reads frames, sources and values on a worker thread
  * and gives [Listener] and the callbacks the results on the main thread, so that no call of the editor waits for a stopped
@@ -55,7 +61,8 @@ import java.util.concurrent.atomic.AtomicReference
  * 因此在那里的停下立即继续, 只做告知 ([Listener.onUiThreadContinued], 3-Probe Debugger Q111 B); 要查看界面线程上的代码, 请使用远程调试器.
  *
  * 自 P8 起它也服务于编辑器的调试面板: 线程, 帧, 作用域, 变量 (分页与改值), 监视, 按源下发的断点 (条件, 命中次数, 日志点) 与暂停. 日志点的文本写到全局控制台
- * (应用的日志页), 与 `console.log` 的一行相同.
+ * (应用的日志页), 与 `console.log` 的一行相同. 自 P10.2e 起它也为面板设置数据断点 ([dataBreakpointInfo], [setDataBreakpoints]), 并告知其变化
+ * ([Listener.onDataBreakpointChanged], [Stop.dataBreakpoint]).
  *
  * 调试核心在脚本线程上告知事件; 本类在工作线程上读取帧, 源与值, 再在主线程上把结果交给 [Listener] 与回调, 因此编辑器的任何调用都不会在主线程上等待已停下的脚本.
  * 涉及脚本已经离开的停顿的结果 (线程继续后调试核心的句柄作废) 被丢弃.
@@ -92,6 +99,13 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         /** The target ended. zh-CN: 目标已结束. */
         fun onTargetExited() = Unit
 
+        /**
+         * The data breakpoint [info] no longer watches (P10.2e: the frame of the variable exited, the property was deleted, the
+         * object was collected).
+         * zh-CN: 数据断点 [info] 不再监视 (P10.2e: 变量所在的帧已退出, 属性被删除, 对象已被回收).
+         */
+        fun onDataBreakpointChanged(info: DataBreakpointInfo) = Unit
+
     }
 
     /** A stop to show. zh-CN: 一次要显示的停顿. */
@@ -111,6 +125,12 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         val conditionError: String? = null,
         /** The frame shown first (the innermost), 0 when not known. zh-CN: 首先显示的帧 (最内层), 未知时为 0. */
         val frameId: Int = 0,
+        /**
+         * Set when data breakpoints were hit (P10.2e): the location written, its new value and the line of the write; the
+         * stop is at the line after it and its [reason] is still a breakpoint.
+         * zh-CN: 命中数据断点时不为 null (P10.2e): 被写入的位置, 新值与写入所在的行; 停在其下一句, [reason] 仍为断点.
+         */
+        val dataBreakpoint: DataBreakpointHit? = null,
     )
 
     /** A result of [evaluate], on the main thread. zh-CN: [evaluate] 的结果, 在主线程上给出. */
@@ -383,6 +403,26 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         call(callback) { it.setVariable(reference, name, value) }
 
     /**
+     * Whether child [name] of [reference] (a scope or a value of the variable tree) can be watched for writes (P10.2e): its
+     * dataId, or why not. Like [variables], it reads the stopped thread, so a result asked for before the latest stop or
+     * continue is dropped.
+     * zh-CN: [reference] (变量树中的作用域或值) 的子项 [name] 能否被监视写入 (P10.2e): 其 dataId, 或不能的原因. 与 [variables] 相同, 它读取已停下的线程,
+     * 因此在最近一次停顿或继续之前请求的结果被丢弃.
+     */
+    fun dataBreakpointInfo(reference: Int, name: String, callback: Callback<DataBreakpointTarget>) =
+        call(callback) { it.dataBreakpointInfo(reference, name) }
+
+    /**
+     * Replaces the data breakpoints of the session by [requests] (P10.2e) and gives their state in the same order. A dataId
+     * holds for the whole session, so the result is not dropped when the script went on meanwhile; the caller keeps only the
+     * answer of its latest table.
+     * zh-CN: 以 [requests] 替换会话的数据断点 (P10.2e), 并按相同顺序给出其状态. dataId 在整个会话内有效, 因此脚本在此期间继续运行时结果也不丢弃;
+     * 调用方只采用其最新一张表的答复.
+     */
+    fun setDataBreakpoints(requests: List<DataBreakpointRequest>, callback: Callback<List<DataBreakpointInfo>>) =
+        call(callback, stale = false) { it.setDataBreakpoints(requests) }
+
+    /**
      * The text of [source] as the core has it (P8.3, a frame of another file); null on failure.
      * zh-CN: 调试核心所持有的 [source] 文本 (P8.3, 其他文件的帧); 失败时为 null.
      */
@@ -479,6 +519,8 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
             }
             is DebugEvent.ThreadStarted, is DebugEvent.ThreadExited -> threadsChanged()
             is DebugEvent.BreakpointChanged -> breakpointChanged(event.breakpoint)
+            // A data breakpoint no longer watches (P10.2e); told before the stop that follows it. zh-CN: 数据断点不再监视 (P10.2e); 先于随后的停顿告知.
+            is DebugEvent.DataBreakpointChanged -> main.post { listener.onDataBreakpointChanged(event.breakpoint) }
             // The text of a log point goes where `console.log` goes (the log page), the line as written (P8.4).
             // zh-CN: 日志点的文本去往 `console.log` 所去之处 (日志页), 原样一行 (P8.4).
             is DebugEvent.Output -> if (event.category == OutputCategory.LOGPOINT) {
@@ -534,7 +576,7 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         }
         if (text != null) currentSource = source
         val message = event.exception?.description?.takeIf { event.reason == StopReason.EXCEPTION }
-        val stop = Stop(source, event.line, text, message, event.threadId, event.reason, event.conditionError, top ?: 0)
+        val stop = Stop(source, event.line, text, message, event.threadId, event.reason, event.conditionError, top ?: 0, event.dataBreakpoint)
         main.post { if (asked == generation.get()) listener.onStopped(stop) }
     }
 

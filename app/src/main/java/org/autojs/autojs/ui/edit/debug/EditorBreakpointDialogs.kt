@@ -171,6 +171,94 @@ object EditorBreakpointDialogs {
         DialogUtils.buildAndShowAdaptive { builder.build() }
     }
 
+    /**
+     * The dialog of a data breakpoint (3-Probe Debugger ROADMAP P10.2e): the condition (with `$newValue` for the value
+     * written), the hit count folded, enabled; [existing] when it is already set, else a new one at [target] ([dataId],
+     * [description]). [onSave] gets the breakpoint, [onRemove] (with [existing] only) removes it. The kind and the log message
+     * of line breakpoints are hidden.
+     * zh-CN: 数据断点的对话框 (3-Probe Debugger ROADMAP P10.2e): 条件 (可用 `$newValue` 表示写入的值), 折叠的命中次数, 启用; 已设置时为 [existing],
+     * 否则为位置 ([dataId], [description]) 的新断点. [onSave] 接收断点, [onRemove] (仅 [existing] 时) 移除它. 行断点的类型与日志消息不显示.
+     */
+    @JvmStatic
+    fun showDataEditor(
+        context: Context,
+        dataId: String,
+        description: String,
+        existing: EditorDataBreakpointSpec?,
+        onSave: (EditorDataBreakpointSpec) -> Unit,
+        onRemove: (() -> Unit)?,
+    ) {
+        val view = LayoutInflater.from(context).inflate(R.layout.dialog_editor_breakpoint, null)
+        view.findViewById<View>(R.id.breakpoint_kind_group).visibility = View.GONE
+        view.findViewById<View>(R.id.breakpoint_log_group).visibility = View.GONE
+        val condition = view.findViewById<EditText>(R.id.breakpoint_condition)
+        val moreToggle = view.findViewById<View>(R.id.breakpoint_more_toggle)
+        val moreSummary = view.findViewById<TextView>(R.id.breakpoint_more_summary)
+        val moreArrow = view.findViewById<ImageView>(R.id.breakpoint_more_arrow)
+        val moreGroup = view.findViewById<View>(R.id.breakpoint_more_group)
+        val hitCondition = view.findViewById<EditText>(R.id.breakpoint_hit_condition)
+        val enabled = view.findViewById<CheckBox>(R.id.breakpoint_enabled_check)
+
+        fun showMore(open: Boolean) {
+            moreGroup.visibility = if (open) View.VISIBLE else View.GONE
+            moreArrow.rotation = if (open) 180f else 0f
+        }
+
+        fun summarize() {
+            val text = hitCondition.text?.toString()?.trim().orEmpty()
+            moreSummary.text = text.ifEmpty { context.getString(R.string.text_editor_breakpoint_not_set) }
+        }
+
+        condition.setHint(R.string.text_editor_data_breakpoint_condition_hint)
+        condition.setText(existing?.condition.orEmpty())
+        hitCondition.setText(existing?.hitCondition.orEmpty())
+        enabled.isChecked = existing?.enabled ?: true
+        summarize()
+        showMore(false)
+        moreToggle.setOnClickListener {
+            showMore(moreGroup.visibility != View.VISIBLE)
+            summarize()
+        }
+        hitCondition.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) = summarize()
+        })
+
+        val builder = MaterialDialog.Builder(context)
+            .title(context.getString(R.string.text_editor_data_breakpoint_title, description))
+            .customView(view, true)
+            .autoDismiss(false)
+            .positiveText(R.string.dialog_button_confirm)
+            .positiveColorRes(R.color.dialog_button_attraction)
+            .negativeText(R.string.dialog_button_cancel)
+            .negativeColorRes(R.color.dialog_button_default)
+            .onNegative { dialog, _ -> dialog.dismiss() }
+            .onPositive { dialog, _ ->
+                val hit = hitCondition.text?.toString()?.trim().orEmpty()
+                val error = validate(context, false, "", hit)
+                if (error != null) {
+                    showMore(true)
+                    hitCondition.error = error.second
+                    hitCondition.requestFocus()
+                    return@onPositive
+                }
+                onSave(EditorDataBreakpointSpec(dataId, description, enabled.isChecked, condition.text?.toString(), hit).normalized())
+                dialog.dismiss()
+            }
+        if (existing != null && onRemove != null) {
+            builder.neutralText(R.string.text_editor_breakpoint_remove)
+                .neutralColorRes(R.color.dialog_button_warn)
+                .onNeutral { dialog, which ->
+                    if (which == DialogAction.NEUTRAL) {
+                        onRemove()
+                        dialog.dismiss()
+                    }
+                }
+        }
+        DialogUtils.buildAndShowAdaptive { builder.build() }
+    }
+
     private enum class Field { LOG, HIT }
 
     // The local checks of the dialog; the condition is checked by the debugger (its problem shows in the breakpoint list).
