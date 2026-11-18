@@ -1102,6 +1102,7 @@ android {
 
         buildConfigField("String", "VERSION_DATE", "\"${utils.getDateString("MMM d, yyyy", "GMT+08:00")}\"")
         buildConfigField("String", "VSCODE_EXT_REQUIRED_VERSION", "\"${versions.vscodeExtRequiredVersion}\"")
+        buildConfigField("String", "JETBRAINS_PLUGIN_REQUIRED_VERSION", "\"${versions["JETBRAINS_PLUGIN_REQUIRED_VERSION"]}\"")
         val composeSharedRecords = rootProject.file("locks/host-shared-deps.lock").readLines()
             .filter { it.isNotBlank() && !it.startsWith('#') }.sortedBy { it.substringBefore('=') }
         val composeSharedFingerprint = MessageDigest.getInstance("SHA-256")

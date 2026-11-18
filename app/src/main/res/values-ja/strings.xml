@@ -159,7 +159,7 @@
     <string name="description_keep_screen_on_when_in_foreground_preference">AutoJs6 がフォアグラウンドにあるとき, デバイスの画面をオンにして明るく保つための設定です.\nAutoJs6 アプリケーションの全ページのうち, ホームページでのみ使用する場合は, \"ホームページのみ\" オプションを選択します</string>
     <string name="description_launcher_icon_preference">ランチャーアイコンはアダプティブアイコンと従来の透過背景アイコンの表示モードに対応しています. 実際の表示効果はAndroidシステムによって異なる場合があります. 表示モードを切り替えた後, 反映されるまで数秒かかることがあります.</string>
     <string name="description_launcher_shortcuts">ショートカットは, AutoJs6 で特定のアクションを実行することができます. ユーザーは, サポートされているランチャーにこれらのショートカットを表示し, AutoJs6 アプリケーションのドキュメントを読んだり, AutoJs6 の設定ページを起動したりするなど, いくつかのタスクを素早く開始したり, アクティビティを起動したりすることができます</string>
-    <string name="description_local_network_permission">VS Code を含むローカルネットワーク上のデバイスやサービスへの接続を許可します. スクリプトから明示的に権限を要求できます.</string>
+    <string name="description_local_network_permission">VS Code や JetBrains IDE を含むローカルネットワーク上のデバイスやサービスへの接続を許可します. スクリプトから明示的に権限を要求できます.</string>
     <string name="description_manage_ignored_updates_preference">クリックすると, リストアイテムを表示または管理できます.\nリストアイテムを削除するには, 長押しします</string>
     <string name="description_mcp_server">MCP Server プラグインを使い, ペアリング済み AI クライアントから端末を操作します. 設定でポート, ネットワーク, トークン, ツールグループを選択できます.</string>
     <string name="description_night_mode">AutoJs6 のナイトモード方針を制御し, その状態を反映します.\n\n注: ナイトモードのスイッチと自動ナイトモードのスイッチは相互に関連しており, 互いに影響します.</string>
@@ -453,7 +453,7 @@
     <string name="error_failed_to_run_script">スクリプトの実行に失敗しました</string>
     <string name="error_failed_to_save">保存に失敗しました</string>
     <string name="error_failed_to_save_project_config">プロジェクト設定の保存に失敗しました</string>
-    <string name="error_failed_to_unpack_project_from_vscode">VSCode から送信されたプロジェクトの展開に失敗しました: %1$s</string>
+    <string name="error_failed_to_unpack_project_from_client">%1$s から送信されたプロジェクトの展開に失敗しました: %2$s</string>
     <string name="error_file_contains_unaccepted_decoding_replacements">無効なソースバイトが置換されたため, 保存はブロックされました. ファイルエンコーディングを開き, 再読み込みまたは変換を明示的に実行してください.</string>
     <string name="error_file_in_path_does_not_exist">パス \"%1$s\" にファイルが存在しません</string>
     <string name="error_file_state_unknown_reload_required">元のファイルの状態が不明です. 続行する前にファイルを再読み込みしてください.</string>
@@ -1092,7 +1092,7 @@
     <string name="summary_github_token_set">設定済みです. プライバシー保護のため非表示で, 末尾は %1$s です.</string>
     <string name="summary_guard_mode">AutoJs6 がフォアグラウンドにあるときにスクリプトから自動化アクションが実行されないようにする</string>
     <string name="summary_hang_reports">メインスレッドが応答しなくなったときに書き込まれたスレッドダンプと凍結記録の表示と共有</string>
-    <string name="summary_lan_discovery">このデバイスを _autojs6._tcp として通知し, VSCode (拡張機能 1.1.0+) が LAN 接続時に一覧表示できるようにします</string>
+    <string name="summary_lan_discovery">このデバイスを _autojs6._tcp として通知し, VSCode (拡張機能 1.1.0+) や JetBrains IDE (プラグイン 1.0.0+) が LAN 接続時に一覧表示できるようにします</string>
     <string name="summary_leakcanary">終了したスクリプトのオブジェクト (エンジン, ランタイム, スレッド, フローティングウィンドウ) と破棄されたページを監視し, 回収されない場合はヒープをダンプして通知します. debug ビルドのみ</string>
     <string name="summary_memory_copy_report">スナップショットと未回収のランタイム一覧をテキストとしてコピーします</string>
     <string name="summary_memory_export_heap_dump">Android Studio で開ける hprof ファイルを保存します. ヒープ内のすべてのデータ (スクリプトの変数を含む) が含まれるため, 共有には注意してください</string>
@@ -1102,7 +1102,7 @@
     <string name="summary_nodejs_doctor_report">不具合報告用にプライバシー情報を除去した Node ランタイム診断レポートを生成</string>
     <string name="summary_nodejs_inspector_enabled">スクリプトのローカルデバッグとプロファイリングを許可します. PC の DevTools は ADB ポート転送で接続します.</string>
     <string name="summary_not_showing_main_activity">メインのアクティビティを表示せずにスクリプトを直接実行</string>
-    <string name="summary_notify_client_connection_changes">VSCode の接続時と切断時にトーストを表示します</string>
+    <string name="summary_notify_client_connection_changes">VSCode や JetBrains IDE などのクライアントの接続時と切断時にトーストを表示します</string>
     <string name="summary_open_memory_diagnostics">Java ヒープ, ネイティブヒープ, 稼働中のエンジン, 終了したが未回収のランタイム, 画像とスレッド. ガベージコレクションの強制実行とヒープダンプのエクスポートもできます</string>
     <string name="summary_plugin_auto_check_updates">1 時間ごとにプラグイン更新を自動確認します (下に引いて更新すると即時確認します)</string>
     <string name="summary_plugin_auto_check_updates_disabled_by_global">グローバルの \"プラグイン更新を自動確認\" が無効のため, この項目は利用できません</string>
@@ -1124,7 +1124,7 @@
     <string name="summary_plugin_settings_page_mcp_server">ポート, ネットワークアクセス, トークン, ツールグループ</string>
     <string name="summary_plugin_settings_page_terminal">文字サイズ, 端末の配色とフォント, Node.js 連携, コマンド完了の通知</string>
     <string name="summary_plugin_settings_page_three_stove_agent">既定のプリセット, 操作権限, ツールグループ, 実行上限, 音声入力, フローティングボール, 通知</string>
-    <string name="summary_reconnect_client">\"再接続\" はこの接続を切断し, VSCode に自動的に再確立させます (拡張機能 1.1.0+); \"切断\" は自動再接続なしで接続を閉じます</string>
+    <string name="summary_reconnect_client">\"再接続\" はこの接続を切断し, クライアントに自動的に再確立させます (VSCode 拡張機能 1.1.0+ または JetBrains プラグイン 1.0.0+); \"切断\" は自動再接続なしで接続を閉じます</string>
     <string name="summary_reconnect_on_network_change">再接続中にネットワークが利用可能になったら直ちに再試行します</string>
     <string name="summary_record_explorer_recent_history">パスメニューの \"最近使用\" ページに最近使用したディレクトリとファイルを各 10 件まで表示します (ディレクトリは \"フォルダーを記録\" もオンにする必要があります). オフの間は記録しません</string>
     <string name="summary_restore_connection_on_launch">アプリ起動時に前回のサーバーへ再接続します (明示的に切断した場合を除く)</string>
@@ -1489,9 +1489,15 @@
     <string name="text_click_ok_to_go_to_settings">\"OK\" をクリックすると設定に進みます</string>
     <string name="text_click_other_areas_to_exit_selection">他の場所をタップして選択を終了</string>
     <string name="text_click_too_frequently">頻繁に行う操作</string>
+    <string name="text_client">クライアント</string>
+    <string name="text_client_connected_format">%1$s が接続しました: %2$s</string>
+    <string name="text_client_disconnected_format">%1$s が切断しました: %2$s</string>
+    <string name="text_client_host">クライアントのホスト</string>
     <string name="text_client_mode">クライアントモード</string>
     <string name="text_client_mode_manager">クライアントモードマネージャー</string>
     <string name="text_client_n">クライアント %d</string>
+    <string name="text_client_protocol_version_not_meet_requirement_format">%s のプロトコルバージョンが要件を満たしていない</string>
+    <string name="text_client_version">クライアントのバージョン</string>
     <string name="text_clients">クライアント</string>
     <string name="text_clipboard_cannot_hold_log_entries">クリップボードにはこれほど多くのテキストを入れられません. すべて残すには, ファイルとして共有してください.</string>
     <string name="text_clone">複製</string>
@@ -2099,7 +2105,6 @@
     <string name="text_exported">エクスポートされました</string>
     <string name="text_extending_js_build_in_objects">JavaScript 組み込みオブジェクトの拡張</string>
     <string name="text_extensibility">拡張性</string>
-    <string name="text_extension_version">拡張機能のバージョン</string>
     <string name="text_external_storage">外部ストレージ</string>
     <string name="text_extract">展開</string>
     <string name="text_extract_archive_current_folder">現在のフォルダーを展開</string>
@@ -2434,6 +2439,7 @@
     <string name="text_issue_report">フィードバック</string>
     <string name="text_items_count_colon_value">項目: %1$d</string>
     <string name="text_jar_compilation">JAR のコンパイル</string>
+    <string name="text_jetbrains_plugin_version_not_meet_requirement">JetBrains プラグインのバージョンが要件を満たしていない</string>
     <string name="text_js_file">*.js ファイル</string>
     <string name="text_jump">ジャンプ</string>
     <string name="text_jump_to_end">末尾へジャンプ</string>
@@ -2557,6 +2563,7 @@
     <string name="text_memory_updated_at_value">%1$s (%2$s ごとに更新)</string>
     <string name="text_merge_similar_colors">似た色をまとめる</string>
     <string name="text_min_version">最小バージョン</string>
+    <string name="text_min_version_of_jetbrains_plugin">JetBrains プラグインの最小バージョン</string>
     <string name="text_min_version_of_vscode_vsc_ext">VSCode 拡張機能の最小バージョン</string>
     <string name="text_minimize">最小化</string>
     <string name="text_mobile_qq_not_installed">モバイル QQ がインストールされていない</string>
@@ -2617,7 +2624,7 @@
     <string name="text_no_available_plugins_found_hint">利用可能なプラグインが見つかりません</string>
     <string name="text_no_broken_items">無効な項目はありません</string>
     <string name="text_no_browser">ブラウザがインストールされていない</string>
-    <string name="text_no_clients_connected">接続中の VSCode クライアントはありません</string>
+    <string name="text_no_clients_connected">接続中のクライアントはありません</string>
     <string name="text_no_colors_available">利用できる色がありません</string>
     <string name="text_no_content">内容なし</string>
     <string name="text_no_content_description">コンテンツの説明がありません</string>
@@ -3178,6 +3185,7 @@
     <string name="text_replace_all">すべてを置き換える</string>
     <string name="text_replace_simplified">置換</string>
     <string name="text_replacing_file">ファイルを置換中</string>
+    <string name="text_repo_url_of_jetbrains_plugin">JetBrains プラグインのリポジトリ URL</string>
     <string name="text_repo_url_of_vscode_vsc_ext">VSCode 拡張機能のリポジトリ URL</string>
     <string name="text_report_succeed">送信に成功しました</string>
     <string name="text_requires_android_os_version" formatted="false">Android OS バージョン %s (API %s) が必要ですが, 現在のバージョンは %s (API %s)です</string>
@@ -3262,7 +3270,7 @@
     <string name="text_saved_to_download">Download に保存しました: %1$s</string>
     <string name="text_saving" tools:ignore="TypographyEllipsis">保存中...</string>
     <string name="text_scan_qr_code">QR コードをスキャン</string>
-    <string name="text_scan_qr_code_to_connect_hint">AutoJs6 VSCode 拡張機能に表示された QR コードにカメラを向けてください</string>
+    <string name="text_scan_qr_code_to_connect_hint">AutoJs6 の VSCode 拡張機能または JetBrains プラグインに表示された QR コードにカメラを向けてください</string>
     <string name="text_scheduled_restart_backend">エンジン</string>
     <string name="text_scheduled_restart_start_delay">開始遅延</string>
     <string name="text_screen_capture_request_delay">画面キャプチャ権限リクエスト遅延</string>
@@ -3623,11 +3631,8 @@
     <string name="text_vivo_background_popup_permission">バックグラウンドでのポップアップ表示</string>
     <string name="text_volume_down_to_exit_layout_inspector">音量ダウンキーでレイアウト分析を終了できます</string>
     <string name="text_vsc_ext_version_not_meet_requirement">VSCode 拡張機能のバージョンが要件を満たしていない</string>
-    <string name="text_vscode_connected_format">VSCode が接続しました: %s</string>
-    <string name="text_vscode_disconnected_format">VSCode が切断しました: %s</string>
-    <string name="text_vscode_host">VSCode ホスト</string>
     <string name="text_waiting_for_all_data_processing_to_complete" tools:ignore="TypographyEllipsis">すべてのデータ処理が完了するのを待機しています...</string>
-    <string name="text_waiting_for_vscode_approval">VSCode 側の承認を待っています...</string>
+    <string name="text_waiting_for_client_approval_format" tools:ignore="TypographyEllipsis">%s 側の承認を待っています...</string>
     <string name="text_wallpaper_color_primary">メイン</string>
     <string name="text_wallpaper_color_secondary">サブ</string>
     <string name="text_wallpaper_color_tertiary">第 3 色</string>

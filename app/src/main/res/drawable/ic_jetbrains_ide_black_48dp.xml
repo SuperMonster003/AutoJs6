@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Client icon of a JetBrains IDE in the connection managers: a filled square with a code mark and an underscore cut out (not the JetBrains logo). -->
+<!-- zh-CN: 连接管理器中 JetBrains IDE 客户端的图标: 镂空代码符号与下划线的实心方块 (不是 JetBrains 标志). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M3,3H21V21H3Z M10.2,6.8L6.2,10.4L10.2,14L11.3,12.9L8.5,10.4L11.3,7.9Z M13.8,6.8L12.7,7.9L15.5,10.4L12.7,12.9L13.8,14L17.8,10.4Z M6,16.5H12V18H6Z" />
+</vector>

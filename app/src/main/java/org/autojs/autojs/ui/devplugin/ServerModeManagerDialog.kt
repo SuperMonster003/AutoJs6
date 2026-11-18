@@ -9,6 +9,7 @@ import org.autojs.autojs.app.tool.JsonSocketServerTool
 import org.autojs.autojs.core.plugin.RemoteDebugEntry
 import org.autojs.autojs.core.pref.keys.ConnectionKeys
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
+import org.autojs.autojs.pluginclient.DevClientIdentity
 import org.autojs.autojs.pluginclient.DevPluginService
 import org.autojs.autojs.pluginclient.JsonSocket
 import org.autojs.autojs.pluginclient.JsonSocketServer
@@ -16,15 +17,16 @@ import org.autojs.autojs6.R
 import java.util.Date
 
 /**
- * Manager of the server mode (the VSCode extension connects to AutoJs6, e.g. over ADB or LAN). Status:
- * listening state and address, uptime, client count. Clients: one row per connected VSCode with host,
- * extension / protocol version, address, duration and last activity; tapping a row opens its details with
- * "reconnect" (`bye(restart)`, VSCode re-establishes the connection) and "disconnect" (`bye(user)`).
+ * Manager of the server mode (the VSCode extension or the JetBrains plugin connects to AutoJs6, e.g. over ADB or
+ * LAN). Status: listening state and address, uptime, client count. Clients: one row per connected IDE with client
+ * name, host, client / protocol version, address, duration and last activity (JetBrains IDEs with their own icon);
+ * tapping a row opens its details with "reconnect" (`bye(restart)`, the IDE re-establishes the connection) and
+ * "disconnect" (`bye(user)`).
  * Controls: start, stop, restart (also as header buttons when the rows are collapsed), disconnect all
  * clients, copy address. Settings: start on launch, notify on client changes, LAN discovery.
- * zh-CN: 服务端模式 (VSCode 插件连接到 AutoJs6, 如 ADB 或局域网) 管理器. 状态: 监听状态与地址, 运行时长, 客户端数量.
- * 客户端: 每个已连接的 VSCode 一行, 含主机, 插件 / 协议版本, 地址, 时长与最近活动; 点击行打开详情, 提供 "重新连接"
- * (`bye(restart)`, 由 VSCode 重新建立连接) 与 "断开连接" (`bye(user)`). 控制: 启动, 停止, 重启 (控制行收起时亦作为标题按钮),
+ * zh-CN: 服务端模式 (VSCode 插件或 JetBrains 插件连接到 AutoJs6, 如 ADB 或局域网) 管理器. 状态: 监听状态与地址, 运行时长, 客户端数量.
+ * 客户端: 每个已连接的 IDE 一行, 含客户端名称, 主机, 客户端 / 协议版本, 地址, 时长与最近活动 (JetBrains IDE 使用独立图标); 点击行打开详情,
+ * 提供 "重新连接" (`bye(restart)`, 由 IDE 重新建立连接) 与 "断开连接" (`bye(user)`). 控制: 启动, 停止, 重启 (控制行收起时亦作为标题按钮),
  * 断开所有客户端, 复制地址. 设置: 启动时开启服务端, 客户端连接变化提示, 局域网发现.
  *
  * Created by SuperMonster003 on Sep 16, 2026.
@@ -134,10 +136,10 @@ class ServerModeManagerDialog private constructor(
 
         setClients(connections.map { conn ->
             ClientRow(
-                iconRes = platformIcon(conn.peerPlatform),
+                iconRes = clientIcon(conn),
                 title = clientTitle(conn),
                 subtitle = listOf(
-                    "v${conn.peerExtensionVersion ?: getString(R.string.text_unknown)} (p${conn.peerProtocolVersion})",
+                    "v${conn.peerIdentity.displayVersion ?: getString(R.string.text_unknown)} (p${conn.peerProtocolVersion})",
                     conn.remoteAddressText ?: getString(R.string.text_unknown),
                     formatElapsed(now - conn.peerHelloAt),
                     getString(R.string.text_elapsed_ago, formatElapsed(now - conn.lastInboundAt)),
@@ -151,10 +153,18 @@ class ServerModeManagerDialog private constructor(
         setActionVisible(disconnectAllClients, connections.isNotEmpty())
     }
 
+    /** "WebStorm 2026.2 - DESKTOP-PC [win32]": the client name, then the host. zh-CN: 客户端名称在前, 主机在后. */
     private fun clientTitle(conn: JsonSocketServer): String {
-        return listOfNotNull(conn.peerName, conn.peerPlatform?.let { "[$it]" })
+        val host = listOfNotNull(conn.peerName, conn.peerPlatform?.let { "[$it]" })
             .joinToString(" ")
             .ifEmpty { conn.remoteAddressText ?: getString(R.string.text_unknown) }
+        return "${conn.peerIdentity.displayName} - $host"
+    }
+
+    /** JetBrains IDEs have their own icon; other clients show the platform (JetBrains plugin roadmap P7.2). zh-CN: JetBrains IDE 使用独立图标, 其他客户端按平台显示 (JetBrains 插件路线图 P7.2). */
+    private fun clientIcon(conn: JsonSocketServer) = when (conn.peerIdentity.kind) {
+        DevClientIdentity.Kind.JETBRAINS -> R.drawable.ic_jetbrains_ide_black_48dp
+        else -> platformIcon(conn.peerPlatform)
     }
 
     private fun platformIcon(platform: String?) = when (platform?.lowercase()) {
@@ -172,9 +182,10 @@ class ServerModeManagerDialog private constructor(
         val now = System.currentTimeMillis()
         val unknown = getString(R.string.text_unknown)
         val entries = listOf(
-            getString(R.string.text_vscode_host) to (conn.peerName ?: unknown),
+            getString(R.string.text_client) to conn.peerIdentity.description,
+            getString(R.string.text_client_host) to (conn.peerName ?: unknown),
             getString(R.string.text_platform) to (conn.peerPlatform ?: unknown),
-            getString(R.string.text_extension_version) to (conn.peerExtensionVersion ?: unknown),
+            getString(R.string.text_client_version) to (conn.peerIdentity.displayVersion ?: unknown),
             getString(R.string.text_protocol_version) to "${conn.peerProtocolVersion}",
             getString(R.string.text_remote_address) to (conn.remoteAddressText ?: unknown),
             getString(R.string.text_connected_at) to DateFormat.getTimeFormat(context).format(Date(conn.peerHelloAt)),

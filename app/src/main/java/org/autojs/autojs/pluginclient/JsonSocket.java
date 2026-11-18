@@ -152,6 +152,10 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
     private volatile String mPeerExtensionVersion;
     @Nullable
     private volatile String mPeerPlatform;
+    // Client type, version and IDE name from the hello (`client` / `clientVersion` / `ide`, host 6.8.1+).
+    // zh-CN: hello 中的客户端类型, 版本与 IDE 名称 (`client` / `clientVersion` / `ide`, 宿主 6.8.1+).
+    @NonNull
+    private volatile DevClientIdentity mPeerIdentity = DevClientIdentity.UNKNOWN;
     @Nullable
     private volatile String mPeerByeReason;
     private volatile long mPeerHelloAt = 0L;
@@ -231,6 +235,12 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
     @Nullable
     public String getPeerPlatform() {
         return mPeerPlatform;
+    }
+
+    /** Client type, versions and IDE name of the peer ([DevClientIdentity.UNKNOWN] before its hello). zh-CN: 对端的客户端类型, 版本与 IDE 名称 (收到 hello 之前为 UNKNOWN). */
+    @NonNull
+    public DevClientIdentity getPeerIdentity() {
+        return mPeerIdentity;
     }
 
     /** Reason of the peer's `bye`, or null when the peer never said goodbye. zh-CN: 对端 `bye` 的原因, 未收到则为 null. */
@@ -392,9 +402,10 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
             mPeerName = optString(obj, "name");
             mPeerExtensionVersion = optString(obj, "extensionVersion");
             mPeerPlatform = optString(obj, "platform");
+            mPeerIdentity = DevClientIdentity.fromHelloData(obj);
         }
         mPeerHelloAt = System.currentTimeMillis();
-        Log.i(TAG, "peer protocol version: " + mPeerProtocolVersion + ", name: " + mPeerName + ", extension: " + mPeerExtensionVersion);
+        Log.i(TAG, "peer protocol version: " + mPeerProtocolVersion + ", name: " + mPeerName + ", extension: " + mPeerExtensionVersion + ", client: " + mPeerIdentity);
         if (isPeerProtocolV2()) {
             startHeartbeat();
         }
@@ -856,7 +867,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
                     // instead of leaving it waiting silently.
                     // zh-CN: 扩展发来的项目字节不带请求 id, 因此用一行日志回报失败, 而不是让扩展一直无回应.
                     String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                    writeLog(mContext.getString(R.string.error_failed_to_unpack_project_from_vscode, reason));
+                    writeLog(mContext.getString(R.string.error_failed_to_unpack_project_from_client, mPeerIdentity.getDisplayName(), reason));
                 });
 
     }

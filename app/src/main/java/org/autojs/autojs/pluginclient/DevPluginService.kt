@@ -521,14 +521,14 @@ class DevPluginService(val context: Context) {
         val removed = mServerConnections.remove(conn)
         serverConnectionCount.onNext(mServerConnections.size)
         if (removed && conn.peerHelloAt > 0L && ConnectionKeys.SERVER_MODE_NOTIFY_CONNECTION_CHANGES.get()) {
-            ViewUtils.showToast(context, context.getString(R.string.text_vscode_disconnected_format, describeClient(conn)))
+            ViewUtils.showToast(context, context.getString(R.string.text_client_disconnected_format, conn.peerIdentity.displayName, describeClient(conn)))
         }
     }
 
-    /** A VSCode client completed the handshake on the local server. zh-CN: 一个 VSCode 客户端已在本地服务端完成握手. */
+    /** An IDE client (VSCode, JetBrains IDE, ...) completed the handshake on the local server. zh-CN: 一个 IDE 客户端 (VSCode, JetBrains IDE 等) 已在本地服务端完成握手. */
     internal fun onServerClientHello(conn: JsonSocketServer) {
         if (ConnectionKeys.SERVER_MODE_NOTIFY_CONNECTION_CHANGES.get()) {
-            ViewUtils.showToast(context, context.getString(R.string.text_vscode_connected_format, describeClient(conn)))
+            ViewUtils.showToast(context, context.getString(R.string.text_client_connected_format, conn.peerIdentity.displayName, describeClient(conn)))
         }
         DevDebugConnections.onHandshake(context, conn)
     }

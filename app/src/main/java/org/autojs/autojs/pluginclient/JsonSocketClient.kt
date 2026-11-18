@@ -9,7 +9,6 @@ import androidx.annotation.WorkerThread
 import com.afollestad.materialdialogs.MaterialDialog
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import io.github.g00fy2.versioncompare.Version
 import io.reactivex.subjects.BehaviorSubject
 import org.autojs.autojs.core.http.LocalNetworkDiagnostics
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
@@ -187,8 +186,6 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
     override fun getQrToken(): String? = helloQrToken
 
     private fun onHello(message: JsonObject) {
-        var currentVersion: String? = null
-        val requiredVersion = BuildConfig.VSCODE_EXT_REQUIRED_VERSION
         Log.i(TAG, "onHello: $message")
         val data = message["data"]
         if (data != null && data.isJsonObject) {
@@ -218,11 +215,11 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
                 // The extension is asking the person whether this device may connect (roadmap 4.4); the final hello
                 // (or an errorMessage) follows once they answer. Keep CONNECTING and tell the person where to look.
                 // zh-CN: 插件正在询问用户是否允许本设备连接 (roadmap 4.4); 用户回答后会收到最终 hello (或 errorMessage).
-                // 保持 CONNECTING 状态并提示用户前往 VSCode 确认.
+                // 保持 CONNECTING 状态并提示用户前往 IDE 确认.
                 if (!isWaitingForApproval) {
                     isWaitingForApproval = true
                     cancelHandshakeTimeout()
-                    val hint = ctx.getString(R.string.text_waiting_for_vscode_approval)
+                    val hint = ctx.getString(R.string.text_waiting_for_client_approval_format, peerIdentity.displayName)
                     service.clientConnectionIpAddress.onNext(hint)
                     ViewUtils.showToast(ctx, hint, true)
                 }
@@ -230,24 +227,29 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
             }
             isWaitingForApproval = false
 
-            val extensionVersion = data.asJsonObject["extensionVersion"]
-            if (extensionVersion != null && extensionVersion.isJsonPrimitive) {
-                currentVersion = extensionVersion.asString
-                if (Version(currentVersion).isAtLeast(requiredVersion)) {
-                    // Handshake accepted.
-                    // zh-CN: 握手通过.
-                    host?.let { service.clientConnectionIpAddress.onNext(it) }
-                    service.isClientSocketNormallyClosed = false
-                    setStateConnected()
-                    DevDebugConnections.onHandshake(ctx, this)
-                    return
-                }
-                isExtensionVersionCheckFailed = true
+            // The minimum version depends on the client type (JetBrains plugin roadmap P7.1, appendix B).
+            // zh-CN: 最低版本取决于客户端类型 (JetBrains 插件路线图 P7.1, 附录 B).
+            val check = peerIdentity.check(BuildConfig.VSCODE_EXT_REQUIRED_VERSION, BuildConfig.JETBRAINS_PLUGIN_REQUIRED_VERSION)
+            if (check == HelloCheck.Accepted) {
+                // Handshake accepted.
+                // zh-CN: 握手通过.
+                host?.let { service.clientConnectionIpAddress.onNext(it) }
+                service.isClientSocketNormallyClosed = false
+                setStateConnected()
+                DevDebugConnections.onHandshake(ctx, this)
+                return
             }
+            isExtensionVersionCheckFailed = true
+            rejectHandshake(check)
+            return
         }
 
-        // Fallback: version check failed or invalid hello.
-        // zh-CN: 兜底: 版本校验失败或 hello 异常.
+        // Fallback: a hello without a data object.
+        // zh-CN: 兜底: hello 不含 data 对象.
+        rejectHandshake(peerIdentity.check(BuildConfig.VSCODE_EXT_REQUIRED_VERSION, BuildConfig.JETBRAINS_PLUGIN_REQUIRED_VERSION))
+    }
+
+    private fun rejectHandshake(check: HelloCheck) {
         service.clientConnectionIpAddress.onNext("Handshake rejected")
         setStateDisconnected(HandshakeRejectedException("Handshake rejected"))
 
@@ -257,22 +259,8 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
             e.printStackTrace()
         }
 
-        val msg = """
-            ${ctx.getString(R.string.text_vsc_ext_version_not_meet_requirement)}.
-
-            ${ctx.getString(R.string.text_min_version)}: $requiredVersion
-            ${ctx.getString(R.string.text_current_version)}: ${currentVersion ?: "${ctx.getString(R.string.text_lower_than)} $requiredVersion"}
-
-            ${ctx.getString(R.string.text_repo_url_of_vscode_vsc_ext)}:
-            ${ctx.getString(R.string.url_github_autojs6_vscode_extension_repo)}
-            """.trimIndent()
-
-        val toastMsg = """
-            ${ctx.getString(R.string.text_min_version_of_vscode_vsc_ext)}:
-            $requiredVersion
-        """.trimIndent()
-
-        showHelloProblem(msg, linkify = true, toastFallback = toastMsg)
+        val problem = handshakeProblem(ctx, peerIdentity, check)
+        showHelloProblem(problem.message, linkify = true, toastFallback = problem.toast)
     }
 
     /**
@@ -375,7 +363,7 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
         if (reason == BYE_REASON_USER) {
             isSwitchedOff = true
             isClientSocketNormallyClosed = true
-            service.clientConnectionIpAddress.onNext("Disconnected by VSCode")
+            service.clientConnectionIpAddress.onNext("Disconnected by ${peerIdentity.displayName}")
             setStateDisconnected()
         } else {
             setStateDisconnected(PeerClosedException(reason))
@@ -485,6 +473,49 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
 
     }
 
+}
+
+/** Text of a rejected handshake: the dialog content and the shorter toast. zh-CN: 握手被拒时的文本: 对话框内容与较短的 toast. */
+internal class HandshakeProblem(val message: String, val toast: String)
+
+/**
+ * Explains a rejected handshake for the client type: the minimum version and repository of the VSCode extension or
+ * of the JetBrains plugin, or the minimum protocol version for other clients.
+ * zh-CN: 按客户端类型说明握手被拒的原因: VSCode 扩展或 JetBrains 插件的最低版本与项目地址, 其他客户端则给出最低协议版本.
+ */
+internal fun handshakeProblem(ctx: Context, identity: DevClientIdentity, check: HelloCheck): HandshakeProblem {
+    val minVersion = ctx.getString(R.string.text_min_version)
+    val currentVersion = ctx.getString(R.string.text_current_version)
+    return when (check) {
+        is HelloCheck.ProtocolTooLow -> {
+            val title = ctx.getString(R.string.text_client_protocol_version_not_meet_requirement_format, identity.typeName)
+            HandshakeProblem(
+                message = "$title.\n\n$minVersion: ${check.required}\n$currentVersion: ${check.current}",
+                toast = "$title:\n$minVersion: ${check.required}",
+            )
+        }
+        is HelloCheck.VersionTooLow, HelloCheck.Accepted -> {
+            val required = (check as? HelloCheck.VersionTooLow)?.required.orEmpty()
+            val current = (check as? HelloCheck.VersionTooLow)?.current
+            val isJetBrains = identity.kind == DevClientIdentity.Kind.JETBRAINS
+            val title = ctx.getString(if (isJetBrains) R.string.text_jetbrains_plugin_version_not_meet_requirement else R.string.text_vsc_ext_version_not_meet_requirement)
+            val repoLabel = ctx.getString(if (isJetBrains) R.string.text_repo_url_of_jetbrains_plugin else R.string.text_repo_url_of_vscode_vsc_ext)
+            val repoUrl = ctx.getString(if (isJetBrains) R.string.url_github_autojs6_jetbrains_plugin_repo else R.string.url_github_autojs6_vscode_extension_repo)
+            val minLabel = ctx.getString(if (isJetBrains) R.string.text_min_version_of_jetbrains_plugin else R.string.text_min_version_of_vscode_vsc_ext)
+            HandshakeProblem(
+                message = listOf(
+                    "$title.",
+                    "",
+                    "$minVersion: $required",
+                    "$currentVersion: ${current ?: "${ctx.getString(R.string.text_lower_than)} $required"}",
+                    "",
+                    "$repoLabel:",
+                    repoUrl,
+                ).joinToString("\n"),
+                toast = "$minLabel:\n$required",
+            )
+        }
+    }
 }
 
 /**

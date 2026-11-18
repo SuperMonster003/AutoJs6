@@ -13,12 +13,12 @@ import org.autojs.autojs.pluginclient.JsonSocketClient
 import org.autojs.autojs6.R
 
 /**
- * Manager of the client mode (AutoJs6 connects to the VSCode extension). Status: connection state, server
- * address, VSCode host, extension / protocol versions, connection duration, last activity, reconnect
- * session and last error. Controls: connect, disconnect, reconnect now, stop reconnecting (also as header
+ * Manager of the client mode (AutoJs6 connects to the VSCode extension or the JetBrains plugin). Status:
+ * connection state, server address, client (type and IDE name), client host, client / protocol versions,
+ * connection duration, last activity, reconnect session and last error. Controls: connect, disconnect, reconnect now, stop reconnecting (also as header
  * buttons when the rows are collapsed), server address history, copy address. Settings: auto reconnect,
  * retry on network change, restore on launch.
- * zh-CN: 客户端模式 (AutoJs6 连接到 VSCode 插件) 管理器. 状态: 连接状态, 服务端地址, VSCode 主机, 插件 / 协议版本,
+ * zh-CN: 客户端模式 (AutoJs6 连接到 VSCode 插件或 JetBrains 插件) 管理器. 状态: 连接状态, 服务端地址, 客户端 (类型与 IDE 名称), 客户端主机, 客户端 / 协议版本,
  * 连接时长, 最近活动, 重连会话与最近错误. 控制: 连接, 断开, 立即重连, 停止重连 (控制行收起时亦作为标题按钮),
  * 服务端地址历史记录, 复制地址. 设置: 自动重连, 网络变化时重试, 启动时恢复连接.
  *
@@ -126,8 +126,9 @@ class ClientModeManagerDialog private constructor(
         val connectedClient = client?.takeIf { isConnected }
         if (connectedClient != null) {
             val host = listOfNotNull(connectedClient.peerName, connectedClient.peerPlatform?.let { "[$it]" }).joinToString(" ")
-            entries += StatusRow(getString(R.string.text_vscode_host), host.ifEmpty { unknown }, basic = false)
-            entries += StatusRow(getString(R.string.text_extension_version), connectedClient.peerExtensionVersion ?: unknown, basic = false)
+            entries += StatusRow(getString(R.string.text_client), connectedClient.peerIdentity.description)
+            entries += StatusRow(getString(R.string.text_client_host), host.ifEmpty { unknown }, basic = false)
+            entries += StatusRow(getString(R.string.text_client_version), connectedClient.peerIdentity.displayVersion ?: unknown, basic = false)
             entries += StatusRow(getString(R.string.text_protocol_version), "${connectedClient.peerProtocolVersion}", basic = false)
             if (connectedClient.peerHelloAt > 0L) {
                 entries += StatusRow(getString(R.string.text_connection_duration), formatElapsed(now - connectedClient.peerHelloAt), basic = false)
