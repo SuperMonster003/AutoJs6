@@ -1,5 +1,6 @@
 """3-Probe Debugger P8 device check: the debug panel of the editor, driven by the instrumentation tests in
-`EditorDebugPanelDeviceTest` (P8.1 - P8.4) and `EditorDebugUiDeviceTest` (the P1.9 flow on the panel).
+`EditorDebugPanelDeviceTest` (P8.1 - P8.4, and the data breakpoints of P10.2e) and `EditorDebugUiDeviceTest` (the P1.9
+flow on the panel).
 
 Usage:
   py -3.12 -I tools/debug/editor_debug_panel_check.py SERIAL [--tests panel,ui] [--case NAME] [--shots PREFIX] [--out DIR]
@@ -9,7 +10,8 @@ Needs the debuggable AutoJs6 app build and its instrumentation package (`:app:as
 throttled background process makes the editor tests flaky, see the notes of the host on device tests).
 
 --tests  which classes run: panel (EditorDebugPanelDeviceTest), ui (EditorDebugUiDeviceTest); default both.
---case   one test method of EditorDebugPanelDeviceTest only (for example variablesExpandAndChange).
+--case   one test method of EditorDebugPanelDeviceTest only (for example variablesExpandAndChange, or
+         dataBreakpointsOnAPropertyAnElementAndALocal / dataBreakpointConditionDisableAndGone for P10.2e).
 --shots  also runs `screenshotsLightAndDark` and the screenshots of the other tests, saved by the test as
          /data/local/tmp/probe-p8-panel-PREFIX-*.png; they are pulled into --out (default: the current directory) and
          deleted from the device.

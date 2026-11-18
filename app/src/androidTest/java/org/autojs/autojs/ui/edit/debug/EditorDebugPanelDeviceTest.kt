@@ -49,11 +49,14 @@ import kotlin.math.abs
  * a user would act: the panel shows only while debugging, takes three heights by drag and keeps them across rotation; the
  * variables expand and change; watches are added, refreshed, removed and kept; threads and frames switch the context; a
  * frame in another file shows that file read-only; the breakpoint list enables, disables, removes and jumps; conditional
- * breakpoints and log points work; breakpoints are still there when the file opens again.
+ * breakpoints and log points work; breakpoints are still there when the file opens again. Data breakpoints (P10.2e) are set
+ * from the variables, listed, edited, disabled and removed, stop after a write with the change in the summary row, and are
+ * marked gone when their frame exits.
  * Run with the argument p8Shots=<prefix> to also save screenshots (light and dark) as /data/local/tmp/probe-p8-panel-<prefix>-*.png.
  * zh-CN: 编辑器调试面板的设备验收 (3-Probe Debugger ROADMAP P8.1 - P8.4), 尽量经由用户会操作的界面: 面板只在调试时出现, 可拖拽三档并在旋转后保持;
  * 变量可展开与改值; 监视可添加, 刷新, 移除并被保存; 线程与帧切换上下文; 其他文件中的帧只读显示该文件; 断点列表可启用, 停用, 删除与跳转;
- * 条件断点与日志点生效; 重新打开文件后断点仍在. 带参数 p8Shots=<前缀> 运行时另存截图 (浅色与深色) 为 /data/local/tmp/probe-p8-panel-<前缀>-*.png.
+ * 条件断点与日志点生效; 重新打开文件后断点仍在. 数据断点 (P10.2e) 从变量设置, 可列出, 编辑, 停用与删除, 写入后停下并在摘要行写明改变, 所在帧退出后标为失效.
+ * 带参数 p8Shots=<前缀> 运行时另存截图 (浅色与深色) 为 /data/local/tmp/probe-p8-panel-<前缀>-*.png.
  */
 class EditorDebugPanelDeviceTest {
 
@@ -554,6 +557,16 @@ class EditorDebugPanelDeviceTest {
                 shot("p8-$theme-call-stack")
                 selectTab(panel, 3)
                 shot("p8-$theme-breakpoints")
+                // A data breakpoint (P10.2e): its group on the breakpoint page and its dialog. zh-CN: 数据断点 (P10.2e): 断点页中的分组与其对话框.
+                selectTab(panel, 0)
+                addDataBreakpoint(panel, controller, "deep", 1, "deep")
+                selectTab(panel, 3)
+                waitUntil("the data breakpoint watches") { onMain { controller.dataBreakpoints.list.single().info?.verified == true } }
+                shot("p10-$theme-breakpoints")
+                clickDataBreakpointItem(panel, controller, "deep") { it }
+                val dataDialog = dialogRoot { root -> descendants(root).any { it.id == R.id.breakpoint_condition && it.isShown } }
+                shot("p10-$theme-dialog")
+                clickIn(dataDialog, "md_buttonDefaultNegative")
                 onMain { panel.settle(DebugPanelLevel.SUMMARY) }
                 awaitLevel(panel, DebugPanelLevel.SUMMARY)
                 shot("p8-$theme-summary")
@@ -571,7 +584,192 @@ class EditorDebugPanelDeviceTest {
         }
     }
 
+    /**
+     * P10.2e: "Pause when value changes..." on a property, an array element and a local variable; an accessor cannot be
+     * watched and the dialog says why; the breakpoint page lists the data breakpoints first; each write stops at the line
+     * after it, the summary row names the change and the line of the write, the hit row is marked.
+     * zh-CN: P10.2e: 对属性, 数组元素与局部变量使用 "值改变时暂停..."; 访问器不能监视, 对话框说明原因; 断点页把数据断点排在最前; 每次写入停在其下一句,
+     * 摘要行写明改变与写入所在的行, 命中的行有标记.
+     */
+    @Test
+    fun dataBreakpointsOnAPropertyAnElementAndALocal() {
+        assumeTrue("WindowInspector needs API 29", Build.VERSION.SDK_INT >= 29)
+        writeScript(SCRIPT_DATA)
+        val editorView = launchEditor()
+        addBreakpoints(editorView, LINE_DATA_START)
+        longClickRun()
+        val controller = awaitStop(editorView, LINE_DATA_START)
+        val panel = controller.panel
+        onMain { panel.settle(DebugPanelLevel.LARGE) }
+        selectTab(panel, 0)
+        awaitRow(controller.variablesAdapter, "count") { it.depth == 1 && it.value == "0" }
+
+        clickRow(panel.variablesView, controller.variablesAdapter) { it.name == "obj" && it.depth == 1 }
+        addDataBreakpoint(panel, controller, "n", 2, "obj.n")
+        clickRow(panel.variablesView, controller.variablesAdapter) { it.name == "list" && it.depth == 1 }
+        addDataBreakpoint(panel, controller, "1", 2, "list[1]")
+        addDataBreakpoint(panel, controller, "count", 1, "count")
+
+        // A getter / setter property cannot be watched: the dialog says why and nothing is added.
+        // zh-CN: getter / setter 属性不能监视: 对话框说明原因, 不添加任何东西.
+        awaitRow(controller.variablesAdapter, "g") { it.depth == 2 }
+        longClickRow(panel.variablesView, controller.variablesAdapter) { it.name == "g" && it.depth == 2 }
+        clickDialogText(context.getString(R.string.text_editor_data_breakpoint_add))
+        val reason = context.getString(R.string.text_editor_data_breakpoint_problem_accessor)
+        val unwatchable = dialogRoot { root -> descendants(root).any { it is TextView && it.text?.toString() == reason } }
+        assertTrue(onMain { descendants(unwatchable).any { it is TextView && it.text?.toString() == context.getString(R.string.text_editor_data_breakpoint_unwatchable, "obj.g") } })
+        shot("p10-unwatchable")
+        clickIn(unwatchable, "md_buttonDefaultPositive")
+        waitUntil("the three data breakpoints watch") {
+            onMain {
+                val list = controller.dataBreakpoints.list
+                list.map { it.spec.description } == listOf("obj.n", "list[1]", "count") && list.all { it.info?.verified == true }
+            }
+        }
+
+        selectTab(panel, 3)
+        waitUntil("the breakpoint page lists the data breakpoints first") {
+            onMain {
+                val items = controller.breakpointsAdapter.items
+                items.firstOrNull() is DebugBreakpointsAdapter.Item.DataGroup &&
+                    items.filterIsInstance<DebugBreakpointsAdapter.Item.DataBreakpoint>().map { it.spec.description } == listOf("obj.n", "list[1]", "count") &&
+                    items.any { it is DebugBreakpointsAdapter.Item.File }
+            }
+        }
+        shot("p10-list")
+
+        click(R.id.resume)
+        awaitDataStop(editorView, controller, LINE_DATA_START + 2, "obj.n", "5", LINE_DATA_START + 1)
+        onMain { panel.settle(DebugPanelLevel.SUMMARY) }
+        awaitLevel(panel, DebugPanelLevel.SUMMARY)
+        shot("p10-summary")
+        onMain { panel.settle(DebugPanelLevel.LARGE) }
+        shot("p10-hit")
+        click(R.id.resume)
+        awaitDataStop(editorView, controller, LINE_DATA_START + 4, "list[1]", "99", LINE_DATA_START + 3)
+        click(R.id.resume)
+        awaitDataStop(editorView, controller, LINE_DATA_START + 6, "count", "7", LINE_DATA_START + 5)
+        click(R.id.force_stop)
+        awaitDebuggingLeft(editorView)
+        // Data breakpoints are not kept with the file. zh-CN: 数据断点不随文件保存.
+        assertEquals(listOf(EditorBreakpointSpec(LINE_DATA_START)), onMain { store.breakpoints(sourceOf(script)) })
+    }
+
+    /**
+     * P10.2e: a data breakpoint edited from the breakpoint page with a condition on `$newValue` stops only when it holds; a
+     * disabled one does not stop and is enabled again; a local variable whose function returned is marked gone.
+     * zh-CN: P10.2e: 从断点页编辑数据断点并设置 `$newValue` 条件后只在条件成立时停下; 停用的不停下, 可重新启用; 所在函数已返回的局部变量标为失效.
+     */
+    @Test
+    fun dataBreakpointConditionDisableAndGone() {
+        assumeTrue("WindowInspector needs API 29", Build.VERSION.SDK_INT >= 29)
+        writeScript(SCRIPT_DATA)
+        val source = sourceOf(script)
+        val editorView = launchEditor()
+        addBreakpoints(editorView, LINE_DATA_START)
+        longClickRun()
+        val controller = awaitStop(editorView, LINE_DATA_START)
+        val panel = controller.panel
+        onMain { panel.settle(DebugPanelLevel.LARGE) }
+        selectTab(panel, 0)
+        clickRow(panel.variablesView, controller.variablesAdapter) { it.name == "obj" && it.depth == 1 }
+        addDataBreakpoint(panel, controller, "n", 2, "obj.n")
+        addDataBreakpoint(panel, controller, "count", 1, "count")
+
+        // The condition, from the dialog of the row. zh-CN: 条件, 经该行的对话框设置.
+        selectTab(panel, 3)
+        clickDataBreakpointItem(panel, controller, "obj.n") { it }
+        val dialog = dialogRoot { root -> descendants(root).any { it.id == R.id.breakpoint_condition && it.isShown } }
+        onMain { (descendants(dialog).first { it.id == R.id.breakpoint_condition } as EditText).setText("\$newValue == 30") }
+        shot("p10-dialog")
+        clickIn(dialog, "md_buttonDefaultPositive")
+        waitUntil("the dialog closes") { onMain { !dialog.isShown } }
+        // Disabled: kept, not sent. zh-CN: 停用: 保留, 不下发.
+        clickDataBreakpointItem(panel, controller, "count") { it.findViewById<CompoundButton>(R.id.breakpoint_enabled) }
+        waitUntil("the condition is taken and count is disabled") {
+            onMain {
+                val n = controller.dataBreakpoints.list.first { it.spec.description == "obj.n" }
+                val count = controller.dataBreakpoints.list.first { it.spec.description == "count" }
+                n.spec.condition == "\$newValue == 30" && n.info?.verified == true && !count.spec.enabled && count.info == null
+            }
+        }
+
+        // 5 does not hold, the disabled count does not stop: the stop is when 30 is written in the loop.
+        // zh-CN: 5 不满足条件, 停用的 count 不停下: 在循环中写入 30 时停下.
+        click(R.id.resume)
+        waitUntil("the condition stops at 30", 20_000) {
+            onMain { panel.subtitle.text.toString().startsWith(context.getString(R.string.text_editor_debug_data_changed, "obj.n", "30")) }
+        }
+        assertTrue(onMain { panel.subtitle.text.toString().contains(context.getString(R.string.text_editor_debug_data_written_at, LINE_DATA_LOOP_WRITE)) })
+        waitUntil("the count row says disabled") {
+            onMain { dataItem(controller, "count")?.detail?.toString() == context.getString(R.string.text_editor_breakpoint_disabled) }
+        }
+
+        // Enabled again while its frame runs; obj.n removed from its row. zh-CN: 其帧仍在运行时重新启用; 从其行删除 obj.n.
+        clickDataBreakpointItem(panel, controller, "count") { it.findViewById<CompoundButton>(R.id.breakpoint_enabled) }
+        waitUntil("count watches again") { onMain { controller.dataBreakpoints.list.first { it.spec.description == "count" }.info?.verified == true } }
+        clickDataBreakpointItem(panel, controller, "obj.n") { it.findViewById<View>(R.id.breakpoint_remove) }
+        waitUntil("obj.n is removed") { onMain { controller.dataBreakpoints.list.map { it.spec.description } == listOf("count") } }
+
+        // The function returns: the local is gone. zh-CN: 函数返回: 局部变量失效.
+        onMain { store.put(source, EditorBreakpointSpec(LINE_DATA_DONE)) }
+        click(R.id.resume)
+        awaitStop(editorView, LINE_DATA_DONE)
+        waitUntil("count is marked gone") {
+            onMain {
+                val item = dataItem(controller, "count")
+                controller.dataBreakpoints.list.single().info?.problem == org.autojs.autojs.core.debug.DataBreakpointProblem.GONE &&
+                    item?.error == true && item.detail?.toString() == context.getString(R.string.text_editor_data_breakpoint_gone)
+            }
+        }
+        shot("p10-gone")
+        click(R.id.resume)
+        waitUntil("the script writes its report", 20_000) { report.isFile && report.length() > 0 }
+        assertEquals("start|n5|e99|c7|k40|done", report.readText())
+        awaitDebuggingLeft(editorView)
+    }
+
     // region Helpers. zh-CN: 辅助方法.
+
+    // Long-presses the variable [name] at [depth], asks for a data breakpoint and confirms its dialog as it is.
+    // zh-CN: 长按 [depth] 层的变量 [name], 请求数据断点, 并按原样确认其对话框.
+    private fun addDataBreakpoint(panel: EditorDebugPanel, controller: EditorDebugPanelController, name: String, depth: Int, description: String) {
+        awaitRow(controller.variablesAdapter, name) { it.depth == depth }
+        longClickRow(panel.variablesView, controller.variablesAdapter) { it.name == name && it.depth == depth }
+        clickDialogText(context.getString(R.string.text_editor_data_breakpoint_add))
+        val title = context.getString(R.string.text_editor_data_breakpoint_title, description)
+        val root = dialogRoot { root -> descendants(root).any { it is TextView && it.text?.toString() == title } && descendants(root).any { it.id == R.id.breakpoint_condition } }
+        clickIn(root, "md_buttonDefaultPositive")
+        waitUntil("the dialog closes") { onMain { !root.isShown } }
+        waitUntil("$description is a data breakpoint") { onMain { controller.dataBreakpoints.list.any { it.spec.description == description } } }
+    }
+
+    // A stop for the data breakpoint at [description]: the line after the write, the summary row, the marked row.
+    // zh-CN: 因 [description] 的数据断点停下: 停在写入的下一句, 摘要行, 带标记的行.
+    private fun awaitDataStop(editorView: EditorView, controller: EditorDebugPanelController, line: Int, description: String, value: String, writeLine: Int) {
+        awaitStop(editorView, line)
+        val changed = context.getString(R.string.text_editor_debug_data_changed, description, value)
+        val at = context.getString(R.string.text_editor_debug_data_written_at, writeLine)
+        waitUntil("the summary row names the change of $description", detail = { onMain { controller.panel.subtitle.text.toString() } }) {
+            onMain { controller.panel.subtitle.text.toString().startsWith("$changed ($at)") }
+        }
+        waitUntil("the row of $description is marked") { onMain { dataItem(controller, description)?.hit == true } }
+    }
+
+    private fun dataItem(controller: EditorDebugPanelController, description: String) =
+        controller.breakpointsAdapter.items.filterIsInstance<DebugBreakpointsAdapter.Item.DataBreakpoint>().firstOrNull { it.spec.description == description }
+
+    private fun clickDataBreakpointItem(panel: EditorDebugPanel, controller: EditorDebugPanelController, description: String, target: (View) -> View) {
+        val index = AtomicReference<Int>()
+        waitUntil("the data breakpoint $description shows") {
+            onMain {
+                controller.breakpointsAdapter.items.indexOfFirst { it is DebugBreakpointsAdapter.Item.DataBreakpoint && it.spec.description == description }.also(index::set) >= 0
+            }
+        }
+        val holder = holderOf(panel.breakpointsView, index.get())
+        onMain { target(holder.itemView).performClick() }
+        instrumentation.waitForIdleSync()
+    }
 
     private fun writeScript(text: String) {
         script.writeText(text.replace("REPORT", "'" + report.absolutePath + "'"))
@@ -968,6 +1166,40 @@ class EditorDebugPanelDeviceTest {
             outer();
             worker.interrupt();
             files.write(REPORT, log.join('|'));
+        """.trimIndent() + "\n"
+
+        const val LINE_DATA_START = 6
+        const val LINE_DATA_LOOP_WRITE = 14
+        const val LINE_DATA_DONE = 20
+
+        // work() has no nested function, so its locals are register locals whose watches end with its frame; the object with
+        // the getter comes from makeObj for that reason.
+        // zh-CN: work() 里没有嵌套函数, 因此其局部变量是寄存器局部变量, 监视随其帧结束; 带 getter 的对象因此由 makeObj 创建.
+        val SCRIPT_DATA = """
+            var report = [];
+            function work() {
+                var count = 0;
+                var obj = makeObj();
+                var list = [10, 20, 30];
+                report.push('start');
+                obj.n = 5;
+                report.push('n' + obj.n);
+                list[1] = 99;
+                report.push('e' + list[1]);
+                count = 7;
+                report.push('c' + count);
+                for (var k = 0; k < 5; k++) {
+                    obj.n = k * 10;
+                }
+                report.push('k' + obj.n);
+                return count;
+            }
+            work();
+            report.push('done');
+            files.write(REPORT, report.join('|'));
+            function makeObj() {
+                return { n: 1, get g() { return 2; } };
+            }
         """.trimIndent() + "\n"
 
         const val LINE_REQUIRE_CALL = 2
