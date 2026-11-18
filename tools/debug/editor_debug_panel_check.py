@@ -1,17 +1,20 @@
 """3-Probe Debugger P8 device check: the debug panel of the editor, driven by the instrumentation tests in
-`EditorDebugPanelDeviceTest` (P8.1 - P8.4, and the data breakpoints of P10.2e) and `EditorDebugUiDeviceTest` (the P1.9
-flow on the panel).
+`EditorDebugPanelDeviceTest` (P8.1 - P8.4, and the data breakpoints of P10.2e), `EditorDebugUiDeviceTest` (the P1.9
+flow on the panel) and `EditorE4FixesDeviceTest` (the fixes after the look of the maintainer, P8.5 E4: breakpoints follow
+their lines, the unsaved text is debugged, the panel and its dialogs look like the editor; the Ace cases skip without the
+Ace Editor plugin).
 
 Usage:
-  py -3.12 -I tools/debug/editor_debug_panel_check.py SERIAL [--tests panel,ui] [--case NAME] [--shots PREFIX] [--out DIR]
+  py -3.12 -I tools/debug/editor_debug_panel_check.py SERIAL [--tests panel,ui,e4] [--case [CLASS#]NAME] [--shots PREFIX] [--out DIR]
 
 Needs the debuggable AutoJs6 app build and its instrumentation package (`:app:assembleAppDebug`,
 `:app:assembleAppDebugAndroidTest`) installed on the device. The host is brought to the front first (a frozen or
 throttled background process makes the editor tests flaky, see the notes of the host on device tests).
 
---tests  which classes run: panel (EditorDebugPanelDeviceTest), ui (EditorDebugUiDeviceTest); default both.
---case   one test method of EditorDebugPanelDeviceTest only (for example variablesExpandAndChange, or
-         dataBreakpointsOnAPropertyAnElementAndALocal / dataBreakpointConditionDisableAndGone for P10.2e).
+--tests  which classes run: panel (EditorDebugPanelDeviceTest), ui (EditorDebugUiDeviceTest), e4 (EditorE4FixesDeviceTest);
+         default panel and ui.
+--case   one test method only, of EditorDebugPanelDeviceTest unless a class key comes first (for example
+         variablesExpandAndChange, dataBreakpointConditionDisableAndGone for P10.2e, or e4#nativeDebugsUnsavedText).
 --shots  also runs `screenshotsLightAndDark` and the screenshots of the other tests, saved by the test as
          /data/local/tmp/probe-p8-panel-PREFIX-*.png; they are pulled into --out (default: the current directory) and
          deleted from the device.
@@ -30,6 +33,7 @@ RUNNER = f'{PKG}.test/androidx.test.runner.AndroidJUnitRunner'
 CLASSES = {
     'panel': 'org.autojs.autojs.ui.edit.debug.EditorDebugPanelDeviceTest',
     'ui': 'org.autojs.autojs.ui.edit.debug.EditorDebugUiDeviceTest',
+    'e4': 'org.autojs.autojs.ui.edit.debug.EditorE4FixesDeviceTest',
 }
 REMOTE_PREFIX = '/data/local/tmp/probe-p8-panel-'
 
@@ -102,7 +106,8 @@ def main():
             return 1
     classes = [CLASSES[name.strip()] for name in args.tests.split(',') if name.strip()]
     if args.case:
-        classes = [CLASSES['panel'] + '#' + args.case]
+        key, name = args.case.split('#', 1) if '#' in args.case else ('panel', args.case)
+        classes = [CLASSES[key] + '#' + name]
     extra = f'-e p8Shots {args.shots} ' if args.shots else ''
     shell(serial, f'rm -f {REMOTE_PREFIX}*.png')
     bring_host_to_front(serial)
