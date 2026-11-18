@@ -45,12 +45,14 @@ import java.util.concurrent.atomic.AtomicReference
  * from 2.51.0 (versionCode 426), which reports the long press because this host lists the callback, while an earlier
  * plugin keeps its former behavior (nothing happens); with either plugin a tap on a line number still toggles its
  * breakpoint and the "Edit breakpoint..." entry still opens the menu of the line of the cursor. A finger resting at the left
- * edge of the code keeps the drawer from peeking, and a swipe from there still opens it (Q198 A).
+ * edge of the code keeps the drawer from peeking, and a swipe from there still opens it (Q198 A). A held touch whose events
+ * arrive only with the lift (as ColorOS delivers touches near a side edge) is a long press too (Q199 A).
  * Each case logs one line under the tag AutoJs6GutterLongPress. Run with the argument gutterShots=<prefix> to also save
  * screenshots as /data/local/tmp/probe-ace-gutter-<prefix>-*.png.
  * zh-CN: 行号长按的设备检查 (3-Probe Debugger P8.6), 在手指会停留的位置注入触摸: 原生编辑器打开被按行的断点菜单; Ace 编辑器在 Ace Editor 插件
  * 2.51.0 (versionCode 426) 起同样打开 (本宿主列出了该回调, 插件因此上报长按), 更早的插件保持原有行为 (什么都不发生); 两种插件下点按行号仍切换断点,
- * "编辑断点..." 仍打开光标所在行的菜单. 停在代码左缘的手指不让抽屉探出, 从那里滑动仍打开抽屉 (Q198 A). 每项在标签 AutoJs6GutterLongPress 下记一行. 带参数 gutterShots=<前缀> 运行时另存截图为
+ * "编辑断点..." 仍打开光标所在行的菜单. 停在代码左缘的手指不让抽屉探出, 从那里滑动仍打开抽屉 (Q198 A). 事件到抬起时才一起送达的按住 (ColorOS
+ * 对屏幕侧边附近的触摸就是这样送达的) 也算长按 (Q199 A). 每项在标签 AutoJs6GutterLongPress 下记一行. 带参数 gutterShots=<前缀> 运行时另存截图为
  * /data/local/tmp/probe-ace-gutter-<前缀>-*.png.
  */
 class EditorGutterLongPressDeviceTest {
@@ -206,6 +208,52 @@ class EditorGutterLongPressDeviceTest {
         waitUntil("the drawer closes") { onMain { !drawer.isDrawerVisible(GravityCompat.START) } }
     }
 
+    /**
+     * Q199: a touch held on a line number whose events arrive only with the lift, keeping their times (ColorOS under
+     * gesture navigation delivers touches that start near a side edge that way), opens the menu of the line on the lift
+     * and toggles nothing: in the native editor, and in the Ace editor with a plugin from 2.51.0 (an earlier plugin does
+     * nothing, as for any held touch). The down and the up, 1.5 s apart in time, go straight to the editor view one after
+     * the other, so the check runs on any device.
+     * zh-CN: Q199: 按住行号, 但事件到抬起时才一起送达且保留原来时间的触摸 (ColorOS 手势导航下从屏幕侧边附近开始的触摸就是这样送达的), 在抬起时
+     * 打开该行的菜单, 不切换断点: 原生编辑器如此, Ace 编辑器在插件 2.51.0 起如此 (更早的插件与按住时一样什么都不做). 时间相隔 1.5 s 的按下与抬起
+     * 依次直接交给编辑器视图, 所以任何设备上都能检查.
+     */
+    @Test
+    fun aTouchDeliveredLateIsALongPress() {
+        val native = launchEditor(EditorEngineType.NATIVE)
+        lateTouch(native, nativeGutterPoint(native, LINE_PRESSED))
+        val nativeMenu = menuOf(LINE_PRESSED)
+        val nativeToggled = onMain { store.breakpoint(source(), LINE_PRESSED) != null }
+        record(!nativeToggled, "native touch delivered late opens the menu", "line=$LINE_PRESSED breakpoint=$nativeToggled")
+        assertTrue("the late native touch toggled the breakpoint", !nativeToggled)
+        clickIn(nativeMenu, context.getString(R.string.dialog_button_cancel))
+        waitUntil("the menu closes") { onMain { !nativeMenu.isShown } }
+        closeEditor()
+
+        val pluginVersion = pluginVersionCode()
+        assumeTrue("the Ace Editor plugin is not installed", pluginVersion != null)
+        val reports = pluginVersion!! >= FIRST_PLUGIN_VERSION_CODE
+        setPluginEnabled(true)
+        val ace = launchEditor(EditorEngineType.ACE)
+        val webView = onMain { ace.editor.inputView as WebView }
+        lateTouch(ace, aceGutterPoint(webView, LINE_PRESSED, LEFT_QUARTER))
+        if (reports) {
+            val aceMenu = menuOf(LINE_PRESSED)
+            val aceToggled = onMain { store.breakpoint(source(), LINE_PRESSED) != null || ace.editor.breakpointsSnapshot.any { it.line == LINE_PRESSED - 1 } }
+            record(!aceToggled, "Ace touch delivered late opens the menu", "versionCode=$pluginVersion line=$LINE_PRESSED breakpoint=$aceToggled")
+            assertTrue("the late Ace touch toggled the breakpoint", !aceToggled)
+            clickIn(aceMenu, context.getString(R.string.dialog_button_cancel))
+            waitUntil("the menu closes") { onMain { !aceMenu.isShown } }
+        } else {
+            SystemClock.sleep(2_000L)
+            val opened = breakpointMenu() != null
+            val toggled = onMain { store.breakpoint(source(), LINE_PRESSED) != null }
+            record(!opened && !toggled, "Ace touch delivered late with an earlier plugin does nothing", "versionCode=$pluginVersion menu=$opened breakpoint=$toggled")
+            assertTrue("an earlier plugin opened a menu", !opened)
+            assertTrue("an earlier plugin toggled the breakpoint", !toggled)
+        }
+    }
+
     // region Editor
 
     private fun source() = DebugSourceNames.normalize(script.path)
@@ -306,6 +354,23 @@ class EditorGutterLongPressDeviceTest {
     private fun longPress(point: FloatArray) = touch(point, 1_500L)
 
     private fun tap(point: FloatArray) = touch(point, 40L)
+
+    // A down and an up 1.5 s apart in time, given to the editor view together (Q199). zh-CN: 时间相隔 1.5 s 的按下与抬起, 一起交给编辑器视图 (Q199).
+    private fun lateTouch(editorView: EditorView, point: FloatArray) {
+        val origin = onMain { IntArray(2).also(editorView::getLocationOnScreen) }
+        val now = SystemClock.uptimeMillis()
+        val downTime = now - 1_500L
+        for ((action, eventTime) in listOf(MotionEvent.ACTION_DOWN to downTime, MotionEvent.ACTION_UP to now)) {
+            val event = MotionEvent.obtain(downTime, eventTime, action, point[0] - origin[0], point[1] - origin[1], 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            try {
+                onMain { editorView.dispatchTouchEvent(event) }
+            } finally {
+                event.recycle()
+            }
+        }
+        instrumentation.waitForIdleSync()
+    }
 
     private fun touch(point: FloatArray, holdMs: Long) {
         val downTime = SystemClock.uptimeMillis()
