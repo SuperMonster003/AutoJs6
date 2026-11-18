@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">No hay código en esta línea ni después</string>
     <string name="text_editor_breakpoint_not_set">No definido</string>
     <string name="text_editor_breakpoint_pending">Se comprueba al cargar el archivo</string>
+    <string name="text_editor_breakpoint_next_run">Línea añadida después de iniciar esta depuración, se aplica en la próxima</string>
     <string name="text_editor_breakpoint_remove">Eliminar</string>
     <string name="text_editor_breakpoint_title">%1$s, línea %2$d</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">Pausar cuando cambie el valor...</string>

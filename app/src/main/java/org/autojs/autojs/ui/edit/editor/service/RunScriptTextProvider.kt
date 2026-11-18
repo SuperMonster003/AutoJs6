@@ -16,7 +16,13 @@ class RunScriptTextProvider(
     private val extensionWithDotProvider: () -> String = { ".js" },
 ) {
 
-    fun saveToTmpFile(): Observable<File> {
+    fun saveToTmpFile(): Observable<File> = saveTextToTmpFile().map { it.first }
+
+    /**
+     * Like [saveToTmpFile], with the text written (the debug run keeps its lines, 3-Probe Debugger ROADMAP P8.5, E4).
+     * zh-CN: 与 [saveToTmpFile] 相同, 另给出写入的文本 (调试运行据此对应行号, 3-Probe Debugger ROADMAP P8.5, E4).
+     */
+    fun saveTextToTmpFile(): Observable<Pair<File, String>> {
         return editorTextProvider.getTextForSaving()
             .flatMap { latestText ->
                 Observable.fromCallable {
@@ -32,7 +38,7 @@ class RunScriptTextProvider(
                     }
                     write(tmpFile, latestText)
                     onTmpFileCreated(tmpFile)
-                    tmpFile
+                    tmpFile to latestText
                 }.subscribeOn(Schedulers.io())
             }
     }

@@ -155,6 +155,21 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
     private val requests = ConcurrentHashMap<String, List<BreakpointRequest>>()
     private val infos = ConcurrentHashMap<String, List<BreakpointInfo>>()
 
+    // What went to the core for each source and what it answered, in the lines of the run (T285).
+    // zh-CN: 每个源发给调试核心的内容及其答复, 用运行文本的行号 (T285).
+    private val sent = ConcurrentHashMap<String, List<BreakpointRequest>>()
+    private val answered = ConcurrentHashMap<String, List<BreakpointInfo>>()
+
+    /**
+     * The lines of the text the run started with against the lines of the document as it is edited during the run (P8.5, E4,
+     * T285): the requests, infos, stops and frames of the started source this class gives and takes are in the lines of the
+     * editor, the core keeps the lines of the run. Null: the same lines.
+     * zh-CN: 运行开始时的文本行与运行期间被编辑的文档行之间的对应 (P8.5, E4, T285): 本类收发的所启动源的请求, 状态, 停顿与帧都用编辑器的行号,
+     * 调试核心保持运行文本的行号. 为 null 时两者相同.
+     */
+    @Volatile
+    var runLines: EditorRunLines? = null
+
     @Volatile
     private var lease: AutoCloseable? = null
 
@@ -258,7 +273,7 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
             breakpoints.forEach { (name, list) ->
                 val key = DebugSourceNames.normalize(name)
                 requests[key] = list
-                infos[key] = session.setBreakpoints(key, list)
+                infos[key] = send(session, key, list)
             }
             session.setExceptionBreakpoints(setOf(ExceptionFilter.ALL))
         } catch (e: Exception) {
@@ -298,9 +313,42 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         requests[key] = sorted
         val session = session ?: return
         submit {
-            infos[key] = session.setBreakpoints(key, sorted)
+            infos[key] = send(session, key, sorted)
             main.post { listener.onBreakpointsVerified(key) }
         }
+    }
+
+    // Sends the requests of [key] (in the lines of the editor) to the core and gives the infos in the lines of the editor, in
+    // the order of the requests (T285). A line that came in after the run started is not sent: its info says so. The same
+    // lines as last time are not sent again (the hit counts of the core stay).
+    // zh-CN: 把 [key] 的请求 (编辑器行号) 发给调试核心, 并以编辑器行号, 按请求的顺序给出状态 (T285). 运行开始后新增的行不发送, 其状态写明这一点.
+    // 与上次相同的行不再重发 (调试核心的命中计数保持).
+    private fun send(session: DebugSession, key: String, list: List<BreakpointRequest>): List<BreakpointInfo> {
+        val lines = runLines?.takeIf { key == startedKey() } ?: return session.setBreakpoints(key, list)
+        val toRun = list.map { it.copy(line = lines.runLine(it.line)) }
+        val coreList = toRun.filter { it.line > 0 }
+        val coreInfos = if (sent[key] == coreList) answered[key].orEmpty() else session.setBreakpoints(key, coreList).also {
+            sent[key] = coreList
+            answered[key] = it
+        }
+        var at = 0
+        return list.mapIndexed { index, request ->
+            if (toRun[index].line <= 0) {
+                BreakpointInfo(UNSENT_ID, key, request.line, request.line, verified = false)
+            } else {
+                val info = coreInfos.getOrNull(at++) ?: BreakpointInfo(UNSENT_ID, key, request.line, request.line, verified = false)
+                if (info.id == UNSENT_ID) info else info.copy(requestedLine = request.line, line = lines.editorLine(info.line))
+            }
+        }
+    }
+
+    private fun startedKey() = initialSource?.let(DebugSourceNames::normalize)
+
+    // A line of the core in [source] as a line of the editor (T285). zh-CN: 调试核心在 [source] 中的行号换成编辑器的行号 (T285).
+    private fun editorLine(source: String?, line: Int): Int {
+        val lines = runLines ?: return line
+        if (source == null || line <= 0 || DebugSourceNames.normalize(source) != startedKey()) return line
+        return lines.editorLine(line)
     }
 
     /** The state the core gave for the breakpoints of [source], in the order of the requests. zh-CN: 调试核心对 [source] 断点给出的状态, 顺序同请求. */
@@ -389,7 +437,11 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
     fun threads(callback: Callback<List<DebugThreadInfo>>) = call(callback, stale = false) { it.threads() }
 
     /** The frames of the stopped [threadId] (P8.3). zh-CN: 已停下的 [threadId] 的帧 (P8.3). */
-    fun frames(threadId: Int, callback: Callback<DebugStackPage>) = call(callback) { it.stackFrames(threadId) }
+    fun frames(threadId: Int, callback: Callback<DebugStackPage>) = call(callback) { session ->
+        session.stackFrames(threadId).let { page ->
+            if (runLines == null) page else page.copy(frames = page.frames.map { it.copy(line = editorLine(it.sourceName, it.line)) })
+        }
+    }
 
     /** The scopes of [frameId] (P8.2). zh-CN: [frameId] 的作用域 (P8.2). */
     fun scopes(frameId: Int, callback: Callback<List<DebugScopeInfo>>) = call(callback) { it.scopes(frameId) }
@@ -547,13 +599,15 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         val list = infos[key] ?: return
         val at = list.indexOfFirst { it.id == info.id }
         if (at < 0) return
-        infos[key] = list.toMutableList().also { it[at] = info }
+        answered[key]?.let { core -> answered[key] = core.map { if (it.id == info.id) info else it } }
+        val shown = info.copy(requestedLine = list[at].requestedLine, line = editorLine(key, info.line))
+        infos[key] = list.toMutableList().also { it[at] = shown }
         main.post { listener.onBreakpointsVerified(key) }
     }
 
     private fun uiThreadContinued(event: DebugEvent.Stopped) {
         val message = event.exception?.description?.takeIf { event.reason == StopReason.EXCEPTION }
-        if (uiThreadStop.getAndSet(Stop(event.sourceName, event.line, null, message, event.threadId, event.reason)) != null) return
+        if (uiThreadStop.getAndSet(Stop(event.sourceName, editorLine(event.sourceName, event.line), null, message, event.threadId, event.reason)) != null) return
         main.post { uiThreadStop.getAndSet(null)?.let(listener::onUiThreadContinued) }
     }
 
@@ -576,7 +630,8 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         }
         if (text != null) currentSource = source
         val message = event.exception?.description?.takeIf { event.reason == StopReason.EXCEPTION }
-        val stop = Stop(source, event.line, text, message, event.threadId, event.reason, event.conditionError, top ?: 0, event.dataBreakpoint)
+        val hit = event.dataBreakpoint?.let { it.copy(line = editorLine(it.sourceName, it.line)) }
+        val stop = Stop(source, editorLine(source, event.line), text, message, event.threadId, event.reason, event.conditionError, top ?: 0, hit)
         main.post { if (asked == generation.get()) listener.onStopped(stop) }
     }
 
@@ -597,6 +652,12 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
     companion object {
 
         private const val TAG = "EditorDebugger"
+
+        /**
+         * The id of the info of a breakpoint on a line that came in after the run started (not sent; T285).
+         * zh-CN: 运行开始后新增的行上的断点的状态 id (未发送; T285).
+         */
+        const val UNSENT_ID = -1
 
         /**
          * The text the editor shows for [content] of a source: a module that `require` ran, without the function wrapper of

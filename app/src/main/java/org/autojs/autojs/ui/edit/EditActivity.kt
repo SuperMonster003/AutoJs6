@@ -626,6 +626,8 @@ open class EditActivity :
                 .onNegative { d, _ ->
                     d.setCancelable(false)
                     DialogAction.values().forEach { d.getActionButton(it).isEnabled = false }
+                    // The breakpoints follow the file, not the edits left behind (T286). zh-CN: 断点跟随文件, 不跟随放弃的编辑 (T286).
+                    mEditorView.revertBreakpointLinesToSaved()
                     mEditorView.discardPrivilegedDraftForExit()
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe({

@@ -1,0 +1,200 @@
+package org.autojs.autojs.ui.edit.debug
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.Executor
+
+/**
+ * Breakpoints move with their lines (3-Probe Debugger ROADMAP P8.5, E4, T284 - T286): the line map of an edit, the store
+ * moving its breakpoints (with their properties), the tracker of the document (baseline, reload, leaving without saving, a
+ * document without a source) and the lines of a debug run while the document is edited.
+ * zh-CN: 断点随所在行移动 (3-Probe Debugger ROADMAP P8.5, E4, T284 - T286): 编辑的行映射, 存储移动断点 (连同属性), 文档的跟踪器 (基线, 重新加载,
+ * 不保存而离开, 没有源的文档), 以及文档被编辑时调试运行的行对应.
+ */
+class EditorBreakpointLineTrackerTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val direct = Executor { it.run() }
+    private val source = "/storage/emulated/0/Scripts/e4.js"
+
+    private fun lines(count: Int) = (1..count).joinToString("\n") { "line$it();" }
+
+    private fun EditorLineMap.all(count: Int) = (0 until count).map(::map)
+
+    private fun insertBefore(text: String, line: Int, inserted: String): String {
+        val list = text.split("\n").toMutableList()
+        list.add(line - 1, inserted)
+        return list.joinToString("\n")
+    }
+
+    private fun removeLine(text: String, line: Int): String {
+        val list = text.split("\n").toMutableList()
+        list.removeAt(line - 1)
+        return list.joinToString("\n")
+    }
+
+    @Test
+    fun aLineInsertedBeforeMovesTheLinesAfterIt() {
+        val old = lines(20)
+        val map = EditorLineDiff.between(old, insertBefore(old, 6, "added();"))
+        // 0-based: line 6 (index 5) and later move down one. zh-CN: 从 0 开始: 第 6 行 (下标 5) 及之后下移一行.
+        assertEquals(listOf(0, 1, 2, 3, 4, 6, 7), map.all(7))
+        assertEquals(listOf(10, 11, 12), listOf(9, 10, 11).map(map::map))
+        assertEquals(1, map.delta)
+        assertFalse(map.isIdentity)
+    }
+
+    @Test
+    fun anEmptyLineAndAnEnterAtTheStartOfALine() {
+        val old = "a();\n  b();\nc();"
+        // Enter at the very start of line 2 (an empty line comes before it). zh-CN: 在第 2 行行首回车 (前面多出一个空行).
+        assertEquals(listOf(0, 2, 3), EditorLineDiff.between(old, "a();\n\n  b();\nc();").all(3))
+        // Enter before the first character with auto indent. zh-CN: 带自动缩进在第一个字符前回车.
+        assertEquals(listOf(0, 2, 3), EditorLineDiff.between(old, "a();\n  \n  b();\nc();").all(3))
+        // Enter at the end of line 2: the line stays. zh-CN: 在第 2 行行尾回车: 该行不动.
+        assertEquals(listOf(0, 1, 3), EditorLineDiff.between(old, "a();\n  b();\n  \nc();").all(3))
+    }
+
+    @Test
+    fun splittingAndJoiningKeepTheHeadOfTheStatement() {
+        val old = "a();\nfoo(); bar();\nc();"
+        // Enter in the middle: the first part keeps the breakpoint. zh-CN: 在中间回车: 前半段保留断点.
+        assertEquals(listOf(0, 1, 3), EditorLineDiff.between(old, "a();\nfoo();\n bar();\nc();").all(3))
+        // A backspace at the start of line 3 joins it to line 2: both go to line 2. zh-CN: 在第 3 行行首退格并入第 2 行: 两行都去第 2 行.
+        val joined = EditorLineDiff.between("a();\nb();\nc();\nd();", "a();\nb();c();\nd();")
+        assertEquals(listOf(0, 1, 1, 2), joined.all(4))
+    }
+
+    @Test
+    fun aDeletedLineTakesItsBreakpointAway() {
+        val old = lines(20)
+        val map = EditorLineDiff.between(old, removeLine(old, 11))
+        assertEquals(listOf(9, -1, 10), listOf(9, 10, 11).map(map::map))
+        // A replaced block: its first line stays where the edit started, the others are gone.
+        // zh-CN: 被替换的一段: 第一行留在编辑开始处, 其余行视为已删除.
+        val replaced = EditorLineDiff.between("a();\nb = 1;\nc = 2;\nd();", "a();\nx = 3;\nd();")
+        assertEquals(listOf(0, 1, -1, 2), replaced.all(4))
+    }
+
+    @Test
+    fun editsInsideLinesAndFarApartEdits() {
+        val old = lines(60)
+        // Typing in a line moves nothing. zh-CN: 在行内输入不移动任何行.
+        assertTrue(EditorLineDiff.between(old, old.replace("line7();", "line7(1);")).isIdentity)
+        // An indentation change of a block of the same size. zh-CN: 同样行数的一段改了缩进.
+        assertTrue(EditorLineDiff.between("a\nb\nc", "a\n  b\nc").isIdentity)
+        // Two changes far apart (a replace all) with one inserted line between them. zh-CN: 相距很远的两处改动 (全部替换), 其间插入一行.
+        val edited = insertBefore(old.replace("line2();", "LINE2();").replace("line50();", "LINE50();"), 30, "added();")
+        val map = EditorLineDiff.between(old, edited)
+        assertEquals(listOf(1, 28, 30, 49, 50), listOf(1, 28, 29, 48, 49).map(map::map))
+        // CRLF texts keep their lines. zh-CN: CRLF 文本的行同样跟随.
+        val crlf = EditorLineDiff.between("a\r\nb\r\nc", "a\r\nx\r\nb\r\nc")
+        assertEquals(listOf(0, 2, 3), crlf.all(3))
+        assertTrue(EditorLineDiff.between(old, old).isIdentity)
+    }
+
+    @Test
+    fun theStoreMovesBreakpointsWithTheirProperties() {
+        val file = File(folder.root, "editor-debug/state.json")
+        val store = EditorBreakpointStore(file, direct)
+        store.put(source, EditorBreakpointSpec(10, condition = "k > 1"))
+        store.put(source, EditorBreakpointSpec(11, enabled = false, hitCondition = ">= 2"))
+        store.put(source, EditorBreakpointSpec(12, logMessage = "k = {k}"))
+        var changes = 0
+        store.addListener { changes++ }
+        val old = lines(20)
+        assertTrue(store.moveLines(source, EditorLineDiff.between(old, insertBefore(old, 6, "x();"))::map))
+        assertEquals(1, changes)
+        assertEquals(
+            listOf(
+                EditorBreakpointSpec(11, condition = "k > 1"),
+                EditorBreakpointSpec(12, enabled = false, hitCondition = ">= 2"),
+                EditorBreakpointSpec(13, logMessage = "k = {k}"),
+            ),
+            store.breakpoints(source),
+        )
+        // What is written to the file comes back when the file is opened again. zh-CN: 写入文件的内容在重新打开时恢复.
+        assertEquals(listOf(11, 12, 13), EditorBreakpointStore(file, direct).breakpoints(source).map { it.line })
+        // Nothing moves: no change is told. zh-CN: 没有移动时不通知变化.
+        assertFalse(store.moveLines(source) { it })
+        assertEquals(1, changes)
+        // Two breakpoints end on one line: the earlier one stays. zh-CN: 两个断点落到同一行: 保留原先在前的那个.
+        assertTrue(store.moveLines(source) { if (it == 11) 10 else it })
+        assertEquals(listOf(11 to "k > 1", 13 to null), store.breakpoints(source).map { it.line to it.condition })
+    }
+
+    @Test
+    fun theTrackerMovesBackAndForthAndRevertsWhenLeftUnsaved() {
+        val store = EditorBreakpointStore(null, direct)
+        val tracker = EditorBreakpointLineTracker(store, { emptySet() }, { _, _ -> })
+        val saved = lines(20)
+        listOf(10, 11, 12).forEach { store.put(source, EditorBreakpointSpec(it)) }
+        tracker.onLoaded(source, saved)
+        val inserted = insertBefore(saved, 6, "x();")
+        tracker.onTextChanged(source, inserted)
+        assertEquals(listOf(11, 12, 13), store.breakpoints(source).map { it.line })
+        // Deleting the line again (or an undo) brings them back. zh-CN: 再删掉这一行 (或撤销) 后回到原处.
+        tracker.onTextChanged(source, saved)
+        assertEquals(listOf(10, 11, 12), store.breakpoints(source).map { it.line })
+        // Leaving without saving moves them back to the lines of the saved text. zh-CN: 不保存而离开时移回已保存文本的行.
+        tracker.onTextChanged(source, inserted)
+        tracker.revertToSaved()
+        assertEquals(listOf(10, 11, 12), store.breakpoints(source).map { it.line })
+        // After a save the saved text is the new one. zh-CN: 保存之后, 已保存文本是新的文本.
+        tracker.onTextChanged(source, inserted)
+        tracker.onSaved(inserted)
+        tracker.revertToSaved()
+        assertEquals(listOf(11, 12, 13), store.breakpoints(source).map { it.line })
+        // A reload of the same source moves them like an edit; another document is a new baseline.
+        // zh-CN: 同一源重新加载时像编辑一样移动; 另一个文档是新的基线.
+        tracker.onLoaded(source, saved)
+        assertEquals(listOf(10, 11, 12), store.breakpoints(source).map { it.line })
+        tracker.onLoaded("/sdcard/other.js", inserted)
+        tracker.onTextChanged(source, saved)
+        assertEquals(listOf(10, 11, 12), store.breakpoints(source).map { it.line })
+    }
+
+    @Test
+    fun aDocumentWithoutASourceMovesItsMarks() {
+        val store = EditorBreakpointStore(null, direct)
+        val marks = sortedSetOf(9, 10, 11)
+        val tracker = EditorBreakpointLineTracker(store, { marks.toSet() }, { line, on -> if (on) marks += line else marks -= line })
+        val text = lines(20)
+        tracker.onLoaded(null, text)
+        tracker.onTextChanged(null, insertBefore(text, 6, "x();"))
+        assertEquals(listOf(10, 11, 12), marks.toList())
+    }
+
+    @Test
+    fun theLinesOfADebugRunFollowTheEdits() {
+        val store = EditorBreakpointStore(null, direct)
+        val tracker = EditorBreakpointLineTracker(store, { emptySet() }, { _, _ -> })
+        val text = lines(20)
+        tracker.onLoaded(source, text)
+        val run = EditorRunLines.of(text)
+        tracker.runLines = run
+        assertTrue(run.isIdentity)
+        // The run has 20 lines; line 6 is new in the editor. zh-CN: 运行的文本有 20 行; 编辑器里第 6 行是新的.
+        tracker.onTextChanged(source, insertBefore(text, 6, "x();"))
+        assertFalse(run.isIdentity)
+        assertEquals(11, run.editorLine(10))
+        assertEquals(10, run.runLine(11))
+        assertEquals(-1, run.runLine(6))
+        assertEquals(5, run.runLine(5))
+        // A run line whose line was deleted shows at the next line still there. zh-CN: 被删除的运行行显示在后面仍存在的行.
+        tracker.onTextChanged(source, removeLine(insertBefore(text, 6, "x();"), 11))
+        assertEquals(11, run.editorLine(10))
+        assertEquals(11, run.editorLine(11))
+        assertEquals(-1, run.runLine(6))
+        // Lines past the run stay as they are. zh-CN: 超出运行文本的行号不变.
+        assertEquals(30, run.editorLine(30))
+    }
+
+}

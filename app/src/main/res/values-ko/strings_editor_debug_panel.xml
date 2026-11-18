@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">이 줄 이후에 코드가 없습니다</string>
     <string name="text_editor_breakpoint_not_set">설정 안 됨</string>
     <string name="text_editor_breakpoint_pending">파일을 불러올 때 확인합니다</string>
+    <string name="text_editor_breakpoint_next_run">이번 디버그 시작 후 추가된 줄, 다음 디버그부터 적용됩니다</string>
     <string name="text_editor_breakpoint_remove">제거</string>
     <string name="text_editor_breakpoint_title">%1$s의 %2$d번째 줄</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">값이 바뀌면 일시 중지...</string>

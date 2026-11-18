@@ -93,6 +93,9 @@ import org.autojs.autojs.ui.edit.completion.CodeCompletionBar.OnHintClickListene
 import org.autojs.autojs.core.debug.DebugSourceNames
 import org.autojs.autojs.ui.edit.debug.EditorBreakpointDialogs
 import org.autojs.autojs.ui.edit.debug.EditorBreakpointGutter
+import org.autojs.autojs.ui.edit.debug.EditorBreakpointLineTracker
+import org.autojs.autojs.ui.edit.debug.EditorLineMap
+import org.autojs.autojs.ui.edit.debug.EditorRunLines
 import org.autojs.autojs.ui.edit.debug.EditorBreakpointStore
 import org.autojs.autojs.ui.edit.debug.EditorDebugPanel
 import org.autojs.autojs.ui.edit.debug.EditorDebugger
@@ -337,6 +340,18 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         schedule = { delay, task -> postDelayed({ if (!mDestroyed) task() }, delay) },
     )
     private var mDebugSource: String? = null
+
+    // Breakpoints move with their lines as the document is edited (P8.5, E4, T284).
+    // zh-CN: 文档被编辑时断点随所在行移动 (P8.5, E4, T284).
+    private val mBreakpointLineTracker = EditorBreakpointLineTracker(
+        store = breakpointStore,
+        marks = { editor.breakpointsSnapshot.filter { it.enabled }.mapTo(HashSet()) { it.line } },
+        setMark = { line, enabled -> breakpointModelStore.setBreakpoint(line, enabled) },
+    )
+
+    // The editor shows the text of another source while debugging, or the document again; not an edit of the document.
+    // zh-CN: 调试时编辑器显示另一个源的文本, 或重新显示文档; 不是对文档的编辑.
+    private var mReplacingDebugText = false
 
     private var _name: String? = null
 
@@ -586,6 +601,45 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
     /** The source the editor shows while debugging, null for the document. zh-CN: 调试时编辑器显示的源, 为文档时为 null. */
     val debugSource: String?
         get() = mDebugSource
+
+    /**
+     * Puts [text] into the editor while debugging (another source of a frame, or the document again) without taking it as an
+     * edit of the document (T284).
+     * zh-CN: 调试时把 [text] 放进编辑器 (帧所在的另一个源, 或重新显示文档), 不当作对文档的编辑 (T284).
+     */
+    fun setDebugText(text: String) {
+        mReplacingDebugText = true
+        try {
+            editor.text = text
+        } finally {
+            mReplacingDebugText = false
+        }
+    }
+
+    /**
+     * The lines of the debug run in progress against the lines of the document (T285), null when not debugging.
+     * zh-CN: 进行中的调试运行与文档各行的对应 (T285), 未调试时为 null.
+     */
+    var debugRunLines: EditorRunLines?
+        get() = mBreakpointLineTracker.runLines
+        set(value) {
+            mBreakpointLineTracker.runLines = value
+        }
+
+    /** Told of each edit that moved lines while debugging (T285). zh-CN: 调试期间每次移动了行的编辑都会告知 (T285). */
+    var debugLinesMovedListener: ((EditorLineMap) -> Unit)?
+        get() = mBreakpointLineTracker.onLinesMoved
+        set(value) {
+            mBreakpointLineTracker.onLinesMoved = value
+        }
+
+    /**
+     * The document is left without saving: its breakpoints go back to the lines of the saved text (T286).
+     * zh-CN: 不保存而离开文档: 其断点回到已保存文本的行 (T286).
+     */
+    fun revertBreakpointLinesToSaved() {
+        mBreakpointLineTracker.revertToSaved()
+    }
 
     /**
      * The breakpoint menu of [line] (1-based) of the source on screen: a long press on its line number, or "Edit breakpoint..."
@@ -2896,6 +2950,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         mUiPreviewController.onTextLoaded()
         syncBreakpointSource()
         mBreakpointGutter.apply()
+        mBreakpointLineTracker.onLoaded(breakpointSource, editor.textSnapshot, isSaved = !saveStickyDirty && !editor.isTextChanged)
     }
 
     private fun preserveUnsavedNewDocument() {
@@ -5272,6 +5327,12 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                     return@addTextChangeListener
                 }
 
+                // The gutter holds the source of the document (resolved when the path changes, not on each key).
+                // zh-CN: 行号栏持有文档的源 (路径变化时解析, 而不是每次按键时).
+                if (it != null && mDebugSource == null && !mReplacingDebugText) {
+                    mBreakpointLineTracker.onTextChanged(mBreakpointGutter.source, it)
+                }
+
                 // A save writes a point-in-time text snapshot. Every later text mutation advances
                 // the revision so its completion cannot mark newer editor content as saved.
                 // zh-CN: 保存操作写入的是某一时刻的文本快照. 后续每次文本变化都会推进修订号,
@@ -5561,14 +5622,40 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
      * ROADMAP P1.9).
      * zh-CN: 与 `run(false)` 一样运行当前文件, 并在其配置中带上编辑器调试器的 [request] (3-Probe Debugger ROADMAP P1.9).
      */
-    fun runForDebugging(request: DebugStartRequest): ScriptExecution? {
-        if (!isRunEnabledForCurrentDocument()) return null
-        return runWithOrigin(
-            showMessage = false,
-            file = null,
-            origin = captureEditorRunOrigin(),
-            debugRequest = request,
-        )
+    fun runForDebugging(request: DebugStartRequest, callback: DebugRunCallback) {
+        if (!isRunEnabledForCurrentDocument()) {
+            callback.onRun(null, null)
+            return
+        }
+        // Like a run, the text in the editor is what runs, saved or not (P8.5, E4, T287): it goes to a temporary file that
+        // runs as the document.
+        // zh-CN: 与运行相同, 运行的是编辑器中的文本, 无论是否已保存 (P8.5, E4, T287): 文本写入临时文件, 以文档的身份运行.
+        val origin = captureEditorRunOrigin()
+        runScriptTextProvider.saveTextToTmpFile()
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ (file, text) ->
+                if (!isEditorRunOriginCurrent(origin)) {
+                    discardRunFile(file)
+                    callback.onRun(null, null)
+                    return@subscribe
+                }
+                val execution = try {
+                    runWithOrigin(showMessage = false, file = file, origin = origin, debugRequest = request)
+                } catch (error: Throwable) {
+                    android.util.Log.w("EditorView", "runForDebugging: ${error.javaClass.simpleName}")
+                    null
+                }
+                if (execution == null) discardRunFile(file)
+                callback.onRun(execution, text)
+            }, { error ->
+                android.util.Log.w("EditorView", "runForDebugging: ${error.javaClass.simpleName}")
+                callback.onRun(null, null)
+            })
+    }
+
+    /** Told when a debug run started ([execution] and the [text] that runs) or did not (nulls). zh-CN: 调试运行已启动 ([execution] 与运行的 [text]) 或未启动 (均为 null) 时告知. */
+    fun interface DebugRunCallback {
+        fun onRun(execution: ScriptExecution?, text: String?)
     }
 
     /** The device path the current file runs as, or null. zh-CN: 当前文件运行时的设备路径, 没有时为 null. */
@@ -5770,6 +5857,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                     // The write has completed even if the editor changed while IO was in flight.
                     // Keep the external disk baseline independent from undo/redo history state.
                     mPersistedFileEncoding = result.encoding
+                    mBreakpointLineTracker.onSaved(result.text)
 
                     if (mTextRevision == result.revision &&
                         mCurrentCharset == result.encoding.charset &&

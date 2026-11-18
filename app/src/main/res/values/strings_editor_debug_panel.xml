@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">No code at or after this line</string>
     <string name="text_editor_breakpoint_not_set">Not set</string>
     <string name="text_editor_breakpoint_pending">Checked when the file loads</string>
+    <string name="text_editor_breakpoint_next_run">Line added after this debugging started, takes effect next time</string>
     <string name="text_editor_breakpoint_remove">Remove</string>
     <string name="text_editor_breakpoint_title">%1$s, line %2$d</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">Pause when value changes...</string>

@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">На этой строке и ниже нет кода</string>
     <string name="text_editor_breakpoint_not_set">Не задано</string>
     <string name="text_editor_breakpoint_pending">Проверяется при загрузке файла</string>
+    <string name="text_editor_breakpoint_next_run">Строка добавлена после начала этой отладки, сработает при следующей</string>
     <string name="text_editor_breakpoint_remove">Удалить</string>
     <string name="text_editor_breakpoint_title">%1$s, строка %2$d</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">Пауза при изменении значения...</string>

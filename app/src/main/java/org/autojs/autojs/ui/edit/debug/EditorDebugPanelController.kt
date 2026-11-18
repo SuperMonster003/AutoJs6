@@ -11,6 +11,7 @@ import org.autojs.autojs.core.debug.DataBreakpointInfo
 import org.autojs.autojs.core.debug.DataBreakpointTarget
 import org.autojs.autojs.core.debug.DebugFrameInfo
 import org.autojs.autojs.core.debug.DebugScopeKind
+import org.autojs.autojs.core.debug.DebugSourceNames
 import org.autojs.autojs.core.debug.DebugThreadInfo
 import org.autojs.autojs.core.debug.DebugThreadRole
 import org.autojs.autojs.core.debug.DebugThreadState
@@ -130,6 +131,24 @@ class EditorDebugPanelController(
         renderWatches()
         renderThreads()
         renderBreakpoints()
+    }
+
+    /**
+     * The document was edited while debugging and its lines moved (T285): the stop and the call stack follow.
+     * zh-CN: 调试期间文档被编辑且行发生移动 (T285): 停顿与调用栈随之移动.
+     */
+    fun onLinesMoved(map: EditorLineMap) {
+        val stop = stop
+        if (stop != null && DebugSourceNames.normalize(stop.sourceName) == startedSource?.let(DebugSourceNames::normalize)) {
+            val line = map.map(stop.line - 1) + 1
+            if (line >= 1 && line != stop.line) {
+                this.stop = EditorDebugger.Stop(
+                    stop.sourceName, line, stop.sourceText, stop.message, stop.threadId, stop.reason, stop.conditionError, stop.frameId, stop.dataBreakpoint,
+                )
+            }
+        }
+        renderSummary()
+        if (panel.currentTab == EditorDebugPanel.Tab.CALL_STACK) loadThreads()
     }
 
     /** Debugging ended: the panel hides. zh-CN: 调试已结束: 面板隐藏. */
@@ -712,6 +731,12 @@ class EditorDebugPanelController(
         spec.condition?.let { parts += context.getString(R.string.text_editor_breakpoint_condition_value, it) }
         spec.hitCondition?.let { parts += context.getString(R.string.text_editor_breakpoint_hit_value, it) }
         var error = false
+        // A line that came in after the run started: the breakpoint takes effect in the next run (T285).
+        // zh-CN: 运行开始后新增的行: 断点在下次调试时生效 (T285).
+        if (info?.id == EditorDebugger.UNSENT_ID) {
+            parts += context.getString(R.string.text_editor_breakpoint_next_run)
+            return parts.joinToString("; ") to false
+        }
         when (info?.problem) {
             BreakpointProblem.PENDING -> parts += context.getString(R.string.text_editor_breakpoint_pending)
             BreakpointProblem.NO_CODE -> parts += context.getString(R.string.text_editor_breakpoint_no_code).also { error = true }

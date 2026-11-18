@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">この行以降にコードがありません</string>
     <string name="text_editor_breakpoint_not_set">未設定</string>
     <string name="text_editor_breakpoint_pending">ファイルの読み込み時に確認します</string>
+    <string name="text_editor_breakpoint_next_run">今回のデバッグ開始後に追加された行です. 次回のデバッグから有効になります</string>
     <string name="text_editor_breakpoint_remove">削除</string>
     <string name="text_editor_breakpoint_title">%1$s の %2$d 行目</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">値が変わったら一時停止...</string>

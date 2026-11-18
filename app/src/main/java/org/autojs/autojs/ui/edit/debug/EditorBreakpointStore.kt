@@ -179,6 +179,34 @@ class EditorBreakpointStore(
         if (spec.enabled) remove(source, line)
     }
 
+    /**
+     * Moves the breakpoints of [source] with their lines after an edit (P8.5, E4, T284): [map] takes and gives 0-based lines,
+     * -1 when the content of the line is gone (its breakpoint goes with it). When two breakpoints end on one line the one from
+     * the earlier line stays. True when anything changed.
+     * zh-CN: 编辑之后让 [source] 的断点随所在行移动 (P8.5, E4, T284): [map] 接收并给出从 0 开始的行号, 行的内容已不存在时为 -1 (其断点随之移除).
+     * 两个断点落到同一行时保留原先行号较小的那个. 有变化时为 true.
+     */
+    fun moveLines(source: String, map: (Int) -> Int): Boolean {
+        val changed = synchronized(lock) {
+            ensureLoaded()
+            val entry = entries[source] ?: return false
+            if (entry.breakpoints.isEmpty()) return false
+            val moved = LinkedHashMap<Int, EditorBreakpointSpec>()
+            entry.breakpoints.values.sortedBy { it.line }.forEach { spec ->
+                val to = map(spec.line - 1) + 1
+                if (to >= 1 && to !in moved) moved[to] = spec.copy(line = to)
+            }
+            (moved != entry.breakpoints).also {
+                if (it) {
+                    entry.breakpoints = moved
+                    touch(source, entry)
+                }
+            }
+        }
+        if (changed) changed(source)
+        return changed
+    }
+
     fun watches(source: String): List<String> = synchronized(lock) {
         ensureLoaded()
         entries[source]?.watches.orEmpty()

@@ -23,6 +23,8 @@ import org.autojs.autojs.ui.edit.debug.EditorBreakpointStore;
 import org.autojs.autojs.ui.edit.debug.EditorDebugDialogColors;
 import org.autojs.autojs.ui.edit.debug.EditorDebugPanelController;
 import org.autojs.autojs.ui.edit.debug.EditorDebugger;
+import org.autojs.autojs.ui.edit.debug.EditorLineMap;
+import org.autojs.autojs.ui.edit.debug.EditorRunLines;
 import org.autojs.autojs.ui.edit.editor.engine.EditorBreakpoint;
 import org.autojs.autojs.ui.edit.editor.engine.EditorCursorChangeListener;
 import org.autojs.autojs.ui.edit.editor.engine.ScriptEditorEngine;
@@ -69,6 +71,12 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
     private EditorDebugPanelController mPanel;
     private boolean mDetached;
     private String mInitialEditorSource;
+    // The text of the document while the editor shows another source (P8.3); edits made while debugging stay (T285).
+    // zh-CN: 编辑器显示另一个源时文档的文本 (P8.3); 调试期间所做的编辑得以保留 (T285).
+    private String mDocumentText;
+    // The 0-based line of the document where execution is shown, -1 when none (it follows the edits, T285).
+    // zh-CN: 文档中显示执行位置的行 (从 0 开始), 没有时为 -1 (随编辑移动, T285).
+    private int mExecutionLine = -1;
     private final Set<String> mToldReadOnlySources = new HashSet<>();
 
     @Override
@@ -123,12 +131,58 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
             mEditorView.exitDebugging();
             return;
         }
-        ScriptExecution execution = mEditorView.runForDebugging(request);
-        if (execution == null || !mDebugger.start(request, breakpointRequests(request))) {
-            mEditorView.exitDebugging();
+        // The text in the editor runs, saved or not, like a run (P8.5, E4, T287); its lines are the lines the core keeps while
+        // the document is edited (T285).
+        // zh-CN: 与运行相同, 运行的是编辑器中的文本, 无论是否已保存 (P8.5, E4, T287); 文档在调试期间被编辑时, 调试核心保持这段文本的行号 (T285).
+        mEditorView.runForDebugging(request, (execution, text) -> {
+            if (mDetached || mEditorView == null) {
+                // Debugging ended while the text was being written. zh-CN: 写入文本期间调试已结束.
+                if (execution != null && mEditorView != null) {
+                    mEditorView.forceStop();
+                }
+                return;
+            }
+            if (execution == null) {
+                mEditorView.exitDebugging();
+                return;
+            }
+            if (text != null) {
+                mInitialEditorSource = text;
+                EditorRunLines lines = EditorRunLines.of(text);
+                mDebugger.setRunLines(lines);
+                mEditorView.setDebugRunLines(lines);
+                mEditorView.setDebugLinesMovedListener(map -> {
+                    onLinesMoved(map);
+                    return kotlin.Unit.INSTANCE;
+                });
+            }
+            if (!mDebugger.start(request, breakpointRequests(request))) {
+                mEditorView.exitDebugging();
+                return;
+            }
+            mPanel.start();
+        });
+    }
+
+    // The document was edited while debugging and its lines moved (T285). zh-CN: 调试期间文档被编辑且行发生移动 (T285).
+    private void onLinesMoved(@NonNull EditorLineMap map) {
+        if (mEditorView == null || mDetached || mEditorView.getDebugSource() != null) {
             return;
         }
-        mPanel.start();
+        if (mExecutionLine >= 0) {
+            mExecutionLine = map.map(mExecutionLine);
+            mEditorView.editor.setDebuggingLine(mExecutionLine);
+        }
+        if (mPanel != null) {
+            mPanel.onLinesMoved(map);
+        }
+    }
+
+    // The document as it was when the editor turned to another source. zh-CN: 编辑器转去另一个源时文档的样子.
+    private String documentText() {
+        String text = mDocumentText;
+        mDocumentText = null;
+        return text != null ? text : mInitialEditorSource;
     }
 
     private Map<String, List<BreakpointRequest>> breakpointRequests(DebugStartRequest request) {
@@ -170,6 +224,7 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
         setMenuItemStatus(R.id.step_out, interrupted);
         setMenuItemStatus(R.id.resume, interrupted);
         if (!interrupted && mEditorView != null) {
+            mExecutionLine = -1;
             mEditorView.editor.setDebuggingLine(-1);
         }
     }
@@ -190,9 +245,12 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
         }
         ScriptEditorEngine editor = mEditorView.editor;
         if (sourceChanged) {
-            editor.setText(mInitialEditorSource);
+            mEditorView.setDebugText(documentText());
             mEditorView.showDebugSource(null);
         }
+        mEditorView.setDebugRunLines(null);
+        mEditorView.setDebugLinesMovedListener(null);
+        mDebugger.setRunLines(null);
         editor.setRedoUndoEnabled(true);
     }
 
@@ -304,7 +362,7 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
         String shown = mEditorView.getDebugSource();
         if (source.equals(started) || started == null && text == null) {
             if (shown != null) {
-                editor.setText(mInitialEditorSource);
+                mEditorView.setDebugText(documentText());
                 mEditorView.showDebugSource(null);
             }
             if (started != null) {
@@ -314,7 +372,10 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
             if (text == null) {
                 return;
             }
-            editor.setText(text);
+            if (shown == null) {
+                mDocumentText = editor.getText();
+            }
+            mEditorView.setDebugText(text);
             mEditorView.showDebugSource(source);
             mDebugger.showing(source);
             if (mToldReadOnlySources.add(source)) {
@@ -322,6 +383,7 @@ public class DebugToolbarFragment extends ToolbarFragment<FragmentDebugToolbarBi
             }
         }
         mCursorChangeFromUser = false;
+        mExecutionLine = source.equals(started) && executionLine > 0 ? executionLine - 1 : -1;
         editor.setDebuggingLine(executionLine > 0 ? executionLine - 1 : -1);
         editor.jumpTo(Math.max(line - 1, 0), 0);
     }

@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">Aucun code à cette ligne ni après</string>
     <string name="text_editor_breakpoint_not_set">Non défini</string>
     <string name="text_editor_breakpoint_pending">Vérifié au chargement du fichier</string>
+    <string name="text_editor_breakpoint_next_run">Ligne ajoutée après le début de ce débogage, prise en compte au prochain</string>
     <string name="text_editor_breakpoint_remove">Supprimer</string>
     <string name="text_editor_breakpoint_title">%1$s, ligne %2$d</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">Mettre en pause quand la valeur change...</string>

@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">لا يوجد رمز في هذا السطر أو بعده</string>
     <string name="text_editor_breakpoint_not_set">غير مضبوط</string>
     <string name="text_editor_breakpoint_pending">يتم التحقق عند تحميل الملف</string>
+    <string name="text_editor_breakpoint_next_run">سطر أُضيف بعد بدء هذا التصحيح, يسري في المرة القادمة</string>
     <string name="text_editor_breakpoint_remove">إزالة</string>
     <string name="text_editor_breakpoint_title">⁨%1$s⁩, السطر %2$d</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">إيقاف مؤقت عند تغير القيمة...</string>

@@ -31,6 +31,7 @@
     <string name="text_editor_breakpoint_no_code">此行及之後沒有程式碼</string>
     <string name="text_editor_breakpoint_not_set">未設定</string>
     <string name="text_editor_breakpoint_pending">檔案載入時再驗證</string>
+    <string name="text_editor_breakpoint_next_run">本次除錯開始後新增的行, 下次除錯時生效</string>
     <string name="text_editor_breakpoint_remove">移除</string>
     <string name="text_editor_breakpoint_title">%1$s 第 %2$d 行</string>
     <string name="text_editor_data_breakpoint_add" tools:ignore="TypographyEllipsis">值變更時暫停...</string>
