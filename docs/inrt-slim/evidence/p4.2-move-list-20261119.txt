@@ -1,0 +1,721 @@
+# P4.2 move list for P4.3 (docs/inrt-slim/ROADMAP.md), 2026-11-19, slim-p4-cut: source path -> target source set.
+# Generated from tools/size/inrt-host-ui-cluster.txt on the tree of a6c7d9468; whole files only (no file of the list mixes
+# listed and kept top-level declarations). P4.3 moves them with git mv and keeps the package names.
+# zh-CN: P4.2 给 P4.3 的搬迁清单, 每行 "源路径 -> 目标源集"; 只搬整个文件, 包名不变.
+
+[sources] 493
+app/src/main/java/org/autojs/autojs/app/tool/AbstractJsonSocketTool.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/app/tool/FloatingButtonTool.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/app/tool/JsonSocketClientTool.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/app/tool/JsonSocketServerTool.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/app/tool/MemoryInfoTool.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/app/tool/ScreenColorPickerTool.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/CodegenModelOperations.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/DuplicateCheck.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogConfiguration.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogJson.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogParser.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogRepository.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelDownloader.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/ModelUpdates.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/accessibility/codegen/store/VersionComparison.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/companion/unattended/CompanionUnattended.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedContract.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedReport.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedSelection.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedSteps.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedTasks.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/plugin/autojs4/AutoJs4Comparison.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/plugin/center/wizard/PluginInstallWizardProfileStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/plugin/explorer/ExplorerActionHostFileInfoLoader.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/plugin/explorer/ExplorerActionRegistry.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/archive/AndroidSettingsEffects.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/data/SettingsDataImport.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/deploy/AndroidDeployments.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/deploy/DeploymentItem.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/deploy/DeploymentItems.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/deploy/DeploymentPlanner.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/pref/deploy/PluginDeploymentItems.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/core/record/GlobalActionRecorder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/companion/CompanionPackProvider.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/ScriptShortcutDirectPathPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/ScriptShortcutIntentFactory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/ScriptShortcutLaunchDescriptor.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/Shortcut.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/ShortcutActivity.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/ShortcutBackupRepository.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/external/shortcut/ShortcutManager.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/storage/history/TrashPreviewController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/storage/history/TrashRestoreController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/storage/history/VersionHistoryController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorDerivationDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorHistoryItemAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorHistoryItemViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorInfoDialogManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorItemAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorItemsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorItemViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorLibrariesActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorLibraryAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorLibraryDialogs.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorLibraryExchange.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorLibraryViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorSearchHelpActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorSelectActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorSelectBaseActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ColorSettingRecyclerView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/DerivedColorsSetting.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/GlobalColorSearchAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentConditionDialogs.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentLibrariesActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentLibraryActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentLibraryAdapters.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentLibraryEditorActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentLibraryEditorLauncher.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/IntelligentLibraryOperations.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/PaletteHistoryItemAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/PaletteHistoryItemViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/SeedLibraryWizard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/SegmentedCircleDrawable.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/ThemeColorMaterialDialog.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/UserColorItemAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/UserColorLibraryActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/theme/app/VirtualColorLibraryActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/autojs4/AutoJs4ComparisonActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/common/ScriptOperations.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionApplyAndroidSteps.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionApplyChoices.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionApplyFacts.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionApplyFlowModel.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionApplyScreens.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackApplyActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackApplyModel.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackDiscovery.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackFailure.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackOpenActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackOverview.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackScanner.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackSource.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionPackViews.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/apply/CompanionRestrictedA11y.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/export/CompanionExportSources.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/export/CompanionPackExporter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/export/CompanionPackExportFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/export/CompanionPackExportState.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/export/CompanionPackExportViews.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/companion/export/CompanionPackExportWizard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/devplugin/ClientModeManagerDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/devplugin/ServerModeManagerDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/doc/DocumentationActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/doc/DocumentationFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/doc/DocumentationPageController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/doc/ManualDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/doc/OfflineDocsUnavailablePalette.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/doc/OfflineDocsUnavailableView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/ClassSearchDialogBuilder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/completion/CodeCompletionBar.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/CodeEvaluateDialogBuilder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/CodeEvaluator.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/DebugPanelHeights.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/DebugVariableTree.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointDialogs.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointGutter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointLineTracker.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorDataBreakpoints.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorDebugDialogColors.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorDebugger.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorDebugPanel.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorDebugPanelAdapters.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorDebugPanelController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/debug/EditorLineDiff.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/EditActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorFontDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorFontManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorFontPreferences.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorFontUiPreferences.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorTestHooks.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceFontDescriptor.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceDiagnostics.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceDiagnosticsSnapshot.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogModels.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogParser.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogRepository.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogSignatureVerifier.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontDownloader.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontFileVerifier.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontIo.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/font/FontStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/health/AceFailure.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/health/AceFailureType.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/health/AceHealthState.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/lsp/AceLspServerManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/AutoIndent.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/BracketMatching.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/command/EditorCommandDispatcher.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/EditorDisplayPreferences.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/EditorEdgeDrawerGuard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/EditorPinchToZoomPreferences.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/encoding/EditorEncodingDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/encoding/EditorEncodingStreamDecoder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/AceScriptEditorEngine.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorBreakpoint.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorEngineFactory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorHistory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorListeners.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorSearchOptions.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorSearchResult.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorSearchSyntaxException.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorSelection.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorStateSnapshot.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorTextSnapshotRequest.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/ScriptEditorEngine.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/HVScrollView.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/JavaScriptHighlighter.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/LayoutHelper.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadTarget.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/NativeEditorInteractionPalette.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorBreakpointModelStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorCurrentDocumentCodeActionAuthorizer.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorDefinitionNavigationDispatcher.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorDocumentIdentity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorDraftService.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorFileIoCoordinator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorFileService.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorPendingSaveAsStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorScriptRunPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorTextProvider.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorVersionHistoryService.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/TextViewUndoRedo.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/AceEditorViewportPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/EditorViewportPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/EditorViewportPolicyFactory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/NativeEditorViewportPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/EditorDocumentationPaneController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/EditorMenu.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/EditorSettingsDialogLauncher.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/EditorView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/FindOrReplaceDialogBuilder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/JumpToLineInput.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/AceActionFavoritesDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/AceActionHistoryStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/AceShortcutPanel.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/FunctionsKeyboardHelper.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/FunctionsKeyboardView.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/SymbolsConfigStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/keyboard/SymbolsSettingsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/preview/EditorUiPreviewController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/TextSizeSettingDialogBuilder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/AceEditorThemes.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/ColorThemeGenerator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/EditorChromePalette.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/EditorDialogViewThemeApplier.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/EditorMaterialDialogThemeDelegate.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/Theme.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/Themes.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/theme/TokenMapping.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/toolbar/DebugToolbarFragment.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/toolbar/NormalToolbarFragment.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/toolbar/SearchToolbarFragment.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/edit/toolbar/ToolbarFragment.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/DirectoryAccessOptionState.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerAccessErrorPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerArchiveCoordinator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerBatchRenamePluginUi.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerBuiltInActionHandler.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerCategoryViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerColumnPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerColumnsDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerDirectoryAccessUi.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerDocumentPreviewerPluginUi.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerItemActionPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerItemHighlighter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerItemViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerListLayout.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerM3uPlaylistPlayer.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerMenuLayout.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerMenuTreeEditor.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerNavigationHistory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerNavigationLayout.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerNavigationRowView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerOptionsMenu.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPageViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPathBar.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPathMenu.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuPage.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuPlacement.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuSections.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPathSegment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPdfSearchablePlan.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPdfSearchableUi.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPluginActionController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPluginActionProvider.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerPrimaryAction.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerProjectActions.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerProjectToolbar.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerRecentRecordPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerRefreshRow.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerRenameDialogMenu.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerRowCompaction.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerRowLayout.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerSelectionAction.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerSelectionController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerSelectionToolbarController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerShortcutClickPolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerShortcutPageView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerStorageCatalog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerVideoPlayerPluginUi.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerViewHelper.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerViewStateLifecyclePolicy.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/ExplorerViewStateStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/PrivilegedBackupUi.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/PrivilegedExplorerOperationsController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/explorer/PrivilegedExternalOpenAccess.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/filechooser/ExplorerItemViewHolder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/filechooser/ExplorerPageViewHolder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/filechooser/FileChooseListView.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/filechooser/FileChooserDialogBuilder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/CircularActionMenu.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/CircularActionView.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/CircularMenu.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/CircularMenuFloaty.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/CircularMenuManager.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/CircularMenuWindow.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/codegen/ModelComparisonFormatter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/codegen/ModelComparisonView.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/codegen/ModelDuplicateDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/codegen/ModelTransferDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/codegen/ModelTransferState.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/controller/FloatingControllerManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/controller/FloatingControllerWindow.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/controller/ScriptExecutionController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/gesture/BounceDragGesture.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/floating/gesture/DragGesture.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/keystore/KeyStoreAdaptor.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/keystore/ManageKeyStoreActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/keystore/NewKeyStoreDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/keystore/VerifyKeyStoreDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/log/LogActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/log/LogBottomSheet.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/log/LogPageConsoleSettings.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/log/StackFrameTargetResolver.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/log/TypeScriptConsoleAvailability.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/log/TypeScriptConsoleEvaluator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuAdapter.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuDisposableItem.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuGroup.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuGroupViewHolder.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuItem.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuItemCustomHelper.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuItemViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuShortcutItem.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/DrawerMenuToggleableItem.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/IToggleableItem.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/drawer/RunnableItemHelper.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/FloatingActionMenu.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/MainActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/plugin/PluginFloatingActionMenu.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/plugin/PluginFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/QueryEvent.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/ApkInfoDialogManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/BaseDisplayContentActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/DisplayExifInfoActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/DisplayManifestActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/DisplayMediaInfoActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/EditableFileInfoDialogManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/ExplorerFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/ImageInfoDialogManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/MarkupGrammarLocator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/MediaInfoDialogData.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/MediaInfoDialogManager.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/scripts/MediaInfoGrammarLocator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/task/Task.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/task/TaskGroup.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/task/TaskListRecyclerView.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/task/TaskManagerFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/ViewPagerFragment.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/main/ViewStatesManageable.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/ApkContentOptions.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/BuildActivity.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/BuildConfigStore.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/BuildPrecheck.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/ProjectConfigActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/ProjectConfigFields.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/project/ProjectConfigOptions.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/qrcode/QrCodeScanActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AboutActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AboutAppAndDeveloperPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AceEditorFontPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AceLanguageSupportMatrixPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AceLspDeclarationGroupsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AceLspFileTypesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AceSemanticLanguagesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/AppLanguagePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/CheckForUpdatesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/CheckForUpdatesWithLocalVersionIgnoredPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ClearExplorerPlaybackHistoryPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ClearExplorerRecentHistoryPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ClearPluginCenterCachePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ClearUpdatesCheckedStatesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/CodeEditorSettingsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/CodeEditorSettingsDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/CodeEditorSettingsFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/CodeEditorSettingsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/codegen/CodegenCatalogFactory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/codegen/CodeGenModelsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/codegen/CodegenModelServices.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/codegen/CodeGenModelsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/codegen/CodegenModelStoreFactory.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/codegen/CodeGenModelsViewModel.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/DeveloperOptionsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/DeveloperOptionsFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/DeveloperOptionsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/DexCompilerPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/DisplayReleaseHistoryActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorCodeHighlightThresholdPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorEnginePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorLargeFileModeThresholdPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorPinchToZoomPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorSettingActionRegistry.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorSettingsPreferencePalette.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorShortcutInputPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorTextSizePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorThemePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorThresholdDialogBuilder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/EditorThresholdSettings.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ExplorerColumnsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ExplorerMenuCustomizationActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ExplorerMenuCustomizationFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ExplorerMenuCustomizationPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/FileExtensionsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/FragmentHostMaterialDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/GitHubTokenPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/HiddenFilesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/KeepScreenOnWhenInForegroundPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/LauncherIconPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/LauncherShortcutsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ManageIgnoredUpdatesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/memory/MemoryDiagnosticsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/memory/MemoryDiagnosticsFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/memory/MemoryDiagnosticsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/memory/MemoryDiagnosticsText.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/MozillaPublicLicense20.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/NightModePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/NodeDoctorReportGenerator.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/NodeDoctorReportPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/PluginCenterColumnsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/PreferencesActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/PreferencesFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/R8CompilerPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ReleaseHistoryAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ReleaseHistoryPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ResetSetupWizardWelcomePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/RestartStrategyPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/RetentionLimitDialogBuilder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/RetentionLimitPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/RetentionLimitSettings.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/RootModePreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ScheduledRestartSettingsDialogBuilder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ScreenCaptureRequestDelayDialogBuilder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ScreenCaptureRequestDelayPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ScriptModuleDebugPrintModulesPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/ThemeColorPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/TimedTaskBackendPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/DeploymentConfirmStep.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/DeploymentProgressDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsCategoryChoices.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsCategoryPickerStep.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsCategorySelection.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsExporter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsExportWizard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsImporter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsImportWizard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsOperations.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsOperationSteps.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsPasswords.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsPluginChoices.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsResetWizard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferMessages.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferOutcome.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsUndoWizard.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsWizardState.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsWizardStep.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/TrashAndVersionHistorySettingsActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/TrashAndVersionHistorySettingsFragment.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/TrashAndVersionHistorySettingsPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/settings/WorkingDirectoryPreference.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/shortcut/AppsIconSelectActivity.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/shortcut/ShortcutBackupActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/shortcut/ShortcutBackupReconciler.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/shortcut/ShortcutCreateActivity.java -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/BaseSearchSortListActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/BatchRenameHistoryActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/BatchRenameHistoryAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/CommonSortMode.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/DiffActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/DiffLineAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/RevisionAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/RevisionListActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/RevisionViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/StorageUsageSummaryFormatter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/TrashActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/TrashAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/TrashViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/VersionHistoryActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/VersionHistoryFileAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/storage/VersionHistoryFileViewHolder.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/timing/TimedTaskSettingActivity.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardAdapter.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardDialog.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardEntry.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardItem.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardRunner.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardStates.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/SetupWizards.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/WizardProfileController.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/ui/wizard/WizardProfileStore.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/util/LauncherIconComponents.kt -> app/src/app/java
+app/src/main/java/org/autojs/autojs/util/ShortcutUtils.kt -> app/src/app/java
+app/src/debug/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuProbeActivity.kt -> app/src/appDebug/java
+app/src/debug/java/org/autojs/autojs/ui/floating/codegen/CodeGenSmokeActivity.kt -> app/src/appDebug/java
+app/src/debug/java/org/autojs/autojs/ui/settings/codegen/CodegenCatalogBuildConfiguration.kt -> app/src/appDebug/java
+app/src/release/java/org/autojs/autojs/ui/settings/codegen/CodegenCatalogBuildConfiguration.kt -> app/src/appRelease/java
+
+[manifest]
+app/src/debug/AndroidManifest.xml (the components of ExplorerPathMenuProbeActivity and CodeGenSmokeActivity) -> app/src/appDebug/AndroidManifest.xml
+
+[tests] 217 (shared test sources that name declarations of the files above; after # the declarations they name, "..." when more)
+app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue594RequiredPermissionsDeviceTest.kt -> app/src/androidTestApp/java  # ui.project.BuildActivity
+app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/Issue598ProjectConfigPageDeviceTest.kt -> app/src/androidTestApp/java  # ui.project.ProjectConfigActivity
+app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/RemoteEmbeddedNodePackagingGateDeviceTest.kt -> app/src/androidTestApp/java  # ui.project.BuildActivity
+app/src/androidTest/java/org/autojs/autojs/compat/ParcelCompatibilityDeviceTest.kt -> app/src/androidTestApp/java  # external.shortcut.ScriptShortcutIntentFactory
+app/src/androidTest/java/org/autojs/autojs/core/accessibility/codegen/store/ModelFontDownloadDeviceTest.kt -> app/src/androidTestApp/java  # core.accessibility.codegen.store.CurrentModelSelection, core.accessibility.codegen.store.ModelCatalogJson, core.accessibility.codegen.store.ModelCatalogRepository, core.accessibility.codegen.store.ModelDownloader ...
+app/src/androidTest/java/org/autojs/autojs/core/console/ConsoleTimeSettingsDeviceTest.kt -> app/src/androidTestApp/java  # ui.log.LogPageConsoleSettings
+app/src/androidTest/java/org/autojs/autojs/core/console/ConsoleViewMemoryDiagnosticsLinkDeviceTest.kt -> app/src/androidTestApp/java  # ui.settings.memory.MemoryDiagnosticsActivity
+app/src/androidTest/java/org/autojs/autojs/core/media/ScriptMusicDeviceTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/batchrename/BatchRenameExplorerFlowTest.kt -> app/src/androidTestApp/java  # core.plugin.explorer.ExplorerActionRegistry, ui.explorer.ExplorerRenameDialogMenu, ui.explorer.ExplorerRenameDialogMenuEntry
+app/src/androidTest/java/org/autojs/autojs/core/plugin/batchrename/BatchRenameNewerHostPluginDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.explorer.ExplorerActionRegistry, ui.explorer.ExplorerBatchRenamePluginUi, ui.explorer.ExplorerRenameDialogMenu, ui.explorer.ExplorerRenameDialogMenuEntry ...
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginCenterColumnsDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.center.wizard.PluginInstallWizardAdapter
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginCenterRowPolishDeviceTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginHostVersionPromptDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.center.wizard.PluginInstallWizardAdapter, ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginInfoDialogIconDeviceTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginLauncherIconDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.center.wizard.PluginInstallWizardProfileStore
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginLocalNetworkPermissionDeviceTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginSettingsBridgeDeviceTest.kt -> app/src/androidTestApp/java  # ui.settings.DisplayReleaseHistoryActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginWizardDetailsDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.center.wizard.PluginInstallWizardAdapter, ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginWizardPdfDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.center.wizard.PluginInstallWizardAdapter
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PluginWizardSelectionDeviceTest.kt -> app/src/androidTestApp/java  # core.plugin.center.wizard.PluginInstallWizardAdapter, core.plugin.center.wizard.PluginInstallWizardProfileStore, ui.main.MainActivity, ui.wizard.WizardProfileController
+app/src/androidTest/java/org/autojs/autojs/core/plugin/center/PopupOverlayDisabledItemsDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.log.LogActivity, ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/compose/ComposeUiControlsTest.kt -> app/src/androidTestApp/java  # ui.settings.AboutActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/compose/ComposeUiLoaderTest.kt -> app/src/androidTestApp/java  # ui.settings.AboutActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/editor/AceEditorPluginHostDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorMenu, ui.edit.EditorView, ui.edit.editor.engine.AceScriptEditorEngine ...
+app/src/androidTest/java/org/autojs/autojs/core/plugin/editor/AceEditorPluginHotPlugDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView
+app/src/androidTest/java/org/autojs/autojs/core/plugin/epub/EpubReaderRoundTripTest.kt -> app/src/androidTestApp/java  # ui.settings.AboutActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/explorer/ExplorerArchiveProbeIntegrationInstrumentationTest.kt -> app/src/androidTestApp/java  # core.plugin.explorer.ExplorerActionRegistry
+app/src/androidTest/java/org/autojs/autojs/core/plugin/installer/InstallerHostEntryDeviceTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerView, ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/jvm/JvmSourceR1EndToEndInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/typescript/TypeScriptCompilerPluginClientDeviceTest.kt -> app/src/androidTestApp/java  # external.shortcut.ScriptShortcutIntentFactory, ui.log.StackFrameTargetResolver, ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/core/plugin/xlsx/TallySheetExplorerFlowTest.kt -> app/src/androidTestApp/java  # core.plugin.explorer.ExplorerActionRegistry
+app/src/androidTest/java/org/autojs/autojs/core/ui/preview/UiPreviewServiceTest.kt -> app/src/androidTestApp/java  # ui.settings.AboutActivity
+app/src/androidTest/java/org/autojs/autojs/engine/CaptureWorkerBridgeDeviceTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeAppDialogExpansionInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeAudioRecordingManualInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeConsoleInputInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeHostEventsInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeKeyObservationInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeMediaBridgeInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeMediaProjectInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity, ui.main.task.Task
+app/src/androidTest/java/org/autojs/autojs/engine/NodeScreenCaptureInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeScreenCaptureRealDeviceSmokeInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/engine/NodeScreenRecognitionInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/engine/PythonU1R2AcceptanceInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/external/shortcut/ShortcutBackupDeviceTest.kt -> app/src/androidTestApp/java  # external.shortcut.ScriptShortcutIntentFactory, external.shortcut.ShortcutActivity, external.shortcut.ShortcutBackupRepository, external.shortcut.ShortcutManager ...
+app/src/androidTest/java/org/autojs/autojs/external/shortcut/ShortcutDefaultIconsDeviceTest.kt -> app/src/androidTestApp/java  # external.shortcut.ShortcutBackupRepository, external.shortcut.ShortcutManager, ui.shortcut.ShortcutBackupActivity
+app/src/androidTest/java/org/autojs/autojs/external/shortcut/ShortcutLegacyBackupDeviceTest.kt -> app/src/androidTestApp/java  # external.shortcut.ScriptShortcutIntentFactory, external.shortcut.ShortcutActivity, external.shortcut.ShortcutBackupRepository, external.shortcut.ShortcutManager ...
+app/src/androidTest/java/org/autojs/autojs/permission/LocalNetworkPermissionDeviceTest.kt -> app/src/androidTestApp/java  # ui.settings.PreferencesActivity
+app/src/androidTest/java/org/autojs/autojs/pio/PathDisplayInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.main.task.Task
+app/src/androidTest/java/org/autojs/autojs/runtime/api/modules/debugging/DebuggingModuleDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.debug.EditorDebugger
+app/src/androidTest/java/org/autojs/autojs/runtime/api/modules/epub/EpubReaderScriptSmokeDeviceTest.kt -> app/src/androidTestApp/java  # ui.settings.AboutActivity
+app/src/androidTest/java/org/autojs/autojs/runtime/api/modules/terminal/TerminalReleaseMatrixDeviceTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/storage/database/RoomDowngradePagesDeviceTest.kt -> app/src/androidTestApp/java  # theme.app.ColorLibrariesActivity, theme.app.ColorSelectActivity, ui.keystore.ManageKeyStoreActivity, ui.main.MainActivity ...
+app/src/androidTest/java/org/autojs/autojs/theme/DialogActionContrastDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.theme.EditorMaterialDialogThemeDelegate
+app/src/androidTest/java/org/autojs/autojs/ui/companion/apply/CompanionPackDeviceTest.kt -> app/src/androidTestApp/java  # ui.companion.apply.CompanionApplyFlowModel, ui.companion.apply.CompanionPackApplyActivity, ui.companion.apply.CompanionPackApplyModel, ui.companion.export.CompanionExportFacts ...
+app/src/androidTest/java/org/autojs/autojs/ui/companion/export/CompanionPackExportWizardDeviceTest.kt -> app/src/androidTestApp/java  # ui.companion.export.CompanionExportFacts, ui.companion.export.CompanionExportSources, ui.companion.export.CompanionExportText, ui.companion.export.CompanionPackExportFragment ...
+app/src/androidTest/java/org/autojs/autojs/ui/dialog/InfoDialogInstrumentationTest.kt -> app/src/androidTestApp/java  # theme.app.ColorInfoDialogManager, ui.main.MainActivity, ui.main.scripts.ApkInfoDialogManager, ui.main.scripts.EditableFileInfoDialogManager ...
+app/src/androidTest/java/org/autojs/autojs/ui/edit/completion/CodeCompletionBarFlowLayoutInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.edit.completion.CodeCompletionBar
+app/src/androidTest/java/org/autojs/autojs/ui/edit/debug/EditorDebugPanelDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.edit.debug.DebugBreakpointsAdapter, ui.edit.debug.DebugPanelHeights ...
+app/src/androidTest/java/org/autojs/autojs/ui/edit/debug/EditorDebugUiDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.edit.debug.EditorBreakpointStore, ui.edit.debug.EditorDebugger ...
+app/src/androidTest/java/org/autojs/autojs/ui/edit/debug/EditorDebuggerDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.debug.EditorDebugger
+app/src/androidTest/java/org/autojs/autojs/ui/edit/debug/EditorE4FixesDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.edit.debug.DebugBreakpointsAdapter, ui.edit.debug.DebugPanelLevel ...
+app/src/androidTest/java/org/autojs/autojs/ui/edit/editor/EditorFileServiceDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.editor.service.EditorFileService, ui.edit.editor.service.EditorVersionHistoryService
+app/src/androidTest/java/org/autojs/autojs/ui/edit/editor/EditorRecreationDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView
+app/src/androidTest/java/org/autojs/autojs/ui/edit/editor/EditorUiPreviewDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView
+app/src/androidTest/java/org/autojs/autojs/ui/edit/editor/NativeEditorRegressionSmokeTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.edit.editor.loading.EditorTextLoadPolicy
+app/src/androidTest/java/org/autojs/autojs/ui/edit/editor/PrivilegedEditorSaveDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.filechooser.FileChooseListView
+app/src/androidTest/java/org/autojs/autojs/ui/edit/editor/engine/EditorGutterLongPressDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.edit.debug.EditorBreakpointDialogs, ui.edit.debug.EditorBreakpointStore
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ApkInspectorIntegrationTest.kt -> app/src/androidTestApp/java  # core.plugin.explorer.ExplorerActionRegistry
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ExplorerAccessibilityInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerSelectionAction, ui.explorer.ExplorerSelectionActionLevel, ui.explorer.ExplorerSelectionToolbarController, ui.explorer.ExplorerSelectionToolbarState ...
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ExplorerM3uPlaylistInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerItemActionPolicy, ui.explorer.ExplorerItemActionState, ui.explorer.ExplorerPluginActionController, ui.explorer.ExplorerPluginActionProvider ...
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerPathMenuProbeActivity, ui.explorer.ExplorerView
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ExplorerPdfPreviewerInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerPluginActionController, ui.explorer.ExplorerPluginActionProvider
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ExplorerProjectToolbarInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerProjectToolbar
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/ExplorerRenameDialogMenuInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.common.ScriptOperations, ui.explorer.ExplorerRenameDialogMenu, ui.main.MainActivity, ui.storage.BatchRenameHistoryActivity
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/PrivilegedBackupUiDeviceTest.kt -> app/src/androidTestApp/java  # ui.edit.EditActivity, ui.edit.EditorView, ui.explorer.ExplorerPathMenuProbeActivity, ui.explorer.ExplorerView ...
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/PrivilegedExplorerOperationsUiTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerAdapter, ui.explorer.ExplorerPathMenuProbeActivity, ui.explorer.ExplorerView
+app/src/androidTest/java/org/autojs/autojs/ui/explorer/PrivilegedExternalOpenUiDeviceTest.kt -> app/src/androidTestApp/java  # ui.explorer.ExplorerPathMenuProbeActivity, ui.explorer.ExplorerView, ui.explorer.PrivilegedExplorerOperationsController, ui.explorer.PrivilegedExternalOpenAccess
+app/src/androidTest/java/org/autojs/autojs/ui/floating/CircularMenuMoreDialogInstrumentationTest.java -> app/src/androidTestApp/java  # ui.floating.CircularMenu, ui.floating.CircularMenuManager
+app/src/androidTest/java/org/autojs/autojs/ui/floating/codegen/CodeGenExecutionDeviceTest.kt -> app/src/androidTestApp/java  # ui.floating.codegen.CodeGenSmokeActivity
+app/src/androidTest/java/org/autojs/autojs/ui/floating/codegen/CodeGenPreviewDeviceTest.kt -> app/src/androidTestApp/java  # ui.floating.codegen.CodeGenSmokeActivity
+app/src/androidTest/java/org/autojs/autojs/ui/floating/codegen/ModelDialogsDeviceTest.kt -> app/src/androidTestApp/java  # core.accessibility.codegen.store.ModelCatalogCompatibility, core.accessibility.codegen.store.ModelSource, core.accessibility.codegen.store.ModelVersionInfo, core.accessibility.codegen.store.ModelVersionStatus ...
+app/src/androidTest/java/org/autojs/autojs/ui/log/LogActivityStateRestoreDeviceTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity
+app/src/androidTest/java/org/autojs/autojs/ui/log/TypeScriptConsoleEvaluatorDeviceTest.kt -> app/src/androidTestApp/java  # ui.log.TypeScriptConsoleEvaluator
+app/src/androidTest/java/org/autojs/autojs/ui/main/ResumedMainActivity.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/ui/main/drawer/DrawerLifecycleInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity, ui.main.drawer.DrawerFragment
+app/src/androidTest/java/org/autojs/autojs/ui/main/drawer/DrawerSmallScreenInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity
+app/src/androidTest/java/org/autojs/autojs/ui/main/plugin/PluginFloatingActionMenuIconDeviceTest.kt -> app/src/androidTestApp/java  # ui.main.plugin.PluginFloatingActionMenu
+app/src/androidTest/java/org/autojs/autojs/ui/main/scripts/MediaInfoDialogInstrumentationTest.kt -> app/src/androidTestApp/java  # ui.log.LogActivity, ui.main.MainActivity, ui.main.scripts.DisplayMediaInfoActivity, ui.main.scripts.MediaInfoDialogManager
+app/src/androidTest/java/org/autojs/autojs/ui/project/SharedStorageBuildConfigDeviceTest.kt -> app/src/androidTestApp/java  # ui.project.BuildConfigStore
+app/src/androidTest/java/org/autojs/autojs/ui/settings/AceEditorLanguageSettingsDeviceTest.kt -> app/src/androidTestApp/java  # ui.settings.AceLanguageSupportMatrixPreference, ui.settings.AceLspFileTypesPreference, ui.settings.AceSemanticLanguagesPreference, ui.settings.CodeEditorSettingsActivity ...
+app/src/androidTest/java/org/autojs/autojs/ui/settings/PluginReleaseHistoryDeviceTest.kt -> app/src/androidTestApp/java  # ui.main.MainActivity, ui.settings.DisplayReleaseHistoryActivity, ui.settings.ReleaseHistoryAdapter
+app/src/androidTest/java/org/autojs/autojs/ui/settings/codegen/CodeGenModelsDeviceTest.kt -> app/src/androidTestApp/java  # core.accessibility.codegen.store.InstalledModel, core.accessibility.codegen.store.ModelCatalogConfiguration, core.accessibility.codegen.store.ModelDownloadSubscription, core.accessibility.codegen.store.ModelSource ...
+app/src/androidTest/java/org/autojs/autojs/ui/storage/BatchRenameHistoryActivityTest.kt -> app/src/androidTestApp/java  # ui.storage.BatchRenameHistoryActivity
+app/src/test/java/org/autojs/autojs/app/tool/JsonSocketServerToolRetentionTest.kt -> app/src/testApp/java  # app.tool.JsonSocketServerTool
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/CodegenModelOperationsTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CodegenModelOperations, core.accessibility.codegen.store.DuplicateCheck, core.accessibility.codegen.store.ModelImportException, core.accessibility.codegen.store.ModelInstallException ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/DuplicateCheckTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.DuplicateCheck, core.accessibility.codegen.store.IncomingModel
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogConfigurationTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogConfiguration, core.accessibility.codegen.store.ModelCatalogJson, core.accessibility.codegen.store.ModelCatalogParseException, core.accessibility.codegen.store.ModelCatalogParser ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogInteropTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogParseException, core.accessibility.codegen.store.ModelCatalogParser, core.accessibility.codegen.store.ModelCatalogRepository, ui.edit.editor.ace.font.EcdsaP256CatalogSignatureVerifier ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogParserTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogCompatibility, core.accessibility.codegen.store.ModelCatalogJson, core.accessibility.codegen.store.ModelCatalogParseException, core.accessibility.codegen.store.ModelCatalogParser
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogRepositoryTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogException, core.accessibility.codegen.store.ModelCatalogNetworkException, core.accessibility.codegen.store.ModelCatalogParseException, core.accessibility.codegen.store.ModelCatalogParser ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelCatalogTestFixtures.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogJson, core.accessibility.codegen.store.ModelCatalogParser, ui.edit.editor.ace.font.FontCatalogSignatureVerifier
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelComparisonTestFixtures.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CatalogModel, core.accessibility.codegen.store.CatalogModelArtifact, core.accessibility.codegen.store.CatalogModelVersion, core.accessibility.codegen.store.InstalledModel ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelDownloaderTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CurrentModelSelection, core.accessibility.codegen.store.ModelCatalogRepository, core.accessibility.codegen.store.ModelDownloadAuthorizationException, core.accessibility.codegen.store.ModelDownloadEvent ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelManagementTestFixtures.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CurrentModelSelection, core.accessibility.codegen.store.InstalledModel, core.accessibility.codegen.store.ModelCatalogJson, core.accessibility.codegen.store.ModelCatalogRepository ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelStoreRegistryJsonTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CurrentModelSelection, core.accessibility.codegen.store.InstalledModel, core.accessibility.codegen.store.ModelCatalogJson, core.accessibility.codegen.store.ModelSource ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelStoreTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CurrentModelSelection, core.accessibility.codegen.store.InstalledModel, core.accessibility.codegen.store.ModelCatalog, core.accessibility.codegen.store.ModelCatalogJson ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelUpdateCompletionTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelUpdates
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/ModelUpdatesTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CatalogModelVersion, core.accessibility.codegen.store.ModelCatalog, core.accessibility.codegen.store.ModelCatalogCompatibility, core.accessibility.codegen.store.ModelSource ...
+app/src/test/java/org/autojs/autojs/core/accessibility/codegen/store/VersionComparisonTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogCompatibility, core.accessibility.codegen.store.ModelSource, core.accessibility.codegen.store.ModelVersionInfo, core.accessibility.codegen.store.ModelVersionStatus ...
+app/src/test/java/org/autojs/autojs/core/companion/CompanionPermissionCollectorTest.kt -> app/src/testApp/java  # ui.wizard.permission.PermissionWizardEntry
+app/src/test/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedContractTest.kt -> app/src/testApp/java  # core.companion.unattended.CompanionUnattendedContract
+app/src/test/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedReportTest.kt -> app/src/testApp/java  # core.companion.unattended.CompanionUnattendedContract, core.companion.unattended.CompanionUnattendedReport, core.pref.deploy.DeploymentException, core.pref.deploy.DeploymentResult ...
+app/src/test/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedSelectionTest.kt -> app/src/testApp/java  # core.companion.unattended.CompanionUnattendedSelection, ui.settings.transfer.SettingsPluginChoice
+app/src/test/java/org/autojs/autojs/core/companion/unattended/CompanionUnattendedTasksTest.kt -> app/src/testApp/java  # core.companion.unattended.CompanionUnattendedContract, core.companion.unattended.CompanionUnattendedTasks
+app/src/test/java/org/autojs/autojs/core/plugin/explorer/ExplorerHostEngineActionPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerMenuLayout
+app/src/test/java/org/autojs/autojs/core/pref/SettingsRegistryGuardTest.kt -> app/src/testApp/java  # core.pref.deploy.DeploymentItems
+app/src/test/java/org/autojs/autojs/core/pref/archive/SettingsResetPlannerTest.kt -> app/src/testApp/java  # ui.settings.transfer.SettingsCategoryChoice, ui.settings.transfer.SettingsCategoryChoices
+app/src/test/java/org/autojs/autojs/core/pref/deploy/DeploymentPlannerTest.kt -> app/src/testApp/java  # core.pref.deploy.CreateWorkingDirectoryItem, core.pref.deploy.DeploymentException, core.pref.deploy.DeploymentItem, core.pref.deploy.DeploymentItems ...
+app/src/test/java/org/autojs/autojs/core/pref/deploy/PluginDeploymentPlannerTest.kt -> app/src/testApp/java  # core.pref.deploy.DeploymentException, core.pref.deploy.DeploymentItem, core.pref.deploy.DeploymentItems, core.pref.deploy.DeploymentPlanner ...
+app/src/test/java/org/autojs/autojs/core/pref/keys/DialogStateKeysTest.kt -> app/src/testApp/java  # ui.main.drawer.DrawerMenuToggleableItem, ui.settings.AboutActivity
+app/src/test/java/org/autojs/autojs/core/pref/keys/EditorKeyboardKeysTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.AceEditorFontSortMode, ui.edit.editor.ace.AceEditorFontUiPreferences, ui.edit.editor.ace.font.FontFeature, ui.edit.keyboard.AceActionHistoryStore ...
+app/src/test/java/org/autojs/autojs/core/pref/keys/EditorKeysTest.kt -> app/src/testApp/java  # ui.edit.editor.EditorDisplayPreferences
+app/src/test/java/org/autojs/autojs/core/pref/keys/HistoryKeysTest.kt -> app/src/testApp/java  # ui.settings.RetentionLimitSettings
+app/src/test/java/org/autojs/autojs/core/pref/keys/LiteralKeysQ15Test.kt -> app/src/testApp/java  # core.accessibility.codegen.store.ModelCatalogConfiguration
+app/src/test/java/org/autojs/autojs/core/pref/keys/MiscStateKeysTest.kt -> app/src/testApp/java  # theme.app.ColorSettingRecyclerView, ui.edit.debug.CodeEvaluateDialogBuilder, ui.explorer.ExplorerStoredPageState, ui.explorer.ExplorerViewStateStore ...
+app/src/test/java/org/autojs/autojs/core/pref/keys/ProfileStoresTest.kt -> app/src/testApp/java  # core.plugin.center.wizard.PluginInstallWizardProfileStore, ui.project.BuildConfigStore, ui.wizard.WizardProfileStore
+app/src/test/java/org/autojs/autojs/core/pref/plugin/PluginSettingsImportsTest.kt -> app/src/testApp/java  # core.pref.deploy.DeploymentPlanner, core.pref.deploy.PluginStates
+app/src/test/java/org/autojs/autojs/external/shortcut/ScriptShortcutDirectPathPolicyTest.kt -> app/src/testApp/java  # external.shortcut.ScriptShortcutDirectPathError, external.shortcut.ScriptShortcutDirectPathException, external.shortcut.ScriptShortcutDirectPathPolicy
+app/src/test/java/org/autojs/autojs/external/shortcut/ScriptShortcutLaunchDescriptorTest.kt -> app/src/testApp/java  # external.shortcut.ScriptShortcutLaunchDescriptor
+app/src/test/java/org/autojs/autojs/inrt/ManifestFlavorGuardTest.kt -> app/src/testApp/java  # ui.main.MainActivity
+app/src/test/java/org/autojs/autojs/script/LuaScriptSourceRoutingTest.kt -> app/src/testApp/java  # ui.main.task.Task
+app/src/test/java/org/autojs/autojs/ui/companion/apply/CompanionPackOverviewTest.kt -> app/src/testApp/java  # ui.companion.apply.CompanionPackFailure, ui.companion.apply.CompanionPackOverview
+app/src/test/java/org/autojs/autojs/ui/companion/apply/CompanionPackScannerTest.kt -> app/src/testApp/java  # ui.companion.apply.CompanionPackDiscovery, ui.companion.apply.CompanionPackScanner
+app/src/test/java/org/autojs/autojs/ui/companion/apply/CompanionRestrictedA11yTest.kt -> app/src/testApp/java  # ui.companion.apply.CompanionRestrictedA11y
+app/src/test/java/org/autojs/autojs/ui/companion/export/CompanionPackExportStateTest.kt -> app/src/testApp/java  # ui.companion.export.CompanionPackExportState, ui.settings.transfer.SettingsWizardState
+app/src/test/java/org/autojs/autojs/ui/companion/export/CompanionPackExporterTest.kt -> app/src/testApp/java  # ui.companion.export.CompanionExportFacts, ui.companion.export.CompanionExportSources, ui.companion.export.CompanionPackExportState, ui.companion.export.CompanionPackExporter ...
+app/src/test/java/org/autojs/autojs/ui/doc/OfflineDocsUnavailablePaletteTest.kt -> app/src/testApp/java  # ui.doc.OfflineDocsUnavailablePalette
+app/src/test/java/org/autojs/autojs/ui/edit/debug/DebugPanelHeightsTest.kt -> app/src/testApp/java  # ui.edit.debug.DebugPanelHeights, ui.edit.debug.DebugPanelLevel
+app/src/test/java/org/autojs/autojs/ui/edit/debug/DebugVariableTreeTest.kt -> app/src/testApp/java  # ui.edit.debug.DebugTreeLoad, ui.edit.debug.DebugTreeNode, ui.edit.debug.DebugVariablePaging, ui.edit.debug.DebugVariableTree
+app/src/test/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointGutterTest.kt -> app/src/testApp/java  # ui.edit.debug.EditorBreakpointGutter, ui.edit.debug.EditorBreakpointSpec, ui.edit.debug.EditorBreakpointStore
+app/src/test/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointLineTrackerTest.kt -> app/src/testApp/java  # ui.edit.debug.EditorBreakpointLineTracker, ui.edit.debug.EditorBreakpointSpec, ui.edit.debug.EditorBreakpointStore, ui.edit.debug.EditorLineDiff ...
+app/src/test/java/org/autojs/autojs/ui/edit/debug/EditorBreakpointStoreTest.kt -> app/src/testApp/java  # ui.edit.debug.EditorBreakpointSpec, ui.edit.debug.EditorBreakpointStore
+app/src/test/java/org/autojs/autojs/ui/edit/debug/EditorDataBreakpointsTest.kt -> app/src/testApp/java  # ui.edit.debug.EditorDataBreakpointSpec, ui.edit.debug.EditorDataBreakpointTexts, ui.edit.debug.EditorDataBreakpoints
+app/src/test/java/org/autojs/autojs/ui/edit/debug/EditorDebuggerShownTextTest.kt -> app/src/testApp/java  # ui.edit.debug.EditorDebugger
+app/src/test/java/org/autojs/autojs/ui/edit/editor/EditorEdgeDrawerGuardTest.kt -> app/src/testApp/java  # ui.edit.editor.EditorEdgeDrawerGuard
+app/src/test/java/org/autojs/autojs/ui/edit/editor/NativeEditorInteractionPaletteTest.kt -> app/src/testApp/java  # ui.edit.editor.NativeEditorInteractionPalette
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorFontUiPreferencesTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.AceEditorFontOption, ui.edit.editor.ace.AceEditorFontPreviewFilter, ui.edit.editor.ace.AceEditorFontSortMode, ui.edit.editor.ace.AceEditorFontType ...
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorRemoteFontGroupResolverTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.RemoteFont
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogParserTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.AceFontIds, ui.edit.editor.ace.font.FontCatalogCompatibilityException, ui.edit.editor.ace.font.FontCatalogParseException, ui.edit.editor.ace.font.FontCatalogParser ...
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogRepositoryTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.FontCatalog, ui.edit.editor.ace.font.FontCatalogFetcher, ui.edit.editor.ace.font.FontCatalogRepository, ui.edit.editor.ace.font.FontCatalogRollbackException ...
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontCatalogSignatureVerifierTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.EcdsaP256CatalogSignatureVerifier, ui.edit.editor.ace.font.FontCatalogSignatureException
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontDownloaderKitTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.FontDownloadEvent, ui.edit.editor.ace.font.FontDownloader, ui.edit.editor.ace.font.FontFileValidationException, ui.edit.editor.ace.font.FontMirrorsExhaustedException ...
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontDownloaderTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.FontDownloadCommitValidator, ui.edit.editor.ace.font.FontDownloadConnection, ui.edit.editor.ace.font.FontDownloadEvent, ui.edit.editor.ace.font.FontDownloadSource ...
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontIoTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.FontIo
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontStoreMetadataJsonTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.FontFileVerifier, ui.edit.editor.ace.font.FontStore, ui.edit.editor.ace.font.InstalledFont
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/font/FontTestFixtures.kt -> app/src/testApp/java  # ui.edit.editor.ace.font.FontArtifact, ui.edit.editor.ace.font.FontFileVerifier, ui.edit.editor.ace.font.FontLicense, ui.edit.editor.ace.font.FontSource ...
+app/src/test/java/org/autojs/autojs/ui/edit/editor/ace/lsp/AceLspServerManagerTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.lsp.AceLspServerManager
+app/src/test/java/org/autojs/autojs/ui/edit/editor/encoding/EditorEncodingStreamDecoderTest.kt -> app/src/testApp/java  # ui.edit.editor.encoding.EditorEncodingStreamDecoder
+app/src/test/java/org/autojs/autojs/ui/edit/editor/engine/AceEditorPluginMappingsTest.kt -> app/src/testApp/java  # ui.edit.editor.ace.health.AceFailureType, ui.edit.editor.ace.health.AceHealthState, ui.edit.editor.engine.AceEditorPluginMappings, ui.edit.editor.engine.EditorSearchOptions
+app/src/test/java/org/autojs/autojs/ui/edit/editor/engine/AceGutterLongPressWiringTest.kt -> app/src/testApp/java  # ui.edit.editor.engine.AceEditorPluginMappings, ui.edit.editor.engine.AceScriptEditorEngine, ui.edit.editor.engine.EditorGutterLongPressListener
+app/src/test/java/org/autojs/autojs/ui/edit/editor/engine/EditorTextSnapshotRequestTest.kt -> app/src/testApp/java  # ui.edit.editor.engine.EditorTextSnapshotRequest
+app/src/test/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadPolicyTest.kt -> app/src/testApp/java  # ui.edit.editor.loading.EditorTextLoadPolicy
+app/src/test/java/org/autojs/autojs/ui/edit/editor/service/EditorCurrentDocumentCodeActionAuthorizerTest.kt -> app/src/testApp/java  # ui.edit.editor.service.EditorCurrentDocumentCodeActionAuthorizer
+app/src/test/java/org/autojs/autojs/ui/edit/editor/service/EditorDefinitionNavigationDispatcherTest.kt -> app/src/testApp/java  # ui.edit.editor.service.EditorDefinitionNavigationDispatcher
+app/src/test/java/org/autojs/autojs/ui/edit/editor/service/EditorScriptRunPolicyTest.kt -> app/src/testApp/java  # ui.edit.editor.service.EditorScriptRunPolicy
+app/src/test/java/org/autojs/autojs/ui/edit/theme/ColorThemeGeneratorTest.kt -> app/src/testApp/java  # ui.edit.theme.ColorThemeGenerator
+app/src/test/java/org/autojs/autojs/ui/edit/theme/EditorChromePaletteTest.kt -> app/src/testApp/java  # ui.edit.theme.EditorChromePalette
+app/src/test/java/org/autojs/autojs/ui/explorer/DirectoryAccessOptionStateTest.kt -> app/src/testApp/java  # ui.explorer.DirectoryAccessOptionState
+app/src/test/java/org/autojs/autojs/ui/explorer/DocumentPreviewerFileTypeTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerDocumentPreviewerAvailability, ui.explorer.ExplorerDocumentPreviewerAvailabilityPolicy, ui.explorer.ExplorerDocumentPreviewerPluginUi, ui.explorer.ExplorerPrimaryAction ...
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerAccessErrorPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerAccessErrorPolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerBatchRenameAvailabilityPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerBatchRenameAvailability, ui.explorer.ExplorerBatchRenameAvailabilityPolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerColumnPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerColumnPolicy, ui.explorer.ExplorerListRow
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerDocumentPreviewerAvailabilityPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerDocumentPreviewerAvailability, ui.explorer.ExplorerDocumentPreviewerAvailabilityPolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerItemActionPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerItemActionPolicy, ui.explorer.ExplorerPrimaryAction
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerItemHighlighterTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerItemHighlighter
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerListLayoutTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerListLayout, ui.explorer.ExplorerListRow
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerMenuLayoutTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerMenuLayout
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerMenuTreeEditorTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerMenuTreeEditor
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerNavigationHistoryTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerNavigationHistory
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerNavigationLayoutTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerNavigationLayout
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuPageTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerPathMenuPage
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuPlacementTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerPathMenuPlacement
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerPathMenuSectionsTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerColumnPolicy, ui.explorer.ExplorerNavigationLayout, ui.explorer.ExplorerPathMenuSections
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerPathSegmentBuilderTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerPathSegment, ui.explorer.ExplorerPathSegmentBuilder
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerPdfSearchablePlanTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerPdfSearchablePlan
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerPrimaryActionResolverTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerPrimaryAction, ui.explorer.ExplorerPrimaryActionResolver
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerRecentRecordPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerRecentRecordPolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerRefreshRowTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerRefreshRow
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerRenameDialogMenuTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerRenameDialogMenu, ui.explorer.ExplorerRenameDialogMenuEntry
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerRowCompactionTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerRowCompaction
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerSelectionActionLayoutTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerSelectionAction, ui.explorer.ExplorerSelectionActionGroup, ui.explorer.ExplorerSelectionActionLayout, ui.explorer.ExplorerSelectionActionLevel
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerSelectionControllerTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerSelectionController
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerShortcutClickPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerShortcutClickPolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerStorageCatalogTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerStorageCatalog, ui.explorer.ExplorerStorageKind, ui.explorer.ExplorerStorageUsage, ui.explorer.ExplorerStorageVolumeSnapshot
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerVideoPlayerAvailabilityPolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerVideoPlayerAvailability, ui.explorer.ExplorerVideoPlayerAvailabilityPolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerViewStateLifecyclePolicyTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerViewStateLifecyclePolicy
+app/src/test/java/org/autojs/autojs/ui/explorer/ExplorerViewStateStoreTest.kt -> app/src/testApp/java  # ui.explorer.ExplorerStoredPageState, ui.explorer.ExplorerViewStateStore
+app/src/test/java/org/autojs/autojs/ui/floating/codegen/ModelTransferStateTest.kt -> app/src/testApp/java  # ui.floating.codegen.ModelTransferState
+app/src/test/java/org/autojs/autojs/ui/log/StackFrameTargetResolverTest.kt -> app/src/testApp/java  # ui.log.StackFrameTargetResolver
+app/src/test/java/org/autojs/autojs/ui/log/TypeScriptConsoleEvaluatorTest.kt -> app/src/testApp/java  # ui.log.TypeScriptConsoleEvaluator
+app/src/test/java/org/autojs/autojs/ui/main/scripts/MediaInfoDialogDataTest.kt -> app/src/testApp/java  # ui.main.scripts.MediaInfoDialogData, ui.main.scripts.MediaInfoDialogKind, ui.main.scripts.MediaInfoFailureMessage, ui.main.scripts.MediaInfoInformParser
+app/src/test/java/org/autojs/autojs/ui/main/task/BunPendingTaskRoutingTest.kt -> app/src/testApp/java  # ui.main.task.Task
+app/src/test/java/org/autojs/autojs/ui/main/task/PendingTaskEngineFallbackTest.kt -> app/src/testApp/java  # ui.main.task.Task
+app/src/test/java/org/autojs/autojs/ui/main/task/QuickJsPendingTaskRoutingTest.kt -> app/src/testApp/java  # ui.main.task.Task
+app/src/test/java/org/autojs/autojs/ui/project/ApkContentOptionsTest.kt -> app/src/testApp/java  # ui.project.ApkContentOptions, ui.project.BuildPrecheck
+app/src/test/java/org/autojs/autojs/ui/project/BuildPrecheckTest.kt -> app/src/testApp/java  # ui.project.BuildPrecheck
+app/src/test/java/org/autojs/autojs/ui/project/ProjectConfigOptionsTest.kt -> app/src/testApp/java  # ui.project.ProjectConfigOptions
+app/src/test/java/org/autojs/autojs/ui/settings/codegen/CodeGenModelsStateTest.kt -> app/src/testApp/java  # core.accessibility.codegen.store.CatalogModelVersion, core.accessibility.codegen.store.InstalledModel, core.accessibility.codegen.store.ModelCatalog, core.accessibility.codegen.store.ModelCatalogCompatibility ...
+app/src/test/java/org/autojs/autojs/ui/settings/codegen/SharedPreferencesCurrentModelSelectionTest.kt -> app/src/testApp/java  # ui.settings.codegen.SharedPreferencesCurrentModelSelection
+app/src/test/java/org/autojs/autojs/ui/settings/transfer/SettingsCategorySelectionTest.kt -> app/src/testApp/java  # ui.settings.transfer.SettingsCategorySelection
+app/src/test/java/org/autojs/autojs/ui/settings/transfer/SettingsExportTest.kt -> app/src/testApp/java  # ui.settings.transfer.SettingsExporter, ui.settings.transfer.SettingsTransferMessages, ui.settings.transfer.SettingsWizardState
+app/src/test/java/org/autojs/autojs/ui/settings/transfer/SettingsImportFlowTest.kt -> app/src/testApp/java  # core.pref.deploy.DeploymentException, core.pref.deploy.DeploymentResult, ui.settings.transfer.SettingsCategoryChoice, ui.settings.transfer.SettingsCategoryChoices ...
+app/src/test/java/org/autojs/autojs/ui/settings/transfer/SettingsPasswordFlowTest.kt -> app/src/testApp/java  # ui.settings.transfer.SettingsCategoryChoice, ui.settings.transfer.SettingsCategoryChoices, ui.settings.transfer.SettingsImportWizard, ui.settings.transfer.SettingsImporter ...
+app/src/test/java/org/autojs/autojs/ui/settings/transfer/SettingsPluginSelectionTest.kt -> app/src/testApp/java  # ui.settings.transfer.SettingsCategorySelection, ui.settings.transfer.SettingsExportWizard, ui.settings.transfer.SettingsExporter, ui.settings.transfer.SettingsPluginChoice ...
+app/src/test/java/org/autojs/autojs/ui/settings/transfer/SettingsWizardStateTest.kt -> app/src/testApp/java  # ui.settings.transfer.SettingsExportWizard, ui.settings.transfer.SettingsWizardState
+app/src/test/java/org/autojs/autojs/ui/wizard/permission/PermissionWizardEntryTest.kt -> app/src/testApp/java  # ui.wizard.permission.PermissionWizardEntry, ui.wizard.permission.PermissionWizardItem
