@@ -7,7 +7,6 @@ import org.autojs.autojs.core.pref.SettingKey
 import org.autojs.autojs.core.pref.SettingType
 import org.autojs.autojs.core.pref.SettingsDomain
 import org.autojs.autojs.core.pref.SettingsJson
-import org.autojs.autojs.ui.project.BuildConfigStore
 
 /**
  * APK build profiles (docs/settings/ROADMAP.md P3.3, appendix A.1 `apk_build`): the named store
@@ -19,10 +18,18 @@ import org.autojs.autojs.ui.project.BuildConfigStore
  */
 object ApkBuildKeys : SettingsDomain {
 
+    /**
+     * The id of the default profile, stable across languages (`BuildConfigStore.PROFILE_DEFAULT_ID`); kept here so that the
+     * keys need no build page class (docs/inrt-slim/ROADMAP.md P4.2).
+     * zh-CN: 默认配置档的内部稳定标识, 不随语言变化 (`BuildConfigStore.PROFILE_DEFAULT_ID`); 放在这里, 键的定义就不依赖构建页面的类
+     * (ROADMAP P4.2).
+     */
+    const val PROFILE_DEFAULT_ID = "__default__"
+
     /** The active build profile (`BuildConfigStore.getActiveProfileName`); missing or blank means the default profile. */
     @JvmField
     val ACTIVE_PROFILE = SettingKey.Str(
-        name = "active_profile", category = APK_BUILD, default = SettingDefault.of(BuildConfigStore.PROFILE_DEFAULT_ID),
+        name = "active_profile", category = APK_BUILD, default = SettingDefault.of(PROFILE_DEFAULT_ID),
         store = NamedStores.BUILD_APK_CONFIG_PROFILES,
     )
 

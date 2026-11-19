@@ -231,6 +231,17 @@ interface DebugFrontend : DebugEventListener {
     /** A child script of a session of this frontend joined it or waits for a session (P1.7, D19). zh-CN: 本前端会话的子脚本并入该会话, 或等待会话 (P1.7, D19). */
     fun onChildEvent(event: DebugChildEvent) = Unit
 
+    companion object {
+
+        /**
+         * The [label] of the debugger inside the editor (`EditorDebugger.LABEL`, host only), for the scripts that tell it from a
+         * remote session (docs/inrt-slim/ROADMAP.md P4.2).
+         * zh-CN: 编辑器内调试器的 [label] (`EditorDebugger.LABEL`, 仅宿主), 供脚本区分它与远程会话 (ROADMAP P4.2).
+         */
+        const val EDITOR_LABEL = "editor"
+
+    }
+
 }
 
 /** Learns when targets come and go, for a list of executions that can be attached to. zh-CN: 获知目标的登记与注销, 用于可附加执行的列表. */

@@ -27,7 +27,7 @@ object SymbolsConfigStore {
 
     // Internal stable id for default profile.
     // zh-CN: 默认配置的内部稳定标识 (不随语言变化).
-    const val PROFILE_DEFAULT_ID = "__default__"
+    const val PROFILE_DEFAULT_ID = EditorKeyboardKeys.SYMBOLS_PROFILE_DEFAULT_ID
 
     data class SymbolItem(
         val text: String,

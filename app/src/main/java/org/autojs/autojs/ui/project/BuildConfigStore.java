@@ -32,7 +32,7 @@ public final class BuildConfigStore {
 
     private static final String KEY_EXPORT_NAME = "name";
 
-    public static final String PROFILE_DEFAULT_ID = "__default__";
+    public static final String PROFILE_DEFAULT_ID = ApkBuildKeys.PROFILE_DEFAULT_ID;
     public static final String PROFILE_PROJECT_JSON = "project.json";
 
     public static final String STATE_SOURCE_PATH = "sourcePath";

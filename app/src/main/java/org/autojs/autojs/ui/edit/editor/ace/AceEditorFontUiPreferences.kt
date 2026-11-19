@@ -10,13 +10,6 @@ import org.autojs.autojs.ui.edit.editor.ace.font.AceFontIds
 import org.autojs.autojs.ui.edit.editor.ace.font.FontFeature
 import org.autojs.autojs6.R
 
-enum class AceEditorFontSortField(
-    val typeLockedByDefault: Boolean,
-) {
-    NAME(typeLockedByDefault = true),
-    SIZE(typeLockedByDefault = false),
-}
-
 enum class AceEditorFontSortMode(
     @param:StringRes val labelRes: Int,
     val field: AceEditorFontSortField,

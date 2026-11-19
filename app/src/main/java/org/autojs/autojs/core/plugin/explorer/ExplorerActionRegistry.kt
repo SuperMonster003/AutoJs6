@@ -12,7 +12,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.center.PluginCapabilityResolver
-import org.autojs.autojs.core.plugin.AidlPluginHost
 import org.autojs.autojs.core.plugin.PluginAutoWake
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginResourceResolver
@@ -40,22 +39,6 @@ import org.autojs.plugin.explorer.api.ExplorerActionValues
 import org.autojs.plugin.explorer.api.ExplorerArchiveRequestKeys
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
-
-internal data class ResolvedExplorerAction(
-    val packageName: String,
-    val component: ComponentName,
-    val actionLabel: String,
-    val menuTitle: String,
-    val descriptor: ExplorerActionDescriptor,
-    val pluginTarget: AidlPluginHost.Discovered,
-    /** The display name of the plugin. zh-CN: 插件的显示名. */
-    val pluginTitle: String = packageName,
-    /**
-     * The first-level menu of the plugin in the file and directory menus (D21): its `menuGroupLabel`, else [pluginTitle].
-     * zh-CN: 插件在文件菜单与目录菜单中的一级菜单 (D21): 其 `menuGroupLabel`, 否则为 [pluginTitle].
-     */
-    val menuGroupTitle: String = pluginTitle,
-)
 
 internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
 

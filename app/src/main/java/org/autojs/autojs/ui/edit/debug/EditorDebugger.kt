@@ -677,7 +677,7 @@ class EditorDebugger(private val listener: Listener) : DebugFrontend {
         private const val THREADS_CHANGE_DELAY_MS = 150L
 
         /** The label of this frontend, the controller of its targets. zh-CN: 本前端的标签, 即其目标的控制方. */
-        const val LABEL = "editor"
+        const val LABEL = DebugFrontend.EDITOR_LABEL
 
         // Only the execution of the editor, as before (child scripts run without it). The UI thread, which is the thread of the
         // editor, never stays stopped: its stops go on at once and it does not follow other threads (Q111 B; the remote

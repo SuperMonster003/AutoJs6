@@ -11,7 +11,6 @@ import org.autojs.autojs.core.pref.SettingsDomain
 import org.autojs.autojs.core.pref.SettingsJson
 import org.autojs.autojs.core.pref.StateKey
 import org.autojs.autojs.ui.edit.editor.ace.AceEditorFontSortField
-import org.autojs.autojs.ui.edit.keyboard.SymbolsConfigStore
 
 /**
  * Code editor > symbol keyboard (docs/settings/ROADMAP.md P3.2, appendix A.1 `editor_keyboard`): the named stores of the
@@ -35,10 +34,18 @@ object EditorKeyboardKeys : SettingsDomain {
 
     // ------------------------------------------------------------------------------------ editor_symbols_config
 
+    /**
+     * The id of the default symbol profile, stable across languages (`SymbolsConfigStore.PROFILE_DEFAULT_ID`); kept here so
+     * that the keys need no editor class (docs/inrt-slim/ROADMAP.md P4.2).
+     * zh-CN: 默认符号配置档的内部稳定标识, 不随语言变化 (`SymbolsConfigStore.PROFILE_DEFAULT_ID`); 放在这里, 键的定义就不依赖编辑器的类
+     * (ROADMAP P4.2).
+     */
+    const val SYMBOLS_PROFILE_DEFAULT_ID = "__default__"
+
     /** The active symbol profile (`SymbolsConfigStore.getActiveProfileName`); missing means the default profile. */
     @JvmField
     val SYMBOLS_ACTIVE_PROFILE = SettingKey.Str(
-        name = "active_profile", category = EDITOR_KEYBOARD, default = SettingDefault.of(SymbolsConfigStore.PROFILE_DEFAULT_ID),
+        name = "active_profile", category = EDITOR_KEYBOARD, default = SettingDefault.of(SYMBOLS_PROFILE_DEFAULT_ID),
         store = NamedStores.EDITOR_SYMBOLS_CONFIG,
     )
 

@@ -4,6 +4,7 @@ import org.autojs.autojs.AbstractAutoJs
 import org.autojs.autojs.core.debug.DebugControlListener
 import org.autojs.autojs.core.debug.DebugEvent
 import org.autojs.autojs.core.debug.DebugEventListener
+import org.autojs.autojs.core.debug.DebugFrontend
 import org.autojs.autojs.core.debug.DebugSession
 import org.autojs.autojs.core.debug.DebugTarget
 import org.autojs.autojs.core.debug.DebugThread
@@ -16,7 +17,6 @@ import org.autojs.autojs.runtime.api.modules.bootstrap.BootstrapCalls
 import org.autojs.autojs.runtime.api.modules.util.UtilValues
 import org.autojs.autojs.runtime.exception.ScriptInterruptedException
 import org.autojs.autojs.runtime.resource.RuntimeResourceScope
-import org.autojs.autojs.ui.edit.debug.EditorDebugger
 import org.autojs.autojs.util.RhinoUtils
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Function
@@ -275,7 +275,7 @@ class Debugging internal constructor(private val scriptRuntime: ScriptRuntime) {
 
         /** `info.frontend` of the event `attach`. zh-CN: `attach` 事件的 `info.frontend`. */
         fun frontendOf(session: DebugSession): String =
-            if (session.frontend.label == EditorDebugger.LABEL) FRONTEND_EDITOR else FRONTEND_REMOTE
+            if (session.frontend.label == DebugFrontend.EDITOR_LABEL) FRONTEND_EDITOR else FRONTEND_REMOTE
 
         /** `e.reason` of the event `pause`: the stop reason key of the contract (T126). zh-CN: `pause` 事件的 `e.reason`: 契约中的停下原因键 (T126). */
         fun reasonOf(event: DebugEvent.Stopped): String = event.reason.name.lowercase(Locale.ROOT)
