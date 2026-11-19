@@ -710,6 +710,98 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - 测试与工具: `app/src/androidTest/.../core/plugin/center/PluginCenterRowPolishDeviceTest.kt` (新), `PluginCenterColumnsDeviceTest.kt`, `PluginCenterUpdateEntriesDeviceTest.kt`, `PluginCenterRowStateDeviceTest.kt`; `app/src/test/.../core/plugin/center/PluginCenterRowCompactionTest.kt`; `tools/plugin-center/p24_row_polish_check.py`; `docs/plugin-center/evidence/P24-pc2_row_*-6642-20261119*`.
 - 笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/progress-pc2-row-polish.md`, `pc2-multiselect-card-draft.md`.
 
+## 10. 追加需求: 插件列表长按多选与批量操作 (2026-11-19)
+
+第 1 - 9 节与各附录继续有效, 本节的编号接着排: 阶段 P25 起; 派生决策 T120 - T134; 待决 Q220 - Q239. 本节自带需求, 现状, 决策, 阶段任务, 待决, 数字, 后续, changelog 与文件地图 (10.1 - 10.9), 本需求的写者 (子会话 pc2-multiselect) 只改第 10 节.
+
+一句话: 插件列表 (窄列与宽列) 长按单元格进入多选, 点按切换, 可全选, 返回键退出; 底部的选择工具栏提供启用 / 停用, 更新, 安装, 卸载, 以及显示启动器图标, 隐藏插件, 自动检查插件更新三个开关的批量设置, 每项只作用于所选插件中适用的那些.
+
+### 10.1 需求 (维护者 2026-11-19)
+
+> 1. 插件列表支持长按多选 (窄列和宽列均支持).
+
+Q212 (9.5) 定下的批量操作: 启用 / 停用, 更新, 安装, 卸载; 追加 (原话): "显示启动器图标开关; 显示插件开关; 自动检查插件更新开关." Q210 A: 不做双击. Q211 A: 另开卡片 (本节).
+
+卡片草稿的默认 (已定): 长按单元格进入选择; 选择工具栏照搬文件管理器的多选 (全选可用, 返回键退出); 长按插件图标保持原有快捷方式; 启用 / 停用只作用于已安装且不处于目标状态的插件; 更新只作用于有更新的插件, 打开与 "全部更新" 相同的清单且只勾选所选插件; 安装只作用于未安装的插件, 逐个加入后台下载与安装; 卸载依次弹出系统卸载确认. 不在范围: 更新数角标, 独立的插件详情页, 前台服务与下载通知.
+
+### 10.2 现状与证据 (2026-11-19, 共享 master `1475ce1a1`)
+
+- 单元格没有长按 (只有插件图标有长按快捷方式, PluginIconGesture); 点按打开详情, "更多" 与主操作各为按钮.
+- 文件管理器 (ui/explorer) 的多选: 底部选择工具栏 (上行 32dp "已选 N 项", 下行 64dp 按钮: 退出 | 最多 4 个主按钮 | 更多), 不适用的按钮置灰 (alpha 0.38) 而不隐藏, 滑入滑出动画, 导航栏同色; 选中行高亮, 行内按钮隐藏; 没有全选. 其类与布局在 inrt-slim P4.3 的搬迁名单 (移到 app 风味), 插件中心在 main 中不能引用.
+- 三个开关的存储都按包名, 立即生效: `PluginLauncherIconController.setShown` (异步, 需有启动器入口), `PluginVisibilityStore.hide` (隐藏后不在列表中, 取消隐藏在插件中心设置页), `PluginUpdateCheckStore.setEnabled` (全局开关 `PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled` 关闭时单个开关不起作用).
+- 单个启用要经过授权, 本地网络权限与 ABI / 16 KB 对齐提示 (各按需出现), AIDL 插件还要实时探测; 单个卸载先宿主确认框再发 `ACTION_DELETE`; 单个安装经宿主版本 / 设备检查提示后交给应用级下载管理器 (并发上限, 其余排队).
+- 原型截图与选择题截图只在会话临时目录与共享笔记目录; 入库的是最终效果 (10.6).
+
+### 10.3 派生技术决策 (可推翻; 推翻要登记到 10.5 并说明理由)
+
+- T120 自有选择工具栏: 插件中心不引用文件管理器的工具栏类与布局 (inrt-slim P4.3 会把它们移到 app 风味), 在 `core/plugin/center/selection` 自建 `PluginCenterSelectionToolbar` 与两个布局, 尺寸, 颜色, 置灰与动画同文件管理器 (上行 32dp 计数, 下行 64dp 按钮, 主题色底, 导航栏同色, 120 / 90 ms 滑入滑出). 两套工具栏是否合并留给 inrt-slim 与 ui-theme 之后 (10.7).
+- T121 "暂缓的插件" 页面不进入选择: 该页什么都不安装 (P23.2), 行只有详情, 全部批量操作都不适用.
+- T122 选择与重新渲染: 可选择的插件是最近一次渲染的整份列表 (分块提交期间也是整份); 分类, 过滤, 搜索或刷新后保留仍在列表中的插件并换成新条目, 其余移出选择; 选择期间停用下拉刷新. 旋转或页面重建后恢复选择 (按包名保存, 重建后第一次渲染时只恢复仍在列表中的插件).
+- T123 选择按包名记, 依选择顺序.
+- T124 退出选择: 返回键 (独立页用只在选择中启用的 `OnBackPressedCallback`; 主页 "插件" 标签经 `PluginFragment.onBackPressed`, 先于抽屉与双击退出), 工具栏的 "退出", 取消最后一个所选, 离开 "插件" 标签.
+- T125 主页 "插件" 标签在选择期间隐藏悬浮按钮 (展开的菜单先收起), 退出后只在由选择隐藏时恢复.
+- T126 批量启用逐个串行: 每个插件照单个启用的链路 (授权, 本地网络权限, ABI / 对齐提示, AIDL 探测), 提示只在需要的插件上出现, 在提示中取消只跳过该插件; 停用直接写入. 已处于目标状态的跳过.
+- T127 批量安装: 只作用于未安装的插件; 已下载的直接安装, 正在下载的跳过, 其余逐个经过安装前提示 (宿主版本, 16 KB 对齐, ABI, 各按需出现) 后加入应用级下载队列 (并发上限照旧, 其余排队), 行上照常显示圆环; 下载完成后照单个安装的方式安装.
+- T128 批量卸载: 一个宿主确认框列出将卸载的 N 个插件 (Q224), 确认后依次发系统卸载 (`ACTION_UNINSTALL_PACKAGE` 带返回结果), 上一个返回后再发下一个, 返回后按插件是否仍已安装判断; 在系统框中取消只跳过该插件. 发系统卸载的一步可替换 (`PluginCenterBatchUninstall.launcher`), 设备测试用桩, 不代点系统框.
+- T129 批量更新: 打开 "全部更新" 的清单 (`PluginUpdateAll.showChecklist(preselected = ...)`), 只勾选所选插件中可更新的; 可能不适用的仍不勾选; 其余流程 (进度框, 汇总) 同 "全部更新".
+- T130 适用性: 每项操作的按钮在没有适用插件时置灰; 执行结束后提示处理与跳过的个数 (例如 "启用: 已处理 3 个, 跳过 2 个"), 不适用的插件计入跳过; 有失败时改为汇总框列出失败的插件 (Q226).
+- T131 批量执行: `PluginCenterBatchRun` 逐个串行执行, 每个插件的步骤结束 (完成, 跳过或失败) 后才开始下一个, 提示不会叠在一起; 开始时退出选择 (Q223); 执行期间再次进入选择时工具栏按钮置灰; 页面离开时停止尚未开始的插件.
+- T132 提示的取消回调: 启用前与安装前的各个提示 (授权, 本地网络权限, 宿主版本, 16 KB 对齐, ABI, 降级重装) 增加可选的取消回调 (默认什么都不做), 单个操作的行为不变, 批量操作借此在取消时跳过该插件.
+
+### 10.4 阶段任务
+
+### P25 长按多选与批量操作 (子会话 pc2-multiselect; 本节唯一写者; 文件: 新目录 `core/plugin/center/selection/`, `PluginCenterRowSelection.kt`, `PluginCenterFragment` / `PluginCenterItemAdapter` / `PluginCenterItemViewHolder` / `PluginCenterActivity`, `ui/main/plugin/PluginFragment`, `ui/widget/TopAlignedRowLayout`, `update/PluginUpdateAll` / `PluginUpdateAllDialog` / `PluginUpdateAllSelection`, 两个新布局与 `fragment_plugin_center.xml`, 新图标; 设备: 临时 AVD)
+
+- [x] P25.1 调研与第一轮选择题: 适用页面, 三个开关的存储, 文件管理器工具栏 (10.2); 原型的真实页面截图 (手机单列与固定 2 列, 平板竖屏 2 列与横屏 4 列; 中 / 英, 亮 / 暗); 选择题 Q220 - Q223 (10.5).
+- [x] P25.2 选择的进入与退出: 长按单元格进入 (插件图标的长按保持快捷方式), 点按切换, 全选 / 取消全选, 返回键, "退出", 离开标签退出; 窄列与宽列; 暂缓页不进入; 重新渲染时保留; 选择期间停用下拉刷新, 隐藏悬浮按钮 (T121 - T125). 验收: 设备测试覆盖单列与 2 列的进入, 切换, 全选, 返回键退出, 图标长按仍为快捷方式.
+- [x] P25.3 选择工具栏: 计数, 全选, 按钮与 "更多", 不适用置灰, 主题色与导航栏, 动画 (T120, T130). 验收: 截图与设备测试 (按钮的启用状态随所选插件变化).
+- [x] P25.4 批量启用 / 停用 (T126). 验收: 设备测试 (只作用于已安装且不处于目标状态的插件; 提示中取消只跳过该插件).
+- [x] P25.5 批量更新与安装 (T127, T129). 验收: 设备测试 (更新清单只勾选所选的可更新插件; 安装只加入未安装且可下载的插件).
+- [x] P25.6 批量卸载 (T128). 验收: 设备测试用可替换的卸载启动桩 (不代点系统框), 依次发出, 取消只跳过该个.
+- [x] P25.7 三个开关的批量设置: 启动器图标, 隐藏插件, 自动检查更新 (Q222). 验收: 设备测试 (只作用于适用插件, 全局开关关闭时自动检查不可用).
+- [x] P25.8 测试, 文案, changelog 与证据: 新设备测试类与回归 (10.6), 单测, 文案 11 个目录, changelog v6.8.1 写全 10 种语言, 检查脚本, 证据 `docs/plugin-center/evidence/P25-*`.
+- [ ] P25.9 维护者用中 / 英, 亮 / 暗截图确认最终效果 (手机单列与 2 列, 平板竖屏 2 列与横屏 4 列).
+
+### 10.5 待决事项与拍板结果 (Q220 - Q239)
+
+- Q220 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] 选择期间单元格的样子 | 选项: **A 勾选圈代替 "更多", 主操作隐藏, 所选格高亮 (推荐)** / B 只高亮所选格, 按钮全部隐藏 (同文件管理器) / C 同 A, 但未选的格不显示空圈 | 影响: P25.2 | 结果: 原型的 B / C 与外观切换已删除, 拼图 `pc2-q220-cell-look.png` 在共享笔记目录.
+- Q221 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] "全选" 放在哪里 | 选项: **A 计数行末尾 (推荐; 下行按钮不变)** / B 下行第一个按钮 (把 "安装" 挤进 "更多") | 影响: P25.3 | 结果: 原型的 B (按钮行中的 "全选" 与其图标) 已删除.
+- Q222 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] 三个开关的批量设置入口 | 选项: **A "更多" 中成对的菜单项 (显示 / 隐藏启动器图标, 隐藏插件, 打开 / 关闭自动检查更新) (推荐)** / B "更多" 中一项 "批量设置", 打开带三个三态开关的对话框 / C 每个开关一项, 点按后再选打开或关闭 | 影响: P25.7.
+- Q223 [已决 (2026-11-20 00:15, 维护者选 A, 推荐项, 已实施)] 批量操作执行后 | 选项: **A 退出选择 (推荐; 同文件管理器)** / B 保持选择 | 影响: P25.4 - P25.7.
+- Q224 [按推荐先行] 批量卸载前是否先由宿主确认一次 | 选项: **A 宿主确认框列出将卸载的 N 个插件, 确认后依次弹出系统卸载框 (推荐, 先行; 同单个卸载先确认)** / B 直接依次弹出系统卸载框 | 影响: P25.6 | 改选返工: 去掉确认框与 1 条文案, 约 0.5 小时.
+- Q225 [按推荐先行] 批量隐藏插件前是否确认 | 选项: **A 确认框写明个数与取消隐藏的位置 (插件中心设置) (推荐, 先行)** / B 直接隐藏 | 影响: P25.7 | 改选返工: 约 0.5 小时.
+- Q226 [按推荐先行] 批量启用中某个插件启用失败时 | 选项: **A 不逐个弹出失败对话框, 结束后在汇总中列出失败的插件, 点按可看原因 (推荐, 先行)** / B 每个失败都像单个启用一样弹框, 关闭后继续下一个 | 影响: P25.4 | 改选返工: 约 1 小时.
+
+### 10.6 设备与数字
+
+- 构建: debug x86_64, 6.8.1 / versionCode 6642, 隔离克隆构建, 基于共享 master `a7e1874d0`; 落地前变基到 `dafb61053` (其间只多了 `docs/inrt-slim/ROADMAP.md`, 未重新构建). 宿主提交 `5746f5058` (代码, 文案, 单测, 设备测试, 驱动) 与 `e2d1578eb` (changelog).
+- 临时 AVD (API 33 google_apis x86_64, 无窗口, `-gpu swiftshader_indirect`, 一次只开一台, 用完即关): `tmp_pc2ms_phone_33` (1080x2400, 480dpi; 单列 360dp 宽, 固定 2 列 180dp 窄), `tmp_pc2ms_tablet_33` (1600x2560, 320dpi; 竖屏 2 列 400dp 宽, 横屏 `wm size 2560x1600` 4 列 320dp 紧凑). 主机负载高时驱动用 zygote 重启切换语言会让 AVD 失去响应, 改为每种语言冷启动一次.
+- 数字: 选择工具栏上行 32dp (计数居中, "全选" 在末尾), 1dp 分隔线, 下行 64dp 按钮 (图标 22dp); 不适用的按钮与菜单项 alpha 0.38; 滑入 120 ms, 滑出 90 ms; 单元格勾选圈 24dp.
+- 单测 4 个类 15 例全部通过 (`PluginCenterSelectionTest` 4, `PluginCenterBatchActionsTest` 4, `PluginCenterBatchRunTest` 4, `PluginUpdateAllSelectionTest` 3).
+- 设备测试 (手机 AVD, `p24_row_polish_check.py tests`): 新类 `PluginCenterMultiSelectDeviceTest` 9 例, 与回归 RowPolish 6, Columns 6, RowState 6, UpdateEntries 4, DeferredPage 6, ActionPosition 5, Presentation 6, Category 8, UpdateAll 4, PluginIconGesture 10 合计 70 例通过, 4 例按设计跳过, 0 失败.
+- 截图: 手机单列与固定 2 列, 平板竖屏 2 列与横屏 4 列, 各有中文浅色与英文深色, 插件中心与主页 "插件" 标签各一组 (选择前, 选择中, "更多" 菜单), 共 48 张; 6 张入库, 拼图在共享笔记目录 `side-session-notes/local_e00e7a34-ebed-4c5d-8968-dfa4253fb5cd/pc2-ms-final-*.png`.
+- 检查脚本: `check_translations.py` `CHANGELOG_TRANSLATIONS_OK languages=10`; `generate_markdown.py --check` `MARKDOWN_OK languages=10 artifacts=22`; `ascii_punctuation_check.py` PASS (0 处非 ASCII 标点).
+- 证据: `docs/plugin-center/evidence/P25-tmp_pc2ms_33-6642-20261120.md`.
+
+### 10.7 后续 (不在本节实施)
+
+- 插件中心与文件管理器的选择工具栏外观相同但各自实现 (T120); inrt-slim P4.3 搬迁与 ui-theme 新风格之后, 再决定是否合并为一个共享组件.
+
+### 10.8 changelog (v6.8.1, 10 种语言)
+
+- 新条目, v6.8.1 `feature` 第 6 条 (紧接 "全部更新" 的条目), 10 种语言同时写入 `.changelog/lang_*.json`, 并经 `generate_markdown.py` 生成 README 与应用内 CHANGELOG (22 个产物), `check_translations.py --record-sync` 记录基线. 简体中文原文:
+- `功能` 插件中心与主页插件标签页的插件列表支持长按多选 (单列与多列均可): 长按列表项进入选择, 点按切换所选, 可全选, 按返回键或点 "退出" 结束选择; 底部工具栏可对所选插件批量启用, 禁用, 更新, 安装与卸载, "更多" 菜单中还可批量显示或隐藏启动器图标, 隐藏插件, 开启或关闭自动检查更新; 每项操作只作用于所选插件中适用的那些, 没有适用的插件时按钮置灰, 完成后提示处理与跳过的个数, 有失败时列出失败的插件; 批量更新打开 "全部更新" 的清单并只勾选所选插件, 批量安装逐个加入后台下载, 批量卸载先确认一次, 再依次弹出系统的卸载确认 (长按插件图标仍打开插件的启动页; "暂缓的插件" 页面不支持多选)
+
+### 10.9 文件地图
+
+- 选择与批量执行 (新目录 `app/src/main/java/org/autojs/autojs/core/plugin/center/selection/`): `PluginCenterSelection` (按包名, 依选择顺序, 重新渲染时保留, 重建后恢复), `PluginCenterBatchAction` (10 项操作: 4 个主按钮与 "更多" 中的 6 项, 适用性与次序), `PluginCenterBatchRun` (逐个串行, 汇总处理 / 跳过 / 失败), `PluginCenterBatchUninstall` (可替换的系统卸载启动), `PluginCenterSelectionToolbar` (计数行与 "全选", 按钮行, "更多", 置灰, 动画, 导航栏同色).
+- 列表接入: `core/plugin/center/PluginCenterRowSelection.kt` (单元格的选择接口), `PluginCenterFragment` (长按进入, 返回键, 批量执行与汇总框, 下拉刷新与暂缓页), `PluginCenterItemAdapter` / `PluginCenterItemViewHolder` (勾选圈代替 "更多", 主操作隐藏, 选中高亮), `PluginCenterUpdateLine` (选择期间 "更新" 按钮占位不显示), `PluginCenterActivity` 与 `ui/main/plugin/PluginFragment` (返回键, 悬浮按钮, 离开标签退出), `ui/widget/TopAlignedRowLayout`.
+- 提示的取消回调 (T132): `PluginNativeAlignmentPrompt`, `PluginAbiCompatibilityPrompt`, `PluginInstallCompatibilityPrompt`, `PluginLocalNetworkPermission`.
+- 批量更新: `update/PluginUpdateAll` (`showChecklist` 的 `preselected`), `PluginUpdateAllDialog`, `PluginUpdateAllSelection`.
+- 资源: `res/layout/plugin_center_selection_toolbar.xml`, `plugin_center_selection_action.xml`, `fragment_plugin_center.xml`; 图标 `ic_plugin_batch_{enable,disable,update,install,uninstall,launcher_icon,hide,auto_check}.xml`, `ic_plugin_selection_{checked,unchecked}.xml`; 文案 11 个 `values*` 目录各 11 条 (`text_plugin_batch_*`, `prompt_plugin_batch_*`).
+- 测试: 单测 `app/src/test/.../selection/PluginCenterSelectionTest`, `PluginCenterBatchActionsTest`, `PluginCenterBatchRunTest` 与 `update/PluginUpdateAllSelectionTest`; 设备测试 `app/src/androidTest/.../PluginCenterMultiSelectDeviceTest` (新), `PluginCenterRowPolishDeviceTest` (选择截图); 驱动 `tools/plugin-center/p24_row_polish_check.py` (`shots --select / --select-more`, `tests` 含新类).
+- 证据: `docs/plugin-center/evidence/P25-tmp_pc2ms_33-6642-20261120.md` (与 6 张截图).
+
 ## 附录 A 待决事项与拍板结果
 
 编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
