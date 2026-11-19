@@ -23,6 +23,10 @@ import org.autojs.autojs.theme.app.ColorEntities.ColorLibrary
 import org.autojs.autojs.theme.app.ColorEntities.LibraryColor
 import org.autojs.autojs.theme.library.ColorLibraryRepository
 import org.autojs.autojs.theme.library.ColorSelection
+import org.autojs.autojs.theme.library.ColorSelectionStore.currentColorSelection
+import org.autojs.autojs.theme.library.ColorSelectionStore.fallBackToPaletteSelection
+import org.autojs.autojs.theme.library.ColorSelectionStore.getCurrentColorSummary
+import org.autojs.autojs.theme.library.ColorSelectionStore.savePrefsForSelectionNames
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNavigationBar

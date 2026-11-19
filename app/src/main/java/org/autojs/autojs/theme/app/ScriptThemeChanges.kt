@@ -10,9 +10,10 @@ import org.autojs.autojs.theme.ThemeColorCoordinator
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.theme.ThemeColorSource
 import org.autojs.autojs.theme.app.ColorEntities.HistorySource
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_PALETTE
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.theme.library.ColorLibraryIds
+import org.autojs.autojs.theme.library.ColorSelectionStore
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_PALETTE
 
 /**
  * Selection, history and undo of theme color changes made by scripts (D11, roadmap P6.3). A merged script color
@@ -54,9 +55,9 @@ object ScriptThemeChanges : ThemeColorCoordinator.CommitObserver {
      */
     fun onDeactivatedByScript() {
         val color = ThemeColorManager.colorPrimary
-        ColorSelectBaseActivity.savePrefsForLibraries(COLOR_LIBRARY_ID_PALETTE, 0)
-        ColorSelectBaseActivity.savePrefsForLegacyPalette(color)
-        ColorSelectBaseActivity.savePrefsForSelectionNames(null, null)
+        ColorSelectionStore.savePrefsForLibraries(COLOR_LIBRARY_ID_PALETTE, 0)
+        ColorSelectionStore.savePrefsForLegacyPalette(color)
+        ColorSelectionStore.savePrefsForSelectionNames(null, null)
         ThemeChangeNotifier.notifyThemeChanged()
     }
 
@@ -74,7 +75,7 @@ object ScriptThemeChanges : ThemeColorCoordinator.CommitObserver {
         MiscStateKeys.COLOR_SELECT_ITEM_ID.set(snapshot.itemId)
         MiscStateKeys.COLOR_SELECT_LEGACY_SELECTED_INDEX.set(snapshot.legacyIndex)
         snapshot.customColor?.let { MiscStateKeys.COLOR_SELECT_CUSTOM_COLOR.set(it) }
-        ColorSelectBaseActivity.savePrefsForSelectionNames(snapshot.libraryName, snapshot.itemName)
+        ColorSelectionStore.savePrefsForSelectionNames(snapshot.libraryName, snapshot.itemName)
         ThemeColorCoordinator.apply(ThemeColor(snapshot.primary, snapshot.dark, snapshot.accent), ThemeColorSource.RESTORE)
         return true
     }
@@ -99,10 +100,10 @@ object ScriptThemeChanges : ThemeColorCoordinator.CommitObserver {
 
     /** The merged script color as a palette selection, recorded as a script use. zh-CN: 合并后的脚本颜色记为调色板选中项, 并作为脚本使用记录. */
     private fun record(color: Int, scriptName: String?) {
-        ColorSelectBaseActivity.savePrefsForLibraries(COLOR_LIBRARY_ID_PALETTE, 0)
-        ColorSelectBaseActivity.savePrefsForLegacyPalette(color)
-        ColorSelectBaseActivity.savePrefsForSelectionNames(null, null)
-        ColorSelectBaseActivity.saveDatabaseForPaletteHistory(
+        ColorSelectionStore.savePrefsForLibraries(COLOR_LIBRARY_ID_PALETTE, 0)
+        ColorSelectionStore.savePrefsForLegacyPalette(color)
+        ColorSelectionStore.savePrefsForSelectionNames(null, null)
+        ColorSelectionStore.saveDatabaseForPaletteHistory(
             applicationContext = appContext, color = color, source = HistorySource.SCRIPT, sourceDetail = scriptName,
         )
     }

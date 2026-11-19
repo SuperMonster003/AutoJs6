@@ -1,11 +1,11 @@
 package org.autojs.autojs.theme.library
 
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_ANDROID
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_CSS
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_DEFAULT
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_MATERIAL
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_PALETTE
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_WEB
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_ANDROID
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_CSS
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_DEFAULT
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_MATERIAL
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_PALETTE
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_WEB
 
 /**
  * Library id segments (roadmap D9). Preset ids keep their historical values; user libraries are tagged by type
@@ -98,10 +98,10 @@ sealed interface ColorSelection {
  */
 object ColorSelectionCodec {
 
-    /** Legacy index of the custom (palette) color, `ColorSelectBaseActivity.customColorPosition`. zh-CN: 自定义 (调色板) 颜色的 legacy 索引. */
+    /** Legacy index of the custom (palette) color, `ColorSelectionStore.customColorPosition`. zh-CN: 自定义 (调色板) 颜色的 legacy 索引. */
     const val LEGACY_CUSTOM_INDEX = 0
 
-    /** Legacy index of the default theme color, `ColorSelectBaseActivity.defaultColorPosition`. zh-CN: 默认主题色的 legacy 索引. */
+    /** Legacy index of the default theme color, `ColorSelectionStore.defaultColorPosition`. zh-CN: 默认主题色的 legacy 索引. */
     const val LEGACY_DEFAULT_INDEX = 1
 
     /** Legacy index of the first Material color. zh-CN: 第一个 Material 颜色的 legacy 索引. */

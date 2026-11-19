@@ -18,6 +18,7 @@ import org.autojs.autojs.theme.library.ColorLibraryJson
 import org.autojs.autojs.theme.library.ColorLibraryJson.ColorLibraryJsonException
 import org.autojs.autojs.theme.library.ColorLibraryJson.Reason
 import org.autojs.autojs.theme.library.ColorLibraryRepository
+import org.autojs.autojs.theme.library.PresetColorLibraries
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
@@ -118,7 +119,7 @@ class ColorLibraryExchange(private val activity: AppCompatActivity, private val 
      */
     suspend fun allChoices(): List<Choice> {
         val identifier = activity.getString(R.string.color_library_identifier_intelligent_colors)
-        val presets = ColorLibrariesActivity.presetColorLibraries.filterNot { it.isIntelligent }.map {
+        val presets = PresetColorLibraries.presetColorLibraries.filterNot { it.isIntelligent }.map {
             Choice(Source.PresetPlain(it.id), activity.getString(it.nameRes))
         }
         val intelligentPresets = IntelligentPresets.all(activity).map {
@@ -158,7 +159,7 @@ class ColorLibraryExchange(private val activity: AppCompatActivity, private val 
     }
 
     private suspend fun load(source: Source): ColorLibraryJson.Library? = when (source) {
-        is Source.PresetPlain -> ColorLibrariesActivity.presetColorLibraries.find { it.id == source.id }?.let { library ->
+        is Source.PresetPlain -> PresetColorLibraries.presetColorLibraries.find { it.id == source.id }?.let { library ->
             ColorLibraryJson.PlainLibrary(
                 activity.getString(library.nameRes),
                 library.colors.map { ColorLibraryJson.Color(activity.getColor(it.colorRes), activity.getString(it.nameRes)) },
@@ -307,7 +308,7 @@ class ColorLibraryExchange(private val activity: AppCompatActivity, private val 
          */
         @JvmStatic
         fun reservedNames(context: Context): List<String> =
-            ColorLibrariesActivity.presetColorLibraries.map { context.getString(it.nameRes) } + IntelligentPresets.all(context).map { it.name }
+            PresetColorLibraries.presetColorLibraries.map { context.getString(it.nameRes) } + IntelligentPresets.all(context).map { it.name }
 
         /**
          * Stores [library] as a new imported user library with the origin [fileName], its name made unique among the

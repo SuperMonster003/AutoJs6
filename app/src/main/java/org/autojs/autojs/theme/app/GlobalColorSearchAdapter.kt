@@ -5,10 +5,10 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.theme.app.ColorEntities.LibraryColor
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.PresetColorItem
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.presetColorLibraries
 import org.autojs.autojs.theme.intelligent.IntelligentGroup
 import org.autojs.autojs.theme.intelligent.IntelligentSnapshot
+import org.autojs.autojs.theme.library.PresetColorLibraries.PresetColorItem
+import org.autojs.autojs.theme.library.PresetColorLibraries.presetColorLibraries
 import org.autojs.autojs6.databinding.MtColorLibraryRecyclerViewItemBinding
 
 /**

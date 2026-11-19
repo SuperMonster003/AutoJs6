@@ -7,10 +7,10 @@ import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import org.autojs.autojs.theme.library.PresetColorLibraries.PresetColorItem
+import org.autojs.autojs.theme.library.PresetColorLibraries.presetColorLibraries
 import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.theme.ThemeColorManager
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.PresetColorItem
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.presetColorLibraries
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.MtColorLibraryRecyclerViewItemBinding

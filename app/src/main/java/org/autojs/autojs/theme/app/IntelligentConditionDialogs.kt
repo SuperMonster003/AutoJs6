@@ -10,6 +10,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatEditText
 import com.afollestad.materialdialogs.MaterialDialog
+import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.hemisphereLabel
+import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.inferredLocationLabel
+import org.autojs.autojs.theme.app.IntelligentSummaryFormatter.monthDay
 import org.autojs.autojs.theme.intelligent.DateCondition
 import org.autojs.autojs.theme.intelligent.DateOverride
 import org.autojs.autojs.theme.intelligent.GeoLocation
@@ -137,18 +140,6 @@ object IntelligentConditionDialogs {
             .show()
     }
 
-    fun inferredLocationLabel(context: Context): String {
-        val zone = ZoneId.systemDefault()
-        val inferred = TimeZoneLocations.infer(zone)
-        val detail = buildString {
-            append(zone.id).append(", ").append(formatLocation(inferred.location))
-            if (inferred.isApproximate) append(", ").append(context.getString(R.string.text_location_estimated))
-        }
-        return context.getString(R.string.text_location_from_time_zone, detail)
-    }
-
-    fun formatLocation(location: GeoLocation) = "%.2f, %.2f".format(java.util.Locale.ROOT, location.latitude, location.longitude)
-
     private fun enterCoordinates(context: Context, current: GeoLocation?, onDone: (GeoLocation?) -> Unit) {
         val initial = current ?: TimeZoneLocations.infer(ZoneId.systemDefault()).location
         val padding = dp(context, 20)
@@ -211,10 +202,6 @@ object IntelligentConditionDialogs {
             .positiveColorRes(R.color.dialog_button_attraction)
             .show()
     }
-
-    fun hemisphereLabel(context: Context, hemisphere: Hemisphere): String = context.getString(
-        if (hemisphere == Hemisphere.SOUTH) R.string.text_hemisphere_south else R.string.text_hemisphere_north
-    )
 
     /** Edits battery thresholds as comma separated percentages. zh-CN: 以逗号分隔的百分比编辑电量阈值. */
     fun editBatteryThresholds(context: Context, current: List<Int>, onDone: (List<Int>) -> Unit) {
@@ -443,8 +430,6 @@ object IntelligentConditionDialogs {
             .positiveColorRes(R.color.dialog_button_attraction)
             .show()
     }
-
-    fun monthDay(month: Int, day: Int) = "%02d-%02d".format(month, day)
 
     /** Parses `MM-DD` (also `M-D` and `MM/DD`), allowing 02-29. zh-CN: 解析 `MM-DD` (也接受 `M-D` 与 `MM/DD`), 允许 02-29. */
     fun parseMonthDay(text: String?): Pair<Int, Int>? {

@@ -40,8 +40,8 @@ import org.autojs.autojs.core.pref.deploy.DeploymentPlanner
 import org.autojs.autojs.core.pref.deploy.DeploymentResult
 import org.autojs.autojs.core.pref.plugin.PluginSettingsCollector
 import org.autojs.autojs.core.pref.plugin.PluginSettingsImports
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
+import org.autojs.autojs.theme.library.ColorSelectionStore
 import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Contract
 import java.io.File
 import java.io.IOException
@@ -453,7 +453,7 @@ object SettingsImporter {
         }
         // As the color library pages do after deleting a library.
         if (removals.any { it.intelligentRemoved }) IntelligentColorEngine.deactivate()
-        if (removals.any { it.selectionRemoved || it.intelligentRemoved }) ColorSelectBaseActivity.fallBackToPaletteSelection(app)
+        if (removals.any { it.selectionRemoved || it.intelligentRemoved }) ColorSelectionStore.fallBackToPaletteSelection(app)
         val report = SettingsEffects.run(changes, actions(app))
         val backupFailure = afterOperation(app)
         return SettingsTransferOutcome.of(

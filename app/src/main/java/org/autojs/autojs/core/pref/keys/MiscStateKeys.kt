@@ -221,7 +221,7 @@ object MiscStateKeys : SettingsDomain {
         },
     )
 
-    /** The layout of the color pickers, written before they open (`ColorSelectBaseActivity.isLegacyLayout`, appendix C Q13 (b)). */
+    /** The layout of the color pickers, written before they open (`ColorSelectionStore.isLegacyLayout`, appendix C Q13 (b)). */
     @JvmField
     val COLOR_SELECT_ACTIVITY_LEGACY_LAYOUT = StateKey.bool(R.string.key_color_select_activity_legacy_layout, default = SettingDefault.of(false))
 

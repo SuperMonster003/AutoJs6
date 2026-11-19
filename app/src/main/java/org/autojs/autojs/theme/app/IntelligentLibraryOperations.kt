@@ -10,6 +10,7 @@ import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.theme.intelligent.IntelligentSnapshot
 import org.autojs.autojs.theme.library.ColorLibraryIds
 import org.autojs.autojs.theme.library.ColorLibraryRepository
+import org.autojs.autojs.theme.library.ColorSelectionStore
 import org.autojs.autojs6.R
 
 /**
@@ -62,7 +63,7 @@ class IntelligentLibraryOperations(private val activity: AppCompatActivity) {
                 }
                 if (IntelligentColorEngine.activeSnapshot?.libraryId == snapshot.libraryId) {
                     IntelligentColorEngine.deactivate()
-                    ColorSelectBaseActivity.fallBackToPaletteSelection(activity)
+                    ColorSelectionStore.fallBackToPaletteSelection(activity)
                 }
                 onDeleted()
             }

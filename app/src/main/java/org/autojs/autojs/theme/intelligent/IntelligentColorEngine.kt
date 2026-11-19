@@ -19,7 +19,6 @@ import org.autojs.autojs.theme.ThemeColor
 import org.autojs.autojs.theme.ThemeColorCoordinator
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.theme.ThemeColorSource
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity
 import org.autojs.autojs.theme.library.ColorLibraryIds
 import java.text.Collator
 import java.time.Instant
@@ -30,6 +29,7 @@ import org.autojs.autojs.engine.ScriptEngine
 import org.autojs.autojs.engine.ScriptEngineManager
 import org.autojs.autojs.engine.ScriptEngineService
 import org.autojs.autojs.script.ScriptSource
+import org.autojs.autojs.theme.library.ColorSelectionStore
 
 /**
  * Runs the active intelligent color library while the app process is alive (roadmap P1.4, D5, D6, D9, D10).
@@ -192,7 +192,7 @@ object IntelligentColorEngine : ThemeColorCoordinator.Listener, NightModeState.L
     fun activate(snapshot: IntelligentSnapshot, startGroupId: Long?) {
         this.snapshot = snapshot
         MiscStateKeys.INTELLIGENT_COLOR_ACTIVE_SNAPSHOT.setStoredText(IntelligentEngineJson.encodeSnapshot(snapshot))
-        ColorSelectBaseActivity.savePrefsForIntelligent(snapshot.libraryId, startGroupId)
+        ColorSelectionStore.savePrefsForIntelligent(snapshot.libraryId, startGroupId)
         plan(IntelligentEvent.ACTIVATE, startGroupId, ThemeColorSource.ACTIVATION)
     }
 

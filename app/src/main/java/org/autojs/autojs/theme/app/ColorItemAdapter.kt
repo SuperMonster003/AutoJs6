@@ -8,11 +8,11 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.theme.ThemeColorCoordinator
 import org.autojs.autojs.theme.ThemeColorSource
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.PresetColorItem
 import org.autojs.autojs.theme.app.ColorSelectBaseActivity.Companion.SELECT_NONE
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity.Companion.saveDatabaseForColorHistory
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity.Companion.savePrefsForLegacy
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity.Companion.savePrefsForLibraries
+import org.autojs.autojs.theme.library.ColorSelectionStore.saveDatabaseForColorHistory
+import org.autojs.autojs.theme.library.ColorSelectionStore.savePrefsForLegacy
+import org.autojs.autojs.theme.library.ColorSelectionStore.savePrefsForLibraries
+import org.autojs.autojs.theme.library.PresetColorLibraries.PresetColorItem
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.MtColorLibraryRecyclerViewItemBinding
 

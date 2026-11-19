@@ -4,8 +4,8 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.PresetColorLibrary
 import org.autojs.autojs.theme.library.ColorLibraryRepository.PlainLibrarySummary
+import org.autojs.autojs.theme.library.PresetColorLibraries.PresetColorLibrary
 import org.autojs.autojs6.databinding.MtColorLibrariesRecyclerViewItemBinding
 
 /**

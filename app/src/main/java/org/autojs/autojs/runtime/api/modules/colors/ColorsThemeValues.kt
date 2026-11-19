@@ -7,9 +7,6 @@ import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.app.GlobalAppContext
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.theme.ThemeColorManager
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.displayColorsOf
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.presetColorLibraries
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity
 import org.autojs.autojs.theme.app.IntelligentSummaryFormatter
 import org.autojs.autojs.theme.app.ScriptThemeChanges
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
@@ -19,6 +16,9 @@ import org.autojs.autojs.theme.intelligent.StateSource
 import org.autojs.autojs.theme.library.ColorLibraryIds
 import org.autojs.autojs.theme.library.ColorLibraryRepository
 import org.autojs.autojs.theme.library.ColorSelectionCodec
+import org.autojs.autojs.theme.library.ColorSelectionStore
+import org.autojs.autojs.theme.library.PresetColorLibraries.displayColorsOf
+import org.autojs.autojs.theme.library.PresetColorLibraries.presetColorLibraries
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -68,7 +68,7 @@ internal object ColorsThemeValues {
             val values = LinkedHashMap<String, Any?>()
             when (active) {
                 null -> {
-                    val selection = ColorSelectBaseActivity.currentColorSelection()
+                    val selection = ColorSelectionStore.currentColorSelection()
                     values["libraryId"] = ColorSelectionCodec.encode(selection).first
                     values["libraryName"] = MiscStateKeys.COLOR_SELECT_LIBRARY_NAME.storedOrNull()
                     values["intelligent"] = false
@@ -95,7 +95,7 @@ internal object ColorsThemeValues {
             values["color"] = themeColor.colorPrimary
             values["accent"] = themeColor.colorAccent
             values["dark"] = themeColor.colorPrimaryDark
-            values["summary"] = ColorSelectBaseActivity.getCurrentColorSummary(context)
+            values["summary"] = ColorSelectionStore.getCurrentColorSummary(context)
             values
         }
     }

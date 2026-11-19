@@ -1,13 +1,13 @@
 package org.autojs.autojs.theme.library
 
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_ANDROID
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_CSS
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_DEFAULT
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_INTELLIGENT
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_MATERIAL
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_PALETTE
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.COLOR_LIBRARY_ID_WEB
 import org.autojs.autojs.theme.library.ColorLibraryIds.SELECT_NONE
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_ANDROID
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_CSS
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_DEFAULT
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_INTELLIGENT
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_MATERIAL
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_PALETTE
+import org.autojs.autojs.theme.library.PresetColorLibraries.COLOR_LIBRARY_ID_WEB
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -70,6 +70,7 @@ import org.autojs.autojs.storage.history.HistoryDatabase
 import org.autojs.autojs.storage.history.HistoryRetentionPolicy
 import org.autojs.autojs.theme.ThemeChangeNotifier
 import org.autojs.autojs.theme.app.ColorSelectBaseActivity
+import org.autojs.autojs.theme.library.ColorSelectionStore
 import org.autojs.autojs.ui.accessibility.A11yServiceManagerDialog
 import org.autojs.autojs.ui.devplugin.ClientModeManagerDialog
 import org.autojs.autojs.ui.devplugin.ServerModeManagerDialog
@@ -835,7 +836,7 @@ open class DrawerFragment : Fragment() {
             title = R.string.text_theme_color,
         ).apply {
             setAction { ColorSelectBaseActivity.launch(mContext) }
-            subtitle = ColorSelectBaseActivity.getCurrentColorSummary(mContext)
+            subtitle = ColorSelectionStore.getCurrentColorSummary(mContext)
         }
 
         mTrashItem = DrawerMenuShortcutItem(
@@ -1064,7 +1065,7 @@ open class DrawerFragment : Fragment() {
     }
 
     private fun updateThemeColorSubtitle() {
-        mThemeColorItem.subtitle = ColorSelectBaseActivity.getCurrentColorSummary(mContext)
+        mThemeColorItem.subtitle = ColorSelectionStore.getCurrentColorSummary(mContext)
         (privateDrawerMenu?.adapter as? DrawerMenuAdapter)?.notifyItemChanged(mThemeColorItem)
     }
 

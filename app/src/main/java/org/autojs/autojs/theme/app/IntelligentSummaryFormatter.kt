@@ -15,6 +15,8 @@ import org.autojs.autojs.theme.intelligent.SortKey
 import org.autojs.autojs.theme.intelligent.StateKeys
 import org.autojs.autojs.theme.intelligent.StateSource
 import org.autojs.autojs.theme.intelligent.calendar.TimeZoneLocations
+import org.autojs.autojs.theme.intelligent.GeoLocation
+import org.autojs.autojs.theme.intelligent.Hemisphere
 import org.autojs.autojs6.R
 import java.time.DayOfWeek
 import java.time.ZoneId
@@ -165,10 +167,10 @@ object IntelligentSummaryFormatter {
         val label = stateSourceLabel(context, source) ?: return context.getString(R.string.text_state_source_none)
         val detail = when (source) {
             is StateSource.TimePeriods -> source.starts.joinToString(", ", transform = ::formatMinutes)
-            is StateSource.SunriseSunset -> source.location?.let(IntelligentConditionDialogs::formatLocation)
-                ?: IntelligentConditionDialogs.inferredLocationLabel(context)
-            is StateSource.Seasons -> source.hemisphere?.let { IntelligentConditionDialogs.hemisphereLabel(context, it) }
-                ?: context.getString(R.string.text_location_from_time_zone, IntelligentConditionDialogs.hemisphereLabel(context, inferredHemisphere()))
+            is StateSource.SunriseSunset -> source.location?.let(::formatLocation)
+                ?: inferredLocationLabel(context)
+            is StateSource.Seasons -> source.hemisphere?.let { hemisphereLabel(context, it) }
+                ?: context.getString(R.string.text_location_from_time_zone, hemisphereLabel(context, inferredHemisphere()))
             is StateSource.Battery -> source.thresholds.joinToString(", ") { "$it%" }
             is StateSource.ScriptStates -> source.names.joinToString(", ")
             else -> null
@@ -196,8 +198,8 @@ object IntelligentSummaryFormatter {
      */
     fun overrideLabel(context: Context, condition: DateCondition): String = when (condition) {
         is DateCondition.DateRange -> {
-            val range = "${IntelligentConditionDialogs.monthDay(condition.fromMonth, condition.fromDay)} ~ " +
-                    IntelligentConditionDialogs.monthDay(condition.toMonth, condition.toDay)
+            val range = "${monthDay(condition.fromMonth, condition.fromDay)} ~ " +
+                    monthDay(condition.toMonth, condition.toDay)
             condition.year?.let { context.getString(R.string.text_override_range_once, range, it) } ?: range
         }
         is DateCondition.Holiday -> {
@@ -250,5 +252,26 @@ object IntelligentSummaryFormatter {
         return group.name?.takeIf { it.isNotBlank() }
             ?: stateColors(config, group).joinToString(" / ") { String.format("#%06X", 0xFFFFFF and it) }.ifEmpty { "-" }
     }
+
+    // Labels shared with IntelligentConditionDialogs; kept here so that packaged apps reach no dialog code (inrt-slim P4.2).
+    // zh-CN: 与 IntelligentConditionDialogs 共用的标签; 放在这里, 使打包应用不引用对话框代码 (inrt-slim P4.2).
+
+    fun inferredLocationLabel(context: Context): String {
+        val zone = ZoneId.systemDefault()
+        val inferred = TimeZoneLocations.infer(zone)
+        val detail = buildString {
+            append(zone.id).append(", ").append(formatLocation(inferred.location))
+            if (inferred.isApproximate) append(", ").append(context.getString(R.string.text_location_estimated))
+        }
+        return context.getString(R.string.text_location_from_time_zone, detail)
+    }
+
+    fun formatLocation(location: GeoLocation) = "%.2f, %.2f".format(java.util.Locale.ROOT, location.latitude, location.longitude)
+
+    fun hemisphereLabel(context: Context, hemisphere: Hemisphere): String = context.getString(
+        if (hemisphere == Hemisphere.SOUTH) R.string.text_hemisphere_south else R.string.text_hemisphere_north
+    )
+
+    fun monthDay(month: Int, day: Int) = "%02d-%02d".format(month, day)
 
 }

@@ -24,11 +24,13 @@ import org.autojs.autojs.theme.ThemeChangeNotifier
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.theme.app.ColorEntities.FavoriteColor
 import org.autojs.autojs.theme.app.ColorHistoryItemViewHolder.Companion.ColorHistoryItem
-import org.autojs.autojs.theme.app.ColorLibrariesActivity.Companion.presetColorItems
 import org.autojs.autojs.theme.library.ColorLibraryIds
 import org.autojs.autojs.theme.library.ColorLibraryRepository
 import org.autojs.autojs.theme.library.ColorSelection
 import org.autojs.autojs.theme.library.ColorSelectionCodec
+import org.autojs.autojs.theme.library.ColorSelectionStore.currentColorSelection
+import org.autojs.autojs.theme.library.ColorSelectionStore.getCurrentColorSummary
+import org.autojs.autojs.theme.library.PresetColorLibraries.presetColorItems
 import org.autojs.autojs.theme.usage.FavoriteSort
 import org.autojs.autojs.theme.usage.Recommendation
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor

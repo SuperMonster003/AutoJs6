@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.util.AttributeSet
 import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.theme.app.ColorSelectBaseActivity
+import org.autojs.autojs.theme.library.ColorSelectionStore
 import org.autojs.autojs.theme.preference.MaterialPreference
 
 class ThemeColorPreference : MaterialPreference, SharedPreferences.OnSharedPreferenceChangeListener {
@@ -19,7 +20,7 @@ class ThemeColorPreference : MaterialPreference, SharedPreferences.OnSharedPrefe
 
     init {
         Pref.registerOnSharedPreferenceChangeListener(this)
-        summaryProvider = SummaryProvider<ThemeColorPreference> { ColorSelectBaseActivity.getCurrentColorSummary(prefContext) }
+        summaryProvider = SummaryProvider<ThemeColorPreference> { ColorSelectionStore.getCurrentColorSummary(prefContext) }
     }
 
     override fun onClick() {

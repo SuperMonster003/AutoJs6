@@ -7,11 +7,11 @@ import org.autojs.autojs.core.pref.archive.SettingsBackupVault
 import org.autojs.autojs.external.shortcut.ShortcutBackupEntry
 import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.theme.app.ColorLibraryExchange
-import org.autojs.autojs.theme.app.ColorSelectBaseActivity
 import org.autojs.autojs.theme.intelligent.IntelligentColorEngine
 import org.autojs.autojs.theme.library.ColorLibraryIds
 import org.autojs.autojs.theme.library.ColorLibraryRepository
 import org.autojs.autojs.theme.library.ColorSelection
+import org.autojs.autojs.theme.library.ColorSelectionStore
 import java.io.ByteArrayInputStream
 
 /**
@@ -103,7 +103,7 @@ object SettingsDataImport {
 
     private fun removeColorLibraries(context: Context, ids: List<String>): Removal {
         val repository = ColorLibraryRepository.get(context)
-        val selected = (ColorSelectBaseActivity.currentColorSelection() as? ColorSelection.UserColor)?.libraryRowId
+        val selected = (ColorSelectionStore.currentColorSelection() as? ColorSelection.UserColor)?.libraryRowId
         val active = IntelligentColorEngine.activeSnapshot?.libraryId
         var removed = 0
         var selectionRemoved = false
