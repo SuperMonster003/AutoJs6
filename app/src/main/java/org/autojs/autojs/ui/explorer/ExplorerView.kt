@@ -43,6 +43,7 @@ import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerPage
 import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerProvider
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveSessionConnection
 import org.autojs.autojs.core.pref.keys.ExplorerKeys
+import org.autojs.autojs.event.BackCompat
 import org.autojs.autojs.util.DialogUtils
 import org.autojs.autojs.model.explorer.Explorer
 import org.autojs.autojs.model.explorer.ExplorerChangeEvent
@@ -2402,6 +2403,43 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
 
     interface OnSelectionToolbarStateChangeListener {
         fun onSelectionToolbarStateChanged(shown: Boolean)
+    }
+
+    /**
+     * Lets the back key navigate this explorer inside [dialog] first, then dismiss the dialog on a second press.
+     * Moved from `DialogUtils.adaptToExplorer` so that `DialogUtils` does not reference explorer pages (inrt-slim P4.2).
+     * zh-CN: 让返回键先在 [dialog] 内的本浏览器中后退, 再按一次才关闭对话框. 从 `DialogUtils.adaptToExplorer` 移来,
+     * 使 `DialogUtils` 不再引用浏览器页面 (inrt-slim P4.2).
+     */
+    fun adaptDialog(dialog: MaterialDialog): MaterialDialog {
+        val time = object {
+            var lastPressed = 0L
+            val minPressInterval = 1000L
+        }
+
+        return BackCompat.installDialogBackHandler(
+            dialog = dialog,
+            // Overlay dialog priority is inferred automatically by context.
+            // zh-CN: Overlay/普通对话框优先级由 context 自动推断.
+            priority = BackCompat.inferDialogPriority(dialog),
+            // Always consumes the event, so the fallback will never be reached.
+            // zh-CN: 事件总是会消费, fallback 实际永不可达.
+            fallback = BackCompat.Fallback.NOOP,
+            legacyKeyListener = true,
+        ) { di ->
+            if (canGoBack()) {
+                goBack()
+                return@installDialogBackHandler true
+            }
+            val now = System.currentTimeMillis()
+            if (now - time.lastPressed >= time.minPressInterval) {
+                time.lastPressed = now
+                ViewUtils.showSnack(this@ExplorerView, R.string.text_press_again_to_dismiss_dialog)
+                return@installDialogBackHandler true
+            }
+            di.dismiss()
+            return@installDialogBackHandler true
+        }
     }
 
     companion object {

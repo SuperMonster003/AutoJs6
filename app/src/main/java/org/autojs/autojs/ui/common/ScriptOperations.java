@@ -43,6 +43,8 @@ import org.autojs.autojs.storage.history.TrashEntities;
 import org.autojs.autojs.storage.history.TrashQuotaHint;
 import org.autojs.autojs.storage.history.TrashRepository;
 import com.google.android.material.snackbar.Snackbar;
+import org.autojs.autojs.storage.history.FileProgressCallback;
+import org.autojs.autojs.storage.history.ProgressCallback;
 import org.autojs.autojs.ui.explorer.ExplorerRenameDialogMenu;
 import org.autojs.autojs.ui.filechooser.FileChooserDialogBuilder;
 import org.autojs.autojs.ui.shortcut.ShortcutCreateActivity;
@@ -1894,11 +1896,4 @@ public class ScriptOperations {
         }
     }
 
-    public interface FileProgressCallback {
-        void onFile(@NonNull File currentFile);
-    }
-
-    public interface ProgressCallback {
-        void onProgress(long processed, long total);
-    }
 }

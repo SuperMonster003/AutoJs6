@@ -85,7 +85,7 @@ public class FileChooserDialogBuilder extends MaterialDialog.Builder {
     @Override
     public MaterialDialog show() {
         MaterialDialog dialog = DialogUtils.showAdaptive(this);
-        return DialogUtils.adaptToExplorer(dialog, mFileChooseListView);
+        return mFileChooseListView.adaptDialog(dialog);
     }
 
     public FileChooserDialogBuilder dir(String rootDir, String initialDir) {

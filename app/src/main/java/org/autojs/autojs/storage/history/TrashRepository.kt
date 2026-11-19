@@ -3,7 +3,6 @@ package org.autojs.autojs.storage.history
 import android.content.Context
 import android.util.Log
 import org.autojs.autojs.core.pref.keys.HistoryKeys
-import org.autojs.autojs.ui.common.ScriptOperations
 import org.autojs.autojs.util.DialogUtils
 import java.io.BufferedInputStream
 import java.io.File
@@ -62,8 +61,8 @@ class TrashRepository(private val context: Context) {
      */
     fun moveToTrashWithProgress(
         path: String,
-        progressCallback: ScriptOperations.ProgressCallback?,
-        fileCallback: ScriptOperations.FileProgressCallback?,
+        progressCallback: ProgressCallback?,
+        fileCallback: FileProgressCallback?,
         operationController: DialogUtils.OperationController,
     ): TrashEntities.TrashItem = moveToTrashWithProgress(
         path = path,
@@ -80,8 +79,8 @@ class TrashRepository(private val context: Context) {
      */
     fun moveToTrashWithProgress(
         path: String,
-        progressCallback: ScriptOperations.ProgressCallback?,
-        fileCallback: ScriptOperations.FileProgressCallback?,
+        progressCallback: ProgressCallback?,
+        fileCallback: FileProgressCallback?,
         operationController: DialogUtils.OperationController,
         beforeSourceDelete: (() -> Unit)?,
     ): TrashEntities.TrashItem = moveToTrashWithProgress(
@@ -96,8 +95,8 @@ class TrashRepository(private val context: Context) {
     /** Uses a host-reserved ID so a durable caller can recover an interrupted move. */
     fun moveToTrashWithProgress(
         path: String,
-        progressCallback: ScriptOperations.ProgressCallback?,
-        fileCallback: ScriptOperations.FileProgressCallback?,
+        progressCallback: ProgressCallback?,
+        fileCallback: FileProgressCallback?,
         operationController: DialogUtils.OperationController,
         beforeSourceDelete: (() -> Unit)?,
         trashId: String,
@@ -511,7 +510,7 @@ class TrashRepository(private val context: Context) {
         dir: File,
         out: OutputStream,
         operationController: DialogUtils.OperationController,
-        fileCallback: ScriptOperations.FileProgressCallback?,
+        fileCallback: FileProgressCallback?,
         onBytesProcessed: ((Int) -> Unit)?,
     ) {
         ZipOutputStream(out).use { zos ->

@@ -248,7 +248,7 @@ public class CircularMenu implements LayoutInspector.CaptureAvailableListener {
                 mScriptListDialogExplorerView.setOnProjectToolbarClickListener(toolbar -> toolbar.findViewById(R.id.project_run).performClick());
                 mScriptListDialogExplorerView.setProjectToolbarRunnableOnly(true);
 
-                DialogUtils.adaptToExplorer(scriptListDialog, mScriptListDialogExplorerView);
+                mScriptListDialogExplorerView.adaptDialog(scriptListDialog);
             }
 
             DialogUtils.showAdaptive(mScriptListDialog);

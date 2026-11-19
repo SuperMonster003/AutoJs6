@@ -29,7 +29,6 @@ import org.autojs.autojs.event.BackCompat
 import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.theme.preference.LongClickablePreferenceLike
-import org.autojs.autojs.ui.explorer.ExplorerView
 import org.autojs.autojs.util.ViewUtils.setLinesEllipsizedIndividually
 import org.autojs.autojs6.R
 import java.util.Locale
@@ -432,38 +431,6 @@ object DialogUtils {
     fun MaterialDialog.toggleActionButtonAbilityByItems(actionButton: DialogAction) {
         val dialog = this
         dialog.getActionButton(actionButton)?.isEnabled = !dialog.items.isNullOrEmpty()
-    }
-
-    @JvmStatic
-    fun adaptToExplorer(dialog: MaterialDialog, explorerView: ExplorerView): MaterialDialog {
-        val time = object {
-            var lastPressed = 0L
-            val minPressInterval = 1000L
-        }
-
-        return BackCompat.installDialogBackHandler(
-            dialog = dialog,
-            // Overlay dialog priority is inferred automatically by context.
-            // zh-CN: Overlay/普通对话框优先级由 context 自动推断.
-            priority = BackCompat.inferDialogPriority(dialog),
-            // Always consumes the event, so the fallback will never be reached.
-            // zh-CN: 事件总是会消费, fallback 实际永不可达.
-            fallback = BackCompat.Fallback.NOOP,
-            legacyKeyListener = true,
-        ) { di ->
-            if (explorerView.canGoBack()) {
-                explorerView.goBack()
-                return@installDialogBackHandler true
-            }
-            val now = System.currentTimeMillis()
-            if (now - time.lastPressed >= time.minPressInterval) {
-                time.lastPressed = now
-                ViewUtils.showSnack(explorerView, R.string.text_press_again_to_dismiss_dialog)
-                return@installDialogBackHandler true
-            }
-            di.dismiss()
-            return@installDialogBackHandler true
-        }
     }
 
     fun applyLongClickability(preference: LongClickablePreferenceLike, holder: PreferenceViewHolder) {
