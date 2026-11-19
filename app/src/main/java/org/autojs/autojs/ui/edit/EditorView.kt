@@ -2949,6 +2949,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         tryFinalizeCompletedSaveAsAdoption()
         scheduleCursorStatusAfterInitialLoad(preserveCurrentCursor)
         mUiPreviewController.onTextLoaded()
+        mBreakpointGutter.text = editor.textSnapshot
         syncBreakpointSource()
         mBreakpointGutter.apply()
         mBreakpointLineTracker.onLoaded(breakpointSource, editor.textSnapshot, isSaved = !saveStickyDirty && !editor.isTextChanged)
@@ -5327,6 +5328,10 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                 if (editor.isLoadingText || mEditorLoading) {
                     return@addTextChangeListener
                 }
+
+                // The gutter counts the lines of the text told here, which is newer than the state of the Ace engine (T297).
+                // zh-CN: 行号栏按这里告知的文本计算行数, 它比 Ace 引擎的状态更新 (T297).
+                mBreakpointGutter.text = it
 
                 // The gutter holds the source of the document (resolved when the path changes, not on each key).
                 // zh-CN: 行号栏持有文档的源 (路径变化时解析, 而不是每次按键时).

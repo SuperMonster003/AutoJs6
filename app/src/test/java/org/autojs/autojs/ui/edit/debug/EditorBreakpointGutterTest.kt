@@ -199,4 +199,58 @@ class EditorBreakpointGutterTest {
         assertEquals(0, page.settle(gutter))
     }
 
+    @Test
+    fun marksAskedForAndNotToldYetCountAsDone() {
+        // An undo near the end changes the store twice before the page tells anything (T297).
+        // zh-CN: 末尾附近的撤销在页面告知之前让存储变化两次 (T297).
+        val page = AceLikePage(lineCount = 7, rows = setOf(5, 6))
+        val gutter = EditorBreakpointGutter(
+            store = store,
+            marks = { page.known },
+            setMark = page::set,
+            lines = { page.lineCount },
+            ready = { true },
+            schedule = { _, task -> scheduled += task },
+            clock = { now },
+        ).also { store.addListener(it) }
+        store.put("/a.js", EditorBreakpointSpec(6))
+        store.put("/a.js", EditorBreakpointSpec(7))
+        gutter.source = "/a.js"
+        assertEquals(0, page.settle(gutter))
+        store.remove("/a.js", 6)
+        store.put("/a.js", EditorBreakpointSpec(6, condition = "x"))
+        page.settle(gutter)
+        assertEquals(setOf(5, 6), page.rows)
+        assertEquals(listOf(6, 7), store.breakpoints("/a.js").map { it.line })
+    }
+
+    @Test
+    fun theTextToldDecidesWhereTheEndIs() {
+        // The line count of the engine still describes the text before the undo (T297). zh-CN: 引擎的行数仍是撤销前文本的行数 (T297).
+        var engineLines = 5
+        val gutter = EditorBreakpointGutter(
+            store = store,
+            marks = { marks.toSet() },
+            setMark = { line, enabled -> if (enabled) marks += line else marks -= line },
+            lines = { engineLines },
+            ready = { true },
+            schedule = { _, task -> scheduled += task },
+            clock = { now },
+        ).also { store.addListener(it) }
+        gutter.source = "/a.js"
+        gutter.text = (1..6).joinToString("\n") { "v$it();" }
+        store.put("/a.js", EditorBreakpointSpec(6))
+        assertEquals(setOf(5), marks)
+        // Five lines told, the mark of line 6 is past the end and stays. zh-CN: 告知五行时, 第 6 行的标记超出末尾, 保持不动.
+        gutter.text = (1..5).joinToString("\n") { "v$it();" }
+        store.put("/a.js", EditorBreakpointSpec(2))
+        assertEquals(setOf(1, 5), marks)
+        // Without a text the gutter asks the engine. zh-CN: 没有文本时行号栏询问引擎.
+        gutter.text = null
+        engineLines = 7
+        store.put("/a.js", EditorBreakpointSpec(7))
+        assertEquals(setOf(1, 5, 6), marks)
+        assertEquals(7, EditorBreakpointGutter.countLines("a\nb\n\nc\n\n\n"))
+    }
+
 }
