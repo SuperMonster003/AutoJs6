@@ -1,6 +1,6 @@
 # 打包应用精简路线图 (inrt-slim)
 
-更新日期: 2026-11-18 (P0.1 - P0.4 完成, 第 1 节 1.2 - 1.4 按 HEAD 重测回填; 立项 2026-11-14, 维护者三轮选择题的结果见附录 A)
+更新日期: 2026-11-19 (第 2 节加 D23 - D30, 即 2026-11-19 20:51 / 20:59 两轮拍板; 2026-11-18 P0.1 - P0.4 完成, 第 1 节 1.2 - 1.4 按 HEAD 重测回填; 立项 2026-11-14, 维护者三轮选择题的结果见附录 A)
 
 本文是 "精简 AutoJs6 打包应用" 的可执行状态表. 打包应用的 APK 由官方插件 AutoJs6-Plugin-APK-Builder-Template 在宿主 `inrt` 风味构建出的模板上改写而成; 模板目前与完整宿主共用 `app/src/main` 的全部代码, 资源与清单, 因此带着打包应用用不到的清单组件 (桌面小组件, Tasker 插件入口, 宿主界面活动等), 代码 (R8 编译器, 宿主界面) 与资源 (宿主界面文案). 本路线图把它们移出模板, 或改为打包时可选.
 
@@ -94,6 +94,14 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | D20 | "保留语言" 对话框的说明 | 缩成一句 (例如 "英文始终保留, 未选的语言从应用资源中删除"), 每种语言的体积只写在文档里. 由 P3.3 的收尾实施 (slim-regress). 附录 B Q32, 2026-11-19. |
 | D21 | 选中 "运行时 DEX 编译" 而模板插件没有附加件 | 项目 `libs` 选中 `Runtime DEX Compilation` 而模板插件所带的 Runtime Kit 没有可用的 `dex-compiler` 附加件时, 模板原样打包, 在构建结果 warnings 里写明. P2.4 已实施. 附录 B Q36, 2026-11-19. |
 | D22 | P4 与 ui-theme 的先后 (调度层面的排期) | inrt-slim P4 先于 ui-theme 批次 2: 现在做 P4.1 / P4.2, 维护者指定宿主空闲时段后做 P4.3 - P4.5; ui-theme 批次 1 可同时进行, 它的批次 2 (按包改宿主页面) 等 P4.3 搬完. 附录 B Q41, 2026-11-19. |
+| D23 | 布局分析的 "生成代码" | 整个并入宿主界面簇: `ui.floating.codegen` 全部, 以及 `core.accessibility.codegen` 里只服务于这项功能的代码; 布局分析通向它的入口经 `HostUi` (S2). 打包应用的布局分析不再提供 "生成代码" (菜单里没有这一项), 布局分析的其余功能不变. 由批次 5 (slim-q42-q47) 实施. 附录 B Q42 (维护者选 B, 非推荐项), 2026-11-19. |
+| D24 | `core.companion.unattended` 与 `external.companion.CompanionPackProvider` | 随 `ui.companion` 并入宿主界面簇 (两者只被伴生包页面使用). P4.1 已实施. 附录 B Q43, 2026-11-19. |
+| D25 | P4.2 下沉的小类放在哪里 | 就近放到非簇包, 名字不变 (`theme.library`, `storage.history`, `core.accessibility` 顶层, `IntentUtils.App` 与 `ConsoleView` 的嵌套接口, 根包 `HostUi`), 不新建统一的 host api 包. P4.2 已实施. 附录 B Q44, 2026-11-19. |
+| D26 | 打包应用里 S2 默认实现 (`HostUi.PACKAGED_APP`) 带来的可见差异 | 保持现状: Python 长任务通知的点击打开日志页 (与前台服务通知一致); 内存诊断入口无动作 (原来抛出 `ActivityNotFoundException`); `console.launch` 等宿主页面入口仍无动作 (与此前相同). P4.2 已实施. 附录 B Q45, 2026-11-19. |
+| D27 | 打包成功时怎样告诉用户 D14 / D21 的情形 | 插件构建结果用结构化字段 (结果 `extras` 里的被忽略保留语言列表与运行时 DEX 编译附加件缺失标志) 表达 "被忽略的保留语言" 与 "运行时 DEX 编译附加件缺失", 宿主按字段在打包成功对话框里显示自己的译文, 不再匹配英文提示的开头; `warnings` 里的英文句子保留 (日志与其他调用方仍可读). 由批次 5 (slim-q42-q47) 实施. 附录 B Q47 (维护者选 B, 非推荐项), 2026-11-19. |
+| D28 | RTL 系统语言下设置页分类标题的对齐 | 宿主 `preference_category_custom.xml` 的标题加 `android:textAlignment="viewStart"`, 跟随布局方向 (宿主 `459d56b3f`, changelog 6.8.1 fix 10 种语言). 附录 B Q48, 2026-11-19. |
+| D29 | P4.3 搬迁的时机 (调度层面的排期) | 不约固定时段: 维护者在其他主题的宿主批次间隙对调度会话说 "现在搬" 后再发 P4.3 卡片; 仍按 D22 排在 ui-theme 批次 2 之前. 附录 B Q52, 2026-11-19. |
+| D30 | 第二步 P6 评估卡的时机 (调度层面的排期) | 不提前, 按原排期在第一步收口 (P5) 之后发出. 附录 B Q53, 2026-11-19. |
 
 ---
 
@@ -188,7 +196,7 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
   - 结果 (2026-11-19, slim-p4-cut): 定稿名单 `tools/size/inrt-host-ui-cluster.txt` 7 组 47 个条目 (另有 86 个 `!` 排除项留在 main), 684 个顶层类, 类字节 15,567 KiB (inrtRelease 的 17.8%). 候选逐个确认: `app.tool`, `core.pref.deploy`, `ui.filechooser`, `ui.companion` 并入; `core.accessibility.codegen` 只并入 `codegen.store` (Q42), `core.plugin.center.wizard` 只并入对话框 3 个类; `core.companion.unattended` 与 `CompanionPackProvider` 随 `ui.companion` 并入 (Q43); 另有 17 个只被簇内使用的条目 (61 个类) 随簇移走. `ui.floating` 拆开: 悬浮按钮 (`CircularMenu` 等与新拆出的 `CircularMenuManager`) 随簇移走, `layoutinspector`, `FullScreenFloatyWindow`, `FloatyWindowManger` (只剩 `addWindow` / `getWindowType`), `LayoutFloatyWindow`, `WindowSwitchingDialog` 与 `codegen` 的 4 个对话框类留在 main. 簇外引用类: 研究口径的 P0 基线 118 个 (不计 ViewBinding 102), 定稿名单在切断前 49 个 (保留代码 33, ViewBinding 16); 33 个引用点逐个标注处置方式 (下沉 / S2 / 并入 / 删除死代码), 预计改动 29 个引用方的代码另加被引类的调用方. 新待决 Q42 - Q45. 证据 `evidence/p4.1-p4.2-host-ui-cluster-20261119.md`.
 - [x] P4.2 切断引用点 (不搬文件). 按清单分组提交 (建议: 通知与权限回到主界面的入口; 抽屉工具项 `app.tool`; 编辑器字体下载与偏好枚举的下沉; 设置导入导出引用的快捷方式与颜色库实体; 插件安装向导; 其余). 验收: `inrt_reach_report --assert-no-refs <界面簇名单>` 通过; `:app:testAppDebugUnitTest` 相关包通过; 宿主冒烟 (抽屉各工具项, 权限引导后返回主界面, 编辑器字体下载, 设置导出再导入含快捷方式与颜色库, 插件安装向导) 通过; P0.4 冒烟通过.
   - 结果 (2026-11-19, slim-p4-cut): 分 7 组提交 663881bc9 (名单与门禁), 2a8c21567 (共用声明拆出簇内文件), b066901b2 (颜色选择与预置颜色库下沉), 739a7e0df (回收站回调与对话框返回处理), 50be6ce20 (无障碍事件, 日志页, 工具栏透明度), f21380009 (设置导出与快捷方式读取器), a6c7d9468 (S2 登记点 `HostUi`, app 风味登记 `AppHostUi`, 悬浮按钮管理拆到 `CircularMenuManager`), 共 95 个文件 +1,499 / -919 行 (代码 90 个, 新增 11 个); 另有 bff1e7b81 与 884f02e17 (宿主冒烟 `HostUiSmokeDeviceTest` 与 `host_pages_check.py --suite host-ui`). 门禁 `inrt_reach_report.py --assert-no-refs tools/size/inrt-host-ui-cluster.txt --allow-databinding` 通过: 簇内 684 个类在 inrtRelease 中全部不可达 (切断前直接引用 23 个, 传递可达 549 个), 簇外引用方 49 -> 16, 只剩 main 布局引用簇内自定义 View 的 16 个 ViewBinding 类 (P4.4 随布局处理; 试搬后 inrtRelease 只剩这 16 个类的错误). 单测: 每组提交都编译通过; `StaticReferenceGuardTest` 通过; appDebug 的 `ScriptModuleArityTest` (camera 模块 4 项) 与连带的 `PickResultTypeInitOrderTest`, inrtDebug 的 6 个失败类都在基线 7466e85b7 上同样失败 (积压). 设备冒烟 (只读 AVD_API_33, 克隆构建的 6642 debug 宿主, 真机未使用): P0.4 冒烟 21 项全部通过, 入口 5 / 5, 宿主页面 13 / 13, 新增的 host-ui 冒烟 16 / 16 (抽屉悬浮按钮, 插件安装向导的两种入口, 设置导出再导入的快捷方式与颜色库, 编辑器字体下载等), 已有的抽屉, 权限向导返回, 插件向导与悬浮菜单设备测试 22 / 22. 宿主行为不变; 打包应用两处可见差异登记 Q45. P4.3 的搬迁清单 `evidence/p4.2-move-list-20261119.txt` (源文件 493 个: main 489 -> `src/app/java`, debug 3 -> `src/appDebug/java`, release 1 -> `src/appRelease/java`; 共用测试 217 个 -> `testApp` / `androidTestApp`), 在途改动的风险与 P4.4 / P4.5 前提见证据第 5 节.
-- [ ] P4.3 搬迁 (维护者指定的宿主空闲时段). 在 `locks.md` 登记后, 把名单内的包 `git mv` 到 `app/src/app/java`, 对应的 ViewBinding 布局按 P4.4 一起移或保留; 不移动带有他人未提交改动的文件 (先与其所属会话协调). 验收: `:app:assembleInrtRelease` 与 `:app:assembleAppDebug` 通过; 模板 DEX 里这些包为 0 (体积报告, 预期代码约 -0.94 MiB: 23 个包的界面簇 DEX 归属约 2.50 原始 MiB, P0.1 / P0.2 基线; P4.1 并入的包另计); `:app:testAppDebugUnitTest` 全量与宿主冒烟通过; 宿主 `AGENTS.md` 增加一节说明源集布局 (宿主专用代码放 `src/app/java`, 新增宿主专用组件声明在 app 风味清单, 门禁脚本的用法); 在途主题的看板调度备忘里各加一行路径变化提示 (由调度会话做).
+- [ ] P4.3 搬迁 (D29: 不约固定时段, 维护者在其他主题的宿主批次间隙对调度会话说 "现在搬" 后发卡; 按 D22 排在 ui-theme 批次 2 之前). 在 `locks.md` 登记后, 把名单内的包 `git mv` 到 `app/src/app/java`, 对应的 ViewBinding 布局按 P4.4 一起移或保留; 不移动带有他人未提交改动的文件 (先与其所属会话协调). 验收: `:app:assembleInrtRelease` 与 `:app:assembleAppDebug` 通过; 模板 DEX 里这些包为 0 (体积报告, 预期代码约 -0.94 MiB: 23 个包的界面簇 DEX 归属约 2.50 原始 MiB, P0.1 / P0.2 基线; P4.1 并入的包另计); `:app:testAppDebugUnitTest` 全量与宿主冒烟通过; 宿主 `AGENTS.md` 增加一节说明源集布局 (宿主专用代码放 `src/app/java`, 新增宿主专用组件声明在 app 风味清单, 门禁脚本的用法); 在途主题的看板调度备忘里各加一行路径变化提示 (由调度会话做).
 - [ ] P4.4 资源随迁. 只被 app 风味引用的 layout / menu / xml / 非图标集 drawable 移到 `app/src/app/res`; 依据 inrt 变体的 lint `UnusedResources` 加 `git grep` 复核 (脚本按名字引用的 drawable 图标集, `res/anim`, 示例引用的资源留在 main; 经验见旧 roadmap P6.6). 验收: inrt 模板 `res/` 条目数与字节的前后对比; `:app:assembleAppRelease` 通过, 宿主界面冒烟无缺资源崩溃; 打包应用按名字引用 drawable 的样例通过.
 - [ ] P4.5 字符串迁移 (D5). 工具 `tools/size/inrt_string_owner.py` 给出每条 string 的归属 (只被 `src/app` 引用 / 被 main 引用 / 未引用), 只被 app 风味引用的移到 `app/src/app/res/values*/strings.xml` (11 个目录同步, 按 name 升序; `strings_donottranslate.xml`, `plurals.xml` 同理); 脚本或运行时按名字取字符串的用法先核对. 验收: inrt 模板 resources.arsc 字节的前后对比 (各语言); `ApplicationTextPunctuationTest` 与 `.python/check_translations.py` 通过; 打包应用自己的页面 (设置页, 日志页, 权限申请, 错误对话框) 在中文, 英文, 阿拉伯文下文案完整 (设备).
 
@@ -244,8 +252,16 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | 8 | Q32 横屏时 "保留语言" 对话框的说明挤掉语言列表 (2026-11-19 17:00) | A 说明缩成一句, 各语言体积只写在文档里 | D20 |
 | 8 | Q36 选中 "运行时 DEX 编译" 而模板插件没有附加件 (2026-11-19 17:00) | A 保持现状: 原样打包并写进 warnings (已实施) | D21 |
 | 8 | Q41 P4 与 ui-theme 的先后 (2026-11-19 17:00) | A P4 先, ui-theme 批次 2 等 P4.3 搬完 | D22 |
+| 9 | Q42 布局分析的 "生成代码" 是否留在打包应用 (2026-11-19 20:51) | B 整个并入宿主界面簇, 打包应用的布局分析不再提供 (非推荐项) | D23 |
+| 9 | Q43 `core.companion.unattended` 与 `CompanionPackProvider` 是否随 `ui.companion` 并入簇 (2026-11-19 20:51) | A 并入 (推荐项, 已实施) | D24 |
+| 9 | Q44 P4.2 下沉的小类放在哪里 (2026-11-19 20:51) | A 就近放到非簇包, 名字不变 (推荐项, 已实施) | D25 |
+| 9 | Q52 P4.3 搬迁什么时候做 (2026-11-19 20:51) | A 不约固定时段, 等维护者说 "现在搬" 再发卡 (推荐项) | D29 |
+| 10 | Q45 打包应用里 S2 默认实现的可见差异 (2026-11-19 20:59) | A 保持现状 (推荐项, 已实施) | D26 |
+| 10 | Q47 打包成功时怎样提示 D14 / D21 (2026-11-19 20:59) | B 构建结果加结构化字段, 宿主按字段显示 (非推荐项) | D27 |
+| 10 | Q48 RTL 系统语言下设置页分类标题靠左 (2026-11-19 20:59) | A 标题加 `textAlignment="viewStart"` (推荐项, 已实施) | D28 |
+| 10 | Q53 等 P4.3 期间是否提前发第二步 P6 的评估卡 (2026-11-19 20:59) | A 先不发, 按原排期 (推荐项) | D30 |
 
-全部为推荐项.
+第 1 - 8 轮全部为推荐项; 第 9 / 10 轮的 Q42 与 Q47 是维护者选的非推荐项 (不要建议改回), 其余为推荐项.
 
 ## 附录 B. 待决事项
 
@@ -267,17 +283,19 @@ R8 合计约 5.40 MiB (DEX 里的 R8 归属 6.59 原始 MiB 折合约 2.47, 加 
 | Q32 | 横屏时 "保留语言" 对话框的说明 (约 4 行) 占满可用高度, 10 种语言的列表被挤到看不见 (Redmi API 33 横屏截图; 竖屏未核对) | A (推荐) 说明缩成一句 (例如 "英文始终保留, 未选的语言从应用资源中删除"), 每种语言的体积只写在文档里 / B 去掉对话框说明, 在 "打包内容" 一段加一行说明 / C 保持现状 | P3.3 (`BuildActivity.showApkLocalesDialog`, `text_apk_locales_dialog_content` 11 语言) | 很小: 一条字符串 11 语言与重拍截图 | 已决 (2026-11-19 17:00, A, 推荐项, 记为 D20; 由 slim-regress 实施) |
 | Q36 | 项目 `libs` 选中 `Runtime DEX Compilation`, 但模板插件所带的 Runtime Kit 没有可用的 `dex-compiler` 附加件时? (宿主只在插件声明 `supportsDexCompilerAddon` 时显示该选项; 出现时多半是手改 project.json 或新旧插件错配, 旧 Runtime Kit 的模板本来就带 R8) | A 模板原样打包, 在构建结果 warnings 里写明 (推荐, 已先行: 与 Q18 / D14 同一处理方式; 失败反而让旧插件打不了包) / B 构建失败并提示更新模板插件 | P2.4, P2.6 (宿主如何展示 warnings) | 很小: 插件一处判断与单测 | 已决 (2026-11-19 17:00, A, 推荐项, 已实施, 记为 D21) |
 | Q41 | inrt-slim P4 (P4.2 切断 118 处簇外引用, P4.3 约 600 个文件 `git mv` 到 `app/src/app/java`) 与 ui-theme 主题 (批次 2 起按包改宿主页面) 改同一批文件, 先后怎么排? (调度层面的排期) | A (推荐) 现在做 P4.1 / P4.2, 维护者指定时段后做 P4.3 - P4.5; ui-theme 批次 1 可同时进行, 批次 2 等 P4.3 搬完 (6.8.1 的打包应用再省约 0.94 MiB) / B 只切引用点, 搬迁等 ui-theme 核心集迁移之后 / C P4 整体推迟到第二步 | P4.1 - P4.5, ui-theme 批次 2 的启动时机 | 无代码返工, 只改排期 | 已决 (2026-11-19 17:00, A, 推荐项, 记为 D22) |
-| Q42 | 布局分析的 "生成代码" 是否留在打包应用? (P4.1 发现: `core.accessibility.codegen` 与 `ui.floating.codegen` 的对话框属于 `app.sendBroadcast` 的布局分析, 打包应用现在可用) | A (推荐, 已先行) 留在 main, 只把模型目录与下载设置 (`core.accessibility.codegen.store`, 只被宿主的 "生成代码" 设置页使用) 并入簇 / B 整个 "生成代码" 并入簇, 打包应用的布局分析不再提供生成代码 (脚本可见差异) | P4.1 名单, P4.3 | B 名单去掉 4 个排除项, 布局分析菜单的入口改为 S2, 小 | 已按推荐先行待确认 (slim-p4-cut, 宿主 663881bc9) |
-| Q43 | `core.companion.unattended` 与 `external.companion.CompanionPackProvider` 是否随 `ui.companion` (D15) 并入宿主界面簇? | A (推荐, 已先行) 并入: 两者只被伴生包页面使用 / B 留到 P6 与 `core.companion` 一起评估 | P4.1 名单, P4.3, P6 | B 名单删两行, 很小 | 已按推荐先行待确认 (slim-p4-cut, 宿主 663881bc9) |
-| Q44 | P4.2 下沉的小类放在哪里? | A (推荐, 已先行) 就近放到非簇包, 名字不变 (`theme.library`, `storage.history`, `core.accessibility` 顶层, `IntentUtils.App` 与 `ConsoleView` 的嵌套接口, 根包 `HostUi`) / B 新建统一的 host api 包集中存放 | P4.2 已提交的代码, P4.3 | B 约 11 个新文件改包名, 调用方改 import, 中 | 已按推荐先行待确认 (slim-p4-cut, 宿主 2a8c21567 - a6c7d9468) |
-| Q45 | P4.2 的 S2 默认实现 (`HostUi.PACKAGED_APP`) 在打包应用里有两处可见差异: Python 长任务通知的点击从不可用的主页面改为打开日志页 (与前台服务通知一致); 内存诊断入口原来抛出 `ActivityNotFoundException`, 现在无动作. `console.launch` 等宿主页面入口仍无动作 (与此前相同). 怎么处理? | A (推荐, 已先行) 保持现状 / B `console.launch` 等也改为打开打包应用自己的日志页 | P4.2 `HostUi.PACKAGED_APP`, 脚本 `console.launch` 的文档 | B 改 `PACKAGED_APP` 几个函数与文档, 小 | 已按推荐先行待确认 (slim-p4-cut, 宿主 a6c7d9468) |
-| Q47 | 打包成功时怎样把插件构建结果里的 D14 (模板没有的保留语言被忽略) 与 D21 (勾选了 "运行时 DEX 编译" 但 Runtime Kit 没有附加件) 告诉用户? (此前成功时插件的 warnings 一律不显示, 只在失败时连同错误列出; 脚本 API `ApkBuilder` 也只在失败时列出) | A (推荐, 已先行) 宿主识别这两条英文提示的开头, 在打包成功对话框里显示宿主的译文 (2 条字符串 11 语言), 其余 warnings (每次都有的 "lightweight builder" 一行, 打包前已确认过的兼容提示) 只写日志 / B 协议加结构化字段 (结果 extras 里的忽略语言列表与附加件缺失标志), 宿主按字段显示, 插件与宿主都改 / C 成功对话框原样列出插件的全部 warnings (英文, 每次都多一行轻量构建器说明) / D 只写日志 | P2.4, P3.2 的构建结果, 打包页成功对话框 | B 插件结果加两个字段与宿主读取, 约半天; C / D 改 `RemoteApkBuildClient` 一处, 很小 | 已按推荐先行待确认 (slim-regress, 宿主 a92542844, 插件注释 917294e) |
-| Q48 | 打包应用保留的语言不含当前的 RTL 系统语言 (如阿拉伯语) 时, 设置页的英文分类标题靠左, 设置项却靠右; 宿主在希伯来语等未翻译的 RTL 系统语言下也一样. 怎么处理? (原因: 宿主 `preference_category_custom.xml` 的标题只设了 gravity, 水平方向按英文的 LTR 段落取 start) | A (推荐, 已先行) 标题加 `android:textAlignment="viewStart"`, 跟随布局方向; LTR 布局与阿拉伯文字不变; changelog 6.8.1 fix 写 10 种语言 / B 保持现状 / C 插件在保留语言不含 RTL 语言时把打包应用的 `supportsRtl` 改为 false (脚本界面也不再镜像, 宿主自身的问题仍在) | P3.4, 宿主的设置类页面 (设置, 代码编辑器设置, 开发者选项, 插件中心设置等) 与打包应用设置页 | B 撤回一行布局与 changelog 条目, 很小; C 插件改清单约半天, 宿主是否仍修另定 | 已按推荐先行待确认 (slim-regress, 宿主 459d56b3f) |
+| Q42 | 布局分析的 "生成代码" 是否留在打包应用? (P4.1 发现: `core.accessibility.codegen` 与 `ui.floating.codegen` 的对话框属于 `app.sendBroadcast` 的布局分析, 打包应用现在可用) | A (推荐, 已先行) 留在 main, 只把模型目录与下载设置 (`core.accessibility.codegen.store`, 只被宿主的 "生成代码" 设置页使用) 并入簇 / B 整个 "生成代码" 并入簇, 打包应用的布局分析不再提供生成代码 (脚本可见差异) | P4.1 名单, P4.3 | B 名单去掉 4 个排除项, 布局分析菜单的入口改为 S2, 小 | 已决 (2026-11-19 20:51, B, 非推荐项, 记为 D23; 由批次 5 slim-q42-q47 实施, 不要建议改回) |
+| Q43 | `core.companion.unattended` 与 `external.companion.CompanionPackProvider` 是否随 `ui.companion` (D15) 并入宿主界面簇? | A (推荐, 已先行) 并入: 两者只被伴生包页面使用 / B 留到 P6 与 `core.companion` 一起评估 | P4.1 名单, P4.3, P6 | B 名单删两行, 很小 | 已决 (2026-11-19 20:51, A, 推荐项, 已实施 (宿主 663881bc9), 记为 D24) |
+| Q44 | P4.2 下沉的小类放在哪里? | A (推荐, 已先行) 就近放到非簇包, 名字不变 (`theme.library`, `storage.history`, `core.accessibility` 顶层, `IntentUtils.App` 与 `ConsoleView` 的嵌套接口, 根包 `HostUi`) / B 新建统一的 host api 包集中存放 | P4.2 已提交的代码, P4.3 | B 约 11 个新文件改包名, 调用方改 import, 中 | 已决 (2026-11-19 20:51, A, 推荐项, 已实施 (宿主 2a8c21567 - a6c7d9468), 记为 D25) |
+| Q45 | P4.2 的 S2 默认实现 (`HostUi.PACKAGED_APP`) 在打包应用里有两处可见差异: Python 长任务通知的点击从不可用的主页面改为打开日志页 (与前台服务通知一致); 内存诊断入口原来抛出 `ActivityNotFoundException`, 现在无动作. `console.launch` 等宿主页面入口仍无动作 (与此前相同). 怎么处理? | A (推荐, 已先行) 保持现状 / B `console.launch` 等也改为打开打包应用自己的日志页 | P4.2 `HostUi.PACKAGED_APP`, 脚本 `console.launch` 的文档 | B 改 `PACKAGED_APP` 几个函数与文档, 小 | 已决 (2026-11-19 20:59, A, 推荐项, 已实施 (宿主 a6c7d9468), 记为 D26) |
+| Q47 | 打包成功时怎样把插件构建结果里的 D14 (模板没有的保留语言被忽略) 与 D21 (勾选了 "运行时 DEX 编译" 但 Runtime Kit 没有附加件) 告诉用户? (此前成功时插件的 warnings 一律不显示, 只在失败时连同错误列出; 脚本 API `ApkBuilder` 也只在失败时列出) | A (推荐, 已先行) 宿主识别这两条英文提示的开头, 在打包成功对话框里显示宿主的译文 (2 条字符串 11 语言), 其余 warnings (每次都有的 "lightweight builder" 一行, 打包前已确认过的兼容提示) 只写日志 / B 协议加结构化字段 (结果 extras 里的忽略语言列表与附加件缺失标志), 宿主按字段显示, 插件与宿主都改 / C 成功对话框原样列出插件的全部 warnings (英文, 每次都多一行轻量构建器说明) / D 只写日志 | P2.4, P3.2 的构建结果, 打包页成功对话框 | B 插件结果加两个字段与宿主读取, 约半天; C / D 改 `RemoteApkBuildClient` 一处, 很小 | 已决 (2026-11-19 20:59, B, 非推荐项, 记为 D27; 由批次 5 slim-q42-q47 实施, 替换 A 的先行实现 (宿主 a92542844, 插件注释 917294e), 不要建议改回) |
+| Q48 | 打包应用保留的语言不含当前的 RTL 系统语言 (如阿拉伯语) 时, 设置页的英文分类标题靠左, 设置项却靠右; 宿主在希伯来语等未翻译的 RTL 系统语言下也一样. 怎么处理? (原因: 宿主 `preference_category_custom.xml` 的标题只设了 gravity, 水平方向按英文的 LTR 段落取 start) | A (推荐, 已先行) 标题加 `android:textAlignment="viewStart"`, 跟随布局方向; LTR 布局与阿拉伯文字不变; changelog 6.8.1 fix 写 10 种语言 / B 保持现状 / C 插件在保留语言不含 RTL 语言时把打包应用的 `supportsRtl` 改为 false (脚本界面也不再镜像, 宿主自身的问题仍在) | P3.4, 宿主的设置类页面 (设置, 代码编辑器设置, 开发者选项, 插件中心设置等) 与打包应用设置页 | B 撤回一行布局与 changelog 条目, 很小; C 插件改清单约半天, 宿主是否仍修另定 | 已决 (2026-11-19 20:59, A, 推荐项, 已实施 (宿主 459d56b3f), 记为 D28) |
+| Q52 | P4.3 搬迁 (源文件约 493 + 共用测试 217 个 `git mv`) 什么时候做? (D22 的后续; 出题时 plugin-center 有 5 个子会话在跑, 3-paper 与 jetbrains 的调度在活动, 近 4 天其他主题改过簇内 74 个文件) | A (推荐) 不约固定时段, 等维护者在其他主题的宿主批次间隙对调度会话说 "现在搬" 再发 P4.3 卡片 / 其余选项未选 (原题在调度会话的选择题里) | P4.3 - P4.5, ui-theme 批次 2 | 无 (只是排期) | 已决 (2026-11-19 20:51, A, 推荐项, 记为 D29; 调度会话出的题) |
+| Q53 | 等 P4.3 期间是否提前发第二步 P6 的评估卡? | A (推荐) 先不发, 按原排期在第一步收口之后 / 其余选项未选 | P6.1 - P6.8 | 无 (只是排期) | 已决 (2026-11-19 20:59, A, 推荐项, 记为 D30; 调度会话出的题) |
 
 维护者待办 (操作类, 不出题):
 
-- 指定宿主工作区空闲的时段, 供 P4.3 搬迁.
-- P1.5 / P2.6 / P3.3 完成后在打包页人工核对新选项.
+- P4.3 搬迁: 在其他主题的宿主批次间隙对调度会话说 "现在搬" (D29); 前提是批次 5 (slim-q42-q47) 已完成, 名单与搬迁清单是最终版.
+- ~~P1.5 / P2.6 / P3.3 完成后在打包页人工核对新选项.~~ 已关闭 (2026-11-19, 维护者在 slim-regress 里选择不留人工核对环境; 想看时装含这些提交的宿主与模板插件 1.3.0 即可).
 - 第一步发版: Runtime Kit 发布到 AutoJs6-Runtime-Kits, 模板插件发版, 宿主推送.
 
 ## 附录 C. 证据等级
