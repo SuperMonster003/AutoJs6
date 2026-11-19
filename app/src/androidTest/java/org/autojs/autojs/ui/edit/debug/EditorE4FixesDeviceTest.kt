@@ -46,11 +46,12 @@ import java.util.concurrent.atomic.AtomicReference
  * in the native and the Ace editor: breakpoints move with their lines when lines are inserted or deleted before them (with
  * undo, redo, saving, leaving without saving and opening the file again); the text in the editor is debugged, saved or not,
  * also while it is edited during the run; the panel is light or dark like the editor, and the buttons of its dialogs take the
- * color of the editor settings dialog, in the four looks of the app and the editor.
+ * color of the editor settings dialog, in the four looks of the app and the editor. An undo of a deleted line brings its
+ * breakpoint back (Q222 B, T292); the screenshots show the amber stop line (Q226 A, T293).
  * Run with the argument p8Shots=<prefix> to also save screenshots as /data/local/tmp/probe-p8-panel-<prefix>-*.png.
  * zh-CN: 维护者目检调试面板后要求的三项修正的设备验收 (3-Probe Debugger ROADMAP P8.5, E4), 原生与 Ace 两种编辑器: 在断点之前插入或删除行时断点随所在行移动
  * (含撤销, 重做, 保存, 不保存而离开与重新打开文件); 调试的是编辑器中的文本, 无论是否已保存, 运行期间被编辑时也对得上; 面板的亮暗跟随编辑器, 其对话框的按钮
- * 与编辑器设置对话框同色, 覆盖应用与编辑器亮暗的四种组合.
+ * 与编辑器设置对话框同色, 覆盖应用与编辑器亮暗的四种组合. 撤销删除的行时其断点回来 (Q222 B, T292); 截图显示琥珀色的停下行 (Q226 A, T293).
  * 带参数 p8Shots=<前缀> 运行时另存截图为 /data/local/tmp/probe-p8-panel-<前缀>-*.png.
  */
 class EditorE4FixesDeviceTest {
@@ -192,6 +193,95 @@ class EditorE4FixesDeviceTest {
     }
 
     private fun marks(editorView: EditorView) = editorView.editor.breakpointsSnapshot.filter { it.enabled }.mapTo(sortedSetOf()) { it.line }
+
+    @Test
+    fun nativeUndoBringsBackDeletedBreakpoints() = undoBringsBackDeletedBreakpoints(EditorEngineType.NATIVE)
+
+    @Test
+    fun aceUndoBringsBackDeletedBreakpoints() {
+        assumeAce()
+        undoBringsBackDeletedBreakpoints(EditorEngineType.ACE)
+    }
+
+    /**
+     * Q222 B (T292): deleting line 11 takes its disabled breakpoint (with its hit count) away and moves the log point up; an
+     * undo brings it back on line 11 with its properties, a redo takes it away again, another undo brings it back. Then lines
+     * 10 to 12 are deleted one by one and undone (one undo or several, as the editor groups them): all three come back.
+     * The store, the gutter and the store file agree at each step.
+     * zh-CN: Q222 B (T292): 删除第 11 行时其停用的断点 (连同命中次数) 被移除, 日志点上移; 撤销后它连同属性回到第 11 行, 重做时再次移除, 再撤销又回来.
+     * 之后逐行删除第 10 至 12 行再撤销 (编辑器可能合成一次或多次撤销): 三个断点都回来. 每一步都核对存储, 行号栏与存储文件.
+     */
+    private fun undoBringsBackDeletedBreakpoints(type: EditorEngineType) {
+        val text = (1..20).joinToString("\n") { "var v$it = $it;" }
+        writeScript(text)
+        val source = sourceOf(script)
+        onMain {
+            store.put(source, EditorBreakpointSpec(10, condition = "v1 > 0"))
+            store.put(source, EditorBreakpointSpec(11, enabled = false, hitCondition = ">= 1"))
+            store.put(source, EditorBreakpointSpec(12, logMessage = "v2 = {v2}"))
+        }
+        val editorView = launchEditor(type)
+        awaitLines(editorView, 10, "initial")
+        val afterDelete = listOf(EditorBreakpointSpec(10, condition = "v1 > 0"), EditorBreakpointSpec(11, logMessage = "v2 = {v2}"))
+
+        onMain {
+            editorView.editor.jumpTo(10, 0)
+            editorView.editor.deleteLine()
+        }
+        awaitSpecs(editorView, afterDelete, "line 11 deleted")
+        onMain { editorView.editor.undo() }
+        awaitLines(editorView, 10, "undo brings line 11 back")
+        awaitFile(source, 10)
+        onMain { editorView.editor.redo() }
+        awaitSpecs(editorView, afterDelete, "redo deletes it again")
+        onMain { editorView.editor.undo() }
+        awaitLines(editorView, 10, "undo after the redo")
+
+        repeat(3) {
+            onMain {
+                editorView.editor.jumpTo(9, 0)
+                editorView.editor.deleteLine()
+            }
+            SystemClock.sleep(300)
+        }
+        waitUntil("lines 10 to 12 deleted", 10_000) { onMain { store.breakpoints(source).isEmpty() && marks(editorView).isEmpty() } }
+        record("lines 10 to 12 deleted: store [], gutter []")
+        var undos = 0
+        while (undos < 3 && onMain { editorView.editor.textSnapshot } != text) {
+            onMain { editorView.editor.undo() }
+            undos++
+            SystemClock.sleep(500)
+        }
+        record("undone in $undos step(s)")
+        awaitLines(editorView, 10, "undo of the three deletions")
+        awaitFile(source, 10)
+    }
+
+    // The breakpoints are [expected], the gutter shows the enabled ones. zh-CN: 断点为 [expected], 行号栏显示其中已启用的.
+    private fun awaitSpecs(editorView: EditorView, expected: List<EditorBreakpointSpec>, step: String) {
+        val source = sourceOf(script)
+        val gutter = expected.filter { it.enabled }.mapTo(sortedSetOf()) { it.line - 1 }
+        waitUntil("$step: breakpoints ${expected.map { it.line }}", 10_000, detail = {
+            onMain { "store=${store.breakpoints(source)} gutter=${marks(editorView)}" }
+        }) {
+            onMain { store.breakpoints(source) == expected && marks(editorView) == gutter }
+        }
+        record("$step: store ${expected.map { it.line }}, gutter ${gutter.map { it + 1 }}")
+    }
+
+    // The store file has the three breakpoints from [first] on. zh-CN: 存储文件中三个断点从 [first] 开始.
+    private fun awaitFile(source: String, first: Int) {
+        val file = File(context.filesDir, "editor-debug/state.json")
+        val expected = listOf(
+            EditorBreakpointSpec(first, condition = "v1 > 0"),
+            EditorBreakpointSpec(first + 1, enabled = false, hitCondition = ">= 1"),
+            EditorBreakpointSpec(first + 2, logMessage = "v2 = {v2}"),
+        )
+        waitUntil("the store file has the breakpoints at $first / ${first + 1} / ${first + 2}", 10_000) {
+            file.isFile && EditorBreakpointStore(file, Executor { it.run() }).breakpoints(source) == expected
+        }
+        record("store file: ${expected.map { it.line }}")
+    }
 
     // endregion
 

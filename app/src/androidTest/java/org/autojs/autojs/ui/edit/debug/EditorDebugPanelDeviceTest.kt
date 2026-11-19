@@ -447,11 +447,13 @@ class EditorDebugPanelDeviceTest {
 
         onMain { panel.settle(DebugPanelLevel.LARGE) }
         selectTab(panel, 3)
+        // The file of the editor comes first; other files of the device may have breakpoints too (a test device in use).
+        // zh-CN: 编辑器中的文件排在最前; 设备上的其他文件也可能有断点 (正在使用的测试设备).
         waitUntil("the list shows the file and its two breakpoints") {
             onMain {
                 val items = controller.breakpointsAdapter.items
-                items.firstOrNull() is DebugBreakpointsAdapter.Item.File &&
-                    items.filterIsInstance<DebugBreakpointsAdapter.Item.Breakpoint>().map { it.spec.line } == listOf(LINE_X, LINE_LOOP_PUSH)
+                (items.firstOrNull() as? DebugBreakpointsAdapter.Item.File)?.source == source &&
+                    items.filterIsInstance<DebugBreakpointsAdapter.Item.Breakpoint>().filter { it.source == source }.map { it.spec.line } == listOf(LINE_X, LINE_LOOP_PUSH)
             }
         }
         shot("p8-4-list")
@@ -987,7 +989,7 @@ class EditorDebugPanelDeviceTest {
 
     private fun clickBreakpointItem(panel: EditorDebugPanel, controller: EditorDebugPanelController, line: Int, target: (View) -> View) {
         val index = onMain {
-            controller.breakpointsAdapter.items.indexOfFirst { it is DebugBreakpointsAdapter.Item.Breakpoint && it.spec.line == line }
+            controller.breakpointsAdapter.items.indexOfFirst { it is DebugBreakpointsAdapter.Item.Breakpoint && it.source == sourceOf(script) && it.spec.line == line }
         }
         assertTrue(index >= 0)
         val holder = holderOf(panel.breakpointsView, index)
