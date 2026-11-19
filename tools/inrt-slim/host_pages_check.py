@@ -4,17 +4,25 @@ Runs `org.autojs.autojs.ui.HostPagesSmokeDeviceTest` (host test APK, app flavor)
 with the time to RESUMED: home, settings, about, editor (read-only content), build page (no source), Plugin Center and its
 settings, theme colors, color libraries, trash and its settings, documentation, log. The device must be unlocked.
 
+With --suite host-ui it runs `org.autojs.autojs.ui.HostUiSmokeDeviceTest` instead, one line per host entry that code shared
+with packaged apps reaches through HostUi after the cut of P4.2: the registration, the main page, the page openers, the
+plugin install wizard, the APK info dialog, the floating button (SKIP without the overlay permission), the settings export
+then import of shortcuts and color libraries, and the editor font download (needs the network).
+
 With --host-apk / --test-apk the originals are pulled once into --work (tools/issue594/device_common.py) and the given APKs
 are installed; `restore` installs the originals back. Without them the installed host and test APKs are used (for example
 right after tools/inrt-slim/smoke/smoke_check.py with --keep-app, before its `restore`).
 
 Usage:
-  py -3.12 -I tools/inrt-slim/host_pages_check.py -s SERIAL --work DIR [--host-apk APK --test-apk APK]
+  py -3.12 -I tools/inrt-slim/host_pages_check.py -s SERIAL --work DIR [--suite pages|host-ui] [--host-apk APK --test-apk APK]
   py -3.12 -I tools/inrt-slim/host_pages_check.py restore -s SERIAL --work DIR
 
 zh-CN: docs/inrt-slim/ROADMAP.md P1.1 / P1.3 清单移动之后的宿主页面冒烟. 运行 `org.autojs.autojs.ui.HostPagesSmokeDeviceTest`
 (宿主测试包, app 风味), 每页输出一行 PASS / FAIL 与到达 RESUMED 的耗时: 主页, 设置, 关于, 编辑器 (只读内容), 打包页 (不带源文件),
 插件中心及其设置, 主题色, 颜色库, 回收站及其设置, 文档, 日志. 设备须处于解锁状态.
+带 --suite host-ui 时改为运行 `org.autojs.autojs.ui.HostUiSmokeDeviceTest`, 每个宿主入口一行: P4.2 切断之后与打包应用共用的代码经
+HostUi 到达的入口, 即登记, 主页, 各页面入口, 插件安装向导, 安装包信息对话框, 悬浮按钮 (没有悬浮窗权限时为 SKIP), 快捷方式与颜色库的
+设置导出再导入, 编辑器字体下载 (需要网络).
 带 --host-apk / --test-apk 时原包只备份一次到 --work (tools/issue594/device_common.py) 并安装给定的 APK, `restore` 装回原包.
 不带时使用已安装的宿主与测试包 (例如紧接 tools/inrt-slim/smoke/smoke_check.py 之后, 在其 `restore` 之前).
 """
@@ -31,11 +39,14 @@ sys.path.insert(0, str(HERE.parent / "issue594"))
 
 from device_common import HOST, HOST_FILES, TEST, adb, backup, install, instrument, restore  # noqa: E402
 
-TEST_CLASS = "org.autojs.autojs.ui.HostPagesSmokeDeviceTest"
-RESULT = "inrt-slim-host-pages.json"
+SUITES = {
+    "pages": ("org.autojs.autojs.ui.HostPagesSmokeDeviceTest", "inrt-slim-host-pages.json", "host pages", "opened"),
+    "host-ui": ("org.autojs.autojs.ui.HostUiSmokeDeviceTest", "inrt-slim-host-ui.json", "host UI entries", "passed"),
+}
 
 
-def run(serial, work, host_apk, test_apk):
+def run(serial, work, host_apk, test_apk, suite="pages"):
+    test_class, result_file, title, verb = SUITES[suite]
     work.mkdir(parents=True, exist_ok=True)
     if host_apk or test_apk:
         if not (host_apk and test_apk):
@@ -44,29 +55,31 @@ def run(serial, work, host_apk, test_apk):
         install(serial, host_apk)
         install(serial, test_apk)
     adb(serial, "shell", "input keyevent KEYCODE_WAKEUP")
-    remote = f"{HOST_FILES}/{RESULT}"
+    remote = f"{HOST_FILES}/{result_file}"
     adb(serial, "shell", f"rm -f {remote}")
-    results, out = instrument(serial, TEST_CLASS)
+    results, out = instrument(serial, test_class)
     with tempfile.TemporaryDirectory() as folder:
-        local = Path(folder) / RESULT
+        local = Path(folder) / result_file
         pulled = adb(serial, "pull", remote, str(local)).returncode == 0
         pages = json.loads(local.read_text(encoding="utf-8")) if pulled else {}
     adb(serial, "shell", f"rm -f {remote}")
-    failures = 0
+    failures = skipped = 0
     for name, page in pages.items():
         ok = page.get("ok") is True
         failures += not ok
-        detail = f"{page.get('page')}, {page.get('ms', '-')} ms"
+        skipped += ok and page.get("skipped") is True
+        detail = f"{page.get('page') or page.get('detail', '')}, {page.get('ms', '-')} ms"
         if not ok:
             detail += f", {page.get('state', '')} {page.get('error', '')}".rstrip()
-        print(f"{'PASS' if ok else 'FAIL'} {name}: {detail}")
+        print(f"{'FAIL' if not ok else 'SKIP' if page.get('skipped') else 'PASS'} {name}: {detail}")
     if not pages:
         failures += 1
-        print(f"FAIL {TEST_CLASS.rsplit('.', 1)[-1]}: no result file; {results or 'no test result'}; {out.strip()[-400:]}")
+        print(f"FAIL {test_class.rsplit('.', 1)[-1]}: no result file; {results or 'no test result'}; {out.strip()[-400:]}")
     elif list(results.values()) != ["pass"] and not failures:
         failures += 1
-        print(f"FAIL {TEST_CLASS.rsplit('.', 1)[-1]}: {results}")
-    print(f"{'PASS' if not failures else 'FAIL'} host pages: {len(pages) - failures if pages else 0} / {len(pages)} opened")
+        print(f"FAIL {test_class.rsplit('.', 1)[-1]}: {results}")
+    passed = len(pages) - failures - skipped if pages else 0
+    print(f"{'PASS' if not failures else 'FAIL'} {title}: {passed} / {len(pages)} {verb}" + (f", {skipped} skipped" if skipped else ""))
     return failures
 
 
@@ -75,13 +88,14 @@ def main():
     parser.add_argument("command", nargs="?", choices=["run", "restore"], default="run")
     parser.add_argument("-s", "--serial", required=True)
     parser.add_argument("--work", required=True)
+    parser.add_argument("--suite", choices=sorted(SUITES), default="pages")
     parser.add_argument("--host-apk")
     parser.add_argument("--test-apk")
     args = parser.parse_args()
     work = Path(args.work)
     if args.command == "restore":
         sys.exit(1 if restore(args.serial, work) else 0)
-    sys.exit(1 if run(args.serial, work, args.host_apk, args.test_apk) else 0)
+    sys.exit(1 if run(args.serial, work, args.host_apk, args.test_apk, args.suite) else 0)
 
 
 if __name__ == "__main__":
