@@ -5,7 +5,7 @@ import android.util.Log
 import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.archive.SettingsArchiveWriter
-import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
+import org.autojs.autojs.external.shortcut.ShortcutBackupState
 import org.autojs.autojs.theme.library.ColorLibraryJson
 import org.autojs.autojs.theme.library.ColorLibraryRepository
 import org.autojs.autojs6.BuildConfig
@@ -24,6 +24,20 @@ import org.autojs.autojs6.BuildConfig
 object SettingsDataCapture {
 
     private const val TAG = "SettingsDataCapture"
+
+    @Volatile
+    private var shortcutReader: ((Context) -> ShortcutBackupState)? = null
+
+    /**
+     * Registered by the app flavor (docs/inrt-slim/ROADMAP.md S2, P4.2): reads the shortcut backup state as the page
+     * "Shortcut backup" does. A packaged application registers none and has no shortcut data, so [readAll] leaves
+     * [SettingCategory.DATA_SHORTCUTS] null there, which [capture] leaves out as before.
+     * zh-CN: 由 app 风味注册 (docs/inrt-slim/ROADMAP.md S2, P4.2): 按 "快捷方式备份" 页面的方式读取快捷方式备份状态. 打包应用不注册,
+     * 也没有快捷方式数据, 因此 [readAll] 在其中把 [SettingCategory.DATA_SHORTCUTS] 记为 null, [capture] 与以前一样略去它.
+     */
+    internal fun registerShortcutReader(reader: (Context) -> ShortcutBackupState) {
+        shortcutReader = reader
+    }
 
     /**
      * The data files of the data categories among [categories], [time] being the export time of the archive; call it
@@ -46,7 +60,9 @@ object SettingsDataCapture {
     fun readAll(context: Context, categories: Collection<SettingCategory>, time: Long): Map<SettingCategory, SettingsArchiveWriter.DataFile?> {
         val app = context.applicationContext
         return listOfNotNull(
-            SettingCategory.DATA_SHORTCUTS.takeIf { it in categories }?.let { category -> category to read(category) { shortcuts(app, time) } },
+            SettingCategory.DATA_SHORTCUTS.takeIf { it in categories }?.let { category ->
+                category to shortcutReader?.let { reader -> read(category) { ShortcutDataCodec.encode(reader(app), time) } }
+            },
             SettingCategory.DATA_COLOR_LIBRARY.takeIf { it in categories }?.let { category -> category to read(category) { colorLibraries(app, time) } },
         ).toMap()
     }
@@ -54,13 +70,6 @@ object SettingsDataCapture {
     private fun read(category: SettingCategory, read: () -> SettingsArchiveWriter.DataFile) = runCatching(read)
         .onFailure { Log.w(TAG, "Data category ${category.id} is left out: $it") }
         .getOrNull()
-
-    private fun shortcuts(context: Context, time: Long): SettingsArchiveWriter.DataFile {
-        val repository = ShortcutBackupRepository.get(context)
-        // The page reconciles with the pinned shortcuts first, which needs the device unlocked.
-        val state = runCatching { repository.reconcile() }.getOrElse { repository.read() }
-        return ShortcutDataCodec.encode(state, time)
-    }
 
     private fun colorLibraries(context: Context, time: Long): SettingsArchiveWriter.DataFile = runBlocking {
         val repository = ColorLibraryRepository.get(context)

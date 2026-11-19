@@ -8,7 +8,6 @@ import org.autojs.autojs.core.pref.archive.SettingsArchiveWriter
 import org.autojs.autojs.core.pref.archive.SettingsAutoBackup
 import org.autojs.autojs.core.pref.archive.SettingsSnapshot
 import org.autojs.autojs.core.pref.plugin.PluginSettingsTransferIOException
-import org.autojs.autojs.ui.settings.transfer.SettingsExporter
 import org.autojs.plugin.common.api.AutoJs6PluginSettingsTransferContract as Contract
 import org.mozilla.javascript.NativeArray
 import org.mozilla.javascript.Undefined
@@ -20,7 +19,7 @@ import java.time.ZoneId
 /**
  * The pure part of `settings.export(path?, categories?)` and `settings.categories()` (docs/settings/ROADMAP.md D12 / T15,
  * P12.1): the arguments, the file to write and the archive, written as the export wizard writes it
- * ([SettingsExporter.write], P6.4) so that it is the archive of appendix B. Scripts never export `credentials` (T15 /
+ * (`SettingsExporter.write`, P6.4) so that it is the archive of appendix B. Scripts never export `credentials` (T15 /
  * R6): a request for it is reported in [Selection.skipped], and the archive holds no sealed file. A data category
  * without entries is left out as the wizard and the automatic backups leave it out ([SkipReason.EMPTY]). The settings
  * of an official plugin are the category `plugin:<package name>` (D30 / T28, P17.2): listed by [pluginCategories],
@@ -28,7 +27,7 @@ import java.time.ZoneId
  * the data files, the plugin providers, the host and the clock come from [Settings].
  *
  * zh-CN: `settings.export(path?, categories?)` 与 `settings.categories()` 的纯逻辑部分 (ROADMAP D12 / T15, P12.1): 参数, 写入的文件与
- * 归档; 归档与导出向导 ([SettingsExporter.write], P6.4) 的写法相同, 即附录 B 的格式. 脚本不导出 `credentials` (T15 / R6): 请求它时记入
+ * 归档; 归档与导出向导 (`SettingsExporter.write`, P6.4) 的写法相同, 即附录 B 的格式. 脚本不导出 `credentials` (T15 / R6): 请求它时记入
  * [Selection.skipped], 归档中没有加密文件. 没有条目的数据分类与向导和自动备份一样略去 ([SkipReason.EMPTY]). 官方插件的设置是分类
  * `plugin:<包名>` (D30 / T28, P17.2): 由 [pluginCategories] 列出, 只在请求时由 [exportPlugins] 导出, 敏感或不可用时略去. 纯 JVM (R3):
  * 快照, 数据文件, 插件提供方, 宿主与时钟由 [Settings] 提供.

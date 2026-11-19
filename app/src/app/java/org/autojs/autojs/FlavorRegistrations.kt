@@ -1,6 +1,8 @@
 package org.autojs.autojs
 
 import android.app.Application
+import org.autojs.autojs.core.pref.data.SettingsDataCapture
+import org.autojs.autojs.external.shortcut.ShortcutBackupRepository
 import org.autojs.autojs.runtime.api.ActivityShortForms
 import org.autojs.autojs.runtime.api.HostActivityShortForms
 
@@ -17,6 +19,12 @@ object FlavorRegistrations {
     @JvmStatic
     fun install(@Suppress("UNUSED_PARAMETER") application: Application) {
         ActivityShortForms.register(HostActivityShortForms)
+        SettingsDataCapture.registerShortcutReader { context ->
+            val repository = ShortcutBackupRepository.get(context)
+            // The page reconciles with the pinned shortcuts first, which needs the device unlocked.
+            // zh-CN: 页面先与已固定的快捷方式核对, 这需要设备已解锁.
+            runCatching { repository.reconcile() }.getOrElse { repository.read() }
+        }
     }
 
 }

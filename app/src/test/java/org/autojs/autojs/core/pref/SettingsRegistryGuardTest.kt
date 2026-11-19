@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.pref
 
 import org.autojs.autojs.core.pref.archive.SettingsEffects
+import org.autojs.autojs.core.pref.deploy.DeploymentItems
 import org.autojs.autojs.core.pref.keys.JsonFileStores
 import org.autojs.autojs.core.pref.store.SettingsStores
 import org.autojs.autojs.core.pref.store.StoreId
@@ -201,7 +202,7 @@ class SettingsRegistryGuardTest {
         val known = DeploymentKind.values().map { it.name }.toSet()
         assertNone("classification.json deployment kinds that DeploymentKind does not define", classified.filter { it !in known })
         val used = declared + classified.map(DeploymentKind::valueOf)
-        val pending = used - SettingsRegistry.DEPLOYMENT_IMPLEMENTATIONS
+        val pending = used - DeploymentItems.KINDS
         println("T5 e: deployment kinds in use ${used.size}, implemented ${used.size - pending.size}, pending implementation ${pending.size} $pending")
         // Since P7.6 the implementations cover every kind in use.
         assertTrue("deployment kinds without an implementation: $pending", pending.isEmpty())

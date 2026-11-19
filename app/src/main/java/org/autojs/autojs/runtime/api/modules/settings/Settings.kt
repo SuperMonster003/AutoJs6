@@ -1,7 +1,9 @@
 package org.autojs.autojs.runtime.api.modules.settings
 
+import android.os.Build
 import android.util.Log
 import org.autojs.autojs.annotation.RhinoRuntimeFunctionInterface
+import org.autojs.autojs.core.pref.archive.SettingsArchiveManifest
 import org.autojs.autojs.core.pref.SettingCategory
 import org.autojs.autojs.core.pref.SettingType
 import org.autojs.autojs.core.pref.SettingsRegistry
@@ -10,7 +12,6 @@ import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.core.pref.store.SettingsStores
 import org.autojs.autojs.rhino.ArgumentGuards
 import org.autojs.autojs.runtime.ScriptRuntime
-import org.autojs.autojs.ui.settings.transfer.SettingsExporter
 import org.autojs.autojs.util.RhinoUtils
 import org.autojs.autojs.util.RhinoUtils.UNDEFINED
 import org.autojs.autojs.util.RhinoUtils.coerceBoolean
@@ -18,6 +19,7 @@ import org.autojs.autojs.util.RhinoUtils.coerceString
 import org.autojs.autojs.util.RhinoUtils.newNativeArray
 import org.autojs.autojs.util.StringUtils.str
 import org.autojs.autojs.util.WorkingDirectoryUtils
+import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.mozilla.javascript.NativeArray
 import org.mozilla.javascript.NativeObject
@@ -104,8 +106,10 @@ class Settings(scriptRuntime: ScriptRuntime) : ArgumentGuards() {
                 SettingsSnapshot.capture(selection.categories),
                 SettingsDataCapture.capture(context, selection.categories, now),
                 now,
-                SettingsExporter.host(context),
-                SettingsExporter.device(),
+                // Same as SettingsExporter.host / device, which packaged applications do not reach (inrt-slim P4.2).
+                // zh-CN: 同 SettingsExporter.host / device, 打包应用不引用后者 (inrt-slim P4.2).
+                SettingsArchiveManifest.Host(context.packageName, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME),
+                SettingsArchiveManifest.Device(Build.MODEL.orEmpty(), Build.VERSION.SDK_INT),
                 plugins,
             )
             return linkedMapOf(

@@ -99,6 +99,7 @@ field | core/plugin/tool/PluginToolRegistry.kt | providers | kotlin object; regi
 field | core/plugin/tool/PluginToolRegistry.kt | tools | kotlin object; registry; - | exempt | computed property over the provider snapshot without a backing field
 field | core/plugin/typescript/TypeScriptCompilerPluginClient.kt | cacheStores | kotlin object; registry; - | process | cache directory path -> persistent compilation cache; one entry per process (the application cache directory)
 field | core/pref/Pref.kt | globalAppContext | kotlin object; strong; AndroidContext | process | the Application context
+field | core/pref/data/SettingsDataCapture.kt | shortcutReader | kotlin object; strong; AndroidContext | table | the shortcut backup reader the app flavor registers once in FlavorRegistrations.install (docs/inrt-slim/ROADMAP.md P4.2); the Context is its parameter, it holds none; null in packaged apps
 field | core/pref/store/SettingsStores.kt | changeListeners | kotlin object; registry; - | process | settings change listeners; addChangeListener returns an AutoCloseable that removes the listener
 field | core/record/accessibility/AccessibilityActionConverter.java | CONVERTER_MAP | java static; registry; - | table | accessibility event type to script converter, filled once
 field | core/ui/attribute/ViewAttributesFactory.kt | sViewAttributesCreators | kotlin object; strong collection; View | table | View class to attribute creator; holds classes, no View instance
