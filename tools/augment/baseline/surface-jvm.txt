@@ -8735,6 +8735,14 @@ pdf.isAvailableAsync	EW-	function name='isAvailableAsync' length=0
 pdf.isAvailableAsync.arity	--C	number '0'
 pdf.isAvailableAsync.length	--C	number '0'
 pdf.isAvailableAsync.name	--C	string 'isAvailableAsync'
+pdf.makeSearchable	EW-	function name='makeSearchable' length=0
+pdf.makeSearchable.arity	--C	number '0'
+pdf.makeSearchable.length	--C	number '0'
+pdf.makeSearchable.name	--C	string 'makeSearchable'
+pdf.makeSearchableAsync	EW-	function name='makeSearchableAsync' length=0
+pdf.makeSearchableAsync.arity	--C	number '0'
+pdf.makeSearchableAsync.length	--C	number '0'
+pdf.makeSearchableAsync.name	--C	string 'makeSearchableAsync'
 pdf.merge	EW-	function name='merge' length=0
 pdf.merge.arity	--C	number '0'
 pdf.merge.length	--C	number '0'

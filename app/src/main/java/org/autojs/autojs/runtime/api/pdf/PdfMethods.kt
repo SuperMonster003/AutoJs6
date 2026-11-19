@@ -20,9 +20,10 @@ import org.autojs.plugin.pdf.api.PdfOps
  * there as the default output only when another argument follows it.
  *
  * The methods of contract version 2 (P6.9, appendix B.6: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`,
- * `compress`, `setInfo`, `setOutline`) need 3-Paper PDF 1.1.0; with 1.0.0 they end with `UNSUPPORTED` and the upgrade
- * hint (D58). Their `PdfDocument` forms take no `password`: `forms` asks the open document, the write methods run on
- * its file again with the password it was opened with (D70).
+ * `compress`, `setInfo`, `setOutline`, `makeSearchable`) need 3-Paper PDF 1.1.0; with 1.0.0 they end with `UNSUPPORTED`
+ * and the upgrade hint (D58). Their `PdfDocument` forms take no `password`: `forms` asks the open document, the write
+ * methods run on its file again with the password it was opened with (D70); `makeSearchable` recognizes the pages of
+ * the open document and writes its file again (D63).
  *
  * zh-CN: `pdf` 脚本 API 的方法表, 由 Rhino 模块与 Node / Bun 桥接共用 (3-Paper PDF 路线图 P1.3, P1.5, 附录 B): 调用立即从 JSON 参数解析 (参数错误因此先于任何工作
  * 出现, 在 Rhino 中同步抛出), 返回稍后在调用方协程中运行的 [Work], 结果为普通脚本值 (`text` 返回 [PdfTexts], 由各引擎自行整理). `render` (位图), `open`, `view`,
@@ -32,9 +33,9 @@ import org.autojs.plugin.pdf.api.PdfOps
  * `extract` 与 `delete` 的下一个参数 (`pages`) 本身可能是字符串, 因此只有其后还跟着页码范围时, 才把该处的字符串视为输出; `setOutline` 的 `items` 可以是
  * null (清除大纲), 因此只有其后还有参数时, 才把该处的 null 视为默认输出.
  *
- * 契约版本 2 的方法 (P6.9, 附录 B.6: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`, `compress`, `setInfo`, `setOutline`) 需要 3-Paper PDF
- * 1.1.0; 遇到 1.0.0 时以 `UNSUPPORTED` 加升级提示结束 (D58). 它们的 `PdfDocument` 形态不接受 `password`: `forms` 询问已打开的文档, 写出方法以文档打开时的
- * 密码对其文件重新执行 (D70).
+ * 契约版本 2 的方法 (P6.9, 附录 B.6: `forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`, `compress`, `setInfo`, `setOutline`,
+ * `makeSearchable`) 需要 3-Paper PDF 1.1.0; 遇到 1.0.0 时以 `UNSUPPORTED` 加升级提示结束 (D58). 它们的 `PdfDocument` 形态不接受 `password`: `forms`
+ * 询问已打开的文档, 写出方法以文档打开时的密码对其文件重新执行 (D70); `makeSearchable` 识别已打开文档的页并重新写出其文件 (D63).
  */
 class PdfMethods(private val service: PdfService) {
 
@@ -227,6 +228,15 @@ class PdfMethods(private val service: PdfService) {
                 a.done(4)
                 editWork(path, output, edit)
             }
+            PdfSearchable.METHOD -> {
+                val path = a.path("path")
+                val output = a.output("output")
+                val options = PdfEditArguments.makeSearchable(a.next())
+                a.done(3)
+                Work { progress ->
+                    service.makeSearchable(null, service.file(path), options.password, options, service.output(output, path, name, PdfOutputPaths.EXTENSION_PDF), progress)
+                }
+            }
             else -> null
         }
     }
@@ -325,6 +335,15 @@ class PdfMethods(private val service: PdfService) {
                 val edit = PdfEditArguments.setOutline(a.next(), null)
                 a.done(2)
                 editWork(document, name, output, edit)
+            }
+            PdfSearchable.METHOD -> {
+                val output = a.output("output")
+                val options = PdfEditArguments.makeSearchable(a.next())
+                noPassword(name, options.password)
+                a.done(2)
+                Work { progress ->
+                    service.makeSearchable(document, document.file, document.password, options, service.output(output, document.file.name, name, PdfOutputPaths.EXTENSION_PDF), progress)
+                }
             }
             else -> null
         }

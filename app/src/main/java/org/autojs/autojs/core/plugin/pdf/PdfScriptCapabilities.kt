@@ -9,11 +9,13 @@ import org.autojs.autojs.engine.NodeBridgePermissionManifest
  * bare-script declarations, the MCP Server and the Node bridge use; Rhino does not enforce them, packaging and the
  * protocol documentation read this table (`MediaStudioScriptCapabilities` precedent). An `Async` suffix needs the same
  * capabilities as its synchronous method. The methods of contract version 2 (3-Paper PDF 1.1.0, roadmap P6.9) follow
- * the same rule: `forms` reads, the seven others write an output ([VERSION_2_METHODS]).
+ * the same rule: `forms` reads, the eight others write an output ([VERSION_2_METHODS]); `makeSearchable` also adds `ocr`
+ * (D63, [OCR_METHODS]).
  * zh-CN: 脚本的 `pdf` 模块按方法声明的能力 (3-Paper PDF 路线图 P1.2, 附录 B, Q20): 每个方法都读文件 (`files`); 写出输出的方法另加 `files.write` (Q20);
  * `pdf.view` 加 `ui`; `ocr: true` 或 `'always'` 的 `text` 加 `ocr` (D19). 名称取自 `NodeBridgePermissionManifest`, 与裸脚本声明, MCP Server 和 Node
  * 桥接使用的相同; Rhino 不强制, 由打包与协议文档读取本表 (沿用 `MediaStudioScriptCapabilities` 的做法). 带 `Async` 后缀的方法与其同步方法所需能力相同.
- * 契约版本 2 的方法 (3-Paper PDF 1.1.0, 路线图 P6.9) 遵循同一规则: `forms` 只读, 其余七个写出输出 ([VERSION_2_METHODS]).
+ * 契约版本 2 的方法 (3-Paper PDF 1.1.0, 路线图 P6.9) 遵循同一规则: `forms` 只读, 其余八个写出输出 ([VERSION_2_METHODS]); `makeSearchable` 另加 `ocr`
+ * (D63, [OCR_METHODS]).
  */
 object PdfScriptCapabilities {
 
@@ -30,7 +32,7 @@ object PdfScriptCapabilities {
     val MODULE_WRITE_METHODS: List<String> = listOf(
         "renderToFile", "extractImages", "merge", "split", "extract", "delete", "reorder", "rotate",
         "fromImages", "fromText", "fromHtml", "encrypt", "decrypt",
-        "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline",
+        "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline", "makeSearchable",
     )
 
     /** `PdfDocument` methods that only read. zh-CN: 只读取的 `PdfDocument` 方法. */
@@ -39,7 +41,7 @@ object PdfScriptCapabilities {
     /** `PdfDocument` methods that write an output file. zh-CN: 写出输出文件的 `PdfDocument` 方法. */
     val DOCUMENT_WRITE_METHODS: List<String> = listOf(
         "renderToFile", "extractImages", "save",
-        "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline",
+        "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline", "makeSearchable",
     )
 
     /**
@@ -47,7 +49,10 @@ object PdfScriptCapabilities {
      * alike: with 3-Paper PDF 1.0.0 they end with `UNSUPPORTED` and the upgrade hint (D58).
      * zh-CN: 契约版本 2 的方法 (3-Paper PDF 1.1.0, 路线图 P6.9, 附录 B.6), `pdf` 与 `PdfDocument` 上相同: 遇到 3-Paper PDF 1.0.0 时以 `UNSUPPORTED` 加升级提示结束 (D58).
      */
-    val VERSION_2_METHODS: List<String> = listOf("forms", "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline")
+    val VERSION_2_METHODS: List<String> = listOf("forms", "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline", "makeSearchable")
+
+    /** Methods that always run OCR (`makeSearchable`, D63), on `pdf` and on `PdfDocument`. zh-CN: 总是运行 OCR 的方法 (`makeSearchable`, D63). */
+    val OCR_METHODS: List<String> = listOf("makeSearchable")
 
     /** `PdfViewSession` methods (D21; the session was opened by `pdf.view`). zh-CN: `PdfViewSession` 的方法 (D21; 会话由 `pdf.view` 打开). */
     val VIEW_SESSION_METHODS: List<String> = listOf("on", "goTo", "state", "close")
@@ -94,7 +99,7 @@ object PdfScriptCapabilities {
             }
             else -> throw IllegalArgumentException("unknown PDF method: $method")
         }
-        if (name == "text" && wantsOcr(ocr)) capabilities += NodeBridgePermissionManifest.OCR
+        if (name == "text" && wantsOcr(ocr) || name in OCR_METHODS) capabilities += NodeBridgePermissionManifest.OCR
         return capabilities.toList()
     }
 

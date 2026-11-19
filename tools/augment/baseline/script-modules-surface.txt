@@ -969,6 +969,8 @@ fn pdf.info	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnl
 fn pdf.infoAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)
 fn pdf.isAvailable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
 fn pdf.isAvailableAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=0-0(v)
+fn pdf.makeSearchable	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
+fn pdf.makeSearchableAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
 fn pdf.merge	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
 fn pdf.mergeAsync	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-3(v)
 fn pdf.open	attributes=4 global="NONE" length=0 aliases=[] builtIn=[] builtInOnly=false toStringRole="NONE" overloads=1-2(v)

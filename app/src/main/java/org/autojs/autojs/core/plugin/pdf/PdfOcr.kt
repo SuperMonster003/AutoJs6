@@ -14,6 +14,7 @@ import org.autojs.autojs.runtime.api.pdf.PdfScriptValues
 import org.autojs.autojs.runtime.api.pdf.PdfTexts
 import org.autojs.plugin.paddle.ocr.api.OcrOptions
 import org.autojs.plugin.paddle.ocr.api.PaddleOcrOptionExtraKeys
+import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
 import org.autojs.plugin.pdf.api.PdfOps
 import kotlin.coroutines.cancellation.CancellationException
@@ -110,6 +111,90 @@ class PdfOcr<I : Any>(
     }
 }
 
+/** One line an OCR engine found on a page image: its text and axis-aligned box in the image's pixels. zh-CN: OCR 引擎在页图像上找到的一行: 文本与图像像素中的轴对齐框. */
+class PdfOcrLine(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+/** The lines found on one page image of [width] x [height] pixels. zh-CN: 在 [width] x [height] 像素的一张页图像上找到的行. */
+class PdfOcrPage(val width: Int, val height: Int, val lines: List<PdfOcrLine>)
+
+/**
+ * The OCR stage of `pdf.makeSearchable` (3-Paper PDF roadmap P6.9 row 2, D63): picks the pages to recognize (those of
+ * the range whose text layer is missing or blank, every page with `force`), renders each at `ocrDpi`, asks the engine
+ * for its lines with their boxes ([Detector], `OcrPluginHost.detect`) and keeps one [PdfOcrPage] per page; the write
+ * stage turns them into the `addTextLayer` payload. Like [PdfOcr], the engine is resolved only when a page needs it (no
+ * engine at all is `OCR_UNAVAILABLE`), the image is released after each page, cancellation is checked before each page,
+ * and progress advances per page with the stage [PdfOcr.STAGE_OCR] (`opId` 0). Lines with blank text or an empty box are
+ * dropped; more than `MAX_TEXT_LAYER_LINES` lines in total is `LIMIT_EXCEEDED` as soon as a page crosses it.
+ * zh-CN: `pdf.makeSearchable` 的 OCR 阶段 (3-Paper PDF 路线图 P6.9 第 2 行, D63): 选出要识别的页 (范围内文本层缺失或为空白的页, `force` 时为全部页), 以 `ocrDpi`
+ * 逐页渲染, 向引擎取带框的行 ([Detector], `OcrPluginHost.detect`), 每页留一个 [PdfOcrPage]; 写入阶段再把它们变成 `addTextLayer` 的 payload. 与 [PdfOcr]
+ * 相同: 只有存在需要识别的页时才解析引擎 (完全没有引擎为 `OCR_UNAVAILABLE`), 每页之后释放图像, 每页之前检查取消, 进度按页推进, 阶段为 [PdfOcr.STAGE_OCR]
+ * (`opId` 为 0). 文本为空白或框为空的行被丢弃; 行数合计超过 `MAX_TEXT_LAYER_LINES` 时, 在越过上限的那一页即为 `LIMIT_EXCEEDED`.
+ */
+class PdfOcrLayers<I : Any>(
+    private val renderer: PdfOcr.Renderer<I>,
+    private val detector: suspend () -> Detector<I>,
+) {
+
+    /** Finds the lines of one rendered page. zh-CN: 找出一张渲染好的页上的行. */
+    fun interface Detector<I> {
+        suspend fun detect(image: I): PdfOcrPage
+    }
+
+    /**
+     * The pages recognized ([targets], ascending) and the lines kept per page ([layers], pages without a line left out).
+     * zh-CN: 识别过的页 ([targets], 升序) 与每页保留的行 ([layers], 没有行的页不列出).
+     */
+    class Detected(val targets: List<Int>, val layers: Map<Int, PdfOcrPage>)
+
+    /**
+     * Recognizes [pages] (the expanded range, ascending): every one with [force], else those that [textLayer] left out or
+     * answered blank.
+     * zh-CN: 识别 [pages] (展开后的范围, 升序): [force] 时全部识别, 否则只识别 [textLayer] 遗漏或返回空白的页.
+     */
+    suspend fun detect(force: Boolean, pages: List<Int>, dpi: Int, textLayer: suspend () -> PdfTexts, onProgress: ((PdfProgress) -> Unit)?): Detected {
+        val targets = if (force) pages else textLayer().let { texts ->
+            val known = texts.pages.indices.associate { texts.pages[it] to texts.texts[it] }
+            pages.filter { page -> known[page].isNullOrBlank() }
+        }
+        val layers = LinkedHashMap<Int, PdfOcrPage>()
+        if (targets.isEmpty()) return Detected(targets, layers)
+        val resolved = detector()
+        val total = targets.size
+        var lines = 0L
+        targets.forEachIndexed { index, page ->
+            currentCoroutineContext().ensureActive()
+            onProgress?.invoke(progress(index, total))
+            val image = renderer.render(page, dpi)
+            val found = try {
+                resolved.detect(image)
+            } finally {
+                renderer.release(image)
+            }
+            val kept = found.lines.filter { it.text.isNotBlank() && it.right > it.left && it.bottom > it.top }
+            lines += kept.size
+            if (lines > PdfContract.MAX_TEXT_LAYER_LINES) {
+                throw PdfErrorMapper.failure(PdfErrorCodes.LIMIT_EXCEEDED, "OCR found more than ${PdfContract.MAX_TEXT_LAYER_LINES} lines by page $page; recognize fewer pages per call")
+            }
+            if (kept.isNotEmpty()) layers[page] = PdfOcrPage(found.width, found.height, kept)
+        }
+        currentCoroutineContext().ensureActive()
+        onProgress?.invoke(progress(total, total))
+        return Detected(targets, layers)
+    }
+
+    companion object {
+
+        /** Progress of the OCR stage (`op` addTextLayer, the operation the write stage runs). zh-CN: OCR 阶段的进度. */
+        fun progress(current: Int, total: Int) = PdfProgress(
+            op = PdfOps.ADD_TEXT_LAYER,
+            percent = if (total <= 0) 100 else current * 100 / total,
+            stage = PdfOcr.STAGE_OCR,
+            current = current,
+            total = total,
+        )
+    }
+}
+
 /**
  * The engine selection of `ocrOptions` (`mode`, `engineId`, `engine`, `variant`, `profile`); unknown keys and values are
  * `INVALID_ARGUMENT`. [engine] falls back to [defaultEngine] (Rhino: the engine of `ocr.mode` unless it is `auto`).
@@ -152,7 +237,29 @@ object PdfHostOcr {
     private const val MODULE_LABEL = "PDF OCR"
 
     suspend fun engine(context: Context, selection: PdfOcrSelection): PdfOcr.Engine<Bitmap> {
-        val target = try {
+        val target = target(context, selection, "pdf.text")
+        val options = options(selection)
+        return PdfOcr.Engine { bitmap -> OcrPluginHost.recognizeText(context, target, bitmap, options).joinToString("\n") }
+    }
+
+    /**
+     * The line detector of `makeSearchable` (D63): `OcrPluginHost.detect` on the rendered page, the boxes in its pixels.
+     * zh-CN: `makeSearchable` 的行检测器 (D63): 对渲染好的页调用 `OcrPluginHost.detect`, 框为该图像的像素.
+     */
+    suspend fun detector(context: Context, selection: PdfOcrSelection, method: String): PdfOcrLayers.Detector<Bitmap> {
+        val target = target(context, selection, method)
+        val options = options(selection)
+        return PdfOcrLayers.Detector { bitmap ->
+            val lines = OcrPluginHost.detect(context, target, bitmap, options).mapNotNull { result ->
+                val bounds = result.bounds ?: return@mapNotNull null
+                PdfOcrLine(result.text.orEmpty(), bounds.left, bounds.top, bounds.right, bounds.bottom)
+            }
+            PdfOcrPage(bitmap.width, bitmap.height, lines)
+        }
+    }
+
+    private suspend fun target(context: Context, selection: PdfOcrSelection, method: String): OcrPluginHost.Discovered {
+        return try {
             OcrPluginHost.selectOrThrow(
                 context = context,
                 engineId = selection.engineId,
@@ -165,9 +272,12 @@ object PdfHostOcr {
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
-            throw PdfErrorMapper.failure(PdfErrorCodes.OCR_UNAVAILABLE, "no OCR engine is available for pdf.text: ${t.message.orEmpty()}", t)
+            throw PdfErrorMapper.failure(PdfErrorCodes.OCR_UNAVAILABLE, "no OCR engine is available for $method: ${t.message.orEmpty()}", t)
         }
-        val options = OcrOptions().apply {
+    }
+
+    private fun options(selection: PdfOcrSelection): OcrOptions {
+        return OcrOptions().apply {
             extras = Bundle().apply {
                 selection.engineId?.let { putString(PaddleOcrOptionExtraKeys.ENGINE_ID, it) }
                 selection.engine?.let { putString(PaddleOcrOptionExtraKeys.ENGINE, it) }
@@ -176,6 +286,5 @@ object PdfHostOcr {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) putBoolean(PaddleOcrOptionExtraKeys.RAW_IMAGE, true)
             }
         }
-        return PdfOcr.Engine { bitmap -> OcrPluginHost.recognizeText(context, target, bitmap, options).joinToString("\n") }
     }
 }

@@ -6,6 +6,8 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import org.autojs.autojs.core.plugin.pdf.PdfErrorMapper
+import org.autojs.autojs.core.plugin.pdf.PdfOcrPage
+import org.autojs.autojs.core.plugin.pdf.PdfOcrSelection
 import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments.PdfOptions
 import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments.brief
 import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments.integral
@@ -390,6 +392,51 @@ object PdfEditArguments {
         val password = password()
         finish()
         PdfEdit(PdfOps.ADD_TEXT_LAYER, "addTextLayer", password, request, payloadOf(PdfOps.ADD_TEXT_LAYER, payload))
+    }
+
+    /**
+     * `makeSearchable(path, output?, { pages, force, ocrDpi, ocrOptions, password })` (D63): the page range, `force`
+     * (recognize every page of it, not only those without a text layer), `ocrDpi` (default 300, as `pdf.text`) and
+     * `ocrOptions` (the engine selection of `pdf.text`, checked now).
+     * zh-CN: 页码范围, `force` (识别范围内的每一页, 而不只是没有文本层的页), `ocrDpi` (缺省 300, 同 `pdf.text`) 与 `ocrOptions` (`pdf.text` 的引擎选择,
+     * 此时即检查).
+     */
+    fun makeSearchable(value: JsonElement?, label: String = "options"): PdfSearchableOptions = PdfOptions.of(value, label).run {
+        val pages = pages("pages")
+        val force = bool("force") ?: false
+        val ocrDpi = int("ocrDpi", PdfSearchable.OCR_DPI_RANGE) ?: PdfSearchable.DEFAULT_OCR_DPI
+        val ocrOptions = obj("ocrOptions")?.also { PdfOcrSelection.of(it, null) }
+        val password = password()
+        finish()
+        PdfSearchableOptions(pages, force, ocrDpi, ocrOptions, password)
+    }
+
+    /**
+     * The `addTextLayer` call of `makeSearchable` from the lines OCR found per page ([PdfOcrPage], boxes in the pixels of
+     * the rendered page); `force` is set because the host already chose the pages. A page without lines is left out, so
+     * the payload may hold no layer at all (the plugin then writes the document unchanged).
+     * zh-CN: 由 OCR 在每页找到的行 ([PdfOcrPage], 框为渲染页的像素) 构造 `makeSearchable` 的 `addTextLayer` 调用; 页已由宿主选定, 因此设置 `force`. 没有行的页
+     * 不列出, 因此 payload 可以不含任何层 (插件此时原样写出文档).
+     */
+    internal fun textLayers(method: String, password: String?, layers: Map<Int, PdfOcrPage>): PdfEdit {
+        val array = JsonArray()
+        layers.forEach { (page, found) ->
+            array.add(JsonObject().apply {
+                add(PdfContract.FIELD_PAGE, JsonPrimitive(page))
+                add(PdfContract.FIELD_WIDTH, JsonPrimitive(found.width))
+                add(PdfContract.FIELD_HEIGHT, JsonPrimitive(found.height))
+                add(PdfContract.FIELD_LINES, JsonArray().apply {
+                    found.lines.forEach { line ->
+                        add(JsonObject().apply {
+                            add(PdfContract.FIELD_TEXT, JsonPrimitive(line.text))
+                            add(PdfContract.FIELD_BOUNDS, JsonArray().apply { listOf(line.left, line.top, line.right, line.bottom).forEach { add(it) } })
+                        })
+                    }
+                })
+            })
+        }
+        val payload = JsonObject().apply { add(PdfContract.FIELD_LAYERS, array) }
+        return PdfEdit(PdfOps.ADD_TEXT_LAYER, method, password, PdfRequest().put(PdfContract.KEY_FORCE, true), payloadOf(PdfOps.ADD_TEXT_LAYER, payload))
     }
 
     private fun textLayers(value: JsonElement?, label: String): JsonArray {

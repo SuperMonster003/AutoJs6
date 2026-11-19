@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.plugin.guide.MissingPluginGuide
 import org.autojs.autojs.core.plugin.pdf.PdfBinders
@@ -92,6 +93,8 @@ class PdfService(
     private val defaultOcrEngine: () -> String? = { null },
     /** Runs the `run` operations; null for the plugin ([PluginRunner]). zh-CN: 执行 `run` 操作; null 表示插件 ([PluginRunner]). */
     runner: PdfRunner? = null,
+    /** The documents `makeSearchable` reads (P6.9 row 2); the JVM tests put fakes here. zh-CN: `makeSearchable` 读取的文档 (P6.9 第 2 行); JVM 测试在此放入假实现. */
+    private val searchables: PdfSearchableSources = PdfSearchableSources.PLUGIN,
 ) : Closeable {
 
     val appContext: Context = context.applicationContext
@@ -125,9 +128,11 @@ class PdfService(
      * the write methods of version 2, which run on the file again (D70).
      * zh-CN: 在插件中打开 [path] 并登记该文档 (每脚本至多 8 个, D10); 句柄记住 [password], 供版本 2 的写出方法对文件重新执行时使用 (D70).
      */
-    suspend fun openDocument(path: String, password: String?): PdfDocumentHandle = guard {
+    suspend fun openDocument(path: String, password: String?): PdfDocumentHandle = openFile(file(path), password)
+
+    /** [openDocument] of a resolved [file]. zh-CN: 已解析的 [file] 的 [openDocument]. */
+    suspend fun openFile(file: File, password: String?): PdfDocumentHandle = guard {
         ensureOpen()
-        val file = file(path)
         val slot = binders.reserveDocument()
         try {
             val client = openInput(file).use { source ->
@@ -277,14 +282,63 @@ class PdfService(
     /** The OCR branch of [document] for `text` (P1.4). zh-CN: [document] 用于 `text` 的 OCR 分支 (P1.4). */
     internal fun ocrOf(document: PdfDocumentHandle, options: PdfScriptArguments.Text): PdfOcr<Bitmap> {
         val selection = PdfOcrSelection.of(options.ocrOptions, defaultOcrEngine())
-        return PdfOcr(
-            renderer = object : PdfOcr.Renderer<Bitmap> {
-                override suspend fun render(page: Int, dpi: Int): Bitmap = document.renderBitmap(PdfRequest().put(PdfContract.KEY_PAGE, page).put(PdfContract.KEY_DPI, dpi))
+        return PdfOcr(renderer = bitmapRenderer(document), engine = { PdfHostOcr.engine(appContext, selection) })
+    }
 
-                override fun release(image: Bitmap) = image.recycle()
-            },
-            engine = { PdfHostOcr.engine(appContext, selection) },
-        )
+    /** Page bitmaps of [document] at a dpi, recycled after use (the OCR of `text` and `makeSearchable`). zh-CN: [document] 以指定 dpi 渲染的页位图, 用后回收. */
+    internal fun bitmapRenderer(document: PdfDocumentHandle) = object : PdfOcr.Renderer<Bitmap> {
+        override suspend fun render(page: Int, dpi: Int): Bitmap = document.renderBitmap(PdfRequest().put(PdfContract.KEY_PAGE, page).put(PdfContract.KEY_DPI, dpi))
+
+        override fun release(image: Bitmap) = image.recycle()
+    }
+
+    /**
+     * `makeSearchable` (3-Paper PDF roadmap P6.9 row 2, D63): the OCR stage reads [source] ([document] when the script
+     * holds it open, else a document opened for this call and closed after the stage), refuses a plugin without text
+     * layers (3-Paper PDF 1.0.x: `UNSUPPORTED` and the upgrade hint, before any page is recognized), recognizes the pages
+     * of [options] that have no text layer (every page with `force`) and reports one progress step per page (stage `ocr`,
+     * `opId` 0); the write stage then runs `addTextLayer` on [source] with [password] into [output] like
+     * [PdfEditArguments.addTextLayer] (its progress follows with the plugin's stages and operation id; the request carries
+     * `force`, the host having chosen the pages). Cancellation ends either stage; the output is written through a part
+     * file and never left half-written. Answers `PdfResult` plus `ocrPages` (pages recognized), `layerPages` and `lines`
+     * (written by the plugin) and `skippedPages` (pages of the range left alone because they already had text).
+     * zh-CN: `makeSearchable` (3-Paper PDF 路线图 P6.9 第 2 行, D63): OCR 阶段读取 [source] (脚本持有打开的 [document] 时用它, 否则为本次调用打开文档, 该阶段
+     * 结束后关闭), 拒绝不能写文本层的插件 (3-Paper PDF 1.0.x: `UNSUPPORTED` 加升级提示, 先于识别任何页), 识别 [options] 范围内没有文本层的页 (`force` 时为全部页),
+     * 每页报告一步进度 (阶段 `ocr`, `opId` 为 0); 写入阶段随后以 [password] 对 [source] 执行 `addTextLayer` 并写入 [output], 与 [PdfEditArguments.addTextLayer]
+     * 相同 (其进度接着报告, 阶段与操作 id 为插件的; 页已由宿主选定, 因此请求带 `force`). 取消对两个阶段都生效; 输出经分段文件写出, 不会留下写了一半的文件.
+     * 返回 `PdfResult` 加 `ocrPages` (识别的页数), `layerPages` 与 `lines` (插件写入的页数与行数) 以及 `skippedPages` (范围内因已有文本而未处理的页数).
+     */
+    suspend fun makeSearchable(
+        document: PdfDocumentHandle?,
+        source: File,
+        password: String?,
+        options: PdfSearchableOptions,
+        output: File,
+        progress: PdfProgressSink?,
+    ): Map<String, Any?> = guard {
+        ensureOpen()
+        val selection = PdfOcrSelection.of(options.ocrOptions, defaultOcrEngine())
+        val forward: ((PdfProgress) -> Unit)? = progress?.let { sink -> { value -> runCatching { sink.onProgress(PdfScriptValues.progress(0, value)) } } }
+        val reader = if (document != null) searchables.of(this, document) else searchables.open(this, source, password)
+        var pageCount = 0
+        val detected = try {
+            reader.requireTextLayers()
+            val pages = PdfPageRanges.expand(options.pages, reader.pageCount())
+            pageCount = pages.size
+            reader.ocr(selection).detect(options.force, pages, options.ocrDpi, { reader.textLayer(options.pages) }, forward)
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { runCatching { reader.close() } }
+        }
+        val written = edit(PdfEditArguments.textLayers(PdfSearchable.METHOD, password, detected.layers), source, password, output, progress)
+        LinkedHashMap(written).apply {
+            val layerPages = remove("layerPages")
+            val lines = remove("lines")
+            remove("skippedPages")
+            put("ocrPages", detected.targets.size)
+            put("layerPages", layerPages)
+            put("skippedPages", pageCount - detected.targets.size)
+            put("lines", lines)
+        }
     }
 
     /**

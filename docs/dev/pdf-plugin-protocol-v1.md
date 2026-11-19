@@ -500,7 +500,10 @@ which keeps only scalar options (D59).
   pixels). The plugin maps the pixels onto the displayed page (rotation and crop box) and writes each line as one
   invisible text object (rendering mode 3, font size from the line height, horizontal scaling to the line width) in a
   glyphless Type 0 font embedded once per document. Bounds are clipped to the image; a line with empty text or an
-  empty box after clipping is skipped.
+  empty box after clipping is skipped. `layers` may be empty: the plugin then writes the source unchanged
+  (`layerPages` 0). The host's `pdf.makeSearchable` (D63, 3-Paper PDF roadmap P6.9 row 2, appendix D Q230) sends
+  that when no page of the range needs recognition, so the call still answers with its output file; it chooses the
+  pages itself and always sends `force` true, and reports its own `skippedPages`.
 
 ```json
 { "info": { "title": "Guide", "author": "AutoJs6", "keywords": null } }

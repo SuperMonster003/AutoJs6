@@ -1,31 +1,31 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4329 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4333 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4329 行 (显式导出 2269, 原型成员 208, 返回对象成员 1852).
+数据源: ksp, 4333 行 (显式导出 2271, 原型成员 208, 返回对象成员 1854).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2015 | 369 | 0 | 1910 | 0 | 35 |
-| Node Worker | 2015 | 366 | 0 | 1913 | 0 | 35 |
-| Bun | 0 | 377 | 2004 | 1913 | 0 | 35 |
+| Node main | 2015 | 369 | 0 | 1910 | 0 | 39 |
+| Node Worker | 2015 | 366 | 0 | 1913 | 0 | 39 |
+| Bun | 0 | 377 | 2004 | 1913 | 0 | 39 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 43 / mention 564 / heading 3722 / signature 0 / example 0 |
-| dts | none 44 / name 2842 / arity 503 / typed 940 |
-| ace | none 455 / semantic 1426 / static 2448 |
+| doc | none 47 / mention 564 / heading 3722 / signature 0 / example 0 |
+| dts | none 48 / name 2842 / arity 503 / typed 940 |
+| ace | none 459 / semantic 1426 / static 2448 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 466 / no-dts 16 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 466 / no-dts 18 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); pdf 61 行 (3-Paper PDF P6.9: 契约版本 2 的方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline 及 Async), 文档 / d.ts / Ace 由 3-Paper PDF P6.14 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); pdf 63 行 (3-Paper PDF P6.9: 契约版本 2 的方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline 及 Async), 文档 / d.ts / Ace 由 3-Paper PDF P6.14 补).
 
 ## 排除规则
 
@@ -112,7 +112,7 @@
 | OcrResult# | 6 | 6 | 6 | - | 6 | 4 / 2 / 0 | 4 / 2 / 0 | 4 / 2 / 0 |
 | PReadableTextFile# | 5 | 5 | 5 | - | 0 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PWritableTextFile# | 6 | 6 | 6 | - | 0 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
-| PdfDocument# | 41 | 25 | 25 | - | 25 | 25 / 0 / 16 | 25 / 0 / 16 | 25 / 0 / 16 |
+| PdfDocument# | 43 | 25 | 25 | - | 25 | 25 / 0 / 18 | 25 / 0 / 18 | 25 / 0 / 18 |
 | PdfViewSession# | 23 | 23 | 23 | - | 21 | 14 / 9 / 0 | 14 / 9 / 0 | 14 / 9 / 0 |
 | PngQuantizationFileResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PngQuantizationResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
@@ -191,7 +191,7 @@
 | ocr.paddle | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | ocr.rapid | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | opencc | 33 | 33 | 33 | 33 / 33 | 33 | 33 / 0 / 0 | 33 / 0 / 0 | 33 / 0 / 0 |
-| pdf | 61 | 45 | 45 | - | 45 | 45 / 0 / 16 | 45 / 0 / 16 | 45 / 0 / 16 |
+| pdf | 63 | 45 | 45 | - | 45 | 45 / 0 / 18 | 45 / 0 / 18 | 45 / 0 / 18 |
 | pinyin | 16 | 16 | 16 | 5 / 5 | 16 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 | pinyin4j | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | plugins | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 3 / 1 / 0 | 3 / 1 / 0 |
@@ -1055,6 +1055,8 @@
 | `PdfDocument#fillFormAsync` | pending | pending | pending |
 | `PdfDocument#forms` | pending | pending | pending |
 | `PdfDocument#formsAsync` | pending | pending | pending |
+| `PdfDocument#makeSearchable` | pending | pending | pending |
+| `PdfDocument#makeSearchableAsync` | pending | pending | pending |
 | `PdfDocument#setInfo` | pending | pending | pending |
 | `PdfDocument#setInfoAsync` | pending | pending | pending |
 | `PdfDocument#setOutline` | pending | pending | pending |
@@ -2453,6 +2455,8 @@
 | `pdf.fillFormAsync` | pending | pending | pending |
 | `pdf.forms` | pending | pending | pending |
 | `pdf.formsAsync` | pending | pending | pending |
+| `pdf.makeSearchable` | pending | pending | pending |
+| `pdf.makeSearchableAsync` | pending | pending | pending |
 | `pdf.setInfo` | pending | pending | pending |
 | `pdf.setInfoAsync` | pending | pending | pending |
 | `pdf.setOutline` | pending | pending | pending |

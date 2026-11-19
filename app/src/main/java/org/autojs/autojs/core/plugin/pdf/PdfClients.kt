@@ -192,6 +192,13 @@ class PdfDocumentClient internal constructor(
     fun supports(op: String): Boolean = peer.supports(op)
 
     /**
+     * Ends with `UNSUPPORTED` and [upgradeHint] when this document's negotiated version cannot use [op] (a run operation
+     * the caller prepares in steps, such as `makeSearchable` before its OCR, D58).
+     * zh-CN: 本文档协商出的版本不能使用 [op] 时以 `UNSUPPORTED` 加 [upgradeHint] 结束 (供分步准备的 run 操作使用, 例如 OCR 之前的 `makeSearchable`, D58).
+     */
+    fun requireSupported(op: String) = peer.requireSupported(op, upgradeHint)
+
+    /**
      * `getFormFields` (contract version 2, roadmap D62): one page of the AcroForm fields; [build] adds `offset` and
      * `limit` to the request. The answer carries `items`, `hasMore` and `nextOffset`. With a version-1 plugin it ends with
      * `UNSUPPORTED` before the request is built, so the plugin receives nothing.

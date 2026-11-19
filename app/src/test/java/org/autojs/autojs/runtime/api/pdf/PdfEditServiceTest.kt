@@ -287,7 +287,8 @@ class PdfEditServiceTest {
                 "setInfo" to """["a.pdf", { "title": "t" }]""",
                 "setOutline" to """["a.pdf", []]""",
             )
-            assertEquals(PdfScriptCapabilities.VERSION_2_METHODS - "forms", calls.keys.toList())
+            // makeSearchable refuses after opening its source, before any OCR (PdfSearchableTest). zh-CN: makeSearchable 在打开源之后, 任何 OCR 之前拒绝.
+            assertEquals(PdfScriptCapabilities.VERSION_2_METHODS - "forms" - "makeSearchable", calls.keys.toList())
             calls.forEach { (name, json) ->
                 try {
                     runBlocking { table.module(name, args(json))!!.run(null) }

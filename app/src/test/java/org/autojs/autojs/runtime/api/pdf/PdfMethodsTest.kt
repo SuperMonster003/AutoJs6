@@ -122,6 +122,7 @@ class PdfMethodsTest {
             "compress" to """["a.pdf"]""",
             "setInfo" to """["a.pdf", { "title": "t" }]""",
             "setOutline" to """["a.pdf", null]""",
+            "makeSearchable" to """["a.pdf"]""",
         )
         calls.forEach { (name, json) -> assertNotNull(name, methods.module(name, args(json))) }
         // The engines own render, open, view and isAvailable. zh-CN: render, open, view 与 isAvailable 归各引擎.

@@ -192,6 +192,12 @@ class PdfModule(private val runtime: ScriptRuntime) {
     @ScriptFunction(arity = [2, 4])
     fun setOutlineAsync(vararg args: Any?): Any? = impl.setOutlineAsync(runtime, args)
 
+    @ScriptFunction(arity = [1, 3])
+    fun makeSearchable(vararg args: Any?): Any? = impl.makeSearchable(runtime, args)
+
+    @ScriptFunction(arity = [1, 3])
+    fun makeSearchableAsync(vararg args: Any?): Any? = impl.makeSearchableAsync(runtime, args)
+
     @ScriptFunction(arity = [1, 2])
     fun open(vararg args: Any?): Any? = impl.open(runtime, args)
 

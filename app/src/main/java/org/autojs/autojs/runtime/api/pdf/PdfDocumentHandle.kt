@@ -66,6 +66,16 @@ class PdfDocumentHandle internal constructor(
         return service.ocrOf(this, options).text(options.ocr, pages, options.ocrDpi, extract, forward)
     }
 
+    /** The text layer of [pages] (null: every page), without OCR (`makeSearchable`). zh-CN: [pages] 的文本层 (null 为全部页), 不做 OCR (`makeSearchable`). */
+    suspend fun textLayer(pages: String?): PdfTexts =
+        io { readText(PdfScriptArguments.Text(null, pages, null, PdfOcrMode.OFF, PdfScriptArguments.DEFAULT_OCR_DPI, null)) }
+
+    /**
+     * Ends with `UNSUPPORTED` and the upgrade hint when the plugin's negotiated version cannot use [op] (D58).
+     * zh-CN: 插件协商出的版本不能使用 [op] 时以 `UNSUPPORTED` 加升级提示结束 (D58).
+     */
+    fun requireSupported(op: String) = client.requireSupported(op)
+
     suspend fun outline(): List<Map<String, Any?>> = io { PdfScriptValues.outline(PdfAnswer.of(client.outline())) }
 
     /**

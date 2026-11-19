@@ -39,10 +39,10 @@ class PdfScriptCapabilitiesTest {
 
     @Test
     fun methodsWritingAnOutputAddFilesWrite() {
-        PdfScriptCapabilities.MODULE_WRITE_METHODS.forEach {
+        (PdfScriptCapabilities.MODULE_WRITE_METHODS - PdfScriptCapabilities.OCR_METHODS.toSet()).forEach {
             assertEquals(it, listOf(files, write), PdfScriptCapabilities.requiredFor("pdf.$it"))
         }
-        PdfScriptCapabilities.DOCUMENT_WRITE_METHODS.forEach {
+        (PdfScriptCapabilities.DOCUMENT_WRITE_METHODS - PdfScriptCapabilities.OCR_METHODS.toSet()).forEach {
             assertEquals(it, listOf(files, write), PdfScriptCapabilities.requiredFor("PdfDocument.$it"))
         }
         assertTrue("save" in PdfScriptCapabilities.DOCUMENT_WRITE_METHODS)
@@ -82,13 +82,21 @@ class PdfScriptCapabilitiesTest {
 
     @Test
     fun theMethodsOfContractVersion2ReadFormsAndWriteTheRest() {
-        // 3-Paper PDF roadmap P6.9: forms only reads; the seven write methods need files.write (Q20), on pdf and PdfDocument.
-        // zh-CN: 3-Paper PDF 路线图 P6.9: forms 只读; 七个写出方法需要 files.write (Q20), pdf 与 PdfDocument 相同.
-        assertEquals(listOf("forms", "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline"), PdfScriptCapabilities.VERSION_2_METHODS)
+        // 3-Paper PDF roadmap P6.9: forms only reads; the write methods need files.write (Q20), on pdf and PdfDocument;
+        // makeSearchable also runs OCR (D63).
+        // zh-CN: 3-Paper PDF 路线图 P6.9: forms 只读; 写出方法需要 files.write (Q20), pdf 与 PdfDocument 相同; makeSearchable 另运行 OCR (D63).
+        assertEquals(
+            listOf("forms", "fillForm", "watermark", "stamp", "addTextLayer", "compress", "setInfo", "setOutline", "makeSearchable"),
+            PdfScriptCapabilities.VERSION_2_METHODS,
+        )
+        assertEquals(listOf("makeSearchable"), PdfScriptCapabilities.OCR_METHODS)
+        listOf("pdf.makeSearchable", "pdf.makeSearchableAsync", "PdfDocument.makeSearchable", "PdfDocument.makeSearchableAsync").forEach {
+            assertEquals(it, listOf(files, write, ocr), PdfScriptCapabilities.requiredFor(it))
+        }
         listOf("pdf.forms", "pdf.formsAsync", "PdfDocument.forms", "PdfDocument.formsAsync").forEach {
             assertEquals(it, listOf(files), PdfScriptCapabilities.requiredFor(it))
         }
-        (PdfScriptCapabilities.VERSION_2_METHODS - "forms").forEach { name ->
+        (PdfScriptCapabilities.VERSION_2_METHODS - "forms" - "makeSearchable").forEach { name ->
             listOf("pdf.$name", "pdf.${name}Async", "PdfDocument.$name", "PdfDocument.${name}Async").forEach {
                 assertEquals(it, listOf(files, write), PdfScriptCapabilities.requiredFor(it))
             }
