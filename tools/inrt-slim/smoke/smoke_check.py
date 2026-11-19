@@ -17,6 +17,12 @@ Every packaged APK must number its dex files classes.dex .. classesN.dex without
 "Runtime DEX Compilation" add-on after the template's, P2.4). `--runtime-dex auto` also requires the add-on (the D8 class
 in a dex file and resources/new_api_database.ser) exactly when the libs of the variant select that library, and the smoke
 item loadJarRuntime to report D8 accordingly; `present` / `absent` force the expectation, `any` (default) checks neither.
+`--producer build-page` builds through the build page instead (BuildPageProducerDeviceTest, batch 4 of the roadmap):
+`--build-page-runtime-dex checked|unchecked` sets the "Runtime DEX compilation" check box first (`leave`, default, keeps
+what the page loaded), the precheck prompt is answered with "Continue", `auto` then reads the libs the page saved, and
+the lines of the success dialog (build result notices, Q47) are printed. `--shots PREFIX` pulls the screenshots of the
+page, the precheck prompt and the success dialog into --work; `--locale TAGS` / `--orientation portrait|landscape` set
+the app language (Android 13+) and the orientation of the page for the build.
 
 Before launching the smoke app the script grants what a user would grant by hand: overlay (`appops`), notifications on
 API 33+ (`pm grant`), the accessibility service and the notification listener (secure settings; the original values are
@@ -27,7 +33,8 @@ Usage:
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
       [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
       [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--keep-app]
-      [--runtime-dex any|auto|present|absent]
+      [--runtime-dex any|auto|present|absent] [--producer remote|build-page]
+      [--build-page-runtime-dex leave|checked|unchecked] [--shots PREFIX] [--locale TAGS] [--orientation portrait|landscape]
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
 
 The originals of the host, test and template packages are pulled once into --work (tools/issue594/device_common.py) and
@@ -44,6 +51,10 @@ inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿�
 每个打包产物的 dex 都要从 classes.dex 到 classesN.dex 连续编号 (模板插件把 "运行时 DEX 编译" 附加件接在模板的 dex 之后, P2.4).
 `--runtime-dex auto` 另外要求: 变体的 libs 选中该库时产物带附加件 (某个 dex 定义 D8 类, 且有 resources/new_api_database.ser), 未选中时
 不带, 冒烟项 loadJarRuntime 报告的 D8 与之一致; `present` / `absent` 强制指定期望, `any` (默认) 两者都不查.
+`--producer build-page` 改为经打包页打包 (BuildPageProducerDeviceTest, roadmap 批次 4): `--build-page-runtime-dex checked|unchecked`
+先设置 "运行时 DEX 编译" 复选框 (`leave` 为默认, 保持打包页载入的状态), 预检提示选 "继续", `auto` 按打包页保存的 libs 判断, 并输出成功对话框里的
+提示行 (构建结果提示, Q47). `--shots 前缀` 把打包页, 预检提示与成功对话框的截图拉到 --work; `--locale 标签` / `--orientation portrait|landscape`
+设置打包时的应用语言 (Android 13 起) 与页面方向.
 启动冒烟应用前, 脚本授予用户本会手动授予的权限: 悬浮窗 (`appops`), API 33 起的通知 (`pm grant`), 无障碍服务与通知监听
 (secure 设置; 原值存于 --work, 运行后与 `restore` 时写回). 设备须处于解锁状态. 无障碍服务仍绑定时被卸载的包, 在重启前可能
 无法再绑定 (G8441 API 28), 此时用 `--set smoke.packageName="..."` 换包名.
@@ -70,6 +81,8 @@ sys.path.insert(0, str(HERE.parent.parent / "issue594"))
 from device_common import HOST, HOST_FILES, TEMPLATE, adb, backup, enable_template, install, installed, instrument, restore  # noqa: E402
 
 PRODUCER = "org.autojs.autojs.apkbuilder.template.InrtSlimSmokeProducerDeviceTest#producesPackagedApp"
+BUILD_PAGE_PRODUCER = "org.autojs.autojs.ui.project.BuildPageProducerDeviceTest#producesPackagedAppThroughTheBuildPage"
+SHOT_SUFFIXES = ("page", "precheck", "succeeded")
 REMOTE_SOURCE = f"{HOST_FILES}/inrt-slim-smoke-src"
 # Where the project goes when the host cannot read what adb pushed below its Android/data directory (API 35 emulator,
 # FUSE refuses the shell-owned files even after chmod): /data/local/tmp, then `run-as` copies it into the host's files dir.
@@ -201,8 +214,12 @@ def stage(variant, work, overrides):
     return target, config
 
 
-def produce(serial, work, variant, local, abi):
-    """Pushes the project, builds it on the device with the producer and pulls the APK and its summary."""
+def produce(serial, work, variant, local, abi, page=None):
+    """Pushes the project, builds it on the device with the producer and pulls the APK and its summary.
+
+    [page]: the extras of the build page producer (`--producer build-page`), None for the remote build producer.
+    """
+    producer = PRODUCER if page is None else BUILD_PAGE_PRODUCER
     name = f"inrt-slim-{variant}"
     remote = f"{REMOTE_SOURCE}/{variant}"
     sh(serial, f"rm -rf {REMOTE_SOURCE} {REMOTE_OUTPUT}/{name}.apk {REMOTE_OUTPUT}/{name}.json")
@@ -231,8 +248,10 @@ def produce(serial, work, variant, local, abi):
     extras = ["-e", "autojs.inrtSlim.produce", "true", "-e", "autojs.inrtSlim.source", remote, "-e", "autojs.inrtSlim.name", name]
     if abi:
         extras += ["-e", "autojs.inrtSlim.abi", abi]
+    for key, value in (page or {}).items():
+        extras += ["-e", f"autojs.inrtSlim.{key}", value]
     started = time.monotonic()
-    results, out = instrument(serial, PRODUCER, *extras)
+    results, out = instrument(serial, producer, *extras)
     if not results and "Process crashed" in out:
         # A cold start right after the host is installed can die before the test runs (G8441, 2026-11-18: killed for
         # "timeout publishing content providers"); one retry.
@@ -240,7 +259,7 @@ def produce(serial, work, variant, local, abi):
         print(f"note: {variant} producer: the host process died before the test ran, retrying once")
         time.sleep(5)
         started = time.monotonic()
-        results, out = instrument(serial, PRODUCER, *extras)
+        results, out = instrument(serial, producer, *extras)
     elapsed = time.monotonic() - started
     summary_path = work / f"{serial}-{variant}.json"
     apk_path = work / f"{serial}-{variant}.apk"
@@ -249,15 +268,25 @@ def produce(serial, work, variant, local, abi):
     ok = list(results.values()) == ["pass"] and summary.get("success") is True
     if ok:
         adb(serial, "pull", f"{REMOTE_OUTPUT}/{name}.apk", str(apk_path), check=True)
+    shots = (page or {}).get("shots")
+    if shots:
+        for suffix in SHOT_SUFFIXES:
+            adb(serial, "pull", f"{REMOTE_OUTPUT}/{shots}-{suffix}.png", str(work / f"{shots}-{suffix}.png"))
+        sh(serial, " ".join(["rm -f"] + [f"{REMOTE_OUTPUT}/{shots}-{suffix}.png" for suffix in SHOT_SUFFIXES]))
     sh(serial, f"rm -rf {REMOTE_SOURCE} {REMOTE_OUTPUT}/{name}.apk {REMOTE_OUTPUT}/{name}.json")
     if remote.startswith(PRIVATE_SOURCE):
         sh(serial, f"run-as {HOST} rm -rf {PRIVATE_SOURCE}")
     detail = (f"status {summary.get('status')}, {summary.get('bytes')} bytes, {summary.get('packageName')}, "
               f"abis {summary.get('abis')}, built in {elapsed:.0f} s")
+    if page is not None:
+        detail += (f"; page: runtime DEX row {summary.get('runtimeDexRow')}, checked {summary.get('runtimeDexChecked')}, "
+                   f"hint {summary.get('runtimeDexHint')}, precheck {summary.get('precheck')}, libs {summary.get('libs')}, "
+                   f"notices {summary.get('notices')}")
     if not ok:
         hint = " (status 100: the host does not trust the template signature)" if "but was:<100>" in out else ""
-        detail += f"; {results or 'no result'}; {summary.get('errors') or ''} {first_lines(out)}{hint}"
-    return ok, detail[:900], summary, apk_path
+        failure = summary.get("errors") or (summary.get("exception") or "")[:300]
+        detail += f"; {results or 'no result'}; {failure} {first_lines(out)}{hint}"
+    return ok, detail[:1500], summary, apk_path
 
 
 def save_settings(serial, work):
@@ -444,6 +473,11 @@ def parse_overrides(items):
 
 
 def main():
+    # Output redirected to a file uses the console code page (GBK on Chinese Windows), which cannot hold every notice of
+    # the build page (Arabic, for example). zh-CN: 重定向到文件时默认用控制台代码页 (中文 Windows 为 GBK), 写不下打包页的
+    # 全部提示 (例如阿拉伯文).
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", nargs="?", choices=["run", "restore"], default="run")
     parser.add_argument("-s", "--serial", required=True)
@@ -461,6 +495,13 @@ def main():
     parser.add_argument("--keep-app", action="store_true")
     parser.add_argument("--runtime-dex", choices=["any", "auto", "present", "absent"], default="any",
                         help="expect the Runtime DEX Compilation add-on: auto = exactly when libs select it (P2.4)")
+    parser.add_argument("--producer", choices=["remote", "build-page"], default="remote",
+                        help="build with the remote build directly (default) or through the build page")
+    parser.add_argument("--build-page-runtime-dex", choices=["leave", "checked", "unchecked"], default="leave",
+                        help="build page producer: set the Runtime DEX compilation check box before the build")
+    parser.add_argument("--shots", help="build page producer: screenshot prefix (pulled into --work)")
+    parser.add_argument("--locale", help="build page producer: app language for the build (Android 13+)")
+    parser.add_argument("--orientation", choices=["portrait", "landscape"], help="build page producer: page orientation")
     args = parser.parse_args()
 
     serial = args.serial
@@ -494,13 +535,22 @@ def main():
         install_template(serial, args.template_apk)
     enable_template(serial, work)
 
+    page = None
+    if args.producer == "build-page":
+        page = {"runtimeDex": {"checked": "true", "unchecked": "false"}.get(args.build_page_runtime_dex),
+                "locale": args.locale, "orientation": args.orientation}
+        page = {key: value for key, value in page.items() if value}
     failures = []
     for variant in variants:
         local, config = stage(variant, work, overrides)
-        ok, detail, summary, apk = produce(serial, work, variant, local, args.abi)
+        variant_page = None if page is None else {**page, **({"shots": f"{args.shots}-{variant}"} if args.shots else {})}
+        ok, detail, summary, apk = produce(serial, work, variant, local, args.abi, variant_page)
         check(failures, ok, f"{variant} build", detail)
         if ok:
-            selected = any(str(lib).strip().lower() in RUNTIME_DEX_LIBRARY for lib in config.get("libs") or [])
+            # The build page saves its options into project.json first; its libs are the ones packaged.
+            # zh-CN: 打包页先把选项存进 project.json; 打包的是保存后的 libs.
+            libs = summary.get("libs") if page is not None else config.get("libs")
+            selected = any(str(lib).strip().lower() in RUNTIME_DEX_LIBRARY for lib in libs or [])
             expect_d8 = {"auto": selected, "present": True, "absent": False}.get(args.runtime_dex)
             names, contiguous, defines_d8, has_database = dex_layout(apk)
             check(failures, contiguous, f"{variant} dex numbering", f"{len(names)} dex files ({names[0] if names else '-'} .. "
