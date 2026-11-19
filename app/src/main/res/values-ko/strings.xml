@@ -3739,6 +3739,8 @@
     <string name="warn_async_functions_pending_at_script_end">스크립트가 종료되었지만 async 함수 %1$d개가 아직 Promise 를 기다리고 있습니다. 첫 번째 위치는 %2$s:%3$d 입니다. 대기 중인 Promise 는 스크립트를 계속 실행하지 않습니다</string>
     <string name="warn_continue_operation_without_saving_settings">설정이 저장되지 않았습니다. 계속할까요?</string>
     <string name="warn_exit_without_saving_settings">설정이 저장되지 않았습니다. 종료할까요?</string>
+    <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 에서 무시된 언어: %2$s. 템플릿에 이 언어들의 리소스가 없습니다.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" 이(가) 패키징되지 않았습니다: 템플릿의 Runtime Kit 에 DEX 컴파일러 애드온이 없어 선택하지 않은 것처럼 패키징했습니다. AutoJs6 > 플러그인 센터 에서 템플릿 플러그인을 업데이트한 후 다시 빌드하세요.</string>
     <string name="warning_apk_native_page_alignment_unsupported">네이티브 라이브러리 %1$s의 정렬은 %2$d바이트입니다. 생성된 APK는 페이지 크기가 16 KB인 기기에서 실행되지 않을 수 있습니다. 라이브러리 또는 플러그인을 업데이트하세요.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s 은(는) 3-Block Compose 미리보기에서 효과가 없습니다 (미리보기에는 Activity 창이 없습니다)</string>
     <string name="ui_preview_default_label">3-Block Compose 미리보기</string>

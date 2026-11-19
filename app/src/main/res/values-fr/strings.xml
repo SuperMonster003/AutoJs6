@@ -3737,6 +3737,8 @@
     <string name="warn_async_functions_pending_at_script_end">Le script s\'est terminé avec %1$d fonction(s) async en attente d\'une Promise, la première à %2$s:%3$d. Une Promise en attente ne maintient pas le script en cours d\'exécution</string>
     <string name="warn_continue_operation_without_saving_settings">Les paramètres ne sont pas enregistrés. Continuer?</string>
     <string name="warn_exit_without_saving_settings">Les paramètres ne sont pas enregistrés. Quitter?</string>
+    <string name="warning_apk_build_locales_not_in_template">Langues ignorées dans \"%1$s\" : %2$s. Le modèle ne contient pas de ressources pour ces langues.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" n\'a pas été empaquetée : le Runtime Kit du modèle n\'a pas le module complémentaire du compilateur DEX, l\'application a donc été empaquetée comme si l\'option n\'était pas cochée. Mettez à jour le plugin de modèle dans AutoJs6 > Centre des plugins, puis relancez la construction.</string>
     <string name="warning_apk_native_page_alignment_unsupported">La bibliothèque native %1$s est alignée sur %2$d octets. Le fichier APK généré peut être incompatible avec les pages de 16 KB. Mettez à jour la bibliothèque ou le plugin.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s est sans effet dans l\'aperçu 3-Block Compose, qui n\'a pas de fenêtre Activity</string>
     <string name="ui_preview_default_label">Aperçu 3-Block Compose</string>

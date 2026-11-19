@@ -3737,6 +3737,8 @@
     <string name="warn_async_functions_pending_at_script_end">El script terminó con %1$d función(es) async aún esperando una Promise, la primera en %2$s:%3$d. Una Promise pendiente no mantiene el script en ejecución</string>
     <string name="warn_continue_operation_without_saving_settings">La configuración no se ha guardado. ¿Seguro que quieres continuar?</string>
     <string name="warn_exit_without_saving_settings">La configuración no se ha guardado. ¿Seguro que quieres salir?</string>
+    <string name="warning_apk_build_locales_not_in_template">Idiomas ignorados en \"%1$s\": %2$s. La plantilla no tiene recursos para estos idiomas.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" no se empaquetó: el Runtime Kit de la plantilla no tiene el complemento del compilador DEX, así que la aplicación se empaquetó como si no estuviera seleccionada. Actualice el plugin de plantilla en AutoJs6 > Centro de plugins y vuelva a compilar.</string>
     <string name="warning_apk_native_page_alignment_unsupported">La biblioteca nativa %1$s tiene una alineación de %2$d bytes. El APK generado puede ser incompatible con páginas de 16 KB. Actualice la biblioteca o el plugin.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s no tiene efecto en la vista previa de 3-Block Compose, que no tiene ventana de Activity</string>
     <string name="ui_preview_default_label">Vista previa de 3-Block Compose</string>

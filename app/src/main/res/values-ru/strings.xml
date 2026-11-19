@@ -3737,6 +3737,8 @@
     <string name="warn_async_functions_pending_at_script_end">Скрипт завершён, но функций async, ожидающих Promise, осталось: %1$d, первая в %2$s:%3$d. Незавершённый Promise не удерживает скрипт в работе</string>
     <string name="warn_continue_operation_without_saving_settings">Настройки не сохранены. Продолжить?</string>
     <string name="warn_exit_without_saving_settings">Настройки не сохранены. Выйти?</string>
+    <string name="warning_apk_build_locales_not_in_template">Языки, пропущенные в \"%1$s\": %2$s. В шаблоне нет ресурсов для этих языков.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" не упакована: в Runtime Kit шаблона нет дополнения с компилятором DEX, поэтому приложение собрано так, как будто этот пункт не выбран. Обновите плагин шаблона в AutoJs6 > Центр плагинов и соберите приложение снова.</string>
     <string name="warning_apk_native_page_alignment_unsupported">Нативная библиотека %1$s имеет выравнивание %2$d байт. Созданный APK может не работать на устройствах со страницами 16 KB. Обновите библиотеку или плагин.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s не действует в предпросмотре 3-Block Compose, у которого нет окна Activity</string>
     <string name="ui_preview_default_label">Предпросмотр 3-Block Compose</string>

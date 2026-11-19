@@ -315,7 +315,11 @@ object RemoteApkBuildClient {
                     progressListener = progressListener,
                     hostCompatibilityWarnings = opened.hostCompatibilityWarnings + prepared.warnings,
                     diagnosticTracker = diagnosticTracker,
-                ).copy(notices = prepared.notices)
+                ).let { outcome ->
+                    if (!outcome.isSuccess) return@let outcome.copy(notices = prepared.notices)
+                    if (result.warnings.isNotEmpty()) Log.i(TAG, "Remote build warnings: ${result.warnings}")
+                    outcome.copy(notices = prepared.notices + RemoteBuildResultNotices.notices(context, result.warnings))
+                }
             } finally {
                 if (deathRecipientLinked) {
                     runCatching {

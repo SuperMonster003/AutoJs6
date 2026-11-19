@@ -3734,6 +3734,8 @@
     <string name="warn_async_functions_pending_at_script_end">腳本已結束, 仍有 %1$d 個 async 函數在等待 Promise, 第一個位於 %2$s:%3$d. 未落定的 Promise 不會讓腳本繼續運行</string>
     <string name="warn_continue_operation_without_saving_settings">設置尚未保存, 確定要繼續操作嗎</string>
     <string name="warn_exit_without_saving_settings">設置尚未保存, 確定要退出嗎</string>
+    <string name="warning_apk_build_locales_not_in_template">\"%1$s\" 中忽略的語言: %2$s. 模板沒有這些語言的資源.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">未打包 \"%1$s\": 模板的 Runtime Kit 沒有 DEX 編譯附加件, 應用按未勾選打包. 請在 AutoJs6 > 插件中心 更新模板插件後重新打包.</string>
     <string name="warning_apk_native_page_alignment_unsupported">原生程式庫 %1$s 的對齊值為 %2$d 位元組. 產生的 APK 可能無法在頁面大小為 16 KB 的裝置上執行. 請升級原生程式庫或外掛程式.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s 在 3-Block Compose 預覽中無效 (預覽沒有 Activity 窗口)</string>
     <string name="ui_preview_default_label">3-Block Compose 預覽</string>

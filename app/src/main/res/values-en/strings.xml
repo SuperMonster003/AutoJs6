@@ -3734,6 +3734,8 @@
     <string name="warn_async_functions_pending_at_script_end">The script ended with %1$d async function(s) still waiting for a Promise, the first at %2$s:%3$d. A pending Promise does not keep a script running</string>
     <string name="warn_continue_operation_without_saving_settings">The settings has not been saved, are you sure to continue the operation?</string>
     <string name="warn_exit_without_saving_settings">The settings has not been saved, are you sure to exit?</string>
+    <string name="warning_apk_build_locales_not_in_template">Languages ignored in \"%1$s\": %2$s. The template has no resources for these languages.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">\"%1$s\" was not packaged: the Runtime Kit of the template has no DEX compiler add-on, so the app was packaged as if it was not selected. Update the template plugin in AutoJs6 > Plugin center, then build again.</string>
     <string name="warning_apk_native_page_alignment_unsupported">Native library %1$s has %2$d byte alignment. The generated APK may not run on devices with 16 KB pages. Update the library or plugin.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s has no effect in the 3-Block Compose preview, which has no Activity window</string>
     <string name="ui_preview_default_label">3-Block Compose preview</string>

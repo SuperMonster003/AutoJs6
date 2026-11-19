@@ -3739,6 +3739,8 @@
     <string name="warn_async_functions_pending_at_script_end">انتهى البرنامج النصي وما زالت %1$d من دوال async تنتظر Promise, أولها في %2$s:%3$d. لا تبقي Promise المعلقة البرنامج النصي قيد التشغيل</string>
     <string name="warn_continue_operation_without_saving_settings">لم يتم حفظ الإعدادات. هل تريد المتابعة?</string>
     <string name="warn_exit_without_saving_settings">لم يتم حفظ الإعدادات. هل تريد الخروج?</string>
+    <string name="warning_apk_build_locales_not_in_template">لغات تم تجاهلها في \"%1$s\": %2$s. لا يحتوي القالب على موارد لهذه اللغات.</string>
+    <string name="warning_apk_build_runtime_dex_addon_missing">لم تحزم \"%1$s\": لا يحتوي Runtime Kit في القالب على ملحق مترجم DEX, لذلك حزم التطبيق كما لو أنها غير محددة. حدّث إضافة القالب من AutoJs6 > مركز الإضافات ثم أعد البناء.</string>
     <string name="warning_apk_native_page_alignment_unsupported">محاذاة المكتبة الأصلية %1$s هي %2$d بايت. قد لا يعمل ملف APK الناتج على أجهزة بصفحات 16 KB. يرجى تحديث المكتبة أو الإضافة.</string>
     <string name="ui_preview_window_function_ignored">ui.%1$s ليس له تأثير في معاينة ⁨3-Block Compose⁩, التي لا تملك نافذة Activity</string>
     <string name="ui_preview_default_label">معاينة ⁨3-Block Compose⁩</string>
