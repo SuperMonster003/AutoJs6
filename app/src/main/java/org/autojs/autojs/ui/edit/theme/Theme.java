@@ -146,7 +146,9 @@ public class Theme {
         editorColors.setImeForegroundColor(dark ? "#f1f1f1" : "#222327");
         editorColors.setLineHighlightBackground(dark ? "#2e2e35" : "#e8ebf0");
         editorColors.setBreakpointForeground("#1976D2");
-        editorColors.setDebuggingLineBackground("#40c4ff");
+        // The amber of the stop line of the Ace page (#FFD600) mixed into a light or dark background (3-Probe Debugger Q226 A, T293).
+        // zh-CN: Ace 页面停下行的琥珀色 (#FFD600) 混入亮色或暗色背景 (3-Probe Debugger Q226 A, T293).
+        editorColors.setDebuggingLineBackground(dark ? "#403A1A" : "#F8ECB0");
         editorTheme.setEditorColors(editorColors);
 
         return new Theme(editorTheme, aceTheme, true, dark);

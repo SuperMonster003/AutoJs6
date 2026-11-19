@@ -9,7 +9,7 @@
     "imeBar.background": "#dd1e1e1e",
     "imeBar.foreground": "#f1f1f1",
     "editor.lineHighlightBackground": "#2e2e35",
-    "editor.debuggingLineBackground": "#40c4ff"
+    "editor.debuggingLineBackground": "#403A1A"
   },
   "tokenColors": [
     {
