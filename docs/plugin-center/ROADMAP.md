@@ -632,6 +632,14 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 >    另外我想通过双击的方式快速启用和禁用插件, 但我不确定这是否是个好主意.
 > 4. 窄列等级. 目前似乎只有两级 (普通和窄列), 希望增加一级, 即只去掉图标占位.
 
+维护者看最终截图后的反馈 (2026-11-19, 原话):
+
+> 效果非常好, 谢谢你.
+> 1. 在最窄列宽时, 图标出现了缺失 (以 TS 插件为例可以明显看出).
+> 2. 在最窄列宽时, 禁用的插件图标在亮色模式下着色过浅 (以 AutoJs4 插件为例可以明显看出), 其他两个列宽下, 着色正常.
+
+两点都已修复, 见 T112 的修订与 P24.6.
+
 ### 9.2 现状与证据 (2026-11-18, 构建 6642, 临时 AVD)
 
 - 圆环: 圆形 `MaterialProgressBar` 36dp, 与下载按钮 (`plugin_center_download_button_size`) 一样大, 线宽按比例约 3.4dp; 下载中的停止方块 12dp (24dp 的框), 安装中只有环; 下载, 安装与警告图标都在 24dp 的框中 (内边距 6dp); "更多" 为 36dp 按钮配 24dp 图标; 触摸范围 36dp (T25).
@@ -648,6 +656,7 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - T110 窄单元格的 "更多" (维护者第 2 点): 与宽单元格一样相对版本与作者两行 (有更新时为版本两行) 垂直居中; 窄单元格根布局的末端内边距由 8dp 改为 4dp, "更多" 与状态图标一同向边缘移 4dp, 内容区多出 4dp.
 - T111 三档宽度 (Q209, 维护者第 4 点): `PluginCenterRowCompaction.Width`: 宽 (340dp 及以上) 不变; 紧凑 (260 - 339dp, 例如平板横屏 4 列的 320dp) 只省略大图标, 其余同宽单元格; 窄 (窄于 260dp, 例如手机固定 2 列的 180dp) 再按 T103, T104, T110. 宽度未知 (0) 时按宽处理.
 - T112 标题前的小图标 (Q209 追加, Q214, Q215): 省略大图标的单元格在标题前显示 `title_icon` (`PluginIconView`), 紧凑单元格 22dp, 窄单元格 18dp, 向起始方向偏 2dp, 使圆形边缘与下方文字的左缘看齐 (量得原先约靠右 3dp); 不接收点按, 无障碍不朗读; 经 `PluginIconView.onImageChanged` 显示大图标的图片 (包括 Glide 稍后加载的图片: 取 `TransitionDrawable` 的最后一层, 复制后恢复为不透明), 插件关闭时一同去色.
+  修订 (维护者 2026-11-19 看最终截图后的两点反馈, 9.1; `455bfc7dd`): (1) 小图标的起始边缘被裁掉: 向起始方向偏的 2dp 落在文字列 8dp 的起始内边距里, 被文字列的 `clipToPadding` 裁掉 (纯色的 TypeScript Engine 图标最明显) -> 偏移改到标题行 (`title_row` 的 marginStart -2dp, 图标本身不偏, 各位置与之前相同), 文字列 `android:clipToPadding="false"`; (2) 小图标过浅: 小图标直接使用大图标 192 px 的位图, 由渲染器缩到 54 px (窄) / 66 px (紧凑) 时细笔画极浅 (启用的插件也浅, 停用的再叠加 0.5 透明度的去色后几乎是白色) -> `PluginIconScaling` 按小图标的显示像素尺寸逐级减半生成位图 (每次带过滤的减半是方框滤波), 换档时重新生成, 同一图片同一尺寸不重复缩放. 窄单元格截图量得: 图标起始边缘 x 52 -> 42 px (完整), Batch Rename 最深灰度 216 -> 39, 停用的 AutoJs4 Runtime 218 -> 144.
 
 ### 9.4 阶段任务
 
@@ -658,7 +667,7 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - [x] P24.3 多列的细线缩进与整格可点 (T101, T102). 完成于 `dc11cb988`: `ColumnGridDividers` (`insetInColumns`), `TopAlignedRowLayout.pressSource`, 行布局的根前景, ViewHolder 的点按与触点转发, `PluginCenterFragment`.
 - [x] P24.4 三档宽度, 小图标与窄单元格的状态图标 (T103, T104, T110 - T112). 完成于 `dc11cb988`: `PluginCenterRowCompaction` (`Width`, `widthOf`, `COMPACT_BELOW_DP`, `versionSummary`), 行布局的 `title_row` / `title_icon` / `title_status`, 新布局 `plugin_center_item_title_ring.xml`, ViewHolder (`compactRow`, `renderTitleStatus`, `titleStatusOf`, `applyNarrowDimming`, 触摸代理; 移除 Q95 的标记), `PluginCenterUpdateLine.buttonAllowed`, `PluginIconView.onImageChanged`, `PluginCenterItemAdapter.Listener.onEnableFailure` 与片段的实现.
 - [x] P24.5 测试, changelog, 检查脚本与证据: 设备测试 `PluginCenterRowPolishDeviceTest` (新, 5 例, 另有截图入口 `captureScreens`, 不带参数时跳过); 更新 `PluginCenterColumnsDeviceTest`, `PluginCenterUpdateEntriesDeviceTest`, `PluginCenterRowStateDeviceTest`; 单测 `PluginCenterRowCompactionTest` 增 2 例; 驱动 `tools/plugin-center/p24_row_polish_check.py` (shots, tests); changelog v6.8.1 两条改写并写全 10 种语言 (9.8), 没有新文案 (11 个 values 目录不改); 证据 `docs/plugin-center/evidence/P24-pc2_row_phone_api33-6642-20261119.md`. 代码与测试随 `dc11cb988`, changelog `e596d67a9`, 证据与本节随本节的提交.
-- [ ] P24.6 维护者用中 / 英, 亮 / 暗截图确认最终效果 (手机 2 列与单列, 平板竖屏 2 列与横屏 4 列; 2026-11-19 已发出, 等待确认).
+- [ ] P24.6 维护者用中 / 英, 亮 / 暗截图确认最终效果 (手机 2 列与单列, 平板竖屏 2 列与横屏 4 列). 第一次 (2026-11-19) 维护者反馈窄单元格小图标的两点 (9.1), 已修复于 `455bfc7dd`: `PluginIconScaling.kt` (新), ViewHolder `showSmallIcon` 与 `compactRow`, 行布局文字列 `clipToPadding="false"`; 新增设备测试 `PluginCenterRowPolishDeviceTest#theSmallTitleIconIsWholeAndAtItsSize` (纯色图标在起始边缘仍是原色, 小图标的位图与其显示尺寸相同); 入库截图换成修复后的. 第二次确认截图已发出, 等待确认.
 
 ### 9.5 待决事项与拍板结果 (Q200 - Q204, Q209 - Q216)
 
@@ -681,6 +690,7 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - 构建 6642 (debug x86_64, 隔离克隆, 变基到共享 master `f7ca3f2a7` 后重新构建, 设备测试与截图都用这个构建; 提交前再变基到 `59d6dad3b` 并重新编译, 单测通过); 临时 AVD `pc2_row_phone_api33` (API 33 google_apis, 1080x2400 480dpi = 360x800dp) 与 `pc2_row_tablet_api33` (1600x2560 320dpi = 800x1280dp, 横屏用 `wm size 2560x1600`), 无窗口, 用完即关.
 - 尺寸: 圆环 36 -> 28dp (线宽约 3.4 -> 2.7dp), 停止方块 12 -> 9dp, 安装图标 24 -> 20dp, 按钮与触摸范围 36dp 不变; 多列横线两端各缩 16dp, 竖线上下各缩 12dp; 宽度档 340 / 260dp; 小图标 22dp (紧凑) / 18dp (窄), 偏移 2dp; 窄单元格状态图标高 20dp, 宽 36dp (圆环 20dp, 停止图标 12dp 的框, 安装图标 17 -> 15dp), 点按范围 36dp; 窄单元格末端内边距 8 -> 4dp; 关闭的插件各行 alpha 0.6.
 - 单测: 插件中心与 `ui.widget` 86 个类 476 例全部通过 (`PluginCenterRowCompactionTest` 新增 2 例). 设备测试 (`p24_row_polish_check.py tests`): 10 个类 60 例通过, 4 例按设计跳过, 0 失败 (`PluginCenterRowPolishDeviceTest` 5, `Columns` 6, `RowState` 6, `UpdateEntries` 4, `DeferredPage` 6, `ActionPosition` 5, `Presentation` 6, `Category` 8, `UpdateAll` 4, `PluginIconGesture` 10).
+- 小图标修复后 (`455bfc7dd`, 同一构建号 6642, 基于 `177868204`): 单测 86 个类 476 例通过; 10 个设备测试类 61 例通过, 4 例按设计跳过, 0 失败 (`PluginCenterRowPolishDeviceTest` 6).
 - 截图: 手机 2 列 (180dp, 窄) 与单列 (360dp, 宽), 平板横屏 4 列 (320dp, 紧凑) 与竖屏 2 列 (400dp, 宽), 各为中文浅色与英文深色; 入库 6 张 (证据文件). changelog 2 条 x 10 种语言; `check_translations.py`, `generate_markdown.py --check`, ASCII 标点检查通过; 没有新文案.
 
 ### 9.7 后续 (不在本节实施)
@@ -695,7 +705,7 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 
 ### 9.9 文件地图
 
-- 宿主新文件: `res/drawable/ic_warning_outline_24dp.xml`, `res/layout/plugin_center_item_title_ring.xml`.
+- 宿主新文件: `res/drawable/ic_warning_outline_24dp.xml`, `res/layout/plugin_center_item_title_ring.xml`, `core/plugin/center/PluginIconScaling.kt` (`455bfc7dd`).
 - 宿主改动: `core/plugin/center/PluginCenterItemViewHolder.kt`, `PluginCenterItemAdapter.kt`, `PluginCenterFragment.kt`, `PluginCenterRowCompaction.kt`, `PluginCenterUpdateLine.kt`, `PluginIconView.kt`, `ui/widget/ColumnGridDividers.kt`, `ui/widget/TopAlignedRowLayout.kt`, `res/layout/plugin_center_recycler_view_item.xml`, `res/layout/plugin_center_item_download_ring.xml`, `res/values/dimens.xml`; `.changelog/lang_*.json` 10 个, `translation_baseline.json` 与生成的 README / CHANGELOG.
 - 测试与工具: `app/src/androidTest/.../core/plugin/center/PluginCenterRowPolishDeviceTest.kt` (新), `PluginCenterColumnsDeviceTest.kt`, `PluginCenterUpdateEntriesDeviceTest.kt`, `PluginCenterRowStateDeviceTest.kt`; `app/src/test/.../core/plugin/center/PluginCenterRowCompactionTest.kt`; `tools/plugin-center/p24_row_polish_check.py`; `docs/plugin-center/evidence/P24-pc2_row_*-6642-20261119*`.
 - 笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/progress-pc2-row-polish.md`, `pc2-multiselect-card-draft.md`.
