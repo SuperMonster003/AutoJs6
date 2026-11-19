@@ -189,6 +189,11 @@ class PluginCenterItemViewHolder(
     private val titleIconSize = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_icon_size)
     private val titleIconSizeNarrow = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_icon_size_narrow)
     private val titleIconShift = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_icon_shift)
+
+    // The image of the large icon the small one was made from, and its size. zh-CN: 小图标所取自的大图标图片及其尺寸.
+    private var smallIconSource: Drawable? = null
+    private var smallIconSourceBitmap: Bitmap? = null
+    private var smallIconSizePx = 0
     private val titleStatusTouchSize = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_status_touch_size)
     private val titleStatusTouchRect = Rect()
     private val rowEndPadding = itemViewBinding.root.paddingEnd
@@ -235,7 +240,7 @@ class PluginCenterItemViewHolder(
         }
         // The small icon before the title shows what the large one shows, also an image a request loads later (T112).
         // zh-CN: 标题前的小图标显示大图标所显示的图片, 包括稍后由请求加载的图片 (T112).
-        itemViewBinding.icon.onImageChanged = { drawable -> titleIconView.setImageDrawable(smallCopyOf(drawable)) }
+        itemViewBinding.icon.onImageChanged = { drawable -> showSmallIcon(drawable) }
         // A narrow cell leaves out the icon, the main action cell and the badges before it is measured (appendix A Q92, T49).
         // zh-CN: 窄单元格在测量前省略图标, 主操作格与提示文字 (附录 A Q92, T49).
         itemViewBinding.root.beforeMeasure = ::compactRow
@@ -252,14 +257,29 @@ class PluginCenterItemViewHolder(
         titleStatusButton.addOnLayoutChangeListener(badgeRelayout)
     }
 
-    // A copy for the small title icon: the last layer of a cross-fade (its first layer is the placeholder), opaque (the
-    // cross-fade sets the alpha of its layers while it runs, and it does not run while the large icon is hidden).
-    // zh-CN: 给标题前小图标的副本: 取淡入淡出的最后一层 (第一层是占位图), 并且不透明 (淡入淡出进行时会设置各层的透明度, 大图标隐藏时它不会进行).
-    private fun smallCopyOf(drawable: Drawable?): Drawable? {
+    /**
+     * The small title icon shows [drawable], the image of the large icon (T112): the last layer of a cross-fade (its first
+     * layer is the placeholder), as a bitmap at the size the small icon is shown in pixels ([PluginIconScaling]: the
+     * renderer shrinking the 192 px image of the large icon on its own drew the strokes far too pale, maintainer
+     * 2026-11-19); the same image at the same size is not scaled again.
+     * zh-CN: 标题前的小图标显示 [drawable], 即大图标的图片 (T112): 取淡入淡出的最后一层 (第一层是占位图), 按小图标显示的像素尺寸生成位图
+     * ([PluginIconScaling]: 由渲染器自行缩小大图标 192 px 的图片时笔画过浅, 维护者 2026-11-19); 同一图片同一尺寸不重复缩放.
+     */
+    private fun showSmallIcon(drawable: Drawable?) {
         val image = (drawable as? TransitionDrawable)?.let { it.getDrawable(it.numberOfLayers - 1) } ?: drawable
-        val copy = image?.constantState?.newDrawable(context.resources)?.mutate() ?: return image
-        copy.alpha = 255
-        return copy
+        val size = if (isNarrow) titleIconSizeNarrow else titleIconSize
+        val bitmap = (image as? BitmapDrawable)?.bitmap
+        if (image != null && size == smallIconSizePx && (image === smallIconSource || (bitmap != null && bitmap === smallIconSourceBitmap))) return
+        smallIconSource = image
+        smallIconSourceBitmap = bitmap
+        smallIconSizePx = size
+        val scaled = image?.let { PluginIconScaling.scaledTo(it, size) }
+        titleIconView.setImageDrawable(
+            when {
+                scaled != null -> BitmapDrawable(context.resources, scaled)
+                else -> image?.constantState?.newDrawable(context.resources)?.mutate()?.apply { alpha = 255 } ?: image
+            }
+        )
     }
 
     /**
@@ -282,8 +302,12 @@ class PluginCenterItemViewHolder(
             val size = if (narrow) titleIconSizeNarrow else titleIconSize
             this.width = size
             height = size
-            marginStart = -titleIconShift
         }
+        // The title row, not the icon, moves 2dp to the start: inside the padding of the text column, so the icon is not
+        // clipped at its edge (maintainer 2026-11-19); the title keeps its place after the icon.
+        // zh-CN: 向起始方向移 2dp 的是标题行而不是图标: 位于文字列的内边距之内, 图标边缘因此不会被裁掉 (维护者 2026-11-19); 标题在图标之后的位置不变.
+        titleRowView.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (width == Width.WIDE) 0 else -titleIconShift }
+        if (width != Width.WIDE) showSmallIcon(iconView.drawable)
         itemViewBinding.primaryAction.isVisible = !narrow
         textAreaView.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (width == Width.WIDE) textAreaStartMargin else 0 }
         itemViewBinding.root.run { setPaddingRelative(paddingStart, paddingTop, if (narrow) narrowRowEndPadding else rowEndPadding, paddingBottom) }

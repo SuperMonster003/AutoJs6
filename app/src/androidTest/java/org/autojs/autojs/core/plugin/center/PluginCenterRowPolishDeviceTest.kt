@@ -327,6 +327,56 @@ class PluginCenterRowPolishDeviceTest {
     }
 
     /**
+     * T112, maintainer 2026-11-19: the small title icon is drawn whole (the 2dp it stands out before the texts are not
+     * clipped at the edge of the title row: a solid image keeps its color just inside the border at the start edge) and
+     * gets the image of the large icon at the size it is shown in pixels, so the renderer does not shrink the 192 px image
+     * itself (which drew the strokes far too pale, a disabled plugin almost white).
+     * zh-CN: T112, 维护者 2026-11-19: 标题前的小图标完整绘制 (比文字靠前的 2dp 不会被标题行的边缘裁掉: 纯色图片在起始边缘的描边内侧仍是原色),
+     * 并且取得按其显示像素尺寸生成的大图标图片, 不由渲染器自行缩小 192 px 的图片 (那样笔画过浅, 停用的插件几乎是白色).
+     */
+    @Test
+    fun theSmallTitleIconIsWholeAndAtItsSize() {
+        instrumentation.runOnMainSync {
+            val looked = PluginCenterRowSheets.themed(context, Look())
+            val solid = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+            listOf(320 to Width.COMPACT, 300 to Width.COMPACT, 180 to Width.NARROW).forEach { (widthDp, expected) ->
+                listOf(true, false).forEach { enabled ->
+                    val holder = PluginCenterRowSheets.holder(looked, FakeDownloads())
+                    holder.bind(PluginCenterRowSheets.installedPlain("whole-$widthDp").copy(isEnabled = enabled))
+                    val row = holder.itemView
+                    val large = row.findViewById<PluginIconView>(R.id.icon)
+                    large.setImageDrawable(android.graphics.drawable.BitmapDrawable(looked.resources, solid))
+                    PluginCenterRowSheets.layout(row, PluginCenterRowSheets.widthPx(looked, widthDp))
+                    val label = "${widthDp}dp ${if (enabled) "on" else "off"}"
+                    assertEquals(label, expected, holder.widthClass)
+                    val small = row.findViewById<PluginIconView>(R.id.title_icon)
+                    val image = (small.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                    assertNotNull("$label: the small icon shows a bitmap", image)
+                    assertEquals("$label: the image is as wide as the small icon", small.width, image!!.width)
+                    assertEquals("$label: the image is as high as the small icon", small.height, image.height)
+                    assertTrue("$label: not the bitmap of the large icon", image !== solid)
+                    val box = small.boxIn(row)
+                    val version = row.findViewById<View>(R.id.version_info).boxIn(row)
+                    near("$label: small icon 2dp before the texts", (version.left - px(2f)).toFloat(), box.left.toFloat())
+                    val shot = Bitmap.createBitmap(row.width, row.height, Bitmap.Config.ARGB_8888)
+                    row.draw(Canvas(shot))
+                    val pixel = shot.getPixel(box.left + px(1f) + 2, box.centerY())
+                    val firstDrawn = (0 until shot.width).firstOrNull { Color.alpha(shot.getPixel(it, box.centerY())) > 0 }
+                    shot.recycle()
+                    assertTrue("$label: the circle is drawn from its start edge on ($box, first drawn at $firstDrawn)", firstDrawn != null && firstDrawn in box.left..box.left + 2)
+                    assertTrue(
+                        "$label: the start edge of the small icon is drawn (${Integer.toHexString(pixel)})",
+                        if (enabled) Color.red(pixel) > 200 && Color.green(pixel) < 80 && Color.blue(pixel) < 80
+                        else abs(Color.red(pixel) - Color.green(pixel)) < 24 && Color.red(pixel) < 235,
+                    )
+                    holder.recycle()
+                }
+            }
+            solid.recycle()
+        }
+    }
+
+    /**
      * T104: the state of a narrow cell. An update colors the title in the theme color and has no icon; enabling that failed
      * shows an outlined warning in the color of the title, whose tap shows the error; a plugin that is off has no icon; the
      * download icon installs. No badge, no "Update" button.

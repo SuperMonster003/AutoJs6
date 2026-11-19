@@ -37,6 +37,9 @@
         app:civ_border_width="@dimen/plugin_center_item_icon_border_width"
         tools:src="@drawable/ic_plugin_paddle_ocr" />
 
+    <!-- The title row of a cell without the large icon moves 2dp into the start padding (T112), which therefore is not a
+         clip (maintainer 2026-11-19: the edge of the small icon was cut off). -->
+    <!-- zh-CN: 没有大图标的单元格的标题行向起始内边距内移 2dp (T112), 因此内边距不裁剪 (维护者 2026-11-19: 小图标的边缘被裁掉). -->
     <LinearLayout
         android:id="@+id/text_area"
         android:layout_width="0dp"
@@ -44,6 +47,7 @@
         android:layout_gravity="center_vertical"
         android:layout_marginStart="4dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingStart="8dp"
         tools:ignore="RtlSymmetry">
