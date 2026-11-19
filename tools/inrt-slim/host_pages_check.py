@@ -8,6 +8,9 @@ With --suite host-ui it runs `org.autojs.autojs.ui.HostUiSmokeDeviceTest` instea
 with packaged apps reaches through HostUi after the cut of P4.2: the registration, the main page, the page openers, the
 plugin install wizard, the APK info dialog, the floating button (SKIP without the overlay permission), the settings export
 then import of shortcuts and color libraries, and the editor font download (needs the network).
+On API 33+ the host gets the notification permission for the run (revoked afterwards when it did not have it): the
+debug host's LeakCanary otherwise asks for it with a system dialog once it sees retained objects, which covers the page
+under test.
 
 With --host-apk / --test-apk the originals are pulled once into --work (tools/issue594/device_common.py) and the given APKs
 are installed; `restore` installs the originals back. Without them the installed host and test APKs are used (for example
@@ -23,6 +26,8 @@ zh-CN: docs/inrt-slim/ROADMAP.md P1.1 / P1.3 清单移动之后的宿主页面�
 带 --suite host-ui 时改为运行 `org.autojs.autojs.ui.HostUiSmokeDeviceTest`, 每个宿主入口一行: P4.2 切断之后与打包应用共用的代码经
 HostUi 到达的入口, 即登记, 主页, 各页面入口, 插件安装向导, 安装包信息对话框, 悬浮按钮 (没有悬浮窗权限时为 SKIP), 快捷方式与颜色库的
 设置导出再导入, 编辑器字体下载 (需要网络).
+API 33 起运行期间授予宿主通知权限 (原本没有的, 结束后撤销): 否则 debug 宿主的 LeakCanary 发现保留对象后会弹出系统权限对话框,
+盖住正在检查的页面.
 带 --host-apk / --test-apk 时原包只备份一次到 --work (tools/issue594/device_common.py) 并安装给定的 APK, `restore` 装回原包.
 不带时使用已安装的宿主与测试包 (例如紧接 tools/inrt-slim/smoke/smoke_check.py 之后, 在其 `restore` 之前).
 """
@@ -45,6 +50,16 @@ SUITES = {
 }
 
 
+NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+
+
+def grant_notifications(serial):
+    """Grants the host the notification permission on API 33+; True when this call granted it (to be revoked after the run)."""
+    if int(adb(serial, "shell", "getprop", "ro.build.version.sdk").stdout.strip() or 0) < 33:
+        return False
+    if f"{NOTIFICATIONS}: granted=true" in adb(serial, "shell", "dumpsys", "package", HOST).stdout:
+        return False
+    return adb(serial, "shell", "pm", "grant", HOST, NOTIFICATIONS).returncode == 0
 def run(serial, work, host_apk, test_apk, suite="pages"):
     test_class, result_file, title, verb = SUITES[suite]
     work.mkdir(parents=True, exist_ok=True)
@@ -57,7 +72,12 @@ def run(serial, work, host_apk, test_apk, suite="pages"):
     adb(serial, "shell", "input keyevent KEYCODE_WAKEUP")
     remote = f"{HOST_FILES}/{result_file}"
     adb(serial, "shell", f"rm -f {remote}")
-    results, out = instrument(serial, test_class)
+    granted = grant_notifications(serial)
+    try:
+        results, out = instrument(serial, test_class)
+    finally:
+        if granted:
+            adb(serial, "shell", "pm", "revoke", HOST, NOTIFICATIONS)
     with tempfile.TemporaryDirectory() as folder:
         local = Path(folder) / result_file
         pulled = adb(serial, "pull", remote, str(local)).returncode == 0

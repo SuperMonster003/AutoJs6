@@ -23,6 +23,7 @@ import org.autojs.autojs.core.pref.archive.SettingsSnapshot
 import org.autojs.autojs.core.pref.data.SettingsDataCapture
 import org.autojs.autojs.core.pref.data.SettingsDataEntries
 import org.autojs.autojs.core.pref.data.SettingsDataImport
+import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.theme.app.ColorEntities.ColorLibrary
 import org.autojs.autojs.theme.library.ColorLibraryRepository
 import org.autojs.autojs.ui.doc.DocumentationActivity
@@ -204,6 +205,21 @@ class HostUiSmokeDeviceTest {
     private fun floatingButton(): String {
         if (!Settings.canDrawOverlays(context)) throw Skipped("overlay permission not granted")
         val wasShowing = CircularMenuManager.isCircularMenuShowing()
+        // Hiding through the tool saves "shown" when the activity is not finishing (`CircularMenu.closeAndSaveState`
+        // gets the state before it changes), so the remembered state is put back as it was.
+        // zh-CN: 经工具隐藏时, 若页面未在结束, 记忆状态会被存为 "已显示" (`CircularMenu.closeAndSaveState` 取的是变化前的状态),
+        // 因此把记忆状态恢复原样.
+        val stored = MiscStateKeys.FLOATING_MENU_SHOWN.getOrNull().takeIf { MiscStateKeys.FLOATING_MENU_SHOWN.isStored() }
+        try {
+            return showAndHideFloatingButton(wasShowing)
+        } finally {
+            if (!wasShowing) {
+                if (stored == null) MiscStateKeys.FLOATING_MENU_SHOWN.remove(true) else MiscStateKeys.FLOATING_MENU_SHOWN.set(stored, true)
+            }
+        }
+    }
+
+    private fun showAndHideFloatingButton(wasShowing: Boolean): String {
         return ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
             var tool: FloatingButtonTool? = null
             if (!wasShowing) scenario.onActivity { tool = FloatingButtonTool(it).apply { show() } }
