@@ -97,7 +97,7 @@ class JsonSocketServer @JvmOverloads constructor(service: DevPluginService?, por
                         sRequiredBytesCommands[md5] = obj
                     }
                 }
-                else -> service.responseHandler.handle(obj)
+                else -> service.responseHandler.handle(this, obj)
             }
         } catch (e: Exception) {
             e.printStackTrace()

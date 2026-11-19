@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.TextUtils;
 import android.util.Log;
+import androidx.annotation.Nullable;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
@@ -50,21 +51,38 @@ public class DevPluginResponseHandler implements Handler {
 
     private final Router mRouter;
 
+    // Starts and ends reported to connections that declared `script.lifecycle` (JetBrains plugin roadmap P7.4).
+    // zh-CN: 向声明了 `script.lifecycle` 的连接报告的开始与结束 (JetBrains 插件路线图 P7.4).
+    private final RemoteScriptLifecycle mLifecycle;
+
     // Execution ids by view id, never the executions: a finished script must not stay reachable from this process-wide
     // handler (issue #597). zh-CN: 按 view id 记录执行 id, 从不持有执行本身: 已结束的脚本不能经这个进程级处理器保持可达 (issue #597).
-    private final RemoteScriptExecutions mScriptExecutions = new RemoteScriptExecutions(
-            id -> AutoJs.getInstance().getScriptEngineService().getScriptExecution(id) != null,
-            DevPluginResponseHandler::stopExecution
-    );
+    private final RemoteScriptExecutions mScriptExecutions;
     private final File mCacheDir;
 
     // Single remote scripts that need a real file (Python, .auto, Java / Kotlin) are written here.
     // zh-CN: 需要真实文件的单个远程脚本 (Python, .auto, Java / Kotlin) 写入此处.
     private final File mRemoteScriptDir;
 
+    // The connection whose message is being routed (main thread, only during handle); null for other callers.
+    // zh-CN: 正在路由其消息的连接 (主线程, 只在 handle 期间); 其他调用方为 null.
+    @Nullable
+    private JsonSocket mSource;
+
     @SuppressWarnings("ResultOfMethodCallIgnored")
-    public DevPluginResponseHandler(Context context, File cacheDir) {
+    public DevPluginResponseHandler(Context context, File cacheDir, RemoteScriptLifecycle lifecycle) {
         mContext = context;
+        mLifecycle = lifecycle;
+        mScriptExecutions = new RemoteScriptExecutions(
+                id -> AutoJs.getInstance().getScriptEngineService().getScriptExecution(id) != null,
+                id -> {
+                    boolean stopped = stopExecution(id);
+                    if (stopped) {
+                        lifecycle.stopRequested(id);
+                    }
+                    return stopped;
+                }
+        );
         mCacheDir = cacheDir;
         mRemoteScriptDir = new File(cacheDir.getParentFile(), "remote_script");
         if (cacheDir.exists()) {
@@ -81,7 +99,7 @@ public class DevPluginResponseHandler implements Handler {
                             String script = data.get("script").getAsString();
                             String name = getName(data);
                             String id = data.get("id").getAsString();
-                            runScript(mContext, id, name, script);
+                            runScript(mContext, id, name, script, RemoteScriptLifecycle.COMMAND_RUN);
                             return true;
                         })
                         .handler("stop", data -> {
@@ -94,7 +112,7 @@ public class DevPluginResponseHandler implements Handler {
                             String name = getName(data);
                             String id = data.get("id").getAsString();
                             stopScript(id);
-                            runScript(mContext, id, name, script);
+                            runScript(mContext, id, name, script, RemoteScriptLifecycle.COMMAND_RERUN);
                             return true;
                         })
                         .handler("save", data -> {
@@ -104,12 +122,15 @@ public class DevPluginResponseHandler implements Handler {
                             return true;
                         })
                         .handler("stopAll", data -> {
+                            mLifecycle.stopAllRequested();
                             AutoJs.getInstance().getScriptEngineService().stopAllAndToast();
                             return true;
                         }))
                 .handler(TYPE_BYTES_COMMAND, new Router("bytes_command")
                         .handler("run_project", data -> {
-                            launchProject(data.get("dir").getAsString());
+                            String dir = data.get("dir").getAsString();
+                            JsonElement id = data.get("id");
+                            launchProject(id != null && id.isJsonPrimitive() ? id.getAsString() : dir, dir);
                             return true;
                         })
                         .handler("save_project", data -> {
@@ -120,7 +141,27 @@ public class DevPluginResponseHandler implements Handler {
 
     @Override
     public boolean handle(JsonObject data) {
-        return mRouter.handle(data);
+        return handle(null, data);
+    }
+
+    /**
+     * Routes a command [data] that [source] sent; scripts its commands start are reported to it when it declared
+     * `script.lifecycle` (JetBrains plugin roadmap P7.4). Called on the main thread.
+     * zh-CN: 路由 [source] 发来的命令 [data]; [source] 声明了 `script.lifecycle` 时, 其命令启动的脚本向它报告 (JetBrains 插件路线图 P7.4). 在主线程调用.
+     */
+    public boolean handle(@Nullable JsonSocket source, JsonObject data) {
+        JsonSocket previous = mSource;
+        mSource = source;
+        try {
+            return mRouter.handle(data);
+        } finally {
+            mSource = previous;
+        }
+    }
+
+    /** A connection closed: the scripts it started are no longer reported to it. zh-CN: 连接已关闭: 不再向它报告其启动的脚本. */
+    public void onConnectionClosed(JsonSocket socket) {
+        mLifecycle.connectionClosed(socket);
     }
 
     /**
@@ -148,19 +189,23 @@ public class DevPluginResponseHandler implements Handler {
                 .subscribeOn(Schedulers.io());
     }
 
-    private void runScript(Context mContext, String viewId, String name, String script) {
+    private void runScript(Context context, String viewId, String name, String script, String command) {
         // Route by file name (TypeScript, Lua, Node.js / Bun / QuickJS markers, file-only languages) instead of
         // treating every remote script as Rhino JavaScript.
         // zh-CN: 按文件名路由 (TypeScript, Lua, Node.js / Bun / QuickJS 标记, 仅支持文件的语言), 而非一律按 Rhino JavaScript 处理.
-        ScriptExecution execution = RemoteScriptRunner.run(mContext, mRemoteScriptDir, viewId, name, script);
+        ScriptExecution execution = mLifecycle.launch(mSource, viewId, command,
+                () -> RemoteScriptRunner.run(context, mRemoteScriptDir, viewId, name, script));
         if (execution != null) {
             mScriptExecutions.started(viewId, execution.getId());
         }
     }
 
-    private void launchProject(String dir) {
+    private void launchProject(String id, String dir) {
         try {
-            new ProjectLauncher(dir).launch(AutoJs.getInstance().getScriptEngineService());
+            // The overload that returns the execution, so that `script.lifecycle` can report it (P7.4); no preparation.
+            // zh-CN: 使用返回执行的重载, 以便 `script.lifecycle` 报告它 (P7.4); 不做额外准备.
+            mLifecycle.launch(mSource, id, RemoteScriptLifecycle.COMMAND_RUN_PROJECT,
+                    () -> new ProjectLauncher(dir).launch(AutoJs.getInstance().getScriptEngineService(), (source, config) -> { /* Nothing to prepare. */ }));
         } catch (Exception e) {
             e.printStackTrace();
             String message = e.getMessage();

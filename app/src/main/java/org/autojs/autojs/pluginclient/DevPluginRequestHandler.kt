@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
  * All file methods are restricted to the external storage directory.
  * zh-CN: 所有文件方法均限制在外部存储目录内.
  */
-class DevPluginRequestHandler(private val context: Context) {
+class DevPluginRequestHandler(private val context: Context, private val lifecycle: RemoteScriptLifecycle) {
 
     private val executor = Executors.newCachedThreadPool()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -80,7 +80,9 @@ class DevPluginRequestHandler(private val context: Context) {
         "fs.mkdir" -> mkdir(requireFile(params, "path"))
         "fs.delete" -> delete(requireFile(params, "path"), params.optBoolean("recursive", false))
         "fs.rename" -> rename(requireFile(params, "path"), requireFile(params, "newPath"), params.optBoolean("overwrite", false))
-        "script.run" -> runScript(requireFile(params, "path"))
+        "script.run" -> runScript(socket, params.optString("path")?.trim().orEmpty(), requireFile(params, "path"))
+        // Scripts dev connections started that still run (`script.lifecycle`, JetBrains plugin roadmap P7.4). zh-CN: 由开发连接启动且仍在运行的脚本 (P7.4).
+        "script.list" -> lifecycle.list(socket)
         // 3-Probe Debugger (P2.4): the state of the debug service, and starting it. zh-CN: 调试服务的状态与开启.
         "debug.info" -> DevDebugConnections.info(context, socket)
         "debug.start" -> DevDebugConnections.start(context, socket)
@@ -249,15 +251,24 @@ class DevPluginRequestHandler(private val context: Context) {
         return JsonObject().apply { addProperty("path", newFile.path) }
     }
 
-    private fun runScript(file: File): JsonElement {
+    /**
+     * Runs [file]; with `script.lifecycle` the execution is reported to [socket] under [rawPath] (the `path` as sent), and the
+     * result carries its `executionId` (P7.4). A start that gives no execution is the error of the response (and, with the
+     * feature, an `ended` without an execution id, like the commands).
+     * zh-CN: 运行 [file]; 声明 `script.lifecycle` 时以 [rawPath] (原样的 `path`) 向 [socket] 报告该执行, 结果附带其 `executionId` (P7.4).
+     * 没有得到执行的启动是响应的错误 (声明该能力时另有一条不带执行 id 的 `ended`, 与命令相同).
+     */
+    private fun runScript(socket: JsonSocket, rawPath: String, file: File): JsonElement {
         if (!file.exists()) throw IOException("Not found: ${file.path}")
         if (file.isDirectory) throw IOException("Is a directory: ${file.path}")
         val latch = CountDownLatch(1)
         var error: Throwable? = null
-        var started = false
+        var executionId: Int? = null
         mainHandler.post {
             try {
-                started = Scripts.run(context, ScriptFile(file.path)) != null
+                executionId = lifecycle.launch(socket, rawPath, RemoteScriptLifecycle.COMMAND_SCRIPT_RUN) {
+                    Scripts.run(context, ScriptFile(file.path))
+                }?.id
             } catch (e: Throwable) {
                 error = e
             } finally {
@@ -266,8 +277,11 @@ class DevPluginRequestHandler(private val context: Context) {
         }
         if (!latch.await(10, TimeUnit.SECONDS)) throw IOException("Timed out while starting script")
         error?.let { throw it }
-        if (!started) throw IOException("Failed to start script: ${file.path}")
-        return JsonObject().apply { addProperty("path", file.path) }
+        val id = executionId ?: throw IOException("Failed to start script: ${file.path}")
+        return JsonObject().apply {
+            addProperty("path", file.path)
+            if (socket.acceptsScriptLifecycle()) addProperty("executionId", id)
+        }
     }
 
     /* Helpers. zh-CN: 辅助方法. */

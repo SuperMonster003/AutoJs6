@@ -333,7 +333,7 @@ class JsonSocketClient(service: DevPluginService?, context: Context, val host: S
                     }
                 }
 
-                else -> service.responseHandler.handle(obj)
+                else -> service.responseHandler.handle(this, obj)
             }
         } catch (e: Exception) {
             e.printStackTrace()

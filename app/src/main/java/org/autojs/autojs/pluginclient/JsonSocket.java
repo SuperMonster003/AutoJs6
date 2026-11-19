@@ -41,9 +41,12 @@ import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -54,7 +57,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer {
+abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer, RemoteScriptLifecycle.Peer {
 
     public static final int HEADER_SIZE = 8;
     public static final int HANDSHAKE_TIMEOUT = 6400;
@@ -94,6 +97,8 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
     public static final String TYPE_BYE = DevPluginService.TYPE_BYE;
     /** A 3-Probe Debugger tunnel frame (P2.4, docs/dev/debug-adapter-protocol-v1.md). zh-CN: 3-Probe Debugger 隧道帧 (P2.4). */
     public static final String TYPE_DAP = DevPluginService.TYPE_DAP;
+    /** A script lifecycle event (`script.lifecycle`). zh-CN: 脚本生命周期事件 (`script.lifecycle`). */
+    public static final String TYPE_SCRIPT = DevPluginService.TYPE_SCRIPT;
 
     /** `bye` reason: the person explicitly disconnected; the peer must not reconnect automatically. zh-CN: 用户显式断开, 对端不得自动重连. */
     public static final String BYE_REASON_USER = "user";
@@ -111,7 +116,13 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
     public static final String FEATURE_FS_CHUNKED = "fs.chunked";
     /** Understands the extension's `pending` hello and sends `qr_token` (pairing). zh-CN: 支持配对确认与二维码令牌. */
     public static final String FEATURE_PAIRING = "pairing";
-    public static final String[] FEATURES = { FEATURE_HEARTBEAT, FEATURE_REQUEST, FEATURE_FS, FEATURE_BYE, FEATURE_FS_CHUNKED, FEATURE_PAIRING };
+    /**
+     * Reports the start and end of the scripts the peer's commands started (`script` frames, `script.list`), when the peer
+     * declared it too (host 6.8.1+, JetBrains plugin roadmap P7.4).
+     * zh-CN: 对端也声明时, 报告由对端命令启动的脚本的开始与结束 (`script` 帧, `script.list`) (宿主 6.8.1+, JetBrains 插件路线图 P7.4).
+     */
+    public static final String FEATURE_SCRIPT_LIFECYCLE = "script.lifecycle";
+    public static final String[] FEATURES = { FEATURE_HEARTBEAT, FEATURE_REQUEST, FEATURE_FS, FEATURE_BYE, FEATURE_FS_CHUNKED, FEATURE_PAIRING, FEATURE_SCRIPT_LIFECYCLE };
 
     protected static final HashMap<String, Bytes> sBytes = new HashMap<>();
     protected static final HashMap<String, JsonObject> sRequiredBytesCommands = new HashMap<>();
@@ -156,6 +167,9 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
     // zh-CN: hello 中的客户端类型, 版本与 IDE 名称 (`client` / `clientVersion` / `ide`, 宿主 6.8.1+).
     @NonNull
     private volatile DevClientIdentity mPeerIdentity = DevClientIdentity.UNKNOWN;
+    // Capabilities the peer declared in its hello (`features`). zh-CN: 对端在 hello 中声明的能力 (`features`).
+    @NonNull
+    private volatile Set<String> mPeerFeatures = Collections.emptySet();
     @Nullable
     private volatile String mPeerByeReason;
     private volatile long mPeerHelloAt = 0L;
@@ -241,6 +255,25 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
     @NonNull
     public DevClientIdentity getPeerIdentity() {
         return mPeerIdentity;
+    }
+
+    /** Whether the peer declared [feature] in its hello. zh-CN: 对端是否在 hello 中声明了 [feature]. */
+    public boolean hasPeerFeature(@NonNull String feature) {
+        return mPeerFeatures.contains(feature);
+    }
+
+    @Override
+    public boolean acceptsScriptLifecycle() {
+        return hasPeerFeature(FEATURE_SCRIPT_LIFECYCLE);
+    }
+
+    /** Write a `script` lifecycle event (P7.4) while the connection is open. zh-CN: 连接打开时写入 `script` 生命周期事件 (P7.4). */
+    @AnyThread
+    @Override
+    public void writeScriptEvent(@NonNull JsonObject data) {
+        if (isSocketReady()) {
+            writeData(TYPE_SCRIPT, data);
+        }
     }
 
     /** Reason of the peer's `bye`, or null when the peer never said goodbye. zh-CN: 对端 `bye` 的原因, 未收到则为 null. */
@@ -403,12 +436,28 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
             mPeerExtensionVersion = optString(obj, "extensionVersion");
             mPeerPlatform = optString(obj, "platform");
             mPeerIdentity = DevClientIdentity.fromHelloData(obj);
+            mPeerFeatures = featuresOf(obj.get("features"));
         }
         mPeerHelloAt = System.currentTimeMillis();
-        Log.i(TAG, "peer protocol version: " + mPeerProtocolVersion + ", name: " + mPeerName + ", extension: " + mPeerExtensionVersion + ", client: " + mPeerIdentity);
+        Log.i(TAG, "peer protocol version: " + mPeerProtocolVersion + ", name: " + mPeerName + ", extension: " + mPeerExtensionVersion + ", client: " + mPeerIdentity + ", features: " + mPeerFeatures);
         if (isPeerProtocolV2()) {
             startHeartbeat();
         }
+    }
+
+    /** The string items of a `features` array; anything else is ignored. zh-CN: `features` 数组中的字符串项; 其他内容忽略. */
+    @NonNull
+    static Set<String> featuresOf(@Nullable JsonElement element) {
+        if (element == null || !element.isJsonArray()) {
+            return Collections.emptySet();
+        }
+        Set<String> features = new HashSet<>();
+        for (JsonElement item : element.getAsJsonArray()) {
+            if (item != null && item.isJsonPrimitive() && item.getAsJsonPrimitive().isString()) {
+                features.add(item.getAsString());
+            }
+        }
+        return Collections.unmodifiableSet(features);
     }
 
     @Nullable
@@ -707,6 +756,8 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
         mWriteExecutor.shutdownNow();
         // The connection's debug tunnel and automatic start end with it (P2.4). zh-CN: 连接的调试隧道与自动开启随之结束 (P2.4).
         DevDebugConnections.onConnectionClosed(mContext, this);
+        // Scripts it started are no longer reported to it (P7.4). zh-CN: 不再向它报告其启动的脚本 (P7.4).
+        mService.getResponseHandler().onConnectionClosed(this);
     }
 
     public void monitorMessage(Socket socket, JsonSocket jsonSocket) {
@@ -859,7 +910,7 @@ abstract public class JsonSocket extends Socket implements DevDebugTunnels.Peer 
                             .get("data")
                             .getAsJsonObject()
                             .add("dir", new JsonPrimitive(dir.getPath()));
-                    mService.getResponseHandler().handle(jsonObject);
+                    mService.getResponseHandler().handle(this, jsonObject);
                 }, e -> {
                     e.printStackTrace();
                     Log.e(TAG, "failed to handle bytes command: " + e.getMessage());

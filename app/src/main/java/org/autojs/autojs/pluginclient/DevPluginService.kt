@@ -9,6 +9,7 @@ import io.reactivex.Observable
 import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.Subject
+import org.autojs.autojs.AutoJs
 import org.autojs.autojs.annotation.ScriptInterface
 import org.autojs.autojs.core.http.LocalNetworkDiagnostics
 import org.autojs.autojs.core.pref.keys.ConnectionKeys
@@ -55,11 +56,21 @@ class DevPluginService(val context: Context) {
         const val AJ_SERVER = 7347
     }
 
-    val responseHandler = DevPluginResponseHandler(context, File(context.cacheDir, "remote_project"))
+    /**
+     * Starts and ends of the scripts that connections declaring `script.lifecycle` started (JetBrains plugin roadmap P7.4); the
+     * global execution listener is registered on the first such script.
+     * zh-CN: 声明了 `script.lifecycle` 的连接所启动脚本的开始与结束 (JetBrains 插件路线图 P7.4); 全局执行监听器在第一个这样的脚本时注册.
+     */
+    val scriptLifecycle = RemoteScriptLifecycle(
+        isKnown = { AutoJs.instance.scriptEngineService.getScriptExecution(it) != null },
+        register = { AutoJs.instance.scriptEngineService.registerGlobalScriptExecutionListener(it) },
+    )
+
+    val responseHandler = DevPluginResponseHandler(context, File(context.cacheDir, "remote_project"), scriptLifecycle)
 
     // Handles protocol v2 requests (remote file management etc.).
     // zh-CN: 处理协议 v2 请求 (远程文件管理等).
-    val requestHandler = DevPluginRequestHandler(context)
+    val requestHandler = DevPluginRequestHandler(context, scriptLifecycle)
 
     // Restores the client mode connection after unexpected disconnects (roadmap 3.9).
     // zh-CN: 意外断开后恢复客户端模式连接 (roadmap 3.9).
@@ -562,6 +573,8 @@ class DevPluginService(val context: Context) {
         const val TYPE_RESPONSE = "response"
         const val TYPE_BYE = "bye"
         const val TYPE_DAP = "dap"
+        /** A script lifecycle event (`script.lifecycle`, JetBrains plugin roadmap P7.4). zh-CN: 脚本生命周期事件 (P7.4). */
+        const val TYPE_SCRIPT = "script"
 
         /**
          * `host to token` captured from the last scanned QR code; consumed by the next connection to that host so
