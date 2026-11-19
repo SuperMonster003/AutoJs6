@@ -29,7 +29,6 @@ import org.autojs.autojs.core.console.ConsoleImpl
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants
 import org.autojs.autojs.execution.ExecutionConfig
 import org.autojs.autojs.script.StringScriptSource
-import org.autojs.autojs.ui.log.LogActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
