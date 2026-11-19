@@ -318,7 +318,7 @@ object RemoteApkBuildClient {
                 ).let { outcome ->
                     if (!outcome.isSuccess) return@let outcome.copy(notices = prepared.notices)
                     if (result.warnings.isNotEmpty()) Log.i(TAG, "Remote build warnings: ${result.warnings}")
-                    outcome.copy(notices = prepared.notices + RemoteBuildResultNotices.notices(context, result.warnings))
+                    outcome.copy(notices = prepared.notices + RemoteBuildResultNotices.notices(context, result.extras))
                 }
             } finally {
                 if (deathRecipientLinked) {
