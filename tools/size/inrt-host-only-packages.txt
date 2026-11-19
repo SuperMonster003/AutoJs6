@@ -1,13 +1,14 @@
 # Host-only package list of the inrt template (docs/inrt-slim/ROADMAP.md P0.2), read by tools/size/inrt_reach_report.py.
-# One package per line, relative to org.autojs.autojs (a class belongs to the longest listed package it starts with);
+# One package per line, relative to org.autojs.autojs (a class belongs to the longest listed package it starts with; an
+# entry may also name a top-level class, and `!entry` takes a package or class out of its listed parent, P4.1);
 # `[group]` starts a group (`[group] optional` leaves it out unless --groups names it or is `all`), text after `#` is a
 # comment. Without --groups the report takes the groups not marked optional, which is the candidate set of research-03
 # (35 packages); a stage that moves a group passes --groups.
 #
 # zh-CN: inrt 模板的宿主专用包名单 (docs/inrt-slim/ROADMAP.md P0.2), 由 tools/size/inrt_reach_report.py 读取.
-# 每行一个包, 相对 org.autojs.autojs (类归入它所匹配的最长的包); `[组名]` 开始一个分组 (`[组名] optional` 只在 --groups
-# 点名或为 `all` 时计入), `#` 之后为注释. 不带 --groups 时报告取未标 optional 的分组, 即 research-03 的 35 个候选包;
-# 移走某一组的阶段用 --groups 指定.
+# 每行一个包, 相对 org.autojs.autojs (类归入它所匹配的最长的包; 条目也可以是顶层类, `!条目` 把包或类从名单内的父包中
+# 排除, P4.1); `[组名]` 开始一个分组 (`[组名] optional` 只在 --groups 点名或为 `all` 时计入), `#` 之后为注释. 不带
+# --groups 时报告取未标 optional 的分组, 即 research-03 的 35 个候选包; 移走某一组的阶段用 --groups 指定.
 
 [host-ui]  # research-06: the host UI cluster, moved as a whole (D8, roadmap P4). zh-CN: 宿主界面簇, 整簇移走 (D8, P4)
 ui.edit

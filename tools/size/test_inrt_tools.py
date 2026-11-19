@@ -105,6 +105,24 @@ class ReachReportTest(unittest.TestCase):
         status, out = quiet(reach.main, common + ["--assert-no-refs", str(self.list), "--allow-databinding"])
         self.assertEqual(status, 1, out)  # runtime.Kept -> core.plugin.center.Store
 
+    def test_class_entries_and_exclusions(self):
+        # `!ui.main.Screen` keeps the class out of ui.main, `ui.main.Lonely` names one class (P4.1 splits ui.floating so).
+        # zh-CN: `!ui.main.Screen` 把该类排除在 ui.main 之外, `ui.main.Lonely` 只点名一个类 (P4.1 这样拆分 ui.floating).
+        split = self.root / "split.txt"
+        split.write_text("[ui]\nui.main\n!ui.main.Screen\n[one]\nui.main.Lonely\n", encoding="utf-8")
+        model = reach.Model(reach.class_sizes([self.classes]), reach.parse_edges(self.deps.read_text(encoding="utf-8")),
+                            reach.load_packages(split))
+        self.assertEqual(model.packages, [("ui.main", "ui"), ("ui.main.Lonely", "one")])
+        self.assertIsNone(model.package_of(P + "ui.main.Screen"))
+        self.assertEqual(model.package_of(P + "ui.main.Lonely"), "ui.main.Lonely")
+        self.assertEqual(model.package_of(P + "ui.main.LonelyOther"), "ui.main")
+        self.assertEqual(model.reachability()["listedClasses"], 1)
+        # Screen is now outside the list, so nothing refers into it.
+        # zh-CN: Screen 已在名单之外, 不再有外部引用.
+        common = ["--classes", str(self.classes), "--deps", str(self.deps), "--packages", str(self.list)]
+        status, out = quiet(reach.main, common + ["--assert-no-refs", str(split), "--assert-groups", "ui"])
+        self.assertEqual(status, 0, out)
+
     def test_report_files(self):
         markdown, report = self.root / "r.md", self.root / "r.json"
         status, _ = quiet(reach.main, ["--classes", str(self.classes), "--deps", str(self.deps), "--packages", str(self.list),

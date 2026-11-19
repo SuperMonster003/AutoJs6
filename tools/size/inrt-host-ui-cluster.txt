@@ -1,0 +1,161 @@
+# The host UI cluster as P4.1 finalized it (docs/inrt-slim/ROADMAP.md P4.1 - P4.2,
+# evidence/p4.1-p4.2-host-ui-cluster-20261119.md), read by tools/size/inrt_reach_report.py: the gate of P4.2 - P4.3 is
+#   py -3.12 -I tools/size/inrt_reach_report.py --assert-no-refs tools/size/inrt-host-ui-cluster.txt --allow-databinding
+# Format as tools/size/inrt-host-only-packages.txt: one package or top-level class per line, relative to
+# org.autojs.autojs; `!entry` keeps a package or class of a listed parent in main (P4.3 does not move it); `[group]`
+# starts a group. An exclusion only counts when its group is selected, so each one sits in the group of its parent.
+# Since P4.2 every source file is wholly inside or outside the list, so P4.3 moves whole files (the move list is in the
+# evidence).
+#
+# zh-CN: P4.1 定稿的宿主界面簇 (docs/inrt-slim/ROADMAP.md P4.1 - P4.2, evidence/p4.1-p4.2-host-ui-cluster-20261119.md), 由
+# tools/size/inrt_reach_report.py 读取, P4.2 - P4.3 的门禁见上. 格式同 tools/size/inrt-host-only-packages.txt: 每行一个包或
+# 顶层类, 相对 org.autojs.autojs; `!条目` 把名单内父包中的包或类留在 main (P4.3 不移动); `[组名]` 开始一个分组. 排除项只在
+# 其分组被选中时生效, 所以每个排除项都放在其父包所在的分组. P4.2 之后每个源文件要么整个在名单内, 要么整个在名单外, P4.3
+# 按整个文件搬迁 (搬迁清单见证据).
+
+[host-ui]  # research-06: the 23 packages of the cluster (D8). zh-CN: research-06 的 23 个包 (D8)
+ui.edit
+!ui.edit.editor.encoding.EditorEncodingDetection  # text encoding detection of HistoryRepository and StringUtils. zh-CN: HistoryRepository 与 StringUtils 的文本编码探测
+!ui.edit.editor.encoding.EditorEncodingDetectionSource
+!ui.edit.editor.encoding.EditorEncodingDetector
+!ui.edit.editor.encoding.EditorEncodingMatch
+!ui.edit.editor.encoding.EditorEncodingCodec
+!ui.edit.editor.encoding.EditorEncodedDigest
+!ui.edit.editor.encoding.EditorEncodingRisk  # P4.2: pure rules in EditorEncoding.kt, which stays whole. zh-CN: P4.2: EditorEncoding.kt 中的纯规则, 该文件整体留下
+!ui.edit.editor.encoding.EditorEncodingCandidate
+!ui.edit.editor.encoding.EditorEncodingProbe
+!ui.edit.editor.encoding.EditorEncodingRiskEvaluator
+!ui.edit.editor.ace.AceEditorFont  # preference enums of EditorKeys / EditorKeyboardKeys, and the engine choice App reads. zh-CN: EditorKeys / EditorKeyboardKeys 的偏好枚举, 以及 App 读取的编辑器引擎选择
+!ui.edit.editor.ace.AceEditorFontSortField
+!ui.edit.editor.ace.AceEditorLspPreferences
+!ui.edit.editor.engine.EditorEnginePreferences
+!ui.edit.editor.engine.EditorEngineSelectionPolicy
+!ui.edit.editor.engine.EditorEngineType
+ui.main
+!ui.main.drawer.IPermissionItem  # base types of permission.* and service.* (permissions and services of scripts). zh-CN: permission.* 与 service.* 的基类 (脚本的权限与服务)
+!ui.main.drawer.IPermissionAdbItem
+!ui.main.drawer.IPermissionRootItem
+!ui.main.drawer.IPermissionShizukuItem
+!ui.main.drawer.PermissionItemHelper
+!ui.main.drawer.CommandBasedPermissionItemHelper
+!ui.main.drawer.ServiceItemHelper
+!ui.main.drawer.ShowableItemHelper
+!ui.main.drawer.DrawerMenuItemHelper
+!ui.main.drawer.SocketItemHelper
+ui.explorer
+!ui.explorer.ExplorerMenuCustomization  # menu data of ExplorerKeys, dialog width of the plugin center. zh-CN: ExplorerKeys 的菜单数据, 插件中心的对话框宽度
+!ui.explorer.ExplorerMenuIds
+!ui.explorer.ExplorerDialogWidth
+ui.settings
+!ui.settings.memory.MemoryDiagnosticsEntry  # used by ConsoleView and MemoryDiagnostics; opens the page through HostUi. zh-CN: ConsoleView 与 MemoryDiagnostics 使用, 经 HostUi 打开页面
+!ui.settings.PluginReleaseHistorySources  # release history data of the plugin center (P6). zh-CN: 插件中心使用的发行历史数据 (P6)
+!ui.settings.ReleaseHistoryRepository
+!ui.settings.ReleaseHistoryItem
+!ui.settings.McpServerSettingsLauncher  # plugin settings launchers of the plugin center (P6). zh-CN: 插件中心的插件设置启动器 (P6)
+!ui.settings.TerminalPluginSettingsLauncher
+!ui.settings.ThreeStoveAgentLauncher
+!ui.settings.ThreeStoveAgentGuide
+!ui.settings.OfficialPluginSettingsLauncher
+!ui.settings.OfficialPluginSettingsTarget
+!ui.settings.PluginSettingsAvailability
+!ui.settings.PluginSettingsFacts
+!ui.settings.PluginSettingsPolicy
+!ui.settings.AceEditorPluginUi
+ui.project
+ui.storage
+ui.wizard
+!ui.wizard.WizardUi  # wizard models of the plugin center installers (P6). zh-CN: 插件中心安装流程使用的向导模型 (P6)
+!ui.wizard.WizardSelectionPolicy
+!ui.wizard.WizardProfile
+!ui.wizard.WizardProfileKind
+!ui.wizard.WizardProfileCodec  # P4.2: pure codec in WizardProfile.kt, which stays whole. zh-CN: P4.2: WizardProfile.kt 中的纯编解码, 该文件整体留下
+ui.shortcut
+ui.doc
+ui.keystore
+ui.timing
+ui.qrcode
+ui.autojs4
+!ui.autojs4.AutoJs4RuntimePluginUi  # used by Scripts to run AutoJs4 projects. zh-CN: Scripts 运行 AutoJs4 项目时使用
+ui.splash
+ui.floating
+!ui.floating.layoutinspector  # back end of the layout inspection names of app.sendBroadcast (D9, P1.4). zh-CN: app.sendBroadcast 布局分析名字的后端 (D9, P1.4)
+!ui.floating.FullScreenFloatyWindow
+!ui.floating.FloatyWindowManger
+!ui.floating.LayoutFloatyWindow
+!ui.floating.WindowSwitchingDialog
+!ui.floating.codegen.CodeGenerateDialog  # "Generate code" of the layout inspection stays in packaged apps (Q42). zh-CN: 布局分析的 "生成代码" 留在打包应用 (Q42)
+!ui.floating.codegen.CodeGenResultDialog
+!ui.floating.codegen.CodeGenOptionsState
+!ui.floating.codegen.CodeGenText
+ui.log
+external.tasker
+external.tile
+external.widget
+external.open
+external.shortcut
+!external.shortcut.ShortcutBackupArchive  # shortcut data of the settings archive (ShortcutDataCodec, SettingsDataCapture). zh-CN: 设置归档里的快捷方式数据
+!external.shortcut.ShortcutBackupState
+!external.shortcut.ShortcutBackupEntry
+!external.shortcut.ShortcutBackupPolicy  # P4.2: pure rules in ShortcutBackupState.kt, which stays whole. zh-CN: P4.2: ShortcutBackupState.kt 中的纯规则, 该文件整体留下
+theme.app
+!theme.app.ColorEntities  # color database and theme values of the colors module and the settings archive. zh-CN: colors 模块与设置归档使用的颜色数据库与主题值
+!theme.app.ColorHistoryDao
+!theme.app.ColorHistoryDao_Impl
+!theme.app.ColorHistoryDatabase
+!theme.app.ColorHistoryDatabase_Impl
+!theme.app.PaletteHistoryDao
+!theme.app.PaletteHistoryDao_Impl
+!theme.app.IntelligentSummaryFormatter
+!theme.app.ScriptThemeChanges
+core.plugin.settings
+
+[companion]  # D15: the companion pack pages. zh-CN: D15: 伴生包页面
+ui.companion
+
+[file-chooser]  # P4.1: only the explorer pages open it. zh-CN: P4.1: 只有文件管理页面打开它
+ui.filechooser
+
+[drawer-tools]  # P4.1: the tool items of the drawer. zh-CN: P4.1: 抽屉工具项
+app.tool
+!app.tool.PointerLocationTool  # device.setPointerLocation of scripts. zh-CN: 脚本的 device.setPointerLocation 使用
+!app.tool.McpServerTool  # MCP server and debug adapter state of the plugin center, App and DevDebugConnections (P6). zh-CN: 插件中心, App 与 DevDebugConnections 使用的 MCP Server 与调试适配器状态 (P6)
+!app.tool.McpServerOwner
+!app.tool.McpServerToolState
+!app.tool.DebugAdapterTool
+!app.tool.DebugAdapterOwner
+!app.tool.DebugAdapterInspector
+!app.tool.DebugAdapterInspection
+!app.tool.DebugAdapterToolState
+!app.tool.DebugAdapterUiPolicy
+!app.tool.DebugAdapterUiState
+!app.tool.DebugAdapterWarning
+!app.tool.DebugAdapterWarningAnnouncer
+!app.tool.DebugAdapterWarnings
+!app.tool.DebugAdapterPluginFacts
+
+[deploy]  # P4.1: deployment items of the settings import. zh-CN: P4.1: 设置导入的部署项
+core.pref.deploy
+
+[install-wizard]  # P4.1: the dialog of the plugin install wizard; its data stays. zh-CN: P4.1: 插件安装向导的对话框; 数据留在 main
+core.plugin.center.wizard.PluginInstallWizardDialog
+core.plugin.center.wizard.PluginInstallWizardAdapter
+core.plugin.center.wizard.PluginInstallWizardProfileStore
+
+[absorbed]  # P4.1: classes only the cluster uses, moved with it. zh-CN: P4.1: 只有簇内使用的类, 随簇移走
+core.accessibility.codegen.store
+core.companion.unattended  # Q43
+external.companion.CompanionPackProvider  # Q43
+core.plugin.autojs4.AutoJs4Comparison
+core.plugin.explorer.ExplorerActionRegistry
+core.plugin.explorer.ExplorerActionHostFileInfoLoader
+core.pref.archive.AndroidSettingsEffects
+core.pref.data.SettingsDataImport
+storage.history.TrashPreviewController
+storage.history.TrashRestoreController
+storage.history.VersionHistoryController
+ui.devplugin.ClientModeManagerDialog
+ui.devplugin.ServerModeManagerDialog
+ui.common.ScriptOperations
+util.LauncherIconComponents
+util.ShortcutUtils
+core.record.GlobalActionRecorder

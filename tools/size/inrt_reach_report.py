@@ -4,6 +4,9 @@ Input: the compiled classes of a variant (Kotlin and javac output directories un
 package list (tools/size/inrt-host-only-packages.txt). The script runs `jdeps -v` itself (or reads a saved output) and
 works on top-level classes (`A$B` counts as `A`); class bytes are .class file sizes, a ratio only (not DEX bytes).
 
+A list entry is a package or a top-level class; `!entry` takes a package or class out of its listed parent (P4.1,
+tools/size/inrt-host-ui-cluster.txt).
+
 Referrers fall into three kinds: kept code (outside the list), other listed packages, and the generated ViewBinding
 classes `org.autojs.autojs6.databinding.*` (they follow the layouts, so they are not roots of the reachability, but they
 are real references while the layouts stay in main and are reported on their own).
@@ -28,6 +31,8 @@ zh-CN:
 inrt 模板代码中宿主专用包的可达性 (docs/inrt-slim/ROADMAP.md P0.2). 输入变体的编译产物 (`app/build/intermediates` 下的
 Kotlin 与 javac 输出目录) 与包名单 (tools/size/inrt-host-only-packages.txt); 脚本自己运行 `jdeps -v` (或读取保存的输出),
 按顶层类统计 (`A$B` 计入 `A`), 类字节为 .class 文件大小, 只作比例 (不等于 DEX 字节).
+
+名单条目可以是包或顶层类; `!条目` 把包或类从名单内的父包中排除 (P4.1, tools/size/inrt-host-ui-cluster.txt).
 
 引用方分三类: 保留代码 (名单外), 名单内的其他包, 生成的 ViewBinding 类 `org.autojs.autojs6.databinding.*` (随布局走,
 不作为可达性的起点, 但布局还在 main 时是真实引用, 单独列出).
@@ -65,7 +70,7 @@ def short(name):
 
 def load_packages(path, groups=None):
     """[(package, group)] in file order; [groups] limits the groups (None = every group not marked `optional`,
-    ["all"] = every group)."""
+    ["all"] = every group). An entry is a package or a top-level class; `!entry` excludes it from its listed parent."""
     result = []
     group = "default"
     optional = set()
@@ -141,19 +146,24 @@ class Model:
     def __init__(self, size, edges, packages):
         self.size = size
         self.edges = edges
-        self.packages = packages
-        self.group_of = dict(packages)
-        # Longest package first, so a nested listed package wins over its parent.
-        # zh-CN: 先匹配最长的包, 嵌套的包优先于其父包.
-        self._ordered = sorted((p for p, _ in packages), key=len, reverse=True)
+        # An entry `!x` takes the package or class x out of its listed parent (P4.1: the layout inspector stays in main
+        # while the rest of ui.floating moves); it is not a package of the report.
+        # zh-CN: 条目 `!x` 把包或类 x 从名单内的父包中排除 (P4.1: 布局分析留在 main, ui.floating 的其余部分移走); 它不是报告里的包.
+        self.packages = [(p, g) for p, g in packages if not p.startswith("!")]
+        self.group_of = dict(self.packages)
+        # Longest entry first, so a nested listed package (or an exclusion) wins over its parent.
+        # zh-CN: 先匹配最长的条目, 嵌套的包 (或排除项) 优先于其父包.
+        self._ordered = sorted(((p.lstrip("!"), p.startswith("!")) for p, _ in packages), key=lambda e: len(e[0]), reverse=True)
 
     def package_of(self, name):
         if not name.startswith(PREFIX):
             return None
         rest = name[len(PREFIX):]
-        for package in self._ordered:
-            if rest.startswith(package + "."):
-                return package
+        for package, excluded in self._ordered:
+            # A package matches the classes below it, an entry naming a top-level class matches that class.
+            # zh-CN: 包匹配其下的类, 指向顶层类的条目匹配该类本身.
+            if rest.startswith(package + ".") or rest == package:
+                return None if excluded else package
         return None
 
     @staticmethod
