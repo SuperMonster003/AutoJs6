@@ -27,6 +27,7 @@ class EditorBreakpointGutterTest {
             set += line to enabled
             if (enabled) marks += line else marks -= line
         },
+        lines = { 100 },
         ready = { ready },
         schedule = { _, task -> scheduled += task },
         clock = { now },
@@ -123,6 +124,79 @@ class EditorBreakpointGutterTest {
             tries++
         }
         assertEquals(EditorBreakpointGutter.MAX_RETRIES, tries)
+    }
+
+    // A page like the one of the Ace editor plugin (T295): a row asked for past the end is its last row, its marks do not move
+    // with their lines, and it tells each change later, with its marks at that time.
+    // zh-CN: 与 Ace 编辑器插件相同的页面 (T295): 要求的行超出末尾时按最后一行处理, 标记不随行移动, 每次变化稍后告知, 并附上当时的标记.
+    private class AceLikePage(var lineCount: Int, rows: Set<Int>) {
+        val rows = HashSet(rows)
+        var known: Set<Int> = rows.toSet()
+        private val calls = ArrayList<Pair<Int, Boolean>>()
+        private val told = ArrayList<Triple<Int, Boolean, Set<Int>>>()
+
+        fun set(line: Int, enabled: Boolean) {
+            calls += line to enabled
+        }
+
+        // Runs what was asked for and tells the gutter, until nothing is left; the number of rounds. zh-CN: 执行请求并告知行号栏, 直到没有剩余; 返回轮数.
+        fun settle(gutter: EditorBreakpointGutter): Int {
+            var rounds = 0
+            while (calls.isNotEmpty()) {
+                assertTrue("the gutter and the page keep changing each other", ++rounds <= 10)
+                calls.toList().also { calls.clear() }.forEach { (line, enabled) ->
+                    val row = line.coerceIn(0, lineCount - 1)
+                    if (if (enabled) rows.add(row) else rows.remove(row)) told += Triple(row, enabled, rows.toSet())
+                }
+                told.toList().also { told.clear() }.forEach { (row, enabled, now) ->
+                    known = now
+                    gutter.onBreakpointChange(row, enabled)
+                }
+            }
+            return rounds
+        }
+    }
+
+    @Test
+    fun linesPastTheEndAreLeftAlone() {
+        // The file got shorter: line 9 of the store and row 9 of the page are past the end of six lines.
+        // zh-CN: 文件变短: 存储中的第 9 行与页面中的第 9 行 (从 0 开始) 都超出了 6 行的末尾.
+        val page = AceLikePage(lineCount = 6, rows = setOf(5, 9))
+        val gutter = EditorBreakpointGutter(
+            store = store,
+            marks = { page.known },
+            setMark = page::set,
+            lines = { page.lineCount },
+            ready = { true },
+            schedule = { _, task -> scheduled += task },
+            clock = { now },
+        ).also { store.addListener(it) }
+        store.put("/a.js", EditorBreakpointSpec(6))
+        store.put("/a.js", EditorBreakpointSpec(9))
+        gutter.source = "/a.js"
+        page.settle(gutter)
+        assertEquals(listOf(6, 9), store.breakpoints("/a.js").map { it.line })
+        assertEquals(setOf(5, 9), page.rows)
+
+        // The breakpoint of the last line taken away and put back by a tap. zh-CN: 点按撤下并放回最后一行的断点.
+        page.set(5, false)
+        page.settle(gutter)
+        assertEquals(listOf(9), store.breakpoints("/a.js").map { it.line })
+        page.set(5, true)
+        page.settle(gutter)
+        assertEquals(listOf(6, 9), store.breakpoints("/a.js").map { it.line })
+        assertEquals(setOf(5, 9), page.rows)
+
+        // The document gets longer: the mark left on row 9 goes, the breakpoint of line 9 shows.
+        // zh-CN: 文档变长: 留在第 9 行 (从 0 开始) 的标记撤下, 第 9 行的断点显示出来.
+        page.lineCount = 12
+        gutter.onTextChanged()
+        page.settle(gutter)
+        assertEquals(setOf(5, 8), page.rows)
+        assertEquals(listOf(6, 9), store.breakpoints("/a.js").map { it.line })
+        // The same number of lines again asks for nothing. zh-CN: 行数不变时不再发出请求.
+        gutter.onTextChanged()
+        assertEquals(0, page.settle(gutter))
     }
 
 }

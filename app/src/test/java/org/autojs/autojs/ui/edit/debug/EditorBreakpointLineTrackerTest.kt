@@ -303,4 +303,49 @@ class EditorBreakpointLineTrackerTest {
         assertEquals(listOf(9, 10, 11), marks.toList())
     }
 
+    @Test
+    fun aBreakpointPastTheEndKeepsItsNumber() {
+        // The file got shorter than the breakpoint of line 9 (T295). zh-CN: 文件变得比第 9 行的断点还短 (T295).
+        val store = EditorBreakpointStore(null, direct)
+        store.put(source, EditorBreakpointSpec(6))
+        store.put(source, EditorBreakpointSpec(9, condition = "x"))
+        val tracker = EditorBreakpointLineTracker(store, { emptySet() }) { _, _ -> }
+        val six = lines(6)
+        tracker.onLoaded(source, six)
+        // Lines added at the start or at the end do not move it (before, appending four lines took it to line 13).
+        // zh-CN: 在开头或末尾新增行都不移动它 (此前在末尾追加四行会把它移到第 13 行).
+        tracker.onTextChanged(source, insertBefore(six, 1, "x();"))
+        assertEquals(listOf(7, 9), store.breakpoints(source).map { it.line })
+        tracker.onTextChanged(source, six)
+        assertEquals(listOf(6, 9), store.breakpoints(source).map { it.line })
+        val ten = lines(10)
+        tracker.onTextChanged(source, ten)
+        assertEquals(listOf(6, 9), store.breakpoints(source).map { it.line })
+        // Back in the text, it follows its line again. zh-CN: 回到文本范围内之后, 它重新随所在行移动.
+        tracker.onTextChanged(source, insertBefore(ten, 1, "x();"))
+        assertEquals(listOf(EditorBreakpointSpec(7), EditorBreakpointSpec(10, condition = "x")), store.breakpoints(source))
+    }
+
+    @Test
+    fun aMarkPastTheEndOfTheShorterTextIsLeftAlone() {
+        // A page that takes a row past the end for its last row and keeps its marks where they are, as the Ace editor
+        // plugin does (T295). zh-CN: 页面把超出末尾的行当作最后一行, 标记不随行移动, 与 Ace 编辑器插件相同 (T295).
+        val store = EditorBreakpointStore(null, direct)
+        var count = 10
+        val marks = sortedSetOf(6, 9)
+        val tracker = EditorBreakpointLineTracker(store, { marks.toSet() }) { line, on ->
+            val row = line.coerceIn(0, count - 1)
+            if (on) marks += row else marks -= row
+        }
+        val text = lines(10)
+        tracker.onLoaded(null, text)
+        count = 7
+        tracker.onTextChanged(null, text.split("\n").take(7).joinToString("\n"))
+        // Row 9 stays past the end, the mark of the last line (row 6) stays too. zh-CN: 第 9 行留在末尾之后, 最后一行 (第 6 行) 的标记也保留.
+        assertEquals(listOf(6, 9), marks.toList())
+        count = 10
+        tracker.onTextChanged(null, text)
+        assertEquals(listOf(6, 9), marks.toList())
+    }
+
 }

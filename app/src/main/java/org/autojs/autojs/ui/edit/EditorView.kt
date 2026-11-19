@@ -336,6 +336,7 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
         store = breakpointStore,
         marks = { editor.breakpointsSnapshot.filter { it.enabled }.mapTo(HashSet()) { it.line } },
         setMark = { line, enabled -> breakpointModelStore.setBreakpoint(line, enabled) },
+        lines = { editor.lineCountSnapshot },
         ready = { !mDestroyed && editor.isReady && !mEditorLoading },
         schedule = { delay, task -> postDelayed({ if (!mDestroyed) task() }, delay) },
     )
@@ -5332,6 +5333,9 @@ class EditorView : LinearLayout, OnHintClickListener, ClickCallback, ToolbarFrag
                 if (it != null && mDebugSource == null && !mReplacingDebugText) {
                     mBreakpointLineTracker.onTextChanged(mBreakpointGutter.source, it)
                 }
+                // Lines that came into the document or went out of it get their marks put right (T295).
+                // zh-CN: 新进入或移出文档范围的行重新修正标记 (T295).
+                mBreakpointGutter.onTextChanged()
 
                 // A save writes a point-in-time text snapshot. Every later text mutation advances
                 // the revision so its completion cannot mark newer editor content as saved.

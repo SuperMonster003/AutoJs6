@@ -197,7 +197,7 @@ class EditorBreakpointLineTracker(
                     runLines.onEdit(map)
                     onLinesMoved?.invoke(map)
                 }
-                if (hasBreakpoints) moveBreakpoints(source, before, beforeAt, map)
+                if (hasBreakpoints) moveBreakpoints(source, before, after, beforeAt, map)
             }
         }
         if (!undoable) return
@@ -207,25 +207,35 @@ class EditorBreakpointLineTracker(
         if (seen >= 0 && pending.isNotEmpty()) restore(source, after, key, historyBase + seen, pending)
     }
 
-    private fun moveBreakpoints(source: String?, before: String, beforeAt: Long, map: EditorLineMap) {
+    private fun moveBreakpoints(source: String?, before: String, after: String, beforeAt: Long, map: EditorLineMap) {
         val kept = before.takeIf { it.length <= MAX_KEPT_CHARS }
+        // A breakpoint past the end of the text has no line to follow and keeps its number (T295): moved with the lines added
+        // at the end, it stayed past the end, where the gutter of the Ace editor plugin fought over it.
+        // zh-CN: 文本末尾之后的断点没有可跟随的行, 保持原行号 (T295): 若随末尾新增的行移动, 它会一直留在末尾之后, Ace 编辑器插件的行号栏会为它来回修改.
+        val beforeLines = lineCount(before)
+        val follow: (Int) -> Int = { line -> if (line >= beforeLines) line else map.map(line) }
         if (source != null) {
             val dropped = ArrayList<EditorBreakpointSpec>()
-            store.moveLines(source, map::map, dropped::add)
+            store.moveLines(source, follow, dropped::add)
             if (dropped.isNotEmpty()) remember(Removal(source, beforeAt, history.last(), kept, dropped, emptyList()))
         } else {
             val shown = marks()
             val wanted = HashSet<Int>()
             val dropped = ArrayList<Int>()
             shown.sorted().forEach { line ->
-                val to = map.map(line)
+                val to = follow(line)
                 if (to < 0 || !wanted.add(to)) dropped += line
             }
-            (shown - wanted).sorted().forEach { setMark(it, false) }
+            // A mark past the end of the text stays (the Ace editor plugin would take the mark of the last line away, T295).
+            // zh-CN: 文本末尾之后的标记保持不动 (Ace 编辑器插件会撤下最后一行的标记, T295).
+            val count = lineCount(after)
+            (shown - wanted).filter { it < count }.sorted().forEach { setMark(it, false) }
             (wanted - shown).sorted().forEach { setMark(it, true) }
             if (dropped.isNotEmpty()) remember(Removal(null, beforeAt, history.last(), kept, emptyList(), dropped))
         }
     }
+
+    private fun lineCount(text: String) = text.count { it == '\n' } + 1
 
     // The index of [text] in the history, as its last text. zh-CN: [text] 在历史中的序号, 作为历史的最后一个文本.
     private fun visit(text: String): Long {
