@@ -15,6 +15,7 @@
             android:paddingEnd="0dp"
             android:paddingStart="16dp"
             android:gravity="center_vertical"
+            android:textAlignment="viewStart"
             android:textSize="13sp"
             tools:text="@string/text_sample_string" />
 </LinearLayout>
