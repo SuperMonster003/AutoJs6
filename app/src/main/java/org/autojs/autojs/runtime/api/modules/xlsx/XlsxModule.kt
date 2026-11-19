@@ -147,4 +147,16 @@ class XlsxModule(private val runtime: ScriptRuntime) {
     @ScriptFunction(arity = [1, 2])
     fun viewAsync(vararg args: Any?): Any? = impl.viewAsync(args)
 
+    @ScriptFunction(arity = [3, 4])
+    fun fill(vararg args: Any?): Any? = impl.fill(args)
+
+    @ScriptFunction(arity = [3, 4])
+    fun fillAsync(vararg args: Any?): Any? = impl.fillAsync(args)
+
+    @ScriptFunction(arity = [1, 3])
+    fun renderImage(vararg args: Any?): Any? = impl.renderImage(args)
+
+    @ScriptFunction(arity = [1, 3])
+    fun renderImageAsync(vararg args: Any?): Any? = impl.renderImageAsync(args)
+
 }

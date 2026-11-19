@@ -110,6 +110,42 @@ class ExplorerSheetEntryPointsTest {
     }
 
     @Test
+    fun odsGetsTheToolsOfAPluginThatListsItOnlyWhileThePluginServesOds() {
+        // Plugin 1.1.0 lists ods in its catalog (plugin roadmap P12.3); 1.0.0 does not read it, so the host keeps it away.
+        // zh-CN: 插件 1.1.0 的目录列出 ods (插件路线图 P12.3); 1.0.0 不能读取它, 所以由宿主挡下.
+        val odsToXlsx = tool("to-xlsx", "csv", "tsv", "xls", "xlsm", "ods")
+        val odsMerge = shape(
+            "merge",
+            ExplorerActionValues.PLACEMENT_SELECTION_TOOLBAR,
+            ExplorerActionValues.CARDINALITY_MULTIPLE,
+            listOf("xlsx", "xlsm", "xls", "csv", "tsv", "ods"),
+        )
+        val odsCatalog = listOf(odsToXlsx, odsMerge)
+        fun matching(odsDeclared: Boolean, vararg targets: ExplorerActionTarget, packageName: String = XlsxIds.DEFAULT_PACKAGE_NAME) =
+            ExplorerActionMatchingPolicy.matchingActionIds(packageName, odsCatalog, targets.toList(), odsDeclared)
+
+        assertEquals(ids(odsToXlsx), matching(odsDeclared = true, ods))
+        assertEquals(emptySet<String>(), matching(odsDeclared = false, ods))
+        assertEquals(ids(odsMerge), matching(odsDeclared = true, xlsx, ods))
+        assertEquals(emptySet<String>(), matching(odsDeclared = false, xlsx, ods))
+        // Other formats and other packages are not affected. zh-CN: 其他格式与其他包不受影响.
+        assertEquals(ids(odsToXlsx), matching(odsDeclared = false, csv))
+        assertEquals(ids(odsMerge), matching(odsDeclared = false, xlsx, csv))
+        // A third-party package keeps both (neither the ods rule nor the two-file minimum of merge applies to it).
+        // zh-CN: 第三方包两者都保留 (ods 规则与合并至少两个文件的规则都不适用于它).
+        assertEquals(ids(odsToXlsx, odsMerge), matching(odsDeclared = false, ods, packageName = "com.example.sheet.tools"))
+
+        assertTrue(ExplorerSheetActionPolicy.isOds(ods))
+        assertTrue(ExplorerSheetActionPolicy.isOds(ExplorerActionTarget("application/octet-stream", "ODS", ExplorerActionValues.TARGET_FILE, "OFFICE.ODS")))
+        assertTrue(ExplorerSheetActionPolicy.isOds(ExplorerActionTarget("application/vnd.oasis.opendocument.spreadsheet", "", ExplorerActionValues.TARGET_FILE, "office")))
+        assertFalse(ExplorerSheetActionPolicy.isOds(xlsx))
+        assertFalse(ExplorerSheetActionPolicy.isOds(ExplorerActionTarget("inode/directory", "ods", ExplorerActionValues.TARGET_DIRECTORY, "tables.ods")))
+        assertFalse(ExplorerSheetActionPolicy.allows(XlsxIds.DEFAULT_PACKAGE_NAME, odsToXlsx, listOf(ods), odsDeclared = false))
+        assertTrue(ExplorerSheetActionPolicy.allows(XlsxIds.DEFAULT_PACKAGE_NAME, odsToXlsx, listOf(ods), odsDeclared = true))
+        assertTrue(ExplorerSheetActionPolicy.allows(XlsxIds.DEFAULT_PACKAGE_NAME, odsToXlsx, listOf(csv), odsDeclared = false))
+    }
+
+    @Test
     fun noSheetEntryReachesExplorersWithoutPluginEntryPoints() {
         ExplorerActionEntryPoint.entries.forEach { entryPoint ->
             catalog.forEach { action -> assertFalse(ExplorerActionPolicy.allows(ExplorerSurface.UNSPECIFIED, entryPoint, action)) }

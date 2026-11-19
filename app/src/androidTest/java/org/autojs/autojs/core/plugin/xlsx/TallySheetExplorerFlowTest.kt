@@ -112,6 +112,29 @@ class TallySheetExplorerFlowTest {
         assertEquals(emptySet<String>(), offered(ExplorerActionEntryPoint.DEFAULT_CLICK, xlsx))
     }
 
+    /**
+     * An ods file gets the plugin's tools only while the installed plugin serves ods (plugin roadmap P12.3, [XlsxOdsSupport]):
+     * plugin 1.1.0 lists ods in `to-xlsx`, `to-csv`, `split-sheets` and `merge` and reads it, plugin 1.0.0 does neither and
+     * the host offers nothing for ods. Opening an ods file stays the host previewer either way.
+     * zh-CN: 只有已安装的插件支持 ods 时, ods 文件才获得插件的工具 (插件路线图 P12.3, [XlsxOdsSupport]): 插件 1.1.0 在 `to-xlsx`, `to-csv`,
+     * `split-sheets` 与 `merge` 中列出 ods 并能读取它, 插件 1.0.0 两者都没有, 宿主对 ods 什么也不提供. 两种情况下打开 ods 文件都由宿主预览器负责.
+     */
+    @Test
+    fun odsGetsToolsOnlyWhileThePluginServesOds() {
+        val ods = File(root, "office.ods").apply { writeBytes(ByteArray(0)) }
+        val xlsx = workbook("report.xlsx")
+        val menu = offered(ExplorerActionEntryPoint.OVERFLOW_MENU, ods)
+        val toolbar = offered(ExplorerActionEntryPoint.SELECTION_TOOLBAR, xlsx, ods)
+        if (XlsxOdsSupport.declared(context, PLUGIN_PACKAGE)) {
+            assertTrue("ods tools: $menu", menu.containsAll(listOf("to-xlsx", "to-csv", "split-sheets")))
+            assertEquals(setOf("merge"), toolbar)
+        } else {
+            assertEquals(emptySet<String>(), menu)
+            assertEquals(emptySet<String>(), toolbar)
+        }
+        assertEquals(emptySet<String>(), offered(ExplorerActionEntryPoint.DEFAULT_CLICK, ods))
+    }
+
     @Test
     fun convertToXlsxWritesTheWorkbookNextToTheCsv() {
         val csv = text("data.csv")

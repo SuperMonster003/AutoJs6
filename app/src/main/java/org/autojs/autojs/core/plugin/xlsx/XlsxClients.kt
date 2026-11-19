@@ -153,6 +153,16 @@ abstract class XlsxRemoteClient<T : IInterface> internal constructor(
         }
     }
 
+    /**
+     * Throws `UNSUPPORTED` unless the peer serves the contract 2 script [method] ([XlsxNeeds.forMethod], roadmap D243); called
+     * before the remote call, since a contract 1 plugin answers an unknown transaction code with an empty reply.
+     * zh-CN: 对端不支持契约 2 的脚本方法 [method] 时抛出 `UNSUPPORTED` ([XlsxNeeds.forMethod], 路线图 D243); 在远程调用之前调用, 因为契约 1 的插件对未知事务码
+     * 返回空回复.
+     */
+    protected fun requireMethod(method: String) {
+        XlsxPeerGate.check(peer, XlsxNeeds.forMethod(method))
+    }
+
     /** Cancels an operation of this handle; never throws. zh-CN: 取消该句柄的一个操作; 不会抛出. */
     fun cancel(opId: Long) {
         if (opId > 0L) runCatching { plugin.cancel(opId) }
@@ -294,6 +304,47 @@ class XlsxWorkbookClient internal constructor(
         startOperation("save", relay) { remote.save(XlsxBundles.stamp(request, version), output, relay) }
     }
 
+    /** Adds the chart of `chart` to a sheet (contract 2, `charts`); answers `index` and `name`. zh-CN: 向工作表添加 `chart` 图表 (契约 2, `charts`); 应答 `index` 与 `name`. */
+    fun addChart(request: Bundle): Bundle {
+        requireMethod("Sheet.addChart")
+        return answer("addChart", request) { remote.addChart(it) }
+    }
+
+    /** `charts`: the ChartInfo documents of a sheet (contract 2). zh-CN: `charts`: 工作表的 ChartInfo 文档 (契约 2). */
+    fun getCharts(request: Bundle): Bundle {
+        requireMethod("Sheet.charts")
+        return answer("getCharts", request) { remote.getCharts(it) }
+    }
+
+    /** Removes the chart `index` of a sheet (contract 2). zh-CN: 删除工作表的第 `index` 个图表 (契约 2). */
+    fun removeChart(request: Bundle): Bundle {
+        requireMethod("Sheet.removeChart")
+        return answer("removeChart", request) { remote.removeChart(it) }
+    }
+
+    /** Overlays `chart` on the chart `index` of a sheet (contract 2). zh-CN: 以 `chart` 覆盖工作表第 `index` 个图表的键 (契约 2). */
+    fun updateChart(request: Bundle): Bundle {
+        requireMethod("Sheet.updateChart")
+        return answer("updateChart", request) { remote.updateChart(it) }
+    }
+
+    /** `renderPlan` and `planId` of a render of the current state (contract 2). zh-CN: 渲染当前状态的 `renderPlan` 与 `planId` (契约 2). */
+    fun planRenderImage(request: Bundle): Bundle {
+        requireMethod("Sheet.renderImage")
+        return answer("planRenderImage", request) { remote.planRenderImage(it) }
+    }
+
+    /**
+     * Renders the current state into [outputs] (one, or one per plan entry), which are closed after the call (contract 2).
+     * zh-CN: 把当前状态渲染到 [outputs] (一个, 或按计划每项一个), 调用后关闭它们 (契约 2).
+     */
+    fun renderImage(request: Bundle, outputs: Array<ParcelFileDescriptor>, relay: XlsxProgressRelay): Long = try {
+        requireMethod("Sheet.renderImage")
+        startOperation("renderImage", relay) { remote.renderImage(XlsxBundles.stamp(request, version), outputs, relay) }
+    } finally {
+        outputs.forEach { runCatching { it.close() } }
+    }
+
     override fun closeRemote() {
         remote.close()
     }
@@ -321,6 +372,12 @@ class XlsxWriterClient internal constructor(
     }
 
     fun addSheet(options: Bundle): Bundle = answer("addSheet", options) { remote.addSheet(it) }
+
+    /** Adds the chart of `chart` to the current sheet (contract 2, `writerCharts`). zh-CN: 向当前工作表添加 `chart` 图表 (契约 2, `writerCharts`). */
+    fun addChart(request: Bundle): Bundle {
+        requireMethod("Writer.addChart")
+        return answer("addChart", request) { remote.addChart(it) }
+    }
 
     /** Appends one chunk to the current sheet; the answer carries `rowCount`. zh-CN: 向当前工作表追加一个行块; 应答带 `rowCount`. */
     fun addRows(request: Bundle, chunk: RowChunk): Bundle = call("addRows", XlsxErrorMapper.Phase.TRANSFER) {

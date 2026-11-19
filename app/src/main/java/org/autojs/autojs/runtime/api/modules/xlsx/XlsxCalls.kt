@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.autojs.autojs.core.image.ImageWrapper
 import org.autojs.autojs.core.plugin.xlsx.RhinoRowValues
 import org.autojs.autojs.core.plugin.xlsx.XlsxIncomingChunk
 import org.autojs.autojs.runtime.ScriptRuntime
@@ -12,6 +13,7 @@ import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
 import org.autojs.autojs.runtime.api.modules.toJsPromise
 import org.autojs.autojs.runtime.api.xlsx.XlsxHandle
 import org.autojs.autojs.runtime.api.xlsx.XlsxProgressListener
+import org.autojs.autojs.runtime.api.xlsx.XlsxRenderedImage
 import org.autojs.autojs.runtime.api.xlsx.XlsxSheetHandle
 import org.autojs.autojs.runtime.api.xlsx.XlsxValues
 import org.autojs.autojs.runtime.api.xlsx.XlsxWork
@@ -231,6 +233,9 @@ internal object XlsxCalls {
 
     /** The script object of a handle, the same object for the same handle. zh-CN: 句柄的脚本对象, 同一句柄得到同一对象. */
     fun wrap(scriptRuntime: ScriptRuntime, value: Any): Any? {
+        // A render into the Image channel becomes a script Image registered with the RuntimeResourceScope (D252).
+        // zh-CN: 经 Image 通道的渲染结果成为脚本 Image, 并登记到 RuntimeResourceScope (D252).
+        if (value is XlsxRenderedImage) return Context.javaToJS(ImageWrapper.ofBitmap(scriptRuntime, value.bitmap), scriptRuntime.topLevelScope)
         if (value !is XlsxHandle) return Context.javaToJS(value, scriptRuntime.topLevelScope)
         (value.attachment as? Scriptable)?.let { return it }
         val created: Scriptable = when (value) {

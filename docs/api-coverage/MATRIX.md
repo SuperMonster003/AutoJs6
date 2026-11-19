@@ -1,31 +1,31 @@
-<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4333 -->
+<!-- runtime-matrix: schema=autojs6-runtime-matrix-v1 dataSource=ksp rows=4349 -->
 # AutoJs6 脚本 API 运行时覆盖矩阵
 
 由 `tools/api-coverage/runtime_matrix.py` 生成 (`python tools/api-coverage/check.py --matrix`), 不要手改. 定义见 `docs/api-coverage/ROADMAP.md` 第 4 节, 机读版本是 CI 产物 `build/reports/api-coverage/runtime-matrix.json`, 人工标注 (别名映射, 排除理由, 等价写法) 只在 `tools/api-coverage/runtime-policy.json`; 排除规则已拍板 (D12 / Q1, ROADMAP 附录 D), 新增排除先登记待决; pending 只能减少 (`tools/api-coverage/pending-baseline.json`).
 
-数据源: ksp, 4333 行 (显式导出 2271, 原型成员 208, 返回对象成员 1854).
+数据源: ksp, 4349 行 (显式导出 2275, 原型成员 208, 返回对象成员 1866).
 
 ## 状态汇总
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2051 | 369 | 0 | 1910 | 0 | 3 |
-| Node Worker | 2051 | 366 | 0 | 1913 | 0 | 3 |
-| Bun | 0 | 377 | 2040 | 1913 | 0 | 3 |
+| Node main | 2051 | 369 | 0 | 1910 | 0 | 19 |
+| Node Worker | 2051 | 366 | 0 | 1913 | 0 | 19 |
+| Bun | 0 | 377 | 2040 | 1913 | 0 | 19 |
 
 | 列 | 取值 |
 |---|---|
-| doc | none 11 / mention 564 / heading 3758 / signature 0 / example 0 |
-| dts | none 12 / name 2860 / arity 521 / typed 940 |
-| ace | none 423 / semantic 1444 / static 2466 |
+| doc | none 26 / mention 565 / heading 3758 / signature 0 / example 0 |
+| dts | none 28 / name 2860 / arity 521 / typed 940 |
+| ace | none 439 / semantic 1444 / static 2466 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 484 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 484 / no-dts 4 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); xlsx 46 行 (3-Tally Sheet P11.1: 契约版本 2 的方法 (xlsx.fill, xlsx.renderImage 及 Async; Sheet 的 renderImage, addChart, charts, removeChart, updateChart; Writer.addChart), 文档 / d.ts / Ace 由 3-Tally Sheet P13.1 / P13.2 补).
 
 ## 排除规则
 
@@ -120,7 +120,7 @@
 | ScreenCaptureOptions# | 7 | 7 | 7 | - | 0 | 0 / 7 / 0 | 0 / 7 / 0 | 0 / 7 / 0 |
 | ScriptEngine# | 16 | 16 | 16 | - | 0 | 0 / 16 / 0 | 0 / 16 / 0 | 0 / 16 / 0 |
 | ScriptExecution# | 12 | 12 | 12 | - | 0 | 0 / 12 / 0 | 0 / 12 / 0 | 0 / 12 / 0 |
-| Sheet# | 64 | 64 | 64 | - | 64 | 64 / 0 / 0 | 64 / 0 / 0 | 64 / 0 / 0 |
+| Sheet# | 74 | 64 | 64 | - | 64 | 64 / 0 / 10 | 64 / 0 / 10 | 64 / 0 / 10 |
 | SheetViewSession# | 19 | 19 | 19 | - | 17 | 19 / 0 / 0 | 19 / 0 / 0 | 19 / 0 / 0 |
 | ShellProcess# | 25 | 12 | 25 | - | 25 | 25 / 0 / 0 | 25 / 0 / 0 | 25 / 0 / 0 |
 | ShellResult# | 5 | 5 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
@@ -135,7 +135,7 @@
 | WebSocket# | 24 | 24 | 24 | - | 0 | 24 / 0 / 0 | 24 / 0 / 0 | 24 / 0 / 0 |
 | Workbook# | 30 | 30 | 30 | - | 30 | 30 / 0 / 0 | 30 / 0 / 0 | 30 / 0 / 0 |
 | WrappedBarcode# | 22 | 22 | 22 | - | 22 | 0 / 22 / 0 | 0 / 22 / 0 | 0 / 22 / 0 |
-| Writer# | 13 | 13 | 13 | - | 13 | 13 / 0 / 0 | 13 / 0 / 0 | 13 / 0 / 0 |
+| Writer# | 15 | 13 | 13 | - | 13 | 13 / 0 / 2 | 13 / 0 / 2 | 13 / 0 / 2 |
 | YoloDetector# | 2 | 2 | 2 | - | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | Zip# | 21 | 21 | 21 | - | 21 | 21 / 0 / 0 | 21 / 0 / 0 | 21 / 0 / 0 |
 | ai | 6 | 6 | 6 | 5 / 5 | 6 | 6 / 0 / 0 | 6 / 0 / 0 | 6 / 0 / 0 |
@@ -229,7 +229,7 @@
 | video.subtitles | 4 | 4 | 4 | - | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | web | 4 | 4 | 4 | 3 / 3 | 4 | 4 / 0 / 0 | 4 / 0 / 0 | 4 / 0 / 0 |
 | workManager | 11 | 11 | 11 | 9 / 9 | 11 | 11 / 0 / 0 | 11 / 0 / 0 | 11 / 0 / 0 |
-| xlsx | 42 | 42 | 42 | - | 42 | 42 / 0 / 0 | 42 / 0 / 0 | 42 / 0 / 0 |
+| xlsx | 46 | 42 | 42 | - | 42 | 42 / 0 / 4 | 42 / 0 / 4 | 42 / 0 / 4 |
 | yolo | 1 | 1 | 1 | 1 / 1 | 1 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
 | zip | 5 | 5 | 5 | 5 / 5 | 5 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 
@@ -1127,6 +1127,21 @@
 | `ScriptExecution#isFinished` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `ScriptExecution#setAgentResult` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 
+### Sheet#
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `Sheet#addChart` | pending | pending | pending |
+| `Sheet#addChartAsync` | pending | pending | pending |
+| `Sheet#charts` | pending | pending | pending |
+| `Sheet#chartsAsync` | pending | pending | pending |
+| `Sheet#removeChart` | pending | pending | pending |
+| `Sheet#removeChartAsync` | pending | pending | pending |
+| `Sheet#renderImage` | pending | pending | pending |
+| `Sheet#renderImageAsync` | pending | pending | pending |
+| `Sheet#updateChart` | pending | pending | pending |
+| `Sheet#updateChartAsync` | pending | pending | pending |
+
 ### ShellResult#
 
 | 行 id | Node main | Node Worker | Bun |
@@ -1663,6 +1678,13 @@
 | `WrappedBarcode#getValueTypeName` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `WrappedBarcode#getWifi` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `WrappedBarcode#value` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
+
+### Writer#
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `Writer#addChart` | pending | pending | pending |
+| `Writer#addChartAsync` | pending | pending | pending |
 
 ### alarms
 
@@ -2457,3 +2479,12 @@
 | `util.toRegularAndApply` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.toRegularAndCall` | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) | not-portable: obsoleted (obsoleted-functions) |
 | `util.unwrapJavaObject` | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) | not-portable: java-prototype (java-prototype) |
+
+### xlsx
+
+| 行 id | Node main | Node Worker | Bun |
+|---|---|---|---|
+| `xlsx.fill` | pending | pending | pending |
+| `xlsx.fillAsync` | pending | pending | pending |
+| `xlsx.renderImage` | pending | pending | pending |
+| `xlsx.renderImageAsync` | pending | pending | pending |

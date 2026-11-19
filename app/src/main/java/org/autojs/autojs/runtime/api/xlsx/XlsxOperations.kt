@@ -5,6 +5,8 @@ import android.os.ParcelFileDescriptor
 import org.autojs.autojs.core.plugin.xlsx.RowChunk
 import org.autojs.autojs.core.plugin.xlsx.RowChunkCarrier
 import org.autojs.autojs.core.plugin.xlsx.XlsxErrorMapper
+import org.autojs.autojs.core.plugin.xlsx.XlsxNeeds
+import org.autojs.autojs.core.plugin.xlsx.XlsxPeerGate
 import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.autojs.core.plugin.xlsx.XlsxPluginHost
 import org.autojs.autojs.core.plugin.xlsx.XlsxProgressRelay
@@ -29,6 +31,9 @@ internal class XlsxOperations(val service: XlsxService) {
 
     val carrier: RowChunkCarrier by lazy { RowChunkCarrier.of(service.appContext) }
 
+    /** The contract version 2 operations (roadmap P11.1). zh-CN: 契约版本 2 的操作 (路线图 P11.1). */
+    val v2: XlsxV2Operations by lazy { XlsxV2Operations(this) }
+
     /** The rows of one sheet of a write, encoded up front. zh-CN: 一次写入中一个工作表的行, 已预先编码. */
     class SheetRows(val name: String?, val chunks: List<RowChunk>)
 
@@ -36,15 +41,33 @@ internal class XlsxOperations(val service: XlsxService) {
 
     // ------------------------------------------------------------------ opening
 
-    suspend fun open(input: XlsxInput, request: XlsxRequest): XlsxWorkbookClient {
+    /**
+     * Opens [input] with [request]; an ods source is checked against the plugin before it is called ([readNeeds], D243).
+     * zh-CN: 以 [request] 打开 [input]; ods 源在调用插件之前先检查插件能力 ([readNeeds], D243).
+     */
+    suspend fun open(input: XlsxInput, request: XlsxRequest, method: String = "xlsx.open"): XlsxWorkbookClient {
         service.ensureOpen()
+        val needs = readNeeds(method, input, request)
         val descriptor = XlsxRuns.io { input.descriptor() }
-        return XlsxPluginHost.openWorkbook(service.appContext, service.registry, descriptor, request.toBundle())
+        return XlsxPluginHost.openWorkbook(service.appContext, service.registry, descriptor, request.toBundle(), needs)
     }
 
-    suspend fun create(format: String): XlsxWorkbookClient {
+    /** Creates a workbook of [format]; ods needs a plugin that writes it (D243). zh-CN: 新建 [format] 格式的工作簿; ods 需要能写出它的插件 (D243). */
+    suspend fun create(format: String, method: String = "xlsx.create"): XlsxWorkbookClient {
         service.ensureOpen()
-        return XlsxPluginHost.createWorkbook(service.appContext, service.registry, XlsxRequest().put(XlsxContract.KEY_FORMAT, format).toBundle())
+        val needs = XlsxNeeds.formats(method, writes = listOf(format))
+        return XlsxPluginHost.createWorkbook(service.appContext, service.registry, XlsxRequest().put(XlsxContract.KEY_FORMAT, format).toBundle(), needs)
+    }
+
+    /**
+     * What opening [input] with [request] needs: its format (the `format` option, else the extension) and ods encryption
+     * when a password is given.
+     * zh-CN: 以 [request] 打开 [input] 的要求: 其格式 (`format` 选项, 否则按扩展名), 给出密码时还要求 ods 加密.
+     */
+    fun readNeeds(method: String, input: XlsxInput, request: XlsxRequest): XlsxNeeds {
+        val format = request[XlsxContract.KEY_SOURCE_FORMAT] as? String ?: XlsxOutputPaths.formatOf(input.path)
+        val password = request[XlsxContract.KEY_PASSWORD] as? String
+        return XlsxNeeds.formats(method, reads = listOf(format), encrypted = !password.isNullOrEmpty())
     }
 
     /** Opens, runs [block] and closes the workbook, also when the caller is cancelled. zh-CN: 打开, 执行 [block] 并关闭工作簿, 调用方取消时同样关闭. */
@@ -70,14 +93,14 @@ internal class XlsxOperations(val service: XlsxService) {
         val input = service.input(path, "info path")
         val opts = XlsxOptions.of(options, "info", XlsxRequests.INFO_KEYS)
         val request = XlsxRequests.open(opts, input.displayName)
-        return work { withWorkbook({ open(input, request) }) { info(it) } }
+        return work { withWorkbook({ open(input, request, "xlsx.info") }) { info(it) } }
     }
 
     fun sheetNames(path: Any?, options: Any?): XlsxWork {
         val input = service.input(path, "sheetNames path")
         val opts = XlsxOptions.of(options, "sheetNames", XlsxRequests.INFO_KEYS)
         val request = XlsxRequests.open(opts, input.displayName)
-        return work { withWorkbook({ open(input, request) }) { XlsxRuns.sheetNames(info(it)) } }
+        return work { withWorkbook({ open(input, request, "xlsx.sheetNames") }) { XlsxRuns.sheetNames(info(it)) } }
     }
 
     fun read(path: Any?, options: Any?): XlsxWork {
@@ -85,7 +108,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val opts = XlsxOptions.of(options, "read", XlsxRequests.READ_KEYS)
         val request = XlsxRequests.open(opts, input.displayName)
         val rows = XlsxRequests.rows(opts, opts["sheet"])
-        return work { withWorkbook({ open(input, request) }) { XlsxRuns.readAll(it, rows) } }
+        return work { withWorkbook({ open(input, request, "xlsx.read") }) { XlsxRuns.readAll(it, rows) } }
     }
 
     fun readAll(path: Any?, options: Any?): XlsxWork {
@@ -94,7 +117,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val request = XlsxRequests.open(opts, input.displayName)
         XlsxRequests.rows(opts, null)
         return work {
-            withWorkbook({ open(input, request) }) { client ->
+            withWorkbook({ open(input, request, "xlsx.readAll") }) { client ->
                 LinkedHashMap<String, Any?>().also { out ->
                     XlsxRuns.sheetNames(info(client)).forEach { name -> out[name] = XlsxRuns.readAll(client, XlsxRequests.rows(opts, name)) }
                 }
@@ -181,7 +204,7 @@ internal class XlsxOperations(val service: XlsxService) {
         layout: XlsxLayout,
         save: XlsxRequest,
         progress: XlsxProgressListener?,
-    ): Any? = withWorkbook({ create(format) }) { client ->
+    ): Any? = withWorkbook({ create(format, options.method.let { if ('.' in it) it else "xlsx.$it" }) }) { client ->
         val existing = XlsxRuns.sheetNames(info(client))
         sheets.forEachIndexed { index, sheet ->
             val name = if (index == 0) {
@@ -220,7 +243,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val input = XlsxInput(target)
         val request = XlsxRequests.open(opts, input.displayName).put(XlsxContract.KEY_MODE, XlsxContract.MODE_FULL)
         return work {
-            withWorkbook({ open(input, request) }) { client ->
+            withWorkbook({ open(input, request, "xlsx.append") }) { client ->
                 val format = (info(client) as? Map<*, *>)?.get("format")?.toString()
                 if (!layout.isEmpty && format != null && XlsxRequests.isText(format)) {
                     throw XlsxValues.invalid("append: ${XlsxLayout.KEYS.sorted().joinToString()} are not available for a $format target")
@@ -307,8 +330,13 @@ internal class XlsxOperations(val service: XlsxService) {
         return XlsxRuns.io { client.sheetOps(bundle) }
     }
 
-    /** Saves [client] into [output] (closed by the call). zh-CN: 把 [client] 保存到 [output] (由调用关闭). */
-    suspend fun save(client: XlsxWorkbookClient, output: XlsxStagedOutput, request: XlsxRequest, progress: XlsxProgressListener?): Bundle {
+    /**
+     * Saves [client] into [output] (closed by the call); an ods target is checked against the plugin first (D243).
+     * zh-CN: 把 [client] 保存到 [output] (由调用关闭); ods 目标先检查插件能力 (D243).
+     */
+    suspend fun save(client: XlsxWorkbookClient, output: XlsxStagedOutput, request: XlsxRequest, progress: XlsxProgressListener?, method: String = "Workbook.save"): Bundle {
+        val password = request[XlsxContract.KEY_PASSWORD] as? String
+        XlsxPeerGate.check(client.peer, XlsxNeeds.formats(method, writes = listOf(request[XlsxContract.KEY_FORMAT] as? String), encrypted = !password.isNullOrEmpty()))
         val bundle = request.toBundle()
         return XlsxRuns.awaitOperation(progress) { sink ->
             val opId = client.save(bundle, output.descriptor(), XlsxProgressRelay(sink))
@@ -319,7 +347,7 @@ internal class XlsxOperations(val service: XlsxService) {
     // ------------------------------------------------------------------ run operations
 
     /** `(input, output?, options?)`: an object in place of the output with nothing after it is the options. zh-CN: `(input, output?, options?)`: 输出位置上的对象且其后无参数时视为选项. */
-    private fun outputAndOptions(output: Any?, options: Any?): Pair<Any?, Any?> =
+    fun outputAndOptions(output: Any?, options: Any?): Pair<Any?, Any?> =
         if (options == null && output is Map<*, *>) null to output else output to options
 
     fun convert(input: Any?, output: Any?, options: Any?, progress: XlsxProgressListener?): XlsxWork = convertWork("convert", null, input, output, options, progress)
@@ -342,7 +370,8 @@ internal class XlsxOperations(val service: XlsxService) {
         } else {
             XlsxRequests.convert(opts, input.displayName, format)
         }
-        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, method, format), progress) }
+        val needs = XlsxNeeds.formats("xlsx.$method", listOf(sourceFormat), listOf(format), encrypted = sourceFormat == XlsxContract.FORMAT_ODS && !opts.string("password").isNullOrEmpty())
+        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, method, format), progress, needs) }
     }
 
     fun merge(inputs: Any?, output: Any?, options: Any?, progress: XlsxProgressListener?): XlsxWork {
@@ -360,7 +389,8 @@ internal class XlsxOperations(val service: XlsxService) {
             ?: XlsxOutputPaths.formatOf(sources.first().path)
             ?: XlsxContract.FORMAT_XLSX
         val request = XlsxRequests.merge(opts, sources.map { it.displayName }, format)
-        return work { runOp(request, sources, explicit?.let(::File) ?: defaultOutput(sources.first().path, "merge", format), progress) }
+        val needs = mergeNeeds(request, sources.map { XlsxOutputPaths.formatOf(it.path) }, format)
+        return work { runOp(request, sources, explicit?.let(::File) ?: defaultOutput(sources.first().path, "merge", format), progress, needs) }
     }
 
     fun dedupe(path: Any?, output: Any?, options: Any?, progress: XlsxProgressListener?): XlsxWork {
@@ -369,7 +399,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val opts = XlsxOptions.of(optionsValue, "dedupe", XlsxRequests.DEDUPE_KEYS)
         val explicit = outputValue?.let { service.path(it, "dedupe output") }
         val request = XlsxRequests.dedupe(opts, input.displayName)
-        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, "dedupe", sourceExtension(input)), progress) }
+        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, "dedupe", sourceExtension(input)), progress, sameFormatNeeds("xlsx.dedupe", input, request)) }
     }
 
     fun recalc(path: Any?, options: Any?, progress: XlsxProgressListener?): XlsxWork {
@@ -377,7 +407,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val opts = XlsxOptions.of(options, "recalc", XlsxRequests.RECALC_KEYS)
         val explicit = opts["output"]?.let { service.path(it, opts.label("output")) }
         val request = XlsxRequests.password(XlsxOps.RECALC, opts, input.displayName, required = false)
-        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, "recalc", sourceExtension(input)), progress) }
+        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, "recalc", sourceExtension(input)), progress, sameFormatNeeds("xlsx.recalc", input, request)) }
     }
 
     fun encrypt(path: Any?, output: Any?, options: Any?, progress: XlsxProgressListener?): XlsxWork = passwordWork("encrypt", XlsxOps.ENCRYPT, path, output, options, progress)
@@ -390,7 +420,37 @@ internal class XlsxOperations(val service: XlsxService) {
         val opts = XlsxOptions.of(optionsValue, method, XlsxRequests.PASSWORD_KEYS)
         val explicit = outputValue?.let { service.path(it, "$method output") }
         val request = XlsxRequests.password(op, opts, input.displayName, required = true)
-        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, method, sourceExtension(input)), progress) }
+        return work { runOp(request, listOf(input), explicit?.let(::File) ?: defaultOutput(input.path, method, sourceExtension(input)), progress, sameFormatNeeds("xlsx.$method", input, request)) }
+    }
+
+    /**
+     * What a run that writes the format of its one [input] needs: that format both ways, ods encryption when an ods file
+     * carries a password (D243).
+     * zh-CN: 写出与唯一输入 [input] 同格式的 run 的要求: 读写该格式, ods 文件带密码时还要求 ods 加密 (D243).
+     */
+    private fun sameFormatNeeds(method: String, input: XlsxInput, request: XlsxRequest): XlsxNeeds {
+        val format = XlsxOutputPaths.formatOf(input.path)
+        val password = request[XlsxContract.KEY_PASSWORD] as? String
+        return XlsxNeeds.formats(method, listOf(format), listOf(format), encrypted = format == XlsxContract.FORMAT_ODS && !password.isNullOrEmpty())
+    }
+
+    /**
+     * What a merge of inputs of [formats] into [format] needs: every format, and ods encryption when an ods input has a
+     * password or an ods output gets one (`outputPassword`, else the first input password, Q31 (a)).
+     * zh-CN: 把 [formats] 格式的输入合并为 [format] 的要求: 全部格式, 以及 ods 输入带密码或 ods 输出被加密 (`outputPassword`, 否则第一个输入密码, Q31 (a))
+     * 时的 ods 加密.
+     */
+    private fun mergeNeeds(request: XlsxRequest, formats: List<String?>, format: String): XlsxNeeds {
+        val ods = XlsxContract.FORMAT_ODS
+        val passwords = (request[XlsxContract.KEY_PASSWORDS] as? Array<*>).orEmpty().map { (it as? String).orEmpty() }
+        val inputEncrypted = formats.indices.any { formats[it] == ods && passwords.getOrNull(it).orEmpty().isNotEmpty() }
+        val outputPassword = request[XlsxContract.KEY_OUTPUT_PASSWORD] as? String
+        val outputEncrypted = format == ods && when {
+            request.isNull(XlsxContract.KEY_OUTPUT_PASSWORD) -> false
+            outputPassword != null -> outputPassword.isNotEmpty()
+            else -> passwords.any { it.isNotEmpty() }
+        }
+        return XlsxNeeds.formats("xlsx.merge", formats, listOf(format), encrypted = inputEncrypted || outputEncrypted)
     }
 
     fun sniff(path: Any?, progress: XlsxProgressListener?): XlsxWork {
@@ -407,7 +467,7 @@ internal class XlsxOperations(val service: XlsxService) {
         val open = XlsxRequests.open(opts, input.displayName)
         val plan = XlsxRequests.planSplit(opts)
         return work {
-            withWorkbook({ open(input, open) }) { client ->
+            withWorkbook({ open(input, open, "xlsx.split") }) { client ->
                 val planBundle = plan.toBundle()
                 val planned = XlsxRuns.io { client.planSplit(planBundle) }
                 val names = planned.getStringArray(XlsxContract.KEY_PLAN).orEmpty()
@@ -441,7 +501,7 @@ internal class XlsxOperations(val service: XlsxService) {
     }
 
     /** A plan entry as a file of [directory]: only its last name segment, renamed when taken. zh-CN: 把计划条目作为 [directory] 中的文件: 只取最后一段名称, 重名时改名. */
-    private fun uniqueFile(directory: File, planned: String, taken: MutableSet<String>): File {
+    fun uniqueFile(directory: File, planned: String, taken: MutableSet<String>): File {
         val name = File(planned).name.takeIf { it.isNotBlank() && it != "." && it != ".." }
             ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.INTERNAL, "the plugin planned an invalid file name '$planned'")
         val stem = File(name).nameWithoutExtension
@@ -454,11 +514,11 @@ internal class XlsxOperations(val service: XlsxService) {
 
     private fun sourceExtension(input: XlsxInput): String = XlsxOutputPaths.formatOf(input.path) ?: XlsxContract.FORMAT_XLSX
 
-    private fun defaultOutput(source: String, operation: String, format: String): File =
+    fun defaultOutput(source: String, operation: String, format: String): File =
         XlsxOutputPaths.defaultOutput(service.defaultDirectory(), source, operation, format, Date())
 
     /** Opens every descriptor, closing the opened ones when a later one fails. zh-CN: 打开全部描述符, 后面的失败时关闭已打开的. */
-    private fun descriptors(openers: List<() -> ParcelFileDescriptor>): Array<ParcelFileDescriptor> {
+    fun descriptors(openers: List<() -> ParcelFileDescriptor>): Array<ParcelFileDescriptor> {
         val opened = ArrayList<ParcelFileDescriptor>()
         try {
             openers.forEach { opened += it() }
@@ -474,7 +534,7 @@ internal class XlsxOperations(val service: XlsxService) {
      * carries the committed path.
      * zh-CN: 从 [inputs] 写入暂存 [target] 的一个 `run` 操作 (`sniff` 无输出): 进度交给 [progress], 结果带提交后的路径.
      */
-    private suspend fun runOp(request: XlsxRequest, inputs: List<XlsxInput>, target: File?, progress: XlsxProgressListener?): Any? {
+    suspend fun runOp(request: XlsxRequest, inputs: List<XlsxInput>, target: File?, progress: XlsxProgressListener?, needs: XlsxNeeds = XlsxNeeds.NONE): Any? {
         val output = target?.let { service.stage(it, "output") }
         try {
             val bundle = request.toBundle()
@@ -486,7 +546,7 @@ internal class XlsxOperations(val service: XlsxService) {
                     sources.forEach { runCatching { it.close() } }
                     throw t
                 }
-                val operation = XlsxPluginHost.run(service.appContext, service.registry, bundle, sources, targets, sink)
+                val operation = XlsxPluginHost.run(service.appContext, service.registry, bundle, sources, targets, sink, needs)
                 XlsxStarted(operation.opId) { operation.close() }
             }
             return XlsxRuns.result(answer, output?.commit())

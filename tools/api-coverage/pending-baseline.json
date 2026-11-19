@@ -16,16 +16,68 @@
   "3-Paper PDF Q28: the 45 pdf exports (host module of 3-Paper PDF P1.3, PdfError included) in each runtime column (135 cells), written by P1.3 / P1.5 (paper-p1-script); the host bridge RuntimePdfBridge is in place, the Node / Bun facades land in a later 3-Paper PDF card and cover these cells; covered by the Node 2.2.0 pdf module (Node 262168ad) and Bun 0.23.0 host.pdf (Bun 03ecab8), written by paper-rt-facade, the 135 cells leave the baseline",
   "3-Tally Sheet Q24: the 42 xlsx exports (host module of 3-Tally Sheet P1.3, XlsxError included) in each runtime column (126 cells), written by P1.3 / P1.4 (tally-p1-script); the host bridge RuntimeXlsxBridge (P1.4) answers the xlsx module of Node / Bun, the facades land in a later 3-Tally Sheet card and cover these cells; covered by the Node 2.2.0 xlsx module (Node 8dc48820) and Bun 0.23.0 host.xlsx (Bun de0099f), written by tally-host-facade, the 126 cells leave the baseline",
   "3-Paper PDF D46 / P6.10: the 16 pdf exports and the 16 PdfDocument members of contract version 2 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline and their Async forms, host module of 3-Paper PDF P6.9) in each runtime column (96 cells), written by P6.9 (paper-p6-host-api); the host bridge RuntimePdfBridge and the Node / Bun facades land in 3-Paper PDF P6.10 and cover these cells",
-  "3-Paper PDF D46 / P6.10: pdf.makeSearchable / makeSearchableAsync and PdfDocument#makeSearchable / makeSearchableAsync (D63, host module of 3-Paper PDF P6.9 row 2) in each runtime column (12 cells), written by P6.9 row 2 (paper-p6-searchable); the host bridge RuntimePdfBridge and the Node / Bun facades land in 3-Paper PDF P6.10 and cover these cells"
+  "3-Paper PDF D46 / P6.10: pdf.makeSearchable / makeSearchableAsync and PdfDocument#makeSearchable / makeSearchableAsync (D63, host module of 3-Paper PDF P6.9 row 2) in each runtime column (12 cells), written by P6.9 row 2 (paper-p6-searchable); the host bridge RuntimePdfBridge and the Node / Bun facades land in 3-Paper PDF P6.10 and cover these cells",
+  "3-Tally Sheet D312 / P11.2: xlsx.fill / renderImage, the Sheet members renderImage / addChart / charts / removeChart / updateChart and Writer#addChart, each with its Async form (contract version 2, 3-Tally Sheet P11.1), 16 rows in each runtime column (48 cells), written by P11.3 (tally-p11-host); RuntimeXlsxBridge.PENDING_METHODS keeps them Rhino only until the Node / Bun facades of 3-Tally Sheet P11.2 cover them"
  ],
  "counts": {
-  "node_main": 0,
-  "node_worker": 0,
-  "bun": 0
+  "node_main": 16,
+  "node_worker": 16,
+  "bun": 16
  },
  "pending": {
-  "node_main": [],
-  "node_worker": [],
-  "bun": []
+  "node_main": [
+   "Sheet#addChart",
+   "Sheet#addChartAsync",
+   "Sheet#charts",
+   "Sheet#chartsAsync",
+   "Sheet#removeChart",
+   "Sheet#removeChartAsync",
+   "Sheet#renderImage",
+   "Sheet#renderImageAsync",
+   "Sheet#updateChart",
+   "Sheet#updateChartAsync",
+   "Writer#addChart",
+   "Writer#addChartAsync",
+   "xlsx.fill",
+   "xlsx.fillAsync",
+   "xlsx.renderImage",
+   "xlsx.renderImageAsync"
+  ],
+  "node_worker": [
+   "Sheet#addChart",
+   "Sheet#addChartAsync",
+   "Sheet#charts",
+   "Sheet#chartsAsync",
+   "Sheet#removeChart",
+   "Sheet#removeChartAsync",
+   "Sheet#renderImage",
+   "Sheet#renderImageAsync",
+   "Sheet#updateChart",
+   "Sheet#updateChartAsync",
+   "Writer#addChart",
+   "Writer#addChartAsync",
+   "xlsx.fill",
+   "xlsx.fillAsync",
+   "xlsx.renderImage",
+   "xlsx.renderImageAsync"
+  ],
+  "bun": [
+   "Sheet#addChart",
+   "Sheet#addChartAsync",
+   "Sheet#charts",
+   "Sheet#chartsAsync",
+   "Sheet#removeChart",
+   "Sheet#removeChartAsync",
+   "Sheet#renderImage",
+   "Sheet#renderImageAsync",
+   "Sheet#updateChart",
+   "Sheet#updateChartAsync",
+   "Writer#addChart",
+   "Writer#addChartAsync",
+   "xlsx.fill",
+   "xlsx.fillAsync",
+   "xlsx.renderImage",
+   "xlsx.renderImageAsync"
+  ]
  }
 }

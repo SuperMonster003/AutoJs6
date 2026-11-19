@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check import deferred_names, documentation_rows, public_queries, query_roots
+from check import deferred_members, deferred_names, documentation_rows, public_queries, query_roots
 from extract_exports import end_group, entries, extract_kotlin, function_assignment_is_supported, initializer_tail_is_supported, mail_forwarded_names, masked
 
 
@@ -237,11 +237,30 @@ class CoverageTests(unittest.TestCase):
         surfaces = {"deferred": [{"api": "imgui.begin"}, {"api": "$imgui"}]}
         report, failures = deferred_names(baseline, documented, surfaces, policy)
         self.assertEqual([], failures)
-        self.assertEqual({"note": "later", "exports": 1, "missingDocumentation": 1, "failingPaths": 2}, report["imgui"])
+        self.assertEqual({"note": "later", "exports": 1, "missingDocumentation": 1, "failingPaths": 2, "failingMembers": 0}, report["imgui"])
         _, failures = deferred_names(baseline, [{"api": "imgui.begin", "status": "heading"}], {}, policy)
         self.assertIn("Ace cover the module root", failures[0])
         _, failures = deferred_names(baseline, documented, surfaces, {"deferredNameGate": {"gone": "later"}})
         self.assertIn("no exports under the module root", failures[0])
+
+    def test_returned_object_members_share_the_deferral_of_their_probe_root(self):
+        # 3-Tally Sheet P11.3: the members of an object probed from a deferred root are held, the others still fail, and the
+        # held members keep the entry from being stale.
+        baseline = {"records": [{"api": "imgui.begin", "module": "imgui", "ownerModule": "imgui"}, {"api": "app.launch", "module": "app", "ownerModule": "app"}],
+                    "modules": [{"module": "imgui", "aliases": ["imgui", "$imgui"]}, {"module": "app", "aliases": ["app"]}],
+                    "returnedObjects": [{"object": "Window", "probe": "$imgui.window.()"}, {"object": "Task", "probe": "app.launch.()"},
+                                        {"object": "Loose", "probe": None}]}
+        policy = {"deferredNameGate": {"imgui": "later"}}
+        rows = [{"object": "Window", "id": "Window#close"}, {"object": "Window", "id": "Window#open"},
+                {"object": "Task", "id": "Task#cancel"}, {"object": "Loose", "id": "Loose#x"}]
+        held, failing = deferred_members(baseline, rows, policy)
+        self.assertEqual({"imgui": 2}, held)
+        self.assertEqual(["Task#cancel", "Loose#x"], [row["id"] for row in failing])
+        documented = [{"api": "imgui.begin", "status": "heading"}]
+        report, failures = deferred_names(baseline, documented, {}, policy, held)
+        self.assertEqual([], failures)
+        self.assertEqual(2, report["imgui"]["failingMembers"])
+        self.assertEqual(({}, rows), deferred_members(baseline, rows, {}))
 
 
 if __name__ == "__main__":

@@ -430,16 +430,23 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
             "create" to 0..1, "createWriter" to 1..2, "view" to 1..2,
         )
 
+        /**
+         * The contract version 2 methods the bridge does not carry yet: the Node / Bun facades take them in 3-Tally Sheet
+         * roadmap P11.2 (D312), until then they stay Rhino only.
+         * zh-CN: 桥接尚未承载的契约版本 2 方法: Node / Bun 门面在 3-Tally Sheet 路线图 P11.2 接入 (D312), 在此之前只有 Rhino 提供.
+         */
+        val PENDING_METHODS: Set<String> = XlsxScriptCapabilities.VERSION_2_METHODS.toSet()
+
         /** `Sheet` operations: the shared method table without `info`, plus `eachRow` and the properties. zh-CN: `Sheet` 的操作. */
         val SHEET_METHODS: List<String> =
-            XlsxSheetHandle.METHODS.keys.filter { it !in XlsxSheetHandle.INTERNAL_METHODS } + PROPERTIES
+            XlsxSheetHandle.METHODS.keys.filter { it !in XlsxSheetHandle.INTERNAL_METHODS && "Sheet.$it" !in PENDING_METHODS } + PROPERTIES
 
         /** Every operation `start` accepts. zh-CN: `start` 接受的全部操作. */
         val OPERATIONS: Set<String> = linkedSetOf<String>().apply {
             addAll(MODULE_METHODS.keys)
             (XlsxWorkbookHandle.METHODS.keys + PROPERTIES).mapTo(this) { WORKBOOK_PREFIX + it }
             SHEET_METHODS.mapTo(this) { SHEET_PREFIX + it }
-            (XlsxWriterHandle.METHODS.keys + PROPERTIES).mapTo(this) { WRITER_PREFIX + it }
+            (XlsxWriterHandle.METHODS.keys.filter { "Writer.$it" !in PENDING_METHODS } + PROPERTIES).mapTo(this) { WRITER_PREFIX + it }
             XlsxViewHandle.METHODS.keys.mapTo(this) { VIEW_PREFIX + it }
         }
 

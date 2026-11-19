@@ -24,6 +24,7 @@ import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveOpenRemoteF
 import org.autojs.autojs.core.plugin.explorer.archive.ExplorerArchiveVolumeSource
 import org.autojs.autojs.core.plugin.explorer.archive.archiveOpenInteractionForServiceError
 import org.autojs.autojs.core.plugin.autojs4.AutoJs4Comparison
+import org.autojs.autojs.core.plugin.xlsx.XlsxOdsSupport
 import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
@@ -37,6 +38,7 @@ import org.autojs.plugin.explorer.api.ExplorerActionPluginIds
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.autojs.plugin.explorer.api.ExplorerActionValues
 import org.autojs.plugin.explorer.api.ExplorerArchiveRequestKeys
+import org.autojs.plugin.xlsx.api.XlsxIds
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 
@@ -50,6 +52,10 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
     // zh-CN: 上次完整刷新的轻量 PackageManager 指纹. 指纹未变化时跳过插件服务重新绑定,
     // 因为绑定可能拉起插件进程, 在宿主回到前台后造成数百毫秒的界面卡顿.
     private val refreshStamps = AtomicReference<List<ExplorerActionRefreshStamp>?>(null)
+
+    // Packages of the snapshot that serve ods files (the official sheet plugin from 1.1.0 on, plugin roadmap P12.3).
+    // zh-CN: 快照中支持 ods 文件的包 (官方表格插件 1.1.0 起, 插件路线图 P12.3).
+    private val odsPackages = AtomicReference<Set<String>>(emptySet())
 
     /**
      * Rebuilds the action snapshot and reports whether consumers must rebind their action
@@ -156,7 +162,14 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         )
         // A refresh with failed candidates keeps the fingerprint unset so the next call retries.
         // zh-CN: 存在失败候选的刷新不记录指纹, 下一次调用会重试.
+        val odsDeclared = next.mapTo(linkedSetOf(), ResolvedExplorerAction::packageName)
+            .filter { it == XlsxIds.DEFAULT_PACKAGE_NAME }
+            .filterTo(linkedSetOf()) { packageName ->
+                XlsxOdsSupport.refresh(appContext, packageName)
+                XlsxOdsSupport.declared(appContext, packageName)
+            }
         refreshStamps.set(stamps.takeIf { discoveryClean })
+        odsPackages.set(odsDeclared)
         snapshot.set(next)
         true
     }
@@ -237,9 +250,11 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
         targets: List<ExplorerActionTarget>,
     ): List<ResolvedExplorerAction> {
         val actions = snapshot.get()
+        val odsDeclared = odsPackages.get()
         val matchingIdsByPackage = actions.groupBy(ResolvedExplorerAction::packageName).mapValues {
             (packageName, packageActions) ->
             ExplorerActionMatchingPolicy.matchingActionIds(
+                odsDeclared = packageName in odsDeclared,
                 packageName = packageName,
                 descriptors = packageActions.map(ResolvedExplorerAction::descriptor),
                 targets = targets.map { target ->

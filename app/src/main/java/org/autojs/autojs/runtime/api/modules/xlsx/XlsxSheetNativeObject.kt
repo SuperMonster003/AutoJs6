@@ -29,7 +29,7 @@ class XlsxSheetNativeObject internal constructor(
         }
         for ((name, arity) in XlsxSheetHandle.METHODS) {
             if (name in XlsxSheetHandle.CALLBACK_METHODS || name in XlsxSheetHandle.INTERNAL_METHODS) continue
-            XlsxCalls.definePair(scriptRuntime, this, name, arity, raw = RAW_ARGUMENTS[name].orEmpty()) { call ->
+            XlsxCalls.definePair(scriptRuntime, this, name, arity, raw = RAW_ARGUMENTS[name].orEmpty(), reportsProgress = name in XlsxSheetHandle.PROGRESS_METHODS) { call ->
                 handle.call(name, call.args, call.progress)
             }
         }

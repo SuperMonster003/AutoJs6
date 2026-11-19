@@ -10801,6 +10801,14 @@ xlsx.encryptAsync	EW-	function name='encryptAsync' length=0
 xlsx.encryptAsync.arity	--C	number '0'
 xlsx.encryptAsync.length	--C	number '0'
 xlsx.encryptAsync.name	--C	string 'encryptAsync'
+xlsx.fill	EW-	function name='fill' length=0
+xlsx.fill.arity	--C	number '0'
+xlsx.fill.length	--C	number '0'
+xlsx.fill.name	--C	string 'fill'
+xlsx.fillAsync	EW-	function name='fillAsync' length=0
+xlsx.fillAsync.arity	--C	number '0'
+xlsx.fillAsync.length	--C	number '0'
+xlsx.fillAsync.name	--C	string 'fillAsync'
 xlsx.info	EW-	function name='info' length=0
 xlsx.info.arity	--C	number '0'
 xlsx.info.length	--C	number '0'
@@ -10853,6 +10861,14 @@ xlsx.recalcAsync	EW-	function name='recalcAsync' length=0
 xlsx.recalcAsync.arity	--C	number '0'
 xlsx.recalcAsync.length	--C	number '0'
 xlsx.recalcAsync.name	--C	string 'recalcAsync'
+xlsx.renderImage	EW-	function name='renderImage' length=0
+xlsx.renderImage.arity	--C	number '0'
+xlsx.renderImage.length	--C	number '0'
+xlsx.renderImage.name	--C	string 'renderImage'
+xlsx.renderImageAsync	EW-	function name='renderImageAsync' length=0
+xlsx.renderImageAsync.arity	--C	number '0'
+xlsx.renderImageAsync.length	--C	number '0'
+xlsx.renderImageAsync.name	--C	string 'renderImageAsync'
 xlsx.sheetNames	EW-	function name='sheetNames' length=0
 xlsx.sheetNames.arity	--C	number '0'
 xlsx.sheetNames.length	--C	number '0'

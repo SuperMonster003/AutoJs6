@@ -104,8 +104,12 @@ internal object XlsxRequests {
     val WRITER_ROW_KEYS = setOf("style")
     val VIEW_CLOSE_KEYS = setOf("finish")
 
-    /** Every format of an existing source the plugin may read. zh-CN: 插件可读取的已有源文件格式. */
-    private val FORMATS = listOf(XlsxContract.FORMAT_XLSX, XlsxContract.FORMAT_XLSM, XlsxContract.FORMAT_XLS, XlsxContract.FORMAT_CSV, XlsxContract.FORMAT_TSV)
+    /**
+     * Every format of an existing source the plugin may read; ods needs a plugin of contract version 2 that reads it, checked
+     * before the call (3-Tally Sheet roadmap P11.1, D234).
+     * zh-CN: 插件可读取的已有源文件格式; ods 需要读取 ods 的契约版本 2 插件, 在调用前检查 (3-Tally Sheet 路线图 P11.1, D234).
+     */
+    private val FORMATS = listOf(XlsxContract.FORMAT_XLSX, XlsxContract.FORMAT_XLSM, XlsxContract.FORMAT_XLS, XlsxContract.FORMAT_CSV, XlsxContract.FORMAT_TSV, XlsxContract.FORMAT_ODS)
 
     private val TEXT_FORMATS = setOf(XlsxContract.FORMAT_CSV, XlsxContract.FORMAT_TSV)
 
@@ -361,7 +365,7 @@ internal object XlsxRequests {
      * zh-CN: 合并的 `outputPassword` (路线图附录 D Q31 (c), D113): 非空字符串加密工作簿输出, 不能用于 csv / tsv 输出; 显式的 `null` 以存在的 null 键发送,
      * `''` 原样发送, 两者都输出明文且不附警告; 不给该键时插件用第一个带密码打开的输入的密码加密工作簿输出 (Q31 (a)).
      */
-    private fun putOutputPassword(request: XlsxRequest, options: XlsxOptions, format: String) {
+    fun putOutputPassword(request: XlsxRequest, options: XlsxOptions, format: String) {
         if ("outputPassword" !in options.keys) return
         val value = options["outputPassword"]
         if (value == null) {

@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.xlsx
 
 import org.autojs.autojs.engine.NodeBridgePermissionManifest
+import org.autojs.plugin.xlsx.api.XlsxContract
 
 /**
  * The capability declarations of the `xlsx` script module (3-Tally Sheet roadmap D32, P1.2): every `xlsx.*` method and every
@@ -34,7 +35,7 @@ object XlsxScriptCapabilities {
      */
     val MODULE_METHODS: List<String> = listOf(
         "isAvailable", "info", "sheetNames", "read", "readAll", "write", "writeAll", "append", "convert", "toCsv", "merge", "split",
-        "dedupe", "recalc", "encrypt", "decrypt", "sniff", "open", "create", "createWriter", "view",
+        "dedupe", "recalc", "encrypt", "decrypt", "sniff", "open", "create", "createWriter", "view", "fill", "renderImage",
     ).map { "$MODULE.$it" }
 
     /** Every `xlsx` method this table declares, the asynchronous twins included. zh-CN: 本表声明的全部 `xlsx` 方法, 含异步版本. */
@@ -46,10 +47,26 @@ object XlsxScriptCapabilities {
      */
     val MODULE_WRITE_METHODS: List<String> = listOf(
         "write", "writeAll", "append", "convert", "toCsv", "merge", "split", "dedupe", "recalc", "encrypt", "decrypt", "createWriter",
+        "fill", "renderImage",
     ).map { "$MODULE.$it" }
 
-    /** The `Workbook` methods that write a file (Q23 (a)); their `Async` forms too. zh-CN: 写文件的 `Workbook` 方法 (Q23 (a)); 其 `Async` 形态亦然. */
-    val WORKBOOK_WRITE_METHODS: List<String> = listOf("Workbook.save")
+    /**
+     * The `Workbook` and `Sheet` methods that write a file (Q23 (a)); their `Async` forms too. `Sheet.renderImage` writes the
+     * image file (roadmap appendix B.9).
+     * zh-CN: 写文件的 `Workbook` 与 `Sheet` 方法 (Q23 (a)); 其 `Async` 形态亦然. `Sheet.renderImage` 写出图片文件 (路线图附录 B.9).
+     */
+    val WORKBOOK_WRITE_METHODS: List<String> = listOf("Workbook.save", "Sheet.renderImage")
+
+    /**
+     * The methods of contract version 2 (3-Tally Sheet 1.1.0, roadmap P11.1, appendix B.9 / B.10): a plugin of contract
+     * version 1 or one that lacks the feature fails them with `UNSUPPORTED` before any call (D243).
+     * zh-CN: 契约版本 2 的方法 (3-Tally Sheet 1.1.0, 路线图 P11.1, 附录 B.9 / B.10): 契约版本 1 或缺少该特性的插件在任何调用之前即以 `UNSUPPORTED` 失败 (D243).
+     */
+    val VERSION_2_METHODS: List<String> = listOf(
+        "$MODULE.fill", "$MODULE.renderImage",
+        "Sheet.addChart", "Sheet.charts", "Sheet.removeChart", "Sheet.updateChart", "Sheet.renderImage",
+        "Writer.addChart",
+    )
 
     /** The object every method of which writes the file of the writer (Q23 (a)). zh-CN: 每个方法都写入写入器文件的对象 (Q23 (a)). */
     const val WRITER_OBJECT = "Writer"
@@ -76,6 +93,23 @@ object XlsxScriptCapabilities {
             owner in FILE_OBJECTS -> FILES_ONLY
             else -> emptyList()
         }
+    }
+
+    /**
+     * Whether [peer] serves [format] for reading (or writing when [write]): the formats of contract version 1 as declared,
+     * ods only with contract version 2 and listed in `xlsxFormatsRead` / `xlsxFormatsWrite` (roadmap P7.5, D234).
+     * zh-CN: [peer] 是否支持读取 (或在 [write] 时写出) [format]: 契约版本 1 的格式按声明判断, ods 需要契约版本 2 且列在 `xlsxFormatsRead` /
+     * `xlsxFormatsWrite` 中 (路线图 P7.5, D234).
+     */
+    fun supportsFormat(peer: XlsxPeer, format: String, write: Boolean = false): Boolean {
+        val normalized = format.lowercase()
+        if (normalized !in XlsxContract.FORMATS) return false
+        if (normalized == XlsxContract.FORMAT_ODS) {
+            val needs = if (write) XlsxNeeds.formats("write", writes = listOf(normalized)) else XlsxNeeds.formats("read", reads = listOf(normalized))
+            return XlsxPeerGate.refusal(peer, needs) == null
+        }
+        val declared = if (write) peer.formatsWrite else peer.formatsRead
+        return declared.isEmpty() || normalized in declared
     }
 
     /** The Android permissions of [requiredFor]. zh-CN: [requiredFor] 对应的 Android 权限. */

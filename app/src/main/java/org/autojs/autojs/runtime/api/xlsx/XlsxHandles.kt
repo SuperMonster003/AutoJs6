@@ -340,6 +340,11 @@ internal class XlsxSheetHandle(val workbook: XlsxWorkbookHandle, @Volatile var n
             }
         }
         "find" -> find(args)
+        "renderImage" -> ops.v2.renderSheet({ client }, ::selector, args.getOrNull(0), args.getOrNull(1), progress)
+        "addChart" -> ops.v2.addChart({ client }, ::selector, args.getOrNull(0))
+        "charts" -> ops.v2.charts({ client }, ::selector)
+        "removeChart" -> ops.v2.removeChart({ client }, ::selector, args.getOrNull(0))
+        "updateChart" -> ops.v2.updateChart({ client }, ::selector, args.getOrNull(0), args.getOrNull(1))
         else -> throw XlsxValues.invalid("$noun has no method '$method'")
     }
 
@@ -475,7 +480,12 @@ internal class XlsxSheetHandle(val workbook: XlsxWorkbookHandle, @Volatile var n
             "freeze" to 1..2, "autoFilter" to 1..1, "setHyperlink" to 2..3, "setComment" to 2..3, "addImage" to 2..2,
             "addConditionalFormat" to 2..2, "conditionalFormats" to 0..0, "addValidation" to 2..2, "validations" to 0..0,
             "clearRules" to 1..1, "find" to 1..2, "sort" to 1..2,
+            // Contract version 2 (roadmap P11.1, appendix B.9 / B.10). zh-CN: 契约版本 2 (路线图 P11.1, 附录 B.9 / B.10).
+            "renderImage" to 0..2, "addChart" to 1..1, "charts" to 0..0, "removeChart" to 1..1, "updateChart" to 2..2,
         )
+
+        /** Methods whose Async form reports progress. zh-CN: Async 形态会报告进度的方法. */
+        val PROGRESS_METHODS = setOf("renderImage")
 
         /** Live properties read through `getSheetInfo`. zh-CN: 经 `getSheetInfo` 读取的实时属性. */
         val PROPERTIES = listOf("name", "index", "rows", "cols", "dimension")
@@ -605,6 +615,19 @@ internal class XlsxWriterHandle(
                 null
             }
         }
+        "addChart" -> {
+            // The buffered rows go first, so the anchor sees every row added before (contract 2, B.9).
+            // zh-CN: 先发出缓冲的行, 使锚点能看到此前添加的全部行 (契约 2, B.9).
+            val chart = XlsxV2Requests.chart(args.getOrNull(0), "addChart spec")
+            ops.work {
+                mutex.withLock {
+                    checkOpen("addChart")
+                    flush()
+                    val bundle = XlsxRequest().put(XlsxContract.KEY_CHART, chart).toBundle()
+                    ops.v2.chartAnswer(XlsxRuns.io { client.addChart(bundle) })
+                }
+            }
+        }
         else -> throw XlsxValues.invalid("$noun has no method '$method'")
     }
 
@@ -630,7 +653,11 @@ internal class XlsxWriterHandle(
 
     companion object {
 
-        val METHODS: Map<String, IntRange> = linkedMapOf("addSheet" to 1..2, "addRow" to 1..2, "addRows" to 1..1, "close" to 0..1, "abort" to 0..0)
+        val METHODS: Map<String, IntRange> = linkedMapOf(
+            "addSheet" to 1..2, "addRow" to 1..2, "addRows" to 1..1, "close" to 0..1, "abort" to 0..0,
+            // Contract version 2 (roadmap P11.1, appendix B.9). zh-CN: 契约版本 2 (路线图 P11.1, 附录 B.9).
+            "addChart" to 1..1,
+        )
 
         val PROGRESS_METHODS = setOf("close")
     }
@@ -759,6 +786,10 @@ internal fun XlsxOperations.createWriter(output: Any?, options: Any?): XlsxWork 
     val format = opts["format"]?.let { XlsxOutputPaths.format(it, opts.label("format")) }
         ?: XlsxOutputPaths.formatOf(target.path)
         ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.UNSUPPORTED_FORMAT, "cannot tell the format of ${target.path} by its extension; give '${opts.label("format")}'")
+    if (format == XlsxContract.FORMAT_ODS) {
+        // The streaming writer does not write ods (roadmap D241, Q138 (a)). zh-CN: 流式写入器不写 ods (路线图 D241, Q138 (a)).
+        throw XlsxErrorMapper.failure(XlsxErrorCodes.UNSUPPORTED, "xlsx.createWriter cannot write ods; write an xlsx file and convert it with xlsx.convert")
+    }
     val writerRequest = XlsxRequests.writer(opts, format)
     val sheetRequest = XlsxRequests.writerSheet(opts["sheet"]?.let { XlsxRequests.sheetName(it, opts.label("sheet")) } ?: XlsxOperations.DEFAULT_SHEET, opts)
     return work {
@@ -798,7 +829,8 @@ internal fun XlsxOperations.view(source: Any?, options: Any?, events: XlsxViewEv
         return work {
             service.ensureOpen()
             val descriptor = XlsxRuns.io { input.descriptor() }
-            XlsxViewHandle(this, XlsxPluginHost.openViewer(service.appContext, service.registry, descriptor, request.toBundle(), sink))
+            val needs = readNeeds("xlsx.view", input, request)
+            XlsxViewHandle(this, XlsxPluginHost.openViewer(service.appContext, service.registry, descriptor, request.toBundle(), sink, needs = needs))
         }
     }
     val chunks = XlsxRuns.chunks(source)

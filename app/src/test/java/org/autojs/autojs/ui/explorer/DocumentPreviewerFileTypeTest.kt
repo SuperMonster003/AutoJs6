@@ -95,9 +95,20 @@ class DocumentPreviewerFileTypeTest {
             assertSame(ExplorerPrimaryAction.DOCUMENT_PREVIEWER, ExplorerPrimaryActionResolver.resolve(type))
             assertTrue(ExplorerDocumentPreviewerPluginUi.launchesDirectly(type.previewerType))
         }
+        // ods is previewable since 3-Tally Sheet 1.1.0 (plugin roadmap P7.5); a 1.0.0 plugin is checked when the viewer starts.
         val ods = determine("book.ods", "not a zip")
         assertSame(FileUtils.TYPE.ODS, ods)
-        assertFalse("ods waits for 1.1.0", ods.isPreviewable())
+        assertTrue("ods should be previewable", ods.isPreviewable())
+        assertSame(FileUtils.PreviewerType.SHEET, ods.previewerType)
+        assertSame(ExplorerPrimaryAction.DOCUMENT_PREVIEWER, ExplorerPrimaryActionResolver.resolve(ods))
+    }
+
+    @Test
+    fun odsOpensWithOtherAppsUntilThePluginDeclaresIt() {
+        assertTrue(ExplorerDocumentPreviewerPluginUi.opensWithOtherApps(FileUtils.TYPE.ODS, odsDeclared = false))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.opensWithOtherApps(FileUtils.TYPE.ODS, odsDeclared = true))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.opensWithOtherApps(FileUtils.TYPE.XLSX, odsDeclared = false))
+        assertFalse(ExplorerDocumentPreviewerPluginUi.opensWithOtherApps(FileUtils.TYPE.CSV, odsDeclared = false))
     }
 
     @Test
@@ -111,6 +122,7 @@ class DocumentPreviewerFileTypeTest {
         )
         // Lower case, as the plugin manifest declares it (plugin roadmap D51).
         assertEquals("application/vnd.ms-excel.sheet.macroenabled.12", ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.XLSM))
+        assertEquals("application/vnd.oasis.opendocument.spreadsheet", ExplorerDocumentPreviewerPluginUi.sheetMimeType(FileUtils.TYPE.ODS))
     }
 
     @Test

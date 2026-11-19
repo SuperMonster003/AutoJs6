@@ -2146,8 +2146,8 @@ object FileUtils {
         /** Microsoft Excel Open XML spreadsheet format. */
         XLSX("xlsx", TypeDataHolder.SHEET_VIEWER),
 
-        /** OpenDocument Spreadsheet format used in office suites. */
-        ODS("ods", TypeDataHolder.DATA),
+        /** OpenDocument Spreadsheet format used in office suites (viewer of 3-Tally Sheet 1.1.0, roadmap P7.5). */
+        ODS("ods", TypeDataHolder.SHEET_VIEWER),
 
         /** SQL file, commonly used for storing database queries. */
         SQL("sql", TypeDataHolder.DATA),

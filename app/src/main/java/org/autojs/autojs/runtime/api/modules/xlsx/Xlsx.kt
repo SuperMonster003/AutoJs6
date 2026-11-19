@@ -66,6 +66,9 @@ internal class Xlsx(private val scriptRuntime: ScriptRuntime, val service: XlsxS
         "create" to Method() { c -> ops.createWorkbook(c[0]) },
         "createWriter" to Method() { c -> ops.createWriter(c[0], c[1]) },
         "view" to Method(raw = setOf(0)) { c -> viewWork(c) },
+        // Contract version 2 (roadmap P11.1, appendix B.9 / B.10). zh-CN: 契约版本 2 (路线图 P11.1, 附录 B.9 / B.10).
+        "fill" to Method(reportsProgress = true) { c -> ops.v2.fill(c[0], c[1], c[2], c[3], c.progress) },
+        "renderImage" to Method(raw = setOf(0), reportsProgress = true) { c -> ops.v2.renderImage(c[0], c[1], c[2], c.progress) },
     )
 
     /** The method names of appendix B.1 other than `isAvailable`. zh-CN: 附录 B.1 中除 `isAvailable` 外的方法名. */
@@ -155,6 +158,14 @@ internal class Xlsx(private val scriptRuntime: ScriptRuntime, val service: XlsxS
     fun view(args: Array<out Any?>): Any? = sync(XlsxCalls.count("view", args, 1..2))
 
     fun viewAsync(args: Array<out Any?>): Any = async(XlsxCalls.count("view", args, 1..2))
+
+    fun fill(args: Array<out Any?>): Any? = sync(XlsxCalls.count("fill", args, 3..4))
+
+    fun fillAsync(args: Array<out Any?>): Any = async(XlsxCalls.count("fill", args, 3..4))
+
+    fun renderImage(args: Array<out Any?>): Any? = sync(XlsxCalls.count("renderImage", args, 1..3))
+
+    fun renderImageAsync(args: Array<out Any?>): Any = async(XlsxCalls.count("renderImage", args, 1..3))
 
     /** The synchronous form of a method. zh-CN: 方法的同步形态. */
     private fun sync(count: XlsxCount): Any? {

@@ -103,23 +103,31 @@ object XlsxPluginHost {
     }
 
     /**
-     * Opens the workbook of [source] (read-only or read-write as the script layer opened it) with the `open` [options].
-     * zh-CN: 以 `open` 的 [options] 打开 [source] 中的工作簿 (只读或读写取决于脚本层如何打开).
+     * Opens the workbook of [source] (read-only or read-write as the script layer opened it) with the `open` [options];
+     * [needs] (an ods source, roadmap D234 / D243) are checked against the negotiated peer before the plugin is called.
+     * zh-CN: 以 `open` 的 [options] 打开 [source] 中的工作簿 (只读或读写取决于脚本层如何打开); 调用插件之前先以协商得到的对端检查 [needs]
+     * (ods 源, 路线图 D234 / D243).
      */
     suspend fun openWorkbook(
         context: Context,
         registry: XlsxHandleRegistry,
         source: ParcelFileDescriptor,
         options: Bundle = Bundle(),
+        needs: XlsxNeeds = XlsxNeeds.NONE,
     ): XlsxWorkbookClient = openHandle(
-        context, registry, XlsxHandleRegistry.Kind.WORKBOOK, "open", listOf(source),
+        context, registry, XlsxHandleRegistry.Kind.WORKBOOK, "open", listOf(source), needs,
         call = { proxy, peer -> proxy.open(source, XlsxBundles.stamp(options, peer.contractVersion)) },
         wrap = { bound, lease, peer, packageName -> XlsxWorkbookClient(bound.plugin, bound.value, lease, peer, packageName, RowChunkCarrier.of(context)) },
     )
 
     /** A new empty workbook in plugin memory. zh-CN: 插件内存中的新空工作簿. */
-    suspend fun createWorkbook(context: Context, registry: XlsxHandleRegistry, options: Bundle = Bundle()): XlsxWorkbookClient = openHandle(
-        context, registry, XlsxHandleRegistry.Kind.WORKBOOK, "create", emptyList(),
+    suspend fun createWorkbook(
+        context: Context,
+        registry: XlsxHandleRegistry,
+        options: Bundle = Bundle(),
+        needs: XlsxNeeds = XlsxNeeds.NONE,
+    ): XlsxWorkbookClient = openHandle(
+        context, registry, XlsxHandleRegistry.Kind.WORKBOOK, "create", emptyList(), needs,
         call = { proxy, peer -> proxy.create(XlsxBundles.stamp(options, peer.contractVersion)) },
         wrap = { bound, lease, peer, packageName -> XlsxWorkbookClient(bound.plugin, bound.value, lease, peer, packageName, RowChunkCarrier.of(context)) },
     )
@@ -130,8 +138,9 @@ object XlsxPluginHost {
         registry: XlsxHandleRegistry,
         output: ParcelFileDescriptor,
         options: Bundle = Bundle(),
+        needs: XlsxNeeds = XlsxNeeds.NONE,
     ): XlsxWriterClient = openHandle(
-        context, registry, XlsxHandleRegistry.Kind.WRITER, "createWriter", listOf(output),
+        context, registry, XlsxHandleRegistry.Kind.WRITER, "createWriter", listOf(output), needs,
         call = { proxy, peer -> proxy.createWriter(output, XlsxBundles.stamp(options, peer.contractVersion)) },
         wrap = { bound, lease, peer, packageName -> XlsxWriterClient(bound.plugin, bound.value, lease, peer, packageName, RowChunkCarrier.of(context)) },
     )
@@ -148,11 +157,12 @@ object XlsxPluginHost {
         inputs: Array<ParcelFileDescriptor>,
         outputs: Array<ParcelFileDescriptor>,
         sink: XlsxProgressSink,
+        needs: XlsxNeeds = XlsxNeeds.NONE,
     ): XlsxOperationClient {
         val relay = XlsxProgressRelay(sink)
         return try {
             openHandle(
-                context, registry, XlsxHandleRegistry.Kind.OPERATION, "run", inputs.toList() + outputs.toList(),
+                context, registry, XlsxHandleRegistry.Kind.OPERATION, "run", inputs.toList() + outputs.toList(), needs,
                 call = { proxy, peer -> XlsxBundles.operationId(proxy.run(XlsxBundles.stamp(request, peer.contractVersion), inputs, outputs, relay), "run") },
                 wrap = { bound, lease, peer, packageName -> XlsxOperationClient(bound.plugin, lease, peer, packageName, bound.value, relay) },
             )
@@ -183,6 +193,7 @@ object XlsxPluginHost {
         sink: XlsxViewerSink,
         function: String = XlsxScriptCapabilities.VIEW,
         foreground: () -> Boolean = XlsxViewerLauncher::isHostInForeground,
+        needs: XlsxNeeds = XlsxNeeds.NONE,
         prepare: suspend (XlsxViewerClient) -> Unit = {},
     ): XlsxViewerClient {
         val replaceToken = (registry.latest(XlsxHandleRegistry.Kind.VIEWER) as? XlsxViewerClient)?.replaceToken()
@@ -197,7 +208,7 @@ object XlsxPluginHost {
             }
             try {
                 val taken = Bundle(options).apply { putString(XlsxContract.KEY_REPLACE_TOKEN, replaceToken) }
-                return openSession(context, registry, source, taken, sink, function, takeover = true, prepare).also { runCatching { spare?.close() } }
+                return openSession(context, registry, source, taken, sink, function, takeover = true, needs, prepare).also { runCatching { spare?.close() } }
             } catch (refused: TakeoverRefused) {
                 try {
                     XlsxViewerLauncher.checkTakeoverFallback(refused.failure, function, foreground())
@@ -205,7 +216,7 @@ object XlsxPluginHost {
                     runCatching { spare?.close() }
                     throw t
                 }
-                return openSession(context, registry, spare, options, sink, function, takeover = false, prepare)
+                return openSession(context, registry, spare, options, sink, function, takeover = false, needs, prepare)
             } catch (t: Throwable) {
                 runCatching { spare?.close() }
                 throw t
@@ -217,7 +228,7 @@ object XlsxPluginHost {
             runCatching { source?.close() }
             throw t
         }
-        return openSession(context, registry, source, options, sink, function, takeover = false, prepare)
+        return openSession(context, registry, source, options, sink, function, takeover = false, needs, prepare)
     }
 
     /** `openViewer` refused a takeover; only [openViewer] sees it. zh-CN: `openViewer` 拒绝了接管; 只在 [openViewer] 内可见. */
@@ -231,12 +242,13 @@ object XlsxPluginHost {
         sink: XlsxViewerSink,
         function: String,
         takeover: Boolean,
+        needs: XlsxNeeds,
         prepare: suspend (XlsxViewerClient) -> Unit,
     ): XlsxViewerClient {
         val relay = XlsxViewerRelay(sink)
         val client = try {
             openHandle(
-                context, registry, XlsxHandleRegistry.Kind.VIEWER, "openViewer", listOfNotNull(source),
+                context, registry, XlsxHandleRegistry.Kind.VIEWER, "openViewer", listOfNotNull(source), needs,
                 call = { proxy, peer -> proxy.openViewer(source, XlsxBundles.stamp(options, peer.contractVersion), relay) },
                 wrap = { bound, lease, peer, packageName -> XlsxViewerClient(bound.plugin, bound.value, lease, peer, packageName, relay, RowChunkCarrier.of(context)) },
             )
@@ -262,7 +274,11 @@ object XlsxPluginHost {
 
     /**
      * Reserves the slot, opens one handle inside a dedicated lease and binds it to [registry]; [inputs] are closed in any case.
-     * zh-CN: 预留名额, 在专用租约内打开一个句柄并绑定到 [registry]; 无论结果如何都关闭 [inputs].
+     * [needs] are checked against the peer of the selected plugin before binding (roadmap D243: a contract 1 plugin answers an
+     * unknown transaction code with an empty reply, so the host never calls first), and the peer is remembered for the file
+     * manager ([XlsxOdsSupport]).
+     * zh-CN: 预留名额, 在专用租约内打开一个句柄并绑定到 [registry]; 无论结果如何都关闭 [inputs]. 绑定之前以被选插件的对端检查 [needs] (路线图 D243: 契约 1 的插件
+     * 对未知事务码返回空回复, 所以宿主绝不先调用), 并为文件管理器记下该对端 ([XlsxOdsSupport]).
      */
     private suspend fun <V : Any, H : XlsxTrackedHandle> openHandle(
         context: Context,
@@ -270,6 +286,7 @@ object XlsxPluginHost {
         kind: XlsxHandleRegistry.Kind,
         method: String,
         inputs: List<Closeable>,
+        needs: XlsxNeeds,
         call: (IXlsxPlugin, XlsxPeer) -> V?,
         wrap: (XlsxBound<V>, ServiceBindingLease, XlsxPeer, String) -> H,
     ): H {
@@ -279,6 +296,8 @@ object XlsxPluginHost {
                 val handle = closingLate {
                     val target = selectForCall(context)
                     val peer = peerOf(target)
+                    XlsxOdsSupport.remember(context, target.serviceInfo.packageName, peer)
+                    XlsxPeerGate.check(peer, needs)
                     val leased = lease(context, target) { proxy ->
                         XlsxBound(proxy, call(proxy, peer) ?: throw XlsxErrorMapper.failure(XlsxErrorCodes.INTERNAL, "$method returned no ${kind.noun}"))
                     }

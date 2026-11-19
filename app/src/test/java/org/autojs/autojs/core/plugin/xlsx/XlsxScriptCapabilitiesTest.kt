@@ -20,8 +20,8 @@ class XlsxScriptCapabilitiesTest {
 
     @Test
     fun everyModuleMethodNeedsFiles() {
-        assertEquals(21, XlsxScriptCapabilities.MODULE_METHODS.size)
-        assertEquals(41, XlsxScriptCapabilities.METHODS.size)
+        assertEquals(23, XlsxScriptCapabilities.MODULE_METHODS.size)
+        assertEquals(45, XlsxScriptCapabilities.METHODS.size)
         assertEquals(XlsxScriptCapabilities.METHODS.size, XlsxScriptCapabilities.METHODS.toSet().size)
         XlsxScriptCapabilities.METHODS.filterNot { it.startsWith(XlsxScriptCapabilities.VIEW) }.forEach { method ->
             assertTrue(method, method.startsWith("xlsx."))
@@ -35,13 +35,14 @@ class XlsxScriptCapabilitiesTest {
 
     @Test
     fun fileWritingMethodsAlsoNeedFilesWrite() {
-        assertEquals(12, XlsxScriptCapabilities.MODULE_WRITE_METHODS.size)
+        assertEquals(14, XlsxScriptCapabilities.MODULE_WRITE_METHODS.size)
         assertTrue(XlsxScriptCapabilities.METHODS.containsAll(XlsxScriptCapabilities.MODULE_WRITE_METHODS))
         listOf(
             "xlsx.write", "xlsx.writeAsync", "xlsx.writeAll", "xlsx.append", "xlsx.convert", "xlsx.toCsvAsync", "xlsx.merge",
             "xlsx.split", "xlsx.dedupe", "xlsx.recalc", "xlsx.encrypt", "xlsx.decryptAsync", "xlsx.createWriter", "xlsx.createWriterAsync",
             "Workbook.save", "Workbook.saveAsync", "Writer.addSheet", "Writer.addRow", "Writer.addRows", "Writer.close", "Writer.closeAsync",
-            "Writer.abort",
+            "Writer.abort", "xlsx.fill", "xlsx.fillAsync", "xlsx.renderImage", "xlsx.renderImageAsync", "Sheet.renderImage",
+            "Sheet.renderImageAsync", "Writer.addChart", "Writer.addChartAsync",
         ).forEach { method ->
             assertEquals(method, filesAndWrite, XlsxScriptCapabilities.requiredFor(method))
         }
@@ -63,6 +64,21 @@ class XlsxScriptCapabilitiesTest {
         listOf("Workbook.sheet", "Workbook.recalc", "Workbook.close", "Sheet.read", "Sheet.setRows", "Sheet.eachRow", "Sheet.setStyle").forEach { method ->
             assertEquals(method, files, XlsxScriptCapabilities.requiredFor(method))
         }
+    }
+
+    @Test
+    fun theMethodsOfContractVersion2() {
+        // 3-Tally Sheet roadmap P11.1: xlsx.renderImage declares files.write even when it hands back an Image (it may write the
+        // output file); chart methods on a sheet edit the open workbook only, a writer's chart lands in the file it writes.
+        // zh-CN: 3-Tally Sheet 路线图 P11.1: xlsx.renderImage 即使返回 Image 也声明 files.write (可能写出输出文件); 工作表上的图表方法只改动已打开的工作簿,
+        // 写入器的图表写进它写出的文件.
+        assertEquals(8, XlsxScriptCapabilities.VERSION_2_METHODS.size)
+        assertTrue(XlsxScriptCapabilities.METHODS.containsAll(listOf("xlsx.fill", "xlsx.fillAsync", "xlsx.renderImage", "xlsx.renderImageAsync")))
+        listOf("Sheet.addChart", "Sheet.addChartAsync", "Sheet.charts", "Sheet.removeChart", "Sheet.updateChart", "Sheet.updateChartAsync").forEach { method ->
+            assertEquals(method, files, XlsxScriptCapabilities.requiredFor(method))
+        }
+        assertEquals(filesAndWrite, XlsxScriptCapabilities.requiredFor("Sheet.renderImage"))
+        assertEquals(filesAndWrite, XlsxScriptCapabilities.requiredFor("xlsx.renderImage"))
     }
 
     @Test

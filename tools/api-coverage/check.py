@@ -71,8 +71,9 @@ def query_roots(baseline, deferred):
     return roots
 
 
-def deferred_names(baseline, documented, surfaces, policy):
+def deferred_names(baseline, documented, surfaces, policy, members=None):
     """Name-gate gaps under the module roots of policy.json deferredNameGate (decided deferrals, Q115 (a)) are counted, not failed.
+    `members` counts the returned object members a root holds back ([deferred_members]).
     An entry without exports under its root, or whose root no longer has a gap, is stale and fails."""
     deferred = policy.get("deferredNameGate", {})
     roots = {item["api"]: name_root(item) for item in baseline["records"]}
@@ -82,12 +83,22 @@ def deferred_names(baseline, documented, surfaces, policy):
         exports = sum(value == root for value in roots.values())
         docs = sum(roots.get(row["api"]) == root and row["status"] == "missing" for row in documented)
         paths = sum(aliases.get(row["api"].split(".")[0]) == root for row in surfaces.get("deferred", []))
-        report[root] = {"note": note, "exports": exports, "missingDocumentation": docs, "failingPaths": paths}
+        held = (members or {}).get(root, 0)
+        report[root] = {"note": note, "exports": exports, "missingDocumentation": docs, "failingPaths": paths, "failingMembers": held}
         if not exports:
             failures.append(f"Stale deferredNameGate entry (no exports under the module root): {root}")
-        elif not docs and not paths:
+        elif not docs and not paths and not held:
             failures.append(f"Stale deferredNameGate entry (documentation, d.ts and Ace cover the module root): {root}; remove it from policy.json")
     return report, failures
+
+
+def deferred_members(baseline, rows, policy):
+    """(held rows, other rows) of the failing returned object members: an object whose probe starts at a deferredNameGate root
+    (`xlsx.open.().sheet.()`) shares the deferral of that root (3-Tally Sheet P11.3), so its member gaps are counted, not failed."""
+    aliases = query_roots(baseline, policy.get("deferredNameGate", {}))
+    owner = {item["object"]: aliases.get((item.get("probe") or "").split(".")[0]) for item in baseline.get("returnedObjects", [])}
+    held = [row for row in rows if owner.get(row["object"])]
+    return {root: sum(owner[row["object"]] == root for row in held) for root in set(owner[row["object"]] for row in held)},         [row for row in rows if not owner.get(row["object"])]
 
 
 def main():
@@ -171,9 +182,6 @@ def main():
     result = subprocess.run(command, check=False)
     if result.returncode:
         failures.append("TypeScript/Ace surface checks failed; see surfaces.json")
-    surfaces_path = output / "surfaces.json"
-    deferred_summary, deferred_failures = deferred_names(baseline, documented, json.loads(surfaces_path.read_text(encoding="utf-8")) if surfaces_path.is_file() else {}, policy)
-    failures.extend(deferred_failures)
     arity_summary = arity.report(host, baseline, output)
     # Parameter / return types against script-modules.json (P2.4): types.json, reported only unless --strict-types.
     types_summary = kotlin_types.report(baseline, output)
@@ -184,8 +192,13 @@ def main():
     # Members of returned objects (P0.4) and of module prototypes (Q18): name-level failures since P2.3, like the exports.
     returned_summary, returned_docs, returned_surfaces = returned_objects.gate(host, baseline, output, docs / "api", command, policy)
     returned_report = json.loads((output / "returned-objects.json").read_text(encoding="utf-8"))
+    held_members, failing_members = deferred_members(baseline, returned_report["failures"], policy)
     failures.extend(f"Returned object member below the name gate: {row['id']} (doc {row['doc']}, d.ts {row['dts']}, Ace {row['ace']})"
-                    for row in returned_report["failures"])
+                    for row in failing_members)
+    surfaces_path = output / "surfaces.json"
+    deferred_summary, deferred_failures = deferred_names(baseline, documented, json.loads(surfaces_path.read_text(encoding="utf-8")) if surfaces_path.is_file() else {}, policy,
+                                                         held_members)
+    failures.extend(deferred_failures)
     failures.extend(f"Prototype member below the name gate: {row['id']} (doc {row['doc']}, d.ts {row['dts']}, Ace {row['ace']})"
                     for row in returned_report["prototypes"]["failures"])
     failures.extend("returned-objects.json: " + problem for problem in baseline["returnedObjectsStats"]["problems"] + baseline["prototypesStats"]["problems"])

@@ -178,8 +178,12 @@ internal object XlsxValues {
 
     fun strings(value: Any?, label: String): Array<String> = list(value, label).mapIndexed { index, item -> string(item, "$label[$index]", allowBlank = true) }.toTypedArray()
 
-    /** JSON of a plain value (a style spec, a rule, column widths ...); dates become `{"$d": epochMillis}`. zh-CN: 普通值的 JSON; 日期成为 `{"$d": epochMillis}`. */
-    fun json(value: Any?, label: String): String {
+    /**
+     * JSON of a plain value (a style spec, a rule, column widths ...) of at most [limit] UTF-8 bytes; dates become
+     * `{"$d": epochMillis}`.
+     * zh-CN: 普通值的 JSON, UTF-8 形式不超过 [limit] 字节; 日期成为 `{"$d": epochMillis}`.
+     */
+    fun json(value: Any?, label: String, limit: Int = XlsxContract.MAX_DOCUMENT_BYTES): String {
         val text = try {
             gson.toJson(jsonable(value, label, 0))
         } catch (e: XlsxPluginException) {
@@ -187,8 +191,8 @@ internal object XlsxValues {
         } catch (e: RuntimeException) {
             throw invalid("'$label' must be JSON-compatible: ${e.message.orEmpty()}")
         }
-        if (text.toByteArray(Charsets.UTF_8).size > XlsxContract.MAX_DOCUMENT_BYTES) {
-            throw XlsxErrorMapper.failure(XlsxErrorCodes.LIMIT_EXCEEDED, "'$label' is larger than ${XlsxContract.MAX_DOCUMENT_BYTES} bytes as JSON")
+        if (text.toByteArray(Charsets.UTF_8).size > limit) {
+            throw XlsxErrorMapper.failure(XlsxErrorCodes.LIMIT_EXCEEDED, "'$label' is larger than $limit bytes as JSON")
         }
         return text
     }
@@ -295,7 +299,8 @@ internal object XlsxOutputPaths {
 
     const val DIRECTORY_NAME = "3-Tally Sheet"
 
-    private val FORMATS = listOf(XlsxContract.FORMAT_XLSX, XlsxContract.FORMAT_XLSM, XlsxContract.FORMAT_XLS, XlsxContract.FORMAT_CSV, XlsxContract.FORMAT_TSV)
+    /** The table formats by extension, ods included (roadmap P11.1, D234). zh-CN: 按扩展名识别的表格格式, 含 ods (路线图 P11.1, D234). */
+    private val FORMATS = listOf(XlsxContract.FORMAT_XLSX, XlsxContract.FORMAT_XLSM, XlsxContract.FORMAT_XLS, XlsxContract.FORMAT_CSV, XlsxContract.FORMAT_TSV, XlsxContract.FORMAT_ODS)
 
     /** The format of [path] by its extension, or null. zh-CN: 按扩展名得到 [path] 的格式, 无法识别时为 null. */
     fun formatOf(path: String): String? = File(path).extension.lowercase(Locale.ROOT).takeIf { it in FORMATS }

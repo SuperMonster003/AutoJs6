@@ -104,7 +104,7 @@ class ScriptModuleArityTest {
             assertTrue("Sampled argument checks differ from the declared arities:\n" + failures.joinToString("\n"), failures.isEmpty())
         }
         assertEquals("arities sampled on the JVM", 95, SAMPLES.size)
-        assertEquals("declared arities (overloads and install functions)", 431 + 77, declared.size)
+        assertEquals("declared arities (overloads and install functions)", 435 + 77, declared.size)
     }
 
     private fun sampled(rhino: DifferentialRhino, d: Declared, sample: Sample): List<String> {

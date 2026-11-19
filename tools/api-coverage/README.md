@@ -25,8 +25,8 @@ documentation pages, resolves their real TypeScript symbols, and queries the
 plugin's actual semantic and static completion providers.
 
 A module root listed in `policy.json` `deferredNameGate` (a decided deferral;
-at present `camera` until 3-Prism Camera P5.1; `alarms` left it again in 3-Chime Alarm P7.7, its Q35 (alarms.timers / alarms.stopwatch), `imgui` in P5.2f-2, roadmap Q115 (a)) keeps its documentation, d.ts and Ace
-gaps, and with `--docs-support` the missing runtime support block of its page, out of the failures. `summary.json` `deferredNameGate` counts them,
+at present `camera` until 3-Prism Camera P5.1; `alarms` left it again in 3-Chime Alarm P7.7, its Q35 (alarms.timers / alarms.stopwatch), `imgui` in P5.2f-2, roadmap Q115 (a); `xlsx` until 3-Tally Sheet P13.1 / P13.2) keeps its documentation, d.ts and Ace
+gaps, those of the returned objects whose `probe` starts at the root as well (`xlsx.open.().sheet.()`, 3-Tally Sheet P11.3, counted as `failingMembers`), and with `--docs-support` the missing runtime support block of its page, out of the failures. `summary.json` `deferredNameGate` counts them,
 `surfaces.json` lists the paths as `deferred` (with the module aliases, `$imgui`),
 `MATRIX.md` names the root, and the matrix columns still record the gaps. The
 entry fails as stale once its root has no gap left, or no exports.

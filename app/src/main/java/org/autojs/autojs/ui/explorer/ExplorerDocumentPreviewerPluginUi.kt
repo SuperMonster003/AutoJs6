@@ -13,6 +13,7 @@ import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.center.PluginEnableStore
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.core.plugin.center.PluginTrustManager
+import org.autojs.autojs.core.plugin.xlsx.XlsxOdsSupport
 import org.autojs.autojs.external.fileprovider.AppFileProvider
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
@@ -96,10 +97,11 @@ internal object ExplorerDocumentPreviewerPluginUi {
      * Starts the previewer of [item] that the host starts by itself ([launchesDirectly]) and answers whether it started;
      * false (missing, off, unauthorized, or a plugin without the viewer) leaves the guidance to [showUnavailableDialog].
      * The viewer gets the content URI with read access, plus write access unless [readOnly] (a copy taken out of an archive),
-     * so its editor can save the file in place (roadmap D39 of the plugin).
+     * so its editor can save the file in place (roadmap D39 of the plugin). An ods file goes to "open by other apps" instead
+     * while the plugin does not serve ods ([XlsxOdsSupport], plugin 1.0.0; roadmap P7.5 of the plugin) and the answer is true.
      * zh-CN: 启动 [item] 的由宿主直接启动的预览器 ([launchesDirectly]), 返回是否已启动; 返回 false (未安装, 已关闭, 未授权, 或插件没有该查看器)
      * 时由 [showUnavailableDialog] 引导. 查看器获得 content URI 的读权限, 不是 [readOnly] (从压缩包取出的副本) 时另有写权限, 以便编辑器原位保存
-     * (插件路线图 D39).
+     * (插件路线图 D39). 插件不支持 ods 时 ([XlsxOdsSupport], 插件 1.0.0; 插件路线图 P7.5), ods 文件改走 "用其他应用打开", 并返回 true.
      */
     fun launchDirectly(context: Context, item: ExplorerItem, readOnly: Boolean): Boolean {
         if (!launchesDirectly(item)) return false
@@ -107,6 +109,9 @@ internal object ExplorerDocumentPreviewerPluginUi {
         val applicationInfo = findApplicationInfo(context, spec.packageName) ?: return false
         if (availabilityOf(context, spec.packageName, applicationInfo) != ExplorerDocumentPreviewerAvailability.UNAVAILABLE) {
             return false
+        }
+        if (opensWithOtherApps(item.type, XlsxOdsSupport.declared(context, spec.packageName))) {
+            return openWithOtherApps(context, item, spec.mimeType)
         }
         return runCatching {
             val uri = IntentUtils.getUriOfFile(context, item.path, AppFileProvider.AUTHORITY)
@@ -123,6 +128,13 @@ internal object ExplorerDocumentPreviewerPluginUi {
             Log.w(LOG_TAG, "Failed to start the previewer of ${spec.packageName}", error)
         }.isSuccess
     }
+
+    /**
+     * Whether a file of [type] skips the viewer for "open by other apps": an ods file while the plugin does not serve ods.
+     * zh-CN: [type] 类型的文件是否跳过查看器改为 "用其他应用打开": 插件不支持 ods 时的 ods 文件.
+     */
+    internal fun opensWithOtherApps(type: FileUtils.TYPE, odsDeclared: Boolean): Boolean =
+        type == FileUtils.TYPE.ODS && !odsDeclared
 
     internal fun viewerGrantFlags(readOnly: Boolean): Int = when {
         readOnly -> Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -153,6 +165,7 @@ internal object ExplorerDocumentPreviewerPluginUi {
         FileUtils.TYPE.XLS -> MIME_XLS
         FileUtils.TYPE.XLSX -> MIME_XLSX
         FileUtils.TYPE.XLSM -> MIME_XLSM
+        FileUtils.TYPE.ODS -> XlsxOdsSupport.MIME_ODS
         else -> MIME_CSV
     }
 

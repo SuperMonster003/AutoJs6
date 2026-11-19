@@ -52,7 +52,7 @@ class RuntimeXlsxBridgeTest {
         assertEquals("xlsx", NodeBridgeModules.XLSX)
         // Every synchronous module method has its operation; the `Async` twins are the JS facade's. zh-CN: 每个同步模块方法都有对应操作; `Async` 形态属于 JS 门面.
         assertEquals(
-            XlsxScriptCapabilities.MODULE_METHODS.toSet(),
+            XlsxScriptCapabilities.MODULE_METHODS.toSet() - XlsxScriptCapabilities.VERSION_2_METHODS.toSet(),
             RuntimeXlsxBridge.MODULE_METHODS.keys.map(RuntimeXlsxBridge::scriptMethodOf).toSet(),
         )
         assertEquals(RuntimeXlsxBridge.OPERATIONS.size, RuntimeXlsxBridge.OPERATIONS.toSet().size)
