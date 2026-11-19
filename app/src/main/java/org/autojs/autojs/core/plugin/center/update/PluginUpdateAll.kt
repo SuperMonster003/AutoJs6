@@ -37,13 +37,19 @@ object PluginUpdateAll {
 
     /**
      * Opens the checklist for [entries] (see [PluginUpdatableSet]) on [activity] and returns it (the caller dismisses it with
-     * its page); the update starts from its positive button. Null while a run is going on or without entries.
+     * its page); the update starts from its positive button. Null while a run is going on or without entries. With
+     * [preselected] (the batch "Update" of a selection, plugin-center P25) only those plugins are ticked.
      * zh-CN: 在 [activity] 上为 [entries] (见 [PluginUpdatableSet]) 打开清单并返回它 (调用方随页面关闭它); 从其肯定按钮开始更新. 正在运行或没有条目时为 null.
+     * 给出 [preselected] 时 (多选的批量 "更新", plugin-center P25) 只勾选这些插件.
      */
-    internal fun showChecklist(activity: AppCompatActivity, entries: List<PluginUpdatableSet.Entry>): PluginUpdateAllDialog? = when {
+    internal fun showChecklist(
+        activity: AppCompatActivity,
+        entries: List<PluginUpdatableSet.Entry>,
+        preselected: Set<String>? = null,
+    ): PluginUpdateAllDialog? = when {
         running.get() -> null.also { ViewUtils.showToast(activity, R.string.text_plugin_update_all_updating_plugins) }
         entries.isEmpty() -> null
-        else -> PluginUpdateAllDialog.show(activity, entries) { chosen -> start(activity, chosen) }
+        else -> PluginUpdateAllDialog.show(activity, entries, preselected) { chosen -> start(activity, chosen) }
     }
 
     private fun start(activity: AppCompatActivity, chosen: List<PluginUpdatableSet.Entry>) {

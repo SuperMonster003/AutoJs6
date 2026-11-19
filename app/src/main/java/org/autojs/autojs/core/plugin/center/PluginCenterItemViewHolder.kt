@@ -3,6 +3,7 @@ package org.autojs.autojs.core.plugin.center
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
@@ -13,6 +14,7 @@ import android.graphics.drawable.TransitionDrawable
 import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewGroup
@@ -65,6 +67,8 @@ class PluginCenterItemViewHolder(
     private val downloads: PluginCenterRowDownloads = PluginCenterRowDownloads.NONE,
     // Set on a page whose rows cannot install (plugin-center P23.2). zh-CN: 行不能安装的页面设置此项 (plugin-center P23.2).
     private val lock: PluginCenterRowLock? = null,
+    // The selection of the list, none on a page without one (plugin-center P25). zh-CN: 列表的选择, 没有选择的页面不传入 (plugin-center P25).
+    private val selection: PluginCenterRowSelection? = null,
 ) : RecyclerView.ViewHolder(itemViewBinding.root) {
 
     private val context = itemViewBinding.root.context
@@ -200,6 +204,21 @@ class PluginCenterItemViewHolder(
     private val narrowRowEndPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_row_narrow_end_padding)
     private val titleRowEndPadding = titleRowView.paddingEnd
 
+    // The selection state the cell shows (plugin-center P25): while plugins are selected, the whole cell toggles its own
+    // selection, except a long press on the large icon, which keeps its shortcut.
+    // zh-CN: 单元格显示的选择状态 (plugin-center P25): 有插件被选中时, 整个单元格切换自身的选择, 只有长按大图标仍是原来的快捷操作.
+    private var selectionActive = false
+    private var selected = false
+    private var interceptingGesture = false
+    private val moreIconTint = ImageViewCompat.getImageTintList(moreButton)
+    private val selectedBackgroundColor = context.getColor(R.color.window_background_selected)
+    private val selectionCheckedTint = ColorStateList.valueOf(adjustedImageContrastColor)
+    private val selectionUncheckedTint = ColorStateList.valueOf(context.getColor(R.color.day_night_alpha_40))
+
+    /** Whether the cell shows the selection state and is selected; tests read them. zh-CN: 单元格是否显示选择状态及是否被选中; 供测试读取. */
+    internal val isSelectionShown: Boolean get() = selectionActive
+    internal val isShownSelected: Boolean get() = selected
+
     private var downloadRing: MaterialProgressBar? = null
     private var downloadStatusView: View? = null
     private var downloadStatusProgress: MaterialProgressBar? = null
@@ -215,9 +234,16 @@ class PluginCenterItemViewHolder(
         // (Q201, T102): the cell takes on the pressed state of the text column and its touch point.
         // zh-CN: 文字列是一个无障碍焦点, 点按打开详情 (D17); 其中的按钮仍各自响应点按. 整个单元格同样打开详情并显示按压效果, 包括网格行中
         // 内容下方的空白 (Q201, T102): 单元格取用文字列的按下状态与触点.
-        itemViewBinding.textArea.setOnClickListener { listener.onDetails(currentItem) }
-        itemViewBinding.root.setOnClickListener { listener.onDetails(currentItem) }
+        itemViewBinding.textArea.setOnClickListener { onCellClick() }
+        itemViewBinding.root.setOnClickListener { onCellClick() }
         itemViewBinding.root.pressSource = itemViewBinding.textArea
+        // A long press on the cell starts the selection (plugin-center P25); the large icon keeps its own long press.
+        // zh-CN: 长按单元格开始选择 (plugin-center P25); 大图标保留自己的长按.
+        if (selection != null) {
+            itemViewBinding.textArea.setOnLongClickListener { onCellLongClick() }
+            itemViewBinding.root.setOnLongClickListener { onCellLongClick() }
+            itemViewBinding.root.interceptTouch = ::interceptWhileSelecting
+        }
         @Suppress("ClickableViewAccessibility")
         itemViewBinding.textArea.setOnTouchListener { view, event ->
             itemViewBinding.root.drawableHotspotChanged(event.x + view.left, event.y + view.top)
@@ -308,7 +334,7 @@ class PluginCenterItemViewHolder(
         // zh-CN: 向起始方向移 2dp 的是标题行而不是图标: 位于文字列的内边距之内, 图标边缘因此不会被裁掉 (维护者 2026-11-19); 标题在图标之后的位置不变.
         titleRowView.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (width == Width.WIDE) 0 else -titleIconShift }
         if (width != Width.WIDE) showSmallIcon(iconView.drawable)
-        itemViewBinding.primaryAction.isVisible = !narrow
+        applySelectionLook()
         textAreaView.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (width == Width.WIDE) textAreaStartMargin else 0 }
         itemViewBinding.root.run { setPaddingRelative(paddingStart, paddingTop, if (narrow) narrowRowEndPadding else rowEndPadding, paddingBottom) }
         titleRowView.run { setPaddingRelative(paddingStart, paddingTop, if (narrow) 0 else titleRowEndPadding, paddingBottom) }
@@ -499,7 +525,9 @@ class PluginCenterItemViewHolder(
         }
 
         iconView.setOnClickListener {
-            if (currentItem.isInstalled) {
+            if (selectionActive) {
+                selection?.onToggle(currentItem)
+            } else if (currentItem.isInstalled) {
                 IntentUtils.launchAppDetailsSettings(context, currentItem.packageName)
             } else {
                 listener.onDetails(currentItem)
@@ -568,6 +596,71 @@ class PluginCenterItemViewHolder(
             }
         } else {
             switchView.setOnCheckedChangeListener(null)
+        }
+        bindSelection()
+    }
+
+    private fun onCellClick() {
+        val selection = selection
+        if (selection != null && selection.isActive) selection.onToggle(currentItem) else listener.onDetails(currentItem)
+    }
+
+    private fun onCellLongClick(): Boolean {
+        val selection = selection ?: return false
+        if (selection.isActive) selection.onToggle(currentItem) else selection.onLongPress(currentItem)
+        return true
+    }
+
+    /**
+     * While plugins are selected, the cell takes every gesture from its buttons, so a tap anywhere toggles it; a gesture
+     * that starts on the large icon stays with the icon (its tap toggles, its long press keeps the shortcut).
+     * zh-CN: 有插件被选中时, 单元格从其按钮手中接管所有手势, 点按任意位置都切换选择; 从大图标开始的手势仍交给图标 (点按切换, 长按保留快捷操作).
+     */
+    private fun interceptWhileSelecting(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            interceptingGesture = selectionActive && !(iconView.isVisible && event.x >= iconView.left && event.x < iconView.right &&
+                    event.y >= iconView.top && event.y < iconView.bottom)
+        }
+        return interceptingGesture
+    }
+
+    /**
+     * Shows whether plugins are selected and whether this one is (plugin-center P25); a change of the selection binds only
+     * this ([PluginCenterItemAdapter.PAYLOAD_SELECTION]).
+     * zh-CN: 显示是否有插件被选中以及本插件是否被选中 (plugin-center P25); 选择变化时只绑定这一部分 ([PluginCenterItemAdapter.PAYLOAD_SELECTION]).
+     */
+    internal fun bindSelection() {
+        val selection = selection
+        selectionActive = selection != null && selection.isActive
+        selected = selectionActive && selection!!.isSelected(currentItem.packageName)
+        if (selectionActive) shownMoreMenu?.dismiss()
+        itemViewBinding.root.setBackgroundColor(if (selected) selectedBackgroundColor else Color.TRANSPARENT)
+        applySelectionLook()
+    }
+
+    /**
+     * While plugins are selected, a check circle takes the place of "More" (empty while not selected) and the main action
+     * hides (Q220 A); [bindSelection] highlights a selected cell.
+     * zh-CN: 有插件被选中时, "更多" 的位置显示勾选圆 (未选中为空心), 主操作隐藏 (Q220 A); [bindSelection] 高亮选中的单元格.
+     */
+    private fun applySelectionLook() {
+        updateLineView.buttonHidden = selectionActive
+        itemViewBinding.primaryAction.visibility = when {
+            isNarrow -> View.GONE
+            selectionActive -> View.INVISIBLE
+            else -> View.VISIBLE
+        }
+        when {
+            !selectionActive -> {
+                moreButton.visibility = View.VISIBLE
+                moreButton.setImageResource(R.drawable.ic_more_vert_24dp)
+                ImageViewCompat.setImageTintList(moreButton, moreIconTint)
+            }
+            else -> {
+                moreButton.visibility = View.VISIBLE
+                moreButton.setImageResource(if (selected) R.drawable.ic_plugin_selection_checked else R.drawable.ic_plugin_selection_unchecked)
+                ImageViewCompat.setImageTintList(moreButton, if (selected) selectionCheckedTint else selectionUncheckedTint)
+            }
         }
     }
 

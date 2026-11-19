@@ -79,5 +79,10 @@
             android:visibility="gone"
             tools:visibility="visible"
             tools:text="@string/text_retrieving_plugin_list_data" />
+
+        <!-- The selection toolbar (plugin-center P25), shown while plugins are selected. zh-CN: 选择工具栏 (plugin-center P25), 有插件被选中时显示. -->
+        <include
+            android:id="@+id/plugin_center_selection"
+            layout="@layout/plugin_center_selection_toolbar" />
     </FrameLayout>
 </LinearLayout>

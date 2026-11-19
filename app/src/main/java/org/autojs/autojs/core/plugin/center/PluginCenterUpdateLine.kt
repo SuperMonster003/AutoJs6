@@ -46,6 +46,18 @@ class PluginCenterUpdateLine @JvmOverloads constructor(
             requestLayout()
         }
 
+    /**
+     * Whether a button that fits keeps its place without showing: while plugins are selected a tap on the cell toggles it,
+     * so the cell shows no buttons (plugin-center P25).
+     * zh-CN: 放得下的按钮是否只保留位置而不显示: 选择插件期间点按单元格切换其选择, 因此单元格不显示按钮 (plugin-center P25).
+     */
+    var buttonHidden: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val text = getChildAt(0) as? TextView
         val button = getChildAt(1)
@@ -60,7 +72,11 @@ class PluginCenterUpdateLine @JvmOverloads constructor(
                     button = button.measuredWidth,
                 )
             }
-            val visibility = if (buttonFits) View.VISIBLE else View.GONE
+            val visibility = when {
+                !buttonFits -> View.GONE
+                buttonHidden -> View.INVISIBLE
+                else -> View.VISIBLE
+            }
             if (button.visibility != visibility) button.visibility = visibility
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

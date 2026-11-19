@@ -33,8 +33,12 @@ object PluginLocalNetworkPermission {
     fun isGranted(context: Context, packageName: String): Boolean = !isRequired(packageName) ||
         context.packageManager.checkPermission(PERMISSION, packageName) == PackageManager.PERMISSION_GRANTED
 
-    /** Called only for a manual enable attempt. Automatic consumers use isGranted. */
-    fun runBeforeEnable(context: Context, packageName: String, title: String, onAllowed: () -> Unit) {
+    /**
+     * Called only for a manual enable attempt. Automatic consumers use isGranted. [onDenied] runs when the user cancels
+     * or the permission stays denied, so a batch can go on with the next plugin (plugin-center P25).
+     * zh-CN: 只用于手动启用. 自动使用方用 isGranted. 用户取消或权限仍被拒绝时执行 [onDenied], 以便批量操作继续处理下一个插件 (plugin-center P25).
+     */
+    fun runBeforeEnable(context: Context, packageName: String, title: String, onDenied: () -> Unit = {}, onAllowed: () -> Unit) {
         if (isGranted(context, packageName)) {
             onAllowed()
             return
@@ -45,7 +49,9 @@ object PluginLocalNetworkPermission {
             .content(context.getString(R.string.plugin_local_network_enable_explanation, title))
             .negativeText(R.string.dialog_button_cancel)
             .positiveText(R.string.dialog_button_authorize)
-            .onPositive { _, _ -> request(context, packageName) { if (it) onAllowed() } }
+            .onPositive { _, _ -> request(context, packageName) { if (it) onAllowed() else onDenied() } }
+            .onNegative { _, _ -> onDenied() }
+            .cancelListener { onDenied() }
             .showAdaptive()
     }
 

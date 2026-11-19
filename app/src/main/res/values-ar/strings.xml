@@ -786,6 +786,8 @@
     <string name="prompt_mcp_server_trust">لقد فوضت هذه الإضافة يدويا, لكن توقيعها ليس رسميا أو موثوقا. هل تسمح لها بإتاحة قدرات AutoJs6 للعملاء المقترنين?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">لا يوجد تقاطع بين قائمة ABI الخاصة بالمكون الإضافي وقائمة ABI الخاصة بالجهاز الحالي.\n\nABI للمكون الإضافي: %1$s\nABI للجهاز: %2$s\n\nهل تريد متابعة التنزيل رغم ذلك؟</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">لا يوجد تقاطع بين قائمة ABI الخاصة بالمكون الإضافي وقائمة ABI الخاصة بالجهاز الحالي.\n\nABI للمكون الإضافي: %1$s\nABI للجهاز: %2$s\n\nهل تريد متابعة التمكين رغم ذلك؟</string>
+    <string name="prompt_plugin_batch_hide">إخفاء المكونات الإضافية المحددة (%1$d)? لن تظهر بعد الآن في قائمة مركز الإضافات. يمكنك إدارة جميع المكونات الإضافية المخفية من \"الإعدادات العامة\" في مركز الإضافات.</string>
+    <string name="prompt_plugin_batch_uninstall">إلغاء تثبيت المكونات الإضافية المحددة (%1$d)? سيطلب منك النظام بعد ذلك تأكيد كل منها.</string>
     <string name="prompt_plugin_hide_from_center">بعد الإخفاء, لن يظهر هذا المكون الإضافي بعد الآن في قائمة مركز الإضافات. يمكنك إدارة جميع المكونات الإضافية المخفية من \"الإعدادات العامة\" في مركز الإضافات.</string>
     <string name="prompt_plugin_matched_version_requires_reinstall">إصدار المكون الإضافي المتوافق مع إصدار AutoJs6 هذا أقل من الإصدار المثبت. لا يسمح Android بتثبيت إصدار أقدم فوق تطبيق موجود.\n\nالمثبت: %1$s\nالمتوافق: %2$s\n\nسيتم أولا تنزيل الإصدار المتوافق والتحقق منه, ثم إلغاء تثبيت المكون الإضافي. بعد اكتمال إلغاء التثبيت, يثبت مركز المكونات الإضافية الإصدار المتوافق إذا كان معروضا. ويبقى ذلك ساريا بعد إعادة تشغيل AutoJs6, وإذا تراجعت عن إلغاء التثبيت تنتهي إعادة التثبيت. ستتم إزالة بيانات تطبيق المكون الإضافي.</string>
     <string name="prompt_plugin_mount_conflict_override">الهدف \"%1$s\" موجود بالفعل (النوع: %2$s). المتابعة ستؤدي إلى استبدال هذا الكائن، هل تريد المتابعة?</string>
@@ -2921,6 +2923,15 @@
     <string name="text_plugin_auto_check_updates">التحقق تلقائيا من تحديثات الإضافات</string>
     <string name="text_plugin_auto_mount">ربط تلقائي</string>
     <string name="text_plugin_auto_mount_manage">إدارة الربط التلقائي</string>
+    <string name="text_plugin_batch_auto_check_off">إيقاف التحقق التلقائي من التحديثات</string>
+    <string name="text_plugin_batch_auto_check_on">تشغيل التحقق التلقائي من التحديثات</string>
+    <string name="text_plugin_batch_disable">تعطيل</string>
+    <string name="text_plugin_batch_enable">تفعيل</string>
+    <string name="text_plugin_batch_hide">إخفاء المكون الإضافي</string>
+    <string name="text_plugin_batch_hide_launcher_icon">إخفاء أيقونة المشغل</string>
+    <string name="text_plugin_batch_result">%1$s: تمت معالجة %2$d, وتم تخطي %3$d</string>
+    <string name="text_plugin_batch_show_launcher_icon">إظهار أيقونة المشغل</string>
+    <string name="text_plugin_batch_summary_title">اكتملت العملية الجماعية</string>
     <string name="text_plugin_center">مركز الإضافات</string>
     <string name="text_plugin_center_cache_cleared">تم مسح ذاكرة التخزين المؤقت لمركز الإضافات, تم تحرير %1$s</string>
     <string name="text_plugin_center_cache_downloads">الحزم التي تم تنزيلها</string>

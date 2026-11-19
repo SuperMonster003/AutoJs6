@@ -28,6 +28,8 @@ import org.autojs.autojs.core.plugin.center.PluginCenterRowSheets.FakeDownloads
 import org.autojs.autojs.core.plugin.center.PluginCenterRowSheets.Look
 import org.autojs.autojs.core.plugin.center.PluginCenterRowSheets.RecordingListener
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterSelectionToolbar
+import org.autojs.autojs.core.pref.keys.MiscStateKeys
 import org.autojs.autojs.core.pref.keys.PluginCenterKeys
 import org.autojs.autojs.ui.widget.ColumnGridDividers
 import org.autojs.autojs6.R
@@ -436,16 +438,30 @@ class PluginCenterRowPolishDeviceTest {
     }
 
     /**
+     * A screenshot of the screen; a busy emulator sometimes gives none, so it tries again a few times.
+     * zh-CN: 屏幕截图; 繁忙的模拟器有时拿不到截图, 因此重试几次.
+     */
+    private fun screenshot(): Bitmap {
+        repeat(5) {
+            instrumentation.uiAutomation.takeScreenshot()?.let { return it }
+            SystemClock.sleep(1000L)
+        }
+        return checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "No screenshot after 6 tries" }
+    }
+
+    /**
      * Screenshots of the real pages: run with `-e rpShots <dir>` (under the external files directory) and `-e rpTag <prefix>`;
      * `-e rpPages center,official,deferred,tab` (default: all four), `-e rpColumns auto|1-4` (both orientations, default auto),
      * `-e rpMenu 1` (also a shot with "More" open on the second cell), `-e rpKinds` (the installed kinds of the first rows,
-     * see [showcase]), `-e rpInstalled 0` (none installed), `-e rpFrames N` (N shots 150 ms apart). The rows of Plugin
-     * Center, the official library and the "Plugins" tab are the index with some plugins shown as installed, with updates
+     * see [showcase]), `-e rpInstalled 0` (none installed), `-e rpFrames N` (N shots 150 ms apart), `-e rpSelect 1,3,4` (also
+     * a shot of a selection: a long press on the cell of the first index, taps on the others; plugin-center P25) with
+     * `-e rpSelMore 1` ("More" of the selection toolbar open). The rows of Plugin Center, the official library and the "Plugins" tab are the index with some plugins shown as installed, with updates
      * and in download states; the "Deferred plugins" page lists the index as it is. The driver
      * (tools/plugin-center/p24_row_polish_check.py) sets the language, the theme, the size and the rotation before each run.
      * zh-CN: 真实页面的截图: 以 `-e rpShots <目录>` (位于外部文件目录下) 与 `-e rpTag <前缀>` 运行; `-e rpPages center,official,deferred,tab`
      * (默认四个都拍), `-e rpColumns auto|1-4` (两个方向, 默认自动), `-e rpMenu 1` (另拍一张第二个单元格 "更多" 打开时的图), `-e rpKinds` (前几行的
-     * 已安装类型, 见 [showcase]), `-e rpInstalled 0` (都不显示为已安装), `-e rpFrames N` (间隔 150 ms 拍 N 张). 插件中心, 官方插件库与 "插件" 标签页的行
+     * 已安装类型, 见 [showcase]), `-e rpInstalled 0` (都不显示为已安装), `-e rpFrames N` (间隔 150 ms 拍 N 张), `-e rpSelect 1,3,4` (另拍选择状态:
+     * 长按第一个序号的单元格, 点按其余的; plugin-center P25), 配合 `-e rpSelMore 1` (另拍一张打开选择工具栏 "更多" 的图). 插件中心, 官方插件库与 "插件" 标签页的行
      * 取自索引, 部分显示为已安装, 有更新与各下载状态; "暂缓的插件" 页面按索引原样列出. 驱动脚本 (tools/plugin-center/p24_row_polish_check.py) 在每次
      * 运行前设置语言, 主题, 尺寸与旋转方向.
      */
@@ -460,10 +476,14 @@ class PluginCenterRowPolishDeviceTest {
         val menu = arguments.getString("rpMenu") == "1"
         val kinds = if (arguments.getString("rpInstalled") == "0") "" else arguments.getString("rpKinds") ?: KINDS
         val frames = arguments.getString("rpFrames")?.toIntOrNull()?.coerceIn(1, 6) ?: 1
+        val selectionShots = SelectionShots(
+            cells = arguments.getString("rpSelect")?.split(',')?.mapNotNull { it.trim().toIntOrNull() }.orEmpty(),
+            more = arguments.getString("rpSelMore") == "1",
+        )
         val output = File(context.getExternalFilesDir(null), dir!!).apply { mkdirs() }
         fun shot(name: String) {
             SystemClock.sleep(1500L)
-            val bitmap = instrumentation.uiAutomation.takeScreenshot()
+            val bitmap = screenshot()
             File(output, "$tag-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         }
@@ -472,15 +492,26 @@ class PluginCenterRowPolishDeviceTest {
         try {
             pages.forEach { page ->
                 when (page) {
-                    "tab" -> ActivityScenario.launch(org.autojs.autojs.ui.main.MainActivity::class.java).use { scenario ->
-                        scenario.onActivity { activity ->
-                            activity.findViewById<org.autojs.autojs.ui.pager.ScrollControllableViewPager>(R.id.viewpager).setCurrentItem(2, false)
+                    "tab" -> {
+                        // The first-launch welcome would cover the selection toolbar (plugin-center P25): it is taken as done
+                        // while the tab shows, and the short permission reminder that may show instead has gone before the shots.
+                        // zh-CN: 首次启动的欢迎提示会盖住选择工具栏 (plugin-center P25): 标签页显示期间视为已完成, 可能改为出现的短暂权限提醒在截图前已消失.
+                        val welcomeDone = MiscStateKeys.SETUP_WIZARD_WELCOME_DONE.storedOrNull()
+                        MiscStateKeys.SETUP_WIZARD_WELCOME_DONE.set(true, commit = true)
+                        try {
+                            ActivityScenario.launch(org.autojs.autojs.ui.main.MainActivity::class.java).use { scenario ->
+                                scenario.onActivity { activity ->
+                                    activity.findViewById<org.autojs.autojs.ui.pager.ScrollControllableViewPager>(R.id.viewpager).setCurrentItem(2, false)
+                                }
+                                SystemClock.sleep(4500L)
+                                showList(scenario, page, menu, kinds, frames, output, tag, ::shot, selectionShots)
+                            }
+                        } finally {
+                            MiscStateKeys.SETUP_WIZARD_WELCOME_DONE.set(welcomeDone, commit = true)
                         }
-                        SystemClock.sleep(1500L)
-                        showList(scenario, page, menu, kinds, frames, output, tag, ::shot)
                     }
                     else -> ActivityScenario.launch<PluginCenterActivity>(intentOf(page)).use { scenario ->
-                        showList(scenario, page, menu, kinds, frames, output, tag, ::shot)
+                        showList(scenario, page, menu, kinds, frames, output, tag, ::shot, selectionShots)
                     }
                 }
             }
@@ -497,7 +528,13 @@ class PluginCenterRowPolishDeviceTest {
         else -> Intent(context, PluginCenterActivity::class.java)
     }
 
-    private fun <A : FragmentActivity> showList(scenario: ActivityScenario<A>, page: String, menu: Boolean, kinds: String, frames: Int, output: File, tag: String, shot: (String) -> Unit) {
+    /** The selection shots of [captureScreens] (plugin-center P25). zh-CN: [captureScreens] 的选择状态截图 (plugin-center P25). */
+    private data class SelectionShots(val cells: List<Int>, val more: Boolean)
+
+    private fun <A : FragmentActivity> showList(
+        scenario: ActivityScenario<A>, page: String, menu: Boolean, kinds: String, frames: Int, output: File, tag: String, shot: (String) -> Unit,
+        selectionShots: SelectionShots,
+    ) {
         // Rings and progress keep the main thread busy, and ActivityScenario.onActivity waits for it to be idle first: take
         // the activity once and run on the main thread without waiting.
         // zh-CN: 圆环与进度会让主线程一直忙碌, 而 ActivityScenario.onActivity 会先等它空闲: 只取一次 Activity, 之后在主线程上执行而不等待空闲.
@@ -563,7 +600,7 @@ class PluginCenterRowPolishDeviceTest {
         // More frames of the indeterminate rings, whose arcs grow and shrink. zh-CN: 无限循环圆环的弧长时长时短, 多拍几帧.
         repeat(frames - 1) { frame ->
             SystemClock.sleep(150L)
-            val bitmap = instrumentation.uiAutomation.takeScreenshot()
+            val bitmap = screenshot()
             File(output, "$tag-$page-frame${frame + 2}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         }
@@ -575,6 +612,48 @@ class PluginCenterRowPolishDeviceTest {
             }
             shot("$page-menu")
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+            SystemClock.sleep(500L)
+        }
+        if (selectionShots.cells.isNotEmpty() && page != "deferred") {
+            fun toolbar() = field(fragment, "selectionToolbar") as PluginCenterSelectionToolbar
+            fun select() = onMain {
+                val list = list()
+                val cells = (0 until list.childCount).map(list::getChildAt).sortedBy { list.getChildAdapterPosition(it) }
+                selectionShots.cells.forEachIndexed { i, index ->
+                    val cell = cells.getOrNull(index) ?: return@forEachIndexed
+                    if (i == 0) cell.performLongClick() else cell.performClick()
+                }
+            }
+
+            // A loaded emulator may miss the long press while the list still settles: wait for the toolbar, else select again.
+            // zh-CN: 负载高的模拟器可能在列表尚未稳定时漏掉长按: 等待工具栏出现, 否则重新选择.
+            fun awaitSelection(): Boolean {
+                val deadline = SystemClock.uptimeMillis() + 8000L
+                var shown = false
+                while (!shown && SystemClock.uptimeMillis() < deadline) {
+                    onMain { shown = fragment.isSelecting && toolbar().isShown }
+                    if (!shown) SystemClock.sleep(200L)
+                }
+                return shown
+            }
+            select()
+            if (!awaitSelection()) {
+                onMain { fragment.exitSelection() }
+                SystemClock.sleep(1000L)
+                select()
+                check(awaitSelection()) { "No selection for the shot of $page" }
+            }
+            // The toolbar slides in and every cell binds again: a slow emulator needs longer than the other shots.
+            // zh-CN: 工具栏滑入且每个单元格重新绑定: 较慢的模拟器需要比其他截图更长的时间.
+            SystemClock.sleep(1500L)
+            shot("$page-sel")
+            if (selectionShots.more) {
+                onMain { toolbar().showMoreForTest() }
+                SystemClock.sleep(1500L)
+                shot("$page-sel-more")
+                onMain { toolbar().shownMoreMenu?.dismiss() }
+            }
+            onMain { fragment.exitSelection() }
             SystemClock.sleep(500L)
         }
         // Stop the rings before the scenario closes (it waits for an idle main thread).

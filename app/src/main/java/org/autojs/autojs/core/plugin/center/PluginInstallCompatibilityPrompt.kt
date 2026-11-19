@@ -23,14 +23,18 @@ object PluginInstallCompatibilityPrompt {
      * [onReinstall] takes over a matched-version downgrade once the user confirms it (plugin-center P3.5: download, then
      * uninstall, then install); without it the confirmation only starts the uninstallation as before.
      * zh-CN: 用户确认配套版本降级后由 [onReinstall] 接手 (plugin-center P3.5: 先下载, 再卸载, 再安装); 未提供时确认只像以前一样开始卸载.
+     *
+     * [onCancel] runs when the user cancels a prompt, so a batch can go on with the next plugin (plugin-center P25).
+     * zh-CN: 用户取消提示时执行 [onCancel], 以便批量操作继续处理下一个插件 (plugin-center P25).
      */
     fun runBeforeDownload(
         context: Context,
         item: PluginCenterItem,
         onReinstall: (() -> Unit)? = null,
+        onCancel: () -> Unit = {},
         onContinue: () -> Unit,
     ) {
-        showHostVersionPrompt(context, item) { runDeviceChecks(context, item, onReinstall, onContinue) }
+        showHostVersionPrompt(context, item, onCancel) { runDeviceChecks(context, item, onReinstall, onCancel, onContinue) }
     }
 
     /**
@@ -41,7 +45,7 @@ object PluginInstallCompatibilityPrompt {
      * zh-CN: 未安装且需要更高 AutoJs6 版本的插件, 安装后无法启用 ([PluginHostRequirementPolicy.asksBeforeInstall]): 下载之前先说明, 用户坚持时才继续.
      * 需要更高 AutoJs6 版本的更新不提供, 因此不会走到这里. 返回已显示的对话框; 无需询问时立即执行 [onContinue] 并返回 null.
      */
-    internal fun showHostVersionPrompt(context: Context, item: PluginCenterItem, onContinue: () -> Unit): MaterialDialog? {
+    internal fun showHostVersionPrompt(context: Context, item: PluginCenterItem, onCancel: () -> Unit = {}, onContinue: () -> Unit): MaterialDialog? {
         val hostVersionCode = item.hostVersionCode ?: BuildConfig.VERSION_CODE.toLong()
         val requiresHostVersion = item.requiresHostVersion
         if (requiresHostVersion == null || !PluginHostRequirementPolicy.asksBeforeInstall(item.isInstalled, hostVersionCode, requiresHostVersion)) {
@@ -63,6 +67,8 @@ object PluginInstallCompatibilityPrompt {
             .positiveText(R.string.dialog_button_continue)
             .positiveColorRes(R.color.dialog_button_not_recommended)
             .onPositive { _, _ -> onContinue() }
+            .onNegative { _, _ -> onCancel() }
+            .cancelListener { onCancel() }
             .showAdaptive()
     }
 
@@ -70,17 +76,18 @@ object PluginInstallCompatibilityPrompt {
         context: Context,
         item: PluginCenterItem,
         onReinstall: (() -> Unit)?,
+        onCancel: () -> Unit,
         onContinue: () -> Unit,
     ) {
         if (!item.requiresDowngradeReinstall) {
-            PluginNativeAlignmentPrompt.runBeforeAction(context, item, download = true) {
-                PluginAbiCompatibilityPrompt.runBeforeDownload(context, item, onContinue)
+            PluginNativeAlignmentPrompt.runBeforeAction(context, item, download = true, onCancel = onCancel) {
+                PluginAbiCompatibilityPrompt.runBeforeDownload(context, item, onCancel, onContinue)
             }
             return
         }
 
         val installedVersion = item.versionSummary
-        val matchedVersion = item.updatableVersionSummary ?: return
+        val matchedVersion = item.updatableVersionSummary ?: return onCancel()
         MaterialDialog.Builder(context)
             .title(R.string.text_reinstall_required)
             .content(
@@ -98,6 +105,8 @@ object PluginInstallCompatibilityPrompt {
                 dialog.dismiss()
                 onReinstall?.invoke() ?: item.uninstall(context)
             }
+            .onNegative { _, _ -> onCancel() }
+            .cancelListener { onCancel() }
             .showAdaptive()
     }
 }

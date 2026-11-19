@@ -781,6 +781,8 @@
     <string name="prompt_mcp_server_trust">You authorized this plugin manually, but its signer is not in the official or trusted list. Allow it to expose AutoJs6 device capabilities to paired MCP clients?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue downloading anyway?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">The plugin ABI list has no intersection with the current device ABI list.\n\nPlugin ABIs: %1$s\nDevice ABIs: %2$s\n\nContinue enabling anyway?</string>
+    <string name="prompt_plugin_batch_hide">Hide the selected plugins (%1$d)? They will no longer appear in Plugin Center list. You can manage hidden plugins in Plugin Center global settings.</string>
+    <string name="prompt_plugin_batch_uninstall">Uninstall the selected plugins (%1$d)? The system then asks you to confirm each of them.</string>
     <string name="prompt_plugin_hide_from_center">After hiding, this plugin will no longer appear in Plugin Center list. You can manage hidden plugins in Plugin Center global settings.</string>
     <string name="prompt_plugin_matched_version_requires_reinstall">The plugin version matched to this AutoJs6 build is lower than the installed version. Android cannot install a lower version over an existing app.\n\nInstalled: %1$s\nMatched: %2$s\n\nThe matched version is downloaded and checked first, then the plugin is uninstalled. Once the uninstallation is done, Plugin Center installs the matched version while it is shown. This also holds after AutoJs6 restarts; cancelling the uninstallation ends the reinstall. Plugin app data will be removed.</string>
     <string name="prompt_plugin_mount_conflict_override">Target \"%1$s\" already exists (type: %2$s). Continue to override it?</string>
@@ -2916,6 +2918,15 @@
     <string name="text_plugin_auto_check_updates">Auto check plugin updates</string>
     <string name="text_plugin_auto_mount">Auto mount</string>
     <string name="text_plugin_auto_mount_manage">Manage auto mount</string>
+    <string name="text_plugin_batch_auto_check_off">Turn off auto update check</string>
+    <string name="text_plugin_batch_auto_check_on">Turn on auto update check</string>
+    <string name="text_plugin_batch_disable">Disable</string>
+    <string name="text_plugin_batch_enable">Enable</string>
+    <string name="text_plugin_batch_hide">Hide plugin</string>
+    <string name="text_plugin_batch_hide_launcher_icon">Hide launcher icon</string>
+    <string name="text_plugin_batch_result">%1$s: %2$d processed, %3$d skipped</string>
+    <string name="text_plugin_batch_show_launcher_icon">Show launcher icon</string>
+    <string name="text_plugin_batch_summary_title">Batch operation finished</string>
     <string name="text_plugin_center">Plugin center</string>
     <string name="text_plugin_center_cache_cleared">Plugin center cache cleared, %1$s freed</string>
     <string name="text_plugin_center_cache_downloads">Downloaded packages</string>

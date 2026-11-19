@@ -10,9 +10,17 @@ package org.autojs.autojs.core.plugin.center.update
  *
  * Created by Claude (Opus 5.5) on Nov 16, 2026.
  */
-class PluginUpdateAllSelection(val entries: List<PluginUpdatableSet.Entry>) {
+class PluginUpdateAllSelection(
+    val entries: List<PluginUpdatableSet.Entry>,
+    // The plugins selected on the list (the batch "Update", plugin-center P25): only they are ticked, still as far as
+    // [PluginUpdatableSet.Entry.isSelectedByDefault] allows. zh-CN: 列表上选中的插件 (批量 "更新", plugin-center P25): 只勾选它们,
+    // 仍以 [PluginUpdatableSet.Entry.isSelectedByDefault] 为限.
+    preselected: Set<String>? = null,
+) {
 
-    private val selected = entries.filter { it.isSelectedByDefault }.mapTo(LinkedHashSet()) { it.packageName }
+    private val selected = entries
+        .filter { it.isSelectedByDefault && (preselected == null || it.packageName in preselected) }
+        .mapTo(LinkedHashSet()) { it.packageName }
 
     /** Updates that fit the device, in the order of [entries]. zh-CN: 适用本机的更新, 顺序同 [entries]. */
     val fitting: List<PluginUpdatableSet.Entry> = entries.filterNot { it.isIncompatible }

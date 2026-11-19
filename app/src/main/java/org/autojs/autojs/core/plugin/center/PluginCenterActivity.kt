@@ -7,9 +7,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.autojs.autojs.ui.BaseActivity
@@ -42,6 +46,16 @@ class PluginCenterActivity : BaseActivity() {
     // zh-CN: 溢出菜单的 "暂缓的插件 (N)" (plugin-center P23.2), 由列表 Fragment 保持同步.
     private var deferredMenuItem: MenuItem? = null
 
+    // Back ends a selection of the list first (plugin-center P25, T124); the callback is enabled only meanwhile.
+    // zh-CN: 返回键先结束列表的选择 (plugin-center P25, T124); 回调只在选择期间启用.
+    private val selectionBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (centerFragment()?.exitSelection() == true) return
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
     private val pickApkLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
         lifecycleScope.launch {
@@ -68,6 +82,13 @@ class PluginCenterActivity : BaseActivity() {
         binding = ActivityPluginCenterBinding.inflate(layoutInflater).also {
             setContentView(it.root)
         }
+
+        onBackPressedDispatcher.addCallback(this, selectionBackCallback)
+        supportFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
+                (f as? PluginCenterFragment)?.onSelectionActiveChanged = { active -> selectionBackCallback.isEnabled = active }
+            }
+        }, false)
 
         // A recreated page (rotation, a restored process) keeps the list Fragment its FragmentManager restored; replacing it
         // would build that one's view, load once more and end its pin session when removed, which consumed the pins (Q32).

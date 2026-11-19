@@ -234,7 +234,12 @@ internal class PluginUpdateAllDialog private constructor(
 
     companion object {
 
-        fun show(context: Context, entries: List<PluginUpdatableSet.Entry>, onUpdate: (List<PluginUpdatableSet.Entry>) -> Unit): PluginUpdateAllDialog =
-            PluginUpdateAllDialog(context, PluginUpdateAllSelection(entries), onUpdate).also { it.show() }
+        fun show(
+            context: Context,
+            entries: List<PluginUpdatableSet.Entry>,
+            preselected: Set<String>? = null,
+            onUpdate: (List<PluginUpdatableSet.Entry>) -> Unit,
+        ): PluginUpdateAllDialog =
+            PluginUpdateAllDialog(context, PluginUpdateAllSelection(entries, preselected), onUpdate).also { it.show() }
     }
 }

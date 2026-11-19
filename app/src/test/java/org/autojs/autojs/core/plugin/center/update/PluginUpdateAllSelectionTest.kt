@@ -53,4 +53,16 @@ class PluginUpdateAllSelectionTest {
         listOf("alpha", "charlie", "delta").forEach { selection.toggle("org.example.$it") }
         assertTrue(selection.summary.isEmpty)
     }
+
+    @Test
+    fun theBatchUpdateOfASelectionTicksOnlyTheSelectedFittingUpdates() {
+        // plugin-center P25 (T129): the same checklist, with only the selected plugins ticked; an incompatible one stays unticked.
+        // zh-CN: plugin-center P25 (T129): 同一份清单, 只勾选所选插件; 可能不适用的仍不勾选.
+        val selection = PluginUpdateAllSelection(entries, preselected = setOf("org.example.bravo", "org.example.charlie"))
+        assertEquals(listOf("alpha", "bravo", "delta"), selection.fitting.map { it.title })
+        assertEquals(listOf("bravo"), selection.selectedEntries.map { it.title })
+        assertEquals(PluginUpdatableSet.Summary(1, 2_000L, 0), selection.summary)
+        assertTrue(selection.toggle("org.example.alpha"))
+        assertEquals(listOf("alpha", "bravo"), selection.selectedEntries.map { it.title })
+    }
 }

@@ -781,6 +781,8 @@
     <string name="prompt_mcp_server_trust">你已手動授權此外掛程式, 但其簽章不在官方或信任清單中. 允許它向已配對 MCP 用戶端提供 AutoJs6 裝置能力?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">插件 ABI 列表與當前設備 ABI 列表沒有交集.\n\n插件 ABI: %1$s\n設備 ABI: %2$s\n\n是否仍繼續下載?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">插件 ABI 列表與當前設備 ABI 列表沒有交集.\n\n插件 ABI: %1$s\n設備 ABI: %2$s\n\n是否仍繼續開啓?</string>
+    <string name="prompt_plugin_batch_hide">隱藏所選的 %1$d 個插件? 隱藏後它們將不再出現在插件中心列表中. 可在插件中心 \"全局設置\" 中管理所有隱藏插件.</string>
+    <string name="prompt_plugin_batch_uninstall">卸載所選的 %1$d 個插件? 之後系統會逐個請你確認.</string>
     <string name="prompt_plugin_hide_from_center">插件隱藏後將不再出現在插件中心列表中. 可在插件中心 \"全局設置\" 中管理所有隱藏插件.</string>
     <string name="prompt_plugin_matched_version_requires_reinstall">與當前 AutoJs6 版本配套的插件版本低於已安裝版本. Android 不允許用較低版本覆蓋已安裝應用.\n\n已安裝: %1$s\n配套版本: %2$s\n\n將先下載並驗證配套版本, 再卸載插件. 卸載完成後, 插件中心在顯示時自動安裝配套版本. AutoJs6 重新啟動後同樣有效; 取消卸載即結束本次重新安裝. 插件應用數據將被刪除.</string>
     <string name="prompt_plugin_mount_conflict_override">目標 \"%1$s\" 已存在 (類型: %2$s). 繼續將覆蓋該對象, 是否繼續.</string>
@@ -2916,6 +2918,15 @@
     <string name="text_plugin_auto_check_updates">自動檢查插件更新</string>
     <string name="text_plugin_auto_mount">自動掛載</string>
     <string name="text_plugin_auto_mount_manage">管理自動掛載</string>
+    <string name="text_plugin_batch_auto_check_off">關閉自動檢查更新</string>
+    <string name="text_plugin_batch_auto_check_on">開啟自動檢查更新</string>
+    <string name="text_plugin_batch_disable">禁用</string>
+    <string name="text_plugin_batch_enable">啟用</string>
+    <string name="text_plugin_batch_hide">隱藏插件</string>
+    <string name="text_plugin_batch_hide_launcher_icon">隱藏啟動器圖示</string>
+    <string name="text_plugin_batch_result">%1$s: 已處理 %2$d 個, 跳過 %3$d 個</string>
+    <string name="text_plugin_batch_show_launcher_icon">顯示啟動器圖示</string>
+    <string name="text_plugin_batch_summary_title">批量操作完成</string>
     <string name="text_plugin_center">插件中心</string>
     <string name="text_plugin_center_cache_cleared">已清理插件中心緩存, 釋放 %1$s</string>
     <string name="text_plugin_center_cache_downloads">下載的安裝包</string>

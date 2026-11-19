@@ -13,9 +13,14 @@ import org.autojs.autojs6.R
  */
 object PluginAbiCompatibilityPrompt {
 
+    /**
+     * [onCancel] runs when the user cancels a prompt, so a batch can go on with the next plugin (plugin-center P25).
+     * zh-CN: 用户取消提示时执行 [onCancel], 以便批量操作继续处理下一个插件 (plugin-center P25).
+     */
     fun runBeforeDownload(
         context: Context,
         item: PluginCenterItem,
+        onCancel: () -> Unit = {},
         onContinue: () -> Unit,
     ) {
         runBeforeAction(
@@ -23,6 +28,7 @@ object PluginAbiCompatibilityPrompt {
             item = item,
             remindKey = DialogStateKeys.PLUGIN_ABI_MISMATCH_DOWNLOAD_PROMPT,
             contentRes = R.string.prompt_plugin_abi_mismatch_before_download,
+            onCancel = onCancel,
             onContinue = onContinue,
         )
     }
@@ -30,14 +36,16 @@ object PluginAbiCompatibilityPrompt {
     fun runBeforeEnable(
         context: Context,
         item: PluginCenterItem,
+        onCancel: () -> Unit = {},
         onContinue: () -> Unit,
     ) {
-        PluginNativeAlignmentPrompt.runBeforeAction(context, item, download = false) {
+        PluginNativeAlignmentPrompt.runBeforeAction(context, item, download = false, onCancel = onCancel) {
             runBeforeAction(
                 context = context,
                 item = item,
                 remindKey = DialogStateKeys.PLUGIN_ABI_MISMATCH_ENABLE_PROMPT,
                 contentRes = R.string.prompt_plugin_abi_mismatch_before_enable,
+                onCancel = onCancel,
                 onContinue = onContinue,
             )
         }
@@ -48,6 +56,7 @@ object PluginAbiCompatibilityPrompt {
         item: PluginCenterItem,
         remindKey: StateKey<Boolean>,
         contentRes: Int,
+        onCancel: () -> Unit,
         onContinue: () -> Unit,
     ) {
         val resolvedSupportedAbis = resolveSupportedAbisForPrompt(item)
@@ -74,6 +83,7 @@ object PluginAbiCompatibilityPrompt {
                 onPositive { _, _ -> onContinue() }
                 negativeText(R.string.dialog_button_cancel)
                 negativeColorRes(R.color.dialog_button_default)
+                onNegative { _, _ -> onCancel() }
                 cancelable(false)
             }.build()
         } ?: onContinue()

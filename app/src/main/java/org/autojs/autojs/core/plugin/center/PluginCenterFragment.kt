@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
@@ -31,6 +32,14 @@ import org.autojs.autojs.core.plugin.barcode.BarcodePluginHost
 import org.autojs.autojs.core.plugin.center.category.PluginCenterCategoryController
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchAction
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchActions
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchFacts
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchRun
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterBatchUninstall
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterSelection
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterSelectionToolbar
+import org.autojs.autojs.core.plugin.center.selection.PluginCenterSelectionToolbarState
 import org.autojs.autojs.core.plugin.center.update.PluginUpdatableSet
 import org.autojs.autojs.core.plugin.center.update.PluginUpdateAll
 import org.autojs.autojs.core.plugin.center.update.PluginUpdateAllBanner
@@ -64,7 +73,6 @@ import org.autojs.autojs.util.AndroidUtils
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
-import org.autojs.autojs.util.ViewUtils.excludePaddingClippableViewFromBottomNavigationBar
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.FragmentPluginCenterBinding
@@ -148,6 +156,75 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
     /** How many plugins "Update all" offers now (the banner and the menu item). zh-CN: "全部更新" 当前提供的插件数 (横幅与菜单项). */
     val updatableCount: Int get() = updatableEntries.size
 
+    // The selection of the list and its toolbar (plugin-center P25); the "Deferred plugins" page has none (T121). The
+    // plugins it can select are those of the list last rendered, all of them even while its chunks are still submitted.
+    // zh-CN: 列表的选择及其工具栏 (plugin-center P25); "暂缓的插件" 页面没有 (T121). 可选择的插件是最近一次渲染的列表中的插件,
+    // 即使其分块仍在提交中也包括全部.
+    private val selection = PluginCenterSelection()
+    private var selectionToolbar: PluginCenterSelectionToolbar? = null
+    private var selectableItems: List<PluginCenterItem> = emptyList()
+
+    // The selection saved with the page, restored on the first list rendered after a recreation (T122).
+    // zh-CN: 随页面保存的选择, 在重建后第一次渲染列表时恢复 (T122).
+    private var selectionToRestore: List<String>? = null
+
+    // The batch action going on (T126 - T128) and what its failures left for the summary (Q226).
+    // zh-CN: 正在进行的批量操作 (T126 - T128), 以及其失败留给汇总的内容 (Q226).
+    private var batchRun: PluginCenterBatchRun? = null
+    private val batchEnableFailures = HashMap<String, Throwable>()
+    private val batchFailureMessages = HashMap<String, String>()
+
+    // The confirmation of uninstalling or hiding while it shows (Q224, Q225). zh-CN: 卸载或隐藏的确认框 (显示期间; Q224, Q225).
+    private var batchPrompt: MaterialDialog? = null
+
+    // The summary of a batch action with failures while it shows (Q226). zh-CN: 有失败时的批量操作汇总框 (显示期间; Q226).
+    private var batchSummaryDialog: MaterialDialog? = null
+
+    /** What the last batch action did, as its summary told; tests read it. zh-CN: 上一次批量操作的结果 (同其汇总); 供测试读取. */
+    @VisibleForTesting
+    internal var lastBatchReport: BatchReport? = null
+        private set
+
+    internal data class BatchReport(val action: PluginCenterBatchAction, val summary: PluginCenterBatchRun.Summary, val notApplicable: Int)
+
+    /**
+     * Called when a selection starts or ends: the page then handles Back (T124) and the Plugins tab hides its floating
+     * button meanwhile (T125).
+     * zh-CN: 选择开始或结束时调用: 此时页面处理返回键 (T124), "插件" 标签在选择期间隐藏其悬浮按钮 (T125).
+     */
+    var onSelectionActiveChanged: ((Boolean) -> Unit)? = null
+    private var notifiedSelectionActive = false
+
+    /** Whether plugins are selected; tests read it. zh-CN: 是否有插件被选中; 供测试读取. */
+    internal val isSelecting: Boolean get() = selection.isActive
+
+    private val rowSelection = object : PluginCenterRowSelection {
+        override val isActive: Boolean get() = selection.isActive
+        override fun isSelected(packageName: String): Boolean = selection.isSelected(packageName)
+        override fun onLongPress(item: PluginCenterItem) {
+            selectionToolbar?.blockListScroll()
+            selection.enter(item)
+        }
+
+        override fun onToggle(item: PluginCenterItem) = selection.toggle(item)
+    }
+
+    private val batchFacts = object : PluginCenterBatchFacts {
+        override fun hasUpdate(item: PluginCenterItem): Boolean =
+            PluginUpdatableSet.isOffered(item) { PluginUpdateCheckStore.isEnabled(it, defaultEnabled = true) }
+
+        override fun canInstall(item: PluginCenterItem): Boolean {
+            if (PluginCenterRowDownloadPolicy.releaseOf(item) == null) return false
+            val state = downloadStateOf(item)
+            return state is PluginDownloadState.Idle || state is PluginDownloadState.Failed
+        }
+
+        override fun hasLauncherEntry(item: PluginCenterItem): Boolean = PluginLauncherIconController.hasLauncherEntry(contextRef, item.packageName)
+        override fun isLauncherIconShown(item: PluginCenterItem): Boolean = PluginLauncherIconController.isShown(contextRef, item.packageName)
+        override val isAutoCheckEnabledGlobally: Boolean get() = PluginOnlineSettingsStore.isAutoCheckUpdatesEnabled()
+        override fun isAutoCheckEnabled(item: PluginCenterItem): Boolean = PluginUpdateCheckStore.isEnabled(item.packageName, defaultEnabled = true)
+    }
+
     // Whether the user is in this Plugin Center session; pins shown meanwhile are consumed when it ends (tab switch,
     // closed page). Visiting another Activity or the background does not end it.
     // zh-CN: 用户是否处于本次插件中心会话; 期间展示的置顶在会话结束 (切换标签, 关闭页面) 时消耗. 访问其他 Activity 或进入后台不结束会话.
@@ -199,6 +276,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             ?.getOrNull()
             ?: PluginVariantDisplayMode.STANDARD
         vm.listsDeferred = isDeferredPage
+        selectionToRestore = savedInstanceState?.getStringArrayList(STATE_SELECTION)?.takeIf { it.isNotEmpty() && !isDeferredPage }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -223,43 +301,17 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             override fun onToggleEnable(item: PluginCenterItem, enabled: Boolean) {
                 retainActionPosition(item)
                 if (!enabled) {
-                    vm.setEnabled(contextRef, item.packageName, false)
-                    item.isEnabled = false
-                    item.enabledState = PluginEnabledState.DISABLED
-                    item.lastError = null
-                    adapter.notifyDataSetChanged()
+                    disablePlugin(item)
                     return
                 }
 
                 if (!item.isInstalled) {
-                    vm.setEnabled(contextRef, item.packageName, false)
-                    item.isEnabled = false
-                    item.enabledState = PluginEnabledState.DISABLED
-                    item.lastError = null
-                    adapter.notifyDataSetChanged()
+                    disablePlugin(item)
                     ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
                     return
                 }
 
-                ensureAuthorized(item) { authorizedItem ->
-                    if (!PluginLocalNetworkPermission.isGranted(contextRef, authorizedItem.packageName)) {
-                        vm.setEnabled(contextRef, authorizedItem.packageName, false)
-                        authorizedItem.isEnabled = false
-                        authorizedItem.enabledState = PluginEnabledState.DISABLED
-                        authorizedItem.lastError = null
-                        adapter.notifyDataSetChanged()
-                    }
-                    PluginLocalNetworkPermission.runBeforeEnable(contextRef, authorizedItem.packageName, authorizedItem.title) {
-                        if (isAdded && _binding != null) {
-                            PluginAbiCompatibilityPrompt.runBeforeEnable(contextRef, authorizedItem) {
-                                when (authorizedItem.mechanism) {
-                                    PluginMechanism.SDK -> enableLegacyPlugin(authorizedItem)
-                                    PluginMechanism.AIDL -> enableAidlPlugin(authorizedItem)
-                                }
-                            }
-                        }
-                    }
-                }
+                enableWithPrompts(item, quiet = false) {}
             }
 
             override fun onUninstall(item: PluginCenterItem) {
@@ -335,7 +387,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                     } ?: 0
                 PluginSettingsActivity.launch(contextRef, item, installedCountForEngine)
             }
-        }, if (isDeferredPage) PluginCenterRowDownloads.NONE else rowDownloads, deferredRowLock.takeIf { isDeferredPage })
+        }, if (isDeferredPage) PluginCenterRowDownloads.NONE else rowDownloads, deferredRowLock.takeIf { isDeferredPage }, rowSelection.takeIf { !isDeferredPage })
 
         binding.pluginCenterRecyclerView.apply {
             // One column per PluginCenterColumns.COLUMN_MIN_WIDTH_DP on a wide list, or as set for portrait and landscape
@@ -359,8 +411,21 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             // 同时保留并重新布局新旧 ViewHolder, 因此列表快照保持静态更新, 动效交由页面与滚动 UI.
             itemAnimator = null
             setHasFixedSize(true)
-            excludePaddingClippableViewFromBottomNavigationBar()
         }
+
+        // The selection toolbar keeps the list clear of the navigation bar, or of itself while it shows (plugin-center P25).
+        // zh-CN: 选择工具栏让列表避开导航栏, 显示期间避开工具栏自身 (plugin-center P25).
+        selectionToolbar = PluginCenterSelectionToolbar(
+            context = context,
+            binding = binding.pluginCenterSelection,
+            recyclerView = binding.pluginCenterRecyclerView,
+            isSelectionActive = { selection.isActive },
+            setRefreshEnabled = { enabled -> _binding?.pluginCenterSwipeRefresh?.isEnabled = enabled },
+            onAction = ::runBatchAction,
+            onSelectAll = { select -> if (select) selection.selectAll(selectableItems) else selection.clear() },
+            onClose = { selection.clear() },
+        ).also { it.configureListBottomPadding(0f, clipToPadding = false) }
+        selection.onChanged = ::onSelectionChanged
 
         // RecyclerView keeps the first visible row anchored, so a row inserted or moved above it (a pinned plugin) would
         // land above the viewport: follow it while the list is at the top.
@@ -632,21 +697,27 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }
     }
 
-    private fun startDownload(item: PluginCenterItem, withPrompts: Boolean) {
+    /**
+     * [onCancel] runs when a prompt is cancelled or there is nothing to download, [onStarted] once the download (or the
+     * installation of a package already downloaded) started; a batch then goes on with the next plugin (plugin-center T127).
+     * zh-CN: 提示被取消或没有可下载的版本时执行 [onCancel], 下载 (或安装已下载的安装包) 开始后执行 [onStarted]; 批量操作随后处理下一个插件 (plugin-center T127).
+     */
+    private fun startDownload(item: PluginCenterItem, withPrompts: Boolean, onCancel: () -> Unit = {}, onStarted: () -> Unit = {}) {
         val release = PluginCenterRowDownloadPolicy.releaseOf(item)
         if (release == null) {
             ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
+            onCancel()
             return
         }
         val start = {
             viewLifecycleOwner.lifecycleScope.launch {
                 PluginInstaller.installFromUrlWithPrompt(contextRef, release.url, release.sha256)
             }
-            Unit
+            onStarted()
         }
         // The compatibility prompts come before a download, not before installing a package already downloaded.
         // zh-CN: 兼容性提示在下载之前出现, 安装已下载的安装包时不再出现.
-        if (withPrompts) PluginInstallCompatibilityPrompt.runBeforeDownload(contextRef, item) { start() } else start()
+        if (withPrompts) PluginInstallCompatibilityPrompt.runBeforeDownload(contextRef, item, onCancel = onCancel) { start() } else start()
     }
 
     private fun followRowAboveTheTop(position: Int) {
@@ -722,6 +793,16 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             PluginCenterAttentionPolicy.apply(filtered.sortedWith(comparator), pins, actionPositionPolicy::isRetained),
         )
 
+        selectableItems = sorted
+        // A plugin no longer listed leaves the selection; the others take their new items (T122). A recreated page selects
+        // again the plugins saved with it, those still listed, on its first list.
+        // zh-CN: 不再列出的插件离开选择; 其余换成新条目 (T122). 重建的页面在第一次渲染列表时重新选中随其保存且仍在列表中的插件.
+        val restore = selectionToRestore
+        if (restore != null && sorted.isNotEmpty()) {
+            selectionToRestore = null
+            selection.restore(restore, sorted)
+        } else if (!selection.retain(sorted) && selection.isActive) renderSelectionToolbar()
+
         if (sorted.isEmpty() || isInitialViewportReady) {
             pendingInitialRenderItems = null
             listSubmitter.submit(sorted)
@@ -772,6 +853,215 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      * zh-CN: 打开插件中心独立页, 主页插件标签与安装向导共用的列数设置对话框.
      */
     fun showColumnsDialog(): MaterialDialog = PluginCenterColumns.showDialog(requireContext()) { reloadColumnSettings() }
+
+    private fun onSelectionChanged() {
+        if (_binding == null) return
+        adapter.notifySelectionChanged()
+        binding.pluginCenterSwipeRefresh.isEnabled = !selection.isActive
+        renderSelectionToolbar()
+        notifySelectionActive(selection.isActive)
+    }
+
+    private fun notifySelectionActive(active: Boolean) {
+        if (active == notifiedSelectionActive) return
+        notifiedSelectionActive = active
+        onSelectionActiveChanged?.invoke(active)
+    }
+
+    private fun renderSelectionToolbar() {
+        val toolbar = selectionToolbar ?: return
+        val selected = selection.items
+        // A new selection waits for a batch action still going on: its buttons stay greyed meanwhile.
+        // zh-CN: 新的选择要等仍在进行的批量操作结束: 期间其按钮保持置灰.
+        val applicable = if (selected.isEmpty() || batchRun?.isRunning == true) emptyMap() else PluginCenterBatchAction.entries.associateWith { action ->
+            PluginCenterBatchActions.applicable(action, selected, batchFacts).size
+        }
+        toolbar.render(PluginCenterSelectionToolbarState(selected.size, selection.containsAll(selectableItems), applicable))
+    }
+
+    /**
+     * Runs [action] on the selected plugins it applies to (plugin-center P25, T126 - T130), one after another, then ends
+     * the selection (Q223) and tells how many were processed and skipped; failures go to a summary (Q226). "Update" opens
+     * the checklist of "Update all" with the selected plugins ticked (T129); uninstalling and hiding ask once first (Q224,
+     * Q225).
+     * zh-CN: 对适用的所选插件逐个执行 [action] (plugin-center P25, T126 - T130), 然后结束选择 (Q223) 并提示处理与跳过的个数; 失败的插件进入汇总 (Q226).
+     * "更新" 打开 "全部更新" 的清单并勾选所选插件 (T129); 卸载与隐藏先确认一次 (Q224, Q225).
+     */
+    private fun runBatchAction(action: PluginCenterBatchAction) {
+        if (batchRun?.isRunning == true) return
+        val selected = selection.count
+        val targets = PluginCenterBatchActions.applicable(action, selection.items, batchFacts)
+        if (targets.isEmpty()) return
+        val notApplicable = selected - targets.size
+        when (action) {
+            PluginCenterBatchAction.UPDATE -> {
+                val activity = activity as? AppCompatActivity ?: return
+                if (updateAllChecklist?.isShowing == true) return
+                updateAllChecklist = PluginUpdateAll.showChecklist(activity, updatableEntries, targets.map { it.packageName }.toSet())
+                selection.clear()
+            }
+            PluginCenterBatchAction.UNINSTALL -> confirmBatch(R.string.prompt_plugin_batch_uninstall, targets) {
+                startBatch(action, targets, notApplicable) { item, done ->
+                    val host = activity
+                    if (host == null) done(PluginCenterBatchRun.Outcome.SKIPPED)
+                    else PluginCenterBatchUninstall.uninstall(host, item.packageName) { removed ->
+                        done(if (removed) PluginCenterBatchRun.Outcome.DONE else PluginCenterBatchRun.Outcome.SKIPPED)
+                    }
+                }
+            }
+            PluginCenterBatchAction.HIDE -> confirmBatch(R.string.prompt_plugin_batch_hide, targets) {
+                startBatch(action, targets, notApplicable, renderAfter = true) { item, done ->
+                    PluginVisibilityStore.hide(contextRef, item.packageName, item.title, item.source)
+                    done(PluginCenterBatchRun.Outcome.DONE)
+                }
+            }
+            else -> startBatch(action, targets, notApplicable) { item, done -> runBatchStep(action, item, done) }
+        }
+    }
+
+    private fun runBatchStep(action: PluginCenterBatchAction, item: PluginCenterItem, done: (PluginCenterBatchRun.Outcome) -> Unit) {
+        when (action) {
+            PluginCenterBatchAction.ENABLE -> enableWithPrompts(item, quiet = true, done)
+            PluginCenterBatchAction.DISABLE -> {
+                disablePlugin(item)
+                done(PluginCenterBatchRun.Outcome.DONE)
+            }
+            PluginCenterBatchAction.INSTALL -> when (PluginCenterRowDownloadPolicy.actionOf(item, downloadStateOf(item))) {
+                PluginCenterRowDownloadPolicy.Action.INSTALL_DOWNLOADED -> startDownload(item, withPrompts = false) {
+                    done(PluginCenterBatchRun.Outcome.DONE)
+                }
+                PluginCenterRowDownloadPolicy.Action.CANCEL, PluginCenterRowDownloadPolicy.Action.NONE -> done(PluginCenterBatchRun.Outcome.SKIPPED)
+                // A failed download starts again, like its retry. zh-CN: 失败的下载重新开始, 同其重试.
+                else -> startDownload(item, withPrompts = true, onCancel = { done(PluginCenterBatchRun.Outcome.SKIPPED) }) {
+                    done(PluginCenterBatchRun.Outcome.DONE)
+                }
+            }
+            PluginCenterBatchAction.SHOW_LAUNCHER_ICON, PluginCenterBatchAction.HIDE_LAUNCHER_ICON -> {
+                val context = contextRef.applicationContext
+                val show = action == PluginCenterBatchAction.SHOW_LAUNCHER_ICON
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val result = PluginLauncherIconController.setShown(context, item.packageName, show)
+                    if (result.success) done(PluginCenterBatchRun.Outcome.DONE)
+                    else {
+                        batchFailureMessages[item.packageName] = result.message.orEmpty()
+                        done(PluginCenterBatchRun.Outcome.FAILED)
+                    }
+                }
+            }
+            PluginCenterBatchAction.AUTO_CHECK_ON, PluginCenterBatchAction.AUTO_CHECK_OFF -> {
+                PluginUpdateCheckStore.setEnabled(item.packageName, action == PluginCenterBatchAction.AUTO_CHECK_ON)
+                done(PluginCenterBatchRun.Outcome.DONE)
+            }
+            // Handled by runBatchAction. zh-CN: 由 runBatchAction 处理.
+            PluginCenterBatchAction.UPDATE, PluginCenterBatchAction.UNINSTALL, PluginCenterBatchAction.HIDE -> done(PluginCenterBatchRun.Outcome.SKIPPED)
+        }
+    }
+
+    /** Asks once before [onConfirmed], naming the plugins (Q224, Q225). zh-CN: 在 [onConfirmed] 之前询问一次, 列出插件 (Q224, Q225). */
+    private fun confirmBatch(promptRes: Int, targets: List<PluginCenterItem>, onConfirmed: () -> Unit) {
+        batchPrompt?.dismiss()
+        val names = targets.joinToString("\n") { "- ${it.title.ifBlank { it.packageName }}" }
+        batchPrompt = MaterialDialog.Builder(contextRef)
+            .title(R.string.text_prompt)
+            .content("${getString(promptRes, targets.size)}\n\n$names")
+            .negativeText(R.string.dialog_button_cancel)
+            .negativeColorRes(R.color.dialog_button_default)
+            .positiveText(R.string.dialog_button_confirm)
+            .positiveColorRes(R.color.dialog_button_caution)
+            .onPositive { _, _ -> if (isAdded && _binding != null) onConfirmed() }
+            .dismissListener { dialog -> if (batchPrompt === dialog) batchPrompt = null }
+            .show()
+    }
+
+    private fun startBatch(
+        action: PluginCenterBatchAction,
+        targets: List<PluginCenterItem>,
+        notApplicable: Int,
+        renderAfter: Boolean = false,
+        step: (PluginCenterItem, (PluginCenterBatchRun.Outcome) -> Unit) -> Unit,
+    ) {
+        batchEnableFailures.clear()
+        batchFailureMessages.clear()
+        targets.forEach(::retainActionPosition)
+        val run = PluginCenterBatchRun(targets, step) finished@{ summary ->
+            batchRun = null
+            if (_binding == null) return@finished
+            if (renderAfter) renderList() else adapter.notifyDataSetChanged()
+            if (selection.isActive) renderSelectionToolbar()
+            showBatchSummary(action, summary, notApplicable)
+        }
+        batchRun = run
+        // The selection ends as the action starts (Q223); its toolbar is gone before the first prompt.
+        // zh-CN: 操作开始时结束选择 (Q223); 第一个提示出现前工具栏已收起.
+        selection.clear()
+        run.start()
+    }
+
+    /**
+     * Tells how many plugins [action] processed and skipped (T130); plugins that failed are listed in a dialog, a tap on an
+     * enabling failure opens its error (Q226).
+     * zh-CN: 提示 [action] 处理与跳过的插件个数 (T130); 失败的插件列在对话框中, 点按启用失败的插件打开其错误 (Q226).
+     */
+    private fun showBatchSummary(action: PluginCenterBatchAction, summary: PluginCenterBatchRun.Summary, notApplicable: Int) {
+        lastBatchReport = BatchReport(action, summary, notApplicable)
+        val label = getString(action.labelRes)
+        val result = getString(R.string.text_plugin_batch_result, label, summary.done, summary.skipped + notApplicable)
+        if (summary.failed.isEmpty()) {
+            ViewUtils.showToast(contextRef, result, false)
+            return
+        }
+        val failed = summary.failed
+        val lines = failed.map { item ->
+            val reason = batchFailureMessages[item.packageName]
+                ?: item.lastError?.let { it.recoverHint ?: it.message }
+            val title = item.title.ifBlank { item.packageName }
+            if (reason.isNullOrBlank()) title else "$title: $reason"
+        }
+        batchSummaryDialog?.dismiss()
+        batchSummaryDialog = MaterialDialog.Builder(contextRef)
+            .title(R.string.text_plugin_batch_summary_title)
+            .content("$result\n${getString(R.string.text_plugin_install_wizard_summary_failed, failed.size)}")
+            .items(lines)
+            .itemsCallback { dialog, _, position, _ ->
+                val item = failed[position]
+                val error = item.lastError
+                val raw = batchEnableFailures[item.packageName]
+                if (error != null && raw != null) {
+                    dialog.dismiss()
+                    showEnableErrorDialog(item, error, raw)
+                }
+            }
+            .dismissListener { dialog -> if (batchSummaryDialog === dialog) batchSummaryDialog = null }
+            .positiveText(R.string.dialog_button_dismiss)
+            .positiveColorRes(R.color.dialog_button_default)
+            .show()
+    }
+
+    /** Runs [action] as its button or menu item of the selection toolbar does. zh-CN: 同选择工具栏的按钮或菜单项那样执行 [action]. */
+    @VisibleForTesting
+    internal fun runBatchActionForTest(action: PluginCenterBatchAction) = runBatchAction(action)
+
+    /** The confirmation of uninstalling or hiding while it shows. zh-CN: 卸载或隐藏的确认框 (显示期间). */
+    @VisibleForTesting
+    internal val batchPromptForTest: MaterialDialog? get() = batchPrompt
+
+    /** The selection toolbar of the page. zh-CN: 本页的选择工具栏. */
+    @VisibleForTesting
+    internal val selectionToolbarForTest: PluginCenterSelectionToolbar? get() = selectionToolbar
+
+    /** The packages selected, in their order. zh-CN: 已选插件的包名, 按选择顺序. */
+    @VisibleForTesting
+    internal val selectedPackageNamesForTest: List<String> get() = selection.packageNames
+
+    /**
+     * Ends the selection (Back), returning whether there was one.
+     * zh-CN: 结束选择 (返回键), 返回此前是否在选择中.
+     */
+    fun exitSelection(): Boolean {
+        if (!selection.isActive) return false
+        selection.clear()
+        return true
+    }
 
     /** Opens the checklist of "Update all" (the banner and the menu item). zh-CN: 打开 "全部更新" 的清单 (横幅与菜单项). */
     fun showUpdateAll() {
@@ -911,7 +1201,52 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         }
     }
 
-    private fun ensureAuthorized(item: PluginCenterItem, onAuthorized: (PluginCenterItem) -> Unit) {
+    private fun disablePlugin(item: PluginCenterItem) {
+        vm.setEnabled(contextRef, item.packageName, false)
+        item.isEnabled = false
+        item.enabledState = PluginEnabledState.DISABLED
+        item.lastError = null
+        adapter.notifyDataSetChanged()
+    }
+
+    /**
+     * Enables [item] through the steps of its switch: authorization, the local network permission, the ABI and alignment
+     * prompts, then the enabling itself (a live probe for AIDL plugins). [done] tells how it ended, a cancelled prompt
+     * skipping the plugin; [quiet] (a batch, plugin-center Q226) shows no error dialog, the error stays on the row and goes
+     * to the summary.
+     * zh-CN: 按开关的步骤启用 [item]: 授权, 本地网络权限, ABI 与对齐提示, 然后启用本身 (AIDL 插件要实时探测). [done] 告知结果, 在提示中取消即跳过该插件;
+     * [quiet] (批量操作, plugin-center Q226) 不弹出错误对话框, 错误留在行上并进入汇总.
+     */
+    private fun enableWithPrompts(item: PluginCenterItem, quiet: Boolean, done: (PluginCenterBatchRun.Outcome) -> Unit) {
+        val skip = { done(PluginCenterBatchRun.Outcome.SKIPPED) }
+        ensureAuthorized(item, quiet, onCancel = skip, onFailed = { done(PluginCenterBatchRun.Outcome.FAILED) }) { authorizedItem ->
+            if (!PluginLocalNetworkPermission.isGranted(contextRef, authorizedItem.packageName)) {
+                vm.setEnabled(contextRef, authorizedItem.packageName, false)
+                authorizedItem.isEnabled = false
+                authorizedItem.enabledState = PluginEnabledState.DISABLED
+                authorizedItem.lastError = null
+                adapter.notifyDataSetChanged()
+            }
+            PluginLocalNetworkPermission.runBeforeEnable(contextRef, authorizedItem.packageName, authorizedItem.title, onDenied = skip) {
+                if (isAdded && _binding != null) {
+                    PluginAbiCompatibilityPrompt.runBeforeEnable(contextRef, authorizedItem, onCancel = skip) {
+                        when (authorizedItem.mechanism) {
+                            PluginMechanism.SDK -> enableLegacyPlugin(authorizedItem, quiet, done)
+                            PluginMechanism.AIDL -> enableAidlPlugin(authorizedItem, quiet = quiet, done = done)
+                        }
+                    }
+                } else skip()
+            }
+        }
+    }
+
+    private fun ensureAuthorized(
+        item: PluginCenterItem,
+        quiet: Boolean = false,
+        onCancel: () -> Unit = {},
+        onFailed: () -> Unit = {},
+        onAuthorized: (PluginCenterItem) -> Unit,
+    ) {
         if (item.authorizedState == PluginAuthorizedState.OFFICIAL
             || item.authorizedState == PluginAuthorizedState.TRUSTED
             || item.authorizedState == PluginAuthorizedState.USER_GRANTED
@@ -929,12 +1264,15 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
 
         val fingerprint = item.signingFingerprintSha256
         if (fingerprint.isNullOrBlank()) {
-            ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
+            // A batch names the reason in its summary instead (Q226). zh-CN: 批量操作改为在汇总中写明原因 (Q226).
+            if (quiet) batchFailureMessages[item.packageName] = getString(R.string.text_unavailable)
+            else ViewUtils.showToast(contextRef, getString(R.string.text_unavailable), true)
             vm.setEnabled(contextRef, item.packageName, false, authError)
             item.isEnabled = false
             item.enabledState = PluginEnabledState.DISABLED
             item.lastError = authError
             adapter.notifyDataSetChanged()
+            onFailed()
             return
         }
 
@@ -953,15 +1291,20 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 adapter.notifyDataSetChanged()
                 onAuthorized(item)
             }
-            .onNegative { d, _ -> d.dismiss() }
+            .onNegative { d, _ ->
+                d.dismiss()
+                onCancel()
+            }
+            .cancelListener { onCancel() }
             .cancelable(true)
             .show()
     }
 
-    private fun enableLegacyPlugin(item: PluginCenterItem) {
+    private fun enableLegacyPlugin(item: PluginCenterItem, quiet: Boolean = false, done: (PluginCenterBatchRun.Outcome) -> Unit = {}) {
         val hostVersionError = buildHostVersionErrorIfNeeded(item)
         if (hostVersionError != null) {
-            rejectEnableWithError(item, hostVersionError)
+            rejectEnableWithError(item, hostVersionError, quiet)
+            done(PluginCenterBatchRun.Outcome.FAILED)
             return
         }
         vm.setEnabled(contextRef, item.packageName, true)
@@ -969,6 +1312,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         item.enabledState = PluginEnabledState.READY
         item.lastError = null
         adapter.notifyDataSetChanged()
+        done(PluginCenterBatchRun.Outcome.DONE)
     }
 
     /**
@@ -976,11 +1320,17 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
      * installation, which writes no lasting off before the probe and keeps a switch decided during it.
      * zh-CN: 实时探测成功后启用 AIDL 插件. [afterInstall] 表示全新安装后的自动启用, 它在探测前不写入永久关闭, 并保留探测期间作出的开关决定.
      */
-    private fun enableAidlPlugin(item: PluginCenterItem, afterInstall: AutoEnableAfterInstall? = null) {
-        if (!PluginLocalNetworkPermission.isGranted(contextRef, item.packageName)) return
+    private fun enableAidlPlugin(
+        item: PluginCenterItem,
+        afterInstall: AutoEnableAfterInstall? = null,
+        quiet: Boolean = false,
+        done: (PluginCenterBatchRun.Outcome) -> Unit = {},
+    ) {
+        if (!PluginLocalNetworkPermission.isGranted(contextRef, item.packageName)) return done(PluginCenterBatchRun.Outcome.SKIPPED)
         val hostVersionError = buildHostVersionErrorIfNeeded(item)
         if (hostVersionError != null) {
-            rejectEnableWithError(item, hostVersionError)
+            rejectEnableWithError(item, hostVersionError, quiet)
+            done(PluginCenterBatchRun.Outcome.FAILED)
             return
         }
 
@@ -1017,16 +1367,17 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                         recoverHint = getString(R.string.hint_try_clicking_the_activate_button_to_activate_the_plugin),
                     )
                 } else mapped
-                showEnableErrorDialog(item, finalError, error)
+                if (quiet) batchEnableFailures[item.packageName] = error else showEnableErrorDialog(item, finalError, error)
                 vm.setEnabled(contextRef, item.packageName, false, finalError)
                 item.isEnabled = false
                 item.enabledState = PluginEnabledState.ERROR(finalError)
                 item.lastError = finalError
                 adapter.notifyDataSetChanged()
+                done(PluginCenterBatchRun.Outcome.FAILED)
                 return@launch
             }
 
-            if (!PluginLocalNetworkPermission.isGranted(contextRef, item.packageName)) return@launch
+            if (!PluginLocalNetworkPermission.isGranted(contextRef, item.packageName)) return@launch done(PluginCenterBatchRun.Outcome.SKIPPED)
             // The user may switch the plugin off while the automatic enable probes it: that choice stays.
             // zh-CN: 自动启用探测期间用户可能关闭了插件: 保留该选择.
             if (afterInstall != null &&
@@ -1037,6 +1388,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
             item.enabledState = PluginEnabledState.READY
             item.lastError = null
             adapter.notifyDataSetChanged()
+            done(PluginCenterBatchRun.Outcome.DONE)
         }
     }
 
@@ -1085,9 +1437,9 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         )
     }
 
-    private fun rejectEnableWithError(item: PluginCenterItem, error: PluginError) {
+    private fun rejectEnableWithError(item: PluginCenterItem, error: PluginError, quiet: Boolean = false) {
         val throwable = IllegalStateException(error.message ?: error.recoverHint ?: getString(R.string.text_unknown))
-        showEnableErrorDialog(item, error, throwable)
+        if (quiet) batchEnableFailures[item.packageName] = throwable else showEnableErrorDialog(item, error, throwable)
         vm.setEnabled(contextRef, item.packageName, false, error)
         item.isEnabled = false
         item.enabledState = PluginEnabledState.ERROR(error)
@@ -1507,8 +1859,26 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         super.onDestroy()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val saved = if (selection.isActive) selection.packageNames else selectionToRestore
+        if (!saved.isNullOrEmpty()) outState.putStringArrayList(STATE_SELECTION, ArrayList(saved))
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
+        batchRun?.cancel()
+        batchRun = null
+        batchPrompt?.dismiss()
+        batchPrompt = null
+        batchSummaryDialog?.dismiss()
+        batchSummaryDialog = null
+        selection.onChanged = null
+        selection.clear()
+        selectableItems = emptyList()
+        selectionToolbar?.detach()
+        selectionToolbar = null
+        notifySelectionActive(false)
         actionPositionPolicy.clear()
         renderedSortSelection = null
         categoryController?.release()
@@ -1594,6 +1964,7 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
         private const val ARG_SOURCE_SCOPE = "arg_source_scope"
         private const val ARG_VARIANT_DISPLAY_MODE = "arg_variant_display_mode"
         private const val ARG_INITIAL_QUERY = "arg_initial_query"
+        private const val STATE_SELECTION = "state_selection"
         private const val NIGHT_MODE_ICON_REFRESH_DELAY_MS = 120L
         private const val SWIPE_REFRESH_MAX_VISIBLE_MS = 8_000L
         private const val AUTO_ENABLE_DISCOVERY_TIMEOUT_MS = 20_000L

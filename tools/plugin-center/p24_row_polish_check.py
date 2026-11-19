@@ -14,6 +14,8 @@ Commands:
                             updatable, N new, O off, F enabling failed, P plain; default UNFOU); --restore-locale: put the
                             language back afterwards;
                             --frames N: N shots of each page 150 ms apart (indeterminate rings);
+                            --select 1,3,4: also a selection (plugin-center P25: a long press on the cell of the first
+                            index, taps on the others), with --select-more: "More" of the selection toolbar open;
                             --menu: also "More" open on the second cell; --no-installed: no row shown as
                             installed (the rows in download states come first). Changes the system language (adb root,
                             restarts the framework), the night mode and the rotation, and puts them back afterwards:
@@ -55,6 +57,7 @@ TEST_CLASSES = [
     PREFIX + 'PluginCenterCategoryDeviceTest',
     PREFIX + 'PluginCenterUpdateAllDeviceTest',
     PREFIX + 'PluginIconGestureDeviceTest',
+    PREFIX + 'PluginCenterMultiSelectDeviceTest',
 ]
 EXTERNAL = f'/sdcard/Android/data/{PKG}/files'
 DEFAULT_MATRIX = 'zh-CN:light,en-US:dark'
@@ -87,12 +90,21 @@ def set_locale(serial, tag):
     time.sleep(2)
     p4.adb(serial, 'wait-for-device')
     p4.shell(serial, f'setprop persist.sys.locale {tag}')
+    # sys.boot_completed survives a zygote restart: clear it first, so the wait below sees the new framework.
+    # zh-CN: sys.boot_completed 在 zygote 重启后仍为 1: 先清除, 下面的等待才能等到新的框架.
+    p4.shell(serial, 'setprop sys.boot_completed 0')
     p4.shell(serial, 'setprop ctl.restart zygote')
     time.sleep(8)
-    deadline = time.time() + 180
-    while time.time() < deadline and p4.shell(serial, 'getprop sys.boot_completed').strip() != '1':
-        time.sleep(2)
+    wait_framework(serial)
     time.sleep(10)
+
+
+def wait_framework(serial, timeout=180):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if p4.shell(serial, 'getprop sys.boot_completed').strip() == '1' and 'package:' in p4.shell(serial, 'pm path android'):
+            return
+        time.sleep(2)
 
 
 def set_rotation(serial, which):
@@ -147,9 +159,21 @@ def cmd_shots(args):
                 extra += ['-e', 'rpKinds', args.kinds]
             if args.frames > 1:
                 extra += ['-e', 'rpFrames', str(args.frames)]
+            if args.select:
+                extra += ['-e', 'rpSelect', args.select]
+                if args.select_more:
+                    extra += ['-e', 'rpSelMore', '1']
             p4.shell(args.serial, f'rm -rf {device_dir}')
             out = p4.instrument(args.serial, f'{POLISH_TEST}#captureScreens', *extra)
             result, stack = p4.outcomes(out).get('captureScreens', ('MISSING', ''))
+            if result == 'MISSING' and 'commandError' in out:
+                # The framework was not fully up yet (a loaded machine): wait and try once more.
+                # zh-CN: 框架尚未完全启动 (机器负载高时): 等待后再试一次.
+                time.sleep(20)
+                wait_framework(args.serial)
+                p4.shell(args.serial, f'rm -rf {device_dir}')
+                out = p4.instrument(args.serial, f'{POLISH_TEST}#captureScreens', *extra)
+                result, stack = p4.outcomes(out).get('captureScreens', ('MISSING', ''))
             names = pull_dir(args.serial, device_dir, target)
             p4.shell(args.serial, f'rm -rf {device_dir}')
             if result != 'PASS':
@@ -183,6 +207,8 @@ def main():
     shots.add_argument('--frames', type=int, default=1)
     shots.add_argument('--kinds', help='installed kinds of the first rows: U updatable, N new, O off, F enabling failed, P plain')
     shots.add_argument('--label', default='rp')
+    shots.add_argument('--select', help='cells of a selection: the first is long-pressed, the others tapped (plugin-center P25)')
+    shots.add_argument('--select-more', action='store_true')
     tests = sub.add_parser('tests')
     tests.add_argument('classes', nargs='*')
     args = parser.parse_args()

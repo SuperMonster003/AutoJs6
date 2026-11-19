@@ -784,6 +784,8 @@
     <string name="prompt_mcp_server_trust">Плагин разрешен вручную, но его подпись не входит в официальный или доверенный список. Разрешить доступ сопряженных MCP-клиентов к функциям AutoJs6?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить загрузку?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">Список ABI плагина не пересекается со списком ABI текущего устройства.\n\nABI плагина: %1$s\nABI устройства: %2$s\n\nВсе равно продолжить включение?</string>
+    <string name="prompt_plugin_batch_hide">Скрыть выбранные плагины (%1$d)? Они больше не будут отображаться в списке Центра плагинов. Управлять всеми скрытыми плагинами можно в \"Глобальных настройках\" Центра плагинов.</string>
+    <string name="prompt_plugin_batch_uninstall">Удалить выбранные плагины (%1$d)? Затем система попросит подтвердить удаление каждого из них.</string>
     <string name="prompt_plugin_hide_from_center">После скрытия этот плагин больше не будет отображаться в списке Центра плагинов. Управлять всеми скрытыми плагинами можно в \"Глобальных настройках\" Центра плагинов.</string>
     <string name="prompt_plugin_matched_version_requires_reinstall">Версия плагина, совместимая с этой сборкой AutoJs6, ниже установленной. Android не позволяет установить более низкую версию поверх существующего приложения.\n\nУстановлена: %1$s\nСовместимая: %2$s\n\nСначала совместимая версия будет скачана и проверена, затем плагин будет удалён. После удаления Центр плагинов установит совместимую версию, если он открыт. Это сохраняется и после перезапуска AutoJs6; отмена удаления завершает переустановку. Данные приложения плагина будут удалены.</string>
     <string name="prompt_plugin_mount_conflict_override">Цель \"%1$s\" уже существует (тип: %2$s). При продолжении этот объект будет перезаписан. Продолжить?</string>
@@ -2919,6 +2921,15 @@
     <string name="text_plugin_auto_check_updates">Автоматически проверять обновления плагинов</string>
     <string name="text_plugin_auto_mount">Автомонтирование</string>
     <string name="text_plugin_auto_mount_manage">Управление автомонтированием</string>
+    <string name="text_plugin_batch_auto_check_off">Отключить автопроверку обновлений</string>
+    <string name="text_plugin_batch_auto_check_on">Включить автопроверку обновлений</string>
+    <string name="text_plugin_batch_disable">Отключить</string>
+    <string name="text_plugin_batch_enable">Включить</string>
+    <string name="text_plugin_batch_hide">Скрыть плагин</string>
+    <string name="text_plugin_batch_hide_launcher_icon">Скрыть значок в лаунчере</string>
+    <string name="text_plugin_batch_result">%1$s: обработано %2$d, пропущено %3$d</string>
+    <string name="text_plugin_batch_show_launcher_icon">Показать значок в лаунчере</string>
+    <string name="text_plugin_batch_summary_title">Пакетная операция завершена</string>
     <string name="text_plugin_center">Центр плагинов</string>
     <string name="text_plugin_center_cache_cleared">Кэш центра плагинов очищен, освобождено %1$s</string>
     <string name="text_plugin_center_cache_downloads">Загруженные пакеты</string>

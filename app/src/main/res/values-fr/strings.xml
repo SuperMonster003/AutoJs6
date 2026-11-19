@@ -784,6 +784,8 @@
     <string name="prompt_mcp_server_trust">Vous avez autorisé ce plugin manuellement, mais son signataire n\'est ni officiel ni approuvé. L\'autoriser à exposer les capacités AutoJs6 aux clients MCP associés?</string>
     <string name="prompt_plugin_abi_mismatch_before_download">La liste ABI du plugin n\'a aucune intersection avec la liste ABI de l\'appareil actuel.\n\nABI du plugin: %1$s\nABI de l\'appareil: %2$s\n\nContinuer le téléchargement quand même?</string>
     <string name="prompt_plugin_abi_mismatch_before_enable">La liste ABI du plugin n\'a aucune intersection avec la liste ABI de l\'appareil actuel.\n\nABI du plugin: %1$s\nABI de l\'appareil: %2$s\n\nContinuer l\'activation quand même?</string>
+    <string name="prompt_plugin_batch_hide">Masquer les plugins sélectionnés (%1$d)? Ils n\'apparaîtront plus dans la liste du Centre des plugins. Vous pouvez gérer tous les plugins masqués dans les \"Paramètres globaux\" du Centre des plugins.</string>
+    <string name="prompt_plugin_batch_uninstall">Désinstaller les plugins sélectionnés (%1$d)? Le système vous demandera ensuite de confirmer chacun d\'eux.</string>
     <string name="prompt_plugin_hide_from_center">Après masquage, ce plugin n\'apparaîtra plus dans la liste du Centre des plugins. Vous pouvez gérer tous les plugins masqués dans les \"Paramètres globaux\" du Centre des plugins.</string>
     <string name="prompt_plugin_matched_version_requires_reinstall">La version du plugin compatible avec cette version d\'AutoJs6 est antérieure à la version installée. Android ne peut pas installer une version antérieure par-dessus une application existante.\n\nInstallée: %1$s\nCompatible: %2$s\n\nLa version compatible est d\'abord téléchargée et vérifiée, puis le plugin est désinstallé. Une fois la désinstallation terminée, le Centre des plugins installe la version compatible s\'il est affiché. Cela vaut aussi après un redémarrage d\'AutoJs6; annuler la désinstallation met fin à la réinstallation. Les données de l\'application du plugin seront supprimées.</string>
     <string name="prompt_plugin_mount_conflict_override">La cible \"%1$s\" existe déjà (type: %2$s). Si vous continuez, cet objet sera écrasé. Continuer?</string>
@@ -2919,6 +2921,15 @@
     <string name="text_plugin_auto_check_updates">Vérifier automatiquement les mises à jour des plugins</string>
     <string name="text_plugin_auto_mount">Montage automatique</string>
     <string name="text_plugin_auto_mount_manage">Gérer le montage automatique</string>
+    <string name="text_plugin_batch_auto_check_off">Désactiver la vérification auto des mises à jour</string>
+    <string name="text_plugin_batch_auto_check_on">Activer la vérification auto des mises à jour</string>
+    <string name="text_plugin_batch_disable">Désactiver</string>
+    <string name="text_plugin_batch_enable">Activer</string>
+    <string name="text_plugin_batch_hide">Masquer le plugin</string>
+    <string name="text_plugin_batch_hide_launcher_icon">Masquer l\'icône du lanceur</string>
+    <string name="text_plugin_batch_result">%1$s: %2$d traités, %3$d ignorés</string>
+    <string name="text_plugin_batch_show_launcher_icon">Afficher l\'icône du lanceur</string>
+    <string name="text_plugin_batch_summary_title">Opération groupée terminée</string>
     <string name="text_plugin_center">Centre des plugins</string>
     <string name="text_plugin_center_cache_cleared">Cache du centre des plugins vidé, %1$s libérés</string>
     <string name="text_plugin_center_cache_downloads">Paquets téléchargés</string>

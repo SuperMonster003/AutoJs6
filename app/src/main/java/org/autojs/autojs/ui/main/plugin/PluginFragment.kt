@@ -11,6 +11,8 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.marginBottom
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
 import androidx.lifecycle.lifecycleScope
 import com.afollestad.materialdialogs.MaterialDialog
@@ -59,6 +61,10 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
     private var mPluginCenterCreationRequested = false
     private var mNightModeRefreshJob: Job? = null
 
+    // Whether a selection of the list hid the floating button, which shows again when it ends (plugin-center P25, T125).
+    // zh-CN: 列表的选择是否隐藏了悬浮按钮, 选择结束时重新显示 (plugin-center P25, T125).
+    private var mFabHiddenBySelection = false
+
     private val mNightModePrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (!isAdded || view == null) return@OnSharedPreferenceChangeListener
         val context = requireContext()
@@ -75,6 +81,25 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EventBus.getDefault().register(this)
+        childFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
+                (f as? PluginCenterFragment)?.onSelectionActiveChanged = ::onPluginSelectionActiveChanged
+            }
+        }, false)
+    }
+
+    private fun onPluginSelectionActiveChanged(active: Boolean) {
+        if (view == null) return
+        if (active) {
+            mFloatingActionMenu?.let { if (it.isExpanded) it.collapse() }
+            if (fab.isOrWillBeShown) {
+                fab.hide()
+                mFabHiddenBySelection = true
+            }
+        } else if (mFabHiddenBySelection) {
+            mFabHiddenBySelection = false
+            if (mIsCurrentPagePlugins) fab.show()
+        }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -122,7 +147,8 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
         initFloatingActionMenuIfNeeded(fab).run { if (isExpanded) collapse() else expand() }
     }
 
-    override fun onBackPressed(activity: Activity) = false
+    // Back ends a selection of the list first (plugin-center P25, T124). zh-CN: 返回键先结束列表的选择 (plugin-center P25, T124).
+    override fun onBackPressed(activity: Activity) = findPluginCenterFragment()?.exitSelection() == true
 
     private fun initFloatingActionMenuIfNeeded(fab: FloatingActionButton): PluginFloatingActionMenu {
         return mFloatingActionMenu ?: requireActivity().findViewById<PluginFloatingActionMenu>(R.id.plugin_floating_action_menu).also { menu ->
@@ -165,6 +191,8 @@ class PluginFragment : ViewPagerFragment(0), OnFloatingActionButtonClickListener
         mFloatingActionMenu?.let { if (it.isExpanded) it.collapse() }
         fab.setOnLongClickListener(null)
         mIsCurrentPagePlugins = false
+        // Leaving the tab ends the selection (T124). zh-CN: 离开标签即结束选择 (T124).
+        findPluginCenterFragment()?.exitSelection()
         findPluginCenterFragment()?.onAttentionSessionEnded()
         cancelPluginCenterInitialization()
         cancelPluginCenterNightModeRefresh()

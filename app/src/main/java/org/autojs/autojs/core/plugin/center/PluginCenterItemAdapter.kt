@@ -14,6 +14,8 @@ class PluginCenterItemAdapter(
     private val downloads: PluginCenterRowDownloads = PluginCenterRowDownloads.NONE,
     // Rows that cannot install (the "Deferred plugins" page, plugin-center P23.2). zh-CN: 不能安装的行 ("暂缓的插件" 页面, plugin-center P23.2).
     private val lock: PluginCenterRowLock? = null,
+    // The selection of the list (plugin-center P25), none on a page without one. zh-CN: 列表的选择 (plugin-center P25), 没有选择的页面不传入.
+    private val selection: PluginCenterRowSelection? = null,
 ) : ListAdapter<PluginCenterItem, PluginCenterItemViewHolder>(DIFF_CALLBACK) {
 
     private val preloadedHolders = ArrayDeque<PluginCenterItemViewHolder>()
@@ -21,11 +23,23 @@ class PluginCenterItemAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PluginCenterItemViewHolder {
         preloadedHolders.pollFirst()?.let { return it }
         val binding = PluginCenterRecyclerViewItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return PluginCenterItemViewHolder(binding, listener, downloads, lock)
+        return PluginCenterItemViewHolder(binding, listener, downloads, lock, selection)
     }
 
     override fun onBindViewHolder(holder: PluginCenterItemViewHolder, position: Int) {
         holder.bind(getItem(position))
+    }
+
+    override fun onBindViewHolder(holder: PluginCenterItemViewHolder, position: Int, payloads: List<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === PAYLOAD_SELECTION }) holder.bindSelection() else holder.bind(getItem(position))
+    }
+
+    /**
+     * The selection changed: the rows bind only their selection state (plugin-center P25).
+     * zh-CN: 选择发生变化: 各行只绑定其选择状态 (plugin-center P25).
+     */
+    fun notifySelectionChanged() {
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount, PAYLOAD_SELECTION)
     }
 
     override fun onViewRecycled(holder: PluginCenterItemViewHolder) {
@@ -43,6 +57,7 @@ class PluginCenterItemAdapter(
                 listener,
                 downloads,
                 lock,
+                selection,
             ),
         )
     }
@@ -89,8 +104,11 @@ class PluginCenterItemAdapter(
         fun onEnableFailure(item: PluginCenterItem) = onDetails(item)
     }
 
-    private companion object {
-        val DIFF_CALLBACK = object : DiffUtil.ItemCallback<PluginCenterItem>() {
+    internal companion object {
+        /** The payload of a change of the selection only. zh-CN: 只有选择变化时的 payload. */
+        val PAYLOAD_SELECTION = Any()
+
+        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<PluginCenterItem>() {
             override fun areItemsTheSame(oldItem: PluginCenterItem, newItem: PluginCenterItem): Boolean =
                 PluginCenterItemSemantics.areItemsTheSame(oldItem, newItem)
 
