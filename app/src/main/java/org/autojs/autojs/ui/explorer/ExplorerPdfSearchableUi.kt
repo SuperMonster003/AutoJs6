@@ -138,6 +138,9 @@ class ExplorerPdfSearchableUi private constructor(
         binding.pdfSearchableName.setText(ExplorerPdfSearchablePlan.defaultOutputName(source.name) { File(directory, it).exists() })
         binding.pdfSearchableDpi.setText(ExplorerPdfSearchablePlan.DEFAULT_DPI.toString())
         binding.pdfSearchableEngine.text = engineLabel(engine)
+        // The chevron is mirrored in right-to-left layouts, which would turn the rotated arrow upside down there.
+        // zh-CN: 箭头图标在从右到左的布局中会被镜像, 旋转后方向就会上下颠倒.
+        binding.pdfSearchableAdvancedArrow.layoutDirection = View.LAYOUT_DIRECTION_LTR
         binding.pdfSearchableAdvancedToggle.setOnClickListener { setAdvancedShown(binding, binding.pdfSearchableAdvanced.visibility != View.VISIBLE) }
         binding.pdfSearchableForceRow.setOnClickListener { binding.pdfSearchableForce.toggle() }
         binding.pdfSearchableEngineRow.setOnClickListener { chooseEngine(binding) }
