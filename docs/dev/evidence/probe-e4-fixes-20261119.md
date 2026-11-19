@@ -120,3 +120,31 @@
 | Sony XQ-AT72 (QV710AF65F, 未装 Ace, 新宿主) | 原生新用例通过; 回归 e4 + panel + ui 18 PASS, 0 失败, 6 跳过 (Ace 5, 截图用例 1) |
 
 构建: 隔离克隆变基到共享 master 9a5dc35c0 后 debug 6641 (临时版本号, 未提交), 宿主 arm64-v8a md5 d9f1a141, 测试包 e4f589c1. 之后共享 master 到 1ee3596f6, 多出的只有 inrt-slim 的文档与截图, 未重建复跑.
+
+### 第二次复验: 撤销后行号栏缺标记 (T297)
+
+维护者 2026-11-19 14:0x 在平板上用 T295 修正版 (宿主 d9f1a141, Ace 2.51.0 debug) 复验: 停下行颜色正常, 不再卡顿; 但 "删除调试行, 撤销后再次调试, 原调试行可以调试, 但没有断点 gutter". 也就是断点回到了存储, 调试能在那一行停下, Ace 行号栏上却没有标记.
+
+复现用例 `nativeUndoNearTheEnd` / `aceUndoNearTheEnd` 的步骤:
+
+1. 六行文本加一个空的末行, 断点在第 6 行 (带条件), 第 7 行与第 9 行 (第 9 行超出末尾).
+2. 删除第 6 行: 其断点移除, 第 7 行的断点上移.
+3. 撤销: 第 6 行连同条件回来, 行号栏显示 6 / 7.
+4. 重做再次移除, 再撤销又回来.
+
+在宿主 d9f1a141 上, Ace 失败于第 3 步: store=[6, 7, 9] 而行号栏只有第 7 行; 原生通过.
+
+原因: 一次撤销会让存储变化两次, 先移动行, 再恢复断点. Ace 页面稍后才告知标记, 所以第二次对齐时, 页面状态里仍是第一次刚请求撤下的那个标记, 行号栏以为它还在, 没有放回. 另外, Ace 告知文本变化时附带的行数可能还是变化前的.
+
+修正 (宿主 c8556d011, T297):
+
+- `EditorBreakpointGutter` 对齐时, 把已请求而尚未告知的标记按已完成计算.
+- 行数取 `EditorView` 随每次文本变化告知的文本 (加载完成时取加载的文本), 没有文本时才问引擎.
+- JVM 新增 2 项: 页面告知之前存储变化两次, 两个标记都在; 告知的文本决定末尾在哪里. 编辑器, 调试与偏好相关的 JVM 用例共 710 个, 0 失败.
+
+| 设备 (宿主 562f3db9, 测试包 6033a5da) | 结果 |
+| --- | --- |
+| 平板 968e9f18 (Ace 2.51.0 debug) | 回归 e4 + panel + ui 25 PASS, 0 失败, 1 跳过 (含 `native` / `aceUndoNearTheEnd`, `native` / `aceLinesPastTheEndStayStill`, `native` / `aceUndoBringsBackDeletedBreakpoints`); `aceUndoNearTheEnd` 另连跑 3 次都通过 |
+| Sony XQ-AT72 (QV710AF65F, 未装 Ace) | 回归 e4 + panel + ui 19 PASS, 0 失败, 7 跳过 (Ace 6, 截图用例 1) |
+
+构建: 隔离克隆, 共享 master 1ee3596f6 上加 T295 两笔与本节修正, debug 6641 (临时版本号, 未提交). 之后共享 master 到 939d6fe9b, 多出的是 inrt-slim 的构建页 (`BuildActivity`, `activity_build.xml`) 与文档, 与编辑器无关, 未重建复跑.

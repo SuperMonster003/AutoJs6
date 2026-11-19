@@ -351,6 +351,48 @@ class EditorE4FixesDeviceTest {
         awaitBreakpoints(editorView, listOf(6, 9, 10), setOf(5, 8, 9), "undo brings the lines back")
     }
 
+    @Test
+    fun nativeUndoNearTheEnd() = undoNearTheEnd(EditorEngineType.NATIVE)
+
+    @Test
+    fun aceUndoNearTheEnd() {
+        assumeAce()
+        undoNearTheEnd(EditorEngineType.ACE)
+    }
+
+    /**
+     * T297 (the maintainer's check of T295): six lines and an empty last line, breakpoints on 6 (with a condition), 7 and 9
+     * (past the end). Deleting line 6 takes its breakpoint away and moves the one of line 7 up; an undo brings line 6 back
+     * with its condition and the gutter shows 6 / 7 again, a redo takes it away again, another undo brings it back.
+     * zh-CN: T297 (维护者复验 T295 时发现): 六行加一个空的末行, 断点在 6 (带条件), 7 与 9 (超出末尾). 删除第 6 行时其断点移除, 第 7 行的断点上移;
+     * 撤销后第 6 行连同条件回来, 行号栏重新显示 6 / 7, 重做时再次移除, 再撤销又回来.
+     */
+    private fun undoNearTheEnd(type: EditorEngineType) {
+        val text = (1..6).joinToString("\n") { "var v$it = $it;" } + "\n"
+        writeScript(text)
+        val source = sourceOf(script)
+        onMain {
+            store.put(source, EditorBreakpointSpec(6, condition = "v1 > 0"))
+            store.put(source, EditorBreakpointSpec(7))
+            store.put(source, EditorBreakpointSpec(9))
+        }
+        val editorView = launchEditor(type)
+        awaitBreakpoints(editorView, listOf(6, 7, 9), setOf(5, 6), "initial")
+        onMain {
+            editorView.editor.jumpTo(5, 0)
+            editorView.editor.deleteLine()
+        }
+        awaitBreakpoints(editorView, listOf(6, 9), setOf(5), "line 6 deleted")
+        onMain { editorView.editor.undo() }
+        awaitBreakpoints(editorView, listOf(6, 7, 9), setOf(5, 6), "undo brings line 6 back")
+        assertEquals("v1 > 0", onMain { store.breakpoint(source, 6)?.condition })
+        onMain { editorView.editor.redo() }
+        awaitBreakpoints(editorView, listOf(6, 9), setOf(5), "redo deletes it again")
+        onMain { editorView.editor.undo() }
+        awaitBreakpoints(editorView, listOf(6, 7, 9), setOf(5, 6), "undo after the redo")
+        assertEquals("v1 > 0", onMain { store.breakpoint(source, 6)?.condition })
+    }
+
     // The store has breakpoints on [lines], the gutter shows [gutter] within the document. zh-CN: 存储中的断点在 [lines], 行号栏在文档范围内显示 [gutter].
     private fun awaitBreakpoints(editorView: EditorView, lines: List<Int>, gutter: Set<Int>, step: String) {
         val source = sourceOf(script)
