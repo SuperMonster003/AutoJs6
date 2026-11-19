@@ -607,6 +607,99 @@ P19 补充 (Q115 A): P21.3 - P21.8 的各仓库与 P21.9 的 3-Stone AI 都要�
 - 文档站: `api/upgradeTo68.md` ("插件列表中找不到某个官方插件"), `api/progress.md`, `api/changelog.md` 与 `.changelog/lang_*.json` 10 个 (`74620ee`), 生成的 HTML / JSON / 搜索索引 (`01de5a9`).
 - 笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/progress-pc-deferred-page.md`.
 
+## 9. 追加需求: 圆环按钮大小与多列布局优化 (2026-11-18)
+
+第 1 - 8 节与各附录继续有效, 本节的编号接着排: 阶段 P24 起; 派生决策 T100 - T104 (分配给本节), T105 - T109 已被第 8 节使用, 本节新增的接 T110 - T112; 待决 Q200 - Q204 (分配给本节), Q205 - Q208 已被第 8 节使用, 本节新增的接 Q209 - Q216. 本节自带阶段任务, 待决, 数字, 后续, changelog 与文件地图 (9.4 - 9.9), 本需求的写者 (子会话 pc2-row-polish) 只改第 9 节.
+
+一句话: 行内下载 / 安装的圆环由 36dp 缩到 28dp, 安装图标由 24dp 缩到 20dp; 多列时分隔线两端缩进, 整个单元格可点; 单元格宽度分为三档, 紧凑与窄单元格以标题前的小图标代替插件图标, 窄单元格不再显示任何状态文字, 改由标题颜色与标题末尾的状态图标表示.
+
+### 9.1 需求 (维护者 2026-11-18 / 19)
+
+> 安装时的圆环进度 (可停止) 按钮以及下载后安装时的圆环 (无限循环样式) 按钮, 它们的大小有些过大, 希望可以调节到合适的大小.
+
+> 多列时希望额外优化布局 (目前视觉效果和交互方面, 在多列下均体验欠佳).
+
+2026-11-19 维护者在 Q204 处没有选选项, 改发以下要求 (原话). 第 2 - 4 点由本节实施, 第 1 点另开卡片 (Q211, 见 9.7):
+
+> 1. 插件列表支持长按多选 (窄列和宽列均支持).
+> 2. 窄列时三点按钮的纵向位置希望与宽列一致 (即参考版本即开发者这两行或三行的位置, 做垂直居中, 注: 有更新时, 版本内容是两行), 另外希望可以稍微靠右一点点, 为内容区留出多一些空间 (靠右为可选项, 可根据下面的第三点决定是否协调处理).
+> 3. 窄列时, 所有状态全部替换为图标 (图标的位置统一放置在标题行的最右侧, 注意避免加入图标后影响原有的行高, 所有状态图标的大小保持视觉统一且与下方的三点按钮保持水平居中), 所有状态文字不再显示, 更新按钮也不再显示:
+>    - 可下载: 下载图标. 点击图标可直接下载.
+>    - 可更新: 主题色的版本提示 + 标题着色, 无图标.
+>    - 下载过程: 圆形进度指示器按钮 (不再显示横向进度条和已下载大小等信息), "安装中" 处理方式类似. 点击图标按按钮默认行为执行.
+>    - 启用失败等异常: 标题着色, 增加一个三角形内含叹号的与标题着色一致的图标 (尽量使用边框描画, 避免视觉重量过重). 点击图标可直接查看异常详情.
+>    - 禁用: 标题着色 (另外标题下方的信息字段也希望做一下淡化处理), 无图标.
+>    另外我想通过双击的方式快速启用和禁用插件, 但我不确定这是否是个好主意.
+> 4. 窄列等级. 目前似乎只有两级 (普通和窄列), 希望增加一级, 即只去掉图标占位.
+
+### 9.2 现状与证据 (2026-11-18, 构建 6642, 临时 AVD)
+
+- 圆环: 圆形 `MaterialProgressBar` 36dp, 与下载按钮 (`plugin_center_download_button_size`) 一样大, 线宽按比例约 3.4dp; 下载中的停止方块 12dp (24dp 的框), 安装中只有环; 下载, 安装与警告图标都在 24dp 的框中 (内边距 6dp); "更多" 为 36dp 按钮配 24dp 图标; 触摸范围 36dp (T25).
+- 多列 (手机固定 2 列的 180dp 单元格, 平板竖屏 2 列 400dp, 横屏 4 列 320dp; 中 / 英, 亮 / 暗; 四个页面与 "更多" 菜单): 同一网格行的单元格高低不齐, 矮的下方留白而竖线穿过留白, 整体像表格; 留白处点按无反应, 按压效果只覆盖文字列; 180dp 时版本行的日期全被截成 "2026-1...", 标题中间省略, "已下载" 挤占标题; 320dp 时可更新行的版本也被截; 窄单元格的安装 / 启用要经 "更多" 两步 (附录 A Q92, T49).
+- 测量截图, 圆环候选 (36 / 32 / 28 / 24dp), 多列原型 (卡片网格, 细线缩进) 与窄单元格操作的四种原型只在会话的临时目录与共享笔记目录; 入库的是最终效果 (9.6).
+
+### 9.3 派生技术决策 (可推翻; 推翻要登记到 9.5 并说明理由)
+
+- T100 圆环与图标的尺寸 (Q200, Q213): 行内圆环 `plugin_center_download_ring_size` 28dp (线宽约 2.7dp), 居中于 36dp 按钮, 触摸范围仍为 36dp; 下载中的停止图标内边距 9dp (18dp 的框, 方块 9dp); 实心的安装图标内边距 8dp (20dp, 原为 24dp); 下载, 警告等其余图标保持 24dp. 只改内边距而图片不变时重新设置图片, 否则 ImageView 不会按新的内边距重新适配.
+- T101 多列的细线缩进 (Q202 非推荐项 B): `ColumnGridDividers(insetInColumns = true)`, 两列及以上时横线两端各缩 16dp, 列间竖线上下各缩 12dp, 颜色仍取主题的 `listDivider`; 单列保持通栏的线. 卡片网格留给 ui-theme 主题的新风格 (9.7).
+- T102 整格可点 (Q201): 行的根布局 `TopAlignedRowLayout` 带前景 `?selectableItemBackground`, 并经 `pressSource` 取用文字列的按下 / 聚焦状态与触点, 按压效果覆盖整个单元格 (包括网格行中内容下方的空白); 点按根布局也打开详情; 文字列仍是唯一的无障碍焦点 (根布局 `importantForAccessibility="no"`).
+- T103 窄单元格的版本行不带日期 (Q203): `PluginCenterRowCompaction.versionSummary(narrow = true)` 只显示 "1.1.0 (14)", 新版本行同样; 详情中仍有日期.
+- T104 窄单元格的状态图标 (维护者 2026-11-19 第 3 点; 取代附录 A Q95 的版本号前下载标记): 窄单元格不显示任何状态文字 ("可更新", "新安装", "启用失败" 等提示, 进度条与状态行, "更新" 按钮). 状态图标在标题行末尾, 高 20dp, 与 "更多" 同为 36dp 宽并位于其正上方, 不改变标题行高度; 文字列上的触摸代理给它 36dp 的点按范围. 未安装为下载图标, 下载中为 20dp 圆环加停止图标 (12dp 的框), 安装中为圆环, 已下载为安装图标 (15dp), 下载失败与启用失败为描边的警告三角 (`ic_warning_outline_24dp`; 下载失败取警示色, 启用失败与标题同色). 点按的作用与宽单元格的主操作相同; 启用失败的警告再次显示上次启用的错误 (`Listener.onEnableFailure`, 没有记录时打开详情). 有更新时标题取主题色, 版本两行仍可发起更新, 没有图标; 已安装而关闭的插件标题变淡, 版本, 作者与描述 alpha 0.6. "暂缓的插件" 页面的锁定说明行保留 (不是状态文字), 锁定时状态图标置灰且不可点.
+- T110 窄单元格的 "更多" (维护者第 2 点): 与宽单元格一样相对版本与作者两行 (有更新时为版本两行) 垂直居中; 窄单元格根布局的末端内边距由 8dp 改为 4dp, "更多" 与状态图标一同向边缘移 4dp, 内容区多出 4dp.
+- T111 三档宽度 (Q209, 维护者第 4 点): `PluginCenterRowCompaction.Width`: 宽 (340dp 及以上) 不变; 紧凑 (260 - 339dp, 例如平板横屏 4 列的 320dp) 只省略大图标, 其余同宽单元格; 窄 (窄于 260dp, 例如手机固定 2 列的 180dp) 再按 T103, T104, T110. 宽度未知 (0) 时按宽处理.
+- T112 标题前的小图标 (Q209 追加, Q214, Q215): 省略大图标的单元格在标题前显示 `title_icon` (`PluginIconView`), 紧凑单元格 22dp, 窄单元格 18dp, 向起始方向偏 2dp, 使圆形边缘与下方文字的左缘看齐 (量得原先约靠右 3dp); 不接收点按, 无障碍不朗读; 经 `PluginIconView.onImageChanged` 显示大图标的图片 (包括 Glide 稍后加载的图片: 取 `TransitionDrawable` 的最后一层, 复制后恢复为不透明), 插件关闭时一同去色.
+
+### 9.4 阶段任务
+
+### P24 圆环按钮大小与多列布局 (子会话 pc2-row-polish; 本节唯一写者; 文件: 行布局 `plugin_center_recycler_view_item.xml`, 两个圆环布局, `values/dimens.xml`, 新图标 `ic_warning_outline_24dp.xml`, `PluginCenterItemViewHolder` / `PluginCenterItemAdapter` / `PluginCenterFragment` / `PluginCenterRowCompaction` / `PluginCenterUpdateLine` / `PluginIconView`, `ui/widget/ColumnGridDividers` / `TopAlignedRowLayout`; 设备: 临时 AVD)
+
+- [x] P24.1 测量与选择题: 量出现有尺寸 (9.2); 圆环四个尺寸与多列现状 / 原型的真实页面截图 (手机 2 列, 平板竖横; 中 / 英, 亮 / 暗); 三轮选择题 Q200 - Q204, Q209 - Q216 (9.5).
+- [x] P24.2 圆环与图标的尺寸 (T100). 完成于 `dc11cb988`: `dimens.xml` (`plugin_center_download_ring_size`, `plugin_center_download_stop_padding`, `plugin_center_install_icon_padding`), `plugin_center_item_download_ring.xml`, ViewHolder `renderInstallButton`.
+- [x] P24.3 多列的细线缩进与整格可点 (T101, T102). 完成于 `dc11cb988`: `ColumnGridDividers` (`insetInColumns`), `TopAlignedRowLayout.pressSource`, 行布局的根前景, ViewHolder 的点按与触点转发, `PluginCenterFragment`.
+- [x] P24.4 三档宽度, 小图标与窄单元格的状态图标 (T103, T104, T110 - T112). 完成于 `dc11cb988`: `PluginCenterRowCompaction` (`Width`, `widthOf`, `COMPACT_BELOW_DP`, `versionSummary`), 行布局的 `title_row` / `title_icon` / `title_status`, 新布局 `plugin_center_item_title_ring.xml`, ViewHolder (`compactRow`, `renderTitleStatus`, `titleStatusOf`, `applyNarrowDimming`, 触摸代理; 移除 Q95 的标记), `PluginCenterUpdateLine.buttonAllowed`, `PluginIconView.onImageChanged`, `PluginCenterItemAdapter.Listener.onEnableFailure` 与片段的实现.
+- [x] P24.5 测试, changelog, 检查脚本与证据: 设备测试 `PluginCenterRowPolishDeviceTest` (新, 5 例, 另有截图入口 `captureScreens`, 不带参数时跳过); 更新 `PluginCenterColumnsDeviceTest`, `PluginCenterUpdateEntriesDeviceTest`, `PluginCenterRowStateDeviceTest`; 单测 `PluginCenterRowCompactionTest` 增 2 例; 驱动 `tools/plugin-center/p24_row_polish_check.py` (shots, tests); changelog v6.8.1 两条改写并写全 10 种语言 (9.8), 没有新文案 (11 个 values 目录不改); 证据 `docs/plugin-center/evidence/P24-pc2_row_phone_api33-6642-20261119.md`. 代码与测试随 `dc11cb988`, changelog `e596d67a9`, 证据与本节随本节的提交.
+- [ ] P24.6 维护者用中 / 英, 亮 / 暗截图确认最终效果 (手机 2 列与单列, 平板竖屏 2 列与横屏 4 列; 2026-11-19 已发出, 等待确认).
+
+### 9.5 待决事项与拍板结果 (Q200 - Q204, Q209 - Q216)
+
+- Q200 [已决, 维护者 2026-11-19, 推荐项, 已实施] 圆环按钮调到多大 | 选项: **28dp (推荐; 线宽约 2.7dp, 停止方块 9dp)** / 24dp / 32dp | 影响: P24.2 | 来源: pc2-row-polish.
+- Q201 [已决, 维护者 2026-11-19, 多选全选, 已实施] 多列下哪些地方欠佳 | 选项: 留白与分隔线 / 窄格信息被截 / 点按区域 / 窄格操作要两步 | 影响: P24.3, P24.4.
+- Q202 [已决 B, 维护者 2026-11-19, 非推荐项, 已实施; 不要建议改回] 多列的改进方向 | 选项: A 卡片网格 (推荐) / **B 细线缩进** / C 只修所选问题 | 维护者原话: "当前宿主主题选择 "细线缩进", 未来其他主题 (如 M3 等) 可以考虑卡片网格." | 影响: P24.3 | 卡片网格见 9.7.
+- Q203 [已决 A, 维护者 2026-11-19, 推荐项, 已实施] 窄单元格的版本行是否去掉日期 | 选项: **A 窄格去掉日期 (推荐)** / B 保持截断 | 影响: P24.4.
+- Q204 [已决, 维护者 2026-11-19 以消息作答, 没有选任何选项, 已实施] 窄单元格的主操作要点两步, 怎么改 | 选项: A 底部一行并对齐 (推荐) / B 底部一行跟在内容后 / C 放回 "更多" 旁 / D 保持现状 | 维护者改发 9.1 的四点要求: 主操作仍在 "更多" 中, 状态全部改为标题末尾的图标, 点按图标即可下载, 停止, 安装或查看失败原因 (T104, T110, T111) | 影响: P24.4.
+- Q209 [已决 A, 维护者 2026-11-19, 推荐项加追加, 已实施] 中间档的上限 | 选项: **A 窄于 340dp (推荐)** / B 窄于 360dp / C 窄于 300dp | 追加 (原话): "另外希望在标题栏左侧增加缩小版的图标 (可适当撑起标题栏行高), 根据不同的尺寸查看一下效果, 如果效果都很差, 再考虑移除掉不显示." (T111, T112) | 影响: P24.4.
+- Q210 [已决 A, 维护者 2026-11-19, 推荐项] 双击单元格快速启用 / 停用 | 选项: **A 不做双击 (推荐; 单击会因等待双击判定而慢约 300ms, 也易误停)** / B 只在窄列做 / C 所有宽度都做 | 影响: 无.
+- Q211 [已决 A, 维护者 2026-11-19, 推荐项] 长按多选在哪里做 | 选项: **A 另开卡片, 排在本卡之后 (推荐)** / B 本卡接着做 | 影响: 9.7.
+- Q212 [已决, 维护者 2026-11-19, 多选] 长按多选后的批量操作 | 选项: 启用 / 停用, 更新, 安装, 卸载 (全选) | 追加 (原话): "显示启动器图标开关; 显示插件开关; 自动检查插件更新开关." | 影响: 9.7 的卡片.
+- Q213 [已决, 维护者 2026-11-19 自定义作答, 不是任何选项, 已实施] 已下载时的安装图标与文件管理器 APK 安装按钮同一图形, 换成哪个 | 选项: A system_update (推荐) / B download_done / C archive | 维护者原话: "我理解错了, 现有的两个语义都是 "安装", 图标保持现状即可, 不过希望可以调小一些, 目前视觉上明显感觉安装按钮过重也偏大一些. :)" | 结果: 图标不换, 宽单元格 24dp -> 20dp, 窄单元格 17dp -> 15dp (T100, T104) | 影响: P24.2, P24.4.
+- Q214 [已决 A, 维护者 2026-11-19, 推荐项加追加, 已实施] 窄单元格标题前的小图标多大 | 选项: **A 18dp (推荐)** / B 22dp / C 不显示 | 追加 (原话, Q215 同): "另外视觉上会感觉到图标相较于下方的文字左边缘更靠右一些, 希望图标可以左移一些." (T112: 左移 2dp) | 影响: P24.4.
+- Q215 [已决 A, 维护者 2026-11-19, 推荐项加追加, 已实施] 紧凑单元格标题前的小图标多大 | 选项: **A 22dp (推荐)** / B 18dp / C 不显示 | 追加同 Q214 | 影响: P24.4.
+- Q216 [已决 A, 维护者 2026-11-19, 推荐项] 窄单元格按第 2, 3 点实施后的整体效果 | 选项: **A 可以, 继续 (推荐)** / B 需要调整 | 影响: P24.5, P24.6.
+
+### 9.6 设备与数字
+
+- 构建 6642 (debug x86_64, 隔离克隆, 变基到共享 master `f7ca3f2a7` 后重新构建, 设备测试与截图都用这个构建; 提交前再变基到 `59d6dad3b` 并重新编译, 单测通过); 临时 AVD `pc2_row_phone_api33` (API 33 google_apis, 1080x2400 480dpi = 360x800dp) 与 `pc2_row_tablet_api33` (1600x2560 320dpi = 800x1280dp, 横屏用 `wm size 2560x1600`), 无窗口, 用完即关.
+- 尺寸: 圆环 36 -> 28dp (线宽约 3.4 -> 2.7dp), 停止方块 12 -> 9dp, 安装图标 24 -> 20dp, 按钮与触摸范围 36dp 不变; 多列横线两端各缩 16dp, 竖线上下各缩 12dp; 宽度档 340 / 260dp; 小图标 22dp (紧凑) / 18dp (窄), 偏移 2dp; 窄单元格状态图标高 20dp, 宽 36dp (圆环 20dp, 停止图标 12dp 的框, 安装图标 17 -> 15dp), 点按范围 36dp; 窄单元格末端内边距 8 -> 4dp; 关闭的插件各行 alpha 0.6.
+- 单测: 插件中心与 `ui.widget` 86 个类 476 例全部通过 (`PluginCenterRowCompactionTest` 新增 2 例). 设备测试 (`p24_row_polish_check.py tests`): 10 个类 60 例通过, 4 例按设计跳过, 0 失败 (`PluginCenterRowPolishDeviceTest` 5, `Columns` 6, `RowState` 6, `UpdateEntries` 4, `DeferredPage` 6, `ActionPosition` 5, `Presentation` 6, `Category` 8, `UpdateAll` 4, `PluginIconGesture` 10).
+- 截图: 手机 2 列 (180dp, 窄) 与单列 (360dp, 宽), 平板横屏 4 列 (320dp, 紧凑) 与竖屏 2 列 (400dp, 宽), 各为中文浅色与英文深色; 入库 6 张 (证据文件). changelog 2 条 x 10 种语言; `check_translations.py`, `generate_markdown.py --check`, ASCII 标点检查通过; 没有新文案.
+
+### 9.7 后续 (不在本节实施)
+
+- 长按多选 (维护者第 1 点, Q211 A, Q212): 由调度会话另发卡片, 排在本节之后 (改的是同一批文件: 行布局, ViewHolder, 适配器); 卡片草稿 `D:/idea-projects/.claude/boards/notes/plugin-center/pc2-multiselect-card-draft.md` (批量操作: 启用 / 停用, 更新, 安装, 卸载, 以及显示启动器图标, 显示插件, 自动检查插件更新三个开关).
+- 卡片网格 (Q202): 宿主当前风格用细线缩进; 卡片网格留给 ui-theme 主题的新风格 (例如 M3), 由该主题决定是否采用, 本主题不再做.
+
+### 9.8 changelog (v6.8.1, 已写入 10 种语言, 不新增条目)
+
+- `feature` "插件列表支持多列显示" 一条改写括号中的多列部分: 多列时分隔线两端留出空白; 列宽不足 340dp 时以名称前的小图标代替插件图标, 不足 260dp 时还将安装按钮与启用开关移到 "更多" 菜单中, 不再以文字显示 "可更新", "新安装", "已下载" 等提示与下载进度, 改由名称颜色与名称右侧的图标表示 (点按图标可下载, 取消下载, 安装或查看失败原因), 已停用的插件整项变淡, 版本号不显示发布日期 (取代附录 A Q95 的 "未安装的插件在版本号前显示下载标记").
+- `improvement` "列表项改为右侧固定两个按钮" 一条的末句改为: 点按列表项中按钮以外的任何位置 (包括多列时名称下方的空白处) 均可查看详情, 按压效果覆盖整个列表项.
+
+### 9.9 文件地图
+
+- 宿主新文件: `res/drawable/ic_warning_outline_24dp.xml`, `res/layout/plugin_center_item_title_ring.xml`.
+- 宿主改动: `core/plugin/center/PluginCenterItemViewHolder.kt`, `PluginCenterItemAdapter.kt`, `PluginCenterFragment.kt`, `PluginCenterRowCompaction.kt`, `PluginCenterUpdateLine.kt`, `PluginIconView.kt`, `ui/widget/ColumnGridDividers.kt`, `ui/widget/TopAlignedRowLayout.kt`, `res/layout/plugin_center_recycler_view_item.xml`, `res/layout/plugin_center_item_download_ring.xml`, `res/values/dimens.xml`; `.changelog/lang_*.json` 10 个, `translation_baseline.json` 与生成的 README / CHANGELOG.
+- 测试与工具: `app/src/androidTest/.../core/plugin/center/PluginCenterRowPolishDeviceTest.kt` (新), `PluginCenterColumnsDeviceTest.kt`, `PluginCenterUpdateEntriesDeviceTest.kt`, `PluginCenterRowStateDeviceTest.kt`; `app/src/test/.../core/plugin/center/PluginCenterRowCompactionTest.kt`; `tools/plugin-center/p24_row_polish_check.py`; `docs/plugin-center/evidence/P24-pc2_row_*-6642-20261119*`.
+- 笔记: `D:/idea-projects/.claude/boards/notes/plugin-center/progress-pc2-row-polish.md`, `pc2-multiselect-card-draft.md`.
+
 ## 附录 A 待决事项与拍板结果
 
 编号从 Q1 起. 格式: `- Q编号 [状态] (来源) 问题 | 选项: A (推荐, 是否已先行) / B | 影响条目 | 改选返工`.
