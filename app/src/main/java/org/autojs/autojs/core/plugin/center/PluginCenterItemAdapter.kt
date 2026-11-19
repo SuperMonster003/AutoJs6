@@ -81,6 +81,12 @@ class PluginCenterItemAdapter(
         fun onDetails(item: PluginCenterItem)
         fun onUpdate(item: PluginCenterItem)
         fun onSettings(item: PluginCenterItem)
+
+        /**
+         * The warning of a plugin whose enabling failed (a narrow cell, T104): shows what went wrong.
+         * zh-CN: 启用失败的插件的警告图标 (窄单元格, T104): 显示失败原因.
+         */
+        fun onEnableFailure(item: PluginCenterItem) = onDetails(item)
     }
 
     private companion object {

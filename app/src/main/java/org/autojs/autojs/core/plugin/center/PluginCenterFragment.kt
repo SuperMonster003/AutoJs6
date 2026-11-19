@@ -287,6 +287,13 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 PluginInfoDialogManager.showPluginInfoDialog(contextRef, item, ::retainActionPosition)
             }
 
+            // The warning icon of a narrow cell shows the error of the last enabling again, else the details (T104).
+            // zh-CN: 窄单元格的警告图标再次显示上次启用的错误, 没有记录时显示详情 (T104).
+            override fun onEnableFailure(item: PluginCenterItem) {
+                val error = item.lastError ?: return onDetails(item)
+                showEnableErrorDialog(item, error, IllegalStateException(error.message ?: error.recoverHint ?: getString(R.string.text_unknown)))
+            }
+
             override fun onUpdate(item: PluginCenterItem) {
                 val state = downloadStateOf(item)
                 val action = PluginCenterRowDownloadPolicy.actionOf(item, state)
@@ -341,9 +348,10 @@ class PluginCenterFragment : Fragment(R.layout.fragment_plugin_center) {
                 }
             }
             adapter = this@PluginCenterFragment.adapter
-            // The lines of the home "Plugins" tab on the standalone page too, whose settings theme has no visible divider (Q58 A).
-            // zh-CN: 独立页也画主页 "插件" 标签的线, 其设置页主题没有可见的分隔线 (Q58 A).
-            addItemDecoration(ColumnGridDividers(context, R.style.AppTheme))
+            // The lines of the home "Plugins" tab on the standalone page too, whose settings theme has no visible divider (Q58 A);
+            // in columns they stop short of the cell edges (Q202, T101).
+            // zh-CN: 独立页也画主页 "插件" 标签的线, 其设置页主题没有可见的分隔线 (Q58 A); 多列时线条不触及单元格边缘 (Q202, T101).
+            addItemDecoration(ColumnGridDividers(context, R.style.AppTheme, insetInColumns = true))
             // Data snapshots can arrive exactly when the user starts dragging. RecyclerView's
             // structural animations retain and relayout both old and new holders in that frame,
             // so keep snapshot publication visually stable and leave motion to page/scroll UI.

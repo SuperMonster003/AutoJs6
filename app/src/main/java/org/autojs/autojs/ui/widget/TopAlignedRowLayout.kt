@@ -2,6 +2,7 @@ package org.autojs.autojs.ui.widget
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
 import android.widget.LinearLayout
 
 /**
@@ -11,12 +12,15 @@ import android.widget.LinearLayout
  * as its size but lays the children out in a band of its own height at the top, so the content of every cell starts
  * at the top and stays as it is in a single column; the rest of the cell stays empty. Any other height is measured as
  * by [LinearLayout]. Before each measure it can tell its owner the width it got ([beforeMeasure]), so a narrow cell can
- * hide parts of itself first (plugin-center T49), as the rows of the file explorer do.
+ * hide parts of itself first (plugin-center T49), as the rows of the file explorer do. A [pressSource] child lends it its
+ * pressed and focused states, so a foreground on this layout highlights the whole cell, also the part below the content
+ * in a grid row, while that child is pressed (plugin-center T102).
  *
  * zh-CN: 可能按网格排列的列表行的根布局 (docs/plugin-center/ROADMAP.md T27): `GridLayoutManager` 把同一网格行的每个单元格量成
  * 最高者的高度, 较矮单元格的内容会因子项垂直居中而居中. 本布局在得到高于自身的精确高度时, 尺寸采用该高度, 但子项按自身高度排在
  * 顶部的一段内, 因此每个单元格的内容都从顶部开始, 与单列时相同, 其余部分留空. 其他情况与 [LinearLayout] 相同. 每次测量前可把得到的
- * 宽度告诉持有者 ([beforeMeasure]), 使较窄的单元格先隐藏部分内容 (plugin-center T49), 与文件管理器的行相同.
+ * 宽度告诉持有者 ([beforeMeasure]), 使较窄的单元格先隐藏部分内容 (plugin-center T49), 与文件管理器的行相同. 子项 [pressSource]
+ * 把其按下与聚焦状态借给本布局, 该子项被按下时本布局的前景高亮整个单元格, 包括网格行中内容下方的部分 (plugin-center T102).
  */
 class TopAlignedRowLayout @JvmOverloads constructor(
     context: Context,
@@ -34,6 +38,28 @@ class TopAlignedRowLayout @JvmOverloads constructor(
      * zh-CN: 每次带宽度的测量之前以该宽度 (px) 调用; 可以改变子孙视图的可见性或布局参数, 本次测量随即生效.
      */
     var beforeMeasure: ((width: Int) -> Unit)? = null
+
+    /**
+     * A child whose drawable states (pressed, focused) this layout takes on as well, unlike [addStatesFromChildren], which
+     * takes them from every child: the buttons of a row keep their own pressed state.
+     * zh-CN: 本布局同时取用其可绘制状态 (按下, 聚焦) 的子项; 与取用所有子项状态的 [addStatesFromChildren] 不同, 行中的按钮保留各自的按下状态.
+     */
+    var pressSource: View? = null
+        set(value) {
+            field = value
+            refreshDrawableState()
+        }
+
+    override fun onCreateDrawableState(extraSpace: Int): IntArray {
+        val source = pressSource ?: return super.onCreateDrawableState(extraSpace)
+        val lent = source.drawableState.filter { it == android.R.attr.state_pressed || it == android.R.attr.state_focused }.toIntArray()
+        return mergeDrawableStates(super.onCreateDrawableState(extraSpace + lent.size), lent)
+    }
+
+    override fun childDrawableStateChanged(child: View) {
+        super.childDrawableStateChanged(child)
+        if (child === pressSource) refreshDrawableState()
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         contentHeight = -1

@@ -83,7 +83,8 @@ class PluginCenterUpdateEntriesDeviceTest {
                         val label = "$tag ${widthDp}dp ${item.updatableVersionSummary}"
                         val gap = (text.layoutParams as ViewGroup.MarginLayoutParams).marginEnd
                         val whole = kotlin.math.ceil(text.paint.measureText(text.text.toString())).toInt() + text.paddingLeft + text.paddingRight
-                        val fits = whole + gap + button.measuredWidth <= line.width - line.paddingLeft - line.paddingRight
+                        // A narrow cell shows no "Update" button at all (T104). zh-CN: 窄单元格完全不显示 "更新" 按钮 (T104).
+                        val fits = !holder.isNarrow && whole + gap + button.measuredWidth <= line.width - line.paddingLeft - line.paddingRight
                         report.append("$label: line ${line.width} px, text $whole px, button ${button.measuredWidth} px, shown ${line.buttonFits}\n")
                         assertEquals("$label: the button shows exactly when it fits", fits, line.buttonFits)
                         assertEquals("$label: visibility", line.buttonFits, button.visibility == View.VISIBLE)
@@ -194,7 +195,11 @@ class PluginCenterUpdateEntriesDeviceTest {
                 assertFalse("Off: Enabled unchecked", narrow.menuItem(R.id.action_plugin_center_item_enable).isChecked)
                 assertTrue(narrow.menu().performIdentifierAction(R.id.action_plugin_center_item_enable, 0))
                 assertEquals(listOf("toggle:false ${item.packageName}", "toggle:true ${item.packageName}"), listener.calls)
-                assertEquals("On again", narrow.itemView.context.getColor(R.color.text_color_primary), narrow.view<TextView>(R.id.title).currentTextColor)
+                // A narrow row colors the title of an update in the theme color (T104). zh-CN: 窄行有更新时标题取主题色 (T104).
+                val updateTitle = org.autojs.autojs.util.ColorUtils.adjustColorForContrast(
+                    narrow.itemView.context.getColor(R.color.window_background), org.autojs.autojs.theme.ThemeColorManager.colorPrimary, 4.5,
+                )
+                assertEquals("On again", updateTitle, narrow.view<TextView>(R.id.title).currentTextColor)
                 listener.calls.clear()
 
                 // The menu follows the download while it shows. zh-CN: 菜单显示期间随下载变化.
@@ -205,8 +210,10 @@ class PluginCenterUpdateEntriesDeviceTest {
                 assertEquals(string(R.string.text_cancel_download), narrow.clickLabel(versionLines)?.toString())
                 downloads.push(item.packageName, PluginDownloadState.Downloaded(target))
                 assertEquals(string(R.string.text_install), update().title.toString())
-                assertTrue("Downloaded: the badge says it in a narrow row too", narrow.shown(badge))
-                assertEquals(string(R.string.text_plugin_downloaded), narrow.view<TextView>(badge).text.toString())
+                // A narrow row says it with the install icon at the end of the title, not the badge (T104).
+                // zh-CN: 窄行以标题末尾的安装图标表示, 不显示提示文字 (T104).
+                assertFalse("Downloaded: no badge in a narrow row", narrow.shown(badge))
+                assertEquals("Downloaded: the install icon", TitleStatus.INSTALL, narrow.titleStatus)
                 assertTrue("Downloaded: tappable", narrow.view<View>(versionLines).isEnabled)
                 downloads.push(item.packageName, PluginDownloadState.Installing(target, waiting = false))
                 assertEquals(string(R.string.text_plugin_download_installing), update().title.toString())
@@ -317,10 +324,10 @@ class PluginCenterUpdateEntriesDeviceTest {
 
     /**
      * A narrow row that cannot install (the "Deferred plugins" page, P23.2): Install in "More" is greyed out as the button
-     * is and runs nothing, and the download mark before the version is greyed out too; a narrow row that can install keeps
-     * both.
-     * zh-CN: 不能安装的窄行 ("暂缓的插件" 页面, P23.2): "更多" 中的安装项与按钮一样置灰, 不执行任何操作, 版本号前的下载标记也置灰; 能安装的窄行
-     * 两者保持不变.
+     * is and runs nothing, and the download icon at the end of the title (T104) is greyed out and cannot be tapped too; a
+     * narrow row that can install keeps both.
+     * zh-CN: 不能安装的窄行 ("暂缓的插件" 页面, P23.2): "更多" 中的安装项与按钮一样置灰, 不执行任何操作, 标题末尾的下载图标 (T104) 也置灰且不可点;
+     * 能安装的窄行两者保持不变.
      */
     @Test
     fun aNarrowRowThatCannotInstallGreysOutInstall() {
@@ -349,14 +356,11 @@ class PluginCenterUpdateEntriesDeviceTest {
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity {
-                // The most opaque pixel of the mark: its tint. zh-CN: 标记中最不透明的像素, 即其着色.
+                // The tint of the download icon at the end of the title. zh-CN: 标题末尾下载图标的着色.
                 fun markColor(holder: PluginCenterItemViewHolder): Int {
-                    val mark = requireNotNull(holder.itemView.findViewById<TextView>(R.id.version_info).compoundDrawablesRelative[0]) { "no mark" }
-                    val bitmap = Bitmap.createBitmap(mark.bounds.width(), mark.bounds.height(), Bitmap.Config.ARGB_8888)
-                    mark.draw(Canvas(bitmap))
-                    val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
-                    bitmap.recycle()
-                    return pixels.maxBy { Color.alpha(it) }
+                    assertEquals(TitleStatus.DOWNLOAD, holder.titleStatus)
+                    val button = holder.itemView.findViewById<android.widget.ImageButton>(R.id.title_status_button)
+                    return requireNotNull(androidx.core.widget.ImageViewCompat.getImageTintList(button)) { "no tint" }.defaultColor
                 }
                 fun near(a: Int, b: Int) = kotlin.math.abs(a - b) <= 6
                 val grey = context.getColor(R.color.text_color_primary_alpha_30)
@@ -367,6 +371,8 @@ class PluginCenterUpdateEntriesDeviceTest {
                         near(Color.green(lockedMark), Color.green(grey)) && near(Color.blue(lockedMark), Color.blue(grey)),
                 )
                 assertTrue("free: the mark is opaque (%08x)".format(markColor(free)), Color.alpha(markColor(free)) > 200)
+                assertFalse("locked: the icon cannot be tapped", locked.itemView.findViewById<View>(R.id.title_status_button).isEnabled)
+                assertTrue("free: the icon can be tapped", free.itemView.findViewById<View>(R.id.title_status_button).isEnabled)
 
                 listOf(locked to false, free to true).forEach { (holder, installable) ->
                     assertTrue(holder.isNarrow)

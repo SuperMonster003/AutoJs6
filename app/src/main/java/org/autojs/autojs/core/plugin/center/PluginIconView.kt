@@ -1,6 +1,7 @@
 package org.autojs.autojs.core.plugin.center
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -20,6 +21,17 @@ class PluginIconView @JvmOverloads constructor(
 ) : CircleImageView(context, attrs, defStyleAttr) {
 
     var ignoreLongPress: Boolean = false
+
+    /**
+     * Called with each new image, also one a request loads later; a row shows it again as its small title icon (T112).
+     * zh-CN: 每次设置新图片时调用, 包括稍后由请求加载的图片; 行将其再显示为标题前的小图标 (T112).
+     */
+    var onImageChanged: ((Drawable?) -> Unit)? = null
+
+    override fun setImageDrawable(drawable: Drawable?) {
+        super.setImageDrawable(drawable)
+        onImageChanged?.invoke(drawable)
+    }
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f

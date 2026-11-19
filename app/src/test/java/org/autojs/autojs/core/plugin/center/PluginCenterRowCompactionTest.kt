@@ -33,6 +33,32 @@ class PluginCenterRowCompactionTest {
     }
 
     @Test
+    fun cellsHaveThreeWidths() {
+        // Q209, T111: below 340dp the large icon goes, below 260dp the cell is narrow; 0 is a width not known yet.
+        // zh-CN: Q209, T111: 窄于 340dp 时省略大图标, 窄于 260dp 时为窄单元格; 0 表示尚未得知宽度.
+        listOf(1f, 2f, 2.75f, 3f).forEach { density ->
+            fun width(dp: Int) = PluginCenterRowCompaction.widthOf((dp * density).toInt(), density)
+            assertEquals("180dp at $density", PluginCenterRowCompaction.Width.NARROW, width(180))
+            assertEquals("259dp at $density", PluginCenterRowCompaction.Width.NARROW, width(259))
+            assertEquals("260dp at $density", PluginCenterRowCompaction.Width.COMPACT, width(260))
+            assertEquals("320dp at $density", PluginCenterRowCompaction.Width.COMPACT, width(320))
+            assertEquals("339dp at $density", PluginCenterRowCompaction.Width.COMPACT, width(339))
+            listOf(340, 360, 393, 400, 457).forEach { assertEquals("${it}dp at $density", PluginCenterRowCompaction.Width.WIDE, width(it)) }
+        }
+        assertEquals(PluginCenterRowCompaction.Width.WIDE, PluginCenterRowCompaction.widthOf(0, 2.75f))
+    }
+
+    @Test
+    fun theVersionLinesOfANarrowCellHaveNoDate() {
+        // Q203, T103: the date of a version is cut first in a 180dp cell, the version name and code are what tell versions apart.
+        // zh-CN: Q203, T103: 180dp 单元格中版本日期最先被截, 能区分版本的是版本名与版本号.
+        assertEquals("1.2.0 (34) | 2026-11-12", PluginCenterRowCompaction.versionSummary("1.2.0", 34L, "2026-11-12", narrow = false))
+        assertEquals("1.2.0 (34)", PluginCenterRowCompaction.versionSummary("1.2.0", 34L, "2026-11-12", narrow = true))
+        assertEquals("1.2.0", PluginCenterRowCompaction.versionSummary("1.2.0", null, "2026-11-12", narrow = true))
+        assertEquals("1.2.0 (34)", PluginCenterRowCompaction.versionSummary("1.2.0", 34L, null, narrow = false))
+    }
+
+    @Test
     fun theUpdateButtonShowsOnlyBesideTheWholeVersionText() {
         assertTrue(PluginCenterRowCompaction.updateButtonFits(available = 200, text = 150, gap = 4, button = 46))
         assertFalse("One unit short", PluginCenterRowCompaction.updateButtonFits(available = 199, text = 150, gap = 4, button = 46))

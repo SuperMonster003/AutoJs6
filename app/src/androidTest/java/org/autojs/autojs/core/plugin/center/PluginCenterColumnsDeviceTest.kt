@@ -250,14 +250,15 @@ class PluginCenterColumnsDeviceTest {
     /**
      * P9.4 and appendix A Q50: rows of 300, 320 and 360dp with long titles in Chinese and English keep the title line,
      * the badges, the "Update" pill and the two cells inside the cell without overlapping; the sheets go to
-     * files/pc2-p9/p9-cells-*.png, and an Arabic grid of 3 columns (RTL) to p9-grid-ar-rtl.png. Appendix A Q92 A (T49):
-     * a cell of 180dp (a phone of 360dp with 2 fixed columns) hides the icon, its texts start at the inset of the row, the
-     * version and author lines show shortened, the "Update" button is left out and the version lines and the badge of an
-     * update still start it; the cells of 300dp and wider keep the icon.
+     * files/pc2-p9/p9-cells-*.png, and an Arabic grid of 3 columns (RTL) to p9-grid-ar-rtl.png. Appendix A Q92 A (T49) and
+     * section 9 (T104, T111, T112): a cell of 180dp (a phone of 360dp with 2 fixed columns) hides the icon and every state
+     * text, shows a small icon before the title and the state as an icon at its end, its texts start at the inset of the
+     * row, the version and author lines show shortened, the "Update" button is left out and the version lines of an update
+     * still start it; cells of 300 and 320dp show the small icon in place of the large one, 360dp the large one.
      * zh-CN: P9.4 与附录 A Q50: 300, 320, 360dp 宽, 中文与英文长标题的行, 标题行, 角标, "更新" 胶囊与两格都在单元格内且不重叠; 证据图
      * 存到 files/pc2-p9/p9-cells-*.png, 另有阿拉伯语 3 列网格 (RTL) p9-grid-ar-rtl.png. 附录 A Q92 A (T49): 180dp 的单元格 (360dp 宽的手机
-     * 固定 2 列) 隐藏图标, 文字从行的内边距处开始, 版本行与作者行截断显示, "更新" 按钮不显示, 有更新时版本两行与提示文字仍可发起更新; 300dp 及
-     * 以上的单元格保留图标.
+     * 固定 2 列) 隐藏图标与所有状态文字, 在标题前显示小图标, 在标题末尾以图标表示状态 (第 9 节 T104, T111, T112), 文字从行的内边距处开始,
+     * 版本行与作者行截断显示, "更新" 按钮不显示, 有更新时版本两行仍可发起更新; 300 与 320dp 的单元格以小图标代替大图标, 360dp 显示大图标.
      */
     @Test
     fun narrowCellsKeepEveryControlAndTheEvidenceSheets() {
@@ -331,7 +332,7 @@ class PluginCenterColumnsDeviceTest {
             return Rect(0, 0, child.width, child.height).also { (root as ViewGroup).offsetDescendantRectToMyCoords(child, it) }
         }
         val cell = Rect(0, 0, root.width, root.height)
-        listOf(R.id.icon, R.id.text_area, R.id.title, R.id.attention_badge, R.id.updatable_badge, R.id.primary_action, R.id.more, R.id.btn_update, R.id.version_info, R.id.author, R.id.description)
+        listOf(R.id.icon, R.id.title_icon, R.id.text_area, R.id.title, R.id.title_status, R.id.attention_badge, R.id.updatable_badge, R.id.primary_action, R.id.more, R.id.btn_update, R.id.version_info, R.id.author, R.id.description)
             .forEach { id -> rectOf(id)?.let { assertTrue("$label: ${root.resources.getResourceEntryName(id)} $it inside $cell", cell.contains(it)) } }
         val middle = rectOf(R.id.item_middle_area)!!
         val primary = rectOf(R.id.primary_action)
@@ -357,21 +358,26 @@ class PluginCenterColumnsDeviceTest {
     }
 
     /**
-     * Appendix A Q92 (T49): what a cell of [widthDp] shows of [item]: a narrow one leaves out the icon, the main action cell
-     * and the "Updatable", "New" and "Enabling failed" badges, colors its title instead (theme color or caution color at a
-     * contrast of at least 4.5, dimmed while off) and still offers the update through its version lines.
-     * zh-CN: 附录 A Q92 (T49): 宽 [widthDp] 的单元格显示 [item] 的哪些部分: 窄单元格省略图标, 主操作格与 "可更新", "新安装", "启用失败" 提示,
-     * 改为给标题着色 (主题色或警示色, 对比度至少 4.5; 关闭时变淡), 仍可通过版本两行发起更新.
+     * Appendix A Q92 (T49) and section 9 (T104, T111, T112): what a cell of [widthDp] shows of [item]: a compact one (below
+     * 340dp) a small icon before the title in place of the large one; a narrow one (below 260dp) also leaves out the main
+     * action cell and every state text (the badges, the progress and state line, the "Update" button), colors its title
+     * instead (theme color for a new installation or an update, caution color at a contrast of at least 4.5, dimmed while
+     * off), shows the state as an icon at the end of the title and still offers the update through its version lines.
+     * zh-CN: 附录 A Q92 (T49) 与第 9 节 (T104, T111, T112): 宽 [widthDp] 的单元格显示 [item] 的哪些部分: 紧凑单元格 (窄于 340dp) 以标题前的小图标代替
+     * 大图标; 窄单元格 (窄于 260dp) 还省略主操作格与所有状态文字 (提示, 进度与状态行, "更新" 按钮), 改为给标题着色 (新安装或有更新取主题色,
+     * 警示色对比度至少 4.5; 关闭时变淡), 在标题末尾以图标表示状态, 仍可通过版本两行发起更新.
      */
     private fun assertNarrowCell(label: String, holder: PluginCenterItemViewHolder, widthDp: Int, item: PluginCenterItem, listener: RecordingListener) {
         val row = holder.itemView
         val icon = row.findViewById<View>(R.id.icon)
         val textArea = row.findViewById<View>(R.id.text_area)
         val narrow = widthDp < PluginCenterRowCompaction.NARROW_BELOW_DP
+        val compact = !narrow && widthDp < PluginCenterRowCompaction.COMPACT_BELOW_DP
         assertEquals("$label: narrow", narrow, holder.isNarrow)
-        assertEquals("$label: icon shown", !narrow, icon.visibility == View.VISIBLE)
+        assertEquals("$label: icon shown", !narrow && !compact, icon.visibility == View.VISIBLE)
+        assertEquals("$label: small icon shown", narrow || compact, row.findViewById<View>(R.id.title_icon).visibility == View.VISIBLE)
         assertEquals("$label: main action cell shown", !narrow, row.findViewById<View>(R.id.primary_action).visibility == View.VISIBLE)
-        if (narrow) assertEquals("$label: the texts start at the inset of the row", row.paddingStart, textArea.left)
+        if (narrow || compact) assertEquals("$label: the texts start at the inset of the row", row.paddingStart, textArea.left)
         val attention = row.findViewById<View>(R.id.attention_badge)
         assertEquals("$label: attention badge shown", item.attention != null && !narrow, attention.visibility == View.VISIBLE)
         // The title says the state in every cell (T49); the badge of a wider cell takes its color.
@@ -387,6 +393,7 @@ class PluginCenterColumnsDeviceTest {
             item.attention == PluginCenterAttention.NEW_INSTALL -> newInstall
             item.attention == PluginCenterAttention.ENABLE_FAILED -> caution
             item.isInstalled && !item.isEnabled -> row.context.getColor(R.color.text_color_primary_alpha_60)
+            narrow && item.isInstalled && item.isUpdatable -> newInstall
             else -> row.context.getColor(R.color.text_color_primary)
         }
         assertEquals("$label: title color", Integer.toHexString(expectedTitle), Integer.toHexString(title))
@@ -396,16 +403,26 @@ class PluginCenterColumnsDeviceTest {
             assertTrue("$label: the two title colors stay apart", PluginCenterTitleColors.distance(newInstall, caution) >= PluginCenterTitleColors.MIN_DISTANCE)
             if (!narrow) assertEquals("$label: the badge takes the title color", title, (attention as TextView).currentTextColor)
         }
-        // Appendix A Q95: a plugin that is not installed shows a small download mark before its version in a narrow cell,
-        // which keeps the height of the line. zh-CN: 附录 A Q95: 窄单元格中未安装的插件在版本号前显示小的下载标记, 不改变行高.
+        // T104: a narrow cell shows the state as an icon at the end of the title (the download of a plugin that is not
+        // installed, the ring while downloading, the warning after enabling failed) in place of the download mark of Q95
+        // and every state text. zh-CN: T104: 窄单元格在标题末尾以图标表示状态 (未安装插件的下载, 下载中的圆环, 启用失败后的警告), 取代 Q95
+        // 的下载标记与所有状态文字.
         val version = row.findViewById<TextView>(R.id.version_info)
-        val mark = version.compoundDrawablesRelative[0]
-        assertEquals("$label: not installed mark", narrow && !item.isInstalled, mark != null)
-        if (mark != null) {
-            val metrics = version.paint.fontMetricsInt
-            assertTrue("$label: the mark (${mark.bounds.height()} px) within the text line (${metrics.descent - metrics.ascent} px)", mark.bounds.height() <= metrics.descent - metrics.ascent)
-            assertTrue("$label: the mark is at least 10dp (${mark.bounds.width()} px)", mark.bounds.width() >= px(10))
-            assertEquals("$label: the line keeps its height", version.layout.height + version.paddingTop + version.paddingBottom, version.height)
+        assertEquals("$label: no mark before the version", null, version.compoundDrawablesRelative[0])
+        val expectedStatus = when {
+            !narrow -> TitleStatus.NONE
+            !item.isInstalled -> if (holder.downloadPresentation.button == PluginCenterRowDownloadPolicy.Button.CANCEL) TitleStatus.STOP else TitleStatus.DOWNLOAD
+            item.attention == PluginCenterAttention.ENABLE_FAILED -> TitleStatus.ENABLE_FAILED
+            else -> TitleStatus.NONE
+        }
+        assertEquals("$label: state icon", expectedStatus, holder.titleStatus)
+        assertEquals("$label: state icon shown", expectedStatus != TitleStatus.NONE, row.findViewById<View>(R.id.title_status).visibility == View.VISIBLE)
+        if (narrow) {
+            listOf(R.id.attention_badge, R.id.updatable_badge).forEach { id ->
+                assertTrue("$label: no ${row.resources.getResourceEntryName(id)}", row.findViewById<View>(id).visibility != View.VISIBLE)
+            }
+            row.findViewById<View?>(R.id.download_status)?.let { assertTrue("$label: no progress or state line", it.visibility != View.VISIBLE) }
+            assertFalse("$label: no date in the version line", " | " in version.text)
         }
         // Without the main action cell the version lines of a 180dp cell get about 125dp instead of about 70dp.
         // zh-CN: 没有主操作格后, 180dp 单元格的版本行由约 70dp 增至约 125dp.

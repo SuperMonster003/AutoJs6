@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring of a download or an installation at the end of the title of a narrow Plugin Center cell, as large as the other
+     state icons there (plugin-center T104). -->
+<!-- zh-CN: 窄插件中心单元格标题末尾的下载或安装圆环, 与该处其他状态图标同样大小 (plugin-center T104). -->
+<me.zhanghai.android.materialprogressbar.MaterialProgressBar
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MaterialProgressBar.ProgressBar"
+    android:layout_width="@dimen/plugin_center_title_status_size"
+    android:layout_height="@dimen/plugin_center_title_status_size"
+    android:layout_gravity="center"
+    android:importantForAccessibility="no"
+    android:indeterminate="true"
+    android:max="100"
+    app:mpb_progressStyle="circular"
+    app:mpb_setBothDrawables="true"
+    app:mpb_useIntrinsicPadding="false" />

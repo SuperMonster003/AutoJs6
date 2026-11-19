@@ -257,9 +257,15 @@ class PluginCenterRowStateDeviceTest {
             assertFalse(row.ring.isVisible)
             assertFalse(row.badge.isVisible)
 
-            // P8.2: the four state icons are drawn at the same size, 24dp. zh-CN: P8.2: 四种状态图标的绘制尺寸相同, 均为 24dp.
-            val expected = 24 * density
+            // P8.2: the state icons are drawn at 24dp, but the stop icon of a download in an 18dp box inside the 28dp ring
+            // (Q200, T100) and the filled install icon at 20dp (Q213).
+            // zh-CN: P8.2: 状态图标的绘制尺寸为 24dp, 但下载中的停止图标位于 28dp 圆环内 18dp 的框中 (Q200, T100), 实心的安装图标为 20dp (Q213).
             iconSizes.forEach { (state, size) ->
+                val expected = density * when (state) {
+                    "cancel" -> 18
+                    "install" -> 20
+                    else -> 24
+                }
                 assertTrue("$state icon drawn at $size, expected $expected", abs(size.first - expected) <= 1.5f && abs(size.second - expected) <= 1.5f)
             }
             holder.recycle()

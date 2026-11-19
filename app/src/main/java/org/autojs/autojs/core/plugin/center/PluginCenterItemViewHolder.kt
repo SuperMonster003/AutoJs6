@@ -9,6 +9,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.TransitionDrawable
 import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Gravity
@@ -42,6 +43,7 @@ import me.zhanghai.android.materialprogressbar.MaterialProgressBar
 import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Button
 import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Presentation
 import org.autojs.autojs.core.plugin.center.PluginCenterRowDownloadPolicy.Status
+import org.autojs.autojs.core.plugin.center.PluginCenterRowCompaction.Width
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadFailure
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.theme.ThemeColorManager
@@ -53,6 +55,9 @@ import org.autojs.autojs.util.ViewUtils.colorFilterWithDesaturateOrNull
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.PluginCenterRecyclerViewItemBinding
 import kotlin.math.roundToInt
+
+/** The state icon at the end of the title of a narrow cell (T104). zh-CN: 窄单元格标题末尾的状态图标 (T104). */
+internal enum class TitleStatus { NONE, DOWNLOAD, STOP, INSTALLING, INSTALL, FAILURE, ENABLE_FAILED }
 
 class PluginCenterItemViewHolder(
     private val itemViewBinding: PluginCenterRecyclerViewItemBinding,
@@ -132,10 +137,17 @@ class PluginCenterItemViewHolder(
         private set
 
     /**
-     * Whether the cell is narrow ([PluginCenterRowCompaction]); set before each measure, tests read it.
-     * zh-CN: 单元格是否为窄单元格 ([PluginCenterRowCompaction]); 每次测量前设置, 供测试读取.
+     * The width class of the cell ([PluginCenterRowCompaction.Width]); set before each measure, tests read it.
+     * zh-CN: 单元格的宽度档 ([PluginCenterRowCompaction.Width]); 每次测量前设置, 供测试读取.
      */
-    internal var isNarrow = false
+    internal var widthClass = Width.WIDE
+        private set
+
+    /** Whether the cell is narrow; tests read it. zh-CN: 单元格是否为窄单元格; 供测试读取. */
+    internal val isNarrow: Boolean get() = widthClass == Width.NARROW
+
+    /** The state icon at the end of the title of a narrow cell (T104); tests read it. zh-CN: 窄单元格标题末尾的状态图标 (T104); 供测试读取. */
+    internal var titleStatus = TitleStatus.NONE
         private set
 
     // Whether the row looks enabled (an installed plugin that is off does not). zh-CN: 行是否显示为启用 (已安装且关闭的插件不是).
@@ -163,6 +175,26 @@ class PluginCenterItemViewHolder(
     internal var downloadPresentation: Presentation = PluginCenterRowDownloadPolicy.IDLE
         private set
 
+    private val iconPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_row_icon_padding)
+    private val stopIconPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_download_stop_padding)
+
+    private val titleRowView = itemViewBinding.titleRow
+    private val titleIconView = itemViewBinding.titleIcon
+    private val titleStatusView = itemViewBinding.titleStatus
+    private val titleStatusButton = itemViewBinding.titleStatusButton
+    private var titleRing: MaterialProgressBar? = null
+    private val titleStopPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_stop_padding)
+    private val titleInstallPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_install_padding)
+    private val installIconPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_install_icon_padding)
+    private val titleIconSize = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_icon_size)
+    private val titleIconSizeNarrow = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_icon_size_narrow)
+    private val titleIconShift = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_icon_shift)
+    private val titleStatusTouchSize = context.resources.getDimensionPixelSize(R.dimen.plugin_center_title_status_touch_size)
+    private val titleStatusTouchRect = Rect()
+    private val rowEndPadding = itemViewBinding.root.paddingEnd
+    private val narrowRowEndPadding = context.resources.getDimensionPixelSize(R.dimen.plugin_center_row_narrow_end_padding)
+    private val titleRowEndPadding = titleRowView.paddingEnd
+
     private var downloadRing: MaterialProgressBar? = null
     private var downloadStatusView: View? = null
     private var downloadStatusProgress: MaterialProgressBar? = null
@@ -174,14 +206,36 @@ class PluginCenterItemViewHolder(
         // zh-CN: 主操作格在每一行都取开关与下载按钮中较宽者的宽度, 因此无论行显示哪一个, 其中心与 "更多" 格的 x 都相同 (plugin-center T25).
         itemViewBinding.primaryAction.updateLayoutParams { width = primaryActionWidth(switchView) }
         // The text column is one accessibility stop and opens the details (D17); the buttons inside keep their own taps.
-        // zh-CN: 文字列是一个无障碍焦点, 点按打开详情 (D17); 其中的按钮仍各自响应点按.
+        // The whole cell opens them too and shows the press, also where a grid row leaves it empty below its content
+        // (Q201, T102): the cell takes on the pressed state of the text column and its touch point.
+        // zh-CN: 文字列是一个无障碍焦点, 点按打开详情 (D17); 其中的按钮仍各自响应点按. 整个单元格同样打开详情并显示按压效果, 包括网格行中
+        // 内容下方的空白 (Q201, T102): 单元格取用文字列的按下状态与触点.
         itemViewBinding.textArea.setOnClickListener { listener.onDetails(currentItem) }
+        itemViewBinding.root.setOnClickListener { listener.onDetails(currentItem) }
+        itemViewBinding.root.pressSource = itemViewBinding.textArea
+        @Suppress("ClickableViewAccessibility")
+        itemViewBinding.textArea.setOnTouchListener { view, event ->
+            itemViewBinding.root.drawableHotspotChanged(event.x + view.left, event.y + view.top)
+            false
+        }
         btnUpdateView.setOnClickListener { listener.onUpdate(currentItem) }
         // While there is an update, the two version lines and the "Updatable" badge act as the "Update" button (T49).
         // zh-CN: 有更新时, 新旧版本两行与 "可更新" 提示的作用同 "更新" 按钮 (T49).
         versionLinesView.setOnClickListener { listener.onUpdate(currentItem) }
         updatableBadgeView.setOnClickListener { listener.onUpdate(currentItem) }
         moreButton.setOnClickListener { showMoreMenu() }
+        // The state icon of a narrow cell acts as the button it stands for, the warning shows the error (T104).
+        // zh-CN: 窄单元格的状态图标与其代表的按钮作用相同, 警告图标显示错误 (T104).
+        titleStatusButton.setOnClickListener {
+            when {
+                titleStatus == TitleStatus.ENABLE_FAILED -> listener.onEnableFailure(currentItem)
+                currentItem.isInstalled -> listener.onUpdate(currentItem)
+                else -> listener.onInstall(currentItem)
+            }
+        }
+        // The small icon before the title shows what the large one shows, also an image a request loads later (T112).
+        // zh-CN: 标题前的小图标显示大图标所显示的图片, 包括稍后由请求加载的图片 (T112).
+        itemViewBinding.icon.onImageChanged = { drawable -> titleIconView.setImageDrawable(smallCopyOf(drawable)) }
         // A narrow cell leaves out the icon, the main action cell and the badges before it is measured (appendix A Q92, T49).
         // zh-CN: 窄单元格在测量前省略图标, 主操作格与提示文字 (附录 A Q92, T49).
         itemViewBinding.root.beforeMeasure = ::compactRow
@@ -195,29 +249,69 @@ class PluginCenterItemViewHolder(
         val badgeRelayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateBadgeTouchArea() }
         textAreaView.addOnLayoutChangeListener(badgeRelayout)
         updatableBadgeView.addOnLayoutChangeListener(badgeRelayout)
+        titleStatusButton.addOnLayoutChangeListener(badgeRelayout)
+    }
+
+    // A copy for the small title icon: the last layer of a cross-fade (its first layer is the placeholder), opaque (the
+    // cross-fade sets the alpha of its layers while it runs, and it does not run while the large icon is hidden).
+    // zh-CN: 给标题前小图标的副本: 取淡入淡出的最后一层 (第一层是占位图), 并且不透明 (淡入淡出进行时会设置各层的透明度, 大图标隐藏时它不会进行).
+    private fun smallCopyOf(drawable: Drawable?): Drawable? {
+        val image = (drawable as? TransitionDrawable)?.let { it.getDrawable(it.numberOfLayers - 1) } ?: drawable
+        val copy = image?.constantState?.newDrawable(context.resources)?.mutate() ?: return image
+        copy.alpha = 255
+        return copy
     }
 
     /**
-     * A cell narrower than [PluginCenterRowCompaction.NARROW_BELOW_DP] hides the icon (the texts then start at the inset of
-     * the row) and the main action cell, whose action moves into "More", and lets the title stand for the badges (T49).
-     * zh-CN: 窄于 [PluginCenterRowCompaction.NARROW_BELOW_DP] 的单元格隐藏图标 (文字随即从行的内边距处开始) 与主操作格 (其操作移入 "更多"),
-     * 并由标题代替提示文字 (T49).
+     * The three widths of [PluginCenterRowCompaction]: a compact or narrow cell shows a small icon before the title in
+     * place of the large one (the texts then start at the inset of the row, Q209, T111, T112); a narrow one also hides the
+     * main action cell, whose action moves into "More", and every state text, shows the state as an icon at the end of the
+     * title and ends 4dp closer to its edge, "More" with it (T49, T104, T110).
+     * zh-CN: [PluginCenterRowCompaction] 的三档宽度: 紧凑与窄单元格以标题前的小图标代替大图标 (文字随即从行的内边距处开始, Q209, T111, T112);
+     * 窄单元格还隐藏主操作格 (其操作移入 "更多") 与所有状态文字, 在标题末尾以图标表示状态, 并且末端 (连同 "更多") 向边缘靠近 4dp (T49, T104, T110).
      */
-    private fun compactRow(width: Int) {
-        val narrow = PluginCenterRowCompaction.narrow(width, density)
-        if (narrow == isNarrow) return
-        isNarrow = narrow
-        iconView.isVisible = !narrow
+    private fun compactRow(widthPx: Int) {
+        val width = PluginCenterRowCompaction.widthOf(widthPx, density)
+        if (width == widthClass) return
+        val wasNarrow = isNarrow
+        widthClass = width
+        val narrow = width == Width.NARROW
+        iconView.isVisible = width == Width.WIDE
+        titleIconView.isVisible = width != Width.WIDE
+        titleIconView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            val size = if (narrow) titleIconSizeNarrow else titleIconSize
+            this.width = size
+            height = size
+            marginStart = -titleIconShift
+        }
         itemViewBinding.primaryAction.isVisible = !narrow
-        textAreaView.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (narrow) 0 else textAreaStartMargin }
+        textAreaView.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = if (width == Width.WIDE) textAreaStartMargin else 0 }
+        itemViewBinding.root.run { setPaddingRelative(paddingStart, paddingTop, if (narrow) narrowRowEndPadding else rowEndPadding, paddingBottom) }
+        titleRowView.run { setPaddingRelative(paddingStart, paddingTop, if (narrow) 0 else titleRowEndPadding, paddingBottom) }
+        updateLineView.buttonAllowed = !narrow
         // The items of a menu that shows belong to the other width. zh-CN: 正在显示的菜单的项属于另一种宽度.
-        shownMoreMenu?.dismiss()
+        if (narrow != wasNarrow) shownMoreMenu?.dismiss()
         // A cell may be measured before its first bind. zh-CN: 单元格可能在首次绑定前就被测量.
         if (!::currentItem.isInitialized) return
         bindAttentionBadge(boundAttention)
-        renderBadge(currentItem, downloadPresentation)
-        updateBadgeTouchArea()
-        applyNotInstalledMark()
+        renderVersionLines(currentItem)
+        renderDownload()
+        applyNarrowDimming()
+    }
+
+    /**
+     * The current and the new version; a narrow cell leaves out the dates (Q203, T103).
+     * zh-CN: 当前版本与新版本; 窄单元格不带日期 (Q203, T103).
+     */
+    private fun renderVersionLines(item: PluginCenterItem) {
+        versionInfoView.text = PluginCenterRowCompaction.versionSummary(item.versionName, item.versionCode, item.versionDate, isNarrow)
+            .takeUnless { it.isBlank() }
+            ?: "[ ${context.getString(R.string.text_unknown_version_for_plugin)} ]"
+        if (PluginCenterRowUpdateEntries.applies(item)) {
+            versionInfoForUpdateView.text = item.updatableVersionCode?.let { code ->
+                PluginCenterRowCompaction.versionSummary(item.updatableVersionName ?: item.versionName, code, item.updatableVersionDate, isNarrow)
+            }
+        }
     }
 
     private fun updateUpdateButtonTouchArea() {
@@ -236,7 +330,27 @@ class PluginCenterItemViewHolder(
         middleAreaView.touchDelegate = TouchDelegate(rect, btnUpdateView)
     }
 
+    /**
+     * The touch delegate of the text column: the state icon of a narrow cell, else the "Updatable" badge (Q55).
+     * zh-CN: 文字列的触摸代理: 窄单元格的状态图标, 否则为 "可更新" 提示 (Q55).
+     */
     private fun updateBadgeTouchArea() {
+        if (titleStatusView.isVisible && titleStatusButton.height > 0) {
+            val rect = Rect(0, 0, titleStatusButton.width, titleStatusButton.height)
+            textAreaView.offsetDescendantRectToMyCoords(titleStatusButton, rect)
+            val extraHeight = (titleStatusTouchSize - rect.height()).coerceAtLeast(0)
+            val extraWidth = (titleStatusTouchSize - rect.width()).coerceAtLeast(0)
+            rect.top -= extraHeight / 2
+            rect.bottom += extraHeight - extraHeight / 2
+            rect.left -= extraWidth / 2
+            rect.right += extraWidth - extraWidth / 2
+            badgeTouchRect.setEmpty()
+            if (rect == titleStatusTouchRect && textAreaView.touchDelegate != null) return
+            titleStatusTouchRect.set(rect)
+            textAreaView.touchDelegate = TouchDelegate(rect, titleStatusButton)
+            return
+        }
+        titleStatusTouchRect.setEmpty()
         if (!hasUpdateEntries || !updatableBadgeView.isVisible || updatableBadgeView.height == 0) {
             if (textAreaView.touchDelegate != null) textAreaView.touchDelegate = null
             badgeTouchRect.setEmpty()
@@ -278,49 +392,41 @@ class PluginCenterItemViewHolder(
 
     /**
      * The title in every cell (T49): the theme color for a new installation, the caution color after enabling failed,
-     * dimmed while the plugin is off; otherwise the text color. A narrow cell has no badges, switch or icon to say these.
-     * zh-CN: 每种单元格中的标题 (T49): 新安装取主题色, 启用失败取警示色, 插件关闭时变淡; 其余情况取文字色. 窄单元格没有提示文字, 开关与图标表达这些状态.
+     * dimmed while the plugin is off; in a narrow cell, which shows no "Updatable" badge, the theme color for an update too
+     * (T104); otherwise the text color. A narrow cell has no badges, switch or icon to say these.
+     * zh-CN: 每种单元格中的标题 (T49): 新安装取主题色, 启用失败取警示色, 插件关闭时变淡; 窄单元格不显示 "可更新" 提示, 有更新时也取主题色 (T104);
+     * 其余情况取文字色. 窄单元格没有提示文字, 开关与图标表达这些状态.
      */
     private fun applyTitleColor() {
         val color = when {
             boundAttention == PluginCenterAttention.NEW_INSTALL -> newInstallTitleColor
             boundAttention == PluginCenterAttention.ENABLE_FAILED -> enableFailedTitleColor
             !visualEnabled -> colorPrimaryA60
+            isNarrow && ::currentItem.isInitialized && PluginCenterRowUpdateEntries.applies(currentItem) -> newInstallTitleColor
             else -> colorPrimary
         }
         if (titleView.currentTextColor != color) titleView.setTextColor(color)
     }
 
     /**
-     * A plugin that is not installed shows a small download mark before its version in a narrow cell, which has no
-     * download button (appendix A Q95): as high as the text, so the line keeps its height, in the color of the button
-     * (greyed out on a row that cannot install).
-     * zh-CN: 窄单元格没有下载按钮, 未安装的插件在版本号前显示一个小的下载标记 (附录 A Q95): 高度与文字相当, 行高不变, 颜色同下载按钮 (不能安装的行中置灰).
+     * A narrow cell dims the version, author and description lines of a plugin that is off, as it dims the title (T104).
+     * zh-CN: 窄单元格中关闭的插件的版本, 作者与描述各行变淡, 与标题一样 (T104).
      */
-    private fun applyNotInstalledMark() {
-        val mark = if (isNarrow && ::currentItem.isInitialized && !currentItem.isInstalled) notInstalledMark else null
-        if (versionInfoView.compoundDrawablesRelative[0] === mark) return
-        versionInfoView.setCompoundDrawablesRelative(mark, null, null, null)
-    }
-
-    private val notInstalledMark: Drawable? by lazy {
-        AppCompatResources.getDrawable(context, R.drawable.ic_download_thicker)?.mutate()?.also { mark ->
-            // Greyed out like the button on a row that cannot install (P23.2). zh-CN: 不能安装的行与按钮一样置灰 (P23.2).
-            DrawableCompat.setTint(mark, if (lock != null) colorPrimaryA30 else adjustedImageContrastColor)
-            // 0.92 of the text size wide, its arrow about as high as the capital letters: within the line, still a
-            // recognizable arrow. zh-CN: 宽为文字大小的 0.92 倍, 箭头约与大写字母同高: 不超出文字行, 仍能辨认出箭头.
-            val size = (versionInfoView.textSize * NOT_INSTALLED_MARK_SCALE).roundToInt()
-            mark.setBounds(0, 0, size, size)
-            versionInfoView.compoundDrawablePadding = (2 * density).roundToInt()
-        }
+    private fun applyNarrowDimming() {
+        val dim = isNarrow && ::currentItem.isInitialized && currentItem.isInstalled && !visualEnabled
+        val alpha = if (dim) NARROW_OFF_ALPHA else 1f
+        if (middleAreaView.alpha != alpha) middleAreaView.alpha = alpha
+        if (descriptionView.alpha != alpha) descriptionView.alpha = alpha
     }
 
     fun bind(item: PluginCenterItem) {
         currentItem = item
-        iconView.circleBackgroundColor = PluginIconBackgroundPolicy.resolve(
+        val iconBackground = PluginIconBackgroundPolicy.resolve(
             item.packageName, ViewUtils.isNightModeEnabled, item.iconBackgroundColor,
             item.nightIconBackgroundColor, item.icon?.let(PluginInstalledIconResolver::backgroundForCurrentMode),
         )
+        iconView.circleBackgroundColor = iconBackground
+        titleIconView.circleBackgroundColor = iconBackground
         itemView.findViewById<android.widget.TextView>(R.id.native_alignment_badge).isVisible =
             PluginNativeAlignmentPolicy.needsWarning(item.nativePageAlignment, org.autojs.autojs.core.plugin.nativealign.NativePageSize.current())
         val previousPackageName = lastBoundPackageName
@@ -408,9 +514,7 @@ class PluginCenterItemViewHolder(
         bindAttentionBadge(item.attention)
         titleView.text = item.title.takeUnless { it.isBlank() }
             ?: "[ ${context.getString(R.string.text_unknown_title_for_plugin)} ]"
-        versionInfoView.text = item.versionSummary.takeUnless { it.isBlank() }
-            ?: "[ ${context.getString(R.string.text_unknown_version_for_plugin)} ]"
-        applyNotInstalledMark()
+        renderVersionLines(item)
         authorView.text = item.author.takeUnless { it.isNullOrBlank() }
             ?: "[ ${context.getString(R.string.text_unknown_author_for_plugin)} ]"
         descriptionView.text = item.description.takeUnless { it.isNullOrBlank() }
@@ -425,11 +529,7 @@ class PluginCenterItemViewHolder(
         // item of "More"; the other actions are in "More" (T25, appendix A Q49).
         // zh-CN: D17: 每行右侧都是同样的两格 [主操作][更多]; 已安装插件的更新是新版本行末尾的 "更新" 按钮 (放得下时, T49), 版本两行, 提示文字
         // 与 "更多" 中的一项; 其余操作在 "更多" 中 (T25, 附录 A Q49).
-        val showUpdate = PluginCenterRowUpdateEntries.applies(item)
-        updateLineView.isVisible = showUpdate
-        if (showUpdate) {
-            versionInfoForUpdateView.text = item.updatableVersionSummary
-        }
+        updateLineView.isVisible = PluginCenterRowUpdateEntries.applies(item)
         moreButton.contentDescription = context.getString(R.string.text_plugin_more_cd, item.displayTitle())
         if (previousPackageName != item.packageName) shownMoreMenu?.dismiss()
 
@@ -554,6 +654,102 @@ class PluginCenterItemViewHolder(
         }
         renderUpdateEntries(item, presentation)
         renderStatus(presentation)
+        renderTitleStatus(item, presentation)
+    }
+
+    /**
+     * The state icon of a narrow cell (T104), at the end of the title above "More": the button of a plugin that is not
+     * installed (download, the ring with stop while downloading, the ring alone while installing, install when downloaded,
+     * an outlined warning after a failure), the same for the update of an installed plugin while it is not idle, else an
+     * outlined warning after enabling failed; nothing for a plugin that is installed and well. A tap acts as the button,
+     * the warning of enabling shows the error.
+     * zh-CN: 窄单元格的状态图标 (T104), 位于标题末尾 "更多" 的上方: 未安装插件的按钮 (下载, 下载中为带停止的圆环, 安装中只有圆环, 已下载为安装, 失败后为描边警告),
+     * 已安装插件的更新不空闲时同样显示, 否则启用失败后为描边警告; 已安装且正常的插件不显示. 点按与按钮作用相同, 启用失败的警告显示错误.
+     */
+    private fun renderTitleStatus(item: PluginCenterItem, presentation: Presentation) {
+        val status = titleStatusOf(item, presentation)
+        titleStatus = status
+        if (titleStatusView.isVisible != (status != TitleStatus.NONE)) titleStatusView.isVisible = status != TitleStatus.NONE
+        if (status == TitleStatus.NONE) {
+            titleRing?.isVisible = false
+            updateBadgeTouchArea()
+            return
+        }
+        val padding = when (status) {
+            TitleStatus.STOP -> titleStopPadding
+            TitleStatus.INSTALL -> titleInstallPadding
+            else -> 0
+        }
+        val paddingChanged = titleStatusButton.paddingTop != padding
+        if (paddingChanged) titleStatusButton.setPadding(padding, padding, padding, padding)
+        val icon = when (status) {
+            TitleStatus.DOWNLOAD -> R.drawable.ic_download_thicker
+            TitleStatus.STOP -> R.drawable.ic_stop_24dp
+            TitleStatus.INSTALL -> R.drawable.ic_install
+            TitleStatus.FAILURE, TitleStatus.ENABLE_FAILED -> R.drawable.ic_warning_outline_24dp
+            else -> NO_ICON
+        }
+        if (titleStatusButton.tag != icon) {
+            if (icon == NO_ICON) titleStatusButton.setImageDrawable(null) else titleStatusButton.setImageResource(icon)
+            titleStatusButton.tag = icon
+        } else if (paddingChanged) {
+            titleStatusButton.drawable?.let { drawable ->
+                titleStatusButton.setImageDrawable(null)
+                titleStatusButton.setImageDrawable(drawable)
+            }
+        }
+        val tint = when {
+            lock != null -> colorPrimaryA30
+            status == TitleStatus.FAILURE -> colorCaution
+            status == TitleStatus.ENABLE_FAILED -> enableFailedTitleColor
+            else -> adjustedImageContrastColor
+        }
+        ImageViewCompat.setImageTintList(titleStatusButton, ColorStateList.valueOf(tint))
+        titleStatusButton.isEnabled = lock == null && status != TitleStatus.INSTALLING
+        titleStatusButton.contentDescription = when {
+            lock != null -> context.getString(R.string.text_plugin_download_cd_deferred, item.displayTitle())
+            status == TitleStatus.ENABLE_FAILED -> "${item.displayTitle()}: ${context.getString(R.string.text_plugin_attention_enable_failed)}"
+            else -> context.getString(
+                when (status) {
+                    TitleStatus.STOP -> R.string.text_plugin_download_cd_cancel
+                    TitleStatus.INSTALL -> R.string.text_plugin_download_cd_install
+                    TitleStatus.INSTALLING -> R.string.text_plugin_download_cd_installing
+                    TitleStatus.FAILURE -> R.string.text_plugin_download_cd_failure
+                    else -> R.string.text_plugin_download_cd_download
+                },
+                item.displayTitle(),
+            )
+        }
+        if (status == TitleStatus.STOP || status == TitleStatus.INSTALLING) {
+            val ring = ensureTitleRing()
+            ring.isVisible = true
+            applyProgress(ring, presentation.progress)
+        } else {
+            titleRing?.isVisible = false
+        }
+        updateBadgeTouchArea()
+    }
+
+    private fun titleStatusOf(item: PluginCenterItem, presentation: Presentation): TitleStatus {
+        if (!isNarrow) return TitleStatus.NONE
+        val button = presentation.button
+        if (!item.isInstalled || (item.isUpdatable && button != Button.DOWNLOAD)) {
+            when (button) {
+                Button.CANCEL -> return TitleStatus.STOP
+                Button.INSTALLING -> return TitleStatus.INSTALLING
+                Button.INSTALL -> return TitleStatus.INSTALL
+                Button.FAILURE -> return TitleStatus.FAILURE
+                Button.DOWNLOAD -> if (!item.isInstalled) return TitleStatus.DOWNLOAD
+            }
+        }
+        return if (boundAttention == PluginCenterAttention.ENABLE_FAILED) TitleStatus.ENABLE_FAILED else TitleStatus.NONE
+    }
+
+    private fun ensureTitleRing(): MaterialProgressBar = titleRing ?: (itemViewBinding.titleRingStub.inflate() as MaterialProgressBar).also { ring ->
+        ring.supportProgressTintList = ColorStateList.valueOf(adjustedImageContrastColor)
+        ring.supportIndeterminateTintList = ColorStateList.valueOf(adjustedImageContrastColor)
+        ring.supportProgressBackgroundTintList = ColorStateList.valueOf(colorPrimaryA20)
+        titleRing = ring
     }
 
     /**
@@ -610,13 +806,13 @@ class PluginCenterItemViewHolder(
     }
 
     /**
-     * The badge slot after the title: "Downloaded" (D1) before "Updatable" / "Reinstall required". A narrow cell leaves
-     * "Updatable" out, its version lines say it (T49).
-     * zh-CN: 标题后的徽标位置: "已下载" (D1) 优先于 "可更新" / "需要重新安装". 窄单元格不显示 "可更新", 由其版本两行表达 (T49).
+     * The badge slot after the title: "Downloaded" (D1) before "Updatable" / "Reinstall required". A narrow cell shows no
+     * badge: its version lines and the title say the update, its state icon the download (T49, T104).
+     * zh-CN: 标题后的徽标位置: "已下载" (D1) 优先于 "可更新" / "需要重新安装". 窄单元格不显示提示: 更新由版本两行与标题表达, 下载由状态图标表达 (T49, T104).
      */
     private fun renderBadge(item: PluginCenterItem, presentation: Presentation) {
-        val showUpdate = item.isInstalled && item.isUpdatable && (!isNarrow || item.requiresDowngradeReinstall)
-        updatableBadgeView.isVisible = presentation.downloaded || showUpdate
+        val showUpdate = item.isInstalled && item.isUpdatable
+        updatableBadgeView.isVisible = !isNarrow && (presentation.downloaded || showUpdate)
         updatableBadgeView.setText(
             when {
                 presentation.downloaded -> R.string.text_plugin_downloaded
@@ -627,8 +823,18 @@ class PluginCenterItemViewHolder(
     }
 
     private fun renderInstallButton(item: PluginCenterItem, presentation: Presentation) {
-        // All the icons are drawn in the same 24dp box of the 36dp button (T25); while installing only the ring shows.
-        // zh-CN: 所有图标都绘制在 36dp 按钮内同一个 24dp 的框中 (T25); 安装期间只显示进度环.
+        // All the icons are drawn in the same 24dp box of the 36dp button (T25), but the stop icon of a download sits in an
+        // 18dp box inside the 28dp ring (Q200, T100) and the filled install icon in a 20dp box (Q213); while installing only
+        // the ring shows.
+        // zh-CN: 所有图标都绘制在 36dp 按钮内同一个 24dp 的框中 (T25), 但下载中的停止图标位于 28dp 圆环内 18dp 的框中 (Q200, T100), 实心的安装图标位于
+        // 20dp 的框中 (Q213); 安装期间只显示进度环.
+        val padding = when (presentation.button) {
+            Button.CANCEL -> stopIconPadding
+            Button.INSTALL -> installIconPadding
+            else -> iconPadding
+        }
+        val paddingChanged = downloadButton.paddingStart != padding
+        if (paddingChanged) downloadButton.setPaddingRelative(padding, padding, padding, padding)
         val (icon, descriptionRes) = when (presentation.button) {
             Button.DOWNLOAD -> R.drawable.ic_download_thicker to R.string.text_plugin_download_cd_download
             Button.CANCEL -> R.drawable.ic_stop_24dp to R.string.text_plugin_download_cd_cancel
@@ -639,6 +845,13 @@ class PluginCenterItemViewHolder(
         if (downloadButton.tag != icon) {
             if (icon == NO_ICON) downloadButton.setImageDrawable(null) else downloadButton.setImageResource(icon)
             downloadButton.tag = icon
+        } else if (paddingChanged) {
+            // ImageView fits its image to the padding only when the image or its size changes.
+            // zh-CN: ImageView 只在图片或自身尺寸变化时按内边距重新适配图片.
+            downloadButton.drawable?.let { drawable ->
+                downloadButton.setImageDrawable(null)
+                downloadButton.setImageDrawable(drawable)
+            }
         }
         val tint = when {
             lock != null -> colorPrimaryA30
@@ -681,7 +894,9 @@ class PluginCenterItemViewHolder(
             return
         }
         val status = presentation.status
-        if (status == null) {
+        // A narrow cell shows no progress or state line, its state icon says it (T104).
+        // zh-CN: 窄单元格不显示进度与状态行, 由状态图标表达 (T104).
+        if (status == null || isNarrow) {
             downloadStatusView?.isVisible = false
             return
         }
@@ -788,6 +1003,8 @@ class PluginCenterItemViewHolder(
         }
 
         iconView.colorFilterWithDesaturateOrNull(isOn, 0.5F)
+        titleIconView.colorFilterWithDesaturateOrNull(isOn, 0.5F)
+        applyNarrowDimming()
     }
 
     /**
@@ -927,7 +1144,8 @@ class PluginCenterItemViewHolder(
         private const val NO_ICON = 0
 
         /** The size of the not installed mark to the text size (Q95). zh-CN: 未安装标记与文字大小之比 (Q95). */
-        internal const val NOT_INSTALLED_MARK_SCALE = 0.92f
+        /** The alpha of the lines below the title of a plugin that is off in a narrow cell (T104). zh-CN: 窄单元格中关闭的插件标题下方各行的透明度 (T104). */
+        internal const val NARROW_OFF_ALPHA = 0.6f
 
         /**
          * The width of the main action cell: the wider of the switch (measured once per holder, without text it does not

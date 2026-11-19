@@ -35,11 +35,22 @@ class PluginCenterUpdateLine @JvmOverloads constructor(
     var buttonFits: Boolean = true
         private set
 
+    /**
+     * Whether the button may show at all; a narrow cell shows no "Update" button (T104).
+     * zh-CN: 是否允许显示按钮; 窄单元格不显示 "更新" 按钮 (T104).
+     */
+    var buttonAllowed: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val text = getChildAt(0) as? TextView
         val button = getChildAt(1)
         if (text != null && button != null) {
-            buttonFits = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) true else {
+            buttonFits = if (!buttonAllowed) false else if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) true else {
                 val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
                 button.measure(unspecified, unspecified)
                 PluginCenterRowCompaction.updateButtonFits(

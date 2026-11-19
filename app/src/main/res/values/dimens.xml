@@ -4,8 +4,28 @@
     <dimen name="about_item_avatar_side_length_land">60dp</dimen>
     <!-- The cells of a Plugin Center row: 36dp buttons with 24dp icons, the ring no wider than the button (plugin-center T25). -->
     <dimen name="plugin_center_download_button_size">36dp</dimen>
+    <!-- The ring of a download or an installation is 28dp, its stop icon 9dp in an 18dp box; the button keeps its 36dp touch
+         area (plugin-center Q200, T100). -->
+    <dimen name="plugin_center_download_ring_size">28dp</dimen>
+    <dimen name="plugin_center_download_stop_padding">9dp</dimen>
     <dimen name="plugin_center_more_button_size">36dp</dimen>
     <dimen name="plugin_center_row_icon_padding">6dp</dimen>
+    <!-- The filled install icon is drawn smaller than the outlined ones, 20dp in a row and 15dp at the end of a narrow title,
+         or it looks larger and heavier (plugin-center Q213). -->
+    <dimen name="plugin_center_install_icon_padding">8dp</dimen>
+    <!-- A narrow cell (plugin-center T104): its state icons sit at the end of the title, 20dp (the ring too, its stop icon 6dp
+         in a 12dp box), above the center of "More", in a 36dp touch area; the cell ends 4dp closer to its edge (T110). A cell
+         without the plugin icon shows a small one before the title, 22dp in a compact cell and 18dp in a narrow one, 2dp out
+         to the start so that its round edge looks level with the texts below (Q214, Q215, T112). -->
+    <dimen name="plugin_center_title_status_size">20dp</dimen>
+    <dimen name="plugin_center_title_stop_padding">4dp</dimen>
+    <dimen name="plugin_center_title_install_padding">2.5dp</dimen>
+    <dimen name="plugin_center_title_status_touch_size">36dp</dimen>
+    <dimen name="plugin_center_row_narrow_end_padding">4dp</dimen>
+    <dimen name="plugin_center_title_icon_size">22dp</dimen>
+    <dimen name="plugin_center_title_icon_size_narrow">18dp</dimen>
+    <dimen name="plugin_center_title_icon_shift">2dp</dimen>
+    <dimen name="plugin_center_title_icon_gap">6dp</dimen>
     <!-- The "Update" pill is as high as its text plus this; a touch delegate makes its touch area this high (Q55). -->
     <dimen name="plugin_center_update_button_padding_vertical">1dp</dimen>
     <dimen name="plugin_center_update_button_touch_height">32dp</dimen>
