@@ -79,6 +79,7 @@ SHORT_FORM_ITEMS = ["startActivityHostOnly", "startActivitySettings"]
 UNDECLARED_ITEMS = {"accessibilitySelector": ["accessibilityUndeclared", "accessibilitySelectorUndeclared"],
                     "notificationListener": ["notificationListenerUndeclared"]}
 LISTENER_ACTION = "android.service.notification.NotificationListenerService"
+A11Y_ACTION = "android.accessibilityservice.AccessibilityService"
 A11Y_SERVICE = "org.autojs.autojs.core.accessibility.AccessibilityServiceUsher"
 LISTENER_SERVICE = "org.autojs.autojs.core.notification.NotificationListenerService"
 SETTINGS = (("secure", "enabled_accessibility_services"), ("secure", "accessibility_enabled"),
@@ -247,22 +248,26 @@ def declared_services(config):
 
 
 def listed_services(serial, package):
-    """Whether the system lists [package] among the accessibility services and the notification listeners."""
-    a11y = f"{package}/" in adb(serial, "shell", "dumpsys", "accessibility").stdout
-    out = sh(serial, f"cmd package query-services -a {LISTENER_ACTION}")
-    if "Unknown command" in out or "Error" in out or "Exception" in out:
-        # Older systems: the services of the package with the listener action. zh-CN: 较旧系统: 带监听 action 的本包服务.
-        out = sh(serial, f"dumpsys package {package}")
-        listener = LISTENER_SERVICE in out and LISTENER_ACTION in out
-    else:
-        listener = f"{package}/" in out or f"packageName={package}" in out
-    return {"accessibility": a11y, "notificationListener": listener}
+    """Whether the system lists [package] among the accessibility services and the notification listeners: the services
+    `cmd package query-services` resolves for each action (API 33 `dumpsys accessibility` only prints a count of the
+    installed services). zh-CN: 系统是否把 [package] 列为无障碍服务与通知监听服务: 按 action 解析的服务 (API 33 的
+    `dumpsys accessibility` 只给出已安装服务的个数)."""
+    listed = {}
+    for name, action, service in (("accessibility", A11Y_ACTION, A11Y_SERVICE), ("notificationListener", LISTENER_ACTION, LISTENER_SERVICE)):
+        out = sh(serial, f"cmd package query-services -a {action}")
+        if "services found" not in out and "No services found" not in out:
+            # Older systems: the services of the package with the action. zh-CN: 较旧系统: 带该 action 的本包服务.
+            out = sh(serial, f"dumpsys package {package}")
+            listed[name] = service in out and action in out
+        else:
+            listed[name] = re.search(rf"packageName={re.escape(package)}\s*$", out, re.M) is not None
+    return listed
 
 
 def check_service_listing(serial, variant, package, declared, failures):
     """P1.5: a declared service is listed by the system, a service left out is not."""
     listed = listed_services(serial, package)
-    for name, label in (("accessibility", "dumpsys accessibility"), ("notificationListener", "query-services listener")):
+    for name, label in (("accessibility", "query-services accessibility"), ("notificationListener", "query-services listener")):
         check(failures, listed[name] == declared[name], f"{variant} {name} declaration",
               f"{'declared' if declared[name] else 'left out'}, {label} {'lists' if listed[name] else 'does not list'} the app")
 
