@@ -5752,7 +5752,7 @@ class AndroidNodeBridgeCapabilityProvider(
                     if (args.length() > 1) {
                         NodeBridgeFileScope.normalizeRelative(request.firstStringArg())
                         val (line, column) = NodeBridgeDeviceActions.editorPosition(args.getJSONObject(1))
-                        org.autojs.autojs.ui.edit.EditActivity.editFileAt(appContext, file.name, file.absolutePath, line - 1, column - 1, true)
+                        org.autojs.autojs.HostUi.delegate.editFileAt(appContext, file.name, file.absolutePath, line - 1, column - 1, true)
                     } else IntentUtils.editFile(
                         context = appContext,
                         path = file.absolutePath,

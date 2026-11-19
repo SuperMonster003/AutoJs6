@@ -15,7 +15,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import org.autojs.autojs.core.plugin.python.PythonLongRunningExecutionRegistry
-import org.autojs.autojs.ui.main.MainActivity
+import org.autojs.autojs.HostUi
 import org.autojs.autojs6.R
 
 /** Host-owned foreground lifetime for an explicitly admitted long-running Python project. */
@@ -109,7 +109,7 @@ class PythonLongRunningForegroundService : Service() {
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            Intent(this, HostUi.delegate.homeActivity),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)

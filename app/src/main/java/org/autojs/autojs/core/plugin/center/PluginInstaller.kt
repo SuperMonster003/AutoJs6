@@ -23,8 +23,8 @@ import org.autojs.autojs.core.plugin.center.download.PluginDownloads
 import org.autojs.autojs.core.plugin.center.download.PluginPackageFetcher
 import org.autojs.autojs.core.plugin.center.download.PluginPackageStores
 import org.autojs.autojs.core.plugin.installer.PackageInstallRouter
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.runtime.api.Mime
-import org.autojs.autojs.ui.main.scripts.ApkInfoDialogManager
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.DialogUtils.applyProgressThemeColorTintLists
 import org.autojs.autojs.util.DialogUtils.setProgressNumberFormatByBytes
@@ -68,7 +68,7 @@ object PluginInstaller {
      */
     suspend fun installFromFileUriWithPrompt(context: Context, uri: Uri, displayName: String? = null) = runCatching {
         val packageFile = uri.toCacheFile(context, preferName = displayName)
-        ApkInfoDialogManager.showApkInfoDialog(context, packageFile) {
+        HostUi.delegate.showApkInfoDialog(context, packageFile) {
             onPositive { dialog, _ ->
                 dialog.dismiss()
                 if (FileUtils.isLikelyApk(packageFile)) {

@@ -1,8 +1,7 @@
 package org.autojs.autojs.ui.settings.memory
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
+import org.autojs.autojs.HostUi
 import org.autojs.autojs6.R
 
 /**
@@ -25,12 +24,6 @@ object MemoryDiagnosticsEntry {
     ).joinToString(" > ") { context.getString(it) }
 
     @JvmStatic
-    fun open(context: Context) {
-        val intent = Intent(context, MemoryDiagnosticsActivity::class.java)
-        if (context !is Activity) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
+    fun open(context: Context) = HostUi.delegate.openMemoryDiagnostics(context)
 
 }

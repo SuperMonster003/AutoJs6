@@ -1,10 +1,7 @@
 package org.autojs.autojs.core.plugin.guide
 
 import android.content.Context
-import android.content.Intent
-import org.autojs.autojs.ui.doc.DocumentationActivity
-import org.autojs.autojs.util.DocsUtils
-import org.autojs.autojs.util.IntentUtils.startSafely
+import org.autojs.autojs.HostUi
 
 /**
  * The documentation page "Upgrading from 6.7 to 6.8" (docs/feedback-680/ROADMAP.md P5.2 / P5.3), opened from the Plugin
@@ -20,9 +17,7 @@ object UpgradeGuideDocs {
 
     @JvmStatic
     fun open(context: Context) {
-        Intent(context, DocumentationActivity::class.java)
-            .putExtra(DocumentationActivity.EXTRA_URL, DocsUtils.getUrl(DOCS_URL_SUFFIX))
-            .startSafely(context)
+        HostUi.delegate.openDocumentation(context, DOCS_URL_SUFFIX)
     }
 
 }

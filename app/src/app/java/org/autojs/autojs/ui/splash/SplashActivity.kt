@@ -6,7 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import org.autojs.autojs.core.plugin.agent.ThreeStoveAgentAttachRequestReceiver
 import org.autojs.autojs.ui.BaseActivity
-import org.autojs.autojs.ui.floating.FloatyWindowManger
+import org.autojs.autojs.ui.floating.CircularMenuManager
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs6.databinding.ActivitySplashBinding
@@ -36,8 +36,8 @@ class SplashActivity : BaseActivity() {
         mHandler = Looper.myLooper()?.let { Handler(it) } ?: Handler()
         mHandler.postDelayed({ enterNextActivity() }, INIT_TIMEOUT)
 
-        if (FloatyWindowManger.isCircularMenuShowing()) {
-            FloatyWindowManger.hideCircularMenuAndSaveState()
+        if (CircularMenuManager.isCircularMenuShowing()) {
+            CircularMenuManager.hideCircularMenuAndSaveState()
         }
     }
 

@@ -237,7 +237,7 @@ public class CircularMenuWindow extends FloatyWindow {
         try {
             // mOrientationEventListener.disable();
             FloatyService.removeWindow(this);
-            FloatyWindowManger.clearCircularMenu();
+            CircularMenuManager.clearCircularMenu();
             if (mCircularActionMenu.isAttachedToWindow()) {
                 getWindowManager().removeView(mCircularActionMenu);
             }

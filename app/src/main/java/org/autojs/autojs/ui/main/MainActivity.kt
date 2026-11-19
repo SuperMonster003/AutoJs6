@@ -43,7 +43,7 @@ import org.autojs.autojs.ui.doc.DocumentationFragment
 import org.autojs.autojs.ui.error.HangNotice
 import org.autojs.autojs.ui.explorer.ExplorerView
 import org.autojs.autojs.ui.explorer.ExplorerViewStateLifecyclePolicy
-import org.autojs.autojs.ui.floating.FloatyWindowManger
+import org.autojs.autojs.ui.floating.CircularMenuManager
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.main.drawer.DrawerFragment.Companion.Event.OnDrawerClosed
 import org.autojs.autojs.ui.main.drawer.DrawerFragment.Companion.Event.OnDrawerOpened
@@ -75,7 +75,7 @@ import kotlin.math.roundToInt
  * Transformed by SuperMonster003 on May 11, 2023.
  * Modified by SuperMonster003 as of Jan 26, 2026.
  */
-class MainActivity : BaseActivity(), DelegateHost, HostActivity {
+class MainActivity : BaseActivity(), DelegateHost, HostActivity, IntentUtils.App.ExitPreparation {
 
     override val handleStatusBarThemeColorAutomatically = false
 
@@ -197,7 +197,7 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity {
             ExplorerView.clearViewStates()
         }
 
-        FloatyWindowManger.refreshCircularMenuIfNeeded(this)
+        CircularMenuManager.refreshCircularMenuIfNeeded(this)
 
         // No permission is requested on startup: a welcome snackbar offers the setup wizards
         // until the user answers it, later launches only remind of missing permissions.
@@ -409,7 +409,7 @@ class MainActivity : BaseActivity(), DelegateHost, HostActivity {
         }
     }
 
-    fun beforeExit() {
+    override fun beforeExit() {
         mA11yTool.stopService(false)
         mForeGroundService.stopIfNeeded()
     }

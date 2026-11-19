@@ -21,6 +21,7 @@ import okhttp3.ResponseBody;
 import org.autojs.autojs.core.pref.Language;
 import org.autojs.autojs.core.pref.keys.MiscStateKeys;
 import org.autojs.autojs.core.ui.widget.CustomSnackbar;
+import org.autojs.autojs.HostUi;
 import org.autojs.autojs.network.api.StreamingUrlApi;
 import org.autojs.autojs.network.github.GitHubApiException;
 import org.autojs.autojs.network.github.GitHubRelease;
@@ -38,7 +39,6 @@ import org.autojs.autojs.network.update.AppUpdateTarget;
 import org.autojs.autojs.network.update.AppUpdateUi;
 import org.autojs.autojs.network.update.AppUpdates;
 import org.autojs.autojs.tool.SimpleObserver;
-import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity;
 import org.autojs.autojs.util.AndroidUtils;
 import org.autojs.autojs.util.IntentUtils;
 import org.autojs.autojs.util.IntentUtils.SnackExceptionHolder;
@@ -874,7 +874,7 @@ public class UpdateChecker {
                                         .show();
                             }),
                             new MaterialDialog.OptionMenuItemSpec(context.getString(R.string.dialog_button_release_history), parentDialog -> {
-                                DisplayReleaseHistoryActivity.launch(context);
+                                HostUi.getDelegate().openReleaseHistory(context);
                             })
                     ));
                     this

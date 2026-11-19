@@ -46,7 +46,6 @@ import org.autojs.autojs.timing.TimedTaskScheduler
 import org.autojs.autojs.tool.CrashHandler
 import org.autojs.autojs.ui.error.CrashReportActivity
 import org.autojs.autojs.ui.edit.editor.engine.EditorEnginePreferences
-import org.autojs.autojs.ui.floating.FloatyWindowManger
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs6.BuildConfig
 import org.autojs.autojs6.R
@@ -408,7 +407,7 @@ class App : Application(), WorkManagerConfiguration.Provider {
     override fun onConfigurationChanged(newConfig: Configuration) {
         ViewUtils.onConfigurationChangedForNightMode(newConfig)
         EventBus.getDefault().post(newConfig)
-        FloatyWindowManger.getCircularMenu()?.savePosition(newConfig)
+        HostUi.delegate.saveFloatingButtonPosition(newConfig)
         super.onConfigurationChanged(newConfig)
     }
 

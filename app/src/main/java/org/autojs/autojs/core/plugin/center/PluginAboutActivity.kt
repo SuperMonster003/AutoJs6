@@ -17,9 +17,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs.ui.common.NotAskAgainDialog
-import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity
 import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.util.ClipboardUtils
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
@@ -174,7 +174,7 @@ class PluginAboutActivity : BaseActivity() {
         }
         addFunctionButton(R.drawable.ic_about_release_history, R.string.text_release_history, enabled = info.hasReleaseHistory) {
             if (info.hasReleaseHistory) {
-                DisplayReleaseHistoryActivity.launchPluginPackage(this, info.packageName, info.title, sourceExtra)
+                HostUi.delegate.openPluginPackageReleaseHistory(this, info.packageName, info.title, sourceExtra)
             } else {
                 ViewUtils.showToast(this, R.string.text_plugin_release_history_unavailable)
             }

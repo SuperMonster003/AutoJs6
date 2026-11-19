@@ -77,7 +77,7 @@ import org.autojs.autojs.ui.devplugin.ClientModeManagerDialog
 import org.autojs.autojs.ui.devplugin.ServerModeManagerDialog
 import org.autojs.autojs.ui.devplugin.ServerModeStartFailureDialog
 import org.autojs.autojs.ui.floating.CircularMenu
-import org.autojs.autojs.ui.floating.FloatyWindowManger
+import org.autojs.autojs.ui.floating.CircularMenuManager
 import org.autojs.autojs.ui.fragment.BindingDelegates.viewBinding
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.settings.AboutActivity
@@ -268,7 +268,7 @@ open class DrawerFragment : Fragment() {
                 override fun toggle(aimState: Boolean): Boolean = runCatching {
                     // @BeforeSuper
                     if (!aimState /* is to switch off */) {
-                        FloatyWindowManger.getCircularMenu()?.let { circularMenu ->
+                        CircularMenuManager.getCircularMenu()?.let { circularMenu ->
                             if (circularMenu.isRecording) {
                                 circularMenu.stopRecord()
                             }

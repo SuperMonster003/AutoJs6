@@ -16,8 +16,8 @@ import org.autojs.autojs.ui.BaseActivity
 import org.autojs.autojs.ui.widget.SearchViewItem
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils.onceGlobalLayout
-import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardDialog
 import org.autojs.autojs.core.plugin.guide.UpgradeGuideDocs
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.util.ViewUtils.setMenuIconsColorByThemeColorLuminance
 import org.autojs.autojs.util.ViewUtils.setNavigationIconColorByThemeColorLuminance
 import org.autojs.autojs.util.ViewUtils.setTitlesTextColorByThemeColorLuminance
@@ -95,7 +95,7 @@ class PluginCenterActivity : BaseActivity() {
 
         if (savedInstanceState == null) {
             intent.getStringArrayExtra(EXTRA_WIZARD_PRESELECT)?.toSet()?.takeIf { it.isNotEmpty() }?.let { preselect ->
-                PluginInstallWizardDialog.show(this, lifecycleScope, preselect = preselect)
+                HostUi.delegate.showPluginInstallWizard(this, lifecycleScope, preselect)
             }
         }
     }
@@ -125,7 +125,7 @@ class PluginCenterActivity : BaseActivity() {
 
         return when (item.itemId) {
             R.id.action_plugin_install_wizard -> {
-                PluginInstallWizardDialog.show(this, lifecycleScope)
+                HostUi.delegate.showPluginInstallWizard(this, lifecycleScope, emptySet())
                 true
             }
             R.id.action_install_from_official_library -> {

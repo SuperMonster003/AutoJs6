@@ -2,7 +2,6 @@ package org.autojs.autojs.ui.accessibility
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -21,16 +20,14 @@ import org.autojs.autojs.core.accessibility.control.RestrictedSettings.Probe
 import org.autojs.autojs.core.accessibility.control.RestrictedSettings.UnlockResult
 import org.autojs.autojs.core.accessibility.control.RestrictedSettingsChannels
 import org.autojs.autojs.core.pref.keys.MiscStateKeys
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.permission.ShizukuPermission
 import org.autojs.autojs.permission.WriteSecureSettingsPermission
 import org.autojs.autojs.runtime.api.WrappedShizuku
-import org.autojs.autojs.ui.doc.DocumentationActivity
 import org.autojs.autojs.ui.main.drawer.IPermissionItem.Companion.ACTION
 import org.autojs.autojs.util.DialogUtils.showAdaptive
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
-import org.autojs.autojs.util.DocsUtils
 import org.autojs.autojs.util.IntentUtils
-import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs.util.ViewUtils
 import org.autojs.autojs.util.RootUtils
 import org.autojs.autojs6.R
@@ -329,9 +326,7 @@ object A11yRestrictedSettingsGuide {
     }
 
     private fun openDocs(context: Context) {
-        Intent(context, DocumentationActivity::class.java)
-            .putExtra(DocumentationActivity.EXTRA_URL, DocsUtils.getUrl(DOCS_URL_SUFFIX))
-            .startSafely(context)
+        HostUi.delegate.openDocumentation(context, DOCS_URL_SUFFIX)
     }
 
 }

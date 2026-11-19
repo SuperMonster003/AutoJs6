@@ -72,11 +72,11 @@ public class CircularMenuMoreDialogInstrumentationTest {
     public void showFloatingButton() throws Exception {
         shell("appops set " + instrumentation.getTargetContext().getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         instrumentation.runOnMainSync(() -> {
-            menuWasShowing = FloatyWindowManger.isCircularMenuShowing();
-            FloatyWindowManger.showCircularMenuIfNeeded(instrumentation.getTargetContext());
+            menuWasShowing = CircularMenuManager.isCircularMenuShowing();
+            CircularMenuManager.showCircularMenuIfNeeded(instrumentation.getTargetContext());
         });
         waitOnMain(() -> {
-            CircularMenu menu = FloatyWindowManger.getCircularMenu();
+            CircularMenu menu = CircularMenuManager.getCircularMenu();
             return menu != null && menu.mWindow.mCircularActionMenu != null && menu.mWindow.mCircularActionMenu.isAttachedToWindow();
         });
     }
@@ -88,7 +88,7 @@ public class CircularMenuMoreDialogInstrumentationTest {
                 dialog.dismiss();
             }
             if (!menuWasShowing) {
-                FloatyWindowManger.hideCircularMenu(false);
+                CircularMenuManager.hideCircularMenu(false);
             }
         });
         instrumentation.waitForIdleSync();
@@ -96,7 +96,7 @@ public class CircularMenuMoreDialogInstrumentationTest {
 
     @Test
     public void rowsKeepTheirPositionsAfterTheMenuAppears() throws Exception {
-        CircularMenu menu = FloatyWindowManger.getCircularMenu();
+        CircularMenu menu = CircularMenuManager.getCircularMenu();
         assertNotNull(menu);
         String placeholder = "[" + instrumentation.getTargetContext().getString(R.string.ellipsis_six) + "]";
 

@@ -15,7 +15,6 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.runtime.api.Permissions
-import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.main.drawer.PermissionItemHelper
 import org.autojs.autojs.util.ContextUtils.findActivity
 import org.autojs.autojs.util.DialogUtils.widgetThemeColor
@@ -145,7 +144,7 @@ class LocalNetworkPermission(override val context: Context) : PermissionItemHelp
         // while exiting 3 s later revoked it right away. The exit itself is the drawer's Exit
         // path, which also stops the services that would keep the process alive.
         Handler(Looper.getMainLooper()).postDelayed({
-            IntentUtils.App.exit(activity, (activity as? MainActivity)?.let { it::beforeExit })
+            IntentUtils.App.exit(activity, (activity as? IntentUtils.App.ExitPreparation)?.let { it::beforeExit })
         }, EXIT_DELAY_AFTER_REVOKE_MILLIS)
     }
 

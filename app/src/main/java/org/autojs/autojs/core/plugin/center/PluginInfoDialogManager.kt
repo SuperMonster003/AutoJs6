@@ -34,12 +34,12 @@ import io.noties.markwon.Markwon
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadFailure
 import org.autojs.autojs.core.plugin.center.download.PluginDownloadState
 import org.autojs.autojs.core.plugin.center.download.PluginDownloads
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.network.UpdateIgnoreStore
 import org.autojs.autojs.runtime.api.modules.cvt.core.Bytes
 import org.autojs.autojs.theme.ThemeColorManager
 import org.autojs.autojs.ui.dialog.InfoDialog
 import org.autojs.autojs.ui.dialog.InfoDialogItems
-import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity
 import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.ui.settings.ReleaseHistoryRepository
 import org.autojs.autojs.util.ColorUtils
@@ -190,7 +190,7 @@ object PluginInfoDialogManager {
             .onNeutral { d, _ ->
                 infoDialog.scope.launch {
                     if (PluginReleaseHistorySources.isAvailable(context, item.packageName, item.source)) {
-                        DisplayReleaseHistoryActivity.launchPluginPackage(context, item.packageName, item.title, item.source)
+                        HostUi.delegate.openPluginPackageReleaseHistory(context, item.packageName, item.title, item.source)
                     } else {
                         ViewUtils.showSnack(d.view, R.string.text_unavailable, false)
                     }
@@ -669,7 +669,7 @@ object PluginInfoDialogManager {
                 if (info.changelogUrl.isNullOrBlank() && info.changelogText.isNullOrBlank()) {
                     ViewUtils.showSnack(d.view, R.string.text_unavailable, false)
                 } else {
-                    DisplayReleaseHistoryActivity.launchPlugin(
+                    HostUi.delegate.openPluginReleaseHistory(
                         context = context,
                         title = info.title,
                         version = info.version,

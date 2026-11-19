@@ -29,6 +29,7 @@ import org.autojs.autojs.core.image.capture.ScreenCapturerForegroundService
 import org.autojs.autojs.core.pref.Pref
 import org.autojs.autojs.core.pref.keys.GeneralKeys
 import org.autojs.autojs.external.fileprovider.AppFileProvider
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.runtime.api.WrappedShizuku
@@ -37,7 +38,6 @@ import org.autojs.autojs.script.LuaScriptSource
 import org.autojs.autojs.script.PythonScriptSource
 import org.autojs.autojs.script.ScriptLaunchSourceFactory
 import org.autojs.autojs.ui.enhancedfloaty.FloatyService
-import org.autojs.autojs.ui.floating.FloatyWindowManger
 import org.autojs.autojs.util.ContextUtils.findActivity
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
 import org.autojs.autojs.util.StringUtils.key
@@ -344,6 +344,14 @@ object IntentUtils {
 
     object App {
 
+        /**
+         * An activity with work to do before [exit], such as the main page of AutoJs6 stopping its services (inrt-slim P4.2).
+         * zh-CN: 在 [exit] 之前有工作要做的活动, 例如 AutoJs6 主页面要停止其服务 (inrt-slim P4.2).
+         */
+        fun interface ExitPreparation {
+            fun beforeExit()
+        }
+
         private const val UNIQUE_REQUEST_CODE = 1001
 
         @JvmStatic
@@ -422,7 +430,7 @@ object IntentUtils {
         @JvmStatic
         @JvmOverloads
         fun exit(context: Context, beforeExit: (() -> Unit)? = null, scriptsAfterRestart: List<String>? = null) {
-            FloatyWindowManger.hideCircularMenuAndSaveState()
+            HostUi.delegate.hideFloatingButtonAndSaveState()
 
             FloatyService.stopService()
             ScreenCapturerForegroundService.stopService()

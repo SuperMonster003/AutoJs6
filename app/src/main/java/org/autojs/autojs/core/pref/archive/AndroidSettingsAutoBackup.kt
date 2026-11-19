@@ -19,7 +19,7 @@ import org.autojs.autojs.core.pref.keys.GeneralKeys
 import org.autojs.autojs.core.pref.store.SettingsStores
 import org.autojs.autojs.core.pref.store.StoreId
 import org.autojs.autojs.external.foreground.AppForegroundService
-import org.autojs.autojs.ui.settings.transfer.SettingsTransferActivity
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.util.ForegroundServiceUtils
 import org.autojs.autojs.util.WorkingDirectoryUtils
 import org.autojs.autojs6.BuildConfig
@@ -157,14 +157,14 @@ object AndroidSettingsAutoBackup {
             val label = context.packageManager.getApplicationLabel(context.applicationInfo).toString()
             val channelName = context.getString(R.string.foreground_notification_channel_name, label)
             ForegroundServiceUtils.createNotificationChannelIfNeeded(context, AppForegroundService::class.java, channelName, channelName)
-            val intent = Intent(context, SettingsTransferActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intent = HostUi.delegate.settingsTransferIntent(context)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val content = context.getString(R.string.settings_transfer_auto_backup_failed_content, directory().path)
             val notification = NotificationCompat.Builder(context, ForegroundServiceUtils.getChannelId(AppForegroundService::class.java))
                 .setSmallIcon(R.drawable.autojs6_status_bar_icon)
                 .setContentTitle(context.getString(R.string.settings_transfer_auto_backup_failed))
                 .setContentText(content)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(content))
-                .setContentIntent(PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE))
+                .setContentIntent(intent?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) })
                 .setAutoCancel(true)
                 .build()
             NotificationManagerCompat.from(context).notify(FAILURE_NOTIFICATION_ID, notification)

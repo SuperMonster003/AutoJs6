@@ -18,6 +18,7 @@ object FlavorRegistrations {
 
     @JvmStatic
     fun install(@Suppress("UNUSED_PARAMETER") application: Application) {
+        HostUi.register(AppHostUi)
         ActivityShortForms.register(HostActivityShortForms)
         SettingsDataCapture.registerShortcutReader { context ->
             val repository = ShortcutBackupRepository.get(context)

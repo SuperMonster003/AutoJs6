@@ -6,12 +6,10 @@ import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import org.autojs.autojs.AbstractAutoJs.Companion.isInrt
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.tool.ForegroundServiceCreator
-import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.util.ForegroundServiceUtils.FOREGROUND_SERVICE_TYPE_UNKNOWN
 import org.autojs.autojs6.R
-import org.autojs.autojs.inrt.LogActivity as LogActivityInrt
 
 /**
  * Transformed by SuperMonster003 on May 13, 2023.
@@ -34,7 +32,7 @@ class AppForegroundService : Service() {
         super.onCreate()
 
         val label = packageManager.getApplicationLabel(applicationInfo).toString()
-        val intentClass = if (!isInrt) MainActivity::class.java else LogActivityInrt::class.java
+        val intentClass = HostUi.delegate.homeActivity
 
         // @Hint by SuperMonster003 on Dec 4, 2023.
         //  ! service.startForeground() may need to be called within "onCreate" rather than a static method.

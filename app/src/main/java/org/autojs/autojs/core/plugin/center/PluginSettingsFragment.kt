@@ -21,13 +21,13 @@ import kotlinx.coroutines.launch
 import org.autojs.autojs.core.plugin.bun.BunHostCapabilityGrants
 import org.autojs.autojs.core.accessibility.AdvancedProtectionNotice
 import org.autojs.autojs.core.pref.keys.DialogStateKeys
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.network.UpdateIgnoreStore
 import org.autojs.autojs.network.entity.VersionInfo
 import org.autojs.autojs.theme.ThemeColorHelper
 import org.autojs.autojs.theme.preference.MaterialPreference
 import org.autojs.autojs.theme.preference.ThemeColorSwitchPreference
 import org.autojs.autojs.ui.common.NotAskAgainDialog
-import org.autojs.autojs.ui.settings.DisplayReleaseHistoryActivity
 import org.autojs.autojs.ui.settings.PluginReleaseHistorySources
 import org.autojs.autojs.util.DialogUtils.buildAndShowAdaptiveOrNull
 import org.autojs.autojs.util.DialogUtils.choiceWidgetThemeColor
@@ -430,7 +430,7 @@ class PluginSettingsFragment : PreferenceFragmentCompat() {
             if (releaseHistoryAvailable == false) {
                 ViewUtils.showToast(requireContext(), R.string.text_plugin_release_history_unavailable)
             } else {
-                DisplayReleaseHistoryActivity.launchPluginPackage(requireContext(), packageName, title, source)
+                HostUi.delegate.openPluginPackageReleaseHistory(requireContext(), packageName, title, source)
             }
             true
         }
