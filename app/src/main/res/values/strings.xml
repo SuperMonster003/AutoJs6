@@ -328,6 +328,7 @@
     <string name="entry_root_record_out_file_type_js">JavaScript type (editable)</string>
     <string name="entry_screen_capture_scope_entire_screen">Entire screen</string>
     <string name="entry_screen_capture_scope_user_choice">Choose when requesting (single app or entire screen)</string>
+    <string name="error_a11y_service_not_declared">This app does not declare the accessibility service: \"Accessibility service\" under \"System services\" was not checked when it was packaged. Check it on the \"Build APK\" page and package the app again.</string>
     <string name="error_a11y_service_not_operational">Accessibility service is connected but not operational yet (no event has been received)</string>
     <string name="error_a_runtime_has_been_set">A runtime has been set</string>
     <string name="error_abandoned_method">Method %s has been abandoned and should not be used</string>
@@ -531,6 +532,7 @@
     <string name="error_no_write_settings_permission">No \"write settings\" permission</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">The installed AutoJs6 Node.js Runtime is too old to start scripts for debugging. Update it in Plugin Center, then try again.</string>
     <string name="error_not_a_color_library_file">The file is not an AutoJs6 color library file</string>
+    <string name="error_notification_listener_service_not_declared">This app does not declare the notification listener service: \"Notification listener service\" under \"System services\" was not checked when it was packaged. Check it on the \"Build APK\" page and package the app again.</string>
     <string name="error_official_plugin_missing">Missing dependency plugin: %1$s, search and install the related official plugin online in AutoJs6 \"Plugin Center\"</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView can host only one direct child</string>
     <string name="error_parse_github_release_assets">Failed to parse GitHub release assets</string>
@@ -1161,6 +1163,17 @@
     <string name="text_add_to_favorites">Add to favorites</string>
     <string name="text_added_to_favorites">Added to favorites</string>
     <string name="text_and_n_more">... and %d more</string>
+    <string name="text_apk_accessibility_service">Accessibility service</string>
+    <string name="text_apk_contents">APK contents</string>
+    <string name="text_apk_locales">Languages to keep</string>
+    <string name="text_apk_locales_all">All languages</string>
+    <string name="text_apk_locales_dialog_content">Languages not selected are removed from the app\'s resources (about 0.2 - 0.5 MiB each). This only affects the texts that come with the app, not the texts in the scripts. English is always kept: the app shows English when the system language has been removed.</string>
+    <string name="text_apk_notification_listener_service">Notification listener service</string>
+    <string name="text_apk_services">System services</string>
+    <string name="text_apk_services_all_declared">All declared</string>
+    <string name="text_apk_services_none_declared">None declared</string>
+    <string name="text_apk_services_not_declared">Not declared: %1$s</string>
+    <string name="text_apk_services_summary">An unchecked service is not declared by the app: the app is not listed in the system\'s accessibility settings or notification access settings, and scripts get an error when they use automation (auto, selectors, gestures) or notification events.</string>
     <string name="text_app_launch_failed_name_not_found">Cannot launch \"%1$s\": no app has this name</string>
     <string name="text_app_launch_failed_no_launch_entry">Cannot launch %1$s: it has no launch entry (no launcher icon, or it is disabled). Use app.startActivity to open a specific page</string>
     <string name="text_app_launch_failed_not_installed">Cannot launch %1$s: not installed</string>
@@ -3250,6 +3263,10 @@
     <string name="text_run_simplified">Run</string>
     <string name="text_run_with_autojs4">Run with AutoJs4</string>
     <string name="text_running_task">Running task</string>
+    <string name="text_runtime_dex_compilation">Runtime DEX compilation</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s calls %2$s(). Jars and AARs in the project do not need this option; select it only if the scripts load class jars the app gets at runtime.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s calls %2$s(), but \"Runtime DEX compilation\" is not selected.\n\nJars and AARs in the project are converted to DEX when the app is packaged and load without it. Only class jars the app gets at runtime (downloaded or written by a script) need it; without it, the packaged app reports an error when loading them.</string>
+    <string name="text_runtime_dex_compilation_summary">Adds the DEX compiler (about 6 MiB), so that scripts can load class jars the app only gets at runtime (downloaded or written by a script). Jars and AARs in the project are converted to DEX when the app is packaged and do not need it.</string>
     <string name="text_runtime_web_media_capturing">A web page is capturing media</string>
     <string name="text_runtime_web_media_channel">Web media capture</string>
     <string name="text_same_as_current_file">Same as the current file</string>

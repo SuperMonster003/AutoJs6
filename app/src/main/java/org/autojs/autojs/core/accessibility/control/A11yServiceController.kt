@@ -33,10 +33,18 @@ class A11yServiceController<S : Any>(
     private val startTimeoutMillis: Long = DEFAULT_START_TIMEOUT_MILLIS,
     private val stopTimeoutMillis: Long = DEFAULT_STOP_TIMEOUT_MILLIS,
     private val log: (String) -> Unit = {},
+    /**
+     * Whether the app declares the service at all; a packaged app may leave it out (docs/inrt-slim/ROADMAP.md P1.5, D7),
+     * and then nothing can enable it. zh-CN: 应用是否声明了该服务; 打包应用可以不声明 (docs/inrt-slim/ROADMAP.md P1.5, D7), 此时无法启用.
+     */
+    private val isDeclared: () -> Boolean = { true },
 ) {
 
     /** Why a requested level could not be reached. zh-CN: 请求的状态未能达到的原因. */
     enum class FailureReason {
+        /** The app does not declare the service (a packaged app built without it). zh-CN: 应用未声明该服务 (打包时未勾选). */
+        NOT_DECLARED,
+
         /** Not enabled in system settings. zh-CN: 系统设置中未启用. */
         NOT_ENABLED,
 
@@ -93,6 +101,7 @@ class A11yServiceController<S : Any>(
     }
 
     fun failureReason(): FailureReason = when {
+        !isDeclared() -> FailureReason.NOT_DECLARED
         !hasService() -> FailureReason.NOT_ENABLED
         !registry.isBound -> FailureReason.ENABLED_BUT_UNBOUND
         else -> FailureReason.BOUND_BUT_NOT_OPERATIONAL
@@ -110,6 +119,10 @@ class A11yServiceController<S : Any>(
      * 返回服务现在是否已在系统设置中启用; 未启用且 [launchSettingsIfNeeded] 为 true 时, 已为用户打开设置页.
      */
     fun start(launchSettingsIfNeeded: Boolean): Boolean {
+        if (!isDeclared()) {
+            log("Accessibility service is not declared by this app")
+            return false
+        }
         if (isRunning()) {
             log("Accessibility service is running")
             return true
@@ -174,6 +187,7 @@ class A11yServiceController<S : Any>(
         launchSettingsIfNeeded: Boolean = true,
         forceRestart: Boolean = false,
     ): EnsureResult {
+        if (!isDeclared()) return EnsureResult.Failed(FailureReason.NOT_DECLARED)
         if (forceRestart && hasService()) {
             if (stop(launchSettingsIfNeeded) && !waitForStopped()) {
                 log("Accessibility service was not unbound within $stopTimeoutMillis ms before the forced restart")
@@ -228,6 +242,7 @@ class A11yServiceController<S : Any>(
      * 关闭). 从不打开设置页.
      */
     fun awaitAvailable(timeoutMillis: Long): Boolean {
+        if (!isDeclared()) return false
         if (isSatisfied(State.CONNECTED)) return true
         if (isMalfunctioning() && ensure(State.CONNECTED, timeoutMillis, launchSettingsIfNeeded = false).isSatisfied) return true
         return registry.await(State.CONNECTED, timeoutMillis)

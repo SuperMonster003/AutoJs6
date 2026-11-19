@@ -218,6 +218,33 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
     })
     private List<String> mFeatures = new ArrayList<>();
 
+    /**
+     * Whether the packaged app declares the accessibility service (docs/inrt-slim/ROADMAP.md P1.5, D7). Null (the field
+     * missing) and true declare it, as before; the build page writes only false.
+     * zh-CN: 打包应用是否声明无障碍服务 (docs/inrt-slim/ROADMAP.md P1.5, D7). null (缺省) 与 true 均为声明, 与以前相同; 打包页只写 false.
+     */
+    @Nullable
+    @SerializedName("accessibilityService")
+    private Boolean mAccessibilityService;
+
+    /**
+     * Whether the packaged app declares the notification listener service (P1.5, D7); null and true declare it.
+     * zh-CN: 打包应用是否声明通知监听服务 (P1.5, D7); null 与 true 均为声明.
+     */
+    @Nullable
+    @SerializedName("notificationListenerService")
+    private Boolean mNotificationListenerService;
+
+    /**
+     * Languages the packaged app keeps (P3.3, D5, D10), as {@link org.autojs.autojs.core.pref.Language#languageTag}s.
+     * Null or empty keeps every language; the build page writes nothing when every language is selected.
+     * zh-CN: 打包应用保留的语言 (P3.3, D5, D10), 取 {@link org.autojs.autojs.core.pref.Language#languageTag}.
+     * null 或空数组为全部保留; 全选时打包页不写这个字段.
+     */
+    @Nullable
+    @SerializedName("locales")
+    private List<String> mLocales;
+
     @Nullable
     private transient String mSourcePath = null;
 
@@ -1243,6 +1270,38 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
 
     public void setFeatures(@NonNull List<String> features) {
         mFeatures = features;
+    }
+
+    public boolean isAccessibilityServiceDeclared() {
+        return !Boolean.FALSE.equals(mAccessibilityService);
+    }
+
+    /** Stores null for true, so that a project keeping the default writes no field. zh-CN: true 存为 null, 使默认值不写入字段. */
+    public ProjectConfig setAccessibilityServiceDeclared(boolean declared) {
+        mAccessibilityService = declared ? null : Boolean.FALSE;
+        return this;
+    }
+
+    public boolean isNotificationListenerServiceDeclared() {
+        return !Boolean.FALSE.equals(mNotificationListenerService);
+    }
+
+    /** Stores null for true, as {@link #setAccessibilityServiceDeclared(boolean)}. zh-CN: true 存为 null, 同上. */
+    public ProjectConfig setNotificationListenerServiceDeclared(boolean declared) {
+        mNotificationListenerService = declared ? null : Boolean.FALSE;
+        return this;
+    }
+
+    /** The retained languages; empty keeps every language. zh-CN: 保留的语言; 空列表为全部保留. */
+    @NonNull
+    public List<String> getLocales() {
+        return mLocales == null ? Collections.emptyList() : mLocales;
+    }
+
+    /** Stores null for null or empty, so that "every language" writes no field. zh-CN: null 或空列表存为 null, 使 "全部语言" 不写入字段. */
+    public ProjectConfig setLocales(@Nullable List<String> locales) {
+        mLocales = locales == null || locales.isEmpty() ? null : new ArrayList<>(locales);
+        return this;
     }
 
     public List<File> getExcludedDirs() {

@@ -12,6 +12,7 @@ import org.autojs.autojs.annotation.ScriptInterface;
 import org.autojs.autojs.core.accessibility.AccessibilityBridge;
 import org.autojs.autojs.core.accessibility.AccessibilityNotificationObserver;
 import org.autojs.autojs.core.accessibility.AccessibilityService;
+import org.autojs.autojs.core.accessibility.DeclaredServices;
 import org.autojs.autojs.core.accessibility.KeyInterceptor;
 import org.autojs.autojs.core.accessibility.NotificationListener;
 import org.autojs.autojs.core.accessibility.OnKeyListener;
@@ -317,6 +318,12 @@ public class Events extends EventEmitter implements OnKeyListener, TouchObserver
     public void observeNotification() {
         if (mListeningNotification) {
             return;
+        }
+        // A packaged app may be built without the notification listener service (docs/inrt-slim/ROADMAP.md P1.5, D7):
+        // the settings page would not list it, so say why instead.
+        // zh-CN: 打包应用可以不声明通知监听服务 (docs/inrt-slim/ROADMAP.md P1.5, D7): 设置页不会列出它, 因此直接说明原因.
+        if (!DeclaredServices.isNotificationListenerServiceDeclared(mContext)) {
+            throw new ScriptException(mContext.getString(R.string.error_notification_listener_service_not_declared));
         }
         mListeningNotification = true;
         mLoopers.waitWhenIdle(true);

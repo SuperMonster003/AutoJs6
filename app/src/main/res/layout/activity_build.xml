@@ -473,6 +473,148 @@
                         app:alignContent="center" />
                 </LinearLayout>
 
+                <!-- Options the APK Builder plugin advertises (docs/inrt-slim/ROADMAP.md P1.5, P2.6, P3.3); hidden until then. -->
+                <!-- zh-CN: APK Builder 插件声明支持的选项 (docs/inrt-slim/ROADMAP.md P1.5, P2.6, P3.3); 插件声明前隐藏. -->
+                <LinearLayout
+                    android:id="@+id/apk_contents"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingBottom="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:text="@string/text_apk_contents"
+                        android:textAppearance="@style/TextAppearance.AppCompat.Body2"
+                        android:textColor="?android:textColorSecondary" />
+
+                    <GridLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:columnCount="2"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/apk_contents_locales_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_row="0"
+                            android:layout_column="0"
+                            android:layout_gravity="center_vertical"
+                            android:paddingEnd="16dp"
+                            android:text="@string/text_apk_locales" />
+
+                        <TextView
+                            android:id="@+id/apk_contents_locales_value"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_row="0"
+                            android:layout_column="1"
+                            android:layout_columnWeight="1"
+                            android:background="?selectableItemBackground"
+                            android:minHeight="40dp"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="6dp"
+                            android:textColor="@color/colorPrimary"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/apk_contents_services_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_row="1"
+                            android:layout_column="0"
+                            android:layout_gravity="center_vertical"
+                            android:paddingEnd="16dp"
+                            android:text="@string/text_apk_services" />
+
+                        <TextView
+                            android:id="@+id/apk_contents_services_value"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_row="1"
+                            android:layout_column="1"
+                            android:layout_columnWeight="1"
+                            android:background="?selectableItemBackground"
+                            android:minHeight="40dp"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="6dp"
+                            android:textColor="@color/colorPrimary"
+                            android:textSize="15sp" />
+                    </GridLayout>
+
+                    <LinearLayout
+                        android:id="@+id/apk_contents_services_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="0dp"
+                        android:visibility="gone">
+
+                        <CheckBox
+                            android:id="@+id/checkbox_accessibility_service"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="@string/text_apk_accessibility_service" />
+
+                        <CheckBox
+                            android:id="@+id/checkbox_notification_listener_service"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="@string/text_apk_notification_listener_service" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_marginEnd="8dp"
+                            android:text="@string/text_apk_services_summary"
+                            android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
+                    </LinearLayout>
+
+                    <CheckBox
+                        android:id="@+id/checkbox_runtime_dex_compilation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text="@string/text_runtime_dex_compilation" />
+
+                    <TextView
+                        android:id="@+id/runtime_dex_compilation_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:text="@string/text_runtime_dex_compilation_summary"
+                        android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
+
+                    <TextView
+                        android:id="@+id/runtime_dex_compilation_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginEnd="8dp"
+                        android:textAppearance="@style/TextAppearance.AppCompat.Caption"
+                        android:textColor="@color/dialog_button_hint"
+                        android:visibility="gone" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

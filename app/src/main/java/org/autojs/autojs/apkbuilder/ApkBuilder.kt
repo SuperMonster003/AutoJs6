@@ -319,6 +319,7 @@ constructor(
         IMAGE_QUANT(ApkBuildLibrary.IMAGE_QUANT),
         BUNDLED_LIBRARIES(ApkBuildLibrary.BUNDLED_LIBRARIES),
         JAVA_LIBRARIES(ApkBuildLibrary.JAVA_LIBRARIES),
+        RUNTIME_DEX_COMPILATION(ApkBuildLibrary.RUNTIME_DEX_COMPILATION),
         ;
 
         @JvmField

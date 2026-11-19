@@ -334,6 +334,7 @@
     <string name="entry_root_record_out_file_type_js">JavaScript タイプ (編集可能)</string>
     <string name="entry_screen_capture_scope_entire_screen">画面全体</string>
     <string name="entry_screen_capture_scope_user_choice">権限要求時に選択 (単一アプリまたは画面全体)</string>
+    <string name="error_a11y_service_not_declared">このアプリはアクセシビリティサービスを宣言していません: パッケージ化の際に \"システムサービス\" の \"アクセシビリティサービス\" が選択されていませんでした. \"APK のビルド\" ページで選択してから再度パッケージ化してください.</string>
     <string name="error_a11y_service_not_operational">アクセシビリティサービスは接続済みですがまだ動作可能ではありません (イベントを受信していません)</string>
     <string name="error_a_runtime_has_been_set">ランタイムが設定されている</string>
     <string name="error_abandoned_method">メソッド %s は放棄されたので, 使用しないでください</string>
@@ -537,6 +538,7 @@
     <string name="error_no_write_settings_permission">\"設定の書き込み\" 権限なし</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">インストールされている AutoJs6 Node.js Runtime は古いため, スクリプトをデバッグ用に起動できません. プラグインセンターで更新してから, もう一度お試しください.</string>
     <string name="error_not_a_color_library_file">ファイルは AutoJs6 のカラーライブラリファイルではありません</string>
+    <string name="error_notification_listener_service_not_declared">このアプリは通知リスナーサービスを宣言していません: パッケージ化の際に \"システムサービス\" の \"通知リスナーサービス\" が選択されていませんでした. \"APK のビルド\" ページで選択してから再度パッケージ化してください.</string>
     <string name="error_official_plugin_missing">依存プラグインが不足しています: %1$s. AutoJs6 の \"プラグインセンター\" で関連する公式プラグインを検索してオンラインでインストールしてください</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView は 1 つの直接の子だけをホストできます</string>
     <string name="error_parse_github_release_assets">GitHub リリースアセットの解析に失敗しました</string>
@@ -1167,6 +1169,17 @@
     <string name="text_add_to_favorites">お気に入りに追加</string>
     <string name="text_added_to_favorites">お気に入りに追加しました</string>
     <string name="text_and_n_more">... 他 %d 件</string>
+    <string name="text_apk_accessibility_service">アクセシビリティサービス</string>
+    <string name="text_apk_contents">APK の内容</string>
+    <string name="text_apk_locales">残す言語</string>
+    <string name="text_apk_locales_all">すべての言語</string>
+    <string name="text_apk_locales_dialog_content">選択しなかった言語はアプリのリソースから削除されます (1 言語あたり約 0.2 - 0.5 MiB). 影響するのはアプリ自身の画面の文言だけで, スクリプト内の文字列には影響しません. 英語は常に残ります: システムの言語が削除された場合, アプリの画面は英語で表示されます.</string>
+    <string name="text_apk_notification_listener_service">通知リスナーサービス</string>
+    <string name="text_apk_services">システムサービス</string>
+    <string name="text_apk_services_all_declared">すべて宣言</string>
+    <string name="text_apk_services_none_declared">すべて宣言しない</string>
+    <string name="text_apk_services_not_declared">宣言しない: %1$s</string>
+    <string name="text_apk_services_summary">チェックを外したサービスはアプリで宣言されません: アプリはシステムのアクセシビリティ設定や通知へのアクセスの一覧に表示されず, スクリプトが自動操作 (auto, セレクター, ジェスチャー) や通知イベントを使うとエラーになります.</string>
     <string name="text_app_launch_failed_name_not_found">\"%1$s\" を起動できません: この名前のアプリが見つかりません</string>
     <string name="text_app_launch_failed_no_launch_entry">%1$s を起動できません: 起動エントリがありません (ランチャーアイコンがないか, 無効になっています). 特定の画面を開くには app.startActivity を使ってください</string>
     <string name="text_app_launch_failed_not_installed">%1$s を起動できません: インストールされていません</string>
@@ -3255,6 +3268,10 @@
     <string name="text_run_simplified">実行</string>
     <string name="text_run_with_autojs4">AutoJs4 で実行</string>
     <string name="text_running_task">実行中のタスク</string>
+    <string name="text_runtime_dex_compilation">実行時 DEX コンパイル</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s が %2$s() を呼び出しています. プロジェクト内の jar と aar にはこのオプションは不要です. スクリプトが実行時に得る class jar を読み込む場合だけ選択してください.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s が %2$s() を呼び出していますが, \"実行時 DEX コンパイル\" が選択されていません.\n\nプロジェクト内の jar と aar はパッケージ化の際に DEX に変換されるため, 選択しなくても読み込めます. 選択が必要なのは, アプリが実行時に初めて得る class jar (ダウンロードしたもの, スクリプトが書き出したもの) だけです. 選択しないと, パッケージ化したアプリはそれらを読み込むときにエラーを報告します.</string>
+    <string name="text_runtime_dex_compilation_summary">DEX コンパイラーを含めます (約 6 MiB). これにより, アプリが実行時に初めて得る class jar (ダウンロードしたもの, スクリプトが書き出したもの) をスクリプトから読み込めます. プロジェクト内の jar と aar はパッケージ化の際に DEX に変換されるため, 選択は不要です.</string>
     <string name="text_runtime_web_media_capturing">ウェブページがメディアをキャプチャしています</string>
     <string name="text_runtime_web_media_channel">ウェブメディアキャプチャ</string>
     <string name="text_same_as_current_file">現在のファイルと同一</string>

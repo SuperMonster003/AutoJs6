@@ -318,7 +318,31 @@ enum class ApkBuildLibrary(
         label = "Java Libraries",
         aliases = listOf("java-libraries", "java_libraries", "javalibraries"),
     ),
+
+    // The template has no R8 (docs/inrt-slim/ROADMAP.md D3); selected, the APK Builder plugin merges the DEX compiler add-on of its
+    // Runtime Kit (S3, P2.4), so that the packaged app can convert class jars at runtime. The build page shows it with its own
+    // translated check box (P2.6), only when the plugin advertises the add-on.
+    // zh-CN: 模板不带 R8 (docs/inrt-slim/ROADMAP.md D3); 选中时由 APK Builder 插件并入其 Runtime Kit 的 DEX 编译器附加件 (S3, P2.4),
+    // 使打包应用能在运行时转换 class jar. 打包页用单独的翻译勾选项显示 (P2.6), 且只在插件声明了附加件时显示.
+    RUNTIME_DEX_COMPILATION(
+        label = "Runtime DEX Compilation",
+        aliases = listOf(
+            "runtime-dex-compilation",
+            "runtime_dex_compilation",
+            "runtimedexcompilation",
+            "dex-compiler",
+            "dex_compiler",
+            "dexcompiler",
+        ),
+        enumerable = false,
+    ),
     ;
+
+    /** Whether [value] (a `libs` item of project.json) names this library: its label or an alias, trimmed, ignoring case. */
+    fun matches(value: String?): Boolean {
+        val text = value?.trim() ?: return false
+        return text.equals(label, ignoreCase = true) || aliases.any { text.equals(it, ignoreCase = true) }
+    }
 
     val isPlugin: Boolean
         get() = plugin != null

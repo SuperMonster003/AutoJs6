@@ -126,7 +126,7 @@ class AccessibilityTool(private val context: Context? = null) {
     @JvmOverloads
     @ScriptInterface
     fun startServiceAndWaitFor(timeout: Long = DEFAULT_A11Y_SERVICE_START_TIMEOUT) {
-        if (!controller.ensure(State.CONNECTED, timeout).isSatisfied) {
+        if (!throwIfNotDeclared(controller.ensure(State.CONNECTED, timeout)).isSatisfied) {
             throw ScriptInterruptedException()
         }
     }
@@ -136,9 +136,21 @@ class AccessibilityTool(private val context: Context? = null) {
     @JvmOverloads
     @ScriptInterface
     fun startServiceAndWaitForOperational(timeout: Long = DEFAULT_A11Y_SERVICE_START_TIMEOUT) {
-        if (!controller.ensure(State.OPERATIONAL, timeout).isSatisfied) {
+        if (!throwIfNotDeclared(controller.ensure(State.OPERATIONAL, timeout)).isSatisfied) {
             throw ScriptInterruptedException()
         }
+    }
+
+    /**
+     * A packaged app built without the service cannot wait for the user to enable it: say why instead of interrupting
+     * the script silently (docs/inrt-slim/ROADMAP.md P1.5). zh-CN: 打包时未声明该服务的应用无法等待用户启用: 说明原因, 而不是静默中断脚本
+     * (docs/inrt-slim/ROADMAP.md P1.5).
+     */
+    private fun throwIfNotDeclared(result: EnsureResult): EnsureResult {
+        if (result is EnsureResult.Failed && result.reason == FailureReason.NOT_DECLARED) {
+            throw ScriptException(mContext.getString(messageResOf(result.reason)))
+        }
+        return result
     }
 
     /** Ensures the service is running, otherwise throws with the concrete reason. zh-CN: 确保服务运行中, 否则以具体原因抛出. */
@@ -238,6 +250,7 @@ class AccessibilityTool(private val context: Context? = null) {
 
         @JvmStatic
         fun messageResOf(reason: FailureReason): Int = when (reason) {
+            FailureReason.NOT_DECLARED -> R.string.error_a11y_service_not_declared
             FailureReason.NOT_ENABLED -> R.string.error_no_accessibility_permission
             FailureReason.ENABLED_BUT_UNBOUND -> R.string.text_a11y_service_enabled_but_not_running
             FailureReason.BOUND_BUT_NOT_OPERATIONAL -> R.string.error_a11y_service_not_operational
@@ -285,6 +298,7 @@ class AccessibilityTool(private val context: Context? = null) {
                 startTimeoutMillis = A11yServiceController.DEFAULT_START_TIMEOUT_MILLIS,
                 stopTimeoutMillis = A11yServiceController.DEFAULT_STOP_TIMEOUT_MILLIS,
                 log = log,
+                isDeclared = { DeclaredServices.isAccessibilityServiceDeclared(context) },
             )
         }
 

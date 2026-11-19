@@ -333,6 +333,7 @@
     <string name="entry_root_record_out_file_type_js">Tipo JavaScript (editable)</string>
     <string name="entry_screen_capture_scope_entire_screen">Pantalla completa</string>
     <string name="entry_screen_capture_scope_user_choice">Elegir al solicitar (una aplicación o toda la pantalla)</string>
+    <string name="error_a11y_service_not_declared">Esta aplicación no declara el servicio de accesibilidad: \"Servicio de accesibilidad\" no estaba marcado en \"Servicios del sistema\" al empaquetarla. Márquelo en la página \"Construir APK\" y vuelva a empaquetar la aplicación.</string>
     <string name="error_a11y_service_not_operational">El servicio de accesibilidad está conectado pero aún no está operativo (no se ha recibido ningún evento)</string>
     <string name="error_a_runtime_has_been_set">Se ha establecido un tiempo de ejecución</string>
     <string name="error_abandoned_method">El método %s ha sido abandonado y no debe utilizarse</string>
@@ -536,6 +537,7 @@
     <string name="error_no_write_settings_permission">Sin permiso de \"escritura en la configuración\".</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">La versión instalada de AutoJs6 Node.js Runtime es demasiado antigua para iniciar scripts en modo de depuración. Actualízala en el Centro de plugins y vuelve a intentarlo.</string>
     <string name="error_not_a_color_library_file">El archivo no es un archivo de biblioteca de colores de AutoJs6</string>
+    <string name="error_notification_listener_service_not_declared">Esta aplicación no declara el servicio de escucha de notificaciones: \"Servicio de escucha de notificaciones\" no estaba marcado en \"Servicios del sistema\" al empaquetarla. Márquelo en la página \"Construir APK\" y vuelva a empaquetar la aplicación.</string>
     <string name="error_official_plugin_missing">Falta el plugin dependiente: %1$s. Busca e instala en línea el plugin oficial relacionado en el \"Centro de plugins\" de AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView sólo puede albergar un hijo directo</string>
     <string name="error_parse_github_release_assets">Fallo al analizar los activos de publicación de GitHub</string>
@@ -1166,6 +1168,17 @@
     <string name="text_add_to_favorites">Añadir a favoritos</string>
     <string name="text_added_to_favorites">Añadido a favoritos</string>
     <string name="text_and_n_more">... y %d más</string>
+    <string name="text_apk_accessibility_service">Servicio de accesibilidad</string>
+    <string name="text_apk_contents">Contenido del APK</string>
+    <string name="text_apk_locales">Idiomas que se conservan</string>
+    <string name="text_apk_locales_all">Todos los idiomas</string>
+    <string name="text_apk_locales_dialog_content">Los idiomas no seleccionados se eliminan de los recursos de la aplicación (unos 0.2 - 0.5 MiB cada uno). Solo afecta a los textos que incluye la aplicación, no a los de los scripts. El inglés siempre se conserva: la aplicación se muestra en inglés cuando se ha eliminado el idioma del sistema.</string>
+    <string name="text_apk_notification_listener_service">Servicio de escucha de notificaciones</string>
+    <string name="text_apk_services">Servicios del sistema</string>
+    <string name="text_apk_services_all_declared">Todos declarados</string>
+    <string name="text_apk_services_none_declared">Ninguno declarado</string>
+    <string name="text_apk_services_not_declared">Sin declarar: %1$s</string>
+    <string name="text_apk_services_summary">Un servicio desmarcado no lo declara la aplicación: la aplicación no aparece en los ajustes de accesibilidad ni en la lista de acceso a las notificaciones del sistema, y los scripts obtienen un error al usar la automatización (auto, selectores, gestos) o los eventos de notificación.</string>
     <string name="text_app_launch_failed_name_not_found">No se puede iniciar \"%1$s\": no hay ninguna aplicación con este nombre</string>
     <string name="text_app_launch_failed_no_launch_entry">No se puede iniciar %1$s: no tiene punto de entrada de inicio (no tiene icono en el lanzador o está deshabilitada). Use app.startActivity para abrir una página concreta</string>
     <string name="text_app_launch_failed_not_installed">No se puede iniciar %1$s: no está instalada</string>
@@ -3254,6 +3267,10 @@
     <string name="text_run_simplified">Ejec</string>
     <string name="text_run_with_autojs4">Ejecutar con AutoJs4</string>
     <string name="text_running_task">Tarea en ejecución</string>
+    <string name="text_runtime_dex_compilation">Compilación DEX en tiempo de ejecución</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s llama a %2$s(). Los jar y aar del proyecto no necesitan esta opción; selecciónela solo si los scripts cargan jar de clases que la aplicación obtiene en tiempo de ejecución.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s llama a %2$s(), pero \"Compilación DEX en tiempo de ejecución\" no está seleccionada.\n\nLos jar y aar del proyecto se convierten a DEX al empaquetar la aplicación y se cargan sin esta opción. Solo la necesitan los jar de clases que la aplicación obtiene en tiempo de ejecución (descargados o escritos por un script); sin ella, la aplicación empaquetada informa de un error al cargarlos.</string>
+    <string name="text_runtime_dex_compilation_summary">Añade el compilador DEX (unos 6 MiB), para que los scripts puedan cargar jar de clases que la aplicación solo obtiene en tiempo de ejecución (descargados o escritos por un script). Los jar y aar del proyecto se convierten a DEX al empaquetar la aplicación y no lo necesitan.</string>
     <string name="text_runtime_web_media_capturing">Una página web está capturando medios</string>
     <string name="text_runtime_web_media_channel">Captura multimedia web</string>
     <string name="text_same_as_current_file">Igual que el archivo actual</string>

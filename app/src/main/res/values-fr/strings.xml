@@ -333,6 +333,7 @@
     <string name="entry_root_record_out_file_type_js">Type JavaScript (modifiable)</string>
     <string name="entry_screen_capture_scope_entire_screen">Écran entier</string>
     <string name="entry_screen_capture_scope_user_choice">Choisir à la demande (une application ou l\'écran entier)</string>
+    <string name="error_a11y_service_not_declared">Cette application ne déclare pas le service d\'accessibilité: \"Service d\'accessibilité\" n\'était pas coché dans \"Services système\" lors de l\'empaquetage. Cochez-le sur la page \"Construire un APK\" et empaquetez de nouveau l\'application.</string>
     <string name="error_a11y_service_not_operational">Le service d\'accessibilité est connecté mais pas encore opérationnel (aucun événement reçu)</string>
     <string name="error_a_runtime_has_been_set">Un runtime a été défini</string>
     <string name="error_abandoned_method">La méthode %s a été abandonnée et ne doit pas être utilisée</string>
@@ -536,6 +537,7 @@
     <string name="error_no_write_settings_permission">Non \"write settings\" permission</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">La version installée d\'AutoJs6 Node.js Runtime est trop ancienne pour lancer des scripts en mode débogage. Mettez-la à jour dans le Centre des plugins, puis réessayez.</string>
     <string name="error_not_a_color_library_file">Le fichier n\'est pas un fichier de bibliothèque de couleurs AutoJs6</string>
+    <string name="error_notification_listener_service_not_declared">Cette application ne déclare pas le service d\'écoute des notifications: \"Service d\'écoute des notifications\" n\'était pas coché dans \"Services système\" lors de l\'empaquetage. Cochez-le sur la page \"Construire un APK\" et empaquetez de nouveau l\'application.</string>
     <string name="error_official_plugin_missing">Plugin dépendant manquant: %1$s. Recherchez et installez en ligne le plugin officiel associé dans le \"Centre des plugins\" d\'AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView ne peut accueillir qu\'un seul enfant direct.</string>
     <string name="error_parse_github_release_assets">Échec de l\'analyse des ressources de la version GitHub</string>
@@ -1166,6 +1168,17 @@
     <string name="text_add_to_favorites">Ajouter aux favoris</string>
     <string name="text_added_to_favorites">Ajoutée aux favoris</string>
     <string name="text_and_n_more">... et %d de plus</string>
+    <string name="text_apk_accessibility_service">Service d\'accessibilité</string>
+    <string name="text_apk_contents">Contenu de l\'APK</string>
+    <string name="text_apk_locales">Langues à conserver</string>
+    <string name="text_apk_locales_all">Toutes les langues</string>
+    <string name="text_apk_locales_dialog_content">Les langues non sélectionnées sont supprimées des ressources de l\'application (environ 0.2 - 0.5 MiB chacune). Cela ne concerne que les textes fournis avec l\'application, pas ceux des scripts. L\'anglais est toujours conservé: l\'application s\'affiche en anglais lorsque la langue du système a été supprimée.</string>
+    <string name="text_apk_notification_listener_service">Service d\'écoute des notifications</string>
+    <string name="text_apk_services">Services système</string>
+    <string name="text_apk_services_all_declared">Tous déclarés</string>
+    <string name="text_apk_services_none_declared">Aucun déclaré</string>
+    <string name="text_apk_services_not_declared">Non déclaré: %1$s</string>
+    <string name="text_apk_services_summary">Un service décoché n\'est pas déclaré par l\'application: elle n\'apparaît pas dans les paramètres d\'accessibilité ni dans la liste d\'accès aux notifications du système, et les scripts obtiennent une erreur lorsqu\'ils utilisent l\'automatisation (auto, sélecteurs, gestes) ou les événements de notification.</string>
     <string name="text_app_launch_failed_name_not_found">Impossible de lancer \"%1$s\": aucune application ne porte ce nom</string>
     <string name="text_app_launch_failed_no_launch_entry">Impossible de lancer %1$s: aucun point d\'entrée de lancement (pas d\'icône de lanceur, ou application désactivée). Utilisez app.startActivity pour ouvrir une page précise</string>
     <string name="text_app_launch_failed_not_installed">Impossible de lancer %1$s: application non installée</string>
@@ -3254,6 +3267,10 @@
     <string name="text_run_simplified">Exéc</string>
     <string name="text_run_with_autojs4">Exécuter avec AutoJs4</string>
     <string name="text_running_task">Tâche en cours</string>
+    <string name="text_runtime_dex_compilation">Compilation DEX à l\'exécution</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s appelle %2$s(). Les jar et aar du projet n\'ont pas besoin de cette option; sélectionnez-la seulement si les scripts chargent des jar de classes que l\'application obtient à l\'exécution.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s appelle %2$s(), mais \"Compilation DEX à l\'exécution\" n\'est pas sélectionné.\n\nLes jar et aar du projet sont convertis en DEX lors de l\'empaquetage et se chargent sans cette option. Seuls les jar de classes que l\'application obtient à l\'exécution (téléchargés ou écrits par un script) en ont besoin; sans elle, l\'application empaquetée signale une erreur en les chargeant.</string>
+    <string name="text_runtime_dex_compilation_summary">Ajoute le compilateur DEX (environ 6 MiB), pour que les scripts puissent charger des jar de classes que l\'application n\'obtient qu\'à l\'exécution (téléchargés ou écrits par un script). Les jar et aar du projet sont convertis en DEX lors de l\'empaquetage et n\'en ont pas besoin.</string>
     <string name="text_runtime_web_media_capturing">Une page Web capture des médias</string>
     <string name="text_runtime_web_media_channel">Capture multimédia Web</string>
     <string name="text_same_as_current_file">Identique au fichier actuel</string>

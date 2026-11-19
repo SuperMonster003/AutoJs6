@@ -229,6 +229,8 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `新增` pdf.makeSearchable 方法, 用於對掃描版 PDF 進行文字識別, 生成可以搜索與複製文字的 PDF (只處理沒有文字的頁面, 也可強制處理全部頁面; 已打開的 PdfDocument 對象也有此方法, 並有返回 Promise 的 Async 版本) (需要 3-Paper PDF 插件 1.1.0 或更高版本以及任一 OCR 插件)
 * `新增` 打包應用支持 xlsx 模塊, 運行時需要 3-Tally Sheet 插件 (打包時自動加入所需權限; Node.js 項目需聲明 files 能力, Bun 項目需在 hostCapabilities 中聲明 xlsx.control)
 * `新增` 打包應用支持 pdf 模塊, 運行時需要 3-Paper PDF 插件 (打包時自動加入所需權限; Node.js 項目需聲明 files 能力, Bun 項目需在 hostCapabilities 中聲明 pdf.control)
+* `新增` "打包應用" 頁面新增 "保留語言" 選項, 可只保留部分界面語言以減小打包應用的體積 (每種語言約 0.2 - 0.5 MB, 英文始終保留), 默認保留全部語言 (需要 APK Builder Template 插件 1.3.0 及以上)
+* `新增` "打包應用" 頁面新增 "系統服務" 選項, 可讓打包應用不聲明無障礙服務或通知監聽服務, 它就不會出現在系統的無障礙設定或通知使用權列表中, 腳本使用自動化操作 (auto, 選擇器, 手勢) 或通知事件時給出明確的錯誤; 默認兩者都聲明 (需要 APK Builder Template 插件 1.3.0 及以上)
 * `新增` 項目配置頁的菜單增加 "改用規範鍵名", 把 project.json 中用別名或其他寫法寫的鍵 (如 package, version_code, AutoX 的 splashText, 段名 launch) 一次改為規範鍵名, 反向別名改名時把值取反 (如 "hideLogs": true 改為 "logsVisible": false), 各項設置不變; 只在有這類鍵時顯示, 平時保存與打包仍保留原鍵名 (參閲 項目文檔 > [改用規範鍵名](https://docs.autojs6.com/#/projectConfig?id=%e6%94%b9%e7%94%a8%e8%a7%84%e8%8c%83%e9%94%ae%e5%90%8d)) _[`issue #598`](http://issues.autojs6.com/598)_
 * `新增` 官方插件可把生成的代碼在 AutoJs6 編輯器中打開為未保存的新腳本, 由用戶確認後保存 (直接傳遞的代碼不超過 512 KB 與 200000 個字元, 經插件共享的文件傳遞時不超過 4 MB; 與已有腳本重名時文件名自動加序號)
 * `新增` "管理 AutoJs6 設定" 頁面的導出/導入支持官方插件的設置: 精靈在應用設置分類之後列出已安裝並啟用的官方插件, 含密鑰或令牌的插件默認不勾選, 勾選後與憑據一樣加密保存; 導入的文件含本機未安裝或未啟用的插件時, 可在精靈中經插件中心安裝或啟用後繼續導入; 撤銷上次匯入同樣恢復插件設置, 週期備份也包含插件設置 (含密鑰或令牌的插件除外); 插件未運行且系統不允許直接啟動時 (如 ColorOS) 先喚醒插件再讀寫設置, AutoJs6 在後台且未授予懸浮窗權限時無法喚醒, 週期備份不含該插件 (需要插件支持, 首批為 3-Macaw Speech 1.5.0, MCP Server 1.3.0 及 3-Stove Agent 1.4.0 或以上版本)
@@ -368,6 +370,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `優化` project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自定義的 permissions 未包含該權限時, 打包應用開機不運行且沒有提示); 未聲明該權限的打包應用, 設置頁中的 "開機時" 開關不可用並說明原因
 * `優化` 打包應用不再出現在桌面小工具列表, Tasker 插件列表與 zip 檔案的 "開啟方式" 中, 也不再聲明 AutoJs6 自身的頁面與入口 (主頁, 設置, 編輯器, 插件中心, 快捷方式等), 不再包含 Tasker 插件程式庫
 * `優化` 打包應用中 app.startActivity, app.startDualActivity 與通知的 intent 選項只支援 settings / preferences / pref 與 console / log 兩組頁面簡稱, 分別開啟打包應用自己的設置頁與日誌頁, 其餘簡稱 (homepage, documentation, about, build 等) 拋出含該簡稱的錯誤 (此前會嘗試開啟 AutoJs6 自身的頁面)
+* `優化` 打包應用不再自帶 DEX 編譯器 (R8), 體積約減小 6 MB: 項目內的 jar 與 aar 在打包時預先轉換為 DEX, 運行時照常加載; 腳本在運行時才得到的 class jar (下載的或腳本寫出的) 需要在 "打包應用" 頁面勾選新增的 "運行時 DEX 編譯" 選項, 未勾選時加載會報錯並說明處理方法; 打包前發現項目源碼調用了 loadJar / loadAar / loadDex 而未勾選該選項時給出提示
 * `優化` 示例代碼中 "布局" 下 3 個項目的 project.json 改用規範鍵名 (如 "hideLogs": true 改為 "logsVisible": false, splashText 改為 slug), 並去掉不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `優化` 項目配置頁去掉不起作用的 "穩定模式" 複選框 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `優化` 預設腳本工作目錄 (如 /storage/emulated/0/Scripts) 在已獲得存儲權限時自動建立 (啟動時, 授予權限後, 以及文件管理器發現工作目錄缺失時), 不再顯示 "目錄不存在"; 未獲得權限時文件管理器說明所需權限並提供 "授予權限" 按鈕, 授權返回後自動建立目錄並顯示列表, 不再需要反覆開啟 "目錄存取權限" 對話框 (Android 11 及以上為所有檔案存取權, Android 10 及以下為存儲權限)

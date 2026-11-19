@@ -329,6 +329,7 @@
     <string name="entry_root_record_out_file_type_js">JavaScript 文件 (可编辑)</string>
     <string name="entry_screen_capture_scope_entire_screen">整个屏幕</string>
     <string name="entry_screen_capture_scope_user_choice">申请时选择 (单个应用或整个屏幕)</string>
+    <string name="error_a11y_service_not_declared">本应用未声明无障碍服务: 打包时未勾选 \"系统服务\" 中的 \"无障碍服务\". 请在 \"打包应用\" 页面勾选后重新打包.</string>
     <string name="error_a11y_service_not_operational">无障碍服务已连接但尚未可操作 (未收到任何事件)</string>
     <string name="error_a_runtime_has_been_set">运行时已存在</string>
     <string name="error_abandoned_method">方法 %s 已被废弃, 应避免使用</string>
@@ -532,6 +533,7 @@
     <string name="error_no_write_settings_permission">缺少 \"修改系统设置\" 权限</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">已安装的 AutoJs6 Node.js Runtime 插件版本过低, 不支持以调试方式启动脚本. 请在插件中心更新该插件, 然后重试.</string>
     <string name="error_not_a_color_library_file">文件不是 AutoJs6 颜色库文件</string>
+    <string name="error_notification_listener_service_not_declared">本应用未声明通知监听服务: 打包时未勾选 \"系统服务\" 中的 \"通知监听服务\". 请在 \"打包应用\" 页面勾选后重新打包.</string>
     <string name="error_official_plugin_missing">缺少依赖插件: %1$s, 可在 AutoJs6 \"插件中心\" 搜索并在线安装相关的官方插件</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView 只能拥有至多一个直接子控件</string>
     <string name="error_parse_github_release_assets">解析 GitHub 发行版资源信息失败</string>
@@ -1162,6 +1164,17 @@
     <string name="text_add_to_favorites">添加收藏</string>
     <string name="text_added_to_favorites">已收藏</string>
     <string name="text_and_n_more">... 及其他 %d 项</string>
+    <string name="text_apk_accessibility_service">无障碍服务</string>
+    <string name="text_apk_contents">打包内容</string>
+    <string name="text_apk_locales">保留语言</string>
+    <string name="text_apk_locales_all">全部语言</string>
+    <string name="text_apk_locales_dialog_content">未选的语言会从应用资源中删除 (每种约 0.2 - 0.5 MiB), 只影响应用自带的界面文案, 不影响脚本里的文字. 英文始终保留: 系统语言被删除时, 应用界面显示英文.</string>
+    <string name="text_apk_notification_listener_service">通知监听服务</string>
+    <string name="text_apk_services">系统服务</string>
+    <string name="text_apk_services_all_declared">全部声明</string>
+    <string name="text_apk_services_none_declared">均不声明</string>
+    <string name="text_apk_services_not_declared">不声明: %1$s</string>
+    <string name="text_apk_services_summary">取消勾选的服务不会被应用声明: 应用不会出现在系统的无障碍设置或通知使用权列表中, 脚本使用自动化操作 (auto, 选择器, 手势) 或通知事件时会报错.</string>
     <string name="text_app_launch_failed_name_not_found">无法启动 \"%1$s\": 找不到这个名称的应用</string>
     <string name="text_app_launch_failed_no_launch_entry">无法启动 %1$s: 没有可启动的入口 (没有桌面图标或已被停用), 可用 app.startActivity 打开指定页面</string>
     <string name="text_app_launch_failed_not_installed">无法启动 %1$s: 未安装</string>
@@ -3251,6 +3264,10 @@
     <string name="text_run_simplified">运行</string>
     <string name="text_run_with_autojs4">使用 AutoJs4 运行</string>
     <string name="text_running_task">运行中任务</string>
+    <string name="text_runtime_dex_compilation">运行时 DEX 编译</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s 调用了 %2$s(). 项目内的 jar 与 aar 不需要此选项; 只有脚本加载运行时才得到的 class jar 时才需要勾选.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s 调用了 %2$s(), 但未勾选 \"运行时 DEX 编译\".\n\n项目内的 jar 与 aar 在打包时已转换为 DEX, 不勾选也能加载. 只有应用在运行时才得到的 class jar (下载的或脚本写出的) 需要勾选, 否则打包应用加载它们时会报错.</string>
+    <string name="text_runtime_dex_compilation_summary">带上 DEX 编译器 (约 6 MiB), 使脚本能加载应用在运行时才得到的 class jar (下载的或脚本写出的). 项目内的 jar 与 aar 在打包时已转换为 DEX, 不需要勾选.</string>
     <string name="text_runtime_web_media_capturing">网页正在捕获媒体</string>
     <string name="text_runtime_web_media_channel">网页媒体捕获</string>
     <string name="text_same_as_current_file">与当前文件一致</string>

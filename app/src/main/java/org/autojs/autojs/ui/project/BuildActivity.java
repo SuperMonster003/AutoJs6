@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RotateDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -31,6 +33,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.util.Pair;
 import androidx.lifecycle.ViewModelProvider;
 import com.afollestad.materialdialogs.DialogAction;
@@ -41,6 +45,7 @@ import io.reactivex.Observable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import org.autojs.autojs.apkbuilder.ApkBuildLibrary;
+import org.autojs.autojs.apkbuilder.template.ApkBuildOptionCapabilities;
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildRequestPreparer;
 import org.autojs.autojs.apkbuilder.keystore.KeyStore;
 import org.autojs.autojs.apkbuilder.template.RemoteApkBuildClient;
@@ -103,11 +108,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -151,6 +158,9 @@ public class BuildActivity extends BaseActivity {
     }};
 
     private static final ArrayList<String> SUPPORTED_LIBS = new ArrayList<>();
+    /** Languages listed by "Languages to keep" (P3.3): those of the host, in its order. zh-CN: "保留语言" 列出的语言 (P3.3): 宿主的语言, 按其顺序. */
+    private static final List<Language> APK_LOCALE_LANGUAGES = Language.getEntries().stream().filter(language -> !language.isAuto()).collect(Collectors.toList());
+    private static final List<String> APK_LOCALE_TAGS = APK_LOCALE_LANGUAGES.stream().map(language -> language.languageTag).collect(Collectors.toList());
 
     private static final Map<String, List<String>> LIB_ALIASES = new HashMap<>();
 
@@ -359,6 +369,30 @@ public class BuildActivity extends BaseActivity {
     private final ArrayList<String> mInvalidLibs = new ArrayList<>();
     private final ArrayList<String> mUnavailableLibs = new ArrayList<>();
 
+    // "APK contents" (docs/inrt-slim/ROADMAP.md P1.5, P2.6, P3.3): shown per option once the plugin advertises it.
+    // zh-CN: "打包内容" (docs/inrt-slim/ROADMAP.md P1.5, P2.6, P3.3): 插件声明支持后逐项显示.
+    private View mApkContentsView;
+    private View mApkLocalesLabelView;
+    private TextView mApkLocalesValueView;
+    private View mApkServicesLabelView;
+    private TextView mApkServicesValueView;
+    private View mApkServicesGroupView;
+    private CheckBox mAccessibilityServiceView;
+    private CheckBox mNotificationListenerServiceView;
+    private CheckBox mRuntimeDexCompilationView;
+    private View mRuntimeDexCompilationSummaryView;
+    private TextView mRuntimeDexCompilationHintView;
+    @NonNull
+    private ApkBuildOptionCapabilities mBuildOptionCapabilities = ApkBuildOptionCapabilities.NONE;
+    /** The `locales` to write; empty keeps every language (D10). zh-CN: 要写入的 `locales`; 空为全部保留 (D10). */
+    @NonNull
+    private ArrayList<String> mApkLocales = new ArrayList<>();
+    @Nullable
+    private BuildPrecheck.RuntimeDexLoad mRuntimeDexLoad;
+    /** Sources whose runtime DEX precheck dialog was shown on this page (only once each). zh-CN: 本页已提示过运行时 DEX 预检的源 (每个只提示一次). */
+    private final Set<String> mRuntimeDexPrecheckShown = new HashSet<>();
+    private boolean mResolvingBuildOptionCapabilities = false;
+
     private KeyStoreViewModel mKeyStoreViewModel;
 
     static {
@@ -454,6 +488,19 @@ public class BuildActivity extends BaseActivity {
         mFlexboxLibsView = binding.flexboxLibraries;
         initLibsChildren();
 
+        mApkContentsView = binding.apkContents;
+        mApkLocalesLabelView = binding.apkContentsLocalesLabel;
+        mApkLocalesValueView = binding.apkContentsLocalesValue;
+        mApkServicesLabelView = binding.apkContentsServicesLabel;
+        mApkServicesValueView = binding.apkContentsServicesValue;
+        mApkServicesGroupView = binding.apkContentsServicesGroup;
+        mAccessibilityServiceView = binding.checkboxAccessibilityService;
+        mNotificationListenerServiceView = binding.checkboxNotificationListenerService;
+        mRuntimeDexCompilationView = binding.checkboxRuntimeDexCompilation;
+        mRuntimeDexCompilationSummaryView = binding.runtimeDexCompilationSummary;
+        mRuntimeDexCompilationHintView = binding.runtimeDexCompilationHint;
+        initApkContents();
+
         mKeyStoreViewModel = new ViewModelProvider(this, new KeyStoreViewModel.Factory(getApplicationContext())).get(KeyStoreViewModel.class);
         mKeyStoreViewModel.updateVerifiedKeyStores();
 
@@ -537,6 +584,7 @@ public class BuildActivity extends BaseActivity {
         super.onResume();
         mKeyStoreViewModel.updateVerifiedKeyStores();
         reloadSourceAfterBuildPrecheckGrant();
+        resolveBuildOptionCapabilitiesIfNeeded();
     }
 
     /**
@@ -762,6 +810,9 @@ public class BuildActivity extends BaseActivity {
         }
         state.libs = new ArrayList<>(mProjectConfig.getLibs());
         state.permissions = new ArrayList<>(mProjectConfig.getPermissions());
+        state.accessibilityService = mProjectConfig.isAccessibilityServiceDeclared();
+        state.notificationListenerService = mProjectConfig.isNotificationListenerServiceDeclared();
+        state.locales = new ArrayList<>(mProjectConfig.getLocales());
         return state;
     }
 
@@ -787,6 +838,11 @@ public class BuildActivity extends BaseActivity {
         if (policy.fixedSignatureScheme) out.signatureScheme = fixedState.signatureScheme;
         if (policy.fixedKeyStore) out.keyStorePath = fixedState.keyStorePath;
         if (policy.fixedPermissions) out.permissions = new ArrayList<>(fixedState.permissions);
+        if (policy.fixedApkContents) {
+            out.accessibilityService = fixedState.accessibilityService;
+            out.notificationListenerService = fixedState.notificationListenerService;
+            out.locales = new ArrayList<>(fixedState.locales);
+        }
         return out;
     }
 
@@ -823,6 +879,18 @@ public class BuildActivity extends BaseActivity {
         mLaunchSettingsShortcutVisibleView.setOnCheckedChangeListener((buttonView, isChecked) -> onBuildUiControlChanged());
         mLaunchRunOnBootView.setOnCheckedChangeListener((buttonView, isChecked) -> onBuildUiControlChanged());
         mLaunchRequiresSharedStorageView.setOnCheckedChangeListener((buttonView, isChecked) -> onBuildUiControlChanged());
+        mAccessibilityServiceView.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            refreshApkServicesSummary();
+            onBuildUiControlChanged();
+        });
+        mNotificationListenerServiceView.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            refreshApkServicesSummary();
+            onBuildUiControlChanged();
+        });
+        mRuntimeDexCompilationView.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            refreshRuntimeDexCompilationHint();
+            onBuildUiControlChanged();
+        });
 
         AdapterView.OnItemSelectedListener stateSpinnerListener = new AdapterView.OnItemSelectedListener() {
             @Override
@@ -1245,6 +1313,7 @@ public class BuildActivity extends BaseActivity {
         CheckBox signatureScheme = createFieldPolicyCheckBox(container, R.string.text_signature_scheme, initialPolicy.fixedSignatureScheme, true);
         CheckBox keyStore = createFieldPolicyCheckBox(container, R.string.text_key_store, initialPolicy.fixedKeyStore, true);
         CheckBox permissions = createFieldPolicyCheckBox(container, R.string.text_supported_permissions_short, initialPolicy.fixedPermissions, true);
+        CheckBox apkContents = createFieldPolicyCheckBox(container, R.string.text_apk_contents, initialPolicy.fixedApkContents, true);
 
         MaterialDialog.Builder builder = new MaterialDialog.Builder(this)
                 .title(R.string.text_build_profile_fields)
@@ -1275,6 +1344,7 @@ public class BuildActivity extends BaseActivity {
                     selected.fixedSignatureScheme = signatureScheme.isChecked();
                     selected.fixedKeyStore = keyStore.isChecked();
                     selected.fixedPermissions = permissions.isChecked();
+                    selected.fixedApkContents = apkContents.isChecked();
                     onSelected.onSelected(selected);
                 });
         DialogUtils.widgetThemeColor(builder);
@@ -1580,6 +1650,12 @@ public class BuildActivity extends BaseActivity {
             applyStringSelectionsToFlexbox(mFlexboxAbisView, state.abis);
             applyStringSelectionsToFlexbox(mFlexboxLibsView, state.libs);
             applyStringSelectionsToFlexbox(mFlexboxPermissionsView, state.permissions);
+            setCheckedIfChanged(mRuntimeDexCompilationView, ApkContentOptions.isRuntimeDexCompilationSelected(state.libs));
+            setCheckedIfChanged(mAccessibilityServiceView, state.accessibilityService);
+            setCheckedIfChanged(mNotificationListenerServiceView, state.notificationListenerService);
+            setApkLocales(state.locales);
+            refreshApkServicesSummary();
+            refreshRuntimeDexCompilationHint();
 
             setSignatureSchemeByLabel(state.signatureScheme);
             mPendingKeyStorePathForStateApply = state.keyStorePath;
@@ -1704,8 +1780,13 @@ public class BuildActivity extends BaseActivity {
         state.launchRequiresSharedStorage = mLaunchRequiresSharedStorageView.isChecked();
         state.launchSlug = mLaunchSlugView.getText() == null ? "" : mLaunchSlugView.getText().toString();
         state.abis = collectCheckedItems(mFlexboxAbisView);
-        state.libs = collectCheckedItems(mFlexboxLibsView);
+        // "Runtime DEX compilation" is a `libs` item with its own check box; hidden, it keeps what project.json says.
+        // zh-CN: "运行时 DEX 编译" 是 `libs` 中的一项, 但有单独的勾选项; 隐藏时保持 project.json 的写法.
+        state.libs = ApkContentOptions.withRuntimeDexCompilation(collectCheckedItems(mFlexboxLibsView), mRuntimeDexCompilationView.isChecked());
         state.permissions = collectCheckedItems(mFlexboxPermissionsView);
+        state.accessibilityService = mAccessibilityServiceView.isChecked();
+        state.notificationListenerService = mNotificationListenerServiceView.isChecked();
+        state.locales = new ArrayList<>(mApkLocales);
         state.signatureScheme = normalizeSignatureSchemeLabel(
                 mSignatureSchemesView.getSelectedItem() == null ? "" : mSignatureSchemesView.getSelectedItem().toString()
         );
@@ -1872,11 +1953,12 @@ public class BuildActivity extends BaseActivity {
         if (mProjectConfig == null) return;
 
         var configLibs = mProjectConfig.getLibs();
+        setCheckedIfChanged(mRuntimeDexCompilationView, ApkContentOptions.isRuntimeDexCompilationSelected(configLibs));
         if (configLibs.isEmpty()) return;
 
-        // Create a new copy.
-        // zh-CN: 创建一个新的副本
-        var candidates = new ArrayList<>(configLibs);
+        // Create a new copy, without "Runtime DEX compilation", which has its own check box.
+        // zh-CN: 创建一个新的副本, 去掉有单独勾选项的 "运行时 DEX 编译".
+        var candidates = ApkContentOptions.withRuntimeDexCompilation(configLibs, false);
 
         for (int i = 0; i < mFlexboxLibsView.getChildCount(); i += 1) {
             View child = mFlexboxLibsView.getChildAt(i);
@@ -1911,6 +1993,246 @@ public class BuildActivity extends BaseActivity {
                 if (required && !checkbox.isChecked()) checkbox.setChecked(true);
             }
         }
+    }
+
+    /* "APK contents" (docs/inrt-slim/ROADMAP.md P1.5, P2.6, P3.3). zh-CN: "打包内容" (docs/inrt-slim/ROADMAP.md P1.5, P2.6, P3.3). */
+
+    private void initApkContents() {
+        mApkLocalesLabelView.setOnClickListener(v -> showApkLocalesDialog());
+        mApkLocalesValueView.setOnClickListener(v -> showApkLocalesDialog());
+        mApkServicesLabelView.setOnClickListener(v -> toggleApkServicesGroup());
+        mApkServicesValueView.setOnClickListener(v -> toggleApkServicesGroup());
+        setTrailingArrow(mApkLocalesValueView, false);
+        setTrailingArrow(mApkServicesValueView, false);
+        refreshApkLocalesSummary();
+        refreshApkServicesSummary();
+        applyBuildOptionCapabilities(ApkBuildOptionCapabilities.NONE);
+    }
+
+    /**
+     * Asks the APK Builder plugin which options it understands; the section stays hidden until then, and for good when
+     * no plugin is installed (an older plugin would ignore the fields). zh-CN: 询问 APK Builder 插件支持哪些选项; 得到答复前整段隐藏,
+     * 未安装插件时一直隐藏 (旧插件会忽略这些字段).
+     */
+    @SuppressLint("CheckResult")
+    private void resolveBuildOptionCapabilitiesIfNeeded() {
+        if (mResolvingBuildOptionCapabilities || mBuildOptionCapabilities.getAny()) {
+            return;
+        }
+        mResolvingBuildOptionCapabilities = true;
+        Observable.fromCallable(() -> ApkBuildOptionCapabilities.resolveBlocking(this))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(capabilities -> {
+                    mResolvingBuildOptionCapabilities = false;
+                    if (!isFinishing() && !isDestroyed()) {
+                        applyBuildOptionCapabilities(capabilities);
+                    }
+                }, error -> {
+                    mResolvingBuildOptionCapabilities = false;
+                    Log.w(LOG_TAG, "Failed to resolve the APK build option capabilities", error);
+                });
+    }
+
+    private void applyBuildOptionCapabilities(@NonNull ApkBuildOptionCapabilities capabilities) {
+        mBuildOptionCapabilities = capabilities;
+        int locales = capabilities.getProjectLocales() ? View.VISIBLE : View.GONE;
+        mApkLocalesLabelView.setVisibility(locales);
+        mApkLocalesValueView.setVisibility(locales);
+        int services = capabilities.getServiceDeclarations() ? View.VISIBLE : View.GONE;
+        mApkServicesLabelView.setVisibility(services);
+        mApkServicesValueView.setVisibility(services);
+        if (!capabilities.getServiceDeclarations()) {
+            mApkServicesGroupView.setVisibility(View.GONE);
+        }
+        int dex = capabilities.getDexCompilerAddon() ? View.VISIBLE : View.GONE;
+        mRuntimeDexCompilationView.setVisibility(dex);
+        mRuntimeDexCompilationSummaryView.setVisibility(dex);
+        refreshRuntimeDexCompilationHint();
+        mApkContentsView.setVisibility(capabilities.getAny() ? View.VISIBLE : View.GONE);
+    }
+
+    private void toggleApkServicesGroup() {
+        boolean expand = mApkServicesGroupView.getVisibility() != View.VISIBLE;
+        mApkServicesGroupView.setVisibility(expand ? View.VISIBLE : View.GONE);
+        setTrailingArrow(mApkServicesValueView, expand);
+    }
+
+    private void setTrailingArrow(@NonNull TextView view, boolean expanded) {
+        Drawable icon = ContextCompat.getDrawable(this, R.drawable.ic_arrow_drop_down_black_36dp);
+        if (icon == null) {
+            return;
+        }
+        icon = DrawableCompat.wrap(icon.mutate());
+        DrawableCompat.setTint(icon, view.getCurrentTextColor());
+        Drawable arrow = icon;
+        if (expanded) {
+            // Point the arrow up while the group is open. zh-CN: 分组展开时箭头朝上.
+            RotateDrawable rotated = new RotateDrawable();
+            rotated.setDrawable(icon);
+            rotated.setFromDegrees(180f);
+            rotated.setToDegrees(180f);
+            rotated.setLevel(10000);
+            arrow = rotated;
+        }
+        int size = Math.round(view.getTextSize() * 1.6f);
+        arrow.setBounds(0, 0, size, size);
+        view.setCompoundDrawablesRelative(null, null, arrow, null);
+    }
+
+    private void setApkLocales(@NonNull List<String> locales) {
+        mApkLocales = new ArrayList<>(locales);
+        refreshApkLocalesSummary();
+    }
+
+    private void refreshApkLocalesSummary() {
+        Set<String> checked = ApkContentOptions.checkedLocales(mApkLocales, APK_LOCALE_TAGS);
+        if (checked.size() == APK_LOCALE_TAGS.size()) {
+            mApkLocalesValueView.setText(R.string.text_apk_locales_all);
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        for (Language language : APK_LOCALE_LANGUAGES) {
+            if (checked.contains(language.languageTag)) {
+                names.add(language.getEntryName(this));
+            }
+        }
+        mApkLocalesValueView.setText(String.join(", ", names));
+    }
+
+    private void showApkLocalesDialog() {
+        Set<String> checked = ApkContentOptions.checkedLocales(mApkLocales, APK_LOCALE_TAGS);
+        List<String> names = new ArrayList<>();
+        List<Integer> selected = new ArrayList<>();
+        for (int i = 0; i < APK_LOCALE_LANGUAGES.size(); i++) {
+            Language language = APK_LOCALE_LANGUAGES.get(i);
+            names.add(language.getEntryName(this));
+            if (checked.contains(language.languageTag)) {
+                selected.add(i);
+            }
+        }
+        int fixed = APK_LOCALE_TAGS.indexOf(ApkContentOptions.FIXED_LOCALE);
+        MaterialDialog.Builder builder = new MaterialDialog.Builder(this)
+                .title(R.string.text_apk_locales)
+                .content(R.string.text_apk_locales_dialog_content)
+                .items(names)
+                .itemsCallbackMultiChoice(selected.toArray(new Integer[0]), (dialog, which, text) -> {
+                    List<String> tags = new ArrayList<>();
+                    for (Integer index : which) {
+                        tags.add(APK_LOCALE_TAGS.get(index));
+                    }
+                    setApkLocales(ApkContentOptions.localesToWrite(tags, APK_LOCALE_TAGS));
+                    onBuildUiControlChanged();
+                    return true;
+                })
+                .itemsDisabledIndices(fixed)
+                .positiveText(R.string.dialog_button_confirm)
+                .positiveColorRes(R.color.dialog_button_attraction)
+                .negativeText(R.string.dialog_button_cancel)
+                .negativeColorRes(R.color.dialog_button_default)
+                .neutralText(R.string.text_apk_locales_all)
+                .neutralColorRes(R.color.dialog_button_hint)
+                .onNeutral((dialog, which) -> {
+                    setApkLocales(Collections.emptyList());
+                    onBuildUiControlChanged();
+                });
+        DialogUtils.widgetThemeColor(builder);
+        builder.show();
+    }
+
+    private void refreshApkServicesSummary() {
+        boolean accessibility = mAccessibilityServiceView.isChecked();
+        boolean notificationListener = mNotificationListenerServiceView.isChecked();
+        if (accessibility && notificationListener) {
+            mApkServicesValueView.setText(R.string.text_apk_services_all_declared);
+        } else if (!accessibility && !notificationListener) {
+            mApkServicesValueView.setText(R.string.text_apk_services_none_declared);
+        } else {
+            mApkServicesValueView.setText(getString(R.string.text_apk_services_not_declared, getString(accessibility
+                    ? R.string.text_apk_notification_listener_service
+                    : R.string.text_apk_accessibility_service)));
+        }
+    }
+
+    /** Scans [source] for `loadJar(` and the like, for the hint under "Runtime DEX compilation" (D11). zh-CN: 为 "运行时 DEX 编译" 下的提示扫描 `loadJar(` 等 (D11). */
+    @SuppressLint("CheckResult")
+    private void scanRuntimeDexLoads(@NonNull File source) {
+        List<File> excludedDirs = runtimeDexExcludedDirs();
+        Observable.fromCallable(() -> BuildPrecheck.findRuntimeDexLoads(source, excludedDirs, 1))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(loads -> {
+                    mRuntimeDexLoad = loads.isEmpty() ? null : loads.get(0);
+                    refreshRuntimeDexCompilationHint();
+                }, error -> Log.w(LOG_TAG, "Failed to scan the project for runtime DEX loads", error));
+    }
+
+    @NonNull
+    private List<File> runtimeDexExcludedDirs() {
+        if (mProjectConfig == null || mProjectConfig.getSourcePath() == null) {
+            return Collections.emptyList();
+        }
+        try {
+            return mProjectConfig.getExcludedDirs();
+        } catch (RuntimeException e) {
+            return Collections.emptyList();
+        }
+    }
+
+    private void refreshRuntimeDexCompilationHint() {
+        BuildPrecheck.RuntimeDexLoad load = mRuntimeDexLoad;
+        boolean show = load != null && mBuildOptionCapabilities.getDexCompilerAddon() && !mRuntimeDexCompilationView.isChecked();
+        if (show) {
+            mRuntimeDexCompilationHintView.setText(getString(R.string.text_runtime_dex_compilation_hint, load.getRelativePath(), load.getCall()));
+        }
+        mRuntimeDexCompilationHintView.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Before a build: sources calling `loadJar(` / `loadAar(` / `loadDex(` while "Runtime DEX compilation" is not selected
+     * get a hint, once per source on this page; the option is never selected for the user (D11).
+     * zh-CN: 打包前: 源码调用了 `loadJar(` / `loadAar(` / `loadDex(` 而未勾选 "运行时 DEX 编译" 时给出提示, 本页每个源只提示一次;
+     * 从不代用户勾选 (D11).
+     */
+    @SuppressLint("CheckResult")
+    private void runRuntimeDexPrecheckThen(@NonNull Runnable next) {
+        String sourcePath = mSourcePathView.getText() == null ? "" : mSourcePathView.getText().toString().trim();
+        if (sourcePath.isEmpty() && mSource != null) {
+            sourcePath = mSource;
+        }
+        if (!mBuildOptionCapabilities.getDexCompilerAddon() || mRuntimeDexCompilationView.isChecked()
+            || sourcePath.isEmpty() || mRuntimeDexPrecheckShown.contains(sourcePath)) {
+            next.run();
+            return;
+        }
+        String finalSourcePath = sourcePath;
+        List<File> excludedDirs = runtimeDexExcludedDirs();
+        Observable.fromCallable(() -> BuildPrecheck.findRuntimeDexLoads(new File(finalSourcePath), excludedDirs, 1))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(loads -> {
+                    if (loads.isEmpty()) {
+                        next.run();
+                        return;
+                    }
+                    mRuntimeDexPrecheckShown.add(finalSourcePath);
+                    BuildPrecheck.RuntimeDexLoad load = loads.get(0);
+                    MaterialDialog.Builder builder = new MaterialDialog.Builder(this)
+                            .title(R.string.text_runtime_dex_compilation)
+                            .content(getString(R.string.text_runtime_dex_compilation_precheck, load.getRelativePath(), load.getCall()))
+                            .positiveText(R.string.dialog_button_continue)
+                            .positiveColorRes(R.color.dialog_button_attraction)
+                            .negativeText(R.string.dialog_button_cancel)
+                            .negativeColorRes(R.color.dialog_button_default)
+                            .onPositive((dialog, which) -> next.run())
+                            .onNegative((dialog, which) -> mApkContentsView.post(() -> mApkContentsView.requestRectangleOnScreen(
+                                    new Rect(0, 0, mApkContentsView.getWidth(), mApkContentsView.getHeight()), false)));
+                    DialogUtils.widgetThemeColor(builder);
+                    builder.show();
+                }, error -> {
+                    Log.w(LOG_TAG, "Runtime DEX precheck failed", error);
+                    next.run();
+                });
     }
 
     private void initSignatureSchemeSpinner() {
@@ -2074,6 +2396,7 @@ public class BuildActivity extends BaseActivity {
         }
         mOutputPathView.setText(dir);
         mAppNameView.setText(file.getSimplifiedName());
+        scanRuntimeDexLoads(file);
 
         Observable.fromCallable(() -> {
                     String packageNameSuffix = generatePackageNameSuffix(file);
@@ -2243,6 +2566,11 @@ public class BuildActivity extends BaseActivity {
             syncLibsCheckedStates();
             setSignatureSchemeByLabel(mProjectConfig.getSignatureScheme());
             syncPermissionsCheckedStates(mProjectConfig.getPermissions());
+            mAccessibilityServiceView.setChecked(mProjectConfig.isAccessibilityServiceDeclared());
+            mNotificationListenerServiceView.setChecked(mProjectConfig.isNotificationListenerServiceDeclared());
+            setApkLocales(mProjectConfig.getLocales());
+            refreshApkServicesSummary();
+            scanRuntimeDexLoads(file);
         } finally {
             mSuppressBuildStateTracking = previousSuppress;
         }
@@ -2285,7 +2613,7 @@ public class BuildActivity extends BaseActivity {
         }
         saveCurrentBuildProfileSilently();
         mTemplateApkSource = null;
-        resolveTemplateAndMaybeBuild();
+        runRuntimeDexPrecheckThen(this::resolveTemplateAndMaybeBuild);
     }
 
     /**
@@ -2666,7 +2994,10 @@ public class BuildActivity extends BaseActivity {
                 .setLibs(libs)
                 .setKeyStore(resolveKeyStoreByPath(state.keyStorePath))
                 .setSignatureScheme(signatureScheme)
-                .setPermissions(permissions);
+                .setPermissions(permissions)
+                .setAccessibilityServiceDeclared(state.accessibilityService)
+                .setNotificationListenerServiceDeclared(state.notificationListenerService)
+                .setLocales(state.locales);
         resolved.setLaunchConfig(launchConfig);
         return resolved;
     }
@@ -3354,6 +3685,9 @@ public class BuildActivity extends BaseActivity {
         boolean fixedSignatureScheme = true;
         boolean fixedKeyStore = true;
         boolean fixedPermissions = true;
+        // Off by default, so that a profile saved before "APK contents" existed does not override project.json (P1.5, P3.3).
+        // zh-CN: 默认关闭, 使 "打包内容" 出现之前保存的配置不覆盖 project.json (P1.5, P3.3).
+        boolean fixedApkContents = false;
 
         @NonNull
         static BuildFieldPolicy defaultPolicy() {
@@ -3383,6 +3717,7 @@ public class BuildActivity extends BaseActivity {
             policy.fixedSignatureScheme = true;
             policy.fixedKeyStore = true;
             policy.fixedPermissions = true;
+            policy.fixedApkContents = true;
             return policy;
         }
 
@@ -3409,6 +3744,7 @@ public class BuildActivity extends BaseActivity {
             copied.fixedSignatureScheme = fixedSignatureScheme;
             copied.fixedKeyStore = fixedKeyStore;
             copied.fixedPermissions = fixedPermissions;
+            copied.fixedApkContents = fixedApkContents;
             return copied;
         }
 
@@ -3436,6 +3772,7 @@ public class BuildActivity extends BaseActivity {
                 out.put(BuildConfigStore.FIELD_FIXED_SIGNATURE_SCHEME, fixedSignatureScheme);
                 out.put(BuildConfigStore.FIELD_FIXED_KEY_STORE, fixedKeyStore);
                 out.put(BuildConfigStore.FIELD_FIXED_PERMISSIONS, fixedPermissions);
+                out.put(BuildConfigStore.FIELD_FIXED_APK_CONTENTS, fixedApkContents);
             } catch (JSONException ignored) {
                 // Keep best-effort snapshot for profile persistence.
             }
@@ -3466,6 +3803,7 @@ public class BuildActivity extends BaseActivity {
             policy.fixedSignatureScheme = json.optBoolean(BuildConfigStore.FIELD_FIXED_SIGNATURE_SCHEME, policy.fixedSignatureScheme);
             policy.fixedKeyStore = json.optBoolean(BuildConfigStore.FIELD_FIXED_KEY_STORE, policy.fixedKeyStore);
             policy.fixedPermissions = json.optBoolean(BuildConfigStore.FIELD_FIXED_PERMISSIONS, policy.fixedPermissions);
+            policy.fixedApkContents = json.optBoolean(BuildConfigStore.FIELD_FIXED_APK_CONTENTS, policy.fixedApkContents);
             return policy;
         }
     }
@@ -3490,6 +3828,10 @@ public class BuildActivity extends BaseActivity {
         ArrayList<String> abis = new ArrayList<>();
         ArrayList<String> libs = new ArrayList<>();
         ArrayList<String> permissions = new ArrayList<>();
+        boolean accessibilityService = true;
+        boolean notificationListenerService = true;
+        /** Empty keeps every language. zh-CN: 空为全部保留. */
+        ArrayList<String> locales = new ArrayList<>();
 
         @NonNull
         BuildUiState copy() {
@@ -3513,6 +3855,9 @@ public class BuildActivity extends BaseActivity {
             copied.abis = new ArrayList<>(abis);
             copied.libs = new ArrayList<>(libs);
             copied.permissions = new ArrayList<>(permissions);
+            copied.accessibilityService = accessibilityService;
+            copied.notificationListenerService = notificationListenerService;
+            copied.locales = new ArrayList<>(locales);
             return copied;
         }
 
@@ -3539,6 +3884,9 @@ public class BuildActivity extends BaseActivity {
                 json.put(BuildConfigStore.STATE_ABIS, new JSONArray(abis));
                 json.put(BuildConfigStore.STATE_LIBS, new JSONArray(libs));
                 json.put(BuildConfigStore.STATE_PERMISSIONS, new JSONArray(permissions));
+                json.put(BuildConfigStore.STATE_ACCESSIBILITY_SERVICE, accessibilityService);
+                json.put(BuildConfigStore.STATE_NOTIFICATION_LISTENER_SERVICE, notificationListenerService);
+                json.put(BuildConfigStore.STATE_LOCALES, new JSONArray(locales));
             } catch (JSONException ignored) {
                 // Keep best-effort snapshot for profile persistence.
             }
@@ -3567,6 +3915,9 @@ public class BuildActivity extends BaseActivity {
             state.abis = readStringArray(json.optJSONArray(BuildConfigStore.STATE_ABIS));
             state.libs = readStringArray(json.optJSONArray(BuildConfigStore.STATE_LIBS));
             state.permissions = readStringArray(json.optJSONArray(BuildConfigStore.STATE_PERMISSIONS));
+            state.accessibilityService = json.optBoolean(BuildConfigStore.STATE_ACCESSIBILITY_SERVICE, true);
+            state.notificationListenerService = json.optBoolean(BuildConfigStore.STATE_NOTIFICATION_LISTENER_SERVICE, true);
+            state.locales = readStringArray(json.optJSONArray(BuildConfigStore.STATE_LOCALES));
             return state;
         }
 
@@ -3608,7 +3959,10 @@ public class BuildActivity extends BaseActivity {
                    && Objects.equals(keyStorePath, that.keyStorePath)
                    && Objects.equals(abis, that.abis)
                    && Objects.equals(libs, that.libs)
-                   && Objects.equals(permissions, that.permissions);
+                   && Objects.equals(permissions, that.permissions)
+                   && accessibilityService == that.accessibilityService
+                   && notificationListenerService == that.notificationListenerService
+                   && Objects.equals(locales, that.locales);
         }
 
         @Override
@@ -3632,7 +3986,10 @@ public class BuildActivity extends BaseActivity {
                     keyStorePath,
                     abis,
                     libs,
-                    permissions
+                    permissions,
+                    accessibilityService,
+                    notificationListenerService,
+                    locales
             );
         }
     }

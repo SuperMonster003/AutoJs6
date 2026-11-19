@@ -335,6 +335,7 @@
     <string name="entry_root_record_out_file_type_js">نوع JavaScript (قابل للتحرير)</string>
     <string name="entry_screen_capture_scope_entire_screen">الشاشة بأكملها</string>
     <string name="entry_screen_capture_scope_user_choice">الاختيار عند طلب الإذن (تطبيق واحد أو الشاشة بأكملها)</string>
+    <string name="error_a11y_service_not_declared">لا يعلن هذا التطبيق عن خدمة إمكانية الوصول: لم يكن \"خدمة إمكانية الوصول\" محدداً في \"خدمات النظام\" عند التحزيم. حدّده في صفحة \"بناء APK\" ثم أعد تحزيم التطبيق.</string>
     <string name="error_a11y_service_not_operational">خدمة إمكانية الوصول متصلة لكنها ليست جاهزة للعمل بعد (لم يتم استلام أي حدث)</string>
     <string name="error_a_runtime_has_been_set">تم تعيين وقت التشغيل</string>
     <string name="error_abandoned_method">تم التخلي عن الأسلوب %s ويجب عدم استخدامه</string>
@@ -538,6 +539,7 @@
     <string name="error_no_write_settings_permission">لا يوجد إذن \"إعدادات الكتابة\"</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">إصدار AutoJs6 Node.js Runtime المثبت قديم ولا يدعم تشغيل البرامج النصية في وضع تصحيح الأخطاء. حدّثه من مركز الإضافات, ثم أعد المحاولة.</string>
     <string name="error_not_a_color_library_file">الملف ليس ملف مكتبة ألوان AutoJs6</string>
+    <string name="error_notification_listener_service_not_declared">لا يعلن هذا التطبيق عن خدمة الاستماع إلى الإخطارات: لم يكن \"خدمة الاستماع إلى الإخطارات\" محدداً في \"خدمات النظام\" عند التحزيم. حدّده في صفحة \"بناء APK\" ثم أعد تحزيم التطبيق.</string>
     <string name="error_official_plugin_missing">المكون الإضافي التابع مفقود: %1$s. ابحث عن المكون الإضافي الرسمي ذي الصلة وثبّته عبر الإنترنت من \"مركز الإضافات\" في AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">يمكن أن تستضيف Scrollview طفلًا مباشرًا واحد فقط</string>
     <string name="error_parse_github_release_assets">فشل في تحليل أصول الإفراج عن جيثب</string>
@@ -1168,6 +1170,17 @@
     <string name="text_add_to_favorites">إضافة إلى المفضلة</string>
     <string name="text_added_to_favorites">تمت الإضافة إلى المفضلة</string>
     <string name="text_and_n_more">... و %d أخرى</string>
+    <string name="text_apk_accessibility_service">خدمة إمكانية الوصول</string>
+    <string name="text_apk_contents">محتويات APK</string>
+    <string name="text_apk_locales">اللغات المحتفظ بها</string>
+    <string name="text_apk_locales_all">كل اللغات</string>
+    <string name="text_apk_locales_dialog_content">تُحذف اللغات غير المحددة من موارد التطبيق (نحو 0.2 - 0.5 MiB لكل لغة). يؤثر ذلك فقط في نصوص التطبيق نفسه, لا في نصوص البرامج النصية. تُحتفظ الإنجليزية دائماً: يعرض التطبيق واجهته بالإنجليزية عندما تكون لغة النظام قد حُذفت.</string>
+    <string name="text_apk_notification_listener_service">خدمة الاستماع إلى الإخطارات</string>
+    <string name="text_apk_services">خدمات النظام</string>
+    <string name="text_apk_services_all_declared">كلها معلنة</string>
+    <string name="text_apk_services_none_declared">لا شيء معلن</string>
+    <string name="text_apk_services_not_declared">غير معلنة: %1$s</string>
+    <string name="text_apk_services_summary">الخدمة غير المحددة لا يعلنها التطبيق: لا يظهر التطبيق في إعدادات إمكانية الوصول ولا في قائمة الوصول إلى الإخطارات في النظام, وتحصل البرامج النصية على خطأ عند استخدام الأتمتة (auto, المحددات, الإيماءات) أو أحداث الإخطارات.</string>
     <string name="text_app_launch_failed_name_not_found">تعذر تشغيل \"%1$s\": لا يوجد تطبيق بهذا الاسم</string>
     <string name="text_app_launch_failed_no_launch_entry">تعذر تشغيل %1$s: لا توجد نقطة دخول للتشغيل (لا توجد أيقونة في المشغل أو التطبيق معطل). استخدم app.startActivity لفتح صفحة محددة</string>
     <string name="text_app_launch_failed_not_installed">تعذر تشغيل %1$s: التطبيق غير مثبت</string>
@@ -3256,6 +3269,10 @@
     <string name="text_run_simplified">تشغيل</string>
     <string name="text_run_with_autojs4">تشغيل باستخدام AutoJs4</string>
     <string name="text_running_task">مهمة قيد التشغيل</string>
+    <string name="text_runtime_dex_compilation">ترجمة DEX وقت التشغيل</string>
+    <string name="text_runtime_dex_compilation_hint">يستدعي %1$s الدالة %2$s(). لا تحتاج ملفات jar و aar الموجودة في المشروع إلى هذا الخيار; حدّده فقط إذا كانت البرامج النصية تحمّل ملفات jar ذات ملفات class يحصل عليها التطبيق وقت التشغيل.</string>
+    <string name="text_runtime_dex_compilation_precheck">يستدعي %1$s الدالة %2$s(), لكن \"ترجمة DEX وقت التشغيل\" غير محدد.\n\nتُحوَّل ملفات jar و aar الموجودة في المشروع إلى DEX عند التحزيم وتُحمَّل دونه. لا يحتاج إليه إلا ملفات jar ذات ملفات class التي يحصل عليها التطبيق وقت التشغيل (المنزّلة أو التي يكتبها برنامج نصي); ودونه يُبلغ التطبيق المحزَّم عن خطأ عند تحميلها.</string>
+    <string name="text_runtime_dex_compilation_summary">يضيف مترجم DEX (نحو 6 MiB), لكي تتمكن البرامج النصية من تحميل ملفات jar ذات ملفات class التي لا يحصل عليها التطبيق إلا وقت التشغيل (المنزّلة أو التي يكتبها برنامج نصي). تُحوَّل ملفات jar و aar الموجودة في المشروع إلى DEX عند التحزيم ولا تحتاج إليه.</string>
     <string name="text_runtime_web_media_capturing">صفحة ويب تلتقط الوسائط</string>
     <string name="text_runtime_web_media_channel">التقاط وسائط الويب</string>
     <string name="text_same_as_current_file">مطابق للملف الحالي</string>

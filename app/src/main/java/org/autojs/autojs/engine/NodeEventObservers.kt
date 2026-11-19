@@ -13,8 +13,10 @@ import org.autojs.autojs.AutoJs
 import org.autojs.autojs.core.accessibility.AccessibilityNotificationObserver
 import org.autojs.autojs.core.accessibility.AccessibilityService
 import org.autojs.autojs.core.accessibility.AccessibilityServiceCallback
+import org.autojs.autojs.core.accessibility.DeclaredServices
 import org.autojs.autojs.core.accessibility.OnKeyListener
 import org.autojs.autojs.core.notification.NotificationListenerService
+import org.autojs.autojs6.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.ArrayDeque
@@ -65,6 +67,11 @@ internal class NodeEventObservers(private val context: Context) {
     @Synchronized fun closeAll() { destroyed = true; sessions.values.forEach { it.close("script-ended") }; sessions.clear() }
 
     private fun attachNotifications(session: Session) {
+        // A packaged app may be built without the service (docs/inrt-slim/ROADMAP.md P1.5, D7).
+        // zh-CN: 打包应用可以不声明该服务 (docs/inrt-slim/ROADMAP.md P1.5, D7).
+        if (!DeclaredServices.isNotificationListenerServiceDeclared(context)) {
+            throw IllegalStateException(context.getString(R.string.error_notification_listener_service_not_declared))
+        }
         if (!NotificationListenerService.isNotificationListenerEnabled(context)) {
             throw SecurityException("Enable notification access for AutoJs6 in Android settings to observe notifications.")
         }

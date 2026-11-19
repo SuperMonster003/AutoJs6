@@ -333,6 +333,7 @@
     <string name="entry_root_record_out_file_type_js">Тип JavaScript (редактируемый)</string>
     <string name="entry_screen_capture_scope_entire_screen">Весь экран</string>
     <string name="entry_screen_capture_scope_user_choice">Выбирать при запросе (одно приложение или весь экран)</string>
+    <string name="error_a11y_service_not_declared">Это приложение не объявляет службу доступности: при упаковке пункт \"Служба доступности\" в разделе \"Системные службы\" не был отмечен. Отметьте его на странице \"Сборка APK\" и упакуйте приложение заново.</string>
     <string name="error_a11y_service_not_operational">Служба специальных возможностей подключена, но ещё не готова к работе (события не получены)</string>
     <string name="error_a_runtime_has_been_set">Установлено время выполнения</string>
     <string name="error_abandoned_method">Метод %s был отменен и не должен использоваться</string>
@@ -536,6 +537,7 @@
     <string name="error_no_write_settings_permission">Нет разрешения \"запись настроек\"</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">Установленная версия AutoJs6 Node.js Runtime устарела и не поддерживает запуск скриптов в режиме отладки. Обновите её в Центре плагинов и повторите попытку.</string>
     <string name="error_not_a_color_library_file">Файл не является файлом цветовой библиотеки AutoJs6</string>
+    <string name="error_notification_listener_service_not_declared">Это приложение не объявляет службу прослушивания уведомлений: при упаковке пункт \"Служба прослушивания уведомлений\" в разделе \"Системные службы\" не был отмечен. Отметьте его на странице \"Сборка APK\" и упакуйте приложение заново.</string>
     <string name="error_official_plugin_missing">Отсутствует зависимый плагин: %1$s. Найдите и установите связанный официальный плагин онлайн в \"Центре плагинов\" AutoJs6</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView может содержать только одного прямого дочернего элемента</string>
     <string name="error_parse_github_release_assets">Не удалось разобрать активы релиза GitHub</string>
@@ -1166,6 +1168,17 @@
     <string name="text_add_to_favorites">Добавить в избранное</string>
     <string name="text_added_to_favorites">Добавлено в избранное</string>
     <string name="text_and_n_more">... и еще %d</string>
+    <string name="text_apk_accessibility_service">Служба доступности</string>
+    <string name="text_apk_contents">Содержимое APK</string>
+    <string name="text_apk_locales">Сохраняемые языки</string>
+    <string name="text_apk_locales_all">Все языки</string>
+    <string name="text_apk_locales_dialog_content">Невыбранные языки удаляются из ресурсов приложения (примерно 0.2 - 0.5 MiB каждый). Это затрагивает только тексты самого приложения, но не тексты в сценариях. Английский сохраняется всегда: если язык системы удалён, приложение отображается на английском.</string>
+    <string name="text_apk_notification_listener_service">Служба прослушивания уведомлений</string>
+    <string name="text_apk_services">Системные службы</string>
+    <string name="text_apk_services_all_declared">Все объявлены</string>
+    <string name="text_apk_services_none_declared">Ни одна не объявлена</string>
+    <string name="text_apk_services_not_declared">Не объявлена: %1$s</string>
+    <string name="text_apk_services_summary">Служба без отметки не объявляется приложением: приложение не появляется в настройках специальных возможностей и в списке доступа к уведомлениям, а сценарии получают ошибку при использовании автоматизации (auto, селекторы, жесты) или событий уведомлений.</string>
     <string name="text_app_launch_failed_name_not_found">Не удалось запустить \"%1$s\": приложение с таким названием не найдено</string>
     <string name="text_app_launch_failed_no_launch_entry">Не удалось запустить %1$s: нет точки входа для запуска (нет значка на рабочем столе или приложение отключено). Чтобы открыть нужный экран, используйте app.startActivity</string>
     <string name="text_app_launch_failed_not_installed">Не удалось запустить %1$s: приложение не установлено</string>
@@ -3254,6 +3267,10 @@
     <string name="text_run_simplified">Запуст</string>
     <string name="text_run_with_autojs4">Запустить в AutoJs4</string>
     <string name="text_running_task">Выполняемая задача</string>
+    <string name="text_runtime_dex_compilation">Компиляция DEX во время выполнения</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s вызывает %2$s(). jar и aar из проекта не требуют этого параметра; выберите его, только если сценарии загружают jar с class-файлами, которые приложение получает во время выполнения.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s вызывает %2$s(), но пункт \"Компиляция DEX во время выполнения\" не выбран.\n\njar и aar из проекта преобразуются в DEX при упаковке и загружаются без него. Он нужен только для jar с class-файлами, которые приложение получает во время выполнения (скачанных или записанных сценарием); без него упакованное приложение сообщит об ошибке при их загрузке.</string>
+    <string name="text_runtime_dex_compilation_summary">Добавляет компилятор DEX (около 6 MiB), чтобы сценарии могли загружать jar с class-файлами, которые приложение получает только во время выполнения (скачанные или записанные сценарием). jar и aar из проекта преобразуются в DEX при упаковке и в этом не нуждаются.</string>
     <string name="text_runtime_web_media_capturing">Веб-страница захватывает медиа</string>
     <string name="text_runtime_web_media_channel">Захват медиа веб-страницы</string>
     <string name="text_same_as_current_file">Совпадает с текущим файлом</string>

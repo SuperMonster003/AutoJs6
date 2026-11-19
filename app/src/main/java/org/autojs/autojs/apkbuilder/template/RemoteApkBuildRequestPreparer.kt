@@ -850,9 +850,7 @@ object RemoteApkBuildRequestPreparer {
         ) { ensureNotCancelled(cancelSignal) }
     }
 
-    private fun isSelected(projectConfig: ProjectConfig, library: ApkBuildLibrary) = projectConfig.libs.any { selected ->
-        selected.trim().equals(library.label, ignoreCase = true) || library.aliases.any { selected.trim().equals(it, ignoreCase = true) }
-    }
+    private fun isSelected(projectConfig: ProjectConfig, library: ApkBuildLibrary) = projectConfig.libs.any(library::matches)
 
     private fun writeBuildInputsArchive(
         context: Context,

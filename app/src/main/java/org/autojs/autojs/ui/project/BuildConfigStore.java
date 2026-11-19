@@ -54,6 +54,9 @@ public final class BuildConfigStore {
     public static final String STATE_ABIS = "abis";
     public static final String STATE_LIBS = "libs";
     public static final String STATE_PERMISSIONS = "permissions";
+    public static final String STATE_ACCESSIBILITY_SERVICE = "accessibilityService";
+    public static final String STATE_NOTIFICATION_LISTENER_SERVICE = "notificationListenerService";
+    public static final String STATE_LOCALES = "locales";
 
     public static final String FIELD_FIXED_SOURCE_PATH = "fixedSourcePath";
     public static final String FIELD_FIXED_ICON = "fixedIcon";
@@ -75,6 +78,7 @@ public final class BuildConfigStore {
     public static final String FIELD_FIXED_SIGNATURE_SCHEME = "fixedSignatureScheme";
     public static final String FIELD_FIXED_KEY_STORE = "fixedKeyStore";
     public static final String FIELD_FIXED_PERMISSIONS = "fixedPermissions";
+    public static final String FIELD_FIXED_APK_CONTENTS = "fixedApkContents";
 
     private BuildConfigStore() {
     }

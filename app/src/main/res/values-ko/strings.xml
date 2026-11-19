@@ -335,6 +335,7 @@
     <string name="entry_root_record_out_file_type_js">자바 스크립트 유형 (편집 가능)</string>
     <string name="entry_screen_capture_scope_entire_screen">전체 화면</string>
     <string name="entry_screen_capture_scope_user_choice">권한 요청 시 선택 (단일 앱 또는 전체 화면)</string>
+    <string name="error_a11y_service_not_declared">이 앱은 접근성 서비스를 선언하지 않았습니다: 패키징할 때 \"시스템 서비스\"의 \"접근성 서비스\"를 선택하지 않았습니다. \"APK 빌드\" 페이지에서 선택한 뒤 다시 패키징하세요.</string>
     <string name="error_a11y_service_not_operational">접근성 서비스가 연결되었지만 아직 동작 가능 상태가 아닙니다 (이벤트를 받지 못했습니다)</string>
     <string name="error_a_runtime_has_been_set">런타임이 설정되었습니다</string>
     <string name="error_abandoned_method">%s 메서드는 중단되었으며 사용해서는 안 됩니다</string>
@@ -538,6 +539,7 @@
     <string name="error_no_write_settings_permission">\"쓰기 설정\" 권한이 없습니다</string>
     <string name="error_node_runtime_plugin_debug_launch_unsupported">설치된 AutoJs6 Node.js Runtime 버전이 낮아 스크립트를 디버그용으로 시작할 수 없습니다. 플러그인 센터에서 업데이트한 후 다시 시도하세요.</string>
     <string name="error_not_a_color_library_file">파일이 AutoJs6 색상 라이브러리 파일이 아닙니다</string>
+    <string name="error_notification_listener_service_not_declared">이 앱은 알림 리스너 서비스를 선언하지 않았습니다: 패키징할 때 \"시스템 서비스\"의 \"알림 리스너 서비스\"를 선택하지 않았습니다. \"APK 빌드\" 페이지에서 선택한 뒤 다시 패키징하세요.</string>
     <string name="error_official_plugin_missing">의존 플러그인이 없습니다: %1$s. AutoJs6 \"플러그인 센터\"에서 관련 공식 플러그인을 검색해 온라인으로 설치하세요</string>
     <string name="error_only_one_child_for_scroll_view">ScrollView 는 직접 자녀 한 명만 호스팅 할 수 있습니다</string>
     <string name="error_parse_github_release_assets">GitHub 릴리스 자산을 구문 분석하지 못했습니다</string>
@@ -1168,6 +1170,17 @@
     <string name="text_add_to_favorites">즐겨찾기에 추가</string>
     <string name="text_added_to_favorites">즐겨찾기에 추가했습니다</string>
     <string name="text_and_n_more">... 외 %d개</string>
+    <string name="text_apk_accessibility_service">접근성 서비스</string>
+    <string name="text_apk_contents">APK 내용</string>
+    <string name="text_apk_locales">유지할 언어</string>
+    <string name="text_apk_locales_all">모든 언어</string>
+    <string name="text_apk_locales_dialog_content">선택하지 않은 언어는 앱 리소스에서 삭제됩니다 (언어당 약 0.2 - 0.5 MiB). 앱에 포함된 화면 문구에만 영향을 주며 스크립트 안의 텍스트에는 영향을 주지 않습니다. 영어는 항상 유지됩니다: 시스템 언어가 삭제된 경우 앱 화면은 영어로 표시됩니다.</string>
+    <string name="text_apk_notification_listener_service">알림 리스너 서비스</string>
+    <string name="text_apk_services">시스템 서비스</string>
+    <string name="text_apk_services_all_declared">모두 선언</string>
+    <string name="text_apk_services_none_declared">모두 선언하지 않음</string>
+    <string name="text_apk_services_not_declared">선언하지 않음: %1$s</string>
+    <string name="text_apk_services_summary">선택을 해제한 서비스는 앱에서 선언되지 않습니다: 앱이 시스템의 접근성 설정이나 알림 액세스 목록에 나타나지 않으며, 스크립트가 자동화 작업 (auto, 선택기, 제스처) 이나 알림 이벤트를 사용하면 오류가 발생합니다.</string>
     <string name="text_app_launch_failed_name_not_found">\"%1$s\"을(를) 실행할 수 없습니다: 이 이름의 앱을 찾을 수 없습니다</string>
     <string name="text_app_launch_failed_no_launch_entry">%1$s을(를) 실행할 수 없습니다: 실행 진입점이 없습니다 (런처 아이콘이 없거나 사용 중지됨). 특정 화면을 열려면 app.startActivity를 사용하세요</string>
     <string name="text_app_launch_failed_not_installed">%1$s을(를) 실행할 수 없습니다: 설치되어 있지 않습니다</string>
@@ -3256,6 +3269,10 @@
     <string name="text_run_simplified">실행</string>
     <string name="text_run_with_autojs4">AutoJs4로 실행</string>
     <string name="text_running_task">실행 중인 작업</string>
+    <string name="text_runtime_dex_compilation">런타임 DEX 컴파일</string>
+    <string name="text_runtime_dex_compilation_hint">%1$s 에서 %2$s() 를 호출합니다. 프로젝트 안의 jar와 aar에는 이 옵션이 필요하지 않습니다. 스크립트가 런타임에 얻는 class jar를 로드할 때만 선택하세요.</string>
+    <string name="text_runtime_dex_compilation_precheck">%1$s 에서 %2$s() 를 호출하지만 \"런타임 DEX 컴파일\"이 선택되지 않았습니다.\n\n프로젝트 안의 jar와 aar는 패키징할 때 DEX로 변환되므로 선택하지 않아도 로드됩니다. 앱이 런타임에야 얻는 class jar (다운로드했거나 스크립트가 작성한 것) 만 선택이 필요하며, 선택하지 않으면 패키징된 앱이 이를 로드할 때 오류를 보고합니다.</string>
+    <string name="text_runtime_dex_compilation_summary">DEX 컴파일러를 포함합니다 (약 6 MiB). 앱이 런타임에야 얻는 class jar (다운로드했거나 스크립트가 작성한 것) 를 스크립트가 로드할 수 있습니다. 프로젝트 안의 jar와 aar는 패키징할 때 DEX로 변환되므로 선택할 필요가 없습니다.</string>
     <string name="text_runtime_web_media_capturing">웹 페이지에서 미디어를 캡처하고 있습니다</string>
     <string name="text_runtime_web_media_channel">웹 미디어 캡처</string>
     <string name="text_same_as_current_file">현재 파일과 동일</string>

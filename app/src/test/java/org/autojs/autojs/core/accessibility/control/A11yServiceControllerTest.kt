@@ -87,6 +87,8 @@ class A11yServiceControllerTest {
     private var onSettingsUi: () -> Unit = {}
     private var disableSelfResult = true
 
+    private var declared = true
+
     private fun controller(vararg strategies: ServiceStartStrategy, startTimeout: Long = 200L, stopTimeout: Long = 200L) =
         A11yServiceController(
             serviceName = self,
@@ -104,11 +106,28 @@ class A11yServiceControllerTest {
             startTimeoutMillis = startTimeout,
             stopTimeoutMillis = stopTimeout,
             log = { logs += it },
+            isDeclared = { declared },
         )
 
     private fun enabledAndBound() {
         system.enabled = self
         system.bind()
+    }
+
+    /* A packaged app built without the service (docs/inrt-slim/ROADMAP.md P1.5). */
+
+    @Test
+    fun undeclaredServiceFailsWithoutStrategiesOrSettings() {
+        declared = false
+        val strategy = FakeStrategy("root")
+        val controller = controller(strategy)
+        val result = controller.ensure(State.CONNECTED, timeoutMillis = 0)
+        assertEquals(EnsureResult.Failed(FailureReason.NOT_DECLARED), result)
+        assertEquals(FailureReason.NOT_DECLARED, controller.failureReason())
+        assertFalse(controller.start(true))
+        assertFalse(controller.awaitAvailable(0))
+        assertTrue(strategy.calls.isEmpty())
+        assertEquals(0, settingsUiLaunches)
     }
 
     /* Quiet recovery (roadmap P5.5). */
