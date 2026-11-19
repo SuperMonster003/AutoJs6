@@ -332,7 +332,7 @@
                         android:textAppearance="@style/TextAppearance.AppCompat.Body2"
                         android:textColor="?android:textColorSecondary" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_requires_shared_storage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -348,7 +348,7 @@
                         android:text="@string/text_launch_requires_shared_storage_summary"
                         android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_run_on_boot"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -356,7 +356,7 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="4dp" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_logs_visible"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -364,7 +364,7 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="4dp" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_splash_visible"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -372,7 +372,7 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="4dp" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_launcher_visible"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -380,7 +380,7 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="4dp" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_log_shortcut_visible"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -388,7 +388,7 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="4dp" />
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_launch_settings_shortcut_visible"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -558,7 +558,7 @@
                         android:paddingEnd="0dp"
                         android:visibility="gone">
 
-                        <CheckBox
+                        <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                             android:id="@+id/checkbox_accessibility_service"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -567,7 +567,7 @@
                             android:paddingEnd="4dp"
                             android:text="@string/text_apk_accessibility_service" />
 
-                        <CheckBox
+                        <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                             android:id="@+id/checkbox_notification_listener_service"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -585,7 +585,7 @@
                             android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
                     </LinearLayout>
 
-                    <CheckBox
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
                         android:id="@+id/checkbox_runtime_dex_compilation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

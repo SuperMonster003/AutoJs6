@@ -2002,6 +2002,11 @@ public class BuildActivity extends BaseActivity {
         mApkLocalesValueView.setOnClickListener(v -> showApkLocalesDialog());
         mApkServicesLabelView.setOnClickListener(v -> toggleApkServicesGroup());
         mApkServicesValueView.setOnClickListener(v -> toggleApkServicesGroup());
+        // The summaries take the theme color, as "Manage key store" does; the arrows follow the text color.
+        // zh-CN: 摘要取主题色, 与 "管理密钥库" 一致; 箭头随文字颜色.
+        int valueColor = ColorUtils.adjustColorForContrast(getColor(R.color.window_background), ThemeColorManager.getColorPrimary(), 2.3);
+        mApkLocalesValueView.setTextColor(valueColor);
+        mApkServicesValueView.setTextColor(valueColor);
         setTrailingArrow(mApkLocalesValueView, false);
         setTrailingArrow(mApkServicesValueView, false);
         refreshApkLocalesSummary();
