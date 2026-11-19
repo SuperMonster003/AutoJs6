@@ -1909,6 +1909,7 @@
     <string name="text_edit_label">Edit label</string>
     <string name="text_edit_override">Edit override</string>
     <string name="text_edit_prepare_script">Edit pre-execute script</string>
+    <string name="text_edit_project_json">Edit project.json</string>
     <string name="text_edit_script">Edit script</string>
     <string name="text_editor_assistance">Assistance</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">Auto show bottom log panel after running</string>
@@ -1981,6 +1982,10 @@
     <string name="text_events">Events</string>
     <string name="text_events_dropped_while_paused">%d event(s) dropped while paused</string>
     <string name="text_exception_info">Exception info</string>
+    <string name="text_exclude_dirs">Excluded directories</string>
+    <string name="text_exclude_dirs_add">Add a directory</string>
+    <string name="text_exclude_dirs_add_hint">Path relative to the project directory, such as test/data</string>
+    <string name="text_exclude_dirs_dialog_content">Directories left out when building the APK, relative to the project directory</string>
     <string name="text_execute">Execute</string>
     <string name="text_execute_code">Execute code</string>
     <string name="text_execution_finished" formatted="false">[%s] finished in %s seconds.\n</string>
@@ -2765,6 +2770,7 @@
     <string name="text_overwrite">Overwrite</string>
     <string name="text_package_name">Package name</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">Package name (computing...)</string>
+    <string name="text_packaging_options">APK build options</string>
     <string name="text_parent_folder">Parent folder</string>
     <string name="text_password">Password</string>
     <string name="text_password_cannot_be_empty">Password cannot be empty</string>
@@ -3130,8 +3136,10 @@
     <string name="text_processing">Processing</string>
     <string name="text_processing_source">Processing source</string>
     <string name="text_project">Project</string>
+    <string name="text_project_json_reloaded">project.json was changed in the editor, the page shows the new content</string>
     <string name="text_project_location">Project location</string>
     <string name="text_project_media_access">Project media access</string>
+    <string name="text_project_type">Project type</string>
     <string name="text_prompt">Prompt</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3643,6 +3651,7 @@
     <string name="text_use_canonical_keys_unchanged">project.json already uses canonical keys only</string>
     <string name="text_use_canonical_keys_unreadable">project.json cannot be read normally. Fix it before using canonical keys</string>
     <string name="text_use_default_icon">Use default icon</string>
+    <string name="text_use_feature_continuation">Enable continuation (scripts can use continuation.await at the top level)</string>
     <string name="text_use_volume_control_record">Use \"Volume Down\" key to control recording</string>
     <string name="text_use_volume_key_to_control_script_running">Use \"Volume Up\" key to control the script running</string>
     <string name="text_username">Username</string>

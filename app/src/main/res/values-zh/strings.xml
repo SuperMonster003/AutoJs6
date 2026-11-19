@@ -1909,6 +1909,7 @@
     <string name="text_edit_label">编辑标签</string>
     <string name="text_edit_override">编辑覆盖</string>
     <string name="text_edit_prepare_script">编辑预执行脚本</string>
+    <string name="text_edit_project_json">编辑 project.json</string>
     <string name="text_edit_script">编辑脚本</string>
     <string name="text_editor_assistance">辅助</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">运行后自动显示底部日志面板</string>
@@ -1981,6 +1982,10 @@
     <string name="text_events">事件</string>
     <string name="text_events_dropped_while_paused">暂停期间已丢弃 %d 个事件</string>
     <string name="text_exception_info">异常信息</string>
+    <string name="text_exclude_dirs">排除目录</string>
+    <string name="text_exclude_dirs_add">添加目录</string>
+    <string name="text_exclude_dirs_add_hint">相对于项目目录的路径, 例如 test/data</string>
+    <string name="text_exclude_dirs_dialog_content">打包时不放入应用的目录, 相对于项目目录</string>
     <string name="text_execute">执行</string>
     <string name="text_execute_code">执行代码</string>
     <string name="text_execution_finished" formatted="false">[%s] 运行结束 (用时 %s 秒)\n</string>
@@ -2765,6 +2770,7 @@
     <string name="text_overwrite">覆盖</string>
     <string name="text_package_name">包名</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">包名 (计算中...)</string>
+    <string name="text_packaging_options">打包选项</string>
     <string name="text_parent_folder">父文件夹</string>
     <string name="text_password">密码</string>
     <string name="text_password_cannot_be_empty">密码不能为空</string>
@@ -3130,8 +3136,10 @@
     <string name="text_processing">正在处理</string>
     <string name="text_processing_source">正在处理源代码</string>
     <string name="text_project">项目</string>
+    <string name="text_project_json_reloaded">project.json 已在编辑器中修改, 页面已显示新内容</string>
     <string name="text_project_location">项目位置</string>
     <string name="text_project_media_access">投影媒体权限</string>
+    <string name="text_project_type">项目类型</string>
     <string name="text_prompt">提示</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3643,6 +3651,7 @@
     <string name="text_use_canonical_keys_unchanged">project.json 已全部使用规范键名</string>
     <string name="text_use_canonical_keys_unreadable">project.json 无法正常读取, 请先修正后再改用规范键名</string>
     <string name="text_use_default_icon">使用默认图标</string>
+    <string name="text_use_feature_continuation">启用续体 (脚本顶层可使用 continuation.await)</string>
     <string name="text_use_volume_control_record">使用 \"音量减\" 键控制录制</string>
     <string name="text_use_volume_key_to_control_script_running">使用 \"音量加\" 键控制脚本运行</string>
     <string name="text_username">用户名</string>

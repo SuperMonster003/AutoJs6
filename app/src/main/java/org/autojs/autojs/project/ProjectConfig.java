@@ -1326,6 +1326,26 @@ public class ProjectConfig implements FuzzyDeserializer.OriginalJsonKeyAware {
         return this;
     }
 
+    /**
+     * The excluded directories as written in project.json (the project edit page shows and edits them).
+     * zh-CN: project.json 中写的排除目录 (项目编辑页显示与编辑它们).
+     */
+    @NonNull
+    public List<String> getExcludedDirNames() {
+        return Collections.unmodifiableList(mExcludedDirs);
+    }
+
+    /**
+     * Replaces the excluded directories, without duplicates. zh-CN: 替换排除目录 (不含重复项).
+     */
+    public ProjectConfig setExcludedDirs(@Nullable List<String> dirs) {
+        mExcludedDirs.clear();
+        if (dirs != null) {
+            dirs.forEach(this::excludeDir);
+        }
+        return this;
+    }
+
     @Nullable
     public String getSourcePath() {
         return mSourcePath;

@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import org.autojs.autojs.project.ProjectConfig
+import org.autojs.autojs.project.ProjectJsonMerge
 import org.autojs.autojs.ui.project.ProjectConfigActivity
 import org.autojs.autojs6.R
 import org.autojs.plugin.apkbuilder.template.ApkBuildResult
@@ -107,7 +108,9 @@ class Issue598ProjectConfigPageDeviceTest {
     @Test
     fun pageRewritesProjectJsonWithCanonicalKeys() {
         val input = ProjectConfigCanonicalKeysTest.DEVICE_PROJECT
-        val expected = canonicalOutput(input)
+        // The page merges into the file: renamed keys keep their places (maintainer, 2026-11-19).
+        // zh-CN: 页面并入原文件写回: 改名的键留在原位置 (维护者, 2026-11-19).
+        val expected = ProjectJsonMerge.merge(input, canonicalOutput(input))
         withProject("rewrite", input) { dir ->
             val file = File(dir, ProjectConfig.CONFIG_FILE_NAME)
             ActivityScenario.launch<ProjectConfigActivity>(pageIntent(dir)).use { scenario ->

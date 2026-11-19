@@ -1914,6 +1914,7 @@
     <string name="text_edit_label">تعديل التسمية</string>
     <string name="text_edit_override">تعديل الاستثناء</string>
     <string name="text_edit_prepare_script">تحرير البرنامج النصي قبل التنفيذ</string>
+    <string name="text_edit_project_json">تحرير project.json</string>
     <string name="text_edit_script">تحرير البرنامج النصي</string>
     <string name="text_editor_assistance">المساعدة</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">إظهار لوحة السجلات السفلية تلقائيا بعد التشغيل</string>
@@ -1986,6 +1987,10 @@
     <string name="text_events">الأحداث</string>
     <string name="text_events_dropped_while_paused">تم تجاهل %d من الأحداث أثناء الإيقاف المؤقت</string>
     <string name="text_exception_info">معلومات الاستثناء</string>
+    <string name="text_exclude_dirs">المجلدات المستبعدة</string>
+    <string name="text_exclude_dirs_add">إضافة مجلد</string>
+    <string name="text_exclude_dirs_add_hint">مسار نسبي إلى مجلد المشروع, مثل test/data</string>
+    <string name="text_exclude_dirs_dialog_content">المجلدات التي لا تدخل في APK عند البناء, نسبةً إلى مجلد المشروع</string>
     <string name="text_execute">تنفيذ</string>
     <string name="text_execute_code">تنفيذ الرمز</string>
     <string name="text_execution_finished" formatted="false">[%s] انتهى في %s.\n</string>
@@ -2770,6 +2775,7 @@
     <string name="text_overwrite">استبدال</string>
     <string name="text_package_name">اسم الحزمة</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">اسم الحزمة (جارٍ الحساب...)</string>
+    <string name="text_packaging_options">خيارات بناء APK</string>
     <string name="text_parent_folder">المجلد الأصل</string>
     <string name="text_password">كلمة المرور</string>
     <string name="text_password_cannot_be_empty">كلمة المرور لا يمكن أن تكون فارغة</string>
@@ -3135,8 +3141,10 @@
     <string name="text_processing">جارٍ المعالجة</string>
     <string name="text_processing_source">جارٍ معالجة المصدر</string>
     <string name="text_project">مشروع</string>
+    <string name="text_project_json_reloaded">تم تعديل project.json في المحرر, وتعرض الصفحة المحتوى الجديد</string>
     <string name="text_project_location">موقع المشروع</string>
     <string name="text_project_media_access">وصول وسائل الإعلام المشروع</string>
+    <string name="text_project_type">نوع المشروع</string>
     <string name="text_prompt">تنبيه</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3648,6 +3656,7 @@
     <string name="text_use_canonical_keys_unchanged">يستخدم project.json المفاتيح القياسية فقط بالفعل</string>
     <string name="text_use_canonical_keys_unreadable">تعذّرت قراءة project.json بشكل طبيعي. أصلحه قبل استخدام المفاتيح القياسية</string>
     <string name="text_use_default_icon">استخدام الرمز الافتراضي</string>
+    <string name="text_use_feature_continuation">تفعيل الاستمرارية (يمكن للنصوص البرمجية استخدام continuation.await في المستوى الأعلى)</string>
     <string name="text_use_volume_control_record">استخدم مفتاح خفض مستوى الصوت للتحكم في التسجيل</string>
     <string name="text_use_volume_key_to_control_script_running">استخدم مفتاح \"رفع الصوت\" للتحكم في تشغيل البرنامج النصي</string>
     <string name="text_username">اسم المستخدم</string>

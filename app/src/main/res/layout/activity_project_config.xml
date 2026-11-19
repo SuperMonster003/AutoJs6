@@ -210,6 +210,246 @@
 
                     </org.autojs.autojs.theme.widget.ThemeColorTextInputLayout>
 
+                    <!-- More of project.json, the same keys as the build page (maintainer, 2026-11-19). -->
+                    <!-- zh-CN: project.json 的更多字段, 与打包页的同名选项写同一组键 (维护者, 2026-11-19). -->
+                    <GridLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:columnCount="2"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/ProjectConfigLabel"
+                            android:layout_row="0"
+                            android:layout_column="0"
+                            android:text="@string/text_project_type" />
+
+                        <TextView
+                            android:id="@+id/project_type_value"
+                            style="@style/ProjectConfigValue"
+                            android:layout_row="0"
+                            android:layout_column="1" />
+
+                    </GridLayout>
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_use_feature_continuation"
+                        style="@style/ProjectConfigCheckBox"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/text_use_feature_continuation" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_requires_shared_storage"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_requires_shared_storage" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:text="@string/text_launch_requires_shared_storage_summary"
+                        android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_run_on_boot"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_run_on_boot" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_logs_visible"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_logs_visible" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_splash_visible"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_splash_visible" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_launcher_visible"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_launcher_visible" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_log_shortcut_visible"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_log_shortcut_visible" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                        android:id="@+id/checkbox_launch_settings_shortcut_visible"
+                        style="@style/ProjectConfigCheckBox"
+                        android:text="@string/text_launch_settings_shortcut_visible" />
+
+                    <org.autojs.autojs.theme.widget.ThemeColorTextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:hint="@string/text_launch_slug"
+                        app:expandedHintEnabled="false">
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/launch_slug"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:maxLines="2" />
+
+                    </org.autojs.autojs.theme.widget.ThemeColorTextInputLayout>
+
+                </LinearLayout>
+
+                <!-- The packaging options, folded by default. zh-CN: 打包选项, 默认折叠. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingBottom="88dp">
+
+                    <TextView
+                        android:id="@+id/packaging_options_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="40dp"
+                        android:text="@string/text_packaging_options"
+                        android:textAppearance="@style/TextAppearance.AppCompat.Body2"
+                        android:textColor="?android:textColorSecondary" />
+
+                    <LinearLayout
+                        android:id="@+id/packaging_options"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <GridLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:columnCount="2"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="0"
+                                android:layout_column="0"
+                                android:text="@string/text_supported_abis_short" />
+
+                            <TextView
+                                android:id="@+id/abis_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="0"
+                                android:layout_column="1" />
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="1"
+                                android:layout_column="0"
+                                android:text="@string/text_supported_libraries_short" />
+
+                            <TextView
+                                android:id="@+id/libs_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="1"
+                                android:layout_column="1" />
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="2"
+                                android:layout_column="0"
+                                android:text="@string/text_supported_permissions_short" />
+
+                            <TextView
+                                android:id="@+id/permissions_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="2"
+                                android:layout_column="1" />
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="3"
+                                android:layout_column="0"
+                                android:text="@string/text_signature_scheme" />
+
+                            <TextView
+                                android:id="@+id/signature_scheme_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="3"
+                                android:layout_column="1" />
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="4"
+                                android:layout_column="0"
+                                android:text="@string/text_apk_locales" />
+
+                            <TextView
+                                android:id="@+id/locales_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="4"
+                                android:layout_column="1" />
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="5"
+                                android:layout_column="0"
+                                android:text="@string/text_exclude_dirs" />
+
+                            <TextView
+                                android:id="@+id/exclude_dirs_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="5"
+                                android:layout_column="1" />
+
+                            <TextView
+                                style="@style/ProjectConfigLabel"
+                                android:layout_row="6"
+                                android:layout_column="0"
+                                android:text="@string/text_apk_services" />
+
+                            <TextView
+                                android:id="@+id/services_value"
+                                style="@style/ProjectConfigValue"
+                                android:layout_row="6"
+                                android:layout_column="1" />
+
+                        </GridLayout>
+
+                        <LinearLayout
+                            android:id="@+id/services_group"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="0dp"
+                            android:visibility="gone">
+
+                            <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                                android:id="@+id/checkbox_accessibility_service"
+                                style="@style/ProjectConfigCheckBox"
+                                android:text="@string/text_apk_accessibility_service" />
+
+                            <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                                android:id="@+id/checkbox_notification_listener_service"
+                                style="@style/ProjectConfigCheckBox"
+                                android:text="@string/text_apk_notification_listener_service" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_marginEnd="8dp"
+                                android:text="@string/text_apk_services_summary"
+                                android:textAppearance="@style/TextAppearance.AppCompat.Caption" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
                 </LinearLayout>
 
             </LinearLayout>

@@ -1914,6 +1914,7 @@
     <string name="text_edit_label">레이블 편집</string>
     <string name="text_edit_override">재정의 편집</string>
     <string name="text_edit_prepare_script">사전 실행 스크립트 편집</string>
+    <string name="text_edit_project_json">project.json 편집</string>
     <string name="text_edit_script">스크립트 편집</string>
     <string name="text_editor_assistance">지원 기능</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">실행 후 하단 로그 패널 자동 표시</string>
@@ -1986,6 +1987,10 @@
     <string name="text_events">이벤트</string>
     <string name="text_events_dropped_while_paused">일시 중지 중 %d개의 이벤트를 버렸습니다</string>
     <string name="text_exception_info">예외 정보</string>
+    <string name="text_exclude_dirs">제외 디렉터리</string>
+    <string name="text_exclude_dirs_add">디렉터리 추가</string>
+    <string name="text_exclude_dirs_add_hint">프로젝트 디렉터리 기준 상대 경로 (예: test/data)</string>
+    <string name="text_exclude_dirs_dialog_content">APK 빌드 시 포함하지 않는 디렉터리 (프로젝트 디렉터리 기준 상대 경로)</string>
     <string name="text_execute">실행하다</string>
     <string name="text_execute_code">코드를 실행하십시오</string>
     <string name="text_execution_finished" formatted="false">[%s] 는 %s 초 만에 완료되었습니다.\n</string>
@@ -2770,6 +2775,7 @@
     <string name="text_overwrite">덮어쓰기</string>
     <string name="text_package_name">패키지 이름</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">패키지 이름 (계산 중...)</string>
+    <string name="text_packaging_options">APK 빌드 옵션</string>
     <string name="text_parent_folder">상위 폴더</string>
     <string name="text_password">비밀번호</string>
     <string name="text_password_cannot_be_empty">비밀번호가 비어질 수 없다</string>
@@ -3135,8 +3141,10 @@
     <string name="text_processing">처리 중</string>
     <string name="text_processing_source">소스 처리 중</string>
     <string name="text_project">프로젝트</string>
+    <string name="text_project_json_reloaded">편집기에서 project.json 이 변경되어 페이지에 새 내용을 표시했습니다</string>
     <string name="text_project_location">프로젝트 위치</string>
     <string name="text_project_media_access">프로젝트 미디어 액세스</string>
+    <string name="text_project_type">프로젝트 유형</string>
     <string name="text_prompt">안내</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3648,6 +3656,7 @@
     <string name="text_use_canonical_keys_unchanged">project.json은 이미 정식 키 이름만 사용합니다</string>
     <string name="text_use_canonical_keys_unreadable">project.json을 정상적으로 읽을 수 없습니다. 파일을 고친 뒤 정식 키 이름으로 바꾸세요</string>
     <string name="text_use_default_icon">기본 아이콘 사용</string>
+    <string name="text_use_feature_continuation">연속 (continuation) 사용 (스크립트 최상위에서 continuation.await 사용 가능)</string>
     <string name="text_use_volume_control_record">레코드를 제어하려면 볼륨 다운 키를 사용하십시오</string>
     <string name="text_use_volume_key_to_control_script_running">실행 중인 스크립트를 제어하려면 \"볼륨 크게\" 키를 사용하십시오.</string>
     <string name="text_username">사용자 이름</string>

@@ -60,6 +60,7 @@ import org.autojs.autojs.permission.AllFilesAccessPermission;
 import org.autojs.autojs.pio.PFiles;
 import org.autojs.autojs.project.LaunchConfig;
 import org.autojs.autojs.project.ProjectConfig;
+import org.autojs.autojs.project.ProjectJsonMerge;
 import org.autojs.autojs.project.RuntimeRequiredPermissions;
 import org.autojs.autojs.runtime.api.AppUtils;
 import org.autojs.autojs.runtime.api.AppUtils.Companion.SimpleVersionInfo;
@@ -107,7 +108,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -115,7 +115,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -141,118 +140,24 @@ public class BuildActivity extends BaseActivity {
     private static final int MAX_BUILD_UNDO_STACK = 120;
     private static final Pattern REGEX_PACKAGE_NAME = Pattern.compile("^([A-Za-z][A-Za-z\\d_]*\\.)+([A-Za-z][A-Za-z\\d_]*)$");
 
-    private static final ArrayList<String> SUPPORTED_ABIS = new ArrayList<>() {{
-        add(Abi.ARM64_V8A);
-        add(Abi.X86_64);
-        add(Abi.ARMEABI_V7A);
-        add(Abi.X86);
-        add(Abi.ARMEABI);
-    }};
+    // The option lists are shared with the project edit page (ProjectConfigOptions, maintainer, 2026-11-19).
+    // zh-CN: 选项列表与项目编辑页共用 (ProjectConfigOptions, 维护者, 2026-11-19).
+    private static final List<String> SUPPORTED_ABIS = ProjectConfigOptions.SUPPORTED_ABIS;
 
-    private static final Map<String, List<String>> ABI_ALIASES = new HashMap<>() {{
-        put(Abi.ARM64_V8A, /* "arm64-v8a" */ List.of("arm64_v8a", "arm64_v8", "arm64_8", "arm_v8a", "v8a", "arm_v8", "v8", "arm_8", "8", "arm64-v8a", "arm64-v8", "arm64-8", "arm-v8a", "arm-v8", "arm-8", "arm64v8a", "64v8a", "arm64v8", "64v8", "arm648", "armv8a", "armv8", "arm8", "a64_v8a", "a64_v8", "a64_8", "a_v8a", "a_v8", "a_8", "a64-v8a", "a64-v8", "a64-8", "a-v8a", "a-v8", "a-8", "a64v8a", "a64v8", "a648", "av8a", "av8", "a8"));
-        put(Abi.X86_64, /* x86_64 */ List.of("x86_64", "x8664", "86_64", "8664"));
-        put(Abi.ARMEABI_V7A, /* armeabi-v7a */ List.of("armeabi_v7a", "armeabi_v7", "armeabi_7", "arme_v7a", "arme_v7", "arme_7", "arm_v7a", "v7a", "arm_v7", "v7", "arm_7", "7", "armeabi-v7a", "armeabi-v7", "armeabi-7", "arme-v7a", "arme-v7", "arme-7", "arm-v7a", "arm-v7", "arm-7", "armeabiv7a", "armeabiv7", "armeabi7", "armev7a", "armev7", "arme7", "armv7a", "armv7", "arm7", "a_v7a", "a_v7", "a_7", "a-v7a", "a-v7", "a-7", "av7a", "av7", "a7"));
-        put(Abi.X86, /* x86 */ List.of("x86", "86"));
-        put(Abi.ARMEABI, /* armeabi */ List.of("armeabi", "arme", "armv5te", "arm5te", "armv5", "v5", "arm5", "5"));
-    }};
+    private static final Map<String, List<String>> ABI_ALIASES = ProjectConfigOptions.ABI_ALIASES;
 
-    private static final ArrayList<String> SUPPORTED_LIBS = new ArrayList<>();
+    private static final List<String> SUPPORTED_LIBS = ProjectConfigOptions.SUPPORTED_LIBS;
     /** Languages listed by "Languages to keep" (P3.3): those of the host, in its order. zh-CN: "保留语言" 列出的语言 (P3.3): 宿主的语言, 按其顺序. */
     private static final List<Language> APK_LOCALE_LANGUAGES = Language.getEntries().stream().filter(language -> !language.isAuto()).collect(Collectors.toList());
     private static final List<String> APK_LOCALE_TAGS = APK_LOCALE_LANGUAGES.stream().map(language -> language.languageTag).collect(Collectors.toList());
 
-    private static final Map<String, List<String>> LIB_ALIASES = new HashMap<>();
+    private static final Map<String, List<String>> LIB_ALIASES = ProjectConfigOptions.LIB_ALIASES;
 
-    private static final List<Pair<String, String>> SIGNATURE_SCHEMES = new ArrayList<>() {{
-        add(new Pair<>("V1 + V2", null));
-        add(new Pair<>("V1 + V3", null));
-        add(new Pair<>("V1 + V2 + V3", null));
-        add(new Pair<>("V1", null));
-        add(new Pair<>("V2 + V3", "Android 7.0+"));
-        add(new Pair<>("V2", "Android 7.0+"));
-        add(new Pair<>("V3", "Android 9.0+"));
-    }};
+    private static final List<Pair<String, String>> SIGNATURE_SCHEMES = ProjectConfigOptions.SIGNATURE_SCHEMES;
 
-    private final Map<String, String> PERMISSION_ALIAS = new HashMap<>() {{
-        put("shizuku", "moe.shizuku.manager.permission.API_V23");
-        put("termux", "com.termux.permission.RUN_COMMAND");
-    }};
+    private final Map<String, String> PERMISSION_ALIAS = ProjectConfigOptions.PERMISSION_ALIAS;
 
-    private final Map<String, Integer> SUPPORTED_PERMISSIONS = new TreeMap<>() {{
-        put("android.permission.ACCESS_COARSE_LOCATION", R.string.text_permission_desc_access_coarse_location);
-        put("android.permission.ACCESS_FINE_LOCATION", R.string.text_permission_desc_access_fine_location);
-        put("android.permission.ACCESS_LOCATION_EXTRA_COMMANDS", R.string.text_permission_desc_access_location_extra_commands);
-        put("android.permission.ACCESS_NETWORK_STATE", R.string.text_permission_desc_access_network_state);
-        put("android.permission.ACCESS_WIFI_STATE", R.string.text_permission_desc_access_wifi_state);
-        put("android.permission.BLUETOOTH", R.string.text_permission_desc_bluetooth);
-        put("android.permission.BLUETOOTH_ADMIN", R.string.text_permission_desc_bluetooth_admin);
-        put("android.permission.BLUETOOTH_CONNECT", R.string.text_permission_desc_bluetooth_connect);
-        put("android.permission.BLUETOOTH_SCAN", R.string.text_permission_desc_bluetooth_scan);
-        put("android.permission.BLUETOOTH_ADVERTISE", R.string.text_permission_desc_bluetooth_advertise);
-        put("android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS", R.string.text_permission_desc_broadcast_close_system_dialogs);
-        put("android.permission.CALL_PHONE", R.string.text_permission_desc_call_phone);
-        put("android.permission.CAMERA", R.string.text_permission_desc_camera);
-        put("android.permission.CAPTURE_VIDEO_OUTPUT", R.string.text_permission_desc_capture_video_output);
-        put("android.permission.CHANGE_NETWORK_STATE", R.string.text_permission_desc_change_network_state);
-        put("android.permission.CHANGE_WIFI_MULTICAST_STATE", R.string.text_permission_desc_change_wifi_multicast_state);
-        put("android.permission.CHANGE_WIFI_STATE", R.string.text_permission_desc_change_wifi_state);
-        put("android.permission.DISABLE_KEYGUARD", R.string.text_permission_desc_disable_keyguard);
-        put("android.permission.DUMP", R.string.text_permission_desc_dump);
-        put("android.permission.EXPAND_STATUS_BAR", R.string.text_permission_desc_expand_status_bar);
-        put("android.permission.FLASHLIGHT", R.string.text_permission_desc_flashlight);
-        put("android.permission.FOREGROUND_SERVICE", R.string.text_permission_desc_foreground_service);
-        put("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", R.string.text_permission_desc_foreground_service_media_playback);
-        put("android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION", R.string.text_permission_desc_foreground_service_media_projection);
-        put("android.permission.FOREGROUND_SERVICE_SPECIAL_USE", R.string.text_permission_desc_foreground_service_special_use);
-        put("android.permission.GET_ACCOUNTS", R.string.text_permission_desc_get_accounts);
-        put("android.permission.INTERNET", R.string.text_permission_desc_internet);
-        put("android.permission.INTERACT_ACROSS_USERS_FULL", R.string.text_permission_desc_interact_across_users_full);
-        put("android.permission.KILL_BACKGROUND_PROCESSES", R.string.text_permission_desc_kill_background_processes);
-        put("android.permission.MANAGE_EXTERNAL_STORAGE", R.string.text_permission_desc_manage_external_storage);
-        put("android.permission.MANAGE_USERS", R.string.text_permission_desc_manage_users);
-        put("android.permission.MODIFY_AUDIO_SETTINGS", R.string.text_permission_desc_modify_audio_settings);
-        put("android.permission.MOUNT_FORMAT_FILESYSTEMS", R.string.text_permission_desc_mount_format_filesystems);
-        put("android.permission.MOUNT_UNMOUNT_FILESYSTEMS", R.string.text_permission_desc_mount_unmount_filesystems);
-        put("android.permission.NFC", R.string.text_permission_desc_nfc);
-        put("android.permission.POST_NOTIFICATIONS", R.string.text_permission_desc_post_notifications);
-        put("android.permission.QUERY_ALL_PACKAGES", R.string.text_permission_desc_query_all_packages);
-        put("android.permission.READ_CALENDAR", R.string.text_permission_desc_read_calendar);
-        put("android.permission.READ_CONTACTS", R.string.text_permission_desc_read_contacts);
-        put("android.permission.READ_EXTERNAL_STORAGE", R.string.text_permission_desc_read_external_storage);
-        put("android.permission.READ_MEDIA_AUDIO", R.string.text_permission_desc_read_media_audio);
-        put("android.permission.READ_MEDIA_IMAGES", R.string.text_permission_desc_read_media_images);
-        put("android.permission.READ_MEDIA_VIDEO", R.string.text_permission_desc_read_media_video);
-        put("android.permission.READ_PHONE_STATE", R.string.text_permission_desc_read_phone_state);
-        put("android.permission.READ_PRIVILEGED_PHONE_STATE", R.string.text_permission_desc_read_privileged_phone_state);
-        put("android.permission.READ_SMS", R.string.text_permission_desc_read_sms);
-        put("android.permission.RECEIVE_BOOT_COMPLETED", R.string.text_permission_desc_receive_boot_completed);
-        put("android.permission.RECEIVE_SMS", R.string.text_permission_desc_receive_sms);
-        put("android.permission.RECORD_AUDIO", R.string.text_permission_desc_record_audio);
-        put("android.permission.REORDER_TASKS", R.string.text_permission_desc_reorder_tasks);
-        put("android.permission.REQUEST_DELETE_PACKAGES", R.string.text_permission_desc_request_delete_packages);
-        put("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", R.string.text_permission_desc_request_ignore_battery_optimizations);
-        put("android.permission.REQUEST_INSTALL_PACKAGES", R.string.text_permission_desc_request_install_packages);
-        put("android.permission.SCHEDULE_EXACT_ALARM", R.string.text_permission_desc_schedule_exact_alarm);
-        put("android.permission.SEND_SMS", R.string.text_permission_desc_send_sms);
-        put("android.permission.SET_WALLPAPER", R.string.text_permission_desc_set_wallpaper);
-        put("android.permission.SET_WALLPAPER_HINTS", R.string.text_permission_desc_set_wallpaper_hints);
-        put("android.permission.SYSTEM_ALERT_WINDOW", R.string.text_permission_desc_system_alert_window);
-        put("android.permission.UNLIMITED_TOASTS", R.string.text_permission_desc_unlimited_toasts);
-        put("android.permission.USE_EXACT_ALARM", R.string.text_permission_desc_use_exact_alarm);
-        put("android.permission.VIBRATE", R.string.text_permission_desc_vibrate);
-        put("android.permission.WAKE_LOCK", R.string.text_permission_desc_wake_lock);
-        put("android.permission.WRITE_CALENDAR", R.string.text_permission_desc_write_calendar);
-        put("android.permission.WRITE_CONTACTS", R.string.text_permission_desc_write_contacts);
-        put("android.permission.WRITE_EXTERNAL_STORAGE", R.string.text_permission_desc_write_external_storage);
-        put("android.permission.WRITE_SECURE_SETTINGS", R.string.text_permission_desc_write_secure_settings);
-        put("android.permission.WRITE_SETTINGS", R.string.text_permission_desc_write_settings);
-        put("com.android.launcher.permission.INSTALL_SHORTCUT", R.string.text_permission_desc_install_shortcut);
-        put("com.android.launcher.permission.UNINSTALL_SHORTCUT", R.string.text_permission_desc_uninstall_shortcut);
-        put("com.android.vending.BILLING", R.string.text_permission_desc_billing);
-        put(PERMISSION_ALIAS.get("termux"), R.string.text_permission_desc_termux_run_command);
-        put(PERMISSION_ALIAS.get("shizuku"), R.string.text_permission_desc_shizuku);
-    }};
+    private final Map<String, Integer> SUPPORTED_PERMISSIONS = ProjectConfigOptions.SUPPORTED_PERMISSIONS;
 
     EditText mSourcePathView;
     View mSourcePathContainerView;
@@ -394,15 +299,6 @@ public class BuildActivity extends BaseActivity {
     private boolean mResolvingBuildOptionCapabilities = false;
 
     private KeyStoreViewModel mKeyStoreViewModel;
-
-    static {
-        for (ApkBuildLibrary entry : ApkBuildLibrary.getEntries()) {
-            if (entry.enumerable) {
-                SUPPORTED_LIBS.add(entry.label);
-                LIB_ALIASES.put(entry.label, entry.aliases);
-            }
-        }
-    }
 
     @SuppressLint("SetTextI18n")
     @Override
@@ -1072,7 +968,9 @@ public class BuildActivity extends BaseActivity {
             }
             mSource = sourcePath;
             String projectConfigPath = ProjectConfig.configFileOfDir(sourcePath);
-            PFiles.write(projectConfigPath, configToPersist.toJson(true));
+            // Keys the form does not show (and keys ProjectConfig does not know) stay in the file (maintainer, 2026-11-19).
+            // zh-CN: 表单没有显示的键 (以及 ProjectConfig 不认识的键) 留在文件中 (维护者, 2026-11-19).
+            ProjectJsonMerge.write(projectConfigPath, configToPersist.toJson(true));
 
             mProjectConfig = ProjectConfig.fromProjectDir(sourcePath);
             if (mProjectConfig == null) {
@@ -3132,7 +3030,7 @@ public class BuildActivity extends BaseActivity {
                 projectConfig,
                 updatedProjectConfigJson
         );
-        PFiles.write(ProjectConfig.configFileOfDir(sourcePath), mergedProjectConfigJson);
+        ProjectJsonMerge.write(ProjectConfig.configFileOfDir(sourcePath), mergedProjectConfigJson);
     }
 
     private String formatRemoteBuildFailure(@NonNull RemoteApkBuildClient.BuildOutcome outcome) {

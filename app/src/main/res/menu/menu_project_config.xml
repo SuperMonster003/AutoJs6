@@ -2,6 +2,13 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
       xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- Saves the page, then opens project.json in the editor; the page reads the file again on return (maintainer, 2026-11-19). -->
+    <!-- zh-CN: 先保存页面, 再在编辑器中打开 project.json; 返回时页面重新读取该文件 (维护者, 2026-11-19). -->
+    <item
+        android:id="@+id/action_edit_project_json"
+        android:title="@string/text_edit_project_json"
+        app:showAsAction="never" />
+
     <!-- Shown only when project.json has keys written as aliases (D16). -->
     <!-- zh-CN: 只在 project.json 含有用别名写的键时显示 (D16). -->
     <item

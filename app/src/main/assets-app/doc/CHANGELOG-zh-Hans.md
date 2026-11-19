@@ -118,6 +118,7 @@
 * `修复` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 写的选项, 在打包出的应用中与设置相反, 且每保存一次项目配置 (如打包或在项目配置页保存) project.json 中的值就反转一次 (如 "hideLogs": true 变成 false) 的问题; 已被反转的值不会自动改回, 请核对一次, 或改用 logsVisible 等写法 _[`issue #596`](http://issues.autojs6.com/596)_
 * `修复` project.json 存在无法自动修复的格式错误时, 用部分键名 (如 launchConfig 的 showLogs, 顶层的 version 与 mainScript, build 的 id) 或单引号写的选项被忽略而按默认值处理, 以及 node, bun 或 agent 中的同名键被误当作项目配置读取的问题 (参阅 项目文档 > [键名与读取规则](https://docs.autojs6.com/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
 * `修复` project.json 存在无法自动修复的格式错误时, 字符串中的转义 (如 `\"`) 未被还原, 以及段名写作 launch 或 buildInfo 等时保存后被改为 launchConfig 或 build 的问题
+* `修复` 在项目配置页保存后, 文件管理器回到项目的上级目录时, 该项目文件夹显示为未知类型的文件 (问号图标, 显示大小, 没有运行与编辑按钮) 的问题
 * `修复` project.json 的 permissions 未包含前台服务权限时, 打包应用在设置页开启 "前台服务" 即崩溃的问题; 现在打包时始终保留 FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE 两项权限 (打包页中这两项固定勾选), 应用缺少这两项权限时不再开启前台服务, 改为提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修复` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 时, 打包应用在 Android 14 及以上版本调用 images.requestScreenCapture 仍弹出截图授权, 同意后才因系统拒绝启动前台服务而失败的问题; 现在缺少该权限时不再弹出授权, images.requestScreenCapture 直接抛出写明所缺权限的异常; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修复` 打包应用在 Android 11 及以上看不到其他应用, app.launch / launchPackage / launchApp 对已安装的应用返回 false 且不打开界面, app.isInstalled 与 app.getPackageName 等也按未安装处理的问题 (打包时未勾选 QUERY_ALL_PACKAGES 权限时出现); 现在打包应用可以看到有桌面图标的应用, 操作没有桌面图标的应用时仍需勾选该权限; 已打包的应用需用 6.8.1 或更高版本的 APK Builder Template 插件重新打包
@@ -181,6 +182,9 @@
 * `优化` 打包应用不再自带 DEX 编译器 (R8), 体积约减小 6 MB: 项目内的 jar 与 aar 在打包时预先转换为 DEX, 运行时照常加载; 脚本在运行时才得到的 class jar (下载的或脚本写出的) 需要在 "打包应用" 页面勾选新增的 "运行时 DEX 编译" 选项, 未勾选时加载会报错并说明处理方法; 打包前发现项目源码调用了 loadJar / loadAar / loadDex 而未勾选该选项时给出提示
 * `优化` 示例代码中 "布局" 下 3 个项目的 project.json 改用规范键名 (如 "hideLogs": true 改为 "logsVisible": false, splashText 改为 slug), 并去掉不起作用的 stableMode 与 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `优化` 项目配置页去掉不起作用的 "稳定模式" 复选框 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
+* `优化` 项目配置页增加更多可直接编辑的项: 项目类型, 续体, 运行配置 (开机时运行脚本, 启动时显示日志与启动页, 在启动器中显示应用图标, 启动需要共享存储访问等) 与启动页标语, 以及默认折叠的 "打包选项" (支持 ABI, 支持库, 需要的权限, 签名方案, 保留语言, 排除目录, 系统服务); project.json 中页面不认识的取值 (如手写的权限名) 保留并显示为已勾选项
+* `优化` 项目配置页的菜单增加 "编辑 project.json", 先保存页面再在编辑器中打开该文件, 从编辑器返回时若文件有改动, 页面重新读取并显示新内容
+* `优化` 项目配置页与打包页保存 project.json 时 (包括打包完成后写回打包信息, 以及 "改用规范键名") 保留页面没有涉及的键 (如 Python 项目的 entryMode 或其他工具添加的键) 及键的原有位置, 不再删除这些键
 * `优化` 默认脚本工作目录 (如 /storage/emulated/0/Scripts) 在已获得存储权限时自动创建 (启动时, 授予权限后, 以及文件管理器发现工作目录缺失时), 不再显示 "目录不存在"; 未获得权限时文件管理器说明所需权限并提供 "授予权限" 按钮, 授权返回后自动创建目录并显示列表, 不再需要反复打开 "目录访问权限" 对话框 (Android 11 及以上为所有文件访问权限, Android 10 及以下为存储权限)
 * `优化` 文件管理器的 "目录访问权限" 对话框改为带图标的选项列表, 每项附一行用途说明与状态 (如当前, 已授权, 未授权, 未安装 Shizuku, Shizuku 未运行, 未检测到 Root), 当前访问方式高亮显示, 不可用的选项灰显且点按时说明原因; 当前目录的路径单独一行, 点按即可复制
 * `优化` 文件管理器的路径菜单去掉 "存储空间" 与 "显示设置" 标题, Android/data, Android/obb 与特权编辑备份收入默认收起的 "更多" (记住展开状态, 展开时自动滚动到底部); "全部设置" 按钮改为 "更多" 中的 "文件管理器设置", 打开设置页后直接定位到 "文件管理器" 分类

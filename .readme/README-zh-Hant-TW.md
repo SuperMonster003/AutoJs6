@@ -311,6 +311,7 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `修復` project.json 的 launchConfig 中用 hideLogs, hideSplash, hideLauncher, hideLogShortcut 或 hideSettingsShortcut 寫的選項, 在打包出的應用中與設定相反, 且每儲存一次專案配置 (如打包或在專案配置頁儲存) project.json 中的值就反轉一次 (如 "hideLogs": true 變成 false) 的問題; 已被反轉的值不會自動改回, 請核對一次, 或改用 logsVisible 等寫法 _[`issue #596`](http://issues.autojs6.com/596)_
 * `修復` project.json 存在無法自動修復的格式錯誤時, 用部分鍵名 (如 launchConfig 的 showLogs, 頂層的 version 與 mainScript, build 的 id) 或單引號寫的選項被忽略而按預設值處理, 以及 node, bun 或 agent 中的同名鍵被誤當作專案配置讀取的問題 (參閱 專案文件 > [鍵名與讀取規則](https://docs.autojs6.com/#/projectConfig?id=%e9%94%ae%e5%90%8d%e4%b8%8e%e8%af%bb%e5%8f%96%e8%a7%84%e5%88%99))
 * `修復` project.json 存在無法自動修復的格式錯誤時, 字串中的轉義 (如 `\"`) 未被還原, 以及區段名稱寫作 launch 或 buildInfo 等時儲存後被改為 launchConfig 或 build 的問題
+* `修復` 在專案配置頁儲存後, 檔案管理器回到專案的上層目錄時, 該專案資料夾顯示為未知類型的檔案 (問號圖示, 顯示大小, 沒有執行與編輯按鈕) 的問題
 * `修復` project.json 的 permissions 未包含前臺服務權限時, 打包應用在設定頁開啟 "前臺服務" 即崩潰的問題; 現在打包時始終保留 FOREGROUND_SERVICE 與 FOREGROUND_SERVICE_SPECIAL_USE 兩項權限 (打包頁中這兩項固定勾選), 應用缺少這兩項權限時不再開啟前臺服務, 改為提示原因 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` project.json 的 permissions 未包含 FOREGROUND_SERVICE_MEDIA_PROJECTION 時, 打包應用在 Android 14 及以上版本呼叫 images.requestScreenCapture 仍彈出截圖授權, 同意後才因系統拒絕啟動前臺服務而失敗的問題; 現在缺少該權限時不再彈出授權, images.requestScreenCapture 直接拋出寫明所缺權限的異常; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包 _[`issue #594`](http://issues.autojs6.com/594)_
 * `修復` 打包應用在 Android 11 及以上看不到其他應用, app.launch / launchPackage / launchApp 對已安裝的應用傳回 false 且不開啟介面, app.isInstalled 與 app.getPackageName 等也按未安裝處理的問題 (打包時未勾選 QUERY_ALL_PACKAGES 權限時出現); 現在打包應用可以看到有桌面圖示的應用, 操作沒有桌面圖示的應用時仍需勾選該權限; 已打包的應用需用 6.8.1 或更高版本的 APK Builder Template 外掛重新打包
@@ -374,6 +375,9 @@ AutoJs4 同時是 AutoJs6 的行為基準: 除少數特定情況外, 能在 Auto
 * `最佳化` 打包應用不再內建 DEX 編譯器 (R8), 體積約縮小 6 MB: 專案內的 jar 與 aar 在打包時預先轉換為 DEX, 執行時照常載入; 指令碼在執行時才取得的 class jar (下載的或指令碼寫出的) 需要在 "打包應用" 頁面勾選新增的 "執行時 DEX 編譯" 選項, 未勾選時載入會出錯並說明處理方法; 打包前發現專案原始碼呼叫了 loadJar / loadAar / loadDex 而未勾選該選項時給出提示
 * `最佳化` 範例程式碼中 "布局" 下 3 個專案的 project.json 改用規範鍵名 (如 "hideLogs": true 改為 "logsVisible": false, splashText 改為 slug), 並移除不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `最佳化` 專案配置頁移除不起作用的 "穩定模式" 核取方塊 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
+* `最佳化` 專案配置頁增加更多可直接編輯的項目: 專案類型, 續體, 執行配置 (開機時執行指令碼, 啟動時顯示日誌與啟動頁, 在啟動器中顯示應用圖示, 啟動需要共用儲存空間存取等) 與啟動頁標語, 以及預設收合的 "打包選項" (支援 ABI, 支援庫, 所需的權限, 簽名方案, 保留語言, 排除目錄, 系統服務); project.json 中頁面無法辨識的值 (如手寫的權限名稱) 予以保留並顯示為已勾選項目
+* `最佳化` 專案配置頁的選單增加 "編輯 project.json", 先儲存頁面再於編輯器中開啟該檔案, 從編輯器返回時若檔案有變更, 頁面重新讀取並顯示新內容
+* `最佳化` 專案配置頁與打包頁儲存 project.json 時 (包括打包完成後寫回打包資訊, 以及 "改用規範鍵名") 保留頁面未涉及的鍵 (如 Python 專案的 entryMode 或其他工具新增的鍵) 及鍵的原有位置, 不再刪除這些鍵
 * `最佳化` 預設指令碼工作目錄 (如 /storage/emulated/0/Scripts) 在已取得儲存空間權限時自動建立 (啟動時, 授予權限後, 以及檔案管理器發現工作目錄缺失時), 不再顯示 "目錄不存在"; 未取得權限時檔案管理器說明所需權限並提供 "授予權限" 按鈕, 授權返回後自動建立目錄並顯示清單, 不再需要反覆開啟 "目錄存取權限" 對話方塊 (Android 11 及以上為所有檔案存取權, Android 10 及以下為儲存空間權限)
 * `最佳化` 檔案管理器的 "目錄存取權限" 對話方塊改為帶圖示的選項清單, 每項附一行用途說明與狀態 (如目前, 已授權, 未授權, 未安裝 Shizuku, Shizuku 未執行, 未偵測到 Root), 目前的存取方式以醒目顯示, 無法使用的選項以灰色顯示且點選時說明原因; 目前目錄的路徑單獨一行, 點選即可複製
 * `最佳化` 檔案管理器的路徑選單移除 "儲存空間" 與 "顯示設定" 標題, Android/data, Android/obb 與特權編輯備份收入預設收合的 "更多" (記住展開狀態, 展開時自動捲動到底部); "全部設定" 按鈕改為 "更多" 中的 "檔案管理器設定", 開啟設定頁後直接捲動到 "檔案管理器" 分類

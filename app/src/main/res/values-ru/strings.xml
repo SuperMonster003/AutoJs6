@@ -1912,6 +1912,7 @@
     <string name="text_edit_label">Изменить метку</string>
     <string name="text_edit_override">Изменить замену</string>
     <string name="text_edit_prepare_script">Редактирование сценария перед выполнением</string>
+    <string name="text_edit_project_json">Редактировать project.json</string>
     <string name="text_edit_script">Редактирование скрипта</string>
     <string name="text_editor_assistance">Помощь</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">Автоматически показывать нижнюю панель логов после запуска</string>
@@ -1984,6 +1985,10 @@
     <string name="text_events">События</string>
     <string name="text_events_dropped_while_paused">Отброшено событий во время паузы: %d</string>
     <string name="text_exception_info">Сведения об исключении</string>
+    <string name="text_exclude_dirs">Исключённые каталоги</string>
+    <string name="text_exclude_dirs_add">Добавить каталог</string>
+    <string name="text_exclude_dirs_add_hint">Путь относительно каталога проекта, например test/data</string>
+    <string name="text_exclude_dirs_dialog_content">Каталоги, которые не попадают в APK при сборке, относительно каталога проекта</string>
     <string name="text_execute">Выполнить</string>
     <string name="text_execute_code">Выполнить код</string>
     <string name="text_execution_finished" formatted="false">[%s] завершилось через %s секунд.\n</string>
@@ -2768,6 +2773,7 @@
     <string name="text_overwrite">Перезаписать</string>
     <string name="text_package_name">Имя пакета</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">Имя пакета (Вычисление...)</string>
+    <string name="text_packaging_options">Параметры сборки APK</string>
     <string name="text_parent_folder">Родительская папка</string>
     <string name="text_password">Пароль</string>
     <string name="text_password_cannot_be_empty">Пароль не может быть пустым</string>
@@ -3133,8 +3139,10 @@
     <string name="text_processing">Обработка</string>
     <string name="text_processing_source">Обработка исходников</string>
     <string name="text_project">Проект</string>
+    <string name="text_project_json_reloaded">project.json изменён в редакторе, на странице показано новое содержимое</string>
     <string name="text_project_location">Расположение проекта</string>
     <string name="text_project_media_access">Доступ к носителям проекта</string>
+    <string name="text_project_type">Тип проекта</string>
     <string name="text_prompt">Запрос</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3646,6 +3654,7 @@
     <string name="text_use_canonical_keys_unchanged">project.json уже использует только канонические ключи</string>
     <string name="text_use_canonical_keys_unreadable">Не удаётся нормально прочитать project.json. Исправьте его, прежде чем переходить на канонические ключи</string>
     <string name="text_use_default_icon">Использовать значок по умолчанию</string>
+    <string name="text_use_feature_continuation">Включить продолжения (скрипты могут использовать continuation.await на верхнем уровне)</string>
     <string name="text_use_volume_control_record">Используйте клавишу уменьшения громкости для управления записью</string>
     <string name="text_use_volume_key_to_control_script_running">Используйте клавишу \"Громкость вверх\" для управления запуском скрипта</string>
     <string name="text_username">Имя пользователя</string>

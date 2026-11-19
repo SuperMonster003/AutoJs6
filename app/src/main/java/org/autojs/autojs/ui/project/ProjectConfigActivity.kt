@@ -30,12 +30,14 @@ import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import org.autojs.autojs.model.explorer.ExplorerDirPage
-import org.autojs.autojs.model.explorer.ExplorerFileItem
+import org.autojs.autojs.model.explorer.ExplorerProjectPage
 import org.autojs.autojs.model.explorer.Explorers
 import org.autojs.autojs.model.project.ProjectTemplate
 import org.autojs.autojs.pio.PFiles
 import org.autojs.autojs.project.ProjectConfig
+import org.autojs.autojs.project.ProjectJsonMerge
 import org.autojs.autojs.ui.BaseActivity
+import org.autojs.autojs.ui.edit.EditActivity
 import org.autojs.autojs.ui.error.ErrorDialogActivity
 import org.autojs.autojs.ui.shortcut.AppsIconSelectActivity
 import org.autojs.autojs.ui.widget.SimpleTextWatcher
@@ -72,6 +74,11 @@ class ProjectConfigActivity : BaseActivity() {
     private var mNewProject = false
     private var mIconBitmap: Bitmap? = null
     private var mCanUseCanonicalKeys = false
+    private lateinit var mFields: ProjectConfigFields
+
+    // The text of project.json when "Edit project.json" opened the editor; the page reads the file again if it changed.
+    // zh-CN: "编辑 project.json" 打开编辑器时 project.json 的内容; 文件改动后页面重新读取.
+    private var mProjectJsonWhenEditorOpened: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +105,7 @@ class ProjectConfigActivity : BaseActivity() {
         mVersionCode = binding.versionCode
         mMainFileName = binding.mainFileName
         mToolbar = binding.toolbar
+        mFields = ProjectConfigFields(this, binding)
 
         mIcon = binding.appIcon.apply {
             setOnClickListener { selectIcon() }
@@ -143,24 +151,54 @@ class ProjectConfigActivity : BaseActivity() {
             if (mNewProject) {
                 mAppName.addTextChangedListener(SimpleTextWatcher { s -> mProjectLocation.setText(File(mParentDirectory, s.toString()).path) })
                 setToolbarAsBack(R.string.text_new_project)
+                mFields.bind(config, null)
             } else {
-                mAppName.setText(config.name)
                 setToolbarAsBack(config.name)
-                mVersionCode.setText(config.versionCode.coerceAtLeast(0).toString())
-                mPackageName.setText(config.packageName)
-                mVersionName.setText(config.versionName)
-                mMainFileName.setText(config.mainScriptFileName)
+                bindConfig(config)
                 mProjectLocationWrapper.visibility = View.GONE
-                config.iconPath?.let { icon ->
-                    File(mDirectory, icon).takeIf { it.exists() }?.let { iconFile ->
-                        Glide.with(this)
-                            .load(iconFile)
-                            .into(mIcon)
-                    }
-                }
                 mCanUseCanonicalKeys = readConfigForCanonicalKeys()?.aliasKeys?.isNotEmpty() == true
             }
         }
+    }
+
+    private fun bindConfig(config: ProjectConfig) {
+        mAppName.setText(config.name)
+        mVersionCode.setText(config.versionCode.coerceAtLeast(0).toString())
+        mPackageName.setText(config.packageName)
+        mVersionName.setText(config.versionName)
+        mMainFileName.setText(config.mainScriptFileName)
+        config.iconPath?.let { icon ->
+            File(mDirectory, icon).takeIf { it.exists() }?.let { iconFile ->
+                Glide.with(this)
+                    .load(iconFile)
+                    .into(mIcon)
+            }
+        }
+        mFields.bind(config, mDirectory)
+    }
+
+    /**
+     * Back from the editor "Edit project.json" opened: when the file changed there, the page shows the new content.
+     * zh-CN: 从 "编辑 project.json" 打开的编辑器返回: 文件在编辑器中改动过时, 页面显示新的内容.
+     */
+    override fun onResume() {
+        super.onResume()
+        val opened = mProjectJsonWhenEditorOpened ?: return
+        mProjectJsonWhenEditorOpened = null
+        val directory = mDirectory ?: return
+        val text = runCatching { PFiles.read(ProjectConfig.configFileOfDir(directory.path)) }.getOrNull() ?: return
+        if (text == opened) return
+        val config = ProjectConfig.fromProjectDir(directory.path) ?: ProjectConfig.fromProjectDirForExecution(directory.path)
+        if (config == null) {
+            ViewUtils.showToast(this, R.string.text_invalid_project, true)
+            return
+        }
+        mProjectConfig = config
+        mIconBitmap = null
+        supportActionBar?.title = config.name
+        bindConfig(config)
+        setCanUseCanonicalKeys(readConfigForCanonicalKeys()?.aliasKeys?.isNotEmpty() == true)
+        ViewUtils.showToast(this, R.string.text_project_json_reloaded)
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -171,12 +209,21 @@ class ProjectConfigActivity : BaseActivity() {
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         menu.findItem(R.id.action_use_canonical_keys)?.isVisible = mCanUseCanonicalKeys
+        menu.findItem(R.id.action_edit_project_json)?.isVisible = !mNewProject && mDirectory != null
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         R.id.action_use_canonical_keys -> {
             confirmCanonicalKeys()
+            true
+        }
+        R.id.action_edit_project_json -> {
+            // The page saves first, so that the editor shows what the page shows. zh-CN: 页面先保存, 使编辑器中的内容与页面一致.
+            commit { text ->
+                mProjectJsonWhenEditorOpened = text
+                EditActivity.editFile(this, ProjectConfig.CONFIG_FILE_NAME, ProjectConfig.configFileOfDir(mDirectory!!.path), false)
+            }
             true
         }
         else -> super.onOptionsItemSelected(item)
@@ -232,7 +279,8 @@ class ProjectConfigActivity : BaseActivity() {
         val path = ProjectConfig.configFileOfDir(mDirectory!!.path)
         config.useCanonicalKeys()
         Observable.fromCallable {
-            PFiles.write(path, config.toJson(true))
+            // Unknown keys stay, and a renamed key keeps its place. zh-CN: 未知键保留, 改名的键留在原位置.
+            ProjectJsonMerge.write(path, config.toJson(true))
             Void.TYPE
         }
             .subscribeOn(Schedulers.io())
@@ -358,8 +406,12 @@ class ProjectConfigActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Saves the page; then [onSaved] gets the text written, or the page closes when it is null.
+     * zh-CN: 保存页面; 之后 [onSaved] 收到写入的文本, 为 null 时关闭页面.
+     */
     @SuppressLint("CheckResult")
-    fun commit() {
+    fun commit(onSaved: ((String) -> Unit)? = null) {
         if (!checkInputs()) {
             return
         }
@@ -372,17 +424,17 @@ class ProjectConfigActivity : BaseActivity() {
         }
         if (mIconBitmap != null) {
             saveIcon(mIconBitmap!!)
-                .subscribe({ saveProjectConfig() }) { e: Throwable ->
+                .subscribe({ saveProjectConfig(onSaved) }) { e: Throwable ->
                     e.printStackTrace()
                     ViewUtils.showToast(this, e.message, true)
                 }
         } else {
-            saveProjectConfig()
+            saveProjectConfig(onSaved)
         }
     }
 
     @SuppressLint("CheckResult")
-    private fun saveProjectConfig() {
+    private fun saveProjectConfig(onSaved: ((String) -> Unit)?) {
         if (mNewProject) {
             ProjectTemplate(mProjectConfig, mDirectory)
                 .newProject()
@@ -394,19 +446,26 @@ class ProjectConfigActivity : BaseActivity() {
                     ErrorDialogActivity.showErrorDialog(this, R.string.error_failed_to_save_project_config, e.message)
                 }
         } else {
-            Observable.fromCallable {
-                PFiles.write(
-                    ProjectConfig.configFileOfDir(mDirectory!!.path),
-                    mProjectConfig!!.toJson(true)
-                )
-                Void.TYPE
+            val path = ProjectConfig.configFileOfDir(mDirectory!!.path)
+            val written = try {
+                mProjectConfig!!.toJson(true)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                ErrorDialogActivity.showErrorDialog(this, R.string.error_failed_to_save_project_config, e.message)
+                return
             }
-                .observeOn(Schedulers.io())
-                .subscribeOn(AndroidSchedulers.mainThread())
-                .subscribe({
-                    val item = ExplorerFileItem(mDirectory, null)
+            // Keys the page does not show (and keys ProjectConfig does not know) stay in the file (maintainer, 2026-11-19).
+            // zh-CN: 页面没有显示的键 (以及 ProjectConfig 不认识的键) 留在文件中 (维护者, 2026-11-19).
+            Observable.fromCallable { ProjectJsonMerge.write(path, written) }
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ text ->
+                    // The folder stays a project folder in the cached listing of its parent; an ExplorerFileItem turned it into a
+                    // file row there, shown after going back up from the project. zh-CN: 父目录的缓存列表中该目录仍是项目目录;
+                    // 此前的 ExplorerFileItem 会把它变成文件行, 从项目返回上级目录后显示出来.
+                    val item = ExplorerProjectPage(mDirectory!!.path, null, mProjectConfig)
                     Explorers.workspace().notifyItemChanged(item, item)
-                    finish()
+                    if (onSaved == null) finish() else onSaved(text)
                 }) { e: Throwable ->
                     e.printStackTrace()
                     ErrorDialogActivity.showErrorDialog(this, R.string.error_failed_to_save_project_config, e.message)
@@ -433,6 +492,7 @@ class ProjectConfigActivity : BaseActivity() {
             it.versionName = mVersionName.text.toString()
             it.mainScriptFileName = mMainFileName.text.toString()
             it.packageName = mPackageName.text.toString()
+            mFields.applyTo(it)
         }
         if (mNewProject) {
             val location = mProjectLocation.text.toString()

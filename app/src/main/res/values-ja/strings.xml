@@ -1913,6 +1913,7 @@
     <string name="text_edit_label">ラベルを編集</string>
     <string name="text_edit_override">上書きを編集</string>
     <string name="text_edit_prepare_script">実行前スクリプトの編集</string>
+    <string name="text_edit_project_json">project.json を編集</string>
     <string name="text_edit_script">スクリプトの編集</string>
     <string name="text_editor_assistance">支援機能</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">実行後に下部ログパネルを自動表示</string>
@@ -1985,6 +1986,10 @@
     <string name="text_events">イベント</string>
     <string name="text_events_dropped_while_paused">一時停止中に %d 件のイベントを破棄しました</string>
     <string name="text_exception_info">例外情報</string>
+    <string name="text_exclude_dirs">除外ディレクトリ</string>
+    <string name="text_exclude_dirs_add">ディレクトリを追加</string>
+    <string name="text_exclude_dirs_add_hint">プロジェクトディレクトリからの相対パス (例: test/data)</string>
+    <string name="text_exclude_dirs_dialog_content">APK のビルド時に含めないディレクトリ (プロジェクトディレクトリからの相対パス)</string>
     <string name="text_execute">実行</string>
     <string name="text_execute_code">実行コード</string>
     <string name="text_execution_finished" formatted="false">[%s] は %s 秒で終了しました.\n</string>
@@ -2769,6 +2774,7 @@
     <string name="text_overwrite">上書き</string>
     <string name="text_package_name">パッケージ名</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">パッケージ名 (計算中...)</string>
+    <string name="text_packaging_options">APK のビルドオプション</string>
     <string name="text_parent_folder">親フォルダー</string>
     <string name="text_password">パスワード</string>
     <string name="text_password_cannot_be_empty">パスワードは空であってはならない</string>
@@ -3134,8 +3140,10 @@
     <string name="text_processing">処理中</string>
     <string name="text_processing_source">ソースを処理中</string>
     <string name="text_project">プロジェクト</string>
+    <string name="text_project_json_reloaded">project.json がエディターで変更されたため, ページに新しい内容を表示しました</string>
     <string name="text_project_location">プロジェクトの場所</string>
     <string name="text_project_media_access">プロジェクトメディアアクセス</string>
+    <string name="text_project_type">プロジェクトの種類</string>
     <string name="text_prompt">プロンプト</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3647,6 +3655,7 @@
     <string name="text_use_canonical_keys_unchanged">project.json はすでに正規のキー名のみを使用しています</string>
     <string name="text_use_canonical_keys_unreadable">project.json を正常に読み込めません. 修正してから正規のキー名に変更してください</string>
     <string name="text_use_default_icon">デフォルトのアイコンを使用する</string>
+    <string name="text_use_feature_continuation">継続 (continuation) を有効にする (スクリプトのトップレベルで continuation.await を使用可能)</string>
     <string name="text_use_volume_control_record">\"Volume Down\" キーで録音を制御</string>
     <string name="text_use_volume_key_to_control_script_running">\"Volume Up\" キーでスクリプトの実行を制御します</string>
     <string name="text_username">ユーザー名</string>

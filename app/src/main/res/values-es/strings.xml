@@ -1912,6 +1912,7 @@
     <string name="text_edit_label">Editar etiqueta</string>
     <string name="text_edit_override">Editar excepción</string>
     <string name="text_edit_prepare_script">Editar script de preejecución</string>
+    <string name="text_edit_project_json">Editar project.json</string>
     <string name="text_edit_script">Editar script</string>
     <string name="text_editor_assistance">Asistencia</string>
     <string name="text_editor_auto_show_log_bottom_sheet_on_run">Mostrar automáticamente el panel inferior de registros tras ejecutar</string>
@@ -1984,6 +1985,10 @@
     <string name="text_events">Eventos</string>
     <string name="text_events_dropped_while_paused">%d evento(s) descartado(s) durante la pausa</string>
     <string name="text_exception_info">Info de la excepción</string>
+    <string name="text_exclude_dirs">Directorios excluidos</string>
+    <string name="text_exclude_dirs_add">Añadir un directorio</string>
+    <string name="text_exclude_dirs_add_hint">Ruta relativa al directorio del proyecto, por ejemplo test/data</string>
+    <string name="text_exclude_dirs_dialog_content">Directorios que no se incluyen al construir el APK, relativos al directorio del proyecto</string>
     <string name="text_execute">Ejecutar</string>
     <string name="text_execute_code">Ejecutar código</string>
     <string name="text_execution_finished" formatted="false">[%s] terminó en %s segundos.\n</string>
@@ -2768,6 +2773,7 @@
     <string name="text_overwrite">Sobrescribir</string>
     <string name="text_package_name">Nombre del paquete</string>
     <string name="text_package_name_with_computing" tools:ignore="TypographyEllipsis">Nombre del paquete (Calculando...)</string>
+    <string name="text_packaging_options">Opciones de construcción del APK</string>
     <string name="text_parent_folder">Carpeta principal</string>
     <string name="text_password">Contraseña</string>
     <string name="text_password_cannot_be_empty">La contraseña no puede estar vacía</string>
@@ -3133,8 +3139,10 @@
     <string name="text_processing">Procesando</string>
     <string name="text_processing_source">Procesando código fuente</string>
     <string name="text_project">Proyecto</string>
+    <string name="text_project_json_reloaded">project.json se modificó en el editor, la página muestra el nuevo contenido</string>
     <string name="text_project_location">Ubicación del proyecto</string>
     <string name="text_project_media_access">Acceso a los medios del proyecto</string>
+    <string name="text_project_type">Tipo de proyecto</string>
     <string name="text_prompt">Indicación</string>
     <string name="text_property_colon">%1$s:</string>
     <string name="text_property_colon_value">%1$s: %2$s</string>
@@ -3646,6 +3654,7 @@
     <string name="text_use_canonical_keys_unchanged">project.json ya usa solo claves canónicas</string>
     <string name="text_use_canonical_keys_unreadable">project.json no se puede leer con normalidad. Corríjalo antes de usar las claves canónicas</string>
     <string name="text_use_default_icon">Usar icono predeterminado</string>
+    <string name="text_use_feature_continuation">Activar la continuación (los scripts pueden usar continuation.await en el nivel superior)</string>
     <string name="text_use_volume_control_record">Utilice la tecla de bajar el volumen para controlar la grabación</string>
     <string name="text_use_volume_key_to_control_script_running">Utilice la tecla \"Subir volumen\" para controlar la ejecución del script</string>
     <string name="text_username">Nombre de usuario</string>
