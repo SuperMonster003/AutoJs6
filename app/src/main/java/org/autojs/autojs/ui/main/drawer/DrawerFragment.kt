@@ -36,6 +36,7 @@ import org.autojs.autojs.ui.settings.McpServerSettingsLauncher
 import kotlinx.coroutines.launch
 import org.autojs.autojs.app.tool.PointerLocationTool
 import org.autojs.autojs.app.tool.ScreenColorPickerTool
+import org.autojs.autojs.core.accessibility.AccessibilityServiceStateChangedEvent
 import org.autojs.autojs.core.accessibility.AccessibilityTool
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.screencolorpicker.ScreenColorPickerPluginStateMonitor
@@ -1054,7 +1055,7 @@ open class DrawerFragment : Fragment() {
 
     @Subscribe
     @Suppress("unused", "UNUSED_PARAMETER")
-    fun onAccessibilityServiceStateChanged(event: Event.AccessibilityServiceStateChangedEvent) {
+    fun onAccessibilityServiceStateChanged(event: AccessibilityServiceStateChangedEvent) {
         mAccessibilityServiceItem.sync()
     }
 
@@ -1228,7 +1229,6 @@ open class DrawerFragment : Fragment() {
         class Event {
             interface OnDrawerOpened
             interface OnDrawerClosed
-            interface AccessibilityServiceStateChangedEvent
             interface ThemeColorLayoutSwitchedEvent
         }
 

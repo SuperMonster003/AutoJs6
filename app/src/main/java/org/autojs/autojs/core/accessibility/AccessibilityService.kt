@@ -24,7 +24,6 @@ import org.autojs.autojs.core.accessibility.registry.A11yServiceRegistry.State
 import org.autojs.autojs.core.accessibility.registry.A11yServiceRegistry.StateListener
 import org.autojs.autojs.core.accessibility.registry.ConnectionListeners
 import org.autojs.autojs.core.pref.Language
-import org.autojs.autojs.ui.main.drawer.DrawerFragment.Companion.Event.AccessibilityServiceStateChangedEvent
 import org.greenrobot.eventbus.EventBus
 import java.util.concurrent.atomic.AtomicLong
 

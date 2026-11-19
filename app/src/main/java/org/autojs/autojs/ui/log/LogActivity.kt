@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.view.ActionMode
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -15,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.autojs.autojs.AutoJs.Companion.instance
+import org.autojs.autojs.core.console.ConsoleView
 import org.autojs.autojs.core.console.GlobalConsole
 import org.autojs.autojs.core.pref.keys.ConsoleKeys
 import org.autojs.autojs.runtime.api.Mime
@@ -27,7 +29,7 @@ import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ActivityLogBinding
 import java.io.File
 
-class LogActivity : BaseActivity() {
+class LogActivity : BaseActivity(), ConsoleView.LogPage {
 
     private lateinit var mBinding: ActivityLogBinding
     private lateinit var mConsoleImpl: GlobalConsole
@@ -72,7 +74,7 @@ class LogActivity : BaseActivity() {
 
         mBinding.console.apply {
             setConsole(instance.globalConsole.also { mConsoleImpl = it })
-            setLogActivity(this@LogActivity)
+            setLogPage(this@LogActivity)
             setPinchToZoomEnabled(true)
             setEnableStackFrameLinks(true)
             setMultiSelectEnabled(true)
@@ -229,8 +231,10 @@ class LogActivity : BaseActivity() {
         overridePendingTransition(R.anim.no_anim_fade_in, R.anim.no_anim_fade_out)
     }
 
+    override fun startLogActionMode(callback: ActionMode.Callback): ActionMode? = startSupportActionMode(callback)
+
     @Suppress("DEPRECATION")
-    fun export(fileName: String?) {
+    override fun export(fileName: String?) {
         Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             setType(Mime.TEXT_PLAIN)

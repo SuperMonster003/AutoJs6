@@ -41,7 +41,6 @@ import androidx.recyclerview.widget.RecyclerView
 import org.autojs.autojs.core.console.ConsoleImpl.LogEntry
 import org.autojs.autojs.core.plugin.guide.MissingPluginConsoleLink
 import org.autojs.autojs.theme.ThemeColorHelper
-import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.settings.memory.MemoryDiagnosticsEntry
 import org.autojs.autojs.util.ColorUtils
 import org.autojs.autojs.util.DisplayUtils
@@ -97,7 +96,7 @@ open class ConsoleView @JvmOverloads constructor(
     private val mAdapter = Adapter()
 
     private var mConsole: ConsoleImpl? = null
-    private var mLogActivity: WeakReference<LogActivity>? = null
+    private var mLogPage: WeakReference<LogPage>? = null
     private var mShouldStopRefresh = false
 
     private var mEnableStackFrameLinks = false
@@ -429,8 +428,19 @@ open class ConsoleView @JvmOverloads constructor(
         updateRestartNotice()
     }
 
-    fun setLogActivity(activity: LogActivity?) {
-        mLogActivity = activity?.let { WeakReference(it) }
+    fun setLogPage(page: LogPage?) {
+        mLogPage = page?.let { WeakReference(it) }
+    }
+
+    /**
+     * The page hosting this view: it exports the log to a file and hosts the multi-select action mode. The host log
+     * page implements it; the view itself does not reference host pages, so packaged apps keep it (inrt-slim P4.2).
+     * zh-CN: 承载本视图的页面: 把日志导出到文件, 并承载多选的 action mode. 由宿主日志页实现; 视图本身不引用宿主页面,
+     * 打包应用可以保留它 (inrt-slim P4.2).
+     */
+    interface LogPage {
+        fun export(fileName: String?)
+        fun startLogActionMode(callback: ActionMode.Callback): ActionMode?
     }
 
     // ========== Display state / 显示状态 ==========
@@ -545,21 +555,21 @@ open class ConsoleView @JvmOverloads constructor(
     }
 
     fun export(fileName: String) {
-        mLogActivity?.get()?.export(fileName)
+        mLogPage?.get()?.export(fileName)
     }
 
     /** Whether [export] reaches a log page that can pick a file. zh-CN: [export] 能否交给可以选择文件的日志页. */
     val canExport: Boolean
-        get() = mLogActivity?.get() != null
+        get() = mLogPage?.get() != null
 
     // ========== Multi-select / 多选 (P15.2) ==========
 
     /**
      * Lets a long press on an entry start multi-select (docs/feedback-680/ROADMAP.md P15.2): the toolbar shows the
      * selected count with Select all, Copy and Share, a tap toggles an entry, Back leaves. Text inside one entry is then
-     * selected with a double tap. Needs [setLogActivity], whose toolbar hosts the action mode.
+     * selected with a double tap. Needs [setLogPage], whose toolbar hosts the action mode.
      * zh-CN: 允许长按条目进入多选 (docs/feedback-680/ROADMAP.md P15.2): 工具栏显示已选数量与 全选, 复制, 分享, 点按切换条目, 返回键退出.
-     * 此时单条内的文字改为双击选择. 需要先 [setLogActivity], 由其工具栏承载 action mode.
+     * 此时单条内的文字改为双击选择. 需要先 [setLogPage], 由其工具栏承载 action mode.
      */
     fun setMultiSelectEnabled(enabled: Boolean) {
         mMultiSelectEnabled = enabled
@@ -578,12 +588,12 @@ open class ConsoleView @JvmOverloads constructor(
     }
 
     private fun startMultiSelect(firstId: Int): Boolean {
-        val activity = mLogActivity?.get() ?: return false
+        val page = mLogPage?.get() ?: return false
         if (!mMultiSelectEnabled || isMultiSelecting) return false
         mSelectedIds.clear()
         mSelectedIds.add(firstId)
         binding.logList.findFocus()?.clearFocus()
-        val mode = activity.startSupportActionMode(mMultiSelectCallback)
+        val mode = page.startLogActionMode(mMultiSelectCallback)
         if (mode == null) {
             mSelectedIds.clear()
             return false

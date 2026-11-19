@@ -13,7 +13,6 @@ import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
 import org.autojs.autojs.theme.ThemeColorManager
-import org.autojs.autojs.ui.edit.theme.EditorChromePalette
 import org.autojs.autojs.util.DrawableUtils
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.ToolbarMenuItemBinding
@@ -37,11 +36,19 @@ class ToolbarMenuItem : LinearLayout {
             }
 
     private val colorDisabled: Int
-        get() = mEditorForegroundColor?.let { EditorChromePalette.withAlpha(it, 0.43f) }
+        get() = mEditorForegroundColor?.let { scaleAlpha(it, 0.43f) }
             ?: when (ThemeColorManager.isLuminanceLight()) {
                 true -> ContextCompat.getColor(context, R.color.toolbar_menu_item_disabled_dark)
                 else -> ContextCompat.getColor(context, R.color.toolbar_menu_item_disabled_light)
             }
+
+    // Same scaling as EditorChromePalette.withAlpha; kept local so that packaged apps reach no editor code (inrt-slim P4.2).
+    // zh-CN: 与 EditorChromePalette.withAlpha 的缩放相同; 放在本地, 使打包应用不引用编辑器代码 (inrt-slim P4.2).
+    @ColorInt
+    private fun scaleAlpha(@ColorInt color: Int, alpha: Float): Int {
+        val adjustedAlpha = ((color ushr 24 and 0xFF) * alpha).toInt().coerceIn(0, 0xFF)
+        return color and 0x00FFFFFF or (adjustedAlpha shl 24)
+    }
 
     constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int, defStyleRes: Int) : super(context, attrs, defStyleAttr, defStyleRes) {
         val binding = ToolbarMenuItemBinding.inflate(LayoutInflater.from(context), this, true)
