@@ -16,6 +16,7 @@ import org.autojs.autojs.runtime.api.ScriptPromiseAdapter
 import org.autojs.autojs.runtime.api.modules.ScriptAsyncDispatcher
 import org.autojs.autojs.runtime.api.modules.SettleOnceCall
 import org.autojs.autojs.runtime.api.modules.toJsPromise
+import org.autojs.autojs.runtime.api.pdf.PdfOutline
 import org.autojs.autojs.runtime.api.pdf.PdfProgressSink
 import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments
 import org.autojs.autojs.runtime.api.pdf.PdfService
@@ -37,6 +38,7 @@ import org.mozilla.javascript.ScriptableObject.DONTENUM
 import org.mozilla.javascript.ScriptableObject.PERMANENT
 import org.mozilla.javascript.ScriptableObject.READONLY
 import org.mozilla.javascript.Undefined
+import org.mozilla.javascript.VarScope
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -53,11 +55,13 @@ internal class PdfCall(val method: String, val onProgress: Function?, val work: 
  * waits; the `Async` form returns a Promise settled on the script thread, carries a non-enumerable `cancel()` (D11) and
  * delivers `onProgress` through the shared dispatcher. Script arguments become Gson trees like `JSON.stringify` sees
  * them (functions drop out, so `onProgress` is taken first), results become script values on the script thread
- * ([PdfTexts] as a string array with hidden `pages` and `sources`, Q22), and every failure leaves as `PdfError`.
+ * ([PdfTexts] as a string array with hidden `pages` and `sources`, Q22; [PdfOutline] as the outline array with a hidden
+ * `truncated`, Q280), and every failure leaves as `PdfError`.
  * zh-CN: `pdf` 模块, `PdfDocument` 与 `PdfViewSession` 的 Rhino 侧管道 (3-Paper PDF 路线图 P1.3, D4, D11): 同步形态阻塞脚本线程 (在 UI 线程上拒绝, D4),
  * 工作在运行时 Job 之内的 IO 调度器上运行 (停止脚本即取消), `onProgress` 在等待间隙于调用线程上运行; `Async` 形态返回在脚本线程落定的 Promise, 带不可枚举的
  * `cancel()` (D11), `onProgress` 经共享分发器送达. 脚本参数像 `JSON.stringify` 所见那样成为 Gson 树 (函数会被丢弃, 所以先取出 `onProgress`), 结果在脚本线程上
- * 转为脚本值 ([PdfTexts] 转为字符串数组, 另带隐藏的 `pages` 与 `sources`, Q22), 每个失败都以 `PdfError` 离开.
+ * 转为脚本值 ([PdfTexts] 转为字符串数组, 另带隐藏的 `pages` 与 `sources`, Q22; [PdfOutline] 转为大纲数组, 另带隐藏的 `truncated`, Q280), 每个失败都以
+ * `PdfError` 离开.
  */
 internal object PdfCalls {
 
@@ -207,7 +211,19 @@ internal object PdfCalls {
     fun toJs(scriptRuntime: ScriptRuntime, value: Any?): Any? = when (value) {
         is OnScriptThread -> toJs(scriptRuntime, value.produce())
         is PdfTexts -> texts(scriptRuntime, value)
+        is PdfOutline -> outline(scriptRuntime.topLevelScope, value)
         else -> RhinoUtils.toJsValue(scriptRuntime.topLevelScope, value)
+    }
+
+    /**
+     * The outline array (what 1.0.0 answered) with a non-enumerable, read-only `truncated`, always true or false (Q270 (b),
+     * Q280); the sync and `Async` forms both come here.
+     * zh-CN: 大纲数组 (与 1.0.0 返回的相同), 另带不可枚举的只读 `truncated`, 总是 true 或 false (Q270 (b), Q280); 同步与 `Async` 形态都经过这里.
+     */
+    fun outline(scope: VarScope, outline: PdfOutline): Scriptable {
+        val array = RhinoUtils.toJsValue(scope, outline.items) as Scriptable
+        ScriptableObject.defineProperty(array, PdfOutline.TRUNCATED, outline.truncated, DONTENUM or READONLY)
+        return array
     }
 
     /** `string[]` per page with hidden `pages` and `sources` (Q22). zh-CN: 按页的 `string[]`, 另带隐藏的 `pages` 与 `sources` (Q22). */

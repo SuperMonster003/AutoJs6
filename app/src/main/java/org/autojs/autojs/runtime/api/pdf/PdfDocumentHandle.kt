@@ -76,7 +76,8 @@ class PdfDocumentHandle internal constructor(
      */
     fun requireSupported(op: String) = client.requireSupported(op)
 
-    suspend fun outline(): List<Map<String, Any?>> = io { PdfScriptValues.outline(PdfAnswer.of(client.outline())) }
+    /** The outline tree and whether the plugin cut it short (Q270 (b), Q280). zh-CN: 大纲树, 以及插件是否将其截断 (Q270 (b), Q280). */
+    suspend fun outline(): PdfOutline = io { PdfScriptValues.outline(PdfAnswer.of(client.outline())) }
 
     /**
      * The form fields (contract version 2, D62), read over the pages of `getFormFields`; a version-1 plugin ends with

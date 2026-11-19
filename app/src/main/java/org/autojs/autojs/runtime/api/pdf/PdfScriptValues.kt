@@ -137,10 +137,14 @@ object PdfScriptValues {
 
     /**
      * The `{ title, page, level, children }` tree of the flat `getOutline` items: an entry becomes a child of the nearest
-     * preceding entry with a smaller `level`; `page` 0 (no page destination) becomes null.
+     * preceding entry with a smaller `level`; `page` 0 (no page destination) becomes null. [PdfOutline.truncated] is the
+     * answer's `hasMore`: the outline went past the plugin's answer budget and only its first entries came (Q270 (b), Q280).
      * zh-CN: 扁平 `getOutline` 条目的 `{ title, page, level, children }` 树: 每项成为前面最近的 `level` 更小者的子项; `page` 为 0 (没有页目标) 时为 null.
+     * [PdfOutline.truncated] 取自应答的 `hasMore`: 大纲超出插件的应答预算, 只回了前面的条目 (Q270 (b), Q280).
      */
-    fun outline(answer: PdfAnswer): List<Map<String, Any?>> {
+    fun outline(answer: PdfAnswer): PdfOutline = PdfOutline(outlineTree(answer), answer.boolean(PdfContract.KEY_HAS_MORE))
+
+    private fun outlineTree(answer: PdfAnswer): List<Map<String, Any?>> {
         val roots = ArrayList<Map<String, Any?>>()
         val stack = ArrayList<Pair<Int, MutableList<Map<String, Any?>>>>()
         items(answer).forEach { item ->
@@ -386,6 +390,27 @@ object PdfScriptValues {
 
     private fun com.google.gson.JsonObject.stringOf(key: String): String? =
         get(key)?.takeIf { it is JsonPrimitive }?.asString
+}
+
+/**
+ * The outline of `pdf.outline` / `PdfDocument.outline` (Q270 (b), Q280): the [items] tree and whether the plugin's answer
+ * budget (about 320,000 characters, Q220: no paging) cut it short. Scripts get the [items] array with a non-enumerable,
+ * read-only `truncated`, always true or false: Rhino defines it on the array, the Node / Bun bridge sends
+ * `{ items, truncated }` ([toPlain]) and their facade defines it there. The array stays what 1.0.0 answered, so it still
+ * fits `setOutline` and `concat`; arrays made from it (`concat`, `slice`, a JSON round trip) do not carry `truncated`.
+ * zh-CN: `pdf.outline` / `PdfDocument.outline` 的大纲 (Q270 (b), Q280): [items] 树, 以及插件的应答预算 (约 320,000 字符, Q220: 不分页) 是否把它截断. 脚本得到
+ * [items] 数组, 另带不可枚举的只读 `truncated`, 总是 true 或 false: Rhino 在数组上定义它, Node / Bun 桥接发送 `{ items, truncated }` ([toPlain]), 由其门面
+ * 定义. 数组本身与 1.0.0 返回的相同, 仍可直接用于 `setOutline` 与 `concat`; 由它生成的数组 (`concat`, `slice`, JSON 往返) 不带 `truncated`.
+ */
+class PdfOutline(val items: List<Map<String, Any?>>, val truncated: Boolean) {
+
+    /** The wire form `{ items, truncated }` (Node, Bun). zh-CN: 线格式 `{ items, truncated }` (Node, Bun). */
+    fun toPlain(): Map<String, Any?> = linkedMapOf("items" to items, TRUNCATED to truncated)
+
+    companion object {
+        /** The property name scripts read. zh-CN: 脚本读取的属性名. */
+        const val TRUNCATED = "truncated"
+    }
 }
 
 /**

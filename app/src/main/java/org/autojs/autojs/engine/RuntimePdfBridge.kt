@@ -13,6 +13,7 @@ import org.autojs.autojs.core.plugin.pdf.PdfViewerSink
 import org.autojs.autojs.runtime.api.modules.pdf.PdfViewSession
 import org.autojs.autojs.runtime.api.pdf.PdfDocumentHandle
 import org.autojs.autojs.runtime.api.pdf.PdfMethods
+import org.autojs.autojs.runtime.api.pdf.PdfOutline
 import org.autojs.autojs.runtime.api.pdf.PdfOutputPaths
 import org.autojs.autojs.runtime.api.pdf.PdfProgressSink
 import org.autojs.autojs.runtime.api.pdf.PdfRunner
@@ -33,24 +34,27 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Host side of the `pdf` script API for the JS runtimes (3-Paper PDF roadmap P1.5): the method table, argument rules,
- * outputs and per-client [PdfService] of Rhino's `pdf`, shared by Node and Bun through [RuntimeOperationClients].
- * Every call is one operation of the client; its `progress` events carry the progress object of Rhino's `onProgress`.
- * What differs from Rhino is only what JSON cannot carry: `render` writes a PNG and answers `{ path, width, height,
- * format, sizeBytes }` (by default `.pdf-render/<source>-render-p<page>-<time>.png` under the script's working
- * directory, or `output`), or `{ base64, ... }` with `encoding: 'base64'` (at most [MAX_BASE64_BYTES]); `open` answers
- * `{ id, path, pageCount }` and the document's methods are the `document.<name>` operations with that id first; `view`
- * answers `{ id, path }` and then follows the viewer on its own event stream (`{ type: 'page', page, pageCount }`, the
- * terminal `{ type: 'close', reason }`), driven by the `view.<name>` operations. Closing the client (the script or
- * Worker ended) leaves the viewer to the user without a `close` event and closes the documents, as at Rhino's script
- * exit. Capabilities are those of [PdfScriptCapabilities] (Q20); a file-writing `render` adds `files.write` (Q27).
- * The contract version 2 methods of 3-Paper PDF 1.1.0 (`forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`,
- * `compress`, `setInfo`, `setOutline`, `makeSearchable`, P6.10) are operations of both the module and the document
- * like the others; against a plugin that negotiated version 1 they fail with `UNSUPPORTED` and the upgrade hint, as in
- * Rhino, and `makeSearchable` also needs `ocr` (D63).
+ * outputs and per-client [PdfService] of Rhino's `pdf`, shared by Node and Bun through [RuntimeOperationClients]. Every
+ * call is one operation of the client; its `progress` events carry the progress object of Rhino's `onProgress`. What
+ * differs from Rhino is only what JSON cannot carry: `text` answers `{ texts, pages, sources }` (Q22); `outline`
+ * answers `{ items, truncated }` (Q280), which the facades turn back into the outline array with a hidden `truncated`;
+ * `render` writes a PNG and answers `{ path, width, height, format, sizeBytes }` (by default
+ * `.pdf-render/<source>-render-p<page>-<time>.png` under the script's working directory, or `output`), or `{ base64,
+ * ... }` with `encoding: 'base64'` (at most [MAX_BASE64_BYTES]); `open` answers `{ id, path, pageCount }` and the
+ * document's methods are the `document.<name>` operations with that id first; `view` answers `{ id, path }` and then
+ * follows the viewer on its own event stream (`{ type: 'page', page, pageCount }`, the terminal `{ type: 'close',
+ * reason }`), driven by the `view.<name>` operations. Closing the client (the script or Worker ended) leaves the viewer
+ * to the user without a `close` event and closes the documents, as at Rhino's script exit. Capabilities are those of
+ * [PdfScriptCapabilities] (Q20); a file-writing `render` adds `files.write` (Q27). The contract version 2 methods of
+ * 3-Paper PDF 1.1.0 (`forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`, `compress`, `setInfo`, `setOutline`,
+ * `makeSearchable`, P6.10) are operations of both the module and the document like the others; against a plugin that
+ * negotiated version 1 they fail with `UNSUPPORTED` and the upgrade hint, as in Rhino, and `makeSearchable` also needs
+ * `ocr` (D63).
  *
  * zh-CN: JS 运行时的 `pdf` 脚本 API 宿主侧 (3-Paper PDF 路线图 P1.5): 方法表, 参数规则, 输出与每客户端的 [PdfService] 同 Rhino 的 `pdf`, Node 与 Bun
  * 经 [RuntimeOperationClients] 共用. 每次调用是客户端的一个操作; 其 `progress` 事件携带与 Rhino `onProgress` 相同的进度对象. 与 Rhino 的差别只在 JSON
- * 无法承载的部分: `render` 写出 PNG 并返回 `{ path, width, height, format, sizeBytes }` (默认写到脚本工作目录下的
+ * 无法承载的部分: `text` 返回 `{ texts, pages, sources }` (Q22), `outline` 返回 `{ items, truncated }` (Q280), 由门面还原为带隐藏 `truncated` 的大纲数组;
+ * `render` 写出 PNG 并返回 `{ path, width, height, format, sizeBytes }` (默认写到脚本工作目录下的
  * `.pdf-render/<源名>-render-p<页>-<时间>.png`, 或 `output`), 或在 `encoding: 'base64'` 时返回 `{ base64, ... }` (至多 [MAX_BASE64_BYTES]); `open` 返回
  * `{ id, path, pageCount }`, 文档方法是以该 id 为首参的 `document.<name>` 操作; `view` 返回 `{ id, path }`, 之后在自己的事件流上跟随查看器
  * (`{ type: 'page', page, pageCount }` 与终结的 `{ type: 'close', reason }`), 由 `view.<name>` 操作驱动. 关闭客户端 (脚本或 Worker 结束) 时
@@ -434,7 +438,16 @@ internal class RuntimePdfBridge(
             else -> PdfScriptCapabilities.MODULE + "." + operation
         }
 
-        /** Results JSON can carry (`PdfTexts` -> `{ texts, pages, sources }`, Q22). zh-CN: JSON 可承载的结果. */
-        internal fun plain(result: Any?): Any? = if (result is PdfTexts) result.toPlain() else result
+        /**
+         * Results JSON can carry: `PdfTexts` -> `{ texts, pages, sources }` (Q22), `PdfOutline` -> `{ items, truncated }`
+         * (Q280; the facade gives the `items` array a hidden `truncated`, as Rhino does).
+         * zh-CN: JSON 可承载的结果: `PdfTexts` -> `{ texts, pages, sources }` (Q22), `PdfOutline` -> `{ items, truncated }` (Q280; 门面同 Rhino 一样给
+         * `items` 数组加上隐藏的 `truncated`).
+         */
+        internal fun plain(result: Any?): Any? = when (result) {
+            is PdfTexts -> result.toPlain()
+            is PdfOutline -> result.toPlain()
+            else -> result
+        }
     }
 }

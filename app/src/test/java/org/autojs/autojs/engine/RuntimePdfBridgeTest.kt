@@ -10,6 +10,7 @@ import org.autojs.autojs.core.plugin.pdf.PdfPluginException
 import org.autojs.autojs.core.plugin.pdf.PdfScriptCapabilities
 import org.autojs.autojs.engine.RuntimeOperationClients.Companion.json
 import org.autojs.autojs.runtime.api.pdf.PdfMethods
+import org.autojs.autojs.runtime.api.pdf.PdfOutline
 import org.autojs.autojs.runtime.api.pdf.PdfScriptValues
 import org.autojs.autojs.runtime.api.pdf.PdfService
 import org.autojs.autojs.runtime.api.pdf.PdfTexts
@@ -256,6 +257,18 @@ class RuntimePdfBridgeTest {
             JsonParser.parseString("""{ "texts": ["one", "scanned"], "pages": [1, 2], "sources": ["text", "ocr"] }"""),
             encode(RuntimePdfBridge.plain(texts)),
         )
+        // outline is { items, truncated } (Q280); the facades turn it back into the array with a hidden truncated.
+        // zh-CN: outline 为 { items, truncated } (Q280); 门面再还原为带隐藏 truncated 的数组.
+        val items = listOf(mapOf("title" to "One", "page" to 1, "level" to 0, "children" to emptyList<Any>()))
+        assertEquals(
+            JsonParser.parseString("""{ "items": [{ "title": "One", "page": 1, "level": 0, "children": [] }], "truncated": true }"""),
+            encode(RuntimePdfBridge.plain(PdfOutline(items, truncated = true))),
+        )
+        assertEquals(
+            JsonParser.parseString("""{ "items": [{ "title": "One", "page": 1, "level": 0, "children": [] }], "truncated": false }"""),
+            encode(RuntimePdfBridge.plain(PdfOutline(items, truncated = false))),
+        )
+        assertEquals(JsonParser.parseString("""{ "items": [], "truncated": false }"""), encode(RuntimePdfBridge.plain(PdfOutline(emptyList(), false))))
         val result = PdfScriptValues.result("/sdcard/Documents/3-Paper PDF/a-merge.pdf", PdfAnswer.of(mapOf(PdfContract.KEY_PAGE_COUNT to 3)))
         assertSame(result, RuntimePdfBridge.plain(result))
         assertEquals(JsonParser.parseString("""{ "path": "/sdcard/Documents/3-Paper PDF/a-merge.pdf", "pageCount": 3 }"""), encode(result).asJsonObject.apply { remove("sizeBytes"); remove("warnings") })

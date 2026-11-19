@@ -68,7 +68,10 @@ class PdfScriptValuesTest {
             {"title": "One.B", "page": 3, "level": 1},
             {"title": "Two", "page": 9, "level": 0}
         ]"""
-        val outline = PdfScriptValues.outline(PdfAnswer.of(mapOf(PdfContract.KEY_ITEMS to items)))
+        val answer = PdfScriptValues.outline(PdfAnswer.of(mapOf(PdfContract.KEY_ITEMS to items)))
+        // Without hasMore the plugin answered every item. zh-CN: 没有 hasMore 时插件应答了全部条目.
+        assertEquals(false, answer.truncated)
+        val outline = answer.items
         assertEquals(listOf("One", "Two"), outline.map { it["title"] })
         val one = outline[0]
         val children = one[PdfScriptValues.CHILDREN] as List<*>
@@ -78,7 +81,24 @@ class PdfScriptValuesTest {
         // A bookmark without a destination has page null. zh-CN: 没有目标的书签 page 为 null.
         assertNull(deepest["page"])
         assertEquals(2, deepest["level"])
-        assertEquals(emptyList<Any>(), PdfScriptValues.outline(PdfAnswer.of(emptyMap())))
+        val empty = PdfScriptValues.outline(PdfAnswer.of(emptyMap()))
+        assertEquals(emptyList<Any>(), empty.items)
+        assertEquals(false, empty.truncated)
+    }
+
+    @Test
+    fun outlineCutByTheAnswerBudgetIsTruncated() {
+        // The plugin stops at its answer budget and says hasMore (Q270 b, Q280). zh-CN: 插件在应答预算处停下并给出 hasMore.
+        val items = """[{"title": "One", "page": 1, "level": 0}, {"title": "One.A", "page": 2, "level": 1}]"""
+        val cut = PdfScriptValues.outline(PdfAnswer.of(mapOf(PdfContract.KEY_ITEMS to items, PdfContract.KEY_HAS_MORE to true)))
+        assertEquals(true, cut.truncated)
+        assertEquals(listOf("One"), cut.items.map { it["title"] })
+        assertEquals(listOf("One.A"), (cut.items[0][PdfScriptValues.CHILDREN] as List<*>).map { (it as Map<*, *>)["title"] })
+        val whole = PdfScriptValues.outline(PdfAnswer.of(mapOf(PdfContract.KEY_ITEMS to items, PdfContract.KEY_HAS_MORE to false)))
+        assertEquals(false, whole.truncated)
+        assertEquals(cut.items, whole.items)
+        assertEquals(mapOf("items" to cut.items, "truncated" to true), cut.toPlain())
+        assertEquals(mapOf("items" to whole.items, "truncated" to false), whole.toPlain())
     }
 
     @Test
