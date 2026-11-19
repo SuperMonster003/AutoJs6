@@ -60,18 +60,53 @@
 
         </LinearLayout>
 
+        <!-- Run and edit a project without opening its folder; shown on project folders only. -->
+        <LinearLayout
+            android:id="@+id/action_icon_container"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/run"
+                android:layout_width="36dp"
+                android:layout_height="match_parent"
+                android:background="?selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/text_run"
+                android:focusable="true"
+                android:src="@drawable/ic_run_explorer_btn"
+                app:tint="@color/explorer_file_operation_button" />
+
+            <ImageView
+                android:id="@+id/edit"
+                android:layout_width="36dp"
+                android:layout_height="match_parent"
+                android:background="?selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/text_edit"
+                android:focusable="true"
+                android:src="@drawable/ic_edit_explorer_btn"
+                app:tint="@color/explorer_file_operation_button" />
+
+        </LinearLayout>
+
+        <!-- The same button as on the file rows; ExplorerPageViewHolder moves it by the end inset of the card so that it
+             lines up with the more buttons of the file rows and of the path bar. -->
         <ImageView
             android:id="@+id/more"
-            android:layout_width="52dp"
-            android:layout_height="20dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_gravity="center_vertical"
             android:background="?selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/text_more"
             android:focusable="true"
-            android:paddingHorizontal="16dp"
-            android:src="@drawable/ic_more_vert_black_24dp"
-            app:tint="#A9AAAB" />
+            android:src="@drawable/ic_more_explorer_btn"
+            app:tint="@color/explorer_file_operation_button" />
 
     </org.autojs.autojs.ui.explorer.ExplorerRowLayout>
 </androidx.cardview.widget.CardView>

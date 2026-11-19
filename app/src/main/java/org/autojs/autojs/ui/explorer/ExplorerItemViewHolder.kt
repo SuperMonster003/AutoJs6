@@ -136,6 +136,12 @@ internal fun ExplorerItemViewHost.openByDefaultClick(itemView: View, item: Explo
         notifyItemOperated(item)
         return
     }
+    // Package files, images and audio / video show what the row's "Info" shows; the row buttons view or play them.
+    // zh-CN: 软件包, 图片与音视频显示与行内 "信息" 相同的内容; 查看或播放使用行内按钮.
+    if (ExplorerItemActionPolicy.opensInformationOnClick(item, pluginActionSurface)) {
+        showItemInfo(item, primaryPluginAction = null)
+        return
+    }
     if (
         launchOfficialMediaOrShowGuidance(
             ExplorerActionEntryPoint.DEFAULT_CLICK,
@@ -174,6 +180,82 @@ internal fun ExplorerItemViewHost.openByDefaultClick(itemView: View, item: Explo
         )
     ) {
         notifyItemOperated(item)
+    }
+}
+
+/**
+ * The information of [item], shown by the row's "Info" button and by a click on a package file, an image or audio / video
+ * ([ExplorerItemActionPolicy.opensInformationOnClick]). [primaryPluginAction] of an archive the host browses opens its
+ * archive management instead.
+ * zh-CN: [item] 的信息, 由行内 "信息" 按钮以及单击软件包, 图片或音视频时显示 ([ExplorerItemActionPolicy.opensInformationOnClick]).
+ * 宿主浏览的压缩包的 [primaryPluginAction] 改为打开其压缩包管理.
+ */
+internal fun ExplorerItemViewHost.showItemInfo(item: ExplorerItem, primaryPluginAction: ResolvedExplorerAction?) {
+    // Hide host overlay dialog so the info dialog can be shown on top.
+    // zh-CN: 隐藏宿主 overlay 对话框, 让信息对话框显示在最上层.
+    hideHostDialog()
+
+    when {
+        primaryPluginAction?.descriptor?.presentation ==
+            org.autojs.plugin.explorer.api.ExplorerActionValues.PRESENTATION_HOST_EXPLORER -> {
+            val action = pluginActionProvider?.actionsFor(
+                pluginActionSurface,
+                ExplorerActionEntryPoint.OVERFLOW_MENU,
+                item,
+            )?.firstOrNull { it.descriptor.id == "manage-archive" } ?: return
+            launchPluginAction(ExplorerActionEntryPoint.OVERFLOW_MENU, action, item)
+            notifyItemOperated(item)
+        }
+        item.type.isImageFile() -> {
+            ImageInfoDialogManager.showImageInfoDialog(context, File(item.path)) {
+                showHostDialog()
+            }
+            notifyItemOperated(item)
+        }
+        item.isInstallable -> {
+            val archiveActions = pluginActionProvider?.actionsFor(
+                pluginActionSurface,
+                ExplorerActionEntryPoint.OVERFLOW_MENU,
+                item,
+            ).orEmpty().filter {
+                it.descriptor.presentation == org.autojs.plugin.explorer.api.ExplorerActionValues.PRESENTATION_HOST_EXPLORER ||
+                    it.descriptor.id == "extract-to"
+            }.associate { action ->
+                action.menuTitle to {
+                    launchPluginAction(ExplorerActionEntryPoint.OVERFLOW_MENU, action, item)
+                    Unit
+                }
+            }
+            ApkInfoDialogManager.showApkInfoDialogWithActions(context, item.toScriptFile(), archiveActions) {
+                // Restore host dialog after the info dialog is dismissed.
+                // zh-CN: 信息对话框关闭后恢复宿主对话框.
+                showHostDialog()
+            }
+            notifyItemOperated(item)
+        }
+        item.isMediaMenu || item.isMediaPlayable -> {
+            MediaInfoDialogManager.showMediaInfoDialog(
+                context = context,
+                explorerItem = item,
+                builderApplier = null,
+                onDismissListener = {
+                    // Restore host dialog after the info dialog is dismissed.
+                    // zh-CN: 信息对话框关闭后恢复宿主对话框.
+                    showHostDialog()
+                },
+                onPlayRequested = {
+                    launchOfficialMediaOrShowGuidance(
+                        ExplorerActionEntryPoint.MEDIA_INFO_DIALOG,
+                        item,
+                    ) || (
+                        resolvePluginAction(ExplorerActionEntryPoint.MEDIA_INFO_DIALOG, item)?.let { action ->
+                            launchPluginAction(ExplorerActionEntryPoint.MEDIA_INFO_DIALOG, action, item)
+                        } == true
+                    )
+                },
+            )
+            notifyItemOperated(item)
+        }
     }
 }
 
@@ -527,14 +609,10 @@ internal class ExplorerItemViewHolder(
         mPrimaryViewer.contentDescription = host.context.getString(contentDescriptionRes)
     }
 
+    // Only an archive the host browses reaches here (ExplorerItemActionPolicy); it shows the host's eye.
+    // zh-CN: 只有宿主浏览的压缩包会走到这里 (ExplorerItemActionPolicy), 显示宿主的 "查看" 图标.
     private fun bindPrimaryPluginAction(action: ResolvedExplorerAction) {
-        mPrimaryViewer.setImageResource(
-            if (action.descriptor.presentation == org.autojs.plugin.explorer.api.ExplorerActionValues.PRESENTATION_HOST_EXPLORER) {
-                R.drawable.ic_eye
-            } else {
-                R.drawable.ic_explorer_plugin_action
-            },
-        )
+        mPrimaryViewer.setImageResource(R.drawable.ic_eye)
         mPrimaryViewer.contentDescription = action.menuTitle
     }
 
@@ -656,76 +734,7 @@ internal class ExplorerItemViewHolder(
     private fun showInfo(
         item: ExplorerItem = mExplorerItem,
         primaryPluginAction: ResolvedExplorerAction? = mPrimaryPluginAction,
-    ) {
-        // Hide host overlay dialog so the info dialog can be shown on top.
-        // zh-CN: 隐藏宿主 overlay 对话框, 让信息对话框显示在最上层.
-        host.hideHostDialog()
-
-        when {
-            primaryPluginAction?.descriptor?.presentation ==
-                org.autojs.plugin.explorer.api.ExplorerActionValues.PRESENTATION_HOST_EXPLORER -> {
-                val action = host.pluginActionProvider?.actionsFor(
-                    host.pluginActionSurface,
-                    ExplorerActionEntryPoint.OVERFLOW_MENU,
-                    item,
-                )?.firstOrNull { it.descriptor.id == "manage-archive" } ?: return
-                host.launchPluginAction(ExplorerActionEntryPoint.OVERFLOW_MENU, action, item)
-                host.notifyItemOperated(item)
-            }
-            item.type.isImageFile() -> {
-                ImageInfoDialogManager.showImageInfoDialog(host.context, File(item.path)) {
-                    host.showHostDialog()
-                }
-                host.notifyItemOperated(item)
-            }
-            item.isInstallable -> {
-                val packageItem = item
-                val archiveActions = host.pluginActionProvider?.actionsFor(
-                    host.pluginActionSurface,
-                    ExplorerActionEntryPoint.OVERFLOW_MENU,
-                    packageItem,
-                ).orEmpty().filter {
-                    it.descriptor.presentation == org.autojs.plugin.explorer.api.ExplorerActionValues.PRESENTATION_HOST_EXPLORER ||
-                        it.descriptor.id == "extract-to"
-                }.associate { action ->
-                    action.menuTitle to {
-                        host.launchPluginAction(ExplorerActionEntryPoint.OVERFLOW_MENU, action, packageItem)
-                        Unit
-                    }
-                }
-                ApkInfoDialogManager.showApkInfoDialogWithActions(host.context, packageItem.toScriptFile(), archiveActions) {
-                    // Restore host dialog after the info dialog is dismissed.
-                    // zh-CN: 信息对话框关闭后恢复宿主对话框.
-                    host.showHostDialog()
-                }
-                host.notifyItemOperated(item)
-            }
-            item.isMediaMenu || item.isMediaPlayable -> {
-                val mediaItem = item
-                MediaInfoDialogManager.showMediaInfoDialog(
-                    context = host.context,
-                    explorerItem = mediaItem,
-                    builderApplier = null,
-                    onDismissListener = {
-                        // Restore host dialog after the info dialog is dismissed.
-                        // zh-CN: 信息对话框关闭后恢复宿主对话框.
-                        host.showHostDialog()
-                    },
-                    onPlayRequested = {
-                        host.launchOfficialMediaOrShowGuidance(
-                            ExplorerActionEntryPoint.MEDIA_INFO_DIALOG,
-                            mediaItem,
-                        ) || (
-                            host.resolvePluginAction(ExplorerActionEntryPoint.MEDIA_INFO_DIALOG, mediaItem)?.let { action ->
-                                host.launchPluginAction(ExplorerActionEntryPoint.MEDIA_INFO_DIALOG, action, mediaItem)
-                            } == true
-                        )
-                    },
-                )
-                host.notifyItemOperated(item)
-            }
-        }
-    }
+    ) = host.showItemInfo(item, primaryPluginAction)
 
     private fun install() {
         host.hideHostDialog()

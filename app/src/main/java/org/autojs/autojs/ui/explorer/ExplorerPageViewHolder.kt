@@ -11,6 +11,7 @@ import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
 import android.view.ViewGroup
 import android.widget.PopupMenu
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.ImageViewCompat
@@ -24,6 +25,7 @@ import org.autojs.autojs.core.plugin.explorer.archive.ArchiveExplorerPage
 import org.autojs.autojs.model.explorer.ExplorerFileItem
 import org.autojs.autojs.model.explorer.ExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerPage
+import org.autojs.autojs.model.explorer.ExplorerProjectPage
 import org.autojs.autojs.model.explorer.PrivilegedExplorerItem
 import org.autojs.autojs.model.explorer.ExplorerSamplePage
 import org.autojs.autojs.model.explorer.Explorers
@@ -48,7 +50,6 @@ private const val LOG_TAG = "ExplorerPageView"
 // The start margin of the text once the icon hides (the icon had 16dp on each side).
 // zh-CN: 图标隐藏后文本的起始外边距 (图标两侧原各有 16dp).
 private const val ICONLESS_GAP_DP = 12f
-private const val OPTIONS_COMPACT_WIDTH_DP = 36f
 
 internal interface ExplorerPageViewHost {
     val context: Context
@@ -56,6 +57,7 @@ internal interface ExplorerPageViewHost {
     val actionIconTint: ColorStateList
     val isInSelectionMode: Boolean
     val isProjectRecognitionEnabled: Boolean
+    val isProjectEditable: Boolean
     val pluginActionProvider: ExplorerPluginActionProvider?
     val pluginActionSurface: ExplorerSurface
     val currentPage: ExplorerPage
@@ -119,15 +121,23 @@ internal class ExplorerPageViewHolder(
         )
     }
 
-    // Q18 (b): once the icon hid, the more button narrows to the 36dp of the file rows and keeps its icon size.
-    // zh-CN: Q18 (b): 图标隐藏后, 更多按钮收窄到文件行的 36dp, 图标大小不变.
-    private val mOptionsWidth = mOptions.layoutParams.width
-    private val mOptionsPadding = mOptions.paddingStart
-    private val mOptionsCompactWidth = (OPTIONS_COMPACT_WIDTH_DP * itemView.resources.displayMetrics.density).toInt()
-    private val mOptionsCompactPadding = ((mOptionsCompactWidth - (mOptionsWidth - 2 * mOptionsPadding)) / 2).coerceAtLeast(0)
+    // A project folder runs and edits its project from the row, without being opened (maintainer, 2026-11-19).
+    // zh-CN: 项目文件夹可在行内运行与编辑项目, 无需进入目录 (维护者, 2026-11-19).
+    private val mActions = binding.actionIconContainer
+    private val mRun = binding.run.also {
+        it.setOnClickListener { withItemSelected { runProject() } }
+    }
+    private val mEdit = binding.edit.also {
+        it.setOnClickListener { withItemSelected { editProject() } }
+    }
+
+    // The visibility bind asks for the buttons, and whether the row is too narrow for them (they move to the more menu).
+    // zh-CN: bind 要求的按钮可见性, 以及行是否过窄 (过窄时按钮移到更多菜单).
+    private var mActionsRequested = GONE
+    private var mActionsCollapsed = false
 
     init {
-        listOf(mOptions).forEach { view ->
+        listOf(mRun, mEdit, mOptions).forEach { view ->
             ImageViewCompat.setImageTintList(view, host.actionIconTint)
         }
         binding.row.beforeMeasure = ::compactRow
@@ -140,35 +150,69 @@ internal class ExplorerPageViewHolder(
                 row = width,
                 fixed = row.paddingLeft + row.paddingRight + mTextColumnMarginStart +
                         (mTextColumn.layoutParams as ViewGroup.MarginLayoutParams).marginEnd +
-                        regularOptionsWidth(),
+                        ExplorerRowLayout.fixedWidth(mOptions),
                 icon = (mIcon.layoutParams?.width ?: 0).coerceAtLeast(0) + ExplorerRowLayout.horizontalMargins(mIcon),
                 iconlessGap = mIconlessGap,
-                actions = 0,
+                actions = if (mActionsRequested == GONE) 0 else mActions.children.sumOf { ExplorerRowLayout.fixedWidth(it) },
                 textMinimum = mTextMinimum,
             ),
         )
+        mActionsCollapsed = layout.actionsCollapsed
+        applyActionsVisibility()
         if (mIcon.isVisible == layout.iconHidden) {
             mIcon.isVisible = !layout.iconHidden
             mTextColumn.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 marginStart = mTextColumnMarginStart + if (layout.iconHidden) mIconlessGap else 0
             }
         }
-        val narrowed = ExplorerRowCompaction.narrowMore(layout, mOptionsWidth, mOptionsCompactWidth)
-        val optionsWidth = if (narrowed !== layout) mOptionsCompactWidth else mOptionsWidth
-        if (mOptions.layoutParams.width != optionsWidth) {
-            val padding = if (optionsWidth == mOptionsWidth) mOptionsPadding else mOptionsCompactPadding
-            mOptions.updateLayoutParams { this.width = optionsWidth }
-            mOptions.setPaddingRelative(padding, mOptions.paddingTop, padding, mOptions.paddingBottom)
-        }
-        val dateShown = ExplorerRowCompaction.dateShown(narrowed.textWidth, ExplorerRowLayout.textWidth(mDirDate))
+        val dateShown = ExplorerRowCompaction.dateShown(layout.textWidth, ExplorerRowLayout.textWidth(mDirDate))
         if (mDirDate.isVisible != dateShown) {
             mDirDate.isVisible = dateShown
         }
+        alignButtonsWithFileRows()
     }
 
-    /** The more button at its regular width, also while it is narrowed. zh-CN: 更多按钮的常规宽度 (收窄时也按常规宽度计). */
-    private fun regularOptionsWidth(): Int =
-        if (mOptions.visibility == GONE) 0 else mOptionsWidth + ExplorerRowLayout.horizontalMargins(mOptions)
+    /**
+     * The buttons of the file rows and of the path bar end at the edge of the list, while this row sits in a card with a
+     * margin and the shadow padding of the compat card: the more button (and the run and edit buttons before it) move
+     * outwards by that end inset so that the more buttons of all rows line up (maintainer, 2026-11-19).
+     *
+     * zh-CN: 文件行与路径栏的按钮紧贴列表边缘, 而目录行位于带外边距与兼容阴影内边距的卡片中: 更多按钮 (以及它前面的运行与编辑按钮)
+     * 按卡片的末端缩进向外平移, 使各行的更多按钮对齐 (维护者, 2026-11-19).
+     */
+    private fun alignButtonsWithFileRows() {
+        val card = binding.item
+        val row = binding.row
+        val margins = card.layoutParams as? ViewGroup.MarginLayoutParams
+        val rtl = card.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val inset = if (rtl) {
+            (margins?.leftMargin ?: 0) + card.paddingLeft + row.paddingLeft
+        } else {
+            (margins?.rightMargin ?: 0) + card.paddingRight + row.paddingRight
+        }
+        val translation = (if (rtl) -inset else inset).toFloat()
+        if (mOptions.translationX != translation) {
+            mOptions.translationX = translation
+            mActions.translationX = translation
+        }
+    }
+
+    private fun applyActionsVisibility() {
+        val visibility = if (mActionsCollapsed && mActionsRequested != GONE) GONE else mActionsRequested
+        if (mActions.visibility != visibility) {
+            mActions.visibility = visibility
+        }
+    }
+
+    /**
+     * The run and edit buttons a narrow row collapsed, in their row order, for the top of the more menu.
+     *
+     * zh-CN: 窄行收起的运行与编辑按钮 (按行内顺序), 用于更多菜单顶部.
+     */
+    private fun collapsedActions(): List<View> {
+        if (!mActionsCollapsed || mActionsRequested != VISIBLE) return emptyList()
+        return mActions.children.filter { it.visibility == VISIBLE }.toList()
+    }
 
     override fun bind(data: Any, position: Int) {
         if (data !is ExplorerPage) return
@@ -184,6 +228,14 @@ internal class ExplorerPageViewHolder(
             host.isInSelectionMode -> INVISIBLE
             else -> VISIBLE
         }
+        val project = data as? ExplorerProjectPage
+        mEdit.isVisible = host.isProjectEditable && !ExplorerProjectActions.isPythonProject(project?.projectConfig)
+        mActionsRequested = when {
+            project == null || !host.isProjectRecognitionEnabled -> GONE
+            host.isInSelectionMode -> INVISIBLE
+            else -> VISIBLE
+        }
+        applyActionsVisibility()
         mExplorerPage = data
         // The date may hide for the new text (a hidden text does not ask for a layout itself).
         // zh-CN: 日期可能按新文本隐藏 (已隐藏的文本自身不会请求布局).
@@ -200,6 +252,19 @@ internal class ExplorerPageViewHolder(
         mExplorerPage?.let { host.enterDirectChildPage(it) }
     }
 
+    private fun runProject() {
+        val project = mExplorerPage as? ExplorerProjectPage ?: return
+        host.hideHostDialog()
+        ExplorerProjectActions.run(host.context, project.path, ExplorerProjectActions.isPythonProject(project.projectConfig))
+        host.notifyItemOperated(project)
+    }
+
+    private fun editProject() {
+        val project = mExplorerPage as? ExplorerProjectPage ?: return
+        host.hideHostDialog()
+        ExplorerProjectActions.edit(host.context, project.path)
+    }
+
     private fun showOptionsMenu() {
         val explorerPage = mExplorerPage ?: return
         if (explorerPage is PrivilegedExplorerItem) {
@@ -208,6 +273,11 @@ internal class ExplorerPageViewHolder(
         }
         val popupMenu = PopupMenu(host.context, mOptions)
         val menu = popupMenu.menu
+        // A narrow row offers its collapsed buttons first, as the file rows do (appendix B Q17).
+        // zh-CN: 窄行把收起的按钮放在最前, 与文件行相同 (附录 B Q17).
+        val collapsedMenuItems = collapsedActions().associateBy { view ->
+            View.generateViewId().also { menuId -> menu.add(Menu.NONE, menuId, Menu.NONE, view.contentDescription) }
+        }
         popupMenu.inflate(R.menu.menu_dir_options)
         if (!explorerPage.canMove()) {
             menu.removeItem(R.id.action_move_to)
@@ -265,13 +335,17 @@ internal class ExplorerPageViewHolder(
         val pluginMenuItems = ExplorerOptionsMenu.arrange(
             context = host.context,
             menu = menu,
-            leading = emptySet(),
+            leading = collapsedMenuItems.keys,
             pluginActions = pluginActions,
             allPluginActions = allPluginActions,
         ).pluginActions
         popupMenu.setOnMenuItemClickListener { item: MenuItem ->
             // A submenu opens by itself. zh-CN: 子菜单自行打开.
             if (item.hasSubMenu()) return@setOnMenuItemClickListener false
+            collapsedMenuItems[item.itemId]?.let { view ->
+                view.performClick()
+                return@setOnMenuItemClickListener true
+            }
             if (item.itemId == R.id.action_customize_menu) {
                 ExplorerMenuCustomizationActivity.launch(host.context)
                 return@setOnMenuItemClickListener true

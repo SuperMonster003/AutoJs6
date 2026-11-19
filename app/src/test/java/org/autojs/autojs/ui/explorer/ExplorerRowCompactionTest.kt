@@ -9,13 +9,15 @@ import org.junit.Test
 /**
  * Widths in dp, taken from explorer_file.xml and explorer_directory.xml: a file row has 8dp of start padding,
  * a 12dp margin before its text and a 36dp more button (56dp in all), a 44dp icon and two 36dp buttons for a script;
- * a usual second line ("2026-01-01 08:00", a 6sp gap, "99.9 KiB") takes about 133dp at 11sp.
+ * a usual second line ("2026-01-01 08:00", a 6sp gap, "99.9 KiB") takes about 133dp at 11sp. A directory row has the
+ * 36dp more button of the file rows, a 56dp icon (24dp with 16dp on each side), a 12dp gap once the icon hid, and two
+ * 36dp buttons (run, edit) for a project; its date takes about 87dp.
  */
 class ExplorerRowCompactionTest {
 
     private fun file(row: Int, actions: Int = 72) = Widths(row = row, fixed = 56, icon = 44, iconlessGap = 0, actions = actions, textMinimum = 133)
 
-    private fun directory(row: Int) = Widths(row = row, fixed = 52, icon = 56, iconlessGap = 12, actions = 0, textMinimum = 87)
+    private fun directory(row: Int, actions: Int = 0) = Widths(row = row, fixed = 36, icon = 56, iconlessGap = 12, actions = actions, textMinimum = 87)
 
     @Test
     fun `wide rows keep every part`() {
@@ -71,24 +73,24 @@ class ExplorerRowCompactionTest {
     @Test
     fun `directory rows hide the icon, then the date`() {
         // The card leaves about 9dp of a column for its margins and shadow.
-        assertEquals(Layout(false, false, 123), ExplorerRowCompaction.resolve(directory(231)))
-        assertEquals(Layout(false, false, 92), ExplorerRowCompaction.resolve(directory(200)))
-        assertEquals(Layout(actionsCollapsed = false, iconHidden = true, textWidth = 107), ExplorerRowCompaction.resolve(directory(171)))
-        assertEquals(Layout(false, true, 66), ExplorerRowCompaction.resolve(directory(130)))
-        assertEquals(Layout(false, true, 31), ExplorerRowCompaction.resolve(directory(95)))
-        assertEquals(true, ExplorerRowCompaction.dateShown(107, 87))
+        assertEquals(Layout(false, false, 139), ExplorerRowCompaction.resolve(directory(231)))
+        assertEquals(Layout(false, false, 108), ExplorerRowCompaction.resolve(directory(200)))
+        assertEquals(Layout(actionsCollapsed = false, iconHidden = true, textWidth = 123), ExplorerRowCompaction.resolve(directory(171)))
+        assertEquals(Layout(false, true, 82), ExplorerRowCompaction.resolve(directory(130)))
+        // Four columns on XQ-AT72 in portrait: the more button has the width of the file rows from the start.
+        assertEquals(Layout(false, true, 47), ExplorerRowCompaction.resolve(directory(95)))
+        assertEquals(true, ExplorerRowCompaction.dateShown(123, 87))
         assertEquals(true, ExplorerRowCompaction.dateShown(87, 87))
-        assertEquals(false, ExplorerRowCompaction.dateShown(66, 87))
+        assertEquals(false, ExplorerRowCompaction.dateShown(82, 87))
     }
 
     @Test
-    fun `a directory row without its icon narrows the more button to the file rows' width`() {
-        // Appendix B Q18 (b): four columns on XQ-AT72 in portrait, the more button 52dp -> 36dp, the name 31dp -> 47dp.
-        val narrow = ExplorerRowCompaction.resolve(directory(95))
-        assertEquals(Layout(false, true, 47), ExplorerRowCompaction.narrowMore(narrow, regular = 52, compact = 36))
-        // With its icon the row keeps the wide button.
-        val wide = ExplorerRowCompaction.resolve(directory(231))
-        assertEquals(wide, ExplorerRowCompaction.narrowMore(wide, regular = 52, compact = 36))
+    fun `a project folder collapses its run and edit buttons before its icon hides`() {
+        assertEquals(Layout(false, false, 136), ExplorerRowCompaction.resolve(directory(300, actions = 72)))
+        assertEquals(Layout(actionsCollapsed = true, iconHidden = false, textWidth = 158), ExplorerRowCompaction.resolve(directory(250, actions = 72)))
+        assertEquals(Layout(true, true, 123), ExplorerRowCompaction.resolve(directory(171, actions = 72)))
+        // A Python project runs only: one button.
+        assertEquals(Layout(false, false, 92), ExplorerRowCompaction.resolve(directory(220, actions = 36)))
     }
 
     @Test

@@ -448,6 +448,9 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         override val isProjectRecognitionEnabled: Boolean
             get() = this@ExplorerView.isProjectRecognitionEnabled
 
+        override val isProjectEditable: Boolean
+            get() = !mProjectRunnableOnly
+
         override val pluginActionProvider: ExplorerPluginActionProvider?
             get() = mPluginActions.provider
 
@@ -1162,7 +1165,12 @@ open class ExplorerView : ThemeColorSwipeRefreshLayout,
         clearSelection()
     }
 
+    // Run only, also on the project folder rows (the explorer of the floating circular menu).
+    // zh-CN: 仅运行, 项目文件夹行同样如此 (悬浮圆形菜单中的文件管理器).
+    private var mProjectRunnableOnly = false
+
     fun setProjectToolbarRunnableOnly(b: Boolean) {
+        mProjectRunnableOnly = b
         mProjectToolbar.setRunnableOnly(b)
     }
 

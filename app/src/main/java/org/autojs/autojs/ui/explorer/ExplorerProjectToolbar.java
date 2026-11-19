@@ -1,7 +1,6 @@
 package org.autojs.autojs.ui.explorer;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
@@ -12,27 +11,20 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.cardview.widget.CardView;
 import androidx.core.widget.ImageViewCompat;
-import org.autojs.autojs.AutoJs;
 import org.autojs.autojs.core.plugin.terminal.TerminalLauncher;
 import org.autojs.autojs.model.explorer.ExplorerChangeEvent;
 import org.autojs.autojs.model.explorer.ExplorerItem;
 import org.autojs.autojs.model.explorer.Explorers;
 import org.autojs.autojs.pio.PFile;
 import org.autojs.autojs.project.ProjectConfig;
-import org.autojs.autojs.project.ProjectLauncher;
 import org.autojs.autojs.script.PythonProjectLaunchPolicy;
 import org.autojs.autojs.ui.project.BuildActivity;
-import org.autojs.autojs.ui.project.ProjectConfigActivity;
-import org.autojs.autojs.ui.python.PythonRuntimePluginUi;
-import org.autojs.autojs.util.IntentUtils;
 import org.autojs.autojs6.R;
 import org.autojs.autojs6.databinding.ExplorerProjectToolbarBinding;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.io.File;
 import java.util.List;
-
-import static org.autojs.autojs.util.ViewUtils.showToast;
 
 /**
  * Modified by SuperMonster003 as of May 26, 2022.
@@ -154,16 +146,7 @@ public class ExplorerProjectToolbar extends CardView {
             return;
         }
         notifyOperated();
-        if (mPythonProject && !PythonRuntimePluginUi.ensureAvailableForInteractiveLaunch(getContext())) {
-            return;
-        }
-        try {
-            new ProjectLauncher(directory.getPath())
-                    .launchInteractive(AutoJs.getInstance().getScriptEngineService(), getContext());
-        } catch (Exception e) {
-            e.printStackTrace();
-            showToast(getContext(), e.getMessage(), true);
-        }
+        ExplorerProjectActions.run(getContext(), directory.getPath(), mPythonProject);
     }
 
     private void notifyOperated() {
@@ -228,9 +211,7 @@ public class ExplorerProjectToolbar extends CardView {
         if (mPythonProject) {
             return;
         }
-        Intent intent = new Intent(getContext(), ProjectConfigActivity.class)
-                .putExtra(ProjectConfigActivity.EXTRA_DIRECTORY, directory.getPath());
-        IntentUtils.startSafely(intent, getContext());
+        ExplorerProjectActions.edit(getContext(), directory.getPath());
     }
 
     public void setRunnableOnly(boolean b) {
