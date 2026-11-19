@@ -11,6 +11,7 @@ import org.autojs.autojs.ui.explorer.ExplorerMenuLayout.Submenu
 import org.autojs.plugin.explorer.api.ExplorerActionHostEngineIds
 import org.autojs.plugin.explorer.api.ExplorerActionProtocol
 import org.autojs.plugin.explorer.api.ExplorerActionValues
+import org.autojs.plugin.pdf.api.PdfIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -21,10 +22,13 @@ import org.junit.Test
 /**
  * docs/explorer/ROADMAP.md P8.2 (appendix B Q52 (b), protocol v28): the host engine presentation, through which AutoJs4
  * Runtime 1.1.0 declares "Run with AutoJs4" and "Run with AutoJs4 and compare" in its catalog, and the AutoJs4 entries of
- * the file and directory menus with the plugin absent, at 1.0.1 (the host's shim) and at 1.1.0 (the catalog).
+ * the file and directory menus with the plugin absent, at 1.0.1 (the host's shim) and at 1.1.0 (the catalog); and the
+ * command "Make searchable PDF" of 3-Paper PDF 1.1.0 (3-Paper PDF roadmap D67, P6.11), which only the official PDF
+ * package may declare and which leaves the AutoJs4 commands as they were.
  *
  * zh-CN: ROADMAP P8.2 (附录 B Q52 (b), 协议 v28): 宿主引擎呈现方式 (AutoJs4 Runtime 1.1.0 借此在 catalog 中声明 "使用 AutoJs4 运行" 与
- * "使用 AutoJs4 运行并对照"), 以及未安装插件, 1.0.1 (宿主 shim) 与 1.1.0 (catalog) 三种状态下文件菜单与目录菜单中的 AutoJs4 项.
+ * "使用 AutoJs4 运行并对照"), 以及未安装插件, 1.0.1 (宿主 shim) 与 1.1.0 (catalog) 三种状态下文件菜单与目录菜单中的 AutoJs4 项; 以及 3-Paper PDF 1.1.0
+ * 的命令 "生成可搜索 PDF" (3-Paper PDF 路线图 D67, P6.11): 只有官方 PDF 包可以声明, 且不影响 AutoJs4 的两个命令.
  */
 class ExplorerHostEngineActionPolicyTest {
 
@@ -32,6 +36,7 @@ class ExplorerHostEngineActionPolicyTest {
 
     private fun descriptor(
         id: String = ExplorerActionHostEngineIds.AUTOJS4_RUN,
+        packageName: String = autoJs4,
         protocolVersion: Int = 28,
         presentation: Int? = ExplorerActionValues.PRESENTATION_HOST_ENGINE,
         targetKind: Int = ExplorerActionValues.TARGET_MIXED,
@@ -42,7 +47,7 @@ class ExplorerHostEngineActionPolicyTest {
         outputMode: Int? = null,
     ) = ExplorerActionCatalogPolicy.normalizeDescriptor(
         protocolVersion = protocolVersion,
-        packageName = autoJs4,
+        packageName = packageName,
         id = id,
         labelResourceName = "explorer_action_run_with_autojs4",
         labelFallback = "Run with AutoJs4",
@@ -54,7 +59,11 @@ class ExplorerHostEngineActionPolicyTest {
         placement = placement,
         presentation = presentation,
         mimeTypes = emptyList(),
-        extensions = if (targetKind == ExplorerActionValues.TARGET_DIRECTORY) emptyList() else listOf("js", "auto"),
+        extensions = when {
+            targetKind == ExplorerActionValues.TARGET_DIRECTORY -> emptyList()
+            packageName == PdfIds.OFFICIAL_PACKAGE -> listOf("pdf")
+            else -> listOf("js", "auto")
+        },
         outputMode = outputMode,
         outputMimeTypes = if (outputMode == ExplorerActionValues.OUTPUT_CREATE_SIBLING) listOf("text/plain") else null,
         outputNameSuffix = if (outputMode == ExplorerActionValues.OUTPUT_CREATE_SIBLING) ".txt" else null,
@@ -65,7 +74,9 @@ class ExplorerHostEngineActionPolicyTest {
         assertEquals(28, ExplorerActionProtocol.VERSION)
         assertEquals(ExplorerActionProtocol.VERSION, ExplorerHostEngineActionPolicy.PROTOCOL_VERSION)
         assertEquals(3, ExplorerActionValues.PRESENTATION_HOST_ENGINE)
-        assertEquals(setOf("autojs4-run", "autojs4-compare"), ExplorerHostEngineActionPolicy.COMMANDS)
+        assertEquals(listOf("autojs4-run", "autojs4-compare", "pdf-make-searchable"), ExplorerHostEngineActionPolicy.COMMANDS.toList())
+        assertEquals(setOf("autojs4-run", "autojs4-compare"), ExplorerHostEngineActionPolicy.AUTOJS4_COMMANDS)
+        assertEquals(setOf("pdf-make-searchable"), ExplorerHostEngineActionPolicy.PDF_COMMANDS)
     }
 
     @Test
@@ -109,9 +120,94 @@ class ExplorerHostEngineActionPolicyTest {
 
     @Test
     fun onlyThePackageOfTheEngineMayDeclareTheCommands() {
-        assertTrue(ExplorerHostEngineActionPolicy.acceptsPackage(autoJs4, autoJs4))
-        assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage("org.example.other", autoJs4))
-        assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(autoJs4, null))
+        ExplorerHostEngineActionPolicy.AUTOJS4_COMMANDS.forEach { id ->
+            assertTrue(ExplorerHostEngineActionPolicy.acceptsPackage(id, autoJs4, autoJs4))
+            assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(id, "org.example.other", autoJs4))
+            assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(id, autoJs4, null))
+            // The official PDF package may not declare the AutoJs4 commands. zh-CN: 官方 PDF 包不能声明 AutoJs4 命令.
+            assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(id, PdfIds.OFFICIAL_PACKAGE, autoJs4))
+        }
+        assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage("autojs4-debug", autoJs4, autoJs4))
+    }
+
+    @Test
+    fun onlyTheOfficialPdfPackageMayDeclareMakeSearchable() {
+        val id = ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE
+        assertEquals("pdf-make-searchable", id)
+        // With or without AutoJs4 Runtime installed. zh-CN: 无论是否安装 AutoJs4 Runtime.
+        assertTrue(ExplorerHostEngineActionPolicy.acceptsPackage(id, PdfIds.OFFICIAL_PACKAGE, null))
+        assertTrue(ExplorerHostEngineActionPolicy.acceptsPackage(id, PdfIds.OFFICIAL_PACKAGE, autoJs4))
+        // Another package, AutoJs4 Runtime included, or a look-alike package name. zh-CN: 其他包, 包括 AutoJs4 Runtime 与相似的包名.
+        assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(id, autoJs4, autoJs4))
+        assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(id, "org.example.pdf", null))
+        assertFalse(ExplorerHostEngineActionPolicy.acceptsPackage(id, PdfIds.OFFICIAL_PACKAGE + ".fork", null))
+    }
+
+    @Test
+    fun makeSearchableIsASingleReadOnlyOverflowActionOnFiles() {
+        fun pdf(targetKind: Int = ExplorerActionValues.TARGET_FILE, protocolVersion: Int = 28) = descriptor(
+            id = ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE,
+            packageName = PdfIds.OFFICIAL_PACKAGE,
+            targetKind = targetKind,
+            protocolVersion = protocolVersion,
+        )
+        val action = pdf()!!
+        assertTrue(ExplorerHostEngineActionPolicy.isHostEngine(action))
+        assertFalse(ExplorerHostEngineActionPolicy.isAutoJs4Command(action))
+        assertEquals("", action.activityClassName)
+        fun file(name: String) = ExplorerActionTarget(mimeType = "*/*", extension = name.substringAfterLast('.'), fileName = name)
+        assertTrue(ExplorerActionCatalogPolicy.matches(action, file("scan.pdf")))
+        assertFalse(ExplorerActionCatalogPolicy.matches(action, file("main.js")))
+        assertTrue(ExplorerHostEngineActionPolicy.appliesTo(action, directory = false, autoJs4File = false, project = false))
+        // Not on directories, not before v28, and the other shapes are refused as for AutoJs4.
+        // zh-CN: 不作用于目录, 不早于 v28, 其他形式与 AutoJs4 一样被拒绝.
+        assertNull(pdf(targetKind = ExplorerActionValues.TARGET_DIRECTORY))
+        assertNull(pdf(targetKind = ExplorerActionValues.TARGET_MIXED))
+        assertNull(pdf(protocolVersion = 27))
+        fun allows(cardinality: Int, accessMode: Int, placement: Int) = ExplorerHostEngineActionPolicy.allows(
+            28, ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE, ExplorerActionValues.TARGET_FILE, cardinality, accessMode, placement, ExplorerActionValues.OUTPUT_NONE,
+        )
+        val single = ExplorerActionValues.CARDINALITY_SINGLE
+        val readOnly = ExplorerActionValues.ACCESS_READ_ONLY
+        val overflow = ExplorerActionValues.PLACEMENT_OVERFLOW
+        assertTrue(allows(single, readOnly, overflow))
+        assertFalse(allows(ExplorerActionValues.CARDINALITY_MULTIPLE, readOnly, overflow))
+        assertFalse(allows(single, ExplorerActionValues.ACCESS_CREATE_IN_PARENT, overflow))
+        assertFalse(allows(single, readOnly, ExplorerActionValues.PLACEMENT_PRIMARY))
+        // The AutoJs4 commands keep files, directories and both. zh-CN: AutoJs4 命令仍可作用于文件, 目录或两者.
+        listOf(ExplorerActionValues.TARGET_FILE, ExplorerActionValues.TARGET_DIRECTORY, ExplorerActionValues.TARGET_MIXED).forEach { kind ->
+            assertNotNull(descriptor(targetKind = kind))
+        }
+    }
+
+    @Test
+    fun makeSearchableLeavesTheAutoJs4ItemsAndOrderAlone() {
+        val pdf = descriptor(id = ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE, packageName = PdfIds.OFFICIAL_PACKAGE, targetKind = ExplorerActionValues.TARGET_FILE)!!
+        // A PDF host action alone does not replace the AutoJs4 shim (AutoJs4 Runtime 1.0.1 installed).
+        // zh-CN: 只有 PDF 宿主动作时不替换 AutoJs4 shim (已安装 AutoJs4 Runtime 1.0.1).
+        assertFalse(ExplorerHostEngineActionPolicy.supersedesShim(listOf(pdf)))
+        assertEquals(AutoJs4Source.SHIM, ExplorerHostEngineActionPolicy.autoJs4Source(true, listOf(pdf)))
+        assertEquals(AutoJs4Source.NONE, ExplorerHostEngineActionPolicy.autoJs4Source(false, listOf(pdf)))
+        assertEquals(AutoJs4Source.CATALOG, ExplorerHostEngineActionPolicy.autoJs4Source(true, catalog + pdf))
+        // The AutoJs4 commands keep their order; the PDF command sorts first among its own package's actions.
+        // zh-CN: AutoJs4 命令保持顺序; PDF 命令在其所属包的动作中排在最前.
+        assertEquals(listOf(0, 1, 2), (catalog + pdf).map(ExplorerHostEngineActionPolicy::commandOrder))
+        val other = descriptor(
+            id = "a-open",
+            packageName = PdfIds.OFFICIAL_PACKAGE,
+            presentation = null,
+            activityClassName = ".OpenActivity",
+            targetKind = ExplorerActionValues.TARGET_FILE,
+        )!!
+        assertEquals(
+            listOf(ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE, "a-open"),
+            listOf(other, pdf).sortedWith(compareBy(ExplorerHostEngineActionPolicy::commandOrder).thenBy { it.id }).map { it.id },
+        )
+        // The AutoJs4 rule for rows (scripts, project directories) still holds. zh-CN: AutoJs4 的行规则 (脚本, 项目目录) 不变.
+        val run = descriptor()!!
+        assertTrue(ExplorerHostEngineActionPolicy.isAutoJs4Command(run))
+        assertFalse(ExplorerHostEngineActionPolicy.appliesTo(run, directory = false, autoJs4File = false, project = false))
+        assertTrue(ExplorerHostEngineActionPolicy.appliesTo(run, directory = true, autoJs4File = false, project = true))
     }
 
     @Test

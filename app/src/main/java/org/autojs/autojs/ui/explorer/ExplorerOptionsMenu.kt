@@ -98,14 +98,15 @@ internal object ExplorerOptionsMenu {
 
     /**
      * The plugin groups of the default template from [actions] (in their order: by priority, then package and id),
-     * one per package in the order of its first action; a package with host engine actions (AutoJs4 Runtime 1.1.0 and
-     * later, P8.2) comes first, where the host put its own AutoJs4 group before.
-     * zh-CN: 由 [actions] (其顺序: 按优先级, 再按包名与 id) 得到默认模板的插件分组, 每个包一个, 按其第一个动作的顺序; 含宿主引擎动作的包
-     * (AutoJs4 Runtime 1.1.0 及以后, P8.2) 排在最前, 即宿主自己的 AutoJs4 分组原来的位置.
+     * one per package in the order of its first action; a package with the AutoJs4 commands (AutoJs4 Runtime 1.1.0 and
+     * later, P8.2) comes first, where the host put its own AutoJs4 group before (other host engine actions, such as
+     * 3-Paper PDF's, leave their package where it is).
+     * zh-CN: 由 [actions] (其顺序: 按优先级, 再按包名与 id) 得到默认模板的插件分组, 每个包一个, 按其第一个动作的顺序; 含 AutoJs4 命令的包
+     * (AutoJs4 Runtime 1.1.0 及以后, P8.2) 排在最前, 即宿主自己的 AutoJs4 分组原来的位置 (其他宿主引擎动作, 例如 3-Paper PDF 的, 不改变其包的位置).
      */
     fun pluginGroups(actions: List<ResolvedExplorerAction>): List<ExplorerMenuLayout.PluginGroup> =
         actions.groupBy { it.packageName }.entries
-            .sortedByDescending { (_, list) -> list.any { ExplorerHostEngineActionPolicy.isHostEngine(it.descriptor) } }
+            .sortedByDescending { (_, list) -> list.any { ExplorerHostEngineActionPolicy.isAutoJs4Command(it.descriptor) } }
             .map { (packageName, list) -> ExplorerMenuLayout.PluginGroup(packageName, list.map(::idOf).distinct()) }
 
     /** The stable id of [action] (D20). zh-CN: [action] 的稳定 id (D20). */

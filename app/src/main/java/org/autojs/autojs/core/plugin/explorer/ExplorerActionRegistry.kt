@@ -28,6 +28,7 @@ import org.autojs.autojs.core.plugin.autojs4.AutoJs4Comparison
 import org.autojs.autojs.model.script.Scripts
 import org.autojs.autojs.runtime.api.Mime
 import org.autojs.autojs.ui.autojs4.AutoJs4RuntimePluginUi
+import org.autojs.autojs.ui.explorer.ExplorerPdfSearchableUi
 import org.autojs.autojs.ui.explorer.ExplorerPluginActionProvider
 import org.autojs.plugin.common.api.PluginInfo
 import org.autojs.plugin.explorer.api.ExplorerActionCapabilityKeys
@@ -124,9 +125,10 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                     )
                     descriptors.forEach actionLoop@{ descriptor ->
                         val component = if (ExplorerHostEngineActionPolicy.isHostEngine(descriptor)) {
-                            // A host engine action has no Activity; it is accepted only from the engine's package.
-                            // zh-CN: 宿主引擎动作没有 Activity; 只接受引擎所在包的声明.
-                            if (!ExplorerHostEngineActionPolicy.acceptsPackage(packageName, engineProviderPackage)) {
+                            // A host engine action has no Activity; each command is accepted only from its own package
+                            // (AutoJs4: the engine's package; 3-Paper PDF D67: the official PDF package).
+                            // zh-CN: 宿主引擎动作没有 Activity; 每个命令只接受其所属包的声明 (AutoJs4: 引擎所在包; 3-Paper PDF D67: 官方 PDF 包).
+                            if (!ExplorerHostEngineActionPolicy.acceptsPackage(descriptor.id, packageName, engineProviderPackage)) {
                                 Log.w(TAG, "Explorer Action ${descriptor.id} of $packageName: host engine actions are not accepted from this package")
                                 return@actionLoop
                             }
@@ -342,8 +344,9 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
 
     /**
      * Runs a host engine action (P8.2, Q52 (b)): the action id names the host command, the same code the host's own
-     * AutoJs4 items run; no plugin Activity starts.
-     * zh-CN: 运行宿主引擎动作 (P8.2, Q52 (b)): 动作 id 即宿主命令, 与宿主自己的 AutoJs4 项运行同一段代码; 不启动插件 Activity.
+     * AutoJs4 items run, or the dialog of "Make searchable PDF" (3-Paper PDF D67); no plugin Activity starts.
+     * zh-CN: 运行宿主引擎动作 (P8.2, Q52 (b)): 动作 id 即宿主命令, 与宿主自己的 AutoJs4 项运行同一段代码, 或 "生成可搜索 PDF" 的对话框 (3-Paper PDF D67);
+     * 不启动插件 Activity.
      */
     private fun runHostEngineAction(context: Context, items: List<ExplorerItem>, action: ResolvedExplorerAction): Result<Unit> = runCatching {
         val file = File(items.single().path)
@@ -352,6 +355,7 @@ internal object ExplorerActionRegistry : ExplorerPluginActionProvider {
                 Scripts.runWithAutoJs4(context, file)
             }
             ExplorerActionHostEngineIds.AUTOJS4_COMPARE -> AutoJs4Comparison.start(context, file)
+            ExplorerActionHostEngineIds.PDF_MAKE_SEARCHABLE -> ExplorerPdfSearchableUi.show(context, file)
             else -> throw IllegalArgumentException("Unknown host engine action: ${action.descriptor.id}")
         }
         Unit

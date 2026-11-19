@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The form of the file manager command "Make searchable PDF" (3-Paper PDF roadmap D67, P6.11): what it does, the source and the folder as a key-value block, the output name, and the rarely changed options folded under "Advanced". -->
+<!-- zh-CN: 文件管理器命令 "生成可搜索 PDF" 的表单 (3-Paper PDF 路线图 D67, P6.11): 用途说明, 源文件与保存位置 (键值信息块), 输出文件名, 不常改的选项折叠在 "高级" 中. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/pdf_searchable_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="2dp"
+        android:text="@string/text_explorer_pdf_searchable_summary"
+        android:textColor="@color/text_color_secondary"
+        android:textSize="14sp" />
+
+    <TableLayout
+        android:id="@+id/pdf_searchable_facts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="12dp"
+        android:shrinkColumns="1"
+        android:stretchColumns="1" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/pdf_searchable_name_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/pdf_searchable_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/text_explorer_pdf_searchable_output_name"
+            android:inputType="text"
+            android:singleLine="true" />
+
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout
+        android:id="@+id/pdf_searchable_advanced_toggle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="?selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/text_explorer_pdf_searchable_advanced"
+            android:textColor="@color/text_color_primary"
+            android:textSize="15sp" />
+
+        <ImageView
+            android:id="@+id/pdf_searchable_advanced_arrow"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:rotation="90"
+            android:src="@drawable/ic_explorer_chevron"
+            app:tint="@color/text_color_secondary" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/pdf_searchable_advanced"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/pdf_searchable_pages_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            app:helperText="@string/text_explorer_pdf_searchable_pages_helper"
+            app:helperTextEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/pdf_searchable_pages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/text_explorer_pdf_searchable_pages"
+                android:inputType="text"
+                android:singleLine="true" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/pdf_searchable_dpi_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:helperText="@string/text_explorer_pdf_searchable_dpi_helper"
+            app:helperTextEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/pdf_searchable_dpi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/text_explorer_pdf_searchable_dpi"
+                android:inputType="number"
+                android:maxLength="4"
+                android:singleLine="true" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:id="@+id/pdf_searchable_engine_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="?selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="56dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/text_explorer_pdf_searchable_engine"
+                android:textColor="@color/text_color_primary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/pdf_searchable_engine"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:textColor="@color/text_color_secondary"
+                android:textSize="14sp"
+                tools:text="Automatic (ML Kit OCR)" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/pdf_searchable_force_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="56dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/text_explorer_pdf_searchable_force"
+                android:textColor="@color/text_color_primary"
+                android:textSize="15sp" />
+
+            <org.autojs.autojs.theme.widget.ThemeColorCheckBox
+                android:id="@+id/pdf_searchable_force"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>
