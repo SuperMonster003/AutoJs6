@@ -25,7 +25,24 @@ public-api.txt
 assets-manifest.json
 native-libs.json
 provenance.json
+addons/dex-compiler/          (AutoJs6 6.8.1+)
 ```
+
+### Add-ons
+
+Since 6.8.1 the inrt template leaves out R8 (D8), which a packaged app only needs to turn class jars that appear at run
+time into dex (`runtime.loadJar` and alike). The kit carries it as the add-on `addons/dex-compiler/`, described by the
+`addons` array of `runtime-kit.json` (`id`, `directory`, the `library` / `desugaredLibrary` coordinates, `minSdk`,
+`classCount`, and `dexFiles` / `resources` entries with `path`, `sizeBytes` and `sha256`). The template plugin appends
+its dex files after the template's (contiguous `classesN.dex` numbering) and puts its Java resources
+(`resources/new_api_database.ser` among them) into the APK when the project's `libs` select `Runtime DEX Compilation`.
+
+`:app:generateRuntimeKit` builds the add-on with `:app:buildRuntimeKitDexCompilerAddon`: D8 runs on the `libs.r8` jar
+alone (`--release --min-api <minSdk>`, the app's core library desugaring configuration), and the keep rules D8 writes
+for the desugared library are also given to the inrt release L8 task, so that the template's `j$` classes contain the
+members the add-on calls. For every template the task then checks that the template defines none of the add-on's
+classes and resources and contains every desugared library class and member of those keep rules. Kits without `addons`
+(6.8.0 and earlier, whose templates contain R8) stay valid.
 
 ## Main Repository Tasks
 
@@ -99,6 +116,7 @@ runtime-kit.json
 template.apk SHA-256
 default_key_store.bks SHA-256
 required APK entries
+size and SHA-256 of every add-on file declared in runtime-kit.json#addons
 ```
 
 At runtime the plugin reads:
@@ -107,6 +125,7 @@ At runtime the plugin reads:
 assets/runtime-kit/runtime-kit.json
 assets/runtime-kit/template.apk
 assets/runtime-kit/default_key_store.bks
+assets/runtime-kit/addons/dex-compiler/...   (only when the project's libs select Runtime DEX Compilation)
 ```
 
 ## Plugin Repository Workflow Skeleton

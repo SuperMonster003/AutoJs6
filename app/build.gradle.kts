@@ -5,6 +5,8 @@ import com.android.build.api.variant.FilterConfiguration
 import org.autojs.build.alignment.ElfLoadAlignment
 import org.autojs.build.alignment.VerifyNativePageAlignment
 import org.gradle.kotlin.dsl.support.uppercaseFirstChar
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -462,6 +464,77 @@ private fun writePublicApiText(output: File, entries: List<RuntimeKitDigestEntry
         },
         Charsets.UTF_8,
     )
+}
+
+/**
+ * Class and member names of a DEX file, read from its header tables: the defined classes (type descriptors), and the
+ * names of the methods and fields it defines or references, keyed by the type descriptor of their class.
+ * zh-CN: 从 DEX 头部各表读出的类与成员名: 定义的类 (类型描述符), 以及定义或引用的方法与字段名 (按所属类的描述符分组).
+ */
+private class DexNames(val classes: Set<String>, val members: Map<String, Set<String>>, val superclasses: Map<String, String>)
+
+private fun readDexNames(dex: ByteArray): DexNames {
+    val buffer = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN)
+    require(dex.size > 0x70 && String(dex, 0, 4, Charsets.US_ASCII) == "dex\n") { "Not a DEX file" }
+    fun stringAt(index: Int): String {
+        var offset = buffer.getInt(buffer.getInt(0x3C) + index * 4)
+        while (dex[offset].toInt() and 0x80 != 0) offset++ // uleb128 utf16 size
+        offset++
+        var end = offset
+        while (dex[end].toInt() != 0) end++
+        return String(dex, offset, end - offset, Charsets.UTF_8)
+    }
+    val typeIdsOffset = buffer.getInt(0x44)
+    fun typeAt(index: Int) = stringAt(buffer.getInt(typeIdsOffset + index * 4))
+    // class_def_item: class_idx (u4), access_flags (u4), superclass_idx (u4, NO_INDEX = -1), ...
+    val superclasses = LinkedHashMap<String, String>()
+    val classes = (0 until buffer.getInt(0x60)).mapTo(LinkedHashSet()) { index ->
+        val item = buffer.getInt(0x64) + index * 32
+        typeAt(buffer.getInt(item)).also { name ->
+            buffer.getInt(item + 8).takeIf { it != -1 }?.let { superclasses[name] = typeAt(it) }
+        }
+    }
+    val members = HashMap<String, MutableSet<String>>()
+    // field_id_item and method_id_item: class_idx (u2), type_idx / proto_idx (u2), name_idx (u4).
+    listOf(0x50 to 0x54, 0x58 to 0x5C).forEach { (sizeAt, offsetAt) ->
+        val tableOffset = buffer.getInt(offsetAt)
+        repeat(buffer.getInt(sizeAt)) { index ->
+            val item = tableOffset + index * 8
+            val owner = typeAt(buffer.getShort(item).toInt() and 0xFFFF)
+            members.getOrPut(owner, ::HashSet) += stringAt(buffer.getInt(item + 4))
+        }
+    }
+    return DexNames(classes, members, superclasses)
+}
+
+private fun readApkDexNames(apk: File): List<DexNames> = ZipFile(apk).use { zip ->
+    zip.entries().asSequence()
+        .filter { !it.isDirectory && it.name.matches(Regex("classes\\d*\\.dex")) }
+        .map { entry -> zip.getInputStream(entry).use { readDexNames(it.readBytes()) } }
+        .toList()
+}
+
+/**
+ * The classes and member names a desugared library keep rule file (D8 `--desugared-lib-pg-conf-output`) asks for:
+ * `-keep class a.B { members }`, with `{ *; }` and a missing body meaning "the class only".
+ * zh-CN: 脱糖库 keep 规则 (D8 `--desugared-lib-pg-conf-output`) 要求的类与成员名; `{ *; }` 与没有成员体只要求类.
+ */
+private fun readDesugaredLibraryKeepRules(rules: String): Map<String, Set<String>> {
+    val result = LinkedHashMap<String, MutableSet<String>>()
+    var current: MutableSet<String>? = null
+    rules.lineSequence().map(String::trim).filter(String::isNotEmpty).forEach { line ->
+        val header = Regex("^-keep(?:,\\S+)? class (\\S+)(.*)$").find(line)
+        when {
+            header != null -> {
+                val descriptor = "L" + header.groupValues[1].replace('.', '/') + ";"
+                val members = result.getOrPut(descriptor, ::LinkedHashSet)
+                current = if (header.groupValues[2].trim() == "{") members else null
+            }
+            line == "}" -> current = null
+            current != null -> Regex("([\\w$<>-]+)\\s*(?:\\(|;)").find(line)?.let { current!! += it.groupValues[1] }
+        }
+    }
+    return result
 }
 
 idea {
@@ -1448,10 +1521,123 @@ androidComponents {
     }
 }
 
+// Runtime Kit add-on "dex-compiler": R8 (D8) for packaged apps that select "Runtime DEX Compilation" (docs/inrt-slim/ROADMAP.md
+// D3, S3, P2.4). The inrt template leaves R8 out (P2.3); this compiles the same libs.r8 jar on its own with D8 for the
+// minSdk and the core library desugaring configuration of the app, and the template plugin appends the dex files after
+// those of the template. The desugared code calls j$ classes (java.nio.file and others on API 24 / 25) that L8 would
+// otherwise shrink away from the inrt release, so the keep rules D8 writes for them go into l8DexDesugarLibInrtRelease.
+// Java resources follow the host packaging rules (com/** and LICENSE are excluded there): the API database
+// resources/new_api_database.ser, META-INF/services and r8-version.properties.
+// zh-CN: Runtime Kit 附加件 "dex-compiler": 供勾选 "运行时 DEX 编译" 的打包应用使用的 R8 (D8) (docs/inrt-slim/ROADMAP.md D3, S3, P2.4).
+// inrt 模板不带 R8 (P2.3); 这里按应用的 minSdk 与核心库脱糖配置单独用 D8 编译同一个 libs.r8 jar, 由模板插件把 dex 接在模板的 dex 之后.
+// 脱糖后的代码调用 j$ 类 (API 24 / 25 上的 java.nio.file 等), L8 会把 inrt release 用不到的部分收缩掉, 所以 D8 为它们写出的 keep 规则
+// 加进 l8DexDesugarLibInrtRelease. Java 资源按宿主的打包规则取 (那里排除了 com/** 与 LICENSE): API 数据库
+// resources/new_api_database.ser, META-INF/services 与 r8-version.properties.
+val runtimeKitDexCompilerAddonId = "dex-compiler"
+val runtimeKitDexCompilerAddonDir = layout.buildDirectory.dir("runtime-kit-addons/$runtimeKitDexCompilerAddonId")
+val runtimeKitDexCompilerAddonLibrary: FileCollection = configurations
+    .detachedConfiguration(dependencies.create(libs.r8.get()))
+    .apply { isTransitive = false }
+val runtimeKitDexCompilerAddonDesugarLibrary: FileCollection = configurations
+    .detachedConfiguration(dependencies.create(libs.desugar.get()))
+val runtimeKitDexCompilerAddonResource = Regex("resources/.+|META-INF/services/.+|[^/]+\\.properties")
+
+val buildRuntimeKitDexCompilerAddon = tasks.register<JavaExec>("buildRuntimeKitDexCompilerAddon") {
+    group = "build"
+    description = "Compiles the R8 (D8) add-on of the Runtime Kit for packaged apps with runtime DEX compilation."
+
+    val outputRoot = runtimeKitDexCompilerAddonDir
+    val r8Jars = runtimeKitDexCompilerAddonLibrary
+    val desugarJars = runtimeKitDexCompilerAddonDesugarLibrary
+    val bootClasspath = androidComponents.sdkComponents.bootClasspath
+    val minApi = versions.sdkVersionMin
+    inputs.files(r8Jars).withPropertyName("r8").withNormalizer(ClasspathNormalizer::class.java)
+    inputs.files(desugarJars).withPropertyName("desugarLibrary").withNormalizer(ClasspathNormalizer::class.java)
+    inputs.files(bootClasspath).withPropertyName("bootClasspath").withNormalizer(ClasspathNormalizer::class.java)
+    inputs.property("minApi", minApi)
+    inputs.property("resourcePattern", runtimeKitDexCompilerAddonResource.pattern)
+    outputs.dir(outputRoot)
+
+    classpath = r8Jars
+    mainClass.set("com.android.tools.r8.D8")
+    maxHeapSize = "3g"
+    argumentProviders.add(CommandLineArgumentProvider {
+        val root = outputRoot.get().asFile
+        buildList {
+            add("--release")
+            add("--min-api"); add(minApi.toString())
+            bootClasspath.get().forEach { add("--lib"); add(it.asFile.path) }
+            add("--desugared-lib"); add(root.resolve("work/desugar.json").path)
+            add("--desugared-lib-pg-conf-output"); add(root.resolve("desugared-library-keep-rules.pro").path)
+            add("--output"); add(root.resolve("work/d8-output.zip").path)
+            add(r8Jars.singleFile.path)
+        }
+    })
+
+    doFirst {
+        val root = outputRoot.get().asFile
+        root.deleteRecursively()
+        root.resolve("work").mkdirs()
+        val configEntry = "META-INF/desugar/d8/desugar.json"
+        val config = desugarJars.files.firstNotNullOfOrNull { jar ->
+            ZipFile(jar).use { zip -> zip.getEntry(configEntry)?.let { zip.getInputStream(it).readBytes() } }
+        } ?: throw GradleException("No $configEntry in the core library desugaring artifacts: ${desugarJars.files}")
+        root.resolve("work/desugar.json").writeBytes(config)
+    }
+
+    doLast {
+        val root = outputRoot.get().asFile
+        val addon = root.resolve("addon").apply { mkdirs() }
+        val dexFiles = ZipFile(root.resolve("work/d8-output.zip")).use { zip ->
+            zip.entries().asSequence()
+                .filter { !it.isDirectory && it.name.matches(Regex("classes\\d*\\.dex")) }
+                .sortedBy { it.name.removePrefix("classes").removeSuffix(".dex").ifEmpty { "1" }.toInt() }
+                .map { entry ->
+                    addon.resolve(entry.name).also { out -> zip.getInputStream(entry).use { out.writeBytes(it.readBytes()) } }
+                }
+                .toList()
+        }
+        require(dexFiles.isNotEmpty() && dexFiles.first().name == "classes.dex") {
+            "D8 produced no classes.dex for the dex-compiler add-on"
+        }
+        val resources = ZipFile(r8Jars.singleFile).use { zip ->
+            zip.entries().asSequence()
+                .filter { !it.isDirectory && runtimeKitDexCompilerAddonResource.matches(it.name) }
+                .map { entry ->
+                    entry.name.also { name ->
+                        val out = addon.resolve(name)
+                        out.parentFile.mkdirs()
+                        zip.getInputStream(entry).use { out.writeBytes(it.readBytes()) }
+                    }
+                }
+                .sorted()
+                .toList()
+        }
+        require("resources/new_api_database.ser" in resources) {
+            "The R8 jar has no resources/new_api_database.ser: ${r8Jars.singleFile}"
+        }
+        root.resolve("work").deleteRecursively()
+        logger.lifecycle("Runtime Kit add-on $runtimeKitDexCompilerAddonId: ${dexFiles.map { "${it.name} ${it.length()}" }}, resources $resources")
+    }
+}
+
+// The add-on's D8 output calls desugared library members the inrt code alone does not use; keep them in the template.
+// zh-CN: 附加件的 D8 产物会调用 inrt 代码本身用不到的脱糖库成员, 让模板保留它们.
+// Configured after AGP's own creation action, like l8DexDesugarLibAppReleaseAndroidTest above.
+// zh-CN: 与上面的 l8DexDesugarLibAppReleaseAndroidTest 一样, 在 AGP 自己的配置之后追加.
+afterEvaluate {
+    tasks.named<com.android.build.gradle.internal.tasks.L8DexDesugarLibTask>("l8DexDesugarLibInrtRelease").configure {
+        dependsOn(buildRuntimeKitDexCompilerAddon)
+        keepRulesConfigurations.addAll(
+            runtimeKitDexCompilerAddonDir.map { listOf(it.file("desugared-library-keep-rules.pro").asFile.readText()) },
+        )
+    }
+}
+
 tasks.register("generateRuntimeKit") {
     group = "build"
     description = "Builds the AutoJs6 Runtime Kit consumed by the standalone APK Builder template plugin."
-    dependsOn("assembleInrtRelease", "verifyInrtReleaseNativePageAlignment")
+    dependsOn("assembleInrtRelease", "verifyInrtReleaseNativePageAlignment", buildRuntimeKitDexCompilerAddon)
 
     val runtimeKitVersionName = versions.appVersionName
     val runtimeKitVersionCode = versions.appVersionCode
@@ -1521,6 +1707,10 @@ tasks.register("generateRuntimeKit") {
     inputs.files(runtimeKitTemplateApks.values)
     inputs.files(runtimeApiSourceRoots)
     inputs.file(projectDir.resolve("src/main/assets/default_key_store.bks"))
+    inputs.dir(runtimeKitDexCompilerAddonDir).withPropertyName("dexCompilerAddon")
+    val dexCompilerAddonLibraryNotation = libs.r8.get().let { "${it.module}:${it.versionConstraint.requiredVersion}" }
+    val dexCompilerAddonDesugarNotation = libs.desugar.get().let { "${it.module}:${it.versionConstraint.requiredVersion}" }
+    val dexCompilerAddonMinApi = versions.sdkVersionMin
 
     doLast {
         val versionName = runtimeKitVersionName
@@ -1565,6 +1755,23 @@ tasks.register("generateRuntimeKit") {
             ),
         )
         val runtimeApiHash = combinedDigest(runtimeApiEntries)
+
+        // The dex-compiler add-on, shared by every variant (P2.4); its files are checked against each template below.
+        // zh-CN: dex-compiler 附加件, 各变体共用 (P2.4); 下面逐个模板核对.
+        val addonRoot = runtimeKitDexCompilerAddonDir.get().asFile
+        val addonFilesDir = addonRoot.resolve("addon")
+        val addonDexFiles = addonFilesDir.listFiles { file -> file.name.matches(Regex("classes\\d*\\.dex")) }.orEmpty()
+            .sortedBy { it.name.removePrefix("classes").removeSuffix(".dex").ifEmpty { "1" }.toInt() }
+        require(addonDexFiles.isNotEmpty()) { "Missing dex files of the dex-compiler add-on: $addonFilesDir" }
+        val addonResources = addonFilesDir.walkTopDown()
+            .filter { it.isFile && it !in addonDexFiles }
+            .map { it.relativeTo(addonFilesDir).invariantSeparatorsPath }
+            .sorted()
+            .toList()
+        val addonDexNames = addonDexFiles.map { readDexNames(it.readBytes()) }
+        val addonClasses = addonDexNames.flatMapTo(HashSet()) { it.classes }
+        require("Lcom/android/tools/r8/D8;" in addonClasses) { "The dex-compiler add-on does not define com.android.tools.r8.D8" }
+        val addonKeepRules = readDesugaredLibraryKeepRules(addonRoot.resolve("desugared-library-keep-rules.pro").readText())
 
         runtimeKitVariants.forEach { (variantSlug, supportedAbis) ->
             val templateApk = runtimeKitTemplateApks.getValue(variantSlug).get().asFile
@@ -1618,6 +1825,74 @@ tasks.register("generateRuntimeKit") {
             }
             val nativeLibManifestHash = combinedDigest(nativeLibEntries)
             writeDigestManifestJson(kitDir.resolve("native-libs.json"), "template-native-libs", nativeLibEntries)
+
+            // The template must not carry R8 already, nor any class or Java resource of the add-on, and its desugared
+            // library must hold what the add-on calls (the keep rules given to L8); then the plugin can append the add-on.
+            // zh-CN: 模板不能已带 R8, 也不能含附加件的任何类或 Java 资源, 其脱糖库要含附加件调用的部分 (交给 L8 的 keep 规则); 这样插件才能接上附加件.
+            val templateDexNames = readApkDexNames(templateOut)
+            val templateClasses = templateDexNames.flatMapTo(HashSet()) { it.classes }
+            val duplicateClasses = templateClasses.intersect(addonClasses)
+            require(duplicateClasses.isEmpty()) {
+                "INRT $variantSlug template already defines ${duplicateClasses.size} classes of the dex-compiler add-on, " +
+                        "e.g. ${duplicateClasses.sorted().take(5)}"
+            }
+            ZipFile(templateOut).use { zip ->
+                val clashes = addonResources.filter { zip.getEntry(it) != null }
+                require(clashes.isEmpty()) { "INRT $variantSlug template already has the add-on resources $clashes" }
+            }
+            val templateMembers = HashMap<String, MutableSet<String>>()
+            val templateSuperclasses = HashMap<String, String>()
+            templateDexNames.forEach { names ->
+                names.members.forEach { (owner, members) -> templateMembers.getOrPut(owner, ::HashSet) += members }
+                templateSuperclasses += names.superclasses
+            }
+            // A member may come from a superclass (NoSuchFileException.getFile is FileSystemException's).
+            // zh-CN: 成员可能来自父类 (NoSuchFileException.getFile 属于 FileSystemException).
+            fun hasMember(owner: String, member: String): Boolean =
+                generateSequence(owner) { templateSuperclasses[it] }.take(32).any { member in templateMembers[it].orEmpty() }
+            val missingDesugared = addonKeepRules.flatMap { (owner, members) ->
+                when {
+                    owner !in templateClasses -> listOf(owner)
+                    else -> members.filterNot { hasMember(owner, it) }.map { "$owner->$it" }
+                }
+            }
+            require(missingDesugared.isEmpty()) {
+                "INRT $variantSlug template lacks desugared library parts the dex-compiler add-on calls " +
+                        "(l8DexDesugarLibInrtRelease keep rules): ${missingDesugared.take(10)}"
+            }
+            val addonOutDir = kitDir.resolve("addons/$runtimeKitDexCompilerAddonId")
+            addonFilesDir.copyRecursively(addonOutDir, overwrite = true)
+            val addonDexEntries = addonDexFiles.map { file ->
+                val copied = addonOutDir.resolve(file.name)
+                RuntimeKitDigestEntry(file.name, copied.length(), copied.sha256String())
+            }
+            val addonResourceEntries = addonResources.map { path ->
+                val copied = addonOutDir.resolve(path)
+                RuntimeKitDigestEntry(path, copied.length(), copied.sha256String())
+            }
+            fun StringBuilder.appendAddonEntries(name: String, entries: List<RuntimeKitDigestEntry>, last: Boolean) {
+                appendLine("      \"$name\": [")
+                entries.forEachIndexed { index, entry ->
+                    append("        {\"path\": ${entry.path.toJsonLiteral()}, \"sizeBytes\": ${entry.sizeBytes}, ")
+                    append("\"sha256\": ${entry.sha256.toJsonLiteral()}}")
+                    appendLine(if (index != entries.lastIndex) "," else "")
+                }
+                appendLine(if (last) "      ]" else "      ],")
+            }
+            val addonsJson = buildString {
+                appendLine("  \"addons\": [")
+                appendLine("    {")
+                appendLine("      \"id\": ${runtimeKitDexCompilerAddonId.toJsonLiteral()},")
+                appendLine("      \"directory\": ${"addons/$runtimeKitDexCompilerAddonId".toJsonLiteral()},")
+                appendLine("      \"library\": ${dexCompilerAddonLibraryNotation.toJsonLiteral()},")
+                appendLine("      \"desugaredLibrary\": ${dexCompilerAddonDesugarNotation.toJsonLiteral()},")
+                appendLine("      \"minSdk\": $dexCompilerAddonMinApi,")
+                appendLine("      \"classCount\": ${addonClasses.size},")
+                appendAddonEntries("dexFiles", addonDexEntries, last = false)
+                appendAddonEntries("resources", addonResourceEntries, last = true)
+                appendLine("    }")
+                appendLine("  ]")
+            }
 
             val apkBuilderProtocolVersion = 2
             val remoteBuildProtocolVersion = 3
@@ -1678,7 +1953,8 @@ tasks.register("generateRuntimeKit") {
                     appendLine("    \"minHostVersionCode\": $minHostVersionCode,")
                     appendLine("    \"maxHostVersionCode\": $maxHostVersionCode,")
                     appendLine("    \"allowPatchVersionMismatch\": $allowPatchVersionMismatch")
-                    appendLine("  }")
+                    appendLine("  },")
+                    append(addonsJson)
                     appendLine("}")
                 },
                 Charsets.UTF_8,

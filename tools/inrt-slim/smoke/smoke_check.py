@@ -13,6 +13,10 @@ Variants (directories next to this script, `project.json` plus files):
   task, a floating window, accessibility selector, notification listener, app.startActivity('console');
 - `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric.
 `--set VARIANT.KEY=JSON` overrides a project.json field of a variant (for example the build options of P1.5 / P2.6 / P3.3).
+Every packaged APK must number its dex files classes.dex .. classesN.dex without gaps (the template plugin appends the
+"Runtime DEX Compilation" add-on after the template's, P2.4). `--runtime-dex auto` also requires the add-on (the D8 class
+in a dex file and resources/new_api_database.ser) exactly when the libs of the variant select that library, and the smoke
+item loadJarRuntime to report D8 accordingly; `present` / `absent` force the expectation, `any` (default) checks neither.
 
 Before launching the smoke app the script grants what a user would grant by hand: overlay (`appops`), notifications on
 API 33+ (`pm grant`), the accessibility service and the notification listener (secure settings; the original values are
@@ -23,6 +27,7 @@ Usage:
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
       [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
       [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--keep-app]
+      [--runtime-dex any|auto|present|absent]
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
 
 The originals of the host, test and template packages are pulled once into --work (tools/issue594/device_common.py) and
@@ -36,6 +41,9 @@ inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿�
 打包应用 -> 按应用写入其外部文件目录的回执文件判定 (不依赖 logcat). 每项输出一行 PASS / FAIL 与关键数值.
 变体: `smoke` (project/, 覆盖 roadmap P0.4 列出的场景) 与 `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标);
 `--set 变体.键=JSON` 覆盖某个变体 project.json 的字段 (例如 P1.5 / P2.6 / P3.3 的打包选项).
+每个打包产物的 dex 都要从 classes.dex 到 classesN.dex 连续编号 (模板插件把 "运行时 DEX 编译" 附加件接在模板的 dex 之后, P2.4).
+`--runtime-dex auto` 另外要求: 变体的 libs 选中该库时产物带附加件 (某个 dex 定义 D8 类, 且有 resources/new_api_database.ser), 未选中时
+不带, 冒烟项 loadJarRuntime 报告的 D8 与之一致; `present` / `absent` 强制指定期望, `any` (默认) 两者都不查.
 启动冒烟应用前, 脚本授予用户本会手动授予的权限: 悬浮窗 (`appops`), API 33 起的通知 (`pm grant`), 无障碍服务与通知监听
 (secure 设置; 原值存于 --work, 运行后与 `restore` 时写回). 设备须处于解锁状态. 无障碍服务仍绑定时被卸载的包, 在重启前可能
 无法再绑定 (G8441 API 28), 此时用 `--set smoke.packageName="..."` 换包名.
@@ -59,10 +67,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "issue594"))
 
-from device_common import HOST_FILES, TEMPLATE, adb, backup, enable_template, install, installed, instrument, restore  # noqa: E402
+from device_common import HOST, HOST_FILES, TEMPLATE, adb, backup, enable_template, install, installed, instrument, restore  # noqa: E402
 
 PRODUCER = "org.autojs.autojs.apkbuilder.template.InrtSlimSmokeProducerDeviceTest#producesPackagedApp"
 REMOTE_SOURCE = f"{HOST_FILES}/inrt-slim-smoke-src"
+# Where the project goes when the host cannot read what adb pushed below its Android/data directory (API 35 emulator,
+# FUSE refuses the shell-owned files even after chmod): /data/local/tmp, then `run-as` copies it into the host's files dir.
+# zh-CN: 宿主读不到 adb 推到其 Android/data 目录下的文件时 (API 35 模拟器, FUSE 拒绝 shell 拥有的文件, chmod 也无效) 的去处:
+# 先推到 /data/local/tmp, 再由 `run-as` 复制进宿主的 files 目录.
+STAGED_SOURCE = "/data/local/tmp/inrt-slim-smoke-src"
+PRIVATE_SOURCE = f"/data/user/0/{HOST}/files/inrt-slim-smoke-src"
 REMOTE_OUTPUT = f"{HOST_FILES}/inrt-slim"
 RESULT = "inrt-slim-smoke-result.json"
 VARIANTS = {"smoke": HERE / "project", "minimal": HERE / "minimal"}
@@ -85,6 +99,42 @@ LISTENER_SERVICE = "org.autojs.autojs.core.notification.NotificationListenerServ
 SETTINGS = (("secure", "enabled_accessibility_services"), ("secure", "accessibility_enabled"),
             ("secure", "enabled_notification_listeners"))
 RESULT_TIMEOUT = 150
+# project.json libs entry of "Runtime DEX Compilation" and its aliases (P2.6 / P2.4); trimmed, case-insensitive.
+# zh-CN: "运行时 DEX 编译" 的 project.json libs 条目及别名 (P2.6 / P2.4); 去掉首尾空白后不区分大小写.
+RUNTIME_DEX_LIBRARY = {"runtime dex compilation", "runtime-dex-compilation", "runtime_dex_compilation",
+                       "runtimedexcompilation", "dex-compiler", "dex_compiler", "dexcompiler"}
+D8_DESCRIPTOR = b"Lcom/android/tools/r8/D8;"
+API_DATABASE = "resources/new_api_database.ser"
+
+
+def dex_layout(apk):
+    """(dex entry names in numeric order, numbered 1..N without gaps, a dex defines D8, has the R8 API database)."""
+    with zipfile.ZipFile(apk) as zf:
+        numbered = {}
+        for name in zf.namelist():
+            match = re.fullmatch(r"classes(\d*)\.dex", name)
+            if match and match.group(1) != "1":
+                numbered[int(match.group(1) or 1)] = name
+        defines_d8 = any(defines_class(zf.read(name), D8_DESCRIPTOR) for name in numbered.values())
+        has_database = API_DATABASE in zf.namelist()
+    order = sorted(numbered)
+    return [numbered[i] for i in order], order == list(range(1, len(order) + 1)), defines_d8, has_database
+
+
+def defines_class(dex, descriptor):
+    """True when the class_defs of [dex] contain [descriptor] (header tables: string_ids, type_ids, class_defs)."""
+    import struct
+    string_ids, type_ids = struct.unpack_from("<I", dex, 0x3C)[0], struct.unpack_from("<I", dex, 0x44)[0]
+    count, class_defs = struct.unpack_from("<II", dex, 0x60)
+
+    def type_name(index):
+        offset = struct.unpack_from("<I", dex, string_ids + 4 * struct.unpack_from("<I", dex, type_ids + 4 * index)[0])[0]
+        while dex[offset] & 0x80:
+            offset += 1
+        offset += 1
+        return dex[offset:dex.index(0, offset)]
+
+    return any(type_name(struct.unpack_from("<I", dex, class_defs + 32 * i)[0]) == descriptor for i in range(count))
 
 
 def sh(serial, command):
@@ -165,6 +215,19 @@ def produce(serial, work, variant, local, abi):
         out = adb(serial, "push", str(path), f"{remote}/{path.relative_to(local).as_posix()}")
         if out.returncode != 0:
             sys.exit(f"push {path.name}: {(out.stdout + out.stderr).strip()[-300:]}")
+    if adb(serial, "shell", f"run-as {HOST} ls {remote}/project.json").returncode != 0:
+        staged = f"{STAGED_SOURCE}/{variant}"
+        sh(serial, f"rm -rf {REMOTE_SOURCE} {STAGED_SOURCE}; mkdir -p " + " ".join(f.replace(remote, staged, 1) for f in folders))
+        for path in files:
+            out = adb(serial, "push", str(path), f"{staged}/{path.relative_to(local).as_posix()}")
+            if out.returncode != 0:
+                sys.exit(f"push {path.name}: {(out.stdout + out.stderr).strip()[-300:]}")
+        sh(serial, f"chmod -R a+rX {STAGED_SOURCE}; run-as {HOST} sh -c 'rm -rf {PRIVATE_SOURCE}; mkdir -p {PRIVATE_SOURCE}; "
+                   f"cp -r {staged} {PRIVATE_SOURCE}/'; rm -rf {STAGED_SOURCE}")
+        remote = f"{PRIVATE_SOURCE}/{variant}"
+        if adb(serial, "shell", f"run-as {HOST} ls {remote}/project.json").returncode != 0:
+            sys.exit(f"{variant}: the host can read neither {REMOTE_SOURCE} nor {PRIVATE_SOURCE}")
+        print(f"note: {variant} source staged in the host's files dir (it cannot read {REMOTE_SOURCE})")
     extras = ["-e", "autojs.inrtSlim.produce", "true", "-e", "autojs.inrtSlim.source", remote, "-e", "autojs.inrtSlim.name", name]
     if abi:
         extras += ["-e", "autojs.inrtSlim.abi", abi]
@@ -187,6 +250,8 @@ def produce(serial, work, variant, local, abi):
     if ok:
         adb(serial, "pull", f"{REMOTE_OUTPUT}/{name}.apk", str(apk_path), check=True)
     sh(serial, f"rm -rf {REMOTE_SOURCE} {REMOTE_OUTPUT}/{name}.apk {REMOTE_OUTPUT}/{name}.json")
+    if remote.startswith(PRIVATE_SOURCE):
+        sh(serial, f"run-as {HOST} rm -rf {PRIVATE_SOURCE}")
     detail = (f"status {summary.get('status')}, {summary.get('bytes')} bytes, {summary.get('packageName')}, "
               f"abis {summary.get('abis')}, built in {elapsed:.0f} s")
     if not ok:
@@ -282,7 +347,8 @@ def resumed_activity(serial):
     return ""
 
 
-def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False, config=None):
+def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False, config=None,
+            expect_d8=None):
     package = summary["packageName"]
     result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
     declared = declared_services(config or {})
@@ -326,6 +392,10 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
     for name in expected + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else []):
         item = items.get(name)
         check(failures, bool(item and item.get("ok")), f"{variant} {name}", item.get("detail", "") if item else "missing")
+    if variant == "smoke" and expect_d8 is not None:
+        detail = (items.get("loadJarRuntime") or {}).get("detail", "")
+        wanted = "D8 present" if expect_d8 else "D8 absent"
+        check(failures, detail.startswith(wanted), f"{variant} runtime DEX compilation in the app", f"{detail or 'missing'} (expected {wanted})")
     if variant == "smoke" and not short_forms:
         for name in SHORT_FORM_ITEMS:
             item = items.get(name) or {}
@@ -389,6 +459,8 @@ def main():
     parser.add_argument("--packaged-short-forms", action="store_true",
                         help="also require the short form items of P1.2 (settings opens inrt.SettingsActivity, host pages throw)")
     parser.add_argument("--keep-app", action="store_true")
+    parser.add_argument("--runtime-dex", choices=["any", "auto", "present", "absent"], default="any",
+                        help="expect the Runtime DEX Compilation add-on: auto = exactly when libs select it (P2.4)")
     args = parser.parse_args()
 
     serial = args.serial
@@ -428,8 +500,18 @@ def main():
         ok, detail, summary, apk = produce(serial, work, variant, local, args.abi)
         check(failures, ok, f"{variant} build", detail)
         if ok:
+            selected = any(str(lib).strip().lower() in RUNTIME_DEX_LIBRARY for lib in config.get("libs") or [])
+            expect_d8 = {"auto": selected, "present": True, "absent": False}.get(args.runtime_dex)
+            names, contiguous, defines_d8, has_database = dex_layout(apk)
+            check(failures, contiguous, f"{variant} dex numbering", f"{len(names)} dex files ({names[0] if names else '-'} .. "
+                  f"{names[-1] if names else '-'}), D8 {'defined' if defines_d8 else 'absent'}, API database "
+                  f"{'present' if has_database else 'absent'}, libs select the add-on: {selected}")
+            if expect_d8 is not None:
+                check(failures, defines_d8 == expect_d8 and has_database == expect_d8, f"{variant} runtime DEX compilation add-on",
+                      f"D8 {'defined' if defines_d8 else 'absent'}, API database {'present' if has_database else 'absent'} "
+                      f"(expected {'present' if expect_d8 else 'absent'})")
             run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
-                    args.packaged_short_forms, config)
+                    args.packaged_short_forms, config, expect_d8)
     shutil.rmtree(work / "stage", ignore_errors=True)
     print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
           + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))
