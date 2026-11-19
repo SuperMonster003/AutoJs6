@@ -2073,7 +2073,6 @@
     <string name="text_explorer_pdf_searchable_dpi">Recognition resolution (DPI)</string>
     <string name="text_explorer_pdf_searchable_dpi_helper">72 - 600, default 300; higher is sharper but slower</string>
     <string name="text_explorer_pdf_searchable_dpi_invalid">Enter a whole number from 72 to 600</string>
-    <string name="text_explorer_pdf_searchable_encrypted">This PDF has an open password. First use \"Remove PDF password\" in the 3-Paper PDF menu to get a copy without a password, then make that copy searchable.</string>
     <string name="text_explorer_pdf_searchable_engine">Recognition engine</string>
     <string name="text_explorer_pdf_searchable_engine_auto">Automatic (%1$s)</string>
     <string name="text_explorer_pdf_searchable_failed">Could not make the searchable PDF</string>
@@ -2088,9 +2087,18 @@
     <string name="text_explorer_pdf_searchable_nothing_recognized">Every page in the range already has text, so no page was recognized; the output has the same content as the source.</string>
     <string name="text_explorer_pdf_searchable_output">Output file</string>
     <string name="text_explorer_pdf_searchable_output_name">Output file name</string>
+    <string name="text_explorer_pdf_searchable_owner_password">Permissions password</string>
+    <string name="text_explorer_pdf_searchable_owner_password_note">This PDF restricts changes. Enter its permissions password (owner password) to make the searchable copy; the copy is saved without a password.</string>
     <string name="text_explorer_pdf_searchable_pages">Page range</string>
     <string name="text_explorer_pdf_searchable_pages_helper">For example 1-3,5 or 7-; leave empty for all pages</string>
     <string name="text_explorer_pdf_searchable_pages_invalid">The page range is not in a valid format</string>
+    <string name="text_explorer_pdf_searchable_password">PDF password</string>
+    <string name="text_explorer_pdf_searchable_password_blank">Enter the password</string>
+    <string name="text_explorer_pdf_searchable_password_checking">Checking the password...</string>
+    <string name="text_explorer_pdf_searchable_password_not_owner">This password only opens the PDF and does not allow a copy. Enter the permissions password (owner password).</string>
+    <string name="text_explorer_pdf_searchable_password_note">This PDF has an open password. Enter it to make the searchable copy; the copy is saved without a password.</string>
+    <string name="text_explorer_pdf_searchable_password_rejected">The password no longer opens this PDF; the file may have changed. Run the command again and enter the password.</string>
+    <string name="text_explorer_pdf_searchable_password_wrong">Wrong password. Try again</string>
     <string name="text_explorer_pdf_searchable_preparing">Checking which pages have no text...</string>
     <string name="text_explorer_pdf_searchable_recognized_pages">Pages recognized</string>
     <string name="text_explorer_pdf_searchable_recognizing">Recognizing page %1$d of %2$d</string>

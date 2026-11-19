@@ -2078,7 +2078,6 @@
     <string name="text_explorer_pdf_searchable_dpi">認識解像度 (DPI)</string>
     <string name="text_explorer_pdf_searchable_dpi_helper">72 - 600, 既定値 300; 高いほど鮮明ですが遅くなります</string>
     <string name="text_explorer_pdf_searchable_dpi_invalid">72 から 600 までの整数を入力してください</string>
-    <string name="text_explorer_pdf_searchable_encrypted">この PDF には開くためのパスワードが設定されています. 先に 3-Paper PDF のメニューの \"PDF のパスワードを解除\" でパスワードのないコピーを作成し, そのコピーから検索可能な PDF を作成してください.</string>
     <string name="text_explorer_pdf_searchable_engine">認識エンジン</string>
     <string name="text_explorer_pdf_searchable_engine_auto">自動 (%1$s)</string>
     <string name="text_explorer_pdf_searchable_failed">検索可能な PDF を作成できませんでした</string>
@@ -2093,9 +2092,18 @@
     <string name="text_explorer_pdf_searchable_nothing_recognized">範囲内のページにはすべてテキストがあるため, 認識したページはありません. 出力ファイルの内容は元のファイルと同じです.</string>
     <string name="text_explorer_pdf_searchable_output">出力ファイル</string>
     <string name="text_explorer_pdf_searchable_output_name">出力ファイル名</string>
+    <string name="text_explorer_pdf_searchable_owner_password">権限パスワード</string>
+    <string name="text_explorer_pdf_searchable_owner_password_note">この PDF は変更が制限されています. 権限パスワード (所有者パスワード) を入力すると検索可能なコピーを作成できます (コピーにはパスワードは設定されません).</string>
     <string name="text_explorer_pdf_searchable_pages">ページ範囲</string>
     <string name="text_explorer_pdf_searchable_pages_helper">例: 1-3,5 または 7-; 空欄で全ページ</string>
     <string name="text_explorer_pdf_searchable_pages_invalid">ページ範囲の形式が正しくありません</string>
+    <string name="text_explorer_pdf_searchable_password">PDF のパスワード</string>
+    <string name="text_explorer_pdf_searchable_password_blank">パスワードを入力してください</string>
+    <string name="text_explorer_pdf_searchable_password_checking">パスワードを確認しています...</string>
+    <string name="text_explorer_pdf_searchable_password_not_owner">このパスワードでは PDF を開けるだけで, コピーは作成できません. 権限パスワード (所有者パスワード) を入力してください.</string>
+    <string name="text_explorer_pdf_searchable_password_note">この PDF には開くためのパスワードが設定されています. パスワードを入力すると検索可能なコピーを作成できます (コピーにはパスワードは設定されません).</string>
+    <string name="text_explorer_pdf_searchable_password_rejected">このパスワードでは PDF を開けなくなりました. ファイルが変更された可能性があります. もう一度コマンドを実行してパスワードを入力してください.</string>
+    <string name="text_explorer_pdf_searchable_password_wrong">パスワードが違います. もう一度入力してください</string>
     <string name="text_explorer_pdf_searchable_preparing">テキストのないページを確認しています...</string>
     <string name="text_explorer_pdf_searchable_recognized_pages">認識したページ数</string>
     <string name="text_explorer_pdf_searchable_recognizing">%2$d ページ中 %1$d ページ目を認識しています</string>

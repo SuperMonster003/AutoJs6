@@ -2079,7 +2079,6 @@
     <string name="text_explorer_pdf_searchable_dpi">인식 해상도 (DPI)</string>
     <string name="text_explorer_pdf_searchable_dpi_helper">72 - 600, 기본값 300; 높을수록 선명하지만 느려짐</string>
     <string name="text_explorer_pdf_searchable_dpi_invalid">72에서 600 사이의 정수를 입력하세요</string>
-    <string name="text_explorer_pdf_searchable_encrypted">이 PDF에는 열기 비밀번호가 설정되어 있습니다. 먼저 3-Paper PDF 메뉴의 \"PDF 비밀번호 제거\"로 비밀번호가 없는 사본을 만든 다음, 그 사본으로 검색 가능한 PDF를 만드세요.</string>
     <string name="text_explorer_pdf_searchable_engine">인식 엔진</string>
     <string name="text_explorer_pdf_searchable_engine_auto">자동 (%1$s)</string>
     <string name="text_explorer_pdf_searchable_failed">검색 가능한 PDF를 만들지 못했습니다</string>
@@ -2094,9 +2093,18 @@
     <string name="text_explorer_pdf_searchable_nothing_recognized">범위 내 모든 페이지에 이미 텍스트가 있어 인식한 페이지가 없습니다. 출력 파일의 내용은 원본과 같습니다.</string>
     <string name="text_explorer_pdf_searchable_output">출력 파일</string>
     <string name="text_explorer_pdf_searchable_output_name">출력 파일 이름</string>
+    <string name="text_explorer_pdf_searchable_owner_password">권한 비밀번호</string>
+    <string name="text_explorer_pdf_searchable_owner_password_note">이 PDF는 수정이 제한되어 있습니다. 권한 비밀번호 (소유자 비밀번호)를 입력하면 검색 가능한 사본을 만들 수 있습니다 (사본에는 비밀번호가 없음).</string>
     <string name="text_explorer_pdf_searchable_pages">페이지 범위</string>
     <string name="text_explorer_pdf_searchable_pages_helper">예: 1-3,5 또는 7-; 비워 두면 모든 페이지</string>
     <string name="text_explorer_pdf_searchable_pages_invalid">페이지 범위 형식이 올바르지 않습니다</string>
+    <string name="text_explorer_pdf_searchable_password">PDF 비밀번호</string>
+    <string name="text_explorer_pdf_searchable_password_blank">비밀번호를 입력하세요</string>
+    <string name="text_explorer_pdf_searchable_password_checking">비밀번호를 확인하는 중...</string>
+    <string name="text_explorer_pdf_searchable_password_not_owner">이 비밀번호로는 PDF를 열 수만 있고 사본은 만들 수 없습니다. 권한 비밀번호 (소유자 비밀번호)를 입력하세요.</string>
+    <string name="text_explorer_pdf_searchable_password_note">이 PDF에는 열기 비밀번호가 설정되어 있습니다. 비밀번호를 입력하면 검색 가능한 사본을 만들 수 있습니다 (사본에는 비밀번호가 없음).</string>
+    <string name="text_explorer_pdf_searchable_password_rejected">이 비밀번호로 더 이상 PDF를 열 수 없습니다. 파일이 변경되었을 수 있습니다. 명령을 다시 실행하고 비밀번호를 입력하세요.</string>
+    <string name="text_explorer_pdf_searchable_password_wrong">비밀번호가 틀렸습니다. 다시 입력하세요</string>
     <string name="text_explorer_pdf_searchable_preparing">텍스트가 없는 페이지를 확인하는 중...</string>
     <string name="text_explorer_pdf_searchable_recognized_pages">인식한 페이지 수</string>
     <string name="text_explorer_pdf_searchable_recognizing">%2$d페이지 중 %1$d페이지 인식 중</string>

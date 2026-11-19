@@ -2077,7 +2077,6 @@
     <string name="text_explorer_pdf_searchable_dpi">Resolución de reconocimiento (DPI)</string>
     <string name="text_explorer_pdf_searchable_dpi_helper">72 - 600, 300 de forma predeterminada; cuanto más alta, más nítida pero más lenta</string>
     <string name="text_explorer_pdf_searchable_dpi_invalid">Introduce un número entero de 72 a 600</string>
-    <string name="text_explorer_pdf_searchable_encrypted">Este PDF tiene una contraseña de apertura. Usa primero \"Quitar la contraseña del PDF\" en el menú de 3-Paper PDF para obtener una copia sin contraseña y después crea el PDF con búsqueda de texto a partir de esa copia.</string>
     <string name="text_explorer_pdf_searchable_engine">Motor de reconocimiento</string>
     <string name="text_explorer_pdf_searchable_engine_auto">Automático (%1$s)</string>
     <string name="text_explorer_pdf_searchable_failed">No se pudo crear el PDF con búsqueda de texto</string>
@@ -2092,9 +2091,18 @@
     <string name="text_explorer_pdf_searchable_nothing_recognized">Todas las páginas del rango ya tienen texto, así que no se reconoció ninguna; el archivo de salida tiene el mismo contenido que el de origen.</string>
     <string name="text_explorer_pdf_searchable_output">Archivo de salida</string>
     <string name="text_explorer_pdf_searchable_output_name">Nombre del archivo de salida</string>
+    <string name="text_explorer_pdf_searchable_owner_password">Contraseña de permisos</string>
+    <string name="text_explorer_pdf_searchable_owner_password_note">Este PDF restringe los cambios. Introduce su contraseña de permisos (contraseña de propietario) para crear la copia con búsqueda de texto. La copia se guarda sin contraseña.</string>
     <string name="text_explorer_pdf_searchable_pages">Rango de páginas</string>
     <string name="text_explorer_pdf_searchable_pages_helper">Por ejemplo 1-3,5 o 7-; déjalo vacío para todas las páginas</string>
     <string name="text_explorer_pdf_searchable_pages_invalid">El formato del rango de páginas no es válido</string>
+    <string name="text_explorer_pdf_searchable_password">Contraseña del PDF</string>
+    <string name="text_explorer_pdf_searchable_password_blank">Introduce la contraseña</string>
+    <string name="text_explorer_pdf_searchable_password_checking">Comprobando la contraseña...</string>
+    <string name="text_explorer_pdf_searchable_password_not_owner">Esta contraseña solo abre el PDF y no permite crear una copia. Introduce la contraseña de permisos (contraseña de propietario).</string>
+    <string name="text_explorer_pdf_searchable_password_note">Este PDF tiene una contraseña de apertura. Introdúcela para crear la copia con búsqueda de texto. La copia se guarda sin contraseña.</string>
+    <string name="text_explorer_pdf_searchable_password_rejected">Esta contraseña ya no abre el PDF. Es posible que el archivo haya cambiado. Vuelve a ejecutar el comando e introduce la contraseña.</string>
+    <string name="text_explorer_pdf_searchable_password_wrong">Contraseña incorrecta. Inténtalo de nuevo</string>
     <string name="text_explorer_pdf_searchable_preparing">Comprobando qué páginas no tienen texto...</string>
     <string name="text_explorer_pdf_searchable_recognized_pages">Páginas reconocidas</string>
     <string name="text_explorer_pdf_searchable_recognizing">Reconociendo la página %1$d de %2$d</string>

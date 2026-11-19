@@ -3,6 +3,7 @@ package org.autojs.autojs.ui.explorer
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.text.InputFilter
 import android.text.format.Formatter
 import android.util.Log
 import android.util.TypedValue
@@ -11,10 +12,12 @@ import android.view.View
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
+import androidx.annotation.StringRes
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
-import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +40,10 @@ import org.autojs.autojs.runtime.api.pdf.PdfSearchableOptions
 import org.autojs.autojs.runtime.api.pdf.PdfService
 import org.autojs.autojs.ui.explorer.ExplorerPdfSearchablePlan.NameCheck
 import org.autojs.autojs.ui.explorer.ExplorerPdfSearchablePlan.PagesCheck
+import org.autojs.autojs.ui.explorer.ExplorerPdfSearchablePlan.PasswordCheck
+import org.autojs.autojs.ui.explorer.ExplorerPdfSearchablePlan.Protection
 import org.autojs.autojs.ui.explorer.ExplorerPdfSearchablePlan.Step
+import org.autojs.autojs.ui.explorer.ExplorerPdfSearchablePlan.Verdict
 import org.autojs.autojs.util.ContextUtils.findActivity
 import org.autojs.autojs.util.DialogUtils.applyProgressThemeColorTintLists
 import org.autojs.autojs.util.DialogUtils.makeTextCopyable
@@ -47,6 +53,7 @@ import org.autojs.autojs.util.IntentUtils
 import org.autojs.autojs.util.IntentUtils.startSafely
 import org.autojs.autojs6.R
 import org.autojs.autojs6.databinding.DialogExplorerPdfSearchableBinding
+import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfIds
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -58,12 +65,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the output name `<source name>-searchable.pdf` numbered when taken; page range, DPI, engine and "also pages with
  * text" folded under "Advanced", "Automatic" naming the engine it uses), then a progress dialog per recognized page
  * that cancels the run and deletes the unfinished output when closed, then the result with "Open". Without an OCR
- * engine the command guides to Plugin Center instead. The logic the JVM tests reach is in [ExplorerPdfSearchablePlan].
+ * engine the command guides to Plugin Center instead. A protected PDF (appendix D Q231 (b)) is found while the form is
+ * open: the form then shows a password field with a note under the key-value block, tries the password when "Create"
+ * is tapped and stays open while the password is wrong; the password goes to `makeSearchable` only, never to the log,
+ * the settings, a history or the output name. The logic the JVM tests reach is in [ExplorerPdfSearchablePlan].
  *
  * zh-CN: 文件管理器命令 "生成可搜索 PDF" (3-Paper PDF 路线图 D67, P6.11), 由官方 3-Paper PDF 插件声明为宿主引擎动作, 宿主用 `pdf.makeSearchable` 执行:
  * 表单 (用途说明, 源文件与保存位置的键值信息块, 输出文件名 `<源名>-searchable.pdf`, 重名时编号; 页范围, DPI, 引擎与 "也识别已有文字的页面" 折叠在 "高级" 中,
  * "自动" 写出实际使用的引擎), 然后是逐页的进度对话框 (关闭即取消运行并删除未完成的输出), 最后是带 "打开" 的结果. 没有 OCR 引擎时改为引导去插件中心.
- * JVM 测试覆盖的逻辑在 [ExplorerPdfSearchablePlan] 中.
+ * 受保护的 PDF (附录 D Q231 (b)) 在表单打开期间被检测到: 表单随即在键值信息块下方显示说明与密码框, 点 "生成" 时先试用密码, 密码错误时留在表单;
+ * 密码只交给 `makeSearchable`, 不写入日志, 设置, 历史记录或输出文件名. JVM 测试覆盖的逻辑在 [ExplorerPdfSearchablePlan] 中.
  */
 class ExplorerPdfSearchableUi private constructor(
     private val context: Context,
@@ -78,6 +89,28 @@ class ExplorerPdfSearchableUi private constructor(
     private var job: Job? = null
     private var run: ExplorerPdfSearchablePlan.Run? = null
     private var stage = Stage.FORM
+
+    /** The plugin calls of this command: the check, the password trial and the run; closed with the command. zh-CN: 本命令的插件调用 (检查, 试用密码与运行), 随命令关闭. */
+    private val service = PdfService(applicationContext, { it })
+
+    /** What the check found; null while it runs (Q231 (b)). zh-CN: 检查的结果; 检查进行中为 null (Q231 (b)). */
+    private var protection: Protection? = null
+    private var checking: Job? = null
+
+    /** The form waits for the check or tries a password: "Create" is off. zh-CN: 表单在等待检查或试用密码: "生成" 不可用. */
+    private var busy = false
+
+    /** Opens the source with a password, reads its info and closes it again (Q231 (b)). zh-CN: 用密码打开源文件, 读取信息后关闭 (Q231 (b)). */
+    private val inspector = ExplorerPdfSearchablePlan.Inspector { password ->
+        withContext(Dispatchers.IO) {
+            val document = service.openFile(source, password)
+            try {
+                document.info()
+            } finally {
+                withContext(NonCancellable) { runCatching { document.close() } }
+            }
+        }
+    }
 
     /** null: "Automatic". zh-CN: null 表示 "自动". */
     private var engine: String? = null
@@ -108,6 +141,8 @@ class ExplorerPdfSearchableUi private constructor(
         binding.pdfSearchableAdvancedToggle.setOnClickListener { setAdvancedShown(binding, binding.pdfSearchableAdvanced.visibility != View.VISIBLE) }
         binding.pdfSearchableForceRow.setOnClickListener { binding.pdfSearchableForce.toggle() }
         binding.pdfSearchableEngineRow.setOnClickListener { chooseEngine(binding) }
+        binding.pdfSearchablePassword.filters = arrayOf(InputFilter.LengthFilter(PdfContract.MAX_PASSWORD_LENGTH))
+        binding.pdfSearchablePassword.doAfterTextChanged { binding.pdfSearchablePasswordLayout.error = null }
         form = MaterialDialog.Builder(context)
             .title(R.string.text_explorer_pdf_searchable)
             .customView(binding.root, true)
@@ -123,6 +158,33 @@ class ExplorerPdfSearchableUi private constructor(
             .showAdaptive()
             .also(ExplorerDialogWidth::apply)
         owner?.lifecycle?.addObserver(lifecycle)
+        // Q231 (b): the check runs while the user reads the form, so a PDF without a password starts as before.
+        // zh-CN: Q231 (b): 检查在用户阅读表单时进行, 因此没有密码的 PDF 照旧开始.
+        checking = scope.launch {
+            val found = ExplorerPdfSearchablePlan.check(inspector)
+            protection = found
+            if (found.needsPassword) showPassword(binding, found)
+        }
+    }
+
+    /** Shows the note and the field for [found] under the key-value block. zh-CN: 在键值信息块下方显示 [found] 对应的说明与密码框. */
+    private fun showPassword(binding: DialogExplorerPdfSearchableBinding, found: Protection) {
+        val owner = found == Protection.OWNER_PASSWORD
+        binding.pdfSearchablePasswordNote.setText(if (owner) R.string.text_explorer_pdf_searchable_owner_password_note else R.string.text_explorer_pdf_searchable_password_note)
+        binding.pdfSearchablePasswordLayout.hint = context.getString(if (owner) R.string.text_explorer_pdf_searchable_owner_password else R.string.text_explorer_pdf_searchable_password)
+        binding.pdfSearchablePasswordSection.visibility = View.VISIBLE
+    }
+
+    private fun setBusy(binding: DialogExplorerPdfSearchableBinding, value: Boolean, @StringRes helper: Int? = null) {
+        busy = value
+        form?.getActionButton(DialogAction.POSITIVE)?.isEnabled = !value
+        binding.pdfSearchablePasswordLayout.helperText = helper?.let(context::getString)
+    }
+
+    private fun passwordError(binding: DialogExplorerPdfSearchableBinding, @StringRes message: Int) {
+        binding.pdfSearchablePasswordLayout.error = context.getString(message)
+        binding.pdfSearchablePassword.requestFocus()
+        binding.pdfSearchablePassword.selectAll()
     }
 
     private fun setAdvancedShown(binding: DialogExplorerPdfSearchableBinding, shown: Boolean) {
@@ -154,10 +216,11 @@ class ExplorerPdfSearchableUi private constructor(
     }
 
     private fun submit(binding: DialogExplorerPdfSearchableBinding, directory: File) {
-        if (stage != Stage.FORM) return
+        if (stage != Stage.FORM || busy) return
         binding.pdfSearchableNameLayout.error = null
         binding.pdfSearchablePagesLayout.error = null
         binding.pdfSearchableDpiLayout.error = null
+        binding.pdfSearchablePasswordLayout.error = null
         val name = when (val check = ExplorerPdfSearchablePlan.checkOutputName(binding.pdfSearchableName.text?.toString().orEmpty(), source.name) { File(directory, it).exists() }) {
             is NameCheck.Valid -> check.fileName
             NameCheck.Invalid.BLANK -> null.also { binding.pdfSearchableNameLayout.error = context.getString(R.string.text_explorer_pdf_searchable_name_blank) }
@@ -173,16 +236,53 @@ class ExplorerPdfSearchableUi private constructor(
         if (dpi == null) binding.pdfSearchableDpiLayout.error = context.getString(R.string.text_explorer_pdf_searchable_dpi_invalid)
         if (pages == null || dpi == null) setAdvancedShown(binding, true)
         if (name == null || pages == null || dpi == null) return
-        val ocrOptions = engine?.let { JsonObject().apply { addProperty(OCR_OPTION_ENGINE, it) } }
-        start(File(directory, name), PdfSearchableOptions(pages.range, binding.pdfSearchableForce.isChecked, dpi, ocrOptions, null))
+        val found = protection
+        if (found == null) {
+            // The check still runs (a large file, a plugin that binds slowly): "Create" waits for it; a password it finds
+            // only now is asked for first. zh-CN: 检查仍在进行 (大文件, 插件绑定较慢): "生成" 等待它; 此时才发现的密码先请用户输入.
+            setBusy(binding, true)
+            scope.launch {
+                checking?.join()
+                setBusy(binding, false)
+                val checked = protection ?: return@launch
+                if (checked.needsPassword) binding.pdfSearchablePassword.requestFocus() else submit(binding, directory)
+            }
+            return
+        }
+        val password = when (val check = ExplorerPdfSearchablePlan.checkPassword(found, binding.pdfSearchablePassword.text?.toString().orEmpty())) {
+            is PasswordCheck.Valid -> check.password
+            PasswordCheck.Invalid.BLANK -> return passwordError(binding, R.string.text_explorer_pdf_searchable_password_blank)
+            PasswordCheck.Invalid.TOO_LONG -> return passwordError(binding, R.string.text_explorer_pdf_searchable_password_wrong)
+        }
+        val target = File(directory, name)
+        val options = ExplorerPdfSearchablePlan.options(pages.range, binding.pdfSearchableForce.isChecked, dpi, engine, password)
+        if (password == null) return start(binding, target, options)
+        // The password is tried before the run, so a wrong one keeps the form open (Q231 (b)).
+        // zh-CN: 运行前先试用密码, 这样密码错误时留在表单 (Q231 (b)).
+        setBusy(binding, true, R.string.text_explorer_pdf_searchable_password_checking)
+        scope.launch {
+            val verdict = ExplorerPdfSearchablePlan.verify(inspector, password)
+            setBusy(binding, false)
+            if (stage != Stage.FORM) return@launch
+            when (verdict) {
+                // The name was free when checked; the trial took a moment. zh-CN: 检查时名称未被占用; 试用密码花了一点时间.
+                Verdict.START -> if (target.exists()) {
+                    binding.pdfSearchableNameLayout.error = context.getString(R.string.text_explorer_pdf_searchable_name_exists)
+                } else {
+                    start(binding, target, options)
+                }
+                Verdict.WRONG_PASSWORD -> passwordError(binding, R.string.text_explorer_pdf_searchable_password_wrong)
+                Verdict.NOT_OWNER -> passwordError(binding, R.string.text_explorer_pdf_searchable_password_not_owner)
+            }
+        }
     }
 
-    private fun start(target: File, options: PdfSearchableOptions) {
+    private fun start(binding: DialogExplorerPdfSearchableBinding, target: File, options: PdfSearchableOptions) {
         stage = Stage.RUNNING
-        val service = PdfService(applicationContext, { it })
+        binding.pdfSearchablePassword.text?.clear()
         val sink = PdfProgressSink { value -> scope.launch { show(ExplorerPdfSearchablePlan.stepOf(value)) } }
-        val current = ExplorerPdfSearchablePlan.Run(target) {
-            withContext(Dispatchers.IO) { service.makeSearchable(null, source, null, options, target, sink) }
+        val current = ExplorerPdfSearchablePlan.run(target, options) { password, request, output ->
+            withContext(Dispatchers.IO) { service.makeSearchable(null, source, password, request, output, sink) }
         }
         run = current
         progress = MaterialDialog.Builder(context)
@@ -285,7 +385,7 @@ class ExplorerPdfSearchableUi private constructor(
                 close()
                 showNoEngine(context)
             }
-            ExplorerPdfSearchablePlan.Failure.ENCRYPTED -> failure(context.getString(R.string.text_explorer_pdf_searchable_encrypted))
+            ExplorerPdfSearchablePlan.Failure.PASSWORD -> failure(context.getString(R.string.text_explorer_pdf_searchable_password_rejected))
             ExplorerPdfSearchablePlan.Failure.OTHER -> failure((error as? PdfPluginException)?.error?.message ?: error.message ?: error.toString())
         }
     }
@@ -327,6 +427,8 @@ class ExplorerPdfSearchableUi private constructor(
         // The run may still be leaving the plugin call; its own cleanup deletes the output too.
         // zh-CN: 运行可能仍在退出插件调用; 它自己的清理也会删除输出.
         run?.discard()
+        // Also closes a document the check or the password trial still holds. zh-CN: 同时关闭检查或试用密码仍持有的文档.
+        runCatching { service.close() }
         showing.set(false)
         runCatching { form?.dismiss() }
         runCatching { progress?.dismiss() }
@@ -367,9 +469,6 @@ class ExplorerPdfSearchableUi private constructor(
         private const val PROGRESS_MAX = 1000
         private const val ARROW_COLLAPSED = 90f
         private const val ARROW_EXPANDED = 270f
-
-        /** The `ocrOptions` key that names the engine (`PaddleOcrOptionExtraKeys.ENGINE`). zh-CN: 指定引擎的 `ocrOptions` 键. */
-        private const val OCR_OPTION_ENGINE = "engine"
 
         /** One command at a time: a second tap while one runs does nothing. zh-CN: 同一时间只运行一个命令. */
         private val showing = AtomicBoolean(false)
