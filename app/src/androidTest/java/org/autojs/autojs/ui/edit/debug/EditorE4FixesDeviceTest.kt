@@ -47,11 +47,13 @@ import java.util.concurrent.atomic.AtomicReference
  * undo, redo, saving, leaving without saving and opening the file again); the text in the editor is debugged, saved or not,
  * also while it is edited during the run; the panel is light or dark like the editor, and the buttons of its dialogs take the
  * color of the editor settings dialog, in the four looks of the app and the editor. An undo of a deleted line brings its
- * breakpoint back (Q222 B, T292); the screenshots show the amber stop line (Q226 A, T293).
+ * breakpoint back (Q222 B, T292); the screenshots show the amber stop line (Q226 A, T293); a breakpoint past the end of the
+ * document leaves the gutter and the store still (T295).
  * Run with the argument p8Shots=<prefix> to also save screenshots as /data/local/tmp/probe-p8-panel-<prefix>-*.png.
  * zh-CN: 维护者目检调试面板后要求的三项修正的设备验收 (3-Probe Debugger ROADMAP P8.5, E4), 原生与 Ace 两种编辑器: 在断点之前插入或删除行时断点随所在行移动
  * (含撤销, 重做, 保存, 不保存而离开与重新打开文件); 调试的是编辑器中的文本, 无论是否已保存, 运行期间被编辑时也对得上; 面板的亮暗跟随编辑器, 其对话框的按钮
- * 与编辑器设置对话框同色, 覆盖应用与编辑器亮暗的四种组合. 撤销删除的行时其断点回来 (Q222 B, T292); 截图显示琥珀色的停下行 (Q226 A, T293).
+ * 与编辑器设置对话框同色, 覆盖应用与编辑器亮暗的四种组合. 撤销删除的行时其断点回来 (Q222 B, T292); 截图显示琥珀色的停下行 (Q226 A, T293);
+ * 超出文档末尾的断点不会让行号栏与存储来回变化 (T295).
  * 带参数 p8Shots=<前缀> 运行时另存截图为 /data/local/tmp/probe-p8-panel-<前缀>-*.png.
  */
 class EditorE4FixesDeviceTest {
@@ -281,6 +283,84 @@ class EditorE4FixesDeviceTest {
             file.isFile && EditorBreakpointStore(file, Executor { it.run() }).breakpoints(source) == expected
         }
         record("store file: ${expected.map { it.line }}")
+    }
+
+    @Test
+    fun nativeLinesPastTheEndStayStill() = linesPastTheEndStayStill(EditorEngineType.NATIVE)
+
+    @Test
+    fun aceLinesPastTheEndStayStill() {
+        assumeAce()
+        linesPastTheEndStayStill(EditorEngineType.ACE)
+    }
+
+    /**
+     * T295: the last four of ten lines are deleted, which takes the breakpoint of line 10 away (the Ace page keeps its mark
+     * past the end), then the store gets a breakpoint on line 9, past the end of the six lines left (as for a file that got
+     * shorter). The breakpoint of line 6 stays, the store keeps still and the main thread stays free: before, the gutter took
+     * the mark of the last line away and put it back without end. An undo brings the lines back with 6 / 9 / 10.
+     * zh-CN: T295: 删除十行中的最后四行, 第 10 行的断点随之移除 (Ace 页面把它的标记留在末尾之后), 然后存储得到第 9 行的断点, 超出剩下六行的末尾
+     * (与文件变短时相同). 第 6 行的断点保留, 存储不再变化, 主线程保持空闲: 此前行号栏会不停地撤下又放回最后一行的标记. 撤销后各行回来, 断点为 6 / 9 / 10.
+     */
+    private fun linesPastTheEndStayStill(type: EditorEngineType) {
+        val text = (1..10).joinToString("\n") { "var v$it = $it;" }
+        writeScript(text)
+        val source = sourceOf(script)
+        onMain {
+            store.put(source, EditorBreakpointSpec(6))
+            store.put(source, EditorBreakpointSpec(10))
+        }
+        val editorView = launchEditor(type)
+        awaitBreakpoints(editorView, listOf(6, 10), setOf(5, 9), "initial")
+        onMain { editorView.editor.replaceAllTextUndoably(text.split("\n").take(6).joinToString("\n"), "e4-past-the-end") }
+        waitUntil("six lines left", 10_000, detail = { onMain { "lines=${editorView.editor.lineCountSnapshot}" } }) {
+            onMain { editorView.editor.lineCountSnapshot == 6 }
+        }
+        awaitBreakpoints(editorView, listOf(6), setOf(5), "lines 7 to 10 deleted")
+        var changes = 0
+        val listener = EditorBreakpointStore.Listener { if (it == source) changes++ }
+        onMain {
+            store.addListener(listener)
+            store.put(source, EditorBreakpointSpec(9))
+        }
+        try {
+            var slowest = 0L
+            repeat(15) {
+                SystemClock.sleep(200)
+                val start = SystemClock.uptimeMillis()
+                onMain { }
+                slowest = maxOf(slowest, SystemClock.uptimeMillis() - start)
+            }
+            val counted = onMain { changes }
+            val shown = onMain { marks(editorView).filterTo(sortedSetOf()) { it < 6 } }
+            record("line 9 past the end: $counted change(s) of the store in 3 s, the main thread answered within $slowest ms")
+            assertEquals(listOf(6, 9), onMain { store.breakpoints(source).map { it.line } })
+            assertTrue("the store kept changing: $counted change(s)", counted <= 2)
+            assertTrue("the main thread was busy for $slowest ms", slowest < 1_000)
+            assertEquals(setOf(5), shown)
+        } finally {
+            onMain { store.removeListener(listener) }
+        }
+        var undos = 0
+        while (undos < 3 && onMain { editorView.editor.textSnapshot } != text) {
+            onMain { editorView.editor.undo() }
+            undos++
+            SystemClock.sleep(500)
+        }
+        record("undone in $undos step(s)")
+        awaitBreakpoints(editorView, listOf(6, 9, 10), setOf(5, 8, 9), "undo brings the lines back")
+    }
+
+    // The store has breakpoints on [lines], the gutter shows [gutter] within the document. zh-CN: 存储中的断点在 [lines], 行号栏在文档范围内显示 [gutter].
+    private fun awaitBreakpoints(editorView: EditorView, lines: List<Int>, gutter: Set<Int>, step: String) {
+        val source = sourceOf(script)
+        fun shown() = marks(editorView).filterTo(sortedSetOf()) { it < editorView.editor.lineCountSnapshot }
+        waitUntil("$step: breakpoints $lines", 10_000, detail = {
+            onMain { "store=${store.breakpoints(source).map { it.line }} gutter=${marks(editorView)}" }
+        }) {
+            onMain { store.breakpoints(source).map { it.line } == lines && shown() == gutter }
+        }
+        record("$step: store $lines, gutter ${gutter.map { it + 1 }}")
     }
 
     // endregion
