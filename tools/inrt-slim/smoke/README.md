@@ -31,6 +31,7 @@ py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work E:/.cache/<名
 
 - 首次运行把设备上原有的宿主, 测试包与模板插件备份到 `--work` (带 md5), 之后的运行共用这份备份, 可以省略三个 APK 参数.
 - `--variants smoke,minimal` 选变体; `--set smoke.packageName="..."` 或 `--set minimal.<字段>=<JSON>` 覆盖 project.json 的字段 (打包选项落地后用来出 "最小选项" 的样例); `--abi` 替换 abis; `--console-activity` 收紧 console 页的期望 (默认任意 `LogActivity`); `--keep-app` 保留打包应用; `--packaged-short-forms` 把 P1.2 起的两项 (`startActivityHostOnly`: 宿主页面简称在打包应用里抛出含该简称的错误, `startActivitySettings`: `settings` 打开 `inrt.SettingsActivity`) 计入判定, 不带时只作信息输出 (旧模板没有这两项的行为).
+- 服务声明 (P1.5): 每个变体装好后核对系统是否列出两个服务 (`dumpsys accessibility` 与 `cmd package query-services -a android.service.notification.NotificationListenerService`, 后者不可用的旧系统看 `dumpsys package`), 声明时应列出, 不声明时不应列出. `--set smoke.accessibilityService=false` 时应用内的 `accessibilitySelector` 换成 `accessibilityUndeclared` (`auto()`) 与 `accessibilitySelectorUndeclared` (选择器), `--set smoke.notificationListenerService=false` 时 `notificationListener` 换成 `notificationListenerUndeclared` (`events.observeNotification()`), 都要求抛出说明服务未声明的错误; 不声明的服务也不授予.
 - 冒烟前脚本会授予悬浮窗 (`appops`), API 33 起的通知 (`pm grant`), 无障碍服务与通知监听 (secure 设置, 原值存在 `--work`, 跑完写回). 设备须解锁; 不会点按任何对话框.
 - 输出每项一行 PASS / FAIL 与关键数值, 最后一行是总结; 打包产物与摘要留在 `--work` (`<序列号>-<变体>.apk`, `.json`, `-receipt.json`), 体积报告用 `tools/size/inrt_size_baseline.py --sample LABEL=APK`.
 

@@ -74,6 +74,11 @@ EXPECTED = {
 # Items of templates from docs/inrt-slim/ROADMAP.md P1.2 on (--packaged-short-forms); reported as info otherwise.
 # zh-CN: P1.2 起的模板才有的项 (--packaged-short-forms); 否则只作信息输出.
 SHORT_FORM_ITEMS = ["startActivityHostOnly", "startActivitySettings"]
+# Items replacing a service item when project.json leaves the service out (P1.5, --set smoke.accessibilityService=false).
+# zh-CN: project.json 不声明服务时替代该服务项的项 (P1.5, --set smoke.accessibilityService=false).
+UNDECLARED_ITEMS = {"accessibilitySelector": ["accessibilityUndeclared", "accessibilitySelectorUndeclared"],
+                    "notificationListener": ["notificationListenerUndeclared"]}
+LISTENER_ACTION = "android.service.notification.NotificationListenerService"
 A11Y_SERVICE = "org.autojs.autojs.core.accessibility.AccessibilityServiceUsher"
 LISTENER_SERVICE = "org.autojs.autojs.core.notification.NotificationListenerService"
 SETTINGS = (("secure", "enabled_accessibility_services"), ("secure", "accessibility_enabled"),
@@ -211,26 +216,55 @@ def restore_settings(serial, work):
     return changed
 
 
-def grant(serial, package, sdk, saved):
-    """Grants overlay, notifications, accessibility and notification listener access to [package]."""
+def grant(serial, package, sdk, saved, declared):
+    """Grants overlay, notifications, accessibility and notification listener access to [package] (the declared services)."""
     notes = []
     sh(serial, f"appops set {package} SYSTEM_ALERT_WINDOW allow")
     if sdk >= 33:
         sh(serial, f"pm grant {package} android.permission.POST_NOTIFICATIONS")
     a11y = f"{package}/{A11Y_SERVICE}"
-    services = [s for s in saved["secure/enabled_accessibility_services"].split(":") if s and s != "null"]
-    sh(serial, f"settings put secure enabled_accessibility_services {':'.join(services + [a11y])}")
-    sh(serial, "settings put secure accessibility_enabled 1")
+    if declared["accessibility"]:
+        services = [s for s in saved["secure/enabled_accessibility_services"].split(":") if s and s != "null"]
+        sh(serial, f"settings put secure enabled_accessibility_services {':'.join(services + [a11y])}")
+        sh(serial, "settings put secure accessibility_enabled 1")
     listener = f"{package}/{LISTENER_SERVICE}"
-    sh(serial, f"cmd notification allow_listener {listener}")
-    if listener not in sh(serial, "settings get secure enabled_notification_listeners"):
-        listeners = [s for s in saved["secure/enabled_notification_listeners"].split(":") if s and s != "null"]
-        sh(serial, f"settings put secure enabled_notification_listeners {':'.join(listeners + [listener])}")
-        notes.append("listener via settings")
+    if declared["notificationListener"]:
+        sh(serial, f"cmd notification allow_listener {listener}")
+        if listener not in sh(serial, "settings get secure enabled_notification_listeners"):
+            listeners = [s for s in saved["secure/enabled_notification_listeners"].split(":") if s and s != "null"]
+            sh(serial, f"settings put secure enabled_notification_listeners {':'.join(listeners + [listener])}")
+            notes.append("listener via settings")
     time.sleep(2)
-    if a11y not in sh(serial, "settings get secure enabled_accessibility_services"):
+    if declared["accessibility"] and a11y not in sh(serial, "settings get secure enabled_accessibility_services"):
         notes.append("accessibility setting reverted by the system")
     return notes
+
+
+def declared_services(config):
+    """The services project.json declares (P1.5: missing or null means declared). zh-CN: project.json 声明的服务."""
+    return {"accessibility": config.get("accessibilityService") is not False,
+            "notificationListener": config.get("notificationListenerService") is not False}
+
+
+def listed_services(serial, package):
+    """Whether the system lists [package] among the accessibility services and the notification listeners."""
+    a11y = f"{package}/" in adb(serial, "shell", "dumpsys", "accessibility").stdout
+    out = sh(serial, f"cmd package query-services -a {LISTENER_ACTION}")
+    if "Unknown command" in out or "Error" in out or "Exception" in out:
+        # Older systems: the services of the package with the listener action. zh-CN: 较旧系统: 带监听 action 的本包服务.
+        out = sh(serial, f"dumpsys package {package}")
+        listener = LISTENER_SERVICE in out and LISTENER_ACTION in out
+    else:
+        listener = f"{package}/" in out or f"packageName={package}" in out
+    return {"accessibility": a11y, "notificationListener": listener}
+
+
+def check_service_listing(serial, variant, package, declared, failures):
+    """P1.5: a declared service is listed by the system, a service left out is not."""
+    listed = listed_services(serial, package)
+    for name, label in (("accessibility", "dumpsys accessibility"), ("notificationListener", "query-services listener")):
+        check(failures, listed[name] == declared[name], f"{variant} {name} declaration",
+              f"{'declared' if declared[name] else 'left out'}, {label} {'lists' if listed[name] else 'does not list'} the app")
 
 
 def resumed_activity(serial):
@@ -243,13 +277,15 @@ def resumed_activity(serial):
     return ""
 
 
-def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False):
+def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False, config=None):
     package = summary["packageName"]
     result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
+    declared = declared_services(config or {})
     if installed(serial, package):
         adb(serial, "uninstall", package)
     install(serial, apk)
-    notes = grant(serial, package, sdk, save_settings(serial, work)) if variant == "smoke" else []
+    check_service_listing(serial, variant, package, declared, failures)
+    notes = grant(serial, package, sdk, save_settings(serial, work), declared) if variant == "smoke" else []
     adb(serial, "logcat", "-b", "crash", "-c")
     sh(serial, "input keyevent KEYCODE_WAKEUP")
     started = time.monotonic()
@@ -278,14 +314,18 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
     print(f"info app {variant}: API {result.get('sdk', '?')}, receipt {'done' if result.get('done') else 'incomplete'} "
           f"in {elapsed:.0f} s, crash buffer {'has ' + package if crashed else 'clean'}{', ' + ', '.join(notes) if notes else ''}")
     items = result.get("items", {})
-    for name in EXPECTED[variant] + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else []):
+    expected = []
+    for name in EXPECTED[variant]:
+        service = "accessibility" if name == "accessibilitySelector" else "notificationListener" if name == "notificationListener" else None
+        expected += UNDECLARED_ITEMS[name] if service and not declared[service] else [name]
+    for name in expected + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else []):
         item = items.get(name)
         check(failures, bool(item and item.get("ok")), f"{variant} {name}", item.get("detail", "") if item else "missing")
     if variant == "smoke" and not short_forms:
         for name in SHORT_FORM_ITEMS:
             item = items.get(name) or {}
             print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
-    if variant == "smoke" and not (items.get("accessibilitySelector") or {}).get("ok"):
+    if variant == "smoke" and declared["accessibility"] and not (items.get("accessibilitySelector") or {}).get("ok"):
         bound = re.findall(r"Service\[label=([^,]+)", adb(serial, "shell", "dumpsys", "accessibility").stdout)
         print(f"info accessibility: setting {sh(serial, 'settings get secure enabled_accessibility_services')[:200]}; bound {bound}")
     if variant == "smoke":
@@ -379,12 +419,12 @@ def main():
 
     failures = []
     for variant in variants:
-        local, _ = stage(variant, work, overrides)
+        local, config = stage(variant, work, overrides)
         ok, detail, summary, apk = produce(serial, work, variant, local, args.abi)
         check(failures, ok, f"{variant} build", detail)
         if ok:
             run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
-                    args.packaged_short_forms)
+                    args.packaged_short_forms, config)
     shutil.rmtree(work / "stage", ignore_errors=True)
     print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
           + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))

@@ -42,6 +42,33 @@ function attempt(name, body) {
     }
 }
 
+// Whether this app declares a service; the build page may leave them out (docs/inrt-slim/ROADMAP.md P1.5).
+// zh-CN: 本应用是否声明了某个服务; 打包页可以不声明它们 (docs/inrt-slim/ROADMAP.md P1.5).
+function serviceDeclared(className) {
+    try {
+        context.getPackageManager().getServiceInfo(new android.content.ComponentName(context.getPackageName(), className),
+            android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+// Runs [body], which must throw the error of an undeclared service. zh-CN: 运行 [body], 它应抛出服务未声明的错误.
+function expectUndeclaredError(name, body) {
+    try {
+        body();
+        record(name, false, 'no error');
+    } catch (e) {
+        var message = String(e);
+        record(name, /declare|\u58f0\u660e/i.test(message), 'throws ' + message);
+    }
+}
+
+var A11Y_DECLARED = serviceDeclared('org.autojs.autojs.core.accessibility.AccessibilityServiceUsher');
+var LISTENER_DECLARED = serviceDeclared('org.autojs.autojs.core.notification.NotificationListenerService');
+result.declared = { accessibility: A11Y_DECLARED, notificationListener: LISTENER_DECLARED };
+
 function waitUntil(test, timeout) {
     var deadline = Date.now() + timeout;
     while (Date.now() < deadline) {
@@ -154,8 +181,18 @@ threads.start(function () {
         record('webViewClient', finished, result.webViewClientClass + ', onPageFinished ' + pageFinished);
     });
 
+    // Without the service declared, auto() and selectors throw (P1.5). zh-CN: 未声明服务时 auto() 与选择器抛出错误 (P1.5).
+    if (!A11Y_DECLARED) {
+        expectUndeclaredError('accessibilityUndeclared', function () {
+            auto();
+        });
+        expectUndeclaredError('accessibilitySelectorUndeclared', function () {
+            text(MARKER).findOne(3000);
+        });
+    }
+
     // Accessibility selector on the marker of this layout. zh-CN: 用无障碍选择器找到本布局的标记文本.
-    attempt('accessibilitySelector', function () {
+    if (A11Y_DECLARED) attempt('accessibilitySelector', function () {
         var since = Date.now();
         var running = waitUntil(function () {
             return auto.service != null;
@@ -183,8 +220,14 @@ threads.start(function () {
         record('floaty', shown, 'window ' + size);
     });
 
+    if (!LISTENER_DECLARED) {
+        expectUndeclaredError('notificationListenerUndeclared', function () {
+            events.observeNotification();
+        });
+    }
+
     // Notification listener: the app posts a notice and reads it back. zh-CN: 通知监听: 应用发出通知并读回.
-    attempt('notificationListener', function () {
+    if (LISTENER_DECLARED) attempt('notificationListener', function () {
         var seen = null;
         events.observeNotification();
         events.onNotification(function (notification) {
