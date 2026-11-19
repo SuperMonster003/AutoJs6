@@ -1167,7 +1167,7 @@
     <string name="text_apk_contents">APK contents</string>
     <string name="text_apk_locales">Languages to keep</string>
     <string name="text_apk_locales_all">All languages</string>
-    <string name="text_apk_locales_dialog_content">Languages not selected are removed from the app\'s resources (about 0.2 - 0.5 MiB each). This only affects the texts that come with the app, not the texts in the scripts. English is always kept: the app shows English when the system language has been removed.</string>
+    <string name="text_apk_locales_dialog_content">English is always kept, and languages not selected are removed from the app\'s resources.</string>
     <string name="text_apk_notification_listener_service">Notification listener service</string>
     <string name="text_apk_services">System services</string>
     <string name="text_apk_services_all_declared">All declared</string>

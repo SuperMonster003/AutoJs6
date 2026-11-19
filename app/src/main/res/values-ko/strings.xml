@@ -1174,7 +1174,7 @@
     <string name="text_apk_contents">APK 내용</string>
     <string name="text_apk_locales">유지할 언어</string>
     <string name="text_apk_locales_all">모든 언어</string>
-    <string name="text_apk_locales_dialog_content">선택하지 않은 언어는 앱 리소스에서 삭제됩니다 (언어당 약 0.2 - 0.5 MiB). 앱에 포함된 화면 문구에만 영향을 주며 스크립트 안의 텍스트에는 영향을 주지 않습니다. 영어는 항상 유지됩니다: 시스템 언어가 삭제된 경우 앱 화면은 영어로 표시됩니다.</string>
+    <string name="text_apk_locales_dialog_content">영어는 항상 유지되며, 선택하지 않은 언어는 앱 리소스에서 삭제됩니다.</string>
     <string name="text_apk_notification_listener_service">알림 리스너 서비스</string>
     <string name="text_apk_services">시스템 서비스</string>
     <string name="text_apk_services_all_declared">모두 선언</string>

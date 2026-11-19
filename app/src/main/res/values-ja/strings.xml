@@ -1173,7 +1173,7 @@
     <string name="text_apk_contents">APK の内容</string>
     <string name="text_apk_locales">残す言語</string>
     <string name="text_apk_locales_all">すべての言語</string>
-    <string name="text_apk_locales_dialog_content">選択しなかった言語はアプリのリソースから削除されます (1 言語あたり約 0.2 - 0.5 MiB). 影響するのはアプリ自身の画面の文言だけで, スクリプト内の文字列には影響しません. 英語は常に残ります: システムの言語が削除された場合, アプリの画面は英語で表示されます.</string>
+    <string name="text_apk_locales_dialog_content">英語は常に残り, 選択しなかった言語はアプリのリソースから削除されます.</string>
     <string name="text_apk_notification_listener_service">通知リスナーサービス</string>
     <string name="text_apk_services">システムサービス</string>
     <string name="text_apk_services_all_declared">すべて宣言</string>

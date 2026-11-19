@@ -1168,7 +1168,7 @@
     <string name="text_apk_contents">打包内容</string>
     <string name="text_apk_locales">保留语言</string>
     <string name="text_apk_locales_all">全部语言</string>
-    <string name="text_apk_locales_dialog_content">未选的语言会从应用资源中删除 (每种约 0.2 - 0.5 MiB), 只影响应用自带的界面文案, 不影响脚本里的文字. 英文始终保留: 系统语言被删除时, 应用界面显示英文.</string>
+    <string name="text_apk_locales_dialog_content">英文始终保留, 未选的语言从应用资源中删除.</string>
     <string name="text_apk_notification_listener_service">通知监听服务</string>
     <string name="text_apk_services">系统服务</string>
     <string name="text_apk_services_all_declared">全部声明</string>

@@ -1172,7 +1172,7 @@
     <string name="text_apk_contents">Contenu de l\'APK</string>
     <string name="text_apk_locales">Langues à conserver</string>
     <string name="text_apk_locales_all">Toutes les langues</string>
-    <string name="text_apk_locales_dialog_content">Les langues non sélectionnées sont supprimées des ressources de l\'application (environ 0.2 - 0.5 MiB chacune). Cela ne concerne que les textes fournis avec l\'application, pas ceux des scripts. L\'anglais est toujours conservé: l\'application s\'affiche en anglais lorsque la langue du système a été supprimée.</string>
+    <string name="text_apk_locales_dialog_content">L\'anglais est toujours conservé, et les langues non sélectionnées sont supprimées des ressources de l\'application.</string>
     <string name="text_apk_notification_listener_service">Service d\'écoute des notifications</string>
     <string name="text_apk_services">Services système</string>
     <string name="text_apk_services_all_declared">Tous déclarés</string>

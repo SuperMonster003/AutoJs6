@@ -1172,7 +1172,7 @@
     <string name="text_apk_contents">Содержимое APK</string>
     <string name="text_apk_locales">Сохраняемые языки</string>
     <string name="text_apk_locales_all">Все языки</string>
-    <string name="text_apk_locales_dialog_content">Невыбранные языки удаляются из ресурсов приложения (примерно 0.2 - 0.5 MiB каждый). Это затрагивает только тексты самого приложения, но не тексты в сценариях. Английский сохраняется всегда: если язык системы удалён, приложение отображается на английском.</string>
+    <string name="text_apk_locales_dialog_content">Английский сохраняется всегда, а невыбранные языки удаляются из ресурсов приложения.</string>
     <string name="text_apk_notification_listener_service">Служба прослушивания уведомлений</string>
     <string name="text_apk_services">Системные службы</string>
     <string name="text_apk_services_all_declared">Все объявлены</string>

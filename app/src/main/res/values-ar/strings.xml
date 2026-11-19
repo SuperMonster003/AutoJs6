@@ -1174,7 +1174,7 @@
     <string name="text_apk_contents">محتويات APK</string>
     <string name="text_apk_locales">اللغات المحتفظ بها</string>
     <string name="text_apk_locales_all">كل اللغات</string>
-    <string name="text_apk_locales_dialog_content">تُحذف اللغات غير المحددة من موارد التطبيق (نحو 0.2 - 0.5 MiB لكل لغة). يؤثر ذلك فقط في نصوص التطبيق نفسه, لا في نصوص البرامج النصية. تُحتفظ الإنجليزية دائماً: يعرض التطبيق واجهته بالإنجليزية عندما تكون لغة النظام قد حُذفت.</string>
+    <string name="text_apk_locales_dialog_content">تُحتفظ الإنجليزية دائماً, وتُحذف اللغات غير المحددة من موارد التطبيق.</string>
     <string name="text_apk_notification_listener_service">خدمة الاستماع إلى الإخطارات</string>
     <string name="text_apk_services">خدمات النظام</string>
     <string name="text_apk_services_all_declared">كلها معلنة</string>
