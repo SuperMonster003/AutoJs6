@@ -424,14 +424,24 @@ object StaticReferenceScanner {
      * and `plugin-api`, the `AIDL_ROOTS` of static_audit.py.
      * zh-CN: [sourceRoot] (`app/src/main/java`) 下全部 Java 与 Kotlin 文件的行; AIDL 接口取自 `app/src/main/aidl` 与 `plugin-api`, 即 static_audit.py 的 `AIDL_ROOTS`.
      */
-    fun scan(sourceRoot: File): List<Row> {
-        val base = File(sourceRoot, "org/autojs/autojs")
-        val main = sourceRoot.absoluteFile.parentFile
+    fun scan(sourceRoot: File): List<Row> = scan(listOf(sourceRoot))
+
+    /**
+     * Rows of every Java and Kotlin file under [sourceRoots]: `app/src/main/java` first, then the host UI cluster in
+     * `app/src/app/java` (docs/inrt-slim/ROADMAP.md P4.3), the `SOURCES` of static_audit.py; paths stay package-relative.
+     * zh-CN: [sourceRoots] 下全部 Java 与 Kotlin 文件的行: 先是 `app/src/main/java`, 再是 app 风味源集 `app/src/app/java` 里的宿主界面簇
+     * (docs/inrt-slim/ROADMAP.md P4.3), 即 static_audit.py 的 `SOURCES`; 路径仍相对于包目录.
+     */
+    fun scan(sourceRoots: List<File>): List<Row> {
+        val main = sourceRoots.first().absoluteFile.parentFile
         val binder = BINDER_TYPES + aidlInterfaces(listOf(File(main, "aidl"), File(main.parentFile.parentFile.parentFile, "plugin-api")))
-        val scans = sourceRoot.walk().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.map { file ->
-            val relative = if (file.startsWith(base)) file.relativeTo(base) else file.relativeTo(sourceRoot)
-            scanFile(relative.invariantSeparatorsPath, readSource(file), binder)
-        }.toList()
+        val scans = sourceRoots.filter { it.isDirectory }.flatMap { sourceRoot ->
+            val base = File(sourceRoot, "org/autojs/autojs")
+            sourceRoot.walk().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.map { file ->
+                val relative = if (file.startsWith(base)) file.relativeTo(base) else file.relativeTo(sourceRoot)
+                scanFile(relative.invariantSeparatorsPath, readSource(file), binder)
+            }.toList()
+        }
         return rows(Scan(scans.flatMap { it.statics }, scans.flatMap { it.calls.toList() }))
     }
 

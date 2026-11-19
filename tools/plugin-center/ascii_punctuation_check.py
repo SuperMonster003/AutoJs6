@@ -38,6 +38,10 @@ DEFAULT_PATHS = [
     ':(glob)app/src/main/java/org/autojs/autojs/core/plugin/center/**',
     ':(glob)app/src/test/java/org/autojs/autojs/core/plugin/center/**',
     ':(glob)app/src/androidTest/java/org/autojs/autojs/core/plugin/center/**',
+    # The plugin center pages belong to the host UI cluster in the app flavor source sets (docs/inrt-slim/ROADMAP.md P4.3).
+    ':(glob)app/src/app/java/org/autojs/autojs/core/plugin/center/**',
+    ':(glob)app/src/testApp/java/org/autojs/autojs/core/plugin/center/**',
+    ':(glob)app/src/androidTestApp/java/org/autojs/autojs/core/plugin/center/**',
     ':(glob)tools/plugin-center/**',
 ]
 

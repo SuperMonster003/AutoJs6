@@ -385,9 +385,12 @@ class SettingsRegistryGuardTest {
                 Regex("<string\\s+name=\"(key_[^\"]+)\"[^>]*>([^<]*)</string>").findAll(file.readText()).forEach { resources[it.groupValues[1]] = it.groupValues[2] }
             }
             keyResources = resources
-            val base = File(root, "app/src/main/java/org/autojs/autojs")
-            sources = base.walkTopDown().filter { it.isFile && (it.name.endsWith(".kt") || it.name.endsWith(".java")) }
-                .associate { it.relativeTo(base).invariantSeparatorsPath to it.readText() }
+            // Shared code lives in main and the host UI cluster in the app flavor (inrt-slim P4.3); keys stay package-relative.
+            sources = listOf("main", "app").map { File(root, "app/src/$it/java/org/autojs/autojs") }.filter { it.isDirectory }
+                .flatMap { base ->
+                    base.walkTopDown().filter { it.isFile && (it.name.endsWith(".kt") || it.name.endsWith(".java")) }
+                        .map { it.relativeTo(base).invariantSeparatorsPath to it.readText() }.toList()
+                }.toMap()
         }
 
         @AfterClass

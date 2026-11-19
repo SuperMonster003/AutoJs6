@@ -234,10 +234,10 @@ internal object ConstructionMergedExport {
     fun sourceIdentity(): JsonObject {
         val root = generateSequence(File(requireNotNull(System.getProperty("user.dir"))).canonicalFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").isFile }
-        val base = "app/src/test/java/org/autojs/autojs/core/accessibility/codegen/construction/"
+        val base = "app/src/testApp/java/org/autojs/autojs/core/accessibility/codegen/construction/"
         val paths = listOf("ConstructionGrammar.kt", "ConstructionFeatures.kt", "ConstructionSearch.kt", "ConstructionPolicyModel.kt",
             "ConstructionMergedExportTask.kt").map { base + it } +
-            File(root, "app/src/main/java/org/autojs/autojs/core/accessibility/codegen").walkTopDown()
+            File(root, "app/src/app/java/org/autojs/autojs/core/accessibility/codegen").walkTopDown()
                 .filter { it.isFile && it.extension == "kt" && it.parentFile?.name != "store" }
                 .map { it.relativeTo(root).invariantSeparatorsPath }.toList() + listOf(
                 "app/src/main/java/org/autojs/autojs/core/accessibility/NodeInfoSnapshot.kt",

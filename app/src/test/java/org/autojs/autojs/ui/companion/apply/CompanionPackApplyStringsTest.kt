@@ -43,9 +43,9 @@ class CompanionPackApplyStringsTest {
     @Test
     fun everyUsedTextExists() {
         val default = resources(File(res, "values/$FILE")).keys
-        val sources = File("src/main/java/org/autojs/autojs/ui/companion/apply").listFiles { f -> f.name.endsWith(".kt") }.orEmpty().toList() +
-                File("src/main/java/org/autojs/autojs/ui/wizard/SetupWizards.kt") +
-                File("src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferFragment.kt")
+        val sources = File("src/app/java/org/autojs/autojs/ui/companion/apply").listFiles { f -> f.name.endsWith(".kt") }.orEmpty().toList() +
+                File("src/app/java/org/autojs/autojs/ui/wizard/SetupWizards.kt") +
+                File("src/app/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferFragment.kt")
         val used = sources.flatMap { USED.findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }.toSet()
         assertTrue("used texts", used.size >= 40)
         assertEquals("texts used but not defined", emptySet<String>(), used - default)

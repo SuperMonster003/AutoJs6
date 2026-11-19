@@ -48,7 +48,7 @@ class ComposeUiSharedClasspathTest {
         }
         assertFalse(File(app, "src/androidTest/AndroidManifest.xml").readText().contains("ComposeSpikeActivity"))
         assertTrue(File(app, "src/main/java/org/autojs/autojs/core/plugin/compose/ComposeSession.kt").isFile)
-        assertTrue(File(app, "src/androidTest/java/org/autojs/autojs/core/plugin/compose/ComposeUiLoaderTest.kt").isFile)
+        assertTrue(File(app, "src/androidTestApp/java/org/autojs/autojs/core/plugin/compose/ComposeUiLoaderTest.kt").isFile)
     }
 
     private fun fingerprint(records: List<String>): String = MessageDigest.getInstance("SHA-256")

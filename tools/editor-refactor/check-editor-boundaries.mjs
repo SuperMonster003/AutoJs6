@@ -67,42 +67,42 @@ function assertOnlyIn(pattern, allowedFiles) {
   }
 }
 
-const editorView = "app/src/main/java/org/autojs/autojs/ui/edit/EditorView.kt";
-const editActivity = "app/src/main/java/org/autojs/autojs/ui/edit/EditActivity.kt";
-const editorMenu = "app/src/main/java/org/autojs/autojs/ui/edit/EditorMenu.java";
-const debugToolbarFragment = "app/src/main/java/org/autojs/autojs/ui/edit/toolbar/DebugToolbarFragment.java";
+const editorView = "app/src/app/java/org/autojs/autojs/ui/edit/EditorView.kt";
+const editActivity = "app/src/app/java/org/autojs/autojs/ui/edit/EditActivity.kt";
+const editorMenu = "app/src/app/java/org/autojs/autojs/ui/edit/EditorMenu.java";
+const debugToolbarFragment = "app/src/app/java/org/autojs/autojs/ui/edit/toolbar/DebugToolbarFragment.java";
 const aceEditorDebugActivity = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorDebugActivity.kt";
 const aceEditorDebugLayout = "app/src/main/res/layout/activity_ace_editor_debug.xml";
 const editorMenuXml = "app/src/main/res/menu/menu_editor.xml";
 const arrays = "app/src/main/res/values/arrays.xml";
 const fragmentPreferences = "app/src/main/res/xml/fragment_preferences.xml";
-const scriptEngine = "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/ScriptEditorEngine.kt";
+const scriptEngine = "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/ScriptEditorEngine.kt";
 const editorEngineType = "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorEngineType.kt";
-const editorEngineFactory = "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorEngineFactory.kt";
-const nativePolicy = "app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/NativeEditorViewportPolicy.kt";
-const acePolicy = "app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/AceEditorViewportPolicy.kt";
-const policyFactory = "app/src/main/java/org/autojs/autojs/ui/edit/editor/viewport/EditorViewportPolicyFactory.kt";
-const commandDispatcher = "app/src/main/java/org/autojs/autojs/ui/edit/editor/command/EditorCommandDispatcher.kt";
-const nativeEngine = "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt";
-const aceEngine = "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/AceScriptEditorEngine.kt";
-const functionsKeyboardHelper = "app/src/main/java/org/autojs/autojs/ui/edit/keyboard/FunctionsKeyboardHelper.java";
-const fileReadPipeline = "app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt";
-const fileService = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorFileService.kt";
-const textLoadPolicy = "app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadPolicy.kt";
-const textLoadTarget = "app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadTarget.kt";
-const editorTextProvider = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorTextProvider.kt";
-const runScriptTextProvider = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt";
-const themeFontService = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt";
-const breakpointModelStore = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorBreakpointModelStore.kt";
-const versionHistoryService = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorVersionHistoryService.kt";
-const draftService = "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorDraftService.kt";
+const editorEngineFactory = "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/EditorEngineFactory.kt";
+const nativePolicy = "app/src/app/java/org/autojs/autojs/ui/edit/editor/viewport/NativeEditorViewportPolicy.kt";
+const acePolicy = "app/src/app/java/org/autojs/autojs/ui/edit/editor/viewport/AceEditorViewportPolicy.kt";
+const policyFactory = "app/src/app/java/org/autojs/autojs/ui/edit/editor/viewport/EditorViewportPolicyFactory.kt";
+const commandDispatcher = "app/src/app/java/org/autojs/autojs/ui/edit/editor/command/EditorCommandDispatcher.kt";
+const nativeEngine = "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt";
+const aceEngine = "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/AceScriptEditorEngine.kt";
+const functionsKeyboardHelper = "app/src/app/java/org/autojs/autojs/ui/edit/keyboard/FunctionsKeyboardHelper.java";
+const fileReadPipeline = "app/src/app/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt";
+const fileService = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorFileService.kt";
+const textLoadPolicy = "app/src/app/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadPolicy.kt";
+const textLoadTarget = "app/src/app/java/org/autojs/autojs/ui/edit/editor/loading/EditorTextLoadTarget.kt";
+const editorTextProvider = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorTextProvider.kt";
+const runScriptTextProvider = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt";
+const themeFontService = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt";
+const breakpointModelStore = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorBreakpointModelStore.kt";
+const versionHistoryService = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorVersionHistoryService.kt";
+const draftService = "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorDraftService.kt";
 const aceCodeEditor = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceCodeEditor.kt";
 const aceImeController = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceImeController.kt";
 const aceImeState = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceImeState.kt";
 const aceLspPreferences = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/AceEditorLspPreferences.kt";
-const aceLspServerManager = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/lsp/AceLspServerManager.kt";
-const aceDiagnostics = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceDiagnostics.kt";
-const aceDiagnosticsSnapshot = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceDiagnosticsSnapshot.kt";
+const aceLspServerManager = "app/src/app/java/org/autojs/autojs/ui/edit/editor/ace/lsp/AceLspServerManager.kt";
+const aceDiagnostics = "app/src/app/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceDiagnostics.kt";
+const aceDiagnosticsSnapshot = "app/src/app/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceDiagnosticsSnapshot.kt";
 const aceRuntimeEventHistory = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/diagnostics/AceRuntimeEventHistory.kt";
 const aceJsErrorClassifier = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/health/AceJsErrorClassifier.kt";
 const aceFallbackPolicy = "app/src/main/java/org/autojs/autojs/ui/edit/editor/ace/health/AceFallbackPolicy.kt";
@@ -898,73 +898,73 @@ assertOnlyIn("VisualEditorAce", []);
 assertOnlyIn("visual_ace", []);
 
 assertOnlyIn("requestRectangleOnScreen", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("CodeEditText", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/AutoIndent.java",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/JavaScriptHighlighter.java",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/AutoIndent.java",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/JavaScriptHighlighter.java",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("LayoutHelper", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/AutoIndent.java",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/LayoutHelper.java",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/AutoIndent.java",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/LayoutHelper.java",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("TextViewUndoRedo", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/TextViewUndoRedo.java",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/CodeEditor.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/TextViewUndoRedo.java",
 ]);
 
 assertOnlyIn("AutoCompletion(context, codeEditor.codeEditText)", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("setLoadingGutterDigits", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt",
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/CodeEditText.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("editText.text?.append(chunk)", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("beginBatchEdit()", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/NativeCodeEditorEngine.kt",
 ]);
 
 assertOnlyIn("OpenableColumns", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt",
 ]);
 
 assertOnlyIn("StringUtils.detectCharset", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt",
 ]);
 
 assertOnlyIn("StringUtils.hasBom", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/loading/EditorFileReadPipeline.kt",
 ]);
 
 assertOnlyIn("TmpScriptFiles.create(context)", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt",
 ]);
 
 assertOnlyIn("write(tmpFile, latestText)", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/RunScriptTextProvider.kt",
 ]);
 
 assertOnlyIn("AceEditorFontPreferences.setId(fontId)", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt",
 ]);
 
 assertOnlyIn("Themes.setCurrent(theme.name)", [
-  "app/src/main/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt",
+  "app/src/app/java/org/autojs/autojs/ui/edit/editor/service/EditorThemeFontService.kt",
 ]);
 
 console.log("Editor boundary checks passed.");

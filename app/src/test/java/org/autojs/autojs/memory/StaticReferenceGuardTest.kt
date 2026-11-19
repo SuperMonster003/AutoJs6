@@ -8,7 +8,7 @@ import java.io.File
 
 /**
  * Source guard of docs/memory/ROADMAP.md T8 / P4.3. Every process-level reference [StaticReferenceScanner] finds in
- * `app/src/main/java` (Java static fields and Kotlin object / companion object / top-level properties typed with a script,
+ * `app/src/main/java` and `app/src/app/java` (Java static fields and Kotlin object / companion object / top-level properties typed with a script,
  * Rhino or UI object or an Android Context and not held weakly, process-level registries, files that register receivers,
  * bind services, add idle handlers, prepare loopers or create WebViews) needs a line with a reason in
  * `src/test/resources/memory/static-reference-whitelist.txt`. The generated columns of that file come from
@@ -17,7 +17,7 @@ import java.io.File
  * docs/memory-phase2/ROADMAP.md T7 / P4.1 extends it to the plugin engine bridges (`engine/` and `core/plugin/` as script
  * packages, ServiceConnection and Binder interfaces as a category); their lines may carry the transitional reasons p1 / p2 / p3
  * until the phase that checks them is done, with the suspect's C number in the note.
- * zh-CN: docs/memory/ROADMAP.md T8 / P4.3 的源码守卫. [StaticReferenceScanner] 在 `app/src/main/java` 中找到的每个进程级引用 (类型为脚本, Rhino,
+ * zh-CN: docs/memory/ROADMAP.md T8 / P4.3 的源码守卫. [StaticReferenceScanner] 在 `app/src/main/java` 与 `app/src/app/java` 中找到的每个进程级引用 (类型为脚本, Rhino,
  * UI 对象或 Android Context 且非弱引用的 Java 静态字段与 Kotlin object / companion object / 顶层属性, 进程级注册表, 注册接收器, 绑定服务, 添加
  * IdleHandler, 准备 Looper 或创建 WebView 的文件) 都须在 `src/test/resources/memory/static-reference-whitelist.txt` 中有一行并写明理由. 该文件的
  * 生成列来自按同一规则运行的 `tools/memory/static_audit.py --guard`; [scannerAgreesWithStaticAudit] 核对脚本与扫描器给出相同的行, 两份实现无法悄悄分叉.
@@ -125,8 +125,8 @@ class StaticReferenceGuardTest {
     fun manualLinesNameExistingDeclarations() {
         val manual = entries.filter { it.kind == "manual" }
         val problems = manual.mapNotNull { entry ->
-            val file = File(sourceRoot, "org/autojs/autojs/${entry.path}")
-            if (!file.isFile) return@mapNotNull "  line ${entry.number}: ${entry.path} does not exist"
+            val file = sourceRoots.map { File(it, "org/autojs/autojs/${entry.path}") }.firstOrNull { it.isFile }
+                ?: return@mapNotNull "  line ${entry.number}: ${entry.path} does not exist"
             val code = StaticReferenceScanner.stripCode(file.readText(), file.extension == "kt")
             val name = Regex.escape(entry.name)
             val declaration = if (file.extension == "kt") Regex("\\b(?:val|var)\\s+$name\\b") else Regex("\\b$name\\s*(?:=|;)")
@@ -290,7 +290,10 @@ class StaticReferenceGuardTest {
         val sourceRoot = sequenceOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
         val whitelistFile = File(sourceRoot, "../../test/resources/memory/static-reference-whitelist.txt").normalize()
 
-        val rows by lazy { StaticReferenceScanner.scan(sourceRoot) }
+        /** Shared code and the host UI cluster of the app flavor (docs/inrt-slim/ROADMAP.md P4.3). zh-CN: 共享代码与 app 风味源集里的宿主界面簇. */
+        val sourceRoots = listOf(sourceRoot, File(sourceRoot, "../../app/java").normalize())
+
+        val rows by lazy { StaticReferenceScanner.scan(sourceRoots) }
 
         val entries by lazy { parseEntries(whitelistFile.readLines()) }
 

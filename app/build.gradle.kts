@@ -592,6 +592,21 @@ androidComponents {
     }
 }
 
+// Target SDK 37 adds ACCESS_LOCAL_NETWORK to the app flavor variants through the variant API, not as the manifest of
+// the appDebug / appRelease source sets, which hold the host-only debug components of P4.3 (docs/inrt-slim/ROADMAP.md).
+// The inrt flavor adds the same file in its source set when its own target SDK reaches 37.
+// zh-CN: 目标 SDK 37 经变体 API 给 app 风味的变体加入 ACCESS_LOCAL_NETWORK, 不再占用 appDebug / appRelease 源集的清单
+// zh-CN: (它们放 P4.3 的宿主专用调试组件, docs/inrt-slim/ROADMAP.md). inrt 风味的目标 SDK 到 37 时在其源集里加入同一个文件.
+if (versions.sdkVersionTarget >= 37) {
+    androidComponents {
+        onVariants { variant ->
+            if (variant.flavorName == flavorNameApp) {
+                variant.sources.manifests.addStaticManifestFile(layout.projectDirectory.file("src/target37/AndroidManifest.xml").asFile.path)
+            }
+        }
+    }
+}
+
 // The unit test compilation sees the main script module registry (generated.ScriptModules) on its classpath, so its
 // own registry of test fixtures gets another name (docs/augment/ROADMAP.md P1.2).
 // zh-CN: 单元测试编译能在 classpath 上看到主源码的脚本模块注册表 (generated.ScriptModules), 测试夹具的注册表因此使用另一个名称 (ROADMAP P1.2).
@@ -1322,14 +1337,20 @@ android {
         getByName(flavorNameApp) {
             assets.directories.add("src/main/assets-$flavorNameApp")
             // Host-only declarations (docs/inrt-slim/ROADMAP.md S1, P1.1): one app flavor manifest for every target SDK;
-            // ACCESS_LOCAL_NETWORK comes from the variant source sets below, the same file the inrt flavor uses.
+            // ACCESS_LOCAL_NETWORK comes from the variant API (androidComponents below), the same file the inrt flavor uses,
+            // so src/appDebug and src/appRelease keep their default manifests (P4.3).
             // zh-CN: 宿主专用声明 (docs/inrt-slim/ROADMAP.md S1, P1.1): 不论目标 SDK 都只用一份 app 风味清单;
-            // zh-CN: ACCESS_LOCAL_NETWORK 由下方的变体源集加入, 与 inrt 风味用同一个文件.
+            // zh-CN: ACCESS_LOCAL_NETWORK 经变体 API 加入 (下方 androidComponents), 与 inrt 风味用同一个文件,
+            // zh-CN: src/appDebug 与 src/appRelease 因此保留各自的默认清单 (P4.3).
             manifest.srcFile("src/app/AndroidManifest.xml")
         }
-        if (versions.sdkVersionTarget >= 37) {
-            buildTypeNames.forEach { buildType ->
-                maybeCreate(flavorNameApp + buildType.replaceFirstChar(Char::titlecase)).manifest.srcFile("src/target37/AndroidManifest.xml")
+        if (nodeInspectorReleaseAndroidTest.get()) {
+            // The Inspector acceptance target compiles only its own suite (see testBuildType above); the device tests of
+            // the host UI cluster (docs/inrt-slim/ROADMAP.md P4.3) stay out like the rest of src/androidTest.
+            // zh-CN: Inspector 验收目标只编译它自己的测试 (见上方 testBuildType); 宿主界面簇的设备测试 (P4.3) 与 src/androidTest 的其余部分一样不参与.
+            getByName("androidTest" + flavorNameApp.replaceFirstChar(Char::titlecase)) {
+                java.setSrcDirs(emptyList<Any>())
+                kotlin.setSrcDirs(emptyList<Any>())
             }
         }
         getByName(flavorNameInrt) {

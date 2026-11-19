@@ -10,7 +10,7 @@ Scans:
   2. the 5 settings page XMLs: the page and the PreferenceCategory titles each key appears under, plus the
      `defaultValue` / `itemDefaultKey` / `itemKeys` attributes;
   3. the `keys_*` string arrays (candidate values of list preferences) and the `default_key_*` aliases;
-  4. app/src/main/java: every `R.string.key_*` reference (file and line, comment lines skipped), string literals that
+  4. app/src/main/java and app/src/app/java (the host UI cluster, docs/inrt-slim/ROADMAP.md P4.3): every `R.string.key_*` reference (file and line, comment lines skipped), string literals that
      look like preference keys (`"key_$_..."`), `getSharedPreferences(` call sites with the file name resolved from
      literals, constants, constructor arguments and small helper functions, files that bypass `Pref` through
      `PreferenceManager.getDefaultSharedPreferences`, and JSON file names used next to `filesDir` / `noBackupFilesDir`;
@@ -46,6 +46,9 @@ HOST = HERE.parents[1]
 SCHEMA = 'autojs6.settings-inventory/v1'
 
 JAVA_ROOT = 'app/src/main/java'
+# The host UI cluster lives in the app flavor source set since docs/inrt-slim/ROADMAP.md P4.3; display paths stay
+# package-relative, so the inventory does not depend on the source set of a file.
+JAVA_ROOTS = (JAVA_ROOT, 'app/src/app/java')
 PACKAGE_ROOT = 'org/autojs/autojs/'
 RES_ROOT = 'app/src/main/res'
 ZH_VALUES = 'values-zh'
@@ -242,21 +245,25 @@ class SourceFile:
         return s.startswith('//') or s.startswith('*') or s.startswith('/*')
 
 
+def below_java_root(rel):
+    return next((rel[len(root) + 1:] for root in JAVA_ROOTS if rel.startswith(root + '/')), rel)
+
+
 def display_path(rel):
-    p = rel[len(JAVA_ROOT) + 1:] if rel.startswith(JAVA_ROOT + '/') else rel
+    p = below_java_root(rel)
     return p[len(PACKAGE_ROOT):] if p.startswith(PACKAGE_ROOT) else p
 
 
 def load_sources(host):
-    root = host / JAVA_ROOT
     files = []
-    for dirpath, _dirs, names in os.walk(root):
-        for n in sorted(names):
-            if n.endswith('.kt') or n.endswith('.java'):
-                path = Path(dirpath) / n
-                rel = path.relative_to(host).as_posix()
-                files.append(SourceFile(path, rel, display_path(rel)))
-    files.sort(key=lambda f: f.rel)
+    for java_root in JAVA_ROOTS:
+        for dirpath, _dirs, names in os.walk(host / java_root):
+            for n in sorted(names):
+                if n.endswith('.kt') or n.endswith('.java'):
+                    path = Path(dirpath) / n
+                    rel = path.relative_to(host).as_posix()
+                    files.append(SourceFile(path, rel, display_path(rel)))
+    files.sort(key=lambda f: below_java_root(f.rel))
     return files
 
 
@@ -606,7 +613,7 @@ def git_head(host):
                               text=True, check=True).stdout.strip()
         branch = subprocess.run(['git', '-C', str(host), 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True,
                                 text=True, check=True).stdout.strip()
-        dirty = subprocess.run(['git', '-C', str(host), 'status', '--porcelain', '--', JAVA_ROOT, RES_ROOT],
+        dirty = subprocess.run(['git', '-C', str(host), 'status', '--porcelain', '--', *JAVA_ROOTS, RES_ROOT],
                                capture_output=True, text=True, check=True).stdout.splitlines()
         return {'commit': head, 'branch': branch, 'dirtyScannedFiles': len(dirty)}
     except (OSError, subprocess.CalledProcessError):
@@ -1259,7 +1266,8 @@ def render_inventory(data):
     w('')
     w('- 生成日期: %s, 扫描基线: `%s@%s` (扫描范围内未提交文件 %s 个)' % (
         data['date'], g['branch'], g['commit'], g['dirtyScannedFiles']))
-    w('- 源码路径相对 `app/src/main/java/org/autojs/autojs/` (其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.')
+    w('- 源码路径相对 `org/autojs/autojs/` (`app/src/main/java` 与 app 风味源集 `app/src/app/java`, 后者自 inrt-slim P4.3 起放宿主界面簇; '
+      '其他包保留 `com/...` 等前缀); 资源路径相对 `app/src/main/`.')
     w('- 引用处只计非注释行; 超过 6 处时只列前 6 处, 完整列表见 JSON 基线.')
     w('- kind: Setting (用户设置), State (记忆型状态, 归 `other`), Cache (缓存, 不可导出), ValueConstant (设置值常量, '
       '列表项候选值或默认值别名), Excluded (不是偏好键或永久排除, 见 ROADMAP 附录 A.2).')
@@ -1277,7 +1285,7 @@ def render_inventory(data):
         '%s %d' % (p.replace('fragment_', '').replace('.xml', ''), n)
         for p, n in s['pageLiteralKeysPerPage'].items() if n)))
     w('| 不在设置页的 `key_*` 键 | %d |' % s['keysOnlyInCode'])
-    w('| 源码 (`app/src/main/java`) 没有引用的键 | %d (其中设置页, 数组与其他资源也没有引用的 %d 个: %s) |' % (
+    w('| 源码 (`app/src/main/java` 与 `app/src/app/java`) 没有引用的键 | %d (其中设置页, 数组与其他资源也没有引用的 %d 个: %s) |' % (
         len(s['keysWithoutSourceRefs']), len(s['keysWithoutAnyRefs']),
         ', '.join(code(k) for k in s['keysWithoutAnyRefs']) or '无'))
     w('| 源码字面量键 (不对应 `key_*` 资源) | %d |' % s['literalKeyGroups'])

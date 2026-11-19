@@ -95,7 +95,7 @@ Assert-Markers 'app/src/main/java/org/autojs/autojs/runtime/api/Engines.kt' @(
 )
 
 # Content documents stay import-only; they cannot bypass the semantic Python boundary.
-Assert-Markers 'app/src/main/java/org/autojs/autojs/external/open/RunIntentActivity.java' @(
+Assert-Markers 'app/src/app/java/org/autojs/autojs/external/open/RunIntentActivity.java' @(
     'ScriptIntents.enforceExternalUriRequestShape(intent)',
     'ScriptIntents.enforceContentPythonExecutionBoundary(',
     'getContentResolver().getType(uri)'

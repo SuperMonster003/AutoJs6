@@ -5,11 +5,13 @@
 Covers inrt_reach_report.py (graph on a synthetic jdeps output, and end to end with javac + jdeps when a JDK is found),
 inrt_manifest_audit.py (audit, conditional declarations, --compare), the resources.arsc locale parser of
 inrt_size_baseline.py (a synthetic table with a default and a French configuration) and the P4.3 move list of
-inrt_move_list.py (a synthetic source tree: moved sources, manifest, tests, --check and mixed files).
+inrt_move_list.py (a synthetic source tree: moved sources, manifest, tests, test helpers, host-only declarations already
+in the app flavor, --check, --gate and mixed files).
 
 zh-CN: inrt-slim 体积工具的自测. 覆盖可达性报告 (合成的 jdeps 输出, 以及找到 JDK 时用 javac + jdeps 端到端), 清单审计
 (审计, 条件声明, --compare), inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表), 以及
-inrt_move_list.py 的 P4.3 搬迁清单 (合成源码树: 搬迁的源文件, 清单, 测试, --check 与声明分属两边的文件).
+inrt_move_list.py 的 P4.3 搬迁清单 (合成源码树: 搬迁的源文件, 清单, 测试, 测试辅助类, app 风味中已有的宿主专用声明, --check,
+--gate 与声明分属两边的文件).
 """
 from __future__ import annotations
 
@@ -371,6 +373,122 @@ class MoveListTest(unittest.TestCase):
         status, out = self.generate("--check", str(listed))
         self.assertEqual(status, 1, out)
         self.assertIn("+ ", out)
+
+    def move(self, source, target):
+        path = self.src / target
+        path.parent.mkdir(parents=True, exist_ok=True)
+        (self.src / source).rename(path)
+
+    def test_gate_after_the_move(self):
+        # Before the move the gate reports the move list: the files of the list and the tests naming them.
+        # zh-CN: 搬迁前门禁报出搬迁清单: 名单内的文件与用到它们的测试.
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 1, out)
+        self.assertIn("gate: 2 sources of the list in the shared source sets, 3 shared tests to move to the app flavor test sets, "
+                      "0 mixed", out)
+        package = "java/org/autojs/autojs/"
+        for source, target in (("main", "app"), ("debug", "appDebug")):
+            for name in ("ui/main/Screen.kt", "ui/main/Probe.kt"):
+                if (self.src / source / package / name).exists():
+                    self.move("%s/%s%s" % (source, package, name), "%s/%s%s" % (target, package, name))
+        for source, target, name in (("test", "testApp", "ui/main/ScreenTest.kt"), ("test", "testApp", "other/TitleTest.kt"),
+                                     ("testDebug", "testAppDebug", "other/ProbeTest.kt")):
+            self.move("%s/%s%s" % (source, package, name), "%s/%s%s" % (target, package, name))
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 0, out)
+        self.assertIn("gate: 0 sources of the list in the shared source sets, 0 shared tests to move to the app flavor test sets, "
+                      "0 mixed", out)
+        # A host-only class outside the list counts as well: a shared test naming it belongs to testApp.
+        # zh-CN: 名单之外的宿主专用类同样算数: 用到它的共用测试应放在 testApp.
+        (self.src / "app" / package / "external").mkdir(parents=True)
+        (self.src / "app" / package / "external/Launcher.kt").write_text(
+            "package org.autojs.autojs.external\n\nclass Launcher\n", encoding="utf-8")
+        (self.src / "androidTest" / package / "other").mkdir(parents=True)
+        (self.src / "androidTest" / package / "other/LaunchTest.kt").write_text(
+            "package org.autojs.autojs.other\n\nimport org.autojs.autojs.external.Launcher\n\nclass LaunchTest { val l = Launcher() }\n",
+            encoding="utf-8")
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 1, out)
+        self.assertIn("LaunchTest.kt -> app/src/androidTestApp/java  # external.Launcher", out)
+        # Cluster code written back into main is reported, and a file mixing both sides wins with status 2.
+        # zh-CN: 写回 main 的簇内代码会报出; 声明分属两边的文件优先, 退出码为 2.
+        (self.src / "main" / package / "ui/main/Back.kt").write_text("package org.autojs.autojs.ui.main\n\nclass Back\n",
+                                                                       encoding="utf-8")
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 1, out)
+        self.assertIn("shared source of the list: ", out)
+        self.assertIn("Back.kt -> app/src/app/java", out)
+        (self.src / "main" / package / "ui/main/Kept.kt").write_text(
+            "package org.autojs.autojs.ui.main\n\nobject Kept\n\nclass Moved\n", encoding="utf-8")
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 2, out)
+        self.assertIn("mixed: ", out)
+
+    def test_existing_app_sets_and_test_helpers(self):
+        package = "java/org/autojs/autojs/"
+        files = {
+            # Host-only code outside the list, already in the app flavor: a shared test naming it moves as well.
+            # zh-CN: 名单之外, 已在 app 风味中的宿主专用代码: 用到它的共用测试同样搬迁.
+            "app/%sexternal/Launcher.kt": "package org.autojs.autojs.external\n\nclass Launcher\n",
+            "androidTest/%sother/LaunchTest.kt":
+                "package org.autojs.autojs.other\n\nimport org.autojs.autojs.external.Launcher\n\nclass LaunchTest { val l = Launcher() }\n",
+            # The inrt flavor declares the same name (an S2 registration): a shared test naming it stays.
+            # zh-CN: inrt 风味声明了同名对象 (S2 登记): 用到它的共用测试留下.
+            "app/%sFlavorRegistrations.kt": "package org.autojs.autojs\n\nobject FlavorRegistrations\n",
+            "inrt/%sFlavorRegistrations.kt": "package org.autojs.autojs\n\nobject FlavorRegistrations\n",
+            "test/%sother/RegistrationsTest.kt":
+                "package org.autojs.autojs.other\n\nimport org.autojs.autojs.FlavorRegistrations\n\n"
+                "class RegistrationsTest { val r = FlavorRegistrations }\n",
+            # A declaration of an app flavor test source set.
+            # zh-CN: app 风味测试源集中的声明.
+            "testApp/%sother/HostFixture.kt": "package org.autojs.autojs.other\n\nobject HostFixture\n",
+            "test/%sother/HostFixtureTest.kt": "package org.autojs.autojs.other\n\nclass HostFixtureTest { val f = HostFixture }\n",
+            # A unit test helper naming the list moves, and so does its user; the device test helper of the same name stays.
+            # zh-CN: 用到名单的单测辅助类搬迁, 用到它的测试也搬迁; 设备测试中的同名辅助类留下.
+            "test/%sother/ScreenFixture.kt":
+                "package org.autojs.autojs.other\n\nimport org.autojs.autojs.ui.main.Screen\n\n"
+                "object ScreenFixture { fun screen() = Screen() }\n",
+            "test/%sother/FixtureUserTest.kt":
+                "package org.autojs.autojs.other\n\nclass FixtureUserTest { val s = ScreenFixture.screen() }\n",
+            "androidTest/%sother/ScreenFixture.kt": "package org.autojs.autojs.other\n\nobject ScreenFixture\n",
+            "androidTest/%sother/DeviceUserTest.kt": "package org.autojs.autojs.other\n\nclass DeviceUserTest { val f = ScreenFixture }\n",
+        }
+        for name, text in files.items():
+            path = self.src / (name % package)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        status, out = self.generate()
+        self.assertEqual(status, 0, out)
+        tests = {}
+        for line in out.splitlines():
+            if "  # " in line:
+                source, rest = line.split(" -> ")
+                tests[Path(source).relative_to(self.src).as_posix().replace(package, "")] = (rest.split("  # ")[0],
+                                                                                               rest.split("  # ")[1])
+        self.assertEqual(tests, {
+            "test/ui/main/ScreenTest.kt": ("app/src/testApp/java", "ui.main.Screen"),
+            "test/other/TitleTest.kt": ("app/src/testApp/java", "ui.main.screenTitle"),
+            "testDebug/other/ProbeTest.kt": ("app/src/testAppDebug/java", "ui.main.Probe"),
+            "androidTest/other/LaunchTest.kt": ("app/src/androidTestApp/java", "external.Launcher"),
+            "test/other/HostFixtureTest.kt": ("app/src/testApp/java", "other.HostFixture"),
+            "test/other/ScreenFixture.kt": ("app/src/testApp/java", "ui.main.Screen"),
+            "test/other/FixtureUserTest.kt": ("app/src/testApp/java", "other.ScreenFixture"),
+        })
+        # After the move the gate passes; the same files back in the shared test sets are reported.
+        # zh-CN: 搬迁后门禁通过; 同样的文件回到共用测试源集时被报出.
+        for source, target in (("main/%sui/main/Screen.kt", "app/%sui/main/Screen.kt"),
+                               ("debug/%sui/main/Probe.kt", "appDebug/%sui/main/Probe.kt")):
+            self.move(source % package, target % package)
+        for name, (target, _) in tests.items():
+            source_set, rest = name.split("/", 1)
+            self.move("%s/%s%s" % (source_set, package, rest), "%s/%s%s" % (target.split("/")[2], package, rest))
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 0, out)
+        self.move("testApp/%sother/FixtureUserTest.kt" % package, "test/%sother/FixtureUserTest.kt" % package)
+        status, out = self.generate("--gate")
+        self.assertEqual(status, 1, out)
+        self.assertIn("shared test to move: ", out)
+        self.assertIn("FixtureUserTest.kt -> app/src/testApp/java  # other.ScreenFixture", out)
 
 
 if __name__ == "__main__":

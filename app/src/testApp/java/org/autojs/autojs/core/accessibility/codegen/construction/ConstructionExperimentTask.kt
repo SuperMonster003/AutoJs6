@@ -396,12 +396,12 @@ internal object ConstructionExperiment {
     private fun sourceIdentity(): JsonObject {
         val root = generateSequence(File(requireNotNull(System.getProperty("user.dir"))).canonicalFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").isFile }
-        val base = "app/src/test/java/org/autojs/autojs/core/accessibility/codegen/construction/"
+        val base = "app/src/testApp/java/org/autojs/autojs/core/accessibility/codegen/construction/"
         val paths = listOf("ConstructionGrammar.kt", "ConstructionFeatures.kt", "ConstructionSearch.kt",
             "ConstructionExperimentTask.kt", "ConstructionBottleneckFixtures.kt", "ConstructionPolicyModel.kt").map { base + it } + listOf(
-            "app/src/main/java/org/autojs/autojs/core/accessibility/codegen/search/CandidateSearch.kt",
-            "app/src/main/java/org/autojs/autojs/core/accessibility/codegen/verify/PlanVerifier.kt",
-            "app/src/main/java/org/autojs/autojs/core/accessibility/codegen/features/CandidateFeatures.kt")
+            "app/src/app/java/org/autojs/autojs/core/accessibility/codegen/search/CandidateSearch.kt",
+            "app/src/app/java/org/autojs/autojs/core/accessibility/codegen/verify/PlanVerifier.kt",
+            "app/src/app/java/org/autojs/autojs/core/accessibility/codegen/features/CandidateFeatures.kt")
         return JsonObject().apply {
             paths.sorted().forEach { path -> addProperty(path, hash(File(root, path).readText(Charsets.UTF_8)
                 .replace("\r\n", "\n").toByteArray(Charsets.UTF_8))) }

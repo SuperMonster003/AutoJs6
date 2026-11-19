@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug components of the host UI cluster (docs/inrt-slim/ROADMAP.md P4.3): their classes live in src/appDebug/java,
+     so the packaged app template (inrt) declares neither. Debug components of shared code stay in src/debug. -->
+<!-- zh-CN: 宿主界面簇的调试组件 (docs/inrt-slim/ROADMAP.md P4.3): 类在 src/appDebug/java, 打包应用模板 (inrt) 不声明它们.
+     共用代码的调试组件仍在 src/debug. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name="org.autojs.autojs.ui.explorer.ExplorerPathMenuProbeActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+        <activity
+            android:name="org.autojs.autojs.ui.floating.codegen.CodeGenSmokeActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    </application>
+
+</manifest>

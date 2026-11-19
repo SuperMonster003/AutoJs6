@@ -60,8 +60,8 @@ class CompanionExportMessagesTest {
     companion object {
         const val RES = "src/main/res"
         const val FILE = "strings_companion_export.xml"
-        const val SOURCES = "src/main/java/org/autojs/autojs/ui/companion/export"
-        const val SETTINGS_PAGE = "src/main/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferFragment.kt"
+        const val SOURCES = "src/app/java/org/autojs/autojs/ui/companion/export"
+        const val SETTINGS_PAGE = "src/app/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferFragment.kt"
         const val LAYOUTS = "src/main/res/layout"
         val ENTRY = Regex("""<string name="([a-z0-9_]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
         val PLACEHOLDER = Regex("""%\d+\$[sd]""")

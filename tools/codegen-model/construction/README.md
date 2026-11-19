@@ -123,7 +123,8 @@ compatibility. Those require independent Kotlin and end-to-end validation.
 ## Kotlin trajectory export and comparison
 
 The prototype deliberately lives in
-`app/src/test/java/org/autojs/autojs/core/accessibility/codegen/construction/`.
+`app/src/testApp/java/org/autojs/autojs/core/accessibility/codegen/construction/`
+(the app flavor tests of the host UI cluster since docs/inrt-slim/ROADMAP.md P4.3).
 It uses the production verifier, plan representation, renderers and tree
 interpreter, without adding experimental code or weights to the host APK.
 The original `CandidateSearch` remains unchanged.

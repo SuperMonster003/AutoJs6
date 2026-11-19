@@ -1,7 +1,7 @@
 # Static reference guard whitelist (docs/memory/ROADMAP.md T7 / T8, P4.3; docs/memory-phase2/ROADMAP.md T7, P4.1)
 #
 # Read by app/src/test/java/org/autojs/autojs/memory/StaticReferenceGuardTest.kt (part of :app:testAppDebugUnitTest).
-# Every process-level reference the guard finds in app/src/main/java needs a line here with a reason:
+# Every process-level reference the guard finds in app/src/main/java and app/src/app/java needs a line here with a reason:
 #   field   a Java static field or a Kotlin object / companion object / top-level property whose type mentions
 #           ScriptRuntime, ScriptEngine, a Rhino Scriptable or Context, Activity, View, Fragment, Dialog, an Android
 #           Context, a ServiceConnection / Binder or an AIDL interface and is not a WeakReference / SoftReference; or a
@@ -37,6 +37,7 @@
 
 # Process-level fields
 
+field | AppHostUi.kt | homeActivity | kotlin object; strong; Activity | table | getter returning the MainActivity class object, no instance; app flavor HostUi delegate (inrt-slim P4.1), scanned with app/src/app/java since P4.3
 field | app/GlobalAppContext.java | sApplicationContext | java static; strong; AndroidContext | process | the Application context and the main thread Handler (B.1)
 field | core/accessibility/AccessibilityService.kt | registry | kotlin object; registry; - | process | bound service instance, operational flag and state listeners of process-level owners; script callbacks are on eventBus (manual line)
 field | core/accessibility/codegen/features/FeatureSchema.kt | familiesByVersion | kotlin object; registry; - | table | locate plan families per feature schema version
@@ -69,6 +70,7 @@ field | core/plugin/center/PluginStateChangeRegistry.kt | listeners | kotlin obj
 field | core/plugin/center/wizard/PluginInstallWizardCatalog.kt | entries | kotlin object; registry; - | table | constant catalog of the install wizard entries, built once
 field | core/plugin/center/wizard/PluginInstallWizardCatalog.kt | entriesByPackage | kotlin object; registry; - | table | the catalog entries indexed by package name, built once
 field | core/plugin/compose/ComposeUiPluginLoader.kt | codeCache | kotlin object; registry; - | process | plugin package identity -> loaded plugin code (ClassLoader and JNI libraries); invalidatePackage prunes old identities on host refresh, no script runtime
+field | core/plugin/debug/DebugBrokerErrors.kt | RENAMED | kotlin object; registry; - | table | constant map from core debug errors to contract error codes, filled once; scanned with app/src/app/java since inrt-slim P4.3
 field | core/plugin/docs/OfflineDocsPluginHost.kt | verifiedContentCache | kotlin object; registry; - | process | verified docs inventory of the installed Offline Docs plugin, stored only while current (putIfCurrent); no session
 field | core/plugin/docs/OfflineDocsPluginStateMonitor.kt | appContext | kotlin object; strong; AndroidContext | process | Application context of a process-level plugin state monitor
 field | core/plugin/docs/OfflineDocsPluginStateMonitor.kt | listeners | kotlin object; registry; - | page | callback of DocumentationPageController, removed when the page is destroyed; P4.5 LeakCanary audit

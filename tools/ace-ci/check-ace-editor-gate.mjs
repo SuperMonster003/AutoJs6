@@ -15,11 +15,11 @@ const FILES = {
   session: "plugin-api/editor-api/src/main/java/org/autojs/plugin/editor/api/EditorPluginSession.kt",
   consumerRules: "plugin-api/editor-api/consumer-rules.pro",
   host: "app/src/main/java/org/autojs/autojs/core/plugin/editor/AceEditorPluginHost.kt",
-  engine: "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/AceScriptEditorEngine.kt",
-  factory: "app/src/main/java/org/autojs/autojs/ui/edit/editor/engine/EditorEngineFactory.kt",
+  engine: "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/AceScriptEditorEngine.kt",
+  factory: "app/src/app/java/org/autojs/autojs/ui/edit/editor/engine/EditorEngineFactory.kt",
   policyTest: "app/src/test/java/org/autojs/autojs/core/plugin/editor/AceEditorPluginPolicyTest.kt",
-  mappingsTest: "app/src/test/java/org/autojs/autojs/ui/edit/editor/engine/AceEditorPluginMappingsTest.kt",
-  deviceTest: "app/src/androidTest/java/org/autojs/autojs/core/plugin/editor/AceEditorPluginHostDeviceTest.kt",
+  mappingsTest: "app/src/testApp/java/org/autojs/autojs/ui/edit/editor/engine/AceEditorPluginMappingsTest.kt",
+  deviceTest: "app/src/androidTestApp/java/org/autojs/autojs/core/plugin/editor/AceEditorPluginHostDeviceTest.kt",
 };
 
 function resolve(relativePath) {
