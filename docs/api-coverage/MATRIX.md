@@ -15,17 +15,17 @@
 
 | 列 | 取值 |
 |---|---|
-| doc | none 47 / mention 564 / heading 3722 / signature 0 / example 0 |
-| dts | none 48 / name 2842 / arity 503 / typed 940 |
-| ace | none 459 / semantic 1426 / static 2448 |
+| doc | none 11 / mention 564 / heading 3758 / signature 0 / example 0 |
+| dts | none 12 / name 2860 / arity 521 / typed 940 |
+| ace | none 423 / semantic 1444 / static 2466 |
 
-类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 466 / no-dts 18 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
+类型比对 (P2.4, ksp: script-modules.json 的参数 / 返回类型与 d.ts, 见 tools/api-coverage/type-map.json; 一致的行 dts 记 typed): typed 1023 / differs 0 / unmapped 484 / no-dts 0 行; 其余行没有 Kotlin 类型 (@ScriptInstall 名称, 原型成员, 返回对象成员).
 
 排除理由缺失: 0. Bun 缺能力名: 0. 策略冲突: 无.
 
 拒绝入口 (运行时声明只返回 never / Promise<never>, 记 pending, 排除须由规则给理由; Q26): Node main 2 / Node Worker 2 / Bun 2. 句柄类型 (runtime-policy.json returnedObjects, Q27) 的成员按运行时类型逐个比对.
 
-名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补); pdf 63 行 (3-Paper PDF P6.9: 契约版本 2 的方法 (forms, fillForm, watermark, stamp, addTextLayer, compress, setInfo, setOutline 及 Async), 文档 / d.ts / Ace 由 3-Paper PDF P6.14 补).
+名称门禁暂缓 (policy.json deferredNameGate; doc / d.ts / Ace 列照实记录, 缺口不计入 check.py 失败): camera 8 行 (3-Prism Camera P1.4 / P1.5: 文档 / d.ts / Ace 由 3-Prism Camera P5.1 补).
 
 ## 排除规则
 
@@ -112,7 +112,7 @@
 | OcrResult# | 6 | 6 | 6 | - | 6 | 4 / 2 / 0 | 4 / 2 / 0 | 4 / 2 / 0 |
 | PReadableTextFile# | 5 | 5 | 5 | - | 0 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PWritableTextFile# | 6 | 6 | 6 | - | 0 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
-| PdfDocument# | 43 | 25 | 25 | - | 25 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
+| PdfDocument# | 43 | 43 | 43 | - | 43 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
 | PdfViewSession# | 23 | 23 | 23 | - | 21 | 14 / 9 / 0 | 14 / 9 / 0 | 14 / 9 / 0 |
 | PngQuantizationFileResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PngQuantizationResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
@@ -191,7 +191,7 @@
 | ocr.paddle | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | ocr.rapid | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | opencc | 33 | 33 | 33 | 33 / 33 | 33 | 33 / 0 / 0 | 33 / 0 / 0 | 33 / 0 / 0 |
-| pdf | 63 | 45 | 45 | - | 45 | 63 / 0 / 0 | 63 / 0 / 0 | 63 / 0 / 0 |
+| pdf | 63 | 63 | 63 | - | 63 | 63 / 0 / 0 | 63 / 0 / 0 | 63 / 0 / 0 |
 | pinyin | 16 | 16 | 16 | 5 / 5 | 16 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 | pinyin4j | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | plugins | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 3 / 1 / 0 | 3 / 1 / 0 |
