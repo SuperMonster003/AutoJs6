@@ -19,6 +19,8 @@ class ProjectConfigOptionsTest {
     fun abiAliasesNameTheStandardAbis() {
         assertEquals("arm64-v8a", ProjectConfigOptions.standardAbi("v8a"))
         assertEquals("arm64-v8a", ProjectConfigOptions.standardAbi(" ARM64-V8A "))
+        assertEquals("arm64-v8a", ProjectConfigOptions.standardAbi("arm64"))
+        assertEquals("arm64-v8a", ProjectConfigOptions.standardAbi("ARM64"))
         assertEquals("armeabi-v7a", ProjectConfigOptions.standardAbi("7"))
         assertEquals("x86_64", ProjectConfigOptions.standardAbi("x86_64"))
         assertNull(ProjectConfigOptions.standardAbi("mips"))
