@@ -10,7 +10,9 @@ Variants (directories next to this script, `project.json` plus files):
   over an abstract class, runtime.loadJar of a jar in the project and runtime.loadAar of an AAR in the project (both built
   here from jar-src/ with javac; packaging converts them to DEX, P2.5), runtime.loadJar of a jar of class files written at
   runtime (loaded where the app has D8, refused with the error that names it where not, P2.2), a disposable timed
-  task, a floating window, accessibility selector, notification listener, app.startActivity('console');
+  task, a floating window, accessibility selector, the layout inspection (its bounds window opens from the broadcast and
+  its menu has no "generate code", D23; required with `--layout-inspection`, info otherwise), notification listener,
+  app.startActivity('console');
 - `minimal` (minimal/): one script, no library, default options; the size of its APK is the S6 sample metric.
 `--set VARIANT.KEY=JSON` overrides a project.json field of a variant (for example the build options of P1.5 / P2.6 / P3.3).
 Every packaged APK must number its dex files classes.dex .. classesN.dex without gaps (the template plugin appends the
@@ -32,7 +34,7 @@ service was uninstalled while bound may not bind again until a reboot (G8441 API
 Usage:
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work DIR
       [--host-apk APK --test-apk APK --template-apk APK] [--variants smoke,minimal] [--abi ABI]
-      [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--keep-app]
+      [--set VARIANT.KEY=JSON ...] [--console-activity REGEX] [--packaged-short-forms] [--layout-inspection] [--keep-app]
       [--runtime-dex any|auto|present|absent] [--producer remote|build-page]
       [--build-page-runtime-dex leave|checked|unchecked] [--shots PREFIX] [--locale TAGS] [--orientation portrait|landscape]
   py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work DIR
@@ -46,7 +48,8 @@ zh-CN:
 inrt 模板的打包应用冒烟 (docs/inrt-slim/ROADMAP.md P0.4). 链路: 宿主 `:app:generateRuntimeKit` -> 用该 Runtime Kit 构建的模板插件
 -> 安装宿主, 宿主测试包与模板插件 -> 宿主经远程构建打包样例项目 (InrtSlimSmokeProducerDeviceTest, 真实的模板插件) -> 安装并运行
 打包应用 -> 按应用写入其外部文件目录的回执文件判定 (不依赖 logcat). 每项输出一行 PASS / FAIL 与关键数值.
-变体: `smoke` (project/, 覆盖 roadmap P0.4 列出的场景) 与 `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标);
+变体: `smoke` (project/, 覆盖 roadmap P0.4 列出的场景, 另有布局分析一项: 广播打开布局范围窗口, 其菜单里没有 "生成代码", D23;
+`--layout-inspection` 时要求通过, 否则只作信息输出) 与 `minimal` (minimal/, 一个脚本, 无附加库, 默认选项, 其 APK 字节即 S6 的样例指标);
 `--set 变体.键=JSON` 覆盖某个变体 project.json 的字段 (例如 P1.5 / P2.6 / P3.3 的打包选项).
 每个打包产物的 dex 都要从 classes.dex 到 classesN.dex 连续编号 (模板插件把 "运行时 DEX 编译" 附加件接在模板的 dex 之后, P2.4).
 `--runtime-dex auto` 另外要求: 变体的 libs 选中该库时产物带附加件 (某个 dex 定义 D8 类, 且有 resources/new_api_database.ser), 未选中时
@@ -101,6 +104,10 @@ EXPECTED = {
 # Items of templates from docs/inrt-slim/ROADMAP.md P1.2 on (--packaged-short-forms); reported as info otherwise.
 # zh-CN: P1.2 起的模板才有的项 (--packaged-short-forms); 否则只作信息输出.
 SHORT_FORM_ITEMS = ["startActivityHostOnly", "startActivitySettings"]
+# Items of templates from docs/inrt-slim/ROADMAP.md D23 on (--layout-inspection), needing the accessibility service;
+# reported as info otherwise.
+# zh-CN: D23 起的模板才有的项 (--layout-inspection), 需要无障碍服务; 否则只作信息输出.
+LAYOUT_ITEMS = ["layoutInspection"]
 # Items replacing a service item when project.json leaves the service out (P1.5, --set smoke.accessibilityService=false).
 # zh-CN: project.json 不声明服务时替代该服务项的项 (P1.5, --set smoke.accessibilityService=false).
 UNDECLARED_ITEMS = {"accessibilitySelector": ["accessibilityUndeclared", "accessibilitySelectorUndeclared"],
@@ -377,7 +384,7 @@ def resumed_activity(serial):
 
 
 def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern, keep, short_forms=False, config=None,
-            expect_d8=None):
+            expect_d8=None, layout_inspection=False):
     package = summary["packageName"]
     result_path = f"/sdcard/Android/data/{package}/files/{RESULT}"
     declared = declared_services(config or {})
@@ -418,9 +425,15 @@ def run_app(serial, variant, apk, summary, sdk, work, failures, console_pattern,
     for name in EXPECTED[variant]:
         service = "accessibility" if name == "accessibilitySelector" else "notificationListener" if name == "notificationListener" else None
         expected += UNDECLARED_ITEMS[name] if service and not declared[service] else [name]
-    for name in expected + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else []):
+    layout = variant == "smoke" and declared["accessibility"]
+    for name in (expected + (SHORT_FORM_ITEMS if short_forms and variant == "smoke" else [])
+                 + (LAYOUT_ITEMS if layout_inspection and layout else [])):
         item = items.get(name)
         check(failures, bool(item and item.get("ok")), f"{variant} {name}", item.get("detail", "") if item else "missing")
+    if layout and not layout_inspection:
+        for name in LAYOUT_ITEMS:
+            item = items.get(name) or {}
+            print(f"info {variant} {name}: {'ok' if item.get('ok') else 'not ok'} {item.get('detail', 'missing')}")
     if variant == "smoke" and expect_d8 is not None:
         detail = (items.get("loadJarRuntime") or {}).get("detail", "")
         wanted = "D8 present" if expect_d8 else "D8 absent"
@@ -492,6 +505,8 @@ def main():
                         help="regex the activity opened by app.startActivity('console') must match")
     parser.add_argument("--packaged-short-forms", action="store_true",
                         help="also require the short form items of P1.2 (settings opens inrt.SettingsActivity, host pages throw)")
+    parser.add_argument("--layout-inspection", action="store_true",
+                        help="also require the layout inspection item of D23 (bounds window opens, its menu has no generate code)")
     parser.add_argument("--keep-app", action="store_true")
     parser.add_argument("--runtime-dex", choices=["any", "auto", "present", "absent"], default="any",
                         help="expect the Runtime DEX Compilation add-on: auto = exactly when libs select it (P2.4)")
@@ -561,7 +576,7 @@ def main():
                       f"D8 {'defined' if defines_d8 else 'absent'}, API database {'present' if has_database else 'absent'} "
                       f"(expected {'present' if expect_d8 else 'absent'})")
             run_app(serial, variant, apk, summary, sdk, work, failures, args.console_activity, args.keep_app,
-                    args.packaged_short_forms, config, expect_d8)
+                    args.packaged_short_forms, config, expect_d8, args.layout_inspection)
     shutil.rmtree(work / "stage", ignore_errors=True)
     print(f"{'PASS' if not failures else 'FAIL'} inrt-slim smoke on {model} API {sdk}: "
           + (f"{len(failures)} failed ({', '.join(failures)})" if failures else "all checks passed"))

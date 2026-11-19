@@ -180,6 +180,7 @@
 * `最佳化` project.json 的 launchConfig.runOnBoot 為 true 時, 打包始終保留 RECEIVE_BOOT_COMPLETED 權限 (此前自訂的 permissions 未包含該權限時, 打包應用開機不執行且沒有提示); 未宣告該權限的打包應用, 設定頁中的 "開機時" 開關不可用並說明原因
 * `最佳化` 打包應用不再出現在桌面小工具清單, Tasker 外掛清單與 zip 檔案的 "開啟方式" 中, 也不再宣告 AutoJs6 自身的頁面與入口 (首頁, 設定, 編輯器, 外掛中心, 快捷方式等), 不再包含 Tasker 外掛程式庫
 * `最佳化` 打包應用中 app.startActivity, app.startDualActivity 與通知的 intent 選項只支援 settings / preferences / pref 與 console / log 兩組頁面簡稱, 分別開啟打包應用自己的設定頁與日誌頁, 其餘簡稱 (homepage, documentation, about, build 等) 拋出含該簡稱的錯誤 (此前會嘗試開啟 AutoJs6 自身的頁面)
+* `最佳化` 打包應用中佈局分析的選單不再提供 "生成程式碼" (該功能只在 AutoJs6 中提供), 佈局分析的其餘功能不變
 * `最佳化` 打包應用不再內建 DEX 編譯器 (R8), 體積約縮小 6 MB: 專案內的 jar 與 aar 在打包時預先轉換為 DEX, 執行時照常載入; 指令碼在執行時才取得的 class jar (下載的或指令碼寫出的) 需要在 "打包應用" 頁面勾選新增的 "執行時 DEX 編譯" 選項, 未勾選時載入會出錯並說明處理方法; 打包前發現專案原始碼呼叫了 loadJar / loadAar / loadDex 而未勾選該選項時給出提示
 * `最佳化` 範例程式碼中 "布局" 下 3 個專案的 project.json 改用規範鍵名 (如 "hideLogs": true 改為 "logsVisible": false, splashText 改為 slug), 並移除不起作用的 stableMode 與 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `最佳化` 專案配置頁移除不起作用的 "穩定模式" 核取方塊 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import com.afollestad.materialdialogs.MaterialDialog
 import kotlinx.coroutines.CoroutineScope
+import org.autojs.autojs.core.accessibility.NodeInfo
 import org.autojs.autojs.core.plugin.center.PluginIndexSource
 import org.autojs.autojs.inrt.LogActivity
 import java.io.File
@@ -73,6 +74,38 @@ object HostUi {
 
         /** Hides the floating button before AutoJs6 exits, remembering whether it was shown. zh-CN: 退出前隐藏悬浮按钮, 并记住其是否显示. */
         fun hideFloatingButtonAndSaveState() = Unit
+
+        /**
+         * "Generate code" of the layout inspection, or null when it is not offered: a packaged application leaves the item
+         * out of the inspection menus (docs/inrt-slim/ROADMAP.md D23).
+         * zh-CN: 布局分析的 "生成代码", 不提供时为 null: 打包应用的布局分析菜单里没有这一项 (docs/inrt-slim/ROADMAP.md D23).
+         */
+        val layoutCodeGeneration: LayoutCodeGeneration?
+            get() = null
+
+    }
+
+    /**
+     * The code generation of the layout inspection, opened on the selected node (docs/inrt-slim/ROADMAP.md D23).
+     * zh-CN: 布局分析的代码生成, 针对选中的节点打开 (docs/inrt-slim/ROADMAP.md D23).
+     */
+    fun interface LayoutCodeGeneration {
+
+        /**
+         * Shows the options for [target] of the capture [root]; [onPreview] shows the nodes a generated selector matches
+         * in the inspector and calls its second argument when the user returns from the preview.
+         * zh-CN: 为捕获 [root] 中的 [target] 显示选项; [onPreview] 在分析窗口中显示生成的选择器所匹配的节点,
+         * 用户从预览返回时调用其第二个参数.
+         */
+        fun start(context: Context, root: NodeInfo, target: NodeInfo, onPreview: (List<NodeInfo>, () -> Unit) -> Unit): LayoutCodeGenerationSession
+
+    }
+
+    /** Dialogs of one [LayoutCodeGeneration.start]. zh-CN: 一次 [LayoutCodeGeneration.start] 的对话框. */
+    fun interface LayoutCodeGenerationSession {
+
+        /** Cancels the generation in flight and closes the dialogs, for good. zh-CN: 取消进行中的生成并关闭对话框, 之后不再显示. */
+        fun dispose()
 
     }
 

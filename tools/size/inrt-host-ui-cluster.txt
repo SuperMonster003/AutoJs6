@@ -1,4 +1,4 @@
-# The host UI cluster as P4.1 finalized it (docs/inrt-slim/ROADMAP.md P4.1 - P4.2,
+# The host UI cluster as P4.1 finalized it, with "generate code" of the layout inspection added by D23 (docs/inrt-slim/ROADMAP.md P4.1 - P4.2,
 # evidence/p4.1-p4.2-host-ui-cluster-20261119.md), read by tools/size/inrt_reach_report.py: the gate of P4.2 - P4.3 is
 #   py -3.12 -I tools/size/inrt_reach_report.py --assert-no-refs tools/size/inrt-host-ui-cluster.txt --allow-databinding
 # Format as tools/size/inrt-host-only-packages.txt: one package or top-level class per line, relative to
@@ -7,7 +7,7 @@
 # Since P4.2 every source file is wholly inside or outside the list, so P4.3 moves whole files (the move list is in the
 # evidence).
 #
-# zh-CN: P4.1 定稿的宿主界面簇 (docs/inrt-slim/ROADMAP.md P4.1 - P4.2, evidence/p4.1-p4.2-host-ui-cluster-20261119.md), 由
+# zh-CN: P4.1 定稿的宿主界面簇, D23 并入布局分析的 "生成代码" (docs/inrt-slim/ROADMAP.md P4.1 - P4.2, evidence/p4.1-p4.2-host-ui-cluster-20261119.md), 由
 # tools/size/inrt_reach_report.py 读取, P4.2 - P4.3 的门禁见上. 格式同 tools/size/inrt-host-only-packages.txt: 每行一个包或
 # 顶层类, 相对 org.autojs.autojs; `!条目` 把名单内父包中的包或类留在 main (P4.3 不移动); `[组名]` 开始一个分组. 排除项只在
 # 其分组被选中时生效, 所以每个排除项都放在其父包所在的分组. P4.2 之后每个源文件要么整个在名单内, 要么整个在名单外, P4.3
@@ -83,10 +83,6 @@ ui.floating
 !ui.floating.FloatyWindowManger
 !ui.floating.LayoutFloatyWindow
 !ui.floating.WindowSwitchingDialog
-!ui.floating.codegen.CodeGenerateDialog  # "Generate code" of the layout inspection stays in packaged apps (Q42). zh-CN: 布局分析的 "生成代码" 留在打包应用 (Q42)
-!ui.floating.codegen.CodeGenResultDialog
-!ui.floating.codegen.CodeGenOptionsState
-!ui.floating.codegen.CodeGenText
 ui.log
 external.tasker
 external.tile
@@ -142,7 +138,7 @@ core.plugin.center.wizard.PluginInstallWizardAdapter
 core.plugin.center.wizard.PluginInstallWizardProfileStore
 
 [absorbed]  # P4.1: classes only the cluster uses, moved with it. zh-CN: P4.1: 只有簇内使用的类, 随簇移走
-core.accessibility.codegen.store
+core.accessibility.codegen  # D23: the generator engine and the model store; only "generate code" (ui.floating.codegen) and the model pages (ui.settings.codegen) use it. zh-CN: D23: 生成引擎与模型存储, 只有 "生成代码" (ui.floating.codegen) 与模型页面 (ui.settings.codegen) 使用
 core.companion.unattended  # Q43
 external.companion.CompanionPackProvider  # Q43
 core.plugin.autojs4.AutoJs4Comparison

@@ -3,11 +3,13 @@
     py -3.12 -I tools/size/test_inrt_tools.py
 
 Covers inrt_reach_report.py (graph on a synthetic jdeps output, and end to end with javac + jdeps when a JDK is found),
-inrt_manifest_audit.py (audit, conditional declarations, --compare) and the resources.arsc locale parser of
-inrt_size_baseline.py (a synthetic table with a default and a French configuration).
+inrt_manifest_audit.py (audit, conditional declarations, --compare), the resources.arsc locale parser of
+inrt_size_baseline.py (a synthetic table with a default and a French configuration) and the P4.3 move list of
+inrt_move_list.py (a synthetic source tree: moved sources, manifest, tests, --check and mixed files).
 
 zh-CN: inrt-slim 体积工具的自测. 覆盖可达性报告 (合成的 jdeps 输出, 以及找到 JDK 时用 javac + jdeps 端到端), 清单审计
-(审计, 条件声明, --compare) 与 inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表).
+(审计, 条件声明, --compare), inrt_size_baseline.py 的 resources.arsc 按语言解析 (含默认与法语配置的合成表), 以及
+inrt_move_list.py 的 P4.3 搬迁清单 (合成源码树: 搬迁的源文件, 清单, 测试, --check 与声明分属两边的文件).
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import inrt_manifest_audit as audit  # noqa: E402
+import inrt_move_list as moves  # noqa: E402
 import inrt_reach_report as reach  # noqa: E402
 import inrt_size_baseline as baseline  # noqa: E402
 
@@ -291,6 +294,83 @@ class ArscLocaleTest(unittest.TestCase):
         self.assertEqual(baseline._unpack_code(bytes([0xAD, 0x05]), ord("a")), "fil")
         self.assertEqual(baseline._unpack_code(b"zh", ord("a")), "zh")
         self.assertEqual(baseline._unpack_code(b"\0\0", ord("0")), "")
+
+
+class MoveListTest(unittest.TestCase):
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.src = self.root / "src"
+        self.list = self.root / "list.txt"
+        self.list.write_text("[ui]\nui.main\n!ui.main.Kept\n", encoding="utf-8")
+        files = {
+            # A listed file with a file-private class and a top-level function.
+            # zh-CN: 名单内的文件, 带文件私有类与顶层函数.
+            "main/java/org/autojs/autojs/ui/main/Screen.kt":
+                "package org.autojs.autojs.ui.main\n\nclass Screen\n\nprivate data class Stamp(val time: Long)\n\n"
+                "fun screenTitle() = \"class NotADeclaration\"\n",
+            "main/java/org/autojs/autojs/ui/main/Kept.kt": "package org.autojs.autojs.ui.main\n\nobject Kept\n",
+            "main/java/org/autojs/autojs/runtime/Engine.java": "package org.autojs.autojs.runtime;\n\npublic class Engine {}\n",
+            "debug/java/org/autojs/autojs/ui/main/Probe.kt": "package org.autojs.autojs.ui.main\n\nclass Probe\n",
+            "debug/AndroidManifest.xml": "<manifest><application><activity android:name=\"org.autojs.autojs.ui.main.Probe\" />"
+                                         "</application></manifest>\n",
+            "test/java/org/autojs/autojs/ui/main/ScreenTest.kt": "package org.autojs.autojs.ui.main\n\nclass ScreenTest { val s = Screen() }\n",
+            "test/java/org/autojs/autojs/other/TitleTest.kt":
+                "package org.autojs.autojs.other\n\nimport org.autojs.autojs.ui.main.screenTitle\n\nclass TitleTest { val t = screenTitle() }\n",
+            "test/java/org/autojs/autojs/other/StringOnlyTest.kt":
+                "package org.autojs.autojs.other\n\n// Screen\nclass StringOnlyTest { val n = \"org.autojs.autojs.ui.main.Screen\" }\n",
+            "test/java/org/autojs/autojs/ui/main/KeptTest.kt": "package org.autojs.autojs.ui.main\n\nclass KeptTest { val k = Kept }\n",
+            "testDebug/java/org/autojs/autojs/other/ProbeTest.kt":
+                "package org.autojs.autojs.other\n\nimport org.autojs.autojs.ui.main.*\n\nclass ProbeTest { val p = Probe() }\n",
+        }
+        for name, text in files.items():
+            path = self.src / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def generate(self, *extra):
+        return quiet(moves.main, ["--list", str(self.list), "--src", str(self.src), "--tree", "test"] + list(extra))
+
+    def test_sources_manifest_and_tests(self):
+        status, out = self.generate()
+        self.assertEqual(status, 0, out)
+        lines = out.splitlines()
+        sources = [line.split(" -> ") for line in lines if " -> app/src/app" in line and "#" not in line]
+        self.assertEqual([(Path(s).name, t) for s, t in sources],
+                         [("Screen.kt", "app/src/app/java"), ("Probe.kt", "app/src/appDebug/java")])
+        self.assertIn("[sources] 2", lines)
+        self.assertTrue(any("(the components of Probe) -> " in line for line in lines), out)
+        tests = {Path(line.split(" -> ")[0]).name: line.split("  # ")[1] for line in lines if "  # " in line}
+        # Same package, an imported top-level function and a wildcard import count; a name in a string or comment does not.
+        # zh-CN: 同一个包, import 的顶层函数与通配 import 都算; 字符串或注释里的名字不算.
+        self.assertEqual(tests, {"ScreenTest.kt": "ui.main.Screen", "TitleTest.kt": "ui.main.screenTitle",
+                                 "ProbeTest.kt": "ui.main.Probe"})
+        self.assertTrue(any("ProbeTest.kt -> app/src/testAppDebug/java" in line for line in lines), out)
+
+    def test_check_and_mixed_files(self):
+        listed = self.root / "moves.txt"
+        status, out = self.generate("--out", str(listed))
+        self.assertEqual(status, 0, out)
+        status, out = self.generate("--check", str(listed))
+        self.assertEqual(status, 0, out)
+        (self.src / "main/java/org/autojs/autojs/ui/main/Kept.kt").write_text(
+            "package org.autojs.autojs.ui.main\n\nobject Kept\n\nclass Moved\n", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            status, _ = self.generate("--check", str(listed))
+        self.assertEqual(status, 2)
+        self.assertIn("Kept.kt", err.getvalue())
+        (self.src / "main/java/org/autojs/autojs/ui/main/Kept.kt").unlink()
+        status, out = self.generate("--check", str(listed))
+        self.assertEqual(status, 0, out)
+        (self.src / "test/java/org/autojs/autojs/ui/main/KeptTest.kt").write_text(
+            "package org.autojs.autojs.ui.main\n\nclass KeptTest { val s = Screen() }\n", encoding="utf-8")
+        status, out = self.generate("--check", str(listed))
+        self.assertEqual(status, 1, out)
+        self.assertIn("+ ", out)
 
 
 if __name__ == "__main__":

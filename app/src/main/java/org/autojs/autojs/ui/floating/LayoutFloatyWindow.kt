@@ -7,6 +7,7 @@ import android.view.ContextThemeWrapper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import org.autojs.autojs.HostUi
 import org.autojs.autojs.core.accessibility.Capture
 import org.autojs.autojs.core.accessibility.LayoutSnapshotFiles
 import org.autojs.autojs.core.accessibility.NodeInfo
@@ -20,8 +21,6 @@ import org.autojs.autojs.core.accessibility.WindowInfo.Companion.WindowInfoRootN
 import org.autojs.autojs.core.accessibility.WindowInfo.Companion.parseWindowType
 import org.autojs.autojs.model.explorer.Explorers
 import org.autojs.autojs.ui.enhancedfloaty.FloatyService
-import org.autojs.autojs.ui.floating.codegen.CodeGenerateDialog
-import org.autojs.autojs.ui.floating.codegen.CodeGenResultDialog
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsView
 import org.autojs.autojs.ui.floating.layoutinspector.LayoutHierarchyFloatyWindow
@@ -65,8 +64,7 @@ abstract class LayoutFloatyWindow(
 
     private val mNodeInfoDialog by lazy { NodeInfoDialog(mServiceContext) }
 
-    private var mCodeGenerateDialog: CodeGenerateDialog? = null
-    private var mCodeGenResultDialog: CodeGenResultDialog? = null
+    private var mCodeGenSession: HostUi.LayoutCodeGenerationSession? = null
     private var mCodeGenPreviewReturn: (() -> Unit)? = null
     private var mCodeGenClosed = false
 
@@ -128,6 +126,9 @@ abstract class LayoutFloatyWindow(
     private fun isActionAvailable(titleRes: Int) = when (titleRes) {
         R.string.text_select_parent_node -> mLayoutSelectedNode?.parent != null
         R.string.text_switch_window, R.string.text_save_layout_to_file -> !isOffline
+        // Only the host offers it; packaged applications leave it out (docs/inrt-slim/ROADMAP.md D23).
+        // zh-CN: 只有宿主提供; 打包应用的菜单里没有这一项 (docs/inrt-slim/ROADMAP.md D23).
+        R.string.text_generate_code -> HostUi.delegate.layoutCodeGeneration != null
         else -> true
     }
 
@@ -203,18 +204,11 @@ abstract class LayoutFloatyWindow(
     }
 
     protected fun generateCode() {
+        val generation = HostUi.delegate.layoutCodeGeneration ?: return
         val target = mLayoutSelectedNode ?: return
-        mCodeGenerateDialog?.dispose()
-        mCodeGenResultDialog?.dispose()
+        mCodeGenSession?.dispose()
         finishCodeGenPreview(restoreDialog = false)
-        mCodeGenerateDialog = CodeGenerateDialog(mServiceContext, capture.root, target) { result ->
-            if (!mCodeGenClosed) {
-                mCodeGenResultDialog?.dispose()
-                mCodeGenResultDialog = CodeGenResultDialog(mServiceContext, result, ::previewGeneratedTargets).also {
-                    it.build().showAdaptive()
-                }
-            }
-        }.also { it.build().showAdaptive() }
+        mCodeGenSession = generation.start(mServiceContext, capture.root, target, ::previewGeneratedTargets)
     }
 
     protected fun previewGeneratedTargets(nodes: List<NodeInfo>, onReturn: () -> Unit) {
@@ -251,10 +245,8 @@ abstract class LayoutFloatyWindow(
 
     override fun close() {
         mCodeGenClosed = true
-        mCodeGenerateDialog?.dispose()
-        mCodeGenerateDialog = null
-        mCodeGenResultDialog?.dispose()
-        mCodeGenResultDialog = null
+        mCodeGenSession?.dispose()
+        mCodeGenSession = null
         finishCodeGenPreview(restoreDialog = false)
         super.close()
     }

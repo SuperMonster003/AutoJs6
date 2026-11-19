@@ -180,6 +180,7 @@
 * `优化` project.json 的 launchConfig.runOnBoot 为 true 时, 打包始终保留 RECEIVE_BOOT_COMPLETED 权限 (此前自定义的 permissions 未包含该权限时, 打包应用开机不运行且没有提示); 未声明该权限的打包应用, 设置页中的 "开机时" 开关不可用并说明原因
 * `优化` 打包应用不再出现在桌面小组件列表, Tasker 插件列表与 zip 文件的 "打开方式" 中, 也不再声明 AutoJs6 自身的页面与入口 (主页, 设置, 编辑器, 插件中心, 快捷方式等), 不再包含 Tasker 插件库
 * `优化` 打包应用中 app.startActivity, app.startDualActivity 与通知的 intent 选项只支持 settings / preferences / pref 与 console / log 两组页面简称, 分别打开打包应用自己的设置页与日志页, 其余简称 (homepage, documentation, about, build 等) 抛出含该简称的错误 (此前会尝试打开 AutoJs6 自身的页面)
+* `优化` 打包应用中布局分析的菜单不再提供 "生成代码" (该功能只在 AutoJs6 中提供), 布局分析的其余功能不变
 * `优化` 打包应用不再自带 DEX 编译器 (R8), 体积约减小 6 MB: 项目内的 jar 与 aar 在打包时预先转换为 DEX, 运行时照常加载; 脚本在运行时才得到的 class jar (下载的或脚本写出的) 需要在 "打包应用" 页面勾选新增的 "运行时 DEX 编译" 选项, 未勾选时加载会报错并说明处理方法; 打包前发现项目源码调用了 loadJar / loadAar / loadDex 而未勾选该选项时给出提示
 * `优化` 示例代码中 "布局" 下 3 个项目的 project.json 改用规范键名 (如 "hideLogs": true 改为 "logsVisible": false, splashText 改为 slug), 并去掉不起作用的 stableMode 与 scripts (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `优化` 项目配置页去掉不起作用的 "稳定模式" 复选框 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_

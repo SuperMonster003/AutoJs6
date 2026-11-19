@@ -220,6 +220,100 @@ threads.start(function () {
         record('floaty', shown, 'window ' + size);
     });
 
+    // Layout inspection (docs/inrt-slim/ROADMAP.md D23): the broadcast opens the bounds window over this page, and its menu
+    // has no "generate code", which only the host offers. The window and its menu are read by reflection (the template is
+    // not minified). The driver expects it with --layout-inspection (templates from D23 on).
+    // zh-CN: 布局分析 (docs/inrt-slim/ROADMAP.md D23): 广播在本页面上打开布局范围窗口, 其菜单里没有只有宿主提供的 "生成代码".
+    // 窗口与菜单经反射读取 (模板未混淆). 驱动脚本在 --layout-inspection 时 (D23 起的模板) 要求通过.
+    if (A11Y_DECLARED) attempt('layoutInspection', function () {
+        if (auto.service == null || !floaty.checkPermission()) {
+            record('layoutInspection', false, 'needs the accessibility service and the overlay permission');
+            return;
+        }
+        var loader = context.getClassLoader();
+        var accessible = function (member) {
+            member.setAccessible(true);
+            return member;
+        };
+        var windowsField = accessible(loader.loadClass('org.autojs.autojs.ui.enhancedfloaty.FloatyService').getDeclaredField('windows'));
+        var boundsClass = loader.loadClass('org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow');
+        var layoutClass = loader.loadClass('org.autojs.autojs.ui.floating.LayoutFloatyWindow');
+        var actionsGetter = accessible(layoutClass.getDeclaredMethod('getPopMenuActions'));
+        var menuGetter = accessible(layoutClass.getDeclaredMethod('getBubblePopMenu'));
+        var contextField = accessible(layoutClass.getDeclaredField('context'));
+        var listField = accessible(loader.loadClass('org.autojs.autojs.ui.widget.BubblePopupMenu').getDeclaredField('mRecyclerView'));
+        var dataField = accessible(loader.loadClass('org.autojs.autojs.ui.widget.SimpleRecyclerViewAdapter').getDeclaredField('mDataList'));
+        var findWindow = function () {
+            var windows = windowsField.get(null);
+            var iterator = windows == null ? null : windows.iterator();
+            while (iterator != null && iterator.hasNext()) {
+                var candidate = iterator.next();
+                if (boundsClass.isInstance(candidate)) {
+                    return candidate;
+                }
+            }
+            return null;
+        };
+        var since = Date.now();
+        app.sendBroadcast('inspect_layout_bounds');
+        var window = null;
+        var opened = waitUntil(function () {
+            return (window = findWindow()) != null;
+        }, 15000);
+        if (!opened) {
+            record('layoutInspection', false, 'no bounds window 15 s after the broadcast');
+            return;
+        }
+        var opening = Date.now() - since;
+        var outcome = null;
+        ui.post(function () {
+            try {
+                var windowContext = contextField.get(window);
+                var actions = actionsGetter.invoke(window);
+                var generateTitle = null;
+                var firstTitle = null;
+                for (var i = 0; i < actions.size(); i++) {
+                    var pair = actions.get(i);
+                    if (pair == null) {
+                        continue;
+                    }
+                    var title = String(windowContext.getString(Number(pair.getFirst())));
+                    if (String(pair.getSecond().getName()) === 'generateCode') {
+                        generateTitle = title;
+                    }
+                    if (firstTitle === null) {
+                        firstTitle = title;
+                    }
+                }
+                var data = dataField.get(listField.get(menuGetter.invoke(window)).getAdapter());
+                var titles = [];
+                for (var j = 0; j < data.size(); j++) {
+                    titles.push(String(data.get(j)));
+                }
+                outcome = { generateTitle: generateTitle, firstTitle: firstTitle, titles: titles };
+            } catch (e) {
+                outcome = { error: String(e) };
+            }
+        });
+        waitUntil(function () {
+            return outcome !== null;
+        }, 8000);
+        ui.post(function () {
+            window.close();
+        });
+        var closed = waitUntil(function () {
+            return findWindow() == null;
+        }, 5000);
+        if (outcome === null || outcome.error) {
+            record('layoutInspection', false, 'menu not read: ' + (outcome ? outcome.error : 'timed out'));
+            return;
+        }
+        var offered = outcome.titles.indexOf(outcome.generateTitle) >= 0;
+        var ok = outcome.generateTitle !== null && !offered && outcome.titles.indexOf(outcome.firstTitle) >= 0 && closed;
+        record('layoutInspection', ok, 'window after ' + opening + ' ms, menu of ' + outcome.titles.length + ' items '
+            + (offered ? 'offers' : 'without') + ' "' + outcome.generateTitle + '"' + (closed ? '' : ', window not closed'));
+    });
+
     if (!LISTENER_DECLARED) {
         expectUndeclaredError('notificationListenerUndeclared', function () {
             events.observeNotification();

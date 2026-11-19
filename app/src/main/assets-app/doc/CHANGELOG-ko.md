@@ -180,6 +180,7 @@
 * `개선` project.json 의 launchConfig.runOnBoot 가 true 이면 패키징 시 RECEIVE_BOOT_COMPLETED 권한을 항상 유지 (이전에는 사용자 지정 permissions 에 이 권한이 없으면 패키징된 앱이 부팅 시 실행되지 않고 아무 안내도 없었음); 이 권한을 선언하지 않은 패키징된 앱에서는 설정 화면의 "부팅" 스위치를 사용할 수 없으며 이유를 표시
 * `개선` 패키징된 앱이 홈 화면 위젯 목록, Tasker 플러그인 목록, zip 파일의 "연결 프로그램" 목록에 더 이상 나타나지 않으며, AutoJs6 자체의 페이지와 진입점 (홈, 설정, 편집기, 플러그인 센터, 바로가기 등) 을 선언하지 않고 Tasker 플러그인 라이브러리도 포함하지 않음
 * `개선` 패키징된 앱에서 app.startActivity, app.startDualActivity 및 알림의 intent 옵션은 settings / preferences / pref 와 console / log 두 묶음의 페이지 약칭만 지원하며 각각 패키징된 앱 자체의 설정 페이지와 로그 페이지를 엶; 나머지 약칭 (homepage, documentation, about, build 등) 은 해당 약칭이 포함된 오류를 던짐 (이전에는 AutoJs6 자체의 페이지를 열려고 했음)
+* `개선` 패키징된 앱에서 레이아웃 분석 메뉴에 "코드 생성" 이 더 이상 표시되지 않음 (이 기능은 AutoJs6 에서만 제공); 레이아웃 분석의 나머지 기능은 그대로임
 * `개선` 패키징된 앱이 더 이상 DEX 컴파일러 (R8) 를 포함하지 않아 크기가 약 6 MB 줄어듦: 프로젝트 안의 jar와 aar는 패키징할 때 DEX로 변환되어 런타임에 이전처럼 로드됨; 스크립트가 런타임에야 얻는 class jar (다운로드했거나 스크립트가 작성한 것) 는 "APK 빌드" 페이지에서 새로운 "런타임 DEX 컴파일" 옵션을 선택해야 하며, 선택하지 않으면 로드할 때 처리 방법을 설명하는 오류가 발생함; 패키징 전에 프로젝트 소스가 loadJar / loadAar / loadDex를 호출하는데 이 옵션을 선택하지 않았으면 힌트를 표시
 * `개선` 예제 코드의 레이아웃 프로젝트 3개의 project.json 을 정식 키 이름으로 변경 (예: "hideLogs": true 를 "logsVisible": false 로, splashText 를 slug 로) 하고, 효과가 없는 stableMode 와 scripts 를 제거 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_
 * `개선` 프로젝트 설정 화면에서 효과가 없는 "안정적인 모드" 확인란을 제거 (by [X-SCI-TECH](https://github.com/X-SCI-TECH)) _[`issue #598`](http://issues.autojs6.com/598)_ _[`pr #599`](http://pr.autojs6.com/599)_

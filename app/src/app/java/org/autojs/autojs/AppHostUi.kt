@@ -11,6 +11,7 @@ import org.autojs.autojs.core.plugin.center.wizard.PluginInstallWizardDialog
 import org.autojs.autojs.ui.doc.DocumentationActivity
 import org.autojs.autojs.ui.edit.EditActivity
 import org.autojs.autojs.ui.floating.CircularMenuManager
+import org.autojs.autojs.ui.floating.codegen.LayoutCodeGenerator
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.main.scripts.ApkInfoDialogManager
@@ -23,9 +24,10 @@ import java.io.File
 
 /**
  * The host pages and the floating button behind [HostUi] (docs/inrt-slim/ROADMAP.md S2, P4.2), registered by
- * [FlavorRegistrations.install]. Each entry does what its caller did before P4.2.
+ * [FlavorRegistrations.install]. Each entry does what its caller did before P4.2; "generate code" of the layout inspection
+ * is only offered here (D23).
  * zh-CN: [HostUi] 背后的宿主页面与悬浮按钮 (docs/inrt-slim/ROADMAP.md S2, P4.2), 由 [FlavorRegistrations.install] 注册.
- * 每个入口的行为与 P4.2 之前其调用方的做法相同.
+ * 每个入口的行为与 P4.2 之前其调用方的做法相同; 布局分析的 "生成代码" 只在这里提供 (D23).
  *
  * Created by Claude (Opus 5.5) on Nov 19, 2026.
  */
@@ -78,5 +80,8 @@ object AppHostUi : HostUi.Delegate {
     }
 
     override fun hideFloatingButtonAndSaveState() = CircularMenuManager.hideCircularMenuAndSaveState()
+
+    override val layoutCodeGeneration: HostUi.LayoutCodeGeneration
+        get() = LayoutCodeGenerator
 
 }

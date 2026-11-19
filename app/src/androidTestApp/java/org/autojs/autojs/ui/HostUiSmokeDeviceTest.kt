@@ -1,13 +1,17 @@
 package org.autojs.autojs.ui
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.PopupMenu
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +19,8 @@ import kotlinx.coroutines.runBlocking
 import org.autojs.autojs.AppHostUi
 import org.autojs.autojs.HostUi
 import org.autojs.autojs.app.tool.FloatingButtonTool
+import org.autojs.autojs.core.accessibility.Capture
+import org.autojs.autojs.core.accessibility.NodeInfoSnapshot
 import org.autojs.autojs.core.plugin.center.PluginCenterActivity
 import org.autojs.autojs.core.plugin.guide.UpgradeGuideDocs
 import org.autojs.autojs.core.pref.SettingCategory
@@ -34,7 +40,10 @@ import org.autojs.autojs.ui.edit.editor.ace.AceEditorFontSortField
 import org.autojs.autojs.ui.edit.editor.ace.AceEditorFontUiPreferences
 import org.autojs.autojs.ui.edit.editor.ace.font.FontCatalog
 import org.autojs.autojs.ui.edit.editor.ace.font.FontInstallationStatus
+import org.autojs.autojs.ui.enhancedfloaty.FloatyService
 import org.autojs.autojs.ui.floating.CircularMenuManager
+import org.autojs.autojs.ui.floating.codegen.LayoutCodeGenerator
+import org.autojs.autojs.ui.floating.layoutinspector.LayoutBoundsFloatyWindow
 import org.autojs.autojs.ui.log.LogActivity
 import org.autojs.autojs.ui.main.MainActivity
 import org.autojs.autojs.ui.settings.AboutActivity
@@ -62,15 +71,17 @@ import java.util.concurrent.TimeUnit
  * wizard (menu of Plugin Center and the preselecting launch), the APK info dialog, the floating button of the drawer
  * tools, the settings export then import of the data categories (shortcuts read through the registered reader, a test
  * color library exported, deleted, imported back and removed) and the editor font download (the smallest font of the
- * catalog not yet installed, deleted afterwards). Each check goes to `files/inrt-slim-host-ui.json` of the host with its
- * time, so one failing does not hide the others; a check without its precondition (the overlay permission) is skipped.
- * Everything the run creates is removed; the floating button is left as it was.
+ * catalog not yet installed, deleted afterwards), and "generate code" of the layout inspection (registered, offered in
+ * the menu of a bounds window, its dialog opened; D23). Each check goes to `files/inrt-slim-host-ui.json` of the host
+ * with its time, so one failing does not hide the others; a check without its precondition (the overlay permission) is
+ * skipped or narrowed. Everything the run creates is removed; the floating button is left as it was.
  *
  * zh-CN: 逐项检验 docs/inrt-slim/ROADMAP.md P4.2 切断之后, 与打包应用共用的代码经 [HostUi] 到达的宿主入口, 由
  * `tools/inrt-slim/host_pages_check.py --suite host-ui` 驱动: [AppHostUi] 的登记, 主页 (通知与崩溃页的返回目标), 经调用方打开的各页面
  * (日志, 文档, 内存诊断, 版本历史, 设置迁移, 编辑器), 插件安装向导 (插件中心菜单与带预选的启动), 安装包信息对话框, 抽屉工具的悬浮按钮,
  * 数据分类的设置导出再导入 (经登记的读取器读取快捷方式, 测试颜色库导出, 删除, 导回再移除) 与编辑器字体下载 (目录中尚未安装的最小字体,
- * 之后删除). 每项结果连同耗时写入宿主的 `files/inrt-slim-host-ui.json`, 一项失败不会掩盖其他项; 缺少前提 (悬浮窗权限) 的项记为跳过.
+ * 之后删除), 以及布局分析的 "生成代码" (已登记, 布局范围窗口的菜单提供它, 能打开其对话框; D23). 每项结果连同耗时写入宿主的
+ * `files/inrt-slim-host-ui.json`, 一项失败不会掩盖其他项; 缺少前提 (悬浮窗权限) 的项记为跳过或缩小检查范围.
  * 运行产生的内容全部删除, 悬浮按钮保持原状.
  *
  * Created by Claude (Opus 5.5) on Nov 19, 2026.
@@ -130,6 +141,7 @@ class HostUiSmokeDeviceTest {
         record("floatingButton") { floatingButton() }
         record("settingsData") { settingsData() }
         record("editorFont") { editorFont() }
+        record("layoutCodeGeneration") { layoutCodeGeneration() }
 
         val output = File(context.getExternalFilesDir(null), RESULT)
         output.writeText(results.toString(2))
@@ -299,6 +311,97 @@ class HostUiSmokeDeviceTest {
         }
         check(manager.store.installedFont(font.id) == null) { "${font.id} not deleted" }
         return "sort $sort, type locks ($locks); ${font.id} (${font.artifact.sizeBytes} bytes) downloaded and deleted"
+    }
+
+    /**
+     * "Generate code" of the layout inspection (docs/inrt-slim/ROADMAP.md D23): the host registers it, the menu of a bounds
+     * window offers it for a selected node, choosing it opens the options dialog, and closing the window disposes the dialog.
+     * Without the overlay permission only the registration and the dialog over a page are checked.
+     * zh-CN: 布局分析的 "生成代码" (docs/inrt-slim/ROADMAP.md D23): 宿主登记了它, 选中节点后布局范围窗口的菜单提供它, 选择后打开选项对话框,
+     * 关闭窗口时对话框随之释放. 没有悬浮窗权限时只检查登记与在页面上打开的对话框.
+     */
+    private fun layoutCodeGeneration(): String {
+        val generation = HostUi.delegate.layoutCodeGeneration
+        check(generation === LayoutCodeGenerator) { "generation is ${generation?.javaClass?.name}" }
+        val root = NodeInfoSnapshot(
+            className = "android.widget.LinearLayout", bounds = intArrayOf(0, 0, 600, 900),
+            children = listOf(
+                NodeInfoSnapshot(className = "android.widget.Button", text = "inrt-slim", bounds = intArrayOf(30, 120, 550, 180), clickable = true, depth = 1, indexInParent = 0),
+            ),
+        ).toNodeInfo()
+        val target = root.children[0]
+        if (!Settings.canDrawOverlays(context)) {
+            ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
+                SystemClock.sleep(SETTLE_MS)
+                val before = roots()
+                var session: HostUi.LayoutCodeGenerationSession? = null
+                scenario.onActivity { session = generation.start(it, root, target) { _, _ -> } }
+                try {
+                    val dialog = waitForRoot(before, ::isDialog) ?: throw AssertionError("the options dialog did not show")
+                    instrumentation.runOnMainSync { session?.dispose() }
+                    check(waitUntil { !dialog.isAttachedToWindow }) { "the options dialog stayed after dispose" }
+                } finally {
+                    instrumentation.runOnMainSync { session?.dispose() }
+                }
+            }
+            return "registered; options dialog shown over a page and disposed (menu not checked: overlay permission not granted)"
+        }
+        val serviceWasRunning = FloatyService.isRunning()
+        if (!serviceWasRunning) {
+            instrumentation.runOnMainSync { context.startService(Intent(context, FloatyService::class.java)) }
+            check(waitUntil { FloatyService.isRunning() }) { "the floaty service did not start" }
+        }
+        var window: BoundsProbe? = null
+        try {
+            instrumentation.runOnMainSync { window = BoundsProbe(Capture(emptyList(), root), context).also { FloatyService.addWindow(it) } }
+            val probe = checkNotNull(window)
+            var titles = emptyList<String>()
+            instrumentation.runOnMainSync {
+                probe.setLayoutSelectedNode(target)
+                titles = probe.menuTitles()
+            }
+            val expected = context.getString(R.string.text_generate_code)
+            check(expected in titles) { "the menu $titles has no \"$expected\"" }
+            val before = roots()
+            instrumentation.runOnMainSync { probe.chooseGenerateCode() }
+            val dialog = waitForRoot(before) { true } ?: throw AssertionError("the options dialog did not show")
+            instrumentation.runOnMainSync { probe.close() }
+            window = null
+            check(waitUntil { !dialog.isAttachedToWindow }) { "the options dialog stayed after the window closed" }
+            return "registered; the menu of ${titles.size} items offers \"$expected\", its dialog shown and disposed with the window"
+        } finally {
+            window?.let { instrumentation.runOnMainSync { it.close() } }
+            if (!serviceWasRunning && FloatyService.windowCount() == 0) FloatyService.stopService()
+        }
+    }
+
+    /**
+     * A bounds window exposing the titles of its pop menu and the "generate code" action.
+     * zh-CN: 暴露弹出菜单标题与 "生成代码" 动作的布局范围窗口.
+     */
+    private class BoundsProbe(capture: Capture, context: Context) : LayoutBoundsFloatyWindow(capture, context, true) {
+
+        fun menuTitles(): List<String> {
+            val menu = getBubblePopMenu()
+            val list = menu.contentView.findViewById<RecyclerView>(R.id.list)
+            val adapter = checkNotNull(list.adapter)
+            return (0 until adapter.itemCount).map { position ->
+                @Suppress("UNCHECKED_CAST")
+                val typed = adapter as RecyclerView.Adapter<RecyclerView.ViewHolder>
+                val holder = typed.createViewHolder(list, typed.getItemViewType(position))
+                typed.bindViewHolder(holder, position)
+                texts(holder.itemView).joinToString(" ")
+            }
+        }
+
+        fun chooseGenerateCode() = generateCode()
+
+        private fun texts(view: View): List<String> = when (view) {
+            is TextView -> listOf(view.text.toString())
+            is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+
     }
 
     private fun isWizard(root: View) = root.findViewById<View>(R.id.wizard_hint) != null

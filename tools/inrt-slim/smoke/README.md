@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `project/`: 冒烟样例 (`smoke` 变体). `main.js` 覆盖 XML 布局与按名字引用 drawable, JavaAdapter 继承 WebViewClient 与抽象类, `runtime.loadJar` (项目内 jar) 与 `runtime.loadAar` (项目内 AAR; 两者打包时转换为 DEX, P2.5), `runtime.loadJar` 加载运行时写出的含 class 文件的 jar (`loadJarRuntime`: 应用带 D8 时加载, 不带时以给出该文件的错误拒绝, P2.2), 一次性定时任务 (`timed.js`), 悬浮窗, 无障碍选择器, 通知监听, `app.startActivity('console')`.
+- `project/`: 冒烟样例 (`smoke` 变体). `main.js` 覆盖 XML 布局与按名字引用 drawable, JavaAdapter 继承 WebViewClient 与抽象类, `runtime.loadJar` (项目内 jar) 与 `runtime.loadAar` (项目内 AAR; 两者打包时转换为 DEX, P2.5), `runtime.loadJar` 加载运行时写出的含 class 文件的 jar (`loadJarRuntime`: 应用带 D8 时加载, 不带时以给出该文件的错误拒绝, P2.2), 一次性定时任务 (`timed.js`), 悬浮窗, 无障碍选择器, 布局分析 (`layoutInspection`: 广播打开布局范围窗口, 其菜单里没有只有宿主提供的 "生成代码", D23), 通知监听, `app.startActivity('console')`.
 - `minimal/`: 最小样例 (`minimal` 变体): 一个脚本, 无附加库, 默认选项; 其 arm64 产物字节是 roadmap S6 的样例指标.
 - `jar-src/`: 上述加载用例的类, 运行时用 `$JAVA_HOME` 的 javac 编译后放进项目根目录: `inrt-slim-smoke.jar` (SmokeJar), `inrt-slim-smoke.aar` (classes.jar 内为 SmokeAar), `inrt-slim-smoke-runtime.bin` (SmokeRuntimeJar 的 jar, 扩展名不是 .jar, 打包时不转换, 应用运行时复制为 .jar 再加载).
 - 生产者: `app/src/androidTest/java/org/autojs/autojs/apkbuilder/template/InrtSlimSmokeProducerDeviceTest.kt` (宿主测试包内, 按 `source` 目录原样读取 project.json 与文件, 经远程构建交给模板插件).
@@ -30,7 +30,7 @@ py -3.12 -I tools/inrt-slim/smoke/smoke_check.py -s SERIAL --work E:/.cache/<名
 ```
 
 - 首次运行把设备上原有的宿主, 测试包与模板插件备份到 `--work` (带 md5), 之后的运行共用这份备份, 可以省略三个 APK 参数.
-- `--variants smoke,minimal` 选变体; `--set smoke.packageName="..."` 或 `--set minimal.<字段>=<JSON>` 覆盖 project.json 的字段 (打包选项落地后用来出 "最小选项" 的样例); `--abi` 替换 abis; `--console-activity` 收紧 console 页的期望 (默认任意 `LogActivity`); `--keep-app` 保留打包应用; `--packaged-short-forms` 把 P1.2 起的两项 (`startActivityHostOnly`: 宿主页面简称在打包应用里抛出含该简称的错误, `startActivitySettings`: `settings` 打开 `inrt.SettingsActivity`) 计入判定, 不带时只作信息输出 (旧模板没有这两项的行为).
+- `--variants smoke,minimal` 选变体; `--set smoke.packageName="..."` 或 `--set minimal.<字段>=<JSON>` 覆盖 project.json 的字段 (打包选项落地后用来出 "最小选项" 的样例); `--abi` 替换 abis; `--console-activity` 收紧 console 页的期望 (默认任意 `LogActivity`); `--keep-app` 保留打包应用; `--packaged-short-forms` 把 P1.2 起的两项 (`startActivityHostOnly`: 宿主页面简称在打包应用里抛出含该简称的错误, `startActivitySettings`: `settings` 打开 `inrt.SettingsActivity`) 计入判定, 不带时只作信息输出 (旧模板没有这两项的行为). `--layout-inspection` 把 D23 起的 `layoutInspection` 计入判定 (项目声明无障碍服务时才有这一项), 不带时只作信息输出 (旧模板的菜单里仍有 "生成代码").
 - 服务声明 (P1.5): 每个变体装好后核对系统是否列出两个服务 (`cmd package query-services -a android.accessibilityservice.AccessibilityService` 与 `-a android.service.notification.NotificationListenerService`; API 33 的 `dumpsys accessibility` 只给出已安装服务的个数; 命令不可用的旧系统看 `dumpsys package`), 声明时应列出, 不声明时不应列出. `--set smoke.accessibilityService=false` 时应用内的 `accessibilitySelector` 换成 `accessibilityUndeclared` (`auto()`) 与 `accessibilitySelectorUndeclared` (选择器), `--set smoke.notificationListenerService=false` 时 `notificationListener` 换成 `notificationListenerUndeclared` (`events.observeNotification()`), 都要求抛出说明服务未声明的错误; 不声明的服务也不授予.
 - 每个打包产物都检查 dex 从 `classes.dex` 起连续编号 (P2.4 的附加件接在模板的 dex 之后). "运行时 DEX 编译" 用 `--set smoke.libs='["Runtime DEX Compilation"]'` 勾选; `--runtime-dex auto` 要求变体的 `libs` 选中它时产物带附加件 (某个 dex 定义 D8, 有 `resources/new_api_database.ser`), 未选中时不带, 且冒烟项 `loadJarRuntime` 报告的 D8 与之一致; `present` / `absent` 强制指定期望, 默认 `any` 不查 (旧模板自带 R8).
 - 冒烟前脚本会授予悬浮窗 (`appops`), API 33 起的通知 (`pm grant`), 无障碍服务与通知监听 (secure 设置, 原值存在 `--work`, 跑完写回). 设备须解锁; 不会点按任何对话框.
