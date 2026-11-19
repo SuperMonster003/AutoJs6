@@ -15,6 +15,7 @@ import org.autojs.autojs.runtime.api.pdf.PdfDocumentHandle
 import org.autojs.autojs.runtime.api.pdf.PdfMethods
 import org.autojs.autojs.runtime.api.pdf.PdfOutputPaths
 import org.autojs.autojs.runtime.api.pdf.PdfProgressSink
+import org.autojs.autojs.runtime.api.pdf.PdfRunner
 import org.autojs.autojs.runtime.api.pdf.PdfScriptArguments
 import org.autojs.autojs.runtime.api.pdf.PdfScriptValues
 import org.autojs.autojs.runtime.api.pdf.PdfService
@@ -42,6 +43,10 @@ import java.util.concurrent.atomic.AtomicReference
  * terminal `{ type: 'close', reason }`), driven by the `view.<name>` operations. Closing the client (the script or
  * Worker ended) leaves the viewer to the user without a `close` event and closes the documents, as at Rhino's script
  * exit. Capabilities are those of [PdfScriptCapabilities] (Q20); a file-writing `render` adds `files.write` (Q27).
+ * The contract version 2 methods of 3-Paper PDF 1.1.0 (`forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`,
+ * `compress`, `setInfo`, `setOutline`, `makeSearchable`, P6.10) are operations of both the module and the document
+ * like the others; against a plugin that negotiated version 1 they fail with `UNSUPPORTED` and the upgrade hint, as in
+ * Rhino, and `makeSearchable` also needs `ocr` (D63).
  *
  * zh-CN: JS 运行时的 `pdf` 脚本 API 宿主侧 (3-Paper PDF 路线图 P1.5): 方法表, 参数规则, 输出与每客户端的 [PdfService] 同 Rhino 的 `pdf`, Node 与 Bun
  * 经 [RuntimeOperationClients] 共用. 每次调用是客户端的一个操作; 其 `progress` 事件携带与 Rhino `onProgress` 相同的进度对象. 与 Rhino 的差别只在 JSON
@@ -50,9 +55,15 @@ import java.util.concurrent.atomic.AtomicReference
  * `{ id, path, pageCount }`, 文档方法是以该 id 为首参的 `document.<name>` 操作; `view` 返回 `{ id, path }`, 之后在自己的事件流上跟随查看器
  * (`{ type: 'page', page, pageCount }` 与终结的 `{ type: 'close', reason }`), 由 `view.<name>` 操作驱动. 关闭客户端 (脚本或 Worker 结束) 时
  * 把查看器留给用户且不发 `close` 事件, 并关闭文档, 同 Rhino 的脚本退出. 能力取自 [PdfScriptCapabilities] (Q20); 写文件的 `render` 另加 `files.write` (Q27).
+ * 3-Paper PDF 1.1.0 的契约版本 2 方法 (`forms`, `fillForm`, `watermark`, `stamp`, `addTextLayer`, `compress`, `setInfo`, `setOutline`,
+ * `makeSearchable`, P6.10) 与其他方法一样同时是模块与文档的操作; 插件协商为版本 1 时以 `UNSUPPORTED` 与升级提示失败, 同 Rhino; `makeSearchable` 另需 `ocr` (D63).
  */
-internal class RuntimePdfBridge(private val context: Context, private val resolve: (String) -> File?) :
-    RuntimeOperationClients<RuntimePdfBridge.Session>(MODULE, ERROR_PREFIX) {
+internal class RuntimePdfBridge(
+    private val context: Context,
+    private val resolve: (String) -> File?,
+    /** Runs the `run` operations; null for the plugin, the JVM tests put a fake here. zh-CN: 执行 `run` 操作; null 表示插件, JVM 测试在此放入假实现. */
+    private val runner: PdfRunner? = null,
+) : RuntimeOperationClients<RuntimePdfBridge.Session>(MODULE, ERROR_PREFIX) {
 
     override val operations = OPERATIONS
 
@@ -72,7 +83,7 @@ internal class RuntimePdfBridge(private val context: Context, private val resolv
 
     /** What one client owns: its [PdfService], open documents and viewers. zh-CN: 一个客户端拥有的对象: 其 [PdfService], 打开的文档与查看器. */
     inner class Session : Closeable {
-        val service = PdfService(context, { path -> resolve(path)?.path ?: path })
+        val service = PdfService(context, { path -> resolve(path)?.path ?: path }, runner = runner)
         val methods = PdfMethods(service)
         val documents = ConcurrentHashMap<String, PdfDocumentHandle>()
         val viewers = ConcurrentHashMap<String, Viewer>()
@@ -334,16 +345,22 @@ internal class RuntimePdfBridge(private val context: Context, private val resolv
          */
         val BUN_PROVIDER_CAPABILITIES = listOf(NodeBridgePermissionManifest.FILES, NodeBridgePermissionManifest.FILES_WRITE, NodeBridgePermissionManifest.UI)
 
-        /** The module methods of the shared table. zh-CN: 共享方法表中的模块方法. */
+        /**
+         * The module methods of the shared table, the contract version 2 methods of appendix B.6 last (P6.10).
+         * zh-CN: 共享方法表中的模块方法, 附录 B.6 的契约版本 2 方法在后 (P6.10).
+         */
         val TABLE_METHODS = listOf(
             "info", "text", "outline", "search", "renderToFile", "images", "extractImages", "merge", "split", "extract",
             "delete", "reorder", "rotate", "fromImages", "fromText", "fromHtml", "encrypt", "decrypt",
-        )
+        ) + PdfScriptCapabilities.VERSION_2_METHODS
 
-        /** `PdfDocument` methods; `close` ends the document. zh-CN: `PdfDocument` 的方法; `close` 结束文档. */
+        /**
+         * `PdfDocument` methods; `close` ends the document. The contract version 2 methods (P6.10) follow `save`.
+         * zh-CN: `PdfDocument` 的方法; `close` 结束文档. 契约版本 2 的方法 (P6.10) 在 `save` 之后.
+         */
         val DOCUMENT_METHODS = listOf(
-            "info", "pageCount", "pageSize", "text", "outline", "search", "render", "renderToFile", "images", "extractImages", "save", "close",
-        )
+            "info", "pageCount", "pageSize", "text", "outline", "search", "render", "renderToFile", "images", "extractImages", "save",
+        ) + PdfScriptCapabilities.VERSION_2_METHODS + "close"
 
         /** `PdfViewSession` methods (`on` stays in the JS runtime). zh-CN: `PdfViewSession` 的方法 (`on` 留在 JS 运行时). */
         val VIEW_METHODS = listOf("goTo", "state", "close")

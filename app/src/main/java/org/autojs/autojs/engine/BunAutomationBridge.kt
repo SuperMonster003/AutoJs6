@@ -240,7 +240,8 @@ internal class BunAutomationBridge(
 
         /**
          * The grants of a pdf `start` (3-Paper PDF P1.5, D13, board Q26): pdf.control answers every operation, like
-         * epub.control; recognizing pages with OCR (`ocr: true | 'always'` of text / document.text) also needs ocr.control.
+         * epub.control; recognizing pages with OCR (`ocr: true | 'always'` of text / document.text, and makeSearchable /
+         * document.makeSearchable of contract version 2, P6.10) also needs ocr.control.
          */
         fun checkPdf(grants: List<String>, args: JSONArray) {
             if (NodeBridgePermissionManifest.OCR in RuntimePdfBridge.capabilities("start", args.toString()) && Grants.OCR_CONTROL !in grants)

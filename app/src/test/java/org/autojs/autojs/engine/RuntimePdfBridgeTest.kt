@@ -15,6 +15,16 @@ import org.autojs.autojs.runtime.api.pdf.PdfService
 import org.autojs.autojs.runtime.api.pdf.PdfTexts
 import org.autojs.plugin.pdf.api.PdfContract
 import org.autojs.plugin.pdf.api.PdfErrorCodes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.autojs.autojs.core.plugin.pdf.PdfPeer
+import org.autojs.autojs.runtime.api.pdf.PdfAnswer
+import org.autojs.autojs.runtime.api.pdf.PdfProgressSink
+import org.autojs.autojs.runtime.api.pdf.PdfRequest
+import org.autojs.autojs.runtime.api.pdf.PdfRunner
+import org.autojs.plugin.pdf.api.PdfOps
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -24,7 +34,14 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The Node / Bun pdf bridge (3-Paper PDF roadmap P1.5, D13; board Q26 / Q27): the operations are Rhino's methods, the
@@ -49,15 +66,17 @@ class RuntimePdfBridgeTest {
     @Test
     fun theOperationsAreTheRhinoMethods() {
         assertEquals("pdf", NodeBridgeModules.PDF)
-        // Every Rhino method has its operation; `PdfViewSession.on` stays in the JS runtime, fed by the view events.
-        // The methods of contract version 2 (3-Paper PDF P6.9) reach the bridge with roadmap P6.10, which drops this exclusion.
-        // zh-CN: 每个 Rhino 方法都有对应操作; `PdfViewSession.on` 留在 JS 运行时, 由查看器事件驱动.
-        // 契约版本 2 的方法 (3-Paper PDF P6.9) 随路线图 P6.10 进入桥接, 届时去掉这项排除.
-        val pendingBridge = PdfScriptCapabilities.VERSION_2_METHODS.flatMap { listOf("${PdfScriptCapabilities.MODULE}.$it", "${PdfScriptCapabilities.DOCUMENT}.$it") }
+        // Every Rhino method has its operation, the methods of contract version 2 included (P6.10); `PdfViewSession.on` stays
+        // in the JS runtime, fed by the view events.
+        // zh-CN: 每个 Rhino 方法都有对应操作, 包括契约版本 2 的方法 (P6.10); `PdfViewSession.on` 留在 JS 运行时, 由查看器事件驱动.
         assertEquals(
-            PdfScriptCapabilities.ALL_METHODS.toSet() - "${PdfScriptCapabilities.VIEW_SESSION}.on" - pendingBridge.toSet(),
+            PdfScriptCapabilities.ALL_METHODS.toSet() - "${PdfScriptCapabilities.VIEW_SESSION}.on",
             RuntimePdfBridge.OPERATIONS.map(RuntimePdfBridge::scriptMethodOf).toSet(),
         )
+        for (name in PdfScriptCapabilities.VERSION_2_METHODS) {
+            assertTrue(name, name in RuntimePdfBridge.OPERATIONS)
+            assertTrue(name, "document.$name" in RuntimePdfBridge.OPERATIONS)
+        }
         assertEquals(RuntimePdfBridge.OPERATIONS.size, RuntimePdfBridge.OPERATIONS.toSet().size)
         assertEquals("pdf.text", RuntimePdfBridge.scriptMethodOf("text"))
         assertEquals("PdfDocument.save", RuntimePdfBridge.scriptMethodOf("document.save"))
@@ -109,6 +128,15 @@ class RuntimePdfBridgeTest {
         assertEquals(listOf(files), required("render", "a.pdf", 1, JSONObject().put("encoding", "base64")))
         assertEquals(listOf(files, write), required("document.render", "doc-1", 2))
         assertEquals(listOf(files), required("document.render", "doc-1", 2, JSONObject().put("encoding", "base64")))
+        // Contract version 2 (P6.10): forms reads, the others write, makeSearchable always recognizes pages (D63).
+        // zh-CN: 契约版本 2 (P6.10): forms 只读, 其余写出, makeSearchable 总是识别页面 (D63).
+        assertEquals(listOf(files), required("forms", "a.pdf"))
+        assertEquals(listOf(files), required("document.forms", "doc-1"))
+        assertEquals(listOf(files, write), required("fillForm", "a.pdf", JSONObject().put("name", "x")))
+        assertEquals(listOf(files, write), required("stamp", "a.pdf", JSONObject().put("pageNumbers", JSONObject().put("start", 5))))
+        assertEquals(listOf(files, write), required("document.compress", "doc-1"))
+        assertEquals(listOf(files, write, ocr), required("makeSearchable", "a.pdf"))
+        assertEquals(listOf(files, write, ocr), required("document.makeSearchable", "doc-1", "o.pdf", JSONObject().put("ocrDpi", 200)))
         // The same table as Rhino's declarations. zh-CN: 与 Rhino 的声明为同一张表.
         for (operation in RuntimePdfBridge.OPERATIONS.filter { it != "render" && it != "document.render" }) {
             assertEquals(operation, PdfScriptCapabilities.requiredFor(RuntimePdfBridge.scriptMethodOf(operation)), required(operation))
@@ -132,8 +160,13 @@ class RuntimePdfBridgeTest {
         assertEquals(PdfScriptCapabilities.ALL_CAPABILITIES - ocr, RuntimePdfBridge.BUN_PROVIDER_CAPABILITIES)
         // The provider declares enough for every operation but OCR, which needs ocr.control. zh-CN: provider 的声明足够除 OCR 外的全部操作, OCR 需要 ocr.control.
         val declared = RuntimePdfBridge.BUN_PROVIDER_CAPABILITIES + NodeBridgePermissionManifest.IMAGE
-        for (operation in RuntimePdfBridge.OPERATIONS) {
+        val recognizing = PdfScriptCapabilities.OCR_METHODS.flatMap { listOf(it, "document.$it") }
+        assertEquals(listOf("makeSearchable", "document.makeSearchable"), recognizing)
+        for (operation in RuntimePdfBridge.OPERATIONS - recognizing.toSet()) {
             assertEquals(operation, emptyList<String>(), NodeBridgePermissionManifest.missingCapabilities(declared, required(operation)))
+        }
+        for (operation in recognizing) {
+            assertEquals(operation, listOf(ocr), NodeBridgePermissionManifest.missingCapabilities(declared, required(operation)))
         }
         val ocrText = required("text", "a.pdf", JSONObject().put("ocr", true))
         assertEquals(listOf(ocr), NodeBridgePermissionManifest.missingCapabilities(declared, ocrText))
@@ -145,7 +178,15 @@ class RuntimePdfBridgeTest {
         check(base, "text", "a.pdf", JSONObject().put("ocr", false))
         check(base, "render", "a.pdf", 1)
         check(base, "view", "a.pdf")
-        for ((operation, args) in listOf("text" to arrayOf<Any?>("a.pdf", JSONObject().put("ocr", true)), "document.text" to arrayOf<Any?>("doc-1", JSONObject().put("ocr", "always")))) {
+        check(base, "compress", "a.pdf")
+        check(base, "document.forms", "doc-1")
+        val ocrCalls = listOf(
+            "text" to arrayOf<Any?>("a.pdf", JSONObject().put("ocr", true)),
+            "document.text" to arrayOf<Any?>("doc-1", JSONObject().put("ocr", "always")),
+            "makeSearchable" to arrayOf<Any?>("a.pdf"),
+            "document.makeSearchable" to arrayOf<Any?>("doc-1", null, JSONObject().put("force", true)),
+        )
+        for ((operation, args) in ocrCalls) {
             val refused = assertThrows(SecurityException::class.java) { check(base, operation, *args) }
             assertEquals("Recognizing PDF pages with OCR requires the ocr.control grant", refused.message)
             check(base + Grants.OCR_CONTROL, operation, *args)
@@ -215,10 +256,177 @@ class RuntimePdfBridgeTest {
             JsonParser.parseString("""{ "texts": ["one", "scanned"], "pages": [1, 2], "sources": ["text", "ocr"] }"""),
             encode(RuntimePdfBridge.plain(texts)),
         )
-        val result = PdfScriptValues.result("/sdcard/Documents/3-Paper PDF/a-merge.pdf", org.autojs.autojs.runtime.api.pdf.PdfAnswer.of(mapOf(PdfContract.KEY_PAGE_COUNT to 3)))
+        val result = PdfScriptValues.result("/sdcard/Documents/3-Paper PDF/a-merge.pdf", PdfAnswer.of(mapOf(PdfContract.KEY_PAGE_COUNT to 3)))
         assertSame(result, RuntimePdfBridge.plain(result))
         assertEquals(JsonParser.parseString("""{ "path": "/sdcard/Documents/3-Paper PDF/a-merge.pdf", "pageCount": 3 }"""), encode(result).asJsonObject.apply { remove("sizeBytes"); remove("warnings") })
         assertEquals(JsonParser.parseString("""[{ "title": "One", "page": 1 }]"""), encode(listOf(mapOf("title" to "One", "page" to 1))))
+    }
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun theNewMethodsCrossTheBridgeWithTheProgressCancelAndVersionGateOfRhino() {
+        // Contract version 2 through open / start / poll / cancel (P6.10), over the shared table Rhino calls, with a fake plugin.
+        // zh-CN: 契约版本 2 经 open / start / poll / cancel (P6.10), 走 Rhino 调用的同一张表, 以假插件代替 IPdfPlugin.run.
+        val root = folder.newFolder("work")
+        val cache = folder.newFolder("cache")
+        val runner = FakeRunner(PdfPeer(PdfContract.CONTRACT_VERSION_2, emptySet()))
+        val bridge = RuntimePdfBridge(TestContext(cache), { File(root, it) }, runner)
+        try {
+            val client = bridge.open()
+            // Progress reaches the script as Rhino's onProgress does, then the result with the nested images of compress.
+            // zh-CN: 进度与 Rhino 的 onProgress 相同, 随后是带嵌套 images 的 compress 结果.
+            runner.progress = mapOf("opId" to 0, "percent" to 40, "stage" to "verifying", "current" to 2, "total" to 5)
+            runner.answers[PdfOps.COMPRESS] = mapOf(
+                PdfContract.KEY_PAGE_COUNT to 3,
+                PdfContract.KEY_SIZE_BYTES to 900L,
+                PdfContract.KEY_SOURCE_BYTES to 4_000L,
+                PdfContract.KEY_IMAGES_TOTAL to 5,
+                PdfContract.KEY_IMAGES_RECOMPRESSED to 3,
+                PdfContract.KEY_IMAGES_SKIPPED to 2,
+                PdfContract.KEY_OBJECT_STREAMS to true,
+            )
+            val compress = bridge.start(client, "compress", "a.pdf", "o.pdf")
+            val (progress, done) = bridge.messages(client, compress, 2)
+            assertEquals("progress", progress.getString("type"))
+            assertEquals(encode(runner.progress), JsonParser.parseString(progress.getJSONObject("value").toString()))
+            assertEquals("resolve", done.getString("type"))
+            val result = JsonParser.parseString(done.getJSONObject("value").toString()).asJsonObject
+            assertEquals(File(root, "o.pdf").path, result["path"].asString)
+            assertEquals(3, result["pageCount"].asInt)
+            assertEquals(4000, result["sourceBytes"].asInt)
+            assertEquals(JsonParser.parseString("""{ "total": 5, "recompressed": 3, "skipped": 2 }"""), result["images"])
+            assertTrue(result["objectStreams"].asBoolean)
+            assertEquals(PdfOps.COMPRESS, runner.ops.last())
+
+            // Cancel ends the plugin call and deletes the payload, and no answer follows, as Rhino's cancel().
+            // zh-CN: 取消结束插件调用并删除 payload, 之后不再有结果, 同 Rhino 的 cancel().
+            runner.progress = null
+            runner.hold = CompletableDeferred()
+            val entered = CompletableDeferred<Unit>().also { runner.entered = it }
+            val setInfo = bridge.start(client, "setInfo", "a.pdf", "o2.pdf", JSONObject().put("title", "t"))
+            runBlocking { withTimeout(5_000) { entered.await() } }
+            val payload = runner.payloads.last()
+            assertTrue(payload.exists())
+            assertEquals("true", bridge.call("cancel", client, setInfo).resultJson)
+            await("the payload is deleted") { !payload.exists() }
+            await("the plugin call is cancelled") { runner.cancelled.get() }
+            assertEquals(0, JSONArray(bridge.call("poll", client, JSONArray(listOf(setInfo))).resultJson!!).length())
+        } finally {
+            bridge.close()
+        }
+
+        // A plugin that negotiated version 1 refuses each new method before anything starts (D58), as in Rhino.
+        // zh-CN: 协商为版本 1 的插件在启动任何操作之前拒绝每个新方法 (D58), 同 Rhino.
+        val old = FakeRunner(PdfPeer.BASELINE)
+        val oldBridge = RuntimePdfBridge(TestContext(cache), { File(root, it) }, old)
+        try {
+            val client = oldBridge.open()
+            val calls = listOf(
+                "watermark" to arrayOf<Any?>("a.pdf", "o.pdf", JSONObject().put("text", "W")),
+                "compress" to arrayOf<Any?>("a.pdf", "o.pdf"),
+                "setOutline" to arrayOf<Any?>("a.pdf", "o.pdf", JSONArray()),
+            )
+            for ((name, args) in calls) {
+                val answer = oldBridge.messages(client, oldBridge.start(client, name, *args), 1).single()
+                assertEquals(name, "reject", answer.getString("type"))
+                val error = answer.getJSONObject("value")
+                assertEquals(name, PdfErrorCodes.UNSUPPORTED, error.getString("code"))
+                assertTrue(error.getString("message"), error.getString("message").startsWith("Requires 3-Paper PDF 1.1.0 or later ("))
+            }
+            assertEquals(0, old.started)
+            assertEquals(emptyList<File>(), old.payloads.filter { it.exists() })
+        } finally {
+            oldBridge.close()
+        }
+    }
+
+    private fun RuntimePdfBridge.call(method: String, vararg args: Any?): NodeBridgeResponse {
+        var answer: NodeBridgeResponse? = null
+        dispatch(NodeBridgeRequest("1", NodeBridgeModules.PDF, method, JSONArray(args.toList()).toString(), 1000L)) { answer = it }
+        return answer!!.also { assertNull(it.error?.message, it.error) }
+    }
+
+    private fun RuntimePdfBridge.open(): String = JSONObject(call("open").resultJson!!).getString("id")
+
+    private fun RuntimePdfBridge.start(client: String, operation: String, vararg args: Any?): String =
+        JSONObject(call("start", client, operation, JSONArray(args.map { it ?: JSONObject.NULL })).resultJson!!).getString("id")
+
+    /** Polls until [id] delivered [count] whole events. zh-CN: 轮询直到 [id] 送达 [count] 个完整事件. */
+    private fun RuntimePdfBridge.messages(client: String, id: String, count: Int): List<JSONObject> {
+        val messages = ArrayList<JSONObject>()
+        val bytes = java.io.ByteArrayOutputStream()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (messages.size < count) {
+            if (System.nanoTime() > deadline) throw AssertionError("$id delivered ${messages.size} of $count events")
+            val parts = JSONArray(call("poll", client, JSONArray(listOf(id))).resultJson!!)
+            if (parts.length() == 0) Thread.sleep(5)
+            for (index in 0 until parts.length()) {
+                val part = parts.getJSONObject(index)
+                bytes.write(Base64.getDecoder().decode(part.getString("data")))
+                if (part.getBoolean("last")) {
+                    messages += JSONObject(bytes.toString(Charsets.UTF_8))
+                    bytes.reset()
+                }
+            }
+        }
+        return messages
+    }
+
+    private fun await(what: String, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (!condition()) {
+            if (System.nanoTime() > deadline) throw AssertionError(what)
+            Thread.sleep(5)
+        }
+    }
+
+    /**
+     * Answers each `run` with [answers] after the version gate of `PdfRuns.launch` for [peer] (nothing starts for a refused
+     * operation); [hold] keeps a call running until it is cancelled.
+     * zh-CN: 先按 [peer] 走 `PdfRuns.launch` 的版本门 (被拒绝的操作不启动), 再以 [answers] 应答每次 `run`; [hold] 让调用一直运行到被取消.
+     */
+    private class FakeRunner(private val peer: PdfPeer) : PdfRunner {
+        val ops = CopyOnWriteArrayList<String>()
+        val payloads = CopyOnWriteArrayList<File>()
+        val answers = HashMap<String, Map<String, Any?>>()
+        val cancelled = AtomicBoolean(false)
+        @Volatile var started = 0
+        @Volatile var progress: Map<String, Any?>? = null
+        @Volatile var hold: CompletableDeferred<Unit>? = null
+        @Volatile var entered: CompletableDeferred<Unit>? = null
+
+        override suspend fun run(op: String, inputs: List<File>, output: File, request: PdfRequest, progress: PdfProgressSink?): PdfAnswer = answer(op, progress)
+
+        override suspend fun runPayload(
+            op: String,
+            source: File,
+            payload: File,
+            images: List<File>,
+            font: File?,
+            output: File,
+            request: PdfRequest,
+            progress: PdfProgressSink?,
+        ): PdfAnswer {
+            payloads += payload
+            return answer(op, progress)
+        }
+
+        private suspend fun answer(op: String, sink: PdfProgressSink?): PdfAnswer {
+            peer.requireSupported(op, PdfPeer::defaultUpgradeHint)
+            started += 1
+            ops += op
+            progress?.let { sink?.onProgress(it) }
+            entered?.complete(Unit)
+            try {
+                hold?.await()
+            } catch (e: CancellationException) {
+                cancelled.set(true)
+                throw e
+            }
+            return PdfAnswer.of(answers[op] ?: mapOf(PdfContract.KEY_PAGE_COUNT to 1, PdfContract.KEY_SIZE_BYTES to 1L))
+        }
     }
 
     private fun encode(value: Any?): JsonElement = JsonParser.parseString(NodeBridgeJson.valueToJson(JSONObject.wrap(value)))
@@ -236,8 +444,10 @@ class RuntimePdfBridgeTest {
         fail("expected INVALID_ARGUMENT containing '$expected'")
     }
 
-    private class TestContext : ContextWrapper(null) {
+    private class TestContext(private val cache: File? = null) : ContextWrapper(null) {
 
         override fun getApplicationContext(): Context = this
+
+        override fun getCacheDir(): File = cache ?: throw IllegalStateException("no cache directory")
     }
 }
