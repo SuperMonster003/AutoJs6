@@ -9,9 +9,9 @@
 
 | 列 | bridged | local-shim | capability-gated | not-portable | denied | pending |
 |---|---:|---:|---:|---:|---:|---:|
-| Node main | 2015 | 369 | 0 | 1910 | 0 | 39 |
-| Node Worker | 2015 | 366 | 0 | 1913 | 0 | 39 |
-| Bun | 0 | 377 | 2004 | 1913 | 0 | 39 |
+| Node main | 2051 | 369 | 0 | 1910 | 0 | 3 |
+| Node Worker | 2051 | 366 | 0 | 1913 | 0 | 3 |
+| Bun | 0 | 377 | 2040 | 1913 | 0 | 3 |
 
 | 列 | 取值 |
 |---|---|
@@ -56,7 +56,7 @@
 
 | 规则 | minApi | 匹配 | Node main | Node Worker | Bun | 理由 |
 |---|---:|---|---:|---:|---:|---|
-| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2381 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
+| bun-plugin-min-sdk | 33 | `*` | 0 | 0 | 2417 | Bun 插件 minSdk 33: 官方二进制调用 close_range, Android 12L 及更早系统的应用 seccomp 以 SIGSYS 结束进程, API 28 实测 INSTALL_FAILED_OLDER_SDK |
 
 ## 按模块汇总
 
@@ -112,7 +112,7 @@
 | OcrResult# | 6 | 6 | 6 | - | 6 | 4 / 2 / 0 | 4 / 2 / 0 | 4 / 2 / 0 |
 | PReadableTextFile# | 5 | 5 | 5 | - | 0 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PWritableTextFile# | 6 | 6 | 6 | - | 0 | 0 / 6 / 0 | 0 / 6 / 0 | 0 / 6 / 0 |
-| PdfDocument# | 43 | 25 | 25 | - | 25 | 25 / 0 / 18 | 25 / 0 / 18 | 25 / 0 / 18 |
+| PdfDocument# | 43 | 25 | 25 | - | 25 | 43 / 0 / 0 | 43 / 0 / 0 | 43 / 0 / 0 |
 | PdfViewSession# | 23 | 23 | 23 | - | 21 | 14 / 9 / 0 | 14 / 9 / 0 | 14 / 9 / 0 |
 | PngQuantizationFileResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
 | PngQuantizationResult# | 5 | 3 | 5 | - | 5 | 0 / 5 / 0 | 0 / 5 / 0 | 0 / 5 / 0 |
@@ -191,7 +191,7 @@
 | ocr.paddle | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | ocr.rapid | 2 | 2 | 2 | 2 / 2 | 2 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
 | opencc | 33 | 33 | 33 | 33 / 33 | 33 | 33 / 0 / 0 | 33 / 0 / 0 | 33 / 0 / 0 |
-| pdf | 63 | 45 | 45 | - | 45 | 45 / 0 / 18 | 45 / 0 / 18 | 45 / 0 / 18 |
+| pdf | 63 | 45 | 45 | - | 45 | 63 / 0 / 0 | 63 / 0 / 0 | 63 / 0 / 0 |
 | pinyin | 16 | 16 | 16 | 5 / 5 | 16 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 | pinyin4j | 3 | 3 | 3 | 3 / 3 | 3 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 |
 | plugins | 4 | 4 | 4 | 4 / 4 | 4 | 4 / 0 / 0 | 3 / 1 / 0 | 3 / 1 / 0 |
@@ -1042,29 +1042,6 @@
 | `PWritableTextFile#write` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `PWritableTextFile#writeline` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
 | `PWritableTextFile#writelines` | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) | not-portable: java-prototype (java-prototype-objects) |
-
-### PdfDocument#
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `PdfDocument#addTextLayer` | pending | pending | pending |
-| `PdfDocument#addTextLayerAsync` | pending | pending | pending |
-| `PdfDocument#compress` | pending | pending | pending |
-| `PdfDocument#compressAsync` | pending | pending | pending |
-| `PdfDocument#fillForm` | pending | pending | pending |
-| `PdfDocument#fillFormAsync` | pending | pending | pending |
-| `PdfDocument#forms` | pending | pending | pending |
-| `PdfDocument#formsAsync` | pending | pending | pending |
-| `PdfDocument#makeSearchable` | pending | pending | pending |
-| `PdfDocument#makeSearchableAsync` | pending | pending | pending |
-| `PdfDocument#setInfo` | pending | pending | pending |
-| `PdfDocument#setInfoAsync` | pending | pending | pending |
-| `PdfDocument#setOutline` | pending | pending | pending |
-| `PdfDocument#setOutlineAsync` | pending | pending | pending |
-| `PdfDocument#stamp` | pending | pending | pending |
-| `PdfDocument#stampAsync` | pending | pending | pending |
-| `PdfDocument#watermark` | pending | pending | pending |
-| `PdfDocument#watermarkAsync` | pending | pending | pending |
 
 ### PdfViewSession#
 
@@ -2442,29 +2419,6 @@
 | 行 id | Node main | Node Worker | Bun |
 |---|---|---|---|
 | `memory.watch` | not-portable: runtime-native (native-memory-watch) | not-portable: runtime-native (native-memory-watch) | not-portable: runtime-native (native-memory-watch) |
-
-### pdf
-
-| 行 id | Node main | Node Worker | Bun |
-|---|---|---|---|
-| `pdf.addTextLayer` | pending | pending | pending |
-| `pdf.addTextLayerAsync` | pending | pending | pending |
-| `pdf.compress` | pending | pending | pending |
-| `pdf.compressAsync` | pending | pending | pending |
-| `pdf.fillForm` | pending | pending | pending |
-| `pdf.fillFormAsync` | pending | pending | pending |
-| `pdf.forms` | pending | pending | pending |
-| `pdf.formsAsync` | pending | pending | pending |
-| `pdf.makeSearchable` | pending | pending | pending |
-| `pdf.makeSearchableAsync` | pending | pending | pending |
-| `pdf.setInfo` | pending | pending | pending |
-| `pdf.setInfoAsync` | pending | pending | pending |
-| `pdf.setOutline` | pending | pending | pending |
-| `pdf.setOutlineAsync` | pending | pending | pending |
-| `pdf.stamp` | pending | pending | pending |
-| `pdf.stampAsync` | pending | pending | pending |
-| `pdf.watermark` | pending | pending | pending |
-| `pdf.watermarkAsync` | pending | pending | pending |
 
 ### plugins
 
