@@ -12,9 +12,10 @@ import java.util.concurrent.Executor
 /**
  * Breakpoints move with their lines (3-Probe Debugger ROADMAP P8.5, E4, T284 - T286): the line map of an edit, the store
  * moving its breakpoints (with their properties), the tracker of the document (baseline, reload, leaving without saving, a
- * document without a source) and the lines of a debug run while the document is edited.
+ * document without a source), the lines of a debug run while the document is edited, and the breakpoints an undo brings back
+ * (Q222 B, T292).
  * zh-CN: 断点随所在行移动 (3-Probe Debugger ROADMAP P8.5, E4, T284 - T286): 编辑的行映射, 存储移动断点 (连同属性), 文档的跟踪器 (基线, 重新加载,
- * 不保存而离开, 没有源的文档), 以及文档被编辑时调试运行的行对应.
+ * 不保存而离开, 没有源的文档), 文档被编辑时调试运行的行对应, 以及撤销带回的断点 (Q222 B, T292).
  */
 class EditorBreakpointLineTrackerTest {
 
@@ -195,6 +196,111 @@ class EditorBreakpointLineTrackerTest {
         assertEquals(-1, run.runLine(6))
         // Lines past the run stay as they are. zh-CN: 超出运行文本的行号不变.
         assertEquals(30, run.editorLine(30))
+    }
+
+    private val three = listOf(
+        EditorBreakpointSpec(10, condition = "k > 1"),
+        EditorBreakpointSpec(11, enabled = false, hitCondition = ">= 2"),
+        EditorBreakpointSpec(12, logMessage = "k = {k}"),
+    )
+
+    @Test
+    fun anUndoBringsBackADeletedBreakpointAndARedoTakesItAwayAgain() {
+        val file = File(folder.root, "editor-debug/state.json")
+        val store = EditorBreakpointStore(file, direct)
+        val tracker = EditorBreakpointLineTracker(store, { emptySet() }, { _, _ -> })
+        three.forEach { store.put(source, it) }
+        val text = lines(20)
+        tracker.onLoaded(source, text)
+        val deleted = removeLine(text, 11)
+        val afterDelete = listOf(three[0], three[2].copy(line = 11))
+        repeat(2) {
+            tracker.onTextChanged(source, deleted)
+            assertEquals(afterDelete, store.breakpoints(source))
+            // The undo: line 11 is back with its disabled breakpoint and hit count. zh-CN: 撤销: 第 11 行连同其停用的断点与命中次数回来.
+            tracker.onTextChanged(source, text)
+            assertEquals(three, store.breakpoints(source))
+        }
+        assertEquals(three, EditorBreakpointStore(file, direct).breakpoints(source))
+        // Every breakpoint deleted, then undone: the store had none in between. zh-CN: 删除全部断点所在行后撤销: 期间存储里没有断点.
+        val all = removeLine(removeLine(removeLine(text, 12), 11), 10)
+        tracker.onTextChanged(source, all)
+        assertTrue(store.breakpoints(source).isEmpty())
+        tracker.onTextChanged(source, text)
+        assertEquals(three, store.breakpoints(source))
+    }
+
+    @Test
+    fun deletionsAreUndoneOneByOneAndJoinsSplitBack() {
+        val store = EditorBreakpointStore(null, direct)
+        val tracker = EditorBreakpointLineTracker(store, { emptySet() }, { _, _ -> })
+        three.forEach { store.put(source, it) }
+        val text = lines(20)
+        tracker.onLoaded(source, text)
+        val once = removeLine(text, 10)
+        val twice = removeLine(once, 10)
+        tracker.onTextChanged(source, once)
+        tracker.onTextChanged(source, twice)
+        assertEquals(listOf(three[2].copy(line = 10)), store.breakpoints(source))
+        tracker.onTextChanged(source, once)
+        assertEquals(listOf(three[1].copy(line = 10), three[2].copy(line = 11)), store.breakpoints(source))
+        tracker.onTextChanged(source, text)
+        assertEquals(three, store.breakpoints(source))
+        // Joining lines 11 and 12 leaves one breakpoint; splitting them back brings the other. zh-CN: 合并第 11, 12 行后只剩一个断点; 拆回后另一个回来.
+        val joined = text.replace("line11();\nline12();", "line11();line12();")
+        tracker.onTextChanged(source, joined)
+        assertEquals(listOf(10, 11), store.breakpoints(source).map { it.line })
+        tracker.onTextChanged(source, text)
+        assertEquals(three, store.breakpoints(source))
+        // A breakpoint put on the line since then stays. zh-CN: 此后放到该行上的断点保留.
+        store.remove(source, 11)
+        store.put(source, EditorBreakpointSpec(11, condition = "new"))
+        assertFalse(store.restore(source, listOf(three[1])))
+        assertEquals("new", store.breakpoint(source, 11)?.condition)
+        // Another document forgets what was taken away. zh-CN: 换成另一个文档后不再记得被移除的内容.
+        tracker.onTextChanged(source, once)
+        tracker.onLoaded("/sdcard/other.js", lines(5))
+        tracker.onLoaded(source, once)
+        tracker.onTextChanged(source, text)
+        assertEquals(listOf(11, 12), store.breakpoints(source).map { it.line })
+    }
+
+    @Test
+    fun anUndoOfSeveralEditsAtOnceBringsThemBack() {
+        val store = EditorBreakpointStore(null, direct)
+        val tracker = EditorBreakpointLineTracker(store, { emptySet() }, { _, _ -> })
+        three.forEach { store.put(source, it) }
+        val text = lines(20)
+        tracker.onLoaded(source, text)
+        // Backspaces empty line 11 one character at a time, the last one joins it to line 10; then line 10 is deleted too.
+        // zh-CN: 逐个字符退格清空第 11 行, 最后一次把它并入第 10 行; 之后第 10 行也被删除.
+        var now = text
+        val words = "line11();"
+        for (k in words.length - 1 downTo 0) {
+            now = now.replace("\n" + words.substring(0, k + 1) + "\n", "\n" + words.substring(0, k) + "\n")
+            tracker.onTextChanged(source, now)
+        }
+        now = now.replace("line10();\n\n", "line10();\n")
+        tracker.onTextChanged(source, now)
+        assertEquals(listOf(three[0], three[2].copy(line = 11)), store.breakpoints(source))
+        tracker.onTextChanged(source, removeLine(now, 10))
+        assertEquals(listOf(three[2].copy(line = 10)), store.breakpoints(source))
+        // One undo goes back to the text before all of them (editors group typing). zh-CN: 一次撤销回到这些编辑之前的文本 (编辑器会把输入合成一组).
+        tracker.onTextChanged(source, text)
+        assertEquals(three, store.breakpoints(source))
+    }
+
+    @Test
+    fun aDocumentWithoutASourceGetsItsMarksBack() {
+        val store = EditorBreakpointStore(null, direct)
+        val marks = sortedSetOf(9, 10, 11)
+        val tracker = EditorBreakpointLineTracker(store, { marks.toSet() }, { line, on -> if (on) marks += line else marks -= line })
+        val text = lines(20)
+        tracker.onLoaded(null, text)
+        tracker.onTextChanged(null, removeLine(text, 11))
+        assertEquals(listOf(9, 10), marks.toList())
+        tracker.onTextChanged(null, text)
+        assertEquals(listOf(9, 10, 11), marks.toList())
     }
 
 }

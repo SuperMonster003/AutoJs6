@@ -186,7 +186,14 @@ class EditorBreakpointStore(
      * zh-CN: 编辑之后让 [source] 的断点随所在行移动 (P8.5, E4, T284): [map] 接收并给出从 0 开始的行号, 行的内容已不存在时为 -1 (其断点随之移除).
      * 两个断点落到同一行时保留原先行号较小的那个. 有变化时为 true.
      */
-    fun moveLines(source: String, map: (Int) -> Int): Boolean {
+    fun moveLines(source: String, map: (Int) -> Int): Boolean = moveLines(source, map, null)
+
+    /**
+     * [moveLines], and each breakpoint taken away goes to [dropped] as it was before the edit (Q222 B, T292).
+     * zh-CN: 同 [moveLines], 并把每个被移除的断点以编辑前的样子交给 [dropped] (Q222 B, T292).
+     */
+    fun moveLines(source: String, map: (Int) -> Int, dropped: ((EditorBreakpointSpec) -> Unit)?): Boolean {
+        val gone = ArrayList<EditorBreakpointSpec>()
         val changed = synchronized(lock) {
             ensureLoaded()
             val entry = entries[source] ?: return false
@@ -194,7 +201,7 @@ class EditorBreakpointStore(
             val moved = LinkedHashMap<Int, EditorBreakpointSpec>()
             entry.breakpoints.values.sortedBy { it.line }.forEach { spec ->
                 val to = map(spec.line - 1) + 1
-                if (to >= 1 && to !in moved) moved[to] = spec.copy(line = to)
+                if (to >= 1 && to !in moved) moved[to] = spec.copy(line = to) else gone += spec
             }
             (moved != entry.breakpoints).also {
                 if (it) {
@@ -202,6 +209,30 @@ class EditorBreakpointStore(
                     touch(source, entry)
                 }
             }
+        }
+        if (dropped != null) gone.forEach(dropped)
+        if (changed) changed(source)
+        return changed
+    }
+
+    /**
+     * Puts back breakpoints an edit took away, with their condition, hit count, log message and enabled state (Q222 B, T292):
+     * each goes on its line unless a breakpoint is there now. True when anything changed.
+     * zh-CN: 放回被编辑移除的断点, 连同条件, 命中次数, 日志消息与启用状态 (Q222 B, T292): 各自回到原行, 该行现在已有断点时不放. 有变化时为 true.
+     */
+    fun restore(source: String, specs: Collection<EditorBreakpointSpec>): Boolean {
+        if (specs.isEmpty()) return false
+        val changed = synchronized(lock) {
+            ensureLoaded()
+            val entry = entryOf(source)
+            var any = false
+            specs.sortedBy { it.line }.forEach { spec ->
+                if (spec.line >= 1 && spec.line !in entry.breakpoints) {
+                    entry.breakpoints[spec.line] = spec.normalized()
+                    any = true
+                }
+            }
+            any.also { if (it) touch(source, entry) }
         }
         if (changed) changed(source)
         return changed

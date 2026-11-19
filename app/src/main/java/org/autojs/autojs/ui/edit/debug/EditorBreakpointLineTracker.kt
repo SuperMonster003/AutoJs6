@@ -64,9 +64,14 @@ class EditorRunLines(lineCount: Int) {
  * moves the marks of its gutter. A new document (another source) or a load is a new baseline; a load of the same source
  * (a reload) moves the breakpoints like an edit. Leaving without saving moves them back to the lines of the saved text (T286).
  * While debugging, [runLines] also takes the edits (T285).
+ * Breakpoints (or marks) an edit takes away are kept with the text before the edit: when the document goes back to that text
+ * or to a text it had before it (an undo, also one that undoes several edits at once, or the same text typed again) they come
+ * back on their lines with their properties, and a redo takes them away again (Q222 B, T292).
  * zh-CN: 文本被编辑时让文档的断点随所在行移动 (3-Probe Debugger ROADMAP P8.5, E4, T284): 文档的每个文本都与前一个比较 ([EditorLineDiff]); 存储中的断点
  * (连同条件, 命中次数, 日志消息与启用状态) 随之移动, 行号栏跟随存储. 没有存储源的文档移动其行号栏标记. 新文档 (另一个源) 视为新的基线; 同一源的重新加载像编辑一样
  * 移动断点. 不保存而离开时把断点移回已保存文本的行 (T286). 调试期间 [runLines] 也计入这些编辑 (T285).
+ * 被编辑移除的断点 (或标记) 与编辑前的文本一起记下: 文档回到该文本或其之前有过的文本时 (撤销, 包括一次撤销多次编辑, 或再次输入相同的文本) 它们连同属性回到原行,
+ * 重做时再次移除 (Q222 B, T292).
  */
 class EditorBreakpointLineTracker(
     private val store: EditorBreakpointStore,
@@ -79,6 +84,45 @@ class EditorBreakpointLineTracker(
     private var last: String? = null
     private var lastSource: String? = null
     private var saved: String? = null
+
+    // What edits took away, oldest first (Q222 B, T292). zh-CN: 各次编辑移除的内容, 最早的在前 (Q222 B, T292).
+    private val removals = ArrayDeque<Removal>()
+
+    // The texts the document had while it had breakpoints, oldest first; the first has the index [historyBase].
+    // zh-CN: 文档有断点期间先后有过的文本, 最早的在前; 第一个的序号为 [historyBase].
+    private val history = ArrayDeque<TextKey>()
+    private var historyBase = 0L
+
+    // The text whose key is the last one of [history] (compared by identity). zh-CN: 键为 [history] 最后一项的文本 (按引用比较).
+    private var historyText: String? = null
+
+    // Breakpoints of the store ([specs], 1-based) or marks of the gutter ([marks], 0-based) an edit took away from the text
+    // [key] (kept as [text] when not too long), the [at]-th text of the history.
+    // zh-CN: 一次编辑从文本 [key] (不太长时保存为 [text]) 上移除的存储断点 ([specs], 从 1 开始) 或行号栏标记 ([marks], 从 0 开始), 该文本是历史中的第 [at] 个.
+    private class Removal(
+        val source: String?,
+        val at: Long,
+        val key: TextKey,
+        val text: String?,
+        val specs: List<EditorBreakpointSpec>,
+        val marks: List<Int>,
+    )
+
+    /** Stands for a text: its length and two hashes. zh-CN: 代表一个文本: 长度与两个散列值. */
+    internal data class TextKey(val length: Int, val hash: Int, val fnv: Long) {
+        companion object {
+            fun of(text: CharSequence): TextKey {
+                var hash = 0
+                var fnv = -0x340d631b7bdddcdbL
+                for (k in 0 until text.length) {
+                    val c = text[k]
+                    hash = 31 * hash + c.code
+                    fnv = (fnv xor c.code.toLong()) * 0x100000001b3L
+                }
+                return TextKey(text.length, hash, fnv)
+            }
+        }
+    }
 
     /** The lines of the debug run in progress, null when not debugging. zh-CN: 进行中的调试运行的行对应, 未调试时为 null. */
     var runLines: EditorRunLines? = null
@@ -94,7 +138,7 @@ class EditorBreakpointLineTracker(
     fun onLoaded(source: String?, text: CharSequence?, isSaved: Boolean = true) {
         val value = text?.takeIf { it.length <= MAX_CHARS }?.toString()
         val before = last
-        if (value != null && before != null && source != null && source == lastSource) move(source, before, value)
+        if (value != null && before != null && source != null && source == lastSource) move(source, before, value) else forget()
         last = value
         lastSource = source
         saved = if (isSaved) value else null
@@ -104,6 +148,7 @@ class EditorBreakpointLineTracker(
     fun onTextChanged(source: String?, text: CharSequence) {
         if (text.length > MAX_CHARS) {
             last = null
+            forget()
             return
         }
         val before = last
@@ -112,7 +157,10 @@ class EditorBreakpointLineTracker(
         val value = text.toString()
         last = value
         lastSource = source
-        if (before == null || !sameSource) return
+        if (before == null || !sameSource) {
+            forget()
+            return
+        }
         move(source, before, value)
     }
 
@@ -131,32 +179,126 @@ class EditorBreakpointLineTracker(
         val source = lastSource ?: return
         if (before != target) move(source, before, target)
         last = target
+        forget()
     }
 
     private fun move(source: String?, before: String, after: String) {
         val runLines = runLines
         val hasBreakpoints = if (source != null) store.breakpoints(source).isNotEmpty() else marks().isNotEmpty()
-        if (runLines == null && !hasBreakpoints) return
-        val map = EditorLineDiff.between(before, after)
-        if (map.isIdentity) return
-        if (runLines != null) {
-            runLines.onEdit(map)
-            onLinesMoved?.invoke(map)
+        val undoable = hasBreakpoints || removals.isNotEmpty()
+        if (runLines == null && !undoable) return
+        // Only what earlier edits took away can come back with this one. zh-CN: 只有之前的编辑移除的内容才可能随这次编辑回来.
+        val pending = removals.toList()
+        val beforeAt = if (undoable) visit(before) else -1L
+        if (runLines != null || hasBreakpoints) {
+            val map = EditorLineDiff.between(before, after)
+            if (!map.isIdentity) {
+                if (runLines != null) {
+                    runLines.onEdit(map)
+                    onLinesMoved?.invoke(map)
+                }
+                if (hasBreakpoints) moveBreakpoints(source, before, beforeAt, map)
+            }
         }
-        if (!hasBreakpoints) return
+        if (!undoable) return
+        val key = TextKey.of(after)
+        val seen = history.indexOfLast { it == key }
+        append(key, after)
+        if (seen >= 0 && pending.isNotEmpty()) restore(source, after, key, historyBase + seen, pending)
+    }
+
+    private fun moveBreakpoints(source: String?, before: String, beforeAt: Long, map: EditorLineMap) {
+        val kept = before.takeIf { it.length <= MAX_KEPT_CHARS }
         if (source != null) {
-            store.moveLines(source, map::map)
+            val dropped = ArrayList<EditorBreakpointSpec>()
+            store.moveLines(source, map::map, dropped::add)
+            if (dropped.isNotEmpty()) remember(Removal(source, beforeAt, history.last(), kept, dropped, emptyList()))
         } else {
             val shown = marks()
-            val wanted = shown.map(map::map).filterTo(HashSet()) { it >= 0 }
+            val wanted = HashSet<Int>()
+            val dropped = ArrayList<Int>()
+            shown.sorted().forEach { line ->
+                val to = map.map(line)
+                if (to < 0 || !wanted.add(to)) dropped += line
+            }
             (shown - wanted).sorted().forEach { setMark(it, false) }
             (wanted - shown).sorted().forEach { setMark(it, true) }
+            if (dropped.isNotEmpty()) remember(Removal(null, beforeAt, history.last(), kept, emptyList(), dropped))
+        }
+    }
+
+    // The index of [text] in the history, as its last text. zh-CN: [text] 在历史中的序号, 作为历史的最后一个文本.
+    private fun visit(text: String): Long {
+        if (text !== historyText || history.isEmpty()) {
+            val key = TextKey.of(text)
+            if (history.lastOrNull() != key) append(key, text) else historyText = text
+        }
+        return historyBase + history.size - 1
+    }
+
+    private fun append(key: TextKey, text: String) {
+        history.addLast(key)
+        historyText = text
+        while (history.size > MAX_HISTORY) {
+            history.removeFirst()
+            historyBase++
+        }
+    }
+
+    private fun remember(removal: Removal) {
+        removals.addLast(removal)
+        while (removals.size > MAX_REMOVALS) removals.removeFirst()
+    }
+
+    private fun forget() {
+        removals.clear()
+        history.clear()
+        historyText = null
+    }
+
+    /**
+     * The document has [text] again, the [at]-th text of the history: what edits took away from it or from a later text comes
+     * back, mapped onto [text] (an undo of several edits at once skips the texts between) (Q222 B, T292).
+     * zh-CN: 文档再次成为历史中第 [at] 个文本 [text]: 编辑从它或之后的文本上移除的内容回来, 并换算到 [text] 上 (一次撤销多次编辑时会跳过中间的文本) (Q222 B, T292).
+     */
+    private fun restore(source: String?, text: String, key: TextKey, at: Long, pending: List<Removal>) {
+        val back = pending.filter { it.source == source && it.at >= at }
+        if (back.isEmpty()) return
+        removals.removeAll(back.toSet())
+        val specs = ArrayList<EditorBreakpointSpec>()
+        val lines = ArrayList<Int>()
+        back.forEach { removal ->
+            val map: (Int) -> Int = when {
+                removal.key == key -> { line -> line }
+                removal.text != null -> EditorLineDiff.between(removal.text, text)::map
+                else -> return@forEach
+            }
+            removal.specs.forEach { spec -> map(spec.line - 1).takeIf { it >= 0 }?.let { specs += spec.copy(line = it + 1) } }
+            removal.marks.forEach { line -> map(line).takeIf { it >= 0 }?.let { lines += it } }
+        }
+        if (source != null) {
+            store.restore(source, specs)
+        } else {
+            val shown = marks()
+            lines.filter { it !in shown }.distinct().sorted().forEach { setMark(it, true) }
         }
     }
 
     companion object {
         /** Longer texts are not followed (the breakpoints stay on their numbers). zh-CN: 更长的文本不跟随 (断点保持原行号). */
         const val MAX_CHARS = 2_000_000
+
+        /** How many edits that took breakpoints away are kept for undo. zh-CN: 为撤销保留的移除过断点的编辑次数. */
+        const val MAX_REMOVALS = 32
+
+        /** How many texts of the document are remembered (by key) for undo. zh-CN: 为撤销记住 (按键) 的文档文本个数. */
+        const val MAX_HISTORY = 1024
+
+        /**
+         * Longer texts before an edit are not kept, so what that edit took away comes back only on that very text.
+         * zh-CN: 编辑前更长的文本不保存, 因此该编辑移除的内容只在恰好回到该文本时回来.
+         */
+        const val MAX_KEPT_CHARS = 500_000
     }
 
 }
