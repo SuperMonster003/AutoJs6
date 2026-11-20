@@ -1,17 +1,21 @@
 package org.autojs.autojs.engine
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.google.gson.JsonElement
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import org.autojs.autojs.core.plugin.xlsx.PlainRowValues
 import org.autojs.autojs.core.plugin.xlsx.XlsxErrorMapper
+import org.autojs.autojs.core.plugin.xlsx.XlsxPluginException
 import org.autojs.autojs.core.plugin.xlsx.XlsxScriptCapabilities
 import org.autojs.autojs.runtime.api.xlsx.XlsxHandle
 import org.autojs.autojs.runtime.api.xlsx.XlsxOperations
 import org.autojs.autojs.runtime.api.xlsx.XlsxOptions
 import org.autojs.autojs.runtime.api.xlsx.XlsxProgressListener
+import org.autojs.autojs.runtime.api.xlsx.XlsxRenderedImage
 import org.autojs.autojs.runtime.api.xlsx.XlsxRowsCancelled
 import org.autojs.autojs.runtime.api.xlsx.XlsxRowsFailure
 import org.autojs.autojs.runtime.api.xlsx.XlsxRuns
@@ -31,6 +35,7 @@ import org.autojs.autojs.runtime.api.xlsx.xlsxErrorOf
 import org.autojs.plugin.xlsx.api.XlsxContract
 import org.autojs.plugin.xlsx.api.XlsxErrorCodes
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.Closeable
 import java.io.File
 import java.util.Date
@@ -60,6 +65,10 @@ import java.util.concurrent.atomic.AtomicReference
  *   the plugin had accepted ([rejection], Q100 (a)); Rhino counts them in `rowCount` the same way. A cancelled one still
  *   answers ([reportsCancel], Q104 (b)): `resolve` when all its rows had left, otherwise a `CANCELLED` `reject` with the
  *   `acceptedRows` sent before the cancel; a chunk the plugin took is always counted.
+ * - The contract version 2 methods (`fill`, `renderImage`, `sheet.renderImage`, `sheet.addChart` / `charts` /
+ *   `removeChart` / `updateChart`, `writer.addChart`, 3-Tally Sheet roadmap P11.2, D312) are carried like the others. A
+ *   `renderImage` without an output answers an image handle of the runtime ([registerImage], `{ id, __autojs6ImageHandle,
+ *   width, height, ... }`, D355) where Rhino answers an `ImageWrapper`; it needs no capability beyond those of the method.
  * Closing the client (the script or Worker ended) closes the workbooks and writers (discarding unfinished outputs) and
  * detaches the viewers, as at Rhino's script exit. Capabilities are those of [XlsxScriptCapabilities] (Q23).
  *
@@ -78,10 +87,25 @@ import java.util.concurrent.atomic.AtomicReference
  * - 失败的 `writer.addRows` (或带样式的 `writer.addRow`) 在 `reject` 值中加上 `acceptedRows`, 即插件已接收的本次调用的行数 ([rejection], Q100 (a));
  *   Rhino 同样把这些行计入 `rowCount`. 被取消时仍然作答 ([reportsCancel], Q104 (b)): 行已全部发出时为 `resolve`, 否则为 `CANCELLED` 的 `reject`,
  *   带取消前已发出的 `acceptedRows`; 插件已接收的行块一定计入.
+ * - 契约版本 2 的方法 (`fill`, `renderImage`, `sheet.renderImage`, `sheet.addChart` / `charts` / `removeChart` / `updateChart`, `writer.addChart`,
+ *   3-Tally Sheet 路线图 P11.2, D312) 与其他方法一样承载. 不给输出的 `renderImage` 返回运行时的图片句柄 ([registerImage], `{ id,
+ *   __autojs6ImageHandle, width, height, ... }`, D355), Rhino 则返回 `ImageWrapper`; 除该方法本身的能力外不需要其他能力.
  * 关闭客户端 (脚本或 Worker 结束) 时关闭工作簿与写入器 (丢弃未完成的输出) 并断开查看器, 同 Rhino 的脚本退出. 能力取自 [XlsxScriptCapabilities] (Q23).
  */
-internal class RuntimeXlsxBridge(private val context: Context, private val resolve: (String) -> File?) :
-    RuntimeOperationClients<RuntimeXlsxBridge.Session>(MODULE, ERROR_PREFIX) {
+internal class RuntimeXlsxBridge(
+    private val context: Context,
+    /**
+     * Turns a rendered bitmap into an image handle of the runtime (`NodeBridgeProtocol.registerImage`), which then owns the
+     * bitmap; without one (unit tests) an image answer fails with `UNSUPPORTED`.
+     * zh-CN: 把渲染出的位图登记为运行时的图片句柄 (`NodeBridgeProtocol.registerImage`), 位图此后归句柄所有; 未提供时 (单元测试) 图片结果以
+     * `UNSUPPORTED` 失败.
+     */
+    private val registerImage: (Bitmap, String) -> JSONObject = { bitmap, _ ->
+        bitmap.recycle()
+        throw XlsxErrorMapper.failure(XlsxErrorCodes.UNSUPPORTED, "image handles are not available here")
+    },
+    private val resolve: (String) -> File?,
+) : RuntimeOperationClients<RuntimeXlsxBridge.Session>(MODULE, ERROR_PREFIX) {
 
     override val operations = OPERATIONS
 
@@ -130,7 +154,31 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
             method.startsWith(VIEW_PREFIX) -> viewCall(client.session, method.removePrefix(VIEW_PREFIX), values)
             else -> module(client, id, method, arguments(values), progress)
         }
-        return if (result is XlsxHandle) register(client.session, id, result) else encode(result)
+        return when (result) {
+            is XlsxHandle -> register(client.session, id, result)
+            is XlsxRenderedImage -> image(result)
+            else -> encode(result)
+        }
+    }
+
+    /**
+     * The image handle of a `renderImage` without an output (D355); a cancelled call recycles the bitmap instead, and a full
+     * image register answers `LIMIT_EXCEEDED`.
+     * zh-CN: 不给输出的 `renderImage` 的图片句柄 (D355); 已取消的调用改为回收位图, 图片登记表已满时返回 `LIMIT_EXCEEDED`.
+     */
+    private suspend fun image(rendered: XlsxRenderedImage): JSONObject {
+        try {
+            currentCoroutineContext().ensureActive()
+        } catch (t: Throwable) {
+            rendered.bitmap.recycle()
+            throw t
+        }
+        return try {
+            registerImage(rendered.bitmap, IMAGE_SOURCE)
+        } catch (t: RuntimeException) {
+            if (t is XlsxPluginException || t is CancellationException) throw t
+            throw XlsxErrorMapper.failure(XlsxErrorCodes.LIMIT_EXCEEDED, t.message ?: "no room for another image handle")
+        }
     }
 
     // ------------------------------------------------------------------ module calls
@@ -163,6 +211,8 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
             "open" -> ops.openWorkbook(a[0], a.getOrNull(1))
             "create" -> ops.createWorkbook(a.getOrNull(0))
             "createWriter" -> ops.createWriter(a[0], a.getOrNull(1))
+            "fill" -> ops.v2.fill(a[0], a[1], a[2], a.getOrNull(3), progress)
+            "renderImage" -> ops.v2.renderImage(a[0], a.getOrNull(1), a.getOrNull(2), progress)
             else -> throw XlsxValues.invalid("Unknown xlsx operation: $method")
         }
         return work()
@@ -428,25 +478,22 @@ internal class RuntimeXlsxBridge(private val context: Context, private val resol
             "writeAll" to 2..3, "append" to 2..3, "convert" to 1..3, "toCsv" to 1..3, "merge" to 1..3, "split" to 1..3,
             "dedupe" to 1..3, "recalc" to 1..2, "encrypt" to 1..3, "decrypt" to 1..3, "sniff" to 1..2, "open" to 1..2,
             "create" to 0..1, "createWriter" to 1..2, "view" to 1..2,
+            // Contract version 2 (3-Tally Sheet roadmap P11.2, D312). zh-CN: 契约版本 2 (3-Tally Sheet 路线图 P11.2, D312).
+            "fill" to 3..4, "renderImage" to 1..3,
         )
 
-        /**
-         * The contract version 2 methods the bridge does not carry yet: the Node / Bun facades take them in 3-Tally Sheet
-         * roadmap P11.2 (D312), until then they stay Rhino only.
-         * zh-CN: 桥接尚未承载的契约版本 2 方法: Node / Bun 门面在 3-Tally Sheet 路线图 P11.2 接入 (D312), 在此之前只有 Rhino 提供.
-         */
-        val PENDING_METHODS: Set<String> = XlsxScriptCapabilities.VERSION_2_METHODS.toSet()
+        /** The `source` of the image handles of `renderImage`. zh-CN: `renderImage` 图片句柄的 `source`. */
+        const val IMAGE_SOURCE = "xlsx.renderImage"
 
         /** `Sheet` operations: the shared method table without `info`, plus `eachRow` and the properties. zh-CN: `Sheet` 的操作. */
-        val SHEET_METHODS: List<String> =
-            XlsxSheetHandle.METHODS.keys.filter { it !in XlsxSheetHandle.INTERNAL_METHODS && "Sheet.$it" !in PENDING_METHODS } + PROPERTIES
+        val SHEET_METHODS: List<String> = XlsxSheetHandle.METHODS.keys.filter { it !in XlsxSheetHandle.INTERNAL_METHODS } + PROPERTIES
 
         /** Every operation `start` accepts. zh-CN: `start` 接受的全部操作. */
         val OPERATIONS: Set<String> = linkedSetOf<String>().apply {
             addAll(MODULE_METHODS.keys)
             (XlsxWorkbookHandle.METHODS.keys + PROPERTIES).mapTo(this) { WORKBOOK_PREFIX + it }
             SHEET_METHODS.mapTo(this) { SHEET_PREFIX + it }
-            (XlsxWriterHandle.METHODS.keys.filter { "Writer.$it" !in PENDING_METHODS } + PROPERTIES).mapTo(this) { WRITER_PREFIX + it }
+            (XlsxWriterHandle.METHODS.keys + PROPERTIES).mapTo(this) { WRITER_PREFIX + it }
             XlsxViewHandle.METHODS.keys.mapTo(this) { VIEW_PREFIX + it }
         }
 

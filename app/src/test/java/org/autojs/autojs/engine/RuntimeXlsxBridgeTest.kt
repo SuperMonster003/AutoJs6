@@ -52,9 +52,15 @@ class RuntimeXlsxBridgeTest {
         assertEquals("xlsx", NodeBridgeModules.XLSX)
         // Every synchronous module method has its operation; the `Async` twins are the JS facade's. zh-CN: 每个同步模块方法都有对应操作; `Async` 形态属于 JS 门面.
         assertEquals(
-            XlsxScriptCapabilities.MODULE_METHODS.toSet() - XlsxScriptCapabilities.VERSION_2_METHODS.toSet(),
+            XlsxScriptCapabilities.MODULE_METHODS.toSet(),
             RuntimeXlsxBridge.MODULE_METHODS.keys.map(RuntimeXlsxBridge::scriptMethodOf).toSet(),
         )
+        // The contract version 2 methods are carried too (3-Tally Sheet P11.2, D312). zh-CN: 契约版本 2 的方法同样承载 (3-Tally Sheet P11.2, D312).
+        for (method in XlsxScriptCapabilities.VERSION_2_METHODS) {
+            assertTrue(method, RuntimeXlsxBridge.OPERATIONS.any { RuntimeXlsxBridge.scriptMethodOf(it) == method })
+        }
+        assertEquals(3..4, RuntimeXlsxBridge.MODULE_METHODS.getValue("fill"))
+        assertEquals(1..3, RuntimeXlsxBridge.MODULE_METHODS.getValue("renderImage"))
         assertEquals(RuntimeXlsxBridge.OPERATIONS.size, RuntimeXlsxBridge.OPERATIONS.toSet().size)
         assertEquals("xlsx.read", RuntimeXlsxBridge.scriptMethodOf("read"))
         assertEquals("Workbook.save", RuntimeXlsxBridge.scriptMethodOf("workbook.save"))
@@ -99,6 +105,13 @@ class RuntimeXlsxBridgeTest {
         assertEquals(listOf(files, write), required("writer.properties", "writer-1"))
         assertEquals(listOf(files, ui), required("view", "a.xlsx"))
         assertEquals(listOf(files, ui), required("view.update", "view-1", JSONObject()))
+        // Contract version 2: a render writes even without an output (B.10), charts on a workbook do not. zh-CN: 契约版本 2: 渲染即使不给输出也算写入 (B.10), 工作簿上的图表不算.
+        assertEquals(listOf(files, write), required("fill", "t.xlsx", "out.xlsx", JSONObject()))
+        assertEquals(listOf(files, write), required("renderImage", "a.xlsx"))
+        assertEquals(listOf(files, write), required("sheet.renderImage", "sheet-1"))
+        assertEquals(listOf(files), required("sheet.addChart", "sheet-1", JSONObject()))
+        assertEquals(listOf(files), required("sheet.charts", "sheet-1"))
+        assertEquals(listOf(files, write), required("writer.addChart", "writer-1", JSONObject()))
         // The same table as Rhino's declarations. zh-CN: 与 Rhino 的声明为同一张表.
         for (operation in RuntimeXlsxBridge.OPERATIONS) {
             val expected = XlsxScriptCapabilities.requiredFor(RuntimeXlsxBridge.scriptMethodOf(operation))
@@ -190,6 +203,13 @@ class RuntimeXlsxBridgeTest {
                 assertTrue(it.getString("message"), it.getString("message").contains("xlsx.read needs at least 1 argument(s), got 0"))
             }
             rejected("sniff", "a.csv", JSONObject().put("sheet", 1)).let { assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, it.getString("code")) }
+            rejected("fill", "t.xlsx", "out.xlsx").let {
+                assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, it.getString("code"))
+                assertTrue(it.getString("message"), it.getString("message").contains("xlsx.fill needs at least 3 argument(s), got 2"))
+            }
+            rejected("renderImage").let { assertEquals(XlsxErrorCodes.INVALID_ARGUMENT, it.getString("code")) }
+            rejected("sheet.addChart", "sheet-9", JSONObject()).let { assertEquals(XlsxErrorCodes.SESSION_CLOSED, it.getString("code")) }
+            rejected("writer.addChart", "writer-9", JSONObject()).let { assertEquals(XlsxErrorCodes.SESSION_CLOSED, it.getString("code")) }
             // Closing a viewer twice is fine, as in Rhino. zh-CN: 查看器可重复关闭, 同 Rhino.
             val closed = bridge.message(client, bridge.call("start", client, "view.close", JSONArray(listOf("view-9"))).string("id"))
             assertEquals("resolve", closed.getString("type"))

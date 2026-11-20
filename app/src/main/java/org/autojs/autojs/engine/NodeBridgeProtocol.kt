@@ -1079,7 +1079,7 @@ class AndroidNodeBridgeCapabilityProvider(
     internal fun closePdfClient(id: String) { if (pdfBridge.isInitialized()) pdfBridge.value.closeClient(id) }
     private val xlsxScopeLock = Any()
     private var xlsxScopeClosed = false
-    private val xlsxBridge = lazy { RuntimeXlsxBridge(appContext, ::resolveAndroidFile) }
+    private val xlsxBridge = lazy { RuntimeXlsxBridge(appContext, { bitmap, source -> registerImage(bitmap, source).toJson() }, ::resolveAndroidFile) }
     internal fun closeXlsxClient(id: String) { if (xlsxBridge.isInitialized()) xlsxBridge.value.closeClient(id) }
     private val terminalScopeLock = Any()
     private var terminalScopeClosed = false
