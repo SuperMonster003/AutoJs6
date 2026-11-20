@@ -18,7 +18,7 @@
 * `新增` 外掛中心全域設定頁面增加 "安裝包快取" 選項, 用於查看下載的外掛安裝包佔用的空間並清理 (正在使用或 5 分鐘內用過的安裝包予以保留) (入口: 外掛中心選單 > 全域設定)
 * `新增` 外掛中心的外掛設定頁在 "更新" 分組增加 "發行歷史" 選項, 用於檢視已安裝外掛各版本的更新內容 (此前僅在外掛有可用更新時可從更新對話方塊進入; 外掛沒有可顯示的發行歷史時該選項無法使用)
 * `新增` 外掛中心的外掛設定頁在 "關於" 分組增加 "關於外掛與開發者" 選項, 用於檢視外掛的版本, 套件名稱與開發者, 並可開啟外掛的 GitHub 專案頁面, 回報問題, 檢視發行歷史與詳細資訊 (無法確定 GitHub 儲存庫的第三方外掛不顯示專案頁面與回報問題)
-* `新增` MCP Server, 3-Shell Terminal 與 3-Stove Agent 的設定頁可透過右上角選單直接開啟外掛中心中該外掛的外掛設定頁 (需要對應外掛的新版本), 與外掛設定頁中的 "開啟外掛設定頁" 來回跳轉時回到已開啟的頁面, 不重複疊加 (參閱 專案文件 > [外掛設定頁入口](https://docs.autojs6.com/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
+* `新增` MCP Server, 3-Shell Terminal 與 3-Stove Agent 的設定頁可透過右上角選單直接開啟外掛中心中該外掛的外掛設定頁 (需要 MCP Server 1.3.1, 3-Shell Terminal 1.2.0 與 3-Stove Agent 1.4.1 或以上版本), 與外掛設定頁中的 "開啟外掛設定頁" 來回跳轉時回到已開啟的頁面, 不重複疊加 (參閱 專案文件 > [外掛設定頁入口](https://docs.autojs6.com/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
 * `新增` 指令碼可再次直接使用由官方外掛匯出的 Java 類別, 寫法與 6.8.0 之前相同 (目前為 Pinyin4j 外掛 1.4.0 或以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 外掛 1.0.0 或以上版本中的 Apache Commons Lang3, Commons IO 與 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `新增` 打包應用支援帶入指令碼用到的官方外掛 Java 套件 (目前為 Pinyin4j 與 Java Libraries 外掛匯出的套件), 執行打包應用的裝置無需再安裝這些外掛 (打包時依類別名稱掃描指令碼, 拼接類別名稱等掃描不到的寫法可勾選 Java Libraries 程式庫; 打包裝置須已安裝並啟用對應外掛, 未能帶入時 "打包成功" 對話方塊列出原因與做法)
 * `新增` alarms 模組, 用於新增, 修改, 刪除及查詢鬧鐘 (包括使用者在外掛介面建立的鬧鐘), 以及控制正在響鈴的鬧鐘 (需要 3-Chime Alarm 外掛, 各項功能是否可用取決於外掛版本)

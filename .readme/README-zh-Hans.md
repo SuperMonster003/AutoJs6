@@ -211,7 +211,7 @@ AutoJs4 同时是 AutoJs6 的行为基准: 除少数特定情况外, 能在 Auto
 * `新增` 插件中心全局设置页面增加 "安装包缓存" 选项, 用于查看下载的插件安装包占用的空间并清理 (正在使用或 5 分钟内用过的安装包予以保留) (入口: 插件中心菜单 > 全局设置)
 * `新增` 插件中心的插件设置页在 "更新" 分组增加 "发行历史" 选项, 用于查看已安装插件各版本的更新内容 (此前仅在插件有可用更新时可从更新对话框进入; 插件没有可显示的发行历史时该选项不可用)
 * `新增` 插件中心的插件设置页在 "关于" 分组增加 "关于插件与开发者" 选项, 用于查看插件的版本, 包名与开发者, 并可打开插件的 GitHub 项目页, 反馈问题, 查看发行历史与详细信息 (未能确定 GitHub 仓库的第三方插件不显示项目页与反馈问题)
-* `新增` MCP Server, 3-Shell Terminal 与 3-Stove Agent 的设置页可通过右上角菜单直接打开插件中心中该插件的插件设置页 (需要对应插件的新版本), 与插件设置页中的 "打开插件设置页" 来回跳转时回到已打开的页面, 不重复叠加 (参阅 项目文档 > [插件设置页入口](https://docs.autojs6.com/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
+* `新增` MCP Server, 3-Shell Terminal 与 3-Stove Agent 的设置页可通过右上角菜单直接打开插件中心中该插件的插件设置页 (需要 MCP Server 1.3.1, 3-Shell Terminal 1.2.0 与 3-Stove Agent 1.4.1 或以上版本), 与插件设置页中的 "打开插件设置页" 来回跳转时回到已打开的页面, 不重复叠加 (参阅 项目文档 > [插件设置页入口](https://docs.autojs6.com/#/plugins?id=%e6%8f%92%e4%bb%b6%e8%ae%be%e7%bd%ae%e9%a1%b5%e5%85%a5%e5%8f%a3))
 * `新增` 脚本可再次直接使用由官方插件导出的 Java 类, 写法与 6.8.0 之前相同 (目前为 Pinyin4j 插件 1.4.0 及以上版本中的 Pinyin4j, 如 net.sourceforge.pinyin4j.PinyinHelper; Java Libraries 插件 1.0.0 及以上版本中的 Apache Commons Lang3, Commons IO 与 Jackson, 如 org.apache.commons.lang3.StringUtils, org.apache.commons.io.IOUtils, com.fasterxml.jackson.databind.ObjectMapper)
 * `新增` 打包应用支持带入脚本用到的官方插件 Java 包 (目前为 Pinyin4j 与 Java Libraries 插件导出的包), 运行打包应用的设备无需再安装这些插件 (打包时按类名扫描脚本, 拼接类名等扫描不到的写法可勾选 Java Libraries 库; 打包设备须已安装并启用对应插件, 未能带入时打包成功对话框列出原因与做法)
 * `新增` alarms 模块, 用于新建, 修改, 删除及查询闹钟 (包括用户在插件界面创建的闹钟), 以及控制正在响铃的闹钟 (需要 3-Chime Alarm 插件, 各项功能是否可用取决于插件版本)
