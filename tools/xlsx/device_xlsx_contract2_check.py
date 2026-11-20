@@ -19,8 +19,9 @@ as projects whose console lines are read from logcat; Bun with the grant xlsx.co
     addChart on a csv sheet rejected with UNSUPPORTED, and Writer#addChart after four buffered rows (the rows are sent
     first: 4 rows and a line chart over them after close);
   ods: write, read back equal, sheetNames, open / set / save / read back, convert from xlsx, createWriter rejected with
-    UNSUPPORTED (Q138 (a)); a chart in an ods file (P7.6) and renderImage with and without an output (P10, device checks
-    in P13.4) are reported as INFO with their outcome, since this plugin row may not have landed.
+    UNSUPPORTED (Q138 (a)), a chart added to an ods file and read back after save and reopen (P7.6);
+  render: renderImage of the chart workbook into a png file and of a rows input into an Image without an output (P10;
+    Node.js and Bun: a frozen object carrying its image handle), counted in the verdict since P13.4.
 Node.js and Bun use the Async names for part of the calls, Rhino the plain ones. Nothing answers a dialog or taps the
 screen. Output: PASS / FAIL / INFO per check with the key values. The device directory is removed afterwards unless
 --keep is given.
@@ -34,7 +35,8 @@ Node.js 与 Bun 作为项目运行, 从 logcat 读取控制台行; Bun 授权 xl
 图表: 打开的工作表上 addChart (序号 1), charts (类型, 标题, 系列引用, supported), updateChart (标题), 第二个 addChart (序号 2), 保存并重开 (2 个图表),
 removeChart(1) (饼图移到序号 1, 保存后同样), csv 工作表上 addChart 以 UNSUPPORTED 拒绝, 缓冲 4 行之后的 Writer#addChart (先写出这些行: close 之后
 4 行与其上的折线图); ods: 写入, 读回相等, sheetNames, 打开 / set / 保存 / 读回, 从 xlsx convert, createWriter 以 UNSUPPORTED 拒绝 (Q138 (a));
-ods 文件中的图表 (P7.6) 与带 / 不带输出的 renderImage (P10, 设备检查在 P13.4) 按 INFO 报告结果, 因为插件的这些条目可能还没落地. Node.js 与 Bun
+ods 文件上添加图表并在保存重开后读回 (P7.6); 转图片: 把图表工作簿画成 png 文件, 把行数组画成不给输出的 Image (P10; Node.js 与 Bun 为带图像句柄的冻结对象),
+自 P13.4 起计入判定. Node.js 与 Bun
 有一部分调用使用 Async 名称, Rhino 使用普通名称. 不点按, 不应答对话框. 输出: 每项 PASS / FAIL / INFO 与关键数值. 设备目录在结束后删除, 除非给出 --keep.
 """
 
@@ -332,7 +334,7 @@ def run_runtime(serial, runtime, token, data, wait):
     base.adb(serial, "shell", f"rm -rf '{directory}'; mkdir -p '{directory}'", check=False)
     if runtime == "node":
         project = {"name": "xlsx-contract2-check", "type": "node", "main": "main.cjs",
-                   "node": {"timeoutMs": wait * 1000, "permissions": ["files", "files.write"]}}
+                   "node": {"timeoutMs": wait * 1000, "permissions": ["files", "files.write", "image"]}}
         base.push_text(serial, json.dumps(project, indent=2), f"{directory}/project.json")
         base.push_text(serial, body.replace("@@PRELUDE@@", NODE_PRELUDE) + NODE_TAIL, f"{directory}/main.cjs")
         main = "main.cjs"
@@ -367,10 +369,6 @@ def run_runtime(serial, runtime, token, data, wait):
             except ValueError:
                 steps[name] = {"unparsed": raw[:200]}
     return steps
-
-
-def info_step(name, entry):
-    base.report("INFO", name, base.brief(entry))
 
 
 def judge(p, steps):
@@ -420,8 +418,19 @@ def judge(p, steps):
     v = value(g("odsConvert")) or {}
     check(f"{p}.odsConvert", v.get("format") == "ods" and v.get("same") is True, g("odsConvert"))
     check(f"{p}.odsWriter", base.code_of(g("odsWriter")) == "UNSUPPORTED", g("odsWriter"), "createWriter refuses ods (Q138 (a))")
-    for name in ("odsChart", "renderFile", "renderImage"):
-        info_step(f"{p}.{name}", g(name))
+    v = value(g("odsChart")) or {}
+    back = v.get("back") or []
+    oc = back[0] if back else {}
+    check(f"{p}.odsChart", v.get("index") == 1 and len(back) == 1 and oc.get("type") == "column" and oc.get("title") == "T1"
+          and oc.get("series") == 1 and oc.get("supported") is True and bool(SERIES.search(str(oc.get("values")))), g("odsChart"),
+          "the chart of an ods file survives save and reopen (P7.6)")
+    v = value(g("renderFile")) or {}
+    check(f"{p}.renderFile", v.get("format") == "png" and (v.get("width") or 0) > 0 and (v.get("height") or 0) > 0, g("renderFile"),
+          "a sheet with a chart drawn into a png file (P10)")
+    v = value(g("renderImage")) or {}
+    check(f"{p}.renderImage", (v.get("width") or 0) > 0 and (v.get("height") or 0) > 0
+          and (p == "rhino" or (v.get("frozen") is True and v.get("handle") == "string")), g("renderImage"),
+          "rows drawn into an Image without an output (P10)")
 
 
 def main():
