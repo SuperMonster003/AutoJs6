@@ -41,7 +41,7 @@ class ScriptModuleDebugSettingsTest {
 
     @Test
     fun developerOptionsListTheDebugPrintEntries() {
-        val xml = File("src/main/res/xml/fragment_developer_options.xml").readText()
+        val xml = File("src/app/res/xml/fragment_developer_options.xml").readText()
         // The switch of the new script module layer went with the old layer (docs/augment/ROADMAP.md P5.2).
         assertFalse("key_new_script_module_layer" in xml)
         listOf(

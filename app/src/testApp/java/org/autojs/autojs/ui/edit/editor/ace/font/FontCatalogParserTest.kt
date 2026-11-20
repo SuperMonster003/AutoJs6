@@ -17,8 +17,8 @@ class FontCatalogParserTest {
     fun bundledV4CatalogMatchesHostGroupingAndFeatureContract() {
         val workingDirectory = File(checkNotNull(System.getProperty("user.dir")))
         val catalogFile = listOf(
-            File(workingDirectory, "app/src/main/res/raw/ace_font_catalog_v1.json"),
-            File(workingDirectory, "src/main/res/raw/ace_font_catalog_v1.json"),
+            File(workingDirectory, "app/src/app/res/raw/ace_font_catalog_v1.json"),
+            File(workingDirectory, "src/app/res/raw/ace_font_catalog_v1.json"),
         ).firstOrNull(File::isFile)
         val catalog = FontCatalogParser(hostVersionCode = 5230)
             .parse(checkNotNull(catalogFile) { "Bundled Ace font catalog was not found" }.readBytes())

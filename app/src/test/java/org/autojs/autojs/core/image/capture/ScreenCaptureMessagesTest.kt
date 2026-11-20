@@ -103,7 +103,7 @@ class ScreenCaptureMessagesTest {
 
     @Test
     fun theSettingsPageHasTheSharingSwitchAfterTheCaptureScope() {
-        val page = File(res, "xml/fragment_preferences.xml").readText()
+        val page = File("src/app/res/xml/fragment_preferences.xml").readText()
         val scope = page.indexOf("@string/key_screen_capture_scope\"")
         val sharing = page.indexOf("@string/key_screen_capture_sharing\"")
         assertTrue("the switch follows the capture scope", scope in 0 until sharing)

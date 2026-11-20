@@ -51,6 +51,9 @@ JAVA_ROOT = 'app/src/main/java'
 JAVA_ROOTS = (JAVA_ROOT, 'app/src/app/java')
 PACKAGE_ROOT = 'org/autojs/autojs/'
 RES_ROOT = 'app/src/main/res'
+# Resources only the host UI needs live in the app flavor source set since docs/inrt-slim/ROADMAP.md P4.4 / P4.5 (the
+# settings pages, their titles); display paths stay `res/...`, so the inventory does not depend on the source set.
+RES_ROOTS = (RES_ROOT, 'app/src/app/res')
 ZH_VALUES = 'values-zh'
 
 PAGES = [
@@ -170,15 +173,16 @@ def walk(node):
 # ---------------------------------------------------------------------------------------------------- resources
 
 class Resources:
-    def __init__(self, res_dir):
+    def __init__(self, res_dirs):
         self.strings, self.bools, self.integers, self.arrays = {}, {}, {}, {}
         self.zh_strings = {}
-        for path in sorted((res_dir / 'values').glob('*.xml')):
-            self._load(path, self.strings, True)
-        zh = res_dir / ZH_VALUES
-        if zh.is_dir():
-            for path in sorted(zh.glob('*.xml')):
-                self._load(path, self.zh_strings, False)
+        for res_dir in res_dirs:
+            for path in sorted((res_dir / 'values').glob('*.xml')):
+                self._load(path, self.strings, True)
+            zh = res_dir / ZH_VALUES
+            if zh.is_dir():
+                for path in sorted(zh.glob('*.xml')):
+                    self._load(path, self.zh_strings, False)
 
     def _load(self, path, strings, everything):
         try:
@@ -613,7 +617,7 @@ def git_head(host):
                               text=True, check=True).stdout.strip()
         branch = subprocess.run(['git', '-C', str(host), 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True,
                                 text=True, check=True).stdout.strip()
-        dirty = subprocess.run(['git', '-C', str(host), 'status', '--porcelain', '--', *JAVA_ROOTS, RES_ROOT],
+        dirty = subprocess.run(['git', '-C', str(host), 'status', '--porcelain', '--', *JAVA_ROOTS, *RES_ROOTS],
                                capture_output=True, text=True, check=True).stdout.splitlines()
         return {'commit': head, 'branch': branch, 'dirtyScannedFiles': len(dirty)}
     except (OSError, subprocess.CalledProcessError):
@@ -623,7 +627,7 @@ def git_head(host):
 def scan_pages(host, res):
     entries, literal_keys, page_counts = [], [], {}
     for page, label in PAGES:
-        path = host / RES_ROOT / 'xml' / page
+        path = next((host / r / 'xml' / page for r in RES_ROOTS if (host / r / 'xml' / page).is_file()), host / RES_ROOT / 'xml' / page)
         root = parse_xml(path)
         count = set()
         for node in walk(root):
@@ -660,9 +664,8 @@ def scan_other_res(host, res_names):
     """@string/key_* references in res XML other than res/values* and the 5 settings pages."""
     refs = []
     pages = {p for p, _ in PAGES}
-    res_dir = host / RES_ROOT
-    for path in sorted(res_dir.rglob('*.xml')):
-        rel = path.relative_to(res_dir).as_posix()
+    files = sorted((path.relative_to(host / r).as_posix(), path) for r in RES_ROOTS for path in (host / r).rglob('*.xml'))
+    for rel, path in files:
         if rel.startswith('values') or (rel.startswith('xml/') and path.name in pages):
             continue
         for i, line in enumerate(path.read_text(encoding='utf-8', errors='replace').split('\n'), 1):
@@ -1008,7 +1011,7 @@ def xml_defaults(page_entries, res):
 
 
 def build(host, date):
-    res = Resources(host / RES_ROOT)
+    res = Resources([host / r for r in RES_ROOTS])
     keys = {}
     for name, entry in res.strings.items():
         if name.startswith('key_'):

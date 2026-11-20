@@ -147,10 +147,10 @@ class ModelCatalogConfigurationTest {
 
 /** Reads shipped resources directly: duplicated test fixtures must not hide a build pin mismatch. */
 internal object ModelCatalogBuildTestMaterials {
-    fun productionKey() = resource("main", "codegen_model_catalog_public_key_v1.der")
-    fun productionBootstrap() = resource("main", "codegen_model_catalog_v1.json")
-    fun debugKey() = resource("debug", "codegen_model_catalog_debug_test_public_key_v1.der")
-    fun debugBootstrap() = resource("debug", "codegen_model_catalog_debug_test_v1.json")
+    fun productionKey() = resource("app", "codegen_model_catalog_public_key_v1.der")
+    fun productionBootstrap() = resource("app", "codegen_model_catalog_v1.json")
+    fun debugKey() = resource("appDebug", "codegen_model_catalog_debug_test_public_key_v1.der")
+    fun debugBootstrap() = resource("appDebug", "codegen_model_catalog_debug_test_v1.json")
 
     fun material(bootstrap: ByteArray): Pair<ByteArray, ByteArray> {
         val envelope = JsonParser.parseString(bootstrap.toString(Charsets.UTF_8)).asJsonObject

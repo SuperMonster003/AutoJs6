@@ -62,7 +62,7 @@ class CompanionExportMessagesTest {
         const val FILE = "strings_companion_export.xml"
         const val SOURCES = "src/app/java/org/autojs/autojs/ui/companion/export"
         const val SETTINGS_PAGE = "src/app/java/org/autojs/autojs/ui/settings/transfer/SettingsTransferFragment.kt"
-        const val LAYOUTS = "src/main/res/layout"
+        const val LAYOUTS = "src/app/res/layout"
         val ENTRY = Regex("""<string name="([a-z0-9_]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
         val PLACEHOLDER = Regex("""%\d+\$[sd]""")
         val PUNCTUATION_TYPES = setOf(

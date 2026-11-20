@@ -154,7 +154,7 @@ class ExplorerMenuLayoutTest {
         assertEquals(listOf("a", "b", add), ExplorerMenuLayout.itemIds(ExplorerMenuLayout.resolve(tree, setOf("a", "b", add))))
     }
 
-    private fun menuResource(name: String): File = listOf("src/main/res/menu", "app/src/main/res/menu")
+    private fun menuResource(name: String): File = listOf("src/main/res/menu", "app/src/main/res/menu", "src/app/res/menu", "app/src/app/res/menu")
         .map { File(it, name) }
         .first { it.isFile }
 }
