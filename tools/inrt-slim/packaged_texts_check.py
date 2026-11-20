@@ -22,6 +22,10 @@ language instead: SetSystemLocale.java next to this script, compiled with the ja
 ($ANDROID_HOME) and run through app_process as shell, changes it in place the way Settings does (no reboot); the previous
 system languages are set back at the end. A bare language gets a region there (en -> en-US, ar -> ar-EG, zh -> zh-CN).
 
+Before every storage page the shared storage access of --storage-app is taken back (MANAGE_EXTERNAL_STORAGE app op from
+Android 11, READ / WRITE_EXTERNAL_STORAGE below), with a NOTE line when the app had it (seen once on a ColorOS device,
+cause unknown). The storage page fails when the project's script ran instead of the request.
+
 Usage:
   py -3.12 -I tools/inrt-slim/packaged_texts_check.py -s SERIAL --work DIR --app PACKAGE
       [--storage-app PACKAGE] [--node-app PACKAGE] [--locales zh-CN,en,ar] [--baseline JSON] [--shots] [--system-locale]
@@ -37,6 +41,9 @@ settings 为 --app 的设置页 (滚动到底), log 为 --app 的日志页 (展�
 Android 13 以下 (或带 --system-locale 时) 应用没有自己的应用语言, 改为把每种语言设为系统语言: 本脚本旁的 SetSystemLocale.java 用 $JAVA_HOME 的
 javac 与 SDK ($ANDROID_HOME) 的 d8 编译, 以 shell 身份经 app_process 运行, 按 "设置" 的方式原地修改 (不重启); 结束时设回原来的系统语言.
 只写语言时补上地区 (en -> en-US, ar -> ar-EG, zh -> zh-CN).
+
+每次打开 storage 页之前收回 --storage-app 的共享存储权限 (Android 11 起为 MANAGE_EXTERNAL_STORAGE 应用操作, 以下为 READ / WRITE_EXTERNAL_STORAGE),
+原先有该权限时输出 NOTE 行 (在一台 ColorOS 设备上出现过一次, 原因未查明). 项目脚本运行了而没有出现申请时, storage 页判为失败.
 """
 from __future__ import annotations
 
@@ -121,6 +128,22 @@ def latin_only(locale, texts):
     return [t for t in texts if script and LATIN.search(t) and not script.search(t)] if script else []
 
 
+def revoke_storage(serial, package, sdk):
+    """Takes the shared storage access of [package] back; returns what it had (empty when nothing).
+    zh-CN: 收回 [package] 的共享存储权限, 返回原先有的 (没有时为空)."""
+    had = []
+    if sdk >= 30:
+        if re.search(r"MANAGE_EXTERNAL_STORAGE: allow", sh(serial, f"appops get {package} MANAGE_EXTERNAL_STORAGE")):
+            had.append("MANAGE_EXTERNAL_STORAGE")
+        sh(serial, f"appops set {package} MANAGE_EXTERNAL_STORAGE ignore")
+    granted = sh(serial, f"dumpsys package {package}")
+    for name in ("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"):
+        if re.search(rf"android\.permission\.{name}: granted=true", granted):
+            had.append(name)
+            sh(serial, f"pm revoke {package} android.permission.{name}")
+    return had
+
+
 def app_locales(serial, package):
     out = sh(serial, f"cmd locale get-app-locales {package}")
     found = re.search(r"\[([^\]]*)\]", out)
@@ -176,10 +199,12 @@ def system_locales(serial, tags=None):
 
 
 def wait_framework(serial):
-    """Waits until the activity manager answers and a window has the focus again after a configuration change."""
+    """Waits until the activity manager answers and a window has the focus again after a configuration change.
+    `dumpsys window windows` has no mCurrentFocus line from Android 12, so the whole dump is searched.
+    zh-CN: 等配置变化后 activity 服务应答且重新有窗口获得焦点. Android 12 起 `dumpsys window windows` 不含 mCurrentFocus 行, 改查整份输出."""
     for _ in range(40):
         time.sleep(1.5)
-        if ": found" in sh(serial, "service check activity") and "mCurrentFocus=Window" in sh(serial, "dumpsys window windows"):
+        if ": found" in sh(serial, "service check activity") and "mCurrentFocus=Window" in sh(serial, "dumpsys window | grep mCurrentFocus"):
             return
     raise SystemExit("timeout waiting for the framework after a locale change")
 
@@ -255,7 +280,8 @@ def main():
     pages += [("node", args.node_app)] if args.node_app else []
     baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8")) if args.baseline else None
     packages = sorted({package for _, package in pages})
-    system = args.system_locale or int(sh(serial, "getprop ro.build.version.sdk").strip() or 0) < 33
+    sdk = int(sh(serial, "getprop ro.build.version.sdk").strip() or 0)
+    system = args.system_locale or sdk < 33
     previous_system = None
     if system:
         adb(serial, "push", str(build_locale_dex(work)), LOCALE_DEX, check=True)
@@ -270,16 +296,39 @@ def main():
                     sh(serial, f"am force-stop {package}")
                 system_locales(serial, REGIONS.get(locale, locale))
                 wait_framework(serial)
+                # Below Android 13 BaseActivity stores the system language of each launch as the app language
+                # (AppCompat autoStoreLocales, since 6.4.0), so the first page after a change may still show the previous
+                # language (timing: seen on G8441 API 28, not on AVD_API_24). One launch per package first; its result is
+                # a NOTE line, not a check.
+                # zh-CN: Android 13 以下 BaseActivity 把每次启动时的系统语言存为应用语言 (AppCompat autoStoreLocales, 6.4.0 起),
+                # 切换后第一次打开的页面可能仍是上一种语言 (取决于时机, G8441 API 28 上出现, AVD_API_24 上没有). 每个包先启动一次, 结果只输出 NOTE 行, 不计入检查.
+                for package in packages:
+                    page = next(p for p, owner in pages if owner == package)
+                    page = "log" if page == "settings" else page
+                    _, texts = open_page(serial, package, page)
+                    sh(serial, f"am force-stop {package}")
+                    stale = judge(locale, texts)
+                    print(f"NOTE {locale} {page} first launch after the change: "
+                          + ("previous language (" + "; ".join(stale) + ")" if stale else "already in this language"))
             else:
                 for package in packages:
                     set_app_locales(serial, package, locale)
             for page, package in pages:
+                if page == "storage":
+                    sh(serial, f"am force-stop {package}")
+                    had = revoke_storage(serial, package, sdk)
+                    if had:
+                        print(f"NOTE {locale} storage: {package} had {', '.join(had)}, taken back before the page")
                 front, texts = open_page(serial, package, page)
                 crash = crashed(serial, package)
                 if args.shots:
                     shoot(serial, work, f"{serial}-{locale}-{page}")
                 sh(serial, f"am force-stop {package}")
                 problems = ([] if front else ["app not in front"]) + (["crashed"] if crash else []) + judge(locale, texts)
+                if page == "storage" and any("/files/project/" in t for t in texts):
+                    # The console lines of the project's script (its path) mean that it ran without the request.
+                    # zh-CN: 出现项目脚本的控制台行 (含其路径) 说明脚本没有经过申请就运行了.
+                    problems.append("the script ran instead of the shared storage request")
                 if baseline is not None:
                     before = set(baseline.get(locale, {}).get(page, []))
                     if not before:

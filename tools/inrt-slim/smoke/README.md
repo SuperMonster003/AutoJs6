@@ -59,5 +59,8 @@ py -3.12 -I tools/inrt-slim/smoke/smoke_check.py restore -s SERIAL --work E:/.ca
 ## 已知设备问题
 
 - MIUI 上整目录 `adb push` 到 `Android/data` 下会失败, 脚本已改为逐个文件推送.
-- G8441 (Android 9): 无障碍服务绑定时卸载应用, 该组件在重启前无法再绑定; 脚本已改为先解绑再卸载, 遇到旧的失效状态时用 `--set smoke.packageName=...` 换包名.
+- G8441 (Android 9): 无障碍服务绑定时卸载应用, 该组件在重启前无法再绑定; 脚本已改为先解绑再卸载, 遇到旧的失效状态时用 `--set smoke.packageName=...` 换包名 (回归矩阵 `matrix.py` 用 `--package-suffix .p5`, 两个变体一起换, 结束时卸载).
+- Android 13 以下切换系统语言后, 打包应用 (以及宿主) 第一次打开的页面可能仍是上一种语言, 再打开才是新语言: `BaseActivity` 在系统语言跟随模式下把每次启动时的系统语言经 AppCompat (`autoStoreLocales`) 存为应用语言, 下次启动时 AppCompat 先套用存下的那一个, 是否赶在第一个页面之前取决于时机 (P5.2: G8441 API 28 上设置页出现, AVD_API_24 上没有). 这是 6.4.0 起的既有行为, 不是本主题引入的; `packaged_texts_check.py` 在系统语言模式下每次切换后先启动一次, 把这次的结果输出为 NOTE 行, 不计入判定.
+- OnePlus OPD2413 (ColorOS 15): P5.2 第一轮里 storage 样例 (`launchConfig.requiresSharedStorage`) 装上后就有共享存储权限, 申请对话框不出现, 脚本直接运行 (冒烟里该变体的 launch 为 "main.js ran", 其他设备为 missing), 原因未查明; 本机重启后再装 (ColorOS 要求在机上确认每次 adb 安装) 没有出现. `packaged_texts_check.py` 因此在每次打开 storage 页之前收回该权限 (有权限时输出 NOTE 行), 脚本仍然运行时 storage 页判为失败.
+- 2 GB 内存的 AVD_API_35_16K 上, 模板插件或打包应用可能在冒烟中途被系统回收: 打包报 "Remote APK build session was lost before returning a result", 或 smoke 的 timedTask / startActivityConsole 缺失. 冷启动后先等两三分钟再跑, 失败的组合单独重跑 (`matrix.py --combos ...`).
 - 宿主刚安装后的冷启动可能在测试开始前被系统结束, 生产者自动重试一次.

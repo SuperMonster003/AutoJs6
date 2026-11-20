@@ -16,7 +16,11 @@ One line per combination; the exit code is 1 when any run failed. `--restore` in
 
 Usage:
   py -3.12 -I tools/inrt-slim/smoke/matrix.py -s SERIAL --work DIR --host-apk APK --test-apk APK --template-apk APK
-      [--abi ABI] [--combos default,services-off,zh-en,dex,minimal] [--no-texts] [--restore]
+      [--abi ABI] [--combos default,services-off,zh-en,dex,minimal] [--no-texts] [--restore] [--package-suffix SUFFIX]
+
+`--package-suffix .p5` appends SUFFIX to the package names of both variants (for a device whose accessibility component
+of the usual package cannot be bound again before a reboot, the known G8441 issue of smoke/README.md); those packages are
+uninstalled at the end.
 
 zh-CN:
 
@@ -27,6 +31,8 @@ false), zh-en (locales 为 zh-Hans 与 en), dex (libs 为 Runtime DEX Compilatio
 宿主, 宿主测试包与模板插件只在第一次运行时安装; smoke_check 只在第一次把原包备份到 --work. 每次运行的日志为
 `<work>/matrix/<组合>.log`, 打包产物与摘要复制到 `<work>/matrix/<组合>/`, `<work>/matrix/matrix-<序列号>.json` 记录各项计数, 失败项与 APK 字节.
 每个组合输出一行; 有运行失败时退出码为 1. `--restore` 在最后装回原包 (真机用; 只读 AVD 关闭后一切随覆盖层丢弃).
+`--package-suffix .p5` 给两个变体的包名加后缀 (用于原包名的无障碍组件在重启前无法再绑定的设备, 即 smoke/README.md 记录的 G8441 已知问题),
+这些包在最后卸载.
 """
 from __future__ import annotations
 
@@ -51,6 +57,7 @@ COMBOS = {
     "minimal": SERVICES_OFF + ['locales=["en"]'],
 }
 STORAGE_PACKAGE = "org.autojs.autojs6.inrtslim.storage"
+PACKAGES = {"smoke": "org.autojs.autojs6.inrtslim.smoke", "minimal": "org.autojs.autojs6.inrtslim.minimal"}
 
 
 def run(command, log):
@@ -80,6 +87,7 @@ def main():
     parser.add_argument("--combos", default=",".join(COMBOS))
     parser.add_argument("--no-texts", action="store_true")
     parser.add_argument("--restore", action="store_true")
+    parser.add_argument("--package-suffix", default="", help="appended to the package names of both variants")
     args = parser.parse_args()
 
     work = Path(args.work).resolve()
@@ -94,6 +102,8 @@ def main():
     results, failed_any = {}, False
     for combo in combos:
         sets = [arg for item in COMBOS[combo] for variant in VARIANTS for arg in ("--set", f"{variant}.{item}")]
+        if args.package_suffix:
+            sets += [arg for v in VARIANTS for arg in ("--set", f'{v}.packageName="{PACKAGES[v]}{args.package_suffix}"')]
         code, lines = run(base + install + ["--runtime-dex", "auto"] + sets, out_dir / f"{combo}.log")
         install = []
         count, failed = tally(lines)
@@ -142,6 +152,10 @@ def main():
         results["restore"] = {"exit": code, "lines": lines[-3:]}
         print(f"{'PASS' if code == 0 else 'FAIL'} restore: " + (lines[-1] if lines else "no output"), flush=True)
         failed_any |= code != 0
+
+    if args.package_suffix:
+        for variant in VARIANTS:
+            subprocess.run(["adb", "-s", args.serial, "uninstall", PACKAGES[variant] + args.package_suffix], capture_output=True)
 
     (out_dir / f"matrix-{args.serial}.json").write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     sys.exit(1 if failed_any else 0)
